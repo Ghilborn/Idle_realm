@@ -50,6 +50,56 @@ _Open question:_ should **Craft** and **Trade/Sell** get their own sliders, or h
 - Choose a plot and confirm placing a house deed (the AI can also do this itself).
 - View skills, the map, and the "while you were away" summary.
 
+### 3.4 The AI brain and personality
+
+The hero decides everything themselves, in three passes. The first pass that produces an answer wins.
+
+1. **Must-do rules** (ignore sliders): retreat and heal below the hero's *retreat health*; unload when the bag is full; ghost run after death; leave places far beyond their strength.
+2. **Score every possible activity** (explore, mine, chop, fight, build, trade, rest, visit town, shrine or dungeon). Each candidate activity also has a concrete target, such as *this* ore vein or *that* monster.
+3. **Choose**, with stickiness for the current activity and some personality-driven randomness, rather than always the top score.
+
+**Score formula** (every term is a personality knob from `data/traits.json`):
+
+```
+weight    = (slider / 100) × bias[activity] ^ k        k = clamp(1 − slider_obedience, 0.3, 1.5)
+reward    = 1 + reward_weight × value          (value 0..1: how rich the target is)
+risk      = perceived_danger / strength,   perceived_danger = danger × (1 ± danger_misjudge noise)
+allowed   = risk ≤ 1 + risk_tolerance + risk_for_reward × value
+fit       = 1 + target_strength_pref × (monster strength − hero strength)        (combat only)
+cost      = distance × travel_cost / biome[biome] − biome_danger_pref × danger + water_avoid × wet tiles
+score     = weight × opportunity × reward × fit − cost          (0 if not allowed)
+current activity: score × (1 + commitment)
+pick:     softmax over the top 5 with temperature = randomness
+```
+
+- **Your sliders always come first.** Personality tilts them; it doesn't replace them. A Loyal hero follows the sliders closely, a Stubborn one leans more on their own nature, and every bias is clamped (about ×0.3–×2.5).
+- **Memory:** the hero only scores targets they know about (seen ore, trees, monsters, places). `memory_weight` makes known spots more attractive; `memory_decay` makes them forget. With nothing known, an activity turns into exploring to find it.
+- **Travel:** long trips go in hops of ~30 tiles; an unreachable target is skipped for a while.
+- **Explanations:** the HUD shows a "Why" line, for example "Mining iron: Born Miner, Patient (score 48)".
+
+**Personality traits.** Each new hero rolls **6 traits** from a pool of **60** (`data/traits.json`):
+
+- Rarity weights: common 6 : uncommon 3 : rare 1.
+- No two conflicting traits (e.g. Daring and Cowardly), and at most 2 from any one category.
+- Each trait also rolls an **intensity**: mild (×0.6), marked (×1.0) or strong (×1.4).
+- That gives millions of combinations, so no two heroes behave quite the same.
+
+| Category | Traits |
+|---|---|
+| Courage & risk (8) | Daring, Cautious, Reckless, Cowardly, Steadfast, Skittish, Thrill-seeker, Calculating |
+| Wealth (7) | Greedy, Generous, Thrifty, Spendthrift, Hoarder, Treasure Hunter, Haggler |
+| Work ethic (7) | Diligent, Lazy, Restless, Patient, Impatient, Early Riser, Night Owl |
+| Travel & curiosity (8) | Curious, Homebody, Wanderlust, Pathfinder, Sightseer, Cartographer, Creature of Habit, Sharp-eyed |
+| Combat style (8) | Bloodthirsty, Pacifist, Honorable, Opportunist, Vengeful, Protective, Berserker, Duelist |
+| Gathering & craft (7) | Born Miner, Woodsman, Tinkerer, Prospector, Scavenger, Picky, Artisan |
+| Social & spirit (7) | Sociable, Loner, Charming, Gruff, Devout, Superstitious, Gossip |
+| Body (3) | Hardy, Frail, Hydrophobic |
+| Mind (5) | Stubborn, Loyal, Impulsive, Methodical, Forgetful |
+
+- **When traits matter:** 25 traits affect behaviour from milestone 3 (exploring, travel, work habits, mind, social, biome likes and dislikes). The rest switch on as their systems arrive: gathering (4), combat (5), points of interest (6), economy (9), and a day/night cycle for Early Riser / Night Owl (planned, "M13"). Until then they're rolled and shown but have no effect.
+- **Character tab:** lists the hero's traits, with intensity and a one-line description each.
+- **Later ideas** (not planned yet): traits earned through play (e.g. *Scarred* after a near-death), hidden traits revealed by behaviour, and traits for NPCs.
+
 ## 4. The hero
 
 - **One hero** per save.

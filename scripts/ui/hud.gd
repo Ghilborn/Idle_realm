@@ -30,6 +30,7 @@ const CATEGORY_NAMES := {
 
 var _activity_label: Label
 var _task_bar: ProgressBar
+var _messages: VBoxContainer
 var _why_label: Label
 var _info_label: Label
 var _pages: Dictionary = {}  # tab name -> Control
@@ -83,6 +84,20 @@ func _ready() -> void:
 	_info_label = _label("", 18)
 	_info_label.modulate = Color(1, 1, 1, 0.7)
 	top_col.add_child(_info_label)
+
+	# --- System messages (lower-left of the world view) ---------------------
+	_messages = VBoxContainer.new()
+	_messages.anchor_left = 0.0
+	_messages.anchor_right = 0.85
+	_messages.anchor_top = WORLD_VIEW_FRACTION
+	_messages.anchor_bottom = WORLD_VIEW_FRACTION
+	_messages.offset_left = 14
+	_messages.offset_bottom = -10
+	_messages.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_messages.alignment = BoxContainer.ALIGNMENT_END
+	_messages.add_theme_constant_override("separation", 2)
+	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_messages)
 
 	# --- Bottom panel ------------------------------------------------------
 	var bottom := PanelContainer.new()
@@ -310,7 +325,7 @@ func _bar(fraction: float, color: Color, height: float = 10.0) -> ProgressBar:
 func show_skills(skills: Skills) -> void:
 	_clear(_skills_box)
 	_skills_box.add_child(_label("Skills", 28))
-	var hint := _label("Skills rise by use and have no cap. 100 is mastery.", 16)
+	var hint := _label("Skills rise by use, up to 100%. Each tick is 0.01%.", 16)
 	hint.modulate = Color(1, 1, 1, 0.55)
 	_skills_box.add_child(hint)
 	var group := ""
@@ -326,7 +341,7 @@ func show_skills(skills: Skills) -> void:
 		var name_l := _label(String(s["name"]), 22)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_l)
-		row.add_child(_label("%.2f" % v, 22))
+		row.add_child(_label(Skills.format(v), 22))
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 2)
 		col.add_child(row)
@@ -435,6 +450,37 @@ func add_log_entry(entry: Dictionary) -> void:
 
 func set_activity(text: String) -> void:
 	_activity_label.text = text
+
+
+## Classic-MMO-style system messages in the lower-left of the world view, e.g.
+## "Your skill in Mining has increased by 0.01. It is now 12.34." They fade out after a while.
+const SYSTEM_MESSAGE_SECONDS := 9.0
+const MAX_SYSTEM_MESSAGES := 8
+const SKILL_MESSAGE_COLOR := Color("6fb8ff")
+
+
+func system_message(text: String, color: Color = Color(0.95, 0.93, 0.85)) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 19)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", 5)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_messages.add_child(l)
+	while _messages.get_child_count() > MAX_SYSTEM_MESSAGES:
+		var old := _messages.get_child(0)
+		_messages.remove_child(old)
+		old.queue_free()
+	var tw := l.create_tween()
+	tw.tween_interval(SYSTEM_MESSAGE_SECONDS)
+	tw.tween_property(l, "modulate:a", 0.0, 1.5)
+	tw.tween_callback(l.queue_free)
+
+
+func skill_gain_message(skill_name: String, amount: float, value: float) -> void:
+	system_message("Your skill in %s has increased by %.2f%%. It is now %s." % [skill_name, amount, Skills.format(value)], SKILL_MESSAGE_COLOR)
 
 
 ## Fills the task bar (0..1). The bar eases toward the value so it never jumps backward abruptly.

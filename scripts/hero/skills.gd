@@ -1,14 +1,19 @@
 class_name Skills
 extends RefCounted
-## Use-based, uncapped skills (data/skills.json). Each use rolls a chance to gain a
-## tenth of a point; the chance shrinks as the skill grows, and shrinks further when
-## the task is easy for the hero's level (so harder places and rarer finds train better).
+## Use-based skills, measured in percent and capped at 100% (data/skills.json). Progress follows a schedule of active
+## use time — e.g. Mining 0->20 in one day of actual mining, 100 after two weeks.
+## Each use says how many seconds it took; the schedule's rate at the current skill gives
+## the expected gain for that time, rolled as `gain_trials` chances of +0.01 each so the
+## skill creeps up in hundredths.
 
 ## Emitted when a skill passes a multiple of `MILESTONE_STEP` (for the adventure log).
 signal skill_milestone(id: String, value: int)
+## Emitted on every gain (for on-screen "Your skill in ... has increased" messages).
+signal skill_gained(id: String, amount: float, value: float)
 
 const DATA_PATH := "res://data/skills.json"
 const MILESTONE_STEP := 5
+const SECONDS_PER_DAY := 86400.0
 
 var values: Dictionary = {}  # id -> float
 
@@ -32,6 +37,45 @@ static func display_name(id: String) -> String:
 	return id.capitalize()
 
 
+## The highest a skill can go (100%).
+static func cap() -> float:
+	return float(data().get("max", 100.0))
+
+
+## A skill value as shown to the player, e.g. "12.34%".
+static func format(value: float) -> String:
+	return "%.2f%%" % value
+
+
+## Points gained per second of active use at skill level `skill`, from the schedule.
+static func rate_at(skill: float) -> float:
+	if skill >= cap():
+		return 0.0
+	var sched: Array = data().get("schedule", [[0, 0], [100, 14]])
+	for i in range(1, sched.size()):
+		var a: Array = sched[i - 1]
+		var b: Array = sched[i]
+		if skill < float(b[0]):
+			return (float(b[0]) - float(a[0])) / ((float(b[1]) - float(a[1])) * SECONDS_PER_DAY)
+	# Past the last point: keep going at the last segment's pace, slowed down.
+	var a: Array = sched[sched.size() - 2]
+	var b: Array = sched[sched.size() - 1]
+	var last := (float(b[0]) - float(a[0])) / ((float(b[1]) - float(a[1])) * SECONDS_PER_DAY)
+	return last * float(data().get("past_last_factor", 0.5))
+
+
+## Days of active use the schedule expects to go from `from` to `to` (for tests and UI).
+static func expected_days(from: float, to: float) -> float:
+	var seconds := 0.0
+	var s := from
+	var step := 0.05
+	while s < to:
+		var ds := minf(step, to - s)
+		seconds += ds / rate_at(s)
+		s += ds
+	return seconds / SECONDS_PER_DAY
+
+
 func _init() -> void:
 	for s: Dictionary in defs():
 		values[s["id"]] = 0.0
@@ -48,33 +92,30 @@ func total() -> float:
 	return t
 
 
-## Chance that one use of a skill at `difficulty` raises it.
-func gain_chance(id: String, difficulty: float) -> float:
+## Chance per roll that a use lasting `seconds` raises the skill by one step.
+func gain_chance(id: String, seconds: float) -> float:
 	var d := data()
-	var s := value(id)
-	var challenge := clampf(1.0 - (s - difficulty) / float(d.get("challenge_window", 40.0)),
-		float(d.get("min_challenge", 0.08)), float(d.get("max_challenge", 1.4)))
-	var chance := float(d.get("base_chance", 0.55)) / (1.0 + s / float(d.get("softening", 25.0))) * challenge
-	if s >= float(d.get("mastery", 100.0)):
-		chance *= float(d.get("past_mastery_factor", 0.3))
-	return clampf(chance, 0.0, 1.0)
+	var expected := rate_at(value(id)) * seconds
+	return clampf(expected / (float(d.get("gain_step", 0.01)) * int(d.get("gain_trials", 10))), 0.0, 1.0)
 
 
-## One use of a skill. Makes `gain_trials` rolls and adds a hundredth of a point for each
-## success, so skills creep up in 0.01 steps. Returns the points gained.
-func use(id: String, difficulty: float, rng: RandomNumberGenerator) -> float:
+## One use of a skill that took `seconds` of active effort. Returns the points gained.
+func use(id: String, seconds: float, rng: RandomNumberGenerator) -> float:
 	if not values.has(id):
 		return 0.0
-	var chance := gain_chance(id, difficulty)
+	var chance := gain_chance(id, seconds)
 	var hits := 0
-	for _i in int(data().get("gain_trials", 1)):
+	for _i in int(data().get("gain_trials", 10)):
 		if rng.randf() < chance:
 			hits += 1
 	if hits == 0:
 		return 0.0
 	var before := value(id)
-	var after := snappedf(before + float(data().get("gain_step", 0.01)) * hits, 0.01)
+	var after := minf(snappedf(before + float(data().get("gain_step", 0.01)) * hits, 0.01), cap())
+	if after <= before:
+		return 0.0
 	values[id] = after
+	skill_gained.emit(id, after - before, after)
 	if floori(after / MILESTONE_STEP) > floori(before / MILESTONE_STEP):
 		skill_milestone.emit(id, floori(after / MILESTONE_STEP) * MILESTONE_STEP)
 	return after - before

@@ -64,7 +64,8 @@ var _swing_left := 0.0
 var _session: Dictionary = {}  # item id -> count gathered this work session
 var _session_swings := 0
 var _biomes_seen: Dictionary = {}
-var _tiles_for_skill := 0
+var _tiles_for_skill := 0  # tiles revealed since the last Exploration use
+var _explore_seconds := 0.0
 var _next_explore_log := EXPLORE_LOG_EVERY
 var _last_lost_log := -1.0e9
 var _last_biome := -1
@@ -213,6 +214,7 @@ func step(delta: float) -> void:
 					_swing()
 		State.WALKING:
 			fatigue = minf(1.0, fatigue + delta * need / fatigue_walk_seconds)
+			_train_exploration(delta)
 			_reeval_left -= delta
 			if _reeval_left <= 0.0 and not plan.is_empty():
 				_reeval_left = REEVAL_SECONDS
@@ -223,6 +225,21 @@ func step(delta: float) -> void:
 		_dirty = false
 		_decide()
 	super.step(delta)
+
+
+## Exploration trains on time actually spent walking into new land, like any other
+## skill's active-use time: every EXPLORE_SKILL_SECONDS of walking that revealed tiles
+## counts as one use of that many seconds.
+func _train_exploration(delta: float) -> void:
+	_explore_seconds += delta
+	var per_use := float(Skills.data().get("exploration_seconds_per_use", 15))
+	if _explore_seconds < per_use:
+		return
+	if _tiles_for_skill > 0:
+		skills.use("exploration", _explore_seconds, _rng)
+		_stats_updated()
+	_explore_seconds = 0.0
+	_tiles_for_skill = 0
 
 
 func _on_rest_finished() -> void:
@@ -352,7 +369,7 @@ func _swing() -> void:
 	_session_swings += 1
 	# Most swings by an unskilled miner find nothing; they still learn from trying.
 	if _rng.randf() >= Gathering.find_chance(kind, skills.value(kind)):
-		skills.use(kind, Gathering.empty_swing_difficulty(danger), _rng)
+		skills.use(kind, _swing_time(act), _rng)
 		_stats_updated()
 		return
 	_world.resources.take(node, clock)
@@ -364,7 +381,7 @@ func _swing() -> void:
 	if result["rare"]:
 		stats["rare_finds"] += 1
 		say("rare_find", {"item": Inventory.item_name(result["id"])})
-	skills.use(kind, float(result["difficulty"]), _rng)
+	skills.use(kind, _swing_time(act), _rng)
 	_stats_updated()
 	if bag.is_full() or not _world.resources.available(node, clock):
 		_work_left = 0.0  # stop this session; the brain decides what's next
@@ -436,10 +453,6 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 		return  # the home town, known from the start, doesn't count as exploring
 	stats["tiles_explored"] += cells.size()
 	_tiles_for_skill += cells.size()
-	var per_use := int(Skills.data().get("exploration_tiles_per_use", 40))
-	while _tiles_for_skill >= per_use:
-		_tiles_for_skill -= per_use
-		skills.use("exploration", float(_world.generator.danger_at(cell)) * 10.0, _rng)
 	if int(stats["tiles_explored"]) >= _next_explore_log:
 		say("explored", {"tiles": _thousands(_next_explore_log)})
 		_next_explore_log += EXPLORE_LOG_EVERY
@@ -471,7 +484,7 @@ func _note_biome(c: Vector2i) -> void:
 
 
 func _on_skill_milestone(id: String, value: int) -> void:
-	say("skill_up", {"skill": Skills.display_name(id), "value": value})
+	say("skill_up", {"skill": Skills.display_name(id), "value": "%d%%" % value})
 
 
 func _on_act_completed(act: Dictionary) -> void:

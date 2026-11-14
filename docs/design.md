@@ -144,17 +144,23 @@ pick:     softmax over the top 5 with temperature = randomness
 ## 5. Skills
 
 - **Use-based:** a skill rises only by doing it (hit monsters → weapon skill; mine → Mining).
-- **Uncapped:** every skill can be raised. Displayed as a value starting at 0.0, with 100 as a mastery milestone. Past 100, gains continue on a steep curve.
-- **Diminishing gains:** each point takes longer than the last. Gain chance also depends on how hard the task is relative to the skill (easy tasks stop giving gains).
-- **Skill thresholds unlock content**: better resource tiers, recipes, and rare procs (see §7).
+- **Percentages, capped at 100%:** skills are shown as "12.34%" and rise in 0.01% steps.
+- **Slow, scheduled progress:** gains follow a schedule of *active* use time (a "day" = 24 hours of the hero actually doing the skill, e.g. swinging a pickaxe; walking and banking don't count):
 
-**Gain formula** (`data/skills.json`):
-- chance per use = 0.55 / (1 + skill / 25) × challenge
-- challenge = 1 − (skill − task difficulty) / 40, clamped to 0.08–1.4
-- past 100 the chance is ×0.3, so gains continue, slowly
-- each gain is +0.1
+  | Skill | Active time |
+  |---|---|
+  | 0 → 20% | 1 day |
+  | 20 → 30% | 1 more day (2 total) |
+  | 30 → 35% | 1 more day (3 total) |
+  | 35 → 100% | steady, reaching 100% at 14 days (two weeks) |
 
-Harder tasks (rare tiers, dangerous biomes) train better.
+  An hour of mining from scratch gives roughly 0.8%.
+- **How it works** (`data/skills.json`):
+  - every use (a swing, 15 s of exploring new land) reports how long it took;
+  - the schedule's rate at the current skill turns that into an expected gain;
+  - the gain is rolled as ten chances of +0.01%.
+- **Skill thresholds unlock content:** better resource tiers, recipes, and rare finds (see §7).
+- **On-screen messages:** every gain flashes up in the lower-left of the world view in blue, classic-MMO style: "Your skill in Mining has increased by 0.01%. It is now 12.34%." Notable events (rare finds, new biomes, act changes) show there too.
 
 ### 5.1 Skill roster
 
@@ -250,7 +256,7 @@ Random locations generated from the seed and scattered across the world, indepen
   - **Mining finds ore rarely at first:** 2% of swings at skill 0, then +0.0093 percentage points per 0.01 of skill (≈11% at 10, ≈49% at 50, 95% max). Empty swings still train the skill and don't use up the rock.
   - A successful swing yields one unit: it rolls for a rare find, otherwise it picks a base resource (Copper 60% / Iron 40%, or Logs).
   - Lumberjacking always finds wood.
-- **Skills move in hundredths** (0.01 steps). In tests, a beginner miner at a quarry reaches about Mining 21 after 25 minutes and 35 after an hour.
+- **Skill pace:** see §5 (two weeks of active mining to reach 100%). A beginner at 2–5% Mining finds ore on only a few swings in a hundred, so early mining is slow and mostly practice.
 - **Bag:** limited by weight (120 stones). A full bag sends the hero to the town bank (a must-do rule); a half-full bag makes a nearby bank trip tempting.
 
 ### 7.2 Rare resource procs (key mechanic)
@@ -270,7 +276,7 @@ Example Mining table (names and numbers are placeholders for balancing):
 | Gold | 50 | 3% |
 | Mithril | 70 | 1.5% |
 | Starsteel | 90 | 0.5% |
-| Voidstone | 110 | 0.1% |
+| Voidstone | 100 | 0.1% |
 
 Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood → Ironbark → Heartwood).
 

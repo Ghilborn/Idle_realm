@@ -64,11 +64,6 @@ static func find_chance(kind: String, skill: float) -> float:
 	return clampf(float(fc.get("at_zero", 0.0)) + float(fc.get("per_point", 0.0)) * skill, 0.0, float(fc.get("max", 1.0)))
 
 
-## Skill-gain difficulty of a swing that found nothing (ordinary work in that biome).
-static func empty_swing_difficulty(danger: int) -> float:
-	return (danger - 1) * 8.0
-
-
 ## Seconds per swing at a skill level, with a speed bonus (fraction).
 static func swing_seconds(skill: float, speed_bonus: float = 0.0) -> float:
 	var d := data()

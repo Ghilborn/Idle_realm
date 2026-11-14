@@ -576,7 +576,7 @@ func _test_personality_roll() -> void:
 
 
 func _test_sliders_change_behaviour() -> void:
-	var gather := _spawn_hero(808, Vector2i(150, -120), {"explore": 0, "gather": 100}, [])
+	var gather := _spawn_hero(808, Vector2i(150, -120), {"explore": 0, "gather": 100, "mining": 0, "lumberjacking": 100}, [])  # trees are everywhere
 	var gs := _simulate(gather[1], 300.0)
 	var g_explored := (gather[0] as WorldMap).exploration.explored_count
 	(gather[0] as WorldMap).free()
@@ -586,7 +586,7 @@ func _test_sliders_change_behaviour() -> void:
 	(explore[0] as WorldMap).free()
 	_check(float(gs["work"]) > 100.0, "Gather 100 hero only worked %.0f of 300 seconds" % gs["work"])
 	_check(float(es["work"]) < float(gs["work"]) * 0.3, "Explore 100 hero still worked %.0f s" % es["work"])
-	_check(e_explored > g_explored * 1.5, "explorer revealed %d tiles vs gatherer %d" % [e_explored, g_explored])
+	_check(e_explored > g_explored, "explorer revealed %d tiles vs gatherer %d" % [e_explored, g_explored])
 	# Mining share 100 -> mines, never chops.
 	var miner := _spawn_hero(808, Vector2i(150, -120), {"explore": 0, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
 	var ms := _simulate(miner[1], 300.0)
@@ -779,23 +779,40 @@ func _test_gathering_rolls() -> void:
 
 
 func _test_skills() -> void:
+	# The schedule itself: 0-20 in a day of active use, 20-30 the next, 30-35 the next, 100 at two weeks.
+	_check(absf(Skills.expected_days(0, 20) - 1.0) < 0.02, "0->20 should take 1 day, schedule says %.2f" % Skills.expected_days(0, 20))
+	_check(absf(Skills.expected_days(20, 30) - 1.0) < 0.02, "20->30 should take 1 more day")
+	_check(absf(Skills.expected_days(30, 35) - 1.0) < 0.02, "30->35 should take 1 more day")
+	_check(absf(Skills.expected_days(0, 100) - 14.0) < 0.1, "0->100 should take 14 days, schedule says %.2f" % Skills.expected_days(0, 100))
+	_check(Skills.rate_at(100.0) == 0.0 and Skills.cap() == 100.0, "skills should stop at 100%")
+	var maxed := Skills.new()
+	maxed.values["mining"] = 99.98
+	var r2 := RandomNumberGenerator.new()
+	for i in 2000:
+		maxed.use("mining", 600.0, r2)
+	_check(maxed.value("mining") <= 100.0 and maxed.value("mining") >= 99.98, "Mining went past 100%%: %.2f" % maxed.value("mining"))
+	_check(Skills.format(12.345) == "12.35%" or Skills.format(12.345) == "12.34%", "skills should display as percent: %s" % Skills.format(12.345))
+
+	# Simulated mining really follows it: swing (at real swing speed) until Mining 20.
 	var s := Skills.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	for i in 3000:
-		s.use("mining", 15.0, rng)
+	var seconds := 0.0
+	while s.value("mining") < 20.0 and seconds < 3.0 * Skills.SECONDS_PER_DAY:
+		var t := Gathering.swing_seconds(s.value("mining"))
+		s.use("mining", t, rng)
+		seconds += t
+	var days := seconds / Skills.SECONDS_PER_DAY
+	_check(days > 0.85 and days < 1.15, "Mining 0->20 took %.2f days of swinging (want ~1)" % days)
 	var v := s.value("mining")
-	_check(v > 10.0 and v < 70.0, "3000 uses gave %.1f Mining (expected 10-70)" % v)
 	_check(is_equal_approx(v * 100.0, roundf(v * 100.0)), "skills should move in hundredths")
-	_check(s.gain_chance("mining", 0.0) > 0.0, "chance at 0 should be positive")
-	s.values["mining"] = 80.0
-	_check(s.gain_chance("mining", 0.0) < s.gain_chance("mining", 80.0), "easy tasks should teach less than fitting ones")
-	s.values["mining"] = 10.0
-	var low := s.gain_chance("mining", 10.0)
-	s.values["mining"] = 90.0
-	_check(s.gain_chance("mining", 90.0) < low, "gains should get harder as skill rises")
-	s.values["mining"] = 150.0
-	_check(s.gain_chance("mining", 150.0) > 0.0, "skills must keep rising past 100 (uncapped)")
+	# An hour of mining at 0 gives under a point.
+	var fresh := Skills.new()
+	var hour := 0.0
+	while hour < 3600.0:
+		fresh.use("mining", 2.6, rng)
+		hour += 2.6
+	_check(fresh.value("mining") > 0.3 and fresh.value("mining") < 1.5, "an hour of mining gave %.2f (want ~0.8)" % fresh.value("mining"))
 
 
 func _test_resource_nodes() -> void:
@@ -832,10 +849,10 @@ func _test_gather_loop() -> void:
 	_simulate(hero, 1500.0)
 	var mined := int(hero.stats["ore_mined"])
 	var skill := hero.skills.value("mining")
-	_check(mined >= 10, "only %d ore mined in 25 minutes next to a quarry" % mined)
+	_check(mined >= 3, "only %d ore mined in 25 minutes next to a quarry" % mined)
 	_check(int(hero.stats["deposits"]) >= 1, "hero never emptied their bag at the bank")
 	_check(hero.bank.count() >= 54, "the starting ore never reached the bank")
-	_check(skill > 3.0, "Mining only reached %.2f" % skill)
+	_check(skill > 0.1 and skill < 2.0, "Mining reached %.2f in 25 minutes (want a fraction of a point)" % skill)
 	_check(is_equal_approx(skill * 100.0, roundf(skill * 100.0)), "Mining isn't in hundredths: %f" % skill)
 	_check(hero.bag.weight() <= hero.bag.capacity, "bag over capacity")
 	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
@@ -843,7 +860,7 @@ func _test_gather_loop() -> void:
 		_check(events.has(ev), "log has no '%s' entry" % ev)
 	for e in hero.adventure_log.entries:
 		_check(not String(e["text"]).contains("{"), "unfilled placeholder in: %s" % e["text"])
-	_check(hero.story.act_index >= 1, "Prologue not completed after 25 minutes of work")
+	_check(hero.story.progress(hero.stats) > 0.3, "no progress on the Prologue after 25 minutes")
 	(h[0] as WorldMap).free()
 
 

@@ -24,7 +24,7 @@
 			"id": "act2", "name": "Act II: The Long Road",
 			"goals": [
 				{ "stat": "tiles_explored", "target": 20000, "label": "Explore 20,000 tiles" },
-				{ "stat": "skill_total", "target": 60, "label": "Reach 60 total skill" },
+				{ "stat": "skill_total", "target": 10, "label": "Reach 10 total skill" },
 				{ "stat": "deposits", "target": 5, "label": "Make 5 bank deposits" },
 				{ "stat": "biomes_visited", "target": 4, "label": "Visit 4 biomes" }
 			],
@@ -35,7 +35,7 @@
 			"goals": [
 				{ "stat": "rare_finds", "target": 10, "label": "Make 10 rare finds" },
 				{ "stat": "rare_biomes_visited", "target": 1, "label": "Find a rare biome" },
-				{ "stat": "skill_total", "target": 120, "label": "Reach 120 total skill" }
+				{ "stat": "skill_total", "target": 22, "label": "Reach 22 total skill" }
 			],
 			"reward": { "rare_chance": 0.1, "text": "+10% rare find chance" }
 		},
@@ -45,7 +45,7 @@
 				{ "stat": "tiles_explored", "target": 60000, "label": "Explore 60,000 tiles" },
 				{ "stat": "resources_gathered", "target": 1500, "label": "Gather 1,500 resources" },
 				{ "stat": "rare_biomes_visited", "target": 2, "label": "Find both rare biomes" },
-				{ "stat": "skill_total", "target": 200, "label": "Reach 200 total skill" }
+				{ "stat": "skill_total", "target": 40, "label": "Reach 40 total skill" }
 			],
 			"reward": { "gather_speed": 0.1, "text": "+10% gathering speed" }
 		},
@@ -54,7 +54,7 @@
 			"goals": [
 				{ "stat": "rare_finds", "target": 75, "label": "Make 75 rare finds" },
 				{ "stat": "deposits", "target": 60, "label": "Make 60 bank deposits" },
-				{ "stat": "skill_total", "target": 300, "label": "Reach 300 total skill" }
+				{ "stat": "skill_total", "target": 70, "label": "Reach 70 total skill" }
 			],
 			"reward": { "carry": 40, "text": "+40 bag capacity" }
 		}

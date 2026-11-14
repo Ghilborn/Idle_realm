@@ -25,7 +25,7 @@
 			{ "id": "gold_ore", "name": "Gold Ore", "required": 50, "chance": 0.03, "weight": 3, "value": 40 },
 			{ "id": "mithril_ore", "name": "Mithril Ore", "required": 70, "chance": 0.015, "weight": 2, "value": 90 },
 			{ "id": "starsteel_ore", "name": "Starsteel Ore", "required": 90, "chance": 0.005, "weight": 2, "value": 220 },
-			{ "id": "voidstone", "name": "Voidstone", "required": 110, "chance": 0.001, "weight": 1, "value": 800 }
+			{ "id": "voidstone", "name": "Voidstone", "required": 100, "chance": 0.001, "weight": 1, "value": 800 }
 		]
 	},
 	"lumberjacking": {

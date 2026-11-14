@@ -42,7 +42,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 
 - Mineable rock only in mountains (Hills, Stone Peaks) and random quarries; trees everywhere. Nodes run out and regrow (10 min).
 - Same ore odds at every mineable spot; rare woods likelier in dangerous forests.
-- Use-based, uncapped skills with diminishing gains. Skills tab listing the full 40-skill roster (design §5.1).
+- Use-based skills in percent (max 100%), on a two-week active-use schedule; UO-style on-screen gain messages. Skills tab listing the full 40-skill roster (design §5.1).
 - Rare resource procs gated by skill thresholds (data-driven tables).
 - Bag limited by weight; full bag -> bank trip. Bag tab with bank contents.
 

@@ -68,6 +68,9 @@ func _ready() -> void:
 	hero.plan_changed.connect(_on_plan_changed)
 	hero.stats_changed.connect(func() -> void: _stats_dirty = true)
 	hero.adventure_log.entry_added.connect(hud.add_log_entry)
+	hero.skills.skill_gained.connect(func(id: String, amount: float, value: float) -> void:
+		hud.skill_gain_message(Skills.display_name(id), amount, value))
+	hero.adventure_log.entry_added.connect(_on_log_entry_for_messages)
 	for entry in hero.adventure_log.entries:  # lines written before the HUD existed
 		hud.add_log_entry(entry)
 	_refresh_panels()
@@ -192,3 +195,14 @@ func _refresh_panels() -> void:
 	hud.show_bag(hero.bag, hero.bank)
 	hud.show_story(hero.story, hero.stats)
 	_update_info()
+
+
+## Notable log events also flash up as on-screen system messages.
+func _on_log_entry_for_messages(entry: Dictionary) -> void:
+	match String(entry.get("event", "")):
+		"rare_find", "rare_biome":
+			hud.system_message(String(entry["text"]), Color("a9d0ff"))
+		"act_complete", "act_start":
+			hud.system_message(String(entry["text"]), Color("f0d68a"))
+		"bag_full", "deposit", "new_biome", "skill_up":
+			hud.system_message(String(entry["text"]))

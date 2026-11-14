@@ -201,7 +201,7 @@ func _refresh_panels() -> void:
 func _on_log_entry_for_messages(entry: Dictionary) -> void:
 	match String(entry.get("event", "")):
 		"rare_find", "rare_biome":
-			hud.system_message(String(entry["text"]), Color("a9d0ff"))
+			hud.system_message(String(entry["text"]), Color("ffcf6b"))  # amber, so it can't be mistaken for a skill gain
 		"act_complete", "act_start":
 			hud.system_message(String(entry["text"]), Color("f0d68a"))
 		"bag_full", "deposit", "new_biome", "skill_up":

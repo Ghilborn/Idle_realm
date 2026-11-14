@@ -33,6 +33,12 @@ func _initialize() -> void:
 	_run("hero explores and never steps on blocked tiles", _test_hero_wanders)
 	_run("terrain and hero art build", _test_art_builds)
 	_run("movement picks the right facing", _test_directions)
+	_run("personality rolls: 6 traits, no conflicts, all reachable", _test_personality_roll)
+	_run("activity sliders change what the hero does", _test_sliders_change_behaviour)
+	_run("traits change behaviour (Curious vs Homebody, Lazy vs Diligent)", _test_traits_change_behaviour)
+	_run("Impulsive heroes are less predictable than Methodical ones", _test_choice_randomness)
+	_run("long trips are walked in hops", _test_long_trip_hops)
+	_run("hero remembers resource spots they have seen", _test_memory)
 
 	print("")
 	if _failures == 0:
@@ -60,6 +66,55 @@ func _check(cond: bool, msg: String) -> void:
 
 func _gen(seed_value: int) -> WorldGenerator:
 	return WorldGenerator.new(seed_value, _world_cfg)
+
+
+## A world with a hero standing at (or next to) `start`, already looking around.
+## `priorities` overrides the hero's activity sliders; `traits` fixes the personality
+## (empty = no traits, so the hero is predictable). Returns [world, hero].
+func _spawn_hero(seed_value: int, start: Vector2i, priorities: Dictionary, traits: Array,
+		directions: Dictionary = {}) -> Array:
+	var g := _gen(seed_value)
+	var world := _make_world(g)
+	var cell := start
+	for r in 30:
+		if g.is_walkable(cell):
+			break
+		cell = start + Vector2i(r, r % 3)
+	var cfg := _hero_cfg.duplicate(true)
+	var pri: Dictionary = cfg.get("priorities", {}).duplicate()
+	pri.merge(priorities, true)
+	cfg["priorities"] = pri
+	cfg["explore_directions"] = directions
+	var hero := Hero.new()
+	world.add_child(hero)
+	hero.setup(world, cell, cfg, seed_value * 7 + 1, Personality.from_ids(traits))
+	world.on_hero_moved(hero.cell, hero.reveal_radius())
+	hero.cell_changed.connect(func(c: Vector2i) -> void: world.on_hero_moved(c, hero.reveal_radius()))
+	return [world, hero]
+
+
+## Runs the hero for `seconds` at 10 steps per second and returns how the time was
+## spent: {walk, work, rest_work, pause, acts: {Act -> seconds}, plans: {Act -> count}}.
+func _simulate(hero: Hero, seconds: float) -> Dictionary:
+	var stats := {"walk": 0.0, "work": 0.0, "rest_work": 0.0, "pause": 0.0, "acts": {}, "plans": {}}
+	var on_plan := func(p: Dictionary) -> void:
+		stats["plans"][p["act"]] = int(stats["plans"].get(p["act"], 0)) + 1
+	hero.plan_changed.connect(on_plan)
+	var dt := 0.1
+	for i in int(seconds / dt):
+		hero.step(dt)
+		var act: int = hero.plan.get("act", -1)
+		stats["acts"][act] = float(stats["acts"].get(act, 0.0)) + dt
+		match hero.state:
+			Walker.State.WALKING: stats["walk"] += dt
+			Walker.State.WORKING:
+				if act == Brain.Act.REST:
+					stats["rest_work"] += dt
+				else:
+					stats["work"] += dt
+			_: stats["pause"] += dt
+	hero.plan_changed.disconnect(on_plan)
+	return stats
 
 
 func _make_world(gen: WorldGenerator) -> WorldMap:
@@ -263,21 +318,14 @@ func _test_npcs() -> void:
 func _test_explore_directions() -> void:
 	var cases := {"n": Vector2(-1, -1), "e": Vector2(1, -1), "s": Vector2(1, 1), "w": Vector2(-1, 1)}
 	for dir: String in cases:
-		var g := _gen(2468)
-		var world := _make_world(g)
-		var hero := Hero.new()
-		world.add_child(hero)
-		var cfg := _hero_cfg.duplicate(true)
-		cfg["explore_directions"] = {dir: 100}
-		hero.setup(world, Vector2i(200, 200), cfg, 3)
-		world.on_hero_moved(hero.cell, hero.reveal_radius)
-		hero.cell_changed.connect(func(c: Vector2i) -> void: world.on_hero_moved(c, hero.reveal_radius))
-		for i in 30 * 120:
-			hero.step(1.0 / 30.0)
-		var moved := Vector2(hero.cell - Vector2i(200, 200))
+		var h := _spawn_hero(2468, Vector2i(200, 200), {"explore": 100, "gather": 0}, [], {dir: 100})
+		var hero: Hero = h[1]
+		var start := hero.cell
+		_simulate(hero, 120.0)
+		var moved := Vector2(hero.cell - start)
 		var along := moved.dot((cases[dir] as Vector2).normalized())
 		_check(along > 30.0, "with %s at 100 the hero only went %.0f tiles that way in 2 minutes" % [dir.to_upper(), along])
-		world.free()
+		(h[0] as WorldMap).free()
 	# Opposite directions cancel out.
 	var h := Hero.new()
 	h.set_direction_priority("n", 100)
@@ -386,13 +434,10 @@ func _test_chunks() -> void:
 
 
 func _test_hero_wanders() -> void:
-	var g := _gen(31337)
-	var world := _make_world(g)
-	var hero := Hero.new()
-	world.add_child(hero)
-	hero.setup(world, Vector2i.ZERO, _hero_cfg, 7)
-	world.on_hero_moved(hero.cell, hero.reveal_radius)
-	hero.cell_changed.connect(func(c: Vector2i) -> void: world.on_hero_moved(c, hero.reveal_radius))
+	var h := _spawn_hero(31337, Vector2i.ZERO, {"explore": 100, "gather": 0}, [])
+	var world: WorldMap = h[0]
+	var hero: Hero = h[1]
+	var g := world.generator
 	var start_explored := world.exploration.explored_count
 	var farthest := 0.0
 
@@ -474,3 +519,160 @@ func _test_directions() -> void:
 		var got := HeroSprites.DIR_NAMES[HeroSprites.dir_for(delta)]
 		_check(got == expect[step], "step %s faces %s, expected %s" % [step, got, expect[step]])
 	layer.free()
+
+
+# --- Milestone 3: personality and brain ---------------------------------------
+
+func _test_personality_roll() -> void:
+	var d := Personality.data()
+	var total := (d["traits"] as Array).size()
+	_check(total >= 50 and total <= 60, "trait pool has %d traits (want 50-60)" % total)
+	var seen := {}
+	var rarity := {"common": 0, "uncommon": 0, "rare": 0}
+	var rng := RandomNumberGenerator.new()
+	var before := _failures
+	for i in 3000:
+		rng.seed = i
+		var p := Personality.roll(rng)
+		_check(p.traits.size() == int(d["traits_per_hero"]), "roll %d gave %d traits" % [i, p.traits.size()])
+		var cats := {}
+		var ids := {}
+		for t in p.traits:
+			_check(not ids.has(t["id"]), "roll %d repeated %s" % [i, t["id"]])
+			ids[t["id"]] = true
+			cats[t["category"]] = int(cats.get(t["category"], 0)) + 1
+			seen[t["id"]] = true
+			rarity[t["rarity"]] += 1
+		for c in cats:
+			_check(int(cats[c]) <= int(d["max_per_category"]), "roll %d has %d %s traits" % [i, cats[c], c])
+		for t in p.traits:
+			for other: String in Personality.trait_def(t["id"]).get("conflicts", []):
+				_check(not ids.has(other), "roll %d has conflicting %s and %s" % [i, t["id"], other])
+		for k: String in p.knobs:
+			var def: Dictionary = d["knobs"][k]
+			_check(p.knobs[k] >= float(def["min"]) - 0.0001 and p.knobs[k] <= float(def["max"]) + 0.0001, "knob %s out of range" % k)
+		if _failures - before > 20:
+			return
+	_check(seen.size() == total, "only %d of %d traits ever rolled in 3000 heroes" % [seen.size(), total])
+	_check(rarity["rare"] < rarity["uncommon"] and rarity["uncommon"] < rarity["common"], "rarity weights not respected: %s" % rarity)
+	# Same seed, same personality.
+	rng.seed = 42
+	var a := Personality.roll(rng)
+	rng.seed = 42
+	var b := Personality.roll(rng)
+	_check(a.traits.map(func(t: Dictionary) -> String: return t["id"]) == b.traits.map(func(t: Dictionary) -> String: return t["id"]), "rolls aren't repeatable")
+	# Effects: active traits change knobs; not-yet-active ones don't.
+	_check(is_equal_approx(Personality.from_ids(["curious"]).bias("explore"), 1.4), "Curious should give explore bias 1.4")
+	_check(is_equal_approx(Personality.from_ids(["curious"], "strong").bias("explore"), 1.56), "a strong trait should scale its effect")
+	_check(Personality.from_ids(["daring"]).k("risk_tolerance") == 0.0, "Daring shouldn't matter before combat exists")
+	_check(not Personality.from_ids(["daring"]).traits[0]["active"], "Daring should be marked inactive for now")
+	_check(Personality.from_ids(["superstitious"]).biome_pref(WorldGenerator.Biome.DEADWOOD) < 0.5, "Superstitious should dislike the Deadwood")
+
+
+func _test_sliders_change_behaviour() -> void:
+	var gather := _spawn_hero(808, Vector2i(150, -120), {"explore": 0, "gather": 100}, [])
+	var gs := _simulate(gather[1], 300.0)
+	var g_explored := (gather[0] as WorldMap).exploration.explored_count
+	(gather[0] as WorldMap).free()
+	var explore := _spawn_hero(808, Vector2i(150, -120), {"explore": 100, "gather": 0}, [])
+	var es := _simulate(explore[1], 300.0)
+	var e_explored := (explore[0] as WorldMap).exploration.explored_count
+	(explore[0] as WorldMap).free()
+	_check(float(gs["work"]) > 100.0, "Gather 100 hero only worked %.0f of 300 seconds" % gs["work"])
+	_check(float(es["work"]) < float(gs["work"]) * 0.3, "Explore 100 hero still worked %.0f s" % es["work"])
+	_check(e_explored > g_explored * 1.5, "explorer revealed %d tiles vs gatherer %d" % [e_explored, g_explored])
+	# Mining share 100 -> mines, never chops.
+	var miner := _spawn_hero(808, Vector2i(150, -120), {"explore": 0, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
+	var ms := _simulate(miner[1], 300.0)
+	(miner[0] as WorldMap).free()
+	_check(int(ms["plans"].get(Brain.Act.MINE, 0)) > 3, "Mining 100 hero mined only %d times" % int(ms["plans"].get(Brain.Act.MINE, 0)))
+	_check(int(ms["plans"].get(Brain.Act.CHOP, 0)) == 0, "Mining 100 / Lumberjacking 0 hero still chopped")
+
+
+func _test_traits_change_behaviour() -> void:
+	var curious := 0
+	var homebody := 0
+	var lazy_rest := 0.0
+	var diligent_rest := 0.0
+	for s in [11, 22, 33]:
+		for id in ["curious", "homebody"]:
+			var h := _spawn_hero(s, Vector2i(120, 80), {"explore": 50, "gather": 50}, [id])
+			_simulate(h[1], 240.0)
+			var n := (h[0] as WorldMap).exploration.explored_count
+			if id == "curious":
+				curious += n
+			else:
+				homebody += n
+			(h[0] as WorldMap).free()
+		for id in ["lazy", "diligent"]:
+			var h := _spawn_hero(s, Vector2i(120, 80), {"explore": 30, "gather": 70}, [id])
+			var st := _simulate(h[1], 900.0)
+			var rested := float(st["rest_work"]) + float(st["pause"])
+			if id == "lazy":
+				lazy_rest += rested
+			else:
+				diligent_rest += rested
+			(h[0] as WorldMap).free()
+	_check(curious > homebody * 1.1, "Curious heroes revealed %d tiles vs Homebodies %d" % [curious, homebody])
+	_check(lazy_rest > diligent_rest * 1.2, "Lazy heroes rested %.0f s vs Diligent %.0f s" % [lazy_rest, diligent_rest])
+
+
+func _test_choice_randomness() -> void:
+	var h := _spawn_hero(5, Vector2i(100, 100), {}, [])
+	var hero: Hero = h[1]
+	var t_methodical := Personality.from_ids(["methodical"]).k("randomness")
+	var t_impulsive := Personality.from_ids(["impulsive"]).k("randomness")
+	var top_methodical := 0
+	var top_impulsive := 0
+	for i in 400:
+		var c1: Array[Dictionary] = [{"act": 0, "score": 1.0}, {"act": 1, "score": 0.8}, {"act": 2, "score": 0.6}]
+		var c2: Array[Dictionary] = [{"act": 0, "score": 1.0}, {"act": 1, "score": 0.8}, {"act": 2, "score": 0.6}]
+		if hero.brain.choose(c1, t_methodical)["act"] == 0:
+			top_methodical += 1
+		if hero.brain.choose(c2, t_impulsive)["act"] == 0:
+			top_impulsive += 1
+	_check(top_methodical > 360, "Methodical picked the best option only %d/400 times" % top_methodical)
+	_check(top_impulsive < top_methodical - 80, "Impulsive (%d) should pick the best less often than Methodical (%d)" % [top_impulsive, top_methodical])
+	(h[0] as WorldMap).free()
+
+
+func _test_long_trip_hops() -> void:
+	var h := _spawn_hero(90, Vector2i(300, 300), {"explore": 0, "gather": 0}, [])
+	var hero: Hero = h[1]
+	var world: WorldMap = h[0]
+	var dest := hero.cell + Vector2i(110, -40)
+	for r in 20:
+		if world.generator.is_walkable(dest):
+			break
+		dest += Vector2i(1, 1)
+	var start_dist := Vector2(dest - hero.cell).length()
+	var reasons: Array[String] = []
+	hero._start({"act": Brain.Act.EXPLORE, "dest": dest, "node": dest, "score": 99.0, "label": "test",
+		"reasons": reasons, "work": 0.0, "anim": ""})
+	var best := start_dist
+	for i in 1200:  # 2 minutes
+		hero.fatigue = 0.0
+		hero.step(0.1)
+		best = minf(best, Vector2(dest - hero.cell).length())
+		if hero.plan.is_empty() or hero.plan.get("label", "") != "test":
+			break
+	_check(best < start_dist - 80.0, "long trip only got from %.0f to %.0f tiles away" % [start_dist, best])
+	world.free()
+
+
+func _test_memory() -> void:
+	var h := _spawn_hero(4321, Vector2i(140, 140), {"explore": 100, "gather": 0}, [])
+	var hero: Hero = h[1]
+	_simulate(hero, 60.0)
+	_check(hero.memory.known_count > 20, "hero remembers only %d resource spots after a minute" % hero.memory.known_count)
+	var trees := hero.memory.find_nodes(WorldGenerator.Tile.TREE, hero.cell, 40.0, hero.clock, hero.rng())
+	_check(not trees.is_empty(), "no known trees near the hero")
+	if trees.size() > 1:
+		_check(float(trees[0]["dist"]) <= float(trees[1]["dist"]), "nearest tree isn't first")
+	for t in trees:
+		_check(hero.world().exploration.is_explored(t["node"]), "hero knows a tree it never saw")
+	if not trees.is_empty():
+		hero.memory.deplete(trees[0]["node"], hero.clock, 100.0)
+		var again := hero.memory.find_nodes(WorldGenerator.Tile.TREE, hero.cell, 40.0, hero.clock, hero.rng())
+		_check(again.is_empty() or again[0]["node"] != trees[0]["node"], "a used-up tree is still offered")
+	(h[0] as WorldMap).free()

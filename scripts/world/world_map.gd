@@ -11,6 +11,9 @@ extends Node2D
 ##  - anything else added here (the hero, later monsters) is Y-sorted together with
 ##    Objects, so the hero walks behind trees and in front of them correctly.
 
+## Emitted with the cells that just became explored (the hero's memory learns from this).
+signal cells_revealed(cells: Array[Vector2i])
+
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 	Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
@@ -25,7 +28,7 @@ var fog: TileMapLayer
 var objects: TileMapLayer
 var tile_set: TileSet
 
-var _loaded: Dictionary = {}  # Vector2i chunk -> true
+var _loaded: Dictionary = {}  # Vector2i chunk -> PackedByteArray of tile types
 
 
 func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -> void:
@@ -90,6 +93,8 @@ func reveal(center: Vector2i, radius: int) -> Array[Vector2i]:
 
 
 func _redraw_revealed(fresh: Array[Vector2i]) -> void:
+	if not fresh.is_empty():
+		cells_revealed.emit(fresh)
 	for cell in fresh:
 		_draw_cell(cell)
 		for d in NEIGHBOURS:
@@ -132,9 +137,27 @@ func is_fog_edge(cell: Vector2i) -> bool:
 	return false
 
 
+## Tile type at a cell, from the loaded-chunk cache when possible (much cheaper than
+## running the generator's noise again).
+func tile_cached(cell: Vector2i) -> int:
+	var tiles: PackedByteArray = _loaded.get(cell_to_chunk(cell), PackedByteArray())
+	if tiles.is_empty():
+		return generator.tile_at(cell)
+	return tiles[posmod(cell.y, chunk_size) * chunk_size + posmod(cell.x, chunk_size)]
+
+
+func is_walkable(cell: Vector2i) -> bool:
+	return not WorldGenerator.BLOCKING.has(tile_cached(cell))
+
+
 func _load_chunk(chunk: Vector2i) -> void:
-	_loaded[chunk] = true
 	var origin := chunk * chunk_size
+	var tiles := PackedByteArray()
+	tiles.resize(chunk_size * chunk_size)
+	for y in chunk_size:
+		for x in chunk_size:
+			tiles[y * chunk_size + x] = generator.tile_at(origin + Vector2i(x, y))
+	_loaded[chunk] = tiles
 	for y in chunk_size:
 		for x in chunk_size:
 			_draw_cell(origin + Vector2i(x, y))
@@ -157,7 +180,7 @@ func _draw_cell(cell: Vector2i) -> void:
 	if not _loaded.has(cell_to_chunk(cell)):
 		return
 	if exploration.is_explored(cell):
-		var tile := generator.tile_at(cell)
+		var tile := tile_cached(cell)
 		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
 		fog.erase_cell(cell)
 		var obj := TerrainArt.object_tile(generator, cell, tile)
@@ -166,7 +189,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		else:
 			objects.erase_cell(cell)
 	elif is_fog_edge(cell):
-		var tile := generator.tile_at(cell)
+		var tile := tile_cached(cell)
 		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
 		fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
 		objects.erase_cell(cell)

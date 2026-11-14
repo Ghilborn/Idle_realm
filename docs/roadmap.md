@@ -24,7 +24,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] Town NPCs (shopkeepers, guildmasters, guards, residents) with names, strolling around.
 - [x] Exploring is random unless the North/East/South/West sliders on the Priorities tab say otherwise.
 
-## Milestone 3 — Priority sliders, AI brain and personality
+## Milestone 3 — Priority sliders, AI brain and personality ✅ done (2026-11-14)
 
 - Priorities tab gains Explore, Gather (Mining, Lumberjacking), Combat and Build sliders (alongside direction). Combat and Build shown as "coming later".
 - Utility AI (design §3.4): must-do rules, scored activities with targets, stickiness, softmax choice. "Why" line in the HUD.
@@ -32,6 +32,11 @@ Each milestone should end with something you can play-test. Tick items off as th
 - Personality: 6 random traits from the 60 in `data/traits.json`, with intensities and conflicts; Character tab listing them.
 - Working activities: Explore, Rest, Visit town, placeholder Mining and Lumberjacking (no items until milestone 4).
 - Tests showing sliders and traits change behaviour (e.g. Curious explores more than Homebody).
+
+## Milestone 3b — Adventure log and story acts (Progress Quest)
+
+- Adventure log tab: a narrated, timestamped feed of the hero's life with dry-witted flavour text, picked from data-driven templates (trait-aware, e.g. a Lazy hero "takes a well-earned nap").
+- Story acts: Prologue → Act I → … unlocked by life milestones (tiles explored, first ore, first visit to a rare biome…), shown as a long progress bar with a small reward per act.
 
 ## Milestone 4 — Gathering, skills and rare procs
 

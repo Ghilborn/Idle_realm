@@ -1,10 +1,44 @@
 # Idle Realm — Game Design (working title)
 
-_Status: draft v0.1, written 2026-11-14 from the design interview. Update this file whenever a design decision changes._
+_Status: draft v0.2, updated 2026-11-14. Update this file whenever a design decision changes._
+
+## 0. Project context
+
+- **What it is:** a personal game project, built milestone by milestone with Claude Code in Godot 4.7, for Android phones held in portrait.
+- **Audience:** first the creator and friends (installed directly, no ads or purchases); a public Google Play release later.
+- **How it's built:**
+  - Every milestone ends with something playable, an automated test suite (`tools/check.ps1`) and a Git commit.
+  - Balancing numbers live in `data/*.json`.
+  - Art is free CC-BY placeholders for now (see `CREDITS.md`).
+- **Key documents:** this file (the what and why), `docs/roadmap.md` (the order of work), `CLAUDE.md` (rules for working on the code).
+
+### 0.1 Inspirations
+
+The game blends two very different classics, plus a dash of colony sims:
+
+| Inspiration | What we take from it | What we don't |
+|---|---|---|
+| **Ultima Online** (1997 sandbox MMO) | The feel of a living sandbox: an isometric pre-rendered look, use-based skills with rare-resource rewards, towns full of tradespeople and guilds, house deeds, ghost runs to your corpse, sprawling dungeons | Any of its art, names, maps, text or music: everything here is original |
+| **Progress Quest** (2002 "zero-player" RPG parody) | The hero plays themselves and the fun is in watching progress happen: progress bars for the current task, a running adventure log, a story split into acts, auto-accepted quests, the "fill the bag → sell → upgrade" loop, and gently absurd generated names and flavour text | The total lack of control: here you steer with sliders and can take over any time, and the world is actually simulated |
+| **Personality-driven sims** (e.g. RimWorld, The Sims) | Randomly rolled personality traits that make each hero's choices their own (§3.4) | Needs-micromanagement |
+
+**Progress Quest ideas and where they land:**
+
+| Idea | Milestone |
+|---|---|
+| Task progress bar for whatever the hero is doing | 3 (done) |
+| **Adventure log**: a scrolling, narrated feed ("Felled an old oak near the Stone Peaks", "Got lost looking for ore. Again.") with a light, dry wit | 3b |
+| **Story acts**: long-term chapters (Prologue, Act I…) unlocked by milestones of the hero's life, each with a small reward | 3b |
+| Encumbrance bar, and the fill-the-bag → sell loop | 4 and 9 |
+| Auto-accepted quests from town NPCs ("Bring the Carpenter 10 logs") that the AI weighs like any other activity | 9 |
+| Generated item and monster names with occasional absurd prefixes and suffixes | 5 and 9 |
+| It keeps playing while you're away | 11 |
+
+**Tone:** a grounded classic-fantasy look, with Progress Quest's dry humour in the text (log, item names, quest blurbs), never in the art.
 
 ## 1. One-line pitch
 
-An isometric 2D pixel-art idle RPG for Android where a single hero lives a whole sandbox life on their own — exploring an endless world, fighting, gathering, crafting, and building a home — guided by the player's priority sliders, with full manual control available at any time.
+An isometric 2D pixel-art idle RPG for Android where a single hero lives a whole sandbox life on their own — exploring an endless world, fighting, gathering, crafting, and building a home — guided by the player's priority sliders, with full manual control available at any time. Think *Ultima Online's world, watched like Progress Quest, lived by a hero with their own personality.*
 
 ## 2. Design pillars
 
@@ -12,8 +46,9 @@ An isometric 2D pixel-art idle RPG for Android where a single hero lives a whole
 2. **You steer with priorities, not commands.** The main input is a set of sliders that shape what the hero chooses to do.
 3. **You can always take the wheel.** Any time, in any situation, the player can take full manual control, then hand control back.
 4. **Use it to improve it.** Skills rise only by doing the activity. No XP bars or class levels.
-5. **The world keeps going.** A procedurally generated world that gets more dangerous and more rewarding the farther you travel from home.
-6. **Original world, classic feel.** Inspired by the freedom of classic sandbox MMOs, with original names, art, lore and systems. No copied content.
+5. **The world keeps going.** An endless procedurally generated world whose danger comes from its biomes and places, not from distance.
+6. **Progress you can watch.** Like Progress Quest, there's always a bar filling and a log entry being written, so a glance at the screen tells you what your hero is up to.
+7. **Original world, classic feel.** Inspired by the freedom of classic sandbox MMOs, with original names, art, lore and systems. No copied content.
 
 ## 3. Player role
 

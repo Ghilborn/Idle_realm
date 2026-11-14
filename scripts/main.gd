@@ -57,18 +57,24 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.name = "Hud"
 	add_child(hud)
-	hud.set_direction_priorities(hero.direction_priorities)
+	hud.set_priorities(hero.priorities, hero.direction_priorities)
+	hud.show_character(hero.hero_name, hero.personality.traits)
+	print("Idle Realm: hero %s — %s" % [hero.hero_name, ", ".join(hero.personality.traits.map(func(t: Dictionary) -> String: return "%s (%s)" % [t["name"], t["intensity"]]))])
 
 	hero.activity_changed.connect(hud.set_activity)
 	hero.cell_changed.connect(_on_hero_cell_changed)
 	hud.direction_priority_changed.connect(hero.set_direction_priority)
+	hud.priority_changed.connect(hero.set_priority)
+	hero.plan_changed.connect(_on_plan_changed)
 	get_viewport().size_changed.connect(_frame_camera)
 
 	# The hero knows their home town from the start.
 	world.update_around(hero.cell)
 	world.reveal_rect(generator.town.clearing)
-	world.on_hero_moved(hero.cell, hero.reveal_radius)
+	world.on_hero_moved(hero.cell, hero.reveal_radius())
 	_frame_camera()
+	if _user_arg("tab") != "":
+		hud.open_tab(_user_arg("tab").capitalize())
 	hud.set_activity(hero.activity)
 	_update_info()
 
@@ -76,6 +82,7 @@ func _ready() -> void:
 ## Developer options after `--` on the command line:
 ##   --seed=12345          fixed world seed
 ##   --start-biome=swamp   start the hero in a walkable cell well inside that biome
+##   --tab=character       open a HUD tab at start (for screenshots)
 func _user_arg(key: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--%s=" % key):
@@ -106,7 +113,7 @@ func _start_cell() -> Vector2i:
 
 
 func _on_hero_cell_changed(cell: Vector2i) -> void:
-	world.on_hero_moved(cell, hero.reveal_radius)
+	world.on_hero_moved(cell, hero.reveal_radius())
 	_update_info()
 
 
@@ -137,3 +144,17 @@ static func _thousands(n: int) -> String:
 		out = "," + s.right(3) + out
 		s = s.left(s.length() - 3)
 	return s + out
+
+
+## Shows why the hero chose their current plan, e.g. "Mining · Born Miner, 12 tiles away".
+func _on_plan_changed(plan: Dictionary) -> void:
+	var reasons: Array = plan.get("reasons", [])
+	var why := String(plan.get("label", ""))
+	if not reasons.is_empty():
+		why += "  ·  " + ", ".join(reasons.map(func(r: Variant) -> String: return String(r)))
+	hud.set_why(why)
+
+
+func _process(_delta: float) -> void:
+	if hud and hero:
+		hud.set_task_progress(hero.task_progress())

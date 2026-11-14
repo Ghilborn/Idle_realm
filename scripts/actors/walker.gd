@@ -9,7 +9,7 @@ extends Node2D
 
 signal cell_changed(cell: Vector2i)
 
-enum State { RESTING, WALKING }
+enum State { RESTING, WALKING, WORKING }
 
 var cell: Vector2i
 var state: State = State.RESTING
@@ -21,6 +21,9 @@ var _world: WorldMap
 var _path: Array[Vector2i] = []
 var _step_t := 0.0  # progress 0..1 from `cell` toward `_path[0]`
 var _rest_left := 0.0
+var _work_left := 0.0
+var _work_anim := "stance"
+var _work_total := 1.0
 var _rng := RandomNumberGenerator.new()
 var _sprite: AnimatedSprite2D
 var _facing := 6  # sheet row; 6 = facing south (toward the camera)
@@ -51,6 +54,12 @@ func step(delta: float) -> void:
 				_on_rest_finished()
 		State.WALKING:
 			_walk(delta)
+		State.WORKING:
+			_work_left -= delta
+			if _work_left <= 0.0:
+				state = State.RESTING
+				_rest_left = 0.0
+				_on_work_finished()
 	_animate()
 
 
@@ -64,6 +73,21 @@ func follow(path: Array[Vector2i]) -> void:
 
 
 ## Stops and stands still for a random time between rest_time_min and rest_time_max.
+## Stands in place doing something for `seconds`, playing `anim` ("swing", "cast",
+## "stance"...) toward `face_cell`. Calls _on_work_finished() when done.
+func work(seconds: float, anim: String, face_cell: Vector2i) -> void:
+	state = State.WORKING
+	_work_left = seconds
+	_work_total = maxf(seconds, 0.01)
+	_work_anim = anim
+	if face_cell != cell:
+		_facing = HeroSprites.dir_for(_world.map_to_local(face_cell) - _world.map_to_local(cell))
+
+
+func _on_work_finished() -> void:
+	rest()
+
+
 func rest(seconds: float = -1.0) -> void:
 	state = State.RESTING
 	_rest_left = seconds if seconds >= 0.0 else _rng.randf_range(rest_time_min, rest_time_max)
@@ -117,7 +141,15 @@ func _walk(delta: float) -> void:
 func _animate() -> void:
 	if _sprite == null:
 		return
-	var anim := "%s_%s" % ["run" if state == State.WALKING else "stance", HeroSprites.DIR_NAMES[_facing]]
+	var kind := "stance"
+	if state == State.WALKING:
+		kind = "run"
+	elif state == State.WORKING and _sprite.sprite_frames.has_animation("%s_s" % _work_anim):
+		kind = _work_anim
+	var anim := "%s_%s" % [kind, HeroSprites.DIR_NAMES[_facing]]
+	if state == State.WORKING and _sprite.animation == anim and not _sprite.is_playing():
+		_sprite.play(anim)  # one-shot animations (swing) repeat while working
+		return
 	if _sprite.animation != anim:
 		# Keep the run cycle in step when only the direction changes.
 		var frame := _sprite.frame if _sprite.animation.begins_with(anim.get_slice("_", 0)) else 0

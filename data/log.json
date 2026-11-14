@@ -29,6 +29,18 @@
 			"Chipped out {count} {item}. The rock had it coming.",
 			{ "text": "Mined {count} {item} and hummed the whole time.", "trait": "born_miner" }
 		],
+		"mined_nothing": [
+			"Swung a pickaxe {swings} times. Found rocks. Just rocks.",
+			"Dug for a while and found nothing but sore arms.",
+			"{swings} swings, zero ore. The mountain wins this round.",
+			"Learned a great deal about what isn't ore.",
+			{ "text": "Dug {swings} times without a single nugget, and loved every minute of it.", "trait": "born_miner" },
+			{ "text": "Gave the rock {swings} chances. It wasted all of them.", "trait": "impatient" },
+			{ "text": "Kept at it, swing after swing. Ore will come.", "trait": "patient" }
+		],
+		"chopped_nothing": [
+			"Hacked at a tree {swings} times. The tree remains unimpressed."
+		],
 		"chopped": [
 			"Chopped {count} {item}.",
 			"Felled a tree for {count} {item}. The tree had no comment.",

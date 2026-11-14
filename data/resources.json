@@ -13,6 +13,8 @@
 		"_mineable": "Only rock in these biomes (mountains) can be mined; boulders elsewhere are scenery. Caves and dungeons will add mineable walls. Every mineable spot has the same ore chances.",
 		"mineable_biomes": ["hills", "peaks"],
 		"danger_rare_bonus": 0.0,
+		"_find_chance": "Chance that a swing finds any ore at all: at_zero + per_point x skill (capped at max). Each 0.01 of skill adds per_point / 100. Failed swings still train the skill but don't use up the rock.",
+		"find_chance": { "at_zero": 0.02, "per_point": 0.0093, "max": 0.95 },
 		"units": [4, 8],
 		"base": [
 			{ "id": "copper_ore", "name": "Copper Ore", "difficulty": 0, "weight": 2, "value": 3, "share": 0.6 },

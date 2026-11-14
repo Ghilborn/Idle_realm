@@ -55,6 +55,20 @@ static func _danger_mult(kind: String, danger: int) -> float:
 	return 1.0 + bonus * maxf(0.0, float(danger) - 1.0)
 
 
+## Chance that one swing finds anything at all. For mining this starts tiny (2% at skill 0)
+## and rises with every hundredth of a skill point; kinds without a find_chance always find.
+static func find_chance(kind: String, skill: float) -> float:
+	var fc: Dictionary = (data().get(kind, {}) as Dictionary).get("find_chance", {})
+	if fc.is_empty():
+		return 1.0
+	return clampf(float(fc.get("at_zero", 0.0)) + float(fc.get("per_point", 0.0)) * skill, 0.0, float(fc.get("max", 1.0)))
+
+
+## Skill-gain difficulty of a swing that found nothing (ordinary work in that biome).
+static func empty_swing_difficulty(danger: int) -> float:
+	return (danger - 1) * 8.0
+
+
 ## Seconds per swing at a skill level, with a speed bonus (fraction).
 static func swing_seconds(skill: float, speed_bonus: float = 0.0) -> float:
 	var d := data()

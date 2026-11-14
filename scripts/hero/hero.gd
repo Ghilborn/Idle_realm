@@ -62,6 +62,7 @@ var _dirty := false
 var _trip_length := 0.0
 var _swing_left := 0.0
 var _session: Dictionary = {}  # item id -> count gathered this work session
+var _session_swings := 0
 var _biomes_seen: Dictionary = {}
 var _tiles_for_skill := 0
 var _next_explore_log := EXPLORE_LOG_EVERY
@@ -159,11 +160,13 @@ func direction_label() -> String:
 func task_progress() -> float:
 	if state == State.WORKING:
 		var act := int(plan.get("act", -1))
+		var by_time := clampf(1.0 - _work_left / _work_total, 0.0, 1.0)
 		if act == Brain.Act.MINE or act == Brain.Act.CHOP:
+			# Whichever comes first: the node running out, or the session's time limit.
 			var start := float(plan.get("units_at_start", 1))
 			var left := float(_world.resources.units_left(plan["node"], clock))
-			return clampf(1.0 - left / maxf(1.0, start), 0.0, 1.0)
-		return clampf(1.0 - _work_left / _work_total, 0.0, 1.0)
+			return maxf(by_time, clampf(1.0 - left / maxf(1.0, start), 0.0, 1.0))
+		return by_time
 	if state == State.WALKING and not plan.is_empty() and _trip_length > 0.0:
 		var left := Vector2(plan["dest"] - cell).length()
 		return clampf(1.0 - left / _trip_length, 0.0, 1.0)
@@ -319,6 +322,7 @@ func _begin_work() -> void:
 			return
 		plan["units_at_start"] = _world.resources.units_left(plan["node"], clock)
 		_session.clear()
+		_session_swings = 0
 		_swing_left = _swing_time(act)
 		work(float(Gathering.data().get("session_cap_seconds", 45)), "swing", plan["node"])
 		_set_activity(_work_text())
@@ -340,11 +344,18 @@ func _swing() -> void:
 	var kind := "mining" if act == Brain.Act.MINE else "lumberjacking"
 	var node: Vector2i = plan["node"]
 	_swing_left = _swing_time(act)
-	if not _world.resources.take(node, clock):
+	if not _world.resources.available(node, clock):
 		_work_left = 0.0
 		return
 	var gen := _world.generator
 	var danger := gen.biome_danger(gen.biome_at(node))
+	_session_swings += 1
+	# Most swings by an unskilled miner find nothing; they still learn from trying.
+	if _rng.randf() >= Gathering.find_chance(kind, skills.value(kind)):
+		skills.use(kind, Gathering.empty_swing_difficulty(danger), _rng)
+		_stats_updated()
+		return
+	_world.resources.take(node, clock)
 	var result := Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
 	bag.add(result["id"])
 	_session[result["id"]] = int(_session.get(result["id"], 0)) + 1
@@ -397,6 +408,9 @@ func fatigue_was_high() -> bool:
 func _log_session(act: int) -> void:
 	# One line per ordinary resource gathered this session (rare finds were logged as they happened).
 	var event := "mined" if act == Brain.Act.MINE else "chopped"
+	if _session.is_empty() and _session_swings > 0:
+		say("mined_nothing" if act == Brain.Act.MINE else "chopped_nothing", {"swings": _session_swings})
+	_session_swings = 0
 	for id: String in _session:
 		var def := Inventory.item_def(id)
 		var is_rare := false

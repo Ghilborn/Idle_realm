@@ -760,6 +760,22 @@ func _test_gathering_rolls() -> void:
 	var expected := Gathering.rare_chance("mining", 60.0, 1, 1.0)
 	_check(absf(rare / 20000.0 - expected) < 0.01, "rare rate %.3f vs expected %.3f" % [rare / 20000.0, expected])
 	_check(Gathering.swing_seconds(100.0) < Gathering.swing_seconds(0.0), "skill should speed up swings")
+	# Finding any ore at all: very unlikely when unskilled, better with every hundredth of a point.
+	_check(Gathering.find_chance("mining", 0.0) <= 0.03, "unskilled find chance %.3f should be tiny" % Gathering.find_chance("mining", 0.0))
+	_check(Gathering.find_chance("mining", 10.01) > Gathering.find_chance("mining", 10.0), "0.01 skill should raise the find chance")
+	_check(Gathering.find_chance("mining", 100.0) >= 0.9, "a master miner should almost always find ore")
+	var prev := -1.0
+	for s in range(0, 12001, 37):  # 0.00 to 120.00 in uneven hundredths
+		var c := Gathering.find_chance("mining", s / 100.0)
+		_check(c >= prev, "find chance went down at skill %.2f" % (s / 100.0))
+		prev = c
+	_check(Gathering.find_chance("lumberjacking", 0.0) == 1.0, "lumberjacking always finds wood")
+	# Empirically, an unskilled miner finds ore on only ~2% of swings.
+	var hits := 0
+	for i in 5000:
+		if rng.randf() < Gathering.find_chance("mining", 0.0):
+			hits += 1
+	_check(hits < 175, "unskilled miner found ore %d times in 5000 swings" % hits)
 
 
 func _test_skills() -> void:
@@ -770,7 +786,7 @@ func _test_skills() -> void:
 		s.use("mining", 15.0, rng)
 	var v := s.value("mining")
 	_check(v > 10.0 and v < 70.0, "3000 uses gave %.1f Mining (expected 10-70)" % v)
-	_check(is_equal_approx(v * 10.0, roundf(v * 10.0)), "skills should move in tenths")
+	_check(is_equal_approx(v * 100.0, roundf(v * 100.0)), "skills should move in hundredths")
 	_check(s.gain_chance("mining", 0.0) > 0.0, "chance at 0 should be positive")
 	s.values["mining"] = 80.0
 	_check(s.gain_chance("mining", 0.0) < s.gain_chance("mining", 80.0), "easy tasks should teach less than fitting ones")
@@ -812,15 +828,18 @@ func _test_gather_loop() -> void:
 	_check(quarry.x != 99999, "no quarry near the test area")
 	var h := _spawn_hero(4242, quarry, {"explore": 10, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
 	var hero: Hero = h[1]
+	hero.bag.add("copper_ore", 54)  # start nearly full, so a bank trip has to happen
 	_simulate(hero, 1500.0)
 	var mined := int(hero.stats["ore_mined"])
-	_check(mined > 40, "only %d ore mined in 25 minutes next to a quarry" % mined)
+	var skill := hero.skills.value("mining")
+	_check(mined >= 10, "only %d ore mined in 25 minutes next to a quarry" % mined)
 	_check(int(hero.stats["deposits"]) >= 1, "hero never emptied their bag at the bank")
-	_check(hero.bank.count() > 0, "nothing in the bank")
-	_check(hero.skills.value("mining") > 3.0, "Mining only reached %.1f" % hero.skills.value("mining"))
+	_check(hero.bank.count() >= 54, "the starting ore never reached the bank")
+	_check(skill > 3.0, "Mining only reached %.2f" % skill)
+	_check(is_equal_approx(skill * 100.0, roundf(skill * 100.0)), "Mining isn't in hundredths: %f" % skill)
 	_check(hero.bag.weight() <= hero.bag.capacity, "bag over capacity")
 	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
-	for ev in ["start", "mined", "deposit"]:
+	for ev in ["start", "mined", "mined_nothing", "deposit"]:
 		_check(events.has(ev), "log has no '%s' entry" % ev)
 	for e in hero.adventure_log.entries:
 		_check(not String(e["text"]).contains("{"), "unfilled placeholder in: %s" % e["text"])

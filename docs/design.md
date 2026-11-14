@@ -246,7 +246,11 @@ Random locations generated from the seed and scattered across the world, indepen
 - **Mines:** underground and instanced, so they come with dungeons (milestone 7).
 - **Same odds everywhere:** every mineable spot gives the same ore odds. Rare woods, though, are likelier in dangerous forests.
 - **Nodes:** each rock or tree holds a few units (rock 4–8, tree 3–6) and regrows 10 minutes after it's emptied (`data/resources.json`).
-- **Swings:** each swing takes ~2.6 s (faster with skill) and yields one unit. Every swing rolls for a rare find, then picks a base resource (Copper 60% / Iron 40%, or Logs), and may raise the skill.
+- **Swings:** each swing takes ~2.6 s (faster with skill) and may raise the skill.
+  - **Mining finds ore rarely at first:** 2% of swings at skill 0, then +0.0093 percentage points per 0.01 of skill (≈11% at 10, ≈49% at 50, 95% max). Empty swings still train the skill and don't use up the rock.
+  - A successful swing yields one unit: it rolls for a rare find, otherwise it picks a base resource (Copper 60% / Iron 40%, or Logs).
+  - Lumberjacking always finds wood.
+- **Skills move in hundredths** (0.01 steps). In tests, a beginner miner at a quarry reaches about Mining 21 after 25 minutes and 35 after an hour.
 - **Bag:** limited by weight (120 stones). A full bag sends the hero to the town bank (a must-do rule); a half-full bag makes a nearby bank trip tempting.
 
 ### 7.2 Rare resource procs (key mechanic)

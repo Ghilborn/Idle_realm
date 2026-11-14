@@ -1,6 +1,8 @@
 {
 	"_comment": "Use-based, uncapped skills. Every use rolls a chance to gain 'gain_step' points. Chance = base_chance / (1 + skill / softening) x challenge, where challenge rises when the task is hard for the hero's level and falls (to min_challenge) when it is easy. Past 'mastery' the chance is multiplied by past_mastery_factor (gains continue, slowly). 'active_from' = milestone where the skill becomes usable (99 = planned, not yet scheduled). The roster's breadth follows classic sandbox MMOs (see design.md 5.1); names and descriptions are our own.",
-	"gain_step": 0.1,
+	"gain_step": 0.01,
+	"_gain_trials": "Each use makes this many independent rolls at the gain chance and adds gain_step for each success, so skills move in hundredths but rise at the same average pace as one roll of gain_step x gain_trials.",
+	"gain_trials": 10,
 	"base_chance": 0.55,
 	"softening": 25.0,
 	"challenge_window": 40.0,

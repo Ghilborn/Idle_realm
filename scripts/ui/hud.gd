@@ -326,7 +326,7 @@ func show_skills(skills: Skills) -> void:
 		var name_l := _label(String(s["name"]), 22)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_l)
-		row.add_child(_label("%.1f" % v, 22))
+		row.add_child(_label("%.2f" % v, 22))
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 2)
 		col.add_child(row)

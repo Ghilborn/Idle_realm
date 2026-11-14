@@ -60,14 +60,20 @@ func gain_chance(id: String, difficulty: float) -> float:
 	return clampf(chance, 0.0, 1.0)
 
 
-## One use of a skill. Returns the points gained (0 or one step).
+## One use of a skill. Makes `gain_trials` rolls and adds a hundredth of a point for each
+## success, so skills creep up in 0.01 steps. Returns the points gained.
 func use(id: String, difficulty: float, rng: RandomNumberGenerator) -> float:
 	if not values.has(id):
 		return 0.0
-	if rng.randf() >= gain_chance(id, difficulty):
+	var chance := gain_chance(id, difficulty)
+	var hits := 0
+	for _i in int(data().get("gain_trials", 1)):
+		if rng.randf() < chance:
+			hits += 1
+	if hits == 0:
 		return 0.0
 	var before := value(id)
-	var after := snappedf(before + float(data().get("gain_step", 0.1)), 0.1)
+	var after := snappedf(before + float(data().get("gain_step", 0.01)) * hits, 0.01)
 	values[id] = after
 	if floori(after / MILESTONE_STEP) > floori(before / MILESTONE_STEP):
 		skill_milestone.emit(id, floori(after / MILESTONE_STEP) * MILESTONE_STEP)

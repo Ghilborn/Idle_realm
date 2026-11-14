@@ -1,0 +1,5 @@
+# Normalise text files to LF (Godot writes LF); keep binaries untouched
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.zip binary

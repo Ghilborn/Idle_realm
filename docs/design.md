@@ -1,0 +1,257 @@
+# Idle Realm — Game Design (working title)
+
+_Status: draft v0.1, written 2026-11-14 from the design interview. Update this file whenever a design decision changes._
+
+## 1. One-line pitch
+
+An isometric 2D pixel-art idle RPG for Android where a single hero lives a whole sandbox life on their own — exploring an endless world, fighting, gathering, crafting, and building a home — guided by the player's priority sliders, with full manual control available at any time.
+
+## 2. Design pillars
+
+1. **The hero lives on their own.** The default state is hands-off. The game should be fun to *watch* and rewarding to *check in on*.
+2. **You steer with priorities, not commands.** The main input is a set of sliders that shape what the hero chooses to do.
+3. **You can always take the wheel.** Any time, in any situation, the player can take full manual control, then hand control back.
+4. **Use it to improve it.** Skills rise only by doing the activity. No XP bars or class levels.
+5. **The world keeps going.** A procedurally generated world that gets more dangerous and more rewarding the farther you travel from home.
+6. **Original world, classic feel.** Inspired by the freedom of classic sandbox MMOs, with original names, art, lore and systems. No copied content.
+
+## 3. Player role
+
+### 3.1 Priority sliders (main input)
+
+The **Priorities** screen holds a slider (0–100) for each activity. The hero's AI weighs them when choosing what to do next.
+
+| Slider | What the hero does |
+|---|---|
+| **Explore** | Travels into unrevealed areas, reveals the map, finds new biomes, resources, dungeons and house plots. |
+| **Gather** | Collects resources. Has sub-sliders for each type: **Mining, Lumberjacking**, plus more later (e.g. Fishing, Herbalism). |
+| **Combat** | Seeks out and fights monsters suited to their strength; collects loot. |
+| **Build** | Works toward the home: gathers and crafts materials for house deeds, places and improves the house, makes storage and furniture. |
+
+Rules the AI always follows, whatever the sliders say:
+
+- Retreat or heal when health is low.
+- Go home or to town to store or sell items when the bag is full.
+- Recover the corpse after a death (see §6.3).
+- Stay in areas it can survive, unless the player is in manual control.
+
+_Open question:_ should **Craft** and **Trade/Sell** get their own sliders, or happen automatically as part of Build and inventory management? (Proposed: automatic for v1.)
+
+### 3.2 Manual control
+
+- A **Take Control** button switches the hero to manual. Tapping it again returns control to the AI.
+- **Virtual joystick** for movement, plus **tap-to-act**: tap the ground to walk there, a monster to attack, or a node to gather.
+- Manual control works everywhere: in combat, gathering, building, choosing a house plot, inside dungeons.
+- _Proposed:_ if the player stops giving input for about 30 seconds, show a prompt or hand control back to the AI automatically (configurable).
+
+### 3.3 Other player actions
+
+- Equip gear, manage the bag, bank and house storage.
+- Choose a plot and confirm placing a house deed (the AI can also do this itself).
+- View skills, the map, and the "while you were away" summary.
+
+## 4. The hero
+
+- **One hero** per save.
+- Stats: Health, Stamina (_optional, decide in prototyping_), carry weight / bag slots.
+- Equipment slots: weapon, off-hand, head, body, legs, feet, plus a tool (pickaxe, hatchet).
+
+## 5. Skills
+
+- **Use-based:** a skill rises only by doing it (hit monsters → weapon skill; mine → Mining).
+- **Uncapped:** every skill can be raised. Displayed as a value starting at 0.0, with 100 as a mastery milestone. Past 100, gains continue on a steep curve.
+- **Diminishing gains:** each point takes longer than the last. Gain chance also depends on how hard the task is relative to the skill (easy tasks stop giving gains).
+- **Skill thresholds unlock content**: better resource tiers, recipes, and rare procs (see §7).
+
+**Starting skill list (v1)**
+
+| Group | Skills |
+|---|---|
+| Combat | Swordsmanship, Archery, Defense, Healing |
+| Gathering | Mining, Lumberjacking |
+| Crafting | Blacksmithing (metal gear, tools), Carpentry (wood gear, furniture, house parts) |
+| Other | Exploration (travel speed, map reveal radius, find chance for plots and dungeons) |
+
+Later candidates: Fishing, Herbalism, Tailoring, Alchemy, Cooking, Magic.
+
+## 6. World and combat
+
+### 6.1 Procedural world
+
+- Generated from a **seed** in **chunks** around the hero. Expands without limit as the hero explores.
+- **Danger comes from the biome, not distance.** Every biome has a danger level (1–5) that sets monster strength and loot. There are no distance rings: a dangerous area can turn up anywhere.
+- **Biomes:**
+
+  | Biome | Danger | Rarity |
+  |---|---|---|
+  | Grassland | 1 | common (always around the starting town) |
+  | Forest | 2 | common |
+  | Hills | 2 | common |
+  | Swamp | 3 | common |
+  | Deadwood (dead forest, crags) | 4 | **rare** |
+  | Stone Peaks (cliff plateaus, waterfalls) | 5 | **rare** |
+
+  Later candidates: desert, snow, volcanic, more rare biomes.
+- **Fog of war:** only explored land is drawn. The hero reveals a radius around them (raised later by the Exploration skill).
+- **Exploring direction:** random by default. The Priorities tab has **North / East / South / West sliders** (0–100) that bias where the hero heads; opposite directions cancel.
+
+### 6.1a Starting town
+
+- The hero always starts in the **plaza of a procedurally generated, medium-sized town** at the world origin. The town is safe (danger 0) and known (revealed) from the start.
+- Layout: a grid of blocks and streets; the building order is shuffled per seed.
+- **Buildings:** Bank; merchants (General Store, Provisioner); craftsmen (Blacksmith, Carpenter, Tailor); Healer; guilds (Warriors', Mages', Rangers'); and 5–10 NPC houses.
+- **NPCs:** every building has its keeper(s) who stroll near their door (banker, merchant, provisioner, blacksmith, carpenter, tailor, healer, three guildmasters), plus guards and 1–2 residents per house who roam the town. Names are shown over their heads.
+- Buildings are drawn in code for now (textured walls, roofs, doors, windows, trade signs). Interiors, shops and services come with the economy milestone.
+
+### 6.1b Points of interest (planned)
+
+Random locations generated from the seed and scattered across the world, independent of distance. Which ones can appear depends on the biome, and their guardians scale with the biome's danger.
+
+- **Cemeteries:** graves and a crypt entrance; undead at night.
+- **Forts:** walled ruins or bandit forts with a guard force.
+- **Camps:** bandit, orc or hunter camps with tents and a fire.
+- **Huts and NPC homes:** hermits, woodcutters, fishermen; small vendors or quests.
+- **Shrines:** resurrect the ghost after death (see §6.3) and grant small blessings.
+- **Other towns and villages:** smaller settlements with their own shops and bank.
+
+### 6.1c Dungeons and instanced locations (planned)
+
+- **Entrances** (cave mouths, tomb doors, crypt stairs, mine shafts) are themselves points of interest. Stepping in moves the hero into a separate **instanced map**.
+- **Procedural layouts in the classic MMO dungeon style:** multiple levels connected by stairs, caverns and corridors, rooms, chokepoints, boss chambers, treasure.
+- **Types:** caves, tombs and crypts, mines, sunken ruins. Each has its own tileset and monster family.
+- **Danger:** set by the dungeon (and deeper levels are harder), not by where it is.
+- The AI treats a found dungeon as a goal the player can prioritise, like a direction.
+- The art packs we have can't draw dungeon interiors; this needs a dungeon tileset (pack or Blender renders).
+
+### 6.2 Combat
+
+- Real-time and automatic. The hero picks targets based on the Combat slider and their own strength.
+- Damage comes from weapon, skill and gear; Defense reduces damage taken; Healing uses bandages to recover health.
+- Monsters are grouped by tier and biome. Each has a loot table (gold, materials, gear).
+
+### 6.3 Death: ghost run
+
+- On death, the hero's **corpse stays where they died, holding everything they carried and wore**.
+- The hero comes back as a **ghost** at the nearest shrine (or their house, if they own one), gets resurrected, then automatically walks back to the corpse to recover the items.
+- Corpses **decay** after a time limit (proposed: 30 minutes of game time). Any items not recovered by then are lost.
+- _Open question:_ should monsters be able to loot corpses before then? (Proposed: no in v1.)
+- Items stored at home or in the bank are always safe.
+
+## 7. Gathering and crafting
+
+### 7.1 Gathering
+
+- Resource nodes (ore veins, trees) appear in the world by biome and distance. Nodes run out and regrow over time.
+- Each gather action can give skill gain and yields the node's base resource.
+
+### 7.2 Rare resource procs (key mechanic)
+
+- Every gather action rolls a **chance to find a rarer resource** instead of, or in addition to, the base one.
+- Rare tiers are **locked behind skill thresholds**: a tier can only proc once the skill reaches its required value.
+- A higher skill also slightly raises proc chances for tiers already unlocked.
+- Rare procs show a small effect and a message ("You uncover a vein of Silver!").
+
+Example Mining table (names and numbers are placeholders for balancing):
+
+| Ore | Required Mining | Base proc chance |
+|---|---|---|
+| Copper (base) | 0 | always |
+| Iron (base, farther out) | 0 | always on iron nodes |
+| Silver | 30 | 5% |
+| Gold | 50 | 3% |
+| Mithril | 70 | 1.5% |
+| Starsteel | 90 | 0.5% |
+| Voidstone | 110 | 0.1% |
+
+Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood → Ironbark → Heartwood).
+
+### 7.3 Crafting
+
+- **Simple fixed recipes:** ingredients in, item out. No quality grades in v1.
+- **The material sets the result:** a sword made of Mithril is better than one made of Copper. Rare materials are the main way to get better gear.
+- Crafting needs a station: forge and anvil (Blacksmithing), workbench (Carpentry). Basic ones are in town; better or more convenient ones can go in the house.
+- Craftable: weapons, armor, tools, bandages (_maybe_), furniture, storage, house parts, **house deeds**.
+
+## 8. Housing: the deed system
+
+- Housing works through **deeds**: items that represent a house. They are **crafted** from building materials or **bought** from the deed seller in town.
+- **Deed tiers** (placeholders): Small Cottage → Stone House → Two-Story Villa → Tower → Keep. Bigger deeds need more materials and gold, and a bigger footprint.
+- **Placement:** a deed is placed on **free, flat land** in the world that is large enough and not too close to towns or other structures. The hero (under the Build slider) scouts plots during exploration and can place a deed automatically; the player can also choose the spot and confirm.
+- **What a house gives:**
+  - **Secure storage** (chests, more slots in bigger houses). Items there are never lost.
+  - A **respawn point** after death.
+  - **Crafting stations** placed inside (forge, workbench).
+  - **Decor and furniture** crafted with Carpentry, which can give small bonuses (e.g. faster resting).
+- **Upgrading:** place a bigger deed to replace the current house; storage and contents carry over.
+- _Open questions:_ one house per hero, or several? Can the house be placed far out in the wilds (risky, but close to rich resources)? Proposed v1: one house, placeable anywhere outside safe zones.
+
+## 9. Economy
+
+- **Gold** from selling loot and resources to town vendors.
+- Gold buys basic gear, tools, bandages and deeds, and pays for upgrades.
+- **Bank** in town for safe storage before the hero owns a house.
+- _Open question:_ the original pitch mentioned "picking upgrades." Is that covered by gear, house and deeds, or do we also want a separate upgrade/perk shop (e.g. bag size, walk speed)? Proposed: bag size and a few perks bought with gold.
+
+## 10. Offline progress
+
+- When the app is closed, progress continues at a **reduced rate** (proposed: **50%** of online speed), **with no time cap**.
+- On reopening, the game **simulates** the time away using the slider settings, skills, gear and current area. Long absences are simulated statistically, not frame by frame.
+- A **"While you were away…"** screen shows skill gains, resources gathered, loot, gold, rare finds and map revealed.
+- _Proposed safety rule:_ the hero cannot die offline. The simulation keeps them in areas they can handle.
+
+## 11. Interface (portrait)
+
+- **Top ~60%:** the world view, camera following the hero.
+- **Bottom ~40%:** tabbed panel. **Priorities** (sliders) · **Skills** · **Bag/Gear** · **Map** · **Home**.
+- Always visible: health bar, gold, current activity ("Mining Iron…"), and the **Take Control** button.
+- In manual mode: joystick in the bottom-left of the world view, action button in the bottom-right.
+- Every control is sized for a thumb, with no hover and no right-click.
+
+## 12. Look and sound
+
+- **Isometric view** in the style of classic 90s sandbox MMOs: 2:1 diamond ground tiles (**64×32 px**), trees, rocks and characters seen at a 3/4 angle and depth-sorted so the hero walks behind and in front of things.
+- **Zoom:** 1:1 at the 720-px base width, about 11 tiles across.
+- **Prototype art (current):** free CC-BY 3.0 packs, credited in `CREDITS.md`:
+  - Hero: Clint Bellanger's pre-rendered "Isometric Hero" (from Flare). 8 directions, 128×128 frames, ~50 px tall; animations for stance, run, swing, block, hit/die, cast, shoot. Equipment layers (cloth/leather/steel armour, heads, swords, bows, staffs, shields) are combined at runtime, so equipped gear can show on the hero.
+  - Terrain: Yar's "Isometric 64x64 Outside Tileset" (grass, dirt, water, rocks, tall grass, bushes, logs, pines, leafy and dead trees, a big oak).
+- **Later (planned):** render our own art in Blender from 3D models (the classic pre-rendered method) for a closer match to classic-MMO detail: larger characters (~60–70 px), painted terrain with blended transitions. CC-BY or CC0 licenses only.
+- Simple sound effects (hits, mining, rare-find chime) and light ambient music, also from free packs.
+
+## 13. Technical decisions
+
+- **Engine:** Godot 4.7.2, GDScript, Mobile renderer.
+- **Screen:** portrait, 720×1280 base resolution, scales to any phone.
+- **Data-driven:** monsters, items, recipes, resource tiers and skill curves live in data files (`res://data/`), not in code, so balancing never needs code changes.
+- **Save system:** saved locally on the device, automatically every minute and when the app is paused. Includes world seed, explored chunks, hero, house and a timestamp for offline progress.
+- **Testing:** develop and play-test on Windows; move to Android when the game is fun. Game logic (skill gain, procs, offline simulation) gets automated tests and a fast "simulate N hours" balancing tool.
+
+## 14. Scope
+
+**Audience:** you and friends first (installed directly, no ads or purchases). Public release on Google Play later.
+
+**Version 1 (first playable) includes:**
+
+- Procedural world with 4 biomes and difficulty rings, plus a starting town.
+- One hero, AI driven by the 4 priority sliders, plus manual control.
+- Skills: Swordsmanship, Defense, Healing, Mining, Lumberjacking, Blacksmithing, Carpentry, Exploration.
+- Rare resource procs for Mining and Lumberjacking.
+- Simple crafting of weapons, armor, tools and furniture.
+- Death with ghost run and corpse recovery.
+- House deeds (first 2–3 tiers) with storage and respawn.
+- Offline progress at a reduced rate, with a summary screen.
+- Saving and loading.
+
+**Later:** more skills (Archery, Fishing, Herbalism, Magic…), more biomes, dungeons, more towns, pets and hirelings, more deed tiers, a Google Play release.
+
+**Not planned:** multiplayer, ads, in-app purchases.
+
+## 15. Open questions (decide before or during prototyping)
+
+1. Craft and Sell: separate sliders, or automatic? (§3.1)
+2. Idle timeout when in manual control: auto-return to AI, or stay manual? (§3.2)
+3. Can monsters loot corpses? (§6.3)
+4. Number of houses, and where they can be placed. (§8)
+5. Separate upgrade/perk shop, or only gear and houses? (§9)
+6. Offline rate (50%?) and whether the hero can die offline. (§10)
+7. Art pack choice and tile size. (§12)
+8. Final game name.

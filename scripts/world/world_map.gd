@@ -1,0 +1,176 @@
+class_name WorldMap
+extends Node2D
+## Draws the procedural world in an isometric view, in chunks that load around a
+## focus cell (the hero) and unload when far away. Only explored cells are drawn;
+## unexplored cells bordering explored land get a dark fog overlay, the rest stay black.
+##
+## Children:
+##  - Ground  (TileMapLayer, drawn underneath everything)
+##  - Fog     (TileMapLayer, darkens the unexplored edge; above ground, below objects)
+##  - Objects (TileMapLayer, Y-sorted: trees, rocks, grass, decorations)
+##  - anything else added here (the hero, later monsters) is Y-sorted together with
+##    Objects, so the hero walks behind trees and in front of them correctly.
+
+const NEIGHBOURS: Array[Vector2i] = [
+	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+	Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
+]
+
+var generator: WorldGenerator
+var exploration: Exploration
+var chunk_size := 16
+var load_radius_chunks := 3
+var ground: TileMapLayer
+var fog: TileMapLayer
+var objects: TileMapLayer
+var tile_set: TileSet
+
+var _loaded: Dictionary = {}  # Vector2i chunk -> true
+
+
+func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -> void:
+	generator = gen
+	chunk_size = int(cfg.get("chunk_size", 16))
+	load_radius_chunks = int(cfg.get("load_radius_chunks", 3))
+	exploration = explored if explored != null else Exploration.new(chunk_size)
+	tile_set = TerrainArt.build_tile_set()
+	y_sort_enabled = true
+
+	ground = _layer("Ground", -2, false)
+	fog = _layer("Fog", -1, false)
+	objects = _layer("Objects", 0, true)
+
+
+func _layer(layer_name: String, z: int, sorted: bool) -> TileMapLayer:
+	var layer := TileMapLayer.new()
+	layer.name = layer_name
+	layer.tile_set = tile_set
+	layer.z_index = z
+	layer.y_sort_enabled = sorted
+	add_child(layer)
+	return layer
+
+
+func map_to_local(cell: Vector2i) -> Vector2:
+	return ground.map_to_local(cell)
+
+
+func local_to_map(pos: Vector2) -> Vector2i:
+	return ground.local_to_map(pos)
+
+
+func cell_to_chunk(cell: Vector2i) -> Vector2i:
+	return Vector2i(floori(float(cell.x) / chunk_size), floori(float(cell.y) / chunk_size))
+
+
+## Called whenever the hero enters a new cell: reveal around them and stream chunks.
+func on_hero_moved(cell: Vector2i, reveal_radius: int) -> void:
+	update_around(cell)
+	reveal(cell, reveal_radius)
+
+
+## Creates a Building node for every building in the town.
+func add_buildings(town: Town) -> void:
+	for b in town.buildings:
+		var node := Building.new()
+		node.setup(self, b)
+		add_child(node)
+
+
+## Reveals every cell in `rect` (e.g. the home town) and redraws what changed.
+func reveal_rect(rect: Rect2i) -> void:
+	_redraw_revealed(exploration.reveal_rect(rect))
+
+
+## Reveals cells around `center` and redraws what changed.
+func reveal(center: Vector2i, radius: int) -> Array[Vector2i]:
+	var fresh := exploration.reveal(center, radius)
+	_redraw_revealed(fresh)
+	return fresh
+
+
+func _redraw_revealed(fresh: Array[Vector2i]) -> void:
+	for cell in fresh:
+		_draw_cell(cell)
+		for d in NEIGHBOURS:
+			var n := cell + d
+			if not exploration.is_explored(n):
+				_draw_cell(n)
+
+
+## Loads chunks within the load radius of `cell` and unloads ones beyond it.
+func update_around(cell: Vector2i) -> void:
+	var center := cell_to_chunk(cell)
+	var r := load_radius_chunks
+	for cy in range(center.y - r, center.y + r + 1):
+		for cx in range(center.x - r, center.x + r + 1):
+			var chunk := Vector2i(cx, cy)
+			if not _loaded.has(chunk):
+				_load_chunk(chunk)
+
+	var keep := r + 1  # one chunk of slack so walking back and forth doesn't thrash
+	for chunk: Vector2i in _loaded.keys():
+		if absi(chunk.x - center.x) > keep or absi(chunk.y - center.y) > keep:
+			_unload_chunk(chunk)
+
+
+func is_chunk_loaded(chunk: Vector2i) -> bool:
+	return _loaded.has(chunk)
+
+
+func loaded_chunk_count() -> int:
+	return _loaded.size()
+
+
+## True if this unexplored cell touches explored land (so it shows as fogged edge).
+func is_fog_edge(cell: Vector2i) -> bool:
+	if exploration.is_explored(cell):
+		return false
+	for d in NEIGHBOURS:
+		if exploration.is_explored(cell + d):
+			return true
+	return false
+
+
+func _load_chunk(chunk: Vector2i) -> void:
+	_loaded[chunk] = true
+	var origin := chunk * chunk_size
+	for y in chunk_size:
+		for x in chunk_size:
+			_draw_cell(origin + Vector2i(x, y))
+
+
+func _unload_chunk(chunk: Vector2i) -> void:
+	var origin := chunk * chunk_size
+	for y in chunk_size:
+		for x in chunk_size:
+			var cell := origin + Vector2i(x, y)
+			ground.erase_cell(cell)
+			fog.erase_cell(cell)
+			objects.erase_cell(cell)
+	_loaded.erase(chunk)
+
+
+## Draws one cell according to its exploration state:
+## explored -> ground + object; fog edge -> ground + fog; hidden -> nothing.
+func _draw_cell(cell: Vector2i) -> void:
+	if not _loaded.has(cell_to_chunk(cell)):
+		return
+	if exploration.is_explored(cell):
+		var tile := generator.tile_at(cell)
+		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+		fog.erase_cell(cell)
+		var obj := TerrainArt.object_tile(generator, cell, tile)
+		if obj != TerrainArt.NONE:
+			objects.set_cell(cell, TerrainArt.SOURCE, obj)
+		else:
+			objects.erase_cell(cell)
+	elif is_fog_edge(cell):
+		var tile := generator.tile_at(cell)
+		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+		fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
+		objects.erase_cell(cell)
+	else:
+		ground.erase_cell(cell)
+		fog.erase_cell(cell)
+		objects.erase_cell(cell)

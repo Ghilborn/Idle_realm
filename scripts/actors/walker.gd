@@ -1,0 +1,125 @@
+class_name Walker
+extends Node2D
+## Shared movement for anything that walks the isometric grid (the hero, NPCs, later
+## monsters): follows a path cell by cell at a steady speed, faces the direction of
+## travel, and plays the matching 8-direction animation.
+##
+## Subclasses decide where to go by overriding `_on_rest_finished()` (called when a rest
+## ends) and `_on_arrived()` (called when a path ends; default: rest a moment).
+
+signal cell_changed(cell: Vector2i)
+
+enum State { RESTING, WALKING }
+
+var cell: Vector2i
+var state: State = State.RESTING
+var move_speed_tiles := 3.0  # cells per second (diagonal grid steps count as 1.41 cells)
+var rest_time_min := 0.5
+var rest_time_max := 1.5
+
+var _world: WorldMap
+var _path: Array[Vector2i] = []
+var _step_t := 0.0  # progress 0..1 from `cell` toward `_path[0]`
+var _rest_left := 0.0
+var _rng := RandomNumberGenerator.new()
+var _sprite: AnimatedSprite2D
+var _facing := 6  # sheet row; 6 = facing south (toward the camera)
+
+
+func setup_walker(world: WorldMap, start_cell: Vector2i, frames: SpriteFrames, rng_seed: int) -> void:
+	_world = world
+	_rng.seed = rng_seed
+	_sprite = AnimatedSprite2D.new()
+	_sprite.sprite_frames = frames
+	# Put the feet on the node's position (the centre of the cell) for correct Y-sorting.
+	_sprite.offset = Vector2(HeroSprites.FRAME / 2.0, HeroSprites.FRAME / 2.0) - HeroSprites.ANCHOR
+	add_child(_sprite)
+	cell = start_cell
+	position = _world.map_to_local(cell)
+
+
+func _process(delta: float) -> void:
+	step(delta)
+
+
+## Advances by `delta` seconds. Called every frame, and directly by tests.
+func step(delta: float) -> void:
+	match state:
+		State.RESTING:
+			_rest_left -= delta
+			if _rest_left <= 0.0:
+				_on_rest_finished()
+		State.WALKING:
+			_walk(delta)
+	_animate()
+
+
+## Starts walking along `path` (cells to visit, not including the current one).
+func follow(path: Array[Vector2i]) -> void:
+	if path.is_empty():
+		return
+	_path = path
+	_step_t = 0.0
+	state = State.WALKING
+
+
+## Stops and stands still for a random time between rest_time_min and rest_time_max.
+func rest(seconds: float = -1.0) -> void:
+	state = State.RESTING
+	_rest_left = seconds if seconds >= 0.0 else _rng.randf_range(rest_time_min, rest_time_max)
+
+
+## Tries to path to `target`; returns true if a path was found and walking started.
+func walk_to(target: Vector2i, margin: int = 10) -> bool:
+	var path := GridPathfinder.find_path(_world.generator, cell, target, margin)
+	if path.is_empty():
+		return false
+	follow(path)
+	return true
+
+
+## Current facing as a direction name ("w", "nw", ... "sw").
+func facing_name() -> String:
+	return HeroSprites.DIR_NAMES[_facing]
+
+
+func _on_rest_finished() -> void:
+	rest()
+
+
+func _on_arrived() -> void:
+	rest()
+
+
+func _walk(delta: float) -> void:
+	var budget := move_speed_tiles * delta  # in cells
+	while budget > 0.0 and not _path.is_empty():
+		var next: Vector2i = _path[0]
+		var step_len := 1.41421 if (next.x != cell.x and next.y != cell.y) else 1.0
+		var from_pos := _world.map_to_local(cell)
+		var to_pos := _world.map_to_local(next)
+		_facing = HeroSprites.dir_for(to_pos - from_pos)
+		var left := (1.0 - _step_t) * step_len
+		if budget >= left:
+			budget -= left
+			_step_t = 0.0
+			cell = _path.pop_front()
+			position = to_pos
+			cell_changed.emit(cell)
+		else:
+			_step_t += budget / step_len
+			budget = 0.0
+			position = from_pos.lerp(to_pos, _step_t)
+	if _path.is_empty():
+		_on_arrived()
+
+
+func _animate() -> void:
+	if _sprite == null:
+		return
+	var anim := "%s_%s" % ["run" if state == State.WALKING else "stance", HeroSprites.DIR_NAMES[_facing]]
+	if _sprite.animation != anim:
+		# Keep the run cycle in step when only the direction changes.
+		var frame := _sprite.frame if _sprite.animation.begins_with(anim.get_slice("_", 0)) else 0
+		_sprite.play(anim)
+		_sprite.frame = frame

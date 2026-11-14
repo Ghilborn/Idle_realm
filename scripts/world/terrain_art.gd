@@ -1,0 +1,227 @@
+class_name TerrainArt
+extends RefCounted
+## Builds the isometric TileSet from Yar's "Isometric 64x64 Outside Tileset" (CC-BY 3.0,
+## see CREDITS.md) and decides which tile/object to draw for each world cell, by biome.
+##
+## The sheet is a grid of 64x64 cells. Ground tiles are 64x32 diamonds sitting in the
+## bottom half of a cell. Tall things (trees) span several cells and are bottom-aligned,
+## so their base diamond is the bottom 32px of their region.
+##
+## Source 0 holds the sheet; source 1 holds a generated fog diamond for the explored edge.
+
+const SHEET := "res://assets/third_party/yar_outside/iso-64x64-outside.png"
+const SOURCE := 0
+const FOG_SOURCE := 1
+const FOG_TILE := Vector2i(0, 0)
+const FOG_ALPHA := 0.62
+const CELL := 64
+const TILE_SIZE := Vector2i(64, 32)
+const NONE := Vector2i(-1, -1)
+
+# --- Atlas coordinates ------------------------------------------------------
+
+const GRASS: Array[Vector2i] = [
+	Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 1),
+	Vector2i(5, 1), Vector2i(6, 1), Vector2i(7, 1),
+	Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 0),
+]
+const WET_GRASS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(5, 0), Vector2i(6, 0)]
+const DIRT: Array[Vector2i] = [Vector2i(2, 0), Vector2i(3, 0)]
+const WATER: Array[Vector2i] = [Vector2i(4, 8), Vector2i(5, 8)]  # (7,9) has a shore speck on one corner
+## Rounded clumps only; the square full-tile grass blocks form hedge-like walls when clustered.
+const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]
+const ROCKS: Array[Vector2i] = [Vector2i(0, 5), Vector2i(1, 5), Vector2i(2, 5), Vector2i(9, 5), Vector2i(0, 7)]
+const CRAGS: Array[Vector2i] = [Vector2i(3, 5), Vector2i(6, 5), Vector2i(7, 5), Vector2i(8, 5)]  # rugged rock piles
+## Stone Peaks: grassy-topped cliff blocks and waterfall blocks that stack into plateaus.
+const CLIFFS: Array[Vector2i] = [
+	Vector2i(1, 7), Vector2i(2, 7), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7),
+	Vector2i(6, 7), Vector2i(7, 7), Vector2i(8, 7), Vector2i(9, 7), Vector2i(4, 5), Vector2i(5, 5),
+]
+const WATERFALLS: Array[Vector2i] = [
+	Vector2i(0, 6), Vector2i(1, 6), Vector2i(2, 6), Vector2i(3, 6), Vector2i(4, 6), Vector2i(5, 6),
+]
+
+const BUSH_SMALL := Vector2i(0, 12)
+const BUSH_BERRY := Vector2i(1, 12)
+const LOG_A := Vector2i(4, 12)
+const LOG_B := Vector2i(5, 12)
+const FERN_A := Vector2i(6, 12)
+const FERN_B := Vector2i(7, 12)
+const BUSH_BIG_A := Vector2i(8, 12)
+const BUSH_BIG_B := Vector2i(9, 12)
+const DEAD_BUSH := Vector2i(9, 11)
+const PEBBLES_A := Vector2i(7, 6)
+const PEBBLES_B := Vector2i(8, 6)
+const STONE_SLAB := Vector2i(9, 6)
+
+## All single-cell decorations (must all be registered in the atlas).
+const DECOR_TILES: Array[Vector2i] = [
+	BUSH_SMALL, BUSH_BERRY, LOG_A, LOG_B, FERN_A, FERN_B, BUSH_BIG_A, BUSH_BIG_B,
+	DEAD_BUSH, PEBBLES_A, PEBBLES_B, STONE_SLAB,
+]
+
+const PINE_TALL := Vector2i(2, 12)
+const PINE_SMALL := Vector2i(3, 12)
+const LEAFY_TALL := Vector2i(0, 13)
+const LEAFY := Vector2i(2, 14)
+const DEAD_TALL := Vector2i(1, 13)
+const DEAD_THIN := Vector2i(3, 14)
+const OAK_BIG := Vector2i(7, 13)
+const DEAD_BIG := Vector2i(4, 14)
+
+## Tree atlas origin -> size in cells.
+const TREE_SIZES := {
+	PINE_TALL: Vector2i(1, 2), PINE_SMALL: Vector2i(1, 2),
+	LEAFY_TALL: Vector2i(1, 3), LEAFY: Vector2i(1, 2),
+	DEAD_TALL: Vector2i(1, 3), DEAD_THIN: Vector2i(1, 2),
+	OAK_BIG: Vector2i(3, 3), DEAD_BIG: Vector2i(3, 2),
+}
+
+# --- Per-biome choices (tile -> weight) ---------------------------------------
+
+const BIOME_TREES := {
+	WorldGenerator.Biome.GRASSLAND: {LEAFY_TALL: 3.0, LEAFY: 3.0, OAK_BIG: 0.8, PINE_TALL: 1.0, PINE_SMALL: 0.5},
+	WorldGenerator.Biome.FOREST: {PINE_TALL: 3.0, PINE_SMALL: 2.0, LEAFY_TALL: 3.0, LEAFY: 2.5, OAK_BIG: 0.5, DEAD_TALL: 0.3},
+	WorldGenerator.Biome.HILLS: {PINE_TALL: 2.0, PINE_SMALL: 2.5, DEAD_TALL: 1.0, DEAD_THIN: 1.0},
+	WorldGenerator.Biome.SWAMP: {DEAD_TALL: 2.0, DEAD_THIN: 2.0, DEAD_BIG: 0.4, LEAFY: 1.0},
+	WorldGenerator.Biome.DEADWOOD: {DEAD_TALL: 3.0, DEAD_THIN: 3.0, DEAD_BIG: 1.0},
+	WorldGenerator.Biome.PEAKS: {PINE_TALL: 2.0, PINE_SMALL: 2.0, DEAD_THIN: 0.5},
+}
+const BIOME_DECOR := {
+	WorldGenerator.Biome.GRASSLAND: {BUSH_SMALL: 2.0, BUSH_BERRY: 1.0, FERN_A: 1.0, LOG_A: 0.5, PEBBLES_A: 0.5},
+	WorldGenerator.Biome.FOREST: {BUSH_BIG_A: 2.0, BUSH_BIG_B: 2.0, FERN_A: 1.5, FERN_B: 1.5, LOG_A: 1.0, LOG_B: 1.0},
+	WorldGenerator.Biome.HILLS: {PEBBLES_A: 2.0, PEBBLES_B: 2.0, STONE_SLAB: 1.0, DEAD_BUSH: 1.0, BUSH_SMALL: 0.5},
+	WorldGenerator.Biome.SWAMP: {DEAD_BUSH: 2.0, FERN_B: 1.5, LOG_B: 1.0, BUSH_SMALL: 1.0},
+	WorldGenerator.Biome.DEADWOOD: {DEAD_BUSH: 3.0, LOG_A: 1.0, LOG_B: 1.0, PEBBLES_B: 1.0},
+	WorldGenerator.Biome.PEAKS: {PEBBLES_A: 2.0, PEBBLES_B: 2.0, STONE_SLAB: 2.0},
+}
+const BIOME_DECOR_CHANCE := {
+	WorldGenerator.Biome.GRASSLAND: 0.035,
+	WorldGenerator.Biome.FOREST: 0.08,
+	WorldGenerator.Biome.HILLS: 0.06,
+	WorldGenerator.Biome.SWAMP: 0.05,
+	WorldGenerator.Biome.DEADWOOD: 0.08,
+	WorldGenerator.Biome.PEAKS: 0.06,
+}
+## Share of ground that is bare dirt instead of grass, per biome.
+const BIOME_DIRT_SHARE := {
+	WorldGenerator.Biome.HILLS: 0.3,
+	WorldGenerator.Biome.DEADWOOD: 0.75,
+	WorldGenerator.Biome.PEAKS: 0.45,
+}
+
+
+static func build_tile_set() -> TileSet:
+	var ts := TileSet.new()
+	ts.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC
+	ts.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN
+	ts.tile_size = TILE_SIZE
+
+	var src := TileSetAtlasSource.new()
+	src.texture = load(SHEET) as Texture2D
+	src.texture_region_size = Vector2i(CELL, CELL)
+	for list: Array[Vector2i] in [GRASS, WET_GRASS, DIRT, WATER, TALL_GRASS, ROCKS, CRAGS, CLIFFS, WATERFALLS, DECOR_TILES]:
+		for at in list:
+			_add(src, at, Vector2i.ONE)
+	for at: Vector2i in TREE_SIZES:
+		_add(src, at, TREE_SIZES[at])
+	ts.add_source(src, SOURCE)
+	ts.add_source(_fog_source(), FOG_SOURCE)
+	return ts
+
+
+static func _add(src: TileSetAtlasSource, at: Vector2i, size: Vector2i) -> void:
+	src.create_tile(at, size)
+	# Lift the image so its base diamond (bottom 32px, horizontally centred) sits on the cell.
+	src.get_tile_data(at, 0).texture_origin = Vector2i(0, CELL * size.y / 2 - TILE_SIZE.y / 2)
+
+
+## A translucent dark diamond drawn over unexplored cells at the edge of the explored area.
+static func _fog_source() -> TileSetAtlasSource:
+	var img := Image.create(TILE_SIZE.x, TILE_SIZE.y, false, Image.FORMAT_RGBA8)
+	var hw := TILE_SIZE.x / 2.0
+	var hh := TILE_SIZE.y / 2.0
+	for y in TILE_SIZE.y:
+		for x in TILE_SIZE.x:
+			if absf(x + 0.5 - hw) / hw + absf(y + 0.5 - hh) / hh <= 1.0:
+				img.set_pixel(x, y, Color(0.03, 0.04, 0.03, FOG_ALPHA))
+	var src := TileSetAtlasSource.new()
+	src.texture = ImageTexture.create_from_image(img)
+	src.texture_region_size = TILE_SIZE
+	src.create_tile(FOG_TILE)
+	return src
+
+
+## Ground tile for a cell.
+static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
+	var r := gen.cell_random(cell, 2)
+	match tile:
+		WorldGenerator.Tile.WATER:
+			return _pick(WATER, r)
+		WorldGenerator.Tile.SAND, WorldGenerator.Tile.ROAD, WorldGenerator.Tile.BUILDING:
+			return _pick(DIRT, r)
+	if gen.town.contains(cell):
+		return _pick(GRASS, r)
+	var biome := gen.biome_at(cell)
+	if biome == WorldGenerator.Biome.SWAMP:
+		return _pick(WET_GRASS, r)
+	if gen.cell_random(cell, 5) < BIOME_DIRT_SHARE.get(biome, 0.0):
+		return _pick(DIRT, r)
+	return _pick(GRASS, r)
+
+
+## Object (tree, rock, grass, decoration) standing on a cell, or NONE.
+static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
+	var r := gen.cell_random(cell, 3)
+	match tile:
+		WorldGenerator.Tile.TREE:
+			return _pick_weighted(BIOME_TREES[gen.biome_at(cell)], r)
+		WorldGenerator.Tile.ROCK:
+			match gen.biome_at(cell):
+				WorldGenerator.Biome.PEAKS:
+					if gen.cell_random(cell, 6) < 0.06:
+						return _pick(WATERFALLS, r)
+					return _pick(CLIFFS, r)
+				WorldGenerator.Biome.HILLS, WorldGenerator.Biome.DEADWOOD:
+					if gen.cell_random(cell, 6) < 0.4:
+						return _pick(CRAGS, r)
+			return _pick(ROCKS, r)
+		WorldGenerator.Tile.TALL_GRASS:
+			return _pick(TALL_GRASS, r)
+		WorldGenerator.Tile.GRASS:
+			var biome := gen.biome_at(cell)
+			if gen.cell_random(cell, 4) < BIOME_DECOR_CHANCE[biome]:
+				return _pick_weighted(BIOME_DECOR[biome], r)
+	return NONE
+
+
+## Every tile `object_tile` can return, for tests.
+static func all_object_tiles() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	out.append_array(TALL_GRASS)
+	out.append_array(ROCKS)
+	out.append_array(CRAGS)
+	out.append_array(CLIFFS)
+	out.append_array(WATERFALLS)
+	out.append_array(DECOR_TILES)
+	for at: Vector2i in TREE_SIZES:
+		out.append(at)
+	return out
+
+
+static func _pick(list: Array[Vector2i], r: float) -> Vector2i:
+	return list[mini(int(r * list.size()), list.size() - 1)]
+
+
+static func _pick_weighted(weights: Dictionary, r: float) -> Vector2i:
+	var total := 0.0
+	for k: Vector2i in weights:
+		total += weights[k]
+	var x := r * total
+	var last := NONE
+	for k: Vector2i in weights:
+		last = k
+		x -= weights[k]
+		if x < 0.0:
+			return k
+	return last

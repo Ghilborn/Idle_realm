@@ -1,0 +1,19 @@
+{
+	"_comment": "Hero tuning. Speeds are in tiles per second, distances in tiles. Appearance layers are sprite sheets in assets/third_party/flare_hero/isometric_hero/ (body: clothes, leather_armor, steel_armor; heads: male_head1-3; weapons: dagger, shortsword, longsword, greatsword, ...).",
+	"move_speed_tiles": 3.0,
+	"wander_radius": 14,
+	"wander_min_distance": 4,
+	"rest_time_min": 0.4,
+	"rest_time_max": 1.4,
+	"path_search_margin": 10,
+	"reveal_radius": 7,
+	"explore_radius": 18,
+	"explore_candidates": 16,
+	"_explore_directions": "Default North/East/South/West exploration priorities (0-100). All zero = random direction. Changed in-game on the Priorities tab.",
+	"explore_directions": { "n": 0, "e": 0, "s": 0, "w": 0 },
+	"camera_zoom": 1.0,
+	"appearance": {
+		"body": ["clothes", "male_head1"],
+		"weapon": "longsword"
+	}
+}

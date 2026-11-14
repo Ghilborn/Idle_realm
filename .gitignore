@@ -1,0 +1,16 @@
+# Godot generated files
+.godot/
+*.import.tmp
+export_presets.cfg.bak
+
+# Android build output
+android/build/
+*.apk
+*.aab
+
+# OS clutter
+Thumbs.db
+desktop.ini
+
+# Temporary render settings used for screenshots
+override.cfg

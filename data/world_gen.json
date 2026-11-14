@@ -1,0 +1,79 @@
+{
+	"_comment": "World generation tuning. Noise values range from -1 to 1. Tile size (64x32 isometric) comes from the art; see scripts/world/terrain_art.gd. Each biome can override any terrain key from 'defaults'. 'danger' (1-5) sets how tough the monsters there are, wherever the biome appears.",
+	"chunk_size": 16,
+	"load_radius_chunks": 3,
+	"town_grassland_radius": 40,
+
+	"height": { "frequency": 0.018, "octaves": 4 },
+	"forest": { "frequency": 0.035, "octaves": 3 },
+	"detail": { "frequency": 0.12, "octaves": 2 },
+	"moisture": { "frequency": 0.006, "octaves": 3 },
+	"rugged": { "frequency": 0.007, "octaves": 3 },
+	"rarity": { "frequency": 0.011, "octaves": 2 },
+
+	"_biome_rules": "rare biomes first: if rarity > rare_threshold -> peaks when rugged > 0, else deadwood. Otherwise: swamp if moisture > swamp_moisture; hills if rugged > hills_rugged; forest if moisture > forest_moisture; else grassland.",
+	"rare_threshold": 0.42,
+	"swamp_moisture": 0.28,
+	"hills_rugged": 0.22,
+	"forest_moisture": -0.02,
+
+	"defaults": {
+		"water_level": -0.3,
+		"sand_level": -0.22,
+		"forest_threshold": 0.15,
+		"tree_density_in_forest": 0.4,
+		"tree_density_outside": 0.012,
+		"rock_threshold": 0.7,
+		"tall_grass_threshold": 0.45
+	},
+	"biomes": {
+		"grassland": { "danger": 1 },
+		"forest": {
+			"danger": 2,
+			"forest_threshold": -0.25,
+			"tree_density_in_forest": 0.42,
+			"tree_density_outside": 0.12,
+			"tall_grass_threshold": 0.6
+		},
+		"hills": {
+			"danger": 2,
+			"water_level": -0.45,
+			"sand_level": -0.4,
+			"forest_threshold": 0.3,
+			"tree_density_in_forest": 0.3,
+			"tree_density_outside": 0.02,
+			"rock_threshold": 0.32,
+			"tall_grass_threshold": 0.65
+		},
+		"swamp": {
+			"danger": 3,
+			"water_level": -0.02,
+			"sand_level": -0.02,
+			"forest_threshold": 0.2,
+			"tree_density_in_forest": 0.22,
+			"tree_density_outside": 0.03,
+			"rock_threshold": 0.9,
+			"tall_grass_threshold": 0.15
+		},
+		"deadwood": {
+			"danger": 4,
+			"water_level": -0.5,
+			"sand_level": -0.1,
+			"forest_threshold": -0.1,
+			"tree_density_in_forest": 0.3,
+			"tree_density_outside": 0.08,
+			"rock_threshold": 0.45,
+			"tall_grass_threshold": 0.9
+		},
+		"peaks": {
+			"danger": 5,
+			"water_level": -0.55,
+			"sand_level": -0.45,
+			"forest_threshold": 0.45,
+			"tree_density_in_forest": 0.2,
+			"tree_density_outside": 0.01,
+			"rock_threshold": 0.05,
+			"tall_grass_threshold": 0.95
+		}
+	}
+}

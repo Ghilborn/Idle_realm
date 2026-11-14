@@ -1,0 +1,48 @@
+{
+	"_comment": "Starting town. The town is a grid of blocks separated by streets, centred on the world origin. One block is the plaza (where the hero starts); each required building gets its own block; the remaining blocks hold NPC houses. Sizes are footprints in tiles [x, y]. walls: stone | plaster | wood. roofs: red | slate | blue | thatch. Story heights: 1 or 2.",
+	"blocks_per_side": 4,
+	"street_spacing": 9,
+	"street_width": 2,
+	"clearing_margin": 4,
+
+	"buildings": [
+		{ "id": "bank", "name": "Bank", "size": [5, 5], "walls": "stone", "roof": "slate", "stories": 2, "sign": "coin", "npcs": ["banker", "banker"] },
+		{ "id": "general_store", "name": "General Store", "size": [5, 4], "walls": "plaster", "roof": "red", "stories": 1, "sign": "bag", "npcs": ["merchant"] },
+		{ "id": "provisioner", "name": "Provisioner", "size": [4, 4], "walls": "wood", "roof": "thatch", "stories": 1, "sign": "bread", "npcs": ["provisioner"] },
+		{ "id": "blacksmith", "name": "Blacksmith", "size": [5, 4], "walls": "stone", "roof": "slate", "stories": 1, "sign": "anvil", "npcs": ["blacksmith"] },
+		{ "id": "carpenter", "name": "Carpenter", "size": [4, 5], "walls": "wood", "roof": "red", "stories": 1, "sign": "saw", "npcs": ["carpenter"] },
+		{ "id": "tailor", "name": "Tailor", "size": [4, 4], "walls": "plaster", "roof": "blue", "stories": 1, "sign": "spool", "npcs": ["tailor"] },
+		{ "id": "healer", "name": "Healer", "size": [4, 4], "walls": "plaster", "roof": "slate", "stories": 1, "sign": "cross", "npcs": ["healer"] },
+		{ "id": "warriors_guild", "name": "Warriors' Guild", "size": [5, 5], "walls": "stone", "roof": "red", "stories": 2, "sign": "sword", "npcs": ["guildmaster_warrior"] },
+		{ "id": "mages_guild", "name": "Mages' Guild", "size": [5, 5], "walls": "stone", "roof": "blue", "stories": 2, "sign": "star", "npcs": ["guildmaster_mage"] },
+		{ "id": "rangers_guild", "name": "Rangers' Guild", "size": [5, 4], "walls": "wood", "roof": "thatch", "stories": 1, "sign": "bow", "npcs": ["guildmaster_ranger"] }
+	],
+
+	"house": {
+		"size": [3, 3],
+		"walls": ["plaster", "wood", "plaster", "stone"],
+		"roofs": ["thatch", "red", "slate", "thatch"],
+		"per_block": [1, 2],
+		"residents": [1, 2]
+	},
+
+	"guards": 2,
+
+	"_npc_roles": "body = sprite layers (clothes | leather_armor | steel_armor, then male_head1 short hair | male_head2 bald | male_head3 hood). wander = how far from home they stroll (tiles). 'town' = roam the whole town.",
+	"npc_roles": {
+		"banker": { "title": "Banker", "body": ["clothes", "male_head2"], "weapon": "", "wander": 3 },
+		"merchant": { "title": "Merchant", "body": ["clothes", "male_head1"], "weapon": "", "wander": 4 },
+		"provisioner": { "title": "Provisioner", "body": ["clothes", "male_head2"], "weapon": "", "wander": 4 },
+		"blacksmith": { "title": "Blacksmith", "body": ["leather_armor", "male_head2"], "weapon": "", "wander": 3 },
+		"carpenter": { "title": "Carpenter", "body": ["leather_armor", "male_head1"], "weapon": "", "wander": 3 },
+		"tailor": { "title": "Tailor", "body": ["clothes", "male_head3"], "weapon": "", "wander": 3 },
+		"healer": { "title": "Healer", "body": ["clothes", "male_head3"], "weapon": "staff", "wander": 4 },
+		"guildmaster_warrior": { "title": "Warrior Guildmaster", "body": ["steel_armor", "male_head1"], "weapon": "longsword", "wander": 4 },
+		"guildmaster_mage": { "title": "Mage Guildmaster", "body": ["clothes", "male_head3"], "weapon": "greatstaff", "wander": 4 },
+		"guildmaster_ranger": { "title": "Ranger Guildmaster", "body": ["leather_armor", "male_head3"], "weapon": "longbow", "wander": 4 },
+		"guard": { "title": "Guard", "body": ["steel_armor", "male_head3"], "weapon": "greatsword", "wander": "town" },
+		"resident": { "title": "", "body": ["clothes", "male_head1"], "body_options": [["clothes", "male_head1"], ["clothes", "male_head2"], ["leather_armor", "male_head1"]], "weapon": "", "wander": "town" }
+	},
+
+	"names": ["Aldric", "Bram", "Cedric", "Dorian", "Edmund", "Fenwick", "Garrick", "Hollis", "Ivo", "Jory", "Kendrick", "Lorcan", "Merrick", "Niall", "Osric", "Percival", "Quill", "Rowan", "Silas", "Tobin", "Ulric", "Vance", "Wendel", "Yorick"]
+}

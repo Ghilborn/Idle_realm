@@ -1,0 +1,55 @@
+# Idle Realm — project rules for Claude Code
+
+A top-down 2D idle RPG for Android, built in Godot. The full design is in `docs/design.md`; the milestone plan is in `docs/roadmap.md`. Read both before starting new work, and update them when a decision changes.
+
+## Engine and tools
+
+- Godot **4.7.2** standard build (not .NET), at `C:\Godot\`.
+  - Use the console build for all command-line runs: `C:\Godot\Godot_v4.7.2-stable_win64_console.exe`.
+- Language: **GDScript only**, with static typing wherever practical (`var x: int`, `-> void`).
+- Renderer: **Mobile**. Avoid features the Mobile/Compatibility renderers don't support.
+- Git is not installed yet. When it is, commit after each finished milestone.
+
+## Target platform
+
+- Android phone, **portrait**, base resolution **720×1280** (stretch mode `canvas_items`, aspect `expand`).
+- **Touch only:** every action must work by tap or by the on-screen joystick. No keyboard shortcuts, hover or right-click required (keyboard is fine as an extra for PC testing).
+- Development and play-testing happen on Windows first; Android export comes later (see roadmap).
+
+## Code conventions
+
+- Folders: `scenes/` (.tscn), `scripts/` (by area: `world/`, `hero/`, `ui/`, …), `data/` (balancing data), `tests/`, `tools/`, `docs/`.
+- **Data-driven balancing:** numbers such as noise thresholds, speeds, skill curves, drop rates and recipes live in JSON files under `res://data/`, not hard-coded in scripts.
+  - Android export presets must include `*.json` in the non-resource include filter.
+- Keep game logic separate from presentation where possible, so it can be tested headless. Logic classes extend `RefCounted`; nodes call into them.
+- Gameplay nodes expose a `step(delta)` method called from `_process`/`_physics_process`, so tests can drive them deterministically.
+- Randomness that must be repeatable (world generation) is derived from the world seed, never from the global RNG.
+- Original content only: no names, art, maps or text copied from Ultima Online or any other game.
+
+## Checking your work (required after every change)
+
+Run from the project root:
+
+```bash
+powershell -ExecutionPolicy Bypass -File tools\check.ps1
+```
+
+This (1) imports the project, (2) runs the test suite in `tests/run_tests.gd`, and (3) boots the main scene headless for a few hundred frames. It fails on any test failure or script error. Fix every failure before reporting back. Add or update tests for any new game logic.
+
+To open the game in a window for the user to play-test:
+
+```bash
+C:\Godot\Godot_v4.7.2-stable_win64.exe --path A:\IdleRealm
+```
+
+## Assets
+
+- **Isometric** view: 64×32 diamond ground tiles (`TILE_LAYOUT_DIAMOND_DOWN`), camera zoom 1.0. Tall things (trees, rocks, characters) are Y-sorted children of `WorldMap` with their feet on the cell centre.
+- Terrain art: `scripts/world/terrain_art.gd` maps world tiles to atlas coords in Yar's tileset (64×64 grid cells, base diamond in the bottom 32 px).
+- Hero art: `scripts/hero/hero_sprites.gd` stacks Flare hero layer sheets (8 rows = directions W,NW,N,NE,E,SE,S,SW; 32 columns of 128×128 frames) into `SpriteFrames` named `<anim>_<dir>`. Appearance is set in `data/hero.json`.
+- Third-party files live in `assets/third_party/<pack>/`, never edited in place.
+- Developer launch options go after `--`: `--seed=12345` (fixed world) and `--start-biome=grassland|forest|hills|swamp|deadwood|peaks`.
+- Things that walk (hero, NPCs, later monsters) extend `Walker` (`scripts/actors/walker.gd`) and are children of `WorldMap`. Share sprite sheets via `HeroSprites.build_cached()`; townsfolk only need `WALK_ONLY_COLUMNS`.
+- The starting town (`scripts/world/town.gd`, tuned in `data/town.json`) overrides terrain inside its clearing. Buildings are code-drawn `Building` nodes.
+- To render screenshots at full 720×1280, temporarily create `override.cfg` setting `window/size/window_width_override=0` and `window_height_override=0`, run with `--resolution 720x1280 --write-movie <dir>\f.png --fixed-fps 30 --quit-after 200`, then delete `override.cfg`.
+- Every third-party asset must have a license that allows public release (prefer CC0) and be listed in `CREDITS.md`.

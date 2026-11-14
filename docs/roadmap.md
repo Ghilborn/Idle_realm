@@ -1,0 +1,84 @@
+﻿# Idle Realm — Roadmap
+
+Each milestone should end with something you can play-test. Tick items off as they're done, and update this file when plans change. Design details are in `design.md`.
+
+## Milestone 1 — World and wandering hero ✅ done (2026-11-14)
+
+- [x] Godot project set up for portrait mobile (720×1280, Mobile renderer, touch emulation).
+- [x] Procedural world from a seed, generated in 16×16-tile chunks that load and unload around the hero.
+- [x] Hero who wanders on their own with pathfinding; camera framed in the top 60% of the screen.
+- [x] Placeholder HUD; tests plus a one-command check script (`tools/check.ps1`).
+
+## Milestone 2 — Art, biomes and exploring ✅ done (2026-11-14), except shore tiles
+
+- [x] Art packs: Flare hero + Yar outside tileset (CC-BY 3.0).
+- [ ] Shore transition tiles between water and land (the tileset has edge pieces).
+- [x] Four common biomes (grassland, forest, hills, swamp).
+- [x] Fog of war (only explored land is drawn, with a darkened edge) and an Explore behaviour that heads into unrevealed areas.
+
+## Milestone 2b — Starting town, danger and directions ✅ done (2026-11-14)
+
+- [x] Distance rings removed. Danger (1–5) now comes from the biome.
+- [x] Two rare biomes anywhere in the world: Deadwood (danger 4) and Stone Peaks (danger 5).
+- [x] Procedural starting town at the origin: plaza spawn, streets, Bank, General Store, Provisioner, Blacksmith, Carpenter, Tailor, Healer, Warriors'/Mages'/Rangers' guilds, 5–10 houses. Buildings drawn in code.
+- [x] Town NPCs (shopkeepers, guildmasters, guards, residents) with names, strolling around.
+- [x] Exploring is random unless the North/East/South/West sliders on the Priorities tab say otherwise.
+
+## Milestone 3 — Priority sliders and the AI brain
+
+- Priorities tab gains Explore, Gather (Mining, Lumberjacking), Combat and Build sliders (alongside direction).
+- Utility-based AI that scores possible activities using the sliders plus the always-on rules (heal, unload, recover corpse).
+
+## Milestone 4 — Gathering, skills and rare procs
+
+- Ore veins and trees that can be harvested, run out and regrow.
+- Use-based, uncapped skills with diminishing gains. Skills tab.
+- Rare resource procs gated by skill thresholds (data-driven tables).
+- Inventory/bag with weight or slot limit.
+
+## Milestone 5 — Combat and death
+
+- Monsters by biome, scaled by the biome's danger level; automatic combat; loot tables.
+- Swordsmanship, Defense, Healing (bandages).
+- Death: corpse with all items, ghost respawn at the town healer or a shrine, automatic corpse run, decay timer.
+
+## Milestone 6 — Points of interest
+
+- Seeded, randomly scattered locations, chosen by biome: cemeteries, forts, camps, huts and NPC homes, shrines, other towns and villages.
+- Each has its own layout, NPCs or guardians, and (later) loot or services. Shown on the map once found.
+- Needs art for walls, tents, graves, etc. (code-drawn placeholders first, like the town).
+
+## Milestone 7 — Dungeons and instanced locations
+
+- Entrances (caves, tombs, crypts, mines) placed as points of interest.
+- Procedurally generated multi-level dungeons in a separate instanced map: caverns, corridors, rooms, stairs, boss chambers, treasure.
+- Dungeon types with their own tilesets and monster families; danger set by the dungeon and its depth.
+- Needs a dungeon tileset (art pack or Blender renders).
+
+## Milestone 8 — Manual control
+
+- Take Control button, virtual joystick, tap-to-move/attack/gather, hand control back to the AI.
+
+## Milestone 9 — Town services, economy and crafting
+
+- Shops, bank and guild services in the town buildings.
+- Gold, selling, buying. Blacksmithing, Carpentry and Tailoring with simple recipes; material sets item strength.
+
+## Milestone 10 — Housing deeds
+
+- Deeds (first 2–3 tiers), plot finding during exploration, placement rules.
+- House storage, respawn point, crafting stations, furniture. Upgrading by placing a bigger deed.
+
+## Milestone 11 — Saving and offline progress
+
+- Autosave and load (seed, explored chunks, hero, house, timestamp).
+- Statistical offline simulation at reduced rate, "While you were away…" summary.
+
+## Milestone 12 — Android
+
+- Install JDK 17 and Android Studio, download export templates, configure Android export.
+- Test on a real phone: performance, battery, text size, touch targets, save on pause.
+
+## Later
+
+- Balancing simulator ("simulate N hours"), more skills and biomes, pets/hirelings, sound and music, heroine sprites for female NPCs, Google Play release.

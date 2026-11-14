@@ -8,7 +8,7 @@ A top-down 2D idle RPG for Android, built in Godot. The full design is in `docs/
   - Use the console build for all command-line runs: `C:\Godot\Godot_v4.7.2-stable_win64_console.exe`.
 - Language: **GDScript only**, with static typing wherever practical (`var x: int`, `-> void`).
 - Renderer: **Mobile**. Avoid features the Mobile/Compatibility renderers don't support.
-- Git is not installed yet. When it is, commit after each finished milestone.
+- Git: local repository only (no remote), branch `main`, identity set in this repo's config. Run `tools/check.ps1` before committing, and commit after each finished milestone or fix.
 
 ## Target platform
 

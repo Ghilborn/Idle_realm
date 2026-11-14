@@ -12,7 +12,7 @@ signal direction_priority_changed(dir: String, value: float)
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
 
-const TABS := ["Priorities", "Character", "Skills", "Bag", "Map"]
+const TABS := ["Priorities", "Character", "Skills", "Bag", "Log"]
 const ACTIVITY_SLIDERS := [
 	["explore", "Explore", ""],
 	["gather", "Gather", ""],
@@ -38,6 +38,11 @@ var _sliders: Dictionary = {}  # key ("explore", "dir_n"...) -> HSlider
 var _value_labels: Dictionary = {}
 var _dir_summary: Label
 var _character_box: VBoxContainer
+var _skills_box: VBoxContainer
+var _bag_box: VBoxContainer
+var _log_box: VBoxContainer
+var _act_box: VBoxContainer
+var _log_lines: VBoxContainer
 var _grabber: Texture2D
 
 
@@ -103,7 +108,7 @@ func _ready() -> void:
 		b.add_theme_font_size_override("font_size", 20)
 		b.toggle_mode = true
 		b.button_group = group
-		b.disabled = not (tab_name in ["Priorities", "Character"])
+		b.disabled = false
 		b.pressed.connect(_show_tab.bind(tab_name))
 		tabs.add_child(b)
 		_tab_buttons[tab_name] = b
@@ -115,6 +120,18 @@ func _ready() -> void:
 	_character_box = VBoxContainer.new()
 	_character_box.add_theme_constant_override("separation", 10)
 	_pages["Character"] = _scroll(pages, _character_box)
+	_skills_box = _vbox()
+	_pages["Skills"] = _scroll(pages, _skills_box)
+	_bag_box = _vbox()
+	_pages["Bag"] = _scroll(pages, _bag_box)
+	_log_box = _vbox()
+	_act_box = _vbox()
+	_log_lines = _vbox()
+	_log_lines.add_theme_constant_override("separation", 4)
+	_log_box.add_child(_act_box)
+	_log_box.add_child(HSeparator.new())
+	_log_box.add_child(_log_lines)
+	_pages["Log"] = _scroll(pages, _log_box)
 	_show_tab("Priorities")
 	(_tab_buttons["Priorities"] as Button).button_pressed = true
 
@@ -259,6 +276,161 @@ func show_character(hero_name: String, traits: Array[Dictionary]) -> void:
 			v.add_child(later)
 			card.modulate = Color(1, 1, 1, 0.7)
 		_character_box.add_child(card)
+
+
+func _vbox() -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	return v
+
+
+func _clear(box: Container) -> void:
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+
+func _bar(fraction: float, color: Color, height: float = 10.0) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.max_value = 1.0
+	bar.value = clampf(fraction, 0.0, 1.0)
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, height)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(1, 1, 1, 0.1)
+	bg.set_corner_radius_all(4)
+	var fg := bg.duplicate() as StyleBoxFlat
+	fg.bg_color = color
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fg)
+	return bar
+
+
+## Fills the Skills tab. Skills not usable yet are listed, greyed out.
+func show_skills(skills: Skills) -> void:
+	_clear(_skills_box)
+	_skills_box.add_child(_label("Skills", 28))
+	var hint := _label("Skills rise by use and have no cap. 100 is mastery.", 16)
+	hint.modulate = Color(1, 1, 1, 0.55)
+	_skills_box.add_child(hint)
+	var group := ""
+	for s: Dictionary in Skills.defs():
+		if s["group"] != group:
+			group = s["group"]
+			var g := _label(group, 18)
+			g.modulate = Color("e8d9a8")
+			_skills_box.add_child(g)
+		var active := int(s.get("active_from", 1)) <= Personality.CURRENT_MILESTONE
+		var v := skills.value(s["id"])
+		var row := HBoxContainer.new()
+		var name_l := _label(String(s["name"]), 22)
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_l)
+		row.add_child(_label("%.1f" % v, 22))
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 2)
+		col.add_child(row)
+		col.add_child(_bar(v / 100.0, Color("a8822c") if v < 100.0 else Color("f0d68a"), 8))
+		var t := _label(String(s["text"]) if active else "Coming in a later update.", 15)
+		t.modulate = Color(1, 1, 1, 0.5)
+		col.add_child(t)
+		if not active:
+			col.modulate = Color(1, 1, 1, 0.45)
+		_skills_box.add_child(col)
+
+
+## Fills the Bag tab: encumbrance bar, bag contents, and what's in the bank.
+func show_bag(bag: Inventory, bank: Inventory) -> void:
+	_clear(_bag_box)
+	var head := HBoxContainer.new()
+	var t := _label("Bag", 28)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	head.add_child(_label("%d / %d stones" % [int(bag.weight()), int(bag.capacity)], 20))
+	_bag_box.add_child(head)
+	var fill := bag.fill_fraction()
+	_bag_box.add_child(_bar(fill, Color("c0563a") if fill > 0.9 else Color("a8822c"), 14))
+	_add_listing(_bag_box, bag, "Empty. Suspiciously so.")
+	_bag_box.add_child(HSeparator.new())
+	var bh := HBoxContainer.new()
+	var bt := _label("Bank", 24)
+	bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bh.add_child(bt)
+	bh.add_child(_label("worth %d gold" % bank.value(), 18))
+	_bag_box.add_child(bh)
+	_add_listing(_bag_box, bank, "Nothing banked yet.")
+
+
+func _add_listing(box: VBoxContainer, inv: Inventory, empty_text: String) -> void:
+	var rows := inv.listing()
+	if rows.is_empty():
+		var e := _label(empty_text, 18)
+		e.modulate = Color(1, 1, 1, 0.5)
+		box.add_child(e)
+		return
+	for r in rows:
+		var row := HBoxContainer.new()
+		var n := _label("%d × %s" % [r["count"], r["name"]], 20)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(n)
+		var v := _label("%d g" % r["value"], 18)
+		v.modulate = Color(1, 1, 1, 0.6)
+		row.add_child(v)
+		box.add_child(row)
+
+
+## Fills the act header of the Log tab: current act, overall bar, and each goal.
+func show_story(story: Story, stats: Dictionary) -> void:
+	_clear(_act_box)
+	var name_l := _label(story.current_name(), 24)
+	name_l.modulate = Color("f0d68a")
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_act_box.add_child(name_l)
+	_act_box.add_child(_bar(story.progress(stats), Color("d9b44a"), 14))
+	for g in story.goal_progress(stats):
+		var row := HBoxContainer.new()
+		var l := _label(String(g["label"]), 16)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		var done := float(g["fraction"]) >= 1.0
+		var v := _label("✓" if done else "%s / %s" % [_short(g["value"]), _short(g["target"])], 16)
+		v.modulate = Color("9fd38a") if done else Color(1, 1, 1, 0.6)
+		row.add_child(v)
+		_act_box.add_child(row)
+
+
+static func _short(n: float) -> String:
+	if n >= 1000.0:
+		return "%.1fk" % (n / 1000.0)
+	return str(int(n)) if is_equal_approx(n, roundf(n)) else "%.1f" % n
+
+
+const MAX_LOG_LINES := 80
+
+
+## Adds one adventure log entry at the top of the Log tab.
+func add_log_entry(entry: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var t := _label(AdventureLog.stamp(float(entry["time"])), 15)
+	t.modulate = Color(1, 1, 1, 0.45)
+	t.custom_minimum_size = Vector2(64, 0)
+	row.add_child(t)
+	var text := _label(String(entry["text"]), 18)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ev := String(entry.get("event", ""))
+	if ev.begins_with("act_"):
+		text.modulate = Color("f0d68a")
+	elif ev == "rare_find" or ev == "rare_biome":
+		text.modulate = Color("a9d0ff")
+	row.add_child(text)
+	_log_lines.add_child(row)
+	_log_lines.move_child(row, 0)
+	while _log_lines.get_child_count() > MAX_LOG_LINES:
+		var last := _log_lines.get_child(_log_lines.get_child_count() - 1)
+		_log_lines.remove_child(last)
+		last.queue_free()
 
 
 func set_activity(text: String) -> void:

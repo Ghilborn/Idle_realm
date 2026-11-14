@@ -148,16 +148,31 @@ pick:     softmax over the top 5 with temperature = randomness
 - **Diminishing gains:** each point takes longer than the last. Gain chance also depends on how hard the task is relative to the skill (easy tasks stop giving gains).
 - **Skill thresholds unlock content**: better resource tiers, recipes, and rare procs (see §7).
 
-**Starting skill list (v1)**
+**Gain formula** (`data/skills.json`):
+- chance per use = 0.55 / (1 + skill / 25) × challenge
+- challenge = 1 − (skill − task difficulty) / 40, clamped to 0.08–1.4
+- past 100 the chance is ×0.3, so gains continue, slowly
+- each gain is +0.1
 
-| Group | Skills |
+Harder tasks (rare tiers, dangerous biomes) train better.
+
+### 5.1 Skill roster
+
+The breadth of skills follows classic sandbox MMOs. For reference, see the Ultima Online skills list, <https://uo.com/wiki/ultima-online-wiki/skills/>. The names and descriptions here are our own, and skills unique to that game (its martial-art and magic schools) are left out.
+
+40 skills in 7 groups. All are listed in `data/skills.json` and shown on the Skills tab. Ones not usable yet are greyed out, marked with the milestone that brings them (99 = planned, not yet scheduled).
+
+| Group | Skills (milestone) |
 |---|---|
-| Combat | Swordsmanship, Archery, Defense, Healing |
-| Gathering | Mining, Lumberjacking |
-| Crafting | Blacksmithing (metal gear, tools), Carpentry (wood gear, furniture, house parts) |
-| Other | Exploration (travel speed, map reveal radius, find chance for plots and dungeons) |
+| Gathering | Mining (4), Lumberjacking (4), Skinning (5), Fishing, Herbalism |
+| Crafting | Blacksmithing (9), Carpentry (9), Tailoring (9), Bowcraft (9), Tinkering (9), Cartography (6), Alchemy, Cooking, Scribing |
+| Combat | Swordsmanship, Mace Fighting, Archery, Unarmed, Tactics, Defense, Healing, Anatomy (all 5) |
+| Magic | Devotion (6), Sorcery, Arcane Lore, Meditation, Spell Resistance |
+| Wilderness | Exploration (4), Tracking (5), Camping, Animal Taming, Animal Lore |
+| Dungeoneering | Lockpicking, Trap Disarming, Stealth, Perception (all 7) |
+| Trade & Social | Appraisal (9), Begging (9, in Progress Quest spirit), Musicianship |
 
-Later candidates: Fishing, Herbalism, Tailoring, Alchemy, Cooking, Magic.
+Skills without a milestone (magic schools, fishing, herbalism, alchemy, cooking, scribing, camping, taming, music) need their own systems and will be scheduled later.
 
 ## 6. World and combat
 
@@ -226,8 +241,13 @@ Random locations generated from the seed and scattered across the world, indepen
 
 ### 7.1 Gathering
 
-- Resource nodes (ore veins, trees) appear in the world by biome and distance. Nodes run out and regrow over time.
-- Each gather action can give skill gain and yields the node's base resource.
+- **Where ore is:** only rock in the mountains (Hills crags, Stone Peaks cliffs), in **quarries** and, later, in **mines and caves** can be mined. Boulders in forests, grassland and swamps are scenery.
+- **Quarries:** open dirt pits ringed with rock, scattered at random in any biome (about 1 per 72×72-tile region, 30% chance; never near town).
+- **Mines:** underground and instanced, so they come with dungeons (milestone 7).
+- **Same odds everywhere:** every mineable spot gives the same ore odds. Rare woods, though, are likelier in dangerous forests.
+- **Nodes:** each rock or tree holds a few units (rock 4–8, tree 3–6) and regrows 10 minutes after it's emptied (`data/resources.json`).
+- **Swings:** each swing takes ~2.6 s (faster with skill) and yields one unit. Every swing rolls for a rare find, then picks a base resource (Copper 60% / Iron 40%, or Logs), and may raise the skill.
+- **Bag:** limited by weight (120 stones). A full bag sends the hero to the town bank (a must-do rule); a half-full bag makes a nearby bank trip tempting.
 
 ### 7.2 Rare resource procs (key mechanic)
 

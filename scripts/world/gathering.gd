@@ -1,0 +1,96 @@
+class_name Gathering
+extends RefCounted
+## Gathering rules (data/resources.json): which skill a node uses, its base resource,
+## swing speed, and the rare-find roll. Pure functions, so the offline simulation can
+## reuse them.
+
+const DATA_PATH := "res://data/resources.json"
+
+static var _data: Dictionary = {}
+
+
+static func data() -> Dictionary:
+	if _data.is_empty():
+		_data = GameData.load_json(DATA_PATH)
+	return _data
+
+
+## "mining", "lumberjacking" or "" for a cell. Only rock in mountain biomes (hills, peaks)
+## is mineable; boulders elsewhere are scenery. `tile` may be passed if already known.
+static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> String:
+	if tile < 0:
+		tile = gen.tile_at(cell)
+	match tile:
+		WorldGenerator.Tile.ROCK:
+			var allowed: Array = (data().get("mining", {}) as Dictionary).get("mineable_biomes", [])
+			if gen.is_quarry(cell) or allowed.has(WorldGenerator.BIOME_KEYS[gen.biome_at(cell)]):
+				return "mining"
+		WorldGenerator.Tile.TREE:
+			return "lumberjacking"
+	return ""
+
+
+static func units_range(kind: String) -> Vector2i:
+	var u: Array = (data().get(kind, {}) as Dictionary).get("units", [3, 6])
+	return Vector2i(int(u[0]), int(u[1]))
+
+
+## Picks an ordinary resource for one swing, by share. The same odds everywhere:
+## every mineable spot can give every ore.
+static func pick_base(kind: String, rng: RandomNumberGenerator) -> Dictionary:
+	var bases: Array = (data().get(kind, {}) as Dictionary).get("base", [])
+	var total := 0.0
+	for b: Dictionary in bases:
+		total += float(b.get("share", 1.0))
+	var x := rng.randf() * total
+	for b: Dictionary in bases:
+		x -= float(b.get("share", 1.0))
+		if x < 0.0:
+			return b
+	return bases[bases.size() - 1]
+
+
+static func _danger_mult(kind: String, danger: int) -> float:
+	var bonus := float((data().get(kind, {}) as Dictionary).get("danger_rare_bonus", 0.0))
+	return 1.0 + bonus * maxf(0.0, float(danger) - 1.0)
+
+
+## Seconds per swing at a skill level, with a speed bonus (fraction).
+static func swing_seconds(skill: float, speed_bonus: float = 0.0) -> float:
+	var d := data()
+	var s := float(d.get("swing_seconds", 2.6)) * (1.0 - skill * float(d.get("swing_speedup_per_skill", 0.004)))
+	return maxf(float(d.get("min_swing_seconds", 1.1)), s / (1.0 + speed_bonus))
+
+
+## Rolls one swing's result: {id, rare, difficulty}. Rarest tiers are tried first and
+## only those the hero's skill has unlocked; otherwise an ordinary resource is picked.
+## `rare_mult` folds in personality and rewards.
+static func roll(kind: String, skill: float, danger: int, rare_mult: float,
+		rng: RandomNumberGenerator) -> Dictionary:
+	var d := data()
+	var rare: Array = (d.get(kind, {}) as Dictionary).get("rare", [])
+	var danger_mult := _danger_mult(kind, danger)
+	for i in range(rare.size() - 1, -1, -1):
+		var tier: Dictionary = rare[i]
+		var req := float(tier["required"])
+		if skill < req:
+			continue
+		var chance := float(tier["chance"]) * (1.0 + float(d.get("skill_bonus_per_point", 0.01)) * (skill - req))
+		if rng.randf() < chance * danger_mult * rare_mult:
+			return {"id": tier["id"], "rare": true, "difficulty": req}
+	var base := pick_base(kind, rng)
+	# Dangerous biomes make ordinary work count as harder practice (not better ore).
+	return {"id": base["id"], "rare": false, "difficulty": float(base.get("difficulty", 0)) + (danger - 1) * 8.0}
+
+
+## Chance that a swing at this skill finds *any* rare tier (for tests and tooltips).
+static func rare_chance(kind: String, skill: float, danger: int, rare_mult: float) -> float:
+	var d := data()
+	var miss := 1.0
+	var danger_mult := _danger_mult(kind, danger)
+	for tier: Dictionary in (d.get(kind, {}) as Dictionary).get("rare", []):
+		var req := float(tier["required"])
+		if skill >= req:
+			var c := float(tier["chance"]) * (1.0 + float(d.get("skill_bonus_per_point", 0.01)) * (skill - req))
+			miss *= 1.0 - clampf(c * danger_mult * rare_mult, 0.0, 1.0)
+	return 1.0 - miss

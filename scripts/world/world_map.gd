@@ -21,6 +21,7 @@ const NEIGHBOURS: Array[Vector2i] = [
 
 var generator: WorldGenerator
 var exploration: Exploration
+var resources: ResourceNodes  # how much is left in each rock and tree
 var chunk_size := 16
 var load_radius_chunks := 3
 var ground: TileMapLayer
@@ -36,6 +37,7 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	chunk_size = int(cfg.get("chunk_size", 16))
 	load_radius_chunks = int(cfg.get("load_radius_chunks", 3))
 	exploration = explored if explored != null else Exploration.new(chunk_size)
+	resources = ResourceNodes.new(gen)
 	tile_set = TerrainArt.build_tile_set()
 	y_sort_enabled = true
 

@@ -66,6 +66,11 @@ func _ready() -> void:
 	hud.direction_priority_changed.connect(hero.set_direction_priority)
 	hud.priority_changed.connect(hero.set_priority)
 	hero.plan_changed.connect(_on_plan_changed)
+	hero.stats_changed.connect(func() -> void: _stats_dirty = true)
+	hero.adventure_log.entry_added.connect(hud.add_log_entry)
+	for entry in hero.adventure_log.entries:  # lines written before the HUD existed
+		hud.add_log_entry(entry)
+	_refresh_panels()
 	get_viewport().size_changed.connect(_frame_camera)
 
 	# The hero knows their home town from the start.
@@ -83,6 +88,7 @@ func _ready() -> void:
 ##   --seed=12345          fixed world seed
 ##   --start-biome=swamp   start the hero in a walkable cell well inside that biome
 ##   --tab=character       open a HUD tab at start (for screenshots)
+##   --start=quarry        start the hero at the nearest quarry
 func _user_arg(key: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--%s=" % key):
@@ -91,6 +97,14 @@ func _user_arg(key: String) -> String:
 
 
 func _start_cell() -> Vector2i:
+	if _user_arg("start") == "quarry":
+		for r in range(40, 600, 6):
+			for i in 48:
+				var c := Vector2i(roundi(cos(TAU * i / 48.0) * r), roundi(sin(TAU * i / 48.0) * r))
+				var q := generator.quarry_at(c)
+				if not q.is_empty():
+					print("Idle Realm: starting at the quarry at %s" % q["center"])
+					return q["center"]
 	var biome_name := _user_arg("start-biome").to_lower()
 	var biome := WorldGenerator.BIOME_KEYS.find(biome_name)
 	if biome < 0:
@@ -132,9 +146,10 @@ func _update_info() -> void:
 	if generator.town.contains(c):
 		place = "Town (safe)"
 	else:
-		place = "%s  %s" % [WorldGenerator.BIOME_NAMES[generator.biome_at(c)], "●".repeat(danger) + "○".repeat(5 - danger)]
-	hud.set_info("%s   ·   Explored %s tiles   ·   (%d, %d)" % [
-		place, _thousands(world.exploration.explored_count), c.x, c.y])
+		var biome_name: String = "Quarry" if generator.is_quarry(c) else WorldGenerator.BIOME_NAMES[generator.biome_at(c)]
+		place = "%s  %s" % [biome_name, "●".repeat(danger) + "○".repeat(5 - danger)]
+	hud.set_info("%s   ·   Bag %d/%d   ·   Explored %s" % [
+		place, int(hero.bag.weight()), int(hero.bag.capacity), _thousands(int(hero.stats["tiles_explored"]))])
 
 
 static func _thousands(n: int) -> String:
@@ -155,6 +170,25 @@ func _on_plan_changed(plan: Dictionary) -> void:
 	hud.set_why(why)
 
 
-func _process(_delta: float) -> void:
+var _panel_refresh := 0.0
+
+
+func _process(delta: float) -> void:
 	if hud and hero:
 		hud.set_task_progress(hero.task_progress())
+		# Skills, bag and story change constantly; refresh their tabs twice a second.
+		_panel_refresh -= delta
+		if _panel_refresh <= 0.0 and _stats_dirty:
+			_panel_refresh = 0.5
+			_stats_dirty = false
+			_refresh_panels()
+
+
+var _stats_dirty := true
+
+
+func _refresh_panels() -> void:
+	hud.show_skills(hero.skills)
+	hud.show_bag(hero.bag, hero.bank)
+	hud.show_story(hero.story, hero.stats)
+	_update_info()

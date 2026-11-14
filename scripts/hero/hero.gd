@@ -1,16 +1,20 @@
 class_name Hero
 extends Walker
-## The player's hero. Has a rolled Personality, a Memory of what they've seen, and a
+## The player's hero. Has a rolled Personality, a Memory of what they've seen, Skills,
+## a Bag (and a bank vault), life Stats, an Adventure Log and a Story of acts, and a
 ## Brain that picks the next plan. The Hero carries plans out:
 ##   travel (in hops of HOP_TILES for long trips) -> work on arrival -> short pause -> decide again
 ## While walking, the Brain re-checks every REEVAL_SECONDS and may switch plans.
+## Gathering work is a series of swings; each swing takes one unit from the node.
 
 signal activity_changed(text: String)
 signal plan_changed(plan: Dictionary)
+signal stats_changed()
 
 const HOP_TILES := 30.0
 const REEVAL_SECONDS := 4.0
-const NODE_RECOVERY_SECONDS := 240.0  # placeholder until real resource nodes (milestone 4)
+const EXPLORE_LOG_EVERY := 2500  # tiles
+const LOST_LOG_COOLDOWN := 90.0
 
 ## Screen directions as map-grid vectors (screen up = grid -x -y in this isometric layout).
 const DIRECTION_VECTORS := {
@@ -21,11 +25,22 @@ var hero_name := "Hero"
 var activity: String = ""
 var personality: Personality
 var memory := HeroMemory.new()
+var skills := Skills.new()
+var bag := Inventory.new(120.0)
+var bank := Inventory.new()
+var adventure_log := AdventureLog.new()
+var story := Story.new()
 var brain: Brain
 var plan: Dictionary = {}
 var clock := 0.0  # seconds of game time this hero has lived
 var fatigue := 0.0  # 0 = fresh, 1 = exhausted (must rest)
 var heading := 0.0  # radians on the map grid; drifts randomly while exploring
+## Life statistics (story act goals read these).
+var stats := {
+	"tiles_explored": 0, "resources_gathered": 0, "ore_mined": 0, "logs_chopped": 0,
+	"rare_finds": 0, "deposits": 0, "town_visits": 0, "biomes_visited": 0,
+	"rare_biomes_visited": 0, "skill_total": 0.0,
+}
 
 var wander_min_distance := 4
 var path_search_margin := 10
@@ -40,9 +55,19 @@ var priorities := {"explore": 50.0, "gather": 50.0, "mining": 50.0, "lumberjacki
 ## Explore direction priorities, 0-100 each, keyed "n", "e", "s", "w".
 var direction_priorities := {"n": 0.0, "e": 0.0, "s": 0.0, "w": 0.0}
 
+var _base_move_speed := 3.0
+var _base_capacity := 120.0
 var _reeval_left := REEVAL_SECONDS
 var _dirty := false
 var _trip_length := 0.0
+var _swing_left := 0.0
+var _session: Dictionary = {}  # item id -> count gathered this work session
+var _biomes_seen: Dictionary = {}
+var _tiles_for_skill := 0
+var _next_explore_log := EXPLORE_LOG_EVERY
+var _last_lost_log := -1.0e9
+var _last_biome := -1
+var _bag_full_logged := false
 
 
 func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed: int, forced: Personality = null) -> void:
@@ -52,7 +77,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	var names: Array = cfg.get("names", ["Hero"])
 	hero_name = String(names[_rng.randi_range(0, names.size() - 1)])
 
-	move_speed_tiles = GameData.num(cfg, "move_speed_tiles", move_speed_tiles) * personality.k("move_speed")
+	_base_move_speed = GameData.num(cfg, "move_speed_tiles", move_speed_tiles)
 	rest_time_min = GameData.num(cfg, "rest_time_min", rest_time_min)
 	rest_time_max = GameData.num(cfg, "rest_time_max", rest_time_max)
 	wander_min_distance = int(cfg.get("wander_min_distance", wander_min_distance))
@@ -62,26 +87,34 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	explore_candidates = int(cfg.get("explore_candidates", explore_candidates))
 	fatigue_work_seconds = GameData.num(cfg, "fatigue_work_seconds", fatigue_work_seconds)
 	fatigue_walk_seconds = GameData.num(cfg, "fatigue_walk_seconds", fatigue_walk_seconds)
+	_base_capacity = float(Gathering.data().get("bag_capacity", 120))
 	var pri: Dictionary = cfg.get("priorities", {})
 	for k: String in priorities:
 		priorities[k] = float(pri.get(k, priorities[k]))
 	var dirs: Dictionary = cfg.get("explore_directions", {})
 	for k: String in direction_priorities:
 		direction_priorities[k] = float(dirs.get(k, 0.0))
+	_apply_bonuses()
 
 	var look: Dictionary = cfg.get("appearance", {})
 	var body: Array[String] = []
 	for layer in look.get("body", ["clothes", "male_head1"]):
 		body.append(String(layer))
 	setup_walker(world_map, start_cell, HeroSprites.build_cached(body, String(look.get("weapon", ""))), rng_seed)
-	world_map.cells_revealed.connect(func(cells: Array[Vector2i]) -> void: memory.learn(world_map, cells))
+	world_map.cells_revealed.connect(_on_cells_revealed)
+	cell_changed.connect(_on_cell_changed)
+	skills.skill_milestone.connect(_on_skill_milestone)
+	story.act_completed.connect(_on_act_completed)
 	memory.last_town_visit = 0.0
 	heading = _rng.randf_range(-PI, PI)
+	say("start", {"name": hero_name})
+	say("act_start", {"act": story.current_name()})
+	_note_biome(start_cell)
 	rest(0.5)
 	_set_activity("Resting…")
 
 
-# --- Accessors used by the Brain ----------------------------------------------
+# --- Accessors used by the Brain and HUD ----------------------------------------
 
 func world() -> WorldMap:
 	return _world
@@ -92,7 +125,13 @@ func rng() -> RandomNumberGenerator:
 
 
 func reveal_radius() -> int:
-	return maxi(2, base_reveal_radius + roundi(personality.k("reveal_radius")))
+	return maxi(2, base_reveal_radius + roundi(personality.k("reveal_radius"))
+		+ int(skills.value("exploration") / 25.0) + roundi(story.bonus("reveal_radius")))
+
+
+## Multiplier on rare-find chances from personality and story rewards.
+func rare_multiplier() -> float:
+	return (1.0 + personality.k("rare_seek")) * (1.0 + story.bonus("rare_chance"))
 
 
 ## The combined preferred direction on the map grid (zero vector = no preference).
@@ -116,14 +155,27 @@ func direction_label() -> String:
 
 
 ## How far along the current task is (0..1), for the HUD's progress bar:
-## working = time spent, travelling = distance covered, pausing = 0.
+## working = time spent (or node units used, when gathering), travelling = distance covered.
 func task_progress() -> float:
 	if state == State.WORKING:
+		var act := int(plan.get("act", -1))
+		if act == Brain.Act.MINE or act == Brain.Act.CHOP:
+			var start := float(plan.get("units_at_start", 1))
+			var left := float(_world.resources.units_left(plan["node"], clock))
+			return clampf(1.0 - left / maxf(1.0, start), 0.0, 1.0)
 		return clampf(1.0 - _work_left / _work_total, 0.0, 1.0)
 	if state == State.WALKING and not plan.is_empty() and _trip_length > 0.0:
 		var left := Vector2(plan["dest"] - cell).length()
 		return clampf(1.0 - left / _trip_length, 0.0, 1.0)
 	return 0.0
+
+
+## Adds an adventure log line for an event (see data/log.json).
+func say(event: String, params: Dictionary = {}) -> void:
+	var p := params.duplicate()
+	if not p.has("name"):
+		p["name"] = hero_name
+	adventure_log.add(event, p, clock, personality, _rng)
 
 
 # --- Player input -------------------------------------------------------------
@@ -147,10 +199,15 @@ func step(delta: float) -> void:
 	var need := personality.k("rest_need") if personality else 1.0
 	match state:
 		State.WORKING:
-			if plan.get("act", -1) == Brain.Act.REST:
+			var act := int(plan.get("act", -1))
+			if act == Brain.Act.REST:
 				fatigue = maxf(0.0, fatigue - delta / 20.0)
 			else:
 				fatigue = minf(1.0, fatigue + delta * need / fatigue_work_seconds)
+			if act == Brain.Act.MINE or act == Brain.Act.CHOP:
+				_swing_left -= delta
+				if _swing_left <= 0.0:
+					_swing()
 		State.WALKING:
 			fatigue = minf(1.0, fatigue + delta * need / fatigue_walk_seconds)
 			_reeval_left -= delta
@@ -181,6 +238,9 @@ func _start(p: Dictionary) -> void:
 		# The travel heading drifts toward where we're going, plus a random wobble.
 		var ang := Vector2(plan["dest"] - cell).angle()
 		heading = lerp_angle(heading, ang, 0.5) + _rng.randf_range(-0.6, 0.6)
+	if act == Brain.Act.BANK and bag.is_full() and not _bag_full_logged:
+		_bag_full_logged = true
+		say("bag_full", {"weight": int(bag.weight())})
 	_trip_length = Vector2(plan["dest"] - cell).length()
 	plan_changed.emit(plan)
 	if cell == plan["dest"]:
@@ -192,31 +252,52 @@ func _start(p: Dictionary) -> void:
 func _travel() -> void:
 	var dest: Vector2i = plan["dest"]
 	var to := Vector2(dest - cell)
-	var goal := dest
-	if to.length() > HOP_TILES:
-		goal = _hop_point(to)
-	if goal != Vector2i(-99999, -99999) and walk_to(goal, path_search_margin):
-		_set_activity(_travel_text())
+	if to.length() <= HOP_TILES:
+		if walk_to(dest, path_search_margin):
+			_set_activity(_travel_text())
+			return
+	# Long trip (or a blocked short one): try hop points at a few angles and lengths.
+	for length in [HOP_TILES, HOP_TILES * 0.5]:
+		for spread in [0.0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2]:
+			var hop := _hop_point(to, float(length), float(spread))
+			if hop != Vector2i(-99999, -99999) and Vector2(dest - hop).length() < to.length() \
+					and walk_to(hop, path_search_margin + 6):
+				_set_activity(_travel_text())
+				return
+	var act := int(plan.get("act", -1))
+	if act == Brain.Act.BANK:
+		# The bank must be reached eventually: wander a little to get unstuck, then retry.
+		_choose_unstick_step()
 		return
 	# Can't get there: remember that for a while and think again.
 	memory.blacklist(dest, clock)
 	memory.blacklist(plan["node"], clock)
+	if clock - _last_lost_log > LOST_LOG_COOLDOWN:
+		_last_lost_log = clock
+		say("lost")
 	plan = {}
 	rest(0.3)
 	_set_activity("Rethinking…")
 
 
-## A reachable walkable cell about HOP_TILES toward the destination.
-func _hop_point(to: Vector2) -> Vector2i:
-	var dir := to.normalized()
-	for tries in 6:
-		var spread := (tries - 2.5) * 0.25
-		var p := cell + Vector2i((dir.rotated(spread) * HOP_TILES).round())
-		for r in 4:
-			for d: Vector2i in [Vector2i.ZERO, Vector2i(r, 0), Vector2i(-r, 0), Vector2i(0, r), Vector2i(0, -r)]:
-				if _world.is_walkable(p + d) and not memory.is_blacklisted(p + d, clock):
-					return p + d
+## A walkable cell `length` tiles toward the destination, turned by `spread` radians.
+func _hop_point(to: Vector2, length: float, spread: float) -> Vector2i:
+	var p := cell + Vector2i((to.normalized().rotated(spread) * length).round())
+	for r in 4:
+		for d: Vector2i in [Vector2i.ZERO, Vector2i(r, 0), Vector2i(-r, 0), Vector2i(0, r), Vector2i(0, -r)]:
+			if _world.is_walkable(p + d) and not memory.is_blacklisted(p + d, clock):
+				return p + d
 	return Vector2i(-99999, -99999)
+
+
+## Walks somewhere nearby at random (keeping the plan) to get around an obstacle.
+func _choose_unstick_step() -> void:
+	for _i in 12:
+		var t := cell + Vector2i(_rng.randi_range(-12, 12), _rng.randi_range(-12, 12))
+		if _world.is_walkable(t) and walk_to(t, path_search_margin):
+			_set_activity("Finding a way around…")
+			return
+	rest(1.0)
 
 
 func _on_arrived() -> void:
@@ -230,27 +311,181 @@ func _on_arrived() -> void:
 
 
 func _begin_work() -> void:
-	if float(plan.get("work", 0.0)) > 0.0:
+	var act := int(plan.get("act", -1))
+	if act == Brain.Act.MINE or act == Brain.Act.CHOP:
+		if not _world.resources.available(plan["node"], clock) or bag.is_full():
+			memory.deplete(plan["node"], clock, _world.resources.regrow_in(plan["node"], clock))
+			_finish_plan()
+			return
+		plan["units_at_start"] = _world.resources.units_left(plan["node"], clock)
+		_session.clear()
+		_swing_left = _swing_time(act)
+		work(float(Gathering.data().get("session_cap_seconds", 45)), "swing", plan["node"])
+		_set_activity(_work_text())
+	elif float(plan.get("work", 0.0)) > 0.0:
 		work(float(plan["work"]), String(plan.get("anim", "stance")), plan["node"])
 		_set_activity(_work_text())
 	else:
 		_finish_plan()
 
 
+func _swing_time(act: int) -> float:
+	var skill := "mining" if act == Brain.Act.MINE else "lumberjacking"
+	return Gathering.swing_seconds(skills.value(skill), story.bonus("gather_speed"))
+
+
+## One swing at a rock or tree: take a unit, roll for a rare find, maybe gain skill.
+func _swing() -> void:
+	var act := int(plan["act"])
+	var kind := "mining" if act == Brain.Act.MINE else "lumberjacking"
+	var node: Vector2i = plan["node"]
+	_swing_left = _swing_time(act)
+	if not _world.resources.take(node, clock):
+		_work_left = 0.0
+		return
+	var gen := _world.generator
+	var danger := gen.biome_danger(gen.biome_at(node))
+	var result := Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
+	bag.add(result["id"])
+	_session[result["id"]] = int(_session.get(result["id"], 0)) + 1
+	stats["resources_gathered"] += 1
+	stats["ore_mined" if kind == "mining" else "logs_chopped"] += 1
+	if result["rare"]:
+		stats["rare_finds"] += 1
+		say("rare_find", {"item": Inventory.item_name(result["id"])})
+	skills.use(kind, float(result["difficulty"]), _rng)
+	_stats_updated()
+	if bag.is_full() or not _world.resources.available(node, clock):
+		_work_left = 0.0  # stop this session; the brain decides what's next
+
+
 func _on_work_finished() -> void:
 	match int(plan.get("act", -1)):
 		Brain.Act.MINE, Brain.Act.CHOP:
-			memory.deplete(plan["node"], clock, NODE_RECOVERY_SECONDS)
+			var node: Vector2i = plan["node"]
+			if not _world.resources.available(node, clock):
+				memory.deplete(node, clock, _world.resources.regrow_in(node, clock))
+			else:
+				memory.deplete(node, clock, 0.0)  # counts as worked, still usable
+			_log_session(int(plan["act"]))
 		Brain.Act.REST:
+			if fatigue_was_high():
+				say("rest")
 			fatigue = 0.0
 		Brain.Act.TOWN:
 			memory.last_town_visit = clock
+			stats["town_visits"] += 1
+			say("town_visit")
+			_stats_updated()
+		Brain.Act.BANK:
+			var value := bag.value()
+			var moved := bag.move_all_to(bank)
+			_bag_full_logged = false
+			stats["town_visits"] += 1  # a bank trip is a trip to town too
+			memory.last_town_visit = clock
+			if moved > 0:
+				stats["deposits"] += 1
+				say("deposit", {"count": moved, "value": value})
+			_stats_updated()
 	_finish_plan()
+
+
+func fatigue_was_high() -> bool:
+	return float(plan.get("score", 0.0)) >= 0.3 or fatigue > 0.5
+
+
+func _log_session(act: int) -> void:
+	# One line per ordinary resource gathered this session (rare finds were logged as they happened).
+	var event := "mined" if act == Brain.Act.MINE else "chopped"
+	for id: String in _session:
+		var def := Inventory.item_def(id)
+		var is_rare := false
+		for k in ["mining", "lumberjacking"]:
+			for t: Dictionary in (Gathering.data()[k] as Dictionary).get("rare", []):
+				if t["id"] == id:
+					is_rare = true
+		if not is_rare:
+			say(event, {"count": _session[id], "item": def["name"]})
+	_session.clear()
 
 
 func _finish_plan() -> void:
 	plan = {}
 	rest(_rng.randf_range(rest_time_min, rest_time_max))
+
+
+# --- World events ---------------------------------------------------------------
+
+func _on_cells_revealed(cells: Array[Vector2i]) -> void:
+	memory.learn(_world, cells)
+	if clock <= 0.0:
+		return  # the home town, known from the start, doesn't count as exploring
+	stats["tiles_explored"] += cells.size()
+	_tiles_for_skill += cells.size()
+	var per_use := int(Skills.data().get("exploration_tiles_per_use", 40))
+	while _tiles_for_skill >= per_use:
+		_tiles_for_skill -= per_use
+		skills.use("exploration", float(_world.generator.danger_at(cell)) * 10.0, _rng)
+	if int(stats["tiles_explored"]) >= _next_explore_log:
+		say("explored", {"tiles": _thousands(_next_explore_log)})
+		_next_explore_log += EXPLORE_LOG_EVERY
+	_stats_updated()
+
+
+func _on_cell_changed(c: Vector2i) -> void:
+	_note_biome(c)
+
+
+func _note_biome(c: Vector2i) -> void:
+	var gen := _world.generator
+	if gen.town.contains(c):
+		return
+	var b := gen.biome_at(c)
+	if b == _last_biome:
+		return
+	_last_biome = b
+	if not _biomes_seen.has(b):
+		_biomes_seen[b] = true
+		stats["biomes_visited"] = _biomes_seen.size()
+		var biome_name: String = WorldGenerator.BIOME_NAMES[b]
+		if WorldGenerator.RARE_BIOMES.has(b):
+			stats["rare_biomes_visited"] = int(stats["rare_biomes_visited"]) + 1
+			say("rare_biome", {"biome": biome_name})
+		elif b != WorldGenerator.Biome.GRASSLAND:
+			say("new_biome", {"biome": biome_name})
+		_stats_updated()
+
+
+func _on_skill_milestone(id: String, value: int) -> void:
+	say("skill_up", {"skill": Skills.display_name(id), "value": value})
+
+
+func _on_act_completed(act: Dictionary) -> void:
+	say("act_complete", {"act": act["name"], "reward": (act.get("reward", {}) as Dictionary).get("text", "")})
+	_apply_bonuses()
+	if not story.current().is_empty():
+		say("act_start", {"act": story.current_name()})
+
+
+func _stats_updated() -> void:
+	stats["skill_total"] = skills.total()
+	story.check(stats)
+	stats_changed.emit()
+
+
+## Re-applies personality and story bonuses to speed and bag size.
+func _apply_bonuses() -> void:
+	move_speed_tiles = _base_move_speed * personality.k("move_speed") * (1.0 + story.bonus("move_speed"))
+	bag.capacity = _base_capacity * personality.k("carry") + story.bonus("carry")
+
+
+static func _thousands(n: int) -> String:
+	var s := str(n)
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return s + out
 
 
 func _travel_text() -> String:
@@ -261,6 +496,7 @@ func _travel_text() -> String:
 		Brain.Act.MINE: return "Heading to a rock…"
 		Brain.Act.CHOP: return "Heading to a tree…"
 		Brain.Act.TOWN: return "Heading into town…"
+		Brain.Act.BANK: return "Heading to the bank…"
 	return "Walking…"
 
 
@@ -270,6 +506,7 @@ func _work_text() -> String:
 		Brain.Act.CHOP: return "Chopping wood…"
 		Brain.Act.REST: return "Resting…"
 		Brain.Act.TOWN: return "Chatting in town…"
+		Brain.Act.BANK: return "Banking…"
 	return "Working…"
 
 

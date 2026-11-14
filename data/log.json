@@ -1,0 +1,91 @@
+{
+	"_comment": "Adventure log lines (Progress Quest-style dry wit). Each event has a list of lines; a line is a string or {text, trait} — lines tagged with a trait the hero has are preferred. Placeholders: {name} {biome} {count} {item} {skill} {value} {tiles} {act} {reward} {weight}.",
+	"trait_line_preference": 0.7,
+	"events": {
+		"start": [
+			"{name} steps out into the town square, squints at the horizon, and decides it looks walkable.",
+			"{name} begins an adventure. Equipment: one sword, unlimited optimism.",
+			"Day one. {name} has a plan. The plan is mostly 'go outside'.",
+			{ "text": "{name} sets out, already planning where to nap.", "trait": "lazy" },
+			{ "text": "{name} studies the map, then the other map, then sets out in a carefully chosen direction.", "trait": "methodical" },
+			{ "text": "{name} sets off at a brisk jog. Destination: undecided.", "trait": "impulsive" }
+		],
+		"new_biome": [
+			"Wandered into the {biome} for the first time. It smells different here.",
+			"First steps into the {biome}. {name} pretends this was the plan all along.",
+			"Discovered the {biome}. Adds it to the list of places to have opinions about.",
+			{ "text": "The {biome}! {name} has been wanting to see this all week.", "trait": "curious" },
+			{ "text": "Entered the {biome} and immediately missed town a little.", "trait": "homebody" }
+		],
+		"rare_biome": [
+			"Found the {biome}. The air feels heavier. Possibly with consequences.",
+			"Stumbled into the {biome}, a place maps usually mark with a small drawing of a skull.",
+			{ "text": "The {biome}! Finally, somewhere properly dangerous.", "trait": "thrill_seeker" },
+			{ "text": "Entered the {biome}, touched wood twice, and kept going anyway.", "trait": "superstitious" }
+		],
+		"mined": [
+			"Mined {count} {item}.",
+			"Hit the rock until it gave up {count} {item}.",
+			"Chipped out {count} {item}. The rock had it coming.",
+			{ "text": "Mined {count} {item} and hummed the whole time.", "trait": "born_miner" }
+		],
+		"chopped": [
+			"Chopped {count} {item}.",
+			"Felled a tree for {count} {item}. The tree had no comment.",
+			"Collected {count} {item}. Somewhere, a squirrel is furious.",
+			{ "text": "Chopped {count} {item} with real joy.", "trait": "woodsman" }
+		],
+		"rare_find": [
+			"Struck {item}! {name} looks around to make sure nobody saw.",
+			"{item}! An actual, honest-to-goodness piece of {item}.",
+			"Found {item}. Pockets suddenly feel more important.",
+			{ "text": "{item}! {name} kisses it, then immediately tallies its value.", "trait": "greedy" },
+			{ "text": "{item}, exactly as the old prospecting rhymes promised.", "trait": "prospector" }
+		],
+		"skill_up": [
+			"{skill} is now {value}.",
+			"Getting the hang of {skill}: now {value}.",
+			"{skill} rose to {value}. Practice, it turns out, works."
+		],
+		"bag_full": [
+			"Bag full ({weight} stones). Heading to the bank before something tears.",
+			"Can't fit another pebble. Off to the bank.",
+			{ "text": "Bag full, but {name} briefly considers carrying everything in their arms.", "trait": "hoarder" }
+		],
+		"deposit": [
+			"Deposited {count} items at the bank. The banker counted them twice.",
+			"Banked {count} items. Feels lighter, walks taller.",
+			"Stored {count} items in the vault, worth about {value} gold."
+		],
+		"town_visit": [
+			"Stopped in town for news and a sit-down.",
+			"Swapped stories with the locals. Most of {name}'s were true.",
+			{ "text": "Spent a long while chatting in the square. Lovely people.", "trait": "sociable" },
+			{ "text": "Popped into town, nodded at nobody, left.", "trait": "loner" }
+		],
+		"rest": [
+			"Took a breather.",
+			"Sat on a rock and contemplated the rock.",
+			"Rested. Feet filed a formal complaint earlier.",
+			{ "text": "Took a nap. Then another, to be sure.", "trait": "lazy" },
+			{ "text": "Allowed exactly one short break, then got straight back to it.", "trait": "diligent" }
+		],
+		"lost": [
+			"Couldn't find a way through. Rethinking life choices, and also the route.",
+			"Walked into a dead end with great confidence.",
+			{ "text": "Got lost. Blames the map.", "trait": "stubborn" }
+		],
+		"explored": [
+			"The known world now spans {tiles} tiles.",
+			"Mapped {tiles} tiles so far. Cartographers would be mildly impressed.",
+			{ "text": "{tiles} tiles charted, each one neatly filled in.", "trait": "cartographer" }
+		],
+		"act_complete": [
+			"— {act} complete! Reward: {reward}. —",
+			"— The tale moves on. {act} complete. Reward: {reward}. —"
+		],
+		"act_start": [
+			"— {act} begins. —"
+		]
+	}
+}

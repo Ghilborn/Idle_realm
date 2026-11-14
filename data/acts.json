@@ -1,0 +1,63 @@
+{
+	"_comment": "Story acts (Progress Quest-style chapters). The current act completes when every goal reaches its target; then its reward applies for the rest of the hero's life and the next act starts. Stats: tiles_explored, resources_gathered, ore_mined, logs_chopped, rare_finds, deposits, town_visits, biomes_visited, rare_biomes_visited, skill_total. Rewards: move_speed (+fraction), carry (+stones), reveal_radius (+tiles), rare_chance (+fraction), gather_speed (+fraction).",
+	"acts": [
+		{
+			"id": "prologue", "name": "Prologue: Fresh Boots",
+			"goals": [
+				{ "stat": "tiles_explored", "target": 1500, "label": "Explore 1,500 tiles" },
+				{ "stat": "resources_gathered", "target": 10, "label": "Gather 10 resources" },
+				{ "stat": "town_visits", "target": 1, "label": "Visit town" }
+			],
+			"reward": { "move_speed": 0.05, "text": "+5% walking speed" }
+		},
+		{
+			"id": "act1", "name": "Act I: Calluses",
+			"goals": [
+				{ "stat": "tiles_explored", "target": 6000, "label": "Explore 6,000 tiles" },
+				{ "stat": "ore_mined", "target": 40, "label": "Mine 40 ore" },
+				{ "stat": "logs_chopped", "target": 40, "label": "Chop 40 logs" },
+				{ "stat": "biomes_visited", "target": 3, "label": "Visit 3 biomes" }
+			],
+			"reward": { "carry": 20, "text": "+20 bag capacity" }
+		},
+		{
+			"id": "act2", "name": "Act II: The Long Road",
+			"goals": [
+				{ "stat": "tiles_explored", "target": 20000, "label": "Explore 20,000 tiles" },
+				{ "stat": "skill_total", "target": 60, "label": "Reach 60 total skill" },
+				{ "stat": "deposits", "target": 5, "label": "Make 5 bank deposits" },
+				{ "stat": "biomes_visited", "target": 4, "label": "Visit 4 biomes" }
+			],
+			"reward": { "reveal_radius": 1, "text": "+1 sight radius" }
+		},
+		{
+			"id": "act3", "name": "Act III: Something Glittering",
+			"goals": [
+				{ "stat": "rare_finds", "target": 10, "label": "Make 10 rare finds" },
+				{ "stat": "rare_biomes_visited", "target": 1, "label": "Find a rare biome" },
+				{ "stat": "skill_total", "target": 120, "label": "Reach 120 total skill" }
+			],
+			"reward": { "rare_chance": 0.1, "text": "+10% rare find chance" }
+		},
+		{
+			"id": "act4", "name": "Act IV: Known Far and Wide",
+			"goals": [
+				{ "stat": "tiles_explored", "target": 60000, "label": "Explore 60,000 tiles" },
+				{ "stat": "resources_gathered", "target": 1500, "label": "Gather 1,500 resources" },
+				{ "stat": "rare_biomes_visited", "target": 2, "label": "Find both rare biomes" },
+				{ "stat": "skill_total", "target": 200, "label": "Reach 200 total skill" }
+			],
+			"reward": { "gather_speed": 0.1, "text": "+10% gathering speed" }
+		},
+		{
+			"id": "act5", "name": "Act V: A Name in the Ledgers",
+			"goals": [
+				{ "stat": "rare_finds", "target": 75, "label": "Make 75 rare finds" },
+				{ "stat": "deposits", "target": 60, "label": "Make 60 bank deposits" },
+				{ "stat": "skill_total", "target": 300, "label": "Reach 300 total skill" }
+			],
+			"reward": { "carry": 40, "text": "+40 bag capacity" }
+		}
+	],
+	"epilogue": "Epilogue: To Be Continued…"
+}

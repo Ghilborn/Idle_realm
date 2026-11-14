@@ -39,6 +39,12 @@ func _initialize() -> void:
 	_run("Impulsive heroes are less predictable than Methodical ones", _test_choice_randomness)
 	_run("long trips are walked in hops", _test_long_trip_hops)
 	_run("hero remembers resource spots they have seen", _test_memory)
+	_run("quarries appear; only mountain and quarry rock is mineable", _test_quarries_and_mineable_rock)
+	_run("gathering rolls: no rares unskilled, same ore odds everywhere", _test_gathering_rolls)
+	_run("skills rise by use, slow down, and never cap", _test_skills)
+	_run("rocks and trees run out and regrow", _test_resource_nodes)
+	_run("hero mines, fills the bag, banks it, and the log tells the story", _test_gather_loop)
+	_run("log lines suit the hero; story acts complete and reward", _test_log_and_story)
 
 	print("")
 	if _failures == 0:
@@ -607,7 +613,7 @@ func _test_traits_change_behaviour() -> void:
 		for id in ["lazy", "diligent"]:
 			var h := _spawn_hero(s, Vector2i(120, 80), {"explore": 30, "gather": 70}, [id])
 			var st := _simulate(h[1], 900.0)
-			var rested := float(st["rest_work"]) + float(st["pause"])
+			var rested := float(st["rest_work"])  # time spent on the Rest activity itself
 			if id == "lazy":
 				lazy_rest += rested
 			else:
@@ -676,3 +682,179 @@ func _test_memory() -> void:
 		var again := hero.memory.find_nodes(WorldGenerator.Tile.TREE, hero.cell, 40.0, hero.clock, hero.rng())
 		_check(again.is_empty() or again[0]["node"] != trees[0]["node"], "a used-up tree is still offered")
 	(h[0] as WorldMap).free()
+
+
+# --- Milestones 3b and 4: gathering, skills, log, story ---------------------------
+
+## Nearest quarry centre to `from` within `radius`, or (99999, 99999).
+func _find_quarry(g: WorldGenerator, from: Vector2i, radius: int) -> Vector2i:
+	var best := Vector2i(99999, 99999)
+	for y in range(from.y - radius, from.y + radius, 6):
+		for x in range(from.x - radius, from.x + radius, 6):
+			var q := g.quarry_at(Vector2i(x, y))
+			if not q.is_empty() and Vector2(q["center"] - from).length() < Vector2(best - from).length():
+				best = q["center"]
+	return best
+
+
+func _test_quarries_and_mineable_rock() -> void:
+	var g := WorldGenerator.new(77, _world_cfg, _town_cfg)
+	var quarries := {}
+	var mineable_outside := 0
+	var scenery_rocks := 0
+	for y in range(-500, 500, 3):
+		for x in range(-500, 500, 3):
+			var c := Vector2i(x, y)
+			var q := g.quarry_at(c)
+			if not q.is_empty():
+				quarries[q["center"]] = true
+				_check(not g.town.clearing.has_point(c), "quarry cell %s inside the town" % c)
+			if g.tile_at(c) != WorldGenerator.Tile.ROCK:
+				continue
+			var kind := Gathering.kind_at(g, c)
+			var biome: String = WorldGenerator.BIOME_KEYS[g.biome_at(c)]
+			if g.is_quarry(c) or biome in ["hills", "peaks"]:
+				_check(kind == "mining", "rock at %s (%s, quarry=%s) should be mineable" % [c, biome, g.is_quarry(c)])
+			else:
+				scenery_rocks += 1
+				if kind != "":
+					mineable_outside += 1
+	_check(quarries.size() >= 15, "only %d quarries in a 1000x1000 area" % quarries.size())
+	_check(scenery_rocks > 0 and mineable_outside == 0, "%d boulders outside mountains/quarries are mineable" % mineable_outside)
+	# A quarry has a walkable floor and rock on its rim.
+	var center: Vector2i = quarries.keys()[0]
+	var q2 := g.quarry_at(center)
+	_check(g.is_walkable(center), "quarry centre isn't walkable")
+	var rim_rocks := 0
+	for i in 32:
+		var a := TAU * i / 32.0
+		var c := center + Vector2i(roundi(cos(a) * (int(q2["radius"]) - 0.5)), roundi(sin(a) * (int(q2["radius"]) - 0.5)))
+		if g.tile_at(c) == WorldGenerator.Tile.ROCK:
+			rim_rocks += 1
+	_check(rim_rocks >= 8, "quarry rim has only %d rocks" % rim_rocks)
+
+
+func _test_gathering_rolls() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var counts := {}
+	var rare := 0
+	for i in 20000:
+		var r := Gathering.roll("mining", 0.0, 1, 1.0, rng)
+		counts[r["id"]] = int(counts.get(r["id"], 0)) + 1
+		if r["rare"]:
+			rare += 1
+	_check(rare == 0, "an unskilled miner found %d rare ores" % rare)
+	var copper := float(counts.get("copper_ore", 0)) / 20000.0
+	_check(copper > 0.55 and copper < 0.65, "copper share %.2f, expected ~0.6" % copper)
+	_check(counts.has("iron_ore"), "iron never found")
+	# Every mineable spot has the same odds: danger doesn't change mining finds...
+	_check(is_equal_approx(Gathering.rare_chance("mining", 60, 1, 1.0), Gathering.rare_chance("mining", 60, 5, 1.0)), "mining odds depend on the biome")
+	# ...but rare woods are likelier in dangerous places.
+	_check(Gathering.rare_chance("lumberjacking", 60, 5, 1.0) > Gathering.rare_chance("lumberjacking", 60, 1, 1.0), "dangerous forests should yield rarer woods")
+	# Empirical rare rate matches the formula at skill 60.
+	rare = 0
+	for i in 20000:
+		if Gathering.roll("mining", 60.0, 1, 1.0, rng)["rare"]:
+			rare += 1
+	var expected := Gathering.rare_chance("mining", 60.0, 1, 1.0)
+	_check(absf(rare / 20000.0 - expected) < 0.01, "rare rate %.3f vs expected %.3f" % [rare / 20000.0, expected])
+	_check(Gathering.swing_seconds(100.0) < Gathering.swing_seconds(0.0), "skill should speed up swings")
+
+
+func _test_skills() -> void:
+	var s := Skills.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for i in 3000:
+		s.use("mining", 15.0, rng)
+	var v := s.value("mining")
+	_check(v > 10.0 and v < 70.0, "3000 uses gave %.1f Mining (expected 10-70)" % v)
+	_check(is_equal_approx(v * 10.0, roundf(v * 10.0)), "skills should move in tenths")
+	_check(s.gain_chance("mining", 0.0) > 0.0, "chance at 0 should be positive")
+	s.values["mining"] = 80.0
+	_check(s.gain_chance("mining", 0.0) < s.gain_chance("mining", 80.0), "easy tasks should teach less than fitting ones")
+	s.values["mining"] = 10.0
+	var low := s.gain_chance("mining", 10.0)
+	s.values["mining"] = 90.0
+	_check(s.gain_chance("mining", 90.0) < low, "gains should get harder as skill rises")
+	s.values["mining"] = 150.0
+	_check(s.gain_chance("mining", 150.0) > 0.0, "skills must keep rising past 100 (uncapped)")
+
+
+func _test_resource_nodes() -> void:
+	var g := _gen(31)
+	var nodes := ResourceNodes.new(g)
+	var tree := Vector2i(99999, 0)
+	for y in range(60, 200):
+		for x in range(60, 200):
+			if g.tile_at(Vector2i(x, y)) == WorldGenerator.Tile.TREE:
+				tree = Vector2i(x, y)
+				break
+		if tree.x != 99999:
+			break
+	_check(tree.x != 99999, "no tree found")
+	var n := nodes.units_left(tree, 0.0)
+	var range_ := Gathering.units_range("lumberjacking")
+	_check(n >= range_.x and n <= range_.y, "tree starts with %d units" % n)
+	for i in n:
+		_check(nodes.take(tree, 1.0), "take %d failed early" % i)
+	_check(not nodes.available(tree, 1.0) and not nodes.take(tree, 1.0), "empty tree still gives wood")
+	_check(nodes.regrow_in(tree, 1.0) > 0.0, "empty tree has no regrow time")
+	_check(nodes.units_left(tree, 1.0 + nodes.regrow_seconds + 1.0) == n, "tree didn't regrow to its full amount")
+	var grass := Vector2i(3, 3)
+	_check(nodes.initial_units(grass) == 0, "grass shouldn't be a resource")
+
+
+func _test_gather_loop() -> void:
+	var g := _gen(4242)
+	var quarry := _find_quarry(g, Vector2i(160, 160), 140)
+	_check(quarry.x != 99999, "no quarry near the test area")
+	var h := _spawn_hero(4242, quarry, {"explore": 10, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
+	var hero: Hero = h[1]
+	_simulate(hero, 1500.0)
+	var mined := int(hero.stats["ore_mined"])
+	_check(mined > 40, "only %d ore mined in 25 minutes next to a quarry" % mined)
+	_check(int(hero.stats["deposits"]) >= 1, "hero never emptied their bag at the bank")
+	_check(hero.bank.count() > 0, "nothing in the bank")
+	_check(hero.skills.value("mining") > 3.0, "Mining only reached %.1f" % hero.skills.value("mining"))
+	_check(hero.bag.weight() <= hero.bag.capacity, "bag over capacity")
+	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
+	for ev in ["start", "mined", "deposit"]:
+		_check(events.has(ev), "log has no '%s' entry" % ev)
+	for e in hero.adventure_log.entries:
+		_check(not String(e["text"]).contains("{"), "unfilled placeholder in: %s" % e["text"])
+	_check(hero.story.act_index >= 1, "Prologue not completed after 25 minutes of work")
+	(h[0] as WorldMap).free()
+
+
+func _test_log_and_story() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var lazy := Personality.from_ids(["lazy"])
+	var lazy_lines := 0
+	for i in 200:
+		var t := AdventureLog.compose("rest", {}, lazy, rng)
+		if t.contains("nap"):
+			lazy_lines += 1
+	_check(lazy_lines > 100, "Lazy heroes got their own rest line only %d/200 times" % lazy_lines)
+	_check(not AdventureLog.compose("rest", {}, Personality.from_ids([]), rng).contains("nap"), "trait lines leak to other heroes")
+	_check(AdventureLog.compose("mined", {"count": 3, "item": "Copper Ore"}, null, rng).contains("3 Copper Ore"), "placeholders not filled")
+	_check(AdventureLog.stamp(3725.0) == "1h 02m", "timestamp format: %s" % AdventureLog.stamp(3725.0))
+
+	var story := Story.new()
+	var stats := {"tiles_explored": 0, "resources_gathered": 0, "town_visits": 0}
+	_check(story.check(stats) == 0 and story.act_index == 0, "act completed with no progress")
+	_check(story.progress(stats) == 0.0, "progress should start at 0")
+	stats["tiles_explored"] = 1500
+	_check(story.progress(stats) > 0.3 and story.progress(stats) < 0.4, "one of three goals should be ~33%")
+	stats["resources_gathered"] = 10
+	stats["town_visits"] = 1
+	_check(story.check(stats) == 1 and story.act_index == 1, "Prologue should complete")
+	_check(is_equal_approx(story.bonus("move_speed"), 0.05), "Prologue reward not applied")
+	# Hitting several acts' goals at once completes them in order.
+	var big := {"tiles_explored": 99999, "resources_gathered": 99999, "ore_mined": 999, "logs_chopped": 999,
+		"rare_finds": 999, "deposits": 999, "town_visits": 99, "biomes_visited": 6, "rare_biomes_visited": 2, "skill_total": 999}
+	story.check(big)
+	_check(story.current().is_empty() and story.current_name().begins_with("Epilogue"), "all acts should complete")
+	_check(story.bonus("carry") >= 60.0, "carry rewards not summed")

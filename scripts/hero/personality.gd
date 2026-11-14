@@ -7,7 +7,7 @@ extends RefCounted
 ## shown, but don't change any knob until their milestone arrives.
 
 ## Bump this as milestones land, so traits for newly built systems start to matter.
-const CURRENT_MILESTONE := 3
+const CURRENT_MILESTONE := 4
 const DATA_PATH := "res://data/traits.json"
 
 ## Rolled traits: {id, name, category, rarity, text, intensity, scale, active}

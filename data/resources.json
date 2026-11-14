@@ -1,0 +1,43 @@
+{
+	"_comment": "Gathering. Each mineable rock or tree holds a few units and regrows after regrow_seconds. Every swing yields one unit: first roll the rare tiers from rarest down (only those whose required skill the hero has); if none procs, the hero gets a base resource picked by share. Rare chance = chance x (1 + skill_bonus_per_point x points above required) x (1 + the kind's danger_rare_bonus x (danger - 1)) x personality (rare_seek) x story-act rewards. 'difficulty' is how hard the task is for skill gain. weight is per unit; value in gold.",
+	"swing_seconds": 2.6,
+	"swing_speedup_per_skill": 0.004,
+	"min_swing_seconds": 1.1,
+	"session_cap_seconds": 45,
+	"regrow_seconds": 600,
+	"skill_bonus_per_point": 0.01,
+	"bag_capacity": 120,
+
+	"mining": {
+		"node_tile": "rock",
+		"_mineable": "Only rock in these biomes (mountains) can be mined; boulders elsewhere are scenery. Caves and dungeons will add mineable walls. Every mineable spot has the same ore chances.",
+		"mineable_biomes": ["hills", "peaks"],
+		"danger_rare_bonus": 0.0,
+		"units": [4, 8],
+		"base": [
+			{ "id": "copper_ore", "name": "Copper Ore", "difficulty": 0, "weight": 2, "value": 3, "share": 0.6 },
+			{ "id": "iron_ore", "name": "Iron Ore", "difficulty": 15, "weight": 2, "value": 5, "share": 0.4 }
+		],
+		"rare": [
+			{ "id": "silver_ore", "name": "Silver Ore", "required": 30, "chance": 0.05, "weight": 2, "value": 18 },
+			{ "id": "gold_ore", "name": "Gold Ore", "required": 50, "chance": 0.03, "weight": 3, "value": 40 },
+			{ "id": "mithril_ore", "name": "Mithril Ore", "required": 70, "chance": 0.015, "weight": 2, "value": 90 },
+			{ "id": "starsteel_ore", "name": "Starsteel Ore", "required": 90, "chance": 0.005, "weight": 2, "value": 220 },
+			{ "id": "voidstone", "name": "Voidstone", "required": 110, "chance": 0.001, "weight": 1, "value": 800 }
+		]
+	},
+	"lumberjacking": {
+		"node_tile": "tree",
+		"danger_rare_bonus": 0.25,
+		"units": [3, 6],
+		"base": [
+			{ "id": "logs", "name": "Logs", "difficulty": 0, "weight": 3, "value": 2, "share": 1.0 }
+		],
+		"rare": [
+			{ "id": "oak_logs", "name": "Oak Logs", "required": 20, "chance": 0.08, "weight": 3, "value": 6 },
+			{ "id": "ash_logs", "name": "Ashwood Logs", "required": 40, "chance": 0.04, "weight": 3, "value": 15 },
+			{ "id": "ironbark_logs", "name": "Ironbark Logs", "required": 65, "chance": 0.02, "weight": 4, "value": 45 },
+			{ "id": "heartwood_logs", "name": "Heartwood Logs", "required": 90, "chance": 0.006, "weight": 3, "value": 150 }
+		]
+	}
+}

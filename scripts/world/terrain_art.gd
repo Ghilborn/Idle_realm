@@ -177,6 +177,8 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.TREE:
 			return _pick_weighted(BIOME_TREES[gen.biome_at(cell)], r)
 		WorldGenerator.Tile.ROCK:
+			if gen.is_quarry(cell):
+				return _pick(CRAGS, r) if gen.cell_random(cell, 6) < 0.5 else _pick(ROCKS, r)
 			match gen.biome_at(cell):
 				WorldGenerator.Biome.PEAKS:
 					if gen.cell_random(cell, 6) < 0.06:

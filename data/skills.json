@@ -1,0 +1,59 @@
+{
+	"_comment": "Use-based, uncapped skills. Every use rolls a chance to gain 'gain_step' points. Chance = base_chance / (1 + skill / softening) x challenge, where challenge rises when the task is hard for the hero's level and falls (to min_challenge) when it is easy. Past 'mastery' the chance is multiplied by past_mastery_factor (gains continue, slowly). 'active_from' = milestone where the skill becomes usable (99 = planned, not yet scheduled). The roster's breadth follows classic sandbox MMOs (see design.md 5.1); names and descriptions are our own.",
+	"gain_step": 0.1,
+	"base_chance": 0.55,
+	"softening": 25.0,
+	"challenge_window": 40.0,
+	"min_challenge": 0.08,
+	"max_challenge": 1.4,
+	"mastery": 100.0,
+	"past_mastery_factor": 0.3,
+	"exploration_tiles_per_use": 40,
+	"skills": [
+		{ "id": "mining", "name": "Mining", "group": "Gathering", "active_from": 4, "text": "Rarer ores and faster digging in mountains, quarries and mines." },
+		{ "id": "lumberjacking", "name": "Lumberjacking", "group": "Gathering", "active_from": 4, "text": "Rarer woods and faster chopping." },
+		{ "id": "fishing", "name": "Fishing", "group": "Gathering", "active_from": 99, "text": "Fish, shells and the occasional soggy treasure map." },
+		{ "id": "herbalism", "name": "Herbalism", "group": "Gathering", "active_from": 99, "text": "Find herbs and reagents for potions and spells." },
+		{ "id": "skinning", "name": "Skinning", "group": "Gathering", "active_from": 5, "text": "Hides, furs and bones from slain beasts." },
+
+		{ "id": "blacksmithing", "name": "Blacksmithing", "group": "Crafting", "active_from": 9, "text": "Forge metal weapons, armor and tools." },
+		{ "id": "carpentry", "name": "Carpentry", "group": "Crafting", "active_from": 9, "text": "Furniture, staves, house parts and deeds." },
+		{ "id": "tailoring", "name": "Tailoring", "group": "Crafting", "active_from": 9, "text": "Sew cloth and leather armor and bags." },
+		{ "id": "bowcraft", "name": "Bowcraft", "group": "Crafting", "active_from": 9, "text": "Bows, crossbows and arrows." },
+		{ "id": "tinkering", "name": "Tinkering", "group": "Crafting", "active_from": 9, "text": "Tools, locks, traps and clever little gadgets." },
+		{ "id": "alchemy", "name": "Alchemy", "group": "Crafting", "active_from": 99, "text": "Brew healing, strength and other potions." },
+		{ "id": "cooking", "name": "Cooking", "group": "Crafting", "active_from": 99, "text": "Food that heals and keeps the hero going longer." },
+		{ "id": "scribing", "name": "Scribing", "group": "Crafting", "active_from": 99, "text": "Copy spell scrolls and write books." },
+		{ "id": "cartography", "name": "Cartography", "group": "Crafting", "active_from": 6, "text": "Draw maps of explored land; decode treasure maps." },
+
+		{ "id": "swordsmanship", "name": "Swordsmanship", "group": "Combat", "active_from": 5, "text": "Hit harder and more often with blades." },
+		{ "id": "mace_fighting", "name": "Mace Fighting", "group": "Combat", "active_from": 5, "text": "Crush armor with maces, hammers and staves." },
+		{ "id": "archery", "name": "Archery", "group": "Combat", "active_from": 5, "text": "Shoot farther and truer." },
+		{ "id": "unarmed", "name": "Unarmed", "group": "Combat", "active_from": 5, "text": "Fists, kicks and the element of surprise." },
+		{ "id": "tactics", "name": "Tactics", "group": "Combat", "active_from": 5, "text": "Know where to strike: more damage with any weapon." },
+		{ "id": "defense", "name": "Defense", "group": "Combat", "active_from": 5, "text": "Block and dodge to take less damage." },
+		{ "id": "healing", "name": "Healing", "group": "Combat", "active_from": 5, "text": "Bandages heal more and can cure poison." },
+		{ "id": "anatomy", "name": "Anatomy", "group": "Combat", "active_from": 5, "text": "Understand bodies: better healing and critical hits." },
+
+		{ "id": "sorcery", "name": "Sorcery", "group": "Magic", "active_from": 99, "text": "Cast spells of fire, frost and wards." },
+		{ "id": "arcane_lore", "name": "Arcane Lore", "group": "Magic", "active_from": 99, "text": "Spells hit harder; recognise magic items." },
+		{ "id": "meditation", "name": "Meditation", "group": "Magic", "active_from": 99, "text": "Recover mana faster." },
+		{ "id": "spell_resistance", "name": "Spell Resistance", "group": "Magic", "active_from": 99, "text": "Shrug off hostile magic." },
+		{ "id": "devotion", "name": "Devotion", "group": "Magic", "active_from": 6, "text": "Stronger, longer shrine blessings; prayers that heal." },
+
+		{ "id": "tracking", "name": "Tracking", "group": "Wilderness", "active_from": 5, "text": "Find monsters worth hunting, and avoid ones that aren't." },
+		{ "id": "camping", "name": "Camping", "group": "Wilderness", "active_from": 99, "text": "Rest anywhere by a campfire; recover faster outdoors." },
+		{ "id": "animal_taming", "name": "Animal Taming", "group": "Wilderness", "active_from": 99, "text": "Befriend beasts to fight and carry for you." },
+		{ "id": "animal_lore", "name": "Animal Lore", "group": "Wilderness", "active_from": 99, "text": "Understand and care for animals; heal pets." },
+		{ "id": "exploration", "name": "Exploration", "group": "Wilderness", "active_from": 4, "text": "See farther: +1 sight radius every 25 points." },
+
+		{ "id": "lockpicking", "name": "Lockpicking", "group": "Dungeoneering", "active_from": 7, "text": "Open locked chests and doors." },
+		{ "id": "trap_disarming", "name": "Trap Disarming", "group": "Dungeoneering", "active_from": 7, "text": "Spot and disarm traps before they spot you." },
+		{ "id": "stealth", "name": "Stealth", "group": "Dungeoneering", "active_from": 7, "text": "Slip past monsters unseen." },
+		{ "id": "perception", "name": "Perception", "group": "Dungeoneering", "active_from": 7, "text": "Notice hidden doors, ambushes and secret stashes." },
+
+		{ "id": "appraisal", "name": "Appraisal", "group": "Trade & Social", "active_from": 9, "text": "Know what things are worth; sell for more." },
+		{ "id": "musicianship", "name": "Musicianship", "group": "Trade & Social", "active_from": 99, "text": "Play music to calm crowds and rattle monsters." },
+		{ "id": "begging", "name": "Begging", "group": "Trade & Social", "active_from": 9, "text": "Shamelessly ask townsfolk for coin. It works more often than it should." }
+	]
+}

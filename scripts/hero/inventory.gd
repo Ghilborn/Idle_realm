@@ -1,0 +1,81 @@
+class_name Inventory
+extends RefCounted
+## A bag (limited by weight in stones) or a bank vault (unlimited). Item definitions
+## (name, weight, value) come from data/resources.json.
+
+var items: Dictionary = {}  # id -> count
+var capacity := INF
+
+static var _defs: Dictionary = {}
+
+
+static func item_def(id: String) -> Dictionary:
+	if _defs.is_empty():
+		var d := Gathering.data()
+		for kind in ["mining", "lumberjacking"]:
+			var k: Dictionary = d.get(kind, {})
+			for list in [k.get("base", []), k.get("rare", [])]:
+				for it: Dictionary in list:
+					_defs[it["id"]] = it
+	return _defs.get(id, {"id": id, "name": id.capitalize(), "weight": 1, "value": 0})
+
+
+static func item_name(id: String) -> String:
+	return String(item_def(id)["name"])
+
+
+func _init(cap: float = INF) -> void:
+	capacity = cap
+
+
+func add(id: String, count: int = 1) -> void:
+	items[id] = int(items.get(id, 0)) + count
+
+
+func count() -> int:
+	var n := 0
+	for id: String in items:
+		n += int(items[id])
+	return n
+
+
+func weight() -> float:
+	var w := 0.0
+	for id: String in items:
+		w += float(item_def(id)["weight"]) * int(items[id])
+	return w
+
+
+func value() -> int:
+	var v := 0
+	for id: String in items:
+		v += int(item_def(id)["value"]) * int(items[id])
+	return v
+
+
+## True if another unit of the heaviest common resource wouldn't fit.
+func is_full() -> bool:
+	return weight() + 4.0 > capacity
+
+
+func fill_fraction() -> float:
+	return 0.0 if capacity == INF else clampf(weight() / capacity, 0.0, 1.0)
+
+
+## Moves everything into `other`; returns how many items moved.
+func move_all_to(other: Inventory) -> int:
+	var n := count()
+	for id: String in items:
+		other.add(id, int(items[id]))
+	items.clear()
+	return n
+
+
+## Items sorted by total value, most valuable first: [{id, name, count, value}].
+func listing() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in items:
+		var def := item_def(id)
+		out.append({"id": id, "name": def["name"], "count": int(items[id]), "value": int(def["value"]) * int(items[id])})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["value"] > b["value"])
+	return out

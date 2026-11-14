@@ -17,9 +17,9 @@ extends RefCounted
 ##   work      seconds to spend working on arrival (0 = none)
 ##   anim      animation to play while working
 
-enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN }
+enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK }
 
-const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town"]
+const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -38,6 +38,8 @@ func decide(current: Dictionary = {}) -> Dictionary:
 	# 1. Must-do rules.
 	if hero.fatigue >= 1.0:
 		return _rest_plan(["exhausted"])
+	if hero.bag.is_full():
+		return _bank_plan(["bag full"])
 
 	# 2. Score candidates.
 	var cands := candidates()
@@ -59,6 +61,8 @@ func decide(current: Dictionary = {}) -> Dictionary:
 func should_switch(current: Dictionary) -> Dictionary:
 	if hero.fatigue >= 1.0 and current["act"] != Act.REST:
 		return _rest_plan(["exhausted"])
+	if hero.bag.is_full() and current["act"] != Act.BANK and current["act"] != Act.REST:
+		return _bank_plan(["bag full"])
 	var cands := candidates()
 	last_candidates = cands
 	if cands.is_empty():
@@ -134,43 +138,86 @@ func candidates() -> Array[Dictionary]:
 			_why(["bias.town"], ["been away %d min" % int(since / 60.0)] if since < 1.0e8 else []),
 			hero.rng().randf_range(8.0, 18.0) * clampf(p.bias("town"), 0.5, 2.0), "stance"))
 
+	# Bank: worth a trip once the bag is getting heavy, more so when it's close by.
+	var fill := hero.bag.fill_fraction()
+	if fill > 0.5:
+		var bank := _bank_spot()
+		var bank_score := (fill - 0.4) * 0.6 * p.k("sell_willingness") * (0.7 + p.k("bank_share")) \
+			- _travel(Vector2(bank - hero.cell).length())
+		out.append(_plan(Act.BANK, bank, bank, bank_score, "Banking",
+			_why(["bank_share", "sell_willingness"], ["bag %d%% full" % roundi(fill * 100.0)]), 3.0, "stance"))
+
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] > b["score"])
 	return out
 
 
+func _bank_spot() -> Vector2i:
+	var town := hero.world().generator.town
+	var bank := town.building_named("bank")
+	return bank.get("door_front", town.spawn_cell)
+
+
+func _bank_plan(reasons: Array) -> Dictionary:
+	var why: Array[String] = []
+	why.assign(reasons)
+	var spot := _bank_spot()
+	return _plan(Act.BANK, spot, spot, 1.0, "Banking", why, 3.0, "stance")
+
+
 func _add_gather(out: Array[Dictionary], act: int, search_act: int, tile: int, w: float, bias_knob: String,
 		label: String, search_label: String, explore: Dictionary) -> void:
-	if w <= 0.0:
+	if w <= 0.0 or hero.bag.is_full():
 		return
 	var p := hero.personality
+	var world := hero.world()
+	var kind := "mining" if act == Act.MINE else "lumberjacking"
 	var nodes := hero.memory.find_nodes(tile, hero.cell, SEARCH_RADIUS * p.k("explore_radius"), hero.clock,
-		hero.rng(), p.k("memory_decay"))
+		hero.rng(), p.k("memory_decay"), 6)
 	var added := false
 	for n in nodes:
+		if not world.resources.available(n["node"], hero.clock):
+			# Someone (or something) emptied it; remember until it regrows.
+			hero.memory.deplete(n["node"], hero.clock, world.resources.regrow_in(n["node"], hero.clock))
+			continue
 		var spot := _work_spot(n["node"])
 		if spot == Vector2i(-99999, -99999):
 			continue
-		var biome := hero.world().generator.biome_at(n["node"])
+		var biome := world.generator.biome_at(n["node"])
 		var familiar := 1.0 + p.k("memory_weight") * minf(1.0, float(n["worked"]))
-		var score := w * familiar * p.biome_pref(biome) - _travel(n["dist"])
+		# Richer spots (where rare finds are likelier) tempt Greedy and Prospector heroes.
+		var richness := clampf(Gathering._danger_mult(kind, world.generator.biome_danger(biome)) - 1.0, 0.0, 1.0)
+		var reward := (1.0 + p.k("reward_weight") * richness) * (1.0 + p.k("rare_seek") * richness)
+		var score := w * familiar * reward * p.biome_pref(biome) - _travel(n["dist"])
 		var reasons: Array[String] = ["%d tile%s away" % [int(n["dist"]), "" if int(n["dist"]) == 1 else "s"]]
 		if int(n["worked"]) > 0:
 			reasons.append("worked here before")
+		if richness > 0.0:
+			reasons.append("rich ground")
 		out.append(_plan(act, spot, n["node"], score, label,
-			_why([bias_knob, "biome." + String(WorldGenerator.BIOME_KEYS[biome]), "memory_weight"], reasons),
-			hero.rng().randf_range(6.0, 10.0) * (1.0 + 0.5 * maxf(0.0, p.k("low_yield_tolerance"))), "swing"))
+			_why([bias_knob, "biome." + String(WorldGenerator.BIOME_KEYS[biome]), "memory_weight", "reward_weight", "rare_seek"], reasons),
+			1.0, "swing"))
 		added = true
 		break  # nearest usable spot is enough
-	if not added and not explore.is_empty():
-		# Nothing known nearby: go looking (exploring with a purpose).
-		out.append(_plan(search_act, explore["target"], explore["target"],
-			w * 0.55 * float(explore["likes"]) - _travel(explore["dist"]), search_label,
-			_why([bias_knob], ["none known nearby"]), 0.0, ""))
+	if not added:
+		# Nothing known nearby: go looking (exploring with a purpose). Ore is only found in
+		# the mountains, so the search leans toward hills and peaks.
+		var search := explore
+		var why_extra: Array[String] = ["none known nearby"]
+		if kind == "mining":
+			var mountains: Array = []
+			for key: String in (Gathering.data()["mining"] as Dictionary).get("mineable_biomes", []):
+				mountains.append(WorldGenerator.BIOME_KEYS.find(key))
+			search = _explore_target(mountains)
+			why_extra.append("heading for the mountains")
+		if not search.is_empty():
+			out.append(_plan(search_act, search["target"], search["target"],
+				w * 0.55 * minf(float(search["likes"]), 1.2) - _travel(search["dist"]), search_label,
+				_why([bias_knob], why_extra), 0.0, ""))
 
 
 ## Picks the best spot to explore toward: lots of unexplored land, in the player's
 ## preferred direction, in places this hero likes. Returns {target, fresh, dist, likes, why}.
-func _explore_target() -> Dictionary:
+func _explore_target(prefer_biomes: Array = []) -> Dictionary:
 	var p := hero.personality
 	var gen := hero.world().generator
 	var exploration := hero.world().exploration
@@ -196,6 +243,8 @@ func _explore_target() -> Dictionary:
 		# (Thrill-seeker), water avoidance, and the player's direction sliders.
 		var biome := gen.biome_at(target)
 		var likes := p.biome_pref(biome)
+		if not prefer_biomes.is_empty():
+			likes *= 4.0 if prefer_biomes.has(biome) else 0.6
 		likes *= maxf(0.2, 1.0 + p.k("biome_danger_pref") * (gen.biome_danger(biome) - 2.0) * 0.5)
 		if p.k("water_avoid") > 0.0 and _near_water(target):
 			likes *= 1.0 - 0.6 * p.k("water_avoid")

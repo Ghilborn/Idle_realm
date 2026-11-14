@@ -48,7 +48,7 @@ C:\Godot\Godot_v4.7.2-stable_win64.exe --path A:\IdleRealm
 - Terrain art: `scripts/world/terrain_art.gd` maps world tiles to atlas coords in Yar's tileset (64×64 grid cells, base diamond in the bottom 32 px).
 - Hero art: `scripts/hero/hero_sprites.gd` stacks Flare hero layer sheets (8 rows = directions W,NW,N,NE,E,SE,S,SW; 32 columns of 128×128 frames) into `SpriteFrames` named `<anim>_<dir>`. Appearance is set in `data/hero.json`.
 - Third-party files live in `assets/third_party/<pack>/`, never edited in place.
-- Developer launch options go after `--`: `--seed=12345` (fixed world), `--start-biome=grassland|forest|hills|swamp|deadwood|peaks`, `--tab=character` (open a HUD tab).
+- Developer launch options go after `--`: `--seed=12345` (fixed world), `--start-biome=grassland|forest|hills|swamp|deadwood|peaks`, `--tab=character` (open a HUD tab), `--start=quarry`.
 - The hero's decisions live in `scripts/hero/brain.gd` (design §3.4); personality in `personality.gd` + `data/traits.json`. When a milestone adds a system that traits refer to, bump `Personality.CURRENT_MILESTONE` so those traits start to matter, and add a behaviour test.
 - Things that walk (hero, NPCs, later monsters) extend `Walker` (`scripts/actors/walker.gd`) and are children of `WorldMap`. Share sprite sheets via `HeroSprites.build_cached()`; townsfolk only need `WALK_ONLY_COLUMNS`.
 - The starting town (`scripts/world/town.gd`, tuned in `data/town.json`) overrides terrain inside its clearing. Buildings are code-drawn `Building` nodes.

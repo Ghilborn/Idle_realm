@@ -33,17 +33,18 @@ Each milestone should end with something you can play-test. Tick items off as th
 - Working activities: Explore, Rest, Visit town, placeholder Mining and Lumberjacking (no items until milestone 4).
 - Tests showing sliders and traits change behaviour (e.g. Curious explores more than Homebody).
 
-## Milestone 3b — Adventure log and story acts (Progress Quest)
+## Milestone 3b — Adventure log and story acts (Progress Quest) ✅ done (2026-11-14)
 
 - Adventure log tab: a narrated, timestamped feed of the hero's life with dry-witted flavour text, picked from data-driven templates (trait-aware, e.g. a Lazy hero "takes a well-earned nap").
 - Story acts: Prologue → Act I → … unlocked by life milestones (tiles explored, first ore, first visit to a rare biome…), shown as a long progress bar with a small reward per act.
 
-## Milestone 4 — Gathering, skills and rare procs
+## Milestone 4 — Gathering, skills and rare procs ✅ done (2026-11-14)
 
-- Ore veins and trees that can be harvested, run out and regrow.
-- Use-based, uncapped skills with diminishing gains. Skills tab.
+- Mineable rock only in mountains (Hills, Stone Peaks) and random quarries; trees everywhere. Nodes run out and regrow (10 min).
+- Same ore odds at every mineable spot; rare woods likelier in dangerous forests.
+- Use-based, uncapped skills with diminishing gains. Skills tab listing the full 40-skill roster (design §5.1).
 - Rare resource procs gated by skill thresholds (data-driven tables).
-- Inventory/bag with weight or slot limit.
+- Bag limited by weight; full bag -> bank trip. Bag tab with bank contents.
 
 ## Milestone 5 — Combat and death
 
@@ -59,7 +60,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 
 ## Milestone 7 — Dungeons and instanced locations
 
-- Entrances (caves, tombs, crypts, mines) placed as points of interest.
+- Entrances (caves, tombs, crypts, mines) placed as points of interest. Mines and caves have mineable walls.
 - Procedurally generated multi-level dungeons in a separate instanced map: caverns, corridors, rooms, stairs, boss chambers, treasure.
 - Dungeon types with their own tilesets and monster families; danger set by the dungeon and its depth.
 - Needs a dungeon tileset (art pack or Blender renders).

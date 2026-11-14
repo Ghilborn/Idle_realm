@@ -60,6 +60,14 @@ var _hills_rugged: float
 var _forest_moisture: float
 var _params: Array[BiomeParams] = []
 
+var _quarry_region := 72
+var _quarry_chance := 0.3
+var _quarry_radius := Vector2i(4, 7)
+var _quarry_ring_rock := 0.7
+var _quarry_inner_rock := 0.1
+var _quarry_town_margin := 20
+var _quarry_cache: Dictionary = {}  # region -> {center, radius} or {}
+
 
 func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	world_seed = seed_value
@@ -75,6 +83,15 @@ func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.28)
 	_hills_rugged = GameData.num(cfg, "hills_rugged", 0.22)
 	_forest_moisture = GameData.num(cfg, "forest_moisture", -0.02)
+
+	var qc: Dictionary = cfg.get("quarries", {})
+	_quarry_region = int(qc.get("region", 72))
+	_quarry_chance = GameData.num(qc, "chance", 0.3)
+	var qr: Array = qc.get("radius", [4, 7])
+	_quarry_radius = Vector2i(int(qr[0]), int(qr[1]))
+	_quarry_ring_rock = GameData.num(qc, "ring_rock", 0.7)
+	_quarry_inner_rock = GameData.num(qc, "inner_rock", 0.1)
+	_quarry_town_margin = int(qc.get("town_margin", 20))
 
 	var defaults: Dictionary = cfg.get("defaults", {})
 	var biomes: Dictionary = cfg.get("biomes", {})
@@ -121,6 +138,39 @@ func biome_danger(biome: int) -> int:
 	return _params[biome].danger
 
 
+## The quarry covering `cell` ({center, radius}), or an empty Dictionary.
+## Each square region of the world may hold one quarry, placed from the world seed.
+func quarry_at(cell: Vector2i) -> Dictionary:
+	var region := Vector2i(floori(float(cell.x) / _quarry_region), floori(float(cell.y) / _quarry_region))
+	var q := _region_quarry(region)
+	if q.is_empty():
+		return q
+	var d := Vector2(cell - (q["center"] as Vector2i)).length()
+	return q if d <= float(q["radius"]) else {}
+
+
+func is_quarry(cell: Vector2i) -> bool:
+	return not quarry_at(cell).is_empty()
+
+
+func _region_quarry(region: Vector2i) -> Dictionary:
+	if _quarry_cache.has(region):
+		return _quarry_cache[region]
+	var q := {}
+	var r := float(posmod(hash([world_seed, "quarry", region.x, region.y]), 1_000_003)) / 1_000_003.0
+	if r < _quarry_chance:
+		var rr := Vector2(posmod(hash([world_seed, "qx", region.x, region.y]), 1000), posmod(hash([world_seed, "qy", region.x, region.y]), 1000)) / 1000.0
+		var radius := _quarry_radius.x + int(rr.x * (_quarry_radius.y - _quarry_radius.x + 1))
+		var inset := radius + 2
+		var span := _quarry_region - inset * 2
+		var center := region * _quarry_region + Vector2i(inset + int(rr.x * span), inset + int(rr.y * span))
+		var clear := town.clearing.grow(_quarry_town_margin + radius)
+		if not clear.has_point(center):
+			q = {"center": center, "radius": radius}
+	_quarry_cache[region] = q
+	return q
+
+
 ## Returns the Tile type at a world cell.
 func tile_at(cell: Vector2i) -> int:
 	if town.contains(cell):
@@ -130,6 +180,16 @@ func tile_at(cell: Vector2i) -> int:
 			Town.Kind.BUILDING:
 				return Tile.BUILDING
 		return Tile.GRASS
+
+	var quarry := quarry_at(cell)
+	if not quarry.is_empty():
+		# Dirt floor, a broken ring of rock around the rim, a few boulders inside.
+		var d := Vector2(cell - (quarry["center"] as Vector2i)).length()
+		var rim := d >= float(quarry["radius"]) - 1.5
+		var chance := _quarry_ring_rock if rim else _quarry_inner_rock
+		if d > 1.5 and cell_random(cell, 12) < chance:
+			return Tile.ROCK
+		return Tile.SAND
 
 	var p := _params[biome_at(cell)]
 	var x := float(cell.x)

@@ -28,6 +28,8 @@ func learn(world: WorldMap, cells: Array[Vector2i]) -> void:
 		var t := world.tile_cached(c)
 		if not _nodes.has(t):
 			continue
+		if Gathering.kind_at(world.generator, c, t) == "":
+			continue  # scenery (e.g. a boulder outside the mountains)
 		var chunk := Vector2i(floori(float(c.x) / CHUNK), floori(float(c.y) / CHUNK))
 		var bucket: Dictionary = _nodes[t]
 		if not bucket.has(chunk):

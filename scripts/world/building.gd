@@ -81,7 +81,7 @@ func _wall_face(corners: Array[Vector3], tex: Texture2D, tint: Color, along_u: b
 	for c in corners:
 		pts.append(_p(c.x, c.y, c.z))
 		var along := c.x if along_u else -c.y
-		uvs.append(Vector2(along * 36.0, -c.z) / TEX)
+		uvs.append(Vector2(along * 36.0, -c.z) / float(tex.get_width()))
 	draw_colored_polygon(pts, tint, uvs, tex)
 
 
@@ -220,7 +220,7 @@ func _roof(tex: Texture2D, h: float, lit: Color, shade: Color) -> void:
 		for c: Vector3 in corners:
 			pts.append(_p(c.x, c.y, c.z))
 			# Tiles run along the eave; rows climb the slope (screen space is close enough).
-			uvs.append(Vector2((c.x - c.y) * HALF_W, (c.x + c.y) * HALF_H - c.z) / TEX)
+			uvs.append(Vector2((c.x - c.y) * HALF_W, (c.x + c.y) * HALF_H - c.z) / float(tex.get_width()))
 		draw_colored_polygon(pts, f[1], uvs, tex)
 		var outline := pts.duplicate()
 		outline.append(pts[0])
@@ -310,6 +310,11 @@ func _label() -> void:
 
 static func _texture(material: String) -> Texture2D:
 	if _textures.has(material):
+		return _textures[material]
+	# Pre-rendered materials (tools/blender/render_materials.py) when present.
+	var rendered := "res://assets/rendered/materials/%s.png" % material
+	if ResourceLoader.exists(rendered):
+		_textures[material] = load(rendered) as Texture2D
 		return _textures[material]
 	var img := Image.create(TEX, TEX, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()

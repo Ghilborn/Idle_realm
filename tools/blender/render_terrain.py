@@ -102,8 +102,8 @@ def _periodic_ground(name, colors, scale, seed, decal_colors=None, decal_density
 
 
 GROUNDS = {
-    "grass": dict(colors=[(0.0, "#2a4220"), (0.35, "#3d5a28"), (0.6, "#547232"), (0.85, "#6b843c"), (1.0, "#869246")], scale=3.4, bump=0.55,
-                  decal_colors=[(0.0, "#2c4019"), (0.6, "#6d8a3a"), (0.92, "#b3a24a"), (1.0, "#c9c08a")], decal_density=0.09),
+    "grass": dict(colors=[(0.0, "#1f331a"), (0.3, "#344f23"), (0.55, "#4c6a2d"), (0.8, "#67803a"), (1.0, "#8a8f48")], scale=4.2, bump=1.1,
+                  decal_colors=[(0.0, "#22361a"), (0.5, "#2e4620"), (0.85, "#7a8a3e"), (1.0, "#c8b860")], decal_density=0.16),
     "wet_grass": dict(colors=[(0.0, "#1e2e18"), (0.4, "#2c3d22"), (0.7, "#3c4a2c"), (1.0, "#4f5434")], scale=2.8, bump=0.5,
                       decal_colors=[(0.0, "#3a3426"), (1.0, "#2a3a2e")], decal_density=0.14),
     "dirt": dict(colors=[(0.0, "#2f271e"), (0.4, "#433829"), (0.7, "#584a37"), (1.0, "#6e604a")], scale=3.6, bump=0.6,

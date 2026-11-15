@@ -1530,3 +1530,10 @@ func has_tool(kind: String) -> bool:
 		if Gear.weapon_base(id) == "hatchet":
 			return true
 	return false
+
+
+## The hero standing, facing the viewer (for the paperdoll).
+func portrait_texture() -> Texture2D:
+	if _sprite == null or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation("stance_s"):
+		return null
+	return _sprite.sprite_frames.get_frame_texture("stance_s", 0)

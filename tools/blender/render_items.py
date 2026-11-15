@@ -1,0 +1,333 @@
+"""Renders item icons for the Bag tab and paperdoll (original, procedural art).
+
+    blender -b --python tools/blender/render_items.py -- <out_dir> [only_name]
+
+Each icon is a 96x96 transparent PNG named after the item (or gear base): logs and ores
+per material, weapons, armour, clothing, jewelry, tools and supplies. Same light as the
+terrain (upper left), seen from a 3/4 angle.
+"""
+import math
+import os
+import sys
+
+import bpy
+import mathutils
+
+sys.path.append(os.path.dirname(__file__))
+import common as C  # noqa: E402
+
+SIZE = 96
+
+ORES = {
+    "copper_ore": [(0.0, "#4a2614"), (0.5, "#9a5226"), (1.0, "#d98a4a")],
+    "iron_ore": [(0.0, "#2a2422"), (0.5, "#5e4a42"), (1.0, "#8a6a5a")],
+    "silver_ore": [(0.0, "#4a4c52"), (0.5, "#a0a4ac"), (1.0, "#e6e8ee")],
+    "gold_ore": [(0.0, "#5a3e10"), (0.5, "#c08a20"), (1.0, "#f2d060")],
+    "mithril_ore": [(0.0, "#1e3a44"), (0.5, "#4a8a9a"), (1.0, "#a6e2ee")],
+    "starsteel_ore": [(0.0, "#24203a"), (0.5, "#5a4e9a"), (1.0, "#c8b8ff")],
+    "voidstone": [(0.0, "#080610"), (0.5, "#2a1838"), (1.0, "#7a3aa0")],
+}
+WOODS = {
+    "logs": ("#4a3420", "#c8a878"),
+    "oak_logs": ("#3e2a18", "#b08a58"),
+    "ash_logs": ("#6a5e50", "#e0d2b8"),
+    "ironbark_logs": ("#2a2622", "#7a6a5a"),
+    "heartwood_logs": ("#4a1414", "#c85a3a"),
+}
+METAL = [(0.0, "#3a3c42"), (0.5, "#8a8e98"), (1.0, "#d8dce4")]
+LEATHER = [(0.0, "#3a2414"), (0.5, "#6e4626"), (1.0, "#9a6a40")]
+CLOTH = [(0.0, "#4a3a2a"), (0.5, "#8a7458"), (1.0, "#b8a07a")]
+WOOD = [(0.0, "#3a2614"), (0.5, "#6a4a2a"), (1.0, "#9a7448")]
+GOLDM = [(0.0, "#6a4a10"), (0.5, "#c8962a"), (1.0, "#f6dc7a")]
+
+
+def icon_camera():
+    scene = bpy.context.scene
+    scene.render.resolution_x = SIZE
+    scene.render.resolution_y = SIZE
+    cam_data = bpy.data.cameras.new("Cam")
+    cam_data.type = "ORTHO"
+    cam_data.ortho_scale = 2.3
+    cam = bpy.data.objects.new("Cam", cam_data)
+    rot = mathutils.Euler((math.radians(58), 0.0, math.radians(30)), "XYZ")
+    cam.rotation_euler = rot
+    cam.location = rot.to_matrix() @ mathutils.Vector((0.0, 0.0, 30.0))
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+
+
+def mat(name, ramp, scale=4.0, bump=0.4, rough=0.6, spec=0.4, seed=0):
+    return C.noise_material(name, ramp, scale=scale, fine_scale=scale * 5, bump=bump, roughness=rough, specular=spec, seed=seed)
+
+
+def box(size, loc, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc, rotation=rot)
+    o = bpy.context.active_object
+    o.scale = size
+    return o
+
+
+def lay_flat(objs, length=2.0, angle=None, tilt=None):
+    """Group a long item (built along +Z, broad face toward -Y) and turn it to lie along
+    the icon's diagonal, broad face to the camera, scaled to fill the icon."""
+    empty = bpy.data.objects.new("Group", None)
+    bpy.context.scene.collection.objects.link(empty)
+    for o in objs:
+        o.parent = empty
+    cam = bpy.context.scene.camera.matrix_world.to_3x3()
+    along = (cam @ mathutils.Vector((1.0, 1.0, 0.0))).normalized()
+    toward = (cam @ mathutils.Vector((0.0, 0.0, 1.0))).normalized()
+    side = toward.cross(along).normalized()
+    basis = mathutils.Matrix((side, -toward, along)).transposed()
+    empty.matrix_world = basis.to_4x4() @ mathutils.Matrix.Scale(2.5 / max(length, 0.5), 4)
+    return empty
+
+
+# --- Builders -------------------------------------------------------------------------
+
+def blade_weapon(length, width, guard=0.32, grip=0.28):
+    steel = mat("steel", METAL, scale=10.0, bump=0.15, rough=0.25, spec=0.9)
+    hilt = mat("hilt", LEATHER, scale=8.0)
+    brass = mat("brass", GOLDM, scale=6.0, rough=0.3, spec=0.8)
+    parts = []
+    blade = C.cone(width, width * 0.15, length, (0, 0, length / 2.0 + 0.05), verts=4)
+    blade.scale = (1.0, 0.18, 1.0)
+    parts.append(C.assign(blade, steel))
+    parts.append(C.assign(box((guard, 0.07, 0.06), (0, 0, 0.03)), brass))
+    parts.append(C.assign(C.cylinder(0.045, grip, (0, 0, -grip / 2.0)), hilt))
+    parts.append(C.assign(C.ico(0.07, (0, 0, -grip - 0.03), 2), brass))
+    return lay_flat(parts, length=max(length + grip, 1.6))
+
+
+def build_weapon(base):
+    if base == "dagger":
+        return blade_weapon(0.75, 0.11, 0.22, 0.24)
+    if base == "shortsword":
+        return blade_weapon(1.0, 0.12)
+    if base == "longsword":
+        return blade_weapon(1.35, 0.13)
+    if base == "greatsword":
+        return blade_weapon(1.7, 0.17, 0.45, 0.45)
+    wood = mat("wood", WOOD, scale=6.0, bump=0.5)
+    steel = mat("steel", METAL, scale=10.0, bump=0.2, rough=0.3, spec=0.9)
+    if base in ("staff", "greatstaff"):
+        parts = [C.assign(C.cylinder(0.05, 1.9, (0, 0, 0)), wood)]
+        C.roughen(parts[0], amount=0.012, scale=8.0, seed=3, levels=1)
+        if base == "greatstaff":
+            gem = C.ico(0.13, (0, 0, 1.0), 1)
+            parts.append(C.assign(gem, C.flat_material("gem", "#5aa0ff", 0.1)))
+            for i in range(3):
+                a = i * math.tau / 3
+                parts.append(C.branch((0, 0, 0.82), (math.cos(a) * 0.12, math.sin(a) * 0.12, 1.08), 0.03, 0.01, wood))
+        return lay_flat(parts, length=2.0)
+    if base == "hatchet":
+        parts = [C.assign(C.cylinder(0.045, 1.2, (0, 0, 0)), wood)]
+        head = box((0.36, 0.08, 0.26), (0.16, 0, 0.48))
+        parts.append(C.assign(head, steel))
+        return lay_flat(parts, length=1.75)
+    if base == "mace":
+        parts = [C.assign(C.cylinder(0.045, 1.1, (0, 0, 0)), wood)]
+        head = C.ico(0.2, (0, 0, 0.62), 2)
+        C.roughen(head, amount=0.06, scale=6.0, seed=7, levels=1, ridged=True)
+        parts.append(C.assign(head, steel))
+        return lay_flat(parts, length=1.75)
+    if base == "longbow":
+        curve = bpy.data.curves.new("bow", "CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = 0.035
+        sp = curve.splines.new("BEZIER")
+        sp.bezier_points.add(2)
+        pts = [(0, 0, -0.95), (0.32, 0, 0), (0, 0, 0.95)]
+        for p, co in zip(sp.bezier_points, pts):
+            p.co = co
+            p.handle_left_type = p.handle_right_type = "AUTO"
+        bow = bpy.data.objects.new("bow", curve)
+        bpy.context.scene.collection.objects.link(bow)
+        bow.data.materials.append(wood)
+        string = C.assign(C.cylinder(0.006, 1.9, (0, 0, 0)), C.flat_material("string", "#d8d0b8"))
+        return lay_flat([bow, string], length=2.0)
+    if base == "pickaxe":
+        parts = [C.assign(C.cylinder(0.045, 1.2, (0, 0, 0)), wood)]
+        for s in (-1, 1):
+            parts.append(C.assign(C.cone(0.07, 0.01, 0.45, (s * 0.22, 0, 0.55), verts=6, rotation=(0, s * math.radians(100), 0)), steel))
+        return lay_flat(parts, length=1.75)
+    return None
+
+
+def torso(colors, plate=False, robe=False):
+    m = mat("torso", colors, scale=6.0 if not plate else 12.0, bump=0.4, rough=0.6 if not plate else 0.25, spec=0.4 if not plate else 0.9)
+    parts = []
+    if not robe:
+        body = C.cylinder(0.42, 0.95, (0, 0, 0.1), verts=24)
+        body.scale = (1.0, 0.62, 1.0)
+    else:
+        body = C.cone(0.62, 0.36, 1.45, (0, 0, -0.05), verts=24)
+        body.scale = (1.0, 0.62, 1.0)
+    C.roughen(body, amount=0.02, scale=5.0, seed=4, levels=1)
+    parts.append(C.assign(body, m))
+    for s in (-1, 1):
+        sh = C.ico(0.22, (s * 0.46, 0, 0.5), 2)
+        sh.scale = (1.0, 0.8, 0.7)
+        parts.append(C.assign(sh, m))
+        sleeve = C.cylinder(0.12, 0.55, (s * 0.55, 0, 0.18), rotation=(0, s * math.radians(12), 0))
+        parts.append(C.assign(sleeve, m))
+    return parts
+
+
+def build_armor(base):
+    if base == "cloth_armor":
+        return torso(CLOTH, robe=True)
+    if base == "leather_armor":
+        return torso(LEATHER)
+    if base == "steel_armor":
+        return torso(METAL, plate=True)
+    return None
+
+
+def build_accessory(base):
+    leather = mat("leather", LEATHER, scale=8.0)
+    cloth = mat("cloth", [(0.0, "#2a3a5a"), (0.5, "#3e5480"), (1.0, "#6a80a8")], scale=8.0)
+    gold = mat("gold", GOLDM, scale=6.0, rough=0.25, spec=0.9)
+    if base == "gloves":
+        parts = []
+        for s in (-1, 1):
+            hand = box((0.32, 0.14, 0.4), (s * 0.3, 0, 0))
+            C.roughen(hand, amount=0.02, scale=6.0, seed=s + 5, levels=2)
+            parts.append(C.assign(hand, leather))
+            for f in range(4):
+                parts.append(C.assign(C.cylinder(0.04, 0.22, (s * 0.3 + (f - 1.5) * 0.075, 0, 0.3)), leather))
+            parts.append(C.assign(C.cylinder(0.04, 0.18, (s * 0.3 - s * 0.19, 0, 0.08), rotation=(0, s * 0.8, 0)), leather))
+        return parts
+    if base == "cap":
+        top = C.ico(0.45, (0, 0, 0), 3)
+        top.scale = (1.0, 1.0, 0.75)
+        brim = C.cylinder(0.58, 0.04, (0, 0, -0.1), verts=24)
+        return [C.assign(top, leather), C.assign(brim, leather)]
+    if base == "boots":
+        parts = []
+        for s in (-1, 1):
+            parts.append(C.assign(box((0.22, 0.24, 0.55), (s * 0.22, 0, 0.1)), leather))
+            parts.append(C.assign(box((0.22, 0.45, 0.16), (s * 0.22, -0.13, -0.18)), leather))
+        return parts
+    if base == "cloak":
+        c = C.cone(0.7, 0.18, 1.5, (0, 0, 0), verts=24)
+        c.scale = (1.0, 0.45, 1.0)
+        C.roughen(c, amount=0.04, scale=4.0, seed=9, levels=2)
+        clasp = C.ico(0.07, (0, -0.15, 0.7), 2)
+        return [C.assign(c, cloth), C.assign(clasp, gold)]
+    if base == "sash":
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.55, minor_radius=0.07, location=(0, 0, 0))
+        t = bpy.context.active_object
+        t.scale = (1.0, 0.7, 1.4)
+        return [C.assign(C.smooth(t), mat("sash", [(0.0, "#5a1414"), (1.0, "#b83a2a")], scale=8.0))]
+    if base == "ring":
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.36, minor_radius=0.07, location=(0, 0, 0), rotation=(math.radians(70), 0, 0))
+        band = C.smooth(bpy.context.active_object)
+        gem = C.ico(0.12, (0, -0.05, 0.38), 1)
+        return [C.assign(band, gold), C.assign(gem, C.flat_material("ruby", "#c41a2a", 0.05))]
+    if base == "necklace":
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.55, minor_radius=0.025, location=(0, 0, 0.1), rotation=(math.radians(80), 0, 0))
+        chain = bpy.context.active_object
+        pend = C.ico(0.13, (0, -0.05, -0.5), 1)
+        return [C.assign(chain, gold), C.assign(pend, C.flat_material("sapphire", "#2a5ac8", 0.05))]
+    if base == "bracelet":
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.42, minor_radius=0.09, location=(0, 0, 0), rotation=(math.radians(65), 0, 0))
+        return [C.assign(C.smooth(bpy.context.active_object), gold)]
+    return None
+
+
+def build_ore(item):
+    r = C.rng(hash(item) % 1000)
+    m = C.noise_material(item, ORES[item], scale=5.0, fine_scale=30.0, bump=0.9, roughness=0.4, specular=0.7)
+    parts = []
+    for i in range(5):
+        a = i * math.tau / 5 + r.uniform(-0.3, 0.3)
+        d = 0.3 if i else 0.0
+        rad = r.uniform(0.2, 0.3)
+        o = C.ico(rad, (math.cos(a) * d, math.sin(a) * d, rad * 0.6 + (0.15 if i == 0 else 0)), 2)
+        C.roughen(o, amount=rad * 0.35, scale=2.0 / rad, seed=i, levels=1, ridged=True)
+        parts.append(C.assign(o, m))
+    return parts
+
+
+def build_logs(item):
+    bark_c, end_c = WOODS[item]
+    bark = C.noise_material(item, [(0.0, "#140c06"), (0.5, bark_c), (1.0, end_c)], scale=6.0, fine_scale=40.0, bump=0.8)
+    end = C.flat_material(item + "_end", end_c, 0.8)
+    parts = []
+    for (x, z) in ((-0.2, 0.0), (0.2, 0.0), (0.0, 0.3)):
+        log = C.cylinder(0.19, 1.3, (x, 0, z), rotation=(math.radians(90), 0, 0))
+        C.roughen(log, amount=0.01, scale=10.0, seed=int(x * 10), levels=1)
+        parts.append(C.assign(log, bark))
+        cap = C.cylinder(0.17, 0.02, (x, -0.66, z), rotation=(math.radians(90), 0, 0))
+        parts.append(C.assign(cap, end))
+    return parts
+
+
+def build_misc(item):
+    if item == "bandage":
+        o = C.cylinder(0.32, 0.4, (0, 0, 0), rotation=(math.radians(80), 0, 0), verts=24)
+        tail = box((0.25, 0.02, 0.4), (0.2, 0.0, -0.35))
+        m = C.noise_material("band", [(0.0, "#c8c0b0"), (1.0, "#f4f0e8")], scale=20.0, bump=0.3)
+        return [C.assign(o, m), C.assign(tail, m)]
+    if item == "cloth":
+        o = box((0.9, 0.6, 0.35), (0, 0, 0))
+        C.roughen(o, amount=0.02, scale=4.0, seed=2, levels=2)
+        return [C.assign(o, mat("bolt", [(0.0, "#3a4a6a"), (0.5, "#5a6e98"), (1.0, "#8aa0c8")], scale=14.0))]
+    if item == "leather":
+        bpy.ops.mesh.primitive_plane_add(size=1.4, location=(0, 0, 0))
+        o = bpy.context.active_object
+        C.roughen(o, amount=0.15, scale=2.0, seed=5, levels=3)
+        return [C.assign(o, mat("hide", LEATHER, scale=6.0, bump=0.6))]
+    if item.startswith("deed"):
+        roll = C.cylinder(0.18, 1.2, (0, 0, 0), rotation=(0, math.radians(90), math.radians(-30)))
+        ribbon = C.cylinder(0.19, 0.08, (0, 0, 0), rotation=(0, math.radians(90), math.radians(-30)))
+        seal = C.ico(0.09, (0.02, -0.18, 0.05), 2)
+        return [C.assign(roll, mat("parch", [(0.0, "#a08a5a"), (1.0, "#e8d8a8")], scale=8.0)),
+                C.assign(ribbon, C.flat_material("ribbon", "#8a1a1a", 0.6)), C.assign(seal, C.flat_material("seal", "#a01818", 0.3))]
+    if item == "gold":
+        parts = []
+        coin = mat("coin", GOLDM, scale=10.0, rough=0.2, spec=1.0)
+        r = C.rng(7)
+        for i in range(9):
+            parts.append(C.assign(C.cylinder(0.16, 0.04, (r.uniform(-0.3, 0.3), r.uniform(-0.3, 0.3), i * 0.035), verts=20), coin))
+        return parts
+    return None
+
+
+def items():
+    """(name, builder) for every icon."""
+    out = []
+    for o in ORES:
+        out.append((o, lambda o=o: build_ore(o)))
+    for w in WOODS:
+        out.append((w, lambda w=w: build_logs(w)))
+    for b in ("dagger", "shortsword", "longsword", "greatsword", "staff", "greatstaff", "longbow", "hatchet", "mace", "pickaxe"):
+        out.append((b, lambda b=b: build_weapon(b)))
+    for b in ("cloth_armor", "leather_armor", "steel_armor"):
+        out.append((b, lambda b=b: build_armor(b)))
+    for b in ("gloves", "cap", "boots", "cloak", "sash", "ring", "necklace", "bracelet"):
+        out.append((b, lambda b=b: build_accessory(b)))
+    for m in ("bandage", "cloth", "leather", "deed", "gold"):
+        out.append((m, lambda m=m: build_misc(m)))
+    return out
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:]
+    out_dir = argv[0]
+    only = argv[1] if len(argv) > 1 else ""
+    os.makedirs(out_dir, exist_ok=True)
+    for name, fn in items():
+        if only and only != name:
+            continue
+        C.reset()
+        bpy.context.scene.cycles.samples = 32
+        icon_camera()
+        C.lights(strength=3.4)
+        fn()
+        C.render(os.path.join(out_dir, f"{name}.png"))
+        print("icon", name, flush=True)
+
+
+main()

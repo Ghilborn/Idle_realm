@@ -122,6 +122,7 @@ func _ready() -> void:
 		if hero.player_unequip(slot):
 			_refresh_panels())
 	hud.exit_to_menu_pressed.connect(_exit_to_menu)
+	hud.item_selected.connect(_refresh_panels)
 	hud.sell_toggled.connect(func(id: String) -> void:
 		hero.toggle_sell(id)
 		_refresh_panels())
@@ -341,7 +342,7 @@ var _stats_dirty := true
 
 func _refresh_panels() -> void:
 	hud.show_skills(hero.skills)
-	hud.show_bag(hero.bag, hero.bank, hero.equipment, hero.gold, hero.bank_gold, hero.sell_marks)
+	hud.show_bag(hero)
 	hud.show_home(hero)
 	hud.show_status(hero)
 	hud.show_story(hero.story, hero.stats)

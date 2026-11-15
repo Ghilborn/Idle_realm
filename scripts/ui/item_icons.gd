@@ -1,0 +1,28 @@
+class_name ItemIcons
+extends RefCounted
+## Item pictures for the Bag tab and paperdoll (rendered in Blender by
+## tools/blender/render_items.py into assets/rendered/items/). Gear uses its base's picture
+## (an Iron Longsword and a Mithril Longsword share one, like the classic games'
+## same-art-different-name items); deeds share the scroll; gold its coin pile.
+
+const DIR := "res://assets/rendered/items/"
+
+static var _cache: Dictionary = {}
+
+
+static func icon(id: String) -> Texture2D:
+	var key := _key(id)
+	if _cache.has(key):
+		return _cache[key]
+	var path := DIR + key + ".png"
+	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	_cache[key] = tex
+	return tex
+
+
+static func _key(id: String) -> String:
+	if id.begins_with("deed_"):
+		return "deed"
+	if Gear.is_gear(id):
+		return Gear.weapon_base(id) if not Gear.parse(id).is_empty() else id
+	return id

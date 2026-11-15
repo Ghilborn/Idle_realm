@@ -25,3 +25,4 @@ Changes: none to the image; tiles are selected and placed by the game's world ge
 ## Our own art
 
 - **Terrain sheet** (`assets/rendered/terrain.png`): ground, trees, rocks, cliffs, waterfalls and small details, modelled and rendered procedurally in Blender by `tools/blender/render_terrain.py` (original work for Idle Realm). The Yar sheet above remains as a fallback.
+- **Item icons** (`assets/rendered/items/`): weapons, armour, clothing, jewelry, tools, ores, logs and supplies, modelled and rendered in Blender by `tools/blender/render_items.py` (original work).

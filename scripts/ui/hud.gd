@@ -420,75 +420,169 @@ func show_skills(skills: Skills) -> void:
 
 
 ## Fills the Bag tab: encumbrance bar, bag contents, and what's in the bank.
-func show_bag(bag: Inventory, bank: Inventory, equipment: Dictionary = {}, gold: int = 0, bank_gold: int = 0, sell_marks: Dictionary = {}) -> void:
+func show_bag(hero: Hero) -> void:
 	_clear(_bag_box)
-	if not equipment.is_empty():
-		var eh := HBoxContainer.new()
-		var et := _label("Equipped", 24)
-		et.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		eh.add_child(et)
-		eh.add_child(_label("%d gold carried · %d banked" % [gold, bank_gold], 18))
-		_bag_box.add_child(eh)
-		var slots: Array[String] = ["weapon", "armor"]
-		for extra: String in equipment:
-			if not slots.has(extra):
-				slots.append(extra)
-		for slot in slots:
-			var id := String(equipment.get(slot, ""))
-			var row := HBoxContainer.new()
-			var n := _label("%s: %s" % [SLOT_NAMES.get(slot, slot.capitalize()), Gear.name_of(id) if id != "" else "(nothing)"], 20)
-			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			n.modulate = Color("b88cff") if Gear.is_magic(id) else Color("f0d68a")
-			row.add_child(n)
-			if Gear.is_magic(id):
-				var bonus := _label(MagicItems.describe(Gear.props(id)), 16)
-				bonus.modulate = Color("d9c2ff")
-				_bag_box.add_child(row)
-				row = HBoxContainer.new()
-				bonus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				row.add_child(bonus)
-				if slot not in ["weapon", "armor"]:
-					row.add_child(_small_button("Take off", func() -> void: unequip_requested.emit(slot)))
-			var stat := ""
-			if slot == "weapon" and id != "":
-				var dmg := Gear.weapon_damage(id)
-				stat = "%d-%d dmg" % [roundi(dmg[0]), roundi(dmg[1])]
-			elif id != "":
-				stat = "%.1f armor" % Gear.armor_value(id)
-			var s := _label(stat, 18)
-			s.modulate = Color(1, 1, 1, 0.6)
-			row.add_child(s)
-			_bag_box.add_child(row)
-		var tools: Array[String] = []
-		for id: String in bag.items:
-			if Gathering.is_gathering_tool(id):
-				tools.append(Inventory.item_name(id))
-		if Gear.weapon_base(String(equipment.get("weapon", ""))) == "hatchet":
-			tools.append(Gear.name_of(String(equipment["weapon"])) + " (wielded)")
-		var tl := _label("Tools: %s" % (", ".join(tools) if not tools.is_empty() else "none. Can't chop wood (needs a hatchet) or mine (needs a pickaxe) until one is bought."), 18)
-		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tl.modulate = Color(1, 1, 1, 0.8) if not tools.is_empty() else Color("ffb38a")
-		_bag_box.add_child(tl)
-		_bag_box.add_child(HSeparator.new())
+	var bag := hero.bag
+	# Paperdoll: the hero with what they wear.
+	var doll := Paperdoll.new()
+	doll.custom_minimum_size = Vector2(0, 450)
+	doll.slot_pressed.connect(func(slot: String) -> void:
+		_bag_selected = String(hero.equipment.get(slot, ""))
+		_bag_selected_slot = slot
+		item_selected.emit())
+	_bag_box.add_child(doll)
+	doll.show_hero.call_deferred(hero)
+	var money := _label("%d gold carried · %d banked" % [hero.gold, hero.bank_gold], 18)
+	money.modulate = Color("f0d68a")
+	_bag_box.add_child(money)
+	# Tools.
+	var tools: Array[String] = []
+	for id: String in bag.items:
+		if Gathering.is_gathering_tool(id):
+			tools.append(Inventory.item_name(id))
+	if Gear.weapon_base(String(hero.equipment.get("weapon", ""))) == "hatchet":
+		tools.append(Gear.name_of(String(hero.equipment["weapon"])) + " (wielded)")
+	var tl := _label("Tools: %s" % (", ".join(tools) if not tools.is_empty() else "none. Can't chop wood (needs a hatchet) or mine (needs a pickaxe) until one is bought."), 17)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.modulate = Color(1, 1, 1, 0.8) if not tools.is_empty() else Color("ffb38a")
+	_bag_box.add_child(tl)
+	# Weight.
 	var head := HBoxContainer.new()
-	var t := _label("Bag", 28)
+	var t := _label("Backpack", 26)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	head.add_child(_label("%d / %d stones" % [int(bag.weight()), int(bag.capacity)], 20))
+	head.add_child(_label("%d / %d stones" % [int(bag.weight()), int(bag.capacity)], 18))
 	_bag_box.add_child(head)
 	var fill := bag.fill_fraction()
-	_bag_box.add_child(_bar(fill, Color("c0563a") if fill > 0.9 else Color("a8822c"), 14))
-	_add_treasure(_bag_box, bag, sell_marks)
-	_add_listing(_bag_box, bag, "Empty. Suspiciously so.")
+	_bag_box.add_child(_bar(fill, Color("c0563a") if fill > 0.9 else Color("a8822c"), 12))
+	# The item grid.
+	_bag_box.add_child(_item_grid(bag, hero.sell_marks, false))
+	# Details of the selected item (from the grid or the paperdoll).
+	_add_item_details(hero)
 	_bag_box.add_child(HSeparator.new())
 	var bh := HBoxContainer.new()
-	var bt := _label("Bank", 24)
+	var bt := _label("Bank box", 24)
 	bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bh.add_child(bt)
-	bh.add_child(_label("worth %d gold" % bank.value(), 18))
+	bh.add_child(_label("worth %d gold" % hero.bank.value(), 18))
 	_bag_box.add_child(bh)
-	_add_listing(_bag_box, bank, "Nothing banked yet.")
+	if hero.bank.items.is_empty():
+		var e := _label("Nothing banked yet.", 18)
+		e.modulate = Color(1, 1, 1, 0.5)
+		_bag_box.add_child(e)
+	else:
+		_bag_box.add_child(_item_grid(hero.bank, {}, true))
+
+
+signal item_selected
+var _bag_selected := ""
+var _bag_selected_slot := ""
+
+
+## A grid of item pictures with counts (most valuable first). Tap to select.
+func _item_grid(inv: Inventory, sell_marks: Dictionary, in_bank: bool) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 7
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	for row in inv.listing():
+		var id: String = row["id"]
+		var cell := Button.new()
+		cell.custom_minimum_size = Vector2(88, 88)
+		cell.toggle_mode = false
+		cell.tooltip_text = String(row["name"])
+		var sb := _box(Color(0.1, 0.08, 0.06, 0.9))
+		sb.set_content_margin_all(2)
+		sb.set_border_width_all(2)
+		sb.border_color = Color("b88cff") if Gear.is_magic(id) else (Color("e0b040") if id == _bag_selected and not in_bank else Color("5a4630"))
+		cell.add_theme_stylebox_override("normal", sb)
+		cell.add_theme_stylebox_override("hover", sb)
+		cell.add_theme_stylebox_override("pressed", sb)
+		var tex := ItemIcons.icon(id)
+		if tex != null:
+			cell.icon = tex
+			cell.expand_icon = true
+			cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			cell.text = String(row["name"]).left(8)
+			cell.add_theme_font_size_override("font_size", 12)
+		var count := _label(str(row["count"]) if int(row["count"]) > 1 else "", 16)
+		count.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		count.position = Vector2(56, 62)
+		count.add_theme_color_override("font_outline_color", Color.BLACK)
+		count.add_theme_constant_override("outline_size", 4)
+		cell.add_child(count)
+		if sell_marks.has(id):
+			var tag := _label("SELL", 12)
+			tag.position = Vector2(4, 2)
+			tag.modulate = Color("ffcf6b")
+			cell.add_child(tag)
+		if not in_bank:
+			cell.pressed.connect(func() -> void:
+				_bag_selected = id
+				_bag_selected_slot = ""
+				item_selected.emit())
+		grid.add_child(cell)
+	return grid
+
+
+## Name, numbers and actions for the selected item.
+func _add_item_details(hero: Hero) -> void:
+	var id := _bag_selected
+	var worn := _bag_selected_slot != "" and String(hero.equipment.get(_bag_selected_slot, "")) == id and id != ""
+	if id == "" or (not worn and not hero.bag.has(id)):
+		var hint := _label("Tap an item or a paperdoll slot for details.", 16)
+		hint.modulate = Color(1, 1, 1, 0.5)
+		_bag_box.add_child(hint)
+		return
+	var panel := PanelContainer.new()
+	var sb := _box(Color(0.16, 0.13, 0.1))
+	sb.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", sb)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	panel.add_child(row)
+	var pic := TextureRect.new()
+	pic.texture = ItemIcons.icon(id)
+	pic.custom_minimum_size = Vector2(96, 96)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(pic)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var def := Inventory.item_def(id)
+	var title_l := _label(String(def["name"]), 22)
+	title_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_l.modulate = Color("d9c2ff") if Gear.is_magic(id) else Color("f0d68a")
+	col.add_child(title_l)
+	var facts: Array[String] = []
+	if worn:
+		facts.append("Worn (%s)" % String(SLOT_NAMES.get(_bag_selected_slot, _bag_selected_slot)))
+	else:
+		facts.append("%d in the bag" % int(hero.bag.items.get(id, 0)))
+	var g := Gear.parse(id)
+	if not g.is_empty() and g["slot"] == "weapon":
+		var dmg := Gear.weapon_damage(id)
+		facts.append("%d-%d damage" % [roundi(dmg[0]), roundi(dmg[1])])
+	elif not g.is_empty() and Gear.armor_value(id) > 0.0:
+		facts.append("%.1f armor" % Gear.armor_value(id))
+	facts.append("%s stones" % str(def["weight"]))
+	facts.append("worth %d gold" % int(def["value"]))
+	col.add_child(_label(" · ".join(facts), 16))
+	if Gear.is_magic(id):
+		var bonus := _label(MagicItems.describe(Gear.props(id)), 17)
+		bonus.modulate = Color("d9c2ff")
+		col.add_child(bonus)
+	var buttons := HBoxContainer.new()
+	if worn and _bag_selected_slot not in ["weapon", "armor"]:
+		buttons.add_child(_small_button("Take off", func() -> void: unequip_requested.emit(_bag_selected_slot)))
+	elif not worn and not g.is_empty():
+		buttons.add_child(_small_button("Equip", func() -> void: equip_requested.emit(id)))
+	if not worn and Gear.is_magic(id):
+		buttons.add_child(_small_button("Keep" if hero.sell_marks.has(id) else "Sell", func() -> void: sell_toggled.emit(id)))
+	col.add_child(buttons)
+	_bag_box.add_child(panel)
 
 
 ## Fills the Home tab: the house and its perks, furniture, storage, and progress

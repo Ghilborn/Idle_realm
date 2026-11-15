@@ -72,6 +72,7 @@ func _initialize() -> void:
 	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
 	_run("classes: starting kits, 50%% skills, custom picks", _test_classes)
 	_run("roads link settlements and locations, repeatably", _test_roads)
+	_run("every item has a picture", _test_item_icons)
 
 	print("")
 	if _failures == 0:
@@ -2153,3 +2154,10 @@ func _test_roads() -> void:
 	var c2 := g2.roads.cells_in(Rect2i(-100, -100, 200, 200))
 	var c1 := g.roads.cells_in(Rect2i(-100, -100, 200, 200))
 	_check(c1.size() == c2.size(), "roads near town depend on the order places were visited (%d vs %d)" % [c1.size(), c2.size()])
+
+
+func _test_item_icons() -> void:
+	for id in ["logs", "oak_logs", "iron_ore", "voidstone", "pickaxe", "bandage", "cloth", "leather", "deed_cottage",
+			"longsword:iron_ore", "greatstaff:oak_logs", "hatchet:iron_ore", "steel_armor:iron_ore", "cloth_armor:cloth",
+			"gloves:leather:skill.mining=5;u=miners_gloves", "ring:gold_ore:str=3"]:
+		_check(ItemIcons.icon(id) != null, "no picture for %s" % id)

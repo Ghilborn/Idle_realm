@@ -983,17 +983,39 @@ func _test_spawning() -> void:
 	var spawner: MonsterSpawner = cw[2]
 	var g := world.generator
 	_check(spawner.alive_count() > 5, "only %d monsters around the hero" % spawner.alive_count())
-	_check(spawner.spawns_for_chunk(Vector2i(0, 0)).is_empty(), "monsters spawn in town")
-	var a := spawner.spawns_for_chunk(Vector2i(9, 9))
-	var b := spawner.spawns_for_chunk(Vector2i(9, 9))
-	_check(a == b, "spawn points aren't stable")
+	_check(spawner.slots_for_chunk(Vector2i(0, 0)).is_empty(), "monsters spawn in town")
+	# Each area has a fixed number of slots, but every spawn lands somewhere new.
+	var area := Vector2i(20, 9)  # away from the hero, who blocks spawns nearby
+	for c in range(20, 60):
+		if not spawner.slots_for_chunk(Vector2i(c, 9)).is_empty():
+			area = Vector2i(c, 9)
+			break
+	var slot: Dictionary = spawner.slots_for_chunk(area)[0]
+	_check(spawner.slots_for_chunk(area).size() == spawner.slots_for_chunk(area).size(), "slot count isn't stable")
+	var cells := {}
+	var kinds := {}
 	var near_town := 0
-	for chunk: Vector2i in world.loaded_chunks():
-		for s in spawner.spawns_for_chunk(chunk):
-			_check(g.is_walkable(s["cell"]), "monster spawns on a blocked cell")
-			if g.town.clearing.grow(8).has_point(s["cell"]):
-				near_town += 1
+	for i in 60:
+		var s := spawner.roll_spawn(slot)
+		if s.is_empty():
+			continue
+		cells[s["cell"]] = true
+		kinds[s["kind"]] = true
+		_check(g.is_walkable(s["cell"]), "monster spawns on a blocked cell")
+		_check(world.cell_to_chunk(s["cell"]) == area, "monster spawned outside its area")
+		if g.town.clearing.grow(8).has_point(s["cell"]):
+			near_town += 1
+	_check(cells.size() > 20, "spawns keep landing on the same %d spots" % cells.size())
 	_check(near_town == 0, "%d spawns too close to town" % near_town)
+	# Respawn delays are random, between 30 seconds and 10 minutes.
+	var lo := INF
+	var hi := 0.0
+	for i in 500:
+		var d := spawner.respawn_delay()
+		lo = minf(lo, d)
+		hi = maxf(hi, d)
+	_check(lo >= 30.0 and hi <= 600.0, "respawn delay out of range: %.0f-%.0f s" % [lo, hi])
+	_check(lo < 90.0 and hi > 500.0, "respawn delays don't vary enough: %.0f-%.0f s" % [lo, hi])
 	# Monsters vanish with their chunk.
 	world.update_around(Vector2i(2000, 2000))
 	spawner._process(0.0)

@@ -1,52 +1,75 @@
 class_name MonsterSpawner
 extends Node
-## Places monsters in the world. Every 16x16 chunk has a fixed, seed-derived set of
-## spawn points (more in dangerous biomes, none in or near town). When a chunk loads, its
-## living monsters appear; when it unloads, they're removed. Killed monsters come back
-## after `respawn_seconds`, but never pop in right next to the hero.
+## Places monsters in the world. Each 16x16 chunk is a spawn *area* with a number of
+## monster slots (more in dangerous biomes, none in or near town). Whenever a slot
+## spawns, it picks a random open spot in its area and a random monster kind for the
+## biome there, so monsters never appear in the same place twice. A killed monster's
+## slot refills after a random delay (respawn_range in data/combat.json, 30 s to 10 min),
+## never right next to the hero. Monsters leave with their chunk and return when it reloads.
 
 var world: WorldMap
 var hero: Hero
 
-var _alive: Dictionary = {}  # spawn id (Vector3i: chunk x, chunk y, index) -> Monster
-var _dead_until: Dictionary = {}  # spawn id -> hero clock time it may respawn
-var _spawn_cache: Dictionary = {}  # chunk -> Array[Dictionary] {id, cell, kind}
+var _alive: Dictionary = {}  # slot id (Vector3i: chunk x, chunk y, index) -> Monster
+var _dead_until: Dictionary = {}  # slot id -> hero clock time it may respawn
+var _slot_cache: Dictionary = {}  # chunk -> Array[Dictionary] {id, chunk}
+var _rng := RandomNumberGenerator.new()
 var _respawn_check := 0.0
 
 
 func setup(world_map: WorldMap, target: Hero) -> void:
 	world = world_map
 	hero = target
+	_rng.seed = hash([world.generator.world_seed, "spawner"])
 	world.chunk_loaded.connect(_on_chunk_loaded)
 	world.chunk_unloaded.connect(_on_chunk_unloaded)
 	for chunk: Vector2i in world.loaded_chunks():
 		_on_chunk_loaded(chunk)
 
 
-## Spawn points of a chunk (deterministic from the world seed).
-func spawns_for_chunk(chunk: Vector2i) -> Array[Dictionary]:
-	if _spawn_cache.has(chunk):
-		return _spawn_cache[chunk]
+## Monster slots of a chunk. How many slots an area has is fixed by the world seed and
+## its biome's density; where and what spawns is decided fresh each time.
+func slots_for_chunk(chunk: Vector2i) -> Array[Dictionary]:
+	if _slot_cache.has(chunk):
+		return _slot_cache[chunk]
 	var out: Array[Dictionary] = []
 	var gen := world.generator
 	var size := world.chunk_size
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([gen.world_seed, "monsters", chunk.x, chunk.y])
 	var center := chunk * size + Vector2i(size / 2, size / 2)
-	var density: Dictionary = Combat.monster_data().get("density", {})
-	var d := float(density.get(WorldGenerator.BIOME_KEYS[gen.biome_at(center)], 0.5))
-	var count := int(d) + (1 if rng.randf() < d - int(d) else 0)
-	for i in count:
-		for _try in 10:
-			var c := chunk * size + Vector2i(rng.randi_range(0, size - 1), rng.randi_range(0, size - 1))
-			if not gen.is_walkable(c) or gen.town.clearing.grow(8).has_point(c):
-				continue
-			var kind := Combat.pick_monster(WorldGenerator.BIOME_KEYS[gen.biome_at(c)], rng.randf())
-			if kind != "":
-				out.append({"id": Vector3i(chunk.x, chunk.y, i), "cell": c, "kind": kind})
-			break
-	_spawn_cache[chunk] = out
+	if not gen.town.clearing.grow(8 + size).has_point(center):
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([gen.world_seed, "monsters", chunk.x, chunk.y])
+		var density: Dictionary = Combat.monster_data().get("density", {})
+		var d := float(density.get(WorldGenerator.BIOME_KEYS[gen.biome_at(center)], 0.5))
+		var count := int(d) + (1 if r.randf() < d - int(d) else 0)
+		for i in count:
+			out.append({"id": Vector3i(chunk.x, chunk.y, i), "chunk": chunk})
+	_slot_cache[chunk] = out
 	return out
+
+
+## A random open spot in a slot's area and a monster kind for it: {cell, kind}, or {} if
+## no spot was found this time.
+func roll_spawn(slot: Dictionary) -> Dictionary:
+	var gen := world.generator
+	var size := world.chunk_size
+	var chunk: Vector2i = slot["chunk"]
+	for _try in 12:
+		var c := chunk * size + Vector2i(_rng.randi_range(0, size - 1), _rng.randi_range(0, size - 1))
+		if not gen.is_walkable(c) or gen.town.clearing.grow(8).has_point(c):
+			continue
+		if hero != null and Vector2(c - hero.cell).length() < 12.0:
+			continue  # never pop in right next to the hero
+		var kind := Combat.pick_monster(WorldGenerator.BIOME_KEYS[gen.biome_at(c)], _rng.randf())
+		if kind != "":
+			return {"cell": c, "kind": kind}
+	return {}
+
+
+## A random respawn delay in seconds (respawn_range in data/combat.json).
+func respawn_delay() -> float:
+	var r: Array = Combat.data().get("respawn_range", [30, 600])
+	return _rng.randf_range(float(r[0]), float(r[1]))
 
 
 ## Living monsters within `radius` tiles of `cell`.
@@ -68,35 +91,36 @@ func _process(delta: float) -> void:
 		return
 	_respawn_check = 2.0
 	for chunk: Vector2i in world.loaded_chunks():
-		for s in spawns_for_chunk(chunk):
-			_try_spawn(s, true)
+		for s in slots_for_chunk(chunk):
+			_try_spawn(s)
 
 
 func _on_chunk_loaded(chunk: Vector2i) -> void:
-	for s in spawns_for_chunk(chunk):
-		_try_spawn(s, false)
+	for s in slots_for_chunk(chunk):
+		_try_spawn(s)
 
 
 func _on_chunk_unloaded(chunk: Vector2i) -> void:
-	for s in spawns_for_chunk(chunk):
+	for s in slots_for_chunk(chunk):
 		var m: Monster = _alive.get(s["id"])
 		if m != null and is_instance_valid(m):
 			m.queue_free()
 		_alive.erase(s["id"])
 
 
-func _try_spawn(s: Dictionary, far_from_hero_only: bool) -> void:
-	var id: Vector3i = s["id"]
+func _try_spawn(slot: Dictionary) -> void:
+	var id: Vector3i = slot["id"]
 	if _alive.has(id):
 		return
 	var now := hero.clock if hero != null else 0.0
 	if float(_dead_until.get(id, -1.0)) > now:
 		return
-	if far_from_hero_only and hero != null and Vector2(s["cell"] - hero.cell).length() < 14.0:
-		return
+	var spawn := roll_spawn(slot)
+	if spawn.is_empty():
+		return  # try again on the next check
 	var m := Monster.new()
 	world.add_child(m)
-	m.setup(world, s["kind"], s["cell"], hero, hash(id))
+	m.setup(world, spawn["kind"], spawn["cell"], hero, _rng.randi())
 	m.spawn_id = id
 	m.died.connect(_on_died)
 	_alive[id] = m
@@ -105,4 +129,4 @@ func _try_spawn(s: Dictionary, far_from_hero_only: bool) -> void:
 func _on_died(m: Monster) -> void:
 	_alive.erase(m.spawn_id)
 	var now := hero.clock if hero != null else 0.0
-	_dead_until[m.spawn_id] = now + float(Combat.data().get("respawn_seconds", 300))
+	_dead_until[m.spawn_id] = now + respawn_delay()

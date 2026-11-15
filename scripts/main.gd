@@ -24,7 +24,16 @@ func _ready() -> void:
 
 	# Saving: on for normal play; developer options (fixed seed, start spots, demos) play
 	# a throwaway game that neither loads nor overwrites the save. --new starts over.
-	_save_enabled = not _has_dev_args()
+	# A character chosen in the menus comes with its own save file (Session autoload).
+	var session := get_node_or_null("/root/Session")
+	var new_spec: Dictionary = {}
+	if session != null and String(session.save_path) != "":
+		_save_path = String(session.save_path)
+		new_spec = (session.new_character as Dictionary).duplicate()
+		session.new_character = {}
+		_save_enabled = true
+	else:
+		_save_enabled = not _has_dev_args() and _user_arg("save-file") != ""
 	if _user_arg("save-file") != "":
 		_save_path = "user://" + _user_arg("save-file").get_file()
 	if _user_arg("new") != "" or OS.get_cmdline_user_args().has("--new"):
@@ -35,6 +44,8 @@ func _ready() -> void:
 		world_seed = int(seed_arg)
 	if not save.is_empty():
 		world_seed = int(save["seed"])
+	elif new_spec.has("seed"):
+		world_seed = int(new_spec["seed"])
 	if world_seed == 0:
 		world_seed = randi_range(1, 2_000_000_000)
 	print("Idle Realm: world seed ", world_seed, " (loaded save)" if not save.is_empty() else "")
@@ -54,9 +65,16 @@ func _ready() -> void:
 	hero.name = "Hero"
 	world.add_child(hero)  # inside the world so it Y-sorts with trees, buildings and NPCs
 	var saved_hero: Dictionary = save.get("hero", {})
-	hero.setup(world, saved_hero.get("cell", _start_cell()), hero_cfg, world_seed)
+	var klass := Archetypes.resolve(new_spec) if not new_spec.is_empty() else {}
+	hero.setup(world, saved_hero.get("cell", _start_cell()), Archetypes.hero_config(hero_cfg, klass), world_seed)
 	if not saved_hero.is_empty():
 		SaveGame.restore_hero(hero, saved_hero)
+	elif not klass.is_empty():
+		Archetypes.apply(hero, klass, new_spec.get("stats", {}), String(new_spec.get("name", "")))
+		hero.adventure_log.entries.clear()
+		hero.say("start", {"name": hero.hero_name})
+		hero.say("start_kit", {"class": Archetypes.display_name(hero.archetype), "kit": Archetypes.kit_text(klass)})
+		hero.say("act_start", {"act": hero.story.current_name()})
 
 	for i in generator.town.npc_specs.size():
 		var npc := Npc.new()
@@ -102,6 +120,7 @@ func _ready() -> void:
 	hud.unequip_requested.connect(func(slot: String) -> void:
 		if hero.player_unequip(slot):
 			_refresh_panels())
+	hud.exit_to_menu_pressed.connect(_exit_to_menu)
 	hud.sell_toggled.connect(func(id: String) -> void:
 		hero.toggle_sell(id)
 		_refresh_panels())
@@ -303,7 +322,7 @@ func _process(delta: float) -> void:
 		darkness.color = darkness.color.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 	if hud and hero:
 		hud.set_task_progress(hero.task_progress())
-		hud.set_health(hero.hp, hero.max_hp, hero.is_ghost)
+		hud.set_status(hero)
 		# Skills, bag and story change constantly; refresh their tabs twice a second.
 		_panel_refresh -= delta
 		if _panel_refresh <= 0.0 and _stats_dirty:
@@ -319,6 +338,7 @@ func _refresh_panels() -> void:
 	hud.show_skills(hero.skills)
 	hud.show_bag(hero.bag, hero.bank, hero.equipment, hero.gold, hero.bank_gold, hero.sell_marks)
 	hud.show_home(hero)
+	hud.show_status(hero)
 	hud.show_story(hero.story, hero.stats)
 	_update_info()
 
@@ -519,3 +539,13 @@ func _demo_retreat() -> void:
 	_demo_boss()
 	if hero.boss_pending():
 		hero.boss_event["started"] = float(hero.boss_event["started"]) - Hero.BOSS_WAIT_SECONDS - 1.0
+
+
+## "Save and exit to menu" (Character tab).
+func _exit_to_menu() -> void:
+	save_game()
+	var session := get_node_or_null("/root/Session")
+	if session != null:
+		session.back_to_menu()
+	else:
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")

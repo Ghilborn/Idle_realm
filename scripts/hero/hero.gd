@@ -24,6 +24,7 @@ const DIRECTION_VECTORS := {
 }
 
 var hero_name := "Hero"
+var archetype := ""  # class chosen at creation (see data/archetypes.json)
 var activity: String = ""
 var personality: Personality
 var memory := HeroMemory.new()

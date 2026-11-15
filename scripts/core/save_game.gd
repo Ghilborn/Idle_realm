@@ -108,6 +108,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"boss_return": h.boss_return.duplicate(),
 		"sell_marks": h.sell_marks.duplicate(),
 		"attributes": h.attributes.duplicate(),
+		"archetype": h.archetype,
 		"returning_to_boss": h.returning_to_boss,
 	}
 	if h.house != null:
@@ -180,6 +181,7 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.plot_cache = (d.get("plot_cache", {}) as Dictionary).duplicate()
 	h.boss_return = (d.get("boss_return", {}) as Dictionary).duplicate()
 	h.sell_marks = (d.get("sell_marks", {}) as Dictionary).duplicate()
+	h.archetype = String(d.get("archetype", ""))
 	if d.has("attributes"):
 		h.attributes = (d["attributes"] as Dictionary).duplicate()
 	h.returning_to_boss = d.get("returning_to_boss", null)

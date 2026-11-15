@@ -14,6 +14,7 @@ signal boss_return_declined
 signal equip_requested(id: String)
 signal unequip_requested(slot: String)
 signal sell_toggled(id: String)
+signal exit_to_menu_pressed
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
 
@@ -50,6 +51,10 @@ var _character_box: VBoxContainer
 var _skills_box: VBoxContainer
 var _bag_box: VBoxContainer
 var _home_box: VBoxContainer
+var _status_box: VBoxContainer
+var _stam_bar: ProgressBar
+var _mana_bar: ProgressBar
+var _status_label: Label
 var _log_box: VBoxContainer
 var _act_box: VBoxContainer
 var _log_lines: VBoxContainer
@@ -76,17 +81,28 @@ func _ready() -> void:
 	top.add_child(top_col)
 	_activity_label = _label("Resting…", 32)
 	top_col.add_child(_activity_label)
-	# Health bar.
+	# Status bars (like a classic status window): health, stamina, mana, and weight.
 	var hp_row := HBoxContainer.new()
-	hp_row.add_theme_constant_override("separation", 10)
+	hp_row.add_theme_constant_override("separation", 8)
 	_hp_label = _label("60 / 60", 16)
-	_hp_label.custom_minimum_size = Vector2(92, 0)
+	_hp_label.custom_minimum_size = Vector2(80, 0)
 	hp_row.add_child(_hp_label)
 	_hp_bar = _bar(1.0, Color("c8443a"), 12)
 	_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hp_row.add_child(_hp_bar)
+	_stam_bar = _bar(1.0, Color("d9b44a"), 12)
+	_stam_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stam_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hp_row.add_child(_stam_bar)
+	_mana_bar = _bar(1.0, Color("4f7bd9"), 12)
+	_mana_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mana_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hp_row.add_child(_mana_bar)
 	top_col.add_child(hp_row)
+	_status_label = _label("", 15)
+	_status_label.modulate = Color(1, 1, 1, 0.75)
+	top_col.add_child(_status_label)
 	# Progress Quest-style bar for the current task.
 	_task_bar = ProgressBar.new()
 	_task_bar.max_value = 1.0
@@ -157,7 +173,17 @@ func _ready() -> void:
 	_pages["Priorities"] = _scroll(pages, _build_priorities())
 	_character_box = VBoxContainer.new()
 	_character_box.add_theme_constant_override("separation", 10)
-	_pages["Character"] = _scroll(pages, _character_box)
+	var char_page := _vbox()
+	_status_box = _vbox()
+	char_page.add_child(_status_box)
+	char_page.add_child(_character_box)
+	var to_menu := Button.new()
+	to_menu.text = "Save and exit to menu"
+	to_menu.custom_minimum_size = Vector2(0, 72)
+	to_menu.add_theme_font_size_override("font_size", 20)
+	to_menu.pressed.connect(func() -> void: exit_to_menu_pressed.emit())
+	char_page.add_child(to_menu)
+	_pages["Character"] = _scroll(pages, char_page)
 	_skills_box = _vbox()
 	_pages["Skills"] = _scroll(pages, _skills_box)
 	_bag_box = _vbox()
@@ -957,3 +983,38 @@ func _add_treasure(box: VBoxContainer, bag: Inventory, sell_marks: Dictionary) -
 		row.add_child(_small_button("Keep" if marked else "Sell", func() -> void: sell_toggled.emit(id)))
 		box.add_child(row)
 	box.add_child(HSeparator.new())
+
+
+# --- Status: health, stamina, mana, weight; Str/Dex/Int ---------------------------------
+
+## Top-bar status line, every frame: Hits / Stamina / Mana bars and Weight text.
+func set_status(hero: Hero) -> void:
+	set_health(hero.hp, hero.max_hp, hero.is_ghost)
+	_stam_bar.value = clampf(hero.stamina() / maxf(1.0, hero.max_stamina()), 0.0, 1.0)
+	_mana_bar.value = clampf(hero.mana() / maxf(1.0, hero.max_mana()), 0.0, 1.0)
+	_status_label.text = "Hits %d/%d · Stam %d/%d · Mana %d/%d · Weight %d/%d" % [
+		ceili(hero.hp), int(hero.max_hp), roundi(hero.stamina()), int(hero.max_stamina()),
+		roundi(hero.mana()), int(hero.max_mana()), int(hero.bag.weight()), int(hero.bag.capacity)]
+
+
+## Character tab header: class, Str/Dex/Int (with gear bonuses) and what they give.
+func show_status(hero: Hero) -> void:
+	_clear(_status_box)
+	var cls := Archetypes.display_name(hero.archetype) if hero.archetype != "" else "Adventurer"
+	_status_box.add_child(_label("%s the %s" % [hero.hero_name, cls], 26))
+	for k in Attributes.KEYS:
+		var row := HBoxContainer.new()
+		var n := _label(Attributes.NAMES[k], 22)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(n)
+		var bonus := int(hero.gear_stat_bonus.get(k, 0))
+		row.add_child(_label("%d%s" % [int(hero.attributes[k]), " (+%d)" % bonus if bonus > 0 else ""], 22))
+		_status_box.add_child(row)
+	var d := Attributes.data()
+	var info := _label("Total %d / %d (each up to %d) · Hits %d · Stamina %d · Mana %d · Carry %d stones" % [
+		hero.stat_total(), int(d.get("cap_total", 225)), int(d.get("cap_each", 100)),
+		int(hero.max_hp), int(hero.max_stamina()), int(hero.max_mana()), int(hero.bag.capacity)], 16)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.modulate = Color(1, 1, 1, 0.6)
+	_status_box.add_child(info)
+	_status_box.add_child(HSeparator.new())

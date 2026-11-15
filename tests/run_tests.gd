@@ -70,6 +70,7 @@ func _initialize() -> void:
 	_run("magic items: rare bonuses, named, the player decides", _test_magic_items)
 	_run("stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped", _test_stats)
 	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
+	_run("classes: starting kits, 50%% skills, custom picks", _test_classes)
 
 	print("")
 	if _failures == 0:
@@ -2076,3 +2077,52 @@ func _test_tools() -> void:
 	_check(hero.has_tool("lumberjacking"), "the hatchet should stay in the bag at the bank")
 	_check(Economy.tools_wanted(hero).is_empty(), "no more tools wanted")
 	world.free()
+
+
+func _class_hero(spec: Dictionary) -> Array:
+	var def := Archetypes.resolve(spec)
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var world := _make_world(g)
+	var hero := Hero.new()
+	world.add_child(hero)
+	var base := _hero_cfg.duplicate(true)
+	base["starting_items"] = {}
+	hero.setup(world, g.town.spawn_cell, Archetypes.hero_config(base, def), 4242)
+	Archetypes.apply(hero, def, spec.get("stats", {}), String(spec.get("name", "")))
+	return [world, hero]
+
+
+func _test_classes() -> void:
+	for a: Dictionary in Archetypes.all():
+		var total := 0
+		for s: String in a["skills"]:
+			total += int(a["skills"][s])
+		_check(total == Archetypes.skill_total(), "%s skills should total 50: %d" % [a["id"], total])
+		var st: Dictionary = a["stats"]
+		_check(int(st["str"]) + int(st["dex"]) + int(st["int"]) == 80, "%s stats should total 80" % a["id"])
+	var lj: Array = _class_hero({"archetype": "lumberjack", "name": "Bram"})
+	var h: Hero = lj[1]
+	_check(h.hero_name == "Bram" and h.archetype == "lumberjack", "name and class")
+	_check(h.has_tool("lumberjacking") and not h.has_tool("mining"), "lumberjacks start with a hatchet (only)")
+	_check(is_equal_approx(h.skills.base("lumberjacking"), 30.0), "lumberjack skill")
+	(lj[0] as WorldMap).free()
+	var mn: Array = _class_hero({"archetype": "miner"})
+	_check((mn[1] as Hero).has_tool("mining"), "miners start with a pickaxe")
+	(mn[0] as WorldMap).free()
+	var ft: Array = _class_hero({"archetype": "fighter", "stats": {"str": 60, "dex": 10, "int": 10}})
+	var f: Hero = ft[1]
+	_check(Gear.weapon_base(String(f.equipment["weapon"])) == "longsword" and int(f.attributes["str"]) == 60, "fighters start with a sword and the chosen stats")
+	_check(not f.has_tool("mining") and not f.has_tool("lumberjacking"), "fighters have no gathering tools")
+	(ft[0] as WorldMap).free()
+	# Custom: three skills, 50 points, and the matching kit.
+	var pick := {"swordsmanship": 20, "mace_fighting": 15, "mining": 15}
+	_check(Archetypes.valid_custom(pick), "valid custom pick")
+	_check(not Archetypes.valid_custom({"swordsmanship": 30, "mining": 30, "mace_fighting": 5}), "custom must total 50")
+	_check(not Archetypes.valid_custom({"swordsmanship": 25, "mining": 25}), "custom needs three skills")
+	var cu: Array = _class_hero({"archetype": "custom", "skills": pick})
+	var c: Hero = cu[1]
+	_check(Gear.weapon_base(String(c.equipment["weapon"])) == "longsword", "custom: wields the sword")
+	_check(c.bag.has("mace:iron_ore") and c.has_tool("mining"), "custom: a mace and a pickaxe in the bag: %s" % str(c.bag.items.keys()))
+	_check(is_equal_approx(c.skills.base("mace_fighting"), 15.0) and c.archetype == "custom", "custom skills")
+	_check(float(c.priorities["combat"]) >= 50.0 and float(c.priorities["gather"]) > 0.0 and float(c.priorities["lumberjacking"]) == 0.0, "custom sliders suit the skills: %s" % str(c.priorities))
+	(cu[0] as WorldMap).free()

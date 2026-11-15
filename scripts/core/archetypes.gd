@@ -1,0 +1,156 @@
+class_name Archetypes
+extends RefCounted
+## Character archetypes (data/archetypes.json): Explorer, Fighter, Mage, Lumberjack,
+## Miner, Carpenter, Blacksmith, Tailor, or Custom (pick 3 skills, split 50 points).
+## Each sets starting stats, skills (always 50 points in all), gear, tools, gold and
+## activity sliders. Gathering and fighting skills always come with their tool or weapon.
+
+const DATA_PATH := "res://data/archetypes.json"
+const CUSTOM := "custom"
+
+static var _data: Dictionary = {}
+
+
+static func data() -> Dictionary:
+	if _data.is_empty():
+		_data = GameData.load_json(DATA_PATH)
+	return _data
+
+
+static func all() -> Array:
+	return data().get("archetypes", [])
+
+
+static func get_def(id: String) -> Dictionary:
+	for a: Dictionary in all():
+		if a["id"] == id:
+			return a
+	return {}
+
+
+static func default_id() -> String:
+	return String(data().get("default", "explorer"))
+
+
+static func skill_total() -> int:
+	return int(data().get("skill_total", 50))
+
+
+static func custom_rules() -> Dictionary:
+	return data().get("custom", {})
+
+
+## True if `skills` is a valid custom pick: the right number of skills from the
+## allowed list, in steps, adding up to the class total.
+static func valid_custom(skills: Dictionary) -> bool:
+	var rules := custom_rules()
+	var choices: Array = rules.get("choices", [])
+	if skills.size() != int(rules.get("skills_count", 3)):
+		return false
+	var total := 0
+	for s: String in skills:
+		var v := int(skills[s])
+		if not choices.has(s) or v <= 0 or v > int(rules.get("max_each", 50)) or v % int(rules.get("step", 5)) != 0:
+			return false
+		total += v
+	return total == skill_total()
+
+
+## A custom class built from three chosen skills: their items, and sliders to suit.
+static func custom_def(skills: Dictionary) -> Dictionary:
+	var item_map: Dictionary = data().get("skill_items", {})
+	var slider_map: Dictionary = data().get("skill_sliders", {})
+	var weapons: Array[String] = []
+	var armor := "cloth_armor:cloth"
+	var items := {}
+	var pri := {"explore": 40, "gather": 0, "mining": 50, "lumberjacking": 50, "combat": 20, "craft": 0, "build": 0}
+	var order := skills.keys()
+	order.sort_custom(func(a: String, b: String) -> bool: return int(skills[a]) > int(skills[b]))  # main skill first
+	for s: String in order:
+		var gear: Dictionary = item_map.get(s, {})
+		if gear.has("weapon") and not weapons.has(String(gear["weapon"])):
+			weapons.append(String(gear["weapon"]))
+		if gear.has("armor"):
+			armor = String(gear["armor"])
+		var its: Dictionary = gear.get("items", {})
+		for it: String in its:
+			items[it] = maxi(int(items.get(it, 0)), int(its[it]))
+		var sl: Dictionary = slider_map.get(s, {})
+		for k: String in sl:
+			pri[k] = maxi(int(pri.get(k, 0)), int(sl[k]))
+	if pri["gather"] > 0 and not (skills.has("mining") or skills.has("blacksmithing") or skills.has("masonry")):
+		pri["mining"] = 0
+	if pri["gather"] > 0 and not (skills.has("lumberjacking") or skills.has("carpentry")):
+		pri["lumberjacking"] = 0
+	# The first weapon is wielded; any others ride in the bag.
+	var weapon := weapons[0] if not weapons.is_empty() else "dagger:iron_ore"
+	for i in range(1, weapons.size()):
+		items[weapons[i]] = 1
+	return {"id": CUSTOM, "name": "Custom", "text": "Your own mix of skills.", "skills": skills.duplicate(),
+		"weapon": weapon, "armor": armor, "items": items, "gold": int(custom_rules().get("gold", 20)),
+		"priorities": pri, "stats": Attributes.defaults()}
+
+
+## The class definition for a creation spec {archetype, skills (custom only)}.
+static func resolve(spec: Dictionary) -> Dictionary:
+	var id := String(spec.get("archetype", default_id()))
+	if id == CUSTOM:
+		return custom_def(spec.get("skills", {}))
+	var a := get_def(id)
+	return a if not a.is_empty() else get_def(default_id())
+
+
+## Hero config for setup(): the base hero.json plus the class's sliders, kit and gold.
+static func hero_config(base_cfg: Dictionary, def: Dictionary) -> Dictionary:
+	var cfg := base_cfg.duplicate(true)
+	if def.is_empty():
+		return cfg
+	var pri: Dictionary = (cfg.get("priorities", {}) as Dictionary).duplicate()
+	pri.merge(def.get("priorities", {}), true)
+	cfg["priorities"] = pri
+	cfg["starting_items"] = (def.get("items", {}) as Dictionary).duplicate()
+	cfg["starting_gold"] = int(def.get("gold", 0))
+	return cfg
+
+
+## After setup: gear, starting skills, stats and name (stats may be the player's tweak).
+static func apply(hero: Hero, def: Dictionary, stats: Dictionary = {}, hero_name: String = "") -> void:
+	if def.is_empty():
+		return
+	hero.archetype = String(def["id"])
+	hero.equipment["weapon"] = String(def.get("weapon", hero.equipment.get("weapon", "")))
+	hero.equipment["armor"] = String(def.get("armor", hero.equipment.get("armor", "")))
+	var skills: Dictionary = def.get("skills", {})
+	for s: String in skills:
+		hero.skills.values[s] = float(skills[s])
+	hero.set_attributes(stats if not stats.is_empty() else def.get("stats", Attributes.defaults()))
+	if hero_name.strip_edges() != "":
+		hero.hero_name = hero_name.strip_edges().left(20)
+	hero._apply_gear_bonuses()
+	hero._refresh_look()
+	hero.hp = hero.max_hp
+
+
+## What a class starts with, for the creation screen.
+static func kit_text(def: Dictionary) -> String:
+	var parts: Array[String] = [Gear.name_of(String(def.get("weapon", ""))) + " (wielded)", Gear.name_of(String(def.get("armor", "")))]
+	var items: Dictionary = def.get("items", {})
+	for it: String in items:
+		parts.append(("%d %s" % [int(items[it]), Inventory.item_name(it)]) if int(items[it]) > 1 else Inventory.item_name(it))
+	parts.append("15 bandages")
+	parts.append("%d gold" % int(def.get("gold", 0)))
+	return ", ".join(parts)
+
+
+static func skills_text(def: Dictionary) -> String:
+	var skills: Dictionary = def.get("skills", {})
+	var parts: Array[String] = []
+	for s: String in skills:
+		parts.append("%s %d%%" % [Skills.display_name(s), int(skills[s])])
+	return ", ".join(parts)
+
+
+static func display_name(id: String) -> String:
+	if id == CUSTOM:
+		return "Custom"
+	return String(get_def(id).get("name", id.capitalize()))

@@ -227,6 +227,10 @@
 			{ "text": "Built a {item} in the {biome}, well away from anyone who might drop by.", "trait": "loner" },
 			{ "text": "Built a {item} in the {biome}, close enough to town to hear the gossip.", "trait": "homebody" }
 		],
+		"start_kit": [
+			"{name} the {class} packs: {kit}.",
+			"Into the pack go {kit}. {name} the {class} is ready, more or less."
+		],
 		"tool_bought": [
 			"Bought a {item}. Finally, {name} can get to work properly.",
 			"A brand-new {item}, paid for with hard-won coin.",

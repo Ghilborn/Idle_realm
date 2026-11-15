@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Idle Realm app icon: a little house under a crossed sword and pickaxe. Original art. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c4a3a"/>
+      <stop offset="1" stop-color="#14231b"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#sky)"/>
+  <ellipse cx="128" cy="206" rx="92" ry="22" fill="#4f7a3a"/>
+  <!-- crossed tools -->
+  <g transform="rotate(-38 128 112)">
+    <rect x="121" y="26" width="14" height="150" rx="3" fill="#d8dbe3"/>
+    <polygon points="121,26 128,10 135,26" fill="#d8dbe3"/>
+    <rect x="102" y="150" width="52" height="10" rx="3" fill="#d9b44a"/>
+    <rect x="122" y="160" width="12" height="28" rx="3" fill="#6b4423"/>
+  </g>
+  <g transform="rotate(38 128 112)">
+    <rect x="123" y="40" width="10" height="150" rx="3" fill="#8a5a2b"/>
+    <path d="M78 52 Q128 20 178 52 L170 60 Q128 36 86 60 Z" fill="#a9adb8"/>
+  </g>
+  <!-- house -->
+  <rect x="86" y="146" width="84" height="56" fill="#d8ccb0"/>
+  <polygon points="76,150 128,106 180,150" fill="#a64a32"/>
+  <rect x="118" y="170" width="20" height="32" fill="#5b3a1c"/>
+  <rect x="96" y="160" width="14" height="12" fill="#27384f"/>
+  <rect x="146" y="160" width="14" height="12" fill="#27384f"/>
+</svg>

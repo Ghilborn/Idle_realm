@@ -59,6 +59,9 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_root = root
+	_fit_safe_area()
+	get_viewport().size_changed.connect(_fit_safe_area)
 
 	# --- Top bar -----------------------------------------------------------
 	var top := PanelContainer.new()
@@ -858,3 +861,25 @@ func hide_boss_return_offer() -> void:
 	_offer_waiting = false
 	if _return_panel != null:
 		_return_panel.visible = false
+
+
+# --- Phones: keep the HUD clear of notches, status bars and gesture bars -----------
+
+var _root: Control
+
+
+## On phones, shrinks the HUD to the display's safe area (the part not covered by a
+## camera notch, rounded corners or the system bars). Desktop windows use the whole window.
+func _fit_safe_area() -> void:
+	if _root == null or not OS.has_feature("mobile"):
+		return
+	var screen := Vector2(DisplayServer.screen_get_size())
+	var safe := DisplayServer.get_display_safe_area()
+	if screen.x <= 0.0 or safe.size.x <= 0:
+		return
+	var view := get_viewport().get_visible_rect().size
+	var scale := view / screen
+	_root.offset_left = safe.position.x * scale.x
+	_root.offset_top = safe.position.y * scale.y
+	_root.offset_right = -(screen.x - safe.end.x) * scale.x
+	_root.offset_bottom = -(screen.y - safe.end.y) * scale.y

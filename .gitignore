@@ -14,3 +14,6 @@ desktop.ini
 
 # Temporary render settings used for screenshots
 override.cfg
+
+# Exported builds
+build/

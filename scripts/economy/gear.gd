@@ -29,17 +29,26 @@ static func parse(id: String) -> Dictionary:
 	var base := id.get_slice(":", 0)
 	var material := id.get_slice(":", 1)
 	var d := data()
-	var slot := "weapon" if (d["weapons"] as Dictionary).has(base) else ("armor" if (d["armors"] as Dictionary).has(base) else "")
+	var slot := ""
+	var def: Dictionary = {}
+	if (d["weapons"] as Dictionary).has(base):
+		slot = "weapon"
+		def = d["weapons"][base]
+	elif (d["armors"] as Dictionary).has(base):
+		slot = "armor"
+		def = d["armors"][base]
+	elif (d.get("accessories", {}) as Dictionary).has(base):
+		def = d["accessories"][base]
+		slot = String(def.get("slot", ""))
 	if slot == "":
 		return {}
-	var def: Dictionary = d["weapons" if slot == "weapon" else "armors"][base]
 	var mat: Dictionary = (d["materials"] as Dictionary).get(material, {"name": material.capitalize(), "power": 1.0, "value": 1.0, "difficulty": 0})
 	return {"base": base, "material": material, "slot": slot, "def": def, "mat": mat}
 
 
 static func base_def(base: String) -> Dictionary:
 	var d := data()
-	return (d["weapons"] as Dictionary).get(base, (d["armors"] as Dictionary).get(base, {}))
+	return (d["weapons"] as Dictionary).get(base, (d["armors"] as Dictionary).get(base, (d.get("accessories", {}) as Dictionary).get(base, {})))
 
 
 static func material_def(material: String) -> Dictionary:
@@ -50,7 +59,10 @@ static func name_of(id: String) -> String:
 	var g := parse(id)
 	if g.is_empty():
 		return id
-	return "%s %s" % [g["mat"]["name"], g["def"]["name"]]
+	var plain := "%s %s" % [g["mat"]["name"], g["def"]["name"]]
+	if g["slot"] not in ["weapon", "armor"] and g["def"].get("family", "") in ["cloth", "leather"]:
+		plain = String(g["def"]["name"])  # "Gloves", not "Leather Gloves of..."; keeps names short
+	return MagicItems.title(plain, props(id)) if is_magic(id) else plain
 
 
 ## Item definition in the shape Inventory uses: {id, name, weight, value, category}.
@@ -60,8 +72,9 @@ static func item_def(id: String) -> Dictionary:
 		return {}
 	return {
 		"id": id, "name": name_of(id), "weight": float(g["def"].get("weight", 1)),
-		"value": roundi(float(g["def"].get("value", 10)) * float(g["mat"].get("value", 1.0))),
+		"value": roundi(float(g["def"].get("value", 10)) * float(g["mat"].get("value", 1.0)) * MagicItems.value_multiplier(props(id))),
 		"category": "%s_gear" % String(g["def"].get("family", "metal")),
+		"magic": is_magic(id),
 	}
 
 
@@ -71,6 +84,7 @@ static func weapon_damage(id: String) -> Array:
 	var base := id if g.is_empty() else String(g["base"])
 	var dmg: Array = Combat.weapon(base).get("damage", [1, 4])
 	var power := 1.0 if g.is_empty() else float(g["mat"].get("power", 1.0))
+	power *= 1.0 + float(props(id).get("dmg", 0)) / 100.0
 	return [float(dmg[0]) * power, float(dmg[1]) * power]
 
 
@@ -81,12 +95,29 @@ static func weapon_base(id: String) -> String:
 
 static func armor_value(id: String) -> float:
 	var g := parse(id)
-	if g.is_empty() or g["slot"] != "armor":
+	if g.is_empty() or g["slot"] == "weapon":
 		return 0.0
-	return float(g["def"].get("armor", 0)) * float(g["mat"].get("power", 1.0))
+	return float(g["def"].get("armor", 0)) * float(g["mat"].get("power", 1.0)) + float(props(id).get("armor", 0))
 
 
 ## Sprite layer that shows this gear on the hero ("" for none).
 static func layer(id: String) -> String:
 	var g := parse(id)
 	return "" if g.is_empty() else String(g["def"].get("layer", ""))
+
+
+## True for magic gear: gear whose id carries a third part listing bonuses.
+static func is_magic(id: String) -> bool:
+	return id.get_slice_count(":") >= 3
+
+
+## Bonuses of a magic item: {"dmg": 20, "skill.mining": 5, "str": 3...}; {} if plain.
+static func props(id: String) -> Dictionary:
+	var out := {}
+	if not is_magic(id):
+		return out
+	for part in id.get_slice(":", 2).split(";", false):
+		var kv := part.split("=")
+		if kv.size() == 2:
+			out[kv[0]] = int(kv[1])
+	return out

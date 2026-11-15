@@ -740,14 +740,17 @@ func _weapon_seconds() -> float:
 
 
 func armor_value() -> float:
-	return _armor + Gear.armor_value(String(equipment.get("armor", "")))
+	var total := _armor
+	for slot: String in equipment:
+		total += Gear.armor_value(String(equipment[slot]))
+	return total
 
 
 ## This hero as a Combat fighter Dictionary (for risk estimates). Pass `weapon`/`armor`
 ## gear ids to see how a different piece of gear would do.
 func fighter(full_health: bool = false, weapon: String = "", armor: String = "") -> Dictionary:
 	var w := weapon_def(weapon)
-	var arm := armor_value() if armor == "" else _armor + Gear.armor_value(armor)
+	var arm := armor_value() if armor == "" else armor_value() - Gear.armor_value(String(equipment.get("armor", ""))) + Gear.armor_value(armor)
 	return {
 		"hp": max_hp if full_health else hp, "max_hp": max_hp, "damage": w.get("damage", [1, 4]),
 		"swing_seconds": float(w.get("swing_seconds", 2.5)),
@@ -767,6 +770,8 @@ func equip(id: String) -> void:
 		bag.add(old)
 	bag.remove(id)
 	equipment[slot] = id
+	sell_marks.erase(id)
+	_apply_gear_bonuses()
 	_refresh_look()
 	say("equip", {"item": Gear.name_of(id)})
 	_stats_updated()
@@ -888,6 +893,7 @@ func _on_kill(target: Monster) -> void:
 	if not picked.is_empty():
 		loot_text += " and " + ", ".join(picked)
 	say("kill", {"monster": target.display_name, "loot": loot_text})
+	roll_magic_loot(MagicItems.drop_chance(float(target.def.get("hp", 30)), target.is_boss), "the " + target.display_name)
 	if target.is_boss:
 		_boss_beaten(target)
 	if target.kind == grudge_kind:
@@ -1110,6 +1116,7 @@ func _open_chest(chest: Dictionary) -> void:
 	if not names.is_empty():
 		text += ", " + ", ".join(names)
 	say("chest_boss" if bool(chest.get("boss", false)) else "chest", {"loot": text})
+	roll_magic_loot(1.0 if bool(chest.get("boss", false)) else float((MagicItems.data().get("drop", {}) as Dictionary).get("chest", 0.2)), "a chest")
 	_stats_updated()
 
 
@@ -1365,3 +1372,65 @@ func return_to_boss() -> bool:
 func cancel_boss_return() -> void:
 	returning_to_boss = null
 	boss_return = {}
+
+
+# --- Magic gear -----------------------------------------------------------------------
+
+## Magic items the player has chosen to sell (sold at the next town run): id -> true.
+var sell_marks: Dictionary = {}
+## Stat bonuses from equipped magic gear: "str"/"dex"/"int" -> points.
+var gear_stat_bonus: Dictionary = {}
+
+
+## Recomputes skill and stat bonuses from everything worn.
+func _apply_gear_bonuses() -> void:
+	skills.bonuses.clear()
+	gear_stat_bonus.clear()
+	for slot: String in equipment:
+		var props := Gear.props(String(equipment[slot]))
+		for k: String in props:
+			if k.begins_with("skill."):
+				var sid := k.get_slice(".", 1)
+				skills.bonuses[sid] = float(skills.bonuses.get(sid, 0.0)) + float(props[k])
+			elif k in ["str", "dex", "int"]:
+				gear_stat_bonus[k] = int(gear_stat_bonus.get(k, 0)) + int(props[k])
+	_stats_updated()
+
+
+## Player choice from the Bag tab: put on a magic item.
+func player_equip(id: String) -> bool:
+	if not bag.has(id) or Gear.parse(id).is_empty():
+		return false
+	equip(id)
+	return true
+
+
+## Player choice from the Bag tab: take off a worn item (it goes back in the bag).
+func player_unequip(slot: String) -> bool:
+	var id := String(equipment.get(slot, ""))
+	if id == "" or slot in ["weapon", "armor"]:
+		return false  # the hero always keeps a weapon and body armour on
+	equipment.erase(slot)
+	bag.add(id)
+	_apply_gear_bonuses()
+	return true
+
+
+## Player choice from the Bag tab: sell this magic item at the next town run (or not).
+func toggle_sell(id: String) -> void:
+	if sell_marks.has(id):
+		sell_marks.erase(id)
+	else:
+		sell_marks[id] = true
+	_stats_updated()
+
+
+## A chance at magic loot from a kill (or a chest, with `chance`). Returns the item or "".
+func roll_magic_loot(chance: float, source: String) -> String:
+	if _rng.randf() >= chance:
+		return ""
+	var item := MagicItems.roll(_rng)
+	bag.add(item)
+	stats["magic_found"] = int(stats.get("magic_found", 0)) + 1
+	say("magic_find", {"item": Gear.name_of(item), "bonus": MagicItems.describe(Gear.props(item)), "source": source})
+	return item

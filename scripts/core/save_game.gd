@@ -106,6 +106,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"memory": _capture_memory(h.memory),
 		"plot_cache": h.plot_cache.duplicate(),
 		"boss_return": h.boss_return.duplicate(),
+		"sell_marks": h.sell_marks.duplicate(),
 		"returning_to_boss": h.returning_to_boss,
 	}
 	if h.house != null:
@@ -177,11 +178,13 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.fatigue = float(d.get("fatigue", 0.0))
 	h.plot_cache = (d.get("plot_cache", {}) as Dictionary).duplicate()
 	h.boss_return = (d.get("boss_return", {}) as Dictionary).duplicate()
+	h.sell_marks = (d.get("sell_marks", {}) as Dictionary).duplicate()
 	h.returning_to_boss = d.get("returning_to_boss", null)
 	_restore_memory(h.memory, d.get("memory", {}))
 	h._apply_bonuses()
 	h.hp = clampf(float(d.get("hp", h.max_hp)), 1.0, h.max_hp)
 	h.is_ghost = false
+	h._apply_gear_bonuses()
 	h._refresh_look()
 	if d.has("house"):
 		var hd: Dictionary = d["house"]

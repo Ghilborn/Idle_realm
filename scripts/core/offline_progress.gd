@@ -15,13 +15,14 @@ const MAX_TICKS := 6000  # longer absences use longer ticks
 const TOWN_RUN_EVERY := 7200.0  # simulated seconds
 const REVEAL_CAP := 60000  # most map cells revealed in one absence
 const WANDER_LIMIT := 140.0  # tiles from where the hero was
+const SEARCH_SECONDS := 150.0  # time to find a fair fight, at average monster density
 
 
 ## Simulates `real_seconds` away. Returns a summary (see `summary_lines`).
 static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
 	var sim := maxf(0.0, real_seconds) * RATE
 	var out := {
-		"real_seconds": real_seconds, "sim_seconds": sim, "kills": 0, "gathered": {}, "rares": [],
+		"real_seconds": real_seconds, "sim_seconds": sim, "kills": 0, "kills_by": {}, "loot": {}, "kill_gold": 0, "magic": [], "gathered": {}, "rares": [],
 		"tiles": 0, "town_runs": 0, "gold_before": hero.gold + hero.bank_gold,
 		"skills_before": hero.skills.values.duplicate(), "house_before": Housing.tier(hero),
 		"crafted_before": int(hero.stats.get("items_crafted", 0)),
@@ -141,21 +142,35 @@ static func _fight(hero: Hero, dt: float, carry: float, out: Dictionary, rng: Ra
 	if Combat.risk(me, foe) > hero.brain.risk_limit(0.3):
 		hero.skills.use("tracking", dt * 0.3, rng)  # looked for a fair fight, found none
 		return carry
-	var kill_time := float(foe["hp"]) / maxf(0.01, Combat.dps(me, foe)) + 25.0  # plus finding one
+	# Finding a fair fight takes a while (monsters are spread out, more so in quiet
+	# biomes); then the fight itself.
+	var density := float((Combat.monster_data().get("density", {}) as Dictionary).get(WorldGenerator.BIOME_KEYS[biome], 0.8))
+	var search := SEARCH_SECONDS / maxf(0.2, density)
+	var kill_time := float(foe["hp"]) / maxf(0.01, Combat.dps(me, foe)) + search
 	var kills := dt / kill_time + carry
 	var n := int(kills)
 	var def := Combat.monster_def(kind)
 	var loot: Dictionary = def.get("loot", {})
+	var monster_name := String(def.get("name", kind))
+	var by_kind: Dictionary = out["kills_by"]
+	var found: Dictionary = out["loot"]
 	for i in n:
 		var g: Array = loot.get("gold", [0, 0])
-		hero.gold += rng.randi_range(int(g[0]), int(g[1]))
+		var coins := rng.randi_range(int(g[0]), int(g[1]))
+		hero.gold += coins
+		out["kill_gold"] = int(out["kill_gold"]) + coins
 		var items: Dictionary = loot.get("items", {})
 		for id: String in items:
 			if rng.randf() < float(items[id]) and not hero.bag.is_full():
 				hero.bag.add(id)
+				found[id] = int(found.get(id, 0)) + 1
+		var magic := hero.roll_magic_loot(MagicItems.drop_chance(float(def.get("hp", 30)), false), "a " + monster_name)
+		if magic != "":
+			(out["magic"] as Array).append("%s (%s)" % [Gear.name_of(magic), MagicItems.describe(Gear.props(magic))])
 		hero.stats["monsters_killed"] += 1
 		out["kills"] = int(out["kills"]) + 1
-	var fight_secs := minf(dt, n * (kill_time - 25.0))
+		by_kind[monster_name] = int(by_kind.get(monster_name, 0)) + 1
+	var fight_secs := minf(dt, n * (kill_time - search))
 	if fight_secs > 0.0:
 		var w := hero.weapon_def()
 		hero.skills.use(String(w.get("skill", "unarmed")), fight_secs, rng)
@@ -268,7 +283,20 @@ static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
 	if not rares.is_empty():
 		lines.append("Rare finds: %d (%s)." % [rares.size(), ", ".join(rares.slice(0, 5))])
 	if int(s.get("kills", 0)) > 0:
-		lines.append("Defeated %d monsters." % int(s["kills"]))
+		var by: Dictionary = s.get("kills_by", {})
+		var kinds: Array[String] = []
+		var names := by.keys()
+		names.sort_custom(func(a: String, b: String) -> bool: return int(by[a]) > int(by[b]))
+		for n: String in names:
+			kinds.append("%d %s%s" % [int(by[n]), n, "s" if int(by[n]) > 1 and not n.ends_with("s") else ""])
+		lines.append("Defeated %d monster%s: %s." % [int(s["kills"]), "s" if int(s["kills"]) > 1 else "", ", ".join(kinds)])
+		var loot_parts: Array[String] = ["%d gold" % int(s.get("kill_gold", 0))]
+		var found: Dictionary = s.get("loot", {})
+		for id: String in found:
+			loot_parts.append("%d %s" % [int(found[id]), Inventory.item_name(id)])
+		lines.append("Their loot: " + ", ".join(loot_parts) + ".")
+	for m: String in s.get("magic", []):
+		lines.append("Treasure found: " + m + ". It's in your bag; you decide whether to wear or sell it.")
 	if int(s.get("tiles", 0)) > 0:
 		lines.append("Explored %d new tiles." % int(s["tiles"]))
 	if int(s.get("crafted", 0)) > 0:

@@ -11,6 +11,9 @@ signal priority_changed(key: String, value: float)
 signal direction_priority_changed(dir: String, value: float)
 signal return_to_boss_pressed
 signal boss_return_declined
+signal equip_requested(id: String)
+signal unequip_requested(slot: String)
+signal sell_toggled(id: String)
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
 
@@ -377,7 +380,7 @@ func show_skills(skills: Skills) -> void:
 
 
 ## Fills the Bag tab: encumbrance bar, bag contents, and what's in the bank.
-func show_bag(bag: Inventory, bank: Inventory, equipment: Dictionary = {}, gold: int = 0, bank_gold: int = 0) -> void:
+func show_bag(bag: Inventory, bank: Inventory, equipment: Dictionary = {}, gold: int = 0, bank_gold: int = 0, sell_marks: Dictionary = {}) -> void:
 	_clear(_bag_box)
 	if not equipment.is_empty():
 		var eh := HBoxContainer.new()
@@ -386,13 +389,27 @@ func show_bag(bag: Inventory, bank: Inventory, equipment: Dictionary = {}, gold:
 		eh.add_child(et)
 		eh.add_child(_label("%d gold carried · %d banked" % [gold, bank_gold], 18))
 		_bag_box.add_child(eh)
-		for slot in ["weapon", "armor"]:
+		var slots: Array[String] = ["weapon", "armor"]
+		for extra: String in equipment:
+			if not slots.has(extra):
+				slots.append(extra)
+		for slot in slots:
 			var id := String(equipment.get(slot, ""))
 			var row := HBoxContainer.new()
-			var n := _label(Gear.name_of(id) if id != "" else "(nothing)", 20)
+			var n := _label("%s: %s" % [SLOT_NAMES.get(slot, slot.capitalize()), Gear.name_of(id) if id != "" else "(nothing)"], 20)
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			n.modulate = Color("f0d68a")
+			n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			n.modulate = Color("b88cff") if Gear.is_magic(id) else Color("f0d68a")
 			row.add_child(n)
+			if Gear.is_magic(id):
+				var bonus := _label(MagicItems.describe(Gear.props(id)), 16)
+				bonus.modulate = Color("d9c2ff")
+				_bag_box.add_child(row)
+				row = HBoxContainer.new()
+				bonus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				row.add_child(bonus)
+				if slot not in ["weapon", "armor"]:
+					row.add_child(_small_button("Take off", func() -> void: unequip_requested.emit(slot)))
 			var stat := ""
 			if slot == "weapon" and id != "":
 				var dmg := Gear.weapon_damage(id)
@@ -412,6 +429,7 @@ func show_bag(bag: Inventory, bank: Inventory, equipment: Dictionary = {}, gold:
 	_bag_box.add_child(head)
 	var fill := bag.fill_fraction()
 	_bag_box.add_child(_bar(fill, Color("c0563a") if fill > 0.9 else Color("a8822c"), 14))
+	_add_treasure(_bag_box, bag, sell_marks)
 	_add_listing(_bag_box, bag, "Empty. Suspiciously so.")
 	_bag_box.add_child(HSeparator.new())
 	var bh := HBoxContainer.new()
@@ -883,3 +901,49 @@ func _fit_safe_area() -> void:
 	_root.offset_top = safe.position.y * scale.y
 	_root.offset_right = -(screen.x - safe.end.x) * scale.x
 	_root.offset_bottom = -(screen.y - safe.end.y) * scale.y
+
+
+# --- Magic items in the bag (the player decides) -----------------------------------------
+
+const SLOT_NAMES := {"weapon": "Weapon", "armor": "Body", "hands": "Hands", "head": "Head", "feet": "Feet",
+	"back": "Back", "waist": "Waist", "ring": "Ring", "neck": "Neck", "wrist": "Wrist"}
+
+
+func _small_button(text: String, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(120, 56)
+	b.add_theme_font_size_override("font_size", 18)
+	b.pressed.connect(on_press)
+	return b
+
+
+## Lists magic items in the bag with Equip and Sell buttons. The hero never sells or
+## wears these on their own.
+func _add_treasure(box: VBoxContainer, bag: Inventory, sell_marks: Dictionary) -> void:
+	var magic: Array[String] = []
+	for id: String in bag.items:
+		if Gear.is_magic(id):
+			magic.append(id)
+	if magic.is_empty():
+		return
+	var title := _label("Treasure (your call)", 24)
+	title.modulate = Color("b88cff")
+	box.add_child(title)
+	for id in magic:
+		var name_row := _label("%s%s" % [Gear.name_of(id), " ×%d" % int(bag.items[id]) if int(bag.items[id]) > 1 else ""], 20)
+		name_row.modulate = Color("d9c2ff")
+		name_row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(name_row)
+		var row := HBoxContainer.new()
+		var marked := sell_marks.has(id)
+		var info := _label("%s · worth %d g%s" % [MagicItems.describe(Gear.props(id)), int(Inventory.item_def(id)["value"]),
+			" · selling at next town visit" if marked else ""], 16)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.modulate = Color(1, 1, 1, 0.7)
+		row.add_child(info)
+		row.add_child(_small_button("Equip", func() -> void: equip_requested.emit(id)))
+		row.add_child(_small_button("Keep" if marked else "Sell", func() -> void: sell_toggled.emit(id)))
+		box.add_child(row)
+	box.add_child(HSeparator.new())

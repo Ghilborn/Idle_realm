@@ -227,6 +227,11 @@
 			{ "text": "Built a {item} in the {biome}, well away from anyone who might drop by.", "trait": "loner" },
 			{ "text": "Built a {item} in the {biome}, close enough to town to hear the gossip.", "trait": "homebody" }
 		],
+		"magic_find": [
+			"Found a {item} on {source}! ({bonus})",
+			"Something glints among the spoils of {source}: a {item} ({bonus}).",
+			{ "text": "A {item} from {source}. {name} pockets it before anyone else can. ({bonus})", "trait": "greedy" }
+		],
 		"while_away": [
 			"While you were away ({time}), {name} kept busy. {summary}",
 			"{time} passed. {name} did not wait around. {summary}",

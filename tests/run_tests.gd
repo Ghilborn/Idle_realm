@@ -66,6 +66,7 @@ func _initialize() -> void:
 	_run("home: storage, faster rest, respawn; deeds bought and crafted", _test_home_life)
 	_run("saving: everything survives a save and load", _test_save_and_load)
 	_run("offline progress: half speed, normal skill pace, safe, summarised", _test_offline_progress)
+	_run("magic items: rare bonuses, named, the player decides", _test_magic_items)
 
 	print("")
 	if _failures == 0:
@@ -1962,4 +1963,46 @@ func _test_offline_progress() -> void:
 	var explored := world.exploration.explored_count
 	var s3 := OfflineProgress.simulate(hero, 2.0 * 3600.0)
 	_check(world.exploration.explored_count > explored + 200 and int(s3["tiles"]) > 200, "exploring offline should reveal the map (%d)" % int(s3["tiles"]))
+	world.free()
+
+
+func _test_magic_items() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var kinds := {}
+	for i in 400:
+		var id := MagicItems.roll(rng)
+		var g := Gear.parse(id)
+		_check(not g.is_empty() and Gear.is_magic(id), "rolled item isn't magic gear: %s" % id)
+		_check(not Gear.props(id).is_empty(), "magic item without bonuses: %s" % id)
+		_check(Gear.name_of(id).contains(" of "), "magic name: %s" % Gear.name_of(id))
+		kinds[g["slot"]] = true
+	_check(kinds.has("weapon") and kinds.has("armor") and kinds.has("ring") and kinds.has("hands"), "weapons, armour, clothing and jewelry should all drop: %s" % str(kinds.keys()))
+	var sword := "longsword:iron_ore:dmg=20"
+	_check(Gear.name_of(sword) == "Iron Longsword of Vanquishing", "name: %s" % Gear.name_of(sword))
+	_check(Gear.weapon_damage(sword)[1] > Gear.weapon_damage("longsword:iron_ore")[1] * 1.15, "+20% damage")
+	_check(int(Inventory.item_def(sword)["value"]) > int(Inventory.item_def("longsword:iron_ore")["value"]) * 2, "magic items are worth more")
+	var gloves := "gloves:leather:skill.mining=5"
+	_check(Gear.name_of(gloves) == "Gloves of Mining" and MagicItems.describe(Gear.props(gloves)) == "+5% Mining", "gloves: %s" % Gear.name_of(gloves))
+	_check(MagicItems.drop_chance(20, false) < 0.02 and MagicItems.drop_chance(200, true) == 1.0, "drops are rare; bosses always drop")
+	var cw := _combat_world(4242, Vector2i(140, 140), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.bag.add(gloves)
+	hero.bag.add(sword)
+	_check(int(Economy.for_sale(hero).get(gloves, 0)) == 0, "magic items aren't sold without the player's say-so")
+	hero.toggle_sell(sword)
+	_check(int(Economy.for_sale(hero).get(sword, 0)) == 1, "marked items get sold")
+	Economy.do_stop(hero, "bank")
+	_check(hero.bag.has(gloves) and not hero.bank.has(gloves), "magic items stay in the bag at the bank")
+	var mining := hero.skills.value("mining")
+	_check(hero.player_equip(gloves), "couldn't equip gloves")
+	_check(hero.equipment.get("hands", "") == gloves and is_equal_approx(hero.skills.value("mining"), mining + 5.0), "gloves should add 5% Mining")
+	_check(is_equal_approx(hero.skills.base("mining"), mining), "bonus mustn't count as trained skill")
+	_check(hero.player_unequip("hands") and is_equal_approx(hero.skills.value("mining"), mining) and hero.bag.has(gloves), "taking gloves off")
+	var found := 0
+	for i in 2000:
+		if hero.roll_magic_loot(0.01, "a test") != "":
+			found += 1
+	_check(found > 5 and found < 50, "1% drops should be rare: %d of 2000" % found)
 	world.free()

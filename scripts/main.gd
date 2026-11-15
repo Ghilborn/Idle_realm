@@ -96,6 +96,15 @@ func _ready() -> void:
 	hud.watch_boss_pressed.connect(_commence_boss)
 	hud.return_to_boss_pressed.connect(_on_return_to_boss_pressed)
 	hud.boss_return_declined.connect(_on_boss_return_declined)
+	hud.equip_requested.connect(func(id: String) -> void:
+		if hero.player_equip(id):
+			_refresh_panels())
+	hud.unequip_requested.connect(func(slot: String) -> void:
+		if hero.player_unequip(slot):
+			_refresh_panels())
+	hud.sell_toggled.connect(func(id: String) -> void:
+		hero.toggle_sell(id)
+		_refresh_panels())
 	# Boss battles pause the world; Main and the HUD keep running to show the banner.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	hero.stats_changed.connect(func() -> void: _stats_dirty = true)
@@ -308,7 +317,7 @@ var _stats_dirty := true
 
 func _refresh_panels() -> void:
 	hud.show_skills(hero.skills)
-	hud.show_bag(hero.bag, hero.bank, hero.equipment, hero.gold, hero.bank_gold)
+	hud.show_bag(hero.bag, hero.bank, hero.equipment, hero.gold, hero.bank_gold, hero.sell_marks)
 	hud.show_home(hero)
 	hud.show_story(hero.story, hero.stats)
 	_update_info()
@@ -317,7 +326,7 @@ func _refresh_panels() -> void:
 ## Notable log events also flash up as on-screen system messages.
 func _on_log_entry_for_messages(entry: Dictionary) -> void:
 	match String(entry.get("event", "")):
-		"rare_find", "rare_biome", "house_built", "house_upgraded", "deed", "deed_crafted", "station_built":
+		"rare_find", "rare_biome", "house_built", "house_upgraded", "deed", "deed_crafted", "station_built", "magic_find":
 			hud.system_message(String(entry["text"]), Color("ffcf6b"))  # amber, so it can't be mistaken for a skill gain
 		"death", "corpse_lost":
 			hud.system_message(String(entry["text"]), Color("ff6b5e"))

@@ -1,0 +1,31 @@
+{
+	"_comment": "Magic items: rare loot with bonuses. A magic item is ordinary gear with a third part in its id listing its bonuses, e.g. 'longsword:iron_ore:dmg=20' (an Iron Longsword of Vanquishing) or 'gloves:leather:skill.mining=5'. Drop chance per kill = base_chance x (monster hp / 30), clamped; bosses always drop one. Bonuses come in tiers (rarer tiers are stronger); a few items roll a second bonus. Heroes never sell or equip magic items on their own: the player chooses.",
+	"drop": { "base_chance": 0.008, "min_chance": 0.004, "max_chance": 0.04, "boss": 1.0, "chest": 0.2, "second_bonus": 0.15 },
+	"tier_weights": [50, 28, 14, 6, 2],
+	"bases": {
+		"weapon": { "weight": 3, "items": ["dagger", "shortsword", "longsword", "greatsword", "staff", "greatstaff", "longbow"] },
+		"armor": { "weight": 2, "items": ["cloth_armor", "leather_armor", "steel_armor"] },
+		"clothing": { "weight": 3, "items": ["gloves", "cap", "boots", "cloak", "sash"] },
+		"jewelry": { "weight": 3, "items": ["ring", "necklace", "bracelet"] }
+	},
+	"materials": {
+		"metal": ["copper_ore", "iron_ore", "iron_ore", "silver_ore", "gold_ore"],
+		"wood": ["logs", "logs", "oak_logs", "ash_logs"],
+		"cloth": ["cloth"],
+		"leather": ["leather"]
+	},
+	"bonuses": {
+		"dmg": { "on": ["weapon"], "label": "damage", "tiers": [[5, "Sharpness"], [10, "Striking"], [15, "Might"], [20, "Vanquishing"], [25, "Devastation"]] },
+		"armor": { "on": ["armor", "clothing"], "label": "armor", "tiers": [[1, "Warding"], [2, "Guarding"], [3, "Hardening"], [4, "Fortitude"], [5, "the Bulwark"]] },
+		"skill": { "on": ["weapon", "armor", "clothing", "jewelry"], "label": "skill", "tiers": [[3, ""], [5, ""], [8, ""], [12, ""], [15, ""]],
+			"skills": { "mining": 3, "lumberjacking": 3, "swordsmanship": 2, "mace_fighting": 1, "archery": 1, "tactics": 2, "defense": 2, "healing": 1,
+				"blacksmithing": 2, "carpentry": 2, "tailoring": 1, "masonry": 1, "exploration": 2, "lockpicking": 1, "appraisal": 1 },
+			"weapon_skills": { "dagger": "swordsmanship", "shortsword": "swordsmanship", "longsword": "swordsmanship", "greatsword": "swordsmanship",
+				"staff": "mace_fighting", "greatstaff": "mace_fighting", "longbow": "archery" } },
+		"str": { "on": ["jewelry", "clothing"], "label": "Strength", "tiers": [[1, "Strength"], [2, "Strength"], [3, "Strength"], [4, "Strength"], [5, "Strength"]] },
+		"dex": { "on": ["jewelry", "clothing"], "label": "Dexterity", "tiers": [[1, "Dexterity"], [2, "Dexterity"], [3, "Dexterity"], [4, "Dexterity"], [5, "Dexterity"]] },
+		"int": { "on": ["jewelry", "clothing"], "label": "Intelligence", "tiers": [[1, "Intelligence"], [2, "Intelligence"], [3, "Intelligence"], [4, "Intelligence"], [5, "Intelligence"]] }
+	},
+	"bonus_weights": { "weapon": { "dmg": 3, "skill": 2 }, "armor": { "armor": 3, "skill": 1 }, "clothing": { "skill": 4, "armor": 1, "str": 1, "dex": 1, "int": 1 }, "jewelry": { "skill": 3, "str": 2, "dex": 2, "int": 2 } },
+	"value_per_tier": 0.8
+}

@@ -17,6 +17,7 @@ const SECONDS_PER_DAY := 86400.0
 
 var values: Dictionary = {}  # id -> float
 var quiet := false  # no on-screen gain messages (offline catch-up)
+var bonuses: Dictionary = {}  # id -> points from equipped magic gear (not trained)
 
 static var _data: Dictionary = {}
 
@@ -82,7 +83,13 @@ func _init() -> void:
 		values[s["id"]] = 0.0
 
 
+## Skill as used in play: trained value plus bonuses from magic gear.
 func value(id: String) -> float:
+	return float(values.get(id, 0.0)) + float(bonuses.get(id, 0.0))
+
+
+## Trained value only (what rises with use and counts toward totals).
+func base(id: String) -> float:
 	return float(values.get(id, 0.0))
 
 
@@ -96,7 +103,7 @@ func total() -> float:
 ## Chance per roll that a use lasting `seconds` raises the skill by one step.
 func gain_chance(id: String, seconds: float) -> float:
 	var d := data()
-	var expected := rate_at(value(id)) * seconds
+	var expected := rate_at(base(id)) * seconds
 	return clampf(expected / (float(d.get("gain_step", 0.01)) * int(d.get("gain_trials", 10))), 0.0, 1.0)
 
 
@@ -111,7 +118,7 @@ func use(id: String, seconds: float, rng: RandomNumberGenerator) -> float:
 			hits += 1
 	if hits == 0:
 		return 0.0
-	var before := value(id)
+	var before := base(id)
 	var after := minf(snappedf(before + float(data().get("gain_step", 0.01)) * hits, 0.01), cap())
 	if after <= before:
 		return 0.0

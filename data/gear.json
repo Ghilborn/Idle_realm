@@ -14,6 +14,17 @@
 		"leather_armor": { "name": "Leather Armor", "armor": 3, "value": 30, "weight": 6, "layer": "leather_armor", "family": "leather" },
 		"steel_armor": { "name": "Plate Armor", "armor": 6, "value": 70, "weight": 12, "layer": "steel_armor", "family": "metal" }
 	},
+	"_accessories": "Worn pieces besides body armour (no sprite layer yet). slot = equipment slot. Mostly found as magic loot.",
+	"accessories": {
+		"gloves": { "name": "Gloves", "slot": "hands", "armor": 0.5, "value": 8, "weight": 1, "family": "leather" },
+		"cap": { "name": "Cap", "slot": "head", "armor": 0.5, "value": 8, "weight": 1, "family": "leather" },
+		"boots": { "name": "Boots", "slot": "feet", "armor": 0.5, "value": 10, "weight": 2, "family": "leather" },
+		"cloak": { "name": "Cloak", "slot": "back", "armor": 0.3, "value": 12, "weight": 2, "family": "cloth" },
+		"sash": { "name": "Sash", "slot": "waist", "armor": 0.0, "value": 6, "weight": 1, "family": "cloth" },
+		"ring": { "name": "Ring", "slot": "ring", "armor": 0.0, "value": 25, "weight": 0.1, "family": "metal" },
+		"necklace": { "name": "Necklace", "slot": "neck", "armor": 0.0, "value": 30, "weight": 0.1, "family": "metal" },
+		"bracelet": { "name": "Bracelet", "slot": "wrist", "armor": 0.0, "value": 22, "weight": 0.1, "family": "metal" }
+	},
 	"materials": {
 		"copper_ore": { "name": "Copper", "family": "metal", "power": 0.9, "value": 1.0, "difficulty": 0 },
 		"iron_ore": { "name": "Iron", "family": "metal", "power": 1.0, "value": 1.2, "difficulty": 5 },

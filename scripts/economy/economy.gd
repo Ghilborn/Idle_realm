@@ -61,7 +61,9 @@ static func for_sale(hero: Hero) -> Dictionary:
 			continue
 		var n := int(hero.bag.items[id])
 		n -= mini(n, int(keep_for_crafting.get(id, 0)) + int(keep_for_house.get(id, 0)))
-		if Gear.is_gear(id):
+		if Gear.is_magic(id):
+			out[id] = int(hero.bag.items[id]) if hero.sell_marks.has(id) else 0  # the player decides
+		elif Gear.is_gear(id):
 			out[id] = n  # spare gear always goes
 		else:
 			out[id] = int(floor(n * sell_frac))
@@ -201,6 +203,9 @@ static func do_stop(hero: Hero, building: String) -> String:
 		earned += price * n
 		sold += n
 		hero.skills.use("appraisal", 2.0 * n, hero.rng())
+	for id: String in hero.sell_marks.keys():
+		if not hero.bag.has(id):
+			hero.sell_marks.erase(id)
 	if sold > 0:
 		hero.gold += earned
 		hero.stats["items_sold"] = int(hero.stats.get("items_sold", 0)) + sold

@@ -81,6 +81,7 @@ var _quarry_cache: Dictionary = {}  # region -> {center, radius} or {}
 func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	world_seed = seed_value
 	town = Town.new(seed_value, town_cfg)
+	town.town_name = _home_town_name(seed_value)
 	pois = Pois.new(self)
 	roads = Roads.new(self)
 	dungeons = Dungeons.new(self)
@@ -288,3 +289,12 @@ func _town_dry_weight(cell: Vector2i) -> float:
 	if d >= outer:
 		return 0.0
 	return smoothstep(outer, inner, d)
+
+
+## A name for the home town (from the same name parts as villages, with a grander end).
+func _home_town_name(seed_value: int) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, "home_town_name"])
+	var first: Array = ["Ash", "Brook", "Thorn", "Elder", "Wren", "Holly", "Stone", "Oak", "Raven", "Silver", "Kings", "Mill"]
+	var second: Array = ["haven", "bridge", "ford", "march", "minster", "burgh", "port", "vale", "cross", "hold"]
+	return String(first[rng.randi_range(0, first.size() - 1)]) + String(second[rng.randi_range(0, second.size() - 1)])

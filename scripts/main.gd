@@ -101,6 +101,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.set_priorities(hero.priorities, hero.direction_priorities)
 	hud.show_character(hero.hero_name, hero.personality.traits)
+	hud.map_view.setup(world, hero)
 	print("Idle Realm: hero %s — %s" % [hero.hero_name, ", ".join(hero.personality.traits.map(func(t: Dictionary) -> String: return "%s (%s)" % [t["name"], t["intensity"]]))])
 
 	hero.activity_changed.connect(hud.set_activity)

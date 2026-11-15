@@ -18,7 +18,8 @@ signal exit_to_menu_pressed
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
 
-const TABS := ["Priorities", "Character", "Skills", "Bag", "Home", "Log"]
+const TABS := ["Tasks", "Hero", "Skills", "Bag", "Home", "Map", "Log"]
+const TAB_ALIASES := {"Priorities": "Tasks", "Character": "Hero"}
 const ACTIVITY_SLIDERS := [
 	["explore", "Explore", ""],
 	["gather", "Gather", ""],
@@ -51,6 +52,7 @@ var _character_box: VBoxContainer
 var _skills_box: VBoxContainer
 var _bag_box: VBoxContainer
 var _home_box: VBoxContainer
+var map_view: MapView
 var _status_box: VBoxContainer
 var _stam_bar: ProgressBar
 var _mana_bar: ProgressBar
@@ -170,7 +172,7 @@ func _ready() -> void:
 	var pages := Control.new()
 	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(pages)
-	_pages["Priorities"] = _scroll(pages, _build_priorities())
+	_pages["Tasks"] = _scroll(pages, _build_priorities())
 	_character_box = VBoxContainer.new()
 	_character_box.add_theme_constant_override("separation", 10)
 	var char_page := _vbox()
@@ -183,13 +185,17 @@ func _ready() -> void:
 	to_menu.add_theme_font_size_override("font_size", 20)
 	to_menu.pressed.connect(func() -> void: exit_to_menu_pressed.emit())
 	char_page.add_child(to_menu)
-	_pages["Character"] = _scroll(pages, char_page)
+	_pages["Hero"] = _scroll(pages, char_page)
 	_skills_box = _vbox()
 	_pages["Skills"] = _scroll(pages, _skills_box)
 	_bag_box = _vbox()
 	_pages["Bag"] = _scroll(pages, _bag_box)
 	_home_box = _vbox()
 	_pages["Home"] = _scroll(pages, _home_box)
+	map_view = MapView.new()
+	map_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pages.add_child(map_view)
+	_pages["Map"] = map_view
 	_log_box = _vbox()
 	_act_box = _vbox()
 	_log_lines = _vbox()
@@ -198,12 +204,13 @@ func _ready() -> void:
 	_log_box.add_child(HSeparator.new())
 	_log_box.add_child(_log_lines)
 	_pages["Log"] = _scroll(pages, _log_box)
-	_show_tab("Priorities")
-	(_tab_buttons["Priorities"] as Button).button_pressed = true
+	_show_tab("Tasks")
+	(_tab_buttons["Tasks"] as Button).button_pressed = true
 
 
 ## Switches the bottom panel to a tab ("Priorities", "Character"...).
 func open_tab(tab_name: String) -> void:
+	tab_name = String(TAB_ALIASES.get(tab_name, tab_name))
 	if _tab_buttons.has(tab_name) and _pages.has(tab_name):
 		(_tab_buttons[tab_name] as Button).button_pressed = true
 		_show_tab(tab_name)
@@ -722,7 +729,7 @@ func skill_gain_message(skill_name: String, amount: float, value: float) -> void
 ## Fills the task bar (0..1). The bar eases toward the value so it never jumps backward abruptly.
 func set_health(hp: float, max_hp: float, ghost: bool) -> void:
 	_hp_bar.value = clampf(hp / max_hp, 0.0, 1.0)
-	_hp_label.text = "Ghost" if ghost else "%d / %d" % [ceili(hp), int(max_hp)]
+	_hp_label.text = "Ghost" if ghost else "%d / %d" % [ceili(hp), ceili(max_hp)]
 	_hp_label.modulate = Color("9fb7ff") if ghost else Color.WHITE
 
 
@@ -992,7 +999,7 @@ func set_status(hero: Hero) -> void:
 	_stam_bar.value = clampf(hero.stamina() / maxf(1.0, hero.max_stamina()), 0.0, 1.0)
 	_mana_bar.value = clampf(hero.mana() / maxf(1.0, hero.max_mana()), 0.0, 1.0)
 	_status_label.text = "Hits %d/%d · Stam %d/%d · Mana %d/%d · Weight %d/%d" % [
-		ceili(hero.hp), int(hero.max_hp), roundi(hero.stamina()), int(hero.max_stamina()),
+		ceili(hero.hp), ceili(hero.max_hp), roundi(hero.stamina()), int(hero.max_stamina()),
 		roundi(hero.mana()), int(hero.max_mana()), int(hero.bag.weight()), int(hero.bag.capacity)]
 
 

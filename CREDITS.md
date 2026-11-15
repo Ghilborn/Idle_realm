@@ -21,3 +21,7 @@ The original pack credits:
 <https://opengameart.org/content/isometric-64x64-outside-tileset>
 File: `assets/third_party/yar_outside/iso-64x64-outside.png`.
 Changes: none to the image; tiles are selected and placed by the game's world generator.
+
+## Our own art
+
+- **Terrain sheet** (`assets/rendered/terrain.png`): ground, trees, rocks, cliffs, waterfalls and small details, modelled and rendered procedurally in Blender by `tools/blender/render_terrain.py` (original work for Idle Realm). The Yar sheet above remains as a fallback.

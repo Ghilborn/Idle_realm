@@ -15,7 +15,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
+	vec4 c = COLOR;  // already the texture times the vertex colour
 	float d = distance(world_pos, hero_pos);
 	float a = mix(min_alpha, 1.0, smoothstep(radius * 0.7, radius, d));
 	c.a *= mix(1.0, a, enabled);

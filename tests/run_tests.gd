@@ -518,7 +518,7 @@ func _test_art_builds() -> void:
 	for table: Dictionary in [TerrainArt.BIOME_TREES, TerrainArt.BIOME_DECOR]:
 		for biome in table:
 			for at: Vector2i in table[biome]:
-				_check(every.has(at), "biome table uses unregistered tile %s" % at)
+				_check(every.has(TerrainArt.tree_cell(at)) if TerrainArt.TREE_SIZES.has(at) else every.has(at), "biome table uses unregistered tile %s" % at)
 	_check(ts.has_source(TerrainArt.FOG_SOURCE), "fog tile missing")
 	for at in every:
 		_check(src.has_tile(at), "tile %s missing from atlas" % at)

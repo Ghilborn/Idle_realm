@@ -10,6 +10,17 @@ extends RefCounted
 ## Source 0 holds the sheet; source 1 holds a generated fog diamond for the explored edge.
 
 const SHEET := "res://assets/third_party/yar_outside/iso-64x64-outside.png"
+## Our own pre-rendered sheet (tools/blender/render_terrain.py). Same cell layout for
+## ground, rocks and details; trees sit in roomier slots (RENDERED_TREES). Used when present.
+const RENDERED_SHEET := "res://assets/rendered/terrain.png"
+const RENDERED_TREES := {
+	Vector2i(2, 12): [Vector2i(10, 0), Vector2i(2, 3)], Vector2i(3, 12): [Vector2i(12, 0), Vector2i(2, 3)],
+	Vector2i(0, 13): [Vector2i(14, 0), Vector2i(2, 4)], Vector2i(2, 14): [Vector2i(16, 0), Vector2i(2, 3)],
+	Vector2i(1, 13): [Vector2i(18, 0), Vector2i(2, 4)], Vector2i(3, 14): [Vector2i(10, 4), Vector2i(2, 3)],
+	Vector2i(7, 13): [Vector2i(12, 4), Vector2i(4, 4)], Vector2i(4, 14): [Vector2i(16, 4), Vector2i(4, 3)],
+}
+static var use_rendered := true  # set false to compare with the old art
+static var _rendered := false  # true once the tile set was built from RENDERED_SHEET
 const SOURCE := 0
 const FOG_SOURCE := 1
 const FOG_TILE := Vector2i(0, 0)
@@ -118,13 +129,17 @@ static func build_tile_set() -> TileSet:
 	ts.tile_size = TILE_SIZE
 
 	var src := TileSetAtlasSource.new()
-	src.texture = load(SHEET) as Texture2D
+	_rendered = use_rendered and ResourceLoader.exists(RENDERED_SHEET)
+	src.texture = load(RENDERED_SHEET if _rendered else SHEET) as Texture2D
 	src.texture_region_size = Vector2i(CELL, CELL)
 	for list: Array[Vector2i] in [GRASS, WET_GRASS, DIRT, WATER, TALL_GRASS, ROCKS, CRAGS, CLIFFS, WATERFALLS, DECOR_TILES]:
 		for at in list:
 			_add(src, at, Vector2i.ONE)
 	for at: Vector2i in TREE_SIZES:
-		_add(src, at, TREE_SIZES[at])
+		if _rendered:
+			_add(src, RENDERED_TREES[at][0], RENDERED_TREES[at][1])
+		else:
+			_add(src, at, TREE_SIZES[at])
 	ts.add_source(src, SOURCE)
 	ts.add_source(_fog_source(), FOG_SOURCE)
 	return ts
@@ -175,7 +190,7 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 	var r := gen.cell_random(cell, 3)
 	match tile:
 		WorldGenerator.Tile.TREE:
-			return _pick_weighted(BIOME_TREES[gen.biome_at(cell)], r)
+			return tree_cell(_pick_weighted(BIOME_TREES[gen.biome_at(cell)], r))
 		WorldGenerator.Tile.WALL:
 			return _pick(CLIFFS, r)  # fort walls: stone blocks
 		WorldGenerator.Tile.ROCK:
@@ -209,8 +224,13 @@ static func all_object_tiles() -> Array[Vector2i]:
 	out.append_array(WATERFALLS)
 	out.append_array(DECOR_TILES)
 	for at: Vector2i in TREE_SIZES:
-		out.append(at)
+		out.append(tree_cell(at))
 	return out
+
+
+## Where a tree (by its old-sheet cell) is in the sheet in use.
+static func tree_cell(at: Vector2i) -> Vector2i:
+	return RENDERED_TREES[at][0] if _rendered else at
 
 
 static func _pick(list: Array[Vector2i], r: float) -> Vector2i:

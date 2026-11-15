@@ -1,0 +1,334 @@
+"""Shared Blender helpers for Idle Realm's pre-rendered art.
+
+The camera matches the game's isometric grid exactly: a 1x1 world-unit square on the
+ground renders as a 64x32 pixel diamond (2:1), viewed from 30 degrees above the horizon,
+turned 45 degrees. Light comes from the upper left of the screen, as in the classic
+isometric RPGs. Everything here is original procedural art: no external assets.
+
+Run scripts with:  blender -b --python tools/blender/<script>.py -- <args>
+"""
+import math
+import random
+
+import bpy
+import mathutils
+
+TILE_W = 64  # ground diamond width in pixels
+PX_PER_UNIT = TILE_W / math.sqrt(2.0)  # a world unit along a grid axis, in pixels
+ELEVATION = math.radians(30.0)  # camera height angle -> 2:1 diamonds
+
+
+def reset():
+    """Empty scene with our render settings."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    try:
+        prefs.compute_device_type = "CUDA"
+        prefs.get_devices()
+        for d in prefs.devices:
+            d.use = True
+        scene.cycles.device = "GPU"
+    except Exception:
+        scene.cycles.device = "CPU"
+    scene.cycles.samples = 48
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 4
+    scene.cycles.diffuse_bounces = 2
+    scene.render.film_transparent = True
+    scene.render.filter_size = 0.9
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.resolution_percentage = 100
+    scene.view_settings.view_transform = "Standard"
+    scene.view_settings.look = "None"
+    scene.view_settings.exposure = 0.0
+    world = bpy.data.worlds.new("World")
+    scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (0.62, 0.66, 0.74, 1.0)  # cool sky fill
+    bg.inputs["Strength"].default_value = 0.75
+    return scene
+
+
+def camera(width_px, height_px, base_from_bottom=16):
+    """Orthographic iso camera; the world origin lands at (width/2, height - base_from_bottom)."""
+    scene = bpy.context.scene
+    scene.render.resolution_x = width_px
+    scene.render.resolution_y = height_px
+    cam_data = bpy.data.cameras.new("Cam")
+    cam_data.type = "ORTHO"
+    biggest = max(width_px, height_px)
+    cam_data.ortho_scale = biggest / PX_PER_UNIT
+    cam_data.shift_x = 0.0
+    cam_data.shift_y = (height_px / 2.0 - base_from_bottom) / biggest
+    cam_data.clip_start = 0.1
+    cam_data.clip_end = 200.0
+    cam = bpy.data.objects.new("Cam", cam_data)
+    rot = mathutils.Euler((math.pi / 2.0 - ELEVATION, 0.0, math.radians(45.0)), "XYZ")
+    cam.rotation_euler = rot
+    cam.location = rot.to_matrix() @ mathutils.Vector((0.0, 0.0, 60.0))
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    return cam
+
+
+def lights(strength=3.6, warm=True):
+    """Key light from the upper left of the screen (the -x side of the map) plus a soft fill."""
+    scene = bpy.context.scene
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy = strength
+    sun.angle = math.radians(6.0)
+    sun.color = (1.0, 0.95, 0.85) if warm else (0.9, 0.95, 1.0)
+    sun_obj = bpy.data.objects.new("Sun", sun)
+    # Shine from the screen's upper left and a little toward the viewer (worked out in
+    # camera space, so lit faces face the camera and shadows fall to the lower right).
+    cam = scene.camera.matrix_world.to_3x3()
+    to_light = (cam @ mathutils.Vector((-0.75, 0.55, 0.55))).normalized()
+    if to_light.z < 0.45:
+        to_light.z = 0.45
+        to_light.normalize()
+    sun_obj.rotation_euler = (-to_light).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(sun_obj)
+    fill = bpy.data.lights.new("Fill", "SUN")
+    fill.energy = 0.35
+    fill.color = (0.7, 0.78, 1.0)
+    fill_obj = bpy.data.objects.new("Fill", fill)
+    fill_dir = (cam @ mathutils.Vector((0.6, -0.2, 0.8))).normalized()
+    fill_obj.rotation_euler = (-fill_dir).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(fill_obj)
+
+
+def shadow_catcher(size=6.0):
+    """An invisible ground that only shows shadows (objects get a soft shadow under them)."""
+    bpy.ops.mesh.primitive_plane_add(size=size, location=(0, 0, 0))
+    plane = bpy.context.active_object
+    plane.is_shadow_catcher = True
+    return plane
+
+
+def render(path):
+    bpy.context.scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+# --- Materials ------------------------------------------------------------------------
+
+def _nodes(name):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat, nt, bsdf
+
+
+def _ramp(nt, colors, fac_socket):
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    els = ramp.color_ramp.elements
+    while len(els) < len(colors):
+        els.new(0.5)
+    for i, (pos, col) in enumerate(colors):
+        els[i].position = pos
+        els[i].color = (*hex_rgb(col), 1.0)
+    nt.links.new(fac_socket, ramp.inputs["Fac"])
+    return ramp
+
+
+def hex_rgb(h):
+    """sRGB hex -> linear RGB (Blender colours are linear)."""
+    h = h.lstrip("#")
+    out = []
+    for i in (0, 2, 4):
+        c = int(h[i:i + 2], 16) / 255.0
+        out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    return tuple(out)
+
+
+def noise_material(name, colors, scale=6.0, detail=6.0, roughness=0.85, bump=0.35,
+                   seed=0.0, fine_scale=None, fine_mix=0.35, specular=0.2, coords="Object"):
+    """Painterly two-scale noise colour with bump: the base for grass, rock, bark, leaves."""
+    mat, nt, bsdf = _nodes(name)
+    tex = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Location"].default_value = (seed * 7.31, seed * 3.17, seed * 1.93)
+    nt.links.new(tex.outputs[coords], mapping.inputs["Vector"])
+    big = nt.nodes.new("ShaderNodeTexNoise")
+    big.inputs["Scale"].default_value = scale
+    big.inputs["Detail"].default_value = detail
+    big.inputs["Roughness"].default_value = 0.62
+    nt.links.new(mapping.outputs["Vector"], big.inputs["Vector"])
+    fac = big.outputs["Fac"]
+    if fine_scale:
+        fine = nt.nodes.new("ShaderNodeTexNoise")
+        fine.inputs["Scale"].default_value = fine_scale
+        fine.inputs["Detail"].default_value = 3.0
+        nt.links.new(mapping.outputs["Vector"], fine.inputs["Vector"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "FLOAT"
+        mix.inputs["Factor"].default_value = fine_mix
+        nt.links.new(big.outputs["Fac"], mix.inputs["A"])
+        nt.links.new(fine.outputs["Fac"], mix.inputs["B"])
+        fac = mix.outputs["Result"]
+    ramp = _ramp(nt, colors, fac)
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = roughness
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = specular
+    if bump > 0:
+        b = nt.nodes.new("ShaderNodeBump")
+        b.inputs["Strength"].default_value = bump
+        nt.links.new(fac, b.inputs["Height"])
+        nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def flat_material(name, color, roughness=0.8):
+    mat, nt, bsdf = _nodes(name)
+    bsdf.inputs["Base Color"].default_value = (*hex_rgb(color), 1.0)
+    bsdf.inputs["Roughness"].default_value = roughness
+    return mat
+
+
+# --- Mesh helpers ---------------------------------------------------------------------
+
+def assign(obj, mat):
+    obj.data.materials.clear()
+    obj.data.materials.append(mat)
+    return obj
+
+
+def displace(obj, strength=0.15, size=0.35, kind="CLOUDS", seed=0, levels=2):
+    """Lumpy organic surface: subdivide then push vertices along a noise texture."""
+    sub = obj.modifiers.new("Sub", "SUBSURF")
+    sub.levels = levels
+    sub.render_levels = levels
+    tex = bpy.data.textures.new(f"Disp{seed}", kind)
+    if hasattr(tex, "noise_scale"):
+        tex.noise_scale = size
+    d = obj.modifiers.new("Disp", "DISPLACE")
+    d.texture = tex
+    d.strength = strength
+    d.texture_coords = "OBJECT"
+    # Offset the noise per object so copies differ.
+    empty = bpy.data.objects.new(f"DispOrigin{seed}", None)
+    bpy.context.scene.collection.objects.link(empty)
+    empty.location = (seed * 1.37, seed * 2.11, seed * 0.73)
+    d.texture_coords_object = empty
+    return obj
+
+
+def smooth(obj):
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    return obj
+
+
+def ico(radius, location, subdiv=2):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdiv, radius=radius, location=location)
+    return smooth(bpy.context.active_object)
+
+
+def cone(r1, r2, depth, location, verts=10, rotation=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=depth, location=location, rotation=rotation)
+    return smooth(bpy.context.active_object)
+
+
+def cylinder(r, depth, location, rotation=(0, 0, 0), verts=12):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=location, rotation=rotation)
+    return smooth(bpy.context.active_object)
+
+
+def branch(start, end, r0, r1, mat):
+    """A tapered limb from start to end."""
+    s = mathutils.Vector(start)
+    e = mathutils.Vector(end)
+    d = e - s
+    obj = cone(r0, r1, d.length, s + d / 2.0, verts=8)
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = d.to_track_quat("Z", "Y")
+    return assign(obj, mat)
+
+
+def rng(seed):
+    return random.Random(seed)
+
+
+def mossy_rock_material(name, seed=0, moss=0.35):
+    """Weathered stone: dark cracks, lighter faces, moss/lichen on the upward faces."""
+    mat, nt, bsdf = _nodes(name)
+    tex = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Location"].default_value = (seed * 3.1, seed * 1.7, seed * 0.9)
+    nt.links.new(tex.outputs["Object"], mapping.inputs["Vector"])
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 4.0
+    noise.inputs["Detail"].default_value = 8.0
+    noise.inputs["Roughness"].default_value = 0.65
+    nt.links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.feature = "DISTANCE_TO_EDGE"
+    vor.inputs["Scale"].default_value = 7.0
+    nt.links.new(mapping.outputs["Vector"], vor.inputs["Vector"])
+    stone = _ramp(nt, [(0.0, "#2e2b27"), (0.4, "#4f4a43"), (0.75, "#6f685d"), (1.0, "#8d8577")], noise.outputs["Fac"])
+    crack = _ramp(nt, [(0.0, "#141210"), (0.06, "#ffffff"), (1.0, "#ffffff")], vor.outputs["Distance"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    nt.links.new(stone.outputs["Color"], mul.inputs[6])
+    nt.links.new(crack.outputs["Color"], mul.inputs[7])
+    # Moss where the surface faces up.
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
+    up = _ramp(nt, [(0.0, "#000000"), (1.0 - moss, "#000000"), (1.0, "#ffffff")], sep.outputs["Z"])
+    moss_noise = nt.nodes.new("ShaderNodeTexNoise")
+    moss_noise.inputs["Scale"].default_value = 9.0
+    nt.links.new(mapping.outputs["Vector"], moss_noise.inputs["Vector"])
+    moss_col = _ramp(nt, [(0.0, "#26381a"), (1.0, "#56692c")], moss_noise.outputs["Fac"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(up.outputs["Color"], mix.inputs["Factor"])
+    nt.links.new(mul.outputs[2], mix.inputs[6])
+    nt.links.new(moss_col.outputs["Color"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.9
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.9
+    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def roughen(obj, amount=0.1, scale=2.5, seed=0, levels=2, simple=False, ridged=False, fine=0.35):
+    """Subdivides (smooth, or SIMPLE to stay blocky) and pushes every vertex in or out
+    along its normal by fractal noise: lumpy foliage, broken stone. Applied to the mesh."""
+    import mathutils.noise as mn
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    if levels > 0:
+        sub = obj.modifiers.new("Sub", "SUBSURF")
+        sub.levels = levels
+        sub.render_levels = levels
+        if simple:
+            sub.subdivision_type = "SIMPLE"
+        bpy.ops.object.modifier_apply(modifier=sub.name)
+    off = mathutils.Vector((seed * 3.7, seed * 1.9, seed * 5.3))
+    me = obj.data
+    me.calc_normals_split() if hasattr(me, "calc_normals_split") else None
+    for v in me.vertices:
+        p = v.co * scale + off
+        if ridged:
+            n = mn.ridged_multi_fractal(p, 1.0, 2.0, 4, 0.0, 1.5) * 0.5 - 0.5
+        else:
+            n = mn.fractal(p, 0.8, 2.0, 4)
+        n += fine * mn.noise(p * 4.0)
+        v.co = v.co + v.normal * (n * amount)
+    me.update()
+    return smooth(obj)

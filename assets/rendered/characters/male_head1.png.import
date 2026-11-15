@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/male_head1.png-1f873f7950975d078c82bb1196ad69
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.8
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

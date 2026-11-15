@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/shortsword.png-b3d5cdda7871837c304384ec73e83d
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.8
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

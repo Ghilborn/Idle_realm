@@ -111,3 +111,15 @@ Each milestone should end with something you can play-test. Tick items off as th
 - Balancing simulator ("simulate N hours"), more skills and biomes, pets/hirelings, sound and music, heroine sprites for female NPCs, Google Play release.
 - **Magery and travel** (idea): a Magery skill with Recall and Gate Travel. Runestones (blank runes bought from a mage shop, "marked" at a spot) let the hero recall home, to town, or to marked dungeon entrances and quarries; Gate opens a two-way portal. The world already supports teleporting the hero and routing through portals, so this slots in as new brain options ("recall home to unload", "recall to the marked mine") weighed against walking time.
 - **Skill cap decision (open):** every skill to 100%, or a total cap (e.g. 700%) with skills drifting down to make room, UO style. To decide later.
+
+## Milestone 12b — Play-test round 1 (from the first phone build)
+
+- [x] White bottom-left work lines while gathering ("Chopped 1 Logs.", "You fail to chop any useful wood.").
+- [x] The home town always sits on dry land; after time away the hero is found at home or in town, not frozen in place.
+- [x] Offline fights are rarer (finding a fair fight takes time) and the summary lists kills by monster type, their loot and any treasure.
+- [x] Named magic items (data/magic.json): fixed names with bonus rolls; placeholders Miner's Gloves, Woodsman's Axe, Vanquishing Longsword (+5% to their skill). Never sold or worn without the player's say-so (Bag tab: Equip / Sell / Take off). New gear slots: hands, head, feet, back, waist, ring, neck, wrist.
+- [x] Strength, Dexterity, Intelligence (data/stats.json): 80 at creation, raised by use, 100 each / 225 total. Health, carrying, damage, stamina, attack speed, mana.
+- [x] Gathering tools: no hatchet, no chopping; no pickaxe, no mining. Heroes without one fight (or beg) for the gold and buy it.
+- [x] Skunk Season Games splash, main menu, character list (one save and world per character), character creation with classes (Explorer, Fighter, Mage, Lumberjack, Miner, Carpenter, Blacksmith, Tailor) or Custom (3 skills, 50%), stats and personality preview.
+- [x] Status bars: health, stamina, mana, weight.
+- [ ] Sprites for the axe and mace (they borrow the shortsword and staff pictures for now); more named magic items; magic for Mages.

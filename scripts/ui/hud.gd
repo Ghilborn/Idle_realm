@@ -307,10 +307,9 @@ func _set_slider(key: String, value: float) -> void:
 
 
 ## Fills the Character tab.
-func show_character(hero_name: String, traits: Array[Dictionary]) -> void:
+func show_character(_hero_name: String, traits: Array[Dictionary]) -> void:
 	for c in _character_box.get_children():
 		c.queue_free()
-	_character_box.add_child(_label(hero_name, 30))
 	var sub := _label("Personality traits", 18)
 	sub.modulate = Color(1, 1, 1, 0.6)
 	_character_box.add_child(sub)

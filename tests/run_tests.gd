@@ -67,6 +67,7 @@ func _initialize() -> void:
 	_run("home: storage, faster rest, respawn; deeds bought and crafted", _test_home_life)
 	_run("saving: everything survives a save and load", _test_save_and_load)
 	_run("offline progress: half speed, normal skill pace, safe, summarised", _test_offline_progress)
+	_run("time away is played out for real: no phantom town runs, the hero really travels", _test_away_live)
 	_run("magic items: rare bonuses, named, the player decides", _test_magic_items)
 	_run("stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped", _test_stats)
 	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
@@ -1986,13 +1987,12 @@ func _test_offline_progress() -> void:
 	_check(float(none["sim_seconds"]) == 0.0 and is_equal_approx(hero.clock, clock_before), "no time, no progress")
 	var s := OfflineProgress.simulate(hero, 4.0 * 3600.0)
 	_check(is_equal_approx(float(s["sim_seconds"]), 2.0 * 3600.0), "offline runs at half speed")
-	_check(is_equal_approx(hero.clock - clock_before, 2.0 * 3600.0), "hero clock advances by the simulated time")
+	_check(absf(hero.clock - clock_before - 2.0 * 3600.0) < 1.0, "hero clock advances by the simulated time (%.2f)" % (hero.clock - clock_before))
 	_check(int((s["gathered"] as Dictionary).get("logs", 0)) > 100, "should chop plenty of logs: %s" % str(s["gathered"]))
 	_check(int(s["kills"]) == 0, "combat slider off: no fights")
 	_check(hero.skills.value("lumberjacking") > skill_before + 0.1, "lumberjacking should rise offline")
 	_check(hero.skills.value("lumberjacking") < 20.0, "skills follow the normal pace offline: %.1f" % hero.skills.value("lumberjacking"))
 	_check(int(s["town_runs"]) >= 1 and int(s["gold"]) > 0, "logs should be sold on town runs")
-	_check(not hero.bag.is_full(), "bag emptied at the end")
 	_check(hero.hp == hero.max_hp and int(hero.stats["deaths"]) == 0, "the hero can't die offline")
 	var lines := OfflineProgress.summary_lines(hero, s)
 	_check(lines[0].begins_with("Away for 4 h"), "summary first line: %s" % lines[0])
@@ -2001,7 +2001,7 @@ func _test_offline_progress() -> void:
 	hero.priorities["gather"] = 0.0
 	hero.priorities["combat"] = 100.0
 	hero.equipment["weapon"] = "greatsword:iron_ore"
-	var s2 := OfflineProgress.simulate(hero, 2.0 * 3600.0)
+	var s2 := OfflineProgress.simulate(hero, 6.0 * 3600.0)  # (no monsters here: the estimated part fights)
 	_check(int(s2["kills"]) > 0, "no monsters defeated by a fighter")
 	_check(int(hero.stats["deaths"]) == 0, "died offline")
 	# An explorer reveals real map.
@@ -2302,7 +2302,7 @@ func _test_work_life() -> void:
 	hero.skills.values["blacksmithing"] = 30.0
 	var at := hero.cell
 	var s := OfflineProgress.simulate(hero, 4 * 3600.0)
-	_check(hero.cell == at, "after time away the hero should be where they were, not at %s" % hero.cell)
+	_check(hero.world().is_walkable(hero.cell) and Vector2(hero.cell - at).length() < 2.0 * 3600.0 * hero.move_speed_tiles, "after time away the hero should be somewhere they could have walked to, not %s" % hero.cell)
 	var text := "\n".join(OfflineProgress.summary_lines(hero, s))
 	_check(text.contains("Smelted ore into") and text.contains("Trained Mining"), "away summary lacks detail:\n%s" % text)
 	world.free()
@@ -2411,3 +2411,43 @@ func _test_town_gates() -> void:
 			_check(through_gate, "seed %d: went %s without a gate" % [s, leg])
 			_check(t < 150.0, "seed %d: took %.0f s to get %s" % [s, t, leg])
 		world.free()
+
+
+func _test_away_live() -> void:
+	var g := WorldGenerator.new(777, _world_cfg, _town_cfg)
+	var cw := _combat_world(777, g.town.spawn_cell + Vector2i(110, 30), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	for k: String in hero.priorities:
+		hero.priorities[k] = 0.0
+	hero.priorities["explore"] = 100.0
+	var town := world.generator.town
+	_check(not town.clearing.has_point(hero.cell), "test hero should start out in the wilds")
+	# A short absence (a minute, so 30 s of play): no trip to town could fit in that.
+	hero.gold = 0
+	hero.bag.add("logs", 5)
+	var at := hero.cell
+	var t0 := Time.get_ticks_msec()
+	var s := OfflineProgress.simulate(hero, 60.0)
+	_check(int(s["town_runs"]) == 0, "a minute away can't include a town run (%d)" % int(s["town_runs"]))
+	var text := "\n".join(OfflineProgress.summary_lines(hero, s))
+	_check(not text.contains("sold") and not text.contains("Sold") and hero.bag.has("logs"), "nothing should be sold:\n%s" % text)
+	_check(Vector2(hero.cell - at).length() <= 30.0 * hero.move_speed_tiles * 1.5 + 2.0, "moved too far in 30 s: %s -> %s" % [at, hero.cell])
+	# Twenty minutes away (ten of play): the explorer really walks and reveals the map.
+	at = hero.cell
+	var tiles := int(hero.stats["tiles_explored"])
+	s = OfflineProgress.simulate(hero, 1200.0)
+	_check(Vector2(hero.cell - at).length() > 10.0, "the hero should have travelled while away: %s -> %s" % [at, hero.cell])
+	_check(int(hero.stats["tiles_explored"]) > tiles and int(s["tiles"]) > 0, "exploring while away should reveal the map")
+	# A full bag far from town: any town run in the summary really happened, so the hero
+	# walked to town (and the time it took was spent).
+	hero.priorities["explore"] = 0.0
+	hero.priorities["gather"] = 100.0
+	while not hero.bag.is_full():
+		hero.bag.add("logs", 20)
+	var visits := int(hero.stats["town_visits"])
+	s = OfflineProgress.simulate(hero, 3600.0)
+	_check(int(s["town_runs"]) == int(hero.stats["town_visits"]) - visits, "summary town runs should match real visits")
+	_check(int(s["town_runs"]) >= 1 and not hero.bag.is_full(), "a full bag should send the hero to town while away")
+	_check(Time.get_ticks_msec() - t0 < 60000, "catching up took %d ms" % (Time.get_ticks_msec() - t0))
+	world.free()

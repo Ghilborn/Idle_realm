@@ -4,10 +4,11 @@ extends Node2D
 
 var text := ""
 var color := Color.WHITE
+static var muted := false  # catching up on time away: nobody is watching
 
 
 static func spawn(parent: Node, at: Vector2, label: String, col: Color) -> void:
-	if parent == null or not parent.is_inside_tree():
+	if parent == null or not parent.is_inside_tree() or muted:
 		return
 	var f := FloatingText.new()
 	f.text = label

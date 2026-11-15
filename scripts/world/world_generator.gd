@@ -201,11 +201,27 @@ func _region_quarry(region: Vector2i) -> Dictionary:
 
 
 ## Returns the Tile type at a world cell.
+var _base_cache: Dictionary = {}  # cell -> generated tile (the land itself never changes)
+const BASE_CACHE_MAX := 400000
+
+
 func tile_at(cell: Vector2i) -> int:
 	if Dungeons.is_dungeon(cell):
 		return dungeons.tile_at(cell)
 	if not structures.is_empty() and structures.has(cell):
 		return int(structures[cell])
+	var cached: Variant = _base_cache.get(cell)
+	if cached != null:
+		return int(cached)
+	if _base_cache.size() >= BASE_CACHE_MAX:
+		_base_cache.clear()
+	var t := _base_tile(cell)
+	_base_cache[cell] = t
+	return t
+
+
+## The tile as generated, before anything built or mined away (see `structures`).
+func _base_tile(cell: Vector2i) -> int:
 	if town.contains(cell):
 		match town.kind_at(cell):
 			Town.Kind.ROAD, Town.Kind.PLAZA:

@@ -40,6 +40,7 @@ var _held_tool := ""
 ## What was made, sold, banked... since the last town stop began (or over the time
 ## away); see Ledger.
 var ledger: Dictionary = {}
+var away: Dictionary = {}  # while catching up live on time away: what happened (see OfflineProgress)
 var bank := Inventory.new()
 var house: House = null  # built from a deed (milestone 10)
 var plot_cache: Dictionary = {}  # deed id -> Rect2i chosen for it
@@ -550,6 +551,10 @@ func _swing() -> void:
 		var result := Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
 		bag.add(result["id"])
 		found[result["id"]] = int(found.get(result["id"], 0)) + 1
+		if not away.is_empty():
+			away["gathered"][result["id"]] = int(away["gathered"].get(result["id"], 0)) + 1
+			if result["rare"]:
+				(away["rares"] as Array).append(Inventory.item_name(result["id"]))
 		_session[result["id"]] = int(_session.get(result["id"], 0)) + 1
 		stats["resources_gathered"] += 1
 		stats["ore_mined" if kind == "mining" else "logs_chopped"] += 1
@@ -955,11 +960,19 @@ func _on_kill(target: Monster) -> void:
 		if not bag.is_full():
 			bag.add(id, int(loot["items"][id]))
 			picked.append(Inventory.item_name(id))
+			if not away.is_empty():
+				away["loot"][id] = int(away["loot"].get(id, 0)) + int(loot["items"][id])
 	var loot_text := "%d gold" % int(loot["gold"])
 	if not picked.is_empty():
 		loot_text += " and " + ", ".join(picked)
 	say("kill", {"monster": target.display_name, "loot": loot_text})
-	roll_magic_loot(MagicItems.drop_chance(float(target.def.get("hp", 30)), target.is_boss), "the " + target.display_name)
+	var magic := roll_magic_loot(MagicItems.drop_chance(float(target.def.get("hp", 30)), target.is_boss), "the " + target.display_name)
+	if not away.is_empty():
+		away["kills"] = int(away["kills"]) + 1
+		away["kills_by"][target.display_name] = int(away["kills_by"].get(target.display_name, 0)) + 1
+		away["kill_gold"] = int(away["kill_gold"]) + int(loot["gold"])
+		if magic != "":
+			(away["magic"] as Array).append("%s (%s)" % [Gear.name_of(magic), MagicItems.describe(Gear.props(magic))])
 	if target.is_boss:
 		_boss_beaten(target)
 	if target.kind == grudge_kind:
@@ -1564,6 +1577,8 @@ func _on_skill_used(id: String, seconds: float) -> void:
 ## Records a trade event (made, sold, smelted, banked...) in the ledger; see Ledger.
 func note(cat: String, item: String, n: int, gold: int = 0, verb: String = "") -> void:
 	Ledger.add(ledger, cat, item, n, gold, verb)
+	if not away.is_empty():
+		Ledger.add(away["ledger"], cat, item, n, gold, verb)  # stops reset the ledger; this keeps it all
 
 
 ## The tool in use for a kind of gathering ("pickaxe", a hatchet id), or "".

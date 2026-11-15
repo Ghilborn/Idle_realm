@@ -7,19 +7,33 @@ extends RefCounted
 ## follow the normal rules), exploring reveals real map along a wandering walk, and
 ## fights are resolved from the combat maths against monsters of the area. Town runs
 ## (selling, banking, crafting, deeds) happen when the bag fills and every couple of
-## hours. The hero cannot die offline: they only fight what they can beat.
+## hours, and cost the walk there and back. The last half hour (simulated) is not
+## estimated but played out for real by the hero itself, so they really travel, and
+## where they end up matches what the summary says. Statistical fights never kill.
+## A short absence is played out entirely.
 
 const RATE := 0.5
 const TICK := 30.0
 const MAX_TICKS := 6000  # longer absences use longer ticks
 const TOWN_RUN_EVERY := 7200.0  # simulated seconds
 const REVEAL_CAP := 60000  # most map cells revealed in one absence
-const WANDER_LIMIT := 140.0  # tiles from where the hero was
+const WANDER_LIMIT := 400.0  # tiles from where the hero was
 const SEARCH_SECONDS := 150.0  # time to find a fair fight, at average monster density
+const LIVE_SECONDS := 3600.0  # the last simulated hour is played out for real (the rest is estimated)
+const LIVE_STEP := 0.5
 
 
-## Simulates `real_seconds` away. Returns a summary (see `summary_lines`).
+## Simulates `real_seconds` away in one go. Returns a summary (see `summary_lines`).
 static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
+	var out := begin(hero, real_seconds)
+	live_run(hero, out, -1)
+	return finish(hero, out)
+
+
+## The game spreads the catching up over frames (with a progress screen):
+##   var out := begin(hero, away); while not live_run(hero, out, budget): await a frame;
+##   finish(hero, out). `begin` estimates everything before the last stretch.
+static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 	var sim := maxf(0.0, real_seconds) * RATE
 	var out := {
 		"real_seconds": real_seconds, "sim_seconds": sim, "kills": 0, "kills_by": {}, "loot": {}, "kill_gold": 0, "magic": [], "gathered": {}, "rares": [],
@@ -27,8 +41,11 @@ static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
 		"skills_before": hero.skills.values.duplicate(), "house_before": Housing.tier(hero),
 		"crafted_before": int(hero.stats.get("items_crafted", 0)),
 	}
+	out["live_total"] = 0.0
+	out["live_done"] = 0.0
+	out["tiles_before"] = int(hero.stats.get("tiles_explored", 0))
 	if sim < 1.0:
-		return _finish(hero, out)
+		return out
 	hero.skills.quiet = true  # the summary lists the gains instead of hundreds of pop-ups
 	hero.ledger = {}  # everything made, sold, smelted and banked while away
 	var rng := hero.rng()
@@ -40,8 +57,8 @@ static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
 	var revealed := 0
 	var kill_carry := 0.0
 	var swing_carry := 0.0
-	var left := sim
-	var tiles_before := int(hero.stats.get("tiles_explored", 0))
+	var live := minf(sim, LIVE_SECONDS)  # the last stretch is played out for real
+	var left := sim - live
 	while left > 0.0:
 		var dt := minf(tick, left)
 		left -= dt
@@ -64,14 +81,24 @@ static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
 				pass
 		if hero.bag.is_full() or since_town >= TOWN_RUN_EVERY or (Economy.can_buy_tool(hero) and since_town > 600.0):
 			_town_run(hero, out)
+			var trip := minf(left, _town_trip_seconds(hero))  # walking there and back takes time too
+			left -= trip
+			hero.clock += trip
 			since_town = 0.0
 			weights = _weights(hero)  # a new tool (or deed) changes what the hero can do
-	_town_run(hero, out)
-	out["tiles"] = int(hero.stats.get("tiles_explored", 0)) - tiles_before
-	out["ledger"] = hero.ledger.duplicate(true)
-	hero.ledger = {}
-	_carry_on(hero, out)
-	return _finish(hero, out)
+	if sim > live:
+		if walker != hero.cell and hero.world().is_walkable(walker):
+			hero.teleport(walker)  # wherever the wandering took them
+		_carry_on(hero)  # then a fresh decision for the stretch played out for real
+	out["ended"] = "carrying on where you left them"
+	out["live_total"] = live
+	_live_start(hero, out)
+	return out
+
+
+## How far through the catching up (0..1), for the progress screen.
+static func progress(out: Dictionary) -> float:
+	return 1.0 if float(out["live_total"]) <= 0.0 else float(out["live_done"]) / float(out["live_total"])
 
 
 ## Share of time per activity, from the sliders and personality (like the brain).
@@ -244,7 +271,8 @@ static func _town_run(hero: Hero, out: Dictionary) -> void:
 static func _finish(hero: Hero, out: Dictionary) -> Dictionary:
 	hero.skills.quiet = false
 	hero.fatigue = 0.0
-	hero.hp = hero.max_hp
+	if not hero.is_ghost:
+		hero.hp = hero.max_hp
 	hero._stats_updated()
 	var gains: Array[Dictionary] = []
 	var before: Dictionary = out["skills_before"]
@@ -331,10 +359,74 @@ static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
 ## The hero carries on from where you left them: town runs while away are accounted for,
 ## but they are found back at their own spot, picking up where they were (unless that
 ## spot is no longer safe to stand on).
-static func _carry_on(hero: Hero, out: Dictionary) -> void:
+static func _carry_on(hero: Hero) -> void:
 	hero.plan = {}
 	var spot := hero.cell
 	if not hero.world().is_walkable(spot):
 		spot = hero.nearest_walkable(spot, 6)
-		hero.teleport(spot)
-	out["ended"] = "carrying on where you left them"
+	hero.teleport(spot)
+	hero.rest(0.1)
+
+
+## How long a trip to the bank and back takes from where the hero is (walking speed,
+## with some allowance for winding roads and the town gate).
+static func _town_trip_seconds(hero: Hero) -> float:
+	if hero.in_dungeon():
+		return 600.0
+	var bank := hero.brain._bank_spot()
+	return Vector2(bank - hero.cell).length() * 1.3 * 2.0 / maxf(0.5, hero.move_speed_tiles) + 60.0
+
+
+## The last stretch is played out for real: the hero thinks, walks, works, fights and
+## goes to town exactly as when you watch (with the monsters nearby moving too), so
+## where they end up and what the summary says always match. The map is updated as
+## they go; nothing is drawn until the end.
+static func _live_start(hero: Hero, out: Dictionary) -> void:
+	out["visits_before"] = int(hero.stats.get("town_visits", 0))
+	hero.away = {"gathered": {}, "rares": [], "kills": 0, "kills_by": {}, "loot": {}, "kill_gold": 0,
+		"magic": [], "ledger": hero.ledger.duplicate(true)}
+	FloatingText.muted = true
+	hero.world().start_catch_up()
+
+
+## Plays out more of the last stretch, for at most `budget_usec` (negative: all of it).
+## Returns true when it's all played out.
+static func live_run(hero: Hero, out: Dictionary, budget_usec: int) -> bool:
+	var t0 := Time.get_ticks_usec()
+	while float(out["live_done"]) < float(out["live_total"]) and not hero.boss_pending():
+		hero.step(LIVE_STEP)
+		if hero.spawner != null:
+			hero.spawner._process(LIVE_STEP)  # monsters come and go, roam and fight back
+			for m in hero.spawner.monsters_near(hero.cell, 16.0):  # far-off ones would only idle
+				m.step(LIVE_STEP)
+		out["live_done"] = float(out["live_done"]) + LIVE_STEP
+		if budget_usec >= 0 and Time.get_ticks_usec() - t0 >= budget_usec:
+			return false
+	return true
+
+
+## Wraps up: draws the world where the hero is now and completes the summary.
+static func finish(hero: Hero, out: Dictionary) -> Dictionary:
+	if not hero.away.is_empty():
+		FloatingText.muted = false
+		hero.world().finish_catch_up(hero.cell)
+		var a := hero.away
+		hero.away = {}
+		hero.ledger = a["ledger"]
+		for key in ["gathered", "loot", "kills_by"]:
+			var into: Dictionary = out[key]
+			for id: String in a[key]:
+				into[id] = int(into.get(id, 0)) + int(a[key][id])
+		for key in ["kills", "kill_gold"]:
+			out[key] = int(out[key]) + int(a[key])
+		(out["rares"] as Array).append_array(a["rares"])
+		(out["magic"] as Array).append_array(a["magic"])
+		out["town_runs"] = int(out["town_runs"]) + int(hero.stats.get("town_visits", 0)) - int(out["visits_before"])
+		# Time not played out (a boss stopped play) still passes.
+		hero.clock += maxf(0.0, float(out["live_total"]) - float(out["live_done"]))
+	out["tiles"] = int(hero.stats.get("tiles_explored", 0)) - int(out["tiles_before"])
+	out["ledger"] = hero.ledger.duplicate(true)
+	hero.ledger = {}
+	for k in ["live_total", "live_done", "tiles_before", "visits_before"]:
+		out.erase(k)
+	return _finish(hero, out)

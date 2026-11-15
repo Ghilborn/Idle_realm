@@ -276,6 +276,8 @@ func _start_cell() -> Vector2i:
 
 func _on_hero_cell_changed(cell: Vector2i) -> void:
 	world.on_hero_moved(cell, hero.reveal_radius())
+	if world.catching_up:
+		return
 	Building.note_hero_cell(get_tree(), cell)  # cut away the building the hero is inside
 	_update_info()
 
@@ -482,6 +484,8 @@ func _demo_house(kind: String) -> void:
 
 const AUTOSAVE_SECONDS := 60.0
 const MIN_AWAY_SECONDS := 60.0  # shorter absences aren't worth a summary
+const CATCH_UP_FRAME_USEC := 30000  # catching up on time away: work per frame
+var _catching_up := false
 
 var _save_enabled := false
 var _save_path := SaveGame.PATH
@@ -501,7 +505,7 @@ func _has_dev_args() -> bool:
 
 
 func save_game() -> void:
-	if not _save_enabled or hero == null:
+	if not _save_enabled or hero == null or _catching_up:
 		return
 	SaveGame.write(SaveGame.capture(world, hero, _now()), _save_path)
 
@@ -524,7 +528,23 @@ func _catch_up(away: float, boss: Dictionary) -> void:
 			away = 0.0
 	if away < MIN_AWAY_SECONDS:
 		return
-	var summary := OfflineProgress.simulate(hero, away)
+	if _catching_up:
+		return
+	_catching_up = true
+	# Play the time away out over a few frames behind a progress screen; the world
+	# doesn't tick on its own meanwhile (the catching up moves the hero and monsters).
+	var out := OfflineProgress.begin(hero, away)
+	world.process_mode = Node.PROCESS_MODE_DISABLED
+	spawner.process_mode = Node.PROCESS_MODE_DISABLED
+	hud.show_catch_up(0.0)
+	while not OfflineProgress.live_run(hero, out, CATCH_UP_FRAME_USEC):
+		hud.show_catch_up(OfflineProgress.progress(out))
+		await get_tree().process_frame
+	world.process_mode = Node.PROCESS_MODE_INHERIT
+	spawner.process_mode = Node.PROCESS_MODE_INHERIT
+	hud.hide_catch_up()
+	_catching_up = false
+	var summary := OfflineProgress.finish(hero, out)
 	var lines := OfflineProgress.summary_lines(hero, summary)
 	hero.say("while_away", {"time": OfflineProgress.duration_text(away), "summary": lines[0]})
 	print("Idle Realm: while you were away — ", " | ".join(lines))

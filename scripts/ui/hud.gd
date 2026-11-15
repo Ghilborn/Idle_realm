@@ -967,6 +967,42 @@ static func _circle_texture(diameter: int, color: Color) -> Texture2D:
 
 var _away_panel: PanelContainer
 var _away_lines: VBoxContainer
+var _catch_up_panel: PanelContainer
+var _catch_up_bar: ProgressBar
+
+
+## A full-screen "catching up" screen while time away is played out (0..1 done).
+func show_catch_up(done: float) -> void:
+	if _catch_up_panel == null:
+		_catch_up_panel = PanelContainer.new()
+		_catch_up_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_catch_up_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+		_catch_up_panel.add_theme_stylebox_override("panel", _box(Color(0.06, 0.05, 0.04, 1.0)))
+		var col := VBoxContainer.new()
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override("separation", 18)
+		_catch_up_panel.add_child(col)
+		var title := _label("While you were away…", 34)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.modulate = Color("f0d68a")
+		col.add_child(title)
+		var sub := _label("Your hero carried on adventuring. Catching up…", 22)
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(sub)
+		_catch_up_bar = ProgressBar.new()
+		_catch_up_bar.custom_minimum_size = Vector2(0, 28)
+		_catch_up_bar.max_value = 1.0
+		_catch_up_bar.step = 0.0
+		col.add_child(_catch_up_bar)
+		add_child(_catch_up_panel)
+	_catch_up_panel.visible = true
+	_catch_up_bar.value = done
+
+
+func hide_catch_up() -> void:
+	if _catch_up_panel != null:
+		_catch_up_panel.visible = false
 
 
 ## Shows what happened while the game was closed. The first line is the time away.

@@ -86,6 +86,37 @@ func cell_to_chunk(cell: Vector2i) -> Vector2i:
 
 
 ## Called whenever the hero enters a new cell: reveal around them and stream chunks.
+var catching_up := false  # time away being played out: chunks and map knowledge only, nothing drawn
+var _undrawn: Dictionary = {}  # chunks loaded while catching up (never drawn)
+var _full_radius := 3
+
+
+## Time away being played out: keep only the hero's surroundings, as bare chunk ids
+## (so monsters spawn there) with no tiles cached and nothing drawn.
+func start_catch_up() -> void:
+	catching_up = true
+	_full_radius = load_radius_chunks
+	load_radius_chunks = 1  # only the hero's surroundings: monsters, and nothing to show
+
+
+## Back from time away: load and draw everything around the hero as it now stands.
+func finish_catch_up(at: Vector2i) -> void:
+	catching_up = false
+	load_radius_chunks = _full_radius
+	for chunk: Vector2i in _undrawn:
+		_loaded.erase(chunk)  # bare: load properly below
+	_undrawn.clear()
+	var kept: Array = _loaded.keys()
+	update_around(at)
+	for chunk: Vector2i in kept:
+		if not _loaded.has(chunk):
+			continue
+		var origin := chunk * chunk_size
+		for y in chunk_size:
+			for x in chunk_size:
+				_draw_cell(origin + Vector2i(x, y))
+
+
 func on_hero_moved(cell: Vector2i, reveal_radius: int) -> void:
 	update_around(cell)
 	reveal(cell, reveal_radius)
@@ -239,6 +270,11 @@ func is_walkable(cell: Vector2i) -> bool:
 
 
 func _load_chunk(chunk: Vector2i) -> void:
+	if catching_up:
+		_loaded[chunk] = PackedByteArray()  # tile_cached falls back to the generator
+		_undrawn[chunk] = true
+		chunk_loaded.emit(chunk)
+		return
 	var origin := chunk * chunk_size
 	var tiles := PackedByteArray()
 	tiles.resize(chunk_size * chunk_size)
@@ -253,6 +289,11 @@ func _load_chunk(chunk: Vector2i) -> void:
 
 
 func _unload_chunk(chunk: Vector2i) -> void:
+	if _undrawn.has(chunk):
+		_undrawn.erase(chunk)
+		_loaded.erase(chunk)
+		chunk_unloaded.emit(chunk)
+		return
 	var origin := chunk * chunk_size
 	for y in chunk_size:
 		for x in chunk_size:
@@ -268,6 +309,8 @@ func _unload_chunk(chunk: Vector2i) -> void:
 ## Draws one cell according to its exploration state:
 ## explored -> ground + object; fog edge -> ground + fog; hidden -> nothing.
 func _draw_cell(cell: Vector2i) -> void:
+	if catching_up:
+		return
 	if not _loaded.has(cell_to_chunk(cell)):
 		return
 	if Dungeons.is_dungeon(cell) and tile_cached(cell) == WorldGenerator.Tile.VOID:

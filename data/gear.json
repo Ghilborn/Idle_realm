@@ -8,8 +8,8 @@
 		"staff": { "name": "Staff", "value": 12, "weight": 3, "layer": "staff", "family": "wood" },
 		"greatstaff": { "name": "Greatstaff", "value": 24, "weight": 5, "layer": "greatstaff", "family": "wood" },
 		"longbow": { "name": "Longbow", "value": 26, "weight": 3, "layer": "longbow", "family": "wood" },
-		"hatchet": { "name": "Hatchet", "value": 15, "weight": 4, "layer": "shortsword", "family": "metal", "_layer": "no axe sprite yet; shows as a shortsword" },
-		"mace": { "name": "Mace", "value": 20, "weight": 5, "layer": "staff", "family": "metal", "_layer": "no mace sprite yet; shows as a staff" }
+		"hatchet": { "name": "Hatchet", "value": 15, "weight": 4, "layer": "hatchet", "family": "metal" },
+		"mace": { "name": "Mace", "value": 20, "weight": 5, "layer": "mace", "family": "metal" }
 	},
 	"armors": {
 		"cloth_armor": { "name": "Robe", "armor": 1, "value": 12, "weight": 3, "layer": "clothes", "family": "cloth" },

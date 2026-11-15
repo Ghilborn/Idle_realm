@@ -62,7 +62,7 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 		var prop := PropArt.new()
 		prop.dungeons = world.generator.dungeons
 		prop.setup(world, w["cell"], w["kind"])
-		prop.visible = world.exploration.is_explored(w["cell"])
+		prop.visible = world.is_shown(w["cell"])
 		world.add_child(prop)
 		nodes.append(prop)
 	_dungeon_nodes[chunk] = nodes
@@ -88,13 +88,13 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 	for pr: Dictionary in p["props"]:
 		var prop := PropArt.new()
 		prop.setup(world, pr["cell"], pr["kind"])
-		prop.visible = world.exploration.is_explored(pr["cell"])
+		prop.visible = world.is_shown(pr["cell"])
 		world.add_child(prop)
 		nodes.append(prop)
 	for b: Dictionary in p["buildings"]:
 		var node := Building.new()
 		node.setup(world, b)
-		node.visible = world.exploration.is_explored(b["door_front"])
+		node.visible = world.is_shown(b["door_front"])
 		node.set_meta("cell", b["door_front"])
 		world.add_child(node)
 		nodes.append(node)

@@ -1,8 +1,9 @@
 class_name WorldMap
 extends Node2D
 ## Draws the procedural world in an isometric view, in chunks that load around a
-## focus cell (the hero) and unload when far away. Only explored cells are drawn;
-## unexplored cells bordering explored land get a dark fog overlay, the rest stay black.
+## focus cell (the hero) and unload when far away. With reveal_all (the default) every
+## loaded cell is drawn; otherwise only explored cells are, unexplored cells bordering
+## explored land get a dark fog overlay and the rest stay black.
 ##
 ## Children:
 ##  - Ground  (TileMapLayer, drawn underneath everything)
@@ -29,8 +30,12 @@ var chunk_size := 16
 var load_radius_chunks := 3
 var ground: TileMapLayer
 var fog: TileMapLayer
+var blends: Array[TileMapLayer] = []
 var objects: TileMapLayer
 var tile_set: TileSet
+## Draw all loaded terrain, not only explored cells (no black or fog around the hero).
+## Exploring still reveals the Map tab and the minimap.
+var reveal_all := true
 
 var _loaded: Dictionary = {}  # Vector2i chunk -> PackedByteArray of tile types
 ## Shared by trees, rocks, buildings and props: the circle of transparency around the hero.
@@ -46,7 +51,10 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	tile_set = TerrainArt.build_tile_set()
 	y_sort_enabled = true
 
+	GroundBlend.reset(tile_set)
 	ground = _layer("Ground", -2, false)
+	# Soft edges between kinds of ground, drawn just above it (same z, later in the tree).
+	blends = [_layer("BlendA", -2, false), _layer("BlendB", -2, false)]
 	fog = _layer("Fog", -1, false)
 	objects = _layer("Objects", 0, true)
 	if see_through == null:
@@ -129,6 +137,13 @@ func _refresh_rect(rect: Rect2i) -> void:
 				tiles[posmod(cell.y, chunk_size) * chunk_size + posmod(cell.x, chunk_size)] = generator.tile_at(cell)
 				_loaded[chunk] = tiles
 			_draw_cell(cell)
+	# Neighbours' soft edges depend on these cells too.
+	var ring := rect.grow(1)
+	for y in range(ring.position.y, ring.end.y):
+		for x in range(ring.position.x, ring.end.x):
+			var cell := Vector2i(x, y)
+			if not rect.has_point(cell) and ground.get_cell_source_id(cell) != -1:
+				_draw_blend(cell)
 
 
 ## Reveals every cell in `rect` (e.g. the home town) and redraws what changed.
@@ -146,6 +161,8 @@ func reveal(center: Vector2i, radius: int) -> Array[Vector2i]:
 func _redraw_revealed(fresh: Array[Vector2i]) -> void:
 	if not fresh.is_empty():
 		cells_revealed.emit(fresh)
+	if reveal_all:
+		return  # already drawn
 	for cell in fresh:
 		_draw_cell(cell)
 		for d in NEIGHBOURS:
@@ -180,6 +197,12 @@ func is_chunk_loaded(chunk: Vector2i) -> bool:
 
 func loaded_chunk_count() -> int:
 	return _loaded.size()
+
+
+## True if the cell (and what stands on it) is drawn on screen: everything loaded when
+## reveal_all is on, else only explored land. Exploration still drives the Map tab.
+func is_shown(cell: Vector2i) -> bool:
+	return reveal_all or exploration.is_explored(cell)
 
 
 ## True if this unexplored cell touches explored land (so it shows as fogged edge).
@@ -225,6 +248,7 @@ func _unload_chunk(chunk: Vector2i) -> void:
 		for x in chunk_size:
 			var cell := origin + Vector2i(x, y)
 			ground.erase_cell(cell)
+			_clear_blend(cell)
 			fog.erase_cell(cell)
 			objects.erase_cell(cell)
 	_loaded.erase(chunk)
@@ -239,12 +263,14 @@ func _draw_cell(cell: Vector2i) -> void:
 	if Dungeons.is_dungeon(cell) and tile_cached(cell) == WorldGenerator.Tile.VOID:
 		# Solid rock beyond a dungeon's walls: leave it black.
 		ground.erase_cell(cell)
+		_clear_blend(cell)
 		fog.erase_cell(cell)
 		objects.erase_cell(cell)
 		return
-	if exploration.is_explored(cell):
+	if is_shown(cell):
 		var tile := tile_cached(cell)
 		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+		_draw_blend(cell)
 		fog.erase_cell(cell)
 		var obj := TerrainArt.object_tile(generator, cell, tile)
 		if obj != TerrainArt.NONE:
@@ -254,9 +280,32 @@ func _draw_cell(cell: Vector2i) -> void:
 	elif is_fog_edge(cell):
 		var tile := tile_cached(cell)
 		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+		_draw_blend(cell)
 		fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
 		objects.erase_cell(cell)
 	else:
 		ground.erase_cell(cell)
+		_clear_blend(cell)
 		fog.erase_cell(cell)
 		objects.erase_cell(cell)
+
+
+## Draws the soft fringes of neighbouring higher-priority ground over a cell.
+func _draw_blend(cell: Vector2i) -> void:
+	var own := TerrainArt.ground_kind(generator, cell, tile_cached(cell))
+	var around: Array[int] = []
+	if own != GroundBlend.NONE and not Dungeons.is_dungeon(cell):
+		for d in GroundBlend.DIRS:
+			var n := cell + d
+			around.append(TerrainArt.ground_kind(generator, n, tile_cached(n)))
+	var list: Array = GroundBlend.fringes(own, around) if around.size() == 8 else []
+	for i in blends.size():
+		if i < list.size():
+			blends[i].set_cell(cell, GroundBlend.source_for(int(list[i][0]), int(list[i][1])), Vector2i.ZERO)
+		else:
+			blends[i].erase_cell(cell)
+
+
+func _clear_blend(cell: Vector2i) -> void:
+	for layer in blends:
+		layer.erase_cell(cell)

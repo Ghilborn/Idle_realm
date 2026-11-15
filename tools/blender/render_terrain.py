@@ -20,12 +20,13 @@ import common as C  # noqa: E402
 CELL = 64
 ATLAS_W = 1280  # 20 cells: the old sheet's 10 columns plus 10 for roomy trees
 ATLAS_H = 1024
+SS = 2  # supersampling: render twice as large, then shrink (crisper fine detail)
 
 
 # --- Ground tiles: seamless (periodic) texture + interior-only details -----------------
 
 def _periodic_ground(name, colors, scale, seed, decal_colors=None, decal_density=0.0, roughness=0.9,
-                     specular=0.15, bump=0.25):
+                     specular=0.15, bump=0.25, clumps=0.0, clump_strength=0.8, decal_share=0.3):
     mat, nt, bsdf = C._nodes(name)
     tex = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
@@ -69,45 +70,81 @@ def _periodic_ground(name, colors, scale, seed, decal_colors=None, decal_density
     nt.links.new(noises[1].outputs["Fac"], mix.inputs["B"])
     ramp = C._ramp(nt, colors, mix.outputs["Result"])
     color_out = ramp.outputs["Color"]
+    height = mix.outputs["Result"]
+    w_in = math_node("SINE", v)
+
+    def vor4(scale_, offset, feature="F1"):
+        n = nt.nodes.new("ShaderNodeTexVoronoi")
+        n.voronoi_dimensions = "4D"
+        n.feature = feature
+        n.inputs["Scale"].default_value = scale_
+        nt.links.new(comb.outputs["Vector"], n.inputs["Vector"])
+        nt.links.new(math_node("ADD", w_in, value=offset), n.inputs["W"])
+        return n
+
+    if clumps > 0:
+        # Clumps / tufts: small cells, each a little lighter or darker, shaded toward the
+        # gaps, so the ground reads as many tufts or grains rather than a smooth wash.
+        cl = vor4(clumps, seed * 1.7)
+        csep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(cl.outputs["Color"], csep.inputs["Color"])
+        shade = C._ramp(nt, [(0.0, "#6e6e6e"), (0.45, "#c4c4c4"), (1.0, "#ffffff")], csep.outputs[0])
+        rim = C._ramp(nt, [(0.0, "#ffffff"), (0.5, "#d8d8d8"), (1.0, "#585858")], cl.outputs["Distance"])
+        for factor_src in (shade, rim):
+            mul = nt.nodes.new("ShaderNodeMix")
+            mul.data_type = "RGBA"
+            mul.blend_type = "MULTIPLY"
+            mul.inputs["Factor"].default_value = clump_strength
+            nt.links.new(color_out, mul.inputs[6])
+            nt.links.new(factor_src.outputs["Color"], mul.inputs[7])
+            color_out = mul.outputs[2]
+        inv = math_node("SUBTRACT", 1.0, cl.outputs["Distance"])
+        hmix = nt.nodes.new("ShaderNodeMix")
+        hmix.data_type = "FLOAT"
+        hmix.inputs["Factor"].default_value = 0.5
+        nt.links.new(height, hmix.inputs["A"])
+        nt.links.new(inv, hmix.inputs["B"])
+        height = hmix.outputs["Result"]
     if decal_colors:
-        # Details (clumps, flowers, pebbles) only in the middle of the tile, per variant.
-        vor = nt.nodes.new("ShaderNodeTexVoronoi")
-        vor.inputs["Scale"].default_value = 9.0
-        mapping = nt.nodes.new("ShaderNodeMapping")
-        mapping.inputs["Location"].default_value = (seed * 5.17, seed * 2.73, 0.0)
-        nt.links.new(tex.outputs["Object"], mapping.inputs["Vector"])
-        nt.links.new(mapping.outputs["Vector"], vor.inputs["Vector"])
-        spot = math_node("LESS_THAN", vor.outputs["Distance"], value=decal_density)
-        ax = math_node("ABSOLUTE", sep.outputs["X"])
-        ay = math_node("ABSOLUTE", sep.outputs["Y"])
-        edge = math_node("MAXIMUM", ax, ay)
-        inner = math_node("LESS_THAN", edge, value=0.36)
-        mask = math_node("MULTIPLY", spot, inner)
-        dramp = C._ramp(nt, decal_colors, vor.outputs["Color"])
+        # Specks (flowers, pebbles, dry stalks) in a few cells of a periodic Voronoi, so they
+        # can sit anywhere, edges included, and still tile seamlessly.
+        dv = vor4(13.0, seed * 3.1 + 11.0)
+        dsep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(dv.outputs["Color"], dsep.inputs["Color"])
+        spot = math_node("LESS_THAN", dv.outputs["Distance"], value=decal_density)
+        chosen = math_node("GREATER_THAN", dsep.outputs[1], value=1.0 - decal_share)
+        mask = math_node("MULTIPLY", spot, chosen)
+        dramp = C._ramp(nt, decal_colors, dsep.outputs[2])
         mix2 = nt.nodes.new("ShaderNodeMix")
         mix2.data_type = "RGBA"
         nt.links.new(mask, mix2.inputs["Factor"])
         nt.links.new(color_out, mix2.inputs[6])
         nt.links.new(dramp.outputs["Color"], mix2.inputs[7])
         color_out = mix2.outputs[2]
+        hm = math_node("ADD", height, b=math_node("MULTIPLY", mask, value=0.6))
+        height = hm
     nt.links.new(color_out, bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = roughness
     if "Specular IOR Level" in bsdf.inputs:
         bsdf.inputs["Specular IOR Level"].default_value = specular
     b = nt.nodes.new("ShaderNodeBump")
     b.inputs["Strength"].default_value = bump
-    nt.links.new(mix.outputs["Result"], b.inputs["Height"])
+    b.inputs["Distance"].default_value = 0.03
+    nt.links.new(height, b.inputs["Height"])
     nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
 
 GROUNDS = {
-    "grass": dict(colors=[(0.0, "#1f331a"), (0.3, "#344f23"), (0.55, "#4c6a2d"), (0.8, "#67803a"), (1.0, "#8a8f48")], scale=4.2, bump=1.1,
-                  decal_colors=[(0.0, "#22361a"), (0.5, "#2e4620"), (0.85, "#7a8a3e"), (1.0, "#c8b860")], decal_density=0.16),
-    "wet_grass": dict(colors=[(0.0, "#1e2e18"), (0.4, "#2c3d22"), (0.7, "#3c4a2c"), (1.0, "#4f5434")], scale=2.8, bump=0.5,
-                      decal_colors=[(0.0, "#3a3426"), (1.0, "#2a3a2e")], decal_density=0.14),
-    "dirt": dict(colors=[(0.0, "#2f271e"), (0.4, "#433829"), (0.7, "#584a37"), (1.0, "#6e604a")], scale=3.6, bump=0.6,
-                 decal_colors=[(0.0, "#8c8476"), (1.0, "#5d5850")], decal_density=0.07),
+    "grass": dict(colors=[(0.0, "#26391c"), (0.3, "#3d5a26"), (0.55, "#557532"), (0.8, "#728a3e"), (1.0, "#99994c")], scale=4.2, bump=1.2,
+                  clumps=15.0, clump_strength=0.9, decal_share=0.3,
+                  decal_colors=[(0.0, "#d8c860"), (0.3, "#e8e0c8"), (0.55, "#a8a090"), (0.75, "#9a6ab0"), (1.0, "#c84a3a")], decal_density=0.13),
+    "wet_grass": dict(colors=[(0.0, "#1e2e18"), (0.4, "#2c3d22"), (0.7, "#3c4a2c"), (1.0, "#4f5434")], scale=2.8, bump=0.6,
+                      clumps=13.0, clump_strength=0.75, decal_share=0.35,
+                      decal_colors=[(0.0, "#3a3426"), (0.6, "#2a3a2e"), (1.0, "#5a6a3a")], decal_density=0.14),
+    "dirt": dict(colors=[(0.0, "#2f271e"), (0.4, "#433829"), (0.7, "#584a37"), (1.0, "#6e604a")], scale=3.6, bump=0.8,
+                 clumps=16.0, clump_strength=0.6, decal_share=0.35,
+                 decal_colors=[(0.0, "#8c8476"), (0.5, "#6d675c"), (1.0, "#5d5850")], decal_density=0.1),
     "water": dict(colors=[(0.0, "#13283a"), (0.45, "#1c3a52"), (0.75, "#28506b"), (1.0, "#3a6c88")], scale=2.2,
                   roughness=0.12, specular=0.6, bump=0.12),
 }
@@ -196,13 +233,26 @@ def build_ground(kind, seed):
 # --- Trees -----------------------------------------------------------------------------
 
 def _bark(seed):
-    return C.noise_material(f"bark{seed}", [(0.0, "#2a1d12"), (0.5, "#3d2b1b"), (1.0, "#5a4430")],
-                            scale=4.0, fine_scale=30.0, bump=0.6, seed=seed)
+    return C.bark_material(f"bark{seed}", seed=seed)
 
 
-def _leaves(seed, palette):
-    return C.noise_material(f"leaf{seed}", palette, scale=3.5, fine_scale=18.0, bump=0.8, seed=seed,
-                            roughness=0.75, coords="Object")
+def _leaves(seed, palette, cluster_scale=26.0):
+    return C.leaf_material(f"leaf{seed}", palette, seed=seed, cluster_scale=cluster_scale)
+
+
+def _knobbly(center, rad, seed, mat, count):
+    """Smaller leaf clumps poking out of a canopy blob, so its outline breaks into many
+    rounded bunches instead of one smooth lump."""
+    r = C.rng(seed)
+    for k in range(count):
+        z = r.uniform(-0.3, 1.0)
+        a = r.uniform(0, math.tau)
+        s = math.sqrt(max(0.0, 1.0 - z * z))
+        p = (center[0] + math.cos(a) * s * rad * 0.85, center[1] + math.sin(a) * s * rad * 0.85, center[2] + z * rad * 0.8)
+        cr = rad * r.uniform(0.28, 0.42)
+        obj = C.ico(cr, p, subdiv=2)
+        C.roughen(obj, amount=cr * 0.35, scale=3.0 / cr, seed=seed * 31 + k, levels=1, fine=0.5)
+        C.assign(obj, mat)
 
 
 LEAF_GREEN = [(0.0, "#1c3014"), (0.3, "#2d4b1c"), (0.65, "#46682a"), (1.0, "#6e8a3a")]
@@ -214,14 +264,22 @@ def build_pine(seed, height=2.4, width=0.62):
     bark = _bark(seed)
     leaves = _leaves(seed, PINE_GREEN)
     C.assign(C.cylinder(0.08, height * 0.4, (0, 0, height * 0.2)), bark)
-    layers = 7
+    layers = 10
     for i in range(layers):
         t = i / (layers - 1)
-        rad = width * (1.0 - t * 0.82) * r.uniform(0.92, 1.08)
-        z = height * (0.16 + t * 0.7)
-        # Each tier is a short, wide, drooping skirt of boughs so the layers read clearly.
-        obj = C.cone(rad, rad * 0.15, height * 0.17, (r.uniform(-0.03, 0.03), r.uniform(-0.03, 0.03), z), verts=18)
-        C.roughen(obj, amount=rad * 0.22, scale=5.0 / max(rad, 0.1), seed=seed * 10 + i, levels=2, fine=0.6)
+        rad = width * (1.0 - t * 0.85) * r.uniform(0.92, 1.08)
+        z = height * (0.16 + t * 0.72)
+        # Each tier is a short, wide, drooping skirt of boughs so the layers read clearly;
+        # a star-shaped cone (alternate rim points pulled in) gives separate bough tips.
+        obj = C.cone(rad, rad * 0.12, height * 0.13, (r.uniform(-0.03, 0.03), r.uniform(-0.03, 0.03), z), verts=16)
+        for v in obj.data.vertices:
+            if v.co.z < 0 and abs(v.co.length) > rad * 0.5:
+                ang = math.atan2(v.co.y, v.co.x)
+                k = 0.72 + 0.28 * abs(math.cos(ang * 4))
+                v.co.x *= k
+                v.co.y *= k
+                v.co.z -= rad * 0.12 * (1.0 - k) * 3
+        C.roughen(obj, amount=rad * 0.2, scale=6.0 / max(rad, 0.1), seed=seed * 10 + i, levels=2, fine=0.7)
         C.assign(obj, leaves)
 
 
@@ -239,15 +297,21 @@ def build_leafy(seed, height=2.2, spread=0.55, blobs=9, trunk=0.09):
         d = r.uniform(0.0, spread)
         z = top + r.uniform(0.1, height - top) * 0.75
         rad = r.uniform(0.28, 0.45) * (spread / 0.55)
-        obj = C.ico(rad, (math.cos(a) * d, math.sin(a) * d, z), subdiv=2)
+        at = (math.cos(a) * d, math.sin(a) * d, z)
+        obj = C.ico(rad, at, subdiv=2)
         C.roughen(obj, amount=rad * 0.42, scale=2.6 / rad, seed=seed * 20 + i, levels=2, fine=0.45)
         C.assign(obj, leaves)
+        _knobbly(at, rad, seed * 50 + i, leaves, 7)
+    # A few limbs showing through gaps in the canopy.
+    for i in range(4):
+        a = r.uniform(0, math.tau)
+        C.branch((0, 0, top * 0.95), (math.cos(a) * spread * 0.85, math.sin(a) * spread * 0.85, top + (height - top) * 0.35),
+                 trunk * 0.45, trunk * 0.15, bark)
 
 
 def build_dead(seed, height=2.4, spread=0.6, trunk=0.1):
     r = C.rng(seed)
-    bark = C.noise_material(f"deadbark{seed}", [(0.0, "#2c2621"), (0.5, "#463d34"), (1.0, "#6a5f52")],
-                            scale=4.0, fine_scale=26.0, bump=0.7, seed=seed)
+    bark = C.bark_material(f"deadbark{seed}", ("#221d19", "#3a332c", "#55493e", "#76695a"), seed=seed)
     C.assign(C.cylinder(trunk, height * 0.75, (0, 0, height * 0.375)), bark)
 
     def grow(start, direction, length, radius, depth):
@@ -492,14 +556,14 @@ def main():
             continue
         C.reset()
         w, h = size[0] * CELL, size[1] * CELL
-        C.camera(w, h, base_from_bottom=16)
+        C.camera(w, h, base_from_bottom=16, ss=SS)
         C.lights()
         if shadow:
             C.shadow_catcher()
         fn()
         path = os.path.join(work, f"{name}.png")
         C.render(path)
-        px = fade_shadow_edges(load_rgba(path))
+        px = fade_shadow_edges(C.downsample(load_rgba(path), SS))
         x0, y0 = cell[0] * CELL, cell[1] * CELL
         atlas[y0:y0 + h, x0:x0 + w] = px[:h, :w]
         print(f"rendered {name} -> cell {cell}", flush=True)

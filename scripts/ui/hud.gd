@@ -53,6 +53,7 @@ var _skills_box: VBoxContainer
 var _bag_box: VBoxContainer
 var _home_box: VBoxContainer
 var map_view: MapView
+var minimap: MapView
 var _status_box: VBoxContainer
 var _stam_bar: ProgressBar
 var _mana_bar: ProgressBar
@@ -129,7 +130,7 @@ func _ready() -> void:
 	# --- System messages (lower-left of the world view) ---------------------
 	_messages = VBoxContainer.new()
 	_messages.anchor_left = 0.0
-	_messages.anchor_right = 0.85
+	_messages.anchor_right = 0.72  # leaves room for the minimap
 	_messages.anchor_top = WORLD_VIEW_FRACTION
 	_messages.anchor_bottom = WORLD_VIEW_FRACTION
 	_messages.offset_left = 14
@@ -139,6 +140,20 @@ func _ready() -> void:
 	_messages.add_theme_constant_override("separation", 2)
 	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_messages)
+
+	# --- Minimap (lower-right of the world view; tap for the Map tab) -------
+	minimap = MapView.new()
+	minimap.mini = true
+	minimap.anchor_left = 1.0
+	minimap.anchor_right = 1.0
+	minimap.anchor_top = WORLD_VIEW_FRACTION
+	minimap.anchor_bottom = WORLD_VIEW_FRACTION
+	minimap.offset_left = -190
+	minimap.offset_right = -10
+	minimap.offset_top = -150
+	minimap.offset_bottom = -10
+	minimap.tapped.connect(func() -> void: open_tab("Map"))
+	root.add_child(minimap)
 
 	# --- Bottom panel ------------------------------------------------------
 	var bottom := PanelContainer.new()

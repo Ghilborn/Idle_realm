@@ -12,7 +12,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 ## Milestone 2 — Art, biomes and exploring ✅ done (2026-11-14), except shore tiles
 
 - [x] Art packs: Flare hero + Yar outside tileset (CC-BY 3.0).
-- [ ] Shore transition tiles between water and land (the tileset has edge pieces).
+- [x] Soft transitions between grass, dirt, roads, cobbles and water (GroundBlend).
 - [x] Four common biomes (grassland, forest, hills, swamp).
 - [x] Fog of war (only explored land is drawn, with a darkened edge) and an Explore behaviour that heads into unrevealed areas.
 
@@ -122,7 +122,8 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] Gathering tools: no hatchet, no chopping; no pickaxe, no mining. Heroes without one fight (or beg) for the gold and buy it.
 - [x] Skunk Season Games splash, main menu, character list (one save and world per character), character creation with classes (Explorer, Fighter, Mage, Lumberjack, Miner, Carpenter, Blacksmith, Tailor) or Custom (3 skills, 50%), stats and personality preview.
 - [x] Status bars: health, stamina, mana, weight.
-- [ ] Sprites for the axe and mace (they borrow the shortsword and staff pictures for now); more named magic items; magic for Mages.
+- [x] Sprites for the axe and mace.
+- [ ] More named magic items; magic for Mages.
 
 ## Milestone 13a — World and art pass (overnight)
 
@@ -132,4 +133,12 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] Circle of transparency (setting on the Hero tab).
 - [x] Pre-rendered art from Blender (`tools/blender/`), classic isometric style with a darker edge: terrain sheet (seamless grass/dirt/wet grass/water, cobbled streets, country roads, oaks, pines, dead trees, boulders, crags, cliff blocks, waterfalls, bushes, ferns, logs), item icons, building wall and roof materials.
 - [x] Bag tab: paperdoll with ten equipment slots, backpack and bank as picture grids, item details with Equip / Sell / Take off.
-- [ ] Next art steps: characters and monsters rendered in Blender (8 directions, walk/attack/idle) to replace the borrowed hero sprites; shore and grass-to-dirt transition tiles; buildings fully pre-rendered; dungeon tiles.
+- [ ] Next art steps: buildings fully pre-rendered; dungeon tiles; more monster kinds.
+
+## Milestone 13b — Art detail and characters (from the morning review)
+
+- [x] More detail: supersampled terrain, tufted grass with flowers, leaf-cluster canopies and furrowed bark, star-tipped pine tiers; uneven, pitted stone and layered thatch on buildings.
+- [x] Ground kinds blend into each other with ragged soft edges (roads no longer look blocky).
+- [x] No darkness around the hero: everything nearby is drawn; exploration fills the Map tab and a new minimap.
+- [x] Characters and monsters rendered in Blender (8 directions, all animations): three outfits, three heads, nine weapons including the axe and mace; goblins, shamans, skeletons, ghouls, revenants and stone wardens have their own bodies.
+- [ ] Try it all on the phone.

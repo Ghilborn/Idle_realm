@@ -196,6 +196,28 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 	return _pick(GRASS, r)
 
 
+## Ground kind of a cell for GroundBlend (NONE under buildings and walls, which keep
+## hard edges, and when the old sheet is in use).
+static func ground_kind(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
+	if not _rendered:
+		return GroundBlend.NONE
+	match tile:
+		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID:
+			return GroundBlend.NONE
+	return GroundBlend.kind_of_tile(ground_tile(gen, cell, tile))
+
+
+## A representative atlas tile for a GroundBlend kind.
+static func kind_tile(kind: int) -> Vector2i:
+	match kind:
+		GroundBlend.GRASS: return GRASS[0]
+		GroundBlend.WET: return WET_GRASS[0]
+		GroundBlend.DIRT: return DIRT[0]
+		GroundBlend.ROAD: return ROAD_DIRT[0]
+		GroundBlend.COBBLE: return COBBLE[0]
+	return WATER[0]
+
+
 ## Object (tree, rock, grass, decoration) standing on a cell, or NONE.
 static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	var r := gen.cell_random(cell, 3)

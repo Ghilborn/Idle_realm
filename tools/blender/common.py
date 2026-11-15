@@ -53,15 +53,18 @@ def reset():
     return scene
 
 
-def camera(width_px, height_px, base_from_bottom=16):
-    """Orthographic iso camera; the world origin lands at (width/2, height - base_from_bottom)."""
+def camera(width_px, height_px, base_from_bottom=16, ss=1):
+    """Orthographic iso camera; the world origin lands at (width/2, height - base_from_bottom).
+    `ss` supersamples: renders ss times larger (sizes given at final scale), to be shrunk
+    with downsample() for crisper fine detail than rendering small."""
+    width_px, height_px, base_from_bottom = width_px * ss, height_px * ss, base_from_bottom * ss
     scene = bpy.context.scene
     scene.render.resolution_x = width_px
     scene.render.resolution_y = height_px
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.type = "ORTHO"
     biggest = max(width_px, height_px)
-    cam_data.ortho_scale = biggest / PX_PER_UNIT
+    cam_data.ortho_scale = biggest / (PX_PER_UNIT * ss)
     cam_data.shift_x = 0.0
     cam_data.shift_y = (height_px / 2.0 - base_from_bottom) / biggest
     cam_data.clip_start = 0.1
@@ -107,6 +110,44 @@ def shadow_catcher(size=6.0):
     plane = bpy.context.active_object
     plane.is_shadow_catcher = True
     return plane
+
+
+def downsample(px, f):
+    """Box-filters an (h, w, 4) float image by an integer factor, weighting colour by alpha
+    so transparent edges don't darken."""
+    if f <= 1:
+        return px
+    import numpy as np
+    h, w = px.shape[0] // f, px.shape[1] // f
+    px = px[:h * f, :w * f].reshape(h, f, w, f, 4)
+    a = px[..., 3:4]
+    rgb = (px[..., :3] * a).sum(axis=(1, 3))
+    asum = a.sum(axis=(1, 3))
+    out = np.zeros((h, w, 4), dtype=np.float32)
+    out[..., :3] = np.where(asum > 1e-6, rgb / np.maximum(asum, 1e-6), 0.0)
+    out[..., 3] = asum[..., 0] / (f * f)
+    return out
+
+
+def load_rgba(path):
+    """A rendered PNG as an (h, w, 4) float array, top row first."""
+    import numpy as np
+    img = bpy.data.images.load(path)
+    w, h = img.size
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]
+    bpy.data.images.remove(img)
+    return px
+
+
+def save_rgba(px, path):
+    import numpy as np
+    h, w = px.shape[:2]
+    out = bpy.data.images.new("out", w, h, alpha=True)
+    out.pixels = np.ascontiguousarray(px[::-1]).ravel()
+    out.filepath_raw = path
+    out.file_format = "PNG"
+    out.save()
+    bpy.data.images.remove(out)
 
 
 def render(path):
@@ -332,3 +373,87 @@ def roughen(obj, amount=0.1, scale=2.5, seed=0, levels=2, simple=False, ridged=F
         v.co = v.co + v.normal * (n * amount)
     me.update()
     return smooth(obj)
+
+
+def bark_material(name, colors=("#22170e", "#3a2919", "#5a4430", "#6e5a44"), seed=0):
+    """Bark with vertical furrows: noise stretched along the limb, dark grooves, bumpy."""
+    mat, nt, bsdf = _nodes(name)
+    tex = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Location"].default_value = (seed * 3.3, seed * 1.1, 0.0)
+    mapping.inputs["Scale"].default_value = (16.0, 16.0, 1.8)
+    nt.links.new(tex.outputs["Object"], mapping.inputs["Vector"])
+    furrow = nt.nodes.new("ShaderNodeTexNoise")
+    furrow.inputs["Scale"].default_value = 1.0
+    furrow.inputs["Detail"].default_value = 6.0
+    furrow.inputs["Distortion"].default_value = 0.6
+    nt.links.new(mapping.outputs["Vector"], furrow.inputs["Vector"])
+    stops = [(0.0, colors[0]), (0.38, colors[1]), (0.62, colors[2]), (1.0, colors[3])]
+    ramp = _ramp(nt, stops, furrow.outputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.92
+    b = nt.nodes.new("ShaderNodeBump")
+    b.inputs["Strength"].default_value = 1.0
+    nt.links.new(furrow.outputs["Fac"], b.inputs["Height"])
+    nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def leaf_material(name, colors, seed=0, light="#b8c060", cluster_scale=26.0):
+    """Foliage: many small leaf clusters (Voronoi cells, each its own shade, dark in the
+    gaps between), sun-bleached on top."""
+    mat, nt, bsdf = _nodes(name)
+    tex = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Location"].default_value = (seed * 2.7, seed * 1.3, seed * 0.7)
+    nt.links.new(tex.outputs["Object"], mapping.inputs["Vector"])
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.inputs["Scale"].default_value = cluster_scale
+    nt.links.new(mapping.outputs["Vector"], vor.inputs["Vector"])
+    big = nt.nodes.new("ShaderNodeTexNoise")
+    big.inputs["Scale"].default_value = 3.0
+    big.inputs["Detail"].default_value = 4.0
+    nt.links.new(mapping.outputs["Vector"], big.inputs["Vector"])
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(vor.outputs["Color"], sep.inputs["Color"])
+    mixf = nt.nodes.new("ShaderNodeMix")
+    mixf.data_type = "FLOAT"
+    mixf.inputs["Factor"].default_value = 0.55
+    nt.links.new(sep.outputs[0], mixf.inputs["A"])
+    nt.links.new(big.outputs["Fac"], mixf.inputs["B"])
+    base = _ramp(nt, colors, mixf.outputs["Result"])
+    gap = _ramp(nt, [(0.0, "#ffffff"), (0.5, "#d4d4d4"), (1.0, "#303030")], vor.outputs["Distance"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    nt.links.new(base.outputs["Color"], mul.inputs[6])
+    nt.links.new(gap.outputs["Color"], mul.inputs[7])
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sepn = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Normal"], sepn.inputs["Vector"])
+    up = nt.nodes.new("ShaderNodeMapRange")
+    up.inputs["From Min"].default_value = 0.35
+    up.inputs["From Max"].default_value = 1.0
+    up.inputs["To Max"].default_value = 0.45
+    nt.links.new(sepn.outputs["Z"], up.inputs["Value"])
+    tint = nt.nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.blend_type = "SOFT_LIGHT"
+    nt.links.new(up.outputs["Result"], tint.inputs["Factor"])
+    nt.links.new(mul.outputs[2], tint.inputs[6])
+    tint.inputs[7].default_value = (*hex_rgb(light), 1.0)
+    nt.links.new(tint.outputs[2], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.7
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.25
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(vor.outputs["Distance"], inv.inputs[1])
+    b = nt.nodes.new("ShaderNodeBump")
+    b.inputs["Strength"].default_value = 1.0
+    b.inputs["Distance"].default_value = 0.04
+    nt.links.new(inv.outputs[0], b.inputs["Height"])
+    nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat

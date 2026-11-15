@@ -72,6 +72,7 @@ func _initialize() -> void:
 	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
 	_run("classes: starting kits, 50%% skills, custom picks", _test_classes)
 	_run("roads link settlements and locations, repeatably", _test_roads)
+	_run("ground kinds blend softly at their edges", _test_ground_blend)
 	_run("every item has a picture", _test_item_icons)
 
 	print("")
@@ -426,6 +427,13 @@ func _test_chunks() -> void:
 	var g := _gen(42)
 	var world := _make_world(g)
 	var r := world.load_radius_chunks
+	# Default: everything loaded is drawn, explored or not (exploration only fills the map).
+	_check(world.reveal_all, "the world should be fully drawn by default")
+	world.update_around(Vector2i.ZERO)
+	_check(world.ground.get_cell_source_id(Vector2i(40, 0)) == TerrainArt.SOURCE, "unexplored loaded cell not drawn with reveal_all")
+	world.free()
+	world = _make_world(g)
+	world.reveal_all = false  # the fogged mode
 	world.update_around(Vector2i.ZERO)
 	var side := 2 * r + 1
 	_check(world.loaded_chunk_count() == side * side, "expected %d chunks, got %d" % [side * side, world.loaded_chunk_count()])
@@ -535,9 +543,17 @@ func _test_art_builds() -> void:
 	_check(frames.get_frame_count("run_se") == 8, "run animation should have 8 frames")
 	var f0 := frames.get_frame_texture("stance_s", 0) as AtlasTexture
 	_check(f0.region.size == Vector2(128, 128), "hero frames should be 128x128")
-	var used := f0.atlas.get_image().get_region(Rect2i(f0.region)).get_used_rect()
+	var frame_img := f0.atlas.get_image().get_region(Rect2i(f0.region))
+	var used := frame_img.get_used_rect()
 	_check(used.size.y > 40, "hero frame looks empty")
-	_check(absf(used.end.y - HeroSprites.ANCHOR.y) < 12.0, "hero feet (%d) are far from the anchor" % used.end.y)
+	# Feet: the lowest solid pixel (soft ground shadows are see-through and don't count).
+	var feet := 0
+	for y in frame_img.get_height():
+		for x in frame_img.get_width():
+			if frame_img.get_pixel(x, y).a > 0.8:
+				feet = y + 1
+				break
+	_check(absf(feet - HeroSprites.ANCHOR.y) < 12.0, "hero feet (%d) are far from the anchor" % feet)
 
 
 func _test_directions() -> void:
@@ -2161,3 +2177,41 @@ func _test_item_icons() -> void:
 			"longsword:iron_ore", "greatstaff:oak_logs", "hatchet:iron_ore", "steel_armor:iron_ore", "cloth_armor:cloth",
 			"gloves:leather:skill.mining=5;u=miners_gloves", "ring:gold_ore:str=3"]:
 		_check(ItemIcons.icon(id) != null, "no picture for %s" % id)
+
+
+func _test_ground_blend() -> void:
+	var G := GroundBlend
+	# A road cell with grass on its +x edge and its (-1,-1) corner gets one grass fringe.
+	var around: Array[int] = [G.GRASS, G.ROAD, G.ROAD, G.ROAD, G.ROAD, G.ROAD, G.GRASS, G.ROAD]
+	var f := G.fringes(G.ROAD, around)
+	_check(f.size() == 1 and int(f[0][0]) == G.GRASS and int(f[0][1]) == (1 | 1 << 6), "fringe mask wrong: %s" % [f])
+	# Corners beside a matching edge are covered by the edge already.
+	around = [G.GRASS, G.ROAD, G.ROAD, G.ROAD, G.GRASS, G.ROAD, G.ROAD, G.ROAD]
+	_check(int(G.fringes(G.ROAD, around)[0][1]) == 1, "corner next to an edge should not add a bit")
+	# Lower kinds never spill onto higher ones; two kinds come lowest first.
+	around = [G.WATER, G.DIRT, G.GRASS, G.ROAD, G.WATER, G.WATER, G.WATER, G.WATER]
+	f = G.fringes(G.ROAD, around)
+	_check(f.size() == 2 and int(f[0][0]) == G.DIRT and int(f[1][0]) == G.GRASS, "fringe order wrong: %s" % [f])
+	_check(G.fringes(G.GRASS, around).is_empty(), "grass should get no fringes from lower kinds")
+	# In the world: a road cell beside grass shows a fringe, and the fringe image is solid
+	# at the shared edge and clear in the far corner.
+	var g := _gen(42)
+	var world := _make_world(g)
+	world.update_around(Vector2i.ZERO)
+	var found := false
+	for y in range(-40, 40):
+		for x in range(-40, 40):
+			var c := Vector2i(x, y)
+			if TerrainArt.ground_kind(g, c, world.tile_cached(c)) == G.ROAD \
+					and TerrainArt.ground_kind(g, c + Vector2i(1, 0), world.tile_cached(c + Vector2i(1, 0))) == G.GRASS:
+				found = world.blends[0].get_cell_source_id(c) >= G.FIRST_SOURCE
+				if found:
+					break
+		if found:
+			break
+	_check(found, "no fringe drawn on a road cell beside grass")
+	var src := world.tile_set.get_source(G.source_for(G.GRASS, 1)) as TileSetAtlasSource
+	var img := src.texture.get_image()
+	_check(img.get_pixel(47, 23).a > 0.9, "fringe not solid at its edge")  # near the +x edge
+	_check(img.get_pixel(16, 15).a < 0.05, "fringe reaches the far side")  # near the -x edge
+	world.free()

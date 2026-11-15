@@ -75,7 +75,7 @@ func step(delta: float) -> void:
 		if _dead_left <= 0.0:
 			queue_free()
 		return
-	visible = _world.exploration.is_explored(cell)
+	visible = _world.is_shown(cell)
 	if _flash > 0.0:
 		_flash -= delta
 		queue_redraw()

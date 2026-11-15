@@ -198,7 +198,7 @@ Skills without a milestone (magic schools, fishing, herbalism, alchemy, cooking,
   | Stone Peaks (cliff plateaus, waterfalls) | 5 | **rare** |
 
   Later candidates: desert, snow, volcanic, more rare biomes.
-- **Fog of war:** only explored land is drawn. The hero reveals a radius around them (raised later by the Exploration skill).
+- **Exploration:** all land near the hero is drawn (no fog or black around them). Exploring reveals the Map tab and the minimap (lower right of the world view; tap it for the Map tab). The hero reveals a radius around them (raised later by the Exploration skill). The old fogged view is still there behind `WorldMap.reveal_all`.
 - **Exploring direction:** random by default. The Priorities tab has **North / East / South / West sliders** (0–100) that bias where the hero heads; opposite directions cancel.
 
 ### 6.1a Starting town
@@ -332,7 +332,7 @@ Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood →
 - **Isometric view** in the style of classic 90s sandbox MMOs: 2:1 diamond ground tiles (**64×32 px**), trees, rocks and characters seen at a 3/4 angle and depth-sorted so the hero walks behind and in front of things.
 - **Zoom:** 1:1 at the 720-px base width, about 11 tiles across.
 - **Prototype art (current):** free CC-BY 3.0 packs, credited in `CREDITS.md`:
-  - Hero: Clint Bellanger's pre-rendered "Isometric Hero" (from Flare). 8 directions, 128×128 frames, ~50 px tall; animations for stance, run, swing, block, hit/die, cast, shoot. Equipment layers (cloth/leather/steel armour, heads, swords, bows, staffs, shields) are combined at runtime, so equipped gear can show on the hero.
+  - Characters and monsters: our own Blender renders (tools/blender/render_characters.py, render_monsters.py) in the same layout as the Flare "Isometric Hero" sheets they replace: 8 directions, 128×128 frames, ~65 px tall; stance, run, swing, block, die, cast, shoot. Bodies (clothes, leather, steel), heads (short hair, bald and bearded, hood) and weapons are separate layers combined at runtime, so equipped gear shows on the hero; creatures (goblin, shaman, skeleton, ghoul, revenant, stone warden) are single sheets. The Flare sheets remain as a fallback for any missing layer.
   - Terrain: Yar's "Isometric 64x64 Outside Tileset" (grass, dirt, water, rocks, tall grass, bushes, logs, pines, leafy and dead trees, a big oak).
 - **Later (planned):** render our own art in Blender from 3D models (the classic pre-rendered method) for a closer match to classic-MMO detail: larger characters (~60–70 px), painted terrain with blended transitions. CC-BY or CC0 licenses only.
 - Simple sound effects (hits, mining, rare-find chime) and light ambient music, also from free packs.

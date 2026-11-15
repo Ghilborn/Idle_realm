@@ -8,6 +8,13 @@ extends RefCounted
 ## We stack the chosen layers into one sheet, then cut it into SpriteFrames.
 
 const DIR := "res://assets/third_party/flare_hero/isometric_hero/"
+## Our own pre-rendered sheets (tools/blender/render_characters.py), same layout; used
+## per layer when present. Heads and weapons there are already masked where the body is
+## in front, so they always stack body, head, weapon.
+const RENDERED_DIR := "res://assets/rendered/characters/"
+static var use_rendered := true
+## Layers the old pack lacks, and what to show instead.
+const OLD_STAND_INS := {"hatchet": "shortsword", "mace": "staff"}
 const FRAME := 128
 const COLUMNS := 32
 const ROWS := 8
@@ -78,14 +85,17 @@ static func compose(body_layers: Array[String], weapon: String, columns: int = C
 	for layer in body_layers:
 		body.append(_load(layer))
 	var weapon_img: Image = _load(weapon) if weapon != "" else null
+	var behind_rows: Array[int] = []
+	if weapon != "" and not is_rendered(weapon):
+		behind_rows = WEAPON_BEHIND_ROWS
 
 	var out := Image.create(FRAME * columns, FRAME * ROWS, false, Image.FORMAT_RGBA8)
 	for row in ROWS:
 		var order: Array[Image] = []
-		if weapon_img and WEAPON_BEHIND_ROWS.has(row):
+		if weapon_img and behind_rows.has(row):
 			order.append(weapon_img)
 		order.append_array(body)
-		if weapon_img and not WEAPON_BEHIND_ROWS.has(row):
+		if weapon_img and not behind_rows.has(row):
 			order.append(weapon_img)
 		var strip := Rect2i(0, row * FRAME, FRAME * columns, FRAME)
 		for img in order:
@@ -100,8 +110,20 @@ static func dir_for(screen_delta: Vector2) -> int:
 	return posmod(roundi(angle / (PI / 4.0)) + 4, 8)
 
 
+## Path of a layer's sheet: our own rendered one when present, else the old pack's
+## (with stand-ins for layers the old pack never had).
+static func layer_path(layer: String) -> String:
+	if use_rendered and ResourceLoader.exists(RENDERED_DIR + layer + ".png"):
+		return RENDERED_DIR + layer + ".png"
+	return DIR + String(OLD_STAND_INS.get(layer, layer)) + ".png"
+
+
+static func is_rendered(layer: String) -> bool:
+	return layer_path(layer).begins_with(RENDERED_DIR)
+
+
 static func _load(layer: String) -> Image:
-	var tex := load(DIR + layer + ".png") as Texture2D
+	var tex := load(layer_path(layer)) as Texture2D
 	if tex == null:
 		push_error("HeroSprites: missing layer %s" % layer)
 		return Image.create(FRAME * COLUMNS, FRAME * ROWS, false, Image.FORMAT_RGBA8)

@@ -20,6 +20,9 @@ var _follow := true
 var _textures: Dictionary = {}  # chunk -> ImageTexture
 var _dirty: Dictionary = {}  # chunk -> true
 var _dragging := false
+## Minimap mode: a small always-on corner map; no buttons, fixed zoom, tap opens the Map tab.
+var mini := false
+signal tapped
 
 
 func setup(world_map: WorldMap, the_hero: Hero) -> void:
@@ -31,7 +34,10 @@ func setup(world_map: WorldMap, the_hero: Hero) -> void:
 	world.cells_revealed.connect(_on_revealed)
 	for chunk: Vector2i in world.exploration._chunks:
 		_dirty[chunk] = true
-	_add_buttons()
+	if mini:
+		zoom = 1.25
+	else:
+		_add_buttons()
 
 
 func _add_buttons() -> void:
@@ -120,7 +126,7 @@ func _to_screen(cell: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("0e0d0b"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.055, 0.05, 0.045, 0.82 if mini else 1.0))
 	if world == null:
 		return
 	var cs := world.exploration.chunk_size
@@ -143,6 +149,9 @@ func _draw() -> void:
 	var hp := _to_screen(Vector2(hero.cell))
 	draw_circle(hp, 7.0, Color.BLACK)
 	draw_circle(hp, 5.0, Color("ffd34a"))
+	if mini:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("8a7a52"), false, 2.0)
+		return
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(10, 26), "Underground" if underground else "N ↗", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.6))
 
@@ -180,6 +189,12 @@ func _zoom_by(f: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if mini:
+		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			tapped.emit()
+			accept_event()
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:

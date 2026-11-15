@@ -17,12 +17,13 @@ sys.path.append(os.path.dirname(__file__))
 import common as C  # noqa: E402
 
 SIZE = 64
+SS = 4  # supersampling: render 4x larger, then shrink for crisp detail
 
 
 def top_camera():
     scene = bpy.context.scene
-    scene.render.resolution_x = SIZE
-    scene.render.resolution_y = SIZE
+    scene.render.resolution_x = SIZE * SS
+    scene.render.resolution_y = SIZE * SS
     scene.render.film_transparent = False
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.type = "ORTHO"
@@ -72,7 +73,8 @@ def periodic_noise(nt, scale):
     return n, tex
 
 
-def brick_material(name, brick, mortar, rows, cols, offset=0.5, mortar_size=0.02, noise_scale=3.0, bump=0.6, squash=1.0):
+def brick_material(name, brick, mortar, rows, cols, offset=0.5, mortar_size=0.02, noise_scale=3.0, bump=0.6, squash=1.0,
+                   wobble=0.022):
     """Bricks / stone blocks / planks / roof tiles: Brick texture with whole counts per tile."""
     mat, nt, bsdf = C._nodes(name)
     noise, tex = periodic_noise(nt, noise_scale)
@@ -90,7 +92,15 @@ def brick_material(name, brick, mortar, rows, cols, offset=0.5, mortar_size=0.02
     mapping = nt.nodes.new("ShaderNodeMapping")
     mapping.inputs["Location"].default_value = (0.5, 0.5, 0.0)  # plane spans -0.5..0.5
     nt.links.new(tex.outputs["Object"], mapping.inputs["Vector"])
-    nt.links.new(mapping.outputs["Vector"], br.inputs["Vector"])
+    # Wobble the courses a little with periodic noise, so stones and planks are uneven
+    # but the tile still repeats seamlessly.
+    wob, _ = periodic_noise(nt, noise_scale * 1.5)
+    wv = nt.nodes.new("ShaderNodeVectorMath")
+    wv.operation = "MULTIPLY_ADD"
+    nt.links.new(wob.outputs["Color"], wv.inputs[0])
+    wv.inputs[1].default_value = (wobble, wobble, 0.0)
+    nt.links.new(mapping.outputs["Vector"], wv.inputs[2])
+    nt.links.new(wv.outputs["Vector"], br.inputs["Vector"])
     ramp = C._ramp(nt, brick, noise.outputs["Fac"])
     nt.links.new(ramp.outputs["Color"], br.inputs["Color1"])
     ramp2 = C._ramp(nt, [(p, c) for p, c in brick[::-1]], noise.outputs["Fac"])
@@ -110,7 +120,14 @@ def brick_material(name, brick, mortar, rows, cols, offset=0.5, mortar_size=0.02
     bsdf.inputs["Roughness"].default_value = 0.85
     b = nt.nodes.new("ShaderNodeBump")
     b.inputs["Strength"].default_value = bump
-    nt.links.new(br.outputs["Fac"], b.inputs["Height"])
+    # Height: mortar grooves plus pitted, chipped faces.
+    pit, _ = periodic_noise(nt, noise_scale * 6.0)
+    hmix = nt.nodes.new("ShaderNodeMix")
+    hmix.data_type = "FLOAT"
+    hmix.inputs["Factor"].default_value = 0.3
+    nt.links.new(br.outputs["Fac"], hmix.inputs["A"])
+    nt.links.new(pit.outputs["Fac"], hmix.inputs["B"])
+    nt.links.new(hmix.outputs["Result"], b.inputs["Height"])
     nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
@@ -129,13 +146,13 @@ def plain_material(name, colors, scale, bump=0.4):
 
 
 MATERIALS = {
-    "stone": lambda: brick_material("stone", [(0.0, "#55524c"), (0.5, "#7a766d"), (1.0, "#9a9488")], "#2e2b27", rows=4, cols=2, mortar_size=0.014),
+    "stone": lambda: brick_material("stone", [(0.0, "#55524c"), (0.5, "#7a766d"), (1.0, "#9a9488")], "#2e2b27", rows=4, cols=2, mortar_size=0.014, wobble=0.045),
     "plaster": lambda: plain_material("plaster", [(0.0, "#a89a80"), (0.5, "#c9bc9f"), (1.0, "#ddd2b8")], scale=5.0, bump=0.5),
     "wood": lambda: brick_material("wood", [(0.0, "#4a3220"), (0.5, "#6a4a2e"), (1.0, "#8a643e")], "#24170c", rows=6, cols=1, offset=0.0, mortar_size=0.015, noise_scale=6.0),
     "red": lambda: brick_material("red", [(0.0, "#6a2a1c"), (0.5, "#94402a"), (1.0, "#b4583a")], "#3a160e", rows=4, cols=4, mortar_size=0.018, bump=0.9),
     "slate": lambda: brick_material("slate", [(0.0, "#343a42"), (0.5, "#4a525c"), (1.0, "#626c76")], "#1a1e22", rows=4, cols=3, mortar_size=0.014, bump=0.8),
     "blue": lambda: brick_material("blue", [(0.0, "#22385e"), (0.5, "#34507e"), (1.0, "#4a6a98")], "#121e30", rows=4, cols=4, mortar_size=0.018, bump=0.9),
-    "thatch": lambda: plain_material("thatch", [(0.0, "#4e3c1c"), (0.35, "#7a6230"), (0.7, "#9c8040"), (1.0, "#c0a45a")], scale=14.0, bump=1.2),
+    "thatch": lambda: brick_material("thatch", [(0.0, "#5a4420"), (0.35, "#80652e"), (0.7, "#a3843e"), (1.0, "#c0a258")], "#2e2210", rows=12, cols=3, mortar_size=0.012, noise_scale=12.0, bump=1.6, wobble=0.04),
 }
 
 
@@ -146,9 +163,11 @@ def main():
     for name, fn in MATERIALS.items():
         C.reset()
         top_camera()
-        bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, 0, 0))
+        bpy.ops.mesh.primitive_plane_add(size=1.04, location=(0, 0, 0))  # overscan: no edge seam
         C.assign(bpy.context.active_object, fn())
-        C.render(os.path.join(out_dir, f"{name}.png"))
+        path = os.path.join(out_dir, f"{name}.png")
+        C.render(path)
+        C.save_rgba(C.downsample(C.load_rgba(path), SS), path)
         print("material", name, flush=True)
 
 

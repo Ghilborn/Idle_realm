@@ -17,3 +17,4 @@ override.cfg
 
 # Exported builds
 build/
+__pycache__/

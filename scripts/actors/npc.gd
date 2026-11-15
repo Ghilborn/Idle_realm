@@ -29,7 +29,7 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int) -> void:
 
 
 func step(delta: float) -> void:
-	visible = _world.exploration.is_explored(cell)  # villagers out in the wilds hide in the fog
+	visible = _world.is_shown(cell)  # villagers out in the wilds hide in the fog (when fog is on)
 	super.step(delta)
 
 

@@ -76,7 +76,7 @@ func step(delta: float) -> void:
 
 
 func _think(delta: float) -> void:
-	var can_hunt := hero != null and hero.can_be_attacked() and not _world.generator.town.contains(hero.cell)
+	var can_hunt := hero != null and hero.can_be_attacked() and not _world.generator.is_safe(hero.cell)
 	var dist := _chebyshev(cell, hero.cell) if hero != null else 9999
 	var leash := int(Combat.data().get("monster_leash", 16))
 	match mode:
@@ -117,7 +117,7 @@ func _on_rest_finished() -> void:
 		return
 	for _i in 6:
 		var t := home + Vector2i(_rng.randi_range(-5, 5), _rng.randi_range(-5, 5))
-		if _world.is_walkable(t) and not _world.generator.town.contains(t) and walk_to(t, 6):
+		if _world.is_walkable(t) and not _world.generator.is_safe(t) and walk_to(t, 6):
 			return
 	rest()
 

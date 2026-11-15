@@ -51,6 +51,10 @@ func _initialize() -> void:
 	_run("hero won't pick fights or biomes that would kill them", _test_hero_avoids_deadly_fights)
 	_run("hurt heroes flee, then bandage up", _test_flee_and_bandage)
 	_run("death: ghost run to the healer, then the corpse run", _test_death_and_corpse_run)
+	_run("locations: every type appears, sizes vary, repeatable", _test_poi_generation)
+	_run("location layouts: walk-in, walls, graves, tents, villages", _test_poi_layouts)
+	_run("locations: discovered, brought to life, garrisoned", _test_poi_life)
+	_run("shrines bless and respawn; Gossips hear rumours", _test_shrines_and_rumours)
 
 	print("")
 	if _failures == 0:
@@ -1135,4 +1139,172 @@ func _test_death_and_corpse_run() -> void:
 	for ev in ["death", "resurrect", "corpse_recovered"]:
 		_check(events.has(ev), "no '%s' in the log" % ev)
 	spawner.free()
+	world.free()
+
+
+# --- Milestone 6: points of interest ----------------------------------------------
+
+## All locations in a square around the origin, for a seed.
+func _pois_around(g: WorldGenerator, half: int) -> Array[Dictionary]:
+	return g.pois.pois_in_rect(Rect2i(-half, -half, half * 2, half * 2))
+
+
+func _test_poi_generation() -> void:
+	var g := WorldGenerator.new(31415, _world_cfg, _town_cfg)
+	var pois := _pois_around(g, 1600)
+	var by_type := {}
+	var radii := {}
+	for p in pois:
+		var t: String = p["type"]
+		by_type[t] = int(by_type.get(t, 0)) + 1
+		if not radii.has(t):
+			radii[t] = {}
+		radii[t][p["radius"]] = true
+		var rect: Rect2i = p["rect"]
+		_check(not g.town.clearing.grow(30).intersects(rect), "%s overlaps the home town" % p["name"])
+		_check(String(p["name"]) != "", "a %s has no name" % t)
+	for t in ["cemetery", "fort", "camp", "hut", "shrine", "village"]:
+		_check(int(by_type.get(t, 0)) >= 2, "only %d %s(s) in a 3200x3200 area" % [int(by_type.get(t, 0)), t])
+	for t in ["cemetery", "fort", "camp", "shrine"]:
+		_check((radii.get(t, {}) as Dictionary).size() >= 3, "%ss don't vary in size (%s)" % [t, radii.get(t, {}).keys()])
+	# Same seed, same world.
+	var again := _pois_around(WorldGenerator.new(31415, _world_cfg, _town_cfg), 1600)
+	_check(again.size() == pois.size() and again[0]["center"] == pois[0]["center"] and again[0]["radius"] == pois[0]["radius"], "locations aren't repeatable")
+	# Locations override terrain: no trees or water inside, and their layout shows up.
+	for p in pois.slice(0, 40):
+		for c: Vector2i in p["cells"]:
+			_check(g.tile_at(c) == int(p["cells"][c]), "%s cell %s isn't using its layout" % [p["name"], c])
+			if _failures > 50:
+				return
+
+
+func _test_poi_layouts() -> void:
+	var g := WorldGenerator.new(27182, _world_cfg, _town_cfg)
+	var seen := {}
+	for p in _pois_around(g, 1600):
+		var t: String = p["type"]
+		if seen.has(t) and int(seen[t]) >= 3:
+			continue
+		seen[t] = int(seen.get(t, 0)) + 1
+		var c: Vector2i = p["center"]
+		var rect: Rect2i = p["rect"]
+		# You can always walk in from outside to the middle (via the gate on forts and cemeteries).
+		var outside := Vector2i(c.x, rect.end.y - 1)  # in the cleared margin
+		for i in 10:
+			if g.is_walkable(outside):
+				break
+			outside += Vector2i(1, 1)
+		var inside := c
+		for r in 6:
+			if g.is_walkable(inside):
+				break
+			inside = c + Vector2i(r, r + 1)
+		var path := GridPathfinder.find_path(g, outside, inside, int(p["radius"]) + 12)
+		_check(not path.is_empty(), "can't walk into %s (%s, radius %d)" % [p["name"], t, p["radius"]])
+		var props := {}
+		for pr: Dictionary in p["props"]:
+			props[pr["kind"]] = int(props.get(pr["kind"], 0)) + 1
+		match t:
+			"cemetery":
+				_check(int(props.get("grave", 0)) >= 2 and int(props.get("fence", 0)) > 8, "%s needs graves and a fence (%s)" % [p["name"], props])
+				_check((p["buildings"] as Array).size() == 1, "%s needs a crypt" % p["name"])
+			"fort":
+				var walls := 0
+				for cell: Vector2i in p["cells"]:
+					if int(p["cells"][cell]) == WorldGenerator.Tile.WALL:
+						walls += 1
+				_check(walls >= int(p["radius"]) * 6, "%s has only %d wall tiles" % [p["name"], walls])
+				_check(not g.is_walkable(c + Vector2i(int(p["radius"]), 0)), "fort walls should block")
+				_check(int(p["monster_count"]) >= 3, "%s has a tiny garrison" % p["name"])
+			"camp":
+				_check(int(props.get("campfire", 0)) == 1 and int(props.get("tent", 0)) >= 2, "%s needs a fire and tents (%s)" % [p["name"], props])
+				if int(p["radius"]) >= 7:
+					_check(p["boss"] == "bandit_captain" and int(props.get("palisade", 0)) > 10, "big camps need a captain and a palisade")
+			"hut":
+				_check((p["npc_specs"] as Array).size() == 1 and bool(p["safe"]), "%s needs a resident and to be safe" % p["name"])
+			"shrine":
+				_check(int(props.get("altar", 0)) == 1 and int(props.get("standing_stone", 0)) >= 3, "%s needs an altar and stones" % p["name"])
+				_check(g.is_safe(c), "shrines should be safe")
+			"village":
+				var town: Town = p["town"]
+				_check(town != null and town.buildings.size() >= 3, "%s should have shops and houses" % p["name"])
+				_check(bool(p["safe"]) and g.is_safe(town.spawn_cell), "villages should be safe")
+				_check(not (p["npc_specs"] as Array).is_empty(), "%s has no villagers" % p["name"])
+				for b in town.buildings:
+					_check(g.is_walkable(b["door_front"]), "%s: blocked door" % p["name"])
+	for t in ["cemetery", "fort", "camp", "hut", "shrine", "village"]:
+		_check(seen.has(t), "no %s found to test" % t)
+
+
+func _test_poi_life() -> void:
+	# A hero next to a location discovers it, its garrison spawns inside it, and
+	# Sightseers want to visit it.
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var target := {}
+	for p in _pois_around(g, 700):
+		if p["type"] == "camp" or p["type"] == "cemetery":
+			target = p
+			break
+	_check(not target.is_empty(), "no camp or cemetery near the origin")
+	if target.is_empty():
+		return
+	var rect: Rect2i = target["rect"]
+	var cw := _combat_world(4242, Vector2i(target["center"].x, rect.end.y + 14), ["sightseer"], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	var manager := PoiManager.new()
+	root.add_child(manager)
+	manager.setup(world, hero)
+	world.reveal(target["center"], int(target["radius"]) + 2)
+	_check(hero.memory.places.has(target["id"]), "hero didn't discover %s" % target["name"])
+	_check(manager.active_pois().any(func(p: Dictionary) -> bool: return p["id"] == target["id"]), "location not brought to life")
+	# Garrison: spawn rolls for its slots land inside it with its own monster kinds.
+	var chunk := world.cell_to_chunk(target["center"])
+	var garrison := spawner.slots_for_chunk(chunk).filter(func(s: Dictionary) -> bool: return s.has("poi"))
+	_check(garrison.size() >= int(target["monster_count"]), "garrison slots missing")
+	hero.cell = target["center"] + Vector2i(500, 500)  # far away, so spawns aren't blocked near the hero
+	for s in garrison:
+		var roll := spawner.roll_spawn(s)
+		if roll.is_empty():
+			continue
+		_check(rect.has_point(roll["cell"]), "garrison monster spawned outside %s" % target["name"])
+		_check((target["monsters"] as Dictionary).has(roll["kind"]) or roll["kind"] == target["boss"], "wrong monster kind %s" % roll["kind"])
+	manager.free()
+	spawner.free()
+	world.free()
+
+
+func _test_shrines_and_rumours() -> void:
+	var g := WorldGenerator.new(999, _world_cfg, _town_cfg)
+	var shrine := {}
+	for p in _pois_around(g, 900):
+		if p["type"] == "shrine":
+			shrine = p
+			break
+	_check(not shrine.is_empty(), "no shrine near the origin")
+	if shrine.is_empty():
+		return
+	var cw := _combat_world(999, shrine["center"] + Vector2i(0, int(shrine["radius"]) + 3), ["devout", "gossip"], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.discover_poi(shrine)
+	# Dying near a known shrine brings the hero back there, not to the far-off town.
+	var spot := hero.respawn_spot(hero.cell)
+	_check(Vector2(spot - shrine["center"]).length() <= 6.0, "should respawn at the nearby shrine, not %s" % spot)
+	# Praying blesses (Devout: for longer).
+	hero.plan = {"act": Brain.Act.VISIT, "poi": shrine}
+	hero._finish_visit()
+	_check(hero.is_blessed(), "praying should bless the hero")
+	_check(hero.blessing_until - hero.clock > 600.0, "Devout heroes should be blessed for longer")
+	_check(hero.rare_multiplier() > 1.05, "blessings should improve rare finds")
+	# A Gossip in town hears about places they haven't found.
+	var known := hero.memory.places.size()
+	hero.cell = g.town.spawn_cell
+	for i in 10:
+		hero._hear_rumour()
+	_check(hero.memory.places.size() > known, "a Gossip heard no rumours in town")
+	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
+	for ev in ["discovered", "prayed", "rumour"]:
+		_check(events.has(ev), "no '%s' in the log" % ev)
 	world.free()

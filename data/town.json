@@ -41,6 +41,9 @@
 		"guildmaster_mage": { "title": "Mage Guildmaster", "body": ["clothes", "male_head3"], "weapon": "greatstaff", "wander": 4 },
 		"guildmaster_ranger": { "title": "Ranger Guildmaster", "body": ["leather_armor", "male_head3"], "weapon": "longbow", "wander": 4 },
 		"guard": { "title": "Guard", "body": ["steel_armor", "male_head3"], "weapon": "greatsword", "wander": "town" },
+		"hermit": { "title": "Hermit", "body": ["clothes", "male_head3"], "weapon": "staff", "wander": 4 },
+		"woodcutter": { "title": "Woodcutter", "body": ["leather_armor", "male_head1"], "weapon": "", "wander": 5 },
+		"herbalist": { "title": "Herbalist", "body": ["clothes", "male_head2"], "weapon": "", "wander": 5 },
 		"resident": { "title": "", "body": ["clothes", "male_head1"], "body_options": [["clothes", "male_head1"], ["clothes", "male_head2"], ["leather_armor", "male_head1"]], "weapon": "", "wander": "town" }
 	},
 

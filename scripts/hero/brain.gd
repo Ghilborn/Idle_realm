@@ -17,10 +17,10 @@ extends RefCounted
 ##   work      seconds to spend working on arrival (0 = none)
 ##   anim      animation to play while working
 
-enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER }
+enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse"]
+	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -210,6 +210,49 @@ func _adjacent_spot(target: Vector2i) -> Vector2i:
 	return best
 
 
+## Known locations worth a visit: unvisited places (Sightseer, Curious, Treasure Hunter
+## like these more), and shrines whenever the hero isn't blessed (Devout heroes pray often).
+func _add_visits(out: Array[Dictionary]) -> void:
+	var p := hero.personality
+	var best := {}
+	for entry: Dictionary in hero.memory.places.values():
+		var poi: Dictionary = entry["poi"]
+		var is_shrine: bool = poi["type"] == "shrine"
+		var appeal := 0.0
+		var reasons: Array[String] = []
+		if is_shrine:
+			if hero.is_blessed() or hero.clock - hero.memory.last_prayer < 900.0:
+				continue
+			appeal = 0.12 * pow(p.bias("shrine"), _k())
+			reasons.append("a blessing")
+		elif not bool(entry["visited"]):
+			appeal = 0.16 * pow(p.bias("poi"), _k()) * (1.0 + 0.5 * maxf(0.0, p.bias("dungeon") - 1.0))
+			reasons.append("never been")
+		else:
+			continue
+		# Don't stroll into a garrison that would kill us.
+		var garrison: Dictionary = poi["monsters"]
+		if not garrison.is_empty():
+			var total := 0.0
+			var w := 0.0
+			for kind: String in garrison:
+				total += Combat.risk(hero.fighter(true), Combat.monster_fighter(kind)) * float(garrison[kind])
+				w += float(garrison[kind])
+			if total / w > risk_limit(0.3):
+				continue
+		var dist := Vector2(poi["center"] - hero.cell).length()
+		if dist > 160.0:
+			continue
+		var score := appeal - _travel(dist)
+		if best.is_empty() or score > float(best["score"]):
+			var spot := hero.nearest_walkable(poi["center"], 6)
+			best = _plan(Act.VISIT, spot, poi["center"], score, "Visiting %s" % poi["name"],
+				_why(["bias.poi", "bias.shrine", "bias.dungeon"], reasons), 4.0, "cast" if is_shrine else "stance")
+			best["poi"] = poi
+	if not best.is_empty():
+		out.append(best)
+
+
 func _add_fights(out: Array[Dictionary]) -> void:
 	var p := hero.personality
 	var w := _weight(float(hero.priorities["combat"]), p.bias("combat"))
@@ -286,6 +329,7 @@ func candidates() -> Array[Dictionary]:
 
 	# Rest: grows with fatigue. No slider; Lazy heroes rest more, Diligent ones less.
 	_add_fights(out)
+	_add_visits(out)
 
 	# Rest: grows with fatigue and with wounds (when out of bandages).
 	var wounds := 0.0 if hero.bag.has("bandage") else (1.0 - hero.health_fraction()) * 0.8

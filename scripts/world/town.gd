@@ -19,13 +19,14 @@ var plaza: Rect2i
 var spawn_cell: Vector2i
 var buildings: Array[Dictionary] = []
 var npc_specs: Array[Dictionary] = []
+var town_name := "Home"
 
 var _kinds: Dictionary = {}  # Vector2i -> Kind, only for cells inside `bounds`
 
 
-func _init(world_seed: int, cfg: Dictionary) -> void:
+func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO, salt: Variant = "town") -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([world_seed, "town"])
+	rng.seed = hash([world_seed, salt])
 
 	var blocks := int(cfg.get("blocks_per_side", 4))
 	var spacing := int(cfg.get("street_spacing", 9))
@@ -113,6 +114,29 @@ func _init(world_seed: int, cfg: Dictionary) -> void:
 		Vector2i(plaza.position.x + 1, plaza.end.y - 2), Vector2i(plaza.end.x - 2, plaza.position.y + 1)]
 	for g in int(cfg.get("guards", 2)):
 		_add_npc("guard", {"name": "Plaza", "door_front": corners[g % corners.size()]}, roles, names, rng)
+
+	if place_at != Vector2i.ZERO:
+		_shift(place_at)
+	for spec in npc_specs:
+		spec["area"] = bounds
+
+
+## Moves the whole layout so its centre sits at `origin` (used for villages).
+func _shift(origin: Vector2i) -> void:
+	bounds.position += origin
+	clearing.position += origin
+	plaza.position += origin
+	spawn_cell += origin
+	var moved: Dictionary = {}
+	for c: Vector2i in _kinds:
+		moved[c + origin] = _kinds[c]
+	_kinds = moved
+	for b in buildings:
+		b["rect"] = Rect2i((b["rect"] as Rect2i).position + origin, (b["rect"] as Rect2i).size)
+		b["door"] = (b["door"] as Vector2i) + origin
+		b["door_front"] = (b["door_front"] as Vector2i) + origin
+	for spec in npc_specs:
+		spec["home"] = (spec["home"] as Vector2i) + origin
 
 
 ## True for any cell in the town or its surrounding clearing.

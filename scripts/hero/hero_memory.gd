@@ -9,6 +9,9 @@ const CHUNK := 16
 const NODE_TILES: Array[int] = [WorldGenerator.Tile.ROCK, WorldGenerator.Tile.TREE]
 
 var last_town_visit := -1.0e9
+var last_prayer := -1.0e9
+## Locations the hero knows about: poi id -> {poi, visited: bool}.
+var places: Dictionary = {}
 
 var _nodes: Dictionary = {}  # tile type -> {chunk Vector2i -> Array[Vector2i]}
 var _depleted: Dictionary = {}  # cell -> time it recovers

@@ -126,6 +126,30 @@
 			"Decided discretion was the better part of valour.",
 			{ "text": "Fled screaming. Dignity can be recovered later.", "trait": "cowardly" }
 		],
+		"discovered": [
+			"Spotted {place}, a {kind}, on the horizon.",
+			"Found {place}. Someone should put it on a map. {name} just did.",
+			"Came across {place}, a {kind} of some character.",
+			{ "text": "{place}! A {kind}! {name} hurries closer for a better look.", "trait": "sightseer" },
+			{ "text": "Found {place}. Probably treasure in there. Probably.", "trait": "treasure_hunter" }
+		],
+		"visited": [
+			"Took a good look around {place}.",
+			"Wandered through {place}. It was exactly as {kind}-like as advertised.",
+			{ "text": "Admired every last stone of {place}.", "trait": "sightseer" },
+			{ "text": "Poked around {place} for anything shiny.", "trait": "greedy" }
+		],
+		"prayed": [
+			"Prayed at the {place} and felt blessed.",
+			"Knelt at the {place}. Something kindly listened.",
+			{ "text": "Prayed long and earnestly at the {place}.", "trait": "devout" },
+			{ "text": "Prayed at the {place}, just in case.", "trait": "superstitious" }
+		],
+		"rumour": [
+			"Heard in town of a {kind} called {place}, off to the {dir}.",
+			"A local swears there's a {kind} to the {dir}: {place}.",
+			{ "text": "Gossip has it there's a {kind} to the {dir}, name of {place}. {name} is delighted.", "trait": "gossip" }
+		],
 		"act_complete": [
 			"— {act} complete! Reward: {reward}. —",
 			"— The tale moves on. {act} complete. Reward: {reward}. —"

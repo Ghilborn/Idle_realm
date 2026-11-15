@@ -158,9 +158,9 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 	match tile:
 		WorldGenerator.Tile.WATER:
 			return _pick(WATER, r)
-		WorldGenerator.Tile.SAND, WorldGenerator.Tile.ROAD, WorldGenerator.Tile.BUILDING:
+		WorldGenerator.Tile.SAND, WorldGenerator.Tile.ROAD, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
 			return _pick(DIRT, r)
-	if gen.town.contains(cell):
+	if gen.town.contains(cell) or not gen.pois.poi_at(cell).is_empty():
 		return _pick(GRASS, r)
 	var biome := gen.biome_at(cell)
 	if biome == WorldGenerator.Biome.SWAMP:
@@ -176,6 +176,8 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 	match tile:
 		WorldGenerator.Tile.TREE:
 			return _pick_weighted(BIOME_TREES[gen.biome_at(cell)], r)
+		WorldGenerator.Tile.WALL:
+			return _pick(CLIFFS, r)  # fort walls: stone blocks
 		WorldGenerator.Tile.ROCK:
 			if gen.is_quarry(cell):
 				return _pick(CRAGS, r) if gen.cell_random(cell, 6) < 0.5 else _pick(ROCKS, r)

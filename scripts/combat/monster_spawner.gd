@@ -44,6 +44,15 @@ func slots_for_chunk(chunk: Vector2i) -> Array[Dictionary]:
 		var count := int(d) + (1 if r.randf() < d - int(d) else 0)
 		for i in count:
 			out.append({"id": Vector3i(chunk.x, chunk.y, i), "chunk": chunk})
+	# Locations whose centre is in this chunk bring their own garrison (and boss).
+	var area := Rect2i(chunk * size, Vector2i(size, size))
+	for p in gen.pois.pois_in_rect(area):
+		if not area.has_point(p["center"]) or (p["monsters"] as Dictionary).is_empty():
+			continue
+		for i in int(p["monster_count"]):
+			out.append({"id": Vector3i(chunk.x, chunk.y, 100 + i), "chunk": chunk, "poi": p, "kind": ""})
+		if String(p["boss"]) != "":
+			out.append({"id": Vector3i(chunk.x, chunk.y, 199), "chunk": chunk, "poi": p, "kind": p["boss"]})
 	_slot_cache[chunk] = out
 	return out
 
@@ -54,16 +63,41 @@ func roll_spawn(slot: Dictionary) -> Dictionary:
 	var gen := world.generator
 	var size := world.chunk_size
 	var chunk: Vector2i = slot["chunk"]
+	var poi: Dictionary = slot.get("poi", {})
 	for _try in 12:
-		var c := chunk * size + Vector2i(_rng.randi_range(0, size - 1), _rng.randi_range(0, size - 1))
-		if not gen.is_walkable(c) or gen.town.clearing.grow(8).has_point(c):
+		var c: Vector2i
+		if poi.is_empty():
+			c = chunk * size + Vector2i(_rng.randi_range(0, size - 1), _rng.randi_range(0, size - 1))
+			if not gen.pois.poi_at(c).is_empty():
+				continue  # locations have their own garrisons
+		else:
+			var rect: Rect2i = poi["rect"]
+			c = rect.position + Vector2i(_rng.randi_range(1, rect.size.x - 2), _rng.randi_range(1, rect.size.y - 2))
+		if not gen.is_walkable(c) or gen.town.clearing.grow(8).has_point(c) or gen.is_safe(c):
 			continue
+		if not poi.is_empty():
+			if hero != null and Vector2(c - hero.cell).length() < 12.0:
+				continue
+			var kind: String = slot["kind"] if String(slot["kind"]) != "" else _pick_weighted(poi["monsters"])
+			return {"cell": c, "kind": kind}
 		if hero != null and Vector2(c - hero.cell).length() < 12.0:
 			continue  # never pop in right next to the hero
 		var kind := Combat.pick_monster(WorldGenerator.BIOME_KEYS[gen.biome_at(c)], _rng.randf())
 		if kind != "":
 			return {"cell": c, "kind": kind}
 	return {}
+
+
+func _pick_weighted(table: Dictionary) -> String:
+	var total := 0.0
+	for k: String in table:
+		total += float(table[k])
+	var x := _rng.randf() * total
+	for k: String in table:
+		x -= float(table[k])
+		if x < 0.0:
+			return k
+	return table.keys()[0]
 
 
 ## A random respawn delay in seconds (respawn_range in data/combat.json).

@@ -52,11 +52,11 @@ Each milestone should end with something you can play-test. Tick items off as th
 - Swordsmanship, Defense, Healing (bandages).
 - Death: corpse with all items, ghost respawn at the town healer or a shrine, automatic corpse run, decay timer.
 
-## Milestone 6 — Points of interest
+## Milestone 6 — Points of interest ✅ done (2026-11-14)
 
-- Seeded, randomly scattered locations, chosen by biome: cemeteries, forts, camps, huts and NPC homes, shrines, other towns and villages.
-- Each has its own layout, NPCs or guardians, and (later) loot or services. Shown on the map once found.
-- Needs art for walls, tents, graves, etc. (code-drawn placeholders first, like the town).
+- [x] Seeded, randomly scattered locations (one per 96x96 region, 55% chance), chosen by biome: cemeteries, forts, camps, huts, shrines, villages. Each rolls its own size and lays itself out procedurally; generated names.
+- [x] Garrisons scale with size (skeletons, fort soldiers, brigands + a captain at big camps); huts, shrines and villages are safe and have residents. Discovered when seen; Sightseers etc. visit; shrines bless and are respawn points; Gossips hear rumours. Map display still to do (Map tab).
+- [x] Code-drawn props: graves, fences, tents, campfires, altars, standing stones, palisades, crates.
 
 ## Milestone 7 — Dungeons and instanced locations
 

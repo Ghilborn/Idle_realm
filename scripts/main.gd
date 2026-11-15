@@ -12,6 +12,8 @@ var camera: Camera2D
 var hud: Hud
 var npcs: Array[Npc] = []
 var spawner: MonsterSpawner
+var pois: PoiManager
+var _start_poi: Dictionary = {}
 
 
 func _ready() -> void:
@@ -78,6 +80,11 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_frame_camera)
 
 	# The hero knows their home town from the start.
+	pois = PoiManager.new()
+	pois.name = "Locations"
+	add_child(pois)
+	pois.setup(world, hero)
+
 	spawner = MonsterSpawner.new()
 	spawner.name = "Monsters"
 	add_child(spawner)
@@ -86,6 +93,9 @@ func _ready() -> void:
 
 	world.update_around(hero.cell)
 	world.reveal_rect(generator.town.clearing)
+	if not _start_poi.is_empty():
+		world.update_around(hero.cell)
+		world.reveal_rect(_start_poi["rect"])  # dev option: show the whole location
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
 	_frame_camera()
 	if _user_arg("tab") != "":
@@ -99,6 +109,7 @@ func _ready() -> void:
 ##   --start-biome=swamp   start the hero in a walkable cell well inside that biome
 ##   --tab=character       open a HUD tab at start (for screenshots)
 ##   --start=quarry        start the hero at the nearest quarry
+##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 func _user_arg(key: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--%s=" % key):
@@ -107,7 +118,18 @@ func _user_arg(key: String) -> String:
 
 
 func _start_cell() -> Vector2i:
-	if _user_arg("start") == "quarry":
+	var want := _user_arg("start")
+	if want in ["cemetery", "fort", "camp", "hut", "shrine", "village"]:
+		for r in range(200, 3000, 200):
+			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
+				if p["type"] == want:
+					_start_poi = p
+					var c: Vector2i = p["center"]
+					for d in range(0, 8):
+						if generator.is_walkable(c + Vector2i(0, d)):
+							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])
+							return c + Vector2i(0, d)
+	if want == "quarry":
 		for r in range(40, 600, 6):
 			for i in 48:
 				var c := Vector2i(roundi(cos(TAU * i / 48.0) * r), roundi(sin(TAU * i / 48.0) * r))
@@ -156,7 +178,8 @@ func _update_info() -> void:
 	if generator.town.contains(c):
 		place = "Town (safe)"
 	else:
-		var biome_name: String = "Quarry" if generator.is_quarry(c) else WorldGenerator.BIOME_NAMES[generator.biome_at(c)]
+		var here := generator.pois.poi_at(c)
+		var biome_name: String = String(here["name"]) if not here.is_empty() else ("Quarry" if generator.is_quarry(c) else WorldGenerator.BIOME_NAMES[generator.biome_at(c)])
 		place = "%s  %s" % [biome_name, "●".repeat(danger) + "○".repeat(5 - danger)]
 	hud.set_info("%s   ·   Bag %d/%d   ·   %s gold" % [
 		place, int(hero.bag.weight()), int(hero.bag.capacity), _thousands(hero.gold + hero.bank_gold)])
@@ -214,5 +237,5 @@ func _on_log_entry_for_messages(entry: Dictionary) -> void:
 			hud.system_message(String(entry["text"]), Color("ff6b5e"))
 		"act_complete", "act_start":
 			hud.system_message(String(entry["text"]), Color("f0d68a"))
-		"bag_full", "deposit", "new_biome", "skill_up", "kill", "resurrect", "corpse_recovered", "flee":
+		"bag_full", "deposit", "new_biome", "skill_up", "kill", "resurrect", "corpse_recovered", "flee", "discovered", "prayed", "rumour":
 			hud.system_message(String(entry["text"]))

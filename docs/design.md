@@ -209,7 +209,7 @@ Skills without a milestone (magic schools, fishing, herbalism, alchemy, cooking,
 - **NPCs:** every building has its keeper(s) who stroll near their door (banker, merchant, provisioner, blacksmith, carpenter, tailor, healer, three guildmasters), plus guards and 1–2 residents per house who roam the town. Names are shown over their heads.
 - Buildings are drawn in code for now (textured walls, roofs, doors, windows, trade signs). Interiors, shops and services come with the economy milestone.
 
-### 6.1b Points of interest (planned)
+### 6.1b Points of interest (built in milestone 6)
 
 Random locations generated from the seed and scattered across the world, independent of distance. Which ones can appear depends on the biome, and their guardians scale with the biome's danger.
 

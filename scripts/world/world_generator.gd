@@ -9,14 +9,14 @@ extends RefCounted
 ## (water/sand by height, trees by forest noise, rocks/tall grass by detail noise)
 ## using that biome's settings. Each biome has a danger level (1-5) for monsters.
 
-enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING }
+enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL }
 enum Biome { GRASSLAND, FOREST, HILLS, SWAMP, DEADWOOD, PEAKS }
 
-const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building"]
+const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall"]
 const BIOME_NAMES := ["Grassland", "Forest", "Hills", "Swamp", "Deadwood", "Stone Peaks"]
 const BIOME_KEYS := ["grassland", "forest", "hills", "swamp", "deadwood", "peaks"]
 const RARE_BIOMES: Array[int] = [Biome.DEADWOOD, Biome.PEAKS]
-const BLOCKING: Array[int] = [Tile.WATER, Tile.TREE, Tile.ROCK, Tile.BUILDING]
+const BLOCKING: Array[int] = [Tile.WATER, Tile.TREE, Tile.ROCK, Tile.BUILDING, Tile.WALL]
 
 
 ## Terrain settings for one biome.
@@ -45,6 +45,7 @@ class BiomeParams:
 
 var world_seed: int
 var town: Town
+var pois: Pois  # cemeteries, forts, camps, huts, shrines, villages
 var town_grassland_radius: int
 
 var _height := FastNoiseLite.new()
@@ -72,6 +73,7 @@ var _quarry_cache: Dictionary = {}  # region -> {center, radius} or {}
 func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	world_seed = seed_value
 	town = Town.new(seed_value, town_cfg)
+	pois = Pois.new(self)
 	town_grassland_radius = int(cfg.get("town_grassland_radius", 40))
 	_configure_noise(_height, cfg.get("height", {}), seed_value)
 	_configure_noise(_forest, cfg.get("forest", {}), seed_value + 1013)
@@ -127,9 +129,18 @@ func biome_at(cell: Vector2i) -> int:
 	return Biome.GRASSLAND
 
 
+## True in the home town and in peaceful locations (villages, huts, shrines):
+## no monsters spawn there and they won't chase the hero in.
+func is_safe(cell: Vector2i) -> bool:
+	if town.contains(cell):
+		return true
+	var p := pois.poi_at(cell)
+	return not p.is_empty() and bool(p["safe"])
+
+
 ## Monster danger level (1-5) of the biome at a cell. The town is safe (0).
 func danger_at(cell: Vector2i) -> int:
-	if town.contains(cell):
+	if is_safe(cell):
 		return 0
 	return _params[biome_at(cell)].danger
 
@@ -180,6 +191,10 @@ func tile_at(cell: Vector2i) -> int:
 			Town.Kind.BUILDING:
 				return Tile.BUILDING
 		return Tile.GRASS
+
+	var poi := pois.poi_at(cell)
+	if not poi.is_empty():
+		return int((poi["cells"] as Dictionary).get(cell, Tile.GRASS))
 
 	var quarry := quarry_at(cell)
 	if not quarry.is_empty():

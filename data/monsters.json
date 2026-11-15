@@ -45,6 +45,21 @@
 			"speed": 2.4, "aggro": 7, "body": ["leather_armor", "male_head2"], "weapon": "greatsword", "tint": [0.6, 0.55, 0.7],
 			"loot": { "gold": [30, 70], "items": { "ash_logs": 0.3 } }
 		},
+		"skeleton": {
+			"name": "Skeleton", "hp": 38, "damage": [4, 8], "swing_seconds": 2.4, "skill": 40, "armor": 1,
+			"speed": 2.4, "aggro": 6, "body": ["clothes", "male_head2"], "weapon": "shortsword", "tint": [0.95, 0.92, 0.8],
+			"loot": { "gold": [6, 18], "items": { "bandage": 0.2 } }
+		},
+		"fort_soldier": {
+			"name": "Fort Soldier", "hp": 50, "damage": [5, 10], "swing_seconds": 2.5, "skill": 50, "armor": 3,
+			"speed": 2.6, "aggro": 7, "body": ["steel_armor", "male_head1"], "weapon": "longsword", "tint": [0.9, 0.85, 0.85],
+			"loot": { "gold": [18, 40], "items": { "bandage": 0.4, "iron_ore": 0.2 } }
+		},
+		"bandit_captain": {
+			"name": "Bandit Captain", "hp": 70, "damage": [6, 12], "swing_seconds": 2.6, "skill": 55, "armor": 2,
+			"speed": 2.6, "aggro": 7, "body": ["leather_armor", "male_head3"], "weapon": "greatsword", "tint": [1.0, 0.75, 0.7],
+			"loot": { "gold": [40, 90], "items": { "bandage": 0.6, "silver_ore": 0.2 } }
+		},
 		"stone_warden": {
 			"name": "Stone Warden", "hp": 130, "damage": [12, 20], "swing_seconds": 3.2, "skill": 80, "armor": 6,
 			"speed": 2.2, "aggro": 7, "body": ["steel_armor", "male_head3"], "weapon": "greatsword", "tint": [0.7, 0.75, 0.85],

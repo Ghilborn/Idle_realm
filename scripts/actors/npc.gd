@@ -15,7 +15,7 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int) -> void:
 	role = String(spec.get("role", ""))
 	home = spec.get("home", Vector2i.ZERO)
 	wander = int(spec.get("wander", 4))
-	town_area = world.generator.town.bounds
+	town_area = spec.get("area", world.generator.town.bounds)
 	move_speed_tiles = 1.7
 	rest_time_min = 2.0
 	rest_time_max = 7.0
@@ -26,6 +26,11 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int) -> void:
 	setup_walker(world, home, frames, rng_seed)
 	name = "Npc_%s" % npc_name.validate_node_name()
 	rest(_rng.randf_range(0.0, rest_time_max))  # don't all start walking at once
+
+
+func step(delta: float) -> void:
+	visible = _world.exploration.is_explored(cell)  # villagers out in the wilds hide in the fog
+	super.step(delta)
 
 
 func _on_rest_finished() -> void:

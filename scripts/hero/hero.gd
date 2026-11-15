@@ -39,7 +39,7 @@ var heading := 0.0  # radians on the map grid; drifts randomly while exploring
 var stats := {
 	"tiles_explored": 0, "resources_gathered": 0, "ore_mined": 0, "logs_chopped": 0,
 	"rare_finds": 0, "deposits": 0, "town_visits": 0, "biomes_visited": 0,
-	"rare_biomes_visited": 0, "skill_total": 0.0, "monsters_killed": 0, "deaths": 0,
+	"rare_biomes_visited": 0, "skill_total": 0.0, "monsters_killed": 0, "deaths": 0, "pois_discovered": 0, "pois_visited": 0,
 }
 
 var wander_min_distance := 4
@@ -85,6 +85,7 @@ var _attack_left := 0.0
 var _armor := 0.0
 var _hp_regen := 0.12
 var _rest_hp_regen := 1.0
+var blessing_until := -1.0  # clock time a shrine blessing wears off
 
 
 func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed: int, forced: Personality = null) -> void:
@@ -156,7 +157,8 @@ func reveal_radius() -> int:
 
 ## Multiplier on rare-find chances from personality and story rewards.
 func rare_multiplier() -> float:
-	return (1.0 + personality.k("rare_seek")) * (1.0 + story.bonus("rare_chance"))
+	var blessed := float(_shrine_spec().get("blessing_rare_bonus", 0.1)) if is_blessed() else 0.0
+	return (1.0 + personality.k("rare_seek")) * (1.0 + story.bonus("rare_chance") + blessed)
 
 
 ## The combined preferred direction on the map grid (zero vector = no preference).
@@ -441,7 +443,10 @@ func _on_work_finished() -> void:
 			memory.last_town_visit = clock
 			stats["town_visits"] += 1
 			say("town_visit")
+			_hear_rumour()
 			_stats_updated()
+		Brain.Act.VISIT:
+			_finish_visit()
 		Brain.Act.HEAL:
 			_apply_bandage()
 		Brain.Act.GHOST:
@@ -575,6 +580,7 @@ func _travel_text() -> String:
 		Brain.Act.FLEE: return "Running for it!"
 		Brain.Act.GHOST: return "Drifting toward the healer…"
 		Brain.Act.RECOVER: return "Going back for the corpse…"
+		Brain.Act.VISIT: return "Off to see %s…" % String((plan.get("poi", {}) as Dictionary).get("name", "something"))
 	return "Walking…"
 
 
@@ -588,6 +594,7 @@ func _work_text() -> String:
 		Brain.Act.HEAL: return "Bandaging wounds…"
 		Brain.Act.GHOST: return "Being resurrected…"
 		Brain.Act.RECOVER: return "Gathering belongings…"
+		Brain.Act.VISIT: return "Praying…" if String((plan.get("poi", {}) as Dictionary).get("type", "")) == "shrine" else "Looking around…"
 	return "Working…"
 
 
@@ -752,7 +759,7 @@ func _apply_bandage() -> void:
 func _regen(delta: float) -> void:
 	if is_ghost or hp >= max_hp:
 		return
-	var rate := _hp_regen
+	var rate := _hp_regen * (float(_shrine_spec().get("blessing_regen_mult", 2.0)) if is_blessed() else 1.0)
 	if state == State.WORKING and int(plan.get("act", -1)) == Brain.Act.REST:
 		rate = _rest_hp_regen
 	elif int(plan.get("act", -1)) == Brain.Act.FIGHT:
@@ -778,7 +785,7 @@ func _die(killer: Monster) -> void:
 	say("death", {"monster": killer.display_name})
 	# Respawn alive at the town healer straight away; the corpse run comes next.
 	_path.clear()
-	cell = healer_spot()
+	cell = respawn_spot(cell)
 	position = _world.map_to_local(cell)
 	_world.on_hero_moved(cell, reveal_radius())
 	_resurrect()
@@ -819,3 +826,93 @@ func _check_corpse_decay() -> void:
 		say("corpse_lost")
 		if int(plan.get("act", -1)) == Brain.Act.RECOVER:
 			_finish_plan()
+
+
+# --- Points of interest -----------------------------------------------------------
+
+## Called when a location first comes into view.
+func discover_poi(p: Dictionary) -> void:
+	var id: Vector2i = p["id"]
+	if memory.places.has(id):
+		return
+	memory.places[id] = {"poi": p, "visited": false}
+	stats["pois_discovered"] += 1
+	say("discovered", {"place": p["name"], "kind": String(p["label"]).to_lower()})
+	_stats_updated()
+
+
+func is_blessed() -> bool:
+	return clock < blessing_until
+
+
+func _shrine_spec() -> Dictionary:
+	return ((Pois.data().get("types", {}) as Dictionary).get("shrine", {}) as Dictionary)
+
+
+## Where a fallen hero comes back: the town healer or the nearest discovered shrine.
+func respawn_spot(death_cell: Vector2i) -> Vector2i:
+	var best := healer_spot()
+	var best_d := Vector2(best - death_cell).length()
+	for entry: Dictionary in memory.places.values():
+		var p: Dictionary = entry["poi"]
+		if p["type"] != "shrine":
+			continue
+		var spot := nearest_walkable(p["center"], 4)
+		var d := Vector2(spot - death_cell).length()
+		if d < best_d:
+			best_d = d
+			best = spot
+	return best
+
+
+## The walkable cell nearest to `target` within `radius` (or `target` itself).
+func nearest_walkable(target: Vector2i, radius: int) -> Vector2i:
+	if _world.is_walkable(target):
+		return target
+	for r in range(1, radius + 1):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) == r and _world.is_walkable(target + Vector2i(dx, dy)):
+					return target + Vector2i(dx, dy)
+	return target
+
+
+func _finish_visit() -> void:
+	var p: Dictionary = plan.get("poi", {})
+	if p.is_empty():
+		return
+	var entry: Dictionary = memory.places.get(p["id"], {})
+	if not entry.is_empty() and not bool(entry["visited"]):
+		entry["visited"] = true
+		stats["pois_visited"] += 1
+	if p["type"] == "shrine":
+		var s := _shrine_spec()
+		blessing_until = clock + float(s.get("blessing_seconds", 600)) * personality.k("blessing_duration")
+		memory.last_prayer = clock
+		skills.use("devotion", 30.0, _rng)
+		hp = max_hp
+		say("prayed", {"place": p["name"]})
+	else:
+		say("visited", {"place": p["name"], "kind": String(p["label"]).to_lower()})
+	_stats_updated()
+
+
+## In town, a Gossip hears about a location nobody has told them of yet.
+func _hear_rumour() -> void:
+	if _rng.randf() >= personality.k("poi_hints"):
+		return
+	var area := Rect2i(cell - Vector2i(260, 260), Vector2i(520, 520))
+	var unknown: Array[Dictionary] = []
+	for p in _world.generator.pois.pois_in_rect(area):
+		if not memory.places.has(p["id"]):
+			unknown.append(p)
+	if unknown.is_empty():
+		return
+	var p: Dictionary = unknown[_rng.randi_range(0, unknown.size() - 1)]
+	var to := Vector2(p["center"] - cell)
+	var dirs := ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"]
+	var screen := Vector2((to.x - to.y), (to.x + to.y) * 0.5)  # map -> screen direction
+	var dir: String = dirs[posmod(roundi(screen.angle() / (PI / 4.0)), 8)]
+	_world.reveal(p["center"], 3)
+	say("rumour", {"place": p["name"], "kind": String(p["label"]).to_lower(), "dir": dir})
+	discover_poi(p)

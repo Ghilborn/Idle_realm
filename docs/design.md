@@ -166,12 +166,12 @@ pick:     softmax over the top 5 with temperature = randomness
 
 The breadth of skills follows classic sandbox MMOs. For reference, see the Ultima Online skills list, <https://uo.com/wiki/ultima-online-wiki/skills/>. The names and descriptions here are our own, and skills unique to that game (its martial-art and magic schools) are left out.
 
-40 skills in 7 groups. All are listed in `data/skills.json` and shown on the Skills tab. Ones not usable yet are greyed out, marked with the milestone that brings them (99 = planned, not yet scheduled).
+41 skills in 7 groups. All are listed in `data/skills.json` and shown on the Skills tab. Ones not usable yet are greyed out, marked with the milestone that brings them (99 = planned, not yet scheduled).
 
 | Group | Skills (milestone) |
 |---|---|
 | Gathering | Mining (4), Lumberjacking (4), Skinning (5), Fishing, Herbalism |
-| Crafting | Blacksmithing (9), Carpentry (9), Tailoring (9), Bowcraft (9), Tinkering (9), Cartography (6), Alchemy, Cooking, Scribing |
+| Crafting | Blacksmithing (9), Carpentry (9), Masonry (10), Tailoring (9), Bowcraft (9), Tinkering (9), Cartography (6), Alchemy, Cooking, Scribing |
 | Combat | Swordsmanship, Mace Fighting, Archery, Unarmed, Tactics, Defense, Healing, Anatomy (all 5) |
 | Magic | Devotion (6), Sorcery, Arcane Lore, Meditation, Spell Resistance |
 | Wilderness | Exploration (4), Tracking (5), Camping, Animal Taming, Animal Lore |
@@ -287,18 +287,19 @@ Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood →
 - Crafting needs a station: forge and anvil (Blacksmithing), workbench (Carpentry). Basic ones are in town; better or more convenient ones can go in the house.
 - Craftable: weapons, armor, tools, bandages (_maybe_), furniture, storage, house parts, **house deeds**.
 
-## 8. Housing: the deed system
+## 8. Housing: the deed system (built in milestone 10)
 
-- Housing works through **deeds**: items that represent a house. They are **crafted** from building materials or **bought** from the deed seller in town.
-- **Deed tiers** (placeholders): Small Cottage → Stone House → Two-Story Villa → Tower → Keep. Bigger deeds need more materials and gold, and a bigger footprint.
-- **Placement:** a deed is placed on **free, flat land** in the world that is large enough and not too close to towns or other structures. The hero (under the Build slider) scouts plots during exploration and can place a deed automatically; the player can also choose the spot and confirm.
+- Housing works through **deeds**: items that represent a house. A deed is normally **bought from the Carpenter**. A hero whose **Carpentry** (wooden houses) or **Masonry** (stone and plaster houses) has reached the deed's level can instead **build it themselves** from logs and ore. Masonry rises while mining with the Build slider on, and while building.
+- **Size categories:** Small → Medium → Large → Grand → Castle. Each category can hold any number of deeds, so new designs are just new entries in `data/housing.json` (today: Cottage or Log Cabin, Stone House, Villa, Tower, Keep). Bigger categories need more gold or materials, a higher skill to self-build, and a bigger footprint. Each hero settles on a favourite deed per category (Artisans like the hardest to make, Thrifty heroes the cheapest, Hoarders the roomiest).
+- **Placement:** on open, flat land outside towns, locations, quarries and dungeons, with a clear margin; a few trees on the plot get cleared. Personality picks the area: Homebodies settle near town, Loners and Wanderers far out, Thrill-seekers don't mind dangerous biomes. The house becomes part of the world map: it blocks movement and is a safe zone.
 - **What a house gives:**
-  - **Secure storage** (chests, more slots in bigger houses). Items there are never lost.
-  - A **respawn point** after death.
-  - **Crafting stations** placed inside (forge, workbench).
-  - **Decor and furniture** crafted with Carpentry, which can give small bonuses (e.g. faster resting).
-- **Upgrading:** place a bigger deed to replace the current house; storage and contents carry over.
-- _Open questions:_ one house per hero, or several? Can the house be placed far out in the wilds (risky, but close to rich resources)? Proposed v1: one house, placeable anywhere outside safe zones.
+  - **Storage** for what the hero is keeping (not selling). Bigger houses and storage chests hold more.
+  - A **respawn point** after death (whichever is closest: home, healer or a known shrine).
+  - **Faster resting** at home, more with a bed.
+  - **Crafting stations**, UO style. These are furniture the hero must build or buy before crafting at home: a Forge and Anvil (Blacksmith), a Carpentry Bench and a Loom (Carpenter). Each deed has a limited number of station slots (Small 1, Medium 2, Large and up 3). Stations are only wanted by heroes who craft.
+  - **Furniture:** bed, storage chests, trophy rack.
+- **Upgrading:** a deed from a bigger category replaces the house (on the same spot if it fits); storage and furniture carry over.
+- One house per hero for now.
 
 ## 9. Economy
 
@@ -365,8 +366,9 @@ Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood →
 1. Craft and Sell: separate sliders, or automatic? (§3.1)
 2. Idle timeout when in manual control: auto-return to AI, or stay manual? (§3.2)
 3. Can monsters loot corpses? (§6.3)
-4. Number of houses, and where they can be placed. (§8)
+4. ~~Number of houses, and where they can be placed.~~ One house, anywhere suitable outside safe zones (§8)
 5. Separate upgrade/perk shop, or only gear and houses? (§9)
 6. Offline rate (50%?) and whether the hero can die offline. (§10)
 7. Art pack choice and tile size. (§12)
 8. Final game name.
+9. Skill cap: every skill to 100%, or a total cap such as 700%? (§5) To decide later.

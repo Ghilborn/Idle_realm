@@ -90,6 +90,8 @@ func _ready() -> void:
 	_refresh_panels()
 	if _user_arg("demo") == "boss":
 		call_deferred("_demo_boss")
+	if _user_arg("house") != "":
+		_demo_house(_user_arg("house"))
 	get_viewport().size_changed.connect(_frame_camera)
 
 	# The hero knows their home town from the start.
@@ -131,6 +133,7 @@ func _ready() -> void:
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 ##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb
 ##   --demo=boss           start a boss event at once (to see the banner)
+##   --house=villa         start with a house of that tier (cottage, stone_house, villa, tower, keep)
 func _user_arg(key: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--%s=" % key):
@@ -262,6 +265,7 @@ var _stats_dirty := true
 func _refresh_panels() -> void:
 	hud.show_skills(hero.skills)
 	hud.show_bag(hero.bag, hero.bank, hero.equipment, hero.gold, hero.bank_gold)
+	hud.show_home(hero)
 	hud.show_story(hero.story, hero.stats)
 	_update_info()
 
@@ -269,7 +273,7 @@ func _refresh_panels() -> void:
 ## Notable log events also flash up as on-screen system messages.
 func _on_log_entry_for_messages(entry: Dictionary) -> void:
 	match String(entry.get("event", "")):
-		"rare_find", "rare_biome":
+		"rare_find", "rare_biome", "house_built", "house_upgraded", "deed", "deed_crafted", "station_built":
 			hud.system_message(String(entry["text"]), Color("ffcf6b"))  # amber, so it can't be mistaken for a skill gain
 		"death", "corpse_lost":
 			hud.system_message(String(entry["text"]), Color("ff6b5e"))
@@ -339,3 +343,27 @@ func _demo_boss() -> void:
 	boss.spawn_id = Vector3i(0, 0, 999)
 	world.reveal(spot, 2)
 	hero.start_boss_event(boss)
+
+
+## Gives the hero a house of the named tier on a plot near the start, with some furniture
+## and stored goods, and puts the hero at its door (for screenshots and play-testing).
+func _demo_house(kind: String) -> void:
+	var deed_id := "deed_" + kind
+	if not Housing.is_deed(deed_id):
+		push_warning("Unknown house: %s" % kind)
+		return
+	hero.priorities["build"] = 60.0
+	var plot := Housing.find_plot(hero, Housing.size_of(deed_id))
+	if not plot.has_area():
+		push_warning("No plot found for the demo house")
+		return
+	hero.bag.add(deed_id)
+	var h := Housing.place(hero, deed_id, plot)
+	h.add_furniture("bed")
+	h.add_furniture("storage_chest")
+	h.storage.add("logs", 30)
+	h.storage.add("iron_ore", 12)
+	h.storage.add("silver_ore", 3)
+	hero.teleport(h.door_front() + Vector2i(1, 2))
+	world.on_hero_moved(hero.cell, hero.reveal_radius())
+	print("Idle Realm: demo %s at %s" % [h.kind_name(), plot])

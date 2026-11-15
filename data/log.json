@@ -200,6 +200,40 @@
 			{ "text": "Charmed the staff at the {shop}: {summary}.", "trait": "charming" },
 			{ "text": "Grumbled through a visit to the {shop}: {summary}.", "trait": "gruff" }
 		],
+		"deed": [
+			"Got hold of a {item}. Somewhere out there is a patch of grass with no idea what's coming.",
+			"Signed for a {item}. The Carpenter promised it was 'mostly' waterproof.",
+			{ "text": "A {item}! {name} has already picked out curtains.", "trait": "homebody" },
+			{ "text": "Paid full price for a {item} without blinking.", "trait": "spendthrift" }
+		],
+		"deed_crafted": [
+			"Crafted a {item} at the Carpenter's bench. Every peg hammered by hand.",
+			"Turned a mountain of lumber into a {item}. The Carpenter looked faintly threatened.",
+			{ "text": "Crafted a {item} with loving precision.", "trait": "artisan" },
+			{ "text": "Crafted a {item} and saved a fortune doing it.", "trait": "thrifty" }
+		],
+		"house_built": [
+			"Planted a {item} in the {biome}. {name} is now a homeowner, with all the worrying that entails.",
+			"Built a {item} in the {biome}. It has a door, a roof, and a slight lean to the left.",
+			{ "text": "Built a {item} in the {biome}, well away from anyone who might drop by.", "trait": "loner" },
+			{ "text": "Built a {item} in the {biome}, close enough to town to hear the gossip.", "trait": "homebody" }
+		],
+		"station_built": [
+			"Set up a {item} in the {home}. The neighbours, being trees, did not complain about the noise.",
+			"The {home} now has a {item}. Crafting at home: officially a thing.",
+			{ "text": "Installed a {item} in the {home} and spent an hour arranging the tools just so.", "trait": "artisan" }
+		],
+		"house_upgraded": [
+			"Tore down the {old} and put up a {item} in its place. Everything got moved. Mostly.",
+			"The {old} becomes a {item}. {name} walks around it twice, nodding.",
+			{ "text": "Replaced the {old} with a fine {item}. Every joint checked twice.", "trait": "artisan" }
+		],
+		"home": [
+			"Home at the {item}: {summary}.",
+			"Back at the {item} ({summary}), then a sit-down.",
+			{ "text": "Home at last ({summary}), then a long, happy nap.", "trait": "lazy" },
+			{ "text": "Home at the {item}: {summary}. Swept the floor, too.", "trait": "homebody" }
+		],
 		"equip": [
 			"Now wielding a {item}. Looks the part.",
 			"Put on the new {item}. Feels sturdier already.",

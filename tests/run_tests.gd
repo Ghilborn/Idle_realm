@@ -62,6 +62,8 @@ func _initialize() -> void:
 	_run("gear materials, shop categories and personality prices", _test_gear_and_prices)
 	_run("equipment changes stats and looks; crafting works", _test_equipment_and_crafting)
 	_run("a town run sells, restocks and banks", _test_town_run)
+	_run("house deeds: plots, building, upgrading, storage carries over", _test_housing_build)
+	_run("home: storage, faster rest, respawn; deeds bought and crafted", _test_home_life)
 
 	print("")
 	if _failures == 0:
@@ -1618,4 +1620,196 @@ func _test_town_run() -> void:
 	_check(hero.bank_gold > 0 or hero.gold > 0, "no gold earned")
 	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
 	_check(events.has("trade"), "town run not logged")
+	world.free()
+
+
+func _test_housing_build() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var gen := world.generator
+	# Deeds are items: named, valued, never sold, sold by the Carpenter.
+	_check(Inventory.item_name("deed_cottage") == "Cottage Deed", "deed name: %s" % Inventory.item_name("deed_cottage"))
+	_check(Inventory.category("deed_keep") == "deed", "deed category")
+	_check(int(Inventory.item_def("deed_tower")["value"]) == 9000, "deed value")
+	_check((Economy.shop("carpenter").get("sells", []) as Array).has("deed_villa"), "carpenter should sell deeds")
+	hero.bag.add("deed_cottage")
+	_check(not Economy.for_sale(hero).has("deed_cottage"), "deeds must not be sold")
+	_check(Housing.tiers().size() == 5, "five size categories")
+	_check(Housing.deeds_of_tier(1).size() >= 2, "more than one small deed to choose from")
+	_check(Housing.category_name(1) == "Small", "category names")
+	# A plot: open flat land, clear of town.
+	var plot := Housing.find_plot(hero, Housing.size_of("deed_cottage"))
+	_check(plot.has_area(), "no plot found")
+	_check(Housing.plot_ok(gen, plot), "plot not valid")
+	_check(not plot.grow(2).intersects(gen.town.clearing), "plot in town")
+	# Build it.
+	hero.priorities["build"] = 60.0
+	var plan := hero.brain.build_plan("deed_cottage")
+	_check(not plan.is_empty() and int(plan["act"]) == Brain.Act.BUILD, "no build plan")
+	_check(hero.brain.candidates().any(func(c: Dictionary) -> bool: return int(c["act"]) == Brain.Act.BUILD), "build not among candidates")
+	hero._start(plan)
+	for i in 8000:
+		hero.step(0.1)
+		if hero.house != null:
+			break
+	_check(hero.house != null, "house never built (activity: %s)" % hero.activity)
+	if hero.house == null:
+		world.free()
+		return
+	var h := hero.house
+	_check(h.tier() == 1 and h.kind_name() == "Cottage", "wrong house")
+	_check(h.rect.size == Vector2i(4, 4), "cottage size")
+	_check(gen.tile_at(h.center()) == WorldGenerator.Tile.BUILDING and not world.is_walkable(h.center()), "house doesn't block")
+	_check(world.is_walkable(h.door_front()), "door front blocked")
+	var margin_trees := 0
+	var outer := h.rect.grow(2)
+	for y in range(outer.position.y, outer.end.y):
+		for x in range(outer.position.x, outer.end.x):
+			if gen.tile_at(Vector2i(x, y)) == WorldGenerator.Tile.TREE:
+				margin_trees += 1
+	_check(margin_trees == 0, "trees around the house should be cleared (%d left)" % margin_trees)
+	_check(gen.is_safe(h.door_front()), "home not a safe zone")
+	_check(not hero.bag.has("deed_cottage"), "deed not used up")
+	_check(h.node != null and is_instance_valid(h.node), "house not drawn")
+	_check(h.capacity() == 200.0, "cottage storage")
+	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
+	_check(events.has("house_built"), "building not logged")
+	# Furniture: a storage chest adds room.
+	h.add_furniture("storage_chest")
+	_check(h.storage.capacity == 300.0, "chest should add 100 stones: %.0f" % h.storage.capacity)
+	h.storage.add("silver_ore", 5)
+	# Upgrade: a Stone House replaces the Cottage, storage and furniture carry over.
+	var old_rect := h.rect
+	hero.bag.add("deed_stone_house")
+	_check(Housing.deed_in_bag(hero) == "deed_stone_house", "upgrade deed not noticed")
+	var up := hero.brain.build_plan("deed_stone_house")
+	_check(not up.is_empty(), "no upgrade plan")
+	hero._start(up)
+	for i in 8000:
+		hero.step(0.1)
+		if hero.house != null and hero.house.tier() == 2:
+			break
+	_check(hero.house.tier() == 2, "not upgraded")
+	_check(int(hero.house.storage.items.get("silver_ore", 0)) == 5, "storage lost in the move")
+	_check(hero.house.furniture_count("storage_chest") == 1, "furniture lost in the move")
+	_check(hero.house.storage.capacity == 500.0, "stone house + chest storage: %.0f" % hero.house.storage.capacity)
+	_check(not hero.house.has_station("blacksmith") and hero.house.station_slots() == 2, "a stone house has 2 empty station slots")
+	# Crafting stations must be built before crafting at home: a forge from the Blacksmith.
+	_check(Housing.workshop_work(hero, "blacksmith") == "", "no forge wanted without the Craft slider")
+	hero.priorities["craft"] = 50.0
+	hero.skills.values["blacksmithing"] = 30.0
+	hero.bank.add("iron_ore", 80)
+	hero.bank.add("logs", 40)
+	_check(Housing.workshop_work(hero, "blacksmith") == "furniture", "should want to build a forge: %s" % Housing.workshop_work(hero, "blacksmith"))
+	_check(Economy.plan_stops(hero).has("blacksmith"), "town run should stop at the blacksmith for the forge")
+	for i in 20:
+		if hero.house.has_station("blacksmith"):
+			break
+		Housing.do_workshop(hero, "blacksmith")
+	_check(hero.house.has_station("blacksmith") and hero.house.free_station_slots() == 1, "forge not built")
+	var ev2 := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
+	_check(ev2.has("station_built"), "station not logged")
+	_check(Housing.workshop_work(hero, "blacksmith") == "", "only one forge")
+	hero.priorities["craft"] = 0.0
+	for y in range(old_rect.position.y, old_rect.end.y):
+		for x in range(old_rect.position.x, old_rect.end.x):
+			var c := Vector2i(x, y)
+			if not hero.house.rect.has_point(c):
+				_check(gen.tile_at(c) != WorldGenerator.Tile.BUILDING, "old house cell left behind at %s" % c)
+	_check(gen.safe_rects.size() == 1, "old safe zone left behind: %d zones" % gen.safe_rects.size())
+	_check(Housing.next_deed(hero)["id"] == "deed_villa", "next deed after stone house")
+	# Personality picks the spot: Homebodies settle nearer town than Loners.
+	var near := 0.0
+	var far := 0.0
+	for s in 3:
+		for pair: Array in [["homebody"], ["loner"]]:
+			var w2 := _combat_world(5000 + s, g.town.spawn_cell, pair, false)
+			var hh: Hero = w2[1]
+			var pl := Housing.find_plot(hh, Vector2i(4, 4))
+			var d := Vector2(pl.get_center() - (w2[0] as WorldMap).generator.town.bounds.get_center()).length() if pl.has_area() else 0.0
+			if pair[0] == "homebody":
+				near += d
+			else:
+				far += d
+			(w2[0] as WorldMap).free()
+	_check(near < far, "homebodies should live nearer town (%.0f vs %.0f)" % [near / 3.0, far / 3.0])
+	world.free()
+
+
+func _test_home_life() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.priorities["build"] = 60.0
+	hero.priorities["craft"] = 0.0
+	# Buying a deed at the Carpenter.
+	_check(Housing.carpenter_work(hero) == "", "nothing to do while broke")
+	hero.bank_gold = 2000
+	_check(Housing.carpenter_work(hero) == "buy", "should buy a cottage deed: %s" % Housing.carpenter_work(hero))
+	_check(Economy.plan_stops(hero).has("carpenter"), "town run should stop at the carpenter")
+	var first: String = Housing.next_deed(hero)["id"]
+	_check(int(Housing.deed(first)["tier"]) == 1, "first deed should be small")
+	Housing.do_carpenter(hero)
+	_check(hero.bag.has(first), "deed not bought")
+	_check(hero.bank_gold < 2000, "deed was free")
+	Economy.do_stop(hero, "bank")
+	_check(hero.bag.has(first) and not hero.bank.has(first), "deeds should stay in the bag at the bank")
+	_check(Housing.carpenter_work(hero) == "", "already has a deed")
+	hero.priorities["build"] = 0.0
+	_check(Housing.carpenter_work(hero) == "" and Housing.gather_boost(hero, "lumberjacking") == 1.0, "build slider off should mean no house plans")
+	hero.priorities["build"] = 60.0
+	# Place it.
+	var plot := Housing.find_plot(hero, Housing.size_of(first))
+	Housing.place(hero, first, plot)
+	var h := hero.house
+	_check(h != null and h.tier() == 1, "placing failed")
+	# Next deed: a Stone House. Without Masonry 50 it can only be bought, so nothing is hoarded for it.
+	hero.bag.add("logs", 40)
+	_check(Housing.gather_boost(hero, "mining") == 1.0, "no material hunt for a deed the hero can only buy")
+	_check(int(Economy.for_sale(hero).get("logs", 0)) > 0, "logs should be for sale when the deed must be bought")
+	hero.bag.remove("logs", 40)
+	hero.bank.add("logs", 100)
+	hero.bank_gold = 0
+	_check(Housing.carpenter_work(hero) == "", "materials alone are not enough without Masonry 50")
+	hero.bank.remove("logs", 100)
+	hero.skills.values["masonry"] = 55.0
+	# With the skill, the hero builds it from logs and iron, which they now keep and seek out.
+	_check(Housing.gather_boost(hero, "lumberjacking") > 1.0 and Housing.gather_boost(hero, "mining") > 1.0, "building should pull toward gathering")
+	hero.bag.add("logs", 20)
+	_check(int(Economy.for_sale(hero).get("logs", 0)) == 0, "deed logs should not be sold")
+	# Home trip: stores what's kept, rests faster.
+	_check(is_equal_approx(h.rest_multiplier(), 1.5), "cottage rest")
+	h.add_furniture("bed")
+	_check(is_equal_approx(h.rest_multiplier(), 2.0), "bed should add to rest")
+	hero.fatigue = 0.8
+	var home := hero.brain._home_plan(["test"])
+	_check(not home.is_empty(), "no home plan")
+	hero._start(home)
+	for i in 8000:
+		hero.step(0.1)
+		if int(hero.plan.get("act", -1)) != Brain.Act.HOME:
+			break
+	_check(int(hero.stats.get("home_visits", 0)) == 1, "never got home")
+	_check(int(h.storage.items.get("logs", 0)) == 20 and not hero.bag.has("logs"), "logs not stored: %s" % str(h.storage.items))
+	_check(hero.fatigue < 0.05, "did not rest at home")
+	# Home respawn: dying near home brings the hero back at the door.
+	var spot := hero.respawn_spot(h.door_front() + Vector2i(6, 6))
+	_check(Vector2(spot - h.door_front()).length() <= 4.0, "should respawn at home: %s vs %s" % [spot, h.door_front()])
+	# Crafting the Stone House deed from stored and banked materials.
+	hero.skills.values["masonry"] = 55.0
+	hero.bank.add("logs", 30)
+	hero.bank.add("iron_ore", 40)
+	hero.bank_gold = 0
+	hero.gold = 0
+	_check(Housing.carpenter_work(hero) == "craft", "should craft the deed: %s" % Housing.carpenter_work(hero))
+	for i in 20:
+		if hero.bag.has("deed_stone_house"):
+			break
+		Housing.do_carpenter(hero)
+	_check(hero.bag.has("deed_stone_house"), "deed never crafted")
+	_check(Housing.have(hero, "iron_ore") < 40, "materials not used")
+	_check(int(hero.stats.get("deeds_crafted", 0)) == 1, "deed craft not counted")
 	world.free()

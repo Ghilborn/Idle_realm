@@ -9,6 +9,7 @@ const CHUNK := 16
 const NODE_TILES: Array[int] = [WorldGenerator.Tile.ROCK, WorldGenerator.Tile.TREE]
 
 var last_town_visit := -1.0e9
+var last_home_visit := -1.0e9
 var last_prayer := -1.0e9
 ## Dungeons the hero left recently: location region -> clock time (they wait before going back).
 var dungeon_left: Dictionary = {}

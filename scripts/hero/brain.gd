@@ -18,10 +18,10 @@ extends RefCounted
 ##   anim      animation to play while working
 
 enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT,
-	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE }
+	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run"]
+	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -490,9 +490,9 @@ func candidates() -> Array[Dictionary]:
 			explore_w * opp * float(explore["likes"]) - _travel(explore["dist"]),
 			"Exploring", _why(["bias.explore", "explore_radius", "travel_cost"], explore["why"]), 0.0, ""))
 
-	_add_gather(out, Act.MINE, Act.SEARCH_ORE, WorldGenerator.Tile.ROCK, _weight(mine_slider, p.bias("mining")),
+	_add_gather(out, Act.MINE, Act.SEARCH_ORE, WorldGenerator.Tile.ROCK, _weight(mine_slider, p.bias("mining")) * Housing.gather_boost(hero, "mining"),
 		"bias.mining", "Mining", "Looking for ore", explore)
-	_add_gather(out, Act.CHOP, Act.SEARCH_TREES, WorldGenerator.Tile.TREE, _weight(chop_slider, p.bias("lumberjacking")),
+	_add_gather(out, Act.CHOP, Act.SEARCH_TREES, WorldGenerator.Tile.TREE, _weight(chop_slider, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking"),
 		"bias.lumberjacking", "Chopping wood", "Looking for trees", explore)
 
 	# Rest: grows with fatigue. No slider; Lazy heroes rest more, Diligent ones less.
@@ -502,6 +502,7 @@ func candidates() -> Array[Dictionary]:
 		_add_dungeon(out)
 	else:
 		_add_dungeon_entries(out)
+		_add_housing(out)
 
 	# Rest: grows with fatigue and with wounds (when out of bandages).
 	var wounds := 0.0 if hero.bag.has("bandage") else (1.0 - hero.health_fraction()) * 0.8
@@ -537,6 +538,12 @@ func candidates() -> Array[Dictionary]:
 	if not Crafting.stations_with_work(hero).is_empty():
 		run_pull += 0.12 * _weight(float(hero.priorities.get("craft", 0.0)), p.bias("craft")) * 2.0
 		reasons.append("things to craft")
+	var house_work := Housing.carpenter_work(hero)
+	if house_work == "" and not Housing.workshops_with_work(hero).is_empty():
+		house_work = "furniture"
+	if house_work != "":
+		run_pull += 0.15 * Housing.build_weight(hero) * 2.0
+		reasons.append({"craft": "a deed to craft", "buy": "a deed to buy", "furniture": "things for the house"}[house_work])
 	if run_pull > 0.0:
 		var run := town_run_plan(reasons)
 		if not run.is_empty():
@@ -557,6 +564,9 @@ func _bank_spot() -> Vector2i:
 ## A full bag sends the hero on a town run (sell, bank, maybe shop); plain banking if
 ## the town has no shops to visit.
 func _bank_plan(reasons: Array) -> Dictionary:
+	var home := _home_plan(reasons, true)
+	if not home.is_empty():
+		return home
 	var run := town_run_plan(reasons)
 	if not run.is_empty():
 		run["score"] = 1.0
@@ -756,3 +766,94 @@ func _plan(act: int, dest: Vector2i, node: Vector2i, score: float, label: String
 		work: float, anim: String) -> Dictionary:
 	return {"act": act, "dest": dest, "node": node, "score": score, "label": label,
 		"reasons": reasons, "work": work, "anim": anim}
+
+
+# --- House (milestone 10) -----------------------------------------------------------
+
+## Placing a deed (strong pull: it's what the deed is for), and trips home to store
+## things, rest faster, and use home workshops. Homebodies feel home's pull more.
+func _add_housing(out: Array[Dictionary]) -> void:
+	var deed_id := Housing.deed_in_bag(hero)
+	if deed_id != "":
+		var b := build_plan(deed_id)
+		if not b.is_empty():
+			out.append(b)
+	var h := hero.house
+	if h == null:
+		return
+	var p := hero.personality
+	var reasons: Array[String] = []
+	var pull := 0.0
+	var fill := hero.bag.fill_fraction()
+	if fill > 0.5 and Housing.storable_weight(hero) > 10.0 and h.storage.weight() < h.storage.capacity - 10.0:
+		pull += (fill - 0.4) * 0.5
+		reasons.append("things to store")
+	if hero.fatigue > 0.3:
+		pull += pow(hero.fatigue, 2.0) * 0.7 * p.bias("rest") * (0.4 + 0.3 * h.rest_multiplier())
+		reasons.append("a comfy %s" % ("bed" if h.furniture_count("bed") > 0 else "floor"))
+	var work_here := Crafting.stations_with_work(hero)
+	for st in h.stations():
+		if work_here.has(st):
+			pull += 0.12 * _weight(float(hero.priorities.get("craft", 0.0)), p.bias("craft")) * 2.0
+			reasons.append("a home workshop")
+			break
+	var since := hero.clock - hero.memory.last_home_visit
+	pull += 0.04 * clampf(since / 900.0, 0.0, 1.0)  # checking on the place now and then
+	var spot := h.door_front()
+	var score := pull * pow(p.bias("home"), _k()) - _travel(_distance(spot))
+	out.append(_plan(Act.HOME, spot, spot, score, "Going home", _why(["bias.home", "bias.rest"], reasons), _home_seconds(), "stance"))
+
+
+## A trip home; with `bag_full`, only if home is about as close as town and has room
+## for what the hero is keeping (selling still happens in town).
+func _home_plan(reasons: Array, bag_full: bool = false) -> Dictionary:
+	var h := hero.house
+	if h == null or hero.in_dungeon():
+		return {}
+	var spot := h.door_front()
+	if bag_full:
+		var storable := Housing.storable_weight(hero)
+		var room := h.storage.capacity - h.storage.weight()
+		if storable < hero.bag.weight() * 0.25 or room < storable * 0.5:
+			return {}
+		if _distance(spot) > _distance(_bank_spot()) * 1.2:
+			return {}
+	var why: Array[String] = []
+	why.assign(reasons)
+	return _plan(Act.HOME, spot, spot, 1.0, "Going home", why, _home_seconds(), "stance")
+
+
+func _home_seconds() -> float:
+	var t := 4.0 + hero.fatigue * 20.0 / hero.home_rest_multiplier() * hero.personality.k("rest_need")
+	if hero.house != null:
+		for st in hero.house.stations():
+			t += Crafting.session_seconds(hero, st)
+	return clampf(t, 4.0, 90.0)
+
+
+## Going to the plot and building the house there. Plots are chosen once per deed
+## (personality decides where) and re-checked before building.
+func build_plan(deed_id: String) -> Dictionary:
+	if hero.in_dungeon() or hero.clock < hero.plot_retry_at:
+		return {}
+	var gen := hero.world().generator
+	var ignore := hero.house.rect if hero.house != null else Rect2i()
+	var plot: Rect2i = hero.plot_cache.get(deed_id, Rect2i())
+	if not plot.has_area() or not Housing.plot_ok(gen, plot, ignore):
+		plot = Housing.find_plot(hero, Housing.size_of(deed_id), ignore)
+		if not plot.has_area():
+			hero.plot_retry_at = hero.clock + 120.0  # nowhere good nearby; look again later
+			return {}
+		hero.plot_cache[deed_id] = plot
+	var door := Vector2i(plot.position.x + plot.size.x / 2, plot.end.y)
+	var spot := hero.nearest_walkable(door, 3)
+	var d := Housing.deed(deed_id)
+	var reasons: Array[String] = ["has a %s" % Inventory.item_name(deed_id)]
+	if hero.house != null:
+		reasons.append("upgrading the %s" % hero.house.kind_name().to_lower())
+	var p := _plan(Act.BUILD, spot, plot.get_center(), 0.9 - _travel(_distance(spot)) * 0.5,
+		"Building a %s" % String(d.get("name", "house")), _why(["bias.build", "home_distance"], reasons),
+		15.0 + int(d.get("tier", 1)) * 8.0, "swing")
+	p["deed"] = deed_id
+	p["plot"] = plot
+	return p

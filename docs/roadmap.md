@@ -42,7 +42,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 
 - Mineable rock only in mountains (Hills, Stone Peaks) and random quarries; trees everywhere. Nodes run out and regrow (10 min).
 - Same ore odds at every mineable spot; rare woods likelier in dangerous forests.
-- Use-based skills in percent (max 100%), on a two-week active-use schedule; UO-style on-screen gain messages. Skills tab listing the full 40-skill roster (design §5.1).
+- Use-based skills in percent (max 100%), on a two-week active-use schedule; UO-style on-screen gain messages. Skills tab listing the full skill roster (design §5.1).
 - Rare resource procs gated by skill thresholds (data-driven tables).
 - Bag limited by weight; full bag -> bank trip. Bag tab with bank contents.
 
@@ -77,10 +77,15 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [ ] Guild membership and services; NPC quests (Progress Quest style).
 - [x] Gear made of materials (Copper..Voidstone, Pine..Heartwood, cloth, leather) that set its strength and value, shown on the hero's sprite. Blacksmithing, Carpentry, Tailoring recipes at the town workshops; Craft slider; Appraisal and Begging skills.
 
-## Milestone 10 — Housing deeds
+## Milestone 10 — Housing deeds ✅
 
-- Deeds (first 2–3 tiers), plot finding during exploration, placement rules.
-- House storage, respawn point, crafting stations, furniture. Upgrading by placing a bigger deed.
+- [x] Deeds in **size categories** (Small, Medium, Large, Grand, Castle). Each category can hold any number of deeds (data/housing.json); today: Cottage or Log Cabin, Stone House, Villa, Tower, Keep. Each hero settles on a favourite per category (Artisan, Thrifty and Hoarder tastes, otherwise a seeded preference).
+- [x] Deeds are **bought from the Carpenter**, unless the hero's **Carpentry** (wooden houses) or **Masonry** (stone and plaster) has reached the deed's level; then they can build it themselves from logs and ore. New Masonry skill rises while mining with the Build slider on, and while building.
+- [x] Plot finding: open flat land outside towns, locations and quarries, with a clear margin (a few trees get cleared). Personality chooses where: Homebodies near town, Loners and Wanderers far out, Thrill-seekers don't mind danger.
+- [x] The house is built into the world (blocks movement, drawn like town buildings, its own sign) and is a safe zone and a respawn point. Storage for what the hero keeps; faster resting at home.
+- [x] Furniture: bed (rest), storage chests (space), trophy rack. **Crafting stations** must be built or bought before crafting at home (Forge and Anvil from the Blacksmith; Carpentry Bench and Loom from the Carpenter), and each deed has a limited number of station slots.
+- [x] Upgrading: a bigger deed replaces the house; storage and furniture carry over.
+- [x] Build slider on; Home tab (house, perks, furniture, storage, progress toward the next deed). `--house=villa` developer option; `tools/sim_house.gd` soak test.
 
 ## Milestone 11 — Saving and offline progress
 
@@ -96,3 +101,5 @@ Each milestone should end with something you can play-test. Tick items off as th
 
 - Day/night cycle ("M13"; turns on the Early Riser and Night Owl traits).
 - Balancing simulator ("simulate N hours"), more skills and biomes, pets/hirelings, sound and music, heroine sprites for female NPCs, Google Play release.
+- **Magery and travel** (idea): a Magery skill with Recall and Gate Travel. Runestones (blank runes bought from a mage shop, "marked" at a spot) let the hero recall home, to town, or to marked dungeon entrances and quarries; Gate opens a two-way portal. The world already supports teleporting the hero and routing through portals, so this slots in as new brain options ("recall home to unload", "recall to the marked mine") weighed against walking time.
+- **Skill cap decision (open):** every skill to 100%, or a total cap (e.g. 700%) with skills drifting down to make room, UO style. To decide later.

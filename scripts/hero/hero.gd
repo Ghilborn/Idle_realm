@@ -28,6 +28,9 @@ var memory := HeroMemory.new()
 var skills := Skills.new()
 var bag := Inventory.new(120.0)
 var bank := Inventory.new()
+var house: House = null  # built from a deed (milestone 10)
+var plot_cache: Dictionary = {}  # deed id -> Rect2i chosen for it
+var plot_retry_at := -1.0  # clock time to look for a plot again after finding none
 var adventure_log := AdventureLog.new()
 var story := Story.new()
 var brain: Brain
@@ -239,6 +242,8 @@ func step(delta: float) -> void:
 			var act := int(plan.get("act", -1))
 			if act == Brain.Act.REST:
 				fatigue = maxf(0.0, fatigue - delta / 20.0)
+			elif act == Brain.Act.HOME:
+				fatigue = maxf(0.0, fatigue - delta / 20.0 * home_rest_multiplier())
 			else:
 				fatigue = minf(1.0, fatigue + delta * need / fatigue_work_seconds)
 			if act == Brain.Act.MINE or act == Brain.Act.CHOP:
@@ -487,6 +492,8 @@ func _swing() -> void:
 	var gen := _world.generator
 	var danger := gen.biome_danger(gen.biome_at(node))
 	_session_swings += 1
+	if kind == "mining" and Housing.wants_to_build(self):
+		skills.use("masonry", _swing_time(act) * 0.5, _rng)  # dressing stone for a house
 	# Most swings by an unskilled miner find nothing; they still learn from trying.
 	if _rng.randf() >= Gathering.find_chance(kind, skills.value(kind)):
 		skills.use(kind, _swing_time(act), _rng)
@@ -529,6 +536,10 @@ func _on_work_finished() -> void:
 		Brain.Act.TRADE:
 			_finish_stop()
 			return  # moves on to the next shop, or ends the run
+		Brain.Act.BUILD:
+			_build_house()
+		Brain.Act.HOME:
+			_at_home()
 		Brain.Act.CHEST:
 			_open_chest(plan.get("chest", {}))
 		Brain.Act.VISIT:
@@ -544,6 +555,7 @@ func _on_work_finished() -> void:
 			var value := bag.value()
 			var moved := bag.move_all_to(bank)
 			bag.add("bandage", bandages)
+			moved -= Housing.keep_deeds_in_bag(self)
 			bank_gold += gold
 			gold = 0
 			_bag_full_logged = false
@@ -672,6 +684,8 @@ func _travel_text() -> String:
 		Brain.Act.LEAVE: return "Making for the exit…"
 		Brain.Act.CHEST: return "Going for a chest…"
 		Brain.Act.TRADE: return "Off to the %s…" % _building_label(_next_stop())
+		Brain.Act.BUILD: return "Off to build a house…" if house == null else "Off to build the new house…"
+		Brain.Act.HOME: return "Heading home…"
 	return "Walking…"
 
 
@@ -686,6 +700,8 @@ func _work_text() -> String:
 		Brain.Act.GHOST: return "Being resurrected…"
 		Brain.Act.RECOVER: return "Gathering belongings…"
 		Brain.Act.CHEST: return "Opening a chest…"
+		Brain.Act.BUILD: return "Building the %s…" % String(Housing.deed(String(plan.get("deed", ""))).get("name", "house")).to_lower()
+		Brain.Act.HOME: return "Home, sweet home…"
 		Brain.Act.VISIT: return "Praying…" if String((plan.get("poi", {}) as Dictionary).get("type", "")) == "shrine" else "Looking around…"
 	return "Working…"
 
@@ -896,6 +912,8 @@ func _regen(delta: float) -> void:
 	var rate := _hp_regen * (float(_shrine_spec().get("blessing_regen_mult", 2.0)) if is_blessed() else 1.0)
 	if state == State.WORKING and int(plan.get("act", -1)) == Brain.Act.REST:
 		rate = _rest_hp_regen
+	elif state == State.WORKING and int(plan.get("act", -1)) == Brain.Act.HOME:
+		rate = _rest_hp_regen * home_rest_multiplier()
 	elif int(plan.get("act", -1)) == Brain.Act.FIGHT:
 		rate = 0.0
 	hp = minf(max_hp, hp + delta * rate * personality.k("hp_regen"))
@@ -982,10 +1000,16 @@ func _shrine_spec() -> Dictionary:
 	return ((Pois.data().get("types", {}) as Dictionary).get("shrine", {}) as Dictionary)
 
 
-## Where a fallen hero comes back: the town healer or the nearest discovered shrine.
+## Where a fallen hero comes back: the town healer, home, or the nearest discovered shrine.
 func respawn_spot(death_cell: Vector2i) -> Vector2i:
 	var best := healer_spot()
 	var best_d := Vector2(best - death_cell).length()
+	if house != null:
+		var home := nearest_walkable(house.door_front(), 4)
+		var hd := Vector2(home - death_cell).length()
+		if hd < best_d:
+			best_d = hd
+			best = home
 	for entry: Dictionary in memory.places.values():
 		var p: Dictionary = entry["poi"]
 		if p["type"] != "shrine":
@@ -1198,23 +1222,12 @@ func _finish_stop() -> void:
 	var here: String = stops.pop_front()
 	var notes: Array[String] = []
 	if here in ["blacksmith", "carpenter", "tailor"]:
-		var made: Array[String] = []
-		var fails := 0
-		for _i in int(Crafting.data().get("max_crafts_per_visit", 6)):
-			if Crafting.choose(self, here).is_empty():
-				break
-			var r := Crafting.craft_one(self, here)
-			if bool(r["ok"]):
-				made.append(String(r["text"]))
-			else:
-				fails += 1
-		if not made.is_empty():
-			notes.append("made " + ", ".join(made))
-		if fails > 0:
-			notes.append("botched %d" % fails)
+		notes.append_array(_craft_at(here))
 	var traded := Economy.do_stop(self, here)
 	if traded != "":
 		notes.append(traded)
+	if here in ["blacksmith", "carpenter", "tailor"]:
+		notes.append_array(Housing.do_workshop(self, here))
 	if here == "bank":
 		_bag_full_logged = false
 		stats["town_visits"] += 1
@@ -1241,3 +1254,67 @@ func _finish_stop() -> void:
 func _next_stop() -> String:
 	var stops: Array = plan.get("stops", [])
 	return String(stops[0]) if not stops.is_empty() else "town"
+
+
+## A crafting session at a workshop (in town, or at home). Returns notes for the log.
+func _craft_at(station: String) -> Array[String]:
+	var notes: Array[String] = []
+	var made: Array[String] = []
+	var fails := 0
+	for _i in int(Crafting.data().get("max_crafts_per_visit", 6)):
+		if Crafting.choose(self, station).is_empty():
+			break
+		var r := Crafting.craft_one(self, station)
+		if bool(r["ok"]):
+			made.append(String(r["text"]))
+		else:
+			fails += 1
+	if not made.is_empty():
+		notes.append("made " + ", ".join(made))
+	if fails > 0:
+		notes.append("botched %d" % fails)
+	return notes
+
+
+# --- House (milestone 10) -----------------------------------------------------------
+
+## How much faster resting is at home right now (1 when not at home).
+func home_rest_multiplier() -> float:
+	return house.rest_multiplier() if house != null else 1.0
+
+
+## Places the deed from the plan on its plot (an upgrade replaces the old house).
+func _build_house() -> void:
+	var deed_id := String(plan.get("deed", ""))
+	var rect: Rect2i = plan.get("plot", Rect2i())
+	plot_cache.erase(deed_id)
+	if not bag.has(deed_id) or not Housing.plot_ok(_world.generator, rect, house.rect if house != null else Rect2i()):
+		return  # someone (something) got in the way; the brain will find another plot
+	skills.use(Housing.deed_skill(Housing.deed(deed_id)), float(plan.get("work", 20.0)), _rng)
+	var upgrade := house != null
+	var old_name := house.kind_name() if upgrade else ""
+	Housing.place(self, deed_id, rect)
+	stats["houses_built"] = int(stats.get("houses_built", 0)) + 1
+	if upgrade:
+		say("house_upgraded", {"item": house.kind_name(), "old": old_name})
+	else:
+		say("house_built", {"item": house.kind_name(), "biome": WorldGenerator.BIOME_NAMES[_world.generator.biome_at(house.center())]})
+	_stats_updated()
+
+
+## At home: put away what's being kept, craft at home workshops, and rest up.
+func _at_home() -> void:
+	if house == null:
+		return
+	var notes: Array[String] = []
+	var stored := Housing.store(self)
+	if int(stored["count"]) > 0:
+		notes.append("stored %d items" % int(stored["count"]))
+	for st in house.stations():
+		notes.append_array(_craft_at(st))
+	fatigue = 0.0
+	_bag_full_logged = false
+	stats["home_visits"] = int(stats.get("home_visits", 0)) + 1
+	memory.last_home_visit = clock
+	say("home", {"item": house.kind_name().to_lower(), "summary": "; ".join(notes) if not notes.is_empty() else "put the kettle on"})
+	_stats_updated()

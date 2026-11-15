@@ -1,0 +1,40 @@
+{
+	"_comment": "House deeds. A deed is an item, normally bought from the Carpenter for 'price' gold. A hero whose 'craft_skill' (carpentry for wooden houses, masonry for stone and plaster) has reached 'skill' can build the deed themselves from 'materials' instead. Deeds come in size categories (tier 1-5); a category can hold any number of deeds (add more entries with the same tier). Each hero settles on one favourite per category. Placing a deed builds the house on open, flat land outside towns, locations and quarries (footprint 'size' plus a clear margin). A bigger deed replaces the current house; storage and furniture carry over. Perks: storage (stones of space), respawn (always), rest (how much faster resting is at home), station_slots (how many crafting stations fit inside). Crafting stations are furniture the hero must build or buy before crafting at home.",
+	"plot": { "margin": 2, "search_radius": 45, "min_town_distance": 30, "keep_clear_of_pois": 6 },
+	"categories": [
+		{ "tier": 1, "name": "Small" },
+		{ "tier": 2, "name": "Medium" },
+		{ "tier": 3, "name": "Large" },
+		{ "tier": 4, "name": "Grand" },
+		{ "tier": 5, "name": "Castle" }
+	],
+	"deeds": [
+		{ "id": "deed_cottage", "tier": 1, "name": "Cottage", "size": [4, 4], "walls": "plaster", "roof": "thatch", "stories": 1,
+		  "price": 400, "materials": { "logs": 40 }, "craft_skill": "carpentry", "skill": 30,
+		  "storage": 200, "station_slots": 1, "rest": 1.5 },
+		{ "id": "deed_log_cabin", "tier": 1, "name": "Log Cabin", "size": [4, 4], "walls": "wood", "roof": "slate", "stories": 1,
+		  "price": 450, "materials": { "logs": 55 }, "craft_skill": "carpentry", "skill": 40,
+		  "storage": 230, "station_slots": 1, "rest": 1.5 },
+		{ "id": "deed_stone_house", "tier": 2, "name": "Stone House", "size": [5, 5], "walls": "stone", "roof": "slate", "stories": 1,
+		  "price": 1200, "materials": { "logs": 50, "iron_ore": 40 }, "craft_skill": "masonry", "skill": 50,
+		  "storage": 400, "station_slots": 2, "rest": 1.75 },
+		{ "id": "deed_villa", "tier": 3, "name": "Villa", "size": [6, 5], "walls": "plaster", "roof": "red", "stories": 2,
+		  "price": 3500, "materials": { "logs": 90, "iron_ore": 70, "silver_ore": 15 }, "craft_skill": "masonry", "skill": 65,
+		  "storage": 700, "station_slots": 3, "rest": 2.0 },
+		{ "id": "deed_tower", "tier": 4, "name": "Tower", "size": [5, 5], "walls": "stone", "roof": "blue", "stories": 4,
+		  "price": 9000, "materials": { "logs": 120, "iron_ore": 150, "gold_ore": 20 }, "craft_skill": "masonry", "skill": 80,
+		  "storage": 1100, "station_slots": 3, "rest": 2.25 },
+		{ "id": "deed_keep", "tier": 5, "name": "Keep", "size": [8, 7], "walls": "stone", "roof": "slate", "stories": 3,
+		  "price": 25000, "materials": { "logs": 200, "iron_ore": 300, "mithril_ore": 25 }, "craft_skill": "masonry", "skill": 95,
+		  "storage": 2000, "station_slots": 3, "rest": 2.5 }
+	],
+	"_furniture": "Made at a town workshop ('made_at') with a skill ('skill_id', default carpentry, needing 'skill'), or bought there for 'price' gold. effect: rest (adds to the rest multiplier), storage (adds stones), station (lets the hero craft that trade at home; uses a station slot), none.",
+	"furniture": [
+		{ "id": "bed", "name": "Bed", "made_at": "carpenter", "materials": { "logs": 12 }, "skill": 15, "price": 120, "effect": "rest", "amount": 0.5, "max": 1 },
+		{ "id": "storage_chest", "name": "Storage Chest", "made_at": "carpenter", "materials": { "logs": 10, "iron_ore": 4 }, "skill": 20, "price": 150, "effect": "storage", "amount": 100, "max": 4 },
+		{ "id": "forge", "name": "Forge and Anvil", "made_at": "blacksmith", "skill_id": "blacksmithing", "materials": { "iron_ore": 25, "logs": 10 }, "skill": 20, "price": 600, "effect": "station", "station": "blacksmith", "max": 1 },
+		{ "id": "workbench", "name": "Carpentry Bench", "made_at": "carpenter", "materials": { "logs": 25 }, "skill": 15, "price": 350, "effect": "station", "station": "carpenter", "max": 1 },
+		{ "id": "loom", "name": "Loom and Spinning Wheel", "made_at": "carpenter", "materials": { "logs": 30 }, "skill": 30, "price": 450, "effect": "station", "station": "tailor", "max": 1 },
+		{ "id": "trophy_rack", "name": "Trophy Rack", "made_at": "carpenter", "materials": { "oak_logs": 8 }, "skill": 35, "price": 0, "effect": "none", "amount": 0, "max": 1 }
+	]
+}

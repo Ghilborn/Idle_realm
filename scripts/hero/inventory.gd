@@ -21,6 +21,8 @@ static func item_def(id: String) -> Dictionary:
 			_defs[it["id"]] = it
 	if Gear.is_gear(id):
 		return Gear.item_def(id)
+	if id.begins_with("deed_") and Housing.is_deed(id):
+		return Housing.item_def(id)
 	return _defs.get(id, {"id": id, "name": id.capitalize(), "weight": 1, "value": 0})
 
 

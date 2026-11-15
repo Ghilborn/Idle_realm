@@ -266,6 +266,10 @@ func _sign(h: float) -> void:
 				var a := -PI / 2 + i * PI / 5
 				pts.append(c + Vector2(cos(a), sin(a)) * r)
 			draw_colored_polygon(pts, Color("9fc2ff"))
+		"home":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(0, -5), c + Vector2(5, 0)]), Color("c64d4d"))
+			draw_rect(Rect2(c + Vector2(-3.5, 0), Vector2(7, 5)), ink)
+			draw_rect(Rect2(c + Vector2(-1, 2), Vector2(2, 3)), Color("5b3a1c"))
 		"bow":
 			draw_arc(c + Vector2(2, 0), 5.0, PI * 0.6, PI * 1.4, 10, ink, 1.5)
 			draw_line(c + Vector2(-2, -4), c + Vector2(-2, 4), ink, 1.0)

@@ -48,6 +48,10 @@ var town: Town
 var pois: Pois  # cemeteries, forts, camps, huts, shrines, villages
 var dungeons: Dungeons  # instanced dungeon levels (their own part of the grid)
 var town_grassland_radius: int
+## Things built into the world after generation (the hero's house): cell -> Tile.
+var structures: Dictionary = {}
+## Extra safe zones (around the hero's house).
+var safe_rects: Array[Rect2i] = []
 
 var _height := FastNoiseLite.new()
 var _forest := FastNoiseLite.new()
@@ -138,6 +142,9 @@ func is_safe(cell: Vector2i) -> bool:
 		return false
 	if town.contains(cell):
 		return true
+	for r in safe_rects:
+		if r.has_point(cell):
+			return true
 	var p := pois.poi_at(cell)
 	return not p.is_empty() and bool(p["safe"])
 
@@ -192,6 +199,8 @@ func _region_quarry(region: Vector2i) -> Dictionary:
 func tile_at(cell: Vector2i) -> int:
 	if Dungeons.is_dungeon(cell):
 		return dungeons.tile_at(cell)
+	if not structures.is_empty() and structures.has(cell):
+		return int(structures[cell])
 	if town.contains(cell):
 		match town.kind_at(cell):
 			Town.Kind.ROAD, Town.Kind.PLAZA:

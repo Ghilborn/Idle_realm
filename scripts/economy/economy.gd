@@ -55,11 +55,12 @@ static func for_sale(hero: Hero) -> Dictionary:
 	var p := hero.personality
 	var sell_frac := clampf(p.k("sell_willingness") * (1.0 - p.k("bank_share")) + 0.25, 0.1, 1.0)
 	var keep_for_crafting := Crafting.materials_wanted(hero)
+	var keep_for_house := Housing.materials_wanted(hero)
 	for id: String in hero.bag.items:
-		if id == "bandage":
+		if id == "bandage" or Housing.is_deed(id):
 			continue
 		var n := int(hero.bag.items[id])
-		n -= mini(n, int(keep_for_crafting.get(id, 0)))
+		n -= mini(n, int(keep_for_crafting.get(id, 0)) + int(keep_for_house.get(id, 0)))
 		if Gear.is_gear(id):
 			out[id] = n  # spare gear always goes
 		else:
@@ -124,11 +125,13 @@ static func plan_stops(hero: Hero) -> Array[String]:
 		var go := false
 		if crafts.has(b):
 			go = true
+		if Housing.workshop_work(hero, b) != "":
+			go = true
 		if b == "bank":
 			go = hero.bag.count() > hero.bag.items.get("bandage", 0) or hero.gold > 100
 		elif b == "healer":
 			go = hero.health_fraction() < 0.7 and hero.gold + hero.bank_gold > 10
-		else:
+		elif not go:
 			for id: String in sale:
 				if int(sale[id]) > 0 and shop_buys(b, id) and _best_buyer(hero, id) == b:
 					go = true
@@ -172,6 +175,7 @@ static func do_stop(hero: Hero, building: String) -> String:
 		var bandages := hero.bag.remove("bandage", 9999)
 		var moved := hero.bag.move_all_to(hero.bank)
 		hero.bag.add("bandage", bandages)
+		moved -= Housing.keep_deeds_in_bag(hero)
 		hero.bank_gold += hero.gold
 		hero.gold = 0
 		if moved > 0:

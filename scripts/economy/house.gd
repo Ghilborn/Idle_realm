@@ -1,0 +1,114 @@
+class_name House
+extends RefCounted
+## The hero's house: which deed it was built from, where it stands, what's stored in it
+## and what furniture it has. Perks come from the deed (data/housing.json) and furniture.
+
+var deed_id := ""
+var rect := Rect2i()
+var storage := Inventory.new(0.0)
+var furniture: Dictionary = {}  # furniture id -> count
+var built_at := 0.0
+var node: Building  # the drawn house (null in headless tests without a map)
+
+
+func _init(deed: String, where: Rect2i) -> void:
+	deed_id = deed
+	rect = where
+	storage.capacity = capacity()
+
+
+func def() -> Dictionary:
+	return Housing.deed(deed_id)
+
+
+func tier() -> int:
+	return int(def().get("tier", 0))
+
+
+func kind_name() -> String:
+	return String(def().get("name", "House"))
+
+
+func title(owner_name: String) -> String:
+	return "%s's %s" % [owner_name, kind_name()]
+
+
+## The door, in the middle of the front-left (y = max) wall, like town buildings.
+func door() -> Vector2i:
+	return Vector2i(rect.position.x + rect.size.x / 2, rect.end.y - 1)
+
+
+func door_front() -> Vector2i:
+	return door() + Vector2i(0, 1)
+
+
+func center() -> Vector2i:
+	return rect.position + rect.size / 2
+
+
+## Storage space in stones: the deed's own plus storage chests.
+func capacity() -> float:
+	var cap := float(def().get("storage", 0))
+	for id: String in furniture:
+		var f := Housing.furniture(id)
+		if String(f.get("effect", "")) == "storage":
+			cap += float(f.get("amount", 0)) * int(furniture[id])
+	return cap
+
+
+## How much faster resting is at home (a bed adds to the deed's own comfort).
+func rest_multiplier() -> float:
+	var m := float(def().get("rest", 1.0))
+	for id: String in furniture:
+		var f := Housing.furniture(id)
+		if String(f.get("effect", "")) == "rest":
+			m += float(f.get("amount", 0)) * int(furniture[id])
+	return m
+
+
+## Crafting stations are furniture (a forge, a carpentry bench, a loom) the hero builds
+## or buys; each takes one of the deed's station slots.
+func has_station(station: String) -> bool:
+	return stations().has(station)
+
+
+func stations() -> Array[String]:
+	var out: Array[String] = []
+	for id: String in furniture:
+		var f := Housing.furniture(id)
+		if String(f.get("effect", "")) == "station" and int(furniture[id]) > 0:
+			out.append(String(f.get("station", "")))
+	return out
+
+
+func station_slots() -> int:
+	return int(def().get("station_slots", 0))
+
+
+func free_station_slots() -> int:
+	return station_slots() - stations().size()
+
+
+func furniture_count(id: String) -> int:
+	return int(furniture.get(id, 0))
+
+
+func add_furniture(id: String) -> void:
+	furniture[id] = furniture_count(id) + 1
+	storage.capacity = capacity()
+
+
+## Building info for the Building node (same shape as town buildings).
+func building_info(owner_name: String) -> Dictionary:
+	var d := def()
+	return {
+		"id": "house",
+		"name": title(owner_name),
+		"rect": rect,
+		"door": door(),
+		"door_front": door_front(),
+		"walls": String(d.get("walls", "wood")),
+		"roof": String(d.get("roof", "thatch")),
+		"stories": int(d.get("stories", 1)),
+		"sign": "home",
+	}

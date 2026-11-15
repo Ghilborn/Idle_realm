@@ -5,14 +5,14 @@ extends CanvasLayer
 ##   Priorities - activity sliders (Explore, Gather + Mining/Lumberjacking split, Combat,
 ##                Build) and the four exploration direction sliders
 ##   Character  - the hero's name and personality traits
-## Skills, Bag and Map arrive in later milestones.
+##   Skills, Bag, Home (house, storage, next deed), Log. Map arrives later.
 
 signal priority_changed(key: String, value: float)
 signal direction_priority_changed(dir: String, value: float)
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
 
-const TABS := ["Priorities", "Character", "Skills", "Bag", "Log"]
+const TABS := ["Priorities", "Character", "Skills", "Bag", "Home", "Log"]
 const ACTIVITY_SLIDERS := [
 	["explore", "Explore", ""],
 	["gather", "Gather", ""],
@@ -20,10 +20,10 @@ const ACTIVITY_SLIDERS := [
 	["lumberjacking", "  Lumberjacking", "Share of gathering"],
 	["combat", "Combat", "Hunt monsters it can beat"],
 	["craft", "Craft", "Smith, carve and sew in town"],
-	["build", "Build", "Coming in milestone 10"],
+	["build", "Build", "Work toward a house deed"],
 ]
 const DIRECTIONS := [["n", "North"], ["e", "East"], ["s", "South"], ["w", "West"]]
-const DISABLED_SLIDERS := ["build"]
+const DISABLED_SLIDERS: Array[String] = []
 const CATEGORY_NAMES := {
 	"courage": "Courage", "wealth": "Wealth", "work": "Work", "travel": "Travel",
 	"combat": "Combat", "craft": "Craft", "social": "Social", "body": "Body", "mind": "Mind",
@@ -44,6 +44,7 @@ var _dir_summary: Label
 var _character_box: VBoxContainer
 var _skills_box: VBoxContainer
 var _bag_box: VBoxContainer
+var _home_box: VBoxContainer
 var _log_box: VBoxContainer
 var _act_box: VBoxContainer
 var _log_lines: VBoxContainer
@@ -134,7 +135,7 @@ func _ready() -> void:
 		b.text = tab_name
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 76)  # thumb-sized
-		b.add_theme_font_size_override("font_size", 20)
+		b.add_theme_font_size_override("font_size", 18)
 		b.toggle_mode = true
 		b.button_group = group
 		b.disabled = false
@@ -153,6 +154,8 @@ func _ready() -> void:
 	_pages["Skills"] = _scroll(pages, _skills_box)
 	_bag_box = _vbox()
 	_pages["Bag"] = _scroll(pages, _bag_box)
+	_home_box = _vbox()
+	_pages["Home"] = _scroll(pages, _home_box)
 	_log_box = _vbox()
 	_act_box = _vbox()
 	_log_lines = _vbox()
@@ -413,6 +416,86 @@ func show_bag(bag: Inventory, bank: Inventory, equipment: Dictionary = {}, gold:
 	bh.add_child(_label("worth %d gold" % bank.value(), 18))
 	_bag_box.add_child(bh)
 	_add_listing(_bag_box, bank, "Nothing banked yet.")
+
+
+## Fills the Home tab: the house and its perks, furniture, storage, and progress
+## toward the next deed.
+func show_home(hero: Hero) -> void:
+	_clear(_home_box)
+	var h := hero.house
+	if h == null:
+		_home_box.add_child(_label("No house yet", 28))
+		var hint := _label("Saving up for a deed. Once it's in the bag, your hero picks a plot and builds." if Housing.wants_to_build(hero)
+			else "Raise the Build slider and your hero will work toward a deed: buy one from the Carpenter, or craft it with Carpentry.", 18)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.modulate = Color(1, 1, 1, 0.6)
+		_home_box.add_child(hint)
+	else:
+		var head := HBoxContainer.new()
+		var t := _label(h.title(hero.hero_name), 26)
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(t)
+		head.add_child(_label("%s · %d×%d" % [Housing.category_name(h.tier()), h.rect.size.x, h.rect.size.y], 18))
+		_home_box.add_child(head)
+		var gen := hero.world().generator
+		var where := _label("In the %s, %d tiles from town" % [WorldGenerator.BIOME_NAMES[gen.biome_at(h.center())],
+			roundi(Vector2(h.center() - gen.town.bounds.get_center()).length())], 18)
+		where.modulate = Color(1, 1, 1, 0.6)
+		_home_box.add_child(where)
+		var names := {"blacksmith": "Forge", "carpenter": "Workbench", "tailor": "Loom"}
+		var shops: Array[String] = []
+		for st in h.stations():
+			shops.append(String(names.get(st, st)))
+		var perks := _label("Respawn point · Rest ×%.2f · Workshops (%d/%d slots): %s" % [h.rest_multiplier(),
+			shops.size(), h.station_slots(), ", ".join(shops) if not shops.is_empty() else "none built yet"], 18)
+		perks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		perks.modulate = Color("f0d68a")
+		_home_box.add_child(perks)
+		var furn: Array[String] = []
+		for id: String in h.furniture:
+			furn.append("%d × %s" % [int(h.furniture[id]), String(Housing.furniture(id).get("name", id))])
+		_home_box.add_child(_label("Furniture: %s" % (", ".join(furn) if not furn.is_empty() else "bare floorboards"), 18))
+		_home_box.add_child(HSeparator.new())
+		var sh := HBoxContainer.new()
+		var st_label := _label("Storage", 24)
+		st_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sh.add_child(st_label)
+		sh.add_child(_label("%d / %d stones" % [int(h.storage.weight()), int(h.storage.capacity)], 18))
+		_home_box.add_child(sh)
+		_home_box.add_child(_bar(h.storage.fill_fraction(), Color("a8822c"), 12))
+		_add_listing(_home_box, h.storage, "Nothing stored yet.")
+	_home_box.add_child(HSeparator.new())
+	var in_bag := Housing.deed_in_bag(hero)
+	if in_bag != "":
+		_home_box.add_child(_label("%s in the bag: looking for a plot" % Inventory.item_name(in_bag), 20))
+		return
+	var nd := Housing.next_deed(hero)
+	if nd.is_empty():
+		_home_box.add_child(_label("The finest house there is. Nothing left to build.", 20))
+		return
+	_home_box.add_child(_label("Next: %s" % Inventory.item_name(nd["id"]), 24))
+	var savings := hero.gold + hero.bank_gold
+	var price := Economy.buy_price(hero, nd["id"])
+	_home_box.add_child(_label("Buy: %d / %d gold" % [mini(savings, price), price], 18))
+	_home_box.add_child(_bar(clampf(float(savings) / maxf(1.0, price), 0.0, 1.0), Color("e7c14c"), 10))
+	var sk := Housing.deed_skill(nd)
+	var can := Housing.can_build_deed(hero, nd)
+	var craft := _label(("Or build it yourself (%s %d%%, has %.1f%%):" if can else "Build it yourself from %s %d%% (has %.1f%%). Materials:")
+		% [Skills.display_name(sk), int(nd["skill"]), hero.skills.value(sk)], 18)
+	if not can:
+		craft.modulate = Color(1, 1, 1, 0.55)
+	craft.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_home_box.add_child(craft)
+	for id: String in nd["materials"]:
+		var need := int(nd["materials"][id])
+		var got := mini(Housing.have(hero, id), need)
+		var row := HBoxContainer.new()
+		var n := _label("  %s" % Inventory.item_name(id), 18)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(n)
+		row.add_child(_label("%d / %d" % [got, need], 18))
+		_home_box.add_child(row)
+		_home_box.add_child(_bar(float(got) / need, Color("6f9c4a"), 8))
 
 
 func _add_listing(box: VBoxContainer, inv: Inventory, empty_text: String) -> void:

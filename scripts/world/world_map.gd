@@ -85,6 +85,42 @@ func add_buildings(town: Town) -> void:
 		add_child(node)
 
 
+## Builds something into the world (the hero's house): every cell of `rect` becomes
+## `tile`, and loaded chunks are updated and redrawn.
+func set_structure(rect: Rect2i, tile: int) -> void:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			generator.structures[Vector2i(x, y)] = tile
+	_refresh_rect(rect)
+
+
+## Like set_structure, for a scattered set of cells (e.g. trees cleared for a house).
+func set_structure_cells(cells: Array[Vector2i], tile: int) -> void:
+	for cell in cells:
+		generator.structures[cell] = tile
+		_refresh_rect(Rect2i(cell, Vector2i.ONE))
+
+
+## Removes a structure, putting the generated terrain back.
+func clear_structure(rect: Rect2i) -> void:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			generator.structures.erase(Vector2i(x, y))
+	_refresh_rect(rect)
+
+
+func _refresh_rect(rect: Rect2i) -> void:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var cell := Vector2i(x, y)
+			var chunk := cell_to_chunk(cell)
+			if _loaded.has(chunk):
+				var tiles: PackedByteArray = _loaded[chunk]
+				tiles[posmod(cell.y, chunk_size) * chunk_size + posmod(cell.x, chunk_size)] = generator.tile_at(cell)
+				_loaded[chunk] = tiles
+			_draw_cell(cell)
+
+
 ## Reveals every cell in `rect` (e.g. the home town) and redraws what changed.
 func reveal_rect(rect: Rect2i) -> void:
 	_redraw_revealed(exploration.reveal_rect(rect))

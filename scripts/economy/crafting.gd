@@ -37,6 +37,7 @@ static func choose(hero: Hero, station: String) -> Dictionary:
 	var best := {}
 	var best_score := -INF
 	var artisan := hero.personality.has_trait("artisan")
+	var reserved := Housing.materials_wanted(hero)
 	for r: Dictionary in recipes():
 		if r["station"] != station:
 			continue
@@ -44,7 +45,7 @@ static func choose(hero: Hero, station: String) -> Dictionary:
 			continue
 		for id: String in hero.bag.items:
 			var mat := Gear.material_def(id)
-			if mat.is_empty() or mat["family"] != r["family"] or int(hero.bag.items[id]) < int(r["units"]):
+			if mat.is_empty() or mat["family"] != r["family"] or int(hero.bag.items[id]) - int(reserved.get(id, 0)) < int(r["units"]):
 				continue
 			var c := chance(hero, r, id)
 			if c < 0.3:

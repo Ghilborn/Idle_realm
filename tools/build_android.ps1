@@ -21,4 +21,16 @@ if ($errors -or -not (Test-Path $apk)) {
 & 'A:\Tools\android-sdk\build-tools\35.0.1\apksigner.bat' verify $apk
 if ($LASTEXITCODE -ne 0) { Write-Host 'APK signature check failed' -ForegroundColor Red; exit 1 }
 Write-Host ("Built {0} ({1:N1} MB)" -f $apk, ((Get-Item $apk).Length / 1MB)) -ForegroundColor Green
+
+# Also a release-mode build (smaller and faster, no debugger), signed with the same test
+# key so it installs over the debug one: build\IdleRealm-test.apk. A real release key comes
+# later, before sharing publicly.
+$env:GODOT_ANDROID_KEYSTORE_RELEASE_PATH = "$env:APPDATA\Godot\keystores\debug.keystore"
+$env:GODOT_ANDROID_KEYSTORE_RELEASE_USER = 'androiddebugkey'
+$env:GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD = 'android'
+$test = Join-Path $project 'build\IdleRealm-test.apk'
+& $godot --headless --path $project --export-release 'Android' 'build/IdleRealm-test.apk' 2>&1 | Out-Null
+if (Test-Path $test) {
+    Write-Host ("Built {0} ({1:N1} MB)" -f $test, ((Get-Item $test).Length / 1MB)) -ForegroundColor Green
+}
 exit 0

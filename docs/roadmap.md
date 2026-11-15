@@ -100,7 +100,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 
 - [x] Toolchain in `A:\Tools`: JDK 17 (Temurin 17.0.21), Android SDK command-line tools with platform-tools, build-tools 35.0.1 and Android 35; Godot 4.7.2 export templates; debug keystore. (Blender 5.3 also installed at `A:\Tools\blender` for future art work.)
 - [x] Phone-ready project: HUD fits the display safe area (notches, system bars), app icon, ETC2/ASTC textures, saves on the back button, portrait only, Android 7.0+ (arm64).
-- [x] Android export preset and `tools/build_android.ps1` → `build/IdleRealm.apk` (debug-signed, ~31 MB).
+- [x] Android export preset and `tools/build_android.ps1` → `build/IdleRealm.apk` (debug, ~31 MB) and `build/IdleRealm-test.apk` (release mode, test-key signed, ~29 MB; the one to install).
 - [ ] Test on a real phone: performance, battery, text size, touch targets, save on pause/resume, offline catch-up.
 - [ ] Boss-ready phone notifications (needs a local-notification plugin).
 - [ ] Release signing key and a Play Store build (AAB) when it's time to share publicly.

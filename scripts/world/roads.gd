@@ -1,0 +1,206 @@
+class_name Roads
+extends RefCounted
+## Roads and paths across the world, linking the places people go:
+##  - main roads (2 wide) from each village to the nearest other settlement (the home
+##    town or another village), joining at their road exits;
+##  - paths (1 wide) from dungeons, forts, shrines, cemeteries and huts to the nearest
+##    settlement.
+## Routes follow the land: an A* search over a coarse grid prefers open ground, goes
+## round lakes and hills where it can, cuts through woods, and fords short stretches of
+## water (drawn as road: a bridge or ford). Bandit camps get no road.
+##
+## Lazy and deterministic: the first time any cell near a location is asked about, the
+## links of all locations around it are routed and remembered. The same seed always
+## gives the same roads.
+
+const CHUNK := 32  # road cells are indexed in chunks of this size
+const COARSE := 6  # route search grid, in tiles
+const LINK_RADIUS := 320  # how far a location looks for a settlement to connect to
+const NO_ROAD := ["camp"]
+
+var _gen_ref: WeakRef
+var _cells: Dictionary = {}  # chunk -> {cell: width}
+var _linked: Dictionary = {}  # poi id -> true once routed
+var _ready_regions: Dictionary = {}
+var _busy := false
+var links: Array[Dictionary] = []  # {from, to, kind ("road"/"path"), a, b} for the map
+
+
+func _init(generator: WorldGenerator) -> void:
+	_gen_ref = weakref(generator)
+
+
+func _g() -> WorldGenerator:
+	return _gen_ref.get_ref() as WorldGenerator
+
+
+## True if a road or path runs through `cell`.
+func is_road(cell: Vector2i) -> bool:
+	if _busy or Dungeons.is_dungeon(cell):
+		return false
+	_ensure(_g().pois.region_of(cell))
+	var chunk := Vector2i(floori(float(cell.x) / CHUNK), floori(float(cell.y) / CHUNK))
+	return (_cells.get(chunk, {}) as Dictionary).has(cell)
+
+
+## Routes every link that could pass near a region (once).
+func _ensure(region: Vector2i) -> void:
+	if _ready_regions.has(region):
+		return
+	_ready_regions[region] = true
+	_busy = true
+	var pois := _g().pois
+	var size := pois.region
+	var reach := int(ceil(float(LINK_RADIUS) / size))
+	for ry in range(region.y - reach, region.y + reach + 1):
+		for rx in range(region.x - reach, region.x + reach + 1):
+			var p := pois.poi_in_region(Vector2i(rx, ry))
+			if not p.is_empty():
+				_link(p)
+	_busy = false
+
+
+## Connects one location to its nearest settlement.
+func _link(p: Dictionary) -> void:
+	if _linked.has(p["id"]):
+		return
+	_linked[p["id"]] = true
+	if NO_ROAD.has(p["type"]):
+		return
+	var gen := _g()
+	var center: Vector2i = p["center"]
+	var is_village: bool = p["type"] == "village"
+	var best_exit := Vector2i.ZERO
+	var best_d := INF
+	var best_name := ""
+	# The home town...
+	for e: Dictionary in gen.town.exits:
+		var d := Vector2(e["cell"] - center).length()
+		if d < best_d:
+			best_d = d
+			best_exit = e["cell"]
+			best_name = gen.town.town_name
+	# ...or a village (not itself).
+	var area := Rect2i(center - Vector2i(LINK_RADIUS, LINK_RADIUS), Vector2i(LINK_RADIUS * 2, LINK_RADIUS * 2))
+	for q in gen.pois.pois_in_rect(area):
+		if q["type"] != "village" or q["id"] == p["id"] or q.get("town") == null:
+			continue
+		if is_village and _village_order(q, p):
+			continue  # each pair of villages is linked once, from the later one
+		for e: Dictionary in (q["town"] as Town).exits:
+			var d := Vector2(e["cell"] - center).length()
+			if d < best_d:
+				best_d = d
+				best_exit = e["cell"]
+				best_name = String(q["name"])
+	if best_d > LINK_RADIUS:
+		return
+	var start: Vector2i
+	if is_village:
+		var bd := INF
+		for e: Dictionary in (p["town"] as Town).exits:
+			var d := Vector2(e["cell"] - best_exit).length()
+			if d < bd:
+				bd = d
+				start = e["cell"]
+	else:
+		var rect: Rect2i = p["rect"]
+		start = Vector2i(center.x, rect.end.y)  # every location's gate path leaves its +y side
+	var route := _route(start, best_exit)
+	if route.is_empty():
+		return
+	var width := 2 if is_village else 1
+	for i in range(route.size() - 1):
+		_draw_line(route[i], route[i + 1], width)
+	links.append({"from": start, "to": best_exit, "kind": "road" if is_village else "path", "a": String(p["name"]), "b": best_name})
+
+
+func _village_order(a: Dictionary, b: Dictionary) -> bool:
+	var ia: Vector2i = a["id"]
+	var ib: Vector2i = b["id"]
+	return ia.y > ib.y or (ia.y == ib.y and ia.x > ib.x)
+
+
+## A* over a coarse grid between two cells; returns waypoints (in tiles).
+func _route(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var gen := _g()
+	var lo := Vector2i(mini(from.x, to.x), mini(from.y, to.y)) - Vector2i(30, 30)
+	var hi := Vector2i(maxi(from.x, to.x), maxi(from.y, to.y)) + Vector2i(30, 30)
+	var c0 := Vector2i(floori(float(lo.x) / COARSE), floori(float(lo.y) / COARSE))
+	var c1 := Vector2i(floori(float(hi.x) / COARSE), floori(float(hi.y) / COARSE))
+	var astar := AStarGrid2D.new()
+	astar.region = Rect2i(c0, c1 - c0 + Vector2i.ONE)
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
+	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.update()
+	for cy in range(c0.y, c1.y + 1):
+		for cx in range(c0.x, c1.x + 1):
+			var cell := Vector2i(cx, cy) * COARSE + Vector2i(COARSE / 2, COARSE / 2)
+			astar.set_point_weight_scale(Vector2i(cx, cy), _cost(gen, cell))
+	var a := Vector2i(floori(float(from.x) / COARSE), floori(float(from.y) / COARSE))
+	var b := Vector2i(floori(float(to.x) / COARSE), floori(float(to.y) / COARSE))
+	var path := astar.get_id_path(a, b)
+	if path.is_empty():
+		return out
+	out.append(from)
+	for i in range(1, path.size() - 1):
+		var p: Vector2i = path[i]
+		# A little wobble so roads don't run ruler-straight, kept small so they still join.
+		var jitter := Vector2i(posmod(hash([p.x, p.y, 1]), 3) - 1, posmod(hash([p.x, p.y, 2]), 3) - 1)
+		out.append(p * COARSE + Vector2i(COARSE / 2, COARSE / 2) + jitter)
+	out.append(to)
+	return out
+
+
+## How hard a stretch of land is to build a road across.
+func _cost(gen: WorldGenerator, cell: Vector2i) -> float:
+	if gen.town.contains(cell):
+		return 1.0
+	var p := gen.pois.poi_at(cell)
+	if not p.is_empty() and p["type"] != "village":
+		return 30.0  # go round other locations
+	match gen.natural_tile(cell):
+		WorldGenerator.Tile.WATER:
+			return 14.0
+		WorldGenerator.Tile.ROCK:
+			return 6.0
+		WorldGenerator.Tile.TREE:
+			return 2.0
+		WorldGenerator.Tile.SAND:
+			return 1.4
+	return 1.0 + 0.4 * gen.biome_danger(gen.biome_at(cell))
+
+
+## Paints a straight stretch of road `width` tiles wide (skipping town and location
+## areas, which have their own streets).
+func _draw_line(a: Vector2i, b: Vector2i, width: int) -> void:
+	var gen := _g()
+	var steps := maxi(absi(b.x - a.x), absi(b.y - a.y))
+	for i in steps + 1:
+		var t := float(i) / maxf(1.0, steps)
+		var c := Vector2i(Vector2(a).lerp(Vector2(b), t).round())
+		for dy in width:
+			for dx in width:
+				var cell := c + Vector2i(dx, dy)
+				if gen.town.contains(cell) or not gen.pois.poi_at(cell).is_empty():
+					continue
+				var chunk := Vector2i(floori(float(cell.x) / CHUNK), floori(float(cell.y) / CHUNK))
+				if not _cells.has(chunk):
+					_cells[chunk] = {}
+				_cells[chunk][cell] = width
+
+
+## Road cells in a rectangle (for the map).
+func cells_in(area: Rect2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	_ensure(_g().pois.region_of(area.get_center()))
+	var c0 := Vector2i(floori(float(area.position.x) / CHUNK), floori(float(area.position.y) / CHUNK))
+	var c1 := Vector2i(floori(float(area.end.x) / CHUNK), floori(float(area.end.y) / CHUNK))
+	for cy in range(c0.y, c1.y + 1):
+		for cx in range(c0.x, c1.x + 1):
+			for cell: Vector2i in _cells.get(Vector2i(cx, cy), {}):
+				if area.has_point(cell):
+					out.append(cell)
+	return out

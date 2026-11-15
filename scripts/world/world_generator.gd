@@ -48,6 +48,7 @@ class BiomeParams:
 var world_seed: int
 var town: Town
 var pois: Pois  # cemeteries, forts, camps, huts, shrines, villages
+var roads: Roads  # roads and paths between settlements, dungeons and other places
 var dungeons: Dungeons  # instanced dungeon levels (their own part of the grid)
 var town_grassland_radius: int
 ## Things built into the world after generation (the hero's house): cell -> Tile.
@@ -81,6 +82,7 @@ func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	world_seed = seed_value
 	town = Town.new(seed_value, town_cfg)
 	pois = Pois.new(self)
+	roads = Roads.new(self)
 	dungeons = Dungeons.new(self)
 	town_grassland_radius = int(cfg.get("town_grassland_radius", 40))
 	_configure_noise(_height, cfg.get("height", {}), seed_value)
@@ -219,6 +221,9 @@ func tile_at(cell: Vector2i) -> int:
 	if not poi.is_empty():
 		return int((poi["cells"] as Dictionary).get(cell, Tile.GRASS))
 
+	if roads.is_road(cell):
+		return Tile.ROAD
+
 	var quarry := quarry_at(cell)
 	if not quarry.is_empty():
 		# Dirt floor, a broken ring of rock around the rim, a few boulders inside.
@@ -228,7 +233,12 @@ func tile_at(cell: Vector2i) -> int:
 		if d > 1.5 and cell_random(cell, 12) < chance:
 			return Tile.ROCK
 		return Tile.SAND
+	return natural_tile(cell)
 
+
+## The land itself at a cell (water, sand, trees, rocks, grass), ignoring towns,
+## locations, quarries and roads.
+func natural_tile(cell: Vector2i) -> int:
 	var p := _params[biome_at(cell)]
 	var x := float(cell.x)
 	var y := float(cell.y)

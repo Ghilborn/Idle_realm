@@ -71,6 +71,7 @@ func _initialize() -> void:
 	_run("stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped", _test_stats)
 	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
 	_run("classes: starting kits, 50%% skills, custom picks", _test_classes)
+	_run("roads link settlements and locations, repeatably", _test_roads)
 
 	print("")
 	if _failures == 0:
@@ -2127,3 +2128,28 @@ func _test_classes() -> void:
 	_check(is_equal_approx(c.skills.base("mace_fighting"), 15.0) and c.archetype == "custom", "custom skills")
 	_check(float(c.priorities["combat"]) >= 50.0 and float(c.priorities["gather"]) > 0.0 and float(c.priorities["lumberjacking"]) == 0.0, "custom sliders suit the skills: %s" % str(c.priorities))
 	(cu[0] as WorldMap).free()
+
+
+func _test_roads() -> void:
+	var g := WorldGenerator.new(42, _world_cfg, _town_cfg)
+	g.tile_at(Vector2i(60, 0))  # routes the links around the home town
+	_check(g.roads.links.size() >= 5, "roads should link places: %d links" % g.roads.links.size())
+	var to_town := g.roads.links.filter(func(l: Dictionary) -> bool: return l["b"] == g.town.town_name)
+	_check(not to_town.is_empty(), "something should be linked to the home town")
+	_check(g.roads.links.any(func(l: Dictionary) -> bool: return l["kind"] == "road"), "villages should get main roads")
+	_check(g.roads.links.any(func(l: Dictionary) -> bool: return l["kind"] == "path"), "locations should get paths")
+	# Every road cell is walkable road, and a link really reaches its ends.
+	var link: Dictionary = to_town[0] if not to_town.is_empty() else g.roads.links[0]
+	var cells := g.roads.cells_in(Rect2i(-400, -400, 800, 800))
+	_check(cells.size() > 500, "too few road cells: %d" % cells.size())
+	for c in cells.slice(0, 300):
+		_check(g.tile_at(c) == WorldGenerator.Tile.ROAD and g.is_walkable(c), "road cell %s isn't walkable road" % c)
+	var near_end := cells.any(func(c: Vector2i) -> bool: return Vector2(c - (link["to"] as Vector2i)).length() < 4.0)
+	_check(near_end, "road doesn't reach %s" % link["to"])
+	# Same seed, same roads, whatever order places are visited in.
+	var g2 := WorldGenerator.new(42, _world_cfg, _town_cfg)
+	g2.tile_at(Vector2i(-300, 250))
+	g2.tile_at(Vector2i(60, 0))
+	var c2 := g2.roads.cells_in(Rect2i(-100, -100, 200, 200))
+	var c1 := g.roads.cells_in(Rect2i(-100, -100, 200, 200))
+	_check(c1.size() == c2.size(), "roads near town depend on the order places were visited (%d vs %d)" % [c1.size(), c2.size()])

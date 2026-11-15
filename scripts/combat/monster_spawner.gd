@@ -36,6 +36,10 @@ func slots_for_chunk(chunk: Vector2i) -> Array[Dictionary]:
 	var gen := world.generator
 	var size := world.chunk_size
 	var center := chunk * size + Vector2i(size / 2, size / 2)
+	if Dungeons.is_dungeon(center):
+		out = _dungeon_slots(chunk)
+		_slot_cache[chunk] = out
+		return out
 	if not gen.town.clearing.grow(8 + size).has_point(center):
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([gen.world_seed, "monsters", chunk.x, chunk.y])
@@ -57,6 +61,32 @@ func slots_for_chunk(chunk: Vector2i) -> Array[Dictionary]:
 	return out
 
 
+## Dungeon rooms whose centre is in this chunk get monsters by size (none in the
+## arrival room); the boss room gets the dungeon's boss.
+func _dungeon_slots(chunk: Vector2i) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var area := Rect2i(chunk * world.chunk_size, Vector2i(world.chunk_size, world.chunk_size))
+	var at := Dungeons.locate(area.get_center())
+	var lay := world.generator.dungeons.level(at["region"], at["level"])
+	if lay.is_empty():
+		return out
+	var spec: Dictionary = (Dungeons.data()["types"] as Dictionary).get(lay["type"], {})
+	var per := float(Dungeons.data().get("tiles_per_monster", 45))
+	var rooms: Array = lay["rooms"]
+	for ri in range(1, rooms.size()):
+		var room: Rect2i = rooms[ri]
+		if not area.has_point(room.get_center()):
+			continue
+		var n := maxi(1, roundi(room.get_area() / per))
+		for i in n:
+			out.append({"id": Vector3i(chunk.x, chunk.y, ri * 10 + i), "chunk": chunk, "room": room,
+				"kinds": spec.get("monsters", {}), "kind": "", "level": at["level"]})
+		if room == lay["boss_room"] and String(spec.get("boss", "")) != "":
+			out.append({"id": Vector3i(chunk.x, chunk.y, 999), "chunk": chunk, "room": room,
+				"kinds": {}, "kind": spec["boss"], "level": at["level"]})
+	return out
+
+
 ## A random open spot in a slot's area and a monster kind for it: {cell, kind}, or {} if
 ## no spot was found this time.
 func roll_spawn(slot: Dictionary) -> Dictionary:
@@ -64,6 +94,15 @@ func roll_spawn(slot: Dictionary) -> Dictionary:
 	var size := world.chunk_size
 	var chunk: Vector2i = slot["chunk"]
 	var poi: Dictionary = slot.get("poi", {})
+	if slot.has("room"):
+		var room: Rect2i = slot["room"]
+		for _try in 12:
+			var c := room.position + Vector2i(_rng.randi_range(0, room.size.x - 1), _rng.randi_range(0, room.size.y - 1))
+			if not gen.is_walkable(c) or (hero != null and Vector2(c - hero.cell).length() < 6.0):
+				continue
+			var kind: String = slot["kind"] if String(slot["kind"]) != "" else _pick_weighted(slot["kinds"])
+			return {"cell": c, "kind": kind, "level": slot["level"]}
+		return {}
 	for _try in 12:
 		var c: Vector2i
 		if poi.is_empty():
@@ -154,7 +193,7 @@ func _try_spawn(slot: Dictionary) -> void:
 		return  # try again on the next check
 	var m := Monster.new()
 	world.add_child(m)
-	m.setup(world, spawn["kind"], spawn["cell"], hero, _rng.randi())
+	m.setup(world, spawn["kind"], spawn["cell"], hero, _rng.randi(), int(spawn.get("level", 1)))
 	m.spawn_id = id
 	m.died.connect(_on_died)
 	_alive[id] = m

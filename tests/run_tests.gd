@@ -55,6 +55,9 @@ func _initialize() -> void:
 	_run("location layouts: walk-in, walls, graves, tents, villages", _test_poi_layouts)
 	_run("locations: discovered, brought to life, garrisoned", _test_poi_life)
 	_run("shrines bless and respawn; Gossips hear rumours", _test_shrines_and_rumours)
+	_run("dungeons: levels connect, walled, boss treasure, mineable mines", _test_dungeon_generation)
+	_run("hero travels into level 2 and back out through the stairs", _test_dungeon_travel)
+	_run("dungeon monsters by room and depth; chests and lockpicking", _test_dungeon_monsters_and_chests)
 
 	print("")
 	if _failures == 0:
@@ -1307,4 +1310,162 @@ func _test_shrines_and_rumours() -> void:
 	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
 	for ev in ["discovered", "prayed", "rumour"]:
 		_check(events.has(ev), "no '%s' in the log" % ev)
+	world.free()
+
+
+# --- Milestone 7: dungeons --------------------------------------------------------
+
+## One location per dungeon type (crypt, cave, mine, tomb) near the origin.
+func _dungeon_pois(g: WorldGenerator) -> Dictionary:
+	var out := {}
+	for p in _pois_around(g, 2400):
+		var d: Dictionary = p.get("dungeon", {})
+		if not d.is_empty() and not out.has(d["type"]):
+			out[d["type"]] = p
+	return out
+
+
+func _test_dungeon_generation() -> void:
+	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var found := _dungeon_pois(g)
+	for t in ["crypt", "cave", "mine", "tomb"]:
+		_check(found.has(t), "no %s found" % t)
+	for t: String in found:
+		var p: Dictionary = found[t]
+		var d: Dictionary = p["dungeon"]
+		_check(g.is_walkable(d["entrance"]), "%s entrance is blocked" % d["name"])
+		var levels := int(d["levels"])
+		var spec: Dictionary = Dungeons.data()["types"][t]
+		_check(levels >= int(spec["levels"][0]) and levels <= int(spec["levels"][1]), "%s has %d levels" % [d["name"], levels])
+		var prev_danger := 0
+		for lvl in range(1, levels + 1):
+			var lay := g.dungeons.level(p["id"], lvl)
+			_check(not lay.is_empty(), "%s level %d missing" % [d["name"], lvl])
+			if lay.is_empty():
+				continue
+			var up: Vector2i = lay["up"]
+			_check(Dungeons.is_dungeon(up) and Dungeons.locate(up)["region"] == p["id"] and int(Dungeons.locate(up)["level"]) == lvl, "dungeon coordinates don't round-trip")
+			_check(g.is_walkable(up), "%s level %d: up stairs blocked" % [d["name"], lvl])
+			_check((lay["rooms"] as Array).size() >= int(spec["rooms"][0]) - 1, "%s level %d has few rooms" % [d["name"], lvl])
+			var goal: Vector2i = lay["down"] if lay.has("down") else (lay["boss_room"] as Rect2i).get_center()
+			_check(lay.has("down") == (lvl < levels), "%s level %d: stairs down wrong" % [d["name"], lvl])
+			_check(not GridPathfinder.find_path(g, up, goal, 90).is_empty() or up == goal, "%s level %d: can't walk from the stairs up to %s" % [d["name"], lvl, "the stairs down" if lay.has("down") else "the boss"])
+			if lvl == levels:
+				_check((lay["chests"] as Array).any(func(c: Dictionary) -> bool: return bool(c["boss"])), "%s: no boss treasure" % d["name"])
+			# Floor is enclosed by walls; beyond the walls is void.
+			var leaks := 0
+			for cell: Vector2i in (lay["floor_cells"] as Dictionary).keys().slice(0, 400):
+				for n in WorldMap.NEIGHBOURS:
+					var tt := g.tile_at(cell + n)
+					if tt == WorldGenerator.Tile.VOID:
+						leaks += 1
+			_check(leaks == 0, "%s level %d: floor touches void %d times" % [d["name"], lvl, leaks])
+			var danger := g.danger_at(up)
+			_check(danger >= prev_danger, "deeper levels shouldn't be safer")
+			prev_danger = danger
+			if lvl == 1:
+				var wall := up
+				while g.tile_at(wall) != WorldGenerator.Tile.WALL:
+					wall += Vector2i(1, 0)
+				var mineable := Gathering.kind_at(g, wall) == "mining"
+				_check(mineable == bool(spec["mineable"]), "%s walls mineable=%s, expected %s" % [d["name"], mineable, spec["mineable"]])
+	# Same seed, same dungeon.
+	if found.has("cave"):
+		var p2: Dictionary = found["cave"]
+		var a := WorldGenerator.new(1618, _world_cfg, _town_cfg).dungeons.level(p2["id"], 1)
+		_check(a["up"] == g.dungeons.level(p2["id"], 1)["up"] and (a["rooms"] as Array).size() == (g.dungeons.level(p2["id"], 1)["rooms"] as Array).size(), "dungeons aren't repeatable")
+
+
+func _test_dungeon_travel() -> void:
+	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var target := {}
+	for p: Dictionary in _dungeon_pois(g).values():
+		if int(p["dungeon"]["levels"]) >= 2:
+			target = p
+			break
+	_check(not target.is_empty(), "no multi-level dungeon to test")
+	if target.is_empty():
+		return
+	var d: Dictionary = target["dungeon"]
+	var cw := _combat_world(1618, d["entrance"] + Vector2i(0, 6), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var lvl2 := world.generator.dungeons.level(target["id"], 2)
+	var goal: Vector2i = (lvl2["rooms"][1] as Rect2i).get_center() if (lvl2["rooms"] as Array).size() > 1 else lvl2["up"]
+	var reasons: Array[String] = []
+	hero._start({"act": Brain.Act.EXPLORE, "dest": goal, "node": goal, "score": 99.0, "label": "test", "reasons": reasons, "work": 0.0, "anim": ""})
+	for i in 3000:
+		hero.fatigue = 0.0
+		hero.step(0.1)
+		if hero.cell == goal or hero.plan.get("label", "") != "test":
+			break
+	_check(hero.cell == goal, "didn't reach level 2 of %s (stuck at %s)" % [d["name"], hero.cell])
+	_check(int(hero.stats["dungeons_entered"]) == 1 and int(hero.stats["deepest_level"]) == 2, "dungeon stats wrong: %s" % hero.stats)
+	_check(hero.in_dungeon(), "hero should be underground")
+	# And all the way back out.
+	var out_cell: Vector2i = d["entrance"]
+	hero._start({"act": Brain.Act.LEAVE, "dest": out_cell, "node": out_cell, "score": 99.0, "label": "out", "reasons": reasons, "work": 0.0, "anim": ""})
+	for i in 3000:
+		hero.fatigue = 0.0
+		hero.step(0.1)
+		if not hero.in_dungeon() or hero.plan.get("label", "") != "out":
+			break
+	_check(not hero.in_dungeon(), "hero couldn't find the way out")
+	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
+	for ev in ["dungeon_enter", "dungeon_deeper", "dungeon_leave"]:
+		_check(events.has(ev), "no '%s' in the log" % ev)
+	world.free()
+
+
+func _test_dungeon_monsters_and_chests() -> void:
+	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var target: Dictionary = _dungeon_pois(g).get("tomb", _dungeon_pois(g).values()[0])
+	var d: Dictionary = target["dungeon"]
+	var first := g.dungeons.level(target["id"], 1)
+	var cw := _combat_world(1618, first["up"], [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	_check(hero.in_dungeon(), "test hero should start underground")
+	# Monsters live in rooms (never the arrival room) and use the dungeon's kinds.
+	var kinds: Dictionary = Dungeons.data()["types"][d["type"]]["monsters"]
+	var boss: String = Dungeons.data()["types"][d["type"]]["boss"]
+	var slots := 0
+	for chunk: Vector2i in world.loaded_chunks():
+		for s in spawner.slots_for_chunk(chunk):
+			if not s.has("room"):
+				continue
+			slots += 1
+			_check(s["room"] != first["rooms"][0], "monsters spawn in the arrival room")
+			var roll := spawner.roll_spawn(s)
+			if not roll.is_empty():
+				_check((s["room"] as Rect2i).has_point(roll["cell"]), "monster outside its room")
+				_check(kinds.has(roll["kind"]) or roll["kind"] == boss, "wrong dungeon monster %s" % roll["kind"])
+	_check(slots > 0, "no monster slots on level 1")
+	# Deeper monsters are tougher.
+	var m1 := Monster.new()
+	var m3 := Monster.new()
+	world.add_child(m1)
+	world.add_child(m3)
+	m1.setup(world, "skeleton", first["up"], hero, 1, 1)
+	m3.setup(world, "skeleton", first["up"], hero, 1, 3)
+	_check(m3.max_hp > m1.max_hp * 1.5 and float(m3.fighter()["damage"][1]) > float(m1.fighter()["damage"][1]), "level 3 skeleton isn't tougher")
+	m1.free()
+	m3.free()
+	# Chests: unlocked ones open and pay out; locked ones yield to persistence.
+	var unlocked := {"cell": first["up"] + Vector2i(1, 0), "locked": false, "boss": false, "level": 1}
+	var gold := hero.gold
+	hero._open_chest(unlocked)
+	_check(hero.gold > gold and world.generator.dungeons.opened.has(unlocked["cell"]), "chest didn't pay out")
+	var locked := {"cell": first["up"] + Vector2i(2, 0), "locked": true, "boss": true, "level": 3}
+	for i in 60:
+		hero.memory._blacklist.clear()
+		hero._open_chest(locked)
+		if world.generator.dungeons.opened.has(locked["cell"]):
+			break
+	_check(world.generator.dungeons.opened.has(locked["cell"]), "a locked chest never opened in 60 tries")
+	_check(hero.skills.gain_chance("lockpicking", 4.0) > 0.0, "Lockpicking should be trainable now")
+	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
+	_check(events.has("chest") and events.has("chest_boss"), "chest openings not logged")
+	spawner.free()
 	world.free()

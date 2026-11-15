@@ -27,6 +27,9 @@ static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> Stri
 				return "mining"
 		WorldGenerator.Tile.TREE:
 			return "lumberjacking"
+		WorldGenerator.Tile.WALL:
+			if Dungeons.is_dungeon(cell) and gen.dungeons.mineable_wall(cell):
+				return "mining"  # mine and cave walls
 	return ""
 
 

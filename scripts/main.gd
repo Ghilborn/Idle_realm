@@ -14,6 +14,7 @@ var npcs: Array[Npc] = []
 var spawner: MonsterSpawner
 var pois: PoiManager
 var _start_poi: Dictionary = {}
+var darkness: CanvasModulate
 
 
 func _ready() -> void:
@@ -49,6 +50,11 @@ func _ready() -> void:
 		npcs.append(npc)
 
 	camera = Camera2D.new()
+	# Default limits stop at 10 million pixels; dungeons live well out from the origin.
+	camera.limit_left = -2_000_000_000
+	camera.limit_top = -2_000_000_000
+	camera.limit_right = 2_000_000_000
+	camera.limit_bottom = 2_000_000_000
 	camera.name = "Camera"
 	var zoom := GameData.num(hero_cfg, "camera_zoom", 1.0)
 	camera.zoom = Vector2(zoom, zoom)
@@ -80,6 +86,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_frame_camera)
 
 	# The hero knows their home town from the start.
+	darkness = CanvasModulate.new()  # tints the world (not the HUD); darkens underground
+	darkness.name = "Darkness"
+	add_child(darkness)
+
 	pois = PoiManager.new()
 	pois.name = "Locations"
 	add_child(pois)
@@ -110,6 +120,7 @@ func _ready() -> void:
 ##   --tab=character       open a HUD tab at start (for screenshots)
 ##   --start=quarry        start the hero at the nearest quarry
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
+##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb
 func _user_arg(key: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--%s=" % key):
@@ -119,6 +130,14 @@ func _user_arg(key: String) -> String:
 
 func _start_cell() -> Vector2i:
 	var want := _user_arg("start")
+	if want in ["crypt", "cave", "mine", "tomb"]:
+		for r in range(200, 4000, 200):
+			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
+				var d: Dictionary = p.get("dungeon", {})
+				if not d.is_empty() and d["type"] == want:
+					var first := generator.dungeons.level(p["id"], 1)
+					print("Idle Realm: starting inside %s (%d levels)" % [d["name"], d["levels"]])
+					return first["up"]
 	if want in ["cemetery", "fort", "camp", "hut", "shrine", "village"]:
 		for r in range(200, 3000, 200):
 			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
@@ -175,7 +194,11 @@ func _update_info() -> void:
 	var c := hero.cell
 	var place: String
 	var danger := generator.danger_at(c)
-	if generator.town.contains(c):
+	if Dungeons.is_dungeon(c):
+		var at := Dungeons.locate(c)
+		var d := generator.dungeons.dungeon_of(at["region"])
+		place = "%s, level %d  %s" % [d.get("name", "Dungeon"), at["level"], "●".repeat(danger) + "○".repeat(5 - danger)]
+	elif generator.town.contains(c):
 		place = "Town (safe)"
 	else:
 		var here := generator.pois.poi_at(c)
@@ -207,6 +230,10 @@ var _panel_refresh := 0.0
 
 
 func _process(delta: float) -> void:
+	# Underground is dark.
+	if darkness and hero:
+		var want := Color(0.5, 0.47, 0.58) if hero.in_dungeon() else Color.WHITE
+		darkness.color = darkness.color.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 	if hud and hero:
 		hud.set_task_progress(hero.task_progress())
 		hud.set_health(hero.hp, hero.max_hp, hero.is_ghost)

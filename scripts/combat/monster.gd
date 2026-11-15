@@ -21,6 +21,7 @@ var hp := 1.0
 var max_hp := 1.0
 var mode: Mode = Mode.IDLE
 var hero: Hero
+var power := 1.0  # strength multiplier (deeper dungeon levels)
 
 var _attack_left := 0.0
 var _repath_left := 0.0
@@ -28,13 +29,15 @@ var _dead_left := 0.0
 var _flash := 0.0
 
 
-func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, target: Hero, rng_seed: int) -> void:
+func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, target: Hero, rng_seed: int, depth: int = 1) -> void:
 	kind = monster_kind
 	def = Combat.monster_def(kind)
 	display_name = String(def.get("name", kind.capitalize()))
 	home = home_cell
 	hero = target
-	max_hp = float(def.get("hp", 10))
+	# Deeper dungeon levels breed tougher monsters.
+	power = 1.0 + float(Dungeons.data().get("depth_scaling", 0.35)) * maxi(0, depth - 1)
+	max_hp = float(def.get("hp", 10)) * power
 	hp = max_hp
 	move_speed_tiles = float(def.get("speed", 2.5))
 	rest_time_min = 2.0
@@ -53,6 +56,9 @@ func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, targe
 func fighter() -> Dictionary:
 	var f := Combat.monster_fighter(kind)
 	f["hp"] = hp
+	f["max_hp"] = max_hp
+	var dmg: Array = def.get("damage", [1, 3])
+	f["damage"] = [float(dmg[0]) * power, float(dmg[1]) * power]
 	return f
 
 
@@ -148,7 +154,7 @@ func _go_home() -> void:
 func _attack() -> void:
 	var me := fighter()
 	if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), hero.defense_skill()):
-		var raw := Combat.roll_damage(def.get("damage", [1, 3]), float(me["tactics"]), _rng)
+		var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng)
 		hero.take_hit(self, raw)
 	else:
 		hero.dodged(self)

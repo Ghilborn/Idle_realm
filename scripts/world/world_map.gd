@@ -190,6 +190,12 @@ func _unload_chunk(chunk: Vector2i) -> void:
 func _draw_cell(cell: Vector2i) -> void:
 	if not _loaded.has(cell_to_chunk(cell)):
 		return
+	if Dungeons.is_dungeon(cell) and tile_cached(cell) == WorldGenerator.Tile.VOID:
+		# Solid rock beyond a dungeon's walls: leave it black.
+		ground.erase_cell(cell)
+		fog.erase_cell(cell)
+		objects.erase_cell(cell)
+		return
 	if exploration.is_explored(cell):
 		var tile := tile_cached(cell)
 		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))

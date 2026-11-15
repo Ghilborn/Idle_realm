@@ -6,8 +6,10 @@ extends Node2D
 
 var kind := ""
 var cell: Vector2i
+var dungeons: Dungeons  # set for chests, which show open once looted
 var _t := 0.0
 var _seed := 0.0
+var _was_open := false
 
 
 func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
@@ -15,12 +17,18 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	cell = at
 	position = world.map_to_local(at)
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
-	set_process(kind == "campfire" or kind == "altar")
+	set_process(kind == "campfire" or kind == "altar" or kind == "chest")
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
 	_t += delta
+	if kind == "chest":
+		var open := dungeons != null and dungeons.opened.has(cell)
+		if open != _was_open:
+			_was_open = open
+			queue_redraw()
+		return
 	queue_redraw()
 
 
@@ -91,6 +99,39 @@ func _draw() -> void:
 				draw_rect(Rect2(x - 3, top.y + 4, 6, h - 4), wood)
 				draw_colored_polygon(PackedVector2Array([Vector2(x - 3, top.y + 4), Vector2(x + 3, top.y + 4), top]), wood.lightened(0.15))
 				draw_line(Vector2(x + 2.5, top.y + 4), Vector2(x + 2.5, top.y + h), wood.darkened(0.3), 1.0)
+		"cave_mouth":
+			draw_colored_polygon(_ellipse(Vector2(0, -6), 22, 16), Color("6e6b63"))
+			draw_colored_polygon(_ellipse(Vector2(0, -2), 15, 11), Color("0d0b0a"))
+			draw_colored_polygon(_ellipse(Vector2(-4, -14), 8, 4), Color("8f8b81"))
+		"mine_entrance":
+			var wood := Color("7a5634")
+			draw_colored_polygon(PackedVector2Array([Vector2(-16, 4), Vector2(16, 4), Vector2(14, -26), Vector2(-14, -26)]), Color("0d0b0a"))
+			draw_rect(Rect2(-18, -30, 4, 34), wood)
+			draw_rect(Rect2(14, -30, 4, 34), wood.darkened(0.25))
+			draw_rect(Rect2(-20, -34, 40, 5), wood.lightened(0.1))
+			draw_line(Vector2(-10, 4), Vector2(-10, 14), Color("8a8a8a"), 2.0)
+			draw_line(Vector2(10, 4), Vector2(10, 14), Color("8a8a8a"), 2.0)
+		"tomb_entrance":
+			_box(0.9, 0.7, 6, Color("8f8c84"), Color("74716a"), Color("5a5852"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-12, -6), Vector2(0, -12), Vector2(12, -6), Vector2(0, 0)]), Color("0d0b0a"))
+			for i in 3:
+				draw_line(Vector2(-10 + i * 3, -6 + i * 1.5), Vector2(-2 + i * 3, -10 + i * 1.5), Color("4a4842"), 1.5)
+		"stairs_up", "stairs_down":
+			var down := kind == "stairs_down"
+			draw_colored_polygon(PackedVector2Array([Vector2(-24, 0), Vector2(0, -12), Vector2(24, 0), Vector2(0, 12)]), Color("1a1714") if down else Color("6a655c"))
+			for i in 4:
+				var y := -8.0 + i * 4.0 if down else 6.0 - i * 4.0
+				var w := 18.0 - i * 3.0
+				draw_line(Vector2(-w, y + 2), Vector2(w * 0.2, y - 6), Color("8a8579") if down else Color("b5ae9f"), 2.0)
+			draw_circle(Vector2(0, -18), 3, Color(1.0, 0.85, 0.5, 0.7) if not down else Color(0.6, 0.7, 1.0, 0.6))
+		"chest":
+			var open := dungeons != null and dungeons.opened.has(cell)
+			_box(0.4, 0.3, 12, Color("9a6b35"), Color("7a5229"), Color("5c3d1d"))
+			if open:
+				draw_colored_polygon(PackedVector2Array([Vector2(-13, -12), Vector2(0, -18), Vector2(13, -12), Vector2(0, -6)]), Color("1a120a"))
+			else:
+				_box(0.4, 0.3, 5, Color("b07a3c"), Color("8c5f2e"), Color("6b4722"), 12)
+				draw_rect(Rect2(-2, -12, 4, 4), Color("e0bb4f"))
 		"crate":
 			_box(0.45, 0.45, 18, Color("b08a55"), Color("8f6a3c"), Color("6e4f2b"))
 			draw_line(Vector2(-14, -6), Vector2(0, 2), Color("5a3d22"), 1.5)

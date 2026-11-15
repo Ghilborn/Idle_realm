@@ -58,12 +58,12 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] Garrisons scale with size (skeletons, fort soldiers, brigands + a captain at big camps); huts, shrines and villages are safe and have residents. Discovered when seen; Sightseers etc. visit; shrines bless and are respawn points; Gossips hear rumours. Map display still to do (Map tab).
 - [x] Code-drawn props: graves, fences, tents, campfires, altars, standing stones, palisades, crates.
 
-## Milestone 7 — Dungeons and instanced locations
+## Milestone 7 — Dungeons and instanced locations ✅ done (2026-11-14)
 
-- Entrances (caves, tombs, crypts, mines) placed as points of interest. Mines and caves have mineable walls.
-- Procedurally generated multi-level dungeons in a separate instanced map: caverns, corridors, rooms, stairs, boss chambers, treasure.
+- [x] Entrances: a crypt under every cemetery, plus cave, mine and tomb locations. Mine and cave walls are mineable.
+- [x] 1-3 procedurally generated levels per dungeon (rooms + corridors + loops), stairs between levels, boss and boss chest on the last level, 1-3 chests per level (locked ones need Lockpicking). Levels live in their own far-off part of the grid ("dungeon space"); the hero routes through entrances and stairs automatically. Darkened view underground.
 - Dungeon types with their own tilesets and monster families; danger set by the dungeon and its depth.
-- Needs a dungeon tileset (art pack or Blender renders).
+- [ ] Proper dungeon art (currently dirt floors and stone-block walls from the outdoor tileset).
 
 ## Milestone 8 — Manual control
 

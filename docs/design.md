@@ -220,7 +220,7 @@ Random locations generated from the seed and scattered across the world, indepen
 - **Shrines:** resurrect the ghost after death (see §6.3) and grant small blessings.
 - **Other towns and villages:** smaller settlements with their own shops and bank.
 
-### 6.1c Dungeons and instanced locations (planned)
+### 6.1c Dungeons and instanced locations (built in milestone 7)
 
 - **Entrances** (cave mouths, tomb doors, crypt stairs, mine shafts) are themselves points of interest. Stepping in moves the hero into a separate **instanced map**.
 - **Procedural layouts in the classic MMO dungeon style:** multiple levels connected by stairs, caverns and corridors, rooms, chokepoints, boss chambers, treasure.

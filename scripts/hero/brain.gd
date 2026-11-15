@@ -17,10 +17,11 @@ extends RefCounted
 ##   work      seconds to spend working on arrival (0 = none)
 ##   anim      animation to play while working
 
-enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT }
+enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT,
+	ENTER, DESCEND, LEAVE, CHEST }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit"]
+	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -130,6 +131,10 @@ func flee_plan(reasons: Array) -> Dictionary:
 	why.assign(reasons)
 	if hero.adventure_log.entries.is_empty() or hero.adventure_log.entries[-1]["event"] != "flee":
 		hero.say("flee")
+	if hero.in_dungeon():
+		# Underground, the way out is up the stairs.
+		var exit := _dungeon_exit()
+		return _plan(Act.FLEE, exit, exit, 2.0, "Fleeing", why, 0.0, "")
 	var town := hero.world().generator.town.spawn_cell
 	var to := Vector2(town - hero.cell)
 	var dest := town if to.length() <= 20.0 else hero.cell + Vector2i((to.normalized() * 20.0).round())
@@ -253,6 +258,113 @@ func _add_visits(out: Array[Dictionary]) -> void:
 		out.append(best)
 
 
+## Distance to `to`, counting only the walk to the next portal when it's in another space.
+func _distance(to: Vector2i) -> float:
+	var via := hero.world().generator.dungeons.next_portal(hero.cell, to)
+	if via.is_empty():
+		return Vector2(to - hero.cell).length()
+	return Vector2(via["portal"] - hero.cell).length() + 10.0
+
+
+## The surface cell outside the dungeon the hero is in.
+func _dungeon_exit() -> Vector2i:
+	var at := Dungeons.locate(hero.cell)
+	return hero.world().generator.dungeons.dungeon_of(at["region"]).get("entrance", hero.cell)
+
+
+## Typical risk of a dungeon level's monsters for a healthy hero.
+func dungeon_risk(dtype: String, lvl: int) -> float:
+	var spec: Dictionary = (Dungeons.data()["types"] as Dictionary).get(dtype, {})
+	var table: Dictionary = spec.get("monsters", {})
+	var power := 1.0 + float(Dungeons.data().get("depth_scaling", 0.35)) * (lvl - 1)
+	var total := 0.0
+	var w := 0.0
+	var me := hero.fighter(true)
+	for kind: String in table:
+		var foe := Combat.monster_fighter(kind)
+		foe["hp"] = float(foe["hp"]) * power
+		var dmg: Array = foe["damage"]
+		foe["damage"] = [float(dmg[0]) * power, float(dmg[1]) * power]
+		total += Combat.risk(me, foe) * float(table[kind])
+		w += float(table[kind])
+	return total / w if w > 0.0 else 0.0
+
+
+## On the surface: known dungeon entrances worth exploring (Thrill-seekers and Treasure
+## Hunters love them), if the first level looks survivable.
+func _add_dungeon_entries(out: Array[Dictionary]) -> void:
+	var p := hero.personality
+	var dungeons := hero.world().generator.dungeons
+	var best := {}
+	for entry: Dictionary in hero.memory.places.values():
+		var poi: Dictionary = entry["poi"]
+		var d: Dictionary = poi.get("dungeon", {})
+		if d.is_empty() or hero.clock - float(hero.memory.dungeon_left.get(poi["id"], -1.0e9)) < 1200.0:
+			continue
+		if dungeon_risk(d["type"], 1) > risk_limit(0.5):
+			continue
+		var first := dungeons.level(poi["id"], 1)
+		if first.is_empty():
+			continue
+		var dist := Vector2(d["entrance"] - hero.cell).length()
+		if dist > 160.0:
+			continue
+		var score := 0.15 * pow(p.bias("dungeon"), _k()) * (1.0 + p.k("reward_weight")) - _travel(dist)
+		if best.is_empty() or score > float(best["score"]):
+			best = _plan(Act.ENTER, first["up"], first["up"], score, String(d["name"]),
+				_why(["bias.dungeon", "reward_weight"], ["treasure below"]), 0.0, "")
+	if not best.is_empty():
+		out.append(best)
+
+
+## Underground: open chests, go deeper, or head for the exit.
+func _add_dungeon(out: Array[Dictionary]) -> void:
+	var p := hero.personality
+	var dungeons := hero.world().generator.dungeons
+	var at := Dungeons.locate(hero.cell)
+	var lay := dungeons.level(at["region"], at["level"])
+	if lay.is_empty():
+		return
+	var exploration := hero.world().exploration
+	# Chests the hero has seen and not opened (locked ones are retried after a while).
+	for ch: Dictionary in lay["chests"]:
+		var c: Vector2i = ch["cell"]
+		if dungeons.opened.has(c) or not exploration.is_explored(c) or hero.memory.is_blacklisted(c, hero.clock):
+			continue
+		var spot := _adjacent_spot(c)
+		var dist := Vector2(spot - hero.cell).length()
+		var score := 0.35 * (1.0 + p.k("reward_weight")) * pow(p.bias("dungeon"), _k()) * (2.0 if bool(ch["boss"]) else 1.0) - _travel(dist)
+		var plan := _plan(Act.CHEST, spot, c, score, "Treasure", _why(["reward_weight", "bias.dungeon"], ["a chest"]), 4.0, "stance")
+		plan["chest"] = ch
+		out.append(plan)
+	# How much of this level has been seen (sampled over its rooms).
+	var seen := 0
+	var total := 0
+	for room: Rect2i in lay["rooms"]:
+		total += 1
+		if exploration.is_explored(room.get_center()):
+			seen += 1
+	var explored := float(seen) / maxf(1.0, float(total))
+	# Deeper, once most of this level is known and the next looks survivable.
+	if lay.has("down") and exploration.is_explored(lay["down"]) and explored > 0.6:
+		var nxt := int(at["level"]) + 1
+		if dungeon_risk(lay["type"], nxt) <= risk_limit(0.6) and hero.health_fraction() > 0.6:
+			var below := dungeons.level(at["region"], nxt)
+			var score := 0.16 * pow(p.bias("dungeon"), _k()) * (1.0 + p.k("biome_danger_pref")) - _travel(_distance(below["up"]))
+			out.append(_plan(Act.DESCEND, below["up"], below["up"], score, "Deeper",
+				_why(["bias.dungeon", "biome_danger_pref", "risk_tolerance"], ["level %d" % nxt]), 0.0, ""))
+	# Leave: bag filling, hurt with no bandages, been down a long time, or nothing left.
+	var done := explored >= 0.95 and not (lay.has("down") and exploration.is_explored(lay["down"]))
+	var urge := 0.04 + hero.bag.fill_fraction() * 0.5 + clampf(hero.dungeon_time() / 1800.0, 0.0, 1.0) * 0.3
+	if not hero.bag.has("bandage"):
+		urge += (1.0 - hero.health_fraction()) * 0.5
+	if done:
+		urge += 0.3
+	var exit := _dungeon_exit()
+	out.append(_plan(Act.LEAVE, exit, exit, urge - _travel(_distance(exit)) * 0.3, "Leaving",
+		_why(["bias.dungeon"], ["level explored" if done else "time to go"]), 0.0, ""))
+
+
 func _add_fights(out: Array[Dictionary]) -> void:
 	var p := hero.personality
 	var w := _weight(float(hero.priorities["combat"]), p.bias("combat"))
@@ -330,6 +442,10 @@ func candidates() -> Array[Dictionary]:
 	# Rest: grows with fatigue. No slider; Lazy heroes rest more, Diligent ones less.
 	_add_fights(out)
 	_add_visits(out)
+	if hero.in_dungeon():
+		_add_dungeon(out)
+	else:
+		_add_dungeon_entries(out)
 
 	# Rest: grows with fatigue and with wounds (when out of bandages).
 	var wounds := 0.0 if hero.bag.has("bandage") else (1.0 - hero.health_fraction()) * 0.8
@@ -468,6 +584,9 @@ func _explore_target(prefer_biomes: Array = []) -> Dictionary:
 		if strength > 0.05:
 			likes *= maxf(0.05, 1.0 + 2.5 * strength * cos(ang - pref_angle))
 			why.append("heading %s" % hero.direction_label())
+		if Dungeons.is_dungeon(target):
+			likes = 1.0  # underground, biomes and compass directions don't apply
+			why.clear()
 		# Cartographer: prefer filling gaps close by over long jumps.
 		likes *= 1.0 + p.k("systematic_explore") * (1.0 - clampf(dist / radius, 0.0, 1.0))
 		var inner := float(fresh) * likes + cos(ang - hero.heading) * 1.5 + hero.rng().randf() * 2.0

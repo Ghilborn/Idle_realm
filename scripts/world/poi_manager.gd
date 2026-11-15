@@ -8,6 +8,7 @@ var world: WorldMap
 var hero: Hero
 
 var _active: Dictionary = {}  # poi id (region) -> {poi, chunks: {chunk: true}, nodes: Array[Node2D]}
+var _dungeon_nodes: Dictionary = {}  # dungeon-space chunk -> Array of stairs and chest props
 
 
 func setup(world_map: WorldMap, target: Hero) -> void:
@@ -32,6 +33,9 @@ func _chunk_rect(chunk: Vector2i) -> Rect2i:
 
 
 func _on_chunk_loaded(chunk: Vector2i) -> void:
+	if Dungeons.is_dungeon(chunk * world.chunk_size):
+		_load_dungeon_chunk(chunk)
+		return
 	for p in world.generator.pois.pois_in_rect(_chunk_rect(chunk)):
 		var id: Vector2i = p["id"]
 		if not _active.has(id):
@@ -39,7 +43,36 @@ func _on_chunk_loaded(chunk: Vector2i) -> void:
 		_active[id]["chunks"][chunk] = true
 
 
+## Stairs and chests of the dungeon level part covered by a chunk.
+func _load_dungeon_chunk(chunk: Vector2i) -> void:
+	var rect := _chunk_rect(chunk)
+	var at := Dungeons.locate(rect.get_center())
+	var lay := world.generator.dungeons.level(at["region"], at["level"])
+	if lay.is_empty():
+		return
+	var nodes: Array[Node2D] = []
+	var wanted: Array[Dictionary] = [{"cell": lay["up"], "kind": "stairs_up"}]
+	if lay.has("down"):
+		wanted.append({"cell": lay["down"], "kind": "stairs_down"})
+	for ch: Dictionary in lay["chests"]:
+		wanted.append({"cell": ch["cell"], "kind": "chest"})
+	for w in wanted:
+		if not rect.has_point(w["cell"]):
+			continue
+		var prop := PropArt.new()
+		prop.dungeons = world.generator.dungeons
+		prop.setup(world, w["cell"], w["kind"])
+		prop.visible = world.exploration.is_explored(w["cell"])
+		world.add_child(prop)
+		nodes.append(prop)
+	_dungeon_nodes[chunk] = nodes
+
+
 func _on_chunk_unloaded(chunk: Vector2i) -> void:
+	for n: Node in _dungeon_nodes.get(chunk, []):
+		if is_instance_valid(n):
+			n.queue_free()
+	_dungeon_nodes.erase(chunk)
 	for id: Vector2i in _active.keys():
 		var a: Dictionary = _active[id]
 		(a["chunks"] as Dictionary).erase(chunk)
@@ -76,11 +109,15 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 
 
 func _on_cells_revealed(cells: Array[Vector2i]) -> void:
-	if _active.is_empty():
-		return
 	var revealed := {}
 	for c in cells:
 		revealed[c] = true
+	for nodes: Array in _dungeon_nodes.values():
+		for n: PropArt in nodes:
+			if is_instance_valid(n) and not n.visible and revealed.has(n.cell):
+				n.visible = true
+	if _active.is_empty():
+		return
 	for a: Dictionary in _active.values():
 		var p: Dictionary = a["poi"]
 		var rect: Rect2i = p["rect"]

@@ -40,6 +40,7 @@ var stats := {
 	"tiles_explored": 0, "resources_gathered": 0, "ore_mined": 0, "logs_chopped": 0,
 	"rare_finds": 0, "deposits": 0, "town_visits": 0, "biomes_visited": 0,
 	"rare_biomes_visited": 0, "skill_total": 0.0, "monsters_killed": 0, "deaths": 0, "pois_discovered": 0, "pois_visited": 0,
+	"dungeons_entered": 0, "deepest_level": 0, "chests_opened": 0,
 }
 
 var wander_min_distance := 4
@@ -86,6 +87,7 @@ var _armor := 0.0
 var _hp_regen := 0.12
 var _rest_hp_regen := 1.0
 var blessing_until := -1.0  # clock time a shrine blessing wears off
+var _dungeon_since := 0.0
 
 
 func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed: int, forced: Personality = null) -> void:
@@ -300,6 +302,15 @@ func _start(p: Dictionary) -> void:
 
 func _travel() -> void:
 	var dest: Vector2i = plan["dest"]
+	# Destination in another space (a dungeon level, or back up to the surface)? Head for
+	# the portal that leads there first: the entrance, or the right set of stairs.
+	var via := _world.generator.dungeons.next_portal(cell, dest)
+	plan["via"] = via
+	if not via.is_empty():
+		dest = via["portal"]
+		if cell == dest:
+			_use_portal(via)
+			return
 	var to := Vector2(dest - cell)
 	if to.length() <= HOP_TILES:
 		if walk_to(dest, path_search_margin):
@@ -353,10 +364,62 @@ func _on_arrived() -> void:
 	if plan.is_empty():
 		rest()
 		return
-	if cell == plan["dest"]:
+	var via: Dictionary = plan.get("via", {})
+	if not via.is_empty() and cell == via["portal"]:
+		_use_portal(via)
+	elif cell == plan["dest"]:
 		_begin_work()
 	else:
 		_travel()  # next hop
+
+
+## Steps through an entrance or stairs to the linked spot, then carries on.
+func _use_portal(via: Dictionary) -> void:
+	var was_dungeon := Dungeons.is_dungeon(cell)
+	teleport(via["arrive"])
+	if Dungeons.is_dungeon(cell):
+		var at := Dungeons.locate(cell)
+		var d := _world.generator.dungeons.dungeon_of(at["region"])
+		var lvl := int(at["level"])
+		if not was_dungeon:
+			stats["dungeons_entered"] += 1
+			_dungeon_since = clock
+			var poi := _world.generator.pois.poi_in_region(at["region"])
+			if memory.places.has(poi.get("id", Vector2i(-1, -1))):
+				memory.places[poi["id"]]["visited"] = true
+			say("dungeon_enter", {"place": d.get("name", "the dark")})
+		elif lvl > int(stats["deepest_level"]):
+			say("dungeon_deeper", {"place": d.get("name", "the dark"), "level": lvl})
+		stats["deepest_level"] = maxi(int(stats["deepest_level"]), lvl)
+	elif was_dungeon:
+		say("dungeon_leave")
+		var left_poi := _world.generator.pois.poi_at(cell)
+		if not left_poi.is_empty():
+			memory.dungeon_left[left_poi["id"]] = clock
+	_stats_updated()
+	if cell == plan.get("dest", Vector2i(-99999, 0)):
+		_begin_work()
+	else:
+		_travel()
+
+
+## Moves the hero instantly to `to` (stairs, entrances, respawning).
+func teleport(to: Vector2i) -> void:
+	_path.clear()
+	_step_t = 0.0
+	cell = to
+	position = _world.map_to_local(cell)
+	_world.on_hero_moved(cell, reveal_radius())
+	cell_changed.emit(cell)
+
+
+func in_dungeon() -> bool:
+	return Dungeons.is_dungeon(cell)
+
+
+## Seconds spent in the current dungeon visit.
+func dungeon_time() -> float:
+	return clock - _dungeon_since if in_dungeon() else 0.0
 
 
 func _begin_work() -> void:
@@ -445,6 +508,8 @@ func _on_work_finished() -> void:
 			say("town_visit")
 			_hear_rumour()
 			_stats_updated()
+		Brain.Act.CHEST:
+			_open_chest(plan.get("chest", {}))
 		Brain.Act.VISIT:
 			_finish_visit()
 		Brain.Act.HEAL:
@@ -581,6 +646,10 @@ func _travel_text() -> String:
 		Brain.Act.GHOST: return "Drifting toward the healer…"
 		Brain.Act.RECOVER: return "Going back for the corpse…"
 		Brain.Act.VISIT: return "Off to see %s…" % String((plan.get("poi", {}) as Dictionary).get("name", "something"))
+		Brain.Act.ENTER: return "Heading into %s…" % String(plan.get("label", "the dark"))
+		Brain.Act.DESCEND: return "Going deeper…"
+		Brain.Act.LEAVE: return "Making for the exit…"
+		Brain.Act.CHEST: return "Going for a chest…"
 	return "Walking…"
 
 
@@ -594,6 +663,7 @@ func _work_text() -> String:
 		Brain.Act.HEAL: return "Bandaging wounds…"
 		Brain.Act.GHOST: return "Being resurrected…"
 		Brain.Act.RECOVER: return "Gathering belongings…"
+		Brain.Act.CHEST: return "Opening a chest…"
 		Brain.Act.VISIT: return "Praying…" if String((plan.get("poi", {}) as Dictionary).get("type", "")) == "shrine" else "Looking around…"
 	return "Working…"
 
@@ -785,9 +855,7 @@ func _die(killer: Monster) -> void:
 	say("death", {"monster": killer.display_name})
 	# Respawn alive at the town healer straight away; the corpse run comes next.
 	_path.clear()
-	cell = respawn_spot(cell)
-	position = _world.map_to_local(cell)
-	_world.on_hero_moved(cell, reveal_radius())
+	teleport(respawn_spot(cell))
 	_resurrect()
 	plan = {}
 	rest(1.0)
@@ -916,3 +984,36 @@ func _hear_rumour() -> void:
 	_world.reveal(p["center"], 3)
 	say("rumour", {"place": p["name"], "kind": String(p["label"]).to_lower(), "dir": dir})
 	discover_poi(p)
+
+
+# --- Dungeons ---------------------------------------------------------------------
+
+## Tries to open a chest: locked ones need a Lockpicking roll (it trains either way).
+func _open_chest(chest: Dictionary) -> void:
+	var dungeons := _world.generator.dungeons
+	var at: Vector2i = chest["cell"]
+	if dungeons.opened.has(at):
+		return
+	var lvl := int(chest.get("level", 1))
+	if bool(chest.get("locked", false)):
+		skills.use("lockpicking", 4.0, _rng)
+		var chance := clampf(0.35 + skills.value("lockpicking") / 100.0 - 0.1 * (lvl - 1), 0.05, 0.95)
+		if _rng.randf() >= chance:
+			memory.blacklist(at, clock, 45.0)
+			say("chest_locked")
+			_stats_updated()
+			return
+	var loot := Dungeons.roll_chest(chest, _rng)
+	dungeons.opened[at] = true
+	gold += int(loot["gold"])
+	var names: Array[String] = []
+	for id: String in loot["items"]:
+		if not bag.is_full():
+			bag.add(id, int(loot["items"][id]))
+			names.append("%d %s" % [int(loot["items"][id]), Inventory.item_name(id)])
+	stats["chests_opened"] += 1
+	var text := "%d gold" % int(loot["gold"])
+	if not names.is_empty():
+		text += ", " + ", ".join(names)
+	say("chest_boss" if bool(chest.get("boss", false)) else "chest", {"loot": text})
+	_stats_updated()

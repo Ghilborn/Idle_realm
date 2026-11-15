@@ -59,6 +59,8 @@ func region_of(cell: Vector2i) -> Vector2i:
 func poi_in_region(r: Vector2i) -> Dictionary:
 	if _cache.has(r):
 		return _cache[r]
+	if r.x * region >= Dungeons.BASE_X:
+		return {}  # dungeon space has no surface locations
 	_cache[r] = {}  # guard against re-entry while generating
 	var p := _generate(r)
 	_cache[r] = p
@@ -108,6 +110,15 @@ func _generate(r: Vector2i) -> Dictionary:
 		"hut": _layout_hut(p, rng, spec)
 		"shrine": _layout_shrine(p, rng)
 		"village": _layout_village(p, rng, spec)
+		"cave", "mine", "tomb": _layout_entrance(p, rng, type)
+	# Dungeons below: a crypt under every cemetery, and the cave, mine or tomb itself.
+	var dtype := String(spec.get("dungeon", "crypt" if type == "cemetery" else ""))
+	if dtype != "":
+		var dspec: Dictionary = (Dungeons.data()["types"] as Dictionary).get(dtype, {})
+		var lv: Array = dspec.get("levels", [1, 2])
+		var entrance: Vector2i = p["center"] if type != "cemetery" else (p["buildings"][0] as Dictionary)["door_front"]
+		p["dungeon"] = {"type": dtype, "levels": rng.randi_range(int(lv[0]), int(lv[1])), "entrance": entrance,
+			"name": "%s %s" % [p["name"], String(dspec.get("label", dtype.capitalize()))] if type == "cemetery" else String(p["name"])}
 	# A cleared margin around the location (no trees or rocks), and a dirt path from its
 	# front (+y) edge out to the margin, so it can always be approached.
 	if type != "village":
@@ -279,6 +290,46 @@ func _layout_hut(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) ->
 		"area": (p["rect"] as Rect2i),
 	})
 	p["safe"] = true
+
+
+## A dungeon entrance: a cave mouth in a rock outcrop, a timbered mine shaft with
+## spoil heaps and crates, or a sunken tomb door ringed by graves and stones.
+## The entrance cell (the centre) is walkable; stepping onto it leads below.
+func _layout_entrance(p: Dictionary, rng: RandomNumberGenerator, type: String) -> void:
+	var c: Vector2i = p["center"]
+	var r: int = p["radius"]
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			var cell := c + Vector2i(x, y)
+			var d := Vector2(x, y).length()
+			if d > r + 0.5:
+				continue
+			_put(p, cell, WorldGenerator.Tile.ROAD if d <= r - 1.5 else WorldGenerator.Tile.GRASS)
+	_put(p, c, WorldGenerator.Tile.ROAD)
+	match type:
+		"cave":
+			p["props"].append({"cell": c, "kind": "cave_mouth"})
+			# Rocky outcrop behind the mouth.
+			for x in range(-r, r + 1):
+				for y in range(-r, 0):
+					if Vector2(x, y).length() <= r and rng.randf() < 0.75 and not (absi(x) <= 1 and y >= -1):
+						_put(p, c + Vector2i(x, y), WorldGenerator.Tile.WALL)
+		"mine":
+			p["props"].append({"cell": c, "kind": "mine_entrance"})
+			for i in rng.randi_range(2, 4):
+				var s := c + Vector2i(rng.randi_range(-r + 1, r - 1), rng.randi_range(1, r - 1))
+				if s.x != c.x:
+					_prop(p, s, "crate", true)
+			for x in range(-1, 2):
+				_put(p, c + Vector2i(x, -1), WorldGenerator.Tile.WALL)
+		"tomb":
+			p["props"].append({"cell": c, "kind": "tomb_entrance"})
+			var stones := clampi(r * 2, 6, 12)
+			for i in stones:
+				var a := TAU * i / stones
+				var s := c + Vector2i(roundi(cos(a) * (r - 1)), roundi(sin(a) * (r - 1)))
+				if s != c and absf(fposmod(a, TAU) - PI / 2.0) > 0.4:
+					_prop(p, s, "standing_stone" if i % 2 == 0 else "grave", i % 2 == 0)
 
 
 ## An altar ringed by standing stones.

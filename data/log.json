@@ -150,6 +150,34 @@
 			"A local swears there's a {kind} to the {dir}: {place}.",
 			{ "text": "Gossip has it there's a {kind} to the {dir}, name of {place}. {name} is delighted.", "trait": "gossip" }
 		],
+		"dungeon_enter": [
+			"Went down into {place}. It's dark, and it smells of old things.",
+			"Entered {place}, sword first.",
+			{ "text": "Descended into {place}, grinning.", "trait": "thrill_seeker" },
+			{ "text": "Entered {place}, eyes peeled for anything with a lid.", "trait": "treasure_hunter" },
+			{ "text": "Crept into {place}, very much against better judgement.", "trait": "cowardly" }
+		],
+		"dungeon_deeper": [
+			"Went down to level {level} of {place}. The air gets colder.",
+			"Took the stairs down to level {level}. Nobody comes back up the same."
+		],
+		"dungeon_leave": [
+			"Climbed back out into daylight. Squinted a lot.",
+			"Back on the surface, slightly dustier and a good deal wiser."
+		],
+		"chest": [
+			"Opened a chest: {loot}.",
+			"Pried a chest open and found {loot}.",
+			{ "text": "Cracked a chest and greedily scooped up {loot}.", "trait": "greedy" }
+		],
+		"chest_boss": [
+			"The great chest held {loot}!",
+			"Claimed the guardian's hoard: {loot}."
+		],
+		"chest_locked": [
+			"The chest is locked tight. The lockpick snapped. Again.",
+			"Fiddled with a lock and lost. Will try again later."
+		],
 		"act_complete": [
 			"— {act} complete! Reward: {reward}. —",
 			"— The tale moves on. {act} complete. Reward: {reward}. —"

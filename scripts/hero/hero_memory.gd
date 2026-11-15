@@ -10,6 +10,8 @@ const NODE_TILES: Array[int] = [WorldGenerator.Tile.ROCK, WorldGenerator.Tile.TR
 
 var last_town_visit := -1.0e9
 var last_prayer := -1.0e9
+## Dungeons the hero left recently: location region -> clock time (they wait before going back).
+var dungeon_left: Dictionary = {}
 ## Locations the hero knows about: poi id -> {poi, visited: bool}.
 var places: Dictionary = {}
 
@@ -29,10 +31,12 @@ func _init() -> void:
 func learn(world: WorldMap, cells: Array[Vector2i]) -> void:
 	for c in cells:
 		var t := world.tile_cached(c)
+		if t == WorldGenerator.Tile.WALL and Dungeons.is_dungeon(c):
+			t = WorldGenerator.Tile.ROCK  # mineable mine/cave walls count as rock
 		if not _nodes.has(t):
 			continue
-		if Gathering.kind_at(world.generator, c, t) == "":
-			continue  # scenery (e.g. a boulder outside the mountains)
+		if Gathering.kind_at(world.generator, c) == "":
+			continue  # scenery (e.g. a boulder outside the mountains, or a crypt wall)
 		var chunk := Vector2i(floori(float(c.x) / CHUNK), floori(float(c.y) / CHUNK))
 		var bucket: Dictionary = _nodes[t]
 		if not bucket.has(chunk):

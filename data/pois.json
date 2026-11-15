@@ -42,6 +42,18 @@
 			"blessing_regen_mult": 2.0,
 			"blessing_rare_bonus": 0.1
 		},
+		"cave": {
+			"label": "Cave", "radius": [3, 5], "dungeon": "cave",
+			"biomes": { "forest": 1, "hills": 2, "peaks": 2 }
+		},
+		"mine": {
+			"label": "Mine", "radius": [3, 5], "dungeon": "mine",
+			"biomes": { "hills": 2, "peaks": 2 }
+		},
+		"tomb": {
+			"label": "Tomb", "radius": [4, 6], "dungeon": "tomb",
+			"biomes": { "swamp": 1, "deadwood": 2 }
+		},
 		"village": {
 			"label": "Village",
 			"radius": [11, 14],
@@ -57,6 +69,9 @@
 		"camp": { "first": ["Red", "Broken", "Wolf", "Smoke", "Crooked", "Muddy", "Last"], "second": [" Camp", " Hideout", " Roost", " Den"] },
 		"hut": { "first": ["Old "], "second": ["Bramble's Hut", "Wick's Cottage", "Hollis's Hut", "Moss's Cottage", "Thatch's Hut", "Fern's Cottage"] },
 		"shrine": { "first": ["Shrine of "], "second": ["Patience", "Valour", "Mercy", "Grace", "Resolve", "Humility", "Hope", "Diligence"] },
+		"cave": { "first": ["Dark", "Echo", "Bat", "Drip", "Wolf", "Mossy"], "second": ["mouth Cave", " Hollow", " Grotto", " Cavern"] },
+		"mine": { "first": ["Old ", "Deep ", "Rusty ", "Lucky ", "Dwarf's "], "second": ["Pick Mine", "Shaft", "Lode", "Dig"] },
+		"tomb": { "first": ["Tomb of "], "second": ["the Grey King", "Lady Morwen", "the Forgotten", "Seven Sorrows", "the Hollow Knight"] },
 		"village": { "first": ["Mill", "Ash", "Brook", "Thorn", "Elder", "Fox", "Wren", "Holly", "Stone"], "second": ["brook", "ford", "field", "wick", "dale", "stead", "bury", "haven"] }
 	}
 }

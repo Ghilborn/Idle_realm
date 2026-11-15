@@ -17,6 +17,8 @@ static func item_def(id: String) -> Dictionary:
 			for list in [k.get("base", []), k.get("rare", [])]:
 				for it: Dictionary in list:
 					_defs[it["id"]] = it
+		for it: Dictionary in GameData.load_json("res://data/items.json").get("items", []):
+			_defs[it["id"]] = it
 	return _defs.get(id, {"id": id, "name": id.capitalize(), "weight": 1, "value": 0})
 
 
@@ -30,6 +32,21 @@ func _init(cap: float = INF) -> void:
 
 func add(id: String, count: int = 1) -> void:
 	items[id] = int(items.get(id, 0)) + count
+
+
+## Removes up to `n` of an item; returns how many were removed.
+func remove(id: String, n: int = 1) -> int:
+	var have := int(items.get(id, 0))
+	var taken := mini(have, n)
+	if have - taken <= 0:
+		items.erase(id)
+	else:
+		items[id] = have - taken
+	return taken
+
+
+func has(id: String) -> bool:
+	return int(items.get(id, 0)) > 0
 
 
 func count() -> int:

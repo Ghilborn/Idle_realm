@@ -13,6 +13,9 @@ extends Node2D
 
 ## Emitted with the cells that just became explored (the hero's memory learns from this).
 signal cells_revealed(cells: Array[Vector2i])
+## Emitted when a chunk is streamed in or out (monsters spawn and despawn with chunks).
+signal chunk_loaded(chunk: Vector2i)
+signal chunk_unloaded(chunk: Vector2i)
 
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
@@ -121,6 +124,10 @@ func update_around(cell: Vector2i) -> void:
 			_unload_chunk(chunk)
 
 
+func loaded_chunks() -> Array:
+	return _loaded.keys()
+
+
 func is_chunk_loaded(chunk: Vector2i) -> bool:
 	return _loaded.has(chunk)
 
@@ -160,6 +167,7 @@ func _load_chunk(chunk: Vector2i) -> void:
 		for x in chunk_size:
 			tiles[y * chunk_size + x] = generator.tile_at(origin + Vector2i(x, y))
 	_loaded[chunk] = tiles
+	chunk_loaded.emit(chunk)
 	for y in chunk_size:
 		for x in chunk_size:
 			_draw_cell(origin + Vector2i(x, y))
@@ -174,6 +182,7 @@ func _unload_chunk(chunk: Vector2i) -> void:
 			fog.erase_cell(cell)
 			objects.erase_cell(cell)
 	_loaded.erase(chunk)
+	chunk_unloaded.emit(chunk)
 
 
 ## Draws one cell according to its exploration state:

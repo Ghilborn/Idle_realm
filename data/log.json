@@ -92,6 +92,40 @@
 			"Mapped {tiles} tiles so far. Cartographers would be mildly impressed.",
 			{ "text": "{tiles} tiles charted, each one neatly filled in.", "trait": "cartographer" }
 		],
+		"kill": [
+			"Defeated a {monster}. Loot: {loot}.",
+			"Bested a {monster} and found {loot}.",
+			"The {monster} won't be bothering anyone now. Took {loot}.",
+			{ "text": "Cut down a {monster} with relish. Pocketed {loot}.", "trait": "bloodthirsty" },
+			{ "text": "Bested a worthy {monster}, and saluted it. Took {loot}.", "trait": "honorable" }
+		],
+		"revenge": [
+			"Revenge on the {monster}s is sweet.",
+			{ "text": "One {monster} down. The grudge lives on, slightly smaller.", "trait": "vengeful" }
+		],
+		"death": [
+			"Killed by a {monster}. Everything carried is with the corpse now.",
+			"Slain by a {monster}. That went poorly.",
+			"A {monster} ended this chapter rather abruptly.",
+			{ "text": "Killed by a {monster}. Should have stayed in town.", "trait": "homebody" },
+			{ "text": "Killed by a {monster} while charging in headfirst. Again.", "trait": "reckless" }
+		],
+		"resurrect": [
+			"The healer brought {name} back. Mostly in one piece.",
+			"Resurrected by the healer, who did not look surprised."
+		],
+		"corpse_recovered": [
+			"Found the corpse and took back {count} things. Slightly smelly.",
+			"Recovered {count} belongings from what used to be {name}."
+		],
+		"corpse_lost": [
+			"The corpse rotted away before anyone came back for it. So did everything on it."
+		],
+		"flee": [
+			"Ran away. Bravely.",
+			"Decided discretion was the better part of valour.",
+			{ "text": "Fled screaming. Dignity can be recovered later.", "trait": "cowardly" }
+		],
 		"act_complete": [
 			"— {act} complete! Reward: {reward}. —",
 			"— The tale moves on. {act} complete. Reward: {reward}. —"

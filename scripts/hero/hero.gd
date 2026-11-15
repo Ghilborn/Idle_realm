@@ -39,7 +39,7 @@ var heading := 0.0  # radians on the map grid; drifts randomly while exploring
 var stats := {
 	"tiles_explored": 0, "resources_gathered": 0, "ore_mined": 0, "logs_chopped": 0,
 	"rare_finds": 0, "deposits": 0, "town_visits": 0, "biomes_visited": 0,
-	"rare_biomes_visited": 0, "skill_total": 0.0,
+	"rare_biomes_visited": 0, "skill_total": 0.0, "monsters_killed": 0, "deaths": 0,
 }
 
 var wander_min_distance := 4
@@ -70,6 +70,21 @@ var _next_explore_log := EXPLORE_LOG_EVERY
 var _last_lost_log := -1.0e9
 var _last_biome := -1
 var _bag_full_logged := false
+
+# --- Combat state ---------------------------------------------------------------
+var max_hp := 60.0
+var hp := 60.0
+var gold := 0  # carried (lost to the corpse on death until recovered)
+var bank_gold := 0
+var weapon_id := ""
+var is_ghost := false
+var corpse: Corpse
+var spawner: MonsterSpawner  # set by Main; null in tests without monsters
+var grudge_kind := ""  # monster kind that last killed this hero (Vengeful heroes hunt it)
+var _attack_left := 0.0
+var _armor := 0.0
+var _hp_regen := 0.12
+var _rest_hp_regen := 1.0
 
 
 func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed: int, forced: Personality = null) -> void:
@@ -102,7 +117,15 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	var body: Array[String] = []
 	for layer in look.get("body", ["clothes", "male_head1"]):
 		body.append(String(layer))
-	setup_walker(world_map, start_cell, HeroSprites.build_cached(body, String(look.get("weapon", ""))), rng_seed)
+	weapon_id = String(look.get("weapon", ""))
+	var hc: Dictionary = Combat.data().get("hero", {})
+	max_hp = float(hc.get("max_hp", 60))
+	hp = max_hp
+	_armor = float(hc.get("armor", 0))
+	_hp_regen = float(hc.get("hp_regen_per_sec", 0.12))
+	_rest_hp_regen = float(hc.get("rest_hp_regen_per_sec", 1.0))
+	bag.add("bandage", int(hc.get("starting_bandages", 15)))
+	setup_walker(world_map, start_cell, HeroSprites.build_cached(body, weapon_id), rng_seed)
 	world_map.cells_revealed.connect(_on_cells_revealed)
 	cell_changed.connect(_on_cell_changed)
 	skills.skill_milestone.connect(_on_skill_milestone)
@@ -212,6 +235,8 @@ func step(delta: float) -> void:
 				_swing_left -= delta
 				if _swing_left <= 0.0:
 					_swing()
+			elif act == Brain.Act.FIGHT:
+				_fight_tick(delta)
 		State.WALKING:
 			fatigue = minf(1.0, fatigue + delta * need / fatigue_walk_seconds)
 			_train_exploration(delta)
@@ -221,6 +246,8 @@ func step(delta: float) -> void:
 				var alt := brain.should_switch(plan)
 				if not alt.is_empty():
 					_start(alt)
+	_regen(delta)
+	_check_corpse_decay()
 	if _dirty and state != State.WORKING and brain != null:
 		_dirty = false
 		_decide()
@@ -343,6 +370,16 @@ func _begin_work() -> void:
 		_swing_left = _swing_time(act)
 		work(float(Gathering.data().get("session_cap_seconds", 45)), "swing", plan["node"])
 		_set_activity(_work_text())
+	elif act == Brain.Act.FIGHT:
+		var target: Monster = plan.get("target")
+		if target == null or not is_instance_valid(target) or not target.is_alive():
+			_finish_plan()
+		elif Monster._chebyshev(cell, target.cell) <= 1:
+			_attack_left = _weapon_seconds() * 0.4
+			work(1.0e9, "swing", target.cell)
+			_set_activity("Fighting a %s…" % target.display_name)
+		else:
+			_chase(target)
 	elif float(plan.get("work", 0.0)) > 0.0:
 		work(float(plan["work"]), String(plan.get("anim", "stance")), plan["node"])
 		_set_activity(_work_text())
@@ -405,9 +442,19 @@ func _on_work_finished() -> void:
 			stats["town_visits"] += 1
 			say("town_visit")
 			_stats_updated()
+		Brain.Act.HEAL:
+			_apply_bandage()
+		Brain.Act.GHOST:
+			_resurrect()
+		Brain.Act.RECOVER:
+			_recover_corpse()
 		Brain.Act.BANK:
+			var bandages := bag.remove("bandage", 9999)  # keep these on hand
 			var value := bag.value()
 			var moved := bag.move_all_to(bank)
+			bag.add("bandage", bandages)
+			bank_gold += gold
+			gold = 0
 			_bag_full_logged = false
 			stats["town_visits"] += 1  # a bank trip is a trip to town too
 			memory.last_town_visit = clock
@@ -524,6 +571,10 @@ func _travel_text() -> String:
 		Brain.Act.CHOP: return "Heading to a tree…"
 		Brain.Act.TOWN: return "Heading into town…"
 		Brain.Act.BANK: return "Heading to the bank…"
+		Brain.Act.FIGHT: return "Charging into battle…"
+		Brain.Act.FLEE: return "Running for it!"
+		Brain.Act.GHOST: return "Drifting toward the healer…"
+		Brain.Act.RECOVER: return "Going back for the corpse…"
 	return "Walking…"
 
 
@@ -534,6 +585,9 @@ func _work_text() -> String:
 		Brain.Act.REST: return "Resting…"
 		Brain.Act.TOWN: return "Chatting in town…"
 		Brain.Act.BANK: return "Banking…"
+		Brain.Act.HEAL: return "Bandaging wounds…"
+		Brain.Act.GHOST: return "Being resurrected…"
+		Brain.Act.RECOVER: return "Gathering belongings…"
 	return "Working…"
 
 
@@ -541,3 +595,227 @@ func _set_activity(text: String) -> void:
 	if text != activity:
 		activity = text
 		activity_changed.emit(text)
+
+
+# --- Combat ---------------------------------------------------------------------
+
+func can_be_attacked() -> bool:
+	return not is_ghost and hp > 0.0
+
+
+func defense_skill() -> float:
+	return skills.value("defense")
+
+
+func weapon_def() -> Dictionary:
+	return Combat.weapon(weapon_id)
+
+
+func _weapon_seconds() -> float:
+	return float(weapon_def().get("swing_seconds", 2.5))
+
+
+## This hero as a Combat fighter Dictionary (for risk estimates).
+func fighter(full_health: bool = false) -> Dictionary:
+	var w := weapon_def()
+	return {
+		"hp": max_hp if full_health else hp, "max_hp": max_hp, "damage": w.get("damage", [1, 4]),
+		"swing_seconds": float(w.get("swing_seconds", 2.5)),
+		"weapon_skill": skills.value(String(w.get("skill", "unarmed"))),
+		"tactics": skills.value("tactics"), "defense": skills.value("defense"), "armor": _armor,
+	}
+
+
+func health_fraction() -> float:
+	return clampf(hp / max_hp, 0.0, 1.0)
+
+
+func healer_spot() -> Vector2i:
+	var town := _world.generator.town
+	return town.building_named("healer").get("door_front", town.spawn_cell)
+
+
+## A monster hit the hero for `raw` damage (before Defense and armor).
+func take_hit(attacker: Monster, raw: float) -> void:
+	if not can_be_attacked():
+		return
+	var dmg := Combat.mitigate(raw, defense_skill(), _armor)
+	hp -= dmg
+	FloatingText.spawn(_world, position, str(dmg), Color("ff5a4a"))
+	skills.use("defense", float(attacker.def.get("swing_seconds", 2.5)), _rng)
+	if hp <= 0.0:
+		_die(attacker)
+		return
+	_stats_updated()
+	# Under attack: fight back, or run if badly hurt (the brain decides which).
+	var act := int(plan.get("act", -1))
+	if act != Brain.Act.FIGHT and act != Brain.Act.FLEE:
+		_start(brain.react_to_attack(attacker))
+	elif act == Brain.Act.FIGHT and brain.should_flee():
+		_start(brain.flee_plan(["badly hurt"]))
+
+
+func dodged(attacker: Monster) -> void:
+	FloatingText.spawn(_world, position, "miss", Color(1, 1, 1, 0.8))
+	skills.use("defense", float(attacker.def.get("swing_seconds", 2.5)), _rng)
+
+
+func _fight_tick(delta: float) -> void:
+	var target: Monster = plan.get("target")
+	if target == null or not is_instance_valid(target) or not target.is_alive():
+		_work_left = 0.0
+		return
+	if Monster._chebyshev(cell, target.cell) > 1:
+		_chase(target)
+		return
+	work(1.0e9, "swing", target.cell)  # keep facing the target
+	_attack_left -= delta
+	if _attack_left <= 0.0:
+		_attack_left = _weapon_seconds()
+		_strike(target)
+
+
+func _chase(target: Monster) -> void:
+	var best := Vector2i(-99999, -99999)
+	var best_d := INF
+	for d in WorldMap.NEIGHBOURS:
+		var c: Vector2i = target.cell + d
+		if _world.is_walkable(c):
+			var dd := Vector2(c - cell).length_squared()
+			if dd < best_d:
+				best_d = dd
+				best = c
+	if best != Vector2i(-99999, -99999):
+		plan["dest"] = best
+		if walk_to(best, 8):
+			_set_activity("Chasing a %s…" % target.display_name)
+			return
+	_finish_plan()
+
+
+func _strike(target: Monster) -> void:
+	var me := fighter()
+	var foe := target.fighter()
+	var skill_id := String(weapon_def().get("skill", "unarmed"))
+	var seconds := _weapon_seconds()
+	skills.use(skill_id, seconds, _rng)
+	skills.use("tactics", seconds, _rng)
+	if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), float(foe["defense"])):
+		var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng)
+		var dmg := Combat.mitigate(raw, float(foe["defense"]), float(foe["armor"]))
+		target.take_hit(self, dmg)
+		if not target.is_alive():
+			_on_kill(target)
+	else:
+		FloatingText.spawn(_world, target.position, "miss", Color(1, 1, 1, 0.8))
+	_stats_updated()
+
+
+func _on_kill(target: Monster) -> void:
+	stats["monsters_killed"] += 1
+	var loot := target.roll_loot()
+	gold += int(loot["gold"])
+	var picked: Array[String] = []
+	var threshold := personality.k("loot_pickup_threshold")
+	for id: String in loot["items"]:
+		# Picky heroes leave cheap things behind; Scavengers take everything.
+		if float(Inventory.item_def(id).get("value", 0)) / 50.0 < threshold - 0.25:
+			continue
+		if not bag.is_full():
+			bag.add(id, int(loot["items"][id]))
+			picked.append(Inventory.item_name(id))
+	var loot_text := "%d gold" % int(loot["gold"])
+	if not picked.is_empty():
+		loot_text += " and " + ", ".join(picked)
+	say("kill", {"monster": target.display_name, "loot": loot_text})
+	if target.kind == grudge_kind:
+		say("revenge", {"monster": target.display_name})
+		grudge_kind = ""
+	_work_left = 0.0
+
+
+func _apply_bandage() -> void:
+	if bag.remove("bandage", 1) == 0:
+		return
+	var b: Dictionary = Combat.data().get("bandage", {})
+	var amount := float(b.get("base_heal", 8)) + float(b.get("per_healing", 0.3)) * skills.value("healing") \
+		+ float(b.get("per_anatomy", 0.1)) * skills.value("anatomy")
+	var before := hp
+	hp = minf(max_hp, hp + amount)
+	FloatingText.spawn(_world, position, "+%d" % roundi(hp - before), Color("7ee07a"))
+	var seconds := float(b.get("seconds", 5.0))
+	skills.use("healing", seconds, _rng)
+	skills.use("anatomy", seconds, _rng)
+	_stats_updated()
+
+
+func _regen(delta: float) -> void:
+	if is_ghost or hp >= max_hp:
+		return
+	var rate := _hp_regen
+	if state == State.WORKING and int(plan.get("act", -1)) == Brain.Act.REST:
+		rate = _rest_hp_regen
+	elif int(plan.get("act", -1)) == Brain.Act.FIGHT:
+		rate = 0.0
+	hp = minf(max_hp, hp + delta * rate * personality.k("hp_regen"))
+
+
+func _die(killer: Monster) -> void:
+	hp = 0.0
+	is_ghost = true
+	stats["deaths"] += 1
+	grudge_kind = killer.kind if personality.k("grudge") > 0.0 else ""
+	# Everything carried stays on the corpse.
+	var contents := bag.items.duplicate()
+	bag.items.clear()
+	if corpse != null and is_instance_valid(corpse):
+		corpse.queue_free()  # an older corpse is lost
+	corpse = Corpse.new()
+	_world.add_child(corpse)
+	corpse.setup(_world, cell, hero_name, _sprite.sprite_frames, facing_name(), contents, gold,
+		clock + float(Combat.data().get("corpse_decay_seconds", 1800)))
+	gold = 0
+	say("death", {"monster": killer.display_name})
+	# Respawn alive at the town healer straight away; the corpse run comes next.
+	_path.clear()
+	cell = healer_spot()
+	position = _world.map_to_local(cell)
+	_world.on_hero_moved(cell, reveal_radius())
+	_resurrect()
+	plan = {}
+	rest(1.0)
+
+
+func _resurrect() -> void:
+	is_ghost = false
+	hp = max_hp * float(Combat.data().get("resurrect_hp_fraction", 0.5))
+	_sprite.modulate = Color.WHITE
+	say("resurrect")
+	_stats_updated()
+
+
+func _recover_corpse() -> void:
+	if corpse == null or not is_instance_valid(corpse):
+		return
+	var n := 0
+	for id: String in corpse.items:
+		bag.add(id, int(corpse.items[id]))
+		n += int(corpse.items[id])
+	gold += corpse.gold
+	corpse.queue_free()
+	corpse = null
+	say("corpse_recovered", {"count": n})
+	_stats_updated()
+
+
+func has_corpse() -> bool:
+	return corpse != null and is_instance_valid(corpse)
+
+
+func _check_corpse_decay() -> void:
+	if has_corpse() and clock >= corpse.decay_at:
+		corpse.queue_free()
+		corpse = null
+		say("corpse_lost")
+		if int(plan.get("act", -1)) == Brain.Act.RECOVER:
+			_finish_plan()

@@ -45,6 +45,12 @@ func _initialize() -> void:
 	_run("rocks and trees run out and regrow", _test_resource_nodes)
 	_run("hero mines, fills the bag, banks it, and the log tells the story", _test_gather_loop)
 	_run("log lines suit the hero; story acts complete and reward", _test_log_and_story)
+	_run("combat math: hits, damage, risk; rare biomes deadlier", _test_combat_rules)
+	_run("monsters spawn by biome, never near town, and despawn", _test_spawning)
+	_run("hero fights a Brigand, wins, and loots it", _test_hero_fights_and_loots)
+	_run("hero won't pick fights or biomes that would kill them", _test_hero_avoids_deadly_fights)
+	_run("hurt heroes flee, then bandage up", _test_flee_and_bandage)
+	_run("death: ghost run to the healer, then the corpse run", _test_death_and_corpse_run)
 
 	print("")
 	if _failures == 0:
@@ -570,8 +576,8 @@ func _test_personality_roll() -> void:
 	# Effects: active traits change knobs; not-yet-active ones don't.
 	_check(is_equal_approx(Personality.from_ids(["curious"]).bias("explore"), 1.4), "Curious should give explore bias 1.4")
 	_check(is_equal_approx(Personality.from_ids(["curious"], "strong").bias("explore"), 1.56), "a strong trait should scale its effect")
-	_check(Personality.from_ids(["daring"]).k("risk_tolerance") == 0.0, "Daring shouldn't matter before combat exists")
-	_check(not Personality.from_ids(["daring"]).traits[0]["active"], "Daring should be marked inactive for now")
+	_check(is_equal_approx(Personality.from_ids(["daring"]).k("risk_tolerance"), 0.25), "Daring should raise risk tolerance now that combat exists")
+	_check(Personality.from_ids(["tinkerer"]).bias("craft") == 1.0 and not Personality.from_ids(["tinkerer"]).traits[0]["active"], "Tinkerer shouldn't matter before crafting exists")
 	_check(Personality.from_ids(["superstitious"]).biome_pref(WorldGenerator.Biome.DEADWOOD) < 0.5, "Superstitious should dislike the Deadwood")
 
 
@@ -894,3 +900,217 @@ func _test_log_and_story() -> void:
 	story.check(big)
 	_check(story.current().is_empty() and story.current_name().begins_with("Epilogue"), "all acts should complete")
 	_check(story.bonus("carry") >= 60.0, "carry rewards not summed")
+
+
+# --- Milestone 5: combat and death -------------------------------------------------
+
+## A world with a town, a hero standing at `at`, and (optionally) the monster spawner.
+func _combat_world(seed_value: int, at: Vector2i, traits: Array, with_spawner: bool) -> Array:
+	var g := WorldGenerator.new(seed_value, _world_cfg, _town_cfg)
+	var world := _make_world(g)
+	world.add_buildings(g.town)
+	var cell := at
+	for r in 30:
+		if g.is_walkable(cell):
+			break
+		cell = at + Vector2i(r, r % 3)
+	var cfg := _hero_cfg.duplicate(true)
+	var hero := Hero.new()
+	world.add_child(hero)
+	hero.setup(world, cell, cfg, seed_value, Personality.from_ids(traits))
+	var spawner: MonsterSpawner = null
+	if with_spawner:
+		spawner = MonsterSpawner.new()
+		root.add_child(spawner)
+		spawner.setup(world, hero)
+		hero.spawner = spawner
+	world.on_hero_moved(hero.cell, hero.reveal_radius())
+	hero.cell_changed.connect(func(c: Vector2i) -> void: world.on_hero_moved(c, hero.reveal_radius()))
+	return [world, hero, spawner]
+
+
+## Puts a monster of `kind` right next to the hero (visible) and registers it with the spawner.
+func _monster_next_to(world: WorldMap, hero: Hero, kind: String, spawner: MonsterSpawner) -> Monster:
+	var spot := hero.cell
+	for d in WorldMap.NEIGHBOURS:
+		if world.generator.is_walkable(hero.cell + d * 2):
+			spot = hero.cell + d * 2
+			break
+	var m := Monster.new()
+	world.add_child(m)
+	m.setup(world, kind, spot, hero, 99)
+	m.spawn_id = Vector3i(9999, 9999, kind.length())
+	if spawner != null:
+		spawner._alive[m.spawn_id] = m
+		m.died.connect(spawner._on_died)
+	world.reveal(spot, 3)
+	return m
+
+
+func _test_combat_rules() -> void:
+	_check(Combat.hit_chance(0, 0) > 0.5 and Combat.hit_chance(0, 0) < 0.6, "even fight should hit ~55%")
+	_check(Combat.hit_chance(100, 0) == 0.95 and Combat.hit_chance(0, 100) < 0.2, "hit chance should clamp")
+	_check(Combat.mitigate(10.0, 100.0, 0.0) == 7, "100% Defense should cut 30% of damage")
+	_check(Combat.mitigate(2.0, 0.0, 5.0) == 1, "armor can't reduce a hit below 1")
+	var hero := {"hp": 60.0, "max_hp": 60.0, "damage": [6, 12], "swing_seconds": 2.5, "weapon_skill": 0.0, "tactics": 0.0, "defense": 0.0, "armor": 0.0}
+	var brigand := Combat.monster_fighter("brigand")
+	var warden := Combat.monster_fighter("stone_warden")
+	_check(Combat.risk(hero, brigand) < 0.5, "a new hero should comfortably beat a Brigand (risk %.2f)" % Combat.risk(hero, brigand))
+	_check(Combat.risk(hero, warden) > 3.0, "a new hero should be crushed by a Stone Warden (risk %.2f)" % Combat.risk(hero, warden))
+	var vet := hero.duplicate()
+	vet["weapon_skill"] = 90.0
+	vet["tactics"] = 90.0
+	vet["defense"] = 90.0
+	_check(Combat.risk(vet, warden) < Combat.risk(hero, warden) * 0.5, "skills should make hard fights much safer")
+	# Every monster in a biome table exists, and rare biomes are deadlier on average.
+	var biomes: Dictionary = Combat.monster_data()["biomes"]
+	for b: String in biomes:
+		for k: String in biomes[b]:
+			_check(not Combat.monster_def(k).is_empty(), "biome %s lists unknown monster %s" % [b, k])
+	var avg := func(b: String) -> float:
+		var t := 0.0
+		var w := 0.0
+		for k: String in biomes[b]:
+			t += Combat.risk(hero, Combat.monster_fighter(k)) * float(biomes[b][k])
+			w += float(biomes[b][k])
+		return t / w
+	_check(avg.call("peaks") > avg.call("forest") and avg.call("deadwood") > avg.call("swamp") and avg.call("swamp") > avg.call("grassland"), "danger should rise grassland < swamp < deadwood, forest < peaks")
+
+
+func _test_spawning() -> void:
+	var cw := _combat_world(808, Vector2i(150, 150), [], true)
+	var world: WorldMap = cw[0]
+	var spawner: MonsterSpawner = cw[2]
+	var g := world.generator
+	_check(spawner.alive_count() > 5, "only %d monsters around the hero" % spawner.alive_count())
+	_check(spawner.spawns_for_chunk(Vector2i(0, 0)).is_empty(), "monsters spawn in town")
+	var a := spawner.spawns_for_chunk(Vector2i(9, 9))
+	var b := spawner.spawns_for_chunk(Vector2i(9, 9))
+	_check(a == b, "spawn points aren't stable")
+	var near_town := 0
+	for chunk: Vector2i in world.loaded_chunks():
+		for s in spawner.spawns_for_chunk(chunk):
+			_check(g.is_walkable(s["cell"]), "monster spawns on a blocked cell")
+			if g.town.clearing.grow(8).has_point(s["cell"]):
+				near_town += 1
+	_check(near_town == 0, "%d spawns too close to town" % near_town)
+	# Monsters vanish with their chunk.
+	world.update_around(Vector2i(2000, 2000))
+	spawner._process(0.0)
+	var left := 0
+	for m in spawner.monsters_near(Vector2i(150, 150), 60):
+		left += 1
+	_check(left == 0, "%d monsters stayed after their chunks unloaded" % left)
+	spawner.free()
+	world.free()
+
+
+func _test_hero_fights_and_loots() -> void:
+	var cw := _combat_world(4711, Vector2i(140, 140), ["bloodthirsty"], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	hero.priorities["combat"] = 100.0
+	hero.priorities["gather"] = 0.0
+	hero.priorities["explore"] = 0.0
+	var m := _monster_next_to(world, hero, "brigand", spawner)
+	var gold_before := hero.gold
+	for i in 1200:  # 2 minutes
+		hero.step(0.1)
+		if is_instance_valid(m):
+			m.step(0.1)
+		if int(hero.stats["monsters_killed"]) > 0:
+			break
+	_check(int(hero.stats["monsters_killed"]) == 1, "hero didn't kill a Brigand in 2 minutes")
+	_check(hero.gold > gold_before, "no gold looted")
+	_check(hero.skills.value("swordsmanship") > 0.0 or hero.skills.value("tactics") > 0.0, "fighting didn't train any combat skill")
+	_check(hero.hp > 0.0 and not hero.is_ghost, "hero died to a Brigand")
+	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
+	_check(events.has("kill"), "no kill in the log")
+	spawner.free()
+	world.free()
+
+
+func _test_hero_avoids_deadly_fights() -> void:
+	var cw := _combat_world(4712, Vector2i(140, 140), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	hero.priorities["combat"] = 100.0
+	var m := _monster_next_to(world, hero, "stone_warden", spawner)
+	m.def = m.def.duplicate()
+	m.def["aggro"] = 0  # it won't start the fight, so only the hero's choice matters
+	var hunting := false
+	for i in 50:
+		for c in hero.brain.candidates():
+			if c["act"] == Brain.Act.FIGHT and c.get("target") == m:
+				hunting = true
+	_check(not hunting, "a fresh hero chose to hunt a Stone Warden")
+	_check(hero.brain.biome_risk(WorldGenerator.Biome.PEAKS) > hero.brain.risk_limit(0.0) + 0.3, "the Stone Peaks should look too dangerous to a new hero")
+	_check(hero.brain.biome_risk(WorldGenerator.Biome.GRASSLAND) < hero.brain.risk_limit(0.0), "grassland should look safe")
+	# Reckless heroes misjudge and accept more risk than Cautious ones.
+	_check(Personality.from_ids(["reckless"]).k("risk_tolerance") > Personality.from_ids(["cautious"]).k("risk_tolerance"), "Reckless should accept more risk")
+	spawner.free()
+	world.free()
+
+
+func _test_flee_and_bandage() -> void:
+	var cw := _combat_world(4713, Vector2i(140, 140), ["cautious"], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	var m := _monster_next_to(world, hero, "goblin", spawner)
+	hero.hp = hero.max_hp * 0.2  # badly hurt already
+	hero.take_hit(m, 1.0)
+	_check(int(hero.plan.get("act", -1)) == Brain.Act.FLEE, "a badly hurt Cautious hero should flee, not fight (plan %s)" % hero.plan.get("label", "none"))
+	# Later, safe and hurt: bandage up.
+	m.queue_free()
+	spawner._alive.clear()
+	hero.hp = hero.max_hp * 0.4
+	var bandages := int(hero.bag.items.get("bandage", 0))
+	hero.plan = {}
+	hero._decide()
+	_check(int(hero.plan.get("act", -1)) == Brain.Act.HEAL, "a hurt hero with bandages should bandage")
+	for i in 80:
+		hero.step(0.1)
+	_check(int(hero.bag.items.get("bandage", 0)) == bandages - 1, "bandage not used")
+	_check(hero.hp > hero.max_hp * 0.4, "bandage didn't heal")
+	spawner.free()
+	world.free()
+
+
+func _test_death_and_corpse_run() -> void:
+	var cw := _combat_world(4714, Vector2i(120, 120), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	hero.bag.add("silver_ore", 3)
+	hero.gold = 25
+	var m := _monster_next_to(world, hero, "stone_warden", spawner)
+	m.def = m.def.duplicate()
+	m.def["aggro"] = 0
+	var death_cell := hero.cell
+	hero.hp = 1.0
+	hero.take_hit(m, 50.0)
+	_check(not hero.is_ghost and hero.hp > 0.0, "hero should respawn alive after dying")
+	_check(Vector2(hero.cell - hero.healer_spot()).length() <= 1.5, "hero should respawn at the healer")
+	_check(hero.has_corpse() and hero.corpse.cell == death_cell, "no corpse where the hero died")
+	_check(not hero.bag.has("silver_ore") and hero.gold == 0, "the corpse should hold everything carried")
+	m.queue_free()
+	spawner._alive.clear()
+	var resurrected_at := -1.0
+	for i in 6000:  # up to 10 minutes: walk to the healer, resurrect, walk back
+		hero.step(0.1)
+		if resurrected_at < 0.0:
+			resurrected_at = hero.clock
+			_check(Vector2(hero.cell - hero.healer_spot()).length() <= 1.5, "resurrected away from the healer")
+		if resurrected_at > 0.0 and not hero.has_corpse():
+			break
+	_check(resurrected_at > 0.0, "ghost was never resurrected")
+	_check(not hero.has_corpse(), "the corpse was never recovered")
+	_check(hero.bag.items.get("silver_ore", 0) == 3 and hero.gold >= 25, "belongings not returned from the corpse")
+	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
+	for ev in ["death", "resurrect", "corpse_recovered"]:
+		_check(events.has(ev), "no '%s' in the log" % ev)
+	spawner.free()
+	world.free()

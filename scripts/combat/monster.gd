@@ -1,0 +1,219 @@
+class_name Monster
+extends Walker
+## A hostile creature. Wanders near its spawn point; when the hero comes within its
+## aggro range (outside town), it gives chase and fights. It gives up if the hero
+## leaves its leash range, goes into town, dies, or is a ghost. Hidden in fog of war.
+
+signal died(monster: Monster)
+
+enum Mode { IDLE, CHASE, FIGHT, RETURN, DEAD }
+
+const MONSTER_COLUMNS := 24  # stance, run, swing, block, hit/die
+const CORPSE_SECONDS := 4.0
+const REPATH_SECONDS := 0.6
+
+var kind := ""
+var def: Dictionary = {}
+var display_name := ""
+var spawn_id: Variant
+var home: Vector2i
+var hp := 1.0
+var max_hp := 1.0
+var mode: Mode = Mode.IDLE
+var hero: Hero
+
+var _attack_left := 0.0
+var _repath_left := 0.0
+var _dead_left := 0.0
+var _flash := 0.0
+
+
+func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, target: Hero, rng_seed: int) -> void:
+	kind = monster_kind
+	def = Combat.monster_def(kind)
+	display_name = String(def.get("name", kind.capitalize()))
+	home = home_cell
+	hero = target
+	max_hp = float(def.get("hp", 10))
+	hp = max_hp
+	move_speed_tiles = float(def.get("speed", 2.5))
+	rest_time_min = 2.0
+	rest_time_max = 6.0
+	var body: Array[String] = []
+	for layer in def.get("body", ["clothes", "male_head1"]):
+		body.append(String(layer))
+	setup_walker(world_map, home, HeroSprites.build_cached(body, String(def.get("weapon", "")), MONSTER_COLUMNS), rng_seed)
+	var tint: Array = def.get("tint", [1, 1, 1])
+	_sprite.modulate = Color(float(tint[0]), float(tint[1]), float(tint[2]))
+	name = "Monster_%s_%d_%d" % [kind, home.x, home.y]
+	rest(_rng.randf_range(0.0, 4.0))
+
+
+## This monster as a Combat fighter Dictionary (current health).
+func fighter() -> Dictionary:
+	var f := Combat.monster_fighter(kind)
+	f["hp"] = hp
+	return f
+
+
+func is_alive() -> bool:
+	return mode != Mode.DEAD
+
+
+func step(delta: float) -> void:
+	if mode == Mode.DEAD:
+		_dead_left -= delta
+		modulate.a = clampf(_dead_left / CORPSE_SECONDS, 0.0, 1.0)
+		if _dead_left <= 0.0:
+			queue_free()
+		return
+	visible = _world.exploration.is_explored(cell)
+	if _flash > 0.0:
+		_flash -= delta
+		queue_redraw()
+	_think(delta)
+	super.step(delta)
+
+
+func _think(delta: float) -> void:
+	var can_hunt := hero != null and hero.can_be_attacked() and not _world.generator.town.contains(hero.cell)
+	var dist := _chebyshev(cell, hero.cell) if hero != null else 9999
+	var leash := int(Combat.data().get("monster_leash", 16))
+	match mode:
+		Mode.IDLE:
+			var aggro := int(def.get("aggro", 5))
+			if can_hunt and aggro > 0 and dist <= aggro and visible:
+				mode = Mode.CHASE
+				_repath_left = 0.0
+		Mode.CHASE, Mode.FIGHT:
+			if not can_hunt or _chebyshev(cell, home) > leash:
+				_go_home()
+				return
+			if dist <= 1:
+				if mode != Mode.FIGHT:
+					mode = Mode.FIGHT
+					_attack_left = float(def.get("swing_seconds", 2.5)) * 0.5
+				work(1.0e9, "swing", hero.cell)  # keep facing and swinging
+				_attack_left -= delta
+				if _attack_left <= 0.0:
+					_attack_left = float(def.get("swing_seconds", 2.5))
+					_attack()
+			else:
+				mode = Mode.CHASE
+				_repath_left -= delta
+				if _repath_left <= 0.0 or state != State.WALKING:
+					_repath_left = REPATH_SECONDS
+					_chase_step()
+		Mode.RETURN:
+			if state != State.WALKING:
+				hp = max_hp
+				mode = Mode.IDLE
+				rest()
+
+
+func _on_rest_finished() -> void:
+	if mode != Mode.IDLE:
+		rest(0.2)
+		return
+	for _i in 6:
+		var t := home + Vector2i(_rng.randi_range(-5, 5), _rng.randi_range(-5, 5))
+		if _world.is_walkable(t) and not _world.generator.town.contains(t) and walk_to(t, 6):
+			return
+	rest()
+
+
+func _chase_step() -> void:
+	# Walk to the free cell next to the hero that's closest to us.
+	var best := hero.cell
+	var best_d := INF
+	for d in WorldMap.NEIGHBOURS:
+		var c: Vector2i = hero.cell + d
+		if _world.is_walkable(c):
+			var dd := Vector2(c - cell).length_squared()
+			if dd < best_d:
+				best_d = dd
+				best = c
+	if not walk_to(best, 8):
+		rest(0.5)
+
+
+func _go_home() -> void:
+	mode = Mode.RETURN
+	if not walk_to(home, 12):
+		cell = home
+		position = _world.map_to_local(home)
+		mode = Mode.IDLE
+
+
+func _attack() -> void:
+	var me := fighter()
+	if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), hero.defense_skill()):
+		var raw := Combat.roll_damage(def.get("damage", [1, 3]), float(me["tactics"]), _rng)
+		hero.take_hit(self, raw)
+	else:
+		hero.dodged(self)
+
+
+## Called when the hero (or anything) hits this monster.
+func take_hit(attacker: Node2D, amount: int) -> void:
+	if mode == Mode.DEAD:
+		return
+	hp -= amount
+	_flash = 0.25
+	queue_redraw()
+	FloatingText.spawn(_world, position, str(amount), Color("ffd27a"))
+	if hp <= 0.0:
+		_die()
+	elif mode == Mode.IDLE or mode == Mode.RETURN:
+		mode = Mode.CHASE  # fight back
+		_repath_left = 0.0
+
+
+func _die() -> void:
+	mode = Mode.DEAD
+	state = State.RESTING
+	_path.clear()
+	_dead_left = CORPSE_SECONDS
+	if _sprite.sprite_frames.has_animation("die_%s" % facing_name()):
+		_sprite.play("die_%s" % facing_name())
+	died.emit(self)
+	queue_redraw()
+
+
+## Gold and items this monster drops (rolled now).
+func roll_loot() -> Dictionary:
+	var loot: Dictionary = def.get("loot", {})
+	var g: Array = loot.get("gold", [0, 0])
+	var out := {"gold": _rng.randi_range(int(g[0]), int(g[1])), "items": {}}
+	var items: Dictionary = loot.get("items", {})
+	for id: String in items:
+		if _rng.randf() < float(items[id]):
+			out["items"][id] = 1
+	return out
+
+
+func _animate() -> void:
+	if mode == Mode.DEAD:
+		return  # let the death animation play out
+	super._animate()
+
+
+static func _chebyshev(a: Vector2i, b: Vector2i) -> int:
+	return maxi(absi(a.x - b.x), absi(a.y - b.y))
+
+
+func _draw() -> void:
+	if mode == Mode.DEAD:
+		return
+	var font := ThemeDB.fallback_font
+	var size := 13
+	var w := font.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var top := -HeroSprites.ANCHOR.y + 40.0
+	draw_string_outline(font, Vector2(-w / 2.0, top), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0, 0, 0, 0.8))
+	draw_string(font, Vector2(-w / 2.0, top), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("ff6b5e"))
+	if hp < max_hp:
+		var bar := Rect2(-18, top + 4, 36, 4)
+		draw_rect(bar, Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(hp / max_hp, 0.0, 1.0), bar.size.y)), Color("d9483b"))
+	if _flash > 0.0:
+		draw_circle(Vector2(0, -30), 14, Color(1, 1, 1, 0.25 * _flash / 0.25))

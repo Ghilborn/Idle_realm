@@ -46,7 +46,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 - Rare resource procs gated by skill thresholds (data-driven tables).
 - Bag limited by weight; full bag -> bank trip. Bag tab with bank contents.
 
-## Milestone 5 — Combat and death
+## Milestone 5 — Combat and death ✅ built (2026-11-14), needs play-testing and docs
 
 - Monsters by biome, scaled by the biome's danger level; automatic combat; loot tables.
 - Swordsmanship, Defense, Healing (bandages).

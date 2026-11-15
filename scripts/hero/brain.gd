@@ -17,9 +17,10 @@ extends RefCounted
 ##   work      seconds to spend working on arrival (0 = none)
 ##   anim      animation to play while working
 
-enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK }
+enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER }
 
-const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank"]
+const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
+	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -36,10 +37,9 @@ func _init(owner: Hero) -> void:
 func decide(current: Dictionary = {}) -> Dictionary:
 	var p := hero.personality
 	# 1. Must-do rules.
-	if hero.fatigue >= 1.0:
-		return _rest_plan(["exhausted"])
-	if hero.bag.is_full():
-		return _bank_plan(["bag full"])
+	var must := _must_do(current)
+	if not must.is_empty():
+		return must
 
 	# 2. Score candidates.
 	var cands := candidates()
@@ -59,10 +59,17 @@ func decide(current: Dictionary = {}) -> Dictionary:
 
 ## Should the hero drop `current` for something else? Checked every few seconds.
 func should_switch(current: Dictionary) -> Dictionary:
-	if hero.fatigue >= 1.0 and current["act"] != Act.REST:
-		return _rest_plan(["exhausted"])
-	if hero.bag.is_full() and current["act"] != Act.BANK and current["act"] != Act.REST:
-		return _bank_plan(["bag full"])
+	var act: int = current["act"]
+	# Fights, ghost runs and corpse runs are seen through; fleeing ends once safe.
+	if act == Act.GHOST or act == Act.RECOVER:
+		return {}
+	if act == Act.FIGHT:
+		return flee_plan(["badly hurt"]) if should_flee() else {}
+	if act == Act.FLEE:
+		return {} if not _threats(float(Combat.data().get("flee_safe_distance", 12))).is_empty() else decide({})
+	var must := _must_do(current)
+	if not must.is_empty() and must["act"] != act:
+		return must
 	var cands := candidates()
 	last_candidates = cands
 	if cands.is_empty():
@@ -72,6 +79,164 @@ func should_switch(current: Dictionary) -> Dictionary:
 	if best["act"] != current["act"] and float(best["score"]) > keep * 1.15:
 		return best
 	return {}
+
+
+## Rules that override the sliders, in order. Returns an empty Dictionary if none apply.
+func _must_do(current: Dictionary) -> Dictionary:
+	if hero.is_ghost:
+		return ghost_plan()
+	if should_flee() and not _threats(8.0).is_empty():
+		return flee_plan(["badly hurt"])
+	if hero.has_corpse() and int(current.get("act", -1)) != Act.RECOVER:
+		return _recover_plan()
+	if hero.health_fraction() < 0.6 and hero.bag.has("bandage") and _threats(8.0).is_empty():
+		return _plan(Act.HEAL, hero.cell, hero.cell, 1.0, "Bandaging",
+			_why(["retreat_health"], ["%d%% health" % roundi(hero.health_fraction() * 100.0)]),
+			float((Combat.data().get("bandage", {}) as Dictionary).get("seconds", 5.0)), "cast")
+	if hero.fatigue >= 1.0:
+		return _rest_plan(["exhausted"])
+	if hero.bag.is_full():
+		return _bank_plan(["bag full"])
+	return {}
+
+
+# --- Combat decisions -------------------------------------------------------------
+
+## True when health is below this hero's retreat point (Cautious heroes leave early,
+## Berserkers late).
+func should_flee() -> bool:
+	return hero.health_fraction() < hero.personality.k("retreat_health")
+
+
+## The hero was attacked: fight back, or run if already badly hurt.
+func react_to_attack(attacker: Monster) -> Dictionary:
+	if should_flee():
+		return flee_plan(["badly hurt"])
+	return fight_plan(attacker, ["attacked by a %s" % attacker.display_name])
+
+
+func fight_plan(m: Monster, reasons: Array) -> Dictionary:
+	var why: Array[String] = []
+	why.assign(reasons)
+	var spot := _adjacent_spot(m.cell)
+	var p := _plan(Act.FIGHT, spot, m.cell, 1.0, "Fighting", why, 0.0, "swing")
+	p["target"] = m
+	return p
+
+
+## Runs toward town (monsters give up at their leash or the town edge).
+func flee_plan(reasons: Array) -> Dictionary:
+	var why: Array[String] = []
+	why.assign(reasons)
+	if hero.adventure_log.entries.is_empty() or hero.adventure_log.entries[-1]["event"] != "flee":
+		hero.say("flee")
+	var town := hero.world().generator.town.spawn_cell
+	var to := Vector2(town - hero.cell)
+	var dest := town if to.length() <= 20.0 else hero.cell + Vector2i((to.normalized() * 20.0).round())
+	for r in 5:
+		if hero.world().is_walkable(dest):
+			break
+		dest += Vector2i(hero.rng().randi_range(-r, r), hero.rng().randi_range(-r, r))
+	return _plan(Act.FLEE, dest, dest, 2.0, "Fleeing", why, 0.0, "")
+
+
+func ghost_plan() -> Dictionary:
+	var spot := hero.healer_spot()
+	var why: Array[String] = ["died"]
+	return _plan(Act.GHOST, spot, spot, 9.0, "Ghost", why, 4.0, "cast")
+
+
+func _recover_plan() -> Dictionary:
+	var c: Corpse = hero.corpse
+	var spot := c.cell if hero.world().is_walkable(c.cell) else _adjacent_spot(c.cell)
+	var why: Array[String] = ["%d min until it rots" % int((c.decay_at - hero.clock) / 60.0)]
+	return _plan(Act.RECOVER, spot, c.cell, 5.0, "Recovering corpse", why, 3.0, "stance")
+
+
+## Living, visible monsters within `radius` tiles.
+func _threats(radius: float) -> Array[Monster]:
+	var out: Array[Monster] = []
+	if hero.spawner == null:
+		return out
+	for m in hero.spawner.monsters_near(hero.cell, radius):
+		if m.visible:
+			out.append(m)
+	return out
+
+
+## How dangerous a fight looks to this hero, with personality misjudgement.
+func perceived_risk(m: Monster) -> float:
+	var r := Combat.risk(hero.fighter(), m.fighter())
+	var mis := hero.personality.k("danger_misjudge")
+	return r * (1.0 + hero.rng().randf_range(-mis, mis))
+
+
+## The most risk this hero accepts for a fight worth `value` (0..1).
+func risk_limit(value: float) -> float:
+	var p := hero.personality
+	return float((Combat.data().get("risk", {}) as Dictionary).get("acceptable", 0.6)) \
+		+ p.k("risk_tolerance") + p.k("risk_for_reward") * value
+
+
+## Typical risk of the monsters living in a biome, for a healthy hero (cached briefly).
+var _biome_risk_cache: Dictionary = {}
+
+func biome_risk(biome: int) -> float:
+	var cached: Dictionary = _biome_risk_cache.get(biome, {})
+	if not cached.is_empty() and hero.clock - float(cached["at"]) < 30.0:
+		return float(cached["risk"])
+	var table: Dictionary = (Combat.monster_data().get("biomes", {}) as Dictionary).get(WorldGenerator.BIOME_KEYS[biome], {})
+	var total := 0.0
+	var weight := 0.0
+	var me := hero.fighter(true)
+	for kind: String in table:
+		total += Combat.risk(me, Combat.monster_fighter(kind)) * float(table[kind])
+		weight += float(table[kind])
+	var r := total / weight if weight > 0.0 else 0.0
+	_biome_risk_cache[biome] = {"risk": r, "at": hero.clock}
+	return r
+
+
+func _adjacent_spot(target: Vector2i) -> Vector2i:
+	var best := target
+	var best_d := INF
+	for d in WorldMap.NEIGHBOURS:
+		var c: Vector2i = target + d
+		if hero.world().is_walkable(c):
+			var dd := Vector2(c - hero.cell).length_squared()
+			if dd < best_d:
+				best_d = dd
+				best = c
+	return best
+
+
+func _add_fights(out: Array[Dictionary]) -> void:
+	var p := hero.personality
+	var w := _weight(float(hero.priorities["combat"]), p.bias("combat"))
+	if w <= 0.0 or hero.spawner == null or hero.health_fraction() < 0.5:
+		return
+	var best := {}
+	for m in _threats(16.0):
+		var loot: Dictionary = m.def.get("loot", {})
+		var g: Array = loot.get("gold", [0, 0])
+		var value := clampf((float(g[0]) + float(g[1])) / 2.0 / 60.0, 0.0, 1.0)
+		var risk := perceived_risk(m)
+		if risk > risk_limit(value):
+			continue  # looks too dangerous for this hero
+		var dist := Vector2(m.cell - hero.cell).length()
+		var fit := maxf(0.1, 1.0 + p.k("target_strength_pref") * (risk - 0.4))
+		var grudge := 1.0 + p.k("grudge") if m.kind == hero.grudge_kind else 1.0
+		var score := w * fit * grudge * (1.0 + p.k("reward_weight") * value) - _travel(dist)
+		if best.is_empty() or score > float(best["score"]):
+			var reasons: Array[String] = ["%s, risk %d%%" % [m.display_name, roundi(risk * 100.0)]]
+			if grudge > 1.0:
+				reasons.append("a grudge")
+			best = fight_plan(m, [])
+			best["score"] = score
+			best["label"] = "Hunting"
+			best["reasons"] = _why(["bias.combat", "risk_tolerance", "target_strength_pref", "reward_weight", "grudge"], reasons)
+	if not best.is_empty():
+		out.append(best)
 
 
 ## Picks one candidate: a softmax over the top five scores. Low `temperature` almost
@@ -120,7 +285,11 @@ func candidates() -> Array[Dictionary]:
 		"bias.lumberjacking", "Chopping wood", "Looking for trees", explore)
 
 	# Rest: grows with fatigue. No slider; Lazy heroes rest more, Diligent ones less.
-	var rest_score := 0.03 + pow(hero.fatigue, 2.0) * 0.7 * p.bias("rest")
+	_add_fights(out)
+
+	# Rest: grows with fatigue and with wounds (when out of bandages).
+	var wounds := 0.0 if hero.bag.has("bandage") else (1.0 - hero.health_fraction()) * 0.8
+	var rest_score := 0.03 + (pow(hero.fatigue, 2.0) * 0.7 + wounds) * p.bias("rest")
 	out.append(_plan(Act.REST, hero.cell, hero.cell, rest_score, "Resting",
 		_why(["bias.rest", "rest_need"], ["tired %d%%" % roundi(hero.fatigue * 100.0)]), _rest_seconds(), "stance"))
 
@@ -243,6 +412,10 @@ func _explore_target(prefer_biomes: Array = []) -> Dictionary:
 		# (Thrill-seeker), water avoidance, and the player's direction sliders.
 		var biome := gen.biome_at(target)
 		var likes := p.biome_pref(biome)
+		# Steer clear of biomes whose monsters would likely kill this hero.
+		if biome_risk(biome) > risk_limit(0.0) + 0.3:
+			likes *= 0.15
+			why.append("too dangerous")
 		if not prefer_biomes.is_empty():
 			likes *= 4.0 if prefer_biomes.has(biome) else 0.6
 		likes *= maxf(0.2, 1.0 + p.k("biome_danger_pref") * (gen.biome_danger(biome) - 2.0) * 0.5)

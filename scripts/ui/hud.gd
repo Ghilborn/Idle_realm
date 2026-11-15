@@ -18,11 +18,11 @@ const ACTIVITY_SLIDERS := [
 	["gather", "Gather", ""],
 	["mining", "  Mining", "Share of gathering"],
 	["lumberjacking", "  Lumberjacking", "Share of gathering"],
-	["combat", "Combat", "Coming in milestone 5"],
+	["combat", "Combat", "Hunt monsters it can beat"],
 	["build", "Build", "Coming in milestone 10"],
 ]
 const DIRECTIONS := [["n", "North"], ["e", "East"], ["s", "South"], ["w", "West"]]
-const DISABLED_SLIDERS := ["combat", "build"]
+const DISABLED_SLIDERS := ["build"]
 const CATEGORY_NAMES := {
 	"courage": "Courage", "wealth": "Wealth", "work": "Work", "travel": "Travel",
 	"combat": "Combat", "craft": "Craft", "social": "Social", "body": "Body", "mind": "Mind",
@@ -30,6 +30,8 @@ const CATEGORY_NAMES := {
 
 var _activity_label: Label
 var _task_bar: ProgressBar
+var _hp_bar: ProgressBar
+var _hp_label: Label
 var _messages: VBoxContainer
 var _why_label: Label
 var _info_label: Label
@@ -64,6 +66,17 @@ func _ready() -> void:
 	top.add_child(top_col)
 	_activity_label = _label("Resting…", 32)
 	top_col.add_child(_activity_label)
+	# Health bar.
+	var hp_row := HBoxContainer.new()
+	hp_row.add_theme_constant_override("separation", 10)
+	_hp_label = _label("60 / 60", 16)
+	_hp_label.custom_minimum_size = Vector2(92, 0)
+	hp_row.add_child(_hp_label)
+	_hp_bar = _bar(1.0, Color("c8443a"), 12)
+	_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hp_row.add_child(_hp_bar)
+	top_col.add_child(hp_row)
 	# Progress Quest-style bar for the current task.
 	_task_bar = ProgressBar.new()
 	_task_bar.max_value = 1.0
@@ -484,6 +497,12 @@ func skill_gain_message(skill_name: String, amount: float, value: float) -> void
 
 
 ## Fills the task bar (0..1). The bar eases toward the value so it never jumps backward abruptly.
+func set_health(hp: float, max_hp: float, ghost: bool) -> void:
+	_hp_bar.value = clampf(hp / max_hp, 0.0, 1.0)
+	_hp_label.text = "Ghost" if ghost else "%d / %d" % [ceili(hp), int(max_hp)]
+	_hp_label.modulate = Color("9fb7ff") if ghost else Color.WHITE
+
+
 func set_task_progress(value: float) -> void:
 	_task_bar.value = value if value >= _task_bar.value or value < 0.02 else lerpf(_task_bar.value, value, 0.2)
 

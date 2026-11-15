@@ -1,0 +1,6 @@
+{
+	"_comment": "Items that aren't gathered resources (those are in resources.json). weight in stones, value in gold.",
+	"items": [
+		{ "id": "bandage", "name": "Bandage", "weight": 0.1, "value": 1 }
+	]
+}

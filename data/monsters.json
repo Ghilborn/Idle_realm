@@ -1,0 +1,54 @@
+{
+	"_comment": "Monsters. Each biome lists which kinds spawn there (weight = how common). 'density' = average monsters per 16x16 chunk. Looks are built from the hero sprite layers with a colour tint until a creature art pack is chosen. skill = weapon skill and Defense (percent). aggro = tiles at which it notices the hero (0 = never starts a fight). Loot: gold range plus chance-weighted items.",
+	"density": { "grassland": 0.5, "forest": 0.8, "hills": 0.8, "swamp": 1.0, "deadwood": 1.3, "peaks": 1.3 },
+	"biomes": {
+		"grassland": { "brigand": 4, "cutpurse": 3 },
+		"forest": { "brigand": 2, "goblin": 4, "goblin_shaman": 1 },
+		"hills": { "goblin": 3, "hill_raider": 3 },
+		"swamp": { "bog_ghoul": 4, "goblin_shaman": 1 },
+		"deadwood": { "deadwood_revenant": 4, "bog_ghoul": 1 },
+		"peaks": { "stone_warden": 3, "hill_raider": 2 }
+	},
+	"monsters": {
+		"cutpurse": {
+			"name": "Cutpurse", "hp": 20, "damage": [2, 4], "swing_seconds": 2.0, "skill": 20, "armor": 0,
+			"speed": 2.8, "aggro": 4, "body": ["clothes", "male_head3"], "weapon": "dagger", "tint": [0.85, 0.8, 0.75],
+			"loot": { "gold": [4, 12], "items": { "bandage": 0.3 } }
+		},
+		"brigand": {
+			"name": "Brigand", "hp": 28, "damage": [2, 5], "swing_seconds": 2.4, "skill": 25, "armor": 0,
+			"speed": 2.6, "aggro": 5, "body": ["clothes", "male_head1"], "weapon": "shortsword", "tint": [1.0, 0.85, 0.8],
+			"loot": { "gold": [6, 16], "items": { "bandage": 0.25 } }
+		},
+		"goblin": {
+			"name": "Goblin", "hp": 35, "damage": [3, 7], "swing_seconds": 2.3, "skill": 35, "armor": 1,
+			"speed": 2.7, "aggro": 6, "body": ["leather_armor", "male_head2"], "weapon": "shortsword", "tint": [0.55, 0.95, 0.5],
+			"loot": { "gold": [8, 20], "items": { "copper_ore": 0.2 } }
+		},
+		"goblin_shaman": {
+			"name": "Goblin Shaman", "hp": 30, "damage": [5, 9], "swing_seconds": 2.6, "skill": 40, "armor": 0,
+			"speed": 2.4, "aggro": 7, "body": ["clothes", "male_head3"], "weapon": "staff", "tint": [0.5, 0.85, 0.7],
+			"loot": { "gold": [12, 28], "items": { "bandage": 0.4 } }
+		},
+		"hill_raider": {
+			"name": "Hill Raider", "hp": 45, "damage": [4, 9], "swing_seconds": 2.6, "skill": 45, "armor": 2,
+			"speed": 2.6, "aggro": 6, "body": ["leather_armor", "male_head1"], "weapon": "longsword", "tint": [0.9, 0.75, 0.6],
+			"loot": { "gold": [14, 32], "items": { "iron_ore": 0.25 } }
+		},
+		"bog_ghoul": {
+			"name": "Bog Ghoul", "hp": 55, "damage": [5, 10], "swing_seconds": 2.4, "skill": 50, "armor": 1,
+			"speed": 2.2, "aggro": 6, "body": ["clothes", "male_head2"], "weapon": "", "tint": [0.55, 0.7, 0.55],
+			"loot": { "gold": [16, 36], "items": {} }
+		},
+		"deadwood_revenant": {
+			"name": "Deadwood Revenant", "hp": 85, "damage": [8, 14], "swing_seconds": 2.8, "skill": 65, "armor": 3,
+			"speed": 2.4, "aggro": 7, "body": ["leather_armor", "male_head2"], "weapon": "greatsword", "tint": [0.6, 0.55, 0.7],
+			"loot": { "gold": [30, 70], "items": { "ash_logs": 0.3 } }
+		},
+		"stone_warden": {
+			"name": "Stone Warden", "hp": 130, "damage": [12, 20], "swing_seconds": 3.2, "skill": 80, "armor": 6,
+			"speed": 2.2, "aggro": 7, "body": ["steel_armor", "male_head3"], "weapon": "greatsword", "tint": [0.7, 0.75, 0.85],
+			"loot": { "gold": [60, 140], "items": { "silver_ore": 0.25, "gold_ore": 0.08 } }
+		}
+	}
+}

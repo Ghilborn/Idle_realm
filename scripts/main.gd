@@ -11,6 +11,7 @@ var hero: Hero
 var camera: Camera2D
 var hud: Hud
 var npcs: Array[Npc] = []
+var spawner: MonsterSpawner
 
 
 func _ready() -> void:
@@ -77,6 +78,12 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_frame_camera)
 
 	# The hero knows their home town from the start.
+	spawner = MonsterSpawner.new()
+	spawner.name = "Monsters"
+	add_child(spawner)
+	spawner.setup(world, hero)
+	hero.spawner = spawner
+
 	world.update_around(hero.cell)
 	world.reveal_rect(generator.town.clearing)
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
@@ -151,8 +158,8 @@ func _update_info() -> void:
 	else:
 		var biome_name: String = "Quarry" if generator.is_quarry(c) else WorldGenerator.BIOME_NAMES[generator.biome_at(c)]
 		place = "%s  %s" % [biome_name, "●".repeat(danger) + "○".repeat(5 - danger)]
-	hud.set_info("%s   ·   Bag %d/%d   ·   Explored %s" % [
-		place, int(hero.bag.weight()), int(hero.bag.capacity), _thousands(int(hero.stats["tiles_explored"]))])
+	hud.set_info("%s   ·   Bag %d/%d   ·   %s gold" % [
+		place, int(hero.bag.weight()), int(hero.bag.capacity), _thousands(hero.gold + hero.bank_gold)])
 
 
 static func _thousands(n: int) -> String:
@@ -179,6 +186,7 @@ var _panel_refresh := 0.0
 func _process(delta: float) -> void:
 	if hud and hero:
 		hud.set_task_progress(hero.task_progress())
+		hud.set_health(hero.hp, hero.max_hp, hero.is_ghost)
 		# Skills, bag and story change constantly; refresh their tabs twice a second.
 		_panel_refresh -= delta
 		if _panel_refresh <= 0.0 and _stats_dirty:
@@ -202,7 +210,9 @@ func _on_log_entry_for_messages(entry: Dictionary) -> void:
 	match String(entry.get("event", "")):
 		"rare_find", "rare_biome":
 			hud.system_message(String(entry["text"]), Color("ffcf6b"))  # amber, so it can't be mistaken for a skill gain
+		"death", "corpse_lost":
+			hud.system_message(String(entry["text"]), Color("ff6b5e"))
 		"act_complete", "act_start":
 			hud.system_message(String(entry["text"]), Color("f0d68a"))
-		"bag_full", "deposit", "new_biome", "skill_up":
+		"bag_full", "deposit", "new_biome", "skill_up", "kill", "resurrect", "corpse_recovered", "flee":
 			hud.system_message(String(entry["text"]))

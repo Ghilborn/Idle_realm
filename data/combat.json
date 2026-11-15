@@ -1,0 +1,33 @@
+{
+	"_comment": "Combat rules. Hit chance = base + per_skill_diff x (attacker's weapon skill - defender's Defense), clamped. Damage = weapon roll x (1 + tactics_bonus x Tactics/100), then reduced by Defense (defense_reduction x Defense/100) and flat armor. Every attack and every hit taken trains the relevant skills by the seconds the swing took (see data/skills.json schedule).",
+	"hero": {
+		"max_hp": 60,
+		"hp_regen_per_sec": 0.12,
+		"rest_hp_regen_per_sec": 1.0,
+		"starting_bandages": 15,
+		"armor": 0
+	},
+	"hit": { "base": 0.55, "per_skill_diff": 0.004, "min": 0.1, "max": 0.95 },
+	"tactics_bonus": 0.5,
+	"defense_reduction": 0.3,
+	"weapons": {
+		"": { "name": "Fists", "damage": [1, 4], "swing_seconds": 2.0, "skill": "unarmed" },
+		"dagger": { "name": "Dagger", "damage": [3, 7], "swing_seconds": 1.8, "skill": "swordsmanship" },
+		"shortsword": { "name": "Shortsword", "damage": [4, 9], "swing_seconds": 2.1, "skill": "swordsmanship" },
+		"longsword": { "name": "Longsword", "damage": [6, 12], "swing_seconds": 2.5, "skill": "swordsmanship" },
+		"greatsword": { "name": "Greatsword", "damage": [10, 18], "swing_seconds": 3.2, "skill": "swordsmanship" },
+		"staff": { "name": "Staff", "damage": [5, 10], "swing_seconds": 2.4, "skill": "mace_fighting" },
+		"greatstaff": { "name": "Greatstaff", "damage": [8, 15], "swing_seconds": 3.0, "skill": "mace_fighting" },
+		"longbow": { "name": "Longbow", "damage": [6, 12], "swing_seconds": 2.8, "skill": "archery" }
+	},
+	"bandage": { "seconds": 5.0, "base_heal": 8, "per_healing": 0.3, "per_anatomy": 0.1 },
+	"risk": {
+		"_comment": "risk = (time for the hero to kill the target) / (time for the target to kill the hero). A fight is acceptable if risk x (1 +/- danger_misjudge noise) <= acceptable + risk_tolerance + risk_for_reward x loot value.",
+		"acceptable": 0.6
+	},
+	"flee_safe_distance": 12,
+	"corpse_decay_seconds": 1800,
+	"resurrect_hp_fraction": 0.5,
+	"respawn_seconds": 300,
+	"monster_leash": 16
+}

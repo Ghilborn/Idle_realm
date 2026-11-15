@@ -84,7 +84,7 @@ func _ready() -> void:
 	var top_col := VBoxContainer.new()
 	top_col.add_theme_constant_override("separation", 2)
 	top.add_child(top_col)
-	_activity_label = _label("Resting…", 32)
+	_activity_label = _label("Getting ready…", 32)
 	top_col.add_child(_activity_label)
 	# Status meters (like a classic status window): each labelled, with its numbers.
 	var hp_row := HBoxContainer.new()

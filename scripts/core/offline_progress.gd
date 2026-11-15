@@ -61,7 +61,7 @@ static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
 					heading = r[1]
 					revealed += int(r[2])
 			_:
-				pass  # resting
+				pass
 		if hero.bag.is_full() or since_town >= TOWN_RUN_EVERY or (Economy.can_buy_tool(hero) and since_town > 600.0):
 			_town_run(hero, out)
 			since_town = 0.0
@@ -86,10 +86,6 @@ static func _weights(hero: Hero) -> Dictionary:
 		"lumberjacking": b._weight(float(pr["gather"]) * float(pr["lumberjacking"]) / gather_total, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking") if hero.has_tool("lumberjacking") else 0.0,
 		"combat": maxf(b._weight(float(pr.get("combat", 0.0)), p.bias("combat")), b._tool_money_weight()),
 	}
-	var busy := 0.0
-	for k: String in w:
-		busy += float(w[k])
-	w["rest"] = maxf(0.05, busy * 0.18 * p.k("rest_need"))
 	return w
 
 
@@ -102,7 +98,7 @@ static func _pick(weights: Dictionary, rng: RandomNumberGenerator) -> String:
 		x -= float(weights[k])
 		if x <= 0.0:
 			return k
-	return "rest"
+	return "explore"  # nothing weighted: wander (the hero never just rests)
 
 
 ## Swings at rocks or trees for `dt` seconds (some of it spent walking between nodes).

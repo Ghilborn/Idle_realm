@@ -49,7 +49,7 @@ var story := Story.new()
 var brain: Brain
 var plan: Dictionary = {}
 var clock := 0.0  # seconds of game time this hero has lived
-var fatigue := 0.0  # 0 = fresh, 1 = exhausted (must rest)
+var fatigue := 0.0  # 0 = fresh, 1 = worn out (wears off on town, bank and home stops)
 var heading := 0.0  # radians on the map grid; drifts randomly while exploring
 ## Life statistics (story act goals read these).
 var stats := {
@@ -166,7 +166,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	say("act_start", {"act": story.current_name()})
 	_note_biome(start_cell)
 	rest(0.5)
-	_set_activity("Resting…")
+	_set_activity("Getting ready…")
 
 
 # --- Accessors used by the Brain and HUD ----------------------------------------
@@ -264,12 +264,12 @@ func step(delta: float) -> void:
 	match state:
 		State.WORKING:
 			var act := int(plan.get("act", -1))
-			if act == Brain.Act.REST:
-				fatigue = maxf(0.0, fatigue - delta / 20.0)
-			elif act == Brain.Act.HOME:
+			if act == Brain.Act.HOME:
 				fatigue = maxf(0.0, fatigue - delta / 20.0 * home_rest_multiplier())
-			else:
+			elif act == Brain.Act.MINE or act == Brain.Act.CHOP or act == Brain.Act.FIGHT:
 				fatigue = minf(1.0, fatigue + delta * need * stamina_drain() / fatigue_work_seconds)
+			else:
+				fatigue = maxf(0.0, fatigue - delta / 20.0)  # catching breath on a stop (no resting as such)
 			if act == Brain.Act.MINE or act == Brain.Act.CHOP:
 				_swing_left -= delta
 				if _swing_left <= 0.0:
@@ -346,6 +346,14 @@ func _travel() -> void:
 		if cell == dest:
 			_use_portal(via)
 			return
+	elif not in_dungeon():
+		# The home town's wall between here and there? Make for the best gate first:
+		# the hero knows where its gates are, so no feeling along the wall for a way out.
+		var town := _world.generator.town
+		if town != null:
+			dest = town.gate_waypoint(cell, dest)
+			if dest == cell:
+				dest = plan["dest"]
 	var to := Vector2(dest - cell)
 	if to.length() <= HOP_TILES:
 		if walk_to(dest, path_search_margin):
@@ -570,11 +578,8 @@ func _on_work_finished() -> void:
 			else:
 				memory.deplete(node, clock, 0.0)  # counts as worked, still usable
 			_log_session(int(plan["act"]))
-		Brain.Act.REST:
-			if fatigue_was_high():
-				say("rest")
-			fatigue = 0.0
 		Brain.Act.TOWN:
+			fatigue = 0.0  # a meal and a sit-down in town
 			memory.last_town_visit = clock
 			stats["town_visits"] += 1
 			say("town_visit")
@@ -982,9 +987,7 @@ func _regen(delta: float) -> void:
 	if is_ghost or hp >= max_hp:
 		return
 	var rate := _hp_regen * (float(_shrine_spec().get("blessing_regen_mult", 2.0)) if is_blessed() else 1.0)
-	if state == State.WORKING and int(plan.get("act", -1)) == Brain.Act.REST:
-		rate = _rest_hp_regen
-	elif state == State.WORKING and int(plan.get("act", -1)) == Brain.Act.HOME:
+	if state == State.WORKING and int(plan.get("act", -1)) == Brain.Act.HOME:
 		rate = _rest_hp_regen * home_rest_multiplier()
 	elif int(plan.get("act", -1)) == Brain.Act.FIGHT:
 		rate = 0.0

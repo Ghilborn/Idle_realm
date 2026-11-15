@@ -1,7 +1,8 @@
 class_name Brain
 extends RefCounted
 ## Decides what the hero does next (design §3.4):
-##  1. Must-do rules (exhausted -> rest).
+##  1. Must-do rules (flee, recover, heal, bank when full). The hero never just rests:
+##     tiredness wears off on town, bank and home stops.
 ##  2. Score every candidate activity:
 ##       weight (slider × personality bias) × opportunity × likes − travel cost
 ##  3. Pick among the best with personality-driven randomness, preferring to keep
@@ -46,7 +47,7 @@ func decide(current: Dictionary = {}) -> Dictionary:
 	var cands := candidates()
 	last_candidates = cands
 	if cands.is_empty():
-		return _rest_plan(["nothing to do"])
+		return _idle_plan()
 
 	# Commitment: the current activity gets a bonus so the hero doesn't flip-flop.
 	if not current.is_empty():
@@ -107,8 +108,6 @@ func _must_do(current: Dictionary) -> Dictionary:
 			return return_to_boss_plan()
 		hero.say("boss_gone", {"monster": String(hero.boss_return.get("name", "boss"))})
 		hero.cancel_boss_return()  # got there, and it's nowhere to be seen
-	if hero.fatigue >= 1.0:
-		return _rest_plan(["exhausted"])
 	if hero.bag.is_full():
 		return _bank_plan(["bag full"])
 	return {}
@@ -277,6 +276,10 @@ func _add_visits(out: Array[Dictionary]) -> void:
 func _distance(to: Vector2i) -> float:
 	var via := hero.world().generator.dungeons.next_portal(hero.cell, to)
 	if via.is_empty():
+		var town := hero.world().generator.town
+		var gate := town.gate_waypoint(hero.cell, to) if town != null else hero.cell
+		if gate != hero.cell:
+			return Vector2(gate - hero.cell).length() + Vector2(to - gate).length()  # round by the gate
 		return Vector2(to - hero.cell).length()
 	return Vector2(via["portal"] - hero.cell).length() + 10.0
 
@@ -470,7 +473,7 @@ func choose(cands: Array[Dictionary], temperature: float) -> Dictionary:
 	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] > b["score"])
 	var top := cands.slice(0, 5).filter(func(c: Dictionary) -> bool: return float(c["score"]) > 0.0)
 	if top.is_empty():
-		return _rest_plan(["nothing worth doing"])
+		return _idle_plan()
 	var best := float(top[0]["score"])
 	var t := maxf(temperature, 0.01)
 	var weights: Array[float] = []
@@ -509,7 +512,6 @@ func candidates() -> Array[Dictionary]:
 	_add_gather(out, Act.CHOP, Act.SEARCH_TREES, WorldGenerator.Tile.TREE, _weight(chop_slider, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking"),
 		"bias.lumberjacking", "Chopping wood", "Looking for trees", explore)
 
-	# Rest: grows with fatigue. No slider; Lazy heroes rest more, Diligent ones less.
 	_add_fights(out)
 	_add_visits(out)
 	if hero.in_dungeon():
@@ -518,11 +520,6 @@ func candidates() -> Array[Dictionary]:
 		_add_dungeon_entries(out)
 		_add_housing(out)
 
-	# Rest: grows with fatigue and with wounds (when out of bandages).
-	var wounds := 0.0 if hero.bag.has("bandage") else (1.0 - hero.health_fraction()) * 0.8
-	var rest_score := 0.03 + (pow(hero.fatigue, 2.0) * 0.7 + wounds) * p.bias("rest")
-	out.append(_plan(Act.REST, hero.cell, hero.cell, rest_score, "Resting",
-		_why(["bias.rest", "rest_need"], ["tired %d%%" % roundi(hero.fatigue * 100.0)]), _rest_seconds(), "stance"))
 
 	# Town: a pull that builds up over time away; Sociable heroes feel it more.
 	var town := hero.world().generator.town
@@ -737,14 +734,17 @@ func _travel(dist: float) -> float:
 	return dist * TRAVEL_COST_PER_TILE * hero.personality.k("travel_cost")
 
 
-func _rest_seconds() -> float:
-	return clampf(8.0 + hero.fatigue * 30.0, 6.0, 40.0) * hero.personality.k("rest_need")
-
-
-func _rest_plan(reasons: Array) -> Dictionary:
-	var why: Array[String] = []
-	why.assign(reasons)
-	return _plan(Act.REST, hero.cell, hero.cell, 1.0, "Resting", why, _rest_seconds(), "stance")
+## When nothing scores: stroll somewhere nearby (never stand about resting), and the
+## next decision comes on arrival.
+func _idle_plan() -> Dictionary:
+	var why: Array[String] = ["nothing better to do"]
+	var target := hero.cell
+	for i in 12:
+		var c := hero.cell + Vector2i(hero.rng().randi_range(-8, 8), hero.rng().randi_range(-8, 8))
+		if c != hero.cell and hero.world().is_walkable(c):
+			target = c
+			break
+	return _plan(Act.EXPLORE, target, target, 0.01, "Wandering", why, 0.0 if target != hero.cell else 2.0, "stance")
 
 
 ## A walkable cell next to a node, nearest to the hero; sentinel if none.

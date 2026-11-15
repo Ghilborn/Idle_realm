@@ -74,6 +74,7 @@ func _initialize() -> void:
 	_run("roads link settlements and locations, repeatably", _test_roads)
 	_run("ground kinds blend softly at their edges", _test_ground_blend)
 	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
+	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)
 	_run("work life: no gathering in town, rocks vanish, tools wear, ledger, carry on", _test_work_life)
 	_run("every item has a picture", _test_item_icons)
 
@@ -109,8 +110,8 @@ func _gen(seed_value: int) -> WorldGenerator:
 ## `priorities` overrides the hero's activity sliders; `traits` fixes the personality
 ## (empty = no traits, so the hero is predictable). Returns [world, hero].
 func _spawn_hero(seed_value: int, start: Vector2i, priorities: Dictionary, traits: Array,
-		directions: Dictionary = {}) -> Array:
-	var g := _gen(seed_value)
+		directions: Dictionary = {}, with_town: bool = false) -> Array:
+	var g := WorldGenerator.new(seed_value, _world_cfg, _town_cfg) if with_town else _gen(seed_value)
 	var world := _make_world(g)
 	var cell := start
 	for r in 30:
@@ -677,7 +678,7 @@ func _test_traits_change_behaviour() -> void:
 				diligent_rest += rested
 			(h[0] as WorldMap).free()
 	_check(curious > homebody * 1.1, "Curious heroes revealed %d tiles vs Homebodies %d" % [curious, homebody])
-	_check(lazy_rest > diligent_rest * 1.2, "Lazy heroes rested %.0f s vs Diligent %.0f s" % [lazy_rest, diligent_rest])
+	_check(lazy_rest == 0.0 and diligent_rest == 0.0, "heroes should never pick Rest (lazy %.0f s, diligent %.0f s)" % [lazy_rest, diligent_rest])
 
 
 func _test_choice_randomness() -> void:
@@ -2360,3 +2361,53 @@ func _test_town_life() -> void:
 	if not village.is_empty():
 		var vt: Town = village["town"]
 		_check(not vt.props.any(func(pr: Dictionary) -> bool: return String(pr["kind"]).begins_with("wall")), "a village got walls")
+
+
+func _test_town_gates() -> void:
+	for s in [3, 17, 41]:
+		var h := _spawn_hero(s, Vector2i.ZERO, {}, [], {}, true)
+		var world: WorldMap = h[0]
+		var hero: Hero = h[1]
+		var town := world.generator.town
+		_check(not town.gates.is_empty(), "seed %d: walled town has no gates" % s)
+		hero.teleport(town.spawn_cell)
+		_check(town.inside_walls(hero.cell), "seed %d: spawn should be inside the walls" % s)
+		# A spot outside, off the middle of a wall side (whichever is furthest from any gate).
+		var r := town.wall_rect.end.x - 1
+		var target := Vector2i(99999, 99999)
+		var best := -1.0
+		for d: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+			var c := hero.nearest_walkable(town.wall_rect.get_center() + d * (r - town.wall_rect.get_center().x + 6), 3)
+			var gap := INF
+			for g in town.gates:
+				gap = minf(gap, Vector2(g - c).length())
+			if town.inside_walls(c) or not world.is_walkable(c):
+				continue
+			if gap > best:
+				best = gap
+				target = c
+		_check(best > 0.0, "seed %d: no outside target" % s)
+		if best <= 0.0:
+			world.free()
+			continue
+		for leg in ["out", "in"]:
+			var dest := target if leg == "out" else town.spawn_cell
+			var t := 0.0
+			var reached := false
+			var through_gate := false
+			var why: Array[String] = ["test"]
+			hero._start(hero.brain._plan(Brain.Act.EXPLORE, dest, dest, 1.0, "Test trip", why, 0.0, ""))
+			while t < 240.0:
+				hero.step(0.1)
+				t += 0.1
+				if town.gates.has(hero.cell):
+					through_gate = true
+				if Vector2(hero.cell - dest).length() <= 2.0:
+					reached = true
+					break
+				if hero.plan.is_empty() or hero.plan.get("dest", dest) != dest:
+					hero._start(hero.brain._plan(Brain.Act.EXPLORE, dest, dest, 1.0, "Test trip", why, 0.0, ""))
+			_check(reached, "seed %d: never got %s (at %s, dest %s)" % [s, leg, hero.cell, dest])
+			_check(through_gate, "seed %d: went %s without a gate" % [s, leg])
+			_check(t < 150.0, "seed %d: took %.0f s to get %s" % [s, t, leg])
+		world.free()

@@ -25,6 +25,8 @@ var buildings: Array[Dictionary] = []
 var npc_specs: Array[Dictionary] = []
 var props: Array[Dictionary] = []  # {cell, kind}: well, stalls, fences, crops...
 var exits: Array[Dictionary] = []  # {cell, dir}: where main roads leave the town
+var gates: Array[Vector2i] = []  # gatehouse cells in the town wall (empty: no wall)
+var wall_rect := Rect2i()  # the wall ring (its cells lie on this rect's border)
 ## Wings of L- and U-shaped houses, barns, farmhouses and stables: drawn like buildings
 ## but solid (no inside) and not shops or homes. Same dictionary shape as `buildings`.
 var outbuildings: Array[Dictionary] = []
@@ -423,6 +425,9 @@ func _shift(origin: Vector2i) -> void:
 		p["cell"] = (p["cell"] as Vector2i) + origin
 	for e in exits:
 		e["cell"] = (e["cell"] as Vector2i) + origin
+	for i in gates.size():
+		gates[i] += origin
+	wall_rect.position += origin
 	for ob in outbuildings:
 		ob["rect"] = Rect2i((ob["rect"] as Rect2i).position + origin, (ob["rect"] as Rect2i).size)
 		ob["door"] = (ob["door"] as Vector2i) + origin
@@ -618,18 +623,21 @@ func _add_walls(r: int) -> void:
 		ring.append_array([Vector2i(i, -r), Vector2i(i, r)])
 		if i != -r and i != r:
 			ring.append_array([Vector2i(-r, i), Vector2i(r, i)])
-	var gates: Dictionary = {}
+	var gate_set: Dictionary = {}
 	for c in ring:
 		if int(_kinds.get(c, Kind.NONE)) == Kind.ROAD:
-			gates[c] = true
+			gate_set[c] = true
+	wall_rect = Rect2i(Vector2i(-r, -r), Vector2i(r * 2 + 1, r * 2 + 1))
+	for g: Vector2i in gate_set:
+		gates.append(g)
 	for c in ring:
 		var axis := "x" if absi(c.y) == r else "y"  # the direction the wall runs
-		if gates.has(c):
+		if gate_set.has(c):
 			props.append({"cell": c, "kind": "gate_" + axis})
 			continue
 		var next_to_gate := false
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			if gates.has(c + d):
+			if gate_set.has(c + d):
 				next_to_gate = true
 		var corner := absi(c.x) == r and absi(c.y) == r
 		var along := c.x if axis == "x" else c.y
@@ -723,3 +731,29 @@ func _pasture(rect: Rect2i, kind: String, count: int) -> void:
 				_kinds[c] = Kind.PASTURE
 	for i in count:
 		animals.append({"kind": kind, "area": rect.grow(-1)})
+
+
+# --- Getting in and out ----------------------------------------------------------------
+
+## True when `c` is strictly inside the town wall (always false for an unwalled place).
+func inside_walls(c: Vector2i) -> bool:
+	if gates.is_empty():
+		return false
+	var inner := wall_rect.grow(-1)
+	return inner.has_point(c)
+
+
+## Where to head first to get from `from` to `to` when the wall stands between them:
+## the gate that makes the shortest trip (the hero knows its home town's gates). Returns
+## `from` when no detour is needed.
+func gate_waypoint(from: Vector2i, to: Vector2i) -> Vector2i:
+	if gates.is_empty() or gates.has(from) or inside_walls(from) == inside_walls(to):
+		return from
+	var best := from
+	var best_d := INF
+	for g in gates:
+		var d := Vector2(g - from).length() + Vector2(to - g).length()
+		if d < best_d:
+			best_d = d
+			best = g
+	return best

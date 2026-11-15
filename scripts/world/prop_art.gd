@@ -1,6 +1,7 @@
 class_name PropArt
 extends Node2D
-## A small location prop drawn in code (placeholder art): grave, fence, tent, campfire,
+## A small prop drawn in code (placeholder art): grave, fence, tent, campfire, furniture
+## inside buildings (forge, anvil, counter, beds, looms...), town walls, towers and gates,
 ## altar, standing stone, palisade stake or crate. Sits on its cell (Y-sorted with the
 ## hero), hidden until that cell has been explored. Campfires flicker; altars glow.
 
@@ -18,7 +19,7 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	cell = at
 	position = world.map_to_local(at)
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
-	set_process(kind == "campfire" or kind == "altar" or kind == "chest")
+	set_process(kind in ["campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth"])
 	queue_redraw()
 
 
@@ -49,6 +50,8 @@ func _box(w: float, d: float, h: float, top: Color, left: Color, right: Color, l
 
 
 func _draw() -> void:
+	if _draw_built():
+		return
 	match kind:
 		"well":
 			draw_colored_polygon(_ellipse(Vector2(0, 2), 18, 9), Color(0, 0, 0, 0.25))
@@ -170,3 +173,217 @@ static func _ellipse(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
 		var a := TAU * i / 16.0
 		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
 	return pts
+
+
+# --- Furniture, town walls and gates (placeholders) ------------------------------------
+
+const STONE_TOP := Color("8c887e")
+const STONE_L := Color("6e6a62")
+const STONE_R := Color("524f49")
+const WOOD_TOP := Color("9a7048")
+const WOOD_L := Color("7a5634")
+const WOOD_R := Color("5c3f24")
+
+
+## Map-space box on this cell: u along +x, v along +y (cell = -0.5..0.5), z up in pixels.
+## Draws the two faces toward the viewer and the top.
+func _mbox(u0: float, u1: float, v0: float, v1: float, z0: float, z1: float, top: Color, left: Color, right: Color) -> void:
+	var p := func(u: float, v: float, z: float) -> Vector2: return Vector2((u - v) * 32.0, (u + v) * 16.0 - z)
+	draw_colored_polygon(PackedVector2Array([p.call(u0, v1, z0), p.call(u1, v1, z0), p.call(u1, v1, z1), p.call(u0, v1, z1)]), left)
+	draw_colored_polygon(PackedVector2Array([p.call(u1, v1, z0), p.call(u1, v0, z0), p.call(u1, v0, z1), p.call(u1, v1, z1)]), right)
+	draw_colored_polygon(PackedVector2Array([p.call(u0, v0, z1), p.call(u1, v0, z1), p.call(u1, v1, z1), p.call(u0, v1, z1)]), top)
+
+
+func _shadow(rx: float = 18.0, ry: float = 9.0) -> void:
+	draw_colored_polygon(_ellipse(Vector2(0, 2), rx, ry), Color(0, 0, 0, 0.22))
+
+
+## Draws the furniture, wall and farm kinds. Returns false for kinds it doesn't know.
+func _draw_built() -> bool:
+	match kind:
+		# --- Town wall, towers and gates ---
+		"wall_x":
+			_mbox(-0.5, 0.5, -0.3, 0.3, 0, 72, STONE_TOP, STONE_L, STONE_R)
+			for u in [-0.4, 0.1]:
+				_mbox(u, u + 0.25, -0.3, 0.3, 72, 86, STONE_TOP, STONE_L, STONE_R)
+		"wall_y":
+			_mbox(-0.3, 0.3, -0.5, 0.5, 0, 72, STONE_TOP, STONE_L, STONE_R)
+			for v in [-0.4, 0.1]:
+				_mbox(-0.3, 0.3, v, v + 0.25, 72, 86, STONE_TOP, STONE_L, STONE_R)
+		"tower", "wall_tower":
+			var big := kind == "tower"
+			var s := 0.55 if big else 0.45
+			var h := 116.0 if big else 96.0
+			_shadow(28, 14)
+			_mbox(-s, s, -s, s, 0, h, STONE_TOP, STONE_L, STONE_R)
+			for c: Vector2 in [Vector2(-s, -s), Vector2(s - 0.22, -s), Vector2(-s, s - 0.22), Vector2(s - 0.22, s - 0.22)]:
+				_mbox(c.x, c.x + 0.22, c.y, c.y + 0.22, h, h + 18, STONE_TOP, STONE_L, STONE_R)
+			draw_line(Vector2(0, -h * 0.55), Vector2(0, -h * 0.55 + 16), Color("1a1410"), 3.0)  # arrow slit
+			if big:
+				draw_line(Vector2(0, -h - 18), Vector2(0, -h - 52), Color("4a3420"), 2.0)  # banner pole
+				draw_colored_polygon(PackedVector2Array([Vector2(0, -h - 52), Vector2(16, -h - 46), Vector2(0, -h - 40)]), Color("b8402e"))
+		"gate_x", "gate_y":
+			# An arch over the road: a lintel high above, people walk underneath.
+			var gx := kind == "gate_x"
+			if gx:
+				_mbox(-0.5, 0.5, -0.3, 0.3, 74, 96, STONE_TOP, STONE_L, STONE_R)
+			else:
+				_mbox(-0.3, 0.3, -0.5, 0.5, 74, 96, STONE_TOP, STONE_L, STONE_R)
+			for i in 3:
+				var o := -0.3 + i * 0.3
+				var a := Vector2((o - (0.31 if gx else 0.0)) * 32.0, (o + (0.31 if gx else 0.0)) * 16.0 - 84) if gx else Vector2((0.31 - o) * 32.0, (0.31 + o) * 16.0 - 84)
+				draw_line(a, a + Vector2(0, 14), Color("2a2420"), 2.0)  # portcullis teeth
+		# --- Smithy ---
+		"forge":
+			_shadow(24, 12)
+			_mbox(-0.42, 0.42, -0.42, 0.42, 0, 30, Color("8a8279"), Color("6e675f"), Color("54504a"))
+			var glow := 0.75 + 0.25 * sin(_t * 6.0 + _seed * 5.0)
+			draw_colored_polygon(_ellipse(Vector2(0, -30), 16, 7), Color(1.0, 0.45 * glow, 0.1, 1.0))
+			draw_colored_polygon(_ellipse(Vector2(0, -30), 8, 3.5), Color(1.0, 0.85, 0.4 * glow))
+			_mbox(-0.15, 0.15, -0.15, 0.15, 54, 110, Color("5e5850"), Color("4a453f"), Color("3a3630"))  # chimney hood
+			draw_circle(Vector2(0, -40), 26.0, Color(1.0, 0.5, 0.15, 0.08 * glow))
+		"anvil":
+			_shadow(12, 6)
+			_mbox(-0.12, 0.12, -0.12, 0.12, 0, 14, WOOD_TOP, WOOD_L, WOOD_R)  # stump
+			_mbox(-0.3, 0.3, -0.1, 0.1, 14, 24, Color("4a4c52"), Color("34363a"), Color("26282c"))
+		"tool_rack":
+			_mbox(-0.45, 0.45, -0.45, -0.38, 0, 52, WOOD_TOP, WOOD_L, WOOD_R)
+			for i in 4:
+				var x := -18.0 + i * 12.0
+				draw_line(Vector2(x, -46 + x * 0.5), Vector2(x, -22 + x * 0.5), Color("9aa0a8"), 2.0)
+				draw_rect(Rect2(x - 3, -24 + x * 0.5, 6, 4), Color("5a3d22"))
+		"ingot_pile":
+			_shadow(14, 6)
+			for i in 5:
+				var o := Vector2(-8 + (i % 3) * 7, -2 - (i / 3) * 5)
+				draw_colored_polygon(PackedVector2Array([o + Vector2(-5, 0), o + Vector2(3, -3), o + Vector2(8, 0), o + Vector2(0, 3)]), [Color("c87a40"), Color("9a9ea8"), Color("e0c050")][i % 3])
+		"grindstone":
+			_mbox(-0.2, 0.2, -0.1, 0.1, 0, 14, WOOD_TOP, WOOD_L, WOOD_R)
+			draw_colored_polygon(_ellipse(Vector2(0, -22), 9, 12), Color("8a867c"))
+			draw_circle(Vector2(0, -22), 2.0, Color("4a3420"))
+		# --- Shops ---
+		"counter":
+			_shadow(26, 11)
+			_mbox(-0.48, 0.48, -0.22, 0.22, 0, 30, Color("a07a4a"), Color("7a5634"), Color("5c3f24"))
+			draw_circle(Vector2(-6, -34), 3.0, Color("e0bb4f"))  # coins / scales
+			draw_line(Vector2(6, -32), Vector2(6, -42), Color("8a8a8a"), 1.5)
+		"strongbox":
+			_shadow(14, 7)
+			_mbox(-0.25, 0.25, -0.2, 0.2, 0, 18, Color("4a4a50"), Color("38383d"), Color("2a2a2e"))
+			draw_rect(Rect2(-2, -14, 4, 5), Color("e0bb4f"))
+		"bookshelf", "shelf":
+			_mbox(-0.45, 0.45, -0.45, -0.3, 0, 62, WOOD_TOP, WOOD_L, WOOD_R)
+			for row in 3:
+				for i in 6:
+					var x := -22.0 + i * 7.0
+					var y := -14.0 - row * 17.0 + x * 0.5
+					var col: Color = [Color("8a2a20"), Color("2a4a7a"), Color("4a6a2a"), Color("c8a040"), Color("6a3a6a")][(i + row) % 5] if kind == "bookshelf" else [Color("c8b890"), Color("9a7a4a"), Color("b04a3a"), Color("6a8a4a")][(i + row) % 4]
+					draw_rect(Rect2(x, y - 10, 5, 10), col)
+		"crates":
+			_shadow(16, 8)
+			_box(0.4, 0.4, 16, Color("b08a55"), Color("8f6a3c"), Color("6e4f2b"))
+			_box(0.3, 0.3, 13, Color("b89462"), Color("957046"), Color("745332"), 16)
+		"sacks":
+			for p in [Vector2(-7, -6), Vector2(6, -5), Vector2(0, -13)]:
+				draw_colored_polygon(_ellipse(p, 8, 7), Color("c8b088"))
+				draw_line(p + Vector2(-2, -6), p + Vector2(2, -7), Color("8a6a40"), 1.5)
+		"barrel":
+			_shadow(10, 5)
+			draw_rect(Rect2(-9, -22, 18, 22), Color("7a5432"))
+			draw_colored_polygon(_ellipse(Vector2(0, -22), 9, 4), Color("9a7048"))
+			draw_colored_polygon(_ellipse(Vector2(0, 0), 9, 4), Color("5c3f24"))
+			for y in [-17.0, -5.0]:
+				draw_line(Vector2(-9, y), Vector2(9, y), Color("3a3a3a"), 1.5)
+		"table":
+			_shadow(18, 8)
+			for c: Vector2 in [Vector2(-0.3, -0.25), Vector2(0.27, -0.25), Vector2(-0.3, 0.22), Vector2(0.27, 0.22)]:
+				_mbox(c.x, c.x + 0.04, c.y, c.y + 0.04, 0, 22, WOOD_TOP, WOOD_L, WOOD_R)
+			_mbox(-0.34, 0.34, -0.28, 0.28, 22, 26, Color("a07a4a"), Color("7a5634"), Color("5c3f24"))
+			draw_circle(Vector2(-4, -30), 3.0, Color("d8d0b8"))  # a mug
+		"workbench":
+			_shadow(22, 9)
+			_mbox(-0.45, 0.45, -0.25, 0.25, 0, 26, Color("a88050"), Color("7a5634"), Color("5c3f24"))
+			draw_line(Vector2(-10, -32), Vector2(6, -28), Color("c9ccd6"), 2.0)  # saw
+			draw_rect(Rect2(8, -34, 6, 3), Color("5a3d22"))
+		"lumber":
+			_shadow(22, 9)
+			for i in 6:
+				var y := -4.0 - (i / 3) * 8.0
+				var x := -14.0 + (i % 3) * 10.0 + (i / 3) * 5.0
+				draw_line(Vector2(x - 8, y - 4), Vector2(x + 10, y + 5), Color("8a6440"), 7.0)
+				draw_circle(Vector2(x - 8, y - 4), 3.5, Color("c8a878"))
+		"sawhorse":
+			draw_line(Vector2(-14, 0), Vector2(-10, -18), WOOD_R, 2.5)
+			draw_line(Vector2(14, 6), Vector2(10, -12), WOOD_R, 2.5)
+			draw_line(Vector2(-12, -18), Vector2(12, -10), WOOD_L, 4.0)
+		# --- Tailor ---
+		"loom":
+			_mbox(-0.4, 0.4, -0.2, 0.2, 0, 8, WOOD_TOP, WOOD_L, WOOD_R)
+			for x in [-14.0, 14.0]:
+				draw_line(Vector2(x, x * 0.5 * 0.0 - 4), Vector2(x, -44), WOOD_L, 3.0)
+			draw_line(Vector2(-14, -44), Vector2(14, -44), WOOD_L, 3.0)
+			for i in 7:
+				draw_line(Vector2(-12 + i * 4, -42), Vector2(-12 + i * 4, -10), Color("d8c8a0"), 1.0)
+			draw_rect(Rect2(-12, -26, 24, 10), Color("6a3a8a"))
+		"cloth_bolts":
+			for i in 3:
+				var p := Vector2(-10 + i * 10, -6 - (i % 2) * 6)
+				draw_line(p + Vector2(-8, -4), p + Vector2(8, 4), [Color("b84a3a"), Color("3a6ab8"), Color("c9a03a")][i], 8.0)
+		"spinning_wheel":
+			draw_line(Vector2(-10, 0), Vector2(-4, -16), WOOD_R, 2.5)
+			draw_line(Vector2(8, 4), Vector2(2, -14), WOOD_R, 2.5)
+			draw_arc(Vector2(0, -24), 11.0, 0, TAU, 20, WOOD_L, 2.0)
+			draw_circle(Vector2(0, -24), 2.0, WOOD_R)
+		# --- Healer ---
+		"bed":
+			_shadow(22, 10)
+			_mbox(-0.45, 0.45, -0.25, 0.25, 0, 14, WOOD_TOP, WOOD_L, WOOD_R)
+			_mbox(-0.42, 0.42, -0.22, 0.22, 14, 18, Color("8a3a2e"), Color("6e2e24"), Color("56241c"))  # blanket
+			_mbox(-0.42, -0.2, -0.2, 0.2, 18, 22, Color("e8e2d2"), Color("cfc8b6"), Color("b0aa98"))  # pillow
+		"herbs":
+			_mbox(-0.3, 0.3, -0.2, 0.2, 0, 22, WOOD_TOP, WOOD_L, WOOD_R)
+			for i in 4:
+				draw_circle(Vector2(-10 + i * 7, -28 + i), 4.0, Color("4a8a3a").lightened(i * 0.08))
+		"cauldron":
+			_shadow(14, 7)
+			draw_colored_polygon(_ellipse(Vector2(0, -10), 13, 10), Color("2a2a2e"))
+			var bubble := 0.6 + 0.4 * sin(_t * 4.0 + _seed * 3.0)
+			draw_colored_polygon(_ellipse(Vector2(0, -18), 11, 4.5), Color(0.3, 0.8 * bubble, 0.3) if _seed < 0.5 else Color(0.5, 0.3, 0.9 * bubble))
+		# --- Guilds ---
+		"weapon_rack", "bow_rack":
+			_mbox(-0.45, 0.45, -0.45, -0.38, 0, 48, WOOD_TOP, WOOD_L, WOOD_R)
+			for i in 4:
+				var x := -18.0 + i * 12.0
+				if kind == "bow_rack":
+					draw_arc(Vector2(x, -30 + x * 0.5), 12.0, -PI * 0.4, PI * 0.4, 8, Color("7a5226"), 2.0)
+				else:
+					draw_line(Vector2(x, -10 + x * 0.5), Vector2(x, -46 + x * 0.5), Color("c4c8cc"), 2.0)
+					draw_line(Vector2(x - 4, -16 + x * 0.5), Vector2(x + 4, -16 + x * 0.5), Color("8a7040"), 2.0)
+		"dummy":
+			_shadow(10, 5)
+			draw_line(Vector2(0, 0), Vector2(0, -50), WOOD_R, 3.0)
+			draw_colored_polygon(_ellipse(Vector2(0, -32), 9, 13), Color("c8b070"))
+			draw_circle(Vector2(0, -50), 6.0, Color("c8b070"))
+			draw_line(Vector2(-14, -38), Vector2(14, -38), WOOD_L, 3.0)
+		"armor_stand":
+			draw_line(Vector2(0, 0), Vector2(0, -52), WOOD_R, 3.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(-11, -44), Vector2(11, -44), Vector2(8, -22), Vector2(-8, -22)]), Color("9a9ea8"))
+			draw_circle(Vector2(0, -50), 6.0, Color("7a7e88"))
+		"orb":
+			_mbox(-0.15, 0.15, -0.15, 0.15, 0, 26, STONE_TOP, STONE_L, STONE_R)
+			var g := 0.7 + 0.3 * sin(_t * 2.5)
+			draw_circle(Vector2(0, -34), 7.0, Color(0.5, 0.75, 1.0, 0.95 * g))
+			draw_circle(Vector2(0, -34), 15.0, Color(0.5, 0.75, 1.0, 0.15 * g))
+		"target":
+			draw_line(Vector2(-8, 4), Vector2(0, -20), WOOD_R, 2.5)
+			draw_line(Vector2(8, 4), Vector2(0, -20), WOOD_R, 2.5)
+			for i in 3:
+				draw_colored_polygon(_ellipse(Vector2(0, -26), 14 - i * 4.5, 15 - i * 5.0), [Color("e8e0c8"), Color("b8402e"), Color("e0bb4f")][i])
+		# --- Homes ---
+		"hearth":
+			_mbox(-0.4, 0.4, -0.45, -0.25, 0, 40, STONE_TOP, STONE_L, STONE_R)
+			var f := 0.8 + 0.2 * sin(_t * 9.0 + _seed * 4.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(-6, -14), Vector2(6, -14), Vector2(0, -14 - 14 * f)]), Color("e8672a"))
+		_:
+			return false
+	return true

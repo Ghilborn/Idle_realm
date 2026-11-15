@@ -73,6 +73,7 @@ func _initialize() -> void:
 	_run("classes: starting kits, 50%% skills, custom picks", _test_classes)
 	_run("roads link settlements and locations, repeatably", _test_roads)
 	_run("ground kinds blend softly at their edges", _test_ground_blend)
+	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
 	_run("work life: no gathering in town, rocks vanish, tools wear, ledger, carry on", _test_work_life)
 	_run("every item has a picture", _test_item_icons)
 
@@ -305,8 +306,9 @@ func _test_town() -> void:
 					var c := Vector2i(x, y)
 					_check(not used.has(c), "seed %d: buildings overlap at %s" % [s, c])
 					used[c] = true
-					# Walls are solid; the floor inside and the doorway are walkable.
-					var open_cell: bool = (b["interior"] as Rect2i).has_point(c) or c == b["door"]
+					# Walls are solid; the floor inside (except furniture) and the doorway are walkable.
+					var furniture: bool = town.kind_at(c) == Town.Kind.PROP
+					var open_cell: bool = ((b["interior"] as Rect2i).has_point(c) and not furniture) or c == b["door"]
 					_check(g.is_walkable(c) == open_cell, "seed %d: %s cell %s walkable=%s" % [s, b["name"], c, g.is_walkable(c)])
 			var front: Vector2i = b["door_front"]
 			_check(g.is_walkable(front), "seed %d: %s door is blocked" % [s, b["name"]])
@@ -335,7 +337,7 @@ func _test_npcs() -> void:
 	var g := WorldGenerator.new(77, _world_cfg, _town_cfg)
 	var world := _make_world(g)
 	world.add_buildings(g.town)
-	_check(world.get_children().filter(func(n: Node) -> bool: return n is Building).size() == g.town.buildings.size(), "not every building got a node")
+	_check(world.get_children().filter(func(n: Node) -> bool: return n is Building).size() == g.town.buildings.size() + g.town.outbuildings.size(), "not every building got a node")
 	var list: Array[Npc] = []
 	for i in g.town.npc_specs.size():
 		var npc := Npc.new()
@@ -347,7 +349,7 @@ func _test_npcs() -> void:
 	for frame in 30 * 90:
 		for npc in list:
 			npc.step(1.0 / 30.0)
-			if not g.is_walkable(npc.cell) or not g.town.bounds.has_point(npc.cell):
+			if not g.is_walkable(npc.cell) or not npc.town_area.grow(3).has_point(npc.cell):  # (the strip inside the walls counts)
 				bad += 1
 	_check(bad == 0, "%d NPC steps left town or hit a wall" % bad)
 	var moved := 0
@@ -1035,8 +1037,9 @@ func _test_spawning() -> void:
 	_check(spawner.slots_for_chunk(Vector2i(0, 0)).is_empty(), "monsters spawn in town")
 	# Each area has a fixed number of slots, but every spawn lands somewhere new.
 	var area := Vector2i(20, 9)  # away from the hero, who blocks spawns nearby
-	for c in range(20, 60):
-		if not spawner.slots_for_chunk(Vector2i(c, 9)).is_empty():
+	for c in range(20, 90):
+		var sl := spawner.slots_for_chunk(Vector2i(c, 9))
+		if not sl.is_empty() and not (sl[0] as Dictionary).has("poi"):  # an open-country slot, not a garrison
 			area = Vector2i(c, 9)
 			break
 	var slot: Dictionary = spawner.slots_for_chunk(area)[0]
@@ -2169,7 +2172,7 @@ func _test_classes() -> void:
 
 func _test_roads() -> void:
 	var g := WorldGenerator.new(42, _world_cfg, _town_cfg)
-	g.tile_at(Vector2i(60, 0))  # routes the links around the home town
+	g.tile_at(Vector2i(g.town.clearing.end.x + 20, 0))  # routes the links around the home town
 	_check(g.roads.links.size() >= 5, "roads should link places: %d links" % g.roads.links.size())
 	var to_town := g.roads.links.filter(func(l: Dictionary) -> bool: return l["b"] == g.town.town_name)
 	_check(not to_town.is_empty(), "something should be linked to the home town")
@@ -2302,3 +2305,58 @@ func _test_work_life() -> void:
 	var text := "\n".join(OfflineProgress.summary_lines(hero, s))
 	_check(text.contains("Smelted ore into") and text.contains("Trained Mining"), "away summary lacks detail:\n%s" % text)
 	world.free()
+
+
+func _test_town_life() -> void:
+	var g := WorldGenerator.new(12345, _world_cfg, _town_cfg)
+	var town := g.town
+	var at := {}
+	for pr: Dictionary in town.props:
+		at[pr["cell"]] = pr["kind"]
+	# Every shop is furnished; the smithy has its forge and anvil.
+	for b in town.buildings:
+		var inside := []
+		var interior: Rect2i = b["interior"]
+		for c: Vector2i in at:
+			if interior.has_point(c):
+				inside.append(at[c])
+		if b["id"] != "house":
+			_check(inside.size() >= 2, "%s has only %s inside" % [b["name"], inside])
+		if b["id"] == "blacksmith":
+			_check(inside.has("forge") and inside.has("anvil"), "the smithy lacks a forge or anvil: %s" % [inside])
+		_check(g.is_walkable(b["inside"]), "%s: the spot inside the door is blocked" % b["name"])
+	# A wall all the way round, with gates where the roads go out.
+	var gates := 0
+	var walls := 0
+	for c: Vector2i in at:
+		var k := String(at[c])
+		if k.begins_with("gate"):
+			gates += 1
+			_check(g.is_walkable(c), "gate %s is blocked" % c)
+		elif k.begins_with("wall") or k == "tower":
+			walls += 1
+			_check(not g.is_walkable(c), "wall %s can be walked through" % c)
+	_check(gates >= 2 and walls > 200, "walls %d, gates %d" % [walls, gates])
+	# Some houses have wings (L or U shapes); farms, a barn and stables lie outside.
+	var ids := {}
+	for ob in town.outbuildings:
+		ids[ob["id"]] = int(ids.get(ob["id"], 0)) + 1
+		var r: Rect2i = ob["rect"]
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				_check(not g.is_walkable(Vector2i(x, y)), "%s cell %s is walkable" % [ob["id"], Vector2i(x, y)])
+	_check(ids.has("wing") and ids.has("barn") and ids.has("farmhouse") and ids.has("stables"), "outbuildings: %s" % ids)
+	var kinds := {}
+	for a in town.animals:
+		kinds[a["kind"]] = true
+		_check(town.clearing.encloses(a["area"]), "animals wander outside the town lands")
+	_check(kinds.has("horse") and (kinds.has("cow") or kinds.has("sheep")), "animals: %s" % kinds)
+	# Villages stay open: no walls.
+	var village: Dictionary = {}
+	for p in g.pois.pois_in_rect(Rect2i(-1500, -1500, 3000, 3000)):
+		if p["type"] == "village":
+			village = p
+			break
+	if not village.is_empty():
+		var vt: Town = village["town"]
+		_check(not vt.props.any(func(pr: Dictionary) -> bool: return String(pr["kind"]).begins_with("wall")), "a village got walls")

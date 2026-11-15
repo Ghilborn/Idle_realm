@@ -98,6 +98,18 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		node.set_meta("cell", b["door_front"])
 		world.add_child(node)
 		nodes.append(node)
+	for b: Dictionary in p.get("outbuildings", []):
+		var ob := Building.new()
+		ob.setup(world, b)
+		world.add_child(ob)
+		nodes.append(ob)
+	var k := 0
+	for a: Dictionary in p.get("animals", []):
+		var animal := Animal.new()
+		animal.setup(world, String(a["kind"]), a["area"], hash([p["id"], "animal", k]))
+		world.add_child(animal)
+		nodes.append(animal)
+		k += 1
 	var i := 0
 	for spec: Dictionary in p["npc_specs"]:
 		var npc := Npc.new()

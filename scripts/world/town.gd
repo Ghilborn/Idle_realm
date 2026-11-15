@@ -15,7 +15,7 @@ extends RefCounted
 ## Pure data: the WorldGenerator asks it what each cell is, WorldMap draws the buildings
 ## and props, and Main spawns the NPCs it lists.
 
-enum Kind { NONE, ROAD, PLAZA, YARD, BUILDING, CLEARING, GARDEN, FIELD, PROP, FLOOR }
+enum Kind { NONE, ROAD, PLAZA, YARD, BUILDING, CLEARING, GARDEN, FIELD, PROP, FLOOR, PASTURE }
 
 var bounds: Rect2i  # the town proper
 var clearing: Rect2i  # bounds plus an open margin around the town
@@ -25,6 +25,10 @@ var buildings: Array[Dictionary] = []
 var npc_specs: Array[Dictionary] = []
 var props: Array[Dictionary] = []  # {cell, kind}: well, stalls, fences, crops...
 var exits: Array[Dictionary] = []  # {cell, dir}: where main roads leave the town
+## Wings of L- and U-shaped houses, barns, farmhouses and stables: drawn like buildings
+## but solid (no inside) and not shops or homes. Same dictionary shape as `buildings`.
+var outbuildings: Array[Dictionary] = []
+var animals: Array[Dictionary] = []  # {kind: cow | sheep | horse | chicken, area: Rect2i}
 var town_name := "Home"
 
 var _kinds: Dictionary = {}  # Vector2i -> Kind
@@ -36,6 +40,7 @@ func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO,
 	_rng.seed = hash([world_seed, salt])
 	var lay: Dictionary = cfg.get("layout", {})
 	var radius := int(lay.get("radius", 26))
+	bounds_radius_hint = radius
 	var margin := int(cfg.get("clearing_margin", 8))
 	var arms := int(lay.get("arms", 4))
 	var main_w := int(lay.get("main_width", 3))
@@ -110,13 +115,21 @@ func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO,
 		if b.is_empty():
 			continue
 		made += 1
+		_add_wings(b, float(house_cfg.get("wing_chance", 0.0)))
 		for _r in _rng.randi_range(int(residents[0]), int(residents[1])):
 			_add_npc("resident", b, roles, names, _rng)
 
-	# 5. The town's extent; fields outside the houses along the roads.
+	# 5. The town's extent; a wall with gates round it (the home town), farmland outside:
+	#    pastures with animals, farmsteads, stables by a gate, and fields of crops.
 	bounds = Rect2i(Vector2i(-radius, -radius), Vector2i(radius * 2 + 1, radius * 2 + 1))
 	clearing = bounds.grow(margin)
-	_add_fields(int(lay.get("fields", 6)), radius, margin)
+	var walled := bool(cfg.get("walls", false))
+	if walled:
+		_add_walls(radius + 4)
+	var farm: Dictionary = cfg.get("farmland", {})
+	if not farm.is_empty():
+		_add_farmland(farm, radius + (6 if walled else 0), margin, roles, names)
+	_add_fields(int(lay.get("fields", 6)), radius + (8 if walled else -4), margin)
 
 	# Guards start at the square's corners, not on the hero's spawn cell.
 	var corners: Array[Vector2i] = [plaza.position + Vector2i(2, 2), plaza.end - Vector2i(3, 3),
@@ -127,7 +140,7 @@ func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO,
 	if place_at != Vector2i.ZERO:
 		_shift(place_at)
 	for spec in npc_specs:
-		spec["area"] = bounds
+		spec["area"] = clearing if spec["role"] == "farmer" else bounds  # farmers work the fields outside
 
 
 # --- Streets ----------------------------------------------------------------------------
@@ -317,6 +330,7 @@ func _build(rect: Rect2i, door: Vector2i, front: Vector2i, side: String, spec: D
 		"inside": door + (door - front),
 	}
 	buildings.append(b)
+	_furnish(b)
 	return b
 
 
@@ -350,12 +364,12 @@ func _garden(rect: Rect2i, back: Vector2i) -> void:
 
 
 ## Fields of crops just outside the houses, beside the roads.
-func _add_fields(count: int, radius: int, margin: int) -> void:
+func _add_fields(count: int, inner: int, margin: int) -> void:
 	for i in count * 3:
 		if count <= 0:
 			return
 		var ang := _rng.randf() * TAU
-		var dist := radius - 4 + _rng.randf() * (margin + 2)
+		var dist := inner + _rng.randf() * maxf(2.0, margin - (inner - bounds.end.x) - 2)
 		var size := Vector2i(_rng.randi_range(4, 7), _rng.randi_range(3, 5))
 		var c := Vector2i((Vector2.RIGHT.rotated(ang) * dist).round())
 		var rect := Rect2i(c - size / 2, size)
@@ -409,6 +423,12 @@ func _shift(origin: Vector2i) -> void:
 		p["cell"] = (p["cell"] as Vector2i) + origin
 	for e in exits:
 		e["cell"] = (e["cell"] as Vector2i) + origin
+	for ob in outbuildings:
+		ob["rect"] = Rect2i((ob["rect"] as Rect2i).position + origin, (ob["rect"] as Rect2i).size)
+		ob["door"] = (ob["door"] as Vector2i) + origin
+		ob["door_front"] = (ob["door_front"] as Vector2i) + origin
+	for a in animals:
+		a["area"] = Rect2i((a["area"] as Rect2i).position + origin, (a["area"] as Rect2i).size)
 	for spec in npc_specs:
 		spec["home"] = (spec["home"] as Vector2i) + origin
 		if spec.has("stay_in"):
@@ -455,11 +475,251 @@ func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, r
 	var interior: Rect2i = home.get("interior", Rect2i())
 	if bool(r.get("indoors", false)) and interior.has_area():
 		var inside: Vector2i = home["inside"]
-		var spot := Vector2i(clampi(inside.x + rng.randi_range(-1, 1), interior.position.x, interior.end.x - 1),
-			clampi(inside.y + rng.randi_range(-1, 1), interior.position.y, interior.end.y - 1))
-		if spot == inside:
-			spot = Vector2i(clampi(inside.x + 1, interior.position.x, interior.end.x - 1), clampi(inside.y + 1, interior.position.y, interior.end.y - 1))
+		# Somewhere on the free floor near the counter (not on the furniture).
+		var spot := inside
+		var choices: Array[Vector2i] = []
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				var c := inside + Vector2i(dx, dy)
+				if c != inside and interior.has_point(c) and int(_kinds.get(c, Kind.NONE)) == Kind.FLOOR:
+					choices.append(c)
+		if not choices.is_empty():
+			spot = choices[rng.randi_range(0, choices.size() - 1)]
 		spec["home"] = spot
 		spec["stay_in"] = interior
 		spec["wander"] = mini(int(spec["wander"]) if int(spec["wander"]) > 0 else 3, 3)
 	npc_specs.append(spec)
+
+
+# --- Interiors ---------------------------------------------------------------------
+
+## What stands inside each kind of building (placeholder furniture), most important first.
+const FURNITURE := {
+	"blacksmith": ["forge", "anvil", "tool_rack", "ingot_pile", "barrel", "grindstone"],
+	"bank": ["counter", "strongbox", "strongbox", "bookshelf", "chest"],
+	"general_store": ["counter", "shelf", "shelf", "crates", "barrel", "sacks"],
+	"provisioner": ["counter", "barrel", "sacks", "barrel", "table", "crates"],
+	"carpenter": ["workbench", "lumber", "tool_rack", "sawhorse", "barrel"],
+	"tailor": ["loom", "cloth_bolts", "table", "shelf", "spinning_wheel"],
+	"healer": ["bed", "bed", "table", "herbs", "cauldron"],
+	"warriors_guild": ["weapon_rack", "dummy", "armor_stand", "dummy", "table"],
+	"mages_guild": ["bookshelf", "bookshelf", "cauldron", "orb", "table"],
+	"rangers_guild": ["target", "bow_rack", "table", "barrel", "target"],
+	"house": ["bed", "table", "hearth", "chest"],
+}
+
+
+## Furniture along the back and side walls of a building's floor, keeping the doorway,
+## the spot just inside it and a way through clear. Pieces are blocking props.
+func _furnish(b: Dictionary) -> void:
+	var list: Array = FURNITURE.get(b["id"], [])
+	var interior: Rect2i = b["interior"]
+	if list.is_empty() or not interior.has_area():
+		return
+	var out := (b["door_front"] as Vector2i) - (b["door"] as Vector2i)  # towards the street
+	var across := Vector2i(absi(out.y), absi(out.x))
+	var inside: Vector2i = b["inside"]
+	var back: Array[Vector2i] = []
+	var sides: Array[Vector2i] = []
+	for y in range(interior.position.y, interior.end.y):
+		for x in range(interior.position.x, interior.end.x):
+			var c := Vector2i(x, y)
+			if not interior.has_point(c + out):
+				continue  # the front row stays clear
+			if maxi(absi(c.x - inside.x), absi(c.y - inside.y)) <= 1:
+				continue
+			if not interior.has_point(c - out):
+				back.append(c)
+			elif not interior.has_point(c + across) or not interior.has_point(c - across):
+				sides.append(c)
+	# Back wall first, from the middle outwards; then the side walls, back to front.
+	var mid := Vector2(interior.get_center())
+	back.sort_custom(func(a: Vector2i, c: Vector2i) -> bool: return Vector2(a).distance_to(mid) < Vector2(c).distance_to(mid))
+	sides.sort_custom(func(a: Vector2i, c: Vector2i) -> bool: return a.x * out.x + a.y * out.y < c.x * out.x + c.y * out.y)
+	var spots := back + sides
+	# Small rooms keep most of their floor free.
+	var most := mini(list.size(), maxi(1, interior.get_area() / 3))
+	for i in mini(most, spots.size()):
+		_add_prop(spots[i], String(list[i]), true)
+
+
+## How far from the centre buildings may reach (set by _init; keeps wings in town).
+var bounds_radius_hint := 30.0
+
+
+## Wings for L- and U-shaped houses: smaller solid blocks against a side wall, flush with
+## the back. One wing makes an L, two a U.
+func _add_wings(b: Dictionary, chance: float) -> void:
+	if _rng.randf() >= chance:
+		return
+	var rect: Rect2i = b["rect"]
+	var out := (b["door_front"] as Vector2i) - (b["door"] as Vector2i)
+	var count := 2 if _rng.randf() < 0.35 else 1
+	var sides := [-1, 1]
+	_shuffle(sides)
+	for s: int in sides.slice(0, count):
+		var reach := _rng.randi_range(3, 4)  # how far the wing sticks out sideways
+		var w: Rect2i
+		if out.y != 0:
+			var depth := maxi(3, rect.size.y - _rng.randi_range(1, 2))
+			var x0 := rect.end.x if s > 0 else rect.position.x - reach
+			var y0 := rect.position.y if out.y > 0 else rect.end.y - depth
+			w = Rect2i(x0, y0, reach, depth)
+		else:
+			var depth := maxi(3, rect.size.x - _rng.randi_range(1, 2))
+			var y0 := rect.end.y if s > 0 else rect.position.y - reach
+			var x0 := rect.position.x if out.x > 0 else rect.end.x - depth
+			w = Rect2i(x0, y0, depth, reach)
+		var ok := true
+		for y in range(w.position.y - 1, w.end.y + 1):
+			for x in range(w.position.x - 1, w.end.x + 1):
+				var c := Vector2i(x, y)
+				var k := int(_kinds.get(c, Kind.NONE))
+				if w.has_point(c):
+					if k != Kind.NONE and k != Kind.GARDEN:
+						ok = false
+				elif not rect.has_point(c) and k != Kind.NONE and k != Kind.GARDEN and k != Kind.YARD:
+					ok = false
+		if not ok or maxi(maxi(absi(w.position.x), absi(w.end.x)), maxi(absi(w.position.y), absi(w.end.y))) > int(bounds_radius_hint):
+			continue
+		outbuildings.append(_solid_building(w, {"id": "wing", "name": "", "walls": b["walls"], "roof": b["roof"],
+			"stories": 1, "roof_style": "gable", "chimney": false}, "-y"))
+
+
+## A building with no inside (wings, barns, farmhouses, stables). Its door faces `side`.
+func _solid_building(rect: Rect2i, spec: Dictionary, side: String) -> Dictionary:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			_kinds[Vector2i(x, y)] = Kind.BUILDING
+	var door := Vector2i(rect.position.x + rect.size.x / 2, rect.end.y - 1)
+	var front := door + Vector2i(0, 1)
+	if side == "+x":
+		door = Vector2i(rect.end.x - 1, rect.position.y + rect.size.y / 2)
+		front = door + Vector2i(1, 0)
+	elif side == "-y":
+		door = Vector2i(rect.position.x + rect.size.x / 2, rect.position.y)
+		front = door - Vector2i(0, 1)
+	return {
+		"id": spec.get("id", "barn"), "name": spec.get("name", ""), "rect": rect, "door": door,
+		"door_front": front, "door_side": side, "walls": spec.get("walls", "wood"), "roof": spec.get("roof", "thatch"),
+		"stories": int(spec.get("stories", 1)), "sign": spec.get("sign", ""),
+		"roof_style": spec.get("roof_style", "gable"), "chimney": bool(spec.get("chimney", false)),
+		"awning": false, "tower": false,
+	}
+
+
+# --- Town walls ----------------------------------------------------------------------
+
+## A square stone wall `r` tiles out from the square, a tower every few tiles and at the
+## corners, and a gatehouse wherever a main road passes through.
+func _add_walls(r: int) -> void:
+	var ring: Array[Vector2i] = []
+	for i in range(-r, r + 1):
+		ring.append_array([Vector2i(i, -r), Vector2i(i, r)])
+		if i != -r and i != r:
+			ring.append_array([Vector2i(-r, i), Vector2i(r, i)])
+	var gates: Dictionary = {}
+	for c in ring:
+		if int(_kinds.get(c, Kind.NONE)) == Kind.ROAD:
+			gates[c] = true
+	for c in ring:
+		var axis := "x" if absi(c.y) == r else "y"  # the direction the wall runs
+		if gates.has(c):
+			props.append({"cell": c, "kind": "gate_" + axis})
+			continue
+		var next_to_gate := false
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if gates.has(c + d):
+				next_to_gate = true
+		var corner := absi(c.x) == r and absi(c.y) == r
+		var along := c.x if axis == "x" else c.y
+		var kind := "wall_" + axis
+		if corner or next_to_gate:
+			kind = "tower"
+		elif posmod(along, 10) == 0:
+			kind = "wall_tower"
+		_kinds[c] = Kind.PROP
+		props.append({"cell": c, "kind": kind})
+
+
+# --- Farmland --------------------------------------------------------------------------
+
+## Pastures with animals (and a farmstead beside each), stables by a gate, outside the
+## walls. `inner`: how far out from the centre farmland starts.
+func _add_farmland(cfg: Dictionary, inner: int, margin: int, roles: Dictionary, names: Array) -> void:
+	var outer := float(bounds.end.x + margin - 3)
+	# Stables just outside a gate, beside the road, with a paddock of horses.
+	var tries := 0
+	var made := 0
+	while made < int(cfg.get("stables", 0)) and tries < 60 and not exits.is_empty():
+		tries += 1
+		var e: Dictionary = exits[_rng.randi_range(0, exits.size() - 1)]
+		var d: Vector2i = e["dir"]
+		var across := Vector2i(absi(d.y), absi(d.x))
+		var s := 1 if _rng.randf() < 0.5 else -1
+		var base := d * (inner + 2 + _rng.randi_range(0, 4)) + across * s * 4
+		var size := Vector2i(6, 4) if d.x == 0 else Vector2i(4, 6)
+		var rect := Rect2i(base, size)
+		if s < 0:
+			rect.position -= Vector2i(size.x, 0) if across.x != 0 else Vector2i(0, size.y)
+		var paddock := Rect2i(Vector2i.ZERO, size + Vector2i(1, 1))
+		if s < 0:
+			paddock.position = rect.position - (Vector2i(paddock.size.x, 0) if across.x != 0 else Vector2i(0, paddock.size.y))
+		else:
+			paddock.position = rect.position + (Vector2i(size.x, 0) if across.x != 0 else Vector2i(0, size.y))
+		if not _free(rect.grow(1)) or not _free(paddock.grow(1)):
+			continue
+		outbuildings.append(_solid_building(rect, {"id": "stables", "name": "Stables", "walls": "wood", "roof": "thatch", "roof_style": "gable"}, "+y"))
+		_pasture(paddock, "horse", _rng.randi_range(2, 3))
+		made += 1
+	# Farms: a fenced pasture with cattle or sheep, a farmhouse and a barn beside it.
+	var farms := 0
+	var attempts := 0
+	while farms < int(cfg.get("farms", 0)) and attempts < 120:
+		attempts += 1
+		var ang := _rng.randf() * TAU
+		var dist := inner + 6 + _rng.randf() * maxf(1.0, outer - inner - 14)
+		var size := Vector2i(_rng.randi_range(7, 10), _rng.randi_range(5, 8))
+		var c := Vector2i((Vector2.RIGHT.rotated(ang) * dist).round())
+		var pasture := Rect2i(c - size / 2, size)
+		var house := Rect2i(Vector2i(pasture.position.x, pasture.end.y + 2), Vector2i(5, 4))
+		var barn := Rect2i(Vector2i(pasture.position.x + 7, pasture.end.y + 2), Vector2i(6, 5))
+		if not _free(pasture.grow(1)) or not _free(house.grow(1)) or not _free(barn.grow(1)):
+			continue
+		_pasture(pasture, "cow" if _rng.randf() < 0.55 else "sheep", _rng.randi_range(3, 6))
+		outbuildings.append(_solid_building(house, {"id": "farmhouse", "name": "", "walls": "plaster", "roof": "thatch", "roof_style": "gable", "chimney": true}, "+y"))
+		outbuildings.append(_solid_building(barn, {"id": "barn", "name": "", "walls": "wood", "roof": "red", "roof_style": "gable"}, "+y"))
+		# A few hens scratching about in the farmyard.
+		var yard := Rect2i(Vector2i(house.end.x, house.position.y), Vector2i(2, house.size.y))
+		if _free(yard):
+			for i in 3:
+				animals.append({"kind": "chicken", "area": yard})
+		if roles.has("farmer"):
+			_add_npc("farmer", {"name": "Farm", "door_front": house.position + Vector2i(2, house.size.y)}, roles, names, _rng)
+		farms += 1
+
+
+## True if every cell of `rect` is unclaimed land inside the clearing.
+func _free(rect: Rect2i) -> bool:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var c := Vector2i(x, y)
+			if int(_kinds.get(c, Kind.NONE)) != Kind.NONE or not clearing.grow(-1).has_point(c):
+				return false
+	return true
+
+
+## A fenced pasture (a gap in the fence for a gate) with `count` animals of `kind`.
+func _pasture(rect: Rect2i, kind: String, count: int) -> void:
+	var gate := Vector2i(rect.position.x + rect.size.x / 2, rect.end.y - 1)
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var c := Vector2i(x, y)
+			var edge := x == rect.position.x or x == rect.end.x - 1 or y == rect.position.y or y == rect.end.y - 1
+			if edge and c != gate:
+				_kinds[c] = Kind.PROP
+				props.append({"cell": c, "kind": "fence"})
+			else:
+				_kinds[c] = Kind.PASTURE
+	for i in count:
+		animals.append({"kind": kind, "area": rect.grow(-1)})

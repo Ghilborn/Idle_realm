@@ -363,6 +363,8 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 	house["count"] = rng.randi_range(4, 7)
 	cfg["house"] = house
 	cfg["clearing_margin"] = 4
+	cfg["walls"] = false  # villages are open; only the home town is walled
+	cfg.erase("farmland")
 	cfg["guards"] = 1
 	var shop_ids: Array = spec.get("shops", []).duplicate()
 	var n: Array = spec.get("shop_count", [2, 3])
@@ -377,6 +379,8 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 	p["rect"] = town.clearing
 	p["radius"] = town.clearing.size.x / 2
 	p["buildings"] = town.buildings
+	p["outbuildings"] = town.outbuildings
+	p["animals"] = town.animals
 	p["npc_specs"] = town.npc_specs
 	p["props"].append_array(town.props)
 	p["safe"] = true

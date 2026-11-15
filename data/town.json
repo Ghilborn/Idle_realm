@@ -1,7 +1,10 @@
 {
 	"_comment": "Starting town (and, scaled down, villages). Laid out like a medieval market town: main roads meet at a market square with a well and stalls; lanes branch off them; buildings stand on plots fronting the streets with gardens behind; fields lie outside. layout: radius (tiles from the square to the edge of the houses), arms (main roads, 2-4), main_width / lane_width, square_half (half-size of the square), fields (crop fields outside), edge_buildings (placed out toward the edge on a main road; the rest go nearest the square). Sizes are footprints in tiles [x, y]. walls: stone | plaster | wood. roofs: red | slate | blue | thatch. Story heights: 1 or 2. roof_style: gable | hip | jetty (upper floor overhangs) | flat (battlements) | spire; tower adds a corner tower; awning a cloth awning over the door; chimney a chimney. Buildings have walls round the edge and a walkable floor inside.",
-	"layout": { "radius": 38, "arms": 4, "main_width": 3, "lane_width": 2, "square_half": 7, "fields": 8, "edge_buildings": ["blacksmith", "carpenter"] },
-	"clearing_margin": 8,
+	"layout": { "radius": 38, "arms": 4, "main_width": 3, "lane_width": 2, "square_half": 7, "fields": 12, "edge_buildings": ["blacksmith", "carpenter"] },
+	"clearing_margin": 30,
+	"_walls": "A stone wall with towers and gatehouses round the home town (villages have none). farmland: fenced pastures with cattle or sheep, each with a farmhouse and barn, and stables with horses by a gate, all outside the walls.",
+	"walls": true,
+	"farmland": { "farms": 5, "stables": 1 },
 
 	"buildings": [
 		{ "id": "bank", "name": "Bank", "size": [8, 7], "walls": "stone", "roof": "slate", "stories": 2, "roof_style": "hip", "tower": true, "chimney": false, "sign": "coin", "npcs": ["banker", "banker"] },
@@ -18,6 +21,7 @@
 
 	"house": {
 		"count": 16,
+		"wing_chance": 0.45,
 		"sizes": [[5, 5], [5, 6], [6, 5], [6, 6], [4, 5]],
 		"walls": ["plaster", "wood", "plaster", "stone"],
 		"roofs": ["thatch", "red", "slate", "thatch"],
@@ -41,6 +45,7 @@
 		"guard": { "title": "Guard", "body": ["steel_armor", "male_head3"], "weapon": "greatsword", "wander": "town" },
 		"hermit": { "title": "Hermit", "body": ["clothes", "male_head3"], "weapon": "staff", "wander": 4 },
 		"woodcutter": { "title": "Woodcutter", "body": ["leather_armor", "male_head1"], "weapon": "", "wander": 5 },
+		"farmer": { "title": "Farmer", "body": ["clothes", "male_head1"], "weapon": "", "wander": 6 },
 		"herbalist": { "title": "Herbalist", "body": ["clothes", "male_head2"], "weapon": "", "wander": 5 },
 		"resident": { "title": "", "body": ["clothes", "male_head1"], "body_options": [["clothes", "male_head1"], ["clothes", "male_head2"], ["leather_armor", "male_head1"]], "weapon": "", "wander": "town" }
 	},

@@ -1,0 +1,106 @@
+class_name Animal
+extends Node2D
+## A farm animal (cow, sheep, horse, chicken) ambling about its pasture or yard: drawn in
+## code as a placeholder until there's proper art. Walks in straight lines to random
+## spots in its area (pastures are open and fenced), grazes, and Y-sorts with everything.
+
+const SPEED := {"cow": 9.0, "sheep": 10.0, "horse": 14.0, "chicken": 16.0}  # pixels per second
+
+var kind := "cow"
+var area: Rect2i
+var _world: WorldMap
+var _rng := RandomNumberGenerator.new()
+var _target := Vector2.ZERO
+var _wait := 0.0
+var _facing := 1.0
+var _t := 0.0
+var _coat := Color.WHITE
+
+
+func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int) -> void:
+	_world = world
+	kind = animal_kind
+	area = pasture
+	_rng.seed = rng_seed
+	material = WorldMap.see_through
+	position = _random_spot()
+	_target = position
+	_wait = _rng.randf_range(0.0, 6.0)
+	_coat = {
+		"cow": [Color("f0ece4"), Color("6a4630"), Color("2a2420")][_rng.randi_range(0, 2)],
+		"sheep": Color("e8e2d2"),
+		"horse": [Color("6a4026"), Color("3a2a1e"), Color("a07a4a"), Color("d8d0c0")][_rng.randi_range(0, 3)],
+		"chicken": [Color("f4efe4"), Color("b8743a")][_rng.randi_range(0, 1)],
+	}.get(kind, Color.WHITE)
+	name = "Animal_%s_%d" % [kind, rng_seed]
+
+
+func _random_spot() -> Vector2:
+	var c := Vector2i(_rng.randi_range(area.position.x, area.end.x - 1), _rng.randi_range(area.position.y, area.end.y - 1))
+	return _world.map_to_local(c) + Vector2(_rng.randf_range(-10, 10), _rng.randf_range(-5, 5))
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _wait > 0.0:
+		_wait -= delta  # grazing
+		if int(_t * 2.0) % 2 == 0:
+			queue_redraw()
+		return
+	var to := _target - position
+	var step := float(SPEED.get(kind, 10.0)) * Walker.PACE * delta
+	if to.length() <= step:
+		position = _target
+		_wait = _rng.randf_range(3.0, 12.0) if kind != "chicken" else _rng.randf_range(0.5, 3.0)
+		_target = _random_spot()
+	else:
+		position += to.normalized() * step
+		if absf(to.x) > 1.0:
+			_facing = signf(to.x)
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_colored_polygon(_ellipse(Vector2(0, 2), 16 if kind != "chicken" else 6, 6 if kind != "chicken" else 3), Color(0, 0, 0, 0.22))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_facing, 1.0))
+	var grazing := _wait > 0.0
+	var step := sin(_t * 9.0) * (0.0 if grazing else 2.0)
+	match kind:
+		"cow", "horse":
+			var tall := 1.25 if kind == "horse" else 1.0
+			var leg := Color(_coat).darkened(0.35)
+			for x in [-9.0, -5.0, 6.0, 10.0]:
+				draw_line(Vector2(x, -12 * tall), Vector2(x + (step if int(x) % 2 == 0 else -step), 0), leg, 2.5)
+			draw_colored_polygon(_ellipse(Vector2(0, -15 * tall), 14, 7), _coat)
+			if kind == "cow" and _coat == Color("f0ece4"):
+				draw_circle(Vector2(-4, -16), 3.5, Color("2a2420"))
+				draw_circle(Vector2(5, -14), 2.5, Color("2a2420"))
+			var head := Vector2(15, -8 * tall) if grazing else Vector2(15, -20 * tall)
+			draw_line(Vector2(10, -16 * tall), head, _coat, 5.0)
+			draw_colored_polygon(_ellipse(head, 4.5, 3.5), Color(_coat).darkened(0.1))
+			if kind == "horse":
+				draw_line(Vector2(9, -21 * tall), Vector2(13, -24 * tall), Color("1e1610"), 2.0)  # mane
+				draw_line(Vector2(-14, -16 * tall), Vector2(-17, -6 * tall), Color("1e1610"), 2.0)  # tail
+			else:
+				draw_line(Vector2(head.x - 1, head.y - 3), Vector2(head.x - 3, head.y - 6), Color("d8d0b8"), 1.5)  # horn
+		"sheep":
+			for x in [-6.0, -3.0, 4.0, 7.0]:
+				draw_line(Vector2(x, -7), Vector2(x, 0), Color("2a2420"), 2.0)
+			for p in [Vector2(-5, -11), Vector2(0, -13), Vector2(5, -11), Vector2(-2, -9), Vector2(3, -9)]:
+				draw_circle(p, 5.0, _coat)
+			draw_colored_polygon(_ellipse(Vector2(10, -6 if grazing else -12), 3.0, 2.5), Color("2a2420"))
+		"chicken":
+			var bob := 2.0 if grazing and int(_t * 3.0) % 2 == 0 else 0.0
+			draw_colored_polygon(_ellipse(Vector2(0, -5), 4.5, 3.5), _coat)
+			draw_circle(Vector2(4, -8 + bob), 2.2, _coat)
+			draw_circle(Vector2(4, -10 + bob), 1.0, Color("c83a2a"))
+			draw_line(Vector2(6, -8 + bob), Vector2(7.5, -7.5 + bob), Color("e0a030"), 1.5)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _ellipse(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 14:
+		var a := TAU * i / 14.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	return pts

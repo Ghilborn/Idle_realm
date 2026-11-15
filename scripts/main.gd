@@ -238,6 +238,10 @@ func _start_cell() -> Vector2i:
 						if generator.is_walkable(c + Vector2i(0, d)):
 							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])
 							return c + Vector2i(0, d)
+	for ob: Dictionary in generator.town.outbuildings:
+		if ob["id"] == want:
+			print("Idle Realm: starting by the %s" % want)
+			return ob["door_front"]
 	if generator.town.building_named(want).has("inside"):
 		print("Idle Realm: starting inside the %s" % want)
 		return generator.town.building_named(want)["inside"]

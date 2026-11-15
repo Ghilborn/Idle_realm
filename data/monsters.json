@@ -1,6 +1,6 @@
 {
 	"_comment": "Monsters. Each biome lists which kinds spawn there (weight = how common). 'density' = average monsters per 16x16 chunk. Looks: body lists sprite layers. Creatures have their own single sheet with the weapon built in (tools/blender/render_monsters.py); people reuse the hero layers with a tint. skill = weapon skill and Defense (percent). aggro = tiles at which it notices the hero (0 = never starts a fight). Loot: gold range plus chance-weighted items.",
-	"density": { "grassland": 0.5, "forest": 0.8, "hills": 0.8, "swamp": 1.0, "deadwood": 1.3, "peaks": 1.3 },
+	"density": { "grassland": 0.25, "forest": 0.4, "hills": 0.4, "swamp": 0.5, "deadwood": 0.65, "peaks": 0.65 },
 	"biomes": {
 		"grassland": { "brigand": 4, "cutpurse": 3 },
 		"forest": { "brigand": 2, "goblin": 4, "goblin_shaman": 1 },

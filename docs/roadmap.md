@@ -155,4 +155,13 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] HUD: labelled Health / Stamina / Mana; skill percentages and total; Bag details panel under the paperdoll, also for banked items.
 - [x] Buildings: 2.8x taller storeys, bigger footprints, walkable interiors with shopkeepers inside, cut away when the hero walks in; gable, hipped, jettied, flat (battlements) and spire roofs, towers, chimneys, awnings.
 - [ ] Garden crops and fences behind a building can draw over its back wall when it is cut away.
-- [ ] Furniture inside shops (counters, anvils, shelves).
+- [x] Furniture inside every shop and house (placeholders drawn in code).
+
+## Milestone 13d — A proper town
+
+- [x] Furnished interiors: forge, anvil and tool rack at the smithy; counters and strongboxes at the bank; shelves, crates and sacks in the shops; workbench and lumber at the carpenter's; loom and cloth at the tailor's; beds and a cauldron at the healer's; weapon racks, dummies, bookshelves and targets in the guilds; beds, tables and hearths in houses.
+- [x] L- and U-shaped houses (wings on one or both sides).
+- [x] A stone town wall with towers and gatehouses where the main roads leave.
+- [x] Farmland outside the walls: fenced pastures with cattle or sheep, farmhouses and barns, chickens, stables with horses by a gate, fields of crops, farmers.
+- [x] Half as many monsters in the wilds.
+- [ ] Real art for furniture, walls, gates and animals (all placeholders).

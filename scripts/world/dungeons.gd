@@ -20,6 +20,10 @@ var _gen_ref: WeakRef
 var _levels: Dictionary = {}  # [region, level] -> layout Dictionary
 ## Chests that have been opened (shared by everyone): cell -> true.
 var opened: Dictionary = {}
+## One-time bosses (dungeon bosses, camp captains) that have been beaten: slot id -> true.
+var defeated_bosses: Dictionary = {}
+## Dungeons whose boss is dead: location region -> true (unlocks the boss chest).
+var boss_defeated: Dictionary = {}
 
 static var _data: Dictionary = {}
 

@@ -1,0 +1,16 @@
+{
+	"_comment": "Town shops. Each shop buys some categories of goods and sells some items. Merchants pay 'rate' x value; selling to the right specialist pays better than the General Store. Prices change with personality (Haggler, Charming, Gruff, Generous) and the Appraisal skill. Categories: ore, wood, supplies, metal_gear, wood_gear, cloth_gear, leather_gear, any.",
+	"buy_markup": 1.0,
+	"appraisal_bonus": 0.5,
+	"relations_effect": 0.1,
+	"shops": {
+		"blacksmith": { "buys": ["ore", "metal_gear"], "rate": 0.55, "sells": ["dagger:iron_ore", "shortsword:iron_ore", "longsword:iron_ore", "greatsword:iron_ore", "steel_armor:iron_ore"] },
+		"carpenter": { "buys": ["wood", "wood_gear"], "rate": 0.55, "sells": ["staff:logs", "greatstaff:oak_logs", "longbow:logs"] },
+		"tailor": { "buys": ["cloth_gear", "leather_gear"], "rate": 0.55, "sells": ["cloth_armor:cloth", "leather_armor:leather", "cloth", "leather"] },
+		"general_store": { "buys": ["any"], "rate": 0.4, "sells": ["bandage", "cloth", "leather"] },
+		"provisioner": { "buys": ["supplies"], "rate": 0.5, "sells": ["bandage"] },
+		"healer": { "buys": [], "rate": 0.0, "sells": ["bandage"], "heal_cost_per_hp": 0.5 }
+	},
+	"bandage_target": 15,
+	"spend_fraction": 0.35
+}

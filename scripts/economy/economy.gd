@@ -1,0 +1,224 @@
+class_name Economy
+extends RefCounted
+## Town trade (data/shops.json): prices, what the hero sells or keeps, upgrades worth
+## buying, and what happens at each shop on a town run. Personality matters: Haggler,
+## Charming, Gruff and Generous change prices; Hoarder banks instead of selling;
+## Thrifty/Spendthrift change how much the hero is willing to spend.
+
+const DATA_PATH := "res://data/shops.json"
+## The order a town run visits buildings in.
+const ROUTE: Array[String] = ["blacksmith", "carpenter", "tailor", "general_store", "provisioner", "healer", "bank"]
+
+static var _data: Dictionary = {}
+
+
+static func data() -> Dictionary:
+	if _data.is_empty():
+		_data = GameData.load_json(DATA_PATH)
+	return _data
+
+
+static func shop(id: String) -> Dictionary:
+	return (data().get("shops", {}) as Dictionary).get(id, {})
+
+
+static func _relations(hero: Hero) -> float:
+	return hero.personality.k("npc_relations") * float(data().get("relations_effect", 0.1))
+
+
+## What a shop charges the hero for an item.
+static func buy_price(hero: Hero, id: String) -> int:
+	var v := float(Inventory.item_def(id)["value"]) * float(data().get("buy_markup", 1.0))
+	return maxi(1, roundi(v * hero.personality.k("price_buy") * (1.0 - _relations(hero))))
+
+
+## What a shop pays the hero for an item (0 if it doesn't buy that kind of thing).
+static func sell_price(hero: Hero, shop_id: String, id: String) -> int:
+	var s := shop(shop_id)
+	if not shop_buys(shop_id, id):
+		return 0
+	var v := float(Inventory.item_def(id)["value"]) * float(s.get("rate", 0.4))
+	v *= hero.personality.k("price_sell") * (1.0 + _relations(hero))
+	v *= 1.0 + float(data().get("appraisal_bonus", 0.5)) * hero.skills.value("appraisal") / 100.0
+	return maxi(1, roundi(v))
+
+
+static func shop_buys(shop_id: String, id: String) -> bool:
+	var buys: Array = shop(shop_id).get("buys", [])
+	return buys.has("any") or buys.has(Inventory.category(id))
+
+
+## How many of each bag item the hero wants to sell (the rest is kept: equipped gear,
+## bandages, crafting materials, and a share for the bank depending on personality).
+static func for_sale(hero: Hero) -> Dictionary:
+	var out := {}
+	var p := hero.personality
+	var sell_frac := clampf(p.k("sell_willingness") * (1.0 - p.k("bank_share")) + 0.25, 0.1, 1.0)
+	var keep_for_crafting := Crafting.materials_wanted(hero)
+	for id: String in hero.bag.items:
+		if id == "bandage":
+			continue
+		var n := int(hero.bag.items[id])
+		n -= mini(n, int(keep_for_crafting.get(id, 0)))
+		if Gear.is_gear(id):
+			out[id] = n  # spare gear always goes
+		else:
+			out[id] = int(floor(n * sell_frac))
+	return out
+
+
+## The best affordable upgrade a shop sells, or "".
+static func best_upgrade(hero: Hero, shop_id: String) -> String:
+	var budget := spend_budget(hero)
+	var best := ""
+	var best_gain := 0.1  # must be at least 10% better
+	for id: String in shop(shop_id).get("sells", []):
+		if not Gear.is_gear(id):
+			continue
+		var price := buy_price(hero, id)
+		if price > budget:
+			continue
+		var gain := upgrade_gain(hero, id)
+		if gain > best_gain:
+			best_gain = gain
+			best = id
+	return best
+
+
+## How much better (fraction) a piece of gear is than what's equipped in its slot.
+static func upgrade_gain(hero: Hero, id: String) -> float:
+	var g := Gear.parse(id)
+	if g.is_empty():
+		return 0.0
+	var reference := Combat.monster_fighter("goblin")
+	if g["slot"] == "weapon":
+		var now := Combat.dps(hero.fighter(true), reference)
+		var then := Combat.dps(hero.fighter(true, id), reference)
+		return then / maxf(0.01, now) - 1.0
+	var now_armor := hero.armor_value()
+	var new_armor := hero.armor_value() - Gear.armor_value(String(hero.equipment.get("armor", ""))) + Gear.armor_value(id)
+	return (new_armor - now_armor) / maxf(1.0, now_armor)
+
+
+## Gold the hero is willing to spend right now (carried plus banked).
+static func spend_budget(hero: Hero) -> int:
+	var frac := clampf(float(data().get("spend_fraction", 0.35)) * hero.personality.k("spend_willingness"), 0.05, 0.9)
+	return int((hero.gold + hero.bank_gold) * frac)
+
+
+static func pay(hero: Hero, amount: int) -> bool:
+	if hero.gold + hero.bank_gold < amount:
+		return false
+	var from_pocket := mini(hero.gold, amount)
+	hero.gold -= from_pocket
+	hero.bank_gold -= amount - from_pocket
+	return true
+
+
+## Which buildings are worth visiting on a town run right now, in route order.
+static func plan_stops(hero: Hero) -> Array[String]:
+	var stops: Array[String] = []
+	var sale := for_sale(hero)
+	var crafts := Crafting.stations_with_work(hero)
+	for b in ROUTE:
+		var go := false
+		if crafts.has(b):
+			go = true
+		if b == "bank":
+			go = hero.bag.count() > hero.bag.items.get("bandage", 0) or hero.gold > 100
+		elif b == "healer":
+			go = hero.health_fraction() < 0.7 and hero.gold + hero.bank_gold > 10
+		else:
+			for id: String in sale:
+				if int(sale[id]) > 0 and shop_buys(b, id) and _best_buyer(hero, id) == b:
+					go = true
+					break
+			if not go and best_upgrade(hero, b) != "":
+				go = true
+			if not go and _needs_bandages(hero) and (shop(b).get("sells", []) as Array).has("bandage") and b == _bandage_shop(hero):
+				go = true
+		if go:
+			stops.append(b)
+	return stops
+
+
+static func _needs_bandages(hero: Hero) -> bool:
+	return int(hero.bag.items.get("bandage", 0)) < int(data().get("bandage_target", 15)) / 2
+
+
+static func _bandage_shop(hero: Hero) -> String:
+	for b in ["provisioner", "healer", "general_store"]:
+		if not hero.world().generator.town.building_named(b).is_empty():
+			return b
+	return "general_store"
+
+
+## The shop that pays most for an item.
+static func _best_buyer(hero: Hero, id: String) -> String:
+	var best := ""
+	var best_price := 0
+	for b in ROUTE:
+		var p := sell_price(hero, b, id)
+		if p > best_price:
+			best_price = p
+			best = b
+	return best
+
+
+## Everything the hero does at one building of a town run. Returns a short summary.
+static func do_stop(hero: Hero, building: String) -> String:
+	var notes: Array[String] = []
+	if building == "bank":
+		var bandages := hero.bag.remove("bandage", 9999)
+		var moved := hero.bag.move_all_to(hero.bank)
+		hero.bag.add("bandage", bandages)
+		hero.bank_gold += hero.gold
+		hero.gold = 0
+		if moved > 0:
+			hero.stats["deposits"] += 1
+			notes.append("banked %d items" % moved)
+		return ", ".join(notes)
+	if building == "healer" and hero.health_fraction() < 0.99:
+		var missing := hero.max_hp - hero.hp
+		var cost := roundi(missing * float(shop("healer").get("heal_cost_per_hp", 0.5)))
+		if pay(hero, cost):
+			hero.hp = hero.max_hp
+			notes.append("healed for %d gold" % cost)
+	# Sell what this shop pays best for.
+	var sale := for_sale(hero)
+	var earned := 0
+	var sold := 0
+	for id: String in sale:
+		var n := int(sale[id])
+		if n <= 0 or _best_buyer(hero, id) != building:
+			continue
+		var price := sell_price(hero, building, id)
+		hero.bag.remove(id, n)
+		earned += price * n
+		sold += n
+		hero.skills.use("appraisal", 2.0 * n, hero.rng())
+	if sold > 0:
+		hero.gold += earned
+		hero.stats["items_sold"] = int(hero.stats.get("items_sold", 0)) + sold
+		notes.append("sold %d items for %d gold" % [sold, earned])
+	# Buy an upgrade if one is worth it.
+	var up := best_upgrade(hero, building)
+	if up != "" and pay(hero, buy_price(hero, up)):
+		hero.bag.add(up)
+		hero.equip(up)
+		notes.append("bought a %s" % Gear.name_of(up))
+	# Restock bandages.
+	if (shop(building).get("sells", []) as Array).has("bandage") and _needs_bandages(hero):
+		var want := int(data().get("bandage_target", 15)) - int(hero.bag.items.get("bandage", 0))
+		var cost := buy_price(hero, "bandage")
+		var n := mini(want, (hero.gold + hero.bank_gold) / maxi(1, cost))
+		if n > 0 and pay(hero, n * cost):
+			hero.bag.add("bandage", n)
+			notes.append("bought %d bandages" % n)
+	# Broke? Begging is always an option at the General Store.
+	if building == "general_store" and hero.gold + hero.bank_gold < 10:
+		var coins := hero.rng().randi_range(1, 3 + int(hero.skills.value("begging") / 10.0))
+		hero.gold += coins
+		hero.skills.use("begging", 10.0, hero.rng())
+		hero.say("beg", {"gold": coins})
+	return ", ".join(notes)

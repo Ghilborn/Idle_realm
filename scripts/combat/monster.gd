@@ -22,6 +22,8 @@ var max_hp := 1.0
 var mode: Mode = Mode.IDLE
 var hero: Hero
 var power := 1.0  # strength multiplier (deeper dungeon levels)
+var is_boss := false  # one-time boss: only fights in a boss battle the player watches
+var boss_region := Vector2i(-99999, 0)
 
 var _attack_left := 0.0
 var _repath_left := 0.0
@@ -83,6 +85,12 @@ func step(delta: float) -> void:
 
 func _think(delta: float) -> void:
 	var can_hunt := hero != null and hero.can_be_attacked() and not _world.generator.is_safe(hero.cell)
+	if is_boss:
+		# A boss waits in its lair and only fights in a boss battle the player is watching.
+		can_hunt = can_hunt and hero.is_boss_battle_with(self)
+		if can_hunt and mode == Mode.IDLE:
+			mode = Mode.CHASE
+			_repath_left = 0.0
 	var dist := _chebyshev(cell, hero.cell) if hero != null else 9999
 	var leash := int(Combat.data().get("monster_leash", 16))
 	match mode:

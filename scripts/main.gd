@@ -75,6 +75,11 @@ func _ready() -> void:
 	hud.direction_priority_changed.connect(hero.set_direction_priority)
 	hud.priority_changed.connect(hero.set_priority)
 	hero.plan_changed.connect(_on_plan_changed)
+	hero.boss_event_started.connect(_on_boss_event_started)
+	hero.boss_event_resolved.connect(_on_boss_event_resolved)
+	hud.watch_boss_pressed.connect(_commence_boss)
+	# Boss battles pause the world; Main and the HUD keep running to show the banner.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	hero.stats_changed.connect(func() -> void: _stats_dirty = true)
 	hero.adventure_log.entry_added.connect(hud.add_log_entry)
 	hero.skills.skill_gained.connect(func(id: String, amount: float, value: float) -> void:
@@ -83,6 +88,8 @@ func _ready() -> void:
 	for entry in hero.adventure_log.entries:  # lines written before the HUD existed
 		hud.add_log_entry(entry)
 	_refresh_panels()
+	if _user_arg("demo") == "boss":
+		call_deferred("_demo_boss")
 	get_viewport().size_changed.connect(_frame_camera)
 
 	# The hero knows their home town from the start.
@@ -100,6 +107,8 @@ func _ready() -> void:
 	add_child(spawner)
 	spawner.setup(world, hero)
 	hero.spawner = spawner
+	for n: Node in [world, spawner, pois]:
+		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 
 	world.update_around(hero.cell)
 	world.reveal_rect(generator.town.clearing)
@@ -121,6 +130,7 @@ func _ready() -> void:
 ##   --start=quarry        start the hero at the nearest quarry
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 ##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb
+##   --demo=boss           start a boss event at once (to see the banner)
 func _user_arg(key: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--%s=" % key):
@@ -230,6 +240,7 @@ var _panel_refresh := 0.0
 
 
 func _process(delta: float) -> void:
+	_boss_tick()
 	# Underground is dark.
 	if darkness and hero:
 		var want := Color(0.5, 0.47, 0.58) if hero.in_dungeon() else Color.WHITE
@@ -250,7 +261,7 @@ var _stats_dirty := true
 
 func _refresh_panels() -> void:
 	hud.show_skills(hero.skills)
-	hud.show_bag(hero.bag, hero.bank)
+	hud.show_bag(hero.bag, hero.bank, hero.equipment, hero.gold, hero.bank_gold)
 	hud.show_story(hero.story, hero.stats)
 	_update_info()
 
@@ -266,3 +277,65 @@ func _on_log_entry_for_messages(entry: Dictionary) -> void:
 			hud.system_message(String(entry["text"]), Color("f0d68a"))
 		"bag_full", "deposit", "new_biome", "skill_up", "kill", "resurrect", "corpse_recovered", "flee", "discovered", "prayed", "rumour":
 			hud.system_message(String(entry["text"]))
+
+
+# --- Boss battles ---------------------------------------------------------------------
+
+var _unfocused_since_boss := false
+
+
+## The hero is ready for a one-time boss: pause everything and call the player.
+func _on_boss_event_started(info: Dictionary) -> void:
+	get_tree().paused = true
+	_unfocused_since_boss = not get_window().has_focus()
+	hud.show_boss_banner(String(info["name"]), String(info["place"]))
+	hud.system_message("Boss battle ready: the %s of %s!" % [info["name"], info["place"]], Color("ffcf6b"))
+	# Desktop: flash the taskbar. On Android this will be a phone notification.
+	DisplayServer.window_request_attention()
+
+
+func _commence_boss() -> void:
+	if not hero.boss_pending():
+		return
+	get_tree().paused = false
+	hud.hide_boss_banner()
+	hero.commence_boss()
+
+
+func _on_boss_event_resolved(outcome: String) -> void:
+	get_tree().paused = false
+	hud.hide_boss_banner()
+	match outcome:
+		"won": hud.system_message("Boss defeated!", Color("ffcf6b"))
+		"retreated": hud.system_message("Nobody came to watch. Your hero retreated, and will try another day.")
+
+
+## Coming back to the game (window focus or app resume) counts as coming to watch.
+func _notification(what: int) -> void:
+	if hero == null or not hero.boss_pending():
+		return
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+			_unfocused_since_boss = true
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED:
+			if _unfocused_since_boss:
+				_commence_boss()
+
+
+func _boss_tick() -> void:
+	if hero != null and hero.boss_pending():
+		hud.update_boss_timer(hero.boss_seconds_left())
+		hero.check_boss_timeout()
+
+
+## Developer option --demo=boss: put a one-time boss next to the hero and start the
+## boss event straight away, to see the banner and the pause.
+func _demo_boss() -> void:
+	var spot := hero.nearest_walkable(hero.cell + Vector2i(3, 0), 4)
+	var boss := Monster.new()
+	world.add_child(boss)
+	boss.setup(world, "bandit_captain", spot, hero, 1)
+	boss.is_boss = true
+	boss.spawn_id = Vector3i(0, 0, 999)
+	world.reveal(spot, 2)
+	hero.start_boss_event(boss)

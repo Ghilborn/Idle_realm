@@ -1,0 +1,34 @@
+{
+	"_comment": "Equipment. A piece of gear is a base (what it is) made from a material (what it's made of); its id is 'base:material', e.g. 'longsword:iron_ore'. The material multiplies the base's power (weapon damage, armor value) and value. Weapon damage and speed are in combat.json 'weapons'. 'layer' is the hero sprite layer that shows it.",
+	"weapons": {
+		"dagger": { "name": "Dagger", "value": 10, "weight": 1, "layer": "dagger", "family": "metal" },
+		"shortsword": { "name": "Shortsword", "value": 18, "weight": 3, "layer": "shortsword", "family": "metal" },
+		"longsword": { "name": "Longsword", "value": 30, "weight": 4, "layer": "longsword", "family": "metal" },
+		"greatsword": { "name": "Greatsword", "value": 48, "weight": 7, "layer": "greatsword", "family": "metal" },
+		"staff": { "name": "Staff", "value": 12, "weight": 3, "layer": "staff", "family": "wood" },
+		"greatstaff": { "name": "Greatstaff", "value": 24, "weight": 5, "layer": "greatstaff", "family": "wood" },
+		"longbow": { "name": "Longbow", "value": 26, "weight": 3, "layer": "longbow", "family": "wood" }
+	},
+	"armors": {
+		"cloth_armor": { "name": "Robe", "armor": 1, "value": 12, "weight": 3, "layer": "clothes", "family": "cloth" },
+		"leather_armor": { "name": "Leather Armor", "armor": 3, "value": 30, "weight": 6, "layer": "leather_armor", "family": "leather" },
+		"steel_armor": { "name": "Plate Armor", "armor": 6, "value": 70, "weight": 12, "layer": "steel_armor", "family": "metal" }
+	},
+	"materials": {
+		"copper_ore": { "name": "Copper", "family": "metal", "power": 0.9, "value": 1.0, "difficulty": 0 },
+		"iron_ore": { "name": "Iron", "family": "metal", "power": 1.0, "value": 1.2, "difficulty": 5 },
+		"silver_ore": { "name": "Silver", "family": "metal", "power": 1.15, "value": 3.0, "difficulty": 20 },
+		"gold_ore": { "name": "Gilded", "family": "metal", "power": 1.25, "value": 6.0, "difficulty": 35 },
+		"mithril_ore": { "name": "Mithril", "family": "metal", "power": 1.45, "value": 12.0, "difficulty": 55 },
+		"starsteel_ore": { "name": "Starsteel", "family": "metal", "power": 1.7, "value": 25.0, "difficulty": 75 },
+		"voidstone": { "name": "Voidstone", "family": "metal", "power": 2.0, "value": 60.0, "difficulty": 95 },
+		"logs": { "name": "Pine", "family": "wood", "power": 1.0, "value": 1.0, "difficulty": 0 },
+		"oak_logs": { "name": "Oak", "family": "wood", "power": 1.1, "value": 2.0, "difficulty": 10 },
+		"ash_logs": { "name": "Ashwood", "family": "wood", "power": 1.25, "value": 4.0, "difficulty": 25 },
+		"ironbark_logs": { "name": "Ironbark", "family": "wood", "power": 1.45, "value": 10.0, "difficulty": 50 },
+		"heartwood_logs": { "name": "Heartwood", "family": "wood", "power": 1.7, "value": 25.0, "difficulty": 80 },
+		"cloth": { "name": "Cloth", "family": "cloth", "power": 1.0, "value": 1.0, "difficulty": 0 },
+		"leather": { "name": "Leather", "family": "leather", "power": 1.0, "value": 1.0, "difficulty": 0 }
+	},
+	"starting": { "weapon": "longsword:iron_ore", "armor": "cloth_armor:cloth" }
+}

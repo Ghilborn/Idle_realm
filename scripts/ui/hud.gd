@@ -19,6 +19,7 @@ const ACTIVITY_SLIDERS := [
 	["mining", "  Mining", "Share of gathering"],
 	["lumberjacking", "  Lumberjacking", "Share of gathering"],
 	["combat", "Combat", "Hunt monsters it can beat"],
+	["craft", "Craft", "Smith, carve and sew in town"],
 	["build", "Build", "Coming in milestone 10"],
 ]
 const DIRECTIONS := [["n", "North"], ["e", "East"], ["s", "South"], ["w", "West"]]
@@ -368,8 +369,33 @@ func show_skills(skills: Skills) -> void:
 
 
 ## Fills the Bag tab: encumbrance bar, bag contents, and what's in the bank.
-func show_bag(bag: Inventory, bank: Inventory) -> void:
+func show_bag(bag: Inventory, bank: Inventory, equipment: Dictionary = {}, gold: int = 0, bank_gold: int = 0) -> void:
 	_clear(_bag_box)
+	if not equipment.is_empty():
+		var eh := HBoxContainer.new()
+		var et := _label("Equipped", 24)
+		et.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		eh.add_child(et)
+		eh.add_child(_label("%d gold carried · %d banked" % [gold, bank_gold], 18))
+		_bag_box.add_child(eh)
+		for slot in ["weapon", "armor"]:
+			var id := String(equipment.get(slot, ""))
+			var row := HBoxContainer.new()
+			var n := _label(Gear.name_of(id) if id != "" else "(nothing)", 20)
+			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			n.modulate = Color("f0d68a")
+			row.add_child(n)
+			var stat := ""
+			if slot == "weapon" and id != "":
+				var dmg := Gear.weapon_damage(id)
+				stat = "%d-%d dmg" % [roundi(dmg[0]), roundi(dmg[1])]
+			elif id != "":
+				stat = "%.1f armor" % Gear.armor_value(id)
+			var s := _label(stat, 18)
+			s.modulate = Color(1, 1, 1, 0.6)
+			row.add_child(s)
+			_bag_box.add_child(row)
+		_bag_box.add_child(HSeparator.new())
 	var head := HBoxContainer.new()
 	var t := _label("Bag", 28)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -463,6 +489,62 @@ func add_log_entry(entry: Dictionary) -> void:
 
 func set_activity(text: String) -> void:
 	_activity_label.text = text
+
+
+signal watch_boss_pressed()
+
+var _boss_banner: PanelContainer
+var _boss_title: Label
+var _boss_timer: Label
+
+
+## The "a boss battle is about to begin" banner, with a Watch button and the time left
+## before the hero gives up waiting.
+func show_boss_banner(monster: String, place: String) -> void:
+	if _boss_banner == null:
+		_boss_banner = PanelContainer.new()
+		_boss_banner.anchor_left = 0.0
+		_boss_banner.anchor_right = 1.0
+		_boss_banner.anchor_top = 0.2
+		_boss_banner.anchor_bottom = 0.2
+		_boss_banner.offset_left = 24
+		_boss_banner.offset_right = -24
+		var sb := _box(Color(0.12, 0.05, 0.05, 0.95))
+		sb.border_color = Color("d9b44a")
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(10)
+		_boss_banner.add_theme_stylebox_override("panel", sb)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 10)
+		_boss_banner.add_child(col)
+		_boss_title = _label("", 28)
+		_boss_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(_boss_title)
+		_boss_timer = _label("", 18)
+		_boss_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_boss_timer.modulate = Color(1, 1, 1, 0.75)
+		col.add_child(_boss_timer)
+		var b := Button.new()
+		b.text = "Watch the battle"
+		b.custom_minimum_size = Vector2(0, 84)
+		b.add_theme_font_size_override("font_size", 26)
+		b.pressed.connect(func() -> void: watch_boss_pressed.emit())
+		col.add_child(b)
+		get_child(0).add_child(_boss_banner)
+	_boss_title.text = "Boss battle!\nThe %s of %s awaits." % [monster, place]
+	_boss_banner.visible = true
+
+
+func update_boss_timer(seconds_left: float) -> void:
+	if _boss_timer != null:
+		var s := int(seconds_left)
+		_boss_timer.text = "The game is paused. Your hero retreats in %d:%02d:%02d if you don't watch." % [s / 3600, (s / 60) % 60, s % 60]
+
+
+func hide_boss_banner() -> void:
+	if _boss_banner != null:
+		_boss_banner.visible = false
 
 
 ## Classic-MMO-style system messages in the lower-left of the world view, e.g.

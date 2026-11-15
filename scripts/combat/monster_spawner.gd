@@ -56,7 +56,7 @@ func slots_for_chunk(chunk: Vector2i) -> Array[Dictionary]:
 		for i in int(p["monster_count"]):
 			out.append({"id": Vector3i(chunk.x, chunk.y, 100 + i), "chunk": chunk, "poi": p, "kind": ""})
 		if String(p["boss"]) != "":
-			out.append({"id": Vector3i(chunk.x, chunk.y, 199), "chunk": chunk, "poi": p, "kind": p["boss"]})
+			out.append({"id": Vector3i(chunk.x, chunk.y, 199), "chunk": chunk, "poi": p, "kind": p["boss"], "boss": true})
 	_slot_cache[chunk] = out
 	return out
 
@@ -83,7 +83,7 @@ func _dungeon_slots(chunk: Vector2i) -> Array[Dictionary]:
 				"kinds": spec.get("monsters", {}), "kind": "", "level": at["level"]})
 		if room == lay["boss_room"] and String(spec.get("boss", "")) != "":
 			out.append({"id": Vector3i(chunk.x, chunk.y, 999), "chunk": chunk, "room": room,
-				"kinds": {}, "kind": spec["boss"], "level": at["level"]})
+				"kinds": {}, "kind": spec["boss"], "level": at["level"], "boss": true, "region": at["region"]})
 	return out
 
 
@@ -183,6 +183,8 @@ func _on_chunk_unloaded(chunk: Vector2i) -> void:
 
 func _try_spawn(slot: Dictionary) -> void:
 	var id: Vector3i = slot["id"]
+	if bool(slot.get("boss", false)) and world.generator.dungeons.defeated_bosses.has(id):
+		return  # bosses are one-time: once beaten, gone for good
 	if _alive.has(id):
 		return
 	var now := hero.clock if hero != null else 0.0
@@ -195,11 +197,18 @@ func _try_spawn(slot: Dictionary) -> void:
 	world.add_child(m)
 	m.setup(world, spawn["kind"], spawn["cell"], hero, _rng.randi(), int(spawn.get("level", 1)))
 	m.spawn_id = id
+	m.is_boss = bool(slot.get("boss", false))
+	m.boss_region = slot.get("region", Vector2i(-99999, 0))
 	m.died.connect(_on_died)
 	_alive[id] = m
 
 
 func _on_died(m: Monster) -> void:
 	_alive.erase(m.spawn_id)
+	if m.is_boss:
+		world.generator.dungeons.defeated_bosses[m.spawn_id] = true
+		if m.boss_region != Vector2i(-99999, 0):
+			world.generator.dungeons.boss_defeated[m.boss_region] = true
+		return
 	var now := hero.clock if hero != null else 0.0
 	_dead_until[m.spawn_id] = now + respawn_delay()

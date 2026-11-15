@@ -58,6 +58,10 @@ func _initialize() -> void:
 	_run("dungeons: levels connect, walled, boss treasure, mineable mines", _test_dungeon_generation)
 	_run("hero travels into level 2 and back out through the stairs", _test_dungeon_travel)
 	_run("dungeon monsters by room and depth; chests and lockpicking", _test_dungeon_monsters_and_chests)
+	_run("bosses: wait for the player, retreat after 12h, never respawn", _test_one_time_bosses)
+	_run("gear materials, shop categories and personality prices", _test_gear_and_prices)
+	_run("equipment changes stats and looks; crafting works", _test_equipment_and_crafting)
+	_run("a town run sells, restocks and banks", _test_town_run)
 
 	print("")
 	if _failures == 0:
@@ -584,7 +588,8 @@ func _test_personality_roll() -> void:
 	_check(is_equal_approx(Personality.from_ids(["curious"]).bias("explore"), 1.4), "Curious should give explore bias 1.4")
 	_check(is_equal_approx(Personality.from_ids(["curious"], "strong").bias("explore"), 1.56), "a strong trait should scale its effect")
 	_check(is_equal_approx(Personality.from_ids(["daring"]).k("risk_tolerance"), 0.25), "Daring should raise risk tolerance now that combat exists")
-	_check(Personality.from_ids(["tinkerer"]).bias("craft") == 1.0 and not Personality.from_ids(["tinkerer"]).traits[0]["active"], "Tinkerer shouldn't matter before crafting exists")
+	_check(Personality.from_ids(["early_riser"]).k("day_pref") == 0.0 and not Personality.from_ids(["early_riser"]).traits[0]["active"], "Early Riser shouldn't matter before the day/night cycle exists")
+	_check(Personality.from_ids(["tinkerer"]).bias("craft") > 1.3, "Tinkerer should love crafting now that it exists")
 	_check(Personality.from_ids(["superstitious"]).biome_pref(WorldGenerator.Biome.DEADWOOD) < 0.5, "Superstitious should dislike the Deadwood")
 
 
@@ -1468,4 +1473,149 @@ func _test_dungeon_monsters_and_chests() -> void:
 	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
 	_check(events.has("chest") and events.has("chest_boss"), "chest openings not logged")
 	spawner.free()
+	world.free()
+
+
+# --- Milestone 9 and bosses ---------------------------------------------------------
+
+func _test_one_time_bosses() -> void:
+	var cw := _combat_world(2024, Vector2i(140, 140), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	var boss := _monster_next_to(world, hero, "bandit_captain", spawner)
+	boss.is_boss = true
+	hero.time_override = 1_000_000.0
+	# A waiting boss doesn't start fights, and isn't a threat.
+	for i in 30:
+		boss.step(0.1)
+	_check(boss.mode == Monster.Mode.IDLE, "a boss attacked outside a boss battle")
+	_check(not hero.brain._threats(20.0).has(boss), "a waiting boss counts as a threat")
+	# Ready: the hero (and the world) wait for the player.
+	hero.start_boss_event(boss)
+	_check(hero.boss_pending(), "boss event should be pending")
+	var clock := hero.clock
+	for i in 50:
+		hero.step(0.1)
+	_check(hero.clock == clock, "the hero kept going while waiting for the player")
+	_check(absf(hero.boss_seconds_left() - 12.0 * 3600.0) < 1.0, "should wait 12 hours")
+	# Nobody comes for 12 hours: retreat, and don't try again straight away.
+	hero.time_override += 12.0 * 3600.0 + 5.0
+	hero.check_boss_timeout()
+	_check(not hero.boss_pending() and hero.boss_event.is_empty(), "hero didn't retreat after 12 hours")
+	_check(hero.memory.boss_retry.has(boss.spawn_id), "retreat should set a retry time")
+	hero.fighter()  # still fine
+	var cands := hero.brain.candidates()
+	_check(not cands.any(func(c: Dictionary) -> bool: return c["act"] == Brain.Act.CHALLENGE), "hero wants to retry the boss right away")
+	# Later: the player comes to watch, the battle starts and the boss fights back.
+	hero.memory.boss_retry.clear()
+	hero.start_boss_event(boss)
+	hero.commence_boss()
+	_check(hero.boss_event.get("state", "") == "active", "battle should be active once the player watches")
+	_check(int(hero.plan.get("act", -1)) == Brain.Act.FIGHT, "hero should fight the boss")
+	boss.step(0.1)
+	_check(boss.mode != Monster.Mode.IDLE, "the boss should engage once the battle begins")
+	# Defeated bosses never come back.
+	while boss.is_alive():
+		boss.take_hit(hero, 50)
+		if not boss.is_alive():
+			hero._on_kill(boss)
+	_check(hero.boss_event.is_empty() and int(hero.stats["bosses_defeated"]) == 1, "boss victory not recorded")
+	_check(world.generator.dungeons.defeated_bosses.has(boss.spawn_id), "defeated boss not remembered")
+	var slot := {"id": boss.spawn_id, "chunk": Vector2i.ZERO, "boss": true, "kind": "bandit_captain", "poi": {}}
+	var before := spawner.alive_count()
+	spawner._try_spawn(slot)
+	_check(spawner.alive_count() == before, "a defeated boss respawned")
+	spawner.free()
+	world.free()
+
+
+func _test_gear_and_prices() -> void:
+	_check(Gear.name_of("longsword:mithril_ore") == "Mithril Longsword", "gear name: %s" % Gear.name_of("longsword:mithril_ore"))
+	var copper := Gear.weapon_damage("longsword:copper_ore")
+	var mithril := Gear.weapon_damage("longsword:mithril_ore")
+	_check(float(mithril[1]) > float(copper[1]) * 1.4, "material should set weapon strength")
+	_check(Gear.armor_value("steel_armor:iron_ore") > Gear.armor_value("leather_armor:leather"), "plate should beat leather")
+	_check(int(Inventory.item_def("longsword:mithril_ore")["value"]) > int(Inventory.item_def("longsword:iron_ore")["value"]) * 5, "rare material gear should be worth far more")
+	_check(Inventory.category("iron_ore") == "ore" and Inventory.category("oak_logs") == "wood" and Inventory.category("dagger:iron_ore") == "metal_gear", "item categories wrong")
+	_check(Economy.shop_buys("blacksmith", "iron_ore") and not Economy.shop_buys("blacksmith", "logs") and Economy.shop_buys("general_store", "logs"), "who buys what is wrong")
+	var cw := _combat_world(77, Vector2i(140, 140), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var base_sell := Economy.sell_price(hero, "blacksmith", "silver_ore")
+	_check(base_sell > Economy.sell_price(hero, "general_store", "silver_ore"), "specialists should pay more than the General Store")
+	hero.skills.values["appraisal"] = 100.0
+	_check(Economy.sell_price(hero, "blacksmith", "silver_ore") > base_sell, "Appraisal should raise selling prices")
+	hero.skills.values["appraisal"] = 0.0
+	var plain_buy := Economy.buy_price(hero, "longsword:iron_ore")
+	hero.personality = Personality.from_ids(["haggler", "charming"])
+	_check(Economy.buy_price(hero, "longsword:iron_ore") < plain_buy and Economy.sell_price(hero, "blacksmith", "silver_ore") > base_sell, "Hagglers and charmers should get better deals")
+	hero.personality = Personality.from_ids(["gruff"])
+	_check(Economy.buy_price(hero, "longsword:iron_ore") > plain_buy, "Gruff heroes should pay more")
+	world.free()
+
+
+func _test_equipment_and_crafting() -> void:
+	var cw := _combat_world(78, Vector2i(140, 140), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	_check(hero.equipment["weapon"] == "longsword:iron_ore" and hero.equipment["armor"] == "cloth_armor:cloth", "wrong starting gear")
+	var dmg_before: float = float(hero.fighter()["damage"][1])
+	var frames_before := hero._sprite.sprite_frames
+	hero.bag.add("greatsword:mithril_ore")
+	hero.equip("greatsword:mithril_ore")
+	_check(float(hero.fighter()["damage"][1]) > dmg_before * 1.5, "equipping a better weapon should raise damage")
+	_check(hero.bag.has("longsword:iron_ore") and not hero.bag.has("greatsword:mithril_ore"), "the old weapon should go into the bag")
+	_check(hero._sprite.sprite_frames != frames_before, "the hero should look different with new gear")
+	var armor_before := hero.armor_value()
+	hero.bag.add("steel_armor:iron_ore")
+	hero.equip("steel_armor:iron_ore")
+	_check(hero.armor_value() > armor_before + 4.0, "plate should raise armor")
+	# Crafting: a skilled smith turns ore into gear; rare ore is out of reach for beginners.
+	hero.priorities["craft"] = 100.0
+	hero.bag.add("iron_ore", 40)
+	hero.skills.values["blacksmithing"] = 40.0
+	var pick := Crafting.choose(hero, "blacksmith")
+	_check(not pick.is_empty() and pick["material"] == "iron_ore", "should pick an iron recipe: %s" % pick)
+	var before := int(hero.bag.items["iron_ore"])
+	var made := 0
+	for i in 6:
+		var r := Crafting.craft_one(hero, "blacksmith")
+		if bool(r["ok"]):
+			made += 1
+	_check(made >= 3, "a 40%% smith made only %d of 6 items" % made)
+	_check(int(hero.bag.items.get("iron_ore", 0)) < before, "crafting didn't use ore")
+	var novice := Crafting.chance(hero, {"difficulty": 0, "skill": "tailoring"}, "cloth")
+	hero.skills.values["blacksmithing"] = 0.0
+	_check(Crafting.chance(hero, {"difficulty": 0, "skill": "blacksmithing"}, "voidstone") < 0.1, "Voidstone should be nearly impossible for a novice")
+	_check(novice >= 0.5, "simple cloth work should be easy")
+	world.free()
+
+
+func _test_town_run() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.bag.add("copper_ore", 25)
+	hero.bag.add("logs", 15)
+	hero.bag.add("dagger:copper_ore", 1)
+	hero.bag.remove("bandage", 13)
+	hero.priorities["craft"] = 0.0
+	hero.hp = hero.max_hp * 0.65  # hurt enough to visit the healer, not enough to stop and bandage
+	var run := hero.brain.town_run_plan(["test"])
+	_check(not run.is_empty(), "no town run planned")
+	var stops: Array = run.get("stops", [])
+	_check(stops.has("blacksmith") and stops.has("carpenter") and stops.has("bank"), "town run should visit the smith, carpenter and bank: %s" % str(stops))
+	hero._start(run)
+	for i in 3000:
+		hero.step(0.1)
+		if hero.plan.is_empty() or int(hero.plan.get("act", -1)) != Brain.Act.TRADE:
+			break
+	_check(not hero.bag.has("dagger:copper_ore"), "spare gear wasn't sold")
+	_check(int(hero.stats.get("items_sold", 0)) > 10, "hardly anything sold: %d" % int(hero.stats.get("items_sold", 0)))
+	_check(int(hero.bag.items.get("bandage", 0)) >= 10, "bandages not restocked (%d)" % int(hero.bag.items.get("bandage", 0)))
+	_check(hero.bank_gold > 0 or hero.gold > 0, "no gold earned")
+	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
+	_check(events.has("trade"), "town run not logged")
 	world.free()

@@ -60,6 +60,8 @@ Each milestone should end with something you can play-test. Tick items off as th
 
 ## Milestone 7 — Dungeons and instanced locations ✅ done (2026-11-14)
 
+- [x] One-time bosses (2026-11-14): dungeon bosses and camp captains never respawn. When the hero is ready for one, the game pauses and notifies the player; the battle starts when they open the game to watch, or after 12 real hours the hero retreats and tries again later. (Android phone notification to add in milestone 12.)
+
 - [x] Entrances: a crypt under every cemetery, plus cave, mine and tomb locations. Mine and cave walls are mineable.
 - [x] 1-3 procedurally generated levels per dungeon (rooms + corridors + loops), stairs between levels, boss and boss chest on the last level, 1-3 chests per level (locked ones need Lockpicking). Levels live in their own far-off part of the grid ("dungeon space"); the hero routes through entrances and stairs automatically. Darkened view underground.
 - Dungeon types with their own tilesets and monster families; danger set by the dungeon and its depth.
@@ -69,10 +71,11 @@ Each milestone should end with something you can play-test. Tick items off as th
 
 - Take Control button, virtual joystick, tap-to-move/attack/gather, hand control back to the AI.
 
-## Milestone 9 — Town services, economy and crafting
+## Milestone 9 — Town services, economy and crafting ✅ done (2026-11-14)
 
-- Shops, bank and guild services in the town buildings.
-- Gold, selling, buying. Blacksmithing, Carpentry and Tailoring with simple recipes; material sets item strength.
+- [x] Town runs: the hero visits the Blacksmith, Carpenter, Tailor, General Store, Provisioner, Healer and Bank in turn, selling to whoever pays best, buying gear upgrades and bandages, healing, and banking the rest (personality changes prices and how much is sold, banked or spent). Begging when broke.
+- [ ] Guild membership and services; NPC quests (Progress Quest style).
+- [x] Gear made of materials (Copper..Voidstone, Pine..Heartwood, cloth, leather) that set its strength and value, shown on the hero's sprite. Blacksmithing, Carpentry, Tailoring recipes at the town workshops; Craft slider; Appraisal and Begging skills.
 
 ## Milestone 10 — Housing deeds
 

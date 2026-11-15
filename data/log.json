@@ -178,6 +178,37 @@
 			"The chest is locked tight. The lockpick snapped. Again.",
 			"Fiddled with a lock and lost. Will try again later."
 		],
+		"boss_ready": [
+			"{name} stands before the lair of the {monster} in {place}, waiting for you to come and watch.",
+			"The {monster} of {place} awaits. {name} won't start without an audience."
+		],
+		"boss_begin": [
+			"The battle with the {monster} begins!",
+			"Steel meets {monster}. Here we go."
+		],
+		"boss_defeated": [
+			"THE {monster} IS DEFEATED! The tale of it will be told in every tavern.",
+			"Victory over the {monster}! It will not rise again."
+		],
+		"boss_retreat": [
+			"Nobody came to watch, so {name} slipped away from the {monster}. Another day.",
+			"Without witnesses, the fight with the {monster} felt pointless. {name} withdraws, for now."
+		],
+		"trade": [
+			"At the {shop}: {summary}.",
+			{ "text": "Haggled hard at the {shop}: {summary}.", "trait": "haggler" },
+			{ "text": "Charmed the staff at the {shop}: {summary}.", "trait": "charming" },
+			{ "text": "Grumbled through a visit to the {shop}: {summary}.", "trait": "gruff" }
+		],
+		"equip": [
+			"Now wielding a {item}. Looks the part.",
+			"Put on the new {item}. Feels sturdier already.",
+			{ "text": "Admired the {item} in a shop window for a full minute before putting it on.", "trait": "spendthrift" }
+		],
+		"beg": [
+			"Begged {gold} gold from a passer-by. Dignity: optional.",
+			"A kindly stranger tossed {name} {gold} coins. Begging skill: improving."
+		],
 		"act_complete": [
 			"— {act} complete! Reward: {reward}. —",
 			"— The tale moves on. {act} complete. Reward: {reward}. —"

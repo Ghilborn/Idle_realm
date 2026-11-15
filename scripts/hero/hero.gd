@@ -40,7 +40,7 @@ var stats := {
 	"tiles_explored": 0, "resources_gathered": 0, "ore_mined": 0, "logs_chopped": 0,
 	"rare_finds": 0, "deposits": 0, "town_visits": 0, "biomes_visited": 0,
 	"rare_biomes_visited": 0, "skill_total": 0.0, "monsters_killed": 0, "deaths": 0, "pois_discovered": 0, "pois_visited": 0,
-	"dungeons_entered": 0, "deepest_level": 0, "chests_opened": 0,
+	"dungeons_entered": 0, "deepest_level": 0, "chests_opened": 0, "bosses_defeated": 0,
 }
 
 var wander_min_distance := 4
@@ -52,7 +52,7 @@ var fatigue_work_seconds := 420.0  # seconds of work until exhausted (before per
 var fatigue_walk_seconds := 900.0
 
 ## Activity priorities (0-100): explore, gather, mining, lumberjacking, combat, build.
-var priorities := {"explore": 50.0, "gather": 50.0, "mining": 50.0, "lumberjacking": 50.0, "combat": 0.0, "build": 0.0}
+var priorities := {"explore": 50.0, "gather": 50.0, "mining": 50.0, "lumberjacking": 50.0, "combat": 0.0, "craft": 0.0, "build": 0.0}
 ## Explore direction priorities, 0-100 each, keyed "n", "e", "s", "w".
 var direction_priorities := {"n": 0.0, "e": 0.0, "s": 0.0, "w": 0.0}
 
@@ -77,7 +77,9 @@ var max_hp := 60.0
 var hp := 60.0
 var gold := 0  # carried (lost to the corpse on death until recovered)
 var bank_gold := 0
-var weapon_id := ""
+## Equipped gear ids by slot ("weapon", "armor"), e.g. "longsword:iron_ore".
+var equipment: Dictionary = {}
+var _head_layer := "male_head1"
 var is_ghost := false
 var corpse: Corpse
 var spawner: MonsterSpawner  # set by Main; null in tests without monsters
@@ -117,10 +119,12 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	_apply_bonuses()
 
 	var look: Dictionary = cfg.get("appearance", {})
-	var body: Array[String] = []
-	for layer in look.get("body", ["clothes", "male_head1"]):
-		body.append(String(layer))
-	weapon_id = String(look.get("weapon", ""))
+	var look_body: Array = look.get("body", ["clothes", "male_head1"])
+	_head_layer = String(look_body[look_body.size() - 1]) if look_body.size() > 1 else "male_head1"
+	var start_gear: Dictionary = Gear.data().get("starting", {})
+	equipment = {"weapon": String(start_gear.get("weapon", "longsword:iron_ore")), "armor": String(start_gear.get("armor", "cloth_armor:cloth"))}
+	var body: Array[String] = [Gear.layer(equipment["armor"]), _head_layer]
+	var weapon_id := Gear.layer(equipment["weapon"])
 	var hc: Dictionary = Combat.data().get("hero", {})
 	max_hp = float(hc.get("max_hp", 60))
 	hp = max_hp
@@ -226,6 +230,8 @@ func set_priority(key: String, value: float) -> void:
 # --- Behaviour ----------------------------------------------------------------
 
 func step(delta: float) -> void:
+	if boss_pending():
+		return  # the world holds its breath until the player comes to watch (or time runs out)
 	clock += delta
 	var need := personality.k("rest_need") if personality else 1.0
 	match state:
@@ -435,6 +441,18 @@ func _begin_work() -> void:
 		_swing_left = _swing_time(act)
 		work(float(Gathering.data().get("session_cap_seconds", 45)), "swing", plan["node"])
 		_set_activity(_work_text())
+	elif act == Brain.Act.TRADE:
+		var stops: Array = plan.get("stops", [])
+		var here: String = stops[0] if not stops.is_empty() else ""
+		var t := 3.0 + (Crafting.session_seconds(self, here) if here in ["blacksmith", "carpenter", "tailor"] else 0.0)
+		work(t, "stance", plan["node"])
+		_set_activity("At the %s…" % _building_label(here))
+	elif act == Brain.Act.CHALLENGE:
+		var boss: Monster = plan.get("target")
+		if boss != null and is_instance_valid(boss) and boss.is_alive():
+			start_boss_event(boss)
+		else:
+			_finish_plan()
 	elif act == Brain.Act.FIGHT:
 		var target: Monster = plan.get("target")
 		if target == null or not is_instance_valid(target) or not target.is_alive():
@@ -508,6 +526,9 @@ func _on_work_finished() -> void:
 			say("town_visit")
 			_hear_rumour()
 			_stats_updated()
+		Brain.Act.TRADE:
+			_finish_stop()
+			return  # moves on to the next shop, or ends the run
 		Brain.Act.CHEST:
 			_open_chest(plan.get("chest", {}))
 		Brain.Act.VISIT:
@@ -650,6 +671,7 @@ func _travel_text() -> String:
 		Brain.Act.DESCEND: return "Going deeper…"
 		Brain.Act.LEAVE: return "Making for the exit…"
 		Brain.Act.CHEST: return "Going for a chest…"
+		Brain.Act.TRADE: return "Off to the %s…" % _building_label(_next_stop())
 	return "Walking…"
 
 
@@ -684,23 +706,63 @@ func defense_skill() -> float:
 	return skills.value("defense")
 
 
-func weapon_def() -> Dictionary:
-	return Combat.weapon(weapon_id)
+## Combat stats of the equipped weapon (its material scales the damage).
+func weapon_def(id: String = "") -> Dictionary:
+	var gear_id := id if id != "" else String(equipment.get("weapon", ""))
+	var w := Combat.weapon(Gear.weapon_base(gear_id)).duplicate()
+	w["damage"] = Gear.weapon_damage(gear_id) if gear_id != "" else w.get("damage", [1, 4])
+	return w
 
 
 func _weapon_seconds() -> float:
 	return float(weapon_def().get("swing_seconds", 2.5))
 
 
-## This hero as a Combat fighter Dictionary (for risk estimates).
-func fighter(full_health: bool = false) -> Dictionary:
-	var w := weapon_def()
+func armor_value() -> float:
+	return _armor + Gear.armor_value(String(equipment.get("armor", "")))
+
+
+## This hero as a Combat fighter Dictionary (for risk estimates). Pass `weapon`/`armor`
+## gear ids to see how a different piece of gear would do.
+func fighter(full_health: bool = false, weapon: String = "", armor: String = "") -> Dictionary:
+	var w := weapon_def(weapon)
+	var arm := armor_value() if armor == "" else _armor + Gear.armor_value(armor)
 	return {
 		"hp": max_hp if full_health else hp, "max_hp": max_hp, "damage": w.get("damage", [1, 4]),
 		"swing_seconds": float(w.get("swing_seconds", 2.5)),
 		"weapon_skill": skills.value(String(w.get("skill", "unarmed"))),
-		"tactics": skills.value("tactics"), "defense": skills.value("defense"), "armor": _armor,
+		"tactics": skills.value("tactics"), "defense": skills.value("defense"), "armor": arm,
 	}
+
+
+## Puts on a piece of gear; whatever was in that slot goes into the bag.
+func equip(id: String) -> void:
+	var g := Gear.parse(id)
+	if g.is_empty():
+		return
+	var slot: String = g["slot"]
+	var old := String(equipment.get(slot, ""))
+	if old != "":
+		bag.add(old)
+	bag.remove(id)
+	equipment[slot] = id
+	_refresh_look()
+	say("equip", {"item": Gear.name_of(id)})
+	_stats_updated()
+
+
+## Rebuilds the sprite to show the equipped armour and weapon.
+func _refresh_look() -> void:
+	var body: Array[String] = []
+	var armor_layer := Gear.layer(String(equipment.get("armor", "")))
+	body.append(armor_layer if armor_layer != "" else "clothes")
+	body.append(_head_layer)
+	var frames := HeroSprites.build_cached(body, Gear.layer(String(equipment.get("weapon", ""))))
+	if _sprite != null:
+		var anim := _sprite.animation
+		_sprite.sprite_frames = frames
+		if frames.has_animation(anim):
+			_sprite.play(anim)
 
 
 func health_fraction() -> float:
@@ -716,7 +778,7 @@ func healer_spot() -> Vector2i:
 func take_hit(attacker: Monster, raw: float) -> void:
 	if not can_be_attacked():
 		return
-	var dmg := Combat.mitigate(raw, defense_skill(), _armor)
+	var dmg := Combat.mitigate(raw, defense_skill(), armor_value())
 	hp -= dmg
 	FloatingText.spawn(_world, position, str(dmg), Color("ff5a4a"))
 	skills.use("defense", float(attacker.def.get("swing_seconds", 2.5)), _rng)
@@ -805,6 +867,8 @@ func _on_kill(target: Monster) -> void:
 	if not picked.is_empty():
 		loot_text += " and " + ", ".join(picked)
 	say("kill", {"monster": target.display_name, "loot": loot_text})
+	if target.is_boss:
+		_boss_beaten(target)
 	if target.kind == grudge_kind:
 		say("revenge", {"monster": target.display_name})
 		grudge_kind = ""
@@ -853,6 +917,7 @@ func _die(killer: Monster) -> void:
 		clock + float(Combat.data().get("corpse_decay_seconds", 1800)))
 	gold = 0
 	say("death", {"monster": killer.display_name})
+	_boss_lost()
 	# Respawn alive at the town healer straight away; the corpse run comes next.
 	_path.clear()
 	teleport(respawn_spot(cell))
@@ -1017,3 +1082,162 @@ func _open_chest(chest: Dictionary) -> void:
 		text += ", " + ", ".join(names)
 	say("chest_boss" if bool(chest.get("boss", false)) else "chest", {"loot": text})
 	_stats_updated()
+
+
+# --- One-time boss battles ----------------------------------------------------------
+# A boss fight is an event the player gets to watch. When the hero is ready to take on a
+# boss, the game pauses and notifies the player. The battle starts when they open the
+# game to watch; if nobody comes within BOSS_WAIT_SECONDS of real time, the hero retreats
+# and tries again later.
+
+signal boss_event_started(info: Dictionary)
+signal boss_event_resolved(outcome: String)
+
+const BOSS_WAIT_SECONDS := 12.0 * 3600.0
+const BOSS_RETRY_SECONDS := 2.0 * 3600.0  # game time before a retreated hero tries again
+
+var boss_event: Dictionary = {}  # {monster, name, place, region, state: "pending"|"active", started}
+var time_override := -1.0  # tests set this to control "real" time
+
+
+func now_unix() -> float:
+	return time_override if time_override >= 0.0 else Time.get_unix_time_from_system()
+
+
+func boss_pending() -> bool:
+	return not boss_event.is_empty() and boss_event["state"] == "pending"
+
+
+func is_boss_battle_with(m: Monster) -> bool:
+	return not boss_event.is_empty() and boss_event["state"] == "active" and boss_event["monster"] == m
+
+
+## Real seconds left before the hero gives up waiting for the player.
+func boss_seconds_left() -> float:
+	if not boss_pending():
+		return 0.0
+	return maxf(0.0, BOSS_WAIT_SECONDS - (now_unix() - float(boss_event["started"])))
+
+
+## The hero is ready to face a boss: stop, and wait for the player to come and watch.
+func start_boss_event(m: Monster) -> void:
+	var place := "the wilds"
+	if in_dungeon():
+		place = String(_world.generator.dungeons.dungeon_of(Dungeons.locate(cell)["region"]).get("name", "the depths"))
+	else:
+		var p := _world.generator.pois.poi_at(m.cell)
+		place = String(p.get("name", place))
+	boss_event = {"monster": m, "name": m.display_name, "place": place, "region": m.boss_region,
+		"state": "pending", "started": now_unix(), "slot": m.spawn_id}
+	plan = brain.boss_wait_plan(m)
+	rest(1.0e9)  # stand ready
+	_set_activity("Awaiting battle with the %s…" % m.display_name)
+	say("boss_ready", {"monster": m.display_name, "place": place})
+	boss_event_started.emit(boss_event.duplicate())
+
+
+## The player opened the game to watch: the battle begins.
+func commence_boss() -> void:
+	if not boss_pending():
+		return
+	var m: Monster = boss_event["monster"]
+	if not is_instance_valid(m) or not m.is_alive():
+		boss_event = {}
+		_finish_plan()
+		return
+	boss_event["state"] = "active"
+	say("boss_begin", {"monster": m.display_name})
+	_start(brain.fight_plan(m, ["boss battle"]))
+
+
+## Nobody came to watch in time: the hero withdraws and will try another day.
+func retreat_from_boss() -> void:
+	if boss_event.is_empty():
+		return
+	memory.boss_retry[boss_event["slot"]] = clock + BOSS_RETRY_SECONDS
+	say("boss_retreat", {"monster": boss_event["name"]})
+	boss_event = {}
+	boss_event_resolved.emit("retreated")
+	_start(brain.flee_plan(["no one came to watch"]) if not in_dungeon() else brain.leave_plan(["no one came to watch"]))
+
+
+## Called every frame while the game is paused for a boss: retreat when time runs out.
+func check_boss_timeout() -> void:
+	if boss_pending() and boss_seconds_left() <= 0.0:
+		retreat_from_boss()
+
+
+func _boss_beaten(m: Monster) -> void:
+	stats["bosses_defeated"] += 1
+	say("boss_defeated", {"monster": m.display_name})
+	boss_event = {}
+	boss_event_resolved.emit("won")
+
+
+func _boss_lost() -> void:
+	if boss_event.is_empty():
+		return
+	memory.boss_retry[boss_event["slot"]] = clock + BOSS_RETRY_SECONDS
+	boss_event = {}
+	boss_event_resolved.emit("lost")
+
+
+# --- Town runs ------------------------------------------------------------------------
+
+func _building_label(id: String) -> String:
+	var b := _world.generator.town.building_named(id)
+	return String(b.get("name", id.capitalize().replace("_", " ")))
+
+
+## Finished at one shop: craft, sell, buy, bank... then on to the next one.
+func _finish_stop() -> void:
+	var stops: Array = plan.get("stops", [])
+	if stops.is_empty():
+		_finish_plan()
+		return
+	var here: String = stops.pop_front()
+	var notes: Array[String] = []
+	if here in ["blacksmith", "carpenter", "tailor"]:
+		var made: Array[String] = []
+		var fails := 0
+		for _i in int(Crafting.data().get("max_crafts_per_visit", 6)):
+			if Crafting.choose(self, here).is_empty():
+				break
+			var r := Crafting.craft_one(self, here)
+			if bool(r["ok"]):
+				made.append(String(r["text"]))
+			else:
+				fails += 1
+		if not made.is_empty():
+			notes.append("made " + ", ".join(made))
+		if fails > 0:
+			notes.append("botched %d" % fails)
+	var traded := Economy.do_stop(self, here)
+	if traded != "":
+		notes.append(traded)
+	if here == "bank":
+		_bag_full_logged = false
+		stats["town_visits"] += 1
+		memory.last_town_visit = clock
+	if not notes.is_empty():
+		say("trade", {"shop": _building_label(here), "summary": "; ".join(notes)})
+	_stats_updated()
+	# Next stop, if any.
+	while not stops.is_empty() and _world.generator.town.building_named(stops[0]).is_empty():
+		stops.pop_front()
+	if stops.is_empty():
+		_finish_plan()
+		return
+	var door: Vector2i = _world.generator.town.building_named(stops[0])["door_front"]
+	plan["dest"] = door
+	plan["node"] = door
+	_trip_length = Vector2(door - cell).length()
+	if cell == door:
+		_begin_work()
+	else:
+		_travel()
+
+
+func _next_stop() -> String:
+	var stops: Array = plan.get("stops", [])
+	return String(stops[0]) if not stops.is_empty() else "town"

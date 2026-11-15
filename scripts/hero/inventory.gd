@@ -19,7 +19,20 @@ static func item_def(id: String) -> Dictionary:
 					_defs[it["id"]] = it
 		for it: Dictionary in GameData.load_json("res://data/items.json").get("items", []):
 			_defs[it["id"]] = it
+	if Gear.is_gear(id):
+		return Gear.item_def(id)
 	return _defs.get(id, {"id": id, "name": id.capitalize(), "weight": 1, "value": 0})
+
+
+## Shop category of an item: ore, wood, supplies, or <family>_gear.
+static func category(id: String) -> String:
+	var def := item_def(id)
+	if def.has("category"):
+		return String(def["category"])
+	var mat := Gear.material_def(id)
+	if not mat.is_empty():
+		return "ore" if mat["family"] == "metal" else ("wood" if mat["family"] == "wood" else "supplies")
+	return "supplies"
 
 
 static func item_name(id: String) -> String:

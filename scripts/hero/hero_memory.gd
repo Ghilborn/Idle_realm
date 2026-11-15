@@ -12,6 +12,8 @@ var last_town_visit := -1.0e9
 var last_prayer := -1.0e9
 ## Dungeons the hero left recently: location region -> clock time (they wait before going back).
 var dungeon_left: Dictionary = {}
+## Bosses the hero backed away from: spawn slot id -> clock time to try again.
+var boss_retry: Dictionary = {}
 ## Locations the hero knows about: poi id -> {poi, visited: bool}.
 var places: Dictionary = {}
 

@@ -1,0 +1,17 @@
+{
+	"_comment": "Crafting recipes. A recipe turns 'units' of one material (of the recipe's family) into one piece of gear made of that material, at the shop with the right workshop. Difficulty = recipe difficulty + the material's difficulty; success chance = 0.5 + (skill - difficulty) / 50, clamped to 0.05-0.98. A failure wastes half the material. Every attempt trains the skill for 'seconds'.",
+	"recipes": [
+		{ "output": "dagger", "skill": "blacksmithing", "station": "blacksmith", "family": "metal", "units": 3, "difficulty": 0, "seconds": 8 },
+		{ "output": "shortsword", "skill": "blacksmithing", "station": "blacksmith", "family": "metal", "units": 5, "difficulty": 10, "seconds": 10 },
+		{ "output": "longsword", "skill": "blacksmithing", "station": "blacksmith", "family": "metal", "units": 8, "difficulty": 25, "seconds": 12 },
+		{ "output": "greatsword", "skill": "blacksmithing", "station": "blacksmith", "family": "metal", "units": 12, "difficulty": 45, "seconds": 15 },
+		{ "output": "steel_armor", "skill": "blacksmithing", "station": "blacksmith", "family": "metal", "units": 15, "difficulty": 35, "seconds": 18 },
+		{ "output": "staff", "skill": "carpentry", "station": "carpenter", "family": "wood", "units": 4, "difficulty": 0, "seconds": 8 },
+		{ "output": "greatstaff", "skill": "carpentry", "station": "carpenter", "family": "wood", "units": 7, "difficulty": 20, "seconds": 11 },
+		{ "output": "longbow", "skill": "carpentry", "station": "carpenter", "family": "wood", "units": 8, "difficulty": 30, "seconds": 12 },
+		{ "output": "cloth_armor", "skill": "tailoring", "station": "tailor", "family": "cloth", "units": 5, "difficulty": 0, "seconds": 8 },
+		{ "output": "leather_armor", "skill": "tailoring", "station": "tailor", "family": "leather", "units": 8, "difficulty": 20, "seconds": 12 },
+		{ "output": "backpack", "skill": "tailoring", "station": "tailor", "family": "leather", "units": 10, "difficulty": 30, "seconds": 14, "special": "carry", "amount": 15 }
+	],
+	"max_crafts_per_visit": 6
+}

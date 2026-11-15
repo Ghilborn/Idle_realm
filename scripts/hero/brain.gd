@@ -18,10 +18,10 @@ extends RefCounted
 ##   anim      animation to play while working
 
 enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT,
-	ENTER, DESCEND, LEAVE, CHEST }
+	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest"]
+	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -62,7 +62,7 @@ func decide(current: Dictionary = {}) -> Dictionary:
 func should_switch(current: Dictionary) -> Dictionary:
 	var act: int = current["act"]
 	# Fights, ghost runs and corpse runs are seen through; fleeing ends once safe.
-	if act == Act.GHOST or act == Act.RECOVER:
+	if act == Act.GHOST or act == Act.RECOVER or act == Act.BOSS_WAIT or act == Act.CHALLENGE:
 		return {}
 	if act == Act.FIGHT:
 		return flee_plan(["badly hurt"]) if should_flee() else {}
@@ -164,6 +164,8 @@ func _threats(radius: float) -> Array[Monster]:
 	if hero.spawner == null:
 		return out
 	for m in hero.spawner.monsters_near(hero.cell, radius):
+		if m.is_boss and not hero.is_boss_battle_with(m):
+			continue  # a waiting boss is no threat until the battle starts
 		if m.visible:
 			out.append(m)
 	return out
@@ -331,6 +333,8 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 		var c: Vector2i = ch["cell"]
 		if dungeons.opened.has(c) or not exploration.is_explored(c) or hero.memory.is_blacklisted(c, hero.clock):
 			continue
+		if bool(ch["boss"]) and not dungeons.boss_defeated.has(at["region"]):
+			continue  # guarded until the boss falls
 		var spot := _adjacent_spot(c)
 		var dist := Vector2(spot - hero.cell).length()
 		var score := 0.35 * (1.0 + p.k("reward_weight")) * pow(p.bias("dungeon"), _k()) * (2.0 if bool(ch["boss"]) else 1.0) - _travel(dist)
@@ -365,13 +369,65 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 		_why(["bias.dungeon"], ["level explored" if done else "time to go"]), 0.0, ""))
 
 
+## A one-time boss in sight: worth challenging if the hero thinks they can win (with
+## a little extra nerve for the occasion) and hasn't backed off it recently.
+func _add_challenge(out: Array[Dictionary], m: Monster) -> void:
+	if hero.clock < float(hero.memory.boss_retry.get(m.spawn_id, -1.0)) or hero.health_fraction() < 0.9:
+		return
+	var loot: Dictionary = m.def.get("loot", {})
+	var g: Array = loot.get("gold", [0, 0])
+	var value := clampf((float(g[0]) + float(g[1])) / 2.0 / 60.0, 0.0, 1.0)
+	var risk := perceived_risk(m)
+	if risk > risk_limit(value) + 0.2:
+		return
+	var p := hero.personality
+	var spot := _approach_spot(m.cell, 4)
+	var score := 0.5 * pow(p.bias("combat"), _k()) * (1.0 + p.k("reward_weight")) * pow(p.bias("dungeon"), _k()) \
+		- _travel(Vector2(spot - hero.cell).length())
+	var plan := _plan(Act.CHALLENGE, spot, m.cell, score, "Challenging the %s" % m.display_name,
+		_why(["bias.combat", "bias.dungeon", "risk_tolerance"], ["a boss, risk %d%%" % roundi(risk * 100.0)]), 0.0, "")
+	plan["target"] = m
+	out.append(plan)
+
+
+## While waiting for the player to come and watch a boss battle.
+func boss_wait_plan(m: Monster) -> Dictionary:
+	var why: Array[String] = ["waiting for you to watch"]
+	var p := _plan(Act.BOSS_WAIT, hero.cell, m.cell, 99.0, "Boss battle", why, 0.0, "")
+	p["target"] = m
+	return p
+
+
+## Straight out of the dungeon.
+func leave_plan(reasons: Array) -> Dictionary:
+	var why: Array[String] = []
+	why.assign(reasons)
+	var exit := _dungeon_exit()
+	return _plan(Act.LEAVE, exit, exit, 2.0, "Leaving", why, 0.0, "")
+
+
+## A walkable cell about `dist` tiles from `target` on the hero's side.
+func _approach_spot(target: Vector2i, dist: int) -> Vector2i:
+	var dir := Vector2(hero.cell - target)
+	if dir.length() < 0.5:
+		return hero.cell
+	var spot := target + Vector2i((dir.normalized() * dist).round())
+	return hero.nearest_walkable(spot, 3)
+
+
 func _add_fights(out: Array[Dictionary]) -> void:
 	var p := hero.personality
 	var w := _weight(float(hero.priorities["combat"]), p.bias("combat"))
 	if w <= 0.0 or hero.spawner == null or hero.health_fraction() < 0.5:
 		return
 	var best := {}
+	if hero.spawner != null:
+		for m in hero.spawner.monsters_near(hero.cell, 16.0):
+			if m.is_boss and m.visible and hero.boss_event.is_empty():
+				_add_challenge(out, m)
 	for m in _threats(16.0):
+		if m.is_boss:
+			continue  # bosses are fought only as a watched boss battle
 		var loot: Dictionary = m.def.get("loot", {})
 		var g: Array = loot.get("gold", [0, 0])
 		var value := clampf((float(g[0]) + float(g[1])) / 2.0 / 60.0, 0.0, 1.0)
@@ -467,14 +523,26 @@ func candidates() -> Array[Dictionary]:
 			_why(["bias.town"], ["been away %d min" % int(since / 60.0)] if since < 1.0e8 else []),
 			hero.rng().randf_range(8.0, 18.0) * clampf(p.bias("town"), 0.5, 2.0), "stance"))
 
-	# Bank: worth a trip once the bag is getting heavy, more so when it's close by.
+	# Town run: worth it once the bag is getting heavy, there's gold to spend on an
+	# upgrade, or materials to craft (Spendthrifts and Tinkerers feel the pull more).
 	var fill := hero.bag.fill_fraction()
+	var reasons: Array[String] = []
+	var run_pull := 0.0
 	if fill > 0.5:
-		var bank := _bank_spot()
-		var bank_score := (fill - 0.4) * 0.6 * p.k("sell_willingness") * (0.7 + p.k("bank_share")) \
-			- _travel(Vector2(bank - hero.cell).length())
-		out.append(_plan(Act.BANK, bank, bank, bank_score, "Banking",
-			_why(["bank_share", "sell_willingness"], ["bag %d%% full" % roundi(fill * 100.0)]), 3.0, "stance"))
+		run_pull += (fill - 0.4) * 0.6
+		reasons.append("bag %d%% full" % roundi(fill * 100.0))
+	if Economy.spend_budget(hero) > 20 and _upgrade_available():
+		run_pull += 0.15 * p.bias("trade")
+		reasons.append("gold to spend")
+	if not Crafting.stations_with_work(hero).is_empty():
+		run_pull += 0.12 * _weight(float(hero.priorities.get("craft", 0.0)), p.bias("craft")) * 2.0
+		reasons.append("things to craft")
+	if run_pull > 0.0:
+		var run := town_run_plan(reasons)
+		if not run.is_empty():
+			run["score"] = run_pull - _travel(_distance(run["dest"]))
+			run["reasons"] = _why(["bias.trade", "bias.craft", "spend_willingness", "sell_willingness"], reasons)
+			out.append(run)
 
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] > b["score"])
 	return out
@@ -486,11 +554,41 @@ func _bank_spot() -> Vector2i:
 	return bank.get("door_front", town.spawn_cell)
 
 
+## A full bag sends the hero on a town run (sell, bank, maybe shop); plain banking if
+## the town has no shops to visit.
 func _bank_plan(reasons: Array) -> Dictionary:
+	var run := town_run_plan(reasons)
+	if not run.is_empty():
+		run["score"] = 1.0
+		return run
 	var why: Array[String] = []
 	why.assign(reasons)
 	var spot := _bank_spot()
 	return _plan(Act.BANK, spot, spot, 1.0, "Banking", why, 3.0, "stance")
+
+
+## A trip around town: a list of buildings to visit in order (see Economy.plan_stops).
+func town_run_plan(reasons: Array) -> Dictionary:
+	var town := hero.world().generator.town
+	var stops: Array[String] = []
+	for b in Economy.plan_stops(hero):
+		if not town.building_named(b).is_empty():
+			stops.append(b)
+	if stops.is_empty():
+		return {}
+	var why: Array[String] = []
+	why.assign(reasons)
+	var first: Vector2i = town.building_named(stops[0])["door_front"]
+	var p := _plan(Act.TRADE, first, first, 0.5, "Town run", why, 3.0, "stance")
+	p["stops"] = stops
+	return p
+
+
+func _upgrade_available() -> bool:
+	for b in ["blacksmith", "carpenter", "tailor"]:
+		if Economy.best_upgrade(hero, b) != "":
+			return true
+	return false
 
 
 func _add_gather(out: Array[Dictionary], act: int, search_act: int, tile: int, w: float, bias_knob: String,

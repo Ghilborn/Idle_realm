@@ -14,6 +14,9 @@ enum State { RESTING, WALKING, WORKING }
 var cell: Vector2i
 var state: State = State.RESTING
 var move_speed_tiles := 3.0  # cells per second (diagonal grid steps count as 1.41 cells)
+## Overall pace of walking and animation (1 = the original speed). Play-testing found
+## everything a bit hurried, so people and monsters move and animate 30% slower.
+const PACE := 0.7
 var rest_time_min := 0.5
 var rest_time_max := 1.5
 
@@ -122,7 +125,7 @@ func _on_arrived() -> void:
 
 
 func _walk(delta: float) -> void:
-	var budget := move_speed_tiles * delta  # in cells
+	var budget := move_speed_tiles * PACE * delta  # in cells
 	while budget > 0.0 and not _path.is_empty():
 		var next: Vector2i = _path[0]
 		var step_len := 1.41421 if (next.x != cell.x and next.y != cell.y) else 1.0
@@ -179,3 +182,8 @@ static func shadow_texture() -> Texture2D:
 				img.set_pixel(x, y, Color(0.02, 0.03, 0.02, 0.42 * (1.0 - smoothstep(0.35, 1.0, d))))
 		_shadow_tex = ImageTexture.create_from_image(img)
 	return _shadow_tex
+
+
+## Where the current walk ends (the current cell when standing still).
+func path_end() -> Vector2i:
+	return _path[_path.size() - 1] if not _path.is_empty() else cell

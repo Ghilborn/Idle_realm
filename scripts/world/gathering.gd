@@ -20,6 +20,10 @@ static func data() -> Dictionary:
 static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> String:
 	if tile < 0:
 		tile = gen.tile_at(cell)
+	if tile != WorldGenerator.Tile.ROCK and tile != WorldGenerator.Tile.TREE and tile != WorldGenerator.Tile.WALL:
+		return ""
+	if in_settlement(gen, cell):
+		return ""  # no mining or chopping in towns and villages
 	match tile:
 		WorldGenerator.Tile.ROCK:
 			var allowed: Array = (data().get("mining", {}) as Dictionary).get("mineable_biomes", [])
@@ -31,6 +35,13 @@ static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> Stri
 			if Dungeons.is_dungeon(cell) and gen.dungeons.mineable_wall(cell):
 				return "mining"  # mine and cave walls
 	return ""
+
+
+## True inside the home town or a village (their trees and rocks are left alone).
+static func in_settlement(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if gen.town.contains(cell):
+		return true
+	return String(gen.pois.poi_at(cell).get("type", "")) == "village"
 
 
 static func units_range(kind: String) -> Vector2i:

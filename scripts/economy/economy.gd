@@ -7,6 +7,8 @@ extends RefCounted
 
 const DATA_PATH := "res://data/shops.json"
 ## The order a town run visits buildings in.
+## Below this much gold (carried plus banked), spare ingots are sold rather than kept.
+const SHORT_OF_GOLD := 150
 const ROUTE: Array[String] = ["blacksmith", "carpenter", "tailor", "general_store", "provisioner", "healer", "bank"]
 
 static var _data: Dictionary = {}
@@ -65,6 +67,8 @@ static func for_sale(hero: Hero) -> Dictionary:
 			out[id] = int(hero.bag.items[id]) if hero.sell_marks.has(id) else 0  # the player decides
 		elif Gear.is_gear(id):
 			out[id] = n  # spare gear always goes
+		elif Inventory.category(id) == "ingot" and hero.gold + hero.bank_gold < SHORT_OF_GOLD:
+			out[id] = n  # short of coin: spare ingots go to the Blacksmith
 		else:
 			out[id] = int(floor(n * sell_frac))
 	return out
@@ -131,6 +135,8 @@ static func plan_stops(hero: Hero) -> Array[String]:
 			go = true
 		if not go and _tool_here(hero, b) != "":
 			go = true
+		if b == "blacksmith" and not tools_to_repair(hero).is_empty():
+			go = true
 		if b == "bank":
 			go = hero.bag.count() > hero.bag.items.get("bandage", 0) or hero.gold > 100
 		elif b == "healer":
@@ -172,26 +178,36 @@ static func _best_buyer(hero: Hero, id: String) -> String:
 	return best
 
 
-## Everything the hero does at one building of a town run. Returns a short summary.
+## Everything the hero does at one building of a town run, recorded in hero.ledger
+## (see Ledger). Returns the same as one line of text.
 static func do_stop(hero: Hero, building: String) -> String:
-	var notes: Array[String] = []
 	if building == "bank":
 		var bandages := hero.bag.remove("bandage", 9999)
-		var moved := hero.bag.move_all_to(hero.bank)
+		var keep := {}
+		for id: String in hero.bag.items:
+			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Gear.is_magic(id):
+				keep[id] = true
+		var moved := 0
+		for id: String in hero.bag.items.keys():
+			if keep.has(id):
+				continue
+			var n := int(hero.bag.items[id])
+			hero.bag.remove(id, n)
+			hero.bank.add(id, n)
+			hero.note("banked", Inventory.item_name(id), n)
+			moved += n
 		hero.bag.add("bandage", bandages)
-		moved -= Housing.keep_deeds_in_bag(hero)
 		hero.bank_gold += hero.gold
 		hero.gold = 0
 		if moved > 0:
 			hero.stats["deposits"] += 1
-			notes.append("banked %d items" % moved)
-		return ", ".join(notes)
+		return ", ".join(Ledger.describe(hero.ledger))
 	if building == "healer" and hero.health_fraction() < 0.99:
 		var missing := hero.max_hp - hero.hp
 		var cost := roundi(missing * float(shop("healer").get("heal_cost_per_hp", 0.5)))
 		if pay(hero, cost):
 			hero.hp = hero.max_hp
-			notes.append("healed for %d gold" % cost)
+			hero.note("healed", "", 0, cost)
 	# Sell what this shop pays best for.
 	var sale := for_sale(hero)
 	var earned := 0
@@ -204,6 +220,7 @@ static func do_stop(hero: Hero, building: String) -> String:
 		hero.bag.remove(id, n)
 		earned += price * n
 		sold += n
+		hero.note("sold", Inventory.item_name(id), n, price * n)
 		hero.skills.use("appraisal", 2.0 * n, hero.rng())
 	for id: String in hero.sell_marks.keys():
 		if not hero.bag.has(id):
@@ -211,19 +228,25 @@ static func do_stop(hero: Hero, building: String) -> String:
 	if sold > 0:
 		hero.gold += earned
 		hero.stats["items_sold"] = int(hero.stats.get("items_sold", 0)) + sold
-		notes.append("sold %d items for %d gold" % [sold, earned])
+	# The Blacksmith mends worn tools.
+	if building == "blacksmith":
+		repair_tools(hero)
 	# Buy a gathering tool the hero is missing.
 	var tool := _tool_here(hero, building)
-	if tool != "" and pay(hero, buy_price(hero, tool)):
-		hero.bag.add(tool)
-		notes.append("bought a %s" % Inventory.item_name(tool))
-		hero.say("tool_bought", {"item": Inventory.item_name(tool)})
+	if tool != "":
+		var cost := buy_price(hero, tool)
+		if pay(hero, cost):
+			hero.bag.add(tool)
+			hero.note("bought", Inventory.item_name(tool), 1, cost)
+			hero.say("tool_bought", {"item": Inventory.item_name(tool)})
 	# Buy an upgrade if one is worth it.
 	var up := best_upgrade(hero, building)
-	if up != "" and pay(hero, buy_price(hero, up)):
-		hero.bag.add(up)
-		hero.equip(up)
-		notes.append("bought a %s" % Gear.name_of(up))
+	if up != "":
+		var cost := buy_price(hero, up)
+		if pay(hero, cost):
+			hero.bag.add(up)
+			hero.equip(up)
+			hero.note("bought", Gear.name_of(up), 1, cost)
 	# Restock bandages.
 	if (shop(building).get("sells", []) as Array).has("bandage") and _needs_bandages(hero):
 		var want := int(data().get("bandage_target", 15)) - int(hero.bag.items.get("bandage", 0))
@@ -231,14 +254,43 @@ static func do_stop(hero: Hero, building: String) -> String:
 		var n := mini(want, (hero.gold + hero.bank_gold) / maxi(1, cost))
 		if n > 0 and pay(hero, n * cost):
 			hero.bag.add("bandage", n)
-			notes.append("bought %d bandages" % n)
+			hero.note("bought", "Bandage", n, n * cost)
 	# Broke? Begging is always an option at the General Store.
 	if building == "general_store" and hero.gold + hero.bank_gold < 10:
 		var coins := hero.rng().randi_range(1, 3 + int(hero.skills.value("begging") / 10.0))
 		hero.gold += coins
 		hero.skills.use("begging", 10.0, hero.rng())
+		hero.note("begged", "", 0, coins)
 		hero.say("beg", {"gold": coins})
-	return ", ".join(notes)
+	return ", ".join(Ledger.describe(hero.ledger))
+
+
+## Gathering tools worn past repair_below that the Blacksmith would mend: [kind, ...].
+static func tools_to_repair(hero: Hero) -> Array[String]:
+	var out: Array[String] = []
+	var below := float(Gathering.data().get("repair_below", 0.5))
+	for kind in ["mining", "lumberjacking"]:
+		if hero.tool_id(kind) != "" and hero.tool_uses_left(kind) < Hero.tool_uses_max() * below:
+			out.append(kind)
+	return out
+
+
+## Cost to mend a tool fully: repair_cost x share worn x the tool's price.
+static func repair_price(hero: Hero, kind: String) -> int:
+	var worn := 1.0 - float(hero.tool_uses_left(kind)) / Hero.tool_uses_max()
+	var base := buy_price(hero, Gathering.tool_to_buy(kind))
+	return maxi(1, ceili(float(Gathering.data().get("repair_cost", 0.6)) * worn * base))
+
+
+## Mends worn tools the hero can pay for.
+static func repair_tools(hero: Hero) -> void:
+	for kind in tools_to_repair(hero):
+		var cost := repair_price(hero, kind)
+		if pay(hero, cost):
+			var item := Inventory.item_name(hero.tool_id(kind))
+			hero.tool_wear.erase(kind)  # good as new
+			hero.note("repaired", item, 1, cost)
+
 
 
 ## Gathering tools the hero wants but doesn't have (for the gathering they do).

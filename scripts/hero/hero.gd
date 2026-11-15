@@ -30,6 +30,13 @@ var personality: Personality
 var memory := HeroMemory.new()
 var skills := Skills.new()
 var bag := Inventory.new(120.0)
+## Uses left on the gathering tool in use, by kind ("mining", "lumberjacking"); a
+## missing entry means a fresh tool. See tool_uses_left().
+var tool_wear: Dictionary = {}
+var _rock_check := 0.0
+## What was made, sold, banked... since the last town stop began (or over the time
+## away); see Ledger.
+var ledger: Dictionary = {}
 var bank := Inventory.new()
 var house: House = null  # built from a deed (milestone 10)
 var plot_cache: Dictionary = {}  # deed id -> Rect2i chosen for it
@@ -246,6 +253,10 @@ func step(delta: float) -> void:
 	if boss_pending():
 		return  # the world holds its breath until the player comes to watch (or time runs out)
 	clock += delta
+	_rock_check -= delta
+	if _rock_check <= 0.0:
+		_rock_check = 15.0
+		_world.restore_rocks(clock, [cell, path_end()])  # mined-out rocks grow back
 	var need := personality.k("rest_need") if personality else 1.0
 	match state:
 		State.WORKING:
@@ -509,25 +520,40 @@ func _swing() -> void:
 	_session_swings += 1
 	if kind == "mining" and Housing.wants_to_build(self):
 		skills.use("masonry", _swing_time(act) * 0.5, _rng)  # dressing stone for a house
+	_wear_tool(kind)
 	# Most swings by an unskilled miner find nothing; they still learn from trying.
 	if _rng.randf() >= Gathering.find_chance(kind, skills.value(kind)):
 		skills.use(kind, _swing_time(act), _rng)
 		_stats_updated()
 		work_message.emit("You fail to chop any useful wood." if kind == "lumberjacking" else "You dig for a while but find no usable ore.")
+		if not has_tool(kind):
+			_work_left = 0.0  # the tool just broke
 		return
-	_world.resources.take(node, clock)
-	var result := Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
-	bag.add(result["id"])
-	work_message.emit("%s 1 %s%s" % ["Chopped" if kind == "lumberjacking" else "Mined", Inventory.item_name(result["id"]), "!" if result["rare"] else "."])
-	_session[result["id"]] = int(_session.get(result["id"], 0)) + 1
-	stats["resources_gathered"] += 1
-	stats["ore_mined" if kind == "mining" else "logs_chopped"] += 1
-	if result["rare"]:
-		stats["rare_finds"] += 1
-		say("rare_find", {"item": Inventory.item_name(result["id"])})
+	# A find yields a few units (fewer, bigger swings); each is rolled for rare finds.
+	var got := _world.resources.take(node, clock, int(Gathering.data().get("units_per_find", 1)))
+	var found := {}
+	for i in got:
+		if bag.is_full():
+			break
+		var result := Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
+		bag.add(result["id"])
+		found[result["id"]] = int(found.get(result["id"], 0)) + 1
+		_session[result["id"]] = int(_session.get(result["id"], 0)) + 1
+		stats["resources_gathered"] += 1
+		stats["ore_mined" if kind == "mining" else "logs_chopped"] += 1
+		if result["rare"]:
+			stats["rare_finds"] += 1
+			say("rare_find", {"item": Inventory.item_name(result["id"])})
+	var parts: Array[String] = []
+	for id: String in found:
+		parts.append("%d %s" % [int(found[id]), Inventory.item_name(id)])
+	if not parts.is_empty():
+		work_message.emit("%s %s." % ["Chopped" if kind == "lumberjacking" else "Mined", " and ".join(parts)])
 	skills.use(kind, _swing_time(act), _rng)
 	_stats_updated()
-	if bag.is_full() or not _world.resources.available(node, clock):
+	if kind == "mining" and not _world.resources.available(node, clock):
+		_world.remove_rock(node, clock)  # mined out: the rock is gone (until it regrows)
+	if bag.is_full() or not _world.resources.available(node, clock) or not has_tool(kind):
 		_work_left = 0.0  # stop this session; the brain decides what's next
 
 
@@ -1264,11 +1290,11 @@ func _finish_stop() -> void:
 		return
 	var here: String = stops.pop_front()
 	var notes: Array[String] = []
+	ledger = {}
 	if here in ["blacksmith", "carpenter", "tailor"]:
-		notes.append_array(_craft_at(here))
-	var traded := Economy.do_stop(self, here)
-	if traded != "":
-		notes.append(traded)
+		_craft_at(here)
+	Economy.do_stop(self, here)
+	notes.append_array(Ledger.describe(ledger))
 	if here in ["blacksmith", "carpenter", "tailor"]:
 		notes.append_array(Housing.do_workshop(self, here))
 	if here == "bank":
@@ -1300,23 +1326,17 @@ func _next_stop() -> String:
 
 
 ## A crafting session at a workshop (in town, or at home). Returns notes for the log.
-func _craft_at(station: String) -> Array[String]:
-	var notes: Array[String] = []
-	var made: Array[String] = []
-	var fails := 0
+## Smelts ore first at a forge, then crafts up to max_crafts_per_visit pieces. What
+## happened goes into the ledger (see Ledger.describe for the wording).
+func _craft_at(station: String) -> void:
+	if station == "blacksmith":
+		Crafting.smelt_all(self)
+	if not Crafting.wants_to_craft(self):
+		return
 	for _i in int(Crafting.data().get("max_crafts_per_visit", 6)):
 		if Crafting.choose(self, station).is_empty():
 			break
-		var r := Crafting.craft_one(self, station)
-		if bool(r["ok"]):
-			made.append(String(r["text"]))
-		else:
-			fails += 1
-	if not made.is_empty():
-		notes.append("made " + ", ".join(made))
-	if fails > 0:
-		notes.append("botched %d" % fails)
-	return notes
+		Crafting.craft_one(self, station)
 
 
 # --- House (milestone 10) -----------------------------------------------------------
@@ -1350,11 +1370,13 @@ func _at_home() -> void:
 	if house == null:
 		return
 	var notes: Array[String] = []
+	ledger = {}
+	for st in house.stations():
+		_craft_at(st)
+	notes.append_array(Ledger.describe(ledger))
 	var stored := Housing.store(self)
 	if int(stored["count"]) > 0:
 		notes.append("stored %d items" % int(stored["count"]))
-	for st in house.stations():
-		notes.append_array(_craft_at(st))
 	fatigue = 0.0
 	_bag_full_logged = false
 	stats["home_visits"] = int(stats.get("home_visits", 0)) + 1
@@ -1521,6 +1543,56 @@ func _on_skill_used(id: String, seconds: float) -> void:
 
 ## Does the hero have the tool for `kind` ("mining" needs a pickaxe, "lumberjacking" a
 ## hatchet, carried or wielded)?
+## Records a trade event (made, sold, smelted, banked...) in the ledger; see Ledger.
+func note(cat: String, item: String, n: int, gold: int = 0, verb: String = "") -> void:
+	Ledger.add(ledger, cat, item, n, gold, verb)
+
+
+## The tool in use for a kind of gathering ("pickaxe", a hatchet id), or "".
+func tool_id(kind: String) -> String:
+	if kind == "mining":
+		return "pickaxe" if bag.has("pickaxe") else ""
+	if Gear.weapon_base(String(equipment.get("weapon", ""))) == "hatchet":
+		return String(equipment["weapon"])
+	for id: String in bag.items:
+		if Gear.weapon_base(id) == "hatchet":
+			return id
+	return ""
+
+
+static func tool_uses_max() -> int:
+	return int(Gathering.data().get("tool_uses", 150))
+
+
+## Uses left on the tool in use (0 without one).
+func tool_uses_left(kind: String) -> int:
+	if tool_id(kind) == "":
+		return 0
+	return int(tool_wear.get(kind, tool_uses_max()))
+
+
+## One swing's wear; at zero the tool breaks and is gone.
+func _wear_tool(kind: String) -> void:
+	var id := tool_id(kind)
+	if id == "":
+		return
+	var left := tool_uses_left(kind) - 1
+	if left > 0:
+		tool_wear[kind] = left
+		return
+	tool_wear.erase(kind)
+	if String(equipment.get("weapon", "")) == id:
+		equipment["weapon"] = ""
+		_apply_gear_bonuses()
+		_refresh_look()
+	else:
+		bag.remove(id, 1)
+	stats["tools_broken"] = int(stats.get("tools_broken", 0)) + 1
+	note("broke", Inventory.item_name(id), 1)
+	say("tool_broke", {"item": Inventory.item_name(id)})
+	work_message.emit("Your %s broke!" % Inventory.item_name(id))
+
+
 func has_tool(kind: String) -> bool:
 	if kind == "mining":
 		return bag.has("pickaxe")

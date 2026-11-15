@@ -231,6 +231,19 @@
 			"{name} the {class} packs: {kit}.",
 			"Into the pack go {kit}. {name} the {class} is ready, more or less."
 		],
+		"tool_broke": [
+			"{name}'s {item} snapped. Worn to nothing; time for a new one.",
+			"With a sad crack, the {item} gave out. {name} pockets the pieces anyway.",
+			{ "text": "The {item} broke. {name} blames the rock, loudly.", "trait": "gruff" }
+		],
+		"tool_repaired": [
+			"The Blacksmith put a fresh edge on {name}'s {item} for {gold} gold.",
+			{ "text": "Got the {item} mended for {gold} gold, after some haggling.", "trait": "haggler" }
+		],
+		"smelted": [
+			"Smelted ore at the forge: {summary}.",
+			"Fed the forge until it gave back {summary}."
+		],
 		"tool_bought": [
 			"Bought a {item}. Finally, {name} can get to work properly.",
 			"A brand-new {item}, paid for with hard-won coin.",

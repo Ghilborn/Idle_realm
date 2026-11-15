@@ -57,6 +57,8 @@ var minimap: MapView
 var _status_box: VBoxContainer
 var _stam_bar: ProgressBar
 var _mana_bar: ProgressBar
+var _stam_label: Label
+var _mana_label: Label
 var _status_label: Label
 var _log_box: VBoxContainer
 var _act_box: VBoxContainer
@@ -84,24 +86,21 @@ func _ready() -> void:
 	top.add_child(top_col)
 	_activity_label = _label("Resting…", 32)
 	top_col.add_child(_activity_label)
-	# Status bars (like a classic status window): health, stamina, mana, and weight.
+	# Status meters (like a classic status window): each labelled, with its numbers.
 	var hp_row := HBoxContainer.new()
-	hp_row.add_theme_constant_override("separation", 8)
-	_hp_label = _label("60 / 60", 16)
-	_hp_label.custom_minimum_size = Vector2(80, 0)
-	hp_row.add_child(_hp_label)
-	_hp_bar = _bar(1.0, Color("c8443a"), 12)
-	_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hp_row.add_child(_hp_bar)
-	_stam_bar = _bar(1.0, Color("d9b44a"), 12)
-	_stam_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_stam_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hp_row.add_child(_stam_bar)
-	_mana_bar = _bar(1.0, Color("4f7bd9"), 12)
-	_mana_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_mana_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hp_row.add_child(_mana_bar)
+	hp_row.add_theme_constant_override("separation", 12)
+	var hp_col := _meter("Health", Color("e0675c"))
+	_hp_label = hp_col[1]
+	_hp_bar = hp_col[2]
+	hp_row.add_child(hp_col[0])
+	var st_col := _meter("Stamina", Color("e3c25a"))
+	_stam_label = st_col[1]
+	_stam_bar = st_col[2]
+	hp_row.add_child(st_col[0])
+	var mn_col := _meter("Mana", Color("6f97ec"))
+	_mana_label = mn_col[1]
+	_mana_bar = mn_col[2]
+	hp_row.add_child(mn_col[0])
 	top_col.add_child(hp_row)
 	_status_label = _label("", 15)
 	_status_label.modulate = Color(1, 1, 1, 0.75)
@@ -405,7 +404,13 @@ func _bar(fraction: float, color: Color, height: float = 10.0) -> ProgressBar:
 func show_skills(skills: Skills) -> void:
 	_clear(_skills_box)
 	_skills_box.add_child(_label("Skills", 28))
-	var hint := _label("Skills rise by use, up to 100%. Each tick is 0.01%.", 16)
+	var total := 0.0
+	for id: String in skills.values:
+		total += float(skills.values[id])
+	var sum_l := _label("Total %.1f%% across all skills" % total, 18)
+	sum_l.modulate = Color("f0d68a")
+	_skills_box.add_child(sum_l)
+	var hint := _label("Skills rise by use, up to 100%.", 16)
 	hint.modulate = Color(1, 1, 1, 0.55)
 	_skills_box.add_child(hint)
 	var group := ""
@@ -418,10 +423,11 @@ func show_skills(skills: Skills) -> void:
 		var active := int(s.get("active_from", 1)) <= Personality.CURRENT_MILESTONE
 		var v := skills.value(s["id"])
 		var row := HBoxContainer.new()
-		var name_l := _label(String(s["name"]), 22)
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(name_l)
-		row.add_child(_label(Skills.format(v), 22))
+		row.add_theme_constant_override("separation", 10)
+		row.add_child(_label(String(s["name"]), 22))
+		var pct := _label("%.1f%%" % v, 22)
+		pct.modulate = Color("f0d68a") if v >= 0.05 else Color(1, 1, 1, 0.45)
+		row.add_child(pct)
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 2)
 		col.add_child(row)
@@ -444,9 +450,12 @@ func show_bag(hero: Hero) -> void:
 	doll.slot_pressed.connect(func(slot: String) -> void:
 		_bag_selected = String(hero.equipment.get(slot, ""))
 		_bag_selected_slot = slot
+		_bag_selected_bank = false
 		item_selected.emit())
 	_bag_box.add_child(doll)
 	doll.show_hero.call_deferred(hero)
+	# Details of the selected item (from a grid or the paperdoll), right here in view.
+	_add_item_details(hero)
 	var money := _label("%d gold carried · %d banked" % [hero.gold, hero.bank_gold], 18)
 	money.modulate = Color("f0d68a")
 	_bag_box.add_child(money)
@@ -472,8 +481,6 @@ func show_bag(hero: Hero) -> void:
 	_bag_box.add_child(_bar(fill, Color("c0563a") if fill > 0.9 else Color("a8822c"), 12))
 	# The item grid.
 	_bag_box.add_child(_item_grid(bag, hero.sell_marks, false))
-	# Details of the selected item (from the grid or the paperdoll).
-	_add_item_details(hero)
 	_bag_box.add_child(HSeparator.new())
 	var bh := HBoxContainer.new()
 	var bt := _label("Bank box", 24)
@@ -492,6 +499,7 @@ func show_bag(hero: Hero) -> void:
 signal item_selected
 var _bag_selected := ""
 var _bag_selected_slot := ""
+var _bag_selected_bank := false
 
 
 ## A grid of item pictures with counts (most valuable first). Tap to select.
@@ -508,8 +516,11 @@ func _item_grid(inv: Inventory, sell_marks: Dictionary, in_bank: bool) -> GridCo
 		cell.tooltip_text = String(row["name"])
 		var sb := _box(Color(0.1, 0.08, 0.06, 0.9))
 		sb.set_content_margin_all(2)
-		sb.set_border_width_all(2)
-		sb.border_color = Color("b88cff") if Gear.is_magic(id) else (Color("e0b040") if id == _bag_selected and not in_bank else Color("5a4630"))
+		var picked := id == _bag_selected and in_bank == _bag_selected_bank and _bag_selected_slot == ""
+		sb.set_border_width_all(4 if picked else 2)
+		sb.border_color = Color("ffd84a") if picked else (Color("b88cff") if Gear.is_magic(id) else Color("5a4630"))
+		if picked:
+			sb.bg_color = Color(0.32, 0.25, 0.1, 0.95)
 		cell.add_theme_stylebox_override("normal", sb)
 		cell.add_theme_stylebox_override("hover", sb)
 		cell.add_theme_stylebox_override("pressed", sb)
@@ -532,27 +543,33 @@ func _item_grid(inv: Inventory, sell_marks: Dictionary, in_bank: bool) -> GridCo
 			tag.position = Vector2(4, 2)
 			tag.modulate = Color("ffcf6b")
 			cell.add_child(tag)
-		if not in_bank:
-			cell.pressed.connect(func() -> void:
-				_bag_selected = id
-				_bag_selected_slot = ""
-				item_selected.emit())
+		cell.pressed.connect(func() -> void:
+			_bag_selected = id
+			_bag_selected_slot = ""
+			_bag_selected_bank = in_bank
+			item_selected.emit())
 		grid.add_child(cell)
 	return grid
 
 
-## Name, numbers and actions for the selected item.
+## Name, numbers and actions for the selected item (from the bag, the bank or the
+## paperdoll), shown just under the paperdoll so it is always in view.
 func _add_item_details(hero: Hero) -> void:
 	var id := _bag_selected
 	var worn := _bag_selected_slot != "" and String(hero.equipment.get(_bag_selected_slot, "")) == id and id != ""
-	if id == "" or (not worn and not hero.bag.has(id)):
-		var hint := _label("Tap an item or a paperdoll slot for details.", 16)
-		hint.modulate = Color(1, 1, 1, 0.5)
+	var where_inv: Inventory = hero.bank if _bag_selected_bank else hero.bag
+	if id == "" or (not worn and not where_inv.has(id)):
+		var hint := _label("Tap any item, in the backpack, the bank or on the paperdoll, to see its name and stats.", 16)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.modulate = Color(1, 1, 1, 0.55)
 		_bag_box.add_child(hint)
 		return
 	var panel := PanelContainer.new()
-	var sb := _box(Color(0.16, 0.13, 0.1))
+	var sb := _box(Color(0.18, 0.14, 0.09))
 	sb.set_corner_radius_all(8)
+	sb.set_border_width_all(2)
+	sb.border_color = Color("e0b040")
+	sb.set_content_margin_all(10)
 	panel.add_theme_stylebox_override("panel", sb)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -567,37 +584,64 @@ func _add_item_details(hero: Hero) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(col)
 	var def := Inventory.item_def(id)
-	var title_l := _label(String(def["name"]), 22)
+	var title_l := _label(String(def["name"]), 24)
 	title_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_l.modulate = Color("d9c2ff") if Gear.is_magic(id) else Color("f0d68a")
 	col.add_child(title_l)
-	var facts: Array[String] = []
-	if worn:
-		facts.append("Worn (%s)" % String(SLOT_NAMES.get(_bag_selected_slot, _bag_selected_slot)))
-	else:
-		facts.append("%d in the bag" % int(hero.bag.items.get(id, 0)))
-	var g := Gear.parse(id)
-	if not g.is_empty() and g["slot"] == "weapon":
-		var dmg := Gear.weapon_damage(id)
-		facts.append("%d-%d damage" % [roundi(dmg[0]), roundi(dmg[1])])
-	elif not g.is_empty() and Gear.armor_value(id) > 0.0:
-		facts.append("%.1f armor" % Gear.armor_value(id))
-	facts.append("%s stones" % str(def["weight"]))
-	facts.append("worth %d gold" % int(def["value"]))
-	col.add_child(_label(" · ".join(facts), 16))
+	for line in _item_facts(hero, id, worn):
+		var l := _label(line, 17)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(l)
 	if Gear.is_magic(id):
 		var bonus := _label(MagicItems.describe(Gear.props(id)), 17)
+		bonus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bonus.modulate = Color("d9c2ff")
 		col.add_child(bonus)
+	var g := Gear.parse(id)
 	var buttons := HBoxContainer.new()
 	if worn and _bag_selected_slot not in ["weapon", "armor"]:
 		buttons.add_child(_small_button("Take off", func() -> void: unequip_requested.emit(_bag_selected_slot)))
-	elif not worn and not g.is_empty():
+	elif not worn and not _bag_selected_bank and not g.is_empty():
 		buttons.add_child(_small_button("Equip", func() -> void: equip_requested.emit(id)))
-	if not worn and Gear.is_magic(id):
+	if not worn and not _bag_selected_bank and Gear.is_magic(id):
 		buttons.add_child(_small_button("Keep" if hero.sell_marks.has(id) else "Sell", func() -> void: sell_toggled.emit(id)))
-	col.add_child(buttons)
+	if buttons.get_child_count() > 0:
+		col.add_child(buttons)
 	_bag_box.add_child(panel)
+
+
+## Lines of facts about an item: where it is, what it does, weight and worth.
+func _item_facts(hero: Hero, id: String, worn: bool) -> Array[String]:
+	var out: Array[String] = []
+	var def := Inventory.item_def(id)
+	if worn:
+		out.append("Worn (%s)" % String(SLOT_NAMES.get(_bag_selected_slot, _bag_selected_slot)))
+	elif _bag_selected_bank:
+		out.append("%d in the bank" % int(hero.bank.items.get(id, 0)))
+	else:
+		out.append("%d in the backpack" % int(hero.bag.items.get(id, 0)))
+	var g := Gear.parse(id)
+	if not g.is_empty() and g["slot"] == "weapon":
+		var dmg := Gear.weapon_damage(id)
+		var w := Combat.weapon(String(g["base"]))
+		out.append("Damage %d-%d · %.1f s per swing · %s" % [roundi(dmg[0]), roundi(dmg[1]),
+			float(w.get("swing_seconds", 2.0)), Skills.display_name(String(w.get("skill", "unarmed")))])
+	elif not g.is_empty() and Gear.armor_value(id) > 0.0:
+		out.append("Armor %.1f" % Gear.armor_value(id))
+	if not g.is_empty():
+		out.append("Made of %s" % String(g["mat"].get("name", "?")))
+	if Gathering.is_gathering_tool(id):
+		var kind := "mining" if id == "pickaxe" else "lumberjacking"
+		var in_use := hero.tool_id(kind) == id
+		out.append("Tool for %s · %s" % [Skills.display_name(kind),
+			"%d / %d uses left" % [hero.tool_uses_left(kind), Hero.tool_uses_max()] if in_use else "fresh, %d uses" % Hero.tool_uses_max()])
+	var metal := Crafting.metal_of(id)
+	if metal != "":
+		out.append("Smelted from %s; used by Blacksmithing" % Inventory.item_name(metal))
+	elif Crafting.ingot_of(id) != "":
+		out.append("Raw ore: smelt it at a forge into %s" % Ledger.plural(Inventory.item_name(Crafting.ingot_of(id))))
+	out.append("%s stones each · worth %d gold" % [str(def["weight"]), int(def["value"])])
+	return out
 
 
 ## Fills the Home tab: the house and its perks, furniture, storage, and progress
@@ -846,8 +890,8 @@ func skill_gain_message(skill_name: String, amount: float, value: float) -> void
 ## Fills the task bar (0..1). The bar eases toward the value so it never jumps backward abruptly.
 func set_health(hp: float, max_hp: float, ghost: bool) -> void:
 	_hp_bar.value = clampf(hp / max_hp, 0.0, 1.0)
-	_hp_label.text = "Ghost" if ghost else "%d / %d" % [ceili(hp), ceili(max_hp)]
-	_hp_label.modulate = Color("9fb7ff") if ghost else Color.WHITE
+	_hp_label.text = "Health: ghost" if ghost else "Health %d / %d" % [ceili(hp), ceili(max_hp)]
+	_hp_label.modulate = Color("9fb7ff") if ghost else Color("e0675c").lightened(0.25)
 
 
 func set_task_progress(value: float) -> void:
@@ -1115,9 +1159,9 @@ func set_status(hero: Hero) -> void:
 	set_health(hero.hp, hero.max_hp, hero.is_ghost)
 	_stam_bar.value = clampf(hero.stamina() / maxf(1.0, hero.max_stamina()), 0.0, 1.0)
 	_mana_bar.value = clampf(hero.mana() / maxf(1.0, hero.max_mana()), 0.0, 1.0)
-	_status_label.text = "Hits %d/%d · Stam %d/%d · Mana %d/%d · Weight %d/%d" % [
-		ceili(hero.hp), ceili(hero.max_hp), roundi(hero.stamina()), int(hero.max_stamina()),
-		roundi(hero.mana()), int(hero.max_mana()), int(hero.bag.weight()), int(hero.bag.capacity)]
+	_stam_label.text = "Stamina %d / %d" % [roundi(hero.stamina()), int(hero.max_stamina())]
+	_mana_label.text = "Mana %d / %d" % [roundi(hero.mana()), int(hero.max_mana())]
+	_status_label.text = "Carrying %d / %d stones" % [int(hero.bag.weight()), int(hero.bag.capacity)]
 
 
 ## Character tab header: class, Str/Dex/Int (with gear bonuses) and what they give.
@@ -1141,3 +1185,17 @@ func show_status(hero: Hero) -> void:
 	info.modulate = Color(1, 1, 1, 0.6)
 	_status_box.add_child(info)
 	_status_box.add_child(HSeparator.new())
+
+
+## A labelled status meter: "Health 57 / 60" over a coloured bar. Returns [column, label, bar].
+func _meter(title: String, col: Color) -> Array:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 1)
+	var l := _label(title, 15)
+	l.modulate = col.lightened(0.25)
+	v.add_child(l)
+	var bar := _bar(1.0, col.darkened(0.12), 12)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(bar)
+	return [v, l, bar]

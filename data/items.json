@@ -1,9 +1,16 @@
 {
-	"_comment": "Items that aren't gathered resources (those are in resources.json). weight in stones, value in gold.",
+	"_comment": "Items that aren't gathered resources (those are in resources.json). weight in stones, value in gold. Ingots: 'metal' is the ore they are smelted from, which is also the material name gear made from them carries (an Iron Longsword is longsword:iron_ore).",
 	"items": [
 		{ "id": "bandage", "name": "Bandage", "weight": 0.1, "value": 2, "category": "supplies" },
 		{ "id": "cloth", "name": "Bolt of Cloth", "weight": 1, "value": 3, "category": "supplies" },
 		{ "id": "leather", "name": "Leather Hide", "weight": 1, "value": 5, "category": "supplies" },
-		{ "id": "pickaxe", "name": "Pickaxe", "weight": 5, "value": 30, "category": "tools" }
+		{ "id": "pickaxe", "name": "Pickaxe", "weight": 5, "value": 30, "category": "tools" },
+		{ "id": "copper_ingot", "name": "Copper Ingot", "weight": 1, "value": 7, "category": "ingot", "metal": "copper_ore" },
+		{ "id": "iron_ingot", "name": "Iron Ingot", "weight": 1, "value": 11, "category": "ingot", "metal": "iron_ore" },
+		{ "id": "silver_ingot", "name": "Silver Ingot", "weight": 1, "value": 40, "category": "ingot", "metal": "silver_ore" },
+		{ "id": "gold_ingot", "name": "Gold Ingot", "weight": 1.5, "value": 85, "category": "ingot", "metal": "gold_ore" },
+		{ "id": "mithril_ingot", "name": "Mithril Ingot", "weight": 1, "value": 190, "category": "ingot", "metal": "mithril_ore" },
+		{ "id": "starsteel_ingot", "name": "Starsteel Ingot", "weight": 1, "value": 460, "category": "ingot", "metal": "starsteel_ore" },
+		{ "id": "voidsteel_ingot", "name": "Voidsteel Ingot", "weight": 1, "value": 1700, "category": "ingot", "metal": "voidstone" }
 	]
 }

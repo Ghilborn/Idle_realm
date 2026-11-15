@@ -69,7 +69,7 @@ static func build(body_layers: Array[String], weapon: String, columns: int = COL
 		for row in ROWS:
 			var anim_name := "%s_%s" % [anim, DIR_NAMES[row]]
 			frames.add_animation(anim_name)
-			frames.set_animation_speed(anim_name, spec[2])
+			frames.set_animation_speed(anim_name, float(spec[2]) * Walker.PACE)
 			frames.set_animation_loop(anim_name, spec[3])
 			for i in int(spec[1]):
 				var at := AtlasTexture.new()

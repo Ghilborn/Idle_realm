@@ -3,11 +3,14 @@ extends RefCounted
 ## World-wide state of gatherable nodes (rocks and trees): how many units each has
 ## left, and when emptied ones regrow. Untouched nodes aren't stored at all; their
 ## starting amount comes from the world seed.
+##
+## A rock mined out completely is removed from the map (WorldMap.remove_rock puts plain
+## ground there) and comes back when it regrows; its state carries "removed".
 
 var generator: WorldGenerator
 var regrow_seconds := 600.0
 
-var _state: Dictionary = {}  # cell -> {left: int, regrow_at: float}
+var _state: Dictionary = {}  # cell -> {left: int, regrow_at: float, removed?: true}
 
 
 func _init(gen: WorldGenerator) -> void:
@@ -28,6 +31,8 @@ func units_left(cell: Vector2i, now: float) -> int:
 	if not _state.has(cell):
 		return initial_units(cell)
 	var s: Dictionary = _state[cell]
+	if s.has("removed"):
+		return 0  # gone until WorldMap.restore_rocks puts it back
 	if int(s["left"]) <= 0 and now >= float(s["regrow_at"]):
 		_state.erase(cell)
 		return initial_units(cell)
@@ -38,14 +43,33 @@ func available(cell: Vector2i, now: float) -> bool:
 	return units_left(cell, now) > 0
 
 
-## Takes one unit; returns false if the node was already empty.
-func take(cell: Vector2i, now: float) -> bool:
+## Takes up to `n` units; returns how many were taken (0 if the node was empty).
+func take(cell: Vector2i, now: float, n: int = 1) -> int:
 	var left := units_left(cell, now)
-	if left <= 0:
-		return false
-	left -= 1
-	_state[cell] = {"left": left, "regrow_at": now + regrow_seconds}
-	return true
+	var got := mini(n, left)
+	if got <= 0:
+		return 0
+	_state[cell] = {"left": left - got, "regrow_at": now + regrow_seconds}
+	return got
+
+
+## Marks an emptied rock as removed from the map (until it regrows).
+func mark_removed(cell: Vector2i, now: float) -> void:
+	_state[cell] = {"left": 0, "regrow_at": now + regrow_seconds, "removed": true}
+
+
+## Removed rocks whose regrow time has come: [cell, ...].
+func due_to_return(now: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for cell: Vector2i in _state:
+		var s: Dictionary = _state[cell]
+		if s.has("removed") and now >= float(s["regrow_at"]):
+			out.append(cell)
+	return out
+
+
+func forget(cell: Vector2i) -> void:
+	_state.erase(cell)
 
 
 ## Seconds until an empty node regrows (0 if it has units).

@@ -250,6 +250,33 @@ def build_ore(item):
     return parts
 
 
+INGOT_METAL = {"copper_ingot": "copper_ore", "iron_ingot": "iron_ore", "silver_ingot": "silver_ore",
+               "gold_ingot": "gold_ore", "mithril_ingot": "mithril_ore", "starsteel_ingot": "starsteel_ore",
+               "voidsteel_ingot": "voidstone"}
+
+
+def build_ingot(item):
+    """A small stack of cast bars (trapezoid blocks) in the metal's colours."""
+    ramp = ORES[INGOT_METAL[item]]
+    m = mat(item, [(0.0, ramp[1][1]), (0.6, ramp[2][1]), (1.0, "#ffffff")], scale=8.0, bump=0.2, rough=0.28, spec=0.9)
+    parts = []
+    for (x, y, z, a) in ((-0.28, 0.0, 0.0, 0.0), (0.28, 0.0, 0.0, 0.0), (0.0, 0.0, 0.26, 90.0)):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(x, y, z + 0.13))
+        o = bpy.context.active_object
+        o.scale = (0.5, 0.95, 0.26)
+        o.rotation_euler = (0, 0, math.radians(a))
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        for v in o.data.vertices:  # narrower on top: a cast bar
+            if v.co.z > 0:
+                v.co.x *= 0.72
+                v.co.y *= 0.86
+        bev = o.modifiers.new("Bevel", "BEVEL")
+        bev.width = 0.03
+        bev.segments = 2
+        parts.append(C.assign(o, m))
+    return parts
+
+
 def build_logs(item):
     bark_c, end_c = WOODS[item]
     bark = C.noise_material(item, [(0.0, "#140c06"), (0.5, bark_c), (1.0, end_c)], scale=6.0, fine_scale=40.0, bump=0.8)
@@ -300,6 +327,8 @@ def items():
     out = []
     for o in ORES:
         out.append((o, lambda o=o: build_ore(o)))
+    for i in INGOT_METAL:
+        out.append((i, lambda i=i: build_ingot(i)))
     for w in WOODS:
         out.append((w, lambda w=w: build_logs(w)))
     for b in ("dagger", "shortsword", "longsword", "greatsword", "staff", "greatstaff", "longbow", "hatchet", "mace", "pickaxe"):

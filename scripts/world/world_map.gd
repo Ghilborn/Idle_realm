@@ -309,3 +309,24 @@ func _draw_blend(cell: Vector2i) -> void:
 func _clear_blend(cell: Vector2i) -> void:
 	for layer in blends:
 		layer.erase_cell(cell)
+
+
+## Takes a mined-out rock off the map: plain ground until it regrows (overworld rocks
+## only; mineable dungeon walls stay, or the dungeon would open up).
+func remove_rock(cell: Vector2i, now: float) -> void:
+	if Dungeons.is_dungeon(cell) or tile_cached(cell) != WorldGenerator.Tile.ROCK:
+		return
+	resources.mark_removed(cell, now)
+	generator.structures[cell] = WorldGenerator.Tile.GRASS
+	_refresh_rect(Rect2i(cell, Vector2i.ONE))
+
+
+## Puts back removed rocks whose time has come, unless someone is standing there.
+func restore_rocks(now: float, keep_clear: Array[Vector2i] = []) -> void:
+	for cell in resources.due_to_return(now):
+		if keep_clear.has(cell):
+			continue
+		resources.forget(cell)
+		if int(generator.structures.get(cell, -1)) == WorldGenerator.Tile.GRASS:
+			generator.structures.erase(cell)
+		_refresh_rect(Rect2i(cell, Vector2i.ONE))

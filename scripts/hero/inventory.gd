@@ -26,7 +26,7 @@ static func item_def(id: String) -> Dictionary:
 	return _defs.get(id, {"id": id, "name": id.capitalize(), "weight": 1, "value": 0})
 
 
-## Shop category of an item: ore, wood, supplies, or <family>_gear.
+## Shop category of an item: ore, ingot, wood, supplies, or <family>_gear.
 static func category(id: String) -> String:
 	var def := item_def(id)
 	if def.has("category"):

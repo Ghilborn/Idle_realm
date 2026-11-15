@@ -14,6 +14,7 @@ var _was_open := false
 
 func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	kind = prop_kind
+	material = WorldMap.see_through
 	cell = at
 	position = world.map_to_local(at)
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0

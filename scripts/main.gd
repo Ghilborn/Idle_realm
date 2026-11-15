@@ -317,6 +317,10 @@ var _panel_refresh := 0.0
 
 func _process(delta: float) -> void:
 	_boss_tick()
+	# Circle of transparency follows the hero (centred on their body, not their feet).
+	if WorldMap.see_through != null and hero != null:
+		WorldMap.see_through.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30))
+		WorldMap.see_through.set_shader_parameter("enabled", 1.0 if bool(Settings.get_value("see_through")) else 0.0)
 	# Underground is dark.
 	if darkness and hero:
 		var want := Color(0.5, 0.47, 0.58) if hero.in_dungeon() else Color.WHITE

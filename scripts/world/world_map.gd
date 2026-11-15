@@ -33,6 +33,8 @@ var objects: TileMapLayer
 var tile_set: TileSet
 
 var _loaded: Dictionary = {}  # Vector2i chunk -> PackedByteArray of tile types
+## Shared by trees, rocks, buildings and props: the circle of transparency around the hero.
+static var see_through: ShaderMaterial
 
 
 func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -> void:
@@ -47,6 +49,10 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	ground = _layer("Ground", -2, false)
 	fog = _layer("Fog", -1, false)
 	objects = _layer("Objects", 0, true)
+	if see_through == null:
+		see_through = ShaderMaterial.new()
+		see_through.shader = load("res://shaders/see_through.gdshader")
+	objects.material = see_through
 
 
 func _layer(layer_name: String, z: int, sorted: bool) -> TileMapLayer:

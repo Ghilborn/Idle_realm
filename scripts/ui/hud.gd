@@ -179,6 +179,14 @@ func _ready() -> void:
 	_status_box = _vbox()
 	char_page.add_child(_status_box)
 	char_page.add_child(_character_box)
+	var see := CheckButton.new()
+	see.text = "Circle of transparency (see the hero through trees and buildings)"
+	see.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	see.custom_minimum_size = Vector2(0, 64)
+	see.add_theme_font_size_override("font_size", 18)
+	see.button_pressed = bool(Settings.get_value("see_through"))
+	see.toggled.connect(func(on: bool) -> void: Settings.set_value("see_through", on))
+	char_page.add_child(see)
 	var to_menu := Button.new()
 	to_menu.text = "Save and exit to menu"
 	to_menu.custom_minimum_size = Vector2(0, 72)

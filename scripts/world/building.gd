@@ -24,6 +24,7 @@ static var _textures: Dictionary = {}  # material name -> ImageTexture
 
 func setup(world: WorldMap, building: Dictionary) -> void:
 	info = building
+	material = WorldMap.see_through
 	var rect: Rect2i = building["rect"]
 	var anchor := rect.end - Vector2i.ONE  # front-most cell
 	position = world.map_to_local(anchor)

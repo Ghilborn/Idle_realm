@@ -9,10 +9,10 @@ extends RefCounted
 ## (water/sand by height, trees by forest noise, rocks/tall grass by detail noise)
 ## using that biome's settings. Each biome has a danger level (1-5) for monsters.
 
-enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL, VOID }
+enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL, VOID, FLOOR }
 enum Biome { GRASSLAND, FOREST, HILLS, SWAMP, DEADWOOD, PEAKS }
 
-const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall", "Void"]
+const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall", "Void", "Floor"]
 const BIOME_NAMES := ["Grassland", "Forest", "Hills", "Swamp", "Deadwood", "Stone Peaks"]
 const BIOME_KEYS := ["grassland", "forest", "hills", "swamp", "deadwood", "peaks"]
 const RARE_BIOMES: Array[int] = [Biome.DEADWOOD, Biome.PEAKS]
@@ -212,6 +212,8 @@ func tile_at(cell: Vector2i) -> int:
 				return Tile.ROAD
 			Town.Kind.BUILDING, Town.Kind.PROP:
 				return Tile.BUILDING
+			Town.Kind.FLOOR:
+				return Tile.FLOOR  # inside a building, and its doorway
 			Town.Kind.GARDEN:
 				return Tile.TALL_GRASS
 			Town.Kind.FIELD:

@@ -14,7 +14,7 @@ const DIR := "res://assets/third_party/flare_hero/isometric_hero/"
 const RENDERED_DIR := "res://assets/rendered/characters/"
 static var use_rendered := true
 ## Layers the old pack lacks, and what to show instead.
-const OLD_STAND_INS := {"hatchet": "shortsword", "mace": "staff"}
+const OLD_STAND_INS := {"hatchet": "shortsword", "mace": "staff", "pickaxe": "staff"}
 const FRAME := 128
 const COLUMNS := 32
 const ROWS := 8

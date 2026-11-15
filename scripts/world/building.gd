@@ -1,76 +1,208 @@
 class_name Building
 extends Node2D
-## Draws one town building in code (placeholder art until a building pack is chosen):
-## textured walls, a hipped roof, door, windows, timber framing, a hanging shop sign
-## and the shop's name. Lives inside WorldMap so it Y-sorts with the hero, NPCs and trees.
+## Draws one building in code with pre-rendered wall and roof textures: walls, a roof in
+## one of several styles, door, windows, timber framing, chimney, awning, corner tower, a
+## hanging shop sign and the shop's name. Lives inside WorldMap so it Y-sorts with the
+## hero, NPCs and trees.
+##
+## Town buildings have an inside (UO style): a floor people walk on, an open doorway, and
+## the shopkeeper working there. So a building is two parts that Y-sort separately:
+##   - the back part (sitting on the back-most cell): ground shadow and the inner faces of
+##     the back walls, drawn *behind* anyone inside;
+##   - the front part (on the front-most cell): front walls, roof and the rest, drawn in
+##     front of them. While the hero is inside, the front part is cut away (low wall
+##     stubs, no roof) so the room and everyone in it can be seen.
+## The outer Building node is just a Y-sorted holder for the two parts.
 ##
 ## Geometry works in map space: u along +x cells, v along +y cells, z = height in pixels.
-## The node sits on the building's front-most cell, so things behind it draw first.
+## Roof styles (info "roof_style"): gable, hip, jetty (gable with an overhanging upper
+## floor), flat (battlements) and spire. Extras: "chimney", "awning", "tower".
 
 const HALF_W := 32.0  # half a tile's screen width
 const HALF_H := 16.0  # half a tile's screen height
-const STORY_HEIGHT := 30.0
-const TEX := 32  # material texture size
+## A storey is about 1.3x a person's height (people are ~65 px tall).
+const STORY_HEIGHT := 84.0
+const DOOR_H := 62.0
+const TEX := 32  # fallback material texture size
+const STUB := 14.0  # wall height left standing when cut away
 
 var info: Dictionary
+var part := ""  # "" = holder, "back" or "front"
 var _u0: float
 var _u1: float
 var _v0: float
 var _v1: float
 var _wall_h: float
+var _shift := Vector2.ZERO  # this part's offset from the anchor cell, in pixels
+var _reported := 0
 
-static var _textures: Dictionary = {}  # material name -> ImageTexture
+static var _textures: Dictionary = {}  # material name -> Texture2D
+static var _inside := Rect2i()  # the building the hero is standing in, if any
+static var _with_interior: Array[Rect2i] = []
 
 
 func setup(world: WorldMap, building: Dictionary) -> void:
 	info = building
-	material = WorldMap.see_through
 	var rect: Rect2i = building["rect"]
 	var anchor := rect.end - Vector2i.ONE  # front-most cell
 	position = world.map_to_local(anchor)
-	# Footprint edges relative to the anchor cell's centre, inset a little.
-	var inset := 0.06
+	y_sort_enabled = true
+	name = "%s_%d_%d" % [String(building["id"]), rect.position.x, rect.position.y]
+	var back := Building.new()
+	back._init_part(building, "back", world.map_to_local(rect.position) - position)
+	add_child(back)
+	var front := Building.new()
+	front._init_part(building, "front", Vector2.ZERO)
+	add_child(front)
+	if building.has("interior"):
+		_with_interior.append(rect)
+
+
+func _exit_tree() -> void:
+	if part == "" and info.has("interior"):
+		_with_interior.erase(info["rect"])
+
+
+func _init_part(building: Dictionary, which: String, offset: Vector2) -> void:
+	info = building
+	part = which
+	position = offset
+	_shift = offset
+	material = WorldMap.see_through
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	var rect: Rect2i = building["rect"]
+	# Footprint edges relative to the anchor (front-most) cell's centre, inset a little.
+	var inset := 0.04
 	_u0 = -(rect.size.x - 1) - 0.5 + inset
 	_u1 = 0.5 - inset
 	_v0 = -(rect.size.y - 1) - 0.5 + inset
 	_v1 = 0.5 - inset
-	_wall_h = STORY_HEIGHT * int(building.get("stories", 1)) + 8.0
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	name = "%s_%d_%d" % [String(building["id"]), rect.position.x, rect.position.y]
+	_wall_h = STORY_HEIGHT * int(building.get("stories", 1)) + 10.0
+	add_to_group("building_parts")
 	queue_redraw()
 
 
-## Map-space point to local screen position.
+## Tells buildings where the hero is, so the one they're standing in is cut away.
+static func note_hero_cell(tree: SceneTree, cell: Vector2i) -> void:
+	var now := Rect2i()
+	for r in _with_interior:
+		if r.has_point(cell):
+			now = r
+			break
+	if now != _inside:
+		_inside = now
+		tree.call_group("building_parts", "queue_redraw")
+
+
+func _cut_away() -> bool:
+	return info.has("interior") and _inside == (info["rect"] as Rect2i)
+
+
+## Map-space point to local screen position (relative to this part's own position).
 func _p(u: float, v: float, z: float) -> Vector2:
-	return Vector2((u - v) * HALF_W, (u + v) * HALF_H - z)
+	return Vector2((u - v) * HALF_W, (u + v) * HALF_H - z) - _shift
 
 
 func _draw() -> void:
+	if part == "back":
+		_draw_back()
+	elif part == "front":
+		_draw_front()
+
+
+func _draw_back() -> void:
+	# Soft shadow on the ground to the lower right.
+	# (The footprint and a copy pushed away from the light, joined by their hull.)
+	var s := 0.9
+	var corners := PackedVector2Array()
+	for d in [0.0, s]:
+		corners.append_array([_p(_u0 + d, _v0 + d * 0.5, 0), _p(_u1 + d, _v0 + d * 0.5, 0), _p(_u1 + d, _v1 + d * 0.5, 0), _p(_u0 + d, _v1 + d * 0.5, 0)])
+	_poly(Geometry2D.convex_hull(corners), Color(0, 0, 0, 0.22))
+	if not info.has("interior"):
+		return
+	# Inner faces of the back walls (seen from inside, or through the faded front).
+	var walls := _texture(String(info.get("walls", "plaster")))
+	var h := _wall_h
+	var inner := Color(0.62, 0.6, 0.6)
+	var t := 0.3  # wall thickness
+	_wall_face([Vector3(_u0 + t, _v0 + t, 0), Vector3(_u1, _v0 + t, 0), Vector3(_u1, _v0 + t, h), Vector3(_u0 + t, _v0 + t, h)], walls, inner, true)
+	_wall_face([Vector3(_u0 + t, _v1, 0), Vector3(_u0 + t, _v0 + t, 0), Vector3(_u0 + t, _v0 + t, h), Vector3(_u0 + t, _v1, h)], walls, inner.darkened(0.12), false)
+	# Wall tops.
+	var top := Color(0.35, 0.33, 0.32)
+	_poly(PackedVector2Array([_p(_u0, _v0, h), _p(_u1, _v0, h), _p(_u1, _v0 + t, h), _p(_u0 + t, _v0 + t, h)]), top)
+	_poly(PackedVector2Array([_p(_u0, _v0, h), _p(_u0 + t, _v0 + t, h), _p(_u0 + t, _v1, h), _p(_u0, _v1, h)]), top)
+
+
+func _draw_front() -> void:
 	var walls := _texture(String(info.get("walls", "plaster")))
 	var roof := _texture(String(info.get("roof", "red")))
 	var lit := Color(1, 1, 1)
 	var shade := Color(0.68, 0.68, 0.74)
+	if _cut_away():
+		_draw_stubs(walls, lit, shade)
+		_label(STUB + 30.0)
+		return
+	var style := String(info.get("roof_style", "hip"))
+	var stories := int(info.get("stories", 1))
+	if style == "jetty" and stories < 2:
+		style = "gable"
 	var h := _wall_h
-
-	# Soft shadow on the ground to the right.
-	var s := 0.6
-	draw_colored_polygon(PackedVector2Array([
-		_p(_u0 + s, _v1, 0), _p(_u1 + s, _v1, 0), _p(_u1 + s, _v0 + s, 0), _p(_u1, _v0, 0), _p(_u1, _v1, 0),
-	]), Color(0, 0, 0, 0.22))
-
-	# Walls: front-left face (v = v1) is lit, front-right face (u = u1) is shaded.
-	# Texture runs along the wall (36 px per tile) and up its height, so courses stay level.
-	_wall_face([Vector3(_u0, _v1, 0), Vector3(_u1, _v1, 0), Vector3(_u1, _v1, h), Vector3(_u0, _v1, h)], walls, lit, true)
-	_wall_face([Vector3(_u1, _v1, 0), Vector3(_u1, _v0, 0), Vector3(_u1, _v0, h), Vector3(_u1, _v1, h)], walls, shade, false)
-
+	if style == "jetty":
+		# Ground floor, then an upper floor jutting out over the street on beams.
+		var h1 := STORY_HEIGHT + 6.0
+		_walls(walls, lit, shade, 0.0, h1, 0.0)
+		_jetty_beams(h1)
+		_walls(walls, lit, shade, h1, h, 0.28)
+	else:
+		_walls(walls, lit, shade, 0.0, h, 0.0)
 	if String(info.get("walls", "")) == "plaster":
-		_timber_frame(h)
-	_windows(h)
+		_timber_frame(h, 0.28 if style == "jetty" else 0.0)
+	_windows(h, 0.28 if style == "jetty" else 0.0)
 	_door()
-	_roof(roof, h, lit, shade)
+	if bool(info.get("awning", false)):
+		_awning()
+	var grow := 0.28 if style == "jetty" else 0.0
+	match style:
+		"flat":
+			_flat_roof(walls, h, lit, shade)
+		"spire":
+			_hip_roof(roof, h, lit, shade, 0.0, 1.8)
+		"gable", "jetty":
+			_gable_roof(roof, walls, h, lit, shade, grow)
+		_:
+			_hip_roof(roof, h, lit, shade, grow, 1.0)
+	if bool(info.get("tower", false)):
+		_tower(walls, roof, lit, shade, style)
 	if String(info.get("sign", "")) != "":
-		_sign(h)
-		_label()
+		_sign(minf(h, STORY_HEIGHT))
+	_label(h + _roof_rise(1.0) + 26.0)
+
+
+## The two visible outer walls between heights z0 and z1, pushed out by `out` tiles.
+func _walls(tex: Texture2D, lit: Color, shade: Color, z0: float, z1: float, out: float) -> void:
+	var u0 := _u0 - out
+	var u1 := _u1 + out
+	var v0 := _v0 - out
+	var v1 := _v1 + out
+	_wall_face([Vector3(u0, v1, z0), Vector3(u1, v1, z0), Vector3(u1, v1, z1), Vector3(u0, v1, z1)], tex, lit, true)
+	_wall_face([Vector3(u1, v1, z0), Vector3(u1, v0, z0), Vector3(u1, v0, z1), Vector3(u1, v1, z1)], tex, shade, false)
+
+
+## Cut-away view: knee-high front walls with a gap at the doorway, so the inside shows.
+func _draw_stubs(tex: Texture2D, lit: Color, shade: Color) -> void:
+	_wall_face([Vector3(_u0, _v1, 0), Vector3(_u1, _v1, 0), Vector3(_u1, _v1, STUB), Vector3(_u0, _v1, STUB)], tex, lit, true)
+	_wall_face([Vector3(_u1, _v1, 0), Vector3(_u1, _v0, 0), Vector3(_u1, _v0, STUB), Vector3(_u1, _v1, STUB)], tex, shade, false)
+	var top := Color(0.35, 0.33, 0.32)
+	var t := 0.3
+	_poly(PackedVector2Array([_p(_u0, _v1, STUB), _p(_u1, _v1, STUB), _p(_u1 - t, _v1 - t, STUB), _p(_u0, _v1 - t, STUB)]), top)
+	_poly(PackedVector2Array([_p(_u1, _v1, STUB), _p(_u1, _v0, STUB), _p(_u1 - t, _v0, STUB), _p(_u1 - t, _v1 - t, STUB)]), top)
+	# The doorway: a dark gap in the stub.
+	if _door_side() == "+y":
+		var u := _door_u()
+		_poly(PackedVector2Array([_p(u - 0.35, _v1, 0), _p(u + 0.35, _v1, 0), _p(u + 0.35, _v1, STUB + 1), _p(u - 0.35, _v1, STUB + 1)]), Color("5a4a36"))
+	elif _door_side() == "+x":
+		var v := _door_v()
+		_poly(PackedVector2Array([_p(_u1, v - 0.35, 0), _p(_u1, v + 0.35, 0), _p(_u1, v + 0.35, STUB + 1), _p(_u1, v - 0.35, STUB + 1)]), Color("5a4a36"))
 
 
 ## Draws a textured wall from its map-space corners (u, v, z).
@@ -82,48 +214,66 @@ func _wall_face(corners: Array[Vector3], tex: Texture2D, tint: Color, along_u: b
 		pts.append(_p(c.x, c.y, c.z))
 		var along := c.x if along_u else -c.y
 		uvs.append(Vector2(along * 36.0, -c.z) / float(tex.get_width()))
-	draw_colored_polygon(pts, tint, uvs, tex)
+	_poly(pts, tint, uvs, tex)
 
 
-func _timber_frame(h: float) -> void:
+func _timber_frame(h: float, out: float) -> void:
 	var beam := Color("4a3420")
-	# Corner posts, sill and top beams, plus a post every two tiles.
-	for u in [_u0, _u1]:
-		draw_line(_p(u, _v1, 0), _p(u, _v1, h), beam, 3.0)
-	draw_line(_p(_u1, _v0, 0), _p(_u1, _v0, h), beam, 3.0)
-	var beams: Array[float] = [2.0, h - 2.0]
-	if int(info.get("stories", 1)) > 1:
-		beams.append(STORY_HEIGHT + 4.0)
+	var u0 := _u0 - out
+	var u1 := _u1 + out
+	var v0 := _v0 - out
+	var v1 := _v1 + out
+	for u in [u0, u1]:
+		draw_line(_p(u, v1, 0), _p(u, v1, h), beam, 4.0)
+	draw_line(_p(u1, v0, 0), _p(u1, v0, h), beam, 4.0)
+	var beams: Array[float] = [3.0, h - 3.0]
+	for st in range(1, int(info.get("stories", 1))):
+		beams.append(STORY_HEIGHT * st + 6.0)
 	for z in beams:
-		draw_line(_p(_u0, _v1, z), _p(_u1, _v1, z), beam, 2.0)
-		draw_line(_p(_u1, _v1, z), _p(_u1, _v0, z), beam, 2.0)
-	var u := _u0 + 2.0
-	while u < _u1 - 0.5:
-		draw_line(_p(u, _v1, 0), _p(u, _v1, h), beam, 2.0)
+		draw_line(_p(u0, v1, z), _p(u1, v1, z), beam, 3.0)
+		draw_line(_p(u1, v1, z), _p(u1, v0, z), beam, 3.0)
+	var u := u0 + 2.0
+	while u < u1 - 0.5:
+		draw_line(_p(u, v1, 0), _p(u, v1, h), beam, 3.0)
+		# A diagonal brace on every other panel.
+		if int(u) % 4 == 0:
+			draw_line(_p(u, v1, 4.0), _p(u - 1.0, v1, minf(h, STORY_HEIGHT) - 4.0), beam, 2.0)
 		u += 2.0
 
 
-func _windows(h: float) -> void:
+func _jetty_beams(z: float) -> void:
+	var beam := Color("3e2a18")
+	var u := _u0 + 0.5
+	while u < _u1:
+		draw_line(_p(u, _v1, z - 4.0), _p(u, _v1 + 0.28, z), beam, 4.0)
+		u += 1.0
+	var v := _v0 + 0.5
+	while v < _v1:
+		draw_line(_p(_u1, v, z - 4.0), _p(_u1 + 0.28, v, z), beam.darkened(0.2), 4.0)
+		v += 1.0
+
+
+func _windows(h: float, out: float) -> void:
 	var glass := Color("27384f")
 	var frame := Color("d9c9a0")
 	var door_u := _door_u()
 	for story in int(info.get("stories", 1)):
-		var z0 := 12.0 + story * STORY_HEIGHT
-		var z1 := z0 + 11.0
-		if z1 > h - 4.0:
+		var o := out if story > 0 else 0.0
+		var z0 := 26.0 + story * STORY_HEIGHT
+		var z1 := z0 + 30.0
+		if z1 > h - 6.0:
 			continue
-		# Front-left face: a window every tile, skipping the door.
-		var u := _u0 + 0.75
-		while u < _u1 - 0.4:
-			if story > 0 or _door_side() != "+y" or absf(u - door_u) > 0.9:
-				_quad_on_v(u - 0.17, u + 0.17, z0, z1, glass, frame)
-			u += 1.0
-		# Front-right face.
-		var v := _v0 + 0.75
-		while v < _v1 - 0.4:
-			if story > 0 or _door_side() != "+x" or absf(v - _door_v()) > 0.9:
-				_quad_on_u(v - 0.17, v + 0.17, z0, z1, glass.darkened(0.2), frame.darkened(0.25))
-			v += 1.0
+		# Front-left face: a window every ~1.5 tiles, skipping the door.
+		var u := _u0 + 0.9
+		while u < _u1 - 0.5:
+			if story > 0 or _door_side() != "+y" or absf(u - door_u) > 1.0:
+				_quad_on_v(u - 0.22, u + 0.22, z0, z1, glass, frame, _v1 + o)
+			u += 1.5
+		var v := _v0 + 0.9
+		while v < _v1 - 0.5:
+			if story > 0 or _door_side() != "+x" or absf(v - _door_v()) > 1.0:
+				_quad_on_u(v - 0.22, v + 0.22, z0, z1, glass.darkened(0.2), frame.darkened(0.25), _u1 + o)
+			v += 1.5
 
 
 func _door_u() -> float:
@@ -145,52 +295,101 @@ func _door_v() -> float:
 
 
 func _door() -> void:
+	var open := info.has("interior")
+	var fill := Color("1e140c") if open else Color("3b2414")
 	if _door_side() == "+x":
-		_door_on_u()
+		var v := _door_v()
+		var pts := PackedVector2Array([_p(_u1, v - 0.34, 0), _p(_u1, v + 0.34, 0), _p(_u1, v + 0.34, DOOR_H), _p(_u1, v - 0.34, DOOR_H)])
+		_poly(pts, fill)
+		draw_polyline(PackedVector2Array([pts[0], pts[3], pts[2], pts[1]]), Color("6a4828"), 3.0)
 		return
 	if _door_side() != "+y":
 		return  # on a back wall: hidden
 	var u := _door_u()
-	var pts := PackedVector2Array([_p(u - 0.26, _v1, 0), _p(u + 0.26, _v1, 0), _p(u + 0.26, _v1, 22), _p(u - 0.26, _v1, 22)])
-	draw_colored_polygon(pts, Color("3b2414"))
-	draw_polyline(PackedVector2Array([pts[0], pts[3], pts[2], pts[1]]), Color("7a5530"), 2.0)
-	draw_circle(_p(u + 0.16, _v1, 10), 1.2, Color("d9b44a"))
-	# Step in front of the door.
-	draw_colored_polygon(PackedVector2Array([
-		_p(u - 0.32, _v1, 0), _p(u + 0.32, _v1, 0), _p(u + 0.32, _v1 + 0.25, 0), _p(u - 0.32, _v1 + 0.25, 0),
-	]), Color("8d8a80"))
+	var pts := PackedVector2Array([_p(u - 0.34, _v1, 0), _p(u + 0.34, _v1, 0), _p(u + 0.34, _v1, DOOR_H), _p(u - 0.34, _v1, DOOR_H)])
+	_poly(pts, fill)
+	draw_polyline(PackedVector2Array([pts[0], pts[3], pts[2], pts[1]]), Color("7a5530"), 3.0)
+	if not open:
+		draw_circle(_p(u + 0.22, _v1, 28), 2.0, Color("d9b44a"))
 
 
-func _quad_on_v(ua: float, ub: float, z0: float, z1: float, fill: Color, edge: Color) -> void:
-	var pts := PackedVector2Array([_p(ua, _v1, z0), _p(ub, _v1, z0), _p(ub, _v1, z1), _p(ua, _v1, z1)])
-	draw_colored_polygon(pts, fill)
+## A striped cloth awning over the door.
+func _awning() -> void:
+	var stripes := [Color("b8402e"), Color("e8dcc0")]
+	if _door_side() == "+y":
+		var u := _door_u()
+		var n := 6
+		for i in n:
+			var a := u - 0.9 + 1.8 * i / n
+			var b := u - 0.9 + 1.8 * (i + 1) / n
+			_poly(PackedVector2Array([_p(a, _v1, DOOR_H + 14), _p(b, _v1, DOOR_H + 14), _p(b, _v1 + 0.7, DOOR_H - 2), _p(a, _v1 + 0.7, DOOR_H - 2)]), stripes[i % 2])
+	elif _door_side() == "+x":
+		var v := _door_v()
+		var n := 6
+		for i in n:
+			var a := v - 0.9 + 1.8 * i / n
+			var b := v - 0.9 + 1.8 * (i + 1) / n
+			_poly(PackedVector2Array([_p(_u1, a, DOOR_H + 14), _p(_u1, b, DOOR_H + 14), _p(_u1 + 0.7, b, DOOR_H - 2), _p(_u1 + 0.7, a, DOOR_H - 2)]), (stripes[i % 2] as Color).darkened(0.2))
+
+
+func _quad_on_v(ua: float, ub: float, z0: float, z1: float, fill: Color, edge: Color, v: float) -> void:
+	var pts := PackedVector2Array([_p(ua, v, z0), _p(ub, v, z0), _p(ub, v, z1), _p(ua, v, z1)])
+	_poly(pts, fill)
 	pts.append(pts[0])
-	draw_polyline(pts, edge, 1.5)
+	draw_polyline(pts, edge, 2.0)
+	draw_line(_p((ua + ub) / 2.0, v, z0), _p((ua + ub) / 2.0, v, z1), edge, 1.5)  # mullion
 
 
-func _quad_on_u(va: float, vb: float, z0: float, z1: float, fill: Color, edge: Color) -> void:
-	var pts := PackedVector2Array([_p(_u1, va, z0), _p(_u1, vb, z0), _p(_u1, vb, z1), _p(_u1, va, z1)])
-	draw_colored_polygon(pts, fill)
+func _quad_on_u(va: float, vb: float, z0: float, z1: float, fill: Color, edge: Color, u: float) -> void:
+	var pts := PackedVector2Array([_p(u, va, z0), _p(u, vb, z0), _p(u, vb, z1), _p(u, va, z1)])
+	_poly(pts, fill)
 	pts.append(pts[0])
-	draw_polyline(pts, edge, 1.5)
+	draw_polyline(pts, edge, 2.0)
+	draw_line(_p(u, (va + vb) / 2.0, z0), _p(u, (va + vb) / 2.0, z1), edge, 1.5)
 
 
-## Hipped roof with a ridge along the longer side, overhanging the walls.
-func _roof(tex: Texture2D, h: float, lit: Color, shade: Color) -> void:
-	var o := 0.22
+func _roof_rise(steep: float) -> float:
+	var su := _u1 - _u0
+	var sv := _v1 - _v0
+	return (minf(su, sv) * 12.0 + 10.0) * steep
+
+
+func _textured(corners: Array, tex: Texture2D, tint: Color, outline := true) -> void:
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for c: Vector3 in corners:
+		var sp := _p(c.x, c.y, c.z)
+		if not pts.is_empty() and (sp.distance_to(pts[pts.size() - 1]) < 0.5 or sp.distance_to(pts[0]) < 0.5):
+			continue  # a hip roof on a square plan meets in a point: drop the repeat
+		pts.append(sp)
+		uvs.append(Vector2((c.x - c.y) * HALF_W, (c.x + c.y) * HALF_H - c.z) / float(tex.get_width()))
+	if pts.size() < 3:
+		return
+	_poly(pts, tint, uvs, tex)
+	if outline:
+		var o := pts.duplicate()
+		o.append(pts[0])
+		draw_polyline(o, Color(0, 0, 0, 0.35), 1.0)
+
+
+## Hipped roof (or, steep, a spire), overhanging the walls.
+func _hip_roof(tex: Texture2D, h: float, lit: Color, shade: Color, grow: float, steep: float) -> void:
+	var o := 0.25 + grow
 	var a0 := _u0 - o
 	var a1 := _u1 + o
 	var b0 := _v0 - o
 	var b1 := _v1 + o
 	var su := a1 - a0
 	var sv := b1 - b0
-	var rise := minf(su, sv) * 18.0 + 6.0
-	var top := h + rise
-	var um := (a0 + a1) / 2.0
+	var top := h + _roof_rise(steep)
 	var vm := (b0 + b1) / 2.0
+	var um := (a0 + a1) / 2.0
 	var r0: Vector3
 	var r1: Vector3
-	if su >= sv:
+	if steep > 1.5:
+		r0 = Vector3(um, vm, top)
+		r1 = r0
+	elif su >= sv:
 		r0 = Vector3(a0 + sv / 2.0, vm, top)
 		r1 = Vector3(a1 - sv / 2.0, vm, top)
 	else:
@@ -200,56 +399,130 @@ func _roof(tex: Texture2D, h: float, lit: Color, shade: Color) -> void:
 	var e10 := Vector3(a1, b0, h)
 	var e11 := Vector3(a1, b1, h)
 	var e01 := Vector3(a0, b1, h)
-
-	# Faces (back ones first). Each: corners, tint, and uv axes (along eave, up slope).
-	var faces := []
 	if su >= sv:
-		faces.append([[e00, e10, r1, r0], shade.darkened(0.15)])  # back (v = b0)
-		faces.append([[e00, r0, e01], shade.darkened(0.1)])  # left end (u = a0)
-		faces.append([[e10, e11, r1], shade])  # right end (u = a1)
-		faces.append([[e01, e11, r1, r0], lit])  # front (v = b1)
+		_textured([e00, e10, r1, r0], tex, shade.darkened(0.15))
+		_textured([e00, r0, e01], tex, shade.darkened(0.1))
+		_textured([e10, e11, r1], tex, shade)
+		_textured([e01, e11, r1, r0], tex, lit)
 	else:
-		faces.append([[e00, e01, r1, r0], shade.darkened(0.15)])  # back-left (u = a0)
-		faces.append([[e00, e10, r0], shade.darkened(0.1)])  # back end (v = b0)
-		faces.append([[e01, e11, r1], lit])  # front end (v = b1)
-		faces.append([[e10, e11, r1, r0], shade])  # front-right (u = a1)
-	for f in faces:
-		var corners: Array = f[0]
-		var pts := PackedVector2Array()
-		var uvs := PackedVector2Array()
-		for c: Vector3 in corners:
-			pts.append(_p(c.x, c.y, c.z))
-			# Tiles run along the eave; rows climb the slope (screen space is close enough).
-			uvs.append(Vector2((c.x - c.y) * HALF_W, (c.x + c.y) * HALF_H - c.z) / float(tex.get_width()))
-		draw_colored_polygon(pts, f[1], uvs, tex)
-		var outline := pts.duplicate()
-		outline.append(pts[0])
-		draw_polyline(outline, Color(0, 0, 0, 0.35), 1.0)
-	# Ridge highlight.
-	draw_line(_p(r0.x, r0.y, r0.z), _p(r1.x, r1.y, r1.z), Color(1, 1, 1, 0.25), 1.5)
-	# Houses get a chimney.
-	if String(info.get("id", "")) == "house":
-		var cu := a1 - su * 0.3
-		var cv := vm
-		var cz := h + rise * 0.55
-		var w := 0.16
-		draw_colored_polygon(PackedVector2Array([_p(cu - w, cv + w, cz), _p(cu + w, cv + w, cz), _p(cu + w, cv + w, cz + 18), _p(cu - w, cv + w, cz + 18)]), Color("7c6f66"))
-		draw_colored_polygon(PackedVector2Array([_p(cu + w, cv + w, cz), _p(cu + w, cv - w, cz), _p(cu + w, cv - w, cz + 18), _p(cu + w, cv + w, cz + 18)]), Color("5a504a"))
+		_textured([e00, e01, r1, r0], tex, shade.darkened(0.15))
+		_textured([e00, e10, r0], tex, shade.darkened(0.1))
+		_textured([e01, e11, r1], tex, lit)
+		_textured([e10, e11, r1, r0], tex, shade)
+	draw_line(_p(r0.x, r0.y, r0.z), _p(r1.x, r1.y, r1.z), Color(1, 1, 1, 0.25), 2.0)
+	if steep > 1.5:
+		draw_line(_p(r0.x, r0.y, r0.z), _p(r0.x, r0.y, r0.z + 26), Color("d9b44a"), 2.0)  # finial
+	elif bool(info.get("chimney", false)):
+		_chimney(a1 - su * 0.28, vm, h + _roof_rise(steep) * 0.55)
+
+
+## Gable roof: the ridge along the longer side, triangular wall ends.
+func _gable_roof(tex: Texture2D, walls: Texture2D, h: float, lit: Color, shade: Color, grow: float) -> void:
+	var o := 0.25 + grow
+	var w0 := _u0 - grow
+	var w1 := _u1 + grow
+	var x0 := _v0 - grow
+	var x1 := _v1 + grow
+	var su := w1 - w0
+	var sv := x1 - x0
+	var top := h + _roof_rise(1.15)
+	if su >= sv:
+		var vm := (x0 + x1) / 2.0
+		var r0 := Vector3(w0 - 0.1, vm, top)
+		var r1 := Vector3(w1 + 0.1, vm, top)
+		# Gable end wall on the right (u = w1), then the slopes.
+		_wall_face([Vector3(w1, x1, h), Vector3(w1, x0, h), Vector3(w1, vm, top)], walls, shade, false)
+		_textured([Vector3(w0 - 0.1, x0 - o, h - 6), Vector3(w1 + 0.1, x0 - o, h - 6), r1, r0], tex, shade.darkened(0.15))
+		_textured([Vector3(w0 - 0.1, x1 + o, h - 6), Vector3(w1 + 0.1, x1 + o, h - 6), r1, r0], tex, lit)
+		_textured([Vector3(w1 + 0.1, x1 + o, h - 6), Vector3(w1 + 0.1, x0 - o, h - 6), r1], tex, shade, false)
+		draw_line(_p(r0.x, r0.y, r0.z), _p(r1.x, r1.y, r1.z), Color(1, 1, 1, 0.3), 2.0)
+		if bool(info.get("chimney", false)):
+			_chimney(w1 - su * 0.25, vm - 0.3, top - 18)
+	else:
+		var um := (w0 + w1) / 2.0
+		var r0 := Vector3(um, x0 - 0.1, top)
+		var r1 := Vector3(um, x1 + 0.1, top)
+		# Gable end wall at the front (v = x1), lit.
+		_textured([Vector3(w0 - o, x0 - 0.1, h - 6), Vector3(w0 - o, x1 + 0.1, h - 6), r1, r0], tex, shade.darkened(0.15))
+		_wall_face([Vector3(w0, x1, h), Vector3(w1, x1, h), Vector3(um, x1, top)], walls, lit, true)
+		_textured([Vector3(w1 + o, x0 - 0.1, h - 6), Vector3(w1 + o, x1 + 0.1, h - 6), r1, r0], tex, shade)
+		draw_line(_p(r0.x, r0.y, r0.z), _p(r1.x, r1.y, r1.z), Color(1, 1, 1, 0.3), 2.0)
+		# A small round window in the gable.
+		draw_circle(_p(um, x1, h + (top - h) * 0.4), 6.0, Color("27384f"))
+		if bool(info.get("chimney", false)):
+			_chimney(um + 0.3, x0 + sv * 0.25, top - 18)
+
+
+## Flat roof behind a crenellated parapet.
+func _flat_roof(walls: Texture2D, h: float, lit: Color, shade: Color) -> void:
+	var p := 18.0
+	_textured([Vector3(_u0, _v0, h), Vector3(_u1, _v0, h), Vector3(_u1, _v1, h), Vector3(_u0, _v1, h)], _texture("slate"), Color(0.5, 0.5, 0.55))
+	_walls(walls, lit, shade, h, h + p * 0.5, 0.0)
+	# Merlons along the two front edges.
+	var u := _u0
+	while u < _u1 - 0.2:
+		_wall_face([Vector3(u, _v1, h + p * 0.5), Vector3(u + 0.45, _v1, h + p * 0.5), Vector3(u + 0.45, _v1, h + p), Vector3(u, _v1, h + p)], walls, lit, true)
+		u += 0.9
+	var v := _v0
+	while v < _v1 - 0.2:
+		_wall_face([Vector3(_u1, v + 0.45, h + p * 0.5), Vector3(_u1, v, h + p * 0.5), Vector3(_u1, v, h + p), Vector3(_u1, v + 0.45, h + p)], walls, shade, false)
+		v += 0.9
+
+
+## A square tower at the far-right corner, taller than the building.
+func _tower(walls: Texture2D, roof: Texture2D, lit: Color, shade: Color, style: String) -> void:
+	var s := 1.5
+	var u1 := _u1 + 0.35
+	var u0 := u1 - s
+	var v0 := _v0 - 0.35
+	var v1 := v0 + s
+	var th := _wall_h + STORY_HEIGHT * 0.9
+	_wall_face([Vector3(u0, v1, 0), Vector3(u1, v1, 0), Vector3(u1, v1, th), Vector3(u0, v1, th)], walls, lit.darkened(0.04), true)
+	_wall_face([Vector3(u1, v1, 0), Vector3(u1, v0, 0), Vector3(u1, v0, th), Vector3(u1, v1, th)], walls, shade, false)
+	# Arrow slits.
+	for z in [th * 0.45, th * 0.75]:
+		draw_line(_p(u0 + s / 2.0, v1, z), _p(u0 + s / 2.0, v1, z + 16), Color("1a1410"), 3.0)
+	if style == "flat":
+		_textured([Vector3(u0, v0, th), Vector3(u1, v0, th), Vector3(u1, v1, th), Vector3(u0, v1, th)], _texture("slate"), Color(0.45, 0.45, 0.5))
+		var u := u0
+		while u < u1 - 0.1:
+			_wall_face([Vector3(u, v1, th), Vector3(u + 0.35, v1, th), Vector3(u + 0.35, v1, th + 14), Vector3(u, v1, th + 14)], walls, lit, true)
+			u += 0.7
+	else:
+		var o := 0.2
+		var apex := Vector3((u0 + u1) / 2.0, (v0 + v1) / 2.0, th + s * 46.0)
+		_textured([Vector3(u0 - o, v0 - o, th), Vector3(u1 + o, v0 - o, th), apex], roof, shade.darkened(0.15))
+		_textured([Vector3(u0 - o, v1 + o, th), Vector3(u1 + o, v1 + o, th), apex], roof, lit)
+		_textured([Vector3(u1 + o, v1 + o, th), Vector3(u1 + o, v0 - o, th), apex], roof, shade)
+		draw_line(_p(apex.x, apex.y, apex.z), _p(apex.x, apex.y, apex.z + 18), Color("d9b44a"), 2.0)
+
+
+func _chimney(cu: float, cv: float, cz: float) -> void:
+	var w := 0.22
+	var hgt := 34.0
+	_poly(PackedVector2Array([_p(cu - w, cv + w, cz), _p(cu + w, cv + w, cz), _p(cu + w, cv + w, cz + hgt), _p(cu - w, cv + w, cz + hgt)]), Color("7c6f66"))
+	_poly(PackedVector2Array([_p(cu + w, cv + w, cz), _p(cu + w, cv - w, cz), _p(cu + w, cv - w, cz + hgt), _p(cu + w, cv + w, cz + hgt)]), Color("5a504a"))
+	_poly(PackedVector2Array([_p(cu - w, cv - w, cz + hgt), _p(cu + w, cv - w, cz + hgt), _p(cu + w, cv + w, cz + hgt), _p(cu - w, cv + w, cz + hgt)]), Color("2a2420"))
 
 
 ## Hanging sign by the door with a simple icon for the trade.
 func _sign(h: float) -> void:
-	var u := clampf(_door_u() + 0.7, _u0 + 0.3, _u1 - 0.2)
-	var mount := _p(u, _v1, minf(h - 4.0, 30.0))
-	var arm_end := mount + Vector2(-10, 5)
-	draw_line(mount, arm_end, Color("2a2a2a"), 2.0)
-	var board := Rect2(arm_end + Vector2(-9, 2), Vector2(18, 13))
-	draw_line(arm_end, board.position + Vector2(3, 0), Color("2a2a2a"), 1.0)
-	draw_line(arm_end, board.position + Vector2(15, 0), Color("2a2a2a"), 1.0)
+	var mount: Vector2
+	if _door_side() == "+x":
+		mount = _p(_u1, clampf(_door_v() - 1.0, _v0 + 0.3, _v1 - 0.2), minf(h - 6.0, DOOR_H + 14.0))
+	else:
+		mount = _p(clampf(_door_u() + 1.0, _u0 + 0.3, _u1 - 0.2), _v1, minf(h - 6.0, DOOR_H + 14.0))
+	var arm_end := mount + Vector2(-16, 8)
+	draw_line(mount, arm_end, Color("2a2a2a"), 3.0)
+	var board := Rect2(arm_end + Vector2(-14, 3), Vector2(28, 20))
+	draw_line(arm_end, board.position + Vector2(4, 0), Color("2a2a2a"), 1.5)
+	draw_line(arm_end, board.position + Vector2(24, 0), Color("2a2a2a"), 1.5)
 	draw_rect(board, Color("8a5a2b"))
-	draw_rect(board, Color("3d2614"), false, 1.0)
+	draw_rect(board, Color("3d2614"), false, 1.5)
 	var c := board.get_center()
 	var ink := Color("f0e2b6")
+	draw_set_transform(c, 0.0, Vector2(1.5, 1.5))
+	c = Vector2.ZERO
 	match String(info["sign"]):
 		"coin":
 			draw_circle(c, 4.0, Color("e7c14c"))
@@ -284,22 +557,25 @@ func _sign(h: float) -> void:
 				var r := 5.0 if i % 2 == 0 else 2.2
 				var a := -PI / 2 + i * PI / 5
 				pts.append(c + Vector2(cos(a), sin(a)) * r)
-			draw_colored_polygon(pts, Color("9fc2ff"))
+			_poly(pts, Color("9fc2ff"))
 		"home":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(0, -5), c + Vector2(5, 0)]), Color("c64d4d"))
+			_poly(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(0, -5), c + Vector2(5, 0)]), Color("c64d4d"))
 			draw_rect(Rect2(c + Vector2(-3.5, 0), Vector2(7, 5)), ink)
 			draw_rect(Rect2(c + Vector2(-1, 2), Vector2(2, 3)), Color("5b3a1c"))
 		"bow":
 			draw_arc(c + Vector2(2, 0), 5.0, PI * 0.6, PI * 1.4, 10, ink, 1.5)
 			draw_line(c + Vector2(-2, -4), c + Vector2(-2, 4), ink, 1.0)
+	draw_set_transform(Vector2.ZERO)
 
 
-## The building's name above the roof, with a dark outline for readability.
-func _label() -> void:
+## The building's name above it, with a dark outline for readability.
+func _label(height: float) -> void:
+	if String(info.get("sign", "")) == "" and not _cut_away():
+		return
 	var font := ThemeDB.fallback_font
 	var text := String(info["name"])
-	var size := 13
-	var top := _p((_u0 + _u1) / 2.0, (_v0 + _v1) / 2.0, _wall_h + minf(_u1 - _u0, _v1 - _v0) * 18.0 + 22.0)
+	var size := 15
+	var top := _p((_u0 + _u1) / 2.0, (_v0 + _v1) / 2.0, height)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var pos := top - Vector2(w / 2.0, 0)
 	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, 0.8))
@@ -308,52 +584,36 @@ func _label() -> void:
 
 # --- Materials ----------------------------------------------------------------
 
-static func _texture(material: String) -> Texture2D:
-	if _textures.has(material):
-		return _textures[material]
+static func _texture(mat_name: String) -> Texture2D:
+	if _textures.has(mat_name):
+		return _textures[mat_name]
 	# Pre-rendered materials (tools/blender/render_materials.py) when present.
-	var rendered := "res://assets/rendered/materials/%s.png" % material
+	var rendered := "res://assets/rendered/materials/%s.png" % mat_name
 	if ResourceLoader.exists(rendered):
-		_textures[material] = load(rendered) as Texture2D
-		return _textures[material]
+		_textures[mat_name] = load(rendered) as Texture2D
+		return _textures[mat_name]
 	var img := Image.create(TEX, TEX, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(material)
-	match material:
+	rng.seed = hash(mat_name)
+	match mat_name:
 		"stone":
 			_noise_fill(img, Color("8c8a83"), 0.08, rng)
-			for row in 4:  # staggered blocks with mortar
-				var y := row * 8
-				for x in TEX:
-					img.set_pixel(x, y, Color("5f5d57"))
-				var off := 0 if row % 2 == 0 else 8
-				for x in range(off, TEX, 16):
-					for yy in range(y, y + 8):
-						img.set_pixel(x, yy, Color("5f5d57"))
 		"plaster":
 			_noise_fill(img, Color("d8ccb0"), 0.05, rng)
 		"wood":
 			_noise_fill(img, Color("8a6038"), 0.08, rng)
-			for y in range(0, TEX, 6):
-				for x in TEX:
-					img.set_pixel(x, y, Color("5a3d22"))
 		"red":
-			_roof_tiles(img, Color("a64a32"), rng)
+			_noise_fill(img, Color("a64a32"), 0.06, rng)
 		"slate":
-			_roof_tiles(img, Color("4f5966"), rng)
+			_noise_fill(img, Color("4f5966"), 0.06, rng)
 		"blue":
-			_roof_tiles(img, Color("3e5f96"), rng)
+			_noise_fill(img, Color("3e5f96"), 0.06, rng)
 		"thatch":
 			_noise_fill(img, Color("b8964f"), 0.12, rng)
-			for i in 60:
-				var x := rng.randi_range(0, TEX - 1)
-				var y := rng.randi_range(0, TEX - 4)
-				for k in 4:
-					img.set_pixel(x, y + k, Color("8c6d32"))
 		_:
 			_noise_fill(img, Color("999999"), 0.05, rng)
 	var tex := ImageTexture.create_from_image(img)
-	_textures[material] = tex
+	_textures[mat_name] = tex
 	return tex
 
 
@@ -363,26 +623,12 @@ static func _noise_fill(img: Image, base: Color, amount: float, rng: RandomNumbe
 			img.set_pixel(x, y, base.lightened(rng.randf_range(-amount, amount)) if rng.randf() < 0.5 else base.darkened(rng.randf_range(0.0, amount)))
 
 
-static func _roof_tiles(img: Image, base: Color, rng: RandomNumberGenerator) -> void:
-	_noise_fill(img, base, 0.06, rng)
-	for row in 4:
-		var y := row * 8
-		for x in TEX:
-			img.set_pixel(x, y + 7, base.darkened(0.4))
-			img.set_pixel(x, y + 6, base.darkened(0.2))
-		var off := 0 if row % 2 == 0 else 4
-		for x in range(off, TEX, 8):
-			for yy in range(y, y + 7):
-				img.set_pixel(x, yy, base.darkened(0.3))
-
-
-## A door on the front-right wall (u = u1), for buildings facing a street to the east.
-func _door_on_u() -> void:
-	var v := _door_v()
-	var pts := PackedVector2Array([_p(_u1, v - 0.26, 0), _p(_u1, v + 0.26, 0), _p(_u1, v + 0.26, 22), _p(_u1, v - 0.26, 22)])
-	draw_colored_polygon(pts, Color("2e1c10"))
-	draw_polyline(PackedVector2Array([pts[0], pts[3], pts[2], pts[1]]), Color("6a4828"), 2.0)
-	draw_circle(_p(_u1, v - 0.16, 10), 1.2, Color("d9b44a"))
-	draw_colored_polygon(PackedVector2Array([
-		_p(_u1, v - 0.32, 0), _p(_u1, v + 0.32, 0), _p(_u1 + 0.25, v + 0.32, 0), _p(_u1 + 0.25, v - 0.32, 0),
-	]), Color("8d8a80"))
+## draw_colored_polygon, skipping shapes that collapse to a line on screen (a roof face
+## seen edge-on, for instance), which can't be filled.
+func _poly(pts: PackedVector2Array, col: Color, uvs := PackedVector2Array(), tex: Texture2D = null) -> void:
+	if Geometry2D.triangulate_polygon(pts).is_empty():
+		if OS.is_debug_build() and _reported < 3:
+			_reported += 1
+			print("Building %s (%s): skipped flat polygon %s" % [info.get("id", "?"), info.get("roof_style", "?"), pts])
+		return
+	draw_colored_polygon(pts, col, uvs, tex)

@@ -1,6 +1,7 @@
 class_name Npc
 extends Walker
-## A townsperson: strolls around their home or workplace door (or the whole town),
+## A townsperson: strolls around their home or workplace (or the whole town; shopkeepers
+## stay inside their shop),
 ## pausing for a few seconds between walks. Shows their name above their head.
 
 var npc_name := ""
@@ -8,6 +9,8 @@ var role := ""
 var home: Vector2i
 var wander := 4  # tiles from home; -1 = anywhere in town
 var town_area: Rect2i
+## Indoor workers (shopkeepers) keep to this floor area; empty = anywhere nearby.
+var stay_in := Rect2i()
 
 
 func setup(world: WorldMap, spec: Dictionary, rng_seed: int) -> void:
@@ -16,6 +19,7 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int) -> void:
 	home = spec.get("home", Vector2i.ZERO)
 	wander = int(spec.get("wander", 4))
 	town_area = spec.get("area", world.generator.town.bounds)
+	stay_in = spec.get("stay_in", Rect2i())
 	move_speed_tiles = 1.7
 	rest_time_min = 2.0
 	rest_time_max = 7.0
@@ -42,6 +46,8 @@ func _on_rest_finished() -> void:
 				_rng.randi_range(town_area.position.y, town_area.end.y - 1))
 		else:
 			target = home + Vector2i(_rng.randi_range(-wander, wander), _rng.randi_range(-wander, wander))
+		if stay_in.has_area() and not stay_in.has_point(target):
+			continue
 		if not town_area.has_point(target) or not _world.generator.is_walkable(target):
 			continue
 		if walk_to(target, 6):

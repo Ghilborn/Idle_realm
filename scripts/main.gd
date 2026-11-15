@@ -108,6 +108,7 @@ func _ready() -> void:
 	hero.activity_changed.connect(hud.set_activity)
 	hero.work_message.connect(func(text: String) -> void: hud.system_message(text, Color.WHITE))
 	hero.cell_changed.connect(_on_hero_cell_changed)
+	Building.note_hero_cell.call_deferred(get_tree(), hero.cell)  # in case the hero starts indoors
 	hud.direction_priority_changed.connect(hero.set_direction_priority)
 	hud.priority_changed.connect(hero.set_priority)
 	hero.plan_changed.connect(_on_plan_changed)
@@ -197,6 +198,7 @@ func _ready() -> void:
 ##   --start-biome=swamp   start the hero in a walkable cell well inside that biome
 ##   --tab=character       open a HUD tab at start (for screenshots)
 ##   --start=quarry        start the hero at the nearest quarry
+##   --start=blacksmith    ...or inside a town building (bank, healer, tailor...)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 ##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb
 ##   --demo=boss           start a boss event at once (to see the banner)
@@ -236,6 +238,9 @@ func _start_cell() -> Vector2i:
 						if generator.is_walkable(c + Vector2i(0, d)):
 							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])
 							return c + Vector2i(0, d)
+	if generator.town.building_named(want).has("inside"):
+		print("Idle Realm: starting inside the %s" % want)
+		return generator.town.building_named(want)["inside"]
 	if want == "quarry":
 		for r in range(40, 600, 6):
 			for i in 48:
@@ -267,6 +272,7 @@ func _start_cell() -> Vector2i:
 
 func _on_hero_cell_changed(cell: Vector2i) -> void:
 	world.on_hero_moved(cell, hero.reveal_radius())
+	Building.note_hero_cell(get_tree(), cell)  # cut away the building the hero is inside
 	_update_info()
 
 

@@ -15,7 +15,7 @@ extends RefCounted
 ## Pure data: the WorldGenerator asks it what each cell is, WorldMap draws the buildings
 ## and props, and Main spawns the NPCs it lists.
 
-enum Kind { NONE, ROAD, PLAZA, YARD, BUILDING, CLEARING, GARDEN, FIELD, PROP }
+enum Kind { NONE, ROAD, PLAZA, YARD, BUILDING, CLEARING, GARDEN, FIELD, PROP, FLOOR }
 
 var bounds: Rect2i  # the town proper
 var clearing: Rect2i  # bounds plus an open margin around the town
@@ -74,7 +74,16 @@ func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO,
 	var outer_ids: Array = lay.get("edge_buildings", ["blacksmith", "carpenter"])
 	for spec: Dictionary in cfg.get("buildings", []):
 		var size := Vector2i(int(spec["size"][0]), int(spec["size"][1]))
-		var b := _place_on_street(size, spec, radius, "outer" if outer_ids.has(spec["id"]) else "center")
+		var b := {}
+		# Every shop must make it in: if no plot fits, try a slightly smaller footprint,
+		# and finally anywhere along the streets.
+		for shrink in 3:
+			var s := Vector2i(maxi(4, size.x - shrink), maxi(4, size.y - shrink))
+			b = _place_on_street(s, spec, radius, "outer" if outer_ids.has(spec["id"]) else "center")
+			if b.is_empty():
+				b = _place_on_street(s, spec, radius, "any")
+			if not b.is_empty():
+				break
 		if b.is_empty():
 			push_warning("Town: no plot for %s" % spec["id"])
 			continue
@@ -212,6 +221,8 @@ func _place_on_street(size: Vector2i, spec: Dictionary, radius: int, prefer: Str
 				var dist := Vector2(c["rect"].get_center()).length()
 				if dist > radius - 1:
 					continue
+				if not Rect2i(Vector2i(-radius, -radius), Vector2i(radius * 2 + 1, radius * 2 + 1)).encloses(c["rect"]):
+					continue  # big buildings must stay inside the town
 				var score := dist
 				if prefer == "outer":
 					score = -dist
@@ -276,9 +287,14 @@ func _plot(run: Dictionary, t: int, s: int, size: Vector2i) -> Dictionary:
 
 
 func _build(rect: Rect2i, door: Vector2i, front: Vector2i, side: String, spec: Dictionary) -> Dictionary:
+	# Walls round the edge, a walkable floor inside, and an open doorway (UO style: people
+	# walk in, and the shopkeeper stays inside).
+	var interior := rect.grow(-1)
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
-			_kinds[Vector2i(x, y)] = Kind.BUILDING
+			var c := Vector2i(x, y)
+			_kinds[c] = Kind.FLOOR if interior.has_point(c) else Kind.BUILDING
+	_kinds[door] = Kind.FLOOR
 	if int(_kinds.get(front, Kind.NONE)) == Kind.NONE:
 		_kinds[front] = Kind.YARD
 	var b := {
@@ -292,6 +308,13 @@ func _build(rect: Rect2i, door: Vector2i, front: Vector2i, side: String, spec: D
 		"roof": spec.get("roof", "red"),
 		"stories": int(spec.get("stories", 1)),
 		"sign": spec.get("sign", ""),
+		"roof_style": spec.get("roof_style", ["gable", "hip", "gable", "jetty"][_rng.randi_range(0, 3)]),
+		"chimney": bool(spec.get("chimney", _rng.randf() < 0.5)),
+		"awning": bool(spec.get("awning", false)),
+		"tower": bool(spec.get("tower", false)),
+		"interior": interior,
+		# Where customers stand: just inside the doorway.
+		"inside": door + (door - front),
 	}
 	buildings.append(b)
 	return b
@@ -379,12 +402,17 @@ func _shift(origin: Vector2i) -> void:
 		b["rect"] = Rect2i((b["rect"] as Rect2i).position + origin, (b["rect"] as Rect2i).size)
 		b["door"] = (b["door"] as Vector2i) + origin
 		b["door_front"] = (b["door_front"] as Vector2i) + origin
+		if b.has("interior"):
+			b["interior"] = Rect2i((b["interior"] as Rect2i).position + origin, (b["interior"] as Rect2i).size)
+			b["inside"] = (b["inside"] as Vector2i) + origin
 	for p in props:
 		p["cell"] = (p["cell"] as Vector2i) + origin
 	for e in exits:
 		e["cell"] = (e["cell"] as Vector2i) + origin
 	for spec in npc_specs:
 		spec["home"] = (spec["home"] as Vector2i) + origin
+		if spec.has("stay_in"):
+			spec["stay_in"] = Rect2i((spec["stay_in"] as Rect2i).position + origin, (spec["stay_in"] as Rect2i).size)
 
 
 ## True for any cell in the town or its surrounding clearing.
@@ -414,7 +442,7 @@ func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, r
 	var person: String = names[rng.randi_range(0, names.size() - 1)] if not names.is_empty() else "Townsperson"
 	var title: String = r.get("title", "")
 	var wander: Variant = r.get("wander", 4)
-	npc_specs.append({
+	var spec := {
 		"role": role,
 		"name": person if title == "" else "%s the %s" % [person, title],
 		"body": body,
@@ -422,4 +450,16 @@ func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, r
 		"home": home["door_front"],
 		"workplace": home["name"],
 		"wander": -1 if String(str(wander)) == "town" else int(wander),
-	})
+	}
+	# Shopkeepers work inside their building: they stay on its floor, near the counter.
+	var interior: Rect2i = home.get("interior", Rect2i())
+	if bool(r.get("indoors", false)) and interior.has_area():
+		var inside: Vector2i = home["inside"]
+		var spot := Vector2i(clampi(inside.x + rng.randi_range(-1, 1), interior.position.x, interior.end.x - 1),
+			clampi(inside.y + rng.randi_range(-1, 1), interior.position.y, interior.end.y - 1))
+		if spot == inside:
+			spot = Vector2i(clampi(inside.x + 1, interior.position.x, interior.end.x - 1), clampi(inside.y + 1, interior.position.y, interior.end.y - 1))
+		spec["home"] = spot
+		spec["stay_in"] = interior
+		spec["wander"] = mini(int(spec["wander"]) if int(spec["wander"]) > 0 else 3, 3)
+	npc_specs.append(spec)

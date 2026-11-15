@@ -415,6 +415,18 @@ def weapon_hatchet(rig):
     box(g, (0.008, 0.11, 0.03), metal("edge", "#d0d4d8", 0.2), loc=(0, 0.37, 0.115), tag="weapon")
 
 
+def weapon_pickaxe(rig):
+    g = rig.j["grip_r"]
+    wood = C.bark_material("haft", ("#3a2616", "#5a3c22", "#7a5634", "#8a6640"))
+    cyl(g, 0.017, 0.62, wood, loc=(0, 0.22, 0), rot=(math.radians(-90), 0, 0), tag="weapon")
+    head = metal("pickhead", "#8a8e94", roughness=0.4)
+    # A curved iron head across the haft: two tapering spikes.
+    for s in (-1, 1):
+        spike = C.cone(0.03, 0.006, 0.22, (0, 0, 0), verts=6)
+        attach(spike, g, (0, 0.5, s * 0.1), rot=(math.radians(-90 + s * 80), 0, 0), tag="weapon", mat=head)
+    box(g, (0.035, 0.05, 0.06), head, loc=(0, 0.5, 0), tag="weapon", bevel=0.008)
+
+
 def weapon_mace(rig):
     g = rig.j["grip_r"]
     cyl(g, 0.018, 0.48, cloth("grip", BELT), loc=(0, 0.16, 0), rot=(math.radians(-90), 0, 0), tag="weapon")
@@ -473,7 +485,7 @@ def weapon_longbow(rig):
 
 WEAPONS = {
     "dagger": weapon_dagger, "shortsword": weapon_shortsword, "longsword": weapon_longsword,
-    "greatsword": weapon_greatsword, "hatchet": weapon_hatchet, "mace": weapon_mace,
+    "greatsword": weapon_greatsword, "hatchet": weapon_hatchet, "mace": weapon_mace, "pickaxe": weapon_pickaxe,
     "staff": weapon_staff, "greatstaff": weapon_greatstaff, "longbow": weapon_longbow,
 }
 

@@ -142,3 +142,17 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] No darkness around the hero: everything nearby is drawn; exploration fills the Map tab and a new minimap.
 - [x] Characters and monsters rendered in Blender (8 directions, all animations): three outfits, three heads, nine weapons including the axe and mace; goblins, shamans, skeletons, ghouls, revenants and stone wardens have their own bodies.
 - [ ] Try it all on the phone.
+
+## Milestone 13c — Play-test round 2
+
+- [x] 30% slower walking and animation; half as many gathering swings, each finding twice as much.
+- [x] No mining or chopping inside towns and villages; mined-out rocks vanish until they regrow.
+- [x] Smelting (UO style): ore becomes ingots at a forge using Mining; Blacksmithing uses ingots; spare ingots sold when gold is short.
+- [x] Tool wear: pickaxes and hatchets break after 150 swings; the Blacksmith repairs worn ones.
+- [x] The hero holds a pickaxe while mining and a hatchet while chopping.
+- [x] Detailed trade log and "While you were away" summary (what was forged and what became of it, banked goods, skills and where they were trained).
+- [x] Time away no longer ends in town; the hero carries on where they were.
+- [x] HUD: labelled Health / Stamina / Mana; skill percentages and total; Bag details panel under the paperdoll, also for banked items.
+- [x] Buildings: 2.8x taller storeys, bigger footprints, walkable interiors with shopkeepers inside, cut away when the hero walks in; gable, hipped, jettied, flat (battlements) and spire roofs, towers, chimneys, awnings.
+- [ ] Garden crops and fences behind a building can draw over its back wall when it is cut away.
+- [ ] Furniture inside shops (counters, anvils, shelves).

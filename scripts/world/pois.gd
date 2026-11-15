@@ -388,6 +388,8 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 					_put(p, cell, WorldGenerator.Tile.ROAD)
 				Town.Kind.BUILDING, Town.Kind.PROP:
 					_put(p, cell, WorldGenerator.Tile.BUILDING)
+				Town.Kind.FLOOR:
+					_put(p, cell, WorldGenerator.Tile.FLOOR)
 				Town.Kind.GARDEN:
 					_put(p, cell, WorldGenerator.Tile.TALL_GRASS)
 				Town.Kind.FIELD:

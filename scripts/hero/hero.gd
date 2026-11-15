@@ -34,6 +34,9 @@ var bag := Inventory.new(120.0)
 ## missing entry means a fresh tool. See tool_uses_left().
 var tool_wear: Dictionary = {}
 var _rock_check := 0.0
+## Sprite layer of a tool shown in hand while gathering ("pickaxe", "hatchet"); "" =
+## the equipped weapon.
+var _held_tool := ""
 ## What was made, sold, banked... since the last town stop began (or over the time
 ## away); see Ledger.
 var ledger: Dictionary = {}
@@ -465,6 +468,7 @@ func _begin_work() -> void:
 			memory.deplete(plan["node"], clock, _world.resources.regrow_in(plan["node"], clock))
 			_finish_plan()
 			return
+		_hold_tool("pickaxe" if act == Brain.Act.MINE else "hatchet")  # the right tool in hand
 		plan["units_at_start"] = _world.resources.units_left(plan["node"], clock)
 		_session.clear()
 		_session_swings = 0
@@ -635,7 +639,16 @@ func _log_session(act: int) -> void:
 
 func _finish_plan() -> void:
 	plan = {}
+	_hold_tool("")  # tool away, weapon back in hand
 	rest(_rng.randf_range(rest_time_min, rest_time_max))
+
+
+## Shows a gathering tool in the hero's hand ("" = back to the equipped weapon).
+func _hold_tool(layer: String) -> void:
+	if layer == _held_tool:
+		return
+	_held_tool = layer
+	_refresh_look()
 
 
 # --- World events ---------------------------------------------------------------
@@ -830,7 +843,7 @@ func _refresh_look() -> void:
 	var armor_layer := Gear.layer(String(equipment.get("armor", "")))
 	body.append(armor_layer if armor_layer != "" else "clothes")
 	body.append(_head_layer)
-	var frames := HeroSprites.build_cached(body, Gear.layer(String(equipment.get("weapon", ""))))
+	var frames := HeroSprites.build_cached(body, _held_tool if _held_tool != "" else Gear.layer(String(equipment.get("weapon", ""))))
 	if _sprite != null:
 		var anim := _sprite.animation
 		_sprite.sprite_frames = frames
@@ -844,7 +857,8 @@ func health_fraction() -> float:
 
 func healer_spot() -> Vector2i:
 	var town := _world.generator.town
-	return town.building_named("healer").get("door_front", town.spawn_cell)
+	var hb := town.building_named("healer")
+	return hb.get("inside", hb.get("door_front", town.spawn_cell))
 
 
 ## A monster hit the hero for `raw` damage (before Defense and armor).
@@ -1310,7 +1324,8 @@ func _finish_stop() -> void:
 	if stops.is_empty():
 		_finish_plan()
 		return
-	var door: Vector2i = _world.generator.town.building_named(stops[0])["door_front"]
+	var nb := _world.generator.town.building_named(stops[0])
+	var door: Vector2i = nb.get("inside", nb["door_front"])
 	plan["dest"] = door
 	plan["node"] = door
 	_trip_length = Vector2(door - cell).length()

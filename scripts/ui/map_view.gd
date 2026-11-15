@@ -113,6 +113,7 @@ static func tile_color(gen: WorldGenerator, cell: Vector2i, tile: int) -> Color:
 		WorldGenerator.Tile.ROCK: return Color("858079")
 		WorldGenerator.Tile.ROAD: return Color("d6bf8e")
 		WorldGenerator.Tile.BUILDING: return Color("9a4a34")
+		WorldGenerator.Tile.FLOOR: return Color("7a5634")
 		WorldGenerator.Tile.WALL: return Color("6d6a66")
 		WorldGenerator.Tile.VOID: return Color("1a1816")
 		WorldGenerator.Tile.TALL_GRASS: return ground.lightened(0.08)

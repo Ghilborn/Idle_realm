@@ -223,6 +223,43 @@ def build_street(kind, seed):
     C.assign(bpy.context.active_object, mat)
 
 
+def build_floor(seed):
+    """Wooden floorboards for building interiors: whole planks per tile, so it repeats."""
+    mat, nt, bsdf = C._nodes(f"floor{seed}")
+    tex = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Location"].default_value = (0.5, 0.5, 0.0)
+    nt.links.new(tex.outputs["Object"], mapping.inputs["Vector"])
+    br = nt.nodes.new("ShaderNodeTexBrick")
+    br.inputs["Scale"].default_value = 1.0
+    br.inputs["Brick Width"].default_value = 1.0
+    br.inputs["Row Height"].default_value = 1.0 / 5.0
+    br.inputs["Mortar Size"].default_value = 0.012
+    br.offset = 0.5 if seed == 0 else 0.3
+    br.offset_frequency = 2
+    nt.links.new(mapping.outputs["Vector"], br.inputs["Vector"])
+    grain = nt.nodes.new("ShaderNodeTexNoise")
+    grain.inputs["Scale"].default_value = 3.0
+    grain.inputs["Detail"].default_value = 8.0
+    sep = nt.nodes.new("ShaderNodeMapping")
+    sep.inputs["Scale"].default_value = (1.0, 14.0, 1.0)  # long grain along the boards
+    nt.links.new(mapping.outputs["Vector"], sep.inputs["Vector"])
+    nt.links.new(sep.outputs["Vector"], grain.inputs["Vector"])
+    wood = C._ramp(nt, [(0.0, "#3a2614"), (0.5, "#5a3c22"), (1.0, "#7a5634")], grain.outputs["Fac"])
+    nt.links.new(wood.outputs["Color"], br.inputs["Color1"])
+    wood2 = C._ramp(nt, [(0.0, "#4a321c"), (0.5, "#664628"), (1.0, "#86603a")], grain.outputs["Fac"])
+    nt.links.new(wood2.outputs["Color"], br.inputs["Color2"])
+    br.inputs["Mortar"].default_value = (*C.hex_rgb("#1a120a"), 1.0)
+    nt.links.new(br.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.7
+    b = nt.nodes.new("ShaderNodeBump")
+    b.inputs["Strength"].default_value = 0.5
+    nt.links.new(br.outputs["Fac"], b.inputs["Height"])
+    nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+    bpy.ops.mesh.primitive_plane_add(size=1.03, location=(0, 0, 0))
+    C.assign(bpy.context.active_object, mat)
+
+
 def build_ground(kind, seed):
     spec = dict(GROUNDS[kind])
     mat = _periodic_ground(f"{kind}{seed}", seed=seed, **spec)
@@ -473,6 +510,9 @@ def jobs():
         out.append((f"cobble_{i}", c, (1, 1), lambda s=i: build_street("cobble", s), False))
     for i, c in enumerate(cells((14, 8), (15, 8))):
         out.append((f"road_{i}", c, (1, 1), lambda s=i: build_street("road", s), False))
+    # Wooden floors for building interiors: row 8, columns 16-17.
+    for i, c in enumerate(cells((16, 8), (17, 8))):
+        out.append((f"floor_{i}", c, (1, 1), lambda s=i: build_floor(s), False))
     for i, c in enumerate(cells((0, 11), (8, 11))):
         out.append((f"tallgrass_{i}", c, (1, 1), lambda s=i: build_tall_grass(40 + s), True))
     for i, c in enumerate(cells((0, 5), (1, 5), (2, 5), (9, 5), (0, 7))):

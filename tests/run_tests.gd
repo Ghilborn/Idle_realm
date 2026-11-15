@@ -305,17 +305,25 @@ func _test_town() -> void:
 					var c := Vector2i(x, y)
 					_check(not used.has(c), "seed %d: buildings overlap at %s" % [s, c])
 					used[c] = true
-					_check(not g.is_walkable(c), "seed %d: building cell %s is walkable" % [s, c])
+					# Walls are solid; the floor inside and the doorway are walkable.
+					var open_cell: bool = (b["interior"] as Rect2i).has_point(c) or c == b["door"]
+					_check(g.is_walkable(c) == open_cell, "seed %d: %s cell %s walkable=%s" % [s, b["name"], c, g.is_walkable(c)])
 			var front: Vector2i = b["door_front"]
 			_check(g.is_walkable(front), "seed %d: %s door is blocked" % [s, b["name"]])
 			var path := GridPathfinder.find_path(g, town.spawn_cell, front, 30)
 			_check(not path.is_empty() or front == town.spawn_cell, "seed %d: can't walk from the plaza to the %s" % [s, b["name"]])
+			var inside_path := GridPathfinder.find_path(g, town.spawn_cell, b["inside"], 30)
+			_check(not inside_path.is_empty(), "seed %d: can't walk into the %s" % [s, b["name"]])
 		# Same seed, same town; the NPC list includes every trade.
 		var again := WorldGenerator.new(s, _world_cfg, _town_cfg).town
 		_check(again.buildings.size() == town.buildings.size() and again.buildings[0]["rect"] == town.buildings[0]["rect"], "seed %d: town layout isn't repeatable" % s)
 		var roles := {}
 		for spec in town.npc_specs:
 			roles[spec["role"]] = true
+			if spec.has("stay_in"):
+				_check((spec["stay_in"] as Rect2i).has_point(spec["home"]) and g.is_walkable(spec["home"]), "seed %d: %s doesn't start inside their shop" % [s, spec["name"]])
+		var smith: Array = town.npc_specs.filter(func(sp: Dictionary) -> bool: return sp["role"] == "blacksmith")
+		_check(not smith.is_empty() and smith[0].has("stay_in"), "seed %d: the blacksmith should work indoors" % s)
 		for r in ["banker", "merchant", "blacksmith", "carpenter", "tailor", "healer", "guard", "resident"]:
 			_check(roles.has(r), "seed %d: no %s in town" % [s, r])
 	var a := WorldGenerator.new(1, _world_cfg, _town_cfg).town
@@ -1857,8 +1865,8 @@ func _test_home_life() -> void:
 	_check(Vector2(spot - h.door_front()).length() <= 4.0, "should respawn at home: %s vs %s" % [spot, h.door_front()])
 	# Crafting the Stone House deed from stored and banked materials.
 	hero.skills.values["masonry"] = 55.0
-	hero.bank.add("logs", 30)
-	hero.bank.add("iron_ore", 40)
+	hero.bank.add("logs", 60)  # enough for a botched attempt or two
+	hero.bank.add("iron_ore", 70)
 	hero.bank_gold = 0
 	hero.gold = 0
 	_check(Housing.carpenter_work(hero) == "craft", "should craft the deed: %s" % Housing.carpenter_work(hero))
@@ -1867,7 +1875,7 @@ func _test_home_life() -> void:
 			break
 		Housing.do_carpenter(hero)
 	_check(hero.bag.has("deed_stone_house"), "deed never crafted")
-	_check(Housing.have(hero, "iron_ore") < 40, "materials not used")
+	_check(Housing.have(hero, "iron_ore") <= 30, "materials not used")
 	_check(int(hero.stats.get("deeds_crafted", 0)) == 1, "deed craft not counted")
 	world.free()
 

@@ -575,7 +575,7 @@ func candidates() -> Array[Dictionary]:
 func _bank_spot() -> Vector2i:
 	var town := hero.world().generator.town
 	var bank := town.building_named("bank")
-	return bank.get("door_front", town.spawn_cell)
+	return bank.get("inside", bank.get("door_front", town.spawn_cell))
 
 
 ## A full bag sends the hero on a town run (sell, bank, maybe shop); plain banking if
@@ -605,7 +605,8 @@ func town_run_plan(reasons: Array) -> Dictionary:
 		return {}
 	var why: Array[String] = []
 	why.assign(reasons)
-	var first: Vector2i = town.building_named(stops[0])["door_front"]
+	var fb := town.building_named(stops[0])
+	var first: Vector2i = fb.get("inside", fb["door_front"])
 	var p := _plan(Act.TRADE, first, first, 0.5, "Town run", why, 3.0, "stance")
 	p["stops"] = stops
 	return p

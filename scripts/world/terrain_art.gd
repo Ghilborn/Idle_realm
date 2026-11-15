@@ -44,6 +44,8 @@ const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]
 ## Only on the rendered sheet: town cobbles and country roads.
 const COBBLE: Array[Vector2i] = [Vector2i(10, 8), Vector2i(11, 8), Vector2i(12, 8), Vector2i(13, 8)]
 const ROAD_DIRT: Array[Vector2i] = [Vector2i(14, 8), Vector2i(15, 8)]
+## Only on the rendered sheet: wooden floors inside buildings.
+const FLOOR: Array[Vector2i] = [Vector2i(16, 8), Vector2i(17, 8)]
 const ROCKS: Array[Vector2i] = [Vector2i(0, 5), Vector2i(1, 5), Vector2i(2, 5), Vector2i(9, 5), Vector2i(0, 7)]
 const CRAGS: Array[Vector2i] = [Vector2i(3, 5), Vector2i(6, 5), Vector2i(7, 5), Vector2i(8, 5)]  # rugged rock piles
 ## Stone Peaks: grassy-topped cliff blocks and waterfall blocks that stack into plateaus.
@@ -139,7 +141,7 @@ static func build_tile_set() -> TileSet:
 		for at in list:
 			_add(src, at, Vector2i.ONE)
 	if _rendered:
-		for at in COBBLE + ROAD_DIRT:
+		for at in COBBLE + ROAD_DIRT + FLOOR:
 			_add(src, at, Vector2i.ONE)
 	for at: Vector2i in TREE_SIZES:
 		if _rendered:
@@ -184,6 +186,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 				var settled := gen.town.contains(cell) or String(gen.pois.poi_at(cell).get("type", "")) == "village"
 				return _pick(COBBLE, r) if settled else _pick(ROAD_DIRT, r)
 			return _pick(DIRT, r)
+		WorldGenerator.Tile.FLOOR:
+			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)
 		WorldGenerator.Tile.SAND, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
 			return _pick(DIRT, r)
 	if gen.town.contains(cell) or not gen.pois.poi_at(cell).is_empty():
@@ -202,7 +206,7 @@ static func ground_kind(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
 	if not _rendered:
 		return GroundBlend.NONE
 	match tile:
-		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID:
+		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.FLOOR:
 			return GroundBlend.NONE
 	return GroundBlend.kind_of_tile(ground_tile(gen, cell, tile))
 

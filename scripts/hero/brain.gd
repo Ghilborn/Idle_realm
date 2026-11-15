@@ -859,7 +859,7 @@ func build_plan(deed_id: String) -> Dictionary:
 			return {}
 		hero.plot_cache[deed_id] = plot
 	var door := Vector2i(plot.position.x + plot.size.x / 2, plot.end.y)
-	var spot := hero.nearest_walkable(door, 3)
+	var spot := _outside_spot(door, plot)
 	var d := Housing.deed(deed_id)
 	var reasons: Array[String] = ["has a %s" % Inventory.item_name(deed_id)]
 	if hero.house != null:
@@ -894,3 +894,18 @@ func _returning_boss() -> Monster:
 		if m.is_boss and m.is_alive() and m.spawn_id == hero.returning_to_boss:
 			return m
 	return null
+
+
+## The walkable cell nearest `target` that isn't inside `keep_out` (where a house is
+## about to go up).
+func _outside_spot(target: Vector2i, keep_out: Rect2i) -> Vector2i:
+	var world := hero.world()
+	for r in range(0, 6):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c := target + Vector2i(dx, dy)
+				if not keep_out.has_point(c) and world.is_walkable(c):
+					return c
+	return target

@@ -52,4 +52,6 @@ func take(cell: Vector2i, now: float) -> bool:
 func regrow_in(cell: Vector2i, now: float) -> float:
 	if available(cell, now):
 		return 0.0
+	if not _state.has(cell):
+		return 1.0e9  # not a rock or tree any more (cleared land): never comes back
 	return maxf(0.0, float(_state[cell]["regrow_at"]) - now)

@@ -16,6 +16,8 @@ const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Ro
 const BIOME_NAMES := ["Grassland", "Forest", "Hills", "Swamp", "Deadwood", "Stone Peaks"]
 const BIOME_KEYS := ["grassland", "forest", "hills", "swamp", "deadwood", "peaks"]
 const RARE_BIOMES: Array[int] = [Biome.DEADWOOD, Biome.PEAKS]
+const DRY_RING_FULL := 8.0  # tiles of guaranteed dry land beyond the town clearing
+const DRY_RING_FADE := 22.0  # then fading back to natural terrain over this many tiles
 const BLOCKING: Array[int] = [Tile.WATER, Tile.TREE, Tile.ROCK, Tile.BUILDING, Tile.WALL, Tile.VOID]
 
 
@@ -227,6 +229,11 @@ func tile_at(cell: Vector2i) -> int:
 	var x := float(cell.x)
 	var y := float(cell.y)
 	var h := _height.get_noise_2d(x, y)
+	# Towns are built on dry land: lift low ground near the home town above the water,
+	# fading out over a few dozen tiles so lakes and coasts begin further out.
+	var near_town := _town_dry_weight(cell)
+	if near_town > 0.0:
+		h = lerpf(h, maxf(h, 0.05), near_town)
 	if h < p.water_level:
 		return Tile.WATER
 	if h < p.sand_level:
@@ -253,3 +260,17 @@ func is_walkable(cell: Vector2i) -> bool:
 func cell_random(cell: Vector2i, salt: int) -> float:
 	var h := hash([world_seed, salt, cell.x, cell.y])
 	return float(posmod(h, 1_000_003)) / 1_000_003.0
+
+
+## 1 within a ring of dry land around the home town, fading to 0 further out.
+func _town_dry_weight(cell: Vector2i) -> float:
+	var c := town.clearing.get_center()
+	var half := maxf(town.clearing.size.x, town.clearing.size.y) / 2.0
+	var d := Vector2(cell - c).length()
+	var inner := half + DRY_RING_FULL
+	var outer := inner + DRY_RING_FADE
+	if d <= inner:
+		return 1.0
+	if d >= outer:
+		return 0.0
+	return smoothstep(outer, inner, d)

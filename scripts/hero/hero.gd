@@ -10,6 +10,8 @@ extends Walker
 signal activity_changed(text: String)
 signal plan_changed(plan: Dictionary)
 signal stats_changed()
+## Short white status lines for the bottom-left of the screen ("You chop 1 Logs.").
+signal work_message(text: String)
 
 const HOP_TILES := 30.0
 const REEVAL_SECONDS := 4.0
@@ -446,6 +448,7 @@ func _begin_work() -> void:
 		_swing_left = _swing_time(act)
 		work(float(Gathering.data().get("session_cap_seconds", 45)), "swing", plan["node"])
 		_set_activity(_work_text())
+		work_message.emit("You start chopping the tree." if act == Brain.Act.CHOP else "You start digging at the rock.")
 	elif act == Brain.Act.TRADE:
 		var stops: Array = plan.get("stops", [])
 		var here: String = stops[0] if not stops.is_empty() else ""
@@ -498,10 +501,12 @@ func _swing() -> void:
 	if _rng.randf() >= Gathering.find_chance(kind, skills.value(kind)):
 		skills.use(kind, _swing_time(act), _rng)
 		_stats_updated()
+		work_message.emit("You fail to chop any useful wood." if kind == "lumberjacking" else "You dig for a while but find no usable ore.")
 		return
 	_world.resources.take(node, clock)
 	var result := Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
 	bag.add(result["id"])
+	work_message.emit("%s 1 %s%s" % ["Chopped" if kind == "lumberjacking" else "Mined", Inventory.item_name(result["id"]), "!" if result["rare"] else "."])
 	_session[result["id"]] = int(_session.get(result["id"], 0)) + 1
 	stats["resources_gathered"] += 1
 	stats["ore_mined" if kind == "mining" else "logs_chopped"] += 1

@@ -86,6 +86,7 @@ func _ready() -> void:
 	print("Idle Realm: hero %s — %s" % [hero.hero_name, ", ".join(hero.personality.traits.map(func(t: Dictionary) -> String: return "%s (%s)" % [t["name"], t["intensity"]]))])
 
 	hero.activity_changed.connect(hud.set_activity)
+	hero.work_message.connect(func(text: String) -> void: hud.system_message(text, Color.WHITE))
 	hero.cell_changed.connect(_on_hero_cell_changed)
 	hud.direction_priority_changed.connect(hero.set_direction_priority)
 	hud.priority_changed.connect(hero.set_priority)

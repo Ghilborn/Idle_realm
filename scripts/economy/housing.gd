@@ -9,6 +9,7 @@ extends RefCounted
 const DATA_PATH := "res://data/housing.json"
 const FLAT: Array[int] = [WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.SAND]
 const MAX_TREE_SHARE := 0.35  # trees on a plot get cleared, but not a whole forest
+const WAY_OUT_DISTANCE := 6  # tiles beyond the plot the door must connect to
 const PLOT_TRIES := 90
 
 static var _data: Dictionary = {}
@@ -410,7 +411,31 @@ static func plot_ok(gen: WorldGenerator, rect: Rect2i, ignore: Rect2i = Rect2i()
 	for p in probes:
 		if not gen.pois.poi_at(p).is_empty() or gen.is_quarry(p):
 			return false
-	return true
+	return _door_has_way_out(gen, rect, outer, ignore)
+
+
+## With the house standing, can someone get from its door out into the wider world?
+## (Trees round a small clearing could otherwise seal the hero in.) Flood fill from the
+## door over walkable land, counting the cleared margin as open, until it escapes a box
+## a few tiles bigger than the plot.
+static func _door_has_way_out(gen: WorldGenerator, rect: Rect2i, outer: Rect2i, ignore: Rect2i) -> bool:
+	var box := outer.grow(WAY_OUT_DISTANCE)
+	var start := Vector2i(rect.position.x + rect.size.x / 2, rect.end.y)
+	var seen := {start: true}
+	var queue: Array[Vector2i] = [start]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_back()
+		if not box.has_point(c):
+			return true
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n := c + d
+			if seen.has(n) or rect.has_point(n):
+				continue
+			seen[n] = true
+			var open := outer.has_point(n) or (ignore.has_area() and ignore.has_point(n)) or gen.is_walkable(n)
+			if open:
+				queue.append(n)
+	return false
 
 
 ## Picks a plot for a house of `size`. Where depends on personality: Homebodies settle
@@ -488,6 +513,8 @@ static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
 				cleared.append(Vector2i(x, y))
 	world.set_structure_cells(cleared, WorldGenerator.Tile.GRASS)
 	world.set_structure(rect, WorldGenerator.Tile.BUILDING)
+	if rect.has_point(hero.cell):
+		hero.teleport(rect.position + Vector2i(rect.size.x / 2, rect.size.y))  # step out of the doorway
 	gen.safe_rects.append(rect.grow(int(data().get("plot", {}).get("margin", 2))))
 	world.reveal_rect(rect.grow(3))
 	var node := Building.new()

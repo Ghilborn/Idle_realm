@@ -65,6 +65,7 @@ static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
 			since_town = 0.0
 	_town_run(hero, out)
 	out["tiles"] = int(hero.stats.get("tiles_explored", 0)) - tiles_before
+	_end_somewhere_sensible(hero, out)
 	return _finish(hero, out)
 
 
@@ -276,4 +277,21 @@ static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
 	lines.append("%s %d gold (%d town runs)." % ["Earned" if gold >= 0 else "Spent", absi(gold), int(s.get("town_runs", 0))])
 	if int(s.get("house_after", 0)) > int(s.get("house_before", 0)) and hero.house != null:
 		lines.append("Now living in a %s!" % hero.house.kind_name())
+	if s.has("ended"):
+		lines.append("Your hero is back %s." % String(s["ended"]))
 	return lines
+
+
+## The time away ends with a town run, so the hero is found where that left them: at
+## home if they have one, otherwise in town by the bank.
+static func _end_somewhere_sensible(hero: Hero, out: Dictionary) -> void:
+	var spot: Vector2i
+	if hero.house != null:
+		spot = hero.house.door_front()
+		out["ended"] = "at home"
+	else:
+		var town := hero.world().generator.town
+		spot = town.building_named("bank").get("door_front", town.spawn_cell)
+		out["ended"] = "in town"
+	hero.plan = {}
+	hero.teleport(hero.nearest_walkable(spot, 4))

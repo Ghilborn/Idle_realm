@@ -9,6 +9,8 @@ extends CanvasLayer
 
 signal priority_changed(key: String, value: float)
 signal direction_priority_changed(dir: String, value: float)
+signal return_to_boss_pressed
+signal boss_return_declined
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
 
@@ -784,3 +786,75 @@ func show_away_summary(lines: Array[String]) -> void:
 			l.modulate = Color(1, 1, 1, 0.75)
 		_away_lines.add_child(l)
 	_away_panel.visible = true
+
+
+# --- "Return to the boss?" (after a retreat) ------------------------------------------
+
+var _return_panel: PanelContainer
+var _return_label: Label
+
+
+## Offers to send the hero back to a boss they retreated from. Waits until the
+## "While you were away" summary is closed, if it's showing.
+func show_boss_return_offer(monster: String, place: String) -> void:
+	if _return_panel == null:
+		_return_panel = PanelContainer.new()
+		_return_panel.anchor_left = 0.0
+		_return_panel.anchor_right = 1.0
+		_return_panel.anchor_top = 0.22
+		_return_panel.anchor_bottom = 0.22
+		_return_panel.offset_left = 24
+		_return_panel.offset_right = -24
+		var sb := _box(Color(0.12, 0.05, 0.05, 0.95))
+		sb.border_color = Color("d9b44a")
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(10)
+		_return_panel.add_theme_stylebox_override("panel", sb)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 10)
+		_return_panel.add_child(col)
+		_return_label = _label("", 24)
+		_return_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_return_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(_return_label)
+		var go := Button.new()
+		go.text = "Return to the boss"
+		go.custom_minimum_size = Vector2(0, 84)
+		go.add_theme_font_size_override("font_size", 26)
+		go.pressed.connect(func() -> void:
+			_return_panel.visible = false
+			return_to_boss_pressed.emit())
+		col.add_child(go)
+		var later := Button.new()
+		later.text = "Not now"
+		later.flat = true
+		later.custom_minimum_size = Vector2(0, 60)
+		later.add_theme_font_size_override("font_size", 20)
+		later.pressed.connect(func() -> void:
+			_return_panel.visible = false
+			boss_return_declined.emit())
+		col.add_child(later)
+		get_child(0).add_child(_return_panel)
+	_return_label.text = "Your hero retreated from the %s of %s because nobody came to watch.\nSend them back now? They'll walk there and the battle starts when they arrive." % [monster, place]
+	if _away_panel != null and _away_panel.visible:
+		_return_panel.visible = false
+		if not _away_panel.visibility_changed.is_connected(_on_away_closed):
+			_away_panel.visibility_changed.connect(_on_away_closed)
+		_offer_waiting = true
+	else:
+		_return_panel.visible = true
+
+
+var _offer_waiting := false
+
+
+func _on_away_closed() -> void:
+	if _offer_waiting and not _away_panel.visible:
+		_offer_waiting = false
+		_return_panel.visible = true
+
+
+func hide_boss_return_offer() -> void:
+	_offer_waiting = false
+	if _return_panel != null:
+		_return_panel.visible = false

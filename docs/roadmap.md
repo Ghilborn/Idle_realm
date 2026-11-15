@@ -93,6 +93,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] Offline progress at half speed with no cap, simulated in ticks: each tick the hero does an activity chosen by the sliders and personality. Gathering rolls real swings (rare finds and skill gains follow the normal rules), exploring reveals real map on a wandering walk, and fights come from the combat maths against monsters the hero can beat (no deaths offline). Town runs (selling, banking, crafting, deeds, furniture) happen when the bag fills and every two hours; a waiting deed gets placed.
 - [x] "While you were away…" panel: time away, skill gains, gathered goods, rare finds, kills, tiles explored, items crafted, gold, and a new house if one was built. Coming back to a paused app (Android) catches up the same way.
 - [x] Boss battles across restarts: reopening the game within the 12 hours counts as coming to watch (the hero goes straight back to the boss); after 12 hours it counts as a retreat, and the rest of the time is normal offline progress.
+- [x] After any retreat, coming back shows a "Return to the boss" button: the hero walks back at normal speed and the battle starts as soon as they arrive (no second wait). "Not now" leaves it; the hero still retries on their own later. `--demo=retreat` shows it.
 - [x] Developer options: `--offline=`, `--new`, `--nosave`, `--save-file=`, `--away=`. The boot check now loads its own save and catches up two pretend hours.
 
 ## Milestone 12 — Android

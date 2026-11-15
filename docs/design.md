@@ -224,6 +224,7 @@ Random locations generated from the seed and scattered across the world, indepen
 
 - **Entrances** (cave mouths, tomb doors, crypt stairs, mine shafts) are themselves points of interest. Stepping in moves the hero into a separate **instanced map**.
 - **Procedural layouts in the classic MMO dungeon style:** multiple levels connected by stairs, caverns and corridors, rooms, chokepoints, boss chambers, treasure.
+- **One-time bosses** (built in milestone 9): when the hero is ready to fight one, the game pauses and calls the player to watch. If nobody comes within 12 hours, the hero retreats and tries again another day. Coming back after a retreat offers a **Return to the boss** button: the hero walks back at normal speed and the battle starts on arrival.
 - **Types:** caves, tombs and crypts, mines, sunken ruins. Each has its own tileset and monster family.
 - **Danger:** set by the dungeon (and deeper levels are harder), not by where it is.
 - The AI treats a found dungeon as a goal the player can prioritise, like a direction.

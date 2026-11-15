@@ -194,6 +194,15 @@
 			"Nobody came to watch, so {name} slipped away from the {monster}. Another day.",
 			"Without witnesses, the fight with the {monster} felt pointless. {name} withdraws, for now."
 		],
+		"boss_return": [
+			"Word arrives that someone wants to watch after all. {name} turns back toward the {monster} of {place}.",
+			"An audience! {name} heads back to settle things with the {monster}.",
+			{ "text": "Finally, a crowd. {name} marches back to the {monster}, grinning.", "trait": "daring" }
+		],
+		"boss_gone": [
+			"{name} came back for the {monster}, but it was nowhere to be found.",
+			"The {monster}'s lair was empty. {name} pokes around, shrugs, and moves on."
+		],
 		"trade": [
 			"At the {shop}: {summary}.",
 			{ "text": "Haggled hard at the {shop}: {summary}.", "trait": "haggler" },

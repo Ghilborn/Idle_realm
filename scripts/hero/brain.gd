@@ -94,6 +94,19 @@ func _must_do(current: Dictionary) -> Dictionary:
 		return _plan(Act.HEAL, hero.cell, hero.cell, 1.0, "Bandaging",
 			_why(["retreat_health"], ["%d%% health" % roundi(hero.health_fraction() * 100.0)]),
 			float((Combat.data().get("bandage", {}) as Dictionary).get("seconds", 5.0)), "cast")
+	if hero.returning_to_boss != null and hero.boss_event.is_empty():
+		var boss := _returning_boss()
+		if boss != null:
+			var spot := _approach_spot(boss.cell, 4)
+			var why: Array[String] = ["you asked to watch"]
+			var p := _plan(Act.CHALLENGE, spot, boss.cell, 5.0, "Challenging the %s" % boss.display_name, why, 0.0, "")
+			p["target"] = boss
+			return p
+		var lair: Vector2i = hero.boss_return.get("cell", hero.cell)
+		if Vector2(lair - hero.cell).length() > 6.0:
+			return return_to_boss_plan()
+		hero.say("boss_gone", {"monster": String(hero.boss_return.get("name", "boss"))})
+		hero.cancel_boss_return()  # got there, and it's nowhere to be seen
 	if hero.fatigue >= 1.0:
 		return _rest_plan(["exhausted"])
 	if hero.bag.is_full():
@@ -857,3 +870,27 @@ func build_plan(deed_id: String) -> Dictionary:
 	p["deed"] = deed_id
 	p["plot"] = plot
 	return p
+
+
+# --- Going back to a boss the player wants to watch ----------------------------------
+
+## Walking back to where the boss lives. On arrival the brain finds the boss and
+## challenges it (see `_must_do`).
+func return_to_boss_plan() -> Dictionary:
+	var r := hero.boss_return
+	var at: Vector2i = r.get("cell", hero.cell)
+	var spot := _approach_spot(at, 4)
+	var why: Array[String] = ["you asked to watch"]
+	var p := _plan(Act.CHALLENGE, spot, at, 5.0, "Returning to the %s" % String(r.get("name", "boss")), why, 0.0, "")
+	p["returning"] = true
+	return p
+
+
+## The boss the hero is returning to, if it's in sight.
+func _returning_boss() -> Monster:
+	if hero.spawner == null or hero.returning_to_boss == null:
+		return null
+	for m in hero.spawner.monsters_near(hero.cell, 20.0):
+		if m.is_boss and m.is_alive() and m.spawn_id == hero.returning_to_boss:
+			return m
+	return null

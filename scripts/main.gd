@@ -93,6 +93,8 @@ func _ready() -> void:
 	hero.boss_event_started.connect(_on_boss_event_started)
 	hero.boss_event_resolved.connect(_on_boss_event_resolved)
 	hud.watch_boss_pressed.connect(_commence_boss)
+	hud.return_to_boss_pressed.connect(_on_return_to_boss_pressed)
+	hud.boss_return_declined.connect(_on_boss_return_declined)
 	# Boss battles pause the world; Main and the HUD keep running to show the banner.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	hero.stats_changed.connect(func() -> void: _stats_dirty = true)
@@ -105,6 +107,8 @@ func _ready() -> void:
 	_refresh_panels()
 	if _user_arg("demo") == "boss":
 		call_deferred("_demo_boss")
+	elif _user_arg("demo") == "retreat":
+		call_deferred("_demo_retreat")
 	if _user_arg("house") != "":
 		_demo_house(_user_arg("house"))
 	get_viewport().size_changed.connect(_frame_camera)
@@ -142,6 +146,7 @@ func _ready() -> void:
 	if not save.is_empty():
 		var extra := float(_user_arg("away")) if _user_arg("away") != "" else 0.0  # testing: pretend longer away
 		_catch_up(_now() - float(save.get("saved_at", _now())) + extra, saved_hero.get("boss_event", {}))
+		_offer_boss_return()  # a retreat while away, or one from before
 	elif _user_arg("offline") != "":
 		_catch_up(float(_user_arg("offline")), {})  # dev option: pretend we were away
 	var autosave := Timer.new()
@@ -163,6 +168,7 @@ func _ready() -> void:
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 ##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb
 ##   --demo=boss           start a boss event at once (to see the banner)
+##   --demo=retreat        ...and have it time out at once (to see the "Return to the boss" offer)
 ##   --house=villa         start with a house of that tier (cottage, stone_house, villa, tower, keep)
 ##   --offline=3600        pretend the hero was away this many seconds (shows the summary)
 ##   --new                 start a new game, replacing the save
@@ -327,6 +333,12 @@ var _unfocused_since_boss := false
 
 ## The hero is ready for a one-time boss: pause everything and call the player.
 func _on_boss_event_started(info: Dictionary) -> void:
+	hud.hide_boss_return_offer()
+	if bool(info.get("auto", false)):
+		# The player sent the hero back to watch this one: straight into battle.
+		hud.system_message("The battle with the %s begins!" % info["name"], Color("ffcf6b"))
+		hero.commence_boss()
+		return
 	get_tree().paused = true
 	_unfocused_since_boss = not get_window().has_focus()
 	hud.show_boss_banner(String(info["name"]), String(info["place"]))
@@ -348,7 +360,9 @@ func _on_boss_event_resolved(outcome: String) -> void:
 	hud.hide_boss_banner()
 	match outcome:
 		"won": hud.system_message("Boss defeated!", Color("ffcf6b"))
-		"retreated": hud.system_message("Nobody came to watch. Your hero retreated, and will try another day.")
+		"retreated":
+			hud.system_message("Nobody came to watch. Your hero retreated, and will try another day.")
+			_offer_boss_return()
 
 
 ## Coming back to the game (window focus or app resume) counts as coming to watch.
@@ -455,6 +469,8 @@ func _catch_up(away: float, boss: Dictionary) -> void:
 		if boss.get("state", "") == "pending" and waited >= Hero.BOSS_WAIT_SECONDS:
 			hero.memory.boss_retry[slot] = hero.clock + Hero.BOSS_RETRY_SECONDS
 			hero.say("boss_retreat", {"monster": boss.get("name", "boss")})
+			hero.boss_return = {"slot": slot, "name": boss.get("name", "boss"), "place": boss.get("place", "somewhere"),
+				"cell": boss.get("cell", hero.cell)}
 			away = waited - Hero.BOSS_WAIT_SECONDS  # the world was paused until then
 		else:
 			hero.memory.boss_retry.erase(slot)  # back in time to watch: go again now
@@ -469,3 +485,27 @@ func _catch_up(away: float, boss: Dictionary) -> void:
 	_refresh_panels()
 	hud.show_away_summary(lines)
 	save_game()
+
+
+## After a retreat, offer to send the hero back to the boss (shown when the player is
+## here: straight away, or after the "While you were away" summary).
+func _offer_boss_return() -> void:
+	if hero.boss_return.is_empty() or hero.returning_to_boss != null:
+		return
+	hud.show_boss_return_offer(String(hero.boss_return["name"]), String(hero.boss_return["place"]))
+
+
+func _on_return_to_boss_pressed() -> void:
+	if not hero.return_to_boss():
+		hud.system_message("There's no boss to go back to.")
+
+
+func _on_boss_return_declined() -> void:
+	hero.cancel_boss_return()  # the hero will still try again by themselves another day
+
+
+## Developer option --demo=retreat: a boss event whose 12 hours have already run out.
+func _demo_retreat() -> void:
+	_demo_boss()
+	if hero.boss_pending():
+		hero.boss_event["started"] = float(hero.boss_event["started"]) - Hero.BOSS_WAIT_SECONDS - 1.0

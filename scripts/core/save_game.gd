@@ -105,6 +105,8 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"head": h._head_layer,
 		"memory": _capture_memory(h.memory),
 		"plot_cache": h.plot_cache.duplicate(),
+		"boss_return": h.boss_return.duplicate(),
+		"returning_to_boss": h.returning_to_boss,
 	}
 	if h.house != null:
 		d["house"] = {"deed": h.house.deed_id, "rect": h.house.rect, "storage": h.house.storage.items.duplicate(),
@@ -115,7 +117,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		# The boss itself isn't saved (monsters respawn); remember the event so loading
 		# can either let the player watch now or count it as a retreat.
 		d["boss_event"] = {"name": h.boss_event["name"], "place": h.boss_event["place"], "slot": h.boss_event["slot"],
-			"state": h.boss_event["state"], "started": h.boss_event["started"]}
+			"state": h.boss_event["state"], "started": h.boss_event["started"], "cell": h.boss_event.get("cell", h.cell)}
 	return d
 
 
@@ -174,6 +176,8 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.clock = float(d.get("clock", 0.0))
 	h.fatigue = float(d.get("fatigue", 0.0))
 	h.plot_cache = (d.get("plot_cache", {}) as Dictionary).duplicate()
+	h.boss_return = (d.get("boss_return", {}) as Dictionary).duplicate()
+	h.returning_to_boss = d.get("returning_to_boss", null)
 	_restore_memory(h.memory, d.get("memory", {}))
 	h._apply_bonuses()
 	h.hp = clampf(float(d.get("hp", h.max_hp)), 1.0, h.max_hp)

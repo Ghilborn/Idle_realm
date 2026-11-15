@@ -1511,6 +1511,25 @@ func _test_one_time_bosses() -> void:
 	hero.fighter()  # still fine
 	var cands := hero.brain.candidates()
 	_check(not cands.any(func(c: Dictionary) -> bool: return c["act"] == Brain.Act.CHALLENGE), "hero wants to retry the boss right away")
+	_check(not hero.boss_return.is_empty() and hero.boss_return["slot"] == boss.spawn_id, "retreat should be offered as a return")
+	# The player comes back and presses "Return to the boss": the hero walks back and the
+	# battle starts on arrival, with no waiting.
+	for i in 60:
+		hero.step(0.1)  # running off
+	_check(hero.return_to_boss(), "return to boss refused")
+	_check(int(hero.plan.get("act", -1)) == Brain.Act.CHALLENGE and not hero.memory.boss_retry.has(boss.spawn_id), "not heading back to the boss")
+	var walked := hero.clock
+	for i in 3000:
+		hero.step(0.1)
+		if not hero.boss_event.is_empty():
+			break
+	_check(not hero.boss_event.is_empty() and bool(hero.boss_event.get("auto", false)), "returning hero should start the battle on arrival")
+	_check(hero.clock > walked, "the hero should walk back, not teleport")
+	_check(hero.boss_return.is_empty() and hero.returning_to_boss == null, "return trip not cleared")
+	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
+	_check(events.has("boss_return"), "return not logged")
+	hero.boss_event = {}
+	_check(not hero.return_to_boss(), "nothing to return to any more")
 	# Later: the player comes to watch, the battle starts and the boss fights back.
 	hero.memory.boss_retry.clear()
 	hero.start_boss_event(boss)

@@ -1122,6 +1122,11 @@ const BOSS_RETRY_SECONDS := 2.0 * 3600.0  # game time before a retreated hero tr
 
 var boss_event: Dictionary = {}  # {monster, name, place, region, state: "pending"|"active", started}
 var time_override := -1.0  # tests set this to control "real" time
+## The boss the hero last walked away from (offered to the player as "Return to the boss").
+var boss_return: Dictionary = {}
+## Set when the player sends the hero back: that boss's slot. The battle then starts on
+## arrival without waiting, since the player is watching.
+var returning_to_boss: Variant = null
 
 
 func now_unix() -> float:
@@ -1152,7 +1157,11 @@ func start_boss_event(m: Monster) -> void:
 		var p := _world.generator.pois.poi_at(m.cell)
 		place = String(p.get("name", place))
 	boss_event = {"monster": m, "name": m.display_name, "place": place, "region": m.boss_region,
-		"state": "pending", "started": now_unix(), "slot": m.spawn_id}
+		"state": "pending", "started": now_unix(), "slot": m.spawn_id, "cell": m.home,
+		"auto": returning_to_boss != null and returning_to_boss == m.spawn_id}
+	if boss_event["auto"]:
+		returning_to_boss = null  # the player asked for this one: no waiting
+	boss_return = {}
 	plan = brain.boss_wait_plan(m)
 	rest(1.0e9)  # stand ready
 	_set_activity("Awaiting battle with the %s…" % m.display_name)
@@ -1180,6 +1189,7 @@ func retreat_from_boss() -> void:
 		return
 	memory.boss_retry[boss_event["slot"]] = clock + BOSS_RETRY_SECONDS
 	say("boss_retreat", {"monster": boss_event["name"]})
+	boss_return = {"slot": boss_event["slot"], "name": boss_event["name"], "place": boss_event["place"], "cell": boss_event.get("cell", cell)}
 	boss_event = {}
 	boss_event_resolved.emit("retreated")
 	_start(brain.flee_plan(["no one came to watch"]) if not in_dungeon() else brain.leave_plan(["no one came to watch"]))
@@ -1327,3 +1337,26 @@ func restore_corpse(at: Vector2i, items: Dictionary, gold_amount: int, decay_at:
 	corpse = Corpse.new()
 	_world.add_child(corpse)
 	corpse.setup(_world, at, hero_name, _sprite.sprite_frames, facing_name(), items, gold_amount, decay_at)
+
+
+## The player pressed "Return to the boss": walk back (at normal speed) and fight it as
+## soon as the hero gets there, without the usual wait. Returns false if there's nothing
+## to return to.
+func return_to_boss() -> bool:
+	if boss_return.is_empty() or not boss_event.is_empty():
+		return false
+	var slot: Variant = boss_return["slot"]
+	if _world.generator.dungeons.defeated_bosses.has(slot):
+		cancel_boss_return()
+		return false
+	memory.boss_retry.erase(slot)
+	returning_to_boss = slot
+	say("boss_return", {"monster": boss_return["name"], "place": boss_return["place"]})
+	_start(brain.return_to_boss_plan())
+	return true
+
+
+## Gives up on a return trip (the boss is gone, or was beaten meanwhile).
+func cancel_boss_return() -> void:
+	returning_to_boss = null
+	boss_return = {}

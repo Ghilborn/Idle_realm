@@ -41,6 +41,9 @@ const DIRT: Array[Vector2i] = [Vector2i(2, 0), Vector2i(3, 0)]
 const WATER: Array[Vector2i] = [Vector2i(4, 8), Vector2i(5, 8)]  # (7,9) has a shore speck on one corner
 ## Rounded clumps only; the square full-tile grass blocks form hedge-like walls when clustered.
 const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]
+## Only on the rendered sheet: town cobbles and country roads.
+const COBBLE: Array[Vector2i] = [Vector2i(10, 8), Vector2i(11, 8), Vector2i(12, 8), Vector2i(13, 8)]
+const ROAD_DIRT: Array[Vector2i] = [Vector2i(14, 8), Vector2i(15, 8)]
 const ROCKS: Array[Vector2i] = [Vector2i(0, 5), Vector2i(1, 5), Vector2i(2, 5), Vector2i(9, 5), Vector2i(0, 7)]
 const CRAGS: Array[Vector2i] = [Vector2i(3, 5), Vector2i(6, 5), Vector2i(7, 5), Vector2i(8, 5)]  # rugged rock piles
 ## Stone Peaks: grassy-topped cliff blocks and waterfall blocks that stack into plateaus.
@@ -135,6 +138,9 @@ static func build_tile_set() -> TileSet:
 	for list: Array[Vector2i] in [GRASS, WET_GRASS, DIRT, WATER, TALL_GRASS, ROCKS, CRAGS, CLIFFS, WATERFALLS, DECOR_TILES]:
 		for at in list:
 			_add(src, at, Vector2i.ONE)
+	if _rendered:
+		for at in COBBLE + ROAD_DIRT:
+			_add(src, at, Vector2i.ONE)
 	for at: Vector2i in TREE_SIZES:
 		if _rendered:
 			_add(src, RENDERED_TREES[at][0], RENDERED_TREES[at][1])
@@ -173,7 +179,12 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 	match tile:
 		WorldGenerator.Tile.WATER:
 			return _pick(WATER, r)
-		WorldGenerator.Tile.SAND, WorldGenerator.Tile.ROAD, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
+		WorldGenerator.Tile.ROAD:
+			if _rendered:
+				var settled := gen.town.contains(cell) or String(gen.pois.poi_at(cell).get("type", "")) == "village"
+				return _pick(COBBLE, r) if settled else _pick(ROAD_DIRT, r)
+			return _pick(DIRT, r)
+		WorldGenerator.Tile.SAND, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
 			return _pick(DIRT, r)
 	if gen.town.contains(cell) or not gen.pois.poi_at(cell).is_empty():
 		return _pick(GRASS, r)

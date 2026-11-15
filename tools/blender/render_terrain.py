@@ -113,6 +113,79 @@ GROUNDS = {
 }
 
 
+def _periodic_cobble(name, seed, stones, gap, scale=5.0, worn=0.0):
+    """Cobblestones (or packed earth when worn is high) that repeat every tile, so streets
+    run on seamlessly: 4D Voronoi on the same torus trick as the ground."""
+    mat, nt, bsdf = C._nodes(name)
+    tex = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tex.outputs["Object"], sep.inputs["Vector"])
+
+    def m(op, a, value=None, b=None):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        nt.links.new(a, n.inputs[0])
+        if b is not None:
+            nt.links.new(b, n.inputs[1])
+        elif value is not None:
+            n.inputs[1].default_value = value
+        return n.outputs[0]
+
+    u = m("MULTIPLY", sep.outputs["X"], 2.0 * math.pi)
+    v = m("MULTIPLY", sep.outputs["Y"], 2.0 * math.pi)
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(m("COSINE", u), comb.inputs["X"])
+    nt.links.new(m("SINE", u), comb.inputs["Y"])
+    nt.links.new(m("COSINE", v), comb.inputs["Z"])
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.voronoi_dimensions = "4D"
+    vor.feature = "DISTANCE_TO_EDGE"
+    vor.inputs["Scale"].default_value = scale
+    nt.links.new(comb.outputs["Vector"], vor.inputs["Vector"])
+    nt.links.new(m("SINE", v), vor.inputs["W"])
+    cells = nt.nodes.new("ShaderNodeTexVoronoi")
+    cells.voronoi_dimensions = "4D"
+    cells.inputs["Scale"].default_value = scale
+    nt.links.new(comb.outputs["Vector"], cells.inputs["Vector"])
+    nt.links.new(m("SINE", v), cells.inputs["W"])
+    grit = nt.nodes.new("ShaderNodeTexNoise")
+    grit.noise_dimensions = "4D"
+    grit.inputs["Scale"].default_value = scale * 6.0
+    nt.links.new(comb.outputs["Vector"], grit.inputs["Vector"])
+    nt.links.new(m("SINE", v), grit.inputs["W"])
+    stone_col = C._ramp(nt, stones, cells.outputs["Color"])
+    edge = C._ramp(nt, [(0.0, gap), (0.08 + worn * 0.1, gap), (0.16 + worn * 0.2, "#ffffff"), (1.0, "#ffffff")], vor.outputs["Distance"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0 - worn
+    nt.links.new(stone_col.outputs["Color"], mul.inputs[6])
+    nt.links.new(edge.outputs["Color"], mul.inputs[7])
+    dust = C._ramp(nt, [(0.0, "#000000"), (1.0, "#ffffff")], grit.outputs["Fac"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "OVERLAY"
+    mix.inputs["Factor"].default_value = 0.35
+    nt.links.new(mul.outputs[2], mix.inputs[6])
+    nt.links.new(dust.outputs["Color"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.85
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.8 * (1.0 - worn)
+    nt.links.new(vor.outputs["Distance"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def build_street(kind, seed):
+    if kind == "cobble":
+        mat = _periodic_cobble(f"cobble{seed}", seed, [(0.0, "#4a463f"), (0.5, "#6d675c"), (1.0, "#8c8476")], "#1e1b17", scale=5.0)
+    else:
+        mat = _periodic_cobble(f"road{seed}", seed, [(0.0, "#5a4a36"), (0.5, "#6d5a42"), (1.0, "#7c6a50")], "#3e3224", scale=3.0, worn=0.75)
+    bpy.ops.mesh.primitive_plane_add(size=1.03, location=(0, 0, 0))
+    C.assign(bpy.context.active_object, mat)
+
+
 def build_ground(kind, seed):
     spec = dict(GROUNDS[kind])
     mat = _periodic_ground(f"{kind}{seed}", seed=seed, **spec)
@@ -331,6 +404,11 @@ def jobs():
         out.append((f"dirt_{i}", c, (1, 1), lambda s=i: build_ground("dirt", s), False))
     for i, c in enumerate(cells((4, 8), (5, 8))):
         out.append((f"water_{i}", c, (1, 1), lambda s=i: build_ground("water", s), False))
+    # Streets (cobbles, in towns) and country roads (packed earth): new cells, row 8 x 10-15.
+    for i, c in enumerate(cells((10, 8), (11, 8), (12, 8), (13, 8))):
+        out.append((f"cobble_{i}", c, (1, 1), lambda s=i: build_street("cobble", s), False))
+    for i, c in enumerate(cells((14, 8), (15, 8))):
+        out.append((f"road_{i}", c, (1, 1), lambda s=i: build_street("road", s), False))
     for i, c in enumerate(cells((0, 11), (8, 11))):
         out.append((f"tallgrass_{i}", c, (1, 1), lambda s=i: build_tall_grass(40 + s), True))
     for i, c in enumerate(cells((0, 5), (1, 5), (2, 5), (9, 5), (0, 7))):

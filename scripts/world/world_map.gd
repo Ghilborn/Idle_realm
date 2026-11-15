@@ -83,6 +83,10 @@ func add_buildings(town: Town) -> void:
 		var node := Building.new()
 		node.setup(self, b)
 		add_child(node)
+	for pr: Dictionary in town.props:
+		var prop := PropArt.new()
+		prop.setup(self, pr["cell"], pr["kind"])
+		add_child(prop)
 
 
 ## Builds something into the world (the hero's house): every cell of `rect` becomes

@@ -207,8 +207,12 @@ func tile_at(cell: Vector2i) -> int:
 		match town.kind_at(cell):
 			Town.Kind.ROAD, Town.Kind.PLAZA:
 				return Tile.ROAD
-			Town.Kind.BUILDING:
+			Town.Kind.BUILDING, Town.Kind.PROP:
 				return Tile.BUILDING
+			Town.Kind.GARDEN:
+				return Tile.TALL_GRASS
+			Town.Kind.FIELD:
+				return Tile.SAND
 		return Tile.GRASS
 
 	var poi := pois.poi_at(cell)

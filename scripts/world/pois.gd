@@ -355,10 +355,14 @@ func _layout_shrine(p: Dictionary, rng: RandomNumberGenerator) -> void:
 ## A small generated town: a few shops, houses and villagers. Monsters stay away.
 func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) -> void:
 	var cfg := GameData.load_json("res://data/town.json")
-	cfg["blocks_per_side"] = 2
-	var sp: Array = spec.get("street_spacing", [8, 10])
-	cfg["street_spacing"] = rng.randi_range(int(sp[0]), int(sp[1]))
-	cfg["clearing_margin"] = 3
+	# A village: a smaller square where two or three roads meet, a few houses, fields.
+	# The village fills the location: houses out to its radius less a margin of fields.
+	cfg["layout"] = {"radius": maxi(9, int(p["radius"]) - 5), "arms": rng.randi_range(2, 3), "main_width": 2,
+		"lane_width": 2, "square_half": 4, "fields": 3}
+	var house: Dictionary = (cfg.get("house", {}) as Dictionary).duplicate()
+	house["count"] = rng.randi_range(4, 7)
+	cfg["house"] = house
+	cfg["clearing_margin"] = 4
 	cfg["guards"] = 1
 	var shop_ids: Array = spec.get("shops", []).duplicate()
 	var n: Array = spec.get("shop_count", [2, 3])
@@ -374,6 +378,7 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 	p["radius"] = town.clearing.size.x / 2
 	p["buildings"] = town.buildings
 	p["npc_specs"] = town.npc_specs
+	p["props"].append_array(town.props)
 	p["safe"] = true
 	for y in range(town.clearing.position.y, town.clearing.end.y):
 		for x in range(town.clearing.position.x, town.clearing.end.x):
@@ -381,7 +386,11 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 			match town.kind_at(cell):
 				Town.Kind.ROAD, Town.Kind.PLAZA:
 					_put(p, cell, WorldGenerator.Tile.ROAD)
-				Town.Kind.BUILDING:
+				Town.Kind.BUILDING, Town.Kind.PROP:
 					_put(p, cell, WorldGenerator.Tile.BUILDING)
+				Town.Kind.GARDEN:
+					_put(p, cell, WorldGenerator.Tile.TALL_GRASS)
+				Town.Kind.FIELD:
+					_put(p, cell, WorldGenerator.Tile.SAND)
 				_:
 					_put(p, cell, WorldGenerator.Tile.GRASS)

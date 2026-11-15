@@ -114,13 +114,14 @@ func _windows(h: float) -> void:
 		# Front-left face: a window every tile, skipping the door.
 		var u := _u0 + 0.75
 		while u < _u1 - 0.4:
-			if story > 0 or absf(u - door_u) > 0.9:
+			if story > 0 or _door_side() != "+y" or absf(u - door_u) > 0.9:
 				_quad_on_v(u - 0.17, u + 0.17, z0, z1, glass, frame)
 			u += 1.0
 		# Front-right face.
 		var v := _v0 + 0.75
 		while v < _v1 - 0.4:
-			_quad_on_u(v - 0.17, v + 0.17, z0, z1, glass.darkened(0.2), frame.darkened(0.25))
+			if story > 0 or _door_side() != "+x" or absf(v - _door_v()) > 0.9:
+				_quad_on_u(v - 0.17, v + 0.17, z0, z1, glass.darkened(0.2), frame.darkened(0.25))
 			v += 1.0
 
 
@@ -130,7 +131,24 @@ func _door_u() -> float:
 	return float(door.x - (rect.end.x - 1))  # door cell relative to anchor
 
 
+## Which wall the door is on: "+y" (front-left, facing the camera), "+x" (front-right),
+## or "-x"/"-y" (the back walls, out of sight in this view).
+func _door_side() -> String:
+	return String(info.get("door_side", "+y"))
+
+
+func _door_v() -> float:
+	var rect: Rect2i = info["rect"]
+	var door: Vector2i = info["door"]
+	return float(door.y - (rect.end.y - 1))
+
+
 func _door() -> void:
+	if _door_side() == "+x":
+		_door_on_u()
+		return
+	if _door_side() != "+y":
+		return  # on a back wall: hidden
 	var u := _door_u()
 	var pts := PackedVector2Array([_p(u - 0.26, _v1, 0), _p(u + 0.26, _v1, 0), _p(u + 0.26, _v1, 22), _p(u - 0.26, _v1, 22)])
 	draw_colored_polygon(pts, Color("3b2414"))
@@ -350,3 +368,15 @@ static func _roof_tiles(img: Image, base: Color, rng: RandomNumberGenerator) -> 
 		for x in range(off, TEX, 8):
 			for yy in range(y, y + 7):
 				img.set_pixel(x, yy, base.darkened(0.3))
+
+
+## A door on the front-right wall (u = u1), for buildings facing a street to the east.
+func _door_on_u() -> void:
+	var v := _door_v()
+	var pts := PackedVector2Array([_p(_u1, v - 0.26, 0), _p(_u1, v + 0.26, 0), _p(_u1, v + 0.26, 22), _p(_u1, v - 0.26, 22)])
+	draw_colored_polygon(pts, Color("2e1c10"))
+	draw_polyline(PackedVector2Array([pts[0], pts[3], pts[2], pts[1]]), Color("6a4828"), 2.0)
+	draw_circle(_p(_u1, v - 0.16, 10), 1.2, Color("d9b44a"))
+	draw_colored_polygon(PackedVector2Array([
+		_p(_u1, v - 0.32, 0), _p(_u1, v + 0.32, 0), _p(_u1 + 0.25, v + 0.32, 0), _p(_u1 + 0.25, v - 0.32, 0),
+	]), Color("8d8a80"))

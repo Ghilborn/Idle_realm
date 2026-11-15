@@ -1,9 +1,7 @@
 {
-	"_comment": "Starting town. The town is a grid of blocks separated by streets, centred on the world origin. One block is the plaza (where the hero starts); each required building gets its own block; the remaining blocks hold NPC houses. Sizes are footprints in tiles [x, y]. walls: stone | plaster | wood. roofs: red | slate | blue | thatch. Story heights: 1 or 2.",
-	"blocks_per_side": 4,
-	"street_spacing": 9,
-	"street_width": 2,
-	"clearing_margin": 4,
+	"_comment": "Starting town (and, scaled down, villages). Laid out like a medieval market town: main roads meet at a market square with a well and stalls; lanes branch off them; buildings stand on plots fronting the streets with gardens behind; fields lie outside. layout: radius (tiles from the square to the edge of the houses), arms (main roads, 2-4), main_width / lane_width, square_half (half-size of the square), fields (crop fields outside), edge_buildings (placed out toward the edge on a main road; the rest go nearest the square). Sizes are footprints in tiles [x, y]. walls: stone | plaster | wood. roofs: red | slate | blue | thatch. Story heights: 1 or 2.",
+	"layout": { "radius": 28, "arms": 4, "main_width": 3, "lane_width": 2, "square_half": 6, "fields": 8, "edge_buildings": ["blacksmith", "carpenter"] },
+	"clearing_margin": 8,
 
 	"buildings": [
 		{ "id": "bank", "name": "Bank", "size": [5, 5], "walls": "stone", "roof": "slate", "stories": 2, "sign": "coin", "npcs": ["banker", "banker"] },
@@ -19,10 +17,10 @@
 	],
 
 	"house": {
-		"size": [3, 3],
+		"count": 22,
+		"sizes": [[3, 3], [3, 4], [4, 3], [4, 4]],
 		"walls": ["plaster", "wood", "plaster", "stone"],
 		"roofs": ["thatch", "red", "slate", "thatch"],
-		"per_block": [1, 2],
 		"residents": [1, 2]
 	},
 

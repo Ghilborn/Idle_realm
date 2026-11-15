@@ -390,13 +390,14 @@ func _test_pathfinder() -> void:
 	rng.seed = 1
 	var found := 0
 	for i in 40:
-		var to := Vector2i(rng.randi_range(-15, 15), rng.randi_range(-15, 15))
-		var path := GridPathfinder.find_path(g, Vector2i.ZERO, to, 10)
+		var start := g.town.spawn_cell
+		var to := start + Vector2i(rng.randi_range(-15, 15), rng.randi_range(-15, 15))
+		var path := GridPathfinder.find_path(g, start, to, 10)
 		if path.is_empty():
 			continue
 		found += 1
 		_check(path[path.size() - 1] == to, "path to %s ends at %s" % [to, path[path.size() - 1]])
-		var prev := Vector2i.ZERO
+		var prev := start
 		for c in path:
 			_check(g.is_walkable(c), "path goes through blocked cell %s" % c)
 			_check(maxi(absi(c.x - prev.x), absi(c.y - prev.y)) == 1, "path jumps from %s to %s" % [prev, c])

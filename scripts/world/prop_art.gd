@@ -49,6 +49,31 @@ func _box(w: float, d: float, h: float, top: Color, left: Color, right: Color, l
 
 func _draw() -> void:
 	match kind:
+		"well":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 18, 9), Color(0, 0, 0, 0.25))
+			_box(0.34, 0.34, 12, Color("8e8c86"), Color("77756f"), Color("5d5b56"))
+			draw_colored_polygon(_ellipse(Vector2(0, -12), 13, 6.5), Color("2a3a4a"))
+			for x in [-13.0, 13.0]:
+				draw_rect(Rect2(x - 1.5, -38, 3, 26), Color("5b3a1c"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-18, -36), Vector2(0, -48), Vector2(18, -36), Vector2(0, -28)]), Color("8a4a2e"))
+			draw_line(Vector2(0, -34), Vector2(0, -16), Color("3a2a1a"), 1.0)
+			draw_rect(Rect2(-3, -18, 6, 5), Color("6b4a2b"))
+		"stall":
+			var cloth := [Color("b84a3a"), Color("3a6ab8"), Color("c9a03a"), Color("4a8a4a")][int(_seed * 4.0) % 4] as Color
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 20, 10), Color(0, 0, 0, 0.22))
+			_box(0.4, 0.3, 10, Color("8a6038"), Color("7a5432"), Color("5e3f24"))
+			for x in [-14.0, 14.0]:
+				draw_rect(Rect2(x - 1, -34, 2, 26), Color("4a3420"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-20, -32), Vector2(0, -42), Vector2(20, -32), Vector2(0, -24)]), cloth)
+			draw_colored_polygon(PackedVector2Array([Vector2(-20, -32), Vector2(0, -24), Vector2(0, -21), Vector2(-20, -29)]), cloth.darkened(0.3))
+			for i in 4:
+				draw_circle(Vector2(-8 + i * 5, -12 + i * 1.5), 2.2, [Color("d9a03a"), Color("8ab84a"), Color("c84a3a"), Color("e8d090")][i])
+		"crop":
+			var leaf := Color("6a8f3a").lerp(Color("a89a3a"), _seed)
+			for i in 3:
+				var x := -10.0 + i * 10.0
+				draw_line(Vector2(x, 2 + i * 1.0), Vector2(x - 2, -9 - _seed * 4), leaf.darkened(0.2), 2.0)
+				draw_line(Vector2(x, 2 + i * 1.0), Vector2(x + 3, -7 - _seed * 3), leaf, 2.0)
 		"grave":
 			draw_colored_polygon(_ellipse(Vector2(0, 3), 12, 5), Color(0.25, 0.2, 0.15, 0.6))
 			if _seed < 0.35:

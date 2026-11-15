@@ -64,6 +64,8 @@ func _initialize() -> void:
 	_run("a town run sells, restocks and banks", _test_town_run)
 	_run("house deeds: plots, building, upgrading, storage carries over", _test_housing_build)
 	_run("home: storage, faster rest, respawn; deeds bought and crafted", _test_home_life)
+	_run("saving: everything survives a save and load", _test_save_and_load)
+	_run("offline progress: half speed, normal skill pace, safe, summarised", _test_offline_progress)
 
 	print("")
 	if _failures == 0:
@@ -1812,4 +1814,133 @@ func _test_home_life() -> void:
 	_check(hero.bag.has("deed_stone_house"), "deed never crafted")
 	_check(Housing.have(hero, "iron_ore") < 40, "materials not used")
 	_check(int(hero.stats.get("deeds_crafted", 0)) == 1, "deed craft not counted")
+	world.free()
+
+
+func _test_save_and_load() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, ["homebody", "artisan"], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	# Give the hero a life worth saving.
+	hero.priorities["build"] = 70.0
+	hero.priorities["explore"] = 12.0
+	hero.direction_priorities["n"] = 40.0
+	hero.skills.values["mining"] = 33.3
+	hero.skills.values["masonry"] = 12.5
+	hero.bag.add("silver_ore", 3)
+	hero.bank.add("logs", 77)
+	hero.gold = 123
+	hero.bank_gold = 4567
+	hero.stats["backpacks"] = 1
+	hero._apply_bonuses()
+	hero.stats["monsters_killed"] = 9
+	hero.clock = 5000.0
+	hero.say("rest")
+	var plot := Housing.find_plot(hero, Housing.size_of("deed_cottage"))
+	hero.bag.add("deed_cottage")
+	var h := Housing.place(hero, "deed_cottage", plot)
+	h.add_furniture("bed")
+	h.storage.add("iron_ore", 11)
+	world.reveal(hero.cell + Vector2i(30, 0), 6)
+	var node := Vector2i(999999, 999999)
+	for c: Vector2i in world.loaded_chunks():
+		var probe := c * 16
+		for i in 256:
+			var cell := probe + Vector2i(i % 16, i / 16)
+			if Gathering.kind_at(world.generator, cell) != "":
+				node = cell
+				break
+		if node.x != 999999:
+			break
+	if node.x != 999999:
+		world.resources.take(node, hero.clock)
+	hero.restore_corpse(hero.cell + Vector2i(2, 0), {"copper_ore": 4}, 15, hero.clock + 600.0)
+	var path := "user://test_save.dat"
+	_check(SaveGame.write(SaveGame.capture(world, hero, 1000.0), path), "save not written")
+	var data := SaveGame.read(path)
+	_check(not data.is_empty() and int(data["seed"]) == 4242 and float(data["saved_at"]) == 1000.0, "save not read back")
+	# Load it into a brand new world and hero.
+	var g2 := WorldGenerator.new(int(data["seed"]), _world_cfg, _town_cfg)
+	var world2 := _make_world(g2)
+	world2.add_buildings(g2.town)
+	SaveGame.restore_world(world2, data["world"])
+	var hero2 := Hero.new()
+	world2.add_child(hero2)
+	hero2.setup(world2, (data["hero"] as Dictionary)["cell"], _hero_cfg.duplicate(true), 4242)
+	SaveGame.restore_hero(hero2, data["hero"])
+	_check(hero2.hero_name == hero.hero_name, "name")
+	_check(hero2.personality.has_trait("homebody") and hero2.personality.has_trait("artisan") and hero2.personality.traits.size() == 2, "traits")
+	_check(is_equal_approx(hero2.personality.k("home_distance"), hero.personality.k("home_distance")), "personality knobs")
+	_check(is_equal_approx(hero2.skills.value("mining"), 33.3) and is_equal_approx(hero2.skills.value("masonry"), 12.5), "skills")
+	_check(int(hero2.bag.items.get("silver_ore", 0)) == 3 and int(hero2.bank.items.get("logs", 0)) == 77, "bag and bank")
+	_check(hero2.gold == 123 and hero2.bank_gold == 4567, "gold")
+	_check(hero2.equipment == hero.equipment, "equipment")
+	_check(hero2.priorities["build"] == 70.0 and hero2.direction_priorities["n"] == 40.0, "sliders")
+	_check(int(hero2.stats["monsters_killed"]) == 9, "stats")
+	_check(hero2.bag.capacity == hero.bag.capacity, "bag size with backpack: %.0f vs %.0f" % [hero2.bag.capacity, hero.bag.capacity])
+	_check(is_equal_approx(hero2.clock, 5000.0), "clock")
+	_check(hero2.cell == hero.cell, "position")
+	_check(hero2.adventure_log.entries.size() == hero.adventure_log.entries.size(), "log")
+	_check(hero2.house != null and hero2.house.deed_id == "deed_cottage" and hero2.house.rect == plot, "house")
+	if hero2.house != null:
+		_check(int(hero2.house.storage.items.get("iron_ore", 0)) == 11 and hero2.house.furniture_count("bed") == 1, "house contents")
+		_check(g2.tile_at(hero2.house.center()) == WorldGenerator.Tile.BUILDING and g2.is_safe(hero2.house.door_front()), "house in the world")
+		_check(hero2.house.node != null, "house drawn")
+	_check(world2.exploration.explored_count == world.exploration.explored_count, "explored count")
+	_check(world2.exploration.is_explored(hero.cell + Vector2i(30, 0)), "explored cells")
+	_check(hero2.memory.known_count == hero.memory.known_count and hero2.memory.known_count > 0, "remembered resource spots")
+	if node.x != 999999:
+		_check(world2.resources.units_left(node, hero2.clock) == world.resources.units_left(node, hero.clock), "depleted node")
+	_check(hero2.has_corpse() and int(hero2.corpse.items.get("copper_ore", 0)) == 4 and hero2.corpse.gold == 15, "corpse")
+	# The loaded hero carries on normally.
+	for i in 300:
+		hero2.step(0.1)
+	_check(not hero2.plan.is_empty(), "loaded hero has nothing to do")
+	SaveGame.delete(path)
+	_check(not SaveGame.exists(path), "save not deleted")
+	_check(SaveGame.read("user://no_such_save.dat").is_empty(), "missing save should read as empty")
+	world.free()
+	world2.free()
+
+
+func _test_offline_progress() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	for k: String in hero.priorities:
+		hero.priorities[k] = 0.0
+	hero.priorities["gather"] = 100.0
+	hero.priorities["lumberjacking"] = 100.0
+	var skill_before := hero.skills.value("lumberjacking")
+	var clock_before := hero.clock
+	var none := OfflineProgress.simulate(hero, 0.0)
+	_check(float(none["sim_seconds"]) == 0.0 and is_equal_approx(hero.clock, clock_before), "no time, no progress")
+	var s := OfflineProgress.simulate(hero, 4.0 * 3600.0)
+	_check(is_equal_approx(float(s["sim_seconds"]), 2.0 * 3600.0), "offline runs at half speed")
+	_check(is_equal_approx(hero.clock - clock_before, 2.0 * 3600.0), "hero clock advances by the simulated time")
+	_check(int((s["gathered"] as Dictionary).get("logs", 0)) > 100, "should chop plenty of logs: %s" % str(s["gathered"]))
+	_check(int(s["kills"]) == 0, "combat slider off: no fights")
+	_check(hero.skills.value("lumberjacking") > skill_before + 0.1, "lumberjacking should rise offline")
+	_check(hero.skills.value("lumberjacking") < 20.0, "skills follow the normal pace offline: %.1f" % hero.skills.value("lumberjacking"))
+	_check(int(s["town_runs"]) >= 1 and int(s["gold"]) > 0, "logs should be sold on town runs")
+	_check(not hero.bag.is_full(), "bag emptied at the end")
+	_check(hero.hp == hero.max_hp and int(hero.stats["deaths"]) == 0, "the hero can't die offline")
+	var lines := OfflineProgress.summary_lines(hero, s)
+	_check(lines[0].begins_with("Away for 4 h"), "summary first line: %s" % lines[0])
+	_check(lines.any(func(l: String) -> bool: return l.begins_with("Gathered")), "summary lists what was gathered")
+	# A fighter only takes fights they can win, and earns from them.
+	hero.priorities["gather"] = 0.0
+	hero.priorities["combat"] = 100.0
+	hero.equipment["weapon"] = "greatsword:iron_ore"
+	var s2 := OfflineProgress.simulate(hero, 2.0 * 3600.0)
+	_check(int(s2["kills"]) > 0, "no monsters defeated by a fighter")
+	_check(int(hero.stats["deaths"]) == 0, "died offline")
+	# An explorer reveals real map.
+	hero.priorities["combat"] = 0.0
+	hero.priorities["explore"] = 100.0
+	var explored := world.exploration.explored_count
+	var s3 := OfflineProgress.simulate(hero, 2.0 * 3600.0)
+	_check(world.exploration.explored_count > explored + 200 and int(s3["tiles"]) > 200, "exploring offline should reveal the map (%d)" % int(s3["tiles"]))
 	world.free()

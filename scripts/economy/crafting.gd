@@ -100,7 +100,7 @@ static func craft_one(hero: Hero, station: String) -> Dictionary:
 	hero.bag.remove(material, units)
 	if r.get("special", "") == "carry":
 		hero.stats["backpacks"] = int(hero.stats.get("backpacks", 0)) + 1
-		hero.bag.capacity += float(r.get("amount", 15))
+		hero._apply_bonuses()
 		return {"ok": true, "item": "", "text": "a backpack (+%d bag)" % int(r.get("amount", 15))}
 	var item := Gear.make(r["output"], material)
 	hero.bag.add(item)

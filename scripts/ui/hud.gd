@@ -735,3 +735,52 @@ static func _circle_texture(diameter: int, color: Color) -> Texture2D:
 			if d <= r - 0.5:
 				img.set_pixel(x, y, color if d < r - 3.0 else color.darkened(0.45))
 	return ImageTexture.create_from_image(img)
+
+
+# --- "While you were away…" (milestone 11) ------------------------------------------
+
+var _away_panel: PanelContainer
+var _away_lines: VBoxContainer
+
+
+## Shows what happened while the game was closed. The first line is the time away.
+func show_away_summary(lines: Array[String]) -> void:
+	if _away_panel == null:
+		_away_panel = PanelContainer.new()
+		_away_panel.anchor_left = 0.0
+		_away_panel.anchor_right = 1.0
+		_away_panel.anchor_top = 0.08
+		_away_panel.anchor_bottom = 0.08
+		_away_panel.offset_left = 24
+		_away_panel.offset_right = -24
+		var sb := _box(Color(0.08, 0.07, 0.05, 0.96))
+		sb.border_color = Color("d9b44a")
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(10)
+		sb.set_content_margin_all(18)
+		_away_panel.add_theme_stylebox_override("panel", sb)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 8)
+		_away_panel.add_child(col)
+		var title := _label("While you were away…", 30)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.modulate = Color("f0d68a")
+		col.add_child(title)
+		_away_lines = VBoxContainer.new()
+		_away_lines.add_theme_constant_override("separation", 6)
+		col.add_child(_away_lines)
+		var b := Button.new()
+		b.text = "Carry on"
+		b.custom_minimum_size = Vector2(0, 76)
+		b.add_theme_font_size_override("font_size", 24)
+		b.pressed.connect(func() -> void: _away_panel.visible = false)
+		col.add_child(b)
+		get_child(0).add_child(_away_panel)
+	_clear(_away_lines)
+	for i in lines.size():
+		var l := _label(lines[i], 19 if i > 0 else 20)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if i == 0:
+			l.modulate = Color(1, 1, 1, 0.75)
+		_away_lines.add_child(l)
+	_away_panel.visible = true

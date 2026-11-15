@@ -535,3 +535,20 @@ static func storable_weight(hero: Hero) -> float:
 			continue
 		w += float(Inventory.item_def(id)["weight"]) * (int(hero.bag.items[id]) - int(sale.get(id, 0)))
 	return w
+
+
+## Rebuilds the hero's house from a save (the world's structures and safe zones are
+## restored separately; this brings back the house itself and its drawing).
+static func restore(hero: Hero, deed_id: String, rect: Rect2i, storage: Dictionary, furniture_counts: Dictionary, built_at: float) -> House:
+	var h := House.new(deed_id, rect)
+	h.furniture = furniture_counts.duplicate()
+	h.storage.items = storage.duplicate()
+	h.storage.capacity = h.capacity()
+	h.built_at = built_at
+	var world := hero.world()
+	var node := Building.new()
+	node.setup(world, h.building_info(hero.hero_name))
+	world.add_child(node)
+	h.node = node
+	hero.house = h
+	return h

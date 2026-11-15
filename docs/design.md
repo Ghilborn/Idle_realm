@@ -308,12 +308,13 @@ Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood →
 - **Bank** in town for safe storage before the hero owns a house.
 - _Open question:_ the original pitch mentioned "picking upgrades." Is that covered by gear, house and deeds, or do we also want a separate upgrade/perk shop (e.g. bag size, walk speed)? Proposed: bag size and a few perks bought with gold.
 
-## 10. Offline progress
+## 10. Offline progress (built in milestone 11)
 
 - When the app is closed, progress continues at a **reduced rate** (proposed: **50%** of online speed), **with no time cap**.
 - On reopening, the game **simulates** the time away using the slider settings, skills, gear and current area. Long absences are simulated statistically, not frame by frame.
 - A **"While you were away…"** screen shows skill gains, resources gathered, loot, gold, rare finds and map revealed.
-- _Proposed safety rule:_ the hero cannot die offline. The simulation keeps them in areas they can handle.
+- **Safety rule (adopted):** the hero cannot die offline; they only take fights they would win.
+- **Saving:** autosave every minute and on close/pause; the world is regenerated from the seed, so a save holds only what changed (explored map, the house, bosses beaten, the hero).
 
 ## 11. Interface (portrait)
 
@@ -368,7 +369,7 @@ Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood →
 3. Can monsters loot corpses? (§6.3)
 4. ~~Number of houses, and where they can be placed.~~ One house, anywhere suitable outside safe zones (§8)
 5. Separate upgrade/perk shop, or only gear and houses? (§9)
-6. Offline rate (50%?) and whether the hero can die offline. (§10)
+6. ~~Offline rate and whether the hero can die offline.~~ 50%, no cap, no deaths (§10)
 7. Art pack choice and tile size. (§12)
 8. Final game name.
 9. Skill cap: every skill to 100%, or a total cap such as 700%? (§5) To decide later.

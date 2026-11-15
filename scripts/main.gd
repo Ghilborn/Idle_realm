@@ -2,7 +2,7 @@ extends Node2D
 ## Sets up the world, starting town, NPCs, hero, camera and HUD, and keeps chunks
 ## loaded around the hero.
 
-## World seed. 0 picks a random seed each launch (saving arrives in a later milestone).
+## World seed for a new game. 0 picks a random one; a saved game keeps its own.
 @export var world_seed: int = 0
 
 var generator: WorldGenerator
@@ -22,12 +22,22 @@ func _ready() -> void:
 	var town_cfg := GameData.load_json("res://data/town.json")
 	var hero_cfg := GameData.load_json("res://data/hero.json")
 
+	# Saving: on for normal play; developer options (fixed seed, start spots, demos) play
+	# a throwaway game that neither loads nor overwrites the save. --new starts over.
+	_save_enabled = not _has_dev_args()
+	if _user_arg("save-file") != "":
+		_save_path = "user://" + _user_arg("save-file").get_file()
+	if _user_arg("new") != "" or OS.get_cmdline_user_args().has("--new"):
+		SaveGame.delete(_save_path)
+	var save := SaveGame.read(_save_path) if _save_enabled else {}
 	var seed_arg := _user_arg("seed")
 	if seed_arg != "":
 		world_seed = int(seed_arg)
+	if not save.is_empty():
+		world_seed = int(save["seed"])
 	if world_seed == 0:
 		world_seed = randi_range(1, 2_000_000_000)
-	print("Idle Realm: world seed ", world_seed)
+	print("Idle Realm: world seed ", world_seed, " (loaded save)" if not save.is_empty() else "")
 
 	generator = WorldGenerator.new(world_seed, world_cfg, town_cfg)
 
@@ -36,12 +46,17 @@ func _ready() -> void:
 	world.setup(generator, world_cfg)
 	add_child(world)
 	world.add_buildings(generator.town)
+	if not save.is_empty():
+		SaveGame.restore_world(world, save.get("world", {}))
 
 	# The hero starts in the town plaza (or in a chosen biome, for testing).
 	hero = Hero.new()
 	hero.name = "Hero"
 	world.add_child(hero)  # inside the world so it Y-sorts with trees, buildings and NPCs
-	hero.setup(world, _start_cell(), hero_cfg, world_seed)
+	var saved_hero: Dictionary = save.get("hero", {})
+	hero.setup(world, saved_hero.get("cell", _start_cell()), hero_cfg, world_seed)
+	if not saved_hero.is_empty():
+		SaveGame.restore_hero(hero, saved_hero)
 
 	for i in generator.town.npc_specs.size():
 		var npc := Npc.new()
@@ -122,6 +137,21 @@ func _ready() -> void:
 	if _user_arg("tab") != "":
 		hud.open_tab(_user_arg("tab").capitalize())
 	hud.set_activity(hero.activity)
+
+	# Time away: the boss event (if one was waiting) and offline progress.
+	if not save.is_empty():
+		var extra := float(_user_arg("away")) if _user_arg("away") != "" else 0.0  # testing: pretend longer away
+		_catch_up(_now() - float(save.get("saved_at", _now())) + extra, saved_hero.get("boss_event", {}))
+	elif _user_arg("offline") != "":
+		_catch_up(float(_user_arg("offline")), {})  # dev option: pretend we were away
+	var autosave := Timer.new()
+	autosave.name = "Autosave"
+	autosave.wait_time = AUTOSAVE_SECONDS
+	autosave.process_mode = Node.PROCESS_MODE_ALWAYS
+	autosave.timeout.connect(save_game)
+	add_child(autosave)
+	autosave.start()
+	save_game()
 	_update_info()
 
 
@@ -134,6 +164,13 @@ func _ready() -> void:
 ##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb
 ##   --demo=boss           start a boss event at once (to see the banner)
 ##   --house=villa         start with a house of that tier (cottage, stone_house, villa, tower, keep)
+##   --offline=3600        pretend the hero was away this many seconds (shows the summary)
+##   --new                 start a new game, replacing the save
+##   --nosave              play without loading or saving
+##   --save-file=x.dat     use another save file in user:// (the boot check uses this)
+##   --away=7200           when loading, pretend the game was closed this much longer
+## Any developer option except --new, --save-file and --away plays a throwaway game that
+## neither loads nor overwrites the save.
 func _user_arg(key: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--%s=" % key):
@@ -315,8 +352,19 @@ func _on_boss_event_resolved(outcome: String) -> void:
 
 
 ## Coming back to the game (window focus or app resume) counts as coming to watch.
+## Leaving saves; coming back after a while catches up on the time away.
 func _notification(what: int) -> void:
-	if hero == null or not hero.boss_pending():
+	if hero == null:
+		return
+	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			save_game()
+			_left_at = _now()
+		NOTIFICATION_APPLICATION_RESUMED:
+			if _left_at > 0.0 and _now() - _left_at >= MIN_AWAY_SECONDS and not hero.boss_pending():
+				_catch_up(_now() - _left_at, {})
+			_left_at = -1.0
+	if not hero.boss_pending():
 		return
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
@@ -367,3 +415,57 @@ func _demo_house(kind: String) -> void:
 	hero.teleport(h.door_front() + Vector2i(1, 2))
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
 	print("Idle Realm: demo %s at %s" % [h.kind_name(), plot])
+
+
+# --- Saving and offline progress (milestone 11) --------------------------------------
+
+const AUTOSAVE_SECONDS := 60.0
+const MIN_AWAY_SECONDS := 60.0  # shorter absences aren't worth a summary
+
+var _save_enabled := false
+var _save_path := SaveGame.PATH
+var _left_at := -1.0
+
+
+func _now() -> float:
+	return Time.get_unix_time_from_system()
+
+
+## True when developer options are in use (they play a throwaway game).
+func _has_dev_args() -> bool:
+	for key in ["seed", "start", "start-biome", "house", "demo", "offline", "tab"]:
+		if _user_arg(key) != "":
+			return true
+	return OS.get_cmdline_user_args().has("--nosave")
+
+
+func save_game() -> void:
+	if not _save_enabled or hero == null:
+		return
+	SaveGame.write(SaveGame.capture(world, hero, _now()), _save_path)
+
+
+## Works out what happened while the game was closed: a waiting boss battle either
+## resumes (the player is here to watch now) or ran out of time (the hero retreated,
+## and the rest of the time counts as normal offline progress).
+func _catch_up(away: float, boss: Dictionary) -> void:
+	if not boss.is_empty():
+		var slot: Variant = boss.get("slot")
+		var waited := _now() - float(boss.get("started", _now()))
+		if boss.get("state", "") == "pending" and waited >= Hero.BOSS_WAIT_SECONDS:
+			hero.memory.boss_retry[slot] = hero.clock + Hero.BOSS_RETRY_SECONDS
+			hero.say("boss_retreat", {"monster": boss.get("name", "boss")})
+			away = waited - Hero.BOSS_WAIT_SECONDS  # the world was paused until then
+		else:
+			hero.memory.boss_retry.erase(slot)  # back in time to watch: go again now
+			away = 0.0
+	if away < MIN_AWAY_SECONDS:
+		return
+	var summary := OfflineProgress.simulate(hero, away)
+	var lines := OfflineProgress.summary_lines(hero, summary)
+	hero.say("while_away", {"time": OfflineProgress.duration_text(away), "summary": lines[0]})
+	print("Idle Realm: while you were away — ", " | ".join(lines))
+	hero.teleport(hero.cell)  # redraw around the hero
+	_refresh_panels()
+	hud.show_away_summary(lines)
+	save_game()

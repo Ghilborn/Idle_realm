@@ -653,7 +653,7 @@ func _stats_updated() -> void:
 ## Re-applies personality and story bonuses to speed and bag size.
 func _apply_bonuses() -> void:
 	move_speed_tiles = _base_move_speed * personality.k("move_speed") * (1.0 + story.bonus("move_speed"))
-	bag.capacity = _base_capacity * personality.k("carry") + story.bonus("carry")
+	bag.capacity = _base_capacity * personality.k("carry") + story.bonus("carry") + float(stats.get("backpacks", 0)) * 15.0
 
 
 static func _thousands(n: int) -> String:
@@ -1318,3 +1318,12 @@ func _at_home() -> void:
 	memory.last_home_visit = clock
 	say("home", {"item": house.kind_name().to_lower(), "summary": "; ".join(notes) if not notes.is_empty() else "put the kettle on"})
 	_stats_updated()
+
+
+## Puts a saved corpse back in the world.
+func restore_corpse(at: Vector2i, items: Dictionary, gold_amount: int, decay_at: float) -> void:
+	if corpse != null and is_instance_valid(corpse):
+		corpse.queue_free()
+	corpse = Corpse.new()
+	_world.add_child(corpse)
+	corpse.setup(_world, at, hero_name, _sprite.sprite_frames, facing_name(), items, gold_amount, decay_at)

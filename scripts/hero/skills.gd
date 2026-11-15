@@ -16,6 +16,7 @@ const MILESTONE_STEP := 5
 const SECONDS_PER_DAY := 86400.0
 
 var values: Dictionary = {}  # id -> float
+var quiet := false  # no on-screen gain messages (offline catch-up)
 
 static var _data: Dictionary = {}
 
@@ -115,7 +116,8 @@ func use(id: String, seconds: float, rng: RandomNumberGenerator) -> float:
 	if after <= before:
 		return 0.0
 	values[id] = after
-	skill_gained.emit(id, after - before, after)
+	if not quiet:
+		skill_gained.emit(id, after - before, after)
 	if floori(after / MILESTONE_STEP) > floori(before / MILESTONE_STEP):
 		skill_milestone.emit(id, floori(after / MILESTONE_STEP) * MILESTONE_STEP)
 	return after - before

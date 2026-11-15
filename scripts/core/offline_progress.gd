@@ -1,0 +1,279 @@
+class_name OfflineProgress
+extends RefCounted
+## Progress while the game was closed (milestone 11). Time away runs at RATE (half
+## speed) with no cap, simulated statistically in ticks rather than frame by frame:
+## each tick the hero does one activity, picked by the same slider-times-personality
+## weights the brain uses. Gathering rolls real swings (so rare finds and skill gains
+## follow the normal rules), exploring reveals real map along a wandering walk, and
+## fights are resolved from the combat maths against monsters of the area. Town runs
+## (selling, banking, crafting, deeds) happen when the bag fills and every couple of
+## hours. The hero cannot die offline: they only fight what they can beat.
+
+const RATE := 0.5
+const TICK := 30.0
+const MAX_TICKS := 6000  # longer absences use longer ticks
+const TOWN_RUN_EVERY := 7200.0  # simulated seconds
+const REVEAL_CAP := 60000  # most map cells revealed in one absence
+const WANDER_LIMIT := 140.0  # tiles from where the hero was
+
+
+## Simulates `real_seconds` away. Returns a summary (see `summary_lines`).
+static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
+	var sim := maxf(0.0, real_seconds) * RATE
+	var out := {
+		"real_seconds": real_seconds, "sim_seconds": sim, "kills": 0, "gathered": {}, "rares": [],
+		"tiles": 0, "town_runs": 0, "gold_before": hero.gold + hero.bank_gold,
+		"skills_before": hero.skills.values.duplicate(), "house_before": Housing.tier(hero),
+		"crafted_before": int(hero.stats.get("items_crafted", 0)),
+	}
+	if sim < 1.0:
+		return _finish(hero, out)
+	hero.skills.quiet = true  # the summary lists the gains instead of hundreds of pop-ups
+	var rng := hero.rng()
+	var tick := maxf(TICK, sim / MAX_TICKS)
+	var weights := _weights(hero)
+	var walker := hero.cell
+	var heading := rng.randf_range(-PI, PI)
+	var since_town := 0.0
+	var revealed := 0
+	var kill_carry := 0.0
+	var swing_carry := 0.0
+	var left := sim
+	var tiles_before := int(hero.stats.get("tiles_explored", 0))
+	while left > 0.0:
+		var dt := minf(tick, left)
+		left -= dt
+		hero.clock += dt
+		since_town += dt
+		var act := _pick(weights, rng)
+		match act:
+			"mining", "lumberjacking":
+				swing_carry = _gather(hero, act, dt, swing_carry, out, rng)
+			"combat":
+				kill_carry = _fight(hero, dt, kill_carry, out, rng)
+			"explore":
+				hero.skills.use("exploration", dt, rng)
+				if revealed < REVEAL_CAP and not hero.in_dungeon():
+					var r := _wander(hero, walker, heading, dt, rng)
+					walker = r[0]
+					heading = r[1]
+					revealed += int(r[2])
+			_:
+				pass  # resting
+		if hero.bag.is_full() or since_town >= TOWN_RUN_EVERY:
+			_town_run(hero, out)
+			since_town = 0.0
+	_town_run(hero, out)
+	out["tiles"] = int(hero.stats.get("tiles_explored", 0)) - tiles_before
+	return _finish(hero, out)
+
+
+## Share of time per activity, from the sliders and personality (like the brain).
+static func _weights(hero: Hero) -> Dictionary:
+	var pr := hero.priorities
+	var p := hero.personality
+	var b := hero.brain
+	var gather_total := maxf(1.0, float(pr["mining"]) + float(pr["lumberjacking"]))
+	var w := {
+		"explore": b._weight(float(pr["explore"]), p.bias("explore")),
+		"mining": b._weight(float(pr["gather"]) * float(pr["mining"]) / gather_total, p.bias("mining")) * Housing.gather_boost(hero, "mining"),
+		"lumberjacking": b._weight(float(pr["gather"]) * float(pr["lumberjacking"]) / gather_total, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking"),
+		"combat": b._weight(float(pr.get("combat", 0.0)), p.bias("combat")),
+	}
+	var busy := 0.0
+	for k: String in w:
+		busy += float(w[k])
+	w["rest"] = maxf(0.05, busy * 0.18 * p.k("rest_need"))
+	return w
+
+
+static func _pick(weights: Dictionary, rng: RandomNumberGenerator) -> String:
+	var total := 0.0
+	for k: String in weights:
+		total += float(weights[k])
+	var x := rng.randf() * total
+	for k: String in weights:
+		x -= float(weights[k])
+		if x <= 0.0:
+			return k
+	return "rest"
+
+
+## Swings at rocks or trees for `dt` seconds (some of it spent walking between nodes).
+static func _gather(hero: Hero, kind: String, dt: float, carry: float, out: Dictionary, rng: RandomNumberGenerator) -> float:
+	var gen := hero.world().generator
+	var skill := hero.skills.value(kind)
+	var swing := Gathering.swing_seconds(skill, hero.story.bonus("gather_speed"))
+	var swings := dt * 0.8 / swing + carry  # a fifth of the time goes on walking between nodes
+	var n := int(swings)
+	var danger := 1 if kind == "lumberjacking" else 2  # mining happens in the hills and peaks
+	danger = maxi(danger, gen.biome_danger(gen.biome_at(hero.cell)))
+	var gathered: Dictionary = out["gathered"]
+	for i in n:
+		if hero.bag.is_full():
+			break
+		if rng.randf() >= Gathering.find_chance(kind, hero.skills.value(kind)):
+			continue
+		var res := Gathering.roll(kind, hero.skills.value(kind), danger, hero.rare_multiplier(), rng)
+		hero.bag.add(res["id"])
+		gathered[res["id"]] = int(gathered.get(res["id"], 0)) + 1
+		hero.stats["resources_gathered"] += 1
+		hero.stats["ore_mined" if kind == "mining" else "logs_chopped"] += 1
+		if res["rare"]:
+			hero.stats["rare_finds"] += 1
+			(out["rares"] as Array).append(Inventory.item_name(res["id"]))
+	hero.skills.use(kind, dt * 0.8, rng)
+	if kind == "mining" and Housing.wants_to_build(hero):
+		hero.skills.use("masonry", dt * 0.4, rng)
+	return swings - n
+
+
+## Hunts monsters of the area for `dt` seconds: only ones the hero would win against.
+static func _fight(hero: Hero, dt: float, carry: float, out: Dictionary, rng: RandomNumberGenerator) -> float:
+	var gen := hero.world().generator
+	var biome := gen.biome_at(hero.cell)
+	var kind := Combat.pick_monster(WorldGenerator.BIOME_KEYS[biome], rng.randf())
+	if kind == "":
+		return carry
+	var me := hero.fighter(true)
+	var foe := Combat.monster_fighter(kind)
+	if Combat.risk(me, foe) > hero.brain.risk_limit(0.3):
+		hero.skills.use("tracking", dt * 0.3, rng)  # looked for a fair fight, found none
+		return carry
+	var kill_time := float(foe["hp"]) / maxf(0.01, Combat.dps(me, foe)) + 25.0  # plus finding one
+	var kills := dt / kill_time + carry
+	var n := int(kills)
+	var def := Combat.monster_def(kind)
+	var loot: Dictionary = def.get("loot", {})
+	for i in n:
+		var g: Array = loot.get("gold", [0, 0])
+		hero.gold += rng.randi_range(int(g[0]), int(g[1]))
+		var items: Dictionary = loot.get("items", {})
+		for id: String in items:
+			if rng.randf() < float(items[id]) and not hero.bag.is_full():
+				hero.bag.add(id)
+		hero.stats["monsters_killed"] += 1
+		out["kills"] = int(out["kills"]) + 1
+	var fight_secs := minf(dt, n * (kill_time - 25.0))
+	if fight_secs > 0.0:
+		var w := hero.weapon_def()
+		hero.skills.use(String(w.get("skill", "unarmed")), fight_secs, rng)
+		hero.skills.use("tactics", fight_secs, rng)
+		hero.skills.use("defense", fight_secs, rng)
+	return kills - n
+
+
+## A wandering walk through walkable land, revealing the map as it goes.
+## Returns [where it ended, heading, cells revealed].
+static func _wander(hero: Hero, from: Vector2i, heading: float, dt: float, rng: RandomNumberGenerator) -> Array:
+	var world := hero.world()
+	var gen := world.generator
+	var steps := mini(int(dt * hero.move_speed_tiles * 0.3), 120)  # exploring includes stops and detours
+	var pos := from
+	var count := 0
+	var radius := hero.reveal_radius()
+	for i in steps:
+		heading += rng.randf_range(-0.35, 0.35)
+		var pref := hero.preferred_direction()
+		if pref != Vector2.ZERO:
+			heading = lerp_angle(heading, pref.angle(), 0.05)
+		if Vector2(pos - hero.cell).length() > WANDER_LIMIT:
+			heading = lerp_angle(heading, Vector2(hero.cell - pos).angle(), 0.5)
+		var next := pos + Vector2i(Vector2.RIGHT.rotated(heading).round())
+		if not gen.is_walkable(next) or Dungeons.is_dungeon(next):
+			heading += PI * rng.randf_range(0.5, 1.5)
+			continue
+		pos = next
+		if i % 3 == 0:
+			count += world.reveal(pos, radius).size()
+	return [pos, heading, count]
+
+
+## Selling, banking, crafting, deeds and furniture, as on a normal town run; and
+## placing a deed if one is waiting.
+static func _town_run(hero: Hero, out: Dictionary) -> void:
+	if hero.house != null:
+		Housing.store(hero)
+	var stops := Economy.plan_stops(hero)
+	if not stops.has("bank"):
+		stops.append("bank")
+	for b in stops:
+		if b in ["blacksmith", "carpenter", "tailor"]:
+			hero._craft_at(b)
+		Economy.do_stop(hero, b)
+		if b in ["blacksmith", "carpenter", "tailor"]:
+			Housing.do_workshop(hero, b)
+	hero.stats["town_visits"] += 1
+	hero.memory.last_town_visit = hero.clock
+	out["town_runs"] = int(out["town_runs"]) + 1
+	var deed_id := Housing.deed_in_bag(hero)
+	if deed_id != "":
+		var ignore := hero.house.rect if hero.house != null else Rect2i()
+		var plot := Housing.find_plot(hero, Housing.size_of(deed_id), ignore)
+		if plot.has_area():
+			var upgrade := hero.house != null
+			var old_name := hero.house.kind_name() if upgrade else ""
+			Housing.place(hero, deed_id, plot)
+			hero.stats["houses_built"] = int(hero.stats.get("houses_built", 0)) + 1
+			if upgrade:
+				hero.say("house_upgraded", {"item": hero.house.kind_name(), "old": old_name})
+			else:
+				hero.say("house_built", {"item": hero.house.kind_name(),
+					"biome": WorldGenerator.BIOME_NAMES[hero.world().generator.biome_at(hero.house.center())]})
+
+
+static func _finish(hero: Hero, out: Dictionary) -> Dictionary:
+	hero.skills.quiet = false
+	hero.fatigue = 0.0
+	hero.hp = hero.max_hp
+	hero._stats_updated()
+	var gains: Array[Dictionary] = []
+	var before: Dictionary = out["skills_before"]
+	for id: String in hero.skills.values:
+		var d := float(hero.skills.values[id]) - float(before.get(id, 0.0))
+		if d >= 0.05:
+			gains.append({"id": id, "name": Skills.display_name(id), "gain": d, "value": float(hero.skills.values[id])})
+	gains.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["gain"] > b["gain"])
+	out["skill_gains"] = gains
+	out["gold"] = hero.gold + hero.bank_gold - int(out["gold_before"])
+	out["crafted"] = int(hero.stats.get("items_crafted", 0)) - int(out["crafted_before"])
+	out["house_after"] = Housing.tier(hero)
+	out.erase("skills_before")
+	return out
+
+
+static func duration_text(seconds: float) -> String:
+	var s := int(seconds)
+	if s >= 86400:
+		return "%d day%s %d h" % [s / 86400, "" if s / 86400 == 1 else "s", (s % 86400) / 3600]
+	if s >= 3600:
+		return "%d h %d min" % [s / 3600, (s % 3600) / 60]
+	return "%d min" % maxi(1, s / 60)
+
+
+## Human-readable lines for the "While you were away…" panel.
+static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
+	var lines: Array[String] = []
+	lines.append("Away for %s (%s of adventuring at half pace)." % [duration_text(float(s["real_seconds"])), duration_text(float(s["sim_seconds"]))])
+	for g: Dictionary in (s.get("skill_gains", []) as Array).slice(0, 6):
+		lines.append("%s +%.1f%%  (now %.1f%%)" % [g["name"], g["gain"], g["value"]])
+	var gathered: Dictionary = s.get("gathered", {})
+	var parts: Array[String] = []
+	for id: String in gathered:
+		parts.append("%d %s" % [int(gathered[id]), Inventory.item_name(id)])
+	if not parts.is_empty():
+		lines.append("Gathered " + ", ".join(parts) + ".")
+	var rares: Array = s.get("rares", [])
+	if not rares.is_empty():
+		lines.append("Rare finds: %d (%s)." % [rares.size(), ", ".join(rares.slice(0, 5))])
+	if int(s.get("kills", 0)) > 0:
+		lines.append("Defeated %d monsters." % int(s["kills"]))
+	if int(s.get("tiles", 0)) > 0:
+		lines.append("Explored %d new tiles." % int(s["tiles"]))
+	if int(s.get("crafted", 0)) > 0:
+		lines.append("Crafted %d items." % int(s["crafted"]))
+	var gold := int(s.get("gold", 0))
+	lines.append("%s %d gold (%d town runs)." % ["Earned" if gold >= 0 else "Spent", absi(gold), int(s.get("town_runs", 0))])
+	if int(s.get("house_after", 0)) > int(s.get("house_before", 0)) and hero.house != null:
+		lines.append("Now living in a %s!" % hero.house.kind_name())
+	return lines

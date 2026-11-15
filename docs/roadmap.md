@@ -87,10 +87,13 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] Upgrading: a bigger deed replaces the house; storage and furniture carry over.
 - [x] Build slider on; Home tab (house, perks, furniture, storage, progress toward the next deed). `--house=villa` developer option; `tools/sim_house.gd` soak test.
 
-## Milestone 11 — Saving and offline progress
+## Milestone 11 — Saving and offline progress ✅
 
-- Autosave and load (seed, explored chunks, hero, house, timestamp).
-- Statistical offline simulation at reduced rate, "While you were away…" summary.
+- [x] Autosave every minute and whenever the game is closed, paused or loses focus (`user://save.dat`, written safely via a temp file). Loading restores the seed, explored map, house and cleared land, dungeon chests and beaten bosses, depleted rocks and trees, and the whole hero: personality, skills, bag, bank, gold, gear, sliders, stats, story act, adventure log, memory of places and resource spots, house storage and furniture, and any corpse.
+- [x] Offline progress at half speed with no cap, simulated in ticks: each tick the hero does an activity chosen by the sliders and personality. Gathering rolls real swings (rare finds and skill gains follow the normal rules), exploring reveals real map on a wandering walk, and fights come from the combat maths against monsters the hero can beat (no deaths offline). Town runs (selling, banking, crafting, deeds, furniture) happen when the bag fills and every two hours; a waiting deed gets placed.
+- [x] "While you were away…" panel: time away, skill gains, gathered goods, rare finds, kills, tiles explored, items crafted, gold, and a new house if one was built. Coming back to a paused app (Android) catches up the same way.
+- [x] Boss battles across restarts: reopening the game within the 12 hours counts as coming to watch (the hero goes straight back to the boss); after 12 hours it counts as a retreat, and the rest of the time is normal offline progress.
+- [x] Developer options: `--offline=`, `--new`, `--nosave`, `--save-file=`, `--away=`. The boot check now loads its own save and catches up two pretend hours.
 
 ## Milestone 12 — Android
 

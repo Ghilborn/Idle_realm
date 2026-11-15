@@ -218,6 +218,12 @@
 			{ "text": "Built a {item} in the {biome}, well away from anyone who might drop by.", "trait": "loner" },
 			{ "text": "Built a {item} in the {biome}, close enough to town to hear the gossip.", "trait": "homebody" }
 		],
+		"while_away": [
+			"While you were away ({time}), {name} kept busy. {summary}",
+			"{time} passed. {name} did not wait around. {summary}",
+			{ "text": "{time} away. {name} mostly napped, but also got things done. {summary}", "trait": "lazy" },
+			{ "text": "{time} away. {name} worked the whole time, obviously. {summary}", "trait": "diligent" }
+		],
 		"station_built": [
 			"Set up a {item} in the {home}. The neighbours, being trees, did not complain about the noise.",
 			"The {home} now has a {item}. Crafting at home: officially a thing.",

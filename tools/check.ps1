@@ -27,10 +27,14 @@ $out | Where-Object { $_ -notmatch '^Godot Engine v' } | ForEach-Object { Write-
 if ($code -ne 0) { $failed = $true }
 if (-not (Test-Output 'tests' $out)) { $failed = $true }
 
-Write-Host '== 3/3 Booting main scene (300 frames) ==' -ForegroundColor Cyan
-$out = & $godot --headless --path $project --quit-after 300 2>&1 | ForEach-Object { "$_" }
-$out | Where-Object { $_ -match 'Idle Realm' } | ForEach-Object { Write-Host "  $_" }
-if (-not (Test-Output 'boot' $out)) { $failed = $true } else { Write-Host '  booted cleanly' }
+Write-Host '== 3/3 Booting main scene (300 frames), then reloading the save ==' -ForegroundColor Cyan
+# Boot a fresh game into a scratch save, then boot again to load it and catch up on two
+# pretend hours away. The player's own save is never touched.
+foreach ($run in @(@('--save-file=check.dat', '--new'), @('--save-file=check.dat', '--away=7200'))) {
+    $out = & $godot --headless --path $project --quit-after 300 -- $run 2>&1 | ForEach-Object { "$_" }
+    $out | Where-Object { $_ -match 'Idle Realm' } | ForEach-Object { Write-Host "  $_" }
+    if (-not (Test-Output 'boot' $out)) { $failed = $true } else { Write-Host '  booted cleanly' }
+}
 
 if ($failed) { Write-Host 'CHECK FAILED' -ForegroundColor Red; exit 1 }
 Write-Host 'CHECK PASSED' -ForegroundColor Green

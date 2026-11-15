@@ -227,6 +227,11 @@
 			{ "text": "Built a {item} in the {biome}, well away from anyone who might drop by.", "trait": "loner" },
 			{ "text": "Built a {item} in the {biome}, close enough to town to hear the gossip.", "trait": "homebody" }
 		],
+		"stat_up": [
+			"{name}'s {stat} reaches {value}. The hard work shows.",
+			"{stat} {value}. {name} flexes, a little self-consciously.",
+			{ "text": "{stat} {value}, earned the hard way.", "trait": "diligent" }
+		],
 		"magic_find": [
 			"Found a {item} on {source}! ({bonus})",
 			"Something glints among the spoils of {source}: a {item} ({bonus}).",

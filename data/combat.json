@@ -18,7 +18,8 @@
 		"greatsword": { "name": "Greatsword", "damage": [10, 18], "swing_seconds": 3.2, "skill": "swordsmanship" },
 		"staff": { "name": "Staff", "damage": [5, 10], "swing_seconds": 2.4, "skill": "mace_fighting" },
 		"greatstaff": { "name": "Greatstaff", "damage": [8, 15], "swing_seconds": 3.0, "skill": "mace_fighting" },
-		"longbow": { "name": "Longbow", "damage": [6, 12], "swing_seconds": 2.8, "skill": "archery" }
+		"longbow": { "name": "Longbow", "damage": [6, 12], "swing_seconds": 2.8, "skill": "archery" },
+		"hatchet": { "name": "Hatchet", "damage": [4, 9], "swing_seconds": 2.3, "skill": "swordsmanship" }
 	},
 	"bandage": { "seconds": 5.0, "base_heal": 8, "per_healing": 0.3, "per_anatomy": 0.1 },
 	"risk": {

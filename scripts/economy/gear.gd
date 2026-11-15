@@ -119,5 +119,5 @@ static func props(id: String) -> Dictionary:
 	for part in id.get_slice(":", 2).split(";", false):
 		var kv := part.split("=")
 		if kv.size() == 2:
-			out[kv[0]] = int(kv[1])
+			out[kv[0]] = int(kv[1]) if kv[1].is_valid_int() else kv[1]
 	return out

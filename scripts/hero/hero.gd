@@ -131,7 +131,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	var body: Array[String] = [Gear.layer(equipment["armor"]), _head_layer]
 	var weapon_id := Gear.layer(equipment["weapon"])
 	var hc: Dictionary = Combat.data().get("hero", {})
-	max_hp = float(hc.get("max_hp", 60))
+	_apply_bonuses()  # health and carrying come from Strength
 	hp = max_hp
 	_armor = float(hc.get("armor", 0))
 	_hp_regen = float(hc.get("hp_regen_per_sec", 0.12))
@@ -141,6 +141,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	world_map.cells_revealed.connect(_on_cells_revealed)
 	cell_changed.connect(_on_cell_changed)
 	skills.skill_milestone.connect(_on_skill_milestone)
+	skills.skill_used.connect(_on_skill_used)
 	story.act_completed.connect(_on_act_completed)
 	memory.last_town_visit = 0.0
 	heading = _rng.randf_range(-PI, PI)
@@ -247,7 +248,7 @@ func step(delta: float) -> void:
 			elif act == Brain.Act.HOME:
 				fatigue = maxf(0.0, fatigue - delta / 20.0 * home_rest_multiplier())
 			else:
-				fatigue = minf(1.0, fatigue + delta * need / fatigue_work_seconds)
+				fatigue = minf(1.0, fatigue + delta * need * stamina_drain() / fatigue_work_seconds)
 			if act == Brain.Act.MINE or act == Brain.Act.CHOP:
 				_swing_left -= delta
 				if _swing_left <= 0.0:
@@ -255,7 +256,7 @@ func step(delta: float) -> void:
 			elif act == Brain.Act.FIGHT:
 				_fight_tick(delta)
 		State.WALKING:
-			fatigue = minf(1.0, fatigue + delta * need / fatigue_walk_seconds)
+			fatigue = minf(1.0, fatigue + delta * need * stamina_drain() / fatigue_walk_seconds)
 			_train_exploration(delta)
 			_reeval_left -= delta
 			if _reeval_left <= 0.0 and not plan.is_empty():
@@ -658,7 +659,11 @@ func _stats_updated() -> void:
 ## Re-applies personality and story bonuses to speed and bag size.
 func _apply_bonuses() -> void:
 	move_speed_tiles = _base_move_speed * personality.k("move_speed") * (1.0 + story.bonus("move_speed"))
-	bag.capacity = _base_capacity * personality.k("carry") + story.bonus("carry") + float(stats.get("backpacks", 0)) * 15.0
+	var sd := Attributes.data()
+	bag.capacity = (float(sd.get("carry_base", 50)) + float(sd.get("carry_per_str", 3.5)) * stat("str")) * personality.k("carry") + story.bonus("carry") + float(stats.get("backpacks", 0)) * 15.0
+	var fraction := hp / max_hp if max_hp > 0.0 else 1.0
+	max_hp = float(sd.get("hp_base", 50)) + float(sd.get("hp_per_str", 0.5)) * stat("str")
+	hp = clampf(max_hp * fraction, 0.0, max_hp) if hp > 0.0 else hp
 
 
 static func _thousands(n: int) -> String:
@@ -732,6 +737,11 @@ func weapon_def(id: String = "") -> Dictionary:
 	var gear_id := id if id != "" else String(equipment.get("weapon", ""))
 	var w := Combat.weapon(Gear.weapon_base(gear_id)).duplicate()
 	w["damage"] = Gear.weapon_damage(gear_id) if gear_id != "" else w.get("damage", [1, 4])
+	# Strength hits harder; Dexterity swings faster.
+	var sd := Attributes.data()
+	var mult := 1.0 + float(sd.get("dmg_per_str", 0.003)) * stat("str")
+	w["damage"] = [float(w["damage"][0]) * mult, float(w["damage"][1]) * mult]
+	w["swing_seconds"] = float(w.get("swing_seconds", 2.5)) / (1.0 + float(sd.get("speed_per_dex", 0.005)) * stat("dex"))
 	return w
 
 
@@ -1394,6 +1404,7 @@ func _apply_gear_bonuses() -> void:
 				skills.bonuses[sid] = float(skills.bonuses.get(sid, 0.0)) + float(props[k])
 			elif k in ["str", "dex", "int"]:
 				gear_stat_bonus[k] = int(gear_stat_bonus.get(k, 0)) + int(props[k])
+	_apply_bonuses()
 	_stats_updated()
 
 
@@ -1434,3 +1445,62 @@ func roll_magic_loot(chance: float, source: String) -> String:
 	stats["magic_found"] = int(stats.get("magic_found", 0)) + 1
 	say("magic_find", {"item": Gear.name_of(item), "bonus": MagicItems.describe(Gear.props(item)), "source": source})
 	return item
+
+
+# --- Strength, Dexterity, Intelligence ---------------------------------------------------
+
+## Trained stats (set at character creation, raised by use).
+var attributes: Dictionary = Attributes.defaults()
+
+
+## A stat including magic gear bonuses.
+func stat(key: String) -> int:
+	return int(attributes.get(key, 0)) + int(gear_stat_bonus.get(key, 0))
+
+
+func stat_total() -> int:
+	return int(attributes["str"]) + int(attributes["dex"]) + int(attributes["int"])
+
+
+## Sets the starting stats (character creation); applies their effects.
+func set_attributes(values: Dictionary) -> void:
+	attributes = Attributes.normalize_start(values)
+	_apply_bonuses()
+	hp = max_hp
+
+
+func max_stamina() -> float:
+	return float(stat("dex"))
+
+
+## Stamina is the other side of fatigue: a fresh hero has all of it.
+func stamina() -> float:
+	return max_stamina() * (1.0 - fatigue)
+
+
+func max_mana() -> float:
+	return float(stat("int"))
+
+
+func mana() -> float:
+	return max_mana()  # nothing spends mana until magic arrives
+
+
+## How fast work and travel tire this hero: nimble (high Dexterity) heroes last longer.
+func stamina_drain() -> float:
+	var ref := float(Attributes.data().get("fatigue_dex_ref", 30))
+	return clampf((ref + 20.0) / (float(stat("dex")) + 20.0), 0.35, 1.6)
+
+
+## Each use of a skill may raise the stats it leans on (UO style), +1 at a time.
+func _on_skill_used(id: String, seconds: float) -> void:
+	var shares := Attributes.shares(id)
+	for k: String in shares:
+		if _rng.randf() < Attributes.gain_chance(int(attributes[k]), float(shares[k]), seconds, stat_total()):
+			attributes[k] = int(attributes[k]) + 1
+			_apply_bonuses()
+			stats_changed.emit()
+			if not skills.quiet:
+				work_message.emit("Your %s has increased by 1. It is now %d." % [Attributes.NAMES[k], int(attributes[k])])
+			if int(attributes[k]) % 10 == 0:
+				say("stat_up", {"stat": Attributes.NAMES[k], "value": int(attributes[k])})

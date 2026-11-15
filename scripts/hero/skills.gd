@@ -10,6 +10,8 @@ extends RefCounted
 signal skill_milestone(id: String, value: int)
 ## Emitted on every gain (for on-screen "Your skill in ... has increased" messages).
 signal skill_gained(id: String, amount: float, value: float)
+## Every use (gain or not): stats lean on skills, so the hero rolls for stat gains.
+signal skill_used(id: String, seconds: float)
 
 const DATA_PATH := "res://data/skills.json"
 const MILESTONE_STEP := 5
@@ -111,6 +113,7 @@ func gain_chance(id: String, seconds: float) -> float:
 func use(id: String, seconds: float, rng: RandomNumberGenerator) -> float:
 	if not values.has(id):
 		return 0.0
+	skill_used.emit(id, seconds)
 	var chance := gain_chance(id, seconds)
 	var hits := 0
 	for _i in int(data().get("gain_trials", 10)):

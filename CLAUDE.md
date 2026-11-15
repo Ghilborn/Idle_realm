@@ -61,3 +61,10 @@ C:\Godot\Godot_v4.7.2-stable_win64.exe --path A:\IdleRealm
 - `powershell -ExecutionPolicy Bypass -File tools\build_android.ps1` builds `build\IdleRealm.apk` (debug-signed, for testing). The export preset is "Android" in `export_presets.cfg` (no Gradle build).
 - Toolchain lives in `A:\Tools`: `jdk17`, `android-sdk` (build-tools 35.0.1, platform 35). Godot's editor settings point at both; Android export templates are installed for 4.7.2. Blender 5.3 is at `A:\Tools\blender\blender.exe`.
 - Android needs ETC2/ASTC texture import (on in project.godot). Keep `tests/`, `tools/` and `docs/` out of the export.
+
+## Art pipeline (Blender)
+
+- Blender 5.3 at `A:\Tools\blender\blender.exe`. All art is original and procedural; the style guide is Ultima Online (pre-rendered isometric, light from the upper left) with a darker Diablo 2 / Path of Exile edge.
+- `blender -b --python tools/blender/render_terrain.py -- A:/IdleRealm/assets/rendered/terrain.png <work dir> [name filter]` renders the terrain sheet (~35 s on the GPU). Cells match `TerrainArt`; trees use the roomier slots in `TerrainArt.RENDERED_TREES`; streets/roads in row 8, columns 10-15.
+- `render_items.py -- A:/IdleRealm/assets/rendered/items [name]` renders item icons (`ItemIcons`), `render_materials.py -- A:/IdleRealm/assets/rendered/materials` renders building wall/roof textures.
+- Shared camera, lights and material helpers are in `tools/blender/common.py`. After re-rendering, run Godot `--import` (check.ps1 does) so the game picks up the new PNGs.

@@ -327,6 +327,8 @@ Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood →
 
 ## 12. Look and sound
 
+- **Art direction (decided):** Ultima Online's look is the strict guide (pre-rendered 3D seen isometrically, light from the upper left, earthy painterly textures, chunky trees and rocks), with a darker, grittier edge from Diablo 2 and Path of Exile. All art is original, made procedurally in Blender (`tools/blender/`) and rendered with a camera matched to the game grid.
+
 - **Isometric view** in the style of classic 90s sandbox MMOs: 2:1 diamond ground tiles (**64×32 px**), trees, rocks and characters seen at a 3/4 angle and depth-sorted so the hero walks behind and in front of things.
 - **Zoom:** 1:1 at the 720-px base width, about 11 tiles across.
 - **Prototype art (current):** free CC-BY 3.0 packs, credited in `CREDITS.md`:

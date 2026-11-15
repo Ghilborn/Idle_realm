@@ -123,3 +123,13 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] Skunk Season Games splash, main menu, character list (one save and world per character), character creation with classes (Explorer, Fighter, Mage, Lumberjack, Miner, Carpenter, Blacksmith, Tailor) or Custom (3 skills, 50%), stats and personality preview.
 - [x] Status bars: health, stamina, mana, weight.
 - [ ] Sprites for the axe and mace (they borrow the shortsword and staff pictures for now); more named magic items; magic for Mages.
+
+## Milestone 13a — World and art pass (overnight)
+
+- [x] Towns laid out like medieval market towns: main roads meet at a market square (well, stalls), lanes branch off, buildings front the streets with gardens behind, fields outside; civic buildings by the square, smithy and carpenter out on a main road. Villages use the same generator, smaller.
+- [x] Roads and paths across the world: main roads between the home town and villages, paths to dungeons, forts, shrines, cemeteries and huts; routed around lakes and hills (A* on the natural land), deterministic.
+- [x] Map tab: diamond map of everything explored (biomes, water, woods, roads, buildings) with markers for the town, home, discovered places and the hero; pan and zoom.
+- [x] Circle of transparency (setting on the Hero tab).
+- [x] Pre-rendered art from Blender (`tools/blender/`), classic isometric style with a darker edge: terrain sheet (seamless grass/dirt/wet grass/water, cobbled streets, country roads, oaks, pines, dead trees, boulders, crags, cliff blocks, waterfalls, bushes, ferns, logs), item icons, building wall and roof materials.
+- [x] Bag tab: paperdoll with ten equipment slots, backpack and bank as picture grids, item details with Equip / Sell / Take off.
+- [ ] Next art steps: characters and monsters rendered in Blender (8 directions, walk/attack/idle) to replace the borrowed hero sprites; shore and grass-to-dirt transition tiles; buildings fully pre-rendered; dungeon tiles.

@@ -227,6 +227,11 @@
 			{ "text": "Built a {item} in the {biome}, well away from anyone who might drop by.", "trait": "loner" },
 			{ "text": "Built a {item} in the {biome}, close enough to town to hear the gossip.", "trait": "homebody" }
 		],
+		"tool_bought": [
+			"Bought a {item}. Finally, {name} can get to work properly.",
+			"A brand-new {item}, paid for with hard-won coin.",
+			{ "text": "Haggled the price of a {item} down to almost nothing.", "trait": "haggler" }
+		],
 		"stat_up": [
 			"{name}'s {stat} reaches {value}. The hard work shows.",
 			"{stat} {value}. {name} flexes, a little self-consciously.",

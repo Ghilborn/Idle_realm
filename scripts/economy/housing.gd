@@ -147,7 +147,7 @@ static func deed_in_bag(hero: Hero) -> String:
 static func keep_deeds_in_bag(hero: Hero) -> int:
 	var n := 0
 	for id: String in hero.bank.items.keys():
-		if is_deed(id) or Gear.is_magic(id):
+		if is_deed(id) or Gear.is_magic(id) or Gathering.is_gathering_tool(id):
 			var c := hero.bank.remove(id, 9999)
 			hero.bag.add(id, c)
 			n += c
@@ -536,7 +536,7 @@ static func store(hero: Hero) -> Dictionary:
 	var moved := 0
 	var value := 0
 	for id: String in hero.bag.items.keys():
-		if id == "bandage" or is_deed(id) or Gear.is_magic(id):
+		if id == "bandage" or is_deed(id) or Gear.is_magic(id) or Gathering.is_gathering_tool(id):
 			continue
 		var keep := int(hero.bag.items[id]) - int(sale.get(id, 0))
 		var w := float(Inventory.item_def(id)["weight"])
@@ -558,7 +558,7 @@ static func storable_weight(hero: Hero) -> float:
 	var sale := Economy.for_sale(hero)
 	var w := 0.0
 	for id: String in hero.bag.items:
-		if id == "bandage" or is_deed(id) or Gear.is_magic(id):
+		if id == "bandage" or is_deed(id) or Gear.is_magic(id) or Gathering.is_gathering_tool(id):
 			continue
 		w += float(Inventory.item_def(id)["weight"]) * (int(hero.bag.items[id]) - int(sale.get(id, 0)))
 	return w

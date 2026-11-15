@@ -106,3 +106,13 @@ static func rare_chance(kind: String, skill: float, danger: int, rare_mult: floa
 			var c := float(tier["chance"]) * (1.0 + float(d.get("skill_bonus_per_point", 0.01)) * (skill - req))
 			miss *= 1.0 - clampf(c * danger_mult * rare_mult, 0.0, 1.0)
 	return 1.0 - miss
+
+
+## True for gathering tools: pickaxes and hatchets (any Hatchet, magic or not).
+static func is_gathering_tool(id: String) -> bool:
+	return id == "pickaxe" or Gear.weapon_base(id) == "hatchet"
+
+
+## The shop item to buy for gathering `kind` ("pickaxe" or "hatchet:iron_ore").
+static func tool_to_buy(kind: String) -> String:
+	return "pickaxe" if kind == "mining" else "hatchet:iron_ore"

@@ -14,6 +14,7 @@ var _town_cfg: Dictionary
 func _initialize() -> void:
 	_world_cfg = GameData.load_json("res://data/world_gen.json")
 	_hero_cfg = GameData.load_json("res://data/hero.json")
+	_hero_cfg["starting_items"] = {"pickaxe": 1, "hatchet:iron_ore": 1}  # most tests gather; see _test_tools
 	_town_cfg = GameData.load_json("res://data/town.json")
 
 	_run("data files load", _test_data_loads)
@@ -68,6 +69,7 @@ func _initialize() -> void:
 	_run("offline progress: half speed, normal skill pace, safe, summarised", _test_offline_progress)
 	_run("magic items: rare bonuses, named, the player decides", _test_magic_items)
 	_run("stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped", _test_stats)
+	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
 
 	print("")
 	if _failures == 0:
@@ -2040,4 +2042,37 @@ func _test_stats() -> void:
 	for i in 400:
 		hero.skills.use("appraisal", 120.0, hero.rng())
 	_check(hero.stat_total() == 225 and int(hero.attributes["str"]) == 100, "stats should stop at 225 total")
+	world.free()
+
+
+func _test_tools() -> void:
+	var kit: Dictionary = _hero_cfg["starting_items"]
+	_hero_cfg["starting_items"] = {}  # a default hero: no tools
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell + Vector2i(30, 0), [], false)
+	_hero_cfg["starting_items"] = kit
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	for k: String in hero.priorities:
+		hero.priorities[k] = 0.0
+	hero.priorities["gather"] = 100.0
+	hero.priorities["lumberjacking"] = 100.0
+	hero.gold = 0
+	hero.bank_gold = 0
+	_check(not hero.has_tool("lumberjacking") and not hero.has_tool("mining"), "default heroes start without tools")
+	_check(not hero.bag.items.keys().any(func(id: String) -> bool: return Gathering.is_gathering_tool(id)), "no tools in the starting bag")
+	var cands := hero.brain.candidates()
+	_check(not cands.any(func(c: Dictionary) -> bool: return int(c["act"]) in [Brain.Act.CHOP, Brain.Act.SEARCH_TREES]), "can't chop without a hatchet")
+	_check(Economy.tools_wanted(hero).size() == 1 and Economy.tools_wanted(hero)[0] == "hatchet:iron_ore", "should want a hatchet: %s" % str(Economy.tools_wanted(hero)))
+	_check(not Economy.can_buy_tool(hero) and hero.brain._tool_money_weight() > 0.0, "broke: should look to earn the gold by fighting")
+	hero.gold = 100
+	_check(Economy.can_buy_tool(hero) and hero.brain._tool_money_weight() == 0.0, "can afford a hatchet now")
+	var stops := Economy.plan_stops(hero)
+	_check(stops.has("blacksmith") or stops.has("general_store"), "town run should visit a tool seller: %s" % str(stops))
+	Economy.do_stop(hero, "blacksmith" if stops.has("blacksmith") else "general_store")
+	_check(hero.has_tool("lumberjacking") and hero.gold < 100, "hatchet not bought")
+	_check(not Economy.for_sale(hero).has("hatchet:iron_ore") or int(Economy.for_sale(hero)["hatchet:iron_ore"]) == 0, "tools are never sold")
+	Economy.do_stop(hero, "bank")
+	_check(hero.has_tool("lumberjacking"), "the hatchet should stay in the bag at the bank")
+	_check(Economy.tools_wanted(hero).is_empty(), "no more tools wanted")
 	world.free()

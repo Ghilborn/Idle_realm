@@ -137,6 +137,12 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	_hp_regen = float(hc.get("hp_regen_per_sec", 0.12))
 	_rest_hp_regen = float(hc.get("rest_hp_regen_per_sec", 1.0))
 	bag.add("bandage", int(hc.get("starting_bandages", 15)))
+	# Archetypes (character creation) can hand out tools and extra kit; by default the
+	# hero starts with no gathering tools and must earn the gold for them.
+	var kit: Dictionary = cfg.get("starting_items", {})
+	for id: String in kit:
+		bag.add(id, int(kit[id]))
+	gold = int(cfg.get("starting_gold", 0))
 	setup_walker(world_map, start_cell, HeroSprites.build_cached(body, weapon_id), rng_seed)
 	world_map.cells_revealed.connect(_on_cells_revealed)
 	cell_changed.connect(_on_cell_changed)
@@ -439,6 +445,10 @@ func dungeon_time() -> float:
 func _begin_work() -> void:
 	var act := int(plan.get("act", -1))
 	if act == Brain.Act.MINE or act == Brain.Act.CHOP:
+		if not has_tool("mining" if act == Brain.Act.MINE else "lumberjacking"):
+			work_message.emit("You need a hatchet to chop wood." if act == Brain.Act.CHOP else "You need a pickaxe to mine.")
+			_finish_plan()
+			return
 		if not _world.resources.available(plan["node"], clock) or bag.is_full():
 			memory.deplete(plan["node"], clock, _world.resources.regrow_in(plan["node"], clock))
 			_finish_plan()
@@ -1504,3 +1514,18 @@ func _on_skill_used(id: String, seconds: float) -> void:
 				work_message.emit("Your %s has increased by 1. It is now %d." % [Attributes.NAMES[k], int(attributes[k])])
 			if int(attributes[k]) % 10 == 0:
 				say("stat_up", {"stat": Attributes.NAMES[k], "value": int(attributes[k])})
+
+
+# --- Gathering tools --------------------------------------------------------------------
+
+## Does the hero have the tool for `kind` ("mining" needs a pickaxe, "lumberjacking" a
+## hatchet, carried or wielded)?
+func has_tool(kind: String) -> bool:
+	if kind == "mining":
+		return bag.has("pickaxe")
+	if Gear.weapon_base(String(equipment.get("weapon", ""))) == "hatchet":
+		return true
+	for id: String in bag.items:
+		if Gear.weapon_base(id) == "hatchet":
+			return true
+	return false

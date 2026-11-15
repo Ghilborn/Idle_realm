@@ -1,6 +1,8 @@
 {
 	"_comment": "Gathering. Each mineable rock or tree holds a few units and regrows after regrow_seconds. Every swing yields one unit: first roll the rare tiers from rarest down (only those whose required skill the hero has); if none procs, the hero gets a base resource picked by share. Rare chance = chance x (1 + skill_bonus_per_point x points above required) x (1 + the kind's danger_rare_bonus x (danger - 1)) x personality (rare_seek) x story-act rewards. 'difficulty' is how hard the task is for skill gain. weight is per unit; value in gold.",
 	"swing_seconds": 2.6,
+	"_tools": "Chopping needs a hatchet (any Hatchet weapon) and mining a pickaxe; without the tool the hero cannot gather that at all. They earn gold another way (fighting, begging) and buy one.",
+	"tools": { "mining": "pickaxe", "lumberjacking": "hatchet" },
 	"swing_speedup_per_skill": 0.004,
 	"min_swing_seconds": 1.1,
 	"session_cap_seconds": 45,

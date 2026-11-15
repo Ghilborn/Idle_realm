@@ -4,10 +4,10 @@
 	"appraisal_bonus": 0.5,
 	"relations_effect": 0.1,
 	"shops": {
-		"blacksmith": { "buys": ["ore", "metal_gear"], "rate": 0.55, "sells": ["dagger:iron_ore", "shortsword:iron_ore", "longsword:iron_ore", "greatsword:iron_ore", "steel_armor:iron_ore"] },
+		"blacksmith": { "buys": ["ore", "metal_gear"], "rate": 0.55, "sells": ["dagger:iron_ore", "shortsword:iron_ore", "longsword:iron_ore", "greatsword:iron_ore", "steel_armor:iron_ore", "hatchet:iron_ore", "pickaxe"] },
 		"carpenter": { "buys": ["wood", "wood_gear"], "rate": 0.55, "sells": ["staff:logs", "greatstaff:oak_logs", "longbow:logs", "deed_cottage", "deed_stone_house", "deed_villa", "deed_tower", "deed_keep"] },
 		"tailor": { "buys": ["cloth_gear", "leather_gear"], "rate": 0.55, "sells": ["cloth_armor:cloth", "leather_armor:leather", "cloth", "leather"] },
-		"general_store": { "buys": ["any"], "rate": 0.4, "sells": ["bandage", "cloth", "leather"] },
+		"general_store": { "buys": ["any"], "rate": 0.4, "sells": ["bandage", "cloth", "leather", "hatchet:iron_ore", "pickaxe"] },
 		"provisioner": { "buys": ["supplies"], "rate": 0.5, "sells": ["bandage"] },
 		"healer": { "buys": [], "rate": 0.0, "sells": ["bandage"], "heal_cost_per_hp": 0.5 }
 	},

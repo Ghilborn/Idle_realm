@@ -61,9 +61,10 @@ static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
 					revealed += int(r[2])
 			_:
 				pass  # resting
-		if hero.bag.is_full() or since_town >= TOWN_RUN_EVERY:
+		if hero.bag.is_full() or since_town >= TOWN_RUN_EVERY or (Economy.can_buy_tool(hero) and since_town > 600.0):
 			_town_run(hero, out)
 			since_town = 0.0
+			weights = _weights(hero)  # a new tool (or deed) changes what the hero can do
 	_town_run(hero, out)
 	out["tiles"] = int(hero.stats.get("tiles_explored", 0)) - tiles_before
 	_end_somewhere_sensible(hero, out)
@@ -78,9 +79,9 @@ static func _weights(hero: Hero) -> Dictionary:
 	var gather_total := maxf(1.0, float(pr["mining"]) + float(pr["lumberjacking"]))
 	var w := {
 		"explore": b._weight(float(pr["explore"]), p.bias("explore")),
-		"mining": b._weight(float(pr["gather"]) * float(pr["mining"]) / gather_total, p.bias("mining")) * Housing.gather_boost(hero, "mining"),
-		"lumberjacking": b._weight(float(pr["gather"]) * float(pr["lumberjacking"]) / gather_total, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking"),
-		"combat": b._weight(float(pr.get("combat", 0.0)), p.bias("combat")),
+		"mining": b._weight(float(pr["gather"]) * float(pr["mining"]) / gather_total, p.bias("mining")) * Housing.gather_boost(hero, "mining") if hero.has_tool("mining") else 0.0,
+		"lumberjacking": b._weight(float(pr["gather"]) * float(pr["lumberjacking"]) / gather_total, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking") if hero.has_tool("lumberjacking") else 0.0,
+		"combat": maxf(b._weight(float(pr.get("combat", 0.0)), p.bias("combat")), b._tool_money_weight()),
 	}
 	var busy := 0.0
 	for k: String in w:

@@ -57,8 +57,8 @@ static func for_sale(hero: Hero) -> Dictionary:
 	var keep_for_crafting := Crafting.materials_wanted(hero)
 	var keep_for_house := Housing.materials_wanted(hero)
 	for id: String in hero.bag.items:
-		if id == "bandage" or Housing.is_deed(id):
-			continue
+		if id == "bandage" or Housing.is_deed(id) or Gathering.is_gathering_tool(id):
+			continue  # supplies, deeds and tools are never sold
 		var n := int(hero.bag.items[id])
 		n -= mini(n, int(keep_for_crafting.get(id, 0)) + int(keep_for_house.get(id, 0)))
 		if Gear.is_magic(id):
@@ -128,6 +128,8 @@ static func plan_stops(hero: Hero) -> Array[String]:
 		if crafts.has(b):
 			go = true
 		if Housing.workshop_work(hero, b) != "":
+			go = true
+		if not go and _tool_here(hero, b) != "":
 			go = true
 		if b == "bank":
 			go = hero.bag.count() > hero.bag.items.get("bandage", 0) or hero.gold > 100
@@ -210,6 +212,12 @@ static func do_stop(hero: Hero, building: String) -> String:
 		hero.gold += earned
 		hero.stats["items_sold"] = int(hero.stats.get("items_sold", 0)) + sold
 		notes.append("sold %d items for %d gold" % [sold, earned])
+	# Buy a gathering tool the hero is missing.
+	var tool := _tool_here(hero, building)
+	if tool != "" and pay(hero, buy_price(hero, tool)):
+		hero.bag.add(tool)
+		notes.append("bought a %s" % Inventory.item_name(tool))
+		hero.say("tool_bought", {"item": Inventory.item_name(tool)})
 	# Buy an upgrade if one is worth it.
 	var up := best_upgrade(hero, building)
 	if up != "" and pay(hero, buy_price(hero, up)):
@@ -231,3 +239,30 @@ static func do_stop(hero: Hero, building: String) -> String:
 		hero.skills.use("begging", 10.0, hero.rng())
 		hero.say("beg", {"gold": coins})
 	return ", ".join(notes)
+
+
+## Gathering tools the hero wants but doesn't have (for the gathering they do).
+static func tools_wanted(hero: Hero) -> Array[String]:
+	var out: Array[String] = []
+	var pr := hero.priorities
+	for kind in ["mining", "lumberjacking"]:
+		if float(pr.get("gather", 0.0)) > 0.0 and float(pr.get(kind, 0.0)) > 0.0 and not hero.has_tool(kind):
+			out.append(Gathering.tool_to_buy(kind))
+	return out
+
+
+## A wanted tool this shop sells that the hero can afford, or "".
+static func _tool_here(hero: Hero, shop_id: String) -> String:
+	var sells: Array = shop(shop_id).get("sells", [])
+	for t in tools_wanted(hero):
+		if sells.has(t) and buy_price(hero, t) <= hero.gold + hero.bank_gold:
+			return t
+	return ""
+
+
+## True if some shop in town would sell the hero a tool they need right now.
+static func can_buy_tool(hero: Hero) -> bool:
+	for b in ROUTE:
+		if _tool_here(hero, b) != "":
+			return true
+	return false

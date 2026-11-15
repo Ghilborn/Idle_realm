@@ -3,6 +3,7 @@
 	"items": [
 		{ "id": "bandage", "name": "Bandage", "weight": 0.1, "value": 2, "category": "supplies" },
 		{ "id": "cloth", "name": "Bolt of Cloth", "weight": 1, "value": 3, "category": "supplies" },
-		{ "id": "leather", "name": "Leather Hide", "weight": 1, "value": 5, "category": "supplies" }
+		{ "id": "leather", "name": "Leather Hide", "weight": 1, "value": 5, "category": "supplies" },
+		{ "id": "pickaxe", "name": "Pickaxe", "weight": 5, "value": 30, "category": "tools" }
 	]
 }

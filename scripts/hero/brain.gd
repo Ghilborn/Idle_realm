@@ -431,6 +431,7 @@ func _approach_spot(target: Vector2i, dist: int) -> Vector2i:
 func _add_fights(out: Array[Dictionary]) -> void:
 	var p := hero.personality
 	var w := _weight(float(hero.priorities["combat"]), p.bias("combat"))
+	w = maxf(w, _tool_money_weight())  # fighting for coin to buy a missing tool
 	if w <= 0.0 or hero.spawner == null or hero.health_fraction() < 0.5:
 		return
 	var best := {}
@@ -551,6 +552,9 @@ func candidates() -> Array[Dictionary]:
 	if not Crafting.stations_with_work(hero).is_empty():
 		run_pull += 0.12 * _weight(float(hero.priorities.get("craft", 0.0)), p.bias("craft")) * 2.0
 		reasons.append("things to craft")
+	if Economy.can_buy_tool(hero):
+		run_pull += 0.35
+		reasons.append("a tool to buy")
 	var house_work := Housing.carpenter_work(hero)
 	if house_work == "" and not Housing.workshops_with_work(hero).is_empty():
 		house_work = "furniture"
@@ -621,6 +625,8 @@ func _add_gather(out: Array[Dictionary], act: int, search_act: int, tile: int, w
 	var p := hero.personality
 	var world := hero.world()
 	var kind := "mining" if act == Act.MINE else "lumberjacking"
+	if not hero.has_tool(kind):
+		return  # no pickaxe / hatchet: earn the gold for one first
 	var nodes := hero.memory.find_nodes(tile, hero.cell, SEARCH_RADIUS * p.k("explore_radius"), hero.clock,
 		hero.rng(), p.k("memory_decay"), 6)
 	var added := false
@@ -909,3 +915,11 @@ func _outside_spot(target: Vector2i, keep_out: Rect2i) -> Vector2i:
 				if not keep_out.has_point(c) and world.is_walkable(c):
 					return c
 	return target
+
+
+## A hero who wants to gather but lacks the tool (and the gold for it) goes looking for
+## fights they can win, to earn it. Weighted by how much they wanted to gather.
+func _tool_money_weight() -> float:
+	if Economy.tools_wanted(hero).is_empty() or Economy.can_buy_tool(hero):
+		return 0.0
+	return 0.6 * _weight(float(hero.priorities.get("gather", 0.0)), 1.0)

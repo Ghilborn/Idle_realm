@@ -21,6 +21,7 @@ const WANDER_LIMIT := 400.0  # tiles from where the hero was
 const SEARCH_SECONDS := 150.0  # time to find a fair fight, at average monster density
 const LIVE_SECONDS := 3600.0  # the last simulated hour is played out for real (the rest is estimated)
 const LIVE_STEP := 0.5
+const CRAFT_SESSION := 240.0  # estimated time per crafting session, walking included
 
 
 ## Simulates `real_seconds` away in one go. Returns a summary (see `summary_lines`).
@@ -57,6 +58,7 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 	var revealed := 0
 	var kill_carry := 0.0
 	var swing_carry := 0.0
+	var craft_carry := 0.0
 	var live := minf(sim, LIVE_SECONDS)  # the last stretch is played out for real
 	var left := sim - live
 	while left > 0.0:
@@ -77,6 +79,15 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 					walker = r[0]
 					heading = r[1]
 					revealed += int(r[2])
+			"craft":
+				craft_carry += dt
+				if craft_carry >= CRAFT_SESSION:
+					craft_carry = 0.0
+					var st := Crafting.best_station(hero)
+					if st != "":
+						hero._craft_session(st)
+					else:
+						weights = _weights(hero)  # out of materials and gold
 			_:
 				pass
 		if hero.bag.is_full() or since_town >= TOWN_RUN_EVERY or (Economy.can_buy_tool(hero) and since_town > 600.0):
@@ -86,6 +97,7 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 			hero.clock += trip
 			since_town = 0.0
 			weights = _weights(hero)  # a new tool (or deed) changes what the hero can do
+	Stall.tick(hero)
 	if sim > live:
 		if walker != hero.cell and hero.world().is_walkable(walker):
 			hero.teleport(walker)  # wherever the wandering took them
@@ -112,6 +124,7 @@ static func _weights(hero: Hero) -> Dictionary:
 		"mining": b._weight(float(pr["gather"]) * float(pr["mining"]) / gather_total, p.bias("mining")) * Housing.gather_boost(hero, "mining") if hero.has_tool("mining") else 0.0,
 		"lumberjacking": b._weight(float(pr["gather"]) * float(pr["lumberjacking"]) / gather_total, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking") if hero.has_tool("lumberjacking") else 0.0,
 		"combat": maxf(b._weight(float(pr.get("combat", 0.0)), p.bias("combat")), b._tool_money_weight()),
+		"craft": b._weight(float(pr.get("craft", 0.0)), p.bias("craft")) if Crafting.best_station(hero) != "" else 0.0,
 	}
 	return w
 

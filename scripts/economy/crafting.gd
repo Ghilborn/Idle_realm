@@ -25,6 +25,60 @@ static func recipes() -> Array:
 	return data().get("recipes", [])
 
 
+static var _units_of: Dictionary = {}
+
+
+## The materials' worth in a piece of gear: units used x the worth of one unit (an ingot
+## for metal), x the crafting markup. Makes crafted goods worth more than what went in.
+static func material_worth(base: String, material: String) -> float:
+	if _units_of.is_empty():
+		for r: Dictionary in recipes():
+			_units_of[r["output"]] = int(r["units"])
+	var units := int(_units_of.get(base, 0))
+	if units == 0:
+		return 0.0
+	var unit_id := ingot_of(material)
+	if unit_id == "":
+		unit_id = material
+	return units * float(Inventory.item_def(unit_id).get("value", 0)) * float(data().get("material_markup", 1.5))
+
+
+## Rolls a crafted piece's quality from the skill: "low" (Crude), "" (standard) or "high"
+## (Exceptional). Standard work needs some skill, exceptional work a lot; above those
+## levels it's a matter of odds that improve with practice (data/recipes.json "quality").
+static func roll_quality(skill: float, rng: RandomNumberGenerator) -> String:
+	var o := _odds(skill)
+	var low := o[0]
+	var high := o[1]
+	var x := rng.randf()
+	if x < high:
+		return "high"
+	if x < high + low:
+		return "low"
+	return ""
+
+
+## Odds of each quality at a skill (for the Skills tab): {low, standard, high}.
+static func quality_odds(skill: float) -> Dictionary:
+	var o := _odds(skill)
+	return {"low": o[0], "standard": 1.0 - o[0] - o[1], "high": o[1]}
+
+
+## [chance of Crude, chance of Exceptional] at a skill.
+static func _odds(skill: float) -> Array[float]:
+	var q: Dictionary = data().get("quality", {})
+	var mid := float(q.get("standard_from", 20))
+	var top := float(q.get("exceptional_from", 50))
+	if skill < mid:
+		return [1.0, 0.0]
+	var high := 0.0
+	if skill >= top:
+		high = clampf((skill - top) / float(q.get("exceptional_span", 100)), 0.03, float(q.get("exceptional_max", 0.5)))
+	var until := float(q.get("crude_until", 60))
+	var low := clampf((until - skill) / (until - mid) * 0.7, 0.0, 0.7)
+	return [low, high]
+
+
 ## The metal an ingot is made of ("iron_ingot" -> "iron_ore"), or "".
 static func metal_of(id: String) -> String:
 	return String(Inventory.item_def(id).get("metal", ""))
@@ -221,10 +275,12 @@ static func craft_one(hero: Hero, station: String) -> Dictionary:
 	var used: String = pick["item"]
 	var units := int(r["units"])
 	var special := String(r.get("special", ""))
-	var out_name := "Backpack" if special == "carry" else Gear.name_of(Gear.make(r["output"], material))
+	var grade := "" if special == "carry" else roll_quality(hero.skills.value(r["skill"]), hero.rng())
+	var out_name := "Backpack" if special == "carry" else Gear.name_of(Gear.make(r["output"], material, grade))
 	hero.skills.use(r["skill"], float(r["seconds"]), hero.rng())
 	if hero.rng().randf() >= chance(hero, r, material):
 		hero.bag.remove(used, units / 2)
+		out_name = Gear.name_of(Gear.make(r["output"], material))
 		hero.note("botched", out_name, 1)
 		return {"ok": false, "item": "", "name": out_name, "skill": r["skill"], "text": "failed a %s" % out_name}
 	hero.bag.remove(used, units)
@@ -233,7 +289,7 @@ static func craft_one(hero: Hero, station: String) -> Dictionary:
 		hero.stats["backpacks"] = int(hero.stats.get("backpacks", 0)) + 1
 		hero._apply_bonuses()
 		return {"ok": true, "item": "", "name": out_name, "skill": r["skill"], "text": "a backpack (+%d bag)" % int(r.get("amount", 15))}
-	var item := Gear.make(r["output"], material)
+	var item := Gear.make(r["output"], material, grade)
 	hero.bag.add(item)
 	hero.stats["items_crafted"] = int(hero.stats.get("items_crafted", 0)) + 1
 	if Economy.upgrade_gain(hero, item) > 0.05:
@@ -252,3 +308,140 @@ static func session_seconds(hero: Hero, station: String) -> float:
 		return t
 	return t + float(pick["recipe"]["seconds"]) * mini(int(data().get("max_crafts_per_visit", 6)),
 		int(hero.bag.items.get(pick["item"], 0)) / int(pick["recipe"]["units"]))
+
+
+# --- Crafting as a job (the Craft slider) ---------------------------------------------
+
+const STATIONS: Array[String] = ["blacksmith", "carpenter", "tailor"]
+const FAMILIES := {"blacksmith": ["metal"], "carpenter": ["wood"], "tailor": ["cloth", "leather"]}
+
+
+## Units the hero could work at a station from bag and bank (ore counts: it smelts).
+static func material_units(hero: Hero, station: String) -> int:
+	var n := 0
+	for store: Inventory in [hero.bag, hero.bank]:
+		for id: String in store.items:
+			if _station_material(id, station):
+				n += int(store.items[id])
+	return n
+
+
+static func _station_material(id: String, station: String) -> bool:
+	if station == "blacksmith" and ingot_of(id) != "":
+		return true  # ore: smelted first
+	var material := craft_material(id)
+	if material == "":
+		return false
+	return String(Gear.material_def(material).get("family", "")) in (FAMILIES[station] as Array)
+
+
+## Cheapest material this station's shop sells (ingots at the Blacksmith...), or "".
+static func buyable_material(station: String) -> String:
+	var best := ""
+	var best_price := INF
+	for id: String in Economy.shop(station).get("sells", []):
+		if Gear.is_gear(id) or not _station_material(id, station) or ingot_of(id) != "":
+			continue
+		var v := float(Inventory.item_def(id).get("value", 0))
+		if v > 0.0 and v < best_price:
+			best_price = v
+			best = id
+	return best
+
+
+## Smallest (or with `largest`, biggest) recipe at a station the hero has a fair
+## chance at: units needed.
+static func _min_units(hero: Hero, station: String, largest: bool = false) -> int:
+	var units := 0 if largest else 999
+	for r: Dictionary in recipes():
+		var plain := String({"metal": "copper_ore", "wood": "logs"}.get(r["family"], r["family"]))  # the easiest material
+		if r["station"] == station and r.get("special", "") == "" and chance(hero, r, plain) >= 0.3:
+			units = maxi(units, int(r["units"])) if largest else mini(units, int(r["units"]))
+	return units
+
+
+## Could the hero do a crafting session at `station` now (materials in bag or bank, or
+## gold to buy them)?
+static func can_work(hero: Hero, station: String) -> bool:
+	var need := _min_units(hero, station)
+	if need >= 999:
+		return false
+	var have := material_units(hero, station)
+	var gatherer := prefers_gathering(hero, station)
+	if have >= need:
+		# Gatherers bring in a good load before heading for the workshop.
+		return not gatherer or have >= need * int(data().get("buy_crafts", 4)) or hero.bag.fill_fraction() > 0.7
+	if gatherer:
+		return false  # off to dig or chop for it instead
+	var buy := buyable_material(station)
+	return buy != "" and Economy.spend_budget(hero) >= Economy.buy_price(hero, buy) * need
+
+
+## The station for a crafting session: where the hero is most skilled, among those with
+## work to do. "" if none.
+static func best_station(hero: Hero) -> String:
+	var best := ""
+	var best_skill := -1.0
+	for st in STATIONS:
+		var skill := hero.skills.value({"blacksmith": "blacksmithing", "carpenter": "carpentry", "tailor": "tailoring"}[st])
+		if st == "blacksmith":
+			skill += 5.0  # the forge is the classic
+		if skill > best_skill and can_work(hero, st):
+			best_skill = skill
+			best = st
+	return best
+
+
+## Gets the materials for a session into the bag: everything of the station's kind
+## from the bank (as much as the bag takes), then, if still short, buys some from the
+## shop with the gold the hero is willing to spend.
+static func gather_materials(hero: Hero, station: String) -> void:
+	for id: String in hero.bank.items.keys():
+		if not _station_material(id, station):
+			continue
+		var room := int(floor((hero.bag.capacity - hero.bag.weight()) / maxf(0.1, float(Inventory.item_def(id).get("weight", 1)))))
+		var n := mini(int(hero.bank.items[id]), room)
+		if n > 0:
+			hero.bank.remove(id, n)
+			hero.bag.add(id, n)
+			hero.note("fetched", Inventory.item_name(id), n)
+	if station == "blacksmith" and ore_to_smelt(hero) > 0:
+		return  # ore first; smelting makes ingots
+	if not choose(hero, station).is_empty():
+		return
+	var buy := buyable_material(station)
+	if buy == "" or prefers_gathering(hero, station):
+		return
+	var price := Economy.buy_price(hero, buy)
+	var want := _min_units(hero, station, true) * int(data().get("buy_crafts", 4))  # enough for a few of the best pieces
+	var n := mini(want, Economy.spend_budget(hero) / maxi(1, price))
+	n = mini(n, int(floor((hero.bag.capacity - hero.bag.weight()) / maxf(0.1, float(Inventory.item_def(buy).get("weight", 1))))))
+	if n >= _min_units(hero, station) and Economy.pay(hero, n * price):
+		hero.bag.add(buy, n)
+		hero.note("bought", Inventory.item_name(buy), n, n * price)
+
+
+## The gathering skill that supplies a station ("" for the Tailor: cloth and leather
+## are only bought or looted).
+static func supply_skill(station: String) -> String:
+	return String({"blacksmith": "mining", "carpenter": "lumberjacking"}.get(station, ""))
+
+
+## Short of materials: would this hero rather gather them than buy them? Thrifty
+## heroes, the hard up and good miners / lumberjacks go and get their own; Spendthrifts
+## with gold to spare buy. Needs the tool (or the means to buy one).
+static func prefers_gathering(hero: Hero, station: String) -> bool:
+	var skill := supply_skill(station)
+	if skill == "":
+		return false
+	var has_tool := hero.has_tool(skill)
+	if not has_tool and not Economy.can_buy_tool(hero):
+		return false
+	var buy := buyable_material(station)
+	var need := _min_units(hero, station) * int(data().get("buy_crafts", 4))
+	var afford := 0.0
+	if buy != "":
+		afford = clampf(float(Economy.spend_budget(hero)) / maxf(1.0, float(Economy.buy_price(hero, buy) * need)), 0.0, 1.5)
+	var buy_pull := afford * hero.personality.k("spend_willingness")
+	var gather_pull := (1.0 if has_tool else 0.6) * (0.5 + hero.skills.value(skill) / 100.0) * float(data().get("gather_preference", 0.8))
+	return gather_pull >= buy_pull

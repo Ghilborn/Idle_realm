@@ -44,11 +44,11 @@
 		},
 		"cave": {
 			"label": "Cave", "radius": [3, 5], "dungeon": "cave",
-			"biomes": { "forest": 1, "hills": 2, "peaks": 2 }
+			"biomes": { "forest": 1, "hills": 3, "peaks": 3 }
 		},
 		"mine": {
 			"label": "Mine", "radius": [3, 5], "dungeon": "mine",
-			"biomes": { "hills": 2, "peaks": 2 }
+			"biomes": { "hills": 4, "peaks": 4 }
 		},
 		"tomb": {
 			"label": "Tomb", "radius": [4, 6], "dungeon": "tomb",

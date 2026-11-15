@@ -104,12 +104,12 @@ const BIOME_TREES := {
 	WorldGenerator.Biome.PEAKS: {PINE_TALL: 2.0, PINE_SMALL: 2.0, DEAD_THIN: 0.5},
 }
 const BIOME_DECOR := {
-	WorldGenerator.Biome.GRASSLAND: {BUSH_SMALL: 2.0, BUSH_BERRY: 1.0, FERN_A: 1.0, LOG_A: 0.5, PEBBLES_A: 0.5},
+	WorldGenerator.Biome.GRASSLAND: {BUSH_SMALL: 2.0, BUSH_BERRY: 1.0, FERN_A: 1.0, LOG_A: 0.5},
 	WorldGenerator.Biome.FOREST: {BUSH_BIG_A: 2.0, BUSH_BIG_B: 2.0, FERN_A: 1.5, FERN_B: 1.5, LOG_A: 1.0, LOG_B: 1.0},
-	WorldGenerator.Biome.HILLS: {PEBBLES_A: 2.0, PEBBLES_B: 2.0, STONE_SLAB: 1.0, DEAD_BUSH: 1.0, BUSH_SMALL: 0.5},
+	WorldGenerator.Biome.HILLS: {DEAD_BUSH: 1.0, BUSH_SMALL: 1.5, FERN_A: 1.0, BUSH_BERRY: 0.5},  # no loose stones: rock is in the mountains
 	WorldGenerator.Biome.SWAMP: {DEAD_BUSH: 2.0, FERN_B: 1.5, LOG_B: 1.0, BUSH_SMALL: 1.0},
-	WorldGenerator.Biome.DEADWOOD: {DEAD_BUSH: 3.0, LOG_A: 1.0, LOG_B: 1.0, PEBBLES_B: 1.0},
-	WorldGenerator.Biome.PEAKS: {PEBBLES_A: 2.0, PEBBLES_B: 2.0, STONE_SLAB: 2.0},
+	WorldGenerator.Biome.DEADWOOD: {DEAD_BUSH: 3.0, LOG_A: 1.0, LOG_B: 1.0},
+	WorldGenerator.Biome.PEAKS: {DEAD_BUSH: 2.0, BUSH_SMALL: 1.0},
 }
 const BIOME_DECOR_CHANCE := {
 	WorldGenerator.Biome.GRASSLAND: 0.035,
@@ -231,17 +231,11 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.WALL:
 			return _pick(CLIFFS, r)  # fort walls: stone blocks
 		WorldGenerator.Tile.ROCK:
-			if gen.is_quarry(cell):
-				return _pick(CRAGS, r) if gen.cell_random(cell, 6) < 0.5 else _pick(ROCKS, r)
-			match gen.biome_at(cell):
-				WorldGenerator.Biome.PEAKS:
-					if gen.cell_random(cell, 6) < 0.06:
-						return _pick(WATERFALLS, r)
-					return _pick(CLIFFS, r)
-				WorldGenerator.Biome.HILLS, WorldGenerator.Biome.DEADWOOD:
-					if gen.cell_random(cell, 6) < 0.4:
-						return _pick(CRAGS, r)
-			return _pick(ROCKS, r)
+			# Mountain rock: cliff blocks that stack into ridges (a waterfall now and then in
+			# the peaks). No loose boulders.
+			if gen.biome_at(cell) == WorldGenerator.Biome.PEAKS and gen.cell_random(cell, 6) < 0.06:
+				return _pick(WATERFALLS, r)
+			return _pick(CLIFFS, r)
 		WorldGenerator.Tile.TALL_GRASS:
 			return _pick(TALL_GRASS, r)
 		WorldGenerator.Tile.GRASS:

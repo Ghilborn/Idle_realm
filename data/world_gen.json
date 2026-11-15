@@ -5,7 +5,7 @@
 	"town_grassland_radius": 40,
 
 	"_quarries": "Open-pit quarries scattered at random in any biome: a dirt floor ringed with mineable rock. The world is split into square regions of 'region' tiles; each has 'chance' of holding one quarry.",
-	"quarries": { "region": 72, "chance": 0.3, "radius": [4, 7], "ring_rock": 0.7, "inner_rock": 0.1, "town_margin": 20 },
+	"quarries": { "region": 72, "chance": 0.0, "radius": [4, 7], "ring_rock": 0.7, "inner_rock": 0.1, "town_margin": 20 },
 
 	"height": { "frequency": 0.018, "octaves": 4 },
 	"forest": { "frequency": 0.035, "octaves": 3 },
@@ -18,6 +18,9 @@
 	"rare_threshold": 0.42,
 	"swamp_moisture": 0.28,
 	"hills_rugged": 0.22,
+	"_mountains": "Mountains: rock where rugged noise + detail noise x mountain_roughness > the biome's mountain_level (only hills and peaks have one). Their faces are mined. rock_threshold (loose boulders) is off everywhere: no rock piles.",
+	"mountain_roughness": 0.1,
+	"mountain_pass_width": 0.05,
 	"forest_moisture": -0.02,
 
 	"defaults": {
@@ -26,7 +29,7 @@
 		"forest_threshold": 0.15,
 		"tree_density_in_forest": 0.4,
 		"tree_density_outside": 0.012,
-		"rock_threshold": 0.7,
+		"rock_threshold": 9.0,
 		"tall_grass_threshold": 0.45
 	},
 	"biomes": {
@@ -45,7 +48,8 @@
 			"forest_threshold": 0.3,
 			"tree_density_in_forest": 0.3,
 			"tree_density_outside": 0.02,
-			"rock_threshold": 0.32,
+			"rock_threshold": 9.0,
+			"mountain_level": 0.4,
 			"tall_grass_threshold": 0.65
 		},
 		"swamp": {
@@ -55,7 +59,7 @@
 			"forest_threshold": 0.2,
 			"tree_density_in_forest": 0.22,
 			"tree_density_outside": 0.03,
-			"rock_threshold": 0.9,
+			"rock_threshold": 9.0,
 			"tall_grass_threshold": 0.15
 		},
 		"deadwood": {
@@ -65,7 +69,7 @@
 			"forest_threshold": -0.1,
 			"tree_density_in_forest": 0.3,
 			"tree_density_outside": 0.08,
-			"rock_threshold": 0.45,
+			"rock_threshold": 9.0,
 			"tall_grass_threshold": 0.9
 		},
 		"peaks": {
@@ -75,7 +79,8 @@
 			"forest_threshold": 0.45,
 			"tree_density_in_forest": 0.2,
 			"tree_density_outside": 0.01,
-			"rock_threshold": 0.05,
+			"rock_threshold": 9.0,
+			"mountain_level": 0.17,
 			"tall_grass_threshold": 0.95
 		}
 	}

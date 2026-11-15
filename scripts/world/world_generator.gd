@@ -30,6 +30,7 @@ class BiomeParams:
 	var tree_density_in_forest: float
 	var tree_density_outside: float
 	var rock_threshold: float
+	var mountain_level: float
 	var tall_grass_threshold: float
 
 	func _init(defaults: Dictionary, overrides: Dictionary) -> void:
@@ -42,6 +43,7 @@ class BiomeParams:
 		tree_density_in_forest = GameData.num(d, "tree_density_in_forest", 0.4)
 		tree_density_outside = GameData.num(d, "tree_density_outside", 0.012)
 		rock_threshold = GameData.num(d, "rock_threshold", 0.7)
+		mountain_level = GameData.num(d, "mountain_level", 9.0)
 		tall_grass_threshold = GameData.num(d, "tall_grass_threshold", 0.45)
 
 
@@ -66,6 +68,8 @@ var _rarity := FastNoiseLite.new()
 var _rare_threshold: float
 var _swamp_moisture: float
 var _hills_rugged: float
+var _mountain_rough := 0.1
+var _pass_width := 0.05
 var _forest_moisture: float
 var _params: Array[BiomeParams] = []
 
@@ -95,6 +99,8 @@ func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.42)
 	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.28)
 	_hills_rugged = GameData.num(cfg, "hills_rugged", 0.22)
+	_mountain_rough = GameData.num(cfg, "mountain_roughness", 0.1)
+	_pass_width = GameData.num(cfg, "mountain_pass_width", 0.05)
 	_forest_moisture = GameData.num(cfg, "forest_moisture", -0.02)
 
 	var qc: Dictionary = cfg.get("quarries", {})
@@ -271,6 +277,16 @@ func natural_tile(cell: Vector2i) -> int:
 		return Tile.WATER
 	if h < p.sand_level:
 		return Tile.SAND
+
+	# Mountains: solid ridges of rock where the land is most rugged (hills and peaks), with
+	# ragged edges. Their faces are where ore is dug; no loose boulders elsewhere.
+	if p.mountain_level < 9.0 and near_town <= 0.0:
+		var ridge := _rugged.get_noise_2d(x, y) + _detail.get_noise_2d(x, y) * _mountain_rough
+		# Winding passes cut through (where a smooth noise crosses zero), so ranges can be
+		# crossed and their insides reached.
+		var valley := absf(_forest.get_noise_2d(x * 1.7 + 911.0, y * 1.7 - 377.0))
+		if ridge > p.mountain_level and valley > _pass_width:
+			return Tile.ROCK
 
 	var f := _forest.get_noise_2d(x, y)
 	var density := p.tree_density_in_forest if f > p.forest_threshold else p.tree_density_outside

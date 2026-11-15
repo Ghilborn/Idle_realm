@@ -41,6 +41,8 @@ var _held_tool := ""
 ## away); see Ledger.
 var ledger: Dictionary = {}
 var away: Dictionary = {}  # while catching up live on time away: what happened (see OfflineProgress)
+var stall: Dictionary = {}  # the market stall (see Stall)
+var _stall_check := 60.0
 var bank := Inventory.new()
 var house: House = null  # built from a deed (milestone 10)
 var plot_cache: Dictionary = {}  # deed id -> Rect2i chosen for it
@@ -257,6 +259,10 @@ func step(delta: float) -> void:
 	if boss_pending():
 		return  # the world holds its breath until the player comes to watch (or time runs out)
 	clock += delta
+	_stall_check -= delta
+	if _stall_check <= 0.0:
+		_stall_check = 60.0
+		_stall_news(Stall.tick(self))
 	_rock_check -= delta
 	if _rock_check <= 0.0:
 		_rock_check = 15.0
@@ -368,6 +374,11 @@ func _travel() -> void:
 					and walk_to(hop, path_search_margin + 6):
 				_set_activity(_travel_text())
 				return
+	# Something big in the way (a mountain range, a lake): plot a rough route round it.
+	var way := GridPathfinder.coarse_waypoint(_world.generator, cell, dest, HOP_TILES)
+	if way != Vector2i(-99999, -99999) and way != cell and walk_to(way, path_search_margin + 8):
+		_set_activity(_travel_text())
+		return
 	var act := int(plan.get("act", -1))
 	if act == Brain.Act.BANK:
 		# The bank must be reached eventually: wander a little to get unstuck, then retry.
@@ -568,8 +579,6 @@ func _swing() -> void:
 		work_message.emit("%s %s." % ["Chopped" if kind == "lumberjacking" else "Mined", " and ".join(parts)])
 	skills.use(kind, _swing_time(act), _rng)
 	_stats_updated()
-	if kind == "mining" and not _world.resources.available(node, clock):
-		_world.remove_rock(node, clock)  # mined out: the rock is gone (until it regrows)
 	if bag.is_full() or not _world.resources.available(node, clock) or not has_tool(kind):
 		_work_left = 0.0  # stop this session; the brain decides what's next
 
@@ -590,6 +599,8 @@ func _on_work_finished() -> void:
 			say("town_visit")
 			_hear_rumour()
 			_stats_updated()
+		Brain.Act.CRAFT:
+			_craft_session(String(plan.get("station", "blacksmith")))
 		Brain.Act.TRADE:
 			_finish_stop()
 			return  # moves on to the next shop, or ends the run
@@ -755,6 +766,7 @@ func _travel_text() -> String:
 		Brain.Act.CHEST: return "Going for a chest…"
 		Brain.Act.TRADE: return "Off to the %s…" % _building_label(_next_stop())
 		Brain.Act.BUILD: return "Off to build a house…" if house == null else "Off to build the new house…"
+		Brain.Act.CRAFT: return "Off to the %s…" % _building_label(String(plan.get("station", "blacksmith")))
 		Brain.Act.HOME: return "Heading home…"
 	return "Walking…"
 
@@ -772,6 +784,7 @@ func _work_text() -> String:
 		Brain.Act.CHEST: return "Opening a chest…"
 		Brain.Act.BUILD: return "Building the %s…" % String(Housing.deed(String(plan.get("deed", ""))).get("name", "house")).to_lower()
 		Brain.Act.HOME: return "Home, sweet home…"
+		Brain.Act.CRAFT: return {"blacksmith": "Hammering at the anvil…", "carpenter": "Sawing and carving…", "tailor": "Stitching away…"}.get(String(plan.get("station", "")), "Crafting…")
 		Brain.Act.VISIT: return "Praying…" if String((plan.get("poi", {}) as Dictionary).get("type", "")) == "shrine" else "Looking around…"
 	return "Working…"
 
@@ -1368,6 +1381,44 @@ func _craft_at(station: String) -> void:
 		if Crafting.choose(self, station).is_empty():
 			break
 		Crafting.craft_one(self, station)
+	Stall.stock(self)
+
+
+## A crafting session (the Craft slider): materials from the bank or the shop, smelting
+## at the forge, a batch of pieces, then the good ones out on the market stall and the
+## rest sold to the merchant.
+func _craft_session(station: String) -> void:
+	var outer := ledger  # (time away keeps one ledger for the whole absence)
+	ledger = {}
+	Crafting.gather_materials(self, station)
+	if station == "blacksmith":
+		Crafting.smelt_all(self)
+	for _i in int(Crafting.data().get("max_crafts_per_session", 12)):
+		if Crafting.choose(self, station).is_empty():
+			break
+		Crafting.craft_one(self, station)
+	Stall.stock(self)
+	Economy.do_stop(self, station)  # sells Crude work and leftovers, mends tools
+	stats["craft_sessions"] = int(stats.get("craft_sessions", 0)) + 1
+	var summary := Ledger.describe(ledger)
+	Ledger.merge(outer, ledger)
+	ledger = outer
+	say("crafting", {"item": _building_label(station).to_lower(),
+		"summary": "; ".join(summary) if not summary.is_empty() else "nothing came of it"})
+	_stats_updated()
+
+
+## Log line for stall sales since the last check.
+func _stall_news(sold: Dictionary) -> void:
+	if sold.is_empty():
+		return
+	var parts: Array[String] = []
+	var total := 0
+	for item: String in sold:
+		parts.append(Ledger.count_text(int(sold[item][0]), item))
+		total += int(sold[item][1])
+	say("stall_sale", {"item": Ledger.join(parts), "value": total})
+	_stats_updated()
 
 
 # --- House (milestone 10) -----------------------------------------------------------

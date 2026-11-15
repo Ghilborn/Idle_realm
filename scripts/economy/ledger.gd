@@ -15,7 +15,7 @@ static func add(ledger: Dictionary, cat: String, item: String, n: int, gold: int
 			var by_verb: Dictionary = ledger.get_or_add("made", {})
 			var d: Dictionary = by_verb.get_or_add(verb if verb != "" else "made", {})
 			d[item] = int(d.get(item, 0)) + n
-		"sold", "bought", "repaired":
+		"sold", "bought", "repaired", "stall_sold":
 			var d: Dictionary = ledger.get_or_add(cat, {})
 			var a: Array = d.get(item, [0, 0])
 			d[item] = [int(a[0]) + n, int(a[1]) + gold]
@@ -101,6 +101,20 @@ static func describe(ledger: Dictionary) -> Array[String]:
 			parts.append(count_text(int(sold[item][0]), item))
 			total += int(sold[item][1])
 		out.append("sold %s for %d gold" % [join(parts), total])
+	var stocked: Dictionary = ledger.get("stocked", {})
+	if not stocked.is_empty():
+		out.append("set out " + join(_counts(stocked)) + " on your market stall")
+	var stall: Dictionary = ledger.get("stall_sold", {})
+	if not stall.is_empty():
+		var parts: Array[String] = []
+		var total := 0
+		for item: String in stall:
+			parts.append(count_text(int(stall[item][0]), item))
+			total += int(stall[item][1])
+		out.append("townsfolk bought %s from your stall for %d gold" % [join(parts), total])
+	var fetched: Dictionary = ledger.get("fetched", {})
+	if not fetched.is_empty():
+		out.append("fetched " + join(_counts(fetched)) + " from the bank")
 	var bought: Dictionary = ledger.get("bought", {})
 	for item: String in bought:
 		out.append("bought %s for %d gold" % [count_text(int(bought[item][0]), item), int(bought[item][1])])
@@ -123,3 +137,22 @@ static func describe(ledger: Dictionary) -> Array[String]:
 			parts.append("%d other kind%s of goods" % [rest, "" if rest == 1 else "s"])
 		out.append("banked " + join(parts))
 	return out
+
+
+## Adds everything in `from` to `into`.
+static func merge(into: Dictionary, from: Dictionary) -> void:
+	for cat: String in from:
+		var v: Variant = from[cat]
+		if v is int or v is float:
+			into[cat] = int(into.get(cat, 0)) + int(v)
+		elif cat == "made":
+			for verb: String in v:
+				for item: String in v[verb]:
+					add(into, "made", item, int(v[verb][item]), 0, verb)
+		else:
+			for item: String in v:
+				var e: Variant = v[item]
+				if e is Array:
+					add(into, cat, item, int(e[0]), int(e[1]))
+				else:
+					add(into, cat, item, int(e))

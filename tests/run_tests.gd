@@ -40,7 +40,7 @@ func _initialize() -> void:
 	_run("Impulsive heroes are less predictable than Methodical ones", _test_choice_randomness)
 	_run("long trips are walked in hops", _test_long_trip_hops)
 	_run("hero remembers resource spots they have seen", _test_memory)
-	_run("quarries appear; only mountain and quarry rock is mineable", _test_quarries_and_mineable_rock)
+	_run("mountains: solid ridges in hills and peaks, mined at their faces; no rock piles", _test_quarries_and_mineable_rock)
 	_run("gathering rolls: no rares unskilled, same ore odds everywhere", _test_gathering_rolls)
 	_run("skills rise by use, slow down, and never cap", _test_skills)
 	_run("rocks and trees run out and regrow", _test_resource_nodes)
@@ -68,6 +68,7 @@ func _initialize() -> void:
 	_run("saving: everything survives a save and load", _test_save_and_load)
 	_run("offline progress: half speed, normal skill pace, safe, summarised", _test_offline_progress)
 	_run("time away is played out for real: no phantom town runs, the hero really travels", _test_away_live)
+	_run("crafting as a job: quality, the market stall, gather or buy materials", _test_crafting_job)
 	_run("magic items: rare bonuses, named, the player decides", _test_magic_items)
 	_run("stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped", _test_stats)
 	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
@@ -76,7 +77,7 @@ func _initialize() -> void:
 	_run("ground kinds blend softly at their edges", _test_ground_blend)
 	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
 	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)
-	_run("work life: no gathering in town, rocks vanish, tools wear, ledger, carry on", _test_work_life)
+	_run("work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on", _test_work_life)
 	_run("every item has a picture", _test_item_icons)
 
 	print("")
@@ -114,11 +115,7 @@ func _spawn_hero(seed_value: int, start: Vector2i, priorities: Dictionary, trait
 		directions: Dictionary = {}, with_town: bool = false) -> Array:
 	var g := WorldGenerator.new(seed_value, _world_cfg, _town_cfg) if with_town else _gen(seed_value)
 	var world := _make_world(g)
-	var cell := start
-	for r in 30:
-		if g.is_walkable(cell):
-			break
-		cell = start + Vector2i(r, r % 3)
+	var cell := _open_cell(g, start)
 	var cfg := _hero_cfg.duplicate(true)
 	var pri: Dictionary = cfg.get("priorities", {}).duplicate()
 	pri.merge(priorities, true)
@@ -372,7 +369,7 @@ func _test_explore_directions() -> void:
 		_simulate(hero, 120.0)
 		var moved := Vector2(hero.cell - start)
 		var along := moved.dot((cases[dir] as Vector2).normalized())
-		_check(along > 30.0, "with %s at 100 the hero only went %.0f tiles that way in 2 minutes" % [dir.to_upper(), along])
+		_check(along > 30.0, "with %s at 100 the hero only went %.0f tiles that way in 2 minutes (%s -> %s, %s)" % [dir.to_upper(), along, start, hero.cell, hero.activity])
 		(h[0] as WorldMap).free()
 	# Opposite directions cancel out.
 	var h := Hero.new()
@@ -647,7 +644,7 @@ func _test_sliders_change_behaviour() -> void:
 	_check(float(es["work"]) < float(gs["work"]) * 0.3, "Explore 100 hero still worked %.0f s" % es["work"])
 	_check(e_explored > g_explored, "explorer revealed %d tiles vs gatherer %d" % [e_explored, g_explored])
 	# Mining share 100 -> mines, never chops.
-	var miner := _spawn_hero(808, Vector2i(150, -120), {"explore": 0, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
+	var miner := _spawn_hero(808, _find_quarry(_gen(808), Vector2i(150, -120), 250), {"explore": 0, "gather": 100, "mining": 100, "lumberjacking": 0}, [])  # by a mountain
 	var ms := _simulate(miner[1], 300.0)
 	(miner[0] as WorldMap).free()
 	_check(int(ms["plans"].get(Brain.Act.MINE, 0)) >= 2, "Mining 100 hero mined only %d times" % int(ms["plans"].get(Brain.Act.MINE, 0)))
@@ -745,52 +742,50 @@ func _test_memory() -> void:
 
 # --- Milestones 3b and 4: gathering, skills, log, story ---------------------------
 
-## Nearest quarry centre to `from` within `radius`, or (99999, 99999).
+## Nearest walkable cell beside mineable mountain rock to `from` within `radius`, or
+## (99999, 99999).
 func _find_quarry(g: WorldGenerator, from: Vector2i, radius: int) -> Vector2i:
 	var best := Vector2i(99999, 99999)
-	for y in range(from.y - radius, from.y + radius, 6):
-		for x in range(from.x - radius, from.x + radius, 6):
-			var q := g.quarry_at(Vector2i(x, y))
-			if not q.is_empty() and Vector2(q["center"] - from).length() < Vector2(best - from).length():
-				best = q["center"]
+	for y in range(from.y - radius, from.y + radius, 3):
+		for x in range(from.x - radius, from.x + radius, 3):
+			var c := Vector2i(x, y)
+			if not g.is_walkable(c) or Vector2(c - from).length() >= Vector2(best - from).length():
+				continue
+			for d in WorldMap.NEIGHBOURS:
+				if Gathering.kind_at(g, c + d) == "mining":
+					best = c
+					break
 	return best
 
 
 func _test_quarries_and_mineable_rock() -> void:
 	var g := WorldGenerator.new(77, _world_cfg, _town_cfg)
-	var quarries := {}
-	var mineable_outside := 0
-	var scenery_rocks := 0
+	var rock_cells := 0
+	var outside := 0
+	var lonely := 0
 	for y in range(-500, 500, 3):
 		for x in range(-500, 500, 3):
 			var c := Vector2i(x, y)
-			var q := g.quarry_at(c)
-			if not q.is_empty():
-				quarries[q["center"]] = true
-				_check(not g.town.clearing.has_point(c), "quarry cell %s inside the town" % c)
-			if g.tile_at(c) != WorldGenerator.Tile.ROCK:
+			_check(g.quarry_at(c).is_empty(), "no quarries any more")
+			if g.tile_at(c) != WorldGenerator.Tile.ROCK or Dungeons.is_dungeon(c):
 				continue
-			var kind := Gathering.kind_at(g, c)
+			rock_cells += 1
 			var biome: String = WorldGenerator.BIOME_KEYS[g.biome_at(c)]
-			if g.is_quarry(c) or biome in ["hills", "peaks"]:
-				_check(kind == "mining", "rock at %s (%s, quarry=%s) should be mineable" % [c, biome, g.is_quarry(c)])
-			else:
-				scenery_rocks += 1
-				if kind != "":
-					mineable_outside += 1
-	_check(quarries.size() >= 15, "only %d quarries in a 1000x1000 area" % quarries.size())
-	_check(scenery_rocks > 0 and mineable_outside == 0, "%d boulders outside mountains/quarries are mineable" % mineable_outside)
-	# A quarry has a walkable floor and rock on its rim.
-	var center: Vector2i = quarries.keys()[0]
-	var q2 := g.quarry_at(center)
-	_check(g.is_walkable(center), "quarry centre isn't walkable")
-	var rim_rocks := 0
-	for i in 32:
-		var a := TAU * i / 32.0
-		var c := center + Vector2i(roundi(cos(a) * (int(q2["radius"]) - 0.5)), roundi(sin(a) * (int(q2["radius"]) - 0.5)))
-		if g.tile_at(c) == WorldGenerator.Tile.ROCK:
-			rim_rocks += 1
-	_check(rim_rocks >= 8, "quarry rim has only %d rocks" % rim_rocks)
+			if not biome in ["hills", "peaks"]:
+				outside += 1
+				continue
+			_check(Gathering.kind_at(g, c) == "mining" or Gathering.in_settlement(g, c) or g.pois.poi_at(c).size() > 0, "mountain rock at %s should be mineable" % c)
+			var near := 0
+			for d in WorldMap.NEIGHBOURS:
+				if g.tile_at(c + d) == WorldGenerator.Tile.ROCK:
+					near += 1
+			if near <= 1:
+				lonely += 1
+	_check(rock_cells > 500, "only %d mountain cells sampled in a 1000x1000 area" % rock_cells)
+	_check(outside == 0, "%d rocks outside the hills and peaks (no rock piles wanted)" % outside)
+	_check(lonely < rock_cells * 0.1, "%d of %d rocks stand alone: mountains should be solid ridges" % [lonely, rock_cells])
+	var face := _find_quarry(g, Vector2i(160, 160), 200)
+	_check(face.x != 99999, "no mountain face to mine near the test area")
 
 
 func _test_gathering_rolls() -> void:
@@ -901,14 +896,14 @@ func _test_resource_nodes() -> void:
 func _test_gather_loop() -> void:
 	var g := _gen(4242)
 	var quarry := _find_quarry(g, Vector2i(160, 160), 140)
-	_check(quarry.x != 99999, "no quarry near the test area")
+	_check(quarry.x != 99999, "no mountain face near the test area")
 	var h := _spawn_hero(4242, quarry, {"explore": 10, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
 	var hero: Hero = h[1]
 	hero.bag.add("copper_ore", 54)  # start nearly full, so a bank trip has to happen
 	_simulate(hero, 1500.0)
 	var mined := int(hero.stats["ore_mined"])
 	var skill := hero.skills.value("mining")
-	_check(mined >= 3, "only %d ore mined in 25 minutes next to a quarry" % mined)
+	_check(mined >= 3, "only %d ore mined in 25 minutes next to a mountain" % mined)
 	_check(int(hero.stats["deposits"]) >= 1, "hero never emptied their bag at the bank")
 	_check(hero.bank.count() >= 54, "the starting ore never reached the bank")
 	_check(skill > 0.03 and skill < 2.0, "Mining reached %.2f in 25 minutes (want a fraction of a point)" % skill)
@@ -962,11 +957,7 @@ func _combat_world(seed_value: int, at: Vector2i, traits: Array, with_spawner: b
 	var g := WorldGenerator.new(seed_value, _world_cfg, _town_cfg)
 	var world := _make_world(g)
 	world.add_buildings(g.town)
-	var cell := at
-	for r in 30:
-		if g.is_walkable(cell):
-			break
-		cell = at + Vector2i(r, r % 3)
+	var cell := _open_cell(g, at)
 	var cfg := _hero_cfg.duplicate(true)
 	var hero := Hero.new()
 	world.add_child(hero)
@@ -2252,7 +2243,7 @@ func _test_work_life() -> void:
 			if g.town.contains(c) and Gathering.kind_at(g, c) != "":
 				town_nodes += 1
 	_check(town_nodes == 0, "%d gatherable cells inside the town" % town_nodes)
-	# A mined-out rock disappears, and comes back after it regrows.
+	# A mined-out mountain face stays put, gives nothing, and its ore comes back in time.
 	var quarry := _find_quarry(g, Vector2i(160, 160), 140)
 	var h := _spawn_hero(4242, quarry, {"explore": 0, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
 	var world: WorldMap = h[0]
@@ -2267,11 +2258,8 @@ func _test_work_life() -> void:
 	if rock.x != 99999:
 		while world.resources.take(rock, hero.clock, 2) > 0:
 			pass
-		world.remove_rock(rock, hero.clock)
-		_check(world.is_walkable(rock) and world.objects.get_cell_source_id(rock) == -1, "a mined-out rock should be gone")
-		_check(not world.resources.available(rock, hero.clock + 99999.0), "a removed rock shouldn't give ore")
-		world.restore_rocks(hero.clock + world.resources.regrow_seconds + 1.0)
-		_check(world.tile_cached(rock) == WorldGenerator.Tile.ROCK and world.resources.available(rock, hero.clock + world.resources.regrow_seconds + 2.0), "the rock should grow back")
+		_check(not world.is_walkable(rock) and not world.resources.available(rock, hero.clock), "a mined-out face stays rock and gives nothing")
+		_check(world.resources.available(rock, hero.clock + world.resources.regrow_seconds + 2.0), "the ore should come back")
 	# Tools wear out, break, and the Blacksmith mends them.
 	hero.bag.add("pickaxe")
 	hero.ledger = {}
@@ -2451,3 +2439,104 @@ func _test_away_live() -> void:
 	_check(int(s["town_runs"]) >= 1 and not hero.bag.is_full(), "a full bag should send the hero to town while away")
 	_check(Time.get_ticks_msec() - t0 < 60000, "catching up took %d ms" % (Time.get_ticks_msec() - t0))
 	world.free()
+
+
+func _test_crafting_job() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	# Quality by skill: all Crude when green, no Exceptional before 50, some after.
+	var seen := {10.0: {}, 35.0: {}, 90.0: {}}
+	for s: float in seen:
+		for i in 400:
+			seen[s][Crafting.roll_quality(s, rng)] = true
+	_check(seen[10.0].keys() == ["low"], "skill 10 should only make Crude work: %s" % [seen[10.0].keys()])
+	_check(seen[35.0].has("") and not seen[35.0].has("high"), "skill 35: standard but never Exceptional: %s" % [seen[35.0].keys()])
+	_check(seen[90.0].has("high"), "skill 90 should make Exceptional pieces")
+	# Value: crafted goods are worth more than their ingots; quality changes worth and name.
+	var std := Gear.make("dagger", "iron_ore")
+	var hi := Gear.make("dagger", "iron_ore", "high")
+	var lo := Gear.make("dagger", "iron_ore", "low")
+	var ingots := 3 * int(Inventory.item_def("iron_ingot")["value"])
+	_check(int(Inventory.item_def(std)["value"]) > ingots, "an iron dagger should be worth more than 3 ingots")
+	_check(int(Inventory.item_def(hi)["value"]) > int(Inventory.item_def(std)["value"]) and int(Inventory.item_def(lo)["value"]) < int(Inventory.item_def(std)["value"]), "quality should change value")
+	_check(Gear.name_of(hi) == "Exceptional Iron Dagger" and not Gear.is_magic(hi), "quality name: %s" % Gear.name_of(hi))
+	_check(Gear.weapon_damage(hi)[1] > Gear.weapon_damage(std)[1], "Exceptional should hit harder")
+
+	# A hero who only wants to craft, with gold and no pickaxe, buys ingots and forges.
+	var g := WorldGenerator.new(31, _world_cfg, _town_cfg)
+	var cw := _combat_world(31, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	for k: String in hero.priorities:
+		hero.priorities[k] = 0.0
+	hero.priorities["craft"] = 100.0
+	hero.bag.remove("pickaxe", 99)
+	hero.bank_gold = 2000
+	hero.skills.values["blacksmithing"] = 40.0
+	_check(Crafting.best_station(hero) == "blacksmith", "should find work at the forge (station %s)" % Crafting.best_station(hero))
+	var best := hero.brain.candidates()[0]
+	_check(int(best["act"]) == Brain.Act.CRAFT, "top choice should be crafting, not %s" % best.get("label", "?"))
+	for i in 6000:
+		hero.step(0.1)
+		if int(hero.stats.get("craft_sessions", 0)) >= 1:
+			break
+	_check(int(hero.stats.get("craft_sessions", 0)) >= 1 and int(hero.stats.get("items_crafted", 0)) >= 3, "no crafting session (%d made)" % int(hero.stats.get("items_crafted", 0)))
+	_check(Stall.count(hero) > 0 or int(hero.stall.get("sold", 0)) > 0, "standard work should go on the stall")
+	# Townsfolk buy from the stall over time; the takings go to the bank.
+	var gold := hero.bank_gold
+	var on_show := Stall.count(hero)
+	hero.clock += 6.0 * 3600.0
+	Stall.tick(hero)
+	_check(Stall.count(hero) < on_show and hero.bank_gold > gold, "stall should sell over hours (%d -> %d)" % [on_show, Stall.count(hero)])
+	world.free()
+
+	# A thrifty, hard-up miner digs their own ore for the forge instead of buying ingots.
+	cw = _combat_world(31, g.town.spawn_cell + Vector2i(60, 0), ["thrifty"], false)
+	world = cw[0]
+	hero = cw[1]
+	for k: String in hero.priorities:
+		hero.priorities[k] = 0.0
+	hero.priorities["craft"] = 100.0
+	hero.gold = 20
+	hero.bank_gold = 0
+	if not hero.has_tool("mining"):
+		hero.bag.add("pickaxe")
+	_check(Crafting.prefers_gathering(hero, "blacksmith"), "thrifty and poor: should gather")
+	var acts := hero.brain.candidates().map(func(c: Dictionary) -> int: return int(c["act"]))
+	_check(acts.has(Brain.Act.MINE) or acts.has(Brain.Act.SEARCH_ORE), "should want to mine for the forge: %s" % [acts])
+	# The same hero, rich and a Spendthrift, buys instead.
+	hero.personality = Personality.from_ids(["spendthrift"])
+	hero.bank_gold = 5000
+	_check(not Crafting.prefers_gathering(hero, "blacksmith"), "a rich spendthrift should buy ingots")
+	world.free()
+
+
+## A walkable cell near `start` with open ground around it (not a gap inside a
+## mountain), searching outward.
+func _open_cell(g: WorldGenerator, start: Vector2i) -> Vector2i:
+	for r in 60:
+		for c: Vector2i in [start + Vector2i(r, r % 3), start + Vector2i(-r, r % 2), start + Vector2i(r % 2, r), start + Vector2i(r % 3, -r)]:
+			if not g.is_walkable(c):
+				continue
+			var open := 0
+			for dy in range(-5, 6):
+				for dx in range(-5, 6):
+					if g.is_walkable(c + Vector2i(dx, dy)):
+						open += 1
+			if open >= 90 and _reach(g, c, 1500) >= 1500:
+				return c
+	return start
+
+
+## How many cells can be walked to from `c` (stopping once `cap` is reached).
+func _reach(g: WorldGenerator, c: Vector2i, cap: int) -> int:
+	var seen := {c: true}
+	var queue: Array[Vector2i] = [c]
+	while not queue.is_empty() and seen.size() < cap:
+		var at: Vector2i = queue.pop_back()
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n := at + d
+			if not seen.has(n) and g.is_walkable(n):
+				seen[n] = true
+				queue.append(n)
+	return seen.size()

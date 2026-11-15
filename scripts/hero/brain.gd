@@ -19,10 +19,10 @@ extends RefCounted
 ##   anim      animation to play while working
 
 enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT,
-	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME }
+	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home"]
+	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -328,9 +328,18 @@ func _add_dungeon_entries(out: Array[Dictionary]) -> void:
 		if dist > 160.0:
 			continue
 		var score := 0.15 * pow(p.bias("dungeon"), _k()) * (1.0 + p.k("reward_weight")) - _travel(dist)
+		var why: Array[String] = ["treasure below"]
+		# Miners like mines and caves: their walls are all ore-bearing rock.
+		var mineable := bool(((Dungeons.data()["types"] as Dictionary).get(d["type"], {}) as Dictionary).get("mineable", false))
+		if mineable and hero.has_tool("mining"):
+			var pr := hero.priorities
+			var mine_w := _weight(float(pr["gather"]) * float(pr["mining"]) / maxf(1.0, float(pr["mining"]) + float(pr["lumberjacking"])), p.bias("mining"))
+			if mine_w > 0.0:
+				score += mine_w * 0.5
+				why = ["rich seams of ore in the walls"]
 		if best.is_empty() or score > float(best["score"]):
 			best = _plan(Act.ENTER, first["up"], first["up"], score, String(d["name"]),
-				_why(["bias.dungeon", "reward_weight"], ["treasure below"]), 0.0, "")
+				_why(["bias.dungeon", "reward_weight"], why), 0.0, "")
 	if not best.is_empty():
 		out.append(best)
 
@@ -498,6 +507,16 @@ func candidates() -> Array[Dictionary]:
 	var gather_total := maxf(1.0, float(pr["mining"]) + float(pr["lumberjacking"]))
 	var mine_slider := float(pr["gather"]) * float(pr["mining"]) / gather_total
 	var chop_slider := float(pr["gather"]) * float(pr["lumberjacking"]) / gather_total
+	# A crafter (crafting their main job) short of materials who would rather, or must,
+	# gather them goes and digs ore /
+	# fells trees, for the forge and the workbench.
+	var craft_main := float(pr.get("craft", 0.0)) >= maxf(float(pr["explore"]), maxf(float(pr.get("combat", 0.0)), float(pr["gather"])))
+	if craft_main and Crafting.wants_to_craft(hero) and Crafting.best_station(hero) == "":
+		var craft_slider := float(pr.get("craft", 0.0)) * 0.8
+		if hero.has_tool("mining") and Crafting.prefers_gathering(hero, "blacksmith"):
+			mine_slider = maxf(mine_slider, craft_slider)
+		if hero.has_tool("lumberjacking") and Crafting.prefers_gathering(hero, "carpenter") and hero.skills.value("carpentry") > hero.skills.value("blacksmithing"):
+			chop_slider = maxf(chop_slider, craft_slider)
 
 	var explore_w := _weight(float(pr["explore"]), p.bias("explore"))
 	var explore := _explore_target()
@@ -514,6 +533,7 @@ func candidates() -> Array[Dictionary]:
 
 	_add_fights(out)
 	_add_visits(out)
+	_add_crafting(out)
 	if hero.in_dungeon():
 		_add_dungeon(out)
 	else:
@@ -924,3 +944,27 @@ func _tool_money_weight() -> float:
 	if Economy.tools_wanted(hero).is_empty() or Economy.can_buy_tool(hero):
 		return 0.0
 	return 0.6 * _weight(float(hero.priorities.get("gather", 0.0)), 1.0)
+
+
+# --- Crafting (the Craft slider) ------------------------------------------------------
+
+## A crafting session at a town workshop: forge, carve or sew a batch from what's in the
+## bag and the bank (or bought on the spot), then sell or set it out on the stall.
+func _add_crafting(out: Array[Dictionary]) -> void:
+	var w := _weight(float(hero.priorities.get("craft", 0.0)), hero.personality.bias("craft"))
+	if w <= 0.0 or hero.in_dungeon():
+		return
+	var station := Crafting.best_station(hero)
+	if station == "":
+		return
+	var town := hero.world().generator.town
+	var b := town.building_named(station)
+	if b.is_empty():
+		return
+	var spot: Vector2i = b.get("inside", b.get("door_front", town.spawn_cell))
+	var bname := String(b.get("name", station))
+	var reasons: Array[String] = ["%d units of material" % Crafting.material_units(hero, station)]
+	var p := _plan(Act.CRAFT, spot, spot, w * 0.9 - _travel(_distance(spot)), "Crafting at the %s" % bname,
+		_why(["bias.craft"], reasons), float(Crafting.data().get("session_seconds", 90.0)), "swing")
+	p["station"] = station
+	out.append(p)

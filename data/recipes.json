@@ -13,5 +13,13 @@
 		{ "output": "leather_armor", "skill": "tailoring", "station": "tailor", "family": "leather", "units": 8, "difficulty": 20, "seconds": 12 },
 		{ "output": "backpack", "skill": "tailoring", "station": "tailor", "family": "leather", "units": 10, "difficulty": 30, "seconds": 14, "special": "carry", "amount": 15 }
 	],
-	"max_crafts_per_visit": 6
+	"max_crafts_per_visit": 6,
+	"_comment_session": "Crafting as a job (Craft slider): a session at the workshop fetches materials from the bank (or buys enough for buy_crafts pieces), smelts ore, then makes up to max_crafts_per_session pieces. Crafted gear is worth its base value plus the materials (units x unit value x material_markup).",
+	"max_crafts_per_session": 12,
+	"buy_crafts": 4,
+	"_comment_gather": "Short of materials, a crafter gathers their own when gather_preference x (0.5 + gathering skill / 100) (x0.6 without the tool) beats how well they can afford to buy x their spend willingness.",
+	"gather_preference": 0.8,
+	"material_markup": 1.5,
+	"_comment_quality": "Quality of a crafted piece: below standard_from skill everything is Crude (worth 0.6x, 0.9x power); from exceptional_from, Exceptional pieces (1.8x value, 1.15x power) become possible, more likely with skill (up to exceptional_max); the chance of Crude falls to zero by crude_until.",
+	"quality": { "standard_from": 20, "exceptional_from": 50, "exceptional_span": 100, "exceptional_max": 0.5, "crude_until": 60 }
 }

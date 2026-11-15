@@ -197,7 +197,7 @@ func _ready() -> void:
 ##   --seed=12345          fixed world seed
 ##   --start-biome=swamp   start the hero in a walkable cell well inside that biome
 ##   --tab=character       open a HUD tab at start (for screenshots)
-##   --start=quarry        start the hero at the nearest quarry
+##   --start=mountain      start the hero at the nearest mountain face (also: quarry)
 ##   --start=blacksmith    ...or inside a town building (bank, healer, tailor...)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 ##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb
@@ -245,14 +245,26 @@ func _start_cell() -> Vector2i:
 	if generator.town.building_named(want).has("inside"):
 		print("Idle Realm: starting inside the %s" % want)
 		return generator.town.building_named(want)["inside"]
-	if want == "quarry":
-		for r in range(40, 600, 6):
-			for i in 48:
-				var c := Vector2i(roundi(cos(TAU * i / 48.0) * r), roundi(sin(TAU * i / 48.0) * r))
-				var q := generator.quarry_at(c)
-				if not q.is_empty():
-					print("Idle Realm: starting at the quarry at %s" % q["center"])
-					return q["center"]
+	if want == "quarry" or want == "mountain":
+		for r in range(40, 800, 4):
+			for i in 64:
+				var c := Vector2i(roundi(cos(TAU * i / 64.0) * r), roundi(sin(TAU * i / 64.0) * r))
+				if not generator.is_walkable(c):
+					continue
+				var face := false
+				for d in WorldMap.NEIGHBOURS:
+					if Gathering.kind_at(generator, c + d) == "mining":
+						face = true
+				if not face:
+					continue
+				var rock := 0  # a real range, not a stray outcrop
+				for dy in range(-10, 11, 2):
+					for dx in range(-10, 11, 2):
+						if generator.tile_at(c + Vector2i(dx, dy)) == WorldGenerator.Tile.ROCK:
+							rock += 1
+				if rock >= 45:
+					print("Idle Realm: starting at a mountain face at %s" % c)
+					return c
 	var biome_name := _user_arg("start-biome").to_lower()
 	var biome := WorldGenerator.BIOME_KEYS.find(biome_name)
 	if biome < 0:

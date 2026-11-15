@@ -435,6 +435,11 @@ func show_skills(skills: Skills) -> void:
 		var t := _label(String(s["text"]) if active else "Coming in a later update.", 15)
 		t.modulate = Color(1, 1, 1, 0.5)
 		col.add_child(t)
+		if s["id"] in ["blacksmithing", "carpentry", "tailoring"] and active:
+			var o := Crafting.quality_odds(v)
+			var q := _label("Work: Crude %d%% · Standard %d%% · Exceptional %d%%" % [roundi(o["low"] * 100.0), roundi(o["standard"] * 100.0), roundi(o["high"] * 100.0)], 15)
+			q.modulate = Color("e8d9a8")
+			col.add_child(q)
 		if not active:
 			col.modulate = Color(1, 1, 1, 0.45)
 		_skills_box.add_child(col)
@@ -648,6 +653,7 @@ func _item_facts(hero: Hero, id: String, worn: bool) -> Array[String]:
 ## toward the next deed.
 func show_home(hero: Hero) -> void:
 	_clear(_home_box)
+	_show_stall(hero)
 	var h := hero.house
 	if h == null:
 		_home_box.add_child(_label("No house yet", 28))
@@ -1235,3 +1241,23 @@ func _meter(title: String, col: Color) -> Array:
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(bar)
 	return [v, l, bar]
+
+
+## The market stall, at the top of the Home tab: what's on display and what it's earned.
+func _show_stall(hero: Hero) -> void:
+	var items := Stall.items(hero)
+	if items.is_empty() and int(hero.stall.get("sold", 0)) == 0:
+		return
+	_home_box.add_child(_label("Market stall", 26))
+	var sum := _label("%d of %d pieces on display · sold %d for %d gold so far" % [Stall.count(hero), Stall.CAPACITY,
+		int(hero.stall.get("sold", 0)), int(hero.stall.get("earned", 0))], 18)
+	sum.modulate = Color("f0d68a")
+	sum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_home_box.add_child(sum)
+	var ids := items.keys()
+	ids.sort()
+	for id: String in ids:
+		var row := _label("%d × %s — %d gold each" % [int(items[id]), Inventory.item_name(id), Stall.price(hero, id)], 18)
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_home_box.add_child(row)
+	_home_box.add_child(HSeparator.new())

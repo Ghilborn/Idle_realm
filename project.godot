@@ -30,3 +30,4 @@ pointing/emulate_touch_from_mouse=true
 renderer/rendering_method="mobile"
 environment/defaults/default_clear_color=Color(0.03, 0.04, 0.03, 1)
 textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=true

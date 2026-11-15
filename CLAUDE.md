@@ -54,3 +54,9 @@ C:\Godot\Godot_v4.7.2-stable_win64.exe --path A:\IdleRealm
 - The starting town (`scripts/world/town.gd`, tuned in `data/town.json`) overrides terrain inside its clearing. Buildings are code-drawn `Building` nodes.
 - To render screenshots at full 720×1280, temporarily create `override.cfg` setting `window/size/window_width_override=0` and `window_height_override=0`, run with `--resolution 720x1280 --write-movie <dir>\f.png --fixed-fps 30 --quit-after 200`, then delete `override.cfg`.
 - Every third-party asset must have a license that allows public release (prefer CC0) and be listed in `CREDITS.md`.
+
+## Android builds
+
+- `powershell -ExecutionPolicy Bypass -File tools\build_android.ps1` builds `build\IdleRealm.apk` (debug-signed, for testing). The export preset is "Android" in `export_presets.cfg` (no Gradle build).
+- Toolchain lives in `A:\Tools`: `jdk17`, `android-sdk` (build-tools 35.0.1, platform 35). Godot's editor settings point at both; Android export templates are installed for 4.7.2. Blender 5.3 is at `A:\Tools\blender\blender.exe`.
+- Android needs ETC2/ASTC texture import (on in project.godot). Keep `tests/`, `tools/` and `docs/` out of the export.

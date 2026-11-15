@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://77p5pldh128y"
-path="res://.godot/imported/terrain_test.png-5bd3818f425c52e123ef5495a2ddd6d5.ctex"
+uid="uid://csicvdv67bayc"
+path="res://.godot/imported/stone_warden.png-4b1d503ac687b18c4a26f5da783eca5f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/rendered/terrain_test.png"
-dest_files=["res://.godot/imported/terrain_test.png-5bd3818f425c52e123ef5495a2ddd6d5.ctex"]
+source_file="res://assets/rendered/characters/stone_warden.png"
+dest_files=["res://.godot/imported/stone_warden.png-4b1d503ac687b18c4a26f5da783eca5f.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

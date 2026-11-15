@@ -11,6 +11,7 @@ a head (male_head1 short hair, male_head2 bald and bearded, male_head3 hood) and
 weapon. Heads and weapons are rendered with the body as a holdout (it masks them where
 it is in front), so the game can simply stack body, head, weapon in that order.
 Monsters (goblin, skeleton, ...) are single sheets with their weapon included.
+Sheets carry no ground shadow; the game draws one (strip_shadows.py cleans old sheets).
 
 The figure is a jointed rig of simple shapes posed frame by frame from the animation
 functions below; the lighting and camera are the shared ones from common.py.
@@ -25,6 +26,7 @@ import numpy as np
 
 sys.path.append(os.path.dirname(__file__))
 import common as C  # noqa: E402
+
 
 FRAME = 128
 COLS = 32
@@ -668,10 +670,9 @@ def render_job(name, job, out_dir, work, rows):
     scene.render.use_persistent_data = True
     cam = C.camera(FRAME, FRAME, base_from_bottom=FRAME - ANCHOR_Y, ss=SS)
     C.lights()
-    bpy.data.lights["Sun"].angle = math.radians(18.0)  # softer shadow edges
-    if job["shadow"]:
-        sc = C.shadow_catcher(size=4.0)
-        sc["tag"] = "shadow"
+    bpy.data.lights["Sun"].angle = math.radians(18.0)  # softer self-shadows
+    # No ground shadow in the sheets: the game draws a soft oval under each character
+    # (baked shadows made the sheets several times larger).
     rig = build_job(job)
     yaws = row_yaws(cam)
     b = job["build"]
@@ -696,10 +697,6 @@ def render_job(name, job, out_dir, work, rows):
         sheet = C.load_rgba(out_path)
     for row, col, f in order:
         px = C.downsample(C.load_rgba(os.path.join(d, f"f_{f:04d}.png")), SS)
-        if job["shadow"]:
-            # Lighter shadows than a bare sun gives, so they don't read as holes in the ground.
-            shadow = (px[..., :3].max(axis=2) < 0.05) & (px[..., 3] < 0.95)
-            px[..., 3] = np.where(shadow, px[..., 3] * 0.55, px[..., 3])
         sheet[row * FRAME:(row + 1) * FRAME, col * FRAME:(col + 1) * FRAME] = px
     C.save_rgba(sheet, out_path)
     print(f"sheet {name} -> {out_path}", flush=True)

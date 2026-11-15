@@ -60,7 +60,7 @@ C:\Godot\Godot_v4.7.2-stable_win64.exe --path A:\IdleRealm
 
 - `powershell -ExecutionPolicy Bypass -File tools\build_android.ps1` builds `build\IdleRealm.apk` (debug-signed, for testing). The export preset is "Android" in `export_presets.cfg` (no Gradle build).
 - Toolchain lives in `A:\Tools`: `jdk17`, `android-sdk` (build-tools 35.0.1, platform 35). Godot's editor settings point at both; Android export templates are installed for 4.7.2. Blender 5.3 is at `A:\Tools\blender\blender.exe`.
-- Android needs ETC2/ASTC texture import (on in project.godot). Keep `tests/`, `tools/` and `docs/` out of the export.
+- Android needs ETC2/ASTC texture import (on in project.godot). Keep `tests/`, `tools/`, `docs/` and the old Flare hero sheets (`assets/third_party/flare_hero/`, replaced by our renders) out of the export.
 
 ## Art pipeline (Blender)
 

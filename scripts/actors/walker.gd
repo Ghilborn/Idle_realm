@@ -37,6 +37,12 @@ func setup_walker(world: WorldMap, start_cell: Vector2i, frames: SpriteFrames, r
 	# Put the feet on the node's position (the centre of the cell) for correct Y-sorting.
 	_sprite.offset = Vector2(HeroSprites.FRAME / 2.0, HeroSprites.FRAME / 2.0) - HeroSprites.ANCHOR
 	add_child(_sprite)
+	# A soft oval shadow under the feet (the sprite sheets carry none).
+	var shadow := Sprite2D.new()
+	shadow.texture = shadow_texture()
+	shadow.name = "Shadow"
+	add_child(shadow)
+	move_child(shadow, 0)  # under the sprite
 	cell = start_cell
 	position = _world.map_to_local(cell)
 
@@ -155,3 +161,21 @@ func _animate() -> void:
 		var frame := _sprite.frame if _sprite.animation.begins_with(anim.get_slice("_", 0)) else 0
 		_sprite.play(anim)
 		_sprite.frame = frame
+
+
+static var _shadow_tex: Texture2D
+
+## A soft dark oval (36x16), shared by every walker.
+static func shadow_texture() -> Texture2D:
+	if _shadow_tex == null:
+		var w := 36
+		var h := 16
+		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for y in h:
+			for x in w:
+				var dx := (x + 0.5 - w / 2.0) / (w / 2.0)
+				var dy := (y + 0.5 - h / 2.0) / (h / 2.0)
+				var d := sqrt(dx * dx + dy * dy)
+				img.set_pixel(x, y, Color(0.02, 0.03, 0.02, 0.42 * (1.0 - smoothstep(0.35, 1.0, d))))
+		_shadow_tex = ImageTexture.create_from_image(img)
+	return _shadow_tex

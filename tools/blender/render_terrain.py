@@ -146,7 +146,7 @@ GROUNDS = {
                  clumps=16.0, clump_strength=0.6, decal_share=0.35,
                  decal_colors=[(0.0, "#8c8476"), (0.5, "#6d675c"), (1.0, "#5d5850")], decal_density=0.1),
     "water": dict(colors=[(0.0, "#13283a"), (0.45, "#1c3a52"), (0.75, "#28506b"), (1.0, "#3a6c88")], scale=2.2,
-                  roughness=0.12, specular=0.6, bump=0.12),
+                  roughness=0.7, specular=0.08, bump=0.3),
 }
 
 

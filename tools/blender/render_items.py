@@ -322,6 +322,88 @@ def build_misc(item):
     return None
 
 
+
+
+# --- Fishing ---------------------------------------------------------------------------
+
+# (body ramp, length, height, thickness, fin colour, extras)
+FISH = {
+    "sardine": ([(0.0, "#3f5f7f"), (0.5, "#8fb0c8"), (1.0, "#dfeaf0")], 1.0, 0.16, 0.11, "#9ab4c4", ()),
+    "perch": ([(0.0, "#2f4a22"), (0.5, "#6f8a3a"), (1.0, "#c8c070")], 1.0, 0.25, 0.14, "#d9742a", ("stripes",)),
+    "trout": ([(0.0, "#4a4a2a"), (0.5, "#8a8a50"), (1.0, "#e0d4a0")], 1.2, 0.22, 0.14, "#b89a5a", ("spots",)),
+    "salmon": ([(0.0, "#8a5a5a"), (0.5, "#c88a82"), (1.0, "#f0cfc6")], 1.4, 0.26, 0.16, "#b86a62", ()),
+    "tuna": ([(0.0, "#16223f"), (0.5, "#3a5278"), (1.0, "#b8c8d8")], 1.5, 0.36, 0.22, "#2a3a5a", ("finlets",)),
+    "swordfish": ([(0.0, "#1f3050"), (0.5, "#4a6a90"), (1.0, "#c8d4e0")], 1.5, 0.3, 0.18, "#2a3a5a", ("bill",)),
+    "moonpike": ([(0.0, "#8aa0c8"), (0.5, "#d0e0f4"), (1.0, "#ffffff")], 1.6, 0.2, 0.13, "#7fb0ff", ("glow",)),
+}
+
+
+def build_fish(name):
+    ramp, length, height, thick, fin, extras = FISH[name]
+    skin = mat("skin_" + name, ramp, scale=18.0, bump=0.25, rough=0.35, spec=0.7)
+    fins = C.flat_material("fin_" + name, fin, 0.5)
+    L = length
+    parts = []
+    body = C.ico(0.5, (0, 0, 0), 3)
+    body.scale = (height * 2.0, thick * 2.0, L)
+    parts.append(C.assign(body, skin))
+    tail = C.cone(height * 1.5, 0.02, L * 0.3, (0, 0, -L * 0.62), verts=12, rotation=(0, 0, 0))
+    tail.scale = (1.0, 0.18, 1.0)
+    parts.append(C.assign(tail, fins))
+    dorsal = box((height * 0.55, 0.025, L * 0.28), (height * 0.95, 0, L * 0.05))
+    parts.append(C.assign(dorsal, fins))
+    belly = box((height * 0.4, 0.025, L * 0.16), (-height * 0.8, 0, -L * 0.12))
+    parts.append(C.assign(belly, fins))
+    eye_z = L * 0.34
+    parts.append(C.assign(C.ico(0.05, (height * 0.2, -thick * 0.95, eye_z), 2), C.flat_material("eyew", "#f4f4ee", 0.3)))
+    parts.append(C.assign(C.ico(0.028, (height * 0.2, -thick * 1.02, eye_z), 2), C.flat_material("eyep", "#101010", 0.2)))
+    if "stripes" in extras:
+        for i in range(4):
+            s = box((height * 1.9, 0.01, 0.05), (0, -thick * 0.96, L * (0.2 - i * 0.14)))
+            parts.append(C.assign(s, C.flat_material("stripe", "#1c2a14", 0.7)))
+    if "spots" in extras:
+        r = C.rng(5)
+        for i in range(9):
+            sp = C.ico(0.025, (r.uniform(-height * 0.5, height * 0.8), -thick * 0.97, r.uniform(-L * 0.3, L * 0.3)), 1)
+            parts.append(C.assign(sp, C.flat_material("spot", "#2a1c12", 0.8)))
+    if "finlets" in extras:
+        for i in range(4):
+            parts.append(C.assign(box((0.05, 0.02, 0.1), (height * 0.5, 0, -L * (0.3 + i * 0.05))), C.flat_material("finlet", "#e8c030", 0.5)))
+    if "bill" in extras:
+        bill = C.cone(0.04, 0.005, L * 0.55, (0, 0, L * 0.74), verts=8, rotation=(math.pi, 0, 0))
+        parts.append(C.assign(bill, C.flat_material("bill", "#7a8aa0", 0.3)))
+    if "glow" in extras:
+        halo = C.ico(0.52, (0, 0, 0), 2)
+        halo.scale = (height * 2.16, thick * 2.3, L * 1.08)
+        parts.append(C.assign(halo, C.flat_material("halo", "#bcd8ff", 0.9)))
+    return lay_flat(parts, length=L + 0.4)
+
+
+def build_pearl():
+    pearl = C.ico(0.4, (0, 0, 0), 4)
+    shine = C.ico(0.08, (-0.14, -0.3, 0.2), 2)
+    shell = C.ico(0.55, (0, 0, -0.45), 2)
+    shell.scale = (1.0, 1.0, 0.35)
+    return [C.assign(pearl, C.flat_material("pearl", "#14141c", 0.08)), C.assign(shine, C.flat_material("shine", "#ffffff", 0.2)),
+            C.assign(shell, mat("shell", [(0.0, "#6a5a6a"), (1.0, "#d8c8d8")], scale=12.0))]
+
+
+def build_rod():
+    bamboo = mat("bamboo", [(0.0, "#7a5a2a"), (0.5, "#b8924a"), (1.0, "#e0c070")], scale=14.0, bump=0.3)
+    cork = C.flat_material("cork", "#6a4a2a", 0.8)
+    metalm = mat("reel", METAL, scale=10.0, bump=0.1, rough=0.3, spec=0.9)
+    pole = C.cone(0.05, 0.012, 2.0, (0, 0, 0.1), verts=10)
+    parts = [C.assign(pole, bamboo)]
+    for k in range(5):
+        parts.append(C.assign(C.cylinder(0.055 - k * 0.006, 0.04, (0, 0, -0.6 + k * 0.45), verts=10), cork if k == 0 else bamboo))
+    parts.append(C.assign(C.cylinder(0.3, 0.5, (0, 0, -0.55), verts=10), cork) if False else C.assign(C.cylinder(0.065, 0.45, (0, 0, -0.78), verts=10), cork))
+    reel = C.cylinder(0.16, 0.12, (0.0, -0.1, -0.35), rotation=(math.pi / 2, 0, 0), verts=18)
+    parts.append(C.assign(reel, metalm))
+    line = C.cylinder(0.008, 0.9, (0.02, 0.0, 1.55), verts=4)
+    parts.append(C.assign(line, C.flat_material("line", "#e8e4d4", 0.6)))
+    return lay_flat(parts, length=2.3)
+
+
 def items():
     """(name, builder) for every icon."""
     out = []
@@ -339,6 +421,10 @@ def items():
         out.append((b, lambda b=b: build_accessory(b)))
     for m in ("bandage", "cloth", "leather", "deed", "gold"):
         out.append((m, lambda m=m: build_misc(m)))
+    for n in FISH:
+        out.append((n, lambda n=n: build_fish(n)))
+    out.append(("pearl", build_pearl))
+    out.append(("fishing_rod", build_rod))
     return out
 
 

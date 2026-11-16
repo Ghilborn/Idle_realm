@@ -239,14 +239,22 @@ func _base_tile(cell: Vector2i) -> int:
 				return Tile.TALL_GRASS
 			Town.Kind.FIELD:
 				return Tile.SAND
-		return Tile.GRASS
+		if roads.is_road(cell):
+			return Tile.ROAD  # a road crossing the open ground round the town
+		return _cleared_ground(cell, town.feather(cell))
+	if town.is_street(cell):
+		return Tile.ROAD  # a main road running on past the cleared land
 
 	var poi := pois.poi_at(cell)
 	if not poi.is_empty():
 		var placed := int((poi["cells"] as Dictionary).get(cell, -1))
 		if placed != -1:
 			return placed
-		if not bool(poi.get("anchored", false)):
+		if bool(poi.get("natural_edge", false)):
+			var vt: Town = poi["town"]
+			if vt.contains(cell):
+				return _cleared_ground(cell, vt.feather(cell))
+		elif not bool(poi.get("anchored", false)):
 			return Tile.GRASS
 		# (a cave or mine in a mountainside leaves the mountain as it is)
 
@@ -307,16 +315,26 @@ func cell_random(cell: Vector2i, salt: int) -> float:
 
 ## 1 within a ring of dry land around the home town, fading to 0 further out.
 func _town_dry_weight(cell: Vector2i) -> float:
-	var c := town.clearing.get_center()
-	var half := maxf(town.clearing.size.x, town.clearing.size.y) / 2.0
-	var d := Vector2(cell - c).length()
-	var inner := half + DRY_RING_FULL
-	var outer := inner + DRY_RING_FADE
-	if d <= inner:
+	var e := town.edge_distance(cell)  # inside the cleared land: positive
+	if e >= -DRY_RING_FULL:
 		return 1.0
-	if d >= outer:
+	if e <= -(DRY_RING_FULL + DRY_RING_FADE):
 		return 0.0
-	return smoothstep(outer, inner, d)
+	return smoothstep(-(DRY_RING_FULL + DRY_RING_FADE), -DRY_RING_FULL, e)
+
+
+
+## The ground of cleared land: plain grass well inside, and toward the edge the wild
+## creeping back in (trees thin out, then the lakes and shores of the area return).
+func _cleared_ground(cell: Vector2i, f: float) -> int:
+	if f >= 1.0:
+		return Tile.GRASS
+	var nat := natural_tile(cell)
+	if nat == Tile.TREE:
+		return nat if cell_random(cell, 41) > f else Tile.GRASS
+	if nat == Tile.WATER or nat == Tile.SAND:
+		return nat if f < 0.45 else Tile.GRASS
+	return nat
 
 
 ## A name for the home town (from the same name parts as villages, with a grander end).

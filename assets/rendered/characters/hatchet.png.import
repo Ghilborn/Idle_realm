@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/hatchet.png-9693343da76cc2f74df6f66a586c0cd2.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.58
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

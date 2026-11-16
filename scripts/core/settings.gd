@@ -16,7 +16,10 @@ static func _load() -> ConfigFile:
 
 
 static func get_value(key: String) -> Variant:
-	return _load().get_value("game", key, DEFAULTS.get(key))
+	var cfg := _load()
+	if not cfg.has_section_key("game", key):
+		return DEFAULTS.get(key)
+	return cfg.get_value("game", key)
 
 
 static func set_value(key: String, value: Variant) -> void:

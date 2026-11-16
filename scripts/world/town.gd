@@ -126,12 +126,16 @@ func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO,
 	bounds = Rect2i(Vector2i(-radius, -radius), Vector2i(radius * 2 + 1, radius * 2 + 1))
 	clearing = bounds.grow(margin)
 	var walled := bool(cfg.get("walls", false))
+	var wall_out := radius + 4
 	if walled:
-		_add_walls(radius + 4)
+		_add_walls(radius)
+		for r in _wall_shape:
+			wall_out = maxi(wall_out, ceili(r))
 	var farm: Dictionary = cfg.get("farmland", {})
 	if not farm.is_empty():
-		_add_farmland(farm, radius + (6 if walled else 0), margin, roles, names)
-	_add_fields(int(lay.get("fields", 6)), radius + (8 if walled else -4), margin)
+		_add_farmland(farm, wall_out + 2 if walled else radius, margin, roles, names)
+	_add_fields(int(lay.get("fields", 6)), wall_out + 4 if walled else radius - 4, margin)
+	_finish_outline(radius, margin)
 
 	# Guards start at the square's corners, not on the hero's spawn cell.
 	var corners: Array[Vector2i] = [plaza.position + Vector2i(2, 2), plaza.end - Vector2i(3, 3),
@@ -408,6 +412,7 @@ func _shuffle(arr: Array) -> void:
 func _shift(origin: Vector2i) -> void:
 	bounds.position += origin
 	clearing.position += origin
+	_shape_center += Vector2(origin)
 	plaza.position += origin
 	spawn_cell += origin
 	var moved: Dictionary = {}
@@ -442,13 +447,19 @@ func _shift(origin: Vector2i) -> void:
 
 ## True for any cell in the town or its surrounding clearing.
 func contains(cell: Vector2i) -> bool:
-	return clearing.has_point(cell)
+	return clearing.has_point(cell) and edge_distance(cell) >= 0.0
 
 
 func kind_at(cell: Vector2i) -> int:
-	if not clearing.has_point(cell):
+	if not contains(cell):
 		return Kind.NONE
 	return _kinds.get(cell, Kind.CLEARING)
+
+
+## A road cell of the town's own streets, even out past its cleared land (the main roads
+## run on to the exits).
+func is_street(cell: Vector2i) -> bool:
+	return int(_kinds.get(cell, Kind.NONE)) == Kind.ROAD
 
 
 func building_named(id: String) -> Dictionary:
@@ -613,25 +624,128 @@ func _solid_building(rect: Rect2i, spec: Dictionary, side: String) -> Dictionary
 	}
 
 
-# --- Town walls ----------------------------------------------------------------------
+# --- Natural outlines ---------------------------------------------------------------------
+# The wall and the cleared land round the town follow organic outlines (a radius for each
+# of BINS directions, smoothly lumpy) worked out from what the town really contains,
+# instead of squares.
 
-## A square stone wall `r` tiles out from the square, a tower every few tiles and at the
-## corners, and a gatehouse wherever a main road passes through.
-func _add_walls(r: int) -> void:
+const BINS := 120
+
+var _wall_shape := PackedFloat32Array()  # wall radius per direction (empty: no wall)
+var _shape := PackedFloat32Array()  # outline of the cleared land, per direction
+var _shape_center := Vector2.ZERO
+var _feather := 22.0  # tiles over which the cleared land fades into the wild
+
+
+static func _bin_of(v: Vector2) -> int:
+	return floori((atan2(v.y, v.x) + PI) / TAU * BINS) % BINS
+
+
+## A smooth lumpy ring value in 0..1 for a bin (three harmonics, random phases).
+func _lumps(phases: Array, b: int) -> float:
+	var a := TAU * (b + 0.5) / BINS
+	return clampf(0.5 + 0.5 * (0.55 * sin(2.0 * a + phases[0]) + 0.3 * sin(3.0 * a + phases[1]) + 0.2 * sin(5.0 * a + phases[2])), 0.0, 1.0)
+
+
+## Per direction: the furthest any of `kinds` reaches, widened and smoothed so it never
+## shrinks below what is really there.
+func _reach(kinds: Array, floor_r: float) -> PackedFloat32Array:
+	var need := PackedFloat32Array()
+	need.resize(BINS)
+	need.fill(floor_r)
+	for c: Vector2i in _kinds:
+		if kinds.has(int(_kinds[c])):
+			var v := Vector2(c)
+			var b := _bin_of(v)
+			need[b] = maxf(need[b], v.length() + 1.0)
+	for p in props:  # (decorations count too, but never the road gaps)
+		var v := Vector2(p["cell"] as Vector2i)
+		var b := _bin_of(v)
+		need[b] = maxf(need[b], v.length() + 1.0)
+	var wide := PackedFloat32Array()
+	wide.resize(BINS)
+	for b in BINS:
+		var m := 0.0
+		for k in range(-4, 5):
+			m = maxf(m, need[posmod(b + k, BINS)])
+		wide[b] = m
+	var out := PackedFloat32Array()
+	out.resize(BINS)
+	for b in BINS:
+		var sum := 0.0
+		for k in range(-2, 3):
+			sum += wide[posmod(b + k, BINS)]
+		out[b] = sum / 5.0
+	return out
+
+
+## Radius of an outline at a direction (linear between bins).
+func _radius_at(shape: PackedFloat32Array, v: Vector2) -> float:
+	var t := (atan2(v.y, v.x) + PI) / TAU * BINS - 0.5
+	var b0 := floori(t)
+	var f := t - b0
+	return lerpf(shape[posmod(b0, BINS)], shape[posmod(b0 + 1, BINS)], f)
+
+
+## How far inside the town's cleared land a cell is (negative: outside, by that many).
+func edge_distance(cell: Vector2i) -> float:
+	if _shape.is_empty():
+		return 1.0e6 if clearing.has_point(cell) else -1.0e6
+	var v := Vector2(cell) - _shape_center
+	return _radius_at(_shape, v) - v.length()
+
+
+## 0 outside, 1 well inside, between across the fringe where the cleared land fades into
+## the surrounding wild.
+func feather(cell: Vector2i) -> float:
+	return clampf(edge_distance(cell) / _feather, 0.0, 1.0)
+
+
+## The wall: follows a lumpy outline round the buildings, a tower every few tiles and
+## at the gates, and a gatehouse wherever a main road passes through.
+func _add_walls(radius: int) -> void:
+	var phases := [_rng.randf() * TAU, _rng.randf() * TAU, _rng.randf() * TAU]
+	var reach := _reach([Kind.BUILDING, Kind.FLOOR, Kind.GARDEN, Kind.PLAZA, Kind.PROP], float(radius))
+	_wall_shape = PackedFloat32Array()
+	_wall_shape.resize(BINS)
+	var lo := 1.0e9
+	var hi := 0.0
+	for b in BINS:
+		_wall_shape[b] = reach[b] + 3.0 + _lumps(phases, b) * 5.0
+		lo = minf(lo, _wall_shape[b])
+		hi = maxf(hi, _wall_shape[b])
+	# Walk the outline in small angle steps and join up the cells it passes through.
 	var ring: Array[Vector2i] = []
-	for i in range(-r, r + 1):
-		ring.append_array([Vector2i(i, -r), Vector2i(i, r)])
-		if i != -r and i != r:
-			ring.append_array([Vector2i(-r, i), Vector2i(r, i)])
-	var gate_set: Dictionary = {}
+	var steps := 1440
+	for i in steps:
+		var a := -PI + TAU * i / steps
+		var dir := Vector2(cos(a), sin(a))
+		var c := Vector2i((dir * _radius_at(_wall_shape, dir)).round())
+		if ring.is_empty() or c != ring[ring.size() - 1]:
+			if not ring.is_empty():
+				var prev: Vector2i = ring[ring.size() - 1]
+				if prev.x != c.x and prev.y != c.y:
+					ring.append(Vector2i(c.x, prev.y))  # keep it solid: no diagonal leaks
+			ring.append(c)
+	var closed: Array[Vector2i] = []
+	var seen: Dictionary = {}
 	for c in ring:
+		if not seen.has(c):
+			seen[c] = true
+			closed.append(c)
+	var gate_set: Dictionary = {}
+	for c in closed:
 		if int(_kinds.get(c, Kind.NONE)) == Kind.ROAD:
 			gate_set[c] = true
-	wall_rect = Rect2i(Vector2i(-r, -r), Vector2i(r * 2 + 1, r * 2 + 1))
+	wall_rect = Rect2i(Vector2i(-ceili(hi), -ceili(hi)), Vector2i(ceili(hi) * 2 + 1, ceili(hi) * 2 + 1))
 	for g: Vector2i in gate_set:
 		gates.append(g)
-	for c in ring:
-		var axis := "x" if absi(c.y) == r else "y"  # the direction the wall runs
+	var n := closed.size()
+	for i in n:
+		var c: Vector2i = closed[i]
+		var before: Vector2i = closed[posmod(i - 2, n)]
+		var after: Vector2i = closed[posmod(i + 2, n)]
+		var axis := "x" if absi(after.x - before.x) >= absi(after.y - before.y) else "y"  # the way the wall runs here
 		if gate_set.has(c):
 			props.append({"cell": c, "kind": "gate_" + axis})
 			continue
@@ -639,15 +753,39 @@ func _add_walls(r: int) -> void:
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			if gate_set.has(c + d):
 				next_to_gate = true
-		var corner := absi(c.x) == r and absi(c.y) == r
-		var along := c.x if axis == "x" else c.y
 		var kind := "wall_" + axis
-		if corner or next_to_gate:
+		if next_to_gate:
 			kind = "tower"
-		elif posmod(along, 10) == 0:
+		elif i % 11 == 0:
 			kind = "wall_tower"
 		_kinds[c] = Kind.PROP
 		props.append({"cell": c, "kind": kind})
+
+
+## Once everything is placed: the outline of the cleared land, enclosing all of it, with
+## a band of open commons beyond the wall and lumps so it never looks like a shape.
+func _finish_outline(radius: int, margin: int) -> void:
+	var phases := [_rng.randf() * TAU, _rng.randf() * TAU, _rng.randf() * TAU]
+	var kinds := [Kind.BUILDING, Kind.FLOOR, Kind.GARDEN, Kind.PLAZA, Kind.PROP, Kind.FIELD, Kind.PASTURE]
+	var reach := _reach(kinds, float(radius))
+	_shape = PackedFloat32Array()
+	_shape.resize(BINS)
+	var pad := 7.0 if not _wall_shape.is_empty() else 5.0
+	var lump := 7.0 if not _wall_shape.is_empty() else 3.0
+	_feather = 22.0 if not _wall_shape.is_empty() else 12.0
+	var lo := Vector2.ZERO
+	var hi := Vector2.ZERO
+	for b in BINS:
+		var r := reach[b] + pad
+		if not _wall_shape.is_empty():
+			r = maxf(r, _wall_shape[b] + 16.0)
+		_shape[b] = r + _lumps(phases, b) * lump + _feather  # everything lies in the fully cleared core; the fade is beyond it
+		var a := TAU * (b + 0.5) / BINS - PI
+		var p := Vector2(cos(a), sin(a)) * _shape[b]
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+	clearing = Rect2i(Vector2i(floori(lo.x) - 1, floori(lo.y) - 1), Vector2i(ceili(hi.x - lo.x) + 3, ceili(hi.y - lo.y) + 3))
+	_shape_center = Vector2.ZERO
 
 
 # --- Farmland --------------------------------------------------------------------------
@@ -737,10 +875,10 @@ func _pasture(rect: Rect2i, kind: String, count: int) -> void:
 
 ## True when `c` is strictly inside the town wall (always false for an unwalled place).
 func inside_walls(c: Vector2i) -> bool:
-	if gates.is_empty():
+	if gates.is_empty() or _wall_shape.is_empty():
 		return false
-	var inner := wall_rect.grow(-1)
-	return inner.has_point(c)
+	var v := Vector2(c) - _shape_center
+	return v.length() < _radius_at(_wall_shape, v) - 0.5
 
 
 ## Where to head first to get from `from` to `to` when the wall stands between them:

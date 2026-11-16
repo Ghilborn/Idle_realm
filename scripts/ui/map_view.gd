@@ -22,6 +22,12 @@ var _dirty: Dictionary = {}  # chunk -> true
 var _dragging := false
 ## Minimap mode: a small always-on corner map; no buttons, fixed zoom, tap opens the Map tab.
 var mini := false
+var _press_ms := 0
+var _selected := Vector2i(99999, 99999)  # the cell tapped on the Map tab
+var _info: Array[String] = []  # what to say about it
+var _press_pos := Vector2.ZERO
+var _press_time := 0
+var _moved := false
 signal tapped
 
 
@@ -153,6 +159,7 @@ func _draw() -> void:
 	if mini:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("8a7a52"), false, 2.0)
 		return
+	_draw_selection()
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(10, 26), "Underground" if underground else "N ↗", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.6))
 
@@ -191,22 +198,34 @@ func _zoom_by(f: float) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if mini:
-		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
-				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-			tapped.emit()
+		# A quick tap opens the Map tab; a longer hold is for dragging the minimap about (HoldDrag).
+		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			if (event as InputEventMouseButton).pressed:
+				_press_ms = Time.get_ticks_msec()
+			elif Time.get_ticks_msec() - _press_ms < 350:
+				tapped.emit()
 			accept_event()
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_press_pos = mb.position
+				_press_time = Time.get_ticks_msec()
+				_moved = false
+			elif not _moved and Time.get_ticks_msec() - _press_time < 600:
+				_select_at(mb.position)  # a tap, not a drag: say what is there
 			_dragging = mb.pressed
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom_by(1.2)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom_by(1.0 / 1.2)
 	elif event is InputEventMouseMotion and _dragging:
+		if (event as InputEventMouseMotion).position.distance_to(_press_pos) > 10.0:
+			_moved = true
 		_pan((event as InputEventMouseMotion).relative)
 	elif event is InputEventScreenDrag:
+		_moved = true
 		_pan((event as InputEventScreenDrag).relative)
 	elif event is InputEventMagnifyGesture:
 		_zoom_by((event as InputEventMagnifyGesture).factor)
@@ -248,3 +267,120 @@ func _icon(p: Vector2, kind: String, col: Color) -> void:
 			draw_circle(p, 4.0, Color("1a1410"))
 		_:
 			draw_circle(p, 5.0, col)
+
+
+# --- Tapping the map: what is there? -------------------------------------------------------
+
+## Screen position -> the map cell under it (the inverse of _to_screen).
+func _to_cell(p: Vector2) -> Vector2i:
+	var d := p - size / 2.0
+	var a := d.x / zoom  # x - y
+	var b := d.y / (zoom * 0.5)  # x + y
+	return Vector2i(floori(_center.x + (a + b) / 2.0), floori(_center.y + (b - a) / 2.0))
+
+
+## Selects a cell as if it had been tapped (also used by the developer demo).
+func select_cell(cell: Vector2i) -> void:
+	_selected = cell
+	_info = describe_cell(world, hero, cell)
+	queue_redraw()
+
+
+func _select_at(p: Vector2) -> void:
+	var cell := _to_cell(p)
+	if cell == _selected:
+		_selected = Vector2i(99999, 99999)  # tapping the same spot again closes the card
+		_info = []
+	else:
+		_selected = cell
+		_info = describe_cell(world, hero, cell)
+	queue_redraw()
+
+
+## Lines of text about a map cell: a title, then biome, danger, what can be gathered and
+## how far away it is. Unexplored land says so and reveals nothing else.
+static func describe_cell(world_map: WorldMap, the_hero: Hero, cell: Vector2i) -> Array[String]:
+	var gen := world_map.generator
+	var dist := roundi(Vector2(cell - the_hero.cell).length())  # 1 tile = 1 meter
+	var lines: Array[String] = []
+	if not world_map.exploration.is_explored(cell):
+		lines.append("Unexplored")
+		lines.append("You haven't been here yet.")
+		lines.append("%s m away" % _thousands(dist))
+		return lines
+	var tile := world_map.tile_cached(cell)
+	var biome := gen.biome_at(cell)
+	var zone := gen.mountains.zone(cell)
+	var place := ""
+	if gen.town.contains(cell):
+		place = "%s (town)" % gen.town.town_name
+	else:
+		var poi := gen.pois.poi_at(cell)
+		if not poi.is_empty():
+			place = "%s (%s)" % [poi.get("name", "?"), String(poi.get("label", poi.get("type", "place"))).to_lower()]
+	var title := ""
+	match tile:
+		WorldGenerator.Tile.WATER: title = "Water"
+		WorldGenerator.Tile.ROCK: title = "Mountain"
+		WorldGenerator.Tile.TREE: title = "Woodland"
+		WorldGenerator.Tile.SAND: title = "Shore"
+		WorldGenerator.Tile.ROAD: title = "Road"
+		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.FLOOR: title = "Buildings"
+		WorldGenerator.Tile.WALL: title = "Walls"
+		_: title = WorldGenerator.BIOME_NAMES[biome]
+	lines.append(place if place != "" else title)
+	var region := String(WorldGenerator.BIOME_NAMES[biome])
+	if zone >= 3:
+		region += " (the heart of a mountain)"
+	elif zone == 2:
+		region += " (mountain)"
+	elif zone == 1:
+		region += " (mountain foothills)"
+	if place != "":
+		lines.append("Terrain: %s" % title.to_lower())
+	lines.append("Biome: %s" % region)
+	var danger := clampi(gen.biome_danger(biome), 1, 5)
+	lines.append("Danger: %s%s" % ["●".repeat(danger), "○".repeat(5 - danger)])
+	match Gathering.kind_at(gen, cell, tile):
+		"mining": lines.append("Ore can be mined here")
+		"lumberjacking": lines.append("Trees to chop")
+		"fishing": lines.append("A fishing spot")
+	lines.append("%s m away" % _thousands(dist))
+	return lines
+
+
+static func _thousands(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	for i in s.length():
+		if i > 0 and (s.length() - i) % 3 == 0:
+			out += ","
+		out += s[i]
+	return out
+
+
+## The selection ring and the details card (Map tab only).
+func _draw_selection() -> void:
+	if _selected.x == 99999:
+		return
+	var p := _to_screen(Vector2(_selected) + Vector2(0.5, 0.5))
+	draw_arc(p, 11.0, 0.0, TAU, 32, Color(0, 0, 0, 0.8), 4.0)
+	draw_arc(p, 11.0, 0.0, TAU, 32, Color.WHITE, 2.0)
+	draw_line(p + Vector2(-17, 0), p + Vector2(-7, 0), Color.WHITE, 2.0)
+	draw_line(p + Vector2(7, 0), p + Vector2(17, 0), Color.WHITE, 2.0)
+	draw_line(p + Vector2(0, -17), p + Vector2(0, -7), Color.WHITE, 2.0)
+	draw_line(p + Vector2(0, 7), p + Vector2(0, 17), Color.WHITE, 2.0)
+	var font := ThemeDB.fallback_font
+	var w := minf(size.x - 290.0, 380.0)
+	var h := 22.0 + 30.0 * _info.size()
+	var box := Rect2(Vector2(10, size.y - h - 12), Vector2(w, h))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.08, 0.06, 0.94)
+	sb.border_color = Color("d9b44a")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	draw_style_box(sb, box)
+	for i in _info.size():
+		var big := i == 0
+		draw_string(font, box.position + Vector2(14, 28 + 30.0 * i), _info[i], HORIZONTAL_ALIGNMENT_LEFT, w - 24,
+			24 if big else 19, Color("f0d68a") if big else Color(1, 1, 1, 0.9))

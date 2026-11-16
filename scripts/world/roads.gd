@@ -184,7 +184,8 @@ func _draw_line(a: Vector2i, b: Vector2i, width: int) -> void:
 		for dy in width:
 			for dx in width:
 				var cell := c + Vector2i(dx, dy)
-				if gen.town.contains(cell) or not gen.pois.poi_at(cell).is_empty():
+				# (the town has its own streets; the open ground round it is for the road to cross)
+				if (gen.town.contains(cell) and gen.town.kind_at(cell) != Town.Kind.CLEARING) or not gen.pois.poi_at(cell).is_empty():
 					continue
 				var chunk := Vector2i(floori(float(cell.x) / CHUNK), floori(float(cell.y) / CHUNK))
 				if not _cells.has(chunk):

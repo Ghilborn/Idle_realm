@@ -30,6 +30,9 @@ var personality: Personality
 var memory := HeroMemory.new()
 var skills := Skills.new()
 var bag := Inventory.new(120.0)
+var _popup_pending: Dictionary = {}  # item id (or "gold") -> net change, waiting to pop up
+var _popup_timer := 0.0
+var _wealth_seen := -1
 ## Uses left on the gathering tool in use, by kind ("mining", "lumberjacking"); a
 ## missing entry means a fresh tool. See tool_uses_left().
 var tool_wear: Dictionary = {}
@@ -89,6 +92,8 @@ var _explore_seconds := 0.0
 var _next_explore_log := EXPLORE_LOG_EVERY
 var _last_lost_log := -1.0e9
 var lost_streak := 0  # trips in a row that found no way (the brain looks further afield: even back the way it came)
+var _fishing_line: FishingLine
+var _strike_left := 0.0  # seconds left of the strike pose after a bite
 var _last_biome := -1
 var _bag_full_logged := false
 
@@ -113,6 +118,7 @@ var _dungeon_since := 0.0
 
 
 func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed: int, forced: Personality = null) -> void:
+	bag.changed.connect(_on_bag_changed)
 	_rng.seed = rng_seed
 	personality = forced if forced != null else Personality.roll(_rng)
 	brain = Brain.new(self)
@@ -259,6 +265,11 @@ func set_priority(key: String, value: float) -> void:
 func step(delta: float) -> void:
 	if boss_pending():
 		return  # the world holds its breath until the player comes to watch (or time runs out)
+	_popups_step(delta)
+	if _strike_left > 0.0:
+		_strike_left -= delta
+		if _strike_left <= 0.0:
+			_work_anim = "stance"
 	clock += delta
 	_stall_check -= delta
 	if _stall_check <= 0.0:
@@ -326,6 +337,7 @@ func _decide() -> void:
 
 func _start(p: Dictionary) -> void:
 	plan = p
+	_drop_line()
 	_reeval_left = REEVAL_SECONDS
 	var act: int = plan["act"]
 	if act == Brain.Act.EXPLORE or act == Brain.Act.SEARCH_ORE or act == Brain.Act.SEARCH_TREES:
@@ -499,12 +511,17 @@ func _begin_work() -> void:
 			memory.deplete(plan["node"], clock, _world.resources.regrow_in(plan["node"], clock))
 			_finish_plan()
 			return
-		_hold_tool({"mining": "pickaxe", "lumberjacking": "hatchet"}.get(gk, ""))  # the right tool in hand
+		_hold_tool({"mining": "pickaxe", "lumberjacking": "hatchet", "fishing": "fishing_rod"}.get(gk, ""))  # the right tool in hand
 		plan["units_at_start"] = _world.resources.units_left(plan["node"], clock)
 		_session.clear()
 		_session_swings = 0
 		_swing_left = _swing_time(act)
-		work(float(Gathering.data().get("session_cap_seconds", 45)), "swing", plan["node"])
+		work(float(Gathering.data().get("session_cap_seconds", 45)), "stance" if gk == "fishing" else "swing", plan["node"])
+		if gk == "fishing":
+			_drop_line()
+			_fishing_line = FishingLine.new()
+			add_child(_fishing_line)
+			_fishing_line.setup(_world.map_to_local(plan["node"]) - _world.map_to_local(cell))
 		_set_activity(_work_text())
 		work_message.emit({"mining": "You start digging at the rock.", "lumberjacking": "You start chopping the tree.", "fishing": "You cast your line into the water."}[gk])
 	elif act == Brain.Act.TRADE:
@@ -560,6 +577,7 @@ func _swing() -> void:
 	if _rng.randf() >= Gathering.find_chance(kind, skills.value(kind)):
 		skills.use(kind, _swing_time(act), _rng)
 		_stats_updated()
+		_line_bite(false)
 		work_message.emit({"lumberjacking": "You fail to chop any useful wood.", "mining": "You dig for a while but find no usable ore.", "fishing": "Nothing bites."}[kind])
 		if not has_tool(kind):
 			_work_left = 0.0  # the tool just broke
@@ -583,6 +601,7 @@ func _swing() -> void:
 		if result["rare"]:
 			stats["rare_finds"] += 1
 			say("rare_find", {"item": Inventory.item_name(result["id"])})
+	_line_bite(not found.is_empty())
 	var parts: Array[String] = []
 	for id: String in found:
 		parts.append("%d %s" % [int(found[id]), Inventory.item_name(id)])
@@ -671,6 +690,7 @@ func _log_session(act: int) -> void:
 
 func _finish_plan() -> void:
 	plan = {}
+	_drop_line()
 	_hold_tool("")  # tool away, weapon back in hand
 	rest(_rng.randf_range(rest_time_min, rest_time_max))
 
@@ -1712,3 +1732,70 @@ func portrait_texture() -> Texture2D:
 	if _sprite == null or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation("stance_s"):
 		return null
 	return _sprite.sprite_frames.get_frame_texture("stance_s", 0)
+
+
+# --- Fishing line -----------------------------------------------------------------------
+
+func _drop_line() -> void:
+	if _fishing_line != null and is_instance_valid(_fishing_line):
+		_fishing_line.queue_free()
+	_fishing_line = null
+	_strike_left = 0.0
+
+
+## A bite or catch at the end of a swing: the bobber dips and the hero strikes.
+func _line_bite(caught: bool) -> void:
+	if _fishing_line == null or not is_instance_valid(_fishing_line):
+		return
+	_fishing_line.bite(caught)
+	if caught:
+		_work_anim = "cast"  # the strike: a quick flick of the rod
+		_strike_left = 0.6
+
+
+# --- Item popups --------------------------------------------------------------------------
+
+## Items coming into or leaving the bag are collected here and shown a few at a time
+## as small floating pictures above the hero's head (see ItemPopup).
+func _on_bag_changed(id: String, delta: int) -> void:
+	if ItemPopup.enabled:
+		_popup_pending[id] = int(_popup_pending.get(id, 0)) + delta
+
+
+func _popups_step(delta: float) -> void:
+	if not ItemPopup.enabled:
+		return
+	if clock < 1.0 or FloatingText.muted:  # (loading a game, or catching up on time away)
+		_popup_pending.clear()
+		_wealth_seen = gold + bank_gold
+		return
+	var wealth := gold + bank_gold  # moving coins to the bank isn't spending them
+	if _wealth_seen < 0:
+		_wealth_seen = wealth
+	elif wealth != _wealth_seen:
+		_popup_pending["gold"] = int(_popup_pending.get("gold", 0)) + wealth - _wealth_seen
+		_wealth_seen = wealth
+	_popup_timer -= delta
+	if _popup_timer > 0.0 or _popup_pending.is_empty():
+		return
+	_popup_timer = 0.5
+	var ids: Array = _popup_pending.keys()
+	ids.sort_custom(func(a: String, b: String) -> bool: return absi(int(_popup_pending[a])) > absi(int(_popup_pending[b])))
+	var shown: Array = []
+	for id: String in ids:
+		var d := int(_popup_pending[id])
+		_popup_pending.erase(id)
+		if d == 0:
+			continue
+		shown.append([id, d])
+		if shown.size() >= 3:
+			break
+	if _popup_pending.size() > 10:  # a flood (a bank run): keep the biggest few
+		var keep: Dictionary = {}
+		for id: String in ids.slice(0, 10):
+			if _popup_pending.has(id):
+				keep[id] = _popup_pending[id]
+		_popup_pending = keep
+	for i in shown.size():
+		ItemPopup.spawn(get_parent(), position + Vector2((i - (shown.size() - 1) / 2.0) * 52.0, -HeroSprites.ANCHOR.y - 4.0),
+			String(shown[i][0]), int(shown[i][1]))

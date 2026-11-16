@@ -4,6 +4,9 @@ extends RefCounted
 ## (name, weight, value) come from data/resources.json.
 
 var items: Dictionary = {}  # id -> count
+
+## Emitted when items go in (delta > 0) or out (delta < 0).
+signal changed(id: String, delta: int)
 var capacity := INF
 
 static var _defs: Dictionary = {}
@@ -54,6 +57,8 @@ func _init(cap: float = INF) -> void:
 
 func add(id: String, count: int = 1) -> void:
 	items[id] = int(items.get(id, 0)) + count
+	if count != 0:
+		changed.emit(id, count)
 
 
 ## Removes up to `n` of an item; returns how many were removed.
@@ -64,6 +69,8 @@ func remove(id: String, n: int = 1) -> int:
 		items.erase(id)
 	else:
 		items[id] = have - taken
+	if taken > 0:
+		changed.emit(id, -taken)
 	return taken
 
 

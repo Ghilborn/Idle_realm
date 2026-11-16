@@ -394,9 +394,12 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 	p["npc_specs"] = town.npc_specs
 	p["props"].append_array(town.props)
 	p["safe"] = true
+	p["natural_edge"] = true  # the cleared land is an organic shape that fades into the wild
 	for y in range(town.clearing.position.y, town.clearing.end.y):
 		for x in range(town.clearing.position.x, town.clearing.end.x):
 			var cell := Vector2i(x, y)
+			if not town.contains(cell):
+				continue
 			match town.kind_at(cell):
 				Town.Kind.ROAD, Town.Kind.PLAZA:
 					_put(p, cell, WorldGenerator.Tile.ROAD)
@@ -409,7 +412,7 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 				Town.Kind.FIELD:
 					_put(p, cell, WorldGenerator.Tile.SAND)
 				_:
-					_put(p, cell, WorldGenerator.Tile.GRASS)
+					pass  # plain ground: drawn by the generator, fading out at the edge
 
 
 ## Open ground at the foot of a mountain's cliffs in a region (where a cave or mine can

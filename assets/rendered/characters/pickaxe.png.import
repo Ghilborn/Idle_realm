@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/pickaxe.png-44a9b83a9ae5e9c9f222cf7c52a43aff.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.58
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

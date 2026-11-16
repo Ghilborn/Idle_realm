@@ -102,6 +102,7 @@ func _ready() -> void:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.set_priorities(hero.priorities, hero.direction_priorities)
+	hud.minimap.setup(world, hero)
 	hud.show_character(hero.hero_name, hero.personality.traits)
 	hud.map_view.setup(world, hero)
 	print("Idle Realm: hero %s — %s" % [hero.hero_name, ", ".join(hero.personality.traits.map(func(t: Dictionary) -> String: return "%s (%s)" % [t["name"], t["intensity"]]))])
@@ -143,6 +144,24 @@ func _ready() -> void:
 		call_deferred("_demo_boss")
 	elif _user_arg("demo") == "retreat":
 		call_deferred("_demo_retreat")
+	elif _user_arg("demo") == "maptap":
+		# The Map tab with a spot selected (for screenshots).
+		hud.open_tab("Map")
+		get_tree().create_timer(0.5).timeout.connect(func() -> void: hud.map_view.select_cell(hero.cell + Vector2i(14, -9)))
+	elif _user_arg("demo") == "popups":
+		# A few things coming and going, to see the popups above the hero.
+		get_tree().create_timer(2.0).timeout.connect(func() -> void:
+			hero.bag.add("salmon", 2)
+			hero.bag.remove("bandage", 3)
+			hero.gold += 25
+			hero.bag.add("tuna"))
+	elif _user_arg("demo") == "fishing":
+		# A fishing rod and nothing but fishing to do (for screenshots).
+		hero.bag.add("fishing_rod")
+		for k: String in hero.priorities:
+			hero.priorities[k] = 0.0
+		hero.priorities["gather"] = 100.0
+		hero.priorities["fishing"] = 100.0
 	if _user_arg("house") != "":
 		_demo_house(_user_arg("house"))
 	get_viewport().size_changed.connect(_frame_camera)
@@ -166,7 +185,13 @@ func _ready() -> void:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 
 	world.update_around(hero.cell)
-	world.reveal_rect(generator.town.clearing)
+	var town_cells: Array[Vector2i] = []
+	for cy in range(generator.town.clearing.position.y, generator.town.clearing.end.y):
+		for cx in range(generator.town.clearing.position.x, generator.town.clearing.end.x):
+			if generator.town.contains(Vector2i(cx, cy)):
+				world.exploration.reveal(Vector2i(cx, cy), 0)
+				town_cells.append(Vector2i(cx, cy))
+	world.cells_revealed.emit(town_cells)  # the minimap and the Map tab show the town from the start
 	if not _start_poi.is_empty():
 		world.update_around(hero.cell)
 		world.reveal_rect(_start_poi["rect"])  # dev option: show the whole location
@@ -199,7 +224,7 @@ func _ready() -> void:
 ##   --start-biome=swamp   start the hero in a walkable cell well inside that biome
 ##   --tab=character       open a HUD tab at start (for screenshots)
 ##   --start=mountain      start the hero at the nearest mountain face (also: quarry)
-##   --start=shore         start the hero at the nearest lake shore
+##   --start=shore         start the hero at the nearest lake shore (with --demo=fishing: fishing there)
 ##   --zoom=0.4            camera zoom (overview screenshots)
 ##   --start=blacksmith    ...or inside a town building (bank, healer, tailor...)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village

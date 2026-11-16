@@ -58,6 +58,7 @@ var _skills_box: VBoxContainer
 var _bag_box: VBoxContainer
 var _home_box: VBoxContainer
 var map_view: MapView
+var minimap: MapView
 var _status_box: VBoxContainer
 var _hp_name: Label
 var _now_box: VBoxContainer
@@ -120,13 +121,40 @@ func _ready() -> void:
 	gump.offset_right = 0
 	gump.offset_top = -86
 	gump.offset_bottom = -8
-	gump.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gump.mouse_filter = Control.MOUSE_FILTER_IGNORE  # (HoldDrag listens for holds itself)
 	root.add_child(gump)
+
+	# --- Minimap: a round window, lower-right of the world view (tap it for the Map tab) ---
+	var mini_holder := Control.new()
+	mini_holder.anchor_left = 1.0
+	mini_holder.anchor_right = 1.0
+	mini_holder.anchor_top = WORLD_VIEW_FRACTION
+	mini_holder.anchor_bottom = WORLD_VIEW_FRACTION
+	mini_holder.offset_left = -176
+	mini_holder.offset_right = -12
+	mini_holder.offset_top = -176
+	mini_holder.offset_bottom = -12
+	mini_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var disc := RoundFrame.new()
+	disc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	minimap = MapView.new()
+	minimap.mini = true
+	minimap.set_anchors_preset(Control.PRESET_FULL_RECT)
+	minimap.tapped.connect(func() -> void: open_tab("Map"))
+	disc.add_child(minimap)
+	mini_holder.add_child(disc)
+	var ring := RoundRing.new()
+	ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mini_holder.add_child(ring)
+	root.add_child(mini_holder)
+	# Both can be moved: hold, then drag; the place is remembered.
+	HoldDrag.attach(mini_holder, "minimap")
+	HoldDrag.attach(gump, "status")
 
 	# --- System messages (lower-left of the world view) ---------------------
 	_messages = VBoxContainer.new()
 	_messages.anchor_left = 0.2
-	_messages.anchor_right = 1.0
+	_messages.anchor_right = 0.74  # leaves room for the round minimap
 	_messages.anchor_top = WORLD_VIEW_FRACTION
 	_messages.anchor_bottom = WORLD_VIEW_FRACTION
 	_messages.offset_left = 18

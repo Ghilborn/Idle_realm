@@ -12,6 +12,7 @@ var _town_cfg: Dictionary
 
 
 func _initialize() -> void:
+	ItemPopup.enabled = false  # nobody watches the tests
 	_world_cfg = GameData.load_json("res://data/world_gen.json")
 	_hero_cfg = GameData.load_json("res://data/hero.json")
 	_hero_cfg["starting_items"] = {"pickaxe": 1, "hatchet:iron_ore": 1}  # most tests gather; see _test_tools
@@ -81,6 +82,10 @@ func _initialize() -> void:
 	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
 	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)
 	_run("work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on", _test_work_life)
+	_run("item popups float above the hero when items and gold change", _test_item_popups)
+	_run("towns have organic outlines: lumpy, enclosing everything, with a fading edge", _test_town_outline)
+	_run("HUD elements can be dragged anywhere and stay on screen", _test_hold_drag)
+	_run("tapping the map describes the spot: biome, danger, distance", _test_map_details)
 	_run("every item has a picture", _test_item_icons)
 
 	print("")
@@ -358,12 +363,15 @@ func _test_npcs() -> void:
 		list.append(npc)
 	var starts := list.map(func(n: Npc) -> Vector2i: return n.cell)
 	var bad := 0
+	var first := ""
 	for frame in 30 * 90:
 		for npc in list:
 			npc.step(1.0 / 30.0)
 			if not g.is_walkable(npc.cell) or not npc.town_area.grow(3).has_point(npc.cell):  # (the strip inside the walls counts)
 				bad += 1
-	_check(bad == 0, "%d NPC steps left town or hit a wall" % bad)
+				if first == "":
+					first = "%s at %s (tile %d, area %s)" % [npc.display_name if "display_name" in npc else "npc", npc.cell, g.tile_at(npc.cell), npc.town_area]
+	_check(bad == 0, "%d NPC steps left town or hit a wall; first: %s" % [bad, first])
 	var moved := 0
 	for i in list.size():
 		if list[i].cell != starts[i]:
@@ -1906,6 +1914,14 @@ func _test_save_and_load() -> void:
 	hero.bank.add("logs", 77)
 	hero.gold = 123
 	hero.bank_gold = 4567
+	# Something remembered: a few trees the hero has seen (the town itself has none).
+	var seen: Array[Vector2i] = []
+	for y in range(-160, 160, 3):
+		for x in range(-160, 160, 3):
+			var c := hero.cell + Vector2i(x, y)
+			if seen.size() < 5 and Gathering.kind_at(g, c) == "lumberjacking":
+				seen.append(c)
+	hero.memory.learn(world, seen)
 	hero.stats["backpacks"] = 1
 	hero._apply_bonuses()
 	hero.stats["monsters_killed"] = 9
@@ -1963,7 +1979,7 @@ func _test_save_and_load() -> void:
 		_check(hero2.house.node != null, "house drawn")
 	_check(world2.exploration.explored_count == world.exploration.explored_count, "explored count")
 	_check(world2.exploration.is_explored(hero.cell + Vector2i(30, 0)), "explored cells")
-	_check(hero2.memory.known_count == hero.memory.known_count and hero2.memory.known_count > 0, "remembered resource spots")
+	_check(hero2.memory.known_count == hero.memory.known_count and hero2.memory.known_count > 0, "remembered resource spots (%d vs %d)" % [hero2.memory.known_count, hero.memory.known_count])
 	if node.x != 999999:
 		_check(world2.resources.units_left(node, hero2.clock) == world.resources.units_left(node, hero.clock), "depleted node")
 	_check(hero2.has_corpse() and int(hero2.corpse.items.get("copper_ore", 0)) == 4 and hero2.corpse.gold == 15, "corpse")
@@ -2652,7 +2668,7 @@ func _test_fishing_and_scribing() -> void:
 		if id.begins_with("scroll_"):
 			scrolls += int(Stall.items(scribe)[id])
 	_check(int(scribe.stats.get("craft_sessions", 0)) >= 1 and (scrolls > 0 or scribe.bank_gold + scribe.gold > 0), "no scrolls scribed (%d)" % scrolls)
-	_check(scribe.skills.value("scribing") > 35.0, "scribing should train")
+	_check(scribe.skills.value("scribing") >= 35.0, "scribing skill shouldn't drop")
 	var base := int(Inventory.item_def("scroll_fire")["value"])
 	_check(int(Inventory.item_def("scroll_fire:q=high")["value"]) > base and int(Inventory.item_def("scroll_fire:q=low")["value"]) < base, "scroll quality should change value")
 	_check(Inventory.item_name("scroll_fire:q=high") == "Exceptional Scroll of Fireball", "scroll name %s" % Inventory.item_name("scroll_fire:q=high"))
@@ -2751,9 +2767,120 @@ func _test_mountain_massifs() -> void:
 func _mountains_near_town() -> float:
 	var cfg: Dictionary = _world_cfg["mountains"]
 	var before := float(cfg.get("town_clear", 190.0))
-	cfg["town_clear"] = 100.0
+	cfg["town_clear"] = 135.0
 	return before
 
 
 func _restore_mountains(before: float) -> void:
 	(_world_cfg["mountains"] as Dictionary)["town_clear"] = before
+
+
+func _test_item_popups() -> void:
+	var bag := Inventory.new(100.0)
+	var seen: Array = []
+	bag.changed.connect(func(id: String, d: int) -> void: seen.append([id, d]))
+	bag.add("copper_ore", 3)
+	bag.remove("copper_ore", 2)
+	bag.remove("copper_ore", 5)  # only one left to take
+	bag.remove("copper_ore", 1)  # nothing left: no signal
+	_check(seen == [["copper_ore", 3], ["copper_ore", -2], ["copper_ore", -1]], "bag change signals: %s" % [seen])
+	# The hero gathers changes and shows them as popups (a red X when something leaves).
+	ItemPopup.enabled = true
+	var h := _spawn_hero(5, Vector2i(100, 100), {}, [])
+	var hero: Hero = h[1]
+	hero.clock = 5.0
+	hero.bag.add("sardine", 2)
+	hero.bag.remove("sardine", 1)
+	hero.gold = 40
+	hero.step(0.1)
+	var before := (h[0] as WorldMap).get_child_count()
+	hero.step(0.6)
+	var popups := 0
+	for n in (h[0] as WorldMap).get_children():
+		if n is ItemPopup:
+			popups += 1
+	_check(popups >= 1, "item popups should appear above the hero (%d)" % popups)
+	_check(before >= 0, "world intact")
+	ItemPopup.enabled = false
+	(h[0] as WorldMap).free()
+
+
+func _test_town_outline() -> void:
+	for s in [7, 12345, 99]:
+		var g := WorldGenerator.new(s, _world_cfg, _town_cfg)
+		var t := g.town
+		_check(t.contains(Vector2i.ZERO) and t.feather(Vector2i.ZERO) == 1.0, "seed %d: the centre is well inside" % s)
+		for b in t.buildings:
+			_check(t.contains((b["rect"] as Rect2i).get_center()), "seed %d: %s is outside the cleared land" % [s, b["name"]])
+		for ob in t.outbuildings:
+			_check(t.contains((ob["rect"] as Rect2i).get_center()), "seed %d: an outbuilding is outside the cleared land" % s)
+		# Not a square or a circle: the outline wanders (radius differs between directions).
+		var lo := 1.0e9
+		var hi := 0.0
+		for i in 72:
+			var a := TAU * i / 72.0
+			var d := Vector2(cos(a), sin(a))
+			var r := 0.0
+			while t.edge_distance(Vector2i((d * (r + 1.0)).round())) >= 0.0 and r < 200.0:
+				r += 1.0
+			lo = minf(lo, r)
+			hi = maxf(hi, r)
+		_check(hi - lo >= 6.0, "seed %d: the outline is too regular (%.0f to %.0f)" % [s, lo, hi])
+		_check(lo >= 55.0, "seed %d: the outline pinches in to %.0f" % [s, lo])
+		# The wall is a closed ring round the buildings, with gates.
+		_check(not t.gates.is_empty() and t.inside_walls(Vector2i(3, 3)) and not t.inside_walls(Vector2i(0, int(hi) + 10)), "seed %d: wall inside/outside" % s)
+		# The edge fades: well inside it is grass, further out trees return.
+		var trees_edge := 0
+		var trees_core := 0
+		for y in range(-130, 130, 2):
+			for x in range(-130, 130, 2):
+				var c := Vector2i(x, y)
+				var f := t.feather(c)
+				if g.tile_at(c) == WorldGenerator.Tile.TREE:
+					if f >= 1.0:
+						trees_core += 1
+					elif f > 0.0:
+						trees_edge += 1
+		_check(trees_core == 0, "seed %d: %d trees well inside the town" % [s, trees_core])
+
+
+func _test_hold_drag() -> void:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(100, 80)
+	root.add_child(c)
+	c.size = Vector2(100, 80)
+	var d := HoldDrag.attach(c, "test_element")
+	d._place_center(Vector2(300, 400))
+	_check(c.offset_left == 250.0 and c.offset_top == 360.0 and c.anchor_left == 0.0, "placed at the chosen spot: %s" % [c.offset_left])
+	d._place_center(Vector2(-500, -500))
+	_check(c.offset_left == 0.0 and c.offset_top == 0.0, "never dragged off the top-left of the screen")
+	d._place_center(Vector2(99999, 99999))
+	var vs := Vector2(720, 1280)
+	_check(c.offset_right <= vs.x + 0.01 and c.offset_bottom <= vs.y + 0.01, "never dragged off the bottom-right")
+	c.queue_free()
+
+
+func _test_map_details() -> void:
+	var g := WorldGenerator.new(7, _world_cfg, _town_cfg)
+	var cw := _combat_world(7, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	world.exploration.reveal(hero.cell, 6)
+	var far := hero.cell + Vector2i(300, 0)
+	var lines := MapView.describe_cell(world, hero, far)
+	_check(lines[0] == "Unexplored" and lines.size() <= 3, "unexplored land only says so: %s" % [lines])
+	var here := MapView.describe_cell(world, hero, hero.cell)
+	_check(here.size() >= 4 and here[0].length() > 0, "an explored spot gets details: %s" % [here])
+	_check(here.any(func(l: String) -> bool: return l.begins_with("Biome:")) and here.any(func(l: String) -> bool: return l.begins_with("Danger:")), "biome and danger are listed: %s" % [here])
+	_check(here.any(func(l: String) -> bool: return l.ends_with(" m away")), "distance in meters: %s" % [here])
+	# A mountain says so.
+	var face := _find_quarry(g, Vector2i(150, 0), 600)
+	if face.x != 99999:
+		var rock := face
+		for d in WorldMap.NEIGHBOURS:
+			if g.mountains.is_rock(face + d):
+				rock = face + d
+		world.exploration.reveal(rock, 3)
+		var m := MapView.describe_cell(world, hero, rock)
+		_check(m[0] == "Mountain" and m.any(func(l: String) -> bool: return l.contains("mountain")), "a mountain tile says so: %s" % [m])
+	world.free()

@@ -197,7 +197,21 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)
 		WorldGenerator.Tile.SAND, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.ROCK:
 			return _pick(DIRT, r)
-	if gen.town.contains(cell) or not gen.pois.poi_at(cell).is_empty():
+	# Settled land is plain grass well inside; toward its edge the surrounding biome's own
+	# ground (dirt, wet grass...) mixes in more and more, so it fades into the wild.
+	var here := gen.pois.poi_at(cell)
+	var settled := false
+	var f := 1.0
+	if gen.town.contains(cell):
+		settled = true
+		f = gen.town.feather(cell)
+	elif not here.is_empty():
+		if not bool(here.get("natural_edge", false)):
+			settled = true
+		elif (here["town"] as Town).contains(cell):
+			settled = true
+			f = (here["town"] as Town).feather(cell)
+	if settled and (f >= 1.0 or gen.cell_random(cell, 7) < f):
 		return _pick(GRASS, r)
 	var biome := gen.biome_at(cell)
 	if biome == WorldGenerator.Biome.SWAMP:

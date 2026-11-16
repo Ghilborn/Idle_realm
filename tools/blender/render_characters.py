@@ -427,6 +427,16 @@ def weapon_pickaxe(rig):
     box(g, (0.035, 0.05, 0.06), head, loc=(0, 0.5, 0), tag="weapon", bevel=0.008)
 
 
+def weapon_fishing_rod(rig):
+    g = rig.j["grip_r"]
+    cane = C.bark_material("cane", ("#6a4a1e", "#9a7438", "#c09a52", "#d8b870"))
+    cyl(g, 0.026, 0.2, cloth("grip", BELT), loc=(0, 0.04, 0), rot=(math.radians(-90), 0, 0), tag="weapon")  # cork grip
+    cyl(g, 0.018, 0.74, cane, loc=(0, 0.52, 0), rot=(math.radians(-90), 0, 0), tag="weapon")
+    cyl(g, 0.011, 0.85, cane, loc=(0, 1.31, 0), rot=(math.radians(-90), 0, 0), tag="weapon")  # the thin tip
+    cyl(g, 0.036, 0.045, metal("reel", "#8a8e94", roughness=0.35), loc=(0.045, 0.14, 0), rot=(0, math.radians(90), 0), tag="weapon")
+    cyl(g, 0.005, 0.4, flat("line", "#e8e4d4"), loc=(0, 1.93, 0.02), rot=(math.radians(-90), 0, 0), tag="weapon")  # a little line off the tip
+
+
 def weapon_mace(rig):
     g = rig.j["grip_r"]
     cyl(g, 0.018, 0.48, cloth("grip", BELT), loc=(0, 0.16, 0), rot=(math.radians(-90), 0, 0), tag="weapon")
@@ -485,7 +495,7 @@ def weapon_longbow(rig):
 
 WEAPONS = {
     "dagger": weapon_dagger, "shortsword": weapon_shortsword, "longsword": weapon_longsword,
-    "greatsword": weapon_greatsword, "hatchet": weapon_hatchet, "mace": weapon_mace, "pickaxe": weapon_pickaxe,
+    "greatsword": weapon_greatsword, "hatchet": weapon_hatchet, "mace": weapon_mace, "pickaxe": weapon_pickaxe, "fishing_rod": weapon_fishing_rod,
     "staff": weapon_staff, "greatstaff": weapon_greatstaff, "longbow": weapon_longbow,
 }
 

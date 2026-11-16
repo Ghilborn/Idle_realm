@@ -64,6 +64,22 @@
 			"name": "Stone Warden", "hp": 130, "damage": [12, 20], "swing_seconds": 3.2, "skill": 80, "armor": 6,
 			"speed": 2.2, "aggro": 7, "body": ["stone_warden"], "weapon": "", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [60, 140], "items": { "silver_ore": 0.25, "gold_ore": 0.08 } }
+		},
+		"troll": {
+			"_comment": "Quest villains (see data/quests.json): never spawn on their own; placeholder bodies until they get their own art.",
+			"name": "Troll", "hp": 180, "damage": [10, 18], "swing_seconds": 3.0, "skill": 55, "armor": 4,
+			"speed": 2.3, "aggro": 8, "body": ["bog_ghoul"], "weapon": "", "tint": [0.7, 0.95, 0.6],
+			"loot": { "gold": [120, 260], "items": { "iron_ore": 0.5, "silver_ore": 0.3 } }
+		},
+		"witch": {
+			"name": "Witch", "hp": 120, "damage": [11, 20], "swing_seconds": 2.6, "skill": 62, "armor": 1,
+			"speed": 2.5, "aggro": 9, "body": ["goblin_shaman"], "weapon": "", "tint": [0.75, 0.55, 1.0],
+			"loot": { "gold": [150, 300], "items": { "bandage": 1.0, "gold_ore": 0.2 } }
+		},
+		"dragon": {
+			"name": "Dragon", "hp": 520, "damage": [24, 40], "swing_seconds": 3.2, "skill": 85, "armor": 9,
+			"speed": 2.6, "aggro": 12, "body": ["stone_warden"], "weapon": "", "tint": [1.0, 0.5, 0.35],
+			"loot": { "gold": [900, 1800], "items": { "gold_ore": 0.9, "mithril_ore": 0.6, "starsteel_ore": 0.3 } }
 		}
 	}
 }

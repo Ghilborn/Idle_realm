@@ -1,7 +1,7 @@
 {
 	"_comment": "Starting town (and, scaled down, villages). Laid out like a medieval market town: main roads meet at a market square with a well and stalls; lanes branch off them; buildings stand on plots fronting the streets with gardens behind; fields lie outside. layout: radius (tiles from the square to the edge of the houses), arms (main roads, 2-4), main_width / lane_width, square_half (half-size of the square), fields (crop fields outside), edge_buildings (placed out toward the edge on a main road; the rest go nearest the square). Sizes are footprints in tiles [x, y]. walls: stone | plaster | wood. roofs: red | slate | blue | thatch. Story heights: 1 or 2. roof_style: gable | hip | jetty (upper floor overhangs) | flat (battlements) | spire; tower adds a corner tower; awning a cloth awning over the door; chimney a chimney. Buildings have walls round the edge and a walkable floor inside.",
 	"layout": { "radius": 38, "arms": 4, "main_width": 3, "lane_width": 2, "square_half": 7, "fields": 12, "edge_buildings": ["blacksmith", "carpenter"] },
-	"clearing_margin": 30,
+	"clearing_margin": 36,
 	"_walls": "A stone wall with towers and gatehouses round the home town (villages have none). farmland: fenced pastures with cattle or sheep, each with a farmhouse and barn, and stables with horses by a gate, all outside the walls.",
 	"walls": true,
 	"farmland": { "farms": 5, "stables": 1 },

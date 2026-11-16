@@ -40,7 +40,7 @@ func slots_for_chunk(chunk: Vector2i) -> Array[Dictionary]:
 		out = _dungeon_slots(chunk)
 		_slot_cache[chunk] = out
 		return out
-	if not gen.town.clearing.grow(8 + size).has_point(center):
+	if gen.town.edge_distance(center) < -(8 + size):
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([gen.world_seed, "monsters", chunk.x, chunk.y])
 		var density: Dictionary = Combat.monster_data().get("density", {})
@@ -112,7 +112,7 @@ func roll_spawn(slot: Dictionary) -> Dictionary:
 		else:
 			var rect: Rect2i = poi["rect"]
 			c = rect.position + Vector2i(_rng.randi_range(1, rect.size.x - 2), _rng.randi_range(1, rect.size.y - 2))
-		if not gen.is_walkable(c) or gen.town.clearing.grow(8).has_point(c) or gen.is_safe(c):
+		if not gen.is_walkable(c) or gen.town.edge_distance(c) >= -8.0 or gen.is_safe(c):
 			continue
 		if not poi.is_empty():
 			if hero != null and Vector2(c - hero.cell).length() < 12.0:

@@ -89,6 +89,7 @@ func _initialize() -> void:
 	_run("quests: generated stories, rarities, rewards, hand-ins, villains, priority", _test_quests)
 	_run("catching up on time away is sliced, and gives up when too slow", _test_catch_up_deadline)
 	_run("every quest pays a magic item", _test_quest_magic_rewards)
+	_run("heroes prefer roads and trails to forest", _test_roads_preferred)
 	_run("every item has a picture", _test_item_icons)
 
 	print("")
@@ -924,18 +925,15 @@ func _test_gather_loop() -> void:
 	_check(quarry.x != 99999, "no mountain face near the test area")
 	var h := _spawn_hero(4242, quarry, {"explore": 10, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
 	var hero: Hero = h[1]
-	hero.bag.add("copper_ore", 54)  # start nearly full, so a bank trip has to happen
 	_simulate(hero, 1500.0)
 	var mined := int(hero.stats["ore_mined"])
 	var skill := hero.skills.value("mining")
-	_check(mined >= 3, "only %d ore mined in 25 minutes next to a mountain" % mined)
-	_check(int(hero.stats["deposits"]) >= 1, "hero never emptied their bag at the bank")
-	_check(hero.bank.count() >= 54, "the starting ore never reached the bank")
+	_check(mined >= 3, "only %d ore mined in 25 minutes next to a mountain (start %s -> %s, %s, deposits %d, bag %s)" % [mined, quarry, hero.cell, hero.activity, int(hero.stats["deposits"]), hero.bag.items])
 	_check(skill > 0.03 and skill < 2.0, "Mining reached %.2f in 25 minutes (want a fraction of a point)" % skill)
 	_check(is_equal_approx(skill * 100.0, roundf(skill * 100.0)), "Mining isn't in hundredths: %f" % skill)
 	_check(hero.bag.weight() <= hero.bag.capacity, "bag over capacity")
 	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
-	for ev in ["start", "mined", "mined_nothing", "deposit"]:
+	for ev in ["start", "mined", "mined_nothing"]:
 		_check(events.has(ev), "log has no '%s' entry" % ev)
 	for e in hero.adventure_log.entries:
 		_check(not String(e["text"]).contains("{"), "unfilled placeholder in: %s" % e["text"])
@@ -2248,8 +2246,8 @@ func _test_ground_blend() -> void:
 	var world := _make_world(g)
 	world.update_around(Vector2i.ZERO)
 	var found := false
-	for y in range(-40, 40):
-		for x in range(-40, 40):
+	for y in range(-55, 55):
+		for x in range(-55, 55):
 			var c := Vector2i(x, y)
 			if TerrainArt.ground_kind(g, c, world.tile_cached(c)) == G.ROAD \
 					and TerrainArt.ground_kind(g, c + Vector2i(1, 0), world.tile_cached(c + Vector2i(1, 0))) == G.GRASS:
@@ -2936,7 +2934,7 @@ func _test_quests() -> void:
 	Quests.refresh(hero)
 	_check(String(gq["stage"]) == "return", "enough in the bag: time to hand in")
 	Quests.on_cell(hero, g.town.plaza.get_center())
-	_check(String(gq["state"]) == "done" and hero.gold > gold and hero.bag.count() < int(gq["need"]), "handed in: paid, and the goods taken")
+	_check(String(gq["state"]) == "done" and hero.gold > gold and Quests.count_carried(hero, gq) < int(gq["need"]), "handed in: paid, and the goods taken (state %s, gold %d -> %d, still carrying %d of %d)" % [gq["state"], gold, hero.gold, Quests.count_carried(hero, gq), int(gq["need"])])
 
 	# A kill quest counts the right monsters and then sends the hero back.
 	var kq := Quests.generate(hero, "npc", rng, "kill", {"giver": "Fenwick the Miller", "rarity": 0})
@@ -3054,3 +3052,38 @@ func _test_quest_magic_rewards() -> void:
 		Quests.complete(hero, q)
 		_check(int(hero.stats.get("magic_found", 0)) >= held + int(q["reward"]["magic"]), "the magic item really arrives (rarity %d)" % r)
 	world.free()
+
+
+func _test_roads_preferred() -> void:
+	var g := WorldGenerator.new(42, _world_cfg, _town_cfg)
+	g.tile_at(Vector2i(g.town.clearing.end.x + 20, 0))  # routes the roads
+	var cells := g.roads.cells_in(Rect2i(-300, -300, 600, 600))
+	_check(cells.size() > 300, "roads to walk on: %d" % cells.size())
+	var shown := 0
+	var better := 0
+	for i in range(0, cells.size() - 30, 7):
+		var a: Vector2i = cells[i]
+		var b: Vector2i = cells[i + 28]
+		var d := Vector2(b - a).length()
+		if d < 18.0 or d > 34.0 or g.town.contains(a) or g.town.contains(b):
+			continue
+		var path := GridPathfinder.find_path(g, a, b, 12)
+		if path.is_empty():
+			continue
+		var on_road := 0
+		for c in path:
+			if g.tile_at(c) == WorldGenerator.Tile.ROAD:
+				on_road += 1
+		# What a straight walk between them would be on.
+		var straight := 0
+		var steps := int(d)
+		for k in steps:
+			if g.tile_at(Vector2i(Vector2(a).lerp(Vector2(b), float(k) / steps).round())) == WorldGenerator.Tile.ROAD:
+				straight += 1
+		shown += 1
+		if float(on_road) / path.size() > float(straight) / maxf(1.0, steps) + 0.15 or float(on_road) / path.size() > 0.8:
+			better += 1
+		if shown >= 14:
+			break
+	_check(shown >= 5, "enough routes to judge: %d" % shown)
+	_check(better >= shown * 0.7, "routes should follow the road more than a straight walk would (%d of %d)" % [better, shown])

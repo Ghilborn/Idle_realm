@@ -144,6 +144,9 @@ func _ready() -> void:
 		call_deferred("_demo_boss")
 	elif _user_arg("demo") == "retreat":
 		call_deferred("_demo_retreat")
+	elif _user_arg("demo") == "quests" or _user_arg("demo") == "questmap":
+		# A few quests of different rarities for screenshots.
+		get_tree().create_timer(0.4).timeout.connect(_demo_quests)
 	elif _user_arg("demo") == "maptap":
 		# The Map tab with a spot selected (for screenshots).
 		hud.open_tab("Map")
@@ -641,3 +644,32 @@ func _exit_to_menu() -> void:
 		session.back_to_menu()
 	else:
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
+
+## Gives the hero a few quests (accepted and on offer) and opens the Quests tab, or the map
+## with the first one's place pinned (`--demo=questmap`).
+func _demo_quests() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for p in generator.pois.pois_in_rect(Rect2i(-700, -700, 1400, 1400)):
+		hero.memory.places[p["id"]] = {"poi": p, "visited": false}
+	var specs := [["npc", "gather", 0, "Mara the Weaver"], ["npc", "recover", 2, "Tobin the Cooper"], ["overheard", "slay", 3, ""],
+		["npc", "craft", 1, "Elric the Brewer"], ["encounter", "deliver", 1, ""], ["found", "clear", 2, ""]]
+	var n := 0
+	for s in specs:
+		var q := Quests.generate(hero, String(s[0]), rng, String(s[1]), {"giver": String(s[3]), "rarity": int(s[2])} if String(s[3]) != "" else {"rarity": int(s[2])})
+		if q.is_empty():
+			continue
+		hero.quests.offer(q)
+		if n < 3:
+			hero.accept_quest(String(q["id"]))
+		n += 1
+	_refresh_panels()
+	if _user_arg("demo") == "questmap":
+		var pri := hero.quests.priority()
+		var at := Quests.map_target(pri) if not pri.is_empty() else Quests.NONE
+		hud.open_tab("Map")
+		if at != Quests.NONE:
+			hud.map_view.show_pin(at, String(pri["title"]))
+	else:
+		hud.open_tab("Quests")

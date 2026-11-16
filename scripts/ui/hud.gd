@@ -1559,6 +1559,11 @@ func _quest_card(hero: Hero, q: Dictionary) -> Control:
 		row.add_child(_quest_button("Accept", func() -> void: hero.accept_quest(id)))
 		row.add_child(_quest_button("Decline", func() -> void: hero.quests.decline(id)))
 	elif String(q["state"]) == "active":
+		var target := Quests.map_target(q)
+		if target != Quests.NONE:
+			row.add_child(_quest_button("Show on map", func() -> void:
+				open_tab("Map")
+				map_view.show_pin(target, String(q["title"]))))
 		if is_priority:
 			var star := _label("★ Priority", 18)
 			star.modulate = Color("ffd34a")

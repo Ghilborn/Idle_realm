@@ -28,6 +28,8 @@ var _info: Array[String] = []  # what to say about it
 var _press_pos := Vector2.ZERO
 var _press_time := 0
 var _moved := false
+var _pin := Vector2i(99999, 99999)  # a place highlighted from the Quests tab
+var _pin_label := ""
 signal tapped
 
 
@@ -167,6 +169,12 @@ func _draw() -> void:
 func _draw_markers() -> void:
 	var font := ThemeDB.fallback_font
 	var gen := world.generator
+	for q in hero.quests.active():  # where each quest wants the hero
+		var at := Quests.map_target(q)
+		if at != Quests.NONE:
+			_quest_marker(at, String(q["title"]), Quests.rarity_color(int(q["rarity"])), String(q["id"]) == hero.quests.priority_id, font)
+	if _pin != Vector2i(99999, 99999):
+		_pin_ring(_pin)
 	_marker(gen.town.plaza.get_center(), "star", gen.town.town_name, Color("ffe08a"), font)
 	if hero.house != null:
 		_marker(hero.house.center(), "house", "Home", Color("8ae0ff"), font)
@@ -384,3 +392,43 @@ func _draw_selection() -> void:
 		var big := i == 0
 		draw_string(font, box.position + Vector2(14, 28 + 30.0 * i), _info[i], HORIZONTAL_ALIGNMENT_LEFT, w - 24,
 			24 if big else 19, Color("f0d68a") if big else Color(1, 1, 1, 0.9))
+
+
+# --- Quest locations ------------------------------------------------------------------------
+
+## Centres the map on a place and rings it (the "Show on map" button of a quest).
+func show_pin(cell: Vector2i, label: String) -> void:
+	_pin = cell
+	_pin_label = label
+	_follow = false
+	_center = Vector2(cell)
+	zoom = maxf(zoom, 3.0) if zoom < 3.0 else zoom
+	_selected = cell
+	_info = describe_cell(world, hero, cell)
+	_info.insert(0, label)
+	queue_redraw()
+
+
+func _pin_ring(cell: Vector2i) -> void:
+	var p := _to_screen(Vector2(cell) + Vector2(0.5, 0.5))
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
+	draw_arc(p, 18.0 + 6.0 * pulse, 0.0, TAU, 36, Color(1, 0.85, 0.2, 0.9 - 0.4 * pulse), 3.0)
+	queue_redraw()
+
+
+## A quest marker: a flag-like diamond in the quest's rarity colour (bigger for the priority).
+func _quest_marker(cell: Vector2i, label: String, col: Color, priority: bool, font: Font) -> void:
+	var p := _to_screen(Vector2(cell) + Vector2(0.5, 0.5))
+	if not Rect2(Vector2.ZERO, size).grow(40).has_point(p):
+		return
+	var r := 12.0 if priority else 9.0
+	var pts := PackedVector2Array([p + Vector2(0, -r - 6), p + Vector2(r, -6), p + Vector2(0, r - 6), p + Vector2(-r, -6)])
+	draw_colored_polygon(pts, Color(0, 0, 0, 0.7))
+	var inner := PackedVector2Array([p + Vector2(0, -r - 2), p + Vector2(r - 3, -6), p + Vector2(0, r - 10), p + Vector2(-r + 3, -6)])
+	draw_colored_polygon(inner, col)
+	draw_string(font, p + Vector2(-4, -2), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16 if priority else 13, Color(0.1, 0.08, 0.05))
+	if zoom >= 1.5 and not mini:
+		var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var at := p + Vector2(-lw / 2.0, 22)
+		draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.85))
+		draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col.lightened(0.2))

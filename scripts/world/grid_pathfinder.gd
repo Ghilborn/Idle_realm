@@ -4,6 +4,10 @@ extends RefCounted
 ## just the start, the goal and a margin around them.
 
 
+const ROAD_COST := 0.45  # walking on a road or trail costs this much of an ordinary step
+const WOODS_COST := 0.16  # extra cost per tree beside a cell (thick forest is slow going)
+
+
 ## Returns the cells to walk through from `from` to `to`, excluding `from`.
 ## Returns an empty array if `to` is blocked or unreachable within the search area.
 static func find_path(gen: WorldGenerator, from: Vector2i, to: Vector2i, margin: int = 10) -> Array[Vector2i]:
@@ -22,14 +26,42 @@ static func find_path(gen: WorldGenerator, from: Vector2i, to: Vector2i, margin:
 	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar.update()
+	var rw := region.size.x
+	var tiles := PackedByteArray()
+	tiles.resize(rw * region.size.y)
 	for y in range(region.position.y, region.end.y):
 		for x in range(region.position.x, region.end.x):
 			var cell := Vector2i(x, y)
-			if not gen.is_walkable(cell):
+			var t := gen.tile_at(cell)
+			tiles[(y - region.position.y) * rw + (x - region.position.x)] = t
+			if WorldGenerator.BLOCKING.has(t):
 				astar.set_point_solid(cell, true)
 
 	if astar.is_point_solid(from):
 		return result  # standing on a blocked cell; shouldn't happen
+
+	# Roads and trails are the easy way to go; thick woods and tall grass are slow going.
+	for ry in region.size.y:
+		for rx in rw:
+			var t := tiles[ry * rw + rx]
+			if WorldGenerator.BLOCKING.has(t):
+				continue
+			var scale := 1.0
+			if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.FLOOR:
+				scale = ROAD_COST
+			else:
+				var trees := 0
+				for dy in range(-1, 2):
+					var yy := ry + dy
+					if yy < 0 or yy >= region.size.y:
+						continue
+					for dx in range(-1, 2):
+						var xx := rx + dx
+						if xx >= 0 and xx < rw and tiles[yy * rw + xx] == WorldGenerator.Tile.TREE:
+							trees += 1
+				scale = 1.0 + WOODS_COST * trees + (0.15 if t == WorldGenerator.Tile.TALL_GRASS else 0.0)
+			if scale != 1.0:
+				astar.set_point_weight_scale(region.position + Vector2i(rx, ry), scale)
 
 	var path := astar.get_id_path(from, to)
 	for i in range(1, path.size()):

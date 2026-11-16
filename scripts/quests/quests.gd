@@ -630,3 +630,19 @@ static func _offer(hero: Hero, q: Dictionary, why: String) -> void:
 	hero.quests.offer(q)
 	hero.say("quest", {"text": "%s New %s quest: %s." % [why, rarity_name(int(q["rarity"])).to_lower(), q["title"]]})
 	hero._stats_updated()
+
+
+## The place to show on the map for a quest: where to go now, else where to hand it in.
+static func map_target(q: Dictionary) -> Vector2i:
+	if String(q["state"]) != "active":
+		return NONE
+	var site: Vector2i = q["site"]
+	match String(q["stage"]):
+		"go":
+			return site
+		"return":
+			return q["turn_in"]
+		"do":
+			if site != NONE:
+				return site
+	return q["turn_in"]

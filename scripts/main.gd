@@ -395,6 +395,10 @@ func _update_info() -> void:
 		var at := Dungeons.locate(c)
 		var d := generator.dungeons.dungeon_of(at["region"])
 		place = "%s, level %d  %s" % [d.get("name", "Dungeon"), at["level"], "●".repeat(danger) + "○".repeat(5 - danger)]
+	elif Upstairs.is_upstairs(c):
+		var up := Upstairs.locate(c)
+		var ub := generator.upstairs.building_at(up["world"])
+		place = "%s, upstairs%s" % [String(ub.get("name", "Indoors")), (" (floor %d)" % (int(up["floor"]) + 1)) if Upstairs.floors(ub) > 2 else ""]
 	elif generator.town.contains(c):
 		place = "Town (safe)"
 	else:
@@ -581,14 +585,19 @@ func _demo_house(kind: String) -> void:
 	h.add_furniture("bed")
 	h.add_furniture("storage_chest")
 	if _user_arg("garden") != "":  # a furnished, decorated house (for screenshots)
-		for piece in ["rug", "table_chairs", "hearth", "flowerbed", "flowerbed", "veg_patch", "garden_bench", "lantern_post", "woodpile", "birdbath", "garden_well", "scarecrow"]:
+		for piece in ["rug", "table_chairs", "hearth", "bookshelf", "painting", "flowerbed", "flowerbed", "veg_patch", "garden_bench", "lantern_post", "woodpile", "birdbath", "garden_well", "scarecrow"]:
 			h.add_furniture(piece)
 		Housing.sync_props(hero)
 	h.storage.add("logs", 30)
 	h.storage.add("iron_ore", 12)
 	h.storage.add("silver_ore", 3)
-	hero.teleport(h.door_front() + Vector2i(1, 2))
+	hero.teleport(h.inside() if _user_arg("inside") != "" else h.door_front() + Vector2i(1, 2))  # --inside=1: start indoors
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
+	if _user_arg("inside") != "":
+		var rest := hero.brain._home_plan(["a quiet day in"])
+		if not rest.is_empty():
+			hero._start.call_deferred(rest)  # stay in and rest (for screenshots)
+		Building.note_hero_cell.call_deferred(get_tree(), h.inside())
 	print("Idle Realm: demo %s at %s" % [h.kind_name(), plot])
 
 

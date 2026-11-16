@@ -50,6 +50,7 @@ var town: Town
 var pois: Pois  # cemeteries, forts, camps, huts, shrines, villages
 var roads: Roads  # roads and paths between settlements, dungeons and other places
 var dungeons: Dungeons  # instanced dungeon levels (their own part of the grid)
+var upstairs: Upstairs  # upper floors of tall buildings (their own part of the grid too)
 var town_grassland_radius: int
 ## Things built into the world after generation (the hero's house): cell -> Tile.
 var structures: Dictionary = {}
@@ -88,6 +89,7 @@ func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	pois = Pois.new(self)
 	roads = Roads.new(self)
 	dungeons = Dungeons.new(self)
+	upstairs = Upstairs.new(self)
 	mountains = Mountains.new(seed_value, cfg.get("mountains", {}))
 	town_grassland_radius = int(cfg.get("town_grassland_radius", 40))
 	_configure_noise(_height, cfg.get("height", {}), seed_value)
@@ -158,6 +160,8 @@ func biome_at(cell: Vector2i) -> int:
 func is_safe(cell: Vector2i) -> bool:
 	if Dungeons.is_dungeon(cell):
 		return false
+	if Upstairs.is_upstairs(cell):
+		return true  # indoors, upstairs
 	if town.contains(cell):
 		return true
 	for r in safe_rects:
@@ -221,6 +225,8 @@ const BASE_CACHE_MAX := 150000
 func tile_at(cell: Vector2i) -> int:
 	if Dungeons.is_dungeon(cell):
 		return dungeons.tile_at(cell)
+	if Upstairs.is_upstairs(cell):
+		return upstairs.tile_at(cell)
 	if not structures.is_empty() and structures.has(cell):
 		return int(structures[cell])
 	var cached: Variant = _base_cache.get(cell)
@@ -352,3 +358,14 @@ func _home_town_name(seed_value: int) -> String:
 	var first: Array = ["Ash", "Brook", "Thorn", "Elder", "Wren", "Holly", "Stone", "Oak", "Raven", "Silver", "Kings", "Mill"]
 	var second: Array = ["haven", "bridge", "ford", "march", "minster", "burgh", "port", "vale", "cross", "hold"]
 	return String(first[rng.randi_range(0, first.size() - 1)]) + String(second[rng.randi_range(0, second.size() - 1)])
+
+
+## The next portal (dungeon entrance or stairs, or a flight of stairs in a tall building) on the
+## way from `from` to `to`: {portal, arrive}, or {} when they're in the same space.
+func next_portal(from: Vector2i, to: Vector2i) -> Dictionary:
+	if Dungeons.is_dungeon(from):
+		return dungeons.next_portal(from, to)
+	var up := upstairs.next_portal(from, to)
+	if not up.is_empty():
+		return up
+	return dungeons.next_portal(from, to)

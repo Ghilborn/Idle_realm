@@ -19,11 +19,14 @@
 		"healing": { "items": { "bandage": 15 } },
 		"anatomy": { "items": { "bandage": 5 } },
 		"defense": { "armor": "leather_armor:leather" },
-		"arcane_lore": { "weapon": "staff:logs" },
-		"meditation": { "weapon": "staff:logs" }
+		"arcane_lore": { "offhand": "spellbook:apprentice_primer" },
+		"magery": { "offhand": "spellbook:apprentice_primer" },
+		"parrying": { "offhand": "buckler:iron_ore" },
+		"bowcraft": { "items": { "leather": 8 } },
+		"meditation": { "offhand": "spellbook:apprentice_primer" }
 	},
 	"skill_sliders": {
-		"swordsmanship": { "combat": 70 }, "mace_fighting": { "combat": 70 }, "archery": { "combat": 70 }, "tactics": { "combat": 50 }, "defense": { "combat": 40 },
+		"swordsmanship": { "combat": 70 }, "mace_fighting": { "combat": 70 }, "archery": { "combat": 70 }, "magery": { "combat": 60 }, "wrestling": { "combat": 60 }, "parrying": { "combat": 50 }, "bowcraft": { "craft": 70, "woodworking": 100 }, "tactics": { "combat": 50 }, "defense": { "combat": 40 },
 		"fishing": { "gather": 80, "fishing": 100 }, "scribing": { "craft": 70, "scribing": 100 },
 		"mining": { "gather": 80, "mining": 100 }, "lumberjacking": { "gather": 80, "lumberjacking": 100 },
 		"blacksmithing": { "craft": 70, "gather": 50, "mining": 100, "smithing": 100 }, "carpentry": { "craft": 70, "gather": 50, "lumberjacking": 100, "woodworking": 100 }, "masonry": { "build": 50, "gather": 50, "mining": 100 },

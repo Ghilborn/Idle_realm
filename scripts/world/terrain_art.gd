@@ -199,6 +199,8 @@ static func _fog_source() -> TileSetAtlasSource:
 ## Ground tile for a cell.
 static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	var r := gen.cell_random(cell, 2)
+	if Upstairs.is_upstairs(cell) and _rendered:
+		return _pick(FLOOR, r) if tile == WorldGenerator.Tile.FLOOR else _pick(COBBLE, r)  # floorboards, stone walls cut away
 	match tile:
 		WorldGenerator.Tile.WATER:
 			if _rendered and gen.biome_at(cell) != WorldGenerator.Biome.SWAMP:
@@ -270,6 +272,8 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.TREE:
 			return tree_cell(_pick_weighted(BIOME_TREES[gen.biome_at(cell)], r))
 		WorldGenerator.Tile.WALL:
+			if Upstairs.is_upstairs(cell):
+				return NONE  # an upper floor's walls are drawn cut away (stone underfoot)
 			return _pick(CLIFFS, r)  # fort walls: stone blocks
 		WorldGenerator.Tile.ROCK:
 			return NONE  # mountains are drawn as one surface (MountainMesh), not as tiles

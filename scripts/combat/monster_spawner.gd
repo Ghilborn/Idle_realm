@@ -40,6 +40,9 @@ func slots_for_chunk(chunk: Vector2i) -> Array[Dictionary]:
 		out = _dungeon_slots(chunk)
 		_slot_cache[chunk] = out
 		return out
+	if Upstairs.is_upstairs(center):
+		_slot_cache[chunk] = out
+		return out  # no monsters upstairs
 	if gen.town.edge_distance(center) < -(8 + size):
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([gen.world_seed, "monsters", chunk.x, chunk.y])

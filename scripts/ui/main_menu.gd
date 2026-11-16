@@ -322,7 +322,7 @@ func _fill_custom() -> void:
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	for s: String in rules.get("choices", []):
+	for s: String in Archetypes.custom_choices():
 		var b := _button(Skills.display_name(s), func() -> void: _custom_toggle(s), 18, 56)
 		b.toggle_mode = true
 		b.button_pressed = _custom.has(s)

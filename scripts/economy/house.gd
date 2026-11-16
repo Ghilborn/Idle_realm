@@ -47,6 +47,28 @@ func center() -> Vector2i:
 	return rect.position + rect.size / 2
 
 
+## The walkable floor inside the walls (like a town shop's), and the spot just inside the door
+## where the hero settles in.
+func interior() -> Rect2i:
+	return rect.grow(-1)
+
+
+func inside() -> Vector2i:
+	return door() - Vector2i(0, 1)
+
+
+func stories() -> int:
+	return int(def().get("stories", 1))
+
+
+## Where the hero rests at home: the bedroom upstairs in a house with more than one storey,
+## else just inside the door.
+func rest_spot() -> Vector2i:
+	if stories() >= 2 and interior().get_area() >= 4:
+		return Upstairs.room_spot({"interior": interior()}, 1)
+	return inside()
+
+
 ## Storage space in stones: the deed's own plus storage chests.
 func capacity() -> float:
 	var cap := float(def().get("storage", 0))
@@ -122,6 +144,9 @@ func building_info(owner_name: String) -> Dictionary:
 		"rect": rect,
 		"door": door(),
 		"door_front": door_front(),
+		"door_side": "+y",
+		"interior": interior(),
+		"inside": inside(),
 		"walls": String(d.get("walls", "wood")),
 		"roof": String(d.get("roof", "thatch")),
 		"stories": int(d.get("stories", 1)),

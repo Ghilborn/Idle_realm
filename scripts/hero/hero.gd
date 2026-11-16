@@ -382,7 +382,7 @@ func _travel() -> void:
 	var dest: Vector2i = plan["dest"]
 	# Destination in another space (a dungeon level, or back up to the surface)? Head for
 	# the portal that leads there first: the entrance, or the right set of stairs.
-	var via := _world.generator.dungeons.next_portal(cell, dest)
+	var via := _world.generator.next_portal(cell, dest)
 	plan["via"] = via
 	if not via.is_empty():
 		dest = via["portal"]
@@ -484,6 +484,8 @@ func _on_arrived() -> void:
 func _use_portal(via: Dictionary) -> void:
 	var was_dungeon := Dungeons.is_dungeon(cell)
 	teleport(via["arrive"])
+	if Upstairs.is_upstairs(cell):
+		_world.ensure_upstairs(cell)  # furnish the floor on first visit
 	if Dungeons.is_dungeon(cell):
 		var at := Dungeons.locate(cell)
 		var d := _world.generator.dungeons.dungeon_of(at["region"])
@@ -514,8 +516,13 @@ func _use_portal(via: Dictionary) -> void:
 func teleport(to: Vector2i) -> void:
 	_path.clear()
 	_step_t = 0.0
+	var far := Vector2(to - cell).length() > 30.0
 	cell = to
 	position = _world.map_to_local(cell)
+	if far:
+		for ch in get_children():
+			if ch is Camera2D:
+				(ch as Camera2D).reset_smoothing()  # a jump (stairs, a dungeon, a spell): no long glide over the dark
 	_world.on_hero_moved(cell, reveal_radius())
 	cell_changed.emit(cell)
 
@@ -774,7 +781,7 @@ func _on_cell_changed(c: Vector2i) -> void:
 
 func _note_biome(c: Vector2i) -> void:
 	var gen := _world.generator
-	if gen.town.contains(c) or Dungeons.is_dungeon(c):  # (underground has no biome)
+	if gen.town.contains(c) or Dungeons.is_dungeon(c) or Upstairs.is_upstairs(c):  # (no biome indoors)
 		return
 	var b := gen.biome_at(c)
 	if b == _last_biome:
@@ -921,7 +928,7 @@ func is_caster() -> bool:
 	if archetype == "mage":
 		return true
 	var magery := skills.base("magery")
-	return magery >= 15.0 and magery >= maxf(skills.base("swordsmanship"), maxf(skills.base("mace_fighting"), skills.base("archery")))
+	return magery >= 15.0 and magery > maxf(skills.base("swordsmanship"), maxf(skills.base("mace_fighting"), skills.base("archery")))
 
 
 func defense_skill() -> float:

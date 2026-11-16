@@ -156,6 +156,27 @@ func _draw() -> void:
 					var p := _in_tile((i + 0.5 + (h - 0.5) * 0.6) / 4.0, (j + 0.5 + (fposmod(h * 7.3, 1.0) - 0.5) * 0.6) / 4.0)
 					draw_line(p, p + Vector2(0, -6), Color("2f5a24"), 1.5)
 					draw_circle(p + Vector2(0, -7), 2.4, petals[int(h * 97.0) % petals.size()])
+		"stairs":
+			# A wooden staircase climbing toward the back wall, with a rail.
+			for i in 6:
+				var y := 6.0 - i * 7.0
+				var x := -10.0 + i * 3.0
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 14, y), Vector2(x + 2, y - 8), Vector2(x + 14, y - 2), Vector2(x - 2, y + 6)]), Color("9a6a3e").lightened(i * 0.03))
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 14, y), Vector2(x - 2, y + 6), Vector2(x - 2, y + 11), Vector2(x - 14, y + 5)]), Color("6e4628"))
+			draw_line(Vector2(4, 10), Vector2(22, -30), Color("4a3020"), 2.5)
+			for i in 4:
+				var p := Vector2(4, 10).lerp(Vector2(22, -30), i / 3.0)
+				draw_line(p, p + Vector2(0, 8), Color("4a3020"), 1.5)
+		"stairs_down":
+			# A stairwell in the floor, steps going down into the dark, a rail round it.
+			draw_colored_polygon(PackedVector2Array([Vector2(-22, 0), Vector2(0, -11), Vector2(22, 0), Vector2(0, 11)]), Color("2a2018"))
+			for i in 3:
+				var s := 1.0 - i * 0.25
+				draw_colored_polygon(PackedVector2Array([Vector2(-16 * s, 2 + i * 2), Vector2(0, -6 * s + i * 2), Vector2(16 * s, 2 + i * 2), Vector2(0, 8 * s + i * 2)]), Color("7a5634").darkened(i * 0.3))
+			for c in [Vector2(-22, 0), Vector2(0, -11), Vector2(22, 0)]:
+				draw_line(c, c + Vector2(0, -12), Color("4a3020"), 2.0)
+			draw_line(Vector2(-22, -12), Vector2(0, -23), Color("6e4628"), 2.0)
+			draw_line(Vector2(0, -23), Vector2(22, -12), Color("6e4628"), 2.0)
 		"cellar_hatch":
 			# Stone steps down to a wooden trapdoor thrown open, in a low stone frame.
 			draw_colored_polygon(PackedVector2Array([Vector2(-26, 0), Vector2(0, -13), Vector2(26, 0), Vector2(0, 13)]), Color("6d6a64"))

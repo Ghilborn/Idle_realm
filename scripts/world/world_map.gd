@@ -328,8 +328,8 @@ func _draw_cell(cell: Vector2i) -> void:
 		return
 	if not _loaded.has(cell_to_chunk(cell)):
 		return
-	if Dungeons.is_dungeon(cell) and tile_cached(cell) == WorldGenerator.Tile.VOID:
-		# Solid rock beyond a dungeon's walls: leave it black.
+	if (Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell)) and tile_cached(cell) == WorldGenerator.Tile.VOID:
+		# Solid rock beyond a dungeon's walls (or nothing beyond an upper floor's): leave it black.
 		ground.erase_cell(cell)
 		_clear_blend(cell)
 		fog.erase_cell(cell)
@@ -364,7 +364,7 @@ func _draw_cell(cell: Vector2i) -> void:
 func _draw_blend(cell: Vector2i) -> void:
 	var own := TerrainArt.ground_kind(generator, cell, tile_cached(cell))
 	var around: Array[int] = []
-	if own != GroundBlend.NONE and not Dungeons.is_dungeon(cell):
+	if own != GroundBlend.NONE and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
 		for d in GroundBlend.DIRS:
 			var n := cell + d
 			around.append(TerrainArt.ground_kind(generator, n, tile_cached(n)))
@@ -472,3 +472,22 @@ func _process(_delta: float) -> void:
 	_mountain_queue.remove_at(best)
 	if _loaded.has(chunk):
 		_build_mountains(chunk)
+
+
+var _upstairs_done: Dictionary = {}  # "rect|floor" -> true once furnished
+
+
+## Furniture and stairs of the upper floor `cell` is on (made the first time someone goes up).
+func ensure_upstairs(cell: Vector2i) -> void:
+	var at := Upstairs.locate(cell)
+	var b := generator.upstairs.building_at(at["world"])
+	if b.is_empty():
+		return
+	var key := "%s|%d" % [b["rect"], int(at["floor"])]
+	if _upstairs_done.has(key):
+		return
+	_upstairs_done[key] = true
+	for pr: Dictionary in Upstairs.props_for(b, int(at["floor"])):
+		var prop := PropArt.new()
+		prop.setup(self, pr["cell"], pr["kind"])
+		add_child(prop)

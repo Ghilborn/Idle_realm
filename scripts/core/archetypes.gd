@@ -40,11 +40,20 @@ static func custom_rules() -> Dictionary:
 	return data().get("custom", {})
 
 
+## Every skill a custom character may pick: all the skills in play (not the ones still to come).
+static func custom_choices() -> Array:
+	var out: Array = []
+	for s: Dictionary in Skills.defs():
+		if int(s.get("active_from", 1)) < 99:
+			out.append(String(s["id"]))
+	return out
+
+
 ## True if `skills` is a valid custom pick: the right number of skills from the
 ## allowed list, in steps, adding up to the class total.
 static func valid_custom(skills: Dictionary) -> bool:
 	var rules := custom_rules()
-	var choices: Array = rules.get("choices", [])
+	var choices: Array = custom_choices()
 	if skills.size() != int(rules.get("skills_count", 3)):
 		return false
 	var total := 0
@@ -62,6 +71,7 @@ static func custom_def(skills: Dictionary) -> Dictionary:
 	var slider_map: Dictionary = data().get("skill_sliders", {})
 	var weapons: Array[String] = []
 	var armor := "cloth_armor:cloth"
+	var offhand := ""
 	var items := {}
 	var pri := {"explore": 40, "gather": 0, "mining": 50, "lumberjacking": 50, "fishing": 0, "combat": 20, "craft": 0, "smithing": 0, "woodworking": 0, "tailoring": 0, "scribing": 0, "build": 0}
 	var order := skills.keys()
@@ -72,6 +82,8 @@ static func custom_def(skills: Dictionary) -> Dictionary:
 			weapons.append(String(gear["weapon"]))
 		if gear.has("armor"):
 			armor = String(gear["armor"])
+		if gear.has("offhand") and offhand == "":
+			offhand = String(gear["offhand"])
 		var its: Dictionary = gear.get("items", {})
 		for it: String in its:
 			items[it] = maxi(int(items.get(it, 0)), int(its[it]))
@@ -86,8 +98,15 @@ static func custom_def(skills: Dictionary) -> Dictionary:
 	var weapon := weapons[0] if not weapons.is_empty() else "dagger:iron_ore"
 	for i in range(1, weapons.size()):
 		items[weapons[i]] = 1
+	if Gear.needs_quiver(weapon) and not Gear.is_quiver(offhand):
+		if offhand != "":
+			items[offhand] = 1
+		offhand = "quiver:leather"  # a bow needs a quiver
+	elif Gear.is_two_handed(weapon) and offhand != "":
+		items[weapon] = 1  # the off hand comes first: a two-handed weapon rides in the bag
+		weapon = ""
 	return {"id": CUSTOM, "name": "Custom", "text": "Your own mix of skills.", "skills": skills.duplicate(),
-		"weapon": weapon, "armor": armor, "items": items, "gold": int(custom_rules().get("gold", 20)),
+		"weapon": weapon, "offhand": offhand, "armor": armor, "items": items, "gold": int(custom_rules().get("gold", 20)),
 		"priorities": pri, "stats": Attributes.defaults()}
 
 

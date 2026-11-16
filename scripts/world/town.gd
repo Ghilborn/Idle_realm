@@ -343,6 +343,8 @@ func _build(rect: Rect2i, door: Vector2i, front: Vector2i, side: String, spec: D
 	buildings.append(b)
 	if String(b["id"]) == "tavern":
 		_furnish_tavern(b)
+	if int(b["stories"]) >= 2 and interior.get_area() >= 4:
+		_add_prop(Upstairs.stairs(b, 0), "stairs", false)  # up to the next floor
 	else:
 		_furnish(b)
 	return b
@@ -559,6 +561,8 @@ func _furnish(b: Dictionary) -> void:
 				continue  # the front row stays clear
 			if maxi(absi(c.x - inside.x), absi(c.y - inside.y)) <= 1:
 				continue
+			if int(b.get("stories", 1)) >= 2 and (c == Upstairs.stairs(b, 0) or c == Upstairs.landing(b, 0)):
+				continue  # the stairs, and the step off them
 			if not interior.has_point(c - out):
 				back.append(c)
 			elif not interior.has_point(c + across) or not interior.has_point(c - across):

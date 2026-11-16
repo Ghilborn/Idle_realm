@@ -525,11 +525,13 @@ static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
 				cleared.append(Vector2i(x, y))
 	world.set_structure_cells(cleared, WorldGenerator.Tile.GRASS)
 	world.set_structure(rect, WorldGenerator.Tile.BUILDING)
+	open_interior(world, h)
 	if rect.has_point(hero.cell):
 		hero.teleport(rect.position + Vector2i(rect.size.x / 2, rect.size.y))  # step out of the doorway
 	gen.safe_rects.append(rect.grow(int(data().get("plot", {}).get("margin", 2))))
 	world.reveal_rect(rect.grow(3))
 	var node := Building.new()
+	gen.upstairs.add_house(h.building_info(hero.hero_name))
 	node.setup(world, h.building_info(hero.hero_name))
 	world.add_child(node)
 	h.node = node
@@ -586,6 +588,8 @@ static func restore(hero: Hero, deed_id: String, rect: Rect2i, storage: Dictiona
 	h.storage.capacity = h.capacity()
 	h.built_at = built_at
 	var world := hero.world()
+	open_interior(world, h)  # (houses from before they had insides open up too)
+	world.generator.upstairs.add_house(h.building_info(hero.hero_name))
 	var node := Building.new()
 	node.setup(world, h.building_info(hero.hero_name))
 	world.add_child(node)
@@ -646,6 +650,7 @@ static func sync_props(hero: Hero) -> void:
 	h.props.clear()
 	var world := hero.world()
 	var gen := world.generator
+	_furnish_inside(hero)
 	# Spots: the garden in front of the house (the two sides facing the viewer), one and two
 	# cells out from the walls, never in the doorway. Round the back only when that is full.
 	var door := h.door_front()
@@ -689,6 +694,82 @@ static func sync_props(hero: Hero) -> void:
 				return
 			var prop := PropArt.new()
 			prop.setup(world, free[k], kind)
+			world.add_child(prop)
+			h.props.append(prop)
+			k += 1
+
+
+# --- Inside the house ---------------------------------------------------------------------------
+# A house has walls round the edge, a walkable floor and an open doorway, like a town shop; the
+# walls are cut away while the hero is inside. Furniture that isn't for the garden stands on the
+# floor: along the back wall first, then the side walls, leaving the doorway, the spot just
+# inside it and the way in clear.
+
+## Indoor pieces and how they're drawn (PropArt kinds).
+const INDOOR_ART := {
+	"bed": "bed", "storage_chest": "chest", "forge": "forge", "workbench": "workbench", "loom": "loom",
+	"trophy_rack": "armor_stand", "table_chairs": "table_chairs", "rug": "rug", "curtains": "curtains",
+	"bookshelf": "bookshelf", "hearth": "hearth", "painting": "painting",
+}
+
+
+## Makes the floor inside the walls (and the doorway) walkable.
+static func open_interior(world: WorldMap, h: House) -> void:
+	var inner := h.interior()
+	if not inner.has_area():
+		return
+	world.set_structure(inner, WorldGenerator.Tile.FLOOR)
+	world.set_structure(Rect2i(h.door(), Vector2i.ONE), WorldGenerator.Tile.FLOOR)
+
+
+## Floor spots for furniture, best first: the back wall from the middle out, then the sides.
+static func indoor_spots(h: House) -> Array[Vector2i]:
+	var inner := h.interior()
+	var inside := h.inside()
+	var back: Array[Vector2i] = []
+	var sides: Array[Vector2i] = []
+	for y in range(inner.position.y, inner.end.y):
+		for x in range(inner.position.x, inner.end.x):
+			var c := Vector2i(x, y)
+			if c.x == inside.x and c.y >= inside.y - 1:
+				continue  # the way in, and the spot inside the door
+			if h.stories() >= 2 and (c == inner.position or c == inner.position + Vector2i(0, 1)):
+				continue  # the stairs, and the step off them
+			if y == inner.position.y:
+				back.append(c)
+			elif x == inner.position.x or x == inner.end.x - 1:
+				sides.append(c)
+	var mid := float(inner.position.x + inner.end.x - 1) / 2.0
+	back.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return absf(a.x - mid) < absf(b.x - mid))
+	sides.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y)
+	var out: Array[Vector2i] = []
+	out.append_array(back)
+	out.append_array(sides)
+	return out
+
+
+static func _furnish_inside(hero: Hero) -> void:
+	var h := hero.house
+	var world := hero.world()
+	var spots := indoor_spots(h)
+	var k := 0
+	var tall := h.stories() >= 2
+	if tall:
+		var st := PropArt.new()
+		st.setup(world, Upstairs.stairs(h.building_info(hero.hero_name), 0), "stairs")
+		world.add_child(st)
+		h.props.append(st)
+	for f: Dictionary in furniture_list():
+		var id := String(f["id"])
+		if String(f.get("outside", "")) != "" or not INDOOR_ART.has(id):
+			continue
+		if tall and id == "bed":
+			continue  # the bed is upstairs, in the bedroom
+		for _n in h.furniture_count(id):
+			if k >= spots.size():
+				return
+			var prop := PropArt.new()
+			prop.setup(world, spots[k], String(INDOOR_ART[id]))
 			world.add_child(prop)
 			h.props.append(prop)
 			k += 1

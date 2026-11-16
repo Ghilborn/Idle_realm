@@ -286,7 +286,7 @@ func _add_visits(out: Array[Dictionary]) -> void:
 
 ## Distance to `to`, counting only the walk to the next portal when it's in another space.
 func _distance(to: Vector2i) -> float:
-	var via := hero.world().generator.dungeons.next_portal(hero.cell, to)
+	var via := hero.world().generator.next_portal(hero.cell, to)
 	if via.is_empty():
 		var town := hero.world().generator.town
 		var gate := town.gate_waypoint(hero.cell, to) if town != null else hero.cell
@@ -900,7 +900,7 @@ func _add_housing(out: Array[Dictionary]) -> void:
 		if since > 240.0 and home_pull > 0.12:
 			pull += home_pull
 			reasons.append("home comforts" if miss > 0.5 else "the %s" % String(hero.life.phase()["name"]).to_lower())
-	var spot := h.door_front()
+	var spot := h.rest_spot()  # into the house (up to the bedroom, if it has stairs)
 	var score := pull * pow(p.bias("home"), _k()) - _travel(_distance(spot))
 	if score <= 0.0 and reasons.is_empty():
 		return  # nothing worth going home for: don't shuttle there when there is nothing else to do
@@ -913,7 +913,7 @@ func _home_plan(reasons: Array, bag_full: bool = false) -> Dictionary:
 	var h := hero.house
 	if h == null or hero.in_dungeon():
 		return {}
-	var spot := h.door_front()
+	var spot := h.rest_spot()  # into the house (up to the bedroom, if it has stairs)
 	if bag_full:
 		var storable := Housing.storable_weight(hero)
 		var room := h.storage.capacity - h.storage.weight()
@@ -1168,6 +1168,8 @@ func _add_training(out: Array[Dictionary]) -> void:
 	if b.is_empty():
 		return
 	var spot: Vector2i = b.get("inside", b.get("door_front", hero.cell))
+	if Upstairs.floors(b) >= 2 and String(b.get("id", "")) == "mages_guild":
+		spot = Upstairs.room_spot(b, 1)  # study in the library upstairs
 	var green := clampf((70.0 - hero.skills.base(skill_id)) / 70.0, 0.1, 1.0)  # how much there is still to learn
 	var w := 0.32 * green * pow(hero.personality.bias("combat"), _k()) * life.want_boost("train") * float(life.phase()["work"])
 	w *= 1.0 + 0.6 * (1.0 - float(life.needs["safety"]))  # shaken heroes would rather practise than fight

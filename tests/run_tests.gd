@@ -109,6 +109,7 @@ func _initialize() -> void:
 	_run("tall grass meadows blend into round patches; HUD pieces stay in view", _test_meadows_and_hud_bounds)
 	_run("staves and wands beside the spellbook; casters slow in a fight", _test_staves_wands_and_casting_pace)
 	_run("Meadows and Deserts: where they lie, how they look, what lives there", _test_meadows_and_deserts)
+	_run("a beginner dungeon near town; tougher monsters everywhere else", _test_beginner_dungeon)
 
 	print("")
 	if _failures == 0:
@@ -3890,3 +3891,35 @@ func _test_meadows_and_deserts() -> void:
 	var mr := float(per[WorldGenerator.Biome.MEADOW][1]) / maxf(1.0, per[WorldGenerator.Biome.MEADOW][0])
 	var gr := float(per[WorldGenerator.Biome.GRASSLAND][1]) / maxf(1.0, per[WorldGenerator.Biome.GRASSLAND][0])
 	_check(mr > gr, "meadows hold more places of interest (%.0f%% of regions vs %.0f%%)" % [mr * 100.0, gr * 100.0])
+
+
+func _test_beginner_dungeon() -> void:
+	for s in [4242, 77, 1001]:
+		var g := WorldGenerator.new(s, _world_cfg, _town_cfg)
+		var p := g.pois.beginner_poi()
+		_check(not p.is_empty() and bool(p.get("beginner", false)), "seed %d: there is a beginner dungeon" % s)
+		if p.is_empty():
+			continue
+		var dist := Vector2(p["center"] - g.town.clearing.get_center()).length()
+		_check(dist > 100.0 and dist < 220.0, "seed %d: it's a short walk from town (%.0f tiles)" % [s, dist])
+		var d: Dictionary = p["dungeon"]
+		_check(String(d["type"]) == "beginner" and int(d["levels"]) == 2, "seed %d: two levels of cellars" % s)
+		var first := g.dungeons.level(p["id"], 1)
+		_check(not first.is_empty() and g.dungeons.danger_at(first["up"]) == 1, "seed %d: the first level is danger 1" % s)
+		_check(g.is_walkable(d["entrance"]), "seed %d: the way in is open" % s)
+	# Its monsters are easy; everything out in the world is tougher than its listed stats.
+	var spec: Dictionary = Dungeons.data()["types"]["beginner"]
+	for k: String in spec["monsters"]:
+		_check(bool(Combat.monster_def(k).get("beginner", false)), "%s is a beginner monster" % k)
+	var raw: Dictionary = Combat.monster_data()["monsters"]["brigand"]
+	_check(float(Combat.monster_def("brigand")["hp"]) > float(raw["hp"]) and float(Combat.monster_def("brigand")["damage"][1]) > float(raw["damage"][1]), "monsters out in the world are tougher")
+	_check(float(Combat.monster_def("giant_rat")["hp"]) == float(Combat.monster_data()["monsters"]["giant_rat"]["hp"]), "beginner monsters aren't toughened")
+	var rat := HeroSprites.build_cached(["giant_rat"], "", Monster.MONSTER_COLUMNS)
+	_check(rat.has_animation("run_se") and rat.has_animation("die_w") and rat.get_frame_count("run_se") == 8, "giant rats have painted animations")
+	# Every hero hears of it.
+	var cw := _combat_world(4242, WorldGenerator.new(4242, _world_cfg, _town_cfg).town.spawn_cell, [], false)
+	var hero: Hero = cw[1]
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(hero.memory.places.has((hero.world().generator.pois.beginner_poi())["id"]), "the hero knows of the cellars from the start")
+	(cw[0] as WorldMap).free()

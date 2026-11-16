@@ -123,6 +123,8 @@ static func is_rendered(layer: String) -> bool:
 
 
 static func _load(layer: String) -> Image:
+	if CritterArt.has(layer):
+		return CritterArt.sheet(layer)  # painted in code (no rendered sheet)
 	var tex := load(layer_path(layer)) as Texture2D
 	if tex == null:
 		push_error("HeroSprites: missing layer %s" % layer)

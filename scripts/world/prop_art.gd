@@ -156,6 +156,17 @@ func _draw() -> void:
 					var p := _in_tile((i + 0.5 + (h - 0.5) * 0.6) / 4.0, (j + 0.5 + (fposmod(h * 7.3, 1.0) - 0.5) * 0.6) / 4.0)
 					draw_line(p, p + Vector2(0, -6), Color("2f5a24"), 1.5)
 					draw_circle(p + Vector2(0, -7), 2.4, petals[int(h * 97.0) % petals.size()])
+		"cellar_hatch":
+			# Stone steps down to a wooden trapdoor thrown open, in a low stone frame.
+			draw_colored_polygon(PackedVector2Array([Vector2(-26, 0), Vector2(0, -13), Vector2(26, 0), Vector2(0, 13)]), Color("6d6a64"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-18, 0), Vector2(0, -9), Vector2(18, 0), Vector2(0, 9)]), Color("1c1814"))
+			for i in 3:
+				var s := 1.0 - i * 0.28
+				draw_colored_polygon(PackedVector2Array([Vector2(-14 * s, 2 + i * 2), Vector2(0, -5 * s + i * 2), Vector2(14 * s, 2 + i * 2), Vector2(0, 7 * s + i * 2)]), Color("4a4540").darkened(i * 0.25))
+			draw_colored_polygon(PackedVector2Array([Vector2(-18, 0), Vector2(0, -9), Vector2(0, -30), Vector2(-18, -21)]), Color("7a5634"))
+			for j in 3:
+				draw_line(Vector2(-18, -6 - j * 6), Vector2(0, -15 - j * 6), Color("5a3e24"), 1.5)
+			draw_circle(Vector2(-10, -14), 1.6, Color("c9a24a"))
 		"lantern":
 			draw_colored_polygon(_ellipse(Vector2(0, 2), 7, 3.5), Color(0, 0, 0, 0.25))
 			draw_rect(Rect2(-1.5, -38, 3, 40), Color("3a332c"))

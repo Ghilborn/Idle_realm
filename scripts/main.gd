@@ -272,7 +272,7 @@ func _ready() -> void:
 ##   --zoom=0.4            camera zoom (overview screenshots)
 ##   --start=blacksmith    ...or inside a town building (bank, healer, tailor...)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
-##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb
+##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb, beginner (the cellars by town)
 ##   --demo=boss           start a boss event at once (to see the banner)
 ##   --demo=retreat        ...and have it time out at once (to see the "Return to the boss" offer)
 ##   --house=villa         start with a house of that tier (cottage, stone_house, villa, tower, keep)
@@ -292,7 +292,7 @@ func _user_arg(key: String) -> String:
 
 func _start_cell() -> Vector2i:
 	var want := _user_arg("start")
-	if want in ["crypt", "cave", "mine", "tomb"]:
+	if want in ["crypt", "cave", "mine", "tomb", "beginner"]:
 		for r in range(200, 4000, 200):
 			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
 				var d: Dictionary = p.get("dungeon", {})

@@ -24,8 +24,27 @@ static func monster_data() -> Dictionary:
 	return _monsters
 
 
+static var _tough: Dictionary = {}
+
+
+## A monster kind's stats. Out in the world (everything but the beginner dungeon's "beginner"
+## monsters) they are made tougher by "toughness" in monsters.json: hp and damage scaled up
+## and skill raised, so fights out there are a real risk.
 static func monster_def(kind: String) -> Dictionary:
-	return (monster_data().get("monsters", {}) as Dictionary).get(kind, {})
+	if _tough.has(kind):
+		return _tough[kind]
+	var base: Dictionary = (monster_data().get("monsters", {}) as Dictionary).get(kind, {})
+	if base.is_empty() or bool(base.get("beginner", false)):
+		_tough[kind] = base
+		return base
+	var t: Dictionary = monster_data().get("toughness", {})
+	var d := base.duplicate(true)
+	d["hp"] = float(base.get("hp", 10)) * float(t.get("hp", 1.0))
+	var dmg: Array = base.get("damage", [1, 3])
+	d["damage"] = [float(dmg[0]) * float(t.get("damage", 1.0)), float(dmg[1]) * float(t.get("damage", 1.0))]
+	d["skill"] = float(base.get("skill", 0)) + float(t.get("skill", 0.0))
+	_tough[kind] = d
+	return d
 
 
 static func weapon(id: String) -> Dictionary:

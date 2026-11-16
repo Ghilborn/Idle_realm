@@ -83,6 +83,8 @@ func pois_in_rect(area: Rect2i) -> Array[Dictionary]:
 func _generate(r: Vector2i) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([_g().world_seed, "poi", r.x, r.y])
+	if r == beginner_region():
+		return _beginner(rng)
 	if rng.randf() >= _chance:
 		# Meadows hide more places of interest: a second chance there (its own dice, so other
 		# regions are just as they were).
@@ -451,3 +453,61 @@ func _mountain_foot(r: Vector2i, rng: RandomNumberGenerator, inset: int) -> Vect
 			continue
 		return cell
 	return Vector2i(99999, 99999)
+
+
+# --- The beginner dungeon ---------------------------------------------------------------------
+# Every home town has an easy dungeon a short walk away: a cellar under an old ruin, two levels
+# of rats, zombies and brittle skeletons with a Cellar Warden at the bottom (dungeons.json
+# "beginner"). It takes the place of whatever location that region would have held.
+
+const BEGINNER_DISTANCE := 150  # tiles from the town centre
+
+
+## The region holding the beginner dungeon (one side of town, chosen by the seed).
+func beginner_region() -> Vector2i:
+	return region_of(beginner_center())
+
+
+func beginner_center() -> Vector2i:
+	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+	var d: Vector2i = dirs[posmod(hash([_g().world_seed, "beginner"]), 4)]
+	return _g().town.clearing.get_center() + d * BEGINNER_DISTANCE + Vector2i(d.y, d.x) * 12
+
+
+## The beginner dungeon's location.
+func beginner_poi() -> Dictionary:
+	return poi_in_region(beginner_region())
+
+
+func _beginner(rng: RandomNumberGenerator) -> Dictionary:
+	var center := beginner_center()
+	var radius := 5
+	var names := ["The Old Cellars", "The Rat Warrens", "Mossgate Undercroft", "The Sunken Larder", "Old Brannoc's Cellar"]
+	var p := {
+		"id": region_of(center), "type": "cellar", "label": "Cellar", "center": center,
+		"radius": radius, "rect": Rect2i(center - Vector2i(radius, radius), Vector2i(radius * 2 + 1, radius * 2 + 1)),
+		"cells": {}, "props": [], "buildings": [], "monsters": {}, "monster_count": 0,
+		"boss": "", "npc_specs": [], "town": null, "safe": false, "anchored": false, "beginner": true,
+	}
+	p["name"] = String(names[rng.randi_range(0, names.size() - 1)])
+	# A cleared yard with a ruined wall stub, a hatch down into the cellars, and lanterns.
+	for y in range(-radius, radius + 1):
+		for x in range(-radius, radius + 1):
+			var d := Vector2(x, y).length()
+			if d <= radius + 0.5:
+				_put(p, center + Vector2i(x, y), WorldGenerator.Tile.ROAD if d <= radius - 1.5 else WorldGenerator.Tile.GRASS)
+	for x in range(-3, 4):
+		if absi(x) > 1 and rng.randf() < 0.85:
+			_put(p, center + Vector2i(x, -3), WorldGenerator.Tile.WALL)
+	p["props"].append({"cell": center, "kind": "cellar_hatch"})
+	_prop(p, center + Vector2i(-2, 1), "lantern", false)
+	_prop(p, center + Vector2i(2, 1), "lantern", false)
+	p["dungeon"] = {"type": "beginner", "levels": 2, "entrance": center, "name": String(p["name"])}
+	var inner: Rect2i = p["rect"]
+	p["rect"] = inner.grow(MARGIN)
+	for y in range(inner.end.y - 1, inner.end.y + MARGIN):
+		var cell := Vector2i(center.x, y)
+		var t := int(p["cells"].get(cell, -1))
+		if t == -1 or t == WorldGenerator.Tile.GRASS:
+			_put(p, cell, WorldGenerator.Tile.ROAD)
+	return p

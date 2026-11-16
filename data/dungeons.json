@@ -19,6 +19,11 @@
 			"monsters": { "hill_raider": 3, "goblin": 2 }, "boss": "bandit_captain",
 			"danger": 3, "mineable": true
 		},
+		"beginner": {
+			"label": "Cellars", "levels": [2, 2], "rooms": [5, 7], "room_size": [4, 7], "corridor": 2,
+			"monsters": { "giant_rat": 4, "zombie": 2, "brittle_skeleton": 2 }, "boss": "cellar_warden",
+			"danger": 1, "mineable": false, "_": "The beginner dungeon near every home town (Pois.beginner_poi)."
+		},
 		"tomb": {
 			"label": "Tomb", "levels": [2, 3], "rooms": [6, 10], "room_size": [4, 8], "corridor": 1,
 			"monsters": { "skeleton": 3, "deadwood_revenant": 2, "bog_ghoul": 1 }, "boss": "stone_warden",

@@ -1,5 +1,7 @@
 {
 	"_comment": "Monsters. Each biome lists which kinds spawn there (weight = how common). 'density' = average monsters per 16x16 chunk. Looks: body lists sprite layers. Creatures have their own single sheet with the weapon built in (tools/blender/render_monsters.py); people reuse the hero layers with a tint. skill = weapon skill and Defense (percent). aggro = tiles at which it notices the hero (0 = never starts a fight). Loot: gold range plus chance-weighted items.",
+	"_toughness": "Every monster but the beginner dungeon's (beginner: true) gets hp x hp, damage x damage and + skill (Combat.monster_def).",
+	"toughness": { "hp": 1.3, "damage": 1.25, "skill": 6 },
 	"density": { "grassland": 0.25, "forest": 0.4, "hills": 0.4, "swamp": 0.5, "deadwood": 0.65, "peaks": 0.65, "meadow": 0.08, "desert": 0.5 },
 	"biomes": {
 		"grassland": { "brigand": 4, "cutpurse": 3 },
@@ -31,6 +33,26 @@
 			"name": "Goblin Shaman", "hp": 30, "damage": [5, 9], "swing_seconds": 2.6, "skill": 40, "armor": 0,
 			"speed": 2.4, "aggro": 7, "body": ["goblin_shaman"], "weapon": "", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [12, 28], "items": { "bandage": 0.4, "firefly_jar:trinket": 0.02, "spellbook:ember_codex": 0.03, "spellbook:mirefen_psalter": 0.01, "spell_glow": 0.04 } }
+		},
+		"giant_rat": {
+			"name": "Giant Rat", "hp": 12, "damage": [1, 3], "swing_seconds": 1.8, "skill": 12, "armor": 0, "beginner": true,
+			"speed": 2.8, "aggro": 4, "body": ["giant_rat"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"loot": { "gold": [1, 4], "items": { "leather": 0.25 } }
+		},
+		"zombie": {
+			"name": "Zombie", "hp": 26, "damage": [2, 5], "swing_seconds": 2.8, "skill": 18, "armor": 0, "beginner": true,
+			"speed": 1.6, "aggro": 4, "body": ["clothes", "male_head2"], "weapon": "", "tint": [0.6, 0.82, 0.55],
+			"loot": { "gold": [3, 8], "items": { "cloth": 0.3, "bandage": 0.15 } }
+		},
+		"brittle_skeleton": {
+			"name": "Brittle Skeleton", "hp": 20, "damage": [2, 4], "swing_seconds": 2.4, "skill": 22, "armor": 0, "beginner": true,
+			"speed": 2.2, "aggro": 5, "body": ["skeleton"], "weapon": "", "tint": [1.0, 0.97, 0.88],
+			"loot": { "gold": [3, 10], "items": { "bandage": 0.2 } }
+		},
+		"cellar_warden": {
+			"name": "Cellar Warden", "hp": 70, "damage": [3, 7], "swing_seconds": 2.6, "skill": 30, "armor": 1, "beginner": true,
+			"speed": 1.9, "aggro": 6, "body": ["leather_armor", "male_head2"], "weapon": "mace", "tint": [0.55, 0.75, 0.5],
+			"loot": { "gold": [25, 60], "items": { "bandage": 1.0, "spell_glow": 0.3, "wisp_light:trinket": 0.15 } }
 		},
 		"dune_reaver": {
 			"name": "Dune Reaver", "hp": 52, "damage": [5, 10], "swing_seconds": 2.5, "skill": 48, "armor": 2,

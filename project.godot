@@ -11,7 +11,7 @@ run/main_scene="res://scenes/splash.tscn"
 config/icon="res://icon.svg"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/show_image=false
-boot_splash/bg_color=Color(0.06, 0.05, 0.04, 1)
+boot_splash/bg_color=Color(1, 1, 1, 1)
 
 [display]
 

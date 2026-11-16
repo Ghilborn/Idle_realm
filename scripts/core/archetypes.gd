@@ -120,8 +120,8 @@ static func apply(hero: Hero, def: Dictionary, stats: Dictionary = {}, hero_name
 	hero.archetype = String(def["id"])
 	hero.equipment["weapon"] = String(def.get("weapon", hero.equipment.get("weapon", "")))
 	hero.equipment["armor"] = String(def.get("armor", hero.equipment.get("armor", "")))
-	if String(def.get("book", "")) != "":
-		hero.equipment["offhand"] = String(def["book"])
+	if String(def.get("offhand", "")) != "":
+		hero.equipment["offhand"] = String(def["offhand"])
 	var skills: Dictionary = def.get("skills", {})
 	for s: String in skills:
 		hero.skills.values[s] = float(skills[s])
@@ -138,8 +138,8 @@ static func kit_text(def: Dictionary) -> String:
 	var parts: Array[String] = []
 	if String(def.get("weapon", "")) != "":
 		parts.append(Gear.name_of(String(def["weapon"])) + " (wielded)")
-	if String(def.get("book", "")) != "":
-		parts.append(Gear.name_of(String(def["book"])) + " (spellbook)")
+	if String(def.get("offhand", "")) != "":
+		parts.append(Gear.name_of(String(def["offhand"])) + (" (spellbook)" if Gear.is_spellbook(String(def["offhand"])) else " (off hand)"))
 	parts.append(Gear.name_of(String(def.get("armor", ""))))
 	var items: Dictionary = def.get("items", {})
 	for it: String in items:

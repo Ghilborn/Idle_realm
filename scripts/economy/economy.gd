@@ -108,16 +108,28 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 		# Only spellcasters care for books: how much more the new one helps (cast + mana + damage).
 		if hero.skills.value("magery") < 10.0:
 			return 0.0
-		var now_b := _book_score(String(hero.equipment.get("offhand", "")))
+		var now_b := _book_score(hero.offhand_kept())
 		return (_book_score(id) - now_b) / maxf(0.15, now_b)
+	if Gear.is_shield(id):
+		# Fighters want a shield (armour plus parrying); not casters, nor two-handed fighters.
+		if hero.is_caster() or Gear.is_two_handed(String(hero.equipment.get("weapon", ""))):
+			return 0.0
+		var cur := hero.offhand_kept()
+		var now_s := Gear.armor_value(cur) + Gear.parry_of(cur) * 2.0 if Gear.is_shield(cur) else 0.0
+		var new_s := Gear.armor_value(id) + Gear.parry_of(id) * 2.0
+		return (new_s - now_s) / maxf(1.0, now_s)
 	if g["slot"] == "weapon":
 		if hero.is_caster():
 			return 0.0  # mages keep their hands free for the spellbook (and wrestle in a pinch)
 		var now := Combat.dps(hero.fighter(true), reference)
 		var then := Combat.dps(hero.fighter(true, id), reference)
-		return then / maxf(0.01, now) - 1.0
+		var gain := then / maxf(0.01, now) - 1.0
+		if Gear.is_two_handed(id) and Gear.is_shield(hero.offhand_kept()):
+			gain -= 0.35  # a two-handed weapon means giving up the shield
+		return gain
+	var slot := String(g["slot"])
 	var now_armor := hero.armor_value()
-	var new_armor := hero.armor_value() - Gear.armor_value(String(hero.equipment.get("armor", ""))) + Gear.armor_value(id)
+	var new_armor := hero.armor_value() - Gear.armor_value(String(hero.equipment.get(slot, ""))) + Gear.armor_value(id)
 	return (new_armor - now_armor) / maxf(1.0, now_armor)
 
 

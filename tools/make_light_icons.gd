@@ -1,6 +1,6 @@
 extends SceneTree
 ## Paints the item pictures (96x96) for the torch and the light trinkets in code:
-## torch, wisp_light, firefly_jar, moonstone.
+## torch, wisp_light, firefly_jar, moonstone, the shields and the Glow scroll.
 ##   Godot_console.exe --headless --path . --script res://tools/make_light_icons.gd
 
 const SIZE := 96
@@ -12,7 +12,79 @@ func _initialize() -> void:
 	_save(_orb(Color("6fa8ff"), Color("dcecff")), "wisp_light")
 	_save(_jar(), "firefly_jar")
 	_save(_moonstone(), "moonstone")
+	_save(_shield("buckler"), "buckler")
+	_save(_shield("kite"), "kite_shield")
+	_save(_shield("tower"), "tower_shield")
+	_save(_glow_scroll(), "spell_glow")
 	quit()
+
+
+## Inside the shield's outline at (x, y)? Round buckler, kite (round top, pointed foot), tall tower.
+func _in_shield(kind: String, x: float, y: float) -> bool:
+	match kind:
+		"buckler":
+			return Vector2(x, y).distance_to(Vector2(48, 48)) <= 30.0
+		"kite":
+			if y < 44.0:
+				return Vector2(x, y).distance_to(Vector2(48, 44)) <= 28.0 and y >= 14.0
+			return absf(x - 48.0) <= 28.0 * (1.0 - (y - 44.0) / 44.0)
+		_:
+			return x >= 24.0 and x <= 72.0 and y >= 10.0 and y <= 86.0 and not (y < 18.0 and absf(x - 48.0) > 24.0 - (18.0 - y) * 2.0)
+	return false
+
+
+func _shield(kind: String) -> Image:
+	var img := _blank()
+	var face := Color("8a8f99")
+	var rim := Color("c9a24a")
+	var boss := Color("d8dde6")
+	for y in SIZE:
+		for x in SIZE:
+			if not _in_shield(kind, x, y):
+				continue
+			var edge := not (_in_shield(kind, x - 4, y) and _in_shield(kind, x + 4, y) and _in_shield(kind, x, y - 4) and _in_shield(kind, x, y + 4))
+			var hl := clampf(1.0 - Vector2(x, y).distance_to(Vector2(36, 30)) / 50.0, 0.0, 1.0)
+			var c := rim if edge else face.lerp(Color.WHITE, hl * 0.35)
+			if kind != "buckler" and not edge and absf(x - 48.0) < 3.0:
+				c = rim.darkened(0.15)  # a centre band
+			img.set_pixel(x, y, c)
+	if kind == "buckler":
+		_disc(img, Vector2(48, 48), 9.0, boss, face)
+	else:
+		_disc(img, Vector2(48, 42), 6.0, boss, rim)
+	# Outline.
+	var out := img.duplicate() as Image
+	for y in SIZE:
+		for x in SIZE:
+			if img.get_pixel(x, y).a > 0.5:
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q: Vector2i = Vector2i(x, y) + d
+				if q.x >= 0 and q.y >= 0 and q.x < SIZE and q.y < SIZE and img.get_pixel(q.x, q.y).a > 0.9:
+					out.set_pixel(x, y, Color(0.1, 0.08, 0.06, 1.0))
+					break
+	return out
+
+
+func _glow_scroll() -> Image:
+	var img := _blank()
+	_glow(img, Vector2(48, 48), 40.0, Color("6dff7e"), 0.35)
+	# A parchment sheet with rolled ends and a green rune.
+	for y in range(22, 74):
+		for x in range(24, 72):
+			_blend(img, x, y, Color("e8dcb8").darkened(0.06 if (y % 4) == 0 else 0.0))
+	for roll_y in [20, 74]:
+		for y in range(roll_y - 4, roll_y + 4):
+			for x in range(20, 76):
+				_blend(img, x, y, Color("cdbb8a").darkened(absf(y - roll_y) / 10.0))
+	_glow(img, Vector2(48, 48), 14.0, Color("6dff7e"), 0.8)
+	for i in 60:
+		var a := i / 59.0 * TAU
+		_blend(img, roundi(48 + cos(a) * 10), roundi(48 + sin(a) * 10), Color("2f9a3e"))
+	for i in 20:
+		_blend(img, 48, 38 + i, Color("2f9a3e"))
+		_blend(img, 38 + i, 48, Color("2f9a3e"))
+	return img
 
 
 func _blank() -> Image:

@@ -10,6 +10,7 @@
 		{ "id": "quest_remains", "name": "Adventurer's Remains", "weight": 3, "value": 0, "category": "quest" },
 		{ "id": "fishing_rod", "name": "Fishing Rod", "weight": 3, "value": 22, "category": "tools" },
 		{ "id": "parchment", "name": "Parchment", "weight": 0.2, "value": 2, "category": "supplies" },
+		{ "id": "spell_glow", "name": "Spell Scroll: Glow", "weight": 0.2, "value": 60, "category": "spell_scroll" },
 		{ "id": "scroll_light", "name": "Scroll of Light", "weight": 0.2, "value": 9, "category": "scrolls" },
 		{ "id": "scroll_mend", "name": "Scroll of Mending", "weight": 0.2, "value": 16, "category": "scrolls" },
 		{ "id": "scroll_spark", "name": "Scroll of Sparks", "weight": 0.2, "value": 28, "category": "scrolls" },

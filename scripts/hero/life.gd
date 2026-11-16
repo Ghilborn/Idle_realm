@@ -29,7 +29,7 @@ const NEED_KEYS := ["social", "fun", "comfort", "purpose", "safety"]
 const SKILL_KEYS := {
 	"mining": ["gather", "mining"], "lumberjacking": ["gather", "lumberjacking"], "fishing": ["gather", "fishing"],
 	"blacksmithing": ["craft", "smithing"], "carpentry": ["craft", "woodworking"], "tailoring": ["craft", "tailoring"], "scribing": ["craft", "scribing"],
-	"swordsmanship": ["combat", "train"], "mace_fighting": ["combat", "train"], "archery": ["combat", "train"], "wrestling": ["combat", "train"],
+	"swordsmanship": ["combat", "train"], "mace_fighting": ["combat", "train"], "archery": ["combat", "train"], "wrestling": ["combat", "train"], "parrying": ["combat", "train"],
 	"tactics": ["combat", "train"], "magery": ["combat", "train"], "exploration": ["explore"],
 }
 

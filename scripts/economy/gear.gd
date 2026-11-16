@@ -96,7 +96,7 @@ static func name_of(id: String) -> String:
 	if g.is_empty():
 		return id
 	var plain := "%s %s" % [g["mat"]["name"], g["def"]["name"]]
-	if g["slot"] in ["offhand", "trinket"]:
+	if g["slot"] == "trinket" or (g["slot"] == "offhand" and not bool(g["def"].get("shield", false))):
 		plain = String(g["def"]["name"])  # spellbooks, torches and trinkets go by their own names
 	elif g["slot"] not in ["weapon", "armor"] and g["def"].get("family", "") in ["cloth", "leather"]:
 		plain = String(g["def"]["name"])  # "Gloves", not "Leather Gloves of..."; keeps names short
@@ -127,6 +127,21 @@ static func weapon_damage(id: String) -> Array:
 	var power := 1.0 if g.is_empty() else float(g["mat"].get("power", 1.0)) * _q(id, "power")
 	power *= 1.0 + float(props(id).get("dmg", 0)) / 100.0
 	return [float(dmg[0]) * power, float(dmg[1]) * power]
+
+
+static func is_shield(id: String) -> bool:
+	var g := parse(id)
+	return not g.is_empty() and bool(g["def"].get("shield", false))
+
+
+## How well a shield parries (1 = a kite shield); 0 for anything else.
+static func parry_of(id: String) -> float:
+	var g := parse(id)
+	return float(g["def"].get("parry", 0.0)) if not g.is_empty() and bool(g["def"].get("shield", false)) else 0.0
+
+
+static func is_two_handed(id: String) -> bool:
+	return bool(Combat.weapon(weapon_base(id)).get("two_handed", false)) if id != "" else false
 
 
 static func is_torch(id: String) -> bool:

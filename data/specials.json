@@ -2,6 +2,16 @@
 	"_comment": "Special attacks. Each weapon skill unlocks four at 30%, 60%, 80% and 100%. A special costs a large share of the hero's stamina ('stamina' = fraction of maximum), so it is used only when the hero has plenty left and the foes are worth it. Fields: mult (damage x a normal blow), hits (separate blows), aoe (radius in tiles of foes also struck; 0 = just the target), stun (seconds a struck foe cannot act), pierce (fraction of armor ignored), fx (animation, see scripts/combat/move_fx.gd). The hero uses the best special whose score (damage x foes, plus stun value) is highest, never on a foe a normal blow would finish anyway.",
 	"cooldown_seconds": 5.0,
 	"min_stamina_left": 0.1,
+	"_parrying": "Parrying takes up to max_reduction of the physical damage of each blow off (x skill/100 x the shield's parry; a one-handed weapon alone parries at weapon_parry). Reactions roll on each blow taken, in order, chance x parry; the first that fires is used. reflect = share of the blow sent back; counter = a free blow back; stun = seconds; negate = the blow is turned aside entirely.",
+	"parrying": {
+		"max_reduction": 0.3, "weapon_parry": 0.4,
+		"reactions": [
+			{ "id": "perfect_parry", "name": "Perfect Parry", "at": 100, "chance": 0.08, "negate": true, "reflect": 0.5, "color": "ffffff" },
+			{ "id": "shield_bash", "name": "Shield Bash", "at": 80, "chance": 0.12, "stun": 2.0, "shield_only": true, "color": "d8e4ff" },
+			{ "id": "counter_attack", "name": "Counter Attack", "at": 60, "chance": 0.15, "counter": true, "color": "ffd27a" },
+			{ "id": "deflect", "name": "Deflect", "at": 30, "chance": 0.2, "reflect": 0.25, "color": "e0e8f0" }
+		]
+	},
 	"skills": {
 		"swordsmanship": [
 			{ "id": "cleave", "name": "Sweeping Cleave", "at": 30, "stamina": 0.12, "mult": 0.9, "aoe": 1, "fx": "sweep", "color": "dfe9ff" },

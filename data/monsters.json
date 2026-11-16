@@ -28,7 +28,7 @@
 		"goblin_shaman": {
 			"name": "Goblin Shaman", "hp": 30, "damage": [5, 9], "swing_seconds": 2.6, "skill": 40, "armor": 0,
 			"speed": 2.4, "aggro": 7, "body": ["goblin_shaman"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [12, 28], "items": { "bandage": 0.4, "firefly_jar:trinket": 0.02, "spellbook:ember_codex": 0.03, "spellbook:mirefen_psalter": 0.01 } }
+			"loot": { "gold": [12, 28], "items": { "bandage": 0.4, "firefly_jar:trinket": 0.02, "spellbook:ember_codex": 0.03, "spellbook:mirefen_psalter": 0.01, "spell_glow": 0.04 } }
 		},
 		"hill_raider": {
 			"name": "Hill Raider", "hp": 45, "damage": [4, 9], "swing_seconds": 2.6, "skill": 45, "armor": 2,
@@ -48,7 +48,7 @@
 		"skeleton": {
 			"name": "Skeleton", "hp": 38, "damage": [4, 8], "swing_seconds": 2.4, "skill": 40, "armor": 1,
 			"speed": 2.4, "aggro": 6, "body": ["skeleton"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [6, 18], "items": { "bandage": 0.2, "wisp_light:trinket": 0.015 } }
+			"loot": { "gold": [6, 18], "items": { "bandage": 0.2, "wisp_light:trinket": 0.015, "spell_glow": 0.03 } }
 		},
 		"fort_soldier": {
 			"name": "Fort Soldier", "hp": 50, "damage": [5, 10], "swing_seconds": 2.5, "skill": 50, "armor": 3,

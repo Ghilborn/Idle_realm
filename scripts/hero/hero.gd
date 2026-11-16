@@ -971,6 +971,16 @@ func equip(id: String) -> void:
 	bag.remove(id)
 	equipment[slot] = id
 	sell_marks.erase(id)
+	if slot == "offhand":
+		# A torch taken up by hand stands in for what was held, until daylight; anything else
+		# held means the torch (if it was up) is simply away.
+		_offhand_by_day = old if Gear.is_torch(id) and not Gear.is_torch(old) else ""
+		if Gear.is_shield(id) and Gear.is_two_handed(String(equipment.get("weapon", ""))):
+			bag.add(String(equipment["weapon"]))  # a shield needs a free hand
+			equipment["weapon"] = ""
+	elif slot == "weapon" and Gear.is_two_handed(id) and Gear.is_shield(String(equipment.get("offhand", ""))):
+		bag.add(String(equipment["offhand"]))  # a two-handed weapon needs both hands
+		equipment["offhand"] = ""
 	_apply_gear_bonuses()
 	_refresh_look()
 	say("equip", {"item": Gear.name_of(id)})
@@ -1004,6 +1014,9 @@ func healer_spot() -> Vector2i:
 ## A monster hit the hero for `raw` damage (before Defense and armor).
 func take_hit(attacker: Monster, raw: float) -> void:
 	if not can_be_attacked():
+		return
+	raw = _parry(attacker, raw)
+	if raw <= 0.0 or not can_be_attacked():
 		return
 	if _guard_left > 0.0:
 		raw *= GUARD_DAMAGE
@@ -1047,7 +1060,18 @@ func _fight_tick(delta: float) -> void:
 				_cast(done_id, target)
 			return
 	var dist := Monster._chebyshev(cell, target.cell)
-	var spell := _spell_for(target) if dist <= int(Spells.data()["range"]) else ""
+	var spell_range := int(Spells.data()["range"])
+	var spell := _spell_for(target)
+	_kite_cd -= delta
+	if spell != "" and is_caster():
+		# A caster keeps its distance: steps back when a foe is at arm's length, and closes in
+		# only to casting range (never to melee) when out of it.
+		if dist <= KITE_TOO_CLOSE and _kite_cd <= 0.0 and _keep_distance(target, true):
+			return
+		if dist > spell_range and _keep_distance(target, false):
+			return
+	if dist > spell_range:
+		spell = ""
 	if spell == "" and dist > _weapon_range():
 		_chase(target)
 		return
@@ -2341,9 +2365,9 @@ func _poke_around(p: Dictionary) -> void:
 		if m != "":
 			found.append(Gear.name_of(m))
 	if _rng.randf() < 0.03 and not bag.is_full():  # now and then a trinket, lost long ago
-		var tr := String(["wisp_light:trinket", "firefly_jar:trinket", "moonstone:trinket"][_rng.randi_range(0, 2)])
+		var tr := String(["wisp_light:trinket", "firefly_jar:trinket", "moonstone:trinket", "spell_glow", "spell_glow"][_rng.randi_range(0, 4)])
 		bag.add(tr)
-		found.append(Gear.name_of(tr))
+		found.append(Inventory.item_name(tr))
 	skills.use("exploration", 30.0, _rng)
 	life.fill("fun", 0.3)
 	life.fill("purpose", 0.05)
@@ -2351,33 +2375,45 @@ func _poke_around(p: Dictionary) -> void:
 	say("life", {"text": "%s spent a while poking around %s%s." % [hero_name, p["name"], (": found " + ", ".join(found)) if not found.is_empty() else ", but the %s gave up nothing today" % what]})
 
 
-# --- Torches, trinkets and the off hand -------------------------------------------------------
-# Every hero carries a torch. At night and underground it goes into the off hand (a mage keeps
-# the spellbook there above ground, and only lights the torch below); by day it goes back in
-# the bag and the book (if any) comes back out. A light trinket (Wisp Light...) floats beside
-# the hero and lights the way in its own colour. Without either, the hero gives off only a
-# faint glow.
+# --- Torches, trinkets, Glow and the off hand ---------------------------------------------------
+# The off hand holds a spellbook (casters), a shield (fighters) or a torch. When it's dark (night,
+# or underground) the hero wants light: a light trinket (Wisp Light...) or the Glow spell does it
+# without giving anything up; failing those, a torch goes in the off hand, but only if that hand
+# is free, or holds a mage's book underground. A fighter won't put the shield away for a torch
+# (the player can, from the bag). By day the torch goes back in the bag and the book or shield
+# comes back out. Without any light, the hero gives off only a faint glow.
 
 const DARK_AT := 0.45  # Lighting.night above this counts as dark
 var _offhand_by_day := ""  # what the torch replaced, to put back at dawn
 var _own_light: LightGlow
 var _torch_light: LightGlow
 var _trinket_light: LightGlow
+var _glow_light: LightGlow
 var _torch_flame: Node2D
 var _wisp: Node2D
+var _glow_orb: Node2D
 var _gear_check_left := 0.0
+## Learned the Glow spell (from a Spell Scroll: Glow), and seconds left on the current one.
+var glow_known := false
+var glow_left := 0.0
 
 
-## Called once the hero is in the world (by Main): the faint glow, the torch's and the trinket's lights.
+## Called once the hero is in the world (by Main): the faint glow, the torch's, the trinket's and Glow's lights.
 func make_lights() -> void:
 	_own_light = Lighting.add(self, 80.0, Color(1.0, 0.75, 0.5), Vector2(0, -40), 0.0, 0.35)
 	_torch_light = Lighting.add(self, 230.0, Color(1.0, 0.67, 0.36), Vector2(10, -46), 0.14, 0.0)
 	_trinket_light = Lighting.add(self, 200.0, Color(0.45, 0.65, 1.0), Vector2(-20, -60), 0.04, 0.0)
+	var gd := Spells.glow_def()
+	_glow_light = Lighting.add(self, float(gd["light"][0]), Color(String(gd["light"][1])), Vector2(22, -60), 0.05, 0.0)
 	_torch_flame = TorchFlame.new()
 	_torch_flame.position = Vector2(12, -44)
 	add_child(_torch_flame)
 	_wisp = WispOrb.new()
 	add_child(_wisp)
+	_glow_orb = WispOrb.new()
+	(_glow_orb as WispOrb).tint = Color(String(gd["orb"]))
+	(_glow_orb as WispOrb).side = 1.0
+	add_child(_glow_orb)
 	_update_lights()
 
 
@@ -2385,28 +2421,55 @@ func is_dark_here() -> bool:
 	return in_dungeon() or Lighting.night > DARK_AT
 
 
-## Lights the torch when it's dark, puts it away when it's light; wears a found trinket; a caster
-## holds the best spellbook it has. Quietly (no log line each dusk), a few times a second.
+## The off-hand piece the hero means to hold (the book or shield the torch stands in for).
+func offhand_kept() -> String:
+	var off := String(equipment.get("offhand", ""))
+	return _offhand_by_day if Gear.is_torch(off) else off
+
+
+func _has_trinket_light() -> bool:
+	return not Gear.light_of(String(equipment.get("trinket", ""))).is_empty()
+
+
+## Keeps the off hand and lights right, a few times a second and quietly (no log line each
+## dusk): learns Glow from a scroll, casts it in the dark, lights or puts away the torch, holds
+## the best book or shield it has, and wears a found trinket.
 func _tend_gear(delta: float) -> void:
+	if glow_left > 0.0:
+		glow_left = maxf(0.0, glow_left - delta)
 	_gear_check_left -= delta
 	if _gear_check_left > 0.0:
 		return
 	_gear_check_left = 1.0
+	if bag.items.has("spell_glow"):
+		bag.remove("spell_glow")
+		if not glow_known:
+			glow_known = true
+			say("life", {"text": "%s read a Spell Scroll: Glow, and can now call up a green light in the dark." % hero_name})
+	var dark := is_dark_here()
+	# Glow, when it's dark and no trinket lights the way (not mid-cast).
+	var gd := Spells.glow_def()
+	if dark and glow_known and glow_left <= 0.0 and not _has_trinket_light() and _casting.is_empty() and mana() >= float(gd["mana"]):
+		_mana = mana() - float(gd["mana"])
+		glow_left = float(gd["seconds"])
+		skills.use("magery", float(gd["cast_seconds"]), _rng)
+		Speech.say(self, String(gd["words"]), Color(String(gd["orb"])), 1.5)
+	var other_light := _has_trinket_light() or glow_left > 0.0
 	var off := String(equipment.get("offhand", ""))
 	var torch := _torch_in_bag()
-	var want_torch := is_dark_here() and (in_dungeon() or not (is_caster() and Gear.is_spellbook(off)))
-	if want_torch and not Gear.is_torch(off) and torch != "":
+	var hand_free := off == "" or (Gear.is_spellbook(off) and in_dungeon())
+	if dark and not other_light and torch != "" and not Gear.is_torch(off) and hand_free:
 		_offhand_by_day = off
 		_swap_offhand(torch)
-	elif not want_torch and Gear.is_torch(off):
+	elif Gear.is_torch(off) and (not dark or other_light):
 		var back := _offhand_by_day if _offhand_by_day != "" and bag.items.has(_offhand_by_day) else ""
 		_offhand_by_day = ""
 		_swap_offhand(back)
-	# A better spellbook in the bag (looted, say) goes in the off hand.
+	# An empty off hand (or one holding less than the bag has): the best book or shield.
 	off = String(equipment.get("offhand", ""))
-	if not Gear.is_torch(off) and skills.value("magery") >= 10.0:
+	if not Gear.is_torch(off):
 		for id: String in bag.items.keys():
-			if Gear.is_spellbook(id) and Economy.upgrade_gain(self, id) > 0.0:
+			if (Gear.is_spellbook(id) or Gear.is_shield(id)) and Economy.upgrade_gain(self, id) > 0.0:
 				_swap_offhand(id)
 				say("equip", {"item": Gear.name_of(id)})
 				break
@@ -2459,8 +2522,11 @@ func _update_lights() -> void:
 	_wisp.visible = orb != ""
 	if orb != "":
 		(_wisp as WispOrb).tint = Color(orb)
+	var glowing := glow_left > 0.0
+	_glow_light.base_energy = 1.0 if glowing else 0.0
+	_glow_orb.visible = glowing
 	# The faint glow of one's own is only needed with nothing else lit.
-	_own_light.base_energy = 0.0 if lit or not l.is_empty() else 0.35
+	_own_light.base_energy = 0.0 if lit or not l.is_empty() or glowing else 0.35
 
 
 ## Old saves and new heroes alike: everyone has a torch somewhere.
@@ -2491,14 +2557,116 @@ class TorchFlame extends Node2D:
 ## A glowing orb that floats and bobs beside the hero (the Wisp Light and kin).
 class WispOrb extends Node2D:
 	var tint := Color("8fc0ff")
+	var side := -1.0  # -1 floats on the left, 1 on the right
 	var _t := 0.0
 
 	func _process(delta: float) -> void:
 		_t += delta
-		position = Vector2(-22 + 4.0 * sin(_t * 0.9), -62 + 5.0 * sin(_t * 1.7))
+		position = Vector2(22.0 * side + 4.0 * sin(_t * 0.9), -62 + 5.0 * sin(_t * 1.7 + side))
 		queue_redraw()
 
 	func _draw() -> void:
 		for i in 4:
 			draw_circle(Vector2.ZERO, 11.0 - i * 2.5, Color(tint.r, tint.g, tint.b, 0.12 + i * 0.12))
 		draw_circle(Vector2.ZERO, 3.0, Color(1, 1, 1, 0.95))
+
+
+# --- Parrying ----------------------------------------------------------------------------------
+
+## How well the hero can parry right now: a shield's parry (about 1), a one-handed melee weapon
+## alone a little (0.4), nothing with bare hands, a bow or a two-handed weapon without a shield.
+func parry_factor() -> float:
+	var off := String(equipment.get("offhand", ""))
+	if Gear.is_shield(off):
+		return Gear.parry_of(off)
+	var w := String(equipment.get("weapon", ""))
+	if w == "" or Gear.is_two_handed(w) or _weapon_range() > 1:
+		return 0.0
+	return float(Specials.data()["parrying"]["weapon_parry"])
+
+
+## A blow coming in: Parrying takes some off and may react (deflect, counter, bash, perfect
+## parry). Returns the raw damage left to take.
+func _parry(attacker: Monster, raw: float) -> float:
+	var pf := parry_factor()
+	if pf <= 0.0:
+		return raw
+	var p: Dictionary = Specials.data()["parrying"]
+	var skill := skills.value("parrying")
+	skills.use("parrying", float(attacker.def.get("swing_seconds", 2.5)), _rng)
+	var left := raw * (1.0 - float(p["max_reduction"]) * skill / 100.0 * minf(pf, 1.2))
+	for r: Dictionary in p["reactions"]:
+		if skill < float(r["at"]) or (bool(r.get("shield_only", false)) and not Gear.is_shield(String(equipment.get("offhand", "")))):
+			continue
+		if _rng.randf() >= float(r["chance"]) * pf:
+			continue
+		FloatingText.spawn(_world, position + Vector2(0, -24), String(r["name"]), Color(String(r["color"])))
+		if float(r.get("reflect", 0.0)) > 0.0:
+			_hurt_back(attacker, roundi(raw * float(r["reflect"])))
+		if float(r.get("stun", 0.0)) > 0.0 and attacker.is_alive():
+			attacker.stun(float(r["stun"]))
+		if bool(r.get("counter", false)) and attacker.is_alive():
+			_strike_plain(attacker)
+		if bool(r.get("negate", false)):
+			left = 0.0
+		break
+	return left
+
+
+func _hurt_back(attacker: Monster, amount: int) -> void:
+	if amount <= 0 or not attacker.is_alive():
+		return
+	attacker.take_hit(self, amount)
+	if not attacker.is_alive():
+		_on_kill(attacker)
+
+
+## An ordinary blow (no special), for counter attacks.
+func _strike_plain(target: Monster) -> void:
+	var me := fighter()
+	var foe := target.fighter()
+	if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), float(foe["defense"])):
+		var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng)
+		_hurt_back(target, Combat.mitigate(raw, float(foe["defense"]), float(foe["armor"])))
+
+
+# --- Kiting -------------------------------------------------------------------------------------
+# Casters are squishy: they cast from up to Spells range (4 tiles), back away when a foe gets to
+# arm's length, and only come as close as casting range. Out of mana they wrestle like anyone.
+
+const KITE_TOO_CLOSE := 1  # a foe this close (tiles) sends a caster backing off
+const KITE_COOLDOWN := 2.5  # seconds between backing-off moves, so a cast gets in between
+var _kite_cd := 0.0
+
+
+## Walks to a spot 3-4 tiles from `target` (`away`: the one farthest from every foe near;
+## otherwise the nearest such spot to us). False if there's nowhere to go.
+func _keep_distance(target: Monster, away: bool) -> bool:
+	var spell_range := int(Spells.data()["range"])
+	var foes := _foes_near(cell, 7.0)
+	var best := Vector2i(-99999, -99999)
+	var best_score := -INF
+	for dy in range(-spell_range, spell_range + 1):
+		for dx in range(-spell_range, spell_range + 1):
+			var c := target.cell + Vector2i(dx, dy)
+			var d := maxi(absi(dx), absi(dy))
+			if d < spell_range - 1 or not _world.is_walkable(c) or _world.generator.is_safe(c) != _world.generator.is_safe(cell):
+				continue
+			var near_foe := 99.0
+			for f in foes:
+				near_foe = minf(near_foe, float(Monster._chebyshev(c, f.cell)))
+			var travel := Vector2(c - cell).length()
+			if away and travel > 6.0:
+				continue
+			var score := near_foe * 2.0 - travel * 0.5 if away else -travel + minf(near_foe, 3.0)
+			if score > best_score:
+				best_score = score
+				best = c
+	if best == Vector2i(-99999, -99999) or best == cell:
+		return false
+	if not walk_to(best, 6):
+		return false
+	plan["dest"] = best
+	_kite_cd = KITE_COOLDOWN
+	_set_activity(("Backing away from a %s to cast…" if away else "Getting within casting range of a %s…") % target.display_name)
+	return true

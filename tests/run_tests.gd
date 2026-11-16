@@ -103,6 +103,9 @@ func _initialize() -> void:
 	_run("chasing monsters get somewhere instead of sliding back and forth", _test_chasers_get_somewhere)
 	_run("wrestling, defensive holds, spellbooks and mages", _test_wrestling_and_spellbooks)
 	_run("torches at night, trinkets that light the way", _test_torches_and_trinkets)
+	_run("shields and parrying: armour, damage turned, reactions, two hands", _test_shields_and_parrying)
+	_run("Glow from a scroll; fighters keep their shields at night", _test_glow_and_shield_light)
+	_run("mages cast from 4 tiles and back away from foes", _test_kiting)
 
 	print("")
 	if _failures == 0:
@@ -3669,4 +3672,114 @@ func _test_torches_and_trinkets() -> void:
 	hero.equipment["offhand"] = ""
 	hero.ensure_torch()
 	_check(hero._torch_in_bag() != "", "an old save gets a torch")
+	world.free()
+
+
+func _test_shields_and_parrying() -> void:
+	var cw := _combat_world(818, Vector2i(150, 150), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	# A Fighter starts with a buckler; shields have materials in their names.
+	Archetypes.apply(hero, Archetypes.get_def("fighter"))
+	_check(Gear.is_shield(String(hero.equipment.get("offhand", ""))), "a Fighter starts with a shield")
+	_check(Gear.name_of("kite_shield:iron_ore") == "Iron Kite Shield" and ItemIcons.icon("kite_shield:iron_ore") != null, "shields have names and pictures: %s" % Gear.name_of("kite_shield:iron_ore"))
+	_check(Economy.upgrade_gain(hero, "tower_shield:iron_ore") > 0.0, "a fighter wants a sturdier shield")
+	# Parrying takes damage off, more with skill; a shield parries better than a bare weapon.
+	var m := Monster.new()
+	world.add_child(m)
+	m.setup(world, "brigand", hero.cell + Vector2i(1, 0), hero, 4)
+	m.hp = 9999.0
+	hero.skills.values["parrying"] = 0.0
+	var at0 := hero._parry(m, 100.0)
+	hero.skills.values["parrying"] = 50.0
+	var total := 0.0
+	for i in 200:
+		total += hero._parry(m, 100.0)
+	_check(is_equal_approx(at0, 100.0) and total / 200.0 < 95.0, "Parrying turns some of each blow (avg %.1f of 100)" % (total / 200.0))
+	var with_shield := hero.parry_factor()
+	hero.equipment["offhand"] = ""
+	_check(hero.parry_factor() > 0.0 and hero.parry_factor() < with_shield, "a bare one-handed weapon parries, but less than a shield")
+	hero.equipment["weapon"] = "greatsword:iron_ore"
+	_check(hero.parry_factor() == 0.0, "a two-handed weapon alone doesn't parry")
+	# Two hands: equipping a two-hander puts the shield away, and a shield the two-hander.
+	hero.equipment["weapon"] = "longsword:iron_ore"
+	hero.bag.add("buckler:iron_ore")
+	hero.equip("buckler:iron_ore")
+	hero.bag.add("greatsword:iron_ore")
+	hero.equip("greatsword:iron_ore")
+	_check(String(hero.equipment.get("offhand", "")) == "" and hero.bag.items.has("buckler:iron_ore"), "a two-handed weapon needs both hands")
+	# Reactions at 30/60/80/100: at 100 with a shield, some fire over many blows.
+	hero.equip("buckler:iron_ore")
+	hero.skills.values["parrying"] = 100.0
+	var reacts: Array = Specials.data()["parrying"]["reactions"]
+	_check(reacts.size() == 4, "four parrying reactions")
+	var hp0 := m.hp
+	var negated := 0
+	for i in 300:
+		if hero._parry(m, 50.0) == 0.0:
+			negated += 1
+	_check(m.hp < hp0 and negated > 0, "deflects and counters hurt the attacker, perfect parries negate (%d of 300)" % negated)
+	world.free()
+
+
+func _test_glow_and_shield_light() -> void:
+	var cw := _combat_world(919, Vector2i(150, 150), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	Archetypes.apply(hero, Archetypes.get_def("fighter"))
+	hero.make_lights()
+	# A fighter keeps the shield at night rather than take up the torch.
+	Lighting.night = 1.0
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(Gear.is_shield(String(hero.equipment.get("offhand", ""))), "a fighter won't put the shield away for a torch")
+	# Learning Glow from a scroll; cast in the dark, a green light.
+	hero.bag.add("spell_glow")
+	hero._mana = hero.max_mana()
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(hero.glow_known and not hero.bag.items.has("spell_glow"), "reading the scroll teaches Glow")
+	_check(hero.glow_left > 0.0 and hero._glow_orb.visible and hero._glow_light.base_energy > 0.0 and hero._glow_light.color.g > hero._glow_light.color.r, "Glow lights the dark in green")
+	_check(Gear.is_shield(String(hero.equipment.get("offhand", ""))), "with Glow the shield stays up")
+	# A hero with a free hand and no other light takes the torch; with a trinket, it doesn't.
+	hero.glow_left = 0.0
+	hero.glow_known = false
+	hero._swap_offhand("")
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(Gear.is_torch(String(hero.equipment.get("offhand", ""))) or Gear.is_shield(String(hero.equipment.get("offhand", ""))), "an empty hand gets a torch (or the shield back)")
+	Lighting.night = 0.0
+	world.free()
+
+
+func _test_kiting() -> void:
+	var cw := _combat_world(1010, Vector2i(150, 150), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	_check(int(Spells.data()["range"]) == 4, "spells reach 4 tiles")
+	Archetypes.apply(hero, Archetypes.get_def("mage"))
+	hero.skills.values["magery"] = 40.0
+	hero._mana = hero.max_mana()
+	var m := Monster.new()
+	world.add_child(m)
+	var spot := hero.cell
+	for d: Vector2i in WorldMap.NEIGHBOURS:
+		if world.generator.is_walkable(hero.cell + d):
+			spot = hero.cell + d
+			break
+	m.setup(world, "brigand", spot, hero, 4)
+	m.hp = 400.0
+	hero._kite_cd = 0.0
+	hero.plan = {"act": Brain.Act.FIGHT, "target": m, "dest": hero.cell}
+	hero._attack_left = 0.0
+	hero._fight_tick(0.1)
+	_check(hero.state == Walker.State.WALKING and Monster._chebyshev(hero.path_end(), m.cell) >= 3, "a mage backs away from a foe at arm's length")
+	# From 3-4 tiles it casts.
+	var far := hero.path_end()
+	hero.teleport(far)
+	hero.plan = {"act": Brain.Act.FIGHT, "target": m, "dest": hero.cell}
+	hero._attack_left = 0.0
+	hero._kite_cd = 5.0
+	hero._fight_tick(0.1)
+	_check(not hero._casting.is_empty(), "from %d tiles the mage casts" % Monster._chebyshev(hero.cell, m.cell))
 	world.free()

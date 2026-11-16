@@ -95,3 +95,8 @@ static func teleport_mana(magery: float) -> float:
 ## Seconds a cast takes: faster with Arcane Lore (twice as fast at 100%).
 static func cast_seconds(id: String, arcane_lore: float) -> float:
 	return float(spell(id)["cast_seconds"]) / (1.0 + float(data()["lore_speed"]) * clampf(arcane_lore, 0.0, 100.0) / 100.0)
+
+
+## The Glow spell: a green light beside the caster (learned from a Spell Scroll: Glow).
+static func glow_def() -> Dictionary:
+	return data()["glow"]

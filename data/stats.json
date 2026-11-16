@@ -19,6 +19,7 @@
 		"wrestling": { "str": 0.5, "dex": 0.5 },
 		"tactics": { "str": 0.5, "dex": 0.3, "int": 0.2 },
 		"defense": { "dex": 0.8, "str": 0.2 },
+		"parrying": { "dex": 0.6, "str": 0.4 },
 		"healing": { "int": 0.6, "dex": 0.4 },
 		"anatomy": { "int": 0.7, "str": 0.3 },
 		"blacksmithing": { "str": 0.8, "dex": 0.2 },

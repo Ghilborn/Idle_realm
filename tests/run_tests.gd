@@ -113,6 +113,7 @@ func _initialize() -> void:
 	_run("bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance", _test_bows_and_arrows)
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
 	_run("walk-in houses, upper floors by the stairs, *resting*, finishing spells", _test_interiors_upstairs_finishers)
+	_run("retreats keep clear of monsters; corpse runs clear the way first", _test_retreat_and_corpse_guards)
 
 	print("")
 	if _failures == 0:
@@ -4124,4 +4125,48 @@ func _test_interiors_upstairs_finishers() -> void:
 	m.hp = 1.0
 	_check(Spells.choose(hero.skills.value("magery"), float(hero.stat("int")), hero.mana(), 1.0) == "", "(any spell overkills a 1-hp foe)")
 	_check(hero._spell_for(m) != "", "a mage still casts to finish it off: %s" % hero._spell_for(m))
+	world.free()
+
+
+func _test_retreat_and_corpse_guards() -> void:
+	var cw := _combat_world(1515, Vector2i(220, 60), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	var add := func(at: Vector2i, n: int) -> Monster:
+		var m := Monster.new()
+		world.add_child(m)
+		var c := at
+		for r in 6:
+			if world.generator.is_walkable(c):
+				break
+			c += Vector2i(1, 0)
+		m.setup(world, "brigand", c, hero, 900 + n)
+		m.spawn_id = Vector3i(9000 + n, 9000, n)
+		spawner._alive[m.spawn_id] = m
+		return m
+	# The hero came from the west; one foe at its side, a pack to the south-west (toward town).
+	var start := hero.cell
+	hero._trail.clear()
+	for i in 30:
+		hero._trail.append(start + Vector2i(-30 + i, 0))
+	hero._trail.append(start)
+	add.call(start + Vector2i(1, 0), 1)
+	for i in 3:
+		add.call(start + Vector2i(-6 + i, 10), 2 + i)
+	var spot: Vector2i = hero.brain._escape_spot()
+	var nearest := INF
+	for m in spawner.monsters_near(hero.cell, 20.0):
+		nearest = minf(nearest, Vector2(spot - m.cell).length())
+	_check(nearest >= 8.0, "a retreat keeps clear of every monster about (nearest %.0f tiles at the end)" % nearest)
+	# Corpse run: a foe beside the corpse is fought before picking it up.
+	var c := Corpse.new()
+	world.add_child(c)
+	c.setup(world, start + Vector2i(4, -4), hero.hero_name, hero._sprite.sprite_frames, "s", {"logs": 3}, 0, hero.clock + 1000.0)
+	hero.corpse = c
+	hero.hp = hero.max_hp
+	var guard: Monster = hero.brain.corpse_guard()
+	_check(guard != null, "a monster by the corpse is noticed")
+	var p: Dictionary = hero.brain._must_do({})
+	_check(int(p.get("act", -1)) == Brain.Act.FIGHT, "and fought before the corpse is recovered")
 	world.free()

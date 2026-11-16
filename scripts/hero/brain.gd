@@ -63,7 +63,11 @@ func decide(current: Dictionary = {}) -> Dictionary:
 func should_switch(current: Dictionary) -> Dictionary:
 	var act: int = current["act"]
 	# Fights, ghost runs and corpse runs are seen through; fleeing ends once safe.
-	if act == Act.GHOST or act == Act.RECOVER or act == Act.BOSS_WAIT or act == Act.CHALLENGE or act == Act.QUEST_WORK:
+	if act == Act.RECOVER:
+		# On the way back for the corpse: anything lurking by it is dealt with first.
+		var guard := corpse_guard()
+		return fight_plan(guard, ["clearing the way to the corpse"]) if guard != null else {}
+	if act == Act.GHOST or act == Act.BOSS_WAIT or act == Act.CHALLENGE or act == Act.QUEST_WORK:
 		return {}
 	if act == Act.FIGHT:
 		return flee_plan(["badly hurt"]) if should_flee() else {}
@@ -89,7 +93,11 @@ func _must_do(current: Dictionary) -> Dictionary:
 		return ghost_plan()
 	if should_flee() and not _threats(8.0).is_empty():
 		return flee_plan(["badly hurt"])
-	if hero.has_corpse() and int(current.get("act", -1)) != Act.RECOVER:
+	if hero.has_corpse() and int(current.get("act", -1)) != Act.FIGHT:
+		var guard := corpse_guard()
+		if guard != null:
+			return fight_plan(guard, ["clearing the way to the corpse"])
+	if hero.has_corpse() and int(current.get("act", -1)) != Act.RECOVER and int(current.get("act", -1)) != Act.FIGHT:
 		return _recover_plan()
 	if hero.health_fraction() < 0.6 and hero.bag.has("bandage") and _threats(8.0).is_empty():
 		return _plan(Act.HEAL, hero.cell, hero.cell, 1.0, "Bandaging",
@@ -147,13 +155,7 @@ func flee_plan(reasons: Array) -> Dictionary:
 		# Underground, the way out is up the stairs.
 		var exit := _dungeon_exit()
 		return _plan(Act.FLEE, exit, exit, 2.0, "Fleeing", why, 0.0, "")
-	var town := hero.world().generator.town.spawn_cell
-	var to := Vector2(town - hero.cell)
-	var dest := town if to.length() <= 20.0 else hero.cell + Vector2i((to.normalized() * 20.0).round())
-	for r in 5:
-		if hero.world().is_walkable(dest):
-			break
-		dest += Vector2i(hero.rng().randi_range(-r, r), hero.rng().randi_range(-r, r))
+	var dest := _escape_spot()
 	return _plan(Act.FLEE, dest, dest, 2.0, "Fleeing", why, 0.0, "")
 
 
@@ -1253,4 +1255,65 @@ func _free_seat(b: Dictionary, alone: bool) -> Vector2i:
 		if score > best_score:
 			best_score = score
 			best = c
+	return best
+
+
+## Where to run: back the way the hero came, straight away from the monsters, or toward
+## town, whichever keeps furthest from every monster about (along the way and at the end),
+## so a retreat doesn't run into a second pack.
+func _escape_spot() -> Vector2i:
+	var world := hero.world()
+	var threats := _threats(16.0)
+	var here := Vector2(hero.cell)
+	var options: Array[Vector2i] = []
+	options.append(hero.trail_back(22))  # the way we came
+	if not threats.is_empty():
+		var away := Vector2.ZERO
+		for m in threats:
+			away += (here - Vector2(m.cell)).normalized() / maxf(1.0, here.distance_to(Vector2(m.cell)))
+		if away.length() > 0.001:
+			options.append(hero.cell + Vector2i((away.normalized() * 18.0).round()))
+	var town := world.generator.town.spawn_cell
+	var to := Vector2(town - hero.cell)
+	options.append(town if to.length() <= 20.0 else hero.cell + Vector2i((to.normalized() * 20.0).round()))
+	var best := hero.cell
+	var best_score := -INF
+	for o in options:
+		var dest := o
+		for r in 5:
+			if world.is_walkable(dest):
+				break
+			dest += Vector2i(hero.rng().randi_range(-r, r), hero.rng().randi_range(-r, r))
+		if not world.is_walkable(dest) or dest == hero.cell:
+			continue
+		# How close the nearest monster comes to the route (sampled) and to the end of it.
+		var nearest := 99.0
+		for k in 6:
+			var p := here.lerp(Vector2(dest), (k + 1) / 6.0)
+			for m in threats:
+				nearest = minf(nearest, p.distance_to(Vector2(m.cell)) * (1.0 if k < 5 else 0.8))
+		var score := minf(nearest, 20.0) - here.distance_to(Vector2(dest)) * 0.05
+		if score > best_score:
+			best_score = score
+			best = dest
+	return best
+
+
+## A monster near the hero's corpse, to be dealt with before picking up (nearest the hero
+## first), or null. Only once the hero is close and fit enough to fight.
+func corpse_guard() -> Monster:
+	if not hero.has_corpse() or hero.spawner == null or hero.health_fraction() < 0.6:
+		return null
+	var c: Vector2i = hero.corpse.cell
+	if Vector2(c - hero.cell).length() > 14.0:
+		return null
+	var best: Monster = null
+	var best_d := INF
+	for m in hero.spawner.monsters_near(c, 6.0):
+		if not m.is_alive() or not m.visible or (m.is_boss and not hero.is_boss_battle_with(m)):
+			continue
+		var d := Vector2(m.cell - hero.cell).length()
+		if d < best_d:
+			best_d = d
+			best = m
 	return best

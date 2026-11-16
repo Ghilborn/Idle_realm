@@ -775,6 +775,12 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 
 
 func _on_cell_changed(c: Vector2i) -> void:
+	if _trail.is_empty() or Vector2(c - _trail[-1]).length() < 3.0:
+		_trail.append(c)
+	else:
+		_trail = [c]  # a jump (stairs, a teleport): the old trail leads nowhere from here
+	if _trail.size() > 80:
+		_trail.pop_front()
 	_note_biome(c)
 	Quests.on_cell(self, c)
 	stats["tiles_walked"] = int(stats.get("tiles_walked", 0)) + 1  # 1 tile = 1 meter, for the time-away summary
@@ -2962,3 +2968,13 @@ func _rest_bubble(delta: float) -> void:
 	if _rest_say_left <= 0.0:
 		_rest_say_left = 4.0
 		Speech.say(self, "*resting*", Color(0.86, 0.88, 1.0), 3.8)
+
+
+var _trail: Array[Vector2i] = []  # the last cells walked, oldest first (for retreating the way we came)
+
+
+## Where the hero was about `steps` cells ago (the way it came), or its own cell.
+func trail_back(steps: int) -> Vector2i:
+	if _trail.is_empty():
+		return cell
+	return _trail[maxi(0, _trail.size() - 1 - steps)]

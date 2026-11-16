@@ -627,8 +627,10 @@ static func _spawn_villain(hero: Hero, q: Dictionary) -> void:
 static func complete(hero: Hero, q: Dictionary) -> void:
 	var r: Dictionary = q["reward"]
 	var magic: Array = []
-	for i in int(r.get("magic", 0)):
-		magic.append(MagicItems.roll(hero.rng()))
+	for i in maxi(1, int(r.get("magic", 0))):
+		magic.append(MagicItems.roll_magic(hero.rng()))  # every quest pays a magic item
+	if hero.rng().randf() < MagicItems.chance("unique", "quest", false, int(q.get("rarity", 2)), hero.mod("luck")):
+		magic.append(MagicItems.roll(hero.rng()))  # and sometimes a unique one
 	r["magic_ids"] = magic
 	drop_quest_items(hero, q)
 	hero.stats["quests_done"] = int(hero.stats.get("quests_done", 0)) + 1

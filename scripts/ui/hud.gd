@@ -777,7 +777,7 @@ func _item_grid(inv: Inventory, sell_marks: Dictionary, in_bank: bool) -> GridCo
 		sb.set_content_margin_all(2)
 		var picked := id == _bag_selected and in_bank == _bag_selected_bank and _bag_selected_slot == ""
 		sb.set_border_width_all(4 if picked else 2)
-		sb.border_color = Color("ffd84a") if picked else (Color("b88cff") if Gear.is_magic(id) else Color("5a4630"))
+		sb.border_color = Color("ffd84a") if picked else (MagicItems.color_for(Gear.props(id)) if Gear.is_magic(id) else Color("5a4630"))
 		if picked:
 			sb.bg_color = Color(0.32, 0.25, 0.1, 0.95)
 		cell.add_theme_stylebox_override("normal", sb)
@@ -845,7 +845,7 @@ func _add_item_details(hero: Hero) -> void:
 	var def := Inventory.item_def(id)
 	var title_l := _label(String(def["name"]), 24)
 	title_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_l.modulate = Color("d9c2ff") if Gear.is_magic(id) else Color("f0d68a")
+	title_l.modulate = MagicItems.color_for(Gear.props(id)).lightened(0.25) if Gear.is_magic(id) else Color("f0d68a")
 	col.add_child(title_l)
 	for line in _item_facts(hero, id, worn):
 		var l := _label(line, 17)
@@ -862,7 +862,7 @@ func _add_item_details(hero: Hero) -> void:
 		buttons.add_child(_small_button("Take off", func() -> void: unequip_requested.emit(_bag_selected_slot)))
 	elif not worn and not _bag_selected_bank and not g.is_empty():
 		buttons.add_child(_small_button("Equip", func() -> void: equip_requested.emit(id)))
-	if not worn and not _bag_selected_bank and (Gear.is_magic(id) or Gear.is_trinket(id)):
+	if not worn and not _bag_selected_bank and (Gear.is_unique(id) or Gear.is_trinket(id)):
 		buttons.add_child(_small_button("Keep" if hero.sell_marks.has(id) else "Sell", func() -> void: sell_toggled.emit(id)))
 	if buttons.get_child_count() > 0:
 		col.add_child(buttons)
@@ -1452,7 +1452,7 @@ func _fit_safe_area() -> void:
 
 # --- Magic items in the bag (the player decides) -----------------------------------------
 
-const SLOT_NAMES := {"weapon": "Weapon", "offhand": "Off hand", "trinket": "Trinket", "armor": "Body", "hands": "Hands", "head": "Head", "feet": "Feet",
+const SLOT_NAMES := {"weapon": "Weapon", "offhand": "Off hand", "trinket": "Trinket", "ring2": "Ring", "pack": "Pack", "armor": "Body", "hands": "Hands", "head": "Head", "feet": "Feet",
 	"back": "Back", "waist": "Waist", "ring": "Ring", "neck": "Neck", "wrist": "Wrist"}
 
 
@@ -1470,12 +1470,12 @@ func _small_button(text: String, on_press: Callable) -> Button:
 func _add_treasure(box: VBoxContainer, bag: Inventory, sell_marks: Dictionary) -> void:
 	var magic: Array[String] = []
 	for id: String in bag.items:
-		if Gear.is_magic(id):
+		if Gear.is_unique(id):
 			magic.append(id)
 	if magic.is_empty():
 		return
-	var title := _label("Treasure (your call)", 24)
-	title.modulate = Color("b88cff")
+	var title := _label("Unique items (your call)", 24)
+	title.modulate = MagicItems.UNIQUE_COLOR
 	box.add_child(title)
 	for id in magic:
 		var name_row := _label("%s%s" % [Gear.name_of(id), " ×%d" % int(bag.items[id]) if int(bag.items[id]) > 1 else ""], 20)

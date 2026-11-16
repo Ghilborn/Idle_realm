@@ -30,6 +30,8 @@ static func _key(id: String) -> String:
 		return "deed"
 	if Gear.is_quiver(id):
 		return "quiver"  # every quiver shares one picture
+	if Gear.is_gear(id) and not Gear.parse(id).is_empty() and String(Gear.parse(id)["def"].get("icon", "")) != "":
+		return String(Gear.parse(id)["def"]["icon"])  # a base that borrows a picture (an amulet shows a necklace)
 	if Gear.is_gear(id):
 		return Gear.weapon_base(id) if not Gear.parse(id).is_empty() else id
 	return id

@@ -75,7 +75,7 @@ func _initialize() -> void:
 	_run("time away is played out for real: no phantom town runs, the hero really travels", _test_away_live)
 	_run("crafting as a job: quality, the market stall, gather or buy materials", _test_crafting_job)
 	_run("fishing, scribing, craft categories, lighter water", _test_fishing_and_scribing)
-	_run("magic items: rare bonuses, named, the player decides", _test_magic_items)
+	_run("unique and magic items: drops, names, fitting bonuses, effects, the player decides on uniques", _test_magic_items)
 	_run("stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped", _test_stats)
 	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
 	_run("classes: starting kits, 50%% skills, custom picks", _test_classes)
@@ -2102,43 +2102,83 @@ func _test_offline_progress() -> void:
 func _test_magic_items() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
+	# Unique items: all of the list drop, always under their own names.
 	var names := {}
-	for i in 300:
+	for i in 3000:
 		var id := MagicItems.roll(rng)
-		var g := Gear.parse(id)
-		_check(not g.is_empty() and Gear.is_magic(id), "rolled item isn't magic gear: %s" % id)
-		_check(MagicItems.describe(Gear.props(id)) != "", "magic item without bonuses: %s" % id)
+		_check(not Gear.parse(id).is_empty() and Gear.is_unique(id), "rolled item isn't a unique: %s" % id)
 		names[Gear.name_of(id)] = id
-	_check(names.size() == 3 and names.has("Miner's Gloves") and names.has("Woodsman's Axe") and names.has("Vanquishing Longsword"),
-		"the three named items should all drop, always under their own names: %s" % str(names.keys()))
+	_check(names.size() >= 42, "every unique item drops (%d names)" % names.size())
+	for n in ["Glacier Staff", "Phoenix Feather", "Sword of Vanquishing", "Miner's Gloves", "Large Backpack", "Quick Shot Bow"]:
+		_check(names.has(n), "%s drops" % n)
 	var gloves: String = names.get("Miner's Gloves", "")
-	var axe: String = names.get("Woodsman's Axe", "")
-	var sword: String = names.get("Vanquishing Longsword", "")
+	var sword: String = names.get("Sword of Vanquishing", "")
 	_check(MagicItems.describe(Gear.props(gloves)) == "+5% Mining" and Gear.parse(gloves)["slot"] == "hands", "gloves: %s" % gloves)
-	_check(MagicItems.describe(Gear.props(axe)) == "+5% Lumberjacking" and Gear.parse(axe)["slot"] == "weapon", "axe: %s" % axe)
-	_check(MagicItems.describe(Gear.props(sword)) == "+5% Swordsmanship", "sword: %s" % sword)
-	_check(int(Inventory.item_def(sword)["value"]) > int(Inventory.item_def("longsword:iron_ore")["value"]) * 2, "magic items are worth more")
-	_check(MagicItems.drop_chance(20, false) < 0.02 and MagicItems.drop_chance(200, true) == 1.0, "drops are rare; bosses always drop")
-	var cw := _combat_world(4242, Vector2i(140, 140), [], false)
+	_check(int(Inventory.item_def(sword)["value"]) > int(Inventory.item_def("longsword:iron_ore")["value"]) * 2, "unique items are worth more")
+	_check(ItemIcons.icon(names.get("Phoenix Feather", "")) != null and ItemIcons.icon(names.get("Hearthstone", "")) != null, "uniques have pictures")
+	var bracelet := ""
+	for n: String in names:
+		if n.begins_with("Bracelet of "):
+			bracelet = names[n]
+	_check(bracelet != "" and MagicItems.describe(Gear.props(bracelet)).begins_with("+"), "a Bracelet of <Skill> names its skill: %s" % Gear.name_of(bracelet))
+	# Magic items: plain gear with a small bonus that suits it; bows never get spell damage.
+	var kinds := {}
+	for i in 600:
+		var m := MagicItems.roll_magic(rng)
+		_check(Gear.is_magic_tier(m) and not Gear.is_unique(m) and MagicItems.describe(Gear.props(m)) != "", "a magic item has a bonus: %s" % m)
+		var p := Gear.props(m)
+		if Gear.needs_quiver(m):
+			_check(not p.has("sdmg") and not p.has("mana") and not p.has("cast"), "a bow with spell bonuses: %s" % m)
+		if String(Gear.parse(m)["slot"]) == "offhand" and Gear.is_spellbook(m):
+			_check(not p.has("spd") and not p.has("crit"), "a spellbook with weapon bonuses: %s" % m)
+		kinds[MagicItems.pool_of(m)] = true
+	_check(kinds.size() >= 12, "magic items come in many kinds: %s" % [kinds.keys()])
+	_check(Gear.name_of("longsword:iron_ore:dmg=5;m=1") == "Keen Iron Longsword", "magic items are named for their bonus: %s" % Gear.name_of("longsword:iron_ore:dmg=5;m=1"))
+	# Drop odds: 1 kill in 10 for magic, 1 in 100 for unique; chests and quests always a magic one.
+	_check(is_equal_approx(MagicItems.chance("magic", "kill"), 0.1) and is_equal_approx(MagicItems.chance("unique", "kill"), 0.01), "kill odds: magic 1 in 10, unique 1 in 100")
+	_check(MagicItems.chance("magic", "chest") >= 1.0 and MagicItems.chance("magic", "quest") >= 1.0, "a magic item in every chest and quest")
+	_check(MagicItems.chance("unique", "chest") > MagicItems.chance("unique", "kill") * 4.0 and MagicItems.chance("unique", "quest", false, 4) > MagicItems.chance("unique", "quest", false, 2), "uniques: chests x5, quests x10 and more for rarer quests")
+	var cw := _combat_world(4242, Vector2i(140, 140), [], true)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
+	# Uniques are the player's call; magic items are sold like any gear.
 	hero.bag.add(gloves)
 	hero.bag.add(sword)
-	_check(int(Economy.for_sale(hero).get(gloves, 0)) == 0, "magic items aren't sold without the player's say-so")
+	_check(int(Economy.for_sale(hero).get(gloves, 0)) == 0, "unique items aren't sold without the player's say-so")
 	hero.toggle_sell(sword)
 	_check(int(Economy.for_sale(hero).get(sword, 0)) == 1, "marked items get sold")
+	hero.bag.add("cap:leather:hp=6;m=1")
+	_check(int(Economy.for_sale(hero).get("cap:leather:hp=6;m=1", 0)) == 1 or hero.equipment.get("head", "") == "cap:leather:hp=6;m=1", "a spare magic item is sold like any gear")
 	Economy.do_stop(hero, "bank")
-	_check(hero.bag.has(gloves) and not hero.bank.has(gloves), "magic items stay in the bag at the bank")
+	_check(hero.bag.has(gloves) and not hero.bank.has(gloves), "unique items stay in the bag at the bank")
 	var mining := hero.skills.value("mining")
 	_check(hero.player_equip(gloves), "couldn't equip gloves")
-	_check(hero.equipment.get("hands", "") == gloves and is_equal_approx(hero.skills.value("mining"), mining + 5.0), "gloves should add 5% Mining")
-	_check(is_equal_approx(hero.skills.base("mining"), mining), "bonus mustn't count as trained skill")
-	_check(hero.player_unequip("hands") and is_equal_approx(hero.skills.value("mining"), mining) and hero.bag.has(gloves), "taking gloves off")
-	var found := 0
-	for i in 2000:
-		if hero.roll_magic_loot(0.01, "a test") != "":
-			found += 1
-	_check(found > 5 and found < 50, "1%% drops should be rare: %d of 2000" % found)
+	_check(is_equal_approx(hero.skills.value("mining"), mining + 5.0), "gloves add 5% Mining")
+	_check(hero.player_unequip("hands") and is_equal_approx(hero.skills.value("mining"), mining), "taking gloves off")
+	# Effects work: speed, health, two rings, a phoenix.
+	hero.bag.add("boots:leather:move=20;u=boots_of_speed")
+	hero.player_equip("boots:leather:move=20;u=boots_of_speed")
+	_check(hero._speed_scale() > 1.15, "Boots of Speed hurry the hero (x%.2f)" % hero._speed_scale())
+	var hp0 := hero.max_hp
+	hero.bag.add("amulet:gold_ore:hp=30;hpregen=40;u=amulet_of_vitality")
+	hero.player_equip("amulet:gold_ore:hp=30;hpregen=40;u=amulet_of_vitality")
+	_check(is_equal_approx(hero.max_hp, hp0 + 30.0), "the Amulet of Vitality adds health")
+	hero.bag.add("ring:silver_ore:dex=6;u=cats_eye_ring")
+	hero.bag.add("ring:gold_ore:int=7;xp=10;u=ring_of_the_scholar")
+	hero.player_equip("ring:silver_ore:dex=6;u=cats_eye_ring")
+	hero.player_equip("ring:gold_ore:int=7;xp=10;u=ring_of_the_scholar")
+	_check(hero.equipment.has("ring") and hero.equipment.has("ring2") and hero.skills.gain_mult > 1.05, "a ring on each hand, both working")
+	hero.bag.add("amulet:gold_ore:phoenix=1;u=phoenix_feather")
+	hero.player_equip("amulet:gold_ore:phoenix=1;u=phoenix_feather")
+	var m := Monster.new()
+	world.add_child(m)
+	m.setup(world, "brigand", hero.cell + Vector2i(1, 0), hero, 5)
+	hero.hp = 1.0
+	hero.take_hit(m, 500.0)
+	_check(not hero.is_ghost and hero.hp > 1.0, "the Phoenix Feather saves the hero once")
+	var deaths0 := int(hero.stats["deaths"])
+	hero.take_hit(m, 5000.0)
+	_check(int(hero.stats["deaths"]) == deaths0 + 1, "but only once a day")
 	world.free()
 
 

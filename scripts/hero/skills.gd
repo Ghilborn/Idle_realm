@@ -111,11 +111,16 @@ func gain_chance(id: String, seconds: float) -> float:
 
 
 ## One use of a skill that took `seconds` of active effort. Returns the points gained.
+## Worn bonus to how fast skills rise (1 = normal; Hero sets it).
+var gain_mult := 1.0
+
+
 func use(id: String, seconds: float, rng: RandomNumberGenerator) -> float:
 	if not values.has(id):
 		return 0.0
 	skill_used.emit(id, seconds)
 	var chance := gain_chance(id, seconds)
+	chance = minf(1.0, chance * gain_mult)  # a Ring of the Scholar
 	var hits := 0
 	for _i in int(data().get("gain_trials", 10)):
 		if rng.randf() < chance:

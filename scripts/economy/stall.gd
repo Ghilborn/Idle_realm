@@ -27,7 +27,7 @@ static func count(hero: Hero) -> int:
 static func wants(hero: Hero, id: String) -> bool:
 	if id.begins_with("scroll_"):
 		return not id.ends_with(":q=low")  # spell scrolls go on the stall unless Crude
-	if not Gear.is_gear(id) or Gear.is_magic(id) or Gathering.is_gathering_tool(id):
+	if not Gear.is_gear(id) or Gear.is_unique(id) or Gathering.is_gathering_tool(id):
 		return false
 	if Gear.quality(id) == "low":
 		return false  # Crude work goes to the merchant

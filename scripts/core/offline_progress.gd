@@ -283,8 +283,7 @@ static func _fight(hero: Hero, dt: float, carry: float, out: Dictionary, rng: Ra
 			if rng.randf() < float(items[id]) and not hero.bag.is_full():
 				hero.bag.add(id)
 				found[id] = int(found.get(id, 0)) + 1
-		var magic := hero.roll_magic_loot(MagicItems.drop_chance(float(def.get("hp", 30)), false), "a " + monster_name)
-		if magic != "":
+		for magic: String in hero.roll_drops("kill", "a " + monster_name):
 			(out["magic"] as Array).append("%s (%s)" % [Gear.name_of(magic), MagicItems.describe(Gear.props(magic))])
 		hero.stats["monsters_killed"] += 1
 		out["kills"] = int(out["kills"]) + 1

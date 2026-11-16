@@ -42,6 +42,7 @@ static func sell_price(hero: Hero, shop_id: String, id: String) -> int:
 	var v := float(Inventory.item_def(id)["value"]) * float(s.get("rate", 0.4))
 	v *= hero.personality.k("price_sell") * (1.0 + _relations(hero))
 	v *= 1.0 + float(data().get("appraisal_bonus", 0.5)) * hero.skills.value("appraisal") / 100.0
+	v *= 1.0 + hero.mod("sell") / 100.0 + (hero.mod("scrollsell") / 100.0 if Inventory.category(id) == "scrolls" else 0.0)
 	return maxi(1, roundi(v))
 
 
@@ -69,7 +70,7 @@ static func for_sale(hero: Hero) -> Dictionary:
 		if Gear.is_trinket(id):
 			out[id] = int(hero.bag.items[id]) if hero.sell_marks.has(id) else 0  # found treasures: the player decides
 			continue
-		if Gear.is_magic(id):
+		if Gear.is_unique(id):
 			out[id] = int(hero.bag.items[id]) if hero.sell_marks.has(id) else 0  # the player decides
 		elif Gear.is_gear(id):
 			out[id] = n  # spare gear always goes
@@ -134,9 +135,13 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 			gain -= 0.35  # a two-handed weapon means giving up the shield
 		return gain
 	var slot := String(g["slot"])
+	if slot == "ring" and String(hero.equipment.get("ring", "")) != "" and String(hero.equipment.get("ring2", "")) == "":
+		slot = "ring2"
+	var cur := String(hero.equipment.get(slot, ""))
 	var now_armor := hero.armor_value()
-	var new_armor := hero.armor_value() - Gear.armor_value(String(hero.equipment.get(slot, ""))) + Gear.armor_value(id)
-	return (new_armor - now_armor) / maxf(1.0, now_armor)
+	var new_armor := hero.armor_value() - Gear.armor_value(cur) + Gear.armor_value(id)
+	# Magic bonuses count a little, so a magic piece beats a plain one of the same kind.
+	return (new_armor - now_armor) / maxf(1.0, now_armor) + 0.01 * (_bonus_points(id) - _bonus_points(cur))
 
 
 static func _book_score(id: String) -> float:
@@ -228,7 +233,7 @@ static func do_stop(hero: Hero, building: String) -> String:
 		var bandages := hero.bag.remove("bandage", 9999)
 		var keep := {}
 		for id: String in hero.bag.items:
-			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Gear.is_magic(id) or Gear.is_torch(id) or Gear.is_spellbook(id) or Gear.is_quiver(id) or Inventory.category(id) == "quest":
+			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Gear.is_unique(id) or Gear.is_torch(id) or Gear.is_spellbook(id) or Gear.is_quiver(id) or Inventory.category(id) == "quest":
 				keep[id] = true
 		var moved := 0
 		for id: String in hero.bag.items.keys():
@@ -393,3 +398,12 @@ static func wants_horse(hero: Hero) -> bool:
 	if hero.life != null and hero.life.autonomy and hero.life.saving_hard():
 		return false
 	return spend_budget(hero) >= Horses.cheapest_price()
+
+
+static func _bonus_points(id: String) -> float:
+	var total := 0.0
+	var p := Gear.props(id)
+	for k: String in p:
+		if k != MagicItems.NAME_KEY and k != MagicItems.MAGIC_KEY and p[k] is int:
+			total += float(p[k])
+	return total

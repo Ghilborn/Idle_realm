@@ -14,6 +14,10 @@ const REPATH_SECONDS := 0.6
 const DISARMED_DAMAGE := 0.4  # a disarmed foe's blows land at this fraction
 var _disarm_left := 0.0
 var _slow_left := 0.0
+var _dot_left := 0.0
+var _dot_rate := 0.0
+var _dot_kind := ""
+var _dot_tick := 0.0
 var _slow_pct := 0.0
 
 var kind := ""
@@ -84,6 +88,14 @@ func slow(pct: float, seconds: float) -> void:
 	_slow_left = maxf(_slow_left, seconds)
 
 
+## Poison or a burn: `per_second` damage for `seconds` (a fresh dose replaces a weaker one).
+func dot(per_second: float, seconds: float, kind: String) -> void:
+	if per_second >= _dot_rate or _dot_left <= 0.0:
+		_dot_rate = per_second
+	_dot_left = maxf(_dot_left, seconds)
+	_dot_kind = kind
+
+
 func is_slowed() -> bool:
 	return _slow_left > 0.0
 
@@ -125,6 +137,15 @@ func step(delta: float) -> void:
 		_disarm_left -= delta
 	if _slow_left > 0.0:
 		_slow_left -= delta
+	if _dot_left > 0.0 and mode != Mode.DEAD:
+		_dot_left -= delta
+		_dot_tick += delta
+		if _dot_tick >= 1.0:
+			_dot_tick -= 1.0
+			var n := maxi(1, roundi(_dot_rate))
+			if hero != null and is_instance_valid(hero):
+				hero._hurt_back(self, n)
+			FloatingText.spawn(_world, position + Vector2(0, -12), _dot_kind, Color("8ad04a") if _dot_kind == "poison" else Color("ff8a3a"))
 	if _stun_left > 0.0:
 		_stun_left -= delta
 		return  # stunned: frozen in place
@@ -144,7 +165,7 @@ func _think(delta: float) -> void:
 	var leash := int(Combat.data().get("monster_leash", 16))
 	match mode:
 		Mode.IDLE:
-			var aggro := int(def.get("aggro", 5))
+			var aggro := int(roundf(float(def.get("aggro", 5)) * (maxf(0.3, 1.0 - hero.mod("notice") / 100.0) if hero != null else 1.0)))  # a Cloak of Shadows
 			if can_hunt and aggro > 0 and dist <= aggro and visible:
 				mode = Mode.CHASE
 				_repath_left = 0.0

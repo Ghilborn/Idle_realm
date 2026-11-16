@@ -147,7 +147,7 @@ static func deed_in_bag(hero: Hero) -> String:
 static func keep_deeds_in_bag(hero: Hero) -> int:
 	var n := 0
 	for id: String in hero.bank.items.keys():
-		if is_deed(id) or Gear.is_magic(id) or Gathering.is_gathering_tool(id):
+		if is_deed(id) or Gear.is_unique(id) or Gathering.is_gathering_tool(id):
 			var c := hero.bank.remove(id, 9999)
 			hero.bag.add(id, c)
 			n += c
@@ -369,7 +369,7 @@ static func do_workshop(hero: Hero, station: String) -> Array[String]:
 		else:
 			hero.skills.use(_furniture_skill(f), 15.0, hero.rng())
 			if hero.rng().randf() < craft_chance(hero, float(f["skill"]), _furniture_skill(f)):
-				_take(hero, f["materials"])
+				_take(hero, f["materials"], maxf(0.3, 1.0 - hero.mod("fewerlogs") / 100.0))  # (a Master's Plane saves wood)
 				hero.house.add_furniture(f["id"])
 				notes.append("built a %s for the %s" % [label, home])
 				_new_piece(hero, f)
@@ -551,7 +551,7 @@ static func store(hero: Hero) -> Dictionary:
 	var moved := 0
 	var value := 0
 	for id: String in hero.bag.items.keys():
-		if id == "bandage" or is_deed(id) or Gear.is_magic(id) or Gathering.is_gathering_tool(id) or Inventory.category(id) == "quest":
+		if id == "bandage" or is_deed(id) or Gear.is_unique(id) or Gathering.is_gathering_tool(id) or Inventory.category(id) == "quest":
 			continue
 		var keep := int(hero.bag.items[id]) - int(sale.get(id, 0))
 		var w := float(Inventory.item_def(id)["weight"])
@@ -573,7 +573,7 @@ static func storable_weight(hero: Hero) -> float:
 	var sale := Economy.for_sale(hero)
 	var w := 0.0
 	for id: String in hero.bag.items:
-		if id == "bandage" or is_deed(id) or Gear.is_magic(id) or Gathering.is_gathering_tool(id) or Inventory.category(id) == "quest":
+		if id == "bandage" or is_deed(id) or Gear.is_unique(id) or Gathering.is_gathering_tool(id) or Inventory.category(id) == "quest":
 			continue
 		w += float(Inventory.item_def(id)["weight"]) * (int(hero.bag.items[id]) - int(sale.get(id, 0)))
 	return w

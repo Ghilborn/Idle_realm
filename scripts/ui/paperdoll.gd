@@ -5,8 +5,8 @@ extends Control
 
 signal slot_pressed(slot: String)
 
-const LEFT: Array[String] = ["head", "neck", "back", "armor", "waist", "offhand"]
-const RIGHT: Array[String] = ["weapon", "hands", "ring", "wrist", "feet", "trinket"]
+const LEFT: Array[String] = ["head", "neck", "back", "armor", "waist", "offhand", "pack"]
+const RIGHT: Array[String] = ["weapon", "hands", "ring", "ring2", "wrist", "feet", "trinket"]
 const SLOT := 78.0
 
 var _hero: Hero
@@ -16,7 +16,7 @@ var _figure: Texture2D
 func show_hero(hero: Hero) -> void:
 	_hero = hero
 	_figure = hero.portrait_texture()
-	custom_minimum_size = Vector2(0, (SLOT + 4) * 6 + 30)
+	custom_minimum_size = Vector2(0, (SLOT + 4) * 7 + 30)
 	queue_redraw()
 
 
@@ -46,7 +46,7 @@ func _slot(at: Vector2, slot: String, font: Font) -> void:
 	var r := Rect2(at, Vector2(SLOT, SLOT))
 	var id := String(_hero.equipment.get(slot, ""))
 	draw_rect(r, Color(0, 0, 0, 0.45))
-	draw_rect(r, Color("b88cff") if Gear.is_magic(id) else Color("8a6a3a"), false, 2.0)
+	draw_rect(r, MagicItems.color_for(Gear.props(id)) if Gear.is_magic(id) else Color("8a6a3a"), false, 2.0)
 	if id != "":
 		var tex := ItemIcons.icon(id)
 		if tex != null:

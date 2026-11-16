@@ -108,7 +108,10 @@ static func craft_material(id: String) -> String:
 ## Success chance of a recipe in a material at the hero's skill.
 static func chance(hero: Hero, recipe: Dictionary, material: String) -> float:
 	var difficulty := float(recipe["difficulty"]) + float(Gear.material_def(material).get("difficulty", 0))
-	return clampf(0.5 + (hero.skills.value(recipe["skill"]) - difficulty) / 50.0, 0.05, 0.98)
+	var c := clampf(0.5 + (hero.skills.value(recipe["skill"]) - difficulty) / 50.0, 0.05, 0.98)
+	if recipe["skill"] == "tailoring" and hero.mod("botch") > 0.0:
+		c = 1.0 - (1.0 - c) * maxf(0.0, 1.0 - hero.mod("botch") / 100.0)  # a Seamstress's Thimble
+	return c
 
 
 ## True if the player wants crafting at all (the Craft slider), weighted by personality.
@@ -288,7 +291,8 @@ static func craft_one(hero: Hero, station: String) -> Dictionary:
 		out_name = Inventory.item_name(String(r["output"])) if is_item else Gear.name_of(Gear.make(r["output"], material))
 		hero.note("botched", out_name, 1)
 		return {"ok": false, "item": "", "name": out_name, "skill": r["skill"], "text": "failed a %s" % out_name}
-	hero.bag.remove(used, units)
+	if not (r["skill"] == "blacksmithing" and hero.rng().randf() < hero.mod("savemat") / 100.0):
+		hero.bag.remove(used, units)  # (a Smith's Apron sometimes saves the material)
 	hero.note("made", out_name, count, 0, verb(r["skill"]))
 	if special == "carry":
 		hero.stats["backpacks"] = int(hero.stats.get("backpacks", 0)) + 1

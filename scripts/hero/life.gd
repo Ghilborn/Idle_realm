@@ -870,14 +870,15 @@ var drinks_tonight := 0
 ## one night leave a sore head in the morning.
 func drink(solo: bool) -> void:
 	var t: Dictionary = data()["tavern"]
+	var merry := 1.5 if hero.mod("tankard") > 0.0 else 1.0  # the Tankard of Plenty
 	if solo:
-		fill("comfort", 0.3)
-		fill("fun", 0.15)
+		fill("comfort", (0.3) * merry)
+		fill("fun", (0.15) * merry)
 		think("quiet_drink")
 	else:
-		fill("social", float(t["social"]))
-		fill("fun", float(t["fun"]))
-		fill("comfort", float(t["comfort"]))
+		fill("social", (float(t["social"])) * merry)
+		fill("fun", (float(t["fun"])) * merry)
+		fill("comfort", (float(t["comfort"])) * merry)
 		think("tavern")
 	Economy.pay(hero, int(t["ale_gold"]))
 	drinks_tonight += 1
@@ -887,7 +888,7 @@ func drink(solo: bool) -> void:
 func _morning_after() -> void:
 	if String(phase()["name"]) != "Morning":
 		return
-	if drinks_tonight >= 3:
+	if drinks_tonight >= 3 and hero.mod("tankard") <= 0.0:
 		think("sore_head")
 		hero.fatigue = minf(1.0, hero.fatigue + 0.2)
 	drinks_tonight = 0

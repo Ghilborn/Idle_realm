@@ -204,7 +204,7 @@ func reveal_radius() -> int:
 ## Multiplier on rare-find chances from personality and story rewards.
 func rare_multiplier() -> float:
 	var blessed := float(_shrine_spec().get("blessing_rare_bonus", 0.1)) if is_blessed() else 0.0
-	return (1.0 + personality.k("rare_seek")) * (1.0 + story.bonus("rare_chance") + blessed)
+	return (1.0 + personality.k("rare_seek")) * (1.0 + story.bonus("rare_chance") + blessed) * (1.0 + mod("luck") / 100.0)
 
 
 ## The combined preferred direction on the map grid (zero vector = no preference).
@@ -627,6 +627,8 @@ func _swing() -> void:
 		return
 	# A find yields a few units (fewer, bigger swings); each is rolled for rare finds.
 	var got := _world.resources.take(node, clock, int(Gathering.data().get("units_per_find", 1)))
+	if kind == "mining" and got > 0 and _rng.randf() < mod("bonusore") / 100.0:
+		got += 1  # the Pickaxe of Deep Veins turns up a little more
 	var found := {}
 	for i in got:
 		if bag.is_full():
@@ -828,9 +830,9 @@ func _stats_updated() -> void:
 func _apply_bonuses() -> void:
 	move_speed_tiles = _base_move_speed * personality.k("move_speed") * (1.0 + story.bonus("move_speed"))
 	var sd := Attributes.data()
-	bag.capacity = (float(sd.get("carry_base", 50)) + float(sd.get("carry_per_str", 3.5)) * stat("str")) * personality.k("carry") + story.bonus("carry") + float(stats.get("backpacks", 0)) * 15.0
+	bag.capacity = (float(sd.get("carry_base", 50)) + float(sd.get("carry_per_str", 3.5)) * stat("str")) * personality.k("carry") + story.bonus("carry") + float(stats.get("backpacks", 0)) * 15.0 + mod("carry")
 	var fraction := hp / max_hp if max_hp > 0.0 else 1.0
-	max_hp = float(sd.get("hp_base", 50)) + float(sd.get("hp_per_str", 0.5)) * stat("str")
+	max_hp = float(sd.get("hp_base", 50)) + float(sd.get("hp_per_str", 0.5)) * stat("str") + mod("hp")
 	hp = clampf(max_hp * fraction, 0.0, max_hp) if hp > 0.0 else hp
 
 
@@ -964,6 +966,10 @@ func weapon_def(id: String = "") -> Dictionary:
 		mult *= 1.0 + WRESTLING_DAMAGE * skills.value("wrestling") / 100.0
 	w["damage"] = [float(w["damage"][0]) * mult, float(w["damage"][1]) * mult]
 	w["swing_seconds"] = float(w.get("swing_seconds", 2.5)) / (1.0 + float(sd.get("speed_per_dex", 0.005)) * stat("dex"))
+	if id == "":
+		w["swing_seconds"] = float(w["swing_seconds"]) / (1.0 + mod("spd") / 100.0)  # worn attack speed
+		if int(w.get("range", 1)) > 1:
+			w["range"] = int(w["range"]) + int(mod("range"))
 	return w
 
 
@@ -997,6 +1003,8 @@ func equip(id: String) -> void:
 	if g.is_empty():
 		return
 	var slot: String = g["slot"]
+	if slot == "ring" and String(equipment.get("ring", "")) != "" and String(equipment.get("ring2", "")) == "":
+		slot = "ring2"  # a ring on each hand
 	var old := String(equipment.get(slot, ""))
 	if old != "":
 		bag.add(old)
@@ -1050,10 +1058,19 @@ func take_hit(attacker: Monster, raw: float) -> void:
 	raw = _parry(attacker, raw)
 	if raw <= 0.0 or not can_be_attacked():
 		return
+	if _rng.randf() < mod("shrug") / 100.0:
+		FloatingText.spawn(_world, position + Vector2(0, -24), "shrugged off", Color("c8d0d8"))
+		return
+	raw *= maxf(0.4, 1.0 - mod("dr") / 100.0)
 	if _guard_left > 0.0:
 		raw *= GUARD_DAMAGE
 	var dmg := Combat.mitigate(raw, defense_skill(), armor_value())
 	hp -= dmg
+	if hp <= 0.0 and mod("phoenix") > 0.0 and _phoenix_day != floori(clock / float(Spells.data()["day_seconds"])):
+		_phoenix_day = floori(clock / float(Spells.data()["day_seconds"]))
+		hp = max_hp / 3.0  # the Phoenix Feather: once a day, back from the brink
+		FloatingText.spawn(_world, position + Vector2(0, -30), "Phoenix!", Color("ff9a3a"))
+		say("life", {"text": "%s should have fallen, but the Phoenix Feather burned bright." % hero_name})
 	FloatingText.spawn(_world, position, str(dmg), Color("ff5a4a"))
 	skills.use("defense", float(attacker.def.get("swing_seconds", 2.5)), _rng)
 	if hp <= 0.0:
@@ -1153,9 +1170,16 @@ func _strike(target: Monster) -> void:
 		MoveFx.spawn(_world, "arrows", position, [target.position], Color("e8e0c0"), 1)
 	if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), float(foe["defense"])):
 		var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng)
-		var dmg := Combat.mitigate(raw, float(foe["defense"]), float(foe["armor"]))
+		if target.hp > hp and mod("vsbig") > 0.0:
+			raw *= 1.0 + mod("vsbig") / 100.0  # Giantsbane
+		var crit := _rng.randf() < mod("crit") / 100.0
+		if crit:
+			raw *= 1.5 + mod("critdmg") / 100.0
+			FloatingText.spawn(_world, target.position + Vector2(0, -34), "Critical!", Color("ffe060"))
+		var dmg := Combat.mitigate(raw, float(foe["defense"]), float(foe["armor"]) * maxf(0.0, 1.0 - mod("pierce") / 100.0))
 		target.take_hit(self, dmg)
 		_weapon_procs(target, dmg)
+		_worn_on_hit(target, dmg)
 		if not target.is_alive():
 			_on_kill(target)
 	else:
@@ -1184,12 +1208,12 @@ func _on_kill(target: Monster) -> void:
 	if not picked.is_empty():
 		loot_text += " and " + ", ".join(picked)
 	say("kill", {"monster": target.display_name, "loot": loot_text})
-	var magic := roll_magic_loot(MagicItems.drop_chance(float(target.def.get("hp", 30)), target.is_boss), "the " + target.display_name)
+	var drops := roll_drops("kill", "the " + target.display_name, target.is_boss)
 	if not away.is_empty():
 		away["kills"] = int(away["kills"]) + 1
 		away["kills_by"][target.display_name] = int(away["kills_by"].get(target.display_name, 0)) + 1
 		away["kill_gold"] = int(away["kill_gold"]) + int(loot["gold"])
-		if magic != "":
+		for magic: String in drops:
 			(away["magic"] as Array).append("%s (%s)" % [Gear.name_of(magic), MagicItems.describe(Gear.props(magic))])
 	if target.is_boss:
 		_boss_beaten(target)
@@ -1222,7 +1246,7 @@ func _regen(delta: float) -> void:
 		rate = _rest_hp_regen * home_rest_multiplier()
 	elif int(plan.get("act", -1)) == Brain.Act.FIGHT:
 		rate = 0.0
-	hp = minf(max_hp, hp + delta * rate * personality.k("hp_regen"))
+	hp = minf(max_hp, hp + delta * rate * personality.k("hp_regen") * (1.0 + mod("hpregen") / 100.0))
 
 
 func _die(killer: Monster) -> void:
@@ -1419,7 +1443,7 @@ func _open_chest(chest: Dictionary) -> void:
 	if not names.is_empty():
 		text += ", " + ", ".join(names)
 	say("chest_boss" if bool(chest.get("boss", false)) else "chest", {"loot": text})
-	roll_magic_loot(1.0 if bool(chest.get("boss", false)) else float((MagicItems.data().get("drop", {}) as Dictionary).get("chest", 0.2)), "a chest")
+	roll_drops("chest", "a chest", bool(chest.get("boss", false)))  # a magic item in every chest, now and then a unique one
 	_stats_updated()
 
 
@@ -1638,7 +1662,7 @@ func _stall_news(sold: Dictionary) -> void:
 
 ## How much faster resting is at home right now (1 when not at home).
 func home_rest_multiplier() -> float:
-	return house.rest_multiplier() if house != null else 1.0
+	return (house.rest_multiplier() if house != null else 1.0) * (2.0 if mod("rest") > 0.0 else 1.0)  # a Hearthstone
 
 
 ## Places the deed from the plan on its plot (an upgrade replaces the old house).
@@ -1728,6 +1752,8 @@ var gear_stat_bonus: Dictionary = {}
 func _apply_gear_bonuses() -> void:
 	skills.bonuses.clear()
 	gear_stat_bonus.clear()
+	_mods.clear()
+	skills.gain_mult = 1.0
 	for slot: String in equipment:
 		var props := Gear.props(String(equipment[slot]))
 		for k: String in props:
@@ -1736,6 +1762,11 @@ func _apply_gear_bonuses() -> void:
 				skills.bonuses[sid] = float(skills.bonuses.get(sid, 0.0)) + float(props[k])
 			elif k in ["str", "dex", "int"]:
 				gear_stat_bonus[k] = int(gear_stat_bonus.get(k, 0)) + int(props[k])
+			elif k != MagicItems.NAME_KEY and k != MagicItems.MAGIC_KEY and props[k] is int:
+				_mods[k] = float(_mods.get(k, 0.0)) + float(props[k])
+	skills.gain_mult = 1.0 + mod("xp") / 100.0
+	if _weapon_light != null:
+		_update_lights()
 	_apply_bonuses()
 	_stats_updated()
 
@@ -1812,7 +1843,7 @@ func stamina() -> float:
 
 
 func max_mana() -> float:
-	return float(stat("int"))
+	return float(stat("int")) + mod("mp")
 
 
 func mana() -> float:
@@ -1845,7 +1876,7 @@ func _regen_mana(delta: float) -> void:
 	if _mana >= mx or is_ghost:
 		return
 	var sd := Spells.data()
-	var rate := mx * float(sd["mana_regen_per_second"]) * (1.0 + float(sd["meditation_bonus"]) * skills.value("meditation") / 100.0)
+	var rate := mx * float(sd["mana_regen_per_second"]) * (1.0 + float(sd["meditation_bonus"]) * skills.value("meditation") / 100.0) * (1.0 + mod("mpregen") / 100.0)
 	_mana = minf(mx, _mana + rate * delta)
 	_meditate_acc += delta
 	if _meditate_acc >= 1.0:
@@ -2011,7 +2042,7 @@ func teleports_left() -> int:
 	if day != tp_day:
 		tp_day = day
 		tp_used = 0
-	return maxi(0, Spells.teleports_per_day(skills.value("magery")) - tp_used)
+	return maxi(0, Spells.teleports_per_day(skills.value("magery")) + int(mod("teleports")) - tp_used)
 
 
 func can_teleport() -> bool:
@@ -2085,7 +2116,7 @@ func teleport_to_mark(mk: Dictionary) -> void:
 ## How fast work and travel tire this hero: nimble (high Dexterity) heroes last longer.
 func stamina_drain() -> float:
 	var ref := float(Attributes.data().get("fatigue_dex_ref", 30))
-	return clampf((ref + 20.0) / (float(stat("dex")) + 20.0), 0.35, 1.6)
+	return clampf((ref + 20.0) / (float(stat("dex")) + 20.0), 0.35, 1.6) * maxf(0.4, 1.0 - mod("stam") / 100.0)
 
 
 ## Each use of a skill may raise the stats it leans on (UO style), +1 at a time.
@@ -2161,6 +2192,9 @@ func _wear_tool(kind: String) -> void:
 
 
 func has_tool(kind: String) -> bool:
+	var relic := Gear.parse(String(equipment.get("trinket", "")))
+	if not relic.is_empty() and String(relic["def"].get("tool", "")) == kind:
+		return true  # a unique tool worn as a trinket (Pickaxe of Deep Veins, Angler's Rod)
 	if kind == "mining":
 		return bag.has("pickaxe")
 	if kind == "fishing":
@@ -2430,6 +2464,7 @@ var _own_light: LightGlow
 var _torch_light: LightGlow
 var _trinket_light: LightGlow
 var _glow_light: LightGlow
+var _weapon_light: LightGlow  # a unique weapon's glow (Glacier Staff, Dragonfang...)
 var _torch_flame: Node2D
 var _wisp: Node2D
 var _glow_orb: Node2D
@@ -2447,6 +2482,7 @@ func make_lights() -> void:
 	_trinket_light = Lighting.add(self, 200.0, Color(0.45, 0.65, 1.0), Vector2(-20, -60), 0.04, 0.0)
 	var gd := Spells.glow_def()
 	_glow_light = Lighting.add(self, float(gd["light"][0]), Color(String(gd["light"][1])), Vector2(22, -60), 0.05, 0.0)
+	_weapon_light = Lighting.add(self, 150.0, Color.WHITE, Vector2(18, -40), 0.06, 0.0)
 	_torch_flame = TorchFlame.new()
 	_torch_flame.position = Vector2(12, -44)
 	add_child(_torch_flame)
@@ -2522,6 +2558,11 @@ func _tend_gear(delta: float) -> void:
 				_swap_offhand(id)
 				say("equip", {"item": Gear.name_of(id)})
 				break
+	# A magic item from the road worth wearing goes on (unique ones are the player's call).
+	for id: String in bag.items.keys():
+		if Gear.is_magic_tier(id) and not Gear.is_quiver(id) and not Gear.is_spellbook(id) and Economy.upgrade_gain(self, id) > 0.02:
+			equip(id)
+			break
 	# A trinket found on the road: worn if the slot is empty.
 	if String(equipment.get("trinket", "")) == "":
 		for id: String in bag.items.keys():
@@ -2574,6 +2615,13 @@ func _update_lights() -> void:
 	var glowing := glow_left > 0.0
 	_glow_light.base_energy = 1.0 if glowing else 0.0
 	_glow_orb.visible = glowing
+	var wg := weapon_glow()
+	_weapon_light.base_energy = 0.9 if wg != "" else 0.0
+	if wg != "":
+		_weapon_light.color = Color(wg)
+		_sprite.self_modulate = Color(1, 1, 1).lerp(Color(wg), 0.12)  # a touch of its colour on the hero
+	else:
+		_sprite.self_modulate = Color.WHITE
 	# The faint glow of one's own is only needed with nothing else lit.
 	_own_light.base_energy = 0.0 if lit or not l.is_empty() or glowing else 0.35
 
@@ -2727,11 +2775,12 @@ const CASTER_FIGHT_SPEED := 0.6
 
 
 func _speed_scale() -> float:
+	var worn := 1.0 + mod("move") / 100.0
 	if int(plan.get("act", -1)) == Brain.Act.FIGHT and (is_caster() or _weapon_range() > 1):
-		return CASTER_FIGHT_SPEED  # casters and archers in a fight: kiting buys time, not escape
+		return CASTER_FIGHT_SPEED * worn  # casters and archers in a fight: kiting buys time, not escape
 	if is_mounted():
-		return Horses.speed(horse)
-	return 1.0
+		return Horses.speed(horse) * worn
+	return worn
 
 
 func _walk_anim() -> String:
@@ -2743,7 +2792,7 @@ func _walk_anim() -> String:
 func spell_bonus() -> Dictionary:
 	var a := Gear.spell_stats(String(equipment.get("offhand", "")))
 	var b := Gear.spell_stats(String(equipment.get("weapon", "")))
-	return {"cast": minf(0.6, float(a["cast"]) + float(b["cast"])), "mana": minf(0.6, float(a["mana"]) + float(b["mana"])), "dmg": float(a["dmg"]) + float(b["dmg"])}
+	return {"cast": minf(0.6, float(a["cast"]) + float(b["cast"]) + mod("cast") / 100.0), "mana": minf(0.6, float(a["mana"]) + float(b["mana"]) + mod("mana") / 100.0), "dmg": float(a["dmg"]) + float(b["dmg"]) + mod("sdmg") / 100.0}
 
 
 # --- Horses -----------------------------------------------------------------------------------
@@ -2978,3 +3027,80 @@ func trail_back(steps: int) -> Vector2i:
 	if _trail.is_empty():
 		return cell
 	return _trail[maxi(0, _trail.size() - 1 - steps)]
+
+
+# --- Unique and magic item effects -------------------------------------------------------------
+
+var _mods: Dictionary = {}  # effect key -> total over everything worn (see MagicItems)
+var _phoenix_day := -1  # the game day the Phoenix Feather last saved the hero
+
+
+## The total of an effect over everything worn (0 without it).
+func mod(key: String) -> float:
+	return float(_mods.get(key, 0.0))
+
+
+## The glow colour of the wielded unique weapon (Glacier Staff...), or none.
+func weapon_glow() -> String:
+	var w := String(equipment.get("weapon", ""))
+	if not Gear.is_unique(w):
+		return ""
+	return String(MagicItems.named(String(Gear.props(w)[MagicItems.NAME_KEY])).get("glow", ""))
+
+
+## What worn unique and magic items add to a blow that landed: life drawn back, fire, poison and
+## burns, splashes onto foes nearby, chills, chain lightning, a stun, and now and then a
+## second blow.
+func _worn_on_hit(target: Monster, dmg: int) -> void:
+	if mod("leech") > 0.0:
+		hp = minf(max_hp, hp + dmg * mod("leech") / 100.0)
+	if mod("fire") > 0.0 and target.is_alive():
+		_hurt_back(target, maxi(1, roundi(dmg * mod("fire") / 100.0)))
+		FloatingText.spawn(_world, target.position + Vector2(0, -26), "fire", Color("ff6a2a"))
+	for k in ["poison", "burn"]:
+		if mod(k) > 0.0 and target.is_alive():
+			target.dot(mod(k), 5.0, k)
+	if mod("splash") > 0.0:
+		var hurt := maxi(1, roundi(dmg * mod("splash") / 100.0))
+		for m in _foes_near(target.cell, 1.8):
+			if m != target and m.is_alive():
+				_hurt_back(m, hurt)
+	if mod("slow") > 0.0:
+		for m in _foes_near(target.cell, 2.5):
+			if m.is_alive():
+				m.slow(mod("slow") / 100.0, 4.0)
+	if mod("chain") > 0.0:
+		var hit := 0
+		for m in _foes_near(target.cell, 4.0):
+			if hit >= int(mod("chain")):
+				break
+			if m != target and m.is_alive():
+				SpellFx.spawn(_world, "chain", target.position, [m.position], Color("cfe6ff"))
+				_hurt_back(m, maxi(1, dmg / 2))
+				hit += 1
+	if mod("stunms") > 0.0 and target.is_alive():
+		target.stun(mod("stunms") / 1000.0)
+	if mod("combo") > 0.0 and target.is_alive() and _rng.randf() < mod("combo") / 100.0:
+		_strike_plain(target)  # a second blow on the heels of the first
+
+
+## Rolls what a kill, chest or quest gives beyond its usual loot: a magic item (1 kill in 10,
+## every chest) and, more rarely, a unique one. Adds them to the bag; returns their ids.
+func roll_drops(source: String, from: String, boss: bool = false, rarity: int = 2) -> Array[String]:
+	var out: Array[String] = []
+	var luck := mod("luck")
+	if _rng.randf() < MagicItems.chance("unique", source, boss, rarity, luck):
+		out.append(MagicItems.roll(_rng))
+	if _rng.randf() < MagicItems.chance("magic", source, boss, rarity, luck):
+		out.append(MagicItems.roll_magic(_rng))
+	for item in out:
+		if item == "":
+			continue
+		bag.add(item)
+		var unique := Gear.is_unique(item)
+		stats["magic_found"] = int(stats.get("magic_found", 0)) + 1
+		if unique:
+			stats["uniques_found"] = int(stats.get("uniques_found", 0)) + 1
+		FoundFlourish.spawn(self, Vector2.ZERO, item, MagicItems.UNIQUE_COLOR if unique else MagicItems.MAGIC_COLOR, "Unique item!" if unique else "Magic item!")
+		say("magic_find", {"item": Gear.name_of(item), "bonus": MagicItems.describe(Gear.props(item)), "source": from})
+	return out

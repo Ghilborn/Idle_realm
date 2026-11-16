@@ -279,6 +279,16 @@ static func is_magic(id: String) -> bool:
 
 
 ## Bonuses of a magic item: {"dmg": 20, "skill.mining": 5, "str": 3...}; {} if plain.
+## A unique item (one of a kind, by name: the player decides about it)?
+static func is_unique(id: String) -> bool:
+	return props(id).has(MagicItems.NAME_KEY)
+
+
+## A magic item (ordinary gear with a small bonus or two)?
+static func is_magic_tier(id: String) -> bool:
+	return props(id).has(MagicItems.MAGIC_KEY)
+
+
 static func props(id: String) -> Dictionary:
 	var out := {}
 	if id.get_slice_count(":") < 3:

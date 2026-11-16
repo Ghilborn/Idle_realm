@@ -149,7 +149,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 		direction_priorities[k] = float(dirs.get(k, 0.0))
 	_apply_bonuses()
 	life.adopt_priorities()
-	orders.from_interests(life.interests)  # a class's starting activities become its first orders
+	orders.clear()  # a new character starts with no orders: it follows its own inclinations
 	life.interests = orders.interests()
 
 	var look: Dictionary = cfg.get("appearance", {})
@@ -972,6 +972,11 @@ func can_be_attacked() -> bool:
 
 ## A spellcaster first and foremost (a Mage, or anyone whose Magery outstrips their weapon
 ## skills): fights with spells and a spellbook, not a weapon, and wrestles when out of mana.
+## Magic needs a spellbook in the off hand: no book, no spells (fighting, Glow or Teleport).
+func has_spellbook() -> bool:
+	return Gear.is_spellbook(String(equipment.get("offhand", "")))
+
+
 func is_caster() -> bool:
 	if orders != null and orders.weapon != "":
 		return orders.weapon == "magic"  # the player has said
@@ -1969,6 +1974,8 @@ func _foes_near(c: Vector2i, radius: float) -> Array[Monster]:
 ## The spell to cast at `target` now ("" for none): the strongest it has the Magery and mana
 ## for that won't overkill, and only if it beats the weapon.
 func _spell_for(target: Monster) -> String:
+	if not has_spellbook():
+		return ""
 	var magery := skills.value("magery")
 	var intel := float(stat("int"))
 	var extra := _foes_near(target.cell, 4.0).size() - 1
@@ -2096,7 +2103,7 @@ func teleports_left() -> int:
 
 func can_teleport() -> bool:
 	var m := skills.value("magery")
-	return not is_ghost and not in_dungeon() and Spells.can_teleport_at(m) and teleports_left() > 0 and mana() >= Spells.teleport_mana(m)
+	return not is_ghost and has_spellbook() and not in_dungeon() and Spells.can_teleport_at(m) and teleports_left() > 0 and mana() >= Spells.teleport_mana(m)
 
 
 ## Where the hero can teleport to: the town, plus bookmarks.
@@ -2588,7 +2595,7 @@ func _tend_gear(delta: float) -> void:
 	var dark := is_dark_here()
 	# Glow, when it's dark and no trinket lights the way (not mid-cast).
 	var gd := Spells.glow_def()
-	if dark and glow_known and glow_left <= 0.0 and not _has_trinket_light() and _casting.is_empty() and mana() >= float(gd["mana"]):
+	if dark and glow_known and has_spellbook() and glow_left <= 0.0 and not _has_trinket_light() and _casting.is_empty() and mana() >= float(gd["mana"]):
 		_mana = mana() - float(gd["mana"])
 		glow_left = float(gd["seconds"])
 		skills.use("magery", float(gd["cast_seconds"]), _rng)
@@ -3234,7 +3241,7 @@ func _blink(delta: float) -> void:
 	if _blink_cd > 0.0 or state != State.WALKING or _path.size() < BLINK_TILES + 2:
 		return
 	var m := skills.value("magery")
-	if is_ghost or in_dungeon() or Upstairs.is_upstairs(cell) or not Spells.can_teleport_at(m) or mana() < Spells.teleport_mana(m):
+	if is_ghost or not has_spellbook() or in_dungeon() or Upstairs.is_upstairs(cell) or not Spells.can_teleport_at(m) or mana() < Spells.teleport_mana(m):
 		return
 	if int(plan.get("act", -1)) == Brain.Act.FIGHT:
 		return
@@ -3259,7 +3266,7 @@ func _blink(delta: float) -> void:
 func ranged_reach() -> int:
 	if _weapon_range() > 1:
 		return _weapon_range()
-	if is_caster() and Spells.cheapest(skills.value("magery"), mana()) != "":
+	if is_caster() and has_spellbook() and Spells.cheapest(skills.value("magery"), mana()) != "":
 		return int(Spells.data()["range"])
 	return 1
 

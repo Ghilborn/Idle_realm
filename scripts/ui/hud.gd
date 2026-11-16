@@ -22,8 +22,8 @@ signal exit_to_menu_pressed
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
 
-const TABS := ["Tasks", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log", "Menu"]
-const TAB_ALIASES := {"Priorities": "Tasks", "Character": "Hero"}
+const TABS := ["Orders", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log", "Menu"]
+const TAB_ALIASES := {"Priorities": "Orders", "Tasks": "Hero", "Character": "Hero"}
 const ACTIVITY_SLIDERS := [
 	["explore", "Explore", "See the world and find new places"],
 	["gather", "Gather", "Collect resources out in the wilds"],
@@ -141,7 +141,7 @@ func _ready() -> void:
 	root.add_child(task_gump)
 	HoldDrag.attach(task_gump, "task")
 
-	# --- In the Tasks tab: the fuller story (why, where, what's carried) ---
+	# --- In the Hero tab: the fuller story (why, where, what's carried) ---
 	_now_box = VBoxContainer.new()
 	_now_box.add_theme_constant_override("separation", 2)
 	_why_label = _label("", 18)
@@ -258,10 +258,17 @@ func _ready() -> void:
 	var pages := Control.new()
 	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(pages)
-	_pages["Tasks"] = _scroll(pages, _build_priorities())
+	_pages["Orders"] = _scroll(pages, _build_orders_page())
 	_character_box = VBoxContainer.new()
 	_character_box.add_theme_constant_override("separation", 10)
 	var char_page := _vbox()
+	# What the hero is doing and why, their mood and needs: at the top of the Hero tab.
+	char_page.add_child(_now_box)
+	char_page.add_child(HSeparator.new())
+	_life_box = VBoxContainer.new()
+	_life_box.add_theme_constant_override("separation", 3)
+	char_page.add_child(_life_box)
+	char_page.add_child(HSeparator.new())
 	_status_box = _vbox()
 	char_page.add_child(_status_box)
 	char_page.add_child(_character_box)
@@ -324,8 +331,8 @@ func _ready() -> void:
 	_log_box.add_child(HSeparator.new())
 	_log_box.add_child(_log_lines)
 	_pages["Log"] = _scroll(pages, _log_box)
-	_show_tab("Tasks")
-	(_tab_buttons["Tasks"] as Button).button_pressed = true
+	_show_tab("Hero")
+	(_tab_buttons["Hero"] as Button).button_pressed = true
 
 
 ## Switches the bottom panel to a tab ("Priorities", "Character"...).
@@ -357,15 +364,9 @@ func _scroll(parent: Control, content: Control) -> ScrollContainer:
 	return s
 
 
-func _build_priorities() -> Control:
+func _build_orders_page() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
-	box.add_child(_now_box)
-	box.add_child(HSeparator.new())
-	_life_box = VBoxContainer.new()
-	_life_box.add_theme_constant_override("separation", 3)
-	box.add_child(_life_box)
-	box.add_child(HSeparator.new())
 	box.add_child(_label("Orders", 26))
 	var note := _label("Strong suggestions: how much of each, and when, is still up to your hero (needs, wishes and mood).", 16)
 	note.modulate = Color(1, 1, 1, 0.6)
@@ -448,7 +449,7 @@ static func _box_texture(on: bool) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-## The hero's inner life, at the top of the Tasks tab: mood and what is behind it, needs,
+## The hero's inner life, near the top of the Hero tab: mood and what is behind it, needs,
 ## wishes, the lifelong dream and friends; and beside each ticked activity, how keen they are.
 func show_life(hero: Hero) -> void:
 	if _life_box == null:
@@ -1978,7 +1979,7 @@ static func _proc_text(p: Dictionary) -> String:
 	return ""
 
 
-# --- Orders (the Tasks tab) ---------------------------------------------------------------------
+# --- Orders (the Orders tab) ---------------------------------------------------------------------
 
 var _orders_box: VBoxContainer
 var _orders: Dictionary = {}
@@ -1991,13 +1992,17 @@ func show_orders(hero: Hero) -> void:
 	_clear(_orders_box)
 	_orders = hero.orders.to_dict()
 	var avail := Orders.available(hero)
-	_orders_section("Combat", "Pick up to one.")
+	var note := _label("Pick one thing to focus on, from Combat, Scouting or Career (or none, and your hero decides).", 15)
+	note.modulate = Color(1, 1, 1, 0.55)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_orders_box.add_child(note)
+	_orders_section("Combat", "")
 	_orders_choice_row("combat", [["kill", "Kill everything", true, "Hunt whatever turns up, nearer town"],
 		["dungeons", "Dungeons", bool(avail["combat_dungeons"]), "Clear dungeons you know of (find one first)"],
 		["pois", "Places", bool(avail["combat_pois"]), "Clear camps, forts and graveyards you know of (find one first)"]], true)
-	_orders_section("Scouting", "Pick any.")
-	_orders_toggle_row("scouting", [["roam", "Free roam"], ["towns", "Towns"], ["dungeons", "Dungeons"], ["pois", "Places"]])
-	_orders_section("Career", "Pick up to one.")
+	_orders_section("Scouting", "")
+	_orders_choice_row("scouting", [["roam", "Free roam", true, ""], ["towns", "Towns", true, ""], ["dungeons", "Dungeons", true, ""], ["pois", "Places", true, ""]], true)
+	_orders_section("Career", "")
 	_orders_choice_row("career", [["blacksmithing", "Blacksmithing", true, ""], ["tailoring", "Tailoring", true, ""],
 		["woodworking", "Woodworking", true, ""], ["fishing", "Fishing", true, ""],
 		["farming", "Farming", bool(avail["farming"]), "Needs a home first"], ["trader", "Trader", true, "Buy cheap in one town, sell dear in another"]], true)
@@ -2039,15 +2044,35 @@ func _orders_choice_row(field: String, opts: Array, can_clear: bool) -> void:
 	for o: Array in opts:
 		var key: String = o[0]
 		var b := _button(String(o[1]), func() -> void:
-			_orders[field] = "" if can_clear and String(_orders.get(field, "")) == key else key
+			var was := _orders_pick(field) == key
+			# One focus across Combat, Scouting and Career: picking one clears the others.
+			_orders["combat"] = ""
+			_orders["career"] = ""
+			_orders["scouting"] = {}
+			if not (was and can_clear):
+				if field == "scouting":
+					_orders["scouting"] = {key: true}
+				else:
+					_orders[field] = key
 			orders_changed.emit(_orders.duplicate(true)), 17, 56)
 		b.toggle_mode = true
-		b.button_pressed = String(_orders.get(field, "")) == key
+		b.button_pressed = _orders_pick(field) == key
 		b.disabled = not bool(o[2])
 		b.tooltip_text = String(o[3])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(b)
 	_orders_box.add_child(grid)
+
+
+## The option picked in a one-of field ("" for none); scouting is stored as {key: true}.
+func _orders_pick(field: String) -> String:
+	var v: Variant = _orders.get(field, "")
+	if v is Dictionary:
+		for k: String in v:
+			if bool(v[k]):
+				return k
+		return ""
+	return String(v)
 
 
 ## Any-of buttons. opts: [key, title].

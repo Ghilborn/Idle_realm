@@ -192,8 +192,8 @@ func _ready() -> void:
 			hero.gold += 25
 			hero.bag.add("tuna"))
 	elif _user_arg("demo") == "tasks":
-		# The Tasks tab scrolled down to the checkboxes (for screenshots).
-		get_tree().create_timer(1.0).timeout.connect(func() -> void: (hud._pages["Tasks"] as ScrollContainer).scroll_vertical = int(_user_arg("scroll")) if _user_arg("scroll") != "" else 330)
+		# The Hero tab scrolled down (for screenshots).
+		get_tree().create_timer(1.0).timeout.connect(func() -> void: (hud._pages["Hero"] as ScrollContainer).scroll_vertical = int(_user_arg("scroll")) if _user_arg("scroll") != "" else 330)
 	elif _user_arg("demo") == "spell":
 		# Casts a spell (--spell=fireball) or a special attack (--special=whirlwind) at goblins, for screenshots.
 		get_tree().create_timer(0.6).timeout.connect(_demo_spell)

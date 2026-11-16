@@ -4,7 +4,8 @@ extends RefCounted
 ## hero's needs, mood and wishes still decide how much of each, and when).
 ##   combat    "" | "kill" (fight what turns up, nearer town) | "dungeons" (clear known
 ##             dungeons) | "pois" (clear known camps, forts, graveyards...)
-##   scouting  any of roam (free roam), towns (follow roads to new towns), dungeons, pois
+##   scouting  one of roam (free roam), towns (follow roads to new towns), dungeons, pois
+##   (only one of combat, scouting and career is picked at a time)
 ##   career    "" | blacksmithing | tailoring | woodworking | fishing | farming | trader
 ##   budget    any of home (and bigger homes later), decor (furniture and home workshops),
 ##             horse, drinking
@@ -53,6 +54,38 @@ func from_dict(d: Dictionary) -> void:
 	weapon = String(d.get("weapon", weapon))
 	armour = String(d.get("armour", armour))
 	gather_own = bool(d.get("gather_own", gather_own))
+	_one_focus()
+
+
+## Only one of Combat, Scouting and Career at a time (older saves could have several):
+## combat first, then career, then the first scouting pick.
+func _one_focus() -> void:
+	if combat != "" or career != "":
+		if combat != "":
+			career = ""
+		scouting = {}
+		return
+	for k in SCOUTING:
+		if bool(scouting.get(k, false)):
+			scouting = {k: true}
+			return
+	scouting = {}
+
+
+## Nothing picked (a new character): the hero chooses for itself, and spends on nothing in particular.
+func clear() -> void:
+	combat = ""
+	scouting = {}
+	career = ""
+	budget = {}
+	weapon = ""
+	armour = ""
+	gather_own = false
+
+
+## No combat, scouting or career picked: the hero follows its own inclinations.
+func is_free() -> bool:
+	return combat == "" and not scouting.values().has(true) and career == ""
 
 
 ## Orders from old-style activity interests (older saves, class starting sliders).
@@ -70,13 +103,17 @@ func from_interests(i: Dictionary) -> void:
 		career = "fishing"
 	if combat == "" and scouting.values().count(true) == 0 and career == "":
 		scouting["roam"] = true
+	_one_focus()
 
 
 ## The activity interests (Life) these orders amount to.
 func interests() -> Dictionary:
 	var out := {}
 	for k: String in Life.MAIN_KEYS + Life.SHARE_KEYS:
-		out[k] = false
+		out[k] = is_free()  # nothing picked: anything goes
+	if is_free():
+		out["build"] = wants("home") or wants("decor")
+		return out
 	out["combat"] = combat != ""
 	out["explore"] = scouting.values().has(true)
 	for k: String in CAREER_INTERESTS.get(career, []):
@@ -84,11 +121,13 @@ func interests() -> Dictionary:
 	# A gatherer of their own materials also fells and digs for the trade.
 	if gather_own and career in ["blacksmithing", "woodworking"]:
 		out["gather"] = true
-	out["build"] = budget.get("home", false) or budget.get("decor", false)
+	out["build"] = wants("home") or wants("decor")
 	return out
 
 
 func wants(key: String) -> bool:
+	if not budget.values().has(true):
+		return true  # nothing ticked: the hero spends as it sees fit
 	return bool(budget.get(key, false))
 
 

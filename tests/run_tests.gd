@@ -120,6 +120,7 @@ func _initialize() -> void:
 	_run("Teleport is a ten-tile blink, once every five seconds", _test_blink)
 	_run("archers and mages fight from range, not at arm's length", _test_ranged_fight_from_afar)
 	_run("waystones: one by town, the rest far apart; known ones shorten long trips", _test_waystones)
+	_run("new characters start with no orders and choose for themselves", _test_fresh_orders)
 
 	print("")
 	if _failures == 0:
@@ -3816,8 +3817,12 @@ func _test_glow_and_shield_light() -> void:
 	hero._gear_check_left = 0.0
 	hero._tend_gear(0.1)
 	_check(hero.glow_known and not hero.bag.items.has("spell_glow"), "reading the scroll teaches Glow")
-	_check(hero.glow_left > 0.0 and hero._glow_orb.visible and hero._glow_light.base_energy > 0.0 and hero._glow_light.color.g > hero._glow_light.color.r, "Glow lights the dark in green")
-	_check(Gear.is_shield(String(hero.equipment.get("offhand", ""))), "with Glow the shield stays up")
+	_check(hero.glow_left <= 0.0, "but with a shield and no spellbook, no Glow: magic needs the book")
+	hero._swap_offhand("spellbook:apprentice_primer")
+	hero._mana = hero.max_mana()
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(hero.glow_left > 0.0 and hero._glow_orb.visible and hero._glow_light.base_energy > 0.0 and hero._glow_light.color.g > hero._glow_light.color.r, "with the spellbook in hand, Glow lights the dark in green")
 	# A hero with a free hand and no other light takes the torch; with a trinket, it doesn't.
 	hero.glow_left = 0.0
 	hero.glow_known = false
@@ -4318,7 +4323,10 @@ func _test_orders() -> void:
 	# Orders become the activity interests.
 	hero.set_orders({"combat": "kill", "scouting": {"towns": true}, "career": "blacksmithing", "budget": {"home": true}, "weapon": "swords", "armour": "heavy", "gather_own": true})
 	var i := hero.life.interests
-	_check(bool(i["combat"]) and bool(i["explore"]) and bool(i["craft"]) and bool(i["smithing"]) and bool(i["mining"]) and not bool(i["fishing"]), "orders shape the activities: %s" % [i])
+	_check(hero.orders.combat == "kill" and hero.orders.career == "" and not hero.orders.scouting.values().has(true), "only one focus across Combat, Scouting and Career (combat kept)")
+	hero.set_orders({"combat": "", "scouting": {}, "career": "blacksmithing"})
+	i = hero.life.interests
+	_check(not bool(i["combat"]) and bool(i["craft"]) and bool(i["smithing"]) and bool(i["mining"]) and not bool(i["fishing"]), "orders shape the activities: %s" % [i])
 	# Budget: no horse, no drinking unless asked.
 	hero.gold = 9000
 	_check(not Economy.wants_horse(hero), "no horse without it in the budget")
@@ -4336,7 +4344,7 @@ func _test_orders() -> void:
 	hero.set_orders({"gather_own": true})
 	_check(Crafting.prefers_gathering(hero, "blacksmith"), "told to gather their own materials")
 	# Scouting for towns gives a scouting plan; free roam is turned down when not asked for.
-	hero.set_orders({"scouting": {"towns": true}})
+	hero.set_orders({"career": "", "scouting": {"towns": true}})
 	var scout := false
 	for c in hero.brain.candidates():
 		scout = scout or String(c.get("scout", "")) == "towns"
@@ -4355,6 +4363,7 @@ func _test_blink() -> void:
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
 	hero.skills.values["magery"] = 30.0
+	hero.equipment["offhand"] = "spellbook:apprentice_primer"
 	hero._mana = hero.max_mana()
 	var dest := hero.nearest_walkable(hero.cell + Vector2i(40, 0), 6)
 	_check(hero.walk_to(dest, 20), "a long walk planned")
@@ -4367,6 +4376,11 @@ func _test_blink() -> void:
 	var after := hero.cell
 	hero._blink(1.0)
 	_check(hero.cell == after, "and not again within five seconds")
+	hero.equipment["offhand"] = ""
+	hero._blink_cd = 0.0
+	var here := hero.cell
+	hero._blink(0.1)
+	_check(hero.cell == here, "no spellbook in hand: no Teleport")
 	world.free()
 
 
@@ -4393,6 +4407,10 @@ func _test_ranged_fight_from_afar() -> void:
 		m.rest(1.0)  # (the target stands still)
 		closest = mini(closest, Monster._chebyshev(hero.cell, m.cell))
 	_check(closest >= 2, "and never closes to arm's length (closest %d)" % closest)
+	# An archer with Magery but no spellbook: arrows only, never a spell.
+	hero.skills.values["magery"] = 60.0
+	hero._mana = hero.max_mana()
+	_check(hero._spell_for(m) == "", "an archer without a spellbook casts no spells")
 	# A mage with mana does the same.
 	hero.equipment["weapon"] = ""
 	hero.equipment["offhand"] = "spellbook:apprentice_primer"
@@ -4442,4 +4460,17 @@ func _test_waystones() -> void:
 			came_out = true
 			break
 	_check(came_out, "the hero walks to the town stones and steps out at the far ones")
+	world.free()
+
+
+func _test_fresh_orders() -> void:
+	var cw := _combat_world(2222, Vector2i(0, 0), [], false)
+	var world: WorldMap = cw[0]
+	var hero := Hero.new()
+	world.add_child(hero)
+	hero.setup(world, (cw[1] as Hero).cell + Vector2i(1, 0), {}, 99)
+	var o: Orders = hero.orders
+	_check(o.combat == "" and not o.scouting.values().has(true) and o.career == "" and not o.budget.values().has(true) \
+		and o.weapon == "" and o.armour == "" and not o.gather_own, "a new character has nothing ticked in Orders")
+	_check(bool(hero.life.interests.get("combat", false)) and bool(hero.life.interests.get("explore", false)), "and is free to do anything it likes")
 	world.free()

@@ -12,13 +12,20 @@ static var _defs: Dictionary = {}
 static func item_def(id: String) -> Dictionary:
 	if _defs.is_empty():
 		var d := Gathering.data()
-		for kind in ["mining", "lumberjacking"]:
+		for kind in ["mining", "lumberjacking", "fishing"]:
 			var k: Dictionary = d.get(kind, {})
 			for list in [k.get("base", []), k.get("rare", [])]:
 				for it: Dictionary in list:
 					_defs[it["id"]] = it
 		for it: Dictionary in GameData.load_json("res://data/items.json").get("items", []):
 			_defs[it["id"]] = it
+	if id.begins_with("scroll_") and id.contains(":q="):  # a scroll of a given quality
+		var base := item_def(id.get_slice(":", 0)).duplicate()
+		var q: Dictionary = Gear.QUALITY.get(id.get_slice("=", 1), {})
+		base["id"] = id
+		base["name"] = "%s %s" % [q.get("name", ""), base["name"]]
+		base["value"] = roundi(float(base["value"]) * float(q.get("value", 1.0)))
+		return base
 	if Gear.is_gear(id):
 		return Gear.item_def(id)
 	if id.begins_with("deed_") and Housing.is_deed(id):

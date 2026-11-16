@@ -30,6 +30,8 @@ static func add(ledger: Dictionary, cat: String, item: String, n: int, gold: int
 static func plural(item: String) -> String:
 	if item.begins_with("Bolt of "):
 		return item.replace("Bolt of ", "Bolts of ")
+	if item.contains("Scroll of "):
+		return item.replace("Scroll of ", "Scrolls of ")
 	for same in ["s", "Ore", "Armor", "Voidstone", "Cloth"]:
 		if item.ends_with(same):
 			return item

@@ -25,6 +25,8 @@ static func count(hero: Hero) -> int:
 ## Should this bag item go on the stall? Crafted-style gear that isn't Crude, magic,
 ## a gathering tool, or something the hero would rather wear.
 static func wants(hero: Hero, id: String) -> bool:
+	if id.begins_with("scroll_"):
+		return not id.ends_with(":q=low")  # spell scrolls go on the stall unless Crude
 	if not Gear.is_gear(id) or Gear.is_magic(id) or Gathering.is_gathering_tool(id):
 		return false
 	if Gear.quality(id) == "low":

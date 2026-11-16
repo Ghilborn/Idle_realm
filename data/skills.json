@@ -10,7 +10,7 @@
 	"skills": [
 		{ "id": "mining", "name": "Mining", "group": "Gathering", "active_from": 4, "text": "Rarer ores and faster digging in mountains, quarries and mines." },
 		{ "id": "lumberjacking", "name": "Lumberjacking", "group": "Gathering", "active_from": 4, "text": "Rarer woods and faster chopping." },
-		{ "id": "fishing", "name": "Fishing", "group": "Gathering", "active_from": 99, "text": "Fish, shells and the occasional soggy treasure map." },
+		{ "id": "fishing", "name": "Fishing", "group": "Gathering", "active_from": 9, "text": "Rarer fish and faster catches at lakes, rivers and the sea shore." },
 		{ "id": "herbalism", "name": "Herbalism", "group": "Gathering", "active_from": 99, "text": "Find herbs and reagents for potions and spells." },
 		{ "id": "skinning", "name": "Skinning", "group": "Gathering", "active_from": 5, "text": "Hides, furs and bones from slain beasts." },
 
@@ -22,7 +22,7 @@
 		{ "id": "tinkering", "name": "Tinkering", "group": "Crafting", "active_from": 9, "text": "Tools, locks, traps and clever little gadgets." },
 		{ "id": "alchemy", "name": "Alchemy", "group": "Crafting", "active_from": 99, "text": "Brew healing, strength and other potions." },
 		{ "id": "cooking", "name": "Cooking", "group": "Crafting", "active_from": 99, "text": "Food that heals and keeps the hero going longer." },
-		{ "id": "scribing", "name": "Scribing", "group": "Crafting", "active_from": 99, "text": "Copy spell scrolls and write books." },
+		{ "id": "scribing", "name": "Scribing", "group": "Crafting", "active_from": 9, "text": "Copy spell scrolls onto parchment at the Mages' Guild. Better scribes make finer scrolls." },
 		{ "id": "cartography", "name": "Cartography", "group": "Crafting", "active_from": 6, "text": "Draw maps of explored land; decode treasure maps." },
 
 		{ "id": "swordsmanship", "name": "Swordsmanship", "group": "Combat", "active_from": 5, "text": "Hit harder and more often with blades." },

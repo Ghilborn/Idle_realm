@@ -90,6 +90,13 @@ func _generate(r: Vector2i) -> Dictionary:
 	var types: Dictionary = data().get("types", {})
 	var biome_key: String = WorldGenerator.BIOME_KEYS[_g().biome_at(center)]
 	var type := _pick_type(types, biome_key, rng.randf())
+	# A mountain in the region: caves and mines open at the foot of its cliffs.
+	var anchored := false
+	var foot := _mountain_foot(r, rng, inset)
+	if foot.x != 99999 and rng.randf() < float(data().get("mountain_entrance_chance", 0.75)):
+		center = foot
+		type = "mine" if rng.randf() < 0.5 else "cave"
+		anchored = true
 	if type == "":
 		return {}
 	var spec: Dictionary = types[type]
@@ -100,7 +107,7 @@ func _generate(r: Vector2i) -> Dictionary:
 		"radius": radius, "rect": Rect2i(center - Vector2i(radius, radius), Vector2i(radius * 2 + 1, radius * 2 + 1)),
 		"cells": {}, "props": [], "buildings": [], "monsters": spec.get("monsters", {}),
 		"monster_count": roundi(radius * float(spec.get("monsters_per_radius", 0.0))),
-		"boss": "", "npc_specs": [], "town": null, "safe": false,
+		"boss": "", "npc_specs": [], "town": null, "safe": false, "anchored": anchored,
 	}
 	p["name"] = _name(type, rng)
 	match type:
@@ -110,7 +117,7 @@ func _generate(r: Vector2i) -> Dictionary:
 		"hut": _layout_hut(p, rng, spec)
 		"shrine": _layout_shrine(p, rng)
 		"village": _layout_village(p, rng, spec)
-		"cave", "mine", "tomb": _layout_entrance(p, rng, type)
+		"cave", "mine", "tomb": _layout_entrance(p, rng, type, anchored)
 	# Dungeons below: a crypt under every cemetery, and the cave, mine or tomb itself.
 	var dtype := String(spec.get("dungeon", "crypt" if type == "cemetery" else ""))
 	if dtype != "":
@@ -295,7 +302,7 @@ func _layout_hut(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) ->
 ## A dungeon entrance: a cave mouth in a rock outcrop, a timbered mine shaft with
 ## spoil heaps and crates, or a sunken tomb door ringed by graves and stones.
 ## The entrance cell (the centre) is walkable; stepping onto it leads below.
-func _layout_entrance(p: Dictionary, rng: RandomNumberGenerator, type: String) -> void:
+func _layout_entrance(p: Dictionary, rng: RandomNumberGenerator, type: String, anchored: bool = false) -> void:
 	var c: Vector2i = p["center"]
 	var r: int = p["radius"]
 	for y in range(-r, r + 1):
@@ -304,13 +311,15 @@ func _layout_entrance(p: Dictionary, rng: RandomNumberGenerator, type: String) -
 			var d := Vector2(x, y).length()
 			if d > r + 0.5:
 				continue
+			if anchored and y < 0:
+				continue  # the mountain stays behind the mouth
 			_put(p, cell, WorldGenerator.Tile.ROAD if d <= r - 1.5 else WorldGenerator.Tile.GRASS)
 	_put(p, c, WorldGenerator.Tile.ROAD)
 	match type:
 		"cave":
 			p["props"].append({"cell": c, "kind": "cave_mouth"})
-			# Rocky outcrop behind the mouth.
-			for x in range(-r, r + 1):
+			# Rocky outcrop behind the mouth (an anchored cave has the mountain itself).
+			for x in range(-r if not anchored else 1, r + 1 if not anchored else 0):
 				for y in range(-r, 0):
 					if Vector2(x, y).length() <= r and rng.randf() < 0.75 and not (absi(x) <= 1 and y >= -1):
 						_put(p, c + Vector2i(x, y), WorldGenerator.Tile.WALL)
@@ -321,7 +330,8 @@ func _layout_entrance(p: Dictionary, rng: RandomNumberGenerator, type: String) -
 				if s.x != c.x:
 					_prop(p, s, "crate", true)
 			for x in range(-1, 2):
-				_put(p, c + Vector2i(x, -1), WorldGenerator.Tile.WALL)
+				if not anchored:
+					_put(p, c + Vector2i(x, -1), WorldGenerator.Tile.WALL)
 		"tomb":
 			p["props"].append({"cell": c, "kind": "tomb_entrance"})
 			var stones := clampi(r * 2, 6, 12)
@@ -400,3 +410,27 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 					_put(p, cell, WorldGenerator.Tile.SAND)
 				_:
 					_put(p, cell, WorldGenerator.Tile.GRASS)
+
+
+## Open ground at the foot of a mountain's cliffs in a region (where a cave or mine can
+## open), or (99999, 99999) if the region has no mountain edge facing the camera.
+func _mountain_foot(r: Vector2i, rng: RandomNumberGenerator, inset: int) -> Vector2i:
+	var m := _g().mountains
+	for i in 30:
+		var q := r * region + Vector2i(rng.randi_range(inset, region - inset), rng.randi_range(inset, region - inset))
+		if not m.is_rock(q):
+			continue
+		var c := q
+		var out := false
+		for s in 90:
+			c += Vector2i(0, 1)  # south-west on screen: the faces the camera sees
+			if not m.is_rock(c):
+				out = true
+				break
+		if not out:
+			continue
+		var cell := c + Vector2i(0, 1)  # one step out, so the mouth has room in front
+		if m.is_rock(cell) or cell.y >= (r.y + 1) * region - 8 or m.is_rock(cell + Vector2i(0, 1)):
+			continue
+		return cell
+	return Vector2i(99999, 99999)

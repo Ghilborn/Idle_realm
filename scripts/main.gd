@@ -90,6 +90,8 @@ func _ready() -> void:
 	camera.limit_bottom = 2_000_000_000
 	camera.name = "Camera"
 	var zoom := GameData.num(hero_cfg, "camera_zoom", 1.0)
+	if _user_arg("zoom") != "":
+		zoom = float(_user_arg("zoom"))  # developer option: zoom out for overview screenshots
 	camera.zoom = Vector2(zoom, zoom)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 6.0
@@ -102,7 +104,6 @@ func _ready() -> void:
 	hud.set_priorities(hero.priorities, hero.direction_priorities)
 	hud.show_character(hero.hero_name, hero.personality.traits)
 	hud.map_view.setup(world, hero)
-	hud.minimap.setup(world, hero)
 	print("Idle Realm: hero %s — %s" % [hero.hero_name, ", ".join(hero.personality.traits.map(func(t: Dictionary) -> String: return "%s (%s)" % [t["name"], t["intensity"]]))])
 
 	hero.activity_changed.connect(hud.set_activity)
@@ -198,6 +199,8 @@ func _ready() -> void:
 ##   --start-biome=swamp   start the hero in a walkable cell well inside that biome
 ##   --tab=character       open a HUD tab at start (for screenshots)
 ##   --start=mountain      start the hero at the nearest mountain face (also: quarry)
+##   --start=shore         start the hero at the nearest lake shore
+##   --zoom=0.4            camera zoom (overview screenshots)
 ##   --start=blacksmith    ...or inside a town building (bank, healer, tailor...)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 ##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb
@@ -245,6 +248,16 @@ func _start_cell() -> Vector2i:
 	if generator.town.building_named(want).has("inside"):
 		print("Idle Realm: starting inside the %s" % want)
 		return generator.town.building_named(want)["inside"]
+	if want == "shore":
+		for r in range(30, 700, 4):
+			for i in 64:
+				var c := Vector2i(roundi(cos(TAU * i / 64.0) * r), roundi(sin(TAU * i / 64.0) * r))
+				if not generator.is_walkable(c):
+					continue
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:  # water on the camera side
+					if Gathering.kind_at(generator, c + d) == "fishing":
+						print("Idle Realm: starting at a shore at %s" % c)
+						return c
 	if want == "quarry" or want == "mountain":
 		for r in range(40, 800, 4):
 			for i in 64:
@@ -252,7 +265,7 @@ func _start_cell() -> Vector2i:
 				if not generator.is_walkable(c):
 					continue
 				var face := false
-				for d in WorldMap.NEIGHBOURS:
+				for d: Vector2i in [Vector2i(-1, 0), Vector2i(0, -1)]:  # rock on the far side: a face the camera sees
 					if Gathering.kind_at(generator, c + d) == "mining":
 						face = true
 				if not face:
@@ -347,6 +360,9 @@ func _process(delta: float) -> void:
 	if WorldMap.see_through != null and hero != null:
 		WorldMap.see_through.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30))
 		WorldMap.see_through.set_shader_parameter("enabled", 1.0 if bool(Settings.get_value("see_through")) else 0.0)
+		if WorldMap.mountain_material != null:
+			WorldMap.mountain_material.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30))
+			WorldMap.mountain_material.set_shader_parameter("enabled", 1.0 if bool(Settings.get_value("see_through")) else 0.0)
 	# Underground is dark.
 	if darkness and hero:
 		var want := Color(0.5, 0.47, 0.58) if hero.in_dungeon() else Color.WHITE
@@ -510,7 +526,7 @@ func _now() -> float:
 
 ## True when developer options are in use (they play a throwaway game).
 func _has_dev_args() -> bool:
-	for key in ["seed", "start", "start-biome", "house", "demo", "offline", "tab"]:
+	for key in ["seed", "start", "start-biome", "house", "demo", "offline", "tab", "zoom"]:
 		if _user_arg(key) != "":
 			return true
 	return OS.get_cmdline_user_args().has("--nosave")

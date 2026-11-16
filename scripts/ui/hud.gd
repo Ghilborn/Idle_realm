@@ -25,8 +25,13 @@ const ACTIVITY_SLIDERS := [
 	["gather", "Gather", ""],
 	["mining", "  Mining", "Share of gathering"],
 	["lumberjacking", "  Lumberjacking", "Share of gathering"],
+	["fishing", "  Fishing", "Share of gathering"],
 	["combat", "Combat", "Hunt monsters it can beat"],
-	["craft", "Craft", "Smith, carve and sew in town"],
+	["craft", "Craft", "Make things in town workshops"],
+	["smithing", "  Blacksmithing", "Share of crafting: weapons and armor"],
+	["woodworking", "  Woodworking", "Share of crafting: staves and bows"],
+	["tailoring", "  Tailoring", "Share of crafting: cloth and leather"],
+	["scribing", "  Scribing", "Share of crafting: spell scrolls"],
 	["build", "Build", "Work toward a house deed"],
 ]
 const DIRECTIONS := [["n", "North"], ["e", "East"], ["s", "South"], ["w", "West"]]
@@ -53,8 +58,9 @@ var _skills_box: VBoxContainer
 var _bag_box: VBoxContainer
 var _home_box: VBoxContainer
 var map_view: MapView
-var minimap: MapView
 var _status_box: VBoxContainer
+var _hp_name: Label
+var _now_box: VBoxContainer
 var _stam_bar: ProgressBar
 var _mana_bar: ProgressBar
 var _stam_label: Label
@@ -76,36 +82,11 @@ func _ready() -> void:
 	_fit_safe_area()
 	get_viewport().size_changed.connect(_fit_safe_area)
 
-	# --- Top bar -----------------------------------------------------------
-	var top := PanelContainer.new()
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.add_theme_stylebox_override("panel", _box(Color(0.08, 0.09, 0.12, 0.78)))
-	root.add_child(top)
-	var top_col := VBoxContainer.new()
-	top_col.add_theme_constant_override("separation", 2)
-	top.add_child(top_col)
-	_activity_label = _label("Getting ready…", 32)
-	top_col.add_child(_activity_label)
-	# Status meters (like a classic status window): each labelled, with its numbers.
-	var hp_row := HBoxContainer.new()
-	hp_row.add_theme_constant_override("separation", 12)
-	var hp_col := _meter("Health", Color("e0675c"))
-	_hp_label = hp_col[1]
-	_hp_bar = hp_col[2]
-	hp_row.add_child(hp_col[0])
-	var st_col := _meter("Stamina", Color("e3c25a"))
-	_stam_label = st_col[1]
-	_stam_bar = st_col[2]
-	hp_row.add_child(st_col[0])
-	var mn_col := _meter("Mana", Color("6f97ec"))
-	_mana_label = mn_col[1]
-	_mana_bar = mn_col[2]
-	hp_row.add_child(mn_col[0])
-	top_col.add_child(hp_row)
-	_status_label = _label("", 15)
-	_status_label.modulate = Color(1, 1, 1, 0.75)
-	top_col.add_child(_status_label)
-	# Progress Quest-style bar for the current task.
+	# --- What the hero is doing: lives at the top of the Tasks tab (the world view stays clear) ---
+	_now_box = VBoxContainer.new()
+	_now_box.add_theme_constant_override("separation", 2)
+	_activity_label = _label("Getting ready…", 26)
+	_now_box.add_child(_activity_label)
 	_task_bar = ProgressBar.new()
 	_task_bar.max_value = 1.0
 	_task_bar.show_percentage = false
@@ -117,42 +98,44 @@ func _ready() -> void:
 	fg.bg_color = Color("d9b44a")
 	_task_bar.add_theme_stylebox_override("background", bg)
 	_task_bar.add_theme_stylebox_override("fill", fg)
-	top_col.add_child(_task_bar)
+	_now_box.add_child(_task_bar)
 	_why_label = _label("", 18)
 	_why_label.modulate = Color("e8d9a8")
 	_why_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	top_col.add_child(_why_label)
+	_now_box.add_child(_why_label)
 	_info_label = _label("", 18)
 	_info_label.modulate = Color(1, 1, 1, 0.7)
-	top_col.add_child(_info_label)
+	_now_box.add_child(_info_label)
+	_status_label = _label("", 15)
+	_status_label.modulate = Color(1, 1, 1, 0.75)
+	_now_box.add_child(_status_label)
+
+	# --- Status gump: just Hits, Stamina and Mana, small, bottom-left of the world view ---
+	var gump := _build_status_gump()
+	gump.anchor_left = 0.0
+	gump.anchor_right = 0.2
+	gump.anchor_top = WORLD_VIEW_FRACTION
+	gump.anchor_bottom = WORLD_VIEW_FRACTION
+	gump.offset_left = 8
+	gump.offset_right = 0
+	gump.offset_top = -86
+	gump.offset_bottom = -8
+	gump.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(gump)
 
 	# --- System messages (lower-left of the world view) ---------------------
 	_messages = VBoxContainer.new()
-	_messages.anchor_left = 0.0
-	_messages.anchor_right = 0.72  # leaves room for the minimap
+	_messages.anchor_left = 0.2
+	_messages.anchor_right = 1.0
 	_messages.anchor_top = WORLD_VIEW_FRACTION
 	_messages.anchor_bottom = WORLD_VIEW_FRACTION
-	_messages.offset_left = 14
+	_messages.offset_left = 18
 	_messages.offset_bottom = -10
 	_messages.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_messages.alignment = BoxContainer.ALIGNMENT_END
 	_messages.add_theme_constant_override("separation", 2)
 	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_messages)
-
-	# --- Minimap (lower-right of the world view; tap for the Map tab) -------
-	minimap = MapView.new()
-	minimap.mini = true
-	minimap.anchor_left = 1.0
-	minimap.anchor_right = 1.0
-	minimap.anchor_top = WORLD_VIEW_FRACTION
-	minimap.anchor_bottom = WORLD_VIEW_FRACTION
-	minimap.offset_left = -190
-	minimap.offset_right = -10
-	minimap.offset_top = -150
-	minimap.offset_bottom = -10
-	minimap.tapped.connect(func() -> void: open_tab("Map"))
-	root.add_child(minimap)
 
 	# --- Bottom panel ------------------------------------------------------
 	var bottom := PanelContainer.new()
@@ -247,8 +230,14 @@ func _scroll(parent: Control, content: Control) -> ScrollContainer:
 	var s := ScrollContainer.new()
 	s.set_anchors_preset(Control.PRESET_FULL_RECT)
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_style_scroll_bar(s.get_v_scroll_bar())
+	# Room on the right so the wide scroll bar never covers sliders and buttons.
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_right", 14)
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.add_child(content)
+	pad.add_child(content)
+	s.add_child(pad)
 	parent.add_child(s)
 	return s
 
@@ -256,6 +245,8 @@ func _scroll(parent: Control, content: Control) -> ScrollContainer:
 func _build_priorities() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
+	box.add_child(_now_box)
+	box.add_child(HSeparator.new())
 	box.add_child(_label("What should your hero do?", 26))
 	for row in ACTIVITY_SLIDERS:
 		box.add_child(_slider_row(row[0], row[1], row[2], 0.0, DISABLED_SLIDERS.has(row[0])))
@@ -896,8 +887,9 @@ func skill_gain_message(skill_name: String, amount: float, value: float) -> void
 ## Fills the task bar (0..1). The bar eases toward the value so it never jumps backward abruptly.
 func set_health(hp: float, max_hp: float, ghost: bool) -> void:
 	_hp_bar.value = clampf(hp / max_hp, 0.0, 1.0)
-	_hp_label.text = "Health: ghost" if ghost else "Health %d / %d" % [ceili(hp), ceili(max_hp)]
-	_hp_label.modulate = Color("9fb7ff") if ghost else Color("e0675c").lightened(0.25)
+	_hp_label.text = "ghost" if ghost else "%d / %d" % [ceili(hp), ceili(max_hp)]
+	if _hp_name != null:
+		_hp_name.text = "G" if ghost else "H"
 
 
 func set_task_progress(value: float) -> void:
@@ -971,7 +963,7 @@ static func _circle_texture(diameter: int, color: Color) -> Texture2D:
 
 # --- "While you were away…" (milestone 11) ------------------------------------------
 
-var _away_panel: PanelContainer
+var _away_panel: Control
 var _away_lines: VBoxContainer
 var _catch_up_panel: PanelContainer
 var _catch_up_bar: ProgressBar
@@ -1014,35 +1006,49 @@ func hide_catch_up() -> void:
 ## Shows what happened while the game was closed. The first line is the time away.
 func show_away_summary(lines: Array[String]) -> void:
 	if _away_panel == null:
-		_away_panel = PanelContainer.new()
-		_away_panel.anchor_left = 0.0
-		_away_panel.anchor_right = 1.0
-		_away_panel.anchor_top = 0.08
-		_away_panel.anchor_bottom = 0.08
-		_away_panel.offset_left = 24
-		_away_panel.offset_right = -24
+		# A full-screen layer: a tap anywhere closes the summary (no button to find).
+		_away_panel = Control.new()
+		_away_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_away_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+		_away_panel.gui_input.connect(func(event: InputEvent) -> void:
+			if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+				_away_panel.visible = false)
+		var dim := ColorRect.new()
+		dim.color = Color(0, 0, 0, 0.45)
+		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_away_panel.add_child(dim)
+		var card := PanelContainer.new()
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.anchor_left = 0.0
+		card.anchor_right = 1.0
+		card.anchor_top = 0.08
+		card.anchor_bottom = 0.08
+		card.offset_left = 24
+		card.offset_right = -24
 		var sb := _box(Color(0.08, 0.07, 0.05, 0.96))
 		sb.border_color = Color("d9b44a")
 		sb.set_border_width_all(3)
 		sb.set_corner_radius_all(10)
 		sb.set_content_margin_all(18)
-		_away_panel.add_theme_stylebox_override("panel", sb)
+		card.add_theme_stylebox_override("panel", sb)
 		var col := VBoxContainer.new()
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_theme_constant_override("separation", 8)
-		_away_panel.add_child(col)
+		card.add_child(col)
 		var title := _label("While you were away…", 30)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.modulate = Color("f0d68a")
 		col.add_child(title)
 		_away_lines = VBoxContainer.new()
+		_away_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_away_lines.add_theme_constant_override("separation", 6)
 		col.add_child(_away_lines)
-		var b := Button.new()
-		b.text = "Carry on"
-		b.custom_minimum_size = Vector2(0, 76)
-		b.add_theme_font_size_override("font_size", 24)
-		b.pressed.connect(func() -> void: _away_panel.visible = false)
-		col.add_child(b)
+		var hint := _label("Tap anywhere to continue", 16)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hint.modulate = Color(1, 1, 1, 0.45)
+		col.add_child(hint)
+		_away_panel.add_child(card)
 		get_child(0).add_child(_away_panel)
 	_clear(_away_lines)
 	for i in lines.size():
@@ -1201,8 +1207,8 @@ func set_status(hero: Hero) -> void:
 	set_health(hero.hp, hero.max_hp, hero.is_ghost)
 	_stam_bar.value = clampf(hero.stamina() / maxf(1.0, hero.max_stamina()), 0.0, 1.0)
 	_mana_bar.value = clampf(hero.mana() / maxf(1.0, hero.max_mana()), 0.0, 1.0)
-	_stam_label.text = "Stamina %d / %d" % [roundi(hero.stamina()), int(hero.max_stamina())]
-	_mana_label.text = "Mana %d / %d" % [roundi(hero.mana()), int(hero.max_mana())]
+	_stam_label.text = "%d / %d" % [roundi(hero.stamina()), int(hero.max_stamina())]
+	_mana_label.text = "%d / %d" % [roundi(hero.mana()), int(hero.max_mana())]
 	_status_label.text = "Carrying %d / %d stones" % [int(hero.bag.weight()), int(hero.bag.capacity)]
 
 
@@ -1210,15 +1216,44 @@ func set_status(hero: Hero) -> void:
 func show_status(hero: Hero) -> void:
 	_clear(_status_box)
 	var cls := Archetypes.display_name(hero.archetype) if hero.archetype != "" else "Adventurer"
-	_status_box.add_child(_label("%s the %s" % [hero.hero_name, cls], 26))
+	# A stone-framed "Character Status" window: a grid of stat cells.
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", _stone_box(8))
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 6)
+	frame.add_child(inner)
+	var title := _label("Character Status", 22)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.modulate = Color("f0d68a")
+	inner.add_child(title)
+	var who := _label("%s the %s" % [hero.hero_name, cls], 18)
+	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	who.modulate = Color(1, 1, 1, 0.75)
+	inner.add_child(who)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	inner.add_child(grid)
+	var fi := hero.fighter(true)
+	var dmg: Array = fi["damage"]
+	var cells := []
 	for k in Attributes.KEYS:
-		var row := HBoxContainer.new()
-		var n := _label(Attributes.NAMES[k], 22)
-		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(n)
 		var bonus := int(hero.gear_stat_bonus.get(k, 0))
-		row.add_child(_label("%d%s" % [int(hero.attributes[k]), " (+%d)" % bonus if bonus > 0 else ""], 22))
-		_status_box.add_child(row)
+		cells.append([Attributes.NAMES[k], "%d%s" % [int(hero.attributes[k]), "+%d" % bonus if bonus > 0 else ""], Color("e8d9a8")])
+	cells.append_array([
+		["Hits", "%d" % int(hero.max_hp), Color("e0675c")],
+		["Stamina", "%d" % int(hero.max_stamina()), Color("7fcf78")],
+		["Mana", "%d" % int(hero.max_mana()), Color("7f9cf0")],
+		["Weight", "%d/%d" % [int(hero.bag.weight()), int(hero.bag.capacity)], Color.WHITE],
+		["Gold", "%d" % (hero.gold + hero.bank_gold), Color("f0d68a")],
+		["Armor", "%d" % roundi(float(fi["armor"])), Color.WHITE],
+		["Damage", "%d-%d" % [roundi(float(dmg[0])), roundi(float(dmg[1]))], Color.WHITE],
+		["Skills", "%d%%" % roundi(_skill_total(hero)), Color.WHITE],
+	])
+	for c in cells:
+		grid.add_child(_stat_cell(String(c[0]), String(c[1]), c[2]))
+	_status_box.add_child(frame)
 	var d := Attributes.data()
 	var info := _label("Total %d / %d (each up to %d) · Hits %d · Stamina %d · Mana %d · Carry %d stones" % [
 		hero.stat_total(), int(d.get("cap_total", 225)), int(d.get("cap_each", 100)),
@@ -1261,3 +1296,132 @@ func _show_stall(hero: Hero) -> void:
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_home_box.add_child(row)
 	_home_box.add_child(HSeparator.new())
+
+
+# --- Status gump and scroll bars ---------------------------------------------------------
+
+## A wide, easy-to-grab scroll bar.
+func _style_scroll_bar(bar: ScrollBar) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(1, 1, 1, 0.07)
+	track.set_corner_radius_all(8)
+	track.set_content_margin_all(13)  # makes the bar 26 px wide
+	var grab := StyleBoxFlat.new()
+	grab.bg_color = Color("d9b44a", 0.75)
+	grab.set_corner_radius_all(8)
+	grab.set_content_margin_all(13)
+	var grab_hot := grab.duplicate() as StyleBoxFlat
+	grab_hot.bg_color = Color("f0d68a", 0.95)
+	bar.add_theme_stylebox_override("scroll", track)
+	bar.add_theme_stylebox_override("scroll_focus", track)
+	bar.add_theme_stylebox_override("grabber", grab)
+	bar.add_theme_stylebox_override("grabber_highlight", grab_hot)
+	bar.add_theme_stylebox_override("grabber_pressed", grab_hot)
+	bar.custom_minimum_size.x = 26
+
+
+const STONE := Color("3b3832")
+const STONE_EDGE := Color("8d8574")
+const STONE_DARK := Color("1b1a17")
+
+
+## A stone-framed panel in the style of the classic status windows.
+func _stone_box(margin: int = 8) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = STONE
+	sb.border_color = STONE_EDGE
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(margin)
+	return sb
+
+
+## Hits / Mana / Stamina: three bars, each with its name and numbers, in a stone frame.
+func _build_status_gump() -> Control:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", _stone_box(4))
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 2)
+	frame.add_child(rows)
+	var specs := [
+		["H", Color("c9453b"), "hp"], ["S", Color("56b24f"), "stam"], ["M", Color("4b73d6"), "mana"],
+	]
+	for s in specs:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		var name_l := _label(String(s[0]), 15)
+		name_l.custom_minimum_size.x = 14
+		name_l.modulate = (s[1] as Color).lightened(0.45)
+		row.add_child(name_l)
+		var bar := ProgressBar.new()
+		bar.max_value = 1.0
+		bar.value = 1.0
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0, 20)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var track := StyleBoxFlat.new()
+		track.bg_color = STONE_DARK
+		track.border_color = STONE_EDGE.darkened(0.3)
+		track.set_border_width_all(2)
+		track.set_corner_radius_all(4)
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = s[1]
+		fill.border_color = (s[1] as Color).lightened(0.3)
+		fill.set_border_width_all(1)
+		fill.set_corner_radius_all(3)
+		bar.add_theme_stylebox_override("background", track)
+		bar.add_theme_stylebox_override("fill", fill)
+		var nums := _label("", 12)
+		nums.set_anchors_preset(Control.PRESET_FULL_RECT)
+		nums.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nums.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		nums.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		nums.add_theme_constant_override("outline_size", 4)
+		bar.add_child(nums)
+		row.add_child(bar)
+		rows.add_child(row)
+		match String(s[2]):
+			"hp":
+				_hp_bar = bar
+				_hp_label = nums
+				_hp_name = name_l
+			"stam":
+				_stam_bar = bar
+				_stam_label = nums
+			"mana":
+				_mana_bar = bar
+				_mana_label = nums
+	return frame
+
+
+func _skill_total(hero: Hero) -> float:
+	var total := 0.0
+	for id: String in hero.skills.values:
+		total += float(hero.skills.values[id])
+	return total
+
+
+## One cell of the Character Status grid: a small name over a big value.
+func _stat_cell(title: String, value: String, col: Color) -> Control:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = STONE_DARK
+	sb.border_color = STONE_EDGE.darkened(0.35)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	sb.set_content_margin_all(5)
+	p.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	p.add_child(v)
+	var t := _label(title, 14)
+	t.modulate = Color(1, 1, 1, 0.55)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var l := _label(value, 24)
+	l.modulate = col
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	return p

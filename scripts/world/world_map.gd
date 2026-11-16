@@ -40,6 +40,8 @@ var reveal_all := true
 var _loaded: Dictionary = {}  # Vector2i chunk -> PackedByteArray of tile types
 ## Shared by trees, rocks, buildings and props: the circle of transparency around the hero.
 static var see_through: ShaderMaterial
+## The mountain surface: the same circle of transparency, plus rock detail.
+static var mountain_material: ShaderMaterial
 
 
 func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -> void:
@@ -61,6 +63,10 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 		see_through = ShaderMaterial.new()
 		see_through.shader = load("res://shaders/see_through.gdshader")
 	objects.material = see_through
+	if mountain_material == null:
+		mountain_material = ShaderMaterial.new()
+		mountain_material.shader = load("res://shaders/mountain.gdshader")
+		mountain_material.set_shader_parameter("detail", _rock_detail_texture())
 
 
 func _layer(layer_name: String, z: int, sorted: bool) -> TileMapLayer:
@@ -88,6 +94,7 @@ func cell_to_chunk(cell: Vector2i) -> Vector2i:
 ## Called whenever the hero enters a new cell: reveal around them and stream chunks.
 var catching_up := false  # time away being played out: chunks and map knowledge only, nothing drawn
 var _undrawn: Dictionary = {}  # chunks loaded while catching up (never drawn)
+var _mountain_nodes: Dictionary = {}  # chunk -> Array of the mountain strip nodes (empty when none)
 var _full_radius := 3
 
 
@@ -108,6 +115,9 @@ func finish_catch_up(at: Vector2i) -> void:
 	_undrawn.clear()
 	var kept: Array = _loaded.keys()
 	update_around(at)
+	for chunk: Vector2i in _loaded.keys():
+		if not _mountain_nodes.has(chunk):
+			_build_mountains(chunk)
 	for chunk: Vector2i in kept:
 		if not _loaded.has(chunk):
 			continue
@@ -286,9 +296,11 @@ func _load_chunk(chunk: Vector2i) -> void:
 	for y in chunk_size:
 		for x in chunk_size:
 			_draw_cell(origin + Vector2i(x, y))
+	_build_mountains(chunk)
 
 
 func _unload_chunk(chunk: Vector2i) -> void:
+	_free_mountains(chunk)
 	if _undrawn.has(chunk):
 		_undrawn.erase(chunk)
 		_loaded.erase(chunk)
@@ -383,3 +395,44 @@ func restore_rocks(now: float, keep_clear: Array[Vector2i] = []) -> void:
 		if int(generator.structures.get(cell, -1)) == WorldGenerator.Tile.GRASS:
 			generator.structures.erase(cell)
 		_refresh_rect(Rect2i(cell, Vector2i.ONE))
+
+
+# --- Mountains ---------------------------------------------------------------------------
+
+## Draws the mountain surface for a chunk (see MountainMesh).
+func _build_mountains(chunk: Vector2i) -> void:
+	_free_mountains(chunk)
+	var nodes := MountainMesh.build(self, chunk, mountain_material)
+	for n in nodes:
+		add_child(n)
+	_mountain_nodes[chunk] = nodes
+
+
+func _free_mountains(chunk: Vector2i) -> void:
+	for n: Node2D in _mountain_nodes.get(chunk, []):
+		if is_instance_valid(n):
+			n.queue_free()
+	_mountain_nodes.erase(chunk)
+
+
+## Two tileable noise layers for the mountain shader: R = grain (soft blotches), G =
+## cracks (cellular edges: dark where cells meet).
+static func _rock_detail_texture() -> Texture2D:
+	var soft := FastNoiseLite.new()
+	soft.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	soft.frequency = 0.03
+	soft.fractal_octaves = 4
+	var cells := FastNoiseLite.new()
+	cells.noise_type = FastNoiseLite.TYPE_CELLULAR
+	cells.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	cells.frequency = 0.035
+	cells.cellular_jitter = 1.0
+	var size := 256
+	var a := soft.get_seamless_image(size, size)
+	var b := cells.get_seamless_image(size, size)
+	var img := Image.create(size, size, true, Image.FORMAT_RGBA8)
+	for y in size:
+		for x in size:
+			img.set_pixel(x, y, Color(a.get_pixel(x, y).r, clampf(b.get_pixel(x, y).r * 2.2, 0.0, 1.0), 0.0, 1.0))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)

@@ -2,6 +2,7 @@
 	"_comment": "Points of interest. The world is split into square regions of 'region' tiles; each may hold one location ('chance'), placed inside its region and never near the home town or a quarry. The type is picked by the biome at the region's centre (weights per type). Each location rolls its own size within 'radius' and lays itself out procedurally. Monster counts scale with size: round(radius x monsters_per_radius).",
 	"region": 96,
 	"chance": 0.55,
+	"mountain_entrance_chance": 0.75,
 	"town_margin": 40,
 	"types": {
 		"cemetery": {

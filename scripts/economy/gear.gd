@@ -48,7 +48,7 @@ static func _q(id: String, key: String) -> float:
 
 
 static func is_gear(id: String) -> bool:
-	return id.contains(":")
+	return id.contains(":") and not id.begins_with("scroll_")
 
 
 ## {base, material, slot ("weapon"/"armor"), def, mat} for a gear id, or {} if not gear.

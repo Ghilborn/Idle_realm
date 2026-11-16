@@ -19,10 +19,10 @@ extends RefCounted
 ##   anim      animation to play while working
 
 enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT,
-	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT }
+	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft"]
+	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -504,9 +504,10 @@ func candidates() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var p := hero.personality
 	var pr := hero.priorities
-	var gather_total := maxf(1.0, float(pr["mining"]) + float(pr["lumberjacking"]))
+	var gather_total := maxf(1.0, float(pr["mining"]) + float(pr["lumberjacking"]) + float(pr.get("fishing", 0.0)))
 	var mine_slider := float(pr["gather"]) * float(pr["mining"]) / gather_total
 	var chop_slider := float(pr["gather"]) * float(pr["lumberjacking"]) / gather_total
+	var fish_slider := float(pr["gather"]) * float(pr.get("fishing", 0.0)) / gather_total
 	# A crafter (crafting their main job) short of materials who would rather, or must,
 	# gather them goes and digs ore /
 	# fells trees, for the forge and the workbench.
@@ -530,6 +531,8 @@ func candidates() -> Array[Dictionary]:
 		"bias.mining", "Mining", "Looking for ore", explore)
 	_add_gather(out, Act.CHOP, Act.SEARCH_TREES, WorldGenerator.Tile.TREE, _weight(chop_slider, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking"),
 		"bias.lumberjacking", "Chopping wood", "Looking for trees", explore)
+	_add_gather(out, Act.FISH, Act.SEARCH_WATER, WorldGenerator.Tile.WATER, _weight(fish_slider, p.bias("fishing")) * Housing.gather_boost(hero, "fishing"),
+		"bias.fishing", "Fishing", "Looking for water", explore)
 
 	_add_fights(out)
 	_add_visits(out)
@@ -642,9 +645,9 @@ func _add_gather(out: Array[Dictionary], act: int, search_act: int, tile: int, w
 		return
 	var p := hero.personality
 	var world := hero.world()
-	var kind := "mining" if act == Act.MINE else "lumberjacking"
+	var kind := gather_kind(act)
 	if not hero.has_tool(kind):
-		return  # no pickaxe / hatchet: earn the gold for one first
+		return  # no pickaxe, hatchet or rod: earn the gold for one first
 	var nodes := hero.memory.find_nodes(tile, hero.cell, SEARCH_RADIUS * p.k("explore_radius"), hero.clock,
 		hero.rng(), p.k("memory_decay"), 6)
 	var added := false
@@ -678,11 +681,18 @@ func _add_gather(out: Array[Dictionary], act: int, search_act: int, tile: int, w
 		var search := explore
 		var why_extra: Array[String] = ["none known nearby"]
 		if kind == "mining":
-			var mountains: Array = []
-			for key: String in (Gathering.data()["mining"] as Dictionary).get("mineable_biomes", []):
-				mountains.append(WorldGenerator.BIOME_KEYS.find(key))
-			search = _explore_target(mountains)
-			why_extra.append("heading for the mountains")
+			# Everyone in the land knows where the great mountains lie: head straight for the
+			# nearest, to dig at its foot.
+			var foot := _mountain_foot()
+			if foot.x != 99999:
+				search = {"target": foot, "likes": 1.0, "dist": Vector2(foot - hero.cell).length()}
+				why_extra.append("heading for the mountains")
+			else:
+				var mountains: Array = []
+				for key: String in (Gathering.data()["mining"] as Dictionary).get("mineable_biomes", []):
+					mountains.append(WorldGenerator.BIOME_KEYS.find(key))
+				search = _explore_target(mountains)
+				why_extra.append("heading for the mountains")
 		if not search.is_empty():
 			out.append(_plan(search_act, search["target"], search["target"],
 				w * 0.55 * minf(float(search["likes"]), 1.2) - _travel(search["dist"]), search_label,
@@ -699,15 +709,25 @@ func _explore_target(prefer_biomes: Array = []) -> Dictionary:
 	var strength := minf(pref.length(), 1.0)
 	var pref_angle := pref.angle()
 	var radius := hero.explore_radius * p.k("explore_radius")
+	# Hemmed in (trips keep failing): look further afield and in more directions, down to
+	# turning right round, so a barrier in the favourite direction is always gone round.
+	var stuck := hero.lost_streak
+	var spread := 1.0 + 0.45 * stuck
+	var min_dist := float(hero.wander_min_distance) + 15.0 * stuck
+	radius *= 1.0 + 0.6 * stuck
+	if stuck >= 4:
+		strength *= 0.3  # the favourite direction has failed us: weigh it much less
 	var best := {}
 	var best_inner := -INF
 	for i in hero.explore_candidates:
 		var ang: float
-		if strength > 0.05 and i < hero.explore_candidates * (0.4 + 0.5 * strength):
-			ang = pref_angle + hero.rng().randf_range(-1.0, 1.0) * lerpf(1.4, 0.5, strength)
+		if stuck >= 3 and i % 2 == 0:
+			ang = hero.rng().randf_range(-PI, PI)  # any way at all
+		elif strength > 0.05 and i < hero.explore_candidates * (0.4 + 0.5 * strength):
+			ang = pref_angle + hero.rng().randf_range(-1.0, 1.0) * lerpf(1.4, 0.5, strength) * spread
 		else:
-			ang = hero.heading + hero.rng().randf_range(-1.6, 1.6)
-		var dist := hero.rng().randf_range(float(hero.wander_min_distance), radius)
+			ang = hero.heading + hero.rng().randf_range(-1.6, 1.6) * spread
+		var dist := hero.rng().randf_range(minf(min_dist, radius * 0.6), radius)
 		var target := hero.cell + Vector2i(roundi(cos(ang) * dist), roundi(sin(ang) * dist))
 		if target == hero.cell or not hero.world().is_walkable(target) or hero.memory.is_blacklisted(target, hero.clock):
 			continue
@@ -968,3 +988,32 @@ func _add_crafting(out: Array[Dictionary]) -> void:
 		_why(["bias.craft"], reasons), float(Crafting.data().get("session_seconds", 90.0)), "swing")
 	p["station"] = station
 	out.append(p)
+
+
+## The gathering skill a gathering activity uses ("" if it isn't one).
+static func gather_kind(act: int) -> String:
+	match act:
+		Act.MINE: return "mining"
+		Act.CHOP: return "lumberjacking"
+		Act.FISH: return "fishing"
+	return ""
+
+
+var _foot_from := Vector2i(99999, 99999)
+var _foot := Vector2i(99999, 99999)
+
+
+## Open ground at the foot of the nearest mountain (cached while the hero stays about
+## where they are), or (99999, 99999) if none is within reach.
+func _mountain_foot() -> Vector2i:
+	if _foot_from.x != 99999 and Vector2(_foot_from - hero.cell).length() < 40.0 \
+			and (_foot.x == 99999 or not hero.memory.is_blacklisted(_foot, hero.clock)):
+		return _foot  # (this also remembers "none within reach" while the hero stays about here)
+	_foot_from = hero.cell
+	var rock := hero.world().generator.mountains.nearest_rock(hero.cell, 700)
+	_foot = Vector2i(99999, 99999)
+	if rock.x != 99999:
+		var spot := hero.nearest_walkable(rock, 12)
+		if hero.world().is_walkable(spot) and not hero.memory.is_blacklisted(spot, hero.clock):
+			_foot = spot
+	return _foot

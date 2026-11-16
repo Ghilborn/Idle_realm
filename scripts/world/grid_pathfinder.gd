@@ -49,7 +49,7 @@ static func coarse_waypoint(gen: WorldGenerator, from: Vector2i, to: Vector2i, a
 	var min_c := Vector2i(mini(a.x, b.x), mini(a.y, b.y)) - Vector2i(margin_blocks, margin_blocks)
 	var max_c := Vector2i(maxi(a.x, b.x), maxi(a.y, b.y)) + Vector2i(margin_blocks, margin_blocks)
 	var region := Rect2i(min_c, max_c - min_c + Vector2i.ONE)
-	if region.get_area() > 40000:
+	if region.get_area() > 60000:
 		return none
 	var astar := AStarGrid2D.new()
 	astar.region = region

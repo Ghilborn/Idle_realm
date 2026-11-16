@@ -30,6 +30,7 @@ func _init() -> void:
 	var t0 := Time.get_ticks_msec()
 	var s := OfflineProgress.simulate(hero, hours * 3600.0)
 	print("took %d ms for %.1f h away; ended %d tiles from start" % [Time.get_ticks_msec() - t0, hours, roundi(Vector2(hero.cell - start).length())])
+	print("chunks loaded ", world.loaded_chunk_count(), " ground cells drawn ", world.ground.get_used_cells().size(), " hero ", hero.cell, " catching_up ", world.catching_up)
 	for l in OfflineProgress.summary_lines(hero, s):
 		print("  ", l)
 	world.free()

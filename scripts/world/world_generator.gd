@@ -30,7 +30,6 @@ class BiomeParams:
 	var tree_density_in_forest: float
 	var tree_density_outside: float
 	var rock_threshold: float
-	var mountain_level: float
 	var tall_grass_threshold: float
 
 	func _init(defaults: Dictionary, overrides: Dictionary) -> void:
@@ -43,7 +42,6 @@ class BiomeParams:
 		tree_density_in_forest = GameData.num(d, "tree_density_in_forest", 0.4)
 		tree_density_outside = GameData.num(d, "tree_density_outside", 0.012)
 		rock_threshold = GameData.num(d, "rock_threshold", 0.7)
-		mountain_level = GameData.num(d, "mountain_level", 9.0)
 		tall_grass_threshold = GameData.num(d, "tall_grass_threshold", 0.45)
 
 
@@ -64,12 +62,11 @@ var _detail := FastNoiseLite.new()
 var _moisture := FastNoiseLite.new()
 var _rugged := FastNoiseLite.new()
 var _rarity := FastNoiseLite.new()
+var mountains: Mountains
 
 var _rare_threshold: float
 var _swamp_moisture: float
-var _hills_rugged: float
-var _mountain_rough := 0.1
-var _pass_width := 0.05
+
 var _forest_moisture: float
 var _params: Array[BiomeParams] = []
 
@@ -89,6 +86,7 @@ func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	pois = Pois.new(self)
 	roads = Roads.new(self)
 	dungeons = Dungeons.new(self)
+	mountains = Mountains.new(seed_value, cfg.get("mountains", {}))
 	town_grassland_radius = int(cfg.get("town_grassland_radius", 40))
 	_configure_noise(_height, cfg.get("height", {}), seed_value)
 	_configure_noise(_forest, cfg.get("forest", {}), seed_value + 1013)
@@ -98,9 +96,7 @@ func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	_configure_noise(_rarity, cfg.get("rarity", {}), seed_value + 99991)
 	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.42)
 	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.28)
-	_hills_rugged = GameData.num(cfg, "hills_rugged", 0.22)
-	_mountain_rough = GameData.num(cfg, "mountain_roughness", 0.1)
-	_pass_width = GameData.num(cfg, "mountain_pass_width", 0.05)
+
 	_forest_moisture = GameData.num(cfg, "forest_moisture", -0.02)
 
 	var qc: Dictionary = cfg.get("quarries", {})
@@ -133,14 +129,17 @@ func biome_at(cell: Vector2i) -> int:
 		return Biome.GRASSLAND
 	var x := float(cell.x)
 	var y := float(cell.y)
-	var rugged := _rugged.get_noise_2d(x, y)
+	# Mountain country: the Stone Peaks at the heart of a massif, Hills on and around it.
+	var zone := mountains.zone(cell)
+	if zone >= 3:
+		return Biome.PEAKS
+	if zone >= 1:
+		return Biome.HILLS
 	if _rarity.get_noise_2d(x, y) > _rare_threshold:
-		return Biome.PEAKS if rugged > 0.0 else Biome.DEADWOOD
+		return Biome.DEADWOOD
 	var m := _moisture.get_noise_2d(x, y)
 	if m > _swamp_moisture:
 		return Biome.SWAMP
-	if rugged > _hills_rugged:
-		return Biome.HILLS
 	if m > _forest_moisture:
 		return Biome.FOREST
 	return Biome.GRASSLAND
@@ -244,7 +243,12 @@ func _base_tile(cell: Vector2i) -> int:
 
 	var poi := pois.poi_at(cell)
 	if not poi.is_empty():
-		return int((poi["cells"] as Dictionary).get(cell, Tile.GRASS))
+		var placed := int((poi["cells"] as Dictionary).get(cell, -1))
+		if placed != -1:
+			return placed
+		if not bool(poi.get("anchored", false)):
+			return Tile.GRASS
+		# (a cave or mine in a mountainside leaves the mountain as it is)
 
 	if roads.is_road(cell):
 		return Tile.ROAD
@@ -264,6 +268,8 @@ func _base_tile(cell: Vector2i) -> int:
 ## The land itself at a cell (water, sand, trees, rocks, grass), ignoring towns,
 ## locations, quarries and roads.
 func natural_tile(cell: Vector2i) -> int:
+	if mountains.is_rock(cell):
+		return Tile.ROCK  # a mountain (they rise over lakes, too)
 	var p := _params[biome_at(cell)]
 	var x := float(cell.x)
 	var y := float(cell.y)
@@ -278,24 +284,12 @@ func natural_tile(cell: Vector2i) -> int:
 	if h < p.sand_level:
 		return Tile.SAND
 
-	# Mountains: solid ridges of rock where the land is most rugged (hills and peaks), with
-	# ragged edges. Their faces are where ore is dug; no loose boulders elsewhere.
-	if p.mountain_level < 9.0 and near_town <= 0.0:
-		var ridge := _rugged.get_noise_2d(x, y) + _detail.get_noise_2d(x, y) * _mountain_rough
-		# Winding passes cut through (where a smooth noise crosses zero), so ranges can be
-		# crossed and their insides reached.
-		var valley := absf(_forest.get_noise_2d(x * 1.7 + 911.0, y * 1.7 - 377.0))
-		if ridge > p.mountain_level and valley > _pass_width:
-			return Tile.ROCK
-
 	var f := _forest.get_noise_2d(x, y)
 	var density := p.tree_density_in_forest if f > p.forest_threshold else p.tree_density_outside
 	if cell_random(cell, 1) < density:
 		return Tile.TREE
 
 	var d := _detail.get_noise_2d(x, y)
-	if d > p.rock_threshold:
-		return Tile.ROCK
 	if d > p.tall_grass_threshold:
 		return Tile.TALL_GRASS
 	return Tile.GRASS

@@ -63,7 +63,7 @@ static func custom_def(skills: Dictionary) -> Dictionary:
 	var weapons: Array[String] = []
 	var armor := "cloth_armor:cloth"
 	var items := {}
-	var pri := {"explore": 40, "gather": 0, "mining": 50, "lumberjacking": 50, "combat": 20, "craft": 0, "build": 0}
+	var pri := {"explore": 40, "gather": 0, "mining": 50, "lumberjacking": 50, "fishing": 0, "combat": 20, "craft": 0, "smithing": 0, "woodworking": 0, "tailoring": 0, "scribing": 0, "build": 0}
 	var order := skills.keys()
 	order.sort_custom(func(a: String, b: String) -> bool: return int(skills[a]) > int(skills[b]))  # main skill first
 	for s: String in order:

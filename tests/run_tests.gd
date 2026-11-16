@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_run("starting town has every building and reachable doors", _test_town)
 	_run("town NPCs wander and stay in town", _test_npcs)
 	_run("direction sliders steer exploring", _test_explore_directions)
+	_run("a blocked favourite direction is gone round, not stood in front of", _test_blocked_direction)
 	_run("exploration remembers revealed cells", _test_exploration)
 	_run("hero explores and never steps on blocked tiles", _test_hero_wanders)
 	_run("terrain and hero art build", _test_art_builds)
@@ -41,6 +42,7 @@ func _initialize() -> void:
 	_run("long trips are walked in hops", _test_long_trip_hops)
 	_run("hero remembers resource spots they have seen", _test_memory)
 	_run("mountains: solid ridges in hills and peaks, mined at their faces; no rock piles", _test_quarries_and_mineable_rock)
+	_run("mountains are huge distinct massifs, away from town, drawn as one surface", _test_mountain_massifs)
 	_run("gathering rolls: no rares unskilled, same ore odds everywhere", _test_gathering_rolls)
 	_run("skills rise by use, slow down, and never cap", _test_skills)
 	_run("rocks and trees run out and regrow", _test_resource_nodes)
@@ -69,6 +71,7 @@ func _initialize() -> void:
 	_run("offline progress: half speed, normal skill pace, safe, summarised", _test_offline_progress)
 	_run("time away is played out for real: no phantom town runs, the hero really travels", _test_away_live)
 	_run("crafting as a job: quality, the market stall, gather or buy materials", _test_crafting_job)
+	_run("fishing, scribing, craft categories, lighter water", _test_fishing_and_scribing)
 	_run("magic items: rare bonuses, named, the player decides", _test_magic_items)
 	_run("stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped", _test_stats)
 	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
@@ -90,7 +93,17 @@ func _initialize() -> void:
 
 # --- helpers ----------------------------------------------------------------
 
+## `-- --only=text` runs just the tests whose name contains the text (much faster).
+var _only := ""
+
+
 func _run(test_name: String, fn: Callable) -> void:
+	if _only == "":
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--only="):
+				_only = a.trim_prefix("--only=").to_lower()
+	if _only != "" and not test_name.to_lower().contains(_only):
+		return
 	_current = test_name
 	var before := _failures
 	fn.call()
@@ -894,8 +907,9 @@ func _test_resource_nodes() -> void:
 
 
 func _test_gather_loop() -> void:
+	var clear_before := _mountains_near_town()
 	var g := _gen(4242)
-	var quarry := _find_quarry(g, Vector2i(160, 160), 140)
+	var quarry := _find_quarry(g, Vector2i(160, 160), 400)
 	_check(quarry.x != 99999, "no mountain face near the test area")
 	var h := _spawn_hero(4242, quarry, {"explore": 10, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
 	var hero: Hero = h[1]
@@ -915,6 +929,7 @@ func _test_gather_loop() -> void:
 	for e in hero.adventure_log.entries:
 		_check(not String(e["text"]).contains("{"), "unfilled placeholder in: %s" % e["text"])
 	_check(hero.story.progress(hero.stats) > 0.3, "no progress on the Prologue after 25 minutes")
+	_restore_mountains(clear_before)
 	(h[0] as WorldMap).free()
 
 
@@ -2233,6 +2248,7 @@ func _test_ground_blend() -> void:
 
 
 func _test_work_life() -> void:
+	var clear_before := _mountains_near_town()
 	var g := _gen(4242)
 	# No gathering inside the town.
 	var town_nodes := 0
@@ -2244,7 +2260,7 @@ func _test_work_life() -> void:
 				town_nodes += 1
 	_check(town_nodes == 0, "%d gatherable cells inside the town" % town_nodes)
 	# A mined-out mountain face stays put, gives nothing, and its ore comes back in time.
-	var quarry := _find_quarry(g, Vector2i(160, 160), 140)
+	var quarry := _find_quarry(g, Vector2i(160, 160), 400)
 	var h := _spawn_hero(4242, quarry, {"explore": 0, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
 	var world: WorldMap = h[0]
 	var hero: Hero = h[1]
@@ -2293,6 +2309,7 @@ func _test_work_life() -> void:
 	_check(hero.world().is_walkable(hero.cell) and Vector2(hero.cell - at).length() < 2.0 * 3600.0 * hero.move_speed_tiles, "after time away the hero should be somewhere they could have walked to, not %s" % hero.cell)
 	var text := "\n".join(OfflineProgress.summary_lines(hero, s))
 	_check(text.contains("Smelted ore into") and text.contains("Trained Mining"), "away summary lacks detail:\n%s" % text)
+	_restore_mountains(clear_before)
 	world.free()
 
 
@@ -2471,6 +2488,7 @@ func _test_crafting_job() -> void:
 		hero.priorities[k] = 0.0
 	hero.priorities["craft"] = 100.0
 	hero.bag.remove("pickaxe", 99)
+	hero.priorities["smithing"] = 100.0
 	hero.bank_gold = 2000
 	hero.skills.values["blacksmithing"] = 40.0
 	_check(Crafting.best_station(hero) == "blacksmith", "should find work at the forge (station %s)" % Crafting.best_station(hero))
@@ -2498,6 +2516,7 @@ func _test_crafting_job() -> void:
 		hero.priorities[k] = 0.0
 	hero.priorities["craft"] = 100.0
 	hero.gold = 20
+	hero.priorities["smithing"] = 100.0
 	hero.bank_gold = 0
 	if not hero.has_tool("mining"):
 		hero.bag.add("pickaxe")
@@ -2514,6 +2533,8 @@ func _test_crafting_job() -> void:
 ## A walkable cell near `start` with open ground around it (not a gap inside a
 ## mountain), searching outward.
 func _open_cell(g: WorldGenerator, start: Vector2i) -> Vector2i:
+	if g.is_walkable(start) and _reach(g, start, 1500) >= 1500:
+		return start  # already somewhere a hero can roam from
 	for r in 60:
 		for c: Vector2i in [start + Vector2i(r, r % 3), start + Vector2i(-r, r % 2), start + Vector2i(r % 2, r), start + Vector2i(r % 3, -r)]:
 			if not g.is_walkable(c):
@@ -2540,3 +2561,199 @@ func _reach(g: WorldGenerator, c: Vector2i, cap: int) -> int:
 				seen[n] = true
 				queue.append(n)
 	return seen.size()
+
+
+func _test_blocked_direction() -> void:
+	var g := WorldGenerator.new(77, _world_cfg, _town_cfg)
+	var face := _find_quarry(g, Vector2i(300, 300), 500)
+	_check(face.x != 99999, "no mountain to test against")
+	if face.x == 99999:
+		return
+	# The compass direction that points into the mountain.
+	var toward := Vector2.ZERO
+	for dy in range(-12, 13):
+		for dx in range(-12, 13):
+			if g.tile_at(face + Vector2i(dx, dy)) == WorldGenerator.Tile.ROCK:
+				toward += Vector2(dx, dy)
+	var dirs := {"n": Vector2(-1, -1), "e": Vector2(1, -1), "s": Vector2(1, 1), "w": Vector2(-1, 1)}
+	var dir := "n"
+	var best := -INF
+	for d: String in dirs:
+		var dot := toward.dot((dirs[d] as Vector2).normalized())
+		if dot > best:
+			best = dot
+			dir = d
+	var h := _spawn_hero(77, face, {"explore": 100, "gather": 0, "combat": 0}, [], {dir: 100})
+	var hero: Hero = h[1]
+	var world: WorldMap = h[0]
+	var start := hero.cell
+	var far := 0.0
+	var tiles0 := world.exploration.explored_count
+	for i in 2400:  # 4 minutes
+		hero.fatigue = 0.0
+		hero.step(0.1)
+		if i % 50 == 0:
+			far = maxf(far, Vector2(hero.cell - start).length())
+	_check(far > 40.0, "with %s at 100 straight at a mountain the hero only got %.0f tiles from the start in 4 minutes" % [dir.to_upper(), far])
+	_check(world.exploration.explored_count > tiles0 + 1500, "heading %s the hero revealed only %d new tiles" % [dir.to_upper(), world.exploration.explored_count - tiles0])
+	world.free()
+
+
+## Nearest walkable bank-side cell next to water (a place to fish from) near `from`.
+func _find_shore(g: WorldGenerator, from: Vector2i, radius: int) -> Vector2i:
+	var best := Vector2i(99999, 99999)
+	for y in range(from.y - radius, from.y + radius, 2):
+		for x in range(from.x - radius, from.x + radius, 2):
+			var c := Vector2i(x, y)
+			if not g.is_walkable(c) or Vector2(c - from).length() >= Vector2(best - from).length():
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if Gathering.kind_at(g, c + d) == "fishing":
+					best = c
+					break
+	return best
+
+
+func _test_fishing_and_scribing() -> void:
+	# Water art: lighter blue outside swamps, rounder shores.
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var shore := _find_shore(g, Vector2i(160, 160), 200)
+	_check(shore.x != 99999, "no shore near the test area")
+	if shore.x != 99999:
+		var h := _spawn_hero(4242, shore, {"explore": 0, "gather": 100, "mining": 0, "lumberjacking": 0, "fishing": 100, "combat": 0}, [])
+		var hero: Hero = h[1]
+		hero.bag.add("fishing_rod")
+		_simulate(hero, 900.0)
+		_check(int(hero.stats.get("fish_caught", 0)) >= 3, "only %d fish caught in 15 minutes at a shore" % int(hero.stats.get("fish_caught", 0)))
+		_check(hero.skills.value("fishing") > 0.0, "fishing should train")
+		(h[0] as WorldMap).free()
+	# Without a rod the hero doesn't fish; towns have no fishing.
+	_check(not Gathering.kind_at(g, g.town.spawn_cell + Vector2i(1, 1)) == "fishing", "no fishing in town")
+	# Scribing: parchment becomes spell scrolls at the Mages' Guild, quality by skill.
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var scribe: Hero = cw[1]
+	for k: String in scribe.priorities:
+		scribe.priorities[k] = 0.0
+	scribe.priorities["craft"] = 100.0
+	scribe.priorities["scribing"] = 100.0
+	scribe.skills.values["scribing"] = 35.0
+	scribe.bag.add("parchment", 24)
+	_check(Crafting.best_station(scribe) == "mages_guild", "a scribe should work at the Mages' Guild (%s)" % Crafting.best_station(scribe))
+	for i in 9000:
+		scribe.step(0.1)
+		if int(scribe.stats.get("craft_sessions", 0)) >= 1:
+			break
+	var scrolls := 0
+	for id: String in scribe.bag.items:
+		if id.begins_with("scroll_"):
+			scrolls += int(scribe.bag.items[id])
+	for id: String in Stall.items(scribe):
+		if id.begins_with("scroll_"):
+			scrolls += int(Stall.items(scribe)[id])
+	_check(int(scribe.stats.get("craft_sessions", 0)) >= 1 and (scrolls > 0 or scribe.bank_gold + scribe.gold > 0), "no scrolls scribed (%d)" % scrolls)
+	_check(scribe.skills.value("scribing") > 35.0, "scribing should train")
+	var base := int(Inventory.item_def("scroll_fire")["value"])
+	_check(int(Inventory.item_def("scroll_fire:q=high")["value"]) > base and int(Inventory.item_def("scroll_fire:q=low")["value"]) < base, "scroll quality should change value")
+	_check(Inventory.item_name("scroll_fire:q=high") == "Exceptional Scroll of Fireball", "scroll name %s" % Inventory.item_name("scroll_fire:q=high"))
+	# The Craft sub-sliders decide where a crafter works.
+	scribe.priorities["scribing"] = 0.0
+	scribe.priorities["woodworking"] = 100.0
+	scribe.skills.values["carpentry"] = 30.0
+	scribe.bag.add("logs", 20)
+	_check(Crafting.best_station(scribe) == "carpenter", "woodworking at 100 should send the hero to the carpenter (%s)" % Crafting.best_station(scribe))
+	scribe.priorities["woodworking"] = 0.0
+	scribe.priorities["smithing"] = 100.0
+	scribe.skills.values["blacksmithing"] = 30.0
+	scribe.bag.add("iron_ingot", 20)
+	_check(Crafting.best_station(scribe) == "blacksmith", "smithing at 100 should send the hero to the forge (%s)" % Crafting.best_station(scribe))
+	world.free()
+
+	# Water: light blue everywhere but swamps; shores are round and soft.
+	var lake := Vector2i(99999, 99999)
+	for y in range(-400, 400, 3):
+		for x in range(-400, 400, 3):
+			var c := Vector2i(x, y)
+			if lake.x == 99999 and g.tile_at(c) == WorldGenerator.Tile.WATER and g.biome_at(c) != WorldGenerator.Biome.SWAMP:
+				lake = c
+	if lake.x != 99999:
+		var t := TerrainArt.ground_tile(g, lake, WorldGenerator.Tile.WATER)
+		_check(TerrainArt.WATER_LIGHT.has(t) or not TerrainArt.use_rendered, "lakes outside swamps should use the lighter water")
+	var around: Array[int] = [GroundBlend.GRASS, GroundBlend.WATER, GroundBlend.WATER, GroundBlend.WATER, GroundBlend.WATER, GroundBlend.WATER, GroundBlend.WATER, GroundBlend.WATER]
+	var f := GroundBlend.fringes(GroundBlend.WATER, around)
+	_check(not f.is_empty() and (int(f[0][1]) & GroundBlend.SHORE) != 0, "water cells get the round shore fringe")
+	var f2 := GroundBlend.fringes(GroundBlend.DIRT, around)
+	_check(f2.is_empty() or (int(f2[0][1]) & GroundBlend.SHORE) == 0, "other ground keeps ragged edges")
+
+
+func _test_mountain_massifs() -> void:
+	var m := Mountains.new(7, _world_cfg.get("mountains", {}))
+	# Mountains are big, distinct masses: far from the town, and their blobs are huge.
+	var rock := 0
+	var total := 0
+	var near_town := 0
+	for y in range(-700, 700, 10):
+		for x in range(-700, 700, 10):
+			total += 1
+			if m.is_rock(Vector2i(x, y)):
+				rock += 1
+				if Vector2(x, y).length() < m.town_clear:
+					near_town += 1
+	_check(near_town == 0, "%d mountain samples inside the town's clearing" % near_town)
+	_check(rock > total * 0.02 and rock < total * 0.2, "mountains cover %.1f%% of the land" % (100.0 * rock / total))
+	# The biggest massif spans a long way (several times the town's ~85 tiles).
+	var seen := {}
+	var best := 0
+	for y in range(-700, 700, 10):
+		for x in range(-700, 700, 10):
+			var c := Vector2i(x, y)
+			if not m.is_rock(c) or seen.has(c):
+				continue
+			var queue: Array[Vector2i] = [c]
+			seen[c] = true
+			var size := 0
+			var lo := c
+			var hi := c
+			while not queue.is_empty():
+				var at: Vector2i = queue.pop_back()
+				size += 1
+				lo = Vector2i(mini(lo.x, at.x), mini(lo.y, at.y))
+				hi = Vector2i(maxi(hi.x, at.x), maxi(hi.y, at.y))
+				for d: Vector2i in [Vector2i(10, 0), Vector2i(-10, 0), Vector2i(0, 10), Vector2i(0, -10)]:
+					var n := at + d
+					if not seen.has(n) and m.is_rock(n):
+						seen[n] = true
+						queue.append(n)
+			best = maxi(best, maxi(hi.x - lo.x, hi.y - lo.y))
+	_check(best >= 150, "the biggest mountain is only %d tiles across" % best)
+	# Height is zero outside and rises inside; the mesh builds for a chunk with a mountain.
+	var g := WorldGenerator.new(7, _world_cfg, _town_cfg)
+	var face := _find_quarry(g, Vector2i(150, 0), 600)
+	_check(face.x != 99999, "no mountain face found")
+	if face.x != 99999:
+		var inside := Vector2i(99999, 99999)
+		for d: Vector2i in WorldMap.NEIGHBOURS:
+			if g.mountains.is_rock(face + d):
+				inside = face + d
+		_check(g.mountains.height(float(face.x - 20), float(face.y)) >= 0.0, "height is never negative")
+		var world := _make_world(g)
+		world.update_around(face)
+		var nodes := MountainMesh.build(world, world.cell_to_chunk(face), WorldMap.mountain_material)
+		_check(not nodes.is_empty(), "no mountain strips built beside a mountain face")
+		for n in nodes:
+			n.free()
+		world.free()
+
+
+## Lets mountains rise close to the town (as far as the farmland), so a test hero can
+## walk between a mountain and the bank in a test's time. Returns the old clearing, to be
+## put back with `_restore_mountains`.
+func _mountains_near_town() -> float:
+	var cfg: Dictionary = _world_cfg["mountains"]
+	var before := float(cfg.get("town_clear", 190.0))
+	cfg["town_clear"] = 100.0
+	return before
+
+
+func _restore_mountains(before: float) -> void:
+	(_world_cfg["mountains"] as Dictionary)["town_clear"] = before

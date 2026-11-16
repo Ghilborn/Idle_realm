@@ -38,7 +38,7 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 	var sim := maxf(0.0, real_seconds) * RATE
 	var out := {
 		"real_seconds": real_seconds, "sim_seconds": sim, "kills": 0, "kills_by": {}, "loot": {}, "kill_gold": 0, "magic": [], "gathered": {}, "rares": [],
-		"tiles": 0, "town_runs": 0, "gold_before": hero.gold + hero.bank_gold,
+		"tiles": 0, "walked": 0, "walked_before": int(hero.stats.get("tiles_walked", 0)), "town_runs": 0, "gold_before": hero.gold + hero.bank_gold,
 		"skills_before": hero.skills.values.duplicate(), "house_before": Housing.tier(hero),
 		"crafted_before": int(hero.stats.get("items_crafted", 0)),
 	}
@@ -68,7 +68,7 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 		since_town += dt
 		var act := _pick(weights, rng)
 		match act:
-			"mining", "lumberjacking":
+			"mining", "lumberjacking", "fishing":
 				swing_carry = _gather(hero, act, dt, swing_carry, out, rng)
 			"combat":
 				kill_carry = _fight(hero, dt, kill_carry, out, rng)
@@ -79,6 +79,7 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 					walker = r[0]
 					heading = r[1]
 					revealed += int(r[2])
+					out["walked"] = int(out["walked"]) + int(r[3])
 			"craft":
 				craft_carry += dt
 				if craft_carry >= CRAFT_SESSION:
@@ -102,7 +103,6 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 		if walker != hero.cell and hero.world().is_walkable(walker):
 			hero.teleport(walker)  # wherever the wandering took them
 		_carry_on(hero)  # then a fresh decision for the stretch played out for real
-	out["ended"] = "carrying on where you left them"
 	out["live_total"] = live
 	_live_start(hero, out)
 	return out
@@ -118,11 +118,12 @@ static func _weights(hero: Hero) -> Dictionary:
 	var pr := hero.priorities
 	var p := hero.personality
 	var b := hero.brain
-	var gather_total := maxf(1.0, float(pr["mining"]) + float(pr["lumberjacking"]))
+	var gather_total := maxf(1.0, float(pr["mining"]) + float(pr["lumberjacking"]) + float(pr.get("fishing", 0.0)))
 	var w := {
 		"explore": b._weight(float(pr["explore"]), p.bias("explore")),
 		"mining": b._weight(float(pr["gather"]) * float(pr["mining"]) / gather_total, p.bias("mining")) * Housing.gather_boost(hero, "mining") if hero.has_tool("mining") else 0.0,
 		"lumberjacking": b._weight(float(pr["gather"]) * float(pr["lumberjacking"]) / gather_total, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking") if hero.has_tool("lumberjacking") else 0.0,
+		"fishing": b._weight(float(pr["gather"]) * float(pr.get("fishing", 0.0)) / gather_total, p.bias("fishing")) * Housing.gather_boost(hero, "fishing") if hero.has_tool("fishing") else 0.0,
 		"combat": maxf(b._weight(float(pr.get("combat", 0.0)), p.bias("combat")), b._tool_money_weight()),
 		"craft": b._weight(float(pr.get("craft", 0.0)), p.bias("craft")) if Crafting.best_station(hero) != "" else 0.0,
 	}
@@ -148,7 +149,7 @@ static func _gather(hero: Hero, kind: String, dt: float, carry: float, out: Dict
 	var swing := Gathering.swing_seconds(skill, hero.story.bonus("gather_speed"))
 	var swings := dt * 0.8 / swing + carry  # a fifth of the time goes on walking between nodes
 	var n := int(swings)
-	var danger := 1 if kind == "lumberjacking" else 2  # mining happens in the hills and peaks
+	var danger: int = {"lumberjacking": 1, "fishing": 1}.get(kind, 2)  # mining happens in the hills and peaks
 	danger = maxi(danger, gen.biome_danger(gen.biome_at(hero.cell)))
 	var gathered: Dictionary = out["gathered"]
 	var per_find := int(Gathering.data().get("units_per_find", 1))
@@ -163,7 +164,8 @@ static func _gather(hero: Hero, kind: String, dt: float, carry: float, out: Dict
 			hero.bag.add(res["id"])
 			gathered[res["id"]] = int(gathered.get(res["id"], 0)) + 1
 			hero.stats["resources_gathered"] += 1
-			hero.stats["ore_mined" if kind == "mining" else "logs_chopped"] += 1
+			var stat: String = {"mining": "ore_mined", "lumberjacking": "logs_chopped", "fishing": "fish_caught"}[kind]
+			hero.stats[stat] = int(hero.stats.get(stat, 0)) + 1
 			if res["rare"]:
 				hero.stats["rare_finds"] += 1
 				(out["rares"] as Array).append(Inventory.item_name(res["id"]))
@@ -230,6 +232,7 @@ static func _wander(hero: Hero, from: Vector2i, heading: float, dt: float, rng: 
 	var steps := mini(int(dt * hero.move_speed_tiles * 0.3), 120)  # exploring includes stops and detours
 	var pos := from
 	var count := 0
+	var moved := 0
 	var radius := hero.reveal_radius()
 	for i in steps:
 		heading += rng.randf_range(-0.35, 0.35)
@@ -243,9 +246,10 @@ static func _wander(hero: Hero, from: Vector2i, heading: float, dt: float, rng: 
 			heading += PI * rng.randf_range(0.5, 1.5)
 			continue
 		pos = next
+		moved += 1
 		if i % 3 == 0:
 			count += world.reveal(pos, radius).size()
-	return [pos, heading, count]
+	return [pos, heading, count, moved]
 
 
 ## Selling, banking, crafting, deeds and furniture, as on a normal town run; and
@@ -257,10 +261,10 @@ static func _town_run(hero: Hero, out: Dictionary) -> void:
 	if not stops.has("bank"):
 		stops.append("bank")
 	for b in stops:
-		if b in ["blacksmith", "carpenter", "tailor"]:
+		if b in Crafting.STATIONS:
 			hero._craft_at(b)
 		Economy.do_stop(hero, b)
-		if b in ["blacksmith", "carpenter", "tailor"]:
+		if b in Crafting.STATIONS:
 			Housing.do_workshop(hero, b)
 	hero.stats["town_visits"] += 1
 	hero.memory.last_town_visit = hero.clock
@@ -315,7 +319,7 @@ static func duration_text(seconds: float) -> String:
 const TRAINED_AT := {
 	"blacksmithing": "at the forge", "carpentry": "at the workbench", "tailoring": "at the loom",
 	"mining": "at the rock face and the furnace", "lumberjacking": "among the trees", "masonry": "while dressing stone",
-	"exploration": "out in the wilds", "tracking": "on the hunt", "tactics": "in battle", "defense": "in battle",
+	"exploration": "out in the wilds", "fishing": "at the water's edge", "scribing": "over the parchment", "tracking": "on the hunt", "tactics": "in battle", "defense": "in battle",
 	"swordsmanship": "in battle", "mace_fighting": "in battle", "archery": "in battle", "unarmed": "in battle",
 	"healing": "while binding wounds", "appraisal": "while haggling", "begging": "on the street corner",
 }
@@ -325,16 +329,16 @@ const TRAINED_AT := {
 ## made and what became of it, the fights, and each skill's progress.
 static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
 	var lines: Array[String] = []
-	lines.append("Away for %s (%s of adventuring at half pace)." % [duration_text(float(s["real_seconds"])), duration_text(float(s["sim_seconds"]))])
+	lines.append("Away for %s." % duration_text(float(s["real_seconds"])))
 	var gathered: Dictionary = s.get("gathered", {})
 	if not gathered.is_empty():
 		var parts: Array[String] = []
 		for id: String in gathered:
-			parts.append(Ledger.count_text(int(gathered[id]), Inventory.item_name(id)))
+			parts.append("%dx %s" % [int(gathered[id]), Inventory.item_name(id)])
 		lines.append("Gathered " + Ledger.join(parts) + ".")
 	var rares: Array = s.get("rares", [])
 	if not rares.is_empty():
-		lines.append("Rare finds: %d (%s)." % [rares.size(), ", ".join(rares.slice(0, 5))])
+		lines.append("Rare finds: " + Ledger.join(_times(rares)) + ".")
 	# Town work: smelting, crafting and what became of it, sales, purchases, repairs, banking.
 	for phrase in Ledger.describe(s.get("ledger", {})):
 		lines.append(phrase.left(1).to_upper() + phrase.substr(1) + ".")
@@ -349,12 +353,13 @@ static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
 		var loot_parts: Array[String] = ["%d gold" % int(s.get("kill_gold", 0))]
 		var found: Dictionary = s.get("loot", {})
 		for id: String in found:
-			loot_parts.append(Ledger.count_text(int(found[id]), Inventory.item_name(id)))
+			loot_parts.append("%dx %s" % [int(found[id]), Inventory.item_name(id)])
 		lines.append("Their loot: " + Ledger.join(loot_parts) + ".")
-	for m: String in s.get("magic", []):
-		lines.append("Treasure found: " + m + ". It's in your bag; you decide whether to wear or sell it.")
-	if int(s.get("tiles", 0)) > 0:
-		lines.append("Explored %d new tiles." % int(s["tiles"]))
+	var treasure: Array[String] = _times(s.get("magic", []))
+	if not treasure.is_empty():
+		lines.append("Treasure found: " + Ledger.join(treasure) + ". It's in your bag; you decide whether to wear or sell it.")
+	if int(s.get("meters", 0)) > 0:
+		lines.append("Travelled %s meters." % _thousands(int(s["meters"])))
 	for g: Dictionary in (s.get("skill_gains", []) as Array).slice(0, 8):
 		var where := String(TRAINED_AT.get(g["id"], ""))
 		lines.append("Trained %s%s: %.1f%% → %.1f%% (+%.1f%%)." % [g["name"], " " + where if where != "" else "",
@@ -364,8 +369,6 @@ static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
 		int(s.get("town_runs", 0)), "" if int(s.get("town_runs", 0)) == 1 else "s"])
 	if int(s.get("house_after", 0)) > int(s.get("house_before", 0)) and hero.house != null:
 		lines.append("Now living in a %s!" % hero.house.kind_name())
-	if s.has("ended"):
-		lines.append("Your hero is %s." % String(s["ended"]))
 	return lines
 
 
@@ -438,8 +441,33 @@ static func finish(hero: Hero, out: Dictionary) -> Dictionary:
 		# Time not played out (a boss stopped play) still passes.
 		hero.clock += maxf(0.0, float(out["live_total"]) - float(out["live_done"]))
 	out["tiles"] = int(hero.stats.get("tiles_explored", 0)) - int(out["tiles_before"])
+	out["meters"] = int(out["walked"]) + int(hero.stats.get("tiles_walked", 0)) - int(out["walked_before"])  # 1 tile = 1 meter
 	out["ledger"] = hero.ledger.duplicate(true)
 	hero.ledger = {}
 	for k in ["live_total", "live_done", "tiles_before", "visits_before"]:
 		out.erase(k)
 	return _finish(hero, out)
+
+
+## ["Silver Ore", "Silver Ore", "Gold Ore"] -> ["2x Silver Ore", "Gold Ore"] (in order of first appearance).
+static func _times(names: Array) -> Array[String]:
+	var counts := {}
+	var order: Array[String] = []
+	for n: String in names:
+		if not counts.has(n):
+			order.append(n)
+		counts[n] = int(counts.get(n, 0)) + 1
+	var out: Array[String] = []
+	for n in order:
+		out.append("%dx %s" % [counts[n], n] if int(counts[n]) > 1 else n)
+	return out
+
+
+static func _thousands(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	for i in s.length():
+		if i > 0 and (s.length() - i) % 3 == 0:
+			out += ","
+		out += s[i]
+	return ("-" if n < 0 else "") + out

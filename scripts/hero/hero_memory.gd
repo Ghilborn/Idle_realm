@@ -6,7 +6,7 @@ extends RefCounted
 
 const CHUNK := 16
 ## Tile types the hero remembers as gatherable spots.
-const NODE_TILES: Array[int] = [WorldGenerator.Tile.ROCK, WorldGenerator.Tile.TREE]
+const NODE_TILES: Array[int] = [WorldGenerator.Tile.ROCK, WorldGenerator.Tile.TREE, WorldGenerator.Tile.WATER]
 
 var last_town_visit := -1.0e9
 var last_home_visit := -1.0e9

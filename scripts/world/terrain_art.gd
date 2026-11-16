@@ -39,6 +39,9 @@ const GRASS: Array[Vector2i] = [
 const WET_GRASS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(5, 0), Vector2i(6, 0)]
 const DIRT: Array[Vector2i] = [Vector2i(2, 0), Vector2i(3, 0)]
 const WATER: Array[Vector2i] = [Vector2i(4, 8), Vector2i(5, 8)]  # (7,9) has a shore speck on one corner
+## Lighter blue water for everywhere but swamps (made from WATER when the tile set is built;
+## the rendered sheet only). Swamps keep the dark, murky WATER.
+const WATER_LIGHT: Array[Vector2i] = [Vector2i(6, 8), Vector2i(7, 8)]
 ## Rounded clumps only; the square full-tile grass blocks form hedge-like walls when clustered.
 const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]
 ## Only on the rendered sheet: town cobbles and country roads.
@@ -136,12 +139,14 @@ static func build_tile_set() -> TileSet:
 	var src := TileSetAtlasSource.new()
 	_rendered = use_rendered and ResourceLoader.exists(RENDERED_SHEET)
 	src.texture = load(RENDERED_SHEET if _rendered else SHEET) as Texture2D
+	if _rendered:
+		src.texture = _with_light_water(src.texture)
 	src.texture_region_size = Vector2i(CELL, CELL)
 	for list: Array[Vector2i] in [GRASS, WET_GRASS, DIRT, WATER, TALL_GRASS, ROCKS, CRAGS, CLIFFS, WATERFALLS, DECOR_TILES]:
 		for at in list:
 			_add(src, at, Vector2i.ONE)
 	if _rendered:
-		for at in COBBLE + ROAD_DIRT + FLOOR:
+		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT:
 			_add(src, at, Vector2i.ONE)
 	for at: Vector2i in TREE_SIZES:
 		if _rendered:
@@ -180,6 +185,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 	var r := gen.cell_random(cell, 2)
 	match tile:
 		WorldGenerator.Tile.WATER:
+			if _rendered and gen.biome_at(cell) != WorldGenerator.Biome.SWAMP:
+				return _pick(WATER_LIGHT, r)
 			return _pick(WATER, r)
 		WorldGenerator.Tile.ROAD:
 			if _rendered:
@@ -188,7 +195,7 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			return _pick(DIRT, r)
 		WorldGenerator.Tile.FLOOR:
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)
-		WorldGenerator.Tile.SAND, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL:
+		WorldGenerator.Tile.SAND, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.ROCK:
 			return _pick(DIRT, r)
 	if gen.town.contains(cell) or not gen.pois.poi_at(cell).is_empty():
 		return _pick(GRASS, r)
@@ -231,11 +238,7 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.WALL:
 			return _pick(CLIFFS, r)  # fort walls: stone blocks
 		WorldGenerator.Tile.ROCK:
-			# Mountain rock: cliff blocks that stack into ridges (a waterfall now and then in
-			# the peaks). No loose boulders.
-			if gen.biome_at(cell) == WorldGenerator.Biome.PEAKS and gen.cell_random(cell, 6) < 0.06:
-				return _pick(WATERFALLS, r)
-			return _pick(CLIFFS, r)
+			return NONE  # mountains are drawn as one surface (MountainMesh), not as tiles
 		WorldGenerator.Tile.TALL_GRASS:
 			return _pick(TALL_GRASS, r)
 		WorldGenerator.Tile.GRASS:
@@ -280,3 +283,34 @@ static func _pick_weighted(weights: Dictionary, r: float) -> Vector2i:
 		if x < 0.0:
 			return k
 	return last
+
+
+## The sheet with lighter, bluer copies of the water tiles written into WATER_LIGHT's
+## cells (keeping each tile's own ripple and shading).
+static func _with_light_water(tex: Texture2D) -> Texture2D:
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var light := Color("66b0dc")
+	for i in WATER.size():
+		var from := WATER[i] * CELL
+		var to := WATER_LIGHT[i] * CELL
+		var lum_sum := 0.0
+		var n := 0
+		for y in CELL:
+			for x in CELL:
+				var p := img.get_pixel(from.x + x, from.y + y)
+				if p.a > 0.01:
+					lum_sum += p.get_luminance()
+					n += 1
+		var mean := maxf(lum_sum / maxf(1.0, float(n)), 0.01)
+		for y in CELL:
+			for x in CELL:
+				var p := img.get_pixel(from.x + x, from.y + y)
+				if p.a <= 0.01:
+					continue
+				var f := clampf(p.get_luminance() / mean, 0.6, 1.6)
+				var c := Color(minf(light.r * pow(f, 1.1), 1.0), minf(light.g * pow(f, 1.1), 1.0), minf(light.b * pow(f, 0.8), 1.0), p.a)
+				img.set_pixel(to.x + x, to.y + y, c)
+	return ImageTexture.create_from_image(img)

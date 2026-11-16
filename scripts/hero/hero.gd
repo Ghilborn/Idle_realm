@@ -70,8 +70,8 @@ var explore_candidates := 16
 var fatigue_work_seconds := 420.0  # seconds of work until exhausted (before personality)
 var fatigue_walk_seconds := 900.0
 
-## Activity priorities (0-100): explore, gather, mining, lumberjacking, combat, build.
-var priorities := {"explore": 50.0, "gather": 50.0, "mining": 50.0, "lumberjacking": 50.0, "combat": 0.0, "craft": 0.0, "build": 0.0}
+## Activity priorities (0-100): explore, gather (shared out between mining, lumberjacking and fishing), combat, craft (shared out between smithing, woodworking, tailoring and scribing), build.
+var priorities := {"explore": 50.0, "gather": 50.0, "mining": 50.0, "lumberjacking": 50.0, "fishing": 30.0, "combat": 0.0, "craft": 0.0, "smithing": 50.0, "woodworking": 50.0, "tailoring": 50.0, "scribing": 50.0, "build": 0.0}
 ## Explore direction priorities, 0-100 each, keyed "n", "e", "s", "w".
 var direction_priorities := {"n": 0.0, "e": 0.0, "s": 0.0, "w": 0.0}
 
@@ -88,6 +88,7 @@ var _tiles_for_skill := 0  # tiles revealed since the last Exploration use
 var _explore_seconds := 0.0
 var _next_explore_log := EXPLORE_LOG_EVERY
 var _last_lost_log := -1.0e9
+var lost_streak := 0  # trips in a row that found no way (the brain looks further afield: even back the way it came)
 var _last_biome := -1
 var _bag_full_logged := false
 
@@ -219,7 +220,7 @@ func task_progress() -> float:
 	if state == State.WORKING:
 		var act := int(plan.get("act", -1))
 		var by_time := clampf(1.0 - _work_left / _work_total, 0.0, 1.0)
-		if act == Brain.Act.MINE or act == Brain.Act.CHOP:
+		if Brain.gather_kind(act) != "":
 			# Whichever comes first: the node running out, or the session's time limit.
 			var start := float(plan.get("units_at_start", 1))
 			var left := float(_world.resources.units_left(plan["node"], clock))
@@ -273,11 +274,11 @@ func step(delta: float) -> void:
 			var act := int(plan.get("act", -1))
 			if act == Brain.Act.HOME:
 				fatigue = maxf(0.0, fatigue - delta / 20.0 * home_rest_multiplier())
-			elif act == Brain.Act.MINE or act == Brain.Act.CHOP or act == Brain.Act.FIGHT:
+			elif Brain.gather_kind(act) != "" or act == Brain.Act.FIGHT:
 				fatigue = minf(1.0, fatigue + delta * need * stamina_drain() / fatigue_work_seconds)
 			else:
 				fatigue = maxf(0.0, fatigue - delta / 20.0)  # catching breath on a stop (no resting as such)
-			if act == Brain.Act.MINE or act == Brain.Act.CHOP:
+			if Brain.gather_kind(act) != "":
 				_swing_left -= delta
 				if _swing_left <= 0.0:
 					_swing()
@@ -366,6 +367,11 @@ func _travel() -> void:
 		if walk_to(dest, path_search_margin):
 			_set_activity(_travel_text())
 			return
+	# Underground a level is small (80x80), so search all of it: corridors wind about
+	# too much for hop points to find the way.
+	if in_dungeon() and walk_to(dest, 90):
+		_set_activity(_travel_text())
+		return
 	# Long trip (or a blocked short one): try hop points at a few angles and lengths.
 	for length in [HOP_TILES, HOP_TILES * 0.5]:
 		for spread in [0.0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2]:
@@ -374,11 +380,13 @@ func _travel() -> void:
 					and walk_to(hop, path_search_margin + 6):
 				_set_activity(_travel_text())
 				return
-	# Something big in the way (a mountain range, a lake): plot a rough route round it.
-	var way := GridPathfinder.coarse_waypoint(_world.generator, cell, dest, HOP_TILES)
-	if way != Vector2i(-99999, -99999) and way != cell and walk_to(way, path_search_margin + 8):
-		_set_activity(_travel_text())
-		return
+	# Something big in the way (a mountain range, a lake): plot a rough route round it, on a
+	# coarser and coarser map so even a very long way round is found.
+	for tier: Array in [[4, 24], [8, 40], [16, 64]]:
+		var way := GridPathfinder.coarse_waypoint(_world.generator, cell, dest, HOP_TILES * (1.0 + float(tier[0]) / 8.0), int(tier[0]), int(tier[1]))
+		if way != Vector2i(-99999, -99999) and way != cell and walk_to(way, path_search_margin + 8):
+			_set_activity(_travel_text())
+			return
 	var act := int(plan.get("act", -1))
 	if act == Brain.Act.BANK:
 		# The bank must be reached eventually: wander a little to get unstuck, then retry.
@@ -387,6 +395,7 @@ func _travel() -> void:
 	# Can't get there: remember that for a while and think again.
 	memory.blacklist(dest, clock)
 	memory.blacklist(plan["node"], clock)
+	lost_streak += 1
 	if clock - _last_lost_log > LOST_LOG_COOLDOWN:
 		_last_lost_log = clock
 		say("lost")
@@ -478,28 +487,30 @@ func dungeon_time() -> float:
 
 
 func _begin_work() -> void:
+	lost_streak = 0
 	var act := int(plan.get("act", -1))
-	if act == Brain.Act.MINE or act == Brain.Act.CHOP:
-		if not has_tool("mining" if act == Brain.Act.MINE else "lumberjacking"):
-			work_message.emit("You need a hatchet to chop wood." if act == Brain.Act.CHOP else "You need a pickaxe to mine.")
+	if Brain.gather_kind(act) != "":
+		var gk := Brain.gather_kind(act)
+		if not has_tool(gk):
+			work_message.emit({"mining": "You need a pickaxe to mine.", "lumberjacking": "You need a hatchet to chop wood.", "fishing": "You need a fishing rod to fish."}[gk])
 			_finish_plan()
 			return
 		if not _world.resources.available(plan["node"], clock) or bag.is_full():
 			memory.deplete(plan["node"], clock, _world.resources.regrow_in(plan["node"], clock))
 			_finish_plan()
 			return
-		_hold_tool("pickaxe" if act == Brain.Act.MINE else "hatchet")  # the right tool in hand
+		_hold_tool({"mining": "pickaxe", "lumberjacking": "hatchet"}.get(gk, ""))  # the right tool in hand
 		plan["units_at_start"] = _world.resources.units_left(plan["node"], clock)
 		_session.clear()
 		_session_swings = 0
 		_swing_left = _swing_time(act)
 		work(float(Gathering.data().get("session_cap_seconds", 45)), "swing", plan["node"])
 		_set_activity(_work_text())
-		work_message.emit("You start chopping the tree." if act == Brain.Act.CHOP else "You start digging at the rock.")
+		work_message.emit({"mining": "You start digging at the rock.", "lumberjacking": "You start chopping the tree.", "fishing": "You cast your line into the water."}[gk])
 	elif act == Brain.Act.TRADE:
 		var stops: Array = plan.get("stops", [])
 		var here: String = stops[0] if not stops.is_empty() else ""
-		var t := 3.0 + (Crafting.session_seconds(self, here) if here in ["blacksmith", "carpenter", "tailor"] else 0.0)
+		var t := 3.0 + (Crafting.session_seconds(self, here) if here in Crafting.STATIONS else 0.0)
 		work(t, "stance", plan["node"])
 		_set_activity("At the %s…" % _building_label(here))
 	elif act == Brain.Act.CHALLENGE:
@@ -526,14 +537,14 @@ func _begin_work() -> void:
 
 
 func _swing_time(act: int) -> float:
-	var skill := "mining" if act == Brain.Act.MINE else "lumberjacking"
+	var skill := Brain.gather_kind(act)
 	return Gathering.swing_seconds(skills.value(skill), story.bonus("gather_speed"))
 
 
 ## One swing at a rock or tree: take a unit, roll for a rare find, maybe gain skill.
 func _swing() -> void:
 	var act := int(plan["act"])
-	var kind := "mining" if act == Brain.Act.MINE else "lumberjacking"
+	var kind := Brain.gather_kind(act)
 	var node: Vector2i = plan["node"]
 	_swing_left = _swing_time(act)
 	if not _world.resources.available(node, clock):
@@ -549,7 +560,7 @@ func _swing() -> void:
 	if _rng.randf() >= Gathering.find_chance(kind, skills.value(kind)):
 		skills.use(kind, _swing_time(act), _rng)
 		_stats_updated()
-		work_message.emit("You fail to chop any useful wood." if kind == "lumberjacking" else "You dig for a while but find no usable ore.")
+		work_message.emit({"lumberjacking": "You fail to chop any useful wood.", "mining": "You dig for a while but find no usable ore.", "fishing": "Nothing bites."}[kind])
 		if not has_tool(kind):
 			_work_left = 0.0  # the tool just broke
 		return
@@ -568,7 +579,7 @@ func _swing() -> void:
 				(away["rares"] as Array).append(Inventory.item_name(result["id"]))
 		_session[result["id"]] = int(_session.get(result["id"], 0)) + 1
 		stats["resources_gathered"] += 1
-		stats["ore_mined" if kind == "mining" else "logs_chopped"] += 1
+		stats[{"mining": "ore_mined", "lumberjacking": "logs_chopped", "fishing": "fish_caught"}[kind]] = int(stats.get({"mining": "ore_mined", "lumberjacking": "logs_chopped", "fishing": "fish_caught"}[kind], 0)) + 1
 		if result["rare"]:
 			stats["rare_finds"] += 1
 			say("rare_find", {"item": Inventory.item_name(result["id"])})
@@ -576,7 +587,7 @@ func _swing() -> void:
 	for id: String in found:
 		parts.append("%d %s" % [int(found[id]), Inventory.item_name(id)])
 	if not parts.is_empty():
-		work_message.emit("%s %s." % ["Chopped" if kind == "lumberjacking" else "Mined", " and ".join(parts)])
+		work_message.emit("%s %s." % [{"lumberjacking": "Chopped", "mining": "Mined", "fishing": "Caught"}[kind], " and ".join(parts)])
 	skills.use(kind, _swing_time(act), _rng)
 	_stats_updated()
 	if bag.is_full() or not _world.resources.available(node, clock) or not has_tool(kind):
@@ -585,7 +596,7 @@ func _swing() -> void:
 
 func _on_work_finished() -> void:
 	match int(plan.get("act", -1)):
-		Brain.Act.MINE, Brain.Act.CHOP:
+		Brain.Act.MINE, Brain.Act.CHOP, Brain.Act.FISH:
 			var node: Vector2i = plan["node"]
 			if not _world.resources.available(node, clock):
 				memory.deplete(node, clock, _world.resources.regrow_in(node, clock))
@@ -642,14 +653,14 @@ func fatigue_was_high() -> bool:
 
 func _log_session(act: int) -> void:
 	# One line per ordinary resource gathered this session (rare finds were logged as they happened).
-	var event := "mined" if act == Brain.Act.MINE else "chopped"
+	var event: String = {"mining": "mined", "lumberjacking": "chopped", "fishing": "fished"}[Brain.gather_kind(act)]
 	if _session.is_empty() and _session_swings > 0:
-		say("mined_nothing" if act == Brain.Act.MINE else "chopped_nothing", {"swings": _session_swings})
+		say(event + "_nothing", {"swings": _session_swings})
 	_session_swings = 0
 	for id: String in _session:
 		var def := Inventory.item_def(id)
 		var is_rare := false
-		for k in ["mining", "lumberjacking"]:
+		for k in ["mining", "lumberjacking", "fishing"]:
 			for t: Dictionary in (Gathering.data()[k] as Dictionary).get("rare", []):
 				if t["id"] == id:
 					is_rare = true
@@ -688,6 +699,7 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 
 func _on_cell_changed(c: Vector2i) -> void:
 	_note_biome(c)
+	stats["tiles_walked"] = int(stats.get("tiles_walked", 0)) + 1  # 1 tile = 1 meter, for the time-away summary
 
 
 func _note_biome(c: Vector2i) -> void:
@@ -766,6 +778,8 @@ func _travel_text() -> String:
 		Brain.Act.CHEST: return "Going for a chest…"
 		Brain.Act.TRADE: return "Off to the %s…" % _building_label(_next_stop())
 		Brain.Act.BUILD: return "Off to build a house…" if house == null else "Off to build the new house…"
+		Brain.Act.FISH: return "Heading to the water…"
+		Brain.Act.SEARCH_WATER: return "Looking for water…"
 		Brain.Act.CRAFT: return "Off to the %s…" % _building_label(String(plan.get("station", "blacksmith")))
 		Brain.Act.HOME: return "Heading home…"
 	return "Walking…"
@@ -775,6 +789,7 @@ func _work_text() -> String:
 	match int(plan.get("act", -1)):
 		Brain.Act.MINE: return "Mining…"
 		Brain.Act.CHOP: return "Chopping wood…"
+		Brain.Act.FISH: return "Fishing…"
 		Brain.Act.REST: return "Resting…"
 		Brain.Act.TOWN: return "Chatting in town…"
 		Brain.Act.BANK: return "Banking…"
@@ -1334,11 +1349,11 @@ func _finish_stop() -> void:
 	var here: String = stops.pop_front()
 	var notes: Array[String] = []
 	ledger = {}
-	if here in ["blacksmith", "carpenter", "tailor"]:
+	if here in Crafting.STATIONS:
 		_craft_at(here)
 	Economy.do_stop(self, here)
 	notes.append_array(Ledger.describe(ledger))
-	if here in ["blacksmith", "carpenter", "tailor"]:
+	if here in Crafting.STATIONS:
 		notes.append_array(Housing.do_workshop(self, here))
 	if here == "bank":
 		_bag_full_logged = false
@@ -1636,6 +1651,8 @@ func note(cat: String, item: String, n: int, gold: int = 0, verb: String = "") -
 func tool_id(kind: String) -> String:
 	if kind == "mining":
 		return "pickaxe" if bag.has("pickaxe") else ""
+	if kind == "fishing":
+		return "fishing_rod" if bag.has("fishing_rod") else ""
 	if Gear.weapon_base(String(equipment.get("weapon", ""))) == "hatchet":
 		return String(equipment["weapon"])
 	for id: String in bag.items:
@@ -1680,6 +1697,8 @@ func _wear_tool(kind: String) -> void:
 func has_tool(kind: String) -> bool:
 	if kind == "mining":
 		return bag.has("pickaxe")
+	if kind == "fishing":
+		return bag.has("fishing_rod")
 	if Gear.weapon_base(String(equipment.get("weapon", ""))) == "hatchet":
 		return true
 	for id: String in bag.items:

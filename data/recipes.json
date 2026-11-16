@@ -11,7 +11,14 @@
 		{ "output": "longbow", "skill": "carpentry", "station": "carpenter", "family": "wood", "units": 8, "difficulty": 30, "seconds": 12 },
 		{ "output": "cloth_armor", "skill": "tailoring", "station": "tailor", "family": "cloth", "units": 5, "difficulty": 0, "seconds": 8 },
 		{ "output": "leather_armor", "skill": "tailoring", "station": "tailor", "family": "leather", "units": 8, "difficulty": 20, "seconds": 12 },
-		{ "output": "backpack", "skill": "tailoring", "station": "tailor", "family": "leather", "units": 10, "difficulty": 30, "seconds": 14, "special": "carry", "amount": 15 }
+		{ "output": "backpack", "skill": "tailoring", "station": "tailor", "family": "leather", "units": 10, "difficulty": 30, "seconds": 14, "special": "carry", "amount": 15 },
+		{ "output": "scroll_light", "item": true, "skill": "scribing", "station": "mages_guild", "family": "paper", "units": 1, "difficulty": 0, "seconds": 6 },
+		{ "output": "scroll_mend", "item": true, "skill": "scribing", "station": "mages_guild", "family": "paper", "units": 1, "difficulty": 10, "seconds": 7 },
+		{ "output": "scroll_spark", "item": true, "skill": "scribing", "station": "mages_guild", "family": "paper", "units": 2, "difficulty": 25, "seconds": 8 },
+		{ "output": "scroll_ward", "item": true, "skill": "scribing", "station": "mages_guild", "family": "paper", "units": 2, "difficulty": 40, "seconds": 9 },
+		{ "output": "scroll_fire", "item": true, "skill": "scribing", "station": "mages_guild", "family": "paper", "units": 3, "difficulty": 55, "seconds": 10 },
+		{ "output": "scroll_storm", "item": true, "skill": "scribing", "station": "mages_guild", "family": "paper", "units": 3, "difficulty": 70, "seconds": 11 },
+		{ "output": "scroll_step", "item": true, "skill": "scribing", "station": "mages_guild", "family": "paper", "units": 4, "difficulty": 85, "seconds": 12 }
 	],
 	"max_crafts_per_visit": 6,
 	"_comment_session": "Crafting as a job (Craft slider): a session at the workshop fetches materials from the bank (or buys enough for buy_crafts pieces), smelts ore, then makes up to max_crafts_per_session pieces. Crafted gear is worth its base value plus the materials (units x unit value x material_markup).",

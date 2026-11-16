@@ -38,6 +38,15 @@
 			{ "text": "Gave the rock {swings} chances. It wasted all of them.", "trait": "impatient" },
 			{ "text": "Kept at it, swing after swing. Ore will come.", "trait": "patient" }
 		],
+		"fished_nothing": [
+			"Sat at the water for a while. {swings} casts, no bites. The fish are being difficult.",
+			"Cast {swings} times and caught only a nice view."
+		],
+		"fished": [
+			"Caught {count} {item}.",
+			"Landed {count} {item}. A decent day for it.",
+			"Hauled in {count} {item}. The one that got away was bigger, naturally."
+		],
 		"chopped_nothing": [
 			"Hacked at a tree {swings} times. The tree remains unimpressed."
 		],

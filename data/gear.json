@@ -41,7 +41,8 @@
 		"ironbark_logs": { "name": "Ironbark", "family": "wood", "power": 1.45, "value": 10.0, "difficulty": 50 },
 		"heartwood_logs": { "name": "Heartwood", "family": "wood", "power": 1.7, "value": 25.0, "difficulty": 80 },
 		"cloth": { "name": "Cloth", "family": "cloth", "power": 1.0, "value": 1.0, "difficulty": 0 },
-		"leather": { "name": "Leather", "family": "leather", "power": 1.0, "value": 1.0, "difficulty": 0 }
+		"leather": { "name": "Leather", "family": "leather", "power": 1.0, "value": 1.0, "difficulty": 0 },
+		"parchment": { "name": "Parchment", "family": "paper", "power": 1.0, "value": 1.0, "difficulty": 0 }
 	},
 	"starting": { "weapon": "longsword:iron_ore", "armor": "cloth_armor:cloth" }
 }

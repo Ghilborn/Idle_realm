@@ -31,8 +31,13 @@ const H := 32
 const WIDTH := 0.55  # how far into the cell a fringe reaches (cell = 1)
 const RAGGED := 0.24  # amplitude of the edge noise
 const FIRST_SOURCE := 100
+const SHORE := 256  # mask flag: the fringe lies on water (round, smooth shores)
+const SHORE_WIDTH := 0.66
+const SHORE_RAGGED := 0.12
+const SHORE_SOFT := 0.16  # how much neighbouring blobs melt into one round shape
 
-static var _weights: Array[PackedFloat32Array] = []  # per direction, per pixel
+static var _weights: Array[PackedFloat32Array] = []  # per direction, per pixel: how far from that edge (in fringe widths)
+static var _shore_weights: Array[PackedFloat32Array] = []  # the same for water shores
 static var _inside := PackedByteArray()  # 1 where the pixel is inside the diamond
 static var _kind_px: Dictionary = {}  # kind -> PackedByteArray (RGBA 64x32)
 static var _sources: Dictionary = {}  # (kind << 8 | mask) -> source id
@@ -58,13 +63,14 @@ static func kind_of_tile(at: Vector2i) -> int:
 		return ROAD
 	if TerrainArt.COBBLE.has(at):
 		return COBBLE
-	if TerrainArt.WATER.has(at):
+	if TerrainArt.WATER.has(at) or TerrainArt.WATER_LIGHT.has(at):
 		return WATER
 	return NONE
 
 
 ## The fringes to draw on a cell of kind `own` whose 8 neighbours (DIRS order) have kinds
-## `around`: [[kind, mask], ...], lowest priority first (draw in this order).
+## `around`: [[kind, mask], ...], lowest priority first (draw in this order). A mask carries bit 8 (SHORE)
+## when `own` is water: shores get their own, rounder shape.
 static func fringes(own: int, around: Array[int]) -> Array:
 	var out: Array = []
 	if own == NONE:
@@ -83,14 +89,14 @@ static func fringes(own: int, around: Array[int]) -> Array:
 			if around[4 + c] == k and around[e[0]] != k and around[e[1]] != k:
 				mask |= 1 << (4 + c)
 		if mask != 0:
-			out.append([k, mask])
+			out.append([k, mask | (SHORE if own == WATER else 0)])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
 
 
 ## Atlas source id holding the fringe of `kind` for neighbour `mask` (made on first use).
 static func source_for(kind: int, mask: int) -> int:
-	var key := (kind << 8) | mask
+	var key := (kind << 9) | mask
 	if _sources.has(key):
 		return _sources[key]
 	var id := FIRST_SOURCE + key
@@ -107,6 +113,7 @@ static func source_for(kind: int, mask: int) -> int:
 
 static func _make(kind: int, mask: int) -> Image:
 	_prepare()
+	var shore := (mask & SHORE) != 0
 	var px := _kind_pixels(kind)
 	var data := PackedByteArray()
 	data.resize(W * H * 4)
@@ -114,12 +121,22 @@ static func _make(kind: int, mask: int) -> Image:
 	for i in 8:
 		if mask & (1 << i):
 			dirs.append(i)
+	var t_sets: Array[PackedFloat32Array] = _shore_weights if shore else _weights
+	var soft := SHORE_SOFT if shore else 0.0
 	for p in W * H:
 		if _inside[p] == 0:
 			continue
-		var w := 0.0
+		# How far the pixel is from the nearest neighbouring kind: the nearest edge, or,
+		# on shores, a smooth blend of all of them (so corners round off like a pond).
+		var t := 1.0e9
 		for i in dirs:
-			w = maxf(w, _weights[i][p])
+			t = minf(t, t_sets[i][p])
+		if soft > 0.0 and dirs.size() > 1:
+			var sum := 0.0
+			for i in dirs:
+				sum += exp(-(t_sets[i][p] - t) / soft)
+			t = t - soft * log(sum)
+		var w := 1.0 - smoothstep(0.35, 1.0, t)
 		if w <= 0.0:
 			continue
 		var o := p * 4
@@ -145,15 +162,16 @@ static func _kind_pixels(kind: int) -> PackedByteArray:
 	return _kind_px[kind]
 
 
-## Per-pixel fringe weights for each direction, computed once.
+## Per-pixel distances (in fringe widths) from each direction's edge, computed once.
 static func _prepare() -> void:
 	if not _weights.is_empty():
 		return
 	_inside.resize(W * H)
-	for i in 8:
-		var arr := PackedFloat32Array()
-		arr.resize(W * H)
-		_weights.append(arr)
+	for set_i in 2:
+		for i in 8:
+			var arr := PackedFloat32Array()
+			arr.resize(W * H)
+			(_shore_weights if set_i == 1 else _weights).append(arr)
 	for y in H:
 		for x in W:
 			var p := y * W + x
@@ -174,8 +192,12 @@ static func _prepare() -> void:
 			for i in 8:
 				# The noise fades out at the shared edge, so the fringe is always solid there.
 				var di := float(d[i])
-				var t := (di + n * RAGGED * minf(di / 0.12, 1.0)) / WIDTH
-				_weights[i][p] = 1.0 - smoothstep(0.35, 1.0, t)
+				_weights[i][p] = (di + n * RAGGED * minf(di / 0.12, 1.0)) / WIDTH
+				# Shores: a round blob around each neighbouring cell's centre (radius about a
+				# cell), so straight shores come out smooth and stair-steps fill in to curves.
+				var off: Vector2i = DIRS[i]
+				var dist := Vector2(u - (0.5 + off.x), v - (0.5 + off.y)).length()
+				_shore_weights[i][p] = (dist - 0.45 + _noise(u, v) * SHORE_RAGGED * 0.4) / 0.5
 
 
 ## Smooth noise in -1..1 that repeats every cell (integer frequencies).

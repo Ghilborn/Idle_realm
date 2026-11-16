@@ -14,13 +14,12 @@
 	"rugged": { "frequency": 0.007, "octaves": 3 },
 	"rarity": { "frequency": 0.011, "octaves": 2 },
 
-	"_biome_rules": "rare biomes first: if rarity > rare_threshold -> peaks when rugged > 0, else deadwood. Otherwise: swamp if moisture > swamp_moisture; hills if rugged > hills_rugged; forest if moisture > forest_moisture; else grassland.",
+	"_biome_rules": "Mountain zones first (peaks at a massif core, hills on and around it). Then: deadwood if rarity > rare_threshold; swamp if moisture > swamp_moisture; forest if moisture > forest_moisture; else grassland.",
 	"rare_threshold": 0.42,
 	"swamp_moisture": 0.28,
 	"hills_rugged": 0.22,
-	"_mountains": "Mountains: rock where rugged noise + detail noise x mountain_roughness > the biome's mountain_level (only hills and peaks have one). Their faces are mined. rock_threshold (loose boulders) is off everywhere: no rock piles.",
-	"mountain_roughness": 0.1,
-	"mountain_pass_width": 0.05,
+	"_mountains": "Mountain massifs (scripts/world/mountains.gd): huge distinct mountains, 150-250 tiles across, solid and mined at their faces; none within town_clear tiles of the home town. Hills are the foothills around them, Stone Peaks their core. frequency sets the size (lower = bigger), threshold how much of the world they cover (higher = fewer). cliff and rise are heights in screen pixels.",
+	"mountains": { "frequency": 0.0027, "octaves": 3, "threshold": 0.4, "town_clear": 190, "foothill": 0.1, "core": 0.22, "cliff": 100, "rise": 280, "valley_frequency": 0.007, "valley_width": 0.035, "valley_depth": 0.3 },
 	"forest_moisture": -0.02,
 
 	"defaults": {
@@ -49,7 +48,6 @@
 			"tree_density_in_forest": 0.3,
 			"tree_density_outside": 0.02,
 			"rock_threshold": 9.0,
-			"mountain_level": 0.4,
 			"tall_grass_threshold": 0.65
 		},
 		"swamp": {
@@ -80,7 +78,6 @@
 			"tree_density_in_forest": 0.2,
 			"tree_density_outside": 0.01,
 			"rock_threshold": 9.0,
-			"mountain_level": 0.17,
 			"tall_grass_threshold": 0.95
 		}
 	}

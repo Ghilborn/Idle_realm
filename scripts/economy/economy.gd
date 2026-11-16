@@ -9,7 +9,7 @@ const DATA_PATH := "res://data/shops.json"
 ## The order a town run visits buildings in.
 ## Below this much gold (carried plus banked), spare ingots are sold rather than kept.
 const SHORT_OF_GOLD := 150
-const ROUTE: Array[String] = ["blacksmith", "carpenter", "tailor", "general_store", "provisioner", "healer", "bank"]
+const ROUTE: Array[String] = ["blacksmith", "carpenter", "tailor", "mages_guild", "general_store", "provisioner", "healer", "bank"]
 
 static var _data: Dictionary = {}
 
@@ -269,7 +269,7 @@ static func do_stop(hero: Hero, building: String) -> String:
 static func tools_to_repair(hero: Hero) -> Array[String]:
 	var out: Array[String] = []
 	var below := float(Gathering.data().get("repair_below", 0.5))
-	for kind in ["mining", "lumberjacking"]:
+	for kind in ["mining", "lumberjacking", "fishing"]:
 		if hero.tool_id(kind) != "" and hero.tool_uses_left(kind) < Hero.tool_uses_max() * below:
 			out.append(kind)
 	return out
@@ -297,7 +297,7 @@ static func repair_tools(hero: Hero) -> void:
 static func tools_wanted(hero: Hero) -> Array[String]:
 	var out: Array[String] = []
 	var pr := hero.priorities
-	for kind in ["mining", "lumberjacking"]:
+	for kind in ["mining", "lumberjacking", "fishing"]:
 		if float(pr.get("gather", 0.0)) > 0.0 and float(pr.get(kind, 0.0)) > 0.0 and not hero.has_tool(kind):
 			out.append(Gathering.tool_to_buy(kind))
 	return out

@@ -20,14 +20,20 @@ static func data() -> Dictionary:
 static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> String:
 	if tile < 0:
 		tile = gen.tile_at(cell)
-	if tile != WorldGenerator.Tile.ROCK and tile != WorldGenerator.Tile.TREE and tile != WorldGenerator.Tile.WALL:
+	if tile != WorldGenerator.Tile.ROCK and tile != WorldGenerator.Tile.TREE and tile != WorldGenerator.Tile.WALL and tile != WorldGenerator.Tile.WATER:
 		return ""
 	if in_settlement(gen, cell):
 		return ""  # no mining or chopping in towns and villages
 	match tile:
+		WorldGenerator.Tile.WATER:
+			# Only the shore: water with open ground beside it (the hero fishes from the bank).
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if gen.is_walkable(cell + d):
+					return "fishing"
+			return ""
 		WorldGenerator.Tile.ROCK:
 			var allowed: Array = (data().get("mining", {}) as Dictionary).get("mineable_biomes", [])
-			if gen.is_quarry(cell) or allowed.has(WorldGenerator.BIOME_KEYS[gen.biome_at(cell)]):
+			if allowed.has(WorldGenerator.BIOME_KEYS[gen.biome_at(cell)]):
 				return "mining"
 		WorldGenerator.Tile.TREE:
 			return "lumberjacking"
@@ -121,9 +127,9 @@ static func rare_chance(kind: String, skill: float, danger: int, rare_mult: floa
 
 ## True for gathering tools: pickaxes and hatchets (any Hatchet, magic or not).
 static func is_gathering_tool(id: String) -> bool:
-	return id == "pickaxe" or Gear.weapon_base(id) == "hatchet"
+	return id == "pickaxe" or id == "fishing_rod" or Gear.weapon_base(id) == "hatchet"
 
 
 ## The shop item to buy for gathering `kind` ("pickaxe" or "hatchet:iron_ore").
 static func tool_to_buy(kind: String) -> String:
-	return "pickaxe" if kind == "mining" else "hatchet:iron_ore"
+	return {"mining": "pickaxe", "fishing": "fishing_rod"}.get(kind, "hatchet:iron_ore")

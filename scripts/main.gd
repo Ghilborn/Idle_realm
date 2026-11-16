@@ -202,6 +202,8 @@ func _ready() -> void:
 		var tv := generator.town.building_named("tavern")
 		if not tv.is_empty():
 			hero.teleport(tv["inside"])
+	if _user_arg("horse") != "":
+		hero.buy_horse(_user_arg("horse"))  # developer option: start with a horse
 	if _user_arg("house") != "":
 		_demo_house(_user_arg("house"))
 	get_viewport().size_changed.connect(_frame_camera)
@@ -276,6 +278,7 @@ func _ready() -> void:
 ##   --demo=boss           start a boss event at once (to see the banner)
 ##   --demo=retreat        ...and have it time out at once (to see the "Return to the boss" offer)
 ##   --house=villa         start with a house of that tier (cottage, stone_house, villa, tower, keep)
+##   --horse=riding_horse  start with a horse of that breed (pony, riding_horse, destrier)
 ##   --offline=3600        pretend the hero was away this many seconds (shows the summary)
 ##   --new                 start a new game, replacing the save
 ##   --nosave              play without loading or saving

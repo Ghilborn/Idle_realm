@@ -600,6 +600,9 @@ func candidates() -> Array[Dictionary]:
 	if Economy.can_buy_tool(hero):
 		run_pull += 0.35
 		reasons.append("a tool to buy")
+	if Economy.wants_horse(hero):
+		run_pull += 0.25
+		reasons.append("a horse to buy")
 	if Economy.needs_arrows(hero):
 		run_pull += 0.6 if int(hero.bag.items.get("arrows", 0)) == 0 else 0.3
 		reasons.append("out of arrows" if int(hero.bag.items.get("arrows", 0)) == 0 else "low on arrows")

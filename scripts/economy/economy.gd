@@ -9,7 +9,7 @@ const DATA_PATH := "res://data/shops.json"
 ## The order a town run visits buildings in.
 ## Below this much gold (carried plus banked), spare ingots are sold rather than kept.
 const SHORT_OF_GOLD := 150
-const ROUTE: Array[String] = ["blacksmith", "carpenter", "bowyer", "tailor", "mages_guild", "general_store", "provisioner", "healer", "bank"]
+const ROUTE: Array[String] = ["stables", "blacksmith", "carpenter", "bowyer", "tailor", "mages_guild", "general_store", "provisioner", "healer", "bank"]
 
 static var _data: Dictionary = {}
 
@@ -193,6 +193,8 @@ static func plan_stops(hero: Hero) -> Array[String]:
 				go = true
 			if not go and b == "bowyer" and arrows_wanted(hero) > 0:
 				go = true
+			if not go and b == "stables" and wants_horse(hero):
+				go = true
 			if not go and _needs_bandages(hero) and (shop(b).get("sells", []) as Array).has("bandage") and b == _bandage_shop(hero):
 				go = true
 		if go:
@@ -294,6 +296,12 @@ static func do_stop(hero: Hero, building: String) -> String:
 			hero.note("bought", Gear.name_of(up), 1, cost)
 	if building == "bowyer":
 		_restock_arrows(hero)
+	if building == "stables" and wants_horse(hero):
+		var breed := Horses.best_affordable(spend_budget(hero))
+		var price := int(Horses.breed(breed).get("price", 0))
+		if breed != "" and pay(hero, price):
+			hero.buy_horse(breed)
+			hero.note("bought", String(Horses.breed(breed)["name"]), 1, price)
 	# Restock bandages.
 	if (shop(building).get("sells", []) as Array).has("bandage") and _needs_bandages(hero):
 		var want := int(data().get("bandage_target", 15)) - int(hero.bag.items.get("bandage", 0))
@@ -422,3 +430,12 @@ static func _restock_arrows(hero: Hero) -> void:
 		if n > 0 and pay(hero, n * cost):
 			hero.bag.add("arrows", n)
 			hero.note("bought", "Arrow", n, n * cost)
+
+
+## Would the hero buy a horse now? (None yet, not saving hard for a house, and can afford one.)
+static func wants_horse(hero: Hero) -> bool:
+	if not hero.horse.is_empty():
+		return false
+	if hero.life != null and hero.life.autonomy and hero.life.saving_hard():
+		return false
+	return spend_budget(hero) >= Horses.cheapest_price()

@@ -318,6 +318,7 @@ func step(delta: float) -> void:
 	_regen(delta)
 	_regen_mana(delta)
 	_tend_gear(delta)
+	_update_mount()
 	if _guard_left > 0.0:
 		_guard_left -= delta
 	life.tick(delta)
@@ -388,6 +389,14 @@ func _travel() -> void:
 		if cell == dest:
 			_use_portal(via)
 			return
+	elif not in_dungeon() and _stable_stop(dest) != NO_STOP:
+		# The horse first: left at the Stables before going into town, fetched on the way out.
+		var stop := _stable_stop(dest)
+		if Monster._chebyshev(cell, stop) <= 1:
+			_at_stables()
+			_travel()
+			return
+		dest = stop
 	elif not in_dungeon():
 		# The home town's wall between here and there? Make for the best gate first:
 		# the hero knows where its gates are, so no feeling along the wall for a way out.
@@ -1200,6 +1209,7 @@ func _die(killer: Monster) -> void:
 	hp = 0.0
 	is_ghost = true
 	stats["deaths"] += 1
+	_horse_falls()
 	grudge_kind = killer.kind if personality.k("grudge") > 0.0 else ""
 	# Everything carried stays on the corpse.
 	var contents := bag.items.duplicate()
@@ -1646,6 +1656,9 @@ func _at_home() -> void:
 	_bag_full_logged = false
 	stats["home_visits"] = int(stats.get("home_visits", 0)) + 1
 	memory.last_home_visit = clock
+	var groomed := _groom_horse()
+	if groomed != "":
+		notes.append(groomed)
 	var chore := life.at_home()
 	say("home", {"item": house.kind_name().to_lower(), "summary": "; ".join(notes) if not notes.is_empty() else (chore if chore != "" else "put the kettle on")})
 	_stats_updated()
@@ -2450,6 +2463,8 @@ func _tend_gear(delta: float) -> void:
 	if _gear_check_left > 0.0:
 		return
 	_gear_check_left = 1.0
+	_tend_home_horse()
+	_tend_horse_place()
 	if not _heard_of_cellars and _world != null and not Dungeons.is_dungeon(cell):
 		_heard_of_cellars = true
 		var bp := _world.generator.pois.beginner_poi()
@@ -2694,7 +2709,13 @@ const CASTER_FIGHT_SPEED := 0.6
 func _speed_scale() -> float:
 	if int(plan.get("act", -1)) == Brain.Act.FIGHT and is_caster():
 		return CASTER_FIGHT_SPEED
+	if is_mounted():
+		return Horses.speed(horse)
 	return 1.0
+
+
+func _walk_anim() -> String:
+	return "stance" if is_mounted() else "run"
 
 
 ## Spell bonuses from what's held, as fractions {cast, mana, dmg}: the spellbook and a staff or
@@ -2703,3 +2724,175 @@ func spell_bonus() -> Dictionary:
 	var a := Gear.spell_stats(String(equipment.get("offhand", "")))
 	var b := Gear.spell_stats(String(equipment.get("weapon", "")))
 	return {"cast": minf(0.6, float(a["cast"]) + float(b["cast"])), "mana": minf(0.6, float(a["mana"]) + float(b["mana"])), "dmg": float(a["dmg"]) + float(b["dmg"])}
+
+
+# --- Horses -----------------------------------------------------------------------------------
+# A horse bought at the Stables (see Horses, Economy) is ridden out in the wilds and left in
+# towns, villages, dungeons and fights. It's kept at the hero's house if they have one (waiting
+# beside it while the hero is about, and groomed on each visit home), else at the Stables.
+
+const SADDLE := 12.0  # how far a rider's feet would be lifted: the hips come to the saddle
+const HIP_ABOVE_FEET := 30.0  # on the character sheets, hips are this far above the feet
+var _rider_clip: Node2D
+var horse: Dictionary = {}
+var _mount: HorseMount
+var _home_horse: Animal
+var _last_groom := -1.0e9
+var _sat := false
+
+
+func is_mounted() -> bool:
+	if horse.is_empty() or _world == null or is_ghost or in_dungeon() or horse_where() != "hero":
+		return false
+	if int(plan.get("act", -1)) == Brain.Act.FIGHT:
+		return false
+	return not _world.generator.is_safe(cell)  # on foot in town and peaceful places
+
+
+## Where the horse is: "hero" (with them), "stables" (at the town Stables) or "home".
+func horse_where() -> String:
+	return String(horse.get("where", "hero"))
+
+
+func horse_kept_at() -> String:
+	return "home" if house != null else "stables"
+
+
+func _update_mount() -> void:
+	var riding := is_mounted()
+	if horse.is_empty():
+		riding = false
+	elif _mount == null:
+		_mount = HorseMount.new()
+		add_child(_mount)
+		move_child(_mount, _sprite.get_index())  # under the rider
+		# The rider's sprite goes inside a clip that shows only what's above the hips: the
+		# legs are drawn by the horse, astride it.
+		_rider_clip = RiderClip.new()
+		_rider_clip.hip = HIP_ABOVE_FEET
+		_rider_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+		add_child(_rider_clip)
+		move_child(_rider_clip, _mount.get_index() + 1)
+	if _mount != null:
+		_mount.visible = riding
+		_mount.coat = Color(String(horse.get("coat", "6a4026")))
+		_mount.facing = _facing
+		_mount.moving = state == State.WALKING
+		_mount.saddle = SADDLE
+		_mount.hip = HIP_ABOVE_FEET
+	if riding == _sat:
+		return
+	_sat = riding
+	var at := _sprite.get_index() if not riding else 0
+	if riding:
+		_sprite.reparent(_rider_clip, false)
+		_rider_clip.position = Vector2(0, -SADDLE)
+	else:
+		_sprite.reparent(self, false)
+		move_child(_sprite, mini(at, get_child_count() - 1) if _rider_clip == null else _rider_clip.get_index())
+	_rider_clip.visible = riding
+
+
+## Shows only the part of its children above the rider's hips (Hero.HIP_ABOVE_FEET).
+class RiderClip extends Node2D:
+	var hip := 30.0
+
+	func _draw() -> void:
+		draw_rect(Rect2(-80, -240, 160, 240 - hip), Color.WHITE)
+
+
+## The horse waiting beside the house while the hero is on foot nearby.
+func _tend_home_horse() -> void:
+	if horse.is_empty() or house == null or _world == null:
+		if _home_horse != null:
+			_home_horse.visible = false
+		return
+	if _home_horse == null or not is_instance_valid(_home_horse):
+		_home_horse = Animal.new()
+		_world.add_child(_home_horse)
+		var r: Rect2i = house.rect
+		_home_horse.setup(_world, "horse", Rect2i(Vector2i(r.end.x + 1, r.position.y), Vector2i(2, 3)), hash(horse["name"]))
+		_home_horse._coat = Color(String(horse.get("coat", "6a4026")))
+	_home_horse.visible = horse_where() == "home"
+
+
+## Brushing and feeding the horse at home: it pleases them both, and the bond grows.
+func _groom_horse() -> String:
+	if horse.is_empty() or house == null:
+		return ""
+	var g: Dictionary = Horses.data()["groom"]
+	if clock - _last_groom < float(g["cooldown_seconds"]):
+		return ""
+	_last_groom = clock
+	horse["bond"] = minf(1.0, float(horse.get("bond", 0.0)) + float(g["bond"]))
+	life.fill("comfort", float(g["comfort"]))
+	life.fill("fun", float(g["fun"]))
+	return "groomed %s" % horse["name"]
+
+
+## Buys a horse at the Stables (Economy.do_stop).
+func buy_horse(breed_id: String) -> void:
+	horse = Horses.make(breed_id, _rng)
+	stats["horses_bought"] = int(stats.get("horses_bought", 0)) + 1
+	say("life", {"text": "%s bought %s, and can't stop grinning." % [hero_name, Horses.describe(horse)]})
+	_stats_updated()
+
+
+const NO_STOP := Vector2i(-99999, -99999)
+
+
+## The Stables door if the horse has to be left there (riding toward town) or fetched from
+## there (leaving town for the wilds) on the way to `dest`; NO_STOP otherwise.
+func _stable_stop(dest: Vector2i) -> Vector2i:
+	if horse.is_empty() or is_ghost or _world == null:
+		return NO_STOP
+	var town := _world.generator.town
+	var st := town.building_named("stables")
+	if st.is_empty():
+		return NO_STOP
+	var goal: Vector2i = plan.get("dest", dest)
+	var going_in := town.contains(goal) and not town.contains(cell)
+	var going_out := not town.contains(goal) and not Dungeons.is_dungeon(goal)
+	if horse_where() == "hero" and going_in:
+		return st["door_front"]
+	if horse_where() == "stables" and going_out and (town.contains(cell) or Vector2(cell - (st["door_front"] as Vector2i)).length() < 30.0):
+		return st["door_front"]
+	return NO_STOP
+
+
+## At the Stables: leave the horse (heading into town) or take it (heading out).
+func _at_stables() -> void:
+	if horse_where() == "hero":
+		horse["where"] = "stables"
+		say("life", {"text": "%s left %s at the Stables and walked into town." % [hero_name, horse["name"]]})
+	elif horse_where() == "stables":
+		horse["where"] = "hero"
+		say("life", {"text": "%s fetched %s from the Stables." % [hero_name, horse["name"]]})
+	_stats_updated()
+
+
+## Keeps track of the horse as the hero moves: led to the Stables if the hero ends up in town
+## with it some other way (a teleport, say), left at home on arriving there, taken along when
+## setting out from home.
+func _tend_horse_place() -> void:
+	if horse.is_empty() or _world == null or is_ghost:
+		return
+	var town := _world.generator.town
+	if horse_where() == "hero" and town.contains(cell):
+		horse["where"] = "stables"
+	elif horse_where() == "home" and house != null and Vector2(cell - house.center()).length() <= 4.0 \
+			and int(plan.get("act", -1)) != Brain.Act.HOME and not town.contains(plan.get("dest", cell)):
+		horse["where"] = "hero"  # off on its back from the front door
+	elif horse_where() == "hero" and house != null and int(plan.get("act", -1)) == Brain.Act.HOME \
+			and Vector2(cell - house.center()).length() <= 4.0:
+		horse["where"] = "home"
+
+
+## The hero has died: a horse with them may have died too.
+func _horse_falls() -> void:
+	if horse.is_empty() or horse_where() != "hero":
+		return
+	if _rng.randf() < float(Horses.data().get("die_with_hero", 0.5)):
+		say("life", {"text": "%s fell beside %s. Another horse will cost dearly." % [horse["name"], hero_name]})
+		horse = {}
+		stats["horses_lost"] = int(stats.get("horses_lost", 0)) + 1

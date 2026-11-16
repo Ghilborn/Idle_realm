@@ -111,6 +111,7 @@ func _initialize() -> void:
 	_run("Meadows and Deserts: where they lie, how they look, what lives there", _test_meadows_and_deserts)
 	_run("a beginner dungeon near town; tougher monsters everywhere else", _test_beginner_dungeon)
 	_run("bows use arrows, fletched from wood or bought from the Bowyer", _test_bows_and_arrows)
+	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
 
 	print("")
 	if _failures == 0:
@@ -3970,4 +3971,65 @@ func _test_bows_and_arrows() -> void:
 	_check(int(Economy.for_sale(hero).get("arrows", 0)) == 0, "arrows aren't sold")
 	# Archers keep their distance like casters.
 
+	world.free()
+
+
+func _test_horses() -> void:
+	var cw := _combat_world(1313, Vector2i(150, 150), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var town := world.generator.town
+	_check(not town.building_named("stables").is_empty(), "the town has Stables to buy horses at")
+	# Buying: not while poor; when there's money, at the Stables.
+	hero.gold = 0
+	hero.bank_gold = 0
+	_check(not Economy.wants_horse(hero), "no horse on an empty purse")
+	hero.gold = 5000
+	_check(Economy.wants_horse(hero) and Economy.plan_stops(hero).has("stables"), "with gold to spare, the hero goes to the Stables")
+	Economy.do_stop(hero, "stables")
+	_check(not hero.horse.is_empty() and hero.gold < 5000, "bought %s" % Horses.describe(hero.horse))
+	_check(not Economy.wants_horse(hero), "one horse is enough")
+	# Riding: faster out in the wilds; on foot in town, in dungeons and in fights.
+	var wild := hero.cell
+	_check(not world.generator.is_safe(wild) and hero.is_mounted(), "the hero rides out in the wilds")
+	_check(hero._speed_scale() > 1.3, "riding is faster (x%.2f)" % hero._speed_scale())
+	hero.plan = {"act": Brain.Act.FIGHT}
+	_check(not hero.is_mounted(), "and dismounts to fight")
+	hero.plan = {}
+	hero.teleport(town.spawn_cell)
+	_check(not hero.is_mounted(), "on foot in town")
+	_check(hero.horse_kept_at() == "stables", "with no house, the horse is stabled in town")
+	# Grooming at home (needs a house): bond and cheer.
+	hero.horse["bond"] = 0.0
+	var no_house := hero._groom_horse()
+	_check(no_house == "", "no grooming without a home to keep it at")
+	# Saved and loaded.
+	var d := SaveGame._capture_hero(hero)
+	_check(String((d.get("horse", {}) as Dictionary).get("name", "")) == String(hero.horse["name"]), "the horse is saved")
+	# Where the horse is: left at the Stables on the way into town, fetched on the way out.
+	_check(int(Horses.cheapest_price()) >= 1000, "horses are a pricey purchase (from %dg)" % Horses.cheapest_price())
+	var st: Vector2i = town.building_named("stables")["door_front"]
+	hero.horse["where"] = "hero"
+	hero.teleport(wild)
+	hero.plan = {"act": Brain.Act.TRADE, "dest": town.spawn_cell}
+	_check(hero._stable_stop(town.spawn_cell) == st, "riding into town, the hero stops at the Stables first")
+	hero._at_stables()
+	_check(hero.horse_where() == "stables" and not hero.is_mounted(), "the horse is left at the Stables")
+	hero.teleport(town.spawn_cell)
+	hero.plan = {"act": Brain.Act.EXPLORE, "dest": wild}
+	_check(hero._stable_stop(wild) == st, "heading out, the hero fetches the horse")
+	hero._at_stables()
+	_check(hero.horse_where() == "hero", "and rides off with it")
+	# A teleport into town leaves it at the Stables too.
+	hero.teleport(town.spawn_cell)
+	hero._tend_horse_place()
+	_check(hero.horse_where() == "stables", "a hero arriving in town some other way still stables the horse")
+	# Dying with the horse may cost it.
+	var lost := 0
+	for i in 40:
+		hero.horse = Horses.make("pony", hero.rng())
+		hero._horse_falls()
+		if hero.horse.is_empty():
+			lost += 1
+	_check(lost > 5 and lost < 35, "a horse with a fallen hero dies about half the time (%d of 40)" % lost)
 	world.free()

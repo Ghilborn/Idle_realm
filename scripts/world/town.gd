@@ -475,6 +475,9 @@ func building_named(id: String) -> Dictionary:
 	for b in buildings:
 		if b["id"] == id:
 			return b
+	for b in outbuildings:  # the Stables outside the gate
+		if b["id"] == id:
+			return b
 	return {}
 
 

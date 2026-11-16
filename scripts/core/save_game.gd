@@ -93,6 +93,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"bank": h.bank.items.duplicate(),
 		"equipment": h.equipment.duplicate(),
 		"glow_known": h.glow_known,
+		"horse": h.horse.duplicate(),
 		"glow_left": h.glow_left,
 		"priorities": h.priorities.duplicate(),
 		"directions": h.direction_priorities.duplicate(),
@@ -177,6 +178,7 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.equipment = (d.get("equipment", h.equipment) as Dictionary).duplicate()
 	h.ensure_torch()  # (saves from before torches)
 	h.glow_known = bool(d.get("glow_known", false))
+	h.horse = (d.get("horse", {}) as Dictionary).duplicate()
 	h.glow_left = float(d.get("glow_left", 0.0))
 	h.priorities.merge(d.get("priorities", {}), true)
 	h.direction_priorities.merge(d.get("directions", {}), true)

@@ -134,6 +134,11 @@ func facing_name() -> String:
 	return HeroSprites.DIR_NAMES[_facing]
 
 
+## The animation for walking ("run"; a rider sits still: "stance").
+func _walk_anim() -> String:
+	return "run"
+
+
 ## A multiplier on walking speed right now (subclasses slow down for their own reasons).
 func _speed_scale() -> float:
 	return 1.0
@@ -175,7 +180,7 @@ func _animate() -> void:
 		return
 	var kind := "stance"
 	if state == State.WALKING:
-		kind = "run"
+		kind = _walk_anim()
 	elif state == State.WORKING and _sprite.sprite_frames.has_animation("%s_s" % _work_anim):
 		kind = _work_anim
 	var anim := "%s_%s" % [kind, HeroSprites.DIR_NAMES[_facing]]

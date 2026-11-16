@@ -911,6 +911,12 @@ func _item_facts(hero: Hero, id: String, worn: bool) -> Array[String]:
 func show_home(hero: Hero) -> void:
 	_clear(_home_box)
 	_show_stall(hero)
+	if not hero.horse.is_empty():
+		var hl := _label("Horse: %s (bond %d%%, x%.2f pace): %s" % [Horses.describe(hero.horse), roundi(float(hero.horse.get("bond", 0.0)) * 100.0), Horses.speed(hero.horse),
+			{"hero": "with your hero", "stables": "at the town Stables", "home": "at home"}.get(hero.horse_where(), "?")], 18)
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.modulate = Color("e8d9a8")
+		_home_box.add_child(hl)
 	var h := hero.house
 	if h == null:
 		_home_box.add_child(_label("No house yet", 28))

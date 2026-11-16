@@ -318,6 +318,7 @@ func step(delta: float) -> void:
 	_regen(delta)
 	_regen_mana(delta)
 	_tend_gear(delta)
+	_rest_bubble(delta)
 	_update_mount()
 	if _guard_left > 0.0:
 		_guard_left -= delta
@@ -1889,11 +1890,13 @@ func _spell_for(target: Monster) -> String:
 	# A spellbook makes spells cheaper (so more of them are affordable) and harder-hitting.
 	var id := Spells.choose(magery, intel, mana() / maxf(0.1, 1.0 - float(book["mana"])), target.hp, maxi(0, extra))
 	if id == "":
-		return ""
+		# Every spell would overkill (the foe is nearly dead): a caster finishes it with the
+		# cheapest spell anyway, rather than putting the book down to wrestle.
+		return Spells.cheapest(magery, mana() / maxf(0.1, 1.0 - float(book["mana"]))) if is_caster() else ""
 	var wd: Array = weapon_def().get("damage", [1, 4])
 	var weapon_avg := (float(wd[0]) + float(wd[1])) / 2.0
 	var total := Spells.average_damage(id, magery, intel) * (1.0 + float(book["dmg"])) * float(mini(Spells.targets(id), 1 + maxi(0, extra)))
-	return id if total >= weapon_avg * 0.8 else ""
+	return id if total >= weapon_avg * 0.8 or is_caster() else ""
 
 
 ## Starts a cast: the words are spoken aloud (the cast takes longer for low Arcane Lore) and the spell goes off when they are done.
@@ -2943,3 +2946,19 @@ func _weapon_procs(target: Monster, dmg: int) -> void:
 				for m in _foes_near(target.cell, float(p.get("radius", 2.0))):
 					if m.is_alive():
 						m.slow(float(p.get("pct", 0.4)), float(p.get("seconds", 3.0)))
+
+
+var _rest_say_left := 0.0
+
+
+## "*resting*" over the hero's head while resting (at home, or anywhere), so it's plain at a
+## glance that they're taking a break, not stuck.
+func _rest_bubble(delta: float) -> void:
+	var act := int(plan.get("act", -1))
+	if state != State.WORKING or not (act == Brain.Act.HOME or act == Brain.Act.REST):
+		_rest_say_left = 0.0
+		return
+	_rest_say_left -= delta
+	if _rest_say_left <= 0.0:
+		_rest_say_left = 4.0
+		Speech.say(self, "*resting*", Color(0.86, 0.88, 1.0), 3.8)

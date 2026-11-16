@@ -112,6 +112,7 @@ func _initialize() -> void:
 	_run("a beginner dungeon near town; tougher monsters everywhere else", _test_beginner_dungeon)
 	_run("bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance", _test_bows_and_arrows)
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
+	_run("walk-in houses, upper floors by the stairs, *resting*, finishing spells", _test_interiors_upstairs_finishers)
 
 	print("")
 	if _failures == 0:
@@ -1806,8 +1807,8 @@ func _test_housing_build() -> void:
 		return
 	var h := hero.house
 	_check(h.tier() == 1 and h.kind_name() == "Cottage", "wrong house")
-	_check(h.rect.size == Vector2i(4, 4), "cottage size")
-	_check(gen.tile_at(h.center()) == WorldGenerator.Tile.BUILDING and not world.is_walkable(h.center()), "house doesn't block")
+	_check(h.rect.size == Vector2i(5, 5), "cottage size")
+	_check(gen.tile_at(h.rect.position) == WorldGenerator.Tile.BUILDING and not world.is_walkable(h.rect.position) and world.is_walkable(h.center()) and world.is_walkable(h.door()), "the walls block; the floor and doorway are open")
 	_check(world.is_walkable(h.door_front()), "door front blocked")
 	var margin_trees := 0
 	var outer := h.rect.grow(2)
@@ -2037,7 +2038,7 @@ func _test_save_and_load() -> void:
 	_check(hero2.house != null and hero2.house.deed_id == "deed_cottage" and hero2.house.rect == plot, "house")
 	if hero2.house != null:
 		_check(int(hero2.house.storage.items.get("iron_ore", 0)) == 11 and hero2.house.furniture_count("bed") == 1, "house contents")
-		_check(g2.tile_at(hero2.house.center()) == WorldGenerator.Tile.BUILDING and g2.is_safe(hero2.house.door_front()), "house in the world")
+		_check(g2.tile_at(hero2.house.rect.position) == WorldGenerator.Tile.BUILDING and g2.tile_at(hero2.house.center()) == WorldGenerator.Tile.FLOOR and g2.is_safe(hero2.house.door_front()), "house in the world, walls and floor")
 		_check(hero2.house.node != null, "house drawn")
 	_check(world2.exploration.explored_count == world.exploration.explored_count, "explored count")
 	_check(world2.exploration.is_explored(hero.cell + Vector2i(30, 0)), "explored cells")
@@ -3402,7 +3403,7 @@ func _test_life() -> void:
 		h.add_furniture("rug")
 		h.add_furniture("flowerbed")
 		Housing._new_piece(hero, Housing.furniture("flowerbed"))
-		_check(h.comfort() > bare and h.props.size() == 1, "decorations make the house homelier, and garden pieces stand outside (%d props)" % h.props.size())
+		_check(h.comfort() > bare and h.props.size() == 2, "decorations make the house homelier: the rug inside, the flower bed outside (%d props)" % h.props.size())
 		life._check_wants()
 		_check(not life.wants_piece("rug"), "the rug wish came true")
 		_check(not Housing.wish_piece(hero).is_empty(), "there is always something more to wish for the house")
@@ -4085,4 +4086,42 @@ func _test_horses() -> void:
 		if hero.horse.is_empty():
 			lost += 1
 	_check(lost > 5 and lost < 35, "a horse with a fallen hero dies about half the time (%d of 40)" % lost)
+	world.free()
+
+
+func _test_interiors_upstairs_finishers() -> void:
+	var cw := _combat_world(1414, Vector2i(150, 150), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	# A two-storey house: stairs inside, a bedroom upstairs where the hero rests.
+	hero.bag.add("deed_villa")
+	var plot := Housing.find_plot(hero, Housing.size_of("deed_villa"))
+	_check(plot.has_area(), "a plot for a villa")
+	if plot.has_area():
+		var h := Housing.place(hero, "deed_villa", plot)
+		h.add_furniture("bed")
+		Housing.sync_props(hero)
+		var up := h.rest_spot()
+		_check(Upstairs.is_upstairs(up) and world.generator.is_walkable(up), "the villa's bedroom is upstairs, and walkable")
+		var via := world.generator.next_portal(h.door_front(), up)
+		_check(not via.is_empty() and h.interior().has_point(via["portal"]), "the way up is by the stairs inside")
+		var down := world.generator.next_portal(up, h.door_front())
+		_check(not down.is_empty() and not Upstairs.is_upstairs(down["arrive"]), "and back down the same way")
+		_check(world.generator.is_safe(up) and world.generator.danger_at(up) == 0, "no danger upstairs")
+		# Resting shows *resting* over the hero's head.
+		hero.teleport(up)
+		hero.plan = {"act": Brain.Act.HOME, "dest": up}
+		hero.state = Walker.State.WORKING
+		hero._rest_say_left = 0.0
+		hero._rest_bubble(0.1)
+		_check(hero._rest_say_left > 0.0, "resting says *resting*")
+	# A mage finishes a nearly-dead foe with a spell rather than its fists.
+	Archetypes.apply(hero, Archetypes.get_def("mage"))
+	hero._mana = hero.max_mana()
+	var m := Monster.new()
+	world.add_child(m)
+	m.setup(world, "goblin", hero.cell + Vector2i(2, 0), hero, 3)
+	m.hp = 1.0
+	_check(Spells.choose(hero.skills.value("magery"), float(hero.stat("int")), hero.mana(), 1.0) == "", "(any spell overkills a 1-hp foe)")
+	_check(hero._spell_for(m) != "", "a mage still casts to finish it off: %s" % hero._spell_for(m))
 	world.free()

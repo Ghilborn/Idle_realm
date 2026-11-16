@@ -100,3 +100,17 @@ static func cast_seconds(id: String, arcane_lore: float) -> float:
 ## The Glow spell: a green light beside the caster (learned from a Spell Scroll: Glow).
 static func glow_def() -> Dictionary:
 	return data()["glow"]
+
+
+## The cheapest spell the hero has the Magery and mana for ("" if none): a caster's way to
+## finish off a foe that any spell would overkill.
+static func cheapest(magery: float, mana: float) -> String:
+	var best := ""
+	var best_cost := INF
+	for s: Dictionary in defs():
+		var id := String(s["id"])
+		var c := mana_cost(id, magery)
+		if is_unlocked(id, magery) and c <= mana and c < best_cost:
+			best_cost = c
+			best = id
+	return best

@@ -343,10 +343,10 @@ func _build(rect: Rect2i, door: Vector2i, front: Vector2i, side: String, spec: D
 	buildings.append(b)
 	if String(b["id"]) == "tavern":
 		_furnish_tavern(b)
-	if int(b["stories"]) >= 2 and interior.get_area() >= 4:
-		_add_prop(Upstairs.stairs(b, 0), "stairs", false)  # up to the next floor
 	else:
 		_furnish(b)
+	if int(b["stories"]) >= 2 and interior.get_area() >= 4:
+		_add_prop(Upstairs.stairs(b, 0), "stairs", false)  # up to the next floor
 	return b
 
 

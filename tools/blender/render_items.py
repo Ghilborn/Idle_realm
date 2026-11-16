@@ -312,6 +312,32 @@ def build_misc(item):
         seal = C.ico(0.09, (0.02, -0.18, 0.05), 2)
         return [C.assign(roll, mat("parch", [(0.0, "#a08a5a"), (1.0, "#e8d8a8")], scale=8.0)),
                 C.assign(ribbon, C.flat_material("ribbon", "#8a1a1a", 0.6)), C.assign(seal, C.flat_material("seal", "#a01818", 0.3))]
+    if item == "quest_keepsake":
+        gold = mat("locket", GOLDM, scale=10.0, rough=0.25, spec=1.0)
+        body = C.ico(0.42, (0, 0, 0), 3)
+        body.scale = (1.0, 0.34, 1.25)
+        ring = C.cylinder(0.12, 0.05, (0, 0, 0.62), rotation=(math.radians(90), 0, 0), verts=20)
+        gem = C.ico(0.1, (0, -0.16, 0.0), 2)
+        return [C.assign(body, gold), C.assign(ring, gold), C.assign(gem, C.flat_material("lgem", "#b01830", 0.2))]
+    if item == "quest_package":
+        paper = mat("parcel", [(0.0, "#6a4a2a"), (1.0, "#b08a5a")], scale=9.0)
+        ribbon = C.flat_material("pribbon", "#a01820", 0.5)
+        parts = [C.assign(box((0.95, 0.7, 0.55), (0, 0, 0)), paper)]
+        parts.append(C.assign(box((0.1, 0.72, 0.57), (0, 0, 0)), ribbon))
+        parts.append(C.assign(box((0.97, 0.1, 0.57), (0, 0, 0)), ribbon))
+        parts.append(C.assign(C.ico(0.12, (0, -0.02, 0.32), 2), ribbon))
+        return parts
+    if item == "quest_remains":
+        bone = mat("bone", [(0.0, "#8a806a"), (1.0, "#e8dfc8")], scale=14.0)
+        dark = C.flat_material("sock", "#17130f", 0.9)
+        skull = C.ico(0.42, (0, 0, 0.12), 3)
+        skull.scale = (1.0, 0.95, 1.05)
+        jaw = box((0.42, 0.34, 0.16), (0, -0.04, -0.34))
+        parts = [C.assign(skull, bone), C.assign(jaw, bone)]
+        parts.append(C.assign(C.ico(0.11, (-0.17, -0.36, 0.16), 2), dark))
+        parts.append(C.assign(C.ico(0.11, (0.17, -0.36, 0.16), 2), dark))
+        parts.append(C.assign(box((0.07, 0.05, 0.1), (0, -0.4, -0.04)), dark))
+        return parts
     if item == "gold":
         parts = []
         coin = mat("coin", GOLDM, scale=10.0, rough=0.2, spec=1.0)
@@ -419,7 +445,7 @@ def items():
         out.append((b, lambda b=b: build_armor(b)))
     for b in ("gloves", "cap", "boots", "cloak", "sash", "ring", "necklace", "bracelet"):
         out.append((b, lambda b=b: build_accessory(b)))
-    for m in ("bandage", "cloth", "leather", "deed", "gold"):
+    for m in ("bandage", "cloth", "leather", "deed", "gold", "quest_keepsake", "quest_package", "quest_remains"):
         out.append((m, lambda m=m: build_misc(m)))
     for n in FISH:
         out.append((n, lambda n=n: build_fish(n)))

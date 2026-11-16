@@ -9,7 +9,7 @@
 	],
 	"limits": { "offered": 6, "active": 5, "history": 12, "offer_cooldown_seconds": 1500, "npc_offer_chance": 0.55, "overhear_chance": 0.3, "encounter_chance": 0.04, "find_chance": 0.025 },
 	"rewards": {
-		"base_gold": { "kill": 4, "gather": 3, "craft": 14, "fish": 60, "deliver": 70, "return": 90, "recover": 180, "clear": 260, "slay": 700 },
+		"base_gold": { "kill": 4, "gather": 3, "craft": 14, "fish": 60, "deliver": 70, "return": 90, "find": 85, "recover": 180, "clear": 260, "slay": 700 },
 		"magic_items": { "common": 1, "uncommon": 1, "rare": 1, "epic": 1, "legendary": 2 },
 		"gold_multiplier": 1.6
 	},
@@ -19,6 +19,7 @@
 		"craft": { "rarities": [0, 1, 2], "weight": 3 },
 		"fish": { "rarities": [1, 2, 3, 4], "weight": 2 },
 		"deliver": { "rarities": [0, 1], "weight": 3 },
+		"find": { "rarities": [0, 1, 2], "weight": 4 },
 		"return": { "rarities": [1, 2], "weight": 0 },
 		"recover": { "rarities": [2, 3], "weight": 2 },
 		"clear": { "rarities": [2, 3], "weight": 2 },
@@ -95,6 +96,11 @@
 			"{giver} can't leave {town} and needs {thing} carried to {dest}.",
 			"{thing} was promised to someone in {dest}, and {giver} is already late."
 		],
+		"find": [
+			"{giver} lost {thing} somewhere near {place}.",
+			"{thing} went missing near {place}, and {giver} is heartsick over it.",
+			"{giver} swears {thing} must still be lying out near {place}."
+		],
 		"return": [
 			"You found {thing}, with a name scratched on it that belongs in {dest}.",
 			"{thing} lay forgotten by the road, and someone in {dest} will be missing it.",
@@ -123,6 +129,7 @@
 		"fish": ["Catch a {item} and bring it to {giver}.", "A {item} is all {giver} asks, and {giver} pays for it dearly."],
 		"deliver": ["Carry it to {dest}, quickly and unopened.", "Take it to {dest} and hand it over in person."],
 		"return": ["Take it to {dest} and see it returned.", "Carry it to {dest} and find its owner."],
+		"find": ["Search {place} and bring it back to {giver}.", "Look for it there; {giver} will pay well."],
 		"recover": ["Find the remains at {place} and bring them home to {giver}.", "Recover what is left of {adventurer} and return it to {giver}."],
 		"clear": ["Drive them out of {fort}; every last one.", "Clear {fort} of them, and the bounty is yours."],
 		"slay": ["Slay it, and {town} will sing your name.", "End it, and the reward is yours alone."]

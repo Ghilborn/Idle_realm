@@ -12,9 +12,9 @@ extends RefCounted
 
 const NONE := Vector2i(99999, 99999)
 const SOURCES := {
-	"npc": ["kill", "gather", "craft", "fish", "deliver", "recover", "clear"],
+	"npc": ["kill", "gather", "craft", "fish", "deliver", "find", "recover", "clear"],
 	"overheard": ["clear", "recover", "slay", "kill", "fish", "deliver"],
-	"encounter": ["deliver", "kill", "gather", "recover"],
+	"encounter": ["deliver", "find", "kill", "gather", "recover"],
 	"found": ["clear", "kill"],
 }
 const KILL_KINDS := [["cutpurse", "brigand", "goblin"], ["hill_raider", "goblin_shaman", "bog_ghoul", "skeleton"]]
@@ -249,7 +249,20 @@ static func _build(hero: Hero, kind: String, rarity: int, source: String, rng: R
 			q["item"] = "quest_keepsake"
 			slots["dest"] = dname
 			slots["thing"] = String(ctx.get("thing", _pick(things["keepsakes"], rng)))
+			q["thing"] = String(slots["thing"])
 			title = "A lost %s" % String(slots["thing"])
+		"find":
+			var site := _random_site(hero, rng, 50.0, 200.0)
+			if site == NONE:
+				return {}
+			q["site"] = site
+			q["stage"] = "go"
+			q["item"] = "quest_keepsake"
+			q["thing"] = String(_pick(things["keepsakes"], rng))
+			q["place"] = describe_site(hero, site)
+			slots["place"] = q["place"]
+			slots["thing"] = "the " + String(q["thing"])
+			title = "Lost: %s" % String(q["thing"])
 		"recover":
 			var site := _random_site(hero, rng, 70.0, 260.0)
 			if site == NONE:
@@ -404,9 +417,17 @@ static func on_kill(hero: Hero, m: Monster) -> void:
 			log.changed.emit()
 
 
-## Called whenever the hero enters a cell: arriving at a site or at the place to hand in.
+## Called whenever the hero enters a cell: arriving at a site starts the action there (searching,
+## handing something over), and arriving where a quest is handed in starts that.
 static func on_cell(hero: Hero, cell: Vector2i) -> void:
+	var acting_now := int(hero.plan.get("act", -1)) == Brain.Act.QUEST_WORK
 	for q in hero.quests.active():
+		if bool(q.get("acting", false)):
+			if acting_now:
+				continue
+			q["acting"] = false  # interrupted (a fight, a flight...): try again when back
+		if acting_now:
+			return
 		var stage := String(q["stage"])
 		var site: Vector2i = q["site"]
 		if stage == "go" and site != NONE:
@@ -416,16 +437,52 @@ static func on_cell(hero: Hero, cell: Vector2i) -> void:
 			if d <= 5.0:
 				match String(q["kind"]):
 					"deliver":
-						complete(hero, q)
+						_begin_action(hero, q, "hand_over", 3.0, "Handing over the package…", "stance")
 					"recover":
-						hero.bag.add("quest_remains")
-						q["stage"] = "return"
-						hero.say("quest", {"text": "%s: found what was left of %s. Time to take it home." % [q["title"], q["title"].trim_prefix("Remains of ")]})
-						hero.quests.changed.emit()
+						_begin_action(hero, q, "search", 8.0, "Searching for the remains…", "cast")
+					"find":
+						_begin_action(hero, q, "search", 8.0, "Searching for the %s…" % String(q.get("thing", "lost item")), "cast")
 		elif stage == "return":
 			var home: Vector2i = q["turn_in"]
-			if Vector2(cell - home).length() <= 6.0:
-				_hand_in(hero, q)
+			if Vector2(cell - home).length() <= 6.0 and _can_hand_in(hero, q):
+				_begin_action(hero, q, "hand_in", 2.5, "Handing in the quest…", "stance")
+
+
+## Does the hero have what the quest needs handed over (counted quests need the goods)?
+static func _can_hand_in(hero: Hero, q: Dictionary) -> bool:
+	match String(q["kind"]):
+		"gather", "craft", "fish":
+			return count_carried(hero, q) >= int(q["need"])
+	return true
+
+
+## The hero stops and gets on with it for a few seconds (see Hero.begin_quest_action).
+static func _begin_action(hero: Hero, q: Dictionary, action: String, seconds: float, text: String, anim: String) -> void:
+	q["acting"] = true
+	q["action"] = action
+	hero.begin_quest_action(String(q["id"]), text, seconds, anim)
+
+
+## The action is over: a search turns something up (with the flourish), a hand-over completes.
+static func finish_action(hero: Hero, id: String) -> void:
+	var q := hero.quests.get_quest(id)
+	if q.is_empty():
+		return
+	q["acting"] = false
+	match String(q.get("action", "")):
+		"search":
+			var item := String(q["item"])
+			hero.bag.add(item)
+			q["stage"] = "return"
+			var what := "the %s" % String(q["thing"]) if q.has("thing") else "the remains"
+			hero.say("quest", {"text": "%s: found %s! Time to take it home." % [q["title"], what]})
+			FoundFlourish.spawn(hero, Vector2.ZERO, item, rarity_color(int(q["rarity"])).lightened(0.2),
+				("Found: %s" % q["thing"]) if q.has("thing") else "Found the remains")
+			hero.quests.changed.emit()
+		"hand_over":
+			complete(hero, q)
+		"hand_in":
+			_hand_in(hero, q)
 
 
 static func _hand_in(hero: Hero, q: Dictionary) -> void:
@@ -602,6 +659,7 @@ static func tick(hero: Hero) -> void:
 		if not q.is_empty():
 			q["source_line"] = "Found by the road"
 			hero.bag.add("quest_keepsake")
+			FoundFlourish.spawn(hero, Vector2.ZERO, "quest_keepsake", Color("ffd34a"), "Found: %s" % thing)
 			_offer(hero, q, "A %s lies in the road." % thing)
 
 

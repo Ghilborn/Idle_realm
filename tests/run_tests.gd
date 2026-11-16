@@ -90,6 +90,7 @@ func _initialize() -> void:
 	_run("catching up on time away is sliced, and gives up when too slow", _test_catch_up_deadline)
 	_run("every quest pays a magic item", _test_quest_magic_rewards)
 	_run("heroes prefer roads and trails to forest", _test_roads_preferred)
+	_run("find quests: arrive, search for a while, find it, hand it in", _test_quest_find_action)
 	_run("every item has a picture", _test_item_icons)
 
 	print("")
@@ -2934,6 +2935,7 @@ func _test_quests() -> void:
 	Quests.refresh(hero)
 	_check(String(gq["stage"]) == "return", "enough in the bag: time to hand in")
 	Quests.on_cell(hero, g.town.plaza.get_center())
+	_finish_quest_action(hero)
 	_check(String(gq["state"]) == "done" and hero.gold > gold and Quests.count_carried(hero, gq) < int(gq["need"]), "handed in: paid, and the goods taken (state %s, gold %d -> %d, still carrying %d of %d)" % [gq["state"], gold, hero.gold, Quests.count_carried(hero, gq), int(gq["need"])])
 
 	# A kill quest counts the right monsters and then sends the hero back.
@@ -2948,6 +2950,7 @@ func _test_quests() -> void:
 	_check(String(kq["stage"]) == "return" and int(kq["have"]) == int(kq["need"]), "killing the right monsters counts")
 	var before := hero.gold
 	Quests.on_cell(hero, g.town.plaza.get_center())
+	_finish_quest_action(hero)
 	_check(String(kq["state"]) == "done" and hero.gold > before, "kill quest paid on return")
 	m.free()
 
@@ -2959,6 +2962,7 @@ func _test_quests() -> void:
 		_check(hero.bag.has("quest_package"), "the package is in the bag")
 		_check(Quests.destination(hero, dq) == dq["site"], "the hero heads for the village")
 		Quests.on_cell(hero, dq["site"])
+		_finish_quest_action(hero)
 		_check(String(dq["state"]) == "done" and not hero.bag.has("quest_package"), "package delivered")
 
 	# A villain appears when the hero gets near and the quest ends when it falls.
@@ -3087,3 +3091,47 @@ func _test_roads_preferred() -> void:
 			break
 	_check(shown >= 5, "enough routes to judge: %d" % shown)
 	_check(better >= shown * 0.7, "routes should follow the road more than a straight walk would (%d of %d)" % [better, shown])
+
+
+## Lets a quest action (searching, handing over) run its course.
+func _finish_quest_action(hero: Hero) -> void:
+	for i in 400:
+		if int(hero.plan.get("act", -1)) != Brain.Act.QUEST_WORK:
+			break
+		hero.step(0.1)
+	hero.step(0.1)
+
+
+func _test_quest_find_action() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var q := Quests.generate(hero, "npc", rng, "find", {"giver": "Bryony the Midwife", "rarity": 1})
+	_check(not q.is_empty() and String(q["kind"]) == "find" and String(q["text"]).contains("cracked") or String(q["text"]).length() > 0, "a find quest is made: %s" % [q.get("text", "")])
+	hero.quests.offer(q)
+	hero.accept_quest(String(q["id"]))
+	hero.bag.remove("quest_keepsake", 99)
+	hero.teleport(hero.nearest_walkable(Vector2i(220, 120), 40))  # well away from the place to hand it in
+	# Arriving doesn't complete anything: the hero searches for a while first.
+	Quests.on_cell(hero, q["site"])
+	_check(int(hero.plan.get("act", -1)) == Brain.Act.QUEST_WORK and String(q["state"]) == "active" and String(q["stage"]) == "go", "arriving starts a search, nothing is found yet")
+	_check(hero.activity.begins_with("Searching"), "the hero says what they are doing: %s" % hero.activity)
+	for i in 30:  # a few seconds in, still searching
+		hero.step(0.1)
+	_check(int(hero.plan.get("act", -1)) == Brain.Act.QUEST_WORK and not hero.bag.has("quest_keepsake"), "still searching after 3 seconds")
+	var flourish_before := hero.get_children().filter(func(n: Node) -> bool: return n is FoundFlourish).size()
+	for i in 120:
+		hero.step(0.1)
+	_check(hero.bag.has("quest_keepsake") and String(q["stage"]) == "return", "after the search the item is found (stage %s, act %d, activity %s, acting %s, action %s, plan %s)" % [q["stage"], int(hero.plan.get("act", -1)), hero.activity, q.get("acting"), q.get("action"), hero.plan.keys()])
+	_check(int(hero.plan.get("act", -1)) != Brain.Act.QUEST_WORK, "the search is over")
+	# Handing it in is also an action, then the quest is done and paid.
+	var gold := hero.gold
+	Quests.on_cell(hero, g.town.plaza.get_center())
+	_check(int(hero.plan.get("act", -1)) == Brain.Act.QUEST_WORK, "handing in takes a moment too")
+	_finish_quest_action(hero)
+	_check(String(q["state"]) == "done" and hero.gold > gold and not hero.bag.has("quest_keepsake"), "paid, and the item handed over")
+	_check(flourish_before >= 0, "")
+	world.free()

@@ -608,6 +608,7 @@ func _swing() -> void:
 		if result["rare"]:
 			stats["rare_finds"] += 1
 			say("rare_find", {"item": Inventory.item_name(result["id"])})
+			FoundFlourish.spawn(self, Vector2.ZERO, String(result["id"]), Color("ffd34a"), "Rare find!")
 	_line_bite(not found.is_empty())
 	var parts: Array[String] = []
 	for id: String in found:
@@ -639,6 +640,8 @@ func _on_work_finished() -> void:
 			_stats_updated()
 		Brain.Act.CRAFT:
 			_craft_session(String(plan.get("station", "blacksmith")))
+		Brain.Act.QUEST_WORK:
+			Quests.finish_action(self, String(plan.get("quest", "")))
 		Brain.Act.TRADE:
 			_finish_stop()
 			return  # moves on to the next shop, or ends the run
@@ -809,6 +812,7 @@ func _travel_text() -> String:
 		Brain.Act.BUILD: return "Off to build a house…" if house == null else "Off to build the new house…"
 		Brain.Act.FISH: return "Heading to the water…"
 		Brain.Act.QUEST: return "On a quest…"
+		Brain.Act.QUEST_WORK: return String(plan.get("label", "On a quest…"))
 		Brain.Act.SEARCH_WATER: return "Looking for water…"
 		Brain.Act.CRAFT: return "Off to the %s…" % _building_label(String(plan.get("station", "blacksmith")))
 		Brain.Act.HOME: return "Heading home…"
@@ -820,6 +824,7 @@ func _work_text() -> String:
 		Brain.Act.MINE: return "Mining…"
 		Brain.Act.CHOP: return "Chopping wood…"
 		Brain.Act.FISH: return "Fishing…"
+		Brain.Act.QUEST_WORK: return String(plan.get("label", "On a quest…"))
 		Brain.Act.REST: return "Resting…"
 		Brain.Act.TOWN: return "Chatting in town…"
 		Brain.Act.BANK: return "Banking…"
@@ -1605,6 +1610,7 @@ func roll_magic_loot(chance: float, source: String) -> String:
 	var item := MagicItems.roll(_rng)
 	bag.add(item)
 	stats["magic_found"] = int(stats.get("magic_found", 0)) + 1
+	FoundFlourish.spawn(self, Vector2.ZERO, item, Color("c58cff"), "Magic item!")
 	say("magic_find", {"item": Gear.name_of(item), "bonus": MagicItems.describe(Gear.props(item)), "source": source})
 	return item
 
@@ -1821,3 +1827,11 @@ func accept_quest(id: String) -> void:
 	if quests.accept(id):
 		Quests.on_accept(self, quests.get_quest(id))
 		_stats_updated()
+
+
+## A quest action at the spot the hero has reached: searching, handing something over...
+## The hero stops for `seconds` (with `anim`) and Quests.finish_action settles it.
+func begin_quest_action(quest_id: String, text: String, seconds: float, anim: String) -> void:
+	var reasons: Array[String] = []
+	_start({"act": Brain.Act.QUEST_WORK, "dest": cell, "node": cell, "score": 1.0, "label": text, "reasons": reasons,
+		"work": seconds, "anim": anim, "quest": quest_id})

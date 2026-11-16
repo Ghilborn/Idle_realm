@@ -147,6 +147,8 @@ func _ready() -> void:
 	elif _user_arg("demo") == "quests" or _user_arg("demo") == "questmap":
 		# A few quests of different rarities for screenshots.
 		get_tree().create_timer(0.4).timeout.connect(_demo_quests)
+	elif _user_arg("demo") == "found":
+		get_tree().create_timer(0.5).timeout.connect(func() -> void: FoundFlourish.spawn(hero, Vector2.ZERO, "quest_keepsake", Color("ffd34a"), "Found: cracked spectacles"))
 	elif _user_arg("demo") == "maptap":
 		# The Map tab with a spot selected (for screenshots).
 		hud.open_tab("Map")

@@ -28,13 +28,27 @@
 		  "price": 25000, "materials": { "logs": 200, "iron_ore": 300, "mithril_ore": 25 }, "craft_skill": "masonry", "skill": 95,
 		  "storage": 2000, "station_slots": 3, "rest": 2.5 }
 	],
-	"_furniture": "Made at a town workshop ('made_at') with a skill ('skill_id', default carpentry, needing 'skill'), or bought there for 'price' gold. effect: rest (adds to the rest multiplier), storage (adds stones), station (lets the hero craft that trade at home; uses a station slot), none.",
+	"_furniture": "Made at a town workshop ('made_at') with a skill ('skill_id', default carpentry, needing 'skill'), or bought there for 'price' gold. effect: rest (adds to the rest multiplier), storage (adds stones), station (lets the hero craft that trade at home; uses a station slot), none. decor = makes the house more comfortable ('comfort' points; a comfortable home refills the hero's Comfort need and lifts the mood); pieces with 'outside' stand in the garden round the house as that prop. Heroes get decor one wish at a time (see Life).",
 	"furniture": [
 		{ "id": "bed", "name": "Bed", "made_at": "carpenter", "materials": { "logs": 12 }, "skill": 15, "price": 120, "effect": "rest", "amount": 0.5, "max": 1 },
 		{ "id": "storage_chest", "name": "Storage Chest", "made_at": "carpenter", "materials": { "logs": 10, "iron_ore": 4 }, "skill": 20, "price": 150, "effect": "storage", "amount": 100, "max": 4 },
 		{ "id": "forge", "name": "Forge and Anvil", "made_at": "blacksmith", "skill_id": "blacksmithing", "materials": { "iron_ore": 25, "logs": 10 }, "skill": 20, "price": 600, "effect": "station", "station": "blacksmith", "max": 1 },
 		{ "id": "workbench", "name": "Carpentry Bench", "made_at": "carpenter", "materials": { "logs": 25 }, "skill": 15, "price": 350, "effect": "station", "station": "carpenter", "max": 1 },
 		{ "id": "loom", "name": "Loom and Spinning Wheel", "made_at": "carpenter", "materials": { "logs": 30 }, "skill": 30, "price": 450, "effect": "station", "station": "tailor", "max": 1 },
-		{ "id": "trophy_rack", "name": "Trophy Rack", "made_at": "carpenter", "materials": { "oak_logs": 8 }, "skill": 35, "price": 0, "effect": "none", "amount": 0, "max": 1 }
+		{ "id": "trophy_rack", "name": "Trophy Rack", "made_at": "carpenter", "materials": { "oak_logs": 8 }, "skill": 35, "price": 0, "effect": "none", "amount": 0, "max": 1 },
+		{ "id": "table_chairs", "name": "Table and Chairs", "made_at": "carpenter", "materials": { "logs": 14 }, "skill": 20, "price": 140, "effect": "decor", "comfort": 1.5, "max": 1 },
+		{ "id": "rug", "name": "Woven Rug", "made_at": "tailor", "skill_id": "tailoring", "materials": { "cloth": 6 }, "skill": 15, "price": 90, "effect": "decor", "comfort": 1.0, "max": 2 },
+		{ "id": "curtains", "name": "Curtains", "made_at": "tailor", "skill_id": "tailoring", "materials": { "cloth": 8 }, "skill": 20, "price": 110, "effect": "decor", "comfort": 1.0, "max": 1 },
+		{ "id": "bookshelf", "name": "Bookshelf", "made_at": "carpenter", "materials": { "logs": 16 }, "skill": 30, "price": 200, "effect": "decor", "comfort": 1.5, "max": 2 },
+		{ "id": "hearth", "name": "Stone Hearth", "made_at": "blacksmith", "skill_id": "blacksmithing", "materials": { "iron_ore": 12, "logs": 6 }, "skill": 25, "price": 260, "effect": "decor", "comfort": 2.0, "max": 1 },
+		{ "id": "painting", "name": "Painting", "made_at": "carpenter", "materials": { "logs": 4, "cloth": 2 }, "skill": 45, "price": 220, "effect": "decor", "comfort": 2.0, "max": 3 },
+		{ "id": "flowerbed", "name": "Flower Bed", "made_at": "carpenter", "materials": { "logs": 4 }, "skill": 5, "price": 60, "effect": "decor", "comfort": 1.0, "max": 3, "outside": "flowerbed" },
+		{ "id": "veg_patch", "name": "Vegetable Patch", "made_at": "carpenter", "materials": { "logs": 6 }, "skill": 10, "price": 80, "effect": "decor", "comfort": 1.0, "max": 2, "outside": "veg_patch" },
+		{ "id": "garden_bench", "name": "Garden Bench", "made_at": "carpenter", "materials": { "logs": 10 }, "skill": 15, "price": 90, "effect": "decor", "comfort": 1.0, "max": 1, "outside": "bench" },
+		{ "id": "woodpile", "name": "Woodpile", "made_at": "carpenter", "materials": { "logs": 15 }, "skill": 0, "price": 40, "effect": "decor", "comfort": 0.5, "max": 1, "outside": "woodpile" },
+		{ "id": "lantern_post", "name": "Lantern Post", "made_at": "blacksmith", "skill_id": "blacksmithing", "materials": { "iron_ore": 6 }, "skill": 15, "price": 120, "effect": "decor", "comfort": 1.5, "max": 2, "outside": "lantern" },
+		{ "id": "scarecrow", "name": "Scarecrow", "made_at": "tailor", "skill_id": "tailoring", "materials": { "cloth": 3 }, "skill": 5, "price": 50, "effect": "decor", "comfort": 0.5, "max": 1, "outside": "scarecrow" },
+		{ "id": "birdbath", "name": "Bird Bath", "made_at": "blacksmith", "skill_id": "blacksmithing", "materials": { "iron_ore": 8 }, "skill": 30, "price": 180, "effect": "decor", "comfort": 1.5, "max": 1, "outside": "birdbath" },
+		{ "id": "garden_well", "name": "Garden Well", "made_at": "blacksmith", "skill_id": "blacksmithing", "materials": { "iron_ore": 20, "logs": 15 }, "skill": 40, "price": 500, "effect": "decor", "comfort": 3.0, "max": 1, "outside": "well" }
 	]
 }

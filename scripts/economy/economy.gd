@@ -110,6 +110,8 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 ## Gold the hero is willing to spend right now (carried plus banked).
 static func spend_budget(hero: Hero) -> int:
 	var frac := clampf(float(data().get("spend_fraction", 0.35)) * hero.personality.k("spend_willingness"), 0.05, 0.9)
+	if hero.life != null and hero.life.autonomy:
+		frac *= hero.life.saving_factor()  # saving up for a house or something for it
 	return int((hero.gold + hero.bank_gold) * frac)
 
 

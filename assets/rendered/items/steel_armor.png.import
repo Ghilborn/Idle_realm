@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/steel_armor.png-dbdfb37590739fae67e6fc7a4e538
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.62
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

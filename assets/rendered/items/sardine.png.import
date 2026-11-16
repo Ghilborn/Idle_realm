@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/sardine.png-aa978fc9c1764c32a1344489a0208cd2.
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.62
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

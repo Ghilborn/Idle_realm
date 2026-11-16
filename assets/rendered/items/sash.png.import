@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/sash.png-8a24f3ce53358da6e919f10b18b0fc5a.cte
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.62
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -44,6 +44,7 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 		"tiles": 0, "walked": 0, "walked_before": int(hero.stats.get("tiles_walked", 0)), "town_runs": 0, "gold_before": hero.gold + hero.bank_gold,
 		"skills_before": hero.skills.values.duplicate(), "house_before": Housing.tier(hero),
 		"crafted_before": int(hero.stats.get("items_crafted", 0)),
+		"wishes_before": int(hero.stats.get("wishes_fulfilled", 0)),
 	}
 	out["live_total"] = 0.0
 	out["live_done"] = 0.0
@@ -109,6 +110,10 @@ static func _estimate_tick(hero: Hero, out: Dictionary, st: Dictionary) -> void:
 	var dt := minf(float(st["tick"]), float(st["left"]))
 	st["left"] = float(st["left"]) - dt
 	hero.clock += dt
+	hero.life.tick(dt)  # needs, wishes and mood move on while away too
+	st["life_n"] = int(st.get("life_n", 0)) + 1
+	if int(st["life_n"]) % 25 == 0:
+		st["weights"] = _weights(hero)  # and so does what the hero feels like doing
 	st["since_town"] = float(st["since_town"]) + dt
 	var act := _pick(st["weights"], rng)
 	match act:
@@ -135,6 +140,11 @@ static func _estimate_tick(hero: Hero, out: Dictionary, st: Dictionary) -> void:
 					st["weights"] = _weights(hero)  # out of materials and gold
 	if hero.bag.is_full() or float(st["since_town"]) >= TOWN_RUN_EVERY or (Economy.can_buy_tool(hero) and float(st["since_town"]) > 600.0):
 		_town_run(hero, out)
+		hero.life.on_town_visit()
+		if hero.life.is_interested("social"):
+			hero.life.fill("social", 0.5)  # a natter while in town
+		if hero.house != null and hero.life.is_interested("home"):
+			hero.life.fill("comfort", 0.5)  # and a night at home
 		var trip := minf(float(st["left"]), _town_trip_seconds(hero))  # walking there and back takes time too
 		st["left"] = float(st["left"]) - trip
 		hero.clock += trip
@@ -361,6 +371,7 @@ static func _finish(hero: Hero, out: Dictionary) -> Dictionary:
 	out["skill_gains"] = gains
 	out["gold"] = hero.gold + hero.bank_gold - int(out["gold_before"])
 	out["crafted"] = int(hero.stats.get("items_crafted", 0)) - int(out["crafted_before"])
+	out["wishes"] = int(hero.stats.get("wishes_fulfilled", 0)) - int(out.get("wishes_before", 0))
 	out["house_after"] = Housing.tier(hero)
 	out.erase("skills_before")
 	return out
@@ -427,6 +438,10 @@ static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
 	var gold := int(s.get("gold", 0))
 	lines.append("%s %d gold overall (%d town run%s)." % ["Earned" if gold >= 0 else "Spent", absi(gold),
 		int(s.get("town_runs", 0)), "" if int(s.get("town_runs", 0)) == 1 else "s"])
+	if int(s.get("wishes", 0)) > 0:
+		lines.append("%d wish%s came true." % [int(s["wishes"]), "" if int(s["wishes"]) == 1 else "es"])
+	if hero.life != null and hero.life.autonomy:
+		lines.append("Feeling %s." % hero.life.mood_word().to_lower())
 	if int(s.get("house_after", 0)) > int(s.get("house_before", 0)) and hero.house != null:
 		lines.append("Now living in a %s!" % hero.house.kind_name())
 	return lines

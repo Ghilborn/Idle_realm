@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/gloves.png-aa747bfa3e7a5f4cd9f9fa9f826e6107.c
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.62
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

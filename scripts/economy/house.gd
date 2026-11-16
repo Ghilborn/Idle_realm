@@ -9,6 +9,7 @@ var storage := Inventory.new(0.0)
 var furniture: Dictionary = {}  # furniture id -> count
 var built_at := 0.0
 var node: Building  # the drawn house (null in headless tests without a map)
+var props: Array = []  # garden props standing round the house (PropArt nodes)
 
 
 func _init(deed: String, where: Rect2i) -> void:
@@ -87,6 +88,20 @@ func station_slots() -> int:
 
 func free_station_slots() -> int:
 	return station_slots() - stations().size()
+
+
+## How homely the house is: a little for the house itself, plus its bed and decorations.
+func comfort() -> float:
+	var c := float(tier())
+	for id: String in furniture:
+		var f := Housing.furniture(id)
+		c += float(f.get("comfort", 2.0 if String(f.get("effect", "")) == "rest" else 0.0)) * int(furniture[id])
+	return c
+
+
+func comfort_word() -> String:
+	var c := comfort()
+	return "Bare" if c < 3.0 else ("Plain" if c < 6.0 else ("Cosy" if c < 10.0 else ("Homely" if c < 15.0 else "Splendid")))
 
 
 func furniture_count(id: String) -> int:

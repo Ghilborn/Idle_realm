@@ -156,6 +156,8 @@ static func keep_deeds_in_bag(hero: Hero) -> int:
 
 ## Gold the hero will put toward a deed: most of their savings (houses are the big purchase).
 static func build_budget(hero: Hero) -> int:
+	if hero.life != null and hero.life.autonomy and hero.life.saving_hard():
+		return hero.gold + hero.bank_gold  # the wish of the moment: everything goes on the house
 	var frac := clampf(0.7 * hero.personality.k("spend_willingness"), 0.3, 0.95)
 	return int((hero.gold + hero.bank_gold) * frac)
 
@@ -263,6 +265,8 @@ static func _wants_piece(hero: Hero, f: Dictionary) -> bool:
 			if r["station"] == trade and hero.skills.value(String(r["skill"])) > 0.0:
 				practised = true
 		return practised or (trade == "carpenter")
+	if String(f.get("effect", "")) == "decor":
+		return hero.life != null and hero.life.wants_piece(String(f["id"]))  # decorations come one wish at a time
 	return true
 
 
@@ -286,7 +290,10 @@ static func next_furniture(hero: Hero, station: String) -> Dictionary:
 		if has_materials(hero, f["materials"]) and craft_chance(hero, float(f["skill"]), _furniture_skill(f)) >= 0.3:
 			return {"piece": f, "how": "craft"}
 		var price := int(f.get("price", 0))
-		if price > 0 and price <= Economy.spend_budget(hero):
+		var budget := Economy.spend_budget(hero)
+		if hero.life != null and hero.life.wants_piece(String(f["id"])):
+			budget = maxi(budget, int((hero.gold + hero.bank_gold) * 0.8))  # a wish is worth digging deep for
+		if price > 0 and price <= budget:
 			return {"piece": f, "how": "buy"}
 	return {}
 
@@ -358,12 +365,14 @@ static func do_workshop(hero: Hero, station: String) -> Array[String]:
 				break
 			hero.house.add_furniture(f["id"])
 			notes.append("bought a %s for the %s" % [label, home])
+			_new_piece(hero, f)
 		else:
 			hero.skills.use(_furniture_skill(f), 15.0, hero.rng())
 			if hero.rng().randf() < craft_chance(hero, float(f["skill"]), _furniture_skill(f)):
 				_take(hero, f["materials"])
 				hero.house.add_furniture(f["id"])
 				notes.append("built a %s for the %s" % [label, home])
+				_new_piece(hero, f)
 			else:
 				_take(hero, f["materials"], 0.25)
 				notes.append("ruined a %s" % label)
@@ -503,6 +512,9 @@ static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
 		gen.safe_rects.erase(old.rect.grow(int(data().get("plot", {}).get("margin", 2))))
 		if old.node != null and is_instance_valid(old.node):
 			old.node.queue_free()
+		for pr in old.props:
+			if is_instance_valid(pr):
+				pr.queue_free()
 	h.storage.capacity = h.capacity()
 	# Clear trees from the plot's margin, then build.
 	var cleared: Array[Vector2i] = []
@@ -523,6 +535,7 @@ static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
 	h.node = node
 	hero.house = h
 	hero.bag.remove(deed_id, 1)
+	sync_props(hero)
 	return h
 
 
@@ -578,4 +591,104 @@ static func restore(hero: Hero, deed_id: String, rect: Rect2i, storage: Dictiona
 	world.add_child(node)
 	h.node = node
 	hero.house = h
+	sync_props(hero)
 	return h
+
+
+# --- Decorating ----------------------------------------------------------------------
+
+## A new piece has gone into the house: put garden pieces outside, and let the hero enjoy it.
+static func _new_piece(hero: Hero, f: Dictionary) -> void:
+	sync_props(hero)
+	if String(f.get("effect", "")) == "decor" or String(f.get("effect", "")) == "rest":
+		if hero.life != null:
+			hero.life.on_decorated(String(f["name"]))
+		hero.say("life", {"text": "%s steps back to admire the new %s. The %s feels more like home (%s)." % [
+			hero.hero_name, String(f["name"]).to_lower(), hero.house.kind_name().to_lower(), hero.house.comfort_word().to_lower()]})
+
+
+## The piece the hero would wish for next: something it has room for, can make or afford
+## before too long, cheapest and most comforting first, with a personal quirk. {} if none.
+static func wish_piece(hero: Hero) -> Dictionary:
+	var h := hero.house
+	if h == null:
+		return {}
+	var best: Dictionary = {}
+	var best_score := -INF
+	var budget := float(hero.gold + hero.bank_gold)
+	for f: Dictionary in furniture_list():
+		if h.furniture_count(String(f["id"])) >= int(f.get("max", 1)):
+			continue
+		var effect := String(f.get("effect", ""))
+		if effect == "station" or effect == "none":
+			continue
+		var price := float(f.get("price", 0))
+		var can_make := has_materials(hero, f["materials"]) and craft_chance(hero, float(f["skill"]), _furniture_skill(f)) >= 0.3
+		if not can_make and (price <= 0.0 or price > budget * 2.0 + 150.0):
+			continue  # out of reach for now
+		var value := float(f.get("comfort", 2.0)) + (1.5 if effect == "rest" else 0.0) + (1.0 if effect == "storage" else 0.0)
+		var quirk := float(posmod(hash([hero.hero_name, f["id"]]), 100)) / 100.0  # every hero has their own taste
+		var score := value * 1.2 - price / 150.0 + quirk * 1.5 + (1.0 if can_make else 0.0)
+		if score > best_score:
+			best_score = score
+			best = f
+	return best
+
+
+## Stands the garden pieces (flower beds, lantern, bench...) round the house.
+static func sync_props(hero: Hero) -> void:
+	var h := hero.house
+	if h == null:
+		return
+	for pr in h.props:
+		if is_instance_valid(pr):
+			pr.queue_free()
+	h.props.clear()
+	var world := hero.world()
+	var gen := world.generator
+	# Spots: the garden in front of the house (the two sides facing the viewer), one and two
+	# cells out from the walls, never in the doorway. Round the back only when that is full.
+	var door := h.door_front()
+	var front: Array[Vector2i] = []
+	var back: Array[Vector2i] = []
+	for g in [1, 2]:
+		var ring := h.rect.grow(g)
+		for x in range(ring.position.x, ring.end.x):
+			front.append(Vector2i(x, ring.end.y - 1))
+			back.append(Vector2i(x, ring.position.y))
+		for y in range(ring.position.y, ring.end.y - 1):
+			front.append(Vector2i(ring.end.x - 1, y))
+			back.append(Vector2i(ring.position.x, y))
+	# A fixed shuffle per house, so pieces keep their places from one visit to the next.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([h.rect.position.x, h.rect.position.y])
+	for i in range(front.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp := front[i]
+		front[i] = front[j]
+		front[j] = tmp
+	var free: Array[Vector2i] = []
+	var taken := {}
+	for c in front + back:
+		if absi(c.x - door.x) <= 1 and c.y >= door.y:
+			continue  # keep the path to the door clear
+		if taken.has(c) or not gen.is_walkable(c):
+			continue
+		# Not shoulder to shoulder: leave a gap between pieces where there is room.
+		if taken.has(c + Vector2i(1, 0)) or taken.has(c - Vector2i(1, 0)) or taken.has(c + Vector2i(0, 1)) or taken.has(c - Vector2i(0, 1)):
+			continue
+		taken[c] = true
+		free.append(c)
+	var k := 0
+	for f: Dictionary in furniture_list():
+		var kind := String(f.get("outside", ""))
+		if kind == "":
+			continue
+		for _n in h.furniture_count(String(f["id"])):
+			if k >= free.size():
+				return
+			var prop := PropArt.new()
+			prop.setup(world, free[k], kind)
+			world.add_child(prop)
+			h.props.append(prop)
+			k += 1

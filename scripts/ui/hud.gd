@@ -8,6 +8,7 @@ extends CanvasLayer
 ##   Skills, Bag, Home (house, storage, next deed), Log. Map arrives later.
 
 signal priority_changed(key: String, value: float)
+signal interest_changed(key: String, on: bool)
 signal direction_priority_changed(dir: String, value: float)
 signal zoom_step(direction: int)
 signal return_to_boss_pressed
@@ -22,20 +23,25 @@ const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's c
 const TABS := ["Tasks", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log"]
 const TAB_ALIASES := {"Priorities": "Tasks", "Character": "Hero"}
 const ACTIVITY_SLIDERS := [
-	["explore", "Explore", ""],
-	["gather", "Gather", ""],
-	["mining", "  Mining", "Share of gathering"],
-	["lumberjacking", "  Lumberjacking", "Share of gathering"],
-	["fishing", "  Fishing", "Share of gathering"],
+	["explore", "Explore", "See the world and find new places"],
+	["gather", "Gather", "Collect resources out in the wilds"],
+	["mining", "  Mining", "A kind of gathering"],
+	["lumberjacking", "  Lumberjacking", "A kind of gathering"],
+	["fishing", "  Fishing", "A kind of gathering"],
 	["combat", "Combat", "Hunt monsters it can beat"],
 	["craft", "Craft", "Make things in town workshops"],
-	["smithing", "  Blacksmithing", "Share of crafting: weapons and armor"],
-	["woodworking", "  Woodworking", "Share of crafting: staves and bows"],
-	["tailoring", "  Tailoring", "Share of crafting: cloth and leather"],
-	["scribing", "  Scribing", "Share of crafting: spell scrolls"],
-	["build", "Build", "Work toward a house deed"],
+	["smithing", "  Blacksmithing", "A kind of crafting: weapons and armor"],
+	["woodworking", "  Woodworking", "A kind of crafting: staves and bows"],
+	["tailoring", "  Tailoring", "A kind of crafting: cloth and leather"],
+	["scribing", "  Scribing", "A kind of crafting: spell scrolls"],
+	["build", "Build", "Work toward a house, then a bigger one, and furnish it"],
 ]
 const SLIDER_LABEL_WIDTH := 250.0
+const LIFE_CHECKS := [
+	["social", "Socialise", "Seek out company and make friends"],
+	["train", "Train", "Practise at the guilds between fights"],
+	["home", "Home life", "Go home to rest, potter and decorate"],
+]
 const DIRECTIONS := [["n", "North"], ["e", "East"], ["s", "South"], ["w", "West"]]
 const DISABLED_SLIDERS: Array[String] = []
 const CATEGORY_NAMES := {
@@ -53,6 +59,9 @@ var _info_label: Label
 var _pages: Dictionary = {}  # tab name -> Control
 var _tab_buttons: Dictionary = {}
 var _sliders: Dictionary = {}  # key ("explore", "dir_n"...) -> HSlider
+var _checks: Dictionary = {}  # activity key -> CheckBox
+var _keen_labels: Dictionary = {}  # activity key -> Label ("keen", "not in the mood")
+var _life_box: VBoxContainer
 var _value_labels: Dictionary = {}
 var _dir_summary: Label
 var _character_box: VBoxContainer
@@ -299,19 +308,161 @@ func _build_priorities() -> Control:
 	box.add_theme_constant_override("separation", 4)
 	box.add_child(_now_box)
 	box.add_child(HSeparator.new())
-	box.add_child(_label("What should your hero do?", 26))
-	for row in ACTIVITY_SLIDERS:
-		box.add_child(_slider_row(row[0], row[1], row[2], 0.0, DISABLED_SLIDERS.has(row[0])))
+	_life_box = VBoxContainer.new()
+	_life_box.add_theme_constant_override("separation", 3)
+	box.add_child(_life_box)
 	box.add_child(HSeparator.new())
-	box.add_child(_label("Explore direction", 26))
-	_dir_summary = _label("", 18)
-	_dir_summary.modulate = Color(1, 1, 1, 0.7)
-	_dir_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_dir_summary)
-	for pair in DIRECTIONS:
-		box.add_child(_slider_row("dir_" + String(pair[0]), pair[1], "", 0.0, false))
-	_update_dir_summary()
+	box.add_child(_label("What may your hero spend time on?", 26))
+	var note := _label("Tick what you would like them to do. How much of each, and when, is up to them: their needs, wishes and mood decide.", 16)
+	note.modulate = Color(1, 1, 1, 0.6)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(note)
+	for row in ACTIVITY_SLIDERS:
+		box.add_child(_check_row(row[0], row[1], row[2]))
+	for row in LIFE_CHECKS:
+		box.add_child(_check_row(row[0], row[1], row[2]))
 	return box
+
+
+## One activity: a big checkbox, its name and a line about it. Shares (Mining, Scribing...)
+## are indented under their parent.
+func _check_row(key: String, title: String, hint: String) -> Control:
+	var sub := title.begins_with("  ")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	if sub:
+		var pad := Control.new()
+		pad.custom_minimum_size = Vector2(34, 0)
+		row.add_child(pad)
+	var cb := CheckBox.new()
+	cb.custom_minimum_size = Vector2(52, 52)
+	cb.add_theme_icon_override("checked", _box_texture(true))
+	cb.add_theme_icon_override("unchecked", _box_texture(false))
+	cb.focus_mode = Control.FOCUS_NONE
+	cb.toggled.connect(func(on: bool) -> void: _on_check_toggled(key, on))
+	row.add_child(cb)
+	var name_col := VBoxContainer.new()
+	name_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_col.add_theme_constant_override("separation", -4)
+	name_col.add_child(_label(title.strip_edges(), 22 if not sub else 20))
+	if hint != "":
+		var h := _label(hint, 14)
+		h.modulate = Color(1, 1, 1, 0.55)
+		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_col.add_child(h)
+	row.add_child(name_col)
+	# How keen the hero is on it right now (filled in by show_life).
+	var keen := _label("", 16)
+	keen.custom_minimum_size = Vector2(120, 0)
+	keen.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	keen.modulate = Color("f0d68a")
+	row.add_child(keen)
+	_checks[key] = cb
+	_keen_labels[key] = keen
+	return row
+
+
+func _on_check_toggled(key: String, on: bool) -> void:
+	interest_changed.emit(key, on)
+
+
+## Sets the checkboxes without emitting change signals.
+func set_interests(interests: Dictionary) -> void:
+	for k: String in interests:
+		if _checks.has(k):
+			(_checks[k] as CheckBox).set_pressed_no_signal(bool(interests[k]))
+
+
+## A square checkbox drawn large enough for a thumb.
+static func _box_texture(on: bool) -> Texture2D:
+	var n := 44
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var edge := Color("d9b44a")
+	var fill := Color("a8822c") if on else Color(0.16, 0.14, 0.11)
+	for y in n:
+		for x in n:
+			var border := x < 3 or y < 3 or x >= n - 3 or y >= n - 3
+			img.set_pixel(x, y, edge if border else fill)
+	if on:  # a tick
+		for i in 26:
+			var t := float(i) / 25.0
+			var p := Vector2(9, 23).lerp(Vector2(18, 33), t)
+			var q := Vector2(18, 33).lerp(Vector2(35, 11), t)
+			for pt: Vector2 in [p, q]:
+				for dy in range(-2, 3):
+					for dx in range(-2, 3):
+						img.set_pixel(clampi(int(pt.x) + dx, 0, n - 1), clampi(int(pt.y) + dy, 0, n - 1), Color.WHITE)
+	return ImageTexture.create_from_image(img)
+
+
+## The hero's inner life, at the top of the Tasks tab: mood and what is behind it, needs,
+## wishes, the lifelong dream and friends; and beside each ticked activity, how keen they are.
+func show_life(hero: Hero) -> void:
+	if _life_box == null:
+		return
+	var life := hero.life
+	for c in _life_box.get_children():
+		c.queue_free()
+	var ph: Dictionary = life.phase()
+	var head := _label("%s is feeling %s" % [hero.hero_name, life.mood_word().to_lower()], 24)
+	head.modulate = Color("9fe08a") if life.mood() >= 0.6 else (Color("f0d68a") if life.mood() >= 0.4 else Color("ff9a8a"))
+	_life_box.add_child(head)
+	var mind := life.mind_lines()
+	var sub := _label("%s  ·  %s" % [String(ph["name"]), (", ".join(mind.slice(0, 2)) if not mind.is_empty() else "Nothing much on their mind")], 16)
+	sub.modulate = Color(1, 1, 1, 0.7)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_life_box.add_child(sub)
+	# Needs, as small labelled bars in two columns.
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 2)
+	var nd: Dictionary = Life.data()["needs"]
+	var shown := [["Energy", 1.0 - hero.fatigue, Color("56b24f")]]
+	for k: String in Life.NEED_KEYS:
+		shown.append([String(nd[k]["name"]), float(life.needs[k]), Color("5aa0d8")])
+	for s: Array in shown:
+		var m := _meter(String(s[0]), s[2] if float(s[1]) >= 0.3 else Color("d86a5a"))
+		(m[2] as ProgressBar).value = float(s[1])
+		grid.add_child(m[0])
+	_life_box.add_child(grid)
+	# The dream.
+	var a := life.aspiration_def()
+	if not a.is_empty():
+		var dream := _label("Dream: %s  (%d%%)" % [a["name"], roundi(life.aspiration_progress() * 100.0)], 19)
+		dream.modulate = Color("d8b8ff")
+		_life_box.add_child(dream)
+		var dt := _label(String(a["text"]), 15)
+		dt.modulate = Color(1, 1, 1, 0.55)
+		_life_box.add_child(dt)
+	# Wishes.
+	if not life.wants.is_empty():
+		_life_box.add_child(_label("Wishes", 19))
+		for w: Dictionary in life.wants:
+			var pr := life.want_progress(w)
+			var line := _label("•  %s%s" % [w["text"], "  (%d%%)" % roundi(pr * 100.0) if pr > 0.0 else ""], 17)
+			line.modulate = Color(1, 1, 1, 0.85)
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_life_box.add_child(line)
+	# Friends.
+	var pals: Array[String] = []
+	for n: String in life.friends:
+		if life.friendship(n) >= 15.0:
+			pals.append("%s (%s)" % [n, life.friendship_word(n).to_lower()])
+	if not pals.is_empty():
+		var fl := _label("Knows: " + ", ".join(pals.slice(0, 6)), 15)
+		fl.modulate = Color(1, 1, 1, 0.65)
+		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_life_box.add_child(fl)
+	# Keenness beside each ticked activity.
+	for k: String in _keen_labels:
+		var lab: Label = _keen_labels[k]
+		if not life.is_interested(k) or not (k in Life.MAIN_KEYS):
+			lab.text = ""
+			continue
+		var d := life.drive(k)
+		lab.text = "eager" if d >= 1.35 else ("keen" if d >= 1.05 else ("willing" if d >= 0.75 else "not in the mood"))
+		lab.modulate = Color("9fe08a") if d >= 1.05 else (Color("f0d68a") if d >= 0.75 else Color(1, 1, 1, 0.45))
 
 
 func _slider_row(key: String, title: String, hint: String, value: float, disabled: bool) -> Control:
@@ -735,7 +886,19 @@ func show_home(hero: Hero) -> void:
 		var furn: Array[String] = []
 		for id: String in h.furniture:
 			furn.append("%d × %s" % [int(h.furniture[id]), String(Housing.furniture(id).get("name", id))])
+		var cosy := _label("Comfort: %s (%.1f)" % [h.comfort_word(), h.comfort()], 20)
+		cosy.modulate = Color("9fe08a")
+		_home_box.add_child(cosy)
 		_home_box.add_child(_label("Furniture: %s" % (", ".join(furn) if not furn.is_empty() else "bare floorboards"), 18))
+		var fl := (_label("Furniture: %s" % (", ".join(furn) if not furn.is_empty() else "bare floorboards"), 18))
+		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_home_box.get_child(_home_box.get_child_count() - 1).queue_free()
+		_home_box.add_child(fl)
+		var next_piece := Housing.wish_piece(hero)
+		if not next_piece.is_empty():
+			var np := _label("Has an eye on: %s" % String(next_piece["name"]).to_lower(), 16)
+			np.modulate = Color(1, 1, 1, 0.65)
+			_home_box.add_child(np)
 		_home_box.add_child(HSeparator.new())
 		var sh := HBoxContainer.new()
 		var st_label := _label("Storage", 24)

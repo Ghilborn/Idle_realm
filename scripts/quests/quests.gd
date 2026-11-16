@@ -527,6 +527,7 @@ static func complete(hero: Hero, q: Dictionary) -> void:
 		hero.skills.values[sk] = minf(100.0, float(hero.skills.values[sk]) + float(r.get("skill_gain", 0.0)))
 	drop_quest_items(hero, q)
 	hero.stats["quests_done"] = int(hero.stats.get("quests_done", 0)) + 1
+	hero.life.on_quest_done()
 	hero.quests.finish(q, "done")
 	hero.say("quest", {"text": "%s quest complete: %s. %s" % [rarity_name(int(q["rarity"])), q["title"], reward_text(q)]})
 	hero._stats_updated()

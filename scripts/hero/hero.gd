@@ -55,6 +55,7 @@ var plot_retry_at := -1.0  # clock time to look for a plot again after finding n
 var adventure_log := AdventureLog.new()
 var story := Story.new()
 var brain: Brain
+var life: Life  # needs, mood, wishes, friends: what the hero feels like doing
 var plan: Dictionary = {}
 var clock := 0.0  # seconds of game time this hero has lived
 var fatigue := 0.0  # 0 = fresh, 1 = worn out (wears off on town, bank and home stops)
@@ -125,6 +126,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	_rng.seed = rng_seed
 	personality = forced if forced != null else Personality.roll(_rng)
 	brain = Brain.new(self)
+	life = Life.new(self)
 	var names: Array = cfg.get("names", ["Hero"])
 	hero_name = String(names[_rng.randi_range(0, names.size() - 1)])
 
@@ -146,6 +148,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	for k: String in direction_priorities:
 		direction_priorities[k] = float(dirs.get(k, 0.0))
 	_apply_bonuses()
+	life.adopt_priorities()
 
 	var look: Dictionary = cfg.get("appearance", {})
 	var look_body: Array = look.get("body", ["clothes", "male_head1"])
@@ -313,6 +316,7 @@ func step(delta: float) -> void:
 					_start(alt)
 	_regen(delta)
 	_regen_mana(delta)
+	life.tick(delta)
 	_tick_pending(delta)
 	_check_corpse_decay()
 	if _dirty and state != State.WORKING and brain != null:
@@ -348,6 +352,7 @@ func _start(p: Dictionary) -> void:
 	plan = p
 	_drop_line()
 	_casting.clear()
+	life.on_plan(plan)
 	_reeval_left = REEVAL_SECONDS
 	var act: int = plan["act"]
 	if act == Brain.Act.EXPLORE or act == Brain.Act.SEARCH_ORE or act == Brain.Act.SEARCH_TREES:
@@ -559,6 +564,8 @@ func _begin_work() -> void:
 			_set_activity("Fighting a %s…" % target.display_name)
 		else:
 			_chase(target)
+	elif act == Brain.Act.SOCIAL and not _start_chat():
+		pass  # they have wandered off: following (or giving up)
 	elif float(plan.get("work", 0.0)) > 0.0:
 		work(float(plan["work"]), String(plan.get("anim", "stance")), plan["node"])
 		_set_activity(_work_text())
@@ -613,6 +620,7 @@ func _swing() -> void:
 		stats[{"mining": "ore_mined", "lumberjacking": "logs_chopped", "fishing": "fish_caught"}[kind]] = int(stats.get({"mining": "ore_mined", "lumberjacking": "logs_chopped", "fishing": "fish_caught"}[kind], 0)) + 1
 		if result["rare"]:
 			stats["rare_finds"] += 1
+			life.on_rare_find()
 			say("rare_find", {"item": Inventory.item_name(result["id"])})
 			FoundFlourish.spawn(self, Vector2.ZERO, String(result["id"]), Color("ffd34a"), "Rare find!")
 	_line_bite(not found.is_empty())
@@ -641,6 +649,7 @@ func _on_work_finished() -> void:
 			memory.last_town_visit = clock
 			stats["town_visits"] += 1
 			say("town_visit")
+			life.on_town_visit()
 			Quests.overhear(self)
 			_hear_rumour()
 			_stats_updated()
@@ -653,6 +662,10 @@ func _on_work_finished() -> void:
 			return  # moves on to the next shop, or ends the run
 		Brain.Act.BUILD:
 			_build_house()
+		Brain.Act.SOCIAL:
+			_finish_chat()
+		Brain.Act.TRAIN:
+			_finish_training()
 		Brain.Act.HOME:
 			_at_home()
 		Brain.Act.CHEST:
@@ -761,6 +774,7 @@ func _note_biome(c: Vector2i) -> void:
 
 
 func _on_skill_milestone(id: String, value: int) -> void:
+	life.on_skill_milestone(id)
 	say("skill_up", {"skill": Skills.display_name(id), "value": "%d%%" % value})
 
 
@@ -822,6 +836,8 @@ func _travel_text() -> String:
 		Brain.Act.SEARCH_WATER: return "Looking for water…"
 		Brain.Act.CRAFT: return "Off to the %s…" % _building_label(String(plan.get("station", "blacksmith")))
 		Brain.Act.HOME: return "Heading home…"
+		Brain.Act.SOCIAL: return "Off to see %s…" % String(plan.get("npc", "someone"))
+		Brain.Act.TRAIN: return "Off to train…"
 	return "Walking…"
 
 
@@ -840,6 +856,7 @@ func _work_text() -> String:
 		Brain.Act.CHEST: return "Opening a chest…"
 		Brain.Act.BUILD: return "Building the %s…" % String(Housing.deed(String(plan.get("deed", ""))).get("name", "house")).to_lower()
 		Brain.Act.HOME: return "Home, sweet home…"
+		Brain.Act.SOCIAL, Brain.Act.TRAIN: return String(plan.get("label", "Busy")) + "…"
 		Brain.Act.CRAFT: return {"blacksmith": "Hammering at the anvil…", "carpenter": "Sawing and carving…", "tailor": "Stitching away…"}.get(String(plan.get("station", "")), "Crafting…")
 		Brain.Act.VISIT: return "Praying…" if String((plan.get("poi", {}) as Dictionary).get("type", "")) == "shrine" else "Looking around…"
 	return "Working…"
@@ -1043,6 +1060,7 @@ func _strike(target: Monster) -> void:
 
 func _on_kill(target: Monster) -> void:
 	stats["monsters_killed"] += 1
+	life.on_kill(Combat.risk(fighter(true), Combat.monster_fighter(target.kind)))
 	Quests.on_kill(self, target)
 	var loot := target.roll_loot()
 	gold += int(loot["gold"])
@@ -1118,6 +1136,7 @@ func _die(killer: Monster) -> void:
 		clock + float(Combat.data().get("corpse_decay_seconds", 1800)))
 	gold = 0
 	say("death", {"monster": killer.display_name})
+	life.on_death()
 	_boss_lost()
 	# Respawn alive at the town healer straight away; the corpse run comes next.
 	_path.clear()
@@ -1171,6 +1190,7 @@ func discover_poi(p: Dictionary) -> void:
 		return
 	memory.places[id] = {"poi": p, "visited": false}
 	stats["pois_discovered"] += 1
+	life.on_new_place()
 	Quests.on_poi_found(self, p)
 	say("discovered", {"place": p["name"], "kind": String(p["label"]).to_lower()})
 	_stats_updated()
@@ -1546,7 +1566,8 @@ func _at_home() -> void:
 	_bag_full_logged = false
 	stats["home_visits"] = int(stats.get("home_visits", 0)) + 1
 	memory.last_home_visit = clock
-	say("home", {"item": house.kind_name().to_lower(), "summary": "; ".join(notes) if not notes.is_empty() else "put the kettle on"})
+	var chore := life.at_home()
+	say("home", {"item": house.kind_name().to_lower(), "summary": "; ".join(notes) if not notes.is_empty() else (chore if chore != "" else "put the kettle on")})
 	_stats_updated()
 
 
@@ -2115,3 +2136,69 @@ func begin_quest_action(quest_id: String, text: String, seconds: float, anim: St
 	var reasons: Array[String] = []
 	_start({"act": Brain.Act.QUEST_WORK, "dest": cell, "node": cell, "score": 1.0, "label": text, "reasons": reasons,
 		"work": seconds, "anim": anim, "quest": quest_id})
+
+
+# --- A life of their own: chats and training (see Life) ----------------------------------------
+
+func set_interest(key: String, on: bool) -> void:
+	life.set_interest(key, on)
+	_dirty = true
+
+
+func _npc_named(npc_name: String) -> Npc:
+	for n in get_parent().get_children():
+		if n is Npc and (n as Npc).npc_name == npc_name:
+			return n
+	return null
+
+
+## Arrived for a chat. If they've wandered off, follow (a few times); else stop them and talk.
+## Returns false when not (yet) talking.
+func _start_chat() -> bool:
+	var npc := _npc_named(String(plan.get("npc", "")))
+	if npc == null:
+		_finish_plan()
+		return false
+	if Monster._chebyshev(cell, npc.cell) > 2:
+		plan["tries"] = int(plan.get("tries", 0)) + 1
+		if int(plan["tries"]) > 3:
+			_finish_plan()
+			return false
+		plan["node"] = npc.cell
+		plan["dest"] = brain._adjacent_spot(npc.cell)
+		_travel()
+		return false
+	plan["node"] = npc.cell
+	var chat: Dictionary = Life.data()["chat"]
+	var secs := float(plan.get("work", 8.0))
+	npc.rest(secs + 1.0)  # they stop to talk
+	var friendly := life.friendship(npc.npc_name) >= float(Life.data()["friendship"]["levels"][2][0])
+	var mine: Array = chat["friend"] if friendly and _rng.randf() < 0.5 else chat["hero"]
+	var theirs: Array = chat["npc"]
+	Speech.say(self, String(mine[_rng.randi_range(0, mine.size() - 1)]), Color("fff3c4"), 2.2)
+	Speech.say(npc, String(theirs[_rng.randi_range(0, theirs.size() - 1)]), Color("cfe0ff"), 2.2, 2.8)
+	if secs > 8.0:
+		Speech.say(self, String(mine[_rng.randi_range(0, mine.size() - 1)]), Color("fff3c4"), 2.0, 5.8)
+	return true
+
+
+func _finish_chat() -> void:
+	var npc := _npc_named(String(plan.get("npc", "")))
+	if npc == null:
+		return
+	var note := life.chatted(npc.npc_name, npc.role)
+	say("life", {"text": "%s %s." % [hero_name, note]})
+	memory.last_town_visit = clock if _world.generator.town.contains(cell) else memory.last_town_visit
+	if life.friendship(npc.npc_name) >= float(Life.data()["friendship"]["levels"][2][0]) and _rng.randf() < 0.25:
+		_hear_rumour()  # friends pass on what they've heard
+	_stats_updated()
+
+
+func _finish_training() -> void:
+	var skill_id := String(plan.get("skill", ""))
+	if skill_id == "":
+		return
+	var before := skills.base(skill_id)
+	life.trained(skill_id)
+	say("life", {"text": "%s: %s now %.1f%% (%+.2f)." % [String(plan.get("label", "Training")), Skills.display_name(skill_id), skills.base(skill_id), skills.base(skill_id) - before]})
+	_stats_updated()

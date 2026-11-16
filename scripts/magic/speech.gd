@@ -4,13 +4,14 @@ extends Node2D
 ## the speaking takes, then fading.
 ##   Speech.say(hero, "Vas Flam", Color(...), 1.6)
 
-static func say(who: Node2D, words: String, col: Color, seconds: float) -> void:
+static func say(who: Node2D, words: String, col: Color, seconds: float, delay: float = 0.0) -> void:
 	if who == null or not who.is_inside_tree() or FloatingText.muted or not ItemPopup.enabled:
 		return
 	var s := Speech.new()
 	s._words = words
 	s._col = col
 	s._life = maxf(0.8, seconds + 0.5)
+	s._t = -delay  # waits its turn in a conversation
 	s.position = Vector2(0, -HeroSprites.ANCHOR.y - 6.0)
 	s.z_index = 60
 	who.add_child(s)
@@ -31,6 +32,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if _t < 0.0:
+		return
 	var fade := clampf((_life - _t) / 0.4, 0.0, 1.0)
 	var font := ThemeDB.fallback_font
 	var size := 18

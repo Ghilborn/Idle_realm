@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/cloak.png-0acd52f858c4bff5ab83942118e165fd.ct
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.62
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

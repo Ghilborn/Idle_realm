@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/trout.png-15970596e27f6cf1f984bd8097d9d42a.ct
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.62
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

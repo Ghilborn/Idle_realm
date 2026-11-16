@@ -71,6 +71,8 @@ func _ready() -> void:
 		SaveGame.restore_hero(hero, saved_hero)
 	elif not klass.is_empty():
 		Archetypes.apply(hero, klass, new_spec.get("stats", {}), String(new_spec.get("name", "")))
+		hero.life.aspiration = ""  # the dream is chosen once the class, skills and stats are known
+		hero.life.adopt_priorities()
 		hero.adventure_log.entries.clear()
 		hero.say("start", {"name": hero.hero_name})
 		hero.say("start_kit", {"class": Archetypes.display_name(hero.archetype), "kit": Archetypes.kit_text(klass)})
@@ -106,6 +108,17 @@ func _ready() -> void:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.set_priorities(hero.priorities, hero.direction_priorities)
+	# The hero runs its own life: the player only ticks what it may spend time on (no direction sliders).
+	for d: String in hero.direction_priorities:
+		hero.direction_priorities[d] = 0.0
+	hero.life.autonomy = true
+	hero.life.apply()
+	hud.set_interests(hero.life.interests)
+	hud.interest_changed.connect(func(key: String, on: bool) -> void:
+		hero.set_interest(key, on)
+		hud.set_interests(hero.life.interests)
+		hud.show_life(hero))
+	hero.life.changed.connect(func() -> void: _stats_dirty = true)
 	hud.minimap.setup(world, hero)
 	hud.show_character(hero.hero_name, hero.personality.traits)
 	hud.map_view.setup(world, hero)
@@ -170,6 +183,9 @@ func _ready() -> void:
 			hero.bag.remove("bandage", 3)
 			hero.gold += 25
 			hero.bag.add("tuna"))
+	elif _user_arg("demo") == "tasks":
+		# The Tasks tab scrolled down to the checkboxes (for screenshots).
+		get_tree().create_timer(1.0).timeout.connect(func() -> void: (hud._pages["Tasks"] as ScrollContainer).scroll_vertical = int(_user_arg("scroll")) if _user_arg("scroll") != "" else 330)
 	elif _user_arg("demo") == "spell":
 		# Casts a spell (--spell=fireball) or a special attack (--special=whirlwind) at goblins, for screenshots.
 		get_tree().create_timer(0.6).timeout.connect(_demo_spell)
@@ -425,6 +441,7 @@ var _stats_dirty := true
 
 
 func _refresh_panels() -> void:
+	hud.show_life(hero)
 	hud.show_skills(hero.skills)
 	hud.show_bag(hero)
 	hud.show_home(hero)
@@ -441,6 +458,8 @@ func _on_log_entry_for_messages(entry: Dictionary) -> void:
 			hud.system_message(String(entry["text"]), Color("ffcf6b"))  # amber, so it can't be mistaken for a skill gain
 		"death", "corpse_lost":
 			hud.system_message(String(entry["text"]), Color("ff6b5e"))
+		"life":
+			hud.system_message(String(entry["text"]), Color("d8b8ff"))  # lilac: the hero's own doings
 		"act_complete", "act_start":
 			hud.system_message(String(entry["text"]), Color("f0d68a"))
 		"bag_full", "deposit", "new_biome", "skill_up", "kill", "resurrect", "corpse_recovered", "flee", "discovered", "prayed", "rumour":
@@ -544,6 +563,10 @@ func _demo_house(kind: String) -> void:
 	var h := Housing.place(hero, deed_id, plot)
 	h.add_furniture("bed")
 	h.add_furniture("storage_chest")
+	if _user_arg("garden") != "":  # a furnished, decorated house (for screenshots)
+		for piece in ["rug", "table_chairs", "hearth", "flowerbed", "flowerbed", "veg_patch", "garden_bench", "lantern_post", "woodpile", "birdbath", "garden_well", "scarecrow"]:
+			h.add_furniture(piece)
+		Housing.sync_props(hero)
 	h.storage.add("logs", 30)
 	h.storage.add("iron_ore", 12)
 	h.storage.add("silver_ore", 3)

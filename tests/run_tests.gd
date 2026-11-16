@@ -93,6 +93,7 @@ func _initialize() -> void:
 	_run("find quests: arrive, search for a while, find it, hand it in", _test_quest_find_action)
 	_run("every item has a picture", _test_item_icons)
 	_run("every home town has a mountain within a few minutes walk", _test_mountain_near_town)
+	_run("life: needs, mood, wishes, friends, training, decorating", _test_life)
 	_run("magic: spells, mana, meditation, specials and daily teleports", _test_magic)
 
 	print("")
@@ -3232,3 +3233,112 @@ func _test_mountain_near_town() -> void:
 	for s in range(1, 8):
 		worst = maxf(worst, Mountains.new(s, sparse).town_distance())
 	_check(worst <= 400.0, "a mountain is raised near the town when the noise has none (worst %.0f)" % worst)
+
+
+func _test_life() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var life := hero.life
+	_check(life != null and life.aspiration != "", "every hero has a life and a dream: %s" % life.aspiration)
+	# Off by default (other tests set priorities by hand); on in the real game.
+	hero.priorities["explore"] = 33.0
+	life.apply()
+	_check(is_equal_approx(float(hero.priorities["explore"]), 33.0), "without autonomy priorities are left alone")
+	life.autonomy = true
+	for k: String in life.interests:
+		life.interests[k] = false
+	life.set_interest("explore", true)
+	_check(float(hero.priorities["explore"]) > 0.0 and float(hero.priorities["gather"]) == 0.0 and float(hero.priorities["combat"]) == 0.0, "only ticked activities get any drive")
+	life.set_interest("fishing", true)
+	_check(life.is_interested("gather") and float(hero.priorities["gather"]) > 0.0 and float(hero.priorities["fishing"]) > 0.0, "ticking Fishing ticks Gather too")
+	# Needs drain, and a low need pushes up what would refill it.
+	life.needs["fun"] = 1.0
+	var calm := life.drive("explore")
+	life.tick(1500.0)
+	_check(float(life.needs["fun"]) < 0.6 and float(life.needs["social"]) < 0.8, "needs drain with time: fun %.2f, company %.2f" % [life.needs["fun"], life.needs["social"]])
+	life.needs["fun"] = 0.05
+	_check(life.drive("explore") > calm * 1.3, "a bored hero is keener to explore")
+	# Doing one thing for ages palls.
+	life.recent["gather"] = 0.0
+	var fresh := life.drive("gather")
+	life.recent["gather"] = 900.0
+	_check(life.drive("gather") < fresh * 0.85, "a long spell of gathering makes it pall")
+	life.recent["gather"] = 0.0
+	# Shaken heroes fight less.
+	life.set_interest("combat", true)
+	life.needs["safety"] = 1.0
+	var brave := life.drive("combat")
+	life.on_death()
+	_check(life.drive("combat") < brave * 0.7 and life.mood() < 0.6, "dying shakes the hero and sours the mood")
+	# Thoughts lift the mood and fade.
+	var m0 := life.mood()
+	life.think("rare")
+	_check(life.mood() > m0 and life.mind_lines().size() > 0, "a happy thought lifts the mood")
+	life.wants.clear()
+	life.next_want_at = 1.0e12
+	hero.clock += 100000.0
+	life._slow_tick()
+	_check(life.thoughts.is_empty(), "thoughts fade in time")
+	# Wishes: thought up, boost their drives, come true.
+	life.wants.clear()
+	life.next_want_at = 0.0
+	for i in 6:
+		life._new_want()
+	_check(life.wants.size() >= 2, "the hero thinks up wishes: %s" % ", ".join(life.wants.map(func(w: Dictionary) -> String: return String(w["text"]))))
+	life.wants.clear()
+	life.wants.append({"id": 99, "kind": "skill", "skill": "fishing", "goal": 5.0, "keys": ["gather", "fishing"], "text": "Reach 5% Fishing", "born": hero.clock, "expires": hero.clock + 1000.0})
+	_check(life.want_boost("gather") > 1.0 and life.want_boost("combat") == 1.0, "a wish boosts the matching drive")
+	var done0 := int(hero.stats.get("wishes_fulfilled", 0))
+	hero.skills.values["fishing"] = 5.0
+	life._check_wants()
+	_check(life.wants.is_empty() and int(hero.stats.get("wishes_fulfilled", 0)) == done0 + 1, "a wish comes true")
+	# Friends.
+	for i in 12:
+		life.chatted("Mara the Weaver", "weaver")
+	_check(life.friendship("Mara the Weaver") >= 45.0 and life.friend_count() == 1 and life.friendship_word("Mara the Weaver") != "Stranger", "chats make a friend: %s" % life.friendship_word("Mara the Weaver"))
+	_check(float(life.needs["social"]) > 0.9, "company fills the need for it")
+	# Company is sought out when lonely.
+	var npc := Npc.new()
+	world.add_child(npc)
+	npc.setup(world, {"name": "Old Tom", "role": "farmer", "home": hero.cell + Vector2i(3, 0), "wander": 1, "area": Rect2i(hero.cell - Vector2i(30, 30), Vector2i(60, 60))}, 5)
+	life.set_interest("social", true)
+	life.needs["social"] = 0.05
+	var found_social := false
+	for c in hero.brain.candidates():
+		if int(c["act"]) == Brain.Act.SOCIAL and float(c["score"]) > 0.0:
+			found_social = true
+	_check(found_social, "a lonely hero plans a chat with someone nearby")
+	# Training.
+	_check(life.train_skill() != "", "there is a skill to train: %s" % life.train_skill())
+	life.trained(life.train_skill())
+	_check(life.last_train == hero.clock, "training is remembered")
+	# The house: comfort from decoration, wished for one piece at a time.
+	hero.gold = 5000
+	var plot := Housing.find_plot(hero, Housing.size_of("deed_cottage"))
+	if plot.has_area():
+		hero.bag.add("deed_cottage")
+		var h := Housing.place(hero, "deed_cottage", plot)
+		var bare := h.comfort()
+		var rug := Housing.furniture("rug")
+		_check(not Housing._wants_piece(hero, rug), "decorations are not bought without a wish")
+		life.wants.append({"id": 100, "kind": "furniture", "piece": "rug", "goal": 1, "keys": ["build", "home"], "text": "A woven rug for the house", "born": hero.clock, "expires": hero.clock + 1000.0})
+		_check(Housing._wants_piece(hero, rug), "a wished-for decoration is wanted")
+		h.add_furniture("rug")
+		h.add_furniture("flowerbed")
+		Housing._new_piece(hero, Housing.furniture("flowerbed"))
+		_check(h.comfort() > bare and h.props.size() == 1, "decorations make the house homelier, and garden pieces stand outside (%d props)" % h.props.size())
+		life._check_wants()
+		_check(not life.wants_piece("rug"), "the rug wish came true")
+		_check(not Housing.wish_piece(hero).is_empty(), "there is always something more to wish for the house")
+		life.needs["comfort"] = 0.2
+		life.at_home()
+		_check(float(life.needs["comfort"]) > 0.6, "a stop at home restores comfort")
+	# Saving.
+	var d := life.to_dict()
+	var copy := Life.new(hero)
+	copy.from_dict(d)
+	_check(copy.aspiration == life.aspiration and copy.friend_count() == 1 and copy.is_interested("fishing") and not copy.is_interested("craft"), "life survives a save")
+	hero.skills.mood_factor = 1.0
+	world.free()

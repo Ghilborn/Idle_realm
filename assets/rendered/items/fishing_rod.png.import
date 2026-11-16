@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/fishing_rod.png-8de8a377ef29f3cd9d0660093a28b
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.62
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

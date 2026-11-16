@@ -1,0 +1,93 @@
+{
+	"_comment": "The hero's inner life (scripts/hero/life.gd): needs that drain and are refilled by what the hero does, a mood made of those needs plus passing thoughts, short-term wishes, one lifelong aspiration, friendships with townsfolk and a daily rhythm. Together they decide how much the hero feels like each activity the player has ticked. Inspired by The Sims (motives that objects and activities satisfy, picking among the best options rather than always the top one), RimWorld and Dwarf Fortress (thoughts that add up to a mood, needs tied to personality) and Majesty (heroes with their own minds that the player only nudges).",
+
+	"day_seconds": 1440,
+	"_day": "One day of the hero's routine, in seconds of game time (24 minutes): morning, midday, evening, night. Evenings pull the hero toward company and home; nights toward bed.",
+	"phases": [
+		{ "name": "Morning", "until": 0.3, "work": 1.1, "social": 0.7, "home": 0.5 },
+		{ "name": "Midday", "until": 0.6, "work": 1.0, "social": 1.0, "home": 0.6 },
+		{ "name": "Evening", "until": 0.82, "work": 0.75, "social": 1.6, "home": 1.3 },
+		{ "name": "Night", "until": 1.0, "work": 0.55, "social": 0.6, "home": 2.2 }
+	],
+
+	"needs": {
+		"_comment": "Each need runs from 0 (desperate) to 1 (content). drain_seconds = time for a full need to empty when nothing refills it. 'mood' = how much it counts toward mood.",
+		"social": { "name": "Company", "drain_seconds": 2200, "mood": 1.0, "low": "lonely", "high": "has had good company" },
+		"fun": { "name": "Fun", "drain_seconds": 3600, "mood": 1.0, "low": "bored", "high": "entertained" },
+		"comfort": { "name": "Comfort", "drain_seconds": 4200, "mood": 0.8, "low": "longing for home comforts", "high": "comfortable" },
+		"purpose": { "name": "Purpose", "drain_seconds": 3000, "mood": 1.2, "low": "restless, wanting to achieve something", "high": "proud of recent work" },
+		"safety": { "name": "Safety", "drain_seconds": 0, "recover_seconds": 900, "mood": 1.0, "low": "shaken", "high": "feeling safe" }
+	},
+	"satiation": { "window_seconds": 1500, "strength": 1.8, "min": 0.1, "max": 2.5 },
+	"_satiation": "Variety: over the last window_seconds the hero compares how its time was shared between the ticked activities. One that took more than its fair share has its drive cut (down to min), a neglected one is boosted (up to max); strength is how sharply. Committed heroes mind less.",
+
+	"mood_words": [[0.2, "Miserable"], [0.4, "Low"], [0.6, "Content"], [0.8, "Happy"], [1.01, "Elated"]],
+	"mood_skill_gain": [0.9, 1.15],
+	"_mood_skill_gain": "Skill gains are multiplied by this, from miserable to elated: a happy hero learns faster.",
+
+	"interest_level": 60,
+	"wants": { "max": 3, "new_every_seconds": 150, "expire_seconds": 5400, "boost": 2.0 },
+	"aspiration_boost": 1.25,
+
+	"friendship": {
+		"levels": [[0, "Stranger"], [15, "Acquaintance"], [45, "Friend"], [80, "Close friend"]],
+		"chat_gain": [8, 14],
+		"decay_per_day": 1.0,
+		"gift_items": ["bandage", "bandage", "parchment", "cloth", "leather"]
+	},
+	"chat": {
+		"hero": ["Fine day for it.", "Any news?", "How's trade?", "Seen anything strange?", "I could tell you stories...", "Quiet round here.", "Keeping well?"],
+		"npc": ["Can't complain.", "Mind the roads.", "Same as ever.", "You look tired.", "Did you hear about the old mine?", "Good to see you.", "Stay a while.", "The harvest's been kind."],
+		"friend": ["There you are!", "I saved you a seat.", "Tell me everything.", "You're a sight for sore eyes."]
+	},
+	"training": {
+		"cooldown_seconds": 420, "seconds": 22, "skill_seconds": 60, "fatigue": 0.1,
+		"guild": { "swordsmanship": "warriors_guild", "mace_fighting": "warriors_guild", "unarmed": "warriors_guild", "archery": "rangers_guild", "magery": "mages_guild" },
+		"labels": { "warriors_guild": "Sparring at the Warriors' Guild", "rangers_guild": "At the butts with the rangers", "mages_guild": "Studying at the Mages' Guild" }
+	},
+
+	"aspirations": [
+		{ "id": "master_crafter", "name": "Master of the Craft", "text": "To be the finest crafter in the land.", "metric": "best_craft", "target": 100, "keys": ["craft"], "likes": { "craft": 2.0, "bias.craft": 1.5 } },
+		{ "id": "master_gatherer", "name": "Salt of the Earth", "text": "To know every vein, grove and shoal.", "metric": "best_gather", "target": 100, "keys": ["gather"], "likes": { "gather": 2.0 } },
+		{ "id": "lord_of_the_manor", "name": "Lord of the Manor", "text": "To own a grand house, beautifully kept.", "metric": "house", "target": 100, "keys": ["build", "home"], "likes": { "build": 2.0, "bias.home": 1.5 } },
+		{ "id": "monster_slayer", "name": "Monster Slayer", "text": "To be the terror of every monster in the realm.", "metric": "kills", "target": 400, "keys": ["combat", "train"], "likes": { "combat": 2.0, "bias.combat": 1.5 } },
+		{ "id": "cartographer", "name": "Mapper of the Realm", "text": "To see what lies beyond every horizon.", "metric": "explored", "target": 250000, "keys": ["explore"], "likes": { "explore": 2.0, "bias.explore": 1.5 } },
+		{ "id": "tycoon", "name": "Tycoon", "text": "To be rich beyond counting.", "metric": "gold", "target": 20000, "keys": ["gather", "craft"], "likes": { "bias.trade": 1.5, "gather": 1.0, "craft": 1.0 } },
+		{ "id": "archmage", "name": "Archmage", "text": "To master the arcane arts.", "metric": "magery", "target": 100, "keys": ["combat", "train"], "likes": { "int": 2.5 } },
+		{ "id": "folk_hero", "name": "Folk Hero", "text": "To be known and loved in every village.", "metric": "renown", "target": 40, "keys": ["social"], "likes": { "bias.town": 2.0, "social": 1.0 } }
+	],
+
+	"thoughts": {
+		"_comment": "Passing thoughts: mood change and how long they last (seconds).",
+		"chat": { "text": "Had a good chat with {who}", "mood": 0.05, "seconds": 900 },
+		"new_friend": { "text": "{who} is a friend now", "mood": 0.1, "seconds": 2400 },
+		"gift": { "text": "{who} gave a little gift", "mood": 0.06, "seconds": 1200 },
+		"wish": { "text": "A wish came true: {what}", "mood": 0.1, "seconds": 1800 },
+		"wish_lost": { "text": "Gave up on: {what}", "mood": -0.04, "seconds": 900 },
+		"milestone": { "text": "Closer to a lifelong dream", "mood": 0.12, "seconds": 3600 },
+		"died": { "text": "Died horribly", "mood": -0.2, "seconds": 1800 },
+		"victory": { "text": "Won a hard fight", "mood": 0.06, "seconds": 900 },
+		"rare": { "text": "Found something rare", "mood": 0.08, "seconds": 1200 },
+		"quest": { "text": "Finished a quest", "mood": 0.1, "seconds": 1800 },
+		"skill": { "text": "Getting better at {what}", "mood": 0.05, "seconds": 1200 },
+		"home": { "text": "A rest in my own {what}", "mood": 0.06, "seconds": 1500 },
+		"decor": { "text": "The house looks better with the {what}", "mood": 0.1, "seconds": 2400 },
+		"trained": { "text": "A good training session", "mood": 0.05, "seconds": 900 },
+		"new_place": { "text": "Saw somewhere new", "mood": 0.06, "seconds": 1200 },
+		"homeless": { "text": "No place to call home", "mood": -0.05, "seconds": 600 }
+	},
+
+	"musings": {
+		"_comment": "A line for the log when the hero turns to something new for a reason of its own (at most one every musing_gap_seconds).",
+		"explore": ["{name} is restless and sets off to see something new.", "Enough of that. {name} wonders what lies over the next hill.", "{name} fancies a change of scene."],
+		"gather": ["Back to honest work for {name}.", "{name} rolls up their sleeves: there is work to be done."],
+		"combat": ["{name} wants to prove something and goes looking for a fight.", "{name} is spoiling for a scrap."],
+		"craft": ["{name} feels like making something.", "{name}'s hands are itching for the workbench."],
+		"build": ["{name} has been thinking about the house again."],
+		"social": ["{name} could do with some company.", "{name} goes looking for a friendly face.", "It has been too quiet. {name} heads off for a chat."],
+		"train": ["{name} decides some practice would not hurt.", "{name} heads for the guild to sharpen up."],
+		"home": ["{name} misses home and turns for the door.", "{name} thinks of a warm hearth and heads home."]
+	},
+	"musing_gap_seconds": 240,
+	"home_chores": ["swept the floor", "aired the bedding", "watered the garden", "polished the furniture", "mended a shutter", "stacked the firewood", "rearranged the shelves", "sat by the fire a while"]
+}

@@ -296,6 +296,7 @@ static func craft_one(hero: Hero, station: String) -> Dictionary:
 	var item := item_id(r["output"], grade) if is_item else Gear.make(r["output"], material, grade)
 	hero.bag.add(item)
 	hero.stats["items_crafted"] = int(hero.stats.get("items_crafted", 0)) + 1
+	hero.life.on_crafted()
 	if is_item:
 		return {"ok": true, "item": item, "name": out_name, "skill": r["skill"], "text": "a %s" % out_name}
 	if Economy.upgrade_gain(hero, item) > 0.05:
@@ -383,7 +384,7 @@ static func can_work(hero: Hero, station: String) -> bool:
 	if gatherer:
 		return false  # off to dig or chop for it instead
 	var buy := buyable_material(station)
-	return buy != "" and Economy.spend_budget(hero) >= Economy.buy_price(hero, buy) * need
+	return buy != "" and _material_budget(hero) >= Economy.buy_price(hero, buy) * need
 
 
 ## The station for a crafting session: where the hero is most skilled, among those with
@@ -426,7 +427,7 @@ static func gather_materials(hero: Hero, station: String) -> void:
 		return
 	var price := Economy.buy_price(hero, buy)
 	var want := _min_units(hero, station, true) * int(data().get("buy_crafts", 4))  # enough for a few of the best pieces
-	var n := mini(want, Economy.spend_budget(hero) / maxi(1, price))
+	var n := mini(want, _material_budget(hero) / maxi(1, price))
 	n = mini(n, int(floor((hero.bag.capacity - hero.bag.weight()) / maxf(0.1, float(Inventory.item_def(buy).get("weight", 1))))))
 	if n >= _min_units(hero, station) and Economy.pay(hero, n * price):
 		hero.bag.add(buy, n)
@@ -453,7 +454,7 @@ static func prefers_gathering(hero: Hero, station: String) -> bool:
 	var need := _min_units(hero, station) * int(data().get("buy_crafts", 4))
 	var afford := 0.0
 	if buy != "":
-		afford = clampf(float(Economy.spend_budget(hero)) / maxf(1.0, float(Economy.buy_price(hero, buy) * need)), 0.0, 1.5)
+		afford = clampf(float(_material_budget(hero)) / maxf(1.0, float(Economy.buy_price(hero, buy) * need)), 0.0, 1.5)
 	var buy_pull := afford * hero.personality.k("spend_willingness")
 	var gather_pull := (1.0 if has_tool else 0.6) * (0.5 + hero.skills.value(skill) / 100.0) * float(data().get("gather_preference", 0.8))
 	return gather_pull >= buy_pull
@@ -463,3 +464,11 @@ static func prefers_gathering(hero: Hero, station: String) -> bool:
 ## "scroll_fire:q=high".
 static func item_id(base: String, grade: String) -> String:
 	return "%s:q=%s" % [base, grade] if Gear.QUALITY.has(grade) else base
+
+
+## Gold the hero will put into bought materials. Nothing while saving up for a house: the
+## deed comes first (crafting from gathered or banked materials carries on).
+static func _material_budget(hero: Hero) -> int:
+	if hero.life != null and hero.life.autonomy and hero.life.saving_hard():
+		return 0
+	return Economy.spend_budget(hero)

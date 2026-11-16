@@ -20,6 +20,7 @@ const SECONDS_PER_DAY := 86400.0
 var values: Dictionary = {}  # id -> float
 var quiet := false  # no on-screen gain messages (offline catch-up)
 var bonuses: Dictionary = {}  # id -> points from equipped magic gear (not trained)
+var mood_factor := 1.0  # a happy hero learns a little faster (set by Life)
 
 static var _data: Dictionary = {}
 
@@ -105,7 +106,7 @@ func total() -> float:
 ## Chance per roll that a use lasting `seconds` raises the skill by one step.
 func gain_chance(id: String, seconds: float) -> float:
 	var d := data()
-	var expected := rate_at(base(id)) * seconds
+	var expected := rate_at(base(id)) * seconds * mood_factor
 	return clampf(expected / (float(d.get("gain_step", 0.01)) * int(d.get("gain_trials", 10))), 0.0, 1.0)
 
 

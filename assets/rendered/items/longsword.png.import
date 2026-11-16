@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/longsword.png-4c50e25e1cbf77b8db7cbf716658e2f
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.62
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

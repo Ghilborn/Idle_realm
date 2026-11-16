@@ -19,10 +19,10 @@ extends RefCounted
 ##   anim      animation to play while working
 
 enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT,
-	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER, QUEST, QUEST_WORK }
+	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER, QUEST, QUEST_WORK, SOCIAL, TRAIN }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest", "Quest work"]
+	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest", "Quest work", "Socialise", "Train"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -193,8 +193,9 @@ func perceived_risk(m: Monster) -> float:
 ## The most risk this hero accepts for a fight worth `value` (0..1).
 func risk_limit(value: float) -> float:
 	var p := hero.personality
+	var shaken := 0.3 * (1.0 - float(hero.life.needs["safety"])) if hero.life != null and hero.life.autonomy else 0.0  # a hero who has just been hurt or killed plays it safer
 	return float((Combat.data().get("risk", {}) as Dictionary).get("acceptable", 0.6)) \
-		+ p.k("risk_tolerance") + p.k("risk_for_reward") * value
+		+ p.k("risk_tolerance") + p.k("risk_for_reward") * value - shaken
 
 
 ## Typical risk of the monsters living in a biome, for a healthy hero (cached briefly).
@@ -544,6 +545,7 @@ func candidates() -> Array[Dictionary]:
 	_add_visits(out)
 	_add_crafting(out)
 	_add_quests(out)
+	_add_life(out)
 	if hero.in_dungeon():
 		_add_dungeon(out)
 	else:
@@ -866,6 +868,13 @@ func _add_housing(out: Array[Dictionary]) -> void:
 			break
 	var since := hero.clock - hero.memory.last_home_visit
 	pull += 0.04 * clampf(since / 900.0, 0.0, 1.0)  # checking on the place now and then
+	if hero.life.autonomy and hero.life.is_interested("home"):
+		# Home comforts: stronger when Comfort is low, in the evening and at night, and in a house worth coming home to.
+		var miss := 1.0 - float(hero.life.needs["comfort"])
+		var home_pull := (0.1 + 0.35 * miss) * float(hero.life.phase()["home"]) * (0.7 + 0.06 * minf(10.0, h.comfort())) * hero.life.want_boost("home")
+		if since > 240.0 and home_pull > 0.12:
+			pull += home_pull
+			reasons.append("home comforts" if miss > 0.5 else "the %s" % String(hero.life.phase()["name"]).to_lower())
 	var spot := h.door_front()
 	var score := pull * pow(p.bias("home"), _k()) - _travel(_distance(spot))
 	if score <= 0.0 and reasons.is_empty():
@@ -1045,6 +1054,8 @@ func _add_quests(out: Array[Dictionary]) -> void:
 			continue
 		var is_pri := String(q["id"]) == pri
 		var w := 1.4 if is_pri else 0.14
+		if hero.life.autonomy and not is_pri:
+			w *= hero.life.want_boost("quest") * (1.0 + 0.5 * (1.0 - float(hero.life.needs["purpose"])))  # a hero short of purpose throws itself into quests
 		w *= 1.0 + 0.12 * int(q["rarity"])
 		var spot := hero.nearest_walkable(dest, 6)
 		var why: Array[String] = ["a %s quest" % Quests.rarity_name(int(q["rarity"])).to_lower()]
@@ -1060,3 +1071,81 @@ func _quest_wants(m: Monster) -> bool:
 				or (String(q["kind"]) == "clear" and (q["area"] as Rect2i).has_point(m.cell))):
 			return true
 	return false
+
+
+# --- A life of their own (Life: company, training) ------------------------------------------
+
+func _add_life(out: Array[Dictionary]) -> void:
+	var life := hero.life
+	if life == null or not life.autonomy or hero.in_dungeon():
+		return
+	_add_social(out)
+	_add_training(out)
+
+
+## Townsfolk the hero could talk to: those within reach, as {npc, dist}.
+func _people_nearby(radius: float) -> Array:
+	var out: Array = []
+	for n in hero.get_parent().get_children():
+		if n is Npc and (n as Npc).npc_name != "":
+			var d := Vector2((n as Npc).cell - hero.cell).length()
+			if d <= radius:
+				out.append({"npc": n, "dist": d})
+	return out
+
+
+## Seeking out company: a chat with someone in town (friends first, but new faces too).
+## Lonely heroes and Sociable ones go out of their way for it; evenings are for company.
+func _add_social(out: Array[Dictionary]) -> void:
+	var life := hero.life
+	if not life.is_interested("social"):
+		return
+	var lonely := 1.0 - float(life.needs["social"])
+	if lonely < 0.25:
+		return
+	var p := hero.personality
+	var best: Dictionary = {}
+	for e: Dictionary in _people_nearby(140.0):
+		var npc: Npc = e["npc"]
+		var known := life.friendship(npc.npc_name)
+		var since := hero.clock - float((life.friends.get(npc.npc_name, {}) as Dictionary).get("last", -1.0e9))
+		if since < 300.0:
+			continue  # only just spoke
+		var appeal := (0.12 + 0.5 * lonely) * pow(p.bias("town"), _k()) * float(life.phase()["social"]) * life.want_boost("social")
+		appeal *= 1.0 + minf(known, 60.0) / 100.0 + (0.15 if known <= 0.0 else 0.0)  # old friends, and the curiosity of a new face
+		var score := appeal - _travel(_distance(npc.cell))
+		if best.is_empty() or score > float(best["score"]):
+			var spot := _adjacent_spot(npc.cell)
+			var why: Array[String] = ["wants company" if lonely > 0.6 else "a chat"]
+			if known > 0.0:
+				why.append(life.friendship_word(npc.npc_name).to_lower())
+			best = _plan(Act.SOCIAL, spot, npc.cell, score, "Chatting with %s" % npc.npc_name, _why(["bias.town"], why), hero.rng().randf_range(7.0, 12.0), "stance")
+			best["npc"] = npc.npc_name
+	if not best.is_empty():
+		out.append(best)
+
+
+## Training at a guild: safe practice for the weapon in hand (or spells), most tempting for
+## a hero who isn't yet good at it.
+func _add_training(out: Array[Dictionary]) -> void:
+	var life := hero.life
+	if not life.is_interested("train") or not life.is_interested("combat"):
+		return
+	var t: Dictionary = Life.data()["training"]
+	if hero.clock - life.last_train < float(t["cooldown_seconds"]) or hero.fatigue > 0.7:
+		return
+	var skill_id := life.train_skill()
+	if skill_id == "":
+		return
+	var guild := String(t["guild"][skill_id])
+	var b := hero.world().generator.town.building_named(guild)
+	if b.is_empty():
+		return
+	var spot: Vector2i = b.get("inside", b.get("door_front", hero.cell))
+	var green := clampf((70.0 - hero.skills.base(skill_id)) / 70.0, 0.1, 1.0)  # how much there is still to learn
+	var w := 0.32 * green * pow(hero.personality.bias("combat"), _k()) * life.want_boost("train") * float(life.phase()["work"])
+	w *= 1.0 + 0.6 * (1.0 - float(life.needs["safety"]))  # shaken heroes would rather practise than fight
+	var why: Array[String] = ["%s %d%%" % [Skills.display_name(skill_id), int(hero.skills.base(skill_id))]]
+	var plan := _plan(Act.TRAIN, spot, spot, w - _travel(_distance(spot)), String(t["labels"][guild]), _why(["bias.combat"], why), float(t["seconds"]), "swing")
+	plan["skill"] = skill_id
+	out.append(plan)

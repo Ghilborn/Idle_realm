@@ -19,7 +19,7 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	cell = at
 	position = world.map_to_local(at)
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
-	set_process(kind in ["campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth"])
+	set_process(kind in ["campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern"])
 	queue_redraw()
 
 
@@ -53,6 +53,54 @@ func _draw() -> void:
 	if _draw_built():
 		return
 	match kind:
+		# --- Things a hero puts round their house ---
+		"flowerbed":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 22, 10), Color("4a3422"))
+			draw_colored_polygon(_ellipse(Vector2(0, 1), 19, 8), Color("3d6b2e"))
+			var petals := [Color("e85a6a"), Color("f0c84a"), Color("d98ae0"), Color("f4f0e0"), Color("6aa0f0")]
+			for i in 9:
+				var a := TAU * i / 9.0 + _seed * 6.0
+				var p := Vector2(cos(a) * (6.0 + (i % 3) * 5.0), sin(a) * (2.5 + (i % 3) * 2.0) - 1.0)
+				draw_line(p, p + Vector2(0, -6), Color("2f5a24"), 1.5)
+				draw_circle(p + Vector2(0, -7), 2.6, petals[(i + int(_seed * 5.0)) % petals.size()])
+		"lantern":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 7, 3.5), Color(0, 0, 0, 0.25))
+			draw_rect(Rect2(-1.5, -38, 3, 40), Color("3a332c"))
+			draw_rect(Rect2(-5, -50, 10, 12), Color("2c2620"))
+			var glow := 0.75 + 0.2 * sin(_t * 5.0 + _seed * 6.0)
+			draw_rect(Rect2(-3.5, -48, 7, 8), Color(1.0, 0.82, 0.4, glow))
+			draw_circle(Vector2(0, -44), 16.0, Color(1.0, 0.8, 0.4, 0.12 * glow))
+		"bench":
+			draw_colored_polygon(_ellipse(Vector2(0, 3), 20, 7), Color(0, 0, 0, 0.2))
+			_box(0.5, 0.16, 3, Color("9a7044"), Color("7a5634"), Color("5e4126"), 8)
+			for x in [-12.0, 12.0]:
+				draw_rect(Rect2(x - 1.5, -8 + x * 0.25, 3, 9), Color("5e4126"))
+			draw_line(Vector2(-15, -18 - 4), Vector2(15, -18 + 4), Color("8a6038"), 3.0)
+		"woodpile":
+			draw_colored_polygon(_ellipse(Vector2(0, 3), 20, 8), Color(0, 0, 0, 0.22))
+			for row in 3:
+				for i in 4 - row:
+					var p := Vector2(-12.0 + i * 8.0 + row * 4.0, -2.0 - row * 6.0 + i * 2.0)
+					draw_circle(p, 4.2, Color("6b4a2b"))
+					draw_circle(p, 2.6, Color("c9a06a"))
+		"birdbath":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 11, 5), Color(0, 0, 0, 0.22))
+			draw_rect(Rect2(-2.5, -18, 5, 20), Color("9a9790"))
+			draw_colored_polygon(_ellipse(Vector2(0, -20), 13, 6), Color("b0ada6"))
+			draw_colored_polygon(_ellipse(Vector2(0, -20), 10, 4.2), Color("6fb4d8"))
+		"scarecrow":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 8, 4), Color(0, 0, 0, 0.22))
+			draw_rect(Rect2(-1.5, -40, 3, 42), Color("6b4a2b"))
+			draw_rect(Rect2(-14, -32, 28, 3), Color("6b4a2b"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-10, -31), Vector2(10, -31), Vector2(7, -12), Vector2(-7, -12)]), Color("8a5a3a"))
+			draw_circle(Vector2(0, -40), 6.0, Color("d9c27a"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-9, -44), Vector2(9, -44), Vector2(0, -56)]), Color("5a4630"))
+		"veg_patch":
+			draw_colored_polygon(PackedVector2Array([Vector2(-28, 0), Vector2(0, -14), Vector2(28, 0), Vector2(0, 14)]), Color("5a4128"))
+			for i in 3:
+				for j in 3:
+					var p := Vector2((i - j) * 9.0, (i + j - 2) * 4.5)
+					draw_circle(p + Vector2(0, -2), 3.2, Color("4f8a34").lerp(Color("7fae3a"), fposmod(_seed + i * 0.3 + j * 0.2, 1.0)))
 		"well":
 			draw_colored_polygon(_ellipse(Vector2(0, 2), 18, 9), Color(0, 0, 0, 0.25))
 			_box(0.34, 0.34, 12, Color("8e8c86"), Color("77756f"), Color("5d5b56"))

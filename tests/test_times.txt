@@ -1,0 +1,82 @@
+﻿0.0	data files load
+3.8	generator is deterministic
+3.6	different seeds give different worlds
+0.2	spawn area is clear
+8.8	terrain has variety and is mostly walkable
+1.9	pathfinder returns valid paths
+1.5	pathfinder rejects blocked targets
+6.1	chunks load and unload around a point
+30.2	biomes all appear and spawn is grassland
+0.1	danger comes from biomes; rare biomes are dangerous
+12.5	starting town has every building and reachable doors
+6.5	town NPCs wander and stay in town
+44.1	direction sliders steer exploring
+26.7	a blocked favourite direction is gone round, not stood in front of
+0.0	exploration remembers revealed cells
+12.5	hero explores and never steps on blocked tiles
+0.3	terrain and hero art build
+0.0	movement picks the right facing
+3.4	personality rolls: 6 traits, no conflicts, all reachable
+50.2	activity sliders change what the hero does
+78.9	traits change behaviour (Curious vs Homebody)
+53.4	Lazy heroes never pick Rest
+54.3	Diligent heroes never pick Rest
+4.2	Impulsive heroes are less predictable than Methodical ones
+7.2	long trips are walked in hops
+6.5	hero remembers resource spots they have seen
+10.3	mountains: solid ridges in hills and peaks, mined at their faces; no rock piles
+15.0	mountains are huge distinct massifs, away from town, drawn as one surface
+0.5	gathering rolls: no rares unskilled, same ore odds everywhere
+0.3	skills rise by use, slow down, and never cap
+1.2	rocks and trees run out and regrow
+45.0	hero mines, fills the bag, banks it, and the log tells the story
+0.0	log lines suit the hero; story acts complete and reward
+0.0	combat math: hits, damage, risk; rare biomes deadlier
+9.3	monsters spawn by biome, never near town, and despawn
+5.7	hero fights a Brigand, wins, and loots it
+5.8	hero won't pick fights or biomes that would kill them
+5.5	hurt heroes flee, then bandage up
+12.6	death: ghost run to the healer, then the corpse run
+11.3	locations: every type appears, sizes vary, repeatable
+11.6	location layouts: walk-in, walls, graves, tents, villages
+5.7	locations: discovered, brought to life, garrisoned
+8.7	shrines bless and respawn; Gossips hear rumours
+12.8	dungeons: levels connect, walled, boss treasure, mineable mines
+19.1	hero travels into level 2 and back out through the stairs
+12.1	dungeon monsters by room and depth; chests and lockpicking
+5.2	bosses: wait for the player, retreat after 12h, never respawn
+4.7	gear materials, shop categories and personality prices
+5.9	equipment changes stats and looks; crafting works
+8.5	a town run sells, restocks and banks
+36.4	house deeds: plots, building, upgrading, storage carries over
+8.9	home: storage, faster rest, respawn; deeds bought and crafted
+11.1	saving: everything survives a save and load
+18.6	offline progress: half speed, normal skill pace, safe, summarised
+16.3	time away is played out for real: no phantom town runs, the hero really travels
+10.6	crafting as a job: quality, the market stall, gather or buy materials
+28.7	fishing, scribing, craft categories, lighter water
+4.7	magic items: rare bonuses, named, the player decides
+4.7	stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped
+5.0	tools: no hatchet, no chopping; earn the gold and buy one
+2.2	classes: starting kits, 50%% skills, custom picks
+4.4	roads link settlements and locations, repeatably
+3.9	ground kinds blend softly at their edges
+4.1	town life: furnished shops, walls and gates, wings, farms and animals
+20.1	heroes leave and enter the walled town by its gates, without groping about
+15.6	work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on
+4.5	item popups float above the hero when items and gold change
+8.2	towns have organic outlines: lumpy, enclosing everything, with a fading edge
+0.0	HUD elements can be dragged anywhere and stay on screen
+16.5	tapping the map describes the spot: biome, danger, distance
+8.7	quests: generated stories, rarities, rewards, hand-ins, villains, priority
+10.7	catching up on time away is sliced, and gives up when too slow
+4.6	every quest pays a magic item
+2.3	heroes prefer roads and trails to forest
+7.8	find quests: arrive, search for a while, find it, hand it in
+0.0	every item has a picture
+0.3	every home town has a mountain within a few minutes walk
+5.0	life: needs, mood, wishes, friends, training, decorating
+10.2	taverns in every town, a 30-minute day with night, whims
+5.5	quests come in many kinds and stories, never two alike at once
+13.1	friendships, training and drinks play out while away
+4.5	magic: spells, mana, meditation, specials and daily teleports

@@ -9,7 +9,7 @@
 	],
 	"limits": { "min_gap_seconds": 16200, "offered": 6, "active": 5, "history": 12, "offer_cooldown_seconds": 1500, "npc_offer_chance": 0.55, "overhear_chance": 0.3, "encounter_chance": 0.04, "find_chance": 0.025 },
 	"rewards": {
-		"base_gold": { "kill": 4, "gather": 3, "craft": 14, "fish": 60, "deliver": 70, "return": 90, "find": 85, "recover": 180, "clear": 260, "slay": 700 },
+		"base_gold": { "kill": 4, "gather": 3, "craft": 14, "fish": 60, "deliver": 70, "return": 90, "find": 85, "recover": 180, "clear": 260, "slay": 700, "bounty": 170, "scout": 75, "message": 40, "pilgrimage": 95 },
 		"magic_items": { "common": 1, "uncommon": 1, "rare": 1, "epic": 1, "legendary": 2 },
 		"gold_multiplier": 1.6
 	},
@@ -23,7 +23,11 @@
 		"return": { "rarities": [1, 2], "weight": 0 },
 		"recover": { "rarities": [2, 3], "weight": 2 },
 		"clear": { "rarities": [2, 3], "weight": 2 },
-		"slay": { "rarities": [3, 4], "weight": 1 }
+		"slay": { "rarities": [3, 4], "weight": 1 },
+		"bounty": { "rarities": [1, 2, 3], "weight": 2 },
+		"scout": { "rarities": [0, 1, 2], "weight": 3 },
+		"message": { "rarities": [0, 1], "weight": 3 },
+		"pilgrimage": { "rarities": [1, 2], "weight": 2 }
 	},
 	"gather_items": [
 		{ "id": "copper_ore", "rarity": 0, "count": [12, 30] },
@@ -58,48 +62,105 @@
 		"dragon": { "monster": "dragon", "rarity": 4, "name_parts": ["Vorthax", "Ashmaw", "Skarrath", "Ignivar", "Cinderfang", "Zephyrax"], "epithets": ["the Ember King", "Scourge of the Peaks", "the Last Wyrm", "Skyburner"], "where": "a scorched mountaintop" }
 	},
 	"names": {
-		"first": ["Mara", "Tobin", "Elric", "Hesper", "Brann", "Odalys", "Fenwick", "Ysolde", "Garrick", "Linnea", "Orin", "Sabine", "Wulfric", "Petra", "Dunstan", "Isolde", "Corwin", "Thessaly", "Alaric", "Bryony"],
-		"trades": ["the Weaver", "the Cooper", "the Miller", "the Chandler", "the Ferryman", "the Innkeeper", "the Brewer", "the Tanner", "the Midwife", "the Rope-maker"],
-		"travellers": ["a wounded traveller", "a breathless pedlar", "a muddy pilgrim", "a shaken courier", "a limping tinker", "an old shepherd"],
-		"adventurers": ["Ser Aldous", "Wren Halloway", "Brother Tuck", "old Marlowe", "Dame Isenne", "the bard Pell", "Captain Vale", "young Rook"]
+		"first": ["Mara", "Tobin", "Elric", "Hesper", "Brann", "Odalys", "Fenwick", "Ysolde", "Garrick", "Linnea", "Orin", "Sabine", "Wulfric", "Petra", "Dunstan", "Isolde", "Corwin", "Thessaly", "Alaric", "Bryony", "Agnes", "Bertram", "Cressida", "Dorran", "Edda", "Florian", "Gisela", "Hamond", "Ingrith", "Jory", "Kestrel", "Lucan", "Maudie", "Nyle", "Oswin", "Prisca", "Quillon", "Rowena", "Silas", "Tamsin", "Ulla", "Vesper", "Wynn", "Yara", "Zebedee", "Aldith", "Bede", "Clemency", "Drystan", "Elowen"],
+		"trades": ["the Weaver", "the Cooper", "the Miller", "the Chandler", "the Ferryman", "the Innkeeper", "the Brewer", "the Tanner", "the Midwife", "the Rope-maker", "the Thatcher", "the Wheelwright", "the Glassblower", "the Beekeeper", "the Gravedigger", "the Potter", "the Herbwife", "the Fletcher", "the Shepherd", "the Toll-keeper", "the Lamplighter", "the Cheesemaker", "the Bell-ringer", "the Scrivener"],
+		"travellers": ["a wounded traveller", "a breathless pedlar", "a muddy pilgrim", "a shaken courier", "a limping tinker", "an old shepherd", "a soot-faced charcoal burner", "a tired minstrel", "a lost apprentice", "a wary hunter", "a mud-spattered messenger", "a nervous merchant's boy", "a weathered drover", "a hooded stranger", "a pair of frightened children", "a one-eyed soldier"],
+		"adventurers": ["Ser Aldous", "Wren Halloway", "Brother Tuck", "old Marlowe", "Dame Isenne", "the bard Pell", "Captain Vale", "young Rook", "Hollis the Bold", "Sister Amabel", "Grim Tamsin", "the twins Ansel and Ada", "Jory Two-Knives", "Magister Quill", "Ser Bastian the Grey", "Old Mother Hobb"],
+		"outlaw_first": ["Black", "Red", "Mad", "Gentle", "Laughing", "One-Ear", "Crooked", "Silent", "Bloody", "Lucky"],
+		"outlaw_last": ["Jory", "Meg", "Halvard", "Tess", "Corran", "Brannoc", "Ivo", "Sorcha", "Fenn", "Wat"],
+		"outlaw_titles": ["the Road-Wolf", "of the Thorn Gang", "the Highwayman", "Captain of Cutthroats", "the Ditch King", "the Hangman's Debt", "the Toll-Taker", "the Gallows-Cheat"]
 	},
 	"things": {
-		"keepsakes": ["silver locket", "child's wooden horse", "brass signet ring", "sealed love letter", "battered music box", "cracked spectacles", "tarnished medal", "little carved bird"],
-		"packages": ["a sealed parcel", "a bundle of letters", "a locked strongbox", "a jar of fine honey", "a wrapped apothecary's order", "a crate of tallow candles"],
-		"troubles": ["a fever in the hamlet", "a wedding in three days", "a debt that falls due on the full moon", "a harvest that won't wait", "a rumour of war on the road"],
-		"fort_names": ["Ravenmoor", "Blackthorn", "Cinderhold", "Grimwatch", "the Broken Tower", "Gallowsgate", "Wolfsrest"],
-		"enemy_words": ["orcs", "raiders", "outlaws", "goblins", "bandits", "deserters", "marauders"]
+		"keepsakes": ["silver locket", "child's wooden horse", "brass signet ring", "sealed love letter", "battered music box", "cracked spectacles", "tarnished medal", "little carved bird", "pearl hairpin", "grandfather's pocket watch", "embroidered handkerchief", "lucky copper coin", "worn prayer book", "bone flute", "silver thimble", "lock of hair in a glass vial", "jade chess piece", "father's war-whistle", "painted miniature", "enamelled snuffbox", "wedding ring", "iron house key", "leather-bound diary", "favourite fishing lure"],
+		"packages": ["a sealed parcel", "a bundle of letters", "a locked strongbox", "a jar of fine honey", "a wrapped apothecary's order", "a crate of tallow candles", "a wheel of mountain cheese", "a bolt of dyed silk", "a cask of elderflower wine", "a sack of seed corn", "a basket of medicines", "a box of tin soldiers", "a rolled-up map", "a wedding cake, well wrapped", "a cage with a homing pigeon", "a sealed writ from the magistrate"],
+		"letters": ["a love letter", "a summons", "a debt notice", "an apology long overdue", "a marriage proposal", "news of a death in the family", "a will", "a secret recipe", "a challenge to a duel", "a request for help"],
+		"troubles": ["a fever in the hamlet", "a wedding in three days", "a debt that falls due on the full moon", "a harvest that won't wait", "a rumour of war on the road", "the duke's men coming to inspect", "a feast for the harvest festival", "a roof that fell in last storm", "a newborn and no coin", "the guild exams at month's end", "a flooded cellar", "a bet with a rival", "an order from a noble house", "the winter stores running low"],
+		"fort_names": ["Ravenmoor", "Blackthorn", "Cinderhold", "Grimwatch", "the Broken Tower", "Gallowsgate", "Wolfsrest", "Thornkeep", "Hollow Hill", "Mourning Watch", "the Ashen Bastion", "Crowsfoot", "Dunmere"],
+		"enemy_words": ["orcs", "raiders", "outlaws", "goblins", "bandits", "deserters", "marauders", "cutthroats", "brigands", "reavers", "poachers", "thieves"],
+		"mannerisms": ["wrings their hands the whole time", "keeps glancing at the door", "speaks in a low, steady voice", "hasn't slept, by the look of it", "taps the table impatiently", "tries to smile and fails", "presses a coin into your palm as a promise", "won't quite meet your eye", "is close to tears", "grips your arm hard", "shrugs as if it hardly matters, but it clearly does", "talks too fast and too much", "has clearly rehearsed this", "keeps apologising", "laughs nervously at nothing", "smells strongly of the stables"],
+		"blames": ["the new moon", "a curse on the old well", "the war in the east", "bad luck and worse neighbours", "a witch's grudge", "the goblins, as ever", "the duke's taxes", "a comet seen last spring", "the miller's temper", "something in the water"],
+		"weathers": ["early frost", "endless rain", "long drought", "howling wind off the hills", "thick fog off the marsh", "summer heat", "late snow", "spring flooding"],
+		"stakes": ["A sick daughter", "An old mother", "Half the village", "The whole guild", "A promise made at a graveside", "A wager with the miller", "A family's good name", "A whole winter's income", "Their livelihood", "Somebody's wedding"],
+		"times_short": ["full moon", "midsummer", "first snow", "market day", "spring fair", "harvest"],
+		"times": ["the last full moon", "midsummer", "the first snow", "market day", "the fire at the mill", "the spring fair", "harvest time", "the old duke died", "the floods", "the bridge came down"],
+		"excuses": ["love or money", "all the ale in {town}", "a king's ransom", "a hot meal and a warm bed", "any reward you could name"],
+		"places_of_note": ["the old mill", "the crossroads gibbet", "the standing stones", "the ruined chapel", "the hanged man's oak", "the burned farm", "the shepherd's hut", "the ford"]
 	},
+	"colour": [
+		"{giver} {mannerism}.",
+		"Some in {town} blame {blame}.",
+		"The {weather} has not helped.",
+		"{stake} depends on it.",
+		"It has been going on since {time}.",
+		"Nobody else will touch it, not for {excuse}.",
+		"{giver} offers more than they can easily afford.",
+		"Folk at the tavern have opinions, but nobody has done anything.",
+		"The guards shrug and say it is not their business.",
+		"An old song speaks of something like this, near {landmark}.",
+		"There is talk of it at every hearth in {town}.",
+		"A priest has already said prayers over it, for all the good it did.",
+		"{giver} tried once already, and has the bruises to show for it.",
+		"Twice before, others promised to help and never came back.",
+		"It all began not far from {landmark}.",
+		"{stake} is at stake, and {giver} knows it."
+	],
 	"hooks": {
 		"kill": [
 			"{giver} says {enemy} have been picking off travellers near {town}.",
 			"{enemy} keep raiding the farms round {town}, and {giver} has had enough.",
-			"{giver} is losing sleep over {enemy} lurking on the {town} road."
+			"{giver} is losing sleep over {enemy} lurking on the {town} road.",
+			"A cart was found overturned near {landmark}, its driver gone, and {giver} saw {monsters} nearby.",
+			"{monsters} have grown bold since {time}, and {giver} has lost two sheep and a dog to them.",
+			"The {town} market is half empty: traders won't come while {monsters} prowl the roads.",
+			"{giver} counted a dozen {monsters} from the hilltop, and more coming every night.",
+			"Children have stopped playing outside {town} for fear of {monsters}."
 		],
 		"gather": [
 			"{giver} is short of supplies, with {trouble}.",
 			"{giver} needs stock in a hurry: {trouble} won't wait.",
-			"There is {trouble}, and {giver} has run out of what's needed."
+			"There is {trouble}, and {giver} has run out of what's needed.",
+			"The usual supplier was robbed on the road, and {giver} faces {trouble} empty-handed.",
+			"{giver} has promised goods to a buyer from the capital and cannot keep the promise alone.",
+			"With {trouble}, the store-room at {giver}'s is bare to the boards.",
+			"{giver} has a grand project to finish before the next {time_short}."
 		],
 		"craft": [
 			"{giver} wants good work done by honest hands, for {trouble}.",
-			"{giver} can't get the goods anywhere, and {trouble} is coming.",
-			"The {town} market has nothing worth buying, and {giver} knows it."
+			"{giver} can't get the goods anywhere, and with {trouble}, time is short.",
+			"The {town} market has nothing worth buying, and {giver} knows it.",
+			"The last smith who took the order ran off with the deposit, and {giver} is wary now.",
+			"{giver} is arming the village watch, what with {trouble}.",
+			"A merchant in {town} will pay over the odds for honest work, and {giver} is brokering the deal.",
+			"{giver} has seen your handiwork and wants nobody else's."
 		],
 		"fish": [
 			"{giver} swears there is a legendary catch in these waters.",
 			"{giver} has dreamed three nights running of a rare fish.",
-			"{giver} is fond of a rare dish and tired of waiting for it."
+			"{giver} is fond of a rare dish and tired of waiting for it.",
+			"A noble guest is coming to {town}, and {giver} must serve something special.",
+			"{giver} bet the whole tavern that nobody could land one this season.",
+			"The old fishermen say the {item} has not been caught since {time}."
 		],
 		"deliver": [
 			"{giver} has {thing} that must reach {dest} before it spoils or is missed.",
 			"{giver} can't leave {town} and needs {thing} carried to {dest}.",
-			"{thing} was promised to someone in {dest}, and {giver} is already late."
+			"{thing} was promised to someone in {dest}, and {giver} is already late.",
+			"The regular carrier has broken a leg, and {thing} still has to get to {dest}.",
+			"{giver} has quarrelled with the folk of {dest} and dares not go, but {thing} must still arrive."
+		],
+		"message": [
+			"{giver} has {letter} for {recipient}, and would rather it went by trusted hands.",
+			"{giver} cannot face {recipient} in person, and has written {letter} instead.",
+			"{letter} for {recipient} has sat on {giver}'s table for a week, unsent.",
+			"{giver} needs {letter} put into {recipient}'s hands today, not tomorrow."
 		],
 		"find": [
 			"{giver} lost {thing} somewhere near {place}.",
 			"{thing} went missing near {place}, and {giver} is heartsick over it.",
-			"{giver} swears {thing} must still be lying out near {place}."
+			"{giver} swears {thing} must still be lying out near {place}.",
+			"{giver} dropped {thing} fleeing from something near {place}, and dares not go back.",
+			"A magpie made off with {thing}, and {giver} last saw it flying over {place}.",
+			"{thing} fell from a cart on the road by {place}, and {giver} only noticed at home."
 		],
 		"return": [
 			"You found {thing}, with a name scratched on it that belongs in {dest}.",
@@ -109,35 +170,84 @@
 		"recover": [
 			"{adventurer} went seeking treasure near {place} and never came back.",
 			"{giver} lost kin when {adventurer} vanished near {place}.",
-			"Crows were seen circling {place} where {adventurer} was last seen."
+			"Crows were seen circling {place} where {adventurer} was last seen.",
+			"{adventurer} owed {giver} money, and swore to be back by {time}. That was long ago.",
+			"A hunter brought back {adventurer}'s broken shield from {place}, and nothing else."
 		],
 		"clear": [
 			"{fort} has fallen to {enemy}, and the roads nearby are no longer safe.",
 			"{enemy} have taken {fort} and are bleeding the countryside dry.",
-			"Smoke rises from {fort}: {enemy} have made it their den."
+			"Smoke rises from {fort}: {enemy} have made it their den.",
+			"The old garrison of {fort} was never relieved, and now {enemy} hold the walls.",
+			"Tolls are being taken at {fort} by {enemy} who answer to no lord."
 		],
 		"slay": [
 			"{villain} has been terrorising {town}, and the bravest have already fled.",
 			"{villain} lurks in {where}, and every night the {town} folk bar their doors.",
-			"{villain} has taken another flock, and people are saying it will be a child next."
+			"{villain} has taken another flock, and people are saying it will be a child next.",
+			"Since {time}, {villain} has burned two farms and frightened the rest into silence.",
+			"Bards already sing of {villain}; {giver} would rather they sang of whoever ends it."
+		],
+		"bounty": [
+			"{villain} has robbed half the merchants between here and {landmark}.",
+			"There is a price on {villain}'s head, posted on every door in {town}.",
+			"{villain} cut a purse and a throat on the same night, and laughed about both.",
+			"{giver} was robbed blind by {villain} and wants justice, or at least revenge.",
+			"{villain} and a band of {monsters} have made camp near {place}."
+		],
+		"scout": [
+			"{giver} has heard strange tales of {place} and wants to know the truth of them.",
+			"Nobody has mapped {place} properly since {time}, and {giver} needs it done.",
+			"Lights were seen moving near {place} at night, and {giver} wants someone to look.",
+			"{giver} is thinking of settling near {place}, but wants a report first.",
+			"A traveller swore that {place} hides something worth knowing, and {giver} is curious."
+		],
+		"pilgrimage": [
+			"{giver} made a vow at {shrine} long ago and is too frail to keep it now.",
+			"{giver} wants a prayer said at {shrine} for {stake_lower}.",
+			"{shrine} has gone unvisited since {time}, and {giver} fears the saints are offended.",
+			"{giver} lost someone dear and asks that a candle be lit at {shrine}."
 		]
 	},
 	"asks": {
-		"kill": ["Put down {count} of them and come back for your coin.", "Thin out {count} {monsters} and the road is yours again."],
-		"gather": ["Bring {count} {item} to {giver} and be paid well.", "{giver} will pay handsomely for {count} {item}."],
-		"craft": ["Craft {count} {item} and bring them to {giver}{quality}.", "Make {count} {item} to a fair standard for {giver}{quality}."],
-		"fish": ["Catch a {item} and bring it to {giver}.", "A {item} is all {giver} asks, and {giver} pays for it dearly."],
-		"deliver": ["Carry it to {dest}, quickly and unopened.", "Take it to {dest} and hand it over in person."],
+		"kill": ["Put down {count} of them and come back for your coin.", "Thin out {count} {monsters} and the road is yours again.", "Kill {count} {monsters} and {giver} will see you rewarded.", "{count} fewer {monsters} would make all the difference."],
+		"gather": ["Bring {count} {item} to {giver} and be paid well.", "{giver} will pay handsomely for {count} {item}.", "Fetch {count} {item}, and quickly.", "{count} {item} is all {giver} asks."],
+		"craft": ["Craft {count} {item} and bring them to {giver}{quality}.", "Make {count} {item} to a fair standard for {giver}{quality}.", "{giver} needs {count} {item}{quality}, made by your own hand."],
+		"fish": ["Catch a {item} and bring it to {giver}.", "A {item} is all {giver} asks, and {giver} pays for it dearly.", "Land a {item} and name your price."],
+		"deliver": ["Carry it to {dest}, quickly and unopened.", "Take it to {dest} and hand it over in person.", "See it safely to {dest}."],
+		"message": ["Take it to {recipient} at the {building}.", "Put it into {recipient}'s hands at the {building}, and nobody else's.", "Find {recipient} at the {building} and deliver it."],
 		"return": ["Take it to {dest} and see it returned.", "Carry it to {dest} and find its owner."],
-		"find": ["Search {place} and bring it back to {giver}.", "Look for it there; {giver} will pay well."],
+		"find": ["Search {place} and bring it back to {giver}.", "Look for it there; {giver} will pay well.", "Find it and bring it home."],
 		"recover": ["Find the remains at {place} and bring them home to {giver}.", "Recover what is left of {adventurer} and return it to {giver}."],
 		"clear": ["Drive them out of {fort}; every last one.", "Clear {fort} of them, and the bounty is yours."],
-		"slay": ["Slay it, and {town} will sing your name.", "End it, and the reward is yours alone."]
+		"slay": ["Slay it, and {town} will sing your name.", "End it, and the reward is yours alone."],
+		"bounty": ["Bring {villain} to justice, and claim the bounty in {town}.", "End {villain}'s career and the reward is yours."],
+		"scout": ["Go to {place}, look around carefully, and report back to {giver}.", "Survey {place} and bring {giver} word of what you find."],
+		"pilgrimage": ["Go to {shrine}, say the prayers, and tell {giver} it is done.", "Make the journey to {shrine} and return with the blessing."]
+	},
+	"titles": {
+		"kill": ["Thin out the {Monsters}", "Trouble on the {town} road", "{Monsters} at the gate", "A bounty on {monsters}", "The {monsters} of {landmark}", "Clear the roads"],
+		"gather": ["Supplies for {giver_short}", "An urgent order", "Before the {time_short}", "Stocking the store-room", "A buyer from the capital"],
+		"craft": ["Commission: {item_title}", "Honest work wanted", "Arms for the watch", "A smith's reputation", "Fine work for {giver_short}"],
+		"fish": ["The elusive {item_title}", "A fish for the feast", "The one that got away", "A fisherman's wager"],
+		"deliver": ["Package for {dest}", "Urgent: to {dest}", "The road to {dest}", "A promise to {dest}"],
+		"message": ["A letter for {recipient}", "Sealed and private", "Words unsaid", "By trusted hands"],
+		"find": ["Lost: {thing_title}", "The missing {thing_title}", "Where did it go?", "A magpie's prize"],
+		"return": ["A lost {thing_title}"],
+		"recover": ["Remains of {adventurer}", "The last journey of {adventurer}", "Bring them home"],
+		"clear": ["Retake {fort}", "The fall of {fort}", "Raise the banner over {fort}"],
+		"slay": ["Slay {villain}", "The doom of {villain}", "{villain} must fall"],
+		"bounty": ["Wanted: {villain}", "A price on {villain}", "Justice for {town}"],
+		"scout": ["Scout {place_short}", "What lies at {place_short}?", "Eyes on {place_short}", "A report from the wilds"],
+		"pilgrimage": ["Pilgrimage to {shrine}", "A vow kept", "A candle at {shrine}"]
 	},
 	"overheard": [
 		"You overhear two travellers murmuring: ",
 		"A drunk at the tavern lets slip: ",
 		"Snatches of gossip reach you: ",
-		"A hushed conversation by the well stops short: "
+		"A hushed conversation by the well stops short: ",
+		"Two guards argue in low voices: ",
+		"A pedlar talking too loudly mentions: ",
+		"Over the clatter of the market you catch: "
 	]
 }

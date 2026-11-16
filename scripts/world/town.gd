@@ -109,7 +109,7 @@ func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO,
 		tries += 1
 		var s: Array = sizes[_rng.randi_range(0, sizes.size() - 1)]
 		var spec := {
-			"id": "house", "name": "House", "stories": 1 if _rng.randf() < 0.75 else 2, "sign": "",
+			"id": "house", "name": "House", "stories": 1 if _rng.randf() < 0.92 else 2, "sign": "",
 			"walls": walls[_rng.randi_range(0, walls.size() - 1)],
 			"roof": roofs[_rng.randi_range(0, roofs.size() - 1)],
 		}
@@ -137,6 +137,8 @@ func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO,
 	_add_fields(int(lay.get("fields", 6)), wall_out + 4 if walled else radius - 4, margin)
 	_finish_outline(radius, margin)
 
+	_add_town_lights()
+
 	# Guards start at the square's corners, not on the hero's spawn cell.
 	var corners: Array[Vector2i] = [plaza.position + Vector2i(2, 2), plaza.end - Vector2i(3, 3),
 		Vector2i(plaza.position.x + 2, plaza.end.y - 3), Vector2i(plaza.end.x - 3, plaza.position.y + 2)]
@@ -147,6 +149,9 @@ func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO,
 		_shift(place_at)
 	for spec in npc_specs:
 		spec["area"] = clearing if spec["role"] == "farmer" else bounds  # farmers work the fields outside
+		if spec["role"] == "guard" and wall_rect.has_area():
+			spec["area"] = wall_rect.grow(-1)  # guards walk out to the gates
+	_assign_routines()
 
 
 # --- Streets ----------------------------------------------------------------------------
@@ -336,7 +341,10 @@ func _build(rect: Rect2i, door: Vector2i, front: Vector2i, side: String, spec: D
 		"inside": door + (door - front),
 	}
 	buildings.append(b)
-	_furnish(b)
+	if String(b["id"]) == "tavern":
+		_furnish_tavern(b)
+	else:
+		_furnish(b)
 	return b
 
 
@@ -441,6 +449,7 @@ func _shift(origin: Vector2i) -> void:
 		a["area"] = Rect2i((a["area"] as Rect2i).position + origin, (a["area"] as Rect2i).size)
 	for spec in npc_specs:
 		spec["home"] = (spec["home"] as Vector2i) + origin
+		spec["inside"] = (spec["inside"] as Vector2i) + origin
 		if spec.has("stay_in"):
 			spec["stay_in"] = Rect2i((spec["stay_in"] as Rect2i).position + origin, (spec["stay_in"] as Rect2i).size)
 
@@ -485,6 +494,7 @@ func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, r
 		"weapon": r.get("weapon", ""),
 		"home": home["door_front"],
 		"workplace": home["name"],
+		"inside": home.get("inside", home["door_front"]),
 		"wander": -1 if String(str(wander)) == "town" else int(wander),
 	}
 	# Shopkeepers work inside their building: they stay on its floor, near the counter.
@@ -896,3 +906,133 @@ func gate_waypoint(from: Vector2i, to: Vector2i) -> Vector2i:
 			best_d = d
 			best = g
 	return best
+
+
+# --- The tavern: a bar, tables, booths and somewhere to sit ------------------------------------
+
+## Lays out the tavern floor: a bar with stools along the back wall (a keg and the hearth at
+## its ends), round tables with chairs and candles, high-backed booths along the side walls,
+## and the front row and the way in left clear. Seats are recorded in b["seats"] as
+## {cell, face} for patrons (and the hero) to sit at.
+func _furnish_tavern(b: Dictionary) -> void:
+	var interior: Rect2i = b["interior"]
+	var out: Vector2i = (b["door_front"] as Vector2i) - (b["door"] as Vector2i)
+	var across := Vector2i(absi(out.y), absi(out.x))
+	var inside: Vector2i = b["inside"]
+	var back0 := Vector2i(99999, 99999)
+	for y in range(interior.position.y, interior.end.y):
+		for x in range(interior.position.x, interior.end.x):
+			var c := Vector2i(x, y)
+			if interior.has_point(c - out):
+				continue
+			if back0.x == 99999 or c.x * across.x + c.y * across.y < back0.x * across.x + back0.y * across.y:
+				back0 = c
+	var depth := interior.size.y if out.y != 0 else interior.size.x
+	var width := interior.size.x if out.y != 0 else interior.size.y
+	var door_l := (inside - back0).x * across.x + (inside - back0).y * across.y
+	var at := func(d: int, l: int) -> Vector2i: return back0 + out * d + across * l
+	var free := func(d: int, l: int) -> bool:
+		var c: Vector2i = at.call(d, l)
+		return interior.has_point(c) and c != inside and not (l == door_l and d >= 2) and d < depth - 1 \
+			and int(_kinds.get(c, Kind.NONE)) == Kind.FLOOR
+	var seats: Array = []
+	# The bar along the back wall, a keg at one end and the hearth at the other.
+	for l in width:
+		if not free.call(0, l):
+			continue
+		var kind := "keg" if l == 0 else ("hearth" if l == width - 1 else "bar_counter")
+		_add_prop(at.call(0, l), kind, true)
+		if kind == "bar_counter" and free.call(1, l):
+			_add_prop(at.call(1, l), "stool", false)
+			seats.append({"cell": at.call(1, l), "face": at.call(0, l)})
+	# Tables with chairs either side, and booths against the side walls.
+	if depth >= 5:
+		var row := 3
+		for tl in [2, width - 3]:
+			if tl <= 0 or tl >= width - 1 or not free.call(row, tl):
+				continue
+			_add_prop(at.call(row, tl), "round_table", true)
+			for side in [-1, 1]:
+				if free.call(row, tl + side):
+					_add_prop(at.call(row, tl + side), "chair", false)
+					seats.append({"cell": at.call(row, tl + side), "face": at.call(row, tl)})
+		for l in [0, width - 1]:
+			for d in range(2, depth - 1):
+				if free.call(d, l):
+					_add_prop(at.call(d, l), "booth", false)
+					seats.append({"cell": at.call(d, l), "face": at.call(d, l + (1 if l == 0 else -1))})
+	b["seats"] = seats
+	# Lanterns either side of the door outside.
+	for s in [-1, 1]:
+		var c: Vector2i = (b["door_front"] as Vector2i) + across * s
+		if int(_kinds.get(c, Kind.NONE)) in [Kind.NONE, Kind.YARD]:
+			_add_prop(c, "lantern", true)
+
+
+## Torches and braziers: at the corners of the square and beside some shop doors.
+func _add_town_lights() -> void:
+	for c: Vector2i in [plaza.position + Vector2i(1, 1), plaza.end - Vector2i(2, 2), Vector2i(plaza.position.x + 1, plaza.end.y - 2), Vector2i(plaza.end.x - 2, plaza.position.y + 1)]:
+		var by_spawn := absi(c.x - spawn_cell.x) <= 2 and absi(c.y - spawn_cell.y) <= 2
+		if int(_kinds.get(c, Kind.NONE)) == Kind.PLAZA and not by_spawn:  # keep the arrival spot clear
+			_add_prop(c, "brazier", true)
+	for b in buildings:
+		if String(b["id"]) in ["house", "tavern"] or _rng.randf() > 0.6:
+			continue
+		var out: Vector2i = (b["door_front"] as Vector2i) - (b["door"] as Vector2i)
+		var across := Vector2i(absi(out.y), absi(out.x))
+		for s in [1, -1]:
+			var c: Vector2i = (b["door_front"] as Vector2i) + across * s
+			if int(_kinds.get(c, Kind.NONE)) in [Kind.NONE, Kind.YARD]:
+				_add_prop(c, "torch", true)
+				break
+
+
+# --- What the townsfolk do all day --------------------------------------------------------------
+
+## Gives each townsperson a routine (see Npc): errands to run, a home to go back to, fields to
+## work, a beat to walk, or a seat at the tavern.
+func _assign_routines() -> void:
+	var errands: Array = []
+	for b in buildings:
+		if String(b["id"]) != "house" and b.has("inside"):
+			errands.append(b["inside"])
+	var c := plaza.get_center()
+	for off: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(2, 2)]:
+		errands.append(c + off)
+	var crops: Array = []
+	for p in props:
+		if String(p["kind"]) == "crop":
+			crops.append(p["cell"])
+	var tavern := building_named("tavern")
+	var seats: Array = tavern.get("seats", [])
+	var beat: Array = [plaza.position + Vector2i(2, 2), plaza.end - Vector2i(3, 3)]
+	for gt in gates:  # stand guard on the road just inside each gate (the gatehouse is in the wall)
+		var rel := gt - c
+		var inward := Vector2i(-signi(rel.x), 0) if absi(rel.x) >= absi(rel.y) else Vector2i(0, -signi(rel.y))
+		var post := gt + inward * 4
+		beat.append(post if int(_kinds.get(post, Kind.NONE)) == Kind.ROAD else gt)
+	for b in buildings:
+		if String(b["id"]) != "house" and _rng.randf() < 0.4:
+			beat.append(b["door_front"])
+	for spec in npc_specs:
+		var r := {}
+		match String(spec["role"]):
+			"resident":
+				var mine: Array = []
+				for i in 4:
+					if not errands.is_empty():
+						mine.append(errands[_rng.randi_range(0, errands.size() - 1)])
+				r = {"errands": mine, "inside": spec.get("inside", spec["home"])}
+				if not seats.is_empty() and _rng.randf() < 0.6:
+					r["evening_seats"] = seats
+			"farmer":
+				var home: Vector2i = spec["home"]
+				var near := crops.duplicate()
+				near.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a - home).length() < Vector2(b - home).length())
+				r = {"fields": near.slice(0, 10), "inside": home}
+			"guard":
+				r = {"patrol": beat}
+			"patron":
+				r = {"seats": seats}
+		if not r.is_empty():
+			spec["routine"] = r

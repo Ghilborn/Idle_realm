@@ -99,6 +99,8 @@ func _generate(r: Vector2i) -> Dictionary:
 		anchored = true
 	if type == "":
 		return {}
+	if type == "village":  # villages are big: keep the whole clearing inside the region
+		center = r * region + Vector2i(region / 2 + rng.randi_range(-5, 5), region / 2 + rng.randi_range(-5, 5))
 	var spec: Dictionary = types[type]
 	var rr: Array = spec.get("radius", [4, 8])
 	var radius := rng.randi_range(int(rr[0]), int(rr[1]))
@@ -370,7 +372,7 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 	cfg["layout"] = {"radius": maxi(9, int(p["radius"]) - 5), "arms": rng.randi_range(2, 3), "main_width": 2,
 		"lane_width": 2, "square_half": 4, "fields": 3}
 	var house: Dictionary = (cfg.get("house", {}) as Dictionary).duplicate()
-	house["count"] = rng.randi_range(4, 7)
+	house["count"] = rng.randi_range(3, 6)
 	cfg["house"] = house
 	cfg["clearing_margin"] = 4
 	cfg["walls"] = false  # villages are open; only the home town is walled
@@ -382,7 +384,13 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 	var chosen: Array = []
 	while chosen.size() < want and not shop_ids.is_empty():
 		chosen.append(shop_ids.pop_at(rng.randi_range(0, shop_ids.size() - 1)))
-	cfg["buildings"] = (cfg.get("buildings", []) as Array).filter(func(b: Dictionary) -> bool: return chosen.has(b["id"]) or b["id"] == "tavern")  # every village has a tavern
+	var kept: Array = (cfg.get("buildings", []) as Array).filter(func(b: Dictionary) -> bool: return chosen.has(b["id"]))
+	for b: Dictionary in cfg.get("buildings", []):
+		if b["id"] == "tavern":  # every village has a tavern: placed first, a little smaller, so it always fits
+			var inn := b.duplicate(true)
+			inn["size"] = [9, 8]
+			kept.push_front(inn)
+	cfg["buildings"] = kept
 	var town := Town.new(_g().world_seed, cfg, p["center"], ["village", p["id"]])
 	town.town_name = p["name"]
 	p["town"] = town

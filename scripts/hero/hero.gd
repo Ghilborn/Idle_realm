@@ -724,6 +724,7 @@ func _log_session(act: int) -> void:
 
 
 func _finish_plan() -> void:
+	_stand_from_seat()
 	plan = {}
 	_drop_line()
 	_hold_tool("")  # tool away, weapon back in hand
@@ -816,6 +817,21 @@ static func _thousands(n: int) -> String:
 
 
 func _travel_text() -> String:
+	return _task_text(_travel_text_plain())
+
+
+## Plans made for a quest say so ("Mining… for “Supplies for Brookcross”").
+func _task_text(text: String) -> String:
+	var l := String(plan.get("label", ""))
+	var i := l.find(" for “")
+	if i >= 0 and int(plan.get("act", -1)) in [Brain.Act.MINE, Brain.Act.CHOP, Brain.Act.FISH, Brain.Act.SEARCH_ORE, Brain.Act.SEARCH_TREES, Brain.Act.SEARCH_WATER]:
+		return text.trim_suffix("…") + l.substr(i)
+	if int(plan.get("act", -1)) == Brain.Act.QUEST:
+		return String(plan.get("label", text))
+	return text
+
+
+func _travel_text_plain() -> String:
 	match int(plan.get("act", -1)):
 		Brain.Act.EXPLORE: return "Exploring…"
 		Brain.Act.SEARCH_ORE: return "Looking for ore…"
@@ -847,6 +863,10 @@ func _travel_text() -> String:
 
 
 func _work_text() -> String:
+	return _task_text(_work_text_plain())
+
+
+func _work_text_plain() -> String:
 	match int(plan.get("act", -1)):
 		Brain.Act.MINE: return "Mining…"
 		Brain.Act.CHOP: return "Chopping wood…"
@@ -863,7 +883,7 @@ func _work_text() -> String:
 		Brain.Act.HOME: return "Home, sweet home…"
 		Brain.Act.SOCIAL, Brain.Act.TRAIN: return String(plan.get("label", "Busy")) + "…"
 		Brain.Act.CRAFT: return {"blacksmith": "Hammering at the anvil…", "carpenter": "Sawing and carving…", "tailor": "Stitching away…"}.get(String(plan.get("station", "")), "Crafting…")
-		Brain.Act.VISIT: return "Praying…" if String((plan.get("poi", {}) as Dictionary).get("type", "")) == "shrine" else "Looking around…"
+		Brain.Act.VISIT: return "Praying…" if String((plan.get("poi", {}) as Dictionary).get("type", "")) == "shrine" else (String(plan.get("label", "")) + "…" if bool(plan.get("revisit", false)) else "Looking around…")
 	return "Working…"
 
 
@@ -1248,6 +1268,8 @@ func _finish_visit() -> void:
 	if p.is_empty():
 		return
 	var entry: Dictionary = memory.places.get(p["id"], {})
+	if not entry.is_empty():
+		entry["last_visit"] = clock
 	if not entry.is_empty() and not bool(entry["visited"]):
 		entry["visited"] = true
 		stats["pois_visited"] += 1
@@ -1258,6 +1280,8 @@ func _finish_visit() -> void:
 		skills.use("devotion", 30.0, _rng)
 		hp = max_hp
 		say("prayed", {"place": p["name"]})
+	elif bool(plan.get("revisit", false)):
+		_poke_around(p)
 	else:
 		say("visited", {"place": p["name"], "kind": String(p["label"]).to_lower()})
 	_stats_updated()
@@ -2209,10 +2233,20 @@ func _finish_training() -> void:
 	_stats_updated()
 
 
-## Settling in at the tavern: a word to the room.
+var _sat_at := Vector2i(-99999, -99999)
+
+
+## Settling in for a drink: take the seat (if it's one), and a word to the room.
 func _start_tavern() -> void:
-	var lines: Array = Life.data()["chat"]["tavern"]
+	if Npc.seat_taken.has(cell) == false and _is_tavern_seat(cell):
+		Npc.seat_taken[cell] = self
+		_sat_at = cell
+		_sprite.position.y += Npc.SIT_DROP
+	var solo := String(plan.get("drink", "social")) == "solo"
+	var lines: Array = Life.data()["chat"]["solo" if solo else "tavern"]
 	Speech.say(self, String(lines[_rng.randi_range(0, lines.size() - 1)]), Color("fff3c4"), 2.4)
+	if solo:
+		return
 	for n in get_parent().get_children():  # someone answers
 		if n is Npc and (n as Npc).npc_name != "" and Monster._chebyshev(cell, (n as Npc).cell) <= 5:
 			var theirs: Array = Life.data()["chat"]["npc"]
@@ -2220,17 +2254,61 @@ func _start_tavern() -> void:
 			break
 
 
-## An evening at the tavern is over: cheered up, and a little better known to whoever was there.
+func _is_tavern_seat(c: Vector2i) -> bool:
+	for b: Dictionary in brain._taverns():
+		for s: Dictionary in b.get("seats", []):
+			if s["cell"] == c:
+				return true
+	return false
+
+
+func _stand_from_seat() -> void:
+	if _sat_at == Vector2i(-99999, -99999):
+		return
+	if Npc.seat_taken.get(_sat_at) == self:
+		Npc.seat_taken.erase(_sat_at)
+	_sat_at = Vector2i(-99999, -99999)
+	_sprite.position.y -= Npc.SIT_DROP
+
+
+## A drink is over: cheered up (company, fun, comfort), and a little better known to whoever was there.
 func _finish_tavern() -> void:
-	life.tavern_visit()
+	var solo := String(plan.get("drink", "social")) == "solo"
+	life.drink(solo)
 	life.last_tavern = clock
 	var met := ""
-	for n in get_parent().get_children():
-		if n is Npc and (n as Npc).npc_name != "" and Monster._chebyshev(cell, (n as Npc).cell) <= 5:
-			var note := life.chatted((n as Npc).npc_name, (n as Npc).role)
-			met = note
-			break
+	if not solo:
+		for n in get_parent().get_children():
+			if n is Npc and (n as Npc).npc_name != "" and Monster._chebyshev(cell, (n as Npc).cell) <= 5:
+				met = life.chatted((n as Npc).npc_name, (n as Npc).role)
+				break
 	fatigue = maxf(0.0, fatigue - 0.3)
-	memory.last_town_visit = clock
-	say("life", {"text": "%s spent a while at the tavern%s." % [hero_name, (" and " + met) if met != "" else ""]})
+	memory.last_town_visit = clock if _world.generator.town.contains(cell) else memory.last_town_visit
+	var where := "by the hearth at home" if bool(plan.get("at_home", false)) else "at the tavern"
+	var text := ("%s had a quiet drink %s." % [hero_name, where]) if solo else ("%s spent a while drinking with the regulars%s." % [hero_name, (" and " + met) if met != "" else ""])
+	say("life", {"text": text})
 	_stats_updated()
+## A while spent poking around a place already found: odds and ends turn up, now and then
+## something good, and it makes a change from the usual work.
+func _poke_around(p: Dictionary) -> void:
+	var found: Array[String] = []
+	var danger := float(p.get("danger", 1))
+	if _rng.randf() < 0.45:
+		var g := _rng.randi_range(3, 18) * int(1.0 + danger * 0.5)
+		gold += g
+		found.append("%d gold" % g)
+	if _rng.randf() < 0.25:
+		var odds := ["bandage", "cloth", "leather", "parchment", "iron_ore", "copper_ore", "logs"]
+		var id := String(odds[_rng.randi_range(0, odds.size() - 1)])
+		if not bag.is_full():
+			bag.add(id, _rng.randi_range(1, 3))
+			found.append(Inventory.item_name(id).to_lower())
+	if _rng.randf() < 0.025:
+		var m := roll_magic_loot(1.0, p["name"])
+		if m != "":
+			found.append(Gear.name_of(m))
+	skills.use("exploration", 30.0, _rng)
+	life.fill("fun", 0.3)
+	life.fill("purpose", 0.05)
+	var what := String(p.get("label", "place")).to_lower()
+	say("life", {"text": "%s spent a while poking around %s%s." % [hero_name, p["name"], (": found " + ", ".join(found)) if not found.is_empty() else ", but the %s gave up nothing today" % what]})

@@ -249,7 +249,16 @@ func _add_visits(out: Array[Dictionary]) -> void:
 			appeal = 0.16 * pow(p.bias("poi"), _k()) * (1.0 + 0.5 * maxf(0.0, p.bias("dungeon") - 1.0))
 			reasons.append("never been")
 		else:
-			continue
+			# Somewhere already found: worth going back to poke around (ruins, graves, old camps
+			# turn up odds and ends), more so for a bored or curious hero.
+			var since := hero.clock - float(entry.get("last_visit", -1.0e9))
+			if since < 600.0:
+				continue
+			appeal = 0.1 * pow(p.bias("poi"), _k()) * (0.6 + float(hero.priorities.get("explore", 0.0)) / 100.0)
+			if hero.life != null and hero.life.autonomy:
+				appeal *= (1.0 + 1.2 * (1.0 - float(hero.life.needs["fun"]))) * float(hero.life.phase()["work"])
+			appeal *= clampf(since / 1800.0, 0.5, 1.5)
+			reasons.append("a good place to poke around")
 		# Don't stroll into a garrison that would kill us.
 		var garrison: Dictionary = poi["monsters"]
 		if not garrison.is_empty():
@@ -266,9 +275,11 @@ func _add_visits(out: Array[Dictionary]) -> void:
 		var score := appeal - _travel(dist)
 		if best.is_empty() or score > float(best["score"]):
 			var spot := hero.nearest_walkable(poi["center"], 6)
-			best = _plan(Act.VISIT, spot, poi["center"], score, "Visiting %s" % poi["name"],
-				_why(["bias.poi", "bias.shrine", "bias.dungeon"], reasons), 4.0, "cast" if is_shrine else "stance")
+			var revisit := bool(entry["visited"]) and not is_shrine
+			best = _plan(Act.VISIT, spot, poi["center"], score, ("Poking around %s" if revisit else "Visiting %s") % poi["name"],
+				_why(["bias.poi", "bias.shrine", "bias.dungeon"], reasons), hero.rng().randf_range(25.0, 45.0) if revisit else 6.0, "cast" if is_shrine or revisit else "stance")
 			best["poi"] = poi
+			best["revisit"] = revisit
 	if not best.is_empty():
 		out.append(best)
 
@@ -318,7 +329,7 @@ func _add_dungeon_entries(out: Array[Dictionary]) -> void:
 	for entry: Dictionary in hero.memory.places.values():
 		var poi: Dictionary = entry["poi"]
 		var d: Dictionary = poi.get("dungeon", {})
-		if d.is_empty() or hero.clock - float(hero.memory.dungeon_left.get(poi["id"], -1.0e9)) < 1200.0:
+		if d.is_empty() or hero.clock - float(hero.memory.dungeon_left.get(poi["id"], -1.0e9)) < 700.0:
 			continue
 		if dungeon_risk(d["type"], 1) > risk_limit(0.5):
 			continue
@@ -489,6 +500,11 @@ func choose(cands: Array[Dictionary], temperature: float) -> Dictionary:
 	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] > b["score"])
 	var top := cands.slice(0, 5).filter(func(c: Dictionary) -> bool: return float(c["score"]) > 0.0)
 	if top.is_empty():
+		# Nothing tempting: still do the best thing on offer (a long walk to work beats
+		# wandering about), and only stroll when there is truly nothing.
+		for c in cands:
+			if not (int(c["act"]) in [Act.FLEE, Act.REST]):
+				return c
 		return _idle_plan()
 	var best := float(top[0]["score"])
 	var t := maxf(temperature, 0.01)
@@ -655,6 +671,9 @@ func _add_gather(out: Array[Dictionary], act: int, search_act: int, tile: int, w
 	var p := hero.personality
 	var world := hero.world()
 	var kind := gather_kind(act)
+	var for_quest := Quests.task_note(hero, kind) if Quests.boost(hero, kind) > 1.0 else ""
+	label += for_quest
+	search_label += for_quest
 	if not hero.has_tool(kind):
 		return  # no pickaxe, hatchet or rod: earn the gold for one first
 	var nodes := hero.memory.find_nodes(tile, hero.cell, SEARCH_RADIUS * p.k("explore_radius"), hero.clock,
@@ -1169,21 +1188,61 @@ func _taverns() -> Array[Dictionary]:
 ## when the hero is lonely or bored; Sociable heroes are regulars.
 func _add_tavern(out: Array[Dictionary]) -> void:
 	var life := hero.life
-	if not life.is_interested("social") or hero.clock - life.last_tavern < 420.0:
+	if hero.clock - life.last_tavern < 360.0:
 		return
+	var night := float(life.phase()["home"])  # 0.5 morning .. 2.2 at night
 	var lonely := 1.0 - float(life.needs["social"])
 	var bored := 1.0 - float(life.needs["fun"])
-	var appeal := (0.06 + 0.4 * lonely + 0.3 * bored) * pow(hero.personality.bias("town"), _k()) * float(life.phase()["social"]) * life.want_boost("social")
-	if appeal < 0.12:
+	var low := 1.0 - life.mood()
+	var p := hero.personality
+	# Drinking is nobody's job: it comes from wanting company, cheer or comfort, mostly after dark.
+	var social := (0.04 + 0.35 * lonely + 0.25 * bored) * pow(p.bias("town"), _k()) * float(life.phase()["social"])
+	var solo := (0.03 + 0.3 * low + 0.15 * bored) * (0.6 + 0.3 * night) / maxf(0.6, p.bias("town"))
+	var drink := "social" if social >= solo else "solo"
+	var appeal := maxf(social, solo)
+	if appeal < 0.1:
 		return
+	var t: Array = Life.data()["tavern"]["seconds"]
+	var why: Array[String] = []
+	why.append(("wants company" if lonely >= bored else "wants some cheer") if drink == "social" else "a quiet drink")
+	why.append(String(life.phase()["name"]).to_lower())
 	var best: Dictionary = {}
+	# A drink by one's own hearth, for a hero with a home and no wish for company.
+	if drink == "solo" and hero.house != null:
+		var hs := hero.house.door_front()
+		best = _plan(Act.SOCIAL, hs, hs, appeal * 1.1 - _travel(_distance(hs)), "A quiet drink at home", _why(["bias.home"], why), hero.rng().randf_range(float(t[0]), float(t[1])), "stance")
+		best["drink"] = "solo"
+		best["at_home"] = true
 	for b: Dictionary in _taverns():
 		var spot: Vector2i = b.get("inside", b.get("door_front", hero.cell))
+		var seat := _free_seat(b, drink == "solo")
+		if seat != Vector2i(-99999, -99999):
+			spot = seat
 		var score := appeal - _travel(_distance(spot))
 		if best.is_empty() or score > float(best["score"]):
-			var t: Array = Life.data()["tavern"]["seconds"]
-			var why: Array[String] = ["wants company" if lonely >= bored else "wants some fun", String(life.phase()["name"]).to_lower()]
-			best = _plan(Act.SOCIAL, spot, spot, score, "At the tavern", _why(["bias.town"], why), hero.rng().randf_range(float(t[0]), float(t[1])), "stance")
+			best = _plan(Act.SOCIAL, spot, spot, score, "Drinking with the regulars" if drink == "social" else "A quiet drink at the tavern",
+				_why(["bias.town"], why), hero.rng().randf_range(float(t[0]), float(t[1])), "stance")
 			best["tavern"] = true
+			best["drink"] = drink
 	if not best.is_empty():
+		best["tavern"] = true
 		out.append(best)
+
+
+## A free seat at a tavern: next to others for company, or a booth on its own for a quiet drink.
+func _free_seat(b: Dictionary, alone: bool) -> Vector2i:
+	var best := Vector2i(-99999, -99999)
+	var best_score := -INF
+	for s: Dictionary in b.get("seats", []):
+		var c: Vector2i = s["cell"]
+		if Npc.seat_taken.has(c):
+			continue
+		var company := 0
+		for o: Vector2i in Npc.seat_taken:
+			if Vector2(o - c).length() <= 2.5:
+				company += 1
+		var score := float(-company if alone else company) + hero.rng().randf() * 0.5
+		if score > best_score:
+			best_score = score
+			best = c
+	return best

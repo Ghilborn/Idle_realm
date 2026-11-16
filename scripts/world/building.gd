@@ -37,6 +37,7 @@ var _shift := Vector2.ZERO  # this part's offset from the anchor cell, in pixels
 var _reported := 0
 
 static var _textures: Dictionary = {}  # material name -> Texture2D
+var window_points: Array = []  # where the windows are (lit at night by Lighting)
 static var _inside := Rect2i()  # the building the hero is standing in, if any
 static var _with_interior: Array[Rect2i] = []
 
@@ -56,6 +57,7 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 	add_child(front)
 	if building.has("interior"):
 		_with_interior.append(rect)
+	Lighting.add_building(front)
 
 
 func _exit_tree() -> void:
@@ -254,7 +256,8 @@ func _jetty_beams(z: float) -> void:
 
 
 func _windows(h: float, out: float) -> void:
-	var glass := Color("27384f")
+	var glass := Color("27384f").lerp(Color("f2b65a"), Lighting.night * 0.9)  # lamplight behind the panes at night
+	window_points.clear()
 	var frame := Color("d9c9a0")
 	var door_u := _door_u()
 	for story in int(info.get("stories", 1)):
@@ -268,11 +271,13 @@ func _windows(h: float, out: float) -> void:
 		while u < _u1 - 0.5:
 			if story > 0 or _door_side() != "+y" or absf(u - door_u) > 1.0:
 				_quad_on_v(u - 0.22, u + 0.22, z0, z1, glass, frame, _v1 + o)
+				window_points.append(_p(u, _v1 + o, (z0 + z1) / 2.0))
 			u += 1.5
 		var v := _v0 + 0.9
 		while v < _v1 - 0.5:
 			if story > 0 or _door_side() != "+x" or absf(v - _door_v()) > 1.0:
 				_quad_on_u(v - 0.22, v + 0.22, z0, z1, glass.darkened(0.2), frame.darkened(0.25), _u1 + o)
+				window_points.append(_p(_u1 + o, v, (z0 + z1) / 2.0))
 			v += 1.5
 
 

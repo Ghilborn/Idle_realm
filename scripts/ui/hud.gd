@@ -20,7 +20,7 @@ signal exit_to_menu_pressed
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
 
-const TABS := ["Tasks", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log"]
+const TABS := ["Tasks", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log", "Menu"]
 const TAB_ALIASES := {"Priorities": "Tasks", "Character": "Hero"}
 const ACTIVITY_SLIDERS := [
 	["explore", "Explore", "See the world and find new places"],
@@ -34,7 +34,6 @@ const ACTIVITY_SLIDERS := [
 	["woodworking", "  Woodworking", "A kind of crafting: staves and bows"],
 	["tailoring", "  Tailoring", "A kind of crafting: cloth and leather"],
 	["scribing", "  Scribing", "A kind of crafting: spell scrolls"],
-	["build", "Build", "Work toward a house, then a bigger one, and furnish it"],
 ]
 const SLIDER_LABEL_WIDTH := 250.0
 const LIFE_CHECKS := [
@@ -55,6 +54,7 @@ var _hp_bar: ProgressBar
 var _hp_label: Label
 var _messages: VBoxContainer
 var _why_label: Label
+var _task_why: Label  # one line of "why", under the activity in the play-area strip
 var _info_label: Label
 var _pages: Dictionary = {}  # tab name -> Control
 var _tab_buttons: Dictionary = {}
@@ -89,6 +89,7 @@ var _grabber: Texture2D
 
 func _ready() -> void:
 	_grabber = _circle_texture(40, Color("e0bb4f"))
+	layer = 5  # above the night lights (Lighting is layer 1)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -97,23 +98,49 @@ func _ready() -> void:
 	_fit_safe_area()
 	get_viewport().size_changed.connect(_fit_safe_area)
 
-	# --- What the hero is doing: lives at the top of the Tasks tab (the world view stays clear) ---
-	_now_box = VBoxContainer.new()
-	_now_box.add_theme_constant_override("separation", 2)
-	_activity_label = _label("Getting ready…", 26)
-	_now_box.add_child(_activity_label)
+	# --- What the hero is doing: a small stone-framed strip beside the status bars ---
+	var task_gump := PanelContainer.new()
+	task_gump.add_theme_stylebox_override("panel", _stone_box(4))
+	task_gump.anchor_left = 0.2
+	task_gump.anchor_right = 0.74  # up to the round minimap
+	task_gump.anchor_top = WORLD_VIEW_FRACTION
+	task_gump.anchor_bottom = WORLD_VIEW_FRACTION
+	task_gump.offset_left = 8
+	task_gump.offset_right = -6
+	task_gump.offset_top = -86
+	task_gump.offset_bottom = -8
+	task_gump.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var task_rows := VBoxContainer.new()
+	task_rows.add_theme_constant_override("separation", 3)
+	task_rows.alignment = BoxContainer.ALIGNMENT_CENTER
+	task_gump.add_child(task_rows)
+	_activity_label = _label("Getting ready…", 17)
+	_activity_label.clip_text = true
+	_activity_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	task_rows.add_child(_activity_label)
 	_task_bar = ProgressBar.new()
 	_task_bar.max_value = 1.0
 	_task_bar.show_percentage = false
-	_task_bar.custom_minimum_size = Vector2(0, 12)
+	_task_bar.custom_minimum_size = Vector2(0, 9)
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(1, 1, 1, 0.12)
+	bg.bg_color = STONE_DARK
 	bg.set_corner_radius_all(4)
 	var fg := bg.duplicate() as StyleBoxFlat
 	fg.bg_color = Color("d9b44a")
 	_task_bar.add_theme_stylebox_override("background", bg)
 	_task_bar.add_theme_stylebox_override("fill", fg)
-	_now_box.add_child(_task_bar)
+	task_rows.add_child(_task_bar)
+	_task_why = _label("", 13)
+	_task_why.modulate = Color("e8d9a8")
+	_task_why.clip_text = true
+	_task_why.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	task_rows.add_child(_task_why)
+	root.add_child(task_gump)
+	HoldDrag.attach(task_gump, "task")
+
+	# --- In the Tasks tab: the fuller story (why, where, what's carried) ---
+	_now_box = VBoxContainer.new()
+	_now_box.add_theme_constant_override("separation", 2)
 	_why_label = _label("", 18)
 	_why_label.modulate = Color("e8d9a8")
 	_why_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -189,7 +216,7 @@ func _ready() -> void:
 	_messages.anchor_top = WORLD_VIEW_FRACTION
 	_messages.anchor_bottom = WORLD_VIEW_FRACTION
 	_messages.offset_left = 18
-	_messages.offset_bottom = -10
+	_messages.offset_bottom = -96  # above the status and task strips
 	_messages.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_messages.alignment = BoxContainer.ALIGNMENT_END
 	_messages.add_theme_constant_override("separation", 2)
@@ -242,14 +269,27 @@ func _ready() -> void:
 	see.add_theme_font_size_override("font_size", 18)
 	see.button_pressed = bool(Settings.get_value("see_through"))
 	see.toggled.connect(func(on: bool) -> void: Settings.set_value("see_through", on))
-	char_page.add_child(see)
-	var to_menu := Button.new()
-	to_menu.text = "Save and exit to menu"
-	to_menu.custom_minimum_size = Vector2(0, 72)
-	to_menu.add_theme_font_size_override("font_size", 20)
-	to_menu.pressed.connect(func() -> void: exit_to_menu_pressed.emit())
-	char_page.add_child(to_menu)
 	_pages["Hero"] = _scroll(pages, char_page)
+	# The Menu tab: back to the title screen (to switch characters), and settings.
+	var menu_page := _vbox()
+	menu_page.add_child(_label("Menu", 28))
+	var to_menu := Button.new()
+	to_menu.text = "Save and return to the main menu"
+	to_menu.custom_minimum_size = Vector2(0, 84)
+	to_menu.add_theme_font_size_override("font_size", 22)
+	to_menu.pressed.connect(func() -> void: exit_to_menu_pressed.emit())
+	menu_page.add_child(to_menu)
+	var menu_note := _label("Your hero is saved and carries on while you are away. Pick another character, or start a new one, from the main menu.", 16)
+	menu_note.modulate = Color(1, 1, 1, 0.6)
+	menu_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu_page.add_child(menu_note)
+	menu_page.add_child(HSeparator.new())
+	menu_page.add_child(_label("Settings", 24))
+	menu_page.add_child(see)
+	var ver := _label("Idle Realm %s" % String(ProjectSettings.get_setting("application/config/version", "")), 14)
+	ver.modulate = Color(1, 1, 1, 0.4)
+	menu_page.add_child(ver)
+	_pages["Menu"] = _scroll(pages, menu_page)
 	_skills_box = _vbox()
 	_pages["Skills"] = _scroll(pages, _skills_box)
 	_bag_box = _vbox()
@@ -318,8 +358,6 @@ func _build_priorities() -> Control:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(note)
 	for row in ACTIVITY_SLIDERS:
-		box.add_child(_check_row(row[0], row[1], row[2]))
-	for row in LIFE_CHECKS:
 		box.add_child(_check_row(row[0], row[1], row[2]))
 	return box
 
@@ -1123,6 +1161,8 @@ func set_task_progress(value: float) -> void:
 
 func set_why(text: String) -> void:
 	_why_label.text = text
+	if _task_why != null:
+		_task_why.text = text.get_slice(char(10), 0)
 
 
 func set_info(text: String) -> void:
@@ -1688,9 +1728,22 @@ func show_quests(hero: Hero) -> void:
 	var btn := _tab_buttons.get("Quests") as Button
 	if btn != null:
 		btn.text = "Quests (%d)" % offered.size() if not offered.is_empty() else "Quests"
+	var waiting := log.waiting()
+	if btn != null and not waiting.is_empty():
+		btn.text = "Quests (%d)" % (offered.size() + waiting.size())
 	var active := log.active()
 	_quests_box.add_child(_label("Quests", 28))
-	if active.is_empty() and offered.is_empty():
+	if not waiting.is_empty():
+		var wh := _label("Completed", 24)
+		wh.modulate = Color("9fe08a")
+		_quests_box.add_child(wh)
+		var wt := _label("Look over the rewards, then press Finish to claim them.", 16)
+		wt.modulate = Color(1, 1, 1, 0.55)
+		wt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_quests_box.add_child(wt)
+		for q in waiting:
+			_quests_box.add_child(_quest_card(hero, q))
+	if active.is_empty() and offered.is_empty() and waiting.is_empty():
 		var hint := _label("No quests yet. Talk to townsfolk, listen to gossip, explore, and watch the roads: work will find your hero.", 18)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.modulate = Color(1, 1, 1, 0.6)
@@ -1767,14 +1820,26 @@ func _quest_card(hero: Hero, q: Dictionary) -> Control:
 		var pl := _label(prog, 17)
 		pl.modulate = Color("f0d68a")
 		v.add_child(pl)
-	var rw := _label(Quests.reward_text(q), 16)
-	rw.modulate = Color(1, 1, 1, 0.7)
-	rw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(rw)
+	if String(q["state"]) == "ready":
+		var rh := _label("Rewards", 18)
+		rh.modulate = Color("9fe08a")
+		v.add_child(rh)
+		for line in Quests.reward_lines(q):
+			var rl := _label("•  " + line, 17)
+			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			rl.modulate = Color("d8b8ff") if line.contains("(") else Color(1, 1, 1, 0.85)
+			v.add_child(rl)
+	else:
+		var rw := _label(Quests.reward_text(q), 16)
+		rw.modulate = Color(1, 1, 1, 0.7)
+		rw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(rw)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var id := String(q["id"])
-	if String(q["state"]) == "offered":
+	if String(q["state"]) == "ready":
+		row.add_child(_quest_button("Finish", func() -> void: Quests.collect(hero, id)))
+	elif String(q["state"]) == "offered":
 		row.add_child(_quest_button("Accept", func() -> void: hero.accept_quest(id)))
 		row.add_child(_quest_button("Decline", func() -> void: hero.quests.decline(id)))
 	elif String(q["state"]) == "active":

@@ -22,6 +22,7 @@ const PATH := "res://data/life.json"
 const MAIN_KEYS := ["explore", "gather", "combat", "craft", "build"]
 const SHARE_KEYS := ["mining", "lumberjacking", "fishing", "smithing", "woodworking", "tailoring", "scribing"]
 const EXTRA_KEYS := ["social", "train", "home"]
+const ALWAYS := ["build", "social", "train", "home"]
 const SHARES := {"gather": ["mining", "lumberjacking", "fishing"], "craft": ["smithing", "woodworking", "tailoring", "scribing"]}
 const NEED_KEYS := ["social", "fun", "comfort", "purpose", "safety"]
 ## Which interests a skill belongs to (wishes about a skill boost these).
@@ -106,6 +107,8 @@ func set_interest(key: String, on: bool) -> void:
 
 
 func is_interested(key: String) -> bool:
+	if key in ALWAYS:
+		return true  # building, company, training and home life happen behind the scenes
 	return bool(interests.get(key, false))
 
 
@@ -152,6 +155,7 @@ func _slow_tick() -> void:
 		next_want_at = now + float(data()["wants"]["new_every_seconds"])
 		_new_want()
 	_check_aspiration()
+	_morning_after()
 	if hero.house == null and is_interested("build") and not _has_thought("homeless") and float(needs["comfort"]) < 0.3:
 		think("homeless")
 	hero.skills.mood_factor = lerpf(float(data()["mood_skill_gain"][0]), float(data()["mood_skill_gain"][1]), mood()) if autonomy else 1.0
@@ -223,11 +227,17 @@ func want_boost(key: String) -> float:
 func apply() -> void:
 	if not autonomy:
 		return
+	var quest_needs := Quests.needs(hero)
 	for k: String in MAIN_KEYS:
+		var quest := float(quest_needs.get(k, 0.0))
 		if is_interested(k):
-			hero.priorities[k] = clampf(float(levels[k]) * drive(k), 0.0, 160.0)
+			hero.priorities[k] = clampf(float(levels[k]) * drive(k) * (1.0 + 0.5 * quest), 0.0, 180.0)
+		elif quest > 0.0:
+			hero.priorities[k] = clampf(float(levels[k]) * drive(k) * quest, 0.0, 160.0)  # a quest needs it: done anyway
 		else:
-			hero.priorities[k] = float(levels[k]) * float(data()["whim"]["share"]) * drive(k) if on_a_whim(k) else 0.0
+			# Unticked is a nudge, not a ban: a little of it now and then, more on a whim.
+			var share := float(data()["whim"]["share"]) * (1.6 if on_a_whim(k) else 0.6)
+			hero.priorities[k] = float(levels[k]) * share * drive(k)
 	for parent: String in SHARES:
 		var kinds: Array = SHARES[parent]
 		var any := false
@@ -235,7 +245,8 @@ func apply() -> void:
 			any = any or is_interested(k)
 		for k: String in kinds:
 			# With no kind ticked (a parent done only on a whim), any kind will do.
-			hero.priorities[k] = float(levels[k]) * want_boost(k) if is_interested(k) or (not any and not is_interested(parent)) else 0.0
+			var wanted := is_interested(k) or (not any and not is_interested(parent)) or quest_needs.has(k)
+			hero.priorities[k] = float(levels[k]) * want_boost(k) * (2.0 if quest_needs.has(k) else 1.0) if wanted else 0.0
 
 
 ## Unticked, but the hero feels like it anyway (a need is pushing hard)?
@@ -850,3 +861,33 @@ func saving_hard() -> bool:
 		if String(w["kind"]) in ["house", "bigger_house"]:
 			return true
 	return false
+
+
+var drinks_tonight := 0
+
+
+## A drink: with company it fills Company and Fun; alone, Comfort and a little Fun. Too many in
+## one night leave a sore head in the morning.
+func drink(solo: bool) -> void:
+	var t: Dictionary = data()["tavern"]
+	if solo:
+		fill("comfort", 0.3)
+		fill("fun", 0.15)
+		think("quiet_drink")
+	else:
+		fill("social", float(t["social"]))
+		fill("fun", float(t["fun"]))
+		fill("comfort", float(t["comfort"]))
+		think("tavern")
+	Economy.pay(hero, int(t["ale_gold"]))
+	drinks_tonight += 1
+	hero.stats["drinks"] = int(hero.stats.get("drinks", 0)) + 1
+
+
+func _morning_after() -> void:
+	if String(phase()["name"]) != "Morning":
+		return
+	if drinks_tonight >= 3:
+		think("sore_head")
+		hero.fatigue = minf(1.0, hero.fatigue + 0.2)
+	drinks_tonight = 0

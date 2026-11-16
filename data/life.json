@@ -28,7 +28,7 @@
 	"interest_level": 60,
 	"whim": { "drive": 1.3, "share": 0.22 },
 	"_whim": "An activity the player has not ticked is still done now and then, on a whim: when the hero's drive for it reaches 'drive' (a need is pushing hard, or a wish), at 'share' of a ticked activity's strength.",
-	"night_tint": [0.46, 0.5, 0.74],
+	"night_tint": [0.15, 0.17, 0.3],
 	"tavern": { "seconds": [14, 24], "ale_gold": 2, "social": 0.5, "fun": 0.4, "comfort": 0.2 },
 	"wants": { "max": 3, "new_every_seconds": 150, "expire_seconds": 5400, "boost": 2.0 },
 	"aspiration_boost": 1.25,
@@ -43,7 +43,9 @@
 		"hero": ["Fine day for it.", "Any news?", "How's trade?", "Seen anything strange?", "I could tell you stories...", "Quiet round here.", "Keeping well?"],
 		"npc": ["Can't complain.", "Mind the roads.", "Same as ever.", "You look tired.", "Did you hear about the old mine?", "Good to see you.", "Stay a while.", "The harvest's been kind."],
 		"friend": ["There you are!", "I saved you a seat.", "Tell me everything.", "You're a sight for sore eyes."],
-		"tavern": ["A round for the house!", "What news from the road?", "Is that stew I smell?", "Room by the fire?", "The usual, please.", "Long day. Longer thirst."]
+		"tavern": ["A round for the house!", "What news from the road?", "Is that stew I smell?", "Room by the fire?", "The usual, please.", "Long day. Longer thirst."],
+		"tavern_talk": ["*clink*", "Another round!", "...and then the troll sat on it!", "Pass the bread.", "Ha! Good one.", "This stew's not bad.", "To absent friends!", "My round, my round.", "Did you hear about the miller?", "Barkeep!", "*hic*", "Shh, they'll hear you.", "Best ale in the land.", "Sing us one, then!"],
+		"solo": ["*sips quietly*", "Just the one.", "Ahh.", "Long day.", "*stares into the fire*", "Another, please."]
 	},
 	"training": {
 		"cooldown_seconds": 420, "seconds": 22, "skill_seconds": 60, "fatigue": 0.1,
@@ -80,6 +82,8 @@
 		"trained": { "text": "A good training session", "mood": 0.05, "seconds": 900 },
 		"new_place": { "text": "Saw somewhere new", "mood": 0.06, "seconds": 1200 },
 		"tavern": { "text": "A merry evening at the tavern", "mood": 0.07, "seconds": 1500 },
+		"quiet_drink": { "text": "A quiet drink, and a little peace", "mood": 0.05, "seconds": 1200 },
+		"sore_head": { "text": "A sore head after last night", "mood": -0.08, "seconds": 900 },
 		"homeless": { "text": "No place to call home", "mood": -0.05, "seconds": 600 }
 	},
 

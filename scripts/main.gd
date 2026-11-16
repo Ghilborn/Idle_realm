@@ -201,7 +201,7 @@ func _ready() -> void:
 		hero.clock = 1560.0
 		var tv := generator.town.building_named("tavern")
 		if not tv.is_empty():
-			hero.teleport(tv["door_front"] + Vector2i(0, 2))
+			hero.teleport(tv["inside"])
 	if _user_arg("house") != "":
 		_demo_house(_user_arg("house"))
 	get_viewport().size_changed.connect(_frame_camera)
@@ -210,6 +210,10 @@ func _ready() -> void:
 	darkness = CanvasModulate.new()  # tints the world (not the HUD); darkens underground
 	darkness.name = "Darkness"
 	add_child(darkness)
+	var lights := Lighting.new()  # torches, lanterns and lit windows glow through the dark
+	lights.name = "Lights"
+	add_child(lights)
+	Lighting.add(hero, 180.0, Color(1.0, 0.68, 0.36), Vector2(0, -40), 0.1, 0.75)  # the hero carries a torch
 
 	pois = PoiManager.new()
 	pois.name = "Locations"
@@ -424,6 +428,7 @@ func _process(delta: float) -> void:
 	# Circle of transparency follows the hero (centred on their body, not their feet).
 	if WorldMap.see_through != null and hero != null:
 		WorldMap.see_through.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30))
+		WorldMap.see_through.set_shader_parameter("hero_base_y", hero.global_position.y)
 		WorldMap.see_through.set_shader_parameter("enabled", 1.0 if bool(Settings.get_value("see_through")) else 0.0)
 		if WorldMap.mountain_material != null:
 			WorldMap.mountain_material.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30))
@@ -431,8 +436,10 @@ func _process(delta: float) -> void:
 	# Underground is dark.
 	if darkness and hero:
 		var tint: Array = Life.data()["night_tint"]
-		var want := Color(0.5, 0.47, 0.58) if hero.in_dungeon() else Color.WHITE.lerp(Color(float(tint[0]), float(tint[1]), float(tint[2])), hero.life.night_amount())  # dusk falls, night passes, dawn breaks
+		var want := Color(0.3, 0.28, 0.38) if hero.in_dungeon() else Color.WHITE.lerp(Color(float(tint[0]), float(tint[1]), float(tint[2])), hero.life.night_amount())  # dusk falls, night passes, dawn breaks
 		darkness.color = darkness.color.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
+		Lighting.night = 0.85 if hero.in_dungeon() else hero.life.night_amount()
+		Npc.phase = String(hero.life.phase()["name"])
 	if hud and hero:
 		hud.set_task_progress(hero.task_progress())
 		hud.set_status(hero)

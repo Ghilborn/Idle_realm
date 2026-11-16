@@ -7,15 +7,15 @@
 	"farmland": { "farms": 5, "stables": 1 },
 
 	"buildings": [
-		{ "id": "tavern", "name": "Tavern", "size": [8, 6], "walls": "plaster", "roof": "thatch", "stories": 2, "roof_style": "gable", "chimney": true, "sign": "mug", "npcs": ["innkeeper", "patron", "patron"] },
-		{ "id": "bank", "name": "Bank", "size": [8, 7], "walls": "stone", "roof": "slate", "stories": 2, "roof_style": "hip", "tower": true, "chimney": false, "sign": "coin", "npcs": ["banker", "banker"] },
-		{ "id": "general_store", "name": "General Store", "size": [7, 6], "walls": "plaster", "roof": "red", "stories": 1, "roof_style": "gable", "awning": true, "sign": "bag", "npcs": ["merchant"] },
+		{ "id": "tavern", "name": "Tavern", "size": [11, 9], "walls": "plaster", "roof": "thatch", "stories": 1, "roof_style": "gable", "chimney": true, "sign": "mug", "npcs": ["innkeeper", "patron", "patron", "patron", "patron"] },
+		{ "id": "bank", "name": "Bank", "size": [9, 8], "walls": "stone", "roof": "slate", "stories": 1, "roof_style": "hip", "tower": true, "chimney": false, "sign": "coin", "npcs": ["banker", "banker"] },
+		{ "id": "general_store", "name": "General Store", "size": [8, 7], "walls": "plaster", "roof": "red", "stories": 1, "roof_style": "gable", "awning": true, "sign": "bag", "npcs": ["merchant"] },
 		{ "id": "provisioner", "name": "Provisioner", "size": [6, 6], "walls": "wood", "roof": "thatch", "stories": 1, "roof_style": "gable", "awning": true, "chimney": true, "sign": "bread", "npcs": ["provisioner"] },
-		{ "id": "blacksmith", "name": "Blacksmith", "size": [7, 6], "walls": "stone", "roof": "slate", "stories": 1, "roof_style": "gable", "chimney": true, "sign": "anvil", "npcs": ["blacksmith"] },
+		{ "id": "blacksmith", "name": "Blacksmith", "size": [8, 7], "walls": "stone", "roof": "slate", "stories": 1, "roof_style": "gable", "chimney": true, "sign": "anvil", "npcs": ["blacksmith"] },
 		{ "id": "carpenter", "name": "Carpenter", "size": [6, 7], "walls": "wood", "roof": "red", "stories": 1, "roof_style": "gable", "awning": true, "sign": "saw", "npcs": ["carpenter"] },
-		{ "id": "tailor", "name": "Tailor", "size": [6, 5], "walls": "plaster", "roof": "blue", "stories": 2, "roof_style": "jetty", "sign": "spool", "npcs": ["tailor"] },
+		{ "id": "tailor", "name": "Tailor", "size": [7, 6], "walls": "plaster", "roof": "blue", "stories": 1, "roof_style": "jetty", "sign": "spool", "npcs": ["tailor"] },
 		{ "id": "healer", "name": "Healer", "size": [6, 6], "walls": "plaster", "roof": "slate", "stories": 1, "roof_style": "hip", "chimney": true, "sign": "cross", "npcs": ["healer"] },
-		{ "id": "warriors_guild", "name": "Warriors' Guild", "size": [8, 7], "walls": "stone", "roof": "red", "stories": 2, "roof_style": "flat", "tower": true, "chimney": false, "sign": "sword", "npcs": ["guildmaster_warrior"] },
+		{ "id": "warriors_guild", "name": "Warriors' Guild", "size": [9, 8], "walls": "stone", "roof": "red", "stories": 1, "roof_style": "flat", "tower": true, "chimney": false, "sign": "sword", "npcs": ["guildmaster_warrior"] },
 		{ "id": "mages_guild", "name": "Mages' Guild", "size": [7, 7], "walls": "stone", "roof": "blue", "stories": 2, "roof_style": "spire", "tower": true, "chimney": false, "sign": "star", "npcs": ["guildmaster_mage"] },
 		{ "id": "rangers_guild", "name": "Rangers' Guild", "size": [7, 6], "walls": "wood", "roof": "thatch", "stories": 1, "roof_style": "gable", "chimney": true, "sign": "bow", "npcs": ["guildmaster_ranger"] }
 	],
@@ -23,7 +23,7 @@
 	"house": {
 		"count": 16,
 		"wing_chance": 0.45,
-		"sizes": [[5, 5], [5, 6], [6, 5], [6, 6], [4, 5]],
+		"sizes": [[6, 5], [6, 6], [7, 5], [5, 6], [7, 6], [6, 7]],
 		"walls": ["plaster", "wood", "plaster", "stone"],
 		"roofs": ["thatch", "red", "slate", "thatch"],
 		"residents": [1, 2]

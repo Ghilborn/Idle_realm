@@ -13,6 +13,8 @@ extends RefCounted
 ## A short absence is played out entirely.
 
 const RATE := 0.5
+## Every this many seconds of game time away, the hero's own life moves on (chats, training, drinks).
+const LIFE_EVENT_EVERY := 300.0
 const TICK := 30.0
 const MAX_TICKS := 6000  # longer absences use longer ticks
 const TOWN_RUN_EVERY := 7200.0  # simulated seconds
@@ -45,6 +47,7 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 		"skills_before": hero.skills.values.duplicate(), "house_before": Housing.tier(hero),
 		"crafted_before": int(hero.stats.get("items_crafted", 0)),
 		"wishes_before": int(hero.stats.get("wishes_fulfilled", 0)),
+		"friends_before": hero.life.friend_count(),
 	}
 	out["live_total"] = 0.0
 	out["live_done"] = 0.0
@@ -111,6 +114,7 @@ static func _estimate_tick(hero: Hero, out: Dictionary, st: Dictionary) -> void:
 	st["left"] = float(st["left"]) - dt
 	hero.clock += dt
 	hero.life.tick(dt)  # needs, wishes and mood move on while away too
+	_life_events(hero, out, st, dt)
 	st["life_n"] = int(st.get("life_n", 0)) + 1
 	if int(st["life_n"]) % 25 == 0:
 		st["weights"] = _weights(hero)  # and so does what the hero feels like doing
@@ -372,6 +376,7 @@ static func _finish(hero: Hero, out: Dictionary) -> Dictionary:
 	out["gold"] = hero.gold + hero.bank_gold - int(out["gold_before"])
 	out["crafted"] = int(hero.stats.get("items_crafted", 0)) - int(out["crafted_before"])
 	out["wishes"] = int(hero.stats.get("wishes_fulfilled", 0)) - int(out.get("wishes_before", 0))
+	out["new_friends"] = maxi(0, hero.life.friend_count() - int(out.get("friends_before", 0)))
 	out["house_after"] = Housing.tier(hero)
 	out.erase("skills_before")
 	return out
@@ -438,6 +443,12 @@ static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
 	var gold := int(s.get("gold", 0))
 	lines.append("%s %d gold overall (%d town run%s)." % ["Earned" if gold >= 0 else "Spent", absi(gold),
 		int(s.get("town_runs", 0)), "" if int(s.get("town_runs", 0)) == 1 else "s"])
+	if int(s.get("chats", 0)) > 0:
+		lines.append("Chatted with townsfolk %d time%s%s." % [int(s["chats"]), "" if int(s["chats"]) == 1 else "s", (" and made %d new friend%s" % [int(s.get("new_friends", 0)), "" if int(s.get("new_friends", 0)) == 1 else "s"]) if int(s.get("new_friends", 0)) > 0 else ""])
+	if int(s.get("trained", 0)) > 0:
+		lines.append("Trained at the guild %d time%s." % [int(s["trained"]), "" if int(s["trained"]) == 1 else "s"])
+	if int(s.get("drinks", 0)) > 0:
+		lines.append("Spent %d evening%s over a drink." % [int(s["drinks"]), "" if int(s["drinks"]) == 1 else "s"])
 	if int(s.get("wishes", 0)) > 0:
 		lines.append("%d wish%s came true." % [int(s["wishes"]), "" if int(s["wishes"]) == 1 else "es"])
 	if hero.life != null and hero.life.autonomy:
@@ -540,3 +551,37 @@ static func _thousands(n: int) -> String:
 			out += ","
 		out += s[i]
 	return ("-" if n < 0 else "") + out
+
+
+## The hero's own life while away, every few minutes of game time: chats that build
+## friendships, practice at the guild, a drink of an evening (all as in play, with the same
+## rules), so friendships and training move on whether you watch or not.
+static func _life_events(hero: Hero, out: Dictionary, st: Dictionary, dt: float) -> void:
+	st["life_t"] = float(st.get("life_t", 0.0)) + dt
+	if float(st["life_t"]) < LIFE_EVENT_EVERY:
+		return
+	st["life_t"] = float(st["life_t"]) - LIFE_EVENT_EVERY
+	var life := hero.life
+	var rng := hero.rng()
+	var phase := String(life.phase()["name"])
+	var town := hero.world().generator.town
+	# Company: a chat with someone from town, friends first.
+	if float(life.needs["social"]) < 0.6 and not town.npc_specs.is_empty() and rng.randf() < 0.7:
+		var people: Array = town.npc_specs.filter(func(s: Dictionary) -> bool: return String(s.get("name", "")) != "")
+		var known: Array = people.filter(func(s: Dictionary) -> bool: return life.friendship(String(s["name"])) > 0.0)
+		var pool: Array = known if not known.is_empty() and rng.randf() < 0.65 else people
+		var who: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
+		life.chatted(String(who["name"]), String(who.get("role", "")))
+		out["chats"] = int(out.get("chats", 0)) + 1
+	# Practice at the guild.
+	if life.is_interested("combat") and hero.clock - life.last_train >= float(Life.data()["training"]["cooldown_seconds"]) and rng.randf() < 0.4:
+		var sk := life.train_skill()
+		if sk != "":
+			life.trained(sk)
+			out["trained"] = int(out.get("trained", 0)) + 1
+	# A drink of an evening.
+	if (phase == "Evening" or phase == "Night") and hero.clock - life.last_tavern >= 360.0 and rng.randf() < 0.5:
+		var solo := life.mood() < 0.45 or hero.personality.bias("town") < 0.9
+		life.drink(solo)
+		life.last_tavern = hero.clock
+		out["drinks"] = int(out.get("drinks", 0)) + 1

@@ -57,7 +57,7 @@
 		},
 		"village": {
 			"label": "Village",
-			"radius": [16, 20],
+			"radius": [19, 23],
 			"biomes": { "grassland": 3, "forest": 2, "hills": 1 },
 			"shops": ["general_store", "provisioner", "healer", "blacksmith", "carpenter", "tailor"],
 			"shop_count": [2, 3]

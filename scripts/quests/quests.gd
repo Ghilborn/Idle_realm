@@ -11,10 +11,13 @@ extends RefCounted
 ## dest_name, reward {gold, items, magic, skill, skill_gain}, villain, place.
 
 const NONE := Vector2i(99999, 99999)
+## Commissions only go to heroes who practise the trade (this much skill in it).
+const CRAFT_SKILL_MIN := 15.0
+
 const SOURCES := {
-	"npc": ["kill", "gather", "craft", "fish", "deliver", "find", "recover", "clear"],
-	"overheard": ["clear", "recover", "slay", "kill", "fish", "deliver"],
-	"encounter": ["deliver", "find", "kill", "gather", "recover"],
+	"npc": ["kill", "gather", "craft", "fish", "deliver", "find", "recover", "clear", "message", "scout", "pilgrimage", "bounty"],
+	"overheard": ["clear", "recover", "slay", "kill", "fish", "deliver", "bounty", "scout"],
+	"encounter": ["deliver", "find", "kill", "gather", "recover", "scout", "pilgrimage", "message"],
 	"found": ["clear", "kill"],
 }
 const KILL_KINDS := [["cutpurse", "brigand", "goblin"], ["hill_raider", "goblin_shaman", "bog_ghoul", "skeleton"]]
@@ -52,7 +55,7 @@ static func generate(hero: Hero, source: String, rng: RandomNumberGenerator, kin
 		if r < 0:
 			r = _roll_rarity(k, rng, 1 if hero.quests.since_uncommon >= 2 else 0)  # every third offer is at least uncommon
 		var q := _build(hero, k, r, source, rng, ctx)
-		if not q.is_empty():
+		if not q.is_empty() and not hero.quests.has_similar(q):
 			return q
 	return {}
 
@@ -103,6 +106,13 @@ static func _pick(list: Array, rng: RandomNumberGenerator) -> Variant:
 
 static func _cap(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1) if s != "" else s
+
+
+static func _title_case(s: String) -> String:
+	var words: Array[String] = []
+	for w in s.split(" "):
+		words.append(_cap(w) if not (w in ["of", "the", "a", "an", "and"]) else w)
+	return " ".join(words)
 
 
 static func _plural(name: String, n: int) -> String:
@@ -170,7 +180,7 @@ static func _build(hero: Hero, kind: String, rarity: int, source: String, rng: R
 	var slots := {
 		"giver": giver, "town": town.town_name, "trouble": String(_pick(things["troubles"], rng)),
 		"enemy": String(_pick(things["enemy_words"], rng)), "adventurer": String(_pick(names["adventurers"], rng)),
-		"count": 1, "item": "", "monsters": "", "dest": "", "thing": "", "place": "", "fort": "", "villain": "", "where": "", "quality": "",
+		"count": 1, "item": "", "monsters": "", "dest": "", "thing": "", "place": "", "fort": "", "villain": "", "where": "", "quality": "", "letter": "", "recipient": "", "building": "", "shrine": "",
 	}
 	var title := ""
 	var skill := "exploration"
@@ -189,7 +199,7 @@ static func _build(hero: Hero, kind: String, rarity: int, source: String, rng: R
 		"gather":
 			var opts: Array = []
 			for e: Dictionary in d["gather_items"]:
-				if int(e["rarity"]) <= rarity and int(e["rarity"]) >= rarity - 1:
+				if int(e["rarity"]) <= rarity and int(e["rarity"]) >= rarity - 1 and can_get(hero, String(e["id"])):
 					opts.append(e)
 			if opts.is_empty():
 				return {}
@@ -204,8 +214,10 @@ static func _build(hero: Hero, kind: String, rarity: int, source: String, rng: R
 		"craft":
 			var opts: Array = []
 			for e: Dictionary in d["craft_items"]:
-				if int(e["rarity"]) <= rarity and int(e["rarity"]) >= rarity - 1:
+				if int(e["rarity"]) <= rarity and int(e["rarity"]) >= rarity - 1 and hero.skills.base(String(e["skill"])) >= CRAFT_SKILL_MIN:
 					opts.append(e)
+			if opts.is_empty():
+				return {}  # not a crafter (yet): no commissions
 			var e: Dictionary = _pick(opts, rng)
 			var cr: Array = e["count"]
 			q["item"] = e["base"]
@@ -218,8 +230,10 @@ static func _build(hero: Hero, kind: String, rarity: int, source: String, rng: R
 		"fish":
 			var opts: Array = []
 			for e: Dictionary in d["fish"]:
-				if int(e["rarity"]) <= rarity and int(e["rarity"]) >= rarity - 1:
+				if int(e["rarity"]) <= rarity and int(e["rarity"]) >= rarity - 1 and can_get(hero, String(e["id"])):
 					opts.append(e)
+			if opts.is_empty():
+				return {}
 			var e: Dictionary = _pick(opts, rng)
 			q["item"] = e["id"]
 			slots["item"] = Inventory.item_name(String(e["id"])).to_lower()
@@ -308,8 +322,60 @@ static func _build(hero: Hero, kind: String, rarity: int, source: String, rng: R
 			slots["where"] = v["where"]
 			title = "Slay %s" % vname
 			skill = "tactics"
+		"bounty":
+			var mk := String(_pick(KILL_KINDS[mini(rarity, 1)], rng))
+			var site := _hunt_site(hero, mk, rng)
+			if site == NONE:
+				site = _random_site(hero, rng, 80.0, 220.0)
+			if site == NONE:
+				return {}
+			var vname := "%s %s %s" % [_pick(names["outlaw_first"], rng), _pick(names["outlaw_last"], rng), _pick(names["outlaw_titles"], rng)]
+			q["monster"] = mk
+			q["villain"] = vname
+			q["site"] = site
+			q["stage"] = "go"
+			q["place"] = describe_site(hero, site)
+			slots["villain"] = vname
+			slots["place"] = q["place"]
+			slots["monsters"] = Ledger.plural(String(Combat.monster_def(mk).get("name", mk))).to_lower()
+			skill = "tactics"
+		"scout":
+			var site := _random_site(hero, rng, 90.0, 260.0)
+			if site == NONE:
+				return {}
+			q["site"] = site
+			q["stage"] = "go"
+			q["place"] = describe_site(hero, site)
+			slots["place"] = q["place"]
+			skill = "exploration"
+		"pilgrimage":
+			var shrines := _known_places(hero, ["shrine"])
+			if shrines.is_empty():
+				return {}
+			var s: Dictionary = _pick(shrines, rng)
+			q["site"] = s["center"]
+			q["stage"] = "go"
+			q["dest_name"] = String(s["name"])
+			slots["shrine"] = String(s["name"])
+			skill = "devotion"
+		"message":
+			# A letter for somebody in the home town, at their place of work.
+			var people: Array = town.npc_specs.filter(func(sp: Dictionary) -> bool: return String(sp.get("workplace", "")) not in ["", "House", "Market Square", "Farm"] and String(sp["name"]) != giver)
+			if people.is_empty():
+				return {}
+			var who: Dictionary = _pick(people, rng)
+			q["site"] = who["home"]
+			q["stage"] = "go"
+			q["dest_name"] = String(who["name"])
+			q["item"] = "quest_package"
+			slots["recipient"] = String(who["name"])
+			slots["building"] = String(who["workplace"])
+			slots["letter"] = String(_pick(things["letters"], rng))
+			q["thing"] = String(slots["letter"])
 		_:
 			return {}
+	# The story: what happened (the hook), a line or two of colour, and what's wanted (the ask).
+	# Every part has many variants with slots filled from big pools, so stories rarely repeat.
 	var hook_list: Array = (d["hooks"] as Dictionary)[kind]
 	var hooks: Array = hook_list.filter(func(h: String) -> bool: return not (generic and h.contains("{giver}")))
 	if hooks.is_empty():
@@ -319,9 +385,39 @@ static func _build(hero: Hero, kind: String, rarity: int, source: String, rng: R
 	var ask := String(_pick(asks, rng))
 	if generic and ask.contains("{giver}"):
 		ask = ask.replace("{giver}", "the " + town.town_name + " guildhall")
-		slots["giver"] = "the %s guildhall" % town.town_name
-	q["title"] = title
-	q["text"] = _cap(hook.format(slots)) + " " + _cap(ask.format(slots))
+	var colour: Array = (d["colour"] as Array).duplicate()
+	if generic:
+		colour = colour.filter(func(c: String) -> bool: return not c.contains("{giver}"))
+	var lines: Array[String] = []
+	for i in rng.randi_range(1, 2):
+		if colour.is_empty():
+			break
+		lines.append(String(colour.pop_at(rng.randi_range(0, colour.size() - 1))))
+	slots["mannerism"] = String(_pick(things["mannerisms"], rng))
+	slots["blame"] = String(_pick(things["blames"], rng))
+	slots["weather"] = String(_pick(things["weathers"], rng))
+	var stake := String(_pick(things["stakes"], rng))
+	slots["stake"] = stake
+	slots["stake_lower"] = stake.left(1).to_lower() + stake.substr(1)
+	slots["time"] = String(_pick(things["times"], rng))
+	slots["time_short"] = String(_pick(things["times_short"], rng))
+	slots["excuse"] = String(_pick(things["excuses"], rng)).replace("{town}", town.town_name)
+	slots["landmark"] = String(_pick(things["places_of_note"], rng))
+	slots["giver_short"] = giver.get_slice(" the ", 0) if not generic else town.town_name
+	slots["Monsters"] = _title_case(String(slots["monsters"]))
+	slots["item_title"] = _title_case(String(slots["item"]))
+	slots["thing_title"] = String(q.get("thing", slots["thing"])).trim_prefix("the ")
+	var ps := String(q.get("place", ""))
+	slots["place_short"] = ps.get_slice(" to the ", 0).trim_prefix("the ") if ps != "" else "the wilds"
+	var story := [hook] + lines + [ask]
+	var parts: Array[String] = []
+	for s: String in story:
+		parts.append(_cap(s.format(slots)))
+	q["text"] = " ".join(parts)
+	var titles: Array = (d["titles"] as Dictionary).get(kind, [])
+	if title == "" or rng.randf() < 0.7:
+		title = String(_pick(titles, rng)).format(slots) if not titles.is_empty() else title
+	q["title"] = _cap(title)
 	q["source_line"] = _source_line(source, giver, rng)
 	q["reward"] = _reward(kind, rarity, int(q["need"]), String(q["item"]), skill, rng)
 	return q
@@ -410,7 +506,7 @@ static func on_kill(hero: Hero, m: Monster) -> void:
 				counted = m.kind == String(q["monster"]) and String(q["stage"]) == "do"
 			"clear":
 				counted = String(q["stage"]) == "do" and (q["area"] as Rect2i).has_point(m.cell)
-			"slay":
+			"slay", "bounty":
 				counted = String(m.quest_id) == String(q["id"])
 		if counted:
 			q["have"] = mini(int(q["have"]) + 1, int(q["need"]))
@@ -435,12 +531,16 @@ static func on_cell(hero: Hero, cell: Vector2i) -> void:
 		var site: Vector2i = q["site"]
 		if stage == "go" and site != NONE:
 			var d := Vector2(cell - site).length()
-			if String(q["kind"]) == "slay" and not bool(q["spawned"]) and d <= 50.0:
+			if String(q["kind"]) in ["slay", "bounty"] and not bool(q["spawned"]) and d <= 50.0:
 				_spawn_villain(hero, q)
 			if d <= 5.0:
 				match String(q["kind"]):
-					"deliver":
-						_begin_action(hero, q, "hand_over", 3.0, "Handing over the package…", "stance")
+					"deliver", "message":
+						_begin_action(hero, q, "hand_over", 3.0, "Handing over the package…" if String(q["kind"]) == "deliver" else "Handing over the letter…", "stance")
+					"scout":
+						_begin_action(hero, q, "survey", 12.0, "Surveying the land…", "cast")
+					"pilgrimage":
+						_begin_action(hero, q, "pray", 9.0, "Praying at the shrine…", "cast")
 					"recover":
 						_begin_action(hero, q, "search", 8.0, "Searching for the remains…", "cast")
 					"find":
@@ -482,6 +582,13 @@ static func finish_action(hero: Hero, id: String) -> void:
 			FoundFlourish.spawn(hero, Vector2.ZERO, item, rarity_color(int(q["rarity"])).lightened(0.2),
 				("Found: %s" % q["thing"]) if q.has("thing") else "Found the remains")
 			hero.quests.changed.emit()
+		"survey", "pray":
+			q["stage"] = "return"
+			var done_text := "seen all there is to see" if String(q["action"]) == "survey" else "the prayers are said"
+			hero.say("quest", {"text": "%s: %s. Back to %s." % [q["title"], done_text, q["turn_in_name"]]})
+			if String(q["action"]) == "survey":
+				hero.world().reveal(q["site"], 14)
+			hero.quests.changed.emit()
 		"hand_over":
 			complete(hero, q)
 		"hand_in":
@@ -505,7 +612,7 @@ static func _spawn_villain(hero: Hero, q: Dictionary) -> void:
 	var spot := hero.nearest_walkable(q["site"], 8)
 	var m := Monster.new()
 	hero.world().add_child(m)
-	var depth := 6 if int(q["rarity"]) >= 4 else 3
+	var depth := 6 if int(q["rarity"]) >= 4 else (3 if String(q["kind"]) == "slay" else 2 + int(q["rarity"]) / 2)
 	m.setup(hero.world(), String(q["monster"]), spot, hero, hash(String(q["id"])), depth)
 	m.display_name = String(q["villain"])
 	m.quest_id = String(q["id"])
@@ -515,22 +622,57 @@ static func _spawn_villain(hero: Hero, q: Dictionary) -> void:
 	hero.say("quest", {"text": "%s is here! %s" % [q["villain"], "Steel yourself."]})
 
 
+## The work is done: the quest moves to Completed, its rewards waiting for the player to look
+## over and claim with Finish (see collect). Magic items are rolled now, so they can be inspected.
 static func complete(hero: Hero, q: Dictionary) -> void:
 	var r: Dictionary = q["reward"]
-	hero.gold += int(r.get("gold", 0))
-	for id: String in r.get("items", {}):
-		hero.bag.add(id, int(r["items"][id]))
+	var magic: Array = []
 	for i in int(r.get("magic", 0)):
-		hero.roll_magic_loot(1.0, "a grateful %s" % String(q["giver"]))
-	var sk := String(r.get("skill", ""))
-	if sk != "" and hero.skills.values.has(sk):
-		hero.skills.values[sk] = minf(100.0, float(hero.skills.values[sk]) + float(r.get("skill_gain", 0.0)))
+		magic.append(MagicItems.roll(hero.rng()))
+	r["magic_ids"] = magic
 	drop_quest_items(hero, q)
 	hero.stats["quests_done"] = int(hero.stats.get("quests_done", 0)) + 1
 	hero.life.on_quest_done()
-	hero.quests.finish(q, "done")
-	hero.say("quest", {"text": "%s quest complete: %s. %s" % [rarity_name(int(q["rarity"])), q["title"], reward_text(q)]})
+	hero.quests.finish(q, "ready")
+	hero.say("quest", {"text": "%s quest complete: %s. The reward is waiting for you in the Quests tab." % [rarity_name(int(q["rarity"])), q["title"]]})
 	hero._stats_updated()
+
+
+## The player pressed Finish: the rewards are handed over.
+static func collect(hero: Hero, id: String) -> void:
+	var q := hero.quests.get_quest(id)
+	if q.is_empty() or String(q["state"]) != "ready":
+		return
+	var r: Dictionary = q["reward"]
+	hero.gold += int(r.get("gold", 0))
+	for item_id: String in r.get("items", {}):
+		hero.bag.add(item_id, int(r["items"][item_id]))
+	for m: String in r.get("magic_ids", []):
+		hero.bag.add(m)
+		hero.stats["magic_found"] = int(hero.stats.get("magic_found", 0)) + 1
+		hero.say("magic_find", {"item": Gear.name_of(m), "bonus": MagicItems.describe(Gear.props(m)), "source": "a grateful %s" % String(q["giver"])})
+	if not (r.get("magic_ids", []) as Array).is_empty():
+		FoundFlourish.spawn(hero, Vector2.ZERO, String(r["magic_ids"][0]), Color("c58cff"), "Quest reward!")
+	var sk := String(r.get("skill", ""))
+	if sk != "" and hero.skills.values.has(sk):
+		hero.skills.values[sk] = minf(100.0, float(hero.skills.values[sk]) + float(r.get("skill_gain", 0.0)))
+	hero.quests.finish(q, "done")
+	hero.say("quest", {"text": "Collected the reward for %s. %s" % [q["title"], reward_text(q)]})
+	hero._stats_updated()
+
+
+## The rewards, one line each, for the Completed card (magic items by name and bonus).
+static func reward_lines(q: Dictionary) -> Array[String]:
+	var r: Dictionary = q["reward"]
+	var out: Array[String] = ["%d gold" % int(r.get("gold", 0))]
+	for id: String in r.get("items", {}):
+		out.append("%dx %s" % [int(r["items"][id]), Inventory.item_name(id)])
+	for m: String in r.get("magic_ids", []):
+		out.append("%s (%s)" % [Gear.name_of(m), MagicItems.describe(Gear.props(m))])
+	var sk := String(r.get("skill", ""))
+	if sk != "" and float(r.get("skill_gain", 0.0)) > 0.0:
+		out.append("+%.1f%% %s" % [float(r["skill_gain"]), Skills.display_name(sk)])
+	return out
 
 
 static func drop_quest_items(hero: Hero, q: Dictionary) -> void:
@@ -542,7 +684,7 @@ static func drop_quest_items(hero: Hero, q: Dictionary) -> void:
 # --- Accepting, steering, texts --------------------------------------------------------------
 
 static func on_accept(hero: Hero, q: Dictionary) -> void:
-	if String(q["kind"]) == "deliver":
+	if String(q["kind"]) in ["deliver", "message"]:
 		hero.bag.add("quest_package")
 	hero.say("quest", {"text": "Took on a %s quest: %s." % [rarity_name(int(q["rarity"])).to_lower(), q["title"]]})
 	refresh(hero)
@@ -583,7 +725,7 @@ static func boost(hero: Hero, activity: String) -> float:
 					wants = "lumberjacking"
 			"fish": wants = "fishing"
 			"craft": wants = "craft"
-			"kill", "clear": wants = "combat"
+			"kill", "clear", "bounty": wants = "combat"
 		if wants == activity:
 			m = maxf(m, 4.0 if String(q["id"]) == hero.quests.priority_id else 1.8)
 	return m
@@ -612,6 +754,8 @@ static func progress_text(hero: Hero, q: Dictionary) -> String:
 	var stage := String(q["stage"])
 	if String(q["state"]) == "offered":
 		return ""
+	if String(q["state"]) == "ready":
+		return "Done! Press Finish to claim the reward."
 	match String(q["kind"]):
 		"kill", "clear":
 			if stage == "do":
@@ -719,3 +863,61 @@ static func map_target(q: Dictionary) -> Vector2i:
 			if site != NONE:
 				return site
 	return q["turn_in"]
+
+
+## Can the hero gather this at all yet? Rare ores, woods and fish need some skill first
+## (within a few points of what they require: close enough to get there doing the quest).
+static func can_get(hero: Hero, id: String) -> bool:
+	for kind in ["mining", "lumberjacking", "fishing"]:
+		for t: Dictionary in (Gathering.data().get(kind, {}) as Dictionary).get("rare", []):
+			if String(t["id"]) == id:
+				return hero.skills.base(kind) >= float(t["required"]) - 5.0
+	return true
+
+
+## What an active quest needs the hero to spend time on, by priority key ("gather", "mining",
+## "combat", "craft", "smithing"...), with how much it matters (the priority quest most).
+static func needs(hero: Hero) -> Dictionary:
+	var out := {}
+	for q in hero.quests.active():
+		if String(q["stage"]) != "do" and String(q["kind"]) != "bounty":
+			continue
+		var w := 1.6 if String(q["id"]) == hero.quests.priority_id else 1.0
+		var keys: Array = []
+		match String(q["kind"]):
+			"gather":
+				var gk := ""
+				for kind in ["mining", "lumberjacking", "fishing"]:
+					if boost(hero, kind) > 1.0:
+						gk = kind
+				keys = ["gather", gk] if gk != "" else ["gather"]
+			"fish":
+				keys = ["gather", "fishing"]
+			"craft":
+				keys = ["craft"]
+				var base := String(q["item"])
+				for e: Dictionary in data()["craft_items"]:
+					if String(e["base"]) == base:
+						keys.append({"blacksmithing": "smithing", "carpentry": "woodworking", "tailoring": "tailoring"}.get(String(e["skill"]), ""))
+			"kill", "clear", "bounty":
+				keys = ["combat"]
+		for k in keys:
+			if String(k) != "":
+				out[String(k)] = maxf(float(out.get(String(k), 0.0)), w)
+	return out
+
+
+## A short "for a quest" note for the task bar when this activity is what a quest needs.
+static func task_note(hero: Hero, key: String) -> String:
+	for q in hero.quests.active():
+		if needs_for(q).has(key):
+			return " for “%s”" % q["title"]
+	return ""
+
+
+static func needs_for(q: Dictionary) -> Array:
+	match String(q["kind"]):
+		"gather", "fish": return ["gather", "mining", "lumberjacking", "fishing"]
+		"craft": return ["craft"]
+		"kill", "clear", "bounty": return ["combat"]
+	return []

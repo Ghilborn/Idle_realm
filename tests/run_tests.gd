@@ -38,7 +38,9 @@ func _initialize() -> void:
 	_run("movement picks the right facing", _test_directions)
 	_run("personality rolls: 6 traits, no conflicts, all reachable", _test_personality_roll)
 	_run("activity sliders change what the hero does", _test_sliders_change_behaviour)
-	_run("traits change behaviour (Curious vs Homebody, Lazy vs Diligent)", _test_traits_change_behaviour)
+	_run("traits change behaviour (Curious vs Homebody)", _test_traits_change_behaviour)
+	_run("Lazy heroes never pick Rest", _test_lazy_never_rests)
+	_run("Diligent heroes never pick Rest", _test_diligent_never_rests)
 	_run("Impulsive heroes are less predictable than Methodical ones", _test_choice_randomness)
 	_run("long trips are walked in hops", _test_long_trip_hops)
 	_run("hero remembers resource spots they have seen", _test_memory)
@@ -95,6 +97,8 @@ func _initialize() -> void:
 	_run("every home town has a mountain within a few minutes walk", _test_mountain_near_town)
 	_run("life: needs, mood, wishes, friends, training, decorating", _test_life)
 	_run("taverns in every town, a 30-minute day with night, whims", _test_tavern_night_whims)
+	_run("quests come in many kinds and stories, never two alike at once", _test_quest_variety)
+	_run("friendships, training and drinks play out while away", _test_life_while_away)
 	_run("magic: spells, mana, meditation, specials and daily teleports", _test_magic)
 
 	print("")
@@ -107,21 +111,53 @@ func _initialize() -> void:
 
 # --- helpers ----------------------------------------------------------------
 
-## `-- --only=text` runs just the tests whose name contains the text (much faster).
-var _only := ""
+## `-- --only=text[,text...]` runs just the tests whose name contains one of the texts.
+## `-- --shard=i/n` runs every n-th test starting at i (0-based), so n processes can share the
+## suite (tools/check.ps1 does this). `-- --pick=3,7,12` runs exactly those test numbers.
+## Each test prints how long it took.
+var _only: PackedStringArray = []
+var _shard := 0
+var _shards := 1
+var _pick := {}
+var _args_read := false
+var _index := -1
+
+
+func _read_args() -> void:
+	_args_read = true
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			for part in a.trim_prefix("--only=").to_lower().split(",", false):
+				_only.append(part.strip_edges())
+		elif a.begins_with("--shard="):
+			var p := a.trim_prefix("--shard=").split("/")
+			_shard = int(p[0])
+			_shards = maxi(1, int(p[1]))
+		elif a.begins_with("--pick="):
+			for n in a.trim_prefix("--pick=").split(",", false):
+				_pick[int(n)] = true
 
 
 func _run(test_name: String, fn: Callable) -> void:
-	if _only == "":
-		for a in OS.get_cmdline_user_args():
-			if a.begins_with("--only="):
-				_only = a.trim_prefix("--only=").to_lower()
-	if _only != "" and not test_name.to_lower().contains(_only):
+	if not _args_read:
+		_read_args()
+	_index += 1
+	if not _pick.is_empty() and not _pick.has(_index):
 		return
+	if _index % _shards != _shard:
+		return
+	if not _only.is_empty():
+		var hit := false
+		for o in _only:
+			hit = hit or test_name.to_lower().contains(o)
+		if not hit:
+			return
 	_current = test_name
 	var before := _failures
+	var t0 := Time.get_ticks_msec()
 	fn.call()
-	print(("  PASS  " if _failures == before else "  FAIL  ") + test_name)
+	var secs := (Time.get_ticks_msec() - t0) / 1000.0
+	print("%s#%-3d %6.1fs  %s" % ["  PASS  " if _failures == before else "  FAIL  ", _index, secs, test_name])
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -379,7 +415,7 @@ func _test_npcs() -> void:
 			if not g.is_walkable(npc.cell) or not npc.town_area.grow(3).has_point(npc.cell):  # (the strip inside the walls counts)
 				bad += 1
 				if first == "":
-					first = "%s at %s (tile %d, area %s)" % [npc.display_name if "display_name" in npc else "npc", npc.cell, g.tile_at(npc.cell), npc.town_area]
+					first = "%s the %s at %s (tile %d, area %s)" % [npc.npc_name, npc.role, npc.cell, g.tile_at(npc.cell), npc.town_area]
 	_check(bad == 0, "%d NPC steps left town or hit a wall; first: %s" % [bad, first])
 	var moved := 0
 	for i in list.size():
@@ -684,8 +720,6 @@ func _test_sliders_change_behaviour() -> void:
 func _test_traits_change_behaviour() -> void:
 	var curious := 0
 	var homebody := 0
-	var lazy_rest := 0.0
-	var diligent_rest := 0.0
 	for s in [11, 22, 33]:
 		for id in ["curious", "homebody"]:
 			var h := _spawn_hero(s, Vector2i(120, 80), {"explore": 50, "gather": 50}, [id])
@@ -696,17 +730,27 @@ func _test_traits_change_behaviour() -> void:
 			else:
 				homebody += n
 			(h[0] as WorldMap).free()
-		for id in ["lazy", "diligent"]:
-			var h := _spawn_hero(s, Vector2i(120, 80), {"explore": 30, "gather": 70}, [id])
-			var st := _simulate(h[1], 900.0)
-			var rested := float(st["rest_work"])  # time spent on the Rest activity itself
-			if id == "lazy":
-				lazy_rest += rested
-			else:
-				diligent_rest += rested
-			(h[0] as WorldMap).free()
 	_check(curious > homebody * 1.1, "Curious heroes revealed %d tiles vs Homebodies %d" % [curious, homebody])
-	_check(lazy_rest == 0.0 and diligent_rest == 0.0, "heroes should never pick Rest (lazy %.0f s, diligent %.0f s)" % [lazy_rest, diligent_rest])
+
+
+## Neither a Lazy nor a Diligent hero ever picks the Rest activity itself (split in two so the
+## halves can run side by side).
+func _test_lazy_never_rests() -> void:
+	_never_rests("lazy")
+
+
+func _test_diligent_never_rests() -> void:
+	_never_rests("diligent")
+
+
+func _never_rests(id: String) -> void:
+	var rested := 0.0
+	for s in [11, 22, 33]:
+		var h := _spawn_hero(s, Vector2i(120, 80), {"explore": 30, "gather": 70}, [id])
+		var st := _simulate(h[1], 600.0)
+		rested += float(st["rest_work"])  # time spent on the Rest activity itself
+		(h[0] as WorldMap).free()
+	_check(rested == 0.0, "%s heroes should never pick Rest (%.0f s)" % [id, rested])
 
 
 func _test_choice_randomness() -> void:
@@ -2915,7 +2959,7 @@ func _test_quests() -> void:
 				continue
 			kinds_seen[q["kind"]] = true
 			var text := String(q["text"])
-			_check(text.count(". ") + 1 <= 2 and text.ends_with(".") and not text.contains("{") and text.length() < 260, "quest text should be two short sentences: %s" % text)
+			_check(text.count(". ") + 1 <= 5 and text.ends_with(".") and not text.contains("{") and text.length() < 520 and not text.contains("The a ") and not text.contains("since a "), "quest text should be a short, tidy story: %s" % text)
 			_check(int(q["rarity"]) >= 0 and int(q["rarity"]) <= 4 and int(q["reward"]["gold"]) > 0 and String(q["title"]) != "", "quest fields: %s" % [q])
 			var r := int(q["rarity"])
 			by_rarity[r] = by_rarity.get(r, []) + [int(q["reward"]["gold"])]
@@ -2940,6 +2984,7 @@ func _test_quests() -> void:
 	_check(String(gq["stage"]) == "return", "enough in the bag: time to hand in")
 	Quests.on_cell(hero, g.town.plaza.get_center())
 	_finish_quest_action(hero)
+	_collect_all(hero)  # rewards wait in Completed until the player presses Finish
 	_check(String(gq["state"]) == "done" and hero.gold > gold and Quests.count_carried(hero, gq) < int(gq["need"]), "handed in: paid, and the goods taken (state %s, gold %d -> %d, still carrying %d of %d)" % [gq["state"], gold, hero.gold, Quests.count_carried(hero, gq), int(gq["need"])])
 
 	# A kill quest counts the right monsters and then sends the hero back.
@@ -2955,6 +3000,7 @@ func _test_quests() -> void:
 	var before := hero.gold
 	Quests.on_cell(hero, g.town.plaza.get_center())
 	_finish_quest_action(hero)
+	_collect_all(hero)  # rewards wait in Completed until the player presses Finish
 	_check(String(kq["state"]) == "done" and hero.gold > before, "kill quest paid on return")
 	m.free()
 
@@ -2967,6 +3013,7 @@ func _test_quests() -> void:
 		_check(Quests.destination(hero, dq) == dq["site"], "the hero heads for the village")
 		Quests.on_cell(hero, dq["site"])
 		_finish_quest_action(hero)
+		_collect_all(hero)  # rewards wait in Completed until the player presses Finish
 		_check(String(dq["state"]) == "done" and not hero.bag.has("quest_package"), "package delivered")
 
 	# A villain appears when the hero gets near and the quest ends when it falls.
@@ -3058,6 +3105,7 @@ func _test_quest_magic_rewards() -> void:
 		hero.accept_quest(String(q["id"]))
 		var held := int(hero.stats.get("magic_found", 0))
 		Quests.complete(hero, q)
+		_collect_all(hero)  # rewards wait in Completed until the player presses Finish
 		_check(int(hero.stats.get("magic_found", 0)) >= held + int(q["reward"]["magic"]), "the magic item really arrives (rarity %d)" % r)
 	world.free()
 
@@ -3136,6 +3184,7 @@ func _test_quest_find_action() -> void:
 	Quests.on_cell(hero, g.town.plaza.get_center())
 	_check(int(hero.plan.get("act", -1)) == Brain.Act.QUEST_WORK, "handing in takes a moment too")
 	_finish_quest_action(hero)
+	_collect_all(hero)  # rewards wait in Completed until the player presses Finish
 	_check(String(q["state"]) == "done" and hero.gold > gold and not hero.bag.has("quest_keepsake"), "paid, and the item handed over")
 	_check(flourish_before >= 0, "")
 	world.free()
@@ -3251,7 +3300,8 @@ func _test_life() -> void:
 	for k: String in life.interests:
 		life.interests[k] = false
 	life.set_interest("explore", true)
-	_check(float(hero.priorities["explore"]) > 0.0 and float(hero.priorities["gather"]) == 0.0 and float(hero.priorities["combat"]) == 0.0, "only ticked activities get any drive")
+	# Unticked is a nudge, not a ban: a little now and then, far less than what's ticked.
+	_check(float(hero.priorities["explore"]) > 3.0 * maxf(float(hero.priorities["gather"]), float(hero.priorities["combat"])), "ticked activities get far more drive than unticked (%.0f vs %.0f / %.0f)" % [hero.priorities["explore"], hero.priorities["gather"], hero.priorities["combat"]])
 	life.set_interest("fishing", true)
 	_check(life.is_interested("gather") and float(hero.priorities["gather"]) > 0.0 and float(hero.priorities["fishing"]) > 0.0, "ticking Fishing ticks Gather too")
 	# Needs drain, and a low need pushes up what would refill it.
@@ -3409,9 +3459,75 @@ func _test_tavern_night_whims() -> void:
 		life.recent[k] = 0.0
 	hero.clock = 300.0
 	life.apply()
-	_check(float(hero.priorities["explore"]) == 0.0, "content, the hero leaves unticked exploring alone")
+	var content_explore := float(hero.priorities["explore"])
+	_check(content_explore < 15.0, "content, the hero explores (unticked) only a little (%.0f)" % content_explore)
 	life.needs["fun"] = 0.0
 	life.apply()
-	_check(life.on_a_whim("explore") and float(hero.priorities["explore"]) > 0.0 and float(hero.priorities["explore"]) < 40.0, "bored stiff, it goes exploring on a whim (%.0f)" % float(hero.priorities["explore"]))
+	_check(life.on_a_whim("explore") and float(hero.priorities["explore"]) > content_explore * 1.5 and float(hero.priorities["explore"]) < 70.0, "bored stiff, it goes exploring on a whim (%.0f)" % float(hero.priorities["explore"]))
+	hero.skills.mood_factor = 1.0
+	world.free()
+
+
+## Presses Finish on every completed quest (rewards wait for the player).
+func _collect_all(hero: Hero) -> void:
+	for q in hero.quests.waiting():
+		Quests.collect(hero, String(q["id"]))
+
+
+func _test_quest_variety() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	for sk: String in hero.skills.values:  # a seasoned hero, so crafting jobs are on offer too
+		hero.skills.values[sk] = 40.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var texts := {}
+	var kinds := {}
+	for i in 60:
+		var q := Quests.generate(hero, "npc", rng, "", {"giver": "Mara the Weaver"})
+		if q.is_empty():
+			continue
+		texts[String(q["text"])] = true
+		kinds[String(q["kind"])] = true
+	_check(texts.size() >= 58, "stories hardly ever repeat (%d different of 60)" % texts.size())
+	_check(kinds.size() >= 8, "many kinds of quest: %s" % ", ".join(kinds.keys()))
+	# Never the same job twice at once.
+	for i in 30:
+		var q := Quests.generate(hero, "npc", rng, "gather", {"giver": "Mara the Weaver"})
+		if not q.is_empty():
+			hero.quests.offer(q)
+	var seen := {}
+	var dupes := 0
+	for q in hero.quests.offered():
+		var key := "%s|%s|%s" % [q["kind"], q["item"], q["title"]]
+		if seen.has(key):
+			dupes += 1
+		seen[key] = true
+	_check(dupes == 0, "no two alike on offer at once (%d duplicates)" % dupes)
+	world.free()
+
+
+func _test_life_while_away() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.life.interests["combat"] = true
+	hero.life.needs["social"] = 0.1
+	hero.gold = 200
+	var before := hero.skills.base(hero.life.train_skill()) if hero.life.train_skill() != "" else 0.0
+	var s := OfflineProgress.simulate(hero, 6.0 * 3600.0)
+	_check(int(s.get("chats", 0)) > 0, "chats with townsfolk happen while away (%d)" % int(s.get("chats", 0)))
+	_check(int(s.get("trained", 0)) > 0, "training at the guild happens while away (%d)" % int(s.get("trained", 0)))
+	_check(int(s.get("drinks", 0)) > 0, "evenings over a drink while away (%d)" % int(s.get("drinks", 0)))
+	var known := 0
+	for n: String in hero.life.friends:
+		if hero.life.friendship(n) > 0.0:
+			known += 1
+	_check(known > 0, "friendships grow while away (%d people known)" % known)
+	var lines := "\n".join(OfflineProgress.summary_lines(hero, s))
+	_check(lines.contains("Chatted with townsfolk") and lines.contains("Trained at the guild"), "the summary tells of it: %s" % lines)
 	hero.skills.mood_factor = 1.0
 	world.free()

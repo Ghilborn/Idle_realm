@@ -142,3 +142,25 @@ func from_dict(d: Dictionary) -> void:
 	last_overheard = float(d.get("last_overheard", -1.0e9))
 	last_offer = float(d.get("last_offer", -1.0e9))
 	since_uncommon = int(d.get("since_uncommon", 0))
+
+
+## Quests done in the field whose rewards are waiting for the player (Finish).
+func waiting() -> Array[Dictionary]:
+	return _in_state("ready")
+
+
+## Is there already a quest like this one on offer, under way or waiting? (The same job twice
+## at once would look like a mistake.) Same kind and the same target, place, item or title.
+func has_similar(q: Dictionary) -> bool:
+	for o in quests:
+		if not (String(o["state"]) in ["offered", "active", "ready"]):
+			continue
+		if String(o["title"]) == String(q["title"]):
+			return true
+		if String(o["kind"]) != String(q["kind"]):
+			continue
+		for key in ["item", "monster", "dest_name", "villain", "thing", "place"]:
+			var a := str(o.get(key, ""))
+			if a != "" and not a.begins_with("quest_") and a == str(q.get(key, "")):
+				return true
+	return false

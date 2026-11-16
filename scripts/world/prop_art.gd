@@ -19,7 +19,12 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	cell = at
 	position = world.map_to_local(at)
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
-	set_process(kind in ["campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern"])
+	set_process(kind in ["campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern", "torch", "wall_torch", "brazier", "candles", "round_table"])
+	if Lighting.PROP_LIGHTS.has(kind):
+		var l: Array = Lighting.PROP_LIGHTS[kind]
+		Lighting.add(self, float(l[0]), l[1], Vector2(0, -float(l[3])), float(l[2]), float(l[4]))
+	elif kind == "round_table":
+		Lighting.add(self, 90.0, Color(1.0, 0.82, 0.55), Vector2(0, -26), 0.06, 0.8)
 	queue_redraw()
 
 
@@ -53,6 +58,92 @@ func _draw() -> void:
 	if _draw_built():
 		return
 	match kind:
+		# --- Lights ---
+		"torch":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 7, 3.5), Color(0, 0, 0, 0.25))
+			draw_rect(Rect2(-2, -42, 4, 44), Color("4a3220"))
+			draw_rect(Rect2(-3.5, -46, 7, 6), Color("2c2620"))
+			_flame(Vector2(0, -48), 1.0)
+		"wall_torch":
+			draw_rect(Rect2(-1.5, -52, 3, 12), Color("3a2a1a"))
+			draw_line(Vector2(0, -44), Vector2(6, -40), Color("2c2620"), 2.0)
+			_flame(Vector2(0, -54), 0.8)
+		"brazier":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 13, 6), Color(0, 0, 0, 0.25))
+			for x in [-8.0, 0.0, 8.0]:
+				draw_line(Vector2(x, 0), Vector2(x * 0.6, -18), Color("3a3530"), 2.0)
+			draw_colored_polygon(_ellipse(Vector2(0, -20), 13, 6), Color("4a4540"))
+			draw_colored_polygon(_ellipse(Vector2(0, -21), 10, 4.5), Color("a8461c"))
+			_flame(Vector2(-4, -24), 0.9)
+			_flame(Vector2(4, -23), 0.8)
+		"candles":
+			for i in 3:
+				var p := Vector2(-5.0 + i * 5.0, -24.0 + (i % 2) * 2.0)
+				draw_rect(Rect2(p.x - 1.2, p.y, 2.4, 6), Color("efe6cc"))
+				_flame(p + Vector2(0, -1), 0.3)
+		# --- Tavern seating ---
+		"bar_counter":
+			_box(0.98, 0.5, 20, Color("7a4e2c"), Color("5e3a20"), Color("4a2c18"))
+			_box(0.98, 0.56, 3, Color("9a6a3e"), Color("7a5232"), Color("5e3e24"), 20)
+			for i in 2:
+				var p := Vector2(-8.0 + i * 14.0, -26.0)
+				draw_rect(Rect2(p.x - 2.5, p.y, 5, 6), Color("c9a24a"))
+				draw_rect(Rect2(p.x - 2.5, p.y - 1.5, 5, 2), Color("f4f0e0"))
+		"stool":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 8, 4), Color(0, 0, 0, 0.2))
+			for x in [-4.0, 4.0]:
+				draw_line(Vector2(x, 2), Vector2(x * 0.7, -14), Color("4a3220"), 2.0)
+			draw_colored_polygon(_ellipse(Vector2(0, -15), 7, 3.5), Color("8a5a34"))
+		"chair":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 9, 4.5), Color(0, 0, 0, 0.2))
+			_box(0.26, 0.26, 3, Color("8a5a34"), Color("6e4628"), Color("54341c"), 12)
+			for x in [-6.0, 6.0]:
+				draw_line(Vector2(x, 2), Vector2(x, -12), Color("4a3220"), 2.0)
+			draw_rect(Rect2(-7, -30, 14, 15), Color("6e4628"))
+		"booth":
+			_box(0.9, 0.36, 12, Color("7a3a2c"), Color("5e2c20"), Color("4a2218"))
+			_box(0.9, 0.12, 30, Color("5e3a20"), Color("4a2c18"), Color("3a2210"), 0)
+			draw_rect(Rect2(-26, -40, 52, 6), Color("6e4628"))
+		"round_table":
+			draw_colored_polygon(_ellipse(Vector2(0, 3), 22, 10), Color(0, 0, 0, 0.22))
+			draw_rect(Rect2(-2.5, -16, 5, 18), Color("4a3220"))
+			draw_colored_polygon(_ellipse(Vector2(0, -18), 22, 11), Color("8a5a34"))
+			draw_colored_polygon(_ellipse(Vector2(0, -19), 19, 9), Color("9a6a3e"))
+			draw_rect(Rect2(-9, -27, 5, 7), Color("c9a24a"))
+			draw_rect(Rect2(-9, -28.5, 5, 2), Color("f4f0e0"))
+			draw_colored_polygon(_ellipse(Vector2(6, -21), 7, 3.5), Color("d9d0c0"))
+			draw_circle(Vector2(6, -22), 3.0, Color("b06a3a"))
+			for i in 2:
+				var p := Vector2(-1.0 + i * 3.0, -26.0)
+				draw_rect(Rect2(p.x - 1.0, p.y, 2.0, 5), Color("efe6cc"))
+				_flame(p + Vector2(0, -1), 0.25)
+		"keg":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 14, 6), Color(0, 0, 0, 0.22))
+			_box(0.3, 0.3, 4, Color("4a3220"), Color("3a2410"), Color("2c1a0c"))
+			draw_colored_polygon(_ellipse(Vector2(0, -16), 12, 12), Color("8a5a34"))
+			draw_arc(Vector2(0, -16), 12.0, 0.0, TAU, 20, Color("3a3530"), 2.0)
+			draw_circle(Vector2(0, -16), 3.0, Color("c9a24a"))
+		# --- Inside the hero's house ---
+		"rug":
+			draw_colored_polygon(PackedVector2Array([Vector2(-26, 0), Vector2(0, -13), Vector2(26, 0), Vector2(0, 13)]), Color("8a3a3a"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-18, 0), Vector2(0, -9), Vector2(18, 0), Vector2(0, 9)]), Color("c9a24a"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-10, 0), Vector2(0, -5), Vector2(10, 0), Vector2(0, 5)]), Color("3a5a8a"))
+		"painting":
+			draw_rect(Rect2(-14, -52, 28, 22), Color("6e4628"))
+			draw_rect(Rect2(-11, -49, 22, 16), Color("6fa0c8"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-11, -33), Vector2(-3, -42), Vector2(4, -36), Vector2(11, -43), Vector2(11, -33)]), Color("4f7a3a"))
+			draw_circle(Vector2(6, -45), 2.5, Color("f0d068"))
+		"curtains":
+			draw_rect(Rect2(-16, -56, 32, 3), Color("4a3220"))
+			for x in [-14.0, 6.0]:
+				draw_colored_polygon(PackedVector2Array([Vector2(x, -53), Vector2(x + 8, -53), Vector2(x + 6, -22), Vector2(x - 1, -22)]), Color("8a2e3e"))
+		"table_chairs":
+			draw_colored_polygon(_ellipse(Vector2(0, 3), 22, 10), Color(0, 0, 0, 0.2))
+			_box(0.5, 0.36, 3, Color("9a6a3e"), Color("7a5232"), Color("5e3e24"), 16)
+			for p in [Vector2(-12, 0), Vector2(12, 0), Vector2(0, 6)]:
+				draw_line(p, p + Vector2(0, -16), Color("4a3220"), 2.0)
+			draw_rect(Rect2(-30, -24, 8, 14), Color("6e4628"))
+			draw_rect(Rect2(22, -24, 8, 14), Color("6e4628"))
 		# --- Things a hero puts round their house ---
 		"flowerbed":
 			draw_colored_polygon(_ellipse(Vector2(0, 2), 22, 10), Color("4a3422"))
@@ -435,3 +526,10 @@ func _draw_built() -> bool:
 		_:
 			return false
 	return true
+
+
+## A small flickering flame at `p`, `s` times the size of a torch's.
+func _flame(p: Vector2, s: float) -> void:
+	var f := 1.0 + 0.2 * sin(_t * 12.0 + _seed * 7.0) + 0.1 * sin(_t * 27.0 + _seed)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 0) * s, p + Vector2(5, 0) * s, p + Vector2(0, -16 * f) * s]), Color("e8672a"))
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-3, 0) * s, p + Vector2(3, 0) * s, p + Vector2(0, -10 * f) * s]), Color("ffd35a"))

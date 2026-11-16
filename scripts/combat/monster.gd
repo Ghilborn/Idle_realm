@@ -239,7 +239,7 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var size := 13
 	var w := font.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var top := -HeroSprites.ANCHOR.y + 40.0
+	var top := -HeroSprites.ANCHOR.y + 14.0  # above the head, not behind the body
 	draw_string_outline(font, Vector2(-w / 2.0, top), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0, 0, 0, 0.8))
 	draw_string(font, Vector2(-w / 2.0, top), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("ff6b5e"))
 	if hp < max_hp:

@@ -88,6 +88,7 @@ func _initialize() -> void:
 	_run("tapping the map describes the spot: biome, danger, distance", _test_map_details)
 	_run("quests: generated stories, rarities, rewards, hand-ins, villains, priority", _test_quests)
 	_run("catching up on time away is sliced, and gives up when too slow", _test_catch_up_deadline)
+	_run("every quest pays a magic item", _test_quest_magic_rewards)
 	_run("every item has a picture", _test_item_icons)
 
 	print("")
@@ -3032,4 +3033,24 @@ func _test_catch_up_deadline() -> void:
 			break
 	_check(String(out2["phase"]) == "done" and slices > 1, "slices to the end (%d)" % slices)
 	OfflineProgress.finish(hero, out2)
+	world.free()
+
+
+func _test_quest_magic_rewards() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for r in 5:
+		var q := Quests.generate(hero, "npc", rng, "gather", {"giver": "Mara the Weaver", "rarity": r})
+		if q.is_empty():
+			continue
+		_check(int(q["reward"]["magic"]) >= 1 and Quests.reward_text(q).contains("magic"), "rarity %d pays a magic item: %s" % [r, Quests.reward_text(q)])
+		hero.quests.offer(q)
+		hero.accept_quest(String(q["id"]))
+		var held := int(hero.stats.get("magic_found", 0))
+		Quests.complete(hero, q)
+		_check(int(hero.stats.get("magic_found", 0)) >= held + int(q["reward"]["magic"]), "the magic item really arrives (rarity %d)" % r)
 	world.free()

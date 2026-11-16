@@ -330,8 +330,9 @@ static func _reward(kind: String, rarity: int, need: int, item: String, skill: S
 		items["bandage"] = 4 * rarity
 	if rarity >= 2:
 		items[String(["iron_ingot", "silver_ore", "oak_logs"][rng.randi_range(0, 2)])] = 3 * rarity
-	var magic_chance := float((d["rewards"]["magic_item_chance"] as Dictionary).get(String(rarity_def(rarity)["id"]), 0.0))
-	return {"gold": roundi(gold), "items": items, "magic": rng.randf() < magic_chance, "skill": skill, "skill_gain": 0.05 * mult}
+	# Every quest pays in magic as well as coin (the rarest, in two pieces).
+	var magic := int((d["rewards"]["magic_items"] as Dictionary).get(String(rarity_def(rarity)["id"]), 1))
+	return {"gold": roundi(gold * float(d["rewards"].get("gold_multiplier", 1.0))), "items": items, "magic": magic, "skill": skill, "skill_gain": 0.05 * mult}
 
 
 ## A place far enough away to hunt `monster_kind`: a cell in a biome where it spawns.
@@ -459,7 +460,7 @@ static func complete(hero: Hero, q: Dictionary) -> void:
 	hero.gold += int(r.get("gold", 0))
 	for id: String in r.get("items", {}):
 		hero.bag.add(id, int(r["items"][id]))
-	if bool(r.get("magic", false)):
+	for i in int(r.get("magic", 0)):
 		hero.roll_magic_loot(1.0, "a grateful %s" % String(q["giver"]))
 	var sk := String(r.get("skill", ""))
 	if sk != "" and hero.skills.values.has(sk):
@@ -540,8 +541,9 @@ static func reward_text(q: Dictionary) -> String:
 	var parts: Array[String] = ["%d gold" % int(r.get("gold", 0))]
 	for id: String in r.get("items", {}):
 		parts.append("%dx %s" % [int(r["items"][id]), Inventory.item_name(id)])
-	if bool(r.get("magic", false)):
-		parts.append("a magic item")
+	var magic := int(r.get("magic", 0))
+	if magic > 0:
+		parts.append("a magic item" if magic == 1 else "%d magic items" % magic)
 	return "Reward: " + ", ".join(parts)
 
 

@@ -1,7 +1,7 @@
 class_name HoldDrag
 extends Node
-## Press and hold a HUD element for a moment, then drag it anywhere on screen; where you
-## leave it is remembered (as a fraction of the screen, so it survives other sizes). A quick
+## Press and hold a HUD element for a moment, then drag it anywhere in the world view (never
+## under the tab panel, where it would be lost from sight); where you leave it is remembered (as a fraction of the screen, so it survives other sizes). A quick
 ## tap or a swipe that starts on it is left alone, so buttons and scrolling still work.
 
 const HOLD_SECONDS := 0.35
@@ -14,12 +14,19 @@ var _held := 0.0
 var _armed := false
 var _dragging := false
 var _grab := Vector2.ZERO  # where on the element it was grabbed
+var _home: Array = []  # the anchors and offsets it was laid out with, for a reset
+
+## How much of the screen height (from the top) dragged elements may use: the world view.
+static var area_fraction := 1.0
+static var _all: Array = []
 
 
 static func attach(t: Control, setting_key: String) -> HoldDrag:
 	var d := HoldDrag.new()
 	d.target = t
 	d.key = setting_key
+	d._home = [t.anchor_left, t.anchor_top, t.anchor_right, t.anchor_bottom, t.offset_left, t.offset_top, t.offset_right, t.offset_bottom]
+	_all.append(d)
 	t.add_child(d)
 	return d
 
@@ -45,7 +52,8 @@ func _screen() -> Vector2:
 func _place_center(center: Vector2) -> void:
 	var vs := _screen()
 	var sz := target.size
-	var pos := (center - sz / 2.0).clamp(Vector2.ZERO, (vs - sz).max(Vector2.ZERO))
+	var room := Vector2(vs.x, vs.y * area_fraction)
+	var pos := (center - sz / 2.0).clamp(Vector2.ZERO, (room - sz).max(Vector2.ZERO))
 	target.anchor_left = 0.0
 	target.anchor_right = 0.0
 	target.anchor_top = 0.0
@@ -92,3 +100,24 @@ func _process(delta: float) -> void:
 			_grab = _press - target.global_position
 			target.modulate = Color(1.0, 1.0, 0.85, 0.85)  # lifted
 			Input.vibrate_handheld(35)
+
+
+func _exit_tree() -> void:
+	_all.erase(self)
+
+
+## Puts every movable HUD element back where it started and forgets the moves.
+static func reset_all() -> void:
+	for d: HoldDrag in _all:
+		if not is_instance_valid(d) or d.target == null:
+			continue
+		Settings.clear("hud_" + d.key)
+		var h: Array = d._home
+		d.target.anchor_left = h[0]
+		d.target.anchor_top = h[1]
+		d.target.anchor_right = h[2]
+		d.target.anchor_bottom = h[3]
+		d.target.offset_left = h[4]
+		d.target.offset_top = h[5]
+		d.target.offset_right = h[6]
+		d.target.offset_bottom = h[7]

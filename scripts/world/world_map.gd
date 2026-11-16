@@ -342,7 +342,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		fog.erase_cell(cell)
 		var obj := TerrainArt.object_tile(generator, cell, tile)
 		if obj != TerrainArt.NONE:
-			objects.set_cell(cell, TerrainArt.SOURCE, obj)
+			objects.set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
 		else:
 			objects.erase_cell(cell)
 	elif is_fog_edge(cell):
@@ -367,6 +367,10 @@ func _draw_blend(cell: Vector2i) -> void:
 			var n := cell + d
 			around.append(TerrainArt.ground_kind(generator, n, tile_cached(n)))
 	var list: Array = GroundBlend.fringes(own, around) if around.size() == 8 else []
+	if own in [GroundBlend.GRASS, GroundBlend.WET, GroundBlend.MEADOW] and around.size() == 8:
+		var mm := GroundBlend.meadow_mask(own, around)
+		if mm != 0:
+			list.append([GroundBlend.MEADOW, mm])  # tall grass ground, in soft round patches
 	for i in blends.size():
 		if i < list.size():
 			blends[i].set_cell(cell, GroundBlend.source_for(int(list[i][0]), int(list[i][1])), Vector2i.ZERO)

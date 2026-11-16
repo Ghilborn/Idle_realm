@@ -975,10 +975,10 @@ func equip(id: String) -> void:
 		# A torch taken up by hand stands in for what was held, until daylight; anything else
 		# held means the torch (if it was up) is simply away.
 		_offhand_by_day = old if Gear.is_torch(id) and not Gear.is_torch(old) else ""
-		if Gear.is_shield(id) and Gear.is_two_handed(String(equipment.get("weapon", ""))):
-			bag.add(String(equipment["weapon"]))  # a shield needs a free hand
+		if (Gear.is_shield(id) or Gear.is_spellbook(id)) and Gear.is_two_handed(String(equipment.get("weapon", ""))):
+			bag.add(String(equipment["weapon"]))  # a shield or book needs a free hand
 			equipment["weapon"] = ""
-	elif slot == "weapon" and Gear.is_two_handed(id) and Gear.is_shield(String(equipment.get("offhand", ""))):
+	elif slot == "weapon" and Gear.is_two_handed(id) and (Gear.is_shield(String(equipment.get("offhand", ""))) or Gear.is_spellbook(String(equipment.get("offhand", "")))):
 		bag.add(String(equipment["offhand"]))  # a two-handed weapon needs both hands
 		equipment["offhand"] = ""
 	_apply_gear_bonuses()
@@ -1853,7 +1853,7 @@ func _spell_for(target: Monster) -> String:
 	var magery := skills.value("magery")
 	var intel := float(stat("int"))
 	var extra := _foes_near(target.cell, 4.0).size() - 1
-	var book := Gear.book_stats(String(equipment.get("offhand", "")))
+	var book := spell_bonus()
 	# A spellbook makes spells cheaper (so more of them are affordable) and harder-hitting.
 	var id := Spells.choose(magery, intel, mana() / maxf(0.1, 1.0 - float(book["mana"])), target.hp, maxi(0, extra))
 	if id == "":
@@ -1867,7 +1867,7 @@ func _spell_for(target: Monster) -> String:
 ## Starts a cast: the words are spoken aloud (the cast takes longer for low Arcane Lore) and the spell goes off when they are done.
 func _begin_cast(id: String, target: Monster) -> void:
 	var s := Spells.spell(id)
-	var book := Gear.book_stats(String(equipment.get("offhand", "")))
+	var book := spell_bonus()
 	_mana = mana() - Spells.mana_cost(id, skills.value("magery")) * (1.0 - float(book["mana"]))
 	var secs := Spells.cast_seconds(id, skills.value("arcane_lore")) * (1.0 - float(book["cast"]))
 	_casting = {"id": id, "target": target, "left": secs}
@@ -1898,7 +1898,7 @@ func _cast(id: String, target: Monster) -> void:
 		victims.append(nxt)
 		from = nxt
 	var r := Spells.damage_range(id, magery, float(stat("int")))
-	var boost := 1.0 + float(Gear.book_stats(String(equipment.get("offhand", "")))["dmg"])  # the spellbook
+	var boost := 1.0 + float(spell_bonus()["dmg"])  # the spellbook
 	r = [float(r[0]) * boost, float(r[1]) * boost]
 	var hits: Array = []
 	var spots: Array = []
@@ -2670,3 +2670,22 @@ func _keep_distance(target: Monster, away: bool) -> bool:
 	_kite_cd = KITE_COOLDOWN
 	_set_activity(("Backing away from a %s to cast…" if away else "Getting within casting range of a %s…") % target.display_name)
 	return true
+
+
+## A caster in a fight moves slowly (robes, a book in hand, words half spoken), so foes it backs
+## away from can catch it up: kiting buys time for a spell or two, not an escape.
+const CASTER_FIGHT_SPEED := 0.6
+
+
+func _speed_scale() -> float:
+	if int(plan.get("act", -1)) == Brain.Act.FIGHT and is_caster():
+		return CASTER_FIGHT_SPEED
+	return 1.0
+
+
+## Spell bonuses from what's held, as fractions {cast, mana, dmg}: the spellbook and a staff or
+## wand both count.
+func spell_bonus() -> Dictionary:
+	var a := Gear.spell_stats(String(equipment.get("offhand", "")))
+	var b := Gear.spell_stats(String(equipment.get("weapon", "")))
+	return {"cast": minf(0.6, float(a["cast"]) + float(b["cast"])), "mana": minf(0.6, float(a["mana"]) + float(b["mana"])), "dmg": float(a["dmg"]) + float(b["dmg"])}

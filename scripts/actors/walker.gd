@@ -134,6 +134,11 @@ func facing_name() -> String:
 	return HeroSprites.DIR_NAMES[_facing]
 
 
+## A multiplier on walking speed right now (subclasses slow down for their own reasons).
+func _speed_scale() -> float:
+	return 1.0
+
+
 func _on_rest_finished() -> void:
 	rest()
 
@@ -143,7 +148,7 @@ func _on_arrived() -> void:
 
 
 func _walk(delta: float) -> void:
-	var budget := move_speed_tiles * PACE * delta  # in cells
+	var budget := move_speed_tiles * PACE * _speed_scale() * delta  # in cells
 	while budget > 0.0 and not _path.is_empty():
 		var next: Vector2i = _path[0]
 		var step_len := 1.41421 if (next.x != cell.x and next.y != cell.y) else 1.0

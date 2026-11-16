@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_save(_shield("kite"), "kite_shield")
 	_save(_shield("tower"), "tower_shield")
 	_save(_glow_scroll(), "spell_glow")
+	_save(_wand(), "wand")
 	quit()
 
 
@@ -64,6 +65,23 @@ func _shield(kind: String) -> Image:
 					out.set_pixel(x, y, Color(0.1, 0.08, 0.06, 1.0))
 					break
 	return out
+
+
+func _wand() -> Image:
+	var img := _blank()
+	# A slim dark-wood wand, leaning, with a pale gem glowing at the tip.
+	for i in 60:
+		var p := Vector2(28, 80).lerp(Vector2(64, 24), i / 59.0)
+		for w in range(-2, 3):
+			var c := Color("5a3a22").lightened(0.15 if w > 0 else 0.0).darkened(0.2 if w < 0 else 0.0)
+			_blend(img, roundi(p.x + w), roundi(p.y + w * 0.5), c)
+	for i in 6:
+		var p := Vector2(30, 76).lerp(Vector2(36, 66), i / 5.0)
+		for w in range(-3, 4):
+			_blend(img, roundi(p.x + w), roundi(p.y + w * 0.5), Color("c9a24a"))
+	_glow(img, Vector2(66, 21), 18.0, Color("a8d8ff"), 0.7)
+	_disc(img, Vector2(66, 21), 5.0, Color("f0f8ff"), Color("7ab0e8"))
+	return img
 
 
 func _glow_scroll() -> Image:

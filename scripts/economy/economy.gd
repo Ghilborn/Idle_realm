@@ -120,7 +120,15 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 		return (new_s - now_s) / maxf(1.0, now_s)
 	if g["slot"] == "weapon":
 		if hero.is_caster():
-			return 0.0  # mages keep their hands free for the spellbook (and wrestle in a pinch)
+			# Mages wield only staves and wands, for their spell bonuses (on top of the book's);
+			# a two-handed one would mean putting the book away.
+			if not (g["def"] as Dictionary).has("spell"):
+				return 0.0
+			var now_w := _book_score(String(hero.equipment.get("weapon", "")))
+			var gain_w := (_book_score(id) - now_w) / maxf(0.08, now_w)
+			if Gear.is_two_handed(id) and Gear.is_spellbook(hero.offhand_kept()):
+				gain_w = (_book_score(id) - now_w - _book_score(hero.offhand_kept())) / maxf(0.08, now_w)
+			return gain_w
 		var now := Combat.dps(hero.fighter(true), reference)
 		var then := Combat.dps(hero.fighter(true, id), reference)
 		var gain := then / maxf(0.01, now) - 1.0
@@ -134,7 +142,7 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 
 
 static func _book_score(id: String) -> float:
-	var s := Gear.book_stats(id)
+	var s := Gear.spell_stats(id)
 	return float(s["cast"]) + float(s["mana"]) + float(s["dmg"])
 
 

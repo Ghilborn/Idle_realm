@@ -25,3 +25,10 @@ static func get_value(key: String) -> Variant:
 static func set_value(key: String, value: Variant) -> void:
 	_load().set_value("game", key, value)
 	_cfg.save(PATH)
+
+
+static func clear(key: String) -> void:
+	var cfg := _load()
+	if cfg.has_section_key("game", key):
+		cfg.erase_section_key("game", key)
+		cfg.save(PATH)

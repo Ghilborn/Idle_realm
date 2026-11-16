@@ -146,14 +146,16 @@ func _draw() -> void:
 			draw_rect(Rect2(22, -24, 8, 14), Color("6e4628"))
 		# --- Things a hero puts round their house ---
 		"flowerbed":
-			draw_colored_polygon(_ellipse(Vector2(0, 2), 22, 10), Color("4a3422"))
-			draw_colored_polygon(_ellipse(Vector2(0, 1), 19, 8), Color("3d6b2e"))
+			# The whole tile, edge to edge, so beds side by side join into one; flowers spread to the
+			# edges, placed by world position so they carry on across the join.
+			_tile_bed(Color("3f5a2a"), Color("3f5a2a"))
 			var petals := [Color("e85a6a"), Color("f0c84a"), Color("d98ae0"), Color("f4f0e0"), Color("6aa0f0")]
-			for i in 9:
-				var a := TAU * i / 9.0 + _seed * 6.0
-				var p := Vector2(cos(a) * (6.0 + (i % 3) * 5.0), sin(a) * (2.5 + (i % 3) * 2.0) - 1.0)
-				draw_line(p, p + Vector2(0, -6), Color("2f5a24"), 1.5)
-				draw_circle(p + Vector2(0, -7), 2.6, petals[(i + int(_seed * 5.0)) % petals.size()])
+			for i in 4:
+				for j in 4:
+					var h := _hash01(cell.x * 4 + i, cell.y * 4 + j)
+					var p := _in_tile((i + 0.5 + (h - 0.5) * 0.6) / 4.0, (j + 0.5 + (fposmod(h * 7.3, 1.0) - 0.5) * 0.6) / 4.0)
+					draw_line(p, p + Vector2(0, -6), Color("2f5a24"), 1.5)
+					draw_circle(p + Vector2(0, -7), 2.4, petals[int(h * 97.0) % petals.size()])
 		"lantern":
 			draw_colored_polygon(_ellipse(Vector2(0, 2), 7, 3.5), Color(0, 0, 0, 0.25))
 			draw_rect(Rect2(-1.5, -38, 3, 40), Color("3a332c"))
@@ -187,11 +189,12 @@ func _draw() -> void:
 			draw_circle(Vector2(0, -40), 6.0, Color("d9c27a"))
 			draw_colored_polygon(PackedVector2Array([Vector2(-9, -44), Vector2(9, -44), Vector2(0, -56)]), Color("5a4630"))
 		"veg_patch":
-			draw_colored_polygon(PackedVector2Array([Vector2(-28, 0), Vector2(0, -14), Vector2(28, 0), Vector2(0, 14)]), Color("5a4128"))
-			for i in 3:
+			# Rows of plants along the map axis, lined up across neighbouring patches.
+			_tile_bed(Color("5a4128"), Color("5a4128"))
+			for i in 4:
 				for j in 3:
-					var p := Vector2((i - j) * 9.0, (i + j - 2) * 4.5)
-					draw_circle(p + Vector2(0, -2), 3.2, Color("4f8a34").lerp(Color("7fae3a"), fposmod(_seed + i * 0.3 + j * 0.2, 1.0)))
+					var p := _in_tile((i + 0.5) / 4.0, (j + 0.5) / 3.0)
+					draw_circle(p + Vector2(0, -2), 3.4, Color("4f8a34").lerp(Color("7fae3a"), _hash01(cell.x * 4 + i, cell.y * 3 + j)))
 		"well":
 			draw_colored_polygon(_ellipse(Vector2(0, 2), 18, 9), Color(0, 0, 0, 0.25))
 			_box(0.34, 0.34, 12, Color("8e8c86"), Color("77756f"), Color("5d5b56"))
@@ -212,11 +215,14 @@ func _draw() -> void:
 			for i in 4:
 				draw_circle(Vector2(-8 + i * 5, -12 + i * 1.5), 2.2, [Color("d9a03a"), Color("8ab84a"), Color("c84a3a"), Color("e8d090")][i])
 		"crop":
+			# Plants in rows filling the tile, so a field reads as one field, not a grid of tufts.
 			var leaf := Color("6a8f3a").lerp(Color("a89a3a"), _seed)
-			for i in 3:
-				var x := -10.0 + i * 10.0
-				draw_line(Vector2(x, 2 + i * 1.0), Vector2(x - 2, -9 - _seed * 4), leaf.darkened(0.2), 2.0)
-				draw_line(Vector2(x, 2 + i * 1.0), Vector2(x + 3, -7 - _seed * 3), leaf, 2.0)
+			for i in 4:
+				for j in 2:
+					var h := _hash01(cell.x * 4 + i, cell.y * 2 + j)
+					var p := _in_tile((i + 0.5) / 4.0, (j + 0.5) / 2.0)
+					draw_line(p, p + Vector2(-2, -8 - h * 4.0), leaf.darkened(0.2), 2.0)
+					draw_line(p, p + Vector2(3, -6 - h * 3.0), leaf, 2.0)
 		"grave":
 			draw_colored_polygon(_ellipse(Vector2(0, 3), 12, 5), Color(0.25, 0.2, 0.15, 0.6))
 			if _seed < 0.35:
@@ -533,3 +539,24 @@ func _flame(p: Vector2, s: float) -> void:
 	var f := 1.0 + 0.2 * sin(_t * 12.0 + _seed * 7.0) + 0.1 * sin(_t * 27.0 + _seed)
 	draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 0) * s, p + Vector2(5, 0) * s, p + Vector2(0, -16 * f) * s]), Color("e8672a"))
 	draw_colored_polygon(PackedVector2Array([p + Vector2(-3, 0) * s, p + Vector2(3, 0) * s, p + Vector2(0, -10 * f) * s]), Color("ffd35a"))
+
+
+## A point on this prop's tile at map-local (u, v) in 0..1 (u along map +x, v along map +y),
+## relative to the tile's centre (where the prop stands).
+func _in_tile(u: float, v: float) -> Vector2:
+	return Vector2((u - v) * 32.0, (u + v - 1.0) * 16.0)
+
+
+## A bed covering the whole tile diamond (soil, then a slightly inset planting colour), so
+## beds on neighbouring tiles meet without a gap.
+func _tile_bed(soil: Color, inner: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([Vector2(-32, 0), Vector2(0, -16), Vector2(32, 0), Vector2(0, 16)]), soil)
+	if inner != soil:
+		draw_colored_polygon(PackedVector2Array([Vector2(-29, 0), Vector2(0, -14.5), Vector2(29, 0), Vector2(0, 14.5)]), inner)
+
+
+## A repeatable 0..1 number for a pair of integers (world-positioned details).
+static func _hash01(a: int, b: int) -> float:
+	var h := (a * 374761393 + b * 668265263) & 0x7fffffff
+	h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff
+	return float(h % 1000) / 1000.0

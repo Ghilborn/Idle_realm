@@ -106,6 +106,8 @@ func _initialize() -> void:
 	_run("shields and parrying: armour, damage turned, reactions, two hands", _test_shields_and_parrying)
 	_run("Glow from a scroll; fighters keep their shields at night", _test_glow_and_shield_light)
 	_run("mages cast from 4 tiles and back away from foes", _test_kiting)
+	_run("tall grass meadows blend into round patches; HUD pieces stay in view", _test_meadows_and_hud_bounds)
+	_run("staves and wands beside the spellbook; casters slow in a fight", _test_staves_wands_and_casting_pace)
 
 	print("")
 	if _failures == 0:
@@ -3782,4 +3784,57 @@ func _test_kiting() -> void:
 	hero._kite_cd = 5.0
 	hero._fight_tick(0.1)
 	_check(not hero._casting.is_empty(), "from %d tiles the mage casts" % Monster._chebyshev(hero.cell, m.cell))
+	world.free()
+
+
+func _test_meadows_and_hud_bounds() -> void:
+	# Tall grass sits on meadow ground drawn as melted round blobs, on it and the grass about it.
+	var around: Array[int] = [GroundBlend.MEADOW, GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS]
+	var m := GroundBlend.meadow_mask(GroundBlend.GRASS, around)
+	_check(m & GroundBlend.BLOB and m & 1 and not (m & GroundBlend.SELF), "grass beside a meadow gets a rounded edge of it")
+	var none: Array[int] = [GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS, GroundBlend.GRASS]
+	_check(GroundBlend.meadow_mask(GroundBlend.GRASS, none) == 0, "no meadow about, nothing drawn")
+	_check(GroundBlend.meadow_mask(GroundBlend.MEADOW, none) & GroundBlend.SELF, "a lone tall-grass cell is its own round patch")
+	# Roads see meadow as grass: grass spills onto the road as before, no meadow on the road.
+	var road_around: Array[int] = [GroundBlend.MEADOW, GroundBlend.ROAD, GroundBlend.ROAD, GroundBlend.ROAD, GroundBlend.ROAD, GroundBlend.ROAD, GroundBlend.ROAD, GroundBlend.ROAD]
+	var f := GroundBlend.fringes(GroundBlend.ROAD, road_around)
+	_check(f.size() == 1 and int(f[0][0]) == GroundBlend.GRASS, "a road beside tall grass gets a grass edge: %s" % [f])
+	# Moved HUD pieces can't be dropped under the tab panel.
+	var c := Control.new()
+	c.size = Vector2(100, 60)
+	var d := HoldDrag.new()
+	d.target = c
+	var keep := HoldDrag.area_fraction
+	HoldDrag.area_fraction = 0.6
+	d._place_center(Vector2(360, 1200))
+	_check(c.offset_top + 60.0 <= 1280.0 * 0.6 + 0.5, "a HUD piece dragged low stays in the world view (top %.0f)" % c.offset_top)
+	HoldDrag.area_fraction = keep
+	d.free()
+	c.free()
+
+
+func _test_staves_wands_and_casting_pace() -> void:
+	var cw := _combat_world(1111, Vector2i(150, 150), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	Archetypes.apply(hero, Archetypes.get_def("mage"))
+	hero.skills.values["magery"] = 30.0
+	# A staff or wand in hand beside the book: both count.
+	var book_only := hero.spell_bonus()
+	hero.bag.add("wand:oak_logs")
+	hero.equip("wand:oak_logs")
+	var both := hero.spell_bonus()
+	_check(Gear.is_spellbook(String(hero.equipment.get("offhand", ""))) and float(both["cast"]) > float(book_only["cast"]), "a wand beside the spellbook adds its bonus (cast %.2f -> %.2f)" % [book_only["cast"], both["cast"]])
+	_check(not Gear.is_two_handed("staff:logs") and Gear.is_two_handed("greatstaff:oak_logs"), "a staff takes one hand, a greatstaff two")
+	_check(Economy.upgrade_gain(hero, "staff:ash_logs") > 0.0 or Economy.upgrade_gain(hero, "wand:ash_logs") > 0.0, "a mage wants a better staff or wand")
+	_check(Economy.upgrade_gain(hero, "longsword:iron_ore") == 0.0, "but still no sword")
+	_check(ItemIcons.icon("wand:logs") != null, "wands have a picture")
+	hero.bag.add("greatstaff:oak_logs")
+	hero.equip("greatstaff:oak_logs")
+	_check(String(hero.equipment.get("offhand", "")) == "", "a greatstaff needs both hands: the book goes in the bag")
+	# In a fight a caster moves slowly, so foes can catch up.
+	hero.plan = {"act": Brain.Act.FIGHT}
+	_check(hero._speed_scale() < 1.0, "a caster in a fight walks slowly")
+	hero.plan = {}
+	_check(hero._speed_scale() == 1.0, "and at normal pace otherwise")
 	world.free()

@@ -17,6 +17,13 @@ const ROAD := 2
 const DIRT := 3
 const WET := 4
 const GRASS := 5
+## Tall grass ground: a lush, deeper green with blades in it. Drawn as soft round blobs round
+## every tall-grass cell, melted together (like shores), on that cell and the grass about it, so a
+## patch of tall grass reads as one rounded field rather than a staircase of diamonds. To
+## everything else (roads, dirt...) it counts as GRASS.
+const MEADOW := 6
+const SELF := 512  # meadow mask bit: this cell itself is meadow (bits 0-7: the DIRS neighbours)
+const BLOB := 1024  # mask flag: a meadow blob picture
 
 ## Neighbour offsets: the 4 edges, then the 4 corners (bit i = DIRS[i]).
 const DIRS: Array[Vector2i] = [
@@ -38,6 +45,7 @@ const SHORE_SOFT := 0.16  # how much neighbouring blobs melt into one round shap
 
 static var _weights: Array[PackedFloat32Array] = []  # per direction, per pixel: how far from that edge (in fringe widths)
 static var _shore_weights: Array[PackedFloat32Array] = []  # the same for water shores
+static var _self_weights := PackedFloat32Array()  # shore-style distance from this cell's own centre
 static var _inside := PackedByteArray()  # 1 where the pixel is inside the diamond
 static var _kind_px: Dictionary = {}  # kind -> PackedByteArray (RGBA 64x32)
 static var _sources: Dictionary = {}  # (kind << 8 | mask) -> source id
@@ -75,6 +83,12 @@ static func fringes(own: int, around: Array[int]) -> Array:
 	var out: Array = []
 	if own == NONE:
 		return out
+	if own == MEADOW:
+		own = GRASS
+	var norm: Array[int] = []
+	for k in around:
+		norm.append(GRASS if k == MEADOW else k)
+	around = norm
 	var seen := {}
 	for k in around:
 		if k <= own or seen.has(k):
@@ -96,7 +110,7 @@ static func fringes(own: int, around: Array[int]) -> Array:
 
 ## Atlas source id holding the fringe of `kind` for neighbour `mask` (made on first use).
 static func source_for(kind: int, mask: int) -> int:
-	var key := (kind << 9) | mask
+	var key := (kind << 11) | mask
 	if _sources.has(key):
 		return _sources[key]
 	var id := FIRST_SOURCE + key
@@ -113,6 +127,8 @@ static func source_for(kind: int, mask: int) -> int:
 
 static func _make(kind: int, mask: int) -> Image:
 	_prepare()
+	if (mask & BLOB) != 0:
+		return _make_blob(kind, mask)
 	var shore := (mask & SHORE) != 0
 	var px := _kind_pixels(kind)
 	var data := PackedByteArray()
@@ -151,6 +167,9 @@ static func _make(kind: int, mask: int) -> Image:
 static func _kind_pixels(kind: int) -> PackedByteArray:
 	if _kind_px.has(kind):
 		return _kind_px[kind]
+	if kind == MEADOW:
+		_kind_px[kind] = _meadow_pixels(_kind_pixels(GRASS))
+		return _kind_px[kind]
 	var at := TerrainArt.kind_tile(kind)
 	var src := _tile_set.get_source(TerrainArt.SOURCE) as TileSetAtlasSource
 	var img := src.texture.get_image()
@@ -167,6 +186,7 @@ static func _prepare() -> void:
 	if not _weights.is_empty():
 		return
 	_inside.resize(W * H)
+	_self_weights.resize(W * H)
 	for set_i in 2:
 		for i in 8:
 			var arr := PackedFloat32Array()
@@ -185,6 +205,7 @@ static func _prepare() -> void:
 			_inside[p] = 1
 			u = clampf(u, 0.0, 1.0)
 			v = clampf(v, 0.0, 1.0)
+			_self_weights[p] = (Vector2(u - 0.5, v - 0.5).length() - 0.45 + _noise(u, v) * SHORE_RAGGED * 0.4) / 0.5
 			var n := _noise(u, v) + _grain(x, y) * 0.35
 			var d := [1.0 - u, 1.0 - v, u, v,
 				Vector2(1.0 - u, 1.0 - v).length(), Vector2(u, 1.0 - v).length(),
@@ -215,3 +236,68 @@ static func _grain(x: int, y: int) -> float:
 	var h := (x * 374761393 + y * 668265263) & 0x7fffffff
 	h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff
 	return float(h % 2001) / 1000.0 - 1.0
+
+
+## The meadow blob mask for a cell: which of itself (SELF) and its 8 neighbours (DIRS bits) are
+## meadow, plus BLOB; 0 when none are (nothing to draw).
+static func meadow_mask(own: int, around: Array[int]) -> int:
+	var mask := SELF if own == MEADOW else 0
+	for i in 8:
+		if around[i] == MEADOW:
+			mask |= 1 << i
+	return (mask | BLOB) if mask != 0 else 0
+
+
+## Round blobs of meadow about each meadow cell in the mask, melted into one another.
+static func _make_blob(kind: int, mask: int) -> Image:
+	var px := _kind_pixels(kind)
+	var data := PackedByteArray()
+	data.resize(W * H * 4)
+	var sets: Array[PackedFloat32Array] = []
+	for i in 8:
+		if mask & (1 << i):
+			sets.append(_shore_weights[i])
+	if mask & SELF:
+		sets.append(_self_weights)
+	var soft := SHORE_SOFT * 1.5
+	for p in W * H:
+		if _inside[p] == 0:
+			continue
+		var t := 1.0e9
+		for s in sets:
+			t = minf(t, s[p])
+		if sets.size() > 1:
+			var sum := 0.0
+			for s in sets:
+				sum += exp(-(s[p] - t) / soft)
+			t = t - soft * log(sum)
+		var w := 1.0 - smoothstep(0.35, 1.0, t)
+		if w <= 0.0:
+			continue
+		var o := p * 4
+		data[o] = px[o]
+		data[o + 1] = px[o + 1]
+		data[o + 2] = px[o + 2]
+		data[o + 3] = int(px[o + 3] * w)
+	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
+
+## Meadow from grass: deeper and richer, with short dark and light blades streaked through.
+static func _meadow_pixels(grass: PackedByteArray) -> PackedByteArray:
+	var out := grass.duplicate()
+	for y in H:
+		for x in W:
+			var o := (y * W + x) * 4
+			if out[o + 3] == 0:
+				continue
+			var c := Color8(out[o], out[o + 1], out[o + 2])
+			c = Color(c.r * 0.78, c.g * 0.92, c.b * 0.62)  # lusher, a touch yellow-green
+			# Blades: thin near-vertical streaks, a few pixels long, repeating with the cell.
+			var g := _grain(x, (y / 3) * 3)
+			if g > 0.55:
+				c = c.darkened(0.22)
+			elif g < -0.7:
+				c = c.lightened(0.16)
+			out[o] = int(clampf(c.r, 0.0, 1.0) * 255.0)
+			out[o + 1] = int(clampf(c.g, 0.0, 1.0) * 255.0)
+			out[o + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)
+	return out

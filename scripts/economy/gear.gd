@@ -178,9 +178,25 @@ static func book_stats(id: String) -> Dictionary:
 	return out
 
 
+## Spell bonuses of any held piece as fractions {cast, mana, dmg}: a spellbook's, or a staff's or
+## wand's (scaled by its wood). Zero for anything else.
+static func spell_stats(id: String) -> Dictionary:
+	if is_spellbook(id):
+		return book_stats(id)
+	var out := {"cast": 0.0, "mana": 0.0, "dmg": 0.0}
+	var g := parse(id)
+	if g.is_empty() or not (g["def"] as Dictionary).has("spell"):
+		return out
+	var sp: Dictionary = g["def"]["spell"]
+	var power := float(g["mat"].get("power", 1.0)) * _q(id, "power")
+	for k: String in out:
+		out[k] = float(sp.get(k, 0)) / 100.0 * power
+	return out
+
+
 ## "12% faster casting, 15% less mana, +8% spell damage" for a spellbook.
 static func book_text(id: String) -> String:
-	var s := book_stats(id)
+	var s := spell_stats(id)
 	var parts: Array[String] = []
 	if s["cast"] > 0.0:
 		parts.append("%d%% faster casting" % roundi(s["cast"] * 100.0))

@@ -44,6 +44,8 @@ const WATER: Array[Vector2i] = [Vector2i(4, 8), Vector2i(5, 8)]  # (7,9) has a s
 const WATER_LIGHT: Array[Vector2i] = [Vector2i(6, 8), Vector2i(7, 8)]
 ## Rounded clumps only; the square full-tile grass blocks form hedge-like walls when clustered.
 const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]
+## How far tall grass clumps are nudged from the cell centre (alternative tiles 1..4).
+const GRASS_JITTER: Array[Vector2i] = [Vector2i(14, 5), Vector2i(-13, 6), Vector2i(10, -6), Vector2i(-11, -5)]
 ## Only on the rendered sheet: town cobbles and country roads.
 const COBBLE: Array[Vector2i] = [Vector2i(10, 8), Vector2i(11, 8), Vector2i(12, 8), Vector2i(13, 8)]
 const ROAD_DIRT: Array[Vector2i] = [Vector2i(14, 8), Vector2i(15, 8)]
@@ -148,6 +150,13 @@ static func build_tile_set() -> TileSet:
 	if _rendered:
 		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT:
 			_add(src, at, Vector2i.ONE)
+	# Tall grass clumps nudged about within their cell (alternative tiles 1..4), so a patch of
+	# them doesn't line up on the grid.
+	for at in TALL_GRASS:
+		var base := src.get_tile_data(at, 0).texture_origin
+		for off: Vector2i in GRASS_JITTER:
+			var alt := src.create_alternative_tile(at)
+			src.get_tile_data(at, alt).texture_origin = base + off
 	for at: Vector2i in TREE_SIZES:
 		if _rendered:
 			_add(src, RENDERED_TREES[at][0], RENDERED_TREES[at][1])
@@ -227,6 +236,8 @@ static func ground_kind(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
 	if not _rendered:
 		return GroundBlend.NONE
 	match tile:
+		WorldGenerator.Tile.TALL_GRASS:
+			return GroundBlend.MEADOW
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.FLOOR:
 			return GroundBlend.NONE
 	return GroundBlend.kind_of_tile(ground_tile(gen, cell, tile))
@@ -254,6 +265,14 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.ROCK:
 			return NONE  # mountains are drawn as one surface (MountainMesh), not as tiles
 		WorldGenerator.Tile.TALL_GRASS:
+			# Not a clump on every cell: the meadow ground carries the patch, and clumps dot it,
+			# thicker in the middle of a patch than at its edges.
+			var inside := 0
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if gen.tile_at(cell + d) == WorldGenerator.Tile.TALL_GRASS:
+					inside += 1
+			if gen.cell_random(cell, 5) >= (0.6 if inside == 4 else 0.35):
+				return NONE
 			return _pick(TALL_GRASS, r)
 		WorldGenerator.Tile.GRASS:
 			var biome := gen.biome_at(cell)
@@ -328,3 +347,10 @@ static func _with_light_water(tex: Texture2D) -> Texture2D:
 				var c := Color(minf(light.r * pow(f, 1.1), 1.0), minf(light.g * pow(f, 1.1), 1.0), minf(light.b * pow(f, 0.8), 1.0), p.a)
 				img.set_pixel(to.x + x, to.y + y, c)
 	return ImageTexture.create_from_image(img)
+
+
+## Which alternative of the object tile to use: tall grass clumps sit off-centre (1..4).
+static func object_alt(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
+	if tile == WorldGenerator.Tile.TALL_GRASS:
+		return 1 + int(gen.cell_random(cell, 6) * 4.0) % 4
+	return 0

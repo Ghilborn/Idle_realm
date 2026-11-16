@@ -98,6 +98,7 @@ func _ready() -> void:
 	_fit_safe_area()
 	get_viewport().size_changed.connect(_fit_safe_area)
 
+	HoldDrag.area_fraction = WORLD_VIEW_FRACTION  # moved gumps stay in the world view, never under the tabs
 	# --- What the hero is doing: a small stone-framed strip beside the status bars ---
 	var task_gump := PanelContainer.new()
 	task_gump.add_theme_stylebox_override("panel", _stone_box(4))
@@ -286,6 +287,17 @@ func _ready() -> void:
 	menu_page.add_child(HSeparator.new())
 	menu_page.add_child(_label("Settings", 24))
 	menu_page.add_child(see)
+	var reset_hud := Button.new()
+	reset_hud.text = "Reset HUD layout (status bars, task strip, minimap, zoom)"
+	reset_hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reset_hud.custom_minimum_size = Vector2(0, 64)
+	reset_hud.add_theme_font_size_override("font_size", 18)
+	reset_hud.pressed.connect(func() -> void: HoldDrag.reset_all())
+	menu_page.add_child(reset_hud)
+	var drag_note := _label("Hold and drag the status bars, task strip, minimap or zoom buttons to move them.", 15)
+	drag_note.modulate = Color(1, 1, 1, 0.55)
+	drag_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu_page.add_child(drag_note)
 	var ver := _label("Idle Realm %s" % String(ProjectSettings.get_setting("application/config/version", "")), 14)
 	ver.modulate = Color(1, 1, 1, 0.4)
 	menu_page.add_child(ver)

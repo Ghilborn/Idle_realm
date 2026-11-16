@@ -1,0 +1,135 @@
+{
+	"_comment": "Quests. Every quest has a rarity (common..legendary): rarer ones are harder, more interesting and pay better. Quest types and which rarities they can roll are in 'types'. The two-sentence story of a quest is built from the 'hooks' (what happened) and 'asks' (what's wanted), with {slots} filled in by scripts/quests/quest_gen.gd from the names and things below, so no two read quite alike.",
+	"rarities": [
+		{ "id": "common", "name": "Common", "color": "c8c8be", "weight": 60, "reward": 1.0, "scale": 1.0, "stars": 1 },
+		{ "id": "uncommon", "name": "Uncommon", "color": "5fcf6a", "weight": 25, "reward": 1.9, "scale": 1.5, "stars": 2 },
+		{ "id": "rare", "name": "Rare", "color": "5aa8ff", "weight": 10, "reward": 3.4, "scale": 2.2, "stars": 3 },
+		{ "id": "epic", "name": "Epic", "color": "b86cf0", "weight": 4, "reward": 6.5, "scale": 3.2, "stars": 4 },
+		{ "id": "legendary", "name": "Legendary", "color": "ffa43a", "weight": 1, "reward": 13.0, "scale": 4.6, "stars": 5 }
+	],
+	"limits": { "offered": 6, "active": 5, "history": 12, "offer_cooldown_seconds": 1500, "npc_offer_chance": 0.55, "overhear_chance": 0.3, "encounter_chance": 0.04, "find_chance": 0.025 },
+	"rewards": {
+		"base_gold": { "kill": 4, "gather": 3, "craft": 14, "fish": 60, "deliver": 70, "return": 90, "recover": 180, "clear": 260, "slay": 700 },
+		"magic_item_chance": { "rare": 0.15, "epic": 0.6, "legendary": 1.0 }
+	},
+	"types": {
+		"kill": { "rarities": [0, 1], "weight": 5 },
+		"gather": { "rarities": [0, 1, 2], "weight": 5 },
+		"craft": { "rarities": [0, 1, 2], "weight": 3 },
+		"fish": { "rarities": [1, 2, 3, 4], "weight": 2 },
+		"deliver": { "rarities": [0, 1], "weight": 3 },
+		"return": { "rarities": [1, 2], "weight": 0 },
+		"recover": { "rarities": [2, 3], "weight": 2 },
+		"clear": { "rarities": [2, 3], "weight": 2 },
+		"slay": { "rarities": [3, 4], "weight": 1 }
+	},
+	"gather_items": [
+		{ "id": "copper_ore", "rarity": 0, "count": [12, 30] },
+		{ "id": "iron_ore", "rarity": 0, "count": [10, 24] },
+		{ "id": "logs", "rarity": 0, "count": [15, 40] },
+		{ "id": "sardine", "rarity": 0, "count": [10, 25] },
+		{ "id": "perch", "rarity": 1, "count": [10, 20] },
+		{ "id": "oak_logs", "rarity": 1, "count": [8, 18] },
+		{ "id": "copper_ingot", "rarity": 1, "count": [8, 16] },
+		{ "id": "silver_ore", "rarity": 2, "count": [5, 12] },
+		{ "id": "iron_ingot", "rarity": 2, "count": [8, 18] },
+		{ "id": "ash_logs", "rarity": 2, "count": [6, 14] }
+	],
+	"craft_items": [
+		{ "base": "dagger", "rarity": 0, "count": [2, 5], "skill": "blacksmithing" },
+		{ "base": "staff", "rarity": 0, "count": [2, 4], "skill": "carpentry" },
+		{ "base": "cloth_armor", "rarity": 0, "count": [2, 4], "skill": "tailoring" },
+		{ "base": "shortsword", "rarity": 1, "count": [2, 4], "skill": "blacksmithing" },
+		{ "base": "leather_armor", "rarity": 1, "count": [2, 3], "skill": "tailoring" },
+		{ "base": "longbow", "rarity": 2, "count": [1, 3], "skill": "carpentry" },
+		{ "base": "longsword", "rarity": 2, "count": [1, 3], "skill": "blacksmithing" },
+		{ "base": "steel_armor", "rarity": 2, "count": [1, 2], "skill": "blacksmithing" }
+	],
+	"fish": [
+		{ "id": "salmon", "rarity": 1 }, { "id": "tuna", "rarity": 2 }, { "id": "swordfish", "rarity": 3 },
+		{ "id": "moonpike", "rarity": 4 }, { "id": "pearl", "rarity": 4 }
+	],
+	"kill_kinds": ["brigand", "cutpurse", "goblin", "hill_raider", "goblin_shaman", "bog_ghoul", "skeleton"],
+	"villains": {
+		"troll": { "monster": "troll", "rarity": 3, "name_parts": ["Gorm", "Brakk", "Hulgur", "Mogrash", "Thud", "Skarn"], "epithets": ["the Bridge-Breaker", "Boulder-Belly", "the Hill Grinder", "Stonegnaw"], "where": "a cave" },
+		"witch": { "monster": "witch", "rarity": 3, "name_parts": ["Morwen", "Hesper", "Grisel", "Ysolde", "Marrow", "Nettlebane"], "epithets": ["of the Fen", "the Cat-Cursed", "Hollowtooth", "the Whisperer"], "where": "a hut in the deep wood" },
+		"dragon": { "monster": "dragon", "rarity": 4, "name_parts": ["Vorthax", "Ashmaw", "Skarrath", "Ignivar", "Cinderfang", "Zephyrax"], "epithets": ["the Ember King", "Scourge of the Peaks", "the Last Wyrm", "Skyburner"], "where": "a scorched mountaintop" }
+	},
+	"names": {
+		"first": ["Mara", "Tobin", "Elric", "Hesper", "Brann", "Odalys", "Fenwick", "Ysolde", "Garrick", "Linnea", "Orin", "Sabine", "Wulfric", "Petra", "Dunstan", "Isolde", "Corwin", "Thessaly", "Alaric", "Bryony"],
+		"trades": ["the Weaver", "the Cooper", "the Miller", "the Chandler", "the Ferryman", "the Innkeeper", "the Brewer", "the Tanner", "the Midwife", "the Rope-maker"],
+		"travellers": ["a wounded traveller", "a breathless pedlar", "a muddy pilgrim", "a shaken courier", "a limping tinker", "an old shepherd"],
+		"adventurers": ["Ser Aldous", "Wren Halloway", "Brother Tuck", "old Marlowe", "Dame Isenne", "the bard Pell", "Captain Vale", "young Rook"]
+	},
+	"things": {
+		"keepsakes": ["silver locket", "child's wooden horse", "brass signet ring", "sealed love letter", "battered music box", "cracked spectacles", "tarnished medal", "little carved bird"],
+		"packages": ["a sealed parcel", "a bundle of letters", "a locked strongbox", "a jar of fine honey", "a wrapped apothecary's order", "a crate of tallow candles"],
+		"troubles": ["a fever in the hamlet", "a wedding in three days", "a debt that falls due on the full moon", "a harvest that won't wait", "a rumour of war on the road"],
+		"fort_names": ["Ravenmoor", "Blackthorn", "Cinderhold", "Grimwatch", "the Broken Tower", "Gallowsgate", "Wolfsrest"],
+		"enemy_words": ["orcs", "raiders", "outlaws", "goblins", "bandits", "deserters", "marauders"]
+	},
+	"hooks": {
+		"kill": [
+			"{giver} says {enemy} have been picking off travellers near {town}.",
+			"{enemy} keep raiding the farms round {town}, and {giver} has had enough.",
+			"{giver} is losing sleep over {enemy} lurking on the {town} road."
+		],
+		"gather": [
+			"{giver} is short of supplies, with {trouble}.",
+			"{giver} needs stock in a hurry: {trouble} won't wait.",
+			"There is {trouble}, and {giver} has run out of what's needed."
+		],
+		"craft": [
+			"{giver} wants good work done by honest hands, for {trouble}.",
+			"{giver} can't get the goods anywhere, and {trouble} is coming.",
+			"The {town} market has nothing worth buying, and {giver} knows it."
+		],
+		"fish": [
+			"{giver} swears there is a legendary catch in these waters.",
+			"{giver} has dreamed three nights running of a rare fish.",
+			"{giver} is fond of a rare dish and tired of waiting for it."
+		],
+		"deliver": [
+			"{giver} has {thing} that must reach {dest} before it spoils or is missed.",
+			"{giver} can't leave {town} and needs {thing} carried to {dest}.",
+			"{thing} was promised to someone in {dest}, and {giver} is already late."
+		],
+		"return": [
+			"You found {thing}, with a name scratched on it that belongs in {dest}.",
+			"{thing} lay forgotten by the road, and someone in {dest} will be missing it.",
+			"A {thing} in the dirt: it must belong to somebody in {dest}."
+		],
+		"recover": [
+			"{adventurer} went seeking treasure near {place} and never came back.",
+			"{giver} lost kin when {adventurer} vanished near {place}.",
+			"Crows were seen circling {place} where {adventurer} was last seen."
+		],
+		"clear": [
+			"{fort} has fallen to {enemy}, and the roads nearby are no longer safe.",
+			"{enemy} have taken {fort} and are bleeding the countryside dry.",
+			"Smoke rises from {fort}: {enemy} have made it their den."
+		],
+		"slay": [
+			"{villain} has been terrorising {town}, and the bravest have already fled.",
+			"{villain} lurks in {where}, and every night the {town} folk bar their doors.",
+			"{villain} has taken another flock, and people are saying it will be a child next."
+		]
+	},
+	"asks": {
+		"kill": ["Put down {count} of them and come back for your coin.", "Thin out {count} {monsters} and the road is yours again."],
+		"gather": ["Bring {count} {item} to {giver} and be paid well.", "{giver} will pay handsomely for {count} {item}."],
+		"craft": ["Craft {count} {item} and bring them to {giver}{quality}.", "Make {count} {item} to a fair standard for {giver}{quality}."],
+		"fish": ["Catch a {item} and bring it to {giver}.", "A {item} is all {giver} asks, and {giver} pays for it dearly."],
+		"deliver": ["Carry it to {dest}, quickly and unopened.", "Take it to {dest} and hand it over in person."],
+		"return": ["Take it to {dest} and see it returned.", "Carry it to {dest} and find its owner."],
+		"recover": ["Find the remains at {place} and bring them home to {giver}.", "Recover what is left of {adventurer} and return it to {giver}."],
+		"clear": ["Drive them out of {fort}; every last one.", "Clear {fort} of them, and the bounty is yours."],
+		"slay": ["Slay it, and {town} will sing your name.", "End it, and the reward is yours alone."]
+	},
+	"overheard": [
+		"You overhear two travellers murmuring: ",
+		"A drunk at the tavern lets slip: ",
+		"Snatches of gossip reach you: ",
+		"A hushed conversation by the well stops short: "
+	]
+}

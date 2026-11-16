@@ -410,6 +410,7 @@ func _refresh_panels() -> void:
 	hud.show_skills(hero.skills)
 	hud.show_bag(hero)
 	hud.show_home(hero)
+	hud.show_quests(hero)
 	hud.show_status(hero)
 	hud.show_story(hero.story, hero.stats)
 	_update_info()
@@ -537,7 +538,7 @@ func _demo_house(kind: String) -> void:
 
 const AUTOSAVE_SECONDS := 60.0
 const MIN_AWAY_SECONDS := 60.0  # shorter absences aren't worth a summary
-const CATCH_UP_FRAME_USEC := 30000  # catching up on time away: work per frame
+const CATCH_UP_FRAME_USEC := 20000  # catching up on time away: work per frame
 var _catching_up := false
 
 var _save_enabled := false
@@ -586,11 +587,12 @@ func _catch_up(away: float, boss: Dictionary) -> void:
 	_catching_up = true
 	# Play the time away out over a few frames behind a progress screen; the world
 	# doesn't tick on its own meanwhile (the catching up moves the hero and monsters).
-	var out := OfflineProgress.begin(hero, away)
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	spawner.process_mode = Node.PROCESS_MODE_DISABLED
 	hud.show_catch_up(0.0)
-	while not OfflineProgress.live_run(hero, out, CATCH_UP_FRAME_USEC):
+	await get_tree().process_frame  # the progress screen appears before any of the work
+	var out := OfflineProgress.begin(hero, away)
+	while not OfflineProgress.run(hero, out, CATCH_UP_FRAME_USEC):
 		hud.show_catch_up(OfflineProgress.progress(out))
 		await get_tree().process_frame
 	world.process_mode = Node.PROCESS_MODE_INHERIT

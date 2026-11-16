@@ -124,6 +124,7 @@ static func choose(hero: Hero, station: String) -> Dictionary:
 	var best := {}
 	var best_score := -INF
 	var artisan := hero.personality.has_trait("artisan")
+	var wanted := Quests.wanted_craft(hero)
 	var reserved := Housing.materials_wanted(hero)
 	for r: Dictionary in recipes():
 		if r["station"] != station:
@@ -141,6 +142,8 @@ static func choose(hero: Hero, station: String) -> Dictionary:
 			if c < 0.3:
 				continue
 			var score := float(r["difficulty"]) + (float(mat["power"]) * 100.0 if artisan else float(hero.bag.items[id]) * 0.1)
+			if String(r["output"]) == wanted:
+				score += 1000.0  # what a craft quest asks for comes first
 			if score > best_score:
 				best_score = score
 				best = {"recipe": r, "material": material, "item": id}

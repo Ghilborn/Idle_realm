@@ -19,10 +19,10 @@ extends RefCounted
 ##   anim      animation to play while working
 
 enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT,
-	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER }
+	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER, QUEST }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water"]
+	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -444,6 +444,9 @@ func _add_fights(out: Array[Dictionary]) -> void:
 	var p := hero.personality
 	var w := _weight(float(hero.priorities["combat"]), p.bias("combat"))
 	w = maxf(w, _tool_money_weight())  # fighting for coin to buy a missing tool
+	var quest_boost := Quests.boost(hero, "combat")
+	if quest_boost > 1.0:
+		w = maxf(w, 0.4) * quest_boost  # a kill quest wants fighting done
 	if w <= 0.0 or hero.spawner == null or hero.health_fraction() < 0.5:
 		return
 	var best := {}
@@ -458,12 +461,15 @@ func _add_fights(out: Array[Dictionary]) -> void:
 		var g: Array = loot.get("gold", [0, 0])
 		var value := clampf((float(g[0]) + float(g[1])) / 2.0 / 60.0, 0.0, 1.0)
 		var risk := perceived_risk(m)
-		if risk > risk_limit(value):
-			continue  # looks too dangerous for this hero
+		var quest_target: bool = m.quest_id != "" or _quest_wants(m)
+		if risk > risk_limit(value) and not (quest_target and risk < 1.15):
+			continue  # looks too dangerous for this hero (a quest target is worth a gamble)
 		var dist := Vector2(m.cell - hero.cell).length()
 		var fit := maxf(0.1, 1.0 + p.k("target_strength_pref") * (risk - 0.4))
 		var grudge := 1.0 + p.k("grudge") if m.kind == hero.grudge_kind else 1.0
 		var score := w * fit * grudge * (1.0 + p.k("reward_weight") * value) - _travel(dist)
+		if quest_target:
+			score *= 2.5
 		if best.is_empty() or score > float(best["score"]):
 			var reasons: Array[String] = ["%s, risk %d%%" % [m.display_name, roundi(risk * 100.0)]]
 			if grudge > 1.0:
@@ -527,16 +533,17 @@ func candidates() -> Array[Dictionary]:
 			explore_w * opp * float(explore["likes"]) - _travel(explore["dist"]),
 			"Exploring", _why(["bias.explore", "explore_radius", "travel_cost"], explore["why"]), 0.0, ""))
 
-	_add_gather(out, Act.MINE, Act.SEARCH_ORE, WorldGenerator.Tile.ROCK, _weight(mine_slider, p.bias("mining")) * Housing.gather_boost(hero, "mining"),
+	_add_gather(out, Act.MINE, Act.SEARCH_ORE, WorldGenerator.Tile.ROCK, _weight(mine_slider, p.bias("mining")) * Housing.gather_boost(hero, "mining") * Quests.boost(hero, "mining"),
 		"bias.mining", "Mining", "Looking for ore", explore)
-	_add_gather(out, Act.CHOP, Act.SEARCH_TREES, WorldGenerator.Tile.TREE, _weight(chop_slider, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking"),
+	_add_gather(out, Act.CHOP, Act.SEARCH_TREES, WorldGenerator.Tile.TREE, _weight(chop_slider, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking") * Quests.boost(hero, "lumberjacking"),
 		"bias.lumberjacking", "Chopping wood", "Looking for trees", explore)
-	_add_gather(out, Act.FISH, Act.SEARCH_WATER, WorldGenerator.Tile.WATER, _weight(fish_slider, p.bias("fishing")) * Housing.gather_boost(hero, "fishing"),
+	_add_gather(out, Act.FISH, Act.SEARCH_WATER, WorldGenerator.Tile.WATER, _weight(fish_slider, p.bias("fishing")) * Housing.gather_boost(hero, "fishing") * Quests.boost(hero, "fishing"),
 		"bias.fishing", "Fishing", "Looking for water", explore)
 
 	_add_fights(out)
 	_add_visits(out)
 	_add_crafting(out)
+	_add_quests(out)
 	if hero.in_dungeon():
 		_add_dungeon(out)
 	else:
@@ -972,6 +979,9 @@ func _tool_money_weight() -> float:
 ## bag and the bank (or bought on the spot), then sell or set it out on the stall.
 func _add_crafting(out: Array[Dictionary]) -> void:
 	var w := _weight(float(hero.priorities.get("craft", 0.0)), hero.personality.bias("craft"))
+	var craft_boost := Quests.boost(hero, "craft")
+	if craft_boost > 1.0:
+		w = maxf(w, 0.4) * craft_boost  # a craft quest is waiting
 	if w <= 0.0 or hero.in_dungeon():
 		return
 	var station := Crafting.best_station(hero)
@@ -1017,3 +1027,34 @@ func _mountain_foot() -> Vector2i:
 		if hero.world().is_walkable(spot) and not hero.memory.is_blacklisted(spot, hero.clock):
 			_foot = spot
 	return _foot
+
+
+# --- Quests -------------------------------------------------------------------------------------
+
+## Going where a quest needs: its site, or back to hand it in. The quest the player picked as
+## the priority pulls much harder; the others are done when it suits the hero.
+func _add_quests(out: Array[Dictionary]) -> void:
+	if hero.in_dungeon():
+		return
+	var pri := hero.quests.priority_id
+	for q in hero.quests.active():
+		var dest := Quests.destination(hero, q)
+		if dest == Quests.NONE:
+			continue
+		var is_pri := String(q["id"]) == pri
+		var w := 1.4 if is_pri else 0.14
+		w *= 1.0 + 0.12 * int(q["rarity"])
+		var spot := hero.nearest_walkable(dest, 6)
+		var why: Array[String] = ["a %s quest" % Quests.rarity_name(int(q["rarity"])).to_lower()]
+		if String(q["id"]) == pri:
+			why.append("your priority")
+		out.append(_plan(Act.QUEST, spot, spot, w - _travel(_distance(spot)) * (0.3 if is_pri else 1.0), "Quest: %s" % q["title"], why, 0.0, ""))
+
+
+## Is this monster what an active kill or clear quest is after?
+func _quest_wants(m: Monster) -> bool:
+	for q in hero.quests.active():
+		if String(q["stage"]) == "do" and ((String(q["kind"]) == "kill" and String(q["monster"]) == m.kind) \
+				or (String(q["kind"]) == "clear" and (q["area"] as Rect2i).has_point(m.cell))):
+			return true
+	return false

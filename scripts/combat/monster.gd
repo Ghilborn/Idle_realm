@@ -15,6 +15,7 @@ const REPATH_SECONDS := 0.6
 var kind := ""
 var def: Dictionary = {}
 var display_name := ""
+var quest_id := ""  # set on a quest villain (see Quests)
 var spawn_id: Variant
 var home: Vector2i
 var hp := 1.0

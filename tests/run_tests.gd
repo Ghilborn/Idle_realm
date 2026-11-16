@@ -86,6 +86,8 @@ func _initialize() -> void:
 	_run("towns have organic outlines: lumpy, enclosing everything, with a fading edge", _test_town_outline)
 	_run("HUD elements can be dragged anywhere and stay on screen", _test_hold_drag)
 	_run("tapping the map describes the spot: biome, danger, distance", _test_map_details)
+	_run("quests: generated stories, rarities, rewards, hand-ins, villains, priority", _test_quests)
+	_run("catching up on time away is sliced, and gives up when too slow", _test_catch_up_deadline)
 	_run("every item has a picture", _test_item_icons)
 
 	print("")
@@ -2883,4 +2885,151 @@ func _test_map_details() -> void:
 		world.exploration.reveal(rock, 3)
 		var m := MapView.describe_cell(world, hero, rock)
 		_check(m[0] == "Mountain" and m.any(func(l: String) -> bool: return l.contains("mountain")), "a mountain tile says so: %s" % [m])
+	world.free()
+
+
+func _test_quests() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell, [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	# Places the hero knows, for deliveries and clearing forts.
+	for p in _pois_around(g, 1200):
+		hero.memory.places[p["id"]] = {"poi": p, "visited": false}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	# Every source makes short, two-sentence, rarity-tagged quests with a reward.
+	var by_rarity := {}
+	var kinds_seen := {}
+	for source in ["npc", "overheard", "encounter", "found"]:
+		for i in 60:
+			var ctx := {"giver": "Mara the Weaver"} if source == "npc" else {}
+			if source == "found":
+				ctx["poi"] = _pois_around(g, 1200).filter(func(p: Dictionary) -> bool: return p["type"] in ["fort", "camp", "cemetery"]).front() if not _pois_around(g, 1200).filter(func(p: Dictionary) -> bool: return p["type"] in ["fort", "camp", "cemetery"]).is_empty() else {}
+			var q := Quests.generate(hero, source, rng, "", ctx)
+			if q.is_empty():
+				continue
+			kinds_seen[q["kind"]] = true
+			var text := String(q["text"])
+			_check(text.count(". ") + 1 <= 2 and text.ends_with(".") and not text.contains("{") and text.length() < 260, "quest text should be two short sentences: %s" % text)
+			_check(int(q["rarity"]) >= 0 and int(q["rarity"]) <= 4 and int(q["reward"]["gold"]) > 0 and String(q["title"]) != "", "quest fields: %s" % [q])
+			var r := int(q["rarity"])
+			by_rarity[r] = by_rarity.get(r, []) + [int(q["reward"]["gold"])]
+	_check(kinds_seen.size() >= 6, "variety of quest types: %s" % [kinds_seen.keys()])
+	var avg := func(a: Array) -> float:
+		var s := 0.0
+		for v in a:
+			s += float(v)
+		return s / maxf(1.0, float(a.size()))
+	var lo: Array = by_rarity.get(0, [])
+	var hi: Array = by_rarity.get(3, []) + by_rarity.get(4, [])
+	_check(lo.is_empty() or hi.is_empty() or avg.call(hi) > avg.call(lo) * 3.0, "rarer quests should pay far better")
+
+	# A gather quest: carry the goods to the quest giver, who takes them.
+	var gq := Quests.generate(hero, "npc", rng, "gather", {"giver": "Tobin the Cooper", "rarity": 0})
+	hero.quests.offer(gq)
+	hero.accept_quest(String(gq["id"]))
+	_check(String(gq["state"]) == "active" and hero.quests.priority_id == String(gq["id"]), "accepting makes it active and the first one the priority")
+	var gold := hero.gold
+	hero.bag.add(String(gq["item"]), int(gq["need"]))
+	Quests.refresh(hero)
+	_check(String(gq["stage"]) == "return", "enough in the bag: time to hand in")
+	Quests.on_cell(hero, g.town.plaza.get_center())
+	_check(String(gq["state"]) == "done" and hero.gold > gold and hero.bag.count() < int(gq["need"]), "handed in: paid, and the goods taken")
+
+	# A kill quest counts the right monsters and then sends the hero back.
+	var kq := Quests.generate(hero, "npc", rng, "kill", {"giver": "Fenwick the Miller", "rarity": 0})
+	hero.quests.offer(kq)
+	hero.accept_quest(String(kq["id"]))
+	var m := Monster.new()
+	world.add_child(m)
+	m.setup(world, String(kq["monster"]), hero.cell + Vector2i(3, 3), hero, 5)
+	for i in int(kq["need"]):
+		Quests.on_kill(hero, m)
+	_check(String(kq["stage"]) == "return" and int(kq["have"]) == int(kq["need"]), "killing the right monsters counts")
+	var before := hero.gold
+	Quests.on_cell(hero, g.town.plaza.get_center())
+	_check(String(kq["state"]) == "done" and hero.gold > before, "kill quest paid on return")
+	m.free()
+
+	# A delivery: the hero is handed the package and drops it at the village.
+	var dq := Quests.generate(hero, "npc", rng, "deliver", {"giver": "Odalys the Brewer", "rarity": 0})
+	if not dq.is_empty():
+		hero.quests.offer(dq)
+		hero.accept_quest(String(dq["id"]))
+		_check(hero.bag.has("quest_package"), "the package is in the bag")
+		_check(Quests.destination(hero, dq) == dq["site"], "the hero heads for the village")
+		Quests.on_cell(hero, dq["site"])
+		_check(String(dq["state"]) == "done" and not hero.bag.has("quest_package"), "package delivered")
+
+	# A villain appears when the hero gets near and the quest ends when it falls.
+	var sq := Quests.generate(hero, "overheard", rng, "slay", {"rarity": 3})
+	hero.quests.offer(sq)
+	hero.accept_quest(String(sq["id"]))
+	Quests.on_cell(hero, (sq["site"] as Vector2i) + Vector2i(20, 0))
+	var villain: Monster = null
+	for n in world.get_children():
+		if n is Monster and (n as Monster).quest_id == String(sq["id"]):
+			villain = n
+	_check(villain != null and villain.display_name == String(sq["villain"]), "the villain waits at the site")
+	if villain != null:
+		Quests.on_kill(hero, villain)
+		_check(String(sq["stage"]) == "return", "the villain's death sends the hero home")
+		hero.spawner._alive.clear()  # (so nothing still points at it)
+		villain.free()
+
+	# The priority quest steers the hero; saves keep everything.
+	var q1 := Quests.generate(hero, "npc", rng, "recover", {"giver": "Isolde the Tanner", "rarity": 2})
+	var q2 := Quests.generate(hero, "npc", rng, "recover", {"giver": "Corwin the Ferryman", "rarity": 2})
+	hero.quests.offer(q1)
+	hero.quests.offer(q2)
+	hero.accept_quest(String(q1["id"]))
+	hero.accept_quest(String(q2["id"]))
+	hero.quests.set_priority(String(q2["id"]))
+	var plans := hero.brain.candidates().filter(func(c: Dictionary) -> bool: return int(c["act"]) == Brain.Act.QUEST)
+	_check(plans.size() >= 2, "each active quest with a place to go gives a plan: %d" % plans.size())
+	_check(plans.size() >= 2 and String(plans[0]["label"]).contains(String(q2["title"])), "the priority quest comes first: %s" % [plans[0]["label"] if not plans.is_empty() else ""])
+	var saved := hero.quests.to_dict()
+	var copy := QuestLog.new()
+	copy.from_dict(saved)
+	_check(copy.active().size() == hero.quests.active().size() and copy.priority_id == hero.quests.priority_id, "quests survive a save")
+	# Abandoning ends it and moves the priority on.
+	hero.quests.abandon(hero, String(q2["id"]))
+	_check(String(q2["state"]) == "failed", "abandoned")
+	world.free()
+
+
+func _test_catch_up_deadline() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var cw := _combat_world(4242, g.town.spawn_cell + Vector2i(120, 20), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.priorities["explore"] = 100.0
+	var clock0 := hero.clock
+	# A phone too slow for the work: the deadline passes, and the rest of the time simply passes.
+	var out := OfflineProgress.begin(hero, 6.0 * 3600.0)
+	var frames := 0
+	_check(String(out["phase"]) == "estimate", "a long absence starts with the estimate")
+	out["t0"] = int(out["t0"]) - 20000  # pretend 20 s have already gone by
+	while not OfflineProgress.run(hero, out, 5000):
+		frames += 1
+		if frames > 100:
+			break
+	_check(frames <= 2 and String(out["phase"]) == "done", "gives up at once when over time (%d frames)" % frames)
+	var s := OfflineProgress.finish(hero, out)
+	_check(absf((hero.clock - clock0) - 3.0 * 3600.0) < 2.0, "all the time still passes: %.0f s" % (hero.clock - clock0))
+	_check(OfflineProgress.summary_lines(hero, s).size() >= 1, "there's still a summary")
+	# Run in small slices: it finishes, and the progress only goes forward.
+	var out2 := OfflineProgress.begin(hero, 2.0 * 3600.0)
+	var last := 0.0
+	var slices := 0
+	while not OfflineProgress.run(hero, out2, 3000):
+		var p := OfflineProgress.progress(out2)
+		_check(p >= last - 0.0001, "progress never goes backwards")
+		last = p
+		slices += 1
+		if slices > 200000:
+			break
+	_check(String(out2["phase"]) == "done" and slices > 1, "slices to the end (%d)" % slices)
+	OfflineProgress.finish(hero, out2)
 	world.free()

@@ -207,7 +207,7 @@ func _region_quarry(region: Vector2i) -> Dictionary:
 
 ## Returns the Tile type at a world cell.
 var _base_cache: Dictionary = {}  # cell -> generated tile (the land itself never changes)
-const BASE_CACHE_MAX := 400000
+const BASE_CACHE_MAX := 150000
 
 
 func tile_at(cell: Vector2i) -> int:

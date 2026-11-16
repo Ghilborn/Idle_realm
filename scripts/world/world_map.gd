@@ -95,6 +95,8 @@ func cell_to_chunk(cell: Vector2i) -> Vector2i:
 var catching_up := false  # time away being played out: chunks and map knowledge only, nothing drawn
 var _undrawn: Dictionary = {}  # chunks loaded while catching up (never drawn)
 var _mountain_nodes: Dictionary = {}  # chunk -> Array of the mountain strip nodes (empty when none)
+var _mountain_queue: Array[Vector2i] = []  # chunks waiting for their mountain surface
+var focus_chunk := Vector2i.ZERO  # the chunk the hero is in
 var _full_radius := 3
 
 
@@ -116,8 +118,8 @@ func finish_catch_up(at: Vector2i) -> void:
 	var kept: Array = _loaded.keys()
 	update_around(at)
 	for chunk: Vector2i in _loaded.keys():
-		if not _mountain_nodes.has(chunk):
-			_build_mountains(chunk)
+		if not _mountain_nodes.has(chunk) and not _mountain_queue.has(chunk):
+			_mountain_queue.append(chunk)
 	for chunk: Vector2i in kept:
 		if not _loaded.has(chunk):
 			continue
@@ -225,6 +227,7 @@ func _redraw_revealed(fresh: Array[Vector2i]) -> void:
 ## Loads chunks within the load radius of `cell` and unloads ones beyond it.
 func update_around(cell: Vector2i) -> void:
 	var center := cell_to_chunk(cell)
+	focus_chunk = center
 	var r := load_radius_chunks
 	for cy in range(center.y - r, center.y + r + 1):
 		for cx in range(center.x - r, center.x + r + 1):
@@ -296,7 +299,7 @@ func _load_chunk(chunk: Vector2i) -> void:
 	for y in chunk_size:
 		for x in chunk_size:
 			_draw_cell(origin + Vector2i(x, y))
-	_build_mountains(chunk)
+	_mountain_queue.append(chunk)  # (built a chunk per frame, so loading never stalls)
 
 
 func _unload_chunk(chunk: Vector2i) -> void:
@@ -409,6 +412,7 @@ func _build_mountains(chunk: Vector2i) -> void:
 
 
 func _free_mountains(chunk: Vector2i) -> void:
+	_mountain_queue.erase(chunk)
 	for n: Node2D in _mountain_nodes.get(chunk, []):
 		if is_instance_valid(n):
 			n.queue_free()
@@ -436,3 +440,18 @@ static func _rock_detail_texture() -> Texture2D:
 			img.set_pixel(x, y, Color(a.get_pixel(x, y).r, clampf(b.get_pixel(x, y).r * 2.2, 0.0, 1.0), 0.0, 1.0))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+
+## Builds waiting mountain surfaces, the ones nearest the hero first, one a frame.
+func _process(_delta: float) -> void:
+	if _mountain_queue.is_empty() or catching_up:
+		return
+	var focus := focus_chunk
+	var best := 0
+	for i in _mountain_queue.size():
+		if Vector2(_mountain_queue[i] - focus).length() < Vector2(_mountain_queue[best] - focus).length():
+			best = i
+	var chunk: Vector2i = _mountain_queue[best]
+	_mountain_queue.remove_at(best)
+	if _loaded.has(chunk):
+		_build_mountains(chunk)

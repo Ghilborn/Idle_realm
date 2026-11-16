@@ -59,8 +59,8 @@ static func for_sale(hero: Hero) -> Dictionary:
 	var keep_for_crafting := Crafting.materials_wanted(hero)
 	var keep_for_house := Housing.materials_wanted(hero)
 	for id: String in hero.bag.items:
-		if id == "bandage" or Housing.is_deed(id) or Gathering.is_gathering_tool(id):
-			continue  # supplies, deeds and tools are never sold
+		if id == "bandage" or Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Inventory.category(id) == "quest":
+			continue  # supplies, deeds, tools and quest items are never sold
 		var n := int(hero.bag.items[id])
 		n -= mini(n, int(keep_for_crafting.get(id, 0)) + int(keep_for_house.get(id, 0)))
 		if Gear.is_magic(id):
@@ -185,7 +185,7 @@ static func do_stop(hero: Hero, building: String) -> String:
 		var bandages := hero.bag.remove("bandage", 9999)
 		var keep := {}
 		for id: String in hero.bag.items:
-			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Gear.is_magic(id):
+			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Gear.is_magic(id) or Inventory.category(id) == "quest":
 				keep[id] = true
 		var moved := 0
 		for id: String in hero.bag.items.keys():

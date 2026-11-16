@@ -109,6 +109,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"sell_marks": h.sell_marks.duplicate(),
 		"tool_wear": h.tool_wear.duplicate(),
 		"stall": h.stall.duplicate(true),
+		"quests": h.quests.to_dict(),
 		"attributes": h.attributes.duplicate(),
 		"archetype": h.archetype,
 		"returning_to_boss": h.returning_to_boss,
@@ -185,6 +186,7 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.sell_marks = (d.get("sell_marks", {}) as Dictionary).duplicate()
 	h.tool_wear = (d.get("tool_wear", {}) as Dictionary).duplicate()
 	h.stall = (d.get("stall", {}) as Dictionary).duplicate(true)
+	h.quests.from_dict(d.get("quests", {}))
 	h.archetype = String(d.get("archetype", ""))
 	if d.has("attributes"):
 		h.attributes = (d["attributes"] as Dictionary).duplicate()

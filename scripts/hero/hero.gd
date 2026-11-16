@@ -45,6 +45,8 @@ var _held_tool := ""
 var ledger: Dictionary = {}
 var away: Dictionary = {}  # while catching up live on time away: what happened (see OfflineProgress)
 var stall: Dictionary = {}  # the market stall (see Stall)
+var quests := QuestLog.new()
+var _quest_timer := 4.0
 var _stall_check := 60.0
 var bank := Inventory.new()
 var house: House = null  # built from a deed (milestone 10)
@@ -119,6 +121,7 @@ var _dungeon_since := 0.0
 
 func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed: int, forced: Personality = null) -> void:
 	bag.changed.connect(_on_bag_changed)
+	quests.changed.connect(_stats_updated)
 	_rng.seed = rng_seed
 	personality = forced if forced != null else Personality.roll(_rng)
 	brain = Brain.new(self)
@@ -266,6 +269,10 @@ func step(delta: float) -> void:
 	if boss_pending():
 		return  # the world holds its breath until the player comes to watch (or time runs out)
 	_popups_step(delta)
+	_quest_timer -= delta
+	if _quest_timer <= 0.0:
+		_quest_timer = 5.0
+		Quests.tick(self)
 	if _strike_left > 0.0:
 		_strike_left -= delta
 		if _strike_left <= 0.0:
@@ -627,6 +634,7 @@ func _on_work_finished() -> void:
 			memory.last_town_visit = clock
 			stats["town_visits"] += 1
 			say("town_visit")
+			Quests.overhear(self)
 			_hear_rumour()
 			_stats_updated()
 		Brain.Act.CRAFT:
@@ -719,6 +727,7 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 
 func _on_cell_changed(c: Vector2i) -> void:
 	_note_biome(c)
+	Quests.on_cell(self, c)
 	stats["tiles_walked"] = int(stats.get("tiles_walked", 0)) + 1  # 1 tile = 1 meter, for the time-away summary
 
 
@@ -799,6 +808,7 @@ func _travel_text() -> String:
 		Brain.Act.TRADE: return "Off to the %s…" % _building_label(_next_stop())
 		Brain.Act.BUILD: return "Off to build a house…" if house == null else "Off to build the new house…"
 		Brain.Act.FISH: return "Heading to the water…"
+		Brain.Act.QUEST: return "On a quest…"
 		Brain.Act.SEARCH_WATER: return "Looking for water…"
 		Brain.Act.CRAFT: return "Off to the %s…" % _building_label(String(plan.get("station", "blacksmith")))
 		Brain.Act.HOME: return "Heading home…"
@@ -997,6 +1007,7 @@ func _strike(target: Monster) -> void:
 
 func _on_kill(target: Monster) -> void:
 	stats["monsters_killed"] += 1
+	Quests.on_kill(self, target)
 	var loot := target.roll_loot()
 	gold += int(loot["gold"])
 	var picked: Array[String] = []
@@ -1124,6 +1135,7 @@ func discover_poi(p: Dictionary) -> void:
 		return
 	memory.places[id] = {"poi": p, "visited": false}
 	stats["pois_discovered"] += 1
+	Quests.on_poi_found(self, p)
 	say("discovered", {"place": p["name"], "kind": String(p["label"]).to_lower()})
 	_stats_updated()
 
@@ -1778,7 +1790,6 @@ func _popups_step(delta: float) -> void:
 	_popup_timer -= delta
 	if _popup_timer > 0.0 or _popup_pending.is_empty():
 		return
-	_popup_timer = 0.5
 	var ids: Array = _popup_pending.keys()
 	ids.sort_custom(func(a: String, b: String) -> bool: return absi(int(_popup_pending[a])) > absi(int(_popup_pending[b])))
 	var shown: Array = []
@@ -1796,6 +1807,17 @@ func _popups_step(delta: float) -> void:
 			if _popup_pending.has(id):
 				keep[id] = _popup_pending[id]
 		_popup_pending = keep
+	# One above the other in time, all rising from the same spot over the hero's head.
+	_popup_timer = maxf(0.6, shown.size() * 0.95)
 	for i in shown.size():
-		ItemPopup.spawn(get_parent(), position + Vector2((i - (shown.size() - 1) / 2.0) * 52.0, -HeroSprites.ANCHOR.y - 4.0),
-			String(shown[i][0]), int(shown[i][1]))
+		ItemPopup.spawn(get_parent(), position + Vector2(0.0, -HeroSprites.ANCHOR.y - 4.0),
+			String(shown[i][0]), int(shown[i][1]), i * 0.95)
+
+
+# --- Quests ----------------------------------------------------------------------------------
+
+## The player takes on an offered quest.
+func accept_quest(id: String) -> void:
+	if quests.accept(id):
+		Quests.on_accept(self, quests.get_quest(id))
+		_stats_updated()

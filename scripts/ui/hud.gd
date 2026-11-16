@@ -18,7 +18,7 @@ signal exit_to_menu_pressed
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
 
-const TABS := ["Tasks", "Hero", "Skills", "Bag", "Home", "Map", "Log"]
+const TABS := ["Tasks", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log"]
 const TAB_ALIASES := {"Priorities": "Tasks", "Character": "Hero"}
 const ACTIVITY_SLIDERS := [
 	["explore", "Explore", ""],
@@ -61,6 +61,7 @@ var map_view: MapView
 var minimap: MapView
 var _status_box: VBoxContainer
 var _hp_name: Label
+var _quests_box: VBoxContainer
 var _now_box: VBoxContainer
 var _stam_bar: ProgressBar
 var _mana_bar: ProgressBar
@@ -225,6 +226,8 @@ func _ready() -> void:
 	_pages["Bag"] = _scroll(pages, _bag_box)
 	_home_box = _vbox()
 	_pages["Home"] = _scroll(pages, _home_box)
+	_quests_box = _vbox()
+	_pages["Quests"] = _scroll(pages, _quests_box)
 	map_view = MapView.new()
 	map_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pages.add_child(map_view)
@@ -1453,3 +1456,126 @@ func _stat_cell(title: String, value: String, col: Color) -> Control:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	return p
+
+
+# --- Quests tab --------------------------------------------------------------------------------
+
+## The Quests tab: the priority quest first, then the others being worked on, offers
+## waiting for an answer, and the last few finished.
+func show_quests(hero: Hero) -> void:
+	_clear(_quests_box)
+	var log := hero.quests
+	var offered := log.offered()
+	var btn := _tab_buttons.get("Quests") as Button
+	if btn != null:
+		btn.text = "Quests (%d)" % offered.size() if not offered.is_empty() else "Quests"
+	var active := log.active()
+	_quests_box.add_child(_label("Quests", 28))
+	if active.is_empty() and offered.is_empty():
+		var hint := _label("No quests yet. Talk to townsfolk, listen to gossip, explore, and watch the roads: work will find your hero.", 18)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.modulate = Color(1, 1, 1, 0.6)
+		_quests_box.add_child(hint)
+	if not active.is_empty():
+		var tip := _label("Your hero works toward the priority quest first, and takes the others when it suits them.", 16)
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tip.modulate = Color(1, 1, 1, 0.5)
+		_quests_box.add_child(tip)
+		var ordered: Array[Dictionary] = []
+		var pri := log.priority()
+		if not pri.is_empty():
+			ordered.append(pri)
+		for q in active:
+			if q != pri:
+				ordered.append(q)
+		for q in ordered:
+			_quests_box.add_child(_quest_card(hero, q))
+	if not offered.is_empty():
+		var h := _label("Offers", 24)
+		h.modulate = Color("f0d68a")
+		_quests_box.add_child(h)
+		for q in offered:
+			_quests_box.add_child(_quest_card(hero, q))
+	var done := log.finished()
+	if not done.is_empty():
+		var h := _label("Finished", 22)
+		h.modulate = Color(1, 1, 1, 0.55)
+		_quests_box.add_child(h)
+		for q in done.slice(0, 6):
+			var line := _label("%s %s — %s" % ["✔" if String(q["state"]) == "done" else "✘", q["title"], Quests.rarity_name(int(q["rarity"]))], 17)
+			line.modulate = Quests.rarity_color(int(q["rarity"])).darkened(0.1) if String(q["state"]) == "done" else Color(1, 1, 1, 0.4)
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_quests_box.add_child(line)
+
+
+## One quest as a card edged in its rarity colour, with its buttons.
+func _quest_card(hero: Hero, q: Dictionary) -> Control:
+	var rarity := int(q["rarity"])
+	var col := Quests.rarity_color(rarity)
+	var is_priority := String(q["id"]) == hero.quests.priority_id and String(q["state"]) == "active"
+	var card := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.09, 0.08, 0.95)
+	sb.border_color = col
+	sb.border_width_left = 7
+	sb.border_width_top = 2 if is_priority else 0
+	sb.border_width_bottom = 2 if is_priority else 0
+	sb.border_width_right = 2 if is_priority else 0
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(12)
+	card.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	card.add_child(v)
+	var head := HBoxContainer.new()
+	var title := _label(String(q["title"]), 22)
+	title.modulate = col.lightened(0.15)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.add_child(title)
+	var tag := _label("%s %s" % ["★".repeat(int(Quests.rarity_def(rarity)["stars"])), Quests.rarity_name(rarity)], 16)
+	tag.modulate = col
+	head.add_child(tag)
+	v.add_child(head)
+	var src := _label(String(q.get("source_line", "")), 14)
+	src.modulate = Color(1, 1, 1, 0.45)
+	v.add_child(src)
+	var body := _label(String(q["text"]), 18)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(body)
+	var prog := Quests.progress_text(hero, q)
+	if prog != "":
+		var pl := _label(prog, 17)
+		pl.modulate = Color("f0d68a")
+		v.add_child(pl)
+	var rw := _label(Quests.reward_text(q), 16)
+	rw.modulate = Color(1, 1, 1, 0.7)
+	rw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(rw)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var id := String(q["id"])
+	if String(q["state"]) == "offered":
+		row.add_child(_quest_button("Accept", func() -> void: hero.accept_quest(id)))
+		row.add_child(_quest_button("Decline", func() -> void: hero.quests.decline(id)))
+	elif String(q["state"]) == "active":
+		if is_priority:
+			var star := _label("★ Priority", 18)
+			star.modulate = Color("ffd34a")
+			star.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(star)
+		else:
+			row.add_child(_quest_button("Make priority", func() -> void: hero.quests.set_priority(id)))
+		row.add_child(_quest_button("Abandon", func() -> void: hero.quests.abandon(hero, id)))
+	v.add_child(row)
+	return card
+
+
+func _quest_button(text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 56)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size", 19)
+	b.pressed.connect(action)
+	return b

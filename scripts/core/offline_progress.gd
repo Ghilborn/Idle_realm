@@ -16,24 +16,27 @@ const RATE := 0.5
 const TICK := 30.0
 const MAX_TICKS := 6000  # longer absences use longer ticks
 const TOWN_RUN_EVERY := 7200.0  # simulated seconds
-const REVEAL_CAP := 60000  # most map cells revealed in one absence
+const REVEAL_CAP := 25000  # most map cells revealed in one absence
 const WANDER_LIMIT := 400.0  # tiles from where the hero was
 const SEARCH_SECONDS := 150.0  # time to find a fair fight, at average monster density
-const LIVE_SECONDS := 3600.0  # the last simulated hour is played out for real (the rest is estimated)
-const LIVE_STEP := 0.5
+const LIVE_SECONDS := 480.0  # the last 8 simulated minutes are played out for real (the rest is estimated)
+const LIVE_STEP := 0.75
+const MAX_CATCH_UP_MSEC := 8000  # the whole catching up never takes longer than this of real time
 const CRAFT_SESSION := 240.0  # estimated time per crafting session, walking included
 
 
-## Simulates `real_seconds` away in one go. Returns a summary (see `summary_lines`).
+## Simulates `real_seconds` away in one go (tests). Returns a summary (see `summary_lines`).
 static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
 	var out := begin(hero, real_seconds)
-	live_run(hero, out, -1)
+	run(hero, out, -1)
 	return finish(hero, out)
 
 
-## The game spreads the catching up over frames (with a progress screen):
-##   var out := begin(hero, away); while not live_run(hero, out, budget): await a frame;
-##   finish(hero, out). `begin` estimates everything before the last stretch.
+## The game spreads the catching up over frames behind a progress screen, and never lets
+## it take longer than MAX_CATCH_UP_MSEC of real time (the rest simply passes):
+##   var out := begin(hero, away); while not run(hero, out, budget): await a frame;
+##   finish(hero, out). First the earlier part of the absence is estimated, then the last
+##   stretch is played out for real.
 static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 	var sim := maxf(0.0, real_seconds) * RATE
 	var out := {
@@ -45,72 +48,129 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 	out["live_total"] = 0.0
 	out["live_done"] = 0.0
 	out["tiles_before"] = int(hero.stats.get("tiles_explored", 0))
+	out["t0"] = Time.get_ticks_msec()
+	out["phase"] = "done"
+	out["st"] = {}
 	if sim < 1.0:
 		return out
 	hero.skills.quiet = true  # the summary lists the gains instead of hundreds of pop-ups
 	hero.ledger = {}  # everything made, sold, smelted and banked while away
-	var rng := hero.rng()
-	var tick := maxf(TICK, sim / MAX_TICKS)
-	var weights := _weights(hero)
-	var walker := hero.cell
-	var heading := rng.randf_range(-PI, PI)
-	var since_town := 0.0
-	var revealed := 0
-	var kill_carry := 0.0
-	var swing_carry := 0.0
-	var craft_carry := 0.0
 	var live := minf(sim, LIVE_SECONDS)  # the last stretch is played out for real
-	var left := sim - live
-	while left > 0.0:
-		var dt := minf(tick, left)
-		left -= dt
-		hero.clock += dt
-		since_town += dt
-		var act := _pick(weights, rng)
-		match act:
-			"mining", "lumberjacking", "fishing":
-				swing_carry = _gather(hero, act, dt, swing_carry, out, rng)
-			"combat":
-				kill_carry = _fight(hero, dt, kill_carry, out, rng)
-			"explore":
-				hero.skills.use("exploration", dt, rng)
-				if revealed < REVEAL_CAP and not hero.in_dungeon():
-					var r := _wander(hero, walker, heading, dt, rng)
-					walker = r[0]
-					heading = r[1]
-					revealed += int(r[2])
-					out["walked"] = int(out["walked"]) + int(r[3])
-			"craft":
-				craft_carry += dt
-				if craft_carry >= CRAFT_SESSION:
-					craft_carry = 0.0
-					var st := Crafting.best_station(hero)
-					if st != "":
-						hero._craft_session(st)
-					else:
-						weights = _weights(hero)  # out of materials and gold
-			_:
-				pass
-		if hero.bag.is_full() or since_town >= TOWN_RUN_EVERY or (Economy.can_buy_tool(hero) and since_town > 600.0):
-			_town_run(hero, out)
-			var trip := minf(left, _town_trip_seconds(hero))  # walking there and back takes time too
-			left -= trip
-			hero.clock += trip
-			since_town = 0.0
-			weights = _weights(hero)  # a new tool (or deed) changes what the hero can do
-	Stall.tick(hero)
-	if sim > live:
-		if walker != hero.cell and hero.world().is_walkable(walker):
-			hero.teleport(walker)  # wherever the wandering took them
-		_carry_on(hero)  # then a fresh decision for the stretch played out for real
-	out["live_total"] = live
-	_live_start(hero, out)
+	out["st"] = {
+		"left": sim - live, "live": live, "tick": maxf(TICK, sim / MAX_TICKS), "weights": _weights(hero), "walker": hero.cell,
+		"heading": hero.rng().randf_range(-PI, PI), "since_town": 0.0, "revealed": 0, "kill_carry": 0.0, "swing_carry": 0.0, "craft_carry": 0.0,
+	}
+	out["phase"] = "estimate"
 	return out
 
 
 ## How far through the catching up (0..1), for the progress screen.
 static func progress(out: Dictionary) -> float:
-	return 1.0 if float(out["live_total"]) <= 0.0 else float(out["live_done"]) / float(out["live_total"])
+	var sim := float(out["sim_seconds"])
+	if sim <= 0.0 or String(out["phase"]) == "done":
+		return 1.0
+	var st: Dictionary = out["st"]
+	var remaining := float(out["live_total"]) - float(out["live_done"])
+	if String(out["phase"]) == "estimate":
+		remaining = float(st["left"]) + float(st["live"])
+	return clampf(1.0 - remaining / sim, 0.0, 1.0)
+
+
+## Does some more of the catching up, for at most `budget_usec` of real time (negative: all of
+## it). Returns true when it's finished.
+static func run(hero: Hero, out: Dictionary, budget_usec: int) -> bool:
+	var t0 := Time.get_ticks_usec()
+	while true:
+		match String(out["phase"]):
+			"done":
+				return true
+			"estimate":
+				var st: Dictionary = out["st"]
+				if float(st["left"]) > 0.0:
+					_estimate_tick(hero, out, st)
+				else:
+					_estimate_done(hero, out)
+			"live":
+				if float(out["live_done"]) >= float(out["live_total"]) or hero.boss_pending():
+					out["phase"] = "done"
+				else:
+					_live_step(hero, out)
+		if budget_usec >= 0:
+			if Time.get_ticks_msec() - int(out["t0"]) > MAX_CATCH_UP_MSEC:
+				_give_up(hero, out)  # taking too long: the rest of the time just passes
+			elif Time.get_ticks_usec() - t0 >= budget_usec:
+				return String(out["phase"]) == "done"
+	return true
+
+
+## One tick of the estimated part: the hero does one activity, picked by their priorities.
+static func _estimate_tick(hero: Hero, out: Dictionary, st: Dictionary) -> void:
+	var rng := hero.rng()
+	var dt := minf(float(st["tick"]), float(st["left"]))
+	st["left"] = float(st["left"]) - dt
+	hero.clock += dt
+	st["since_town"] = float(st["since_town"]) + dt
+	var act := _pick(st["weights"], rng)
+	match act:
+		"mining", "lumberjacking", "fishing":
+			st["swing_carry"] = _gather(hero, act, dt, float(st["swing_carry"]), out, rng)
+		"combat":
+			st["kill_carry"] = _fight(hero, dt, float(st["kill_carry"]), out, rng)
+		"explore":
+			hero.skills.use("exploration", dt, rng)
+			if int(st["revealed"]) < REVEAL_CAP and not hero.in_dungeon():
+				var r := _wander(hero, st["walker"], float(st["heading"]), dt, rng)
+				st["walker"] = r[0]
+				st["heading"] = r[1]
+				st["revealed"] = int(st["revealed"]) + int(r[2])
+				out["walked"] = int(out["walked"]) + int(r[3])
+		"craft":
+			st["craft_carry"] = float(st["craft_carry"]) + dt
+			if float(st["craft_carry"]) >= CRAFT_SESSION:
+				st["craft_carry"] = 0.0
+				var station := Crafting.best_station(hero)
+				if station != "":
+					hero._craft_session(station)
+				else:
+					st["weights"] = _weights(hero)  # out of materials and gold
+	if hero.bag.is_full() or float(st["since_town"]) >= TOWN_RUN_EVERY or (Economy.can_buy_tool(hero) and float(st["since_town"]) > 600.0):
+		_town_run(hero, out)
+		var trip := minf(float(st["left"]), _town_trip_seconds(hero))  # walking there and back takes time too
+		st["left"] = float(st["left"]) - trip
+		hero.clock += trip
+		st["since_town"] = 0.0
+		st["weights"] = _weights(hero)  # a new tool (or deed) changes what the hero can do
+
+
+## The estimated part is over: put the hero where their wandering took them, then start the
+## stretch played out for real.
+static func _estimate_done(hero: Hero, out: Dictionary) -> void:
+	var st: Dictionary = out["st"]
+	Stall.tick(hero)
+	if float(out["sim_seconds"]) > float(st["live"]):
+		var walker: Vector2i = st["walker"]
+		if walker != hero.cell and hero.world().is_walkable(walker):
+			hero.teleport(walker)  # wherever the wandering took them
+		_carry_on(hero)  # then a fresh decision for the stretch played out for real
+	out["live_total"] = float(st["live"])
+	_live_start(hero, out)
+	out["phase"] = "live"
+
+
+## Out of time: whatever is left of the absence just passes (the hero ends where they were).
+static func _give_up(hero: Hero, out: Dictionary) -> void:
+	var st: Dictionary = out["st"]
+	if String(out["phase"]) == "estimate":
+		hero.clock += float(st["left"]) + float(st["live"])  # (the stretch that would have been played out too)
+		st["left"] = 0.0
+		Stall.tick(hero)
+		var walker: Vector2i = st["walker"]
+		if walker != hero.cell and hero.world().is_walkable(walker):
+			hero.teleport(walker)
+		_carry_on(hero)
+		out["live_total"] = 0.0
+	# (in the played-out stretch `finish` adds the unplayed time to the clock)
+	out["phase"] = "done"
 
 
 ## Share of time per activity, from the sliders and personality (like the brain).
@@ -405,20 +465,14 @@ static func _live_start(hero: Hero, out: Dictionary) -> void:
 	hero.world().start_catch_up()
 
 
-## Plays out more of the last stretch, for at most `budget_usec` (negative: all of it).
-## Returns true when it's all played out.
-static func live_run(hero: Hero, out: Dictionary, budget_usec: int) -> bool:
-	var t0 := Time.get_ticks_usec()
-	while float(out["live_done"]) < float(out["live_total"]) and not hero.boss_pending():
-		hero.step(LIVE_STEP)
-		if hero.spawner != null:
-			hero.spawner._process(LIVE_STEP)  # monsters come and go, roam and fight back
-			for m in hero.spawner.monsters_near(hero.cell, 16.0):  # far-off ones would only idle
-				m.step(LIVE_STEP)
-		out["live_done"] = float(out["live_done"]) + LIVE_STEP
-		if budget_usec >= 0 and Time.get_ticks_usec() - t0 >= budget_usec:
-			return false
-	return true
+## One step of the stretch played out for real: the hero thinks and acts, and nearby monsters move.
+static func _live_step(hero: Hero, out: Dictionary) -> void:
+	hero.step(LIVE_STEP)
+	if hero.spawner != null:
+		hero.spawner._process(LIVE_STEP)  # monsters come and go, roam and fight back
+		for m in hero.spawner.monsters_near(hero.cell, 16.0):  # far-off ones would only idle
+			m.step(LIVE_STEP)
+	out["live_done"] = float(out["live_done"]) + LIVE_STEP
 
 
 ## Wraps up: draws the world where the hero is now and completes the summary.

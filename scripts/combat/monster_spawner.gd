@@ -212,3 +212,12 @@ func _on_died(m: Monster) -> void:
 		return
 	var now := hero.clock if hero != null else 0.0
 	_dead_until[m.spawn_id] = now + respawn_delay()
+
+
+## Takes in a monster placed by something else (a quest villain), so fights and the
+## nearby-monster queries see it. It never respawns.
+func adopt(m: Monster, key: String) -> void:
+	var id := Vector3i(hash(key) % 100000, 777, 1)
+	m.spawn_id = id
+	_alive[id] = m
+	m.died.connect(_on_died)

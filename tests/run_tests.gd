@@ -108,6 +108,7 @@ func _initialize() -> void:
 	_run("mages cast from 4 tiles and back away from foes", _test_kiting)
 	_run("tall grass meadows blend into round patches; HUD pieces stay in view", _test_meadows_and_hud_bounds)
 	_run("staves and wands beside the spellbook; casters slow in a fight", _test_staves_wands_and_casting_pace)
+	_run("Meadows and Deserts: where they lie, how they look, what lives there", _test_meadows_and_deserts)
 
 	print("")
 	if _failures == 0:
@@ -3838,3 +3839,54 @@ func _test_staves_wands_and_casting_pace() -> void:
 	hero.plan = {}
 	_check(hero._speed_scale() == 1.0, "and at normal pace otherwise")
 	world.free()
+
+
+func _test_meadows_and_deserts() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var counts := {}
+	var total := 0
+	for y in range(-1500, 1500, 12):
+		for x in range(-1500, 1500, 12):
+			var b := g.biome_at(Vector2i(x, y))
+			counts[b] = int(counts.get(b, 0)) + 1
+			total += 1
+	for b in [WorldGenerator.Biome.MEADOW, WorldGenerator.Biome.DESERT]:
+		var share := float(counts.get(b, 0)) / total
+		_check(share > 0.02 and share < 0.3, "%s covers a fair share of the world (%.1f%%)" % [WorldGenerator.BIOME_NAMES[b], share * 100.0])
+	_check(WorldGenerator.BIOME_KEYS.size() == WorldGenerator.BIOME_NAMES.size() and MapView.BIOME_GROUND.size() == WorldGenerator.BIOME_KEYS.size(), "every biome has a name, a key and a map colour")
+	for key: String in WorldGenerator.BIOME_KEYS:
+		_check((Combat.monster_data()["biomes"] as Dictionary).has(key) and (Combat.monster_data()["density"] as Dictionary).has(key), "%s has monsters set" % key)
+	var md: Dictionary = Combat.monster_data()["density"]
+	_check(float(md["meadow"]) < float(md["grassland"]) and g.biome_danger(WorldGenerator.Biome.MEADOW) == 1, "the Meadows are peaceful")
+	_check(g.biome_danger(WorldGenerator.Biome.DESERT) >= 3, "the Desert is dangerous")
+	# Desert: sand ground, painted cacti and bones, and caves and caverns.
+	var desert := Vector2i(99999, 0)
+	var meadow := Vector2i(99999, 0)
+	for y in range(-1500, 1500, 12):
+		for x in range(-1500, 1500, 12):
+			var c := Vector2i(x, y)
+			if desert.x == 99999 and g.biome_at(c) == WorldGenerator.Biome.DESERT and g.tile_at(c) == WorldGenerator.Tile.GRASS:
+				desert = c
+			if meadow.x == 99999 and g.biome_at(c) == WorldGenerator.Biome.MEADOW and g.tile_at(c) == WorldGenerator.Tile.GRASS:
+				meadow = c
+	var ts := TerrainArt.build_tile_set()
+	GroundBlend.reset(ts)
+	_check(TerrainArt.overlays(g, desert, WorldGenerator.Tile.GRASS).has(GroundBlend.SAND), "desert ground is sand")
+	_check(TerrainArt.overlays(g, meadow, WorldGenerator.Tile.GRASS).has(GroundBlend.BLOOM), "meadow ground blooms")
+	_check(ts.has_source(TerrainArt.EXTRA_SOURCE), "cacti, bones and wildflowers are painted")
+	var pois: Dictionary = (GameData.load_json("res://data/pois.json")["types"] as Dictionary)
+	_check(int(pois["cave"]["biomes"].get("desert", 0)) >= 3 and pois.has("cavern"), "deserts are full of caves and caverns")
+	# Meadows hold more places of interest per region than plain grassland.
+	var per := {WorldGenerator.Biome.MEADOW: [0, 0], WorldGenerator.Biome.GRASSLAND: [0, 0]}
+	var region := g.pois.region
+	for ry in range(-14, 14):
+		for rx in range(-14, 14):
+			var mid := Vector2i(rx, ry) * region + Vector2i(region / 2, region / 2)
+			var b := g.biome_at(mid)
+			if per.has(b) and mid.length() > 300:
+				per[b][0] += 1
+				if not g.pois.poi_in_region(Vector2i(rx, ry)).is_empty():
+					per[b][1] += 1
+	var mr := float(per[WorldGenerator.Biome.MEADOW][1]) / maxf(1.0, per[WorldGenerator.Biome.MEADOW][0])
+	var gr := float(per[WorldGenerator.Biome.GRASSLAND][1]) / maxf(1.0, per[WorldGenerator.Biome.GRASSLAND][0])
+	_check(mr > gr, "meadows hold more places of interest (%.0f%% of regions vs %.0f%%)" % [mr * 100.0, gr * 100.0])

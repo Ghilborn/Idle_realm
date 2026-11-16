@@ -107,6 +107,8 @@ const BIOME_TREES := {
 	WorldGenerator.Biome.SWAMP: {DEAD_TALL: 2.0, DEAD_THIN: 2.0, DEAD_BIG: 0.4, LEAFY: 1.0},
 	WorldGenerator.Biome.DEADWOOD: {DEAD_TALL: 3.0, DEAD_THIN: 3.0, DEAD_BIG: 1.0},
 	WorldGenerator.Biome.PEAKS: {PINE_TALL: 2.0, PINE_SMALL: 2.0, DEAD_THIN: 0.5},
+	WorldGenerator.Biome.MEADOW: {LEAFY_TALL: 3.0, LEAFY: 3.0, OAK_BIG: 1.5},
+	WorldGenerator.Biome.DESERT: {DEAD_THIN: 1.0},  # (deserts grow no trees; cacti are EXTRA objects)
 }
 const BIOME_DECOR := {
 	WorldGenerator.Biome.GRASSLAND: {BUSH_SMALL: 2.0, BUSH_BERRY: 1.0, FERN_A: 1.0, LOG_A: 0.5},
@@ -115,6 +117,8 @@ const BIOME_DECOR := {
 	WorldGenerator.Biome.SWAMP: {DEAD_BUSH: 2.0, FERN_B: 1.5, LOG_B: 1.0, BUSH_SMALL: 1.0},
 	WorldGenerator.Biome.DEADWOOD: {DEAD_BUSH: 3.0, LOG_A: 1.0, LOG_B: 1.0},
 	WorldGenerator.Biome.PEAKS: {DEAD_BUSH: 2.0, BUSH_SMALL: 1.0},
+	WorldGenerator.Biome.MEADOW: {BUSH_BERRY: 2.0, BUSH_SMALL: 1.5, FERN_A: 1.0},
+	WorldGenerator.Biome.DESERT: {PEBBLES_A: 1.0, STONE_SLAB: 1.0},
 }
 const BIOME_DECOR_CHANCE := {
 	WorldGenerator.Biome.GRASSLAND: 0.035,
@@ -123,6 +127,8 @@ const BIOME_DECOR_CHANCE := {
 	WorldGenerator.Biome.SWAMP: 0.05,
 	WorldGenerator.Biome.DEADWOOD: 0.08,
 	WorldGenerator.Biome.PEAKS: 0.06,
+	WorldGenerator.Biome.MEADOW: 0.04,
+	WorldGenerator.Biome.DESERT: 0.045,
 }
 ## Share of ground that is bare dirt instead of grass, per biome.
 const BIOME_DIRT_SHARE := {
@@ -164,6 +170,7 @@ static func build_tile_set() -> TileSet:
 			_add(src, at, TREE_SIZES[at])
 	ts.add_source(src, SOURCE)
 	ts.add_source(_fog_source(), FOG_SOURCE)
+	ts.add_source(_extra_source(), EXTRA_SOURCE)
 	return ts
 
 
@@ -225,6 +232,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 	var biome := gen.biome_at(cell)
 	if biome == WorldGenerator.Biome.SWAMP:
 		return _pick(WET_GRASS, r)
+	if biome == WorldGenerator.Biome.DESERT:
+		return _pick(DIRT, r)  # under the sand overlay
 	if gen.cell_random(cell, 5) < BIOME_DIRT_SHARE.get(biome, 0.0):
 		return _pick(DIRT, r)
 	return _pick(GRASS, r)
@@ -276,6 +285,8 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			return _pick(TALL_GRASS, r)
 		WorldGenerator.Tile.GRASS:
 			var biome := gen.biome_at(cell)
+			if biome == WorldGenerator.Biome.DESERT:
+				return NONE  # desert decor is all painted extras (see object_source)
 			if gen.cell_random(cell, 4) < BIOME_DECOR_CHANCE[biome]:
 				return _pick_weighted(BIOME_DECOR[biome], r)
 	return NONE
@@ -354,3 +365,70 @@ static func object_alt(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
 	if tile == WorldGenerator.Tile.TALL_GRASS:
 		return 1 + int(gen.cell_random(cell, 6) * 4.0) % 4
 	return 0
+
+
+# --- Biome overlays and extra objects ---------------------------------------------------------
+
+## Atlas source of the painted extra objects (cacti, bones, sun-bleached rocks, tumbleweed,
+## wildflowers), made in code when the tile set is built.
+const EXTRA_SOURCE := 2
+const EXTRA_H := 96  # each extra object is 64 x 96
+const CACTUS_TALL := Vector2i(0, 0)
+const CACTUS_ROUND := Vector2i(1, 0)
+const BONES := Vector2i(2, 0)
+const SUN_ROCK := Vector2i(3, 0)
+const TUMBLEWEED := Vector2i(4, 0)
+const WILDFLOWERS := Vector2i(5, 0)
+const EXTRA_COUNT := 6
+const DESERT_DECOR := {CACTUS_TALL: 2.0, CACTUS_ROUND: 2.0, BONES: 1.2, SUN_ROCK: 1.5, TUMBLEWEED: 1.0}
+
+
+## The overlay grounds on a cell (GroundBlend.OVERLAYS kinds): desert sand, meadow bloom, and
+## the tall-grass meadow. None on buildings, walls, floors, water or underground.
+static func overlays(gen: WorldGenerator, cell: Vector2i, tile: int) -> Array[int]:
+	var out: Array[int] = []
+	if not _rendered or Dungeons.is_dungeon(cell):
+		return out
+	match tile:
+		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.FLOOR, WorldGenerator.Tile.WATER:
+			return out
+	var biome := gen.biome_at(cell)
+	if biome == WorldGenerator.Biome.DESERT:
+		out.append(GroundBlend.SAND)
+	elif biome == WorldGenerator.Biome.MEADOW and tile != WorldGenerator.Tile.ROAD:
+		out.append(GroundBlend.BLOOM)
+	if tile == WorldGenerator.Tile.TALL_GRASS:
+		out.append(GroundBlend.MEADOW)
+	return out
+
+
+## Which atlas source a cell's object comes from (desert decor and meadow flowers: EXTRA_SOURCE).
+static func object_source(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
+	if tile == WorldGenerator.Tile.GRASS and _rendered:
+		var biome := gen.biome_at(cell)
+		if biome == WorldGenerator.Biome.DESERT and gen.cell_random(cell, 4) < BIOME_DECOR_CHANCE[biome]:
+			return EXTRA_SOURCE
+		if biome == WorldGenerator.Biome.MEADOW and gen.cell_random(cell, 9) < 0.06:
+			return EXTRA_SOURCE
+	return SOURCE
+
+
+## The extra object for a cell whose object_source is EXTRA_SOURCE.
+static func extra_object(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+	if gen.biome_at(cell) == WorldGenerator.Biome.MEADOW:
+		return WILDFLOWERS
+	return _pick_weighted(DESERT_DECOR, gen.cell_random(cell, 3))
+
+
+static func _extra_source() -> TileSetAtlasSource:
+	var img := Image.create(CELL * EXTRA_COUNT, EXTRA_H, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	ExtraArt.paint(img, CELL, EXTRA_H)
+	var src := TileSetAtlasSource.new()
+	src.texture = ImageTexture.create_from_image(img)
+	src.texture_region_size = Vector2i(CELL, EXTRA_H)
+	for i in EXTRA_COUNT:
+		var at := Vector2i(i, 0)
+		src.create_tile(at)
+		src.get_tile_data(at, 0).texture_origin = Vector2i(0, EXTRA_H / 2 - TILE_SIZE.y / 2)
+	return src

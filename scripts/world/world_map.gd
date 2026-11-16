@@ -56,7 +56,7 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	GroundBlend.reset(tile_set)
 	ground = _layer("Ground", -2, false)
 	# Soft edges between kinds of ground, drawn just above it (same z, later in the tree).
-	blends = [_layer("BlendA", -2, false), _layer("BlendB", -2, false)]
+	blends = [_layer("BlendA", -2, false), _layer("BlendB", -2, false), _layer("BlendC", -2, false), _layer("BlendD", -2, false)]
 	fog = _layer("Fog", -1, false)
 	objects = _layer("Objects", 0, true)
 	if see_through == null:
@@ -341,7 +341,9 @@ func _draw_cell(cell: Vector2i) -> void:
 		_draw_blend(cell)
 		fog.erase_cell(cell)
 		var obj := TerrainArt.object_tile(generator, cell, tile)
-		if obj != TerrainArt.NONE:
+		if TerrainArt.object_source(generator, cell, tile) == TerrainArt.EXTRA_SOURCE:
+			objects.set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))  # cacti, bones, wildflowers
+		elif obj != TerrainArt.NONE:
 			objects.set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
 		else:
 			objects.erase_cell(cell)
@@ -367,10 +369,21 @@ func _draw_blend(cell: Vector2i) -> void:
 			var n := cell + d
 			around.append(TerrainArt.ground_kind(generator, n, tile_cached(n)))
 	var list: Array = GroundBlend.fringes(own, around) if around.size() == 8 else []
-	if own in [GroundBlend.GRASS, GroundBlend.WET, GroundBlend.MEADOW] and around.size() == 8:
-		var mm := GroundBlend.meadow_mask(own, around)
-		if mm != 0:
-			list.append([GroundBlend.MEADOW, mm])  # tall grass ground, in soft round patches
+	# Overlay grounds (desert sand, meadow bloom, tall-grass meadow) as melted round blobs, over
+	# this cell and spilling softly onto its neighbours.
+	if own not in [GroundBlend.NONE, GroundBlend.WATER, GroundBlend.COBBLE] and around.size() == 8:
+		var mine := TerrainArt.overlays(generator, cell, tile_cached(cell))
+		var near: Array = []
+		for d in GroundBlend.DIRS:
+			var n := cell + d
+			near.append(TerrainArt.overlays(generator, n, tile_cached(n)))
+		for k in GroundBlend.OVERLAYS:
+			var has: Array[bool] = []
+			for o: Array in near:
+				has.append(o.has(k))
+			var mm := GroundBlend.blob_mask(mine.has(k), has)
+			if mm != 0:
+				list.append([k, mm])
 	for i in blends.size():
 		if i < list.size():
 			blends[i].set_cell(cell, GroundBlend.source_for(int(list[i][0]), int(list[i][1])), Vector2i.ZERO)

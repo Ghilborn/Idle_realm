@@ -16,6 +16,9 @@
 
 	"_biome_rules": "Mountain zones first (peaks at a massif core, hills on and around it). Then: deadwood if rarity > rare_threshold; swamp if moisture > swamp_moisture; forest if moisture > forest_moisture; else grassland.",
 	"rare_threshold": 0.42,
+	"_new_biomes": "Meadows: open grassland where the rarity noise runs low (meadow_threshold): peaceful, lush, flowers, and locations turn up more often. Desert: where moisture is lowest (desert_moisture): sand, cacti, bones and rock, and caves and caverns.",
+	"meadow_threshold": -0.34,
+	"desert_moisture": -0.36,
 	"swamp_moisture": 0.28,
 	"hills_rugged": 0.22,
 	"_mountains": "Mountain massifs (scripts/world/mountains.gd): huge distinct mountains, 150-250 tiles across, solid and mined at their faces; none within town_clear tiles of the home town. Hills are the foothills around them, Stone Peaks their core. frequency sets the size (lower = bigger), threshold how much of the world they cover (higher = fewer). cliff and rise are heights in screen pixels.",
@@ -79,6 +82,23 @@
 			"tree_density_outside": 0.01,
 			"rock_threshold": 9.0,
 			"tall_grass_threshold": 0.95
+		},
+		"meadow": {
+			"danger": 1,
+			"forest_threshold": 0.4,
+			"tree_density_in_forest": 0.12,
+			"tree_density_outside": 0.006,
+			"tall_grass_threshold": 0.12
+		},
+		"desert": {
+			"danger": 3,
+			"water_level": -0.62,
+			"sand_level": -0.58,
+			"forest_threshold": 0.3,
+			"tree_density_in_forest": 0.0,
+			"tree_density_outside": 0.0,
+			"rock_threshold": 9.0,
+			"tall_grass_threshold": 2.0
 		}
 	}
 }

@@ -6,11 +6,11 @@ extends Control
 ## Drag to pan, pinch / mouse wheel / buttons to zoom, "Hero" to re-centre.
 ## Each explored 16x16 chunk is one small texture, rebuilt when new cells are revealed.
 
-const BIOME_GROUND := [Color("4f7a3a"), Color("3d6431"), Color("6f7a44"), Color("4a5a3e"), Color("5a5048"), Color("7a7670")]
+const BIOME_GROUND := [Color("4f7a3a"), Color("3d6431"), Color("6f7a44"), Color("4a5a3e"), Color("5a5048"), Color("7a7670"), Color("6aa640"), Color("c9ad72")]
 const ZOOM_MIN := 0.5
 const ZOOM_MAX := 12.0
 const ICONS := {"village": "house", "cemetery": "cross", "fort": "tower", "camp": "tent", "hut": "house", "shrine": "star",
-	"cave": "hole", "mine": "hole", "tomb": "hole"}
+	"cave": "hole", "cavern": "hole", "mine": "hole", "tomb": "hole"}
 
 var world: WorldMap
 var hero: Hero

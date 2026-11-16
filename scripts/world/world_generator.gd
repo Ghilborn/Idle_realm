@@ -10,11 +10,11 @@ extends RefCounted
 ## using that biome's settings. Each biome has a danger level (1-5) for monsters.
 
 enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL, VOID, FLOOR }
-enum Biome { GRASSLAND, FOREST, HILLS, SWAMP, DEADWOOD, PEAKS }
+enum Biome { GRASSLAND, FOREST, HILLS, SWAMP, DEADWOOD, PEAKS, MEADOW, DESERT }
 
 const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall", "Void", "Floor"]
-const BIOME_NAMES := ["Grassland", "Forest", "Hills", "Swamp", "Deadwood", "Stone Peaks"]
-const BIOME_KEYS := ["grassland", "forest", "hills", "swamp", "deadwood", "peaks"]
+const BIOME_NAMES := ["Grassland", "Forest", "Hills", "Swamp", "Deadwood", "Stone Peaks", "Meadows", "Desert"]
+const BIOME_KEYS := ["grassland", "forest", "hills", "swamp", "deadwood", "peaks", "meadow", "desert"]
 const RARE_BIOMES: Array[int] = [Biome.DEADWOOD, Biome.PEAKS]
 const DRY_RING_FULL := 8.0  # tiles of guaranteed dry land beyond the town clearing
 const DRY_RING_FADE := 22.0  # then fading back to natural terrain over this many tiles
@@ -65,6 +65,8 @@ var _rarity := FastNoiseLite.new()
 var mountains: Mountains
 
 var _rare_threshold: float
+var _meadow_threshold: float  # rarity below this (and not wet): Meadows
+var _desert_moisture: float  # moisture below this: Desert
 var _swamp_moisture: float
 
 var _forest_moisture: float
@@ -95,6 +97,8 @@ func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	_configure_noise(_rugged, cfg.get("rugged", {}), seed_value + 65521)
 	_configure_noise(_rarity, cfg.get("rarity", {}), seed_value + 99991)
 	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.42)
+	_meadow_threshold = GameData.num(cfg, "meadow_threshold", -0.34)
+	_desert_moisture = GameData.num(cfg, "desert_moisture", -0.36)
 	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.28)
 
 	_forest_moisture = GameData.num(cfg, "forest_moisture", -0.02)
@@ -142,6 +146,10 @@ func biome_at(cell: Vector2i) -> int:
 		return Biome.SWAMP
 	if m > _forest_moisture:
 		return Biome.FOREST
+	if m < _desert_moisture:
+		return Biome.DESERT  # the driest land: sand and wasteland
+	if _rarity.get_noise_2d(x, y) < _meadow_threshold:
+		return Biome.MEADOW  # the gentle end of the rarity noise, in open grassland
 	return Biome.GRASSLAND
 
 

@@ -24,6 +24,12 @@ const GRASS := 5
 const MEADOW := 6
 const SELF := 512  # meadow mask bit: this cell itself is meadow (bits 0-7: the DIRS neighbours)
 const BLOB := 1024  # mask flag: a meadow blob picture
+## Biome grounds drawn the same way (melted round blobs over the cell and round about it):
+## the vivid, flower-flecked green of the Meadows, and the sand of the Desert.
+const BLOOM := 7
+const SAND := 8
+## Overlay kinds, in drawing order (lowest first).
+const OVERLAYS: Array[int] = [SAND, BLOOM, MEADOW]
 
 ## Neighbour offsets: the 4 edges, then the 4 corners (bit i = DIRS[i]).
 const DIRS: Array[Vector2i] = [
@@ -170,6 +176,12 @@ static func _kind_pixels(kind: int) -> PackedByteArray:
 	if kind == MEADOW:
 		_kind_px[kind] = _meadow_pixels(_kind_pixels(GRASS))
 		return _kind_px[kind]
+	if kind == BLOOM:
+		_kind_px[kind] = _bloom_pixels(_kind_pixels(GRASS))
+		return _kind_px[kind]
+	if kind == SAND:
+		_kind_px[kind] = _sand_pixels(_kind_pixels(DIRT))
+		return _kind_px[kind]
 	var at := TerrainArt.kind_tile(kind)
 	var src := _tile_set.get_source(TerrainArt.SOURCE) as TileSetAtlasSource
 	var img := src.texture.get_image()
@@ -241,9 +253,18 @@ static func _grain(x: int, y: int) -> float:
 ## The meadow blob mask for a cell: which of itself (SELF) and its 8 neighbours (DIRS bits) are
 ## meadow, plus BLOB; 0 when none are (nothing to draw).
 static func meadow_mask(own: int, around: Array[int]) -> int:
-	var mask := SELF if own == MEADOW else 0
+	var has: Array[bool] = []
+	for k in around:
+		has.append(k == MEADOW)
+	return blob_mask(own == MEADOW, has)
+
+
+## The blob mask for an overlay kind: whether this cell (SELF) and each of its 8 neighbours
+## (DIRS bits) has it, plus BLOB; 0 when none do.
+static func blob_mask(here: bool, around: Array[bool]) -> int:
+	var mask := SELF if here else 0
 	for i in 8:
-		if around[i] == MEADOW:
+		if around[i]:
 			mask |= 1 << i
 	return (mask | BLOB) if mask != 0 else 0
 
@@ -271,7 +292,7 @@ static func _make_blob(kind: int, mask: int) -> Image:
 			for s in sets:
 				sum += exp(-(s[p] - t) / soft)
 			t = t - soft * log(sum)
-		var w := 1.0 - smoothstep(0.35, 1.0, t)
+		var w := (1.0 - smoothstep(0.35, 1.0, t)) * (0.7 if kind == MEADOW else 1.0)  # tall grass ground: a softer tint
 		if w <= 0.0:
 			continue
 		var o := p * 4
@@ -297,6 +318,50 @@ static func _meadow_pixels(grass: PackedByteArray) -> PackedByteArray:
 				c = c.darkened(0.22)
 			elif g < -0.7:
 				c = c.lightened(0.16)
+			out[o] = int(clampf(c.r, 0.0, 1.0) * 255.0)
+			out[o + 1] = int(clampf(c.g, 0.0, 1.0) * 255.0)
+			out[o + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)
+	return out
+
+
+## Meadows: grass made vivid (brighter, more saturated) and flecked with wildflowers.
+static func _bloom_pixels(grass: PackedByteArray) -> PackedByteArray:
+	var out := grass.duplicate()
+	var petals := [Color("f2e04a"), Color("f4f0f0"), Color("e86a9a"), Color("b48ae8"), Color("f0a040")]
+	for y in H:
+		for x in W:
+			var o := (y * W + x) * 4
+			if out[o + 3] == 0:
+				continue
+			var c := Color8(out[o], out[o + 1], out[o + 2])
+			c = Color(c.r * 0.92, minf(1.0, c.g * 1.22), c.b * 0.7)  # a fresh, vivid green
+			var g := _grain(x * 3 + 11, y * 5 + 7)
+			if g > 0.93:
+				c = petals[int((g - 0.93) * 1000.0) % petals.size()]
+			elif _grain(x, y) > 0.6:
+				c = c.lightened(0.12)
+			out[o] = int(clampf(c.r, 0.0, 1.0) * 255.0)
+			out[o + 1] = int(clampf(c.g, 0.0, 1.0) * 255.0)
+			out[o + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)
+	return out
+
+
+## Desert sand from dirt: pale and warm, with faint wind ripples.
+static func _sand_pixels(dirt: PackedByteArray) -> PackedByteArray:
+	var out := dirt.duplicate()
+	for y in H:
+		for x in W:
+			var o := (y * W + x) * 4
+			if out[o + 3] == 0:
+				continue
+			var c := Color8(out[o], out[o + 1], out[o + 2])
+			var v := c.get_luminance()
+			c = Color("d8bf86").lerp(Color("b89a5e"), clampf(1.0 - v * 1.6, 0.0, 1.0))
+			# Ripples: soft bands across the map's x axis.
+			var u := (x + 0.5) / W
+			var w := (y + 0.5) / H
+			var ripple := sin((u * 2.0 + w * 3.0) * TAU * 2.0 + _grain(x, y) * 0.6)
+			c = c.lightened(0.05) if ripple > 0.55 else (c.darkened(0.05) if ripple < -0.6 else c)
 			out[o] = int(clampf(c.r, 0.0, 1.0) * 255.0)
 			out[o + 1] = int(clampf(c.g, 0.0, 1.0) * 255.0)
 			out[o + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)

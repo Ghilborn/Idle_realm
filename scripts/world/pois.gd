@@ -84,7 +84,12 @@ func _generate(r: Vector2i) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([_g().world_seed, "poi", r.x, r.y])
 	if rng.randf() >= _chance:
-		return {}
+		# Meadows hide more places of interest: a second chance there (its own dice, so other
+		# regions are just as they were).
+		var mid := r * region + Vector2i(region / 2, region / 2)
+		var extra := float(data().get("meadow_extra_chance", 0.6))
+		if _g().biome_at(mid) != WorldGenerator.Biome.MEADOW or _g().cell_random(mid, 41) >= extra:
+			return {}
 	var inset := 20
 	var center := r * region + Vector2i(rng.randi_range(inset, region - inset), rng.randi_range(inset, region - inset))
 	var types: Dictionary = data().get("types", {})
@@ -120,6 +125,7 @@ func _generate(r: Vector2i) -> Dictionary:
 		"shrine": _layout_shrine(p, rng)
 		"village": _layout_village(p, rng, spec)
 		"cave", "mine", "tomb": _layout_entrance(p, rng, type, anchored)
+		"cavern": _layout_entrance(p, rng, "cave", anchored)  # a desert cave
 	# Dungeons below: a crypt under every cemetery, and the cave, mine or tomb itself.
 	var dtype := String(spec.get("dungeon", "crypt" if type == "cemetery" else ""))
 	if dtype != "":

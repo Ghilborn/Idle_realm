@@ -10,7 +10,7 @@ const BIOME_GROUND := [Color("4f7a3a"), Color("3d6431"), Color("6f7a44"), Color(
 const ZOOM_MIN := 0.5
 const ZOOM_MAX := 12.0
 const ICONS := {"village": "house", "cemetery": "cross", "fort": "tower", "camp": "tent", "hut": "house", "shrine": "star",
-	"cave": "hole", "cavern": "hole", "mine": "hole", "tomb": "hole", "cellar": "hole"}
+	"cave": "hole", "cavern": "hole", "mine": "hole", "tomb": "hole", "cellar": "hole", "waystone": "star"}
 
 var world: WorldMap
 var hero: Hero

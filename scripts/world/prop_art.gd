@@ -177,6 +177,15 @@ func _draw() -> void:
 				draw_line(c, c + Vector2(0, -12), Color("4a3020"), 2.0)
 			draw_line(Vector2(-22, -12), Vector2(0, -23), Color("6e4628"), 2.0)
 			draw_line(Vector2(0, -23), Vector2(22, -12), Color("6e4628"), 2.0)
+		"waystone_portal":
+			# Trodden earth, and a tall oval of blue light standing on it, softly pulsing.
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 30, 14), Color("5a4630"))
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 20, 9), Color("4a3826"))
+			var pulse := 0.85 + 0.15 * sin(_t * 3.0 + _seed * 6.0)
+			for i in 5:
+				var s := 1.0 - i * 0.16
+				draw_colored_polygon(_ellipse(Vector2(0, -26), 12.0 * s + 3.0, 26.0 * s + 4.0), Color(0.35, 0.5, 1.0, (0.18 + i * 0.16) * pulse))
+			draw_colored_polygon(_ellipse(Vector2(-2, -30), 4, 14), Color(0.92, 0.96, 1.0, 0.85 * pulse))
 		"cellar_hatch":
 			# Stone steps down to a wooden trapdoor thrown open, in a low stone frame.
 			draw_colored_polygon(PackedVector2Array([Vector2(-26, 0), Vector2(0, -13), Vector2(26, 0), Vector2(0, 13)]), Color("6d6a64"))

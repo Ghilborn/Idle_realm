@@ -51,6 +51,7 @@ var pois: Pois  # cemeteries, forts, camps, huts, shrines, villages
 var roads: Roads  # roads and paths between settlements, dungeons and other places
 var dungeons: Dungeons  # instanced dungeon levels (their own part of the grid)
 var upstairs: Upstairs  # upper floors of tall buildings (their own part of the grid too)
+var waystones: Waystones  # portal circles for travelling between known ones
 var town_grassland_radius: int
 ## Things built into the world after generation (the hero's house): cell -> Tile.
 var structures: Dictionary = {}
@@ -90,6 +91,7 @@ func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	roads = Roads.new(self)
 	dungeons = Dungeons.new(self)
 	upstairs = Upstairs.new(self)
+	waystones = Waystones.new(self)
 	mountains = Mountains.new(seed_value, cfg.get("mountains", {}))
 	town_grassland_radius = int(cfg.get("town_grassland_radius", 40))
 	_configure_noise(_height, cfg.get("height", {}), seed_value)
@@ -160,6 +162,8 @@ func biome_at(cell: Vector2i) -> int:
 func is_safe(cell: Vector2i) -> bool:
 	if Dungeons.is_dungeon(cell):
 		return false
+	if not waystones.at(cell).is_empty():
+		return true  # monsters keep away from the stones
 	if Upstairs.is_upstairs(cell):
 		return true  # indoors, upstairs
 	if town.contains(cell):
@@ -259,6 +263,9 @@ func _base_tile(cell: Vector2i) -> int:
 	if town.is_street(cell):
 		return Tile.ROAD  # a main road running on past the cleared land
 
+	var ws := waystones.at(cell)
+	if not ws.is_empty():
+		return int((ws["cells"] as Dictionary).get(cell, Tile.GRASS))  # a waystone's cleared circle
 	var poi := pois.poi_at(cell)
 	if not poi.is_empty():
 		var placed := int((poi["cells"] as Dictionary).get(cell, -1))

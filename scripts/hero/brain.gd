@@ -242,6 +242,8 @@ func _add_visits(out: Array[Dictionary]) -> void:
 	for entry: Dictionary in hero.memory.places.values():
 		var poi: Dictionary = entry["poi"]
 		var is_shrine: bool = poi["type"] == "shrine"
+		if poi["type"] == "waystone":
+			continue  # nothing to find at the stones
 		var appeal := 0.0
 		var reasons: Array[String] = []
 		if is_shrine:

@@ -376,6 +376,10 @@ func _start(p: Dictionary) -> void:
 			p = run
 	elif Loadout.focus_of(p) != "" and loadout_focus == "":
 		loadout_focus = Loadout.focus_of(p)
+	if p.has("dest") and not (int(p.get("act", -1)) in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.GHOST, Brain.Act.HEAL]):
+		var ws := _waystone_route(p["dest"])
+		if not ws.is_empty():
+			p["waystone"] = ws
 	plan = p
 	_drop_line()
 	_casting.clear()
@@ -406,6 +410,18 @@ func _travel() -> void:
 	# the portal that leads there first: the entrance, or the right set of stairs.
 	var via := _world.generator.next_portal(cell, dest)
 	plan["via"] = via
+	if via.is_empty() and plan.has("waystone") and not bool(plan.get("waystone_used", false)):
+		var ws: Dictionary = plan["waystone"]
+		if Monster._chebyshev(cell, ws["from"]) <= 2:
+			# Step through: out at the far stone, and on from there.
+			plan["waystone_used"] = true
+			SpellFx.spawn(_world, "flash", position, [], Color("7aa0ff"))
+			teleport(nearest_walkable((ws["to"] as Vector2i) + Vector2i(0, 1), 3))
+			SpellFx.spawn(_world, "flash", position, [], Color("7aa0ff"))
+			say("life", {"text": "%s stepped through the waystone." % hero_name})
+			_travel()
+			return
+		dest = nearest_walkable((ws["from"] as Vector2i) + Vector2i(0, 1), 2)
 	if not via.is_empty():
 		dest = via["portal"]
 		if cell == dest:
@@ -424,9 +440,10 @@ func _travel() -> void:
 		# the hero knows where its gates are, so no feeling along the wall for a way out.
 		var town := _world.generator.town
 		if town != null:
+			var aim := dest
 			dest = town.gate_waypoint(cell, dest)
 			if dest == cell:
-				dest = plan["dest"]
+				dest = aim
 	var to := Vector2(dest - cell)
 	if to.length() <= HOP_TILES:
 		if walk_to(dest, path_search_margin):
@@ -798,6 +815,7 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 
 
 func _on_cell_changed(c: Vector2i) -> void:
+	_spot_waystones()
 	if _trail.is_empty() or Vector2(c - _trail[-1]).length() < 3.0:
 		_trail.append(c)
 	else:
@@ -2559,6 +2577,9 @@ func _tend_gear(delta: float) -> void:
 		var bp := _world.generator.pois.beginner_poi()
 		if not bp.is_empty() and not memory.places.has(bp["id"]):
 			discover_poi(bp)  # townsfolk all know of it: a good first dungeon
+		var home_ws := _world.generator.waystones.at_grid(Vector2i.ZERO)
+		if not home_ws.is_empty():
+			discover_poi(home_ws)  # the town's own waystone
 	if bag.items.has("spell_glow"):
 		bag.remove("spell_glow")
 		if not glow_known:
@@ -3257,3 +3278,55 @@ func _ranged_engage() -> void:
 		# Finish the step under way, then stop there and loose arrows / start casting.
 		_path = _path.slice(0, 1)
 		plan["dest"] = _path[0]
+
+
+# --- Waystones ------------------------------------------------------------------------------------
+
+var _ws_check := 0
+
+
+## Waystones come into view: learned (the map shows them; the hero can travel by them).
+func _spot_waystones() -> void:
+	_ws_check += 1
+	if _ws_check % 4 != 0 or _world == null or Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return
+	for w in _world.generator.waystones.near(cell, float(reveal_radius()) + 8.0):
+		discover_poi(w)
+
+
+func known_waystones() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for entry: Dictionary in memory.places.values():
+		if String((entry["poi"] as Dictionary).get("type", "")) == "waystone":
+			out.append((entry["poi"] as Dictionary)["center"])
+	return out
+
+
+## A shortcut by waystone for a long trip: {from, to} (walk to `from`, step through, come out at
+## `to`) when it saves a good walk (WAYSTONE_SAVING tiles), else {}.
+const WAYSTONE_SAVING := 100.0
+
+
+func _waystone_route(dest: Vector2i) -> Dictionary:
+	if has_wagon_out() or in_dungeon() or Upstairs.is_upstairs(cell) or Dungeons.is_dungeon(dest) or Upstairs.is_upstairs(dest):
+		return {}
+	var known := known_waystones()
+	if known.size() < 2:
+		return {}
+	var from := known[0]
+	var to := known[0]
+	for k in known:
+		if Vector2(k - cell).length() < Vector2(from - cell).length():
+			from = k
+		if Vector2(k - dest).length() < Vector2(to - dest).length():
+			to = k
+	if from == to:
+		return {}
+	var walk := Vector2(dest - cell).length()
+	var by_stone := Vector2(from - cell).length() + Vector2(dest - to).length()
+	return {"from": from, "to": to} if walk - by_stone >= WAYSTONE_SAVING else {}
+
+
+## Wagons can't go through waystones (see the trader's horse and wagon).
+func has_wagon_out() -> bool:
+	return false

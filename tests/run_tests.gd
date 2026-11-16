@@ -119,6 +119,7 @@ func _initialize() -> void:
 	_run("orders: combat, scouting, career, budget, preferences", _test_orders)
 	_run("Teleport is a ten-tile blink, once every five seconds", _test_blink)
 	_run("archers and mages fight from range, not at arm's length", _test_ranged_fight_from_afar)
+	_run("waystones: one by town, the rest far apart; known ones shorten long trips", _test_waystones)
 
 	print("")
 	if _failures == 0:
@@ -4399,4 +4400,46 @@ func _test_ranged_fight_from_afar() -> void:
 	hero.skills.values["magery"] = 40.0
 	hero._mana = hero.max_mana()
 	_check(hero.ranged_reach() >= 3, "a mage with mana fights from spell range")
+	world.free()
+
+
+func _test_waystones() -> void:
+	var cw := _combat_world(2121, Vector2i(0, 0), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var gen := world.generator
+	var home := gen.waystones.at_grid(Vector2i.ZERO)
+	_check(not home.is_empty() and Vector2(home["center"] - gen.town.spawn_cell).length() < 160.0, "a waystone stands by the home town")
+	_check(gen.is_walkable(home["center"]) and gen.is_safe(home["center"]), "on clear, safe ground")
+	var all: Array[Dictionary] = gen.waystones.near(gen.town.spawn_cell, 900.0)
+	_check(all.size() >= 5, "and more out in the world (%d within 900 tiles)" % all.size())
+	var closest := INF
+	for a in all:
+		for b in all:
+			if a["id"] != b["id"]:
+				closest = minf(closest, Vector2(a["center"] - b["center"]).length())
+	_check(closest >= 200.0, "never closer than 200 tiles to each other (closest %.0f)" % closest)
+	# The hero knows the town's from the start; one far away once seen.
+	hero.discover_poi(home)
+	var far: Dictionary = {}
+	for w in all:
+		if Vector2(w["center"] - home["center"]).length() > 350.0:
+			far = w
+			break
+	_check(not far.is_empty(), "a far waystone to try")
+	hero.teleport(hero.nearest_walkable(home["center"] + Vector2i(0, 8), 6))
+	var goal := hero.nearest_walkable(far["center"] + Vector2i(15, 0), 8)
+	_check(hero._waystone_route(goal).is_empty(), "no shortcut through a waystone not seen yet")
+	hero.discover_poi(far)
+	var route := hero._waystone_route(goal)
+	_check(not route.is_empty() and route["from"] == home["center"] and route["to"] == far["center"], "a known one shortens the trip: in at town, out at the far stones")
+	hero._start({"act": Brain.Act.EXPLORE, "dest": goal, "node": goal, "label": "test", "why": []})
+	var came_out := false
+	for i in 400:
+		hero.step(0.1)
+		hero._reeval_left = 999.0
+		if Vector2(hero.cell - far["center"]).length() < 6.0:
+			came_out = true
+			break
+	_check(came_out, "the hero walks to the town stones and steps out at the far ones")
 	world.free()

@@ -132,6 +132,7 @@ func finish_catch_up(at: Vector2i) -> void:
 func on_hero_moved(cell: Vector2i, reveal_radius: int) -> void:
 	update_around(cell)
 	reveal(cell, reveal_radius)
+	ensure_waystones(cell)
 
 
 ## Creates a Building node for every building in the town.
@@ -491,3 +492,20 @@ func ensure_upstairs(cell: Vector2i) -> void:
 		var prop := PropArt.new()
 		prop.setup(self, pr["cell"], pr["kind"])
 		add_child(prop)
+
+
+var _waystones_drawn: Dictionary = {}
+
+
+## The stones and portal of every waystone near `cell` (made once each).
+func ensure_waystones(cell: Vector2i) -> void:
+	if Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return
+	for w: Dictionary in generator.waystones.near(cell, 90.0):
+		if _waystones_drawn.has(w["id"]):
+			continue
+		_waystones_drawn[w["id"]] = true
+		for pr: Dictionary in w["props"]:
+			var prop := PropArt.new()
+			prop.setup(self, pr["cell"], pr["kind"])
+			add_child(prop)

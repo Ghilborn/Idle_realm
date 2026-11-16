@@ -92,6 +92,10 @@ func _ready() -> void:
 	var zoom := GameData.num(hero_cfg, "camera_zoom", 1.0)
 	if _user_arg("zoom") != "":
 		zoom = float(_user_arg("zoom"))  # developer option: zoom out for overview screenshots
+	_zoom_out_limit = minf(GameData.num(hero_cfg, "camera_zoom", 1.0), zoom)  # the starting view is the furthest out
+	var saved_zoom: Variant = Settings.get_value("zoom_level")
+	if saved_zoom is float and not _has_dev_args():
+		zoom = clampf(float(saved_zoom), _zoom_out_limit, _zoom_in_limit)
 	camera.zoom = Vector2(zoom, zoom)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 6.0
@@ -126,6 +130,8 @@ func _ready() -> void:
 		if hero.player_unequip(slot):
 			_refresh_panels())
 	hud.exit_to_menu_pressed.connect(_exit_to_menu)
+	hud.zoom_step.connect(_on_zoom_step)
+	hud.set_zoom_limits(camera.zoom.x < _zoom_in_limit - 0.01, camera.zoom.x > _zoom_out_limit + 0.01)
 	hud.item_selected.connect(_refresh_panels)
 	hud.sell_toggled.connect(func(id: String) -> void:
 		hero.toggle_sell(id)
@@ -149,6 +155,10 @@ func _ready() -> void:
 		get_tree().create_timer(0.4).timeout.connect(_demo_quests)
 	elif _user_arg("demo") == "found":
 		get_tree().create_timer(0.5).timeout.connect(func() -> void: FoundFlourish.spawn(hero, Vector2.ZERO, "quest_keepsake", Color("ffd34a"), "Found: cracked spectacles"))
+	elif _user_arg("demo") == "zoomin":
+		get_tree().create_timer(0.3).timeout.connect(func() -> void:
+			_on_zoom_step(1)
+			_on_zoom_step(1))
 	elif _user_arg("demo") == "maptap":
 		# The Map tab with a spot selected (for screenshots).
 		hud.open_tab("Map")
@@ -675,3 +685,22 @@ func _demo_quests() -> void:
 			hud.map_view.show_pin(at, String(pri["title"]))
 	else:
 		hud.open_tab("Quests")
+
+
+# --- Zoom -------------------------------------------------------------------------------------
+
+const ZOOM_STEP := 1.25
+var _zoom_out_limit := 1.0  # the furthest out: the view the game starts with
+var _zoom_in_limit := 2.6
+
+
+## The +/- buttons: a step in or out, never further out than the starting view.
+func _on_zoom_step(direction: int) -> void:
+	var z := clampf(camera.zoom.x * (ZOOM_STEP if direction > 0 else 1.0 / ZOOM_STEP), _zoom_out_limit, _zoom_in_limit)
+	if absf(z - _zoom_out_limit) < 0.02:
+		z = _zoom_out_limit
+	camera.zoom = Vector2(z, z)
+	_frame_camera()
+	if not _has_dev_args():  # (developer runs are throwaway and leave your settings alone)
+		Settings.set_value("zoom_level", z)
+	hud.set_zoom_limits(z < _zoom_in_limit - 0.01, z > _zoom_out_limit + 0.01)

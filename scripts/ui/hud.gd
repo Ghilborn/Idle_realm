@@ -9,6 +9,7 @@ extends CanvasLayer
 
 signal priority_changed(key: String, value: float)
 signal direction_priority_changed(dir: String, value: float)
+signal zoom_step(direction: int)
 signal return_to_boss_pressed
 signal boss_return_declined
 signal equip_requested(id: String)
@@ -34,6 +35,7 @@ const ACTIVITY_SLIDERS := [
 	["scribing", "  Scribing", "Share of crafting: spell scrolls"],
 	["build", "Build", "Work toward a house deed"],
 ]
+const SLIDER_LABEL_WIDTH := 250.0
 const DIRECTIONS := [["n", "North"], ["e", "East"], ["s", "South"], ["w", "West"]]
 const DISABLED_SLIDERS: Array[String] = []
 const CATEGORY_NAMES := {
@@ -62,6 +64,8 @@ var minimap: MapView
 var _status_box: VBoxContainer
 var _hp_name: Label
 var _quests_box: VBoxContainer
+var _zoom_in_btn: Button
+var _zoom_out_btn: Button
 var _now_box: VBoxContainer
 var _stam_bar: ProgressBar
 var _mana_bar: ProgressBar
@@ -124,6 +128,23 @@ func _ready() -> void:
 	gump.offset_bottom = -8
 	gump.mouse_filter = Control.MOUSE_FILTER_IGNORE  # (HoldDrag listens for holds itself)
 	root.add_child(gump)
+
+	# --- Zoom buttons: top-right of the world view; hold and drag to move them ---
+	var zoom_box := VBoxContainer.new()
+	zoom_box.anchor_left = 1.0
+	zoom_box.anchor_right = 1.0
+	zoom_box.offset_left = -76
+	zoom_box.offset_right = -12
+	zoom_box.offset_top = 14
+	zoom_box.offset_bottom = 150
+	zoom_box.add_theme_constant_override("separation", 8)
+	zoom_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zoom_in_btn = _zoom_button("+", 1)
+	_zoom_out_btn = _zoom_button("−", -1)
+	zoom_box.add_child(_zoom_in_btn)
+	zoom_box.add_child(_zoom_out_btn)
+	root.add_child(zoom_box)
+	HoldDrag.attach(zoom_box, "zoom_buttons")
 
 	# --- Minimap: a round window, lower-right of the world view (tap it for the Map tab) ---
 	var mini_holder := Control.new()
@@ -264,7 +285,7 @@ func _scroll(parent: Control, content: Control) -> ScrollContainer:
 	_style_scroll_bar(s.get_v_scroll_bar())
 	# Room on the right so the wide scroll bar never covers sliders and buttons.
 	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_right", 14)
+	pad.add_theme_constant_override("margin_right", 20)
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_child(content)
@@ -297,12 +318,18 @@ func _slider_row(key: String, title: String, hint: String, value: float, disable
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var name_col := VBoxContainer.new()
-	name_col.custom_minimum_size = Vector2(190, 0)
+	name_col.custom_minimum_size = Vector2(SLIDER_LABEL_WIDTH, 62)  # every row's label is this wide, so all the bars match
+	name_col.size_flags_horizontal = Control.SIZE_FILL
 	name_col.add_theme_constant_override("separation", -4)
-	name_col.add_child(_label(title, 22))
+	var tl := _label(title, 22)
+	tl.custom_minimum_size = Vector2(SLIDER_LABEL_WIDTH, 0)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_col.add_child(tl)
 	if hint != "":
 		var h := _label(hint, 14)
 		h.modulate = Color(1, 1, 1, 0.55)
+		h.custom_minimum_size = Vector2(SLIDER_LABEL_WIDTH, 0)
+		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_col.add_child(h)
 	row.add_child(name_col)
 
@@ -1336,11 +1363,13 @@ func _style_scroll_bar(bar: ScrollBar) -> void:
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color(1, 1, 1, 0.07)
 	track.set_corner_radius_all(8)
-	track.set_content_margin_all(13)  # makes the bar 26 px wide
+	track.set_content_margin_all(24)  # makes the bar 48 px wide
 	var grab := StyleBoxFlat.new()
 	grab.bg_color = Color("d9b44a", 0.75)
 	grab.set_corner_radius_all(8)
-	grab.set_content_margin_all(13)
+	grab.set_content_margin_all(24)
+	grab.content_margin_top = 56  # a long grabber that's easy to catch
+	grab.content_margin_bottom = 56
 	var grab_hot := grab.duplicate() as StyleBoxFlat
 	grab_hot.bg_color = Color("f0d68a", 0.95)
 	bar.add_theme_stylebox_override("scroll", track)
@@ -1348,7 +1377,7 @@ func _style_scroll_bar(bar: ScrollBar) -> void:
 	bar.add_theme_stylebox_override("grabber", grab)
 	bar.add_theme_stylebox_override("grabber_highlight", grab_hot)
 	bar.add_theme_stylebox_override("grabber_pressed", grab_hot)
-	bar.custom_minimum_size.x = 26
+	bar.custom_minimum_size.x = 48
 
 
 const STONE := Color("3b3832")
@@ -1584,3 +1613,35 @@ func _quest_button(text: String, action: Callable) -> Button:
 	b.add_theme_font_size_override("font_size", 19)
 	b.pressed.connect(action)
 	return b
+
+
+# --- Zoom buttons ------------------------------------------------------------------------------
+
+func _zoom_button(glyph: String, direction: int) -> Button:
+	var b := Button.new()
+	b.text = glyph
+	b.custom_minimum_size = Vector2(64, 64)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 34)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.09, 0.08, 0.72)
+	sb.border_color = Color("d9b44a")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(32)
+	var hot := sb.duplicate() as StyleBoxFlat
+	hot.bg_color = Color(0.32, 0.27, 0.12, 0.9)
+	var off := sb.duplicate() as StyleBoxFlat
+	off.bg_color = Color(0.1, 0.09, 0.08, 0.4)
+	off.border_color = Color(1, 1, 1, 0.25)
+	b.add_theme_stylebox_override("normal", sb)
+	b.add_theme_stylebox_override("hover", hot)
+	b.add_theme_stylebox_override("pressed", hot)
+	b.add_theme_stylebox_override("disabled", off)
+	b.pressed.connect(func() -> void: zoom_step.emit(direction))
+	return b
+
+
+## Dims a zoom button that can't go any further.
+func set_zoom_limits(can_in: bool, can_out: bool) -> void:
+	_zoom_in_btn.disabled = not can_in
+	_zoom_out_btn.disabled = not can_out

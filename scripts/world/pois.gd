@@ -382,7 +382,7 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 	var chosen: Array = []
 	while chosen.size() < want and not shop_ids.is_empty():
 		chosen.append(shop_ids.pop_at(rng.randi_range(0, shop_ids.size() - 1)))
-	cfg["buildings"] = (cfg.get("buildings", []) as Array).filter(func(b: Dictionary) -> bool: return chosen.has(b["id"]))
+	cfg["buildings"] = (cfg.get("buildings", []) as Array).filter(func(b: Dictionary) -> bool: return chosen.has(b["id"]) or b["id"] == "tavern")  # every village has a tavern
 	var town := Town.new(_g().world_seed, cfg, p["center"], ["village", p["id"]])
 	town.town_name = p["name"]
 	p["town"] = town

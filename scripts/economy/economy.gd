@@ -300,7 +300,8 @@ static func tools_wanted(hero: Hero) -> Array[String]:
 	var out: Array[String] = []
 	var pr := hero.priorities
 	for kind in ["mining", "lumberjacking", "fishing"]:
-		if float(pr.get("gather", 0.0)) > 0.0 and float(pr.get(kind, 0.0)) > 0.0 and not hero.has_tool(kind):
+		if float(pr.get("gather", 0.0)) > 0.0 and float(pr.get(kind, 0.0)) > 0.0 and not hero.has_tool(kind) \
+				and (hero.life == null or not hero.life.autonomy or (hero.life.is_interested("gather") and hero.life.is_interested(kind))):  # no shopping for a whim
 			out.append(Gathering.tool_to_buy(kind))
 	return out
 

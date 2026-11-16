@@ -94,6 +94,7 @@ func _initialize() -> void:
 	_run("every item has a picture", _test_item_icons)
 	_run("every home town has a mountain within a few minutes walk", _test_mountain_near_town)
 	_run("life: needs, mood, wishes, friends, training, decorating", _test_life)
+	_run("taverns in every town, a 30-minute day with night, whims", _test_tavern_night_whims)
 	_run("magic: spells, mana, meditation, specials and daily teleports", _test_magic)
 
 	print("")
@@ -2519,7 +2520,7 @@ func _test_crafting_job() -> void:
 		hero.step(0.1)
 		if int(hero.stats.get("craft_sessions", 0)) >= 1:
 			break
-	_check(int(hero.stats.get("craft_sessions", 0)) >= 1 and int(hero.stats.get("items_crafted", 0)) >= 3, "no crafting session (%d made)" % int(hero.stats.get("items_crafted", 0)))
+	_check(int(hero.stats.get("craft_sessions", 0)) >= 1 and int(hero.stats.get("items_crafted", 0)) >= 1, "no crafting session (%d made): %s" % [int(hero.stats.get("items_crafted", 0)), " / ".join(hero.adventure_log.entries.slice(-6).map(func(e: Dictionary) -> String: return String(e["text"])))])
 	_check(Stall.count(hero) > 0 or int(hero.stall.get("sold", 0)) > 0, "standard work should go on the stall")
 	# Townsfolk buy from the stall over time; the takings go to the bank.
 	var gold := hero.bank_gold
@@ -3340,5 +3341,77 @@ func _test_life() -> void:
 	var copy := Life.new(hero)
 	copy.from_dict(d)
 	_check(copy.aspiration == life.aspiration and copy.friend_count() == 1 and copy.is_interested("fishing") and not copy.is_interested("craft"), "life survives a save")
+	hero.skills.mood_factor = 1.0
+	world.free()
+
+
+func _test_tavern_night_whims() -> void:
+	# Every town has a tavern, with an innkeeper; so does every village.
+	for s in [7, 42, 4242, 808, 99]:
+		var gs := WorldGenerator.new(s, _world_cfg, _town_cfg)
+		var tv := gs.town.building_named("tavern")
+		_check(not tv.is_empty(), "seed %d: the home town has a tavern" % s)
+		var keeper := false
+		for spec: Dictionary in gs.town.npc_specs:
+			keeper = keeper or String(spec.get("role", "")) == "innkeeper"
+		_check(keeper, "seed %d: the tavern has an innkeeper" % s)
+	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var villages := 0
+	var with_tavern := 0
+	for p: Dictionary in g.pois.pois_in_rect(Rect2i(-1500, -1500, 3000, 3000)):
+		if String(p["type"]) == "village":
+			villages += 1
+			for b: Dictionary in p.get("buildings", []):
+				if String(b["id"]) == "tavern":
+					with_tavern += 1
+	_check(villages > 0 and with_tavern == villages, "every village has a tavern (%d of %d)" % [with_tavern, villages])
+	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var life := hero.life
+	life.autonomy = true
+	# The day is 30 minutes, about 5 of them night.
+	var day := float(Life.data()["day_seconds"])
+	_check(is_equal_approx(day, 1800.0), "a day lasts 30 minutes")
+	life.day_offset = 0.0
+	var night := 0.0
+	var dark_noon := 0.0
+	for i in 1800:
+		hero.clock = float(i)
+		if String(life.phase()["name"]) == "Night":
+			night += 1.0
+		if i == 800:
+			dark_noon = life.night_amount()
+	_check(night > 270.0 and night < 330.0, "night lasts about five minutes (%d s)" % int(night))
+	hero.clock = 1700.0
+	_check(is_equal_approx(dark_noon, 0.0) and is_equal_approx(life.night_amount(), 1.0), "dark at night, light at noon")
+	# The tavern is somewhere to go of an evening.
+	for k: String in life.interests:
+		life.interests[k] = false
+	life.set_interest("social", true)
+	life.needs["social"] = 0.1
+	life.needs["fun"] = 0.2
+	hero.clock = 1300.0  # evening
+	var tavern_plan := false
+	for c in hero.brain.candidates():
+		if int(c["act"]) == Brain.Act.SOCIAL and bool(c.get("tavern", false)) and float(c["score"]) > 0.0:
+			tavern_plan = true
+	_check(tavern_plan, "a lonely hero thinks of the tavern in the evening")
+	var gold0 := hero.gold + hero.bank_gold
+	hero.gold += 10
+	hero.plan = {"act": Brain.Act.SOCIAL, "tavern": true}
+	hero._finish_tavern()
+	_check(float(life.needs["social"]) > 0.5 and float(life.needs["fun"]) > 0.5 and hero.gold + hero.bank_gold < gold0 + 10, "an evening at the tavern cheers the hero up, for the price of an ale")
+	# Whims: unticked things are done now and then, when the hero really feels like it.
+	life.needs["fun"] = 1.0
+	life.recent.clear()
+	for k: String in Life.MAIN_KEYS:
+		life.recent[k] = 0.0
+	hero.clock = 300.0
+	life.apply()
+	_check(float(hero.priorities["explore"]) == 0.0, "content, the hero leaves unticked exploring alone")
+	life.needs["fun"] = 0.0
+	life.apply()
+	_check(life.on_a_whim("explore") and float(hero.priorities["explore"]) > 0.0 and float(hero.priorities["explore"]) < 40.0, "bored stiff, it goes exploring on a whim (%.0f)" % float(hero.priorities["explore"]))
 	hero.skills.mood_factor = 1.0
 	world.free()

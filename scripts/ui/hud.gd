@@ -457,8 +457,12 @@ func show_life(hero: Hero) -> void:
 	# Keenness beside each ticked activity.
 	for k: String in _keen_labels:
 		var lab: Label = _keen_labels[k]
-		if not life.is_interested(k) or not (k in Life.MAIN_KEYS):
+		if not (k in Life.MAIN_KEYS):
 			lab.text = ""
+			continue
+		if not life.is_interested(k):
+			lab.text = "on a whim" if life.on_a_whim(k) else ""
+			lab.modulate = Color("d8b8ff")
 			continue
 		var d := life.drive(k)
 		lab.text = "eager" if d >= 1.35 else ("keen" if d >= 1.05 else ("willing" if d >= 0.75 else "not in the mood"))

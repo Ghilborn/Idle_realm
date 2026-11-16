@@ -564,9 +564,11 @@ func _begin_work() -> void:
 			_set_activity("Fighting a %s…" % target.display_name)
 		else:
 			_chase(target)
-	elif act == Brain.Act.SOCIAL and not _start_chat():
+	elif act == Brain.Act.SOCIAL and not bool(plan.get("tavern", false)) and not _start_chat():
 		pass  # they have wandered off: following (or giving up)
 	elif float(plan.get("work", 0.0)) > 0.0:
+		if act == Brain.Act.SOCIAL and bool(plan.get("tavern", false)):
+			_start_tavern()
 		work(float(plan["work"]), String(plan.get("anim", "stance")), plan["node"])
 		_set_activity(_work_text())
 	else:
@@ -663,7 +665,10 @@ func _on_work_finished() -> void:
 		Brain.Act.BUILD:
 			_build_house()
 		Brain.Act.SOCIAL:
-			_finish_chat()
+			if bool(plan.get("tavern", false)):
+				_finish_tavern()
+			else:
+				_finish_chat()
 		Brain.Act.TRAIN:
 			_finish_training()
 		Brain.Act.HOME:
@@ -836,7 +841,7 @@ func _travel_text() -> String:
 		Brain.Act.SEARCH_WATER: return "Looking for water…"
 		Brain.Act.CRAFT: return "Off to the %s…" % _building_label(String(plan.get("station", "blacksmith")))
 		Brain.Act.HOME: return "Heading home…"
-		Brain.Act.SOCIAL: return "Off to see %s…" % String(plan.get("npc", "someone"))
+		Brain.Act.SOCIAL: return "Off to the tavern…" if bool(plan.get("tavern", false)) else "Off to see %s…" % String(plan.get("npc", "someone"))
 		Brain.Act.TRAIN: return "Off to train…"
 	return "Walking…"
 
@@ -2201,4 +2206,31 @@ func _finish_training() -> void:
 	var before := skills.base(skill_id)
 	life.trained(skill_id)
 	say("life", {"text": "%s: %s now %.1f%% (%+.2f)." % [String(plan.get("label", "Training")), Skills.display_name(skill_id), skills.base(skill_id), skills.base(skill_id) - before]})
+	_stats_updated()
+
+
+## Settling in at the tavern: a word to the room.
+func _start_tavern() -> void:
+	var lines: Array = Life.data()["chat"]["tavern"]
+	Speech.say(self, String(lines[_rng.randi_range(0, lines.size() - 1)]), Color("fff3c4"), 2.4)
+	for n in get_parent().get_children():  # someone answers
+		if n is Npc and (n as Npc).npc_name != "" and Monster._chebyshev(cell, (n as Npc).cell) <= 5:
+			var theirs: Array = Life.data()["chat"]["npc"]
+			Speech.say(n, String(theirs[_rng.randi_range(0, theirs.size() - 1)]), Color("cfe0ff"), 2.2, 3.0)
+			break
+
+
+## An evening at the tavern is over: cheered up, and a little better known to whoever was there.
+func _finish_tavern() -> void:
+	life.tavern_visit()
+	life.last_tavern = clock
+	var met := ""
+	for n in get_parent().get_children():
+		if n is Npc and (n as Npc).npc_name != "" and Monster._chebyshev(cell, (n as Npc).cell) <= 5:
+			var note := life.chatted((n as Npc).npc_name, (n as Npc).role)
+			met = note
+			break
+	fatigue = maxf(0.0, fatigue - 0.3)
+	memory.last_town_visit = clock
+	say("life", {"text": "%s spent a while at the tavern%s." % [hero_name, (" and " + met) if met != "" else ""]})
 	_stats_updated()

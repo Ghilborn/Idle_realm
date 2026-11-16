@@ -196,6 +196,12 @@ func _ready() -> void:
 			hero.priorities[k] = 0.0
 		hero.priorities["gather"] = 100.0
 		hero.priorities["fishing"] = 100.0
+	if _user_arg("night") != "":  # start at nightfall, standing by the tavern (for screenshots)
+		hero.life.day_offset = 0.0
+		hero.clock = 1560.0
+		var tv := generator.town.building_named("tavern")
+		if not tv.is_empty():
+			hero.teleport(tv["door_front"] + Vector2i(0, 2))
 	if _user_arg("house") != "":
 		_demo_house(_user_arg("house"))
 	get_viewport().size_changed.connect(_frame_camera)
@@ -424,7 +430,8 @@ func _process(delta: float) -> void:
 			WorldMap.mountain_material.set_shader_parameter("enabled", 1.0 if bool(Settings.get_value("see_through")) else 0.0)
 	# Underground is dark.
 	if darkness and hero:
-		var want := Color(0.5, 0.47, 0.58) if hero.in_dungeon() else Color.WHITE
+		var tint: Array = Life.data()["night_tint"]
+		var want := Color(0.5, 0.47, 0.58) if hero.in_dungeon() else Color.WHITE.lerp(Color(float(tint[0]), float(tint[1]), float(tint[2])), hero.life.night_amount())  # dusk falls, night passes, dawn breaks
 		darkness.color = darkness.color.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 	if hud and hero:
 		hud.set_task_progress(hero.task_progress())

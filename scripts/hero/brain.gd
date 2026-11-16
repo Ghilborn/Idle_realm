@@ -1081,6 +1081,7 @@ func _add_life(out: Array[Dictionary]) -> void:
 		return
 	_add_social(out)
 	_add_training(out)
+	_add_tavern(out)
 
 
 ## Townsfolk the hero could talk to: those within reach, as {npc, dist}.
@@ -1149,3 +1150,40 @@ func _add_training(out: Array[Dictionary]) -> void:
 	var plan := _plan(Act.TRAIN, spot, spot, w - _travel(_distance(spot)), String(t["labels"][guild]), _why(["bias.combat"], why), float(t["seconds"]), "swing")
 	plan["skill"] = skill_id
 	out.append(plan)
+
+
+## Taverns the hero knows: the home town's, and those of villages it has found.
+func _taverns() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var home := hero.world().generator.town.building_named("tavern")
+	if not home.is_empty():
+		out.append(home)
+	for entry: Dictionary in hero.memory.places.values():
+		for b: Dictionary in (entry["poi"] as Dictionary).get("buildings", []):
+			if String(b.get("id", "")) == "tavern":
+				out.append(b)
+	return out
+
+
+## An evening at the tavern: company, cheer and a seat by the fire. Evenings above all, and
+## when the hero is lonely or bored; Sociable heroes are regulars.
+func _add_tavern(out: Array[Dictionary]) -> void:
+	var life := hero.life
+	if not life.is_interested("social") or hero.clock - life.last_tavern < 420.0:
+		return
+	var lonely := 1.0 - float(life.needs["social"])
+	var bored := 1.0 - float(life.needs["fun"])
+	var appeal := (0.06 + 0.4 * lonely + 0.3 * bored) * pow(hero.personality.bias("town"), _k()) * float(life.phase()["social"]) * life.want_boost("social")
+	if appeal < 0.12:
+		return
+	var best: Dictionary = {}
+	for b: Dictionary in _taverns():
+		var spot: Vector2i = b.get("inside", b.get("door_front", hero.cell))
+		var score := appeal - _travel(_distance(spot))
+		if best.is_empty() or score > float(best["score"]):
+			var t: Array = Life.data()["tavern"]["seconds"]
+			var why: Array[String] = ["wants company" if lonely >= bored else "wants some fun", String(life.phase()["name"]).to_lower()]
+			best = _plan(Act.SOCIAL, spot, spot, score, "At the tavern", _why(["bias.town"], why), hero.rng().randf_range(float(t[0]), float(t[1])), "stance")
+			best["tavern"] = true
+	if not best.is_empty():
+		out.append(best)

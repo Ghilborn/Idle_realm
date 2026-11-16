@@ -522,6 +522,7 @@ const FURNITURE := {
 	"mages_guild": ["bookshelf", "bookshelf", "cauldron", "orb", "table"],
 	"rangers_guild": ["target", "bow_rack", "table", "barrel", "target"],
 	"house": ["bed", "table", "hearth", "chest"],
+	"tavern": ["counter", "barrel", "hearth", "table", "table", "barrel", "table", "shelf"],
 }
 
 

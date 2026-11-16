@@ -7,6 +7,7 @@
 	"farmland": { "farms": 5, "stables": 1 },
 
 	"buildings": [
+		{ "id": "tavern", "name": "Tavern", "size": [8, 6], "walls": "plaster", "roof": "thatch", "stories": 2, "roof_style": "gable", "chimney": true, "sign": "mug", "npcs": ["innkeeper", "patron", "patron"] },
 		{ "id": "bank", "name": "Bank", "size": [8, 7], "walls": "stone", "roof": "slate", "stories": 2, "roof_style": "hip", "tower": true, "chimney": false, "sign": "coin", "npcs": ["banker", "banker"] },
 		{ "id": "general_store", "name": "General Store", "size": [7, 6], "walls": "plaster", "roof": "red", "stories": 1, "roof_style": "gable", "awning": true, "sign": "bag", "npcs": ["merchant"] },
 		{ "id": "provisioner", "name": "Provisioner", "size": [6, 6], "walls": "wood", "roof": "thatch", "stories": 1, "roof_style": "gable", "awning": true, "chimney": true, "sign": "bread", "npcs": ["provisioner"] },
@@ -32,6 +33,8 @@
 
 	"_npc_roles": "indoors = works inside their building (stays on its floor). body = sprite layers (clothes | leather_armor | steel_armor, then male_head1 short hair | male_head2 bald | male_head3 hood). wander = how far from home they stroll (tiles). 'town' = roam the whole town.",
 	"npc_roles": {
+		"innkeeper": { "indoors": true, "title": "Innkeeper", "body": ["clothes", "male_head2"], "weapon": "", "wander": 3 },
+		"patron": { "indoors": true, "title": "", "body": ["clothes", "male_head1"], "body_options": [["clothes", "male_head1"], ["leather_armor", "male_head2"], ["clothes", "male_head3"]], "weapon": "", "wander": 3 },
 		"banker": { "indoors": true, "title": "Banker", "body": ["clothes", "male_head2"], "weapon": "", "wander": 3 },
 		"merchant": { "indoors": true, "title": "Merchant", "body": ["clothes", "male_head1"], "weapon": "", "wander": 4 },
 		"provisioner": { "indoors": true, "title": "Provisioner", "body": ["clothes", "male_head2"], "weapon": "", "wander": 4 },

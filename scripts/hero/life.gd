@@ -22,6 +22,7 @@ const PATH := "res://data/life.json"
 const MAIN_KEYS := ["explore", "gather", "combat", "craft", "build"]
 const SHARE_KEYS := ["mining", "lumberjacking", "fishing", "smithing", "woodworking", "tailoring", "scribing"]
 const EXTRA_KEYS := ["social", "train", "home"]
+const SHARES := {"gather": ["mining", "lumberjacking", "fishing"], "craft": ["smithing", "woodworking", "tailoring", "scribing"]}
 const NEED_KEYS := ["social", "fun", "comfort", "purpose", "safety"]
 ## Which interests a skill belongs to (wishes about a skill boost these).
 const SKILL_KEYS := {
@@ -45,6 +46,7 @@ var aspiration_stage := 0  # quarters reached (0-4)
 var friends: Dictionary = {}  # npc name -> {score, last, role}
 var recent: Dictionary = {}  # main key -> seconds spent lately (decays)
 var last_train := -1.0e9
+var last_tavern := -1.0e9
 var next_want_at := 0.0
 var want_seq := 1
 var day_offset := 0.0
@@ -222,9 +224,48 @@ func apply() -> void:
 	if not autonomy:
 		return
 	for k: String in MAIN_KEYS:
-		hero.priorities[k] = clampf(float(levels[k]) * drive(k), 0.0, 160.0) if is_interested(k) else 0.0
-	for k: String in SHARE_KEYS:
-		hero.priorities[k] = float(levels[k]) * want_boost(k) if is_interested(k) else 0.0
+		if is_interested(k):
+			hero.priorities[k] = clampf(float(levels[k]) * drive(k), 0.0, 160.0)
+		else:
+			hero.priorities[k] = float(levels[k]) * float(data()["whim"]["share"]) * drive(k) if on_a_whim(k) else 0.0
+	for parent: String in SHARES:
+		var kinds: Array = SHARES[parent]
+		var any := false
+		for k: String in kinds:
+			any = any or is_interested(k)
+		for k: String in kinds:
+			# With no kind ticked (a parent done only on a whim), any kind will do.
+			hero.priorities[k] = float(levels[k]) * want_boost(k) if is_interested(k) or (not any and not is_interested(parent)) else 0.0
+
+
+## Unticked, but the hero feels like it anyway (a need is pushing hard)?
+func on_a_whim(key: String) -> bool:
+	return not is_interested(key) and MAIN_KEYS.has(key) and drive(key) >= float(data()["whim"]["drive"])
+
+
+## How dark it is, 0 (day) to 1 (the dead of night), with a short dusk and dawn.
+func night_amount() -> float:
+	var day := float(data()["day_seconds"])
+	var f := fposmod(hero.clock + day_offset, day) / day
+	var night_from := float(data()["phases"][2]["until"])
+	var fade := 0.03
+	if f >= night_from:
+		return 1.0
+	if f >= night_from - fade:
+		return (f - (night_from - fade)) / fade
+	if f < fade:
+		return 1.0 - f / fade
+	return 0.0
+
+
+## An evening at the tavern: company, cheer and a seat by the fire (and the price of an ale).
+func tavern_visit() -> void:
+	var t: Dictionary = data()["tavern"]
+	fill("social", float(t["social"]))
+	fill("fun", float(t["fun"]))
+	fill("comfort", float(t["comfort"]))
+	Economy.pay(hero, int(t["ale_gold"]))
+	think("tavern")
 
 
 # --- Mood and thoughts -------------------------------------------------------------------------
@@ -711,7 +752,7 @@ func trained(skill_id: String) -> void:
 func to_dict() -> Dictionary:
 	return {"interests": interests.duplicate(), "levels": levels.duplicate(), "needs": needs.duplicate(), "thoughts": thoughts.duplicate(true),
 		"wants": wants.duplicate(true), "aspiration": aspiration, "aspiration_stage": aspiration_stage, "friends": friends.duplicate(true),
-		"recent": recent.duplicate(), "last_train": last_train, "next_want_at": next_want_at, "want_seq": want_seq, "day_offset": day_offset}
+		"recent": recent.duplicate(), "last_train": last_train, "last_tavern": last_tavern, "next_want_at": next_want_at, "want_seq": want_seq, "day_offset": day_offset}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -738,6 +779,7 @@ func from_dict(d: Dictionary) -> void:
 		if recent.has(k):
 			recent[k] = float(d["recent"][k])
 	last_train = float(d.get("last_train", -1.0e9))
+	last_tavern = float(d.get("last_tavern", -1.0e9))
 	next_want_at = float(d.get("next_want_at", 0.0))
 	want_seq = int(d.get("want_seq", 1))
 	day_offset = float(d.get("day_offset", 0.0))

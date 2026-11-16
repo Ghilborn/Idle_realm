@@ -530,6 +530,10 @@ func _sign(h: float) -> void:
 		"bag":
 			draw_circle(c + Vector2(0, 1), 4.0, ink)
 			draw_line(c + Vector2(-2, -4), c + Vector2(2, -4), ink, 2.0)
+		"mug":
+			draw_rect(Rect2(c + Vector2(-4, -3), Vector2(7, 8)), Color("c9a24a"))
+			draw_rect(Rect2(c + Vector2(-4, -5), Vector2(7, 3)), Color("f4f0e0"))
+			draw_arc(c + Vector2(4, 1), 3.0, -PI / 2.0, PI / 2.0, 8, Color("c9a24a"), 1.5)
 		"bread":
 			draw_rect(Rect2(c - Vector2(5, 2.5), Vector2(10, 5)), Color("e3b36b"))
 			draw_line(c + Vector2(-3, -2), c + Vector2(-1, 2), Color("8a5a2b"), 1.0)

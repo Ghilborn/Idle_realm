@@ -428,8 +428,8 @@ static func gather_materials(hero: Hero, station: String) -> void:
 	if not choose(hero, station).is_empty():
 		return
 	var buy := buyable_material(station)
-	if buy == "" or prefers_gathering(hero, station):
-		return
+	if buy == "" or prefers_gathering(hero, station) or (hero.orders != null and hero.orders.gather_own):
+		return  # (ordered to gather their own: never bought)
 	var price := Economy.buy_price(hero, buy)
 	var want := _min_units(hero, station, true) * int(data().get("buy_crafts", 4))  # enough for a few of the best pieces
 	var n := mini(want, _material_budget(hero) / maxi(1, price))
@@ -452,6 +452,8 @@ static func prefers_gathering(hero: Hero, station: String) -> bool:
 	var skill := supply_skill(station)
 	if skill == "":
 		return false
+	if hero.orders != null and hero.orders.gather_own:
+		return true
 	var has_tool := hero.has_tool(skill)
 	if not has_tool and not Economy.can_buy_tool(hero):
 		return false

@@ -94,6 +94,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"equipment": h.equipment.duplicate(),
 		"glow_known": h.glow_known,
 		"horse": h.horse.duplicate(),
+		"orders": h.orders.to_dict(),
 		"glow_left": h.glow_left,
 		"priorities": h.priorities.duplicate(),
 		"directions": h.direction_priorities.duplicate(),
@@ -168,6 +169,8 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	p._apply()
 	h.personality = p
 	h.skills.values.merge(d.get("skills", {}), true)
+	for sk: String in h.skills.values:
+		h.skills.values[sk] = maxf(float(h.skills.values[sk]), Skills.start())  # every skill starts at 20%
 	if h.skills.values.has("unarmed"):  # Unarmed became Wrestling (v0.24)
 		h.skills.values["wrestling"] = maxf(float(h.skills.values.get("wrestling", 0.0)), float(h.skills.values["unarmed"]))
 		h.skills.values.erase("unarmed")
@@ -180,6 +183,11 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.ensure_quiver()  # (saves from when bows shot arrows)
 	h.glow_known = bool(d.get("glow_known", false))
 	h.horse = (d.get("horse", {}) as Dictionary).duplicate()
+	if d.has("orders"):
+		h.orders.from_dict(d["orders"])
+	else:
+		h.orders.from_interests(h.life.interests)  # (saves from before orders)
+	h.life.interests = h.orders.interests()
 	h.glow_left = float(d.get("glow_left", 0.0))
 	h.priorities.merge(d.get("priorities", {}), true)
 	h.direction_priorities.merge(d.get("directions", {}), true)

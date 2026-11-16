@@ -49,7 +49,7 @@ static func cap() -> float:
 
 ## A skill value as shown to the player, e.g. "12.34%".
 static func format(value: float) -> String:
-	return "%.2f%%" % value
+	return ("%d%%" % roundi(value)) if is_equal_approx(value, roundf(value)) else "%.1f%%" % value  # whole steps now
 
 
 ## Points gained per second of active use at skill level `skill`, from the schedule.
@@ -83,7 +83,7 @@ static func expected_days(from: float, to: float) -> float:
 
 func _init() -> void:
 	for s: Dictionary in defs():
-		values[s["id"]] = 0.0
+		values[s["id"]] = start()
 
 
 ## Skill as used in play: trained value plus bonuses from magic gear.
@@ -137,3 +137,8 @@ func use(id: String, seconds: float, rng: RandomNumberGenerator) -> float:
 	if floori(after / MILESTONE_STEP) > floori(before / MILESTONE_STEP):
 		skill_milestone.emit(id, floori(after / MILESTONE_STEP) * MILESTONE_STEP)
 	return after - before
+
+
+## Where every skill starts (data "start", 20%).
+static func start() -> float:
+	return float(data().get("start", 0.0))

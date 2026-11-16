@@ -1,9 +1,10 @@
 {
 	"_comment": "Use-based skills, measured in percent and capped at max (100%). Progress follows a schedule of active-use time: 'schedule' lists [skill, days of active use] points; between them the skill rises at a steady rate. Every use passes how many seconds it took; the expected gain for those seconds is turned into a chance per roll (gain_trials rolls of gain_step each), so skills creep up in hundredths. 'active_from' = milestone where the skill becomes usable (99 = planned, not yet scheduled). The roster's breadth follows classic sandbox MMOs (see design.md 5.1); names and descriptions are our own.",
-	"gain_step": 0.01,
+	"gain_step": 1.0,
 	"gain_trials": 10,
-	"schedule": [[0, 0], [20, 1], [30, 2], [35, 3], [100, 14]],
-	"_schedule": "Days are 24-hour days of the hero actively doing the skill (e.g. swinging a pickaxe), not calendar days. 0->20 in 1 day, 20->30 the next, 30->35 the next, 100 after 14 days.",
+	"start": 20.0,
+	"schedule": [[0, 0], [20, 0.002], [50, 0.025], [80, 0.055], [100, 0.0833]],
+	"_schedule": "Days are 24-hour days of the hero actively doing the skill (e.g. swinging a pickaxe), not calendar days. For testing: every skill starts at start (20%) and reaches 100% after about two hours (0.0833 days) of active use.",
 	"max": 100.0,
 	"_exploration": "Exploration trains on time spent walking: every exploration_seconds_per_use seconds of walking that revealed new tiles counts as that much active use.",
 	"exploration_seconds_per_use": 15,
@@ -46,7 +47,7 @@
 		{ "id": "camping", "name": "Camping", "group": "Wilderness", "active_from": 99, "text": "Rest anywhere by a campfire; recover faster outdoors." },
 		{ "id": "animal_taming", "name": "Animal Taming", "group": "Wilderness", "active_from": 99, "text": "Befriend beasts to fight and carry for you." },
 		{ "id": "animal_lore", "name": "Animal Lore", "group": "Wilderness", "active_from": 99, "text": "Understand and care for animals; heal pets." },
-		{ "id": "exploration", "name": "Exploration", "group": "Wilderness", "active_from": 4, "text": "See farther: +1 sight radius every 25 points." },
+		{ "id": "exploration", "name": "Scouting", "group": "Wilderness", "active_from": 4, "text": "Seek out towns, dungeons, places and treasure: a better scout guesses closer where they are, sees farther (+1 sight every 20%), finds more when poking around, and slips past monsters (they notice a scout later)." },
 
 		{ "id": "lockpicking", "name": "Lockpicking", "group": "Dungeoneering", "active_from": 7, "text": "Open locked chests and doors." },
 		{ "id": "trap_disarming", "name": "Trap Disarming", "group": "Dungeoneering", "active_from": 7, "text": "Spot and disarm traps before they spot you." },

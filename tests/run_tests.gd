@@ -116,6 +116,7 @@ func _initialize() -> void:
 	_run("retreats keep clear of monsters; corpse runs clear the way first", _test_retreat_and_corpse_guards)
 	_run("unique loadouts: the bank first for gear that suits the job", _test_unique_loadouts)
 	_run("item tiers: green, blue, yellow (and purple uniques), stats, names, odds", _test_item_tiers)
+	_run("orders: combat, scouting, career, budget, preferences", _test_orders)
 
 	print("")
 	if _failures == 0:
@@ -203,6 +204,7 @@ func _spawn_hero(seed_value: int, start: Vector2i, priorities: Dictionary, trait
 	var hero := Hero.new()
 	world.add_child(hero)
 	hero.setup(world, cell, cfg, seed_value * 7 + 1, Personality.from_ids(traits))
+	hero.skills.values["magery"] = 0.0  # (test heroes don't teleport unless a test gives them Magery)
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
 	hero.cell_changed.connect(func(c: Vector2i) -> void: world.on_hero_moved(c, hero.reveal_radius()))
 	return [world, hero]
@@ -923,40 +925,33 @@ func _test_gathering_rolls() -> void:
 
 
 func _test_skills() -> void:
-	# The schedule itself: 0-20 in a day of active use, 20-30 the next, 30-35 the next, 100 at two weeks.
-	_check(absf(Skills.expected_days(0, 20) - 1.0) < 0.02, "0->20 should take 1 day, schedule says %.2f" % Skills.expected_days(0, 20))
-	_check(absf(Skills.expected_days(20, 30) - 1.0) < 0.02, "20->30 should take 1 more day")
-	_check(absf(Skills.expected_days(30, 35) - 1.0) < 0.02, "30->35 should take 1 more day")
-	_check(absf(Skills.expected_days(0, 100) - 14.0) < 0.1, "0->100 should take 14 days, schedule says %.2f" % Skills.expected_days(0, 100))
-	_check(Skills.rate_at(100.0) == 0.0 and Skills.cap() == 100.0, "skills should stop at 100%")
+	# For testing: every skill starts at 20% and maxes out after about two hours of active use.
+	_check(is_equal_approx(Skills.start(), 20.0) and is_equal_approx(Skills.new().base("mining"), 20.0), "skills start at 20%")
+	var two_h := Skills.expected_days(20, 100) * Skills.SECONDS_PER_DAY / 3600.0
+	_check(two_h > 1.8 and two_h < 2.2, "20 -> 100%% takes about two hours of use (%.2f h)" % two_h)
+	_check(Skills.rate_at(100.0) == 0.0 and Skills.cap() == 100.0, "skills stop at 100%")
 	var maxed := Skills.new()
-	maxed.values["mining"] = 99.98
+	maxed.values["mining"] = 99.0
 	var r2 := RandomNumberGenerator.new()
 	for i in 2000:
 		maxed.use("mining", 600.0, r2)
-	_check(maxed.value("mining") <= 100.0 and maxed.value("mining") >= 99.98, "Mining went past 100%%: %.2f" % maxed.value("mining"))
-	_check(Skills.format(12.345) == "12.35%" or Skills.format(12.345) == "12.34%", "skills should display as percent: %s" % Skills.format(12.345))
-
-	# Simulated mining really follows it: swing (at real swing speed) until Mining 20.
+	_check(maxed.value("mining") <= 100.0, "Mining went past 100%%: %.2f" % maxed.value("mining"))
+	_check(Skills.format(42.0) == "42%", "skills display in whole percent: %s" % Skills.format(42.0))
+	# Simulated mining follows it, a whole percent at a time.
 	var s := Skills.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var seconds := 0.0
-	while s.value("mining") < 20.0 and seconds < 3.0 * Skills.SECONDS_PER_DAY:
+	while s.value("mining") < 100.0 and seconds < 6.0 * 3600.0:
 		var t := Gathering.swing_seconds(s.value("mining"))
 		s.use("mining", t, rng)
 		seconds += t
-	var days := seconds / Skills.SECONDS_PER_DAY
-	_check(days > 0.85 and days < 1.15, "Mining 0->20 took %.2f days of swinging (want ~1)" % days)
-	var v := s.value("mining")
-	_check(is_equal_approx(v * 100.0, roundf(v * 100.0)), "skills should move in hundredths")
-	# An hour of mining at 0 gives under a point.
-	var fresh := Skills.new()
-	var hour := 0.0
-	while hour < 3600.0:
-		fresh.use("mining", 2.6, rng)
-		hour += 2.6
-	_check(fresh.value("mining") > 0.3 and fresh.value("mining") < 1.5, "an hour of mining gave %.2f (want ~0.8)" % fresh.value("mining"))
+		var v := s.value("mining")
+		if not is_equal_approx(v, roundf(v)):
+			_check(false, "skills move in whole percents: %.2f" % v)
+			break
+	var hours := seconds / 3600.0
+	_check(hours > 1.4 and hours < 3.0 and is_equal_approx(s.value("mining"), 100.0), "Mining 20 -> 100%% took %.2f hours of swinging (want ~2)" % hours)
 
 
 func _test_resource_nodes() -> void:
@@ -994,11 +989,11 @@ func _test_gather_loop() -> void:
 	var mined := int(hero.stats["ore_mined"])
 	var skill := hero.skills.value("mining")
 	_check(mined >= 3, "only %d ore mined in 25 minutes next to a mountain (start %s -> %s, %s, deposits %d, bag %s)" % [mined, quarry, hero.cell, hero.activity, int(hero.stats["deposits"]), hero.bag.items])
-	_check(skill > 0.03 and skill < 2.0, "Mining reached %.2f in 25 minutes (want a fraction of a point)" % skill)
-	_check(is_equal_approx(skill * 100.0, roundf(skill * 100.0)), "Mining isn't in hundredths: %f" % skill)
+	_check(skill > 20.0 and skill <= 100.0, "Mining rose from 20%% to %.0f%% in 25 minutes" % skill)
+	_check(is_equal_approx(skill, roundf(skill)), "Mining moves in whole percents: %f" % skill)
 	_check(hero.bag.weight() <= hero.bag.capacity, "bag over capacity")
 	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
-	for ev in ["start", "mined", "mined_nothing"]:
+	for ev in ["start", "mined"]:
 		_check(events.has(ev), "log has no '%s' entry" % ev)
 	for e in hero.adventure_log.entries:
 		_check(not String(e["text"]).contains("{"), "unfilled placeholder in: %s" % e["text"])
@@ -1051,6 +1046,7 @@ func _combat_world(seed_value: int, at: Vector2i, traits: Array, with_spawner: b
 	var hero := Hero.new()
 	world.add_child(hero)
 	hero.setup(world, cell, cfg, seed_value, Personality.from_ids(traits))
+	hero.skills.values["magery"] = 0.0
 	var spawner: MonsterSpawner = null
 	if with_spawner:
 		spawner = MonsterSpawner.new()
@@ -1683,6 +1679,7 @@ func _test_gear_and_prices() -> void:
 	var cw := _combat_world(77, Vector2i(140, 140), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
+	hero.skills.values["appraisal"] = 0.0  # (every skill starts at 20%)
 	var base_sell := Economy.sell_price(hero, "blacksmith", "silver_ore")
 	_check(base_sell > Economy.sell_price(hero, "general_store", "silver_ore"), "specialists should pay more than the General Store")
 	hero.skills.values["appraisal"] = 100.0
@@ -1923,6 +1920,8 @@ func _test_home_life() -> void:
 	hero.bag.remove("logs", 40)
 	hero.bank.add("logs", 100)
 	hero.bank_gold = 0
+	hero.skills.values["masonry"] = 0.0
+	hero.skills.values["carpentry"] = 0.0  # (every skill starts at 20%: enough Carpentry for a cottage)
 	_check(Housing.carpenter_work(hero) == "", "materials alone are not enough without Masonry 50")
 	hero.bank.remove("logs", 100)
 	hero.skills.values["masonry"] = 55.0
@@ -1975,7 +1974,7 @@ func _test_save_and_load() -> void:
 	hero.priorities["explore"] = 12.0
 	hero.direction_priorities["n"] = 40.0
 	hero.skills.values["mining"] = 33.3
-	hero.skills.values["masonry"] = 12.5
+	hero.skills.values["masonry"] = 42.5
 	hero.bag.add("silver_ore", 3)
 	hero.bank.add("logs", 77)
 	hero.gold = 123
@@ -2028,7 +2027,7 @@ func _test_save_and_load() -> void:
 	_check(hero2.hero_name == hero.hero_name, "name")
 	_check(hero2.personality.has_trait("homebody") and hero2.personality.has_trait("artisan") and hero2.personality.traits.size() == 2, "traits")
 	_check(is_equal_approx(hero2.personality.k("home_distance"), hero.personality.k("home_distance")), "personality knobs")
-	_check(is_equal_approx(hero2.skills.value("mining"), 33.3) and is_equal_approx(hero2.skills.value("masonry"), 12.5), "skills")
+	_check(is_equal_approx(hero2.skills.value("mining"), 33.3) and is_equal_approx(hero2.skills.value("masonry"), 42.5), "skills")
 	_check(int(hero2.bag.items.get("silver_ore", 0)) == 3 and int(hero2.bank.items.get("logs", 0)) == 77, "bag and bank")
 	_check(hero2.gold == 123 and hero2.bank_gold == 4567, "gold")
 	_check(hero2.equipment == hero.equipment, "equipment")
@@ -2079,7 +2078,7 @@ func _test_offline_progress() -> void:
 	_check(int((s["gathered"] as Dictionary).get("logs", 0)) > 100, "should chop plenty of logs: %s" % str(s["gathered"]))
 	_check(int(s["kills"]) == 0, "combat slider off: no fights")
 	_check(hero.skills.value("lumberjacking") > skill_before + 0.1, "lumberjacking should rise offline")
-	_check(hero.skills.value("lumberjacking") < 20.0, "skills follow the normal pace offline: %.1f" % hero.skills.value("lumberjacking"))
+	_check(hero.skills.value("lumberjacking") <= 100.0, "skills follow the normal pace offline: %.1f" % hero.skills.value("lumberjacking"))
 	_check(int(s["town_runs"]) >= 1 and int(s["gold"]) > 0, "logs should be sold on town runs")
 	_check(hero.hp == hero.max_hp and int(hero.stats["deaths"]) == 0, "the hero can't die offline")
 	var lines := OfflineProgress.summary_lines(hero, s)
@@ -2287,7 +2286,7 @@ func _test_classes() -> void:
 	var h: Hero = lj[1]
 	_check(h.hero_name == "Bram" and h.archetype == "lumberjack", "name and class")
 	_check(h.has_tool("lumberjacking") and not h.has_tool("mining"), "lumberjacks start with a hatchet (only)")
-	_check(is_equal_approx(h.skills.base("lumberjacking"), 30.0), "lumberjack skill")
+	_check(is_equal_approx(h.skills.base("lumberjacking"), Skills.start() + 30.0), "lumberjack skill (20%% start plus the class's 30)")
 	(lj[0] as WorldMap).free()
 	var mn: Array = _class_hero({"archetype": "miner"})
 	_check((mn[1] as Hero).has_tool("mining"), "miners start with a pickaxe")
@@ -2306,7 +2305,7 @@ func _test_classes() -> void:
 	var c: Hero = cu[1]
 	_check(Gear.weapon_base(String(c.equipment["weapon"])) == "longsword", "custom: wields the sword")
 	_check(c.bag.has("mace:iron_ore") and c.has_tool("mining"), "custom: a mace and a pickaxe in the bag: %s" % str(c.bag.items.keys()))
-	_check(is_equal_approx(c.skills.base("mace_fighting"), 15.0) and c.archetype == "custom", "custom skills")
+	_check(is_equal_approx(c.skills.base("mace_fighting"), Skills.start() + 15.0) and c.archetype == "custom", "custom skills (on top of the 20%% start)")
 	_check(float(c.priorities["combat"]) >= 50.0 and float(c.priorities["gather"]) > 0.0 and float(c.priorities["lumberjacking"]) == 0.0, "custom sliders suit the skills: %s" % str(c.priorities))
 	(cu[0] as WorldMap).free()
 
@@ -2507,6 +2506,7 @@ func _test_town_gates() -> void:
 		var h := _spawn_hero(s, Vector2i.ZERO, {}, [], {}, true)
 		var world: WorldMap = h[0]
 		var hero: Hero = h[1]
+		hero.skills.values["magery"] = 0.0  # (no teleporting past the walls)
 		var town := world.generator.town
 		_check(not town.gates.is_empty(), "seed %d: walled town has no gates" % s)
 		hero.teleport(town.spawn_cell)
@@ -3238,6 +3238,7 @@ func _test_quest_find_action() -> void:
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
+	hero.skills.values["magery"] = 0.0  # (no teleporting home with the find)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	var q := Quests.generate(hero, "npc", rng, "find", {"giver": "Bryony the Midwife", "rarity": 1})
@@ -4304,3 +4305,43 @@ func _test_item_tiers() -> void:
 			hero.bag.items.erase(id)
 	_check(counts[1] > 300 and counts[1] < 500 and counts[2] > 140 and counts[2] < 260 and counts[3] > 20 and counts[3] < 70, "2000 kills drop about 400 green, 200 blue, 40 yellow: %s" % [counts])
 	(cw[0] as WorldMap).free()
+
+
+func _test_orders() -> void:
+	var cw := _combat_world(1818, Vector2i(150, 150), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.life.autonomy = true
+	# Orders become the activity interests.
+	hero.set_orders({"combat": "kill", "scouting": {"towns": true}, "career": "blacksmithing", "budget": {"home": true}, "weapon": "swords", "armour": "heavy", "gather_own": true})
+	var i := hero.life.interests
+	_check(bool(i["combat"]) and bool(i["explore"]) and bool(i["craft"]) and bool(i["smithing"]) and bool(i["mining"]) and not bool(i["fishing"]), "orders shape the activities: %s" % [i])
+	# Budget: no horse, no drinking unless asked.
+	hero.gold = 9000
+	_check(not Economy.wants_horse(hero), "no horse without it in the budget")
+	hero.set_orders({"budget": {"horse": true}})
+	_check(Economy.wants_horse(hero), "a horse once it's in the budget")
+	# Preferences: the weapon and armour asked for.
+	hero.set_orders({"weapon": "swords", "armour": "heavy"})
+	hero.equipment["weapon"] = "longsword:iron_ore"
+	hero.equipment["armor"] = "leather_armor:leather"
+	_check(Economy.upgrade_gain(hero, "mace:silver_ore") == 0.0, "no mace for a hero told to use swords")
+	_check(Economy.upgrade_gain(hero, "steel_armor:iron_ore") > 0.0 and Economy.upgrade_gain(hero, "cloth_armor:cloth") == 0.0, "heavy armour wanted, nothing lighter")
+	_check(Gear.name_of("studded_armor:leather") == "Leather Studded Leather" or Gear.name_of("studded_armor:leather").contains("Studded"), "medium armour exists: %s" % Gear.name_of("studded_armor:leather"))
+	hero.set_orders({"weapon": "magic"})
+	_check(hero.is_caster(), "'Magic' makes the hero a caster")
+	hero.set_orders({"gather_own": true})
+	_check(Crafting.prefers_gathering(hero, "blacksmith"), "told to gather their own materials")
+	# Scouting for towns gives a scouting plan; free roam is turned down when not asked for.
+	hero.set_orders({"scouting": {"towns": true}})
+	var scout := false
+	for c in hero.brain.candidates():
+		scout = scout or String(c.get("scout", "")) == "towns"
+	_check(scout, "scouting for towns heads for one")
+	# Combat options open up once found; farming once there's a home.
+	var av := Orders.available(hero)
+	_check(not bool(av["farming"]), "no farming without a home")
+	# Saved and loaded.
+	var d := SaveGame._capture_hero(hero)
+	_check((d.get("orders", {}) as Dictionary).get("scouting", {}).get("towns", false) == true, "orders are saved")
+	world.free()

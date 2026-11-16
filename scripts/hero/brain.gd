@@ -281,6 +281,7 @@ func _add_visits(out: Array[Dictionary]) -> void:
 			best = _plan(Act.VISIT, spot, poi["center"], score, ("Poking around %s" if revisit else "Visiting %s") % poi["name"],
 				_why(["bias.poi", "bias.shrine", "bias.dungeon"], reasons), hero.rng().randf_range(25.0, 45.0) if revisit else 6.0, "cast" if is_shrine or revisit else "stance")
 			best["poi"] = poi
+			best["poi_type"] = String(poi.get("type", ""))
 			best["revisit"] = revisit
 	if not best.is_empty():
 		out.append(best)
@@ -621,6 +622,9 @@ func candidates() -> Array[Dictionary]:
 			run["reasons"] = _why(["bias.trade", "bias.craft", "spend_willingness", "sell_willingness"], reasons)
 			out.append(run)
 
+	if hero.orders != null:
+		Orders.add_scouting(hero, out, self, explore_w)
+		Orders.shape(hero, out)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] > b["score"])
 	return out
 

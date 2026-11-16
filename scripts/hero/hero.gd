@@ -149,6 +149,8 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 		direction_priorities[k] = float(dirs.get(k, 0.0))
 	_apply_bonuses()
 	life.adopt_priorities()
+	orders.from_interests(life.interests)  # a class's starting activities become its first orders
+	life.interests = orders.interests()
 
 	var look: Dictionary = cfg.get("appearance", {})
 	var look_body: Array = look.get("body", ["clothes", "male_head1"])
@@ -198,7 +200,7 @@ func rng() -> RandomNumberGenerator:
 
 func reveal_radius() -> int:
 	return maxi(2, base_reveal_radius + roundi(personality.k("reveal_radius"))
-		+ int(skills.value("exploration") / 25.0) + roundi(story.bonus("reveal_radius")))
+		+ int(skills.value("exploration") / 20.0) + roundi(story.bonus("reveal_radius")))
 
 
 ## Multiplier on rare-find chances from personality and story rewards.
@@ -951,6 +953,8 @@ func can_be_attacked() -> bool:
 ## A spellcaster first and foremost (a Mage, or anyone whose Magery outstrips their weapon
 ## skills): fights with spells and a spellbook, not a weapon, and wrestles when out of mana.
 func is_caster() -> bool:
+	if orders != null and orders.weapon != "":
+		return orders.weapon == "magic"  # the player has said
 	if archetype == "mage":
 		return true
 	var magery := skills.base("magery")
@@ -2450,11 +2454,12 @@ func _finish_tavern() -> void:
 func _poke_around(p: Dictionary) -> void:
 	var found: Array[String] = []
 	var danger := float(p.get("danger", 1))
-	if _rng.randf() < 0.45:
+	var scout := 1.0 + skills.value("exploration") / 100.0  # a better scout turns up more
+	if _rng.randf() < 0.45 * scout:
 		var g := _rng.randi_range(3, 18) * int(1.0 + danger * 0.5)
 		gold += g
 		found.append("%d gold" % g)
-	if _rng.randf() < 0.25:
+	if _rng.randf() < 0.25 * scout:
 		var odds := ["bandage", "cloth", "leather", "parchment", "iron_ore", "copper_ore", "logs"]
 		var id := String(odds[_rng.randi_range(0, odds.size() - 1)])
 		if not bag.is_full():
@@ -2588,6 +2593,7 @@ func _tend_gear(delta: float) -> void:
 		if Gear.is_magic_tier(id) and not Gear.is_quiver(id) and not Gear.is_spellbook(id) and Economy.upgrade_gain(self, id) > 0.02:
 			equip(id)
 			break
+	Loadout.wear_from_bag(self)  # the hero wears its own uniques: no need to ask
 	# A trinket found on the road: worn if the slot is empty.
 	if String(equipment.get("trinket", "")) == "":
 		for id: String in bag.items.keys():
@@ -3176,3 +3182,15 @@ func withdraw(id: String) -> bool:
 
 var loadout_focus := ""  # what the worn uniques were picked for (see Loadout)
 var last_loadout_trip := -1.0e9
+
+
+## The player's standing orders (see Orders): strong suggestions for what to do.
+var orders: Orders = Orders.new()
+
+
+## New orders from the player: the activity interests follow, and the hero reconsiders.
+func set_orders(d: Dictionary) -> void:
+	orders.from_dict(d)
+	life.interests = orders.interests()
+	life.apply()
+	_apply_gear_bonuses()

@@ -104,6 +104,11 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 	var g := Gear.parse(id)
 	if g.is_empty():
 		return 0.0
+	var pref := _preference_fit(hero, id)
+	if pref < 0.0:
+		return 0.0  # not the kind of weapon or armour the player asked for
+	if pref > 0.0:
+		return 0.5  # the asked-for kind, replacing something that isn't
 	var reference := Combat.monster_fighter("goblin")
 	if g["slot"] == "offhand" and Gear.is_spellbook(id):
 		# Only spellcasters care for books: how much more the new one helps (cast + mana + damage).
@@ -230,6 +235,11 @@ static func _best_buyer(hero: Hero, id: String) -> String:
 ## (see Ledger). Returns the same as one line of text.
 static func do_stop(hero: Hero, building: String) -> String:
 	if building == "bank":
+		# Uniques the player marked to sell come out of the bank, to be sold on the way round.
+		for bid: String in hero.bank.items.keys():
+			if Gear.is_unique(bid) and hero.sell_marks.has(bid):
+				hero.bank.remove(bid, 1)
+				hero.bag.add(bid)
 		var bandages := hero.bag.remove("bandage", 9999)
 		var keep := {}
 		for id: String in hero.bag.items:
@@ -393,6 +403,8 @@ static func _quiver_score(id: String) -> float:
 
 ## Would the hero buy a horse now? (None yet, not saving hard for a house, and can afford one.)
 static func wants_horse(hero: Hero) -> bool:
+	if hero.orders != null and not hero.orders.wants("horse"):
+		return false
 	if not hero.horse.is_empty():
 		return false
 	if hero.life != null and hero.life.autonomy and hero.life.saving_hard():
@@ -407,3 +419,25 @@ static func _bonus_points(id: String) -> float:
 		if k != MagicItems.NAME_KEY and k != MagicItems.MAGIC_KEY and p[k] is int:
 			total += float(p[k])
 	return total
+
+
+## How a weapon or body armour fits the player's preferences: -1 the wrong kind, 1 the right
+## kind where what's worn now is the wrong kind (worth switching), 0 otherwise.
+static func _preference_fit(hero: Hero, id: String) -> float:
+	if hero.orders == null:
+		return 0.0
+	var g := Gear.parse(id)
+	var slot := String(g["slot"])
+	if slot == "weapon" and hero.orders.weapon != "":
+		var want := String(Orders.WEAPON_SKILL.get(hero.orders.weapon, ""))
+		var skill := String(Combat.weapon(Gear.weapon_base(id)).get("skill", ""))
+		if hero.orders.weapon == "magic" or skill != want:
+			return -1.0
+		var cur := String(hero.equipment.get("weapon", ""))
+		return 1.0 if cur == "" or String(Combat.weapon(Gear.weapon_base(cur)).get("skill", "")) != want else 0.0
+	if slot == "armor" and hero.orders.armour != "":
+		var base := String(Orders.ARMOUR_BASE.get(hero.orders.armour, ""))
+		if String(g["base"]) != base:
+			return -1.0
+		return 1.0 if Gear.parse(String(hero.equipment.get("armor", ""))).get("base", "") != base else 0.0
+	return 0.0

@@ -118,6 +118,11 @@ func _ready() -> void:
 		hero.set_interest(key, on)
 		hud.set_interests(hero.life.interests)
 		hud.show_life(hero))
+	hud.show_orders(hero)
+	hud.orders_changed.connect(func(d: Dictionary) -> void:
+		hero.set_orders(d)
+		hud.show_orders.call_deferred(hero)  # (rebuilt after the press that changed it)
+		hud.show_life(hero))
 	hero.life.changed.connect(func() -> void: _stats_dirty = true)
 	hud.minimap.setup(world, hero)
 	hud.show_character(hero.hero_name, hero.personality.traits)
@@ -465,6 +470,7 @@ var _stats_dirty := true
 
 
 func _refresh_panels() -> void:
+	hud.refresh_orders(hero)
 	hud.show_life(hero)
 	hud.show_skills(hero.skills)
 	hud.show_bag(hero)

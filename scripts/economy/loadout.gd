@@ -168,3 +168,29 @@ static func apply(hero: Hero, focus: String) -> Array[String]:
 	hero._apply_gear_bonuses()
 	hero._refresh_look()
 	return changed
+
+
+## A unique in the bag that suits the job in hand better than what's worn goes straight on
+## (no trip needed). Marked-to-sell ones stay put for selling.
+static func wear_from_bag(hero: Hero) -> void:
+	var focus := hero.loadout_focus
+	if focus == "":
+		focus = focus_of(hero.plan)
+	if focus == "":
+		focus = "combat"
+	for id: String in hero.bag.items.keys():
+		if not Gear.is_unique(id) or hero.sell_marks.has(id):
+			continue
+		var s := score(hero, id, focus)
+		if s <= 0.0:
+			continue
+		var slot := String(Gear.parse(id)["slot"])
+		if slot == "ring" and String(hero.equipment.get("ring", "")) != "" and String(hero.equipment.get("ring2", "")) == "":
+			slot = "ring2"
+		var cur := String(hero.equipment.get(slot, ""))
+		if Gear.is_unique(cur) and score(hero, cur, focus) >= s:
+			continue
+		if slot in ["weapon", "armor"] and cur != "" and not Gear.is_unique(cur):
+			hero.bank.add(cur)  # the everyday weapon or armour waits in the bank
+			hero.equipment[slot] = ""
+		hero.equip(id)

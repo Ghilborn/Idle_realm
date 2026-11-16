@@ -128,7 +128,7 @@ static func build_weight(hero: Hero) -> float:
 
 
 static func wants_to_build(hero: Hero) -> bool:
-	return build_weight(hero) >= 0.1
+	return build_weight(hero) >= 0.1 and (hero.orders == null or hero.orders.wants("home"))
 
 
 ## The best deed in the bag that's bigger than the current house, or "".
@@ -254,6 +254,8 @@ static func _furniture_skill(f: Dictionary) -> String:
 ## (the Craft slider), for a trade they practise; other furniture is always welcome.
 static func _wants_piece(hero: Hero, f: Dictionary) -> bool:
 	var h := hero.house
+	if hero.orders != null and not hero.orders.wants("decor"):
+		return false  # nothing spent on the house's insides unless asked
 	if h == null or h.furniture_count(f["id"]) >= int(f.get("max", 1)):
 		return false
 	if String(f.get("effect", "")) == "station":

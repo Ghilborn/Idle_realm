@@ -20,6 +20,7 @@
 	"armors": {
 		"cloth_armor": { "name": "Robe", "armor": 1, "value": 12, "weight": 3, "layer": "clothes", "family": "cloth" },
 		"leather_armor": { "name": "Leather Armor", "armor": 3, "value": 30, "weight": 6, "layer": "leather_armor", "family": "leather" },
+		"studded_armor": { "name": "Studded Leather", "armor": 4.5, "value": 50, "weight": 9, "layer": "leather_armor", "family": "leather" },
 		"steel_armor": { "name": "Plate Armor", "armor": 6, "value": 70, "weight": 12, "layer": "steel_armor", "family": "metal" }
 	},
 	"_accessories": "Worn pieces besides body armour (no sprite layer yet). slot = equipment slot. Mostly found as magic loot.",

@@ -145,7 +145,7 @@ static func apply(hero: Hero, def: Dictionary, stats: Dictionary = {}, hero_name
 		hero.equipment["offhand"] = "quiver:leather"  # a bow needs a quiver
 	var skills: Dictionary = def.get("skills", {})
 	for s: String in skills:
-		hero.skills.values[s] = float(skills[s])
+		hero.skills.values[s] = Skills.start() + float(skills[s])  # a class's points come on top of the start
 	hero.set_attributes(stats if not stats.is_empty() else def.get("stats", Attributes.defaults()))
 	if hero_name.strip_edges() != "":
 		hero.hero_name = hero_name.strip_edges().left(20)

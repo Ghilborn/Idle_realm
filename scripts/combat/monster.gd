@@ -165,7 +165,7 @@ func _think(delta: float) -> void:
 	var leash := int(Combat.data().get("monster_leash", 16))
 	match mode:
 		Mode.IDLE:
-			var aggro := int(roundf(float(def.get("aggro", 5)) * (maxf(0.3, 1.0 - hero.mod("notice") / 100.0) if hero != null else 1.0)))  # a Cloak of Shadows
+			var aggro := int(roundf(float(def.get("aggro", 5)) * (maxf(0.3, 1.0 - hero.mod("notice") / 100.0 - hero.skills.value("exploration") / 250.0) if hero != null else 1.0)))  # a Cloak of Shadows, and a good scout
 			if can_hunt and aggro > 0 and dist <= aggro and visible:
 				mode = Mode.CHASE
 				_repath_left = 0.0

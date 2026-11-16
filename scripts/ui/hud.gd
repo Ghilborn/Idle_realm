@@ -9,6 +9,7 @@ extends CanvasLayer
 
 signal priority_changed(key: String, value: float)
 signal interest_changed(key: String, on: bool)
+signal orders_changed(orders: Dictionary)
 signal direction_priority_changed(dir: String, value: float)
 signal zoom_step(direction: int)
 signal return_to_boss_pressed
@@ -365,13 +366,14 @@ func _build_priorities() -> Control:
 	_life_box.add_theme_constant_override("separation", 3)
 	box.add_child(_life_box)
 	box.add_child(HSeparator.new())
-	box.add_child(_label("What may your hero spend time on?", 26))
-	var note := _label("Tick what you would like them to do. How much of each, and when, is up to them: their needs, wishes and mood decide.", 16)
+	box.add_child(_label("Orders", 26))
+	var note := _label("Strong suggestions: how much of each, and when, is still up to your hero (needs, wishes and mood).", 16)
 	note.modulate = Color(1, 1, 1, 0.6)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(note)
-	for row in ACTIVITY_SLIDERS:
-		box.add_child(_check_row(row[0], row[1], row[2]))
+	_orders_box = VBoxContainer.new()
+	_orders_box.add_theme_constant_override("separation", 6)
+	box.add_child(_orders_box)
 	return box
 
 
@@ -893,14 +895,11 @@ func _add_item_details(hero: Hero) -> void:
 		col.add_child(bonus)
 	var g := Gear.parse(id)
 	var buttons := HBoxContainer.new()
-	if worn and _bag_selected_slot not in ["weapon", "armor"]:
-		buttons.add_child(_small_button("Take off", func() -> void: unequip_requested.emit(_bag_selected_slot)))
-	elif not worn and not _bag_selected_bank and not g.is_empty():
-		buttons.add_child(_small_button("Equip", func() -> void: equip_requested.emit(id)))
-	if _bag_selected_bank and Gear.is_unique(id):
-		buttons.add_child(_small_button("Take out", func() -> void: withdraw_requested.emit(id)))
-	if not worn and not _bag_selected_bank and (Gear.is_unique(id) or Gear.is_trinket(id)):
-		buttons.add_child(_small_button("Keep" if hero.sell_marks.has(id) else "Sell", func() -> void: sell_toggled.emit(id)))
+	# The hero wears and changes its own gear; the player only says whether a unique is kept or sold.
+	if Gear.is_unique(id) and not worn:
+		var keep := _small_button("Keep" if hero.sell_marks.has(id) else "Sell", func() -> void: sell_toggled.emit(id))
+		keep.tooltip_text = "Marked to sell: press to keep it" if hero.sell_marks.has(id) else "Kept: press to have it sold"
+		buttons.add_child(keep)
 	if buttons.get_child_count() > 0:
 		col.add_child(buttons)
 	_bag_box.add_child(panel)
@@ -1527,7 +1526,6 @@ func _add_treasure(box: VBoxContainer, bag: Inventory, sell_marks: Dictionary) -
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.modulate = Color(1, 1, 1, 0.7)
 		row.add_child(info)
-		row.add_child(_small_button("Equip", func() -> void: equip_requested.emit(id)))
 		row.add_child(_small_button("Keep" if marked else "Sell", func() -> void: sell_toggled.emit(id)))
 		box.add_child(row)
 	box.add_child(HSeparator.new())
@@ -1978,3 +1976,137 @@ static func _proc_text(p: Dictionary) -> String:
 		"slow":
 			return "On hit: %d%% chance to %s nearby foes (%d%% slower for %.0f s)" % [ch, String(p.get("name", "slow")).to_lower(), roundi(float(p.get("pct", 0.4)) * 100.0), float(p.get("seconds", 3.0))]
 	return ""
+
+
+# --- Orders (the Tasks tab) ---------------------------------------------------------------------
+
+var _orders_box: VBoxContainer
+var _orders: Dictionary = {}
+
+
+## Builds the Orders panel for the hero's current orders (options not yet open are greyed).
+func show_orders(hero: Hero) -> void:
+	if _orders_box == null:
+		return
+	_clear(_orders_box)
+	_orders = hero.orders.to_dict()
+	var avail := Orders.available(hero)
+	_orders_section("Combat", "Pick up to one.")
+	_orders_choice_row("combat", [["kill", "Kill everything", true, "Hunt whatever turns up, nearer town"],
+		["dungeons", "Dungeons", bool(avail["combat_dungeons"]), "Clear dungeons you know of (find one first)"],
+		["pois", "Places", bool(avail["combat_pois"]), "Clear camps, forts and graveyards you know of (find one first)"]], true)
+	_orders_section("Scouting", "Pick any.")
+	_orders_toggle_row("scouting", [["roam", "Free roam"], ["towns", "Towns"], ["dungeons", "Dungeons"], ["pois", "Places"]])
+	_orders_section("Career", "Pick up to one.")
+	_orders_choice_row("career", [["blacksmithing", "Blacksmithing", true, ""], ["tailoring", "Tailoring", true, ""],
+		["woodworking", "Woodworking", true, ""], ["fishing", "Fishing", true, ""],
+		["farming", "Farming", bool(avail["farming"]), "Needs a home first"], ["trader", "Trader", true, "Buy cheap in one town, sell dear in another"]], true)
+	_orders_section("Budget", "What the gold is for.")
+	_orders_toggle_row("budget", [["home", "Home"], ["decor", "Home upgrades"], ["horse", "Horse"], ["drinking", "Drinking"]])
+	_orders_section("Preferences", "")
+	_orders_dropdown("weapon", "Weapon", [["", "Any"], ["swords", "Swords"], ["maces", "Maces"], ["bows", "Bows"], ["magic", "Magic"]])
+	_orders_dropdown("armour", "Armour", [["", "Any"], ["plain", "Plain clothes"], ["light", "Light"], ["medium", "Medium"], ["heavy", "Heavy"]])
+	var own := CheckButton.new()
+	own.text = "Gather own resources (never buy crafting materials)"
+	own.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	own.custom_minimum_size = Vector2(0, 56)
+	own.add_theme_font_size_override("font_size", 18)
+	own.button_pressed = bool(_orders.get("gather_own", false))
+	own.toggled.connect(func(on: bool) -> void:
+		_orders["gather_own"] = on
+		orders_changed.emit(_orders.duplicate(true)))
+	_orders_box.add_child(own)
+
+
+func _orders_section(title: String, hint: String) -> void:
+	var row := HBoxContainer.new()
+	var t := _label(title, 22)
+	t.modulate = Color("f0d68a")
+	row.add_child(t)
+	if hint != "":
+		var h := _label("  " + hint, 15)
+		h.modulate = Color(1, 1, 1, 0.5)
+		row.add_child(h)
+	_orders_box.add_child(row)
+
+
+## One-of buttons (pressing the chosen one again clears it). opts: [key, title, open, hint].
+func _orders_choice_row(field: String, opts: Array, can_clear: bool) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	for o: Array in opts:
+		var key: String = o[0]
+		var b := _button(String(o[1]), func() -> void:
+			_orders[field] = "" if can_clear and String(_orders.get(field, "")) == key else key
+			orders_changed.emit(_orders.duplicate(true)), 17, 56)
+		b.toggle_mode = true
+		b.button_pressed = String(_orders.get(field, "")) == key
+		b.disabled = not bool(o[2])
+		b.tooltip_text = String(o[3])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
+	_orders_box.add_child(grid)
+
+
+## Any-of buttons. opts: [key, title].
+func _orders_toggle_row(field: String, opts: Array) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 4 if opts.size() >= 4 else opts.size()
+	grid.add_theme_constant_override("h_separation", 6)
+	for o: Array in opts:
+		var key: String = o[0]
+		var b := _button(String(o[1]), func() -> void:
+			var d: Dictionary = (_orders.get(field, {}) as Dictionary).duplicate()
+			d[key] = not bool(d.get(key, false))
+			_orders[field] = d
+			orders_changed.emit(_orders.duplicate(true)), 16, 56)
+		b.toggle_mode = true
+		b.button_pressed = bool((_orders.get(field, {}) as Dictionary).get(key, false))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
+	_orders_box.add_child(grid)
+
+
+func _orders_dropdown(field: String, title: String, opts: Array) -> void:
+	var row := HBoxContainer.new()
+	var l := _label(title, 18)
+	l.custom_minimum_size = Vector2(110, 0)
+	row.add_child(l)
+	var ob := OptionButton.new()
+	ob.custom_minimum_size = Vector2(0, 52)
+	ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ob.add_theme_font_size_override("font_size", 18)
+	var sel := 0
+	for i in opts.size():
+		ob.add_item(String(opts[i][1]), i)
+		if String(opts[i][0]) == String(_orders.get(field, "")):
+			sel = i
+	ob.selected = sel
+	ob.item_selected.connect(func(i: int) -> void:
+		_orders[field] = String(opts[i][0])
+		orders_changed.emit(_orders.duplicate(true)))
+	row.add_child(ob)
+	_orders_box.add_child(row)
+
+
+func _button(text: String, on_press: Callable, font: int = 18, h: float = 56.0) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, h)
+	b.add_theme_font_size_override("font_size", font)
+	b.clip_text = true
+	b.pressed.connect(on_press)
+	return b
+
+
+var _orders_seen := ""
+
+
+## Rebuilds the Orders panel only when an option opens up or the orders change elsewhere.
+func refresh_orders(hero: Hero) -> void:
+	var key := str(Orders.available(hero)) + str(hero.orders.to_dict())
+	if key != _orders_seen:
+		_orders_seen = key
+		show_orders(hero)

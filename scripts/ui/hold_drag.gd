@@ -27,6 +27,7 @@ static func attach(t: Control, setting_key: String) -> HoldDrag:
 	d.key = setting_key
 	d._home = [t.anchor_left, t.anchor_top, t.anchor_right, t.anchor_bottom, t.offset_left, t.offset_top, t.offset_right, t.offset_bottom]
 	_all.append(d)
+	t.resized.connect(d._reclamp)  # once it knows its size (and if that changes), keep it in view
 	t.add_child(d)
 	return d
 
@@ -45,7 +46,12 @@ func _restore() -> void:
 
 ## The screen size (the game's 720 x 1280 when not in the tree, e.g. in tests).
 func _screen() -> Vector2:
-	return target.get_viewport().get_visible_rect().size if target != null and target.is_inside_tree() else Vector2(720, 1280)
+	if target != null and target.is_inside_tree():
+		var p := target.get_parent_control()
+		if p != null and p.size.y > 0.0:
+			return p.size  # the HUD's own area (inside the safe area): the tab panel sits at area_fraction of it
+		return target.get_viewport().get_visible_rect().size
+	return Vector2(720, 1280)
 
 
 ## Puts the element's centre at `center` (clamped on screen), freeing it from its anchors.
@@ -121,3 +127,14 @@ static func reset_all() -> void:
 		d.target.offset_top = h[5]
 		d.target.offset_right = h[6]
 		d.target.offset_bottom = h[7]
+
+
+## A moved element keeps itself inside the world view as its size settles or changes (a
+## restored position was checked before the element knew how tall it is).
+func _reclamp() -> void:
+	if target == null or not target.is_inside_tree() or _dragging:
+		return
+	if Settings.get_value("hud_" + key) is Vector2:
+		var room := _screen().y * area_fraction
+		if target.offset_top + target.size.y > room + 0.5 or target.offset_top < 0.0:
+			_place_center(Vector2(target.offset_left, target.offset_top) + target.size / 2.0)

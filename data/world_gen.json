@@ -10,9 +10,9 @@
 	"height": { "frequency": 0.018, "octaves": 4 },
 	"forest": { "frequency": 0.035, "octaves": 3 },
 	"detail": { "frequency": 0.12, "octaves": 2 },
-	"moisture": { "frequency": 0.006, "octaves": 3 },
+	"moisture": { "frequency": 0.0024, "octaves": 3 },
 	"rugged": { "frequency": 0.007, "octaves": 3 },
-	"rarity": { "frequency": 0.011, "octaves": 2 },
+	"rarity": { "frequency": 0.0042, "octaves": 2 },
 
 	"_biome_rules": "Mountain zones first (peaks at a massif core, hills on and around it). Then: deadwood if rarity > rare_threshold; swamp if moisture > swamp_moisture; forest if moisture > forest_moisture; else grassland.",
 	"rare_threshold": 0.42,

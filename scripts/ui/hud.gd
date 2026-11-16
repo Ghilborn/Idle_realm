@@ -15,6 +15,7 @@ signal return_to_boss_pressed
 signal boss_return_declined
 signal equip_requested(id: String)
 signal unequip_requested(slot: String)
+signal withdraw_requested(id: String)
 signal sell_toggled(id: String)
 signal exit_to_menu_pressed
 
@@ -747,28 +748,57 @@ func show_bag(hero: Hero) -> void:
 	bh.add_child(bt)
 	bh.add_child(_label("worth %d gold" % hero.bank.value(), 18))
 	_bag_box.add_child(bh)
-	if hero.bank.items.is_empty():
-		var e := _label("Nothing banked yet.", 18)
+	# Two sub-tabs: everyday items, and the unique items kept safe there.
+	var uniques := 0
+	for id: String in hero.bank.items:
+		if Gear.is_unique(id):
+			uniques += 1
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	for spec: Array in [["items", "Items"], ["uniques", "Uniques (%d)" % uniques]]:
+		var key: String = spec[0]
+		var b := _small_button(String(spec[1]), func() -> void:
+			_bank_tab = key
+			item_selected.emit())
+		b.toggle_mode = true
+		b.button_pressed = _bank_tab == key
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if key == "uniques":
+			b.add_theme_color_override("font_color", MagicItems.UNIQUE_COLOR)
+		tabs.add_child(b)
+	_bag_box.add_child(tabs)
+	var want_unique := _bank_tab == "uniques"
+	var shown := 0
+	for id: String in hero.bank.items:
+		if Gear.is_unique(id) == want_unique:
+			shown += 1
+	if shown == 0:
+		var e := _label("No unique items banked yet. Your hero brings every one it finds here." if want_unique else "Nothing banked yet.", 18)
 		e.modulate = Color(1, 1, 1, 0.5)
+		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_bag_box.add_child(e)
 	else:
-		_bag_box.add_child(_item_grid(hero.bank, {}, true))
+		_bag_box.add_child(_item_grid(hero.bank, {}, true, 2 if want_unique else 1))
 
 
 signal item_selected
 var _bag_selected := ""
 var _bag_selected_slot := ""
 var _bag_selected_bank := false
+var _bank_tab := "items"  # the bank box's sub-tab: "items" or "uniques"
 
 
 ## A grid of item pictures with counts (most valuable first). Tap to select.
-func _item_grid(inv: Inventory, sell_marks: Dictionary, in_bank: bool) -> GridContainer:
+## `which`: 0 everything, 1 all but unique items, 2 unique items only.
+func _item_grid(inv: Inventory, sell_marks: Dictionary, in_bank: bool, which: int = 0) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = 7
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	for row in inv.listing():
 		var id: String = row["id"]
+		if which != 0 and Gear.is_unique(id) != (which == 2):
+			continue
 		var cell := Button.new()
 		cell.custom_minimum_size = Vector2(88, 88)
 		cell.toggle_mode = false
@@ -862,6 +892,8 @@ func _add_item_details(hero: Hero) -> void:
 		buttons.add_child(_small_button("Take off", func() -> void: unequip_requested.emit(_bag_selected_slot)))
 	elif not worn and not _bag_selected_bank and not g.is_empty():
 		buttons.add_child(_small_button("Equip", func() -> void: equip_requested.emit(id)))
+	if _bag_selected_bank and Gear.is_unique(id):
+		buttons.add_child(_small_button("Take out", func() -> void: withdraw_requested.emit(id)))
 	if not worn and not _bag_selected_bank and (Gear.is_unique(id) or Gear.is_trinket(id)):
 		buttons.add_child(_small_button("Keep" if hero.sell_marks.has(id) else "Sell", func() -> void: sell_toggled.emit(id)))
 	if buttons.get_child_count() > 0:

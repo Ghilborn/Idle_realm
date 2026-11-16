@@ -114,6 +114,7 @@ func _initialize() -> void:
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
 	_run("walk-in houses, upper floors by the stairs, *resting*, finishing spells", _test_interiors_upstairs_finishers)
 	_run("retreats keep clear of monsters; corpse runs clear the way first", _test_retreat_and_corpse_guards)
+	_run("unique loadouts: the bank first for gear that suits the job", _test_unique_loadouts)
 
 	print("")
 	if _failures == 0:
@@ -2150,7 +2151,19 @@ func _test_magic_items() -> void:
 	hero.bag.add("cap:leather:hp=6;m=1")
 	_check(int(Economy.for_sale(hero).get("cap:leather:hp=6;m=1", 0)) == 1 or hero.equipment.get("head", "") == "cap:leather:hp=6;m=1", "a spare magic item is sold like any gear")
 	Economy.do_stop(hero, "bank")
-	_check(hero.bag.has(gloves) and not hero.bank.has(gloves), "unique items stay in the bag at the bank")
+	_check(hero.bank.has(gloves) and not hero.bag.has(gloves), "unique items are banked for safe keeping")
+	_check(hero.bag.has(sword), "(one marked to sell stays to be sold)")
+	# What the hero owns doesn't drop again: here every unique but one is owned.
+	var owned := {}
+	for n: Dictionary in MagicItems.named_list():
+		owned[String(n["id"])] = true
+	owned.erase("glacier_staff")
+	for i in 30:
+		_check(Gear.name_of(MagicItems.roll(rng, owned)) == "Glacier Staff", "only the unowned unique can drop")
+	owned["glacier_staff"] = true
+	_check(MagicItems.roll(rng, owned) == "", "owning them all, no unique drops")
+	_check(hero.owned_uniques().has("miners_gloves"), "a banked unique counts as owned")
+	_check(hero.withdraw(gloves) and hero.bag.has(gloves), "a banked unique can be taken out again")
 	var mining := hero.skills.value("mining")
 	_check(hero.player_equip(gloves), "couldn't equip gloves")
 	_check(is_equal_approx(hero.skills.value("mining"), mining + 5.0), "gloves add 5% Mining")
@@ -4209,4 +4222,34 @@ func _test_retreat_and_corpse_guards() -> void:
 	_check(guard != null, "a monster by the corpse is noticed")
 	var p: Dictionary = hero.brain._must_do({})
 	_check(int(p.get("act", -1)) == Brain.Act.FIGHT, "and fought before the corpse is recovered")
+	world.free()
+
+
+func _test_unique_loadouts() -> void:
+	var cw := _combat_world(1616, Vector2i(150, 150), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.equipment["weapon"] = "longsword:iron_ore"
+	var rod := "relic_rod:trinket:luck=20;skill.fishing=15;u=anglers_rod"
+	var ring := "ring:silver_ore:dex=8;u=cats_eye_ring"
+	var boots := "boots:leather:move=15;u=boots_of_speed"
+	for id in [rod, ring, boots]:
+		hero.bank.add(id)
+	# Setting out to fish: the bank first, for the Angler's Rod.
+	hero.loadout_focus = "combat"
+	var fish := {"act": Brain.Act.FISH, "dest": hero.cell + Vector2i(30, 0), "node": hero.cell + Vector2i(30, 0), "score": 1.0, "label": "Fishing"}
+	_check(Loadout.wants_trip(hero, fish) == "fishing", "a fishing trip wants the fishing uniques")
+	var put := Loadout.apply(hero, "fishing")
+	_check(hero.equipment.get("trinket", "") == rod and hero.has_tool("fishing"), "the Angler's Rod goes on, and serves as the rod: %s" % [put])
+	_check(hero.bank.has(ring), "the fighting ring stays banked while fishing")
+	# Back to fighting: the ring comes out, the rod goes back.
+	hero.last_loadout_trip = -1.0e9
+	var fight := {"act": Brain.Act.FIGHT, "dest": hero.cell, "node": hero.cell}
+	_check(Loadout.wants_trip(hero, fight) == "combat", "wanting a fight again sends the hero for the fighting gear")
+	Loadout.apply(hero, "combat")
+	_check(hero.equipment.get("ring", "") == ring or hero.equipment.get("ring2", "") == ring, "fighting: the ring goes on")
+	_check(hero.bank.has(rod) and hero.equipment.get("trinket", "") != rod, "and the rod goes back in the bank")
+	# Not every few minutes.
+	hero.last_loadout_trip = hero.clock
+	_check(Loadout.wants_trip(hero, fish) == "", "not another bank trip so soon")
 	world.free()

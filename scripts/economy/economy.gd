@@ -233,7 +233,7 @@ static func do_stop(hero: Hero, building: String) -> String:
 		var bandages := hero.bag.remove("bandage", 9999)
 		var keep := {}
 		for id: String in hero.bag.items:
-			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Gear.is_unique(id) or Gear.is_torch(id) or Gear.is_spellbook(id) or Gear.is_quiver(id) or Inventory.category(id) == "quest":
+			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or (Gear.is_unique(id) and hero.sell_marks.has(id)) or Gear.is_torch(id) or Gear.is_spellbook(id) or Gear.is_quiver(id) or Inventory.category(id) == "quest":
 				keep[id] = true
 		var moved := 0
 		for id: String in hero.bag.items.keys():

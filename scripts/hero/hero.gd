@@ -355,6 +355,23 @@ func _decide() -> void:
 
 
 func _start(p: Dictionary) -> void:
+	# Off to do something new, and the bank holds uniques that would help with it? The bank first.
+	var trip := Loadout.wants_trip(self, p) if not is_ghost and not in_dungeon() and _world != null else ""
+	if trip != "":
+		var run := brain.town_run_plan(["fetching gear for " + {"combat": "a fight", "mining": "mining", "lumberjacking": "woodcutting", "fishing": "fishing", "craft": "crafting", "explore": "the road"}.get(trip, trip)])
+		if not run.is_empty():
+			var bank_only: Array[String] = ["bank"]
+			run["stops"] = bank_only
+			var bk: Dictionary = _world.generator.town.building_named("bank")
+			var spot: Vector2i = bk.get("inside", bk.get("door_front", cell))
+			run["dest"] = spot
+			run["node"] = spot
+			run["loadout"] = trip
+			run["label"] = "Fetching gear from the bank"
+			last_loadout_trip = clock
+			p = run
+	elif Loadout.focus_of(p) != "" and loadout_focus == "":
+		loadout_focus = Loadout.focus_of(p)
 	plan = p
 	_drop_line()
 	_casting.clear()
@@ -1575,6 +1592,10 @@ func _finish_stop() -> void:
 		_craft_at(here)
 	Economy.do_stop(self, here)
 	notes.append_array(Ledger.describe(ledger))
+	if here == "bank" and String(plan.get("loadout", "")) != "":
+		var put_on := Loadout.apply(self, String(plan["loadout"]))
+		if not put_on.is_empty():
+			notes.append("put on %s for %s" % [", ".join(put_on), {"combat": "the fighting", "mining": "the mining", "lumberjacking": "the woodcutting", "fishing": "the fishing", "craft": "the workshop", "explore": "the road"}.get(String(plan["loadout"]), "what comes next")])
 	if here in Crafting.STATIONS:
 		notes.append_array(Housing.do_workshop(self, here))
 	if here == "bank":
@@ -1803,7 +1824,9 @@ func toggle_sell(id: String) -> void:
 func roll_magic_loot(chance: float, source: String) -> String:
 	if _rng.randf() >= chance:
 		return ""
-	var item := MagicItems.roll(_rng)
+	var item := MagicItems.roll(_rng, owned_uniques())
+	if item == "":
+		return ""
 	bag.add(item)
 	stats["magic_found"] = int(stats.get("magic_found", 0)) + 1
 	FoundFlourish.spawn(self, Vector2.ZERO, item, Color("c58cff"), "Magic item!")
@@ -3090,7 +3113,7 @@ func roll_drops(source: String, from: String, boss: bool = false, rarity: int = 
 	var out: Array[String] = []
 	var luck := mod("luck")
 	if _rng.randf() < MagicItems.chance("unique", source, boss, rarity, luck):
-		out.append(MagicItems.roll(_rng))
+		out.append(MagicItems.roll(_rng, owned_uniques()))  # never one already owned
 	if _rng.randf() < MagicItems.chance("magic", source, boss, rarity, luck):
 		out.append(MagicItems.roll_magic(_rng))
 	for item in out:
@@ -3104,3 +3127,32 @@ func roll_drops(source: String, from: String, boss: bool = false, rarity: int = 
 		FoundFlourish.spawn(self, Vector2.ZERO, item, MagicItems.UNIQUE_COLOR if unique else MagicItems.MAGIC_COLOR, "Unique item!" if unique else "Magic item!")
 		say("magic_find", {"item": Gear.name_of(item), "bonus": MagicItems.describe(Gear.props(item)), "source": from})
 	return out
+
+
+## The unique items the hero owns anywhere (worn, in the bag, banked, stored at home): they
+## won't drop again.
+func owned_uniques() -> Dictionary:
+	var out := {}
+	var lists: Array = [equipment.values(), bag.items.keys(), bank.items.keys()]
+	if house != null:
+		lists.append(house.storage.items.keys())
+	for list: Array in lists:
+		for id in list:
+			var p := Gear.props(String(id))
+			if p.has(MagicItems.NAME_KEY):
+				out[String(p[MagicItems.NAME_KEY])] = true
+	return out
+
+
+## The player asked for a banked unique item: it's sent for, into the bag (to wear, say).
+func withdraw(id: String) -> bool:
+	if not bank.has(id):
+		return false
+	bank.remove(id, 1)
+	bag.add(id)
+	_stats_updated()
+	return true
+
+
+var loadout_focus := ""  # what the worn uniques were picked for (see Loadout)
+var last_loadout_trip := -1.0e9

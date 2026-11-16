@@ -139,6 +139,9 @@ func _ready() -> void:
 	hud.equip_requested.connect(func(id: String) -> void:
 		if hero.player_equip(id):
 			_refresh_panels())
+	hud.withdraw_requested.connect(func(id: String) -> void:
+		if hero.withdraw(id):
+			_refresh_panels())
 	hud.unequip_requested.connect(func(slot: String) -> void:
 		if hero.player_unequip(slot):
 			_refresh_panels())

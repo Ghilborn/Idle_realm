@@ -65,9 +65,11 @@ static func drop_chance(_monster_hp: float, is_boss: bool) -> float:
 
 # --- Unique items ------------------------------------------------------------------------------
 
-## Rolls a random unique item (by weight) with its effects. Returns its gear id.
-static func roll(rng: RandomNumberGenerator) -> String:
-	var list := named_list()
+## Rolls a random unique item (by weight) with its effects. Returns its gear id ("" when the
+## hero already owns every one). `owned`: unique ids the hero has (worn, carried, banked or
+## stored at home), which don't drop again.
+static func roll(rng: RandomNumberGenerator, owned: Dictionary = {}) -> String:
+	var list := named_list().filter(func(n: Dictionary) -> bool: return not owned.has(String(n["id"])))
 	if list.is_empty():
 		return ""
 	var total := 0.0

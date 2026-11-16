@@ -868,6 +868,8 @@ func _add_housing(out: Array[Dictionary]) -> void:
 	pull += 0.04 * clampf(since / 900.0, 0.0, 1.0)  # checking on the place now and then
 	var spot := h.door_front()
 	var score := pull * pow(p.bias("home"), _k()) - _travel(_distance(spot))
+	if score <= 0.0 and reasons.is_empty():
+		return  # nothing worth going home for: don't shuttle there when there is nothing else to do
 	out.append(_plan(Act.HOME, spot, spot, score, "Going home", _why(["bias.home", "bias.rest"], reasons), _home_seconds(), "stance"))
 
 

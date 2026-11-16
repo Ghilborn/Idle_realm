@@ -1,0 +1,42 @@
+class_name Speech
+extends Node2D
+## Words spoken aloud above a character's head (a spell's incantation), shown for as long as
+## the speaking takes, then fading.
+##   Speech.say(hero, "Vas Flam", Color(...), 1.6)
+
+static func say(who: Node2D, words: String, col: Color, seconds: float) -> void:
+	if who == null or not who.is_inside_tree() or FloatingText.muted or not ItemPopup.enabled:
+		return
+	var s := Speech.new()
+	s._words = words
+	s._col = col
+	s._life = maxf(0.8, seconds + 0.5)
+	s.position = Vector2(0, -HeroSprites.ANCHOR.y - 6.0)
+	s.z_index = 60
+	who.add_child(s)
+
+
+var _words := ""
+var _col := Color.WHITE
+var _life := 1.5
+var _t := 0.0
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _t >= _life:
+		queue_free()
+		return
+	queue_redraw()
+
+
+func _draw() -> void:
+	var fade := clampf((_life - _t) / 0.4, 0.0, 1.0)
+	var font := ThemeDB.fallback_font
+	var size := 18
+	var shown := mini(_words.length(), int(ceil(_words.length() * clampf(_t / maxf(0.2, _life - 0.5), 0.0, 1.0))))  # the words come out as they're spoken
+	var text := _words.substr(0, shown)
+	var w := font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var at := Vector2(-w / 2.0, 0)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0, 0, 0, 0.85 * fade))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(_col.r, _col.g, _col.b, fade))

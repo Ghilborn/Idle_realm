@@ -34,9 +34,10 @@
 		{ "id": "healing", "name": "Healing", "group": "Combat", "active_from": 5, "text": "Bandages heal more and can cure poison." },
 		{ "id": "anatomy", "name": "Anatomy", "group": "Combat", "active_from": 5, "text": "Understand bodies: better healing and critical hits." },
 
+		{ "id": "magery", "name": "Magery", "group": "Magic", "active_from": 9, "text": "Cast fireballs, lightning and more. Higher Magery unlocks stronger spells, cuts their mana cost and lets you teleport more often." },
 		{ "id": "sorcery", "name": "Sorcery", "group": "Magic", "active_from": 99, "text": "Cast spells of fire, frost and wards." },
-		{ "id": "arcane_lore", "name": "Arcane Lore", "group": "Magic", "active_from": 99, "text": "Spells hit harder; recognise magic items." },
-		{ "id": "meditation", "name": "Meditation", "group": "Magic", "active_from": 99, "text": "Recover mana faster." },
+		{ "id": "arcane_lore", "name": "Arcane Lore", "group": "Magic", "active_from": 9, "text": "Cast spells faster, and recognise magic items." },
+		{ "id": "meditation", "name": "Meditation", "group": "Magic", "active_from": 9, "text": "Recover mana faster." },
 		{ "id": "spell_resistance", "name": "Spell Resistance", "group": "Magic", "active_from": 99, "text": "Shrug off hostile magic." },
 		{ "id": "devotion", "name": "Devotion", "group": "Magic", "active_from": 6, "text": "Stronger, longer shrine blessings; prayers that heal." },
 

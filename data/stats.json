@@ -38,6 +38,7 @@
 		"begging": { "dex": 0.5, "int": 0.5 },
 		"devotion": { "int": 1.0 },
 		"meditation": { "int": 1.0 },
+		"magery": { "int": 0.8, "dex": 0.2 },
 		"arcane_lore": { "int": 1.0 },
 		"sorcery": { "int": 0.8, "str": 0.2 },
 		"spell_resistance": { "int": 0.6, "str": 0.4 }

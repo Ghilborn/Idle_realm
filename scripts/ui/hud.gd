@@ -969,7 +969,10 @@ func _on_slider_changed(value: float, key: String) -> void:
 		direction_priority_changed.emit(key.substr(4), value)
 	else:
 		priority_changed.emit(key, value)
-
+		# A share slider (Fishing, Scribing...) does nothing while its parent (Gather, Craft) is at 0: switch the parent on.
+		var parent := "gather" if key in ["mining", "lumberjacking", "fishing"] else ("craft" if key in ["smithing", "woodworking", "tailoring", "scribing"] else "")
+		if parent != "" and value > 0.0 and _sliders.has(parent) and (_sliders[parent] as HSlider).value <= 0.0:
+			(_sliders[parent] as HSlider).value = 50.0
 
 func _update_dir_summary() -> void:
 	if _dir_summary == null:
@@ -1319,6 +1322,26 @@ func show_status(hero: Hero) -> void:
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.modulate = Color(1, 1, 1, 0.6)
 	_status_box.add_child(info)
+	# Magic: the spells known (and when the rest unlock), teleports left today, bookmarks.
+	var magery := hero.skills.value("magery")
+	var lines: Array[String] = []
+	for s: Dictionary in Spells.defs():
+		var id := String(s["id"])
+		if Spells.is_unlocked(id, magery):
+			lines.append("%s: %d mana, %d-%d damage" % [s["name"], ceili(Spells.mana_cost(id, magery)), roundi(Spells.damage_range(id, magery, float(hero.stat("int")))[0]), roundi(Spells.damage_range(id, magery, float(hero.stat("int")))[1])])
+		else:
+			lines.append("%s: at %d%% Magery" % [s["name"], int(s["magery"])])
+	if Spells.can_teleport_at(magery):
+		lines.append("Teleport: %d of %d left today" % [hero.teleports_left(), Spells.teleports_per_day(magery)])
+		for b: Dictionary in hero.bookmarks:
+			lines.append("  Bookmark: %s" % b["name"])
+	else:
+		lines.append("Teleport: at %d%% Magery" % int(Spells.teleport_def()["magery"]))
+	_status_box.add_child(_label("Magic", 22))
+	var magic := _label("\n".join(lines), 16)
+	magic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	magic.modulate = Color(1, 1, 1, 0.75)
+	_status_box.add_child(magic)
 	_status_box.add_child(HSeparator.new())
 
 

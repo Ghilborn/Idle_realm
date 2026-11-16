@@ -30,6 +30,7 @@ var _attack_left := 0.0
 var _repath_left := 0.0
 var _dead_left := 0.0
 var _flash := 0.0
+var _stun_left := 0.0  # seconds it can't move or fight (smashing attacks)
 
 
 func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, target: Hero, rng_seed: int, depth: int = 1) -> void:
@@ -53,6 +54,18 @@ func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, targe
 	_sprite.modulate = Color(float(tint[0]), float(tint[1]), float(tint[2]))
 	name = "Monster_%s_%d_%d" % [kind, home.x, home.y]
 	rest(_rng.randf_range(0.0, 4.0))
+
+
+## Stuns it for `seconds` (a longer stun replaces a shorter one).
+func stun(seconds: float) -> void:
+	if mode == Mode.DEAD or seconds <= _stun_left:
+		return
+	_stun_left = seconds
+	MoveFx.stun_stars(_world, position, seconds)
+
+
+func is_stunned() -> bool:
+	return _stun_left > 0.0
 
 
 ## This monster as a Combat fighter Dictionary (current health).
@@ -80,6 +93,9 @@ func step(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
 		queue_redraw()
+	if _stun_left > 0.0:
+		_stun_left -= delta
+		return  # stunned: frozen in place
 	_think(delta)
 	super.step(delta)
 

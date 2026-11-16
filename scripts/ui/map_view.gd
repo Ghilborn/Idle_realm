@@ -295,6 +295,9 @@ func select_cell(cell: Vector2i) -> void:
 
 
 func _select_at(p: Vector2) -> void:
+	if not _info.is_empty() and _can_bookmark() and _bookmark_rect().has_point(p):
+		_toggle_bookmark()
+		return
 	var cell := _to_cell(p)
 	if cell == _selected:
 		_selected = Vector2i(99999, 99999)  # tapping the same spot again closes the card
@@ -388,6 +391,14 @@ func _draw_selection() -> void:
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(8)
 	draw_style_box(sb, box)
+	if _can_bookmark():
+		var pill := _bookmark_rect()
+		var on := _bookmark_index() >= 0
+		var pb := StyleBoxFlat.new()
+		pb.bg_color = Color("3a5a8c") if not on else Color("7a5a1c")
+		pb.set_corner_radius_all(15)
+		draw_style_box(pb, pill)
+		draw_string(font, pill.position + Vector2(10, 24), "Bookmarked" if on else "Bookmark", HORIZONTAL_ALIGNMENT_LEFT, pill.size.x - 14, 18, Color.WHITE)
 	for i in _info.size():
 		var big := i == 0
 		draw_string(font, box.position + Vector2(14, 28 + 30.0 * i), _info[i], HORIZONTAL_ALIGNMENT_LEFT, w - 24,
@@ -432,3 +443,34 @@ func _quest_marker(cell: Vector2i, label: String, col: Color, priority: bool, fo
 		var at := p + Vector2(-lw / 2.0, 22)
 		draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.85))
 		draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col.lightened(0.2))
+
+
+# --- Bookmarks (for teleporting) ------------------------------------------------------------
+
+func _can_bookmark() -> bool:
+	return _selected.x != 99999 and hero != null and Spells.can_teleport_at(hero.skills.value("magery"))
+
+
+func _bookmark_rect() -> Rect2:
+	var w := minf(size.x - 290.0, 380.0)
+	var h := 22.0 + 30.0 * _info.size()
+	return Rect2(Vector2(10 + w - 150.0, size.y - h - 12 + 6.0), Vector2(140.0, 30.0))
+
+
+func _bookmark_index() -> int:
+	var spot := hero.nearest_walkable(_selected, 4)
+	for i in hero.bookmarks.size():
+		var c: Array = hero.bookmarks[i]["cell"]
+		if Vector2i(int(c[0]), int(c[1])) == spot:
+			return i
+	return -1
+
+
+func _toggle_bookmark() -> void:
+	var i := _bookmark_index()
+	if i >= 0:
+		hero.bookmarks.remove_at(i)
+	else:
+		var spot := hero.nearest_walkable(_selected, 4)
+		hero.add_bookmark("%s (%d, %d)" % [_info[0], spot.x, spot.y], spot)
+	queue_redraw()

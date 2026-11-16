@@ -170,6 +170,9 @@ func _ready() -> void:
 			hero.bag.remove("bandage", 3)
 			hero.gold += 25
 			hero.bag.add("tuna"))
+	elif _user_arg("demo") == "spell":
+		# Casts a spell (--spell=fireball) or a special attack (--special=whirlwind) at goblins, for screenshots.
+		get_tree().create_timer(0.6).timeout.connect(_demo_spell)
 	elif _user_arg("demo") == "fishing":
 		# A fishing rod and nothing but fishing to do (for screenshots).
 		hero.bag.add("fishing_rod")
@@ -704,3 +707,37 @@ func _on_zoom_step(direction: int) -> void:
 	if not _has_dev_args():  # (developer runs are throwaway and leave your settings alone)
 		Settings.set_value("zoom_level", z)
 	hud.set_zoom_limits(z < _zoom_in_limit - 0.01, z > _zoom_out_limit + 0.01)
+
+
+## Screenshot demo: goblins near the hero, and a spell or special attack cast at them over and over.
+func _demo_spell() -> void:
+	hero.skills.values["magery"] = 100.0
+	for sid: String in ["swordsmanship", "mace_fighting", "archery", "unarmed"]:
+		hero.skills.values[sid] = 100.0
+	var goblins: Array[Monster] = []
+	for off: Vector2i in [Vector2i(3, 0), Vector2i(3, 2), Vector2i(4, -1)]:
+		var m := Monster.new()
+		world.add_child(m)
+		m.setup(world, "goblin", hero.nearest_walkable(hero.cell + off, 6), hero, randi())
+		m.max_hp = 5000.0
+		m.hp = 5000.0
+		spawner.adopt(m, "demo_%d_%d" % [off.x, off.y])
+		goblins.append(m)
+	world.reveal(hero.cell, 8)
+	var spell := _user_arg("spell")
+	var special := _user_arg("special")
+	var timer := Timer.new()
+	timer.wait_time = 2.8
+	timer.timeout.connect(func() -> void:
+		hero._mana = hero.max_mana()
+		hero.fatigue = 0.0
+		hero._special_cd = 0.0
+		if spell != "":
+			hero._begin_cast(spell, goblins[0])
+			get_tree().create_timer(Spells.cast_seconds(spell, hero.skills.value("arcane_lore"))).timeout.connect(func() -> void:
+				hero._casting.clear()
+				hero._cast(spell, goblins[0]))
+		elif special != "":
+			hero._do_special(Specials.move(special), goblins[0]))
+	add_child(timer)
+	timer.start()

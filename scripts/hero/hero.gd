@@ -312,6 +312,8 @@ func step(delta: float) -> void:
 				if not alt.is_empty():
 					_start(alt)
 	_regen(delta)
+	_regen_mana(delta)
+	_tick_pending(delta)
 	_check_corpse_decay()
 	if _dirty and state != State.WORKING and brain != null:
 		_dirty = false
@@ -345,6 +347,7 @@ func _decide() -> void:
 func _start(p: Dictionary) -> void:
 	plan = p
 	_drop_line()
+	_casting.clear()
 	_reeval_left = REEVAL_SECONDS
 	var act: int = plan["act"]
 	if act == Brain.Act.EXPLORE or act == Brain.Act.SEARCH_ORE or act == Brain.Act.SEARCH_TREES:
@@ -354,6 +357,9 @@ func _start(p: Dictionary) -> void:
 	if act == Brain.Act.BANK and bag.is_full() and not _bag_full_logged:
 		_bag_full_logged = true
 		say("bag_full", {"weight": int(bag.weight())})
+	if not (act in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.REST]) \
+			and Vector2(plan["dest"] - cell).length() > float(Spells.teleport_def()["min_saving_tiles"]):
+		_try_teleport_for(plan["dest"])  # a long way: teleport if there are teleports left today
 	_trip_length = Vector2(plan["dest"] - cell).length()
 	plan_changed.emit(plan)
 	if cell == plan["dest"]:
@@ -962,16 +968,34 @@ func dodged(attacker: Monster) -> void:
 func _fight_tick(delta: float) -> void:
 	var target: Monster = plan.get("target")
 	if target == null or not is_instance_valid(target) or not target.is_alive():
+		_casting.clear()
 		_work_left = 0.0
 		return
-	if Monster._chebyshev(cell, target.cell) > 1:
+	if not _casting.is_empty():
+		if _casting["target"] != target:
+			_casting.clear()
+		else:
+			work(1.0e9, "swing", target.cell)
+			_casting["left"] = float(_casting["left"]) - delta
+			if float(_casting["left"]) <= 0.0:
+				var done_id := String(_casting["id"])
+				_casting.clear()
+				_attack_left = 0.3
+				_cast(done_id, target)
+			return
+	var dist := Monster._chebyshev(cell, target.cell)
+	var spell := _spell_for(target) if dist <= int(Spells.data()["range"]) else ""
+	if spell == "" and dist > _weapon_range():
 		_chase(target)
 		return
 	work(1.0e9, "swing", target.cell)  # keep facing the target
 	_attack_left -= delta
 	if _attack_left <= 0.0:
-		_attack_left = _weapon_seconds()
-		_strike(target)
+		if spell != "":
+			_begin_cast(spell, target)
+		else:
+			_attack_left = _weapon_seconds()
+			_strike(target)
 
 
 func _chase(target: Monster) -> void:
@@ -997,8 +1021,15 @@ func _strike(target: Monster) -> void:
 	var foe := target.fighter()
 	var skill_id := String(weapon_def().get("skill", "unarmed"))
 	var seconds := _weapon_seconds()
+	var special := _special_for(target)
+	if not special.is_empty():
+		_do_special(special, target)
+		_stats_updated()
+		return
 	skills.use(skill_id, seconds, _rng)
 	skills.use("tactics", seconds, _rng)
+	if _weapon_range() > 1:  # an arrow flies to the target
+		MoveFx.spawn(_world, "arrows", position, [target.position], Color("e8e0c0"), 1)
 	if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), float(foe["defense"])):
 		var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng)
 		var dmg := Combat.mitigate(raw, float(foe["defense"]), float(foe["armor"]))
@@ -1651,7 +1682,256 @@ func max_mana() -> float:
 
 
 func mana() -> float:
-	return max_mana()  # nothing spends mana until magic arrives
+	if _mana < 0.0:
+		_mana = max_mana()
+	return minf(_mana, max_mana())
+
+
+# --- Magic: mana, spells, special attacks, teleporting -------------------------------------------
+
+var _mana := -1.0  # current mana (-1: full, set on first use)
+var tp_day := -1  # game day of the teleports used so far
+var tp_used := 0
+var bookmarks: Array = []  # [{name, cell: [x, y]}]: places the hero can teleport to
+var _special_cd := 0.0
+var _casting: Dictionary = {}  # a spell being spoken: {id, target, left}
+var _meditate_acc := 0.0
+var _pending: Array = []  # spells and special attacks in flight: {t, hits: [{m, dmg, stun}]}
+
+
+## Mana comes back by a share of the maximum every second, faster with Meditation, which
+## has a chance to rise every second it does.
+func _regen_mana(delta: float) -> void:
+	var mx := max_mana()
+	if _mana < 0.0:
+		_mana = mx
+	if _mana >= mx or is_ghost:
+		return
+	var sd := Spells.data()
+	var rate := mx * float(sd["mana_regen_per_second"]) * (1.0 + float(sd["meditation_bonus"]) * skills.value("meditation") / 100.0)
+	_mana = minf(mx, _mana + rate * delta)
+	_meditate_acc += delta
+	if _meditate_acc >= 1.0:
+		skills.use("meditation", _meditate_acc, _rng)
+		_meditate_acc = 0.0
+
+
+func _tick_pending(delta: float) -> void:
+	if _special_cd > 0.0:
+		_special_cd -= delta
+	var i := 0
+	while i < _pending.size():
+		var p: Dictionary = _pending[i]
+		p["t"] = float(p["t"]) - delta
+		if float(p["t"]) > 0.0:
+			i += 1
+			continue
+		_pending.remove_at(i)
+		for h: Dictionary in p["hits"]:
+			var m: Monster = h["m"]
+			if not is_instance_valid(m) or not m.is_alive():
+				continue
+			if int(h["dmg"]) > 0:
+				m.take_hit(self, int(h["dmg"]))
+			if m.is_alive() and float(h.get("stun", 0.0)) > 0.0:
+				m.stun(float(h["stun"]))
+			if not m.is_alive():
+				_on_kill(m)
+	if not _pending.is_empty():
+		_stats_updated()
+
+
+func _foes_near(c: Vector2i, radius: float) -> Array[Monster]:
+	if spawner == null:
+		return []
+	return spawner.monsters_near(c, radius)
+
+
+## The spell to cast at `target` now ("" for none): the strongest it has the Magery and mana
+## for that won't overkill, and only if it beats the weapon.
+func _spell_for(target: Monster) -> String:
+	var magery := skills.value("magery")
+	var intel := float(stat("int"))
+	var extra := _foes_near(target.cell, 4.0).size() - 1
+	var id := Spells.choose(magery, intel, mana(), target.hp, maxi(0, extra))
+	if id == "":
+		return ""
+	var wd: Array = weapon_def().get("damage", [1, 4])
+	var weapon_avg := (float(wd[0]) + float(wd[1])) / 2.0
+	var total := Spells.average_damage(id, magery, intel) * float(mini(Spells.targets(id), 1 + maxi(0, extra)))
+	return id if total >= weapon_avg * 0.8 else ""
+
+
+## Starts a cast: the words are spoken aloud (the cast takes longer for low Arcane Lore) and the spell goes off when they are done.
+func _begin_cast(id: String, target: Monster) -> void:
+	var s := Spells.spell(id)
+	_mana = mana() - Spells.mana_cost(id, skills.value("magery"))
+	var secs := Spells.cast_seconds(id, skills.value("arcane_lore"))
+	_casting = {"id": id, "target": target, "left": secs}
+	skills.use("arcane_lore", secs, _rng)
+	Speech.say(self, String(s["words"]), Color(String(s["color"])).lightened(0.45), secs)
+
+
+func _cast(id: String, target: Monster) -> void:
+	var s := Spells.spell(id)
+	stats["spells_cast"] = int(stats.get("spells_cast", 0)) + 1
+	var magery := skills.value("magery")
+	skills.use("magery", Spells.cast_seconds(id, skills.value("arcane_lore")), _rng)
+	var victims: Array[Monster] = [target]
+	var want := Spells.targets(id)
+	var from := target
+	while victims.size() < want:  # chain lightning leaps to the nearest foe not yet hit
+		var nxt: Monster = null
+		var nd := 4.5
+		for m in _foes_near(from.cell, 4.5):
+			if m in victims:
+				continue
+			var d := Vector2(m.cell - from.cell).length()
+			if d < nd:
+				nd = d
+				nxt = m
+		if nxt == null:
+			break
+		victims.append(nxt)
+		from = nxt
+	var r := Spells.damage_range(id, magery, float(stat("int")))
+	var hits: Array = []
+	var spots: Array = []
+	for m in victims:
+		hits.append({"m": m, "dmg": roundi(_rng.randf_range(float(r[0]), float(r[1])))})
+		spots.append(m.position)
+	var kind := String(s["fx"])
+	SpellFx.spawn(_world, kind, position, spots, Color(String(s["color"])))
+	var delay: float = {"bolt": 0.45, "strike": 0.25, "pillar": 0.3, "chain": 0.2}.get(kind, 0.2)
+	_pending.append({"t": delay, "hits": hits})
+	FloatingText.spawn(_world, position, String(s["name"]), Color(String(s["color"])).lightened(0.3))
+	_stats_updated()
+
+
+## The special attack to use against `target`, or {}.
+func _special_for(target: Monster) -> Dictionary:
+	if _special_cd > 0.0:
+		return {}
+	var skill_id := String(weapon_def().get("skill", "unarmed"))
+	var near1 := _foes_near(target.cell, 1.5).size()
+	var near2 := _foes_near(target.cell, 2.5).size()
+	var me := fighter()
+	var dmg: Array = me["damage"]
+	var normal := (float(dmg[0]) + float(dmg[1])) / 2.0
+	return Specials.choose(skill_id, skills.value(skill_id), 1.0 - fatigue, {1: maxi(1, near1), 2: maxi(1, near2)}, target.hp, normal)
+
+
+func _do_special(m: Dictionary, target: Monster) -> void:
+	var skill_id := String(weapon_def().get("skill", "unarmed"))
+	fatigue = minf(1.0, fatigue + float(m["stamina"]))
+	_special_cd = float(Specials.data()["cooldown_seconds"])
+	var seconds := _weapon_seconds()
+	skills.use(skill_id, seconds * 2.0, _rng)
+	skills.use("tactics", seconds, _rng)
+	var radius := float(int(m.get("aoe", 0))) + 0.5
+	var centre := target.cell if String(m["fx"]) == "rain" else cell
+	var victims: Array[Monster] = [target]
+	if radius > 0.5:
+		for f in _foes_near(centre, radius + (1.0 if centre == cell else 0.0)):
+			if f != target:
+				victims.append(f)
+	var me := fighter()
+	var hits: Array = []
+	var spots: Array = []
+	for v in victims:
+		var foe := v.fighter()
+		var total := 0
+		for _b in int(m.get("hits", 1)):
+			if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), float(foe["defense"])):
+				var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng) * float(m["mult"])
+				total += Combat.mitigate(raw, float(foe["defense"]), float(foe["armor"]) * (1.0 - float(m.get("pierce", 0.0))))
+		hits.append({"m": v, "dmg": total, "stun": float(m.get("stun", 0.0))})
+		spots.append(v.position)
+	MoveFx.spawn(_world, String(m["fx"]), position, spots, Color(String(m["color"])), int(m.get("hits", 1)))
+	FloatingText.spawn(_world, position, String(m["name"]), Color(String(m["color"])).lightened(0.2))
+	_pending.append({"t": 0.3 if String(m["fx"]) in ["arrows", "rain", "flurry", "dragon"] else 0.15, "hits": hits})
+
+
+func _weapon_range() -> int:
+	return maxi(1, int(weapon_def().get("range", 1)))
+
+
+# --- Teleporting ---
+
+func teleports_left() -> int:
+	var day := floori(clock / float(Spells.data()["day_seconds"]))
+	if day != tp_day:
+		tp_day = day
+		tp_used = 0
+	return maxi(0, Spells.teleports_per_day(skills.value("magery")) - tp_used)
+
+
+func can_teleport() -> bool:
+	var m := skills.value("magery")
+	return not is_ghost and not in_dungeon() and Spells.can_teleport_at(m) and teleports_left() > 0 and mana() >= Spells.teleport_mana(m)
+
+
+## Where the hero can teleport to: the town, plus bookmarks.
+func teleport_marks() -> Array:
+	var marks: Array = []
+	var town := _world.generator.town
+	if town != null:
+		marks.append({"name": "town", "cell": town.spawn_cell})
+	for b: Dictionary in bookmarks:
+		marks.append({"name": String(b["name"]), "cell": Vector2i(int(b["cell"][0]), int(b["cell"][1]))})
+	return marks
+
+
+func add_bookmark(bname: String, at: Vector2i) -> void:
+	for b: Dictionary in bookmarks:
+		if String(b["name"]) == bname:
+			b["cell"] = [at.x, at.y]
+			return
+	bookmarks.append({"name": bname, "cell": [at.x, at.y]})
+	while bookmarks.size() > int(Spells.teleport_def()["max_bookmarks"]):
+		bookmarks.remove_at(0)
+
+
+func remove_bookmark(bname: String) -> void:
+	for i in bookmarks.size():
+		if String(bookmarks[i]["name"]) == bname:
+			bookmarks.remove_at(i)
+			return
+
+
+## A long trip ahead? Teleport to the town or bookmark nearest the destination, if it
+## saves enough walking and there are teleports and mana left today.
+func _try_teleport_for(dest: Vector2i) -> bool:
+	if not can_teleport() or Dungeons.is_dungeon(dest):
+		return false
+	var walk := Vector2(dest - cell).length()
+	var best: Dictionary = {}
+	var best_d := walk
+	for mk: Dictionary in teleport_marks():
+		var d := Vector2(dest - (mk["cell"] as Vector2i)).length()
+		if d < best_d:
+			best_d = d
+			best = mk
+	if best.is_empty() or walk - best_d < float(Spells.teleport_def()["min_saving_tiles"]) or not _world.is_walkable(best["cell"]):
+		return false
+	teleport_to_mark(best)
+	return true
+
+
+func teleport_to_mark(mk: Dictionary) -> void:
+	var magery := skills.value("magery")
+	var town := _world.generator.town
+	if town == null or not town.contains(cell):
+		add_bookmark("Last spot", cell)  # to come back to
+	_mana = mana() - Spells.teleport_mana(magery)
+	tp_used += 1
+	skills.use("magery", float(Spells.teleport_def()["cast_seconds"]), _rng)
+	Speech.say(self, String(Spells.teleport_def()["words"]), Color("bfe3ff"), 1.0)
+	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
+	teleport(mk["cell"])
+	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
+	say("magic", {"text": "%s casts Teleport to %s. (%d left today)" % [hero_name, mk["name"], teleports_left()]})
+	_stats_updated()
 
 
 ## How fast work and travel tire this hero: nimble (high Dexterity) heroes last longer.

@@ -92,6 +92,8 @@ func _initialize() -> void:
 	_run("heroes prefer roads and trails to forest", _test_roads_preferred)
 	_run("find quests: arrive, search for a while, find it, hand it in", _test_quest_find_action)
 	_run("every item has a picture", _test_item_icons)
+	_run("every home town has a mountain within a few minutes walk", _test_mountain_near_town)
+	_run("magic: spells, mana, meditation, specials and daily teleports", _test_magic)
 
 	print("")
 	if _failures == 0:
@@ -1115,7 +1117,7 @@ func _test_hero_fights_and_loots() -> void:
 			break
 	_check(int(hero.stats["monsters_killed"]) == 1, "hero didn't kill a Brigand in 2 minutes")
 	_check(hero.gold > gold_before, "no gold looted")
-	_check(hero.skills.value("swordsmanship") > 0.0 or hero.skills.value("tactics") > 0.0, "fighting didn't train any combat skill")
+	_check(hero.skills.value("swordsmanship") > 0.0 or hero.skills.value("tactics") > 0.0 or hero.skills.value("magery") > 0.0 or int(hero.stats.get("spells_cast", 0)) > 0, "fighting didn't train any combat skill")
 	_check(hero.hp > 0.0 and not hero.is_ghost, "hero died to a Brigand")
 	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
 	_check(events.has("kill"), "no kill in the log")
@@ -3135,3 +3137,98 @@ func _test_quest_find_action() -> void:
 	_check(String(q["state"]) == "done" and hero.gold > gold and not hero.bag.has("quest_keepsake"), "paid, and the item handed over")
 	_check(flourish_before >= 0, "")
 	world.free()
+
+
+func _test_magic() -> void:
+	# Unlock tiers and mana cost.
+	_check(Spells.is_unlocked("fireball", 0.0) and not Spells.is_unlocked("lightning", 19.0) and Spells.is_unlocked("lightning", 20.0), "lightning unlocks at 20% Magery")
+	_check(not Spells.is_unlocked("flamestroke", 39.9) and Spells.is_unlocked("flamestroke", 40.0), "flamestroke unlocks at 40%")
+	_check(not Spells.is_unlocked("chain_lightning", 59.0) and Spells.is_unlocked("chain_lightning", 60.0), "chain lightning unlocks at 60%")
+	_check(Spells.mana_cost("fireball", 100.0) < Spells.mana_cost("fireball", 0.0), "higher Magery costs less mana")
+	_check(Spells.mana_cost("flamestroke", 40.0) > Spells.mana_cost("fireball", 40.0), "bigger spells cost more")
+	# Never overkill: the strongest spell that won't waste damage.
+	_check(Spells.choose(0.0, 30.0, 50.0, 100.0) == "fireball", "a novice only has fireball")
+	var big := Spells.choose(70.0, 30.0, 60.0, 500.0)
+	_check(big == "flamestroke" or big == "chain_lightning", "a master throws the heaviest spell at a big foe: %s" % big)
+	_check(Spells.choose(70.0, 30.0, 60.0, 6.0) == "", "no spell for a foe a weapon finishes")
+	var mid := Spells.choose(70.0, 30.0, 60.0, 20.0)
+	_check(mid != "" and Spells.average_damage(mid, 70.0, 30.0) <= 20.0, "the spell chosen for a 20-hp foe doesn't overkill: %s" % mid)
+	_check(Spells.choose(70.0, 30.0, 3.0, 500.0) == "", "no mana, no spell")
+	_check(Spells.choose(70.0, 30.0, 60.0, 500.0, 2) == "chain_lightning" or Spells.choose(70.0, 30.0, 60.0, 500.0, 2) == "flamestroke", "a pack of foes may call for chain lightning")
+	# Teleports per day.
+	_check(Spells.teleports_per_day(10.0) == 2 and Spells.teleports_per_day(39.0) == 2 and Spells.teleports_per_day(40.0) == 6, "2 teleports a day, 6 from 40% Magery")
+	_check(not Spells.can_teleport_at(5.0) and Spells.can_teleport_at(25.0), "teleport needs some Magery")
+	# Special attacks.
+	_check(Specials.unlocked("archery", 29.0).is_empty() and Specials.unlocked("archery", 30.0).size() == 1 and Specials.unlocked("archery", 100.0).size() == 4, "specials unlock at 30/60/80/100%")
+	var sp := Specials.choose("swordsmanship", 100.0, 1.0, {1: 4, 2: 4}, 200.0, 8.0)
+	_check(String(sp.get("id", "")) in ["blade_storm", "whirlwind"], "a crowd calls for a sweeping attack: %s" % sp.get("id", ""))
+	_check(Specials.choose("swordsmanship", 100.0, 0.2, {1: 1, 2: 1}, 200.0, 8.0).is_empty(), "no special without the stamina")
+	_check(Specials.choose("swordsmanship", 100.0, 1.0, {1: 1, 2: 1}, 5.0, 8.0).is_empty(), "no special on a foe about to die")
+	# In the world: a cast hurts the monster, costs mana and trains Magery; stun freezes it.
+	var cw := _combat_world(808, Vector2i(150, 150), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	hero.skills.values["magery"] = 30.0
+	var m := _monster_next_to(world, hero, "orc", spawner)
+	m.max_hp = 500.0
+	m.hp = 500.0
+	var hp0 := m.hp
+	var mana0 := hero.mana()
+	hero._begin_cast("fireball", m)
+	_check(hero.mana() < mana0 and not hero._casting.is_empty(), "casting spends mana and takes time")
+	_check(Spells.cast_seconds("fireball", 100.0) < Spells.cast_seconds("fireball", 0.0) * 0.6, "Arcane Lore speeds casting")
+	_check(String(Spells.spell("fireball")["words"]) != "", "spells have words to speak")
+	hero._casting.clear()
+	hero._cast("fireball", m)
+	hero._tick_pending(1.0)
+	_check(m.hp < hp0, "the fireball lands after it flies")
+	m.stun(2.0)
+	_check(m.is_stunned(), "a stunned monster is stunned")
+	# Mana comes back, faster with Meditation, and Meditation can rise.
+	hero._mana = 0.0
+	hero.skills.values["meditation"] = 0.0
+	hero._regen_mana(10.0)
+	var slow := hero.mana()
+	hero._mana = 0.0
+	hero.skills.values["meditation"] = 100.0
+	hero._regen_mana(10.0)
+	_check(hero.mana() > slow and slow > 0.0, "Meditation speeds up mana regeneration: %.2f vs %.2f" % [hero.mana(), slow])
+	# Teleport: limited per day.
+	hero.skills.values["magery"] = 25.0
+	hero._mana = hero.max_mana()
+	hero.tp_day = -1
+	_check(hero.teleports_left() == 2, "two teleports a day")
+	hero.tp_used = 2
+	_check(not hero.can_teleport(), "out of teleports for today")
+	hero.clock += 60000.0  # the next game day
+	_check(hero.teleports_left() == 2, "teleports come back the next day")
+	hero.skills.values["magery"] = 45.0
+	_check(hero.teleports_left() == 6, "six a day from 40% Magery")
+	# Bookmarks survive saving.
+	hero.add_bookmark("Mine", Vector2i(10, 20))
+	hero._mana = 7.0
+	hero.tp_used = 1
+	var pre := SaveGame.capture(world, hero, 5.0)
+	var h2 := Hero.new()
+	world.add_child(h2)
+	h2.setup(world, hero.cell, _hero_cfg.duplicate(true), 808)
+	SaveGame.restore_hero(h2, pre["hero"])
+	_check(h2.bookmarks.size() == 1 and h2.bookmarks[0]["name"] == "Mine" and is_equal_approx(h2._mana, 7.0) and h2.tp_used == 1, "mana, teleports and bookmarks survive a save")
+	world.free()
+	spawner.free()
+
+
+func _test_mountain_near_town() -> void:
+	var cfg: Dictionary = GameData.load_json("res://data/world_gen.json").get("mountains", {})
+	var far := 0.0
+	for s in range(1, 25):
+		far = maxf(far, Mountains.new(s, cfg).town_distance())
+	_check(far <= 400.0, "every town has a mountain within 400 tiles (worst %.0f)" % far)
+	# Even where the noise would leave none (almost no mountains at all), one is raised near the town.
+	var sparse := cfg.duplicate()
+	sparse["threshold"] = 0.95
+	var worst := 0.0
+	for s in range(1, 8):
+		worst = maxf(worst, Mountains.new(s, sparse).town_distance())
+	_check(worst <= 400.0, "a mountain is raised near the town when the noise has none (worst %.0f)" % worst)

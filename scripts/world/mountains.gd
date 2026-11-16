@@ -20,6 +20,9 @@ var core := 0.38  # field above threshold + this is the Stone Peaks
 var cliff := 100.0  # height of the cliff band at the mountain's edge (screen pixels)
 var rise := 280.0  # how much further it climbs to the core
 var core_span := 0.5  # field range over which it climbs
+var max_town_distance := 400.0  # every home town has a mountain within this many tiles (about two or three minutes' walk)
+var _bump_at := Vector2.ZERO  # a mountain added near the town when the noise left none close
+var _bump_on := false
 
 var _massif := FastNoiseLite.new()
 var _ridge := FastNoiseLite.new()
@@ -43,6 +46,8 @@ func _init(world_seed: int, cfg: Dictionary) -> void:
 	_setup(_rough, world_seed + 1237, GameData.num(cfg, "rough_frequency", 0.22), 2, FastNoiseLite.TYPE_SIMPLEX)
 	_setup(_valley, world_seed + 77377, GameData.num(cfg, "valley_frequency", 0.007), 2, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
 	_setup(_crag, world_seed + 5557, GameData.num(cfg, "crag_frequency", 0.085), 3, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	max_town_distance = GameData.num(cfg, "max_town_distance", max_town_distance)
+	_ensure_near_mountain(world_seed)
 
 
 static func _setup(n: FastNoiseLite, s: int, freq: float, octaves: int, kind: int) -> void:
@@ -60,6 +65,9 @@ func field(x: float, y: float) -> float:
 	var d := sqrt(x * x + y * y)
 	if d < town_clear:
 		n -= sqrt(1.0 - d / town_clear) * 1.6 + 0.05  # a smooth clearing round the home town
+	if _bump_on:
+		var bd := Vector2(x, y) - _bump_at
+		n += (threshold + 0.7) * exp(-bd.length_squared() / (2.0 * 62.0 * 62.0))
 	return n
 
 
@@ -128,3 +136,22 @@ func nearest_rock(from: Vector2i, max_dist: int = 500, step: int = 8) -> Vector2
 					best_d = d
 					best = c
 	return best
+
+
+## If the noise puts no mountain within `max_town_distance` of the home town, raise one in a
+## seed-chosen direction just beyond the cleared ring, so no hero has a long trek to the hills.
+func _ensure_near_mountain(world_seed: int) -> void:
+	var r := nearest_rock(Vector2i.ZERO, int(max_town_distance), 8)
+	if r != Vector2i(99999, 99999):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed * 7919 + 13
+	var ang := rng.randf() * TAU
+	_bump_at = Vector2(cos(ang), sin(ang)) * (town_clear + 75.0)
+	_bump_on = true
+
+
+## Distance from the home town to the nearest mountain (tests and tools).
+func town_distance() -> float:
+	var r := nearest_rock(Vector2i.ZERO, 3000, 8)
+	return 99999.0 if r == Vector2i(99999, 99999) else Vector2(r).length()

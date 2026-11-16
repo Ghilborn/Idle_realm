@@ -284,6 +284,9 @@
 			"The {old} becomes a {item}. {name} walks around it twice, nodding.",
 			{ "text": "Replaced the {old} with a fine {item}. Every joint checked twice.", "trait": "artisan" }
 		],
+		"magic": [
+			"{text}"
+		],
 		"quest": [
 			"{text}"
 		],

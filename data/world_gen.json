@@ -19,7 +19,7 @@
 	"swamp_moisture": 0.28,
 	"hills_rugged": 0.22,
 	"_mountains": "Mountain massifs (scripts/world/mountains.gd): huge distinct mountains, 150-250 tiles across, solid and mined at their faces; none within town_clear tiles of the home town. Hills are the foothills around them, Stone Peaks their core. frequency sets the size (lower = bigger), threshold how much of the world they cover (higher = fewer). cliff and rise are heights in screen pixels.",
-	"mountains": { "frequency": 0.0027, "octaves": 3, "threshold": 0.4, "town_clear": 190, "foothill": 0.1, "core": 0.22, "cliff": 100, "rise": 280, "valley_frequency": 0.007, "valley_width": 0.035, "valley_depth": 0.3 },
+	"mountains": { "frequency": 0.0027, "octaves": 3, "threshold": 0.4, "town_clear": 190, "max_town_distance": 400, "foothill": 0.1, "core": 0.22, "cliff": 100, "rise": 280, "valley_frequency": 0.007, "valley_width": 0.035, "valley_depth": 0.3 },
 	"forest_moisture": -0.02,
 
 	"defaults": {

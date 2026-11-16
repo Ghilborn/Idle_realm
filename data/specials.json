@@ -1,0 +1,31 @@
+{
+	"_comment": "Special attacks. Each weapon skill unlocks four at 30%, 60%, 80% and 100%. A special costs a large share of the hero's stamina ('stamina' = fraction of maximum), so it is used only when the hero has plenty left and the foes are worth it. Fields: mult (damage x a normal blow), hits (separate blows), aoe (radius in tiles of foes also struck; 0 = just the target), stun (seconds a struck foe cannot act), pierce (fraction of armor ignored), fx (animation, see scripts/combat/move_fx.gd). The hero uses the best special whose score (damage x foes, plus stun value) is highest, never on a foe a normal blow would finish anyway.",
+	"cooldown_seconds": 5.0,
+	"min_stamina_left": 0.1,
+	"skills": {
+		"swordsmanship": [
+			{ "id": "cleave", "name": "Sweeping Cleave", "at": 30, "stamina": 0.12, "mult": 0.9, "aoe": 1, "fx": "sweep", "color": "dfe9ff" },
+			{ "id": "whirlwind", "name": "Whirlwind", "at": 60, "stamina": 0.18, "mult": 1.3, "aoe": 1, "fx": "whirl", "color": "cfe3ff" },
+			{ "id": "lunge", "name": "Piercing Lunge", "at": 80, "stamina": 0.25, "mult": 2.2, "pierce": 0.6, "fx": "thrust", "color": "ffffff" },
+			{ "id": "blade_storm", "name": "Blade Storm", "at": 100, "stamina": 0.35, "mult": 1.8, "hits": 2, "aoe": 2, "fx": "storm", "color": "9fd0ff" }
+		],
+		"mace_fighting": [
+			{ "id": "skull_smash", "name": "Skull Smash", "at": 30, "stamina": 0.12, "mult": 1.4, "stun": 2.0, "fx": "slam", "color": "ffd27a" },
+			{ "id": "shockwave", "name": "Shockwave", "at": 60, "stamina": 0.18, "mult": 1.0, "aoe": 1, "stun": 2.5, "fx": "shock", "color": "ffc060" },
+			{ "id": "crushing_blow", "name": "Crushing Blow", "at": 80, "stamina": 0.25, "mult": 2.4, "pierce": 0.5, "stun": 3.0, "fx": "slam", "color": "ff9a4a" },
+			{ "id": "earthshatter", "name": "Earthshatter", "at": 100, "stamina": 0.35, "mult": 1.8, "aoe": 2, "stun": 4.0, "fx": "quake", "color": "ff7a3a" }
+		],
+		"archery": [
+			{ "id": "double_shot", "name": "Double Shot", "at": 30, "stamina": 0.12, "mult": 0.9, "hits": 2, "fx": "arrows", "color": "e8e0c0" },
+			{ "id": "piercing_shot", "name": "Piercing Shot", "at": 60, "stamina": 0.18, "mult": 1.8, "pierce": 0.8, "fx": "arrows", "color": "ffffff" },
+			{ "id": "triple_volley", "name": "Triple Volley", "at": 80, "stamina": 0.25, "mult": 0.9, "hits": 3, "fx": "arrows", "color": "e8e0c0" },
+			{ "id": "arrow_rain", "name": "Arrow Rain", "at": 100, "stamina": 0.35, "mult": 1.2, "hits": 2, "aoe": 2, "fx": "rain", "color": "f0e8c8" }
+		],
+		"unarmed": [
+			{ "id": "flurry", "name": "Flurry of Blows", "at": 30, "stamina": 0.12, "mult": 0.6, "hits": 3, "fx": "flurry", "color": "ffe0a0" },
+			{ "id": "roundhouse", "name": "Roundhouse Kick", "at": 60, "stamina": 0.18, "mult": 1.3, "aoe": 1, "stun": 1.0, "fx": "whirl", "color": "ffd0a0" },
+			{ "id": "stunning_palm", "name": "Stunning Palm", "at": 80, "stamina": 0.25, "mult": 1.6, "stun": 3.0, "fx": "slam", "color": "fff0b0" },
+			{ "id": "dragon_strike", "name": "Dragon Strike", "at": 100, "stamina": 0.35, "mult": 3.0, "aoe": 1, "fx": "dragon", "color": "ff6a3a" }
+		]
+	}
+}

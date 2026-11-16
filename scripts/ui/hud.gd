@@ -1602,7 +1602,7 @@ func show_status(hero: Hero) -> void:
 		else:
 			lines.append("%s: at %d%% Magery" % [s["name"], int(s["magery"])])
 	if Spells.can_teleport_at(magery):
-		lines.append("Teleport: %d of %d left today" % [hero.teleports_left(), Spells.teleports_per_day(magery)])
+		lines.append("Teleport: a %d-tile blink along the way, once every %d s" % [Hero.BLINK_TILES, int(Hero.BLINK_COOLDOWN)])
 		for b: Dictionary in hero.bookmarks:
 			lines.append("  Bookmark: %s" % b["name"])
 	else:

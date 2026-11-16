@@ -117,6 +117,7 @@ func _initialize() -> void:
 	_run("unique loadouts: the bank first for gear that suits the job", _test_unique_loadouts)
 	_run("item tiers: green, blue, yellow (and purple uniques), stats, names, odds", _test_item_tiers)
 	_run("orders: combat, scouting, career, budget, preferences", _test_orders)
+	_run("Teleport is a ten-tile blink, once every five seconds", _test_blink)
 
 	print("")
 	if _failures == 0:
@@ -4344,4 +4345,24 @@ func _test_orders() -> void:
 	# Saved and loaded.
 	var d := SaveGame._capture_hero(hero)
 	_check((d.get("orders", {}) as Dictionary).get("scouting", {}).get("towns", false) == true, "orders are saved")
+	world.free()
+
+
+func _test_blink() -> void:
+	var cw := _combat_world(1919, Vector2i(200, 60), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.skills.values["magery"] = 30.0
+	hero._mana = hero.max_mana()
+	var dest := hero.nearest_walkable(hero.cell + Vector2i(40, 0), 6)
+	_check(hero.walk_to(dest, 20), "a long walk planned")
+	hero.plan = {"act": Brain.Act.EXPLORE, "dest": dest}
+	var start := hero.cell
+	hero._blink_cd = 0.0
+	hero._blink(0.1)
+	var jumped := Vector2(hero.cell - start).length()
+	_check(jumped >= 8.0 and jumped <= 12.0, "Teleport blinks about ten tiles along the way (%.1f)" % jumped)
+	var after := hero.cell
+	hero._blink(1.0)
+	_check(hero.cell == after, "and not again within five seconds")
 	world.free()

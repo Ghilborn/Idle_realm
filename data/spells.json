@@ -24,6 +24,6 @@
 	"teleport": {
 		"magery": 10, "mana": 12, "cast_seconds": 2.0, "uses_per_day": 2, "bonus_magery": 40, "bonus_uses_per_day": 6,
 		"min_saving_tiles": 40, "words": "Rel Por", "max_bookmarks": 6,
-		"text": "Teleport to town or to a bookmarked place. Twice a day, six times a day from 40% Magery."
+		"text": "Blink ten tiles along the way, once every five seconds (for mana). It cannot reach town, bookmarks or the waystones."
 	}
 }

@@ -320,6 +320,7 @@ func step(delta: float) -> void:
 	_regen(delta)
 	_regen_mana(delta)
 	_tend_gear(delta)
+	_blink(delta)
 	_rest_bubble(delta)
 	_update_mount()
 	if _guard_left > 0.0:
@@ -2110,6 +2111,7 @@ func remove_bookmark(bname: String) -> void:
 ## A long trip ahead? Teleport to the town or bookmark nearest the destination, if it
 ## saves enough walking and there are teleports and mana left today.
 func _try_teleport_for(dest: Vector2i) -> bool:
+	return false  # Teleport is a short blink now (see _blink): no jumps to town or bookmarks
 	if not can_teleport() or Dungeons.is_dungeon(dest):
 		return false
 	var walk := Vector2(dest - cell).length()
@@ -3194,3 +3196,37 @@ func set_orders(d: Dictionary) -> void:
 	life.interests = orders.interests()
 	life.apply()
 	_apply_gear_bonuses()
+
+
+# --- Teleport: a short blink -------------------------------------------------------------------
+# Teleport moves the caster BLINK_TILES along the way they're walking, no more often than once
+# every BLINK_COOLDOWN seconds (and for mana). It never reaches town, bookmarks or portals.
+
+const BLINK_TILES := 10
+const BLINK_COOLDOWN := 5.0
+var _blink_cd := 0.0
+
+
+func _blink(delta: float) -> void:
+	_blink_cd -= delta
+	if _blink_cd > 0.0 or state != State.WALKING or _path.size() < BLINK_TILES + 2:
+		return
+	var m := skills.value("magery")
+	if is_ghost or in_dungeon() or Upstairs.is_upstairs(cell) or not Spells.can_teleport_at(m) or mana() < Spells.teleport_mana(m):
+		return
+	if int(plan.get("act", -1)) == Brain.Act.FIGHT:
+		return
+	var to: Vector2i = _path[BLINK_TILES - 1]
+	if Vector2(to - cell).length() > BLINK_TILES + 1.5 or not _world.is_walkable(to):
+		return
+	_blink_cd = BLINK_COOLDOWN
+	_mana = mana() - Spells.teleport_mana(m)
+	skills.use("magery", float(Spells.teleport_def()["cast_seconds"]), _rng)
+	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
+	_path = _path.slice(BLINK_TILES)
+	_step_t = 0.0
+	cell = to
+	position = _world.map_to_local(cell)
+	_world.on_hero_moved(cell, reveal_radius())
+	cell_changed.emit(cell)
+	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))

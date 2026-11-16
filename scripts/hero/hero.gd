@@ -1083,6 +1083,8 @@ func take_hit(attacker: Monster, raw: float) -> void:
 		raw *= GUARD_DAMAGE
 	var dmg := Combat.mitigate(raw, defense_skill(), armor_value())
 	hp -= dmg
+	if mod("manaabsorb") > 0.0:
+		_mana = minf(max_mana(), mana() + dmg * mod("manaabsorb") / 100.0)  # some of the blow becomes mana
 	if hp <= 0.0 and mod("phoenix") > 0.0 and _phoenix_day != floori(clock / float(Spells.data()["day_seconds"])):
 		_phoenix_day = floori(clock / float(Spells.data()["day_seconds"]))
 		hp = max_hp / 3.0  # the Phoenix Feather: once a day, back from the brink
@@ -3068,13 +3070,25 @@ func weapon_glow() -> String:
 	var w := String(equipment.get("weapon", ""))
 	if not Gear.is_unique(w):
 		return ""
-	return String(MagicItems.named(String(Gear.props(w)[MagicItems.NAME_KEY])).get("glow", ""))
+	return String(MagicItems.named(String(Gear.props(w)[MagicItems.NAME_KEY])).get("glow", "c58cff"))  # every unique weapon glows (purple, unless its own colour)
 
 
 ## What worn unique and magic items add to a blow that landed: life drawn back, fire, poison and
 ## burns, splashes onto foes nearby, chills, chain lightning, a stun, and now and then a
 ## second blow.
 func _worn_on_hit(target: Monster, dmg: int) -> void:
+	if mod("manaleech") > 0.0:
+		_mana = minf(max_mana(), mana() + dmg * mod("manaleech") / 100.0)
+	if mod("multishot") > 0.0 and _weapon_range() > 1:
+		# A second arrow: at another foe in reach if there is one, else the same target.
+		var other: Monster = target
+		for m in _foes_near(cell, float(_weapon_range())):
+			if m != target and m.is_alive():
+				other = m
+				break
+		if other.is_alive():
+			MoveFx.spawn(_world, "arrows", position, [other.position], Color("e8e0c0"), 1)
+			_hurt_back(other, maxi(1, dmg / 2))
 	if mod("leech") > 0.0:
 		hp = minf(max_hp, hp + dmg * mod("leech") / 100.0)
 	if mod("fire") > 0.0 and target.is_alive():
@@ -3114,8 +3128,14 @@ func roll_drops(source: String, from: String, boss: bool = false, rarity: int = 
 	var luck := mod("luck")
 	if _rng.randf() < MagicItems.chance("unique", source, boss, rarity, luck):
 		out.append(MagicItems.roll(_rng, owned_uniques()))  # never one already owned
-	if _rng.randf() < MagicItems.chance("magic", source, boss, rarity, luck):
-		out.append(MagicItems.roll_magic(_rng))
+	if source == "kill":
+		# Each colour rolled on its own: green 1 in 5, blue 1 in 10, yellow 1 in 50 (more from bosses).
+		var tk: Dictionary = MagicItems.data()["drops"]["tier_kill"]
+		for t in [1, 2, 3]:
+			if _rng.randf() < minf(1.0, float(tk[str(t)]) * (1.0 + luck / 100.0) * (2.0 if boss else 1.0)):
+				out.append(MagicItems.make_magic(MagicItems._pick_base(_rng), _rng, t))
+	elif _rng.randf() < MagicItems.chance("magic", source, boss, rarity, luck):
+		out.append(MagicItems.roll_magic(_rng, "boss" if boss else source))
 	for item in out:
 		if item == "":
 			continue

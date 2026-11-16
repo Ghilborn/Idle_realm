@@ -13,8 +13,8 @@ extends RefCounted
 const DATA_PATH := "res://data/magic.json"
 const NAME_KEY := "u"  # a unique item's id, kept in the effect list
 const MAGIC_KEY := "m"  # marks a magic item
-const UNIQUE_COLOR := Color("e8b84a")
-const MAGIC_COLOR := Color("7ab8ff")
+const UNIQUE_COLOR := Color("c58cff")  # purple, and they glow
+const MAGIC_COLOR := Color("6fa8ff")
 
 static var _data: Dictionary = {}
 
@@ -40,8 +40,23 @@ static func is_unique_props(props: Dictionary) -> bool:
 	return props.has(NAME_KEY)
 
 
+## An item's colour for its name and outline: green uncommon, blue magic, yellow rare, purple unique.
 static func color_for(props: Dictionary) -> Color:
-	return UNIQUE_COLOR if is_unique_props(props) else MAGIC_COLOR
+	if is_unique_props(props):
+		return UNIQUE_COLOR
+	return Color(String(tier_def(tier_of(props)).get("color", "6fa8ff")))
+
+
+## 1 uncommon, 2 magic, 3 rare (0 for plain or unique items).
+static func tier_of(props: Dictionary) -> int:
+	return int(props.get(MAGIC_KEY, 0)) if not is_unique_props(props) else 0
+
+
+## "Uncommon", "Magic", "Rare", "Unique" or "".
+static func tier_name(props: Dictionary) -> String:
+	if is_unique_props(props):
+		return "Unique"
+	return String(tier_def(tier_of(props)).get("name", "")) if tier_of(props) > 0 else ""
 
 
 # --- Drop chances ------------------------------------------------------------------------------
@@ -110,8 +125,21 @@ static func make(n: Dictionary, rng: RandomNumberGenerator) -> String:
 
 # --- Magic items -------------------------------------------------------------------------------
 
-## A random magic item: a common piece of gear with one (or two) small fitting bonuses.
-static func roll_magic(rng: RandomNumberGenerator) -> String:
+## A random coloured item from `source` ("kill", "chest", "quest", "boss"): which tier by
+## data tier_odds, then a common piece of gear with that tier's bonuses.
+static func roll_magic(rng: RandomNumberGenerator, source: String = "kill") -> String:
+	var odds: Array = (data().get("tier_odds", {}) as Dictionary).get(source, [0.7, 0.25, 0.05])
+	var tier := 1
+	var t := rng.randf()
+	for i in odds.size():
+		t -= float(odds[i])
+		if t <= 0.0:
+			tier = i + 1
+			break
+	return make_magic(_pick_base(rng), rng, tier)
+
+
+static func _pick_base(rng: RandomNumberGenerator) -> String:
 	var bases: Dictionary = data().get("magic_bases", {})
 	var total := 0.0
 	for b: String in bases:
@@ -123,28 +151,56 @@ static func roll_magic(rng: RandomNumberGenerator) -> String:
 		if x <= 0.0:
 			base = b
 			break
-	return make_magic(base, rng)
+	return base
 
 
-## A magic version of a plain gear id.
-static func make_magic(base_id: String, rng: RandomNumberGenerator) -> String:
-	var pool: Dictionary = (data().get("magic_pools", {}) as Dictionary).get(pool_of(base_id), {})
-	var props := {MAGIC_KEY: 1}
-	var keys := pool.keys()
-	if keys.is_empty():
+static func tier_def(tier: int) -> Dictionary:
+	return (data().get("tiers", {}) as Dictionary).get(str(tier), {"name": "Magic", "color": "6fa8ff", "stats": 1, "scale": 1.0})
+
+
+## A coloured version of a plain gear id: `tier` 1 uncommon (green, one low stat), 2 magic (blue,
+## two mid stats, now and then a rarer one), 3 rare (yellow, three high stats, rarer ones more
+## often). Every stat suits the item (a bow never gets spell damage).
+static func make_magic(base_id: String, rng: RandomNumberGenerator, tier: int = 1) -> String:
+	var pool_name := pool_of(base_id)
+	var pool: Dictionary = (data().get("magic_pools", {}) as Dictionary).get(pool_name, {})
+	var td := tier_def(tier)
+	var scale := float(td.get("scale", 1.0))
+	var props := {MAGIC_KEY: tier}
+	if pool.is_empty():
 		return base_id
-	var count := 2 if rng.randf() < 0.3 and keys.size() > 1 else 1
-	for i in count:
-		var k: String = keys[rng.randi_range(0, keys.size() - 1)]
-		var r: Array = pool[k]
+	# The choices: the pool's stats (scaled to the tier), plus this tier's rarer specials.
+	var choices: Array = []  # [key, [min, max], weight, scaled]
+	for k: String in pool:
+		choices.append([k, pool[k], 1.0, true])
+	var specials: Dictionary = data().get("magic_specials", {})
+	for k: String in specials:
+		var sp: Dictionary = specials[k]
+		if tier >= int(sp.get("tier", 2)) and (sp.get("pools", []) as Array).has(pool_name):
+			choices.append([k, sp["range"], float(sp.get("weight", 0.3)), false])
+	for i in mini(int(td.get("stats", 1)), choices.size()):
+		var total := 0.0
+		for c: Array in choices:
+			total += float(c[2])
+		var x := rng.randf() * total
+		var pick: Array = choices[0]
+		for c: Array in choices:
+			x -= float(c[2])
+			if x <= 0.0:
+				pick = c
+				break
+		choices.erase(pick)
+		var k: String = pick[0]
+		var r: Array = pick[1]
+		var lo := float(r[0]) * (scale if pick[3] else 1.0)
+		var hi := float(r[1]) * (scale if pick[3] else 1.0)
 		var key := k
 		if k == "skill.weapon":
 			key = "skill." + String(Combat.weapon(Gear.weapon_base(base_id)).get("skill", "swordsmanship"))
 		elif k == "skill.any":
 			var skills := _skills_in_play()
 			key = "skill." + String(skills[rng.randi_range(0, skills.size() - 1)])
-		props[key] = int(props.get(key, 0)) + rng.randi_range(int(r[0]), int(r[1]))
-		keys.erase(k)
+		props[key] = int(props.get(key, 0)) + maxi(1, roundi(rng.randf_range(lo, hi)))
 	var parts := base_id.split(":")
 	return "%s:%s:%s" % [parts[0], parts[1], encode(props)]
 
@@ -209,14 +265,17 @@ static func title(plain: String, props: Dictionary) -> String:
 					break
 		return nm
 	if props.has(MAGIC_KEY):
+		# The first stat gives a prefix ("Keen"); a blue or yellow item's next one a suffix ("of Haste").
 		var prefixes: Dictionary = data().get("prefixes", {})
-		for k: String in props:
-			if k == MAGIC_KEY:
-				continue
-			var p := String(prefixes.get(k.get_slice(".", 0), ""))
-			if p != "":
-				return "%s %s" % [p, plain]
-		return "Magic " + plain
+		var suffixes: Dictionary = data().get("suffixes", {})
+		var keys: Array = props.keys().filter(func(k: String) -> bool: return k != MAGIC_KEY)
+		keys.sort()
+		var pre := String(prefixes.get(String(keys[0]).get_slice(".", 0), "")) if not keys.is_empty() else ""
+		var suf := ""
+		if tier_of(props) >= 2 and keys.size() >= 2:
+			suf = String(suffixes.get(String(keys[1]).get_slice(".", 0), ""))
+		var out := plain if pre == "" else "%s %s" % [pre, plain]
+		return out if suf == "" else "%s %s" % [out, suf]
 	return plain
 
 
@@ -232,6 +291,7 @@ const WORDS := {
 	"teleports": "+%d teleports a day", "rest": "home rest and comfort twice as fast", "sell": "+%d%% sell prices", "tankard": "merrier drinking, no sore heads",
 	"bonusore": "%d%% chance of an extra ore", "savemat": "%d%% chance a craft uses no material", "scrollsell": "+%d%% for scrolls sold",
 	"botch": "%d%% fewer botched pieces", "fewerlogs": "furniture needs %d%% fewer materials",
+	"manaabsorb": "absorbs %d%% of damage as mana", "multishot": "bows shoot %d extra arrow", "manaleech": "%d%% of damage dealt returns as mana",
 }
 
 
@@ -256,7 +316,7 @@ static func describe(props: Dictionary) -> String:
 static func value_multiplier(props: Dictionary) -> float:
 	if props.is_empty():
 		return 1.0
-	var m := 4.0 if is_unique_props(props) else 1.6
+	var m: float = 4.0 if is_unique_props(props) else float([1.0, 1.3, 1.8, 2.8][clampi(tier_of(props), 0, 3)])
 	for k: String in props:
 		if k != NAME_KEY and k != MAGIC_KEY:
 			m += float(data().get("value_per_bonus_point", 0.15)) * minf(float(props[k]), 60.0) * (1.0 if is_unique_props(props) else 0.5)

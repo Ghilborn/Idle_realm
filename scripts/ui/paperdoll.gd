@@ -46,6 +46,9 @@ func _slot(at: Vector2, slot: String, font: Font) -> void:
 	var r := Rect2(at, Vector2(SLOT, SLOT))
 	var id := String(_hero.equipment.get(slot, ""))
 	draw_rect(r, Color(0, 0, 0, 0.45))
+	if Gear.is_unique(id):
+		for i in 3:
+			draw_rect(r.grow(2 + i * 2), Color(MagicItems.UNIQUE_COLOR, 0.35 - i * 0.1), false, 2.0)  # a glow round a unique
 	draw_rect(r, MagicItems.color_for(Gear.props(id)) if Gear.is_magic(id) else Color("8a6a3a"), false, 2.0)
 	if id != "":
 		var tex := ItemIcons.icon(id)

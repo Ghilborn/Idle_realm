@@ -628,7 +628,7 @@ static func complete(hero: Hero, q: Dictionary) -> void:
 	var r: Dictionary = q["reward"]
 	var magic: Array = []
 	for i in maxi(1, int(r.get("magic", 0))):
-		magic.append(MagicItems.roll_magic(hero.rng()))  # every quest pays a magic item
+		magic.append(MagicItems.roll_magic(hero.rng(), "quest"))  # every quest pays a coloured item
 	if hero.rng().randf() < MagicItems.chance("unique", "quest", false, int(q.get("rarity", 2)), hero.mod("luck")):
 		var u := MagicItems.roll(hero.rng(), hero.owned_uniques())
 		if u != "":

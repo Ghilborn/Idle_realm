@@ -807,7 +807,12 @@ func _item_grid(inv: Inventory, sell_marks: Dictionary, in_bank: bool, which: in
 		sb.set_content_margin_all(2)
 		var picked := id == _bag_selected and in_bank == _bag_selected_bank and _bag_selected_slot == ""
 		sb.set_border_width_all(4 if picked else 2)
-		sb.border_color = Color("ffd84a") if picked else (MagicItems.color_for(Gear.props(id)) if Gear.is_magic(id) else Color("5a4630"))
+		sb.border_color = Color("f4f4f4") if picked else (MagicItems.color_for(Gear.props(id)) if Gear.is_magic(id) else Color("5a4630"))
+		if Gear.is_unique(id):
+			# Unique items glow.
+			sb.shadow_color = Color(MagicItems.UNIQUE_COLOR, 0.75)
+			sb.shadow_size = 7
+			sb.set_border_width_all(4 if picked else 3)
 		if picked:
 			sb.bg_color = Color(0.32, 0.25, 0.1, 0.95)
 		cell.add_theme_stylebox_override("normal", sb)
@@ -882,9 +887,9 @@ func _add_item_details(hero: Hero) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(l)
 	if Gear.is_magic(id):
-		var bonus := _label(MagicItems.describe(Gear.props(id)), 17)
+		var bonus := _label("%s · %s" % [MagicItems.tier_name(Gear.props(id)), MagicItems.describe(Gear.props(id))], 17)
 		bonus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bonus.modulate = Color("d9c2ff")
+		bonus.modulate = MagicItems.color_for(Gear.props(id)).lightened(0.2)
 		col.add_child(bonus)
 	var g := Gear.parse(id)
 	var buttons := HBoxContainer.new()

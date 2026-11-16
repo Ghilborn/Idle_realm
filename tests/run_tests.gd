@@ -115,6 +115,7 @@ func _initialize() -> void:
 	_run("walk-in houses, upper floors by the stairs, *resting*, finishing spells", _test_interiors_upstairs_finishers)
 	_run("retreats keep clear of monsters; corpse runs clear the way first", _test_retreat_and_corpse_guards)
 	_run("unique loadouts: the bank first for gear that suits the job", _test_unique_loadouts)
+	_run("item tiers: green, blue, yellow (and purple uniques), stats, names, odds", _test_item_tiers)
 
 	print("")
 	if _failures == 0:
@@ -4253,3 +4254,53 @@ func _test_unique_loadouts() -> void:
 	hero.last_loadout_trip = hero.clock
 	_check(Loadout.wants_trip(hero, fish) == "", "not another bank trip so soon")
 	world.free()
+
+
+func _test_item_tiers() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var dmg_by_tier := {1: [], 2: [], 3: []}
+	var specials := {}
+	for t in [1, 2, 3]:
+		for i in 300:
+			var id := MagicItems.make_magic("longsword:iron_ore", rng, t)
+			var p := Gear.props(id)
+			var stats := p.keys().filter(func(k: String) -> bool: return k != MagicItems.MAGIC_KEY)
+			_check(stats.size() == t, "a tier-%d item has %d stats: %s" % [t, t, id])
+			if p.has("dmg"):
+				(dmg_by_tier[t] as Array).append(int(p["dmg"]))
+			for k: String in p:
+				if (MagicItems.data()["magic_specials"] as Dictionary).has(k):
+					specials[k] = t
+	var avg := func(a: Array) -> float:
+		var s := 0.0
+		for v in a:
+			s += float(v)
+		return s / maxf(1.0, a.size())
+	_check(avg.call(dmg_by_tier[1]) < avg.call(dmg_by_tier[2]) and avg.call(dmg_by_tier[2]) < avg.call(dmg_by_tier[3]), "higher tiers roll higher (+%.0f%% / +%.0f%% / +%.0f%% damage)" % [avg.call(dmg_by_tier[1]), avg.call(dmg_by_tier[2]), avg.call(dmg_by_tier[3])])
+	_check(specials.has("combo") or specials.has("burn") or specials.has("poison") or specials.has("leech") or specials.has("manaleech"), "rare items sometimes carry special stats: %s" % [specials.keys()])
+	for i in 300:
+		var bow := MagicItems.make_magic("longbow:oak_logs", rng, 3)
+		var sword := MagicItems.make_magic("longsword:iron_ore", rng, 3)
+		_check(not Gear.props(sword).has("multishot") and not Gear.props(bow).has("sdmg"), "multishot only on bows, never spell damage on them")
+	# Colours and names: green, blue, yellow, purple.
+	var cols := {}
+	for t in [1, 2, 3]:
+		cols[MagicItems.color_for({"m": t}).to_html()] = true
+	cols[MagicItems.color_for({"u": "glacier_staff"}).to_html()] = true
+	_check(cols.size() == 4, "four tier colours")
+	_check(MagicItems.tier_name({"m": 3, "dmg": 20}) == "Rare" and MagicItems.tier_name({"u": "dragonfang"}) == "Unique", "tier names")
+	_check(Gear.name_of("longsword:iron_ore:dmg=10;m=2;spd=8").ends_with(" of Haste"), "blue and yellow items get a suffix too: %s" % Gear.name_of("longsword:iron_ore:dmg=10;m=2;spd=8"))
+	# Kill drop odds: green 1 in 5, blue 1 in 10, yellow 1 in 50, unique 1 in 100.
+	var tk: Dictionary = MagicItems.data()["drops"]["tier_kill"]
+	_check(is_equal_approx(float(tk["1"]), 0.2) and is_equal_approx(float(tk["2"]), 0.1) and is_equal_approx(float(tk["3"]), 0.02) and is_equal_approx(MagicItems.chance("unique", "kill"), 0.01), "kill odds 1/5, 1/10, 1/50, 1/100")
+	var cw := _combat_world(1717, Vector2i(150, 150), [], false)
+	var hero: Hero = cw[1]
+	var counts := {1: 0, 2: 0, 3: 0, 4: 0}
+	for i in 2000:
+		for id in hero.roll_drops("kill", "a test"):
+			var t := 4 if Gear.is_unique(id) else MagicItems.tier_of(Gear.props(id))
+			counts[t] = int(counts[t]) + 1
+			hero.bag.items.erase(id)
+	_check(counts[1] > 300 and counts[1] < 500 and counts[2] > 140 and counts[2] < 260 and counts[3] > 20 and counts[3] < 70, "2000 kills drop about 400 green, 200 blue, 40 yellow: %s" % [counts])
+	(cw[0] as WorldMap).free()

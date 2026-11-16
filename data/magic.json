@@ -47,27 +47,47 @@
 	"_drops": "Chances per kill, chest and quest. unique: kill (1 in 100), chest (x5), quest (x10 for an uncommon quest, scaled by quest_rarity). magic: kill (1 in 10), chest and quest always one. Bosses double both. luck (%) raises every chance.",
 	"drops": {
 		"unique": { "kill": 0.01, "chest": 0.05, "quest": 0.1, "boss_mult": 2.0 },
-		"magic": { "kill": 0.1, "chest": 1.0, "quest": 1.0, "boss_mult": 2.0 },
+		"magic": { "kill": 0.1, "chest": 1.0, "quest": 1.0, "boss_mult": 2.0, "_": "chests and quests: one coloured item for sure, its tier from tier_odds" },
+		"tier_kill": { "1": 0.2, "2": 0.1, "3": 0.02, "_": "per kill, each rolled on its own: uncommon 1 in 5, magic 1 in 10, rare 1 in 50 (unique 1 in 100, above)" },
 		"quest_rarity": { "1": 0.6, "2": 1.0, "3": 1.5, "4": 2.0, "5": 3.0 }
 	},
-	"_magic_pools": "Magic item bonuses that suit each kind of item: key: [min, max]. Each magic item gets one (most) or two. skill.weapon = the weapon's own skill; skill.any = any skill in play.",
+	"_magic_pools": "Bonuses that suit each kind of item: key: [min, max] at the MAGIC (blue) level. Uncommon (green) items roll at tiers.1.scale of that, rare (yellow) at tiers.3.scale. skill.weapon = the weapon's own skill; skill.any = any skill in play.",
 	"magic_pools": {
-		"melee": { "dmg": [3, 8], "spd": [3, 8], "crit": [2, 5], "pierce": [5, 10], "leech": [1, 3], "skill.weapon": [2, 5] },
-		"bow": { "dmg": [3, 8], "spd": [3, 8], "crit": [2, 5], "skill.archery": [2, 5] },
-		"armor": { "armor": [1, 2], "dr": [2, 5], "hp": [5, 12] },
-		"robe": { "dr": [2, 4], "sdmg": [3, 8], "mana": [3, 8], "mp": [5, 12] },
-		"shield": { "armor": [1, 2], "dr": [2, 5], "skill.parrying": [2, 5] },
-		"spellbook": { "sdmg": [3, 8], "mana": [3, 8], "cast": [3, 8] },
-		"quiver": { "dmg": [3, 8], "spd": [3, 6], "crit": [2, 4] },
-		"boots": { "move": [3, 6], "dr": [1, 3] },
-		"gloves": { "spd": [2, 5], "skill.mining": [2, 5], "skill.lumberjacking": [2, 5], "skill.blacksmithing": [2, 5] },
-		"cap": { "hp": [4, 10], "mp": [4, 10], "armor": [1, 1] },
-		"cloak": { "dr": [2, 4], "notice": [5, 12] },
-		"sash": { "carry": [5, 10], "stam": [5, 10] },
-		"ring": { "str": [2, 4], "dex": [2, 4], "int": [2, 4], "crit": [1, 3] },
-		"amulet": { "hp": [5, 12], "mp": [5, 12], "hpregen": [10, 25], "mpregen": [10, 25] },
-		"bracelet": { "skill.any": [2, 5] },
-		"trinket": { "luck": [3, 8], "xp": [2, 5] }
+		"melee": { "dmg": [8, 12], "spd": [6, 10], "crit": [3, 6], "pierce": [8, 14], "skill.weapon": [4, 6] },
+		"bow": { "dmg": [8, 12], "spd": [6, 10], "crit": [3, 6], "skill.archery": [4, 6] },
+		"armor": { "armor": [1, 2], "dr": [4, 6], "hp": [8, 14] },
+		"robe": { "dr": [3, 5], "sdmg": [8, 12], "mana": [6, 10], "mp": [8, 14] },
+		"shield": { "armor": [1, 2], "dr": [4, 6], "skill.parrying": [4, 6] },
+		"spellbook": { "sdmg": [8, 12], "mana": [6, 10], "cast": [6, 10] },
+		"quiver": { "dmg": [8, 12], "spd": [6, 10], "crit": [3, 6] },
+		"boots": { "move": [4, 8], "dr": [2, 4] },
+		"gloves": { "spd": [3, 6], "skill.mining": [4, 6], "skill.lumberjacking": [4, 6], "skill.blacksmithing": [4, 6] },
+		"cap": { "hp": [6, 12], "mp": [6, 12], "armor": [1, 1] },
+		"cloak": { "dr": [3, 5], "notice": [8, 15] },
+		"sash": { "carry": [8, 14], "stam": [6, 10] },
+		"ring": { "str": [3, 5], "dex": [3, 5], "int": [3, 5], "crit": [2, 4] },
+		"amulet": { "hp": [8, 14], "mp": [8, 14], "hpregen": [15, 30], "mpregen": [15, 30] },
+		"bracelet": { "skill.any": [4, 6] },
+		"trinket": { "luck": [5, 10], "xp": [3, 6] }
+	},
+	"_tiers": "Magic item tiers: 1 uncommon (green, 1 stat, low), 2 magic (blue, 2 stats, mid), 3 rare (yellow, 3 stats, high). scale multiplies the pool ranges. odds: which tier a drop is, by source (kill, chest, quest).",
+	"tiers": {
+		"1": { "name": "Uncommon", "color": "6fd36f", "stats": 1, "scale": 0.5 },
+		"2": { "name": "Magic", "color": "6fa8ff", "stats": 2, "scale": 1.0 },
+		"3": { "name": "Rare", "color": "ffd84a", "stats": 3, "scale": 2.0 }
+	},
+	"tier_odds": { "kill": [0.7, 0.25, 0.05], "chest": [0.45, 0.4, 0.15], "quest": [0.35, 0.45, 0.2], "boss": [0.2, 0.5, 0.3] },
+	"_specials": "Rarer stats (weight: how often next to an ordinary one) for magic (tier 2+) and rare (tier 3) items, for the kinds of item listed; fixed ranges.",
+	"magic_specials": {
+		"manaabsorb": { "tier": 2, "weight": 0.3, "pools": ["armor", "robe", "shield", "amulet", "ring", "cloak"], "range": [4, 7] },
+		"multishot": { "tier": 2, "weight": 0.3, "pools": ["bow", "quiver"], "range": [1, 1] },
+		"combo": { "tier": 3, "weight": 0.3, "pools": ["melee", "bow"], "range": [10, 20] },
+		"burn": { "tier": 3, "weight": 0.3, "pools": ["melee", "bow", "quiver"], "range": [3, 6] },
+		"poison": { "tier": 3, "weight": 0.3, "pools": ["melee", "bow", "quiver"], "range": [2, 4] },
+		"leech": { "tier": 3, "weight": 0.3, "pools": ["melee", "bow", "ring", "amulet"], "range": [3, 7] },
+		"manaleech": { "tier": 3, "weight": 0.3, "pools": ["melee", "bow", "spellbook", "ring", "amulet"], "range": [3, 7] },
+		"xp": { "tier": 3, "weight": 0.25, "pools": ["ring", "amulet", "bracelet", "trinket", "cap", "robe"], "range": [5, 10] },
+		"luck": { "tier": 3, "weight": 0.25, "pools": ["ring", "amulet", "trinket", "boots", "gloves", "cloak"], "range": [10, 20] }
 	},
 	"_magic_bases": "What magic items are made from: gear ids picked at random (weights).",
 	"magic_bases": {
@@ -76,6 +96,7 @@
 		"buckler:iron_ore": 1, "kite_shield:iron_ore": 1, "quiver:leather": 1, "spellbook:apprentice_primer": 1, "spellbook:ember_codex": 1,
 		"boots:leather": 2, "gloves:leather": 2, "cap:leather": 2, "cloak:cloth": 2, "sash:cloth": 1, "ring:silver_ore": 2, "amulet:silver_ore": 2, "bracelet:silver_ore": 2, "wisp_light:trinket": 0.5
 	},
-	"prefixes": { "dmg": "Keen", "spd": "Swift", "crit": "Deadly", "pierce": "Piercing", "leech": "Thirsting", "armor": "Reinforced", "dr": "Sturdy", "hp": "Hale", "sdmg": "Arcane", "mana": "Thrifty", "mp": "Mystic", "cast": "Quickened", "move": "Fleet", "notice": "Hushed", "carry": "Roomy", "stam": "Tireless", "str": "Mighty", "dex": "Nimble", "int": "Wise", "hpregen": "Mending", "mpregen": "Brimming", "luck": "Lucky", "xp": "Studious", "skill": "Skilled" },
+	"prefixes": { "dmg": "Keen", "spd": "Swift", "crit": "Deadly", "pierce": "Piercing", "leech": "Thirsting", "armor": "Reinforced", "dr": "Sturdy", "hp": "Hale", "sdmg": "Arcane", "mana": "Thrifty", "mp": "Mystic", "cast": "Quickened", "move": "Fleet", "notice": "Hushed", "carry": "Roomy", "stam": "Tireless", "str": "Mighty", "dex": "Nimble", "int": "Wise", "hpregen": "Mending", "mpregen": "Brimming", "luck": "Lucky", "xp": "Studious", "skill": "Skilled", "manaabsorb": "Warded", "multishot": "Twinshot", "combo": "Flurrying", "burn": "Burning", "poison": "Venomous", "manaleech": "Draining" },
+	"suffixes": { "dmg": "of Striking", "spd": "of Haste", "crit": "of Precision", "pierce": "of Sundering", "leech": "of the Leech", "armor": "of Iron", "dr": "of Warding", "hp": "of Vigour", "sdmg": "of Sorcery", "mana": "of Thrift", "mp": "of the Mind", "cast": "of Quick Words", "move": "of the Hare", "notice": "of Shadows", "carry": "of the Mule", "stam": "of Endurance", "str": "of the Bear", "dex": "of the Cat", "int": "of the Owl", "hpregen": "of Mending", "mpregen": "of the Well", "luck": "of Fortune", "xp": "of Learning", "skill": "of Mastery", "manaabsorb": "of the Sponge", "multishot": "of Twin Arrows", "combo": "of Flurries", "burn": "of Embers", "poison": "of Venom", "manaleech": "of Draining" },
 	"value_per_bonus_point": 0.15
 }

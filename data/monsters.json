@@ -28,7 +28,7 @@
 		"goblin_shaman": {
 			"name": "Goblin Shaman", "hp": 30, "damage": [5, 9], "swing_seconds": 2.6, "skill": 40, "armor": 0,
 			"speed": 2.4, "aggro": 7, "body": ["goblin_shaman"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [12, 28], "items": { "bandage": 0.4 } }
+			"loot": { "gold": [12, 28], "items": { "bandage": 0.4, "firefly_jar:trinket": 0.02, "spellbook:ember_codex": 0.03, "spellbook:mirefen_psalter": 0.01 } }
 		},
 		"hill_raider": {
 			"name": "Hill Raider", "hp": 45, "damage": [4, 9], "swing_seconds": 2.6, "skill": 45, "armor": 2,
@@ -38,7 +38,7 @@
 		"bog_ghoul": {
 			"name": "Bog Ghoul", "hp": 55, "damage": [5, 10], "swing_seconds": 2.4, "skill": 50, "armor": 1,
 			"speed": 2.2, "aggro": 6, "body": ["bog_ghoul"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [16, 36], "items": {} }
+			"loot": { "gold": [16, 36], "items": { "wisp_light:trinket": 0.03 } }
 		},
 		"deadwood_revenant": {
 			"name": "Deadwood Revenant", "hp": 85, "damage": [8, 14], "swing_seconds": 2.8, "skill": 65, "armor": 3,
@@ -48,7 +48,7 @@
 		"skeleton": {
 			"name": "Skeleton", "hp": 38, "damage": [4, 8], "swing_seconds": 2.4, "skill": 40, "armor": 1,
 			"speed": 2.4, "aggro": 6, "body": ["skeleton"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [6, 18], "items": { "bandage": 0.2 } }
+			"loot": { "gold": [6, 18], "items": { "bandage": 0.2, "wisp_light:trinket": 0.015 } }
 		},
 		"fort_soldier": {
 			"name": "Fort Soldier", "hp": 50, "damage": [5, 10], "swing_seconds": 2.5, "skill": 50, "armor": 3,
@@ -58,7 +58,7 @@
 		"bandit_captain": {
 			"name": "Bandit Captain", "hp": 70, "damage": [6, 12], "swing_seconds": 2.6, "skill": 55, "armor": 2,
 			"speed": 2.6, "aggro": 7, "body": ["leather_armor", "male_head3"], "weapon": "greatsword", "tint": [1.0, 0.75, 0.7],
-			"loot": { "gold": [40, 90], "items": { "bandage": 0.6, "silver_ore": 0.2 } }
+			"loot": { "gold": [40, 90], "items": { "bandage": 0.6, "silver_ore": 0.2, "moonstone:trinket": 0.03 } }
 		},
 		"stone_warden": {
 			"name": "Stone Warden", "hp": 130, "damage": [12, 20], "swing_seconds": 3.2, "skill": 80, "armor": 6,
@@ -74,12 +74,12 @@
 		"witch": {
 			"name": "Witch", "hp": 120, "damage": [11, 20], "swing_seconds": 2.6, "skill": 62, "armor": 1,
 			"speed": 2.5, "aggro": 9, "body": ["goblin_shaman"], "weapon": "", "tint": [0.75, 0.55, 1.0],
-			"loot": { "gold": [150, 300], "items": { "bandage": 1.0, "gold_ore": 0.2 } }
+			"loot": { "gold": [150, 300], "items": { "bandage": 1.0, "gold_ore": 0.2, "spellbook:pale_moon_vellum": 0.15, "spellbook:black_lantern_codex": 0.15, "spellbook:folio_quiet_thunder": 0.2 } }
 		},
 		"dragon": {
 			"name": "Dragon", "hp": 520, "damage": [24, 40], "swing_seconds": 3.2, "skill": 85, "armor": 9,
 			"speed": 2.6, "aggro": 12, "body": ["stone_warden"], "weapon": "", "tint": [1.0, 0.5, 0.35],
-			"loot": { "gold": [900, 1800], "items": { "gold_ore": 0.9, "mithril_ore": 0.6, "starsteel_ore": 0.3 } }
+			"loot": { "gold": [900, 1800], "items": { "gold_ore": 0.9, "mithril_ore": 0.6, "starsteel_ore": 0.3, "spellbook:last_ember_grimoire": 0.25 } }
 		}
 	}
 }

@@ -25,7 +25,29 @@
 		"sash": { "name": "Sash", "slot": "waist", "armor": 0.0, "value": 6, "weight": 1, "family": "cloth" },
 		"ring": { "name": "Ring", "slot": "ring", "armor": 0.0, "value": 25, "weight": 0.1, "family": "metal" },
 		"necklace": { "name": "Necklace", "slot": "neck", "armor": 0.0, "value": 30, "weight": 0.1, "family": "metal" },
-		"bracelet": { "name": "Bracelet", "slot": "wrist", "armor": 0.0, "value": 22, "weight": 0.1, "family": "metal" }
+		"bracelet": { "name": "Bracelet", "slot": "wrist", "armor": 0.0, "value": 22, "weight": 0.1, "family": "metal" },
+		"_torch": "Held in the off hand (instead of a spellbook) at night and underground: a big warm light. Every hero starts with one. Id torch:logs.",
+		"torch": { "name": "Torch", "slot": "offhand", "armor": 0.0, "value": 3, "weight": 1, "family": "wood", "light": [230, "ffaa5c"] },
+		"_trinkets": "Trinket slot: found, not bought. Light trinkets float beside the hero and light the way. Ids <base>:trinket.",
+		"wisp_light": { "name": "Wisp Light", "slot": "trinket", "armor": 0.0, "value": 120, "weight": 0.1, "family": "trinket", "light": [230, "6fa8ff"], "orb": "8fc0ff" },
+		"firefly_jar": { "name": "Firefly Jar", "slot": "trinket", "armor": 0.0, "value": 70, "weight": 0.5, "family": "trinket", "light": [170, "d6ff6a"], "orb": "e2ff8a" },
+		"moonstone": { "name": "Moonstone", "slot": "trinket", "armor": 0.0, "value": 160, "weight": 0.1, "family": "trinket", "light": [200, "e4e8ff"], "orb": "f2f4ff" }
+	},
+	"_spellbooks": "Spellbooks go in the off-hand 'book' slot; they are not weapons, so the hands stay free (an unarmed hero with a book still wrestles). Gear id 'spellbook:<id>'. cast = % faster casting, mana = % less mana per spell, dmg = % more spell damage. tier 1 is sold at the Mages' Guild; higher tiers drop from spellcasters and bosses.",
+	"spellbooks": {
+		"apprentice_primer": { "name": "Apprentice's Primer", "tier": 1, "cast": 5, "mana": 5, "dmg": 0, "value": 30 },
+		"ember_codex": { "name": "Codex of Embers", "tier": 1, "cast": 0, "mana": 0, "dmg": 8, "value": 45 },
+		"hedge_witch_almanac": { "name": "Hedge-Witch's Almanac", "tier": 1, "cast": 0, "mana": 10, "dmg": 0, "value": 40 },
+		"whispering_grimoire": { "name": "The Whispering Grimoire", "tier": 2, "cast": 12, "mana": 0, "dmg": 6, "value": 140 },
+		"mirefen_psalter": { "name": "Mirefen Psalter", "tier": 2, "cast": 0, "mana": 15, "dmg": 5, "value": 130 },
+		"folio_quiet_thunder": { "name": "Folio of Quiet Thunder", "tier": 2, "cast": 6, "mana": 0, "dmg": 14, "value": 160 },
+		"saltglass_almanac": { "name": "Saltglass Almanac", "tier": 2, "cast": 8, "mana": 8, "dmg": 4, "value": 150 },
+		"pale_moon_vellum": { "name": "Vellum of the Pale Moon", "tier": 3, "cast": 15, "mana": 12, "dmg": 8, "value": 420 },
+		"black_lantern_codex": { "name": "The Black Lantern Codex", "tier": 3, "cast": 5, "mana": 10, "dmg": 20, "value": 460 },
+		"ashen_liturgy": { "name": "Ashen Liturgy", "tier": 3, "cast": 20, "mana": 5, "dmg": 12, "value": 440 },
+		"thousand_eyed_tome": { "name": "The Thousand-Eyed Tome", "tier": 4, "cast": 18, "mana": 18, "dmg": 18, "value": 1200 },
+		"ninth_star_tome": { "name": "Tome of the Ninth Star", "tier": 4, "cast": 25, "mana": 10, "dmg": 25, "value": 1400 },
+		"last_ember_grimoire": { "name": "Grimoire of the Last Ember", "tier": 4, "cast": 10, "mana": 25, "dmg": 30, "value": 1600 }
 	},
 	"materials": {
 		"copper_ore": { "name": "Copper", "family": "metal", "power": 0.9, "value": 1.0, "difficulty": 0 },

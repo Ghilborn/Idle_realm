@@ -213,7 +213,7 @@ func _ready() -> void:
 	var lights := Lighting.new()  # torches, lanterns and lit windows glow through the dark
 	lights.name = "Lights"
 	add_child(lights)
-	Lighting.add(hero, 180.0, Color(1.0, 0.68, 0.36), Vector2(0, -40), 0.1, 0.75)  # the hero carries a torch
+	hero.make_lights()  # a faint glow, the torch (lit when dark) and any light trinket
 
 	pois = PoiManager.new()
 	pois.name = "Locations"
@@ -749,7 +749,7 @@ func _on_zoom_step(direction: int) -> void:
 ## Screenshot demo: goblins near the hero, and a spell or special attack cast at them over and over.
 func _demo_spell() -> void:
 	hero.skills.values["magery"] = 100.0
-	for sid: String in ["swordsmanship", "mace_fighting", "archery", "unarmed"]:
+	for sid: String in ["swordsmanship", "mace_fighting", "archery", "wrestling"]:
 		hero.skills.values[sid] = 100.0
 	var goblins: Array[Monster] = []
 	for off: Vector2i in [Vector2i(3, 0), Vector2i(3, 2), Vector2i(4, -1)]:

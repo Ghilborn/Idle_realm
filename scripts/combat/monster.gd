@@ -11,6 +11,8 @@ enum Mode { IDLE, CHASE, FIGHT, RETURN, DEAD }
 const MONSTER_COLUMNS := 24  # stance, run, swing, block, hit/die
 const CORPSE_SECONDS := 4.0
 const REPATH_SECONDS := 0.6
+const DISARMED_DAMAGE := 0.4  # a disarmed foe's blows land at this fraction
+var _disarm_left := 0.0
 
 var kind := ""
 var def: Dictionary = {}
@@ -64,6 +66,16 @@ func stun(seconds: float) -> void:
 	MoveFx.stun_stars(_world, position, seconds)
 
 
+## Disarmed (a wrestler's lock or takedown): hits far softer for `seconds`.
+func disarm(seconds: float) -> void:
+	_disarm_left = maxf(_disarm_left, seconds)
+	FloatingText.spawn(_world, position + Vector2(0, -20), "disarmed", Color("ffe0a0"))
+
+
+func is_disarmed() -> bool:
+	return _disarm_left > 0.0
+
+
 func is_stunned() -> bool:
 	return _stun_left > 0.0
 
@@ -93,6 +105,8 @@ func step(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
 		queue_redraw()
+	if _disarm_left > 0.0:
+		_disarm_left -= delta
 	if _stun_left > 0.0:
 		_stun_left -= delta
 		return  # stunned: frozen in place
@@ -180,6 +194,8 @@ func _attack() -> void:
 	var me := fighter()
 	if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), hero.defense_skill()):
 		var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng)
+		if is_disarmed():
+			raw *= DISARMED_DAMAGE
 		hero.take_hit(self, raw)
 	else:
 		hero.dodged(self)

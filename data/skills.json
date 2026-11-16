@@ -28,7 +28,7 @@
 		{ "id": "swordsmanship", "name": "Swordsmanship", "group": "Combat", "active_from": 5, "text": "Hit harder and more often with blades." },
 		{ "id": "mace_fighting", "name": "Mace Fighting", "group": "Combat", "active_from": 5, "text": "Crush armor with maces, hammers and staves." },
 		{ "id": "archery", "name": "Archery", "group": "Combat", "active_from": 5, "text": "Shoot farther and truer." },
-		{ "id": "unarmed", "name": "Unarmed", "group": "Combat", "active_from": 5, "text": "Fists, kicks and the element of surprise." },
+		{ "id": "wrestling", "name": "Wrestling", "group": "Combat", "active_from": 5, "text": "Fight with bare hands: grapples, throws and holds. Used whenever no weapon is wielded (a spellbook leaves the hands free)." },
 		{ "id": "tactics", "name": "Tactics", "group": "Combat", "active_from": 5, "text": "Know where to strike: more damage with any weapon." },
 		{ "id": "defense", "name": "Defense", "group": "Combat", "active_from": 5, "text": "Block and dodge to take less damage." },
 		{ "id": "healing", "name": "Healing", "group": "Combat", "active_from": 5, "text": "Bandages heal more and can cure poison." },

@@ -100,6 +100,9 @@ func _initialize() -> void:
 	_run("quests come in many kinds and stories, never two alike at once", _test_quest_variety)
 	_run("friendships, training and drinks play out while away", _test_life_while_away)
 	_run("magic: spells, mana, meditation, specials and daily teleports", _test_magic)
+	_run("chasing monsters get somewhere instead of sliding back and forth", _test_chasers_get_somewhere)
+	_run("wrestling, defensive holds, spellbooks and mages", _test_wrestling_and_spellbooks)
+	_run("torches at night, trinkets that light the way", _test_torches_and_trinkets)
 
 	print("")
 	if _failures == 0:
@@ -3530,4 +3533,140 @@ func _test_life_while_away() -> void:
 	var lines := "\n".join(OfflineProgress.summary_lines(hero, s))
 	_check(lines.contains("Chatted with townsfolk") and lines.contains("Trained at the guild"), "the summary tells of it: %s" % lines)
 	hero.skills.mood_factor = 1.0
+	world.free()
+
+
+func _test_chasers_get_somewhere() -> void:
+	# A walker given a fresh path every 0.6 s (as a chasing monster is) must still get across
+	# diagonal tiles, not slide half way and snap back to where it started.
+	var cw := _combat_world(515, Vector2i(150, 150), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var m := Monster.new()
+	world.add_child(m)
+	var start := hero.cell + Vector2i(8, 8)
+	for i in 10:
+		if world.generator.is_walkable(start):
+			break
+		start += Vector2i(1, 0)
+	m.setup(world, "goblin", start, null, 3)
+	var target := m.cell + Vector2i(-6, -6)
+	for i in 10:
+		if world.generator.is_walkable(target):
+			break
+		target += Vector2i(1, 0)
+	var d0 := Vector2(target - m.cell).length()
+	var repath := 0.0
+	for f in int(8.0 / 0.05):
+		repath -= 0.05
+		if repath <= 0.0:
+			repath = 0.6
+			m.walk_to(target, 8)
+		if not m._path.is_empty():
+			m._walk(0.05)
+	var d1 := Vector2(target - m.cell).length()
+	_check(d1 < d0 - 4.0, "a re-pathing walker gets somewhere (%.1f -> %.1f tiles)" % [d0, d1])
+	world.free()
+
+
+func _test_wrestling_and_spellbooks() -> void:
+	var cw := _combat_world(616, Vector2i(150, 150), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	# Wrestling: bare hands use it; it raises damage a little, never to weapon heights.
+	hero.equipment["weapon"] = ""
+	_check(String(hero.weapon_def().get("skill", "")) == "wrestling", "bare hands fight with Wrestling")
+	hero.skills.values["wrestling"] = 0.0
+	var low := float(hero.weapon_def()["damage"][1])
+	hero.skills.values["wrestling"] = 100.0
+	var high := float(hero.weapon_def()["damage"][1])
+	_check(high > low and high <= low * 1.61, "Wrestling adds a little damage (%.1f -> %.1f)" % [low, high])
+	_check(high < float(Gear.weapon_damage("longsword:iron_ore")[1]), "a master wrestler still hits softer than a longsword")
+	# Its moves are holds and throws: stun, disarm, brace.
+	var moves := Specials.unlocked("wrestling", 100.0)
+	_check(moves.size() == 4, "four wrestling moves at 30/60/80/100")
+	for mv in moves:
+		_check(float(mv.get("stun", 0.0)) > 0.0 or float(mv.get("disarm", 0.0)) > 0.0, "%s stuns or disarms" % mv["name"])
+		_check(float(mv["mult"]) <= 1.0, "%s is a defensive move, not a big hit" % mv["name"])
+	var m := Monster.new()
+	world.add_child(m)
+	m.setup(world, "brigand", hero.cell + Vector2i(1, 0), hero, 4)
+	m.disarm(6.0)
+	_check(m.is_disarmed(), "Arm Lock disarms")
+	m.step(7.0)
+	_check(not m.is_disarmed(), "a disarm wears off")
+	# Spellbooks: named, with stats; held in the off hand, not as a weapon.
+	var book := "spellbook:whispering_grimoire"
+	_check(Gear.name_of(book) == "The Whispering Grimoire", "spellbooks have their own names: %s" % Gear.name_of(book))
+	_check(String(Gear.parse(book)["slot"]) == "offhand" and Gear.book_text(book).contains("faster casting"), "a spellbook goes in the off hand: %s" % Gear.book_text(book))
+	_check(ItemIcons.icon(book) != null, "spellbooks have a picture")
+	var books: Dictionary = Gear.data()["spellbooks"]
+	_check(books.size() >= 12, "plenty of spellbooks (%d)" % books.size())
+	hero.bag.add(book)
+	hero.equip(book)
+	_check(String(hero.weapon_def().get("skill", "")) == "wrestling", "a hero with only a spellbook still wrestles")
+	# Casting with the book: less mana, faster words.
+	hero.skills.values["magery"] = 30.0
+	hero._mana = hero.max_mana()
+	var before := hero.mana()
+	hero._begin_cast("fireball", m)
+	var cost_with := before - hero.mana()
+	var secs_with := float(hero._casting["left"])
+	hero.equipment["offhand"] = ""
+	hero._casting.clear()
+	hero._mana = hero.max_mana()
+	hero._begin_cast("fireball", m)
+	var cost_without := before - hero.mana()
+	var secs_without := float(hero._casting["left"])
+	_check(cost_with <= cost_without and secs_with < secs_without, "the grimoire makes casting faster (%.2f vs %.2f s)" % [secs_with, secs_without])
+	hero._casting.clear()
+	# Mages start with a book and no weapon, and don't buy weapons; they do buy better books.
+	Archetypes.apply(hero, Archetypes.get_def("mage"))
+	_check(String(hero.equipment.get("weapon", "")) == "" and Gear.is_spellbook(String(hero.equipment.get("offhand", ""))), "a Mage starts with a spellbook, not a staff")
+	_check(Economy.upgrade_gain(hero, "longsword:iron_ore") == 0.0, "a Mage doesn't want a sword")
+	_check(Economy.upgrade_gain(hero, "spellbook:whispering_grimoire") > 0.0 and Economy.upgrade_gain(hero, "spellbook:ember_codex") <= 0.0, "a Mage wants a better spellbook, not a worse one")
+	_check((Economy.shop("mages_guild").get("sells", []) as Array).has("spellbook:apprentice_primer"), "the Mages Guild sells spellbooks")
+	world.free()
+
+
+func _test_torches_and_trinkets() -> void:
+	var cw := _combat_world(717, Vector2i(150, 150), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	_check(hero._torch_in_bag() != "", "every hero starts with a torch")
+	_check(Gear.name_of("torch:logs") == "Torch" and ItemIcons.icon("torch:logs") != null, "the torch has a name and picture")
+	hero.make_lights()
+	# Dark: the torch goes in the off hand; light: back in the bag.
+	Lighting.night = 1.0
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(Gear.is_torch(String(hero.equipment.get("offhand", ""))) and hero._torch_light.base_energy > 0.0, "at night the hero lights a torch")
+	Lighting.night = 0.0
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(String(hero.equipment.get("offhand", "")) == "" and hero._torch_in_bag() != "", "by day the torch goes back in the bag")
+	# A mage keeps the book at night above ground.
+	hero.archetype = "mage"
+	hero.bag.add("spellbook:apprentice_primer")
+	hero._swap_offhand("spellbook:apprentice_primer")
+	Lighting.night = 1.0
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(Gear.is_spellbook(String(hero.equipment.get("offhand", ""))), "a mage keeps the spellbook at night in the open")
+	Lighting.night = 0.0
+	# The torch is never sold.
+	_check(int(Economy.for_sale(hero).get("torch:logs", 0)) == 0, "the torch isn't sold")
+	# Trinkets: a found Wisp Light is worn, floats and lights blue.
+	hero.bag.add("wisp_light:trinket")
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(String(hero.equipment.get("trinket", "")) == "wisp_light:trinket", "a found trinket is worn")
+	_check(hero._wisp.visible and hero._trinket_light.base_energy > 0.0 and hero._trinket_light.color.b > hero._trinket_light.color.r, "the Wisp Light floats and glows blue")
+	for t in ["wisp_light:trinket", "firefly_jar:trinket", "moonstone:trinket"]:
+		_check(Gear.is_trinket(t) and ItemIcons.icon(t) != null and not Gear.light_of(t).is_empty(), "%s is a light trinket with a picture" % Gear.name_of(t))
+	# Old saves get a torch.
+	hero.bag.items.erase("torch:logs")
+	hero.equipment["offhand"] = ""
+	hero.ensure_torch()
+	_check(hero._torch_in_bag() != "", "an old save gets a torch")
 	world.free()

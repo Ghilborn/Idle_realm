@@ -63,6 +63,12 @@ static func for_sale(hero: Hero) -> Dictionary:
 			continue  # supplies, deeds, tools and quest items are never sold
 		var n := int(hero.bag.items[id])
 		n -= mini(n, int(keep_for_crafting.get(id, 0)) + int(keep_for_house.get(id, 0)))
+		if Gear.is_torch(id):
+			out[id] = maxi(0, int(hero.bag.items[id]) - 1)  # always keep one torch
+			continue
+		if Gear.is_trinket(id):
+			out[id] = int(hero.bag.items[id]) if hero.sell_marks.has(id) else 0  # found treasures: the player decides
+			continue
 		if Gear.is_magic(id):
 			out[id] = int(hero.bag.items[id]) if hero.sell_marks.has(id) else 0  # the player decides
 		elif Gear.is_gear(id):
@@ -98,13 +104,26 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 	if g.is_empty():
 		return 0.0
 	var reference := Combat.monster_fighter("goblin")
+	if g["slot"] == "offhand" and Gear.is_spellbook(id):
+		# Only spellcasters care for books: how much more the new one helps (cast + mana + damage).
+		if hero.skills.value("magery") < 10.0:
+			return 0.0
+		var now_b := _book_score(String(hero.equipment.get("offhand", "")))
+		return (_book_score(id) - now_b) / maxf(0.15, now_b)
 	if g["slot"] == "weapon":
+		if hero.is_caster():
+			return 0.0  # mages keep their hands free for the spellbook (and wrestle in a pinch)
 		var now := Combat.dps(hero.fighter(true), reference)
 		var then := Combat.dps(hero.fighter(true, id), reference)
 		return then / maxf(0.01, now) - 1.0
 	var now_armor := hero.armor_value()
 	var new_armor := hero.armor_value() - Gear.armor_value(String(hero.equipment.get("armor", ""))) + Gear.armor_value(id)
 	return (new_armor - now_armor) / maxf(1.0, now_armor)
+
+
+static func _book_score(id: String) -> float:
+	var s := Gear.book_stats(id)
+	return float(s["cast"]) + float(s["mana"]) + float(s["dmg"])
 
 
 ## Gold the hero is willing to spend right now (carried plus banked).
@@ -187,7 +206,7 @@ static func do_stop(hero: Hero, building: String) -> String:
 		var bandages := hero.bag.remove("bandage", 9999)
 		var keep := {}
 		for id: String in hero.bag.items:
-			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Gear.is_magic(id) or Inventory.category(id) == "quest":
+			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Gear.is_magic(id) or Gear.is_torch(id) or Gear.is_spellbook(id) or Inventory.category(id) == "quest":
 				keep[id] = true
 		var moved := 0
 		for id: String in hero.bag.items.keys():

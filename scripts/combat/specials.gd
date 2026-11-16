@@ -32,10 +32,11 @@ static func move(id: String) -> Dictionary:
 
 
 ## Rough value of a move against `foes` in its reach: damage dealt (in normal blows) plus a
-## little for each second of stun, per foe.
+## little for each second of stun or disarm, per foe, and of the hero braced (guard).
 static func score(m: Dictionary, foes_by_radius: Dictionary) -> float:
 	var n := float(foes_by_radius.get(int(m.get("aoe", 0)), 1)) if int(m.get("aoe", 0)) > 0 else 1.0
-	return float(m.get("mult", 1.0)) * float(m.get("hits", 1)) * n + float(m.get("stun", 0.0)) * 0.25 * n
+	return float(m.get("mult", 1.0)) * float(m.get("hits", 1)) * n + float(m.get("stun", 0.0)) * 0.25 * n \
+		+ float(m.get("disarm", 0.0)) * 0.15 * n + float(m.get("guard", 0.0)) * 0.15
 
 
 ## The best special to use now. `stamina_left` is the fraction of stamina the hero has;

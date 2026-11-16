@@ -11,7 +11,7 @@
 	"tactics_bonus": 0.5,
 	"defense_reduction": 0.3,
 	"weapons": {
-		"": { "name": "Fists", "damage": [1, 4], "swing_seconds": 2.0, "skill": "unarmed" },
+		"": { "name": "Bare Hands", "damage": [2, 5], "swing_seconds": 2.0, "skill": "wrestling" },
 		"dagger": { "name": "Dagger", "damage": [3, 7], "swing_seconds": 1.8, "skill": "swordsmanship" },
 		"shortsword": { "name": "Shortsword", "damage": [4, 9], "swing_seconds": 2.1, "skill": "swordsmanship" },
 		"longsword": { "name": "Longsword", "damage": [6, 12], "swing_seconds": 2.5, "skill": "swordsmanship" },

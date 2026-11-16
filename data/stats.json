@@ -16,7 +16,7 @@
 		"swordsmanship": { "str": 0.6, "dex": 0.4 },
 		"mace_fighting": { "str": 0.8, "dex": 0.2 },
 		"archery": { "dex": 0.8, "str": 0.2 },
-		"unarmed": { "str": 0.5, "dex": 0.5 },
+		"wrestling": { "str": 0.5, "dex": 0.5 },
 		"tactics": { "str": 0.5, "dex": 0.3, "int": 0.2 },
 		"defense": { "dex": 0.8, "str": 0.2 },
 		"healing": { "int": 0.6, "dex": 0.4 },

@@ -69,6 +69,13 @@ static func parse(id: String) -> Dictionary:
 	elif (d.get("accessories", {}) as Dictionary).has(base):
 		def = d["accessories"][base]
 		slot = String(def.get("slot", ""))
+	elif base == "spellbook" and (d.get("spellbooks", {}) as Dictionary).has(material):
+		def = (d["spellbooks"][material] as Dictionary).duplicate()
+		def["slot"] = "offhand"
+		def["family"] = "paper"
+		def["weight"] = 2
+		def["armor"] = 0.0
+		return {"base": base, "material": material, "slot": "offhand", "def": def, "mat": {"name": "", "power": 1.0, "value": 1.0, "difficulty": 0}}
 	if slot == "":
 		return {}
 	var mat: Dictionary = (d["materials"] as Dictionary).get(material, {"name": material.capitalize(), "power": 1.0, "value": 1.0, "difficulty": 0})
@@ -89,7 +96,9 @@ static func name_of(id: String) -> String:
 	if g.is_empty():
 		return id
 	var plain := "%s %s" % [g["mat"]["name"], g["def"]["name"]]
-	if g["slot"] not in ["weapon", "armor"] and g["def"].get("family", "") in ["cloth", "leather"]:
+	if g["slot"] in ["offhand", "trinket"]:
+		plain = String(g["def"]["name"])  # spellbooks, torches and trinkets go by their own names
+	elif g["slot"] not in ["weapon", "armor"] and g["def"].get("family", "") in ["cloth", "leather"]:
 		plain = String(g["def"]["name"])  # "Gloves", not "Leather Gloves of..."; keeps names short
 	if quality_name(id) != "":
 		plain = quality_name(id) + " " + plain
@@ -118,6 +127,63 @@ static func weapon_damage(id: String) -> Array:
 	var power := 1.0 if g.is_empty() else float(g["mat"].get("power", 1.0)) * _q(id, "power")
 	power *= 1.0 + float(props(id).get("dmg", 0)) / 100.0
 	return [float(dmg[0]) * power, float(dmg[1]) * power]
+
+
+static func is_torch(id: String) -> bool:
+	return id.begins_with("torch:")
+
+
+static func is_trinket(id: String) -> bool:
+	var g := parse(id)
+	return not g.is_empty() and g["slot"] == "trinket"
+
+
+## The light a piece of gear gives off as {radius, color}, or {} (torches, light trinkets).
+static func light_of(id: String) -> Dictionary:
+	var g := parse(id)
+	if g.is_empty() or not (g["def"] as Dictionary).has("light"):
+		return {}
+	var l: Array = g["def"]["light"]
+	return {"radius": float(l[0]), "color": Color(String(l[1]))}
+
+
+static func is_spellbook(id: String) -> bool:
+	return id.begins_with("spellbook:") and not parse(id).is_empty()
+
+
+## A spellbook's bonuses as fractions: {cast (faster casting), mana (cheaper spells), dmg
+## (harder-hitting spells)}; all zero for anything else (or nothing).
+static func book_stats(id: String) -> Dictionary:
+	var out := {"cast": 0.0, "mana": 0.0, "dmg": 0.0}
+	if not is_spellbook(id):
+		return out
+	var def: Dictionary = parse(id)["def"]
+	for k: String in out:
+		out[k] = float(def.get(k, 0)) / 100.0
+	return out
+
+
+## "12% faster casting, 15% less mana, +8% spell damage" for a spellbook.
+static func book_text(id: String) -> String:
+	var s := book_stats(id)
+	var parts: Array[String] = []
+	if s["cast"] > 0.0:
+		parts.append("%d%% faster casting" % roundi(s["cast"] * 100.0))
+	if s["mana"] > 0.0:
+		parts.append("%d%% less mana" % roundi(s["mana"] * 100.0))
+	if s["dmg"] > 0.0:
+		parts.append("+%d%% spell damage" % roundi(s["dmg"] * 100.0))
+	return ", ".join(parts)
+
+
+## Every spellbook id of a tier (1 = common ... 4 = legendary).
+static func spellbooks_of_tier(tier: int) -> Array[String]:
+	var out: Array[String] = []
+	var books: Dictionary = data().get("spellbooks", {})
+	for b: String in books:
+		if int(books[b].get("tier", 1)) == tier:
+			out.append("spellbook:" + b)
+	return out
 
 
 static func weapon_base(id: String) -> String:

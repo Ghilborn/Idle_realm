@@ -49,7 +49,7 @@
 	},
 	"training": {
 		"cooldown_seconds": 420, "seconds": 22, "skill_seconds": 60, "fatigue": 0.1,
-		"guild": { "swordsmanship": "warriors_guild", "mace_fighting": "warriors_guild", "unarmed": "warriors_guild", "archery": "rangers_guild", "magery": "mages_guild" },
+		"guild": { "swordsmanship": "warriors_guild", "mace_fighting": "warriors_guild", "wrestling": "warriors_guild", "archery": "rangers_guild", "magery": "mages_guild" },
 		"labels": { "warriors_guild": "Sparring at the Warriors' Guild", "rangers_guild": "At the butts with the rangers", "mages_guild": "Studying at the Mages' Guild" }
 	},
 

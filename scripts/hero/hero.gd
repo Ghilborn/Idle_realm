@@ -169,6 +169,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	var kit: Dictionary = cfg.get("starting_items", {})
 	for id: String in kit:
 		bag.add(id, int(kit[id]))
+	ensure_torch()  # everyone starts with a torch
 	gold = int(cfg.get("starting_gold", 0))
 	setup_walker(world_map, start_cell, HeroSprites.build_cached(body, weapon_id), rng_seed)
 	world_map.cells_revealed.connect(_on_cells_revealed)
@@ -316,6 +317,9 @@ func step(delta: float) -> void:
 					_start(alt)
 	_regen(delta)
 	_regen_mana(delta)
+	_tend_gear(delta)
+	if _guard_left > 0.0:
+		_guard_left -= delta
 	life.tick(delta)
 	_tick_pending(delta)
 	_check_corpse_decay()
@@ -895,8 +899,20 @@ func _set_activity(text: String) -> void:
 
 # --- Combat ---------------------------------------------------------------------
 
+const WRESTLING_DAMAGE := 0.6
+
+
 func can_be_attacked() -> bool:
 	return not is_ghost and hp > 0.0
+
+
+## A spellcaster first and foremost (a Mage, or anyone whose Magery outstrips their weapon
+## skills): fights with spells and a spellbook, not a weapon, and wrestles when out of mana.
+func is_caster() -> bool:
+	if archetype == "mage":
+		return true
+	var magery := skills.base("magery")
+	return magery >= 15.0 and magery >= maxf(skills.base("swordsmanship"), maxf(skills.base("mace_fighting"), skills.base("archery")))
 
 
 func defense_skill() -> float:
@@ -911,6 +927,9 @@ func weapon_def(id: String = "") -> Dictionary:
 	# Strength hits harder; Dexterity swings faster.
 	var sd := Attributes.data()
 	var mult := 1.0 + float(sd.get("dmg_per_str", 0.003)) * stat("str")
+	if String(w.get("skill", "")) == "wrestling":
+		# Bare hands hit a little harder with Wrestling, but never like a real weapon (+60% at 100).
+		mult *= 1.0 + WRESTLING_DAMAGE * skills.value("wrestling") / 100.0
 	w["damage"] = [float(w["damage"][0]) * mult, float(w["damage"][1]) * mult]
 	w["swing_seconds"] = float(w.get("swing_seconds", 2.5)) / (1.0 + float(sd.get("speed_per_dex", 0.005)) * stat("dex"))
 	return w
@@ -935,7 +954,7 @@ func fighter(full_health: bool = false, weapon: String = "", armor: String = "")
 	return {
 		"hp": max_hp if full_health else hp, "max_hp": max_hp, "damage": w.get("damage", [1, 4]),
 		"swing_seconds": float(w.get("swing_seconds", 2.5)),
-		"weapon_skill": skills.value(String(w.get("skill", "unarmed"))),
+		"weapon_skill": skills.value(String(w.get("skill", "wrestling"))),
 		"tactics": skills.value("tactics"), "defense": skills.value("defense"), "armor": arm,
 	}
 
@@ -986,6 +1005,8 @@ func healer_spot() -> Vector2i:
 func take_hit(attacker: Monster, raw: float) -> void:
 	if not can_be_attacked():
 		return
+	if _guard_left > 0.0:
+		raw *= GUARD_DAMAGE
 	var dmg := Combat.mitigate(raw, defense_skill(), armor_value())
 	hp -= dmg
 	FloatingText.spawn(_world, position, str(dmg), Color("ff5a4a"))
@@ -1061,7 +1082,7 @@ func _chase(target: Monster) -> void:
 func _strike(target: Monster) -> void:
 	var me := fighter()
 	var foe := target.fighter()
-	var skill_id := String(weapon_def().get("skill", "unarmed"))
+	var skill_id := String(weapon_def().get("skill", "wrestling"))
 	var seconds := _weapon_seconds()
 	var special := _special_for(target)
 	if not special.is_empty():
@@ -1747,6 +1768,9 @@ var _special_cd := 0.0
 var _casting: Dictionary = {}  # a spell being spoken: {id, target, left}
 var _meditate_acc := 0.0
 var _pending: Array = []  # spells and special attacks in flight: {t, hits: [{m, dmg, stun}]}
+## A wrestler's hold or takedown braces the hero: blows land at GUARD_DAMAGE for a few seconds.
+var _guard_left := 0.0
+const GUARD_DAMAGE := 0.5
 
 
 ## Mana comes back by a share of the maximum every second, faster with Meditation, which
@@ -1785,6 +1809,8 @@ func _tick_pending(delta: float) -> void:
 				m.take_hit(self, int(h["dmg"]))
 			if m.is_alive() and float(h.get("stun", 0.0)) > 0.0:
 				m.stun(float(h["stun"]))
+			if m.is_alive() and float(h.get("disarm", 0.0)) > 0.0:
+				m.disarm(float(h["disarm"]))
 			if not m.is_alive():
 				_on_kill(m)
 	if not _pending.is_empty():
@@ -1803,20 +1829,23 @@ func _spell_for(target: Monster) -> String:
 	var magery := skills.value("magery")
 	var intel := float(stat("int"))
 	var extra := _foes_near(target.cell, 4.0).size() - 1
-	var id := Spells.choose(magery, intel, mana(), target.hp, maxi(0, extra))
+	var book := Gear.book_stats(String(equipment.get("offhand", "")))
+	# A spellbook makes spells cheaper (so more of them are affordable) and harder-hitting.
+	var id := Spells.choose(magery, intel, mana() / maxf(0.1, 1.0 - float(book["mana"])), target.hp, maxi(0, extra))
 	if id == "":
 		return ""
 	var wd: Array = weapon_def().get("damage", [1, 4])
 	var weapon_avg := (float(wd[0]) + float(wd[1])) / 2.0
-	var total := Spells.average_damage(id, magery, intel) * float(mini(Spells.targets(id), 1 + maxi(0, extra)))
+	var total := Spells.average_damage(id, magery, intel) * (1.0 + float(book["dmg"])) * float(mini(Spells.targets(id), 1 + maxi(0, extra)))
 	return id if total >= weapon_avg * 0.8 else ""
 
 
 ## Starts a cast: the words are spoken aloud (the cast takes longer for low Arcane Lore) and the spell goes off when they are done.
 func _begin_cast(id: String, target: Monster) -> void:
 	var s := Spells.spell(id)
-	_mana = mana() - Spells.mana_cost(id, skills.value("magery"))
-	var secs := Spells.cast_seconds(id, skills.value("arcane_lore"))
+	var book := Gear.book_stats(String(equipment.get("offhand", "")))
+	_mana = mana() - Spells.mana_cost(id, skills.value("magery")) * (1.0 - float(book["mana"]))
+	var secs := Spells.cast_seconds(id, skills.value("arcane_lore")) * (1.0 - float(book["cast"]))
 	_casting = {"id": id, "target": target, "left": secs}
 	skills.use("arcane_lore", secs, _rng)
 	Speech.say(self, String(s["words"]), Color(String(s["color"])).lightened(0.45), secs)
@@ -1845,6 +1874,8 @@ func _cast(id: String, target: Monster) -> void:
 		victims.append(nxt)
 		from = nxt
 	var r := Spells.damage_range(id, magery, float(stat("int")))
+	var boost := 1.0 + float(Gear.book_stats(String(equipment.get("offhand", "")))["dmg"])  # the spellbook
+	r = [float(r[0]) * boost, float(r[1]) * boost]
 	var hits: Array = []
 	var spots: Array = []
 	for m in victims:
@@ -1862,7 +1893,7 @@ func _cast(id: String, target: Monster) -> void:
 func _special_for(target: Monster) -> Dictionary:
 	if _special_cd > 0.0:
 		return {}
-	var skill_id := String(weapon_def().get("skill", "unarmed"))
+	var skill_id := String(weapon_def().get("skill", "wrestling"))
 	var near1 := _foes_near(target.cell, 1.5).size()
 	var near2 := _foes_near(target.cell, 2.5).size()
 	var me := fighter()
@@ -1872,7 +1903,7 @@ func _special_for(target: Monster) -> Dictionary:
 
 
 func _do_special(m: Dictionary, target: Monster) -> void:
-	var skill_id := String(weapon_def().get("skill", "unarmed"))
+	var skill_id := String(weapon_def().get("skill", "wrestling"))
 	fatigue = minf(1.0, fatigue + float(m["stamina"]))
 	_special_cd = float(Specials.data()["cooldown_seconds"])
 	var seconds := _weapon_seconds()
@@ -1895,8 +1926,10 @@ func _do_special(m: Dictionary, target: Monster) -> void:
 			if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), float(foe["defense"])):
 				var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng) * float(m["mult"])
 				total += Combat.mitigate(raw, float(foe["defense"]), float(foe["armor"]) * (1.0 - float(m.get("pierce", 0.0))))
-		hits.append({"m": v, "dmg": total, "stun": float(m.get("stun", 0.0))})
+		hits.append({"m": v, "dmg": total, "stun": float(m.get("stun", 0.0)), "disarm": float(m.get("disarm", 0.0))})
 		spots.append(v.position)
+	if float(m.get("guard", 0.0)) > 0.0:
+		_guard_left = maxf(_guard_left, float(m["guard"]))  # braced: blows land softer
 	MoveFx.spawn(_world, String(m["fx"]), position, spots, Color(String(m["color"])), int(m.get("hits", 1)))
 	FloatingText.spawn(_world, position, String(m["name"]), Color(String(m["color"])).lightened(0.2))
 	_pending.append({"t": 0.3 if String(m["fx"]) in ["arrows", "rain", "flurry", "dragon"] else 0.15, "hits": hits})
@@ -2307,8 +2340,165 @@ func _poke_around(p: Dictionary) -> void:
 		var m := roll_magic_loot(1.0, p["name"])
 		if m != "":
 			found.append(Gear.name_of(m))
+	if _rng.randf() < 0.03 and not bag.is_full():  # now and then a trinket, lost long ago
+		var tr := String(["wisp_light:trinket", "firefly_jar:trinket", "moonstone:trinket"][_rng.randi_range(0, 2)])
+		bag.add(tr)
+		found.append(Gear.name_of(tr))
 	skills.use("exploration", 30.0, _rng)
 	life.fill("fun", 0.3)
 	life.fill("purpose", 0.05)
 	var what := String(p.get("label", "place")).to_lower()
 	say("life", {"text": "%s spent a while poking around %s%s." % [hero_name, p["name"], (": found " + ", ".join(found)) if not found.is_empty() else ", but the %s gave up nothing today" % what]})
+
+
+# --- Torches, trinkets and the off hand -------------------------------------------------------
+# Every hero carries a torch. At night and underground it goes into the off hand (a mage keeps
+# the spellbook there above ground, and only lights the torch below); by day it goes back in
+# the bag and the book (if any) comes back out. A light trinket (Wisp Light...) floats beside
+# the hero and lights the way in its own colour. Without either, the hero gives off only a
+# faint glow.
+
+const DARK_AT := 0.45  # Lighting.night above this counts as dark
+var _offhand_by_day := ""  # what the torch replaced, to put back at dawn
+var _own_light: LightGlow
+var _torch_light: LightGlow
+var _trinket_light: LightGlow
+var _torch_flame: Node2D
+var _wisp: Node2D
+var _gear_check_left := 0.0
+
+
+## Called once the hero is in the world (by Main): the faint glow, the torch's and the trinket's lights.
+func make_lights() -> void:
+	_own_light = Lighting.add(self, 80.0, Color(1.0, 0.75, 0.5), Vector2(0, -40), 0.0, 0.35)
+	_torch_light = Lighting.add(self, 230.0, Color(1.0, 0.67, 0.36), Vector2(10, -46), 0.14, 0.0)
+	_trinket_light = Lighting.add(self, 200.0, Color(0.45, 0.65, 1.0), Vector2(-20, -60), 0.04, 0.0)
+	_torch_flame = TorchFlame.new()
+	_torch_flame.position = Vector2(12, -44)
+	add_child(_torch_flame)
+	_wisp = WispOrb.new()
+	add_child(_wisp)
+	_update_lights()
+
+
+func is_dark_here() -> bool:
+	return in_dungeon() or Lighting.night > DARK_AT
+
+
+## Lights the torch when it's dark, puts it away when it's light; wears a found trinket; a caster
+## holds the best spellbook it has. Quietly (no log line each dusk), a few times a second.
+func _tend_gear(delta: float) -> void:
+	_gear_check_left -= delta
+	if _gear_check_left > 0.0:
+		return
+	_gear_check_left = 1.0
+	var off := String(equipment.get("offhand", ""))
+	var torch := _torch_in_bag()
+	var want_torch := is_dark_here() and (in_dungeon() or not (is_caster() and Gear.is_spellbook(off)))
+	if want_torch and not Gear.is_torch(off) and torch != "":
+		_offhand_by_day = off
+		_swap_offhand(torch)
+	elif not want_torch and Gear.is_torch(off):
+		var back := _offhand_by_day if _offhand_by_day != "" and bag.items.has(_offhand_by_day) else ""
+		_offhand_by_day = ""
+		_swap_offhand(back)
+	# A better spellbook in the bag (looted, say) goes in the off hand.
+	off = String(equipment.get("offhand", ""))
+	if not Gear.is_torch(off) and skills.value("magery") >= 10.0:
+		for id: String in bag.items.keys():
+			if Gear.is_spellbook(id) and Economy.upgrade_gain(self, id) > 0.0:
+				_swap_offhand(id)
+				say("equip", {"item": Gear.name_of(id)})
+				break
+	# A trinket found on the road: worn if the slot is empty.
+	if String(equipment.get("trinket", "")) == "":
+		for id: String in bag.items.keys():
+			if Gear.is_trinket(id):
+				bag.remove(id)
+				equipment["trinket"] = id
+				say("equip", {"item": Gear.name_of(id)})
+				break
+	_update_lights()
+
+
+func _torch_in_bag() -> String:
+	for id: String in bag.items:
+		if Gear.is_torch(id):
+			return id
+	return ""
+
+
+## Puts `id` (from the bag; "" for nothing) in the off hand; what was there goes in the bag.
+func _swap_offhand(id: String) -> void:
+	var old := String(equipment.get("offhand", ""))
+	if old != "":
+		bag.add(old)
+	if id != "":
+		bag.remove(id)
+	equipment["offhand"] = id
+	_stats_updated()
+
+
+func _update_lights() -> void:
+	if _torch_light == null:
+		return
+	var off := String(equipment.get("offhand", ""))
+	var lit := Gear.is_torch(off)
+	var tl := Gear.light_of(off) if lit else {}
+	_torch_light.base_energy = 1.15 if lit else 0.0
+	if lit:
+		_torch_light.texture_scale = float(tl["radius"]) * LightGlow.RANGE / 64.0
+	_torch_flame.visible = lit
+	var trinket := String(equipment.get("trinket", ""))
+	var l := Gear.light_of(trinket)
+	_trinket_light.base_energy = 1.0 if not l.is_empty() else 0.0
+	if not l.is_empty():
+		_trinket_light.color = l["color"]
+		_trinket_light.texture_scale = float(l["radius"]) * LightGlow.RANGE / 64.0
+	var orb := String((Gear.parse(trinket).get("def", {}) as Dictionary).get("orb", "")) if trinket != "" else ""
+	_wisp.visible = orb != ""
+	if orb != "":
+		(_wisp as WispOrb).tint = Color(orb)
+	# The faint glow of one's own is only needed with nothing else lit.
+	_own_light.base_energy = 0.0 if lit or not l.is_empty() else 0.35
+
+
+## Old saves and new heroes alike: everyone has a torch somewhere.
+func ensure_torch() -> void:
+	if Gear.is_torch(String(equipment.get("offhand", ""))) or _torch_in_bag() != "":
+		return
+	for id: String in bank.items:
+		if Gear.is_torch(id):
+			return
+	bag.add("torch:logs")
+
+
+## A small flame held up in the hero's off hand.
+class TorchFlame extends Node2D:
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		draw_line(Vector2(0, 10), Vector2(0, 0), Color("6b4a2a"), 3.0)
+		var f := 1.0 + 0.2 * sin(_t * 12.0) + 0.1 * sin(_t * 27.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(0, -13 * f)]), Color("e8672a"))
+		draw_colored_polygon(PackedVector2Array([Vector2(-2.5, 0), Vector2(2.5, 0), Vector2(0, -8 * f)]), Color("ffd35a"))
+
+
+## A glowing orb that floats and bobs beside the hero (the Wisp Light and kin).
+class WispOrb extends Node2D:
+	var tint := Color("8fc0ff")
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		position = Vector2(-22 + 4.0 * sin(_t * 0.9), -62 + 5.0 * sin(_t * 1.7))
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in 4:
+			draw_circle(Vector2.ZERO, 11.0 - i * 2.5, Color(tint.r, tint.g, tint.b, 0.12 + i * 0.12))
+		draw_circle(Vector2.ZERO, 3.0, Color(1, 1, 1, 0.95))

@@ -29,7 +29,7 @@ const NEED_KEYS := ["social", "fun", "comfort", "purpose", "safety"]
 const SKILL_KEYS := {
 	"mining": ["gather", "mining"], "lumberjacking": ["gather", "lumberjacking"], "fishing": ["gather", "fishing"],
 	"blacksmithing": ["craft", "smithing"], "carpentry": ["craft", "woodworking"], "tailoring": ["craft", "tailoring"], "scribing": ["craft", "scribing"],
-	"swordsmanship": ["combat", "train"], "mace_fighting": ["combat", "train"], "archery": ["combat", "train"], "unarmed": ["combat", "train"],
+	"swordsmanship": ["combat", "train"], "mace_fighting": ["combat", "train"], "archery": ["combat", "train"], "wrestling": ["combat", "train"],
 	"tactics": ["combat", "train"], "magery": ["combat", "train"], "exploration": ["explore"],
 }
 
@@ -736,7 +736,7 @@ func fade_friendships(days: float) -> void:
 ## Magery for a caster.
 func train_skill() -> String:
 	var guilds: Dictionary = data()["training"]["guild"]
-	var weapon_skill := String(hero.weapon_def().get("skill", "unarmed"))
+	var weapon_skill := String(hero.weapon_def().get("skill", "wrestling"))
 	if hero.skills.base("magery") > hero.skills.base(weapon_skill) and hero.skills.base("magery") < Skills.cap():
 		return "magery"
 	if guilds.has(weapon_skill) and hero.skills.base(weapon_skill) < Skills.cap():

@@ -292,7 +292,7 @@ static func _fight(hero: Hero, dt: float, carry: float, out: Dictionary, rng: Ra
 	var fight_secs := minf(dt, n * (kill_time - search))
 	if fight_secs > 0.0:
 		var w := hero.weapon_def()
-		hero.skills.use(String(w.get("skill", "unarmed")), fight_secs, rng)
+		hero.skills.use(String(w.get("skill", "wrestling")), fight_secs, rng)
 		hero.skills.use("tactics", fight_secs, rng)
 		hero.skills.use("defense", fight_secs, rng)
 	return kills - n
@@ -396,7 +396,7 @@ const TRAINED_AT := {
 	"blacksmithing": "at the forge", "carpentry": "at the workbench", "tailoring": "at the loom",
 	"mining": "at the rock face and the furnace", "lumberjacking": "among the trees", "masonry": "while dressing stone",
 	"exploration": "out in the wilds", "fishing": "at the water's edge", "scribing": "over the parchment", "tracking": "on the hunt", "tactics": "in battle", "defense": "in battle",
-	"swordsmanship": "in battle", "mace_fighting": "in battle", "archery": "in battle", "unarmed": "in battle",
+	"swordsmanship": "in battle", "mace_fighting": "in battle", "archery": "in battle", "wrestling": "in battle",
 	"healing": "while binding wounds", "appraisal": "while haggling", "begging": "on the street corner",
 }
 

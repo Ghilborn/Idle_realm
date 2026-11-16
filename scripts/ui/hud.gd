@@ -850,7 +850,7 @@ func _add_item_details(hero: Hero) -> void:
 		buttons.add_child(_small_button("Take off", func() -> void: unequip_requested.emit(_bag_selected_slot)))
 	elif not worn and not _bag_selected_bank and not g.is_empty():
 		buttons.add_child(_small_button("Equip", func() -> void: equip_requested.emit(id)))
-	if not worn and not _bag_selected_bank and Gear.is_magic(id):
+	if not worn and not _bag_selected_bank and (Gear.is_magic(id) or Gear.is_trinket(id)):
 		buttons.add_child(_small_button("Keep" if hero.sell_marks.has(id) else "Sell", func() -> void: sell_toggled.emit(id)))
 	if buttons.get_child_count() > 0:
 		col.add_child(buttons)
@@ -872,10 +872,13 @@ func _item_facts(hero: Hero, id: String, worn: bool) -> Array[String]:
 		var dmg := Gear.weapon_damage(id)
 		var w := Combat.weapon(String(g["base"]))
 		out.append("Damage %d-%d · %.1f s per swing · %s" % [roundi(dmg[0]), roundi(dmg[1]),
-			float(w.get("swing_seconds", 2.0)), Skills.display_name(String(w.get("skill", "unarmed")))])
+			float(w.get("swing_seconds", 2.0)), Skills.display_name(String(w.get("skill", "wrestling")))])
+	elif Gear.is_spellbook(id):
+		out.append("Spellbook: " + Gear.book_text(id))
+		out.append("Held in the off hand: not a weapon, so the hands stay free for Wrestling")
 	elif not g.is_empty() and Gear.armor_value(id) > 0.0:
 		out.append("Armor %.1f" % Gear.armor_value(id))
-	if not g.is_empty():
+	if not g.is_empty() and g["slot"] not in ["offhand", "trinket"]:
 		out.append("Made of %s" % String(g["mat"].get("name", "?")))
 	if Gathering.is_gathering_tool(id):
 		var kind := "mining" if id == "pickaxe" else "lumberjacking"
@@ -1424,7 +1427,7 @@ func _fit_safe_area() -> void:
 
 # --- Magic items in the bag (the player decides) -----------------------------------------
 
-const SLOT_NAMES := {"weapon": "Weapon", "armor": "Body", "hands": "Hands", "head": "Head", "feet": "Feet",
+const SLOT_NAMES := {"weapon": "Weapon", "offhand": "Off hand", "trinket": "Trinket", "armor": "Body", "hands": "Hands", "head": "Head", "feet": "Feet",
 	"back": "Back", "waist": "Waist", "ring": "Ring", "neck": "Neck", "wrist": "Wrist"}
 
 

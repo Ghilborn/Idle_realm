@@ -30,7 +30,7 @@ static func monster_def(kind: String) -> Dictionary:
 
 static func weapon(id: String) -> Dictionary:
 	var w: Dictionary = data().get("weapons", {})
-	return w.get(id, w.get("", {"name": "Fists", "damage": [1, 4], "swing_seconds": 2.0, "skill": "unarmed"}))
+	return w.get(id, w.get("", {"name": "Fists", "damage": [1, 4], "swing_seconds": 2.0, "skill": "wrestling"}))
 
 
 ## Chance that an attack with `attack_skill` hits a defender with `defense` (both percent).

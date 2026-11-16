@@ -73,11 +73,29 @@ func step(delta: float) -> void:
 
 
 ## Starts walking along `path` (cells to visit, not including the current one).
+## A new path given part-way across a tile carries on smoothly from where the walker is (it
+## used to snap back to the tile it was leaving, so a chaser re-pathing every half second
+## never got anywhere and just slid back and forth on one tile).
 func follow(path: Array[Vector2i]) -> void:
 	if path.is_empty():
 		return
+	var mid_step := state == State.WALKING and not _path.is_empty() and _step_t > 0.0
+	if mid_step:
+		var going: Vector2i = _path[0]
+		if path[0] == going:
+			pass  # same next tile: keep going
+		elif maxi(absi(path[0].x - going.x), absi(path[0].y - going.y)) == 1 and _world.generator.is_walkable(going):
+			path.push_front(going)  # finish this step, then on from there
+		else:
+			# Turn round: walk back to the tile we left, from where we are now.
+			var back := cell
+			cell = going
+			_step_t = 1.0 - _step_t
+			if path[0] != back:
+				path.push_front(back)
+	else:
+		_step_t = 0.0
 	_path = path
-	_step_t = 0.0
 	state = State.WALKING
 
 

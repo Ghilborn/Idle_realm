@@ -17,6 +17,8 @@ func _initialize() -> void:
 	_save(_shield("tower"), "tower_shield")
 	_save(_glow_scroll(), "spell_glow")
 	_save(_wand(), "wand")
+	_save(_arrows(), "arrows")
+	_save(_shortbow(), "shortbow")
 	quit()
 
 
@@ -65,6 +67,48 @@ func _shield(kind: String) -> Image:
 					out.set_pixel(x, y, Color(0.1, 0.08, 0.06, 1.0))
 					break
 	return out
+
+
+func _arrows() -> Image:
+	var img := _blank()
+	# A bundle of arrows tied with twine, fletched ends up-right.
+	for k in 5:
+		var off := Vector2(-8 + k * 4, k % 2 * 3)
+		var a := Vector2(26, 80) + off
+		var b := Vector2(70, 18) + off
+		for i in 64:
+			var p := a.lerp(b, i / 63.0)
+			_blend(img, roundi(p.x), roundi(p.y), Color("a07a4a"))
+			_blend(img, roundi(p.x) + 1, roundi(p.y), Color("7a5a34"))
+		for i in 7:
+			var p := b + Vector2(-2, 3) * (i / 6.0)
+			_blend(img, roundi(p.x) - 1, roundi(p.y) + i, Color("e8e0d0"))
+			_blend(img, roundi(p.x) + 3, roundi(p.y) + i - 2, Color("c84a3a"))
+		for i in 5:
+			_blend(img, roundi(a.x) - i / 2, roundi(a.y) + i, Color("9aa0a8"))
+	for i in 10:
+		_blend(img, 40 + i, 54 - i / 2, Color("d9c27a"))
+		_blend(img, 40 + i, 55 - i / 2, Color("b8a05a"))
+	return img
+
+
+func _shortbow() -> Image:
+	var img := _blank()
+	# A short recurved bow, string drawn straight.
+	var top := Vector2(30, 16)
+	var bot := Vector2(66, 80)
+	for i in 80:
+		var s := i / 79.0
+		var p := top.lerp(bot, s) + Vector2(-1, 0.55).normalized() * sin(s * PI) * -16.0
+		for w in range(-2, 3):
+			_blend(img, roundi(p.x + w), roundi(p.y), Color("8a5a2a").lightened(0.15 if w > 0 else 0.0))
+	for i in 70:
+		var p := top.lerp(bot, i / 69.0)
+		_blend(img, roundi(p.x), roundi(p.y), Color("e8e0c8"))
+	for i in 8:
+		var p := top.lerp(bot, 0.5) + Vector2(-1, 0.55).normalized() * (-16.0 + i * 0.5)
+		_blend(img, roundi(p.x), roundi(p.y), Color("4a3020"))
+	return img
 
 
 func _wand() -> Image:

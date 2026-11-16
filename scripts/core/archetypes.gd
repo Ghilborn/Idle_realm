@@ -122,6 +122,8 @@ static func apply(hero: Hero, def: Dictionary, stats: Dictionary = {}, hero_name
 	hero.equipment["armor"] = String(def.get("armor", hero.equipment.get("armor", "")))
 	if String(def.get("offhand", "")) != "":
 		hero.equipment["offhand"] = String(def["offhand"])
+	if Economy.uses_arrows(hero) and int(hero.bag.items.get("arrows", 0)) < 60:
+		hero.bag.add("arrows", 80)  # a quiver to start with
 	var skills: Dictionary = def.get("skills", {})
 	for s: String in skills:
 		hero.skills.values[s] = float(skills[s])

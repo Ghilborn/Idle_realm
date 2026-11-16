@@ -886,7 +886,7 @@ func _work_text_plain() -> String:
 		Brain.Act.BUILD: return "Building the %s…" % String(Housing.deed(String(plan.get("deed", ""))).get("name", "house")).to_lower()
 		Brain.Act.HOME: return "Home, sweet home…"
 		Brain.Act.SOCIAL, Brain.Act.TRAIN: return String(plan.get("label", "Busy")) + "…"
-		Brain.Act.CRAFT: return {"blacksmith": "Hammering at the anvil…", "carpenter": "Sawing and carving…", "tailor": "Stitching away…"}.get(String(plan.get("station", "")), "Crafting…")
+		Brain.Act.CRAFT: return {"blacksmith": "Hammering at the anvil…", "carpenter": "Sawing and carving…", "bowyer": "Fletching arrows and stringing bows…", "tailor": "Stitching away…"}.get(String(plan.get("station", "")), "Crafting…")
 		Brain.Act.VISIT: return "Praying…" if String((plan.get("poi", {}) as Dictionary).get("type", "")) == "shrine" else (String(plan.get("label", "")) + "…" if bool(plan.get("revisit", false)) else "Looking around…")
 	return "Working…"
 
@@ -922,6 +922,9 @@ func defense_skill() -> float:
 ## Combat stats of the equipped weapon (its material scales the damage).
 func weapon_def(id: String = "") -> Dictionary:
 	var gear_id := id if id != "" else String(equipment.get("weapon", ""))
+	var ammo := String(Combat.weapon(Gear.weapon_base(gear_id)).get("ammo", "")) if gear_id != "" else ""
+	if id == "" and ammo != "" and int(bag.items.get(ammo, 0)) <= 0:
+		gear_id = ""  # a bow with no arrows: down to bare hands (Wrestling) until a Bowyer restocks
 	var w := Combat.weapon(Gear.weapon_base(gear_id)).duplicate()
 	w["damage"] = Gear.weapon_damage(gear_id) if gear_id != "" else w.get("damage", [1, 4])
 	# Strength hits harder; Dexterity swings faster.
@@ -1063,12 +1066,14 @@ func _fight_tick(delta: float) -> void:
 	var spell_range := int(Spells.data()["range"])
 	var spell := _spell_for(target)
 	_kite_cd -= delta
-	if spell != "" and is_caster():
-		# A caster keeps its distance: steps back when a foe is at arm's length, and closes in
-		# only to casting range (never to melee) when out of it.
-		if dist <= KITE_TOO_CLOSE and _kite_cd <= 0.0 and _keep_distance(target, true):
+	var casting := spell != "" and is_caster()
+	if casting or _weapon_range() > 1:
+		# Casters and archers keep their distance: step back when a foe is at arm's length, and
+		# close in only to their range (never to melee) when out of it.
+		var reach := spell_range if casting else _weapon_range()
+		if dist <= KITE_TOO_CLOSE and _kite_cd <= 0.0 and _keep_distance(target, true, reach):
 			return
-		if dist > spell_range and _keep_distance(target, false):
+		if dist > reach and _keep_distance(target, false, reach):
 			return
 	if dist > spell_range:
 		spell = ""
@@ -1116,6 +1121,7 @@ func _strike(target: Monster) -> void:
 	skills.use(skill_id, seconds, _rng)
 	skills.use("tactics", seconds, _rng)
 	if _weapon_range() > 1:  # an arrow flies to the target
+		bag.remove("arrows", 1)
 		MoveFx.spawn(_world, "arrows", position, [target.position], Color("e8e0c0"), 1)
 	if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), float(foe["defense"])):
 		var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng)
@@ -1940,6 +1946,8 @@ func _do_special(m: Dictionary, target: Monster) -> void:
 		for f in _foes_near(centre, radius + (1.0 if centre == cell else 0.0)):
 			if f != target:
 				victims.append(f)
+	if _weapon_range() > 1:
+		bag.remove("arrows", int(m.get("hits", 1)))  # a volley uses an arrow a shot
 	var me := fighter()
 	var hits: Array = []
 	var spots: Array = []
@@ -2647,8 +2655,8 @@ var _kite_cd := 0.0
 
 ## Walks to a spot 3-4 tiles from `target` (`away`: the one farthest from every foe near;
 ## otherwise the nearest such spot to us). False if there's nowhere to go.
-func _keep_distance(target: Monster, away: bool) -> bool:
-	var spell_range := int(Spells.data()["range"])
+func _keep_distance(target: Monster, away: bool, reach: int = -1) -> bool:
+	var spell_range := reach if reach > 0 else int(Spells.data()["range"])
 	var foes := _foes_near(cell, 7.0)
 	var best := Vector2i(-99999, -99999)
 	var best_score := -INF
@@ -2674,7 +2682,7 @@ func _keep_distance(target: Monster, away: bool) -> bool:
 		return false
 	plan["dest"] = best
 	_kite_cd = KITE_COOLDOWN
-	_set_activity(("Backing away from a %s to cast…" if away else "Getting within casting range of a %s…") % target.display_name)
+	_set_activity(("Backing away from a %s…" if away else "Getting within range of a %s…") % target.display_name)
 	return true
 
 

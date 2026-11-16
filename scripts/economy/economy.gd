@@ -9,7 +9,7 @@ const DATA_PATH := "res://data/shops.json"
 ## The order a town run visits buildings in.
 ## Below this much gold (carried plus banked), spare ingots are sold rather than kept.
 const SHORT_OF_GOLD := 150
-const ROUTE: Array[String] = ["blacksmith", "carpenter", "tailor", "mages_guild", "general_store", "provisioner", "healer", "bank"]
+const ROUTE: Array[String] = ["blacksmith", "carpenter", "bowyer", "tailor", "mages_guild", "general_store", "provisioner", "healer", "bank"]
 
 static var _data: Dictionary = {}
 
@@ -59,6 +59,8 @@ static func for_sale(hero: Hero) -> Dictionary:
 	var keep_for_crafting := Crafting.materials_wanted(hero)
 	var keep_for_house := Housing.materials_wanted(hero)
 	for id: String in hero.bag.items:
+		if id == "arrows":
+			continue  # arrows are kept for the bow
 		if id == "bandage" or Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Inventory.category(id) == "quest":
 			continue  # supplies, deeds, tools and quest items are never sold
 		var n := int(hero.bag.items[id])
@@ -189,6 +191,8 @@ static func plan_stops(hero: Hero) -> Array[String]:
 					break
 			if not go and best_upgrade(hero, b) != "":
 				go = true
+			if not go and b == "bowyer" and arrows_wanted(hero) > 0:
+				go = true
 			if not go and _needs_bandages(hero) and (shop(b).get("sells", []) as Array).has("bandage") and b == _bandage_shop(hero):
 				go = true
 		if go:
@@ -226,7 +230,7 @@ static func do_stop(hero: Hero, building: String) -> String:
 		var bandages := hero.bag.remove("bandage", 9999)
 		var keep := {}
 		for id: String in hero.bag.items:
-			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Gear.is_magic(id) or Gear.is_torch(id) or Gear.is_spellbook(id) or Inventory.category(id) == "quest":
+			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Gear.is_magic(id) or Gear.is_torch(id) or Gear.is_spellbook(id) or id == "arrows" or Inventory.category(id) == "quest":
 				keep[id] = true
 		var moved := 0
 		for id: String in hero.bag.items.keys():
@@ -288,6 +292,8 @@ static func do_stop(hero: Hero, building: String) -> String:
 			hero.bag.add(up)
 			hero.equip(up)
 			hero.note("bought", Gear.name_of(up), 1, cost)
+	if building == "bowyer":
+		_restock_arrows(hero)
 	# Restock bandages.
 	if (shop(building).get("sells", []) as Array).has("bandage") and _needs_bandages(hero):
 		var want := int(data().get("bandage_target", 15)) - int(hero.bag.items.get("bandage", 0))
@@ -360,3 +366,59 @@ static func can_buy_tool(hero: Hero) -> bool:
 		if _tool_here(hero, b) != "":
 			return true
 	return false
+
+
+# --- Arrows -------------------------------------------------------------------------------------
+
+const ARROW_TARGET := 100  # how many an archer likes to carry
+const ARROW_LOW := 25  # below this, a town run to the Bowyer is on the cards
+
+
+## Does the hero's bow (if any) shoot arrows?
+static func uses_arrows(hero: Hero) -> bool:
+	var w := String(hero.equipment.get("weapon", ""))
+	return w != "" and String(Combat.weapon(Gear.weapon_base(w)).get("ammo", "")) == "arrows"
+
+
+## How many arrows the hero would like to get (0 when not an archer, or well stocked).
+static func arrows_wanted(hero: Hero) -> int:
+	if not uses_arrows(hero):
+		return 0
+	return maxi(0, ARROW_TARGET - int(hero.bag.items.get("arrows", 0)))
+
+
+static func needs_arrows(hero: Hero) -> bool:
+	return uses_arrows(hero) and int(hero.bag.items.get("arrows", 0)) < ARROW_LOW
+
+
+## At the Bowyer: fletch arrows from wood in the bag (Bowcraft; 20 a log), then buy the rest.
+static func _restock_arrows(hero: Hero) -> void:
+	var want := arrows_wanted(hero)
+	if want <= 0:
+		return
+	var recipe: Dictionary = {}
+	for r: Dictionary in Crafting.recipes():
+		if String(r["output"]) == "arrows":
+			recipe = r
+	var made := 0
+	if not recipe.is_empty():
+		for id: String in hero.bag.items.keys():
+			var mat := Gear.material_def(Crafting.craft_material(id))
+			if mat.is_empty() or mat["family"] != "wood" or Crafting.craft_material(id) != id:
+				continue
+			while want > 0 and int(hero.bag.items.get(id, 0)) > 0:
+				hero.skills.use("bowcraft", float(recipe["seconds"]), hero.rng())
+				hero.bag.remove(id, 1)
+				if hero.rng().randf() < Crafting.chance(hero, recipe, id):
+					hero.bag.add("arrows", int(recipe["count"]))
+					want -= int(recipe["count"])
+					made += int(recipe["count"])
+	if made > 0:
+		hero.note("made", "Arrow", made, 0, "fletched")
+	want = arrows_wanted(hero)
+	if want > 0:
+		var cost := buy_price(hero, "arrows")
+		var n := mini(want, (hero.gold + hero.bank_gold) / maxi(1, cost))
+		if n > 0 and pay(hero, n * cost):
+			hero.bag.add("arrows", n)
+			hero.note("bought", "Arrow", n, n * cost)

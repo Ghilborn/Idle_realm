@@ -9,6 +9,7 @@
 		"tailor": { "buys": ["cloth_gear", "leather_gear"], "rate": 0.55, "sells": ["cloth_armor:cloth", "leather_armor:leather", "cloth", "leather"] },
 		"mages_guild": { "buys": ["scrolls", "paper_gear"], "rate": 0.6, "sells": ["parchment", "spellbook:apprentice_primer", "spellbook:ember_codex", "spellbook:hedge_witch_almanac"] },
 		"general_store": { "buys": ["any"], "rate": 0.4, "sells": ["bandage", "cloth", "leather", "hatchet:iron_ore", "pickaxe", "fishing_rod"] },
+		"bowyer": { "buys": ["wood", "wood_gear"], "rate": 0.55, "sells": ["arrows", "shortbow:logs", "longbow:logs", "longbow:oak_logs"] },
 		"provisioner": { "buys": ["supplies"], "rate": 0.5, "sells": ["bandage", "fishing_rod"] },
 		"healer": { "buys": [], "rate": 0.0, "sells": ["bandage"], "heal_cost_per_hp": 0.5 }
 	},

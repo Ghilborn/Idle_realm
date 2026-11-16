@@ -526,6 +526,7 @@ const FURNITURE := {
 	"general_store": ["counter", "shelf", "shelf", "crates", "barrel", "sacks"],
 	"provisioner": ["counter", "barrel", "sacks", "barrel", "table", "crates"],
 	"carpenter": ["workbench", "lumber", "tool_rack", "sawhorse", "barrel"],
+	"bowyer": ["workbench", "bow_rack", "lumber", "target", "barrel"],
 	"tailor": ["loom", "cloth_bolts", "table", "shelf", "spinning_wheel"],
 	"healer": ["bed", "bed", "table", "herbs", "cauldron"],
 	"warriors_guild": ["weapon_rack", "dummy", "armor_stand", "dummy", "table"],

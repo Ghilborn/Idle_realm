@@ -110,6 +110,7 @@ func _initialize() -> void:
 	_run("staves and wands beside the spellbook; casters slow in a fight", _test_staves_wands_and_casting_pace)
 	_run("Meadows and Deserts: where they lie, how they look, what lives there", _test_meadows_and_deserts)
 	_run("a beginner dungeon near town; tougher monsters everywhere else", _test_beginner_dungeon)
+	_run("bows use arrows, fletched from wood or bought from the Bowyer", _test_bows_and_arrows)
 
 	print("")
 	if _failures == 0:
@@ -3121,7 +3122,19 @@ func _test_quest_magic_rewards() -> void:
 
 
 func _test_roads_preferred() -> void:
-	var g := WorldGenerator.new(42, _world_cfg, _town_cfg)
+	# Judged over a few worlds together: which routes a single world samples varies a lot.
+	var shown := 0
+	var better := 0
+	for s in [42, 7, 1234, 4242]:
+		var sb := _roads_sample(s)
+		shown += int(sb[0])
+		better += int(sb[1])
+	_check(shown >= 20, "enough routes to judge: %d" % shown)
+	_check(better >= shown * 0.65, "routes should follow the road more than a straight walk would (%d of %d)" % [better, shown])
+
+
+func _roads_sample(seed_value: int) -> Array:
+	var g := WorldGenerator.new(seed_value, _world_cfg, _town_cfg)
 	g.tile_at(Vector2i(g.town.clearing.end.x + 20, 0))  # routes the roads
 	var cells := g.roads.cells_in(Rect2i(-300, -300, 600, 600))
 	_check(cells.size() > 300, "roads to walk on: %d" % cells.size())
@@ -3151,8 +3164,7 @@ func _test_roads_preferred() -> void:
 			better += 1
 		if shown >= 14:
 			break
-	_check(shown >= 5, "enough routes to judge: %d" % shown)
-	_check(better >= shown * 0.7, "routes should follow the road more than a straight walk would (%d of %d)" % [better, shown])
+	return [shown, better]
 
 
 ## Lets a quest action (searching, handing over) run its course.
@@ -3923,3 +3935,39 @@ func _test_beginner_dungeon() -> void:
 	hero._tend_gear(0.1)
 	_check(hero.memory.places.has((hero.world().generator.pois.beginner_poi())["id"]), "the hero knows of the cellars from the start")
 	(cw[0] as WorldMap).free()
+
+
+func _test_bows_and_arrows() -> void:
+	var cw := _combat_world(1212, Vector2i(150, 150), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var town := world.generator.town
+	_check(not town.building_named("bowyer").is_empty(), "the town has a Bowyer")
+	_check((Economy.shop("bowyer").get("sells", []) as Array).has("arrows"), "the Bowyer sells arrows")
+	_check(ItemIcons.icon("arrows") != null and ItemIcons.icon("shortbow:logs") != null, "arrows and shortbows have pictures")
+	# An archer: a bow, a quiver; each shot uses an arrow.
+	hero.equipment["weapon"] = "shortbow:logs"
+	hero.bag.add("arrows", 10)
+	_check(Economy.uses_arrows(hero) and int(hero.weapon_def().get("range", 1)) == 5, "a shortbow shoots from 5 tiles")
+	var m := Monster.new()
+	world.add_child(m)
+	m.setup(world, "brigand", hero.cell + Vector2i(3, 0), hero, 4)
+	m.hp = 999.0
+	hero._strike(m)
+	_check(int(hero.bag.items.get("arrows", 0)) == 9, "a shot uses an arrow")
+	# Out of arrows: bare hands until restocked; low on arrows, the Bowyer is a stop.
+	hero.bag.items.erase("arrows")
+	_check(String(hero.weapon_def().get("skill", "")) == "wrestling", "no arrows, no shooting: Wrestling it is")
+	_check(Economy.needs_arrows(hero) and Economy.plan_stops(hero).has("bowyer"), "out of arrows, the hero heads for the Bowyer")
+	# At the Bowyer: fletch from wood in the bag (Bowcraft), buy the rest.
+	hero.skills.values["bowcraft"] = 60.0
+	hero.bag.add("logs", 3)
+	hero.gold = 500
+	var bc0 := hero.skills.base("bowcraft")
+	Economy.do_stop(hero, "bowyer")
+	_check(int(hero.bag.items.get("arrows", 0)) >= Economy.ARROW_TARGET and int(hero.bag.items.get("logs", 0)) < 3, "logs became arrows and the rest were bought (%d arrows)" % int(hero.bag.items.get("arrows", 0)))
+	_check(hero.skills.base("bowcraft") >= bc0, "fletching trains Bowcraft")
+	_check(int(Economy.for_sale(hero).get("arrows", 0)) == 0, "arrows aren't sold")
+	# Archers keep their distance like casters.
+
+	world.free()

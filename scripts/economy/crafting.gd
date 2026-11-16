@@ -264,7 +264,7 @@ static func _sum(d: Dictionary) -> int:
 
 ## Verb for a crafting skill, past tense ("forged").
 static func verb(skill: String) -> String:
-	return String({"blacksmithing": "forged", "carpentry": "carved", "tailoring": "sewed", "scribing": "scribed"}.get(skill, "made"))
+	return String({"blacksmithing": "forged", "carpentry": "carved", "tailoring": "sewed", "scribing": "scribed", "bowcraft": "fletched"}.get(skill, "made"))
 
 
 ## Crafts one item. Returns {ok, item (gear id or ""), name, skill, text}. Trains the
@@ -279,7 +279,8 @@ static func craft_one(hero: Hero, station: String) -> Dictionary:
 	var units := int(r["units"])
 	var special := String(r.get("special", ""))
 	var is_item := bool(r.get("item", false))  # a plain item (a scroll), not a piece of gear
-	var grade := "" if special == "carry" else roll_quality(hero.skills.value(r["skill"]), hero.rng())
+	var count := int(r.get("count", 1))  # arrows come in bundles
+	var grade := "" if special == "carry" or count > 1 else roll_quality(hero.skills.value(r["skill"]), hero.rng())
 	var out_name := "Backpack" if special == "carry" else (Inventory.item_name(item_id(r["output"], grade)) if is_item else Gear.name_of(Gear.make(r["output"], material, grade)))
 	hero.skills.use(r["skill"], float(r["seconds"]), hero.rng())
 	if hero.rng().randf() >= chance(hero, r, material):
@@ -288,17 +289,17 @@ static func craft_one(hero: Hero, station: String) -> Dictionary:
 		hero.note("botched", out_name, 1)
 		return {"ok": false, "item": "", "name": out_name, "skill": r["skill"], "text": "failed a %s" % out_name}
 	hero.bag.remove(used, units)
-	hero.note("made", out_name, 1, 0, verb(r["skill"]))
+	hero.note("made", out_name, count, 0, verb(r["skill"]))
 	if special == "carry":
 		hero.stats["backpacks"] = int(hero.stats.get("backpacks", 0)) + 1
 		hero._apply_bonuses()
 		return {"ok": true, "item": "", "name": out_name, "skill": r["skill"], "text": "a backpack (+%d bag)" % int(r.get("amount", 15))}
 	var item := item_id(r["output"], grade) if is_item else Gear.make(r["output"], material, grade)
-	hero.bag.add(item)
+	hero.bag.add(item, count)
 	hero.stats["items_crafted"] = int(hero.stats.get("items_crafted", 0)) + 1
 	hero.life.on_crafted()
 	if is_item:
-		return {"ok": true, "item": item, "name": out_name, "skill": r["skill"], "text": "a %s" % out_name}
+		return {"ok": true, "item": item, "name": out_name, "skill": r["skill"], "text": ("%d %s" % [count, Ledger.plural(out_name).to_lower()]) if count > 1 else "a %s" % out_name}
 	if Economy.upgrade_gain(hero, item) > 0.05:
 		hero.equip(item)
 		hero.note("equipped", out_name, 1)
@@ -319,11 +320,11 @@ static func session_seconds(hero: Hero, station: String) -> float:
 
 # --- Crafting as a job (the Craft slider) ---------------------------------------------
 
-const STATIONS: Array[String] = ["blacksmith", "carpenter", "tailor", "mages_guild"]
-const FAMILIES := {"blacksmith": ["metal"], "carpenter": ["wood"], "tailor": ["cloth", "leather"], "mages_guild": ["paper"]}
+const STATIONS: Array[String] = ["blacksmith", "carpenter", "bowyer", "tailor", "mages_guild"]
+const FAMILIES := {"blacksmith": ["metal"], "carpenter": ["wood"], "bowyer": ["wood"], "tailor": ["cloth", "leather"], "mages_guild": ["paper"]}
 ## The crafting skill and the Craft sub-slider (priority) of each workshop.
-const STATION_SKILL := {"blacksmith": "blacksmithing", "carpenter": "carpentry", "tailor": "tailoring", "mages_guild": "scribing"}
-const STATION_SLIDER := {"blacksmith": "smithing", "carpenter": "woodworking", "tailor": "tailoring", "mages_guild": "scribing"}
+const STATION_SKILL := {"blacksmith": "blacksmithing", "carpenter": "carpentry", "bowyer": "bowcraft", "tailor": "tailoring", "mages_guild": "scribing"}
+const STATION_SLIDER := {"blacksmith": "smithing", "carpenter": "woodworking", "bowyer": "woodworking", "tailor": "tailoring", "mages_guild": "scribing"}
 
 
 ## Units the hero could work at a station from bag and bank (ore counts: it smelts).

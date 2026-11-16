@@ -9,6 +9,7 @@
 		"wand": { "name": "Wand", "value": 20, "weight": 0.5, "layer": "", "family": "wood", "spell": { "dmg": 4, "mana": 0, "cast": 8 } },
 		"greatstaff": { "name": "Greatstaff", "value": 24, "weight": 5, "layer": "greatstaff", "family": "wood", "spell": { "dmg": 14, "mana": 8, "cast": 0 } },
 		"longbow": { "name": "Longbow", "value": 26, "weight": 3, "layer": "longbow", "family": "wood" },
+		"shortbow": { "name": "Shortbow", "value": 16, "weight": 2, "layer": "longbow", "family": "wood" },
 		"hatchet": { "name": "Hatchet", "value": 15, "weight": 4, "layer": "hatchet", "family": "metal" },
 		"mace": { "name": "Mace", "value": 20, "weight": 5, "layer": "mace", "family": "metal" }
 	},

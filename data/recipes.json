@@ -9,6 +9,8 @@
 		{ "output": "staff", "skill": "carpentry", "station": "carpenter", "family": "wood", "units": 4, "difficulty": 0, "seconds": 8 },
 		{ "output": "greatstaff", "skill": "carpentry", "station": "carpenter", "family": "wood", "units": 7, "difficulty": 20, "seconds": 11 },
 		{ "output": "longbow", "skill": "carpentry", "station": "carpenter", "family": "wood", "units": 8, "difficulty": 30, "seconds": 12 },
+		{ "output": "shortbow", "skill": "bowcraft", "station": "bowyer", "family": "wood", "units": 5, "difficulty": 10, "seconds": 10 },
+		{ "output": "arrows", "item": true, "count": 20, "skill": "bowcraft", "station": "bowyer", "family": "wood", "units": 1, "difficulty": 0, "seconds": 6 },
 		{ "output": "cloth_armor", "skill": "tailoring", "station": "tailor", "family": "cloth", "units": 5, "difficulty": 0, "seconds": 8 },
 		{ "output": "leather_armor", "skill": "tailoring", "station": "tailor", "family": "leather", "units": 8, "difficulty": 20, "seconds": 12 },
 		{ "output": "backpack", "skill": "tailoring", "station": "tailor", "family": "leather", "units": 10, "difficulty": 30, "seconds": 14, "special": "carry", "amount": 15 },

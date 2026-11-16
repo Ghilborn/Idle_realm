@@ -931,7 +931,7 @@ func show_home(hero: Hero) -> void:
 			roundi(Vector2(h.center() - gen.town.bounds.get_center()).length())], 18)
 		where.modulate = Color(1, 1, 1, 0.6)
 		_home_box.add_child(where)
-		var names := {"blacksmith": "Forge", "carpenter": "Workbench", "tailor": "Loom"}
+		var names := {"blacksmith": "Forge", "carpenter": "Workbench", "bowyer": "Fletching bench", "tailor": "Loom"}
 		var shops: Array[String] = []
 		for st in h.stations():
 			shops.append(String(names.get(st, st)))

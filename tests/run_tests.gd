@@ -118,6 +118,7 @@ func _initialize() -> void:
 	_run("item tiers: green, blue, yellow (and purple uniques), stats, names, odds", _test_item_tiers)
 	_run("orders: combat, scouting, career, budget, preferences", _test_orders)
 	_run("Teleport is a ten-tile blink, once every five seconds", _test_blink)
+	_run("archers and mages fight from range, not at arm's length", _test_ranged_fight_from_afar)
 
 	print("")
 	if _failures == 0:
@@ -4365,4 +4366,37 @@ func _test_blink() -> void:
 	var after := hero.cell
 	hero._blink(1.0)
 	_check(hero.cell == after, "and not again within five seconds")
+	world.free()
+
+
+func _test_ranged_fight_from_afar() -> void:
+	var cw := _combat_world(2020, Vector2i(150, 150), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	hero.equipment["weapon"] = "longbow:oak_logs"
+	hero.equipment["offhand"] = "quiver:leather"
+	var at := hero.nearest_walkable(hero.cell + Vector2i(12, 0), 4)
+	var m := Monster.new()
+	world.add_child(m)
+	m.setup(world, "brigand", at, hero, 21)
+	m.spawn_id = Vector3i(7777, 1, 1)
+	spawner._alive[m.spawn_id] = m
+	m.hp = 999.0
+	var p: Dictionary = hero.brain.fight_plan(m, ["test"])
+	_check(Monster._chebyshev(p["dest"], m.cell) >= 3, "an archer plans to shoot from range (%d tiles off)" % Monster._chebyshev(p["dest"], m.cell))
+	hero._start(p)
+	var closest := 99
+	for i in 120:
+		hero.step(0.1)
+		m.rest(1.0)  # (the target stands still)
+		closest = mini(closest, Monster._chebyshev(hero.cell, m.cell))
+	_check(closest >= 2, "and never closes to arm's length (closest %d)" % closest)
+	# A mage with mana does the same.
+	hero.equipment["weapon"] = ""
+	hero.equipment["offhand"] = "spellbook:apprentice_primer"
+	hero.archetype = "mage"
+	hero.skills.values["magery"] = 40.0
+	hero._mana = hero.max_mana()
+	_check(hero.ranged_reach() >= 3, "a mage with mana fights from spell range")
 	world.free()

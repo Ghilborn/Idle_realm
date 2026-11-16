@@ -139,7 +139,9 @@ func react_to_attack(attacker: Monster) -> Dictionary:
 func fight_plan(m: Monster, reasons: Array) -> Dictionary:
 	var why: Array[String] = []
 	why.assign(reasons)
-	var spot := _adjacent_spot(m.cell)
+	# Archers and casters fight from range: they make for a spot within reach, not beside it.
+	var reach := hero.ranged_reach()
+	var spot := _approach_spot(m.cell, reach - 1) if reach > 1 else _adjacent_spot(m.cell)
 	var p := _plan(Act.FIGHT, spot, m.cell, 1.0, "Fighting", why, 0.0, "swing")
 	p["target"] = m
 	return p

@@ -309,6 +309,7 @@ func step(delta: float) -> void:
 			elif act == Brain.Act.FIGHT:
 				_fight_tick(delta)
 		State.WALKING:
+			_ranged_engage()
 			fatigue = minf(1.0, fatigue + delta * need * stamina_drain() / fatigue_walk_seconds)
 			_train_exploration(delta)
 			_reeval_left -= delta
@@ -599,8 +600,8 @@ func _begin_work() -> void:
 		var target: Monster = plan.get("target")
 		if target == null or not is_instance_valid(target) or not target.is_alive():
 			_finish_plan()
-		elif Monster._chebyshev(cell, target.cell) <= 1:
-			_attack_left = _weapon_seconds() * 0.4
+		elif Monster._chebyshev(cell, target.cell) <= ranged_reach():
+			_attack_left = _weapon_seconds() * 0.4  # in reach (arm's length, or bow or spell range): start
 			work(1.0e9, "swing", target.cell)
 			_set_activity("Fighting a %s…" % target.display_name)
 		else:
@@ -3230,3 +3231,29 @@ func _blink(delta: float) -> void:
 	_world.on_hero_moved(cell, reveal_radius())
 	cell_changed.emit(cell)
 	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
+
+
+## How far the hero can strike from right now: bow range (with a quiver), spell range for a
+## caster with the mana for a spell, else 1 (arm's length).
+func ranged_reach() -> int:
+	if _weapon_range() > 1:
+		return _weapon_range()
+	if is_caster() and Spells.cheapest(skills.value("magery"), mana()) != "":
+		return int(Spells.data()["range"])
+	return 1
+
+
+## Walking into a fight with a bow or spells: stop as soon as the foe is in reach, and start.
+func _ranged_engage() -> void:
+	if int(plan.get("act", -1)) != Brain.Act.FIGHT:
+		return
+	var target: Variant = plan.get("target")
+	if target == null or not is_instance_valid(target) or not (target as Monster).is_alive():
+		return
+	var reach := ranged_reach()
+	if reach <= 1:
+		return
+	if Monster._chebyshev(cell, (target as Monster).cell) <= reach and _path.size() > 1:
+		# Finish the step under way, then stop there and loose arrows / start casting.
+		_path = _path.slice(0, 1)
+		plan["dest"] = _path[0]

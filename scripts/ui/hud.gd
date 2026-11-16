@@ -885,6 +885,13 @@ func _item_facts(hero: Hero, id: String, worn: bool) -> Array[String]:
 		var w := Combat.weapon(String(g["base"]))
 		out.append("Damage %d-%d · %.1f s per swing · %s" % [roundi(dmg[0]), roundi(dmg[1]),
 			float(w.get("swing_seconds", 2.0)), Skills.display_name(String(w.get("skill", "wrestling")))])
+		for p: Dictionary in w.get("procs", []):
+			out.append(_proc_text(p))
+		if Gear.needs_quiver(id):
+			out.append("Needs a quiver in the off hand")
+	elif Gear.is_quiver(id):
+		out.append("Quiver: " + (Gear.quiver_text(id) if Gear.quiver_text(id) != "" else "a steady supply of arrows"))
+		out.append("Held in the off hand beside a bow; a bow can't shoot without one. Never runs out.")
 	elif Gear.is_spellbook(id):
 		out.append("Spellbook: " + Gear.book_text(id))
 		out.append("Held in the off hand: not a weapon, so the hands stay free for Wrestling")
@@ -1921,3 +1928,16 @@ func _zoom_button(glyph: String, direction: int) -> Button:
 func set_zoom_limits(can_in: bool, can_out: bool) -> void:
 	_zoom_in_btn.disabled = not can_in
 	_zoom_out_btn.disabled = not can_out
+
+
+## "On hit: 30% chance to splash Frost (35% of the blow) on foes nearby" and kin.
+static func _proc_text(p: Dictionary) -> String:
+	var ch := roundi(float(p.get("chance", 0.0)) * 100.0)
+	match String(p.get("kind", "")):
+		"stun":
+			return "On hit: %d%% chance to stun for %.1f s" % [ch, float(p.get("seconds", 1.0))]
+		"splash":
+			return "On hit: %d%% chance of %s splashing %d%% of the blow onto foes nearby" % [ch, String(p.get("name", "a splash")), roundi(float(p.get("pct", 0.3)) * 100.0)]
+		"slow":
+			return "On hit: %d%% chance to %s nearby foes (%d%% slower for %.0f s)" % [ch, String(p.get("name", "slow")).to_lower(), roundi(float(p.get("pct", 0.4)) * 100.0), float(p.get("seconds", 3.0))]
+	return ""

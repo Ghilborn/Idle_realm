@@ -321,7 +321,7 @@ static func session_seconds(hero: Hero, station: String) -> float:
 # --- Crafting as a job (the Craft slider) ---------------------------------------------
 
 const STATIONS: Array[String] = ["blacksmith", "carpenter", "bowyer", "tailor", "mages_guild"]
-const FAMILIES := {"blacksmith": ["metal"], "carpenter": ["wood"], "bowyer": ["wood"], "tailor": ["cloth", "leather"], "mages_guild": ["paper"]}
+const FAMILIES := {"blacksmith": ["metal"], "carpenter": ["wood"], "bowyer": ["wood", "leather"], "tailor": ["cloth", "leather"], "mages_guild": ["paper"]}
 ## The crafting skill and the Craft sub-slider (priority) of each workshop.
 const STATION_SKILL := {"blacksmith": "blacksmithing", "carpenter": "carpentry", "bowyer": "bowcraft", "tailor": "tailoring", "mages_guild": "scribing"}
 const STATION_SLIDER := {"blacksmith": "smithing", "carpenter": "woodworking", "bowyer": "woodworking", "tailor": "tailoring", "mages_guild": "scribing"}

@@ -603,9 +603,9 @@ func candidates() -> Array[Dictionary]:
 	if Economy.wants_horse(hero):
 		run_pull += 0.25
 		reasons.append("a horse to buy")
-	if Economy.needs_arrows(hero):
-		run_pull += 0.6 if int(hero.bag.items.get("arrows", 0)) == 0 else 0.3
-		reasons.append("out of arrows" if int(hero.bag.items.get("arrows", 0)) == 0 else "low on arrows")
+	if Economy.needs_quiver(hero):
+		run_pull += 0.6
+		reasons.append("a quiver for the bow")
 	var house_work := Housing.carpenter_work(hero)
 	if house_work == "" and not Housing.workshops_with_work(hero).is_empty():
 		house_work = "furniture"

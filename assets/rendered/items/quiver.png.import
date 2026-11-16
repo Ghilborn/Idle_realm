@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://df0w23hlbuywc"
-path="res://.godot/imported/wand.png-fe7433406d822de85503277d1dcaf146.ctex"
+uid="uid://b2t7clj6biy7e"
+path="res://.godot/imported/quiver.png-56798da590f7dcc9a3b95fd69c3a4d6e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/rendered/items/wand.png"
-dest_files=["res://.godot/imported/wand.png-fe7433406d822de85503277d1dcaf146.ctex"]
+source_file="res://assets/rendered/items/quiver.png"
+dest_files=["res://.godot/imported/quiver.png-56798da590f7dcc9a3b95fd69c3a4d6e.ctex"]
 
 [params]
 

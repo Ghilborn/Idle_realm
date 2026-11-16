@@ -895,7 +895,7 @@ func _work_text_plain() -> String:
 		Brain.Act.BUILD: return "Building the %s…" % String(Housing.deed(String(plan.get("deed", ""))).get("name", "house")).to_lower()
 		Brain.Act.HOME: return "Home, sweet home…"
 		Brain.Act.SOCIAL, Brain.Act.TRAIN: return String(plan.get("label", "Busy")) + "…"
-		Brain.Act.CRAFT: return {"blacksmith": "Hammering at the anvil…", "carpenter": "Sawing and carving…", "bowyer": "Fletching arrows and stringing bows…", "tailor": "Stitching away…"}.get(String(plan.get("station", "")), "Crafting…")
+		Brain.Act.CRAFT: return {"blacksmith": "Hammering at the anvil…", "carpenter": "Sawing and carving…", "bowyer": "Stringing bows and stitching quivers…", "tailor": "Stitching away…"}.get(String(plan.get("station", "")), "Crafting…")
 		Brain.Act.VISIT: return "Praying…" if String((plan.get("poi", {}) as Dictionary).get("type", "")) == "shrine" else (String(plan.get("label", "")) + "…" if bool(plan.get("revisit", false)) else "Looking around…")
 	return "Working…"
 
@@ -931,11 +931,17 @@ func defense_skill() -> float:
 ## Combat stats of the equipped weapon (its material scales the damage).
 func weapon_def(id: String = "") -> Dictionary:
 	var gear_id := id if id != "" else String(equipment.get("weapon", ""))
-	var ammo := String(Combat.weapon(Gear.weapon_base(gear_id)).get("ammo", "")) if gear_id != "" else ""
-	if id == "" and ammo != "" and int(bag.items.get(ammo, 0)) <= 0:
-		gear_id = ""  # a bow with no arrows: down to bare hands (Wrestling) until a Bowyer restocks
+	var quiver := offhand_kept()
+	if id == "" and Gear.needs_quiver(gear_id) and not Gear.is_quiver(quiver):
+		gear_id = ""  # a bow with no quiver can't shoot: down to bare hands (Wrestling)
 	var w := Combat.weapon(Gear.weapon_base(gear_id)).duplicate()
 	w["damage"] = Gear.weapon_damage(gear_id) if gear_id != "" else w.get("damage", [1, 4])
+	if Gear.needs_quiver(gear_id) and Gear.is_quiver(quiver):
+		# The quiver's bonuses: harder-hitting arrows, a quicker draw, a longer reach.
+		var qs := Gear.quiver_stats(quiver)
+		w["damage"] = [float(w["damage"][0]) * (1.0 + float(qs["dmg"])), float(w["damage"][1]) * (1.0 + float(qs["dmg"]))]
+		w["swing_seconds"] = float(w.get("swing_seconds", 2.5)) / (1.0 + float(qs["speed"]))
+		w["range"] = int(w.get("range", 1)) + int(qs["range"])
 	# Strength hits harder; Dexterity swings faster.
 	var sd := Attributes.data()
 	var mult := 1.0 + float(sd.get("dmg_per_str", 0.003)) * stat("str")
@@ -1130,12 +1136,12 @@ func _strike(target: Monster) -> void:
 	skills.use(skill_id, seconds, _rng)
 	skills.use("tactics", seconds, _rng)
 	if _weapon_range() > 1:  # an arrow flies to the target
-		bag.remove("arrows", 1)
 		MoveFx.spawn(_world, "arrows", position, [target.position], Color("e8e0c0"), 1)
 	if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), float(foe["defense"])):
 		var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng)
 		var dmg := Combat.mitigate(raw, float(foe["defense"]), float(foe["armor"]))
 		target.take_hit(self, dmg)
+		_weapon_procs(target, dmg)
 		if not target.is_alive():
 			_on_kill(target)
 	else:
@@ -1959,8 +1965,6 @@ func _do_special(m: Dictionary, target: Monster) -> void:
 		for f in _foes_near(centre, radius + (1.0 if centre == cell else 0.0)):
 			if f != target:
 				victims.append(f)
-	if _weapon_range() > 1:
-		bag.remove("arrows", int(m.get("hits", 1)))  # a volley uses an arrow a shot
 	var me := fighter()
 	var hits: Array = []
 	var spots: Array = []
@@ -2498,7 +2502,7 @@ func _tend_gear(delta: float) -> void:
 	off = String(equipment.get("offhand", ""))
 	if not Gear.is_torch(off):
 		for id: String in bag.items.keys():
-			if (Gear.is_spellbook(id) or Gear.is_shield(id)) and Economy.upgrade_gain(self, id) > 0.0:
+			if (Gear.is_spellbook(id) or Gear.is_shield(id) or Gear.is_quiver(id)) and Economy.upgrade_gain(self, id) > 0.0:
 				_swap_offhand(id)
 				say("equip", {"item": Gear.name_of(id)})
 				break
@@ -2707,8 +2711,8 @@ const CASTER_FIGHT_SPEED := 0.6
 
 
 func _speed_scale() -> float:
-	if int(plan.get("act", -1)) == Brain.Act.FIGHT and is_caster():
-		return CASTER_FIGHT_SPEED
+	if int(plan.get("act", -1)) == Brain.Act.FIGHT and (is_caster() or _weapon_range() > 1):
+		return CASTER_FIGHT_SPEED  # casters and archers in a fight: kiting buys time, not escape
 	if is_mounted():
 		return Horses.speed(horse)
 	return 1.0
@@ -2896,3 +2900,39 @@ func _horse_falls() -> void:
 		say("life", {"text": "%s fell beside %s. Another horse will cost dearly." % [horse["name"], hero_name]})
 		horse = {}
 		stats["horses_lost"] = int(stats.get("horses_lost", 0)) + 1
+
+
+## Old saves (from when bows shot arrows): an archer gets a plain quiver.
+func ensure_quiver() -> void:
+	if not Gear.needs_quiver(String(equipment.get("weapon", ""))) or Gear.is_quiver(offhand_kept()):
+		return
+	for id: String in bag.items:
+		if Gear.is_quiver(id):
+			return
+	bag.add("quiver:leather")
+
+
+## On-hit effects of maces and staves (combat.json "procs"): a stun, a splash of the blow onto
+## foes about the target, or slowing the foes nearby.
+func _weapon_procs(target: Monster, dmg: int) -> void:
+	var procs: Array = weapon_def().get("procs", [])
+	for p: Dictionary in procs:
+		if _rng.randf() >= float(p.get("chance", 0.0)):
+			continue
+		var col := Color(String(p.get("color", "ffe0a0")))
+		if p.has("name"):
+			FloatingText.spawn(_world, target.position + Vector2(0, -30), String(p["name"]), col)
+		match String(p["kind"]):
+			"stun":
+				if target.is_alive():
+					target.stun(float(p.get("seconds", 1.0)))
+			"splash":
+				var hurt := maxi(1, roundi(dmg * float(p.get("pct", 0.3))))
+				for m in _foes_near(target.cell, float(p.get("radius", 1.6))):
+					if m != target and m.is_alive():
+						_hurt_back(m, hurt)
+				MoveFx.spawn(_world, "slam", target.position, [target.position], col, 1)
+			"slow":
+				for m in _foes_near(target.cell, float(p.get("radius", 2.0))):
+					if m.is_alive():
+						m.slow(float(p.get("pct", 0.4)), float(p.get("seconds", 3.0)))

@@ -18,7 +18,7 @@
 		{ "id": "carpentry", "name": "Carpentry", "group": "Crafting", "active_from": 9, "text": "Furniture, staves, and wooden house deeds once skilled enough." },
 		{ "id": "masonry", "name": "Masonry", "group": "Crafting", "active_from": 10, "text": "Dress stone for houses: build stone house deeds yourself once skilled enough. Rises while mining for a house." },
 		{ "id": "tailoring", "name": "Tailoring", "group": "Crafting", "active_from": 9, "text": "Sew cloth and leather armor and bags." },
-		{ "id": "bowcraft", "name": "Bowcraft", "group": "Crafting", "active_from": 9, "text": "Bows, crossbows and arrows." },
+		{ "id": "bowcraft", "name": "Bowcraft", "group": "Crafting", "active_from": 9, "text": "Bows and quivers, made at the Bowyer's bench." },
 		{ "id": "tinkering", "name": "Tinkering", "group": "Crafting", "active_from": 9, "text": "Tools, locks, traps and clever little gadgets." },
 		{ "id": "alchemy", "name": "Alchemy", "group": "Crafting", "active_from": 99, "text": "Brew healing, strength and other potions." },
 		{ "id": "cooking", "name": "Cooking", "group": "Crafting", "active_from": 99, "text": "Food that heals and keeps the hero going longer." },

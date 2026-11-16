@@ -13,6 +13,8 @@ const CORPSE_SECONDS := 4.0
 const REPATH_SECONDS := 0.6
 const DISARMED_DAMAGE := 0.4  # a disarmed foe's blows land at this fraction
 var _disarm_left := 0.0
+var _slow_left := 0.0
+var _slow_pct := 0.0
 
 var kind := ""
 var def: Dictionary = {}
@@ -76,6 +78,20 @@ func is_disarmed() -> bool:
 	return _disarm_left > 0.0
 
 
+## Slowed (a mossbound or glacial blow): moves at (1 - pct) speed for `seconds`.
+func slow(pct: float, seconds: float) -> void:
+	_slow_pct = maxf(_slow_pct if _slow_left > 0.0 else 0.0, pct)
+	_slow_left = maxf(_slow_left, seconds)
+
+
+func is_slowed() -> bool:
+	return _slow_left > 0.0
+
+
+func _speed_scale() -> float:
+	return 1.0 - _slow_pct if _slow_left > 0.0 else 1.0
+
+
 func is_stunned() -> bool:
 	return _stun_left > 0.0
 
@@ -107,6 +123,8 @@ func step(delta: float) -> void:
 		queue_redraw()
 	if _disarm_left > 0.0:
 		_disarm_left -= delta
+	if _slow_left > 0.0:
+		_slow_left -= delta
 	if _stun_left > 0.0:
 		_stun_left -= delta
 		return  # stunned: frozen in place

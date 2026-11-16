@@ -96,7 +96,9 @@ static func name_of(id: String) -> String:
 	if g.is_empty():
 		return id
 	var plain := "%s %s" % [g["mat"]["name"], g["def"]["name"]]
-	if g["slot"] == "trinket" or (g["slot"] == "offhand" and not bool(g["def"].get("shield", false))):
+	if bool(g["def"].get("named", false)):
+		plain = String(g["def"]["name"])  # a named weapon (Glacial Staff...)
+	elif g["slot"] == "trinket" or (g["slot"] == "offhand" and not bool(g["def"].get("shield", false))):
 		plain = String(g["def"]["name"])  # spellbooks, torches and trinkets go by their own names
 	elif g["slot"] not in ["weapon", "armor"] and g["def"].get("family", "") in ["cloth", "leather"]:
 		plain = String(g["def"]["name"])  # "Gloves", not "Leather Gloves of..."; keeps names short
@@ -142,6 +144,42 @@ static func parry_of(id: String) -> float:
 
 static func is_two_handed(id: String) -> bool:
 	return bool(Combat.weapon(weapon_base(id)).get("two_handed", false)) if id != "" else false
+
+
+static func is_quiver(id: String) -> bool:
+	var g := parse(id)
+	return not g.is_empty() and bool(g["def"].get("quiver", false))
+
+
+## A quiver's bow bonuses {dmg (fraction), speed (fraction), range (tiles)}; zeros otherwise.
+static func quiver_stats(id: String) -> Dictionary:
+	var out := {"dmg": 0.0, "speed": 0.0, "range": 0}
+	if not is_quiver(id):
+		return out
+	var b: Dictionary = parse(id)["def"].get("bow", {})
+	var q := _q(id, "power")
+	out["dmg"] = float(b.get("dmg", 0)) / 100.0 * q
+	out["speed"] = float(b.get("speed", 0)) / 100.0 * q
+	out["range"] = int(b.get("range", 0))
+	return out
+
+
+## "+10% bow damage, 15% faster shots, +1 range" for a quiver.
+static func quiver_text(id: String) -> String:
+	var s := quiver_stats(id)
+	var parts: Array[String] = []
+	if float(s["dmg"]) > 0.0:
+		parts.append("+%d%% bow damage" % roundi(float(s["dmg"]) * 100.0))
+	if float(s["speed"]) > 0.0:
+		parts.append("%d%% faster shots" % roundi(float(s["speed"]) * 100.0))
+	if int(s["range"]) > 0:
+		parts.append("+%d range" % int(s["range"]))
+	return ", ".join(parts)
+
+
+## Does this weapon need a quiver in the off hand to be used (a bow)?
+static func needs_quiver(weapon_id: String) -> bool:
+	return weapon_id != "" and String(Combat.weapon(weapon_base(weapon_id)).get("needs", "")) == "quiver"
 
 
 static func is_torch(id: String) -> bool:

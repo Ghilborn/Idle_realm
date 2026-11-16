@@ -16,8 +16,8 @@ func _initialize() -> void:
 	_save(_shield("kite"), "kite_shield")
 	_save(_shield("tower"), "tower_shield")
 	_save(_glow_scroll(), "spell_glow")
-	_save(_wand(), "wand")
 	_save(_arrows(), "arrows")
+	_save(_quiver(), "quiver")
 	_save(_shortbow(), "shortbow")
 	quit()
 
@@ -89,6 +89,31 @@ func _arrows() -> Image:
 	for i in 10:
 		_blend(img, 40 + i, 54 - i / 2, Color("d9c27a"))
 		_blend(img, 40 + i, 55 - i / 2, Color("b8a05a"))
+	return img
+
+
+func _quiver() -> Image:
+	var img := _blank()
+	# A leather quiver, leaning, with fletched arrows poking out of the top and a strap.
+	for i in 5:
+		var base := Vector2(38 + i * 5, 34 - (i % 2) * 3)
+		for t in 18:
+			_blend(img, roundi(base.x + t * 0.25), roundi(base.y - t), Color("a07a4a"))
+		for t in 6:
+			_blend(img, roundi(base.x + 4.5) - 1, roundi(base.y - 18 - t), Color("e8e0d0"))
+			_blend(img, roundi(base.x + 4.5) + 1, roundi(base.y - 18 - t), Color("c84a3a"))
+	for y in range(30, 86):
+		var half := 9.0 - (y - 30) * 0.03
+		var cx := 48.0 + (y - 58) * -0.18
+		for x in range(roundi(cx - half), roundi(cx + half) + 1):
+			var t := (x - (cx - half)) / (half * 2.0)
+			_blend(img, x, y, Color("7a4a2a").lightened(0.2 * (1.0 - t)).darkened(0.25 * t))
+	for band in [36, 78]:
+		for x in range(36, 60):
+			_blend(img, x, band, Color("c9a24a"))
+	for i in 50:
+		var p := Vector2(60, 34).lerp(Vector2(34, 82), i / 49.0) + Vector2(sin(i * 0.2) * 3.0, 0)
+		_blend(img, roundi(p.x), roundi(p.y), Color("4a3020"))
 	return img
 
 

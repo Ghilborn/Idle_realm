@@ -107,10 +107,10 @@ func _initialize() -> void:
 	_run("Glow from a scroll; fighters keep their shields at night", _test_glow_and_shield_light)
 	_run("mages cast from 4 tiles and back away from foes", _test_kiting)
 	_run("tall grass meadows blend into round patches; HUD pieces stay in view", _test_meadows_and_hud_bounds)
-	_run("staves and wands beside the spellbook; casters slow in a fight", _test_staves_wands_and_casting_pace)
+	_run("staves are for mace fighters; magic maces stun, splash and slow; casters slow in a fight", _test_staves_wands_and_casting_pace)
 	_run("Meadows and Deserts: where they lie, how they look, what lives there", _test_meadows_and_deserts)
 	_run("a beginner dungeon near town; tougher monsters everywhere else", _test_beginner_dungeon)
-	_run("bows use arrows, fletched from wood or bought from the Bowyer", _test_bows_and_arrows)
+	_run("bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance", _test_bows_and_arrows)
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
 
 	print("")
@@ -3829,25 +3829,44 @@ func _test_meadows_and_hud_bounds() -> void:
 
 
 func _test_staves_wands_and_casting_pace() -> void:
-	var cw := _combat_world(1111, Vector2i(150, 150), [], false)
+	var cw := _combat_world(1111, Vector2i(150, 150), [], true)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
+	# Staves are for mace fighters: no spell bonuses, two-handed; no wands at all.
+	_check(Combat.weapon("staff").get("skill") == "mace_fighting" and Gear.is_two_handed("staff:logs"), "a staff is a two-handed mace-fighting weapon")
+	_check(float(Gear.spell_stats("staff:logs")["dmg"]) == 0.0 and not (Gear.data()["weapons"] as Dictionary).has("wand"), "staves give no spell bonuses, and wands are gone")
 	Archetypes.apply(hero, Archetypes.get_def("mage"))
 	hero.skills.values["magery"] = 30.0
-	# A staff or wand in hand beside the book: both count.
-	var book_only := hero.spell_bonus()
-	hero.bag.add("wand:oak_logs")
-	hero.equip("wand:oak_logs")
-	var both := hero.spell_bonus()
-	_check(Gear.is_spellbook(String(hero.equipment.get("offhand", ""))) and float(both["cast"]) > float(book_only["cast"]), "a wand beside the spellbook adds its bonus (cast %.2f -> %.2f)" % [book_only["cast"], both["cast"]])
-	_check(not Gear.is_two_handed("staff:logs") and Gear.is_two_handed("greatstaff:oak_logs"), "a staff takes one hand, a greatstaff two")
-	_check(Economy.upgrade_gain(hero, "staff:ash_logs") > 0.0 or Economy.upgrade_gain(hero, "wand:ash_logs") > 0.0, "a mage wants a better staff or wand")
-	_check(Economy.upgrade_gain(hero, "longsword:iron_ore") == 0.0, "but still no sword")
-	_check(ItemIcons.icon("wand:logs") != null, "wands have a picture")
-	hero.bag.add("greatstaff:oak_logs")
-	hero.equip("greatstaff:oak_logs")
-	_check(String(hero.equipment.get("offhand", "")) == "", "a greatstaff needs both hands: the book goes in the bag")
+	_check(Economy.upgrade_gain(hero, "staff:ash_logs") == 0.0 and Economy.upgrade_gain(hero, "longsword:iron_ore") == 0.0, "mages keep to the spellbook")
+	# Magic staves and maces: named, with mace-like on-hit effects.
+	_check(Gear.name_of("glacial_staff:ash_logs") == "Glacial Staff" and ItemIcons.icon("glacial_staff:ash_logs") != null, "the Glacial Staff is named and pictured")
+	var kinds := {}
+	for w: String in ["glacial_staff", "emberheart_staff", "earthshaker_greatstaff", "thunderhead_maul", "mossbound_cudgel"]:
+		for p: Dictionary in Combat.weapon(w).get("procs", []):
+			kinds[p["kind"]] = true
+	_check(kinds.has("stun") and kinds.has("splash") and kinds.has("slow"), "magic maces stun, splash and slow: %s" % [kinds.keys()])
+	# A frost splash hits foes beside the target; a chill slows them.
+	hero.equipment["weapon"] = "glacial_staff:ash_logs"
+	hero.equipment["offhand"] = ""
+	var a := Monster.new()
+	var b := Monster.new()
+	world.add_child(a)
+	world.add_child(b)
+	a.setup(world, "brigand", hero.cell + Vector2i(1, 0), hero, 7)
+	b.setup(world, "brigand", hero.cell + Vector2i(2, 0), hero, 8)
+	var spawner: MonsterSpawner = cw[2]
+	for mm: Monster in [a, b]:
+		mm.spawn_id = Vector3i(9990 + mm.home.x, 9990, mm.home.y)
+		spawner._alive[mm.spawn_id] = mm
+	a.hp = 999.0
+	b.hp = 999.0
+	var bhp := b.hp
+	for i in 40:
+		hero._weapon_procs(a, 20)
+	_check(b.hp < bhp, "frost splashes onto the foe beside")
+	_check(b.is_slowed() and b._speed_scale() < 1.0, "and chills it: slowed")
 	# In a fight a caster moves slowly, so foes can catch up.
+	hero.equipment["weapon"] = ""
 	hero.plan = {"act": Brain.Act.FIGHT}
 	_check(hero._speed_scale() < 1.0, "a caster in a fight walks slowly")
 	hero.plan = {}
@@ -3944,33 +3963,67 @@ func _test_bows_and_arrows() -> void:
 	var hero: Hero = cw[1]
 	var town := world.generator.town
 	_check(not town.building_named("bowyer").is_empty(), "the town has a Bowyer")
-	_check((Economy.shop("bowyer").get("sells", []) as Array).has("arrows"), "the Bowyer sells arrows")
-	_check(ItemIcons.icon("arrows") != null and ItemIcons.icon("shortbow:logs") != null, "arrows and shortbows have pictures")
-	# An archer: a bow, a quiver; each shot uses an arrow.
+	var sells: Array = Economy.shop("bowyer").get("sells", [])
+	_check(sells.has("quiver:leather") and sells.has("leather"), "the Bowyer sells quivers and the leather to make them")
+	_check(ItemIcons.icon("quiver:leather") != null and ItemIcons.icon("swiftdraw_quiver:leather") != null and ItemIcons.icon("shortbow:logs") != null, "quivers and shortbows have pictures")
+	# A bow needs a quiver in the off hand; with one it shoots from range, and never runs out.
 	hero.equipment["weapon"] = "shortbow:logs"
-	hero.bag.add("arrows", 10)
-	_check(Economy.uses_arrows(hero) and int(hero.weapon_def().get("range", 1)) == 5, "a shortbow shoots from 5 tiles")
+	hero.equipment["offhand"] = ""
+	_check(String(hero.weapon_def().get("skill", "")) == "wrestling", "no quiver, no shooting: Wrestling it is")
+	_check(Economy.needs_quiver(hero) and Economy.plan_stops(hero).has("bowyer"), "with a bow and no quiver, the hero heads for the Bowyer")
+	hero.equipment["offhand"] = "quiver:leather"
+	_check(String(hero.weapon_def().get("skill", "")) == "archery" and int(hero.weapon_def().get("range", 1)) == 5, "with a quiver the shortbow shoots from 5 tiles")
+	var plain := float(hero.weapon_def()["damage"][1])
+	hero.equipment["offhand"] = "longshot_quiver:leather"
+	_check(int(hero.weapon_def().get("range", 1)) == 6 and float(hero.weapon_def()["damage"][1]) >= plain, "a Longshot Quiver reaches further")
+	hero.equipment["offhand"] = "swiftdraw_quiver:leather"
+	_check(Economy.upgrade_gain(hero, "stormfletch_quiver:leather") > 0.0 and Economy.upgrade_gain(hero, "quiver:leather") < 0.0, "an archer wants a better quiver, not a worse one")
+	_check(Gear.quiver_text("swiftdraw_quiver:leather").contains("faster shots"), "quivers have stats: %s" % Gear.quiver_text("swiftdraw_quiver:leather"))
+	# Shots don't use anything up.
 	var m := Monster.new()
 	world.add_child(m)
 	m.setup(world, "brigand", hero.cell + Vector2i(3, 0), hero, 4)
 	m.hp = 999.0
-	hero._strike(m)
-	_check(int(hero.bag.items.get("arrows", 0)) == 9, "a shot uses an arrow")
-	# Out of arrows: bare hands until restocked; low on arrows, the Bowyer is a stop.
-	hero.bag.items.erase("arrows")
-	_check(String(hero.weapon_def().get("skill", "")) == "wrestling", "no arrows, no shooting: Wrestling it is")
-	_check(Economy.needs_arrows(hero) and Economy.plan_stops(hero).has("bowyer"), "out of arrows, the hero heads for the Bowyer")
-	# At the Bowyer: fletch from wood in the bag (Bowcraft), buy the rest.
-	hero.skills.values["bowcraft"] = 60.0
-	hero.bag.add("logs", 3)
-	hero.gold = 500
-	var bc0 := hero.skills.base("bowcraft")
-	Economy.do_stop(hero, "bowyer")
-	_check(int(hero.bag.items.get("arrows", 0)) >= Economy.ARROW_TARGET and int(hero.bag.items.get("logs", 0)) < 3, "logs became arrows and the rest were bought (%d arrows)" % int(hero.bag.items.get("arrows", 0)))
-	_check(hero.skills.base("bowcraft") >= bc0, "fletching trains Bowcraft")
-	_check(int(Economy.for_sale(hero).get("arrows", 0)) == 0, "arrows aren't sold")
-	# Archers keep their distance like casters.
-
+	var bag0 := hero.bag.items.duplicate()
+	for i in 5:
+		hero._strike(m)
+	_check(hero.bag.items == bag0, "a quiver never runs dry")
+	# Bowcraft makes quivers from leather at the Bowyer.
+	var made := false
+	for r: Dictionary in Crafting.recipes():
+		made = made or (String(r["output"]) == "quiver" and String(r["skill"]) == "bowcraft" and String(r["station"]) == "bowyer")
+	_check(made, "Bowcraft crafts quivers at the Bowyer")
+	# A shield or book can't go beside a bow; a quiver can.
+	hero.bag.add("buckler:iron_ore")
+	hero.equip("buckler:iron_ore")
+	_check(String(hero.equipment.get("weapon", "")) == "", "a shield needs a free hand: the bow goes in the bag")
+	# Archers keep their distance like casters: a foe at arm's length sends them back to range.
+	hero.equip("shortbow:logs")
+	hero.equipment["offhand"] = "quiver:leather"
+	var spot := hero.cell
+	for d: Vector2i in WorldMap.NEIGHBOURS:
+		if world.generator.is_walkable(hero.cell + d):
+			spot = hero.cell + d
+			break
+	m.queue_free()
+	var near := Monster.new()
+	world.add_child(near)
+	near.setup(world, "brigand", spot, hero, 5)
+	near.hp = 999.0
+	hero._kite_cd = 0.0
+	hero.plan = {"act": Brain.Act.FIGHT, "target": near, "dest": hero.cell}
+	hero._attack_left = 0.0
+	hero._fight_tick(0.1)
+	_check(hero.state == Walker.State.WALKING and Monster._chebyshev(hero.path_end(), near.cell) >= 3, "an archer backs away from a foe at arm's length")
+	_check(hero._speed_scale() < 1.0, "and moves slowly while fighting, so foes can catch up")
+	hero.teleport(hero.path_end())
+	hero.plan = {"act": Brain.Act.FIGHT, "target": near, "dest": hero.cell}
+	hero._attack_left = 0.0
+	hero._kite_cd = 5.0
+	var hp0 := near.hp
+	for i in 30:
+		hero._fight_tick(0.1)
+	_check(Monster._chebyshev(hero.cell, near.cell) >= 2 and hero.state == Walker.State.WORKING, "from range the archer stands and shoots (%d tiles)" % Monster._chebyshev(hero.cell, near.cell))
 	world.free()
 
 

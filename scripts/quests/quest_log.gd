@@ -12,6 +12,8 @@ var priority_id := ""
 var next_id := 1
 var npc_seen: Dictionary = {}  # npc name -> game time they last offered something
 var last_overheard := -1.0e9
+var last_offer := -1.0e9  # game time of the latest offer (offers are rationed to a few a day)
+var since_uncommon := 0  # offers since one was uncommon or better
 
 
 func offered() -> Array[Dictionary]:
@@ -127,7 +129,7 @@ func _trim() -> void:
 
 func to_dict() -> Dictionary:
 	return {"quests": quests.duplicate(true), "priority": priority_id, "next_id": next_id,
-		"npc_seen": npc_seen.duplicate(), "last_overheard": last_overheard}
+		"npc_seen": npc_seen.duplicate(), "last_overheard": last_overheard, "last_offer": last_offer, "since_uncommon": since_uncommon}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -138,3 +140,5 @@ func from_dict(d: Dictionary) -> void:
 	next_id = int(d.get("next_id", 1))
 	npc_seen = (d.get("npc_seen", {}) as Dictionary).duplicate()
 	last_overheard = float(d.get("last_overheard", -1.0e9))
+	last_offer = float(d.get("last_offer", -1.0e9))
+	since_uncommon = int(d.get("since_uncommon", 0))

@@ -50,7 +50,7 @@ static func generate(hero: Hero, source: String, rng: RandomNumberGenerator, kin
 	for k: String in kinds:
 		var r := int(ctx.get("rarity", -1))
 		if r < 0:
-			r = _roll_rarity(k, rng)
+			r = _roll_rarity(k, rng, 1 if hero.quests.since_uncommon >= 2 else 0)  # every third offer is at least uncommon
 		var q := _build(hero, k, r, source, rng, ctx)
 		if not q.is_empty():
 			return q
@@ -81,8 +81,11 @@ static func _shuffled_kinds(source: String, rng: RandomNumberGenerator) -> Array
 	return out
 
 
-static func _roll_rarity(kind: String, rng: RandomNumberGenerator) -> int:
+static func _roll_rarity(kind: String, rng: RandomNumberGenerator, min_rarity: int = 0) -> int:
 	var allowed: Array = (data()["types"][kind] as Dictionary)["rarities"]
+	var better := allowed.filter(func(r): return int(r) >= min_rarity)
+	if not better.is_empty():
+		allowed = better
 	var total := 0.0
 	for r in allowed:
 		total += float(rarity_def(int(r))["weight"])
@@ -641,7 +644,7 @@ static func tick(hero: Hero) -> void:
 		if hero.clock - float(hero.quests.npc_seen.get(npc.npc_name, -1.0e9)) < cooldown:
 			continue
 		hero.quests.npc_seen[npc.npc_name] = hero.clock
-		if rng.randf() < float(lim.get("npc_offer_chance", 0.5)) and hero.quests.offered().size() < int(lim.get("offered", 6)):
+		if can_offer(hero) and rng.randf() < float(lim.get("npc_offer_chance", 0.5)):
 			var q := generate(hero, "npc", rng, "", {"giver": npc.npc_name})
 			if not q.is_empty():
 				_offer(hero, q, "%s has a job for you." % npc.npc_name)
@@ -649,11 +652,13 @@ static func tick(hero: Hero) -> void:
 	var gen := hero.world().generator
 	if hero.in_dungeon() or gen.is_safe(hero.cell) or hero.state != Walker.State.WALKING:
 		return
+	if not can_offer(hero):
+		return
 	if rng.randf() < float(lim.get("encounter_chance", 0.04)) * 0.5:
 		var q := generate(hero, "encounter", rng)
 		if not q.is_empty():
 			_offer(hero, q, "%s stops you on the road." % _cap(String(q["giver"])))
-	elif rng.randf() < float(lim.get("find_chance", 0.025)) * 0.5 and hero.quests.offered().size() < int(lim.get("offered", 6)):
+	elif rng.randf() < float(lim.get("find_chance", 0.025)) * 0.5:
 		var thing := String(_pick(data()["things"]["keepsakes"], rng))
 		var q := generate(hero, "found", rng, "return", {"thing": thing, "rarity": 1})
 		if not q.is_empty():
@@ -666,7 +671,7 @@ static func tick(hero: Hero) -> void:
 ## Overhearing gossip on a visit to town.
 static func overhear(hero: Hero) -> void:
 	var lim: Dictionary = data()["limits"]
-	if hero.clock - hero.quests.last_overheard < 900.0 or hero.quests.offered().size() >= int(lim.get("offered", 6)):
+	if hero.clock - hero.quests.last_overheard < 900.0 or not can_offer(hero):
 		return
 	hero.quests.last_overheard = hero.clock
 	if hero.rng().randf() < float(lim.get("overhear_chance", 0.3)):
@@ -678,13 +683,22 @@ static func overhear(hero: Hero) -> void:
 ## A place has just come into view (a fort, camp or graveyard may need clearing).
 static func on_poi_found(hero: Hero, p: Dictionary) -> void:
 	if String(p.get("type", "")) in ["fort", "camp", "cemetery"] and hero.rng().randf() < 0.6 \
-			and hero.quests.offered().size() < int(data()["limits"].get("offered", 6)):
+			and can_offer(hero):
 		var q := generate(hero, "found", hero.rng(), "clear", {"poi": p, "rarity": 2 if String(p["type"]) != "fort" else 3})
 		if not q.is_empty():
 			_offer(hero, q, "%s looks like trouble." % p["name"])
 
 
+## Offers are rationed: about two or three a day (a day away counts as 12 game hours).
+static func can_offer(hero: Hero) -> bool:
+	var lim: Dictionary = data()["limits"]
+	return hero.clock - hero.quests.last_offer >= float(lim.get("min_gap_seconds", 16200)) \
+		and hero.quests.offered().size() < int(lim.get("offered", 6))
+
+
 static func _offer(hero: Hero, q: Dictionary, why: String) -> void:
+	hero.quests.last_offer = hero.clock
+	hero.quests.since_uncommon = 0 if int(q["rarity"]) >= 1 else hero.quests.since_uncommon + 1
 	hero.quests.offer(q)
 	hero.say("quest", {"text": "%s New %s quest: %s." % [why, rarity_name(int(q["rarity"])).to_lower(), q["title"]]})
 	hero._stats_updated()

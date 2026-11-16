@@ -7,7 +7,7 @@
 		{ "id": "epic", "name": "Epic", "color": "b86cf0", "weight": 4, "reward": 6.5, "scale": 3.2, "stars": 4 },
 		{ "id": "legendary", "name": "Legendary", "color": "ffa43a", "weight": 1, "reward": 13.0, "scale": 4.6, "stars": 5 }
 	],
-	"limits": { "offered": 6, "active": 5, "history": 12, "offer_cooldown_seconds": 1500, "npc_offer_chance": 0.55, "overhear_chance": 0.3, "encounter_chance": 0.04, "find_chance": 0.025 },
+	"limits": { "min_gap_seconds": 16200, "offered": 6, "active": 5, "history": 12, "offer_cooldown_seconds": 1500, "npc_offer_chance": 0.55, "overhear_chance": 0.3, "encounter_chance": 0.04, "find_chance": 0.025 },
 	"rewards": {
 		"base_gold": { "kill": 4, "gather": 3, "craft": 14, "fish": 60, "deliver": 70, "return": 90, "find": 85, "recover": 180, "clear": 260, "slay": 700 },
 		"magic_items": { "common": 1, "uncommon": 1, "rare": 1, "epic": 1, "legendary": 2 },

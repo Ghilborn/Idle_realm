@@ -128,6 +128,8 @@ func _initialize() -> void:
 	_run("boss beaten: out of the dungeon, and not back for 24 hours", _test_boss_down_leave)
 	_run("item lines in rarity colours, the mine smelter, and the pack mule", _test_items_smelter_mule)
 	_run("the ore ladder: 13 metals, everyday copper and iron, tinted icons", _test_ore_ladder)
+	_run("career tasks: craft items, or gather crafting resources for the bank", _test_career_tasks)
+	_run("scouting keeps one aim (no back and forth), and gives up on what it can't reach", _test_scouting_steady)
 	_run("the sheet's spells: heals, armour, knock back, clouds, nova, flame wall", _test_sheet_spells)
 
 	print("")
@@ -907,7 +909,7 @@ func _test_gathering_rolls() -> void:
 	var mid := {}
 	for i in 5000:
 		mid[Gathering.roll("mining", 12.0, 1, 1.0, rng)["id"]] = true
-	_check(mid.has("copper_ore") and mid.has("iron_ore") and not mid.has("silver_ore"), "copper and iron open at 5% and 10%: %s" % [mid.keys()])
+	_check(mid.has("copper_ore") and mid.has("iron_ore") and not mid.has("silver_ore"), "copper and iron open at 5%% and 10%%: %s" % [mid.keys()])
 	# Every mineable spot has the same odds: danger doesn't change mining finds...
 	_check(is_equal_approx(Gathering.rare_chance("mining", 60, 1, 1.0), Gathering.rare_chance("mining", 60, 5, 1.0)), "mining odds depend on the biome")
 	# ...but rare woods are likelier in dangerous places.
@@ -4847,4 +4849,56 @@ func _test_sheet_spells() -> void:
 	hero.hp = hero.max_hp * 0.3
 	hero._mana = hero.max_mana()
 	_check(Spells.kind_of(hero._spell_for(e)) == "heal", "a badly hurt caster heals itself first")
+	world.free()
+
+
+func _test_career_tasks() -> void:
+	var cw := _combat_world(2626, Vector2i(0, 0), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	if not hero.has_tool("mining"):
+		hero.bag.add("pickaxe")
+	var mine := {"act": Brain.Act.MINE, "score": 0.3}
+	var craft := {"act": Brain.Act.CRAFT, "score": 0.3, "station": "blacksmith"}
+	# Gather: dig, never craft; the ore and ingots go to the bank, not the merchants.
+	hero.set_orders({"focus": "career", "career": "blacksmithing", "career_task": "gather"})
+	_check(Orders.fit_of(hero, mine) == 1.0 and Orders.fit_of(hero, craft) == 0.0, "gathering: mining, no crafting")
+	_check(bool(hero.life.interests.get("mining", false)) and not bool(hero.life.interests.get("craft", true)), "gathering: the hero's activities follow")
+	hero.bag.add("iron_ore", 20)
+	hero.bag.add("copper_ingot", 5)
+	var sale := Economy.for_sale(hero)
+	_check(int(sale.get("iron_ore", 0)) == 0 and int(sale.get("copper_ingot", 0)) == 0, "gathered materials are banked, not sold")
+	_check(Crafting.prefers_gathering(hero, "blacksmith"), "never buys materials")
+	# Craft: the workshop while there's material (bank too), gathering when it runs out.
+	hero.set_orders({"career_task": "craft"})
+	hero.bag.items.clear()
+	hero.bank.add("iron_ingot", 30)
+	_check(Crafting.can_work(hero, "blacksmith") and Orders.fit_of(hero, craft) == 1.0 and Orders.fit_of(hero, mine) < 0.5, "crafting while the bank has ingots")
+	hero.bank.items.clear()
+	_check(not Crafting.can_work(hero, "blacksmith") and Orders.fit_of(hero, mine) == 1.0, "out of material: off to dig more")
+	# A new career starts with no task picked.
+	hero.set_orders({"career": "", "career_task": "", "focus": ""})
+	_check(hero.orders.career_task == "", "no task without a crafting career")
+	world.free()
+
+
+func _test_scouting_steady() -> void:
+	var cw := _combat_world(2727, Vector2i(0, 0), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.set_orders({"focus": "scouting", "scouting": {"mines": true}})
+	var dests := {}
+	for i in 12:
+		for c in hero.brain.candidates():
+			if String(c.get("scout", "")) == "mines":
+				dests[c["dest"]] = true
+	_check(dests.size() == 1, "the same aim every time the hero thinks it over (%d different)" % dests.size())
+	var st: Dictionary = hero.scout_targets.get("mines", {})
+	_check(not st.is_empty(), "a mine is being looked for")
+	# No closer for five minutes: given up on for a while, and another looked for instead.
+	hero.clock += Orders.SCOUT_PATIENCE + 1.0
+	hero.brain.candidates()
+	_check(hero.clock < float(hero.scout_given_up.get(st["id"], -1.0)), "an aim that comes no closer is given up on")
+	var st2: Dictionary = hero.scout_targets.get("mines", {})
+	_check(st2.is_empty() or st2["id"] != st["id"], "and not chased again for now")
 	world.free()

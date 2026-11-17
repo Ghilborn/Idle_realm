@@ -62,6 +62,8 @@ static func for_sale(hero: Hero) -> Dictionary:
 	for id: String in hero.bag.items:
 		if id == "bandage" or Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Inventory.category(id) == "quest":
 			continue  # supplies, deeds, tools and quest items are never sold
+		if hero.orders != null and hero.orders.career_task != "" and Orders.CAREER_STATION.has(hero.orders.career) and Crafting._station_material(id, String(Orders.CAREER_STATION[hero.orders.career])):
+			continue  # the career's materials go to the bank, for the workshop
 		var n := int(hero.bag.items[id])
 		n -= mini(n, int(keep_for_crafting.get(id, 0)) + int(keep_for_house.get(id, 0)))
 		if Gear.is_torch(id):
@@ -445,7 +447,7 @@ static func wants_mule(hero: Hero) -> bool:
 		return false
 	if o.budget.get("mule", false):
 		return true
-	return o.career != "" and o.gather_own
+	return o.career != "" and (o.gather_own or o.career_task == "gather")
 
 
 static func wants_horse(hero: Hero) -> bool:

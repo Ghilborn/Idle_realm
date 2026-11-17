@@ -40,12 +40,13 @@ var budget := {"home": true, "decor": true, "horse": true, "drinking": true}
 var weapon := ""
 var armour := ""
 var gather_own := false
+var career_task := ""  # crafting careers: "craft" (make things; gather when the bank runs dry) | "gather" (bank the materials) | "" (some of each)
 var focus := ""  # combat | scouting | career, picked before (or without) a sub-order; "" Free control
 
 
 func to_dict() -> Dictionary:
 	return {"combat": combat, "scouting": scouting.duplicate(), "career": career, "budget": budget.duplicate(),
-		"weapon": weapon, "armour": armour, "gather_own": gather_own, "focus": focus}
+		"weapon": weapon, "armour": armour, "gather_own": gather_own, "focus": focus, "career_task": career_task}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -57,12 +58,15 @@ func from_dict(d: Dictionary) -> void:
 	armour = String(d.get("armour", armour))
 	gather_own = bool(d.get("gather_own", gather_own))
 	focus = String(d.get("focus", focus))
+	career_task = String(d.get("career_task", career_task))
 	_one_focus()
 
 
 ## Only one of Combat, Scouting and Career at a time (older saves could have several):
 ## combat first, then career, then the first scouting pick.
 func _one_focus() -> void:
+	if career == "" or not CAREER_STATION.has(career):
+		career_task = ""
 	if combat != "" or career != "":
 		if combat != "":
 			career = ""
@@ -81,6 +85,7 @@ func _one_focus() -> void:
 
 ## Nothing picked (a new character): the hero chooses for itself, and spends on nothing in particular.
 func clear() -> void:
+	career_task = ""
 	focus = ""
 	combat = ""
 	scouting = {}
@@ -126,6 +131,13 @@ func interests() -> Dictionary:
 	out["explore"] = scouting.values().has(true)
 	for k: String in CAREER_INTERESTS.get(career, []):
 		out[k] = true
+	if career_task == "gather":
+		out["craft"] = false
+		for k in ["smithing", "woodworking", "tailoring"]:
+			out[k] = false
+	if career_task != "" and career in ["blacksmithing", "woodworking"]:
+		out["gather"] = true
+		out["mining" if career == "blacksmithing" else "lumberjacking"] = true
 	# A gatherer of their own materials also fells and digs for the trade.
 	if gather_own and career in ["blacksmithing", "woodworking"]:
 		out["gather"] = true
@@ -188,6 +200,8 @@ static func shape(hero: Hero, out: Array[Dictionary]) -> void:
 		return
 	for c in out:
 		var fit := fit_of(hero, c)
+		if fit > 0.0 and not _tool_in_hand(hero, c):
+			fit = 0.0  # (no pickaxe for the mine, no hatchet for the trees: the town run for one comes first)
 		var s := float(c["score"])
 		if fit > 0.0:
 			c["score"] = maxf(s, 0.05) + ORDER_BONUS * fit
@@ -244,6 +258,9 @@ static func fit_of(hero: Hero, c: Dictionary) -> float:
 		return 1.0 if kind != "" and o.scouts(kind) else 0.3
 	match o.career:
 		"blacksmithing", "tailoring", "woodworking":
+			var task_fit := _career_task_fit(hero, c)
+			if task_fit >= 0.0:
+				return task_fit
 			if act == Brain.Act.CRAFT:
 				return 1.0
 			if act == Brain.Act.TRADE and _crafting_stop(c, o.career):
@@ -282,7 +299,7 @@ static func _keeps_place(hero: Hero, c: Dictionary) -> bool:
 	if act in [Brain.Act.TRADE, Brain.Act.BANK]:
 		# Selling and banking a full load, or buying a missing tool (a pickaxe for a miner, a
 		# hatchet...): the order can't be carried out well without it.
-		if hero.load_fraction() >= TOWN_RUN_FILL or Economy.can_buy_tool(hero):
+		if hero.load_fraction() >= TOWN_RUN_FILL or _needs_order_tool(hero):
 			c["score"] = float(c["score"]) + ORDER_BONUS * 1.5  # time to sell and bank, then back to it
 			return true
 		return false
@@ -324,7 +341,7 @@ static func add_scouting(hero: Hero, out: Array[Dictionary], brain: Brain, explo
 		var best := {}
 		var best_d := INF
 		for p: Dictionary in gen.pois.pois_in_rect(area):
-			if hero.memory.places.has(p["id"]):
+			if hero.memory.places.has(p["id"]) or hero.clock < float(hero.scout_given_up.get(p["id"], -1.0)):
 				continue
 			var t := String(p["type"])
 			var dun: Dictionary = p.get("dungeon", {})
@@ -337,23 +354,30 @@ static func add_scouting(hero: Hero, out: Array[Dictionary], brain: Brain, explo
 			if d < best_d:
 				best_d = d
 				best = p
-		if best.is_empty():
+		var st := _scout_target(hero, kind, best, skill)
+		if st.is_empty():
 			continue
-		# The scout's guess: off by up to 40 tiles for a novice, spot on for a master.
-		var miss := 40.0 * (1.0 - skill / 100.0)
-		var rng := hero.rng()
-		var guess: Vector2i = best["center"] + Vector2i(roundi(rng.randf_range(-miss, miss)), roundi(rng.randf_range(-miss, miss)))
-		var to := Vector2(guess - hero.cell)
-		var dest := guess if to.length() <= 45.0 else hero.cell + Vector2i((to.normalized() * 45.0).round())
-		if kind == "towns":
-			dest = _along_road(gen, hero.cell, dest)
-		dest = _walkable_near(gen, dest, 10)
+		# Straight for the guess (one guess per place, kept until it's found): the long-trip routing
+		# finds the way round lakes and over fords, so no zigzag along a shore as the aim swings.
+		var dest := _walkable_near(gen, st["guess"], 12)
+		if dest != NO_SPOT and Monster._chebyshev(dest, hero.cell) <= 2:
+			# As close as the ground allows: follow the trail to the place itself, or, already
+			# aiming for it, the scout has found it (it's just past the water or the rock).
+			if st["guess"] != st["center"]:
+				st["guess"] = st["center"]
+				st["since"] = hero.clock
+				dest = _walkable_near(gen, st["guess"], 12)
+			elif st.has("poi"):
+				hero.discover_poi(st["poi"])
+				hero.scout_targets.erase(kind)
+				continue
 		if dest == NO_SPOT:
 			continue
 		var label: String = {"towns": "Scouting for towns", "dungeons": "Scouting for dungeons", "mines": "Scouting for mines", "pois": "Scouting for places"}[kind]
 		var why: Array[String] = ["scouting orders", "Scouting %d%%" % roundi(skill)]
 		var plan := brain._plan(Brain.Act.EXPLORE, dest, dest, explore_w * 0.9 - brain._travel(Vector2(dest - hero.cell).length()), label, why, 0.0, "")
 		plan["scout"] = kind
+		plan["scout_id"] = st["id"]
 		out.append(plan)
 
 
@@ -444,7 +468,7 @@ static func add_fallbacks(hero: Hero, out: Array[Dictionary], brain: Brain) -> v
 			if not best.is_empty():
 				out.append(best)
 		"":
-			if o.career == "mining":
+			if o.career == "mining" or (o.career == "blacksmithing" and o.career_task != ""):
 				var mine := {}
 				var mine_d := INF
 				for entry: Dictionary in hero.memory.places.values():
@@ -483,3 +507,98 @@ static func add_fallbacks(hero: Hero, out: Array[Dictionary], brain: Brain) -> v
 ## Mines and caves: dungeons whose ground is full of ore.
 static func is_mine(dungeon_type: String) -> bool:
 	return bool(((Dungeons.data()["types"] as Dictionary).get(dungeon_type, {}) as Dictionary).get("mineable", false))
+
+
+## The crafting careers' task (Orders.career_task): how well a plan fits it, or -1 for no task
+## set. "gather": dig or chop (mines first, smelting at the mine), never craft. "craft": the
+## workshop while there's material (bag and bank), and off to gather more when it runs out.
+static func _career_task_fit(hero: Hero, c: Dictionary) -> float:
+	var o: Orders = hero.orders
+	if o.career_task == "":
+		return -1.0
+	var act := int(c["act"])
+	var smith := o.career == "blacksmithing"
+	var gathering := false
+	if smith:
+		gathering = act in [Brain.Act.MINE, Brain.Act.SEARCH_ORE] or (act == Brain.Act.ENTER and bool(c.get("mine", false))) \
+			or (act == Brain.Act.CRAFT and bool(c.get("smelter", false))) or (hero.in_dungeon() and act == Brain.Act.EXPLORE and bool(c.get("delve", false)))
+	elif o.career == "woodworking":
+		gathering = act in [Brain.Act.CHOP, Brain.Act.SEARCH_TREES]
+	var crafting := (act == Brain.Act.CRAFT and not bool(c.get("smelter", false))) or (act == Brain.Act.TRADE and _crafting_stop(c, o.career))
+	if o.career_task == "gather":
+		return 1.0 if gathering else 0.0
+	var stocked := Crafting.can_work(hero, String(CAREER_STATION.get(o.career, "")))
+	if crafting:
+		return 1.0 if stocked else 0.3
+	if gathering:
+		return 0.2 if stocked else 1.0
+	return 0.0
+
+
+## The order needs a tool the hero hasn't got (a pickaxe to mine, a hatchet to chop, a rod to
+## fish), and there's the gold for it: a town run is part of the job.
+static func _needs_order_tool(hero: Hero) -> bool:
+	var o: Orders = hero.orders
+	var kind := ""
+	match o.career:
+		"mining": kind = "mining"
+		"fishing": kind = "fishing"
+		"blacksmithing": kind = "mining" if o.career_task != "" or o.gather_own else ""
+		"woodworking": kind = "lumberjacking" if o.career_task != "" or o.gather_own else ""
+	if kind == "" or hero.has_tool(kind):
+		return false
+	return Economy.can_buy_tool(hero)
+
+
+## Has the hero the tool a gathering plan needs (entering a mine counts as mining)?
+static func _tool_in_hand(hero: Hero, c: Dictionary) -> bool:
+	var act := int(c["act"])
+	var kind := Brain.gather_kind(act)
+	if kind == "":
+		match act:
+			Brain.Act.SEARCH_ORE: kind = "mining"
+			Brain.Act.SEARCH_TREES: kind = "lumberjacking"
+			Brain.Act.SEARCH_WATER: kind = "fishing"
+			Brain.Act.ENTER:
+				kind = "mining" if bool(c.get("mine", false)) and hero.orders.combat == "" else ""
+	return kind == "" or hero.has_tool(kind)
+
+
+## The place being scouted for (kind): kept until it's found, so the aim doesn't swing about each
+## time the hero thinks again. {id, center, guess, since, best_d}, or {} if it was given up on.
+## The guess is off by up to 40 tiles for a novice (spot on for a master); reaching it, the
+## scout picks up the trail to the real place. No closer for SCOUT_PATIENCE seconds: given up
+## for SCOUT_GIVE_UP seconds (out of reach for now: across water, past mountains).
+const SCOUT_PATIENCE := 300.0
+const SCOUT_GIVE_UP := 1800.0
+
+
+static func _scout_target(hero: Hero, kind: String, nearest: Dictionary, skill: float) -> Dictionary:
+	var st: Dictionary = hero.scout_targets.get(kind, {})
+	if st.is_empty() or hero.memory.places.has(st["id"]) or hero.clock < float(hero.scout_given_up.get(st["id"], -1.0)):
+		if nearest.is_empty():
+			hero.scout_targets.erase(kind)
+			return {}
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([nearest["id"], hero.hero_name])
+		var miss := 40.0 * (1.0 - skill / 100.0)
+		var guess: Vector2i = nearest["center"] + Vector2i(roundi(rng.randf_range(-miss, miss)), roundi(rng.randf_range(-miss, miss)))
+		st = {"id": nearest["id"], "poi": nearest, "center": nearest["center"], "guess": guess, "since": hero.clock, "best_d": Vector2(guess - hero.cell).length()}
+		hero.scout_targets[kind] = st
+	if Vector2((st["center"] as Vector2i) - hero.cell).length() <= float(hero.reveal_radius()) + 4.0 and st.has("poi"):
+		hero.discover_poi(st["poi"])  # found it
+		hero.scout_targets.erase(kind)
+		return {}
+	var d := Vector2((st["guess"] as Vector2i) - hero.cell).length()
+	if d < float(st["best_d"]) - 15.0:
+		st["best_d"] = d
+		st["since"] = hero.clock
+	elif hero.clock - float(st["since"]) > SCOUT_PATIENCE:
+		hero.scout_given_up[st["id"]] = hero.clock + SCOUT_GIVE_UP
+		hero.scout_targets.erase(kind)
+		return {}
+	if d <= 8.0 and st["guess"] != st["center"]:
+		st["guess"] = st["center"]  # nothing here: but the trail leads on
+		st["since"] = hero.clock
+		st["best_d"] = Vector2((st["center"] as Vector2i) - hero.cell).length()
+	return st

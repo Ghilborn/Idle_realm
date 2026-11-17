@@ -105,6 +105,9 @@ func _show_title() -> void:
 	var credit := _label("Skunk Season Games", 18, Color(1, 1, 1, 0.35))
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(credit)
+	var ver := _label("Version %s" % String(ProjectSettings.get_setting("application/config/version", "")), 18, Color(1, 1, 1, 0.35))
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(ver)
 
 
 # --- Character list --------------------------------------------------------------------

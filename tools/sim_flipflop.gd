@@ -12,6 +12,7 @@ func _init() -> void:
 	var order := "free"
 	var gold := 300
 	var gather_own := false
+	var task := ""
 	var short := 25.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--hours="):
@@ -28,6 +29,8 @@ func _init() -> void:
 			short = float(a.trim_prefix("--short="))
 		elif a == "--gather-own":
 			gather_own = true
+		elif a.begins_with("--task="):
+			task = a.trim_prefix("--task=")
 	var world_cfg := GameData.load_json("res://data/world_gen.json")
 	var hero_cfg := GameData.load_json("res://data/hero.json")
 	var def := Archetypes.get_def(klass)
@@ -58,7 +61,7 @@ func _init() -> void:
 	hero.cell_changed.connect(func(c: Vector2i) -> void: world.on_hero_moved(c, hero.reveal_radius()))
 	hero.life.autonomy = true
 	# The order.
-	var d := {"focus": "", "combat": "", "scouting": {}, "career": "", "gather_own": gather_own}
+	var d := {"focus": "", "combat": "", "scouting": {}, "career": "", "gather_own": gather_own, "career_task": task}
 	if order != "free":
 		var f := order.get_slice(":", 0)
 		var s := order.get_slice(":", 1)
@@ -80,6 +83,8 @@ func _init() -> void:
 		var act := int(p.get("act", -1))
 		var key := "%s|%s" % [Brain.ACT_NAMES[act] if act >= 0 else "?", String(p.get("label", ""))]
 		history.append([hero.clock, key, String(p.get("label", "")), ", ".join(p.get("reasons", []))])
+		if OS.has_environment("SIMLOG"):
+			print("PLAN %.1fs %s cell %s dest %s act %s" % [hero.clock, key, hero.cell, p.get("dest"), hero.activity])
 		if OS.has_environment("SIMWHY") and act in [Brain.Act.FLEE, Brain.Act.REST, Brain.Act.HEAL]:
 			var near: Array[String] = []
 			for m in spawner.monsters_near(hero.cell, 24.0):

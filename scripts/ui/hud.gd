@@ -2031,6 +2031,7 @@ func show_orders(hero: Hero) -> void:
 		_orders["focus"] = k
 		_orders["combat"] = ""
 		_orders["career"] = ""
+		_orders["career_task"] = ""
 		_orders["scouting"] = {}
 		_emit_orders())
 	# 2. The sub-order under it (nothing picked until the player picks).
@@ -2043,6 +2044,7 @@ func show_orders(hero: Hero) -> void:
 		_dropdown(_title_of(ORDER_FOCI, focus) + " order", sub_items, sub, "Choose an order…", func(k: String) -> void:
 			_orders["combat"] = ""
 			_orders["career"] = ""
+			_orders["career_task"] = ""
 			_orders["scouting"] = {}
 			if focus == "scouting":
 				_orders["scouting"] = {k: true}
@@ -2053,6 +2055,21 @@ func show_orders(hero: Hero) -> void:
 			for s: Array in subs[focus]:
 				if String(s[0]) == sub:
 					_note(String(s[3]))
+		# A crafting career: craft, or gather the materials for the bank.
+		if focus == "career" and sub in ["blacksmithing", "woodworking", "tailoring"]:
+			var can_gather := sub != "tailoring"
+			_dropdown("Task", [["craft", "Craft items", true],
+				["gather", "Gather crafting resources" + ("" if can_gather else "  (cloth and leather are bought)"), can_gather]],
+				String(_orders.get("career_task", "")), "Choose a task…", func(k: String) -> void:
+					_orders["career_task"] = k
+					_emit_orders())
+			var task := String(_orders.get("career_task", ""))
+			if task == "craft":
+				_note("Crafts with what's in the bag and the bank; when that runs out, goes to gather more (never buys it).")
+			elif task == "gather":
+				_note("Mines (mines first, smelting there) or chops, and banks it all for the workshop. Nothing is crafted.")
+			else:
+				_note("No task picked: some crafting, some gathering, as the hero sees fit.")
 	_orders_box.add_child(HSeparator.new())
 	# 3. Spending.
 	_dropdown("Spending", [["", "Free control (spends as they see fit)", true], ["home", "Home (a house, then a bigger one)", true],

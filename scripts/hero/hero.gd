@@ -480,6 +480,10 @@ func _travel() -> void:
 		return
 	# Can't get there: remember that for a while and think again.
 	memory.blacklist(dest, clock)
+	if plan.has("scout_id"):
+		# A place being scouted for that there's no way to (across water, past mountains): leave it be for now.
+		scout_given_up[plan["scout_id"]] = clock + Orders.SCOUT_GIVE_UP
+		scout_targets.erase(String(plan.get("scout", "")))
 	memory.blacklist(plan["node"], clock)
 	lost_streak += 1
 	if clock - _last_lost_log > LOST_LOG_COOLDOWN:
@@ -3318,6 +3322,8 @@ var last_loadout_trip := -1.0e9
 
 ## The player's standing orders (see Orders): strong suggestions for what to do.
 var orders: Orders = Orders.new()
+var scout_targets: Dictionary = {}  # scouting kind -> the place being looked for (Orders._scout_target)
+var scout_given_up: Dictionary = {}  # place id -> clock until which it isn't looked for again
 
 
 ## New orders from the player: the activity interests follow, and the hero reconsiders.

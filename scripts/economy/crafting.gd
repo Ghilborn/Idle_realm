@@ -384,6 +384,8 @@ static func can_work(hero: Hero, station: String) -> bool:
 	var have := material_units(hero, station)
 	var gatherer := prefers_gathering(hero, station)
 	if have >= need:
+		if hero.orders != null and hero.orders.career_task == "craft":
+			return true  # the craft task: to the workshop with whatever there is
 		# Gatherers bring in a good load before heading for the workshop.
 		return not gatherer or have >= need * int(data().get("buy_crafts", 4)) or hero.bag.fill_fraction() > 0.7
 	if gatherer:
@@ -454,6 +456,8 @@ static func prefers_gathering(hero: Hero, station: String) -> bool:
 		return false
 	if hero.orders != null and hero.orders.gather_own:
 		return true
+	if hero.orders != null and hero.orders.career_task != "":
+		return true  # a career task: gather what runs short, never buy
 	var has_tool := hero.has_tool(skill)
 	if not has_tool and not Economy.can_buy_tool(hero):
 		return false

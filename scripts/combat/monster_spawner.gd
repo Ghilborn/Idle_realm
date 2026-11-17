@@ -186,8 +186,8 @@ func _on_chunk_unloaded(chunk: Vector2i) -> void:
 
 func _try_spawn(slot: Dictionary) -> void:
 	var id: Vector3i = slot["id"]
-	if bool(slot.get("boss", false)) and world.generator.dungeons.defeated_bosses.has(id):
-		return  # bosses are one-time: once beaten, gone for good
+	if bool(slot.get("boss", false)) and Dungeons.beaten_today(world.generator.dungeons.defeated_bosses, id, hero.clock if hero != null else 0.0):
+		return  # a boss beaten today is back tomorrow
 	if _alive.has(id):
 		return
 	var now := hero.clock if hero != null else 0.0
@@ -209,9 +209,10 @@ func _try_spawn(slot: Dictionary) -> void:
 func _on_died(m: Monster) -> void:
 	_alive.erase(m.spawn_id)
 	if m.is_boss:
-		world.generator.dungeons.defeated_bosses[m.spawn_id] = true
+		var today := Dungeons.day_of(hero.clock if hero != null else 0.0)
+		world.generator.dungeons.defeated_bosses[m.spawn_id] = today
 		if m.boss_region != Vector2i(-99999, 0):
-			world.generator.dungeons.boss_defeated[m.boss_region] = true
+			world.generator.dungeons.boss_defeated[m.boss_region] = today
 		return
 	var now := hero.clock if hero != null else 0.0
 	_dead_until[m.spawn_id] = now + respawn_delay()

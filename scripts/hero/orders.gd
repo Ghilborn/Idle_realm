@@ -150,39 +150,126 @@ static func available(hero: Hero) -> Dictionary:
 
 # --- Shaping the hero's choices ------------------------------------------------------------------
 
-## Leans the brain's candidate plans toward the orders (strong suggestions, not rules).
+## How far an order lifts what it asks for above everything else. Survival (fleeing, bandaging,
+## ghost and corpse runs) is decided before any of this, as must-dos, so it always comes first.
+const ORDER_BONUS := 1.2
+## Everything the order doesn't ask for is pushed well down (but still there as a fallback
+## when the order has nothing to offer right now).
+const OFF_ORDER := 0.12
+## A town run to sell and bank holds its own once the bag is getting full.
+const TOWN_RUN_FILL := 0.7
+## Under Free control, leisure gets a lift: drinking and company, fishing, strolling in town, home.
+const LEISURE := [Brain.Act.SOCIAL, Brain.Act.FISH, Brain.Act.SEARCH_WATER, Brain.Act.TOWN, Brain.Act.HOME]
+const LEISURE_LIFT := 1.5
+
+## Makes the orders outrank everything but survival and the odd town run: candidates the order
+## asks for get ORDER_BONUS (a partial match gets half), town runs stay in play when the bag
+## fills, self-defence stays in play, and the rest is pushed down.
 static func shape(hero: Hero, out: Array[Dictionary]) -> void:
 	var o: Orders = hero.orders
-	var town := hero.world().generator.town
 	for c in out:
 		var act := int(c["act"])
-		var mult := 1.0
-		match o.combat:
-			"kill":
-				if act == Brain.Act.FIGHT:
-					var t: Variant = c.get("target")
-					var near := t != null and is_instance_valid(t) and Vector2((t as Monster).cell - town.spawn_cell).length() < 140.0
-					mult *= 1.6 if near else 0.8
-				elif act in [Brain.Act.ENTER, Brain.Act.DESCEND]:
-					mult *= 0.5
-			"dungeons":
-				if act in [Brain.Act.ENTER, Brain.Act.DESCEND, Brain.Act.CHEST, Brain.Act.CHALLENGE]:
-					mult *= 2.5
-				elif act == Brain.Act.FIGHT:
-					mult *= 1.4 if hero.in_dungeon() else 0.8
-			"pois":
-				if act == Brain.Act.VISIT and _hostile(c):
-					mult *= 2.5
-				elif act == Brain.Act.FIGHT:
-					var t2: Variant = c.get("target")
-					if t2 != null and is_instance_valid(t2) and HOSTILE_POIS.has(String(hero.world().generator.pois.poi_at((t2 as Monster).home).get("type", ""))):
-						mult *= 1.6
-		if act == Brain.Act.EXPLORE and not o.scouts("roam") and o.scouting.values().has(true) and String(c.get("scout", "")) == "":
-			mult *= 0.4  # free roaming isn't what was asked for: the scouting targets come first
 		if act == Brain.Act.SOCIAL and bool(c.get("tavern", false)) and not o.wants("drinking"):
-			mult = 0.0
-		if mult != 1.0:
-			c["score"] = float(c["score"]) * mult if float(c["score"]) > 0.0 else float(c["score"])
+			c["score"] = -1.0
+	if o.is_free():
+		# Free control: the hero lives their life, and leisure (the tavern, company, fishing, town,
+		# home) comes a little more to the fore.
+		for c in out:
+			if int(c["act"]) in LEISURE and float(c["score"]) > 0.0:
+				c["score"] = float(c["score"]) * LEISURE_LIFT + 0.05
+		return
+	for c in out:
+		var fit := fit_of(hero, c)
+		var s := float(c["score"])
+		if fit > 0.0:
+			c["score"] = maxf(s, 0.05) + ORDER_BONUS * fit
+			c["ordered"] = true
+		elif _keeps_place(hero, c):
+			pass
+		else:
+			c["score"] = s * OFF_ORDER if s > 0.0 else s
+
+
+## How well a candidate plan fits the orders: 1 (just what was asked), 0.5 (on the way to it),
+## 0 (something else).
+static func fit_of(hero: Hero, c: Dictionary) -> float:
+	var o: Orders = hero.orders
+	var act := int(c["act"])
+	var target: Variant = c.get("target")
+	var foe: Monster = target as Monster if target != null and is_instance_valid(target) and target is Monster else null
+	match o.combat:
+		"kill":
+			if act == Brain.Act.FIGHT:
+				var near_town := foe != null and Vector2(foe.cell - hero.world().generator.town.spawn_cell).length() < 160.0
+				return 1.0 if near_town else 0.6
+			if act == Brain.Act.EXPLORE and not hero.in_dungeon():
+				return 0.4  # out on patrol, looking for something to fight
+			return 0.0
+		"dungeons":
+			if act in [Brain.Act.ENTER, Brain.Act.DESCEND, Brain.Act.CHALLENGE, Brain.Act.BOSS_WAIT, Brain.Act.CHEST]:
+				return 1.0
+			if hero.in_dungeon() and act in [Brain.Act.FIGHT, Brain.Act.EXPLORE]:
+				return 0.8  # clearing the way down
+			if act == Brain.Act.FIGHT and foe != null and not hero.in_dungeon():
+				# Fighting through to the entrance: whatever guards it, or stands in the way.
+				if _near_known_entrance(hero, foe.cell, 14.0):
+					return 1.0
+				if Monster._chebyshev(foe.cell, hero.cell) <= 7:
+					return 0.9
+			return 0.0
+		"pois":
+			if act == Brain.Act.VISIT and _hostile(c):
+				return 1.0
+			if act == Brain.Act.FIGHT and foe != null and HOSTILE_POIS.has(String(hero.world().generator.pois.poi_at(foe.home).get("type", ""))):
+				return 1.0
+			return 0.0
+	if o.scouting.values().has(true):
+		if act != Brain.Act.EXPLORE:
+			return 0.0
+		var kind := String(c.get("scout", ""))
+		if o.scouts("roam"):
+			return 1.0
+		return 1.0 if kind != "" and o.scouts(kind) else 0.3
+	match o.career:
+		"blacksmithing", "tailoring", "woodworking":
+			if act == Brain.Act.CRAFT:
+				return 1.0
+			if act == Brain.Act.TRADE and _crafting_stop(c, o.career):
+				return 1.0
+			var gathers := {"blacksmithing": [Brain.Act.MINE, Brain.Act.SEARCH_ORE], "woodworking": [Brain.Act.CHOP, Brain.Act.SEARCH_TREES]}
+			if act in (gathers.get(o.career, []) as Array):
+				return 0.8  # materials for the trade
+			return 0.0
+		"fishing":
+			return 1.0 if act in [Brain.Act.FISH, Brain.Act.SEARCH_WATER] else 0.0
+	return 0.0
+
+
+const CAREER_STATION := {"blacksmithing": "blacksmith", "tailoring": "tailor", "woodworking": "carpenter"}
+
+
+static func _crafting_stop(c: Dictionary, career: String) -> bool:
+	return (c.get("stops", []) as Array).has(CAREER_STATION.get(career, ""))
+
+
+## Plans that keep their score under orders: town runs once the bag is filling (selling and
+## banking), finishing what's in hand, and fighting back against something already on the hero.
+static func _keeps_place(hero: Hero, c: Dictionary) -> bool:
+	var act := int(c["act"])
+	if act in [Brain.Act.TRADE, Brain.Act.BANK]:
+		if hero.bag.fill_fraction() >= TOWN_RUN_FILL:
+			c["score"] = float(c["score"]) + ORDER_BONUS * 1.5  # time to sell and bank, then back to it
+			return true
+		return false
+	if act in [Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.QUEST_WORK, Brain.Act.LEAVE]:
+		return true
+	if act == Brain.Act.REST and hero.health_fraction() < 0.6:
+		return true
+	if act == Brain.Act.FIGHT:
+		var t: Variant = c.get("target")
+		if t != null and is_instance_valid(t) and t is Monster and Monster._chebyshev((t as Monster).cell, hero.cell) <= 4 and (t as Monster).mode in [Monster.Mode.CHASE, Monster.Mode.FIGHT]:
+			return true  # it's already on the hero: fight back
+	return false
 
 
 static func _hostile(c: Dictionary) -> bool:
@@ -265,3 +352,12 @@ static func _walkable_near(gen: WorldGenerator, c: Vector2i, r: int) -> Vector2i
 				if maxi(absi(dx), absi(dy)) == ring and gen.is_walkable(c + Vector2i(dx, dy)):
 					return c + Vector2i(dx, dy)
 	return NO_SPOT
+
+
+## True if `c` is within `r` tiles of the entrance of a dungeon the hero knows.
+static func _near_known_entrance(hero: Hero, c: Vector2i, r: float) -> bool:
+	for entry: Dictionary in hero.memory.places.values():
+		var d: Dictionary = (entry["poi"] as Dictionary).get("dungeon", {})
+		if not d.is_empty() and Vector2(d["entrance"] - c).length() <= r:
+			return true
+	return false

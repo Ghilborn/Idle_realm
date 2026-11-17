@@ -25,6 +25,26 @@ var defeated_bosses: Dictionary = {}
 ## Dungeons whose boss is dead: location region -> true (unlocks the boss chest).
 var boss_defeated: Dictionary = {}
 
+
+## Bosses (and the chests they guard) come back once a day: the day number from the clock.
+static func day_of(clock: float) -> int:
+	return floori(clock / float(Spells.data()["day_seconds"]))
+
+
+## True if `key` in `book` (defeated_bosses or boss_defeated) was beaten today. (Older saves
+## kept `true` for "beaten for good": those bosses are back.)
+static func beaten_today(book: Dictionary, key: Variant, clock: float) -> bool:
+	var v: Variant = book.get(key, null)
+	return v != null and not (v is bool) and int(v) == day_of(clock)
+
+
+## A chest opened already? A boss's chest fills again each day, with the boss.
+func is_opened(chest: Dictionary, clock: float) -> bool:
+	var c: Vector2i = chest["cell"]
+	if bool(chest.get("boss", false)):
+		return beaten_today(opened, c, clock)
+	return opened.has(c)
+
 static var _data: Dictionary = {}
 
 

@@ -1467,7 +1467,7 @@ func _hear_rumour() -> void:
 func _open_chest(chest: Dictionary) -> void:
 	var dungeons := _world.generator.dungeons
 	var at: Vector2i = chest["cell"]
-	if dungeons.opened.has(at):
+	if dungeons.is_opened(chest, clock):
 		return
 	var lvl := int(chest.get("level", 1))
 	if bool(chest.get("locked", false)):
@@ -1479,7 +1479,7 @@ func _open_chest(chest: Dictionary) -> void:
 			_stats_updated()
 			return
 	var loot := Dungeons.roll_chest(chest, _rng)
-	dungeons.opened[at] = true
+	dungeons.opened[at] = Dungeons.day_of(clock) if bool(chest.get("boss", false)) else true
 	gold += int(loot["gold"])
 	var names: Array[String] = []
 	for id: String in loot["items"]:
@@ -1776,7 +1776,7 @@ func return_to_boss() -> bool:
 	if boss_return.is_empty() or not boss_event.is_empty():
 		return false
 	var slot: Variant = boss_return["slot"]
-	if _world.generator.dungeons.defeated_bosses.has(slot):
+	if Dungeons.beaten_today(_world.generator.dungeons.defeated_bosses, slot, clock):
 		cancel_boss_return()
 		return false
 	memory.boss_retry.erase(slot)

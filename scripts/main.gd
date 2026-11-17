@@ -253,6 +253,11 @@ func _ready() -> void:
 	_frame_camera()
 	if _user_arg("tab") != "":
 		hud.open_tab(_user_arg("tab").capitalize())
+		if _user_arg("orders") != "":
+			hero.set_orders({"combat": _user_arg("orders")})  # (screenshots: an order in force)
+		if _user_arg("scroll") != "" and hud._pages.has(_user_arg("tab").capitalize()):
+			var pg: Control = hud._pages[_user_arg("tab").capitalize()]
+			get_tree().create_timer(1.5).timeout.connect(func() -> void: (pg as ScrollContainer).scroll_vertical = int(_user_arg("scroll")))
 	hud.set_activity(hero.activity)
 
 	# Time away: the boss event (if one was waiting) and offline progress.

@@ -64,7 +64,7 @@ func _initialize() -> void:
 	_run("dungeons: levels connect, walled, boss treasure, mineable mines", _test_dungeon_generation)
 	_run("hero travels into level 2 and back out through the stairs", _test_dungeon_travel)
 	_run("dungeon monsters by room and depth; chests and lockpicking", _test_dungeon_monsters_and_chests)
-	_run("bosses: wait for the player, retreat after 12h, never respawn", _test_one_time_bosses)
+	_run("bosses: wait for the player, retreat after 12h, back once a day", _test_one_time_bosses)
 	_run("gear materials, shop categories and personality prices", _test_gear_and_prices)
 	_run("equipment changes stats and looks; crafting works", _test_equipment_and_crafting)
 	_run("a town run sells, restocks and banks", _test_town_run)
@@ -121,6 +121,7 @@ func _initialize() -> void:
 	_run("archers and mages fight from range, not at arm's length", _test_ranged_fight_from_afar)
 	_run("waystones: one by town, the rest far apart; known ones shorten long trips", _test_waystones)
 	_run("new characters start with no orders and choose for themselves", _test_fresh_orders)
+	_run("an order comes first: off to a known dungeon, however far, past whatever is in the way", _test_order_priority)
 
 	print("")
 	if _failures == 0:
@@ -1656,7 +1657,7 @@ func _test_one_time_bosses() -> void:
 	_check(int(hero.plan.get("act", -1)) == Brain.Act.FIGHT, "hero should fight the boss")
 	boss.step(0.1)
 	_check(boss.mode != Monster.Mode.IDLE, "the boss should engage once the battle begins")
-	# Defeated bosses never come back.
+	# A defeated boss is back the next day (not before).
 	while boss.is_alive():
 		boss.take_hit(hero, 50)
 		if not boss.is_alive():
@@ -1666,7 +1667,10 @@ func _test_one_time_bosses() -> void:
 	var slot := {"id": boss.spawn_id, "chunk": Vector2i.ZERO, "boss": true, "kind": "bandit_captain", "poi": {}}
 	var before := spawner.alive_count()
 	spawner._try_spawn(slot)
-	_check(spawner.alive_count() == before, "a defeated boss respawned")
+	_check(spawner.alive_count() == before, "a boss beaten today doesn't respawn today")
+	hero.clock += float(Spells.data()["day_seconds"])
+	spawner._try_spawn(slot)
+	_check(spawner.alive_count() == before + 1 or not Dungeons.beaten_today(world.generator.dungeons.defeated_bosses, boss.spawn_id, hero.clock), "and is back the next day")
 	spawner.free()
 	world.free()
 
@@ -4473,4 +4477,42 @@ func _test_fresh_orders() -> void:
 	_check(o.combat == "" and not o.scouting.values().has(true) and o.career == "" and not o.budget.values().has(true) \
 		and o.weapon == "" and o.armour == "" and not o.gather_own, "a new character has nothing ticked in Orders")
 	_check(bool(hero.life.interests.get("combat", false)) and bool(hero.life.interests.get("explore", false)), "and is free to do anything it likes")
+	world.free()
+
+
+func _test_order_priority() -> void:
+	var cw := _combat_world(2323, Vector2i(0, 0), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var gen := world.generator
+	var bp := gen.pois.beginner_poi()
+	hero.discover_poi(bp)
+	# Far from it (beyond where a hero would wander off to one unasked).
+	var far := hero.nearest_walkable((bp["dungeon"]["entrance"] as Vector2i) + Vector2i(190, 0), 12)
+	hero.teleport(far)
+	hero.skills.values["swordsmanship"] = 80.0
+	hero.set_orders({"combat": "dungeons"})
+	var cands := hero.brain.candidates()
+	_check(not cands.is_empty() and int(cands[0]["act"]) == Brain.Act.ENTER, "ordered to dungeons, the hero heads for one %d tiles off (top: %s)" % [roundi(Vector2(far - (bp["dungeon"]["entrance"] as Vector2i)).length()), Brain.ACT_NAMES[int(cands[0]["act"])] if not cands.is_empty() else "-"])
+	# Free control: no such pull from so far away.
+	hero.set_orders({"combat": ""})
+	var any_enter := false
+	for c in hero.brain.candidates():
+		any_enter = any_enter or int(c["act"]) == Brain.Act.ENTER
+	_check(not any_enter, "left to themselves, they don't trek that far for it")
+	# Off-order things are pushed well down; a full bag still sends them to town.
+	hero.set_orders({"combat": "dungeons"})
+	var fake: Array[Dictionary] = [{"act": Brain.Act.MINE, "score": 0.5}, {"act": Brain.Act.ENTER, "score": 0.1}, {"act": Brain.Act.TRADE, "score": 0.2, "stops": []}]
+	Orders.shape(hero, fake)
+	_check(float(fake[1]["score"]) > float(fake[0]["score"]) * 5.0, "the order outranks mining by far")
+	_check(float(fake[2]["score"]) < float(fake[1]["score"]), "a town run waits while the bag has room")
+	for i in 400:
+		hero.bag.add("copper_ore")
+	var fake2: Array[Dictionary] = [{"act": Brain.Act.ENTER, "score": 0.1}, {"act": Brain.Act.TRADE, "score": 0.2, "stops": []}]
+	Orders.shape(hero, fake2)
+	_check(float(fake2[1]["score"]) > float(fake2[0]["score"]), "but a full bag sends them to sell and bank first")
+	hero.set_orders({"combat": ""})
+	var fake3: Array[Dictionary] = [{"act": Brain.Act.SOCIAL, "score": 0.3}, {"act": Brain.Act.MINE, "score": 0.3}]
+	Orders.shape(hero, fake3)
+	_check(float(fake3[0]["score"]) > float(fake3[1]["score"]), "on Free control, leisure comes a little more to the fore")
 	world.free()

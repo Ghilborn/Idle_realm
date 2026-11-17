@@ -333,20 +333,26 @@ func _add_dungeon_entries(out: Array[Dictionary]) -> void:
 	var p := hero.personality
 	var dungeons := hero.world().generator.dungeons
 	var best := {}
+	# Ordered to clear dungeons: any known one, however far (waystones help), back in sooner, and
+	# braver about it (the least risky one first).
+	var ordered := hero.orders != null and hero.orders.combat == "dungeons"
 	for entry: Dictionary in hero.memory.places.values():
 		var poi: Dictionary = entry["poi"]
 		var d: Dictionary = poi.get("dungeon", {})
-		if d.is_empty() or hero.clock - float(hero.memory.dungeon_left.get(poi["id"], -1.0e9)) < 700.0:
+		if d.is_empty() or hero.clock - float(hero.memory.dungeon_left.get(poi["id"], -1.0e9)) < (120.0 if ordered else 700.0):
 			continue
-		if dungeon_risk(d["type"], 1) > risk_limit(0.5):
+		var risk1 := dungeon_risk(d["type"], 1)
+		if risk1 > risk_limit(0.9 if ordered else 0.5):
 			continue
 		var first := dungeons.level(poi["id"], 1)
 		if first.is_empty():
 			continue
 		var dist := Vector2(d["entrance"] - hero.cell).length()
-		if dist > 160.0:
+		if dist > 160.0 and not ordered:
 			continue
 		var score := 0.15 * pow(p.bias("dungeon"), _k()) * (1.0 + p.k("reward_weight")) - _travel(dist)
+		if ordered:
+			score = 0.6 - risk1 * 0.3 - dist * 0.0008  # nearer and safer first; distance never rules one out
 		var why: Array[String] = ["treasure below"]
 		# Miners like mines and caves: their walls are all ore-bearing rock.
 		var mineable := bool(((Dungeons.data()["types"] as Dictionary).get(d["type"], {}) as Dictionary).get("mineable", false))
@@ -375,9 +381,9 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 	# Chests the hero has seen and not opened (locked ones are retried after a while).
 	for ch: Dictionary in lay["chests"]:
 		var c: Vector2i = ch["cell"]
-		if dungeons.opened.has(c) or not exploration.is_explored(c) or hero.memory.is_blacklisted(c, hero.clock):
+		if dungeons.is_opened(ch, hero.clock) or not exploration.is_explored(c) or hero.memory.is_blacklisted(c, hero.clock):
 			continue
-		if bool(ch["boss"]) and not dungeons.boss_defeated.has(at["region"]):
+		if bool(ch["boss"]) and not Dungeons.beaten_today(dungeons.boss_defeated, at["region"], hero.clock):
 			continue  # guarded until the boss falls
 		var spot := _adjacent_spot(c)
 		var dist := Vector2(spot - hero.cell).length()
@@ -394,9 +400,11 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 			seen += 1
 	var explored := float(seen) / maxf(1.0, float(total))
 	# Deeper, once most of this level is known and the next looks survivable.
-	if lay.has("down") and exploration.is_explored(lay["down"]) and explored > 0.6:
+	# (Ordered to clear dungeons: down as soon as the stairs are found, toward the boss.)
+	var ordered := hero.orders != null and hero.orders.combat == "dungeons"
+	if lay.has("down") and exploration.is_explored(lay["down"]) and (explored > 0.6 or ordered):
 		var nxt := int(at["level"]) + 1
-		if dungeon_risk(lay["type"], nxt) <= risk_limit(0.6) and hero.health_fraction() > 0.6:
+		if dungeon_risk(lay["type"], nxt) <= risk_limit(0.85 if ordered else 0.6) and hero.health_fraction() > (0.5 if ordered else 0.6):
 			var below := dungeons.level(at["region"], nxt)
 			var score := 0.16 * pow(p.bias("dungeon"), _k()) * (1.0 + p.k("biome_danger_pref")) - _travel(_distance(below["up"]))
 			out.append(_plan(Act.DESCEND, below["up"], below["up"], score, "Deeper",

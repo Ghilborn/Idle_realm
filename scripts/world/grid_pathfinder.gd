@@ -6,6 +6,9 @@ extends RefCounted
 
 const ROAD_COST := 0.45  # walking on a road or trail costs this much of an ordinary step
 const WOODS_COST := 0.16  # extra cost per tree beside a cell (thick forest is slow going)
+## A search grid bigger than this is refused (it would take a great deal of memory). The longest
+## ordinary walk is a few hundred tiles a side.
+const MAX_SEARCH_CELLS := 400000
 
 
 ## Returns the cells to walk through from `from` to `to`, excluding `from`.
@@ -18,6 +21,8 @@ static func find_path(gen: WorldGenerator, from: Vector2i, to: Vector2i, margin:
 	var min_c := Vector2i(mini(from.x, to.x), mini(from.y, to.y)) - Vector2i(margin, margin)
 	var max_c := Vector2i(maxi(from.x, to.x), maxi(from.y, to.y)) + Vector2i(margin, margin)
 	var region := Rect2i(min_c, max_c - min_c + Vector2i.ONE)
+	if region.size.x * region.size.y > MAX_SEARCH_CELLS:
+		return result  # (two far-apart places, or two spaces such as a dungeon and the surface: no walk between them)
 
 	var astar := AStarGrid2D.new()
 	astar.region = region

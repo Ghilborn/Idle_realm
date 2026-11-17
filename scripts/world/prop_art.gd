@@ -303,6 +303,26 @@ func _draw() -> void:
 			var g := 0.75 + 0.25 * sin(_t * 2.2)
 			draw_circle(Vector2(0, -26), 6.0, Color(0.6, 0.8, 1.0, 0.9 * g))
 			draw_circle(Vector2(0, -26), 13.0, Color(0.6, 0.8, 1.0, 0.18 * g))
+		"ore_vein":
+			# A lumpy outcrop of cave rock with flecks of ore catching the light.
+			var rock := Color("6f6a62").lerp(Color("5b574f"), _seed)
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 24, 11), Color(0, 0, 0, 0.25))
+			draw_colored_polygon(PackedVector2Array([Vector2(-22, 2), Vector2(-16, -14), Vector2(-4, -22), Vector2(8, -18), Vector2(20, -6), Vector2(22, 4), Vector2(0, 10)]), rock)
+			draw_colored_polygon(PackedVector2Array([Vector2(-16, -14), Vector2(-4, -22), Vector2(8, -18), Vector2(0, -8), Vector2(-12, -6)]), rock.lightened(0.18))
+			draw_colored_polygon(PackedVector2Array([Vector2(8, -18), Vector2(20, -6), Vector2(22, 4), Vector2(6, 0)]), rock.darkened(0.25))
+			var fleck := Color("d9a441") if _seed < 0.5 else Color("c9cbd0")
+			for i in 5:
+				var p := Vector2(-12 + i * 6 + fposmod(_seed * 37.0 + i * 13.0, 5.0), -12 + fposmod(_seed * 53.0 + i * 7.0, 12.0))
+				draw_circle(p, 1.6, fleck)
+		"stalagmite":
+			# A tall spire of cave rock, with a smaller one beside it.
+			var st := Color("7d776d").lerp(Color("66615a"), _seed)
+			for spire: Array in [[Vector2(-4, 0), 9.0, 38.0 + _seed * 14.0], [Vector2(9, 4), 6.0, 20.0 + _seed * 8.0]]:
+				var b: Vector2 = spire[0]
+				var w: float = spire[1]
+				var h: float = spire[2]
+				draw_colored_polygon(PackedVector2Array([b + Vector2(-w, 0), b + Vector2(-w * 0.35, -h * 0.6), b + Vector2(0, -h), b + Vector2(w * 0.4, -h * 0.55), b + Vector2(w, 0)]), st)
+				draw_colored_polygon(PackedVector2Array([b + Vector2(0, -h), b + Vector2(w * 0.4, -h * 0.55), b + Vector2(w, 0), b + Vector2(w * 0.2, 0)]), st.darkened(0.3))
 		"standing_stone":
 			var s := Color("8f8e88").lerp(Color("74726b"), _seed)
 			_box(0.22, 0.16, 30 + _seed * 14, s.lightened(0.12), s, s.darkened(0.3))

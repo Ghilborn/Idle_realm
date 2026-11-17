@@ -329,7 +329,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		return
 	if not _loaded.has(cell_to_chunk(cell)):
 		return
-	if (Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell)) and tile_cached(cell) == WorldGenerator.Tile.VOID:
+	if (Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell)) and tile_cached(cell) == WorldGenerator.Tile.VOID and not (Dungeons.is_dungeon(cell) and generator.dungeons.is_cave_rim(cell)):
 		# Solid rock beyond a dungeon's walls (or nothing beyond an upper floor's): leave it black.
 		ground.erase_cell(cell)
 		_clear_blend(cell)

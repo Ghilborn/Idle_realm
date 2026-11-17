@@ -119,6 +119,7 @@ static func wants_trip(hero: Hero, plan: Dictionary) -> String:
 
 ## At the bank: wear the best uniques for `focus`; bank the uniques taken off.
 static func apply(hero: Hero, focus: String) -> Array[String]:
+	hero.quiet_bag += 1
 	var changed: Array[String] = []
 	var want := best(hero, focus)
 	for slot: String in want:
@@ -163,6 +164,7 @@ static func apply(hero: Hero, focus: String) -> Array[String]:
 		if Gear.is_unique(id) and not hero.sell_marks.has(id):
 			hero.bank.add(id, int(hero.bag.items[id]))
 			hero.bag.remove(id, int(hero.bag.items[id]))
+	hero.quiet_bag -= 1
 	hero.loadout_focus = focus
 	hero.last_loadout_trip = hero.clock
 	hero._apply_gear_bonuses()

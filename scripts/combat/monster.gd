@@ -170,7 +170,8 @@ func _think(delta: float) -> void:
 				mode = Mode.CHASE
 				_repath_left = 0.0
 		Mode.CHASE, Mode.FIGHT:
-			if not can_hunt or _chebyshev(cell, home) > leash:
+			# Gone where it can't follow (into a dungeon, upstairs, through a portal), or far off: give up.
+			if not can_hunt or _chebyshev(cell, home) > leash or dist > leash * 3 or Dungeons.space_key(cell) != Dungeons.space_key(hero.cell):
 				_go_home()
 				return
 			if dist <= 1:

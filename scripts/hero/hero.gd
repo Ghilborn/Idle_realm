@@ -12,6 +12,9 @@ signal plan_changed(plan: Dictionary)
 signal stats_changed()
 ## Short white status lines for the bottom-left of the screen ("You chop 1 Logs.").
 signal work_message(text: String)
+## A line for the on-screen feed about items gained or lost ("+4 Copper Ore", "Sold 3 Logs"), in the
+## item's rarity colour (ItemColors).
+signal item_message(text: String, color: Color)
 
 const HOP_TILES := 30.0
 const REEVAL_SECONDS := 4.0
@@ -684,14 +687,14 @@ func _swing() -> void:
 		if result["rare"]:
 			stats["rare_finds"] += 1
 			life.on_rare_find()
-			say("rare_find", {"item": Inventory.item_name(result["id"])})
-			FoundFlourish.spawn(self, Vector2.ZERO, String(result["id"]), Color("ffd34a"), "Rare find!")
+			say("rare_find", {"item_id": String(result["id"]), "item": Inventory.item_name(result["id"])})
+			FoundFlourish.spawn(self, Vector2.ZERO, String(result["id"]), ItemColors.of(String(result["id"])), "Rare find!")
 	_line_bite(not found.is_empty())
 	var parts: Array[String] = []
 	for id: String in found:
 		parts.append("%d %s" % [int(found[id]), Inventory.item_name(id)])
-	if not parts.is_empty():
-		work_message.emit("%s %s." % [{"lumberjacking": "Chopped", "mining": "Mined", "fishing": "Caught"}[kind], " and ".join(parts)])
+	if not parts.is_empty() and not ItemPopup.enabled:
+		work_message.emit("%s %s." % [{"lumberjacking": "Chopped", "mining": "Mined", "fishing": "Caught"}[kind], " and ".join(parts)])  # (the item lines say it otherwise)
 	skills.use(kind, _swing_time(act), _rng)
 	_stats_updated()
 	if bag.is_full() or not _world.resources.available(node, clock) or not has_tool(kind):
@@ -717,7 +720,10 @@ func _on_work_finished() -> void:
 			_hear_rumour()
 			_stats_updated()
 		Brain.Act.CRAFT:
-			_craft_session(String(plan.get("station", "blacksmith")))
+			if bool(plan.get("smelter", false)):
+				_smelt_at_mine()
+			else:
+				_craft_session(String(plan.get("station", "blacksmith")))
 		Brain.Act.QUEST_WORK:
 			Quests.finish_action(self, String(plan.get("quest", "")))
 		Brain.Act.TRADE:
@@ -870,6 +876,7 @@ func _apply_bonuses() -> void:
 	move_speed_tiles = _base_move_speed * personality.k("move_speed") * (1.0 + story.bonus("move_speed"))
 	var sd := Attributes.data()
 	bag.capacity = (float(sd.get("carry_base", 50)) + float(sd.get("carry_per_str", 3.5)) * stat("str")) * personality.k("carry") + story.bonus("carry") + float(stats.get("backpacks", 0)) * 15.0 + mod("carry")
+	mule_bag.capacity = bag.capacity * MULE_CARRY
 	var fraction := hp / max_hp if max_hp > 0.0 else 1.0
 	max_hp = float(sd.get("hp_base", 50)) + float(sd.get("hp_per_str", 0.5)) * stat("str") + mod("hp")
 	hp = clampf(max_hp * fraction, 0.0, max_hp) if hp > 0.0 else hp
@@ -923,7 +930,7 @@ func _travel_text_plain() -> String:
 		Brain.Act.QUEST: return "On a quest…"
 		Brain.Act.QUEST_WORK: return String(plan.get("label", "On a quest…"))
 		Brain.Act.SEARCH_WATER: return "Looking for water…"
-		Brain.Act.CRAFT: return "Off to the %s…" % _building_label(String(plan.get("station", "blacksmith")))
+		Brain.Act.CRAFT: return "Off to the smelter…" if bool(plan.get("smelter", false)) else "Off to the %s…" % _building_label(String(plan.get("station", "blacksmith")))
 		Brain.Act.HOME: return "Heading home…"
 		Brain.Act.SOCIAL: return "Off to the tavern…" if bool(plan.get("tavern", false)) else "Off to see %s…" % String(plan.get("npc", "someone"))
 		Brain.Act.TRAIN: return "Off to train…"
@@ -950,7 +957,7 @@ func _work_text_plain() -> String:
 		Brain.Act.BUILD: return "Building the %s…" % String(Housing.deed(String(plan.get("deed", ""))).get("name", "house")).to_lower()
 		Brain.Act.HOME: return "Home, sweet home…"
 		Brain.Act.SOCIAL, Brain.Act.TRAIN: return String(plan.get("label", "Busy")) + "…"
-		Brain.Act.CRAFT: return {"blacksmith": "Hammering at the anvil…", "carpenter": "Sawing and carving…", "bowyer": "Stringing bows and stitching quivers…", "tailor": "Stitching away…"}.get(String(plan.get("station", "")), "Crafting…")
+		Brain.Act.CRAFT: return "Smelting ore…" if bool(plan.get("smelter", false)) else {"blacksmith": "Hammering at the anvil…", "carpenter": "Sawing and carving…", "bowyer": "Stringing bows and stitching quivers…", "tailor": "Stitching away…"}.get(String(plan.get("station", "")), "Crafting…")
 		Brain.Act.VISIT: return "Praying…" if String((plan.get("poi", {}) as Dictionary).get("type", "")) == "shrine" else (String(plan.get("label", "")) + "…" if bool(plan.get("revisit", false)) else "Looking around…")
 	return "Working…"
 
@@ -1048,6 +1055,7 @@ func equip(id: String) -> void:
 	var g := Gear.parse(id)
 	if g.is_empty():
 		return
+	quiet_bag += 1
 	var slot: String = g["slot"]
 	if slot == "ring" and String(equipment.get("ring", "")) != "" and String(equipment.get("ring2", "")) == "":
 		slot = "ring2"  # a ring on each hand
@@ -1069,6 +1077,7 @@ func equip(id: String) -> void:
 	elif slot == "weapon" and Gear.is_two_handed(id) and (Gear.is_shield(String(equipment.get("offhand", ""))) or Gear.is_spellbook(String(equipment.get("offhand", "")))):
 		bag.add(String(equipment["offhand"]))  # a two-handed weapon needs both hands
 		equipment["offhand"] = ""
+	quiet_bag -= 1
 	_apply_gear_bonuses()
 	_refresh_look()
 	say("equip", {"item": Gear.name_of(id)})
@@ -1294,6 +1303,8 @@ func _regen(delta: float) -> void:
 	var rate := _hp_regen * (float(_shrine_spec().get("blessing_regen_mult", 2.0)) if is_blessed() else 1.0)
 	if state == State.WORKING and int(plan.get("act", -1)) == Brain.Act.HOME:
 		rate = _rest_hp_regen * home_rest_multiplier()
+	elif state == State.WORKING and int(plan.get("act", -1)) == Brain.Act.REST:
+		rate = _rest_hp_regen  # sitting down to patch up
 	elif int(plan.get("act", -1)) == Brain.Act.FIGHT:
 		rate = 0.0
 	hp = minf(max_hp, hp + delta * rate * personality.k("hp_regen") * (1.0 + mod("hpregen") / 100.0))
@@ -1481,7 +1492,7 @@ func _open_chest(chest: Dictionary) -> void:
 			_stats_updated()
 			return
 	var loot := Dungeons.roll_chest(chest, _rng)
-	dungeons.opened[at] = Dungeons.day_of(clock) if bool(chest.get("boss", false)) else true
+	dungeons.opened[at] = clock if bool(chest.get("boss", false)) else true
 	gold += int(loot["gold"])
 	var names: Array[String] = []
 	for id: String in loot["items"]:
@@ -1620,10 +1631,16 @@ func _finish_stop() -> void:
 		return
 	var here: String = stops.pop_front()
 	var notes: Array[String] = []
+	unload_mule()  # (the mule's load to be sold or banked like the rest)
 	ledger = {}
 	if here in Crafting.STATIONS:
+		bag_context = "craft"
 		_craft_at(here)
+		_flush_item_lines()
+	bag_context = "bank" if here == "bank" else "shop"
 	Economy.do_stop(self, here)
+	_flush_item_lines()
+	bag_context = ""
 	notes.append_array(Ledger.describe(ledger))
 	if here == "bank" and String(plan.get("loadout", "")) != "":
 		var put_on := Loadout.apply(self, String(plan["loadout"]))
@@ -1863,7 +1880,7 @@ func roll_magic_loot(chance: float, source: String) -> String:
 	bag.add(item)
 	stats["magic_found"] = int(stats.get("magic_found", 0)) + 1
 	FoundFlourish.spawn(self, Vector2.ZERO, item, Color("c58cff"), "Magic item!")
-	say("magic_find", {"item": Gear.name_of(item), "bonus": MagicItems.describe(Gear.props(item)), "source": source})
+	say("magic_find", {"item_id": item, "item": Gear.name_of(item), "bonus": MagicItems.describe(Gear.props(item)), "source": source})
 	return item
 
 
@@ -2296,9 +2313,19 @@ func _line_bite(caught: bool) -> void:
 
 ## Items coming into or leaving the bag are collected here and shown a few at a time
 ## as small floating pictures above the hero's head (see ItemPopup).
+## (Items going between the bag and the hands or body, equipping and unequipping, show no popup.)
+var quiet_bag := 0
+
+
 func _on_bag_changed(id: String, delta: int) -> void:
-	if ItemPopup.enabled:
-		_popup_pending[id] = int(_popup_pending.get(id, 0)) + delta
+	if ItemPopup.enabled and quiet_bag == 0:
+		var key := bag_context + "|" + id
+		_popup_pending[key] = int(_popup_pending.get(key, 0)) + delta
+
+
+## What the bag changes are part of, for the wording: "" (out and about), "shop", "bank",
+## "craft" or "smelt".
+var bag_context := ""
 
 
 func _popups_step(delta: float) -> void:
@@ -2312,33 +2339,56 @@ func _popups_step(delta: float) -> void:
 	if _wealth_seen < 0:
 		_wealth_seen = wealth
 	elif wealth != _wealth_seen:
-		_popup_pending["gold"] = int(_popup_pending.get("gold", 0)) + wealth - _wealth_seen
+		var gk := bag_context + "|gold"
+		_popup_pending[gk] = int(_popup_pending.get(gk, 0)) + wealth - _wealth_seen
 		_wealth_seen = wealth
 	_popup_timer -= delta
 	if _popup_timer > 0.0 or _popup_pending.is_empty():
 		return
-	var ids: Array = _popup_pending.keys()
-	ids.sort_custom(func(a: String, b: String) -> bool: return absi(int(_popup_pending[a])) > absi(int(_popup_pending[b])))
-	var shown: Array = []
-	for id: String in ids:
-		var d := int(_popup_pending[id])
-		_popup_pending.erase(id)
-		if d == 0:
+	_popup_timer = 1.2
+	_flush_item_lines(4)
+
+
+## Turns the bag changes collected so far into feed lines (the biggest `most` of them; a flood,
+## such as a bank run, is cut down to its biggest few).
+func _flush_item_lines(most: int = 6) -> void:
+	if _popup_pending.is_empty():
+		return
+	var keys: Array = _popup_pending.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return absi(int(_popup_pending[a])) > absi(int(_popup_pending[b])))
+	var shown := 0
+	for key: String in keys:
+		var d := int(_popup_pending[key])
+		_popup_pending.erase(key)
+		if d == 0 or shown >= most:
 			continue
-		shown.append([id, d])
-		if shown.size() >= 3:
-			break
-	if _popup_pending.size() > 10:  # a flood (a bank run): keep the biggest few
-		var keep: Dictionary = {}
-		for id: String in ids.slice(0, 10):
-			if _popup_pending.has(id):
-				keep[id] = _popup_pending[id]
-		_popup_pending = keep
-	# One above the other in time, all rising from the same spot over the hero's head.
-	_popup_timer = maxf(0.6, shown.size() * 0.95)
-	for i in shown.size():
-		ItemPopup.spawn(get_parent(), position + Vector2(0.0, -HeroSprites.ANCHOR.y - 4.0),
-			String(shown[i][0]), int(shown[i][1]), i * 0.95)
+		shown += 1
+		var ctx := key.get_slice("|", 0)
+		var id := key.get_slice("|", 1)
+		item_message.emit(_item_line(ctx, id, d), ItemColors.of(id))
+
+
+## "+4 Copper Ore", "Sold 3 Logs", "Bought Torch", "Banked 12 Iron Ore", "Smelted 10 Copper Ore"...
+static func _item_line(ctx: String, id: String, d: int) -> String:
+	var n := absi(d)
+	var name := "gold" if id == "gold" else (Gear.name_of(id) if Gear.is_gear(id) else Inventory.item_name(id))
+	var what := ("%d %s" % [n, name]) if n > 1 or id == "gold" else name
+	if id == "gold":
+		return ("+%d gold" % n) if d > 0 else ("-%d gold" % n)
+	match ctx:
+		"shop":
+			return ("Bought " if d > 0 else "Sold ") + what
+		"bank":
+			return ("Took " if d > 0 else "Banked ") + what
+		"craft":
+			return ("Made " if d > 0 else "Used ") + what
+		"smelt":
+			return ("+%s" % what) if d > 0 else ("Smelted " + what)
+		"mule":
+			return ("Took from the mule: " if d > 0 else "Loaded on the mule: ") + what
+	if ctx == "drop":
+		return "Dropped " + what
+	return ("+%s" % what) if d > 0 else ("-%s" % what)
 
 
 # --- Quests ----------------------------------------------------------------------------------
@@ -2581,6 +2631,7 @@ func _tend_gear(delta: float) -> void:
 	_gear_check_left = 1.0
 	_tend_home_horse()
 	_tend_horse_place()
+	_tend_mule()
 	if not _heard_of_cellars and _world != null and not Dungeons.is_dungeon(cell):
 		_heard_of_cellars = true
 		var bp := _world.generator.pois.beginner_poi()
@@ -2605,7 +2656,11 @@ func _tend_gear(delta: float) -> void:
 	var other_light := _has_trinket_light() or glow_left > 0.0
 	var off := String(equipment.get("offhand", ""))
 	var torch := _torch_in_bag()
-	var hand_free := off == "" or (Gear.is_spellbook(off) and in_dungeon())
+	var hand_free := not Gear.is_quiver(off)  # in the dark the torch comes out (the shield or book waits in the bag); a bow needs its quiver
+	# A caster in a fight wants the book in hand, torch or no torch.
+	var caster_fighting := is_caster() and int(plan.get("act", -1)) == Brain.Act.FIGHT and _offhand_by_day != "" and Gear.is_spellbook(_offhand_by_day)
+	if caster_fighting:
+		other_light = true
 	if dark and not other_light and torch != "" and not Gear.is_torch(off) and hand_free:
 		_offhand_by_day = off
 		_swap_offhand(torch)
@@ -2663,11 +2718,13 @@ func _note_hand_swap(id: String) -> void:
 
 
 func _swap_offhand(id: String) -> void:
+	quiet_bag += 1
 	var old := String(equipment.get("offhand", ""))
 	if old != "":
 		bag.add(old)
 	if id != "":
 		bag.remove(id)
+	quiet_bag -= 1
 	equipment["offhand"] = id
 	_stats_updated()
 
@@ -3199,7 +3256,7 @@ func roll_drops(source: String, from: String, boss: bool = false, rarity: int = 
 		stats["magic_found"] = int(stats.get("magic_found", 0)) + 1
 		if unique:
 			stats["uniques_found"] = int(stats.get("uniques_found", 0)) + 1
-		FoundFlourish.spawn(self, Vector2.ZERO, item, MagicItems.UNIQUE_COLOR if unique else MagicItems.MAGIC_COLOR, "Unique item!" if unique else "Magic item!")
+		FoundFlourish.spawn(self, Vector2.ZERO, item, ItemColors.of(item), ItemColors.caption(item))
 		say("magic_find", {"item": Gear.name_of(item), "bonus": MagicItems.describe(Gear.props(item)), "source": from})
 	return out
 
@@ -3355,3 +3412,103 @@ func _waystone_route(dest: Vector2i) -> Dictionary:
 ## Wagons can't go through waystones (see the trader's horse and wagon).
 func has_wagon_out() -> bool:
 	return false
+
+
+# --- The mine's smelter -------------------------------------------------------------------------
+
+## At a mine's smelter: the ore in the bag (and on the mule) becomes ingots, half the weight to
+## carry home. Uses Mining, as smelting at the forge does.
+func _smelt_at_mine() -> void:
+	unload_mule()
+	bag_context = "smelt"
+	var result := Crafting.smelt_all(self)
+	_flush_item_lines()
+	bag_context = ""
+	var text := Crafting.smelt_text(result)
+	if text != "":
+		say("life", {"text": "%s %s at the mine's smelter." % [hero_name, text]})
+	_stats_updated()
+
+
+# --- Pack mule ----------------------------------------------------------------------------------
+# A mule bought at the Stables trots after the hero and carries resources only (ore, ingots,
+# logs, fish, cloth, leather), up to MULE_CARRY times what the hero can. What the hero gathers
+# goes straight onto it; on a town run it is unloaded to be sold or banked.
+
+const MULE_CARRY := 2.0
+const MULE_PRICE := 250
+var mule: Dictionary = {}
+var mule_bag := Inventory.new(240.0)
+var _mule_node: Animal
+
+
+func has_mule() -> bool:
+	return not mule.is_empty()
+
+
+## Things a mule will carry: gathered resources and the raw and refined materials made from them.
+static func is_resource(id: String) -> bool:
+	if Gear.is_gear(id):
+		return false
+	if ItemColors.required(id) > 0.0 or Inventory.category(id) in ["ore", "ingot", "wood"]:
+		return true
+	if id in ["cloth", "leather", "parchment"]:
+		return true
+	for kind in ["mining", "lumberjacking", "fishing"]:
+		for it: Dictionary in (Gathering.data().get(kind, {}) as Dictionary).get("base", []):
+			if String(it["id"]) == id:
+				return true
+	return false
+
+
+## How loaded the hero is, mule and all (0..1): a town run comes when either is getting full.
+func load_fraction() -> float:
+	var f := bag.fill_fraction()
+	if has_mule():
+		f = maxf(f, mule_bag.fill_fraction())
+	return f
+
+
+func buy_mule() -> void:
+	mule = {"name": ["Clover", "Bramble", "Pebble", "Thistle", "Mossy", "Biscuit", "Nettle", "Juniper"][_rng.randi_range(0, 7)]}
+	mule_bag.capacity = bag.capacity * MULE_CARRY
+	stats["mules_bought"] = int(stats.get("mules_bought", 0)) + 1
+	say("life", {"text": "%s bought a pack mule, %s, to carry the heavy loads." % [hero_name, mule["name"]]})
+
+
+## Every so often: resources in the bag go onto the mule (quietly), and the mule keeps up.
+func _tend_mule() -> void:
+	if not has_mule() or _world == null:
+		if _mule_node != null and is_instance_valid(_mule_node):
+			_mule_node.queue_free()
+		_mule_node = null
+		return
+	if _mule_node == null or not is_instance_valid(_mule_node):
+		_mule_node = Animal.new()
+		_world.add_child(_mule_node)
+		_mule_node.setup(_world, "mule", Rect2i(cell, Vector2i.ONE), hash(String(mule.get("name", "mule"))))
+		_mule_node.position = position
+		_mule_node.follow = self
+	_mule_node.visible = not is_ghost and visible
+	quiet_bag += 1
+	for id: String in bag.items.keys():
+		if not is_resource(id):
+			continue
+		var w := float(Inventory.item_def(id).get("weight", 1.0))
+		var room := int(floor((mule_bag.capacity - mule_bag.weight()) / maxf(0.01, w)))
+		var n := mini(int(bag.items[id]), room)
+		if n > 0:
+			bag.remove(id, n)
+			mule_bag.add(id, n)
+	quiet_bag -= 1
+
+
+## Into town (or at the smelter): the mule's load comes into the bag to be sold, banked or smelted.
+func unload_mule() -> void:
+	if not has_mule() or mule_bag.items.is_empty():
+		return
+	quiet_bag += 1
+	for id: String in mule_bag.items.keys():
+		bag.add(id, int(mule_bag.items[id]))
+	mule_bag.items.clear()
+	quiet_bag -= 1

@@ -72,7 +72,7 @@ func should_switch(current: Dictionary) -> Dictionary:
 	if act == Act.FIGHT:
 		return flee_plan(["badly hurt"]) if should_flee() else {}
 	if act == Act.FLEE:
-		return {} if not _threats(float(Combat.data().get("flee_safe_distance", 12))).is_empty() else decide({})
+		return {} if not _safe_to_rest() else decide({})  # (keep running while anything is near or on our heels)
 	var must := _must_do(current)
 	if not must.is_empty() and must["act"] != act:
 		return must
@@ -91,18 +91,24 @@ func should_switch(current: Dictionary) -> Dictionary:
 func _must_do(current: Dictionary) -> Dictionary:
 	if hero.is_ghost:
 		return ghost_plan()
-	if should_flee() and not _threats(8.0).is_empty():
-		return flee_plan(["badly hurt"])
+	if should_flee() and _hunting(8.0):
+		return flee_plan(["badly hurt"])  # (only from something that's after us: an idle monster nearby is no reason to run)
+	# Hurt, and nothing near or on our heels: patch up before anything else (a bandage, or sitting
+	# down to rest), so the hero never goes back out, or back for the corpse, half dead and has to run
+	# again. (Bandaging or resting a few tiles from a foe only ends in another flight.)
+	if hero.health_fraction() < PATCH_UP_BELOW and _safe_to_rest():
+		if hero.bag.has("bandage"):
+			return _plan(Act.HEAL, hero.cell, hero.cell, 1.0, "Bandaging",
+				_why(["retreat_health"], ["%d%% health" % roundi(hero.health_fraction() * 100.0)]),
+				float((Combat.data().get("bandage", {}) as Dictionary).get("seconds", 5.0)), "cast")
+		if int(current.get("act", -1)) != Act.RECOVER or hero.health_fraction() < 0.35:
+			return _plan(Act.REST, hero.cell, hero.cell, 1.0, "Resting", _why(["retreat_health"], ["patching up: %d%% health" % roundi(hero.health_fraction() * 100.0)]), 15.0, "stance")
 	if hero.has_corpse() and int(current.get("act", -1)) != Act.FIGHT:
 		var guard := corpse_guard()
 		if guard != null:
 			return fight_plan(guard, ["clearing the way to the corpse"])
 	if hero.has_corpse() and int(current.get("act", -1)) != Act.RECOVER and int(current.get("act", -1)) != Act.FIGHT:
 		return _recover_plan()
-	if hero.health_fraction() < 0.6 and hero.bag.has("bandage") and _threats(8.0).is_empty():
-		return _plan(Act.HEAL, hero.cell, hero.cell, 1.0, "Bandaging",
-			_why(["retreat_health"], ["%d%% health" % roundi(hero.health_fraction() * 100.0)]),
-			float((Combat.data().get("bandage", {}) as Dictionary).get("seconds", 5.0)), "cast")
 	if hero.returning_to_boss != null and hero.boss_event.is_empty():
 		var boss := _returning_boss()
 		if boss != null:
@@ -175,6 +181,24 @@ func _recover_plan() -> Dictionary:
 
 
 ## Living, visible monsters within `radius` tiles.
+## Below this much health (and safe), the hero patches up before doing anything else.
+const PATCH_UP_BELOW := 0.6
+
+
+## Something within `radius` that is after the hero (chasing or fighting it).
+func _hunting(radius: float) -> bool:
+	for m in _threats(radius):
+		if m.mode in [Monster.Mode.CHASE, Monster.Mode.FIGHT]:
+			return true
+	return false
+
+
+## Nothing after the hero (chasing it) within twice the safe distance, and nothing right beside it.
+func _safe_to_rest() -> bool:
+	var safe := float(Combat.data().get("flee_safe_distance", 12))
+	return not _hunting(safe * 2.0) and _threats(5.0).is_empty()  # nothing after us, nothing right beside us
+
+
 func _threats(radius: float) -> Array[Monster]:
 	var out: Array[Monster] = []
 	if hero.spawner == null:
@@ -341,6 +365,8 @@ func _add_dungeon_entries(out: Array[Dictionary]) -> void:
 		var d: Dictionary = poi.get("dungeon", {})
 		if d.is_empty() or hero.clock - float(hero.memory.dungeon_left.get(poi["id"], -1.0e9)) < (30.0 if ordered else 700.0):
 			continue
+		if Dungeons.beaten_today(dungeons.boss_defeated, poi["id"], hero.clock):
+			continue  # its boss is down: nothing there until it's back (24 hours)
 		var risk1 := dungeon_risk(d["type"], 1)
 		if risk1 > risk_limit(0.5) and not ordered:  # (under orders the safest is taken, whatever the risk)
 			continue
@@ -365,6 +391,7 @@ func _add_dungeon_entries(out: Array[Dictionary]) -> void:
 		if best.is_empty() or score > float(best["score"]):
 			best = _plan(Act.ENTER, first["up"], first["up"], score, String(d["name"]),
 				_why(["bias.dungeon", "reward_weight"], why), 0.0, "")
+			best["mine"] = mineable
 	if not best.is_empty():
 		out.append(best)
 
@@ -402,7 +429,8 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 	# Deeper, once most of this level is known and the next looks survivable.
 	# (Ordered to clear dungeons: down as soon as the stairs are found, toward the boss.)
 	var ordered := hero.orders != null and hero.orders.combat == "dungeons"
-	if lay.has("down") and exploration.is_explored(lay["down"]) and (explored > 0.6 or ordered):
+	var boss_down := Dungeons.beaten_today(dungeons.boss_defeated, at["region"], hero.clock)
+	if lay.has("down") and exploration.is_explored(lay["down"]) and (explored > 0.6 or ordered) and not boss_down:
 		var nxt := int(at["level"]) + 1
 		if dungeon_risk(lay["type"], nxt) <= risk_limit(0.85 if ordered else 0.6) and hero.health_fraction() > (0.5 if ordered else 0.6):
 			var below := dungeons.level(at["region"], nxt)
@@ -411,10 +439,11 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 				_why(["bias.dungeon", "biome_danger_pref", "risk_tolerance"], ["level %d" % nxt]), 0.0, ""))
 	# Ordered to clear dungeons: search the level room by room for the way down (and the boss),
 	# rather than waiting on the urge to explore.
-	if ordered:
+	var mining_here := hero.orders != null and hero.orders.career == "mining" and bool(lay.get("mineable", false))
+	if (ordered and not boss_down) or mining_here:
 		var boss_seen: bool = lay["boss_room"] == Rect2i() or exploration.is_explored((lay["boss_room"] as Rect2i).get_center())
 		var down_seen: bool = not lay.has("down") or exploration.is_explored(lay["down"])
-		if not (boss_seen and down_seen):
+		if mining_here or not (boss_seen and down_seen):  # (a miner searches the workings for fresh seams)
 			var room_best := Vector2i(-99999, -99999)
 			var room_d := INF
 			for room: Rect2i in lay["rooms"]:
@@ -430,6 +459,15 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 				var delve := _plan(Act.EXPLORE, spot, spot, 0.3, "Searching the level", _why(["bias.dungeon"], ["the way down" if not down_seen else "the boss"]), 0.0, "")
 				delve["delve"] = true
 				out.append(delve)
+	# A mine or cave with a smelter: ore carried and the bag getting heavy? Smelt it to ingots (half
+	# the weight) before carrying on, or before the long walk home.
+	var smelter: Variant = dungeons.level(at["region"], 1).get("smelter")
+	if smelter != null and hero.bag.fill_fraction() >= 0.55 and _carries_ore():
+		var sspot := _adjacent_spot(smelter)
+		var sp := _plan(Act.CRAFT, sspot, smelter, 0.45 + hero.bag.fill_fraction() * 0.5 - _travel(_distance(sspot)) * 0.3, "Smelting ore",
+			_why(["bias.mining"], ["the bag is heavy with ore"]), 6.0, "swing")
+		sp["smelter"] = true
+		out.append(sp)
 	# Leave: bag filling, hurt with no bandages, been down a long time, or nothing left.
 	var done := explored >= 0.95 and not (lay.has("down") and exploration.is_explored(lay["down"]))
 	var urge := 0.04 + hero.bag.fill_fraction() * 0.5 + clampf(hero.dungeon_time() / 1800.0, 0.0, 1.0) * 0.3
@@ -440,7 +478,10 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 	var exit := _dungeon_exit()
 	var leave := _plan(Act.LEAVE, exit, exit, urge - _travel(_distance(exit)) * 0.3, "Leaving",
 		_why(["bias.dungeon"], ["level explored" if done else "time to go"]), 0.0, "")
-	leave["done"] = done and not lay.has("down")  # the bottom, searched through: nothing left here
+	leave["done"] = (done and not lay.has("down")) or boss_down  # the bottom searched through, or the boss beaten: nothing left here
+	if boss_down:
+		leave["score"] = float(leave["score"]) + 0.5
+		leave["reasons"] = _why(["bias.dungeon"], ["the boss is beaten"])
 	out.append(leave)
 
 
@@ -623,7 +664,7 @@ func candidates() -> Array[Dictionary]:
 
 	# Town run: worth it once the bag is getting heavy, there's gold to spend on an
 	# upgrade, or materials to craft (Spendthrifts and Tinkerers feel the pull more).
-	var fill := hero.bag.fill_fraction()
+	var fill := hero.load_fraction()  # (the bag, or the mule)
 	var reasons: Array[String] = []
 	var run_pull := 0.0
 	if fill > 0.5:
@@ -1357,3 +1398,11 @@ func corpse_guard() -> Monster:
 			best_d = d
 			best = m
 	return best
+
+
+## Ore in the bag (that would smelt down to ingots)?
+func _carries_ore() -> bool:
+	for id: String in hero.bag.items:
+		if Crafting.ingot_of(id) != "":
+			return true
+	return false

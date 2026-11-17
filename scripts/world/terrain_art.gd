@@ -201,6 +201,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 	var r := gen.cell_random(cell, 2)
 	if Upstairs.is_upstairs(cell) and _rendered:
 		return _pick(FLOOR, r) if tile == WorldGenerator.Tile.FLOOR else _pick(COBBLE, r)  # floorboards, stone walls cut away
+	if tile == WorldGenerator.Tile.VOID and Dungeons.is_dungeon(cell):
+		return _pick(ROAD_DIRT, r) if _rendered else _pick(DIRT, r)  # cave floor drawn on under the rim (CaveEdges cuts it)
 	match tile:
 		WorldGenerator.Tile.WATER:
 			if _rendered and gen.biome_at(cell) != WorldGenerator.Biome.SWAMP:

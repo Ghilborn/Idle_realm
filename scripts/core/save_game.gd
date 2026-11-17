@@ -94,6 +94,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"equipment": h.equipment.duplicate(),
 		"glow_known": h.glow_known,
 		"horse": h.horse.duplicate(),
+		"mule": h.mule.duplicate(), "mule_bag": h.mule_bag.items.duplicate(),
 		"orders": h.orders.to_dict(),
 		"glow_left": h.glow_left,
 		"priorities": h.priorities.duplicate(),
@@ -183,6 +184,8 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.ensure_quiver()  # (saves from when bows shot arrows)
 	h.glow_known = bool(d.get("glow_known", false))
 	h.horse = (d.get("horse", {}) as Dictionary).duplicate()
+	h.mule = (d.get("mule", {}) as Dictionary).duplicate()
+	h.mule_bag.items = (d.get("mule_bag", {}) as Dictionary).duplicate()
 	if d.has("orders"):
 		h.orders.from_dict(d["orders"])
 	else:

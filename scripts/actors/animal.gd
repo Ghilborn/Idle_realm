@@ -15,6 +15,7 @@ var _wait := 0.0
 var _facing := 1.0
 var _t := 0.0
 var _coat := Color.WHITE
+var follow: Node2D = null  # a pack mule trots after its owner
 
 
 func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int) -> void:
@@ -29,6 +30,7 @@ func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int)
 	_coat = {
 		"cow": [Color("f0ece4"), Color("6a4630"), Color("2a2420")][_rng.randi_range(0, 2)],
 		"sheep": Color("e8e2d2"),
+		"mule": Color("7a6a58"),
 		"horse": [Color("6a4026"), Color("3a2a1e"), Color("a07a4a"), Color("d8d0c0")][_rng.randi_range(0, 3)],
 		"chicken": [Color("f4efe4"), Color("b8743a")][_rng.randi_range(0, 1)],
 	}.get(kind, Color.WHITE)
@@ -42,6 +44,9 @@ func _random_spot() -> Vector2:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if follow != null:
+		_follow_step(delta)
+		return
 	if _wait > 0.0:
 		_wait -= delta  # grazing
 		if int(_t * 2.0) % 2 == 0:
@@ -66,8 +71,8 @@ func _draw() -> void:
 	var grazing := _wait > 0.0
 	var step := sin(_t * 9.0) * (0.0 if grazing else 2.0)
 	match kind:
-		"cow", "horse":
-			var tall := 1.25 if kind == "horse" else 1.0
+		"cow", "horse", "mule":
+			var tall := 1.25 if kind == "horse" else (1.1 if kind == "mule" else 1.0)
 			var leg := Color(_coat).darkened(0.35)
 			for x in [-9.0, -5.0, 6.0, 10.0]:
 				draw_line(Vector2(x, -12 * tall), Vector2(x + (step if int(x) % 2 == 0 else -step), 0), leg, 2.5)
@@ -78,7 +83,14 @@ func _draw() -> void:
 			var head := Vector2(15, -8 * tall) if grazing else Vector2(15, -20 * tall)
 			draw_line(Vector2(10, -16 * tall), head, _coat, 5.0)
 			draw_colored_polygon(_ellipse(head, 4.5, 3.5), Color(_coat).darkened(0.1))
-			if kind == "horse":
+			if kind == "mule":
+				# Long ears, and packs slung either side.
+				draw_line(head + Vector2(-1, -2), head + Vector2(-3, -10), Color(_coat).darkened(0.2), 2.0)
+				draw_line(head + Vector2(1, -2), head + Vector2(1, -10), Color(_coat).darkened(0.2), 2.0)
+				draw_colored_polygon(_ellipse(Vector2(-3, -12 * tall), 7, 6), Color("8a6a3a"))
+				draw_colored_polygon(_ellipse(Vector2(-3, -21 * tall), 9, 3), Color("6b5030"))
+				draw_line(Vector2(-14, -16 * tall), Vector2(-16, -7 * tall), Color("3a2e22"), 2.0)  # tail
+			elif kind == "horse":
 				draw_line(Vector2(9, -21 * tall), Vector2(13, -24 * tall), Color("1e1610"), 2.0)  # mane
 				draw_line(Vector2(-14, -16 * tall), Vector2(-17, -6 * tall), Color("1e1610"), 2.0)  # tail
 			else:
@@ -104,3 +116,23 @@ func _ellipse(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
 		var a := TAU * i / 14.0
 		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
 	return pts
+
+
+## A mule on a lead: keeps a couple of steps behind its owner (and simply catches up after a
+## portal, stairs or a teleport).
+func _follow_step(delta: float) -> void:
+	if not is_instance_valid(follow):
+		follow = null
+		return
+	var behind := follow.position + Vector2(-26.0 * _facing, 6.0)
+	var to := behind - position
+	if to.length() > 260.0:
+		position = behind  # (it was left on the other side of a portal: it catches up)
+		to = Vector2.ZERO
+	var walking := to.length() > 6.0
+	if walking:
+		position += to.normalized() * minf(to.length(), maxf(60.0, to.length() * 3.0) * delta)
+		if absf(to.x) > 2.0:
+			_facing = signf(to.x)
+	_wait = 0.0 if walking else 1.0
+	queue_redraw()

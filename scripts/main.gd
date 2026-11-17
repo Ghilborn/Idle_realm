@@ -131,6 +131,7 @@ func _ready() -> void:
 
 	hero.activity_changed.connect(hud.set_activity)
 	hero.work_message.connect(func(text: String) -> void: hud.system_message(text, Color.WHITE))
+	hero.item_message.connect(func(text: String, color: Color) -> void: hud.system_message(text, color))
 	hero.cell_changed.connect(_on_hero_cell_changed)
 	Building.note_hero_cell.call_deferred(get_tree(), hero.cell)  # in case the hero starts indoors
 	hud.direction_priority_changed.connect(hero.set_direction_priority)
@@ -489,7 +490,9 @@ func _refresh_panels() -> void:
 ## Notable log events also flash up as on-screen system messages.
 func _on_log_entry_for_messages(entry: Dictionary) -> void:
 	match String(entry.get("event", "")):
-		"rare_find", "rare_biome", "house_built", "house_upgraded", "deed", "deed_crafted", "station_built", "magic_find":
+		"rare_find", "magic_find":
+			hud.system_message(String(entry["text"]), ItemColors.of(String(entry.get("item_id", ""))) if entry.has("item_id") else Color("ffcf6b"))  # in the item's rarity colour
+		"rare_biome", "house_built", "house_upgraded", "deed", "deed_crafted", "station_built":
 			hud.system_message(String(entry["text"]), Color("ffcf6b"))  # amber, so it can't be mistaken for a skill gain
 		"death", "corpse_lost":
 			hud.system_message(String(entry["text"]), Color("ff6b5e"))

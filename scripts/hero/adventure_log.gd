@@ -27,6 +27,8 @@ func add(event: String, params: Dictionary, time: float, personality: Personalit
 	if text == "":
 		return ""
 	var entry := {"time": time, "text": text, "event": event}
+	if params.has("item_id"):
+		entry["item_id"] = params["item_id"]  # (so the on-screen line can take the item's rarity colour)
 	entries.append(entry)
 	if entries.size() > MAX_ENTRIES:
 		entries.pop_front()

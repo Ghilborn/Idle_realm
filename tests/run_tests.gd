@@ -61,7 +61,7 @@ func _initialize() -> void:
 	_run("location layouts: walk-in, walls, graves, tents, villages", _test_poi_layouts)
 	_run("locations: discovered, brought to life, garrisoned", _test_poi_life)
 	_run("shrines bless and respawn; Gossips hear rumours", _test_shrines_and_rumours)
-	_run("dungeons: levels connect, walled, boss treasure, mineable mines", _test_dungeon_generation)
+	_run("dungeons: levels connect, walled (caves and mines open, with ore), boss treasure", _test_dungeon_generation)
 	_run("hero travels into level 2 and back out through the stairs", _test_dungeon_travel)
 	_run("dungeon monsters by room and depth; chests and lockpicking", _test_dungeon_monsters_and_chests)
 	_run("bosses: wait for the player, retreat after 12h, back once a day", _test_one_time_bosses)
@@ -84,7 +84,7 @@ func _initialize() -> void:
 	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
 	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)
 	_run("work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on", _test_work_life)
-	_run("item popups float above the hero when items and gold change", _test_item_popups)
+	_run("item and gold changes show as feed lines in rarity colours", _test_item_popups)
 	_run("towns have organic outlines: lumpy, enclosing everything, with a fading edge", _test_town_outline)
 	_run("HUD elements can be dragged anywhere and stay on screen", _test_hold_drag)
 	_run("tapping the map describes the spot: biome, danger, distance", _test_map_details)
@@ -104,7 +104,7 @@ func _initialize() -> void:
 	_run("wrestling, defensive holds, spellbooks and mages", _test_wrestling_and_spellbooks)
 	_run("torches at night, trinkets that light the way", _test_torches_and_trinkets)
 	_run("shields and parrying: armour, damage turned, reactions, two hands", _test_shields_and_parrying)
-	_run("Glow from a scroll; fighters keep their shields at night", _test_glow_and_shield_light)
+	_run("a torch at night (the shield waits), bought if missing; Glow from a scroll", _test_glow_and_shield_light)
 	_run("mages cast from 4 tiles and back away from foes", _test_kiting)
 	_run("tall grass meadows blend into round patches; HUD pieces stay in view", _test_meadows_and_hud_bounds)
 	_run("staves are for mace fighters; magic maces stun, splash and slow; casters slow in a fight", _test_staves_wands_and_casting_pace)
@@ -124,6 +124,9 @@ func _initialize() -> void:
 	_run("an order comes first: off to a known dungeon, however far, past whatever is in the way", _test_order_priority)
 	_run("weapon and off hand change at most once every five minutes", _test_hand_swap_cooldown)
 	_run("dungeon orders: a new level is searched for the way down, not left straight away", _test_dungeon_order_delve)
+	_run("mining career: off to mines and caves to dig; mines have no walls", _test_mining_career)
+	_run("boss beaten: out of the dungeon, and not back for 24 hours", _test_boss_down_leave)
+	_run("item lines in rarity colours, the mine smelter, and the pack mule", _test_items_smelter_mule)
 
 	print("")
 	if _failures == 0:
@@ -1489,11 +1492,20 @@ func _test_dungeon_generation() -> void:
 					var tt := g.tile_at(cell + n)
 					if tt == WorldGenerator.Tile.VOID:
 						leaks += 1
-			_check(leaks == 0, "%s level %d: floor touches void %d times" % [d["name"], lvl, leaks])
+			if bool(spec["mineable"]):
+				# Mines and caves: no walls, just the dark beyond the cave floor; ore outcrops to dig.
+				_check(leaks > 0, "%s level %d: a cave has no built walls" % [d["name"], lvl])
+				var ores: Dictionary = lay.get("ores", {})
+				_check(ores.size() >= 4, "%s level %d: ore outcrops to mine (%d)" % [d["name"], lvl, ores.size()])
+				if not ores.is_empty():
+					var oc: Vector2i = ores.keys()[0]
+					_check(g.tile_at(oc) == WorldGenerator.Tile.ROCK and Gathering.kind_at(g, oc) == "mining", "%s: an outcrop is mineable rock" % d["name"])
+			else:
+				_check(leaks == 0, "%s level %d: floor touches void %d times" % [d["name"], lvl, leaks])
 			var danger := g.danger_at(up)
 			_check(danger >= prev_danger, "deeper levels shouldn't be safer")
 			prev_danger = danger
-			if lvl == 1:
+			if lvl == 1 and not bool(spec["mineable"]):
 				var wall := up
 				while g.tile_at(wall) != WorldGenerator.Tile.WALL:
 					wall += Vector2i(1, 0)
@@ -1670,7 +1682,7 @@ func _test_one_time_bosses() -> void:
 	var before := spawner.alive_count()
 	spawner._try_spawn(slot)
 	_check(spawner.alive_count() == before, "a boss beaten today doesn't respawn today")
-	hero.clock += float(Spells.data()["day_seconds"])
+	hero.clock += Dungeons.BOSS_RESET
 	spawner._try_spawn(slot)
 	_check(spawner.alive_count() == before + 1 or not Dungeons.beaten_today(world.generator.dungeons.defeated_bosses, boss.spawn_id, hero.clock), "and is back the next day")
 	spawner.free()
@@ -2912,23 +2924,28 @@ func _test_item_popups() -> void:
 	bag.remove("copper_ore", 5)  # only one left to take
 	bag.remove("copper_ore", 1)  # nothing left: no signal
 	_check(seen == [["copper_ore", 3], ["copper_ore", -2], ["copper_ore", -1]], "bag change signals: %s" % [seen])
-	# The hero gathers changes and shows them as popups (a red X when something leaves).
+	# The hero gathers changes and shows them as lines in the on-screen feed, in rarity colours.
 	ItemPopup.enabled = true
 	var h := _spawn_hero(5, Vector2i(100, 100), {}, [])
 	var hero: Hero = h[1]
+	var lines: Array[String] = []
+	hero.item_message.connect(func(t: String, _c: Color) -> void: lines.append(t))
 	hero.clock = 5.0
+	hero._popup_pending.clear()  # (the starting kit)
 	hero.bag.add("sardine", 2)
 	hero.bag.remove("sardine", 1)
 	hero.gold = 40
 	hero.step(0.1)
-	var before := (h[0] as WorldMap).get_child_count()
-	hero.step(0.6)
-	var popups := 0
+	for i in 30:
+		hero.step(0.1)
+	var bubbles := 0
 	for n in (h[0] as WorldMap).get_children():
 		if n is ItemPopup:
-			popups += 1
-	_check(popups >= 1, "item popups should appear above the hero (%d)" % popups)
-	_check(before >= 0, "world intact")
+			bubbles += 1
+	hero.gold += 25
+	for i in 30:
+		hero.step(0.1)
+	_check(bubbles == 0 and lines.has("+Sardine") and lines.has("+25 gold"), "item changes show as feed lines, not bubbles: %s" % [lines])
 	ItemPopup.enabled = false
 	(h[0] as WorldMap).free()
 
@@ -3732,14 +3749,19 @@ func _test_torches_and_trinkets() -> void:
 	hero._gear_check_left = 0.0
 	hero._tend_gear(0.1)
 	_check(String(hero.equipment.get("offhand", "")) == "" and hero._torch_in_bag() != "", "by day the torch goes back in the bag")
-	# A mage keeps the book at night above ground.
+	# A mage without Glow lights the torch at night too (the book comes back out for a fight).
 	hero.archetype = "mage"
 	hero.bag.add("spellbook:apprentice_primer")
 	hero._swap_offhand("spellbook:apprentice_primer")
 	Lighting.night = 1.0
 	hero._gear_check_left = 0.0
 	hero._tend_gear(0.1)
-	_check(Gear.is_spellbook(String(hero.equipment.get("offhand", ""))), "a mage keeps the spellbook at night in the open")
+	_check(Gear.is_torch(String(hero.equipment.get("offhand", ""))), "a mage without Glow takes the torch at night")
+	hero.plan = {"act": Brain.Act.FIGHT}
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(Gear.is_spellbook(String(hero.equipment.get("offhand", ""))), "and the book again for a fight")
+	hero.plan = {}
 	Lighting.night = 0.0
 	# The torch is never sold.
 	_check(int(Economy.for_sale(hero).get("torch:logs", 0)) == 0, "the torch isn't sold")
@@ -3812,30 +3834,33 @@ func _test_glow_and_shield_light() -> void:
 	var hero: Hero = cw[1]
 	Archetypes.apply(hero, Archetypes.get_def("fighter"))
 	hero.make_lights()
-	# A fighter keeps the shield at night rather than take up the torch.
+	if Economy.needs_torch(hero):
+		hero.bag.add("torch:logs")
+	_check(not Economy.needs_torch(hero), "every hero carries a torch")
+	# At night, with no Glow and no light trinket, the torch comes out (the shield waits in the bag)...
 	Lighting.night = 1.0
 	hero._gear_check_left = 0.0
 	hero._tend_gear(0.1)
-	_check(Gear.is_shield(String(hero.equipment.get("offhand", ""))), "a fighter won't put the shield away for a torch")
-	# Learning Glow from a scroll; cast in the dark, a green light.
+	_check(Gear.is_torch(String(hero.equipment.get("offhand", ""))), "at night the torch is lit (in place of the shield)")
+	# ...and by day the shield is back.
+	Lighting.night = 0.0
+	hero._gear_check_left = 0.0
+	hero._tend_gear(0.1)
+	_check(Gear.is_shield(String(hero.equipment.get("offhand", ""))), "by day the shield is back in hand")
+	# No torch? One is bought on the next town run.
+	hero.bag.remove("torch:logs", 99)
+	_check(Economy.needs_torch(hero) and Economy.plan_stops(hero).has(Economy._torch_shop(hero)), "with no torch, the next town run buys one")
+	hero.bag.add("torch:logs")
+	# Learning Glow from a scroll; cast in the dark with the book in hand, a green light, no torch.
+	hero._swap_offhand("spellbook:apprentice_primer")
 	hero.bag.add("spell_glow")
 	hero._mana = hero.max_mana()
+	Lighting.night = 1.0
 	hero._gear_check_left = 0.0
 	hero._tend_gear(0.1)
 	_check(hero.glow_known and not hero.bag.items.has("spell_glow"), "reading the scroll teaches Glow")
-	_check(hero.glow_left <= 0.0, "but with a shield and no spellbook, no Glow: magic needs the book")
-	hero._swap_offhand("spellbook:apprentice_primer")
-	hero._mana = hero.max_mana()
-	hero._gear_check_left = 0.0
-	hero._tend_gear(0.1)
 	_check(hero.glow_left > 0.0 and hero._glow_orb.visible and hero._glow_light.base_energy > 0.0 and hero._glow_light.color.g > hero._glow_light.color.r, "with the spellbook in hand, Glow lights the dark in green")
-	# A hero with a free hand and no other light takes the torch; with a trinket, it doesn't.
-	hero.glow_left = 0.0
-	hero.glow_known = false
-	hero._swap_offhand("")
-	hero._gear_check_left = 0.0
-	hero._tend_gear(0.1)
-	_check(Gear.is_torch(String(hero.equipment.get("offhand", ""))) or Gear.is_shield(String(hero.equipment.get("offhand", ""))), "an empty hand gets a torch (or the shield back)")
+	_check(not Gear.is_torch(String(hero.equipment.get("offhand", ""))), "with Glow up, no torch")
 	Lighting.night = 0.0
 	world.free()
 
@@ -4510,6 +4535,8 @@ func _test_order_priority() -> void:
 		any_enter = any_enter or int(c["act"]) == Brain.Act.ENTER
 	_check(not any_enter, "left to themselves, they don't trek that far for it")
 	# Off-order things are pushed well down; a full bag still sends them to town.
+	hero.gold = 0  # (no tool to buy either)
+	hero.bank_gold = 0
 	hero.set_orders({"combat": "dungeons"})
 	var fake: Array[Dictionary] = [{"act": Brain.Act.MINE, "score": 0.5}, {"act": Brain.Act.ENTER, "score": 0.1}, {"act": Brain.Act.TRADE, "score": 0.2, "stops": []}]
 	Orders.shape(hero, fake)
@@ -4589,4 +4616,138 @@ func _test_dungeon_order_delve() -> void:
 		hero.bag.add("copper_ore")
 	var top2 := int(hero.brain.candidates()[0]["act"])
 	_check(top2 in [Brain.Act.LEAVE, Brain.Act.BANK, Brain.Act.TRADE], "a full bag takes them out to sell (top: %s)" % Brain.ACT_NAMES[top2])
+	world.free()
+
+
+func _test_mining_career() -> void:
+	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var found := _dungeon_pois(g)
+	_check(found.has("mine"), "a mine to test")
+	if not found.has("mine"):
+		return
+	var mine: Dictionary = found["mine"]
+	var d: Dictionary = mine["dungeon"]
+	var cw := _combat_world(1618, d["entrance"] + Vector2i(0, 30), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.discover_poi(mine)
+	if not hero.has_tool("mining"):
+		hero.bag.add("pickaxe")
+	hero.set_orders({"career": "mining"})
+	var cands := hero.brain.candidates()
+	_check(int(cands[0]["act"]) == Brain.Act.ENTER and bool(cands[0].get("mine", false)), "a miner heads for the mine (top: %s)" % Brain.ACT_NAMES[int(cands[0]["act"])])
+	# Inside: ore outcrops on the cave floor, and digging them is the job.
+	var lay := world.generator.dungeons.level(mine["id"], 1)
+	hero.teleport(lay["up"])
+	world.on_hero_moved(hero.cell, 30)
+	var ore_cells: Array[Vector2i] = []
+	ore_cells.assign((lay["ores"] as Dictionary).keys())
+	hero.memory.learn(world, ore_cells)
+	cands = hero.brain.candidates()
+	var mines := false
+	for c in cands.slice(0, 3):
+		mines = mines or int(c["act"]) == Brain.Act.MINE
+	_check(mines, "in the mine, digging the outcrops comes first (top: %s)" % Brain.ACT_NAMES[int(cands[0]["act"])])
+	# Scouting can look for mines too.
+	_check(Orders.SCOUTING.has("mines") and Orders.CAREERS.has("mining"), "mines in scouting, mining in careers")
+	world.free()
+
+
+func _test_boss_down_leave() -> void:
+	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var target := {}
+	for p: Dictionary in _dungeon_pois(g).values():
+		if not Orders.is_mine(String(p["dungeon"]["type"])):
+			target = p
+			break
+	_check(not target.is_empty(), "a dungeon to test")
+	if target.is_empty():
+		return
+	var d: Dictionary = target["dungeon"]
+	var cw := _combat_world(1618, d["entrance"] + Vector2i(0, 6), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.discover_poi(target)
+	hero.set_orders({"combat": "dungeons"})
+	var levels := int(d["levels"])
+	var bottom := world.generator.dungeons.level(target["id"], levels)
+	var mid := world.generator.dungeons.level(target["id"], maxi(1, levels - 1))
+	world.generator.dungeons.boss_defeated[target["id"]] = hero.clock
+	# On a level with stairs down (all explored), the boss beaten: out, not deeper.
+	hero.teleport(mid["up"])
+	for room: Rect2i in mid["rooms"]:
+		world.exploration.reveal_rect(room.grow(2))
+	if mid.has("down"):
+		world.exploration.reveal((mid["down"] as Vector2i), 3)
+	for i in 8:
+		var cands := hero.brain.candidates()
+		_check(int(cands[0]["act"]) != Brain.Act.DESCEND, "no going deeper once the boss is beaten")
+		var leave_top := int(cands[0]["act"]) == Brain.Act.LEAVE
+		if i == 0:
+			_check(leave_top, "the boss beaten: time to leave (top: %s)" % Brain.ACT_NAMES[int(cands[0]["act"])])
+	# Back up top: that dungeon isn't on the list until the boss is back.
+	hero.teleport(hero.nearest_walkable(d["entrance"] + Vector2i(0, 6), 6))
+	var enters := false
+	for c in hero.brain.candidates():
+		enters = enters or (int(c["act"]) == Brain.Act.ENTER and String(c.get("label", "")) == String(d["name"]))
+	_check(not enters, "not back into it while the boss is down")
+	hero.clock += Dungeons.BOSS_RESET + 1.0
+	enters = false
+	for c in hero.brain.candidates():
+		enters = enters or int(c["act"]) == Brain.Act.ENTER
+	_check(enters, "24 hours on, the boss is back and so is the dungeon")
+	world.free()
+
+
+func _test_items_smelter_mule() -> void:
+	# Rarity colours: resources by the skill they need (60%+ yellow, 80%+ purple), gear by tier.
+	_check(ItemColors.of("copper_ore") == ItemColors.PLAIN and ItemColors.of("silver_ore") == ItemColors.PLAIN, "everyday ore in plain text")
+	_check(ItemColors.of("ironbark_logs") == ItemColors.RESOURCE_YELLOW and ItemColors.of("mithril_ore") == ItemColors.RESOURCE_YELLOW, "60%+ resources in yellow")
+	_check(ItemColors.of("starsteel_ore") == ItemColors.RESOURCE_PURPLE and ItemColors.of("heartwood_logs") == ItemColors.RESOURCE_PURPLE, "80%+ resources in purple")
+	_check(ItemColors.of("gold") == ItemColors.GOLD, "gold in gold")
+	_check(Hero._item_line("shop", "logs", -3) == "Sold 3 Logs" and Hero._item_line("shop", "torch:logs", 1).begins_with("Bought ") \
+		and Hero._item_line("bank", "iron_ore", -12) == "Banked 12 Iron Ore" and Hero._item_line("", "copper_ore", 4) == "+4 Copper Ore", "item lines say what happened")
+	# The mine smelter.
+	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var found := _dungeon_pois(g)
+	if not found.has("mine"):
+		_check(false, "a mine to test")
+		return
+	var mine: Dictionary = found["mine"]
+	var cw := _combat_world(1618, mine["dungeon"]["entrance"] + Vector2i(0, 30), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var lay := world.generator.dungeons.level(mine["id"], 1)
+	_check(lay.has("smelter") and world.generator.tile_at(lay["smelter"]) == WorldGenerator.Tile.BUILDING, "a smelter by the way into the mine")
+	hero.teleport(lay["up"])
+	hero.bag.add("copper_ore", int(hero.bag.capacity * 0.35))
+	var smelt := false
+	for c in hero.brain.candidates():
+		smelt = smelt or (int(c["act"]) == Brain.Act.CRAFT and bool(c.get("smelter", false)))
+	_check(smelt, "a heavy bag of ore: off to the smelter")
+	var before := hero.bag.weight()
+	hero.skills.values["mining"] = 90.0
+	hero._smelt_at_mine()
+	_check(hero.bag.items.has("copper_ingot") and not hero.bag.items.has("copper_ore") and hero.bag.weight() < before * 0.7, "ore smelted to lighter ingots (%.0f -> %.0f stones)" % [before, hero.bag.weight()])
+	# The pack mule.
+	hero.bag.items.clear()
+	hero.gold = 2000
+	hero.set_orders({"career": "blacksmithing", "gather_own": true})
+	_check(Economy.wants_mule(hero), "a smith who gathers their own wants a pack mule")
+	hero.set_orders({"career": "", "gather_own": false, "budget": {"home": true}})
+	_check(not Economy.wants_mule(hero), "not otherwise")
+	hero.set_orders({"budget": {"mule": true}})
+	_check(Economy.wants_mule(hero), "unless the gold is set aside for one")
+	hero.buy_mule()
+	hero._apply_gear_bonuses()
+	_check(hero.has_mule() and is_equal_approx(hero.mule_bag.capacity, hero.bag.capacity * 2.0), "the mule carries twice the hero's load")
+	hero.bag.add("copper_ingot", 10)
+	hero.bag.add("bandage", 3)
+	hero._tend_mule()
+	_check(hero.mule_bag.items.get("copper_ingot", 0) == 10 and not hero.bag.items.has("copper_ingot") and hero.bag.items.get("bandage", 0) >= 3, "resources go on the mule, everything else stays in the bag")
+	_check(hero._mule_node != null and hero._mule_node.follow == hero, "the mule follows the hero")
+	hero.unload_mule()
+	_check(hero.bag.items.get("copper_ingot", 0) == 10 and hero.mule_bag.items.is_empty(), "unloaded in town to be sold or banked")
+	var d := SaveGame._capture_hero(hero)
+	_check(not (d.get("mule", {}) as Dictionary).is_empty(), "the mule is saved")
 	world.free()

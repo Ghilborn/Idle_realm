@@ -13,9 +13,9 @@ extends RefCounted
 ##   gather_own  never buy crafting materials: gather them
 
 const COMBAT := ["", "kill", "dungeons", "pois"]
-const SCOUTING := ["roam", "towns", "dungeons", "pois"]
-const CAREERS := ["", "blacksmithing", "tailoring", "woodworking", "fishing", "farming", "trader"]
-const BUDGET := ["home", "decor", "horse", "drinking"]
+const SCOUTING := ["roam", "towns", "dungeons", "mines", "pois"]
+const CAREERS := ["", "blacksmithing", "tailoring", "woodworking", "mining", "fishing", "farming", "trader"]
+const BUDGET := ["home", "decor", "horse", "mule", "drinking"]
 const WEAPONS := ["", "swords", "maces", "bows", "magic"]
 const ARMOURS := ["", "plain", "light", "medium", "heavy"]
 const WEAPON_SKILL := {"swords": "swordsmanship", "maces": "mace_fighting", "bows": "archery", "magic": "magery"}
@@ -25,6 +25,7 @@ const CAREER_INTERESTS := {
 	"blacksmithing": ["craft", "smithing", "gather", "mining"],
 	"tailoring": ["craft", "tailoring"],
 	"woodworking": ["craft", "woodworking", "gather", "lumberjacking"],
+	"mining": ["gather", "mining"],
 	"fishing": ["gather", "fishing"],
 	"farming": [],
 	"trader": [],
@@ -251,6 +252,17 @@ static func fit_of(hero: Hero, c: Dictionary) -> float:
 			if act in (gathers.get(o.career, []) as Array):
 				return 0.8  # materials for the trade
 			return 0.0
+		"mining":
+			if act == Brain.Act.CRAFT and bool(c.get("smelter", false)):
+				return 1.0  # ingots weigh half: more to carry home
+			# Mines and caves first (an instance full of ore), the hills' rock faces after.
+			if act == Brain.Act.ENTER and bool(c.get("mine", false)):
+				return 1.2
+			if act in [Brain.Act.MINE, Brain.Act.SEARCH_ORE]:
+				return 1.0 if hero.in_dungeon() else 0.8
+			if hero.in_dungeon() and act == Brain.Act.EXPLORE:
+				return 0.9 if bool(c.get("delve", false)) else 0.6  # deeper into the workings for fresh seams
+			return 0.0
 		"fishing":
 			return 1.0 if act in [Brain.Act.FISH, Brain.Act.SEARCH_WATER] else 0.0
 	return 0.0
@@ -268,16 +280,21 @@ static func _crafting_stop(c: Dictionary, career: String) -> bool:
 static func _keeps_place(hero: Hero, c: Dictionary) -> bool:
 	var act := int(c["act"])
 	if act in [Brain.Act.TRADE, Brain.Act.BANK]:
-		if hero.bag.fill_fraction() >= TOWN_RUN_FILL:
+		# Selling and banking a full load, or buying a missing tool (a pickaxe for a miner, a
+		# hatchet...): the order can't be carried out well without it.
+		if hero.load_fraction() >= TOWN_RUN_FILL or Economy.can_buy_tool(hero):
 			c["score"] = float(c["score"]) + ORDER_BONUS * 1.5  # time to sell and bank, then back to it
 			return true
 		return false
 	if act in [Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.QUEST_WORK]:
 		return true
+	if act == Brain.Act.CRAFT and bool(c.get("smelter", false)):
+		return true  # smelting the ore down before the walk home
 	if act == Brain.Act.LEAVE:
 		# Out of a dungeon: for other orders, whenever it's time; under the dungeon order only for a
 		# filling bag or a bad hurt (no "time to go" just after coming down a level).
-		return hero.orders.combat != "dungeons" or hero.bag.fill_fraction() >= TOWN_RUN_FILL or hero.health_fraction() < 0.5
+		var delving := hero.orders.combat == "dungeons" or (hero.orders.career == "mining" and is_mine(String(hero.world().generator.dungeons.dungeon_of(Dungeons.locate(hero.cell)["region"]).get("type", ""))))
+		return not delving or hero.load_fraction() >= TOWN_RUN_FILL or hero.health_fraction() < 0.5
 	if act == Brain.Act.REST and hero.health_fraction() < 0.6:
 		return true
 	if act == Brain.Act.FIGHT:
@@ -301,7 +318,7 @@ static func add_scouting(hero: Hero, out: Array[Dictionary], brain: Brain, explo
 	var skill := hero.skills.value("exploration")
 	var reach := 260.0 + skill * 3.0  # a better scout hears of places further off
 	var area := Rect2i(hero.cell - Vector2i(int(reach), int(reach)), Vector2i(int(reach) * 2, int(reach) * 2))
-	for kind: String in ["towns", "dungeons", "pois"]:
+	for kind: String in ["towns", "dungeons", "mines", "pois"]:
 		if not o.scouts(kind):
 			continue
 		var best := {}
@@ -310,8 +327,10 @@ static func add_scouting(hero: Hero, out: Array[Dictionary], brain: Brain, explo
 			if hero.memory.places.has(p["id"]):
 				continue
 			var t := String(p["type"])
-			var fits := (kind == "towns" and t == "village") or (kind == "dungeons" and not (p.get("dungeon", {}) as Dictionary).is_empty()) \
-				or (kind == "pois" and t != "village" and (p.get("dungeon", {}) as Dictionary).is_empty())
+			var dun: Dictionary = p.get("dungeon", {})
+			var fits := (kind == "towns" and t == "village") or (kind == "dungeons" and not dun.is_empty()) \
+				or (kind == "mines" and not dun.is_empty() and is_mine(String(dun["type"]))) \
+				or (kind == "pois" and t != "village" and dun.is_empty())
 			if not fits:
 				continue
 			var d := Vector2(p["center"] - hero.cell).length()
@@ -331,7 +350,7 @@ static func add_scouting(hero: Hero, out: Array[Dictionary], brain: Brain, explo
 		dest = _walkable_near(gen, dest, 10)
 		if dest == NO_SPOT:
 			continue
-		var label: String = {"towns": "Scouting for towns", "dungeons": "Scouting for dungeons", "pois": "Scouting for places"}[kind]
+		var label: String = {"towns": "Scouting for towns", "dungeons": "Scouting for dungeons", "mines": "Scouting for mines", "pois": "Scouting for places"}[kind]
 		var why: Array[String] = ["scouting orders", "Scouting %d%%" % roundi(skill)]
 		var plan := brain._plan(Brain.Act.EXPLORE, dest, dest, explore_w * 0.9 - brain._travel(Vector2(dest - hero.cell).length()), label, why, 0.0, "")
 		plan["scout"] = kind
@@ -413,6 +432,8 @@ static func add_fallbacks(hero: Hero, out: Array[Dictionary], brain: Brain) -> v
 				var d: Dictionary = poi.get("dungeon", {})
 				if d.is_empty():
 					continue
+				if Dungeons.beaten_today(gen.dungeons.boss_defeated, poi["id"], hero.clock):
+					continue  # (its boss is down for now)
 				var first := gen.dungeons.level(poi["id"], 1)
 				if first.is_empty():
 					continue
@@ -422,6 +443,23 @@ static func add_fallbacks(hero: Hero, out: Array[Dictionary], brain: Brain) -> v
 					best = brain._plan(Brain.Act.ENTER, first["up"], first["up"], 0.2, String(d["name"]), why, 0.0, "")
 			if not best.is_empty():
 				out.append(best)
+		"":
+			if o.career == "mining":
+				var mine := {}
+				var mine_d := INF
+				for entry: Dictionary in hero.memory.places.values():
+					var mp: Dictionary = entry["poi"]
+					var md: Dictionary = mp.get("dungeon", {})
+					if md.is_empty() or not is_mine(String(md["type"])):
+						continue
+					var dd := Vector2(md["entrance"] - hero.cell).length()
+					var first := gen.dungeons.level(mp["id"], 1)
+					if dd < mine_d and not first.is_empty():
+						mine_d = dd
+						mine = brain._plan(Brain.Act.ENTER, first["up"], first["up"], 0.2, String(md["name"]), why, 0.0, "")
+						mine["mine"] = true
+				if not mine.is_empty():
+					out.append(mine)
 		"pois":
 			var near := {}
 			var near_d := INF
@@ -440,3 +478,8 @@ static func add_fallbacks(hero: Hero, out: Array[Dictionary], brain: Brain) -> v
 				p["poi_type"] = String(near["type"])
 				p["revisit"] = true
 				out.append(p)
+
+
+## Mines and caves: dungeons whose ground is full of ore.
+static func is_mine(dungeon_type: String) -> bool:
+	return bool(((Dungeons.data()["types"] as Dictionary).get(dungeon_type, {}) as Dictionary).get("mineable", false))

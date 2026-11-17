@@ -56,6 +56,12 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 		wanted.append({"cell": lay["down"], "kind": "stairs_down"})
 	for ch: Dictionary in lay["chests"]:
 		wanted.append({"cell": ch["cell"], "kind": "chest"})
+	if lay.has("smelter"):
+		wanted.append({"cell": lay["smelter"], "kind": "forge"})
+	for c: Vector2i in (lay.get("ores", {}) as Dictionary):
+		wanted.append({"cell": c, "kind": "ore_vein"})
+	for c: Vector2i in (lay.get("decor", {}) as Dictionary):
+		wanted.append({"cell": c, "kind": "stalagmite"})
 	for w in wanted:
 		if not rect.has_point(w["cell"]):
 			continue
@@ -65,6 +71,11 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 		prop.visible = world.is_shown(w["cell"])
 		world.add_child(prop)
 		nodes.append(prop)
+	if bool(lay.get("mineable", false)):
+		var edges := CaveEdges.new()
+		world.add_child(edges)
+		edges.setup(world, lay, rect)
+		nodes.append(edges)
 	_dungeon_nodes[chunk] = nodes
 
 

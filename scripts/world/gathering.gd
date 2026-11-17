@@ -32,6 +32,8 @@ static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> Stri
 					return "fishing"
 			return ""
 		WorldGenerator.Tile.ROCK:
+			if Dungeons.is_dungeon(cell):
+				return "mining" if gen.dungeons.mineable_wall(cell) else ""  # ore outcrops in mines and caves
 			var allowed: Array = (data().get("mining", {}) as Dictionary).get("mineable_biomes", [])
 			if allowed.has(WorldGenerator.BIOME_KEYS[gen.biome_at(cell)]):
 				return "mining"

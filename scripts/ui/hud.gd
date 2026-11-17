@@ -741,6 +741,23 @@ func show_bag(hero: Hero) -> void:
 	# The item grid.
 	_bag_box.add_child(_item_grid(bag, hero.sell_marks, false))
 	_bag_box.add_child(HSeparator.new())
+	# The pack mule's load.
+	if hero.has_mule():
+		var mh := HBoxContainer.new()
+		var mt := _label("Pack mule: %s" % String(hero.mule.get("name", "")), 24)
+		mt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mh.add_child(mt)
+		mh.add_child(_label("%d / %d stones" % [int(hero.mule_bag.weight()), int(hero.mule_bag.capacity)], 18))
+		_bag_box.add_child(mh)
+		_bag_box.add_child(_bar(hero.mule_bag.fill_fraction(), Color("8a6a3a"), 12))
+		if hero.mule_bag.items.is_empty():
+			var me := _label("Nothing loaded yet. The mule carries ore, ingots, logs, fish, cloth and leather.", 16)
+			me.modulate = Color(1, 1, 1, 0.55)
+			me.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_bag_box.add_child(me)
+		else:
+			_bag_box.add_child(_item_grid(hero.mule_bag, {}, false))
+		_bag_box.add_child(HSeparator.new())
 	var bh := HBoxContainer.new()
 	var bt := _label("Bank box", 24)
 	bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2039,7 +2056,7 @@ func show_orders(hero: Hero) -> void:
 	_orders_box.add_child(HSeparator.new())
 	# 3. Spending.
 	_dropdown("Spending", [["", "Free control (spends as they see fit)", true], ["home", "Home (a house, then a bigger one)", true],
-		["decor", "Home upgrades (furniture, forges, looms)", true], ["horse", "Horse (a faster ride)", true],
+		["decor", "Home upgrades (furniture, forges, looms)", true], ["horse", "Horse (a faster ride)", true], ["mule", "Pack mule (carries twice your load of resources)", true],
 		["drinking", "Drinking (evenings at the tavern)", true]], _orders_pick("budget"), "", func(k: String) -> void:
 			_orders["budget"] = {} if k == "" else {k: true}
 			_emit_orders())
@@ -2077,9 +2094,11 @@ func _order_subs(avail: Dictionary) -> Dictionary:
 			["dungeons", "Dungeons", dun, "Fights in, dives deep and faces the boss." if dun else "find a dungeon first"],
 			["pois", "Camps & forts", camps, "Clears camps, forts and graveyards." if camps else "find a camp or fort first"]],
 		"scouting": [["roam", "Free roam", true, "Wanders wherever looks interesting."], ["towns", "Towns", true, "Follows the roads to new towns."],
-			["dungeons", "Dungeons", true, "Seeks out dungeon entrances."], ["pois", "Places", true, "Seeks out camps, forts and shrines."]],
+			["dungeons", "Dungeons", true, "Seeks out dungeon entrances."], ["mines", "Mines & caves", true, "Seeks out mines and caves."],
+			["pois", "Places", true, "Seeks out camps, forts and shrines."]],
 		"career": [["blacksmithing", "Blacksmithing", true, "Mines, smelts and forges."], ["tailoring", "Tailoring", true, "Makes cloth and leather goods."],
-			["woodworking", "Woodworking", true, "Fells trees, makes bows and furniture."], ["fishing", "Fishing", true, "Fishes and sells the catch."],
+			["woodworking", "Woodworking", true, "Fells trees, makes bows and furniture."], ["mining", "Mining", true, "Digs ore in mines and caves (and the hills)."],
+			["fishing", "Fishing", true, "Fishes and sells the catch."],
 			["farming", "Farming", false, "coming soon"], ["trader", "Trader", false, "coming soon"]],
 	}
 

@@ -209,7 +209,7 @@ func _try_spawn(slot: Dictionary) -> void:
 func _on_died(m: Monster) -> void:
 	_alive.erase(m.spawn_id)
 	if m.is_boss:
-		var today := Dungeons.day_of(hero.clock if hero != null else 0.0)
+		var today: float = Dungeons.day_of(hero.clock if hero != null else 0.0)
 		world.generator.dungeons.defeated_bosses[m.spawn_id] = today
 		if m.boss_region != Vector2i(-99999, 0):
 			world.generator.dungeons.boss_defeated[m.boss_region] = today

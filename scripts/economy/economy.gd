@@ -201,6 +201,10 @@ static func plan_stops(hero: Hero) -> Array[String]:
 				go = true
 			if not go and b == "stables" and wants_horse(hero):
 				go = true
+			if not go and b == "stables" and wants_mule(hero):
+				go = true
+			if not go and needs_torch(hero) and (shop(b).get("sells", []) as Array).has("torch:logs") and b == _torch_shop(hero):
+				go = true
 			if not go and _needs_bandages(hero) and (shop(b).get("sells", []) as Array).has("bandage") and b == _bandage_shop(hero):
 				go = true
 		if go:
@@ -208,8 +212,27 @@ static func plan_stops(hero: Hero) -> Array[String]:
 	return stops
 
 
+## Every hero carries a torch for the dark (unless a light-giving trinket does the job).
+static func needs_torch(hero: Hero) -> bool:
+	if not Gear.light_of(String(hero.equipment.get("trinket", ""))).is_empty():
+		return false
+	if Gear.is_torch(String(hero.equipment.get("offhand", ""))):
+		return false
+	for id: String in hero.bag.items:
+		if Gear.is_torch(id):
+			return false
+	return true
+
+
 static func _needs_bandages(hero: Hero) -> bool:
 	return int(hero.bag.items.get("bandage", 0)) < int(data().get("bandage_target", 15)) / 2
+
+
+static func _torch_shop(hero: Hero) -> String:
+	for b in ["general_store", "provisioner"]:
+		if not hero.world().generator.town.building_named(b).is_empty():
+			return b
+	return "general_store"
 
 
 static func _bandage_shop(hero: Hero) -> String:
@@ -311,6 +334,16 @@ static func do_stop(hero: Hero, building: String) -> String:
 		if breed != "" and pay(hero, price):
 			hero.buy_horse(breed)
 			hero.note("bought", String(Horses.breed(breed)["name"]), 1, price)
+	# A torch for the dark, if the hero has none.
+	if (shop(building).get("sells", []) as Array).has("torch:logs") and needs_torch(hero):
+		var tcost := buy_price(hero, "torch:logs")
+		if pay(hero, tcost):
+			hero.bag.add("torch:logs")
+			hero.note("bought", "Torch", 1, tcost)
+	# A pack mule for a gatherer (Stables).
+	if building == "stables" and wants_mule(hero) and pay(hero, Hero.MULE_PRICE):
+		hero.buy_mule()
+		hero.note("bought", "Pack Mule", 1, Hero.MULE_PRICE)
 	# Restock bandages.
 	if (shop(building).get("sells", []) as Array).has("bandage") and _needs_bandages(hero):
 		var want := int(data().get("bandage_target", 15)) - int(hero.bag.items.get("bandage", 0))
@@ -402,6 +435,19 @@ static func _quiver_score(id: String) -> float:
 	return float(s["dmg"]) + float(s["speed"]) + 0.1 * float(s["range"]) + (0.2 if Gear.is_quiver(id) else 0.0)
 
 ## Would the hero buy a horse now? (None yet, not saving hard for a house, and can afford one.)
+## A pack mule: when the gold is set aside for one, or for a gatherer in a trade who gathers their
+## own materials (it carries resources only, twice what the hero can).
+static func wants_mule(hero: Hero) -> bool:
+	if hero.has_mule() or hero.gold + hero.bank_gold < Hero.MULE_PRICE + 60:
+		return false
+	var o: Orders = hero.orders
+	if o == null:
+		return false
+	if o.budget.get("mule", false):
+		return true
+	return o.career != "" and o.gather_own
+
+
 static func wants_horse(hero: Hero) -> bool:
 	if hero.orders != null and not hero.orders.wants("horse"):
 		return false

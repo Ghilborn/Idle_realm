@@ -26,16 +26,26 @@ var defeated_bosses: Dictionary = {}
 var boss_defeated: Dictionary = {}
 
 
-## Bosses (and the chests they guard) come back once a day: the day number from the clock.
-static func day_of(clock: float) -> int:
-	return floori(clock / float(Spells.data()["day_seconds"]))
+## Bosses (and the chests they guard) come back BOSS_RESET seconds (24 hours) after they fall.
+const BOSS_RESET := 86400.0
 
 
-## True if `key` in `book` (defeated_bosses or boss_defeated) was beaten today. (Older saves
-## kept `true` for "beaten for good": those bosses are back.)
+## When something is stamped as beaten or opened: the clock (the books keep this).
+static func day_of(clock: float) -> float:
+	return clock
+
+
+## True if `key` in `book` (defeated_bosses, boss_defeated, opened) fell less than 24 hours ago.
+## (Older saves kept `true` or a day number: those bosses are back.)
 static func beaten_today(book: Dictionary, key: Variant, clock: float) -> bool:
 	var v: Variant = book.get(key, null)
-	return v != null and not (v is bool) and int(v) == day_of(clock)
+	return v != null and v is float and clock - float(v) < BOSS_RESET
+
+
+## Seconds until a beaten boss in `region` is back (0 if it is about now).
+func boss_back_in(region: Vector2i, clock: float) -> float:
+	var v: Variant = boss_defeated.get(region, null)
+	return maxf(0.0, BOSS_RESET - (clock - float(v))) if v is float else 0.0
 
 
 ## A chest opened already? A boss's chest fills again each day, with the boss.
@@ -115,13 +125,36 @@ func tile_at(cell: Vector2i) -> int:
 	if lay.is_empty():
 		return WorldGenerator.Tile.VOID
 	var floor_cells: Dictionary = lay["floor_cells"]
+	if (lay.get("ores", {}) as Dictionary).has(cell):
+		return WorldGenerator.Tile.ROCK  # an ore outcrop in a mine or cave
+	if bool(lay.get("mineable", false)) and not floor_cells.has(cell):
+		return WorldGenerator.Tile.VOID  # caves and mines have no built walls: just the dark beyond
 	if floor_cells.has(cell):
+		if lay.get("smelter", Vector2i(-99999, 0)) == cell:
+			return WorldGenerator.Tile.BUILDING  # the mine's smelter
 		return WorldGenerator.Tile.BUILDING if (lay["chest_cells"] as Dictionary).has(cell) else WorldGenerator.Tile.ROAD
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			if floor_cells.has(cell + Vector2i(dx, dy)):
 				return WorldGenerator.Tile.WALL
 	return WorldGenerator.Tile.VOID
+
+
+## A mine or cave: dark cell right beside the cave floor. The floor is drawn on into these (and
+## the outline cut by CaveEdges), so the cave's edge is a natural line, not the tiles' zigzag.
+func is_cave_rim(cell: Vector2i) -> bool:
+	var l := locate(cell)
+	var lay := level(l["region"], l["level"])
+	if lay.is_empty() or not bool(lay.get("mineable", false)):
+		return false
+	var fc: Dictionary = lay["floor_cells"]
+	if fc.has(cell):
+		return false
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if fc.has(cell + Vector2i(dx, dy)):
+				return true
+	return false
 
 
 ## Monster danger (1-5) on a dungeon cell: the dungeon's base danger plus depth.
@@ -213,10 +246,44 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 			if absi(a - b) > 1:
 				_corridor(floor_cells, chain[a].get_center(), chain[b].get_center(), 1, rng)
 
+	# Mines and caves: no built walls, just ragged cave ground grown out round the rooms and
+	# tunnels, with ore outcrops on the grown edges (never on the core floor, so the way through
+	# is always open) and stalagmites here and there.
+	var ores := {}
+	var decor := {}
+	if bool(spec.get("mineable", false)):
+		var core := floor_cells.duplicate()
+		for pass_i in 2:
+			var grow: Array[Vector2i] = []
+			for c: Vector2i in floor_cells.keys():
+				for dd: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+					var n := c + dd
+					if floor_cells.has(n) or n.x < o.x + 1 or n.y < o.y + 1 or n.x > o.x + size - 2 or n.y > o.y + size - 2:
+						continue
+					if posmod(hash([n.x, n.y, pass_i, rng.seed]), 100) < (55 if pass_i == 0 else 30):
+						grow.append(n)
+			for n in grow:
+				floor_cells[n] = true
+		var keep_clear: Array[Vector2i] = [chain[0].get_center(), chain[chain.size() - 1].get_center()]
+		for c: Vector2i in floor_cells.keys():
+			if core.has(c) or keep_clear.any(func(k: Vector2i) -> bool: return Vector2(c - k).length() < 3.0):
+				continue
+			var edge := 0
+			for dd: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if not floor_cells.has(c + dd):
+					edge += 1
+			if edge == 0:
+				continue
+			var roll := posmod(hash([c.x, c.y, "ore", rng.seed]), 100)
+			if roll < 22:
+				ores[c] = true
+			elif roll < 30:
+				decor[c] = true
 	var layout := {
 		"region": region, "level": lvl, "type": d["type"], "levels": int(d["levels"]),
 		"floor_cells": floor_cells, "rooms": chain, "up": chain[0].get_center(), "boss_room": Rect2i(),
 		"chests": [], "chest_cells": {},
+		"ores": ores, "decor": decor, "mineable": bool(spec.get("mineable", false)),
 	}
 	var last_room := chain[chain.size() - 1]
 	if lvl < int(d["levels"]):
@@ -233,6 +300,14 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 		_add_chest(layout, room, rng.randf() < locked_chance, false, rng)
 	if layout["boss_room"] != Rect2i():
 		_add_chest(layout, last_room, true, true, rng)
+	# Mines and caves: a smelter by the way in (level 1), to turn ore into lighter ingots.
+	if bool(spec.get("mineable", false)) and lvl == 1:
+		var up: Vector2i = layout["up"]
+		for off: Vector2i in [Vector2i(2, -1), Vector2i(-2, -1), Vector2i(2, 1), Vector2i(-2, 1), Vector2i(0, -2), Vector2i(0, 2), Vector2i(3, 0), Vector2i(-3, 0)]:
+			var c := up + off
+			if floor_cells.has(c) and not ores.has(c) and not (layout["chest_cells"] as Dictionary).has(c):
+				layout["smelter"] = c
+				break
 	return layout
 
 

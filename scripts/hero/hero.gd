@@ -1057,6 +1057,8 @@ func equip(id: String) -> void:
 	bag.remove(id)
 	equipment[slot] = id
 	sell_marks.erase(id)
+	if slot in ["weapon", "offhand"]:
+		_note_hand_swap(id)
 	if slot == "offhand":
 		# A torch taken up by hand stands in for what was held, until daylight; anything else
 		# held means the torch (if it was up) is simply away.
@@ -2613,15 +2615,16 @@ func _tend_gear(delta: float) -> void:
 		_swap_offhand(back)
 	# An empty off hand (or one holding less than the bag has): the best book or shield.
 	off = String(equipment.get("offhand", ""))
-	if not Gear.is_torch(off):
+	if not Gear.is_torch(off) and can_swap_hands():
 		for id: String in bag.items.keys():
 			if (Gear.is_spellbook(id) or Gear.is_shield(id) or Gear.is_quiver(id)) and Economy.upgrade_gain(self, id) > 0.0:
 				_swap_offhand(id)
+				_note_hand_swap(id)
 				say("equip", {"item": Gear.name_of(id)})
 				break
 	# A magic item from the road worth wearing goes on (unique ones are the player's call).
 	for id: String in bag.items.keys():
-		if Gear.is_magic_tier(id) and not Gear.is_quiver(id) and not Gear.is_spellbook(id) and Economy.upgrade_gain(self, id) > 0.02:
+		if Gear.is_magic_tier(id) and not Gear.is_quiver(id) and not Gear.is_spellbook(id) and Economy.upgrade_gain(self, id) > 0.02 and (can_swap_hands() or not (String(Gear.parse(id)["slot"]) in ["weapon", "offhand"])):
 			equip(id)
 			break
 	Loadout.wear_from_bag(self)  # the hero wears its own uniques: no need to ask
@@ -2644,6 +2647,21 @@ func _torch_in_bag() -> String:
 
 
 ## Puts `id` (from the bag; "" for nothing) in the off hand; what was there goes in the bag.
+## Weapon and off hand (book, shield, quiver) are changed by the hero at most once every
+## HAND_SWAP_COOLDOWN seconds, so no flicking between book and shield. (Torches for the dark don't count.)
+const HAND_SWAP_COOLDOWN := 300.0
+var _hand_swap_at := -1.0e9
+
+
+func can_swap_hands() -> bool:
+	return clock - _hand_swap_at >= HAND_SWAP_COOLDOWN
+
+
+func _note_hand_swap(id: String) -> void:
+	if id != "" and not Gear.is_torch(id):
+		_hand_swap_at = clock
+
+
 func _swap_offhand(id: String) -> void:
 	var old := String(equipment.get("offhand", ""))
 	if old != "":

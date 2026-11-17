@@ -254,7 +254,7 @@ func _ready() -> void:
 	if _user_arg("tab") != "":
 		hud.open_tab(_user_arg("tab").capitalize())
 		if _user_arg("orders") != "":
-			hero.set_orders({"combat": _user_arg("orders")})  # (screenshots: an order in force)
+			hero.set_orders({"focus": "combat", "combat": "" if _user_arg("orders") == "none" else _user_arg("orders")})  # (screenshots: an order in force)
 		if _user_arg("scroll") != "" and hud._pages.has(_user_arg("tab").capitalize()):
 			var pg: Control = hud._pages[_user_arg("tab").capitalize()]
 			get_tree().create_timer(1.5).timeout.connect(func() -> void: (pg as ScrollContainer).scroll_vertical = int(_user_arg("scroll")))

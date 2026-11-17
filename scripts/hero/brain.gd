@@ -339,10 +339,10 @@ func _add_dungeon_entries(out: Array[Dictionary]) -> void:
 	for entry: Dictionary in hero.memory.places.values():
 		var poi: Dictionary = entry["poi"]
 		var d: Dictionary = poi.get("dungeon", {})
-		if d.is_empty() or hero.clock - float(hero.memory.dungeon_left.get(poi["id"], -1.0e9)) < (120.0 if ordered else 700.0):
+		if d.is_empty() or hero.clock - float(hero.memory.dungeon_left.get(poi["id"], -1.0e9)) < (30.0 if ordered else 700.0):
 			continue
 		var risk1 := dungeon_risk(d["type"], 1)
-		if risk1 > risk_limit(0.9 if ordered else 0.5):
+		if risk1 > risk_limit(0.5) and not ordered:  # (under orders the safest is taken, whatever the risk)
 			continue
 		var first := dungeons.level(poi["id"], 1)
 		if first.is_empty():
@@ -636,6 +636,7 @@ func candidates() -> Array[Dictionary]:
 
 	if hero.orders != null:
 		Orders.add_scouting(hero, out, self, explore_w)
+		Orders.add_fallbacks(hero, out, self)
 		Orders.shape(hero, out)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] > b["score"])
 	return out

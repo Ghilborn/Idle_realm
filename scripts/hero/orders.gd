@@ -39,11 +39,12 @@ var budget := {"home": true, "decor": true, "horse": true, "drinking": true}
 var weapon := ""
 var armour := ""
 var gather_own := false
+var focus := ""  # combat | scouting | career, picked before (or without) a sub-order; "" Free control
 
 
 func to_dict() -> Dictionary:
 	return {"combat": combat, "scouting": scouting.duplicate(), "career": career, "budget": budget.duplicate(),
-		"weapon": weapon, "armour": armour, "gather_own": gather_own}
+		"weapon": weapon, "armour": armour, "gather_own": gather_own, "focus": focus}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -54,6 +55,7 @@ func from_dict(d: Dictionary) -> void:
 	weapon = String(d.get("weapon", weapon))
 	armour = String(d.get("armour", armour))
 	gather_own = bool(d.get("gather_own", gather_own))
+	focus = String(d.get("focus", focus))
 	_one_focus()
 
 
@@ -64,16 +66,21 @@ func _one_focus() -> void:
 		if combat != "":
 			career = ""
 		scouting = {}
+		focus = "combat" if combat != "" else "career"
 		return
 	for k in SCOUTING:
 		if bool(scouting.get(k, false)):
 			scouting = {k: true}
+			focus = "scouting"
 			return
 	scouting = {}
+	if not (focus in ["combat", "scouting", "career"]):
+		focus = ""  # (a focus with no sub-order yet: the hero carries on as they please)
 
 
 ## Nothing picked (a new character): the hero chooses for itself, and spends on nothing in particular.
 func clear() -> void:
+	focus = ""
 	combat = ""
 	scouting = {}
 	career = ""
@@ -157,7 +164,7 @@ const ORDER_BONUS := 1.2
 ## when the order has nothing to offer right now).
 const OFF_ORDER := 0.12
 ## A town run to sell and bank holds its own once the bag is getting full.
-const TOWN_RUN_FILL := 0.7
+const TOWN_RUN_FILL := 0.8  # selling and banking once the bag is 80% full
 ## Under Free control, leisure gets a lift: drinking and company, fishing, strolling in town, home.
 const LEISURE := [Brain.Act.SOCIAL, Brain.Act.FISH, Brain.Act.SEARCH_WATER, Brain.Act.TOWN, Brain.Act.HOME]
 const LEISURE_LIFT := 1.5
@@ -203,7 +210,7 @@ static func fit_of(hero: Hero, c: Dictionary) -> float:
 				var near_town := foe != null and Vector2(foe.cell - hero.world().generator.town.spawn_cell).length() < 160.0
 				return 1.0 if near_town else 0.6
 			if act == Brain.Act.EXPLORE and not hero.in_dungeon():
-				return 0.4  # out on patrol, looking for something to fight
+				return 1.0 if bool(c.get("hunt", false)) else 0.4  # out on patrol, looking for something to fight
 			return 0.0
 		"dungeons":
 			if act in [Brain.Act.ENTER, Brain.Act.DESCEND, Brain.Act.CHALLENGE, Brain.Act.BOSS_WAIT, Brain.Act.CHEST]:
@@ -361,3 +368,67 @@ static func _near_known_entrance(hero: Hero, c: Vector2i, r: float) -> bool:
 		if not d.is_empty() and Vector2(d["entrance"] - c).length() <= r:
 			return true
 	return false
+
+
+## An order always has something to offer: when none of the candidates is what was asked
+## for, one is made (a patrol near town to hunt, the safest known dungeon, the nearest camp or
+## fort), so the order comes first even when the usual reasons to go aren't there.
+static func add_fallbacks(hero: Hero, out: Array[Dictionary], brain: Brain) -> void:
+	var o: Orders = hero.orders
+	if o.is_free() or hero.in_dungeon():
+		return
+	for c in out:
+		if fit_of(hero, c) >= 1.0:
+			return
+	var gen := hero.world().generator
+	var why: Array[String] = ["your orders"]
+	match o.combat:
+		"kill":
+			# Out on patrol round town, looking for trouble.
+			var rng := hero.rng()
+			var town := gen.town
+			for _i in 6:
+				var a := rng.randf() * TAU
+				var r := rng.randf_range(60.0, 150.0)
+				var spot := _walkable_near(gen, town.spawn_cell + Vector2i(roundi(cos(a) * r), roundi(sin(a) * r)), 8)
+				if spot != NO_SPOT and not gen.is_safe(spot):
+					var p := brain._plan(Brain.Act.EXPLORE, spot, spot, 0.2, "Hunting for monsters", why, 0.0, "")
+					p["hunt"] = true
+					out.append(p)
+					return
+		"dungeons":
+			# The safest dungeon the hero knows, however far and however recently left.
+			var best := {}
+			var best_s := INF
+			for entry: Dictionary in hero.memory.places.values():
+				var poi: Dictionary = entry["poi"]
+				var d: Dictionary = poi.get("dungeon", {})
+				if d.is_empty():
+					continue
+				var first := gen.dungeons.level(poi["id"], 1)
+				if first.is_empty():
+					continue
+				var s := brain.dungeon_risk(d["type"], 1) * 400.0 + Vector2(d["entrance"] - hero.cell).length()
+				if s < best_s:
+					best_s = s
+					best = brain._plan(Brain.Act.ENTER, first["up"], first["up"], 0.2, String(d["name"]), why, 0.0, "")
+			if not best.is_empty():
+				out.append(best)
+		"pois":
+			var near := {}
+			var near_d := INF
+			for entry: Dictionary in hero.memory.places.values():
+				var poi: Dictionary = entry["poi"]
+				if not HOSTILE_POIS.has(String(poi.get("type", ""))):
+					continue
+				var dd := Vector2(poi["center"] - hero.cell).length()
+				if dd < near_d:
+					near_d = dd
+					near = poi
+			if not near.is_empty():
+				var spot := hero.nearest_walkable(near["center"], 6)
+				var p := brain._plan(Brain.Act.VISIT, spot, near["center"], 0.2, "Clearing %s" % near["name"], why, 20.0, "stance")
+				p["poi"] = near
+				p["poi_type"] = String(near["type"])
+				p["revisit"] = true
+				out.append(p)

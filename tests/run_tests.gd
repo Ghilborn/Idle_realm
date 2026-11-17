@@ -122,6 +122,7 @@ func _initialize() -> void:
 	_run("waystones: one by town, the rest far apart; known ones shorten long trips", _test_waystones)
 	_run("new characters start with no orders and choose for themselves", _test_fresh_orders)
 	_run("an order comes first: off to a known dungeon, however far, past whatever is in the way", _test_order_priority)
+	_run("weapon and off hand change at most once every five minutes", _test_hand_swap_cooldown)
 
 	print("")
 	if _failures == 0:
@@ -4494,6 +4495,13 @@ func _test_order_priority() -> void:
 	hero.set_orders({"combat": "dungeons"})
 	var cands := hero.brain.candidates()
 	_check(not cands.is_empty() and int(cands[0]["act"]) == Brain.Act.ENTER, "ordered to dungeons, the hero heads for one %d tiles off (top: %s)" % [roundi(Vector2(far - (bp["dungeon"]["entrance"] as Vector2i)).length()), Brain.ACT_NAMES[int(cands[0]["act"])] if not cands.is_empty() else "-"])
+	# Even with a cottage deed in the bag and gold to spend, and just out of a dungeon: the order first.
+	hero.bag.add("deed_cottage")
+	hero.gold = 3000
+	hero.memory.dungeon_left[bp["id"]] = hero.clock
+	cands = hero.brain.candidates()
+	_check(int(cands[0]["act"]) == Brain.Act.ENTER, "a deed to place and gold to spend don't come before the order (top: %s)" % Brain.ACT_NAMES[int(cands[0]["act"])])
+	hero.bag.remove("deed_cottage", 1)
 	# Free control: no such pull from so far away.
 	hero.set_orders({"combat": ""})
 	var any_enter := false
@@ -4506,6 +4514,7 @@ func _test_order_priority() -> void:
 	Orders.shape(hero, fake)
 	_check(float(fake[1]["score"]) > float(fake[0]["score"]) * 5.0, "the order outranks mining by far")
 	_check(float(fake[2]["score"]) < float(fake[1]["score"]), "a town run waits while the bag has room")
+	# (sells and banks at 80% of the weight it can carry)
 	for i in 400:
 		hero.bag.add("copper_ore")
 	var fake2: Array[Dictionary] = [{"act": Brain.Act.ENTER, "score": 0.1}, {"act": Brain.Act.TRADE, "score": 0.2, "stops": []}]
@@ -4515,4 +4524,24 @@ func _test_order_priority() -> void:
 	var fake3: Array[Dictionary] = [{"act": Brain.Act.SOCIAL, "score": 0.3}, {"act": Brain.Act.MINE, "score": 0.3}]
 	Orders.shape(hero, fake3)
 	_check(float(fake3[0]["score"]) > float(fake3[1]["score"]), "on Free control, leisure comes a little more to the fore")
+	world.free()
+
+
+func _test_hand_swap_cooldown() -> void:
+	var cw := _combat_world(2424, Vector2i(150, 150), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.equipment["offhand"] = ""
+	hero.equip("buckler:iron_ore")
+	_check(not hero.can_swap_hands(), "having just taken up a shield, the hands stay as they are")
+	hero.bag.add("kite_shield:iron_ore")
+	hero.bag.add("spellbook:apprentice_primer")
+	var before := String(hero.equipment["offhand"])
+	for i in 20:
+		hero._gear_check_left = 0.0
+		hero._tend_gear(1.0)
+		hero.clock += 2.0
+	_check(String(hero.equipment["offhand"]) == before, "no change of off hand within five minutes (was %s, now %s)" % [before, hero.equipment["offhand"]])
+	hero.clock += Hero.HAND_SWAP_COOLDOWN
+	_check(hero.can_swap_hands(), "five minutes on, the hero may change again")
 	world.free()

@@ -187,6 +187,8 @@ static func wear_from_bag(hero: Hero) -> void:
 		var slot := String(Gear.parse(id)["slot"])
 		if slot == "ring" and String(hero.equipment.get("ring", "")) != "" and String(hero.equipment.get("ring2", "")) == "":
 			slot = "ring2"
+		if slot in ["weapon", "offhand"] and not hero.can_swap_hands():
+			continue  # (the hands were changed only a moment ago)
 		var cur := String(hero.equipment.get(slot, ""))
 		if Gear.is_unique(cur) and score(hero, cur, focus) >= s:
 			continue

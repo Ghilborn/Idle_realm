@@ -1976,33 +1976,16 @@ static func _proc_text(p: Dictionary) -> String:
 
 
 # --- Orders (the Orders tab) ---------------------------------------------------------------------
-# One order at a time: pick a focus (Free control, Combat, Scouting or Career) and then one
-# sub-order under it. Spending and preferences work the same way: one pick each, starting on Free
-# control (the hero decides). The picked card is gold with a tick; the rest are dark.
+# One order at a time: a focus (Free control, Combat, Scouting or Career) from a dropdown, then a
+# sub-order from a second dropdown that starts on "Choose an order…" (nothing is picked for you;
+# until one is, the hero carries on as they please). Spending, weapon and armour are dropdowns
+# that start on Free control; gathering one's own materials is a checkbox.
 
 var _orders_box: VBoxContainer
 var _orders: Dictionary = {}
-var _last_sub: Dictionary = {}  # focus -> the sub-order last picked under it (picking the focus again restores it)
 
-const ORDER_FOCI := [
-	["free", "Free control", "Your hero does as they please"],
-	["combat", "Combat", "Fight: hunts, dungeons, camps"],
-	["scouting", "Scouting", "Explore and find new places"],
-	["career", "Career", "A trade: craft, gather, earn"],
-]
+const ORDER_FOCI := [["", "Free control"], ["combat", "Combat"], ["scouting", "Scouting"], ["career", "Career"]]
 const COLOR_PICKED := Color("d9b45a")
-const COLOR_PICKED_TEXT := Color("1d1608")
-
-
-## The focus the orders amount to: free, combat, scouting or career.
-func _orders_focus() -> String:
-	if String(_orders.get("combat", "")) != "":
-		return "combat"
-	if _orders_pick("scouting") != "":
-		return "scouting"
-	if String(_orders.get("career", "")) != "":
-		return "career"
-	return "free"
 
 
 ## Builds the Orders panel for the hero's current orders (options not yet open are greyed).
@@ -2012,61 +1995,77 @@ func show_orders(hero: Hero) -> void:
 	_clear(_orders_box)
 	_orders = hero.orders.to_dict()
 	var avail := Orders.available(hero)
-	var focus := _orders_focus()
+	var focus := String(_orders.get("focus", ""))
 	var subs := _order_subs(avail)
+	var sub := _current_sub(focus)
 	# The order in force, in one line.
 	var now := "Free control (your hero decides)"
-	if focus != "free":
-		for s: Array in subs[focus]:
-			if _sub_picked(focus, String(s[0])):
-				now = "%s  ›  %s" % [_focus_title(focus), String(s[1])]
+	if focus != "":
+		now = "%s  ›  %s" % [_title_of(ORDER_FOCI, focus), _sub_title(subs[focus], sub) if sub != "" else "choose an order below"]
 	var head := _label("Current order:  " + now, 19)
 	head.modulate = COLOR_PICKED
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_orders_box.add_child(head)
 	# 1. Focus.
-	_orders_section("Focus", "pick one")
-	var grid := _card_grid(2)
+	var items: Array = []
 	for fd: Array in ORDER_FOCI:
-		var key: String = fd[0]
-		grid.add_child(_card(String(fd[1]), String(fd[2]), focus == key, true, func() -> void: _pick_focus(key, avail)))
-	# 2. The sub-order under it.
-	if focus == "free":
-		var note := _label("Your hero lives their own life: needs, wishes and mood decide, with time for the tavern, friends and fishing. Pick a focus to give an order: it comes before everything except staying alive and the odd trip to town to sell and bank.", 15)
-		note.modulate = Color(1, 1, 1, 0.6)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_orders_box.add_child(note)
+		items.append([fd[0], fd[1], true])
+	_dropdown("Focus", items, focus, "", func(k: String) -> void:
+		_orders["focus"] = k
+		_orders["combat"] = ""
+		_orders["career"] = ""
+		_orders["scouting"] = {}
+		_emit_orders())
+	# 2. The sub-order under it (nothing picked until the player picks).
+	if focus == "":
+		_note("Your hero lives their own life: needs, wishes and mood decide, with time for the tavern, friends and fishing. Pick a focus and an order: it comes before everything except staying alive and selling and banking a full bag.")
 	else:
-		_orders_section(_focus_title(focus) + " order", "pick one")
-		var sg := _card_grid(2)
+		var sub_items: Array = []
 		for s: Array in subs[focus]:
-			var sk: String = s[0]
-			sg.add_child(_card(String(s[1]), String(s[3]), _sub_picked(focus, sk), bool(s[2]), func() -> void: _pick_sub(focus, sk)))
+			sub_items.append([s[0], String(s[1]) + ("  (%s)" % s[3] if not bool(s[2]) else ""), bool(s[2])])
+		_dropdown(_title_of(ORDER_FOCI, focus) + " order", sub_items, sub, "Choose an order…", func(k: String) -> void:
+			_orders["combat"] = ""
+			_orders["career"] = ""
+			_orders["scouting"] = {}
+			if focus == "scouting":
+				_orders["scouting"] = {k: true}
+			else:
+				_orders[focus] = k
+			_emit_orders())
+		if sub != "":
+			for s: Array in subs[focus]:
+				if String(s[0]) == sub:
+					_note(String(s[3]))
 	_orders_box.add_child(HSeparator.new())
-	# 3. Spending: one pick, Free control by default.
-	_orders_section("Spending", "what the gold is for")
-	var bg := _card_grid(2)
-	var spend := _orders_pick("budget")
-	for b: Array in [["", "Free control", "Spends as they see fit"], ["home", "Home", "Save for a house, then a bigger one"],
-			["decor", "Home upgrades", "Furniture, forges, looms"], ["horse", "Horse", "A faster ride"], ["drinking", "Drinking", "Evenings at the tavern"]]:
-		var bk: String = b[0]
-		bg.add_child(_card(String(b[1]), String(b[2]), spend == bk, true, func() -> void:
-			_orders["budget"] = {} if bk == "" else {bk: true}
-			_emit_orders()))
+	# 3. Spending.
+	_dropdown("Spending", [["", "Free control (spends as they see fit)", true], ["home", "Home (a house, then a bigger one)", true],
+		["decor", "Home upgrades (furniture, forges, looms)", true], ["horse", "Horse (a faster ride)", true],
+		["drinking", "Drinking (evenings at the tavern)", true]], _orders_pick("budget"), "", func(k: String) -> void:
+			_orders["budget"] = {} if k == "" else {k: true}
+			_emit_orders())
 	_orders_box.add_child(HSeparator.new())
-	# 4. Preferences: weapon, armour, materials (one pick each, Free control by default).
+	# 4. Preferences.
 	_orders_section("Preferences", "")
-	_pref_row("Weapon", "weapon", [["", "Free control"], ["swords", "Swords"], ["maces", "Maces"], ["bows", "Bows"], ["magic", "Magic"]])
-	_pref_row("Armour", "armour", [["", "Free control"], ["plain", "Plain clothes"], ["light", "Light"], ["medium", "Medium"], ["heavy", "Heavy"]])
-	_orders_box.add_child(_label("Materials", 17))
-	var mg := _card_grid(2)
-	var own := bool(_orders.get("gather_own", false))
-	mg.add_child(_card("Free control", "Buys or gathers", not own, true, func() -> void:
-		_orders["gather_own"] = false
-		_emit_orders()))
-	mg.add_child(_card("Gather my own", "Never buys crafting materials", own, true, func() -> void:
-		_orders["gather_own"] = true
-		_emit_orders()))
+	_dropdown("Weapon", [["", "Free control", true], ["swords", "Swords", true], ["maces", "Maces", true], ["bows", "Bows", true], ["magic", "Magic", true]],
+		String(_orders.get("weapon", "")), "", func(k: String) -> void:
+			_orders["weapon"] = k
+			_emit_orders())
+	_dropdown("Armour", [["", "Free control", true], ["plain", "Plain clothes", true], ["light", "Light", true], ["medium", "Medium", true], ["heavy", "Heavy", true]],
+		String(_orders.get("armour", "")), "", func(k: String) -> void:
+			_orders["armour"] = k
+			_emit_orders())
+	var own := CheckBox.new()
+	own.text = "Gather own resources for crafting"
+	own.add_theme_font_size_override("font_size", 18)
+	own.custom_minimum_size = Vector2(0, 56)
+	own.focus_mode = Control.FOCUS_NONE
+	own.add_theme_icon_override("checked", _box_texture(true))
+	own.add_theme_icon_override("unchecked", _box_texture(false))
+	own.button_pressed = bool(_orders.get("gather_own", false))
+	own.toggled.connect(func(on: bool) -> void:
+		_orders["gather_own"] = on
+		_emit_orders())
+	_orders_box.add_child(own)
 
 
 ## The sub-orders under each focus: [key, title, open, hint].
@@ -2074,66 +2073,41 @@ func _order_subs(avail: Dictionary) -> Dictionary:
 	var dun := bool(avail["combat_dungeons"])
 	var camps := bool(avail["combat_pois"])
 	return {
-		"combat": [["kill", "Kill everything", true, "Hunt whatever turns up, nearer town"],
-			["dungeons", "Dungeons", dun, "Fight in, dive deep, face the boss" if dun else "Find a dungeon first"],
-			["pois", "Camps & forts", camps, "Clear camps, forts and graveyards" if camps else "Find a camp or fort first"]],
-		"scouting": [["roam", "Free roam", true, "Wander wherever looks interesting"], ["towns", "Towns", true, "Follow the roads to new towns"],
-			["dungeons", "Dungeons", true, "Seek out dungeon entrances"], ["pois", "Places", true, "Seek out camps, forts, shrines"]],
-		"career": [["blacksmithing", "Blacksmithing", true, "Mine, smelt, forge"], ["tailoring", "Tailoring", true, "Cloth and leather goods"],
-			["woodworking", "Woodworking", true, "Fell trees, make bows and furniture"], ["fishing", "Fishing", true, "Fish and sell the catch"],
-			["farming", "Farming", false, "Coming soon"], ["trader", "Trader", false, "Coming soon"]],
+		"combat": [["kill", "Kill everything", true, "Hunts whatever turns up, nearer town."],
+			["dungeons", "Dungeons", dun, "Fights in, dives deep and faces the boss." if dun else "find a dungeon first"],
+			["pois", "Camps & forts", camps, "Clears camps, forts and graveyards." if camps else "find a camp or fort first"]],
+		"scouting": [["roam", "Free roam", true, "Wanders wherever looks interesting."], ["towns", "Towns", true, "Follows the roads to new towns."],
+			["dungeons", "Dungeons", true, "Seeks out dungeon entrances."], ["pois", "Places", true, "Seeks out camps, forts and shrines."]],
+		"career": [["blacksmithing", "Blacksmithing", true, "Mines, smelts and forges."], ["tailoring", "Tailoring", true, "Makes cloth and leather goods."],
+			["woodworking", "Woodworking", true, "Fells trees, makes bows and furniture."], ["fishing", "Fishing", true, "Fishes and sells the catch."],
+			["farming", "Farming", false, "coming soon"], ["trader", "Trader", false, "coming soon"]],
 	}
 
 
-func _focus_title(focus: String) -> String:
-	for fd: Array in ORDER_FOCI:
-		if fd[0] == focus:
-			return String(fd[1])
-	return focus
-
-
-func _sub_picked(focus: String, key: String) -> bool:
-	return _orders_pick("scouting") == key if focus == "scouting" else String(_orders.get(focus, "")) == key
-
-
-## Picks a focus: its last sub-order (or the first one open) is picked with it, so there's
-## always a whole order in force.
-func _pick_focus(focus: String, avail: Dictionary) -> void:
-	var cur := _orders_focus()
-	if cur != "free":
-		_last_sub[cur] = _orders_pick("scouting") if cur == "scouting" else String(_orders.get(cur, ""))
-	_orders["combat"] = ""
-	_orders["career"] = ""
-	_orders["scouting"] = {}
-	if focus != "free":
-		var pick := String(_last_sub.get(focus, ""))
-		var subs: Array = _order_subs(avail)[focus]
-		var ok := false
-		for s: Array in subs:
-			ok = ok or (String(s[0]) == pick and bool(s[2]))
-		if not ok:
-			for s: Array in subs:
-				if bool(s[2]):
-					pick = String(s[0])
-					break
-		_set_sub(focus, pick)
-	_emit_orders()
-
-
-func _pick_sub(focus: String, key: String) -> void:
-	_orders["combat"] = ""
-	_orders["career"] = ""
-	_orders["scouting"] = {}
-	_set_sub(focus, key)
-	_last_sub[focus] = key
-	_emit_orders()
-
-
-func _set_sub(focus: String, key: String) -> void:
+func _current_sub(focus: String) -> String:
 	if focus == "scouting":
-		_orders["scouting"] = {key: true}
-	else:
-		_orders[focus] = key
+		return _orders_pick("scouting")
+	if focus in ["combat", "career"]:
+		return String(_orders.get(focus, ""))
+	return ""
+
+
+func _title_of(list: Array, key: String) -> String:
+	for e: Array in list:
+		if String(e[0]) == key:
+			return String(e[1])
+	return key
+
+
+func _sub_title(list: Array, key: String) -> String:
+	return _title_of(list, key)
+
+
+func _note(text: String) -> void:
+	var n := _label(text, 15)
+	n.modulate = Color(1, 1, 1, 0.6)
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_orders_box.add_child(n)
 
 
 func _emit_orders() -> void:
@@ -2152,14 +2126,53 @@ func _orders_section(title: String, hint: String) -> void:
 	_orders_box.add_child(row)
 
 
-func _pref_row(title: String, field: String, opts: Array) -> void:
-	_orders_box.add_child(_label(title, 17))
-	var g := _card_grid(3)
-	for o: Array in opts:
-		var k: String = o[0]
-		g.add_child(_card(String(o[1]), "", String(_orders.get(field, "")) == k, true, func() -> void:
-			_orders[field] = k
-			_emit_orders()))
+## A labelled dropdown. items: [key, text, open]. `placeholder` (if any) is shown first, while
+## nothing is picked; it can't be picked itself.
+func _dropdown(title: String, items: Array, current: String, placeholder: String, on_pick: Callable) -> void:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	var l := _label(title, 18)
+	l.modulate = Color("f0d68a")
+	col.add_child(l)
+	var ob := OptionButton.new()
+	ob.custom_minimum_size = Vector2(0, 60)
+	ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ob.add_theme_font_size_override("font_size", 19)
+	ob.focus_mode = Control.FOCUS_NONE
+	ob.get_popup().add_theme_font_size_override("font_size", 22)
+	var keys: Array[String] = []
+	if placeholder != "":
+		ob.add_item(placeholder)
+		ob.set_item_disabled(0, true)
+		keys.append("\u0000")
+	var sel := 0
+	for it: Array in items:
+		ob.add_item(String(it[1]))
+		var i := ob.item_count - 1
+		ob.set_item_disabled(i, not bool(it[2]))
+		keys.append(String(it[0]))
+		if String(it[0]) == current and not (placeholder != "" and current == ""):
+			sel = i
+	ob.selected = sel
+	# Picked: gold text and border, so what's in force stands out.
+	var picked := placeholder == "" or current != ""
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("2b2620")
+	sb.border_color = COLOR_PICKED if picked else Color("564b3a")
+	sb.set_border_width_all(2 if picked else 1)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	for st: String in ["normal", "hover", "pressed"]:
+		ob.add_theme_stylebox_override(st, sb)
+	var fc := COLOR_PICKED if picked else Color(1, 1, 1, 0.55)
+	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		ob.add_theme_color_override(c, fc)
+	ob.item_selected.connect(func(i: int) -> void:
+		if keys[i] != "\u0000":
+			on_pick.call(keys[i]))
+	col.add_child(ob)
+	_orders_box.add_child(col)
 
 
 ## The option picked in a one-of field ("" for none); scouting and budget are stored as {key: true}.
@@ -2171,50 +2184,6 @@ func _orders_pick(field: String) -> String:
 				return k
 		return ""
 	return String(v)
-
-
-func _card_grid(cols: int) -> GridContainer:
-	var g := GridContainer.new()
-	g.columns = cols
-	g.add_theme_constant_override("h_separation", 8)
-	g.add_theme_constant_override("v_separation", 8)
-	_orders_box.add_child(g)
-	return g
-
-
-## One choice card: the title and a short line under it. Picked: gold, with a tick. Not open
-## yet: dimmed, saying why.
-func _card(title: String, hint: String, picked: bool, open: bool, on_press: Callable) -> Button:
-	var b := Button.new()
-	b.text = ("✓ " if picked else "") + title + ("\n" + hint if hint != "" else "")
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(0, 78 if hint != "" else 58)
-	b.add_theme_font_size_override("font_size", 17)
-	b.focus_mode = Control.FOCUS_NONE
-	b.disabled = not open
-	var bg := COLOR_PICKED if picked else Color("2b2620")
-	var edge := Color("fff0b8") if picked else Color("564b3a")
-	for st: String in ["normal", "hover", "pressed", "disabled"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = bg if st != "disabled" else Color("1b1916")
-		if st == "hover" and not picked:
-			sb.bg_color = Color("3a3328")
-		sb.border_color = edge if st != "disabled" else Color("2e2a24")
-		sb.set_border_width_all(3 if picked else 1)
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 12
-		sb.content_margin_right = 10
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 6
-		b.add_theme_stylebox_override(st, sb)
-	var fc := COLOR_PICKED_TEXT if picked else Color(1, 1, 1, 0.9)
-	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, fc)
-	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.3))
-	b.pressed.connect(on_press)
-	return b
 
 
 func _button(text: String, on_press: Callable, font: int = 18, h: float = 56.0) -> Button:

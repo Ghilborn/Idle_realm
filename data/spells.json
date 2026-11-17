@@ -1,6 +1,7 @@
 {
 	"_comment": "Spells. A spell is unusable until the hero's Magery reaches its 'magery' tier. Mana cost = 'mana' x (1 - mana_reduction x Magery/100), so better mages pay less. Damage is rolled in 'damage' and scaled by (1 + damage_per_magery x Magery/100) x (1 + damage_per_int x Intelligence). In a fight the hero casts the strongest spell whose average damage would not overkill the target (see Spells.choose); 'targets' > 1 jumps to that many monsters.",
 	"range": 4,
+	"_kinds": "Spell kinds: damage (one foe), hex (damage over seconds, and the foe's blows weakened), dot (damage over seconds), nova (every foe within radius, slowed), wall (a burning wall in front of the foe), knock (pushes foes back), armor (a bubble on the caster: less damage taken), heal, cure. A key ending _100 is its value at 100% Magery (in between: in proportion from the unlock).",
 	"mana_reduction": 0.5,
 	"lore_speed": 1.0,
 	"_lore": "Arcane Lore speeds casting: cast time = cast_seconds / (1 + lore_speed x Arcane Lore/100), so a master of lore casts twice as fast.",
@@ -13,16 +14,26 @@
 	"_day": "A game day for teleports: 12 hours of game time (a real day away counts as 12 game hours).",
 	"spells": [
 		{ "id": "fireball", "name": "Fireball", "magery": 0, "mana": 5, "damage": [6, 11], "cast_seconds": 1.6, "color": "ff7a2a", "fx": "bolt", "words": "Vas Flam", "text": "A ball of fire, flung at one foe." },
-		{ "id": "lightning", "name": "Lightning", "magery": 20, "mana": 9, "damage": [12, 20], "cast_seconds": 1.8, "color": "bfe3ff", "fx": "strike", "words": "Por Ort Grav", "text": "A bolt from the sky onto one foe." },
-		{ "id": "flamestroke", "name": "Flamestroke", "magery": 40, "mana": 15, "damage": [24, 38], "cast_seconds": 2.2, "color": "ff4a1a", "fx": "pillar", "words": "Kal Vas Flam", "text": "A pillar of flame: the heaviest single-target blow." },
-		{ "id": "chain_lightning", "name": "Chain Lightning", "magery": 60, "mana": 22, "damage": [14, 24], "cast_seconds": 2.6, "color": "9ad0ff", "fx": "chain", "words": "Vas Ort Grav", "targets": 3, "text": "Lightning that leaps between up to three foes." }
+		{ "id": "lightning", "name": "Lightning", "magery": 20, "mana": 20, "damage": [12, 20], "cast_seconds": 1.8, "color": "bfe3ff", "fx": "strike", "words": "Por Ort Grav", "text": "A bolt from the sky onto one foe." },
+		{ "id": "flamestroke", "name": "Flamestrike", "magery": 40, "mana": 40, "damage": [24, 38], "cast_seconds": 2.2, "color": "ff4a1a", "fx": "pillar", "words": "Kal Vas Flam", "text": "A pillar of flame: the heaviest single-target blow." },
+		{ "id": "chain_lightning", "name": "Chain Lightning", "magery": 60, "mana": 44, "damage": [14, 24], "cast_seconds": 2.6, "color": "9ad0ff", "fx": "chain", "words": "Vas Ort Grav", "targets": 3, "text": "Lightning that leaps between up to three foes." },
+		{ "id": "lightning_bolt", "name": "Lightning Bolt", "kind": "damage", "magery": 50, "mana": 35, "damage": [30, 49], "cast_seconds": 2.0, "color": "c8e6ff", "fx": "strike", "words": "Kal Ort Grav", "text": "A single bolt of lightning from the caster to the foe." },
+		{ "id": "hex", "name": "Hex", "kind": "hex", "magery": 30, "mana": 25, "damage": [14, 25], "seconds": 6.0, "weaken": 6.0, "cast_seconds": 2.0, "color": "2a2238", "fx": "cloud", "words": "Des Mani", "text": "A black cloud clings to the foe: the damage over 6 seconds, and its blows weakened." },
+		{ "id": "poison", "name": "Poison", "kind": "dot", "magery": 20, "mana": 20, "dps": 5.0, "dps_100": 6.4, "seconds": 5.0, "cast_seconds": 1.5, "color": "5fd04a", "fx": "cloud", "words": "In Nox", "text": "Poisons the foe in a green cloud." },
+		{ "id": "knock_back", "name": "Knock Back", "kind": "knock", "magery": 30, "mana": 10, "radius": 3.0, "push": 4, "push_100": 8, "cast_seconds": 1.2, "color": "6fb4ff", "fx": "wave", "words": "Vas Por", "text": "A blue wave pushes foes back." },
+		{ "id": "frost_nova", "name": "Frost Nova", "kind": "nova", "magery": 40, "mana": 20, "damage": [10, 15], "damage_100": [20, 40], "radius": 4.0, "radius_100": 6.0, "slow": 0.4, "slow_seconds": 2.0, "cast_seconds": 2.0, "color": "b8ecff", "fx": "nova", "words": "In Vas Frio", "text": "A ring of ice bursts out round the caster." },
+		{ "id": "mage_armour", "name": "Mage Armour", "kind": "armor", "magery": 25, "mana": 10, "dr": 0.5, "dr_100": 0.8, "seconds": 60.0, "seconds_100": 120.0, "cast_seconds": 2.5, "color": "7fb8ff", "fx": "bubble", "words": "Uus Sanct", "text": "A clear blue bubble round the caster. Cloth armour only (cloth or light at 100% Magery)." },
+		{ "id": "flame_wall", "name": "Flame Wall", "kind": "wall", "magery": 30, "mana": 25, "dps": 10.0, "dps_100": 20.0, "seconds": 8.0, "burn_after": 3.0, "cast_seconds": 2.4, "color": "ff7a2a", "fx": "wall", "words": "In Flam Grav", "text": "A wall of flame 3 tiles wide, a tile in front of the foe." },
+		{ "id": "heal", "name": "Heal", "kind": "heal", "magery": 10, "mana": 10, "heal": [12, 22], "heal_100": [18, 30], "cast_seconds": 1.5, "color": "7ee07a", "fx": "heal", "words": "In Mani", "text": "White smoke and little green crosses: heals the caster." },
+		{ "id": "greater_heal", "name": "Greater Heal", "kind": "heal", "magery": 30, "mana": 20, "heal": [22, 33], "heal_100": [40, 70], "cast_seconds": 2.2, "color": "3fdc5a", "fx": "heal", "words": "In Vas Mani", "text": "Like Heal, with thicker green crosses." },
+		{ "id": "cure", "name": "Cure", "kind": "cure", "magery": 15, "mana": 10, "cast_seconds": 1.0, "color": "ff8ab8", "fx": "heal", "words": "An Nox", "text": "Pink smoke and little red crosses: cures poison and burning." }
 	],
 	"glow": {
 		"name": "Glow", "mana": 6, "seconds": 600, "light": [220, "6dff7e"], "orb": "9dffa8", "cast_seconds": 1.5, "words": "In Lor",
 		"text": "A green light that floats beside the caster for ten minutes. Learned from a Spell Scroll: Glow; anyone can cast it."
 	},
 	"teleport": {
-		"magery": 10, "mana": 12, "cast_seconds": 2.0, "uses_per_day": 2, "bonus_magery": 40, "bonus_uses_per_day": 6,
+		"magery": 10, "mana": 20, "cast_seconds": 2.0, "uses_per_day": 2, "bonus_magery": 40, "bonus_uses_per_day": 6,
 		"min_saving_tiles": 40, "words": "Rel Por", "max_bookmarks": 6,
 		"text": "Blink ten tiles along the way, once every five seconds (for mana). It cannot reach town, bookmarks or the waystones."
 	}

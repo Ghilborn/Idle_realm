@@ -2094,7 +2094,7 @@ func _order_subs(avail: Dictionary) -> Dictionary:
 			["dungeons", "Dungeons", dun, "Fights in, dives deep and faces the boss." if dun else "find a dungeon first"],
 			["pois", "Camps & forts", camps, "Clears camps, forts and graveyards." if camps else "find a camp or fort first"]],
 		"scouting": [["roam", "Free roam", true, "Wanders wherever looks interesting."], ["towns", "Towns", true, "Follows the roads to new towns."],
-			["dungeons", "Dungeons", true, "Seeks out dungeon entrances."], ["mines", "Mines & caves", true, "Seeks out mines and caves."],
+			["dungeons", "Dungeons", true, "Seeks out dungeon entrances."], ["mines", "Mines", true, "Seeks out mines and caves."],
 			["pois", "Places", true, "Seeks out camps, forts and shrines."]],
 		"career": [["blacksmithing", "Blacksmithing", true, "Mines, smelts and forges."], ["tailoring", "Tailoring", true, "Makes cloth and leather goods."],
 			["woodworking", "Woodworking", true, "Fells trees, makes bows and furniture."], ["mining", "Mining", true, "Digs ore in mines and caves (and the hills)."],

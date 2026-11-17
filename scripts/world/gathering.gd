@@ -106,9 +106,10 @@ static func roll(kind: String, skill: float, danger: int, rare_mult: float,
 		var req := float(tier["required"])
 		if skill < req:
 			continue
-		var chance := float(tier["chance"]) * (1.0 + float(d.get("skill_bonus_per_point", 0.01)) * (skill - req))
-		if rng.randf() < chance * danger_mult * rare_mult:
-			return {"id": tier["id"], "rare": true, "difficulty": req}
+		var chance := float(tier["chance"]) * (1.0 + bonus_per_point(kind) * (skill - req))
+		var common := bool(tier.get("common", false))  # (an everyday ore that opens with skill: no "rare find")
+		if rng.randf() < chance * danger_mult * (1.0 if common else rare_mult):
+			return {"id": tier["id"], "rare": not common, "difficulty": req}
 	var base := pick_base(kind, rng)
 	# Dangerous biomes make ordinary work count as harder practice (not better ore).
 	return {"id": base["id"], "rare": false, "difficulty": float(base.get("difficulty", 0)) + (danger - 1) * 8.0}
@@ -122,7 +123,9 @@ static func rare_chance(kind: String, skill: float, danger: int, rare_mult: floa
 	for tier: Dictionary in (d.get(kind, {}) as Dictionary).get("rare", []):
 		var req := float(tier["required"])
 		if skill >= req:
-			var c := float(tier["chance"]) * (1.0 + float(d.get("skill_bonus_per_point", 0.01)) * (skill - req))
+			if bool(tier.get("common", false)):
+				continue
+			var c := float(tier["chance"]) * (1.0 + bonus_per_point(kind) * (skill - req))
 			miss *= 1.0 - clampf(c * danger_mult * rare_mult, 0.0, 1.0)
 	return 1.0 - miss
 
@@ -135,3 +138,18 @@ static func is_gathering_tool(id: String) -> bool:
 ## The shop item to buy for gathering `kind` ("pickaxe" or "hatchet:iron_ore").
 static func tool_to_buy(kind: String) -> String:
 	return {"mining": "pickaxe", "fishing": "fishing_rod"}.get(kind, "hatchet:iron_ore")
+
+
+## How much a rare tier's chance grows per skill point above its requirement (a fraction of
+## itself): the kind's own figure, else the general one.
+static func bonus_per_point(kind: String) -> float:
+	var d := data()
+	return float((d.get(kind, {}) as Dictionary).get("skill_bonus_per_point", d.get("skill_bonus_per_point", 0.01)))
+
+
+## Units one successful swing yields: the kind's own range (mining: 2 to 5), else the general figure.
+static func units_per_find(kind: String, rng: RandomNumberGenerator) -> int:
+	var u: Variant = (data().get(kind, {}) as Dictionary).get("units_per_find", null)
+	if u is Array:
+		return rng.randi_range(int(u[0]), int(u[1]))
+	return int(data().get("units_per_find", 1))

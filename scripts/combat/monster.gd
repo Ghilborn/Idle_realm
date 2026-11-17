@@ -96,6 +96,17 @@ func dot(per_second: float, seconds: float, kind: String) -> void:
 	_dot_kind = kind
 
 
+## Knocked back: thrown to `to` (a walkable cell), and dazed for a moment.
+func pushed_to(to: Vector2i) -> void:
+	if mode == Mode.DEAD or to == cell:
+		return
+	_path.clear()
+	cell = to
+	position = _world.map_to_local(cell)
+	_repath_left = 0.0
+	stun(0.6)
+
+
 func is_slowed() -> bool:
 	return _slow_left > 0.0
 
@@ -145,7 +156,7 @@ func step(delta: float) -> void:
 			var n := maxi(1, roundi(_dot_rate))
 			if hero != null and is_instance_valid(hero):
 				hero._hurt_back(self, n)
-			FloatingText.spawn(_world, position + Vector2(0, -12), _dot_kind, Color("8ad04a") if _dot_kind == "poison" else Color("ff8a3a"))
+			FloatingText.spawn(_world, position + Vector2(0, -12), _dot_kind, {"poison": Color("8ad04a"), "hex": Color("b08cff")}.get(_dot_kind, Color("ff8a3a")))
 	if _stun_left > 0.0:
 		_stun_left -= delta
 		return  # stunned: frozen in place

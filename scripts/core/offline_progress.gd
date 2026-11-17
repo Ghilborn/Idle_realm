@@ -226,7 +226,7 @@ static func _gather(hero: Hero, kind: String, dt: float, carry: float, out: Dict
 	var danger: int = {"lumberjacking": 1, "fishing": 1}.get(kind, 2)  # mining happens in the hills and peaks
 	danger = maxi(danger, gen.biome_danger(gen.biome_at(hero.cell)))
 	var gathered: Dictionary = out["gathered"]
-	var per_find := int(Gathering.data().get("units_per_find", 1))
+	var per_find := Gathering.units_per_find(kind, rng)  # (one roll stands for the whole stretch away)
 	for i in n:
 		if hero.bag.is_full() or not hero.has_tool(kind):
 			break

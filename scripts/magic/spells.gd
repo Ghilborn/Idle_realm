@@ -38,7 +38,12 @@ static func mana_cost(id: String, magery: float) -> float:
 
 ## [min, max] damage per target at this Magery and Intelligence.
 static func damage_range(id: String, magery: float, intelligence: float) -> Array:
-	var d: Array = spell(id)["damage"]
+	var s := spell(id)
+	if s.has("damage_100"):
+		var lo: Array = at_magery(id, "damage", magery)
+		var ki := 1.0 + float(data()["damage_per_int"]) * intelligence
+		return [float(lo[0]) * ki, float(lo[1]) * ki]
+	var d: Array = s.get("damage", [0, 0])
 	var k := (1.0 + float(data()["damage_per_magery"]) * clampf(magery, 0.0, 100.0) / 100.0) * (1.0 + float(data()["damage_per_int"]) * intelligence)
 	return [float(d[0]) * k, float(d[1]) * k]
 
@@ -61,6 +66,8 @@ static func choose(magery: float, intelligence: float, mana: float, target_hp: f
 	var best_dmg := 0.0
 	for s: Dictionary in defs():
 		var id := String(s["id"])
+		if kind_of(id) != "damage":
+			continue  # (the other kinds are cast for their own reasons: Hero._spell_for)
 		if not is_unlocked(id, magery) or mana_cost(id, magery) > mana:
 			continue
 		var avg := average_damage(id, magery, intelligence)
@@ -109,8 +116,46 @@ static func cheapest(magery: float, mana: float) -> String:
 	var best_cost := INF
 	for s: Dictionary in defs():
 		var id := String(s["id"])
+		if not (kind_of(id) in ["damage", "dot", "hex"]):
+			continue
 		var c := mana_cost(id, magery)
 		if is_unlocked(id, magery) and c <= mana and c < best_cost:
 			best_cost = c
 			best = id
 	return best
+
+
+## A spell's kind: damage (one foe, at once), hex, dot, nova, wall, knock, armor, heal or cure.
+static func kind_of(id: String) -> String:
+	return String(spell(id).get("kind", "damage"))
+
+
+## A spell value at this Magery: `key` at the unlock, rising in proportion to `key`_100 at 100%
+## (numbers, or [min, max] pairs). Without a _100 value, the base value.
+static func at_magery(id: String, key: String, magery: float) -> Variant:
+	var s := spell(id)
+	var base: Variant = s.get(key, 0.0)
+	if not s.has(key + "_100"):
+		return base
+	var top: Variant = s[key + "_100"]
+	var unlock := float(s.get("magery", 0))
+	var t := clampf((magery - unlock) / maxf(1.0, 100.0 - unlock), 0.0, 1.0)
+	if base is Array:
+		return [lerpf(float(base[0]), float(top[0]), t), lerpf(float(base[1]), float(top[1]), t)]
+	return lerpf(float(base), float(top), t)
+
+
+## What an attack spell is worth now (expected damage): instant hits, damage over time, a nova
+## on `around` foes, a wall that burns the foe for a few seconds.
+static func expected_damage(id: String, magery: float, intelligence: float, around: int) -> float:
+	var ki := 1.0 + float(data()["damage_per_int"]) * intelligence
+	match kind_of(id):
+		"damage", "hex":
+			return average_damage(id, magery, intelligence) * float(targets(id))
+		"dot":
+			return float(at_magery(id, "dps", magery)) * float(spell(id).get("seconds", 5.0)) * ki
+		"nova":
+			return average_damage(id, magery, intelligence) * float(maxi(1, around))
+		"wall":
+			return float(at_magery(id, "dps", magery)) * 4.0 * ki
+	return 0.0

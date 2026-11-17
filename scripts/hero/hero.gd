@@ -331,6 +331,7 @@ func step(delta: float) -> void:
 		_guard_left -= delta
 	life.tick(delta)
 	_tick_pending(delta)
+	_tick_zones(delta)
 	_check_corpse_decay()
 	if _dirty and state != State.WORKING and brain != null:
 		_dirty = false
@@ -667,7 +668,7 @@ func _swing() -> void:
 			_work_left = 0.0  # the tool just broke
 		return
 	# A find yields a few units (fewer, bigger swings); each is rolled for rare finds.
-	var got := _world.resources.take(node, clock, int(Gathering.data().get("units_per_find", 1)))
+	var got := _world.resources.take(node, clock, Gathering.units_per_find(kind, _rng))
 	if kind == "mining" and got > 0 and _rng.randf() < mod("bonusore") / 100.0:
 		got += 1  # the Pickaxe of Deep Veins turns up a little more
 	var found := {}
@@ -745,7 +746,12 @@ func _on_work_finished() -> void:
 		Brain.Act.VISIT:
 			_finish_visit()
 		Brain.Act.HEAL:
-			_apply_bandage()
+			if String(plan.get("spell", "")) != "" and mana() >= Spells.mana_cost(String(plan["spell"]), skills.value("magery")):
+				_mana = mana() - Spells.mana_cost(String(plan["spell"]), skills.value("magery"))
+				Speech.say(self, String(Spells.spell(String(plan["spell"])).get("words", "")), Color("bfffc0"), 1.2)
+				_cast(String(plan["spell"]), null)
+			else:
+				_apply_bandage()
 		Brain.Act.GHOST:
 			_resurrect()
 		Brain.Act.RECOVER:
@@ -1119,6 +1125,8 @@ func take_hit(attacker: Monster, raw: float) -> void:
 		FloatingText.spawn(_world, position + Vector2(0, -24), "shrugged off", Color("c8d0d8"))
 		return
 	raw *= maxf(0.4, 1.0 - mod("dr") / 100.0)
+	if mage_armour_up():
+		raw *= 1.0 - _armor_dr  # Mage Armour
 	if _guard_left > 0.0:
 		raw *= GUARD_DAMAGE
 	var dmg := Combat.mitigate(raw, defense_skill(), armor_value())
@@ -1180,8 +1188,8 @@ func _fight_tick(delta: float) -> void:
 			return
 		if dist > reach and _keep_distance(target, false, reach):
 			return
-	if dist > spell_range:
-		spell = ""
+	if dist > spell_range and not (Spells.kind_of(spell) in ["heal", "cure", "armor", "knock", "nova"]):
+		spell = ""  # (self spells and novas need no reach)
 	if spell == "" and dist > _weapon_range():
 		_chase(target)
 		return
@@ -1978,6 +1986,10 @@ func _tick_pending(delta: float) -> void:
 				m.stun(float(h["stun"]))
 			if m.is_alive() and float(h.get("disarm", 0.0)) > 0.0:
 				m.disarm(float(h["disarm"]))
+			if m.is_alive() and h.has("dot"):
+				m.dot(float(h["dot"][0]), float(h["dot"][1]), String(h["dot"][2]))
+			if m.is_alive() and h.has("slow"):
+				m.slow(float(h["slow"][0]), float(h["slow"][1]))
 			if not m.is_alive():
 				_on_kill(m)
 	if not _pending.is_empty():
@@ -1999,6 +2011,13 @@ func _spell_for(target: Monster) -> String:
 	var intel := float(stat("int"))
 	var extra := _foes_near(target.cell, 4.0).size() - 1
 	var book := spell_bonus()
+	var mp := mana() / maxf(0.1, 1.0 - float(book["mana"]))
+	var self_spell := _self_spell(magery, mp, target)  # a heal, the bubble, a wave
+	if self_spell != "":
+		return self_spell
+	var special := _best_area_or_dot(magery, intel, mp, target)  # a cloud, a nova, a wall
+	if special != "":
+		return special
 	# A spellbook makes spells cheaper (so more of them are affordable) and harder-hitting.
 	var id := Spells.choose(magery, intel, mana() / maxf(0.1, 1.0 - float(book["mana"])), target.hp, maxi(0, extra))
 	if id == "":
@@ -2024,6 +2043,13 @@ func _begin_cast(id: String, target: Monster) -> void:
 
 func _cast(id: String, target: Monster) -> void:
 	var s := Spells.spell(id)
+	if Spells.kind_of(id) != "damage":
+		stats["spells_cast"] = int(stats.get("spells_cast", 0)) + 1
+		skills.use("magery", Spells.cast_seconds(id, skills.value("arcane_lore")), _rng)
+		_cast_special(id, target)
+		FloatingText.spawn(_world, position, String(s["name"]), Color(String(s.get("color", "ffffff"))).lightened(0.3))
+		_stats_updated()
+		return
 	stats["spells_cast"] = int(stats.get("spells_cast", 0)) + 1
 	var magery := skills.value("magery")
 	skills.use("magery", Spells.cast_seconds(id, skills.value("arcane_lore")), _rng)
@@ -3512,3 +3538,182 @@ func unload_mule() -> void:
 		bag.add(id, int(mule_bag.items[id]))
 	mule_bag.items.clear()
 	quiet_bag -= 1
+
+
+# --- The sheet's spells: self spells, clouds, novas, walls ----------------------------------------
+
+var _armor_until := -1.0
+var _armor_dr := 0.0
+var _knock_cd := 0.0
+var _zones: Array = []  # flame walls: {cells: [Vector2i], until, dps, burn, tick}
+
+
+func _knows(id: String, magery: float, mp: float) -> bool:
+	return Spells.is_unlocked(id, magery) and Spells.mana_cost(id, magery) <= mp
+
+
+## A heal (badly hurt), Mage Armour (fight starting, none up, armour light enough) or Knock Back
+## (a foe at arm's length, once every 8 seconds), or "".
+func _self_spell(magery: float, mp: float, _target: Monster) -> String:
+	if health_fraction() < 0.45:
+		var missing := max_hp - hp
+		for id in ["greater_heal", "heal"]:
+			if _knows(id, magery, mp):
+				var h: Array = Spells.at_magery(id, "heal", magery)
+				if id == "heal" or missing >= float(h[0]):
+					return id
+	if is_caster() and clock >= _armor_until and _knows("mage_armour", magery, mp) and armor_allows_mage_armour(magery):
+		return "mage_armour"
+	if is_caster() and _knock_cd <= 0.0 and _knows("knock_back", magery, mp) and not _foes_near(cell, 1.5).is_empty():
+		return "knock_back"
+	return ""
+
+
+## Mage Armour works over cloth (and light armour too at 100% Magery).
+func armor_allows_mage_armour(magery: float) -> bool:
+	var a := String(equipment.get("armor", ""))
+	if a == "":
+		return true
+	var base := String(Gear.parse(a).get("base", ""))
+	return base == "cloth_armor" or (magery >= 100.0 and base == "leather_armor")
+
+
+## The clouds, novas and walls: worth casting when they'd do more than the best plain blow.
+func _best_area_or_dot(magery: float, intel: float, mp: float, target: Monster) -> String:
+	var plain := Spells.choose(magery, intel, mp, target.hp, maxi(0, _foes_near(target.cell, 4.0).size() - 1))
+	var best := plain
+	var best_v := Spells.expected_damage(plain, magery, intel, 1) if plain != "" else 0.0
+	for s: Dictionary in Spells.defs():
+		var id := String(s["id"])
+		var kind := Spells.kind_of(id)
+		if not (kind in ["hex", "dot", "nova", "wall"]) or not _knows(id, magery, mp):
+			continue
+		if kind in ["hex", "dot"] and target._dot_left > 0.0:
+			continue  # (already burning or poisoned)
+		var around := _foes_near(cell, float(Spells.at_magery(id, "radius", magery))).size() if kind == "nova" else 1
+		if kind == "nova" and around < 2:
+			continue  # a nova is for a crowd
+		if kind == "wall" and Monster._chebyshev(target.cell, cell) < 2:
+			continue  # no room to raise a wall between
+		var v := Spells.expected_damage(id, magery, intel, around)
+		if v > best_v * 1.15:
+			best_v = v
+			best = id
+	return best if best != plain else ""
+
+
+## Casts one of the sheet's spells (not the plain blows, which _cast handles).
+func _cast_special(id: String, target: Monster) -> void:
+	var s := Spells.spell(id)
+	var magery := skills.value("magery")
+	var intel := float(stat("int"))
+	var color := Color(String(s.get("color", "ffffff")))
+	var boost := 1.0 + float(spell_bonus()["dmg"])
+	match Spells.kind_of(id):
+		"heal":
+			var h: Array = Spells.at_magery(id, "heal", magery)
+			var amount := _rng.randf_range(float(h[0]), float(h[1]))
+			var before := hp
+			hp = minf(max_hp, hp + amount)
+			SpellFx.spawn(_world, "heal", position, [], color)
+			FloatingText.spawn(_world, position, "+%d" % roundi(hp - before), Color("7ee07a"))
+		"cure":
+			SpellFx.spawn(_world, "heal", position, [], color)
+		"armor":
+			_armor_dr = float(Spells.at_magery(id, "dr", magery))
+			var secs := float(Spells.at_magery(id, "seconds", magery))
+			_armor_until = clock + secs
+			SpellFx.spawn(self, "bubble", Vector2.ZERO, [secs], color)
+		"knock":
+			_knock_cd = 8.0
+			var push := roundi(float(Spells.at_magery(id, "push", magery)))
+			for m in _foes_near(cell, float(s.get("radius", 3.0))):
+				var dir := Vector2(m.cell - cell)
+				if dir == Vector2.ZERO:
+					dir = Vector2(1, 0)
+				var to := m.cell
+				for i in range(push, 0, -1):
+					var c := m.cell + Vector2i((dir.normalized() * i).round())
+					if _world.is_walkable(c):
+						to = c
+						break
+				m.pushed_to(to)
+			SpellFx.spawn(_world, "wave", position, [float(s.get("radius", 3.0))], color)
+		"hex", "dot":
+			if target == null or not is_instance_valid(target):
+				return
+			var secs := float(s.get("seconds", 5.0))
+			var dps := 0.0
+			if Spells.kind_of(id) == "hex":
+				dps = Spells.average_damage(id, magery, intel) * boost / secs
+			else:
+				dps = float(Spells.at_magery(id, "dps", magery)) * boost * (1.0 + float(Spells.data()["damage_per_int"]) * intel)
+			var dot_kind := "hex" if Spells.kind_of(id) == "hex" else "poison"
+			_pending.append({"t": 0.35, "hits": [{"m": target, "dmg": 0, "dot": [dps, secs, dot_kind], "disarm": float(s.get("weaken", 0.0))}]})
+			SpellFx.spawn(_world, "cloud", target.position, [secs], color)
+		"nova":
+			var r := float(Spells.at_magery(id, "radius", magery))
+			var dr: Array = Spells.damage_range(id, magery, intel)
+			var hits: Array = []
+			for m in _foes_near(cell, r):
+				hits.append({"m": m, "dmg": roundi(_rng.randf_range(float(dr[0]), float(dr[1])) * boost), "slow": [float(s.get("slow", 0.4)), float(s.get("slow_seconds", 2.0))]})
+			_pending.append({"t": 0.25, "hits": hits})
+			SpellFx.spawn(_world, "nova", position, [r], color)
+		"wall":
+			if target == null or not is_instance_valid(target):
+				return
+			# Three tiles across, a tile in front of the foe (on the caster's side), square to the line between.
+			var dir := Vector2(cell - target.cell).normalized()
+			var front := target.cell + Vector2i(dir.round())
+			var side := Vector2i(Vector2(-dir.y, dir.x).round())
+			var cells: Array[Vector2i] = [front - side, front, front + side, target.cell]
+			var secs := float(s.get("seconds", 8.0))
+			_zones.append({"cells": cells, "until": clock + secs, "dps": float(Spells.at_magery(id, "dps", magery)) * boost, "burn": float(s.get("burn_after", 3.0)), "tick": 0.0})
+			var spots: Array = []
+			for c in cells.slice(0, 3):
+				spots.append(_world.map_to_local(c))
+			spots.append(secs)
+			SpellFx.spawn(_world, "wall", position, spots, color)
+
+
+## Flame walls burn what stands in them (and a little after); Knock Back's wait runs down.
+func _tick_zones(delta: float) -> void:
+	if _knock_cd > 0.0:
+		_knock_cd -= delta
+	var i := 0
+	while i < _zones.size():
+		var z: Dictionary = _zones[i]
+		if clock >= float(z["until"]):
+			_zones.remove_at(i)
+			continue
+		z["tick"] = float(z["tick"]) - delta
+		if float(z["tick"]) <= 0.0:
+			z["tick"] = 0.5
+			var cells: Array = z["cells"]
+			for m in _foes_near(cells[1], 2.5):
+				if cells.has(m.cell) and m.is_alive():
+					m.take_hit(self, maxi(1, roundi(float(z["dps"]) * 0.5)))
+					if m.is_alive():
+						m.dot(float(z["dps"]) * 0.5, float(z["burn"]), "fire")
+					else:
+						_on_kill(m)
+		i += 1
+
+
+func mage_armour_up() -> bool:
+	return clock < _armor_until and armor_allows_mage_armour(skills.value("magery"))
+
+
+## Heal or Greater Heal, if the hero can cast one now (a spellbook in hand, the Magery and mana), else "".
+func heal_spell_now() -> String:
+	if not has_spellbook() or is_ghost:
+		return ""
+	var magery := skills.value("magery")
+	var mp := mana() / maxf(0.1, 1.0 - float(spell_bonus()["mana"]))
+	var missing := max_hp - hp
+	for id in ["greater_heal", "heal"]:
+		if _knows(id, magery, mp):
+			var h: Array = Spells.at_magery(id, "heal", magery)
+			if id == "heal" or missing >= float(h[0]):
+				return id
+	return ""

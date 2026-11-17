@@ -127,6 +127,8 @@ func _initialize() -> void:
 	_run("mining career: off to mines and caves to dig; mines have no walls", _test_mining_career)
 	_run("boss beaten: out of the dungeon, and not back for 24 hours", _test_boss_down_leave)
 	_run("item lines in rarity colours, the mine smelter, and the pack mule", _test_items_smelter_mule)
+	_run("the ore ladder: 13 metals, everyday copper and iron, tinted icons", _test_ore_ladder)
+	_run("the sheet's spells: heals, armour, knock back, clouds, nova, flame wall", _test_sheet_spells)
 
 	print("")
 	if _failures == 0:
@@ -901,9 +903,11 @@ func _test_gathering_rolls() -> void:
 		if r["rare"]:
 			rare += 1
 	_check(rare == 0, "an unskilled miner found %d rare ores" % rare)
-	var copper := float(counts.get("copper_ore", 0)) / 20000.0
-	_check(copper > 0.55 and copper < 0.65, "copper share %.2f, expected ~0.6" % copper)
-	_check(counts.has("iron_ore"), "iron never found")
+	_check(counts.keys() == ["dull_copper_ore"], "an unskilled miner digs dull copper only: %s" % [counts.keys()])
+	var mid := {}
+	for i in 5000:
+		mid[Gathering.roll("mining", 12.0, 1, 1.0, rng)["id"]] = true
+	_check(mid.has("copper_ore") and mid.has("iron_ore") and not mid.has("silver_ore"), "copper and iron open at 5% and 10%: %s" % [mid.keys()])
 	# Every mineable spot has the same odds: danger doesn't change mining finds...
 	_check(is_equal_approx(Gathering.rare_chance("mining", 60, 1, 1.0), Gathering.rare_chance("mining", 60, 5, 1.0)), "mining odds depend on the biome")
 	# ...but rare woods are likelier in dangerous places.
@@ -3307,7 +3311,7 @@ func _test_magic() -> void:
 	# Never overkill: the strongest spell that won't waste damage.
 	_check(Spells.choose(0.0, 30.0, 50.0, 100.0) == "fireball", "a novice only has fireball")
 	var big := Spells.choose(70.0, 30.0, 60.0, 500.0)
-	_check(big == "flamestroke" or big == "chain_lightning", "a master throws the heaviest spell at a big foe: %s" % big)
+	_check(big in ["lightning_bolt", "flamestroke", "chain_lightning"], "a master throws a heavy spell at a big foe: %s" % big)
 	_check(Spells.choose(70.0, 30.0, 60.0, 6.0) == "", "no spell for a foe a weapon finishes")
 	var mid := Spells.choose(70.0, 30.0, 60.0, 20.0)
 	_check(mid != "" and Spells.average_damage(mid, 70.0, 30.0) <= 20.0, "the spell chosen for a 20-hp foe doesn't overkill: %s" % mid)
@@ -4702,8 +4706,8 @@ func _test_boss_down_leave() -> void:
 func _test_items_smelter_mule() -> void:
 	# Rarity colours: resources by the skill they need (60%+ yellow, 80%+ purple), gear by tier.
 	_check(ItemColors.of("copper_ore") == ItemColors.PLAIN and ItemColors.of("silver_ore") == ItemColors.PLAIN, "everyday ore in plain text")
-	_check(ItemColors.of("ironbark_logs") == ItemColors.RESOURCE_YELLOW and ItemColors.of("mithril_ore") == ItemColors.RESOURCE_YELLOW, "60%+ resources in yellow")
-	_check(ItemColors.of("starsteel_ore") == ItemColors.RESOURCE_PURPLE and ItemColors.of("heartwood_logs") == ItemColors.RESOURCE_PURPLE, "80%+ resources in purple")
+	_check(ItemColors.of("ironbark_logs") == ItemColors.RESOURCE_YELLOW and ItemColors.of("shadow_ore") == ItemColors.RESOURCE_YELLOW and ItemColors.of("mithril_ore") == ItemColors.PLAIN, "60%+ resources in yellow")
+	_check(ItemColors.of("adamantium_ore") == ItemColors.RESOURCE_PURPLE and ItemColors.of("heartwood_logs") == ItemColors.RESOURCE_PURPLE, "80%+ resources in purple")
 	_check(ItemColors.of("gold") == ItemColors.GOLD, "gold in gold")
 	_check(Hero._item_line("shop", "logs", -3) == "Sold 3 Logs" and Hero._item_line("shop", "torch:logs", 1).begins_with("Bought ") \
 		and Hero._item_line("bank", "iron_ore", -12) == "Banked 12 Iron Ore" and Hero._item_line("", "copper_ore", 4) == "+4 Copper Ore", "item lines say what happened")
@@ -4750,4 +4754,97 @@ func _test_items_smelter_mule() -> void:
 	_check(hero.bag.items.get("copper_ingot", 0) == 10 and hero.mule_bag.items.is_empty(), "unloaded in town to be sold or banked")
 	var d := SaveGame._capture_hero(hero)
 	_check(not (d.get("mule", {}) as Dictionary).is_empty(), "the mule is saved")
+	world.free()
+
+
+func _test_ore_ladder() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var seen := {}
+	var rare_flags := {}
+	for i in 20000:
+		var r := Gathering.roll("mining", 100.0, 2, 1.0, rng)
+		seen[r["id"]] = int(seen.get(r["id"], 0)) + 1
+		rare_flags[r["id"]] = r["rare"]
+	for id in ["dull_copper_ore", "copper_ore", "iron_ore", "silver_ore", "gold_ore", "valorite_ore", "verite_ore", "mithril_ore", "shadow_ore", "platinum_ore", "adamantium_ore"]:
+		_check(seen.has(id), "a master miner finds %s (%s)" % [id, seen])
+	_check(not bool(rare_flags.get("copper_ore", true)) and not bool(rare_flags.get("iron_ore", true)) and bool(rare_flags.get("silver_ore", false)), "copper and iron are everyday finds, silver up are rare")
+	var low := {}
+	for i in 2000:
+		low[Gathering.roll("mining", 3.0, 2, 1.0, rng)["id"]] = true
+	_check(low.keys() == ["dull_copper_ore"], "a beginner finds only dull copper: %s" % [low.keys()])
+	for id in ["dull_copper_ingot", "valorite_ingot", "snow_ingot"]:
+		_check(Crafting.ingot_of(String(Inventory.item_def(id)["metal"])) == id, "%s smelts from its ore" % id)
+	_check(Inventory.item_name("lava_ore") == "Lava Ore" and Inventory.item_name("starsteel_ore") == "Starsteel Ore", "new ores named; old ones still known")
+	_check(ItemColors.of("shadow_ore") == ItemColors.RESOURCE_YELLOW and ItemColors.of("snow_ore") == ItemColors.RESOURCE_PURPLE, "rarity colours follow the ladder")
+	var t := ItemIcons.icon("valorite_ore")
+	_check(t != null and ItemIcons.icon("valorite_ingot") != null and ItemIcons.icon("longsword:valorite_ore") != null, "ores, ingots and gear of new metals have pictures (tinted)")
+	var px := t.get_image().get_pixel(t.get_width() / 2, t.get_height() / 2) if t != null else Color.BLACK
+	_check(px.b > px.r, "valorite is blue (%s)" % px)
+	_check(Gathering.units_per_find("mining", rng) >= 2 and Gathering.units_per_find("mining", rng) <= 5, "2 to 5 ore per find")
+
+
+func _test_sheet_spells() -> void:
+	var cw := _combat_world(2525, Vector2i(150, 150), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	hero.archetype = "mage"
+	hero.equipment["offhand"] = "spellbook:apprentice_primer"
+	hero.equipment["armor"] = "cloth_armor:cloth"
+	hero.skills.values["magery"] = 100.0
+	_check(Spells.defs().size() >= 14, "the sheet's spells are in (%d)" % Spells.defs().size())
+	_check(Spells.spell("flamestroke")["name"] == "Flamestrike" and int(Spells.spell("chain_lightning")["mana"]) == 44, "names and mana from the sheet")
+	var h100: Array = Spells.at_magery("greater_heal", "heal", 100.0)
+	_check(is_equal_approx(float(h100[0]), 40.0) and is_equal_approx(float(h100[1]), 70.0), "values reach the sheet's 100% figures")
+	var mk := func(at: Vector2i, id: int) -> Monster:
+		var m := Monster.new()
+		world.add_child(m)
+		m.setup(world, "brigand", hero.nearest_walkable(at, 3), hero, id)
+		m.spawn_id = Vector3i(9000 + id, 1, 1)
+		spawner._alive[m.spawn_id] = m
+		m.hp = 500.0
+		m.max_hp = 500.0
+		return m
+	var a: Monster = mk.call(hero.cell + Vector2i(1, 0), 1)
+	var b: Monster = mk.call(hero.cell + Vector2i(-1, 1), 2)
+	# Heal.
+	hero.hp = hero.max_hp * 0.3
+	var before := hero.hp
+	hero._cast("greater_heal", a)
+	_check(hero.hp > before + 30.0, "Greater Heal heals (%.0f -> %.0f)" % [before, hero.hp])
+	# Mage Armour: half or more of each blow turned aside.
+	hero._cast("mage_armour", a)
+	_check(hero.mage_armour_up() and hero._armor_dr >= 0.79, "Mage Armour is up (80% at 100%)")
+	hero.equipment["armor"] = "steel_armor:iron_ore"
+	_check(not hero.mage_armour_up(), "not over plate")
+	hero.equipment["armor"] = "cloth_armor:cloth"
+	# Knock back: foes beside the caster are thrown back.
+	hero._cast("knock_back", a)
+	_check(Monster._chebyshev(a.cell, hero.cell) >= 4, "Knock Back throws a foe back (now %d tiles)" % Monster._chebyshev(a.cell, hero.cell))
+	# Poison and Hex: damage over time (and Hex weakens).
+	hero._cast("poison", a)
+	hero._cast("hex", b)
+	for i in 6:
+		hero._tick_pending(0.1)
+	_check(a._dot_left > 0.0 and b._dot_left > 0.0 and b.is_disarmed(), "Poison and Hex take hold; Hex weakens")
+	# Frost Nova: every foe around, slowed.
+	var c: Monster = mk.call(hero.cell + Vector2i(2, 2), 3)
+	var d: Monster = mk.call(hero.cell + Vector2i(-2, -1), 4)
+	var hp_c := c.hp
+	hero._cast("frost_nova", c)
+	for i in 6:
+		hero._tick_pending(0.1)
+	_check(c.hp < hp_c and d.hp < d.max_hp and c.is_slowed(), "Frost Nova hits every foe around and slows them")
+	# Flame Wall: burns what stands in it.
+	var e: Monster = mk.call(hero.cell + Vector2i(4, 0), 5)
+	var hp_e := e.hp
+	hero._cast("flame_wall", e)
+	for i in 20:
+		hero._tick_zones(0.1)
+	_check(e.hp < hp_e, "Flame Wall burns the foe in it")
+	# In a fight: a hurt caster heals itself first.
+	hero.hp = hero.max_hp * 0.3
+	hero._mana = hero.max_mana()
+	_check(Spells.kind_of(hero._spell_for(e)) == "heal", "a badly hurt caster heals itself first")
 	world.free()

@@ -23,17 +23,30 @@
 		"danger_rare_bonus": 0.0,
 		"_find_chance": "Chance that a swing finds any ore at all: at_zero + per_point x skill (capped at max). Each 0.01 of skill adds per_point / 100. Failed swings still train the skill but don't use up the rock.",
 		"find_chance": { "at_zero": 0.02, "per_point": 0.0093, "max": 0.95 },
-		"units": [4, 8],
+		"units": [6, 12],
+		"_ladder": "The ore ladder (design sheet): each ore opens at its skill; a swing's ore is rolled from the best opened down, each at its chance (+0.1% of itself per point above its requirement); Dull Copper if none. Copper and Iron are everyday (common: no Rare find).",
+		"skill_bonus_per_point": 0.001,
+		"units_per_find": [2, 5],
 		"base": [
-			{ "id": "copper_ore", "name": "Copper Ore", "difficulty": 0, "weight": 2, "value": 3, "share": 0.6 },
-			{ "id": "iron_ore", "name": "Iron Ore", "difficulty": 15, "weight": 2, "value": 5, "share": 0.4 }
+			{ "id": "dull_copper_ore", "name": "Dull Copper Ore", "difficulty": 0, "weight": 2, "value": 2, "share": 1.0 }
 		],
 		"rare": [
-			{ "id": "silver_ore", "name": "Silver Ore", "required": 30, "chance": 0.05, "weight": 2, "value": 18 },
-			{ "id": "gold_ore", "name": "Gold Ore", "required": 50, "chance": 0.03, "weight": 3, "value": 40 },
-			{ "id": "mithril_ore", "name": "Mithril Ore", "required": 70, "chance": 0.015, "weight": 2, "value": 90 },
-			{ "id": "starsteel_ore", "name": "Starsteel Ore", "required": 90, "chance": 0.005, "weight": 2, "value": 220 },
-			{ "id": "voidstone", "name": "Voidstone", "required": 100, "chance": 0.001, "weight": 1, "value": 800 }
+			{ "id": "copper_ore", "name": "Copper Ore", "required": 5, "chance": 0.8, "weight": 2, "value": 3, "common": true },
+			{ "id": "iron_ore", "name": "Iron Ore", "required": 10, "chance": 0.6, "weight": 2, "value": 5, "common": true },
+			{ "id": "silver_ore", "name": "Silver Ore", "required": 20, "chance": 0.1, "weight": 2, "value": 14 },
+			{ "id": "gold_ore", "name": "Gold Ore", "required": 30, "chance": 0.08, "weight": 3, "value": 22 },
+			{ "id": "valorite_ore", "name": "Valorite Ore", "required": 40, "chance": 0.08, "weight": 2, "value": 30 },
+			{ "id": "verite_ore", "name": "Verite Ore", "required": 50, "chance": 0.04, "weight": 2, "value": 45 },
+			{ "id": "mithril_ore", "name": "Mithril Ore", "required": 55, "chance": 0.025, "weight": 2, "value": 70 },
+			{ "id": "shadow_ore", "name": "Shadow Ore", "required": 60, "chance": 0.015, "weight": 2, "value": 100 },
+			{ "id": "platinum_ore", "name": "Platinum Ore", "required": 70, "chance": 0.01, "weight": 2, "value": 150 },
+			{ "id": "adamantium_ore", "name": "Adamantium Ore", "required": 80, "chance": 0.005, "weight": 2, "value": 260 },
+			{ "id": "lava_ore", "name": "Lava Ore", "required": 90, "chance": 0.0003, "weight": 2, "value": 900 },
+			{ "id": "snow_ore", "name": "Snow Ore", "required": 100, "chance": 0.0001, "weight": 2, "value": 1500 }
+		],
+		"legacy": [
+			{ "id": "starsteel_ore", "name": "Starsteel Ore", "weight": 2, "value": 220 },
+			{ "id": "voidstone", "name": "Voidstone", "weight": 1, "value": 800 }
 		]
 	},
 	"fishing": {

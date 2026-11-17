@@ -17,7 +17,7 @@ static func item_def(id: String) -> Dictionary:
 		var d := Gathering.data()
 		for kind in ["mining", "lumberjacking", "fishing"]:
 			var k: Dictionary = d.get(kind, {})
-			for list in [k.get("base", []), k.get("rare", [])]:
+			for list in [k.get("base", []), k.get("rare", []), k.get("legacy", [])]:
 				for it: Dictionary in list:
 					_defs[it["id"]] = it
 		for it: Dictionary in GameData.load_json("res://data/items.json").get("items", []):

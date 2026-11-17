@@ -97,6 +97,12 @@ func _must_do(current: Dictionary) -> Dictionary:
 	# down to rest), so the hero never goes back out, or back for the corpse, half dead and has to run
 	# again. (Bandaging or resting a few tiles from a foe only ends in another flight.)
 	if hero.health_fraction() < PATCH_UP_BELOW and _safe_to_rest():
+		var heal_spell := hero.heal_spell_now()
+		if heal_spell != "":
+			var hp_plan := _plan(Act.HEAL, hero.cell, hero.cell, 1.0, "Casting %s" % String(Spells.spell(heal_spell)["name"]),
+				_why(["retreat_health"], ["%d%% health" % roundi(hero.health_fraction() * 100.0)]), Spells.cast_seconds(heal_spell, hero.skills.value("arcane_lore")), "cast")
+			hp_plan["spell"] = heal_spell
+			return hp_plan
 		if hero.bag.has("bandage"):
 			return _plan(Act.HEAL, hero.cell, hero.cell, 1.0, "Bandaging",
 				_why(["retreat_health"], ["%d%% health" % roundi(hero.health_fraction() * 100.0)]),

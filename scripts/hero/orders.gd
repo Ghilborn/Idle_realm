@@ -215,8 +215,12 @@ static func fit_of(hero: Hero, c: Dictionary) -> float:
 		"dungeons":
 			if act in [Brain.Act.ENTER, Brain.Act.DESCEND, Brain.Act.CHALLENGE, Brain.Act.BOSS_WAIT, Brain.Act.CHEST]:
 				return 1.0
-			if hero.in_dungeon() and act in [Brain.Act.FIGHT, Brain.Act.EXPLORE]:
+			if hero.in_dungeon() and act == Brain.Act.EXPLORE:
+				return 1.0 if bool(c.get("delve", false)) else 0.8  # searching for the way down
+			if hero.in_dungeon() and act == Brain.Act.FIGHT:
 				return 0.8  # clearing the way down
+			if act == Brain.Act.LEAVE and bool(c.get("done", false)):
+				return 1.0  # cleared to the bottom: on to the next one
 			if act == Brain.Act.FIGHT and foe != null and not hero.in_dungeon():
 				# Fighting through to the entrance: whatever guards it, or stands in the way.
 				if _near_known_entrance(hero, foe.cell, 14.0):
@@ -268,8 +272,12 @@ static func _keeps_place(hero: Hero, c: Dictionary) -> bool:
 			c["score"] = float(c["score"]) + ORDER_BONUS * 1.5  # time to sell and bank, then back to it
 			return true
 		return false
-	if act in [Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.QUEST_WORK, Brain.Act.LEAVE]:
+	if act in [Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.QUEST_WORK]:
 		return true
+	if act == Brain.Act.LEAVE:
+		# Out of a dungeon: for other orders, whenever it's time; under the dungeon order only for a
+		# filling bag or a bad hurt (no "time to go" just after coming down a level).
+		return hero.orders.combat != "dungeons" or hero.bag.fill_fraction() >= TOWN_RUN_FILL or hero.health_fraction() < 0.5
 	if act == Brain.Act.REST and hero.health_fraction() < 0.6:
 		return true
 	if act == Brain.Act.FIGHT:

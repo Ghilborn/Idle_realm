@@ -123,6 +123,7 @@ func _initialize() -> void:
 	_run("new characters start with no orders and choose for themselves", _test_fresh_orders)
 	_run("an order comes first: off to a known dungeon, however far, past whatever is in the way", _test_order_priority)
 	_run("weapon and off hand change at most once every five minutes", _test_hand_swap_cooldown)
+	_run("dungeon orders: a new level is searched for the way down, not left straight away", _test_dungeon_order_delve)
 
 	print("")
 	if _failures == 0:
@@ -4544,4 +4545,48 @@ func _test_hand_swap_cooldown() -> void:
 	_check(String(hero.equipment["offhand"]) == before, "no change of off hand within five minutes (was %s, now %s)" % [before, hero.equipment["offhand"]])
 	hero.clock += Hero.HAND_SWAP_COOLDOWN
 	_check(hero.can_swap_hands(), "five minutes on, the hero may change again")
+	world.free()
+
+
+func _test_dungeon_order_delve() -> void:
+	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var target := {}
+	for p: Dictionary in _dungeon_pois(g).values():
+		if int(p["dungeon"]["levels"]) >= 3:
+			target = p
+			break
+	if target.is_empty():
+		for p: Dictionary in _dungeon_pois(g).values():
+			if int(p["dungeon"]["levels"]) >= 2:
+				target = p
+				break
+	_check(not target.is_empty(), "a multi-level dungeon to test")
+	if target.is_empty():
+		return
+	var d: Dictionary = target["dungeon"]
+	var cw := _combat_world(1618, d["entrance"] + Vector2i(0, 6), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.discover_poi(target)
+	hero.set_orders({"combat": "dungeons"})
+	var lvl2 := world.generator.dungeons.level(target["id"], 2)
+	# Just come down to level 2: only the top of the stairs is known.
+	hero.teleport(lvl2["up"])
+	hero.hp = hero.max_hp
+	var leaves := 0
+	var searches := 0
+	for i in 12:
+		var cands := hero.brain.candidates()
+		var top := int(cands[0]["act"])
+		if top == Brain.Act.LEAVE:
+			leaves += 1
+		if top == Brain.Act.EXPLORE and bool(cands[0].get("delve", false)):
+			searches += 1
+	_check(leaves == 0, "no 'time to go' straight after coming down (%d of 12)" % leaves)
+	_check(searches > 0, "the hero searches the new level for the way down")
+	# A filling bag still takes them out.
+	for i in 600:
+		hero.bag.add("copper_ore")
+	var top2 := int(hero.brain.candidates()[0]["act"])
+	_check(top2 in [Brain.Act.LEAVE, Brain.Act.BANK, Brain.Act.TRADE], "a full bag takes them out to sell (top: %s)" % Brain.ACT_NAMES[top2])
 	world.free()

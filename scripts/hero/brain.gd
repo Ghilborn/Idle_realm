@@ -409,6 +409,27 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 			var score := 0.16 * pow(p.bias("dungeon"), _k()) * (1.0 + p.k("biome_danger_pref")) - _travel(_distance(below["up"]))
 			out.append(_plan(Act.DESCEND, below["up"], below["up"], score, "Deeper",
 				_why(["bias.dungeon", "biome_danger_pref", "risk_tolerance"], ["level %d" % nxt]), 0.0, ""))
+	# Ordered to clear dungeons: search the level room by room for the way down (and the boss),
+	# rather than waiting on the urge to explore.
+	if ordered:
+		var boss_seen: bool = lay["boss_room"] == Rect2i() or exploration.is_explored((lay["boss_room"] as Rect2i).get_center())
+		var down_seen: bool = not lay.has("down") or exploration.is_explored(lay["down"])
+		if not (boss_seen and down_seen):
+			var room_best := Vector2i(-99999, -99999)
+			var room_d := INF
+			for room: Rect2i in lay["rooms"]:
+				var rc := room.get_center()
+				if exploration.is_explored(rc) or hero.memory.is_blacklisted(rc, hero.clock):
+					continue
+				var dd := Vector2(rc - hero.cell).length()
+				if dd < room_d:
+					room_d = dd
+					room_best = rc
+			if room_best != Vector2i(-99999, -99999):
+				var spot := hero.nearest_walkable(room_best, 3)
+				var delve := _plan(Act.EXPLORE, spot, spot, 0.3, "Searching the level", _why(["bias.dungeon"], ["the way down" if not down_seen else "the boss"]), 0.0, "")
+				delve["delve"] = true
+				out.append(delve)
 	# Leave: bag filling, hurt with no bandages, been down a long time, or nothing left.
 	var done := explored >= 0.95 and not (lay.has("down") and exploration.is_explored(lay["down"]))
 	var urge := 0.04 + hero.bag.fill_fraction() * 0.5 + clampf(hero.dungeon_time() / 1800.0, 0.0, 1.0) * 0.3
@@ -417,8 +438,10 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 	if done:
 		urge += 0.3
 	var exit := _dungeon_exit()
-	out.append(_plan(Act.LEAVE, exit, exit, urge - _travel(_distance(exit)) * 0.3, "Leaving",
-		_why(["bias.dungeon"], ["level explored" if done else "time to go"]), 0.0, ""))
+	var leave := _plan(Act.LEAVE, exit, exit, urge - _travel(_distance(exit)) * 0.3, "Leaving",
+		_why(["bias.dungeon"], ["level explored" if done else "time to go"]), 0.0, "")
+	leave["done"] = done and not lay.has("down")  # the bottom, searched through: nothing left here
+	out.append(leave)
 
 
 ## A one-time boss in sight: worth challenging if the hero thinks they can win (with

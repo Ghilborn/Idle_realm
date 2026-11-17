@@ -1,105 +1,106 @@
 ﻿0.0	data files load
-2.7	generator is deterministic
-2.8	different seeds give different worlds
+2.9	generator is deterministic
+3.1	different seeds give different worlds
 0.2	spawn area is clear
-8.0	terrain has variety and is mostly walkable
-1.9	pathfinder returns valid paths
-1.3	pathfinder rejects blocked targets
-8.2	chunks load and unload around a point
-30.5	biomes all appear and spawn is grassland
+7.8	terrain has variety and is mostly walkable
+1.8	pathfinder returns valid paths
+1.4	pathfinder rejects blocked targets
+8.1	chunks load and unload around a point
+29.9	biomes all appear and spawn is grassland
 0.2	danger comes from biomes; rare biomes are dangerous
-12.4	starting town has every building and reachable doors
-6.3	town NPCs wander and stay in town
+12.1	starting town has every building and reachable doors
+6.2	town NPCs wander and stay in town
 67.3	direction sliders steer exploring
-34.7	a blocked favourite direction is gone round, not stood in front of
+34.5	a blocked favourite direction is gone round, not stood in front of
 0.0	exploration remembers revealed cells
-25.6	hero explores and never steps on blocked tiles
-0.3	terrain and hero art build
+27.0	hero explores and never steps on blocked tiles
+0.2	terrain and hero art build
 0.0	movement picks the right facing
-2.4	personality rolls: 6 traits, no conflicts, all reachable
-66.8	activity sliders change what the hero does
-105.7	traits change behaviour (Curious vs Homebody)
-85.0	Lazy heroes never pick Rest
-81.5	Diligent heroes never pick Rest
-5.5	Impulsive heroes are less predictable than Methodical ones
-10.5	long trips are walked in hops
-9.1	hero remembers resource spots they have seen
-11.8	mountains: solid ridges in hills and peaks, mined at their faces; no rock piles
-18.7	mountains are huge distinct massifs, away from town, drawn as one surface
+2.2	personality rolls: 6 traits, no conflicts, all reachable
+63.8	activity sliders change what the hero does
+106.5	traits change behaviour (Curious vs Homebody)
+86.8	Lazy heroes never pick Rest
+80.5	Diligent heroes never pick Rest
+6.3	Impulsive heroes are less predictable than Methodical ones
+11.7	long trips are walked in hops
+9.2	hero remembers resource spots they have seen
+11.4	mountains: solid ridges in hills and peaks, mined at their faces; no rock piles
+17.3	mountains are huge distinct massifs, away from town, drawn as one surface
 0.5	gathering rolls: no rares unskilled, same ore odds everywhere
 0.0	skills rise by use, slow down, and never cap
 1.3	rocks and trees run out and regrow
-70.4	hero mines, fills the bag, banks it, and the log tells the story
+69.4	hero mines, fills the bag, banks it, and the log tells the story
 0.0	log lines suit the hero; story acts complete and reward
 0.0	combat math: hits, damage, risk; rare biomes deadlier
-12.4	monsters spawn by biome, never near town, and despawn
+12.3	monsters spawn by biome, never near town, and despawn
 6.9	hero fights a Brigand, wins, and loots it
-7.5	hero won't pick fights or biomes that would kill them
-7.0	hurt heroes flee, then bandage up
-18.7	death: ghost run to the healer, then the corpse run
-10.5	locations: every type appears, sizes vary, repeatable
-12.0	location layouts: walk-in, walls, graves, tents, villages
-6.8	locations: discovered, brought to life, garrisoned
-9.4	shrines bless and respawn; Gossips hear rumours
-13.3	dungeons: levels connect, walled, boss treasure, mineable mines
-20.4	hero travels into level 2 and back out through the stairs
+7.6	hero won't pick fights or biomes that would kill them
+6.6	hurt heroes flee, then bandage up
+18.0	death: ghost run to the healer, then the corpse run
+10.4	locations: every type appears, sizes vary, repeatable
+13.1	location layouts: walk-in, walls, graves, tents, villages
+7.3	locations: discovered, brought to life, garrisoned
+9.3	shrines bless and respawn; Gossips hear rumours
+13.4	dungeons: levels connect, walled, boss treasure, mineable mines
+20.6	hero travels into level 2 and back out through the stairs
 11.0	dungeon monsters by room and depth; chests and lockpicking
 7.5	bosses: wait for the player, retreat after 12h, back once a day
 6.5	gear materials, shop categories and personality prices
-6.7	equipment changes stats and looks; crafting works
-11.6	a town run sells, restocks and banks
-44.3	house deeds: plots, building, upgrading, storage carries over
+6.8	equipment changes stats and looks; crafting works
+11.4	a town run sells, restocks and banks
+43.6	house deeds: plots, building, upgrading, storage carries over
 10.6	home: storage, faster rest, respawn; deeds bought and crafted
-12.6	saving: everything survives a save and load
+12.7	saving: everything survives a save and load
 38.0	offline progress: half speed, normal skill pace, safe, summarised
-24.4	time away is played out for real: no phantom town runs, the hero really travels
+24.5	time away is played out for real: no phantom town runs, the hero really travels
 14.0	crafting as a job: quality, the market stall, gather or buy materials
-37.1	fishing, scribing, craft categories, lighter water
-9.8	unique and magic items: drops, names, fitting bonuses, effects, the player decides on uniques
-6.1	stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped
+36.8	fishing, scribing, craft categories, lighter water
+9.7	unique and magic items: drops, names, fitting bonuses, effects, the player decides on uniques
+6.0	stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped
 5.8	tools: no hatchet, no chopping; earn the gold and buy one
-1.7	classes: starting kits, 50%% skills, custom picks
+1.5	classes: starting kits, 50%% skills, custom picks
 4.7	roads link settlements and locations, repeatably
 5.5	ground kinds blend softly at their edges
-3.4	town life: furnished shops, walls and gates, wings, farms and animals
+3.3	town life: furnished shops, walls and gates, wings, farms and animals
 27.9	heroes leave and enter the walled town by its gates, without groping about
 22.8	work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on
-5.6	item popups float above the hero when items and gold change
-8.0	towns have organic outlines: lumpy, enclosing everything, with a fading edge
+5.9	item popups float above the hero when items and gold change
+8.1	towns have organic outlines: lumpy, enclosing everything, with a fading edge
 0.0	HUD elements can be dragged anywhere and stay on screen
-17.8	tapping the map describes the spot: biome, danger, distance
-8.9	quests: generated stories, rarities, rewards, hand-ins, villains, priority
+17.9	tapping the map describes the spot: biome, danger, distance
+9.1	quests: generated stories, rarities, rewards, hand-ins, villains, priority
 15.1	catching up on time away is sliced, and gives up when too slow
-5.4	every quest pays a magic item
-10.9	heroes prefer roads and trails to forest
-10.2	find quests: arrive, search for a while, find it, hand it in
+5.5	every quest pays a magic item
+11.1	heroes prefer roads and trails to forest
+10.3	find quests: arrive, search for a while, find it, hand it in
 0.0	every item has a picture
 0.3	every home town has a mountain within a few minutes walk
 5.7	life: needs, mood, wishes, friends, training, decorating
-10.6	taverns in every town, a 30-minute day with night, whims
+10.9	taverns in every town, a 30-minute day with night, whims
 6.2	quests come in many kinds and stories, never two alike at once
-26.0	friendships, training and drinks play out while away
+26.2	friendships, training and drinks play out while away
 6.1	magic: spells, mana, meditation, specials and daily teleports
 5.7	chasing monsters get somewhere instead of sliding back and forth
-6.3	wrestling, defensive holds, spellbooks and mages
-6.8	torches at night, trinkets that light the way
-5.3	shields and parrying: armour, damage turned, reactions, two hands
-6.1	Glow from a scroll; fighters keep their shields at night
+6.4	wrestling, defensive holds, spellbooks and mages
+6.6	torches at night, trinkets that light the way
+6.3	shields and parrying: armour, damage turned, reactions, two hands
+6.2	Glow from a scroll; fighters keep their shields at night
 6.9	mages cast from 4 tiles and back away from foes
 0.0	tall grass meadows blend into round patches; HUD pieces stay in view
 7.5	staves are for mace fighters; magic maces stun, splash and slow; casters slow in a fight
-3.8	Meadows and Deserts: where they lie, how they look, what lives there
+3.7	Meadows and Deserts: where they lie, how they look, what lives there
 7.2	a beginner dungeon near town; tougher monsters everywhere else
-6.5	bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance
-14.7	horses: bought at the Stables, ridden in the wilds, kept and groomed
+6.6	bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance
+14.8	horses: bought at the Stables, ridden in the wilds, kept and groomed
 6.1	walk-in houses, upper floors by the stairs, *resting*, finishing spells
-6.3	retreats keep clear of monsters; corpse runs clear the way first
+6.5	retreats keep clear of monsters; corpse runs clear the way first
 5.9	unique loadouts: the bank first for gear that suits the job
 6.5	item tiers: green, blue, yellow (and purple uniques), stats, names, odds
-6.4	orders: combat, scouting, career, budget, preferences
+6.3	orders: combat, scouting, career, budget, preferences
 7.0	Teleport is a ten-tile blink, once every five seconds
-7.1	archers and mages fight from range, not at arm's length
-13.5	waystones: one by town, the rest far apart; known ones shorten long trips
+6.4	archers and mages fight from range, not at arm's length
+13.4	waystones: one by town, the rest far apart; known ones shorten long trips
 4.8	new characters start with no orders and choose for themselves
-9.3	an order comes first: off to a known dungeon, however far, past whatever is in the way
+9.4	an order comes first: off to a known dungeon, however far, past whatever is in the way
 6.1	weapon and off hand change at most once every five minutes
+15.1	dungeon orders: a new level is searched for the way down, not left straight away

@@ -19,6 +19,8 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	cell = at
 	position = world.map_to_local(at)
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
+	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty():
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_process(kind in ["campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern", "torch", "wall_torch", "brazier", "candles", "round_table"])
 	if Lighting.PROP_LIGHTS.has(kind):
 		var l: Array = Lighting.PROP_LIGHTS[kind]
@@ -54,7 +56,53 @@ func _box(w: float, d: float, h: float, top: Color, left: Color, right: Color, l
 	draw_colored_polygon(PackedVector2Array([n + up, e + up, s + up, wv + up]), top)
 
 
+## Voxel prop sprites (tools/blender/render_props.py: props.png + props.json), by kind:
+## [texture, region, offset from the cell centre at 2x], or {} when there are none.
+static var _sprites: Dictionary = {}
+static var _sprites_loaded := false
+static var _stall_count := 0
+
+
+static func sprite_for(k: String) -> Array:
+	if not _sprites_loaded:
+		_sprites_loaded = true
+		for atlas: String in ["props", "props2", "stalls", "kit", "roofs_thatch", "roofs_red", "roofs_slate", "roofs_blue"]:  # stalls: market stall variants (stall_0..)
+			if not HeroSprites.has_layer(atlas):
+				continue
+			var m := HeroSprites._meta(atlas)
+			var texes: Array[ImageTexture] = []
+			for img: Image in m["images"]:
+				var copy := img.duplicate() as Image
+				copy.generate_mipmaps()
+				texes.append(ImageTexture.create_from_image(copy))
+			for name: String in m["anims"]:
+				var e: Array = (m["anims"][name] as Array)[0][0]
+				if int(e[3]) > 0:
+					_sprites[name] = [texes[int(e[0])], Rect2(e[1], e[2], e[3], e[4]), Vector2(e[5], e[6])]
+			HeroSprites._meta_cache.erase(atlas)
+		while _sprites.has("stall_%d" % _stall_count):
+			_stall_count += 1
+	return _sprites.get(k, [])
+
+
+## Draws the voxel sprite for this prop (walls and gates along y are the x ones mirrored).
+func _draw_sprite() -> bool:
+	var mirror := kind.ends_with("_y") and sprite_for(kind).is_empty()
+	var spr := sprite_for(kind.trim_suffix("_y") + "_x" if mirror else kind)
+	if kind == "stall" and _stall_count > 0:  # each stall in the market is a different one
+		spr = sprite_for("stall_%d" % (posmod(hash([cell.x, cell.y]), _stall_count)))
+	if spr.is_empty():
+		return false
+	var s := 1.0 / HeroSprites.TEX_SCALE
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-s if mirror else s, s))
+	draw_texture_rect_region(spr[0], Rect2(spr[2], (spr[1] as Rect2).size), spr[1])
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return true
+
+
 func _draw() -> void:
+	if _draw_sprite():
+		return
 	if _draw_built():
 		return
 	match kind:

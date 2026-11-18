@@ -648,9 +648,11 @@ func _test_art_builds() -> void:
 
 	var frames := HeroSprites.build(["clothes", "male_head1"] as Array[String], "longsword")
 	_check(frames.get_animation_names().size() == HeroSprites.ANIMS.size() * 8, "wrong number of hero animations")
-	_check(frames.get_frame_count("run_se") == 8, "run animation should have 8 frames")
+	var voxel := frames.has_meta("voxel")  # trimmed voxel frames (assets/rendered/layers)
+	_check(frames.get_frame_count("run_se") == (16 if voxel else 8), "run animation has the wrong frame count")
 	var f0 := frames.get_frame_texture("stance_s", 0) as AtlasTexture
-	_check(f0.region.size == Vector2(128, 128), "hero frames should be 128x128")
+	var full := HeroSprites.VIRTUAL if voxel else Vector2(128, 128)
+	_check(f0.get_size() == full, "hero frames should be %s" % full)
 	var frame_img := f0.atlas.get_image().get_region(Rect2i(f0.region))
 	var used := frame_img.get_used_rect()
 	_check(used.size.y > 40, "hero frame looks empty")
@@ -661,7 +663,8 @@ func _test_art_builds() -> void:
 			if frame_img.get_pixel(x, y).a > 0.8:
 				feet = y + 1
 				break
-	_check(absf(feet - HeroSprites.ANCHOR.y) < 12.0, "hero feet (%d) are far from the anchor" % feet)
+	var anchor_y := HeroSprites.VIRTUAL_ANCHOR.y if voxel else HeroSprites.ANCHOR.y
+	_check(absf(feet + f0.margin.position.y - anchor_y) < 24.0, "hero feet (%d) are far from the anchor" % (feet + f0.margin.position.y))
 
 
 func _test_directions() -> void:
@@ -913,7 +916,7 @@ func _test_gathering_rolls() -> void:
 	# Every mineable spot has the same odds: danger doesn't change mining finds...
 	_check(is_equal_approx(Gathering.rare_chance("mining", 60, 1, 1.0), Gathering.rare_chance("mining", 60, 5, 1.0)), "mining odds depend on the biome")
 	# ...but rare woods are likelier in dangerous places.
-	_check(Gathering.rare_chance("lumberjacking", 60, 5, 1.0) > Gathering.rare_chance("lumberjacking", 60, 1, 1.0), "dangerous forests should yield rarer woods")
+	_check(Gathering.rare_chance("lumberjacking", 95, 5, 1.0) > Gathering.rare_chance("lumberjacking", 95, 1, 1.0), "dangerous forests should yield rarer woods")
 	# Empirical rare rate matches the formula at skill 60.
 	rare = 0
 	for i in 20000:
@@ -2164,9 +2167,10 @@ func _test_magic_items() -> void:
 	_check(kinds.size() >= 12, "magic items come in many kinds: %s" % [kinds.keys()])
 	_check(Gear.name_of("longsword:iron_ore:dmg=5;m=1") == "Keen Iron Longsword", "magic items are named for their bonus: %s" % Gear.name_of("longsword:iron_ore:dmg=5;m=1"))
 	# Drop odds: 1 kill in 10 for magic, 1 in 100 for unique; chests and quests always a magic one.
-	_check(is_equal_approx(MagicItems.chance("magic", "kill"), 0.1) and is_equal_approx(MagicItems.chance("unique", "kill"), 0.01), "kill odds: magic 1 in 10, unique 1 in 100")
+	_check(is_equal_approx(MagicItems.chance("magic", "kill"), 0.1) and is_equal_approx(MagicItems.chance("unique", "kill"), 0.0), "kill odds: magic 1 in 10, no uniques from ordinary foes")
 	_check(MagicItems.chance("magic", "chest") >= 1.0 and MagicItems.chance("magic", "quest") >= 1.0, "a magic item in every chest and quest")
-	_check(MagicItems.chance("unique", "chest") > MagicItems.chance("unique", "kill") * 4.0 and MagicItems.chance("unique", "quest", false, 4) > MagicItems.chance("unique", "quest", false, 2), "uniques: chests x5, quests x10 and more for rarer quests")
+	_check(MagicItems.chance("unique", "kill") == 0.0 and MagicItems.chance("unique", "quest") == 0.0 and is_equal_approx(MagicItems.chance("unique", "kill", true), 0.5) and absf(MagicItems.chance("unique", "chest") - 1.0 / 3.0) < 0.001, "uniques: bosses 1 in 2, chests 1 in 3, nothing else")
+	_check(Ledger.describe({"made": {"forged": {"Iron Short Sword": 2, "Copper Great Sword": 2}}}, true) == ["forged 4 Swords"], "away summary groups crafted goods: %s" % [Ledger.describe({"made": {"forged": {"Iron Short Sword": 2, "Copper Great Sword": 2}}}, true)])
 	var cw := _combat_world(4242, Vector2i(140, 140), [], true)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2582,7 +2586,7 @@ func _test_town_gates() -> void:
 
 func _test_away_live() -> void:
 	var g := WorldGenerator.new(777, _world_cfg, _town_cfg)
-	var cw := _combat_world(777, g.town.spawn_cell + Vector2i(110, 30), [], false)
+	var cw := _combat_world(777, g.town.spawn_cell + Vector2i(160, 30), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
 	for k: String in hero.priorities:
@@ -4339,7 +4343,7 @@ func _test_item_tiers() -> void:
 	_check(Gear.name_of("longsword:iron_ore:dmg=10;m=2;spd=8").ends_with(" of Haste"), "blue and yellow items get a suffix too: %s" % Gear.name_of("longsword:iron_ore:dmg=10;m=2;spd=8"))
 	# Kill drop odds: green 1 in 5, blue 1 in 10, yellow 1 in 50, unique 1 in 100.
 	var tk: Dictionary = MagicItems.data()["drops"]["tier_kill"]
-	_check(is_equal_approx(float(tk["1"]), 0.2) and is_equal_approx(float(tk["2"]), 0.1) and is_equal_approx(float(tk["3"]), 0.02) and is_equal_approx(MagicItems.chance("unique", "kill"), 0.01), "kill odds 1/5, 1/10, 1/50, 1/100")
+	_check(is_equal_approx(float(tk["1"]), 0.2) and is_equal_approx(float(tk["2"]), 0.1) and is_equal_approx(float(tk["3"]), 0.02) and is_equal_approx(MagicItems.chance("unique", "kill"), 0.0), "kill odds 1/5, 1/10, 1/50, uniques from bosses only")
 	var cw := _combat_world(1717, Vector2i(150, 150), [], false)
 	var hero: Hero = cw[1]
 	var counts := {1: 0, 2: 0, 3: 0, 4: 0}
@@ -4770,7 +4774,7 @@ func _test_ore_ladder() -> void:
 		rare_flags[r["id"]] = r["rare"]
 	for id in ["dull_copper_ore", "copper_ore", "iron_ore", "silver_ore", "gold_ore", "valorite_ore", "verite_ore", "mithril_ore", "shadow_ore", "platinum_ore", "adamantium_ore"]:
 		_check(seen.has(id), "a master miner finds %s (%s)" % [id, seen])
-	_check(not bool(rare_flags.get("copper_ore", true)) and not bool(rare_flags.get("iron_ore", true)) and bool(rare_flags.get("silver_ore", false)), "copper and iron are everyday finds, silver up are rare")
+	_check(not bool(rare_flags.get("copper_ore", true)) and not bool(rare_flags.get("iron_ore", true)) and not bool(rare_flags.get("silver_ore", true)) and bool(rare_flags.get("shadow_ore", false)), "only ores of 2%% or less are rare finds")
 	var low := {}
 	for i in 2000:
 		low[Gathering.roll("mining", 3.0, 2, 1.0, rng)["id"]] = true

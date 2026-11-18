@@ -214,11 +214,12 @@ func _ready() -> void:
 
 	# --- System messages (lower-left of the world view) ---------------------
 	_messages = VBoxContainer.new()
-	_messages.anchor_left = 0.2
-	_messages.anchor_right = 0.74  # leaves room for the round minimap
+	_messages.anchor_left = 0.0
+	_messages.anchor_right = 1.0  # the full width of the play area
 	_messages.anchor_top = WORLD_VIEW_FRACTION
 	_messages.anchor_bottom = WORLD_VIEW_FRACTION
-	_messages.offset_left = 18
+	_messages.offset_left = 12
+	_messages.offset_right = -12
 	_messages.offset_bottom = -96  # above the status and task strips
 	_messages.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_messages.alignment = BoxContainer.ALIGNMENT_END
@@ -1352,20 +1353,17 @@ func hide_catch_up() -> void:
 ## Shows what happened while the game was closed. The first line is the time away.
 func show_away_summary(lines: Array[String]) -> void:
 	if _away_panel == null:
-		# A full-screen layer: a tap anywhere closes the summary (no button to find).
+		# A full-screen layer that stays until the player taps Close.
 		_away_panel = Control.new()
 		_away_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_away_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-		_away_panel.gui_input.connect(func(event: InputEvent) -> void:
-			if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
-				_away_panel.visible = false)
 		var dim := ColorRect.new()
 		dim.color = Color(0, 0, 0, 0.45)
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_away_panel.add_child(dim)
 		var card := PanelContainer.new()
-		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.anchor_left = 0.0
 		card.anchor_right = 1.0
 		card.anchor_top = 0.08
@@ -1390,10 +1388,7 @@ func show_away_summary(lines: Array[String]) -> void:
 		_away_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_away_lines.add_theme_constant_override("separation", 6)
 		col.add_child(_away_lines)
-		var hint := _label("Tap anywhere to continue", 16)
-		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hint.modulate = Color(1, 1, 1, 0.45)
-		col.add_child(hint)
+		col.add_child(_button("Close", func() -> void: _away_panel.visible = false, 20))
 		_away_panel.add_child(card)
 		get_child(0).add_child(_away_panel)
 	_clear(_away_lines)

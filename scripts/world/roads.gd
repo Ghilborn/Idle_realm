@@ -205,3 +205,11 @@ func cells_in(area: Rect2i) -> Array[Vector2i]:
 				if area.has_point(cell):
 					out.append(cell)
 	return out
+
+
+## How wide the way through `cell` is: 2 on a main road, 1 on a path, 0 off the roads.
+func width_at(cell: Vector2i) -> int:
+	if not is_road(cell):
+		return 0
+	var chunk := Vector2i(floori(float(cell.x) / CHUNK), floori(float(cell.y) / CHUNK))
+	return int((_cells.get(chunk, {}) as Dictionary).get(cell, 1))

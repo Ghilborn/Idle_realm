@@ -415,7 +415,7 @@ static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
 	if not rares.is_empty():
 		lines.append("Rare finds: " + Ledger.join(_times(rares)) + ".")
 	# Town work: smelting, crafting and what became of it, sales, purchases, repairs, banking.
-	for phrase in Ledger.describe(s.get("ledger", {})):
+	for phrase in Ledger.describe(s.get("ledger", {}), true):
 		lines.append(phrase.left(1).to_upper() + phrase.substr(1) + ".")
 	if int(s.get("kills", 0)) > 0:
 		var by: Dictionary = s.get("kills_by", {})

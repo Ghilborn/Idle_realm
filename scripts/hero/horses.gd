@@ -58,3 +58,12 @@ static func describe(horse: Dictionary) -> String:
 	if horse.is_empty():
 		return ""
 	return "%s, a %s %s" % [horse["name"], String(horse.get("coat_name", "")), String(breed(String(horse["breed"])).get("name", "horse"))]
+
+
+## The voxel sheet of a horse: its breed in its coat (tools/blender/voxel_animal_sheets.py "h_<breed>_<coat>").
+const COAT_KEYS := {"Bay": "bay", "Black": "black", "Chestnut": "chestnut", "Grey": "dapple", "Dun": "dun", "Palomino": "palomino", "White": "white"}
+
+
+static func sheet(horse: Dictionary) -> String:
+	var layer := "horse_%s_%s" % [String(horse.get("breed", "riding_horse")), String(COAT_KEYS.get(String(horse.get("coat_name", "Bay")), "bay"))]
+	return layer if HeroSprites.has_layer(layer) else "animal_mount"

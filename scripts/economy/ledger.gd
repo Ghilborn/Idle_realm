@@ -65,7 +65,15 @@ static func _counts(d: Dictionary) -> Array[String]:
 ## Plain-English phrases for everything in a ledger, in a sensible order, e.g.
 ## ["smelted 18 Copper Ingots (2 Copper Ore lost in the fire)",
 ##  "forged 10 Copper Daggers and sold them for 100 gold", "banked 12 Iron Ingots"].
-static func describe(ledger: Dictionary) -> Array[String]:
+## `brief`: group crafted and sold goods by kind ("forged 4 Swords"), for the time-away summary.
+static func describe(ledger: Dictionary, brief: bool = false) -> Array[String]:
+	if brief:
+		ledger = ledger.duplicate(true)
+		var made_b: Dictionary = ledger.get("made", {})
+		for verb: String in made_b:
+			made_b[verb] = _grouped(made_b[verb])
+		if ledger.has("sold"):
+			ledger["sold"] = _grouped(ledger["sold"])
 	var out: Array[String] = []
 	var sold: Dictionary = (ledger.get("sold", {}) as Dictionary).duplicate(true)
 	var smelted: Dictionary = ledger.get("smelted", {})
@@ -138,6 +146,27 @@ static func describe(ledger: Dictionary) -> Array[String]:
 			parts = parts.slice(0, 4)
 			parts.append("%d other kind%s of goods" % [rest, "" if rest == 1 else "s"])
 		out.append("banked " + join(parts))
+	return out
+
+
+## The general kind of an item name: "Iron Short Sword" -> "Sword", "Bolt of Cloth" -> "Bolt".
+static func kind_of(item: String) -> String:
+	var head := item.get_slice(" of ", 0) if item.contains(" of ") else item
+	var words := head.split(" ", false)
+	return words[words.size() - 1] if words.size() > 0 else item
+
+
+## A name-keyed tally ({name: n} or {name: [n, gold]}) folded into kinds.
+static func _grouped(d: Dictionary) -> Dictionary:
+	var out := {}
+	for item: String in d:
+		var k := kind_of(item)
+		var v: Variant = d[item]
+		if v is Array:
+			var a: Array = out.get(k, [0, 0])
+			out[k] = [int(a[0]) + int(v[0]), int(a[1]) + int(v[1])]
+		else:
+			out[k] = int(out.get(k, 0)) + int(v)
 	return out
 
 

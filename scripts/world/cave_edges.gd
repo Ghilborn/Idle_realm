@@ -18,6 +18,7 @@ static var _noise: FastNoiseLite
 var _world: WorldMap
 var _floor: Dictionary
 var _cells: Array[Vector2i] = []  # cells the outline may cross: the rim and the floor's edge
+var _walls: Array[Node2D] = []
 var _seen := {}
 var _recheck := 0.0
 var _ex := Vector2.ZERO
@@ -50,6 +51,27 @@ func setup(world: WorldMap, lay: Dictionary, rect: Rect2i) -> void:
 						near_dark = true
 			if near_floor and near_dark:
 				_cells.append(c)
+			if near_floor and not _floor.has(c) and not PropArt.sprite_for("rock_0").is_empty():
+				# Walls behind the floor (the far side from the camera) stand tall; those in front
+				# of it are low, and only where they actually touch the floor, so the chamber
+				# stays open to the camera.
+				var back := _floor.has(c + Vector2i(1, 0)) or _floor.has(c + Vector2i(0, 1)) or _floor.has(c + Vector2i(1, 1))
+				var front := _floor.has(c + Vector2i(-1, 0)) or _floor.has(c + Vector2i(0, -1))
+				if back and front:
+					back = false
+				if back or front:
+					var wall := RockWall.new()
+					wall.piece = ("rock_%d" if back else "rock_low_%d") % posmod(hash([c.x, c.y]), 4)
+					wall.position = world.map_to_local(c)
+					world.add_child(wall)
+					_walls.append(wall)
+
+
+func _exit_tree() -> void:
+	for w in _walls:
+		if is_instance_valid(w):
+			w.queue_free()
+	_walls.clear()
 
 
 func _process(delta: float) -> void:

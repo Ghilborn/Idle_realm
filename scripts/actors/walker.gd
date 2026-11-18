@@ -38,7 +38,7 @@ func setup_walker(world: WorldMap, start_cell: Vector2i, frames: SpriteFrames, r
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = frames
 	# Put the feet on the node's position (the centre of the cell) for correct Y-sorting.
-	_sprite.offset = Vector2(HeroSprites.FRAME / 2.0, HeroSprites.FRAME / 2.0) - HeroSprites.ANCHOR
+	HeroSprites.fit(_sprite)
 	add_child(_sprite)
 	# A soft oval shadow under the feet (the sprite sheets carry none).
 	var shadow := Sprite2D.new()

@@ -14,11 +14,11 @@ const SUB := 4  # mesh steps per cell
 const PX_PER_CELL_Z := 1.1547 / 45.25  # slope: screen-pixel height change per cell -> rise over run
 const LIGHT := Vector3(-0.36, 0.62, 0.70)  # towards the sun, in world axes (x down-right, y down-left, z up)
 
-const ROCK_SHADOW := Color("2b2926")
-const ROCK_LIGHT := Color("a49d8f")
-const ROCK_DARK_STRATA := Color("45413b")
-const MOSS := Color("56693a")
-const SNOW := Color("eef2f4")
+const ROCK_SHADOW := Color("231f1a")
+const ROCK_LIGHT := Color("7e7260")
+const ROCK_DARK_STRATA := Color("3a352e")
+const MOSS := Color("3a4e26")
+const SNOW := Color("f2f4f8")
 const ORE_VEINS: Array[Color] = [Color("c98a4b"), Color("a9c3cf"), Color("d8c36a")]
 
 
@@ -71,6 +71,10 @@ static func build(world: WorldMap, chunk: Vector2i, material: Material) -> Array
 		return []
 
 	# Colours at the inner lattice points, from the shape.
+	var th := PackedFloat32Array()  # the same heights stepped into terraces
+	th.resize(nm * nm)
+	for k in nm * nm:
+		th[k] = _terrace(heights[k])
 	var colors := PackedColorArray()
 	colors.resize(n * n)
 	for j in n:
@@ -82,8 +86,8 @@ static func build(world: WorldMap, chunk: Vector2i, material: Material) -> Array
 			if h < 0.5:
 				colors[j * n + i] = Color(0, 0, 0, 0)
 				continue
-			var sx := (heights[k + 1] - heights[k - 1]) / (2.0 * step) * PX_PER_CELL_Z
-			var sy := (heights[k + nm] - heights[k - nm]) / (2.0 * step) * PX_PER_CELL_Z
+			var sx := (th[k + 1] - th[k - 1]) / (2.0 * step) * PX_PER_CELL_Z
+			var sy := (th[k + nm] - th[k - nm]) / (2.0 * step) * PX_PER_CELL_Z
 			colors[j * n + i] = _shade(m, x, y, h, Vector3(-sx, -sy, 1.0).normalized(), peak)
 
 	# One strip per diagonal (cell x + y), each its own node.
@@ -116,19 +120,29 @@ static func build(world: WorldMap, chunk: Vector2i, material: Material) -> Array
 							flat = false
 					if flat:
 						continue
-					var ids: Array[int] = []
+					# Voxel look: every quad is its own flat block, terraced in height, with its
+					# own speckle of colour; risers between terraces are shaded darker.
+					var base := verts.size()
+					var tint := Color(0, 0, 0, 0)
+					var lo := 1e9
+					var hi := -1e9
 					for c: Vector2i in corners:
-						var lat := c.y * n + c.x
-						var id := remap[lat]
-						if id < 0:
-							id = verts.size()
-							remap[lat] = id
-							var px := origin.x - 0.5 + c.x * step
-							var py := origin.y - 0.5 + c.y * step
-							verts.append(Vector2((px - py) * 32.0, (px + py) * 16.0 - base_y - heights[(c.y + 1) * nm + c.x + 1]))
-							cols.append(colors[lat])
-						ids.append(id)
-					idx.append_array(PackedInt32Array([ids[0], ids[1], ids[2], ids[0], ids[2], ids[3]]))
+						tint += colors[c.y * n + c.x] * 0.25
+						var hh := th[(c.y + 1) * nm + c.x + 1]
+						lo = minf(lo, hh)
+						hi = maxf(hi, hh)
+					var gx := origin.x * SUB + li + qi
+					var gy := origin.y * SUB + lj + qj
+					var speck := 0.92 + 0.16 * _hash01(gx, gy)
+					tint = Color(tint.r * speck, tint.g * speck, tint.b * speck, tint.a)
+					if hi - lo > 0.1:
+						tint = Color(tint.r * 0.82, tint.g * 0.82, tint.b * 0.82, tint.a)
+					for c: Vector2i in corners:
+						var px := origin.x - 0.5 + c.x * step
+						var py := origin.y - 0.5 + c.y * step
+						verts.append(Vector2((px - py) * 32.0, (px + py) * 16.0 - base_y - th[(c.y + 1) * nm + c.x + 1]))
+						cols.append(tint)
+					idx.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
 		if idx.is_empty():
 			continue
 		var arrays := []
@@ -147,6 +161,22 @@ static func build(world: WorldMap, chunk: Vector2i, material: Material) -> Array
 	return out
 
 
+const TERRACE := 16.5  # one terrace: 0.42 of a unit, as in the approved voxel mountain mock-up
+
+
+## Heights snap to terraces (the foot stays smooth so it still fades into the ground).
+static func _terrace(h: float) -> float:
+	if h < 6.0:
+		return h
+	var q := h / TERRACE
+	var s := clampf((q - floorf(q) - 0.55) / 0.45, 0.0, 1.0)
+	return (floorf(q) + s * s * (3.0 - 2.0 * s)) * TERRACE
+
+
+static func _hash01(a: int, b: int) -> float:
+	return float(posmod(a * 73856093 ^ b * 19349663, 1024)) / 1023.0
+
+
 static func _shade(m: Mountains, x: float, y: float, h: float, normal: Vector3, peak: float) -> Color:
 	var diffuse := maxf(0.0, normal.dot(LIGHT.normalized()))
 	var lit := 0.16 + 0.9 * diffuse
@@ -157,12 +187,15 @@ static func _shade(m: Mountains, x: float, y: float, h: float, normal: Vector3, 
 	base = base.lerp(ROCK_DARK_STRATA * (0.8 + 0.5 * lit), band * 0.22 * (1.0 - normal.z * 0.5))
 	base = base * (0.92 + 0.16 * g)
 	# The foot of the cliffs is darker (shade and soil); gentle low slopes grow moss.
-	base = base.lerp(Color(0.16, 0.15, 0.13), clampf(1.0 - h / 70.0, 0.0, 1.0) * 0.45)
-	if h < 190.0 and normal.z > 0.82:
-		base = base.lerp(MOSS * (0.6 + 0.6 * lit), 0.34 * (1.0 - h / 190.0) * (0.6 + 0.4 * g))
+	base = base.lerp(Color(0.16, 0.15, 0.13), clampf(1.0 - h / 70.0, 0.0, 1.0) * 0.15)
+	if h < 125.0 and normal.z > 0.6:
+		base = base.lerp(MOSS * (0.55 + 0.7 * lit), 0.9 * (1.0 - h / 125.0))
+	# The moss skirt: the foot of every face, terrace by terrace, as in the approved mock-up.
+	if h < 62.0:
+		base = base.lerp(MOSS * (0.5 + 0.6 * lit), 0.85 * (1.0 - h / 62.0))
 	# Snow on the high, gentle ground.
 	var snow_line := 0.86 * (m.cliff + m.rise)
-	if h > snow_line and normal.z > 0.7:
-		base = base.lerp(SNOW * (0.75 + 0.3 * lit), clampf((h - snow_line) / 90.0, 0.0, 0.85) * clampf((normal.z - 0.7) * 5.0, 0.0, 1.0))
+	if h > snow_line and normal.z > 0.6:
+		base = base.lerp(SNOW * (0.75 + 0.3 * lit), clampf((h - snow_line) / 40.0, 0.0, 1.0) * clampf((normal.z - 0.6) * 5.0, 0.0, 1.0))
 	base.a = smoothstep(0.5, 7.0, h)  # the foot fades into the ground
 	return base

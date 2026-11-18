@@ -71,12 +71,21 @@ func _ready() -> void:
 		SaveGame.restore_hero(hero, saved_hero)
 	elif not klass.is_empty():
 		Archetypes.apply(hero, klass, new_spec.get("stats", {}), String(new_spec.get("name", "")))
+		hero.set_female(bool(new_spec.get("female", false)))
 		hero.life.aspiration = ""  # the dream is chosen once the class, skills and stats are known
 		hero.life.adopt_priorities()
 		hero.adventure_log.entries.clear()
 		hero.say("start", {"name": hero.hero_name})
 		hero.say("start_kit", {"class": Archetypes.display_name(hero.archetype), "kit": Archetypes.kit_text(klass)})
 		hero.say("act_start", {"act": hero.story.current_name()})
+
+	if Upstairs.is_upstairs(hero.cell):  # (a game started upstairs: furnish that floor now)
+		world.ensure_upstairs(hero.cell)
+	if _user_arg("female") != "":  # dev: --female wears the female build
+		hero.set_female(true)
+	if _user_arg("cape") != "":  # dev: --cape=cloak:cloth wears a cloak (a cape shows)
+		hero.equipment["back"] = _user_arg("cape")
+		hero._refresh_look()
 
 	for i in generator.town.npc_specs.size():
 		var npc := Npc.new()
@@ -277,6 +286,12 @@ func _ready() -> void:
 	autosave.start()
 	save_game()
 	_update_info()
+	if _user_arg("shot") != "":  # dev: --shot=C:/tmp/x.png[@seconds] saves the screen and quits
+		var spec := _user_arg("shot").split("@")
+		var wait := float(spec[1]) if spec.size() > 1 else 4.0
+		get_tree().create_timer(wait).timeout.connect(func() -> void:
+			get_viewport().get_texture().get_image().save_png(spec[0])
+			get_tree().quit())
 
 
 ## Developer options after `--` on the command line:
@@ -286,6 +301,7 @@ func _ready() -> void:
 ##   --start=mountain      start the hero at the nearest mountain face (also: quarry)
 ##   --start=shore         start the hero at the nearest lake shore (with --demo=fishing: fishing there)
 ##   --zoom=0.4            camera zoom (overview screenshots)
+##   --shot=C:/tmp/a.png@6 save a screenshot after 6 seconds, then quit
 ##   --start=blacksmith    ...or inside a town building (bank, healer, tailor...)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 ##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb, beginner (the cellars by town)
@@ -333,6 +349,12 @@ func _start_cell() -> Vector2i:
 			return ob["door_front"]
 	if generator.town.building_named(want).has("inside"):
 		print("Idle Realm: starting inside the %s" % want)
+		if _user_arg("outside") != "":  # dev: --outside=1 starts in the street before the door
+			var bb := generator.town.building_named(want)
+			return (bb["door_front"] as Vector2i) + ((bb["door_front"] as Vector2i) - (bb["door"] as Vector2i)) * 4
+		var fl := int(_user_arg("floor"))  # dev: --floor=1 starts on an upper floor
+		if fl > 0 and int(generator.town.building_named(want).get("stories", 1)) > fl:
+			return Upstairs.room_spot(generator.town.building_named(want), fl)
 		return generator.town.building_named(want)["inside"]
 	if want == "shore":
 		for r in range(30, 700, 4):

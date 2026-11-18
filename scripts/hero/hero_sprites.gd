@@ -58,6 +58,8 @@ static func build_cached(body_layers: Array[String], weapon: String, columns: in
 ## `body_layers` are drawn in order (e.g. ["clothes", "male_head1"]); `weapon` may be "".
 ## `columns` limits how many frames are composed (animations beyond it are skipped).
 static func build(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> SpriteFrames:
+	if not body_layers.is_empty() and has_layer(body_layers[0]):
+		return _build_voxel(body_layers, weapon, columns <= WALK_ONLY_COLUMNS)
 	var sheet := compose(body_layers, weapon, columns)
 	var tex := ImageTexture.create_from_image(sheet)
 	var frames := SpriteFrames.new()
@@ -120,6 +122,221 @@ static func layer_path(layer: String) -> String:
 
 static func is_rendered(layer: String) -> bool:
 	return layer_path(layer).begins_with(RENDERED_DIR)
+
+
+# --- Voxel layers (tools/blender/render_layers.py) ----------------------------------------
+# Each layer is a trimmed frame atlas (<name>.png, more pages <name>_1.png...) and
+# <name>.json: per animation, per direction row, per frame [page, x, y, w, h, ox, oy], where
+# (ox, oy) is the frame's top-left from the anchor (between the feet), in texture pixels at
+# TEX_SCALE times world size. Layers stack in order (later ones were rendered with the
+# earlier ones held out, so they need no depth sorting); each look is composed once into
+# its own atlas. Plate pixels carry alpha 254 so ORE_TINT can recolour them to the metal.
+
+const LAYER_DIR := "res://assets/rendered/layers/"
+const TEX_SCALE := 2.0
+## Every composed frame sits in a virtual frame this big, anchor at VIRTUAL_ANCHOR.
+const VIRTUAL := Vector2(768, 768)
+const VIRTUAL_ANCHOR := Vector2(384, 512)
+const PAGE := 4096
+## Seconds each game animation lasts (frame rates follow from each layer's frame count).
+const DURATION := {"stance": 1.0, "run": 0.62, "swing": 0.6, "block": 0.5, "die": 0.8, "cast": 0.55, "shoot": 0.55,
+	"stand": 1.0, "walk": 0.9, "graze": 1.6}
+## Which rendered animation plays as each game animation (first one the layer has).
+const SOURCES := {"stance": ["stance"], "run": ["run"], "block": ["block"], "die": ["die"], "cast": ["throw", "cast"],
+	"shoot": ["shoot"], "swing": ["swing"], "stand": ["stand"], "walk": ["walk"], "graze": ["graze"]}
+## The attack each weapon swings with (tools/blender/hero_anims.py WEAPON_ANIM).
+const WEAPON_ANIM := {"dagger": "stab", "shortsword": "slash", "longsword": "slash", "greatsword": "heavy", "hatchet": "chop",
+	"mace": "chop", "pickaxe": "mine", "staff": "bash", "greatstaff": "bash", "longbow": "shoot", "fishing_rod": "fish"}
+const LOOPS := ["stance", "run", "stand", "walk", "graze"]
+static var _meta_cache: Dictionary = {}
+static var _ore_shader: Shader
+
+
+static func has_layer(layer: String) -> bool:
+	return use_rendered and FileAccess.file_exists(LAYER_DIR + layer + ".json")
+
+
+static func _meta(layer: String) -> Dictionary:
+	if _meta_cache.has(layer):
+		return _meta_cache[layer]
+	var f := FileAccess.open(LAYER_DIR + layer + ".json", FileAccess.READ)
+	var m: Dictionary = JSON.parse_string(f.get_as_text()) if f else {}
+	var pages: Array[Image] = []
+	for p: String in m.get("pages", []):
+		var tex := load(LAYER_DIR + p) as Texture2D
+		var img := tex.get_image() if tex else Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		pages.append(img)
+	m["images"] = pages
+	_meta_cache[layer] = m
+	return m
+
+
+## Frees the decoded layer pages (each look keeps its own composed atlas).
+static func release_layers() -> void:
+	_meta_cache.clear()
+
+
+## Places a sprite showing `frames` so the feet land on its node's position.
+static func fit(sprite: AnimatedSprite2D) -> void:
+	var f := sprite.sprite_frames
+	if f != null and f.has_meta("voxel"):
+		sprite.scale = Vector2.ONE / TEX_SCALE
+		sprite.offset = VIRTUAL / 2.0 - VIRTUAL_ANCHOR
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	else:
+		sprite.scale = Vector2.ONE
+		sprite.offset = Vector2(FRAME / 2.0, FRAME / 2.0) - ANCHOR
+
+
+## Recolours plate armour (alpha-254 pixels) on `sprite` to an ore's colours, or clears it.
+static func set_ore_tint(sprite: CanvasItem, color: Color, color2: Color = Color(0, 0, 0, 0)) -> void:
+	if color.a <= 0.0:
+		sprite.material = null
+		return
+	if _ore_shader == null:
+		_ore_shader = load("res://shaders/ore_tint.gdshader")
+	var m := sprite.material as ShaderMaterial
+	if m == null or m.shader != _ore_shader:
+		m = ShaderMaterial.new()
+		m.shader = _ore_shader
+		sprite.material = m
+	m.set_shader_parameter("tint", color)
+	m.set_shader_parameter("tint2", color2 if color2.a > 0.0 else color)
+	m.set_shader_parameter("two_tone", 1.0 if color2.a > 0.0 else 0.0)
+
+
+static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:
+	var anims: Dictionary = m.get("anims", {})
+	var names: Array = SOURCES.get(game_anim, [game_anim])
+	if game_anim == "swing" and weapon != "":
+		names = [WEAPON_ANIM.get(weapon, "slash")] + names
+	elif game_anim == "swing":
+		names = ["slash", "swing"]
+	for n: String in names:
+		if anims.has(n):
+			return n
+	return ""
+
+
+## Composes voxel layers into one trimmed atlas and cuts it into SpriteFrames (also used
+## for animals: their animations are stand / walk / graze).
+static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: bool) -> SpriteFrames:
+	var layers: Array[String] = []
+	for l in body_layers:
+		if has_layer(l):
+			layers.append(l)
+	var weapon_layer := weapon if weapon != "" and has_layer(weapon) else ""
+	if weapon_layer != "":
+		layers.append(weapon_layer)
+	var metas: Array = layers.map(func(l: String) -> Dictionary: return _meta(l))
+	var base: Dictionary = metas[0]
+	var game_anims: Array = ["stance", "run"] if walk_only else ANIMS.keys()
+	var animal_rows := (base.get("anims", {}) as Dictionary).has("stand")  # animal sheets were rendered one row (45 degrees) ahead of the hero's
+	if animal_rows:
+		game_anims = ["stand", "walk", "graze"]
+	# Compose every frame: union of the layers' rects, then each layer blended in order.
+	var out_frames: Array = []  # [game_anim, row, i, Image, ox, oy]
+	for ga: String in game_anims:
+		var src := _source(base, ga, weapon_layer)
+		if src == "":
+			continue
+		for row in ROWS:
+			var base_rows: Array = (base["anims"][src] as Array)[row]
+			for i in base_rows.size():
+				var parts: Array = []
+				var r := Rect2i()
+				for k in metas.size():
+					var m: Dictionary = metas[k]
+					var s := src if k == 0 else _source(m, ga, weapon_layer)
+					if s == "" or not (m["anims"] as Dictionary).has(s):
+						continue
+					var rows: Array = (m["anims"][s] as Array)[row]
+					if rows.is_empty():
+						continue
+					var e: Array = rows[mini(i, rows.size() - 1)]
+					if int(e[3]) == 0:
+						continue
+					var er := Rect2i(int(e[5]), int(e[6]), int(e[3]), int(e[4]))
+					r = er if r.size == Vector2i.ZERO else r.merge(er)
+					parts.append([m, e, er])
+				if parts.is_empty():
+					out_frames.append([ga, row, i, null, 0, 0])
+					continue
+				var img := Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
+				for k in parts.size():
+					var p: Array = parts[k]
+					var e: Array = p[1]
+					var src_img: Image = (p[0]["images"] as Array)[int(e[0])]
+					var at := (p[2] as Rect2i).position - r.position
+					var rect := Rect2i(int(e[1]), int(e[2]), int(e[3]), int(e[4]))
+					if k == 0:
+						img.blit_rect(src_img, rect, at)  # keeps the plate marker alpha
+					else:
+						img.blend_rect(src_img, rect, at)
+				out_frames.append([ga, row, i, img, r.position.x, r.position.y])
+	# Shelf-pack into pages.
+	var pages: Array[Image] = []
+	var place: Array = []
+	var x := 0
+	var y := 0
+	var shelf := 0
+	var page_h: Array[int] = [0]
+	for f: Array in out_frames:
+		var img: Image = f[3]
+		if img == null:
+			place.append([-1, 0, 0])
+			continue
+		if x + img.get_width() + 2 > PAGE:
+			x = 0
+			y += shelf + 2
+			shelf = 0
+		if y + img.get_height() > PAGE:
+			page_h.append(0)
+			x = 0
+			y = 0
+			shelf = 0
+		place.append([page_h.size() - 1, x, y])
+		page_h[page_h.size() - 1] = maxi(page_h[page_h.size() - 1], y + img.get_height())
+		x += img.get_width() + 2
+		shelf = maxi(shelf, img.get_height())
+	for h in page_h:
+		pages.append(Image.create(PAGE, maxi(1, h), false, Image.FORMAT_RGBA8))
+	for k in out_frames.size():
+		var img: Image = out_frames[k][3]
+		if img != null:
+			pages[place[k][0]].blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(place[k][1], place[k][2]))
+	var texes: Array[ImageTexture] = []
+	for p in pages:
+		p.generate_mipmaps()
+		texes.append(ImageTexture.create_from_image(p))
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	frames.set_meta("voxel", true)
+	for k in out_frames.size():
+		var f: Array = out_frames[k]
+		var anim_name := "%s_%s" % [f[0], DIR_NAMES[(int(f[1]) + 1) % 8 if animal_rows else int(f[1])]]
+		if not frames.has_animation(anim_name):
+			frames.add_animation(anim_name)
+			frames.set_animation_loop(anim_name, LOOPS.has(f[0]))
+		var at := AtlasTexture.new()
+		var img: Image = f[3]
+		if img == null:
+			at.atlas = texes[0]
+			at.region = Rect2(0, 0, 1, 1)
+			at.margin = Rect2(0, 0, VIRTUAL.x - 1, VIRTUAL.y - 1)
+		else:
+			at.atlas = texes[place[k][0]]
+			at.region = Rect2(place[k][1], place[k][2], img.get_width(), img.get_height())
+			at.margin = Rect2(Vector2(f[4], f[5]) + VIRTUAL_ANCHOR, VIRTUAL - Vector2(img.get_size()))
+		at.filter_clip = true
+		frames.add_frame(anim_name, at)
+	for anim_name in frames.get_animation_names():
+		var ga := String(anim_name).rsplit("_", true, 1)[0]
+		frames.set_animation_speed(anim_name, frames.get_frame_count(anim_name) / float(DURATION.get(ga, 0.6)) * Walker.PACE)
+	return frames
 
 
 static func _load(layer: String) -> Image:

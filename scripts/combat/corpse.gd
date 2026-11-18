@@ -22,7 +22,7 @@ func setup(world: WorldMap, at: Vector2i, hero_name: String, frames: SpriteFrame
 	position = world.map_to_local(at)
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = frames
-	_sprite.offset = Vector2(HeroSprites.FRAME / 2.0, HeroSprites.FRAME / 2.0) - HeroSprites.ANCHOR
+	HeroSprites.fit(_sprite)
 	var anim := "die_%s" % facing
 	if frames.has_animation(anim):
 		_sprite.animation = anim

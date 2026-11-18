@@ -14,6 +14,7 @@ static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: C
 		return null
 	var f := MoveFx.new()
 	f.z_index = 70
+	f.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	f._kind = kind
 	f._from = from
 	f._to = to
@@ -58,6 +59,8 @@ func _aim() -> Vector2:
 
 func _draw() -> void:
 	var u := clampf(_t / _life, 0.0, 1.0)
+	if _draw_sheets(u):
+		return
 	var fade := 1.0 - u
 	var chest := Vector2(0, -34)
 	var c := _from + chest
@@ -184,3 +187,51 @@ func _draw() -> void:
 func _star(p: Vector2, r: float, col: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 2.0), p + Vector2(r * 0.5, -r * 0.5), p + Vector2(r * 2.0, 0), p + Vector2(r * 0.5, r * 0.5),
 		p + Vector2(0, r * 2.0), p + Vector2(-r * 0.5, r * 0.5), p + Vector2(-r * 2.0, 0), p + Vector2(-r * 0.5, -r * 0.5)]), col)
+
+
+# --- Voxel flipbooks (tools/blender/voxel_fx2.py -> assets/rendered/fx), see SpellFx ----------
+# Directional moves are rendered facing down-right ("_se") and up-right ("_ne"); the game
+# mirrors them for the left. Without a sheet the code drawing is used.
+
+func _sheet_frame(sheet_name: String, index: int, at: Vector2, flip := false) -> void:
+	var tex := SpellFx._sheet(sheet_name)
+	if tex == null:
+		return
+	var big := sheet_name in SpellFx.BIG_FX
+	var fs := 512 if big else 256
+	var anchor := Vector2(256, 296) if big else Vector2(128, 196)
+	var frames := maxi(1, tex.get_width() / fs)
+	draw_set_transform(at, 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
+	draw_texture_rect_region(tex, Rect2(-anchor / 2.0, Vector2(fs, fs) / 2.0), Rect2(clampi(index, 0, frames - 1) * fs, 0, fs, fs))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_sheets(u: float) -> bool:
+	var sheet := _kind
+	var at := _from
+	var flip := false
+	match _kind:
+		"sweep", "thrust", "dragon":
+			var aim := _aim()
+			sheet = "%s_%s" % [_kind, "ne" if aim.y < 0.0 else "se"]
+			flip = aim.x < 0.0
+		"whirl", "storm", "shock", "quake", "stun":
+			pass
+		"slam", "rain", "flurry":
+			if _to.is_empty():
+				return false
+		_:
+			return false
+	var tex := SpellFx._sheet(sheet)
+	if tex == null:
+		return false
+	var n := maxi(1, tex.get_width() / (512 if sheet in SpellFx.BIG_FX else 256))
+	var idx := int(u * n)
+	if _kind in ["slam", "rain", "flurry"]:
+		for t: Vector2 in _to:
+			_sheet_frame(sheet, idx, t)
+	elif _kind == "stun":
+		_sheet_frame(sheet, int(_t * 8.0) % n, at, false)
+	else:
+		_sheet_frame(sheet, idx, at, flip)
+	return true

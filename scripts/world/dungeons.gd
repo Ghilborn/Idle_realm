@@ -264,6 +264,23 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 						grow.append(n)
 			for n in grow:
 				floor_cells[n] = true
+		# Smooth the ragged growth: fill pockets (a missing cell with floor on three sides), so the
+		# chamber is open, not a maze of pillars.
+		for _fill in 3:
+			var pockets: Array[Vector2i] = []
+			for c: Vector2i in floor_cells.keys():
+				for dd: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var n := c + dd
+					if floor_cells.has(n) or n.x < o.x + 1 or n.y < o.y + 1 or n.x > o.x + size - 2 or n.y > o.y + size - 2:
+						continue
+					var around := 0
+					for d2: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+						if floor_cells.has(n + d2):
+							around += 1
+					if around >= 3:
+						pockets.append(n)
+			for n in pockets:
+				floor_cells[n] = true
 		var keep_clear: Array[Vector2i] = [chain[0].get_center(), chain[chain.size() - 1].get_center()]
 		for c: Vector2i in floor_cells.keys():
 			if core.has(c) or keep_clear.any(func(k: Vector2i) -> bool: return Vector2(c - k).length() < 3.0):

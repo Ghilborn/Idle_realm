@@ -68,7 +68,9 @@ static func chance(tier: String, source: String, boss: bool = false, rarity: int
 	var c := float(d.get(source, 0.0))
 	if source == "quest":
 		c *= float((data()["drops"].get("quest_rarity", {}) as Dictionary).get(str(rarity), 1.0))
-	if boss:
+	if boss and d.has("boss_" + source):
+		c = float(d["boss_" + source])
+	elif boss:
 		c *= float(d.get("boss_mult", 1.0))
 	return clampf(c * (1.0 + luck / 100.0), 0.0, 1.0)
 

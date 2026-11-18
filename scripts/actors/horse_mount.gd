@@ -14,12 +14,54 @@ var trousers := Color("3c3a46")
 var _t := 0.0
 
 
+var sheet := "animal_mount"  # which voxel sheet (Horses.sheet)
+var _shown_sheet := ""
+var _spr: AnimatedSprite2D
+var _legs_layer: Node2D
+
+
+func _ready() -> void:
+	if not HeroSprites.has_layer("animal_mount"):
+		return
+	_spr = AnimatedSprite2D.new()
+	_show_sheet()
+	HeroSprites.fit(_spr)
+	add_child(_spr)
+	_legs_layer = LegsLayer.new()
+	_legs_layer.mount = self
+	add_child(_legs_layer)  # the rider's legs go over the voxel horse
+
+
 func _process(delta: float) -> void:
 	_t += delta * (2.4 if moving else 0.4)
+	if _spr != null:
+		var anim := "%s_%s" % ["walk" if moving else "stand", HeroSprites.DIR_NAMES[facing]]
+		if _spr.animation != anim or not _spr.is_playing():
+			_spr.play(anim)
+		if sheet != _shown_sheet:
+			_show_sheet()
+		_legs_layer.queue_redraw()
 	queue_redraw()
 
 
+## Draws the rider's legs over the sprite horse.
+class LegsLayer extends Node2D:
+	var mount: HorseMount
+
+	func _draw() -> void:
+		mount._draw_legs()
+
+
+func _draw_legs() -> void:
+	var ang := (facing - 4) * PI / 4.0
+	var screen := Vector2(cos(ang), sin(ang) * 0.5)
+	var u := screen.normalized()
+	_legs(u, Vector2(-u.y, u.x), absf(u.x) < 0.35)
+
+
 func _draw() -> void:
+	if _spr != null:
+		return
 	var ang := (facing - 4) * PI / 4.0
 	var screen := Vector2(cos(ang), sin(ang) * 0.5)
 	var fore := screen.length()
@@ -92,3 +134,10 @@ func _legs(u: Vector2, w: Vector2, end_on: bool) -> void:
 		draw_line(knee, foot, trousers.darkened(0.1), 5.0)
 		draw_colored_polygon(_ellipse(foot + Vector2(0, 2) + u * 2.0, 4.5, 2.6, u), Color("2a2018"))  # boot
 		draw_line(foot + Vector2(-3, 3), foot + Vector2(3, 3), Color("8a8a8a"), 1.5)  # stirrup
+
+
+func _show_sheet() -> void:
+	_shown_sheet = sheet
+	_spr.sprite_frames = HeroSprites.build_cached([sheet if HeroSprites.has_layer(sheet) else "animal_mount"], "")
+	HeroSprites.fit(_spr)
+	_spr.play("stand_%s" % HeroSprites.DIR_NAMES[facing])

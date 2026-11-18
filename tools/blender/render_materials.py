@@ -16,7 +16,7 @@ import mathutils
 sys.path.append(os.path.dirname(__file__))
 import common as C  # noqa: E402
 
-SIZE = 64
+SIZE = 128 if "--voxel" in sys.argv else 64  # the voxel world is drawn at 2x
 SS = 4  # supersampling: render 4x larger, then shrink for crisp detail
 
 
@@ -156,9 +156,20 @@ MATERIALS = {
 }
 
 
+def _voxelate(px, name):
+    """Voxel look at the 2x world scale: 2px blocks, each one colour with a little jitter."""
+    import numpy as np
+    rnd = np.random.default_rng(abs(hash(name)) % 1000)
+    h, w = px.shape[:2]
+    blocks = px.reshape(h // 2, 2, w // 2, 2, 4).mean(axis=(1, 3))
+    blocks[..., 0:3] *= rnd.uniform(0.94, 1.06, size=blocks.shape[:2] + (1,))
+    return np.repeat(np.repeat(np.clip(blocks, 0, 1), 2, axis=0), 2, axis=1)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     out_dir = argv[0]
+    voxel = "--voxel" in argv
     os.makedirs(out_dir, exist_ok=True)
     for name, fn in MATERIALS.items():
         C.reset()
@@ -167,7 +178,10 @@ def main():
         C.assign(bpy.context.active_object, fn())
         path = os.path.join(out_dir, f"{name}.png")
         C.render(path)
-        C.save_rgba(C.downsample(C.load_rgba(path), SS), path)
+        px = C.downsample(C.load_rgba(path), SS)
+        if voxel:
+            px = _voxelate(px, name)
+        C.save_rgba(px, path)
         print("material", name, flush=True)
 
 

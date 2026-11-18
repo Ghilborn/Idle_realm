@@ -143,6 +143,11 @@ static func props_for(b: Dictionary, f: int) -> Array:
 	if f < floors(b) - 1:
 		out.append({"cell": on_floor(stairs(b, f), f), "kind": "stairs"})
 	out.append({"cell": on_floor(stairs(b, f - 1), f), "kind": "stairs_down"})
+	if b.has("floor_props"):  # a baked design brings its own furniture for each floor
+		for p: Dictionary in b["floor_props"]:
+			if int(p["floor"]) == f:
+				out.append({"cell": on_floor(p["world"], f), "kind": String(p["kind"])})
+		return out
 	var kinds: Array = {
 		"mages_guild": ["bookshelf", "bookshelf", "orb", "table", "candles"],
 		"house": ["bed", "chest", "rug"],

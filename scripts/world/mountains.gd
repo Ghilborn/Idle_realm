@@ -104,12 +104,12 @@ func height(x: float, y: float) -> float:
 		return 0.0
 	var base := cliff * pow(smoothstep(0.0, 0.025, mm), 0.8) + rise * pow(clampf(mm / core_span, 0.0, 1.0), 0.85)
 	var crest := 1.0 - absf(_ridge.get_noise_2d(x, y))  # sharp ridge lines
-	crest = pow(crest, 1.6)
-	var h := base * (0.42 + 0.95 * crest)
+	crest = pow(crest, 1.3)
+	var h := base * (0.72 + 0.5 * crest)  # rounded massifs with ridges, as in the approved voxel mountain
 	# Crags: medium-scale broken rock, strongest on the heights.
 	var crag := 1.0 - absf(_crag.get_noise_2d(x, y))
-	h += (crag * crag - 0.5) * 70.0 * smoothstep(0.0, 0.08, mm)
-	h += _rough.get_noise_2d(x, y) * 24.0 * smoothstep(0.0, 0.06, mm)
+	h += (crag * crag - 0.5) * 34.0 * smoothstep(0.0, 0.08, mm)
+	h += _rough.get_noise_2d(x, y) * 10.0 * smoothstep(0.0, 0.06, mm)
 	return maxf(0.0, h)
 
 

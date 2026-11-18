@@ -160,7 +160,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	_head_layer = String(look_body[look_body.size() - 1]) if look_body.size() > 1 else "male_head1"
 	var start_gear: Dictionary = Gear.data().get("starting", {})
 	equipment = {"weapon": String(start_gear.get("weapon", "longsword:iron_ore")), "armor": String(start_gear.get("armor", "cloth_armor:cloth"))}
-	var body: Array[String] = [Gear.layer(equipment["armor"]), _head_layer]
+	var body: Array[String] = [Gear.layer(equipment["armor"]), _head_layer]  # (set_female swaps them for the female ones)
 	var weapon_id := Gear.layer(equipment["weapon"])
 	var hc: Dictionary = Combat.data().get("hero", {})
 	_apply_bonuses()  # health and carrying come from Strength
@@ -177,6 +177,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	ensure_torch()  # everyone starts with a torch
 	gold = int(cfg.get("starting_gold", 0))
 	setup_walker(world_map, start_cell, HeroSprites.build_cached(body, weapon_id), rng_seed)
+	_apply_ore_tint()
 	world_map.cells_revealed.connect(_on_cells_revealed)
 	cell_changed.connect(_on_cell_changed)
 	skills.skill_milestone.connect(_on_skill_milestone)
@@ -1098,14 +1099,32 @@ func equip(id: String) -> void:
 func _refresh_look() -> void:
 	var body: Array[String] = []
 	var armor_layer := Gear.layer(String(equipment.get("armor", "")))
-	body.append(armor_layer if armor_layer != "" else "clothes")
+	body.append(_body_layer(armor_layer if armor_layer != "" else "clothes"))
+	body.append(_head_layer)
+	var cape := _cape_layer()
+	if cape != "":
+		body.append(cape)
 	body.append(_head_layer)
 	var frames := HeroSprites.build_cached(body, _held_tool if _held_tool != "" else Gear.layer(String(equipment.get("weapon", ""))))
 	if _sprite != null:
 		var anim := _sprite.animation
 		_sprite.sprite_frames = frames
+		HeroSprites.fit(_sprite)
 		if frames.has_animation(anim):
 			_sprite.play(anim)
+	_apply_ore_tint()
+
+
+## Plate armour shows its ore's colour (gear.json materials color / color2).
+func _apply_ore_tint() -> void:
+	if _sprite == null:
+		return
+	var g := Gear.parse(String(equipment.get("armor", "")))
+	var md := Gear.material_def(String(g.get("material", ""))) if not g.is_empty() else {}
+	if String(md.get("family", "")) != "metal" or not md.has("color"):
+		HeroSprites.set_ore_tint(_sprite, Color(0, 0, 0, 0))
+		return
+	HeroSprites.set_ore_tint(_sprite, Color(String(md["color"])), Color(String(md["color2"])) if md.has("color2") else Color(0, 0, 0, 0))
 
 
 func health_fraction() -> float:
@@ -2563,13 +2582,8 @@ func _finish_tavern() -> void:
 ## something good, and it makes a change from the usual work.
 func _poke_around(p: Dictionary) -> void:
 	var found: Array[String] = []
-	var danger := float(p.get("danger", 1))
 	var scout := 1.0 + skills.value("exploration") / 100.0  # a better scout turns up more
-	if _rng.randf() < 0.45 * scout:
-		var g := _rng.randi_range(3, 18) * int(1.0 + danger * 0.5)
-		gold += g
-		found.append("%d gold" % g)
-	if _rng.randf() < 0.25 * scout:
+	if _rng.randf() < 0.25 * scout:  # (no gold here: gold only comes from foes, chests and sales)
 		var odds := ["bandage", "cloth", "leather", "parchment", "iron_ore", "copper_ore", "logs"]
 		var id := String(odds[_rng.randi_range(0, odds.size() - 1)])
 		if not bag.is_full():
@@ -3012,6 +3026,7 @@ func _update_mount() -> void:
 	if _mount != null:
 		_mount.visible = riding
 		_mount.coat = Color(String(horse.get("coat", "6a4026")))
+		_mount.sheet = Horses.sheet(horse)
 		_mount.facing = _facing
 		_mount.moving = state == State.WALKING
 		_mount.saddle = SADDLE
@@ -3045,6 +3060,7 @@ func _tend_home_horse() -> void:
 		return
 	if _home_horse == null or not is_instance_valid(_home_horse):
 		_home_horse = Animal.new()
+		_home_horse.sheet_override = Horses.sheet(horse)
 		_world.add_child(_home_horse)
 		var r: Rect2i = house.rect
 		_home_horse.setup(_world, "horse", Rect2i(Vector2i(r.end.x + 1, r.position.y), Vector2i(2, 3)), hash(horse["name"]))
@@ -3722,4 +3738,40 @@ func heal_spell_now() -> String:
 			var h: Array = Spells.at_magery(id, "heal", magery)
 			if id == "heal" or missing >= float(h[0]):
 				return id
+	return ""
+
+
+# --- Sex and capes (voxel layers f_*, cape_* from tools/blender/render_layers.py) ------------------
+
+var female := false
+
+
+## Switches the hero's look to the female build (or back).
+func set_female(f: bool) -> void:
+	female = f
+	_head_layer = "f_head1" if f and HeroSprites.has_layer("f_head1") else "male_head1"
+	if _sprite != null:
+		_refresh_look()
+
+
+## `layer` (clothes, steel_armor...) on this hero's build.
+func _body_layer(layer: String) -> String:
+	if female and HeroSprites.has_layer("f_" + layer):
+		return "f_" + layer
+	return layer
+
+
+## The cape layer for a worn cloak (a style that suits the class), or "".
+func _cape_layer() -> String:
+	if String(equipment.get("back", "")) == "":
+		return ""
+	var style := "travel"
+	match archetype:
+		"mage": style = "mage"
+		"explorer", "ranger": style = "ranger"
+		"healer", "priest", "cleric": style = "capelet"
+	for st in [style, "travel", "mage", "ranger", "capelet"]:  # the style that suits the class, else any that exists
+		var layer: String = "cape_" + str(st)
+		if HeroSprites.has_layer(layer):
+			return layer
 	return ""

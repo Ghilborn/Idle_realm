@@ -9,16 +9,16 @@ extends RefCounted
 ## (water/sand by height, trees by forest noise, rocks/tall grass by detail noise)
 ## using that biome's settings. Each biome has a danger level (1-5) for monsters.
 
-enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL, VOID, FLOOR }
+enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL, VOID, FLOOR, OUTCROP }
 enum Biome { GRASSLAND, FOREST, HILLS, SWAMP, DEADWOOD, PEAKS, MEADOW, DESERT }
 
-const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall", "Void", "Floor"]
+const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall", "Void", "Floor", "Outcrop"]
 const BIOME_NAMES := ["Grassland", "Forest", "Hills", "Swamp", "Deadwood", "Stone Peaks", "Meadows", "Desert"]
 const BIOME_KEYS := ["grassland", "forest", "hills", "swamp", "deadwood", "peaks", "meadow", "desert"]
 const RARE_BIOMES: Array[int] = [Biome.DEADWOOD, Biome.PEAKS]
 const DRY_RING_FULL := 8.0  # tiles of guaranteed dry land beyond the town clearing
 const DRY_RING_FADE := 22.0  # then fading back to natural terrain over this many tiles
-const BLOCKING: Array[int] = [Tile.WATER, Tile.TREE, Tile.ROCK, Tile.BUILDING, Tile.WALL, Tile.VOID]
+const BLOCKING: Array[int] = [Tile.WATER, Tile.TREE, Tile.ROCK, Tile.BUILDING, Tile.WALL, Tile.VOID, Tile.OUTCROP]
 
 
 ## Terrain settings for one biome.
@@ -313,8 +313,17 @@ func natural_tile(cell: Vector2i) -> int:
 	if h < p.sand_level:
 		return Tile.SAND
 
+	if near_town <= 0.0 and _is_outcrop(cell):
+		return Tile.OUTCROP  # a grassy knoll of cut earth and rock, standing up out of the land
 	var f := _forest.get_noise_2d(x, y)
-	var density := p.tree_density_in_forest if f > p.forest_threshold else p.tree_density_outside
+	# Trees grow in groves: thick clumps inside the woods with grassy glades between, and the odd
+	# copse out on the open land.
+	var grove := region_value(cell, 3)
+	var density := p.tree_density_outside
+	if f > p.forest_threshold:
+		density = minf(0.45, p.tree_density_in_forest * 1.4) if grove > 0.42 else 0.0
+	elif grove > 0.7:
+		density = 0.32
 	if cell_random(cell, 1) < density:
 		return Tile.TREE
 
@@ -376,3 +385,49 @@ func next_portal(from: Vector2i, to: Vector2i) -> Dictionary:
 	if not up.is_empty():
 		return up
 	return dungeons.next_portal(from, to)
+
+
+# --- Relief: grassy outcrops ------------------------------------------------------------------
+
+static var _relief: FastNoiseLite
+static var _relief_seed := -1
+const OUTCROPS_ON := false  # (switched off for now: the user did not like the look)
+const OUTCROP_BIOMES := {Biome.GRASSLAND: 0.6, Biome.MEADOW: 0.62, Biome.FOREST: 0.58, Biome.HILLS: 0.44}
+
+
+## Knolls of cut earth with grass on top (the approved voxel look's raised ground): patches
+## where a slow noise runs high, thicker in the Hills.
+func _is_outcrop(cell: Vector2i) -> bool:
+	if not OUTCROPS_ON:
+		return false
+	var threshold: float = OUTCROP_BIOMES.get(biome_at(cell), 2.0)
+	if threshold > 1.0:
+		return false
+	if _relief == null or _relief_seed != world_seed:
+		_relief = FastNoiseLite.new()
+		_relief.seed = world_seed + 977
+		_relief.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		_relief.fractal_type = FastNoiseLite.FRACTAL_FBM
+		_relief.fractal_octaves = 3
+		_relief.frequency = 0.07
+		_relief_seed = world_seed
+	return _relief.get_noise_2d(float(cell.x), float(cell.y)) > threshold
+
+
+static var _regions: Dictionary = {}  # "seed:salt" -> FastNoiseLite
+
+
+## A smooth value in [0, 1] that drifts slowly across the land (regions ~15-25 tiles across), one
+## independent field per `salt`: groves of trees, which kind of tree grows where, flower patches.
+func region_value(cell: Vector2i, salt: int) -> float:
+	var key := "%d:%d" % [world_seed, salt]
+	var n: FastNoiseLite = _regions.get(key)
+	if n == null:
+		n = FastNoiseLite.new()
+		n.seed = world_seed + 4111 * salt
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.fractal_type = FastNoiseLite.FRACTAL_FBM
+		n.fractal_octaves = 2
+		n.frequency = 0.06
+		_regions[key] = n
+	return clampf(n.get_noise_2d(float(cell.x), float(cell.y)) * 0.5 + 0.5, 0.0, 1.0)

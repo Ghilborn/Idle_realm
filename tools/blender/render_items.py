@@ -17,6 +17,7 @@ sys.path.append(os.path.dirname(__file__))
 import common as C  # noqa: E402
 
 SIZE = 96
+VOXEL = 0.0
 
 ORES = {
     "copper_ore": [(0.0, "#4a2614"), (0.5, "#9a5226"), (1.0, "#d98a4a")],
@@ -90,6 +91,8 @@ def blade_weapon(length, width, guard=0.32, grip=0.28):
     hilt = mat("hilt", LEATHER, scale=8.0)
     brass = mat("brass", GOLDM, scale=6.0, rough=0.3, spec=0.8)
     parts = []
+    if VOXEL > 0.0:
+        width *= 0.32  # voxels widen thin blades; keep swords slender
     blade = C.cone(width, width * 0.15, length, (0, 0, length / 2.0 + 0.05), verts=4)
     blade.scale = (1.0, 0.18, 1.0)
     parts.append(C.assign(blade, steel))
@@ -454,10 +457,29 @@ def items():
     return out
 
 
+def _fit(cam):
+    """Zooms out just enough that every part of the item is inside the icon."""
+    bpy.context.view_layer.update()
+    inv = cam.matrix_world.inverted()
+    reach = 0.0
+    for o in bpy.data.objects:
+        if o.type != "MESH":
+            continue
+        for v in o.data.vertices:
+            p = inv @ (o.matrix_world @ v.co)
+            reach = max(reach, abs(p.x), abs(p.y))
+    cam.data.ortho_scale = max(cam.data.ortho_scale, reach * 2.0 * 1.06)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     out_dir = argv[0]
-    only = argv[1] if len(argv) > 1 else ""
+    global VOXEL
+    voxel = 0.0
+    for a in [a for a in argv[1:] if a.startswith("--voxel=")]:
+        voxel = VOXEL = float(a.split("=")[1])
+    rest = [a for a in argv[1:] if not a.startswith("--")]
+    only = rest[0] if rest else ""
     os.makedirs(out_dir, exist_ok=True)
     for name, fn in items():
         if only and only != name:
@@ -465,8 +487,14 @@ def main():
         C.reset()
         bpy.context.scene.cycles.samples = 32
         icon_camera()
+        if voxel > 0.0:
+            bpy.context.scene.camera.data.ortho_scale *= 1.2  # voxels add bulk; keep everything in frame
         C.lights(strength=3.4)
         fn()
+        if voxel > 0.0:
+            import voxelize
+            voxelize.voxelize([o for o in bpy.data.objects if o.type == "MESH"], voxel)
+            _fit(bpy.context.scene.camera)
         C.render(os.path.join(out_dir, f"{name}.png"))
         print("icon", name, flush=True)
 

@@ -10,12 +10,12 @@
 			"danger": 3, "mineable": false
 		},
 		"cave": {
-			"label": "Cave", "levels": [1, 3], "rooms": [6, 11], "room_size": [4, 10], "corridor": 2,
+			"label": "Cave", "levels": [1, 3], "rooms": [5, 8], "room_size": [7, 13], "corridor": 3,
 			"monsters": { "goblin": 4, "goblin_shaman": 2, "bog_ghoul": 1 }, "boss": "bog_ghoul",
 			"danger": 3, "mineable": true
 		},
 		"mine": {
-			"label": "Mine", "levels": [1, 3], "rooms": [5, 9], "room_size": [3, 7], "corridor": 1,
+			"label": "Mine", "levels": [1, 3], "rooms": [4, 7], "room_size": [6, 11], "corridor": 3,
 			"monsters": { "hill_raider": 3, "goblin": 2 }, "boss": "bandit_captain",
 			"danger": 3, "mineable": true
 		},

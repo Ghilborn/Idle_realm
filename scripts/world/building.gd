@@ -72,6 +72,7 @@ func _init_part(building: Dictionary, which: String, offset: Vector2) -> void:
 	_shift = offset
 	material = WorldMap.see_through
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # 2x voxel art, drawn at half size
 	var rect: Rect2i = building["rect"]
 	# Footprint edges relative to the anchor (front-most) cell's centre, inset a little.
 	var inset := 0.04
@@ -120,6 +121,10 @@ func _draw_back() -> void:
 	for d in [0.0, s]:
 		corners.append_array([_p(_u0 + d, _v0 + d * 0.5, 0), _p(_u1 + d, _v0 + d * 0.5, 0), _p(_u1 + d, _v1 + d * 0.5, 0), _p(_u0 + d, _v1 + d * 0.5, 0)])
 	_poly(Geometry2D.convex_hull(corners), Color(0, 0, 0, 0.22))
+	if info.has("design"):  # a baked design: its far walls, cut away while the hero is inside
+		if _cut_away():
+			_blit_spr(BuildingDesigns.sprite("%s_%s_cutb" % [String(info["design"]), _door_side()]), _p(0.0, 0.0, 0.0))
+		return
 	if not info.has("interior"):
 		return
 	# Inner faces of the back walls (seen from inside, or through the faded front).
@@ -137,12 +142,22 @@ func _draw_back() -> void:
 
 func _draw_front() -> void:
 	var walls := _texture(String(info.get("walls", "plaster")))
-	var roof := _texture(String(info.get("roof", "red")))
+	var roof_name := String(info.get("roof", "red"))
+	var roof := _roof_texture(roof_name, "a")
+	_roof_b = _roof_texture(roof_name, "b")
 	var lit := Color(1, 1, 1)
 	var shade := Color(0.68, 0.68, 0.74)
 	if _cut_away():
-		_draw_stubs(walls, lit, shade)
+		if not (info.has("design") and _blit_spr(BuildingDesigns.sprite("%s_%s_cutf" % [String(info["design"]), _door_side()]), _p(0.0, 0.0, 0.0))):
+			_draw_stubs(walls, lit, shade)
 		_label(STUB + 30.0)
+		return
+	if info.has("design") and _blit_spr(BuildingDesigns.sprite("%s_%s" % [String(info["design"]), _door_side()]), _p(0.0, 0.0, 0.0)):
+		# A baked design (BuildingDesigns): the whole exterior is one voxel render.
+		var rect: Rect2i = info["rect"]
+		if String(info.get("sign", "")) != "":
+			_sign(STORY_HEIGHT)
+		_label(_wall_h + roof_rise_px(rect.size.x, rect.size.y) + 60.0)
 		return
 	var style := String(info.get("roof_style", "hip"))
 	var stories := int(info.get("stories", 1))
@@ -157,22 +172,31 @@ func _draw_front() -> void:
 		_walls(walls, lit, shade, h1, h, 0.28)
 	else:
 		_walls(walls, lit, shade, 0.0, h, 0.0)
-	if String(info.get("walls", "")) == "plaster":
-		_timber_frame(h, 0.28 if style == "jetty" else 0.0)
-	_windows(h, 0.28 if style == "jetty" else 0.0)
-	_door()
+	var kit_style := _kit_style()
+	if kit_style != "":
+		_draw_bays(kit_style, stories, style == "jetty")
+	else:
+		if String(info.get("walls", "")) == "plaster":
+			_timber_frame(h, 0.28 if style == "jetty" else 0.0)
+		_windows(h, 0.28 if style == "jetty" else 0.0)
+		_door()
 	if bool(info.get("awning", false)):
-		_awning()
+		if not _kit_awning():
+			_awning()
 	var grow := 0.28 if style == "jetty" else 0.0
-	match style:
-		"flat":
-			_flat_roof(walls, h, lit, shade)
-		"spire":
-			_hip_roof(roof, h, lit, shade, 0.0, 1.8)
-		"gable", "jetty":
-			_gable_roof(roof, walls, h, lit, shade, grow)
-		_:
-			_hip_roof(roof, h, lit, shade, grow, 1.0)
+	var roof_sprite := _roof_sprite(style, stories)
+	if roof_sprite != "":
+		_draw_roof_sprite(roof_sprite, style, walls, h, lit, shade)
+	else:
+		match style:
+			"flat":
+				_flat_roof(walls, h, lit, shade)
+			"spire":
+				_hip_roof(roof, h, lit, shade, 0.0, 1.8)
+			"gable", "jetty":
+				_gable_roof(roof, walls, h, lit, shade, grow)
+			_:
+				_hip_roof(roof, h, lit, shade, grow, 1.0)
 	if bool(info.get("tower", false)):
 		_tower(walls, roof, lit, shade, style)
 	if String(info.get("sign", "")) != "":
@@ -215,7 +239,7 @@ func _wall_face(corners: Array[Vector3], tex: Texture2D, tint: Color, along_u: b
 	for c in corners:
 		pts.append(_p(c.x, c.y, c.z))
 		var along := c.x if along_u else -c.y
-		uvs.append(Vector2(along * 36.0, -c.z) / float(tex.get_width()))
+		uvs.append(Vector2(along * 36.0, -c.z) / _span(tex))
 	_poly(pts, tint, uvs, tex)
 
 
@@ -279,6 +303,84 @@ func _windows(h: float, out: float) -> void:
 				_quad_on_u(v - 0.22, v + 0.22, z0, z1, glass.darkened(0.2), frame.darkened(0.25), _u1 + o)
 				window_points.append(_p(_u1 + o, v, (z0 + z1) / 2.0))
 			v += 1.5
+
+
+# --- Voxel kit (tools/blender/render_kit.py) ------------------------------------
+# Walls are built from one rendered bay per map cell and storey; the textured polygons
+# underneath only fill gaps. Pieces are looked up in the "kit" atlas by name.
+
+const KIT_STYLES := {"plaster": "timber", "wood": "wood", "stone": "stone"}
+const GROUND_BAY_H := 94.0  # ground storey, footing included
+
+
+func _kit_style() -> String:
+	var s: String = KIT_STYLES.get(String(info.get("walls", "")), "")
+	if s != "" and PropArt.sprite_for("%s_a_g_blank0" % s).is_empty():
+		return ""
+	return s
+
+
+func _blit(piece: String, at: Vector2) -> bool:
+	return _blit_spr(PropArt.sprite_for(piece), at)
+
+
+func _blit_spr(spr: Array, at: Vector2) -> bool:
+	if spr.is_empty():
+		return false
+	var s := 1.0 / HeroSprites.TEX_SCALE
+	var rect: Rect2 = spr[1]
+	draw_texture_rect_region(spr[0], Rect2(at + (spr[2] as Vector2) * s, rect.size * s), rect)
+	return true
+
+
+func _draw_bays(style: String, stories: int, jetty: bool) -> void:
+	window_points.clear()
+	var rect: Rect2i = info["rect"]
+	var door_a := -1  # bay index of the door on each face
+	var door_b := -1
+	if _door_side() == "+y":
+		door_a = int(round(-_door_u()))
+	elif _door_side() == "+x":
+		door_b = int(round(-_door_v()))
+	var open := info.has("interior")
+	var seed_h := hash(info.get("id", "")) + rect.position.x * 31 + rect.position.y * 17
+	for story in stories:
+		var z := 0.0 if story == 0 else (GROUND_BAY_H if not jetty else STORY_HEIGHT + 6.0) + STORY_HEIGHT * (story - 1)
+		var out := 0.28 if (jetty and story > 0) else 0.0
+		var pre := "g_" if story == 0 else "u_"
+		# Face A (+y, front-left): bays run along u, cells at u = 0, -1, ...
+		for k in rect.size.x:
+			var v := "blank%d" % (posmod(hash([k, story, seed_h]), 2))
+			var rel := k - door_a if door_a >= 0 else k + 1
+			if story == 0 and k == door_a:
+				v = "door_open" if open else "door_closed"
+			elif posmod(rel, 2) == 0 and (rel != 0 or door_a < 0):
+				v = "window%d" % (posmod(hash([k, story, seed_h, 1]), 2))
+			var at := _p(-float(k), _v1 + out, z)
+			_blit("%s_a_%s%s" % [style, pre, v], at)
+			if v.begins_with("window"):
+				window_points.append(at + Vector2(0, -62.0 - (0.0 if story == 0 else 26.0)))
+		# Face B (+x, front-right): bays run along v, cells at v = 0, -1, ...
+		for k in rect.size.y:
+			var v := "blank%d" % (posmod(hash([k, story, seed_h, 7]), 2))
+			var rel := k - door_b if door_b >= 0 else k
+			if story == 0 and k == door_b:
+				v = "door_open" if open else "door_closed"
+			elif posmod(rel, 2) == 1:
+				v = "window%d" % (posmod(hash([k, story, seed_h, 3]), 2))
+			var at := _p(_u1 + out, -float(k), z)
+			_blit("%s_b_%s%s" % [style, pre, v], at)
+			if v.begins_with("window"):
+				window_points.append(at + Vector2(0, -62.0 - (0.0 if story == 0 else 26.0)))
+
+
+func _kit_awning() -> bool:
+	var tint := "g" if posmod(hash(info.get("id", "")), 2) == 0 else "r"
+	if _door_side() == "+y":
+		return _blit("awning_a_%s" % tint, _p(_door_u(), _v1, 0))
+	if _door_side() == "+x":
+		return _blit("awning_b_%s" % tint, _p(_u1, _door_v(), 0))
+	return false
 
 
 func _door_u() -> float:
@@ -367,7 +469,7 @@ func _textured(corners: Array, tex: Texture2D, tint: Color, outline := true) -> 
 		if not pts.is_empty() and (sp.distance_to(pts[pts.size() - 1]) < 0.5 or sp.distance_to(pts[0]) < 0.5):
 			continue  # a hip roof on a square plan meets in a point: drop the repeat
 		pts.append(sp)
-		uvs.append(Vector2((c.x - c.y) * HALF_W, (c.x + c.y) * HALF_H - c.z) / float(tex.get_width()))
+		uvs.append(Vector2((c.x - c.y) * HALF_W, (c.x + c.y) * HALF_H - c.z) / _span(tex))
 	if pts.size() < 3:
 		return
 	_poly(pts, tint, uvs, tex)
@@ -407,14 +509,27 @@ func _hip_roof(tex: Texture2D, h: float, lit: Color, shade: Color, grow: float, 
 	if su >= sv:
 		_textured([e00, e10, r1, r0], tex, shade.darkened(0.15))
 		_textured([e00, r0, e01], tex, shade.darkened(0.1))
-		_textured([e10, e11, r1], tex, shade)
+		_textured([e10, e11, r1], _roof_b, lit)
 		_textured([e01, e11, r1, r0], tex, lit)
 	else:
 		_textured([e00, e01, r1, r0], tex, shade.darkened(0.15))
 		_textured([e00, e10, r0], tex, shade.darkened(0.1))
 		_textured([e01, e11, r1], tex, lit)
-		_textured([e10, e11, r1, r0], tex, shade)
-	draw_line(_p(r0.x, r0.y, r0.z), _p(r1.x, r1.y, r1.z), Color(1, 1, 1, 0.25), 2.0)
+		_textured([e10, e11, r1, r0], _roof_b, lit)
+	_eave(e01, e11)
+	_eave(e11, e10)
+	if steep <= 1.5:
+		_cap(r0, r1)
+		if su >= sv:
+			_cap(e01, r0)
+			_cap(e11, r1)
+			_cap(e10, r1)
+		else:
+			_cap(e01, r1)
+			_cap(e11, r1)
+			_cap(e10, r0)
+		if bool(info.get("dormers", true)) and int(info.get("stories", 1)) >= 1 and su >= sv and String(info.get("id", "")) != "tower":
+			_dormers(h, top, a0 + 1.5, a1 - 1.5, vm, b1)
 	if steep > 1.5:
 		draw_line(_p(r0.x, r0.y, r0.z), _p(r0.x, r0.y, r0.z + 26), Color("d9b44a"), 2.0)  # finial
 	elif bool(info.get("chimney", false)):
@@ -439,7 +554,14 @@ func _gable_roof(tex: Texture2D, walls: Texture2D, h: float, lit: Color, shade: 
 		_wall_face([Vector3(w1, x1, h), Vector3(w1, x0, h), Vector3(w1, vm, top)], walls, shade, false)
 		_textured([Vector3(w0 - 0.1, x0 - o, h - 6), Vector3(w1 + 0.1, x0 - o, h - 6), r1, r0], tex, shade.darkened(0.15))
 		_textured([Vector3(w0 - 0.1, x1 + o, h - 6), Vector3(w1 + 0.1, x1 + o, h - 6), r1, r0], tex, lit)
-		_textured([Vector3(w1 + 0.1, x1 + o, h - 6), Vector3(w1 + 0.1, x0 - o, h - 6), r1], tex, shade, false)
+		_textured([Vector3(w1 + 0.1, x1 + o, h - 6), Vector3(w1 + 0.1, x0 - o, h - 6), r1], _roof_b, lit, false)
+		_eave(Vector3(w0 - 0.1, x1 + o, h - 6), Vector3(w1 + 0.1, x1 + o, h - 6))
+		_eave(Vector3(w1 + 0.1, x1 + o, h - 6), Vector3(w1 + 0.1, x0 - o, h - 6))
+		_rake(Vector3(w1 + 0.1, x1 + o, h - 6), r1)
+		_rake(Vector3(w1 + 0.1, x0 - o, h - 6), r1)
+		_cap(r0, r1)
+		if bool(info.get("dormers", true)) and su >= 6.0:
+			_dormers(h, top, w0 + 1.5, w1 - 1.5, vm, x1 + o)
 		draw_line(_p(r0.x, r0.y, r0.z), _p(r1.x, r1.y, r1.z), Color(1, 1, 1, 0.3), 2.0)
 		if bool(info.get("chimney", false)):
 			_chimney(w1 - su * 0.25, vm - 0.3, top - 18)
@@ -450,7 +572,11 @@ func _gable_roof(tex: Texture2D, walls: Texture2D, h: float, lit: Color, shade: 
 		# Gable end wall at the front (v = x1), lit.
 		_textured([Vector3(w0 - o, x0 - 0.1, h - 6), Vector3(w0 - o, x1 + 0.1, h - 6), r1, r0], tex, shade.darkened(0.15))
 		_wall_face([Vector3(w0, x1, h), Vector3(w1, x1, h), Vector3(um, x1, top)], walls, lit, true)
-		_textured([Vector3(w1 + o, x0 - 0.1, h - 6), Vector3(w1 + o, x1 + 0.1, h - 6), r1, r0], tex, shade)
+		_textured([Vector3(w1 + o, x0 - 0.1, h - 6), Vector3(w1 + o, x1 + 0.1, h - 6), r1, r0], _roof_b, lit)
+		_eave(Vector3(w1 + o, x0 - 0.1, h - 6), Vector3(w1 + o, x1 + 0.1, h - 6))
+		_rake(Vector3(w0 - o, x1 + 0.1, h - 6), r1)
+		_rake(Vector3(w1 + o, x1 + 0.1, h - 6), r1)
+		_cap(r0, r1)
 		draw_line(_p(r0.x, r0.y, r0.z), _p(r1.x, r1.y, r1.z), Color(1, 1, 1, 0.3), 2.0)
 		# A small round window in the gable.
 		draw_circle(_p(um, x1, h + (top - h) * 0.4), 6.0, Color("27384f"))
@@ -476,6 +602,9 @@ func _flat_roof(walls: Texture2D, h: float, lit: Color, shade: Color) -> void:
 
 ## A square tower at the far-right corner, taller than the building.
 func _tower(walls: Texture2D, roof: Texture2D, lit: Color, shade: Color, style: String) -> void:
+	var cap := "flat" if style == "flat" else String(info.get("roof", "red"))
+	if _blit("tower_%d_%s" % [clampi(int(info.get("stories", 1)), 1, 2), cap], _p(_u1 - 0.4, _v0 + 0.4, 0.0)):
+		return
 	var s := 1.5
 	var u1 := _u1 + 0.35
 	var u0 := u1 - s
@@ -498,11 +627,13 @@ func _tower(walls: Texture2D, roof: Texture2D, lit: Color, shade: Color, style: 
 		var apex := Vector3((u0 + u1) / 2.0, (v0 + v1) / 2.0, th + s * 46.0)
 		_textured([Vector3(u0 - o, v0 - o, th), Vector3(u1 + o, v0 - o, th), apex], roof, shade.darkened(0.15))
 		_textured([Vector3(u0 - o, v1 + o, th), Vector3(u1 + o, v1 + o, th), apex], roof, lit)
-		_textured([Vector3(u1 + o, v1 + o, th), Vector3(u1 + o, v0 - o, th), apex], roof, shade)
+		_textured([Vector3(u1 + o, v1 + o, th), Vector3(u1 + o, v0 - o, th), apex], _roof_b, lit)
 		draw_line(_p(apex.x, apex.y, apex.z), _p(apex.x, apex.y, apex.z + 18), Color("d9b44a"), 2.0)
 
 
 func _chimney(cu: float, cv: float, cz: float) -> void:
+	if _blit("chimney", _p(cu, cv, cz - 12.0)):
+		return
 	var w := 0.22
 	var hgt := 34.0
 	_poly(PackedVector2Array([_p(cu - w, cv + w, cz), _p(cu + w, cv + w, cz), _p(cu + w, cv + w, cz + hgt), _p(cu - w, cv + w, cz + hgt)]), Color("7c6f66"))
@@ -641,3 +772,119 @@ func _poly(pts: PackedVector2Array, col: Color, uvs := PackedVector2Array(), tex
 			print("Building %s (%s): skipped flat polygon %s" % [info.get("id", "?"), info.get("roof_style", "?"), pts])
 		return
 	draw_colored_polygon(pts, col, uvs, tex)
+
+
+## World pixels one repeat of a material covers: the voxel materials are drawn at twice
+## the world's resolution (128 px per 64 world px).
+static func _span(tex: Texture2D) -> float:
+	return tex.get_width() / (2.0 if tex.get_width() >= 128 else 1.0)
+
+
+## The voxel roof texture for a slope facing front-left ("a") or front-right ("b")
+## (tools/blender/render_roofs.py); the flat material when it isn't there.
+var _roof_b: Texture2D
+
+
+static func _roof_texture(roof_name: String, side: String) -> Texture2D:
+	var key := "roof_%s_%s" % [roof_name, side]
+	if _textures.has(key):
+		return _textures[key]
+	var path := "res://assets/rendered/materials/%s.png" % key
+	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else _texture(roof_name)
+	_textures[key] = tex
+	return tex
+
+
+# --- Roof trim: eaves with a thick lip, ridge and hip caps, pale rake boards ----------------------
+# (the approved voxel buildings have chunky overhanging eaves, capped ridges and white-washed
+# gable edges that flat textured slopes lack).
+
+const ROOF_TRIM := {
+	"red": [Color("6e2a1c"), Color("b25a3e")], "blue": [Color("1e3052"), Color("4a6aa0")],
+	"slate": [Color("2a2e34"), Color("5a626c")], "thatch": [Color("6a5430"), Color("b49a58")],
+}
+
+
+func _trim_colors() -> Array:
+	return ROOF_TRIM.get(String(info.get("roof", "red")), ROOF_TRIM["red"])
+
+
+## A thick lip under an eave running from a to b.
+func _eave(a: Vector3, b: Vector3) -> void:
+	var pa := _p(a.x, a.y, a.z)
+	var pb := _p(b.x, b.y, b.z)
+	var c: Color = _trim_colors()[0]
+	_poly(PackedVector2Array([pa, pb, pb + Vector2(0, 7), pa + Vector2(0, 7)]), c)
+	draw_line(pa, pb, (_trim_colors()[1] as Color).darkened(0.1), 2.0)
+	draw_line(pa + Vector2(0, 7), pb + Vector2(0, 7), c.darkened(0.45), 1.5)
+
+
+## A ridge or hip cap along a to b.
+func _cap(a: Vector3, b: Vector3) -> void:
+	var pa := _p(a.x, a.y, a.z)
+	var pb := _p(b.x, b.y, b.z)
+	var c: Color = _trim_colors()[1]
+	draw_line(pa + Vector2(0, 1.5), pb + Vector2(0, 1.5), (_trim_colors()[0] as Color).darkened(0.2), 5.0)
+	draw_line(pa, pb, c, 3.5)
+
+
+## A pale board along a gable's sloping edge.
+func _rake(a: Vector3, b: Vector3) -> void:
+	var pa := _p(a.x, a.y, a.z)
+	var pb := _p(b.x, b.y, b.z)
+	draw_line(pa + Vector2(0, 1.5), pb + Vector2(0, 1.5), Color("6e5a40"), 5.0)
+	draw_line(pa, pb, Color("e0d4b8"), 3.5)
+
+
+## A dormer window on the front slope (the voxel dormer pieces of the kit).
+func _dormers(h: float, top: float, a0: float, a1: float, vm: float, v_eave: float) -> void:
+	var name := "dormer_%s" % String(info.get("roof", "red"))
+	if PropArt.sprite_for(name).is_empty() or a1 - a0 < 6.0:
+		return
+	var n := clampi(int((a1 - a0) / 4.5), 1, 3)
+	var t := 0.5  # how far up the slope
+	var v := v_eave + (vm - v_eave) * t
+	var z := (h - 6.0) + (top - (h - 6.0)) * t
+	for i in n:
+		var u := a0 + (a1 - a0) * (i + 0.5) / n
+		if bool(info.get("chimney", false)) and u > a1 - (a1 - a0) * 0.35 and u < a1 - (a1 - a0) * 0.1:
+			continue
+		_blit(name, _p(u, v, z))
+
+
+# --- Whole voxel roofs (tools/blender/render_roof_sprites.py) ------------------------------------
+
+const PX_Z := 39.19  # screen pixels per unit of height
+const ROOF_STYLES := ["gable", "hip", "jetty"]
+
+
+## The pitch the roof sprites were rendered with: rise in pixels for a footprint (matches render_roof_sprites.py).
+static func roof_rise_px(w: int, d: int) -> float:
+	return clampf(0.5 * minf(float(w), float(d)), 2.0, 3.4) * PX_Z
+
+
+## Name of the roof sprite for this building, or "" when there is none (then the roof is drawn in code).
+func _roof_sprite(style: String, stories: int) -> String:
+	if not ROOF_STYLES.has(style):
+		return ""
+	var rect: Rect2i = info["rect"]
+	var kind := String(info.get("roof", "red"))
+	var chimney := bool(info.get("chimney", false))
+	for c in [chimney, not chimney]:
+		var key := "roof_%dx%d_%s_%s_%d%s" % [rect.size.x, rect.size.y, kind, style, stories, "c" if c else ""]
+		if not PropArt.sprite_for(key).is_empty():
+			return key
+	return ""
+
+
+func _draw_roof_sprite(sprite_name: String, style: String, walls: Texture2D, h: float, lit: Color, shade: Color) -> void:
+	var rect: Rect2i = info["rect"]
+	var top := h + roof_rise_px(rect.size.x, rect.size.y) + (0.0 if style != "jetty" else 6.0)
+	if style != "hip":  # the gable's end wall: the sprite is only the roof
+		if _u1 - _u0 >= _v1 - _v0:
+			var vm := (_v0 + _v1) / 2.0
+			_wall_face([Vector3(_u1, _v1, h), Vector3(_u1, _v0, h), Vector3(_u1, vm, top)], walls, shade, false)
+		else:
+			var um := (_u0 + _u1) / 2.0
+			_wall_face([Vector3(_u0, _v1, h), Vector3(_u1, _v1, h), Vector3(um, _v1, top)], walls, lit, true)
+	_blit(sprite_name, _p(0.0, 0.0, 0.0))

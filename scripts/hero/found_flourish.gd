@@ -42,7 +42,7 @@ func _draw() -> void:
 	var fade := 1.0 if _t < LIFE - 0.6 else clampf((LIFE - _t) / 0.6, 0.0, 1.0)
 	var chest := Vector2(0, -46)
 	# 1. The flash: a ring that races outward, and rays that spin and shrink away.
-	if _t < 1.2:
+	if _t < 1.2 and not _voxel_flash():
 		var u := clampf(_t / FLASH, 0.0, 1.0)
 		var ring_r := 8.0 + 62.0 * (1.0 - pow(1.0 - u, 3.0))
 		draw_arc(chest, ring_r, 0.0, TAU, 40, Color(1, 1, 0.9, (1.0 - u) * 0.9), 5.0 * (1.0 - u) + 1.0)
@@ -100,3 +100,13 @@ func _star(p: Vector2, r: float, col: Color) -> void:
 	var pts := PackedVector2Array([p + Vector2(0, -r * 2.0), p + Vector2(r * 0.4, -r * 0.4), p + Vector2(r * 2.0, 0), p + Vector2(r * 0.4, r * 0.4),
 		p + Vector2(0, r * 2.0), p + Vector2(-r * 0.4, r * 0.4), p + Vector2(-r * 2.0, 0), p + Vector2(-r * 0.4, -r * 0.4)])
 	draw_colored_polygon(pts, col)
+
+
+## The voxel flash (tools/blender/voxel_fx2.py "found": 8 frames, feet at (128, 196) at 2x).
+func _voxel_flash() -> bool:
+	var tex := SpellFx._sheet("found")
+	if tex == null:
+		return false
+	var frame := mini(7, int(_t / 1.2 * 8.0))
+	draw_texture_rect_region(tex, Rect2(Vector2(-64, -98), Vector2(128, 128)), Rect2(frame * 256, 0, 256, 256))
+	return true

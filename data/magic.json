@@ -44,9 +44,9 @@
 		{ "id": "merchants_scales", "name": "Merchant's Scales", "base": "scales", "material": "trinket", "weight": 1, "bonuses": { "sell": [5, 10] } },
 		{ "id": "tankard_of_plenty", "name": "Tankard of Plenty", "base": "tankard", "material": "trinket", "weight": 1, "bonuses": { "tankard": [1, 1] } }
 	],
-	"_drops": "Chances per kill, chest and quest. unique: kill (1 in 100), chest (x5), quest (x10 for an uncommon quest, scaled by quest_rarity). magic: kill (1 in 10), chest and quest always one. Bosses double both. luck (%) raises every chance.",
+	"_drops": "Chances per kill, chest and quest. unique: bosses only (boss_kill 1 in 2) and chests (1 in 3); boss_<source> replaces the chance for a boss. magic: kill (1 in 10), chest and quest always one. Bosses double both. luck (%) raises every chance.",
 	"drops": {
-		"unique": { "kill": 0.01, "chest": 0.05, "quest": 0.1, "boss_mult": 2.0 },
+		"unique": { "kill": 0.0, "boss_kill": 0.5, "chest": 0.3333, "quest": 0.0, "_": "only bosses (1 in 2) and chests (1 in 3)" },
 		"magic": { "kill": 0.1, "chest": 1.0, "quest": 1.0, "boss_mult": 2.0, "_": "chests and quests: one coloured item for sure, its tier from tier_odds" },
 		"tier_kill": { "1": 0.2, "2": 0.1, "3": 0.02, "_": "per kill, each rolled on its own: uncommon 1 in 5, magic 1 in 10, rare 1 in 50 (unique 1 in 100, above)" },
 		"quest_rarity": { "1": 0.6, "2": 1.0, "3": 1.5, "4": 2.0, "5": 3.0 }

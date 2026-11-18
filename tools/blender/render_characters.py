@@ -33,6 +33,10 @@ COLS = 32
 ROWS = 8
 SS = 2
 ANCHOR_Y = 98
+## Voxel art: cube size in world units (0 = smooth shapes) and frame size multiplier
+## (--voxel=0.0225 --scale=2 gives 256px frames with 2px voxels).
+VOXEL = 0.0
+SCALE = 1
 ## Screen angle (degrees, y down) each sheet row faces: w nw n ne e se s sw.
 ROW_ANGLES = [180, 225, 270, 315, 0, 45, 90, 135]
 ANIMS = [("stance", 0, 4), ("run", 4, 8), ("swing", 12, 4), ("block", 16, 2), ("die", 18, 6),
@@ -411,8 +415,8 @@ def weapon_hatchet(rig):
     wood = C.bark_material("haft", ("#3a2616", "#5a3c22", "#7a5634", "#8a6640"))
     cyl(g, 0.016, 0.5, wood, loc=(0, 0.17, 0), rot=(math.radians(-90), 0, 0), tag="weapon")
     head = metal("axehead", "#9a9ea4")
-    box(g, (0.016, 0.06, 0.13), head, loc=(0, 0.37, 0.05), tag="weapon", bevel=0.006)
-    box(g, (0.008, 0.11, 0.03), metal("edge", "#d0d4d8", 0.2), loc=(0, 0.37, 0.115), tag="weapon")
+    box(g, (0.016, 0.06, 0.13), head, loc=(0, 0.37, -0.05), tag="weapon", bevel=0.006)  # blade leads the swing
+    box(g, (0.008, 0.11, 0.03), metal("edge", "#d0d4d8", 0.2), loc=(0, 0.37, -0.115), tag="weapon")
 
 
 def weapon_pickaxe(rig):
@@ -688,14 +692,19 @@ def render_job(name, job, out_dir, work, rows):
     _mats.clear()
     C.reset()
     scene = bpy.context.scene
-    scene.cycles.samples = 32
+    scene.cycles.samples = 16 if VOXEL > 0.0 else 32
     scene.render.use_persistent_data = True
-    cam = C.camera(FRAME, FRAME, base_from_bottom=FRAME - ANCHOR_Y, ss=SS)
+    f = FRAME * SCALE
+    cam = C.camera(f, f, base_from_bottom=(FRAME - ANCHOR_Y) * SCALE, ss=SS)
+    cam.data.ortho_scale /= SCALE  # same view of the world, SCALE times the pixels
     C.lights()
     bpy.data.lights["Sun"].angle = math.radians(18.0)  # softer self-shadows
     # No ground shadow in the sheets: the game draws a soft oval under each character
     # (baked shadows made the sheets several times larger).
     rig = build_job(job)
+    if VOXEL > 0.0:
+        import voxelize
+        voxelize.voxelize([o for o in bpy.data.objects if o.type == "MESH"], VOXEL)
     yaws = row_yaws(cam)
     b = job["build"]
     frame = 1
@@ -713,13 +722,13 @@ def render_job(name, job, out_dir, work, rows):
     os.makedirs(d, exist_ok=True)
     scene.render.filepath = os.path.join(d, "f_")
     bpy.ops.render.render(animation=True)
-    sheet = np.zeros((FRAME * ROWS, FRAME * COLS, 4), dtype=np.float32)
+    sheet = np.zeros((f * ROWS, f * COLS, 4), dtype=np.float32)
     out_path = os.path.join(out_dir, f"{name}.png")
     if len(rows) < ROWS and os.path.exists(out_path):
         sheet = C.load_rgba(out_path)
-    for row, col, f in order:
-        px = C.downsample(C.load_rgba(os.path.join(d, f"f_{f:04d}.png")), SS)
-        sheet[row * FRAME:(row + 1) * FRAME, col * FRAME:(col + 1) * FRAME] = px
+    for row, col, fr in order:
+        px = C.downsample(C.load_rgba(os.path.join(d, f"f_{fr:04d}.png")), SS)
+        sheet[row * f:(row + 1) * f, col * f:(col + 1) * f] = px
     C.save_rgba(sheet, out_path)
     print(f"sheet {name} -> {out_path}", flush=True)
 
@@ -729,9 +738,15 @@ def main():
     out_dir, work = argv[0], argv[1]
     rows = list(range(ROWS))
     names = []
+    global VOXEL, SCALE, SS
     for a in argv[2:]:
         if a.startswith("--rows="):
             rows = [int(x) for x in a.split("=")[1].split(",")]
+        elif a.startswith("--voxel="):
+            VOXEL = float(a.split("=")[1])
+            SS = 1  # 2px voxels need no supersampling
+        elif a.startswith("--scale="):
+            SCALE = int(a.split("=")[1])
         else:
             names.append(a)
     os.makedirs(out_dir, exist_ok=True)

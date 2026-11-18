@@ -13,6 +13,7 @@ static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: C
 		return
 	var f := SpellFx.new()
 	f.z_index = 70
+	f.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	f._kind = kind
 	f._from = from
 	f._to = to
@@ -45,6 +46,8 @@ func _draw() -> void:
 	var u := clampf(_t / _life, 0.0, 1.0)
 	var fade := 1.0 - u
 	var chest := Vector2(0, -34)
+	if _draw_sheets(u):
+		return
 	match _kind:
 		"bolt":
 			if _to.is_empty():
@@ -165,3 +168,90 @@ func _oval(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
 		var a := TAU * i / 16.0
 		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
 	return pts
+
+
+# --- Voxel flipbooks (tools/blender/voxel_fx.py -> assets/rendered/fx) --------------------------
+# Each effect is a strip of 256 px frames (512 px for the rings), 2x world size, the ground point
+# at (128, 196) ((256, 296) for rings). Without a sheet the effects fall back to the code drawing.
+
+const FX_DIR := "res://assets/rendered/fx/"
+const BIG_FX := ["wave", "nova", "shock", "quake", "rain", "dragon_se", "dragon_ne"]
+static var _sheets: Dictionary = {}
+
+
+static func _sheet(sheet_name: String) -> Texture2D:
+	if not _sheets.has(sheet_name):
+		var path := FX_DIR + sheet_name + ".png"
+		_sheets[sheet_name] = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	return _sheets[sheet_name]
+
+
+func _frame(sheet_name: String, index: int, at: Vector2, tint := Color.WHITE, scale := 1.0, rot := 0.0) -> bool:
+	var tex := _sheet(sheet_name)
+	if tex == null:
+		return false
+	var big := sheet_name in BIG_FX
+	var fs := 512 if big else 256
+	var frames := maxi(1, tex.get_width() / fs)
+	var anchor := Vector2(256, 296) if big else Vector2(128, 196)
+	draw_set_transform(at, rot, Vector2(scale, scale))
+	draw_texture_rect_region(tex, Rect2(-anchor / 2.0, Vector2(fs, fs) / 2.0), Rect2(clampi(index, 0, frames - 1) * fs, 0, fs, fs), tint)
+	draw_set_transform(Vector2.ZERO)
+	return true
+
+
+func _frames_of(sheet_name: String) -> int:
+	var tex := _sheet(sheet_name)
+	return 1 if tex == null else maxi(1, tex.get_width() / (512 if sheet_name in BIG_FX else 256))
+
+
+## Draws this effect from its sheet; false when there is none (the code drawing is used).
+func _draw_sheets(u: float) -> bool:
+	if _sheet(_kind) == null:
+		return false
+	var n := _frames_of(_kind)
+	var fade := 1.0 - u
+	match _kind:
+		"bolt":
+			if _to.is_empty():
+				return false
+			var a: Vector2 = _from + Vector2(0, -34)
+			var b: Vector2 = (_to[0] as Vector2) + Vector2(0, -34)
+			var fly := minf(1.0, u / 0.6)
+			if fly < 1.0:
+				# The sheet's comet trails straight up the screen; turn it to trail toward the caster.
+				var rot := (a - b).angle() - Vector2.UP.angle()
+				return _frame_about_centre("bolt", int(_t * 24.0) % 4, a.lerp(b, fly), rot)
+			return _frame("bolt", 4 + mini(3, int((u - 0.6) / 0.4 * 4.0)), _to[0])
+		"strike", "pillar":
+			for t: Vector2 in _to:
+				_frame(_kind, int(u * n), t)
+			return true
+		"heal", "flash":
+			return _frame(_kind, int(u * n), _from)
+		"bubble":
+			return _frame("bubble", int(_t * 8.0) % n, _from, Color(1, 1, 1, clampf((_life - _t) / 2.0, 0.0, 1.0)))
+		"cloud":
+			var end := clampf((_life - _t) / 1.5, 0.0, 1.0) * clampf(_t / 0.3, 0.0, 1.0)
+			return _frame("cloud", int(_t * 6.0) % n, _from, Color(_color.r, _color.g, _color.b, end))
+		"wave", "nova":
+			var radius := (float(_to[0]) if not _to.is_empty() else 3.0)
+			return _frame(_kind, int(u * n), _from, Color.WHITE, radius / 2.2)
+		"wall":
+			var end := clampf((_life - _t) / 1.0, 0.0, 1.0) * clampf(_t / 0.25, 0.0, 1.0)
+			for j in _to.size() - 1:
+				_frame("wall", int(_t * 8.0 + j) % n, _to[j] - position, Color(1, 1, 1, end))
+			return true
+	return false
+
+
+## A frame turned by `rot` about its glowing centre (31 px above the foot, as rendered), with
+## that centre at `centre`.
+func _frame_about_centre(sheet_name: String, index: int, centre: Vector2, rot: float) -> bool:
+	var tex := _sheet(sheet_name)
+	if tex == null:
+		return false
+	draw_set_transform(centre, rot, Vector2.ONE)
+	draw_texture_rect_region(tex, Rect2(Vector2(-64, -98 + 31), Vector2(128, 128)), Rect2(index * 256, 0, 256, 256))
+	draw_set_transform(Vector2.ZERO)
+	return true

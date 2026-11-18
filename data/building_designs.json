@@ -1,0 +1,1967 @@
+{
+ "_comment": "Written by tools/blender/bake_buildings.py: procedural building designs (grid: x along the front, y = 0 the front row, door at x = w // 2). floors[f] = furniture of floor f; outside = dressing in front (y < 0).",
+ "designs": [
+  {
+   "id": "tavern_a",
+   "kind": "tavern",
+   "w": 14,
+   "d": 10,
+   "storeys": 2,
+   "walls": "timber",
+   "roof": "red",
+   "style": "cross",
+   "floors": [
+    [
+     {
+      "x": 4,
+      "y": 8,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 8,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 8,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 7,
+      "y": 8,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 8,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 9,
+      "y": 8,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 7,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 5,
+      "y": 7,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 6,
+      "y": 7,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 7,
+      "y": 7,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 8,
+      "y": 7,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 9,
+      "y": 7,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 2,
+      "y": 8,
+      "kind": "keg",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 8,
+      "kind": "keg",
+      "block": true
+     },
+     {
+      "x": 11,
+      "y": 8,
+      "kind": "painting",
+      "block": false
+     },
+     {
+      "x": 12,
+      "y": 4,
+      "kind": "hearth",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 4,
+      "kind": "round_table",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 4,
+      "kind": "chair",
+      "block": false
+     },
+     {
+      "x": 5,
+      "y": 4,
+      "kind": "chair",
+      "block": false
+     },
+     {
+      "x": 10,
+      "y": 4,
+      "kind": "round_table",
+      "block": true
+     },
+     {
+      "x": 9,
+      "y": 4,
+      "kind": "chair",
+      "block": false
+     },
+     {
+      "x": 11,
+      "y": 4,
+      "kind": "chair",
+      "block": false
+     },
+     {
+      "x": 1,
+      "y": 3,
+      "kind": "booth",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 5,
+      "kind": "booth",
+      "block": true
+     },
+     {
+      "x": 10,
+      "y": 6,
+      "kind": "table_chairs",
+      "block": true
+     },
+     {
+      "x": 9,
+      "y": 6,
+      "kind": "candles",
+      "block": false
+     },
+     {
+      "x": 12,
+      "y": 2,
+      "kind": "barrel",
+      "block": true
+     },
+     {
+      "x": 12,
+      "y": 7,
+      "kind": "barrel",
+      "block": true
+     },
+     {
+      "x": 7,
+      "y": 4,
+      "kind": "rug",
+      "block": false
+     },
+     {
+      "x": 5,
+      "y": 2,
+      "kind": "candles",
+      "block": false
+     }
+    ],
+    [
+     {
+      "x": 2,
+      "y": 2,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 6,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 11,
+      "y": 2,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 11,
+      "y": 6,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 2,
+      "kind": "chest",
+      "block": true
+     },
+     {
+      "x": 10,
+      "y": 6,
+      "kind": "chest",
+      "block": true
+     },
+     {
+      "x": 7,
+      "y": 5,
+      "kind": "rug",
+      "block": false
+     },
+     {
+      "x": 7,
+      "y": 8,
+      "kind": "table",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 8,
+      "kind": "chair",
+      "block": false
+     },
+     {
+      "x": 6,
+      "y": 8,
+      "kind": "candles",
+      "block": false
+     },
+     {
+      "x": 4,
+      "y": 8,
+      "kind": "painting",
+      "block": false
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 4,
+     "y": -1,
+     "kind": "bench",
+     "block": true
+    },
+    {
+     "x": 10,
+     "y": -1,
+     "kind": "bench",
+     "block": true
+    },
+    {
+     "x": 2,
+     "y": -1,
+     "kind": "barrel",
+     "block": true
+    },
+    {
+     "x": 6,
+     "y": -1,
+     "kind": "lantern",
+     "block": true
+    },
+    {
+     "x": 8,
+     "y": -1,
+     "kind": "lantern",
+     "block": true
+    },
+    {
+     "x": 12,
+     "y": -1,
+     "kind": "flowerbed",
+     "block": true
+    }
+   ],
+   "jetty": true,
+   "chimneys": [
+    [
+     0.15,
+     0.6
+    ],
+    [
+     0.85,
+     0.6
+    ]
+   ],
+   "shutters": "wood_d",
+   "rise": 0.55,
+   "win_step": 2.2
+  },
+  {
+   "id": "tavern_b",
+   "kind": "tavern",
+   "w": 12,
+   "d": 9,
+   "storeys": 2,
+   "walls": "stone",
+   "roof": "thatch",
+   "style": "gable",
+   "floors": [
+    [
+     {
+      "x": 3,
+      "y": 7,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 7,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 7,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 7,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 7,
+      "y": 7,
+      "kind": "bar_counter",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 6,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 4,
+      "y": 6,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 5,
+      "y": 6,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 6,
+      "y": 6,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 7,
+      "y": 6,
+      "kind": "stool",
+      "block": false
+     },
+     {
+      "x": 1,
+      "y": 7,
+      "kind": "keg",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 7,
+      "kind": "keg",
+      "block": true
+     },
+     {
+      "x": 10,
+      "y": 3,
+      "kind": "hearth",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 3,
+      "kind": "round_table",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 3,
+      "kind": "chair",
+      "block": false
+     },
+     {
+      "x": 4,
+      "y": 3,
+      "kind": "chair",
+      "block": false
+     },
+     {
+      "x": 8,
+      "y": 5,
+      "kind": "table_chairs",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 2,
+      "kind": "booth",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 4,
+      "kind": "booth",
+      "block": true
+     },
+     {
+      "x": 10,
+      "y": 6,
+      "kind": "barrel",
+      "block": true
+     },
+     {
+      "x": 9,
+      "y": 1,
+      "kind": "barrel",
+      "block": true
+     },
+     {
+      "x": 7,
+      "y": 3,
+      "kind": "candles",
+      "block": false
+     }
+    ],
+    [
+     {
+      "x": 2,
+      "y": 2,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 5,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 9,
+      "y": 2,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 9,
+      "y": 5,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 6,
+      "kind": "chest",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 4,
+      "kind": "rug",
+      "block": false
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 3,
+     "y": -1,
+     "kind": "bench",
+     "block": true
+    },
+    {
+     "x": 9,
+     "y": -1,
+     "kind": "bench",
+     "block": true
+    },
+    {
+     "x": 5,
+     "y": -1,
+     "kind": "lantern",
+     "block": true
+    },
+    {
+     "x": 1,
+     "y": -1,
+     "kind": "barrel",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.85,
+     0.55
+    ]
+   ],
+   "shutters": "wood_d",
+   "rise": 0.6,
+   "win_step": 2.0
+  },
+  {
+   "id": "bank_a",
+   "kind": "bank",
+   "w": 10,
+   "d": 8,
+   "storeys": 2,
+   "walls": "stone",
+   "roof": "slate",
+   "style": "hip",
+   "floors": [
+    [
+     {
+      "x": 2,
+      "y": 4,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 4,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 4,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 4,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 4,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 7,
+      "y": 4,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 6,
+      "kind": "strongbox",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 6,
+      "kind": "strongbox",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 6,
+      "kind": "strongbox",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 6,
+      "kind": "chest",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 6,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 2,
+      "kind": "candles",
+      "block": false
+     },
+     {
+      "x": 5,
+      "y": 2,
+      "kind": "rug",
+      "block": false
+     }
+    ],
+    [
+     {
+      "x": 2,
+      "y": 6,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 6,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 4,
+      "kind": "table",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 4,
+      "kind": "chair",
+      "block": false
+     },
+     {
+      "x": 7,
+      "y": 6,
+      "kind": "strongbox",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 2,
+      "kind": "rug",
+      "block": false
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 3,
+     "y": -1,
+     "kind": "lantern",
+     "block": true
+    },
+    {
+     "x": 7,
+     "y": -1,
+     "kind": "lantern",
+     "block": true
+    }
+   ],
+   "tower": [
+    0.92,
+    0.12
+   ],
+   "rise": 0.7,
+   "win_step": 2.0
+  },
+  {
+   "id": "store_a",
+   "kind": "general_store",
+   "w": 10,
+   "d": 8,
+   "storeys": 2,
+   "walls": "plaster",
+   "roof": "blue",
+   "style": "gable",
+   "floors": [
+    [
+     {
+      "x": 3,
+      "y": 2,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 2,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 2,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 2,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 6,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 6,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 7,
+      "y": 6,
+      "kind": "crates",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 6,
+      "kind": "sacks",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 4,
+      "kind": "barrel",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 4,
+      "kind": "crates",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 5,
+      "kind": "table",
+      "block": true
+     }
+    ],
+    [
+     {
+      "x": 2,
+      "y": 5,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 7,
+      "y": 5,
+      "kind": "chest",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 3,
+      "kind": "rug",
+      "block": false
+     },
+     {
+      "x": 7,
+      "y": 2,
+      "kind": "table",
+      "block": true
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 2,
+     "y": -1,
+     "kind": "crates",
+     "block": true
+    },
+    {
+     "x": 8,
+     "y": -1,
+     "kind": "barrel",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.2,
+     0.6
+    ]
+   ],
+   "awning": "g",
+   "rise": 0.75,
+   "win_step": 1.8
+  },
+  {
+   "id": "provisioner_a",
+   "kind": "provisioner",
+   "w": 8,
+   "d": 7,
+   "storeys": 1,
+   "walls": "wood",
+   "roof": "thatch",
+   "style": "gable",
+   "floors": [
+    [
+     {
+      "x": 2,
+      "y": 2,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 2,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 2,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 5,
+      "kind": "sacks",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 5,
+      "kind": "sacks",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 5,
+      "kind": "barrel",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 5,
+      "kind": "barrel",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 2,
+      "kind": "crates",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 4,
+      "kind": "table",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 3,
+      "kind": "herbs",
+      "block": true
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 1,
+     "y": -1,
+     "kind": "veg_patch",
+     "block": true
+    },
+    {
+     "x": 6,
+     "y": -1,
+     "kind": "sacks",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.8,
+     0.5
+    ]
+   ],
+   "awning": "r",
+   "rise": 0.85
+  },
+  {
+   "id": "forge_a",
+   "kind": "blacksmith",
+   "w": 10,
+   "d": 8,
+   "storeys": 1,
+   "walls": "stone",
+   "roof": "slate",
+   "style": "hip",
+   "floors": [
+    [
+     {
+      "x": 7,
+      "y": 5,
+      "kind": "forge",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 3,
+      "kind": "anvil",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 4,
+      "kind": "barrel",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 5,
+      "kind": "grindstone",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 6,
+      "kind": "tool_rack",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 6,
+      "kind": "weapon_rack",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 2,
+      "kind": "ingot_pile",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 2,
+      "kind": "workbench",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 1,
+      "kind": "counter",
+      "block": true
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 1,
+     "y": -1,
+     "kind": "woodpile",
+     "block": true
+    },
+    {
+     "x": 8,
+     "y": -1,
+     "kind": "crates",
+     "block": true
+    },
+    {
+     "x": 3,
+     "y": -1,
+     "kind": "torch",
+     "block": true
+    },
+    {
+     "x": 7,
+     "y": -1,
+     "kind": "torch",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.8,
+     0.55
+    ]
+   ],
+   "awning": "r",
+   "rise": 0.8,
+   "win_step": 2.0
+  },
+  {
+   "id": "carpenter_a",
+   "kind": "carpenter",
+   "w": 10,
+   "d": 8,
+   "storeys": 1,
+   "walls": "wood",
+   "roof": "red",
+   "style": "gable",
+   "floors": [
+    [
+     {
+      "x": 2,
+      "y": 5,
+      "kind": "workbench",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 5,
+      "kind": "workbench",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 2,
+      "kind": "lumber",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 4,
+      "kind": "lumber",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 2,
+      "kind": "sawhorse",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 6,
+      "kind": "tool_rack",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 2,
+      "kind": "counter",
+      "block": true
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 1,
+     "y": -1,
+     "kind": "woodpile",
+     "block": true
+    },
+    {
+     "x": 8,
+     "y": -1,
+     "kind": "lumber",
+     "block": true
+    },
+    {
+     "x": 2,
+     "y": -1,
+     "kind": "sawhorse",
+     "block": true
+    }
+   ],
+   "door_w": 1.6,
+   "rise": 0.8,
+   "win_step": 2.0
+  },
+  {
+   "id": "bowyer_a",
+   "kind": "bowyer",
+   "w": 8,
+   "d": 7,
+   "storeys": 1,
+   "walls": "wood",
+   "roof": "thatch",
+   "style": "hip",
+   "floors": [
+    [
+     {
+      "x": 2,
+      "y": 4,
+      "kind": "workbench",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 5,
+      "kind": "weapon_rack",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 5,
+      "kind": "weapon_rack",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 2,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 2,
+      "kind": "lumber",
+      "block": true
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 1,
+     "y": -1,
+     "kind": "target",
+     "block": true
+    },
+    {
+     "x": 6,
+     "y": -1,
+     "kind": "target",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.25,
+     0.5
+    ]
+   ],
+   "awning": "g",
+   "rise": 0.85
+  },
+  {
+   "id": "tailor_a",
+   "kind": "tailor",
+   "w": 8,
+   "d": 7,
+   "storeys": 2,
+   "walls": "timber",
+   "roof": "blue",
+   "style": "gable",
+   "floors": [
+    [
+     {
+      "x": 2,
+      "y": 5,
+      "kind": "loom",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 5,
+      "kind": "spinning_wheel",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 3,
+      "kind": "cloth_bolts",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 3,
+      "kind": "cloth_bolts",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 2,
+      "kind": "counter",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 3,
+      "kind": "table",
+      "block": true
+     }
+    ],
+    [
+     {
+      "x": 2,
+      "y": 4,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 4,
+      "kind": "chest",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 2,
+      "kind": "rug",
+      "block": false
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 2,
+     "y": -1,
+     "kind": "flowerbed",
+     "block": true
+    }
+   ],
+   "jetty": true,
+   "chimneys": [
+    [
+     0.8,
+     0.5
+    ]
+   ],
+   "shutters": "wood_d",
+   "rise": 0.75
+  },
+  {
+   "id": "healer_a",
+   "kind": "healer",
+   "w": 8,
+   "d": 8,
+   "storeys": 1,
+   "walls": "plaster",
+   "roof": "slate",
+   "style": "hip",
+   "floors": [
+    [
+     {
+      "x": 1,
+      "y": 2,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 5,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 5,
+      "kind": "cauldron",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 2,
+      "kind": "herbs",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 5,
+      "kind": "table",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 3,
+      "kind": "candles",
+      "block": false
+     },
+     {
+      "x": 4,
+      "y": 1,
+      "kind": "bookshelf",
+      "block": true
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 1,
+     "y": -1,
+     "kind": "herbs",
+     "block": true
+    },
+    {
+     "x": 6,
+     "y": -1,
+     "kind": "flowerbed",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.75,
+     0.5
+    ]
+   ],
+   "shutters": "cloth_g",
+   "rise": 0.8
+  },
+  {
+   "id": "warriors_a",
+   "kind": "warriors_guild",
+   "w": 12,
+   "d": 9,
+   "storeys": 1,
+   "walls": "stone",
+   "roof": "red",
+   "style": "flat",
+   "floors": [
+    [
+     {
+      "x": 3,
+      "y": 3,
+      "kind": "dummy",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 3,
+      "kind": "dummy",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 7,
+      "kind": "weapon_rack",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 7,
+      "kind": "weapon_rack",
+      "block": true
+     },
+     {
+      "x": 10,
+      "y": 7,
+      "kind": "armor_stand",
+      "block": true
+     },
+     {
+      "x": 9,
+      "y": 7,
+      "kind": "armor_stand",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 6,
+      "kind": "bench",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 6,
+      "kind": "bench",
+      "block": true
+     },
+     {
+      "x": 10,
+      "y": 2,
+      "kind": "target",
+      "block": true
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 2,
+     "y": -1,
+     "kind": "dummy",
+     "block": true
+    },
+    {
+     "x": 9,
+     "y": -1,
+     "kind": "torch",
+     "block": true
+    },
+    {
+     "x": 3,
+     "y": -1,
+     "kind": "torch",
+     "block": true
+    }
+   ],
+   "tower": [
+    0.9,
+    0.15
+   ],
+   "win_step": 2.4
+  },
+  {
+   "id": "mages_a",
+   "kind": "mages_guild",
+   "w": 9,
+   "d": 9,
+   "storeys": 2,
+   "walls": "stone",
+   "roof": "blue",
+   "style": "hip",
+   "floors": [
+    [
+     {
+      "x": 1,
+      "y": 7,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 7,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 7,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 4,
+      "kind": "orb",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 3,
+      "kind": "table",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 3,
+      "kind": "candles",
+      "block": false
+     },
+     {
+      "x": 7,
+      "y": 6,
+      "kind": "cauldron",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 7,
+      "kind": "bookshelf",
+      "block": true
+     }
+    ],
+    [
+     {
+      "x": 1,
+      "y": 7,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 7,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 7,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 3,
+      "kind": "orb",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 6,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 4,
+      "kind": "table",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 2,
+      "kind": "rug",
+      "block": false
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 2,
+     "y": -1,
+     "kind": "lantern",
+     "block": true
+    },
+    {
+     "x": 6,
+     "y": -1,
+     "kind": "lantern",
+     "block": true
+    }
+   ],
+   "tower": [
+    0.88,
+    0.12
+   ],
+   "rise": 0.9,
+   "win_step": 2.0
+  },
+  {
+   "id": "rangers_a",
+   "kind": "rangers_guild",
+   "w": 10,
+   "d": 8,
+   "storeys": 1,
+   "walls": "wood",
+   "roof": "thatch",
+   "style": "gable",
+   "floors": [
+    [
+     {
+      "x": 2,
+      "y": 5,
+      "kind": "weapon_rack",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 5,
+      "kind": "weapon_rack",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 3,
+      "kind": "table_chairs",
+      "block": true
+     },
+     {
+      "x": 8,
+      "y": 5,
+      "kind": "hearth",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 2,
+      "kind": "bench",
+      "block": true
+     },
+     {
+      "x": 7,
+      "y": 1,
+      "kind": "barrel",
+      "block": true
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 1,
+     "y": -1,
+     "kind": "target",
+     "block": true
+    },
+    {
+     "x": 3,
+     "y": -1,
+     "kind": "target",
+     "block": true
+    },
+    {
+     "x": 8,
+     "y": -1,
+     "kind": "woodpile",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.8,
+     0.5
+    ]
+   ],
+   "rise": 0.85,
+   "win_step": 2.0
+  },
+  {
+   "id": "house_a",
+   "kind": "house",
+   "w": 8,
+   "d": 7,
+   "storeys": 2,
+   "walls": "ochre",
+   "roof": "red",
+   "style": "hip",
+   "floors": [
+    [
+     {
+      "x": 3,
+      "y": 3,
+      "kind": "table_chairs",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 4,
+      "kind": "hearth",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 5,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 5,
+      "kind": "chest",
+      "block": true
+     },
+     {
+      "x": 2,
+      "y": 2,
+      "kind": "rug",
+      "block": false
+     },
+     {
+      "x": 6,
+      "y": 1,
+      "kind": "barrel",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 1,
+      "kind": "sacks",
+      "block": true
+     }
+    ],
+    [
+     {
+      "x": 2,
+      "y": 4,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 4,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 2,
+      "kind": "chest",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 5,
+      "kind": "painting",
+      "block": false
+     },
+     {
+      "x": 3,
+      "y": 3,
+      "kind": "rug",
+      "block": false
+     },
+     {
+      "x": 6,
+      "y": 2,
+      "kind": "candles",
+      "block": false
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 2,
+     "y": -1,
+     "kind": "flowerbed",
+     "block": true
+    },
+    {
+     "x": 6,
+     "y": -1,
+     "kind": "flowerbed",
+     "block": true
+    },
+    {
+     "x": 3,
+     "y": -1,
+     "kind": "lantern",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.3,
+     0.5
+    ]
+   ],
+   "shutters": "cloth_g",
+   "rise": 0.75
+  },
+  {
+   "id": "house_b",
+   "kind": "house",
+   "w": 7,
+   "d": 6,
+   "storeys": 1,
+   "walls": "timber",
+   "roof": "thatch",
+   "style": "gable",
+   "floors": [
+    [
+     {
+      "x": 2,
+      "y": 4,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 4,
+      "y": 2,
+      "kind": "table_chairs",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 4,
+      "kind": "hearth",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 1,
+      "kind": "chest",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 3,
+      "kind": "rug",
+      "block": false
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 1,
+     "y": -1,
+     "kind": "veg_patch",
+     "block": true
+    },
+    {
+     "x": 5,
+     "y": -1,
+     "kind": "woodpile",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.75,
+     0.5
+    ]
+   ],
+   "shutters": "wood_d",
+   "rise": 1.0
+  },
+  {
+   "id": "house_c",
+   "kind": "house",
+   "w": 8,
+   "d": 6,
+   "storeys": 1,
+   "walls": "stone",
+   "roof": "slate",
+   "style": "gable",
+   "floors": [
+    [
+     {
+      "x": 2,
+      "y": 4,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 4,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 2,
+      "kind": "table_chairs",
+      "block": true
+     },
+     {
+      "x": 6,
+      "y": 1,
+      "kind": "hearth",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 1,
+      "kind": "barrel",
+      "block": true
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 2,
+     "y": -1,
+     "kind": "bench",
+     "block": true
+    },
+    {
+     "x": 6,
+     "y": -1,
+     "kind": "flowerbed",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.2,
+     0.5
+    ]
+   ],
+   "rise": 0.9
+  },
+  {
+   "id": "house_d",
+   "kind": "house",
+   "w": 7,
+   "d": 7,
+   "storeys": 2,
+   "walls": "wood",
+   "roof": "red",
+   "style": "hip",
+   "floors": [
+    [
+     {
+      "x": 2,
+      "y": 2,
+      "kind": "table_chairs",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 5,
+      "kind": "hearth",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 5,
+      "kind": "bookshelf",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 1,
+      "kind": "barrel",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 4,
+      "kind": "rug",
+      "block": false
+     }
+    ],
+    [
+     {
+      "x": 2,
+      "y": 4,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 5,
+      "y": 4,
+      "kind": "bed",
+      "block": true
+     },
+     {
+      "x": 1,
+      "y": 1,
+      "kind": "chest",
+      "block": true
+     },
+     {
+      "x": 3,
+      "y": 2,
+      "kind": "rug",
+      "block": false
+     }
+    ]
+   ],
+   "outside": [
+    {
+     "x": 1,
+     "y": -1,
+     "kind": "woodpile",
+     "block": true
+    },
+    {
+     "x": 5,
+     "y": -1,
+     "kind": "flowerbed",
+     "block": true
+    }
+   ],
+   "chimneys": [
+    [
+     0.7,
+     0.5
+    ]
+   ],
+   "rise": 0.8
+  }
+ ]
+}

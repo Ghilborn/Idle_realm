@@ -32,6 +32,8 @@ var ground: TileMapLayer
 var fog: TileMapLayer
 var blends: Array[TileMapLayer] = []
 var objects: TileMapLayer
+var objects_front: TileMapLayer  # the front halves of tall grass, drawn over whoever stands in it
+var grass: TileMapLayer  # the voxel grass carpet over grassy ground (under everything that stands)
 var tile_set: TileSet
 ## Draw all loaded terrain, not only explored cells (no black or fog around the hero).
 ## Exploring still reveals the Map tab and the minimap.
@@ -57,8 +59,10 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	ground = _layer("Ground", -2, false)
 	# Soft edges between kinds of ground, drawn just above it (same z, later in the tree).
 	blends = [_layer("BlendA", -2, false), _layer("BlendB", -2, false), _layer("BlendC", -2, false), _layer("BlendD", -2, false)]
+	grass = _layer("Grass", -1, false)
 	fog = _layer("Fog", -1, false)
 	objects = _layer("Objects", 0, true)
+	objects_front = _layer("ObjectsFront", 0, true)
 	if see_through == null:
 		see_through = ShaderMaterial.new()
 		see_through.shader = load("res://shaders/see_through.gdshader")
@@ -318,6 +322,8 @@ func _unload_chunk(chunk: Vector2i) -> void:
 			_clear_blend(cell)
 			fog.erase_cell(cell)
 			objects.erase_cell(cell)
+			objects_front.erase_cell(cell)
+			grass.erase_cell(cell)
 	_loaded.erase(chunk)
 	chunk_unloaded.emit(chunk)
 
@@ -335,6 +341,8 @@ func _draw_cell(cell: Vector2i) -> void:
 		_clear_blend(cell)
 		fog.erase_cell(cell)
 		objects.erase_cell(cell)
+		objects_front.erase_cell(cell)
+		grass.erase_cell(cell)
 		return
 	if is_shown(cell):
 		var tile := tile_cached(cell)
@@ -348,17 +356,33 @@ func _draw_cell(cell: Vector2i) -> void:
 			objects.set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
 		else:
 			objects.erase_cell(cell)
+			objects_front.erase_cell(cell)
+			grass.erase_cell(cell)
+		var carpet := TerrainArt.grass_tile(generator, cell, tile)
+		if carpet != TerrainArt.NONE:
+			grass.set_cell(cell, TerrainArt.GRASS_SOURCE, carpet)
+		else:
+			grass.erase_cell(cell)
+		var front := TerrainArt.front_tile(generator, cell, tile)
+		if front != TerrainArt.NONE:
+			objects_front.set_cell(cell, TerrainArt.SOURCE, front)
+		else:
+			objects_front.erase_cell(cell)
 	elif is_fog_edge(cell):
 		var tile := tile_cached(cell)
 		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
 		_draw_blend(cell)
 		fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
 		objects.erase_cell(cell)
+		objects_front.erase_cell(cell)
+		grass.erase_cell(cell)
 	else:
 		ground.erase_cell(cell)
 		_clear_blend(cell)
 		fog.erase_cell(cell)
 		objects.erase_cell(cell)
+		objects_front.erase_cell(cell)
+		grass.erase_cell(cell)
 
 
 ## Draws the soft fringes of neighbouring higher-priority ground over a cell.
@@ -488,6 +512,8 @@ func ensure_upstairs(cell: Vector2i) -> void:
 	if _upstairs_done.has(key):
 		return
 	_upstairs_done[key] = true
+	if b.has("design"):
+		CutWalls.add_for(self, self, b, int(at["floor"]))
 	for pr: Dictionary in Upstairs.props_for(b, int(at["floor"])):
 		var prop := PropArt.new()
 		prop.setup(self, pr["cell"], pr["kind"])

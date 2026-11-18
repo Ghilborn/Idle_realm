@@ -12,6 +12,7 @@ import os
 import sys
 
 import bpy
+import mathutils
 import numpy as np
 
 sys.path.append(os.path.dirname(__file__))
@@ -21,6 +22,7 @@ CELL = 64
 ATLAS_W = 1280  # 20 cells: the old sheet's 10 columns plus 10 for roomy trees
 ATLAS_H = 1024
 SS = 2  # supersampling: render twice as large, then shrink (crisper fine detail)
+VOXEL = 0.0  # set by --voxel; shapes some foliage differently for voxels
 
 
 # --- Ground tiles: seamless (periodic) texture + interior-only details -----------------
@@ -292,6 +294,20 @@ def _knobbly(center, rad, seed, mat, count):
         C.assign(obj, mat)
 
 
+def _clumps(center, rad, seed, mat):
+    """Voxel foliage: a canopy blob built from many small round leaf bunches (a hidden
+    core plus bunches over its surface), so it reads as bumpy clusters with deep gaps."""
+    r = C.rng(seed)
+    C.assign(C.ico(rad * 0.62, center, subdiv=3), mat)
+    for k in range(26):
+        z = r.uniform(-0.45, 1.0)
+        a = r.uniform(0, math.tau)
+        s = math.sqrt(max(0.0, 1.0 - z * z))
+        d = rad * r.uniform(0.62, 0.9)
+        p = (center[0] + math.cos(a) * s * d, center[1] + math.sin(a) * s * d, center[2] + z * d * 0.85)
+        C.assign(C.ico(rad * r.uniform(0.2, 0.34), p, subdiv=3), mat)
+
+
 LEAF_GREEN = [(0.0, "#1c3014"), (0.3, "#2d4b1c"), (0.65, "#46682a"), (1.0, "#6e8a3a")]
 PINE_GREEN = [(0.0, "#132418"), (0.4, "#1f3a24"), (0.75, "#2f5230"), (1.0, "#4e7040")]
 
@@ -335,6 +351,9 @@ def build_leafy(seed, height=2.2, spread=0.55, blobs=9, trunk=0.09):
         z = top + r.uniform(0.1, height - top) * 0.75
         rad = r.uniform(0.28, 0.45) * (spread / 0.55)
         at = (math.cos(a) * d, math.sin(a) * d, z)
+        if VOXEL > 0.0:
+            _clumps(at, rad, seed * 50 + i, leaves)
+            continue
         obj = C.ico(rad, at, subdiv=2)
         C.roughen(obj, amount=rad * 0.42, scale=2.6 / rad, seed=seed * 20 + i, levels=2, fine=0.45)
         C.assign(obj, leaves)
@@ -349,23 +368,36 @@ def build_leafy(seed, height=2.2, spread=0.55, blobs=9, trunk=0.09):
 def build_dead(seed, height=2.4, spread=0.6, trunk=0.1):
     r = C.rng(seed)
     bark = C.bark_material(f"deadbark{seed}", ("#221d19", "#3a332c", "#55493e", "#76695a"), seed=seed)
-    C.assign(C.cylinder(trunk, height * 0.75, (0, 0, height * 0.375)), bark)
+    # Shaped like a living tree without its leaves: a flared, tapering trunk that forks
+    # into a few main limbs, each splitting again and again into a crown as wide and full
+    # as a leafy tree's.
+    import mathutils
+    V = mathutils.Vector
+    fork = height * r.uniform(0.36, 0.46)
+    top = V((r.uniform(-0.05, 0.05), r.uniform(-0.05, 0.05), fork))
+    C.branch((0, 0, 0), top, trunk * 1.2, trunk * 0.85, bark)
+    for i in range(5):
+        a = i * math.tau / 5 + r.uniform(-0.3, 0.3)
+        C.branch((0, 0, trunk * 1.3), (math.cos(a) * trunk * 2.8, math.sin(a) * trunk * 2.8, -0.03), trunk * 0.55, trunk * 0.15, bark)
+    wide = spread / 0.6
+    reach = height - fork
 
-    def grow(start, direction, length, radius, depth):
-        end = (start[0] + direction[0] * length, start[1] + direction[1] * length, start[2] + direction[2] * length)
-        C.branch(start, end, radius, radius * 0.55, bark)
+    def grow(start, d, length, radius, depth):
+        end = start + d * length
+        C.branch(start, end, radius, radius * 0.72, bark)
         if depth == 0:
             return
-        for _ in range(2):
-            a = r.uniform(-0.9, 0.9)
-            nd = (direction[0] + math.cos(a) * 0.7 + r.uniform(-0.3, 0.3), direction[1] + math.sin(a) * 0.7 + r.uniform(-0.3, 0.3), direction[2] + 0.4)
-            n = math.sqrt(sum(c * c for c in nd))
-            grow(end, tuple(c / n for c in nd), length * 0.7, radius * 0.62, depth - 1)
+        for _ in range(3 if depth == 1 else 2):
+            a = r.uniform(0.0, math.tau)
+            side = V((math.cos(a), math.sin(a), 0.0)) * r.uniform(0.4, 0.85) * wide
+            nd = (d + side + V((0, 0, 0.12))).normalized()
+            grow(end, nd, length * r.uniform(0.62, 0.78), max(0.008, radius * 0.68), depth - 1)
 
-    for i in range(5):
-        a = i * math.tau / 5 + r.uniform(-0.4, 0.4)
-        start = (0, 0, height * r.uniform(0.4, 0.74))
-        grow(start, (math.cos(a) * 0.8, math.sin(a) * 0.8, 0.6), spread * 0.85, trunk * 0.7, 3)
+    for i in range(3):
+        a = i * math.tau / 3 + r.uniform(-0.4, 0.4)
+        d = V((math.cos(a) * 0.55 * wide, math.sin(a) * 0.55 * wide, 0.85)).normalized()
+        grow(top, d, reach * 0.42, trunk * 0.75, 4)
+    grow(top, V((0, 0, 1)), reach * 0.45, trunk * 0.7, 3)
 
 
 # --- Rocks, cliffs and details ------------------------------------------------------------
@@ -404,6 +436,37 @@ def build_crag(seed):
              (r.uniform(-0.22, 0.22), r.uniform(-0.22, 0.22), 0), strength=0.1)
 
 
+## Meadow grass heights against the hero (1.75 tall), stepping up toward a meadow's middle.
+MEADOW = {"ankle": (0.07, 0.17, 70), "shin": (0.17, 0.32, 100), "knee": (0.3, 0.5, 130),
+          "thigh": (0.5, 0.72, 150), "waist": (0.7, 0.95, 170)}
+
+
+def build_meadow(seed, height, part="all"):
+    """A tile of grass: bent blades, golden seed heads on the tall kinds. `part` keeps only
+    the blades rooted in the back or the front half of the tile (as the camera sees it)."""
+    r = C.rng(seed)
+    lo, hi, count = MEADOW[height]
+    greens = [C.noise_material(f"mblade{seed}_{k}", cols, scale=2.0, bump=0.0, seed=seed + k) for k, cols in enumerate((
+        [(0.0, "#2c4419"), (1.0, "#4f6e2a")], [(0.0, "#3a5422"), (1.0, "#6b8a3a")], [(0.0, "#55602a"), (1.0, "#8f8a42")]))]
+    seedhead = C.flat_material(f"mseed{seed}", "#b49a5a", 0.8)
+    cam = bpy.context.scene.camera.location
+    toward = mathutils.Vector((cam.x, cam.y, 0.0)).normalized()
+    for i in range(count):
+        p = mathutils.Vector((r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5), 0.0))
+        front = p.dot(toward) > 0.0
+        if (part == "back" and front) or (part == "front" and not front):
+            continue
+        h = r.uniform(lo, hi)
+        lean = mathutils.Vector((r.uniform(-1, 1), r.uniform(-1, 1), 0.0)) * h * 0.18
+        mid = p + mathutils.Vector((0, 0, h * 0.55)) + lean * 0.35
+        tip = p + mathutils.Vector((0, 0, h)) + lean
+        mat = greens[r.randrange(3)] if height != "ankle" else greens[r.randrange(2)]
+        C.branch(p, mid, 0.016, 0.011, mat)
+        C.branch(mid, tip, 0.011, 0.004, mat)
+        if height == "waist" and r.random() < 0.15:
+            C.assign(C.ico(0.016, tip, 1), seedhead)
+
+
 def build_cliff(seed, waterfall=False):
     r = C.rng(seed)
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0.45))
@@ -424,6 +487,20 @@ def build_cliff(seed, waterfall=False):
 def build_bush(seed, size=0.32, berries=False, dead=False):
     r = C.rng(seed)
     leaves = _leaves(seed, LEAF_GREEN if not dead else [(0.0, "#3b3326"), (1.0, "#6a5c44")])
+    if VOXEL > 0.0:
+        # Sized against the hero: small bushes knee high, big ones waist to chest.
+        size *= 1.45 if size >= 0.35 else 1.15
+        for i in range(5):
+            a = r.uniform(0, math.tau)
+            d = r.uniform(0, size * 0.55)
+            rad = size * r.uniform(0.42, 0.6)
+            _clumps((math.cos(a) * d, math.sin(a) * d, size * 0.55 + r.uniform(0, size * 0.3)), rad, seed * 7 + i, leaves)
+        if berries:
+            red = C.flat_material(f"berry{seed}", "#8e1f22", 0.4)
+            for i in range(22):
+                a = r.uniform(0, math.tau)
+                C.assign(C.ico(0.03, (math.cos(a) * size * 0.85, math.sin(a) * size * 0.85, r.uniform(0.35, 1.0) * size), 1), red)
+        return
     for i in range(5):
         a = r.uniform(0, math.tau)
         d = r.uniform(0, size * 0.6)
@@ -515,6 +592,20 @@ def jobs():
         out.append((f"floor_{i}", c, (1, 1), lambda s=i: build_floor(s), False))
     for i, c in enumerate(cells((0, 11), (8, 11))):
         out.append((f"tallgrass_{i}", c, (1, 1), lambda s=i: build_tall_grass(40 + s), True))
+    # Meadow grass in three heights (row 9). Knee and waist grass come in back and front
+    # halves: the game draws a character between them, so it wades through the field.
+    meadow = [("meadow_ankle_a", (0, 9), "ankle", "all", 1), ("meadow_ankle_b", (1, 9), "ankle", "all", 2),
+              ("meadow_ankle_c", (2, 9), "ankle", "all", 3),
+              ("meadow_knee_back_a", (3, 9), "knee", "back", 4), ("meadow_knee_front_a", (4, 9), "knee", "front", 4),
+              ("meadow_knee_back_b", (5, 9), "knee", "back", 5), ("meadow_knee_front_b", (6, 9), "knee", "front", 5),
+              ("meadow_waist_back_a", (7, 9), "waist", "back", 6), ("meadow_waist_front_a", (8, 9), "waist", "front", 6),
+              ("meadow_waist_back_b", (9, 9), "waist", "back", 7), ("meadow_waist_front_b", (10, 9), "waist", "front", 7),
+              ("meadow_shin_back_a", (11, 9), "shin", "back", 8), ("meadow_shin_front_a", (12, 9), "shin", "front", 8),
+              ("meadow_shin_back_b", (13, 9), "shin", "back", 9), ("meadow_shin_front_b", (14, 9), "shin", "front", 9),
+              ("meadow_thigh_back_a", (15, 9), "thigh", "back", 10), ("meadow_thigh_front_a", (16, 9), "thigh", "front", 10),
+              ("meadow_thigh_back_b", (17, 9), "thigh", "back", 11), ("meadow_thigh_front_b", (18, 9), "thigh", "front", 11)]
+    for name, c, height, part, s in meadow:
+        out.append((name, c, (1, 1), lambda h=height, p=part, s=s: build_meadow(700 + s, h, p), True))
     for i, c in enumerate(cells((0, 5), (1, 5), (2, 5), (9, 5), (0, 7))):
         out.append((f"rock_{i}", c, (1, 1), lambda s=i: build_rocks(100 + s), True))
     for i, c in enumerate(cells((3, 5), (6, 5), (7, 5), (8, 5))):
@@ -586,28 +677,45 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     atlas_path = argv[0]
     work = argv[1]
-    only = argv[2] if len(argv) > 2 else ""
+    voxel, k = 0.0, 1
+    for a in argv[2:]:
+        if a.startswith("--voxel="):
+            voxel = float(a.split("=")[1])
+        elif a.startswith("--scale="):
+            k = int(a.split("=")[1])
+    rest = [a for a in argv[2:] if not a.startswith("--")]
+    only = rest[0] if rest else ""
+    global SS, VOXEL
+    VOXEL = voxel
+    if voxel > 0.0:
+        SS = 1  # 2px voxels need no supersampling
     os.makedirs(work, exist_ok=True)
-    atlas = np.zeros((ATLAS_H, ATLAS_W, 4), dtype=np.float32)
+    atlas = np.zeros((ATLAS_H * k, ATLAS_W * k, 4), dtype=np.float32)
     if os.path.exists(atlas_path) and only:
         atlas = load_rgba(atlas_path)
     for name, cell, size, fn, shadow in jobs():
         if only and only not in name:
             continue
         C.reset()
-        w, h = size[0] * CELL, size[1] * CELL
-        C.camera(w, h, base_from_bottom=16, ss=SS)
+        w, h = size[0] * CELL * k, size[1] * CELL * k
+        cam = C.camera(w, h, base_from_bottom=16 * k, ss=SS)
+        cam.data.ortho_scale /= k
         C.lights()
+        if voxel > 0.0:
+            bpy.context.scene.cycles.samples = 16
         if shadow:
             C.shadow_catcher()
         fn()
+        if voxel > 0.0:
+            import voxelize
+            voxelize.voxelize([o for o in bpy.data.objects if o.type == "MESH" and not o.is_shadow_catcher], voxel, world=True)
         path = os.path.join(work, f"{name}.png")
         C.render(path)
-        px = fade_shadow_edges(C.downsample(load_rgba(path), SS))
-        x0, y0 = cell[0] * CELL, cell[1] * CELL
+        px = fade_shadow_edges(C.downsample(load_rgba(path), SS), margin=12 * k)
+        x0, y0 = cell[0] * CELL * k, cell[1] * CELL * k
         atlas[y0:y0 + h, x0:x0 + w] = px[:h, :w]
         print(f"rendered {name} -> cell {cell}", flush=True)
-    out = bpy.data.images.new("atlas", ATLAS_W, ATLAS_H, alpha=True)
+    out = bpy.data.images.new("atlas", ATLAS_W * k, ATLAS_H * k, alpha=True)
     out.pixels = atlas[::-1].ravel()
     out.filepath_raw = atlas_path
     out.file_format = "PNG"

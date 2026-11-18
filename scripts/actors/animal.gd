@@ -16,6 +16,9 @@ var _facing := 1.0
 var _t := 0.0
 var _coat := Color.WHITE
 var follow: Node2D = null  # a pack mule trots after its owner
+var _sprite: AnimatedSprite2D  # voxel art when its sheet is there (else drawn in code)
+var _dir := 6  # HeroSprites row
+var sheet_override := ""  # a particular voxel sheet (the hero's own horse)
 
 
 func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int) -> void:
@@ -35,6 +38,53 @@ func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int)
 		"chicken": [Color("f4efe4"), Color("b8743a")][_rng.randi_range(0, 1)],
 	}.get(kind, Color.WHITE)
 	name = "Animal_%s_%d" % [kind, rng_seed]
+	var sheet := _sheet_name()
+	if HeroSprites.has_layer(sheet):
+		_sprite = AnimatedSprite2D.new()
+		_sprite.sprite_frames = HeroSprites.build_cached([sheet], "")
+		HeroSprites.fit(_sprite)
+		_sprite.use_parent_material = true
+		add_child(_sprite)
+		_dir = _rng.randi_range(0, 7)
+		_sprite.play("stand_%s" % HeroSprites.DIR_NAMES[_dir])
+
+
+## Which voxel animal sheet matches this animal's coat.
+func _sheet_name() -> String:
+	match kind:
+		"cow":
+			return "animal_cow_brown" if _coat == Color("6a4630") else "animal_cow"
+		"sheep":
+			return "animal_sheep_black" if _rng.randf() < 0.15 else "animal_sheep"
+		"horse", "mule":
+			if kind == "horse":
+				if sheet_override != "":
+					return sheet_override
+				var coats := ["bay", "dapple", "chestnut", "black", "dun", "palomino", "white"]
+				var pick := "horse_%s_%s" % [["pony", "riding_horse", "riding_horse", "destrier"][_rng.randi_range(0, 3)], coats[_rng.randi_range(0, coats.size() - 1)]]
+				if HeroSprites.has_layer(pick):
+					return pick
+			return "animal_horse_grey" if _coat == Color("d8d0c0") else "animal_horse"
+		"chicken":
+			return "animal_rooster" if _coat == Color("b8743a") else "animal_hen"
+	return "animal_" + kind
+
+
+## Plays walk / graze / stand facing the way it's going.
+func _animate(to: Vector2, walking: bool) -> void:
+	if _sprite == null:
+		return
+	if walking and to.length() > 0.5:
+		_dir = HeroSprites.dir_for(to)
+	var frames := _sprite.sprite_frames
+	var a := "walk" if walking else ("graze" if kind != "horse" and _rng.randf() < 0.6 else "stand")
+	if not walking and _sprite.animation.begins_with("graze") or not walking and _sprite.animation.begins_with("stand"):
+		a = _sprite.animation.get_slice("_", 0)  # keep whatever it settled into
+	var anim := "%s_%s" % [a, HeroSprites.DIR_NAMES[_dir]]
+	if not frames.has_animation(anim):
+		anim = "stand_%s" % HeroSprites.DIR_NAMES[_dir]
+	if _sprite.animation != anim:
+		_sprite.play(anim)
 
 
 func _random_spot() -> Vector2:
@@ -49,7 +99,8 @@ func _process(delta: float) -> void:
 		return
 	if _wait > 0.0:
 		_wait -= delta  # grazing
-		if int(_t * 2.0) % 2 == 0:
+		_animate(Vector2.ZERO, false)
+		if _sprite == null and int(_t * 2.0) % 2 == 0:
 			queue_redraw()
 		return
 	var to := _target - position
@@ -62,11 +113,14 @@ func _process(delta: float) -> void:
 		position += to.normalized() * step
 		if absf(to.x) > 1.0:
 			_facing = signf(to.x)
+	_animate(to, to.length() > step)
 	queue_redraw()
 
 
 func _draw() -> void:
 	draw_colored_polygon(_ellipse(Vector2(0, 2), 16 if kind != "chicken" else 6, 6 if kind != "chicken" else 3), Color(0, 0, 0, 0.22))
+	if _sprite != null:
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(_facing, 1.0))
 	var grazing := _wait > 0.0
 	var step := sin(_t * 9.0) * (0.0 if grazing else 2.0)
@@ -135,4 +189,5 @@ func _follow_step(delta: float) -> void:
 		if absf(to.x) > 2.0:
 			_facing = signf(to.x)
 	_wait = 0.0 if walking else 1.0
+	_animate(to, walking)
 	queue_redraw()

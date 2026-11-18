@@ -11,6 +11,7 @@ var _chars: Array[Dictionary] = []
 
 # Creation state.
 var _name_edit: LineEdit
+var _female := false
 var _class_id := ""
 var _custom: Dictionary = {}  # skill -> points
 var _stats: Dictionary = {}
@@ -195,6 +196,7 @@ func _ago(unix: float) -> String:
 func _show_create() -> void:
 	_clear_page()
 	_class_id = Archetypes.default_id()
+	_female = false
 	_custom = {}
 	_seed = randi_range(1, 2_000_000_000)
 	_stats = (Archetypes.get_def(_class_id).get("stats", Attributes.defaults()) as Dictionary).duplicate()
@@ -226,6 +228,23 @@ func _show_create() -> void:
 		_name_edit.text = _random_name()
 		_refresh_create(), 22, 72))
 	col.add_child(name_row)
+
+	# Build (the look of the hero).
+	col.add_child(_label("Build", 26))
+	var sex_row := HBoxContainer.new()
+	sex_row.add_theme_constant_override("separation", 8)
+	var sex_buttons: Array[Button] = []
+	for label: String in ["Male", "Female"]:
+		var b := _button(label, func() -> void:
+			_female = label == "Female"
+			for sb in sex_buttons:
+				sb.button_pressed = (sb.text == "Female") == _female, 24, 72)
+		b.toggle_mode = true
+		b.button_pressed = (label == "Female") == _female
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sex_buttons.append(b)
+		sex_row.add_child(b)
+	col.add_child(sex_row)
 
 	# Class.
 	col.add_child(_label("Class", 26))
@@ -413,7 +432,7 @@ func _random_name() -> String:
 
 
 func _begin_game() -> void:
-	var spec := {"name": _name_edit.text.strip_edges(), "archetype": _class_id, "stats": _stats.duplicate(), "seed": _seed}
+	var spec := {"name": _name_edit.text.strip_edges(), "archetype": _class_id, "stats": _stats.duplicate(), "seed": _seed, "female": _female}
 	if _class_id == Archetypes.CUSTOM:
 		spec["skills"] = _custom.duplicate()
 	_session().start_new(spec)

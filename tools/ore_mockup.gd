@@ -4,9 +4,9 @@ extends SceneTree
 ##   Godot --path . --script res://tools/ore_mockup.gd --resolution 900x1400 --write-movie out.png --quit-after 10
 
 const ORES := [
-	["Dull Copper", "6f7a52", ""], ["Copper", "b87333", ""], ["Iron", "8a8d90", ""], ["Silver", "8f969e", ""],
-	["Gold", "d9b13b", ""], ["Valorite", "2a4fb8", ""], ["Verite", "6b7a2a", ""], ["Mithril", "4b6488", ""],
-	["Shadow", "34343a", ""], ["Platinum", "f2eedc", ""], ["Adamantium", "8e2424", ""], ["Lava", "7a0a00", "ffe14a"],
+	["Dull Copper", "7e6a4c", ""], ["Copper", "b87333", ""], ["Iron", "6e6c6a", ""], ["Silver", "b4bcc6", ""],
+	["Gold", "d9b13b", ""], ["Valorite", "2a4fb8", ""], ["Verite", "4f8a2e", ""], ["Mithril", "5f9cb4", ""],
+	["Shadow", "34343a", ""], ["Platinum", "e2d4aa", ""], ["Adamantium", "8e2424", ""], ["Lava", "7a0a00", "ffe14a"],
 	["Snow", "a9c4e8", "ffffff"],
 ]
 

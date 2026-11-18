@@ -136,9 +136,9 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 	for c in cells:
 		revealed[c] = true
 	for nodes: Array in _dungeon_nodes.values():
-		for n: PropArt in nodes:
-			if is_instance_valid(n) and not n.visible and revealed.has(n.cell):
-				n.visible = true
+		for n in nodes:
+			if n is PropArt and is_instance_valid(n) and not (n as PropArt).visible and revealed.has((n as PropArt).cell):
+				(n as PropArt).visible = true
 	if _active.is_empty():
 		return
 	for a: Dictionary in _active.values():
@@ -156,6 +156,6 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 				continue
 			var at: Vector2i = n.cell if n is PropArt else (n.get_meta("cell", Vector2i(-99999, 0)) as Vector2i)
 			if revealed.has(at) or world.exploration.is_explored(at):
-				n.visible = true
+				(n as PropArt).visible = true
 		if hero != null:
 			hero.discover_poi(p)

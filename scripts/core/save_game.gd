@@ -119,6 +119,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"mana": h.mana(), "tp_day": h.tp_day, "tp_used": h.tp_used, "bookmarks": h.bookmarks.duplicate(true),
 		"attributes": h.attributes.duplicate(),
 		"archetype": h.archetype,
+		"female": h.female,
 		"returning_to_boss": h.returning_to_boss,
 	}
 	if h.house != null:
@@ -217,6 +218,7 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.bookmarks = (d.get("bookmarks", []) as Array).duplicate(true)
 	h.life.from_dict(d.get("life", {}))
 	h.archetype = String(d.get("archetype", ""))
+	h.set_female(bool(d.get("female", false)))
 	if d.has("attributes"):
 		h.attributes = (d["attributes"] as Dictionary).duplicate()
 	h.returning_to_boss = d.get("returning_to_boss", null)

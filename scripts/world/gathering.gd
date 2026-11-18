@@ -5,6 +5,7 @@ extends RefCounted
 ## reuse them.
 
 const DATA_PATH := "res://data/resources.json"
+const RARE_FIND_MAX := 0.02  # a tier's base chance at or under this is a "rare find"
 
 static var _data: Dictionary = {}
 
@@ -109,7 +110,8 @@ static func roll(kind: String, skill: float, danger: int, rare_mult: float,
 		var chance := float(tier["chance"]) * (1.0 + bonus_per_point(kind) * (skill - req))
 		var common := bool(tier.get("common", false))  # (an everyday ore that opens with skill: no "rare find")
 		if rng.randf() < chance * danger_mult * (1.0 if common else rare_mult):
-			return {"id": tier["id"], "rare": not common, "difficulty": req}
+			# Only tiers of RARE_FIND_MAX or less count as a "rare find" (pop-up, rare tally).
+			return {"id": tier["id"], "rare": not common and float(tier["chance"]) <= RARE_FIND_MAX, "difficulty": req}
 	var base := pick_base(kind, rng)
 	# Dangerous biomes make ordinary work count as harder practice (not better ore).
 	return {"id": base["id"], "rare": false, "difficulty": float(base.get("difficulty", 0)) + (danger - 1) * 8.0}
@@ -123,7 +125,7 @@ static func rare_chance(kind: String, skill: float, danger: int, rare_mult: floa
 	for tier: Dictionary in (d.get(kind, {}) as Dictionary).get("rare", []):
 		var req := float(tier["required"])
 		if skill >= req:
-			if bool(tier.get("common", false)):
+			if bool(tier.get("common", false)) or float(tier["chance"]) > RARE_FIND_MAX:
 				continue
 			var c := float(tier["chance"]) * (1.0 + bonus_per_point(kind) * (skill - req))
 			miss *= 1.0 - clampf(c * danger_mult * rare_mult, 0.0, 1.0)

@@ -78,6 +78,7 @@ func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO,
 	#    houses wherever there's frontage left.
 	var roles: Dictionary = cfg.get("npc_roles", {})
 	var names: Array = cfg.get("names", ["Townsperson"])
+	_names_f = cfg.get("names_f", names)
 	var outer_ids: Array = lay.get("edge_buildings", ["blacksmith", "carpenter"])
 	for spec: Dictionary in cfg.get("buildings", []):
 		var size := Vector2i(int(spec["size"][0]), int(spec["size"][1]))
@@ -145,6 +146,7 @@ func _init(world_seed: int, cfg: Dictionary, place_at: Vector2i = Vector2i.ZERO,
 	for g in int(cfg.get("guards", 2)):
 		_add_npc("guard", {"name": "Market Square", "door_front": corners[g % corners.size()]}, roles, names, _rng)
 
+	_join_fences()
 	if place_at != Vector2i.ZERO:
 		_shift(place_at)
 	for spec in npc_specs:
@@ -233,15 +235,23 @@ func _set_road(c: Vector2i) -> void:
 ## the square, "outer" near the edge on a main road, "any" anywhere. Places it with its
 ## door toward the street and a garden behind. Returns the building or {}.
 func _place_on_street(size: Vector2i, spec: Dictionary, radius: int, prefer: String) -> Dictionary:
+	if not spec.has("design") and not spec.has("no_design"):
+		var dz := BuildingDesigns.pick(String(spec.get("id", "")), _rng)
+		if not dz.is_empty():
+			spec = spec.duplicate()
+			spec["design"] = dz
 	var candidates: Array[Dictionary] = []
 	for run in _runs:
 		if prefer == "outer" and run["square"]:
 			continue
 		for t in range(int(run["from"]), int(run["to"]) + 1):
 			for s in [-1, 1]:
-				var c := _plot(run, t, s, size)
+				var sz := BuildingDesigns.size_on(spec["design"], String(run["axis"])) if spec.has("design") else size
+				var c := _plot(run, t, s, sz)
 				if c.is_empty():
 					continue
+				if spec.has("design") and not BuildingDesigns.has_facing(String(spec["design"]["id"]), String(c["side"])):
+					continue  # no baked exterior for that facing
 				var dist := Vector2(c["rect"].get_center()).length()
 				if dist > radius - 1:
 					continue
@@ -255,6 +265,11 @@ func _place_on_street(size: Vector2i, spec: Dictionary, radius: int, prefer: Str
 				c["score"] = score + (0.0 if run["square"] or prefer != "center" else 6.0)
 				candidates.append(c)
 	if candidates.is_empty():
+		if spec.has("design"):  # the design doesn't fit anywhere: build it the old way
+			var plain := spec.duplicate()
+			plain.erase("design")
+			plain["no_design"] = true
+			return _place_on_street(size, plain, radius, prefer)
 		return {}
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] < b["score"])
 	var pick: Dictionary = candidates[0] if prefer != "any" else candidates[_rng.randi_range(0, mini(4, candidates.size() - 1))]
@@ -311,6 +326,10 @@ func _plot(run: Dictionary, t: int, s: int, size: Vector2i) -> Dictionary:
 
 
 func _build(rect: Rect2i, door: Vector2i, front: Vector2i, side: String, spec: Dictionary) -> Dictionary:
+	var dz: Dictionary = spec.get("design", {})
+	if not dz.is_empty():  # a baked design: its door sits where its grid says, mid front wall
+		door = BuildingDesigns.to_world(rect, side, int(dz["w"]) / 2, 0)
+		front = door + BuildingDesigns.normal(side)
 	# Walls round the edge, a walkable floor inside, and an open doorway (UO style: people
 	# walk in, and the shopkeeper stays inside).
 	var interior := rect.grow(-1)
@@ -341,7 +360,14 @@ func _build(rect: Rect2i, door: Vector2i, front: Vector2i, side: String, spec: D
 		"inside": door + (door - front),
 	}
 	buildings.append(b)
-	if String(b["id"]) == "tavern":
+	if not dz.is_empty():
+		b["design"] = String(dz["id"])
+		b["stories"] = int(dz.get("storeys", 1))
+		b["walls"] = {"timber": "plaster", "ochre": "plaster", "plaster": "plaster", "stone": "stone", "wood": "wood"}.get(String(dz.get("walls", "plaster")), "plaster")
+		b["roof"] = String(dz.get("roof", "red"))
+		b["chimney"] = not (dz.get("chimneys", []) as Array).is_empty()
+		_furnish_design(b, dz, rect, side)
+	elif String(b["id"]) == "tavern":
 		_furnish_tavern(b)
 	else:
 		_furnish(b)
@@ -396,11 +422,12 @@ func _add_fields(count: int, inner: int, margin: int) -> void:
 					ok = false
 		if not ok:
 			continue
+		var crop := _pick_crop()
+		var rows_y := _rng.randf() < 0.5
 		for y in range(rect.position.y, rect.end.y):
 			for x in range(rect.position.x, rect.end.x):
 				_kinds[Vector2i(x, y)] = Kind.FIELD
-				if (y - rect.position.y) % 2 == 0:
-					props.append({"cell": Vector2i(x, y), "kind": "crop"})
+				field_cells[Vector2i(x, y)] = [crop, rows_y, posmod(x * 7 + y * 3, 2)]
 		count -= 1
 
 
@@ -429,6 +456,10 @@ func _shift(origin: Vector2i) -> void:
 	for c: Vector2i in _kinds:
 		moved[c + origin] = _kinds[c]
 	_kinds = moved
+	var fields_moved: Dictionary = {}
+	for c: Vector2i in field_cells:
+		fields_moved[c + origin] = field_cells[c]
+	field_cells = fields_moved
 	for b in buildings:
 		b["rect"] = Rect2i((b["rect"] as Rect2i).position + origin, (b["rect"] as Rect2i).size)
 		b["door"] = (b["door"] as Vector2i) + origin
@@ -483,12 +514,24 @@ func building_named(id: String) -> Dictionary:
 	return {}
 
 
+var _names_f: Array = []
+
+
 func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, rng: RandomNumberGenerator) -> void:
 	var r: Dictionary = roles.get(role, {})
 	var body: Array = r.get("body", ["clothes", "male_head1"])
 	var options: Array = r.get("body_options", [])
 	if not options.is_empty():
 		body = options[rng.randi_range(0, options.size() - 1)]
+	var weapon: String = r.get("weapon", "")
+	# Voxel townsfolk: each role has a few rolled looks (men even, women odd) dressed for the job.
+	var look := String(r.get("look", role))
+	if HeroSprites.has_layer("npc_%s_0" % look):
+		var k := rng.randi_range(0, 3)
+		body = ["npc_%s_%d" % [look, k]]
+		weapon = ""
+		if k % 2 == 1 and not _names_f.is_empty():
+			names = _names_f
 	var person: String = names[rng.randi_range(0, names.size() - 1)] if not names.is_empty() else "Townsperson"
 	var title: String = r.get("title", "")
 	var wander: Variant = r.get("wander", 4)
@@ -496,7 +539,7 @@ func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, r
 		"role": role,
 		"name": person if title == "" else "%s the %s" % [person, title],
 		"body": body,
-		"weapon": r.get("weapon", ""),
+		"weapon": weapon,
 		"home": home["door_front"],
 		"workplace": home["name"],
 		"inside": home.get("inside", home["door_front"]),
@@ -1009,8 +1052,11 @@ func _assign_routines() -> void:
 		errands.append(c + off)
 	var crops: Array = []
 	for p in props:
-		if String(p["kind"]) == "crop":
+		if String(p["kind"]) == "crop":  # garden crops; field cells below
 			crops.append(p["cell"])
+	for fc: Vector2i in field_cells:
+		if posmod(fc.x + fc.y, 3) == 0:
+			crops.append(fc)
 	var tavern := building_named("tavern")
 	var seats: Array = tavern.get("seats", [])
 	var beat: Array = [plaza.position + Vector2i(2, 2), plaza.end - Vector2i(3, 3)]
@@ -1044,3 +1090,74 @@ func _assign_routines() -> void:
 				r = {"seats": seats}
 		if not r.is_empty():
 			spec["routine"] = r
+
+
+## Furniture and outdoor dressing from a baked design (BuildingDesigns), turned to face `side`.
+## Upper floors' furniture goes in b["floor_props"] for Upstairs.
+func _furnish_design(b: Dictionary, dz: Dictionary, rect: Rect2i, side: String) -> void:
+	var interior: Rect2i = b["interior"]
+	var floors: Array = dz.get("floors", [])
+	var keep := {b["door"]: true, b["door_front"]: true, b["inside"]: true}
+	if int(b["stories"]) >= 2:
+		keep[Upstairs.stairs(b, 0)] = true
+		keep[Upstairs.landing(b, 0)] = true
+	if not floors.is_empty():
+		for p: Dictionary in floors[0]:
+			var c := BuildingDesigns.to_world(rect, side, int(p["x"]), int(p["y"]))
+			if keep.has(c) or not interior.has_point(c) or int(_kinds.get(c, Kind.NONE)) != Kind.FLOOR:
+				continue
+			_add_prop(c, String(p["kind"]), bool(p.get("block", true)))
+	for p: Dictionary in dz.get("outside", []):
+		var c := BuildingDesigns.to_world(rect, side, int(p["x"]), int(p["y"]))
+		var k := int(_kinds.get(c, Kind.NONE))
+		if keep.has(c) or rect.has_point(c) or not (k == Kind.NONE or k == Kind.YARD):
+			continue
+		_add_prop(c, String(p["kind"]), bool(p.get("block", true)))
+	var upper: Array = []
+	for f in range(1, mini(floors.size(), int(b["stories"]))):
+		var used := {Upstairs.stairs(b, f): true, Upstairs.stairs(b, f - 1): true, Upstairs.landing(b, f): true, Upstairs.landing(b, f - 1): true}
+		for p: Dictionary in floors[f]:
+			var c := BuildingDesigns.to_world(rect, side, int(p["x"]), int(p["y"]))
+			if used.has(c) or not interior.has_point(c):
+				continue
+			upper.append({"floor": f, "world": c, "kind": String(p["kind"])})
+	b["floor_props"] = upper
+
+
+## Fences join up: each fence cell gets a post and a half-fence toward every neighbouring fence,
+## so the runs connect and turn their corners (fencep/fencen = toward +/- x or y).
+func _join_fences() -> void:
+	if PropArt.sprite_for("fencep_x").is_empty():
+		return
+	var fence := {}
+	for p in props:
+		if String(p["kind"]) == "fence":
+			fence[p["cell"]] = true
+	var out: Array[Dictionary] = []
+	for p in props:
+		if String(p["kind"]) != "fence":
+			out.append(p)
+			continue
+		var c: Vector2i = p["cell"]
+		var joined := false
+		for pair: Array in [[Vector2i(1, 0), "fencep_x"], [Vector2i(-1, 0), "fencen_x"], [Vector2i(0, 1), "fencep_y"], [Vector2i(0, -1), "fencen_y"]]:
+			if fence.has(c + (pair[0] as Vector2i)):
+				out.append({"cell": c, "kind": String(pair[1])})
+				joined = true
+		if not joined:
+			out.append({"cell": c, "kind": "fence_post"})
+	props = out
+
+
+## Fields: cell -> [crop, rows along y, variant] (see TerrainArt.field_tile); one crop to a field.
+var field_cells: Dictionary = {}
+const CROP_WEIGHTS := [0.35, 0.2, 0.2, 0.15, 0.1]  # wheat, cabbage, greens, sprouts, fallow
+
+
+func _pick_crop() -> int:
+	var r := _rng.randf()
+	for i in CROP_WEIGHTS.size():
+		r -= CROP_WEIGHTS[i]
+		if r <= 0.0:
+			return i
+	return 0

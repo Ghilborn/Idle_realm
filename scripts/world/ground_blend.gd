@@ -77,7 +77,7 @@ static func kind_of_tile(at: Vector2i) -> int:
 		return ROAD
 	if TerrainArt.COBBLE.has(at):
 		return COBBLE
-	if TerrainArt.WATER.has(at) or TerrainArt.WATER_LIGHT.has(at):
+	if TerrainArt.WATER.has(at) or TerrainArt.WATER_LIGHT.has(at) or TerrainArt.WATER_SWAMP.has(at):
 		return WATER
 	return NONE
 

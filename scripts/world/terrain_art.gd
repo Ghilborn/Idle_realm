@@ -42,6 +42,8 @@ const WATER: Array[Vector2i] = [Vector2i(4, 8), Vector2i(5, 8)]  # (7,9) has a s
 ## Lighter blue water for everywhere but swamps (made from WATER when the tile set is built;
 ## the rendered sheet only). Swamps keep the dark, murky WATER.
 const WATER_LIGHT: Array[Vector2i] = [Vector2i(0, 13), Vector2i(1, 13), Vector2i(2, 13), Vector2i(3, 13), Vector2i(4, 13), Vector2i(5, 13)]  # voxel water (tools/blender/render_ground.py)
+## Swamp water: the voxel water muddied, with duckweed and lily pads (tools/blender/render_swamp.py).
+const WATER_SWAMP: Array[Vector2i] = [Vector2i(0, 15), Vector2i(1, 15), Vector2i(2, 15), Vector2i(3, 15), Vector2i(4, 15), Vector2i(5, 15)]
 ## Rounded clumps only; the square full-tile grass blocks form hedge-like walls when clustered.
 const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]
 ## How far tall grass clumps are nudged from the cell centre (alternative tiles 1..4).
@@ -160,7 +162,7 @@ static func build_tile_set() -> TileSet:
 	if _rendered:
 		for k in 20:  # farm fields (tools/blender/render_fields.py), row 14
 			_add(src, Vector2i(k, 14), Vector2i.ONE)
-		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT:
+		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP:
 			_add(src, at, Vector2i.ONE)
 	# Tall grass clumps nudged about within their cell (alternative tiles 1..4), so a patch of
 	# them doesn't line up on the grid.
@@ -225,8 +227,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		return _pick(ROAD_DIRT, r) if _rendered else _pick(DIRT, r)  # cave floor drawn on under the rim (CaveEdges cuts it)
 	match tile:
 		WorldGenerator.Tile.WATER:
-			if _rendered and gen.biome_at(cell) != WorldGenerator.Biome.SWAMP:
-				return _pick(WATER_LIGHT, r)
+			if _rendered:
+				return _pick(WATER_SWAMP if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP else WATER_LIGHT, r)
 			return _pick(WATER, r)
 		WorldGenerator.Tile.ROAD:
 			if _rendered:
@@ -505,6 +507,29 @@ const GRASS_SPARSE := [12, 13, 14, 15]  # thin, beside paths, roads and water
 const GRASS_SHORT := [16, 17, 18, 19, 20, 21]
 const GRASS_LONG := [22, 23, 24, 25, 26, 27]  # shin high
 const GRASS_FLOWERS := [6, 7, 8, 9, 10]
+## Swamp carpets (tools/blender/render_swamp.py): each covers its whole cell (no bare ground).
+const GRASS_SWAMP_MOSS := [28, 29, 30]
+const GRASS_SWAMP_MARSH := [31, 32, 33]  # sedge and cattails: along swamp water
+const GRASS_SWAMP_BOG := [34, 35, 36]  # moss, mushrooms and a fallen twig
+const GRASS_SWAMP_MUD := [37, 38, 39]  # muddy bog with puddles
+
+
+## The swamp carpet for a cell: reeds by the water, then moss, mossy bog and mud in swathes.
+static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+	var r := gen.cell_random(cell, 10)
+	var list: Array = GRASS_SWAMP_MOSS
+	var wet := false
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if gen.tile_at(cell + d) == WorldGenerator.Tile.WATER:
+			wet = true
+	var v := gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.08
+	if wet or v > 0.62:
+		list = GRASS_SWAMP_MARSH
+	elif v < 0.36:
+		list = GRASS_SWAMP_MUD
+	elif v < 0.46:
+		list = GRASS_SWAMP_BOG
+	return Vector2i(list[int(r * list.size()) % list.size()], 0)
 
 
 static func _grass_source() -> TileSetAtlasSource:
@@ -522,6 +547,11 @@ static func _grass_source() -> TileSetAtlasSource:
 static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	if not _rendered or not ResourceLoader.exists(GRASS_SHEET):
 		return NONE
+	if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
+		match tile:
+			WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE, WorldGenerator.Tile.SAND, WorldGenerator.Tile.OUTCROP:
+				if not gen.town.contains(cell) and gen.pois.poi_at(cell).is_empty():
+					return swamp_carpet(gen, cell)  # every swamp cell is mossy or marshy, trees included
 	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TALL_GRASS and tile != WorldGenerator.Tile.TREE:
 		return NONE
 	var biome := gen.biome_at(cell)

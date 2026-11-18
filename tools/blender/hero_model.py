@@ -65,6 +65,9 @@ TABARD = ("#6e1f1a", "#8e2e24", "#a8402f")
 MAIL = ("#4a4e54", "#5e6268", "#6e7378")
 
 
+HAIR_HI = ("#7a5232", "#966a40", "#b0844e")  # sun-caught strands
+DETAIL = False  # extra small parts and contrast (detail pass mock-up; see detail_clothes / detail_head)
+
 CUR = {"skin": SKIN, "hair": HAIR, "plate": ("#8e949c", "#3c4048", None)}
 
 
@@ -246,6 +249,40 @@ def body_clothes(rig, tag="body"):
     arms(rig, shirt, fabric("shirt_d", ("#6e624c", "#857558", "#9a8866")), tag)
     neck(rig, skin(), tag)
     belt(rig, tag)
+    if DETAIL:
+        detail_clothes(rig, tag)
+
+
+def detail_clothes(rig, tag="body"):
+    """Small high-contrast parts that read at game size: placket and lacing, neckline trim,
+    belt studs and a framed buckle, a knife at the hip, knee patches, boot straps."""
+    ch, pv = rig.j["chest"], rig.j["pelvis"]
+    dark = fabric("tunic_d", ("#0e161e", "#121c28", "#18242e"))
+    lace = fabric("belt", BELT)
+    ochre = fabric("ochre", OCHRE)
+    box(ch, (0.026, 0.02, 0.2), dark, loc=(0, 0.121, 0.13), tag=tag)  # placket seam
+    for z in (0.33, 0.29):  # crossed laces over the V-neck
+        for a in (-35, 35):
+            box(ch, (0.07, 0.014, 0.016), lace, loc=(0, 0.14, z), rot=(0, math.radians(a), 0), tag=tag)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.088, minor_radius=0.016)
+    t = bpy.context.active_object
+    attach(t, ch, (0, 0.0, rig.b.chest_h - 0.04), scale=(1.0, 0.85, 0.6), tag=tag, mat=ochre)  # neckline trim
+    for s in (-1, 1):  # trim where the sleeves meet the tunic
+        ball(rig.j[f"shoulder_{s < 0 and 'l' or 'r'}"], 0.062, ochre, loc=(0, 0, -0.045), scale=(1.1, 1.1, 0.3), tag=tag)
+    box(pv, (0.03, 0.03, 0.028), R.flat("buckle_d", "#1a120a", 0.6), loc=(0, 0.122, 0.1), tag=tag)  # buckle opening
+    for x in (-0.1, -0.06, 0.06, 0.1):  # studs
+        box(pv, (0.022, 0.02, 0.022), brass(), loc=(x, 0.1 - abs(x) * 0.25, 0.1), tag=tag)
+    sheath = fabric("sheath", ("#2a1a0e", "#3a2414", "#4a301c"))
+    box(pv, (0.035, 0.035, 0.15), sheath, loc=(-0.14, 0.07, -0.02), rot=(0, math.radians(15), 0), tag=tag)
+    box(pv, (0.06, 0.03, 0.02), brass(), loc=(-0.128, 0.07, 0.06), rot=(0, math.radians(15), 0), tag=tag)  # crossguard
+    ball(pv, 0.018, brass(), loc=(-0.12, 0.07, 0.11), tag=tag)  # pommel
+    patch = fabric("patch", ("#6a5a40", "#7a6848", "#8a7650"))
+    tie = fabric("cuff", CUFF)
+    for side in ("l", "r"):
+        box(rig.j[f"knee_{side}"], (0.075, 0.025, 0.08), patch, loc=(0, 0.05, -0.01), tag=tag)  # knee patch
+        a = rig.j[f"ankle_{side}"]
+        cyl(a, 0.064, 0.025, tie, loc=(0, 0, 0.08), tag=tag)  # boot strap
+        box(a, (0.03, 0.02, 0.03), brass(), loc=(0, 0.064, 0.08), tag=tag)  # its buckle
 
 
 def body_leather(rig, tag="body"):
@@ -337,6 +374,26 @@ def head_hair(rig, tag="head"):
     for s in (-1, 1):
         box(n, (0.02, 0.04, 0.07), hair, loc=(s * r * 0.86, 0.03, 0.14), tag=tag)  # sideburns
     box(n, (0.14, 0.05, 0.1), hair, loc=(0, -r * 0.82, 0.11), tag=tag, bevel=0.02)  # nape
+    if DETAIL:
+        detail_head(rig, tag)
+
+
+def detail_head(rig, tag="head"):
+    """Face and hair detail sized for the finer head voxels: sun-caught strands, deeper
+    brows and eye shadow, nostrils, a darker mouth line and a stubbled jaw."""
+    n, r = rig.j["neck"], rig.b.head_r
+    hi = fabric("hair_hi", HAIR_HI, scale=14.0)
+    for k, (x, rz) in enumerate(((-0.06, 20), (-0.02, 5), (0.025, -8), (0.065, -22))):
+        box(n, (0.022, 0.13, 0.016), hi, loc=(x, -0.01 - k % 2 * 0.02, 0.19 + r * 0.92 - abs(x) * 0.5),
+            rot=(math.radians(-10), math.radians(-x * 300), math.radians(rz)), tag=tag)
+    shade = R.flat("skin_shadow", "#6a4434", 0.7)
+    brow = R.flat("brow", "#2a180c", 0.7)
+    for s in (-1, 1):
+        box(n, (0.04, 0.01, 0.012), shade, loc=(s * 0.047, r * 0.86, 0.195), tag=tag)  # eye socket shadow
+        box(n, (0.052, 0.016, 0.014), brow, loc=(s * 0.045, r * 0.88, 0.21), rot=(0, math.radians(s * 10), 0), tag=tag)
+        box(n, (0.008, 0.01, 0.008), R.flat("nostril", "#2a1610", 0.7), loc=(s * 0.008, r * 1.05, 0.13), tag=tag)
+    box(n, (0.046, 0.01, 0.008), R.flat("mouth", "#4a2418", 0.6), loc=(0, r * 0.95, 0.112), tag=tag)
+    box(n, (0.13, 0.03, 0.04), R.flat("stubble", "#7a5442", 0.8), loc=(0, 0.06, 0.08), tag=tag, bevel=0.012)
 
 
 def head_bald(rig, tag="head"):

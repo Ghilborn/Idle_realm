@@ -14,6 +14,7 @@ from mathutils.bvhtree import BVHTree
 
 # Each face: neighbour direction, corners (outward-facing winding).
 FILL = True  # fill solids along Z; False keeps only the surface shell (big static scenery: far less memory)
+SHADE = 0.0  # > 0: bake voxel ambient occlusion into each face corner (darkens creases by up to 3x this)
 _FACES = [
     ((1, 0, 0), [(1, -1, -1), (1, 1, -1), (1, 1, 1), (1, -1, 1)]),
     ((-1, 0, 0), [(-1, -1, -1), (-1, -1, 1), (-1, 1, 1), (-1, 1, -1)]),
@@ -92,7 +93,7 @@ def voxelize(objs, size, world=False):
                 for q in quad:
                     verts.append(centre + mathutils.Vector(q) * h)
                     vpos.extend((inv @ centre) if world else centre)
-                    vjit.append(shade)
+                    vjit.append(shade * (_corner_ao(occupied, c, d, q) if SHADE > 0.0 else 1.0))
                     wpos.extend(centre)  # world position (when world=True): patterns that span parts
                 faces.append((base, base + 1, base + 2, base + 3))
         new = bpy.data.meshes.new(o.name + "_vox")
@@ -116,6 +117,23 @@ def voxelize(objs, size, world=False):
             o.scale = (1.0, 1.0, 1.0)
     for m in mats:
         _per_voxel(m)
+
+
+def _corner_ao(occupied, c, d, q):
+    """Classic voxel AO for one face corner: count the voxels that touch the corner on the
+    face's open side (two edge neighbours and the diagonal); both edges -> fully dark."""
+    out = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+    t = [i for i in range(3) if d[i] == 0]
+    def at(offs):
+        p = list(out)
+        for i, o in offs:
+            p[i] += o
+        return tuple(p) in occupied
+    s1 = at([(t[0], q[t[0]])])
+    s2 = at([(t[1], q[t[1]])])
+    occ = 3 if (s1 and s2) else int(s1) + int(s2) + int(at([(t[0], q[t[0]]), (t[1], q[t[1]])]))
+    up = 1.0 + SHADE * 0.6 if d[2] == 1 else 1.0  # top faces catch a little more light
+    return up * (1.0 - SHADE * occ)
 
 
 def _cells(tree, lo, hi, size):

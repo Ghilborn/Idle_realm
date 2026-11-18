@@ -8,6 +8,7 @@ isometric RPGs. Everything here is original procedural art: no external assets.
 Run scripts with:  blender -b --python tools/blender/<script>.py -- <args>
 """
 import math
+import os
 import random
 
 import bpy
@@ -32,6 +33,10 @@ def reset():
         scene.cycles.device = "GPU"
     except Exception:
         scene.cycles.device = "CPU"
+    if scene.cycles.device == "CPU" or not any(d.use and d.type != "CPU" for d in prefs.devices):
+        # Leave two cores free so the PC stays usable while rendering.
+        scene.render.threads_mode = "FIXED"
+        scene.render.threads = max(1, (os.cpu_count() or 4) - 2)
     scene.cycles.samples = 48
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 4

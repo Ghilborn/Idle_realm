@@ -4191,6 +4191,7 @@ func _test_horses() -> void:
 	_check(hero.horse_where() == "hero", "and rides off with it")
 	# A teleport into town leaves it at the Stables too.
 	hero.teleport(town.spawn_cell)
+	hero.plan = {"act": Brain.Act.TRADE, "dest": town.spawn_cell}  # here on town business, not riding out
 	hero._tend_horse_place()
 	_check(hero.horse_where() == "stables", "a hero arriving in town some other way still stables the horse")
 	# Dying with the horse may cost it.

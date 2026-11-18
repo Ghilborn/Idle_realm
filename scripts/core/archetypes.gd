@@ -102,6 +102,9 @@ static func custom_def(skills: Dictionary) -> Dictionary:
 		if offhand != "":
 			items[offhand] = 1
 		offhand = "quiver:leather"  # a bow needs a quiver
+	elif Gear.is_spellbook(offhand) and weapon != "":
+		items[weapon] = 1  # a spellbook is never held with a weapon: it rides in the bag
+		weapon = ""
 	elif Gear.is_two_handed(weapon) and offhand != "":
 		items[weapon] = 1  # the off hand comes first: a two-handed weapon rides in the bag
 		weapon = ""
@@ -141,6 +144,7 @@ static func apply(hero: Hero, def: Dictionary, stats: Dictionary = {}, hero_name
 	hero.equipment["armor"] = String(def.get("armor", hero.equipment.get("armor", "")))
 	if String(def.get("offhand", "")) != "":
 		hero.equipment["offhand"] = String(def["offhand"])
+	hero.hands_rule()
 	if Gear.needs_quiver(String(hero.equipment.get("weapon", ""))) and not Gear.is_quiver(String(hero.equipment.get("offhand", ""))):
 		hero.equipment["offhand"] = "quiver:leather"  # a bow needs a quiver
 	var skills: Dictionary = def.get("skills", {})

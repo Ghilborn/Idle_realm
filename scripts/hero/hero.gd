@@ -991,6 +991,14 @@ func can_be_attacked() -> bool:
 ## A spellcaster first and foremost (a Mage, or anyone whose Magery outstrips their weapon
 ## skills): fights with spells and a spellbook, not a weapon, and wrestles when out of mana.
 ## Magic needs a spellbook in the off hand: no book, no spells (fighting, Glow or Teleport).
+## A spellbook and a weapon are never held together: the weapon goes to the bag.
+func hands_rule() -> void:
+	var w := String(equipment.get("weapon", ""))
+	if w != "" and Gear.is_spellbook(String(equipment.get("offhand", ""))):
+		bag.items[w] = int(bag.items.get(w, 0)) + 1
+		equipment["weapon"] = ""
+
+
 func has_spellbook() -> bool:
 	return Gear.is_spellbook(String(equipment.get("offhand", "")))
 
@@ -1082,11 +1090,12 @@ func equip(id: String) -> void:
 		# A torch taken up by hand stands in for what was held, until daylight; anything else
 		# held means the torch (if it was up) is simply away.
 		_offhand_by_day = old if Gear.is_torch(id) and not Gear.is_torch(old) else ""
-		if (Gear.is_shield(id) or Gear.is_spellbook(id)) and Gear.is_two_handed(String(equipment.get("weapon", ""))):
-			bag.add(String(equipment["weapon"]))  # a shield or book needs a free hand
+		var held := String(equipment.get("weapon", ""))
+		if held != "" and (Gear.is_spellbook(id) or (Gear.is_shield(id) and Gear.is_two_handed(held))):
+			bag.add(held)  # a spellbook is never held with a weapon; a shield needs a free hand
 			equipment["weapon"] = ""
-	elif slot == "weapon" and Gear.is_two_handed(id) and (Gear.is_shield(String(equipment.get("offhand", ""))) or Gear.is_spellbook(String(equipment.get("offhand", "")))):
-		bag.add(String(equipment["offhand"]))  # a two-handed weapon needs both hands
+	elif slot == "weapon" and (Gear.is_spellbook(String(equipment.get("offhand", ""))) or (Gear.is_two_handed(id) and Gear.is_shield(String(equipment.get("offhand", ""))))):
+		bag.add(String(equipment["offhand"]))  # no weapon with a spellbook; a two-handed weapon needs both hands
 		equipment["offhand"] = ""
 	quiet_bag -= 1
 	_apply_gear_bonuses()
@@ -1115,16 +1124,27 @@ func _refresh_look() -> void:
 	_apply_ore_tint()
 
 
-## Plate armour shows its ore's colour (gear.json materials color / color2).
+## Plate armour and a metal weapon show their ores' colours (gear.json materials color / color2).
 func _apply_ore_tint() -> void:
 	if _sprite == null:
 		return
-	var g := Gear.parse(String(equipment.get("armor", "")))
-	var md := Gear.material_def(String(g.get("material", ""))) if not g.is_empty() else {}
+	var a := ore_colors(String(equipment.get("armor", "")))
+	var w: Array[Color] = [Color(0, 0, 0, 0), Color(0, 0, 0, 0)]
+	if _held_tool == "":
+		w = ore_colors(String(equipment.get("weapon", "")))
+	HeroSprites.set_metal_tints(_sprite, a[0], a[1], w[0], w[1])
+
+
+## [color, color2] of the ore a piece of gear is made from (alpha 0 when it isn't metal).
+static func ore_colors(id: String) -> Array[Color]:
+	var none: Array[Color] = [Color(0, 0, 0, 0), Color(0, 0, 0, 0)]
+	var g := Gear.parse(id)
+	if g.is_empty():
+		return none
+	var md := Gear.material_def(String(g.get("material", "")))
 	if String(md.get("family", "")) != "metal" or not md.has("color"):
-		HeroSprites.set_ore_tint(_sprite, Color(0, 0, 0, 0))
-		return
-	HeroSprites.set_ore_tint(_sprite, Color(String(md["color"])), Color(String(md["color2"])) if md.has("color2") else Color(0, 0, 0, 0))
+		return none
+	return [Color(String(md["color"])), Color(String(md["color2"])) if md.has("color2") else Color(0, 0, 0, 0)]
 
 
 func health_fraction() -> float:

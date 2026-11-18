@@ -66,7 +66,7 @@ static var _stall_count := 0
 static func sprite_for(k: String) -> Array:
 	if not _sprites_loaded:
 		_sprites_loaded = true
-		for atlas: String in ["props", "props2", "stalls", "kit", "roofs_thatch", "roofs_red", "roofs_slate", "roofs_blue"]:  # stalls: market stall variants (stall_0..)
+		for atlas: String in ["props", "props2", "props3", "stalls", "kit", "roofs_thatch", "roofs_red", "roofs_slate", "roofs_blue"]:  # stalls: market stall variants (stall_0..)
 			if not HeroSprites.has_layer(atlas):
 				continue
 			var m := HeroSprites._meta(atlas)
@@ -80,6 +80,8 @@ static func sprite_for(k: String) -> Array:
 				if int(e[3]) > 0:
 					_sprites[name] = [texes[int(e[0])], Rect2(e[1], e[2], e[3], e[4]), Vector2(e[5], e[6])]
 			HeroSprites._meta_cache.erase(atlas)
+		if _sprites.has("tower") and not _sprites.has("wall_tower"):
+			_sprites["wall_tower"] = _sprites["tower"]  # (one voxel tower for both)
 		while _sprites.has("stall_%d" % _stall_count):
 			_stall_count += 1
 	return _sprites.get(k, [])

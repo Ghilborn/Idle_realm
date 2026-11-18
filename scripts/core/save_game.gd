@@ -181,6 +181,7 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.gold = int(d.get("gold", 0))
 	h.bank_gold = int(d.get("bank_gold", 0))
 	h.equipment = (d.get("equipment", h.equipment) as Dictionary).duplicate()
+	h.hands_rule()  # (older saves may hold a weapon and a spellbook together)
 	h.ensure_torch()  # (saves from before torches)
 	h.ensure_quiver()  # (saves from when bows shot arrows)
 	h.glow_known = bool(d.get("glow_known", false))

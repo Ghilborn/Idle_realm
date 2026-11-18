@@ -763,53 +763,81 @@ func feather(cell: Vector2i) -> float:
 	return clampf(edge_distance(cell) / _feather, 0.0, 1.0)
 
 
-## The wall: follows a lumpy outline round the buildings, a tower every few tiles and
-## at the gates, and a gatehouse wherever a main road passes through.
+## The wall: straight runs along the grid round the buildings (a rectangle with corners cut
+## back where nothing stands, so towns vary in shape but every stretch lines up), a tower at
+## each corner and every few tiles, and a gatehouse wherever a main road passes through.
 func _add_walls(radius: int) -> void:
-	var phases := [_rng.randf() * TAU, _rng.randf() * TAU, _rng.randf() * TAU]
-	var reach := _reach([Kind.BUILDING, Kind.FLOOR, Kind.GARDEN, Kind.PLAZA, Kind.PROP], float(radius))
-	_wall_shape = PackedFloat32Array()
-	_wall_shape.resize(BINS)
-	var lo := 1.0e9
-	var hi := 0.0
-	for b in BINS:
-		_wall_shape[b] = reach[b] + 3.0 + _lumps(phases, b) * 5.0
-		lo = minf(lo, _wall_shape[b])
-		hi = maxf(hi, _wall_shape[b])
-	# Walk the outline in small angle steps and join up the cells it passes through.
-	var ring: Array[Vector2i] = []
-	var steps := 1440
-	for i in steps:
-		var a := -PI + TAU * i / steps
-		var dir := Vector2(cos(a), sin(a))
-		var c := Vector2i((dir * _radius_at(_wall_shape, dir)).round())
-		if ring.is_empty() or c != ring[ring.size() - 1]:
-			if not ring.is_empty():
-				var prev: Vector2i = ring[ring.size() - 1]
-				if prev.x != c.x and prev.y != c.y:
-					ring.append(Vector2i(c.x, prev.y))  # keep it solid: no diagonal leaks
-			ring.append(c)
-	var closed: Array[Vector2i] = []
-	var seen: Dictionary = {}
-	for c in ring:
-		if not seen.has(c):
-			seen[c] = true
-			closed.append(c)
+	var keep := [Kind.BUILDING, Kind.FLOOR, Kind.GARDEN, Kind.PLAZA, Kind.PROP]
+	var used: Array[Vector2i] = []
+	for c: Vector2i in _kinds:
+		if keep.has(int(_kinds[c])):
+			used.append(c)
+	for p in props:
+		used.append(p["cell"] as Vector2i)
+	var lo := Vector2i(-radius, -radius)
+	var hi := Vector2i(radius, radius)
+	if not used.is_empty():
+		lo = used[0]
+		hi = used[0]
+		for c in used:
+			lo = lo.min(c)
+			hi = hi.max(c)
+	lo -= Vector2i(3, 3)
+	hi += Vector2i(3, 3)
+	_wall_box = Rect2i(lo, hi - lo + Vector2i.ONE)
+	_wall_notches.clear()
+	for corner in 4:
+		if _rng.randf() < 0.2:
+			continue  # a square corner now and then
+		var w := int(_wall_box.size.x * _rng.randf_range(0.2, 0.45))
+		var h := int(_wall_box.size.y * _rng.randf_range(0.2, 0.45))
+		while w >= 4 and h >= 4:
+			var x0 := lo.x if corner % 2 == 0 else hi.x - w + 1
+			var y0 := lo.y if corner < 2 else hi.y - h + 1
+			var r := Rect2i(x0, y0, w, h)
+			var clear := true
+			for c in used:
+				if r.grow(2).has_point(c):
+					clear = false
+					break
+			if clear:
+				_wall_notches.append(r)
+				break
+			w -= 1
+			h -= 1
+	# The wall is every inside cell with an outside cell among its eight neighbours.
+	var wall: Dictionary = {}
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			var c := Vector2i(x, y)
+			if not _in_wall_box(c):
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+				if not _in_wall_box(c + d):
+					wall[c] = true
+					break
 	var gate_set: Dictionary = {}
-	for c in closed:
+	for c: Vector2i in wall:
 		if int(_kinds.get(c, Kind.NONE)) == Kind.ROAD:
 			gate_set[c] = true
-	wall_rect = Rect2i(Vector2i(-ceili(hi), -ceili(hi)), Vector2i(ceili(hi) * 2 + 1, ceili(hi) * 2 + 1))
+	wall_rect = _wall_box
 	for g: Vector2i in gate_set:
 		gates.append(g)
-	var n := closed.size()
-	for i in n:
-		var c: Vector2i = closed[i]
-		var before: Vector2i = closed[posmod(i - 2, n)]
-		var after: Vector2i = closed[posmod(i + 2, n)]
-		var axis := "x" if absi(after.x - before.x) >= absi(after.y - before.y) else "y"  # the way the wall runs here
+	# Per direction, how far the wall reaches (for the cleared land round it).
+	_wall_shape = PackedFloat32Array()
+	_wall_shape.resize(BINS)
+	for c: Vector2i in wall:
+		var b := _bin_of(Vector2(c))
+		_wall_shape[b] = maxf(_wall_shape[b], Vector2(c).length())
+	for b in BINS:
+		if _wall_shape[b] <= 0.0:
+			_wall_shape[b] = maxf(_wall_shape[posmod(b - 1, BINS)], _wall_shape[posmod(b + 1, BINS)])
+	for c: Vector2i in wall:
+		var run_x := wall.has(c + Vector2i(1, 0)) or wall.has(c - Vector2i(1, 0))
+		var run_y := wall.has(c + Vector2i(0, 1)) or wall.has(c - Vector2i(0, 1))
+		var axis := "x" if run_x and not run_y else ("y" if run_y and not run_x else "")
 		if gate_set.has(c):
-			props.append({"cell": c, "kind": "gate_" + axis})
+			props.append({"cell": c, "kind": "gate_" + (axis if axis != "" else "x")})
 			continue
 		var next_to_gate := false
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -818,10 +846,25 @@ func _add_walls(radius: int) -> void:
 		var kind := "wall_" + axis
 		if next_to_gate:
 			kind = "tower"
-		elif i % 11 == 0:
+		elif axis == "":
+			kind = "wall_tower"  # a corner
+		elif posmod((c.x - lo.x) if axis == "x" else (c.y - lo.y), 9) == 0:
 			kind = "wall_tower"
 		_kinds[c] = Kind.PROP
 		props.append({"cell": c, "kind": kind})
+
+
+var _wall_box := Rect2i()  # (local) the wall's outer rectangle...
+var _wall_notches: Array[Rect2i] = []  # ...less the corners cut back
+
+
+func _in_wall_box(c: Vector2i) -> bool:
+	if not _wall_box.has_point(c):
+		return false
+	for r in _wall_notches:
+		if r.has_point(c):
+			return false
+	return true
 
 
 ## Once everything is placed: the outline of the cleared land, enclosing all of it, with
@@ -939,8 +982,13 @@ func _pasture(rect: Rect2i, kind: String, count: int) -> void:
 func inside_walls(c: Vector2i) -> bool:
 	if gates.is_empty() or _wall_shape.is_empty():
 		return false
-	var v := Vector2(c) - _shape_center
-	return v.length() < _radius_at(_wall_shape, v) - 0.5
+	var local := c - Vector2i(_shape_center.round())  # (the wall box is kept in the town's own coordinates)
+	if not _in_wall_box(local):
+		return false
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+		if not _in_wall_box(local + d):
+			return false  # on the wall itself
+	return true
 
 
 ## Where to head first to get from `from` to `to` when the wall stands between them:

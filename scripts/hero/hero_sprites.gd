@@ -170,6 +170,15 @@ static func _meta(layer: String) -> Dictionary:
 		img.convert(Image.FORMAT_RGBA8)
 		pages.append(img)
 	m["images"] = pages
+	var masks: Array[Image] = []
+	for p: String in m.get("masks", []):  # metal weapon pixels (alpha 253), restored after blending
+		var mt := load(LAYER_DIR + p) as Texture2D
+		var mi := mt.get_image() if mt else Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		if mi.is_compressed():
+			mi.decompress()
+		mi.convert(Image.FORMAT_RGBA8)
+		masks.append(mi)
+	m["mask_images"] = masks
 	_meta_cache[layer] = m
 	return m
 
@@ -193,7 +202,13 @@ static func fit(sprite: AnimatedSprite2D) -> void:
 
 ## Recolours plate armour (alpha-254 pixels) on `sprite` to an ore's colours, or clears it.
 static func set_ore_tint(sprite: CanvasItem, color: Color, color2: Color = Color(0, 0, 0, 0)) -> void:
-	if color.a <= 0.0:
+	set_metal_tints(sprite, color, color2, Color(0, 0, 0, 0))
+
+
+## Recolours plate armour (alpha 254) and a metal weapon (alpha 253) to their ores' colours;
+## a colour with alpha 0 leaves that part as rendered. No material when neither is tinted.
+static func set_metal_tints(sprite: CanvasItem, armor: Color, armor2: Color, weapon: Color, weapon2: Color = Color(0, 0, 0, 0)) -> void:
+	if armor.a <= 0.0 and weapon.a <= 0.0:
 		sprite.material = null
 		return
 	if _ore_shader == null:
@@ -203,9 +218,14 @@ static func set_ore_tint(sprite: CanvasItem, color: Color, color2: Color = Color
 		m = ShaderMaterial.new()
 		m.shader = _ore_shader
 		sprite.material = m
-	m.set_shader_parameter("tint", color)
-	m.set_shader_parameter("tint2", color2 if color2.a > 0.0 else color)
-	m.set_shader_parameter("two_tone", 1.0 if color2.a > 0.0 else 0.0)
+	m.set_shader_parameter("armor_on", 1.0 if armor.a > 0.0 else 0.0)
+	m.set_shader_parameter("tint", armor)
+	m.set_shader_parameter("tint2", armor2 if armor2.a > 0.0 else armor)
+	m.set_shader_parameter("two_tone", 1.0 if armor2.a > 0.0 else 0.0)
+	m.set_shader_parameter("weapon_on", 1.0 if weapon.a > 0.0 else 0.0)
+	m.set_shader_parameter("wtint", weapon)
+	m.set_shader_parameter("wtint2", weapon2 if weapon2.a > 0.0 else weapon)
+	m.set_shader_parameter("wtwo_tone", 1.0 if weapon2.a > 0.0 else 0.0)
 
 
 static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:
@@ -276,6 +296,9 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 						img.blit_rect(src_img, rect, at)  # keeps the plate marker alpha
 					else:
 						img.blend_rect(src_img, rect, at)
+						var mks: Array = p[0].get("mask_images", [])
+						if int(e[0]) < mks.size():
+							img.blit_rect_mask(src_img, mks[int(e[0])], rect, at)  # keep the weapon marker alpha
 				out_frames.append([ga, row, i, img, r.position.x, r.position.y])
 	# Shelf-pack into pages.
 	var pages: Array[Image] = []

@@ -2174,6 +2174,14 @@ func _test_magic_items() -> void:
 	var cw := _combat_world(4242, Vector2i(140, 140), [], true)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
+	hero.bag.add("spellbook:apprentice_primer")
+	hero.bag.add("longsword:iron_ore")
+	hero.equip("longsword:iron_ore")
+	hero.equip("spellbook:apprentice_primer")
+	_check(String(hero.equipment.get("weapon", "")) == "" and hero.bag.has("longsword:iron_ore"), "a spellbook puts the weapon away")
+	hero.equip("longsword:iron_ore")
+	_check(not Gear.is_spellbook(String(hero.equipment.get("offhand", ""))) and hero.bag.has("spellbook:apprentice_primer"), "a weapon puts the spellbook away")
+	_check(Hero.ore_colors("longsword:iron_ore")[0].a > 0.0 and Hero.ore_colors("staff:oak")[0].a == 0.0, "metal weapons carry their ore's colour")
 	# Uniques are the player's call; magic items are sold like any gear.
 	hero.bag.add(gloves)
 	hero.bag.add(sword)

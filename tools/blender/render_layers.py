@@ -48,6 +48,12 @@ def _body(fn):
     return make
 
 
+# Metal weapons: their metal parts are marked with alpha 253 (and a mask page) so the game
+# tints them to the ore they were made from (shaders/ore_tint.gdshader).
+METAL_WEAPONS = ("dagger", "shortsword", "longsword", "greatsword", "hatchet", "mace")
+WEAPON_METAL = ("blade", "axehead", "edge", "macehead")
+
+
 def jobs():
     """name -> dict(build, parts=[(fn, role)], anims, weapon (for posing), mask)."""
     J = {}
@@ -58,6 +64,7 @@ def jobs():
         J[name] = dict(build=hero, parts=[(M.body_clothes, "hold"), (fn, "show")], anims=BODY_ANIMS)
     for name, fn in R.WEAPONS.items():
         J[name] = dict(build=hero, parts=[(M.body_clothes, "hold"), (M.head_hair, "hold"), (fn, "show")], anims=weapon_anims(name),
+                       mask=WEAPON_METAL if name in METAL_WEAPONS else False,
                        weapon=name)
     # Female hero: the same outfits on the female build, three heads, then capes (simulated cloth).
     fem = N.BUILDS["female"]
@@ -191,15 +198,16 @@ def render_layer(name, job, out_dir, work, dirs):
     if job.get("mask"):  # second pass: only the plate shows, everything else held out
         for o in bpy.data.objects:
             if o.type == "MESH":
-                plate = any(m and ("plate" in m.name or "mail" in m.name or "sabaton" in m.name) for m in o.data.materials)
+                keys = job["mask"] if isinstance(job["mask"], tuple) else ("plate", "mail", "sabaton")
+                plate = any(m and any(k in m.name for k in keys) for m in o.data.materials)
                 o.is_holdout = not plate
         scene.render.filepath = os.path.join(d, "m_")
         bpy.ops.render.render(animation=True)
     anchor = (F // 2, F - (120 if big else 60))
-    pack(name, order, d, out_dir, anchor, job.get("mask"))
+    pack(name, order, d, out_dir, anchor, job.get("mask"), 253 if isinstance(job.get("mask"), tuple) else 254)
 
 
-def pack(name, order, d, out_dir, anchor, mask, cutoff=0.004):
+def pack(name, order, d, out_dir, anchor, mask, marker=254, cutoff=0.004):
     """Trims every frame and shelf-packs them into PAGE-wide pages."""
     crops = []
     for row, anim, i, f in order:
@@ -207,7 +215,7 @@ def pack(name, order, d, out_dir, anchor, mask, cutoff=0.004):
         if mask:
             m = C.load_rgba(os.path.join(d, f"m_{f:04d}.png"))[..., 3]
             plate = (m > 0.5) & (px[..., 3] > 0.99)
-            px[..., 3] = np.where(plate, 254.0 / 255.0, px[..., 3])
+            px[..., 3] = np.where(plate, marker / 255.0, px[..., 3])
         if cutoff > 0.004:  # faint ground-shadow haze: drop it so the frame trims tight
             px[..., 3] = np.where(px[..., 3] < cutoff, 0.0, px[..., 3])
         a = px[..., 3] > 0.004
@@ -233,7 +241,7 @@ def pack(name, order, d, out_dir, anchor, mask, cutoff=0.004):
         placed.append((row, anim, i, [len(pages) - 1, x, y, w, h, ox, oy]))
         x += w + 2
         shelf = max(shelf, h)
-    names = []
+    names, masks = [], []
     for k, items in enumerate(pages):
         H_ = max(yy + im.shape[0] for xx, yy, im in items) if items else 1
         sheet = np.zeros((H_, PAGE, 4), dtype=np.float32)
@@ -242,12 +250,18 @@ def pack(name, order, d, out_dir, anchor, mask, cutoff=0.004):
         fn = f"{name}.png" if k == 0 else f"{name}_{k}.png"
         C.save_rgba(sheet, os.path.join(out_dir, fn))
         names.append(fn)
+        if marker == 253:  # the marked pixels alone, so the game can restore them after blending
+            mk = np.zeros_like(sheet)
+            mk[..., 3] = np.where(np.abs(sheet[..., 3] * 255.0 - 253.0) < 0.5, 1.0, 0.0)
+            mfn = f"{name}_mask.png" if k == 0 else f"{name}_mask_{k}.png"
+            C.save_rgba(mk, os.path.join(out_dir, mfn))
+            masks.append(mfn)
     anims = {}
     for row, anim, i, e in placed:
         rows = anims.setdefault(anim, [[] for _ in range(8)])
         rows[row].append(e)
     with open(os.path.join(out_dir, f"{name}.json"), "w") as fh:
-        json.dump({"scale": 2, "pages": names, "anims": anims}, fh, separators=(",", ":"))
+        json.dump(dict({"scale": 2, "pages": names, "anims": anims}, **({"masks": masks} if masks else {})), fh, separators=(",", ":"))
     print(f"layer {name}: {len(order)} frames, {len(names)} page(s)", flush=True)
 
 
@@ -256,7 +270,7 @@ def main():
     out_dir, work = argv[0], argv[1]
     dirs = list(range(8))
     only = None
-    names = []
+    names, masks = [], []
     for a in argv[2:]:
         if a.startswith("--anims="):
             only = a.split("=")[1].split(",")

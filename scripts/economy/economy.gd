@@ -114,7 +114,7 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 	var reference := Combat.monster_fighter("goblin")
 	if g["slot"] == "offhand" and Gear.is_spellbook(id):
 		# Only spellcasters care for books: how much more the new one helps (cast + mana + damage).
-		if hero.skills.value("magery") < 10.0:
+		if hero.skills.value("magery") < 10.0 or (not hero.is_caster() and String(hero.equipment.get("weapon", "")) != ""):  # a book means putting the weapon away
 			return 0.0
 		var now_b := _book_score(hero.offhand_kept())
 		return (_book_score(id) - now_b) / maxf(0.15, now_b)

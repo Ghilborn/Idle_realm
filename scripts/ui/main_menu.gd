@@ -31,6 +31,18 @@ func _ready() -> void:
 	bg.color = Color("14110e")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	# A scene from the game behind the menu, slightly zoomed, with wind in the grass and trees.
+	if ResourceLoader.exists("res://assets/rendered/menu_bg.png"):
+		var scene := TextureRect.new()
+		scene.texture = load("res://assets/rendered/menu_bg.png")
+		scene.set_anchors_preset(Control.PRESET_FULL_RECT)
+		scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		scene.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/menu_wind.gdshader")
+		scene.material = mat
+		add_child(scene)
 	_show_title()
 	for a in OS.get_cmdline_user_args():
 		if a == "--menu=create":

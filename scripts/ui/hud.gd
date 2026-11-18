@@ -1351,6 +1351,7 @@ func show_catch_up(done: float) -> void:
 func hide_catch_up() -> void:
 	if _catch_up_panel != null:
 		_catch_up_panel.visible = false
+	_next_notice.call_deferred()  # (after the away summary, if one follows)
 
 
 ## Shows what happened while the game was closed. The first line is the time away.
@@ -1391,7 +1392,9 @@ func show_away_summary(lines: Array[String]) -> void:
 		_away_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_away_lines.add_theme_constant_override("separation", 6)
 		col.add_child(_away_lines)
-		col.add_child(_button("Close", func() -> void: _away_panel.visible = false, 20))
+		col.add_child(_button("Close", func() -> void:
+			_away_panel.visible = false
+			_next_notice(), 20))
 		_away_panel.add_child(card)
 		get_child(0).add_child(_away_panel)
 	_clear(_away_lines)
@@ -2322,3 +2325,67 @@ func _spell_info(id: String, s: Dictionary, magery: float, intel: float, hero: H
 			parts.append("Heals %d-%d" % [int(h[0]), int(h[1])])
 	parts.append("Mana %d · Cast %.1f s · Magery %d%%" % [ceili(Spells.mana_cost(id, m)), Spells.cast_seconds(id, hero.skills.value("arcane_lore")), int(s["magery"])])
 	return "\n".join(parts)
+
+
+# --- Notices the player must close (a Spell Scroll found...) ----------------------------------
+
+var _notices: Array = []  # [title, text] waiting their turn
+var _notice_panel: Control
+var _notice_title: Label
+var _notice_text: Label
+
+
+## Shows a notice that stays until Close is tapped; waits behind the catch-up screen and the
+## "While you were away" summary, and behind any notice already showing.
+func show_notice(title: String, text: String) -> void:
+	_notices.append([title, text])
+	_next_notice()
+
+
+func _next_notice() -> void:
+	if _notices.is_empty():
+		return
+	if (_notice_panel != null and _notice_panel.visible) or (_away_panel != null and _away_panel.visible) or (_catch_up_panel != null and _catch_up_panel.visible):
+		return
+	if _notice_panel == null:
+		_notice_panel = Control.new()
+		_notice_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_notice_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+		var dim := ColorRect.new()
+		dim.color = Color(0, 0, 0, 0.45)
+		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_notice_panel.add_child(dim)
+		var card := PanelContainer.new()
+		card.anchor_right = 1.0
+		card.anchor_top = 0.2
+		card.anchor_bottom = 0.2
+		card.offset_left = 40
+		card.offset_right = -40
+		var sb := _box(Color(0.08, 0.07, 0.05, 0.97))
+		sb.border_color = Color("d9b44a")
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(10)
+		sb.set_content_margin_all(20)
+		card.add_theme_stylebox_override("panel", sb)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 12)
+		card.add_child(col)
+		_notice_title = _label("", 28)
+		_notice_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_notice_title.modulate = Color("f0d68a")
+		col.add_child(_notice_title)
+		_notice_text = _label("", 20)
+		_notice_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_notice_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(_notice_text)
+		col.add_child(_button("Close", func() -> void:
+			_notice_panel.visible = false
+			_next_notice(), 20))
+		_notice_panel.add_child(card)
+		get_child(0).add_child(_notice_panel)
+	var n: Array = _notices.pop_front()
+	_notice_title.text = String(n[0])
+	_notice_text.text = String(n[1])
+	_notice_panel.visible = true
+	_notice_panel.move_to_front()

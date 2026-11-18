@@ -15,6 +15,7 @@ signal work_message(text: String)
 ## A line for the on-screen feed about items gained or lost ("+4 Copper Ore", "Sold 3 Logs"), in the
 ## item's rarity colour (ItemColors).
 signal item_message(text: String, color: Color)
+signal scroll_found(spell_id: String)  # a Spell Scroll turned up: the HUD shows a notice to close
 
 const HOP_TILES := 30.0
 const REEVAL_SECONDS := 4.0
@@ -2668,9 +2669,9 @@ static func scroll_of(spell_id: String) -> String:
 	return "spell_" + spell_id
 
 
-## True when the hero carries or banks the scroll for a spell.
+## True when a spell's scroll has been found and the spell is ready to learn (Spells tab).
 func has_scroll(spell_id: String) -> bool:
-	return bag.has(scroll_of(spell_id)) or bank.has(scroll_of(spell_id))
+	return found_scrolls.has(spell_id) and not known_spells.has(spell_id)
 
 
 ## A kill may drop a Spell Scroll (1 in 75): only for a spell the hero has the Magery for and
@@ -2687,20 +2688,16 @@ func roll_spell_scroll(rng: RandomNumberGenerator) -> String:
 	if open.is_empty():
 		return ""
 	var id := open[rng.randi_range(0, open.size() - 1)]
-	found_scrolls[id] = true
-	bag.add(scroll_of(id))
+	found_scrolls[id] = true  # (not an item: it unlocks Learn Spell on the Spells tab)
 	say("life", {"text": "%s found a Spell Scroll: %s! It can be learned from the Spells tab." % [hero_name, String(Spells.spell(id)["name"])]})
+	scroll_found.emit(id)
 	return id
 
 
-## Reads a found scroll (from the bag or the bank) and learns its spell. False if there's none.
+## Learns a spell whose scroll has been found. False if it hasn't been.
 func learn_spell(spell_id: String) -> bool:
-	if known_spells.has(spell_id) or not has_scroll(spell_id):
+	if not has_scroll(spell_id):
 		return false
-	if bag.has(scroll_of(spell_id)):
-		bag.remove(scroll_of(spell_id))
-	else:
-		bank.remove(scroll_of(spell_id))
 	known_spells[spell_id] = true
 	say("life", {"text": "%s learned the spell %s!" % [hero_name, String(Spells.spell(spell_id)["name"])]})
 	_stats_updated()

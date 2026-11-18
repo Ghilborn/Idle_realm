@@ -141,6 +141,7 @@ func _ready() -> void:
 	hero.activity_changed.connect(hud.set_activity)
 	hero.work_message.connect(func(text: String) -> void: hud.system_message(text, Color.WHITE))
 	hero.item_message.connect(func(text: String, color: Color) -> void: hud.system_message(text, color))
+	hero.scroll_found.connect(func(id: String) -> void: hud.show_notice("Spell Scroll found!", "%s found a Spell Scroll: %s.\n\n%s\n\nLearn it from the Spells tab." % [hero.hero_name, String(Spells.spell(id)["name"]), String(Spells.spell(id).get("text", ""))]))
 	hero.cell_changed.connect(_on_hero_cell_changed)
 	Building.note_hero_cell.call_deferred(get_tree(), hero.cell)  # in case the hero starts indoors
 	hud.direction_priority_changed.connect(hero.set_direction_priority)

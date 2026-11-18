@@ -4938,7 +4938,7 @@ func _test_spell_scrolls() -> void:
 		hero.roll_spell_scroll(rng)
 	_check(hero.has_scroll("lightning") and not hero.has_scroll("flamestroke"), "scrolls drop once the Magery is there (lightning at 20, not flamestrike at 40)")
 	_check(not Spells.is_unlocked("lightning", 25.0, hero.known_spells), "a found scroll isn't known until learned")
-	_check(hero.learn_spell("lightning") and Spells.is_unlocked("lightning", 25.0, hero.known_spells) and not hero.has_scroll("lightning"), "Learn Spell uses the scroll up")
+	_check(hero.learn_spell("lightning") and Spells.is_unlocked("lightning", 25.0, hero.known_spells) and not hero.has_scroll("lightning") and not hero.bag.has("spell_lightning"), "Learn Spell learns it (no scroll item)")
 	var d := SaveGame._capture_hero(hero)
 	d.erase("known_spells")
 	SaveGame.restore_hero(hero, d)
@@ -4958,7 +4958,7 @@ func _test_scroll_once() -> void:
 		var id := hero.roll_spell_scroll(rng)
 		if id != "":
 			drops[id] = int(drops.get(id, 0)) + 1
-			hero.bag.remove(Hero.scroll_of(id))  # sold or lost: still never again
+			hero.learn_spell(id)  # learned or not, never again
 	var twice := drops.values().filter(func(n: int) -> bool: return n > 1)
 	_check(not drops.is_empty() and twice.is_empty(), "each scroll drops once only: %s" % [drops])
 	world.free()

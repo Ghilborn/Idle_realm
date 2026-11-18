@@ -41,6 +41,7 @@ var reveal_all := true
 
 var _loaded: Dictionary = {}  # Vector2i chunk -> PackedByteArray of tile types
 ## Shared by trees, rocks, buildings and props: the circle of transparency around the hero.
+var meadow: TileMapLayer
 static var see_through: ShaderMaterial
 ## The mountain surface: the same circle of transparency, plus rock detail.
 static var mountain_material: ShaderMaterial
@@ -63,6 +64,7 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	fog = _layer("Fog", -1, false)
 	objects = _layer("Objects", 0, true)
 	objects_front = _layer("ObjectsFront", 0, true)
+	meadow = _layer("Meadow", 0, true)  # tall meadow grass: like objects, but never see-through
 	if see_through == null:
 		see_through = ShaderMaterial.new()
 		see_through.shader = load("res://shaders/see_through.gdshader")
@@ -329,6 +331,7 @@ func _unload_chunk(chunk: Vector2i) -> void:
 			_clear_blend(cell)
 			fog.erase_cell(cell)
 			objects.erase_cell(cell)
+			meadow.erase_cell(cell)
 			objects_front.erase_cell(cell)
 			grass.erase_cell(cell)
 	_loaded.erase(chunk)
@@ -348,6 +351,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		_clear_blend(cell)
 		fog.erase_cell(cell)
 		objects.erase_cell(cell)
+		meadow.erase_cell(cell)
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
 		return
@@ -359,10 +363,15 @@ func _draw_cell(cell: Vector2i) -> void:
 		var obj := TerrainArt.object_tile(generator, cell, tile)
 		if TerrainArt.object_source(generator, cell, tile) == TerrainArt.EXTRA_SOURCE:
 			objects.set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))  # cacti, bones, wildflowers
+		elif obj != TerrainArt.NONE and tile == WorldGenerator.Tile.TALL_GRASS:
+			meadow.set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))  # (no see-through circle on grass)
+			objects.erase_cell(cell)
 		elif obj != TerrainArt.NONE:
 			objects.set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
+			meadow.erase_cell(cell)
 		else:
 			objects.erase_cell(cell)
+			meadow.erase_cell(cell)
 			objects_front.erase_cell(cell)
 			grass.erase_cell(cell)
 		var carpet := TerrainArt.grass_tile(generator, cell, tile)
@@ -381,6 +390,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		_draw_blend(cell)
 		fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
 		objects.erase_cell(cell)
+		meadow.erase_cell(cell)
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
 	else:
@@ -388,6 +398,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		_clear_blend(cell)
 		fog.erase_cell(cell)
 		objects.erase_cell(cell)
+		meadow.erase_cell(cell)
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
 

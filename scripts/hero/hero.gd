@@ -3206,8 +3206,8 @@ func _tend_horse_place() -> void:
 	if horse.is_empty() or _world == null or is_ghost:
 		return
 	var town := _world.generator.town
-	if horse_where() == "hero" and town.contains(cell):
-		horse["where"] = "stables"
+	if horse_where() == "hero" and town.contains(cell) and town.contains(plan.get("dest", cell)):
+		horse["where"] = "stables"  # (only when staying in town: not when riding out from the Stables)
 	elif horse_where() == "home" and house != null and Vector2(cell - house.center()).length() <= 4.0 \
 			and int(plan.get("act", -1)) != Brain.Act.HOME and not town.contains(plan.get("dest", cell)):
 		horse["where"] = "hero"  # off on its back from the front door

@@ -52,6 +52,12 @@ func setup_walker(world: WorldMap, start_cell: Vector2i, frames: SpriteFrames, r
 
 func _process(delta: float) -> void:
 	step(delta)
+	if cell != _band_cell:
+		_band_cell = cell
+		z_index = 1 if Building.in_front_band(cell) else 0  # just in front of a building's walls: drawn over them
+
+
+var _band_cell := Vector2i(-99999, -99999)
 
 
 ## Advances by `delta` seconds. Called every frame, and directly by tests.

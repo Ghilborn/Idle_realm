@@ -20,6 +20,13 @@ Options: `--orders=free,career:miner,career:lumberjack,combat:kill,combat:dungeo
 `--cycles=2` (round trips before it counts), `--jobs=N`, `--verbose` (one line per run). Narrow the
 sweep to the order/class/seed the user hit. Exit code 1 means flip-flops or errors were found.
 
+Every hero rides a horse by default (`--horse=riding_horse`; `--horse=none` for none), because
+leaving and fetching the horse at the Stables is a known loop source. Besides plan flip-flops
+the harness flags `REPEAT` lines: the same adventure-log line (e.g. "fetched Honey from the
+Stables") 3+ times in 15 minutes, a loop that never changes the plan, so it can't show up as a
+plan flip-flop (the 2026-11-18 horse bug: `_tend_horse_place` sent the horse back to the Stables
+the moment it was fetched, because the Stables are inside the town).
+
 Each hit prints:
 ```
 FLIPFLOP seed 3 career:miner fighter: 6 legs over 40 min, 150 tiles, from 12 min

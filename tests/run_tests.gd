@@ -566,7 +566,7 @@ func _test_chunks() -> void:
 			if world.ground.get_cell_atlas_coords(c) != TerrainArt.ground_tile(g, c, t):
 				mismatches += 1
 			var expected_obj := TerrainArt.object_tile(g, c, t)
-			var actual_obj := world.objects.get_cell_atlas_coords(c) if world.objects.get_cell_source_id(c) != -1 else TerrainArt.NONE
+			var actual_obj := world.objects.get_cell_atlas_coords(c) if world.objects.get_cell_source_id(c) != -1 else (world.meadow.get_cell_atlas_coords(c) if world.meadow.get_cell_source_id(c) != -1 else TerrainArt.NONE)
 			if actual_obj != expected_obj:
 				mismatches += 1
 			# Blocking cells must show a tree or rock, so the player can see why.

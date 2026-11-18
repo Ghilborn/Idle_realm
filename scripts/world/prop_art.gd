@@ -19,6 +19,10 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	cell = at
 	position = world.map_to_local(at)
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
+	if Building.in_front_band(at) and not kind.begins_with("wall") and not kind.begins_with("gate") and not kind.ends_with("tower"):
+		z_index = 1  # just in front of a building's front walls: never half hidden by them
+	if Building.hidden_indoors(at) or _indoor_rect(at):
+		add_to_group("building_parts")  # redrawn when the hero goes in or out
 	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty():
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_process(kind in ["campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern", "torch", "wall_torch", "brazier", "candles", "round_table"])
@@ -102,7 +106,17 @@ func _draw_sprite() -> bool:
 	return true
 
 
+## True when `c` is inside any building with an inside (indoor props).
+static func _indoor_rect(c: Vector2i) -> bool:
+	for r in Building._with_interior:
+		if r.has_point(c):
+			return true
+	return false
+
+
 func _draw() -> void:
+	if Building.hidden_indoors(cell) and not Upstairs.is_upstairs(cell):
+		return  # indoor things show only while the building is cut away
 	if _draw_sprite():
 		return
 	if _draw_built():

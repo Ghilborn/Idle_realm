@@ -40,6 +40,31 @@ static var _textures: Dictionary = {}  # material name -> Texture2D
 var window_points: Array = []  # where the windows are (lit at night by Lighting)
 static var _inside := Rect2i()  # the building the hero is standing in, if any
 static var _with_interior: Array[Rect2i] = []
+static var _footprints: Array[Rect2i] = []  # every building's cells (for sorting walkers and props)
+const FRONT_BAND := 3  # cells beyond a front wall where someone is still drawn over the building
+
+
+## True when `c` is outside every building but just in front of one's front walls (its +x or
+## +y side): the building's single sort point would wrongly draw it over them, so things there
+## draw on top instead (z 1).
+static func in_front_band(c: Vector2i) -> bool:
+	var near := false
+	for r in _footprints:
+		if r.has_point(c):
+			return false
+		var e := r.end
+		if (c.x >= e.x and c.x < e.x + FRONT_BAND and c.y >= r.position.y - 1 and c.y < e.y + FRONT_BAND) 				or (c.y >= e.y and c.y < e.y + FRONT_BAND and c.x >= r.position.x - 1 and c.x < e.x + FRONT_BAND):
+			near = true
+	return near
+
+
+## True when `c` is inside a building with an inside that isn't cut away right now: its indoor
+## props stay hidden (they would show on the walls).
+static func hidden_indoors(c: Vector2i) -> bool:
+	for r in _with_interior:
+		if r.has_point(c):
+			return r != _inside
+	return false
 
 
 func setup(world: WorldMap, building: Dictionary) -> void:
@@ -57,12 +82,15 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 	add_child(front)
 	if building.has("interior"):
 		_with_interior.append(rect)
+	_footprints.append(rect)
 	Lighting.add_building(front)
 
 
 func _exit_tree() -> void:
 	if part == "" and info.has("interior"):
 		_with_interior.erase(info["rect"])
+	if part == "":
+		_footprints.erase(info["rect"])
 
 
 func _init_part(building: Dictionary, which: String, offset: Vector2) -> void:

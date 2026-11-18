@@ -4,7 +4,7 @@ classes in parallel, and prints ONLY the problems found (plus one summary line),
 very little to read.
 
     A:/Tools/blender/5.3/python/bin/python.exe -I tools/flipflop.py [--hours=2] [--seeds=1-8]
-        [--orders=free,career:miner] [--classes=fighter,mage] [--min-dist=60] [--jobs=6] [--verbose]
+        [--orders=free,career:miner] [--classes=fighter,mage] [--min-dist=60] [--jobs=6] [--horse=riding_horse|none] [--verbose]
 
 A flip-flop: the plan destinations go A, B, A, B, A (at least --cycles=2 full round trips) where
 A and B are the same spots (within 6 tiles) and at least --min-dist tiles apart. Exit code 1 when
@@ -19,6 +19,8 @@ import sys
 
 GODOT = r"C:\Godot\Godot_v4.7.2-stable_win64_console.exe"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NOISE = re.compile(r"Bested|Slew|slain|defeated|known world|Took \d|saluted|Spotted|Came across|Found ", re.I)
+EVENT = re.compile(r"^EVENT ([\d.]+)s (.*)$")
 PLAN = re.compile(r"^PLAN ([\d.]+)s (.+?)\|(.*?) cell \((-?\d+), (-?\d+)\) dest (?:\((-?\d+), (-?\d+)\)|<null>|null) act (.*?)(?: why (.*))?$")
 DEFAULT_ORDERS = ["free", "career:miner", "career:lumberjack", "combat:kill", "combat:dungeons", "scouting:roam"]
 
@@ -37,16 +39,21 @@ def opts():
     return o
 
 
-def run(seed, order, klass, hours):
+def run(seed, order, klass, hours, horse=""):
     env = dict(os.environ, SIMLOG="1")
     cmd = [GODOT, "--headless", "--path", ROOT, "--script", "res://tools/sim_flipflop.gd", "--",
-           f"--order={order}", f"--class={klass}", f"--seed={seed}", f"--hours={hours}"]
+           f"--order={order}", f"--class={klass}", f"--seed={seed}", f"--hours={hours}"] + ([f"--horse={horse}"] if horse and horse != "none" else [])
     try:
         out = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=1800, errors="replace").stdout
     except subprocess.TimeoutExpired:
         return (seed, order, klass, None, "timeout")
     plans = []
+    events = []
     for line in out.splitlines():
+        ev = EVENT.match(line)
+        if ev:
+            events.append((float(ev.group(1)), ev.group(2)))
+            continue
         m = PLAN.match(line)
         if not m:
             continue
@@ -56,7 +63,7 @@ def run(seed, order, klass, hours):
         else:
             dest = (int(m.group(4)), int(m.group(5)))
         plans.append((t, act, label, dest, m.group(9) or ""))
-    return (seed, order, klass, plans, "")
+    return (seed, order, klass, (plans, events), "")
 
 
 def find(plans, min_dist, cycles):
@@ -87,15 +94,35 @@ def find(plans, min_dist, cycles):
     return found
 
 
+def repeats(events, window=900.0, times=3):
+    """The same chore line (fetched a horse, left it...) N times within `window` seconds: a loop
+    that never changes the plan, so the plan check can't see it."""
+    out = {}
+    import re as _re
+    for i, (t, text) in enumerate(events):
+        if NOISE.search(text):
+            continue  # fights and exploring repeat naturally
+        key = _re.sub(r"\d+", "#", text)
+        same = [tt for tt, x in events[i:] if _re.sub(r"\d+", "#", x) == key and tt - t <= window]
+        if len(same) >= times and key not in out:
+            out[key] = (t / 60.0, len(same))
+    return out
+
+
 def main():
     o = opts()
     jobs = [(s, order, k) for s in o["seed_list"] for order in o["orders"].split(",") for k in o["classes"].split(",")]
     bad = 0
     errors = 0
     with cf.ThreadPoolExecutor(max_workers=int(o["jobs"])) as ex:
-        futs = [ex.submit(run, s, order, k, o["hours"]) for s, order, k in jobs]
+        futs = [ex.submit(run, s, order, k, o["hours"], o.get("horse", "riding_horse")) for s, order, k in jobs]
         for f in cf.as_completed(futs):
             seed, order, klass, plans, err = f.result()
+            if plans is not None:
+                plans, events = plans
+                for key, (at, n) in repeats(events).items():
+                    bad += 1
+                    print(f"REPEAT seed {seed} {order} {klass}: x{n} in 15 min from {at:.0f} min: {key[:140]}")
             if plans is None or not plans:
                 errors += 1
                 print(f"ERROR seed {seed} {order} {klass}: {err or 'no plans logged'}")

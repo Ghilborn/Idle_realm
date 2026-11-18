@@ -14,6 +14,7 @@ func _init() -> void:
 	var gather_own := false
 	var task := ""
 	var short := 25.0
+	var horse_breed := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--hours="):
 			hours = float(a.trim_prefix("--hours="))
@@ -27,6 +28,8 @@ func _init() -> void:
 			gold = int(a.trim_prefix("--gold="))
 		elif a.begins_with("--short="):
 			short = float(a.trim_prefix("--short="))
+		elif a.begins_with("--horse="):
+			horse_breed = a.trim_prefix("--horse=")
 		elif a == "--gather-own":
 			gather_own = true
 		elif a.begins_with("--task="):
@@ -71,6 +74,12 @@ func _init() -> void:
 		else:
 			d[f] = s
 	hero.set_orders(d)
+	if horse_breed != "":
+		hero.buy_horse(horse_breed)
+	# Every adventure-log line, so the harness can spot an event repeating in a loop.
+	hero.adventure_log.entry_added.connect(func(e: Dictionary) -> void:
+		if OS.has_environment("SIMLOG"):
+			print("EVENT %.1fs %s" % [hero.clock, String(e["text"])]))
 	# A few places known (as a hero would after a little scouting), so every order has something.
 	var area := Rect2i(gen.town.spawn_cell - Vector2i(500, 500), Vector2i(1000, 1000))
 	for p: Dictionary in gen.pois.pois_in_rect(area):

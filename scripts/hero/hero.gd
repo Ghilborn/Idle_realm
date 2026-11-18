@@ -2659,6 +2659,8 @@ var _heard_of_cellars := false  # told of the beginner dungeon near town (on the
 var glow_known := false
 ## Spells learned from Spell Scrolls ({id: true}); every hero starts knowing Fireball.
 var known_spells: Dictionary = {"fireball": true}
+## Spells whose scroll has been found ({id: true}): a scroll drops only once, ever.
+var found_scrolls: Dictionary = {}
 
 
 ## The scroll item of a spell ("spell_<id>").
@@ -2671,7 +2673,7 @@ func has_scroll(spell_id: String) -> bool:
 	return bag.has(scroll_of(spell_id)) or bank.has(scroll_of(spell_id))
 
 
-## A kill may drop a Spell Scroll (1 in 300): only for a spell the hero has the Magery for and
+## A kill may drop a Spell Scroll (1 in 75): only for a spell the hero has the Magery for and
 ## hasn't learned or found yet. Returns its spell id, or "".
 func roll_spell_scroll(rng: RandomNumberGenerator) -> String:
 	if rng.randf() >= float(Spells.data().get("scroll_chance", 0.0)):
@@ -2680,11 +2682,12 @@ func roll_spell_scroll(rng: RandomNumberGenerator) -> String:
 	var open: Array[String] = []
 	for s: Dictionary in Spells.defs():
 		var id := String(s["id"])
-		if not known_spells.has(id) and not has_scroll(id) and magery >= float(s["magery"]):
+		if not known_spells.has(id) and not found_scrolls.has(id) and not has_scroll(id) and magery >= float(s["magery"]):
 			open.append(id)
 	if open.is_empty():
 		return ""
 	var id := open[rng.randi_range(0, open.size() - 1)]
+	found_scrolls[id] = true
 	bag.add(scroll_of(id))
 	say("life", {"text": "%s found a Spell Scroll: %s! It can be learned from the Spells tab." % [hero_name, String(Spells.spell(id)["name"])]})
 	return id

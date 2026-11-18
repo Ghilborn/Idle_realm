@@ -1,6 +1,6 @@
 {
-	"scroll_chance": 0.003333,
-	"_scrolls": "Spells are learned from Spell Scrolls (Fireball is known from the start): each kill has scroll_chance (1 in 300) to drop the scroll of a spell the hero has the Magery for and has not learned yet, nor holds already. The hero reads it from the Spells tab.",
+	"scroll_chance": 0.013333,
+	"_scrolls": "Spells are learned from Spell Scrolls (Fireball is known from the start): each kill has scroll_chance (1 in 75) to drop the scroll of a spell the hero has the Magery for and has never found before (found_scrolls). The hero reads it from the Spells tab.",
 	"_comment": "Spells. A spell is unusable until the hero's Magery reaches its 'magery' tier. Mana cost = 'mana' x (1 - mana_reduction x Magery/100), so better mages pay less. Damage is rolled in 'damage' and scaled by (1 + damage_per_magery x Magery/100) x (1 + damage_per_int x Intelligence). In a fight the hero casts the strongest spell whose average damage would not overkill the target (see Spells.choose); 'targets' > 1 jumps to that many monsters.",
 	"range": 4,
 	"_kinds": "Spell kinds: damage (one foe), hex (damage over seconds, and the foe's blows weakened), dot (damage over seconds), nova (every foe within radius, slowed), wall (a burning wall in front of the foe), knock (pushes foes back), armor (a bubble on the caster: less damage taken), heal, cure. A key ending _100 is its value at 100% Magery (in between: in proportion from the unlock).",

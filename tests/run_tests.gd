@@ -132,6 +132,7 @@ func _initialize() -> void:
 	_run("scouting keeps one aim (no back and forth), and gives up on what it can't reach", _test_scouting_steady)
 	_run("the sheet's spells: heals, armour, knock back, clouds, nova, flame wall", _test_sheet_spells)
 	_run("spell scrolls: Fireball to start, scrolls by Magery, Learn Spell", _test_spell_scrolls)
+	_run("a spell scroll is found once only", _test_scroll_once)
 
 	print("")
 	if _failures == 0:
@@ -4942,4 +4943,22 @@ func _test_spell_scrolls() -> void:
 	d.erase("known_spells")
 	SaveGame.restore_hero(hero, d)
 	_check(hero.known_spells.keys() == ["fireball"], "older characters keep Fireball only")
+	world.free()
+
+
+func _test_scroll_once() -> void:
+	var cw := _combat_world(4244, Vector2i(140, 140), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	hero.skills.values["magery"] = 25.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	var drops := {}
+	for i in 20000:
+		var id := hero.roll_spell_scroll(rng)
+		if id != "":
+			drops[id] = int(drops.get(id, 0)) + 1
+			hero.bag.remove(Hero.scroll_of(id))  # sold or lost: still never again
+	var twice := drops.values().filter(func(n: int) -> bool: return n > 1)
+	_check(not drops.is_empty() and twice.is_empty(), "each scroll drops once only: %s" % [drops])
 	world.free()

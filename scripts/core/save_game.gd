@@ -94,6 +94,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"equipment": h.equipment.duplicate(),
 		"glow_known": h.glow_known,
 		"known_spells": h.known_spells.duplicate(),
+		"found_scrolls": h.found_scrolls.duplicate(),
 		"horse": h.horse.duplicate(),
 		"mule": h.mule.duplicate(), "mule_bag": h.mule_bag.items.duplicate(),
 		"orders": h.orders.to_dict(),
@@ -188,6 +189,7 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.glow_known = bool(d.get("glow_known", false))
 	h.known_spells = (d.get("known_spells", {"fireball": true}) as Dictionary).duplicate()  # older saves: Fireball only
 	h.known_spells["fireball"] = true
+	h.found_scrolls = (d.get("found_scrolls", {}) as Dictionary).duplicate()
 	h.horse = (d.get("horse", {}) as Dictionary).duplicate()
 	h.mule = (d.get("mule", {}) as Dictionary).duplicate()
 	h.mule_bag.items = (d.get("mule_bag", {}) as Dictionary).duplicate()

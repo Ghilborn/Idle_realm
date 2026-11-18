@@ -99,6 +99,11 @@ func cell_to_chunk(cell: Vector2i) -> Vector2i:
 var catching_up := false  # time away being played out: chunks and map knowledge only, nothing drawn
 var _undrawn: Dictionary = {}  # chunks loaded while catching up (never drawn)
 var _mountain_nodes: Dictionary = {}  # chunk -> Array of the mountain strip nodes (empty when none)
+## Far chunks are drawn a few cells a frame instead of all at once (when defer_draws is on), so
+## loading the game or walking into new land never stalls a frame for long.
+var defer_draws := false
+var _draw_queue: Dictionary = {}  # chunk -> next cell index to draw
+const DRAW_BUDGET_USEC := 6000
 var _mountain_queue: Array[Vector2i] = []  # chunks waiting for their mountain surface
 var focus_chunk := Vector2i.ZERO  # the chunk the hero is in
 var _full_radius := 3
@@ -294,21 +299,23 @@ func _load_chunk(chunk: Vector2i) -> void:
 		chunk_loaded.emit(chunk)
 		return
 	var origin := chunk * chunk_size
-	var tiles := PackedByteArray()
-	tiles.resize(chunk_size * chunk_size)
-	for y in chunk_size:
-		for x in chunk_size:
-			tiles[y * chunk_size + x] = generator.tile_at(origin + Vector2i(x, y))
-	_loaded[chunk] = tiles
+	if defer_draws and (absi(chunk.x - focus_chunk.x) > 1 or absi(chunk.y - focus_chunk.y) > 1):
+		_loaded[chunk] = PackedByteArray()  # (tile_cached falls back to the generator meanwhile)
+		chunk_loaded.emit(chunk)
+		_mountain_queue.append(chunk)
+		_draw_queue[chunk] = 0  # cached and drawn a little each frame (see _process), nearest first
+		return
+	_loaded[chunk] = _chunk_tiles(chunk)
 	chunk_loaded.emit(chunk)
+	_mountain_queue.append(chunk)  # (built a chunk per frame, so loading never stalls)
 	for y in chunk_size:
 		for x in chunk_size:
 			_draw_cell(origin + Vector2i(x, y))
-	_mountain_queue.append(chunk)  # (built a chunk per frame, so loading never stalls)
 
 
 func _unload_chunk(chunk: Vector2i) -> void:
 	_free_mountains(chunk)
+	_draw_queue.erase(chunk)
 	if _undrawn.has(chunk):
 		_undrawn.erase(chunk)
 		_loaded.erase(chunk)
@@ -486,6 +493,7 @@ static func _rock_detail_texture() -> Texture2D:
 
 ## Builds waiting mountain surfaces, the ones nearest the hero first, one a frame.
 func _process(_delta: float) -> void:
+	_draw_some()
 	if _mountain_queue.is_empty() or catching_up:
 		return
 	var focus := focus_chunk
@@ -535,3 +543,36 @@ func ensure_waystones(cell: Vector2i) -> void:
 			var prop := PropArt.new()
 			prop.setup(self, pr["cell"], pr["kind"])
 			add_child(prop)
+
+
+func _draw_some() -> void:
+	if _draw_queue.is_empty() or catching_up:
+		return
+	var t0 := Time.get_ticks_usec()
+	while not _draw_queue.is_empty() and Time.get_ticks_usec() - t0 < DRAW_BUDGET_USEC:
+		var best: Vector2i = _draw_queue.keys()[0]
+		for c: Vector2i in _draw_queue:
+			if Vector2(c - focus_chunk).length_squared() < Vector2(best - focus_chunk).length_squared():
+				best = c
+		var i: int = _draw_queue[best]
+		var origin := best * chunk_size
+		if i == 0 and (_loaded.get(best, PackedByteArray()) as PackedByteArray).is_empty():
+			_loaded[best] = _chunk_tiles(best)
+		var n := chunk_size * chunk_size
+		while i < n and Time.get_ticks_usec() - t0 < DRAW_BUDGET_USEC:
+			_draw_cell(origin + Vector2i(i % chunk_size, i / chunk_size))
+			i += 1
+		if i >= n:
+			_draw_queue.erase(best)
+		else:
+			_draw_queue[best] = i
+
+
+func _chunk_tiles(chunk: Vector2i) -> PackedByteArray:
+	var origin := chunk * chunk_size
+	var tiles := PackedByteArray()
+	tiles.resize(chunk_size * chunk_size)
+	for y in chunk_size:
+		for x in chunk_size:
+			tiles[y * chunk_size + x] = generator.tile_at(origin + Vector2i(x, y))
+	return tiles

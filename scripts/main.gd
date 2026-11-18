@@ -50,13 +50,17 @@ func _ready() -> void:
 		world_seed = randi_range(1, 2_000_000_000)
 	print("Idle Realm: world seed ", world_seed, " (loaded save)" if not save.is_empty() else "")
 
+	_prof("start")
 	generator = WorldGenerator.new(world_seed, world_cfg, town_cfg)
+	_prof("generator")
 
 	world = WorldMap.new()
 	world.name = "WorldMap"
 	world.setup(generator, world_cfg)
+	_prof("world.setup")
 	add_child(world)
 	world.add_buildings(generator.town)
+	_prof("buildings")
 	if not save.is_empty():
 		SaveGame.restore_world(world, save.get("world", {}))
 
@@ -67,6 +71,7 @@ func _ready() -> void:
 	var saved_hero: Dictionary = save.get("hero", {})
 	var klass := Archetypes.resolve(new_spec) if not new_spec.is_empty() else {}
 	hero.setup(world, saved_hero.get("cell", _start_cell()), Archetypes.hero_config(hero_cfg, klass), world_seed)
+	_prof("hero.setup")
 	if not saved_hero.is_empty():
 		SaveGame.restore_hero(hero, saved_hero)
 	elif not klass.is_empty():
@@ -112,6 +117,7 @@ func _ready() -> void:
 	camera.position_smoothing_speed = 6.0
 	hero.add_child(camera)
 	camera.make_current()
+	_prof("camera")
 
 	hud = Hud.new()
 	hud.name = "Hud"
@@ -177,7 +183,9 @@ func _ready() -> void:
 	hero.adventure_log.entry_added.connect(_on_log_entry_for_messages)
 	for entry in hero.adventure_log.entries:  # lines written before the HUD existed
 		hud.add_log_entry(entry)
+	_prof("hud+wiring")
 	_refresh_panels()
+	_prof("refresh_panels")
 	if _user_arg("demo") == "boss":
 		call_deferred("_demo_boss")
 	elif _user_arg("demo") == "retreat":
@@ -249,7 +257,10 @@ func _ready() -> void:
 	for n: Node in [world, spawner, pois]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 
+	_prof("pois+spawner")
+	world.defer_draws = true  # far chunks fill in over the first frames (and while walking)
 	world.update_around(hero.cell)
+	_prof("update_around")
 	var town_cells: Array[Vector2i] = []
 	for cy in range(generator.town.clearing.position.y, generator.town.clearing.end.y):
 		for cx in range(generator.town.clearing.position.x, generator.town.clearing.end.x):
@@ -261,6 +272,7 @@ func _ready() -> void:
 		world.update_around(hero.cell)
 		world.reveal_rect(_start_poi["rect"])  # dev option: show the whole location
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
+	_prof("on_hero_moved")
 	_frame_camera()
 	if _user_arg("tab") != "":
 		hud.open_tab(_user_arg("tab").capitalize())
@@ -285,8 +297,10 @@ func _ready() -> void:
 	autosave.timeout.connect(save_game)
 	add_child(autosave)
 	autosave.start()
+	_prof("before save")
 	save_game()
 	_update_info()
+	_prof("ready end")
 	if _user_arg("shot") != "":  # dev: --shot=C:/tmp/x.png[@seconds] saves the screen and quits
 		var spec := _user_arg("shot").split("@")
 		var wait := float(spec[1]) if spec.size() > 1 else 4.0
@@ -468,6 +482,9 @@ var _panel_refresh := 0.0
 
 
 func _process(delta: float) -> void:
+	if _prof_t > 0 and _prof_frames < 3:
+		_prof_frames += 1
+		_prof("frame %d" % _prof_frames)
 	_boss_tick()
 	# Circle of transparency follows the hero (centred on their body, not their feet).
 	if WorldMap.see_through != null and hero != null:
@@ -831,3 +848,14 @@ func _demo_spell() -> void:
 			hero._do_special(Specials.move(special), goblins[0]))
 	add_child(timer)
 	timer.start()
+
+
+## Load-time profiling (LOADPROF=1): milliseconds since the previous mark.
+var _prof_t := 0
+var _prof_frames := 0
+func _prof(what: String) -> void:
+	if not OS.has_environment("LOADPROF"):
+		return
+	var now := Time.get_ticks_msec()
+	print("LOADPROF %-14s %6d ms (total %d)" % [what, now - _prof_t if _prof_t > 0 else 0, now])
+	_prof_t = now

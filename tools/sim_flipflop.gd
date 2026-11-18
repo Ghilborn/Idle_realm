@@ -84,7 +84,7 @@ func _init() -> void:
 		var key := "%s|%s" % [Brain.ACT_NAMES[act] if act >= 0 else "?", String(p.get("label", ""))]
 		history.append([hero.clock, key, String(p.get("label", "")), ", ".join(p.get("reasons", []))])
 		if OS.has_environment("SIMLOG"):
-			print("PLAN %.1fs %s cell %s dest %s act %s" % [hero.clock, key, hero.cell, p.get("dest"), hero.activity])
+			print("PLAN %.1fs %s cell %s dest %s act %s why %s" % [hero.clock, key, hero.cell, p.get("dest"), hero.activity, ", ".join(p.get("reasons", []))])
 		if OS.has_environment("SIMWHY") and act in [Brain.Act.FLEE, Brain.Act.REST, Brain.Act.HEAL]:
 			var near: Array[String] = []
 			for m in spawner.monsters_near(hero.cell, 24.0):

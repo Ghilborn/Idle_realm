@@ -3,7 +3,7 @@
 	"start_total": 80, "start_min": 10, "start_max": 60,
 	"cap_each": 100, "cap_total": 225,
 	"default": { "str": 20, "dex": 30, "int": 30 },
-	"gain_rate": 0.000435,
+	"gain_rate": 0.002175,
 	"hp_base": 50, "hp_per_str": 0.5,
 	"carry_base": 50, "carry_per_str": 3.5,
 	"dmg_per_str": 0.003,

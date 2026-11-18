@@ -131,6 +131,7 @@ func _initialize() -> void:
 	_run("career tasks: craft items, or gather crafting resources for the bank", _test_career_tasks)
 	_run("scouting keeps one aim (no back and forth), and gives up on what it can't reach", _test_scouting_steady)
 	_run("the sheet's spells: heals, armour, knock back, clouds, nova, flame wall", _test_sheet_spells)
+	_run("spell scrolls: Fireball to start, scrolls by Magery, Learn Spell", _test_spell_scrolls)
 
 	print("")
 	if _failures == 0:
@@ -4807,6 +4808,8 @@ func _test_sheet_spells() -> void:
 	hero.equipment["offhand"] = "spellbook:apprentice_primer"
 	hero.equipment["armor"] = "cloth_armor:cloth"
 	hero.skills.values["magery"] = 100.0
+	for s: Dictionary in Spells.defs():
+		hero.known_spells[String(s["id"])] = true  # (all learned from scrolls)
 	_check(Spells.defs().size() >= 14, "the sheet's spells are in (%d)" % Spells.defs().size())
 	_check(Spells.spell("flamestroke")["name"] == "Flamestrike" and int(Spells.spell("chain_lightning")["mana"]) == 44, "names and mana from the sheet")
 	var h100: Array = Spells.at_magery("greater_heal", "heal", 100.0)
@@ -4913,4 +4916,30 @@ func _test_scouting_steady() -> void:
 	_check(hero.clock < float(hero.scout_given_up.get(st["id"], -1.0)), "an aim that comes no closer is given up on")
 	var st2: Dictionary = hero.scout_targets.get("mines", {})
 	_check(st2.is_empty() or st2["id"] != st["id"], "and not chased again for now")
+	world.free()
+
+
+func _test_spell_scrolls() -> void:
+	var cw := _combat_world(4243, Vector2i(140, 140), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	_check(hero.known_spells.keys() == ["fireball"], "a new hero knows Fireball only: %s" % [hero.known_spells])
+	hero.skills.values["magery"] = 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var found := 0
+	for i in 3000:
+		if hero.roll_spell_scroll(rng) != "":
+			found += 1
+	_check(found == 0, "no scrolls below their Magery: %d" % found)
+	hero.skills.values["magery"] = 25.0
+	for i in 30000:
+		hero.roll_spell_scroll(rng)
+	_check(hero.has_scroll("lightning") and not hero.has_scroll("flamestroke"), "scrolls drop once the Magery is there (lightning at 20, not flamestrike at 40)")
+	_check(not Spells.is_unlocked("lightning", 25.0, hero.known_spells), "a found scroll isn't known until learned")
+	_check(hero.learn_spell("lightning") and Spells.is_unlocked("lightning", 25.0, hero.known_spells) and not hero.has_scroll("lightning"), "Learn Spell uses the scroll up")
+	var d := SaveGame._capture_hero(hero)
+	d.erase("known_spells")
+	SaveGame.restore_hero(hero, d)
+	_check(hero.known_spells.keys() == ["fireball"], "older characters keep Fireball only")
 	world.free()

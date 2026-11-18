@@ -20,6 +20,9 @@ static func item_def(id: String) -> Dictionary:
 			for list in [k.get("base", []), k.get("rare", []), k.get("legacy", [])]:
 				for it: Dictionary in list:
 					_defs[it["id"]] = it
+		for s: Dictionary in Spells.defs():  # spell scrolls: found on foes, read to learn the spell
+			var sid := "spell_" + String(s["id"])
+			_defs[sid] = {"id": sid, "name": "Spell Scroll: " + String(s["name"]), "weight": 0.2, "value": 40 + int(s.get("magery", 0)) * 4, "category": "spell_scroll"}
 		for it: Dictionary in GameData.load_json("res://data/items.json").get("items", []):
 			_defs[it["id"]] = it
 	if id.begins_with("scroll_") and id.contains(":q="):  # a scroll of a given quality

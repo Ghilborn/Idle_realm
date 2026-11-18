@@ -278,6 +278,7 @@ static func _fight(hero: Hero, dt: float, carry: float, out: Dictionary, rng: Ra
 		var coins := rng.randi_range(int(g[0]), int(g[1]))
 		hero.gold += coins
 		out["kill_gold"] = int(out["kill_gold"]) + coins
+		hero.roll_spell_scroll(rng)
 		var items: Dictionary = loot.get("items", {})
 		for id: String in items:
 			if rng.randf() < float(items[id]) and not hero.bag.is_full():

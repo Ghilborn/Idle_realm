@@ -26,7 +26,10 @@ static func spell(id: String) -> Dictionary:
 	return {}
 
 
-static func is_unlocked(id: String, magery: float) -> bool:
+## `known`: the spells the hero has learned (from scrolls; Fireball from the start). Empty: no limit.
+static func is_unlocked(id: String, magery: float, known: Dictionary = {}) -> bool:
+	if not known.is_empty() and not known.has(id):
+		return false
 	var s := spell(id)
 	return not s.is_empty() and magery >= float(s["magery"])
 
@@ -61,14 +64,14 @@ static func targets(id: String) -> int:
 ## and mana for, the one doing the most damage that wouldn't overkill (average damage no
 ## more than the foe's health). `extra` is how many more foes a chain could reach.
 ## "" when none fits (the hero fights with the weapon instead).
-static func choose(magery: float, intelligence: float, mana: float, target_hp: float, extra: int = 0) -> String:
+static func choose(magery: float, intelligence: float, mana: float, target_hp: float, extra: int = 0, known: Dictionary = {}) -> String:
 	var best := ""
 	var best_dmg := 0.0
 	for s: Dictionary in defs():
 		var id := String(s["id"])
 		if kind_of(id) != "damage":
 			continue  # (the other kinds are cast for their own reasons: Hero._spell_for)
-		if not is_unlocked(id, magery) or mana_cost(id, magery) > mana:
+		if not is_unlocked(id, magery, known) or mana_cost(id, magery) > mana:
 			continue
 		var avg := average_damage(id, magery, intelligence)
 		if avg > target_hp:
@@ -111,7 +114,7 @@ static func glow_def() -> Dictionary:
 
 ## The cheapest spell the hero has the Magery and mana for ("" if none): a caster's way to
 ## finish off a foe that any spell would overkill.
-static func cheapest(magery: float, mana: float) -> String:
+static func cheapest(magery: float, mana: float, known: Dictionary = {}) -> String:
 	var best := ""
 	var best_cost := INF
 	for s: Dictionary in defs():
@@ -119,7 +122,7 @@ static func cheapest(magery: float, mana: float) -> String:
 		if not (kind_of(id) in ["damage", "dot", "hex"]):
 			continue
 		var c := mana_cost(id, magery)
-		if is_unlocked(id, magery) and c <= mana and c < best_cost:
+		if is_unlocked(id, magery, known) and c <= mana and c < best_cost:
 			best_cost = c
 			best = id
 	return best

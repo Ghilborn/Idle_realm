@@ -76,6 +76,11 @@ func step(delta: float) -> void:
 ## A new path given part-way across a tile carries on smoothly from where the walker is (it
 ## used to snap back to the tile it was leaving, so a chaser re-pathing every half second
 ## never got anywhere and just slid back and forth on one tile).
+## Where this walker is headed (its cell when standing).
+func goal() -> Vector2i:
+	return _path[_path.size() - 1] if not _path.is_empty() else cell
+
+
 func follow(path: Array[Vector2i]) -> void:
 	if path.is_empty():
 		return

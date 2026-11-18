@@ -626,7 +626,7 @@ func _begin_work() -> void:
 		var target: Monster = plan.get("target")
 		if target == null or not is_instance_valid(target) or not target.is_alive():
 			_finish_plan()
-		elif Monster._chebyshev(cell, target.cell) <= ranged_reach():
+		elif Monster._chebyshev(cell, target.cell) >= 1 and Monster._chebyshev(cell, target.cell) <= ranged_reach():  # (never from the same tile)
 			_attack_left = _weapon_seconds() * 0.4  # in reach (arm's length, or bow or spell range): start
 			work(1.0e9, "swing", target.cell)
 			_set_activity("Fighting a %s…" % target.display_name)
@@ -1246,12 +1246,23 @@ func _fight_tick(delta: float) -> void:
 			_strike(target)
 
 
+## True when a monster other than `except` stands on or is heading for `c`, or (for monsters)
+## the hero is: no two fighters share a tile.
+func tile_taken(c: Vector2i, except: Node = null) -> bool:
+	if except != null and (c == cell or c == goal()):
+		return true
+	for m: Monster in _foes_near(c, 3.0):
+		if m != except and (m.cell == c or m.goal() == c):
+			return true
+	return false
+
+
 func _chase(target: Monster) -> void:
 	var best := Vector2i(-99999, -99999)
 	var best_d := INF
 	for d in WorldMap.NEIGHBOURS:
 		var c: Vector2i = target.cell + d
-		if _world.is_walkable(c):
+		if _world.is_walkable(c) and not tile_taken(c):
 			var dd := Vector2(c - cell).length_squared()
 			if dd < best_d:
 				best_d = dd
@@ -2062,11 +2073,11 @@ func _spell_for(target: Monster) -> String:
 	if special != "":
 		return special
 	# A spellbook makes spells cheaper (so more of them are affordable) and harder-hitting.
-	var id := Spells.choose(magery, intel, mana() / maxf(0.1, 1.0 - float(book["mana"])), target.hp, maxi(0, extra))
+	var id := Spells.choose(magery, intel, mana() / maxf(0.1, 1.0 - float(book["mana"])), target.hp, maxi(0, extra), known_spells)
 	if id == "":
 		# Every spell would overkill (the foe is nearly dead): a caster finishes it with the
 		# cheapest spell anyway, rather than putting the book down to wrestle.
-		return Spells.cheapest(magery, mana() / maxf(0.1, 1.0 - float(book["mana"]))) if is_caster() else ""
+		return Spells.cheapest(magery, mana() / maxf(0.1, 1.0 - float(book["mana"])), known_spells) if is_caster() else ""
 	var wd: Array = weapon_def().get("damage", [1, 4])
 	var weapon_avg := (float(wd[0]) + float(wd[1])) / 2.0
 	var total := Spells.average_damage(id, magery, intel) * (1.0 + float(book["dmg"])) * float(mini(Spells.targets(id), 1 + maxi(0, extra)))
@@ -2646,6 +2657,51 @@ var _gear_check_left := 0.0
 var _heard_of_cellars := false  # told of the beginner dungeon near town (on the first check)
 ## Learned the Glow spell (from a Spell Scroll: Glow), and seconds left on the current one.
 var glow_known := false
+## Spells learned from Spell Scrolls ({id: true}); every hero starts knowing Fireball.
+var known_spells: Dictionary = {"fireball": true}
+
+
+## The scroll item of a spell ("spell_<id>").
+static func scroll_of(spell_id: String) -> String:
+	return "spell_" + spell_id
+
+
+## True when the hero carries or banks the scroll for a spell.
+func has_scroll(spell_id: String) -> bool:
+	return bag.has(scroll_of(spell_id)) or bank.has(scroll_of(spell_id))
+
+
+## A kill may drop a Spell Scroll (1 in 300): only for a spell the hero has the Magery for and
+## hasn't learned or found yet. Returns its spell id, or "".
+func roll_spell_scroll(rng: RandomNumberGenerator) -> String:
+	if rng.randf() >= float(Spells.data().get("scroll_chance", 0.0)):
+		return ""
+	var magery := skills.value("magery")
+	var open: Array[String] = []
+	for s: Dictionary in Spells.defs():
+		var id := String(s["id"])
+		if not known_spells.has(id) and not has_scroll(id) and magery >= float(s["magery"]):
+			open.append(id)
+	if open.is_empty():
+		return ""
+	var id := open[rng.randi_range(0, open.size() - 1)]
+	bag.add(scroll_of(id))
+	say("life", {"text": "%s found a Spell Scroll: %s! It can be learned from the Spells tab." % [hero_name, String(Spells.spell(id)["name"])]})
+	return id
+
+
+## Reads a found scroll (from the bag or the bank) and learns its spell. False if there's none.
+func learn_spell(spell_id: String) -> bool:
+	if known_spells.has(spell_id) or not has_scroll(spell_id):
+		return false
+	if bag.has(scroll_of(spell_id)):
+		bag.remove(scroll_of(spell_id))
+	else:
+		bank.remove(scroll_of(spell_id))
+	known_spells[spell_id] = true
+	say("life", {"text": "%s learned the spell %s!" % [hero_name, String(Spells.spell(spell_id)["name"])]})
+	_stats_updated()
+	return true
 var glow_left := 0.0
 
 
@@ -3307,6 +3363,7 @@ func roll_drops(source: String, from: String, boss: bool = false, rarity: int = 
 	if _rng.randf() < MagicItems.chance("unique", source, boss, rarity, luck):
 		out.append(MagicItems.roll(_rng, owned_uniques()))  # never one already owned
 	if source == "kill":
+		roll_spell_scroll(_rng)
 		# Each colour rolled on its own: green 1 in 5, blue 1 in 10, yellow 1 in 50 (more from bosses).
 		var tk: Dictionary = MagicItems.data()["drops"]["tier_kill"]
 		for t in [1, 2, 3]:
@@ -3409,7 +3466,7 @@ func _blink(delta: float) -> void:
 func ranged_reach() -> int:
 	if _weapon_range() > 1:
 		return _weapon_range()
-	if is_caster() and has_spellbook() and Spells.cheapest(skills.value("magery"), mana()) != "":
+	if is_caster() and has_spellbook() and Spells.cheapest(skills.value("magery"), mana(), known_spells) != "":
 		return int(Spells.data()["range"])
 	return 1
 
@@ -3591,7 +3648,7 @@ var _zones: Array = []  # flame walls: {cells: [Vector2i], until, dps, burn, tic
 
 
 func _knows(id: String, magery: float, mp: float) -> bool:
-	return Spells.is_unlocked(id, magery) and Spells.mana_cost(id, magery) <= mp
+	return Spells.is_unlocked(id, magery, known_spells) and Spells.mana_cost(id, magery) <= mp
 
 
 ## A heal (badly hurt), Mage Armour (fight starting, none up, armour light enough) or Knock Back
@@ -3622,7 +3679,7 @@ func armor_allows_mage_armour(magery: float) -> bool:
 
 ## The clouds, novas and walls: worth casting when they'd do more than the best plain blow.
 func _best_area_or_dot(magery: float, intel: float, mp: float, target: Monster) -> String:
-	var plain := Spells.choose(magery, intel, mp, target.hp, maxi(0, _foes_near(target.cell, 4.0).size() - 1))
+	var plain := Spells.choose(magery, intel, mp, target.hp, maxi(0, _foes_near(target.cell, 4.0).size() - 1), known_spells)
 	var best := plain
 	var best_v := Spells.expected_damage(plain, magery, intel, 1) if plain != "" else 0.0
 	for s: Dictionary in Spells.defs():

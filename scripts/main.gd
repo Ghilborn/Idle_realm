@@ -504,6 +504,7 @@ func _refresh_panels() -> void:
 	hud.show_bag(hero)
 	hud.show_home(hero)
 	hud.show_quests(hero)
+	hud.show_spells(hero)
 	hud.show_status(hero)
 	hud.show_story(hero.story, hero.stats)
 	_update_info()

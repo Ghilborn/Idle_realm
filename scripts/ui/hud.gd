@@ -22,7 +22,7 @@ signal exit_to_menu_pressed
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
 
-const TABS := ["Orders", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log", "Menu"]
+const TABS := ["Orders", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log", "Spells", "Menu"]
 const TAB_ALIASES := {"Priorities": "Orders", "Tasks": "Hero", "Character": "Hero"}
 const ACTIVITY_SLIDERS := [
 	["explore", "Explore", "See the world and find new places"],
@@ -248,7 +248,8 @@ func _ready() -> void:
 		b.text = tab_name
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 76)  # thumb-sized
-		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_font_size_override("font_size", 16)
+		b.clip_text = true
 		b.toggle_mode = true
 		b.button_group = group
 		b.disabled = false
@@ -318,6 +319,8 @@ func _ready() -> void:
 	_pages["Bag"] = _scroll(pages, _bag_box)
 	_home_box = _vbox()
 	_pages["Home"] = _scroll(pages, _home_box)
+	_spells_box = _vbox()
+	_pages["Spells"] = _scroll(pages, _spells_box)
 	_quests_box = _vbox()
 	_pages["Quests"] = _scroll(pages, _quests_box)
 	map_view = MapView.new()
@@ -1606,10 +1609,10 @@ func show_status(hero: Hero) -> void:
 	var lines: Array[String] = []
 	for s: Dictionary in Spells.defs():
 		var id := String(s["id"])
-		if Spells.is_unlocked(id, magery):
+		if Spells.is_unlocked(id, magery, hero.known_spells):
 			lines.append("%s: %d mana, %d-%d damage" % [s["name"], ceili(Spells.mana_cost(id, magery)), roundi(Spells.damage_range(id, magery, float(hero.stat("int")))[0]), roundi(Spells.damage_range(id, magery, float(hero.stat("int")))[1])])
 		else:
-			lines.append("%s: at %d%% Magery" % [s["name"], int(s["magery"])])
+			lines.append("%s: %s" % [s["name"], ("at %d%% Magery" % int(s["magery"])) if magery < float(s["magery"]) else "not learned yet (Spells tab)"])
 	if Spells.can_teleport_at(magery):
 		lines.append("Teleport: a %d-tile blink along the way, once every %d s" % [Hero.BLINK_TILES, int(Hero.BLINK_COOLDOWN)])
 		for b: Dictionary in hero.bookmarks:
@@ -2236,3 +2239,86 @@ func refresh_orders(hero: Hero) -> void:
 	if key != _orders_seen:
 		_orders_seen = key
 		show_orders(hero)
+
+
+# --- Spells tab ------------------------------------------------------------------------------
+
+var _spells_box: VBoxContainer
+
+
+## Every spell: an icon, what it does at the hero's Magery, and Learn Spell once its scroll
+## has been found (Fireball is known from the start).
+func show_spells(hero: Hero) -> void:
+	if _spells_box == null:
+		return
+	_clear(_spells_box)
+	_spells_box.add_child(_label("Spells", 28))
+	var magery := hero.skills.value("magery")
+	var intel := float(hero.stat("int"))
+	for s: Dictionary in Spells.defs():
+		var id := String(s["id"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		var left := VBoxContainer.new()
+		left.custom_minimum_size = Vector2(120, 0)
+		var icon := PanelContainer.new()
+		icon.custom_minimum_size = Vector2(96, 96)
+		var sb := _box(Color(String(s.get("color", "8a8574"))).darkened(0.25))
+		sb.border_color = Color(0.25, 0.22, 0.18)
+		sb.set_border_width_all(5)
+		icon.add_theme_stylebox_override("panel", sb)
+		var initial := _label(String(s["name"]).left(1), 44)
+		initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		icon.add_child(initial)
+		left.add_child(icon)
+		var nm := _label(String(s["name"]), 20)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		left.add_child(nm)
+		row.add_child(left)
+		var info := _label(_spell_info(id, s, magery, intel, hero), 16)
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		var known := hero.known_spells.has(id)
+		var state: Control
+		if known:
+			state = _label("Learned", 18)
+			state.modulate = Color("8fd88a")
+		elif hero.has_scroll(id):
+			state = _button("Learn Spell", func() -> void:
+				if hero.learn_spell(id):
+					show_spells(hero), 18, 56)
+		else:
+			state = _label("Haven't Found" if magery >= float(s["magery"]) else "Needs %d%% Magery" % int(s["magery"]), 16)
+			state.modulate = Color(1, 1, 1, 0.5)
+		state.custom_minimum_size = Vector2(150, 0)
+		state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(state)
+		_spells_box.add_child(row)
+		_spells_box.add_child(HSeparator.new())
+
+
+func _spell_info(id: String, s: Dictionary, magery: float, intel: float, hero: Hero) -> String:
+	var m := maxf(magery, float(s["magery"]))  # (shown as it would be once usable)
+	var parts: Array[String] = [String(s.get("text", ""))]
+	match Spells.kind_of(id):
+		"damage", "hex":
+			var r := Spells.damage_range(id, m, intel)
+			parts.append("Damage %d-%d%s" % [roundi(r[0]), roundi(r[1]), (" to up to %d foes" % Spells.targets(id)) if Spells.targets(id) > 1 else ""])
+			if s.has("seconds"):
+				parts.append("Over %d s" % int(s["seconds"]))
+		"dot", "wall":
+			parts.append("%.0f damage a second for %d s" % [float(Spells.at_magery(id, "dps", m)), int(s.get("seconds", 0))])
+		"nova":
+			var r2: Array = Spells.at_magery(id, "damage", m)
+			parts.append("Damage %d-%d within %.0f tiles" % [int(r2[0]), int(r2[1]), float(Spells.at_magery(id, "radius", m))])
+		"knock":
+			parts.append("Pushes foes %d tiles within %.0f" % [int(Spells.at_magery(id, "push", m)), float(s.get("radius", 0))])
+		"armor":
+			parts.append("%d%% less damage for %d s" % [roundi(float(Spells.at_magery(id, "dr", m)) * 100.0), int(Spells.at_magery(id, "seconds", m))])
+		"heal":
+			var h: Array = Spells.at_magery(id, "heal", m)
+			parts.append("Heals %d-%d" % [int(h[0]), int(h[1])])
+	parts.append("Mana %d · Cast %.1f s · Magery %d%%" % [ceili(Spells.mana_cost(id, m)), Spells.cast_seconds(id, hero.skills.value("arcane_lore")), int(s["magery"])])
+	return "\n".join(parts)

@@ -1,0 +1,33 @@
+Idle Realm handover
+Read CLAUDE.md first: it has the full rules, launch options and art pipeline.
+Project
+• Idle Realm: original isometric idle RPG for Android (portrait 720x1280, touch only). Godot 4.7.2, GDScript only, Mobile renderer.
+• Repo: A:\IdleRealm, local git, branch main, no remote. Commit after each finished change. Latest: v0.48.2.
+• Bump the version for each APK in project.godot (config/version) and export_presets.cfg (version/code, version/name).
+• Balancing numbers live in data/*.json, not in code.
+Key files
+• scripts/main.gd: start-up, wiring, saving, dev options
+• scripts/hero/: hero.gd (actions, gear, spells, horse), brain.gd (decisions), orders.gd (orders, careers), hero_sprites.gd (sprite layers, ore tint)
+• scripts/world/: generation, world_map.gd (drawing), terrain_art.gd, town.gd, building.gd, prop_art.gd
+• scripts/ui/hud.gd: HUD and all tabs
+• scripts/core/: save_game.gd, offline_progress.gd
+• tests/run_tests.gd: test suite
+• tools/: check, build, sims, flipflop.py; tools/blender/: art renderers
+• docs/design.md, docs/roadmap.md: design and milestones
+Assets and tools
+• Art: assets/rendered/ (terrain.png, grass.png, layers/ sprite atlases with .json indexes, items/, materials/, fx/). Third-party art goes in assets/third_party/ and must be listed in CREDITS.md. Approved look references: build/mockups/.
+• Godot C:\Godot\ (use the _console.exe build for the command line). Blender 5.3 A:\Tools\blender\blender.exe; its Python A:\Tools\blender\5.3\python\bin\python.exe is the only Python. JDK 17 and Android SDK in A:\Tools.
+Commands
+• Check (required after changes, about 5 min): powershell -ExecutionPolicy Bypass -File tools\check.ps1
+• Some tests only: C:\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/run_tests.gd -- --only=<words>
+• APK: powershell -ExecutionPolicy Bypass -File tools\build_android.ps1, then copy build\IdleRealm-test.apk to build\IdleRealm-test-v<version>.apk
+• Flip-flop check: the flip-flop skill (.claude/skills/flip-flop)
+Owner preferences
+• Very short replies.
+• APK named with its version; the owner puts it in Google Drive "Idle Game" (give the path; it's too big for chat).
+• Voxel art style; get the owner's approval of each new model's look (from a mock-up) before batching. Size models relative to the hero.
+Open work
+• Ideas list: the "Game Ideas Notes" doc (ask the owner to share it).
+• Building clipping only partly fixed (full fix: sort each wall section separately).
+• Load time about 15-17 s on PC (LOADPROF=1 prints where it goes).
+• Run a full flip-flop sweep; confirm the v0.48.2 hors

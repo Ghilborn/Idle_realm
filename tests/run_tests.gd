@@ -133,6 +133,8 @@ func _initialize() -> void:
 	_run("the sheet's spells: heals, armour, knock back, clouds, nova, flame wall", _test_sheet_spells)
 	_run("spell scrolls: Fireball to start, scrolls by Magery, Learn Spell", _test_spell_scrolls)
 	_run("a spell scroll is found once only", _test_scroll_once)
+	_run("settlement layout: repeatable, doors reach gates, castle by main street, no overlaps", _test_settlement_layout)
+	_run("settlement layout: required trades, landmarks, for-sale plots, villages", _test_settlement_contents)
 
 	print("")
 	if _failures == 0:
@@ -4963,3 +4965,132 @@ func _test_scroll_once() -> void:
 	var twice := drops.values().filter(func(n: int) -> bool: return n > 1)
 	_check(not drops.is_empty() and twice.is_empty(), "each scroll drops once only: %s" % [drops])
 	world.free()
+
+
+# --- settlement layouts (scripts/world/settlement/) -----------------------------------------
+
+func _settlement(seed_value: int, tier: String, site_kind: String) -> SettlementLayout:
+	var data := GameData.load_json("res://data/settlements.json")
+	var site := SettlementSite.synthetic(site_kind, SettlementLayout.site_size_for(tier, data), seed_value)
+	return SettlementLayout.generate(seed_value, tier, site, data)
+
+
+func _test_settlement_layout() -> void:
+	var a := _settlement(11, "city", "river")
+	var b := _settlement(11, "city", "river")
+	_check(a.layout_hash() == b.layout_hash(), "same seed, same city")
+	_check(a.layout_hash() != _settlement(12, "city", "river").layout_hash(), "another seed, another city")
+	_check(a.build_ms < 2500.0, "a city builds in under 2.5 s (took %.0f ms)" % a.build_ms)
+	_check(not GameData.load_json("res://data/settlements.json").tiers.has("town"), "only cities and villages")
+	var hill := _settlement(4, "city", "hill")
+	for lay in [a, hill, _settlement(5, "village", "river")]:
+		var l: SettlementLayout = lay
+		_check(l.validate().is_empty(), "%s validates: %s" % [l.tier, l.validate()])
+		_check(not l.gates.is_empty(), "%s has gates" % l.tier)
+		var reach := l.flood(l.gate_cells(), false, true)
+		var taken := {}
+		var overlaps := 0
+		var bad_doors := 0
+		for bld in l.buildings:
+			var r: Rect2i = bld.rect
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					var c := Vector2i(x, y)
+					if taken.has(c) or SettlementLayout.is_street_kind(l.kind[l.idx(c)]) or l.height[l.idx(c)] != l.height[l.idx(bld.door)]:
+						overlaps += 1
+					taken[c] = true
+			var f := l.door_front(bld)
+			if not r.has_point(bld.door) or r.has_point(f) or reach[l.idx(f)] == 0:
+				bad_doors += 1
+			_check(bld.facing in ["N", "E", "S", "W"] and int(bld.stories) >= 0, "building fields")
+		_check(overlaps == 0, "%s: no building overlaps another or a street, or straddles a cliff (%d cells)" % [l.tier, overlaps])
+		_check(bad_doors == 0, "%s: every door is on its building's edge with a way to a gate (%d bad)" % [l.tier, bad_doors])
+	_check(a.castle_reachable_by_main_street(), "the castle is reached from the main gate by main streets alone")
+	var ramps := 0
+	for i in hill.ramp.size():
+		ramps += hill.ramp[i]
+	_check(ramps > 0 and hill.castle_reachable_by_main_street(), "on a hill the main street ramps up to the castle")
+	_check(int(hill.height[hill.idx(hill.castle_front)]) >= 2, "the hill's castle stands high")
+	# Walls: axis-aligned polygons, towers on the corners, gatehouses at the gates; a raised castle.
+	for cv in [hill, _settlement(21, "city", "plain"), _settlement(21, "city", "coast")]:
+		var c: SettlementLayout = cv
+		var name: String = c.site.kind
+		var poly: Array[Vector2i] = c.wall_polygon
+		_check(poly.size() >= 8 and poly.size() <= 16, "%s: the wall has 8-16 corners (%d)" % [name, poly.size()])
+		var straight := true
+		for k in poly.size():
+			var p0: Vector2i = poly[k]
+			var p1: Vector2i = poly[(k + 1) % poly.size()]
+			straight = straight and (p0.x == p1.x or p0.y == p1.y)
+		_check(straight, "%s: every wall run is straight along a grid axis" % name)
+		var corner_towers := c.towers.filter(func(t: Dictionary) -> bool: return t.type == "corner" and t.wall == "town").size()
+		_check(corner_towers * 2 >= poly.size(), "%s: towers on the corners (%d of %d)" % [name, corner_towers, poly.size()])
+		_check(c.towers.any(func(t: Dictionary) -> bool: return t.type == "wall"), "%s: towers along the runs" % name)
+		_check(c.towers.any(func(t: Dictionary) -> bool: return t.type == "gatehouse"), "%s: gatehouses" % name)
+		_check(c.castle_wall_polygon.size() == 4 and c.towers.any(func(t: Dictionary) -> bool: return t.wall == "castle"), "%s: the castle has its own towered curtain wall" % name)
+		_check(c.gates.any(func(g: Dictionary) -> bool: return g.type == "castle_gate"), "%s: a castle gate on the main street" % name)
+		var cl := int(c.motte.level)
+		var below := 0
+		var ring := Rect2i(c.motte.rect).grow(14)
+		for y in range(ring.position.y, ring.end.y):
+			for x in range(ring.position.x, ring.end.x):
+				var q := Vector2i(x, y)
+				if c.has(q) and not Rect2i(c.motte.rect).has_point(q) and int(c.height[c.idx(q)]) < cl:
+					below += 1
+		_check(cl >= 1 and below > 0, "%s: the castle stands raised (level %d)" % [name, cl])
+
+
+func _test_settlement_contents() -> void:
+	var data := GameData.load_json("res://data/settlements.json")
+	var farms := 0
+	for site_kind in ["plain", "coast"]:
+		var c := _settlement(21, "city", site_kind)
+		_check(c.count_type("castle") == 1 and c.buildings[0].get("throne_room", false), "%s city: one castle with a throne room" % site_kind)
+		for t in ["tavern", "brothel", "fighting_pit"]:
+			_check(c.count_type(t, "slums") >= 1, "%s city: a %s in the slums" % [site_kind, t])
+		for t in ["temple", "jail", "hospital"]:
+			_check(c.buildings.any(func(b: Dictionary) -> bool: return b.type == t and b.landmark), "%s city: landmark %s" % [site_kind, t])
+		var fountains := c.landmarks.filter(func(m: Dictionary) -> bool: return m.type == "fountain").size()
+		_check(fountains >= 1 and fountains <= 3, "%s city: 1-3 fountains (%d)" % [site_kind, fountains])
+		_check(c.landmarks.any(func(m: Dictionary) -> bool: return m.type == "gallows"), "%s city: gallows" % site_kind)
+		_check(c.plazas.any(func(p: Dictionary) -> bool: return p.type == "town_square"), "%s city: a town square" % site_kind)
+		_check(c.count_type("plot_for_sale") >= 3, "%s city: at least 3 plots for sale (%d)" % [site_kind, c.count_type("plot_for_sale")])
+		_check(c.count_type("plot_for_sale", "garden") >= 2, "%s city: plots for sale mostly in the garden district" % site_kind)
+		_check(not c.hitching_posts.is_empty() and not c.fields.is_empty(), "%s city: hitching posts and fields" % site_kind)
+		for p in c.hitching_posts:
+			_check(c.kind[c.idx(p.cell)] == SettlementLayout.Kind.MAIN, "hitching posts stand on main streets")
+		for b in c.buildings:
+			_check(data.building_types.has(b.type), "building type %s is listed in settlements.json" % b.type)
+			_check(bool(b.open_at_night) == (b.type in ["tavern", "brothel", "fighting_pit", "castle"]), "open at night: %s" % b.type)
+		if site_kind == "coast":
+			_check(not c.docks.is_empty() and c.districts.any(func(d: Dictionary) -> bool: return d.type == "docks"), "a coastal city has docks")
+			_check(c.count_type("warehouse", "docks") >= 1, "the docks have warehouses")
+			_check(c.gates.any(func(g: Dictionary) -> bool: return g.type == "water_gate"), "the sea wall has water gates")
+		var backs := c.buildings.filter(func(b: Dictionary) -> bool: return b.get("back", false))
+		_check(backs.size() >= 50, "%s city: back buildings behind the street fronts (%d)" % [site_kind, backs.size()])
+		_check(c.kind.has(SettlementLayout.Kind.GARDEN), "%s city: small gardens" % site_kind)
+		farms += mini(c.count_type("farmhouse", "farmland"), c.count_type("barn", "farmland"))
+		var roads: Array = c.streets.filter(func(st: Dictionary) -> bool: return st.get("to", "") == "market")
+		var by_road := 0
+		for f in c.fields:
+			var g := Rect2i(f.rect).grow(36)  # up to three rows deep
+			if roads.any(func(st: Dictionary) -> bool: return (st.path as Array).any(func(q: Vector2i) -> bool: return g.has_point(q))):
+				by_road += 1
+		_check(c.fields.size() >= 6 and by_road == c.fields.size(), "%s city: fields lie along the roads (%d of %d)" % [site_kind, by_road, c.fields.size()])
+	var rv := _settlement(2, "city", "river")
+	farms += mini(rv.count_type("farmhouse", "farmland"), rv.count_type("barn", "farmland"))
+	_check(farms >= 1, "farmsteads (a farmhouse and a barn) by the roads")
+	_check(rv.gates.any(func(g: Dictionary) -> bool: return g.type == "water_gate"), "a river city: water gates where the river passes the wall")
+	_check(rv.streets.any(func(st: Dictionary) -> bool: return st["class"] == "quay"), "a river city: quays along the banks")
+	_check(rv.streets.any(func(st: Dictionary) -> bool: return st["class"] == "bridge"), "a river city: more bridges than the main streets'")
+	_check(rv.districts.any(func(d: Dictionary) -> bool: return d.type == "docks") and not rv.docks.is_empty(), "a river city: docks with piers")
+	var m := _settlement(5, "city", "mountain")
+	_check(not m.mine_entrance.is_empty() and m.districts.any(func(d: Dictionary) -> bool: return d.type == "mine"), "a city by a mountain has a mine district and entrance")
+	for s in [7, 8, 9]:
+		var v := _settlement(s, "village", "plain" if s != 8 else "river")
+		var homes := v.count_type("farmhouse")
+		_check(homes >= 2 and homes <= 5 and v.count_type("tavern") == 1, "village %d: 2-5 farmhouses (%d) and a tavern" % [s, homes])
+		_check(v.count_type("barn") >= 1, "village %d: barns by the farmhouses" % s)
+		_check(v.fields.size() >= 2, "village %d: fields" % s)
+		_check(v.fields.all(func(f: Dictionary) -> bool: return f.crop in ["wheat", "corn", "vegetables"]), "village crops")
+		_check(not v.kind.has(SettlementLayout.Kind.WALL), "village %d: no wall" % s)

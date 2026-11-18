@@ -201,13 +201,19 @@ Skills without a milestone (magic schools, fishing, herbalism, alchemy, cooking,
 - **Exploration:** all land near the hero is drawn (no fog or black around them). Exploring reveals the Map tab and the minimap (lower right of the world view; tap it for the Map tab). The hero reveals a radius around them (raised later by the Exploration skill). The old fogged view is still there behind `WorldMap.reveal_all`.
 - **Exploring direction:** random by default. The Priorities tab has **North / East / South / West sliders** (0–100) that bias where the hero heads; opposite directions cancel.
 
-### 6.1a Starting town
+### 6.1a Settlements: cities and villages (milestone 14, replaces the old starting town)
 
-- The hero always starts in the **plaza of a procedurally generated, medium-sized town** at the world origin. The town is safe (danger 0) and known (revealed) from the start.
-- Layout: a grid of blocks and streets; the building order is shuffled per seed.
-- **Buildings:** Bank; merchants (General Store, Provisioner); craftsmen (Blacksmith, Carpenter, Tailor); Healer; guilds (Warriors', Mages', Rangers'); and 5–10 NPC houses.
-- **NPCs:** every building has its keeper(s) who stroll near their door (banker, merchant, provisioner, blacksmith, carpenter, tailor, healer, three guildmasters), plus guards and 1–2 residents per house who roam the town. Names are shown over their heads.
-- Buildings are drawn in code for now (textured walls, roofs, doors, windows, trade signs). Interiors, shops and services come with the economy milestone.
+Generator: `scripts/world/settlement/` (`SettlementLayout`, pure data, seeded per stage), tuned in `data/settlements.json`. 2D mock-ups: `tools/map_settlement.gd` → `docs/mockups/towns/`. Based on medieval town morphology (gate → market → castle main streets, burgage plots facing streets, trades by district, smelly trades downstream, slums by/outside the wall) and Watabou-style ward generation.
+
+- **Tiers:** *city* (rare; ~180×180 tiles inside the wall, ~300–450 buildings) and *village* (common; 2–5 farmhouses, a tavern, large wheat/corn/vegetable fields, nothing more). No middle tier. The hero starts in a city at the world origin.
+- **City layout:** polygonal stone wall (straight runs on the grid axes, a tower at every bend and every 12–16 tiles, gatehouses), 3–5 gates. **Main streets** (4 wide) run gate → market → castle; **side streets** (2) and **alleys** (1) fill the wards. Back plots are filled with workshops, sheds, yards and back alleys.
+- **Districts:** castle (always raised: hill, plateau or man-made motte, with its own curtain wall, reached by main street from the main gate), market (shops and stalls around a square), professions (smith, carpenter, tailor, tanner, …), guilds, garden (wealthy houses, house plots for sale), slums (tavern, brothel, fighting pits), docks with quays and water gates when on water, a mine district when against rock. Landmarks: castle with throne room and King, jail, hospital, temple, fountains, a square with gallows. Fields lie in strips along the roads outside the gates, with farmsteads.
+- **Terrain:** real height levels 0–3 (cliffs block, ramps and stairs connect, higher ground is drawn raised). Towns use the site: water gives docks, rock gives a mine.
+- **Buildings:** assembled from a new, researched modular Blender kit (walls, corners, doors, windows, roofs, stairs, furniture); none of the old building art is reused. Every building is enterable: cut-away in place, several rooms, furniture by purpose (beds, crafting stations, counters, throne). Mostly 1 storey; upper floors are reached by physical stairs. Buildings are grid-aligned and face their street (any of 4 directions).
+- **Doors** open and close. Shops and homes lock at night; taverns, brothels, fighting pits and the castle stay open.
+- **NPCs:** every building is staffed with roles fitting its purpose (castle: King, guards, treasurer, …). Throne room, jail, pits, gallows and brothel are staffed scenery for now; gameplay hooks come later. The brothel stays non-explicit.
+- **Horses** may be ridden only on main streets. To enter a building or a side street/alley the hero ties the horse at a hitching post (always safe there).
+- **Hero house:** bought on a for-sale plot inside the city (mostly garden district). Old saves are migrated: progress is kept, the hero moves to the city spawn and gets a fresh plot offer.
 
 ### 6.1b Points of interest (built in milestone 6)
 

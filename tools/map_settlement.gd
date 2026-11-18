@@ -1,0 +1,279 @@
+extends SceneTree
+## Top-down mock-up of a SettlementLayout as a PNG (one block of pixels per tile, legend below):
+##   Godot --headless --path . --script res://tools/map_settlement.gd -- --seed=1 --tier=city
+##       --site=plain|river|coast|hill|mountain --out=A:/IdleRealm/docs/mockups/towns/x.png --scale=4
+## Tiers: city, village. Small maps are scaled up so the picture is at least 760 px wide.
+
+const K := SettlementLayout.Kind
+
+const GRASS := Color8(92, 138, 66)
+const STREET_COLOURS := {
+	K.WATER: Color8(48, 96, 168), K.ROCK: Color8(112, 102, 92), K.WALL: Color8(48, 48, 54),
+	K.GATE: Color8(214, 120, 34), K.MAIN: Color8(232, 206, 150), K.SIDE: Color8(204, 182, 140),
+	K.ALLEY: Color8(150, 128, 98), K.PLAZA: Color8(196, 196, 186), K.DOCK: Color8(120, 78, 40),
+	K.BRIDGE: Color8(150, 100, 54), K.MINE: Color8(15, 15, 15), K.TOWER: Color8(86, 82, 92),
+	K.WATER_GATE: Color8(36, 52, 84),
+}
+const GARDEN := Color8(64, 170, 70)
+const GATEHOUSE := Color8(255, 150, 40)
+const CROPS := {"wheat": Color8(222, 192, 84), "corn": Color8(176, 196, 60), "vegetables": Color8(70, 150, 72)}
+const DISTRICT_COLOURS := {
+	"castle": Color8(170, 120, 224), "market": Color8(244, 170, 56), "guilds": Color8(84, 160, 234),
+	"professions": Color8(206, 108, 66), "smelly": Color8(140, 104, 36), "garden": Color8(80, 210, 120),
+	"residential": Color8(210, 184, 170), "slums": Color8(120, 100, 90), "docks": Color8(30, 180, 150),
+	"mine": Color8(96, 110, 128), "village": Color8(214, 178, 120), "farmland": Color8(200, 190, 110),
+}
+const LANDMARK := Color8(236, 40, 200)
+const DOOR := Color8(255, 240, 60)
+const HITCH := Color8(200, 20, 20)
+const FOUNTAIN := Color8(60, 226, 236)
+const OUTLINE := Color8(24, 18, 18)
+
+## 3x5 pixel font.
+const GLYPHS := {
+	"A": "010101111101101", "B": "110101110101110", "C": "011100100100011", "D": "110101101101110",
+	"E": "111100110100111", "F": "111100110100100", "G": "011100101101011", "H": "101101111101101",
+	"I": "111010010010111", "J": "001001001101010", "K": "101101110101101", "L": "100100100100111",
+	"M": "101111111101101", "N": "110101101101101", "O": "010101101101010", "P": "110101110100100",
+	"Q": "010101101110011", "R": "110101110101101", "S": "011100010001110", "T": "111010010010010",
+	"U": "101101101101111", "V": "101101101101010", "W": "101101111111101", "X": "101101010101101",
+	"Y": "101101010010010", "Z": "111001010100111", "0": "111101101101111", "1": "010110010010111",
+	"2": "110001010100111", "3": "110001010001110", "4": "101101111001001", "5": "111100110001110",
+	"6": "011100111101111", "7": "111001010010010", "8": "111101111101111", "9": "111101111001110",
+	"-": "000000111000000", ".": "000000000000010", "/": "001001010100100", ":": "000010000010000",
+	"=": "000111000111000", "(": "010100100100010", ")": "010001001001010", "+": "000010111010000",
+	" ": "000000000000000",
+}
+
+var img: Image
+var s := 4
+var lay: SettlementLayout
+
+
+func _init() -> void:
+	var seed_value := 1
+	var tier := "city"
+	var site_kind := "plain"
+	var out := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--seed="):
+			seed_value = int(a.trim_prefix("--seed="))
+		elif a.begins_with("--tier="):
+			tier = a.trim_prefix("--tier=")
+		elif a.begins_with("--site="):
+			site_kind = a.trim_prefix("--site=")
+		elif a.begins_with("--out="):
+			out = a.trim_prefix("--out=")
+		elif a.begins_with("--scale="):
+			s = maxi(1, int(a.trim_prefix("--scale=")))
+	if out == "":
+		out = "user://settlement_%s_%s_%d.png" % [tier, site_kind, seed_value]
+	var data := GameData.load_json("res://data/settlements.json")
+	var site := SettlementSite.synthetic(site_kind, SettlementLayout.site_size_for(tier, data), seed_value)
+	lay = SettlementLayout.generate(seed_value, tier, site, data)
+	s = maxi(s, ceili(760.0 / lay.size.x))
+	_render(tier, site_kind, seed_value)
+	var err := img.save_png(out)
+	print("%s %s seed %d: %d buildings, %d gates, %d posts, %d fields, %.0f ms -> %s (%s)" % [tier, site_kind, seed_value,
+		lay.buildings.size(), lay.gates.size(), lay.hitching_posts.size(), lay.fields.size(), lay.build_ms, out, error_string(err)])
+	for p in lay.problems:
+		print("  problem: ", p)
+	if OS.get_cmdline_user_args().has("--verbose"):
+		print("  timings: ", lay.timings)
+		var per := {}
+		for d in lay.districts:
+			per[d.type] = per.get(d.type, 0) + 1
+		print("  districts: ", per)
+		var bt := {}
+		for b in lay.buildings:
+			var t := lay.district_type(int(b.district))
+			bt[t] = bt.get(t, 0) + 1
+		print("  buildings by district: ", bt)
+	quit()
+
+
+func _render(tier: String, site_kind: String, seed_value: int) -> void:
+	var w := lay.size.x
+	var h := lay.size.y
+	var width := maxi(w * s, 760)
+	var legend := _legend_entries()
+	var per_row := maxi(1, width / 126)
+	var legend_h := 22 + ((legend.size() + per_row - 1) / per_row) * 14 + 6
+	img = Image.create(width, h * s + legend_h, false, Image.FORMAT_RGB8)
+	img.fill(Color8(30, 30, 34))
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			img.fill_rect(Rect2i(x * s, y * s, s, s), _cell_colour(i, x, y))
+			if lay.ramp[i] == 1 and s >= 3:
+				for k in s:
+					img.set_pixel(x * s + k, y * s + (s - 1 - k), _cell_colour(i, x, y).darkened(0.3))
+	# Cliffs: dark edges between levels where no ramp joins them.
+	var cliff := Color8(30, 36, 22)
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			if x + 1 < w and lay.height[i] != lay.height[i + 1] and not (lay.ramp[i] == 1 and lay.ramp[i + 1] == 1) and _is_ground(i) and _is_ground(i + 1):
+				img.fill_rect(Rect2i(x * s + s - 1, y * s, 1, s), cliff)
+			if y + 1 < h and lay.height[i] != lay.height[i + w] and not (lay.ramp[i] == 1 and lay.ramp[i + w] == 1) and _is_ground(i) and _is_ground(i + w):
+				img.fill_rect(Rect2i(x * s, y * s + s - 1, s, 1), cliff)
+	for f in lay.fields:
+		_outline(f.rect, Color(CROPS.get(f.crop, GRASS)).darkened(0.45))
+	if not lay.motte.is_empty() and lay.motte.man_made:
+		_outline(Rect2i(lay.motte.rect).grow(1), Color8(170, 150, 120))  # the retaining wall
+	for t in lay.towers:
+		_outline(t.rect, GATEHOUSE if t.type == "gatehouse" else Color8(20, 20, 24))
+	for b in lay.buildings:
+		var r: Rect2i = b.rect
+		if b.type == "plot_for_sale":
+			_hatch(r, Color8(250, 250, 250))
+			_outline(r, Color8(250, 250, 250))
+		else:
+			_outline(r, OUTLINE)
+		if b.get("throne_room", false):
+			var tr: Rect2i = b.throne_rect
+			img.fill_rect(Rect2i(tr.position * s, tr.size * s), Color8(250, 200, 40))
+		# Door tick: a bar on the street side of the door cell, poking into the street.
+		var d: Vector2i = b.door
+		var v: Vector2i = SettlementLayout.FACINGS[b.facing]
+		var px := d * s + Vector2i(s / 2, s / 2)
+		for t in range(0, s):
+			var p := px + v * t
+			for o in range(-1, 1):
+				var q := p + Vector2i(-v.y, v.x) * o
+				if q.x >= 0 and q.y >= 0 and q.x < w * s and q.y < h * s:
+					img.set_pixelv(q, DOOR)
+	for lm in lay.landmarks:
+		var r: Rect2i = lm.rect
+		var col: Color = FOUNTAIN if lm.type == "fountain" or lm.type == "well" else (Color8(200, 30, 30) if lm.type == "gallows" else Color8(240, 120, 150))
+		img.fill_rect(Rect2i(r.position * s + Vector2i.ONE, r.size * s - Vector2i(2, 2)), col)
+		if lm.type == "gallows":
+			_outline(r, Color8(0, 0, 0))
+	for d in lay.docks:
+		_outline(d.rect, Color8(70, 40, 20))
+	for p in lay.hitching_posts:
+		var c: Vector2i = p.cell
+		img.fill_rect(Rect2i(c * s + Vector2i(s / 4, s / 4), Vector2i(maxi(2, s / 2), maxi(2, s / 2))), HITCH)
+	if not lay.mine_entrance.is_empty():
+		var c: Vector2i = lay.mine_entrance.cell
+		_outline(Rect2i(c - Vector2i(1, 1), Vector2i(3, 3)), Color8(255, 60, 60))
+	for g in lay.gates:
+		if g.main:
+			var c: Vector2i = g.cell
+			_outline(Rect2i(c - Vector2i(3, 3), Vector2i(7, 7)), Color8(255, 255, 255))
+	# Legend.
+	var y0 := h * s + 4
+	var counts := "%s %s SEED %d  %dX%d  BUILDINGS %d  DISTRICTS %d  GATES %d  POSTS %d  FIELDS %d  FOR SALE %d  %d MS" % [
+		tier, site_kind, seed_value, w, h, lay.buildings.size(), lay.districts.size(), lay.gates.size(),
+		lay.hitching_posts.size(), lay.fields.size(), lay.count_type("plot_for_sale"), int(lay.build_ms)]
+	_text(Vector2i(4, y0), counts.to_upper(), Color8(240, 240, 240))
+	for k in legend.size():
+		var col: Color = legend[k][1]
+		var px := Vector2i(4 + (k % per_row) * 126, y0 + 18 + (k / per_row) * 14)
+		if legend[k][0] == "gatehouse":
+			img.fill_rect(Rect2i(px - Vector2i.ONE, Vector2i(14, 12)), GATEHOUSE)
+		img.fill_rect(Rect2i(px, Vector2i(12, 10)), col)
+		if legend[k].size() > 2:
+			img.fill_rect(Rect2i(px + Vector2i(3, 3), Vector2i(6, 4)), legend[k][2])
+		_text(px + Vector2i(16, 0), String(legend[k][0]).to_upper(), Color8(220, 220, 220))
+
+
+func _is_ground(i: int) -> bool:
+	var k := lay.kind[i]
+	return k != K.WATER and k != K.ROCK
+
+
+func _grass(level: int) -> Color:
+	return GRASS.lightened(0.14 * level)
+
+
+func _district_colour(id: int) -> Color:
+	if id <= 0 or id > lay.districts.size():
+		return GRASS
+	var d: Dictionary = lay.districts[id - 1]
+	if d.smelly:
+		return DISTRICT_COLOURS.smelly
+	return DISTRICT_COLOURS.get(d.type, GRASS)
+
+
+func _cell_colour(i: int, x: int, y: int) -> Color:
+	var k := lay.kind[i]
+	var lvl := int(lay.height[i])
+	match k:
+		K.GRASS:
+			return _grass(lvl)
+		K.YARD:
+			return _grass(lvl).lerp(_district_colour(lay.district[i]), 0.45)
+		K.GARDEN:
+			return GARDEN.lightened(0.08 * lvl).darkened(0.25) if (x + y) % 3 == 0 else GARDEN.lightened(0.08 * lvl)
+		K.WATER_GATE:
+			return STREET_COLOURS[k] if x % 2 == 0 and y % 2 == 0 else Color8(20, 20, 26)
+		K.BUILDING:
+			var b: Dictionary = lay.buildings[lay.occupant[i] - 1]
+			if b.landmark:
+				return Color8(150, 60, 210) if b.type == "castle" else LANDMARK
+			if b.get("back", false):
+				return _district_colour(lay.district[i]).darkened(0.5)
+			return _district_colour(lay.district[i]).darkened(0.25)
+		K.FIELD:
+			for f in lay.fields:
+				if Rect2i(f.rect).has_point(Vector2i(x, y)):
+					var c: Color = CROPS.get(f.crop, GRASS)
+					return c.darkened(0.18) if y % 2 == 0 else c
+			return GRASS
+		K.MAIN, K.SIDE, K.ALLEY, K.PLAZA, K.GATE, K.BRIDGE, K.DOCK:
+			return Color(STREET_COLOURS[k]).lightened(0.06 * lvl)
+	return STREET_COLOURS.get(k, Color.MAGENTA)
+
+
+func _outline(r: Rect2i, col: Color) -> void:
+	r = r.intersection(Rect2i(Vector2i.ZERO, lay.size))  # never over the legend
+	if r.size.x <= 0 or r.size.y <= 0:
+		return
+	var p := r.position * s
+	var sz := r.size * s
+	img.fill_rect(Rect2i(p, Vector2i(sz.x, 1)), col)
+	img.fill_rect(Rect2i(p + Vector2i(0, sz.y - 1), Vector2i(sz.x, 1)), col)
+	img.fill_rect(Rect2i(p, Vector2i(1, sz.y)), col)
+	img.fill_rect(Rect2i(p + Vector2i(sz.x - 1, 0), Vector2i(1, sz.y)), col)
+
+
+func _hatch(r: Rect2i, col: Color) -> void:
+	var p := r.position * s
+	var sz := r.size * s
+	for y in sz.y:
+		for x in sz.x:
+			if (x + y) % 4 == 0:
+				img.set_pixel(p.x + x, p.y + y, col)
+
+
+func _text(at: Vector2i, text: String, col: Color) -> void:
+	var x := at.x
+	for ch in text:
+		var g: String = GLYPHS.get(ch, GLYPHS[" "])
+		for r in 5:
+			for c in 3:
+				if g[r * 3 + c] == "1":
+					img.fill_rect(Rect2i(x + c * 2, at.y + r * 2, 2, 2), col)
+		x += 8
+		if x > img.get_width() - 8:
+			return
+
+
+func _legend_entries() -> Array:
+	var e: Array = [
+		["grass", _grass(0)], ["grass lvl 1", _grass(1)], ["grass lvl 2", _grass(2)], ["grass lvl 3", _grass(3)],
+		["water", STREET_COLOURS[K.WATER]], ["rock", STREET_COLOURS[K.ROCK]], ["wall", STREET_COLOURS[K.WALL]],
+		["gate", STREET_COLOURS[K.GATE]], ["main street", STREET_COLOURS[K.MAIN]], ["side street", STREET_COLOURS[K.SIDE]],
+		["alley", STREET_COLOURS[K.ALLEY]], ["plaza", STREET_COLOURS[K.PLAZA]], ["bridge", STREET_COLOURS[K.BRIDGE]],
+		["dock", STREET_COLOURS[K.DOCK]], ["mine", STREET_COLOURS[K.MINE], Color8(255, 60, 60)],
+		["wheat", CROPS.wheat], ["corn", CROPS.corn], ["vegetables", CROPS.vegetables],
+		["landmark", LANDMARK], ["castle/throne", Color8(150, 60, 210), Color8(250, 200, 40)],
+		["fountain/well", FOUNTAIN], ["gallows", Color8(200, 30, 30)], ["stall", Color8(240, 120, 150)],
+		["door", DOOR], ["hitch post", HITCH], ["for sale", Color8(90, 90, 90), Color8(250, 250, 250)],
+		["tower", STREET_COLOURS[K.TOWER]], ["gatehouse", STREET_COLOURS[K.TOWER]], ["water gate", STREET_COLOURS[K.WATER_GATE], Color8(20, 20, 26)],
+		["garden", GARDEN], ["back bldg", Color8(105, 92, 85)], ["motte wall", Color8(170, 150, 120)],
+	]
+	for t in ["castle", "market", "guilds", "professions", "smelly", "garden", "residential", "slums", "docks", "mine", "village", "farmland"]:
+		e.append(["d-" + t, DISTRICT_COLOURS[t]])
+	return e

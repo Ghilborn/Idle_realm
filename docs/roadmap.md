@@ -165,3 +165,21 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] Farmland outside the walls: fenced pastures with cattle or sheep, farmhouses and barns, chickens, stables with horses by a gate, fields of crops, farmers.
 - [x] Half as many monsters in the wilds.
 - [ ] Real art for furniture, walls, gates and animals (all placeholders).
+
+## Milestone 14 — Procedural cities and villages (started 2026-11-18)
+
+Design: §6.1a. Each step passes `tools/check.ps1` and is committed on its own.
+
+- [x] Research (medieval morphology, RPG city design, procedural techniques) and owner interview.
+- [ ] 14.0 Layout generator + 2D mock-ups (`SettlementLayout`, `tools/map_settlement.gd`); owner review rounds.
+- [ ] 14.1 Settlement service and building-type catalogue (`data/settlement/building_types.json`: rooms, furniture, roles, services, old-id aliases).
+- [ ] 14.2 Height levels 0–3: per-cell height, cliff/ramp/stairs edges, `can_step`, pathfinder, raised drawing and Y-sort.
+- [ ] 14.3 City replaces the old town: terrain from the layout, buildings/props streamed per chunk; delete `town.gd`.
+- [ ] 14.4 Interiors: lazy multi-room interior generator, furniture rules, stateful doors (night locks), per-room cut-away, physical stairs to upper floors.
+- [ ] 14.5 Pathfinding at scale: cached per-chunk nav grids, budgeted path queue, off-screen NPCs on schedules.
+- [ ] 14.6 Move building-id consumers (economy, brain, crafting, housing, quests, offline progress, HUD, `--start`) to `service_nearest`; flip-flop and sim checks.
+- [ ] 14.7 Save migration (VERSION 2, keep progress, city spawn, fresh plot offer); city house plots for sale.
+- [ ] 14.8 Street classes, main-street riding, hitching posts, horse brain changes.
+- [ ] 14.9 NPC roles and schedules per building (castle court, guards, slums staff).
+- [ ] 14.10 World placement: rare cities, common villages, sites sampled from terrain (docks, mine).
+- [ ] 14.11 Art: research medieval architecture, then a new modular kit through `create_art_assets` (spec → stills → owner approval → full renders).

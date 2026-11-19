@@ -14,6 +14,12 @@ extends Node2D
 ##     stubs, no roof) so the room and everyone in it can be seen.
 ## The outer Building node is just a Y-sorted holder for the two parts.
 ##
+## Settlement buildings (roadmap 14.3, info "placeholder") are plain boxes until the new
+## modular kit (14.11): flat shaded walls, a simple gable roof along the longer side and a door,
+## in neutral colours tinted a little by district; box_stories x STORY_HEIGHT tall, and lifted
+## by the height level ("level") of the ground they stand on. The cut-away works as for any
+## building with an inside.
+##
 ## Geometry works in map space: u along +x cells, v along +y cells, z = height in pixels.
 ## Roof styles (info "roof_style"): gable, hip, jetty (gable with an overhanging upper
 ## floor), flat (battlements) and spire. Extras: "chimney", "awning", "tower".
@@ -34,11 +40,16 @@ var _v0: float
 var _v1: float
 var _wall_h: float
 var _shift := Vector2.ZERO  # this part's offset from the anchor cell, in pixels
+var _lift := 0.0  # pixels the whole building is raised (its ground's height level)
 var _reported := 0
 
 static var _textures: Dictionary = {}  # material name -> Texture2D
 var window_points: Array = []  # where the windows are (lit at night by Lighting)
 static var _inside := Rect2i()  # the building the hero is standing in, if any
+## How far in front (+x, +y) of the hero's building a settlement building still hides its inside:
+## those are cut down too, so a packed street of tall boxes doesn't cover the room (14.3).
+const OCCLUDE_CELLS := 6
+static var _hero_at := Vector2i(-999999, -999999)  # where the hero was last seen (buildings made later)
 static var _with_interior: Array[Rect2i] = []
 static var _footprints: Array[Rect2i] = []  # every building's cells (for sorting walkers and props)
 const FRONT_BAND := 3  # cells beyond a front wall where someone is still drawn over the building
@@ -82,8 +93,14 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 	add_child(front)
 	if building.has("interior"):
 		_with_interior.append(rect)
+		if rect.has_point(_hero_at) and _inside != rect:
+			_inside = rect  # (streamed in with the hero already inside: cut away from the start)
+			var tree := Engine.get_main_loop() as SceneTree
+			if tree != null:
+				tree.call_group("building_parts", "queue_redraw")
 	_footprints.append(rect)
-	Lighting.add_building(front)
+	if not bool(building.get("placeholder", false)) or String(building.get("sign", "")) != "":
+		Lighting.add_building(front)
 
 
 func _exit_tree() -> void:
@@ -108,13 +125,15 @@ func _init_part(building: Dictionary, which: String, offset: Vector2) -> void:
 	_u1 = 0.5 - inset
 	_v0 = -(rect.size.y - 1) - 0.5 + inset
 	_v1 = 0.5 - inset
-	_wall_h = STORY_HEIGHT * int(building.get("stories", 1)) + 10.0
+	_wall_h = STORY_HEIGHT * int(building.get("box_stories", building.get("stories", 1))) + 10.0
+	_lift = Heights.level_px() * int(building.get("level", 0))
 	add_to_group("building_parts")
 	queue_redraw()
 
 
 ## Tells buildings where the hero is, so the one they're standing in is cut away.
 static func note_hero_cell(tree: SceneTree, cell: Vector2i) -> void:
+	_hero_at = cell
 	var now := Rect2i()
 	for r in _with_interior:
 		if r.has_point(cell):
@@ -126,19 +145,134 @@ static func note_hero_cell(tree: SceneTree, cell: Vector2i) -> void:
 
 
 func _cut_away() -> bool:
-	return info.has("interior") and _inside == (info["rect"] as Rect2i)
+	var r: Rect2i = info["rect"]
+	if _inside == r:
+		return info.has("interior")
+	return bool(info.get("placeholder", false)) and _occludes(r, _inside)
+
+
+## True if a building on `r` stands in front of `inside` (the hero's building) close enough to
+## hide its room.
+static func _occludes(r: Rect2i, inside: Rect2i) -> bool:
+	if not inside.has_area() or r == inside:
+		return false
+	var zone := Rect2i(inside.position, inside.size + Vector2i(OCCLUDE_CELLS, OCCLUDE_CELLS))
+	return r.intersects(zone) and r.end.x + r.end.y > inside.end.x + inside.end.y
 
 
 ## Map-space point to local screen position (relative to this part's own position).
 func _p(u: float, v: float, z: float) -> Vector2:
-	return Vector2((u - v) * HALF_W, (u + v) * HALF_H - z) - _shift
+	return Vector2((u - v) * HALF_W, (u + v) * HALF_H - z - _lift) - _shift
 
 
 func _draw() -> void:
+	if bool(info.get("placeholder", false)):
+		if part == "back":
+			_draw_block_back()
+		elif part == "front":
+			_draw_block_front()
+		return
 	if part == "back":
 		_draw_back()
 	elif part == "front":
 		_draw_front()
+
+
+# --- Placeholder boxes (settlement buildings, roadmap 14.3) -------------------------------------
+
+## A slight tint per district over the neutral wall and roof colours.
+const DISTRICT_TINT := {
+	"castle": Color(0.62, 0.55, 0.78), "market": Color(0.88, 0.72, 0.42), "guilds": Color(0.48, 0.62, 0.84),
+	"professions": Color(0.78, 0.52, 0.38), "garden": Color(0.5, 0.78, 0.5), "residential": Color(0.78, 0.72, 0.64),
+	"slums": Color(0.5, 0.44, 0.38), "docks": Color(0.38, 0.66, 0.68), "mine": Color(0.5, 0.52, 0.6),
+	"village": Color(0.8, 0.68, 0.48),
+}
+const BLOCK_WALL := Color(0.8, 0.77, 0.72)
+const BLOCK_ROOF := Color(0.47, 0.42, 0.4)
+const BLOCK_EAVE := 0.18
+
+
+func _block_colours() -> Array[Color]:
+	var tint: Color = DISTRICT_TINT.get(String(info.get("district", "")), BLOCK_WALL)
+	var wall := BLOCK_WALL.lerp(tint, 0.2)
+	var roof := BLOCK_ROOF.lerp(tint, 0.25)
+	return [wall, wall.darkened(0.3), roof.lightened(0.08), roof.darkened(0.25)]
+
+
+func _draw_block_back() -> void:
+	var s := 0.9
+	var corners := PackedVector2Array()
+	for d in [0.0, s]:
+		corners.append_array([_p(_u0 + d, _v0 + d * 0.5, 0), _p(_u1 + d, _v0 + d * 0.5, 0), _p(_u1 + d, _v1 + d * 0.5, 0), _p(_u0 + d, _v1 + d * 0.5, 0)])
+	_poly(Geometry2D.convex_hull(corners), Color(0, 0, 0, 0.22))
+	if not info.has("interior"):
+		return
+	# Inner faces of the back walls (seen from inside, or through the faded front). A building cut
+	# down because it stands in front of the hero's keeps only knee-high stubs of these too.
+	var col := _block_colours()
+	var inner: Color = col[0].darkened(0.38)
+	var h := _wall_h if _inside == (info["rect"] as Rect2i) or not _cut_away() else STUB
+	var t := 0.3
+	_poly(PackedVector2Array([_p(_u0 + t, _v0 + t, 0), _p(_u1, _v0 + t, 0), _p(_u1, _v0 + t, h), _p(_u0 + t, _v0 + t, h)]), inner)
+	_poly(PackedVector2Array([_p(_u0 + t, _v1, 0), _p(_u0 + t, _v0 + t, 0), _p(_u0 + t, _v0 + t, h), _p(_u0 + t, _v1, h)]), inner.darkened(0.12))
+	var top := Color(0.35, 0.33, 0.32)
+	_poly(PackedVector2Array([_p(_u0, _v0, h), _p(_u1, _v0, h), _p(_u1, _v0 + t, h), _p(_u0 + t, _v0 + t, h)]), top)
+	_poly(PackedVector2Array([_p(_u0, _v0, h), _p(_u0 + t, _v0 + t, h), _p(_u0 + t, _v1, h), _p(_u0, _v1, h)]), top)
+
+
+func _draw_block_front() -> void:
+	var col := _block_colours()
+	var lit: Color = col[0]
+	var shade: Color = col[1]
+	var edge := Color(0, 0, 0, 0.35)
+	if _cut_away():
+		# Knee-high front walls with a gap at the doorway, so the inside shows.
+		var t := 0.3
+		_poly(PackedVector2Array([_p(_u0, _v1, 0), _p(_u1, _v1, 0), _p(_u1, _v1, STUB), _p(_u0, _v1, STUB)]), lit)
+		_poly(PackedVector2Array([_p(_u1, _v1, 0), _p(_u1, _v0, 0), _p(_u1, _v0, STUB), _p(_u1, _v1, STUB)]), shade)
+		var top := Color(0.35, 0.33, 0.32)
+		_poly(PackedVector2Array([_p(_u0, _v1, STUB), _p(_u1, _v1, STUB), _p(_u1 - t, _v1 - t, STUB), _p(_u0, _v1 - t, STUB)]), top)
+		_poly(PackedVector2Array([_p(_u1, _v1, STUB), _p(_u1, _v0, STUB), _p(_u1 - t, _v0, STUB), _p(_u1 - t, _v1 - t, STUB)]), top)
+		_block_door(STUB + 1.0, Color("3a2c1e"))
+		if _inside == (info["rect"] as Rect2i) or String(info.get("sign", "")) != "":
+			_label(STUB + 30.0)
+		return
+	var h := _wall_h
+	_poly(PackedVector2Array([_p(_u0, _v1, 0), _p(_u1, _v1, 0), _p(_u1, _v1, h), _p(_u0, _v1, h)]), lit)
+	_poly(PackedVector2Array([_p(_u1, _v1, 0), _p(_u1, _v0, 0), _p(_u1, _v0, h), _p(_u1, _v1, h)]), shade)
+	draw_line(_p(_u1, _v1, 0), _p(_u1, _v1, h), edge, 1.0)
+	_block_door(DOOR_H, Color("2a1d12"))
+	# A gable roof along the longer side.
+	var rect: Rect2i = info["rect"]
+	var rise := roof_rise_px(rect.size.x, rect.size.y)
+	var e := BLOCK_EAVE
+	var roof_lit: Color = col[2]
+	var roof_dark: Color = col[3]
+	if rect.size.x >= rect.size.y:
+		var vm := (_v0 + _v1) * 0.5
+		_poly(PackedVector2Array([_p(_u0 - e, _v0 - e, h), _p(_u1 + e, _v0 - e, h), _p(_u1 + e, vm, h + rise), _p(_u0 - e, vm, h + rise)]), roof_dark)
+		_poly(PackedVector2Array([_p(_u1, _v0, h), _p(_u1, _v1, h), _p(_u1, vm, h + rise)]), shade)
+		_poly(PackedVector2Array([_p(_u0 - e, vm, h + rise), _p(_u1 + e, vm, h + rise), _p(_u1 + e, _v1 + e, h), _p(_u0 - e, _v1 + e, h)]), roof_lit)
+		draw_line(_p(_u0 - e, vm, h + rise), _p(_u1 + e, vm, h + rise), edge, 1.5)
+		draw_line(_p(_u0 - e, _v1 + e, h), _p(_u1 + e, _v1 + e, h), edge, 1.0)
+	else:
+		var um := (_u0 + _u1) * 0.5
+		_poly(PackedVector2Array([_p(_u0 - e, _v0 - e, h), _p(um, _v0 - e, h + rise), _p(um, _v1 + e, h + rise), _p(_u0 - e, _v1 + e, h)]), roof_lit)
+		_poly(PackedVector2Array([_p(_u0, _v1, h), _p(_u1, _v1, h), _p(um, _v1, h + rise)]), lit)
+		_poly(PackedVector2Array([_p(um, _v0 - e, h + rise), _p(_u1 + e, _v0 - e, h), _p(_u1 + e, _v1 + e, h), _p(um, _v1 + e, h + rise)]), roof_dark)
+		draw_line(_p(um, _v0 - e, h + rise), _p(um, _v1 + e, h + rise), edge, 1.5)
+		draw_line(_p(_u1 + e, _v0 - e, h), _p(_u1 + e, _v1 + e, h), edge, 1.0)
+	_label(h + rise + 26.0)
+
+
+## The door on a visible wall (+y front-left, +x front-right), `h` pixels tall.
+func _block_door(h: float, fill: Color) -> void:
+	if _door_side() == "+x":
+		var v := _door_v()
+		_poly(PackedVector2Array([_p(_u1, v - 0.34, 0), _p(_u1, v + 0.34, 0), _p(_u1, v + 0.34, h), _p(_u1, v - 0.34, h)]), fill)
+	elif _door_side() == "+y":
+		var u := _door_u()
+		_poly(PackedVector2Array([_p(u - 0.34, _v1, 0), _p(u + 0.34, _v1, 0), _p(u + 0.34, _v1, h), _p(u - 0.34, _v1, h)]), fill)
 
 
 func _draw_back() -> void:

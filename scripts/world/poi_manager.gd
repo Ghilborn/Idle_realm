@@ -103,6 +103,8 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		world.add_child(prop)
 		nodes.append(prop)
 	for b: Dictionary in p["buildings"]:
+		if bool(b.get("plot", false)):
+			continue
 		var node := Building.new()
 		node.setup(world, b)
 		node.visible = world.is_shown(b["door_front"])
@@ -122,6 +124,11 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		nodes.append(animal)
 		k += 1
 	var i := 0
+	for w: Dictionary in p.get("walls", []):
+		var wb := WallBlock.new()
+		wb.setup(world, w)
+		world.add_child(wb)
+		nodes.append(wb)
 	for spec: Dictionary in p["npc_specs"]:
 		var npc := Npc.new()
 		world.add_child(npc)

@@ -16,7 +16,7 @@ static func data() -> Dictionary:
 	return _data
 
 
-## A design for a building function (town.json id: tavern, blacksmith, house...), or {}.
+## A design for a building function (old town id: tavern, blacksmith, house...), or {}.
 ## Only designs whose baked exterior is present are used.
 static func pick(kind: String, rng: RandomNumberGenerator) -> Dictionary:
 	var fits: Array = []

@@ -1,6 +1,6 @@
 extends Node2D
-## Sets up the world, starting town, NPCs, hero, camera and HUD, and keeps chunks
-## loaded around the hero.
+## Sets up the world, the home city (its buildings, props and townsfolk streamed in with the
+## chunks by SettlementStreamer), hero, camera and HUD, and keeps chunks loaded around the hero.
 
 ## World seed for a new game. 0 picks a random one; a saved game keeps its own.
 @export var world_seed: int = 0
@@ -10,9 +10,9 @@ var world: WorldMap
 var hero: Hero
 var camera: Camera2D
 var hud: Hud
-var npcs: Array[Npc] = []
 var spawner: MonsterSpawner
 var pois: PoiManager
+var city: SettlementStreamer
 var _start_poi: Dictionary = {}
 var _heights_demo: Dictionary = {}  # --demo=heights: the stamped patch (HeightDemo.stamp)
 var _heights_tour: Array[Vector2i] = []
@@ -22,7 +22,6 @@ var darkness: CanvasModulate
 
 func _ready() -> void:
 	var world_cfg := GameData.load_json("res://data/world_gen.json")
-	var town_cfg := GameData.load_json("res://data/town.json")
 	var hero_cfg := GameData.load_json("res://data/hero.json")
 
 	# Saving: on for normal play; developer options (fixed seed, start spots, demos) play
@@ -54,7 +53,7 @@ func _ready() -> void:
 	print("Idle Realm: world seed ", world_seed, " (loaded save)" if not save.is_empty() else "")
 
 	_prof("start")
-	generator = WorldGenerator.new(world_seed, world_cfg, town_cfg)
+	generator = WorldGenerator.new(world_seed, world_cfg)
 	_prof("generator")
 	if _user_arg("demo") == "heights":
 		_heights_demo = HeightDemo.stamp(generator)
@@ -64,8 +63,6 @@ func _ready() -> void:
 	world.setup(generator, world_cfg)
 	_prof("world.setup")
 	add_child(world)
-	world.add_buildings(generator.town)
-	_prof("buildings")
 	if not save.is_empty():
 		SaveGame.restore_world(world, save.get("world", {}))
 
@@ -79,6 +76,7 @@ func _ready() -> void:
 	_prof("hero.setup")
 	if not saved_hero.is_empty():
 		SaveGame.restore_hero(hero, saved_hero)
+		_settle_into_city()
 	elif not klass.is_empty():
 		Archetypes.apply(hero, klass, new_spec.get("stats", {}), String(new_spec.get("name", "")))
 		hero.set_female(bool(new_spec.get("female", false)))
@@ -96,12 +94,6 @@ func _ready() -> void:
 	if _user_arg("cape") != "":  # dev: --cape=cloak:cloth wears a cloak (a cape shows)
 		hero.equipment["back"] = _user_arg("cape")
 		hero._refresh_look()
-
-	for i in generator.town.npc_specs.size():
-		var npc := Npc.new()
-		world.add_child(npc)
-		npc.setup(world, generator.town.npc_specs[i], world_seed + 101 * (i + 1))
-		npcs.append(npc)
 
 	camera = Camera2D.new()
 	# Default limits stop at 10 million pixels; dungeons live well out from the origin.
@@ -241,6 +233,8 @@ func _ready() -> void:
 		var tv := generator.town.building_named("tavern")
 		if not tv.is_empty():
 			hero.teleport(tv["inside"])
+	if _user_arg("still") != "":
+		hero.set_process(false)  # dev: --still=1 keeps the hero where it starts (screenshots)
 	if _user_arg("horse") != "":
 		hero.buy_horse(_user_arg("horse"))  # developer option: start with a horse
 	if _user_arg("house") != "":
@@ -260,26 +254,29 @@ func _ready() -> void:
 	pois.name = "Locations"
 	add_child(pois)
 	pois.setup(world, hero)
+	city = SettlementStreamer.new()
+	city.name = "City"
+	add_child(city)
+	city.setup(world, generator.town)
 
 	spawner = MonsterSpawner.new()
 	spawner.name = "Monsters"
 	add_child(spawner)
 	spawner.setup(world, hero)
 	hero.spawner = spawner
-	for n: Node in [world, spawner, pois]:
+	for n: Node in [world, spawner, pois, city]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 
 	_prof("pois+spawner")
 	world.defer_draws = true  # far chunks fill in over the first frames (and while walking)
 	world.update_around(hero.cell)
 	_prof("update_around")
-	var town_cells: Array[Vector2i] = []
-	for cy in range(generator.town.clearing.position.y, generator.town.clearing.end.y):
-		for cx in range(generator.town.clearing.position.x, generator.town.clearing.end.x):
-			if generator.town.contains(Vector2i(cx, cy)):
-				world.exploration.reveal(Vector2i(cx, cy), 0)
-				town_cells.append(Vector2i(cx, cy))
-	world.cells_revealed.emit(town_cells)  # the minimap and the Map tab show the town from the start
+	city.flush(1)  # the city round the hero at once; the rest streams in over the next frames
+	_prof("city.flush")
+	var town_cells := world.exploration.reveal_rect(generator.town.clearing)
+	_prof("reveal")
+	world.cells_revealed.emit(town_cells)
+	_prof("revealed")  # the minimap and the Map tab show the city from the start
 	if not _start_poi.is_empty():
 		world.update_around(hero.cell)
 		world.reveal_rect(_start_poi["rect"])  # dev option: show the whole location
@@ -329,7 +326,10 @@ func _ready() -> void:
 ##   --start=shore         start the hero at the nearest lake shore (with --demo=fishing: fishing there)
 ##   --zoom=0.4            camera zoom (overview screenshots)
 ##   --shot=C:/tmp/a.png@6 save a screenshot after 6 seconds, then quit
-##   --start=blacksmith    ...or inside a town building (bank, healer, tailor...)
+##   --start=blacksmith    ...or inside a town building (bank, healer, tailor, castle...; --outside=1: in the street before it)
+##   --start=gate          ...or on the main street just outside the city's main gate (--outside=N cells out)
+##   --start=castle_road   ...or on the main street up to the castle (--outside=N cells below its door)
+##   --still=1             the hero stands still where it starts (screenshots)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 ##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb, beginner (the cellars by town)
 ##   --demo=boss           start a boss event at once (to see the banner)
@@ -375,15 +375,21 @@ func _start_cell() -> Vector2i:
 						if generator.is_walkable(c + Vector2i(0, d)):
 							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])
 							return c + Vector2i(0, d)
-	for ob: Dictionary in generator.town.outbuildings:
-		if ob["id"] == want:
-			print("Idle Realm: starting by the %s" % want)
-			return ob["door_front"]
-	if generator.town.building_named(want).has("inside"):
+	if want in ["gate", "castle_road"]:  # dev: on the main street outside the main gate, or below the castle
+		var c := _on_main_street(want, int(_user_arg("outside")) if _user_arg("outside") != "" else 10)
+		print("Idle Realm: starting on the main street at %s (%s)" % [c, want])
+		return c
+	if want != "" and generator.town.building_named(want).has("inside"):
 		print("Idle Realm: starting inside the %s" % want)
-		if _user_arg("outside") != "":  # dev: --outside=1 starts in the street before the door
+		if _user_arg("outside") != "":  # dev: --outside=N starts in the street N (at least 4) cells before the door
 			var bb := generator.town.building_named(want)
-			return (bb["door_front"] as Vector2i) + ((bb["door_front"] as Vector2i) - (bb["door"] as Vector2i)) * 4
+			var away := maxi(4, int(_user_arg("outside")))
+			var out := (bb["door_front"] as Vector2i) - (bb["door"] as Vector2i)
+			for k in range(away, 0, -1):
+				var c: Vector2i = (bb["door_front"] as Vector2i) + out * k
+				if generator.is_walkable(c):
+					return c
+			return bb["door_front"]
 		var fl := int(_user_arg("floor"))  # dev: --floor=1 starts on an upper floor
 		if fl > 0 and int(generator.town.building_named(want).get("stories", 1)) > fl:
 			return Upstairs.room_spot(generator.town.building_named(want), fl)
@@ -437,6 +443,48 @@ func _start_cell() -> Vector2i:
 				print("Idle Realm: starting in %s at %s" % [biome_name, c])
 				return c
 	return generator.town.spawn_cell
+
+
+## Until saves are migrated (roadmap 14.7): a hero loaded where the city now stands, on a cell
+## that is no longer walkable or inside one of its buildings, moves to the city's spawn.
+func _settle_into_city() -> void:
+	var c := hero.cell
+	if Dungeons.is_dungeon(c) or Upstairs.is_upstairs(c):
+		return
+	var t := generator.town
+	if generator.is_walkable(c) and not (t.contains(c) and not t.building_at(c).is_empty()):
+		return
+	print("Idle Realm: the saved spot %s is inside the new city; moving the hero to its spawn" % c)
+	hero.teleport(t.spawn_cell)
+
+
+## A main-street cell `back` cells along it: outside the main gate ("gate"), or down the
+## street from the castle's door ("castle_road").
+func _on_main_street(which: String, back: int) -> Vector2i:
+	var t := generator.town
+	for st: Dictionary in t.layout.streets:
+		if String(st.get("class", "")) != "main" or (st.get("path", []) as Array).is_empty():
+			continue
+		var path: Array = st["path"]
+		if which == "castle_road":
+			# In front of the castle's mound as the camera sees it (its +x +y corner), on open ground.
+			var corner := t.layout.compound_rect.end + t.origin + Vector2i(back / 3, back / 3)
+			for r in 12:
+				for dy in range(-r, r + 1):
+					for dx in range(-r, r + 1):
+						var c := corner + Vector2i(dx, dy)
+						if maxi(absi(dx), absi(dy)) == r and generator.is_walkable(c) and t.building_at(c).is_empty() and generator.height_at(c) == 0:
+							return c
+			return Vector2i(path[maxi(0, path.size() - 1 - back)]) + t.origin
+		if which == "gate" and String(st.get("to", "")) == "market" and not t.gates.is_empty():
+			var g: Vector2i = t.gates[0] - t.origin
+			var best := 0
+			for i in path.size():
+				if (Vector2i(path[i]) - g).length_squared() < (Vector2i(path[best]) - g).length_squared():
+					best = i
+			if (Vector2i(path[best]) - g).length_squared() <= 9:
+				return Vector2i(path[maxi(0, best - back)]) + t.origin
+	return t.spawn_cell
 
 
 func _on_hero_cell_changed(cell: Vector2i) -> void:

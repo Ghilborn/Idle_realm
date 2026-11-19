@@ -1,0 +1,384 @@
+{
+	"_note": "The people of the home city and the villages (SettlementTown, roadmap 14.3; 14.9 replaces this with roles per building type). staff: who works in the building standing in for each old town building id (data/settlement/building_types.json aliases), and the name shown over it. guards: guards on the beat round the market and the gates. residents: townsfolk living in the houses nearest the market (each runs errands and may spend evenings at the tavern). farmers: at most this many, one per farmhouse. village: the same for villages. npc_roles: look = which rolled voxel looks to use (npc_<look>_0..3 sheets; default the role). indoors = works inside their building (stays on its floor). body = sprite layers. wander = how far from home they stroll (tiles); 'town' = anywhere within 'town_wander' tiles of home.",
+	"staff": {
+		"tavern": {
+			"name": "Tavern",
+			"sign": "mug",
+			"npcs": [
+				"innkeeper",
+				"patron",
+				"patron",
+				"patron",
+				"patron"
+			]
+		},
+		"bank": {
+			"name": "Bank",
+			"sign": "coin",
+			"npcs": [
+				"banker",
+				"banker"
+			]
+		},
+		"general_store": {
+			"name": "General Store",
+			"sign": "bag",
+			"npcs": [
+				"merchant"
+			]
+		},
+		"provisioner": {
+			"name": "Provisioner",
+			"sign": "bread",
+			"npcs": [
+				"provisioner"
+			]
+		},
+		"blacksmith": {
+			"name": "Blacksmith",
+			"sign": "anvil",
+			"npcs": [
+				"blacksmith"
+			]
+		},
+		"carpenter": {
+			"name": "Carpenter",
+			"sign": "saw",
+			"npcs": [
+				"carpenter"
+			]
+		},
+		"bowyer": {
+			"name": "Bowyer",
+			"sign": "bow",
+			"npcs": [
+				"bowyer"
+			]
+		},
+		"tailor": {
+			"name": "Tailor",
+			"sign": "spool",
+			"npcs": [
+				"tailor"
+			]
+		},
+		"healer": {
+			"name": "Healer",
+			"sign": "cross",
+			"npcs": [
+				"healer"
+			]
+		},
+		"warriors_guild": {
+			"name": "Warriors' Guild",
+			"sign": "sword",
+			"npcs": [
+				"guildmaster_warrior"
+			]
+		},
+		"mages_guild": {
+			"name": "Mages' Guild",
+			"sign": "star",
+			"npcs": [
+				"guildmaster_mage"
+			]
+		},
+		"rangers_guild": {
+			"name": "Rangers' Guild",
+			"sign": "bow",
+			"npcs": [
+				"guildmaster_ranger"
+			]
+		},
+		"stables": {
+			"name": "Stables",
+			"sign": "",
+			"npcs": []
+		}
+	},
+	"guards": 4,
+	"residents": 18,
+	"farmers": 4,
+	"town_wander": 30,
+	"village": {
+		"residents": [
+			1,
+			3
+		],
+		"farmers": 3,
+		"guards": 0,
+		"tavern_npcs": [
+			"innkeeper",
+			"patron",
+			"patron"
+		]
+	},
+	"npc_roles": {
+		"innkeeper": {
+			"indoors": true,
+			"title": "Innkeeper",
+			"body": [
+				"clothes",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"patron": {
+			"look": "resident",
+			"indoors": true,
+			"title": "",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"body_options": [
+				[
+					"clothes",
+					"male_head1"
+				],
+				[
+					"leather_armor",
+					"male_head2"
+				],
+				[
+					"clothes",
+					"male_head3"
+				]
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"banker": {
+			"indoors": true,
+			"title": "Banker",
+			"body": [
+				"clothes",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"merchant": {
+			"indoors": true,
+			"title": "Merchant",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 4
+		},
+		"provisioner": {
+			"look": "merchant",
+			"indoors": true,
+			"title": "Provisioner",
+			"body": [
+				"clothes",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 4
+		},
+		"blacksmith": {
+			"indoors": true,
+			"title": "Blacksmith",
+			"body": [
+				"leather_armor",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"carpenter": {
+			"indoors": true,
+			"title": "Carpenter",
+			"body": [
+				"leather_armor",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"bowyer": {
+			"look": "carpenter",
+			"indoors": true,
+			"title": "Bowyer",
+			"body": [
+				"leather_armor",
+				"male_head3"
+			],
+			"weapon": "longbow",
+			"wander": 3
+		},
+		"tailor": {
+			"indoors": true,
+			"title": "Tailor",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"healer": {
+			"indoors": true,
+			"title": "Healer",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "staff",
+			"wander": 4
+		},
+		"guildmaster_warrior": {
+			"indoors": true,
+			"title": "Warrior Guildmaster",
+			"body": [
+				"steel_armor",
+				"male_head1"
+			],
+			"weapon": "longsword",
+			"wander": 4
+		},
+		"guildmaster_mage": {
+			"indoors": true,
+			"title": "Mage Guildmaster",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "greatstaff",
+			"wander": 4
+		},
+		"guildmaster_ranger": {
+			"indoors": true,
+			"title": "Ranger Guildmaster",
+			"body": [
+				"leather_armor",
+				"male_head3"
+			],
+			"weapon": "longbow",
+			"wander": 4
+		},
+		"guard": {
+			"title": "Guard",
+			"body": [
+				"steel_armor",
+				"male_head3"
+			],
+			"weapon": "greatsword",
+			"wander": "town"
+		},
+		"hermit": {
+			"title": "Hermit",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "staff",
+			"wander": 4
+		},
+		"woodcutter": {
+			"title": "Woodcutter",
+			"body": [
+				"leather_armor",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 5
+		},
+		"farmer": {
+			"title": "Farmer",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 6
+		},
+		"herbalist": {
+			"title": "Herbalist",
+			"body": [
+				"clothes",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 5
+		},
+		"resident": {
+			"title": "",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"body_options": [
+				[
+					"clothes",
+					"male_head1"
+				],
+				[
+					"clothes",
+					"male_head2"
+				],
+				[
+					"leather_armor",
+					"male_head1"
+				]
+			],
+			"weapon": "",
+			"wander": "town"
+		}
+	},
+	"names": [
+		"Aldric",
+		"Bram",
+		"Cedric",
+		"Dorian",
+		"Edmund",
+		"Fenwick",
+		"Garrick",
+		"Hollis",
+		"Ivo",
+		"Jory",
+		"Kendrick",
+		"Lorcan",
+		"Merrick",
+		"Niall",
+		"Osric",
+		"Percival",
+		"Quill",
+		"Rowan",
+		"Silas",
+		"Tobin",
+		"Ulric",
+		"Vance",
+		"Wendel",
+		"Yorick"
+	],
+	"names_f": [
+		"Ada",
+		"Brienne",
+		"Cora",
+		"Della",
+		"Edda",
+		"Freya",
+		"Greta",
+		"Hilde",
+		"Isolde",
+		"Jessa",
+		"Kira",
+		"Lysa",
+		"Maren",
+		"Nell",
+		"Odette",
+		"Petra",
+		"Rosalind",
+		"Sabine",
+		"Tilda",
+		"Ursula",
+		"Vera",
+		"Wynne",
+		"Yara"
+	]
+}

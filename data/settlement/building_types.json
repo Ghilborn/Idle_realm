@@ -1,5 +1,5 @@
 {
-	"_note": "Building types a SettlementLayout can produce (Settlement reads this). rooms: {type, min_cells, count | optional, floor?}; furniture: tags per room type; roles: NPCs; services: what the building offers (service_nearest); aliases: the old town building ids (data/town.json) it stands in for; stories_hint: [min, max]. open_at_night stays in data/settlements.json.",
+	"_note": "Building types a SettlementLayout can produce (Settlement reads this). rooms: {type, min_cells, count | optional, floor?}; furniture: tags per room type; roles: NPCs; services: what the building offers (service_nearest); aliases: the old town building ids (bank, tavern, ...) it stands in for; stories_hint: [min, max]. open_at_night stays in data/settlements.json.",
 	"types": {
 		"castle": {
 			"rooms": [

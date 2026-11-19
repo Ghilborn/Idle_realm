@@ -4,7 +4,7 @@ extends RefCounted
 ## Has no scene-tree dependencies, so it can be tested headless and reused by the
 ## offline-progress simulation later.
 ##
-## Per cell: the starting town (if the cell is in it) overrides everything. Otherwise
+## Per cell: the home city (if the cell is in it, see SettlementTown) overrides everything. Otherwise
 ## layers of noise pick the biome (rarity, moisture, ruggedness), then the terrain
 ## (water/sand by height, trees by forest noise, rocks/tall grass by detail noise)
 ## using that biome's settings. Each biome has a danger level (1-5) for monsters.
@@ -16,8 +16,6 @@ const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Ro
 const BIOME_NAMES := ["Grassland", "Forest", "Hills", "Swamp", "Deadwood", "Stone Peaks", "Meadows", "Desert"]
 const BIOME_KEYS := ["grassland", "forest", "hills", "swamp", "deadwood", "peaks", "meadow", "desert"]
 const RARE_BIOMES: Array[int] = [Biome.DEADWOOD, Biome.PEAKS]
-const DRY_RING_FULL := 8.0  # tiles of guaranteed dry land beyond the town clearing
-const DRY_RING_FADE := 22.0  # then fading back to natural terrain over this many tiles
 const BLOCKING: Array[int] = [Tile.WATER, Tile.TREE, Tile.ROCK, Tile.BUILDING, Tile.WALL, Tile.VOID, Tile.OUTCROP]
 
 
@@ -46,7 +44,11 @@ class BiomeParams:
 
 
 var world_seed: int
-var town: Town
+## The home city at the world origin, seen through the old town API (SettlementTown wraps the
+## procedural Settlement; roadmap 14.3). Villages have their own, in their location (pois).
+var town: SettlementTown
+## Height levels of the home city and the villages (the default height provider).
+var relief: SettlementRelief
 var pois: Pois  # cemeteries, forts, camps, huts, shrines, villages
 var roads: Roads  # roads and paths between settlements, dungeons and other places
 var dungeons: Dungeons  # instanced dungeon levels (their own part of the grid)
@@ -83,17 +85,13 @@ var _quarry_town_margin := 20
 var _quarry_cache: Dictionary = {}  # region -> {center, radius} or {}
 
 
-func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
+func _init(seed_value: int, cfg: Dictionary) -> void:
 	world_seed = seed_value
-	town = Town.new(seed_value, town_cfg)
-	town.town_name = _home_town_name(seed_value)
-	pois = Pois.new(self)
-	roads = Roads.new(self)
-	dungeons = Dungeons.new(self)
-	upstairs = Upstairs.new(self)
-	waystones = Waystones.new(self)
 	mountains = Mountains.new(seed_value, cfg.get("mountains", {}))
 	town_grassland_radius = int(cfg.get("town_grassland_radius", 40))
+	var dry: Dictionary = cfg.get("city_dry", {})
+	_dry_core = GameData.num(dry, "core", 60.0)
+	_dry_fade = maxf(1.0, GameData.num(dry, "fade", 50.0))
 	_configure_noise(_height, cfg.get("height", {}), seed_value)
 	_configure_noise(_forest, cfg.get("forest", {}), seed_value + 1013)
 	_configure_noise(_detail, cfg.get("detail", {}), seed_value + 7919)
@@ -120,6 +118,16 @@ func _init(seed_value: int, cfg: Dictionary, town_cfg: Dictionary = {}) -> void:
 	var biomes: Dictionary = cfg.get("biomes", {})
 	for key: String in BIOME_KEYS:
 		_params.append(BiomeParams.new(defaults, biomes.get(key, {})))
+	# The home city is laid out on the land itself (its site is sampled from the noise above),
+	# so it comes after the noise; the locations, roads and the rest ask it questions.
+	town = SettlementTown.home(self)
+	pois = Pois.new(self)
+	roads = Roads.new(self)
+	dungeons = Dungeons.new(self)
+	upstairs = Upstairs.new(self)
+	waystones = Waystones.new(self)
+	relief = SettlementRelief.new(self)
+	set_height_provider(relief)
 
 
 func _configure_noise(noise: FastNoiseLite, cfg: Dictionary, noise_seed: int) -> void:
@@ -214,7 +222,7 @@ func _region_quarry(region: Vector2i) -> Dictionary:
 		var inset := radius + 2
 		var span := _quarry_region - inset * 2
 		var center := region * _quarry_region + Vector2i(inset + int(rr.x * span), inset + int(rr.y * span))
-		var clear := town.clearing.grow(_quarry_town_margin + radius)
+		var clear := town.clearing.grow(_quarry_town_margin + radius) if town != null else Rect2i()
 		if not clear.has_point(center):
 			q = {"center": center, "radius": radius}
 	_quarry_cache[region] = q
@@ -246,22 +254,12 @@ func tile_at(cell: Vector2i) -> int:
 ## The tile as generated, before anything built or mined away (see `structures`).
 func _base_tile(cell: Vector2i) -> int:
 	if town.contains(cell):
-		match town.kind_at(cell):
-			Town.Kind.ROAD, Town.Kind.PLAZA:
-				return Tile.ROAD
-			Town.Kind.BUILDING, Town.Kind.PROP:
-				return Tile.BUILDING
-			Town.Kind.FLOOR:
-				return Tile.FLOOR  # inside a building, and its doorway
-			Town.Kind.GARDEN:
-				return Tile.TALL_GRASS
-			Town.Kind.FIELD:
-				return Tile.SAND
+		var t := town.tile_kind(cell)
+		if t >= 0:
+			return t
 		if roads.is_road(cell):
-			return Tile.ROAD  # a road crossing the open ground round the town
+			return Tile.ROAD  # a road crossing the open ground round the city
 		return _cleared_ground(cell, town.feather(cell))
-	if town.is_street(cell):
-		return Tile.ROAD  # a main road running on past the cleared land
 
 	var ws := waystones.at(cell)
 	if not ws.is_empty():
@@ -272,7 +270,7 @@ func _base_tile(cell: Vector2i) -> int:
 		if placed != -1:
 			return placed
 		if bool(poi.get("natural_edge", false)):
-			var vt: Town = poi["town"]
+			var vt: SettlementTown = poi["town"]
 			if vt.contains(cell):
 				return _cleared_ground(cell, vt.feather(cell))
 		elif not bool(poi.get("anchored", false)):
@@ -303,9 +301,9 @@ func natural_tile(cell: Vector2i) -> int:
 	var x := float(cell.x)
 	var y := float(cell.y)
 	var h := _height.get_noise_2d(x, y)
-	# Towns are built on dry land: lift low ground near the home town above the water,
-	# fading out over a few dozen tiles so lakes and coasts begin further out.
-	var near_town := _town_dry_weight(cell)
+	# The city's core is built on dry land: lift low ground near the origin above the water,
+	# fading out so lakes and coasts may reach its outskirts (docks) and beyond.
+	var near_town := dry_weight(cell)
 	if near_town > 0.0:
 		h = lerpf(h, maxf(h, 0.05), near_town)
 	if h < p.water_level:
@@ -339,11 +337,12 @@ func is_walkable(cell: Vector2i) -> bool:
 
 # --- Height levels (roadmap 14.2; see Heights) ------------------------------------------------
 
-## Where height levels come from. null (the default): every cell is level 0, no connectors.
+## Where height levels come from: the settlements' relief (SettlementRelief) by default; the
+## --demo=heights patch and tests set others. null: every cell is level 0, no connectors.
 var height_provider: HeightProvider = null
-var _relief_bounds := Rect2i()  # the provider's bounds, grown by one (diagonal corners)
 ## Relief bytes cached per square block of cells (a parallel buffer to the tiles: tile ids
-## never change meaning). Filled from the provider on first use.
+## never change meaning). Filled from the provider on first use; an empty buffer marks a block
+## the provider says is flat.
 var _relief_blocks: Dictionary = {}  # Vector2i block -> PackedByteArray
 var _relief_block := 16
 const RELIEF_CACHE_MAX := 4096
@@ -354,34 +353,38 @@ func set_height_provider(p: HeightProvider) -> void:
 	height_provider = p
 	_relief_blocks.clear()
 	_relief_block = maxi(4, int(Heights.data().get("cache_chunk", 16)))
-	var b := p.bounds() if p != null else Rect2i()
-	_relief_bounds = b.grow(1) if b.size != Vector2i.ZERO else Rect2i()
-	if _relief_bounds.size == Vector2i.ZERO:
+	if p != null and p.is_flat():
 		height_provider = null  # a flat provider: nothing to ask
 
 
 ## True if some cell of `rect` may have a height or connector (false everywhere without a provider).
 func has_relief_in(rect: Rect2i) -> bool:
-	return height_provider != null and _relief_bounds.intersects(rect)
+	return height_provider != null and height_provider.has_relief_in(rect.grow(1))
 
 
 ## The relief byte of a cell (see Heights): level in bits 0-1, connector kind and direction above.
 func relief_at(cell: Vector2i) -> int:
-	if height_provider == null or not _relief_bounds.has_point(cell):
+	if height_provider == null:
 		return 0
 	var bs := _relief_block
 	var block := Vector2i(floori(float(cell.x) / bs), floori(float(cell.y) / bs))
-	var buf: PackedByteArray = _relief_blocks.get(block, PackedByteArray())
-	if buf.is_empty():
+	var buf: Variant = _relief_blocks.get(block)
+	if buf == null:
 		if _relief_blocks.size() >= RELIEF_CACHE_MAX:
 			_relief_blocks.clear()
-		buf.resize(bs * bs)
 		var origin := block * bs
-		for y in bs:
-			for x in bs:
-				buf[y * bs + x] = height_provider.relief_at(origin + Vector2i(x, y))
-		_relief_blocks[block] = buf
-	return buf[posmod(cell.y, bs) * bs + posmod(cell.x, bs)]
+		var fresh := PackedByteArray()
+		if height_provider.has_relief_in(Rect2i(origin, Vector2i(bs, bs))):
+			fresh.resize(bs * bs)
+			for y in bs:
+				for x in bs:
+					fresh[y * bs + x] = height_provider.relief_at(origin + Vector2i(x, y))
+		_relief_blocks[block] = fresh
+		buf = fresh
+	var arr: PackedByteArray = buf
+	if arr.is_empty():
+		return 0
+	return arr[posmod(cell.y, bs) * bs + posmod(cell.x, bs)]
 
 
 ## Height level 0-3 of a cell.
@@ -415,8 +418,6 @@ func corner_levels(cell: Vector2i) -> PackedFloat32Array:
 func relief_allows(a: Vector2i, b: Vector2i) -> bool:
 	if height_provider == null:
 		return true
-	if not _relief_bounds.has_point(a) and not _relief_bounds.has_point(b):
-		return true
 	var d := b - a
 	if maxi(absi(d.x), absi(d.y)) != 1:
 		return false
@@ -440,14 +441,38 @@ func cell_random(cell: Vector2i, salt: int) -> float:
 	return float(posmod(h, 1_000_003)) / 1_000_003.0
 
 
-## 1 within a ring of dry land around the home town, fading to 0 further out.
-func _town_dry_weight(cell: Vector2i) -> float:
-	var e := town.edge_distance(cell)  # inside the cleared land: positive
-	if e >= -DRY_RING_FULL:
+var _dry_core := 60.0
+var _dry_fade := 50.0
+
+
+## 1 on the dry core round the home city's centre (the origin), fading to 0 further out
+## (world_gen.json "city_dry"). The city's site is sampled with the same rule, so water
+## meets the city's edge seamlessly.
+func dry_weight(cell: Vector2i) -> float:
+	var r := Vector2(cell).length()
+	if r <= _dry_core:
 		return 1.0
-	if e <= -(DRY_RING_FULL + DRY_RING_FADE):
+	if r >= _dry_core + _dry_fade:
 		return 0.0
-	return smoothstep(-(DRY_RING_FULL + DRY_RING_FADE), -DRY_RING_FULL, e)
+	return 1.0 - smoothstep(_dry_core, _dry_core + _dry_fade, r)
+
+
+## The raw height noise at a cell (-1..1), before any lifting (settlement sites read it).
+func raw_height(cell: Vector2i) -> float:
+	return _height.get_noise_2d(float(cell.x), float(cell.y))
+
+
+## What the land is at a cell, as far as building on it goes: Tile.WATER, Tile.ROCK or
+## Tile.GRASS (anything else). The same water rule as natural_tile, without the trees.
+func natural_ground(cell: Vector2i) -> int:
+	if mountains.is_rock(cell):
+		return Tile.ROCK
+	var p := _params[biome_at(cell)]
+	var h := raw_height(cell)
+	var w := dry_weight(cell)
+	if w > 0.0:
+		h = lerpf(h, maxf(h, 0.05), w)
+	return Tile.WATER if h < p.water_level else Tile.GRASS
 
 
 

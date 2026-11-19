@@ -119,7 +119,7 @@ static func _plural(name: String, n: int) -> String:
 	return name if n == 1 else Ledger.plural(name)
 
 
-static func _town(hero: Hero) -> Town:
+static func _town(hero: Hero) -> SettlementTown:
 	return hero.world().generator.town
 
 

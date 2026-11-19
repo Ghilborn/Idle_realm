@@ -32,7 +32,10 @@ func _init() -> void:
 
 ## Remembers any gatherable spots among newly seen cells.
 func learn(world: WorldMap, cells: Array[Vector2i]) -> void:
+	var town := world.generator.town
 	for c in cells:
+		if town.contains(c):
+			continue  # nothing to gather in the city (see Gathering.kind_at)
 		var t := world.tile_cached(c)
 		if t == WorldGenerator.Tile.WALL and Dungeons.is_dungeon(c):
 			t = WorldGenerator.Tile.ROCK  # mineable mine/cave walls count as rock

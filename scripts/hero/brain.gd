@@ -925,8 +925,10 @@ func _work_spot(node: Vector2i) -> Vector2i:
 	return best
 
 
-func _town_spot(town: Town) -> Vector2i:
-	var b: Dictionary = town.buildings[hero.rng().randi_range(0, town.buildings.size() - 1)] if not town.buildings.is_empty() else {}
+func _town_spot(town: SettlementTown) -> Vector2i:
+	# A door near the market (a city has hundreds of buildings: wandering to the far ones is not a visit).
+	var near := town.buildings.filter(func(b: Dictionary) -> bool: return Vector2(b["door_front"] - town.spawn_cell).length() < 36.0)
+	var b: Dictionary = near[hero.rng().randi_range(0, near.size() - 1)] if not near.is_empty() else {}
 	return b.get("door_front", town.spawn_cell)
 
 

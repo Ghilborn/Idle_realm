@@ -3,6 +3,8 @@
 	"chunk_size": 16,
 	"load_radius_chunks": 3,
 	"town_grassland_radius": 40,
+	"_city_dry": "The home city's core is dry land: within 'core' tiles of the origin low ground is lifted above the water, fading back to the natural land over 'fade' tiles (so lakes and coasts may reach the outskirts and give the city docks). The city's site is sampled with the same rule.",
+	"city_dry": {"core": 60, "fade": 50},
 
 	"_quarries": "Open-pit quarries scattered at random in any biome: a dirt floor ringed with mineable rock. The world is split into square regions of 'region' tiles; each has 'chance' of holding one quarry.",
 	"quarries": { "region": 72, "chance": 0.0, "radius": [4, 7], "ring_rock": 0.7, "inner_rock": 0.1, "town_margin": 20 },

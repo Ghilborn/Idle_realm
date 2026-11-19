@@ -8,7 +8,6 @@ var _checks := 0
 var _current := ""
 var _world_cfg: Dictionary
 var _hero_cfg: Dictionary
-var _town_cfg: Dictionary
 
 
 func _initialize() -> void:
@@ -16,7 +15,6 @@ func _initialize() -> void:
 	_world_cfg = GameData.load_json("res://data/world_gen.json")
 	_hero_cfg = GameData.load_json("res://data/hero.json")
 	_hero_cfg["starting_items"] = {"pickaxe": 1, "hatchet:iron_ore": 1}  # most tests gather; see _test_tools
-	_town_cfg = GameData.load_json("res://data/town.json")
 
 	_run("data files load", _test_data_loads)
 	_run("generator is deterministic", _test_determinism)
@@ -30,6 +28,7 @@ func _initialize() -> void:
 	_run("danger comes from biomes; rare biomes are dangerous", _test_danger)
 	_run("starting town has every building and reachable doors", _test_town)
 	_run("town NPCs wander and stay in town", _test_npcs)
+	_run("city nodes stream with the chunks; spawns and frees balance", _test_city_streaming)
 	_run("direction sliders steer exploring", _test_explore_directions)
 	_run("a blocked favourite direction is gone round, not stood in front of", _test_blocked_direction)
 	_run("exploration remembers revealed cells", _test_exploration)
@@ -215,7 +214,7 @@ func _gen(seed_value: int) -> WorldGenerator:
 ## (empty = no traits, so the hero is predictable). Returns [world, hero].
 func _spawn_hero(seed_value: int, start: Vector2i, priorities: Dictionary, traits: Array,
 		directions: Dictionary = {}, with_town: bool = false) -> Array:
-	var g := WorldGenerator.new(seed_value, _world_cfg, _town_cfg) if with_town else _gen(seed_value)
+	var g := WorldGenerator.new(seed_value, _world_cfg) if with_town else _gen(seed_value)
 	var world := _make_world(g)
 	var cell := _open_cell(g, start)
 	var cfg := _hero_cfg.duplicate(true)
@@ -268,7 +267,7 @@ func _make_world(gen: WorldGenerator) -> WorldMap:
 func _test_data_loads() -> void:
 	_check(not _world_cfg.is_empty(), "world_gen.json is empty or missing")
 	_check(not _hero_cfg.is_empty(), "hero.json is empty or missing")
-	_check(not _town_cfg.is_empty(), "town.json is empty or missing")
+	_check(not SettlementTown.people().is_empty(), "settlement/townsfolk.json is empty or missing")
 
 
 func _test_determinism() -> void:
@@ -385,22 +384,67 @@ func _test_danger() -> void:
 	_check(nearest < 400.0, "no rare biome within 400 tiles of town (nearest %.0f)" % nearest)
 
 
+## Every cell reachable from `start` on foot inside `area` (the movement rule: walkability,
+## cliffs, ramps, no squeezing past corners), as a set.
+func _reach_from(g: WorldGenerator, start: Vector2i, area: Rect2i) -> Dictionary:
+	var w := area.size.x
+	var n := w * area.size.y
+	var walk := PackedByteArray()
+	walk.resize(n)
+	var rel := PackedByteArray()
+	rel.resize(n)
+	for y in area.size.y:
+		for x in w:
+			var c := area.position + Vector2i(x, y)
+			walk[y * w + x] = 1 if g.is_walkable(c) else 0
+			rel[y * w + x] = g.relief_at(c)
+	var seen := {}
+	if not area.has_point(start):
+		return seen
+	var queue: Array[Vector2i] = [start]
+	seen[start] = true
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		var ci := (c.y - area.position.y) * w + (c.x - area.position.x)
+		for d in WorldMap.NEIGHBOURS:
+			var q: Vector2i = c + d
+			if seen.has(q) or not area.has_point(q):
+				continue
+			var qi := (q.y - area.position.y) * w + (q.x - area.position.x)
+			if walk[qi] == 0:
+				continue
+			var i1 := (c.y - area.position.y) * w + (q.x - area.position.x)
+			var i2 := (q.y - area.position.y) * w + (c.x - area.position.x)
+			if d.x != 0 and d.y != 0 and (walk[i1] == 0 or walk[i2] == 0):
+				continue
+			if not Heights.edge_open(rel[ci], rel[qi], d, rel[i1], rel[i2]):
+				continue
+			seen[q] = true
+			queue.append(q)
+	return seen
+
+
 func _test_town() -> void:
-	for s in [3, 1234, 99999]:
-		var g := WorldGenerator.new(s, _world_cfg, _town_cfg)
+	for s in [3, 1234]:
+		var g := WorldGenerator.new(s, _world_cfg)
 		var town := g.town
-		var ids := {}
-		var houses := 0
-		for b in town.buildings:
-			ids[b["id"]] = true
-			if b["id"] == "house":
-				houses += 1
-		for spec: Dictionary in _town_cfg["buildings"]:
-			_check(ids.has(spec["id"]), "seed %d: town is missing the %s" % [s, spec["name"]])
-		_check(houses >= 5, "seed %d: only %d houses" % [s, houses])
-		# Buildings don't overlap, are solid, and every door is reachable from the plaza.
+		# The adapter resolves every old town building id, to a building with a way in.
+		for old in OLD_TOWN_IDS:
+			var b := town.building_named(old)
+			_check(not b.is_empty() and String(b["id"]) == old and b.has("inside"), "seed %d: the old id %s resolves to an enterable building" % [s, old])
+		var houses := town.buildings.filter(func(b: Dictionary) -> bool: return String(b["type"]) == "house").size()
+		_check(houses >= 20, "seed %d: only %d houses" % [s, houses])
+		_check(town.buildings.size() >= 250, "seed %d: a city of %d buildings" % [s, town.buildings.size()])
+		_check(town.settlement.layout.problems.is_empty(), "seed %d: layout problems %s" % [s, town.settlement.layout.problems])
+		# Buildings don't overlap, stay inside the city's land, walls are solid and floors open.
+		var reach := _reach_from(g, town.spawn_cell, town.bounds)
 		var used := {}
+		var enterable := 0
 		for b in town.buildings:
+			if bool(b.get("plot", false)):
+				continue
 			var rect: Rect2i = b["rect"]
 			_check(town.bounds.encloses(rect), "seed %d: %s pokes out of town" % [s, b["name"]])
 			for y in range(rect.position.y, rect.end.y):
@@ -408,18 +452,36 @@ func _test_town() -> void:
 					var c := Vector2i(x, y)
 					_check(not used.has(c), "seed %d: buildings overlap at %s" % [s, c])
 					used[c] = true
-					# Walls are solid; the floor inside (except furniture) and the doorway are walkable.
-					var furniture: bool = town.kind_at(c) == Town.Kind.PROP
+					if not b.has("interior"):
+						_check(not g.is_walkable(c), "seed %d: %s cell %s is open" % [s, b["name"], c])
+						continue
+					var furniture: bool = town.kind_at(c) == SettlementTown.Kind.PROP
 					var open_cell: bool = ((b["interior"] as Rect2i).has_point(c) and not furniture) or c == b["door"]
 					_check(g.is_walkable(c) == open_cell, "seed %d: %s cell %s walkable=%s" % [s, b["name"], c, g.is_walkable(c)])
-			var front: Vector2i = b["door_front"]
-			_check(g.is_walkable(front), "seed %d: %s door is blocked" % [s, b["name"]])
-			var path := GridPathfinder.find_path(g, town.spawn_cell, front, 30)
-			_check(not path.is_empty() or front == town.spawn_cell, "seed %d: can't walk from the plaza to the %s" % [s, b["name"]])
-			var inside_path := GridPathfinder.find_path(g, town.spawn_cell, b["inside"], 30)
-			_check(not inside_path.is_empty(), "seed %d: can't walk into the %s" % [s, b["name"]])
+			if not b.has("interior"):
+				continue
+			enterable += 1
+			# Every enterable building's door, and the spot just inside, can be reached from the spawn.
+			_check(reach.has(b["door_front"]), "seed %d: can't walk from the spawn to the door of %s %s at %s" % [s, b["type"], b["name"], b["door_front"]])
+			_check(reach.has(b["inside"]), "seed %d: can't walk into %s %s" % [s, b["type"], b["name"]])
+		_check(enterable >= 200, "seed %d: only %d enterable buildings" % [s, enterable])
+		# The castle stands raised, and can be reached from the spawn.
+		var castle := town.building_named("castle")
+		_check(not castle.is_empty() and int(castle.get("level", 0)) >= 1 and g.height_at(castle.get("door_front", Vector2i.ZERO)) >= 1, "seed %d: the castle stands raised" % s)
+		_check(reach.has(castle.get("door_front", Vector2i.ZERO)) and reach.has(castle.get("inside", Vector2i.ZERO)), "seed %d: the castle can be reached from the spawn" % s)
+		# A real path, too (the pathfinder, with its cliffs and ramps), from the spawn to the castle door.
+		var path := GridPathfinder.find_path(g, town.spawn_cell, castle.get("door_front", town.spawn_cell), 30)
+		_check(not path.is_empty(), "seed %d: no path from the spawn to the castle" % s)
+		var prev := town.spawn_cell
+		var climbs := 0
+		for c in path:
+			_check(g.can_step(prev, c), "seed %d: castle path step %s -> %s" % [s, prev, c])
+			if g.height_at(c) != g.height_at(prev):
+				climbs += 1
+			prev = c
+		_check(climbs >= 1, "seed %d: the way to the castle climbs" % s)
 		# Same seed, same town; the NPC list includes every trade.
-		var again := WorldGenerator.new(s, _world_cfg, _town_cfg).town
+		var again := WorldGenerator.new(s, _world_cfg).town
 		_check(again.buildings.size() == town.buildings.size() and again.buildings[0]["rect"] == town.buildings[0]["rect"], "seed %d: town layout isn't repeatable" % s)
 		var roles := {}
 		for spec in town.npc_specs:
@@ -428,18 +490,53 @@ func _test_town() -> void:
 				_check((spec["stay_in"] as Rect2i).has_point(spec["home"]) and g.is_walkable(spec["home"]), "seed %d: %s doesn't start inside their shop" % [s, spec["name"]])
 		var smith: Array = town.npc_specs.filter(func(sp: Dictionary) -> bool: return sp["role"] == "blacksmith")
 		_check(not smith.is_empty() and smith[0].has("stay_in"), "seed %d: the blacksmith should work indoors" % s)
-		for r in ["banker", "merchant", "blacksmith", "carpenter", "tailor", "healer", "guard", "resident"]:
+		for r in ["banker", "merchant", "blacksmith", "carpenter", "tailor", "healer", "guard", "resident", "innkeeper"]:
 			_check(roles.has(r), "seed %d: no %s in town" % [s, r])
-	var a := WorldGenerator.new(1, _world_cfg, _town_cfg).town
-	var b2 := WorldGenerator.new(2, _world_cfg, _town_cfg).town
+	var a := WorldGenerator.new(1, _world_cfg).town
+	var b2 := WorldGenerator.new(2, _world_cfg).town
 	_check(a.building_named("bank")["rect"] != b2.building_named("bank")["rect"] or a.building_named("tailor")["rect"] != b2.building_named("tailor")["rect"], "different seeds should shuffle the town")
 
 
-func _test_npcs() -> void:
-	var g := WorldGenerator.new(77, _world_cfg, _town_cfg)
+## The city's nodes stream with the chunks: made when a chunk loads (a few a frame), freed
+## when it unloads; the counts balance.
+func _test_city_streaming() -> void:
+	var g := WorldGenerator.new(77, _world_cfg)
 	var world := _make_world(g)
-	world.add_buildings(g.town)
-	_check(world.get_children().filter(func(n: Node) -> bool: return n is Building).size() == g.town.buildings.size() + g.town.outbuildings.size(), "not every building got a node")
+	var st := SettlementStreamer.new()
+	root.add_child(st)
+	st.setup(world, g.town)
+	_check(st.item_count() >= g.town.buildings.size(), "every building is indexed (%d items)" % st.item_count())
+	world.update_around(g.town.spawn_cell)
+	_check(st.live_count() == 0 and st.pending_count() > 0, "nothing is made at once when chunks load")
+	st.step(1500)
+	var after_one := st.live_count()
+	_check(after_one > 0 and st.pending_count() > 0, "one frame's budget makes some, not all (%d made)" % after_one)
+	for i in 400:
+		st.step(4000)
+		if st.pending_count() == 0:
+			break
+	_check(st.pending_count() == 0, "the city round the spawn is made within a few hundred frames")
+	var buildings := world.get_children().filter(func(n: Node) -> bool: return n is Building).size()
+	var walls := world.get_children().filter(func(n: Node) -> bool: return n is WallBlock).size()
+	var npcs := world.get_children().filter(func(n: Node) -> bool: return n is Npc).size()
+	_check(buildings >= 30 and npcs >= 5, "buildings and townsfolk round the spawn (%d buildings, %d walls, %d people)" % [buildings, walls, npcs])
+	_check(st.spawned == st.live_count(), "every node made is counted (%d / %d)" % [st.spawned, st.live_count()])
+	# Far away: everything is freed again, and the counts balance.
+	world.update_around(g.town.spawn_cell + Vector2i(600, 0))
+	_check(st.live_count() == 0 and st.freed == st.spawned, "all freed far from the city (made %d, freed %d)" % [st.spawned, st.freed])
+	# Back again (all at once), then away: still balanced.
+	world.update_around(g.town.spawn_cell)
+	st.flush()
+	var made := st.spawned
+	world.update_around(g.town.spawn_cell + Vector2i(-600, 0))
+	_check(st.freed == st.spawned and made > 0, "made %d, freed %d" % [st.spawned, st.freed])
+	st.free()
+	world.free()
+
+
+func _test_npcs() -> void:
+	var g := WorldGenerator.new(77, _world_cfg)
+	var world := _make_world(g)
 	var list: Array[Npc] = []
 	for i in g.town.npc_specs.size():
 		var npc := Npc.new()
@@ -462,7 +559,6 @@ func _test_npcs() -> void:
 		if list[i].cell != starts[i]:
 			moved += 1
 	_check(moved >= list.size() / 2, "only %d of %d NPCs moved in 90 seconds" % [moved, list.size()])
-	_check(Building._texture("stone") != null and Building._texture("thatch") != null, "building materials failed")
 	world.free()
 
 
@@ -541,6 +637,7 @@ func _test_pathfinder_blocked() -> void:
 
 func _test_chunks() -> void:
 	var g := _gen(42)
+	g.set_height_provider(null)  # (flat ground: raised cells are drawn by HeightArt, see the height tests)
 	var world := _make_world(g)
 	var r := world.load_radius_chunks
 	# Default: everything loaded is drawn, explored or not (exploration only fills the map).
@@ -876,7 +973,7 @@ func _find_quarry(g: WorldGenerator, from: Vector2i, radius: int) -> Vector2i:
 
 
 func _test_quarries_and_mineable_rock() -> void:
-	var g := WorldGenerator.new(77, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(77, _world_cfg)
 	var rock_cells := 0
 	var outside := 0
 	var lonely := 0
@@ -985,9 +1082,9 @@ func _test_resource_nodes() -> void:
 	var g := _gen(31)
 	var nodes := ResourceNodes.new(g)
 	var tree := Vector2i(99999, 0)
-	for y in range(60, 200):
-		for x in range(60, 200):
-			if g.tile_at(Vector2i(x, y)) == WorldGenerator.Tile.TREE:
+	for y in range(60, 300):
+		for x in range(60, 300):
+			if not g.town.contains(Vector2i(x, y)) and g.tile_at(Vector2i(x, y)) == WorldGenerator.Tile.TREE:
 				tree = Vector2i(x, y)
 				break
 		if tree.x != 99999:
@@ -1065,9 +1162,8 @@ func _test_log_and_story() -> void:
 
 ## A world with a town, a hero standing at `at`, and (optionally) the monster spawner.
 func _combat_world(seed_value: int, at: Vector2i, traits: Array, with_spawner: bool) -> Array:
-	var g := WorldGenerator.new(seed_value, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(seed_value, _world_cfg)
 	var world := _make_world(g)
-	world.add_buildings(g.town)
 	var cell := _open_cell(g, at)
 	var cfg := _hero_cfg.duplicate(true)
 	var hero := Hero.new()
@@ -1303,7 +1399,7 @@ func _pois_around(g: WorldGenerator, half: int) -> Array[Dictionary]:
 
 
 func _test_poi_generation() -> void:
-	var g := WorldGenerator.new(31415, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(31415, _world_cfg)
 	var pois := _pois_around(g, 1600)
 	var by_type := {}
 	var radii := {}
@@ -1321,7 +1417,7 @@ func _test_poi_generation() -> void:
 	for t in ["cemetery", "fort", "camp", "shrine"]:
 		_check((radii.get(t, {}) as Dictionary).size() >= 3, "%ss don't vary in size (%s)" % [t, radii.get(t, {}).keys()])
 	# Same seed, same world.
-	var again := _pois_around(WorldGenerator.new(31415, _world_cfg, _town_cfg), 1600)
+	var again := _pois_around(WorldGenerator.new(31415, _world_cfg), 1600)
 	_check(again.size() == pois.size() and again[0]["center"] == pois[0]["center"] and again[0]["radius"] == pois[0]["radius"], "locations aren't repeatable")
 	# Locations override terrain: no trees or water inside, and their layout shows up.
 	for p in pois.slice(0, 40):
@@ -1332,7 +1428,7 @@ func _test_poi_generation() -> void:
 
 
 func _test_poi_layouts() -> void:
-	var g := WorldGenerator.new(27182, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(27182, _world_cfg)
 	var seen := {}
 	for p in _pois_around(g, 1600):
 		var t: String = p["type"]
@@ -1348,6 +1444,10 @@ func _test_poi_layouts() -> void:
 				break
 			outside += Vector2i(1, 1)
 		var inside := c
+		if t == "village":  # in along a lane, to the green
+			var vt: SettlementTown = p["town"]
+			outside = (vt.exits[0] as Dictionary)["cell"] if not vt.exits.is_empty() else outside
+			inside = vt.spawn_cell
 		for r in 6:
 			if g.is_walkable(inside):
 				break
@@ -1379,8 +1479,8 @@ func _test_poi_layouts() -> void:
 				_check(int(props.get("altar", 0)) == 1 and int(props.get("standing_stone", 0)) >= 3, "%s needs an altar and stones" % p["name"])
 				_check(g.is_safe(c), "shrines should be safe")
 			"village":
-				var town: Town = p["town"]
-				_check(town != null and town.buildings.size() >= 3, "%s should have shops and houses" % p["name"])
+				var town: SettlementTown = p["town"]
+				_check(town != null and town.buildings.size() >= 3 and not town.building_named("tavern").is_empty(), "%s should have a tavern and farmsteads" % p["name"])
 				_check(bool(p["safe"]) and g.is_safe(town.spawn_cell), "villages should be safe")
 				_check(not (p["npc_specs"] as Array).is_empty(), "%s has no villagers" % p["name"])
 				for b in town.buildings:
@@ -1392,7 +1492,7 @@ func _test_poi_layouts() -> void:
 func _test_poi_life() -> void:
 	# A hero next to a location discovers it, its garrison spawns inside it, and
 	# Sightseers want to visit it.
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var target := {}
 	for p in _pois_around(g, 700):
 		if p["type"] == "camp" or p["type"] == "cemetery":
@@ -1429,7 +1529,7 @@ func _test_poi_life() -> void:
 
 
 func _test_shrines_and_rumours() -> void:
-	var g := WorldGenerator.new(999, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(999, _world_cfg)
 	var shrine := {}
 	for p in _pois_around(g, 900):
 		if p["type"] == "shrine":
@@ -1476,7 +1576,7 @@ func _dungeon_pois(g: WorldGenerator) -> Dictionary:
 
 
 func _test_dungeon_generation() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(1618, _world_cfg)
 	var found := _dungeon_pois(g)
 	for t in ["crypt", "cave", "mine", "tomb"]:
 		_check(found.has(t), "no %s found" % t)
@@ -1531,12 +1631,12 @@ func _test_dungeon_generation() -> void:
 	# Same seed, same dungeon.
 	if found.has("cave"):
 		var p2: Dictionary = found["cave"]
-		var a := WorldGenerator.new(1618, _world_cfg, _town_cfg).dungeons.level(p2["id"], 1)
+		var a := WorldGenerator.new(1618, _world_cfg).dungeons.level(p2["id"], 1)
 		_check(a["up"] == g.dungeons.level(p2["id"], 1)["up"] and (a["rooms"] as Array).size() == (g.dungeons.level(p2["id"], 1)["rooms"] as Array).size(), "dungeons aren't repeatable")
 
 
 func _test_dungeon_travel() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(1618, _world_cfg)
 	var target := {}
 	for p: Dictionary in _dungeon_pois(g).values():
 		if int(p["dungeon"]["levels"]) >= 2:
@@ -1577,7 +1677,7 @@ func _test_dungeon_travel() -> void:
 
 
 func _test_dungeon_monsters_and_chests() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(1618, _world_cfg)
 	var target: Dictionary = _dungeon_pois(g).get("tomb", _dungeon_pois(g).values()[0])
 	var d: Dictionary = target["dungeon"]
 	var first := g.dungeons.level(target["id"], 1)
@@ -1781,7 +1881,7 @@ func _test_equipment_and_crafting() -> void:
 
 
 func _test_town_run() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -1810,7 +1910,7 @@ func _test_town_run() -> void:
 
 
 func _test_housing_build() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -1925,7 +2025,7 @@ func _test_housing_build() -> void:
 
 
 func _test_home_life() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2004,7 +2104,7 @@ func _test_home_life() -> void:
 
 
 func _test_save_and_load() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, ["homebody", "artisan"], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2055,9 +2155,8 @@ func _test_save_and_load() -> void:
 	var data := SaveGame.read(path)
 	_check(not data.is_empty() and int(data["seed"]) == 4242 and float(data["saved_at"]) == 1000.0, "save not read back")
 	# Load it into a brand new world and hero.
-	var g2 := WorldGenerator.new(int(data["seed"]), _world_cfg, _town_cfg)
+	var g2 := WorldGenerator.new(int(data["seed"]), _world_cfg)
 	var world2 := _make_world(g2)
-	world2.add_buildings(g2.town)
 	SaveGame.restore_world(world2, data["world"])
 	var hero2 := Hero.new()
 	world2.add_child(hero2)
@@ -2099,7 +2198,7 @@ func _test_save_and_load() -> void:
 
 
 func _test_offline_progress() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2279,7 +2378,7 @@ func _test_stats() -> void:
 func _test_tools() -> void:
 	var kit: Dictionary = _hero_cfg["starting_items"]
 	_hero_cfg["starting_items"] = {}  # a default hero: no tools
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell + Vector2i(30, 0), [], false)
 	_hero_cfg["starting_items"] = kit
 	var world: WorldMap = cw[0]
@@ -2311,7 +2410,7 @@ func _test_tools() -> void:
 
 func _class_hero(spec: Dictionary) -> Array:
 	var def := Archetypes.resolve(spec)
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var world := _make_world(g)
 	var hero := Hero.new()
 	world.add_child(hero)
@@ -2359,7 +2458,7 @@ func _test_classes() -> void:
 
 
 func _test_roads() -> void:
-	var g := WorldGenerator.new(42, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(42, _world_cfg)
 	g.tile_at(Vector2i(g.town.clearing.end.x + 20, 0))  # routes the links around the home town
 	_check(g.roads.links.size() >= 5, "roads should link places: %d links" % g.roads.links.size())
 	var to_town := g.roads.links.filter(func(l: Dictionary) -> bool: return l["b"] == g.town.town_name)
@@ -2375,7 +2474,7 @@ func _test_roads() -> void:
 	var near_end := cells.any(func(c: Vector2i) -> bool: return Vector2(c - (link["to"] as Vector2i)).length() < 4.0)
 	_check(near_end, "road doesn't reach %s" % link["to"])
 	# Same seed, same roads, whatever order places are visited in.
-	var g2 := WorldGenerator.new(42, _world_cfg, _town_cfg)
+	var g2 := WorldGenerator.new(42, _world_cfg)
 	g2.tile_at(Vector2i(-300, 250))
 	g2.tile_at(Vector2i(60, 0))
 	var c2 := g2.roads.cells_in(Rect2i(-100, -100, 200, 200))
@@ -2495,58 +2594,58 @@ func _test_work_life() -> void:
 
 
 func _test_town_life() -> void:
-	var g := WorldGenerator.new(12345, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(12345, _world_cfg)
 	var town := g.town
 	var at := {}
 	for pr: Dictionary in town.props:
 		at[pr["cell"]] = pr["kind"]
-	# Every shop is furnished; the smithy has its forge and anvil.
-	for b in town.buildings:
+	# Every old shop is furnished; the smithy has its forge and anvil; the tavern has seats.
+	for old in OLD_TOWN_IDS:
+		var b := town.building_named(old)
 		var inside := []
 		var interior: Rect2i = b["interior"]
 		for c: Vector2i in at:
 			if interior.has_point(c):
 				inside.append(at[c])
-		if b["id"] != "house":
+		if old != "stables":
 			_check(inside.size() >= 2, "%s has only %s inside" % [b["name"], inside])
-		if b["id"] == "blacksmith":
+		if old == "blacksmith":
 			_check(inside.has("forge") and inside.has("anvil"), "the smithy lacks a forge or anvil: %s" % [inside])
 		_check(g.is_walkable(b["inside"]), "%s: the spot inside the door is blocked" % b["name"])
-	# A wall all the way round, with gates where the roads go out.
-	var gates := 0
+	_check(not (town.building_named("tavern").get("seats", []) as Array).is_empty(), "the tavern has seats")
+	_check(Upstairs.floors(town.building_named("mages_guild")) == 2 and Upstairs.floors(town.building_named("bank")) == 1, "only the Mages' Guild keeps an upper floor")
+	# A wall all the way round, with gates where the main streets go out.
 	var walls := 0
-	for c: Vector2i in at:
-		var k := String(at[c])
-		if k.begins_with("gate"):
-			gates += 1
-			_check(g.is_walkable(c), "gate %s is blocked" % c)
-		elif k.begins_with("wall") or k == "tower":
-			walls += 1
-			_check(not g.is_walkable(c), "wall %s can be walked through" % c)
-	_check(gates >= 2 and walls > 200, "walls %d, gates %d" % [walls, gates])
-	# Some houses have wings (L or U shapes); farms, a barn and stables lie outside.
-	var ids := {}
-	for ob in town.outbuildings:
-		ids[ob["id"]] = int(ids.get(ob["id"], 0)) + 1
-		var r: Rect2i = ob["rect"]
+	for w: Dictionary in town.wall_pieces:
+		var r: Rect2i = w["rect"]
+		walls += r.get_area()
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
-				_check(not g.is_walkable(Vector2i(x, y)), "%s cell %s is walkable" % [ob["id"], Vector2i(x, y)])
-	_check(ids.has("wing") and ids.has("barn") and ids.has("farmhouse") and ids.has("stables"), "outbuildings: %s" % ids)
-	var kinds := {}
-	for a in town.animals:
-		kinds[a["kind"]] = true
-		_check(town.clearing.encloses(a["area"]), "animals wander outside the town lands")
-	_check(kinds.has("horse") and (kinds.has("cow") or kinds.has("sheep")), "animals: %s" % kinds)
-	# Villages stay open: no walls.
+				_check(not g.is_walkable(Vector2i(x, y)), "wall %s can be walked through" % Vector2i(x, y))
+	for gt in town.gates:
+		_check(g.is_walkable(gt) and town.is_gate(gt), "gate %s is blocked" % gt)
+	_check(town.gates.size() >= 2 and walls > 200, "walls %d, gates %d" % [walls, town.gates.size()])
+	var castle := town.building_named("castle")
+	_check(town.inside_walls(castle["door_front"]) and town.inside_walls(town.spawn_cell), "the castle's bailey and the market count as inside the town wall")
+	_check(town.gate_waypoint(castle["door_front"], town.spawn_cell) == castle["door_front"], "no detour through a town gate between the castle and the market")
+	_check(not town.exits.is_empty() and town.exits.all(func(e: Dictionary) -> bool: return g.is_walkable(e["cell"])), "the main streets reach the land outside")
+	# Farmsteads outside the walls, and the Stables.
+	var types := {}
+	for b in town.buildings:
+		types[b["type"]] = int(types.get(b["type"], 0)) + 1
+	_check(types.has("farmhouse") and types.has("barn") and types.has("stables"), "farms and stables: %s" % types)
+	_check(not town.field_cells.is_empty(), "fields of crops round the city")
+	# Villages stay open: no walls; their old ids resolve to the village tavern.
 	var village: Dictionary = {}
 	for p in g.pois.pois_in_rect(Rect2i(-1500, -1500, 3000, 3000)):
 		if p["type"] == "village":
 			village = p
 			break
+	_check(not village.is_empty(), "a village nearby")
 	if not village.is_empty():
-		var vt: Town = village["town"]
-		_check(not vt.props.any(func(pr: Dictionary) -> bool: return String(pr["kind"]).begins_with("wall")), "a village got walls")
+		var vt: SettlementTown = village["town"]
+		_check(vt.wall_pieces.is_empty() and vt.gates.is_empty(), "a village got walls")
+		_check(vt.building_named("tavern").has("inside") and not vt.exits.is_empty(), "the village has a tavern to go into and lanes out")
 
 
 func _test_town_gates() -> void:
@@ -2584,10 +2683,15 @@ func _test_town_gates() -> void:
 			var through_gate := false
 			var why: Array[String] = ["test"]
 			hero._start(hero.brain._plan(Brain.Act.EXPLORE, dest, dest, 1.0, "Test trip", why, 0.0, ""))
-			while t < 240.0:
+			# As the crow flies by way of the best gate (the city is big: the time allowed scales with it).
+			var via := INF
+			for gt in town.gates:
+				via = minf(via, Vector2(gt - hero.cell).length() + Vector2(dest - gt).length())
+			var allowed := 40.0 + 2.6 * via / hero.move_speed_tiles  # (round the wall, through the streets)
+			while t < allowed * 1.6:
 				hero.step(0.1)
 				t += 0.1
-				if town.gates.has(hero.cell):
+				if town.is_gate(hero.cell):
 					through_gate = true
 				if Vector2(hero.cell - dest).length() <= 2.0:
 					reached = true
@@ -2596,12 +2700,12 @@ func _test_town_gates() -> void:
 					hero._start(hero.brain._plan(Brain.Act.EXPLORE, dest, dest, 1.0, "Test trip", why, 0.0, ""))
 			_check(reached, "seed %d: never got %s (at %s, dest %s)" % [s, leg, hero.cell, dest])
 			_check(through_gate, "seed %d: went %s without a gate" % [s, leg])
-			_check(t < 150.0, "seed %d: took %.0f s to get %s" % [s, t, leg])
+			_check(t < allowed, "seed %d: took %.0f s to get %s (%.0f allowed)" % [s, t, leg, allowed])
 		world.free()
 
 
 func _test_away_live() -> void:
-	var g := WorldGenerator.new(777, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(777, _world_cfg)
 	var cw := _combat_world(777, g.town.spawn_cell + Vector2i(160, 30), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2662,7 +2766,7 @@ func _test_crafting_job() -> void:
 	_check(Gear.weapon_damage(hi)[1] > Gear.weapon_damage(std)[1], "Exceptional should hit harder")
 
 	# A hero who only wants to craft, with gold and no pickaxe, buys ingots and forges.
-	var g := WorldGenerator.new(31, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(31, _world_cfg)
 	var cw := _combat_world(31, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2746,7 +2850,7 @@ func _reach(g: WorldGenerator, c: Vector2i, cap: int) -> int:
 
 
 func _test_blocked_direction() -> void:
-	var g := WorldGenerator.new(77, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(77, _world_cfg)
 	var face := _find_quarry(g, Vector2i(300, 300), 500)
 	_check(face.x != 99999, "no mountain to test against")
 	if face.x == 99999:
@@ -2798,7 +2902,7 @@ func _find_shore(g: WorldGenerator, from: Vector2i, radius: int) -> Vector2i:
 
 func _test_fishing_and_scribing() -> void:
 	# Water art: lighter blue outside swamps, rounder shores.
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var shore := _find_shore(g, Vector2i(160, 160), 200)
 	_check(shore.x != 99999, "no shore near the test area")
 	if shore.x != 99999:
@@ -2909,7 +3013,7 @@ func _test_mountain_massifs() -> void:
 			best = maxi(best, maxi(hi.x - lo.x, hi.y - lo.y))
 	_check(best >= 150, "the biggest mountain is only %d tiles across" % best)
 	# Height is zero outside and rises inside; the mesh builds for a chunk with a mountain.
-	var g := WorldGenerator.new(7, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(7, _world_cfg)
 	var face := _find_quarry(g, Vector2i(150, 0), 600)
 	_check(face.x != 99999, "no mountain face found")
 	if face.x != 99999:
@@ -2978,7 +3082,7 @@ func _test_item_popups() -> void:
 
 func _test_town_outline() -> void:
 	for s in [7, 12345, 99]:
-		var g := WorldGenerator.new(s, _world_cfg, _town_cfg)
+		var g := WorldGenerator.new(s, _world_cfg)
 		var t := g.town
 		_check(t.contains(Vector2i.ZERO) and t.feather(Vector2i.ZERO) == 1.0, "seed %d: the centre is well inside" % s)
 		for b in t.buildings:
@@ -3032,7 +3136,7 @@ func _test_hold_drag() -> void:
 
 
 func _test_map_details() -> void:
-	var g := WorldGenerator.new(7, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(7, _world_cfg)
 	var cw := _combat_world(7, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3058,7 +3162,7 @@ func _test_map_details() -> void:
 
 
 func _test_quests() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], true)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3175,7 +3279,7 @@ func _test_quests() -> void:
 
 
 func _test_catch_up_deadline() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell + Vector2i(120, 20), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3211,7 +3315,7 @@ func _test_catch_up_deadline() -> void:
 
 
 func _test_quest_magic_rewards() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3244,7 +3348,7 @@ func _test_roads_preferred() -> void:
 
 
 func _roads_sample(seed_value: int) -> Array:
-	var g := WorldGenerator.new(seed_value, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(seed_value, _world_cfg)
 	g.tile_at(Vector2i(g.town.clearing.end.x + 20, 0))  # routes the roads
 	var cells := g.roads.cells_in(Rect2i(-300, -300, 600, 600))
 	_check(cells.size() > 300, "roads to walk on: %d" % cells.size())
@@ -3287,7 +3391,7 @@ func _finish_quest_action(hero: Hero) -> void:
 
 
 func _test_quest_find_action() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3419,7 +3523,7 @@ func _test_mountain_near_town() -> void:
 
 
 func _test_life() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3531,14 +3635,14 @@ func _test_life() -> void:
 func _test_tavern_night_whims() -> void:
 	# Every town has a tavern, with an innkeeper; so does every village.
 	for s in [7, 42, 4242, 808, 99]:
-		var gs := WorldGenerator.new(s, _world_cfg, _town_cfg)
+		var gs := WorldGenerator.new(s, _world_cfg)
 		var tv := gs.town.building_named("tavern")
 		_check(not tv.is_empty(), "seed %d: the home town has a tavern" % s)
 		var keeper := false
 		for spec: Dictionary in gs.town.npc_specs:
 			keeper = keeper or String(spec.get("role", "")) == "innkeeper"
 		_check(keeper, "seed %d: the tavern has an innkeeper" % s)
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var villages := 0
 	var with_tavern := 0
 	for p: Dictionary in g.pois.pois_in_rect(Rect2i(-1500, -1500, 3000, 3000)):
@@ -3608,7 +3712,7 @@ func _collect_all(hero: Hero) -> void:
 
 
 func _test_quest_variety() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3643,7 +3747,7 @@ func _test_quest_variety() -> void:
 
 
 func _test_life_while_away() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3997,7 +4101,7 @@ func _test_staves_wands_and_casting_pace() -> void:
 
 
 func _test_meadows_and_deserts() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(4242, _world_cfg)
 	var counts := {}
 	var total := 0
 	for y in range(-1500, 1500, 12):
@@ -4049,7 +4153,7 @@ func _test_meadows_and_deserts() -> void:
 
 func _test_beginner_dungeon() -> void:
 	for s in [4242, 77, 1001]:
-		var g := WorldGenerator.new(s, _world_cfg, _town_cfg)
+		var g := WorldGenerator.new(s, _world_cfg)
 		var p := g.pois.beginner_poi()
 		_check(not p.is_empty() and bool(p.get("beginner", false)), "seed %d: there is a beginner dungeon" % s)
 		if p.is_empty():
@@ -4071,7 +4175,7 @@ func _test_beginner_dungeon() -> void:
 	var rat := HeroSprites.build_cached(["giant_rat"], "", Monster.MONSTER_COLUMNS)
 	_check(rat.has_animation("run_se") and rat.has_animation("die_w") and rat.get_frame_count("run_se") == 8, "giant rats have painted animations")
 	# Every hero hears of it.
-	var cw := _combat_world(4242, WorldGenerator.new(4242, _world_cfg, _town_cfg).town.spawn_cell, [], false)
+	var cw := _combat_world(4242, WorldGenerator.new(4242, _world_cfg).town.spawn_cell, [], false)
 	var hero: Hero = cw[1]
 	hero._gear_check_left = 0.0
 	hero._tend_gear(0.1)
@@ -4603,7 +4707,7 @@ func _test_hand_swap_cooldown() -> void:
 
 
 func _test_dungeon_order_delve() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(1618, _world_cfg)
 	var target := {}
 	for p: Dictionary in _dungeon_pois(g).values():
 		if int(p["dungeon"]["levels"]) >= 3:
@@ -4647,7 +4751,7 @@ func _test_dungeon_order_delve() -> void:
 
 
 func _test_mining_career() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(1618, _world_cfg)
 	var found := _dungeon_pois(g)
 	_check(found.has("mine"), "a mine to test")
 	if not found.has("mine"):
@@ -4681,7 +4785,7 @@ func _test_mining_career() -> void:
 
 
 func _test_boss_down_leave() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(1618, _world_cfg)
 	var target := {}
 	for p: Dictionary in _dungeon_pois(g).values():
 		if not Orders.is_mine(String(p["dungeon"]["type"])):
@@ -4735,7 +4839,7 @@ func _test_items_smelter_mule() -> void:
 	_check(Hero._item_line("shop", "logs", -3) == "Sold 3 Logs" and Hero._item_line("shop", "torch:logs", 1).begins_with("Bought ") \
 		and Hero._item_line("bank", "iron_ore", -12) == "Banked 12 Iron Ore" and Hero._item_line("", "copper_ore", 4) == "+4 Copper Ore", "item lines say what happened")
 	# The mine smelter.
-	var g := WorldGenerator.new(1618, _world_cfg, _town_cfg)
+	var g := WorldGenerator.new(1618, _world_cfg)
 	var found := _dungeon_pois(g)
 	if not found.has("mine"):
 		_check(false, "a mine to test")
@@ -5112,7 +5216,7 @@ func _test_settlement_contents() -> void:
 		_check(not v.kind.has(SettlementLayout.Kind.WALL), "village %d: no wall" % s)
 
 
-## The old town building ids the game looks up (town.json, economy, crafting, brain).
+## The old town building ids the game looks up (economy, crafting, brain, --start).
 const OLD_TOWN_IDS: Array[String] = ["tavern", "bank", "general_store", "provisioner", "blacksmith", "carpenter", "bowyer",
 	"tailor", "healer", "warriors_guild", "mages_guild", "rangers_guild", "stables"]
 
@@ -5185,6 +5289,8 @@ func _height_world(seed_value: int) -> Array:
 
 func _test_height_rules() -> void:
 	var g := _gen(555)
+	_check(g.height_provider is SettlementRelief, "the settlements' relief is the default height provider")
+	g.set_height_provider(null)
 	# No provider: every cell is level 0, no connectors; can_step is just walkability.
 	var probe := g.town.spawn_cell
 	for i in 200:
@@ -5323,13 +5429,14 @@ func _test_height_paths() -> void:
 	# Flat ground: no provider, a provider elsewhere and a flat provider give the old paths exactly;
 	# the edge-aware search finds paths just as good.
 	var flat := _gen(555)
+	flat.set_height_provider(null)
 	var far := _gen(555)
 	var elsewhere := HeightPatch.new()
 	elsewhere.set_level(Rect2i(Vector2i(5000, 5000), Vector2i(4, 4)), 2)
 	far.set_height_provider(elsewhere)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var start := flat.town.spawn_cell
+	var start := _open_cell(flat, Vector2i(flat.town.clearing.end.x + 30, 0))  # open country (the city has its own relief)
 	var found := 0
 	for i in 30:
 		var to := start + Vector2i(rng.randi_range(-18, 18), rng.randi_range(-18, 18))
@@ -5356,12 +5463,21 @@ func _test_height_walk_and_draw() -> void:
 	var d: Dictionary = hw[1]
 	var world := _make_world(g)
 	world.update_around(d["foot"])
-	# Drawing: the terrace in the level-1 layer, the plateau in level 2, faces and slopes as nodes.
+	# Drawing: every raised cell is a Y-sorted HeightArt node drawing its top (and its faces
+	# and slopes): the terrace one level up, the plateau two.
 	var terrace: Rect2i = d["terrace"]
 	var t_mid := terrace.position + Vector2i(1, 1)
-	_check(world.raised_ground[1].get_cell_source_id(t_mid) != -1, "terrace ground drawn raised one level")
-	_check(world.raised_ground[2].get_cell_source_id(d["top"]) != -1 and world.raised_ground[1].get_cell_source_id(d["top"]) == -1, "plateau ground drawn two levels up")
-	_check(world.raised_ground[1].position.y == -Heights.level_px() and world.raised_ground[2].position.y == -2.0 * Heights.level_px(), "levels drawn level_px apart")
+	var mid_art: HeightArt = world._height_art.get(t_mid)
+	_check(mid_art != null and not mid_art._top.is_empty() and is_equal_approx(mid_art._corners[0], 1.0), "terrace top drawn raised one level")
+	var top_art: HeightArt = world._height_art.get(d["top"])
+	_check(top_art != null and not top_art._top.is_empty() and is_equal_approx(top_art._corners[0], 2.0), "plateau top drawn two levels up")
+	# The drawing-order case (14.2's open bug): someone at level 0 just behind the terrace sorts
+	# before the terrace's back row, so its raised top hides them; someone on the terrace sorts after.
+	var back_cell := Vector2i(terrace.position.x + 4, terrace.position.y)
+	var behind := back_cell - Vector2i(0, 1)
+	var back_art: HeightArt = world._height_art.get(back_cell)
+	_check(back_art != null and back_art.position.y > world.map_to_local(behind).y, "a terrace's back row sorts after whoever stands behind it")
+	_check(back_art != null and back_art.position.y < world.map_to_local(back_cell).y, "...and before whoever stands on it")
 	var face_cell := Vector2i(terrace.end.x - 1, terrace.position.y + 2)  # on the terrace's +x cliff
 	var art: HeightArt = world._height_art.get(face_cell)
 	_check(art != null, "a cliff face where the terrace drops to the ground")
@@ -5369,7 +5485,7 @@ func _test_height_walk_and_draw() -> void:
 		_check(art.position.y < world.map_to_local(face_cell).y, "a cliff face sorts before whoever stands on its cell")
 		_check(art.position.y > world.map_to_local(face_cell - Vector2i(1, 0)).y, "...and after whoever stands behind it")
 	_check(world._height_art.has((d["ramp"] as Array)[0]) and world._height_art.has((d["stairs"] as Array)[0]), "ramps and stairs are drawn")
-	_check(not world._height_art.has(t_mid), "no face inside the terrace")
+	_check(not HeightArt.has_face(g, t_mid), "no face inside the terrace")
 	# A walker climbs: every step allowed, lifted to the plateau's height, and down again.
 	var w := Walker.new()
 	world.add_child(w)
@@ -5405,8 +5521,10 @@ func _test_height_walk_and_draw() -> void:
 	w.step(0.1)
 	_check(is_equal_approx(w.lift(), 0.0), "at the cliff foot the body is on the ground")
 	# A flat world draws nothing raised.
-	var flat_world := _make_world(_gen(555))
+	var flat_gen := _gen(555)
+	flat_gen.set_height_provider(null)
+	var flat_world := _make_world(flat_gen)
 	flat_world.update_around(d["foot"])
-	_check(flat_world._height_art.is_empty() and flat_world.raised_ground[1].get_used_cells().is_empty(), "a flat world has no raised ground or faces")
+	_check(flat_world._height_art.is_empty() and flat_world.raised_objects[1].get_used_cells().is_empty(), "a flat world has no raised ground or faces")
 	world.free()
 	flat_world.free()

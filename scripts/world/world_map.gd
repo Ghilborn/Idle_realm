@@ -12,14 +12,13 @@ extends Node2D
 ##  - anything else added here (the hero, later monsters) is Y-sorted together with
 ##    Objects, so the hero walks behind trees and in front of them correctly.
 ##
-## Height levels (roadmap 14.2, see Heights): a cell at level L >= 1 draws its ground, grass
-## and objects in the raised layers for L (RaisedGround/RaisedGrass/RaisedObjects L), which sit
-## L x level_px higher. Unlike flat ground those layers are Y-sorted with everything else (a
-## plateau must hide whoever stands behind it), and their y_sort_origin puts each tile back at
-## its level-0 row: tops at the cell centre minus Heights.sort_bias(), objects at the centre.
-## Cliff faces and ramp/stairs tops are HeightArt nodes, sorted like the tops. Walkers lift
-## their bodies (Walker.visual) but keep their own position on level 0, so the Y-sort keys of
-## walkers, objects and raised ground all live on one plane:
+## Height levels (roadmap 14.2, see Heights): a cell with any relief gets a HeightArt node
+## drawing its raised top (ground tile and grass carpet, level x level_px up), its cliff faces
+## and its ramp or stairs, Y-sorted at the cell's level-0 centre minus Heights.sort_bias()
+## (14.3: the tops used to be raised TileMapLayers, whose tiles failed to hide a walker
+## behind a terrace). Objects on raised cells go in the RaisedObjects L layers, sorted at the
+## cell centre. Walkers, props and buildings lift only their drawing and keep their own
+## position on level 0, so the Y-sort keys of everything live on one plane:
 ##   - someone on a raised cell, or in front of it (larger x + y), is drawn over it;
 ##   - someone behind it (smaller x + y) is drawn under it, so a plateau hides them.
 ## Known artefact: walking onto the cell in front at the same raised level, the shadow and
@@ -47,9 +46,7 @@ var blends: Array[TileMapLayer] = []
 var objects: TileMapLayer
 var objects_front: TileMapLayer  # the front halves of tall grass, drawn over whoever stands in it
 var grass: TileMapLayer  # the voxel grass carpet over grassy ground (under everything that stands)
-## Raised ground per height level 1-3 (index 0 unused): see the header.
-var raised_ground: Array[TileMapLayer] = []
-var raised_grass: Array[TileMapLayer] = []
+## Objects on raised ground per height level 1-3 (index 0 unused): see the header.
 var raised_objects: Array[TileMapLayer] = []
 var _height_art: Dictionary = {}  # cell -> HeightArt (cliff faces, ramps, stairs)
 var tile_set: TileSet
@@ -84,14 +81,9 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	objects_front = _layer("ObjectsFront", 0, true)
 	meadow = _layer("Meadow", 0, true)  # tall meadow grass: like objects, but never see-through
 	var px := Heights.level_px()
-	var bias := Heights.sort_bias()
-	raised_ground = [null]
-	raised_grass = [null]
 	raised_objects = [null]
 	for level in range(1, Heights.MAX_LEVEL + 1):
 		var lift := roundi(level * px)
-		raised_ground.append(_raised_layer("RaisedGround%d" % level, lift, lift - bias))
-		raised_grass.append(_raised_layer("RaisedGrass%d" % level, lift, lift - bias + 1))
 		raised_objects.append(_raised_layer("RaisedObjects%d" % level, lift, lift))
 	if see_through == null:
 		see_through = ShaderMaterial.new()
@@ -183,28 +175,6 @@ func on_hero_moved(cell: Vector2i, reveal_radius: int) -> void:
 	update_around(cell)
 	reveal(cell, reveal_radius)
 	ensure_waystones(cell)
-
-
-## Creates a Building node for every building in the town.
-func add_buildings(town: Town) -> void:
-	for b in town.buildings:
-		var node := Building.new()
-		node.setup(self, b)
-		add_child(node)
-	for b in town.outbuildings:  # house wings, barns, farmhouses, stables
-		var ob := Building.new()
-		ob.setup(self, b)
-		add_child(ob)
-	for pr: Dictionary in town.props:
-		var prop := PropArt.new()
-		prop.setup(self, pr["cell"], pr["kind"])
-		add_child(prop)
-	var i := 0
-	for a: Dictionary in town.animals:
-		var animal := Animal.new()
-		animal.setup(self, String(a["kind"]), a["area"], hash([town.town_name, i]))
-		add_child(animal)
-		i += 1
 
 
 ## Builds something into the world (the hero's house): every cell of `rect` becomes
@@ -665,18 +635,10 @@ func _draw_raised(cell: Vector2i) -> bool:
 	meadow.erase_cell(cell)
 	objects_front.erase_cell(cell)
 	grass.erase_cell(cell)
-	for l in range(1, raised_ground.size()):
+	for l in range(1, raised_objects.size()):
 		if l != level or connector:
-			raised_ground[l].erase_cell(cell)
-			raised_grass[l].erase_cell(cell)
 			raised_objects[l].erase_cell(cell)
 	if level >= 1 and not connector:
-		raised_ground[level].set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
-		var carpet := TerrainArt.grass_tile(generator, cell, tile)
-		if carpet != TerrainArt.NONE:
-			raised_grass[level].set_cell(cell, TerrainArt.GRASS_SOURCE, carpet)
-		else:
-			raised_grass[level].erase_cell(cell)
 		var obj := TerrainArt.object_tile(generator, cell, tile)
 		if TerrainArt.object_source(generator, cell, tile) == TerrainArt.EXTRA_SOURCE:
 			raised_objects[level].set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))
@@ -698,9 +660,7 @@ func _draw_raised(cell: Vector2i) -> bool:
 
 
 func _clear_raised(cell: Vector2i) -> void:
-	for l in range(1, raised_ground.size()):
-		raised_ground[l].erase_cell(cell)
-		raised_grass[l].erase_cell(cell)
+	for l in range(1, raised_objects.size()):
 		raised_objects[l].erase_cell(cell)
 	var art: HeightArt = _height_art.get(cell)
 	if art != null:

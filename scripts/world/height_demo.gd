@@ -4,17 +4,20 @@ extends RefCounted
 ## walkable land near the spawn and walks the hero round it.
 
 
-## Finds a clear spot near the town spawn, stamps the demo patch there and sets it as the
-## generator's height provider. Returns HeightPatch.demo()'s landmarks ({} if no spot).
+## Finds a clear spot just outside the home city (whose own relief stays), stamps the demo
+## patch there on top of the settlements' relief. Returns HeightPatch.demo()'s landmarks ({} if
+## no spot).
 static func stamp(gen: WorldGenerator) -> Dictionary:
 	var sz: Array = (Heights.data().get("demo", {}) as Dictionary).get("size", [16, 14])
 	var size := Vector2i(int(sz[0]), int(sz[1]))
-	var origin := find_site(gen, gen.town.spawn_cell, size)
+	var near := Vector2i(gen.town.clearing.end.x + size.x, gen.town.clearing.get_center().y)
+	var origin := find_site(gen, near, size)
 	if origin == NO_SITE:
-		push_warning("Heights demo: no clear land near the spawn")
+		push_warning("Heights demo: no clear land near the city")
 		return {}
 	var d := HeightPatch.demo(origin)
-	gen.set_height_provider(d["patch"])
+	gen.relief.extra = d["patch"]
+	gen.set_height_provider(gen.relief)
 	print("Idle Realm: heights demo patch at %s" % origin)
 	return d
 

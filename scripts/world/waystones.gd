@@ -33,10 +33,19 @@ func at_grid(gp: Vector2i) -> Dictionary:
 	rng.seed = hash([gen.world_seed, "waystone", gp.x, gp.y])
 	var c: Vector2i
 	if gp == Vector2i.ZERO:
-		# By the home town: just outside its clearing, toward the beginner dungeon side.
+		# By the home city: just beyond its land where a main street leaves it (the road out runs
+		# on from there, so the stones stand on dry, reachable ground), the southern way out first.
 		var town := gen.town
 		var out := town.clearing.get_center() + Vector2i(0, town.clearing.size.y / 2 + 6)
-		c = out
+		var best := INF
+		for e: Dictionary in town.exits:
+			var at: Vector2i = (e["cell"] as Vector2i) + (e["dir"] as Vector2i) * (RADIUS + 4) + Vector2i(e["dir"].y, e["dir"].x) * (RADIUS + 2)
+			var d := Vector2(at - out).length()
+			if d < best:
+				best = d
+				c = at
+		if best == INF:
+			c = out
 	else:
 		if rng.randf() >= CHANCE:
 			return {}

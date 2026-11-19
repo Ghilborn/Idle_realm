@@ -7,7 +7,7 @@ extends RefCounted
 ## Stairs join the floors: floor f's stairs up stand in one back corner of the room, the next
 ## floor's in the other, so each flight arrives beside the stairs it came up.
 ##
-## Buildings are found where they stand (the home town, villages, the hero's house), so nothing
+## Buildings are found where they stand (the home city, villages, the hero's house), so nothing
 ## needs registering except the hero's house (add_house).
 
 const BASE_X := -150_000
@@ -60,15 +60,15 @@ func building_at(w: Vector2i) -> Dictionary:
 			found = h
 	var gen := _g()
 	if found.is_empty() and gen != null:
-		var lists: Array = [gen.town.buildings]
-		var p := gen.pois.poi_at(w)
-		if not p.is_empty() and p.get("town") != null:
-			lists.append((p["town"] as Town).buildings)
-		for list: Array in lists:
-			for b: Dictionary in list:
-				if (b["rect"] as Rect2i).has_point(w) and b.has("interior"):
-					found = b
-					break
+		var t: SettlementTown = gen.town if gen.town.contains(w) else null
+		if t == null:
+			var p := gen.pois.poi_at(w)
+			if not p.is_empty() and p.get("town") != null:
+				t = p["town"]
+		if t != null:
+			var b := t.building_at(w)
+			if b.has("interior"):
+				found = b
 	if _cache.size() > 4000:
 		_cache.clear()
 	_cache[w] = found

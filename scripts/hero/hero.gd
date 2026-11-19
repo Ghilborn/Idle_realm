@@ -496,12 +496,22 @@ func _travel() -> void:
 	_set_activity("Rethinking…")
 
 
-## A walkable cell `length` tiles toward the destination, turned by `spread` radians.
+## A walkable cell `length` tiles toward the destination, turned by `spread` radians. With the
+## city wall about, never on the wrong side of it: on this side or the destination's (so a hero
+## just out of a gate doesn't hop straight back in towards a goal across the wall).
 func _hop_point(to: Vector2, length: float, spread: float) -> Vector2i:
 	var p := cell + Vector2i((to.normalized().rotated(spread) * length).round())
+	var town := _world.generator.town
+	var walled := town != null and not town.gates.is_empty() and not in_dungeon()
+	var here_in := walled and town.inside_walls(cell)
+	var there_in := walled and town.inside_walls(cell + Vector2i(to.round()))
 	for r in 4:
 		for d: Vector2i in [Vector2i.ZERO, Vector2i(r, 0), Vector2i(-r, 0), Vector2i(0, r), Vector2i(0, -r)]:
 			if _world.is_walkable(p + d) and not memory.is_blacklisted(p + d, clock):
+				if walled:
+					var hop_in := town.inside_walls(p + d)
+					if hop_in != here_in and hop_in != there_in:
+						continue
 				return p + d
 	return Vector2i(-99999, -99999)
 

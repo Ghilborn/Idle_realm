@@ -3,7 +3,7 @@ extends RefCounted
 ## One placed settlement: a SettlementLayout plus where it sits in the world (`origin` is the
 ## world cell of layout cell (0, 0)), with indexes for the questions the game asks of a town:
 ## what is at a cell, which building offers a service, which building stands in for an old
-## town building id (data/town.json). Building types, their rooms, roles, services and aliases
+## town building id ("bank", "tavern", ...). Building types, their rooms, roles, services and aliases
 ## are in data/settlement/building_types.json (open_at_night stays in data/settlements.json).
 ## No randomness of its own: the same layout gives the same Settlement.
 

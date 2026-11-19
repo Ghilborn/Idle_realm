@@ -2,6 +2,8 @@ extends SceneTree
 ## Top-down mock-up of a SettlementLayout as a PNG (one block of pixels per tile, legend below):
 ##   Godot --headless --path . --script res://tools/map_settlement.gd -- --seed=1 --tier=city
 ##       --site=plain|river|coast|hill|mountain --out=A:/IdleRealm/docs/mockups/towns/x.png --scale=4
+##   --site=world: the home city of world seed --seed as the game lays it out (its site sampled
+##   from the world, SiteSampler); with --tier=village, the nearest village to the origin.
 ## Tiers: city, village. Small maps are scaled up so the picture is at least 760 px wide.
 
 const K := SettlementLayout.Kind
@@ -69,8 +71,19 @@ func _init() -> void:
 	if out == "":
 		out = "user://settlement_%s_%s_%d.png" % [tier, site_kind, seed_value]
 	var data := GameData.load_json("res://data/settlements.json")
-	var site := SettlementSite.synthetic(site_kind, SettlementLayout.site_size_for(tier, data), seed_value)
-	lay = SettlementLayout.generate(seed_value, tier, site, data)
+	if site_kind == "world":
+		var g := WorldGenerator.new(seed_value, GameData.load_json("res://data/world_gen.json"))
+		var t := g.town
+		if tier == "village":
+			for r in range(200, 3000, 200):
+				var found := g.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)).filter(func(p: Dictionary) -> bool: return p["type"] == "village")
+				if not found.is_empty():
+					t = found[0]["town"]
+					break
+		lay = t.layout
+	else:
+		var site := SettlementSite.synthetic(site_kind, SettlementLayout.site_size_for(tier, data), seed_value)
+		lay = SettlementLayout.generate(seed_value, tier, site, data)
 	s = maxi(s, ceili(760.0 / lay.size.x))
 	_render(tier, site_kind, seed_value)
 	var err := img.save_png(out)

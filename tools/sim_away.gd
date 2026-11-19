@@ -11,11 +11,10 @@ func _init() -> void:
 		elif a.begins_with("--seed="):
 			seed_value = int(a.trim_prefix("--seed="))
 	var world_cfg := GameData.load_json("res://data/world_gen.json")
-	var gen := WorldGenerator.new(seed_value, world_cfg, GameData.load_json("res://data/town.json"))
+	var gen := WorldGenerator.new(seed_value, world_cfg)
 	var world := WorldMap.new()
 	world.setup(gen, world_cfg)
 	root.add_child(world)
-	world.add_buildings(gen.town)
 	world.reveal_rect(gen.town.clearing)
 	var hero := Hero.new()
 	world.add_child(hero)

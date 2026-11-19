@@ -9,11 +9,11 @@ extends RefCounted
 ##   camp     - dirt clearing, central campfire, a ring of tents, palisade if large
 ##   hut      - a small cottage with a fenced garden
 ##   shrine   - an altar ringed by standing stones
-##   village  - a small generated town (shops, houses, villagers) - a safe zone
+##   village  - a SettlementLayout village (a green, a tavern, farmsteads, fields) - a safe zone
 ##
 ## A location is a Dictionary: {id, type, label, name, center, radius, rect, cells
 ## (cell -> Tile), props ([{cell, kind}]), buildings ([...] as Town uses), monsters
-## ({kind: weight}), monster_count, boss, npc_specs, town (Town or null), safe}.
+## ({kind: weight}), monster_count, boss, npc_specs, town (SettlementTown or null), safe}.
 
 const DATA_PATH := "res://data/pois.json"
 const MARGIN := 3  # cleared ring around every location
@@ -128,6 +128,8 @@ func _generate(r: Vector2i) -> Dictionary:
 		"village": _layout_village(p, rng, spec)
 		"cave", "mine", "tomb": _layout_entrance(p, rng, type, anchored)
 		"cavern": _layout_entrance(p, rng, "cave", anchored)  # a desert cave
+	if bool(p.get("failed", false)):
+		return {}
 	# Dungeons below: a crypt under every cemetery, and the cave, mine or tomb itself.
 	var dtype := String(spec.get("dungeon", "crypt" if type == "cemetery" else ""))
 	if dtype != "":
@@ -298,8 +300,8 @@ func _layout_hut(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) ->
 		_prop(p, c + Vector2i(x, 3), "fence", true)
 	var roles: Array = spec.get("residents", ["hermit"])
 	var role: String = roles[rng.randi_range(0, roles.size() - 1)]
-	var names: Array = GameData.load_json("res://data/town.json").get("names", ["Hermit"])
-	var role_def: Dictionary = (GameData.load_json("res://data/town.json").get("npc_roles", {}) as Dictionary).get(role, {})
+	var names: Array = SettlementTown.people().get("names", ["Hermit"])
+	var role_def: Dictionary = (SettlementTown.people().get("npc_roles", {}) as Dictionary).get(role, {})
 	p["npc_specs"].append({
 		"role": role, "name": "%s the %s" % [names[rng.randi_range(0, names.size() - 1)], role_def.get("title", role.capitalize())],
 		"body": role_def.get("body", ["clothes", "male_head1"]), "weapon": role_def.get("weapon", ""),
@@ -372,35 +374,14 @@ func _layout_shrine(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	p["safe"] = true
 
 
-## A small generated town: a few shops, houses and villagers. Monsters stay away.
-func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) -> void:
-	var cfg := GameData.load_json("res://data/town.json")
-	# A village: a smaller square where two or three roads meet, a few houses, fields.
-	# The village fills the location: houses out to its radius less a margin of fields.
-	cfg["layout"] = {"radius": maxi(9, int(p["radius"]) - 5), "arms": rng.randi_range(2, 3), "main_width": 2,
-		"lane_width": 2, "square_half": 4, "fields": 3}
-	var house: Dictionary = (cfg.get("house", {}) as Dictionary).duplicate()
-	house["count"] = rng.randi_range(3, 6)
-	cfg["house"] = house
-	cfg["clearing_margin"] = 4
-	cfg["walls"] = false  # villages are open; only the home town is walled
-	cfg.erase("farmland")
-	cfg["guards"] = 1
-	var shop_ids: Array = spec.get("shops", []).duplicate()
-	var n: Array = spec.get("shop_count", [2, 3])
-	var want := rng.randi_range(int(n[0]), int(n[1]))
-	var chosen: Array = []
-	while chosen.size() < want and not shop_ids.is_empty():
-		chosen.append(shop_ids.pop_at(rng.randi_range(0, shop_ids.size() - 1)))
-	var kept: Array = (cfg.get("buildings", []) as Array).filter(func(b: Dictionary) -> bool: return chosen.has(b["id"]))
-	for b: Dictionary in cfg.get("buildings", []):
-		if b["id"] == "tavern":  # every village has a tavern: placed first, a little smaller, so it always fits
-			var inn := b.duplicate(true)
-			inn["size"] = [9, 8]
-			kept.push_front(inn)
-	cfg["buildings"] = kept
-	var town := Town.new(_g().world_seed, cfg, p["center"], ["village", p["id"]])
-	town.town_name = p["name"]
+## A village (SettlementLayout, roadmap 14.3): a green with a well, lanes out to the land
+## round it, a tavern and a few farmsteads, strip fields. Laid out on the land itself (its site
+## sampled from the world). Monsters stay away.
+func _layout_village(p: Dictionary, _rng: RandomNumberGenerator, _spec: Dictionary) -> void:
+	var town := SettlementTown.village(_g(), p["center"], p["id"], String(p["name"]))
+	if town.building_named("tavern").is_empty():
+		p["failed"] = true  # the land here won't take a village (a lake, a mountain)
+		return
 	p["town"] = town
 	p["rect"] = town.clearing
 	p["radius"] = town.clearing.size.x / 2
@@ -409,26 +390,15 @@ func _layout_village(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary
 	p["animals"] = town.animals
 	p["npc_specs"] = town.npc_specs
 	p["props"].append_array(town.props)
+	p["walls"] = town.wall_pieces
 	p["safe"] = true
-	p["natural_edge"] = true  # the cleared land is an organic shape that fades into the wild
+	p["natural_edge"] = true  # the cleared land fades into the wild at its edge
 	for y in range(town.clearing.position.y, town.clearing.end.y):
 		for x in range(town.clearing.position.x, town.clearing.end.x):
 			var cell := Vector2i(x, y)
-			if not town.contains(cell):
-				continue
-			match town.kind_at(cell):
-				Town.Kind.ROAD, Town.Kind.PLAZA:
-					_put(p, cell, WorldGenerator.Tile.ROAD)
-				Town.Kind.BUILDING, Town.Kind.PROP:
-					_put(p, cell, WorldGenerator.Tile.BUILDING)
-				Town.Kind.FLOOR:
-					_put(p, cell, WorldGenerator.Tile.FLOOR)
-				Town.Kind.GARDEN:
-					_put(p, cell, WorldGenerator.Tile.TALL_GRASS)
-				Town.Kind.FIELD:
-					_put(p, cell, WorldGenerator.Tile.SAND)
-				_:
-					pass  # plain ground: drawn by the generator, fading out at the edge
+			var t := town.tile_kind(cell)
+			if t >= 0:
+				_put(p, cell, t)
 
 
 ## Open ground at the foot of a mountain's cliffs in a region (where a cave or mine can
@@ -460,7 +430,7 @@ func _mountain_foot(r: Vector2i, rng: RandomNumberGenerator, inset: int) -> Vect
 # of rats, zombies and brittle skeletons with a Cellar Warden at the bottom (dungeons.json
 # "beginner"). It takes the place of whatever location that region would have held.
 
-const BEGINNER_DISTANCE := 150  # tiles from the town centre
+const BEGINNER_DISTANCE := 45  # tiles beyond the edge of the home city's land
 
 
 ## The region holding the beginner dungeon (one side of town, chosen by the seed).
@@ -471,7 +441,8 @@ func beginner_region() -> Vector2i:
 func beginner_center() -> Vector2i:
 	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 	var d: Vector2i = dirs[posmod(hash([_g().world_seed, "beginner"]), 4)]
-	return _g().town.clearing.get_center() + d * BEGINNER_DISTANCE + Vector2i(d.y, d.x) * 12
+	var c := _g().town.clearing
+	return c.get_center() + d * (maxi(c.size.x, c.size.y) / 2 + BEGINNER_DISTANCE) + Vector2i(d.y, d.x) * 12
 
 
 ## The beginner dungeon's location.

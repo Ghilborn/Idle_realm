@@ -1,0 +1,194 @@
+class_name SettlementStreamer
+extends Node
+## Streams the home city's scene nodes with the world's chunks (roadmap 14.3): buildings
+## (on their front-most cell's chunk), props and furniture, wall blocks and townsfolk (on their
+## home's chunk) are made when that chunk loads and freed when it unloads, like PoiManager does
+## for villages. A city has hundreds of buildings, so the making is spread over frames: the
+## chunks nearest the hero first, at most BUDGET_USEC of work a frame (the hero's own chunk and
+## its neighbours at once when the game starts).
+
+const BUDGET_USEC := 2500
+
+var world: WorldMap
+var town: SettlementTown
+## What has been made and freed so far (spawns and frees balance once everything unloads).
+var spawned := 0
+var freed := 0
+var max_frame_usec := 0  # the most work done in one frame
+var total_usec := 0
+var max_item_usec: Dictionary = {}  # kind -> the slowest single item (dev stats)
+
+var _index: Dictionary = {}  # chunk -> Array of [kind, data, seed]
+var _nodes: Dictionary = {}  # chunk -> Array[Node] (made so far)
+var _pending: Dictionary = {}  # chunk -> index of the next item to make
+
+
+func setup(world_map: WorldMap, the_town: SettlementTown) -> void:
+	world = world_map
+	town = the_town
+	_build_index()
+	_warm_up()
+	world.chunk_loaded.connect(_on_chunk_loaded)
+	world.chunk_unloaded.connect(_on_chunk_unloaded)
+	for chunk: Vector2i in world.loaded_chunks():
+		_on_chunk_loaded(chunk)
+
+
+func _chunk_of(c: Vector2i) -> Vector2i:
+	return world.cell_to_chunk(c)
+
+
+func _add(c: Vector2i, item: Array) -> void:
+	var ch := _chunk_of(c)
+	if not _index.has(ch):
+		_index[ch] = []
+	(_index[ch] as Array).append(item)
+
+
+func _build_index() -> void:
+	for b in town.buildings:
+		if not bool(b.get("plot", false)):
+			_add((b["rect"] as Rect2i).end - Vector2i.ONE, ["building", b, 0])
+	for w in town.wall_pieces:
+		_add((w["rect"] as Rect2i).end - Vector2i.ONE, ["wall", w, 0])
+	for p in town.props:
+		_add(p["cell"], ["prop", p, 0])
+	var i := 0
+	for spec in town.npc_specs:
+		_add(spec["home"], ["npc", spec, hash([town.town_name, "npc", i])])
+		i += 1
+
+
+## Loads what the first prop and the first of each townsperson's look would otherwise load in
+## the middle of a frame (the prop atlases, the townsfolk sprite sheets), while the game loads.
+func _warm_up() -> void:
+	PropArt.sprite_for("")
+	var looks := {}
+	for spec in town.npc_specs:
+		var body: Array[String] = []
+		for layer in spec.get("body", ["clothes", "male_head1"]):
+			body.append(String(layer))
+		var key := "%s|%s" % [",".join(body), String(spec.get("weapon", ""))]
+		if not looks.has(key):
+			looks[key] = true
+			HeroSprites.build_cached(body, String(spec.get("weapon", "")), HeroSprites.WALK_ONLY_COLUMNS)
+
+
+## How many items the city has in all (for tests).
+func item_count() -> int:
+	var n := 0
+	for list: Array in _index.values():
+		n += list.size()
+	return n
+
+
+## Nodes alive now.
+func live_count() -> int:
+	var n := 0
+	for list: Array in _nodes.values():
+		n += list.size()
+	return n
+
+
+func pending_count() -> int:
+	return _pending.size()
+
+
+func _on_chunk_loaded(chunk: Vector2i) -> void:
+	if not _index.has(chunk) or _nodes.has(chunk):
+		return
+	_nodes[chunk] = []
+	_pending[chunk] = 0
+
+
+func _on_chunk_unloaded(chunk: Vector2i) -> void:
+	_pending.erase(chunk)
+	for n: Node in _nodes.get(chunk, []):
+		if is_instance_valid(n):
+			n.queue_free()
+		freed += 1
+	_nodes.erase(chunk)
+
+
+func _process(_delta: float) -> void:
+	step()
+
+
+func _exit_tree() -> void:
+	if OS.get_cmdline_user_args().has("--stream-stats"):  # dev: how the streaming went
+		print("Idle Realm: city streaming: %d items, %d made, %d freed, %d alive, most in one frame %.2f ms, all %.0f ms" % [
+			item_count(), spawned, freed, live_count(), max_frame_usec / 1000.0, total_usec / 1000.0])
+		print("Idle Realm: slowest single item (us): ", max_item_usec)
+
+
+## Makes waiting nodes, nearest chunks first, until the frame's budget is spent.
+func step(budget_usec: int = BUDGET_USEC) -> void:
+	if _pending.is_empty() or world.catching_up:
+		return
+	var t0 := Time.get_ticks_usec()
+	while not _pending.is_empty() and Time.get_ticks_usec() - t0 < budget_usec:
+		var best: Vector2i = _pending.keys()[0]
+		for c: Vector2i in _pending:
+			if (c - world.focus_chunk).length_squared() < (best - world.focus_chunk).length_squared():
+				best = c
+		_make_some(best, t0, budget_usec)
+	var used := Time.get_ticks_usec() - t0
+	max_frame_usec = maxi(max_frame_usec, used)
+	total_usec += used
+
+
+## Makes everything waiting at once (game start for the nearest chunks, tests).
+func flush(only_near: int = -1) -> void:
+	for c: Vector2i in _pending.keys():
+		if only_near < 0 or (absi(c.x - world.focus_chunk.x) <= only_near and absi(c.y - world.focus_chunk.y) <= only_near):
+			_make_some(c, Time.get_ticks_usec(), 1 << 30)
+
+
+func _make_some(chunk: Vector2i, t0: int, budget_usec: int) -> void:
+	var items: Array = _index[chunk]
+	var i: int = _pending[chunk]
+	var made: Array = _nodes[chunk]
+	while i < items.size() and Time.get_ticks_usec() - t0 < budget_usec:
+		var it: Array = items[i]
+		var t1 := Time.get_ticks_usec()
+		var node := _make(it)
+		var took := Time.get_ticks_usec() - t1
+		if took > int(max_item_usec.get(it[0], 0)):
+			max_item_usec[it[0]] = took
+		if node != null:
+			made.append(node)
+			spawned += 1
+		i += 1
+	if i >= items.size():
+		_pending.erase(chunk)
+	else:
+		_pending[chunk] = i
+
+
+func _make(it: Array) -> Node:
+	match String(it[0]):
+		"building":
+			var b := Building.new()
+			b.setup(world, it[1])
+			b.set_meta("cell", (it[1] as Dictionary)["door_front"])
+			world.add_child(b)
+			return b
+		"wall":
+			var w := WallBlock.new()
+			w.setup(world, it[1])
+			world.add_child(w)
+			return w
+		"prop":
+			var pr := PropArt.new()
+			pr.setup(world, (it[1] as Dictionary)["cell"], String((it[1] as Dictionary)["kind"]))
+			pr.visible = world.is_shown((it[1] as Dictionary)["cell"])
+			if town.building_at(pr.cell).has("interior") and not pr.is_in_group("building_parts"):
+				pr.add_to_group("building_parts")  # (its building may be made later: redrawn on cut-away)
+			world.add_child(pr)
+			return pr
+		"npc":
+			var npc := Npc.new()
+			world.add_child(npc)
+			npc.setup(world, it[1], int(it[2]))
+			return npc
+	return null

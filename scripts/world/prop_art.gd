@@ -11,6 +11,9 @@ var dungeons: Dungeons  # set for chests, which show open once looted
 var _t := 0.0
 var _seed := 0.0
 var _was_open := false
+## Pixels the prop is drawn up by the height level of its cell (roadmap 14.2/14.3); its position
+## (and so its Y-sort) stays on level 0, like walkers.
+var lift := 0.0
 
 
 func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
@@ -18,6 +21,7 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	material = WorldMap.see_through
 	cell = at
 	position = world.map_to_local(at)
+	lift = world.generator.height_at(at) * Heights.level_px()
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
 	if Building.in_front_band(at) and not kind.begins_with("wall") and not kind.begins_with("gate") and not kind.ends_with("tower"):
 		z_index = 1  # just in front of a building's front walls: never half hidden by them
@@ -25,7 +29,7 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 		add_to_group("building_parts")  # redrawn when the hero goes in or out
 	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty():
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	set_process(kind in ["campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern", "torch", "wall_torch", "brazier", "candles", "round_table"])
+	set_process(kind in ["fountain", "campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern", "torch", "wall_torch", "brazier", "candles", "round_table"])
 	if Lighting.PROP_LIGHTS.has(kind):
 		var l: Array = Lighting.PROP_LIGHTS[kind]
 		Lighting.add(self, float(l[0]), l[1], Vector2(0, -float(l[3])), float(l[2]), float(l[4]))
@@ -46,10 +50,10 @@ func _process(delta: float) -> void:
 
 
 ## Isometric helper: a box `w` x `d` tiles (fractions) and `h` pixels tall, centred on the cell.
-func _box(w: float, d: float, h: float, top: Color, left: Color, right: Color, lift: float = 0.0) -> void:
+func _box(w: float, d: float, h: float, top: Color, left: Color, right: Color, raise: float = 0.0) -> void:
 	var hw := 32.0 * w
 	var hd := 16.0 * d
-	var base := Vector2(0, -lift)
+	var base := Vector2(0, -raise)
 	var n := base + Vector2(0, -hd)
 	var e := base + Vector2(hw, 0)
 	var s := base + Vector2(0, hd)
@@ -100,9 +104,9 @@ func _draw_sprite() -> bool:
 	if spr.is_empty():
 		return false
 	var s := 1.0 / HeroSprites.TEX_SCALE
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-s if mirror else s, s))
+	draw_set_transform(Vector2(0, -lift), 0.0, Vector2(-s if mirror else s, s))
 	draw_texture_rect_region(spr[0], Rect2(spr[2], (spr[1] as Rect2).size), spr[1])
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform(Vector2(0, -lift), 0.0, Vector2.ONE)
 	return true
 
 
@@ -117,6 +121,8 @@ static func _indoor_rect(c: Vector2i) -> bool:
 func _draw() -> void:
 	if Building.hidden_indoors(cell) and not Upstairs.is_upstairs(cell):
 		return  # indoor things show only while the building is cut away
+	if lift != 0.0:
+		draw_set_transform(Vector2(0, -lift))
 	if _draw_sprite():
 		return
 	if _draw_built():
@@ -300,6 +306,31 @@ func _draw() -> void:
 				for j in 3:
 					var p := _in_tile((i + 0.5) / 4.0, (j + 0.5) / 3.0)
 					draw_circle(p + Vector2(0, -2), 3.4, Color("4f8a34").lerp(Color("7fae3a"), _hash01(cell.x * 4 + i, cell.y * 3 + j)))
+		"fountain":
+			# A round basin with a column and a spout (a 2x2 landmark: drawn round its front cell).
+			var c0 := Vector2(0, -16)
+			draw_colored_polygon(_ellipse(c0 + Vector2(0, 4), 46, 23), Color(0, 0, 0, 0.22))
+			draw_colored_polygon(_ellipse(c0, 42, 21), Color("8e8c86"))
+			draw_colored_polygon(_ellipse(c0 + Vector2(0, -8), 42, 21), Color("a6a49d"))
+			draw_colored_polygon(_ellipse(c0 + Vector2(0, -8), 35, 17.5), Color("3f6f96"))
+			draw_rect(Rect2(c0.x - 5, c0.y - 44, 10, 36), Color("9a988f"))
+			draw_colored_polygon(_ellipse(c0 + Vector2(0, -44), 9, 4.5), Color("b4b2aa"))
+			var spray := 0.5 + 0.5 * sin(_t * 3.0)
+			draw_line(c0 + Vector2(0, -46), c0 + Vector2(-12, -20), Color(0.75, 0.88, 1.0, 0.6 + 0.2 * spray), 2.0)
+			draw_line(c0 + Vector2(0, -46), c0 + Vector2(12, -20), Color(0.75, 0.88, 1.0, 0.6 + 0.2 * spray), 2.0)
+		"gallows":
+			draw_colored_polygon(_ellipse(Vector2(0, -12), 40, 20), Color(0, 0, 0, 0.2))
+			_box(1.1, 1.1, 16, Color("7a5a3a"), Color("6a4a2c"), Color("4e361f"), 8.0)
+			draw_rect(Rect2(-22, -110, 6, 86), Color("4a3420"))
+			draw_rect(Rect2(-22, -112, 44, 6), Color("4a3420"))
+			draw_line(Vector2(-16, -96), Vector2(-4, -108), Color("4a3420"), 4.0)
+			draw_line(Vector2(14, -106), Vector2(14, -78), Color("c8b48a"), 1.5)
+			draw_arc(Vector2(14, -73), 5.0, 0.0, TAU, 12, Color("c8b48a"), 1.5)
+		"hitching_post":
+			draw_colored_polygon(_ellipse(Vector2(0, 2), 12, 6), Color(0, 0, 0, 0.2))
+			for x in [-10.0, 10.0]:
+				draw_rect(Rect2(x - 1.5, -26, 3, 27), Color("5b3a1c"))
+			draw_rect(Rect2(-13, -26, 26, 4), Color("6b4a2b"))
 		"well":
 			draw_colored_polygon(_ellipse(Vector2(0, 2), 18, 9), Color(0, 0, 0, 0.25))
 			_box(0.34, 0.34, 12, Color("8e8c86"), Color("77756f"), Color("5d5b56"))

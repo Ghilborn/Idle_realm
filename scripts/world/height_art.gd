@@ -1,14 +1,16 @@
 class_name HeightArt
 extends Node2D
-## Code-drawn placeholder art for height levels (roadmap 14.2): the cliff faces a raised cell
-## shows on its sides facing the viewer (+x: lower right, in shade; +y: lower left, lit from
-## the upper left), and the sloped top of a ramp or stairs. One node per cell that needs any
-## of that; level tops themselves are ordinary terrain tiles in WorldMap's raised layers.
+## Code-drawn placeholder art for height levels (roadmap 14.2): the raised top of a cell (its
+## ground tile and grass carpet, drawn level x level_px up), the cliff faces it shows on its
+## sides facing the viewer (+x: lower right, in shade; +y: lower left, lit from the upper
+## left), and the sloped top of a ramp or stairs. One node per cell with any relief.
 ##
-## Y-sort rule (see WorldMap): every raised piece of a cell (its top tile, these faces, a
-## ramp) sorts at the cell's level-0 centre minus Heights.sort_bias() pixels, while walkers
-## and objects sort at their level-0 centre. So whoever stands on a cell, or is in front of
-## it, is drawn over it; whoever stands behind it (a smaller x + y) is hidden by it.
+## Y-sort rule (see WorldMap): every raised piece of a cell (its top, these faces, a ramp)
+## sorts at the cell's level-0 centre minus Heights.sort_bias() pixels, while walkers and
+## objects sort at their level-0 centre. So whoever stands on a cell, or is in front of it, is
+## drawn over it; whoever stands behind it (a smaller x + y) is hidden by it. The tops are
+## drawn here, in a Y-sorted node, rather than in a raised TileMapLayer: tiles of a Y-sorted
+## TileMapLayer did not hide a walker at level 0 standing behind a terrace (14.3 fix).
 
 const N := Vector2(0, -16)
 const E := Vector2(32, 0)
@@ -22,15 +24,30 @@ var _kind := 0
 var _dir := 0
 var _px := 32.0
 var _bias := 15
+var _top: Array = []  # [texture, source region, offset from the top's centre] or empty
+var _carpet: Array = []  # the grass carpet over the top, the same way
 
 
-## True if `cell` needs a node: a ramp or stairs, or a raised cell with a drop in front.
+## How to draw atlas tile `coords` of `source` like a TileMapLayer does: [texture, region,
+## offset of the region's corner from the cell centre], or [] if there is no such tile.
+static func tile_draw(ts: TileSet, source: int, coords: Vector2i) -> Array:
+	if coords == TerrainArt.NONE or not ts.has_source(source):
+		return []
+	var src := ts.get_source(source) as TileSetAtlasSource
+	if src == null or not src.has_tile(coords):
+		return []
+	var region := Rect2(src.get_tile_texture_region(coords))
+	var origin := Vector2(src.get_tile_data(coords, 0).texture_origin)
+	return [src.texture, region, -region.size / 2.0 - origin]
+
+
+## True if `cell` needs a node: a raised cell (its top), or a ramp or stairs.
 static func needed(gen: WorldGenerator, cell: Vector2i) -> bool:
-	var r := gen.relief_at(cell)
-	if r == 0:
-		return false
-	if Heights.kind_of(r) != Heights.Connector.NONE:
-		return true
+	return gen.relief_at(cell) != 0
+
+
+## True if `cell` shows a cliff face (a drop on its +x or +y side).
+static func has_face(gen: WorldGenerator, cell: Vector2i) -> bool:
 	var c := gen.corner_levels(cell)
 	var fx := gen.corner_levels(cell + Vector2i(1, 0))
 	var fy := gen.corner_levels(cell + Vector2i(0, 1))
@@ -50,6 +67,12 @@ func setup(world: WorldMap, cell: Vector2i) -> void:
 	var fy := gen.corner_levels(cell + Vector2i(0, 1))
 	_front_x = PackedFloat32Array([fx[0], fx[3]])
 	_front_y = PackedFloat32Array([fy[1], fy[0]])
+	_top = []
+	_carpet = []
+	if _kind == Heights.Connector.NONE and (r & 3) > 0:
+		var tile := world.tile_cached(cell)
+		_top = tile_draw(world.tile_set, TerrainArt.SOURCE, TerrainArt.ground_tile(gen, cell, tile))
+		_carpet = tile_draw(world.tile_set, TerrainArt.GRASS_SOURCE, TerrainArt.grass_tile(gen, cell, tile))
 	queue_redraw()
 
 
@@ -62,7 +85,12 @@ func _at(v: Vector2, level: float) -> Vector2:
 
 
 func _draw() -> void:
-	# Faces first (they hang below the top's front edges).
+	# The raised top, where a TileMapLayer would draw its tile (lifted by the level).
+	var centre := Vector2(0, _bias - _corners[0] * _px)
+	for t: Array in [_top, _carpet]:
+		if not t.is_empty():
+			draw_texture_rect_region(t[0], Rect2(centre + (t[2] as Vector2), (t[1] as Rect2).size), t[1])
+	# Faces (they hang below the top's front edges).
 	_face(E, S, _corners[1], _corners[2], _front_x[0], _front_x[1], _col("shade", "433629"))
 	_face(S, W, _corners[2], _corners[3], _front_y[0], _front_y[1], _col("lit", "6f5c48"))
 	if _kind != Heights.Connector.NONE:

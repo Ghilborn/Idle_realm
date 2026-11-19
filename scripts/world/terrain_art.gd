@@ -232,8 +232,16 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			return _pick(WATER, r)
 		WorldGenerator.Tile.ROAD:
 			if _rendered:
-				var settled := gen.town.contains(cell) or String(gen.pois.poi_at(cell).get("type", "")) == "village"
-				return _pick(COBBLE, r) if settled or gen.roads.width_at(cell) >= 2 else _pick(ROAD_DIRT, r)  # flagstones on main roads, dirt on paths
+				var settled := gen.town.contains(cell)
+				var here_town: SettlementTown = gen.town if settled else null
+				if not settled:
+					var vp := gen.pois.poi_at(cell)
+					if String(vp.get("type", "")) == "village":
+						settled = true
+						here_town = vp.get("town")
+				if here_town != null and here_town.street_class(cell) == "alley":
+					return _pick(ROAD_DIRT, r)  # alleys and the mine lane: beaten earth
+				return _pick(COBBLE, r) if settled or gen.roads.width_at(cell) >= 2 else _pick(ROAD_DIRT, r)  # flagstones on streets and main roads, dirt on paths
 			return _pick(DIRT, r)
 		WorldGenerator.Tile.FLOOR:
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)
@@ -250,9 +258,9 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 	elif not here.is_empty():
 		if not bool(here.get("natural_edge", false)):
 			settled = true
-		elif (here["town"] as Town).contains(cell):
+		elif (here["town"] as SettlementTown).contains(cell):
 			settled = true
-			f = (here["town"] as Town).feather(cell)
+			f = (here["town"] as SettlementTown).feather(cell)
 	if settled and (f >= 1.0 or gen.cell_random(cell, 7) < f):
 		return _pick(GRASS, r)
 	var biome := gen.biome_at(cell)
@@ -590,7 +598,7 @@ static func field_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	if f == null:
 		var p := gen.pois.poi_at(cell)
 		if not p.is_empty() and p.get("town") != null:
-			f = (p["town"] as Town).field_cells.get(cell)
+			f = (p["town"] as SettlementTown).field_cells.get(cell)
 	if f == null:
 		return NONE
 	var a: Array = f

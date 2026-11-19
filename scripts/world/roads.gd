@@ -87,7 +87,7 @@ func _link(p: Dictionary) -> void:
 			continue
 		if is_village and _village_order(q, p):
 			continue  # each pair of villages is linked once, from the later one
-		for e: Dictionary in (q["town"] as Town).exits:
+		for e: Dictionary in (q["town"] as SettlementTown).exits:
 			var d := Vector2(e["cell"] - center).length()
 			if d < best_d:
 				best_d = d
@@ -98,7 +98,7 @@ func _link(p: Dictionary) -> void:
 	var start: Vector2i
 	if is_village:
 		var bd := INF
-		for e: Dictionary in (p["town"] as Town).exits:
+		for e: Dictionary in (p["town"] as SettlementTown).exits:
 			var d := Vector2(e["cell"] - best_exit).length()
 			if d < bd:
 				bd = d
@@ -185,7 +185,7 @@ func _draw_line(a: Vector2i, b: Vector2i, width: int) -> void:
 			for dx in width:
 				var cell := c + Vector2i(dx, dy)
 				# (the town has its own streets; the open ground round it is for the road to cross)
-				if (gen.town.contains(cell) and gen.town.kind_at(cell) != Town.Kind.CLEARING) or not gen.pois.poi_at(cell).is_empty():
+				if (gen.town.contains(cell) and gen.town.kind_at(cell) != SettlementTown.Kind.CLEARING) or not gen.pois.poi_at(cell).is_empty():
 					continue
 				var chunk := Vector2i(floori(float(cell.x) / CHUNK), floori(float(cell.y) / CHUNK))
 				if not _cells.has(chunk):

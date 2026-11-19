@@ -17,6 +17,7 @@ const STREET_COLOURS := {
 	K.WATER_GATE: Color8(36, 52, 84),
 }
 const GARDEN := Color8(64, 170, 70)
+const MUD := Color8(122, 96, 64)
 const GATEHOUSE := Color8(255, 150, 40)
 const CROPS := {"wheat": Color8(222, 192, 84), "corn": Color8(176, 196, 60), "vegetables": Color8(70, 150, 72)}
 const DISTRICT_COLOURS := {
@@ -217,6 +218,8 @@ func _cell_colour(i: int, x: int, y: int) -> Color:
 			return _grass(lvl)
 		K.YARD:
 			return _grass(lvl).lerp(_district_colour(lay.district[i]), 0.45)
+		K.MUD:
+			return MUD.lightened(0.06 * lvl)
 		K.GARDEN:
 			return GARDEN.lightened(0.08 * lvl).darkened(0.25) if (x + y) % 3 == 0 else GARDEN.lightened(0.08 * lvl)
 		K.WATER_GATE:
@@ -285,7 +288,7 @@ func _legend_entries() -> Array:
 		["fountain/well", FOUNTAIN], ["gallows", Color8(200, 30, 30)], ["stall", Color8(240, 120, 150)],
 		["door", DOOR], ["hitch post", HITCH], ["for sale", Color8(90, 90, 90), Color8(250, 250, 250)],
 		["tower", STREET_COLOURS[K.TOWER]], ["gatehouse", STREET_COLOURS[K.TOWER]], ["water gate", STREET_COLOURS[K.WATER_GATE], Color8(20, 20, 26)],
-		["garden", GARDEN], ["back bldg", Color8(105, 92, 85)], ["motte wall", Color8(170, 150, 120)],
+		["garden", GARDEN], ["mud yard", MUD], ["back bldg", Color8(105, 92, 85)], ["motte wall", Color8(170, 150, 120)],
 	]
 	for t in ["castle", "market", "guilds", "professions", "smelly", "garden", "residential", "slums", "docks", "mine", "village", "farmland"]:
 		e.append(["d-" + t, DISTRICT_COLOURS[t]])

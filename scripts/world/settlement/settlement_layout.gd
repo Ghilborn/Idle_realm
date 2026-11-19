@@ -29,9 +29,9 @@ extends RefCounted
 ## Villages: a green with a well, lanes to the edges, 2-5 farmhouses (each with a barn) and a
 ## tavern round the green, strip fields along the lanes. No wall.
 
-enum Kind { GRASS, WATER, ROCK, WALL, GATE, MAIN, SIDE, ALLEY, PLAZA, YARD, BUILDING, FIELD, DOCK, BRIDGE, MINE, TOWER, WATER_GATE, GARDEN }
+enum Kind { GRASS, WATER, ROCK, WALL, GATE, MAIN, SIDE, ALLEY, PLAZA, YARD, BUILDING, FIELD, DOCK, BRIDGE, MINE, TOWER, WATER_GATE, GARDEN, MUD }
 
-const KIND_NAMES: Array[String] = ["grass", "water", "rock", "wall", "gate", "main", "side", "alley", "plaza", "yard", "building", "field", "dock", "bridge", "mine", "tower", "water_gate", "garden"]
+const KIND_NAMES: Array[String] = ["grass", "water", "rock", "wall", "gate", "main", "side", "alley", "plaza", "yard", "building", "field", "dock", "bridge", "mine", "tower", "water_gate", "garden", "mud"]
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const DIR_NAMES: Array[String] = ["N", "E", "S", "W"]
 const FACINGS := {"N": Vector2i(0, -1), "E": Vector2i(1, 0), "S": Vector2i(0, 1), "W": Vector2i(-1, 0)}
@@ -264,7 +264,8 @@ func _rect_centre(r: Rect2i) -> Vector2i:
 func _run_walled() -> void:
 	var stages: Array[Callable] = [_place_anchors, _build_walls, _paint_anchors, _route_main_streets, _build_waterfront,
 		_add_squares, _measure_wall_distance, _build_wards, _type_districts, _cut_streets, _compute_ramps, _place_lots,
-		_drop_unreachable, _fill_back_plots, _assign_required, _place_hitching_posts, _place_farms]
+		_grow_buildings, _drop_unreachable, _fill_back_plots, _assign_required, _mud_leftovers, _measure_blocks,
+		_place_hitching_posts, _place_farms]
 	for st in stages:
 		var t0 := Time.get_ticks_usec()
 		st.call()
@@ -1115,8 +1116,13 @@ static func _pick_stories(weights: Array, rng: RandomNumberGenerator) -> int:
 	return 1
 
 
+## Fills the blocks with street-front buildings. The type is picked first, so a type with a
+## min_footprint (data/settlements.json, big enough for its rooms) claims a lot that size; when
+## it does not fit, a small type from the district takes the lot instead. Required trades and
+## landmarks (_pending_required) are placed first, on the first lots that can hold them.
 func _place_lots() -> void:
 	var rng := _rng("lots")
+	var pending := _pending_required()
 	for bi in _splitter.blocks.size():
 		var block := _splitter.blocks[bi]
 		if block.is_empty():
@@ -1128,8 +1134,265 @@ func _place_lots() -> void:
 		var dcfg := district_cfg(d.type)
 		var types: Dictionary = dcfg.get("smelly_types", {}) if bool(d.smelly) else dcfg.get("types", {"house": 1})
 		var stories: Array = dcfg.get("stories", [1])
-		_splitter.pack_block(block, dcfg, rng, func(placed: Dictionary) -> void:
-			_add_building(placed, w, _pick_weighted(types, rng), _pick_stories(stories, rng), false))
+		var wants: Array = pending.get(d.type, [])
+		var wr := _vr("w", [4, 6], dcfg)
+		var dr := _vr("d", [4, 7], dcfg)
+		var gr := _vr("gap", [0, 1], dcfg)
+		var large: Dictionary = dcfg.get("large", {})
+		for key in _splitter.frontage(block):
+			var kc := LotSplitter.key_cell(key)
+			var c: Vector2i = kc[0]
+			var f: int = kc[1]
+			_splitter._level = int(height[idx(c)])
+			if not _splitter._free(c, _splitter.block_of[idx(c)]):
+				continue
+			var w_r := wr
+			var d_r := dr
+			if not large.is_empty() and rng.randf() < float(large.get("chance", 0.0)):
+				w_r = _vr("w", [8, 10], large)
+				d_r = _vr("d", [7, 9], large)
+			var gap := rng.randi_range(gr.x, gr.y)
+			var placed := {}
+			var type := ""
+			for want: String in wants:
+				placed = _place_sized(c, f, want, wr, dr, w_r, d_r, gap, rng)
+				if not placed.is_empty():
+					type = want
+					wants.erase(want)
+					break
+			if placed.is_empty():
+				type = _pick_weighted(types, rng)
+				placed = _place_sized(c, f, type, wr, dr, w_r, d_r, gap, rng)
+				if placed.is_empty() and min_footprint(type) != Vector2i.ZERO:
+					type = _small_type(types)
+					placed = _place_sized(c, f, type, wr, dr, w_r, d_r, gap, rng)
+			if not placed.is_empty():
+				_add_building(placed, w, type, _pick_stories(stories, rng), false)
+
+
+## The smallest lot a type needs, [along the street, depth] (either way round); ZERO = any.
+func min_footprint(type: String) -> Vector2i:
+	var a: Array = cfg.get("min_footprint", {}).get(type, [])
+	return Vector2i(int(a[0]), int(a[1])) if a.size() == 2 else Vector2i.ZERO
+
+
+func fits_footprint(b: Dictionary, type: String) -> bool:
+	var m := min_footprint(type)
+	var s: Vector2i = Rect2i(b.rect).size
+	return m == Vector2i.ZERO or (s.x >= m.x and s.y >= m.y) or (s.x >= m.y and s.y >= m.x)
+
+
+## A lot for `type` at frontage cell c facing f: the district's sizes (wr/dr minimums, w_r/d_r
+## preferred ranges), raised to the type's min_footprint in either orientation.
+func _place_sized(c: Vector2i, f: int, type: String, wr: Vector2i, dr: Vector2i, w_r: Vector2i, d_r: Vector2i,
+		gap: int, rng: RandomNumberGenerator) -> Dictionary:
+	var m := min_footprint(type)
+	if m == Vector2i.ZERO:
+		return _splitter.try_place(c, f, Vector2i(wr.x, w_r.y), Vector2i(dr.x, d_r.y), rng.randi_range(w_r.x, w_r.y), rng.randi_range(d_r.x, d_r.y), gap)
+	for o: Vector2i in [m, Vector2i(m.y, m.x)]:
+		var wmax := maxi(w_r.y, o.x + 1)
+		var dmax := maxi(d_r.y, o.y + 1)
+		var placed := _splitter.try_place(c, f, Vector2i(o.x, wmax), Vector2i(o.y, dmax), rng.randi_range(o.x, wmax), rng.randi_range(o.y, dmax), gap)
+		if not placed.is_empty():
+			return placed
+		if m.x == m.y:
+			break
+	return {}
+
+
+## The district's first type that needs no big lot (else "house").
+func _small_type(types: Dictionary) -> String:
+	for t: String in types:
+		if min_footprint(t) == Vector2i.ZERO:
+			return t
+	return "house"
+
+
+## Required trades and landmarks per district type, for _place_lots to place first: each goes
+## to the first district of its chain (the district, then its fallbacks) that the city has.
+func _pending_required() -> Dictionary:
+	var have := {}
+	for d in districts:
+		have[d.type] = true
+	var pending := {}
+	var add := func(chain: Array, type: String) -> void:
+		for dt: String in chain:
+			if have.has(dt):
+				if not pending.has(dt):
+					pending[dt] = []
+				pending[dt].append(type)
+				return
+	var required: Dictionary = cfg.get("required", {})
+	var fallback: Dictionary = cfg.get("fallback", {})
+	for dtype: String in required:
+		var chain: Array = [dtype]
+		chain.append_array(fallback.get(dtype, []))
+		for type: String in required[dtype]:
+			add.call(chain, type)
+	for type: String in cfg.get("landmarks", {}):
+		add.call(cfg.landmarks[type], type)
+	return pending
+
+
+## Density: every street-front building (outside the castle and the districts in grow.skip) grows
+## into the free lot ground behind it, a row per round so back-to-back rows meet halfway, up to
+## grow.max_depth; then sideways into gaps (at most grow.max_extra_width columns). Terraced rows
+## that fill their blocks.
+func _grow_buildings() -> void:
+	var gcfg: Dictionary = cfg.get("grow", {})
+	if gcfg.is_empty():
+		return
+	var skip: Array = gcfg.get("skip_districts", ["garden"])
+	var max_depth := int(gcfg.get("max_depth", 12))
+	var max_extra := int(gcfg.get("max_extra_width", 3))
+	var active: Array[Dictionary] = []
+	var start_w := {}
+	for b in buildings:
+		if b.type == "castle" or skip.has(district_type(int(b.district))):
+			continue
+		active.append(b)
+		var f := DIR_NAMES.find(String(b.facing))
+		start_w[int(b.id)] = Rect2i(b.rect).size.x if f % 2 == 0 else Rect2i(b.rect).size.y
+	_grow_rounds(active, start_w, max_depth, max_extra)
+	# Frontage still free (short or stepped stretches): small infill buildings, grown in turn.
+	var fill: Dictionary = gcfg.get("infill", {})
+	if not fill.is_empty():
+		var rng := _rng("infill")
+		var wr := _vr("w", [3, 5], fill)
+		var dr := _vr("d", [3, 6], fill)
+		var added: Array[Dictionary] = []
+		for bi in _splitter.blocks.size():
+			var block := _splitter.blocks[bi]
+			if block.is_empty() or ward_of[block[0]] < 0:
+				continue
+			var w := ward_of[block[0]]
+			var d := districts[w]
+			if skip.has(d.type):
+				continue
+			var dcfg := district_cfg(d.type)
+			var types: Dictionary = dcfg.get("smelly_types", {}) if bool(d.smelly) else dcfg.get("types", {"house": 1})
+			for key in _splitter.frontage(block):
+				var kc := LotSplitter.key_cell(key)
+				var placed := _splitter.try_place(kc[0], kc[1], wr, dr, rng.randi_range(wr.x, wr.y), rng.randi_range(dr.x, dr.y), 0)
+				if not placed.is_empty():
+					added.append(_add_building(placed, w, _small_type(types), _pick_stories(dcfg.get("stories", [1]), rng), false))
+		for b in added:
+			var f := DIR_NAMES.find(String(b.facing))
+			start_w[int(b.id)] = Rect2i(b.rect).size.x if f % 2 == 0 else Rect2i(b.rect).size.y
+		active.append_array(added)
+		_grow_rounds(active, start_w, max_depth, max_extra)
+
+
+func _grow_rounds(active: Array[Dictionary], start_w: Dictionary, max_depth: int, max_extra: int) -> void:
+	var changed := true
+	while changed:
+		changed = false
+		for b in active:
+			var f := DIR_NAMES.find(String(b.facing))
+			var r: Rect2i = b.rect
+			if (r.size.y if f % 2 == 0 else r.size.x) < max_depth and _grow_strip(b, -DIRS[f]):
+				changed = true
+		if changed:
+			continue
+		for b in active:
+			var f := DIR_NAMES.find(String(b.facing))
+			var u := Vector2i(1, 0) if f % 2 == 0 else Vector2i(0, 1)
+			for side: Vector2i in [u, -u]:
+				var r: Rect2i = b.rect
+				if (r.size.x if f % 2 == 0 else r.size.y) < int(start_w[int(b.id)]) + max_extra and _grow_strip(b, side):
+					changed = true
+
+
+## Adds the row or column of cells beside building b in direction d, when all of it is free lot
+## ground of the building's block on its level.
+func _grow_strip(b: Dictionary, d: Vector2i) -> bool:
+	var r: Rect2i = b.rect
+	var strip: Rect2i
+	if d == Vector2i(0, 1):
+		strip = Rect2i(r.position.x, r.end.y, r.size.x, 1)
+	elif d == Vector2i(0, -1):
+		strip = Rect2i(r.position.x, r.position.y - 1, r.size.x, 1)
+	elif d == Vector2i(1, 0):
+		strip = Rect2i(r.end.x, r.position.y, 1, r.size.y)
+	else:
+		strip = Rect2i(r.position.x - 1, r.position.y, 1, r.size.y)
+	var di := idx(Vector2i(b.door))
+	var lvl := height[di]
+	var blk := _splitter.block_of[di]
+	for y in range(strip.position.y, strip.end.y):
+		for x in range(strip.position.x, strip.end.x):
+			var q := Vector2i(x, y)
+			if not has(q) or _on_border(idx(q)):
+				return false
+			var qi := idx(q)
+			if kind[qi] != Kind.YARD or height[qi] != lvl or _splitter.block_of[qi] != blk:
+				return false
+	for y in range(strip.position.y, strip.end.y):
+		for x in range(strip.position.x, strip.end.x):
+			var qi := idx(Vector2i(x, y))
+			kind[qi] = Kind.BUILDING
+			occupant[qi] = int(b.id) + 1
+			if int(b.district) > 0:
+				district[qi] = int(b.district)
+	b.rect = r.merge(strip)
+	return true
+
+
+## Lot ground left over outside the garden district (and not a plot for sale) is bare mud.
+func _mud_leftovers() -> void:
+	var keep := PackedByteArray()
+	keep.resize(kind.size())
+	for b in buildings:
+		if b.type == "plot_for_sale":
+			var r: Rect2i = b.rect
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					keep[idx(Vector2i(x, y))] = 1
+	for i in kind.size():
+		if kind[i] == Kind.YARD and keep[i] == 0 and _splitter.block_of[i] >= 0 and district_type(ward_of[i] + 1) != "garden":
+			kind[i] = Kind.MUD
+
+
+## Building coverage of the lot blocks inside the wall outside the garden district (squares are
+## not blocks): block_cells, built_cells, coverage = built / block cells, blocks = per-block share.
+var block_stats := {}
+
+
+func _measure_blocks() -> void:
+	var total := 0
+	var built := 0
+	var per: Array[float] = []
+	for blk in _splitter.blocks:
+		if blk.is_empty() or district_type(ward_of[blk[0]] + 1) == "garden" or inside[blk[0]] != 1:
+			continue
+		var n := 0
+		for i in blk:
+			if kind[i] == Kind.BUILDING:
+				n += 1
+		total += blk.size()
+		built += n
+		per.append(float(n) / blk.size())
+	block_stats = {"block_cells": total, "built_cells": built, "coverage": float(built) / maxi(1, total), "blocks": per}
+
+
+## Share of the ground inside the wall (not street, wall, water or rock; outside the garden
+## district) that is left unbuilt: grass, yard, garden or mud.
+func leftover_fraction() -> float:
+	var open := 0
+	var area := 0
+	for i in kind.size():
+		if inside[i] != 1:
+			continue
+		var k := kind[i]
+		if is_street_kind(k) or k in [Kind.WALL, Kind.TOWER, Kind.WATER, Kind.ROCK, Kind.WATER_GATE, Kind.MINE, Kind.GATE]:
+			continue
+		var w := ward_of[i]
+		if w >= 0 and districts[w].type == "garden":
+			continue
+		area += 1
+		if k == Kind.GRASS or k == Kind.YARD or k == Kind.GARDEN or k == Kind.MUD:
+			open += 1
+	return float(open) / maxi(1, area)
 
 
 ## The land behind the street-front buildings: yards, small gardens and back alleys. With
@@ -1161,8 +1424,12 @@ func _fill_back_plots() -> void:
 	var fronts := {}
 	for b in buildings:
 		fronts[idx(door_front(b))] = true
+	var garden_only := bool(bcfg.get("gardens_in_garden_district_only", true))
 	for bi in _splitter.blocks.size():
-		for comp in _splitter.components(_splitter.blocks[bi], Kind.YARD):
+		var blk := _splitter.blocks[bi]
+		if blk.is_empty() or (garden_only and district_type(ward_of[blk[0]] + 1) != "garden"):
+			continue
+		for comp in _splitter.components(blk, Kind.YARD):
 			if comp.size() < 4 or comp.size() > int(bcfg.get("garden_max", 60)) or rng.randf() >= chance:
 				continue
 			for i in comp:
@@ -1214,7 +1481,7 @@ static func _kind_lut(main_only: bool, yards: bool = false) -> PackedByteArray:
 	lut.resize(KIND_NAMES.size())
 	for k in KIND_NAMES.size():
 		lut[k] = 1 if (is_main_kind(k) if main_only else is_street_kind(k)) else 0
-		if yards and (k == Kind.YARD or k == Kind.GARDEN):
+		if yards and (k == Kind.YARD or k == Kind.GARDEN or k == Kind.MUD):
 			lut[k] = 1
 	return lut
 
@@ -1273,7 +1540,7 @@ func _assign_required() -> void:
 			chain.append_array(fallback.get(dtype, []))
 			var done := false
 			for b in buildings:
-				if b.type == type and district_type(int(b.district)) == dtype and not b.get("back", false):
+				if b.type == type and chain.has(district_type(int(b.district))) and not b.get("back", false) and not fixed.has(int(b.id)):
 					fixed[int(b.id)] = true
 					done = true
 					break
@@ -1282,7 +1549,7 @@ func _assign_required() -> void:
 			if not districts.any(func(d: Dictionary) -> bool: return d.type == dtype) and dtype in ["docks", "mine"]:
 				continue
 			for dt in chain:
-				var b := _best_building(dt, fixed, type == "fighting_pit" or type == "temple")
+				var b := _best_building(dt, fixed, type == "fighting_pit" or type == "temple", type)
 				if not b.is_empty():
 					_retype(b, type, false)
 					fixed[int(b.id)] = true
@@ -1293,8 +1560,16 @@ func _assign_required() -> void:
 	for type in cfg.get("landmarks", {}):
 		var chain: Array = cfg.landmarks[type]
 		var done := false
+		for b in buildings:  # placed on a big enough lot by _place_lots
+			if b.type == type and chain.has(district_type(int(b.district))) and not fixed.has(int(b.id)):
+				_retype(b, type, true)
+				fixed[int(b.id)] = true
+				done = true
+				break
 		for dt in chain:
-			var b := _best_building(dt, fixed, true)
+			if done:
+				break
+			var b := _best_building(dt, fixed, true, type)
 			if not b.is_empty():
 				_retype(b, type, true)
 				fixed[int(b.id)] = true
@@ -1309,7 +1584,7 @@ func _assign_required() -> void:
 			main_gate = g
 			break
 	for type in cfg.get("by_main_gate", []):
-		var b := {} if main_gate.is_empty() else _nearest_building(Vector2i(main_gate.cell), fixed, int(cfg.get("by_main_gate_min_area", 16)))
+		var b := {} if main_gate.is_empty() else _nearest_building(Vector2i(main_gate.cell), fixed, int(cfg.get("by_main_gate_min_area", 16)), String(type))
 		if b.is_empty():
 			problems.append("no %s by the main gate" % type)
 			continue
@@ -1336,11 +1611,13 @@ func _assign_required() -> void:
 				break
 
 
-func _best_building(dtype: String, fixed: Dictionary, biggest: bool) -> Dictionary:
+func _best_building(dtype: String, fixed: Dictionary, biggest: bool, type: String = "") -> Dictionary:
 	var best := {}
 	var best_score := -INF
 	for b in buildings:
 		if fixed.has(int(b.id)) or district_type(int(b.district)) != dtype or b.get("back", false) or b.type == "farmhouse" or b.type == "barn":
+			continue
+		if type != "" and not fits_footprint(b, type):
 			continue
 		var score := float(_area(b)) if biggest else -absf(_area(b) - 30.0)
 		score -= float(b.id) * 1e-4
@@ -1352,12 +1629,14 @@ func _best_building(dtype: String, fixed: Dictionary, biggest: bool) -> Dictiona
 
 ## The free street-front building (of at least `min_area` cells, not in the castle or the
 ## farmland) whose door is nearest `c`.
-func _nearest_building(c: Vector2i, fixed: Dictionary, min_area: int) -> Dictionary:
+func _nearest_building(c: Vector2i, fixed: Dictionary, min_area: int, type: String = "") -> Dictionary:
 	var best := {}
 	var best_d := INF
 	for b in buildings:
 		var dt := district_type(int(b.district))
 		if fixed.has(int(b.id)) or b.get("back", false) or _area(b) < min_area or dt == "castle" or dt == "farmland" or b.type == "farmhouse" or b.type == "barn":
+			continue
+		if type != "" and not fits_footprint(b, type):
 			continue
 		var d := Vector2(door_front(b)).distance_squared_to(Vector2(c)) + float(b.id) * 1e-4
 		if d < best_d:

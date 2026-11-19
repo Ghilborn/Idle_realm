@@ -135,6 +135,7 @@ func _initialize() -> void:
 	_run("settlement layout: repeatable, doors reach gates, castle by main street, no overlaps", _test_settlement_layout)
 	_run("settlement layout: required trades, landmarks, for-sale plots, villages", _test_settlement_contents)
 	_run("settlement: 300-450 city buildings, catalogue, old ids, services, cell info", _test_settlement_service)
+	_run("settlement interiors: rooms reachable, stairs, no overlaps, required furniture, fast", _test_settlement_interiors)
 	_run("height levels: can_step on flat ground, cliffs, ramps and stairs both ways, no diagonals across a level", _test_height_rules)
 	_run("height levels: paths go round cliffs and up ramps and stairs; flat paths unchanged", _test_height_paths)
 	_run("height levels: raised drawing, cliff faces, walkers lifted and kept off cliffs", _test_height_walk_and_draw)
@@ -5216,6 +5217,18 @@ func _test_settlement_contents() -> void:
 		_check(not v.kind.has(SettlementLayout.Kind.WALL), "village %d: no wall" % s)
 
 
+## Interior layouts (roadmap 14.4) of every building of a city: tests/interior_checks.gd
+## (tests/test_interiors.gd runs the same checks standalone, verbose).
+func _test_settlement_interiors() -> void:
+	var lay := _settlement(1, "city", "plain")
+	var checks: RefCounted = load("res://tests/interior_checks.gd").new()
+	var st: Dictionary = checks.call("run_city", lay, 1, 8)
+	_check(st.n >= 250, "interiors for most buildings (%d)" % st.n)
+	for f in (checks.get("failures") as Array).slice(0, 20):
+		_check(false, "interior: %s" % f)
+	_check(st.avg_ms < 2.5, "interiors take %.2f ms per building on average (under 2.5)" % st.avg_ms)
+
+
 ## The old town building ids the game looks up (economy, crafting, brain, --start).
 const OLD_TOWN_IDS: Array[String] = ["tavern", "bank", "general_store", "provisioner", "blacksmith", "carpenter", "bowyer",
 	"tailor", "healer", "warriors_guild", "mages_guild", "rangers_guild", "stables"]
@@ -5240,6 +5253,13 @@ func _test_settlement_service() -> void:
 		var name := "%s s%d" % sk
 		var n := st.buildings.size()
 		_check(n >= 300 and n <= 450, "%s: 300-450 buildings (%d)" % [name, n])
+		# Density: little unbuilt ground inside the wall outside the garden district; lots covered.
+		var lf := st.layout.leftover_fraction()
+		var cov: float = st.layout.block_stats.get("coverage", 0.0)
+		_check(lf <= 0.18, "%s: at most 18%% of the ground inside the wall is unbuilt (%.1f%%)" % [name, lf * 100.0])
+		_check(cov >= 0.80, "%s: buildings cover at least 80%% of the blocks (%.1f%%)" % [name, cov * 100.0])
+		var small := st.layout.buildings.filter(func(b: Dictionary) -> bool: return not st.layout.fits_footprint(b, b.type))
+		_check(small.is_empty(), "%s: every building fits its type's min_footprint (%d too small)" % [name, small.size()])
 		_check(st.unknown_types.is_empty(), "%s: every building type is in the catalogue %s" % [name, st.unknown_types])
 		for old in OLD_TOWN_IDS:
 			var b := st.building_for_alias(old)

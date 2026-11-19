@@ -72,3 +72,22 @@ C:\Godot\Godot_v4.7.2-stable_win64.exe --path A:\IdleRealm
 - `render_characters.py -- A:/IdleRealm/assets/rendered/characters <work dir> [job ...] [--rows=6,3]` renders character sheets (~5 min each on the GPU): bodies `clothes leather_armor steel_armor`, heads `male_head1-3`, weapons `dagger shortsword longsword greatsword hatchet mace staff greatstaff longbow`, and monsters from `render_monsters.py` (`goblin goblin_shaman skeleton bog_ghoul deadwood_revenant stone_warden`, weapon built in). Same layout as the old Flare sheets (8 rows x 32 frames of 128 px, feet at (64, 98)); `HeroSprites` uses a rendered layer when it exists. Heads and weapons are rendered with the body as a holdout, so they always stack body, head, weapon. `--rows=` renders only some directions (handy for quick looks).
 - Character sheets import as lossy WebP (their `.import` files) to keep the APK small.
 - Ground blending: `GroundBlend` (in-game, no art needed) draws ragged soft fringes where grass, dirt, roads, cobbles and water meet, from each kind's first atlas tile.
+
+## Usage limits and agent hand-offs
+
+- For all multi-agent work: when the 5-hour usage window is close to its limit, pause every agent at a safe point rather than letting it be cut off mid-edit. A safe point means:
+  - files parse;
+  - no Godot, check.ps1 or Blender run is left going;
+  - nothing is committed or reverted.
+- Each agent writes a short hand-off note before it stops. Notes go in the session scratchpad as `handoff_<area>.md`, or in `docs/plans/` if they must outlive the session. A note covers:
+  - what is done;
+  - which files are modified and their state;
+  - what is left;
+  - the exact next command or step;
+  - any decisions or numbers it would otherwise have to re-derive.
+- When the window resets, resume the same agents with SendMessage, pointing them at their note, rather than starting new ones.
+- To keep the resumed work cheap:
+  - the agent starts from the note and `git diff` of its own files, not a fresh read of the codebase;
+  - it re-runs only the narrow `--only=` tests it needs;
+  - long runs (check.ps1 about 7 min, Blender renders) go in the background, logging to a file, and are only grepped.
+- If an agent is cut off by the limit before it can write a note, the coordinator resumes it with a message saying where it stopped (from its last report or the working tree).

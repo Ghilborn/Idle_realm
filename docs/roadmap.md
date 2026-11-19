@@ -171,8 +171,8 @@ Each milestone should end with something you can play-test. Tick items off as th
 Design: §6.1a. Each step passes `tools/check.ps1` and is committed on its own.
 
 - [x] Research (medieval morphology, RPG city design, procedural techniques) and owner interview.
-- [ ] 14.0 Layout generator + 2D mock-ups (`SettlementLayout`, `tools/map_settlement.gd`); owner review rounds.
-- [ ] 14.1 Settlement service and building-type catalogue (`data/settlement/building_types.json`: rooms, furniture, roles, services, old-id aliases).
+- [x] 14.0 Layout generator + 2D mock-ups (`SettlementLayout`, `tools/map_settlement.gd`); owner review rounds.
+- [x] 14.1 Settlement service and building-type catalogue (`data/settlement/building_types.json`: rooms, furniture, roles, services, old-id aliases; `Settlement`: cell_info, building_for_alias, service_nearest, spawn_cell).
 - [ ] 14.2 Height levels 0–3: per-cell height, cliff/ramp/stairs edges, `can_step`, pathfinder, raised drawing and Y-sort.
 - [ ] 14.3 City replaces the old town: terrain from the layout, buildings/props streamed per chunk; delete `town.gd`.
 - [ ] 14.4 Interiors: lazy multi-room interior generator, furniture rules, stateful doors (night locks), per-room cut-away, physical stairs to upper floors.

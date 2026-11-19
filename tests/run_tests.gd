@@ -135,6 +135,7 @@ func _initialize() -> void:
 	_run("a spell scroll is found once only", _test_scroll_once)
 	_run("settlement layout: repeatable, doors reach gates, castle by main street, no overlaps", _test_settlement_layout)
 	_run("settlement layout: required trades, landmarks, for-sale plots, villages", _test_settlement_contents)
+	_run("settlement: 300-450 city buildings, catalogue, old ids, services, cell info", _test_settlement_service)
 
 	print("")
 	if _failures == 0:
@@ -5067,8 +5068,20 @@ func _test_settlement_contents() -> void:
 			_check(c.count_type("warehouse", "docks") >= 1, "the docks have warehouses")
 			_check(c.gates.any(func(g: Dictionary) -> bool: return g.type == "water_gate"), "the sea wall has water gates")
 		var backs := c.buildings.filter(func(b: Dictionary) -> bool: return b.get("back", false))
-		_check(backs.size() >= 50, "%s city: back buildings behind the street fronts (%d)" % [site_kind, backs.size()])
+		_check(backs.is_empty(), "%s city: no back buildings by default (%d)" % [site_kind, backs.size()])
 		_check(c.kind.has(SettlementLayout.Kind.GARDEN), "%s city: small gardens" % site_kind)
+		for dtype in data.required:
+			for t in data.required[dtype]:
+				if dtype in ["docks", "mine"] and not c.districts.any(func(d: Dictionary) -> bool: return d.type == dtype):
+					continue
+				_check(c.count_type(t) >= 1, "%s city: required %s (for the %s)" % [site_kind, t, dtype])
+		_check(c.count_type("stables") == 1, "%s city: one public Stables (%d)" % [site_kind, c.count_type("stables")])
+		var main_gate: Array = c.gates.filter(func(g: Dictionary) -> bool: return g.main and g.type != "castle_gate")
+		for b in c.buildings:
+			if b.type == "stables" and not main_gate.is_empty():
+				var dist := Vector2(c.door_front(b)).distance_to(Vector2(main_gate[0].cell))
+				_check(dist < 24.0, "%s city: the Stables stand by the main gate (%.0f tiles)" % [site_kind, dist])
+		_check(c.count_type("guild_hall") == 0, "%s city: the guilds are named, not generic halls" % site_kind)
 		farms += mini(c.count_type("farmhouse", "farmland"), c.count_type("barn", "farmland"))
 		var roads: Array = c.streets.filter(func(st: Dictionary) -> bool: return st.get("to", "") == "market")
 		var by_road := 0
@@ -5094,3 +5107,61 @@ func _test_settlement_contents() -> void:
 		_check(v.fields.size() >= 2, "village %d: fields" % s)
 		_check(v.fields.all(func(f: Dictionary) -> bool: return f.crop in ["wheat", "corn", "vegetables"]), "village crops")
 		_check(not v.kind.has(SettlementLayout.Kind.WALL), "village %d: no wall" % s)
+
+
+## The old town building ids the game looks up (town.json, economy, crafting, brain).
+const OLD_TOWN_IDS: Array[String] = ["tavern", "bank", "general_store", "provisioner", "blacksmith", "carpenter", "bowyer",
+	"tailor", "healer", "warriors_guild", "mages_guild", "rangers_guild", "stables"]
+
+
+func _test_settlement_service() -> void:
+	var data := GameData.load_json("res://data/settlements.json")
+	var cat := Settlement.catalogue()
+	for t in data.building_types:
+		_check(cat.has(t), "building type %s is in the catalogue" % t)
+	for t in cat:
+		var e: Dictionary = cat[t]
+		_check(not (e.rooms as Array).is_empty() and e.has("roles") and e.has("services") and e.has("aliases") and (e.stories_hint as Array).size() == 2, "catalogue entry %s is complete" % t)
+		for r: Dictionary in e.rooms:
+			_check((e.furniture as Dictionary).has(r.type), "%s: furniture for its %s" % [t, r.type])
+			_check(r.has("count") or bool(r.get("optional", false)), "%s: room %s has a count or is optional" % [t, r.type])
+	var old_shops: Dictionary = GameData.load_json("res://data/shops.json").get("shops", {})
+	var origin := Vector2i(-300, 140)
+	for sk in [["plain", 1], ["river", 2], ["coast", 3], ["hill", 4], ["mountain", 5]]:
+		var site := SettlementSite.synthetic(sk[0], SettlementLayout.site_size_for("city", data), sk[1])
+		var st := Settlement.build(sk[1], "city", site, origin)
+		var name := "%s s%d" % sk
+		var n := st.buildings.size()
+		_check(n >= 300 and n <= 450, "%s: 300-450 buildings (%d)" % [name, n])
+		_check(st.unknown_types.is_empty(), "%s: every building type is in the catalogue %s" % [name, st.unknown_types])
+		for old in OLD_TOWN_IDS:
+			var b := st.building_for_alias(old)
+			_check(not b.is_empty() and (b.aliases as Array).has(old), "%s: old id %s resolves (%s)" % [name, old, b.get("type", "-")])
+		for old: String in old_shops:
+			_check(not st.service_nearest("shop:" + old, st.spawn_cell()).is_empty(), "%s: a shop:%s" % [name, old])
+		for service in ["bank", "heal", "craft:smithing", "craft:carpentry", "craft:bowcraft", "craft:tailoring", "craft:scribing", "drink", "rest", "stable", "train:warrior", "train:mage", "train:ranger"]:
+			var b := st.service_nearest(service, st.spawn_cell())
+			_check(not b.is_empty() and (b.services as Array).has(service), "%s: service_nearest finds %s" % [name, service])
+		# Nearest really is nearest: a tavern's own door finds that tavern for "drink".
+		for b in st.buildings_of_type("tavern"):
+			_check(st.service_nearest("drink", b.door_front).door_front == b.door_front, "%s: the nearest drink from a tavern's door is that tavern" % name)
+		var spawn := st.spawn_cell()
+		_check(st.contains(spawn) and st.cell_info(spawn).street_class == "main", "%s: spawn on a main street or plaza" % name)
+		_check(Vector2(spawn - origin).distance_to(Vector2(st.layout.market_rect.get_center())) < 16.0, "%s: spawn by the market" % name)
+		_check(not st.contains(origin - Vector2i.ONE) and st.cell_info(origin - Vector2i.ONE).building_id == -1, "%s: outside the bounds is nothing" % name)
+		var bad := 0
+		for b in st.buildings:
+			var r: Rect2i = b.rect
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					var info := st.cell_info(Vector2i(x, y))
+					if info.building_id != b.id or (b.type != "plot_for_sale" and info.kind != "building"):
+						bad += 1
+			if st.building_by_id(b.id) != b or not st.buildings_of_type(b.type).has(b):
+				bad += 1
+		_check(bad == 0, "%s: cell_info and building_by_id round-trip every building cell (%d bad)" % [name, bad])
+		if sk[1] == 2:
+			var again := Settlement.build(2, "city", SettlementSite.synthetic("river", SettlementLayout.site_size_for("city", data), 2), origin)
+			_check(again.service_hash() == st.service_hash() and again.spawn_cell() == spawn, "Settlement is the same for the same seed")
+			var moved := Settlement.new(again.layout, origin + Vector2i(50, -20))
+			_check(moved.building_for_alias("bank").door_front == st.building_for_alias("bank").door_front + Vector2i(50, -20), "the origin offsets every world cell")

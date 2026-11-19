@@ -20,8 +20,9 @@ extends RefCounted
 ##  6. Side streets along ward borders and across big wards (2 wide), alleys down the backs
 ##     of thick blocks (1 wide), quays and piers in the docks, a lane up to the mine.
 ##  7. Lots: street-facing buildings packed along each block's frontage, door on the street;
-##     then the back plots: sheds, stables, workshops facing the alleys and yards behind, and
-##     small gardens. Required trades, landmarks and for-sale plots are picked from the result.
+##     the land behind stays yards and small gardens (back buildings only if back_plots.enabled).
+##     Required trades, landmarks, the Stables by the main gate and for-sale plots are picked
+##     from the result.
 ##  8. Hitching posts; farmsteads and strip fields along the roads out of the gates.
 ##  9. Validation: every door must reach a gate (over streets and yards), and the castle
 ##     must be reachable from the main gate by main streets alone.
@@ -1131,29 +1132,30 @@ func _place_lots() -> void:
 			_add_building(placed, w, _pick_weighted(types, rng), _pick_stories(stories, rng), false))
 
 
-## The land behind the street-front buildings: sheds, stables, workshops and outhouses facing
-## the alleys and the yards behind, kept only where a way leads to their door; small
-## gardens in what is left.
+## The land behind the street-front buildings: yards, small gardens and back alleys. With
+## back_plots.enabled (off by default) also sheds, stables, workshops and outhouses facing
+## the alleys and yards behind, kept only where a way leads to their door.
 func _fill_back_plots() -> void:
 	var rng := _rng("back_plots")
 	var bcfg: Dictionary = cfg.get("back_plots", {})
-	var all_types: Dictionary = bcfg.get("types", {})
-	var before := buildings.size()
-	var reach := flood(gate_cells(), false, true)
-	for bi in _splitter.blocks.size():
-		var block := _splitter.blocks[bi]
-		if block.is_empty():
-			continue
-		var w := ward_of[block[0]]
-		if w < 0:
-			continue
-		var dtype: String = districts[w].type
-		var types: Dictionary = all_types.get(dtype, all_types.get("default", {"shed": 1}))
-		_splitter.pack_back(block, bcfg, rng, func(placed: Dictionary) -> void:
-			var b := _add_building(placed, w, _pick_weighted(types, rng), 1, false)
-			b["back"] = true, reach)
-	if buildings.size() > before:
-		_drop_unreachable()
+	if bool(bcfg.get("enabled", false)):
+		var all_types: Dictionary = bcfg.get("types", {})
+		var before := buildings.size()
+		var reach := flood(gate_cells(), false, true)
+		for bi in _splitter.blocks.size():
+			var block := _splitter.blocks[bi]
+			if block.is_empty():
+				continue
+			var w := ward_of[block[0]]
+			if w < 0:
+				continue
+			var dtype: String = districts[w].type
+			var types: Dictionary = all_types.get(dtype, all_types.get("default", {"shed": 1}))
+			_splitter.pack_back(block, bcfg, rng, func(placed: Dictionary) -> void:
+				var b := _add_building(placed, w, _pick_weighted(types, rng), 1, false)
+				b["back"] = true, reach)
+		if buildings.size() > before:
+			_drop_unreachable()
 	# Gardens: some of the enclosed yard left over (yards and gardens can both be walked).
 	var chance := float(bcfg.get("garden_chance", 0.5))
 	var fronts := {}
@@ -1300,6 +1302,19 @@ func _assign_required() -> void:
 				break
 		if not done:
 			problems.append("no %s" % type)
+	# By the main gate (the public Stables): the nearest street-front building to it.
+	var main_gate := {}
+	for g in gates:
+		if bool(g.main) and g.type != "castle_gate":
+			main_gate = g
+			break
+	for type in cfg.get("by_main_gate", []):
+		var b := {} if main_gate.is_empty() else _nearest_building(Vector2i(main_gate.cell), fixed, int(cfg.get("by_main_gate_min_area", 16)))
+		if b.is_empty():
+			problems.append("no %s by the main gate" % type)
+			continue
+		_retype(b, String(type), false)
+		fixed[int(b.id)] = true
 	# Plots for sale: empty lots, mostly in the garden district.
 	var fs := _vr("for_sale", [3, 5])
 	var want := rng.randi_range(fs.x, fs.y)
@@ -1331,6 +1346,22 @@ func _best_building(dtype: String, fixed: Dictionary, biggest: bool) -> Dictiona
 		score -= float(b.id) * 1e-4
 		if score > best_score:
 			best_score = score
+			best = b
+	return best
+
+
+## The free street-front building (of at least `min_area` cells, not in the castle or the
+## farmland) whose door is nearest `c`.
+func _nearest_building(c: Vector2i, fixed: Dictionary, min_area: int) -> Dictionary:
+	var best := {}
+	var best_d := INF
+	for b in buildings:
+		var dt := district_type(int(b.district))
+		if fixed.has(int(b.id)) or b.get("back", false) or _area(b) < min_area or dt == "castle" or dt == "farmland" or b.type == "farmhouse" or b.type == "barn":
+			continue
+		var d := Vector2(door_front(b)).distance_squared_to(Vector2(c)) + float(b.id) * 1e-4
+		if d < best_d:
+			best_d = d
 			best = b
 	return best
 

@@ -1,0 +1,26 @@
+{
+	"_comment": "Height levels 0-3 (design 6.1a, roadmap 14.2). level_px: how far up a raised cell is drawn per level. ramp_cost / stairs_cost: path cost of a step that climbs or descends a level, as a multiple of an ordinary step. sort_bias_px: raised ground, cliff faces, ramps and stairs Y-sort this many pixels before the cell centre (so whoever stands on the cell, or walks onto the cell in front, is drawn over them). cache_chunk: cells per side of the cached height buffers.",
+	"level_px": 32,
+	"max_level": 3,
+	"ramp_cost": 1.4,
+	"stairs_cost": 1.7,
+	"sort_bias_px": 15,
+	"cache_chunk": 16,
+	"face_colors": {
+		"lit": "6f5c48",
+		"shade": "433629",
+		"strata": "000000",
+		"lip": "9c8e6a",
+		"ramp": "9a8462",
+		"stairs": "8f8b84",
+		"stairs_edge": "5d5953"
+	},
+	"demo": {
+		"_comment": "--demo=heights: a test patch next to the spawn. Offsets are from the patch origin.",
+		"size": [16, 14],
+		"terrace": [1, 1, 12, 11],
+		"plateau": [5, 3, 6, 6],
+		"ramp": {"from": [3, 12], "width": 3, "dir": "-y"},
+		"stairs": {"from": [8, 9], "width": 2, "dir": "-y"}
+	}
+}

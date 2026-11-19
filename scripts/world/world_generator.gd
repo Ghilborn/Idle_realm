@@ -337,6 +337,103 @@ func is_walkable(cell: Vector2i) -> bool:
 	return not BLOCKING.has(tile_at(cell))
 
 
+# --- Height levels (roadmap 14.2; see Heights) ------------------------------------------------
+
+## Where height levels come from. null (the default): every cell is level 0, no connectors.
+var height_provider: HeightProvider = null
+var _relief_bounds := Rect2i()  # the provider's bounds, grown by one (diagonal corners)
+## Relief bytes cached per square block of cells (a parallel buffer to the tiles: tile ids
+## never change meaning). Filled from the provider on first use.
+var _relief_blocks: Dictionary = {}  # Vector2i block -> PackedByteArray
+var _relief_block := 16
+const RELIEF_CACHE_MAX := 4096
+
+
+## Sets (or with null, clears) the height provider.
+func set_height_provider(p: HeightProvider) -> void:
+	height_provider = p
+	_relief_blocks.clear()
+	_relief_block = maxi(4, int(Heights.data().get("cache_chunk", 16)))
+	var b := p.bounds() if p != null else Rect2i()
+	_relief_bounds = b.grow(1) if b.size != Vector2i.ZERO else Rect2i()
+	if _relief_bounds.size == Vector2i.ZERO:
+		height_provider = null  # a flat provider: nothing to ask
+
+
+## True if some cell of `rect` may have a height or connector (false everywhere without a provider).
+func has_relief_in(rect: Rect2i) -> bool:
+	return height_provider != null and _relief_bounds.intersects(rect)
+
+
+## The relief byte of a cell (see Heights): level in bits 0-1, connector kind and direction above.
+func relief_at(cell: Vector2i) -> int:
+	if height_provider == null or not _relief_bounds.has_point(cell):
+		return 0
+	var bs := _relief_block
+	var block := Vector2i(floori(float(cell.x) / bs), floori(float(cell.y) / bs))
+	var buf: PackedByteArray = _relief_blocks.get(block, PackedByteArray())
+	if buf.is_empty():
+		if _relief_blocks.size() >= RELIEF_CACHE_MAX:
+			_relief_blocks.clear()
+		buf.resize(bs * bs)
+		var origin := block * bs
+		for y in bs:
+			for x in bs:
+				buf[y * bs + x] = height_provider.relief_at(origin + Vector2i(x, y))
+		_relief_blocks[block] = buf
+	return buf[posmod(cell.y, bs) * bs + posmod(cell.x, bs)]
+
+
+## Height level 0-3 of a cell.
+func height_at(cell: Vector2i) -> int:
+	return relief_at(cell) & 3
+
+
+## Heights.Connector at a cell (NONE, RAMP or STAIRS).
+func connector_at(cell: Vector2i) -> int:
+	return Heights.kind_of(relief_at(cell))
+
+
+## The level someone standing in the middle of the cell is at: its level, or half way to the
+## level it joins for a ramp or stairs.
+func surface_level(cell: Vector2i) -> float:
+	var r := relief_at(cell)
+	if r < 4:
+		return float(r & 3)
+	return (float(r & 3) + float(relief_at(cell + Heights.dir_of(r)) & 3)) * 0.5
+
+
+## The four corner levels [N, E, S, W] of a cell's top (sloped for a ramp or stairs).
+func corner_levels(cell: Vector2i) -> PackedFloat32Array:
+	var r := relief_at(cell)
+	return Heights.corner_levels(r, relief_at(cell + Heights.dir_of(r)) & 3 if r >= 4 else 0)
+
+
+## The height part of the movement rule: may someone step from `a` to the neighbouring `b`
+## as far as levels go (cliffs, ramps, stairs)? Walkability is not checked. Always true
+## without heights; also used for "next to each other" (melee reach, work spots).
+func relief_allows(a: Vector2i, b: Vector2i) -> bool:
+	if height_provider == null:
+		return true
+	if not _relief_bounds.has_point(a) and not _relief_bounds.has_point(b):
+		return true
+	var d := b - a
+	if maxi(absi(d.x), absi(d.y)) != 1:
+		return false
+	return Heights.edge_open(relief_at(a), relief_at(b), d, relief_at(Vector2i(b.x, a.y)), relief_at(Vector2i(a.x, b.y)))
+
+
+## The movement rule (roadmap 14.2): a step from `a` to its neighbour `b` is allowed when both
+## cells are walkable and either they are at the same level (a diagonal also needs its two
+## corner cells at that level) or they are orthogonal neighbours one level apart joined by a
+## ramp or stairs (see Heights.edge_open).
+func can_step(a: Vector2i, b: Vector2i) -> bool:
+	var d := b - a
+	if maxi(absi(d.x), absi(d.y)) != 1:
+		return false
+	return is_walkable(a) and is_walkable(b) and relief_allows(a, b)
+
+
 ## A repeatable pseudo-random number in [0, 1) for a cell. `salt` gives independent streams.
 func cell_random(cell: Vector2i, salt: int) -> float:
 	var h := hash([world_seed, salt, cell.x, cell.y])

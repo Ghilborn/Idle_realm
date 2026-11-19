@@ -256,7 +256,7 @@ func _adjacent_spot(target: Vector2i) -> Vector2i:
 	var best_d := INF
 	for d in WorldMap.NEIGHBOURS:
 		var c: Vector2i = target + d
-		if hero.world().is_walkable(c):
+		if hero.world().is_walkable(c) and hero.world().generator.relief_allows(target, c):
 			var dd := Vector2(c - hero.cell).length_squared()
 			if dd < best_d:
 				best_d = dd
@@ -916,7 +916,7 @@ func _work_spot(node: Vector2i) -> Vector2i:
 	var best_d := INF
 	for d in WorldMap.NEIGHBOURS:
 		var c: Vector2i = node + d
-		if not hero.world().is_walkable(c) or hero.memory.is_blacklisted(c, hero.clock):
+		if not hero.world().is_walkable(c) or not hero.world().generator.relief_allows(node, c) or hero.memory.is_blacklisted(c, hero.clock):
 			continue
 		var dd := Vector2(c - hero.cell).length_squared()
 		if dd < best_d:

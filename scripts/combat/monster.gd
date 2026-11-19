@@ -185,7 +185,7 @@ func _think(delta: float) -> void:
 			if not can_hunt or _chebyshev(cell, home) > leash or dist > leash * 3 or Dungeons.space_key(cell) != Dungeons.space_key(hero.cell):
 				_go_home()
 				return
-			if dist == 1:  # side by side (never on the same tile: then it steps off first)
+			if dist == 1 and _world.generator.relief_allows(cell, hero.cell):  # side by side (never on the same tile: then it steps off first)
 				if mode != Mode.FIGHT:
 					mode = Mode.FIGHT
 					_attack_left = float(def.get("swing_seconds", 2.5)) * 0.5
@@ -224,7 +224,7 @@ func _chase_step() -> void:
 	var best_d := INF
 	for d in WorldMap.NEIGHBOURS:
 		var c: Vector2i = hero.cell + d
-		if _world.is_walkable(c) and not hero.tile_taken(c, self):
+		if _world.is_walkable(c) and _world.generator.relief_allows(hero.cell, c) and not hero.tile_taken(c, self):
 			var dd := Vector2(c - cell).length_squared()
 			if dd < best_d:
 				best_d = dd
@@ -303,6 +303,7 @@ static func _chebyshev(a: Vector2i, b: Vector2i) -> int:
 func _draw() -> void:
 	if mode == Mode.DEAD:
 		return
+	draw_set_transform(Vector2(0, -lift()))  # (raised ground: the name and bar ride with the body)
 	var font := ThemeDB.fallback_font
 	var size := 13
 	var w := font.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

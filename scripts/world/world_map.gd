@@ -11,6 +11,19 @@ extends Node2D
 ##  - Objects (TileMapLayer, Y-sorted: trees, rocks, grass, decorations)
 ##  - anything else added here (the hero, later monsters) is Y-sorted together with
 ##    Objects, so the hero walks behind trees and in front of them correctly.
+##
+## Height levels (roadmap 14.2, see Heights): a cell at level L >= 1 draws its ground, grass
+## and objects in the raised layers for L (RaisedGround/RaisedGrass/RaisedObjects L), which sit
+## L x level_px higher. Unlike flat ground those layers are Y-sorted with everything else (a
+## plateau must hide whoever stands behind it), and their y_sort_origin puts each tile back at
+## its level-0 row: tops at the cell centre minus Heights.sort_bias(), objects at the centre.
+## Cliff faces and ramp/stairs tops are HeightArt nodes, sorted like the tops. Walkers lift
+## their bodies (Walker.visual) but keep their own position on level 0, so the Y-sort keys of
+## walkers, objects and raised ground all live on one plane:
+##   - someone on a raised cell, or in front of it (larger x + y), is drawn over it;
+##   - someone behind it (smaller x + y) is drawn under it, so a plateau hides them.
+## Known artefact: walking onto the cell in front at the same raised level, the shadow and
+## feet may tuck under that cell's top edge for the first sixteenth of the step.
 
 ## Emitted with the cells that just became explored (the hero's memory learns from this).
 signal cells_revealed(cells: Array[Vector2i])
@@ -34,6 +47,11 @@ var blends: Array[TileMapLayer] = []
 var objects: TileMapLayer
 var objects_front: TileMapLayer  # the front halves of tall grass, drawn over whoever stands in it
 var grass: TileMapLayer  # the voxel grass carpet over grassy ground (under everything that stands)
+## Raised ground per height level 1-3 (index 0 unused): see the header.
+var raised_ground: Array[TileMapLayer] = []
+var raised_grass: Array[TileMapLayer] = []
+var raised_objects: Array[TileMapLayer] = []
+var _height_art: Dictionary = {}  # cell -> HeightArt (cliff faces, ramps, stairs)
 var tile_set: TileSet
 ## Draw all loaded terrain, not only explored cells (no black or fog around the hero).
 ## Exploring still reveals the Map tab and the minimap.
@@ -65,10 +83,22 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	objects = _layer("Objects", 0, true)
 	objects_front = _layer("ObjectsFront", 0, true)
 	meadow = _layer("Meadow", 0, true)  # tall meadow grass: like objects, but never see-through
+	var px := Heights.level_px()
+	var bias := Heights.sort_bias()
+	raised_ground = [null]
+	raised_grass = [null]
+	raised_objects = [null]
+	for level in range(1, Heights.MAX_LEVEL + 1):
+		var lift := roundi(level * px)
+		raised_ground.append(_raised_layer("RaisedGround%d" % level, lift, lift - bias))
+		raised_grass.append(_raised_layer("RaisedGrass%d" % level, lift, lift - bias + 1))
+		raised_objects.append(_raised_layer("RaisedObjects%d" % level, lift, lift))
 	if see_through == null:
 		see_through = ShaderMaterial.new()
 		see_through.shader = load("res://shaders/see_through.gdshader")
 	objects.material = see_through
+	for level in range(1, raised_objects.size()):
+		raised_objects[level].material = see_through
 	if mountain_material == null:
 		mountain_material = ShaderMaterial.new()
 		mountain_material.shader = load("res://shaders/mountain.gdshader")
@@ -82,6 +112,15 @@ func _layer(layer_name: String, z: int, sorted: bool) -> TileMapLayer:
 	layer.z_index = z
 	layer.y_sort_enabled = sorted
 	add_child(layer)
+	return layer
+
+
+## A Y-sorted layer drawn `lift` pixels up whose tiles sort `sort_origin` pixels lower (back
+## on their level-0 row: see the header).
+func _raised_layer(layer_name: String, lift: int, sort_origin: int) -> TileMapLayer:
+	var layer := _layer(layer_name, 0, true)
+	layer.position = Vector2(0, -lift)
+	layer.y_sort_origin = sort_origin
 	return layer
 
 
@@ -334,6 +373,8 @@ func _unload_chunk(chunk: Vector2i) -> void:
 			meadow.erase_cell(cell)
 			objects_front.erase_cell(cell)
 			grass.erase_cell(cell)
+			if not _height_art.is_empty() or generator.height_provider != null:
+				_clear_raised(cell)
 	_loaded.erase(chunk)
 	chunk_unloaded.emit(chunk)
 
@@ -345,6 +386,9 @@ func _draw_cell(cell: Vector2i) -> void:
 		return
 	if not _loaded.has(cell_to_chunk(cell)):
 		return
+	if generator.height_provider != null or not _height_art.is_empty():
+		if _draw_raised(cell):
+			return
 	if (Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell)) and tile_cached(cell) == WorldGenerator.Tile.VOID and not (Dungeons.is_dungeon(cell) and generator.dungeons.is_cave_rim(cell)):
 		# Solid rock beyond a dungeon's walls (or nothing beyond an upper floor's): leave it black.
 		ground.erase_cell(cell)
@@ -587,3 +631,89 @@ func _chunk_tiles(chunk: Vector2i) -> PackedByteArray:
 		for x in chunk_size:
 			tiles[y * chunk_size + x] = generator.tile_at(origin + Vector2i(x, y))
 	return tiles
+
+
+# --- Height levels ---------------------------------------------------------------------------
+
+## Draws a cell that has a height or a connector (and tidies one that no longer has): its
+## ground, grass and objects in the raised layers for its level, and a HeightArt node for its
+## cliff faces or slope. Returns true if the cell was handled here (false: draw it flat).
+func _draw_raised(cell: Vector2i) -> bool:
+	var r := generator.relief_at(cell)
+	if r == 0:
+		_clear_raised(cell)
+		return false
+	if not is_shown(cell) and not is_fog_edge(cell):
+		_clear_raised(cell)
+		ground.erase_cell(cell)
+		_clear_blend(cell)
+		fog.erase_cell(cell)
+		objects.erase_cell(cell)
+		meadow.erase_cell(cell)
+		objects_front.erase_cell(cell)
+		grass.erase_cell(cell)
+		return true
+	var level := r & 3
+	var connector := Heights.kind_of(r) != Heights.Connector.NONE
+	var tile := tile_cached(cell)
+	# Flat ground underneath as a backstop (covered by the raised top and faces); nothing else
+	# at level 0.
+	ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+	_clear_blend(cell)
+	fog.erase_cell(cell)
+	objects.erase_cell(cell)
+	meadow.erase_cell(cell)
+	objects_front.erase_cell(cell)
+	grass.erase_cell(cell)
+	for l in range(1, raised_ground.size()):
+		if l != level or connector:
+			raised_ground[l].erase_cell(cell)
+			raised_grass[l].erase_cell(cell)
+			raised_objects[l].erase_cell(cell)
+	if level >= 1 and not connector:
+		raised_ground[level].set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+		var carpet := TerrainArt.grass_tile(generator, cell, tile)
+		if carpet != TerrainArt.NONE:
+			raised_grass[level].set_cell(cell, TerrainArt.GRASS_SOURCE, carpet)
+		else:
+			raised_grass[level].erase_cell(cell)
+		var obj := TerrainArt.object_tile(generator, cell, tile)
+		if TerrainArt.object_source(generator, cell, tile) == TerrainArt.EXTRA_SOURCE:
+			raised_objects[level].set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))
+		elif obj != TerrainArt.NONE:
+			raised_objects[level].set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
+		else:
+			raised_objects[level].erase_cell(cell)
+	var art: HeightArt = _height_art.get(cell)
+	if HeightArt.needed(generator, cell):
+		if art == null:
+			art = HeightArt.new()
+			add_child(art)
+			_height_art[cell] = art
+		art.setup(self, cell)
+	elif art != null:
+		art.queue_free()
+		_height_art.erase(cell)
+	return true
+
+
+func _clear_raised(cell: Vector2i) -> void:
+	for l in range(1, raised_ground.size()):
+		raised_ground[l].erase_cell(cell)
+		raised_grass[l].erase_cell(cell)
+		raised_objects[l].erase_cell(cell)
+	var art: HeightArt = _height_art.get(cell)
+	if art != null:
+		art.queue_free()
+		_height_art.erase(cell)
+
+
+## Redraws every loaded cell (after the height provider changes).
+func redraw_loaded() -> void:
+	for chunk: Vector2i in _loaded.keys():
+		if (_loaded[chunk] as PackedByteArray).is_empty():
+			continue  # (not cached yet: drawn when its turn comes)
+		var origin := chunk * chunk_size
+		for y in chunk_size:
+			for x in chunk_size:
+				_draw_cell(origin + Vector2i(x, y))

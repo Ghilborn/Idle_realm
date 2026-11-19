@@ -30,24 +30,33 @@ var _work_total := 1.0
 var _rng := RandomNumberGenerator.new()
 var _sprite: AnimatedSprite2D
 var _facing := 6  # sheet row; 6 = facing south (toward the camera)
+## Everything drawn for this walker (sprite, shadow, held things, mount) hangs off `visual`, which
+## is lifted by the height of the ground underfoot (roadmap 14.2). The walker's own position
+## stays on the level-0 grid, so Y-sorting goes by where it stands, not how high.
+var visual: Node2D
+var _lift := 0.0  # pixels the body is raised
 
 
 func setup_walker(world: WorldMap, start_cell: Vector2i, frames: SpriteFrames, rng_seed: int) -> void:
 	_world = world
 	_rng.seed = rng_seed
+	visual = Node2D.new()
+	visual.name = "Visual"
+	add_child(visual)
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = frames
 	# Put the feet on the node's position (the centre of the cell) for correct Y-sorting.
 	HeroSprites.fit(_sprite)
-	add_child(_sprite)
+	visual.add_child(_sprite)
 	# A soft oval shadow under the feet (the sprite sheets carry none).
 	var shadow := Sprite2D.new()
 	shadow.texture = shadow_texture()
 	shadow.name = "Shadow"
-	add_child(shadow)
-	move_child(shadow, 0)  # under the sprite
+	visual.add_child(shadow)
+	visual.move_child(shadow, 0)  # under the sprite
 	cell = start_cell
 	position = _world.map_to_local(cell)
+	_update_lift()
 
 
 func _process(delta: float) -> void:
@@ -76,6 +85,30 @@ func step(delta: float) -> void:
 				_rest_left = 0.0
 				_on_work_finished()
 	_animate()
+	_update_lift()
+
+
+## How far up the ground is drawn where this walker stands, in pixels (0 on level ground).
+func lift() -> float:
+	return _lift
+
+
+## Raises `visual` to the height of the ground underfoot: the level of the cell, blended
+## toward the next cell's while stepping (ramps and stairs sit half way between their levels).
+func _update_lift() -> void:
+	if visual == null or _world == null:
+		return
+	var gen := _world.generator
+	var h := 0.0
+	if gen.height_provider != null:
+		h = gen.surface_level(cell)
+		if state == State.WALKING and not _path.is_empty() and _step_t > 0.0:
+			h = lerpf(h, gen.surface_level(_path[0]), _step_t)
+		h *= Heights.level_px()
+	if h != _lift:
+		_lift = h
+		visual.position.y = -h
+		queue_redraw()
 
 
 ## Starts walking along `path` (cells to visit, not including the current one).
@@ -95,7 +128,8 @@ func follow(path: Array[Vector2i]) -> void:
 		var going: Vector2i = _path[0]
 		if path[0] == going:
 			pass  # same next tile: keep going
-		elif maxi(absi(path[0].x - going.x), absi(path[0].y - going.y)) == 1 and _world.generator.is_walkable(going):
+		elif maxi(absi(path[0].x - going.x), absi(path[0].y - going.y)) == 1 and _world.generator.is_walkable(going) \
+				and _world.generator.relief_allows(going, path[0]):
 			path.push_front(going)  # finish this step, then on from there
 		else:
 			# Turn round: walk back to the tile we left, from where we are now.
@@ -167,6 +201,12 @@ func _walk(delta: float) -> void:
 	var budget := move_speed_tiles * PACE * _speed_scale() * delta  # in cells
 	while budget > 0.0 and not _path.is_empty():
 		var next: Vector2i = _path[0]
+		if _step_t <= 0.0 and not _world.generator.relief_allows(cell, next):
+			# A cliff in the way (the path was made before the ground changed, or by hand):
+			# stop here and think again.
+			_path.clear()
+			rest(0.25)
+			return
 		var step_len := 1.41421 if (next.x != cell.x and next.y != cell.y) else 1.0
 		var from_pos := _world.map_to_local(cell)
 		var to_pos := _world.map_to_local(next)

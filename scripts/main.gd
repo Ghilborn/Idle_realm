@@ -14,6 +14,9 @@ var npcs: Array[Npc] = []
 var spawner: MonsterSpawner
 var pois: PoiManager
 var _start_poi: Dictionary = {}
+var _heights_demo: Dictionary = {}  # --demo=heights: the stamped patch (HeightDemo.stamp)
+var _heights_tour: Array[Vector2i] = []
+var _heights_tour_i := 0
 var darkness: CanvasModulate
 
 
@@ -53,6 +56,8 @@ func _ready() -> void:
 	_prof("start")
 	generator = WorldGenerator.new(world_seed, world_cfg, town_cfg)
 	_prof("generator")
+	if _user_arg("demo") == "heights":
+		_heights_demo = HeightDemo.stamp(generator)
 
 	world = WorldMap.new()
 	world.name = "WorldMap"
@@ -216,6 +221,13 @@ func _ready() -> void:
 	elif _user_arg("demo") == "spell":
 		# Casts a spell (--spell=fireball) or a special attack (--special=whirlwind) at goblins, for screenshots.
 		get_tree().create_timer(0.6).timeout.connect(_demo_spell)
+	elif _user_arg("demo") == "heights" and not _heights_demo.is_empty():
+		# The height test patch: with --at=... the hero stands still there (screenshots);
+		# otherwise they walk a loop up the ramp, up the stairs, and back down.
+		if _user_arg("at") != "":
+			hero.set_process(false)
+		else:
+			_heights_tour = HeightDemo.tour(_heights_demo)
 	elif _user_arg("demo") == "fishing":
 		# A fishing rod and nothing but fishing to do (for screenshots).
 		hero.bag.add("fishing_rod")
@@ -322,6 +334,9 @@ func _ready() -> void:
 ##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb, beginner (the cellars by town)
 ##   --demo=boss           start a boss event at once (to see the banner)
 ##   --demo=retreat        ...and have it time out at once (to see the "Return to the boss" offer)
+##   --demo=heights        a height-level test patch by the spawn (terrace, ramp, plateau, stairs,
+##                         cliffs); the hero walks up and down it. --at=top|foot|terrace|ramp|stairs|behind
+##                         stands the hero still at that spot instead (screenshots)
 ##   --house=villa         start with a house of that tier (cottage, stone_house, villa, tower, keep)
 ##   --horse=riding_horse  start with a horse of that breed (pony, riding_horse, destrier)
 ##   --offline=3600        pretend the hero was away this many seconds (shows the summary)
@@ -339,6 +354,8 @@ func _user_arg(key: String) -> String:
 
 
 func _start_cell() -> Vector2i:
+	if not _heights_demo.is_empty():
+		return HeightDemo.start_cell(_heights_demo, _user_arg("at"))
 	var want := _user_arg("start")
 	if want in ["crypt", "cave", "mine", "tomb", "beginner"]:
 		for r in range(200, 4000, 200):
@@ -486,6 +503,8 @@ func _process(delta: float) -> void:
 		_prof_frames += 1
 		_prof("frame %d" % _prof_frames)
 	_boss_tick()
+	if not _heights_tour.is_empty():
+		_heights_tour_i = HeightDemo.drive(hero, _heights_tour, _heights_tour_i)
 	# Circle of transparency follows the hero (centred on their body, not their feet).
 	if WorldMap.see_through != null and hero != null:
 		WorldMap.see_through.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30))

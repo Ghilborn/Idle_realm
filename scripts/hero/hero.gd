@@ -607,7 +607,7 @@ func _begin_work() -> void:
 		if gk == "fishing":
 			_drop_line()
 			_fishing_line = FishingLine.new()
-			add_child(_fishing_line)
+			visual.add_child(_fishing_line)
 			_fishing_line.setup(_world.map_to_local(plan["node"]) - _world.map_to_local(cell))
 		_set_activity(_work_text())
 		work_message.emit({"mining": "You start digging at the rock.", "lumberjacking": "You start chopping the tree.", "fishing": "You cast your line into the water."}[gk])
@@ -627,7 +627,8 @@ func _begin_work() -> void:
 		var target: Monster = plan.get("target")
 		if target == null or not is_instance_valid(target) or not target.is_alive():
 			_finish_plan()
-		elif Monster._chebyshev(cell, target.cell) >= 1 and Monster._chebyshev(cell, target.cell) <= ranged_reach():  # (never from the same tile)
+		elif Monster._chebyshev(cell, target.cell) >= 1 and Monster._chebyshev(cell, target.cell) <= ranged_reach() \
+				and (ranged_reach() > 1 or _world.generator.relief_allows(cell, target.cell)):  # (never from the same tile; not up a cliff)
 			_attack_left = _weapon_seconds() * 0.4  # in reach (arm's length, or bow or spell range): start
 			work(1.0e9, "swing", target.cell)
 			_set_activity("Fighting a %s…" % target.display_name)
@@ -1234,7 +1235,7 @@ func _fight_tick(delta: float) -> void:
 			return
 	if dist > spell_range and not (Spells.kind_of(spell) in ["heal", "cure", "armor", "knock", "nova"]):
 		spell = ""  # (self spells and novas need no reach)
-	if spell == "" and dist > _weapon_range():
+	if spell == "" and (dist > _weapon_range() or (dist == 1 and not _world.generator.relief_allows(cell, target.cell))):
 		_chase(target)
 		return
 	work(1.0e9, "swing", target.cell)  # keep facing the target
@@ -1263,7 +1264,7 @@ func _chase(target: Monster) -> void:
 	var best_d := INF
 	for d in WorldMap.NEIGHBOURS:
 		var c: Vector2i = target.cell + d
-		if _world.is_walkable(c) and not tile_taken(c):
+		if _world.is_walkable(c) and _world.generator.relief_allows(target.cell, c) and not tile_taken(c):
 			var dd := Vector2(c - cell).length_squared()
 			if dd < best_d:
 				best_d = dd
@@ -2715,13 +2716,13 @@ func make_lights() -> void:
 	_weapon_light = Lighting.add(self, 150.0, Color.WHITE, Vector2(18, -40), 0.06, 0.0)
 	_torch_flame = TorchFlame.new()
 	_torch_flame.position = Vector2(12, -44)
-	add_child(_torch_flame)
+	visual.add_child(_torch_flame)
 	_wisp = WispOrb.new()
-	add_child(_wisp)
+	visual.add_child(_wisp)
 	_glow_orb = WispOrb.new()
 	(_glow_orb as WispOrb).tint = Color(String(gd["orb"]))
 	(_glow_orb as WispOrb).side = 1.0
-	add_child(_glow_orb)
+	visual.add_child(_glow_orb)
 	_update_lights()
 
 
@@ -3090,15 +3091,15 @@ func _update_mount() -> void:
 		riding = false
 	elif _mount == null:
 		_mount = HorseMount.new()
-		add_child(_mount)
-		move_child(_mount, _sprite.get_index())  # under the rider
+		visual.add_child(_mount)
+		visual.move_child(_mount, _sprite.get_index())  # under the rider
 		# The rider's sprite goes inside a clip that shows only what's above the hips: the
 		# legs are drawn by the horse, astride it.
 		_rider_clip = RiderClip.new()
 		_rider_clip.hip = HIP_ABOVE_FEET
 		_rider_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-		add_child(_rider_clip)
-		move_child(_rider_clip, _mount.get_index() + 1)
+		visual.add_child(_rider_clip)
+		visual.move_child(_rider_clip, _mount.get_index() + 1)
 	if _mount != null:
 		_mount.visible = riding
 		_mount.coat = Color(String(horse.get("coat", "6a4026")))
@@ -3115,8 +3116,8 @@ func _update_mount() -> void:
 		_sprite.reparent(_rider_clip, false)
 		_rider_clip.position = Vector2(0, -SADDLE)
 	else:
-		_sprite.reparent(self, false)
-		move_child(_sprite, mini(at, get_child_count() - 1) if _rider_clip == null else _rider_clip.get_index())
+		_sprite.reparent(visual, false)
+		visual.move_child(_sprite, mini(at, visual.get_child_count() - 1) if _rider_clip == null else _rider_clip.get_index())
 	_rider_clip.visible = riding
 
 
@@ -3735,7 +3736,7 @@ func _cast_special(id: String, target: Monster) -> void:
 				var to := m.cell
 				for i in range(push, 0, -1):
 					var c := m.cell + Vector2i((dir.normalized() * i).round())
-					if _world.is_walkable(c):
+					if _world.is_walkable(c) and _world.generator.surface_level(c) == _world.generator.surface_level(m.cell):
 						to = c
 						break
 				m.pushed_to(to)

@@ -1,118 +1,121 @@
 ﻿0.0	data files load
-5.4	generator is deterministic
-5.6	different seeds give different worlds
-1.9	spawn area is clear
-12.9	terrain has variety and is mostly walkable
-3.8	pathfinder returns valid paths
-2.0	pathfinder rejects blocked targets
+4.9	generator is deterministic
+5.3	different seeds give different worlds
+1.5	spawn area is clear
+11.2	terrain has variety and is mostly walkable
+3.7	pathfinder returns valid paths
+3.5	pathfinder rejects blocked targets
 10.1	chunks load and unload around a point
-41.0	biomes all appear and spawn is grassland
+39.5	biomes all appear and spawn is grassland
 0.2	danger comes from biomes; rare biomes are dangerous
-21.1	starting town has every building and reachable doors
-9.8	town NPCs wander and stay in town
-82.4	direction sliders steer exploring
-52.6	a blocked favourite direction is gone round, not stood in front of
+20.8	starting town has every building and reachable doors
+10.0	town NPCs wander and stay in town
+81.3	direction sliders steer exploring
+54.0	a blocked favourite direction is gone round, not stood in front of
 0.0	exploration remembers revealed cells
-23.3	hero explores and never steps on blocked tiles
-0.7	terrain and hero art build
-0.0	movement picks the right facing
-2.5	personality rolls: 6 traits, no conflicts, all reachable
-70.4	activity sliders change what the hero does
-153.4	traits change behaviour (Curious vs Homebody)
-86.6	Lazy heroes never pick Rest
-111.4	Diligent heroes never pick Rest
-8.5	Impulsive heroes are less predictable than Methodical ones
-13.2	long trips are walked in hops
-12.8	hero remembers resource spots they have seen
-15.4	mountains: solid ridges in hills and peaks, mined at their faces; no rock piles
+20.7	hero explores and never steps on blocked tiles
+0.1	terrain and hero art build
+0.1	movement picks the right facing
+2.4	personality rolls: 6 traits, no conflicts, all reachable
+69.3	activity sliders change what the hero does
+156.1	traits change behaviour (Curious vs Homebody)
+86.7	Lazy heroes never pick Rest
+116.1	Diligent heroes never pick Rest
+7.0	Impulsive heroes are less predictable than Methodical ones
+13.6	long trips are walked in hops
+12.4	hero remembers resource spots they have seen
+13.9	mountains: solid ridges in hills and peaks, mined at their faces; no rock piles
 22.8	mountains are huge distinct massifs, away from town, drawn as one surface
-0.8	gathering rolls: no rares unskilled, same ore odds everywhere
-0.1	skills rise by use, slow down, and never cap
-1.8	rocks and trees run out and regrow
-87.7	hero mines, fills the bag, banks it, and the log tells the story
+0.9	gathering rolls: no rares unskilled, same ore odds everywhere
+0.0	skills rise by use, slow down, and never cap
+1.9	rocks and trees run out and regrow
+89.9	hero mines, fills the bag, banks it, and the log tells the story
 0.0	log lines suit the hero; story acts complete and reward
 0.0	combat math: hits, damage, risk; rare biomes deadlier
-18.3	monsters spawn by biome, never near town, and despawn
-9.0	hero fights a Brigand, wins, and loots it
-10.9	hero won't pick fights or biomes that would kill them
-9.9	hurt heroes flee, then bandage up
-22.0	death: ghost run to the healer, then the corpse run
-18.2	locations: every type appears, sizes vary, repeatable
-18.4	location layouts: walk-in, walls, graves, tents, villages
-10.7	locations: discovered, brought to life, garrisoned
-13.7	shrines bless and respawn; Gossips hear rumours
-23.6	dungeons: levels connect, walled (caves and mines open, with ore), boss treasure
-31.9	hero travels into level 2 and back out through the stairs
-20.7	dungeon monsters by room and depth; chests and lockpicking
-9.2	bosses: wait for the player, retreat after 12h, back once a day
-9.6	gear materials, shop categories and personality prices
-10.4	equipment changes stats and looks; crafting works
-15.3	a town run sells, restocks and banks
-63.0	house deeds: plots, building, upgrading, storage carries over
-15.8	home: storage, faster rest, respawn; deeds bought and crafted
-19.5	saving: everything survives a save and load
-48.3	offline progress: half speed, normal skill pace, safe, summarised
-29.9	time away is played out for real: no phantom town runs, the hero really travels
-20.7	crafting as a job: quality, the market stall, gather or buy materials
-52.4	fishing, scribing, craft categories, lighter water
-14.1	unique and magic items: drops, names, fitting bonuses, effects, the player decides on uniques
-8.8	stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped
-10.1	tools: no hatchet, no chopping; earn the gold and buy one
-4.9	classes: starting kits, 50%% skills, custom picks
-8.1	roads link settlements and locations, repeatably
-7.0	ground kinds blend softly at their edges
-6.1	town life: furnished shops, walls and gates, wings, farms and animals
-32.3	heroes leave and enter the walled town by its gates, without groping about
-30.9	work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on
-8.3	item and gold changes show as feed lines in rarity colours
-13.2	towns have organic outlines: lumpy, enclosing everything, with a fading edge
+18.6	monsters spawn by biome, never near town, and despawn
+9.7	hero fights a Brigand, wins, and loots it
+13.6	hero won't pick fights or biomes that would kill them
+10.0	hurt heroes flee, then bandage up
+21.6	death: ghost run to the healer, then the corpse run
+18.5	locations: every type appears, sizes vary, repeatable
+17.0	location layouts: walk-in, walls, graves, tents, villages
+11.5	locations: discovered, brought to life, garrisoned
+14.7	shrines bless and respawn; Gossips hear rumours
+23.4	dungeons: levels connect, walled (caves and mines open, with ore), boss treasure
+30.9	hero travels into level 2 and back out through the stairs
+20.5	dungeon monsters by room and depth; chests and lockpicking
+9.9	bosses: wait for the player, retreat after 12h, back once a day
+10.5	gear materials, shop categories and personality prices
+10.6	equipment changes stats and looks; crafting works
+14.7	a town run sells, restocks and banks
+63.4	house deeds: plots, building, upgrading, storage carries over
+16.2	home: storage, faster rest, respawn; deeds bought and crafted
+21.1	saving: everything survives a save and load
+47.6	offline progress: half speed, normal skill pace, safe, summarised
+30.3	time away is played out for real: no phantom town runs, the hero really travels
+19.6	crafting as a job: quality, the market stall, gather or buy materials
+51.6	fishing, scribing, craft categories, lighter water
+13.4	unique and magic items: drops, names, fitting bonuses, effects, the player decides on uniques
+8.4	stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped
+9.2	tools: no hatchet, no chopping; earn the gold and buy one
+4.8	classes: starting kits, 50%% skills, custom picks
+7.9	roads link settlements and locations, repeatably
+7.4	ground kinds blend softly at their edges
+6.2	town life: furnished shops, walls and gates, wings, farms and animals
+29.9	heroes leave and enter the walled town by its gates, without groping about
+30.3	work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on
+7.4	item and gold changes show as feed lines in rarity colours
+13.5	towns have organic outlines: lumpy, enclosing everything, with a fading edge
 0.0	HUD elements can be dragged anywhere and stay on screen
-24.7	tapping the map describes the spot: biome, danger, distance
-14.9	quests: generated stories, rarities, rewards, hand-ins, villains, priority
-31.4	catching up on time away is sliced, and gives up when too slow
+24.8	tapping the map describes the spot: biome, danger, distance
+14.2	quests: generated stories, rarities, rewards, hand-ins, villains, priority
+31.5	catching up on time away is sliced, and gives up when too slow
 8.4	every quest pays a magic item
-19.4	heroes prefer roads and trails to forest
-14.2	find quests: arrive, search for a while, find it, hand it in
+19.0	heroes prefer roads and trails to forest
+14.9	find quests: arrive, search for a while, find it, hand it in
 0.1	every item has a picture
-0.3	every home town has a mountain within a few minutes walk
-8.5	life: needs, mood, wishes, friends, training, decorating
-21.7	taverns in every town, a 30-minute day with night, whims
-9.9	quests come in many kinds and stories, never two alike at once
+0.4	every home town has a mountain within a few minutes walk
+9.5	life: needs, mood, wishes, friends, training, decorating
+21.5	taverns in every town, a 30-minute day with night, whims
+9.7	quests come in many kinds and stories, never two alike at once
 25.0	friendships, training and drinks play out while away
-9.5	magic: spells, mana, meditation, specials and daily teleports
-7.6	chasing monsters get somewhere instead of sliding back and forth
-9.7	wrestling, defensive holds, spellbooks and mages
-8.9	torches at night, trinkets that light the way
-9.2	shields and parrying: armour, damage turned, reactions, two hands
+9.8	magic: spells, mana, meditation, specials and daily teleports
+7.9	chasing monsters get somewhere instead of sliding back and forth
+10.4	wrestling, defensive holds, spellbooks and mages
+9.3	torches at night, trinkets that light the way
+9.7	shields and parrying: armour, damage turned, reactions, two hands
 9.1	a torch at night (the shield waits), bought if missing; Glow from a scroll
-9.2	mages cast from 4 tiles and back away from foes
+12.0	mages cast from 4 tiles and back away from foes
 0.0	tall grass meadows blend into round patches; HUD pieces stay in view
-9.4	staves are for mace fighters; magic maces stun, splash and slow; casters slow in a fight
-6.0	Meadows and Deserts: where they lie, how they look, what lives there
-12.9	a beginner dungeon near town; tougher monsters everywhere else
-10.5	bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance
-19.9	horses: bought at the Stables, ridden in the wilds, kept and groomed
-9.4	walk-in houses, upper floors by the stairs, *resting*, finishing spells
-8.5	retreats keep clear of monsters; corpse runs clear the way first
-7.7	unique loadouts: the bank first for gear that suits the job
-9.7	item tiers: green, blue, yellow (and purple uniques), stats, names, odds
-9.2	orders: combat, scouting, career, budget, preferences
-10.0	Teleport is a ten-tile blink, once every five seconds
-9.6	archers and mages fight from range, not at arm's length
-17.4	waystones: one by town, the rest far apart; known ones shorten long trips
-7.3	new characters start with no orders and choose for themselves
-12.5	an order comes first: off to a known dungeon, however far, past whatever is in the way
-8.1	weapon and off hand change at most once every five minutes
-25.4	dungeon orders: a new level is searched for the way down, not left straight away
-25.9	mining career: off to mines and caves to dig; mines have no walls
-28.7	boss beaten: out of the dungeon, and not back for 24 hours
-25.9	item lines in rarity colours, the mine smelter, and the pack mule
-0.7	the ore ladder: 13 metals, everyday copper and iron, tinted icons
-6.2	career tasks: craft items, or gather crafting resources for the bank
-8.3	scouting keeps one aim (no back and forth), and gives up on what it can't reach
-7.8	the sheet's spells: heals, armour, knock back, clouds, nova, flame wall
-8.2	spell scrolls: Fireball to start, scrolls by Magery, Learn Spell
-7.7	a spell scroll is found once only
-9.3	settlement layout: repeatable, doors reach gates, castle by main street, no overlaps
-6.6	settlement layout: required trades, landmarks, for-sale plots, villages
-9.8	settlement: 300-450 city buildings, catalogue, old ids, services, cell info
+10.7	staves are for mace fighters; magic maces stun, splash and slow; casters slow in a fight
+7.1	Meadows and Deserts: where they lie, how they look, what lives there
+12.5	a beginner dungeon near town; tougher monsters everywhere else
+9.7	bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance
+19.7	horses: bought at the Stables, ridden in the wilds, kept and groomed
+9.6	walk-in houses, upper floors by the stairs, *resting*, finishing spells
+9.6	retreats keep clear of monsters; corpse runs clear the way first
+8.5	unique loadouts: the bank first for gear that suits the job
+9.5	item tiers: green, blue, yellow (and purple uniques), stats, names, odds
+9.4	orders: combat, scouting, career, budget, preferences
+10.5	Teleport is a ten-tile blink, once every five seconds
+9.9	archers and mages fight from range, not at arm's length
+18.5	waystones: one by town, the rest far apart; known ones shorten long trips
+7.5	new characters start with no orders and choose for themselves
+12.9	an order comes first: off to a known dungeon, however far, past whatever is in the way
+8.7	weapon and off hand change at most once every five minutes
+26.7	dungeon orders: a new level is searched for the way down, not left straight away
+26.9	mining career: off to mines and caves to dig; mines have no walls
+29.7	boss beaten: out of the dungeon, and not back for 24 hours
+26.3	item lines in rarity colours, the mine smelter, and the pack mule
+1.0	the ore ladder: 13 metals, everyday copper and iron, tinted icons
+7.0	career tasks: craft items, or gather crafting resources for the bank
+7.8	scouting keeps one aim (no back and forth), and gives up on what it can't reach
+6.8	the sheet's spells: heals, armour, knock back, clouds, nova, flame wall
+8.0	spell scrolls: Fireball to start, scrolls by Magery, Learn Spell
+8.3	a spell scroll is found once only
+10.1	settlement layout: repeatable, doors reach gates, castle by main street, no overlaps
+6.5	settlement layout: required trades, landmarks, for-sale plots, villages
+10.0	settlement: 300-450 city buildings, catalogue, old ids, services, cell info
+7.0	height levels: can_step on flat ground, cliffs, ramps and stairs both ways, no diagonals across a level
+10.8	height levels: paths go round cliffs and up ramps and stairs; flat paths unchanged
+13.6	height levels: raised drawing, cliff faces, walkers lifted and kept off cliffs

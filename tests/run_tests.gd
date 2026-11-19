@@ -136,6 +136,9 @@ func _initialize() -> void:
 	_run("settlement layout: repeatable, doors reach gates, castle by main street, no overlaps", _test_settlement_layout)
 	_run("settlement layout: required trades, landmarks, for-sale plots, villages", _test_settlement_contents)
 	_run("settlement: 300-450 city buildings, catalogue, old ids, services, cell info", _test_settlement_service)
+	_run("height levels: can_step on flat ground, cliffs, ramps and stairs both ways, no diagonals across a level", _test_height_rules)
+	_run("height levels: paths go round cliffs and up ramps and stairs; flat paths unchanged", _test_height_paths)
+	_run("height levels: raised drawing, cliff faces, walkers lifted and kept off cliffs", _test_height_walk_and_draw)
 
 	print("")
 	if _failures == 0:
@@ -5165,3 +5168,245 @@ func _test_settlement_service() -> void:
 			_check(again.service_hash() == st.service_hash() and again.spawn_cell() == spawn, "Settlement is the same for the same seed")
 			var moved := Settlement.new(again.layout, origin + Vector2i(50, -20))
 			_check(moved.building_for_alias("bank").door_front == st.building_for_alias("bank").door_front + Vector2i(50, -20), "the origin offsets every world cell")
+
+
+# --- Height levels (roadmap 14.2) -----------------------------------------------------------
+
+## A generator with the --demo=heights patch stamped on open land near the spawn: [gen, landmarks].
+func _height_world(seed_value: int) -> Array:
+	var g := _gen(seed_value)
+	var sz: Array = (Heights.data().get("demo", {}) as Dictionary).get("size", [16, 14])
+	var origin := HeightDemo.find_site(g, g.town.spawn_cell, Vector2i(int(sz[0]), int(sz[1])))
+	_check(origin != HeightDemo.NO_SITE, "open land for the height patch near the spawn")
+	var d := HeightPatch.demo(origin)
+	g.set_height_provider(d["patch"])
+	return [g, d]
+
+
+func _test_height_rules() -> void:
+	var g := _gen(555)
+	# No provider: every cell is level 0, no connectors; can_step is just walkability.
+	var probe := g.town.spawn_cell
+	for i in 200:
+		var c := probe + Vector2i(i % 20 - 10, i / 20 - 5)
+		var n := c + WorldMap.NEIGHBOURS[i % 8]
+		_check(g.relief_at(c) == 0 and g.height_at(c) == 0 and g.connector_at(c) == Heights.Connector.NONE, "no provider: %s is flat" % c)
+		_check(g.can_step(c, n) == (g.is_walkable(c) and g.is_walkable(n)), "no provider: can_step is walkability (%s -> %s)" % [c, n])
+	_check(not g.can_step(probe, probe) and not g.can_step(probe, probe + Vector2i(2, 0)), "can_step only to a neighbour")
+	# A flat provider is no provider at all.
+	g.set_height_provider(HeightProvider.new())
+	_check(g.height_provider == null and not g.has_relief_in(Rect2i(-500, -500, 1000, 1000)), "a flat provider asks nothing")
+
+	var hw := _height_world(555)
+	g = hw[0]
+	var d: Dictionary = hw[1]
+	var terrace: Rect2i = d["terrace"]
+	var plateau: Rect2i = d["plateau"]
+	var ramp: Array = d["ramp"]
+	var stairs: Array = d["stairs"]
+	_check(g.height_at(terrace.position) == 1 and g.height_at(d["top"]) == 2 and g.height_at(d["foot"]) == 0, "levels: terrace 1, plateau 2, ground 0")
+	_check(g.connector_at(ramp[0]) == Heights.Connector.RAMP and g.connector_at(stairs[0]) == Heights.Connector.STAIRS, "ramp and stairs are marked")
+	_check(is_equal_approx(g.surface_level(ramp[0]), 0.5) and is_equal_approx(g.surface_level(stairs[0]), 1.5), "ramps and stairs stand half way between their levels")
+	var rc := g.corner_levels(ramp[0])
+	_check(rc[0] == 1.0 and rc[1] == 1.0 and rc[2] == 0.0 and rc[3] == 0.0, "a ramp climbing -y has its N and E corners up (%s)" % rc)
+	# Flat ground, inside and outside the patch.
+	var out := (d["origin"] as Vector2i) - Vector2i(1, 1)
+	_check(g.can_step(out, out + Vector2i(-1, 0)) and g.can_step(out, out + Vector2i(-1, -1)), "flat ground outside the patch: straight and diagonal steps")
+	var mid := terrace.position + Vector2i(1, 1)
+	_check(g.can_step(mid, mid + Vector2i(1, 0)) and g.can_step(mid, mid + Vector2i(1, 1)), "flat ground on the terrace")
+	# Cliffs: no connector, no step, either way.
+	var foot: Vector2i = d["foot"]
+	var above := foot - Vector2i(1, 0)
+	_check(g.height_at(above) == 1, "the cell behind the foot is on the terrace")
+	_check(not g.can_step(foot, above) and not g.can_step(above, foot), "a cliff blocks both ways")
+	_check(not g.relief_allows(foot, above), "a cliff is not 'next to' for reach either")
+	var side := Vector2i(plateau.end.x - 1, plateau.end.y)  # terrace in front of the plateau's +y edge, no stairs
+	_check(g.connector_at(side) == Heights.Connector.NONE and not g.can_step(side, side - Vector2i(0, 1)), "the plateau's edge is a cliff away from the stairs")
+	# Ramps and stairs, both ways.
+	var low: Vector2i = d["ramp_low"]
+	_check(g.can_step(low, ramp[0]), "onto the ramp from the ground")
+	_check(g.can_step(ramp[0], ramp[0] + Vector2i(0, -1)) and g.can_step(ramp[0] + Vector2i(0, -1), ramp[0]), "up the ramp and back down")
+	_check(g.can_step(stairs[0], stairs[0] + Vector2i(0, -1)) and g.can_step(stairs[0] + Vector2i(0, -1), stairs[0]), "up the stairs and back down")
+	# No diagonal across a change of level, not even from a ramp.
+	_check(not g.can_step(ramp[0], ramp[0] + Vector2i(-1, -1)) and not g.can_step(ramp[0] + Vector2i(1, -1), ramp[0]), "no diagonal off a ramp onto the terrace")
+	_check(not g.can_step(foot + Vector2i(0, 1), above), "no diagonal up a cliff")
+	var corner := terrace.end  # level 0, diagonally off the terrace's front corner
+	_check(not g.can_step(corner, corner + Vector2i(-1, -1)), "no diagonal onto a corner of the terrace")
+	_check(not g.can_step(corner + Vector2i(-1, 0), corner + Vector2i(0, -1)), "no diagonal cutting a cliff's corner")
+	# The rule on raw relief bytes.
+	var R := Heights.Connector.RAMP
+	_check(Heights.edge_open(Heights.pack(0, R, 3), Heights.pack(1), Vector2i(0, -1), 0, 0), "a ramp pointing at the higher cell joins it")
+	_check(not Heights.edge_open(Heights.pack(0, R, 0), Heights.pack(1), Vector2i(0, -1), 0, 0), "a ramp pointing elsewhere does not")
+	_check(Heights.edge_open(Heights.pack(1), Heights.pack(0, R, 3), Vector2i(0, 1), 0, 0), "down a ramp from its top")
+	_check(not Heights.edge_open(Heights.pack(0, R, 3), Heights.pack(2), Vector2i(0, -1), 0, 0), "a ramp climbs one level, not two")
+	_check(Heights.step_cost(Heights.pack(0, R, 3), Heights.pack(1)) > 1.0, "climbing costs more than a level step")
+	# Deterministic: the same patch gives the same relief, and clearing it flattens the world.
+	var again: Array = _height_world(555)
+	var g2: WorldGenerator = again[0]
+	var same := true
+	for y in range(terrace.position.y - 3, terrace.end.y + 3):
+		for x in range(terrace.position.x - 3, terrace.end.x + 3):
+			same = same and g.relief_at(Vector2i(x, y)) == g2.relief_at(Vector2i(x, y))
+	_check(same, "the same patch gives the same relief")
+	g2.set_height_provider(null)
+	_check(g2.height_at(d["top"]) == 0 and g2.can_step(foot, above) == (g2.is_walkable(foot) and g2.is_walkable(above)), "clearing the provider flattens everything")
+
+
+## The cost of walking `path` from `from`, weighed as the pathfinder weighs it.
+func _path_cost(g: WorldGenerator, from: Vector2i, path: Array[Vector2i]) -> float:
+	var cost := 0.0
+	var prev := from
+	for c in path:
+		var scale := 1.0
+		var t := g.tile_at(c)
+		if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.FLOOR:
+			scale = GridPathfinder.ROAD_COST
+		else:
+			var trees := 0
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					if g.tile_at(c + Vector2i(dx, dy)) == WorldGenerator.Tile.TREE:
+						trees += 1
+			scale = 1.0 + GridPathfinder.WOODS_COST * trees + (0.15 if t == WorldGenerator.Tile.TALL_GRASS else 0.0)
+		var diag := c.x != prev.x and c.y != prev.y
+		cost += (1.41421356 if diag else 1.0) * scale * Heights.step_cost(g.relief_at(prev), g.relief_at(c))
+		prev = c
+	return cost
+
+
+func _test_height_paths() -> void:
+	var hw := _height_world(555)
+	var g: WorldGenerator = hw[0]
+	var d: Dictionary = hw[1]
+	var foot: Vector2i = d["foot"]
+	var top: Vector2i = d["top"]
+	var ramp: Array = d["ramp"]
+	var stairs: Array = d["stairs"]
+	# Up from the cliff foot to the plateau: round the cliff, up the ramp, up the stairs.
+	var path := GridPathfinder.find_path(g, foot, top, 12)
+	_check(not path.is_empty() and path[path.size() - 1] == top, "a way from the cliff foot up to the plateau")
+	var prev := foot
+	var used_ramp := false
+	var used_stairs := false
+	for c in path:
+		_check(g.can_step(prev, c), "every step obeys can_step (%s -> %s)" % [prev, c])
+		used_ramp = used_ramp or ramp.has(c)
+		used_stairs = used_stairs or stairs.has(c)
+		prev = c
+	_check(used_ramp and used_stairs, "the way up uses the ramp and the stairs")
+	# The terrace cell right behind the foot is far round, not one step.
+	var above := foot - Vector2i(1, 0)
+	var round_path := GridPathfinder.find_path(g, foot, above, 12)
+	_check(round_path.size() > 6, "the cell up the cliff is reached the long way round (%d steps)" % round_path.size())
+	# And back down again.
+	var down := GridPathfinder.find_path(g, top, foot, 12)
+	_check(not down.is_empty() and down[down.size() - 1] == foot, "a way back down")
+	prev = top
+	for c in down:
+		_check(g.can_step(prev, c), "every step down obeys can_step (%s -> %s)" % [prev, c])
+		prev = c
+	# Cliffs all round and no way up: no path.
+	var walled := HeightPatch.new()
+	var o: Vector2i = d["origin"]
+	walled.set_level(Rect2i(o + Vector2i(2, 2), Vector2i(5, 5)), 1)
+	g.set_height_provider(walled)
+	_check(GridPathfinder.find_path(g, o, o + Vector2i(4, 4), 12).is_empty(), "no path onto a plateau with no ramp or stairs")
+	# Deterministic.
+	g.set_height_provider(d["patch"])
+	_check(GridPathfinder.find_path(g, foot, top, 12) == path, "the same path every time")
+	var g2: WorldGenerator = _height_world(555)[0]
+	_check(GridPathfinder.find_path(g2, foot, top, 12) == path, "the same path in a second world of the same seed")
+	# The coarse route knows heights too: a waypoint is found, never up a cliff's block.
+	var way := GridPathfinder.coarse_waypoint(g, foot + Vector2i(30, 0), top, 12.0)
+	_check(way != Vector2i(-99999, -99999) and g.is_walkable(way), "coarse waypoint toward the plateau")
+
+	# Flat ground: no provider, a provider elsewhere and a flat provider give the old paths exactly;
+	# the edge-aware search finds paths just as good.
+	var flat := _gen(555)
+	var far := _gen(555)
+	var elsewhere := HeightPatch.new()
+	elsewhere.set_level(Rect2i(Vector2i(5000, 5000), Vector2i(4, 4)), 2)
+	far.set_height_provider(elsewhere)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var start := flat.town.spawn_cell
+	var found := 0
+	for i in 30:
+		var to := start + Vector2i(rng.randi_range(-18, 18), rng.randi_range(-18, 18))
+		var p0 := GridPathfinder.find_path(flat, start, to, 10)
+		_check(GridPathfinder.find_path(far, start, to, 10) == p0, "a far-off provider leaves paths as they were (to %s)" % to)
+		GridPathfinder.force_edge_search = true
+		var p1 := GridPathfinder.find_path(flat, start, to, 10)
+		GridPathfinder.force_edge_search = false
+		_check(p0.is_empty() == p1.is_empty(), "both searches agree whether %s is reachable" % to)
+		if p0.is_empty() or p1.is_empty():
+			continue
+		found += 1
+		var c0 := _path_cost(flat, start, p0)
+		var c1 := _path_cost(flat, start, p1)
+		# (AStarGrid2D's octile guess overestimates on roads, so either search may find the
+		# cheaper of two ways; the edge search must not be clearly worse.)
+		_check(p1[p1.size() - 1] == to and c1 <= c0 * 1.05 + 0.01, "edge search as good as the grid search to %s (%.2f vs %.2f)" % [to, c1, c0])
+	_check(found >= 10, "enough reachable targets to compare (%d)" % found)
+
+
+func _test_height_walk_and_draw() -> void:
+	var hw := _height_world(555)
+	var g: WorldGenerator = hw[0]
+	var d: Dictionary = hw[1]
+	var world := _make_world(g)
+	world.update_around(d["foot"])
+	# Drawing: the terrace in the level-1 layer, the plateau in level 2, faces and slopes as nodes.
+	var terrace: Rect2i = d["terrace"]
+	var t_mid := terrace.position + Vector2i(1, 1)
+	_check(world.raised_ground[1].get_cell_source_id(t_mid) != -1, "terrace ground drawn raised one level")
+	_check(world.raised_ground[2].get_cell_source_id(d["top"]) != -1 and world.raised_ground[1].get_cell_source_id(d["top"]) == -1, "plateau ground drawn two levels up")
+	_check(world.raised_ground[1].position.y == -Heights.level_px() and world.raised_ground[2].position.y == -2.0 * Heights.level_px(), "levels drawn level_px apart")
+	var face_cell := Vector2i(terrace.end.x - 1, terrace.position.y + 2)  # on the terrace's +x cliff
+	var art: HeightArt = world._height_art.get(face_cell)
+	_check(art != null, "a cliff face where the terrace drops to the ground")
+	if art != null:
+		_check(art.position.y < world.map_to_local(face_cell).y, "a cliff face sorts before whoever stands on its cell")
+		_check(art.position.y > world.map_to_local(face_cell - Vector2i(1, 0)).y, "...and after whoever stands behind it")
+	_check(world._height_art.has((d["ramp"] as Array)[0]) and world._height_art.has((d["stairs"] as Array)[0]), "ramps and stairs are drawn")
+	_check(not world._height_art.has(t_mid), "no face inside the terrace")
+	# A walker climbs: every step allowed, lifted to the plateau's height, and down again.
+	var w := Walker.new()
+	world.add_child(w)
+	var frames := SpriteFrames.new()
+	for kind in ["stance", "run"]:
+		for dn: String in HeroSprites.DIR_NAMES:
+			frames.add_animation("%s_%s" % [kind, dn])
+	w.setup_walker(world, d["foot"], frames, 3)
+	var cells: Array[Vector2i] = [w.cell]
+	w.cell_changed.connect(func(c: Vector2i) -> void: cells.append(c))
+	_check(w.walk_to(d["top"], 12), "the walker finds the way up")
+	var mid_lift := false
+	for i in 400:
+		w.step(0.1)
+		mid_lift = mid_lift or (w.lift() > 0.0 and w.lift() < Heights.level_px())
+		if w.cell == d["top"] and w.state != Walker.State.WALKING:
+			break
+	_check(w.cell == d["top"], "the walker reaches the plateau (at %s)" % w.cell)
+	_check(is_equal_approx(w.lift(), 2.0 * Heights.level_px()) and is_equal_approx(w.visual.position.y, -w.lift()), "standing on the plateau, the body is lifted two levels (%.1f)" % w.lift())
+	_check(mid_lift, "the climb passes through heights in between (the ramp)")
+	for i in range(1, cells.size()):
+		_check(g.can_step(cells[i - 1], cells[i]), "the walker only takes allowed steps (%s -> %s)" % [cells[i - 1], cells[i]])
+	# A hand-made path straight up the cliff is refused at the edge.
+	var foot: Vector2i = d["foot"]
+	w.cell = foot
+	w.position = world.map_to_local(foot)
+	w.rest(0.0)
+	var up: Array[Vector2i] = [foot - Vector2i(1, 0)]
+	w.follow(up)
+	for i in 20:
+		w.step(0.1)
+	_check(w.cell == foot, "a walker never steps up a cliff, even on a hand-made path")
+	w.step(0.1)
+	_check(is_equal_approx(w.lift(), 0.0), "at the cliff foot the body is on the ground")
+	# A flat world draws nothing raised.
+	var flat_world := _make_world(_gen(555))
+	flat_world.update_around(d["foot"])
+	_check(flat_world._height_art.is_empty() and flat_world.raised_ground[1].get_used_cells().is_empty(), "a flat world has no raised ground or faces")
+	world.free()
+	flat_world.free()

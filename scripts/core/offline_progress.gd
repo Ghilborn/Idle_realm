@@ -316,7 +316,7 @@ static func _wander(hero: Hero, from: Vector2i, heading: float, dt: float, rng: 
 		if Vector2(pos - hero.cell).length() > WANDER_LIMIT:
 			heading = lerp_angle(heading, Vector2(hero.cell - pos).angle(), 0.5)
 		var next := pos + Vector2i(Vector2.RIGHT.rotated(heading).round())
-		if not gen.is_walkable(next) or Dungeons.is_dungeon(next):
+		if not gen.is_walkable(next) or not gen.relief_allows(pos, next) or Dungeons.is_dungeon(next):
 			heading += PI * rng.randf_range(0.5, 1.5)
 			continue
 		pos = next

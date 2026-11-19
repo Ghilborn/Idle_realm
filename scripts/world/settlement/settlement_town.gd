@@ -335,7 +335,20 @@ func _make_buildings() -> void:
 			# A door in a corner of the wall ring: move it along its wall to the nearest cell that
 			# opens onto the floor, keeping it on the street.
 			var moved := _door_along_wall(rect, door, -inward)
-			if moved != door:
+			if moved == door:
+				# Nothing open along that wall (packed lots): try the other wall at this corner.
+				var out2 := Vector2i.ZERO
+				if inward.x != 0:
+					out2 = Vector2i(0, 1) if door.y == rect.end.y - 1 else (Vector2i(0, -1) if door.y == rect.position.y else Vector2i.ZERO)
+				else:
+					out2 = Vector2i(1, 0) if door.x == rect.end.x - 1 else (Vector2i(-1, 0) if door.x == rect.position.x else Vector2i.ZERO)
+				if out2 != Vector2i.ZERO:
+					var other := _door_along_wall(rect, door, out2)
+					if other != door or interior.has_point(door - out2):
+						moved = other
+						inward = -out2
+						b["door_side"] = {Vector2i(0, -1): "-y", Vector2i(0, 1): "+y", Vector2i(1, 0): "+x", Vector2i(-1, 0): "-x"}[out2]
+			if moved != door or not interior.has_point(door + inward):
 				door = moved
 				front = door - inward
 				b["door"] = door
@@ -691,17 +704,96 @@ func inside_walls(c: Vector2i) -> bool:
 
 ## Where to head first to get from `from` to `to` when the wall stands between them: the gate
 ## that makes the shortest trip. Returns `from` when no detour is needed.
+## Outside the wall (on the settlement's land) the gate is chosen by the real walk round the
+## outside (outside_steps), since a lake or the wall itself may lie between a gate and the
+## straight line to it.
 func gate_waypoint(from: Vector2i, to: Vector2i) -> Vector2i:
 	if gates.is_empty() or gates.has(from) or inside_walls(from) == inside_walls(to):
 		return from
 	var best := from
 	var best_d := INF
-	for g in gates:
-		var d := Vector2(g - from).length() + Vector2(to - g).length()
+	var outside := not inside_walls(from) and _has(from)
+	for gi in gates.size():
+		var g := gates[gi]
+		var lead := Vector2(g - from).length()
+		if outside:
+			var steps := outside_steps(gi, from)
+			if steps < 0:
+				continue  # no way round to this gate from here
+			lead = float(steps)
+		var d := lead + Vector2(to - g).length()
 		if d < best_d:
 			best_d = d
 			best = g
 	return best
+
+
+var _gate_fields: Array[PackedInt32Array] = []  # per gate: steps from each layout cell (outside the wall), -1 = none
+
+
+## Steps (4-way, over open ground outside the wall) from `cell` to gate number `gi`; -1 if there
+## is no such way on the settlement's land, or `cell` is not on it.
+func outside_steps(gi: int, cell: Vector2i) -> int:
+	if not _has(cell) or gi < 0 or gi >= gates.size():
+		return -1
+	if _gate_fields.is_empty():
+		_make_gate_fields()
+	return _gate_fields[gi][_li(cell)]
+
+
+## A cell `ahead` steps along the way round the outside of the wall from `cell` towards gate
+## `gate` (the gate itself when nearer), or `cell` when there is no such way.
+func outside_waypoint(cell: Vector2i, gate: Vector2i, ahead: int) -> Vector2i:
+	var gi := gates.find(gate)
+	if outside_steps(gi, cell) < 0:
+		return cell
+	var field := _gate_fields[gi]
+	var c := cell
+	var w := layout.size.x
+	for s in ahead:
+		var d := field[_li(c)]
+		if d <= 0:
+			break
+		var next := c
+		for dir: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q := c + dir
+			if _has(q) and field[_li(q)] >= 0 and field[_li(q)] < d:
+				next = q
+				break
+		if next == c:
+			break
+		c = next
+	return c if w > 0 else cell
+
+
+## Breadth-first walks from every gate over open ground outside the wall (made on first use).
+func _make_gate_fields() -> void:
+	var n := _k.size()
+	var w := layout.size.x
+	var open := PackedByteArray()
+	open.resize(n)
+	for i in n:
+		var k := _k[i]
+		open[i] = 1 if (_walled_in[i] == 0 and (k == Kind.ROAD or k == Kind.PLAZA or k == Kind.ALLEY or k == Kind.DOCK \
+			or k == Kind.YARD or k == Kind.GARDEN or k == Kind.FIELD or k == Kind.CLEARING)) else 0
+	for g in gates:
+		var field := PackedInt32Array()
+		field.resize(n)
+		field.fill(-1)
+		var start := _li(g)
+		field[start] = 0
+		var queue: Array[int] = [start]
+		var head := 0
+		while head < queue.size():
+			var i := queue[head]
+			head += 1
+			var x := i % w
+			for q in [i + 1 if x < w - 1 else -1, i - 1 if x > 0 else -1, i + w, i - w]:
+				if q < 0 or q >= n or field[q] >= 0 or open[q] == 0:
+					continue
+				field[q] = field[i] + 1
+				queue.append(q)
+		_gate_fields.append(field)
 
 
 # --- heights ------------------------------------------------------------------------------------

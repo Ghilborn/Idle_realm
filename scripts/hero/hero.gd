@@ -18,6 +18,9 @@ signal item_message(text: String, color: Color)
 signal scroll_found(spell_id: String)  # a Spell Scroll turned up: the HUD shows a notice to close
 
 const HOP_TILES := 30.0
+const GATE_LEG_STEPS := 24  # outside the city wall: steps along the way round to a gate per leg
+const CITY_SEARCH_TILES := 45.0  # in the city: places this near are first looked for in one search...
+const CITY_SEARCH_MARGIN := 40  # ...over this much ground round them
 const REEVAL_SECONDS := 4.0
 const EXPLORE_LOG_EVERY := 2500  # tiles
 const LOST_LOG_COOLDOWN := 90.0
@@ -455,6 +458,21 @@ func _travel() -> void:
 		if walk_to(dest, path_search_margin):
 			_set_activity(_travel_text())
 			return
+	# Outside the city wall making for a gate: hops in a straight line would cut across the
+	# walled city (or into a lake beside it), so follow the way round the outside of the wall
+	# (SettlementTown.outside_waypoint), a stretch at a time.
+	var walled_town := _world.generator.town
+	if not in_dungeon() and walled_town != null and walled_town.gates.has(dest) and not walled_town.inside_walls(cell):
+		var along := walled_town.outside_waypoint(cell, dest, GATE_LEG_STEPS)
+		if along != cell and walk_to(along, path_search_margin + 6):
+			_set_activity(_travel_text())
+			return
+	# Within the city the way between two near places can wind a long way round (long
+	# buildings, terraces, the wall): one wide search before falling back on hops.
+	if not in_dungeon() and walled_town != null and walled_town.contains(cell) and walled_town.contains(dest) \
+			and to.length() <= CITY_SEARCH_TILES and walk_to(dest, CITY_SEARCH_MARGIN):
+		_set_activity(_travel_text())
+		return
 	# Underground a level is small (80x80), so search all of it: corridors wind about
 	# too much for hop points to find the way.
 	if in_dungeon() and walk_to(dest, 90):

@@ -25,7 +25,7 @@ def pxh(px):
 
 
 STOREY = pxh(84)  # floor to floor
-DOOR_H = pxh(80)
+DOOR_H = pxh(76)  # owner decision: 76 px doors
 DOOR_W = 0.56
 WIN_SILL, WIN_TOP, WIN_W = pxh(34), pxh(66), 0.34
 LEVEL = pxh(32)  # one terrain height level
@@ -76,6 +76,43 @@ def banded(name, colors, scale=7.0, band_axis="Z", bands=0.0, band_mix=0.45, see
     return mat
 
 
+# Roof coverings, copings and cloth stay smooth meshes (not voxelized) so slopes and sloped
+# edges don't read as pixel stairs; their materials must only be used by smooth objects.
+SMOOTH_KEYS = ("roof", "coping", "cloth", "rag_red", "rag_pale")
+
+
+def smooth(ob):
+    ob["smooth"] = True
+    return ob
+
+
+def recalc(ob):
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def surface(name, fn, nu, nv, thick, mat):
+    """Smooth sheet from fn(fu, fv) -> (x, y, z), fu/fv in 0..1, given a thickness (cloth,
+    sagging roofs, roof patches)."""
+    verts, faces = [], []
+    for j in range(nv + 1):
+        for i in range(nu + 1):
+            verts.append(fn(i / nu, j / nv))
+    for j in range(nv):
+        for i in range(nu):
+            a = j * (nu + 1) + i
+            faces.append((a, a + 1, a + nu + 2, a + nu + 1))
+    ob = _mesh(name, verts, faces, mat)
+    sol = ob.modifiers.new("Sol", "SOLIDIFY")
+    sol.thickness = thick
+    sol.offset = 1.0
+    return smooth(ob)
+
+
 def _r(lo, hi, mid=None):
     return [(0.0, lo), (0.5, mid or lo), (1.0, hi)] if mid else [(0.0, lo), (1.0, hi)]
 
@@ -83,10 +120,10 @@ def _r(lo, hi, mid=None):
 # Five district sets. Keys: wall (infill / masonry), frame (timber), plinth, roof, door,
 # trim (window frames, quoins), accent (shutters, banners), void (openings).
 PALETTES = {
-    "slum": dict(wall=("#5e4b36", "#8a7154", "#735e45"), frame=("#2a2119", "#4a3b2b"),
-                 plinth=("#36322c", "#4f4a41"), roof=("#3e3420", "#76633c", "#5c4d30"),
-                 door=("#57514a", "#7a7266"), trim=("#3a3128", "#54483a"),
-                 accent=("#4a3a2a", "#6a5238"), roof_kind="thatch"),
+    "slum": dict(wall=("#3f3b35", "#7a7468", "#5a554c"), frame=("#231d17", "#43382c"),
+                 plinth=("#2a2219", "#4a3b28"), roof=("#2f2b26", "#5c564b", "#46413a"),
+                 door=("#4a463f", "#6e685c"), trim=("#3a3128", "#54483a"),
+                 accent=("#6e6048", "#a2916e"), roof_kind="plank"),
     "common": dict(wall=("#a8987a", "#cdbf9e", "#bcad8c"), frame=("#1e1610", "#35271b"),
                    plinth=("#45413a", "#625c52"), roof=("#5a2618", "#8a4630", "#733823"),
                    door=("#36231a", "#583a24"), trim=("#2a1f16", "#3e2e20"),
@@ -109,7 +146,7 @@ PALETTES = {
 def mats(district):
     p = PALETTES[district]
     d = district
-    roof_bands = {"thatch": 9.0, "tile": 22.0, "slate": 26.0}[p["roof_kind"]]
+    roof_bands = {"thatch": 9.0, "plank": 0.0, "tile": 22.0, "slate": 26.0}[p["roof_kind"]]
     return dict(
         wall=banded(f"{d}_wall", _r(*p["wall"][:2], p["wall"][2] if len(p["wall"]) > 2 else None),
                     scale=(16.0 if d == "castle" else 9.0),
@@ -125,6 +162,17 @@ def mats(district):
         accent=banded(f"{d}_accent", _r(*p["accent"]), scale=10.0),
         void=C.flat_material(f"{d}_void", "#0c0a08", 1.0),
         iron=C.flat_material("iron", "#1c1a19", 0.6),
+        # Planks: boards run vertically on walls (stripes across the wall's run axis).
+        plank_x=banded(f"{d}_plank_x", _r(*p["wall"][:2], p["wall"][2]), scale=5.0, band_axis="X",
+                       bands=24.0, band_mix=0.55),
+        plank_y=banded(f"{d}_plank_y", _r(*p["wall"][:2], p["wall"][2]), scale=5.0, band_axis="Y",
+                       bands=24.0, band_mix=0.55),
+        mud=banded(f"{d}_mud", [(0.0, "#1f1810"), (0.6, "#3a2c1c"), (1.0, "#54422a")], scale=18.0),
+        # Smooth-only materials (never shared with voxelized parts, see SMOOTH below).
+        coping=banded(f"{d}_coping", _r(*p["trim"]), scale=10.0),
+        cloth=banded(f"{d}_cloth", _r(*p["accent"]), scale=9.0),
+        rag_red=C.flat_material(f"{d}_rag_red", "#5e2a1e", 1.0),
+        rag_pale=C.flat_material(f"{d}_rag_pale", "#8f8670", 1.0),
     )
 
 
@@ -201,7 +249,7 @@ def wall(tag, axis, line, u0, u1, z0, h, m, out=-1, kind="plain", style="frame",
         holes.append((mid - 0.04, mid + 0.04, pxh(28), pxh(62)))
     elif kind == "double":  # double door for civic buildings
         holes.append((mid - 0.42, mid + 0.42, 0.0, pxh(88)))
-    wm = m["wall"] if style in ("frame", "daub") else m["wall"]
+    wm = m["plank_" + axis] if style == "plank" else m["wall"]
     # Masonry / infill around holes (simple slicing: columns between holes, then above/below).
     cuts = sorted(holes)
     x = u0
@@ -255,7 +303,7 @@ def wall(tag, axis, line, u0, u1, z0, h, m, out=-1, kind="plain", style="frame",
         if kind in ("window", "tall"):
             lbox(f"{tag}_sill", axis, a - t, b + t, face, fo + out * 0.03, z0 + lo - 0.05, z0 + lo, fm)
             lbox(f"{tag}_mull", axis, (a + b) / 2 - 0.02, (a + b) / 2 + 0.02, line, face, z0 + lo, z0 + hi, fm)
-            if style in ("frame", "daub"):
+            if style in ("frame", "daub", "plank"):
                 # Open shutters folded back beside the window.
                 lbox(f"{tag}_shl", axis, a - t - 0.16, a - t, face, fo, z0 + lo, z0 + hi, m["accent"])
                 lbox(f"{tag}_shr", axis, b + t, b + t + 0.16, face, fo, z0 + lo, z0 + hi, m["accent"])
@@ -286,6 +334,41 @@ def wall(tag, axis, line, u0, u1, z0, h, m, out=-1, kind="plain", style="frame",
         pu = u0 + (u1 - u0) * 0.22
         if not any(a - 0.4 < pu < b for (a, b, _lo, _hi) in holes):
             lbox(f"{tag}_patch", axis, pu, pu + 0.38, face, fo, z0 + h * 0.2, z0 + h * 0.62, m["door"])
+    elif style == "plank":
+        import random
+        import zlib
+        rnd = random.Random(zlib.crc32(tag.encode()))
+        fm = m["frame"]
+        # Rough, slightly crooked posts.
+        for u in (u0 + 0.07, mid, u1 - 0.07):
+            if any(a - POST < u < b + POST for (a, b, _lo, _hi) in holes):
+                continue
+            lean = rnd.uniform(-0.05, 0.05)
+            v = [_ax(axis, u - 0.07, face, z0), _ax(axis, u - 0.07, fo + out * 0.03, z0),
+                 _ax(axis, u + 0.07, fo + out * 0.03, z0), _ax(axis, u + 0.07, face, z0)]
+            v = [v[0], v[1], v[2], v[3]]
+            top = [(p[0] + (lean if axis == "x" else 0), p[1] + (lean if axis == "y" else 0), z0 + h + 0.08)
+                   for p in v]
+            hexa(f"{tag}_post", v + top, fm)
+        # Odd darker replacement boards.
+        for k in range(3):
+            pu = rnd.uniform(u0 + 0.1, u1 - 0.2)
+            if any(a - 0.15 < pu < b for (a, b, _lo, _hi) in holes):
+                continue
+            lbox(f"{tag}_board{k}", axis, pu, pu + 0.09, face, face + out * 0.02, z0 + rnd.uniform(0, 0.4),
+                 z0 + h * rnd.uniform(0.6, 0.95), fm)
+    if style in ("plank", "daub"):
+        # Mud splashed up the foot of the wall, ragged top.
+        import random
+        import zlib
+        rnd = random.Random(zlib.crc32((tag + "mud").encode()))
+        u = u0
+        while u < u1 - 0.01:
+            w = rnd.uniform(0.06, 0.16)
+            if not any(a < u + w / 2 < b for (a, b, lo, _hi) in holes if lo == 0.0):
+                lbox(f"{tag}_mud", axis, u, min(u + w, u1), face, face + out * 0.03, z0,
+                     z0 + rnd.uniform(0.08, 0.34), m["mud"])
+            u += w
     elif style in ("stone", "ashlar"):
         lbox(f"{tag}_plinth", axis, u0, u1, face, face + out * 0.06, z0, z0 + 0.22, m["plinth"])
         if style == "ashlar":
@@ -324,14 +407,15 @@ def jetty_beam(tag, axis, line, u0, u1, z, out, m):
          line + out * (JETTY + 0.04), z - 0.04, z + 0.12, m["frame"])
 
 
-def gable_roof(tag, x0, y0, x1, y1, ze, m, ridge="x", pitch=50.0, over=0.18, t=None, end_wall=True):
+def gable_roof(tag, x0, y0, x1, y1, ze, m, ridge="x", pitch=50.0, over=0.18, t=None, end_wall=True,
+               over_end=None, wall_key="wall"):
     """Gable roof over [x0,x1]x[y0,y1], eaves at ze, ridge along `ridge`. Two slabs plus
     gable triangles in the wall material (the wall set's 'gable' piece)."""
     kind = None
     for d, p in PALETTES.items():
         if m["roof"].name.startswith(d):
             kind = p["roof_kind"]
-    t = t or {"thatch": 0.3, "tile": 0.12, "slate": 0.1}.get(kind, 0.12)
+    t = t or {"thatch": 0.3, "plank": 0.08, "tile": 0.12, "slate": 0.1}.get(kind, 0.12)
     tp = math.tan(math.radians(pitch))
     if ridge == "x":
         ua, ub, va, vb = x0, x1, y0, y1
@@ -340,7 +424,8 @@ def gable_roof(tag, x0, y0, x1, y1, ze, m, ridge="x", pitch=50.0, over=0.18, t=N
     vm = (va + vb) / 2
     half = (vb - va) / 2
     zr = ze + half * tp
-    ga, gb = ua - over, ub + over
+    oe = over if over_end is None else over_end
+    ga, gb = ua - oe, ub + oe
 
     def P(u, v, z):
         return (u, v, z) if ridge == "x" else (v, u, z)
@@ -350,35 +435,56 @@ def gable_roof(tag, x0, y0, x1, y1, ze, m, ridge="x", pitch=50.0, over=0.18, t=N
         bot = [P(ga, vedge, ze2), P(ga, vm, zr), P(gb, vm, zr), P(gb, vedge, ze2)]
         top = [(p[0], p[1], p[2] + dz) for p in bot]
         # hexa wants bottom (a,b,c,d) then top; order as box(): x0y0,x0y1,x1y1,x1y0.
-        hexa(f"{tag}_slab{side}", bot + top, m["roof"])
+        smooth(hexa(f"{tag}_slab{side}", bot + top, m["roof"]))
     # Ridge cap.
     a = P(ga, vm - 0.07, zr + dz - 0.02)
     b = P(gb, vm + 0.07, zr + dz + 0.07)
-    box(f"{tag}_ridge", a[0], a[1], a[2], b[0], b[1], b[2], m["roof"] if kind == "thatch" else m["frame"] if kind == "tile" else m["roof"])
+    smooth(box(f"{tag}_ridge", a[0], a[1], a[2], b[0], b[1], b[2], m["roof"]))
     if end_wall:
         for u in (ua, ub):
             tri = [P(u - WALL_T / 2, va, ze), P(u - WALL_T / 2, vb, ze), P(u - WALL_T / 2, vm, zr)]
             tri2 = [P(u + WALL_T / 2, va, ze), P(u + WALL_T / 2, vb, ze), P(u + WALL_T / 2, vm, zr)]
             _mesh(f"{tag}_gable", tri + tri2, [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)],
-                  m["wall"])
+                  m[wall_key])
     return zr
 
 
-def stepped_gable(tag, axis_ridge, u, va, vb, ze, zr, m, n=6, t=WALL_T + 0.08):
-    """Crow-stepped stone gable at ridge position u (civic / wealthy stone sets)."""
+def coped_gable(tag, ridge, u, va, vb, ze, pitch, m, t=WALL_T + 0.06, rise=0.3):
+    """Stone parapet gable at ridge position u: a wall triangle standing `rise` above the roof
+    plane, capped with smooth sloped copings, kneeler blocks at the eaves and an apex finial.
+    (Replaces crow steps, which read as pixel stairs.)"""
+    tp = math.tan(math.radians(pitch))
     vm, half = (va + vb) / 2, (vb - va) / 2
-    dz = (zr - ze) / n
-    for k in range(n):
-        w = half * (1 - k / n) + 0.04
-        z0, z1 = ze + k * dz, ze + (k + 1) * dz + 0.06
-        if axis_ridge == "x":
-            box(f"{tag}_st{k}", u - t / 2, vm - w, z0, u + t / 2, vm + w, z1, m["wall"])
-            box(f"{tag}_sc{k}", u - t / 2 - 0.02, vm - w - 0.02, z1 - 0.06, u + t / 2 + 0.02, vm + w + 0.02, z1,
-                m["trim"])
-        else:
-            box(f"{tag}_st{k}", vm - w, u - t / 2, z0, vm + w, u + t / 2, z1, m["wall"])
-            box(f"{tag}_sc{k}", vm - w - 0.02, u - t / 2 - 0.02, z1 - 0.06, vm + w + 0.02, u + t / 2 + 0.02, z1,
-                m["trim"])
+    e = 0.1  # parapet stands just past the eaves line
+    zb = ze - e * tp + rise
+    zr = ze + half * tp + rise
+
+    def P(uu, v, z):
+        return (uu, v, z) if ridge == "x" else (v, uu, z)
+    a, b = u - t / 2, u + t / 2
+    pts = [(va - e, ze - 0.3), (vb + e, ze - 0.3), (vb + e, zb), (vm, zr), (va - e, zb)]
+    v = [P(a, pv, pz) for pv, pz in pts] + [P(b, pv, pz) for pv, pz in pts]
+    n = len(pts)
+    faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))]
+    faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    _mesh(f"{tag}_gtri", v, faces, m["wall"])
+    # Copings: sloped slabs, slightly wider than the wall, along both raking edges.
+    c, k = 0.05, 0.08
+    for side, vedge in ((-1, va - e - 0.04), (1, vb + e + 0.04)):
+        bot = [P(a - c, vedge, zb), P(a - c, vm, zr), P(b + c, vm, zr), P(b + c, vedge, zb)]
+        top = [(q[0], q[1], q[2] + k) for q in bot]
+        ob = smooth(hexa(f"{tag}_cope{side}", bot + top, m["coping"]))
+        recalc(ob)
+        # Kneeler at the eaves.
+        lo = P(a - c - 0.02, vedge - 0.06, zb - 0.22)
+        hi = P(b + c + 0.02, vedge + 0.06, zb + k)
+        x0, x1 = sorted((lo[0], hi[0]))
+        y0, y1 = sorted((lo[1], hi[1]))
+        smooth(box(f"{tag}_kneel{side}", x0, y0, lo[2], x1, y1, hi[2], m["coping"]))
+    # Finial.
+    lo, hi = P(u - 0.07, vm - 0.07, zr + k - 0.02), P(u + 0.07, vm + 0.07, zr + k + 0.22)
+    smooth(box(f"{tag}_fin", min(lo[0], hi[0]), min(lo[1], hi[1]), lo[2], max(lo[0], hi[0]), max(lo[1], hi[1]),
+               hi[2], m["coping"]))
 
 
 def hip_roof(tag, x0, y0, x1, y1, ze, m, pitch=42.0, over=0.2):
@@ -398,7 +504,7 @@ def hip_roof(tag, x0, y0, x1, y1, ze, m, pitch=42.0, over=0.2):
         faces = [(0, 3, 2, 1), (0, 4, 5, 3), (1, 2, 5, 4), (0, 1, 4), (3, 5, 2)]
     else:
         faces = [(0, 3, 2, 1), (0, 4, 3), (1, 2, 5), (0, 1, 5, 4), (3, 4, 5, 2)]
-    _mesh(f"{tag}_hip", v, faces, m["roof"])
+    smooth(_mesh(f"{tag}_hip", v, faces, m["roof"]))
     return zr
 
 

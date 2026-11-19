@@ -37,28 +37,80 @@ S = K.STOREY
 
 
 def shack():
+    """Slum shack: weathered grey planks, rough posts, a sagging plank roof patched with sacking,
+    a cloth awning, rags on a line, mud up the walls."""
     m = K.mats("slum")
-    h = S * 0.92
+    h = S
     x0, y0, x1, y1 = -1.0, -1.0, 1.0, 1.0
-    K.wall("f", "x", y0, x0, x1, 0, h, m, out=-1, kind="door", style="daub")
-    K.wall("r", "y", x1, y0, y1, 0, h, m, out=1, kind="window", style="daub")
-    K.wall("b", "x", y1, x0, x1, 0, h, m, out=1, style="daub")
-    K.wall("l", "y", x0, y0, y1, 0, h, m, out=-1, style="daub")
+    K.wall("f", "x", y0, x0, x1, 0, h, m, out=-1, kind="door", style="plank")
+    K.wall("r", "y", x1, y0, y1, 0, h, m, out=1, kind="window", style="plank")
+    K.wall("b", "x", y1, x0, x1, 0, h, m, out=1, style="plank")
+    K.wall("l", "y", x0, y0, y1, 0, h, m, out=-1, style="plank")
     for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
-        K.corner(f"c{x}{y}", x, y, 0, h, m, style="daub")
-    K.gable_roof("roof", x0, y0, x1, y1, h, m, ridge="x", pitch=48, over=0.26)
-    # Plank lean-to on the shaded side.
+        K.corner(f"c{x}{y}", x, y, 0, h + 0.05, m, style="daub")
+    # Sagging plank roof (ridge along X), gables boarded.
+    pitch, over = 34.0, 0.24
+    tp = math.tan(math.radians(pitch))
+    ze = h
+    zr = ze + 1.0 * tp
+    K.gable_roof("roofg", x0, y0, x1, y1, ze, m, ridge="x", pitch=pitch, over=0.0, end_wall=True,
+                 wall_key="plank_y", t=0.01)
+    for o in [o for o in bpy.data.objects if o.name.startswith("roofg_slab") or o.name.startswith("roofg_ridge")]:
+        bpy.data.objects.remove(o)
+    ga, gb = x0 - over, x1 + over
+    sag = 0.12
+
+    def roof_pt(side, lift=0.0):
+        ye = y0 - over if side < 0 else y1 + over
+        def fn(fu, fv):
+            x = ga + (gb - ga) * fu
+            y = ye + (0.0 - ye) * fv
+            z = (ze - over * tp) + (zr - (ze - over * tp)) * fv
+            z -= sag * math.sin(math.pi * fu) * (0.35 + 0.65 * fv)
+            return (x, y, z + lift)
+        return fn
+    for side in (-1, 1):
+        K.surface(f"roof_{side}", roof_pt(side), 10, 4, 0.07, m["roof"])
+    # Sacking patches laid over the lit slope.
+    f = roof_pt(-1, 0.075)
+    for i, (u0, u1, v0, v1) in enumerate(((0.12, 0.42, 0.25, 0.8), (0.55, 0.8, 0.05, 0.45))):
+        K.surface(f"patch{i}", lambda fu, fv, a=(u0, u1, v0, v1): f(a[0] + (a[1] - a[0]) * fu,
+                                                                    a[2] + (a[3] - a[2]) * fv),
+                  4, 3, 0.02, m["cloth"])
+    # Ridge board.
+    K.smooth(K.box("ridgeb", ga, -0.06, zr - sag * 0.5, gb, 0.06, zr + 0.05, m["roof"]))
+    # Sacking awning over the door on two crooked sticks.
+    zt = K.DOOR_H + 0.18
+    def awn(fu, fv):
+        x = -0.55 + 1.1 * fu
+        y = y0 - 0.02 - 0.62 * fv
+        return (x, y, zt - 0.28 * fv - 0.1 * math.sin(math.pi * fu) * fv)
+    K.surface("awning", awn, 6, 4, 0.02, m["cloth"])
+    for sx in (-0.55, 0.55):
+        K.box(f"stick{sx}", sx - 0.03, y0 - 0.66, 0, sx + 0.03, y0 - 0.6, zt - 0.26, m["frame"])
+    # Plank lean-to with a canvas roof on the shaded side.
     lx0, lx1, ly0, ly1 = x1, x1 + 0.8, -0.9, 0.3
     lh = S * 0.6
-    K.box("lt_w", lx1 - 0.08, ly0, 0, lx1, ly1, lh, m["door"])
-    K.box("lt_w2", lx0, ly0, 0, lx1, ly0 + 0.08, lh, m["door"])
-    K.box("lt_post", lx1 - 0.1, ly0 - 0.02, 0, lx1 + 0.02, ly0 + 0.1, lh + 0.05, m["frame"])
-    v = [(lx0, ly0 - 0.15, h * 0.85), (lx0, ly1 + 0.1, h * 0.85), (lx1 + 0.15, ly1 + 0.1, lh),
-         (lx1 + 0.15, ly0 - 0.15, lh)]
-    K.hexa("lt_roof", v + [(p[0], p[1], p[2] + 0.07) for p in v], m["door"])
-    # Rubbish: a broken barrel and a pile of sticks by the door.
-    K.box("junk", -0.8, -1.55, 0, -0.5, -1.25, 0.32, m["frame"])
-    return (0.2, -1.6)
+    K.box("lt_w", lx1 - 0.06, ly0, 0, lx1, ly1, lh, m["plank_y"])
+    K.box("lt_w2", lx0, ly0, 0, lx1, ly0 + 0.06, lh, m["plank_x"])
+    K.box("lt_post", lx1 - 0.08, ly0 - 0.02, 0, lx1 + 0.02, ly0 + 0.08, lh + 0.08, m["frame"])
+    for k in range(5):
+        K.box(f"lt_mud{k}", lx1, ly0 + k * 0.24, 0, lx1 + 0.03, ly0 + k * 0.24 + 0.2, 0.12 + 0.07 * (k % 3), m["mud"])
+    def ltr(fu, fv):
+        x = lx0 + (lx1 + 0.18 - lx0) * fv
+        y = ly0 - 0.16 + (ly1 + 0.12 - ly0 + 0.16) * fu
+        return (x, y, h * 0.86 - (h * 0.86 - lh) * fv - 0.08 * math.sin(math.pi * fu) * math.sin(math.pi * fv))
+    K.surface("lt_roof", ltr, 6, 4, 0.025, m["cloth"])
+    # Rags on a line from the lean-to post to a stake.
+    K.box("stake", 1.95, -1.75, 0, 2.0, -1.7, 1.45, m["frame"])
+    K.box("line", lx1 - 0.01, -1.75, 1.42, lx1 + 0.01, ly0, 1.44, m["iron"])
+    for k, (yy, ln, key) in enumerate(((-1.6, 0.42, "rag_pale"), (-1.35, 0.3, "rag_red"), (-1.1, 0.5, "cloth"))):
+        K.surface(f"rag{k}", lambda fu, fv, yy=yy, ln=ln: (lx1 + 0.02 + 0.02 * math.sin(fv * 4), yy + 0.18 * fu,
+                                                          1.42 - ln * fv), 2, 3, 0.015, m[key])
+    # Mud on the ground round the door, a broken barrel.
+    K.box("mud_g", -0.9, -1.6, 0, 0.7, -1.0, 0.02, m["mud"])
+    K.box("junk", -0.85, -1.55, 0, -0.6, -1.3, 0.3, m["frame"])
+    return (-1.5, -1.8)
 
 
 def shop():
@@ -126,9 +178,10 @@ def hall():
         K.box(f"ban{bx}", bx - 0.17, y0 - 0.1, S * 1.05, bx + 0.17, y0 - 0.04, S * 1.95, m["accent"])
         K.box(f"banp{bx}", bx - 0.22, y0 - 0.14, S * 1.95, bx + 0.22, y0, S * 2.0, m["iron"])
     ze = S * 2.25
-    zr = K.gable_roof("roof", x0, y0, x1, y1, ze, m, ridge="x", pitch=56, over=0.12, end_wall=False)
+    zr = K.gable_roof("roof", x0, y0, x1, y1, ze, m, ridge="x", pitch=54, over=0.12, end_wall=False,
+                      over_end=0.0)
     for u in (x0, x1):
-        K.stepped_gable(f"sg{u}", "x", u, y0 - 0.1, y1 + 0.1, ze, zr, m)
+        K.coped_gable(f"cg{u}", "x", u, y0, y1, ze, 54, m)
     # A small belfry on the ridge.
     K.box("bel", -0.3, -0.3, zr - 0.3, 0.3, 0.3, zr + 0.75, m["wall"])
     K.box("belv", -0.31, -0.12, zr + 0.2, 0.31, 0.12, zr + 0.6, m["void"])
@@ -193,7 +246,11 @@ def gate():
 hero_at = {"shack": shack, "shop": shop, "hall": hall, "gate": gate}[which]()
 t1 = time.time()
 V.FILL = False
-V.voxelize([o for o in bpy.data.objects if o.type == "MESH" and not o.is_shadow_catcher], VOXEL, world=True)
+V.voxelize([o for o in bpy.data.objects if o.type == "MESH" and not o.is_shadow_catcher and not o.get("smooth")],
+           VOXEL, world=True)
+for o in bpy.data.objects:
+    if o.get("smooth"):
+        K.recalc(o)
 t2 = time.time()
 tmp = out + ".raw.png"
 C.render(tmp)

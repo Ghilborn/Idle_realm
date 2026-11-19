@@ -12,17 +12,23 @@ it is in `docs/art/medieval_buildings.md`. The tier-1 stills are in `docs/mockup
 | Tile | 1 x 1 | 64 x 32 diamond |
 | Storey (floor to floor) | 2.14 | 84 |
 | Hero | 1.79 | ~70 |
-| Door opening | 0.56 wide x 2.04 | ~25 x 80 (double door 0.84 x 2.25 = 88 px) |
+| Door opening | 0.56 wide x 1.94 | ~25 x **76** (owner decision; double door 0.84 x 2.25 = 88 px) |
 | Window | 0.34 wide, sill 0.87, head 1.68 | sill 34, head 66 |
 | Height level | 0.82 | 32 |
 | Wall thickness | 0.22, centred on the tile edge | ~10 px across |
 | Jetty overhang | 0.32 | ~14 px out, plus the joist shadow |
-| Voxel | 0.0227 (~1 display px) | sheets at 2x: 1 voxel = 2x2 sheet px |
+| Voxel | 0.0227 (~1 display px) | **sheets at 1x** (owner decision): 1 voxel = 1 sheet px |
 
 1 unit of height = 39.2 screen px (`kit_pieces.pxh()`). Light comes from the upper left, so the
 **-Y face (screen lower left) is lit and the +X face (lower right) is shaded**. Mirroring a
 piece would put its light on the wrong side, so every directional piece is rendered in both
 facings: **L** (wall along X, face -Y) and **R** (wall along Y, face +X).
+
+**Smooth vs voxel (owner feedback on tier 1):** walls, stonework, timber, furniture and castle
+merlons are voxelized. **Roof coverings, ridges, hips, gable copings, kneelers and all cloth
+(awnings, sacking, rags) stay smooth meshes**, so sloped edges never read as pixel stairs
+(`kit_pieces.smooth()`; their materials are never shared with voxel parts). Crow-stepped gables
+were dropped in favour of **coped parapet gables** (`coped_gable`).
 
 ## 2. Snapping and assembly
 
@@ -42,7 +48,7 @@ facings: **L** (wall along X, face -Y) and **R** (wall along Y, face +X).
   of 2, 3, 4 tiles (5 for civic halls). Pieces: mid slice, near gable end, near hip end, far end
   (hip, or a plain closed gable back), for ridge along X and along Y. **Gable triangles** are
   wall-set pieces per span and facing (they carry the district's wall material). Civic sets have
-  crow-stepped gables. Pitch: thatch 50°, tile 50°, slate 50–56°. Eave overhang 0.2 tiles.
+  coped parapet gables. Pitch: plank 34° (sagging), thatch 50°, tile 50°, slate 50–56°. Eave overhang 0.2 tiles.
 - **Sorting:** each piece Y-sorts by its anchor cell like the rest of `WorldMap`. An edge piece
   belongs to the cell inside it on the viewer side, so it draws over the room behind it.
 - **Cut-away (hero inside):** the roof and the storeys above the hero are hidden in code (no
@@ -55,14 +61,14 @@ facings: **L** (wall along X, face -Y) and **R** (wall along Y, face +X).
 
 | Set | Walls | Frame / trim | Roof | Door / accent |
 |---|---|---|---|---|
-| slum | mud daub #5e4b36–#8a7154, rough posts | dark post #2a2119 | ragged thatch #3e3420–#76633c | grey plank #57514a, no paint |
+| slum | weathered grey planks #3f3b35–#7a7468, crooked rough posts, mud splashed up the foot #1f1810–#54422a | dark post #231d17 | sagging grey plank roof #2f2b26–#5c564b with sacking patches, canvas lean-to roofs | sacking awnings #6e6048–#a2916e, rags (rust red, dirty pale), no paint |
 | common | limewash #a8987a–#cdbf9e, timber frame, rubble plinth #45413a | oak #1e1610–#35271b | clay tile #5a2618–#8a4630 | oak door; dull green shutters #34412f |
 | wealthy | dressed sandstone below, close-studded oxblood frame #2e1410 over ochre #c9aa72 | sandstone trim | slate #22262c–#3e454e | walnut, studded; oxblood accents |
 | civic | limestone ashlar #7f7b71–#a39e90, quoins #b0aa9a | light trim, buttresses | dark slate #1d2126–#363c45 | double doors; crimson banners #5a1612 |
 | castle | granite #2f2d2b–#6e6a64, coursed | grey trim | slate caps; mostly crenellated flat tops | iron #1c1a19; black-crimson banners |
 
-Grit: a darker plinth band, per-voxel colour jitter, soot near chimneys and forges, moss on
-thatch. Barns and farmsteads use the slum frame with common thatch. Docks and warehouses use
+Grit: mud splashes with a ragged top at the foot of plank and daub walls, a darker plinth band, per-voxel colour jitter, soot near chimneys and forges, moss on
+thatch. Barns and farmsteads use plank walls with thatch (thatch is kept for the farm set). Docks and warehouses use
 the common set with plank variants.
 
 ## 4. Piece families and counts
@@ -75,9 +81,10 @@ door (workshop, barn), upper-storey plain/window, jetty beam, interior face (pla
 cut stub (plain, window, door). Per set: outer corner, inner corner, T-joint. Civic adds tall
 window and buttress; castle adds arrow loop.
 
-**B. Roofs (~124).** 3 coverings (thatch, tile, slate) x spans 2/3/4 x 2 ridge directions x
-(mid, near gable, near hip, far end) = 72, slate span 5 = 8, gable triangles (5 sets x 3 spans x
-2) = 30, crow-step gables 4, chimneys 3, dormers 4, belfry/lantern 1, pyramid tower caps 2.
+**B. Roofs (~150).** 4 coverings (sagging plank, thatch, tile, slate) x spans 2/3/4 x 2 ridge
+directions x (mid, near gable, near hip, far end) = 96, slate span 5 = 8, gable triangles (5 sets
+x 3 spans x 2) = 30, coped gables 4, sacking patches/roof covers 4, chimneys 3, dormers 4,
+belfry/lantern 1, pyramid tower caps 2.
 
 **C. Floors (20).** Packed earth, rushes, rough planks, planks, flagstones, ashlar flags,
 checker tiles, castle pavers (2 variants each), plus a carpet runner (end/mid x 2 directions).
@@ -89,17 +96,17 @@ cell) x 4 climb directions x wood/stone = 24, cellar trapdoor open/closed 2, lad
 (castle), barn double x open/closed x L/R = 24. Shop shutter states are in A. Portcullis
 up/down x L/R = 4. Gate leaves 4, cellar door 4.
 
-**F. Furniture (~120 stills + 30 fire frames).** All 68 tags in `building_types.json`, one
+**F. Furniture (~230 stills + 30 fire frames).** All 68 tags in `building_types.json`, one
 piece per tag (shared look: bed/straw_bed/bunk/sickbed are 4 pieces of one family).
 Symmetric pieces get 1 render: barrel, keg, sack, bucket, cauldron, hay, stone_pile,
 ore_bin, crate, quench_tub, anvil, chopping_block, candle_stand, training_dummy, target. The
-other ~53 get 2 facings (L/R), placed against far walls or free-standing. Multi-cell pieces
+other ~53 get **4 facings** (owner decision), so they can stand against any wall, near or far. Multi-cell pieces
 (bed, table, pew, bar_counter, counter, loom, stall) get end and mid parts. Animated 6-frame
 fire for hearth, forge, oven, kiln and smelter. Room furniture lists are in
 `data/settlement/building_types.json` (forge -> forge, anvil, quench_tub, tool_rack; throne_room
 -> throne, banner, carpet; dungeon_cells -> cell_bars, straw_bed, bucket; ...).
 
-**G. Street props (~85).** Market stall (3 awning colours x L/R), hitching post (L/R), fountain
+**G. Street props (~90).** Market stall (3 awning colours x L/R), slum rag line and sacking awning (L/R), hitching post (L/R), fountain
 (+4 water frames), gallows (L/R), well, trade sign bracket (L/R) + 18 trade emblems x L/R,
 ale-stake (L/R), notice board, stocks/pillory, brazier (+3 frames), bench, cart, market cross,
 haystack, fences (wattle/plank/stone: straight L/R + corner) and a fence gate.
@@ -118,41 +125,34 @@ passage block L/R x town/castle = 4, machicolation parapet 4, wall stairs 4, wat
 edge L/R, mooring post, crane L/R, hoist beam L/R, windmill body + 8 sail frames, fighting-pit
 rail 3.
 
-**Total: ~700 sprites** (about 670 stills and 50 animation frames).
+**Total: ~840 sprites** (about 790 stills and 50 animation frames).
 
-## 5. Budget estimates
+## 5. Budget estimates (owner decisions: 1x sheets, 4-facing furniture)
 
-**Pixels.** Typical sizes at display scale: wall edge 48x128, roof slice 80–160 x 120–200,
-furniture 64x80, floor 64x32, tower segment 96x256. At 2x sheets that is about **27 Mpx**,
-or ~32 Mpx packed.
+**Pixels.** Typical display sizes: wall edge 48x128, roof slice 80–160 x 120–200, furniture
+64x80, floor 64x32, tower segment 96x256. At 1x that is about **8 Mpx**, or ~9 Mpx packed.
 
-**APK** (sheets as lossy WebP, like the character sheets):
+**APK.** About **+2.7 MB** as lossy WebP (like the character sheets), well under the skill's
+5 MB ask threshold. Retiring the old `bld_*` layers from the export offsets part of this; measure
+that at tier 3. Today's APK is 137 MB.
 
-| Option | Size |
-|---|---|
-| 2x sheets | ~10 MB (7–13 MB) |
-| 1x sheets | ~2.5 MB |
-
-Retiring the old `bld_*` building layers from the export offsets part of this; measure that at
-tier 3. Either option is a small share of today's 137 MB APK, but the 2x option is over the
-skill's 5 MB ask threshold.
-
-**Render time.** The mock-ups measured 8–29 s to voxelize a whole building and 1–2 s to render
-at 8 samples. A single piece at real settings (48 samples, denoise) takes about 4–6 s including
-voxelizing, and Blender starts once per family. That comes to **~70–80 min on the GPU**, run in
-the background as about 10 family batches of under 15 min each. This is over the 30 min ask
-threshold.
+**Render time.** Blender starts once per family. A piece takes about 3–5 s at real settings
+(48 samples, denoise) including voxelizing; smooth roofs and cloth skip the voxelizer. That comes
+to **~60–75 min on the GPU**, run in the background as about 10 family batches of under 15 min
+each. This is over the 30 min ask threshold, so it goes to the owner with tier 2.
 
 ## 6. Tier-1 stills (this gate)
 
-`docs/mockups/art/kit_stills.png` (montage). The singles are `kit_shack.png` (slum),
+`docs/mockups/art/kit_stills.png` (montage). The singles are `kit_shack.png` (slum: grey planks, sagging
+patched roof, sacking awning, rags, mud),
 `kit_shop.png` (common timber frame, jettied, shop front open), `kit_hall.png` (civic guild
-hall, crow-stepped gables, belfry) and `kit_gate.png` (castle gatehouse with portcullis and
+hall, coped parapet gables, belfry) and `kit_gate.png` (castle gatehouse with portcullis and
 machicolations). Each is SE, game size, 8 samples, no denoise, with the rendered hero for scale.
 Build with:
 `blender -b --python tools/blender/kit_mockup.py -- <out.png> shack|shop|hall|gate A:/IdleRealm/assets/rendered/characters`
 (~25–35 s each).
 
-Known rough edges to fix at tier 2: thatch is too smooth (it needs ragged eaves and voxel
-dropout), the trade sign is too small, the gatehouse needs grime and stone-block variation, and
-no interior or cut-away state is shown yet.
+Rev 2 (owner feedback): the slum shack was rebuilt in wood and cloth, roofs and copings were
+made smooth, and the 1x / 76 px / 4-facing decisions were applied. Still rough: the trade sign is
+small, the gatehouse needs grime and stone-block variation, and no interior or cut-away state is
+shown yet.

@@ -28,7 +28,9 @@ facings: **L** (wall along X, face -Y) and **R** (wall along Y, face +X).
 merlons are voxelized. **Roof coverings, ridges, hips, gable copings, kneelers and all cloth
 (awnings, sacking, rags) stay smooth meshes**, so sloped edges never read as pixel stairs
 (`kit_pieces.smooth()`; their materials are never shared with voxel parts). Crow-stepped gables
-were dropped in favour of **coped parapet gables** (`coped_gable`).
+were dropped in favour of **coped parapet gables** (`coped_gable`). Rev 3 adds shaggy thatch,
+slate shingles, bargeboards, finials, laundry and puddles to the smooth list. Lit windows use a warm
+emissive glow (`_glow`) behind the panes. Code: `kit_pieces.py` (shared), `kit_slum.py`, `kit_common.py`.
 
 ## 2. Snapping and assembly
 
@@ -61,8 +63,8 @@ were dropped in favour of **coped parapet gables** (`coped_gable`).
 
 | Set | Walls | Frame / trim | Roof | Door / accent |
 |---|---|---|---|---|
-| slum | weathered grey planks #3f3b35–#7a7468, crooked rough posts, mud splashed up the foot #1f1810–#54422a | dark post #231d17 | sagging grey plank roof #2f2b26–#5c564b with sacking patches, canvas lean-to roofs | sacking awnings #6e6048–#a2916e, rags (rust red, dirty pale), no paint |
-| common | limewash #a8987a–#cdbf9e, timber frame, rubble plinth #45413a | oak #1e1610–#35271b | clay tile #5a2618–#8a4630 | oak door; dull green shutters #34412f |
+| slum (rev 3) | warm planks in mixed tones: dark rot #33200f, umber #6e4524, honey #b5813e; rough fieldstone base course #3a3328–#8a8068 with moss; mud splashes #1f1810–#54422a | crooked dark posts #24160b–#5c3a1c | shaggy, thick, overhanging straw thatch #3e2c12–#b08a44 with ragged eaves, ridge roll, moss and crossed poles; rough shingle #3a2412–#9a6634 or rusty scrap #3e3028–#8a5434 on add-ons; stone chimneys with brick tops #7e3420 | rust/orange cloth awnings #7e3018–#c0682c, laundry (red, ochre, faded blue, cream, green), lamplit windows #ffb24a |
+| common (rev 3) | honey/amber oak board panels #5a3412–#c48a42 with diagonal braces; rubble-filled lower panels #3e3830–#8c8270; stone base | dark oak #2e1808–#5e3614: posts, rails, carved brackets, moulded jetty beams | steep (58°) grey-blue slate shingles in 3 tones #1c2128–#4e5c6c, chunky and irregular; thick oak bargeboards with carved drops, an upturned finial, dormers | arched plank doors with iron straps in stone arches #6e6758–#a49c8a, steps; arched leaded windows glowing orange; no shutters |
 | wealthy | dressed sandstone below, close-studded oxblood frame #2e1410 over ochre #c9aa72 | sandstone trim | slate #22262c–#3e454e | walnut, studded; oxblood accents |
 | civic | limestone ashlar #7f7b71–#a39e90, quoins #b0aa9a | light trim, buttresses | dark slate #1d2126–#363c45 | double doors; crimson banners #5a1612 |
 | castle | granite #2f2d2b–#6e6a64, coursed | grey trim | slate caps; mostly crenellated flat tops | iron #1c1a19; black-crimson banners |
@@ -80,8 +82,15 @@ frame, shop front (open with awning and counter / closed; common and wealthy onl
 door (workshop, barn), upper-storey plain/window, jetty beam, interior face (plain, window, door),
 cut stub (plain, window, door). Per set: outer corner, inner corner, T-joint. Civic adds tall
 window and buttress; castle adds arrow loop.
+*Rev 3 additions (+~44).* Slum: fieldstone base course (straight L/R, corner) 3, deck on crooked
+posts/stilts (jetty-on-posts: edge L/R, corner post with strut) 4, balcony L/R 2, lean-to (wall,
+post, mono roof L/R) 4, add-on box room (walls in L/R, mono shingle and scrap-metal roof) 4,
+lit plank window L/R 2. Common: board panel with brace (plain/rubble-filled) L/R 4, arched
+leaded window L/R 2, wide arched shop window L/R 2, arched door in a stone arch with steps
+(open/closed) L/R 4, jetty bracket (corbel) L/R 2, moulded jetty beam L/R 2, dormer (ridge
+X/Y) 2, bargeboard + finial (per span) 3.
 
-**B. Roofs (~150).** 4 coverings (sagging plank, thatch, tile, slate) x spans 2/3/4 x 2 ridge
+**B. Roofs (~150).** 4 coverings (shaggy slum thatch, rough shingle, slate shingle, civic slate) x spans 2/3/4 x 2 ridge
 directions x (mid, near gable, near hip, far end) = 96, slate span 5 = 8, gable triangles (5 sets
 x 3 spans x 2) = 30, coped gables 4, sacking patches/roof covers 4, chimneys 3, dormers 4,
 belfry/lantern 1, pyramid tower caps 2.
@@ -106,7 +115,8 @@ fire for hearth, forge, oven, kiln and smelter. Room furniture lists are in
 `data/settlement/building_types.json` (forge -> forge, anvil, quench_tub, tool_rack; throne_room
 -> throne, banner, carpet; dungeon_cells -> cell_bars, straw_bed, bucket; ...).
 
-**G. Street props (~90).** Market stall (3 awning colours x L/R), slum rag line and sacking awning (L/R), hitching post (L/R), fountain
+**G. Street props (~95).** Market stall (3 awning colours x L/R), laundry line (2 lengths x L/R, cloths
+in 6 colours), hide rack, sack pile, puddle (2), mud/cobble patches, slum cloth awning (L/R), hitching post (L/R), fountain
 (+4 water frames), gallows (L/R), well, trade sign bracket (L/R) + 18 trade emblems x L/R,
 ale-stake (L/R), notice board, stocks/pillory, brazier (+3 frames), bench, cart, market cross,
 haystack, fences (wattle/plank/stone: straight L/R + corner) and a fence gate.
@@ -125,34 +135,41 @@ passage block L/R x town/castle = 4, machicolation parapet 4, wall stairs 4, wat
 edge L/R, mooring post, crane L/R, hoist beam L/R, windmill body + 8 sail frames, fighting-pit
 rail 3.
 
-**Total: ~840 sprites** (about 790 stills and 50 animation frames).
+**Total: ~890 sprites** (about 840 stills and 50 animation frames).
 
 ## 5. Budget estimates (owner decisions: 1x sheets, 4-facing furniture)
 
 **Pixels.** Typical display sizes: wall edge 48x128, roof slice 80–160 x 120–200, furniture
-64x80, floor 64x32, tower segment 96x256. At 1x that is about **8 Mpx**, or ~9 Mpx packed.
+64x80, floor 64x32, tower segment 96x256. At 1x that is about **8.5 Mpx**, or ~10 Mpx packed.
 
-**APK.** About **+2.7 MB** as lossy WebP (like the character sheets), well under the skill's
+**APK.** About **+2.9 MB** as lossy WebP (like the character sheets), well under the skill's
 5 MB ask threshold. Retiring the old `bld_*` layers from the export offsets part of this; measure
 that at tier 3. Today's APK is 137 MB.
 
 **Render time.** Blender starts once per family. A piece takes about 3–5 s at real settings
 (48 samples, denoise) including voxelizing; smooth roofs and cloth skip the voxelizer. That comes
-to **~60–75 min on the GPU**, run in the background as about 10 family batches of under 15 min
+to **~65–80 min on the GPU** (slate shingle roofs are many smooth parts but skip the voxelizer), run in the background as about 10 family batches of under 15 min
 each. This is over the 30 min ask threshold, so it goes to the owner with tier 2.
 
 ## 6. Tier-1 stills (this gate)
 
-`docs/mockups/art/kit_stills.png` (montage). The singles are `kit_shack.png` (slum: grey planks, sagging
-patched roof, sacking awning, rags, mud),
-`kit_shop.png` (common timber frame, jettied, shop front open), `kit_hall.png` (civic guild
-hall, coped parapet gables, belfry) and `kit_gate.png` (castle gatehouse with portcullis and
-machicolations). Each is SE, game size, 8 samples, no denoise, with the rendered hero for scale.
-Build with:
-`blender -b --python tools/blender/kit_mockup.py -- <out.png> shack|shop|hall|gate A:/IdleRealm/assets/rendered/characters`
-(~25–35 s each).
+`docs/mockups/art/kit_stills.png` (montage, 3x2) shows:
+- `kit_shack.png`: a stacked 2-storey slum house with a box room on stilts, a balcony, a lean-to, laundry and clutter;
+- `kit_slum_alley.png`: three stacked houses along an alley, a stall and a shed in front, laundry across the alley, puddles;
+- `kit_shop.png`: a tall 3-storey amber-oak shop-house, jettied twice on brackets, with slate shingles, bargeboards, a finial, a dormer, arched glowing windows, an arched door in stone with steps, and cobbles;
+- `kit_hall.png`: a civic guild hall with coped parapet gables and a belfry;
+- `kit_gate.png`: a castle gatehouse with portcullis and machicolations.
 
-Rev 2 (owner feedback): the slum shack was rebuilt in wood and cloth, roofs and copings were
-made smooth, and the 1x / 76 px / 4-facing decisions were applied. Still rough: the trade sign is
-small, the gatehouse needs grime and stone-block variation, and no interior or cut-away state is
-shown yet.
+Each is SE, game size, 8 samples, no denoise, with the rendered hero pasted in for scale (it is
+drawn over everything, not depth-sorted). Build with:
+`blender -b --python tools/blender/kit_mockup.py -- <out.png> shack|alley|shop|hall|gate A:/IdleRealm/assets/rendered/characters`
+(about 20–50 s each).
+
+- **Rev 2:** smooth roofs and copings; 1x sheets, 76 px doors and 4-facing furniture applied.
+- **Rev 3 (owner references):**
+  - Slums are warm, stacked and ramshackle, with leaning storeys, overhangs on posts, thatch, cloth, lit windows and clutter.
+  - The common set is amber oak with jetty brackets, slate shingles, bargeboards, arched windows and doors.
+- **Still rough:** the trade sign is small, the gatehouse needs grime and stone-block variation, and there are no interior or cut-away states yet.
+- **Not settled:**
+  - Leaning storeys (rotated parts) must still snap to the grid in-game. The proposal is a lean only within each sprite, with anchors unchanged.
+  - Arched openings are a small exception to "no curves" (walls stay axis-aligned).

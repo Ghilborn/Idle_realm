@@ -2,6 +2,8 @@ extends SceneTree
 ## Top-down mock-up of a SettlementLayout as a PNG (one block of pixels per tile, legend below):
 ##   Godot --headless --path . --script res://tools/map_settlement.gd -- --seed=1 --tier=city
 ##       --site=plain|river|coast|hill|mountain --out=A:/IdleRealm/docs/mockups/towns/x.png --scale=4
+##   --verbose: timings, districts, coverage, unbuilt share, main-street frontage, mud by distance.
+##   --value: land value overlay (SettlementLayout.land_value: dark = cheap, bright = prime).
 ##   --site=world: the home city of world seed --seed as the game lays it out (its site sampled
 ##   from the world, SiteSampler); with --tier=village, the nearest village to the origin.
 ## Tiers: city, village. Small maps are scaled up so the picture is at least 760 px wide.
@@ -18,6 +20,7 @@ const STREET_COLOURS := {
 }
 const GARDEN := Color8(64, 170, 70)
 const MUD := Color8(122, 96, 64)
+const PORCH := Color8(226, 160, 92)
 const GATEHOUSE := Color8(255, 150, 40)
 const CROPS := {"wheat": Color8(222, 192, 84), "corn": Color8(176, 196, 60), "vegetables": Color8(70, 150, 72)}
 const DISTRICT_COLOURS := {
@@ -51,6 +54,7 @@ const GLYPHS := {
 var img: Image
 var s := 4
 var lay: SettlementLayout
+var value_overlay := false
 
 
 func _init() -> void:
@@ -67,6 +71,8 @@ func _init() -> void:
 			site_kind = a.trim_prefix("--site=")
 		elif a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
+		elif a == "--value":
+			value_overlay = true
 		elif a.begins_with("--scale="):
 			s = maxi(1, int(a.trim_prefix("--scale=")))
 	if out == "":
@@ -103,6 +109,12 @@ func _init() -> void:
 			var t := lay.district_type(int(b.district))
 			bt[t] = bt.get(t, 0) + 1
 		print("  buildings by district: ", bt)
+		var bs: Dictionary = lay.block_stats
+		if not bs.is_empty():
+			var mb: Array = bs.get("mud_bands", [0.0, 0.0, 0.0])
+			print("  coverage %.1f%%, unbuilt %.1f%%, main-street frontage built %.1f%% (%d cells), porch cells %d, mud by distance from main streets 0-4 / 5-12 / 13+: %.1f%% / %.1f%% / %.1f%%" % [
+				float(bs.coverage) * 100.0, lay.leftover_fraction() * 100.0, float(bs.get("main_front_share", 0.0)) * 100.0,
+				int(bs.get("main_front_cells", 0)), int(bs.get("porch_cells", 0)), float(mb[0]) * 100.0, float(mb[1]) * 100.0, float(mb[2]) * 100.0])
 	quit()
 
 
@@ -118,7 +130,13 @@ func _render(tier: String, site_kind: String, seed_value: int) -> void:
 	for y in h:
 		for x in w:
 			var i := y * w + x
-			img.fill_rect(Rect2i(x * s, y * s, s, s), _cell_colour(i, x, y))
+			var col := _cell_colour(i, x, y)
+			if value_overlay and lay.land_value.size() == lay.kind.size():
+				var lk := lay.kind[i]
+				if lk == K.YARD or lk == K.MUD or lk == K.BUILDING or lk == K.PORCH or lk == K.GARDEN:
+					var v := lay.land_value[i]
+					col = col.darkened(0.55).lerp(Color8(255, 220, 60), v * 0.75) if lay.land_value[i] > 0.0 else col.darkened(0.55)
+			img.fill_rect(Rect2i(x * s, y * s, s, s), col)
 			if lay.ramp[i] == 1 and s >= 3:
 				for k in s:
 					img.set_pixel(x * s + k, y * s + (s - 1 - k), _cell_colour(i, x, y).darkened(0.3))
@@ -180,6 +198,8 @@ func _render(tier: String, site_kind: String, seed_value: int) -> void:
 	var counts := "%s %s SEED %d  %dX%d  BUILDINGS %d  DISTRICTS %d  GATES %d  POSTS %d  FIELDS %d  FOR SALE %d  %d MS" % [
 		tier, site_kind, seed_value, w, h, lay.buildings.size(), lay.districts.size(), lay.gates.size(),
 		lay.hitching_posts.size(), lay.fields.size(), lay.count_type("plot_for_sale"), int(lay.build_ms)]
+	if value_overlay:
+		counts += "  LAND VALUE OVERLAY"
 	_text(Vector2i(4, y0), counts.to_upper(), Color8(240, 240, 240))
 	for k in legend.size():
 		var col: Color = legend[k][1]
@@ -220,6 +240,8 @@ func _cell_colour(i: int, x: int, y: int) -> Color:
 			return _grass(lvl).lerp(_district_colour(lay.district[i]), 0.45)
 		K.MUD:
 			return MUD.lightened(0.06 * lvl)
+		K.PORCH:
+			return PORCH.lightened(0.06 * lvl) if (x + y) % 2 == 0 else PORCH.lightened(0.06 * lvl).darkened(0.12)
 		K.GARDEN:
 			return GARDEN.lightened(0.08 * lvl).darkened(0.25) if (x + y) % 3 == 0 else GARDEN.lightened(0.08 * lvl)
 		K.WATER_GATE:
@@ -288,7 +310,7 @@ func _legend_entries() -> Array:
 		["fountain/well", FOUNTAIN], ["gallows", Color8(200, 30, 30)], ["stall", Color8(240, 120, 150)],
 		["door", DOOR], ["hitch post", HITCH], ["for sale", Color8(90, 90, 90), Color8(250, 250, 250)],
 		["tower", STREET_COLOURS[K.TOWER]], ["gatehouse", STREET_COLOURS[K.TOWER]], ["water gate", STREET_COLOURS[K.WATER_GATE], Color8(20, 20, 26)],
-		["garden", GARDEN], ["mud yard", MUD], ["back bldg", Color8(105, 92, 85)], ["motte wall", Color8(170, 150, 120)],
+		["garden", GARDEN], ["mud yard", MUD], ["porch", PORCH], ["back bldg", Color8(105, 92, 85)], ["motte wall", Color8(170, 150, 120)],
 	]
 	for t in ["castle", "market", "guilds", "professions", "smelly", "garden", "residential", "slums", "docks", "mine", "village", "farmland"]:
 		e.append(["d-" + t, DISTRICT_COLOURS[t]])

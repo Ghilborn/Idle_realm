@@ -175,6 +175,15 @@ Design: §6.1a. Each step passes `tools/check.ps1` and is committed on its own.
 - [x] 14.1 Settlement service and building-type catalogue (`data/settlement/building_types.json`: rooms, furniture, roles, services, old-id aliases; `Settlement`: cell_info, building_for_alias, service_nearest, spawn_cell).
 - [x] 14.2 Height levels 0–3: per-cell height, cliff/ramp/stairs edges, `can_step`, pathfinder, raised drawing and Y-sort (`Heights`, `HeightProvider`/`HeightPatch`, `HeightArt`, `data/heights.json`, `--demo=heights`; mock-ups in `docs/mockups/heights/`).
 - [x] 14.3 City replaces the old town: sites sampled from the world (`SiteSampler`: water, rock, hills from the height noise), terrain and heights from the layout (`SettlementRelief`: ramps on the lower side of street level changes), the old town API kept by `SettlementTown` (aliases, simple one-room interiors, old furniture rules, townsfolk in `data/settlement/townsfolk.json`), buildings/props/walls/NPCs streamed per chunk (`SettlementStreamer`), placeholder boxes for buildings and walls, raised tops drawn as Y-sorted `HeightArt` nodes (fixes the terrace drawing order); `town.gd` deleted. Screenshots: `docs/mockups/city_ingame/`.
+- [x] 14.3b Density pass (2026-11-19):
+  - Minimum footprints per type; buildings grow to fill blocks; leftover ground is mud.
+  - Main streets take straight runs along the grid, choosing the L/Z shape with the most frontage (`street_snap`); wards and side streets follow a `ward_grid`.
+  - Land value (`land_value`): main-street frontage is 97–100% built, and mud rises with distance.
+  - Porches (walkable `porch` cells) fill stepped wedges in front of doors.
+  - 45° buildings were tried and dropped: fronts on screen-vertical diagonals are edge-on (see docs/plans/settlement_8dir.md, docs/mockups/art/kit_diagonal.png).
+  - Known gaps:
+    - InteriorLayout fails about 5% of 8×7 and about 2.5% of 9×7 buildings ("bedroom without bed"); manors were raised to 8×8 to work around it.
+    - SettlementTown's corner-door shuffle can pick an enclosed pocket.
 - [ ] 14.4 Interiors: lazy multi-room interior generator, furniture rules, stateful doors (night locks), per-room cut-away, physical stairs to upper floors.
 - [ ] 14.5 Pathfinding at scale: cached per-chunk nav grids, budgeted path queue, off-screen NPCs on schedules.
 - [ ] 14.6 Move building-id consumers (economy, brain, crafting, housing, quests, offline progress, HUD, `--start`) to `service_nearest`; flip-flop and sim checks.

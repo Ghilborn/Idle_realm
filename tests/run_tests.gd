@@ -136,6 +136,8 @@ func _initialize() -> void:
 	_run("settlement layout: required trades, landmarks, for-sale plots, villages", _test_settlement_contents)
 	_run("settlement: 300-450 city buildings, catalogue, old ids, services, cell info", _test_settlement_service)
 	_run("settlement interiors: rooms reachable, stairs, no overlaps, required furniture, fast", _test_settlement_interiors)
+	_run("settlement main streets: long axis segments, diagonals only as fallback, connected", _test_settlement_street_segments)
+	_run("settlement density: main frontage built, mud rises with distance, porches, land value", _test_settlement_density)
 	_run("height levels: can_step on flat ground, cliffs, ramps and stairs both ways, no diagonals across a level", _test_height_rules)
 	_run("height levels: paths go round cliffs and up ramps and stairs; flat paths unchanged", _test_height_paths)
 	_run("height levels: raised drawing, cliff faces, walkers lifted and kept off cliffs", _test_height_walk_and_draw)
@@ -5147,6 +5149,137 @@ func _test_settlement_layout() -> void:
 				if c.has(q) and not Rect2i(c.motte.rect).has_point(q) and int(c.height[c.idx(q)]) < cl:
 					below += 1
 		_check(cl >= 1 and below > 0, "%s: the castle stands raised (level %d)" % [name, cl])
+
+
+func _test_settlement_street_segments() -> void:
+	var snap: Dictionary = GameData.load_json("res://data/settlements.json").get("street_snap", {})
+	var min_seg := int(snap.get("min_segment", 8))
+	var total := 0
+	var snapped := 0
+	for args in [[1, "plain"], [11, "river"], [4, "hill"], [21, "coast"]]:
+		var l := _settlement(args[0], "city", args[1])
+		var name := "%s %d" % [args[1], args[0]]
+		var mains := l.streets.filter(func(st: Dictionary) -> bool: return st["class"] == "main")
+		_check(not mains.is_empty(), "%s: main streets" % name)
+		for st: Dictionary in mains:
+			var path: Array = st.path
+			var segs: Array = st.get("segments", StreetNetwork.segments_of(l, path))
+			_check(not segs.is_empty(), "%s: main street to %s has segments" % [name, st.to])
+			if segs.is_empty():
+				continue
+			_check(segs[0].from == path[0] and segs[-1].to == path[-1], "%s: segments run from the street's start to its end" % name)
+			var bad := 0
+			for k in segs.size():
+				var sg: Dictionary = segs[k]
+				var d := int(sg.dir)
+				var ok: bool = d >= 0 and d < 8 and sg.to - sg.from == StreetNetwork.DIR8[d] * int(sg.length)
+				if k > 0:
+					ok = ok and segs[k - 1].to == sg.from
+				total += int(sg.length)
+				if not sg.fallback:
+					snapped += int(sg.length)
+					ok = ok and int(sg.length) >= min_seg and d % 2 == 0
+				if not ok:
+					bad += 1
+			_check(bad == 0, "%s: every snapped segment is straight, axis-aligned, >= %d long; diagonals only as fallback (%d bad)" % [name, min_seg, bad])
+			var off := 0
+			for c: Vector2i in path:
+				if not SettlementLayout.is_main_kind(l.kind[l.idx(c)]):
+					off += 1
+			_check(off == 0, "%s: the straightened centre line is all main street (%d cells off)" % [name, off])
+		_check(l.castle_reachable_by_main_street() and l.validate().is_empty(), "%s: castle still reached by main street, layout valid: %s" % [name, l.validate()])
+	_check(snapped * 10 >= total * 8, "most main-street length is axis frontage (%d of %d)" % [snapped, total])
+
+
+## Land value and porches (plan settlement_8dir.md §3): main-street frontage is prime (nearly all
+## built), bare mud grows likelier deeper in the blocks, porches are walkable lot fronts that link
+## a door to a street.
+func _test_settlement_density() -> void:
+	var cfg: Dictionary = GameData.load_json("res://data/settlements.json")
+	_check(cfg.has("land_value") and cfg.land_value.has("lambda") and cfg.land_value.has("depth_by_value"), "land_value tunables in settlements.json")
+	var porches := 0
+	for args in [[1, "plain"], [2, "river"], [3, "hill"], [11, "river"]]:
+		var l := _settlement(args[0], "city", args[1])
+		var name := "%s %d" % [args[1], args[0]]
+		var bs: Dictionary = l.block_stats
+		_check(int(bs.main_front_cells) > 200, "%s: main-street frontage measured (%d cells)" % [name, bs.main_front_cells])
+		_check(float(bs.main_front_share) >= 0.95, "%s: at least 95%% of the block cells on main streets are built (%.1f%%)" % [name, float(bs.main_front_share) * 100.0])
+		var mb: Array = bs.mud_bands
+		_check(float(mb[0]) <= float(mb[1]) and float(mb[1]) <= float(mb[2]) and float(mb[0]) < float(mb[2]),
+			"%s: mud share rises with distance from main streets (0-4: %.1f%%, 5-12: %.1f%%, 13+: %.1f%%)" % [name, float(mb[0]) * 100.0, float(mb[1]) * 100.0, float(mb[2]) * 100.0])
+		_check(l.land_value.size() == l.kind.size(), "%s: a land value per cell" % name)
+		# Land value falls off away from the main streets.
+		var near := 0.0
+		var near_n := 0
+		var deep := 0.0
+		var deep_n := 0
+		for i in l.kind.size():
+			if l.main_dist[i] == 0:
+				near += l.land_value[i]
+				near_n += 1
+			elif l.main_dist[i] >= 13:
+				deep += l.land_value[i]
+				deep_n += 1
+		_check(near_n > 0 and (deep_n == 0 or near / near_n > deep / deep_n + 0.3), "%s: frontage is worth more than deep lots" % name)
+		# Porches: walkable lot fronts, each touching its building's door front and a street.
+		var reach := l.flood(l.gate_cells(), false, true)
+		var bad := 0
+		for b in l.buildings:
+			if not b.has("porch"):
+				continue
+			var cells: Array = b.porch
+			porches += cells.size()
+			var set := {}
+			for c: Vector2i in cells:
+				set[c] = true
+			var front := l.door_front(b)
+			var touches_door := set.has(front)
+			var touches_street := false
+			for c: Vector2i in cells:
+				var ci := l.idx(c)
+				if l.kind[ci] != SettlementLayout.Kind.PORCH or reach[ci] == 0 or Rect2i(b.rect).has_point(c) or l.occupant[ci] != 0:
+					bad += 1
+				for dv: Vector2i in SettlementLayout.DIRS:
+					var q := c + dv
+					if l.has(q) and SettlementLayout.is_street_kind(l.kind[l.idx(q)]) and l.height[l.idx(q)] == l.height[ci]:
+						touches_street = true
+			if not (touches_door and touches_street):
+				bad += 1
+		_check(bad == 0, "%s: porch cells are walkable, outside the building, and link its door front to a street (%d bad)" % [name, bad])
+		var stray := 0
+		var owned := {}
+		for b in l.buildings:
+			for c: Vector2i in b.get("porch", []):
+				owned[c] = true
+		for i in l.kind.size():
+			if l.kind[i] == SettlementLayout.Kind.PORCH and not owned.has(l.cell(i)):
+				stray += 1
+		_check(stray == 0, "%s: every porch cell belongs to a building (%d stray)" % [name, stray])
+		# Side streets run along the grid: nearly every side-street cell lies on a straight run of
+		# at least 4 side-street cells along x or y (a diagonal street is short steps only).
+		var side_n := 0
+		var stair := 0
+		var w := l.size.x
+		var sk := SettlementLayout.Kind.SIDE
+		for i in l.kind.size():
+			if l.kind[i] != sk or l.inside[i] != 1:
+				continue
+			side_n += 1
+			var runs := [1, 1]
+			for ax in 2:
+				var st: int = 1 if ax == 0 else w
+				var j := i - st
+				while j >= 0 and l.kind[j] == sk and runs[ax] < 4:
+					runs[ax] += 1
+					j -= st
+				j = i + st
+				while j < l.kind.size() and l.kind[j] == sk and runs[ax] < 4:
+					runs[ax] += 1
+					j += st
+			if runs[0] < 4 and runs[1] < 4:
+				stair += 1
+		_check(side_n > 0 and stair * 20 <= side_n, "%s: side streets run along the grid (%d of %d cells off a straight run)" % [name, stair, side_n])
+	_check(porches > 0, "porches appear somewhere (%d cells)" % porches)
 
 
 func _test_settlement_contents() -> void:

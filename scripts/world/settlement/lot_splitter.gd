@@ -19,6 +19,9 @@ var _mark := PackedInt32Array()
 var _stamp := 0
 var _level := 0  # the level of the building being placed: footprints never straddle a cliff
 var _yard_doors := false  # back buildings may open onto a yard (the way to them is across it)
+## > 0: along stepped (diagonal) street edges, lots claim the wedge in front as a porch, up to
+## this many cells deep plus one (SettlementLayout sets it from settlements.json "porch").
+var porch_back := 0
 
 
 func _init(layout: SettlementLayout) -> void:
@@ -252,23 +255,41 @@ func try_place(c: Vector2i, f: int, wr: Vector2i, dr: Vector2i, w_pref: int, d_p
 	if cols < wr.x:
 		return {}
 	w = cols
-	# The door: the front cell nearest the middle that opens onto a street on its level.
+	# The door: the front cell nearest the middle that opens onto a street on its level, or
+	# (porch_back > 0) onto a porch: on a stepped street edge, the free lot cells in front of a
+	# column up to the street, at most porch_back + 1 deep.
 	var door := Vector2i(-1, -1)
 	var best := 999
+	var porch: Array[Vector2i] = []
+	var door_porch := false
 	for j in w:
 		var fc := c + u * j
+		var col: Array[Vector2i] = []
 		var out := fc + v
-		if not lay.has(out):
+		while porch_back > 0 and col.size() <= porch_back and _free(out, bid):
+			col.append(out)
+			out += v
+		if not lay.has(out) or (not col.is_empty() and col.size() > porch_back + 1):
 			continue
 		var oi := lay.idx(out)
-		if _street_prio(lay.kind[oi]) < 0 or lay.height[oi] != lay.height[lay.idx(fc)]:
+		var pr := _street_prio(lay.kind[oi])
+		if pr < 0 or lay.height[oi] != lay.height[lay.idx(fc)] or (not col.is_empty() and pr > 2):
 			continue
-		var off := absi(2 * j - (w - 1))
+		var corner := w > 2 and (j == 0 or j == w - 1)
+		if not col.is_empty():
+			porch.append_array(col)
+			if corner:
+				continue  # never a door in a corner onto a porch (SettlementTown would move it off)
+		# Nearest the middle, onto the porch if any, in a corner only when forced.
+		var off := absi(2 * j - (w - 1)) + (0 if not col.is_empty() else 100) + (400 if corner else 0)
 		if off < best:
 			best = off
 			door = fc
+			door_porch = not col.is_empty()
 	if door.x < 0:
 		return {}
+	if not door_porch:
+		porch.clear()  # the door opens onto the street: no porch (the wedge stays lot ground)
 	var p0 := c
 	var p1 := c + u * (w - 1) - v * (d - 1)
 	var rect := Rect2i(Vector2i(mini(p0.x, p1.x), mini(p0.y, p1.y)), Vector2i(absi(p1.x - p0.x) + 1, absi(p1.y - p0.y) + 1))
@@ -280,7 +301,101 @@ func try_place(c: Vector2i, f: int, wr: Vector2i, dr: Vector2i, w_pref: int, d_p
 				reserved[lay.idx(q)] = 1
 	if lay.has(door + v):
 		reserved[lay.idx(door + v)] = 1  # nothing is built on a doorstep
+	for pc in porch:
+		reserved[lay.idx(pc)] = 1
+	if not porch.is_empty():
+		return {"rect": rect, "door": door, "facing": f, "porch": porch}
 	return {"rect": rect, "door": door, "facing": f}
+
+
+## Along a street that still runs diagonally (a staircase of street cells, where the main
+## street had to follow the terrain) a lot's front row steps back: the building stands `back`
+## = 1..max_back rows behind frontage cell `c` (facing `f`), and the free lot cells between its
+## front row and the street become its porch, column by column (only columns that reach a
+## street on their level). The door opens onto the porch, in the middle where it can. Returns
+## try_place()'s dict plus "porch" (Array[Vector2i]), or {}.
+func try_place_porch(c: Vector2i, f: int, wr: Vector2i, dr: Vector2i, w_pref: int, d_pref: int, gap: int, max_back: int) -> Dictionary:
+	if not lay.has(c):
+		return {}
+	var bid := block_of[lay.idx(c)]
+	_level = int(lay.height[lay.idx(c)])
+	if bid < 0 or not _free(c, bid):
+		return {}
+	var v: Vector2i = SettlementLayout.DIRS[f]
+	var u := Vector2i(1, 0) if f % 2 == 0 else Vector2i(0, 1)
+	for back in range(1, max_back + 1):
+		var r0 := c - v * back
+		if not _free(r0, bid):
+			break
+		var lo := 0
+		while lo > -wr.y and _free(r0 + u * (lo - 1), bid):
+			lo -= 1
+		var hi := 0
+		while hi < wr.y and _free(r0 + u * (hi + 1), bid):
+			hi += 1
+		if hi - lo + 1 < wr.x:
+			continue
+		var w := mini(w_pref, hi - lo + 1)
+		@warning_ignore("integer_division")
+		var st := clampi(-(w / 2), maxi(lo, 1 - w), mini(0, hi - w + 1))
+		var d := d_pref
+		var ok := true
+		for j in range(st, st + w):
+			var dep := 0
+			while dep < d_pref and _free(r0 + u * j - v * dep, bid):
+				dep += 1
+			if dep < dr.x:
+				ok = false
+				break
+			d = mini(d, dep)
+		if not ok:
+			continue
+		var porch: Array[Vector2i] = []
+		var door := Vector2i(-1, -1)
+		var best := 999
+		for j in range(st, st + w):
+			var col: Array[Vector2i] = []
+			var t := 1
+			while t <= max_back + 1 and _free(r0 + u * j + v * t, bid):
+				col.append(r0 + u * j + v * t)
+				t += 1
+			var q := r0 + u * j + v * t
+			if col.is_empty() or not lay.has(q):
+				continue
+			var qi := lay.idx(q)
+			if _street_prio(lay.kind[qi]) < 0 or _street_prio(lay.kind[qi]) > 2 or int(lay.height[qi]) != _level:
+				continue
+			porch.append_array(col)
+			if w > 2 and (j == st or j == st + w - 1):
+				continue  # (no door in a corner)
+			var off := absi(2 * (j - st) - (w - 1))
+			if off < best:
+				best = off
+				door = r0 + u * j
+		if door.x < 0:
+			continue
+		var p1 := r0 + u * (st + w - 1) - v * (d - 1)
+		var p0 := r0 + u * st
+		var rect := Rect2i(Vector2i(mini(p0.x, p1.x), mini(p0.y, p1.y)), Vector2i(absi(p1.x - p0.x) + 1, absi(p1.y - p0.y) + 1))
+		var g := rect.grow(gap)
+		for y in range(g.position.y, g.end.y):
+			for x in range(g.position.x, g.end.x):
+				if lay.has(Vector2i(x, y)):
+					reserved[lay.idx(Vector2i(x, y))] = 1
+		for pc in porch:
+			reserved[lay.idx(pc)] = 1
+		return {"rect": rect, "door": door, "facing": f, "porch": porch}
+	return {}
+
+
+## True when frontage cell `c` (facing `f`) lies on a stepped street edge: the street also
+## takes the cell beside it along the row, so a full-width front cannot start here.
+func stepped_edge(c: Vector2i, f: int) -> bool:
+	var u := Vector2i(1, 0) if f % 2 == 0 else Vector2i(0, 1)
+	for q in [c + u, c - u]:
+		if lay.has(q) and _street_prio(lay.kind[lay.idx(q)]) in [0, 1, 2]:
+			return true
+	return false
 
 
 ## Fills a block with buildings of district `dcfg`. `add` is called with each placement.

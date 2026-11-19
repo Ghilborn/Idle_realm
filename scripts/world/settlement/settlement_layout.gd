@@ -18,9 +18,13 @@ extends RefCounted
 ##     the motte, market round the square, docks on water, a mine by rock, slums against and
 ##     outside the wall, smelly trades downstream / at the edge, gardens high and upstream).
 ##  6. Side streets along ward borders and across big wards (2 wide), alleys down the backs
-##     of thick blocks (1 wide), quays and piers in the docks, a lane up to the mine.
-##  7. Lots: street-facing buildings packed along each block's frontage, door on the street;
-##     the land behind stays yards and small gardens (back buildings only if back_plots.enabled).
+##     of thick blocks (1 wide), quays and piers in the docks, a lane up to the mine. Wards are
+##     built of ward_grid squares, so their borders (side streets) run along the grid.
+##  7. Lots: street-facing buildings packed along each block's frontage, door on the street,
+##     best land value first (main-street frontage is prime: no gaps, plugged, slivers paved;
+##     cheap land deep in the blocks gets shallower lots, gaps and mud). Along stepped
+##     (diagonal) street edges lots step back and claim the wedge in front as a porch.
+##     The land behind stays yards and small gardens (back buildings only if back_plots.enabled).
 ##     Required trades, landmarks, the Stables by the main gate and for-sale plots are picked
 ##     from the result.
 ##  8. Hitching posts; farmsteads and strip fields along the roads out of the gates.
@@ -29,9 +33,11 @@ extends RefCounted
 ## Villages: a green with a well, lanes to the edges, 2-5 farmhouses (each with a barn) and a
 ## tavern round the green, strip fields along the lanes. No wall.
 
-enum Kind { GRASS, WATER, ROCK, WALL, GATE, MAIN, SIDE, ALLEY, PLAZA, YARD, BUILDING, FIELD, DOCK, BRIDGE, MINE, TOWER, WATER_GATE, GARDEN, MUD }
+## PORCH: the open front of a lot set back from a stepped (diagonal) street, walkable, part of
+## the building's lot (buildings[].porch lists its cells).
+enum Kind { GRASS, WATER, ROCK, WALL, GATE, MAIN, SIDE, ALLEY, PLAZA, YARD, BUILDING, FIELD, DOCK, BRIDGE, MINE, TOWER, WATER_GATE, GARDEN, MUD, PORCH }
 
-const KIND_NAMES: Array[String] = ["grass", "water", "rock", "wall", "gate", "main", "side", "alley", "plaza", "yard", "building", "field", "dock", "bridge", "mine", "tower", "water_gate", "garden", "mud"]
+const KIND_NAMES: Array[String] = ["grass", "water", "rock", "wall", "gate", "main", "side", "alley", "plaza", "yard", "building", "field", "dock", "bridge", "mine", "tower", "water_gate", "garden", "mud", "porch"]
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const DIR_NAMES: Array[String] = ["N", "E", "S", "W"]
 const FACINGS := {"N": Vector2i(0, -1), "E": Vector2i(1, 0), "S": Vector2i(0, 1), "W": Vector2i(-1, 0)}
@@ -456,7 +462,7 @@ func _route_main_streets() -> void:
 			problems.append("no main street from %s" % e)
 			continue
 		net.paint(path, Kind.MAIN, width)
-		streets.append({"class": "main", "path": path, "to": "market"})
+		streets.append({"class": "main", "path": path, "to": "market", "segments": net.last_segments})
 		if _main_route.is_empty():
 			_main_route = path
 	var cpath := net.route(mc, castle_front)
@@ -464,7 +470,7 @@ func _route_main_streets() -> void:
 		problems.append("no main street to the castle")
 	else:
 		net.paint(cpath, Kind.MAIN, width)
-		streets.append({"class": "main", "path": cpath, "to": "castle"})
+		streets.append({"class": "main", "path": cpath, "to": "castle", "segments": net.last_segments})
 	# Gates: each run of wall the streets broke through; gatehouses flank them.
 	var walls := SettlementWalls.new(self)
 	var main_cell := Vector2i(-1, -1)
@@ -709,6 +715,8 @@ func _build_wards() -> void:
 			slum_seeds += 1
 	# Regions, then the nearest seed within each region.
 	var min_cells := int(cfg.get("min_ward_cells", 40))
+	var grid := maxi(1, int(tcfg.get("ward_grid", 1)))
+	var grid_off := Vector2i(roundi(centre.x), roundi(centre.y))
 	var ward_cells: Array[PackedInt32Array] = []
 	for region in _splitter.components(cand):
 		var mine: Array[Vector2i] = []
@@ -725,16 +733,31 @@ func _build_wards() -> void:
 		var first := ward_cells.size()
 		for s in mine:
 			ward_cells.append(PackedInt32Array())
+		# Each cell goes with the seed nearest the centre of its ward_grid square, so ward
+		# borders (the side streets) run along grid lines: axis runs, never diagonals.
+		var near_of := {}
 		for i in region:
-			var c := Vector2(cell(i))
-			var best := 0
-			var best_d := INF
-			for k in mine.size():
-				var d := c.distance_squared_to(Vector2(mine[k]))
-				if d < best_d:
-					best_d = d
-					best = k
+			var c := cell(i)
+			var sq := Vector2i(floori(float(c.x - grid_off.x) / grid), floori(float(c.y - grid_off.y) / grid))
+			var best: int = near_of.get(sq, -1)
+			if best < 0:
+				var ctr := Vector2(grid_off + sq * grid) + Vector2.ONE * (grid - 1) * 0.5
+				if grid <= 1:
+					ctr = Vector2(c)
+				var best_d := INF
+				for k in mine.size():
+					var d := ctr.distance_squared_to(Vector2(mine[k]))
+					if d < best_d:
+						best_d = d
+						best = k
+				if grid > 1:
+					near_of[sq] = best
 			ward_cells[first + best].append(i)
+	var kept: Array[PackedInt32Array] = []
+	for wc in ward_cells:
+		if not wc.is_empty():
+			kept.append(wc)
+	ward_cells = kept
 	for w in ward_cells.size():
 		var sum := Vector2.ZERO
 		for i in ward_cells[w]:
@@ -1089,6 +1112,14 @@ func _add_building(placed: Dictionary, ward: int, type: String, stories: int, la
 			occupant[i] = buildings.size()
 			if ward >= 0:
 				district[i] = ward + 1
+	if placed.has("porch"):
+		var porch: Array[Vector2i] = []
+		porch.assign(placed.porch)
+		b["porch"] = porch
+		for c in porch:
+			kind[idx(c)] = Kind.PORCH
+			if ward >= 0:
+				district[idx(c)] = ward + 1
 	return b
 
 
@@ -1120,54 +1151,174 @@ static func _pick_stories(weights: Array, rng: RandomNumberGenerator) -> int:
 ## min_footprint (data/settlements.json, big enough for its rooms) claims a lot that size; when
 ## it does not fit, a small type from the district takes the lot instead. Required trades and
 ## landmarks (_pending_required) are placed first, on the first lots that can hold them.
+## Frontage is taken in land-value order (plan settlement_8dir.md §3; _measure_land_value): the
+## best lots first, with no gaps where the value is high, gaps more likely where it is low.
+## Along stepped (diagonal) street edges lots claim the wedge in front as a porch; a frontage
+## cell where no lot starts there tries a lot stepped back behind a porch (try_place_porch).
 func _place_lots() -> void:
 	var rng := _rng("lots")
 	var pending := _pending_required()
+	var lv := land_value_cfg()
+	_splitter.porch_back = int(cfg.get("porch", {}).get("max_back", 3))
+	_measure_land_value()
+	var all_keys := PackedInt64Array()
 	for bi in _splitter.blocks.size():
 		var block := _splitter.blocks[bi]
-		if block.is_empty():
+		if block.is_empty() or ward_of[block[0]] < 0:
 			continue
+		for key in _splitter.frontage(block):
+			var c: Vector2i = LotSplitter.key_cell(key)[0]
+			var vb := 15 - clampi(int(land_value[idx(c)] * 16.0), 0, 15)
+			all_keys.append((vb << 44) | (bi << 27) | key)
+	all_keys.sort()
+	var stepped: Array[int] = []  # keys whose lot did not fit, on a stepped street edge
+	var per_ward := {}  # ward -> [district, dcfg, types, stories, wr, dr, gr, large]
+	for ak in all_keys:
+		var key := ak & ((1 << 27) - 1)
+		var bi := (ak >> 27) & ((1 << 17) - 1)
+		var w := ward_of[_splitter.blocks[bi][0]]
+		if not per_ward.has(w):
+			var dd := districts[w]
+			var dc := district_cfg(dd.type)
+			per_ward[w] = [dd, dc, dc.get("smelly_types", {}) if bool(dd.smelly) else dc.get("types", {"house": 1}),
+				dc.get("stories", [1]), _vr("w", [4, 6], dc), _vr("d", [4, 7], dc), _vr("gap", [0, 1], dc), dc.get("large", {})]
+		var pw: Array = per_ward[w]
+		var d: Dictionary = pw[0]
+		var types: Dictionary = pw[2]
+		var stories: Array = pw[3]
+		var wants: Array = pending.get(d.type, [])
+		var wr: Vector2i = pw[4]
+		var dr: Vector2i = pw[5]
+		var gr: Vector2i = pw[6]
+		var large: Dictionary = pw[7]
+		var kc := LotSplitter.key_cell(key)
+		var c: Vector2i = kc[0]
+		var f: int = kc[1]
+		_splitter._level = int(height[idx(c)])
+		if not _splitter._free(c, _splitter.block_of[idx(c)]):
+			continue
+		var w_r := wr
+		var d_r := dr
+		if not large.is_empty() and rng.randf() < float(large.get("chance", 0.0)):
+			w_r = _vr("w", [8, 10], large)
+			d_r = _vr("d", [7, 9], large)
+		var gap := rng.randi_range(gr.x, gr.y)
+		var value := land_value[idx(c)]
+		if d.type != "garden":
+			if value >= float(lv.high):
+				gap = 0
+			elif rng.randf() < by_value(lv.gap_by_value, value):
+				gap = maxi(gap, 1)
+		var placed := {}
+		var type := ""
+		for want: String in wants:
+			placed = _place_sized(c, f, want, wr, dr, w_r, d_r, gap, rng)
+			if not placed.is_empty():
+				type = want
+				wants.erase(want)
+				break
+		if placed.is_empty():
+			type = _pick_weighted(types, rng)
+			placed = _place_sized(c, f, type, wr, dr, w_r, d_r, gap, rng)
+			if placed.is_empty() and min_footprint(type) != Vector2i.ZERO:
+				type = _small_type(types)
+				placed = _place_sized(c, f, type, wr, dr, w_r, d_r, gap, rng)
+		if not placed.is_empty():
+			_add_building(placed, w, type, _pick_stories(stories, rng), false)
+		elif _splitter.porch_back > 0 and _splitter.stepped_edge(c, f):
+			stepped.append(ak)
+	# Stepped street edges: lots set back behind a porch, the camera-facing fronts (E, S) first.
+	var order := PackedInt64Array()
+	for ak in stepped:
+		var f := (ak >> 22) & 3
+		order.append(((0 if f == 1 or f == 2 else 1) << 62) | ak)
+	order.sort()
+	for ok in order:
+		var ak := ok & ~(1 << 62)
+		var bi := (ak >> 27) & ((1 << 17) - 1)
+		var block := _splitter.blocks[bi]
 		var w := ward_of[block[0]]
-		if w < 0:
-			continue
 		var d := districts[w]
 		var dcfg := district_cfg(d.type)
 		var types: Dictionary = dcfg.get("smelly_types", {}) if bool(d.smelly) else dcfg.get("types", {"house": 1})
-		var stories: Array = dcfg.get("stories", [1])
-		var wants: Array = pending.get(d.type, [])
+		var kc := LotSplitter.key_cell(ak & ((1 << 27) - 1))
 		var wr := _vr("w", [4, 6], dcfg)
 		var dr := _vr("d", [4, 7], dcfg)
-		var gr := _vr("gap", [0, 1], dcfg)
-		var large: Dictionary = dcfg.get("large", {})
-		for key in _splitter.frontage(block):
-			var kc := LotSplitter.key_cell(key)
-			var c: Vector2i = kc[0]
-			var f: int = kc[1]
-			_splitter._level = int(height[idx(c)])
-			if not _splitter._free(c, _splitter.block_of[idx(c)]):
-				continue
-			var w_r := wr
-			var d_r := dr
-			if not large.is_empty() and rng.randf() < float(large.get("chance", 0.0)):
-				w_r = _vr("w", [8, 10], large)
-				d_r = _vr("d", [7, 9], large)
-			var gap := rng.randi_range(gr.x, gr.y)
-			var placed := {}
-			var type := ""
-			for want: String in wants:
-				placed = _place_sized(c, f, want, wr, dr, w_r, d_r, gap, rng)
-				if not placed.is_empty():
-					type = want
-					wants.erase(want)
-					break
-			if placed.is_empty():
-				type = _pick_weighted(types, rng)
-				placed = _place_sized(c, f, type, wr, dr, w_r, d_r, gap, rng)
-				if placed.is_empty() and min_footprint(type) != Vector2i.ZERO:
-					type = _small_type(types)
-					placed = _place_sized(c, f, type, wr, dr, w_r, d_r, gap, rng)
-			if not placed.is_empty():
-				_add_building(placed, w, type, _pick_stories(stories, rng), false)
+		var placed := _splitter.try_place_porch(kc[0], kc[1], Vector2i(mini(wr.x, 3), wr.y), Vector2i(mini(dr.x, 3), dr.y),
+			rng.randi_range(wr.x, wr.y), rng.randi_range(dr.x, dr.y), 0, _splitter.porch_back)
+		if not placed.is_empty():
+			_add_building(placed, w, _small_type(types), _pick_stories(dcfg.get("stories", [1]), rng), false)
+
+
+## Land value per cell (plan settlement_8dir.md §3): lot cells by main streets, squares and
+## gates are worth most, falling off with the walk through the blocks and the side streets and
+## alleys between them (exp(-d / lambda)),
+## blended (market_weight) with closeness to the market. 0 off the blocks.
+var land_value := PackedFloat32Array()
+## Walking distance (through lot ground, side streets and alleys) from the nearest main-street
+## frontage (-1: none).
+var main_dist := PackedInt32Array()
+const LAND_VALUE_DEFAULTS := {"lambda": 8.0, "market_weight": 0.25, "high": 0.6,
+	"gap_by_value": [[0.6, 0.0], [0.3, 0.25], [0.0, 0.5]],
+	"depth_by_value": [[0.6, 20], [0.3, 12], [0.0, 8]],
+	"infill_skip_by_value": [[0.6, 0.0], [0.3, 0.3], [0.0, 0.6]]}
+
+
+func land_value_cfg() -> Dictionary:
+	var lv := LAND_VALUE_DEFAULTS.duplicate()
+	lv.merge(cfg.get("land_value", {}), true)
+	return lv
+
+
+## A table [[min value, x], ...] (highest first) read at `value`: the x of the first row whose
+## min value it reaches.
+static func by_value(table: Array, value: float) -> float:
+	for row: Array in table:
+		if value >= float(row[0]):
+			return float(row[1])
+	return float(table[-1][1]) if not table.is_empty() else 0.0
+
+
+func _measure_land_value() -> void:
+	var lv := land_value_cfg()
+	var n := kind.size()
+	var w := size.x
+	land_value.resize(n)
+	land_value.fill(0.0)
+	main_dist.resize(n)
+	main_dist.fill(-1)
+	var queue: Array[int] = []
+	var blk := _splitter.block_of
+	for i in n:
+		if blk[i] < 0 or kind[i] != Kind.YARD or _on_border(i):
+			continue
+		for qi in [i - 1, i + 1, i - w, i + w]:
+			if is_main_kind(kind[qi]) and height[qi] == height[i]:
+				main_dist[i] = 0
+				queue.append(i)
+				break
+	var head := 0
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		if _on_border(i):
+			continue
+		for qi in [i - 1, i + 1, i - w, i + w]:
+			var kq := kind[qi]
+			if main_dist[qi] < 0 and ((blk[qi] >= 0 and kq == Kind.YARD) or kq == Kind.SIDE or kq == Kind.ALLEY or kq == Kind.DOCK):
+				main_dist[qi] = main_dist[i] + 1
+				queue.append(qi)
+	var lam := maxf(0.1, float(lv.lambda))
+	var mw := clampf(float(lv.market_weight), 0.0, 1.0)
+	var mc := Vector2(_rect_centre(market_rect))
+	var far := maxf(1.0, radius)
+	for i in n:
+		if blk[i] < 0:
+			continue
+		var street := exp(-float(main_dist[i]) / lam) if main_dist[i] >= 0 else 0.0
+		@warning_ignore("integer_division")
+		var market := clampf(1.0 - Vector2(i % w, i / w).distance_to(mc) / far, 0.0, 1.0)
+		land_value[i] = (1.0 - mw) * street + mw * market
 
 
 ## The smallest lot a type needs, [along the street, depth] (either way round); ZERO = any.
@@ -1236,30 +1387,37 @@ func _pending_required() -> Dictionary:
 
 ## Density: every street-front building (outside the castle and the districts in grow.skip) grows
 ## into the free lot ground behind it, a row per round so back-to-back rows meet halfway, up to
-## grow.max_depth; then sideways into gaps (at most grow.max_extra_width columns). Terraced rows
-## that fill their blocks.
+## grow.max_depth (less where land is cheap: land_value.depth_by_value); then sideways into gaps
+## (at most grow.max_extra_width columns). Terraced rows that fill their blocks. Then small infill
+## lots on frontage still free (skipped by chance where land is cheap: infill_skip_by_value), and
+## a plug pass over main-street frontage still open (_plug_main_frontage).
 func _grow_buildings() -> void:
 	var gcfg: Dictionary = cfg.get("grow", {})
 	if gcfg.is_empty():
 		return
+	var lv := land_value_cfg()
 	var skip: Array = gcfg.get("skip_districts", ["garden"])
 	var max_depth := int(gcfg.get("max_depth", 12))
 	var max_extra := int(gcfg.get("max_extra_width", 3))
 	var active: Array[Dictionary] = []
 	var start_w := {}
+	var cap := {}
+	var track := func(b: Dictionary) -> void:
+		var f := DIR_NAMES.find(String(b.facing))
+		start_w[int(b.id)] = Rect2i(b.rect).size.x if f % 2 == 0 else Rect2i(b.rect).size.y
+		cap[int(b.id)] = mini(max_depth, int(by_value(lv.depth_by_value, land_value[idx(Vector2i(b.door))])))
 	for b in buildings:
 		if b.type == "castle" or skip.has(district_type(int(b.district))):
 			continue
 		active.append(b)
-		var f := DIR_NAMES.find(String(b.facing))
-		start_w[int(b.id)] = Rect2i(b.rect).size.x if f % 2 == 0 else Rect2i(b.rect).size.y
-	_grow_rounds(active, start_w, max_depth, max_extra)
+		track.call(b)
+	_grow_rounds(active, start_w, cap, max_extra)
 	# Frontage still free (short or stepped stretches): small infill buildings, grown in turn.
 	var fill: Dictionary = gcfg.get("infill", {})
+	var rng := _rng("infill")
+	var wr := _vr("w", [3, 5], fill)
+	var dr := _vr("d", [3, 6], fill)
 	if not fill.is_empty():
-		var rng := _rng("infill")
-		var wr := _vr("w", [3, 5], fill)
-		var dr := _vr("d", [3, 6], fill)
 		var added: Array[Dictionary] = []
 		for bi in _splitter.blocks.size():
 			var block := _splitter.blocks[bi]
@@ -1273,24 +1431,178 @@ func _grow_buildings() -> void:
 			var types: Dictionary = dcfg.get("smelly_types", {}) if bool(d.smelly) else dcfg.get("types", {"house": 1})
 			for key in _splitter.frontage(block):
 				var kc := LotSplitter.key_cell(key)
+				if rng.randf() < by_value(lv.infill_skip_by_value, land_value[idx(kc[0])]):
+					continue
 				var placed := _splitter.try_place(kc[0], kc[1], wr, dr, rng.randi_range(wr.x, wr.y), rng.randi_range(dr.x, dr.y), 0)
 				if not placed.is_empty():
 					added.append(_add_building(placed, w, _small_type(types), _pick_stories(dcfg.get("stories", [1]), rng), false))
 		for b in added:
-			var f := DIR_NAMES.find(String(b.facing))
-			start_w[int(b.id)] = Rect2i(b.rect).size.x if f % 2 == 0 else Rect2i(b.rect).size.y
+			track.call(b)
 		active.append_array(added)
-		_grow_rounds(active, start_w, max_depth, max_extra)
+		_grow_rounds(active, start_w, cap, max_extra)
+	var plugged := _plug_main_frontage(skip, wr, dr, rng)
+	for b in plugged:
+		track.call(b)
+	_grow_rounds(plugged, start_w, cap, max_extra)
+	_pave_slivers(skip, int(cfg.get("land_value", {}).get("pave_depth", 2)))
 
 
-func _grow_rounds(active: Array[Dictionary], start_w: Dictionary, max_depth: int, max_extra: int) -> void:
+## Main-street frontage still open after the plug pass is a sliver too shallow for a lot (at
+## most `depth` cells of open lot ground before a building, wall or street): it becomes part of
+## the main street (a wider pavement), not bare ground.
+func _pave_slivers(skip: Array, depth: int) -> void:
+	var w := size.x
+	var offs: Array[int] = [-w, 1, w, -1]
+	for i in kind.size():
+		if kind[i] != Kind.YARD or main_dist[i] != 0 or _on_border(i) or ward_of[i] < 0 or skip.has(districts[ward_of[i]].type):
+			continue
+		for f in 4:
+			var qi := i + offs[f]
+			if not is_main_kind(kind[qi]) or height[qi] != height[i] or kind[qi] == Kind.PORCH:
+				continue
+			var run: Array[int] = [i]
+			var j := i - offs[f]
+			while run.size() <= depth and j >= 0 and j < kind.size() and kind[j] == Kind.YARD and height[j] == height[i]:
+				run.append(j)
+				j -= offs[f]
+			if run.size() > depth:
+				continue
+			for k in run:
+				kind[k] = Kind.MAIN
+				main_dist[k] = -1
+				_splitter.block_of[k] = -1
+			break
+
+
+## High-value frontage left open: every lot cell on a main street (outside `skip` districts)
+## that is still open after growth and infill is plugged, by (1) a small lot starting there
+## (stepped back behind a porch on a stepped edge), else (2) the building beside it widening
+## over it, trimmed back first to the depth that is free (the land behind is worth less).
+## Returns the new buildings.
+func _plug_main_frontage(skip: Array, wr: Vector2i, dr: Vector2i, rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var added: Array[Dictionary] = []
+	var w := size.x
+	var offs: Array[int] = [-w, 1, w, -1]
+	var todo: Array[int] = []
+	for i in kind.size():
+		if kind[i] == Kind.YARD:
+			_splitter.reserved[i] = 0  # (gaps and doorsteps were for the first pass)
+		if kind[i] == Kind.YARD and main_dist[i] == 0 and not _on_border(i) and ward_of[i] >= 0 and not skip.has(districts[ward_of[i]].type):
+			todo.append(i)
+	for pass_i in 2:
+		var any := false
+		for i in todo:
+			if kind[i] != Kind.YARD:
+				continue
+			var ward := ward_of[i]
+			var c := cell(i)
+			var dcfg := district_cfg(districts[ward].type)
+			var types: Dictionary = dcfg.get("smelly_types", {}) if bool(districts[ward].smelly) else dcfg.get("types", {"house": 1})
+			var placed := {}
+			for f in 4:
+				if not is_main_kind(kind[i + offs[f]]) or height[i + offs[f]] != height[i]:
+					continue
+				_splitter._level = int(height[i])
+				placed = _splitter.try_place(c, f, wr, dr, rng.randi_range(wr.x, wr.y), rng.randi_range(dr.x, dr.y), 0)
+				if placed.is_empty() and _splitter.porch_back > 0:
+					placed = _splitter.try_place_porch(c, f, wr, dr, wr.y, dr.y, 0, _splitter.porch_back)
+				if not placed.is_empty():
+					break
+			if not placed.is_empty():
+				added.append(_add_building(placed, ward, _small_type(types), _pick_stories(dcfg.get("stories", [1]), rng), false))
+				any = true
+			elif _widen_over(i):
+				any = true
+		if not any:
+			break
+	return added
+
+
+## Lot cell i (open, on a main street) taken by the building beside it along the street: that
+## building's side strip must be free from its front row back; if only part is, the building is
+## trimmed to that depth first (at least 3 deep, still fitting its type). True if done.
+func _widen_over(i: int) -> bool:
+	var c := cell(i)
+	for side in DIRS:
+		var nb := c - side  # the building cell next to c; c lies on its `side`
+		var t := 1
+		while t < 4 and has(nb) and kind[idx(nb)] == Kind.YARD:
+			nb -= side  # open ground between: only a building's back may grow across it
+			t += 1
+		if not has(nb) or occupant[idx(nb)] == 0:
+			continue
+		if t > 1:
+			var bk: Dictionary = buildings[occupant[idx(nb)] - 1]
+			if bk.type == "castle" or bk.get("landmark", false) or bk.type == "plot_for_sale" or side != -FACINGS[bk.facing]:
+				continue
+			var grew := 0
+			while grew < t and _grow_strip(bk, side):
+				grew += 1
+			if grew > 0:
+				return true
+			continue
+		var b: Dictionary = buildings[occupant[idx(nb)] - 1]
+		if b.type == "castle" or b.get("landmark", false) or b.type == "plot_for_sale":
+			continue
+		var v: Vector2i = FACINGS[b.facing]
+		if side == v:
+			continue  # c is in front of it
+		if side == -v:
+			if b.type != "castle" and _grow_strip(b, side):
+				return true  # its back grows out to the street
+			continue
+		if _grow_strip(b, side):
+			return true
+		var r: Rect2i = b.rect
+		var door := Vector2i(b.door)
+		if (v.y != 0 and c.y != door.y) or (v.x != 0 and c.x != door.x):
+			continue  # trimmed only from the back: c must be level with the front row
+		var depth := r.size.y if v.y != 0 else r.size.x
+		var free := 0
+		while free < depth:
+			var q := c - v * free
+			if not has(q):
+				break
+			var qi := idx(q)
+			if kind[qi] != Kind.YARD or height[qi] != height[i] or _splitter.block_of[qi] != _splitter.block_of[idx(door)]:
+				break
+			free += 1
+		if free < 3:
+			continue
+		if free < depth:
+			var keep := r
+			if v == Vector2i(0, -1):
+				keep = Rect2i(r.position, Vector2i(r.size.x, free))
+			elif v == Vector2i(0, 1):
+				keep = Rect2i(r.position.x, r.end.y - free, r.size.x, free)
+			elif v == Vector2i(-1, 0):
+				keep = Rect2i(r.position, Vector2i(free, r.size.y))
+			else:
+				keep = Rect2i(r.end.x - free, r.position.y, free, r.size.y)
+			var grown := keep.size + (Vector2i(1, 0) if side.x != 0 else Vector2i(0, 1))
+			var m := min_footprint(String(b.type))
+			if m != Vector2i.ZERO and not ((grown.x >= m.x and grown.y >= m.y) or (grown.x >= m.y and grown.y >= m.x)):
+				continue
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					if not keep.has_point(Vector2i(x, y)):
+						var qi := idx(Vector2i(x, y))
+						kind[qi] = Kind.YARD
+						occupant[qi] = 0
+			b.rect = keep
+		if _grow_strip(b, side):
+			return true
+	return false
+
+
+func _grow_rounds(active: Array[Dictionary], start_w: Dictionary, cap: Dictionary, max_extra: int) -> void:
 	var changed := true
 	while changed:
 		changed = false
 		for b in active:
 			var f := DIR_NAMES.find(String(b.facing))
 			var r: Rect2i = b.rect
-			if (r.size.y if f % 2 == 0 else r.size.x) < max_depth and _grow_strip(b, -DIRS[f]):
+			if (r.size.y if f % 2 == 0 else r.size.x) < int(cap[int(b.id)]) and _grow_strip(b, -DIRS[f]):
 				changed = true
 		if changed:
 			continue
@@ -1354,7 +1666,10 @@ func _mud_leftovers() -> void:
 
 
 ## Building coverage of the lot blocks inside the wall outside the garden district (squares are
-## not blocks): block_cells, built_cells, coverage = built / block cells, blocks = per-block share.
+## not blocks): block_cells, built_cells, coverage = built / block cells, blocks = per-block share;
+## porch_cells; main_front_cells / main_front_built / main_front_share (lot cells on a main
+## street that a building, plot or porch takes); band_cells and mud_bands (share of mud) by
+## walking distance from the main streets: 0-4, 5-12, 13+.
 var block_stats := {}
 
 
@@ -1362,17 +1677,45 @@ func _measure_blocks() -> void:
 	var total := 0
 	var built := 0
 	var per: Array[float] = []
+	var porch := 0
+	var front := 0
+	var front_built := 0
+	var band_cells: Array[int] = [0, 0, 0]  # main_dist 0-4, 5-12, 13+ (or none)
+	var band_mud: Array[int] = [0, 0, 0]
+	if main_dist.size() != kind.size():
+		main_dist.resize(kind.size())
+		main_dist.fill(-1)
 	for blk in _splitter.blocks:
 		if blk.is_empty() or district_type(ward_of[blk[0]] + 1) == "garden" or inside[blk[0]] != 1:
 			continue
 		var n := 0
+		var cells := 0
 		for i in blk:
-			if kind[i] == Kind.BUILDING:
+			var k := kind[i]
+			if is_street_kind(k):
+				continue  # (paved over: _pave_slivers)
+			cells += 1
+			if k == Kind.BUILDING:
 				n += 1
-		total += blk.size()
+			elif k == Kind.PORCH:
+				porch += 1
+			var band := 2 if main_dist[i] < 0 or main_dist[i] > 12 else (1 if main_dist[i] > 4 else 0)
+			band_cells[band] += 1
+			if k == Kind.MUD:
+				band_mud[band] += 1
+			if main_dist[i] == 0:
+				front += 1
+				if k == Kind.BUILDING or k == Kind.PORCH or occupant[i] > 0:
+					front_built += 1
+		total += cells
 		built += n
-		per.append(float(n) / blk.size())
-	block_stats = {"block_cells": total, "built_cells": built, "coverage": float(built) / maxi(1, total), "blocks": per}
+		per.append(float(n) / maxi(1, cells))
+	var mud_bands: Array[float] = []
+	for k in 3:
+		mud_bands.append(float(band_mud[k]) / maxi(1, band_cells[k]))
+	block_stats = {"block_cells": total, "built_cells": built, "coverage": float(built) / maxi(1, total), "blocks": per,
+		"porch_cells": porch, "main_front_cells": front, "main_front_built": front_built,
+		"main_front_share": float(front_built) / maxi(1, front), "band_cells": band_cells, "mud_bands": mud_bands}
 
 
 ## Share of the ground inside the wall (not street, wall, water or rock; outside the garden
@@ -1481,7 +1824,7 @@ static func _kind_lut(main_only: bool, yards: bool = false) -> PackedByteArray:
 	lut.resize(KIND_NAMES.size())
 	for k in KIND_NAMES.size():
 		lut[k] = 1 if (is_main_kind(k) if main_only else is_street_kind(k)) else 0
-		if yards and (k == Kind.YARD or k == Kind.GARDEN or k == Kind.MUD):
+		if yards and (k == Kind.YARD or k == Kind.GARDEN or k == Kind.MUD or k == Kind.PORCH):
 			lut[k] = 1
 	return lut
 
@@ -1513,6 +1856,8 @@ func _drop_unreachable() -> void:
 			for x in range(r.position.x, r.end.x):
 				kind[idx(Vector2i(x, y))] = Kind.YARD
 				occupant[idx(Vector2i(x, y))] = 0
+		for c: Vector2i in b.get("porch", []):
+			kind[idx(c)] = Kind.YARD
 	buildings = keep
 	for k in buildings.size():
 		buildings[k].id = k

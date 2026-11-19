@@ -151,6 +151,66 @@ that at tier 3. Today's APK is 137 MB.
 to **~65–80 min on the GPU** (slate shingle roofs are many smooth parts but skip the voxelizer), run in the background as about 10 family batches of under 15 min
 each. This is over the 30 min ask threshold, so it goes to the owner with tier 2.
 
+## 5a. 45° pieces (owner: 8 facings; tested in `docs/mockups/art/kit_diagonal.png`)
+
+Buildings may sit at 45° and main streets bend at 0/45/90°. A 45° wall runs corner to corner
+along a cell diagonal, so one piece spans √2 tiles. Built by `tools/blender/kit_diagonal.py`:
+the tier-1 houses and shop turned 45° as whole groups and voxelized on the world grid (~2 min).
+
+**Screen orientation** (our camera: +x goes down-right, +y up-right). A street along (1,1),
+i.e. x − y = c, runs **screen-horizontal**; its building fronts face the viewer, seen face-on
+like a flat elevation. A street along (1,−1), i.e. x + y = c, runs **screen-vertical**; its fronts
+face screen-left/right and are seen **edge-on**. (This is the reverse of the x+y / x−y labels in
+the brief.)
+
+**What reads**
+- Face-on 45° fronts read very well (windows, doors, jetties), and the roofs read as clean
+  chevrons.
+- The 1-voxel grid shows no jaggies on the diagonals.
+- The look is a "front elevation", different from the 90° 3/4 view, but coherent.
+
+**What doesn't**
+- On a screen-vertical street the doors on street-facing fronts are invisible.
+- Houses along it stack on screen: ~22.6 px per tile of street length against ~250 px tall
+  houses. Each one hides the face-on wall of the house behind, even at 5-tile spacing.
+
+**Mitigations tried**
+- *Projecting porch* with its door in the face-on side: reads, but only for the front-most house
+  or with gaps.
+- *Gable-turned* house (door on the face-on end): reads when nothing stands in front of it.
+- *Door hood + lantern*: does not read; it sits on the edge-on side.
+
+**Proposal:** keep screen-vertical 45° streets short or lined with gaps/yards. Give buildings
+there a face-on porch or entrance on the down-facing side. Door hoods are decoration only.
+
+**Extra piece types (per district set unless noted)**
+
+| Family | Pieces | Count |
+|---|---|---|
+| Diagonal walls, face-on (down-facing) | plain ×2, window, door closed/open, wide/shop door | 6 |
+| Diagonal walls, interior (far, up-facing) | plain, window, door | 3 |
+| Diagonal cut stubs | plain, door | 2 |
+| Edge-on diagonal strips (screen-vertical walls) | plain, door gap, window notch | 3 |
+| 45°/90° junction posts | convex, concave; 45°/45° corner post | 4 |
+| **Walls subtotal** | 18 x 5 sets | **90** |
+| Diagonal roof slices | 4 coverings x 2 ridge directions x (mid, end a, end b) x spans 2/3 (in cell diagonals); gables only, no 45° hips | 48 |
+| Diagonal gable triangles | 5 sets x 2 ridges x 2 spans | 20 |
+| Jetty-on-posts, balcony, mono roofs, corbel/jetty beam, dormer | | ~14 |
+| Diagonal stairs | 2 visible directions x wood/stone x 3 parts | 12 |
+| Diagonal door leaves | 6 styles x open/closed | 12 |
+| Street props | stalls, awnings, laundry, signs, hitching post | ~20 |
+| Diagonal street ramps | 4 directions x dirt/cobble | 8 |
+| Floors | half-cell triangles clipped in code (polygon mask), no art | 0 |
+
+**Total ≈ +225 sprites** (~890 → ~1,115). **Furniture at 8 facings** would add ~210 more
+(53 non-symmetric pieces x 4 diagonal facings). The alternative is to keep 4 facings and place
+furniture in 45° rooms free-standing or against the 90° parts. That is the owner's call.
+
+**Render time.** The measured tier-2 rate is ~0.75 s per piece (61 pieces in 45 s at 24 samples,
+denoised, 1x). The 45° set adds **~3–5 min**, or ~6–8 min with 8-facing furniture; the whole kit
+(~1,100–1,330 pieces) is **~15–25 min**. This is far below the earlier 65–80 min estimate, which
+assumed 3–5 s per piece. APK: about **+0.8 MB** (about +1.5 MB with 8-facing furniture).
+
 ## 6. Tier-1 stills (this gate)
 
 `docs/mockups/art/kit_stills.png` (montage, 3x2) shows:

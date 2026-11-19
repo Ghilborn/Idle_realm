@@ -183,10 +183,13 @@ def mono_roof(tag, x0, y0, x1, y1, z_hi, z_lo, m, low="+x", key="shingle", over=
         strut(f"{tag}_raft{i}", a, b, m["frame"], w=0.03)
 
 
-def thatch_gable(tag, x0, y0, x1, y1, ze, m, ridge="x", pitch=48.0, over=0.42, t=0.36, sag=0.1):
+def thatch_gable(tag, x0, y0, x1, y1, ze, m, ridge="x", pitch=48.0, over=0.42, t=0.36, sag=0.1,
+                 ends="ab"):
     """Shaggy straw thatch: thick, overhanging, with ragged eaves and verges, a ridge roll,
-    moss on the lit slope, and crossed poles poking out at both gable apexes. Gable walls are
-    plank triangles (voxel). Returns the ridge height."""
+    moss on the lit slope, and crossed poles poking out at the gable apexes. Gable walls are
+    plank triangles (voxel). `ends`: which ridge ends ('a' = low u, 'b' = high u) get a gable,
+    verge overhang and poles; kit slices use "" (mid), "a" or "b" with sag=0, and their
+    raggedness is keyed to world position so neighbouring slices meet. Returns the ridge height."""
     tp = math.tan(math.radians(pitch))
     if ridge == "x":
         ua, ub, va, vb = x0, x1, y0, y1
@@ -194,48 +197,52 @@ def thatch_gable(tag, x0, y0, x1, y1, ze, m, ridge="x", pitch=48.0, over=0.42, t
         ua, ub, va, vb = y0, y1, x0, x1
     vm, half = (va + vb) / 2, (vb - va) / 2
     zr = ze + half * tp
+    oa = over if "a" in ends else 0.0
+    ob = over if "b" in ends else 0.0
 
     def P(u, v, z):
         return (u, v, z) if ridge == "x" else (v, u, z)
     mat = m["roof"] if ridge == "x" else m["roof_y"]
     ze2 = ze - over * tp
-    nu = max(12, int((ub - ua + 2 * over) * 14))
+    nu = max(7, int(round((ub - ua + oa + ob) * 14)))
     for side, ve in ((-1, va - over), (1, vb + over)):
         def fn(fu, fv, side=side, ve=ve):
-            r = _h(tag, side, round(fu, 4), round(fv, 4))
+            uu = ua - oa + (ub - ua + oa + ob) * fu
+            r = _h(side, round(uu, 2), round(fv, 3))
             rag = (0.08 + 0.26 * r) if fv < 1e-6 else (0.07 * r if fv < 0.25 else 0.0)  # tufts hang at the eave
-            uu = ua - over + (ub - ua + 2 * over) * fu
-            if fu < 1e-6:
+            if fu < 1e-6 and oa > 0:
                 uu -= 0.12 * r
-            elif fu > 1 - 1e-6:
+            elif fu > 1 - 1e-6 and ob > 0:
                 uu += 0.12 * r
             v = ve + (vm - ve) * fv + side * rag * 0.5
             z = ze2 + (zr - ze2) * fv - rag - sag * math.sin(math.pi * fu) * (0.4 + 0.6 * fv)
             return P(uu, v, z + 0.09 * (r - 0.5))
         K.surface(f"{tag}_th{side}", fn, nu, 9, t, mat)
     # Ridge roll.
-    a = P(ua - over + 0.06, vm - 0.16, zr + t * 0.5 - sag)
-    b = P(ub + over - 0.06, vm + 0.16, zr + t + 0.1 - sag * 0.4)
+    a = P(ua - oa + (0.06 if oa else 0.0), vm - 0.16, zr + t * 0.5 - sag)
+    b = P(ub + ob - (0.06 if ob else 0.0), vm + 0.16, zr + t + 0.1 - sag * 0.4)
     K.smooth(K.box(f"{tag}_roll", min(a[0], b[0]), min(a[1], b[1]), a[2], max(a[0], b[0]), max(a[1], b[1]),
                    b[2], mat))
     # Moss on the lit (-v) slope.
-    for i in range(3):
+    for i in range(3 if ub - ua > 1.5 else 1):
         fu0 = 0.08 + 0.3 * i + 0.12 * _h(tag, "mu", i)
         fv0 = 0.1 + 0.45 * _h(tag, "mv", i)
 
         def mf(fu, fv, fu0=fu0, fv0=fv0):
-            uu = ua - over + (ub - ua + 2 * over) * (fu0 + 0.14 * fu)
+            uu = ua - oa + (ub - ua + oa + ob) * (fu0 + 0.14 * fu)
             f = fv0 + 0.25 * fv
             v = (va - over) + (vm - va + over) * f
             z = ze2 + (zr - ze2) * f + t * 0.98 - sag * 0.7
             return P(uu, v, z)
         K.surface(f"{tag}_moss{i}", mf, 2, 2, 0.02, m["moss"])
     key = "plank_y" if ridge == "x" else "plank_x"
-    for u in (ua, ub):
+    for u, e in ((ua, "a"), (ub, "b")):
+        if e not in ends:
+            continue
         tri = [P(u - WALL_T / 2, va, ze), P(u - WALL_T / 2, vb, ze), P(u - WALL_T / 2, vm, zr),
                P(u + WALL_T / 2, va, ze), P(u + WALL_T / 2, vb, ze), P(u + WALL_T / 2, vm, zr)]
         K._mesh(f"{tag}_gable", tri, [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], m[key])
-        uo = u + (-over - 0.04 if u == ua else over + 0.04)
+        uo = u + (-over - 0.04 if e == "a" else over + 0.04)
         for s in (-1, 1):
             strut(f"{tag}_pole{u}{s}", P(uo, vm + s * 0.5, zr - 0.5 * tp + t),
                   P(uo, vm - s * 0.2, zr + t + 0.28), m["frame"], w=0.03)

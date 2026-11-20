@@ -550,6 +550,16 @@ def paint_roofs(S):
         S.glow[sl[0], sl[1], :][mask] = False
 
 
+def moss_mat(S, base_id, k=0.5):
+    """Dull olive / grey-green: the base tone blended k into an olive, so moss never pops."""
+    key = ("moss", base_id, k)
+    if key not in S.cache:
+        olive = np.stack([hexrgb(h) for h in ("#76805a", "#5f6a48", "#4d573b")])
+        S.tones.append(S.tones[base_id] * (1 - k) + olive * k)
+        S.cache[key] = len(S.tones) - 1
+    return S.cache[key]
+
+
 def _courses(S, sp, s, t, e, own, X, Y):
     """Per-column material id, jitter and height offset for the covering style."""
     v = S.v
@@ -563,7 +573,8 @@ def _courses(S, sp, s, t, e, own, X, Y):
     if style in ("tile", "slate"):
         if style == "tile":
             ch, tw = 0.18, 0.26
-            lt, md, dk = S.m(P, "roof_light"), S.m(P, "roof_mid"), S.m(P, "roof_dark")
+            sl_ = sp.get("slots", ("roof_light", "roof_mid", "roof_dark"))
+            lt, md, dk = S.m(P, sl_[0]), S.m(P, sl_[1]), S.m(P, sl_[2])
         else:
             ch, tw = 0.13, 0.2
             lt, md, dk = S.m(P, "roof_light"), S.m(P, "roof_mid"), S.m(P, "roof_dark")
@@ -583,7 +594,6 @@ def _courses(S, sp, s, t, e, own, X, Y):
         if style == "slate":
             pick = np.where(hv > 0.9, lt, np.where(hv < 0.1, dk, md))
         mos = north & (hsh(tid * 2.3, row * 0.9 + sd) < 0.09) & (style == "tile")
-        pick = np.where(mos, S.m("shared", "foliage_3"), pick)
         edge = (ue < (0.16 if style == "tile" else 0.1)) | (((s / ch) % 1) < 0.2)
         pick = np.where(edge, S.m(P, "roof_dark") if style == "slate" else dk, pick)
         mat = pick.astype(np.int16)
@@ -595,39 +605,71 @@ def _courses(S, sp, s, t, e, own, X, Y):
         if style == "slate":
             mat = np.where(rcap, S.m("wealthy", "plinth_dark"), mat)
         else:
-            mat = np.where(rcap, S.m(P, "roof_light"), mat)
+            mat = np.where(rcap, lt, mat)
         dh = dh + np.where(rcap & (sp["kind"] != "cone"), v, 0.0)
     elif style == "thatch":
-        th = S.m(sp.get("thatch_pal", "village"), "thatch") if sp.get("thatch_pal", "village") == "village" else S.m(P, "roof_mid")
-        ldk = S.m(sp.get("thatch_pal", "village"), "roof_dark") if sp.get("thatch_pal", "village") == "village" else S.m(P, "roof_dark")
-        lt = S.m(sp.get("thatch_pal", "village"), "roof_light") if sp.get("thatch_pal", "village") == "village" else S.m(P, "roof_light")
-        strand = np.floor(t / 0.07)
-        hv = hsh(strand * 1.3, np.floor(s / 0.25) + sd)
-        patch = hsh(np.floor(t / 0.5) * 2.7, np.floor(s / 0.5) + sd * 3)
-        pick = np.where(hv < 0.22, ldk, np.where(hv > 0.8, lt, th))
-        pick = np.where(patch > 0.82, ldk, pick)
-        mos = north & (patch < 0.1)
-        pick = np.where(mos, S.m("shared", "foliage_3"), pick)
-        pat = sp.get("patches")
-        if pat:  # scrap patches (slum)
-            pm = (hsh(np.floor(t / 0.55) * 1.9, np.floor(s / 0.55) + sd * 5) > 0.84) & (e > 0.2)
-            pick = np.where(pm, S.m("slums", "patch"), pick)
-        mat = pick.astype(np.int16)
-        jit = ((hv - 0.5) * 0.12).astype(np.float32)
-        # ragged eave: near the eave edge the thatch is cut back in strands
-        near = e if sp["kind"] != "cone" else e
-        dist_eave = (sp["_hw"] - e) if sp["kind"] == "gable" else e
-        rag = np.floor(hsh(strand * 2.1, sd) * 4) * v
-        eave_zone = (np.where(sp["kind"] == "gable", sp["_hw"] - e, 0) if False else 0)
-        if sp["kind"] == "gable":
-            toe = sp["_hw"] - e  # distance from the eave edge
+        tp = sp.get("thatch_pal", "village")
+        sl_ = sp.get("thatch_slots", ("thatch", "roof_dark", "roof_light"))
+        th, ldk, lt = S.m(tp, sl_[0]), S.m(tp, sl_[1]), S.m(tp, sl_[2])
+        kind = sp["kind"]
+        hw = sp["_hw"]
+        if kind == "gable":
+            toe = hw - e
+            vg = np.minimum(X - sp["x0"], sp["x1"] - X) if sp["ridge"] == "x" else np.minimum(Y - sp["y0"], sp["y1"] - Y)
+        elif kind == "shed":
+            toe = hw - e
+            vg = np.minimum(X - sp["x0"], sp["x1"] - X) if sp["high"] in ("+y", "-y") else np.minimum(Y - sp["y0"], sp["y1"] - Y)
         else:
-            toe = e if sp["kind"] == "cone" else (sp["_hw"] - e)
-        dh = np.where(toe < 0.3, -rag * (1 - toe / 0.3), 0.0)
-        # ridge roll
-        roll = np.clip(1 - s / 0.16, 0, 1) * v * 3 if sp["kind"] != "cone" else 0.0
-        dh = dh + roll
-        mat = np.where(s < 0.1, th, mat)
+            toe, vg = e, e + 9.0
+        # geometry: a smooth, thick mass; rounded eaves and verges, gentle undulation, sag, rolled ridge
+        r = sp.get("round", 0.2)
+        d = np.clip(r - np.minimum(toe, vg), 0, r)
+        drop = r - np.sqrt(np.maximum(r * r - d * d, 0))
+        und = 0.02 * np.sin(t * 2.7 + sd) + 0.012 * np.sin(t * 5.3 + s * 1.7 + sd * 2)
+        ms = sp.get("mid", 0.03) * np.sin(np.pi * np.clip(toe / max(hw, 1e-3), 0, 1))
+        dips = sp.get("dips", 0.0) * np.maximum(0, np.sin(t * 1.3 + sd) * np.sin(s * 2.1 + sd * 1.7))
+        dh = -drop + und - ms - dips
+        rs = sp.get("ridge_style", "wrap")
+        # straw strokes along the fall line: 1-voxel columns, varied length, slight lateral wander
+        wob = v * 1.2 * np.sin(s * 2.0 + hsh(np.floor(t / 0.5), sd) * 6.28)
+        id_ = np.floor((t + wob) / v)
+        slen = (5 + 12 * hsh(id_ * 3.1, sd)) * v * 1.5
+        seg = np.floor((s + hsh(id_, sd) * 0.6) / slen)
+        val = hsh(id_ * 1.7 + sd, seg * 0.9)
+        wm = S.m(tp, sp["warm_slot"]) if sp.get("warm_slot") else th
+        pick = np.where(val > 0.82, lt, np.where(val > 0.45, wm, th))
+        gap = (hsh(id_ * 0.37, sd + 5) > 0.86) & (hsh(id_, np.floor(s / 0.9) + sd) > 0.25)
+        pick = np.where(gap | (val < 0.1), ldk, pick)
+        # very shallow ridging along the strokes so the light catches them
+        rib = np.floor(id_ / (2 + (hsh(np.floor(id_ / 6), sd) > 0.5))) % 2
+        dh = dh + rib * v
+        # eave / verge: packed straw ends, a band ~3.5 voxels deep with a dotted end-grain texture
+        edge_d = np.minimum(toe, vg)
+        band = edge_d < 0.16
+        dots = hsh(np.floor(t / v) * 1.3, np.floor(edge_d / v) * 2.7 + sd)
+        pick = np.where(band, np.where(dots > 0.55, lt, np.where(dots < 0.25, ldk, th)), pick)
+        if kind != "cone":
+            if rs == "block":
+                br = s < 0.22
+                dh = dh + np.where(br, 0.15, 0.0)
+                rp = np.where(hsh(id_ * 1.3, 4) > 0.5, lt, wm)
+                pick = np.where(br, rp, pick)
+                x1 = (((t + s * 2.5) / 0.34) % 1) < 0.09
+                x2 = (((t - s * 2.5) / 0.34) % 1) < 0.09
+                low = np.abs(s - 0.21) < v * 0.7
+                pick = np.where(br & (x1 | x2 | low), ldk, pick)
+            else:
+                w = sp.get("roll", 0.14)
+                roll = np.where(s < w, 0.13 * np.sqrt(np.clip(1 - (s / w) ** 2, 0, 1)), 0.0)
+                dh = dh + roll
+                wrap = (s < w) & (((t / 0.12) % 1) < 0.18)
+                pick = np.where(s < w, np.where(wrap, ldk, np.where(hsh(id_, 2) > 0.5, lt, wm)), pick)
+        if sp.get("fresh_slot"):  # a repair: only a slightly fresher straw tone
+            fr = S.m(tp, sp["fresh_slot"])
+            zone = hsh(np.floor(t / 0.8) * 2.9, np.floor(s / 0.8) + sd * 5) > 0.86
+            pick = np.where(zone & (val > 0.3) & (edge_d > 0.16), fr, pick)
+        mat = pick.astype(np.int16)
+        jit = ((hsh(id_, seg) - 0.5) * 0.08).astype(np.float32)
     return mat, jit, dh
 
 

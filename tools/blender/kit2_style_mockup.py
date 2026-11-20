@@ -932,7 +932,7 @@ def montage():
 # =====================================================================================================
 import kit2_pieces as K  # noqa: E402
 
-GLASS = ("#6a7d90", "#4f6074", "#3c4a5e")
+GLASS = ("#4a5a6e", "#384758", "#2a3644")
 IRON = ("#4a4545", "#2e2b2b", "#242224")
 CLOTH = ("#b8433c", "#962f2f", "#7a2a30")
 
@@ -1002,6 +1002,7 @@ def d_common():
     barrel(S, 0.3, -2.4, trim, D["iron"])
     barrel(S, 1.75, -2.45, trim, D["iron"], r=0.19, h=0.45)
     K.blob(S, -1.5, -1.3, 0.3, 0.3, 0.28, 0.3, D["leaf"], seed=2, flowers=D["fl"], fprob=0.25)
+    S.pools = [(0.95, -2.55, 0.85), (-1.1, -1.5, 0.6), (-0.2, -1.5, 0.6), (2.1, -1.4, 0.6), (2.1, 0.4, 0.6)]
     return S
 
 
@@ -1013,12 +1014,15 @@ def d_slum():
     wall, tim, trim, acc, patch = M(P, "wall"), M(P, "timber"), M(P, "trim_door"), M(P, "accent"), M(P, "patch")
     pa, pb = M(P, "plinth_light"), M(P, "plinth_dark")
     mud = S.rgb("mud", ("#6b5a44", "#54463a", "#443a30"))
-    K.roofs(S, [K.gable(-1.6, 1.3, -1.3, 1.3, 1.5, 1.25, "x", T=0.3, style="thatch", pal=P, seed=7, sag=0.1,
-                        thatch_pal="slums", patches=True),
-                K.shed(0.9, 2.3, -0.9, 0.7, 1.1, 1.9, high="-x", T=0.24, style="thatch", pal=P, seed=9,
-                       thatch_pal="slums", patches=True)])
-    K.fill_under(S, -1.2, 0.9, -0.9, 0.9, 0.0, 4.0, wall, T=0.3, crack=tim)
-    K.fill_under(S, 0.9, 2.1, -0.7, 0.5, 0.0, 4.0, wall, T=0.24, crack=tim, seed=5)
+    K.roofs(S, [K.gable(-1.6, 1.3, -1.3, 1.3, 1.5, 1.25, "x", T=0.34, style="thatch", pal=P, seed=7, sag=0.08,
+                        thatch_pal="slums", thatch_slots=("thatch_base", "thatch_dark", "thatch_pale"), warm_slot="thatch_warm",
+                        fresh_slot="thatch_fresh", round=0.16, mid=0.07, dips=0.06, moss_heavy=True, ridge_style="wrap",
+                        moss_spots=[(-0.55, 0.45, 0.6)]),
+                K.shed(0.9, 2.3, -0.9, 0.7, 1.1, 1.9, high="-x", T=0.3, style="thatch", pal=P, seed=9,
+                       thatch_pal="slums", thatch_slots=("thatch_base", "thatch_dark", "thatch_pale"), warm_slot="thatch_warm",
+                       fresh_slot="thatch_fresh", round=0.14, mid=0.04, dips=0.04, moss_heavy=True)])
+    K.fill_under(S, -1.2, 0.9, -0.9, 0.9, 0.0, 4.0, wall, T=0.34, crack=tim)
+    K.fill_under(S, 0.9, 2.1, -0.7, 0.5, 0.0, 4.0, wall, T=0.3, crack=tim, seed=5)
     K.plinth(S, -1.3, 1.0, -1.0, 1.0, 0.22, pa, pb, D["moss"], seed=4)
     K.plinth(S, 0.8, 2.2, -0.8, 0.6, 0.2, pa, pb, D["moss"], seed=5)
     planks = [x * 0.17 - 1.2 for x in range(0, 13)]
@@ -1213,28 +1217,27 @@ def d_farm():
     M = S.m
     D = _std(S)
     wall, tim, trim, fence = M(P, "wall"), M(P, "timber"), M(P, "trim_door"), M(P, "fence")
-    pa, pb, hay, wheat, dirt = M(P, "plinth_light"), M(P, "plinth_dark"), M(P, "thatch"), M(P, "wheat"), M(P, "dirt_path")
-    K.roofs(S, [K.gable(-2.95, -0.35, -1.25, 1.25, 1.9, 1.35, "x", T=0.2, style="tile", pal=P, seed=3),
-                K.gable(-0.15, 3.05, -1.8, 1.8, 1.9, 1.2, "x", T=0.34, style="thatch", pal=P, seed=5, sag=0.05,
-                        thatch_pal="village")])
+    pa, pb, hay, wheat, dirt = M(P, "plinth_light"), M(P, "plinth_dark"), M(P, "thatch_weathered"), M(P, "wheat"), M(P, "dirt_path")
+    K.roofs(S, [K.gable(-2.95, -0.35, -1.25, 1.25, 1.9, 1.35, "x", T=0.2, style="tile", pal=P, seed=3,
+                         slots=("tile_light", "roof_mid", "roof_dark")),
+                K.gable(-0.15, 3.05, -1.8, 1.8, 1.9, 1.2, "x", T=0.42, style="thatch", pal=P, seed=5, sag=0.03, round=0.22, mid=0.03, ridge_style="block",
+                        thatch_pal="village", thatch_slots=("thatch_weathered", "thatch_dark", "thatch_pale"), warm_slot="thatch_warm")])
     K.fill_under(S, -2.6, -0.7, -0.9, 0.9, 0.0, 4.0, wall, T=0.2, crack=M(P, "wall", -0.1))
-    K.fill_under(S, 0.2, 2.7, -1.4, 1.4, 0.0, 4.5, fence, T=0.34)
+    K.fill_under(S, 0.2, 2.7, -1.4, 1.4, 0.0, 4.5, fence, T=0.42)
     K.plinth(S, -2.7, -0.6, -1.0, 1.0, 0.3, pa, pb, D["moss"], seed=2)
     K.plinth(S, 0.1, 2.8, -1.5, 1.5, 0.3, pa, pb, D["moss"], seed=3)
     K.frame(S, "-y", -0.9, -2.6, -0.7, 0.3, 1.8, [-2.6, -1.65, -0.7], [0.45, 1.3, 1.75], tim, peg=trim,
             braces=[(-2.6, 0.5, -2.0, 1.2)])
     K.frame(S, "+x", -0.7, -0.9, 0.9, 0.3, 1.8, [-0.9, 0.0, 0.9], [0.45, 1.3, 1.75], tim, peg=trim)
     planks = [0.2 + 0.2 * i for i in range(13)]
-    K.frame(S, "-y", -1.4, 0.2, 2.7, 0.3, 2.9, planks, [], M(P, "fence", -0.08), th=1, depth=1, ztop=2.9)
+    K.frame(S, "-y", -1.4, 0.2, 2.7, 0.3, 2.9, planks, [], M(P, "fence", -0.08), th=1, depth=1, ztop=1.9)
     K.frame(S, "-y", -1.4, 0.2, 2.7, 0.3, 4.2, [0.2, 0.75, 2.15, 2.7], [0.5, 1.9], tim, th=3, depth=2, ztop=2.2)
-    K.frame(S, "-y", -1.4, 0.75, 2.15, 1.9, 4.0, [1.45], [1.9], tim, th=3, depth=2, ztop=3.6)
     K.frame(S, "+x", 2.7, -1.4, 1.4, 0.3, 2.9, [-1.4, -0.45, 0.45, 1.4], [0.5, 1.9], tim, th=3, depth=2, ztop=2.2)
     K.window(S, "-y", -0.9, -2.1, 1.05, 0.5, 0.7, tim, D["glass"], sill_mat=pa)
     K.flower_box(S, "-y", -0.9, -2.1, 0.72, 0.66, trim, D["leaf"], D["fl"], seed=3)
     K.door(S, "-y", -0.9, -1.2, 0.65, 1.5, trim, tim, D["iron"], z0=0.3, step_mat=pa)
     K.window(S, "+x", -0.7, 0.0, 1.05, 0.5, 0.7, tim, D["glass"], sill_mat=pa)
     K.door(S, "-y", -1.4, 1.45, 1.3, 1.7, M(P, "trim_door", -0.05), tim, D["iron"], z0=0.3)
-    K.window(S, "-y", -1.4, 1.45, 2.7, 0.55, 0.5, tim, D["dark"], glow=False)
     K.window(S, "+x", 2.7, 0.0, 1.5, 0.4, 0.5, tim, D["glass"])
     K.paint_roofs(S)
     K.chimney(S, -2.2, 0.3, 0.45, 0.45, 2.9, 4.1, pa, pb, tim)
@@ -1242,9 +1245,8 @@ def d_farm():
     K.ivy(S, "-y", -0.9, -2.6, -2.35, 1.6, D["leaf"], seed=7, strands=2, spread=0.08, z0=0.3)
     for (x0, y0, z0) in ((0.25, -2.0, 0.0), (0.8, -2.0, 0.0), (0.5, -1.95, 0.4)):
         s = K.box(S, x0, x0 + 0.5, y0, y0 + 0.5, z0, z0 + 0.4, hay)
-        S.put(s, (np.abs(((s.Z - z0) / 0.1) % 2 - 1) < 0.15), M(P, "thatch", -0.15), 0.05)
-    K.blob(S, 2.15, -1.9, 0.0, 0.55, 0.5, 0.7, [hay, M(P, "wheat"), M(P, "thatch", -0.08)], seed=4, rough=0.2)
-    K.blob(S, 1.45, -1.55, 2.55, 0.35, 0.18, 0.18, [hay, M(P, "thatch", -0.1)], seed=2, rough=0.3)
+        S.put(s, (np.abs(((s.Z - z0) / 0.1) % 2 - 1) < 0.15), M(P, "thatch_dark"), 0.05)
+    K.blob(S, 2.15, -1.9, 0.0, 0.55, 0.5, 0.7, [hay, M(P, "thatch_pale"), M(P, "thatch_dark")], seed=4, rough=0.2)
     s = S.sub(-0.4, 2.5, -2.3, -1.5, 0, 0.04)
     S.put(s, np.ones(s.shape, bool), dirt, 0.12)
     for x in np.arange(-3.0, 3.3, 0.75):
@@ -1252,12 +1254,13 @@ def d_farm():
     K.box(S, -3.0, 3.3, -2.4, -2.33, 0.45, 0.52, fence)
     K.box(S, -3.0, 3.3, -2.4, -2.33, 0.22, 0.29, fence)
     s = S.sub(-3.0, 3.3, -3.95, -2.5, 0, 0.5)
-    row = ((s.Y / 0.19) % 1)
-    stalk = (np.abs(row - 0.5) < 0.3) & (hsh(np.floor(s.X / 0.045) * 1.3, np.floor(s.Y / 0.19)) < 0.8)
-    hgt = 0.26 + 0.14 * hsh(np.floor(s.X / 0.09) * 3.1, np.floor(s.Y / 0.19) * 1.7)
-    head = (s.Z > hgt - 0.1)
-    wm = np.where(head, M(P, "wheat"), M(P, "wheat", -0.12))
-    S.put(s, (stalk & (s.Z < hgt)) | (s.Z < 0.04), np.where(s.Z < 0.04, M(P, "dirt_path", -0.08), wm), 0.1)
+    row = ((s.Y / 0.24) % 1)
+    stalk = (np.abs(row - 0.5) < 0.2) & (hsh(np.floor(s.X / 0.045) * 1.3, np.floor(s.Y / 0.24)) < 0.72)
+    hgt = 0.22 + 0.16 * hsh(np.floor(s.X / 0.09) * 3.1, np.floor(s.Y / 0.24) * 1.7)
+    head = (s.Z > hgt - 0.09)
+    wm = np.where(head, M(P, "wheat"), M(P, "wheat", -0.1))
+    soil = np.where(hsh(np.floor(s.X / 0.1), np.floor(s.Y / 0.1)) > 0.5, M(P, "dirt_path", -0.2), M(P, "plinth_dark"))
+    S.put(s, (stalk & (s.Z < hgt)) | (s.Z < 0.05), np.where(s.Z < 0.05, soil, wm), 0.1)
     return S
 
 
@@ -1299,6 +1302,19 @@ def g3_render(name, ws=1.5):
     t3 = time.time()
     bpy.data.objects.remove(ob)
     ng = int((S.occ & S.glow).sum())
+    pools = getattr(S, "pools", None)
+    if pools:  # soft ground pools: gaussian ellipses at the world positions, projected with the same camera
+        yy, xx = np.mgrid[0:Hp, 0:Wp].astype(np.float32)
+        pl = np.zeros((Hp, Wp), np.float32)
+        for (px, py, r) in pools:
+            cx = Wp / 2 + (32 * (px + py) - sxc) * ws
+            cy = Hp - base - 16 * (py - px) * ws
+            rx, ry = r * 45.25 * ws, r * 22.6 * ws
+            pl += np.exp(-(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2) * 2.2)
+        pl = np.clip(pl, 0, 1) * 0.55
+        o = np.zeros((Hp, Wp, 4), np.float32)
+        o[..., 0], o[..., 1], o[..., 2], o[..., 3] = 1.0, 0.72, 0.34, pl
+        C.save_rgba(o, f"{OUT}/g3_{name}_pool.png")
     if ng:
         S.build_mesh("glow", bpy, occ=S.occ & S.glow, emit=1.0, ao=False, colour_fn=K.glow_colour)
         C.render(f"{OUT}/g3_{name}_glow.png")
@@ -1328,7 +1344,7 @@ def shift(a, dx, dy):
     return o
 
 
-def night(day, glow):
+def night_old(day, glow):
     a = day[..., 3:4]
     tint = np.array((0.30, 0.38, 0.62), np.float32)
     dim = np.clip(day[..., :3] * tint * 0.9 + 0.012, 0, 1)
@@ -1342,6 +1358,73 @@ def night(day, glow):
     out[..., :3] = np.clip(rgb / np.maximum(al, 1e-4), 0, 1)
     out[..., 3:4] = al
     return out
+
+
+def night(day, glow, pool=None):
+    """Real overlay: crisp emissive panes (mullions stay dark), a faint spill on the frame/sill (2 px, only on the
+    building), and a soft ground pool. No blur over the facade."""
+    a = day[..., 3:4]
+    tint = np.array((0.30, 0.38, 0.62), np.float32)
+    dim = np.clip(day[..., :3] * tint * 0.9 + 0.012, 0, 1)
+    g = glow[..., :3] * glow[..., 3:4]
+    spill = np.clip(blur(g, 2) - g, 0, 1) * 0.35 * a
+    rgb = dim * a + g + spill
+    al = np.maximum(a, glow[..., 3:4])
+    if pool is not None:
+        pa = pool[..., 3:4]
+        rgb = rgb + pool[..., :3] * pa * (1 - 0.6 * a) * (1 - g.max(-1, keepdims=True))
+        al = np.maximum(al, pa * (1 - a))
+    out = np.zeros_like(day)
+    out[..., :3] = np.clip(rgb / np.maximum(al, 1e-4), 0, 1)
+    out[..., 3:4] = np.clip(al, 0, 1)
+    return out
+
+
+def g3_thatch():
+    def crop2(im, f):
+        h, w = im.shape[:2]
+        c = im[int(f[1] * h):int(f[3] * h), int(f[0] * w):int(f[2] * w)]
+        return np.repeat(np.repeat(c, 2, 0), 2, 1)
+    items = []
+    for n, f in (("slum", (0.12, 0.05, 0.85, 0.5)), ("farm", (0.25, 0.05, 0.88, 0.55))):
+        b, a_ = bbox_crop(ld(f"g3_{n}_thatch_before")), bbox_crop(ld(f"g3_{n}"))
+        items.append((n.upper() + "  1.5X", b, a_))
+        items.append((n.upper() + "  ROOF 2X CROP", crop2(b, f), crop2(a_, f)))
+    gap = 16
+    W = max(it[1].shape[1] + it[2].shape[1] + 3 * gap for it in items)
+    Hs = [max(it[1].shape[0], it[2].shape[0]) + 26 for it in items]
+    m = blank(W, sum(Hs), (0.12, 0.11, 0.10))
+    y = 0
+    for (name, b, a_), h in zip(items, Hs):
+        text(m, name + "  BEFORE", gap, y + 4, 2)
+        text(m, "AFTER", 2 * gap + b.shape[1], y + 4, 2)
+        paste(m, b, gap, y + 26)
+        paste(m, a_, 2 * gap + b.shape[1], y + 26)
+        y += h
+    C.save_rgba(m, f"{OUT}/g3_thatch.png")
+    print("saved g3_thatch", m.shape)
+
+
+def g3_fixes():
+    rows = []
+    for n in ("slum", "farm"):
+        rows.append((n.upper(), bbox_crop(ld(f"g3_{n}_before")), bbox_crop(ld(f"g3_{n}"))))
+    bd, bg = ld("g3_common_before_day"), ld("g3_common_before_glow")
+    rows.append(("COMMON NIGHT", bbox_crop(night_old(bd, bg)),
+                 bbox_crop(night(ld("g3_common"), ld("g3_common_glow"), ld("g3_common_pool")))))
+    gap = 16
+    W = max(r[1].shape[1] + r[2].shape[1] + 3 * gap for r in rows)
+    Hs = [max(r[1].shape[0], r[2].shape[0]) + 26 for r in rows]
+    m = blank(W, sum(Hs), (0.12, 0.11, 0.10))
+    y = 0
+    for (name, b, a_), h in zip(rows, Hs):
+        text(m, name + "  BEFORE", gap, y + 4, 2)
+        text(m, "AFTER", 2 * gap + b.shape[1], y + 4, 2)
+        paste(m, b, gap, y + 26)
+        paste(m, a_, 2 * gap + b.shape[1], y + 26)
+        y += h
+    C.save_rgba(m, f"{OUT}/g3_fixes.png")
+    print("saved g3_fixes", m.shape)
 
 
 def fit(img, mx=300):
@@ -1360,7 +1443,7 @@ def g3_montage():
         r = fit(C.load_rgba("A:/IdleRealm/reference_art/cities/" + REFS[n]))
         panels.append((n.upper(), b, r))
     day, gl = ld("g3_common"), ld("g3_common_glow")
-    panels.append(("COMMON AT NIGHT  GLOW OVERLAY", bbox_crop(night(day, gl)), None))
+    panels.append(("COMMON AT NIGHT  GLOW OVERLAY", bbox_crop(night(day, gl, ld("g3_common_pool"))), None))
     gap, lab = 14, 20
     rows, cur, curw = [], [], 0
     for p in panels:
@@ -1396,6 +1479,12 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     if "district" in opt:
         g3_render(opt["district"])
+        return
+    if "g3thatch" in opt:
+        g3_thatch()
+        return
+    if "g3fixes" in opt:
+        g3_fixes()
         return
     if "g3montage" in opt:
         g3_montage()

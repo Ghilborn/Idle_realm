@@ -23,7 +23,8 @@ model is original and procedural. Kit details are in `building_kit_v2.md`.
   voxels thick.
 - **Plan shapes.** L, T, U and courtyard plans break up the blocks, along with dormers, chimneys,
   jetties, porches and lean-tos.
-- **Weight at the bottom.** Stone plinths, rubble lower panels and mossy foundations. Big
+- **Weight at the bottom.** Stone plinths and rubble lower panels. Weathering stays within each
+  material's own hues (no moss or green patches on buildings; greenery is separate ivy and plants). Big
   buildings step down onto terraces where the ground allows.
 - **Landmarks have tall silhouettes**: castle towers with red cone roofs, the temple spire, the
   guild hall belfry. Everything else stays low, so landmarks read from anywhere.
@@ -51,12 +52,12 @@ model is original and procedural. Kit details are in `building_kit_v2.md`.
 
 | Material | Treatment |
 |---|---|
-| Clay tile | Rows of rounded voxel tiles, ~5% replaced with a darker or lighter tile, moss on north slopes |
+| Clay tile | Rows of rounded voxel tiles, ~5% replaced with a darker or lighter tile of the same clay |
 | Slate | Thin flat courses, blue-grey, occasional lighter replacement slates, lead ridge |
-| Thatch | Thick rounded mass, ragged eaves, ridge roll, darker weathered patches, moss |
+| Thatch | Thick rounded mass; dense straw strokes running straight down the slope (the main texture); packed straw ends at the eave; wrapped verges; ridge with liggers. Uniform straw hues only, no moss or other colours (owner, G3) |
 | Plaster | Cream, faint per-voxel noise, cracked patches showing the lath on slum and old buildings |
 | Timber | Near black-brown, 2–3 voxel posts and braces, pegs visible at 1.5x |
-| Stone | Coursed blocks with a 1-voxel mortar shadow; rubble with mixed sizes; moss at the base |
+| Stone | Coursed blocks with a 1-voxel mortar shadow; rubble with mixed sizes; tone varies within grey/sandstone only |
 | Metal | Dark iron straps, hinges and signs; a little rust on slum pieces |
 | Glass | Dark blue-grey by day. At night a separate glow overlay adds amber panes and a soft pool on the ground |
 

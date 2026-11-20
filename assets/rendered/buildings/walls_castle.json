@@ -1,0 +1,529 @@
+{
+ "pages": [
+  "walls_castle.png"
+ ],
+ "pieces": {
+  "crenel_L": {
+   "anchor": [
+    22,
+    27
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    1363,
+    0,
+    44,
+    39
+   ]
+  },
+  "crenel_R": {
+   "anchor": [
+    22,
+    27
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    1407,
+    0,
+    44,
+    39
+   ]
+  },
+  "crenel_corner": {
+   "anchor": [
+    12,
+    20
+   ],
+   "kind": "vertex",
+   "page": "walls_castle.png",
+   "rect": [
+    1451,
+    0,
+    24,
+    27
+   ]
+  },
+  "interior_door_L": {
+   "anchor": [
+    23,
+    96
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    871,
+    0,
+    47,
+    108
+   ]
+  },
+  "interior_door_R": {
+   "anchor": [
+    24,
+    96
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    1010,
+    0,
+    46,
+    108
+   ]
+  },
+  "interior_plain_L": {
+   "anchor": [
+    23,
+    96
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    777,
+    0,
+    47,
+    108
+   ]
+  },
+  "interior_plain_R": {
+   "anchor": [
+    24,
+    96
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    918,
+    0,
+    46,
+    108
+   ]
+  },
+  "interior_window_L": {
+   "anchor": [
+    23,
+    96
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    824,
+    0,
+    47,
+    108
+   ]
+  },
+  "interior_window_R": {
+   "anchor": [
+    24,
+    96
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    964,
+    0,
+    46,
+    108
+   ]
+  },
+  "porch_floor": {
+   "anchor": [
+    35,
+    23
+   ],
+   "facing": "S",
+   "kind": "cell",
+   "page": "walls_castle.png",
+   "porch": true,
+   "rect": [
+    1294,
+    0,
+    69,
+    42
+   ]
+  },
+  "porch_roof_E": {
+   "anchor": [
+    36,
+    133
+   ],
+   "facing": "E",
+   "kind": "cell",
+   "page": "walls_castle.png",
+   "porch": true,
+   "rect": [
+    76,
+    0,
+    76,
+    150
+   ]
+  },
+  "porch_roof_N": {
+   "anchor": [
+    36,
+    117
+   ],
+   "facing": "N",
+   "kind": "cell",
+   "page": "walls_castle.png",
+   "porch": true,
+   "rect": [
+    152,
+    0,
+    76,
+    120
+   ]
+  },
+  "porch_roof_S": {
+   "anchor": [
+    40,
+    133
+   ],
+   "facing": "S",
+   "kind": "cell",
+   "page": "walls_castle.png",
+   "porch": true,
+   "rect": [
+    0,
+    0,
+    76,
+    150
+   ]
+  },
+  "porch_roof_W": {
+   "anchor": [
+    40,
+    117
+   ],
+   "facing": "W",
+   "kind": "cell",
+   "page": "walls_castle.png",
+   "porch": true,
+   "rect": [
+    228,
+    0,
+    76,
+    120
+   ]
+  },
+  "porch_steps_E": {
+   "anchor": [
+    0,
+    5
+   ],
+   "facing": "E",
+   "kind": "cell",
+   "page": "walls_castle.png",
+   "porch": true,
+   "rect": [
+    1511,
+    0,
+    37,
+    25
+   ]
+  },
+  "porch_steps_N": {
+   "anchor": [
+    0,
+    23
+   ],
+   "facing": "N",
+   "kind": "cell",
+   "page": "walls_castle.png",
+   "porch": true,
+   "rect": [
+    1548,
+    0,
+    37,
+    24
+   ]
+  },
+  "porch_steps_S": {
+   "anchor": [
+    37,
+    5
+   ],
+   "facing": "S",
+   "kind": "cell",
+   "page": "walls_castle.png",
+   "porch": true,
+   "rect": [
+    1475,
+    0,
+    36,
+    25
+   ]
+  },
+  "porch_steps_W": {
+   "anchor": [
+    37,
+    23
+   ],
+   "facing": "W",
+   "kind": "cell",
+   "page": "walls_castle.png",
+   "porch": true,
+   "rect": [
+    1585,
+    0,
+    36,
+    24
+   ]
+  },
+  "post_outer": {
+   "anchor": [
+    15,
+    92
+   ],
+   "kind": "vertex",
+   "page": "walls_castle.png",
+   "rect": [
+    1056,
+    0,
+    30,
+    101
+   ]
+  },
+  "post_t": {
+   "anchor": [
+    11,
+    91
+   ],
+   "kind": "vertex",
+   "page": "walls_castle.png",
+   "rect": [
+    1086,
+    0,
+    22,
+    98
+   ]
+  },
+  "stub_door_L": {
+   "anchor": [
+    24,
+    37
+   ],
+   "cutaway": true,
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    1154,
+    0,
+    46,
+    50
+   ]
+  },
+  "stub_door_R": {
+   "anchor": [
+    23,
+    37
+   ],
+   "cutaway": true,
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    1247,
+    0,
+    47,
+    50
+   ]
+  },
+  "stub_plain_L": {
+   "anchor": [
+    24,
+    37
+   ],
+   "cutaway": true,
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    1108,
+    0,
+    46,
+    50
+   ]
+  },
+  "stub_plain_R": {
+   "anchor": [
+    23,
+    37
+   ],
+   "cutaway": true,
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    1200,
+    0,
+    47,
+    50
+   ]
+  },
+  "wall_door_closed_L": {
+   "anchor": [
+    24,
+    96
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    442,
+    0,
+    46,
+    109
+   ]
+  },
+  "wall_door_closed_R": {
+   "anchor": [
+    23,
+    96
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    675,
+    0,
+    47,
+    109
+   ]
+  },
+  "wall_door_open_L": {
+   "anchor": [
+    24,
+    96
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    488,
+    0,
+    46,
+    109
+   ]
+  },
+  "wall_door_open_R": {
+   "anchor": [
+    31,
+    96
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    722,
+    0,
+    55,
+    109
+   ]
+  },
+  "wall_plain2_L": {
+   "anchor": [
+    24,
+    96
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    350,
+    0,
+    46,
+    109
+   ]
+  },
+  "wall_plain2_R": {
+   "anchor": [
+    23,
+    96
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    581,
+    0,
+    47,
+    109
+   ]
+  },
+  "wall_plain_L": {
+   "anchor": [
+    24,
+    96
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    304,
+    0,
+    46,
+    109
+   ]
+  },
+  "wall_plain_R": {
+   "anchor": [
+    23,
+    96
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    534,
+    0,
+    47,
+    109
+   ]
+  },
+  "wall_window_L": {
+   "anchor": [
+    24,
+    96
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    396,
+    0,
+    46,
+    109
+   ]
+  },
+  "wall_window_R": {
+   "anchor": [
+    23,
+    96
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_castle.png",
+   "rect": [
+    628,
+    0,
+    47,
+    109
+   ]
+  }
+ },
+ "scale": "1x (display px)",
+ "sheet": "walls_castle"
+}

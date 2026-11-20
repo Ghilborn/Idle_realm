@@ -135,7 +135,7 @@ passage block L/R x town/castle = 4, machicolation parapet 4, wall stairs 4, wat
 edge L/R, mooring post, crane L/R, hoist beam L/R, windmill body + 8 sail frames, fighting-pit
 rail 3.
 
-**Total: ~890 sprites** (about 840 stills and 50 animation frames).
+**Total: ~890 sprites** (estimate). **Final count: 768**; see section 7. Multi-cell pieces are whole sprites, not end/mid parts.
 
 ## 5. Budget estimates (owner decisions: 1x sheets, 4-facing furniture)
 
@@ -151,7 +151,7 @@ that at tier 3. Today's APK is 137 MB.
 to **~65–80 min on the GPU** (slate shingle roofs are many smooth parts but skip the voxelizer), run in the background as about 10 family batches of under 15 min
 each. This is over the 30 min ask threshold, so it goes to the owner with tier 2.
 
-## 5a. 45° pieces (owner: 8 facings; tested in `docs/mockups/art/kit_diagonal.png`)
+## 5a. 45° pieces (tested, then **dropped by the owner**; nothing rendered. Kept for the record.)
 
 Buildings may sit at 45° and main streets bend at 0/45/90°. A 45° wall runs corner to corner
 along a cell diagonal, so one piece spans √2 tiles. Built by `tools/blender/kit_diagonal.py`:
@@ -233,3 +233,72 @@ drawn over everything, not depth-sorted). Build with:
 - **Not settled:**
   - Leaning storeys (rotated parts) must still snap to the grid in-game. The proposal is a lean only within each sprite, with anchors unchanged.
   - Arched openings are a small exception to "no curves" (walls stay axis-aligned).
+
+## 7. Tier-3 render (final, 2026-11-19)
+
+**Output.** `assets/rendered/buildings/<sheet>.png` with a JSON index per sheet,
+`<sheet>.json`:
+- `pieces`: `{id: {page, rect [x, y, w, h], anchor [ax, ay], kind, facing, ...}}`.
+- `anchor` is the piece's world origin in rect pixels: the edge midpoint, vertex or cell
+  centre at the piece's base z.
+- Extra meta keys: `cells` (footprint), `z_base_px`, `fire` (which flame overlay), `frame`/`frames`
+  (animations), `span`/`ridge`/`part` (roof slices).
+
+All pieces are 1x display pixels, trimmed to their alpha box and shelf-packed into one page per
+sheet (each at most 2048 px wide). There are no ground shadows; the game draws one soft shadow
+per building footprint. Facings: walls L/R (+ interior + cut stub); furniture, porches, stairs,
+ramps S/E/N/W. Doors are 76 px.
+
+**Pieces per sheet (768 total)**
+
+| Sheet | Pieces | Contents |
+|---|---|---|
+| walls_slum | 39 | plank walls (plain ×2, lit window, door closed/open, interior ×3, stubs ×2) ×L/R, fieldstone base, jetty on posts, balcony, posts, porch (floor, steps ×4, roof ×4) |
+| walls_common | 37 | oak board panels (plain, rubble), arched leaded window, arched door in stone + steps, shop open/closed, carved-bracket jetty, interiors, stubs, posts, porch ×9 |
+| walls_wealthy | 37 | ashlar ground storey, close-studded upper storey, studded door, jetty beam, interiors, stubs, quoins, porch ×9 |
+| walls_civic | 35 | ashlar, tall window, small window, double door, buttress, interiors, stubs, quoins, porch ×9 |
+| walls_castle | 34 | granite, arrow loop, iron door, crenel L/R + corner, interiors, stubs, porch ×9 |
+| roofs_slum | 23 | shaggy thatch slices (span 2/3/4 × ridge X/Y × mid/near/far), mono shingle/scrap roofs L/R, chimney |
+| roofs_common | 21 | slate shingle slices with bargeboards + finials (spans 2/3/4), dormers (E, S), chimney |
+| roofs_wealthy | 31 | slate slices (spans 2/3/4), hip ends, chimney |
+| roofs_civic | 31 | slate slices with coped gables (spans 3/4/5), hip ends, belfry |
+| roofs_castle | 20 | slate slices with coped gables (spans 3/4/5), tower caps 2×2 and 3×3 |
+| furniture | 220 | all 68 tags: 14 symmetric ×1, carpet ×2, others ×4; plus fire overlays (small/big × 6 frames) |
+| props | 85 | stalls (3 colours × L/R), signs (bracket + 18 trade emblems × L/R), gallows, well, fountain + 4 water frames, brazier, market cross, stocks, notice board, hitching post, ale-stake, awnings, laundry, hide rack, fences (wattle/plank/stone + gate + posts), haystack, crates, sacks, puddles, pole |
+| terrain | 74 | floors (8 materials × 2), interior stairs (wood/stone × bottom/mid/top × 4), trapdoor ×2, ladder ×2, cliffs (rock/earth/retaining: L, R, outer, inner) + earth lips, ramps (dirt/cobble × 4), outdoor steps (stone/timber × 4) |
+| fort | 52 | town (rubble) and castle (granite): wall blocks (outer plain/loop, inner) L/R + corner, gate blocks, portcullis up/down, gate leaves, machicolation, wall stairs, towers (base/mid/top/cap), water gate |
+| docks_farm | 29 | quay edges and corners, pier decks, pile edges, mooring post, crane, hoist beam, fighting-pit rails, barn doors, windmill + 8 sail frames |
+
+**Size.** 8.35 MB of PNG source. Saved as lossy WebP (quality 49, like the character sheets),
+the 15 pages measure **0.59 MB**, so the APK impact is about **+0.6 MB**. All
+`assets/rendered/buildings/*.png.import` files are set to the character sheets' params
+(compress/mode=1, lossy 0.49) by `python tools/blender/kit_imports.py`. Re-run it after any
+re-render: an import of a new PNG writes default (lossless) settings.
+Overview: `docs/mockups/art/kit_full_overview.png`.
+
+**Render time.** The main pass took **20.7 min** at 32 samples with denoise on the GPU (about
+1.6 s per piece), plus re-renders of roofs_wealthy (70 s, failed on a file lock) and docks_farm
+(160 s, wider windmill sails).
+
+**Commands**
+- Render everything: `bash tools/blender/kit_render_all.sh [out_dir] [log] [samples] [sheet ...]`.
+  Run it in the background and grep the log for `EMPTY|CLIPPED|Error|took`.
+- One sheet: `blender -b --python tools/blender/kit_render.py -- <sheet> <out_dir> [--samples=32] [--only=id,..] [--dry=1]`.
+- Overview and size: `blender -b --python tools/blender/kit_overview.py -- <buildings_dir> <out.png> [webp_dir]`.
+- Code: `kit_catalog.py` (piece lists), `kit_furniture.py`, `kit_pieces.py`, `kit_slum.py`, `kit_common.py`.
+
+**Fix pass (owner review)**
+- Wealthy, civic and castle roofs now have real slate courses: staggered overlapping slates in 3
+  tones (`shingle_gable`, `slate_triangle` on hip ends, `slate_pyramid` tower caps) and separate
+  ridge tiles.
+- The stone `plain2` walls differ from `plain`: patched blocks in a second stone, damp or soot
+  streaks, and a district feature (wealthy timber beam, civic recessed panel, castle putlog holes).
+- Slum interior faces drop the outer posts that stood above the wall top.
+- Signs use a bigger board with chunky one-colour emblems (`EMBLEM_COLOUR`).
+- Re-rendered: walls_slum, walls_wealthy, walls_civic, walls_castle, roofs_wealthy, roofs_civic,
+  roofs_castle, props, fort. These runs were about 2–3x slower than the first pass because the GPU
+  was shared; two sheets hit GPU out-of-memory and were simply re-run.
+
+**Known weak spots (not broken)**
+- Sign boards read dark because their visible face is in shade; the emblems still stand out.
+- Shaded (+X) roof faces are very dark.

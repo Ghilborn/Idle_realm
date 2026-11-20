@@ -413,7 +413,7 @@ def jetty_beam(tag, axis, line, u0, u1, z, out, m):
 
 
 def gable_roof(tag, x0, y0, x1, y1, ze, m, ridge="x", pitch=50.0, over=0.18, t=None, end_wall=True,
-               over_end=None, wall_key="wall"):
+               over_end=None, wall_key="wall", ends="ab"):
     """Gable roof over [x0,x1]x[y0,y1], eaves at ze, ridge along `ridge`. Two slabs plus
     gable triangles in the wall material (the wall set's 'gable' piece)."""
     kind = None
@@ -430,7 +430,7 @@ def gable_roof(tag, x0, y0, x1, y1, ze, m, ridge="x", pitch=50.0, over=0.18, t=N
     half = (vb - va) / 2
     zr = ze + half * tp
     oe = over if over_end is None else over_end
-    ga, gb = ua - oe, ub + oe
+    ga, gb = ua - (oe if "a" in ends else 0.0), ub + (oe if "b" in ends else 0.0)
 
     def P(u, v, z):
         return (u, v, z) if ridge == "x" else (v, u, z)
@@ -446,12 +446,86 @@ def gable_roof(tag, x0, y0, x1, y1, ze, m, ridge="x", pitch=50.0, over=0.18, t=N
     b = P(gb, vm + 0.07, zr + dz + 0.07)
     smooth(box(f"{tag}_ridge", a[0], a[1], a[2], b[0], b[1], b[2], m["roof"]))
     if end_wall:
-        for u in (ua, ub):
+        for u in [u_ for u_, e in ((ua, "a"), (ub, "b")) if e in ends]:
             tri = [P(u - WALL_T / 2, va, ze), P(u - WALL_T / 2, vb, ze), P(u - WALL_T / 2, vm, zr)]
             tri2 = [P(u + WALL_T / 2, va, ze), P(u + WALL_T / 2, vb, ze), P(u + WALL_T / 2, vm, zr)]
             _mesh(f"{tag}_gable", tri + tri2, [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)],
                   m[wall_key])
     return zr
+
+
+def slate_triangle(tag, E0, E1, A, mats, course=0.11, width=0.14, lift=0.03):
+    """Courses of overlapping slates (smooth) on a roof face with eave E0-E1 and apex A:
+    rows parallel to the eave, staggered, with jittered size, lift and tone."""
+    import mathutils
+    import zlib
+    E0, E1, A = mathutils.Vector(E0), mathutils.Vector(E1), mathutils.Vector(A)
+    n = (E1 - E0).cross(A - E0).normalized()
+    if n.z < 0:
+        n = -n
+
+    def h(*k):
+        return (zlib.crc32(repr((tag,) + k).encode()) & 0xFFFF) / 65535.0
+    L = ((E0 + E1) / 2 - A).length
+    nc = max(1, int(L / course))
+    for c in range(nc):
+        t0, t1 = c / nc, min(1.0, (c + 1.6) / nc)
+        p0a, p0b = E0.lerp(A, t0), E1.lerp(A, t0)
+        p1a, p1b = E0.lerp(A, t1), E1.lerp(A, t1)
+        k = max(1, round((p0b - p0a).length / width))
+        off = 0.5 if c % 2 else 0.0
+        for i in range(k + 1):
+            f0 = max(0.0, (i - off) / k)
+            f1 = min(1.0, (i + 1 - off) / k - 0.012)
+            if f1 - f0 < 0.04:
+                continue
+            dz = n * (lift + 0.02 * h(c, i))
+            drop = (A - E0).normalized() * (-0.03 * h(c, i, "d"))
+            q = [p0a.lerp(p0b, f0) + drop, p1a.lerp(p1b, f0), p1a.lerp(p1b, f1), p0a.lerp(p0b, f1) + drop]
+            bot = [tuple(x + dz) for x in q]
+            top = [tuple(x + dz + n * 0.032) for x in q]
+            ob = smooth(hexa(f"{tag}_sl", bot + top, mats[int(h(c, i, "m") * 3) % 3]))
+            recalc(ob)
+
+
+def hip_end(tag, ridge, u_cut, sign, va, vb, ze, m, pitch=48.0, over=0.2, slates=None):
+    """Hip end of a roof sliced per tile: the half-pyramid from the cut line u_cut running
+    `sign` (-1 or +1) along the ridge axis for half the span; same pitch on every face.
+    With `slates` (3 smooth materials) the faces get real slate courses over a dark underlay."""
+    tp = math.tan(math.radians(pitch))
+    va, vb = va - over, vb + over
+    half = (vb - va) / 2
+    vm = (va + vb) / 2
+    ze2 = ze - over * tp
+    zr = ze2 + half * tp
+    ue = u_cut + sign * half
+
+    def P(u, v, z):
+        return (u, v, z) if ridge == "x" else (v, u, z)
+    v = [P(u_cut, va, ze2), P(u_cut, vb, ze2), P(ue, vb, ze2), P(ue, va, ze2), P(u_cut, vm, zr)]
+    faces = [(0, 3, 2, 1), (3, 4, 2), (0, 4, 3), (1, 2, 4), (0, 1, 4)]
+    ob = smooth(_mesh(f"{tag}_hipend", v, faces, slates[2] if slates else m["roof"]))
+    recalc(ob)
+    if slates:
+        apex = v[4]
+        slate_triangle(f"{tag}e", v[3], v[2], apex, slates)  # end face
+        slate_triangle(f"{tag}a", v[0], v[3], apex, slates)  # side faces
+        slate_triangle(f"{tag}b", v[1], v[2], apex, slates)
+    return zr
+
+
+def slate_pyramid(tag, x0, y0, x1, y1, ze, slates, pitch=58.0, over=0.15):
+    """Square tower cap with slate courses on all four faces."""
+    tp = math.tan(math.radians(pitch))
+    x0, y0, x1, y1 = x0 - over, y0 - over, x1 + over, y1 + over
+    ze2 = ze - over * tp
+    apex = ((x0 + x1) / 2, (y0 + y1) / 2, ze2 + (x1 - x0) / 2 * tp)
+    c = [(x0, y0, ze2), (x1, y0, ze2), (x1, y1, ze2), (x0, y1, ze2)]
+    ob = smooth(_mesh(f"{tag}_core", c + [apex], [(0, 3, 2, 1), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], slates[2]))
+    recalc(ob)
+    for i in range(4):
+        slate_triangle(f"{tag}{i}", c[i], c[(i + 1) % 4], apex, slates)
+    return apex[2]
 
 
 def coped_gable(tag, ridge, u, va, vb, ze, pitch, m, t=WALL_T + 0.06, rise=0.3):

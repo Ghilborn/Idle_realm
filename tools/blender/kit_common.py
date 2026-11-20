@@ -200,7 +200,8 @@ def jetty(tag, axis, line, u0, u1, z, out, m, depth=0.32, every=0.5):
                line + out * (depth + dn), z + za, z + zb, m["frame"])
 
 
-def shingle_gable(tag, x0, y0, x1, y1, ze, m, ridge="y", pitch=55.0, over=0.22, course=0.13, width=0.16):
+def shingle_gable(tag, x0, y0, x1, y1, ze, m, ridge="y", pitch=55.0, over=0.22, course=0.13, width=0.16,
+                  ends="ab", gable_key=None, barge=True, ridge_tiles=False, gables=True):
     """Chunky slate shingle gable roof: overlapping courses of irregular slates (smooth meshes,
     three tones), ridge cap, thick bargeboards with a toothed lower edge, upturned finial."""
     tp = math.tan(math.radians(pitch))
@@ -214,7 +215,7 @@ def shingle_gable(tag, x0, y0, x1, y1, ze, m, ridge="y", pitch=55.0, over=0.22, 
 
     def P(u, v, z):
         return (u, v, z) if ridge == "x" else (v, u, z)
-    ga, gb = ua - over, ub + over
+    ga, gb = ua - (over if "a" in ends else 0.0), ub + (over if "b" in ends else 0.0)
     slope = (half + over) / cp
     for side in (-1, 1):
         ve = va - over if side < 0 else vb + over
@@ -227,8 +228,9 @@ def shingle_gable(tag, x0, y0, x1, y1, ze, m, ridge="y", pitch=55.0, over=0.22, 
                 v = ve + (-side) * s * cp
                 z = ze - over * tp + s * sp + lift
                 return v, z
-            u = ga - (width * 0.5 if c % 2 else 0.0)
-            i = 0
+            # Courses start on a world-aligned grid so per-tile slices meet.
+            u = math.floor((ga - (width * 0.5 if c % 2 else 0.0)) / width) * width + (width * 0.5 if c % 2 else 0.0)
+            i = int(round(u / width * 2))
             while u < gb - 0.01:
                 w = width * (0.75 + 0.5 * _h(tag, side, c, i))
                 ua_, ub_ = max(u, ga), min(u + w - 0.012, gb)
@@ -247,16 +249,29 @@ def shingle_gable(tag, x0, y0, x1, y1, ze, m, ridge="y", pitch=55.0, over=0.22, 
         # Underlay so no gaps show through.
         bot = [P(ga, ve, ze - over * tp), P(ga, vm, zr), P(gb, vm, zr), P(gb, ve, ze - over * tp)]
         K.smooth(K.hexa(f"{tag}_under{side}", bot + [(q[0], q[1], q[2] + 0.03) for q in bot], m["slates"][2]))
-    a, b = P(ga, vm - 0.08, zr + 0.06), P(gb, vm + 0.08, zr + 0.16)
-    K.smooth(K.box(f"{tag}_ridge", min(a[0], b[0]), min(a[1], b[1]), a[2], max(a[0], b[0]), max(a[1], b[1]), b[2],
-                   m["slates"][2]))
+    if ridge_tiles:
+        # Separate ridge tiles (world-aligned so slices meet), alternating tone.
+        u = math.floor(ga / 0.2) * 0.2
+        k = 0
+        while u < gb - 0.01:
+            a, b = P(max(u, ga), vm - 0.09, zr + 0.05), P(min(u + 0.19, gb), vm + 0.09, zr + 0.15 + 0.015 * (k % 2))
+            K.smooth(K.box(f"{tag}_rt", min(a[0], b[0]), min(a[1], b[1]), a[2], max(a[0], b[0]), max(a[1], b[1]),
+                           b[2], m.get("ridge", m["slates"][k % 2])))
+            u += 0.2
+            k += 1
+    else:
+        a, b = P(ga, vm - 0.08, zr + 0.06), P(gb, vm + 0.08, zr + 0.16)
+        K.smooth(K.box(f"{tag}_ridge", min(a[0], b[0]), min(a[1], b[1]), a[2], max(a[0], b[0]), max(a[1], b[1]), b[2],
+                       m["slates"][2]))
     # Gable triangles (oak boards) and bargeboards with a toothed edge and a finial.
-    key = "plank_y" if ridge == "x" else "plank_x"
-    for u in (ua, ub):
+    key = gable_key or ("plank_y" if ridge == "x" else "plank_x")
+    for u in [u_ for u_, e in ((ua, "a"), (ub, "b")) if e in ends and gables]:
         tri = [P(u - WALL_T / 2, va, ze), P(u - WALL_T / 2, vb, ze), P(u - WALL_T / 2, vm, zr),
                P(u + WALL_T / 2, va, ze), P(u + WALL_T / 2, vb, ze), P(u + WALL_T / 2, vm, zr)]
         K._mesh(f"{tag}_gable", tri, [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], m[key])
-        ue = (ga - 0.0) if u == ua else gb
+        if not barge:
+            continue
+        ue = ga if u == ua else gb
         uo = ue + (-0.07 if u == ua else 0.07)
         for side in (-1, 1):
             ve = va - over if side < 0 else vb + over

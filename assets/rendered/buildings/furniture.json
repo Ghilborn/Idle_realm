@@ -1,0 +1,4381 @@
+{
+ "pages": [
+  "furniture.png"
+ ],
+ "pieces": {
+  "altar_E": {
+   "anchor": [
+    30,
+    59
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    464,
+    305,
+    50,
+    70
+   ],
+   "tag": "altar"
+  },
+  "altar_N": {
+   "anchor": [
+    30,
+    54
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    514,
+    305,
+    50,
+    70
+   ],
+   "tag": "altar"
+  },
+  "altar_S": {
+   "anchor": [
+    20,
+    59
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    208,
+    305,
+    50,
+    71
+   ],
+   "tag": "altar"
+  },
+  "altar_W": {
+   "anchor": [
+    20,
+    54
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    564,
+    305,
+    50,
+    70
+   ],
+   "tag": "altar"
+  },
+  "anvil": {
+   "anchor": [
+    14,
+    36
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    471,
+    442,
+    29,
+    43
+   ],
+   "tag": "anvil"
+  },
+  "armour_stand_E": {
+   "anchor": [
+    15,
+    69
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1673,
+    225,
+    30,
+    77
+   ],
+   "tag": "armour_stand"
+  },
+  "armour_stand_N": {
+   "anchor": [
+    15,
+    69
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1333,
+    225,
+    30,
+    78
+   ],
+   "tag": "armour_stand"
+  },
+  "armour_stand_S": {
+   "anchor": [
+    15,
+    69
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1303,
+    225,
+    30,
+    78
+   ],
+   "tag": "armour_stand"
+  },
+  "armour_stand_W": {
+   "anchor": [
+    15,
+    69
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1703,
+    225,
+    30,
+    77
+   ],
+   "tag": "armour_stand"
+  },
+  "banner_E": {
+   "anchor": [
+    29,
+    104
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1153,
+    0,
+    30,
+    106
+   ],
+   "tag": "banner"
+  },
+  "banner_N": {
+   "anchor": [
+    27,
+    90
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1440,
+    0,
+    30,
+    105
+   ],
+   "tag": "banner"
+  },
+  "banner_S": {
+   "anchor": [
+    3,
+    105
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1848,
+    0,
+    30,
+    96
+   ],
+   "tag": "banner"
+  },
+  "banner_W": {
+   "anchor": [
+    1,
+    92
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1818,
+    0,
+    30,
+    97
+   ],
+   "tag": "banner"
+  },
+  "bar_counter_E": {
+   "anchor": [
+    32,
+    73
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    778,
+    129,
+    89,
+    85
+   ],
+   "tag": "bar_counter"
+  },
+  "bar_counter_N": {
+   "anchor": [
+    64,
+    69
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    896,
+    129,
+    88,
+    84
+   ],
+   "tag": "bar_counter"
+  },
+  "bar_counter_S": {
+   "anchor": [
+    25,
+    57
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    689,
+    129,
+    89,
+    85
+   ],
+   "tag": "bar_counter"
+  },
+  "bar_counter_W": {
+   "anchor": [
+    56,
+    53
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    984,
+    129,
+    87,
+    84
+   ],
+   "tag": "bar_counter"
+  },
+  "barrel": {
+   "anchor": [
+    14,
+    33
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    897,
+    442,
+    27,
+    41
+   ],
+   "tag": "barrel"
+  },
+  "bed_E": {
+   "anchor": [
+    62,
+    64
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    0,
+    225,
+    93,
+    80
+   ],
+   "tag": "bed"
+  },
+  "bed_N": {
+   "anchor": [
+    63,
+    38
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    614,
+    305,
+    94,
+    70
+   ],
+   "tag": "bed"
+  },
+  "bed_S": {
+   "anchor": [
+    31,
+    63
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1863,
+    129,
+    94,
+    80
+   ],
+   "tag": "bed"
+  },
+  "bed_W": {
+   "anchor": [
+    31,
+    38
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    258,
+    305,
+    93,
+    71
+   ],
+   "tag": "bed"
+  },
+  "bench_E": {
+   "anchor": [
+    22,
+    30
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    965,
+    442,
+    43,
+    40
+   ],
+   "tag": "bench"
+  },
+  "bench_N": {
+   "anchor": [
+    22,
+    29
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1008,
+    442,
+    43,
+    40
+   ],
+   "tag": "bench"
+  },
+  "bench_S": {
+   "anchor": [
+    21,
+    29
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1222,
+    442,
+    43,
+    39
+   ],
+   "tag": "bench"
+  },
+  "bench_W": {
+   "anchor": [
+    21,
+    29
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1051,
+    442,
+    43,
+    40
+   ],
+   "tag": "bench"
+  },
+  "bookshelf_E": {
+   "anchor": [
+    32,
+    87
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1924,
+    0,
+    47,
+    96
+   ],
+   "tag": "bookshelf"
+  },
+  "bookshelf_N": {
+   "anchor": [
+    32,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1971,
+    0,
+    47,
+    96
+   ],
+   "tag": "bookshelf"
+  },
+  "bookshelf_S": {
+   "anchor": [
+    15,
+    87
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1878,
+    0,
+    46,
+    96
+   ],
+   "tag": "bookshelf"
+  },
+  "bookshelf_W": {
+   "anchor": [
+    15,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    0,
+    129,
+    46,
+    96
+   ],
+   "tag": "bookshelf"
+  },
+  "bucket": {
+   "anchor": [
+    9,
+    16
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1748,
+    442,
+    18,
+    22
+   ],
+   "tag": "bucket"
+  },
+  "bunk_E": {
+   "anchor": [
+    63,
+    89
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1470,
+    0,
+    94,
+    105
+   ],
+   "tag": "bunk"
+  },
+  "bunk_N": {
+   "anchor": [
+    63,
+    73
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1564,
+    0,
+    94,
+    105
+   ],
+   "tag": "bunk"
+  },
+  "bunk_S": {
+   "anchor": [
+    31,
+    89
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1183,
+    0,
+    94,
+    106
+   ],
+   "tag": "bunk"
+  },
+  "bunk_W": {
+   "anchor": [
+    31,
+    73
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1277,
+    0,
+    94,
+    106
+   ],
+   "tag": "bunk"
+  },
+  "candle_stand": {
+   "anchor": [
+    10,
+    65
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    351,
+    305,
+    20,
+    71
+   ],
+   "tag": "candle_stand"
+  },
+  "carpet_E": {
+   "anchor": [
+    62,
+    33
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1926,
+    381,
+    92,
+    49
+   ],
+   "tag": "carpet"
+  },
+  "carpet_S": {
+   "anchor": [
+    30,
+    33
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1834,
+    381,
+    92,
+    49
+   ],
+   "tag": "carpet"
+  },
+  "cart_E": {
+   "anchor": [
+    37,
+    60
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1569,
+    305,
+    92,
+    63
+   ],
+   "tag": "cart"
+  },
+  "cart_N": {
+   "anchor": [
+    55,
+    60
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1661,
+    305,
+    91,
+    63
+   ],
+   "tag": "cart"
+  },
+  "cart_S": {
+   "anchor": [
+    36,
+    46
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1258,
+    305,
+    91,
+    64
+   ],
+   "tag": "cart"
+  },
+  "cart_W": {
+   "anchor": [
+    55,
+    46
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1349,
+    305,
+    91,
+    64
+   ],
+   "tag": "cart"
+  },
+  "cauldron": {
+   "anchor": [
+    14,
+    28
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1381,
+    442,
+    28,
+    34
+   ],
+   "tag": "cauldron"
+  },
+  "cell_bars_E": {
+   "anchor": [
+    35,
+    101
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1698,
+    0,
+    40,
+    105
+   ],
+   "tag": "cell_bars"
+  },
+  "cell_bars_N": {
+   "anchor": [
+    35,
+    86
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1738,
+    0,
+    40,
+    105
+   ],
+   "tag": "cell_bars"
+  },
+  "cell_bars_S": {
+   "anchor": [
+    6,
+    101
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1658,
+    0,
+    40,
+    105
+   ],
+   "tag": "cell_bars"
+  },
+  "cell_bars_W": {
+   "anchor": [
+    6,
+    86
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1778,
+    0,
+    40,
+    105
+   ],
+   "tag": "cell_bars"
+  },
+  "chair_E": {
+   "anchor": [
+    16,
+    48
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    546,
+    381,
+    31,
+    57
+   ],
+   "tag": "chair"
+  },
+  "chair_N": {
+   "anchor": [
+    16,
+    43
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1733,
+    381,
+    31,
+    52
+   ],
+   "tag": "chair"
+  },
+  "chair_S": {
+   "anchor": [
+    15,
+    48
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    515,
+    381,
+    31,
+    57
+   ],
+   "tag": "chair"
+  },
+  "chair_W": {
+   "anchor": [
+    15,
+    43
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1764,
+    381,
+    31,
+    52
+   ],
+   "tag": "chair"
+  },
+  "chest_E": {
+   "anchor": [
+    26,
+    33
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    741,
+    442,
+    41,
+    42
+   ],
+   "tag": "chest"
+  },
+  "chest_N": {
+   "anchor": [
+    26,
+    28
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    782,
+    442,
+    41,
+    42
+   ],
+   "tag": "chest"
+  },
+  "chest_S": {
+   "anchor": [
+    15,
+    33
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    700,
+    442,
+    41,
+    42
+   ],
+   "tag": "chest"
+  },
+  "chest_W": {
+   "anchor": [
+    15,
+    27
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    924,
+    442,
+    41,
+    41
+   ],
+   "tag": "chest"
+  },
+  "chopping_block": {
+   "anchor": [
+    14,
+    33
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    823,
+    442,
+    29,
+    42
+   ],
+   "tag": "chopping_block"
+  },
+  "couch_E": {
+   "anchor": [
+    29,
+    65
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    557,
+    225,
+    86,
+    79
+   ],
+   "tag": "couch"
+  },
+  "couch_N": {
+   "anchor": [
+    61,
+    55
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    708,
+    305,
+    86,
+    70
+   ],
+   "tag": "couch"
+  },
+  "couch_S": {
+   "anchor": [
+    26,
+    49
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    470,
+    225,
+    87,
+    79
+   ],
+   "tag": "couch"
+  },
+  "couch_W": {
+   "anchor": [
+    57,
+    39
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    794,
+    305,
+    86,
+    70
+   ],
+   "tag": "couch"
+  },
+  "counter_E": {
+   "anchor": [
+    30,
+    71
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1483,
+    129,
+    83,
+    82
+   ],
+   "tag": "counter"
+  },
+  "counter_N": {
+   "anchor": [
+    62,
+    66
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1650,
+    129,
+    83,
+    81
+   ],
+   "tag": "counter"
+  },
+  "counter_S": {
+   "anchor": [
+    21,
+    54
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1566,
+    129,
+    84,
+    81
+   ],
+   "tag": "counter"
+  },
+  "counter_W": {
+   "anchor": [
+    53,
+    49
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    93,
+    225,
+    84,
+    80
+   ],
+   "tag": "counter"
+  },
+  "crate": {
+   "anchor": [
+    17,
+    25
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1409,
+    442,
+    34,
+    34
+   ],
+   "tag": "crate"
+  },
+  "desk_E": {
+   "anchor": [
+    31,
+    47
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    209,
+    381,
+    51,
+    58
+   ],
+   "tag": "desk"
+  },
+  "desk_N": {
+   "anchor": [
+    31,
+    41
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    577,
+    381,
+    51,
+    57
+   ],
+   "tag": "desk"
+  },
+  "desk_S": {
+   "anchor": [
+    20,
+    50
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    119,
+    381,
+    51,
+    60
+   ],
+   "tag": "desk"
+  },
+  "desk_W": {
+   "anchor": [
+    20,
+    41
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    628,
+    381,
+    51,
+    57
+   ],
+   "tag": "desk"
+  },
+  "drying_rack_E": {
+   "anchor": [
+    18,
+    69
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1397,
+    225,
+    34,
+    78
+   ],
+   "tag": "drying_rack"
+  },
+  "drying_rack_N": {
+   "anchor": [
+    18,
+    68
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1431,
+    225,
+    34,
+    78
+   ],
+   "tag": "drying_rack"
+  },
+  "drying_rack_S": {
+   "anchor": [
+    16,
+    69
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1363,
+    225,
+    34,
+    78
+   ],
+   "tag": "drying_rack"
+  },
+  "drying_rack_W": {
+   "anchor": [
+    16,
+    68
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1465,
+    225,
+    34,
+    78
+   ],
+   "tag": "drying_rack"
+  },
+  "dye_vat_E": {
+   "anchor": [
+    20,
+    53
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1440,
+    305,
+    39,
+    64
+   ],
+   "tag": "dye_vat"
+  },
+  "dye_vat_N": {
+   "anchor": [
+    20,
+    49
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    170,
+    381,
+    39,
+    60
+   ],
+   "tag": "dye_vat"
+  },
+  "dye_vat_S": {
+   "anchor": [
+    20,
+    44
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    764,
+    381,
+    39,
+    55
+   ],
+   "tag": "dye_vat"
+  },
+  "dye_vat_W": {
+   "anchor": [
+    20,
+    39
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1795,
+    381,
+    39,
+    50
+   ],
+   "tag": "dye_vat"
+  },
+  "fire_big_0": {
+   "anchor": [
+    15,
+    31
+   ],
+   "frame": 0,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1265,
+    442,
+    28,
+    39
+   ]
+  },
+  "fire_big_1": {
+   "anchor": [
+    14,
+    32
+   ],
+   "frame": 1,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1139,
+    442,
+    28,
+    40
+   ]
+  },
+  "fire_big_2": {
+   "anchor": [
+    13,
+    31
+   ],
+   "frame": 2,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1167,
+    442,
+    27,
+    40
+   ]
+  },
+  "fire_big_3": {
+   "anchor": [
+    14,
+    30
+   ],
+   "frame": 3,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1293,
+    442,
+    28,
+    39
+   ]
+  },
+  "fire_big_4": {
+   "anchor": [
+    14,
+    32
+   ],
+   "frame": 4,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1194,
+    442,
+    28,
+    40
+   ]
+  },
+  "fire_big_5": {
+   "anchor": [
+    13,
+    28
+   ],
+   "frame": 5,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1321,
+    442,
+    27,
+    37
+   ]
+  },
+  "fire_small_0": {
+   "anchor": [
+    10,
+    20
+   ],
+   "frame": 0,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1650,
+    442,
+    19,
+    26
+   ]
+  },
+  "fire_small_1": {
+   "anchor": [
+    10,
+    20
+   ],
+   "frame": 1,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1669,
+    442,
+    20,
+    26
+   ]
+  },
+  "fire_small_2": {
+   "anchor": [
+    9,
+    21
+   ],
+   "frame": 2,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1613,
+    442,
+    18,
+    27
+   ]
+  },
+  "fire_small_3": {
+   "anchor": [
+    10,
+    20
+   ],
+   "frame": 3,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1689,
+    442,
+    20,
+    26
+   ]
+  },
+  "fire_small_4": {
+   "anchor": [
+    10,
+    21
+   ],
+   "frame": 4,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1631,
+    442,
+    19,
+    27
+   ]
+  },
+  "fire_small_5": {
+   "anchor": [
+    9,
+    19
+   ],
+   "frame": 5,
+   "frames": 6,
+   "kind": "fx",
+   "page": "furniture.png",
+   "rect": [
+    1709,
+    442,
+    19,
+    25
+   ]
+  },
+  "fish_tub_E": {
+   "anchor": [
+    25,
+    29
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    550,
+    442,
+    50,
+    43
+   ],
+   "tag": "fish_tub"
+  },
+  "fish_tub_N": {
+   "anchor": [
+    25,
+    29
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    600,
+    442,
+    50,
+    43
+   ],
+   "tag": "fish_tub"
+  },
+  "fish_tub_S": {
+   "anchor": [
+    25,
+    29
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    500,
+    442,
+    50,
+    43
+   ],
+   "tag": "fish_tub"
+  },
+  "fish_tub_W": {
+   "anchor": [
+    25,
+    29
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    650,
+    442,
+    50,
+    43
+   ],
+   "tag": "fish_tub"
+  },
+  "forge_E": {
+   "anchor": [
+    34,
+    115
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    65,
+    0,
+    59,
+    128
+   ],
+   "tag": "forge"
+  },
+  "forge_N": {
+   "anchor": [
+    40,
+    104
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    124,
+    0,
+    65,
+    122
+   ],
+   "tag": "forge"
+  },
+  "forge_S": {
+   "anchor": [
+    25,
+    115
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    0,
+    0,
+    65,
+    129
+   ],
+   "tag": "forge"
+  },
+  "forge_W": {
+   "anchor": [
+    25,
+    103
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    189,
+    0,
+    59,
+    121
+   ],
+   "tag": "forge"
+  },
+  "hay": {
+   "anchor": [
+    23,
+    27
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1094,
+    442,
+    45,
+    40
+   ],
+   "tag": "hay"
+  },
+  "hearth_E": {
+   "anchor": [
+    36,
+    107
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    305,
+    0,
+    58,
+    118
+   ],
+   "tag": "hearth"
+  },
+  "hearth_N": {
+   "anchor": [
+    36,
+    96
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    558,
+    0,
+    58,
+    114
+   ],
+   "tag": "hearth"
+  },
+  "hearth_S": {
+   "anchor": [
+    22,
+    107
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    248,
+    0,
+    57,
+    118
+   ],
+   "tag": "hearth"
+  },
+  "hearth_W": {
+   "anchor": [
+    22,
+    97
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    501,
+    0,
+    57,
+    115
+   ],
+   "tag": "hearth"
+  },
+  "keg": {
+   "anchor": [
+    17,
+    27
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1348,
+    442,
+    33,
+    36
+   ],
+   "tag": "keg"
+  },
+  "kiln_E": {
+   "anchor": [
+    23,
+    69
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    177,
+    225,
+    44,
+    80
+   ],
+   "tag": "kiln"
+  },
+  "kiln_N": {
+   "anchor": [
+    23,
+    68
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1776,
+    129,
+    44,
+    81
+   ],
+   "tag": "kiln"
+  },
+  "kiln_S": {
+   "anchor": [
+    20,
+    69
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1733,
+    129,
+    43,
+    81
+   ],
+   "tag": "kiln"
+  },
+  "kiln_W": {
+   "anchor": [
+    20,
+    68
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1820,
+    129,
+    43,
+    81
+   ],
+   "tag": "kiln"
+  },
+  "loom_E": {
+   "anchor": [
+    27,
+    73
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    489,
+    129,
+    56,
+    87
+   ],
+   "tag": "loom"
+  },
+  "loom_N": {
+   "anchor": [
+    27,
+    74
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    246,
+    129,
+    57,
+    89
+   ],
+   "tag": "loom"
+  },
+  "loom_S": {
+   "anchor": [
+    30,
+    74
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    189,
+    129,
+    57,
+    89
+   ],
+   "tag": "loom"
+  },
+  "loom_W": {
+   "anchor": [
+    30,
+    73
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    545,
+    129,
+    57,
+    87
+   ],
+   "tag": "loom"
+  },
+  "meat_hook_E": {
+   "anchor": [
+    29,
+    90
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    81,
+    129,
+    36,
+    95
+   ],
+   "tag": "meat_hook"
+  },
+  "meat_hook_N": {
+   "anchor": [
+    29,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    152,
+    129,
+    37,
+    94
+   ],
+   "tag": "meat_hook"
+  },
+  "meat_hook_S": {
+   "anchor": [
+    7,
+    90
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    46,
+    129,
+    35,
+    95
+   ],
+   "tag": "meat_hook"
+  },
+  "meat_hook_W": {
+   "anchor": [
+    7,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    117,
+    129,
+    35,
+    95
+   ],
+   "tag": "meat_hook"
+  },
+  "mirror_E": {
+   "anchor": [
+    27,
+    84
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    631,
+    129,
+    29,
+    86
+   ],
+   "tag": "mirror"
+  },
+  "mirror_N": {
+   "anchor": [
+    27,
+    71
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    660,
+    129,
+    29,
+    86
+   ],
+   "tag": "mirror"
+  },
+  "mirror_S": {
+   "anchor": [
+    2,
+    85
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    602,
+    129,
+    29,
+    87
+   ],
+   "tag": "mirror"
+  },
+  "mirror_W": {
+   "anchor": [
+    2,
+    70
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    867,
+    129,
+    29,
+    85
+   ],
+   "tag": "mirror"
+  },
+  "ore_bin": {
+   "anchor": [
+    27,
+    32
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    69,
+    442,
+    54,
+    47
+   ],
+   "tag": "ore_bin"
+  },
+  "oven_E": {
+   "anchor": [
+    34,
+    50
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1076,
+    305,
+    62,
+    65
+   ],
+   "tag": "oven"
+  },
+  "oven_N": {
+   "anchor": [
+    34,
+    62
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    221,
+    225,
+    62,
+    80
+   ],
+   "tag": "oven"
+  },
+  "oven_S": {
+   "anchor": [
+    28,
+    47
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1888,
+    305,
+    62,
+    62
+   ],
+   "tag": "oven"
+  },
+  "oven_W": {
+   "anchor": [
+    28,
+    52
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    880,
+    305,
+    62,
+    70
+   ],
+   "tag": "oven"
+  },
+  "pew_E": {
+   "anchor": [
+    23,
+    66
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    721,
+    225,
+    78,
+    79
+   ],
+   "tag": "pew"
+  },
+  "pew_N": {
+   "anchor": [
+    55,
+    66
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    799,
+    225,
+    78,
+    79
+   ],
+   "tag": "pew"
+  },
+  "pew_S": {
+   "anchor": [
+    23,
+    50
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    643,
+    225,
+    78,
+    79
+   ],
+   "tag": "pew"
+  },
+  "pew_W": {
+   "anchor": [
+    55,
+    50
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    877,
+    225,
+    78,
+    79
+   ],
+   "tag": "pew"
+  },
+  "potters_wheel_E": {
+   "anchor": [
+    23,
+    37
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    162,
+    442,
+    39,
+    44
+   ],
+   "tag": "potters_wheel"
+  },
+  "potters_wheel_N": {
+   "anchor": [
+    23,
+    37
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    201,
+    442,
+    39,
+    44
+   ],
+   "tag": "potters_wheel"
+  },
+  "potters_wheel_S": {
+   "anchor": [
+    16,
+    37
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    123,
+    442,
+    39,
+    44
+   ],
+   "tag": "potters_wheel"
+  },
+  "potters_wheel_W": {
+   "anchor": [
+    16,
+    37
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    240,
+    442,
+    39,
+    44
+   ],
+   "tag": "potters_wheel"
+  },
+  "privy_seat_E": {
+   "anchor": [
+    32,
+    52
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    0,
+    381,
+    47,
+    61
+   ],
+   "tag": "privy_seat"
+  },
+  "privy_seat_N": {
+   "anchor": [
+    32,
+    37
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    850,
+    381,
+    47,
+    54
+   ],
+   "tag": "privy_seat"
+  },
+  "privy_seat_S": {
+   "anchor": [
+    16,
+    52
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1998,
+    305,
+    47,
+    61
+   ],
+   "tag": "privy_seat"
+  },
+  "privy_seat_W": {
+   "anchor": [
+    16,
+    38
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    803,
+    381,
+    47,
+    55
+   ],
+   "tag": "privy_seat"
+  },
+  "quench_tub": {
+   "anchor": [
+    17,
+    25
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1443,
+    442,
+    34,
+    34
+   ],
+   "tag": "quench_tub"
+  },
+  "ring_E": {
+   "anchor": [
+    33,
+    61
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1138,
+    305,
+    40,
+    65
+   ],
+   "tag": "ring"
+  },
+  "ring_N": {
+   "anchor": [
+    34,
+    47
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1178,
+    305,
+    40,
+    65
+   ],
+   "tag": "ring"
+  },
+  "ring_S": {
+   "anchor": [
+    6,
+    61
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1036,
+    305,
+    40,
+    66
+   ],
+   "tag": "ring"
+  },
+  "ring_W": {
+   "anchor": [
+    7,
+    47
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1218,
+    305,
+    40,
+    65
+   ],
+   "tag": "ring"
+  },
+  "sack": {
+   "anchor": [
+    10,
+    18
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1728,
+    442,
+    20,
+    23
+   ],
+   "tag": "sack"
+  },
+  "saddle_rack_E": {
+   "anchor": [
+    30,
+    54
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1267,
+    381,
+    46,
+    53
+   ],
+   "tag": "saddle_rack"
+  },
+  "saddle_rack_N": {
+   "anchor": [
+    30,
+    52
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1752,
+    305,
+    46,
+    63
+   ],
+   "tag": "saddle_rack"
+  },
+  "saddle_rack_S": {
+   "anchor": [
+    17,
+    54
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1219,
+    381,
+    48,
+    53
+   ],
+   "tag": "saddle_rack"
+  },
+  "saddle_rack_W": {
+   "anchor": [
+    17,
+    52
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1950,
+    305,
+    48,
+    62
+   ],
+   "tag": "saddle_rack"
+  },
+  "scales_E": {
+   "anchor": [
+    23,
+    52
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1843,
+    305,
+    45,
+    63
+   ],
+   "tag": "scales"
+  },
+  "scales_N": {
+   "anchor": [
+    23,
+    52
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1479,
+    305,
+    45,
+    64
+   ],
+   "tag": "scales"
+  },
+  "scales_S": {
+   "anchor": [
+    22,
+    52
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1798,
+    305,
+    45,
+    63
+   ],
+   "tag": "scales"
+  },
+  "scales_W": {
+   "anchor": [
+    22,
+    52
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1524,
+    305,
+    45,
+    64
+   ],
+   "tag": "scales"
+  },
+  "shelf_E": {
+   "anchor": [
+    32,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    349,
+    129,
+    47,
+    88
+   ],
+   "tag": "shelf"
+  },
+  "shelf_N": {
+   "anchor": [
+    32,
+    71
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    396,
+    129,
+    47,
+    88
+   ],
+   "tag": "shelf"
+  },
+  "shelf_S": {
+   "anchor": [
+    15,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    303,
+    129,
+    46,
+    88
+   ],
+   "tag": "shelf"
+  },
+  "shelf_W": {
+   "anchor": [
+    15,
+    71
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    443,
+    129,
+    46,
+    88
+   ],
+   "tag": "shelf"
+  },
+  "sickbed_E": {
+   "anchor": [
+    62,
+    64
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    377,
+    225,
+    93,
+    80
+   ],
+   "tag": "sickbed"
+  },
+  "sickbed_N": {
+   "anchor": [
+    63,
+    38
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    942,
+    305,
+    94,
+    70
+   ],
+   "tag": "sickbed"
+  },
+  "sickbed_S": {
+   "anchor": [
+    31,
+    63
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    283,
+    225,
+    94,
+    80
+   ],
+   "tag": "sickbed"
+  },
+  "sickbed_W": {
+   "anchor": [
+    31,
+    38
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    371,
+    305,
+    93,
+    71
+   ],
+   "tag": "sickbed"
+  },
+  "smelter_E": {
+   "anchor": [
+    34,
+    91
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    682,
+    0,
+    65,
+    108
+   ],
+   "tag": "smelter"
+  },
+  "smelter_N": {
+   "anchor": [
+    34,
+    89
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    953,
+    0,
+    65,
+    107
+   ],
+   "tag": "smelter"
+  },
+  "smelter_S": {
+   "anchor": [
+    32,
+    91
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    616,
+    0,
+    66,
+    108
+   ],
+   "tag": "smelter"
+  },
+  "smelter_W": {
+   "anchor": [
+    32,
+    89
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1018,
+    0,
+    66,
+    107
+   ],
+   "tag": "smelter"
+  },
+  "spinning_wheel_E": {
+   "anchor": [
+    17,
+    39
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    0,
+    442,
+    34,
+    49
+   ],
+   "tag": "spinning_wheel"
+  },
+  "spinning_wheel_N": {
+   "anchor": [
+    18,
+    39
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    34,
+    442,
+    35,
+    49
+   ],
+   "tag": "spinning_wheel"
+  },
+  "spinning_wheel_S": {
+   "anchor": [
+    18,
+    44
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    897,
+    381,
+    35,
+    54
+   ],
+   "tag": "spinning_wheel"
+  },
+  "spinning_wheel_W": {
+   "anchor": [
+    17,
+    44
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    932,
+    381,
+    34,
+    54
+   ],
+   "tag": "spinning_wheel"
+  },
+  "stall_E": {
+   "anchor": [
+    26,
+    65
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1042,
+    225,
+    87,
+    79
+   ],
+   "tag": "stall"
+  },
+  "stall_N": {
+   "anchor": [
+    58,
+    66
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1129,
+    225,
+    87,
+    79
+   ],
+   "tag": "stall"
+  },
+  "stall_S": {
+   "anchor": [
+    29,
+    48
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    955,
+    225,
+    87,
+    79
+   ],
+   "tag": "stall"
+  },
+  "stall_W": {
+   "anchor": [
+    61,
+    50
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1216,
+    225,
+    87,
+    79
+   ],
+   "tag": "stall"
+  },
+  "stone_pile": {
+   "anchor": [
+    22,
+    29
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    852,
+    442,
+    45,
+    42
+   ],
+   "tag": "stone_pile"
+  },
+  "straw_bed_E": {
+   "anchor": [
+    61,
+    38
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1056,
+    381,
+    91,
+    54
+   ],
+   "tag": "straw_bed"
+  },
+  "straw_bed_N": {
+   "anchor": [
+    60,
+    22
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1313,
+    381,
+    90,
+    53
+   ],
+   "tag": "straw_bed"
+  },
+  "straw_bed_S": {
+   "anchor": [
+    30,
+    38
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    966,
+    381,
+    90,
+    54
+   ],
+   "tag": "straw_bed"
+  },
+  "straw_bed_W": {
+   "anchor": [
+    30,
+    22
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1403,
+    381,
+    90,
+    53
+   ],
+   "tag": "straw_bed"
+  },
+  "strongbox_E": {
+   "anchor": [
+    24,
+    27
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1511,
+    442,
+    34,
+    33
+   ],
+   "tag": "strongbox"
+  },
+  "strongbox_N": {
+   "anchor": [
+    24,
+    20
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1545,
+    442,
+    34,
+    33
+   ],
+   "tag": "strongbox"
+  },
+  "strongbox_S": {
+   "anchor": [
+    11,
+    27
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1477,
+    442,
+    34,
+    34
+   ],
+   "tag": "strongbox"
+  },
+  "strongbox_W": {
+   "anchor": [
+    11,
+    20
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1579,
+    442,
+    34,
+    33
+   ],
+   "tag": "strongbox"
+  },
+  "table_E": {
+   "anchor": [
+    28,
+    62
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1909,
+    225,
+    88,
+    76
+   ],
+   "tag": "table"
+  },
+  "table_N": {
+   "anchor": [
+    60,
+    62
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    0,
+    305,
+    88,
+    76
+   ],
+   "tag": "table"
+  },
+  "table_S": {
+   "anchor": [
+    29,
+    46
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1820,
+    225,
+    89,
+    76
+   ],
+   "tag": "table"
+  },
+  "table_W": {
+   "anchor": [
+    60,
+    46
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    88,
+    305,
+    88,
+    76
+   ],
+   "tag": "table"
+  },
+  "tanning_vat_E": {
+   "anchor": [
+    30,
+    37
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1553,
+    381,
+    60,
+    53
+   ],
+   "tag": "tanning_vat"
+  },
+  "tanning_vat_N": {
+   "anchor": [
+    30,
+    37
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1613,
+    381,
+    60,
+    53
+   ],
+   "tag": "tanning_vat"
+  },
+  "tanning_vat_S": {
+   "anchor": [
+    30,
+    37
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1493,
+    381,
+    60,
+    53
+   ],
+   "tag": "tanning_vat"
+  },
+  "tanning_vat_W": {
+   "anchor": [
+    30,
+    37
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1673,
+    381,
+    60,
+    53
+   ],
+   "tag": "tanning_vat"
+  },
+  "target_E": {
+   "anchor": [
+    28,
+    55
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1183,
+    381,
+    36,
+    54
+   ],
+   "tag": "target"
+  },
+  "target_N": {
+   "anchor": [
+    28,
+    46
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    47,
+    381,
+    36,
+    61
+   ],
+   "tag": "target"
+  },
+  "target_S": {
+   "anchor": [
+    8,
+    55
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1147,
+    381,
+    36,
+    54
+   ],
+   "tag": "target"
+  },
+  "target_W": {
+   "anchor": [
+    8,
+    46
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    83,
+    381,
+    36,
+    61
+   ],
+   "tag": "target"
+  },
+  "throne_E": {
+   "anchor": [
+    35,
+    98
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    432,
+    0,
+    69,
+    117
+   ],
+   "tag": "throne"
+  },
+  "throne_N": {
+   "anchor": [
+    35,
+    88
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1084,
+    0,
+    69,
+    107
+   ],
+   "tag": "throne"
+  },
+  "throne_S": {
+   "anchor": [
+    35,
+    98
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    363,
+    0,
+    69,
+    117
+   ],
+   "tag": "throne"
+  },
+  "throne_W": {
+   "anchor": [
+    35,
+    87
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1371,
+    0,
+    69,
+    106
+   ],
+   "tag": "throne"
+  },
+  "timber_stack_E": {
+   "anchor": [
+    25,
+    44
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    345,
+    381,
+    85,
+    58
+   ],
+   "tag": "timber_stack"
+  },
+  "timber_stack_N": {
+   "anchor": [
+    57,
+    45
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    430,
+    381,
+    85,
+    58
+   ],
+   "tag": "timber_stack"
+  },
+  "timber_stack_S": {
+   "anchor": [
+    28,
+    28
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    260,
+    381,
+    85,
+    58
+   ],
+   "tag": "timber_stack"
+  },
+  "timber_stack_W": {
+   "anchor": [
+    60,
+    29
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    679,
+    381,
+    85,
+    57
+   ],
+   "tag": "timber_stack"
+  },
+  "tool_rack_E": {
+   "anchor": [
+    32,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1111,
+    129,
+    41,
+    83
+   ],
+   "tag": "tool_rack"
+  },
+  "tool_rack_N": {
+   "anchor": [
+    32,
+    66
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1152,
+    129,
+    41,
+    83
+   ],
+   "tag": "tool_rack"
+  },
+  "tool_rack_S": {
+   "anchor": [
+    9,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1071,
+    129,
+    40,
+    83
+   ],
+   "tag": "tool_rack"
+  },
+  "tool_rack_W": {
+   "anchor": [
+    9,
+    66
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1193,
+    129,
+    40,
+    83
+   ],
+   "tag": "tool_rack"
+  },
+  "training_dummy": {
+   "anchor": [
+    16,
+    66
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    176,
+    305,
+    32,
+    75
+   ],
+   "tag": "training_dummy"
+  },
+  "trough_E": {
+   "anchor": [
+    24,
+    31
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    327,
+    442,
+    48,
+    44
+   ],
+   "tag": "trough"
+  },
+  "trough_N": {
+   "anchor": [
+    24,
+    31
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    375,
+    442,
+    48,
+    44
+   ],
+   "tag": "trough"
+  },
+  "trough_S": {
+   "anchor": [
+    24,
+    31
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    279,
+    442,
+    48,
+    44
+   ],
+   "tag": "trough"
+  },
+  "trough_W": {
+   "anchor": [
+    24,
+    31
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    423,
+    442,
+    48,
+    44
+   ],
+   "tag": "trough"
+  },
+  "wardrobe_E": {
+   "anchor": [
+    32,
+    98
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    799,
+    0,
+    51,
+    108
+   ],
+   "tag": "wardrobe"
+  },
+  "wardrobe_N": {
+   "anchor": [
+    32,
+    91
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    850,
+    0,
+    51,
+    108
+   ],
+   "tag": "wardrobe"
+  },
+  "wardrobe_S": {
+   "anchor": [
+    19,
+    98
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    747,
+    0,
+    52,
+    108
+   ],
+   "tag": "wardrobe"
+  },
+  "wardrobe_W": {
+   "anchor": [
+    19,
+    91
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    901,
+    0,
+    52,
+    108
+   ],
+   "tag": "wardrobe"
+  },
+  "weapon_rack_E": {
+   "anchor": [
+    32,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1273,
+    129,
+    41,
+    83
+   ],
+   "tag": "weapon_rack"
+  },
+  "weapon_rack_N": {
+   "anchor": [
+    32,
+    66
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1314,
+    129,
+    41,
+    83
+   ],
+   "tag": "weapon_rack"
+  },
+  "weapon_rack_S": {
+   "anchor": [
+    9,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1233,
+    129,
+    40,
+    83
+   ],
+   "tag": "weapon_rack"
+  },
+  "weapon_rack_W": {
+   "anchor": [
+    9,
+    66
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1355,
+    129,
+    40,
+    83
+   ],
+   "tag": "weapon_rack"
+  },
+  "workbench_E": {
+   "anchor": [
+    28,
+    65
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1499,
+    225,
+    87,
+    78
+   ],
+   "tag": "workbench"
+  },
+  "workbench_N": {
+   "anchor": [
+    61,
+    69
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1395,
+    129,
+    88,
+    83
+   ],
+   "tag": "workbench"
+  },
+  "workbench_S": {
+   "anchor": [
+    27,
+    48
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1733,
+    225,
+    87,
+    77
+   ],
+   "tag": "workbench"
+  },
+  "workbench_W": {
+   "anchor": [
+    59,
+    48
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "furniture.png",
+   "rect": [
+    1586,
+    225,
+    87,
+    78
+   ],
+   "tag": "workbench"
+  }
+ },
+ "scale": "1x (display px)",
+ "sheet": "furniture"
+}

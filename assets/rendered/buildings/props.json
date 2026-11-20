@@ -1,0 +1,1351 @@
+{
+ "pages": [
+  "props.png"
+ ],
+ "pieces": {
+  "ale_stake_L": {
+   "anchor": [
+    35,
+    95
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1805,
+    170,
+    38,
+    33
+   ]
+  },
+  "ale_stake_R": {
+   "anchor": [
+    4,
+    96
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1766,
+    170,
+    39,
+    34
+   ]
+  },
+  "awning_L": {
+   "anchor": [
+    40,
+    94
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    321,
+    0,
+    57,
+    115
+   ]
+  },
+  "awning_R": {
+   "anchor": [
+    17,
+    94
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    378,
+    0,
+    57,
+    115
+   ]
+  },
+  "brazier": {
+   "anchor": [
+    14,
+    44
+   ],
+   "fire": "fire_small",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    323,
+    170,
+    28,
+    50
+   ]
+  },
+  "crates": {
+   "anchor": [
+    16,
+    31
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    444,
+    170,
+    28,
+    44
+   ]
+  },
+  "fence_gate_L": {
+   "anchor": [
+    20,
+    54
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    187,
+    170,
+    40,
+    53
+   ]
+  },
+  "fence_gate_R": {
+   "anchor": [
+    20,
+    44
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    46,
+    170,
+    39,
+    55
+   ]
+  },
+  "fence_plank_L": {
+   "anchor": [
+    20,
+    44
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    472,
+    170,
+    40,
+    43
+   ]
+  },
+  "fence_plank_R": {
+   "anchor": [
+    20,
+    44
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    405,
+    170,
+    39,
+    44
+   ]
+  },
+  "fence_plank_post": {
+   "anchor": [
+    7,
+    45
+   ],
+   "kind": "vertex",
+   "page": "props.png",
+   "rect": [
+    365,
+    170,
+    14,
+    49
+   ]
+  },
+  "fence_stone_L": {
+   "anchor": [
+    23,
+    43
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1998,
+    0,
+    46,
+    55
+   ]
+  },
+  "fence_stone_R": {
+   "anchor": [
+    23,
+    43
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    0,
+    170,
+    46,
+    55
+   ]
+  },
+  "fence_stone_post": {
+   "anchor": [
+    13,
+    41
+   ],
+   "kind": "vertex",
+   "page": "props.png",
+   "rect": [
+    379,
+    170,
+    26,
+    49
+   ]
+  },
+  "fence_wattle_L": {
+   "anchor": [
+    20,
+    47
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1684,
+    0,
+    40,
+    57
+   ]
+  },
+  "fence_wattle_R": {
+   "anchor": [
+    20,
+    47
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1762,
+    0,
+    40,
+    57
+   ]
+  },
+  "fence_wattle_post": {
+   "anchor": [
+    7,
+    45
+   ],
+   "kind": "vertex",
+   "page": "props.png",
+   "rect": [
+    351,
+    170,
+    14,
+    49
+   ]
+  },
+  "fountain": {
+   "anchor": [
+    63,
+    64
+   ],
+   "anim": "fountain_water",
+   "cells": [
+    2,
+    2
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1194,
+    0,
+    126,
+    97
+   ]
+  },
+  "fountain_water_0": {
+   "anchor": [
+    37,
+    59
+   ],
+   "frame": 0,
+   "frames": 4,
+   "kind": "fx",
+   "page": "props.png",
+   "rect": [
+    1466,
+    0,
+    74,
+    62
+   ]
+  },
+  "fountain_water_1": {
+   "anchor": [
+    31,
+    59
+   ],
+   "frame": 1,
+   "frames": 4,
+   "kind": "fx",
+   "page": "props.png",
+   "rect": [
+    1802,
+    0,
+    62,
+    57
+   ]
+  },
+  "fountain_water_2": {
+   "anchor": [
+    34,
+    59
+   ],
+   "frame": 2,
+   "frames": 4,
+   "kind": "fx",
+   "page": "props.png",
+   "rect": [
+    1864,
+    0,
+    68,
+    56
+   ]
+  },
+  "fountain_water_3": {
+   "anchor": [
+    36,
+    59
+   ],
+   "frame": 3,
+   "frames": 4,
+   "kind": "fx",
+   "page": "props.png",
+   "rect": [
+    85,
+    170,
+    72,
+    55
+   ]
+  },
+  "gallows_L": {
+   "anchor": [
+    63,
+    137
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    0,
+    0,
+    126,
+    170
+   ]
+  },
+  "gallows_R": {
+   "anchor": [
+    63,
+    134
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    126,
+    0,
+    126,
+    167
+   ]
+  },
+  "haystack": {
+   "anchor": [
+    27,
+    55
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1412,
+    0,
+    54,
+    71
+   ]
+  },
+  "hide_rack_L": {
+   "anchor": [
+    15,
+    45
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    157,
+    170,
+    30,
+    54
+   ]
+  },
+  "hide_rack_R": {
+   "anchor": [
+    15,
+    45
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    227,
+    170,
+    30,
+    53
+   ]
+  },
+  "hitching_post_L": {
+   "anchor": [
+    19,
+    47
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1593,
+    0,
+    38,
+    57
+   ]
+  },
+  "hitching_post_R": {
+   "anchor": [
+    19,
+    47
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1724,
+    0,
+    38,
+    57
+   ]
+  },
+  "laundry_L": {
+   "anchor": [
+    33,
+    84
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1932,
+    0,
+    66,
+    55
+   ],
+   "z_note": "line ends 1.7/1.6 units up"
+  },
+  "laundry_R": {
+   "anchor": [
+    33,
+    81
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    257,
+    170,
+    66,
+    51
+   ],
+   "z_note": "line ends 1.7/1.6 units up"
+  },
+  "market_cross": {
+   "anchor": [
+    35,
+    103
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    252,
+    0,
+    69,
+    122
+   ]
+  },
+  "notice_board_L": {
+   "anchor": [
+    23,
+    75
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1320,
+    0,
+    46,
+    85
+   ]
+  },
+  "notice_board_R": {
+   "anchor": [
+    23,
+    75
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1366,
+    0,
+    46,
+    85
+   ]
+  },
+  "pole": {
+   "anchor": [
+    5,
+    105
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1184,
+    0,
+    10,
+    109
+   ]
+  },
+  "puddle": {
+   "anchor": [
+    33,
+    18
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1700,
+    170,
+    66,
+    36
+   ]
+  },
+  "puddle_small": {
+   "anchor": [
+    22,
+    12
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1936,
+    170,
+    44,
+    24
+   ]
+  },
+  "sacks": {
+   "anchor": [
+    13,
+    17
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1909,
+    170,
+    27,
+    24
+   ]
+  },
+  "sign_alchemist_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    941,
+    170,
+    33,
+    42
+   ],
+   "trade": "alchemist"
+  },
+  "sign_alchemist_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1535,
+    170,
+    33,
+    42
+   ],
+   "trade": "alchemist"
+  },
+  "sign_baker_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    875,
+    170,
+    33,
+    42
+   ],
+   "trade": "baker"
+  },
+  "sign_baker_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1469,
+    170,
+    33,
+    42
+   ],
+   "trade": "baker"
+  },
+  "sign_bank_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1073,
+    170,
+    33,
+    42
+   ],
+   "trade": "bank"
+  },
+  "sign_bank_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1667,
+    170,
+    33,
+    42
+   ],
+   "trade": "bank"
+  },
+  "sign_blacksmith_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    512,
+    170,
+    33,
+    42
+   ],
+   "trade": "blacksmith"
+  },
+  "sign_blacksmith_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1106,
+    170,
+    33,
+    42
+   ],
+   "trade": "blacksmith"
+  },
+  "sign_bowyer_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    578,
+    170,
+    33,
+    42
+   ],
+   "trade": "bowyer"
+  },
+  "sign_bowyer_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1172,
+    170,
+    33,
+    42
+   ],
+   "trade": "bowyer"
+  },
+  "sign_bracket_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1843,
+    170,
+    33,
+    24
+   ]
+  },
+  "sign_bracket_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1876,
+    170,
+    33,
+    24
+   ]
+  },
+  "sign_butcher_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    842,
+    170,
+    33,
+    42
+   ],
+   "trade": "butcher"
+  },
+  "sign_butcher_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1436,
+    170,
+    33,
+    42
+   ],
+   "trade": "butcher"
+  },
+  "sign_carpenter_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    545,
+    170,
+    33,
+    42
+   ],
+   "trade": "carpenter"
+  },
+  "sign_carpenter_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1139,
+    170,
+    33,
+    42
+   ],
+   "trade": "carpenter"
+  },
+  "sign_cooper_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    710,
+    170,
+    33,
+    42
+   ],
+   "trade": "cooper"
+  },
+  "sign_cooper_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1304,
+    170,
+    33,
+    42
+   ],
+   "trade": "cooper"
+  },
+  "sign_dyer_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    809,
+    170,
+    33,
+    42
+   ],
+   "trade": "dyer"
+  },
+  "sign_dyer_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1403,
+    170,
+    33,
+    42
+   ],
+   "trade": "dyer"
+  },
+  "sign_fishmonger_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1007,
+    170,
+    33,
+    42
+   ],
+   "trade": "fishmonger"
+  },
+  "sign_fishmonger_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1601,
+    170,
+    33,
+    42
+   ],
+   "trade": "fishmonger"
+  },
+  "sign_jeweler_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    908,
+    170,
+    33,
+    42
+   ],
+   "trade": "jeweler"
+  },
+  "sign_jeweler_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1502,
+    170,
+    33,
+    42
+   ],
+   "trade": "jeweler"
+  },
+  "sign_mason_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    743,
+    170,
+    33,
+    42
+   ],
+   "trade": "mason"
+  },
+  "sign_mason_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1337,
+    170,
+    33,
+    42
+   ],
+   "trade": "mason"
+  },
+  "sign_potter_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    677,
+    170,
+    33,
+    42
+   ],
+   "trade": "potter"
+  },
+  "sign_potter_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1271,
+    170,
+    33,
+    42
+   ],
+   "trade": "potter"
+  },
+  "sign_scribe_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    974,
+    170,
+    33,
+    42
+   ],
+   "trade": "scribe"
+  },
+  "sign_scribe_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1568,
+    170,
+    33,
+    42
+   ],
+   "trade": "scribe"
+  },
+  "sign_tailor_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    611,
+    170,
+    33,
+    42
+   ],
+   "trade": "tailor"
+  },
+  "sign_tailor_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1205,
+    170,
+    33,
+    42
+   ],
+   "trade": "tailor"
+  },
+  "sign_tanner_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    776,
+    170,
+    33,
+    42
+   ],
+   "trade": "tanner"
+  },
+  "sign_tanner_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1370,
+    170,
+    33,
+    42
+   ],
+   "trade": "tanner"
+  },
+  "sign_tavern_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1040,
+    170,
+    33,
+    42
+   ],
+   "trade": "tavern"
+  },
+  "sign_tavern_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1634,
+    170,
+    33,
+    42
+   ],
+   "trade": "tavern"
+  },
+  "sign_weaver_L": {
+   "anchor": [
+    29,
+    89
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    644,
+    170,
+    33,
+    42
+   ],
+   "trade": "weaver"
+  },
+  "sign_weaver_R": {
+   "anchor": [
+    4,
+    89
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1238,
+    170,
+    33,
+    42
+   ],
+   "trade": "weaver"
+  },
+  "stall_blue_L": {
+   "anchor": [
+    58,
+    85
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    885,
+    0,
+    113,
+    111
+   ]
+  },
+  "stall_blue_R": {
+   "anchor": [
+    54,
+    85
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    998,
+    0,
+    112,
+    111
+   ]
+  },
+  "stall_ochre_L": {
+   "anchor": [
+    58,
+    85
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    660,
+    0,
+    113,
+    111
+   ]
+  },
+  "stall_ochre_R": {
+   "anchor": [
+    54,
+    85
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    773,
+    0,
+    112,
+    111
+   ]
+  },
+  "stall_red_L": {
+   "anchor": [
+    58,
+    85
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    435,
+    0,
+    113,
+    111
+   ]
+  },
+  "stall_red_R": {
+   "anchor": [
+    54,
+    85
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    548,
+    0,
+    112,
+    111
+   ]
+  },
+  "stocks_L": {
+   "anchor": [
+    27,
+    43
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1631,
+    0,
+    53,
+    57
+   ]
+  },
+  "stocks_R": {
+   "anchor": [
+    27,
+    44
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1540,
+    0,
+    53,
+    59
+   ]
+  },
+  "well": {
+   "anchor": [
+    37,
+    97
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1110,
+    0,
+    74,
+    110
+   ]
+  }
+ },
+ "scale": "1x (display px)",
+ "sheet": "props"
+}

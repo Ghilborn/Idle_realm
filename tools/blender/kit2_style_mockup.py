@@ -927,10 +927,479 @@ def montage():
 
 
 # =====================================================================================================
+# =====================================================================================================
+# Gate G3: one still per district built with kit2_pieces (voxel 0.045, palette triples, 1.5x scale)
+# =====================================================================================================
+import kit2_pieces as K  # noqa: E402
+
+GLASS = ("#6a7d90", "#4f6074", "#3c4a5e")
+IRON = ("#4a4545", "#2e2b2b", "#242224")
+CLOTH = ("#b8433c", "#962f2f", "#7a2a30")
+
+
+def _std(S):
+    M = S.m
+    return dict(glass=S.rgb("glass", GLASS), dark=S.rgb("dglass", ("#2c3340", "#222833", "#1b2029")),
+                iron=S.rgb("iron", IRON), cloth=S.rgb("cloth", CLOTH),
+                moss=M("shared", "foliage_3"), leaf=[M("shared", "foliage_1"), M("shared", "foliage_2"), M("shared", "foliage_3")],
+                cob=[M("shared", "cobble_1"), M("shared", "cobble_2")],
+                fl=[M("shared", "flower_red"), M("shared", "flower_gold"), M("shared", "flower_rose"), M("shared", "flower_lavender")])
+
+
+def cobbles(S, x0, x1, y0, y1, mats, z=0.06, seed=1):
+    s = S.sub(x0, x1, y0, y1, 0, z)
+    cx = np.floor(s.X / 0.2)
+    cy = np.floor((s.Y + (cx % 2) * 0.1) / 0.2)
+    hv = hsh(cx * 1.9, cy * 0.77 + seed)
+    mm = np.where(hv > 0.5, mats[0], mats[1])
+    gap = (((s.X / 0.2) % 1) < 0.14) | ((((s.Y + (cx % 2) * 0.1) / 0.2) % 1) < 0.14)
+    S.put(s, np.ones(s.shape, bool), mm, 0.1, jit=(hv - 0.5) * 0.2 - gap * 0.1)
+
+
+def barrel(S, cx, cy, mat, iron, r=0.22, h=0.55, z0=0.02):
+    v = S.v
+    zz = lambda Z: r + 0.035 * np.sin(np.pi * np.clip((Z - z0) / h, 0, 1))
+    s = K.cyl(S, cx, cy, r + 0.04, z0, z0 + h, mat, rfn=zz)
+    hoop = (np.abs(s.Z - (z0 + h * 0.2)) < v * 0.8) | (np.abs(s.Z - (z0 + h * 0.8)) < v * 0.8)
+    m = hoop & (np.hypot(s.X - cx, s.Y - cy) <= zz(s.Z)) & (np.hypot(s.X - cx, s.Y - cy) > zz(s.Z) - v * 1.3)
+    S.put(s, m, iron, 0.05)
+
+
+def d_common():
+    S = K.Scene(-2.3, 2.4, -3.4, 1.7, 5.7)
+    c = "common"
+    M = S.m
+    D = _std(S)
+    wall, tim, trim = M(c, "wall"), M(c, "timber"), M(c, "trim_door")
+    pa, pb = M(c, "plinth_light"), M(c, "plinth_dark")
+    K.roofs(S, [K.gable(-1.95, 1.95, -1.35, 1.35, 2.4, 1.4, "x", T=0.2, style="tile", pal=c, seed=4, sag=0.04),
+                K.gable(-0.05, 1.95, -2.35, 0.2, 2.4, 1.4, "y", T=0.2, style="tile", pal=c, seed=8)])
+    K.fill_under(S, -1.6, 1.6, -1.0, 1.0, 0.0, 5.0, wall, T=0.2, crack=M(c, "wall", -0.1))
+    K.fill_under(S, 0.3, 1.6, -2.0, -1.0, 0.0, 5.0, wall, T=0.2, crack=M(c, "wall", -0.1))
+    K.plinth(S, -1.7, 1.7, -1.1, 1.1, 0.3, pa, pb, D["moss"])
+    K.plinth(S, 0.2, 1.7, -2.1, -0.9, 0.3, pa, pb, D["moss"], seed=6)
+    zt = 2.45
+    K.frame(S, "-y", -1.0, -1.6, 0.3, 0.3, zt, [-1.6, -0.65, 0.3], [0.45, 1.35, 2.35], tim, peg=trim,
+            braces=[(-1.6, 0.5, -0.72, 1.3), (0.3, 0.5, -0.58, 1.3)])
+    K.frame(S, "-y", -2.0, 0.3, 1.6, 0.3, zt, [0.3, 0.95, 1.6], [0.45, 1.35, 2.35], tim, peg=trim)
+    K.frame(S, "-y", -2.0, 0.3, 1.6, 2.4, 3.6, [0.95], [2.4], tim, ztop=3.5)
+    K.frame(S, "+x", 1.6, -2.0, 1.0, 0.3, zt, [-2.0, -1.0, 0.0, 1.0], [0.45, 1.35, 2.35], tim, peg=trim,
+            braces=[(-1.0, 0.5, -0.1, 1.3), (1.0, 0.5, 0.1, 1.3)])
+    K.frame(S, "+x", 1.6, -1.0, 1.0, 2.4, 4.0, [0.0], [2.4], tim, ztop=4.0)
+    for u in (-1.125, -0.175):
+        K.window(S, "-y", -1.0, u, 1.35, 0.5, 0.75, tim, D["glass"], sill_mat=pa)
+    K.flower_box(S, "-y", -1.0, -1.125, 0.78, 0.7, trim, D["leaf"], D["fl"], seed=2)
+    K.door(S, "-y", -2.0, 0.95, 0.7, 1.7, trim, tim, D["iron"], z0=0.3, step_mat=pa)
+    K.window(S, "-y", -2.0, 0.95, 3.0, 0.4, 0.55, tim, D["glass"], sill_mat=pa)
+    for y in (-1.5, 0.3):
+        K.window(S, "+x", 1.6, y, 1.35, 0.5, 0.75, tim, D["glass"], sill_mat=pa)
+    K.window(S, "+x", 1.6, 0.0, 3.1, 0.4, 0.55, tim, D["glass"])
+    K.paint_roofs(S)
+    K.chimney(S, -1.0, 0.35, 0.55, 0.5, 3.2, 5.0, pa, pb, tim)
+    K.ivy(S, "+x", 1.6, -0.9, 0.7, 2.3, D["leaf"], seed=3, strands=5, z0=0.3)
+    K.ivy(S, "-y", -1.0, -1.6, -1.2, 2.2, D["leaf"], seed=5, strands=2, spread=0.1, z0=0.3)
+    cobbles(S, -0.9, 2.3, -3.2, -2.0, D["cob"])
+    barrel(S, 0.3, -2.4, trim, D["iron"])
+    barrel(S, 1.75, -2.45, trim, D["iron"], r=0.19, h=0.45)
+    K.blob(S, -1.5, -1.3, 0.3, 0.3, 0.28, 0.3, D["leaf"], seed=2, flowers=D["fl"], fprob=0.25)
+    return S
+
+
+def d_slum():
+    S = K.Scene(-1.9, 2.7, -2.7, 1.7, 3.9)
+    P = "slums"
+    M = S.m
+    D = _std(S)
+    wall, tim, trim, acc, patch = M(P, "wall"), M(P, "timber"), M(P, "trim_door"), M(P, "accent"), M(P, "patch")
+    pa, pb = M(P, "plinth_light"), M(P, "plinth_dark")
+    mud = S.rgb("mud", ("#6b5a44", "#54463a", "#443a30"))
+    K.roofs(S, [K.gable(-1.6, 1.3, -1.3, 1.3, 1.5, 1.25, "x", T=0.3, style="thatch", pal=P, seed=7, sag=0.1,
+                        thatch_pal="slums", patches=True),
+                K.shed(0.9, 2.3, -0.9, 0.7, 1.1, 1.9, high="-x", T=0.24, style="thatch", pal=P, seed=9,
+                       thatch_pal="slums", patches=True)])
+    K.fill_under(S, -1.2, 0.9, -0.9, 0.9, 0.0, 4.0, wall, T=0.3, crack=tim)
+    K.fill_under(S, 0.9, 2.1, -0.7, 0.5, 0.0, 4.0, wall, T=0.24, crack=tim, seed=5)
+    K.plinth(S, -1.3, 1.0, -1.0, 1.0, 0.22, pa, pb, D["moss"], seed=4)
+    K.plinth(S, 0.8, 2.2, -0.8, 0.6, 0.2, pa, pb, D["moss"], seed=5)
+    planks = [x * 0.17 - 1.2 for x in range(0, 13)]
+    K.frame(S, "-y", -0.9, -1.2, 0.9, 0.22, 1.55, planks, [], tim, th=1, depth=1, ztop=1.55)
+    K.frame(S, "-y", -0.9, -1.2, 0.9, 0.22, 1.6, [-1.2, 0.0, 0.9], [0.35, 1.5], tim, th=3, depth=2, ztop=1.62)
+    K.frame(S, "+x", 2.1, -0.7, 0.5, 0.2, 1.4, [-0.7, 0.5], [0.3, 1.2], tim, th=3, depth=2, ztop=1.4)
+    K.door(S, "-y", -0.9, -0.55, 0.55, 1.35, trim, tim, D["iron"], z0=0.22)
+    K.window(S, "-y", -0.9, 0.4, 1.0, 0.36, 0.36, tim, D["glass"], panes=(2, 2), shutter_mat=trim)
+    K.window(S, "+x", 2.1, -0.1, 0.8, 0.3, 0.3, tim, D["glass"], panes=(2, 2))
+    K.paint_roofs(S)
+    K.chimney(S, -0.55, 0.45, 0.42, 0.42, 2.7, 3.6, pa, pb, tim)
+    # rag awning over the window, laundry line, logs, mud
+    K.box(S, 0.05, 0.75, -1.2, -0.9, 1.3, 1.37, D["cloth"])
+    for i in range(7):
+        K.box(S, 0.08 + i * 0.1, 0.14 + i * 0.1, -1.2, -1.17, 1.15 + 0.05 * (i % 2), 1.3, D["cloth"] if i % 2 else acc)
+    for x in (-1.7, 0.2):
+        K.box(S, x, x + 0.07, -1.95, -1.88, 0.0, 1.5, tim)
+    for i, cm in enumerate((acc, D["cloth"], wall, patch)):
+        K.box(S, -1.55 + i * 0.42, -1.25 + i * 0.42, -1.95, -1.93, 0.95 - 0.1 * (i % 2), 1.45, cm)
+    K.box(S, -1.7, 0.27, -1.95, -1.9, 1.46, 1.5, D["iron"])
+    for k in range(3):
+        for j in range(3 - k):
+            K.cyl(S, 1.0 + j * 0.2 + k * 0.1, -1.1, 0.09, 0.02 + k * 0.17, 0.2 + k * 0.17, trim)
+    barrel(S, 1.75, -1.25, trim, D["iron"], r=0.2, h=0.5)
+    s = S.sub(-1.8, 2.5, -2.5, -1.0, 0, 0.04)
+    hv = hsh(np.floor(s.X / 0.25) * 1.7, np.floor(s.Y / 0.25) * 0.9)
+    S.put(s, hv > -1, np.where(hv > 0.6, mud, S.m(P, "plinth_dark")), 0.1)
+    K.blob(S, -0.5, -2.1, 0.02, 0.45, 0.28, 0.04, [M("shared", "water")], seed=3, rough=0.1)
+    K.ivy(S, "+x", 2.1, -0.5, 0.3, 1.3, D["leaf"], seed=8, strands=2, spread=0.08, z0=0.2)
+    return S
+
+
+def d_wealthy():
+    S = K.Scene(-2.6, 2.7, -3.5, 1.8, 6.0)
+    P = "wealthy"
+    M = S.m
+    D = _std(S)
+    wall, tim, trim = M(P, "wall"), M(P, "timber"), M(P, "trim_door")
+    pa, pb, path = M(P, "plinth_light"), M(P, "plinth_dark"), M(P, "garden_path")
+    specs = [K.gable(-2.2, 2.2, -1.55, 1.55, 2.9, 1.4, "x", T=0.2, style="slate", pal=P, seed=2)]
+    for xc, sd in ((-0.9, 3), (0.9, 4)):
+        specs.append(K.gable(xc - 0.5, xc + 0.5, -1.5, -0.5, 3.95, 1.3, "y", T=0.18, style="slate", pal=P, seed=sd))
+    K.roofs(S, specs)
+    K.fill_under(S, -1.8, 1.8, -1.15, 1.15, 0.0, 5.2, wall, T=0.2)
+    K.stone_block(S, -1.8, 1.8, -1.15, 1.15, 0.0, 1.45, pa, pb, rowh=0.15, blockw=0.3, seed=3)
+    K.plinth(S, -1.9, 1.9, -1.25, 1.25, 0.25, pa, pb, D["moss"], seed=2)
+    K.frame(S, "-y", -1.15, -1.8, 1.8, 1.45, 2.95, [-1.8, -0.6, 0.6, 1.8], [1.5, 2.85], tim, peg=trim,
+            braces=[(-1.8, 1.55, -0.65, 2.4), (1.8, 1.55, 0.65, 2.4)])
+    K.frame(S, "+x", 1.8, -1.15, 1.15, 1.45, 2.95, [-1.15, 0.0, 1.15], [1.5, 2.85], tim, peg=trim)
+    K.frame(S, "+x", 1.8, -1.0, 1.0, 2.9, 4.3, [0.0], [2.9], tim, ztop=4.3)
+    for u in (-1.25, 1.25):
+        K.window(S, "-y", -1.15, u, 0.95, 0.5, 0.85, tim, D["glass"], sill_mat=pa, arch=True)
+        K.window(S, "-y", -1.15, u, 2.25, 0.5, 0.7, tim, D["glass"], sill_mat=pa, shutter_mat=D["moss"])
+        K.flower_box(S, "-y", -1.15, u, 1.78, 0.68, trim, D["leaf"], D["fl"], seed=int(u * 10) % 7 + 1)
+    K.window(S, "-y", -1.15, 0.0, 2.25, 0.5, 0.7, tim, D["glass"], sill_mat=pa, shutter_mat=D["moss"])
+    K.door(S, "-y", -1.15, 0.0, 0.8, 1.55, trim, pb, D["iron"], z0=0.25, arch=True, step_mat=pa)
+    K.window(S, "+x", 1.8, 0.0, 0.95, 0.5, 0.85, tim, D["glass"], sill_mat=pa, arch=True)
+    K.window(S, "+x", 1.8, 0.0, 2.25, 0.5, 0.7, tim, D["glass"], sill_mat=pa)
+    K.window(S, "+x", 1.8, 0.0, 3.6, 0.36, 0.5, tim, D["glass"], arch=True)
+    for xc in (-0.9, 0.9):
+        K.plaster(S, xc - 0.4, xc + 0.4, -1.4, -0.6, 3.0, 4.8, wall, under=S.roofh, T=0.18)
+        K.window(S, "-y", -1.4, xc, 3.45, 0.4, 0.55, tim, D["glass"], sill_mat=pa)
+        K.frame(S, "-y", -1.4, xc - 0.4, xc + 0.4, 3.0, 4.0, [xc - 0.4, xc + 0.4], [3.05], tim, th=2, ztop=3.95)
+    K.paint_roofs(S)
+    K.chimney(S, 1.45, 0.5, 0.6, 0.5, 4.0, 5.6, pa, pb, tim)
+    K.chimney(S, -1.45, 0.5, 0.5, 0.45, 4.0, 5.5, pa, pb, tim)
+    K.ivy(S, "+x", 1.8, -1.05, -0.35, 2.7, D["leaf"], seed=2, strands=4, z0=0.25)
+    # garden: pale path, beds, shrubs, lantern
+    s = S.sub(-0.45, 0.45, -3.3, -1.3, 0, 0.06)
+    fl = hsh(np.floor(s.X / 0.3), np.floor(s.Y / 0.3))
+    gap = (((s.X + 0.45) / 0.3) % 1 < 0.1) | (((s.Y + 3.3) / 0.3) % 1 < 0.1)
+    S.put(s, np.ones(s.shape, bool), path, 0.08, jit=(fl - 0.5) * 0.12 - gap * 0.09)
+    for sx in (-1, 1):
+        for i, x in enumerate(np.arange(0.7, 2.2, 0.38)):
+            K.blob(S, sx * x, -1.62, 0.28, 0.24, 0.22, 0.26, D["leaf"], seed=i + 3 * (sx > 0), flowers=D["fl"], fprob=0.35)
+        K.blob(S, sx * 1.55, -2.45, 0.3, 0.55, 0.4, 0.38, D["leaf"], seed=9 + (sx > 0), flowers=D["fl"], fprob=0.18)
+        K.blob(S, sx * 2.1, -1.4, 0.42, 0.34, 0.34, 0.42, D["leaf"], seed=21 + (sx > 0))
+        K.box(S, sx * 1.1 - 0.5, sx * 1.1 + 0.5, -3.15, -3.0, 0.0, 0.18, M("shared", "foliage_2"))
+    lamp = S.rgb("lamp", ("#ffe08a", "#f8b95a", "#e8923f"))
+    K.box(S, 0.62, 0.7, -3.0, -2.92, 0.0, 0.95, D["iron"])
+    K.box(S, 0.57, 0.75, -3.05, -2.87, 0.95, 1.13, lamp, glow=True)
+    K.box(S, 0.55, 0.77, -3.07, -2.85, 1.13, 1.19, D["iron"])
+    return S
+
+
+def d_civic():
+    S = K.Scene(-2.7, 2.8, -3.0, 2.0, 8.2)
+    P = "civic"
+    M = S.m
+    D = _std(S)
+    wall, quoin, tim, trim = M(P, "wall"), M(P, "quoin"), M(P, "timber"), M(P, "trim_door")
+    pa, pb = M(P, "plinth_light"), M(P, "plinth_dark")
+    acc = M(P, "accent")
+    K.roofs(S, [K.gable(-2.45, 2.45, -1.7, 1.7, 3.0, 1.4, "x", T=0.22, style="slate", pal=P, seed=5),
+                K.cone(-1.2, 0.0, 0.8, 6.1, 1.6, T=0.16, style="slate", pal=P, seed=6)])
+    K.stone_block(S, -2.0, 2.0, -1.3, 1.3, 0.0, 5.4, wall, M(P, "wall", -0.06), rowh=0.2, blockw=0.4, seed=7, under=True, T=0.22)
+    v = S.v
+    for cx in (-2.0, 2.0):
+        s = S.sub(cx - 0.32, cx + 0.32, -1.3, -1.3 + 3 * v, 0.3, 2.9)
+        row = np.floor(s.Z / 0.2)
+        m = ((row % 2 == 0) | (np.abs(s.X - cx) < 0.16)) & (np.abs(s.X - cx) <= np.where(row % 2 == 0, 0.32, 0.16))
+        S.put(s, m & S.occ[s.sl], quoin, 0.05)
+    s = S.sub(2.0 - 3 * v, 2.0, -1.62, -0.98, 0.3, 2.9)
+    row = np.floor(s.Z / 0.2)
+    S.put(s, (((row % 2) == 0) | (np.abs(s.Y + 1.3) < 0.16)) & S.occ[s.sl], quoin, 0.05)
+    K.plinth(S, -2.1, 2.1, -1.4, 1.4, 0.4, pa, pb, D["moss"], seed=2)
+    for bx in (-1.0, 1.0):
+        K.stone_block(S, bx - 0.2, bx + 0.2, -1.62, -1.28, 0.0, 1.6, pa, pb, rowh=0.2, blockw=0.4, seed=4)
+        K.stone_block(S, bx - 0.2, bx + 0.2, -1.45, -1.28, 1.6, 2.5, pa, pb, rowh=0.2, blockw=0.4, seed=5)
+        K.box(S, bx - 0.22, bx + 0.22, -1.64, -1.26, 1.58, 1.66, pb)
+    K.frame(S, "-y", -1.3, -2.0, 2.0, 2.65, 2.9, [], [2.8], pb, th=3, depth=3)
+    K.door(S, "-y", -1.3, 0.0, 0.9, 1.9, trim, pa, D["iron"], z0=0.4, arch=True, step_mat=pa)
+    for u in (-1.6, 1.6):
+        K.window(S, "-y", -1.3, u, 1.6, 0.5, 1.2, pa, D["glass"], sill_mat=pa, arch=True)
+    for y in (-0.7, 0.7):
+        K.window(S, "+x", 2.0, y, 1.6, 0.5, 1.2, pa, D["glass"], sill_mat=pa, arch=True)
+    K.window(S, "+x", 2.0, 0.0, 3.5, 0.4, 0.6, pa, D["glass"], arch=True)
+    K.stone_block(S, -1.6, -0.8, -0.4, 0.4, 4.0, 6.1, wall, M(P, "wall", -0.06), rowh=0.18, blockw=0.4, seed=9)
+    K.box(S, -1.66, -0.74, -0.46, 0.46, 5.95, 6.12, pa)
+    K.window(S, "-y", -0.4, -1.2, 5.15, 0.42, 0.85, pa, D["dark"], arch=True, glow=False)
+    K.window(S, "+x", -0.8, 0.0, 5.15, 0.42, 0.85, pa, D["dark"], arch=True, glow=False)
+    K.cyl(S, -1.2, 0.0, 0.1, 4.8, 5.25, D["iron"], rfn=lambda Z: 0.06 + 0.1 * np.clip((5.25 - Z) / 0.45, 0, 1))
+    K.paint_roofs(S)
+    K.box(S, -1.23, -1.17, -0.03, 0.03, 7.65, 8.15, D["iron"])
+    K.box(S, -1.17, -0.75, -0.015, 0.015, 7.95, 8.15, acc)
+    for bx in (-1.0, 1.0):
+        s = S.sub(bx - 0.15, bx + 0.15, -1.7, -1.64, 0.75, 2.2)
+        notch = (s.Z < 0.95) & (np.abs(s.X - bx) < (0.95 - s.Z) * 0.6 + 0.01)
+        S.put(s, ~notch, acc if bx > 0 else D["cloth"], 0.06)
+        K.box(S, bx - 0.19, bx + 0.19, -1.72, -1.64, 2.2, 2.26, D["iron"])
+    K.ivy(S, "+x", 2.0, -1.2, -0.3, 2.9, D["leaf"], seed=4, strands=3, z0=0.4)
+    cobbles(S, -1.6, 1.6, -2.9, -1.7, D["cob"], z=0.1)
+    return S
+
+
+def d_castle():
+    S = K.Scene(-3.8, 3.3, -2.3, 1.9, 8.0)
+    P = "castle"
+    M = S.m
+    D = _std(S)
+    wall, wall2, tim, trim = M(P, "wall"), M(P, "wall", -0.07), M(P, "timber"), M(P, "trim_door")
+    pa, pb, acc = M(P, "plinth_light"), M(P, "plinth_dark"), M(P, "accent")
+    K.roofs(S, [K.cone(0, 0, 1.7, 4.0, 2.8, T=0.22, style="tile", pal=P, seed=3)])
+    s = S.sub(-1.5, 1.5, -1.5, 1.5, 0, 4.9)
+    rad = np.hypot(s.X, s.Y)
+    rr = np.where(s.Z < 3.5, 1.2, np.where(s.Z < 3.75, 1.3, 1.38))
+    row = np.floor(s.Z / 0.17)
+    ang = np.arctan2(s.Y, s.X)
+    n = np.round(2 * math.pi * rad / 0.34)
+    bid = np.floor((ang + math.pi) / (2 * math.pi) * n + (row % 2) * 0.5) + row * 7
+    mm = np.where(hsh(bid, 3) > 0.45, wall, wall2)
+    mort = (((s.Z / 0.17) % 1) < 0.2) | ((((ang + math.pi) / (2 * math.pi) * n + (row % 2) * 0.5) % 1) < 0.1)
+    mm = np.where(mort, wall2, mm)
+    S.put(s, rad <= rr, mm, 0.07, jit=(hsh(bid, 4) - 0.5) * 0.16 - mort * 0.07)
+    base = (rad <= 1.32) & (s.Z < 0.4)
+    S.put(s, base, np.where(hsh(bid, 8) > 0.5, pa, pb), 0.1)
+    for ang0 in (-0.9, 0.9):
+        xc = 1.25 * math.cos(-math.pi / 2 + ang0)
+        sl = (np.abs(s.X - xc) < 0.045) & (s.Y < 0) & (rad > 1.1) & (s.Z > 2.1) & (s.Z < 2.9)
+        S.put(s, sl & S.occ[s.sl], D["dark"], 0.0)
+    gl = (np.abs(s.X) < 0.2) & (s.Y < 0) & (rad > 1.12) & (s.Z > 3.0) & (s.Z < 3.5) & (rad <= 1.2)
+    S.put(s, gl & S.occ[s.sl], D["glass"], 0.05, glow=True)
+    K.stone_block(S, -0.6, 0.6, -1.5, -0.9, 0.0, 2.0, pa, pb, rowh=0.17, blockw=0.34, seed=2)
+    K.plinth(S, -0.75, 0.75, -1.62, -0.9, 0.22, pa, pb, D["moss"], seed=3)
+    K.door(S, "-y", -1.5, 0.0, 0.7, 1.5, trim, pa, D["iron"], z0=0.22, arch=True, step_mat=pa)
+    for x0, x1, sd in ((-3.4, -1.0, 11), (1.0, 2.9, 12)):
+        K.stone_block(S, x0, x1, -0.55, 0.55, 0.0, 3.0, wall, wall2, rowh=0.17, blockw=0.36, seed=sd)
+        K.stone_block(S, x0, x1, -0.62, -0.55, 0.0, 2.9, wall, wall2, rowh=0.17, blockw=0.36, seed=sd)
+        s2 = S.sub(x0, x1, -0.62, -0.3, 3.0, 3.42)
+        mer = ((s2.X / 0.7) % 1 < 0.56) & (s2.Z < 3.42)
+        S.put(s2, mer, pa, 0.08)
+        K.plinth(S, x0 - 0.05, x1 + 0.05, -0.7, 0.6, 0.3, pa, pb, D["moss"], seed=sd)
+        K.box(S, x0, x1, -0.3, 0.55, 2.96, 3.04, pb)
+    K.window(S, "-y", -0.62, -2.2, 1.9, 0.12, 0.5, pa, D["dark"], glow=False)
+    K.window(S, "-y", -0.62, 1.9, 1.9, 0.12, 0.5, pa, D["dark"], glow=False)
+    K.paint_roofs(S)
+    K.box(S, -0.03, 0.03, -0.03, 0.03, 6.75, 7.6, D["iron"])
+    K.box(S, 0.03, 0.55, -0.015, 0.015, 7.25, 7.55, acc)
+    for bx in (-2.6, 2.3):
+        s3 = S.sub(bx - 0.2, bx + 0.2, -0.68, -0.62, 1.0, 2.7)
+        notch = (s3.Z < 1.3) & (np.abs(s3.X - bx) < (1.3 - s3.Z) * 0.6 + 0.01)
+        S.put(s3, ~notch, acc, 0.06)
+    K.ivy(S, "-y", -0.62, -3.3, -2.5, 2.8, D["leaf"], seed=6, strands=4, z0=0.3)
+    K.ivy(S, "-y", -0.62, 1.2, 1.8, 2.4, D["leaf"], seed=2, strands=3, z0=0.3)
+    cobbles(S, -3.5, 3.0, -2.2, -0.9, [M("shared", "cobble_2"), M("shared", "cobble_1")], z=0.05)
+    return S
+
+
+def d_farm():
+    S = K.Scene(-3.2, 3.3, -4.1, 1.9, 5.0)
+    P = "village"
+    M = S.m
+    D = _std(S)
+    wall, tim, trim, fence = M(P, "wall"), M(P, "timber"), M(P, "trim_door"), M(P, "fence")
+    pa, pb, hay, wheat, dirt = M(P, "plinth_light"), M(P, "plinth_dark"), M(P, "thatch"), M(P, "wheat"), M(P, "dirt_path")
+    K.roofs(S, [K.gable(-2.95, -0.35, -1.25, 1.25, 1.9, 1.35, "x", T=0.2, style="tile", pal=P, seed=3),
+                K.gable(-0.15, 3.05, -1.8, 1.8, 1.9, 1.2, "x", T=0.34, style="thatch", pal=P, seed=5, sag=0.05,
+                        thatch_pal="village")])
+    K.fill_under(S, -2.6, -0.7, -0.9, 0.9, 0.0, 4.0, wall, T=0.2, crack=M(P, "wall", -0.1))
+    K.fill_under(S, 0.2, 2.7, -1.4, 1.4, 0.0, 4.5, fence, T=0.34)
+    K.plinth(S, -2.7, -0.6, -1.0, 1.0, 0.3, pa, pb, D["moss"], seed=2)
+    K.plinth(S, 0.1, 2.8, -1.5, 1.5, 0.3, pa, pb, D["moss"], seed=3)
+    K.frame(S, "-y", -0.9, -2.6, -0.7, 0.3, 1.8, [-2.6, -1.65, -0.7], [0.45, 1.3, 1.75], tim, peg=trim,
+            braces=[(-2.6, 0.5, -2.0, 1.2)])
+    K.frame(S, "+x", -0.7, -0.9, 0.9, 0.3, 1.8, [-0.9, 0.0, 0.9], [0.45, 1.3, 1.75], tim, peg=trim)
+    planks = [0.2 + 0.2 * i for i in range(13)]
+    K.frame(S, "-y", -1.4, 0.2, 2.7, 0.3, 2.9, planks, [], M(P, "fence", -0.08), th=1, depth=1, ztop=2.9)
+    K.frame(S, "-y", -1.4, 0.2, 2.7, 0.3, 4.2, [0.2, 0.75, 2.15, 2.7], [0.5, 1.9], tim, th=3, depth=2, ztop=2.2)
+    K.frame(S, "-y", -1.4, 0.75, 2.15, 1.9, 4.0, [1.45], [1.9], tim, th=3, depth=2, ztop=3.6)
+    K.frame(S, "+x", 2.7, -1.4, 1.4, 0.3, 2.9, [-1.4, -0.45, 0.45, 1.4], [0.5, 1.9], tim, th=3, depth=2, ztop=2.2)
+    K.window(S, "-y", -0.9, -2.1, 1.05, 0.5, 0.7, tim, D["glass"], sill_mat=pa)
+    K.flower_box(S, "-y", -0.9, -2.1, 0.72, 0.66, trim, D["leaf"], D["fl"], seed=3)
+    K.door(S, "-y", -0.9, -1.2, 0.65, 1.5, trim, tim, D["iron"], z0=0.3, step_mat=pa)
+    K.window(S, "+x", -0.7, 0.0, 1.05, 0.5, 0.7, tim, D["glass"], sill_mat=pa)
+    K.door(S, "-y", -1.4, 1.45, 1.3, 1.7, M(P, "trim_door", -0.05), tim, D["iron"], z0=0.3)
+    K.window(S, "-y", -1.4, 1.45, 2.7, 0.55, 0.5, tim, D["dark"], glow=False)
+    K.window(S, "+x", 2.7, 0.0, 1.5, 0.4, 0.5, tim, D["glass"])
+    K.paint_roofs(S)
+    K.chimney(S, -2.2, 0.3, 0.45, 0.45, 2.9, 4.1, pa, pb, tim)
+    K.ivy(S, "+x", -0.7, 0.2, 0.8, 1.7, D["leaf"], seed=4, strands=2, z0=0.3)
+    K.ivy(S, "-y", -0.9, -2.6, -2.35, 1.6, D["leaf"], seed=7, strands=2, spread=0.08, z0=0.3)
+    for (x0, y0, z0) in ((0.25, -2.0, 0.0), (0.8, -2.0, 0.0), (0.5, -1.95, 0.4)):
+        s = K.box(S, x0, x0 + 0.5, y0, y0 + 0.5, z0, z0 + 0.4, hay)
+        S.put(s, (np.abs(((s.Z - z0) / 0.1) % 2 - 1) < 0.15), M(P, "thatch", -0.15), 0.05)
+    K.blob(S, 2.15, -1.9, 0.0, 0.55, 0.5, 0.7, [hay, M(P, "wheat"), M(P, "thatch", -0.08)], seed=4, rough=0.2)
+    K.blob(S, 1.45, -1.55, 2.55, 0.35, 0.18, 0.18, [hay, M(P, "thatch", -0.1)], seed=2, rough=0.3)
+    s = S.sub(-0.4, 2.5, -2.3, -1.5, 0, 0.04)
+    S.put(s, np.ones(s.shape, bool), dirt, 0.12)
+    for x in np.arange(-3.0, 3.3, 0.75):
+        K.box(S, x, x + 0.08, -2.4, -2.32, 0.0, 0.62, fence)
+    K.box(S, -3.0, 3.3, -2.4, -2.33, 0.45, 0.52, fence)
+    K.box(S, -3.0, 3.3, -2.4, -2.33, 0.22, 0.29, fence)
+    s = S.sub(-3.0, 3.3, -3.95, -2.5, 0, 0.5)
+    row = ((s.Y / 0.19) % 1)
+    stalk = (np.abs(row - 0.5) < 0.3) & (hsh(np.floor(s.X / 0.045) * 1.3, np.floor(s.Y / 0.19)) < 0.8)
+    hgt = 0.26 + 0.14 * hsh(np.floor(s.X / 0.09) * 3.1, np.floor(s.Y / 0.19) * 1.7)
+    head = (s.Z > hgt - 0.1)
+    wm = np.where(head, M(P, "wheat"), M(P, "wheat", -0.12))
+    S.put(s, (stalk & (s.Z < hgt)) | (s.Z < 0.04), np.where(s.Z < 0.04, M(P, "dirt_path", -0.08), wm), 0.1)
+    return S
+
+
+BUILDERS = dict(slum=d_slum, common=d_common, wealthy=d_wealthy, civic=d_civic, castle=d_castle, farm=d_farm)
+REFS = dict(slum="Blacksmith Building/Blacksmith Example 1.jfif", common="building style - Nonsquare example 3.jfif",
+            wealthy="Building Style C.png", civic="Temple Example.jfif", castle="Castle Example 2.jfif",
+            farm="farm example 2.jfif")
+
+
+def g3_render(name, ws=1.5):
+    t0 = time.time()
+    S = BUILDERS[name]()
+    t1 = time.time()
+    idx = np.where(S.occ.any((1, 2)))[0], np.where(S.occ.any((0, 2)))[0], np.where(S.occ.any((0, 1)))[0]
+    lo = np.array([idx[0][0], idx[1][0], idx[2][0]]) * S.v + S.org
+    hi = (np.array([idx[0][-1], idx[1][-1], idx[2][-1]]) + 1) * S.v + S.org
+    sx, up = [], []
+    for x in (lo[0], hi[0]):
+        for y in (lo[1], hi[1]):
+            for z in (lo[2], hi[2]):
+                sx.append(32 * (x + y))
+                up.append(16 * (y - x) + 39.19 * z)
+    sxc = (min(sx) + max(sx)) / 2
+    Wp = int((max(sx) - min(sx)) * ws) + 24
+    Hp = int((max(up) - min(up)) * ws) + 24
+    base = int(-min(up) * ws) + 12
+    scene = C.reset()
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = True
+    scene.render.filter_size = 0.6
+    cam = C.camera(Wp, Hp, base, ss=1)
+    big = max(Wp, Hp)
+    cam.data.ortho_scale = big / (C.PX_PER_UNIT * ws)
+    cam.data.shift_x = sxc * ws / big
+    cam.data.shift_y = (Hp / 2.0 - base) / big
+    ob = S.build_mesh("day", bpy)
+    t2 = time.time()
+    C.render(f"{OUT}/g3_{name}.png")
+    t3 = time.time()
+    bpy.data.objects.remove(ob)
+    ng = int((S.occ & S.glow).sum())
+    if ng:
+        S.build_mesh("glow", bpy, occ=S.occ & S.glow, emit=1.0, ao=False, colour_fn=K.glow_colour)
+        C.render(f"{OUT}/g3_{name}_glow.png")
+    print(f"saved g3_{name}: voxels {S.count()} glow {ng} canvas {Wp}x{Hp} build {t1 - t0:.1f}s mesh {t2 - t1:.1f}s "
+          f"render {t3 - t2:.1f}s Time total {time.time() - t0:.1f}s", flush=True)
+
+
+def blur(a, r):
+    out = a.astype(np.float32)
+    for ax in (0, 1):
+        for _ in range(3):
+            pw = [(r + 1, r) if i == ax else (0, 0) for i in range(out.ndim)]
+            c = np.cumsum(np.pad(out, pw, mode="edge"), axis=ax)
+            n = 2 * r + 1
+            hi = [slice(None)] * out.ndim
+            lo = [slice(None)] * out.ndim
+            hi[ax] = slice(n, n + out.shape[ax])
+            lo[ax] = slice(0, out.shape[ax])
+            out = (c[tuple(hi)] - c[tuple(lo)]) / n
+    return out
+
+
+def shift(a, dx, dy):
+    o = np.zeros_like(a)
+    h, w = a.shape[:2]
+    o[max(dy, 0):h + min(dy, 0), max(dx, 0):w + min(dx, 0)] = a[max(-dy, 0):h + min(-dy, 0), max(-dx, 0):w + min(-dx, 0)]
+    return o
+
+
+def night(day, glow):
+    a = day[..., 3:4]
+    tint = np.array((0.30, 0.38, 0.62), np.float32)
+    dim = np.clip(day[..., :3] * tint * 0.9 + 0.012, 0, 1)
+    g = glow[..., :3] * glow[..., 3:4]
+    bloom = blur(g, 4) * 1.4 + blur(g, 12) * 1.1
+    pool = shift(blur(g, 20), -16, 30) * 0.9
+    light = g + bloom + pool
+    rgb = dim * a + light
+    al = np.clip(np.maximum(a, light.max(-1, keepdims=True)), 0, 1)
+    out = np.zeros_like(day)
+    out[..., :3] = np.clip(rgb / np.maximum(al, 1e-4), 0, 1)
+    out[..., 3:4] = al
+    return out
+
+
+def fit(img, mx=300):
+    h, w = img.shape[:2]
+    f = int(math.ceil(max(h, w) / mx))
+    if f > 1:
+        img = C.downsample(np.concatenate([img[..., :3], np.ones_like(img[..., :1])], -1), f)
+    return img
+
+
+def g3_montage():
+    order = ["slum", "common", "wealthy", "civic", "castle", "farm"]
+    panels = []
+    for n in order:
+        b = bbox_crop(ld(f"g3_{n}"))
+        r = fit(C.load_rgba("A:/IdleRealm/reference_art/cities/" + REFS[n]))
+        panels.append((n.upper(), b, r))
+    day, gl = ld("g3_common"), ld("g3_common_glow")
+    panels.append(("COMMON AT NIGHT  GLOW OVERLAY", bbox_crop(night(day, gl)), None))
+    gap, lab = 14, 20
+    rows, cur, curw = [], [], 0
+    for p in panels:
+        w = p[1].shape[1] + (p[2].shape[1] + gap if p[2] is not None else 0) + gap
+        if cur and curw + w > 1600:
+            rows.append(cur)
+            cur, curw = [], 0
+        cur.append(p)
+        curw += w
+    rows.append(cur)
+    pw = lambda p: p[1].shape[1] + (p[2].shape[1] + gap if p[2] is not None else 0) + gap
+    heights = [max(max(p[1].shape[0], p[2].shape[0] if p[2] is not None else 0) for p in r) + lab + gap for r in rows]
+    Wt = max(sum(pw(p) for p in r) for r in rows)
+    m = blank(Wt, sum(heights), (0.12, 0.11, 0.10))
+    y = 0
+    for r, hrow in zip(rows, heights):
+        x = gap // 2
+        for name, b, ref in r:
+            text(m, name, x, y + 4, 2)
+            paste(m, b, x, y + hrow - gap - b.shape[0])
+            x += b.shape[1] + gap
+            if ref is not None:
+                paste(m, ref, x - gap // 2 + 4, y + lab)
+                x += ref.shape[1] + gap
+        y += hrow
+    C.save_rgba(m, f"{OUT}/g3_districts.png")
+    print("saved g3_districts", m.shape, [[p[0] for p in r] for r in rows])
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     opt = {a.split("=")[0].lstrip("-"): (a.split("=")[1] if "=" in a else "1") for a in argv}
     os.makedirs(OUT, exist_ok=True)
+    if "district" in opt:
+        g3_render(opt["district"])
+        return
+    if "g3montage" in opt:
+        g3_montage()
+        return
     if "phones" in opt:
         phones()
         return

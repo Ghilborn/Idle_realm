@@ -110,11 +110,8 @@ func _draw() -> void:
 	if not _kit.is_empty():
 		for k in _kit:
 			var m := BuildingKit.meta(k)
-			var r: Array = m["rect"]
-			var a: Array = m["anchor"]
 			var at := _p(float(k["u"]), float(k["v"]), float(k["z"])).round()
-			draw_texture_rect_region(BuildingKit.page(m), Rect2(at - Vector2(float(a[0]), float(a[1])), Vector2(float(r[2]), float(r[3]))),
-				Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])))
+			draw_texture_rect_region(BuildingKit.page(m), BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m))
 		return
 	var stone := CASTLE_STONE if String(piece.get("owner", "")) == "castle" else TOWN_STONE
 	var lit := stone

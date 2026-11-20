@@ -1,5 +1,6 @@
 {
 	"_doc": "Roadmap 14.11: how settlement buildings pick pieces of the modular kit (assets/rendered/buildings). Read by scripts/world/building_kit.gd; plan in docs/plans/14_11_ingame.md.",
+	"kit_version": 1,
 	"district_sets": {
 		"slums": "slum", "residential": "common", "market": "common", "professions": "common",
 		"docks": "common", "farmland": "common", "garden": "wealthy", "guilds": "common",

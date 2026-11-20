@@ -20,6 +20,7 @@ extends RefCounted
 ## where `view.cut(cell, dir)` says so, one storey, no roof). `view.door_open` picks the open door.
 
 const DIR := "res://assets/rendered/buildings/"
+const DIR2 := "res://assets/rendered/buildings2/"
 const STOREY := 84.0
 const ROOF_BASE := 100000.0
 const SIGN_ORDER := 900000.0
@@ -28,6 +29,26 @@ const CRENEL_ORDER := 800000.0
 static var _index: Dictionary = {}  # sheet -> {id: meta}
 static var _pages: Dictionary = {}  # page file -> Texture2D (or null when missing)
 static var _cfg: Dictionary = {}
+
+
+## The sheet folder: kit v2 (buildings2/) when data/building_kit.json says "kit_version": 2.
+static func dir() -> String:
+	return DIR2 if int(cfg().get("kit_version", 1)) == 2 else DIR
+
+
+## Where a piece's art is drawn: its anchor-relative rect at map-pixel position `at`. Sheet
+## pixels are divided by the sheet's scale (ArtScale), so a 1.5x sheet covers the same world area.
+static func dest_rect(m: Dictionary, at: Vector2) -> Rect2:
+	var r: Array = m["rect"]
+	var a: Array = m["anchor"]
+	var k := 1.0 / float(m.get("scale", 1.0))
+	return Rect2(at - Vector2(float(a[0]), float(a[1])) * k, Vector2(float(r[2]), float(r[3])) * k)
+
+
+## The page region (sheet pixels) of a piece.
+static func src_rect(m: Dictionary) -> Rect2:
+	var r: Array = m["rect"]
+	return Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
 
 
 static func cfg() -> Dictionary:
@@ -40,11 +61,15 @@ static func cfg() -> Dictionary:
 static func sheet(sheet_name: String) -> Dictionary:
 	if not _index.has(sheet_name):
 		var d: Dictionary = {}
-		var path := DIR + sheet_name + ".json"
+		var path := dir() + sheet_name + ".json"
 		if FileAccess.file_exists(path):
 			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 			if parsed is Dictionary:
 				d = (parsed as Dictionary).get("pieces", {})
+				var sc := ArtScale.sheet_scale(parsed)
+				if sc != 1.0:
+					for k: String in d:
+						(d[k] as Dictionary)["scale"] = sc
 		_index[sheet_name] = d
 	return _index[sheet_name]
 
@@ -57,7 +82,7 @@ static func meta(p: Dictionary) -> Dictionary:
 static func page(m: Dictionary) -> Texture2D:
 	var file := String(m.get("page", ""))
 	if not _pages.has(file):
-		var path := DIR + file
+		var path := dir() + file
 		_pages[file] = load(path) as Texture2D if file != "" and ResourceLoader.exists(path) else null
 	return _pages[file]
 

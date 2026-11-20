@@ -1,0 +1,652 @@
+"""Kit v2 voxel library (gate G3 mock-up stage; grows into the real piece builders).
+
+Everything is built on a voxel grid of 0.045 units (3 sheet px at 1.5x art scale), painted with
+primitives into numpy arrays, then meshed once (only exposed faces). Colours are not lit by Blender:
+each material is a palette triple (lit, mid, shade) from docs/art/style_v2_palette.json and the face
+direction picks the tone (-y lit, +z mid, everything else shade), with per-voxel jitter and a touch of
+ambient occlusion. No outlines, no ground shadows. Windows are flagged "glow" so a separate overlay
+pass can render them emissive for night.
+
+Pieces: roofs() (tile / slate / thatch courses on gable, shed and cone heightfields, unions give
+valleys and cross gables), fill_under() (walls up to the roof), plinth(), frame() (timber posts, rails,
+braces, pegs), window(), door(), flower_box(), ivy(), shrub(), chimney(), plus box/cyl/blob primitives.
+"""
+import json
+import math
+import os
+
+import numpy as np
+
+V = 0.045
+PALETTE = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "art", "style_v2_palette.json")
+
+
+def hsh(a, b=0.0):
+    return np.modf(np.sin(np.asarray(a) * 12.9898 + np.asarray(b) * 78.233) * 43758.5453)[0] % 1.0
+
+
+def hexrgb(h):
+    h = h.lstrip("#")
+    return np.array([int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)], np.float32)
+
+
+class Scene:
+    def __init__(self, x0, x1, y0, y1, z1, v=V):
+        self.v = v
+        self.org = np.array((round(x0 / v) * v, round(y0 / v) * v, 0.0), np.float32)
+        self.n = (int(math.ceil((x1 - x0) / v)), int(math.ceil((y1 - y0) / v)), int(math.ceil(z1 / v)))
+        self.occ = np.zeros(self.n, bool)
+        self.mat = np.zeros(self.n, np.int16)
+        self.jit = np.zeros(self.n, np.float32)
+        self.glow = np.zeros(self.n, bool)
+        self.tones = [np.zeros((3, 3), np.float32)]
+        self.cache = {}
+        self.pal = json.load(open(PALETTE))
+        self.roofh = None  # 2D heightfield of all roofs (nx, ny), -inf where none
+
+    # --- palette -------------------------------------------------------------------------------
+    def m(self, district, slot, lift=0.0):
+        key = (district, slot, lift)
+        if key not in self.cache:
+            t = np.stack([hexrgb(h) for h in self.pal[district][slot]])
+            t = np.clip(t + lift, 0, 1)
+            self.tones.append(t)
+            self.cache[key] = len(self.tones) - 1
+        return self.cache[key]
+
+    def rgb(self, name, tri):
+        key = ("raw", name)
+        if key not in self.cache:
+            self.tones.append(np.stack([hexrgb(h) for h in tri]))
+            self.cache[key] = len(self.tones) - 1
+        return self.cache[key]
+
+    # --- regions -------------------------------------------------------------------------------
+    def sub(self, x0, x1, y0, y1, z0, z1):
+        v = self.v
+        lo = np.array((x0, y0, z0), np.float32)
+        hi = np.array((x1, y1, z1), np.float32)
+        i0 = np.maximum(np.round((lo - self.org) / v).astype(int), 0)
+        i1 = np.minimum(np.round((hi - self.org) / v).astype(int), self.n)
+        i1 = np.maximum(i1, i0)
+        sl = tuple(slice(int(a), int(b)) for a, b in zip(i0, i1))
+
+        class Sub:
+            pass
+
+        s = Sub()
+        s.sl = sl
+        s.X = ((np.arange(i0[0], i1[0]) + 0.5) * v + self.org[0]).astype(np.float32)[:, None, None]
+        s.Y = ((np.arange(i0[1], i1[1]) + 0.5) * v + self.org[1]).astype(np.float32)[None, :, None]
+        s.Z = ((np.arange(i0[2], i1[2]) + 0.5) * v + self.org[2]).astype(np.float32)[None, None, :]
+        s.shape = tuple(int(b - a) for a, b in zip(i0, i1))
+        s.key = (np.floor(s.X / v) * 1.37 + np.floor(s.Y / v) * 3.11 + np.floor(s.Z / v) * 5.73)
+        return s
+
+    def put(self, sub, mask, mat, jamt=0.07, glow=None, jit=None):
+        """Paint `mask` (shape sub.shape) with material id(s). Auto jitter +-jamt/2 per voxel."""
+        if sub.shape[0] == 0 or sub.shape[1] == 0 or sub.shape[2] == 0:
+            return
+        mask = np.broadcast_to(mask, sub.shape)
+        sl = sub.sl
+        self.occ[sl] |= mask
+        self.mat[sl][mask] = np.broadcast_to(mat, sub.shape)[mask]
+        j = (hsh(sub.key) - 0.5) * jamt if jit is None else jit
+        self.jit[sl][mask] = np.broadcast_to(j, sub.shape)[mask]
+        g = self.glow[sl]
+        g[mask] = False if glow is None else np.broadcast_to(glow, sub.shape)[mask]
+
+    def erase(self, sub, mask):
+        mask = np.broadcast_to(mask, sub.shape)
+        self.occ[sub.sl][mask] = False
+        self.glow[sub.sl][mask] = False
+
+    def count(self):
+        return int(self.occ.sum())
+
+    # --- meshing -------------------------------------------------------------------------------
+    def quads(self, occ, tone_of_face=True, colour_fn=None):
+        v = self.v
+        pad = np.pad(occ, 1)
+        Q, CL = [], []
+        for ax in range(3):
+            for sg in (-1, 1):
+                if ax == 2 and sg == -1:
+                    continue
+                nb = np.roll(pad, -sg, axis=ax)[1:-1, 1:-1, 1:-1]
+                idx = np.argwhere(occ & ~nb)
+                if not len(idx):
+                    continue
+                c = (idx + 0.5) * v + self.org
+                o = [0, 1, 2]
+                o.remove(ax)
+                a, b = o
+                q = np.zeros((len(idx), 4, 3), np.float32)
+                for k, (da, db) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+                    q[:, k] = c
+                    q[:, k, ax] += sg * v / 2
+                    q[:, k, a] += da * v / 2
+                    q[:, k, b] += db * v / 2
+                ti = 0 if (ax == 1 and sg == -1) else (1 if (ax == 2 and sg == 1) else 2)
+                t = tuple(idx.T)
+                m = self.mat[t]
+                tone = np.stack(self.tones)[m, ti]
+                cl = np.clip(tone * (1.0 + self.jit[t])[:, None], 0, 1)
+                if colour_fn:
+                    cl = colour_fn(cl, idx)
+                Q.append(q)
+                CL.append(cl)
+        return np.concatenate(Q), np.concatenate(CL)
+
+    def build_mesh(self, name, bpy, occ=None, emit=0.0, ao=True, colour_fn=None):
+        occ = self.occ if occ is None else occ
+        q, cl = self.quads(occ, colour_fn=colour_fn)
+        n = len(q)
+        mesh = bpy.data.meshes.new(name)
+        mesh.vertices.add(4 * n)
+        mesh.vertices.foreach_set("co", q.reshape(-1))
+        mesh.loops.add(4 * n)
+        mesh.loops.foreach_set("vertex_index", np.arange(4 * n, dtype=np.int32))
+        mesh.polygons.add(n)
+        mesh.polygons.foreach_set("loop_start", np.arange(n, dtype=np.int32) * 4)
+        mesh.update()
+        ca = mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+        lc = np.repeat(np.power(cl, 2.2), 4, axis=0)
+        ca.data.foreach_set("color", np.concatenate([lc, np.ones((4 * n, 1), np.float32)], 1).reshape(-1))
+        ob = bpy.data.objects.new(name, mesh)
+        bpy.context.scene.collection.objects.link(ob)
+        mat = bpy.data.materials.new(name)
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        em = nt.nodes.new("ShaderNodeEmission")
+        at = nt.nodes.new("ShaderNodeAttribute")
+        at.attribute_name = "Col"
+        if ao:
+            ao_n = nt.nodes.new("ShaderNodeAmbientOcclusion")
+            ao_n.inputs["Distance"].default_value = 0.22
+            ao_n.samples = 4
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.inputs["Factor"].default_value = 0.6
+            nt.links.new(at.outputs["Color"], ao_n.inputs["Color"])
+            nt.links.new(at.outputs["Color"], mix.inputs["A"])
+            nt.links.new(ao_n.outputs["Color"], mix.inputs["B"])
+            nt.links.new(mix.outputs["Result"], em.inputs["Color"])
+        else:
+            nt.links.new(at.outputs["Color"], em.inputs["Color"])
+        em.inputs["Strength"].default_value = 1.0 + emit
+        nt.links.new(em.outputs[0], out.inputs["Surface"])
+        ob.data.materials.append(mat)
+        return ob
+
+
+# =====================================================================================================
+# Primitives
+# =====================================================================================================
+def box(S, x0, x1, y0, y1, z0, z1, mat, jamt=0.07, glow=None):
+    s = S.sub(x0, x1, y0, y1, z0, z1)
+    S.put(s, np.ones(s.shape, bool), mat, jamt, glow)
+    return s
+
+
+def cyl(S, cx, cy, r, z0, z1, mat, rfn=None, jamt=0.07):
+    s = S.sub(cx - r - 0.05, cx + r + 0.05, cy - r - 0.05, cy + r + 0.05, z0, z1)
+    rr = r if rfn is None else rfn(s.Z)
+    S.put(s, np.hypot(s.X - cx, s.Y - cy) <= rr, mat, jamt)
+    return s
+
+
+def blob(S, cx, cy, cz, rx, ry, rz, mats, seed=0, rough=0.25, flowers=None, fprob=0.0):
+    """Noisy ellipsoid (shrub / bush). mats: list of ids picked per voxel; flowers: (id list)."""
+    s = S.sub(cx - rx * 1.2, cx + rx * 1.2, cy - ry * 1.2, cy + ry * 1.2, cz - rz * 1.2, cz + rz * 1.2)
+    d = ((s.X - cx) / rx) ** 2 + ((s.Y - cy) / ry) ** 2 + ((s.Z - cz) / rz) ** 2
+    nz = hsh(np.floor(s.X / 0.09) * 3.1 + np.floor(s.Y / 0.09) * 1.7 + np.floor(s.Z / 0.09) * 5.3, seed)
+    mask = d <= (1.0 - rough * (nz - 0.3))
+    pick = (hsh(s.key, seed + 3) * len(mats)).astype(int) % len(mats)
+    mm = np.array(mats)[pick]
+    if flowers is not None and fprob > 0:
+        fl = (hsh(s.key, seed + 9) < fprob) & (s.Z > cz)
+        fm = np.array(flowers)[(hsh(s.key, seed + 5) * len(flowers)).astype(int) % len(flowers)]
+        mm = np.where(fl, fm, mm)
+    S.put(s, mask, mm, 0.12)
+    return s
+
+
+# =====================================================================================================
+# Face frames: work on the two visible wall faces, -y (lit) and +x (shaded)
+# =====================================================================================================
+def fsub(S, face, plane, u0, u1, z0, z1, d0, d1):
+    """Region over a wall face. Returns (sub, U, D, Z): U along the face, D outward distance from `plane`."""
+    ax = 1 if face in ("-y", "+y") else 0
+    plane = float(S.org[ax] + round((plane - S.org[ax]) / S.v) * S.v)
+    if face == "-y":
+        s = S.sub(u0, u1, plane - d1, plane - d0, z0, z1)
+        return s, s.X, plane - s.Y, s.Z
+    if face == "+x":
+        s = S.sub(plane + d0, plane + d1, u0, u1, z0, z1)
+        return s, s.Y, s.X - plane, s.Z
+    if face == "+y":
+        s = S.sub(u0, u1, plane + d0, plane + d1, z0, z1)
+        return s, s.X, s.Y - plane, s.Z
+    s = S.sub(plane - d1, plane - d0, u0, u1, z0, z1)  # -x
+    return s, s.Y, plane - s.X, s.Z
+
+
+def frame(S, face, plane, u0, u1, z0, z1, posts, rails, mat, peg=None, braces=(), th=3, depth=2, ztop=None):
+    """Heavy timber frame on a wall face: posts at u positions, rails at z positions, diagonal braces
+    [(ua, za, ub, zb)]. Bars are `th` voxels thick and stand `depth` voxels proud of the plane."""
+    v = S.v
+    t = th * v / 2
+    s, U, D, Z = fsub(S, face, plane, u0 - t, u1 + t, z0, z1, -v, depth * v)
+    zt = z1 if ztop is None else ztop
+    m = np.zeros(s.shape, bool)
+    for p in posts:
+        m |= np.abs(U - p) <= t
+    for r in rails:
+        m |= np.abs(Z - r) <= t
+    for (ua, za, ub, zb) in braces:
+        L = math.hypot(ub - ua, zb - za)
+        d = np.abs((U - ua) * (zb - za) - (Z - za) * (ub - ua)) / L
+        tt = ((U - ua) * (ub - ua) + (Z - za) * (zb - za)) / (L * L)
+        m |= (d <= t * 0.9) & (tt >= -0.02) & (tt <= 1.02)
+    m &= (D > 0) & (Z <= zt)
+    S.put(s, m, mat, 0.12)
+    if peg is not None:
+        pm = np.zeros(s.shape, bool)
+        for p in posts:
+            pm |= (np.abs(U - p) <= v * 0.6) & (np.abs(((Z - z0) % 0.45) - 0.22) <= v * 0.6)
+        S.put(s, pm & m & (D > v * 1.0), peg, 0.05)
+
+
+def window(S, face, plane, uc, zc, w, h, frame_mat, glass_mat, sill_mat=None, panes=(2, 3), arch=False,
+           glow=True, shutter_mat=None, depth=2):
+    v = S.v
+    ft = 3 * v
+    s, U, D, Z = fsub(S, face, plane, uc - w / 2 - ft - 2 * v, uc + w / 2 + ft + 2 * v, zc - h / 2 - ft - 3 * v,
+                      zc + h / 2 + ft, -2 * v, (depth + 1) * v)
+    du, dz = np.abs(U - uc), Z - zc
+    inner = (du <= w / 2) & (np.abs(dz) <= h / 2)
+    if arch:
+        r = w / 2
+        top = zc + h / 2 - r
+        inner = (du <= r) & (Z >= zc - h / 2) & ((Z <= top) | (np.hypot(U - uc, Z - top) <= r))
+    outer = (du <= w / 2 + ft) & (np.abs(dz) <= h / 2 + ft)
+    if arch:
+        r2 = w / 2 + ft
+        top = zc + h / 2 - w / 2
+        outer = (du <= r2) & (Z >= zc - h / 2 - ft) & ((Z <= top) | (np.hypot(U - uc, Z - top) <= r2))
+    ring = outer & ~inner & (D > -v * 0.5)
+    S.put(s, ring, frame_mat, 0.1)
+    gl = inner & (D > -2 * v) & (D <= 0.5 * v)
+    S.erase(s, inner & (D > 0.5 * v))
+    S.put(s, gl, glass_mat, 0.1, glow=glow)
+    mu = gl & (np.zeros(s.shape, bool) | (np.abs(U - uc) < v * 0.8) & (panes[0] > 1))
+    for k in range(1, panes[1]):
+        mu |= np.abs(Z - (zc - h / 2 + h * k / panes[1])) < v * 0.7
+    for k in range(1, panes[0]):
+        mu |= np.abs(U - (uc - w / 2 + w * k / panes[0])) < v * 0.7
+    mu &= gl
+    S.put(s, mu, frame_mat, 0.08, glow=False)
+    if sill_mat is not None:
+        sm = (du <= w / 2 + ft + 2 * v) & (Z >= zc - h / 2 - ft - 3 * v) & (Z < zc - h / 2 - ft) & (D > -v) & (D < 3 * v)
+        S.put(s, sm, sill_mat, 0.1)
+    if shutter_mat is not None:
+        for sg in (-1, 1):
+            sh = (np.abs(U - (uc + sg * (w / 2 + ft + 0.1))) <= 0.1) & (np.abs(dz) <= h / 2 + ft) & (D > 0) & (D < 2 * v)
+            S.put(s, sh, shutter_mat, 0.1)
+
+
+def door(S, face, plane, uc, w, h, plank_mat, frame_mat, iron_mat, z0=0.0, arch=False, step_mat=None, glow=False):
+    v = S.v
+    ft = 3 * v
+    s, U, D, Z = fsub(S, face, plane, uc - w / 2 - ft, uc + w / 2 + ft, z0, z0 + h + ft + v, -2 * v, 3 * v)
+    du = np.abs(U - uc)
+    inner = (du <= w / 2) & (Z <= z0 + h)
+    if arch:
+        r = w / 2
+        top = z0 + h - r
+        inner = (du <= r) & ((Z <= top) | (np.hypot(U - uc, Z - top) <= r))
+    outer = (du <= w / 2 + ft) & (Z <= z0 + h + ft)
+    S.put(s, outer & ~inner & (D > -v * 0.5), frame_mat, 0.1)
+    plank = inner & (D > -2 * v) & (D <= 0)
+    S.erase(s, inner & (D > 0))
+    stripe = np.floor((U - uc) / (2.5 * v))
+    pm = plank_mat
+    S.put(s, plank, pm, 0.16, jit=(hsh(stripe * 3.7) - 0.5) * 0.18 + (hsh(s.key) - 0.5) * 0.04)
+    straps = plank & ((np.abs(Z - (z0 + h * 0.22)) < v * 1.2) | (np.abs(Z - (z0 + h * 0.72)) < v * 1.2))
+    S.put(s, straps, iron_mat, 0.06)
+    hnd = plank & (np.abs(U - (uc + w * 0.3)) < v * 1.2) & (np.abs(Z - (z0 + h * 0.48)) < v * 1.2)
+    S.put(s, hnd, iron_mat, 0.0)
+    if step_mat is not None:
+        st = fsub(S, face, plane, uc - w / 2 - 3 * v, uc + w / 2 + 3 * v, z0, z0 + 3 * v, 2 * v, 9 * v)
+        S.put(st[0], np.ones(st[0].shape, bool), step_mat, 0.1)
+
+
+def flower_box(S, face, plane, uc, zc, w, box_mat, leaf_mats, flower_mats, seed=1):
+    v = S.v
+    s, U, D, Z = fsub(S, face, plane, uc - w / 2, uc + w / 2, zc, zc + 9 * v, 0, 5 * v)
+    bx = (Z < zc + 3 * v) & (D > 0)
+    S.put(s, bx, box_mat, 0.1)
+    pk = (hsh(s.key, seed) * len(leaf_mats)).astype(int) % len(leaf_mats)
+    lf = (Z >= zc + 3 * v) & (Z < zc + 3 * v + v * (2 + (hsh(np.floor(U / v), seed) * 3).astype(int))) & (D > v * 0.5)
+    fl = lf & (Z >= zc + 3 * v + 2 * v) & (hsh(s.key, seed + 2) < 0.55)
+    mm = np.where(fl, np.array(flower_mats)[(hsh(s.key, seed + 4) * len(flower_mats)).astype(int) % len(flower_mats)],
+                  np.array(leaf_mats)[pk])
+    S.put(s, lf, mm, 0.12)
+
+
+def ivy(S, face, plane, u0, u1, zmax, leaf_mats, seed=1, strands=6, spread=0.18, z0=0.0, glowproof=True):
+    """Ivy clinging to a wall face: a few strands growing up from the plinth, leafy clusters of 1-2 voxels."""
+    v = S.v
+    rs = np.random.RandomState(seed)
+    s, U, D, Z = fsub(S, face, plane, u0, u1, z0, zmax, 0, 2 * v)
+    m = np.zeros(s.shape, bool)
+    for _ in range(strands):
+        uc = rs.uniform(u0 + 0.1, u1 - 0.1)
+        hh = rs.uniform(0.35, 0.6) * (zmax - z0)
+        wob = np.sin((Z - z0) * rs.uniform(4, 9) + rs.uniform(0, 6)) * 0.07
+        w = spread * (1 - (Z - z0) / hh).clip(0, 1) + 0.03
+        m |= (np.abs(U - uc - wob) < w) & (Z < z0 + hh) & (hsh(s.key, seed) < 0.85)
+    m &= D > 0
+    # never over glass: skip voxels where the face already has glow glass
+    ex = S.glow[s.sl]
+    m &= ~(ex.any(axis=0 if face == "+x" else 1, keepdims=True))
+    pk = (hsh(s.key, seed + 1) * len(leaf_mats)).astype(int) % len(leaf_mats)
+    S.put(s, m, np.array(leaf_mats)[pk], 0.14)
+
+
+def chimney(S, cx, cy, w, d, z0, z1, stone_mat, cap_mat, dark_mat):
+    v = S.v
+    s = S.sub(cx - w / 2, cx + w / 2, cy - d / 2, cy + d / 2, z0, z1)
+    row = np.floor(s.Z / (3 * v))
+    S.put(s, np.ones(s.shape, bool), stone_mat, 0.12, jit=(hsh(np.floor((s.X + s.Y) / (4 * v)) * 1.7, row) - 0.5) * 0.2)
+    c = S.sub(cx - w / 2 - 2 * v, cx + w / 2 + 2 * v, cy - d / 2 - 2 * v, cy + d / 2 + 2 * v, z1, z1 + 3 * v)
+    S.put(c, np.ones(c.shape, bool), cap_mat, 0.08)
+    hole = S.sub(cx - w / 2 + 3 * v, cx + w / 2 - 3 * v, cy - d / 2 + 3 * v, cy + d / 2 - 3 * v, z1 + 2 * v, z1 + 3 * v)
+    S.put(hole, np.ones(hole.shape, bool), dark_mat, 0.0)
+
+
+def plinth(S, x0, x1, y0, y1, h, mat_a, mat_b, moss, seed=3, mortar=None):
+    """Coursed block plinth with mortar shadow and moss at the base."""
+    v = S.v
+    s = S.sub(x0, x1, y0, y1, 0, h)
+    row = np.floor(s.Z / (4 * v))
+    u = s.X + s.Y + (row % 2) * 0.13
+    bid = np.floor(u / 0.3) + row * 11
+    hv = hsh(bid * 1.3, seed)
+    mm = np.where(hv > 0.5, mat_a, mat_b)
+    mort = (((u / 0.3) % 1) < 0.1) | (((s.Z / (4 * v)) % 1) < 0.2)
+    mm = np.where(mort, mat_b, mm)
+    mos = (s.Z < 3 * v) & (hsh(s.key, seed + 2) < 0.28)
+    mm = np.where(mos, moss, mm)
+    S.put(s, np.ones(s.shape, bool), mm, 0.1, jit=(hsh(bid, seed + 1) - 0.5) * 0.16 + (hsh(s.key) - 0.5) * 0.05 - mort * 0.05)
+
+
+def stone_block(S, x0, x1, y0, y1, z0, z1, mat_a, mat_b, rowh=0.16, blockw=0.32, seed=5, jit_amt=0.14, under=False, T=0.2):
+    """Coursed ashlar / castle stone volume."""
+    v = S.v
+    s = S.sub(x0, x1, y0, y1, z0, z1)
+    row = np.floor((s.Z - z0) / rowh)
+    u = s.X + s.Y + (row % 2) * blockw / 2
+    bid = np.floor(u / blockw) + row * 13
+    mm = np.where(hsh(bid, seed) > 0.45, mat_a, mat_b)
+    mort = (((u / blockw) % 1) < v * 1.1 / blockw) | ((((s.Z - z0) / rowh) % 1) < v * 1.1 / rowh)
+    mm = np.where(mort, mat_b, mm)
+    mk = np.ones(s.shape, bool)
+    if under:
+        hh = S.roofh[s.sl[0], s.sl[1]][:, :, None]
+        mk = s.Z <= np.where(np.isfinite(hh), hh - T, z1)
+    S.put(s, mk, mm, 0.07, jit=(hsh(bid, seed + 1) - 0.5) * jit_amt - mort * 0.07)
+    return s
+
+
+def plaster(S, x0, x1, y0, y1, z0, z1, mat, under=None, T=0.0, crack=None, seed=2):
+    """Plaster volume; if `under` is given, only up to the roof underside (roofh - T)."""
+    s = S.sub(x0, x1, y0, y1, z0, z1)
+    mk = np.ones(s.shape, bool)
+    if under is not None:
+        ix = s.sl[0]
+        iy = s.sl[1]
+        hh = under[ix, iy][:, :, None]
+        mk = s.Z <= (hh - T)
+    nz = hsh(np.floor(s.X / 0.2) * 2.1 + np.floor(s.Z / 0.2) * 7.3 + np.floor(s.Y / 0.2) * 3.3, seed)
+    mm = mat
+    if crack is not None:
+        c = (nz > 0.86) & (hsh(s.key, seed) < 0.35)
+        mm = np.where(c, crack, mat)
+    S.put(s, mk, mm, 0.05, jit=(nz - 0.5) * 0.06 + (hsh(s.key) - 0.5) * 0.04)
+    return s
+
+
+# =====================================================================================================
+# Roofs: heightfield specs -> courses of tile / slate / thatch
+# =====================================================================================================
+def gable(x0, x1, y0, y1, zeave, slope, ridge="x", T=0.2, style="tile", pal="common", seed=1, sag=0.0, **kw):
+    d = dict(kind="gable", x0=x0, x1=x1, y0=y0, y1=y1, zeave=zeave, slope=slope, ridge=ridge, T=T, style=style,
+             pal=pal, seed=seed, sag=sag)
+    d.update(kw)
+    return d
+
+
+def shed(x0, x1, y0, y1, zlow, zhigh, high="+y", T=0.16, style="tile", pal="common", seed=1, **kw):
+    d = dict(kind="shed", x0=x0, x1=x1, y0=y0, y1=y1, zlow=zlow, zhigh=zhigh, high=high, T=T, style=style, pal=pal,
+             seed=seed)
+    d.update(kw)
+    return d
+
+
+def cone(cx, cy, r, zbase, height, T=0.2, style="tile", pal="castle", seed=1, **kw):
+    d = dict(kind="cone", cx=cx, cy=cy, r=r, zbase=zbase, height=height, T=T, style=style, pal=pal, seed=seed)
+    d.update(kw)
+    return d
+
+
+def roofs(S, specs, accents=None):
+    """Compute all roof heightfields over the whole grid, let the highest win per column (so overlapping
+    gables form valleys and cross gables), and paint the winning courses. Sets S.roofh. Returns S.roofh."""
+    v = S.v
+    nx, ny, _ = S.n
+    X = ((np.arange(nx) + 0.5) * v + S.org[0]).astype(np.float32)[:, None]
+    Y = ((np.arange(ny) + 0.5) * v + S.org[1]).astype(np.float32)[None, :]
+    hs, ss, ts, es, valid = [], [], [], [], []
+    for sp in specs:
+        k = sp["kind"]
+        if k == "gable":
+            inx = (X >= sp["x0"]) & (X <= sp["x1"])
+            iny = (Y >= sp["y0"]) & (Y <= sp["y1"])
+            if sp["ridge"] == "x":
+                yr, hw = (sp["y0"] + sp["y1"]) / 2, (sp["y1"] - sp["y0"]) / 2
+                a = np.abs(Y - yr) + 0 * X
+                along = X + 0 * Y
+                eave = hw - a
+            else:
+                xr, hw = (sp["x0"] + sp["x1"]) / 2, (sp["x1"] - sp["x0"]) / 2
+                a = np.abs(X - xr) + 0 * Y
+                along = Y + 0 * X
+                eave = hw - a
+            ln = (sp["x1"] - sp["x0"]) if sp["ridge"] == "x" else (sp["y1"] - sp["y0"])
+            lo = sp["x0"] if sp["ridge"] == "x" else sp["y0"]
+            sagv = sp["sag"] * np.sin(np.clip((along - lo) / ln, 0, 1) * math.pi)
+            h = sp["zeave"] + (hw - a) * sp["slope"] - sagv
+            h = h + 0 * X + 0 * Y
+            s = a * math.sqrt(1 + sp["slope"] ** 2)
+            valid_ = inx & iny
+            ts.append(along + 0 * a)
+            ss.append(s)
+            es.append(a * 0 + (hw - a) / max(hw, 1e-3))  # 0 at ridge... reuse below
+            es[-1] = hw - (hw - a)  # = a: distance from ridge
+            sp["_hw"] = hw
+            hs.append(np.where(valid_, h, -np.inf))
+            valid.append(valid_)
+        elif k == "shed":
+            inx = (X >= sp["x0"]) & (X <= sp["x1"])
+            iny = (Y >= sp["y0"]) & (Y <= sp["y1"])
+            valid_ = inx & iny
+            if sp["high"] in ("+y", "-y"):
+                f = (Y - sp["y0"]) / (sp["y1"] - sp["y0"]) + 0 * X
+                if sp["high"] == "-y":
+                    f = 1 - f
+                along = X + 0 * Y
+                dist = (1 - f) * abs(sp["y1"] - sp["y0"])
+                ln = sp["y1"] - sp["y0"]
+            else:
+                f = (X - sp["x0"]) / (sp["x1"] - sp["x0"]) + 0 * Y
+                if sp["high"] == "-x":
+                    f = 1 - f
+                along = Y + 0 * X
+                dist = (1 - f) * abs(sp["x1"] - sp["x0"])
+                ln = sp["x1"] - sp["x0"]
+            h = sp["zlow"] + f * (sp["zhigh"] - sp["zlow"])
+            slope = (sp["zhigh"] - sp["zlow"]) / abs(ln)
+            hs.append(np.where(valid_, h, -np.inf))
+            ss.append(dist * math.sqrt(1 + slope ** 2))
+            ts.append(along)
+            es.append(dist)
+            sp["_hw"] = abs(ln)
+            valid.append(valid_)
+        else:  # cone
+            rad = np.hypot(X - sp["cx"], Y - sp["cy"])
+            valid_ = rad <= sp["r"]
+            h = sp["zbase"] + (1 - rad / sp["r"]) * sp["height"]
+            hs.append(np.where(valid_, h, -np.inf))
+            ss.append((sp["r"] - rad) * math.sqrt(1 + (sp["height"] / sp["r"]) ** 2))
+            ts.append(np.arctan2(Y - sp["cy"], X - sp["cx"]) + 0 * rad)
+            es.append(sp["r"] - rad)  # distance up from the eave
+            sp["_hw"] = sp["r"]
+            valid.append(valid_)
+    H = np.stack(hs)
+    owner = H.argmax(0)
+    top = H.max(0)
+    S.roofh = top.copy()
+    S.plan = []
+    for i, sp in enumerate(specs):
+        own = (owner == i) & np.isfinite(top)
+        mat2d, jit2d, dh = _courses(S, sp, ss[i], ts[i], es[i], own, X + 0 * Y, Y + 0 * X)
+        h = hs[i] + dh
+        S.roofh = np.where(own, h, S.roofh)
+        S.plan.append((sp, own, h, mat2d, jit2d))
+    return S.roofh
+
+
+def paint_roofs(S):
+    """Paint the slabs planned by roofs(); call after walls, so the roof wins where they overlap."""
+    v = S.v
+    zs = ((np.arange(S.n[2]) + 0.5) * v)[None, None, :]
+    for sp, own, h, mat2d, jit2d in S.plan:
+        if not own.any():
+            continue
+        ix0, ix1 = np.where(own.any(1))[0][[0, -1]]
+        iy0, iy1 = np.where(own.any(0))[0][[0, -1]]
+        sl = (slice(ix0, ix1 + 1), slice(iy0, iy1 + 1))
+        hh = np.where(own[sl], h[sl], -9)
+        mask = (zs <= hh[:, :, None]) & (zs > hh[:, :, None] - sp["T"])
+        S.occ[sl[0], sl[1], :] |= mask
+        mm = np.broadcast_to(mat2d[sl][:, :, None], mask.shape)
+        jj = np.broadcast_to(jit2d[sl][:, :, None], mask.shape)
+        S.mat[sl[0], sl[1], :][mask] = mm[mask]
+        S.jit[sl[0], sl[1], :][mask] = jj[mask]
+        S.glow[sl[0], sl[1], :][mask] = False
+
+
+def _courses(S, sp, s, t, e, own, X, Y):
+    """Per-column material id, jitter and height offset for the covering style."""
+    v = S.v
+    P = sp["pal"]
+    style = sp["style"]
+    sd = sp["seed"]
+    mat = np.zeros(s.shape, np.int16)
+    jit = np.zeros(s.shape, np.float32)
+    dh = np.zeros(s.shape, np.float32)
+    north = (Y > (sp.get("y0", 0) + sp.get("y1", 0)) / 2) if sp["kind"] == "gable" else (Y > 0)
+    if style in ("tile", "slate"):
+        if style == "tile":
+            ch, tw = 0.18, 0.26
+            lt, md, dk = S.m(P, "roof_light"), S.m(P, "roof_mid"), S.m(P, "roof_dark")
+        else:
+            ch, tw = 0.13, 0.2
+            lt, md, dk = S.m(P, "roof_light"), S.m(P, "roof_mid"), S.m(P, "roof_dark")
+        row = np.floor(s / ch)
+        u = t + (row % 2) * tw / 2
+        if sp["kind"] == "cone":
+            n = np.maximum(6, np.round(2 * math.pi * (sp["r"] - row * ch * 0.7) / tw))
+            u = (t + math.pi) / (2 * math.pi) * n + (row % 2) * 0.5
+            tid = np.floor(u)
+            fu = u % 1
+            ue = fu
+        else:
+            tid = np.floor(u / tw)
+            ue = (u / tw) % 1
+        hv = hsh(tid * 1.7 + row * 0.37 + sd, row * 0.11 + sd)
+        pick = np.where(hv < 0.2, dk, np.where(hv > 0.78, lt, md))
+        if style == "slate":
+            pick = np.where(hv > 0.9, lt, np.where(hv < 0.1, dk, md))
+        mos = north & (hsh(tid * 2.3, row * 0.9 + sd) < 0.09) & (style == "tile")
+        pick = np.where(mos, S.m("shared", "foliage_3"), pick)
+        edge = (ue < (0.16 if style == "tile" else 0.1)) | (((s / ch) % 1) < 0.2)
+        pick = np.where(edge, S.m(P, "roof_dark") if style == "slate" else dk, pick)
+        mat = pick.astype(np.int16)
+        jit = ((hsh(tid * 1.1, row + sd) - 0.5) * 0.1 + np.where(edge, -0.06, 0.0)).astype(np.float32)
+        if style == "tile":
+            dh = np.where(hsh(tid * 3.1, row * 0.7 + sd) > 0.82, -v, 0.0) + np.where(((s / ch) % 1) > 0.55, v * 0.0, 0.0)
+        # ridge cap
+        rcap = s < 0.05 + v
+        if style == "slate":
+            mat = np.where(rcap, S.m("wealthy", "plinth_dark"), mat)
+        else:
+            mat = np.where(rcap, S.m(P, "roof_light"), mat)
+        dh = dh + np.where(rcap & (sp["kind"] != "cone"), v, 0.0)
+    elif style == "thatch":
+        th = S.m(sp.get("thatch_pal", "village"), "thatch") if sp.get("thatch_pal", "village") == "village" else S.m(P, "roof_mid")
+        ldk = S.m(sp.get("thatch_pal", "village"), "roof_dark") if sp.get("thatch_pal", "village") == "village" else S.m(P, "roof_dark")
+        lt = S.m(sp.get("thatch_pal", "village"), "roof_light") if sp.get("thatch_pal", "village") == "village" else S.m(P, "roof_light")
+        strand = np.floor(t / 0.07)
+        hv = hsh(strand * 1.3, np.floor(s / 0.25) + sd)
+        patch = hsh(np.floor(t / 0.5) * 2.7, np.floor(s / 0.5) + sd * 3)
+        pick = np.where(hv < 0.22, ldk, np.where(hv > 0.8, lt, th))
+        pick = np.where(patch > 0.82, ldk, pick)
+        mos = north & (patch < 0.1)
+        pick = np.where(mos, S.m("shared", "foliage_3"), pick)
+        pat = sp.get("patches")
+        if pat:  # scrap patches (slum)
+            pm = (hsh(np.floor(t / 0.55) * 1.9, np.floor(s / 0.55) + sd * 5) > 0.84) & (e > 0.2)
+            pick = np.where(pm, S.m("slums", "patch"), pick)
+        mat = pick.astype(np.int16)
+        jit = ((hv - 0.5) * 0.12).astype(np.float32)
+        # ragged eave: near the eave edge the thatch is cut back in strands
+        near = e if sp["kind"] != "cone" else e
+        dist_eave = (sp["_hw"] - e) if sp["kind"] == "gable" else e
+        rag = np.floor(hsh(strand * 2.1, sd) * 4) * v
+        eave_zone = (np.where(sp["kind"] == "gable", sp["_hw"] - e, 0) if False else 0)
+        if sp["kind"] == "gable":
+            toe = sp["_hw"] - e  # distance from the eave edge
+        else:
+            toe = e if sp["kind"] == "cone" else (sp["_hw"] - e)
+        dh = np.where(toe < 0.3, -rag * (1 - toe / 0.3), 0.0)
+        # ridge roll
+        roll = np.clip(1 - s / 0.16, 0, 1) * v * 3 if sp["kind"] != "cone" else 0.0
+        dh = dh + roll
+        mat = np.where(s < 0.1, th, mat)
+    return mat, jit, dh
+
+
+def fill_under(S, x0, x1, y0, y1, z0, ztop, mat, T=0.2, seed=2, crack=None, mask2d=None, margin=0.0):
+    """Plaster volume to just under the roofs (or `ztop` where there is none)."""
+    s = S.sub(x0, x1, y0, y1, z0, ztop)
+    hh = S.roofh[s.sl[0], s.sl[1]][:, :, None]
+    lim = np.where(np.isfinite(hh), hh - T - margin, ztop)
+    mk = s.Z <= np.minimum(lim, ztop)
+    if mask2d is not None:
+        mk &= mask2d(s)
+    nz = hsh(np.floor(s.X / 0.2) * 2.1 + np.floor(s.Z / 0.2) * 7.3 + np.floor(s.Y / 0.2) * 3.3, seed)
+    mm = mat
+    if crack is not None:
+        c = (nz > 0.84) & (hsh(s.key, seed) < 0.4)
+        mm = np.where(c, crack, mat)
+    S.put(s, mk, mm, 0.05, jit=(nz - 0.5) * 0.06 + (hsh(s.key) - 0.5) * 0.04)
+    return s
+
+
+def glow_colour(cl, idx):
+    return np.tile(np.array((1.0, 0.78, 0.38), np.float32), (len(cl), 1))

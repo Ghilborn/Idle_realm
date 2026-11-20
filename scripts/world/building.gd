@@ -339,11 +339,8 @@ func _draw_kit() -> void:
 		var tex := BuildingKit.page(m)
 		if tex == null:
 			continue
-		var r: Array = m["rect"]
-		var a: Array = m["anchor"]
 		var at := _p(float(p["u"]) - anchor.x, float(p["v"]) - anchor.y, float(p["z"])).round()
-		draw_texture_rect_region(tex, Rect2(at - Vector2(float(a[0]), float(a[1])), Vector2(float(r[2]), float(r[3]))),
-			Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])))
+		draw_texture_rect_region(tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m))
 		if part == "front" and String(p["id"]).contains("window"):
 			window_points.append(at + Vector2(0, -50.0))
 	if part == "front":

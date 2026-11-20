@@ -184,6 +184,22 @@ static func check_walls(seed_value: int) -> Array[String]:
 				fails.append("wall %s: missing fort/%s" % [p["rect"], k["id"]])
 	if not kinds.has("town_wall_outer_plain_L") and not kinds.has("town_wall_outer_plain_R"):
 		fails.append("no outer town wall faces: %s" % kinds)
+	fails.append_array(check_scale())
+	return fails
+
+
+## A piece from a sheet with scale 1.5 (1.5x pixels and anchor) covers the same world rect.
+static func check_scale() -> Array[String]:
+	var fails: Array[String] = []
+	var m1 := {"rect": [10, 20, 102, 265], "anchor": [35, 230]}
+	var m2 := {"rect": [15, 30, 153, 397.5], "anchor": [52.5, 345], "scale": 1.5}
+	var at := Vector2(100, 50)
+	var r1 := BuildingKit.dest_rect(m1, at)
+	var r2 := BuildingKit.dest_rect(m2, at)
+	if not (r1.position.is_equal_approx(r2.position) and r1.size.is_equal_approx(r2.size)):
+		fails.append("scale 1.5 piece rect %s != scale 1 rect %s" % [r2, r1])
+	if not is_equal_approx(ArtScale.sheet_scale({"scale": 1.5}), 1.5) or not is_equal_approx(ArtScale.sheet_scale({}), 1.0):
+		fails.append("ArtScale.sheet_scale")
 	return fails
 
 

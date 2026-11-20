@@ -1,0 +1,14 @@
+{
+	"_comment": "City house plots for sale (roadmap 14.7). The plots themselves are the settlement layout's 'plot_for_sale' lots (low land value, mostly in the garden district); this file only prices them. price = (base + per_cell * plot cells) * (1 + land_value_mult * mean land value of the plot), rounded to 'round'. A hero with a deed buys a plot that fits it on arrival, then builds there. Heroes whose home_distance knob is at least 'wilds_home_distance' (Loners) still settle in the wilds; others fall back to the wilds only when no plot fits or they can't afford one. Before buying a deed, a hero without a plot keeps the cheapest fitting plot's price back ('reserve_for_plot'). Moving off a plot (an upgrade that doesn't fit) sells it back for 'resale' of what was paid.",
+	"base": 100,
+	"per_cell": 3,
+	"land_value_mult": 2.0,
+	"round": 10,
+	"resale": 0.5,
+	"reserve_for_plot": true,
+	"wilds_home_distance": 50.0,
+	"migration": {
+		"_comment": "Loading a version-1 save (from before the city, 14.3): the hero respawns at the city spawn. A house that no longer stands on open land outside the city is taken down: its storage goes to the bank, its furniture is refunded at 'furniture_refund' of the shop price, and the deed goes back in the bag (the fresh plot offer).",
+		"furniture_refund": 1.0
+	}
+}

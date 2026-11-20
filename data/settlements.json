@@ -85,7 +85,10 @@
 		"mine": {"block": 24, "alley_min": 15, "w": [5, 8], "d": [5, 7], "gap": [0, 1], "stories": [9, 1, 0],
 			"types": {"miners_hut": 4, "smelter": 1, "assayer": 1, "storehouse": 1}},
 		"village": {"gap": [3, 3], "stories": [8, 2, 0],
-			"tavern": {"w": [9, 11], "d": [7, 8]}, "farmhouse": {"w": [6, 8], "d": [5, 7]}, "barn": {"w": [6, 7], "d": [4, 6]}}
+			"tavern": {"w": [9, 11], "d": [7, 8]}, "farmhouse": {"w": [6, 8], "d": [5, 7]}, "barn": {"w": [6, 7], "d": [4, 6]},
+			"_extra": "Lots for the village kinds' extra buildings (data/world_sites.json villages.kinds)",
+			"inn": {"w": [9, 11], "d": [7, 8]}, "general_store": {"w": [6, 8], "d": [6, 7]}, "fishmonger": {"w": [6, 7], "d": [5, 6]},
+			"smelter": {"w": [7, 8], "d": [6, 7]}, "miners_hut": {"w": [5, 6], "d": [5, 6]}}
 	},
 	"required": {
 		"slums": ["tavern", "brothel", "fighting_pit"],

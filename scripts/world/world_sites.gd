@@ -1,0 +1,333 @@
+class_name WorldSites
+extends RefCounted
+## Where settlements go (roadmap 14.10), tuned in data/world_sites.json: rare extra cities and
+## the kind of every village, both read from the land. Pure, deterministic from the world seed
+## (hashes of seed, region and salt; never the global RNG) and lazy: a city region is planned
+## the first time a cell in or near it is asked about, and a city is only laid out (SettlementTown,
+## a few seconds) when something needs its streets: Pois builds it on the first query inside its
+## site. The home city at the origin is SettlementTown.home and is not planned here.
+##
+## A city plan is {id, region, center, rect, kind, name, score, priority}; `id` is the POI id the
+## city is known by (Pois turns plans into "city" locations: Vector2i offset by CITY_ID_BASE so it
+## never meets a POI region).
+
+const DATA_PATH := "res://data/world_sites.json"
+const CITY_ID_BASE := 1 << 24  # city POI ids: Vector2i(CITY_ID_BASE + region.x, region.y)
+
+static var _data: Dictionary = {}
+
+var _gen_ref: WeakRef
+var city_region := 1280
+var _city_cfg: Dictionary
+var _village_cfg: Dictionary
+var _city_half := 120  # half the city site (settlements.json tiers.city.site / 2)
+var _candidates: Dictionary = {}  # city region -> best scored spot {center, score, kind, priority} or {}
+var _plans: Dictionary = {}  # city region -> plan or {}
+var _dry_core := 50.0
+var _dry_fade := 40.0
+var _dry_reach := 90.0  # (core + fade)
+
+
+static func data() -> Dictionary:
+	if _data.is_empty():
+		_data = GameData.load_json(DATA_PATH)
+	return _data
+
+
+func _init(generator: WorldGenerator) -> void:
+	_gen_ref = weakref(generator)
+	_city_cfg = data().get("cities", {})
+	_village_cfg = data().get("villages", {})
+	city_region = maxi(256, int(_city_cfg.get("region", 1280)))
+	var sdata := GameData.load_json(Settlement.LAYOUT_DATA_PATH)
+	_city_half = SettlementLayout.site_size_for("city", sdata).x / 2
+	var dry: Dictionary = _city_cfg.get("dry", {})
+	_dry_core = GameData.num(dry, "core", 50.0)
+	_dry_fade = maxf(1.0, GameData.num(dry, "fade", 40.0))
+	_dry_reach = _dry_core + _dry_fade
+
+
+func _g() -> WorldGenerator:
+	return _gen_ref.get_ref() as WorldGenerator
+
+
+func village_cfg() -> Dictionary:
+	return _village_cfg
+
+
+func city_region_of(cell: Vector2i) -> Vector2i:
+	return Vector2i(floori(float(cell.x) / city_region), floori(float(cell.y) / city_region))
+
+
+static func is_city_id(id: Vector2i) -> bool:
+	return id.x >= CITY_ID_BASE / 2
+
+
+# --- cities -----------------------------------------------------------------------------------
+
+## The city planned in a city region (cheap after the first call: no layout), or {}.
+func city_plan(r: Vector2i) -> Dictionary:
+	if _plans.has(r):
+		return _plans[r]
+	var c := _candidate(r)
+	var plan := {}
+	if not c.is_empty():
+		# Spacing: a higher-priority candidate nearby wins (candidates, not plans, so no chains).
+		var spacing := float(_city_cfg.get("min_spacing", 850))
+		var reach := int(ceil(spacing / city_region))
+		var ok := true
+		for dy in range(-reach, reach + 1):
+			for dx in range(-reach, reach + 1):
+				if (dx == 0 and dy == 0) or not ok:
+					continue
+				var o := _candidate(r + Vector2i(dx, dy))
+				if o.is_empty():
+					continue
+				if Vector2(o["center"] - c["center"]).length() < spacing and _outranks(o, c):
+					ok = false
+		if ok:
+			var center: Vector2i = c["center"]
+			plan = {"id": Vector2i(CITY_ID_BASE + r.x, r.y), "region": r, "center": center,
+				"rect": Rect2i(center - Vector2i(_city_half, _city_half), Vector2i(_city_half * 2, _city_half * 2)),
+				"kind": c["kind"], "score": c["score"], "priority": c["priority"], "name": _city_name(r)}
+	_plans[r] = plan
+	return plan
+
+
+static func _outranks(a: Dictionary, b: Dictionary) -> bool:
+	return float(a["priority"]) > float(b["priority"]) or (float(a["priority"]) == float(b["priority"]) and String(a["center"]) < String(b["center"]))
+
+
+## The planned city whose site holds `cell`, or {}.
+func city_plan_at(cell: Vector2i) -> Dictionary:
+	if Vector2(cell).length() + _city_half * 1.42 < float(_city_cfg.get("home_clear", 1000)):
+		return {}  # (round the home city)
+	var p := city_plan(city_region_of(cell))
+	return p if not p.is_empty() and (p["rect"] as Rect2i).has_point(cell) else {}
+
+
+## Planned cities whose site (grown by `margin`) meets `area`.
+func city_plans_in(area: Rect2i, margin: int = 0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var a := area.grow(margin)
+	var far := 0.0
+	for corner in [a.position, a.end, Vector2i(a.position.x, a.end.y), Vector2i(a.end.x, a.position.y)]:
+		far = maxf(far, Vector2(corner).length())
+	if far + _city_half * 1.42 < float(_city_cfg.get("home_clear", 1000)):
+		return out  # (round the home city: no extra city can reach this far in)
+	var r0 := city_region_of(a.position)
+	var r1 := city_region_of(a.end)
+	for ry in range(r0.y, r1.y + 1):
+		for rx in range(r0.x, r1.x + 1):
+			var p := city_plan(Vector2i(rx, ry))
+			if not p.is_empty() and (p["rect"] as Rect2i).grow(margin).intersects(area):
+				out.append(p)
+	return out
+
+
+## Planned cities within `radius` of `from`, nearest first (by their centres).
+func cities_near(from: Vector2i, radius: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = city_plans_in(Rect2i(from - Vector2i(radius, radius), Vector2i(radius * 2, radius * 2)))
+	out = out.filter(func(p: Dictionary) -> bool: return Vector2(p["center"] - from).length() <= radius)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a["center"] - from).length() < Vector2(b["center"] - from).length())
+	return out
+
+
+## The best spot in a city region (rolls the region's chance first), or {}.
+func _candidate(r: Vector2i) -> Dictionary:
+	if _candidates.has(r):
+		return _candidates[r]
+	var g := _g()
+	var best := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([g.world_seed, "city_region", r.x, r.y])
+	if rng.randf() < float(_city_cfg.get("chance", 0.5)):
+		var inset := clampi(int(_city_cfg.get("inset", 200)), _city_half + 8, city_region / 2)
+		var home_clear := float(_city_cfg.get("home_clear", 1000))
+		var priority := rng.randf()
+		for i in int(_city_cfg.get("candidates", 12)):
+			var c := r * city_region + Vector2i(rng.randi_range(inset, city_region - inset), rng.randi_range(inset, city_region - inset))
+			if Vector2(c).length() < home_clear or Dungeons.is_dungeon(c) or c.x + _city_half >= Dungeons.BASE_X:
+				continue
+			var s := score_city(c)
+			if s["ok"] and (best.is_empty() or float(s["score"]) > float(best["score"])):
+				best = {"center": c, "score": s["score"], "kind": s["kind"], "priority": priority}
+	_candidates[r] = best
+	return best
+
+
+## How good a city site centred on `c` is: {ok, score, kind, land, water, rock, core_land}.
+func score_city(c: Vector2i) -> Dictionary:
+	var g := _g()
+	var radius := int(_city_cfg.get("score_radius", 112))
+	var step := maxi(4, int(_city_cfg.get("score_step", 16)))
+	var core_r := float(_city_cfg.get("core_radius", 64))
+	var n := 0
+	var land := 0
+	var water := 0
+	var rock := 0
+	var core_n := 0
+	var core_land := 0
+	var core_rock := 0
+	var danger := 0.0
+	for dy in range(-radius, radius + 1, step):
+		for dx in range(-radius, radius + 1, step):
+			var d := Vector2(dx, dy).length()
+			if d > radius:
+				continue
+			var cell := c + Vector2i(dx, dy)
+			var biome := g.biome_at(cell)
+			var t := raw_ground(cell, biome)
+			n += 1
+			var is_land := t == WorldGenerator.Tile.GRASS
+			if is_land:
+				land += 1
+			elif t == WorldGenerator.Tile.WATER:
+				water += 1
+			else:
+				rock += 1
+			if d <= core_r:
+				core_n += 1
+				if t == WorldGenerator.Tile.ROCK:
+					core_rock += 1
+				elif is_land or d <= _dry_core:  # (the dry core lifts low ground in the middle)
+					core_land += 1
+			danger += g.biome_danger(biome)
+	var fl := float(land) / maxi(1, n)
+	var fw := float(water) / maxi(1, n)
+	var fr := float(rock) / maxi(1, n)
+	var fc := float(core_land) / maxi(1, core_n)
+	var b: Dictionary = _city_cfg.get("bonus", {})
+	var score := fl + float(b.get("water", 0.6)) * minf(fw, float(b.get("water_cap", 0.18))) \
+		+ float(b.get("rock", 0.5)) * minf(fr, float(b.get("rock_cap", 0.12))) - float(b.get("danger", 0.05)) * danger / maxi(1, n)
+	var ok := core_rock == 0 and fc >= float(_city_cfg.get("min_core_land", 0.85)) and fl + fw * 0.5 >= float(_city_cfg.get("min_land", 0.72))
+	var kind := "market"
+	if fr >= float(_city_cfg.get("mining_rock", 0.05)):
+		kind = "mining"
+	elif fw >= float(_city_cfg.get("port_water", 0.18)):
+		kind = "port"
+	return {"ok": ok, "score": score, "kind": kind, "land": fl, "water": fw, "rock": fr, "core_land": fc}
+
+
+func _city_name(r: Vector2i) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([_g().world_seed, "city_name", r.x, r.y])
+	var nm: Dictionary = _city_cfg.get("names", {})
+	var a: Array = nm.get("first", ["New"])
+	var b: Array = nm.get("second", ["town"])
+	return String(a[rng.randi_range(0, a.size() - 1)]) + String(b[rng.randi_range(0, b.size() - 1)])
+
+
+## The land without any settlement's dry core: WATER, ROCK or GRASS (what placement reads).
+func raw_ground(cell: Vector2i, biome: int = -1) -> int:
+	var g := _g()
+	if g.mountains.is_rock(cell):
+		return WorldGenerator.Tile.ROCK
+	var level := g.water_level_at(cell) if biome < 0 else g.biome_water_level(biome)
+	return WorldGenerator.Tile.WATER if g.raw_height(cell) < level else WorldGenerator.Tile.GRASS
+
+
+## 1 on an extra city's dry core, fading to 0 (like the home city's; see WorldGenerator.dry_weight).
+func dry_weight(cell: Vector2i) -> float:
+	if Vector2(cell).length() < float(_city_cfg.get("home_clear", 1000)) - _city_half - _dry_reach:
+		return 0.0  # (no extra city this near the home city)
+	var p := city_plan(city_region_of(cell))
+	if p.is_empty():
+		return 0.0
+	var r := Vector2(cell - (p["center"] as Vector2i)).length()
+	if r <= _dry_core:
+		return 1.0
+	if r >= _dry_reach:
+		return 0.0
+	return 1.0 - smoothstep(_dry_core, _dry_reach, r)
+
+
+# --- villages ---------------------------------------------------------------------------------
+
+## Shares of the land round `c` out to the village score radius: {land, water, rock, hills, biome}.
+func village_land(c: Vector2i) -> Dictionary:
+	var g := _g()
+	var radius := int(_village_cfg.get("score_radius", 40))
+	var step := maxi(2, int(_village_cfg.get("score_step", 8)))
+	var n := 0
+	var land := 0
+	var water := 0
+	var rock := 0
+	var hills := 0
+	for dy in range(-radius, radius + 1, step):
+		for dx in range(-radius, radius + 1, step):
+			if Vector2(dx, dy).length() > radius:
+				continue
+			var cell := c + Vector2i(dx, dy)
+			n += 1
+			match g.natural_ground(cell):
+				WorldGenerator.Tile.WATER: water += 1
+				WorldGenerator.Tile.ROCK: rock += 1
+				_: land += 1
+			if g.mountains.zone(cell) >= 1:
+				hills += 1
+	var nf := float(maxi(1, n))
+	return {"land": land / nf, "water": water / nf, "rock": rock / nf, "hills": hills / nf,
+		"biome": WorldGenerator.BIOME_KEYS[g.biome_at(c)], "centre_land": g.natural_ground(c) == WorldGenerator.Tile.GRASS}
+
+
+## The kind of village the land at `c` suits (fishing, mining, farming, crossroads), or "" when
+## a village can't stand there (too little land, or water or rock at the centre).
+func village_kind(c: Vector2i) -> String:
+	return village_kind_of(village_land(c))
+
+
+func village_kind_of(l: Dictionary) -> String:
+	if not bool(l["centre_land"]) or float(l["land"]) < float(_village_cfg.get("min_land", 0.6)):
+		return ""
+	var kinds: Dictionary = _village_cfg.get("kinds", {})
+	for k: String in _village_cfg.get("order", ["mining", "fishing", "farming", "crossroads"]):
+		var spec: Dictionary = kinds.get(k, {})
+		if kind_fits(k, spec, l):
+			return k
+	return "crossroads"
+
+
+static func kind_fits(k: String, spec: Dictionary, l: Dictionary) -> bool:
+	match k:
+		"fishing":
+			var w: Array = spec.get("water", [0.06, 0.4])
+			return float(l["water"]) >= float(w[0]) and float(l["water"]) <= float(w[1])
+		"mining":
+			return float(l["rock"]) >= float(spec.get("rock_min", 0.03)) or float(l["hills"]) >= float(spec.get("hills_min", 0.5))
+		"farming":
+			return (spec.get("biomes", ["grassland", "meadow"]) as Array).has(l["biome"]) \
+				and float(l["water"]) <= float(spec.get("farm_max_wet", 0.04)) and float(l["rock"]) <= float(spec.get("farm_max_rock", 0.0))
+	return true
+
+
+## How well `kind` fits the land (for picking the best spot): a larger value is better.
+static func kind_score(kind: String, l: Dictionary) -> float:
+	match kind:
+		"fishing":
+			return 1.0 - absf(float(l["water"]) - 0.25) * 3.0 + float(l["land"]) * 0.2
+		"mining":
+			return minf(float(l["rock"]), 0.2) * 3.0 + float(l["hills"]) * 0.3 + float(l["land"]) * 0.2
+	return float(l["land"])
+
+
+## The village tier overrides for `kind` (settlements.json "tiers.village" merged with the
+## kind's "tier" and its "extra" buildings), or {} for a plain village.
+func village_tier_overrides(kind: String) -> Dictionary:
+	var spec: Dictionary = (_village_cfg.get("kinds", {}) as Dictionary).get(kind, {})
+	var out: Dictionary = (spec.get("tier", {}) as Dictionary).duplicate()
+	var extra: Array = spec.get("extra", [])
+	if not extra.is_empty():
+		out["extra"] = extra.duplicate()
+	return out
+
+
+## A village name for `kind` (its own name parts, or "" to keep the generic ones).
+func village_name(kind: String, rng: RandomNumberGenerator) -> String:
+	var spec: Dictionary = (_village_cfg.get("kinds", {}) as Dictionary).get(kind, {})
+	var nm: Dictionary = spec.get("names", {})
+	if nm.is_empty():
+		return ""
+	var a: Array = nm.get("first", [""])
+	var b: Array = nm.get("second", [""])
+	return String(a[rng.randi_range(0, a.size() - 1)]) + String(b[rng.randi_range(0, b.size() - 1)])

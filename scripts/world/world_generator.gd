@@ -49,7 +49,9 @@ var world_seed: int
 var town: SettlementTown
 ## Height levels of the home city and the villages (the default height provider).
 var relief: SettlementRelief
-var pois: Pois  # cemeteries, forts, camps, huts, shrines, villages
+var pois: Pois  # cemeteries, forts, camps, huts, shrines, villages, extra cities
+## Where the extra cities go and what kind each village is (roadmap 14.10).
+var sites: WorldSites
 var roads: Roads  # roads and paths between settlements, dungeons and other places
 var dungeons: Dungeons  # instanced dungeon levels (their own part of the grid)
 var upstairs: Upstairs  # upper floors of tall buildings (their own part of the grid too)
@@ -120,6 +122,7 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 	var biomes: Dictionary = cfg.get("biomes", {})
 	for key: String in BIOME_KEYS:
 		_params.append(BiomeParams.new(defaults, biomes.get(key, {})))
+	sites = WorldSites.new(self)  # (before the home city: dry_weight asks it)
 	# The home city is laid out on the land itself (its site is sampled from the noise above),
 	# so it comes after the noise; the locations, roads and the rest ask it questions.
 	town = SettlementTown.home(self)
@@ -277,6 +280,11 @@ func _base_tile(cell: Vector2i) -> int:
 		if bool(poi.get("natural_edge", false)):
 			var vt: SettlementTown = poi["town"]
 			if vt.contains(cell):
+				var vk := vt.tile_kind(cell)  # (a village's are in its cells; a city's are asked here)
+				if vk >= 0:
+					return vk
+				if poi["type"] == "city" and roads.is_road(cell):
+					return Tile.ROAD  # a road crossing the open ground round a city
 				return _cleared_ground(cell, vt.feather(cell))
 		elif not bool(poi.get("anchored", false)):
 			return Tile.GRASS
@@ -460,8 +468,17 @@ func dry_weight(cell: Vector2i) -> float:
 	if r <= _dry_core:
 		return 1.0
 	if r >= _dry_core + _dry_fade:
-		return 0.0
+		return sites.dry_weight(cell) if sites != null else 0.0  # an extra city's core (14.10)
 	return 1.0 - smoothstep(_dry_core, _dry_core + _dry_fade, r)
+
+
+## The water level of the biome at a cell (below it the raw height is water).
+func water_level_at(cell: Vector2i) -> float:
+	return _params[biome_at(cell)].water_level
+
+
+func biome_water_level(biome: int) -> float:
+	return _params[biome].water_level
 
 
 ## The raw height noise at a cell (-1..1), before any lifting (settlement sites read it).

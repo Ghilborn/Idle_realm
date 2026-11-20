@@ -1,5 +1,5 @@
 {
-	"_note": "The people of the home city and the villages (SettlementTown, roadmap 14.3; 14.9 replaces this with roles per building type). staff: who works in the building standing in for each old town building id (data/settlement/building_types.json aliases), and the name shown over it. guards: guards on the beat round the market and the gates. residents: townsfolk living in the houses nearest the market (each runs errands and may spend evenings at the tavern). farmers: at most this many, one per farmhouse. village: the same for villages. npc_roles: look = which rolled voxel looks to use (npc_<look>_0..3 sheets; default the role). indoors = works inside their building (stays on its floor). body = sprite layers. wander = how far from home they stroll (tiles); 'town' = anywhere within 'town_wander' tiles of home.",
+	"_note": "The people of the home city and the villages (SettlementTown, roadmap 14.3/14.9). Who works where in a city: data/settlement/roles.json (14.9). staff: the name and sign shown over the building standing in for each old town building id (data/settlement/building_types.json aliases); villages still use its tavern_npcs. guards: unused in cities since 14.9 (roles.json watch). residents: townsfolk living in the houses nearest the market (each runs errands and may spend evenings at the tavern). farmers: at most this many, one per farmhouse. village: the same for villages. npc_roles: look = which rolled voxel looks to use (npc_<look>_0..3 sheets; default the role). indoors = works inside their building (stays on its floor). body = sprite layers. wander = how far from home they stroll (tiles); 'town' = anywhere within 'town_wander' tiles of home. female = names from names_f.",
 	"staff": {
 		"tavern": {
 			"name": "Tavern",
@@ -328,6 +328,516 @@
 			],
 			"weapon": "",
 			"wander": "town"
+		},
+		"king": {
+			"indoors": true,
+			"title": "King",
+			"body": [
+				"steel_armor",
+				"male_head2"
+			],
+			"weapon": "longsword",
+			"wander": 3
+		},
+		"courtier": {
+			"look": "resident",
+			"indoors": true,
+			"title": "Courtier",
+			"body": [
+				"clothes",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"treasurer": {
+			"look": "banker",
+			"indoors": true,
+			"title": "Treasurer",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"steward": {
+			"look": "merchant",
+			"indoors": true,
+			"title": "Steward",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"cook": {
+			"look": "provisioner",
+			"indoors": true,
+			"title": "Cook",
+			"body": [
+				"clothes",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"servant": {
+			"look": "resident",
+			"indoors": true,
+			"title": "Servant",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"noble": {
+			"look": "resident",
+			"indoors": true,
+			"title": "Noble",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"captain": {
+			"look": "guard",
+			"indoors": true,
+			"title": "Captain of the Watch",
+			"body": [
+				"steel_armor",
+				"male_head1"
+			],
+			"weapon": "longsword",
+			"wander": 3
+		},
+		"quartermaster": {
+			"look": "guard",
+			"indoors": true,
+			"title": "Quartermaster",
+			"body": [
+				"leather_armor",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"groom": {
+			"look": "farmer",
+			"indoors": true,
+			"title": "Groom",
+			"body": [
+				"leather_armor",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"stablemaster": {
+			"look": "farmer",
+			"indoors": true,
+			"title": "Stablemaster",
+			"body": [
+				"leather_armor",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"shopkeeper": {
+			"look": "merchant",
+			"indoors": true,
+			"title": "Shopkeeper",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"baker": {
+			"look": "provisioner",
+			"indoors": true,
+			"title": "Baker",
+			"body": [
+				"clothes",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"apprentice": {
+			"look": "resident",
+			"indoors": true,
+			"title": "Apprentice",
+			"body": [
+				"leather_armor",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"jeweler": {
+			"look": "merchant",
+			"indoors": true,
+			"title": "Jeweler",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"barmaid": {
+			"look": "innkeeper",
+			"indoors": true,
+			"title": "Barmaid",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3,
+			"female": true
+		},
+		"maid": {
+			"look": "resident",
+			"indoors": true,
+			"title": "Maid",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3,
+			"female": true
+		},
+		"trainer": {
+			"look": "guard",
+			"indoors": true,
+			"title": "Trainer",
+			"body": [
+				"steel_armor",
+				"male_head1"
+			],
+			"weapon": "shortsword",
+			"wander": 3
+		},
+		"scribe": {
+			"look": "banker",
+			"indoors": true,
+			"title": "Scribe",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"alchemist": {
+			"look": "healer",
+			"indoors": true,
+			"title": "Alchemist",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "staff",
+			"wander": 3
+		},
+		"weaver": {
+			"look": "tailor",
+			"indoors": true,
+			"title": "Weaver",
+			"body": [
+				"clothes",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"potter": {
+			"look": "carpenter",
+			"indoors": true,
+			"title": "Potter",
+			"body": [
+				"leather_armor",
+				"male_head3"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"cooper": {
+			"look": "carpenter",
+			"indoors": true,
+			"title": "Cooper",
+			"body": [
+				"leather_armor",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"mason": {
+			"look": "blacksmith",
+			"indoors": true,
+			"title": "Mason",
+			"body": [
+				"leather_armor",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"labourer": {
+			"look": "resident",
+			"indoors": true,
+			"title": "Labourer",
+			"body": [
+				"leather_armor",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"tanner": {
+			"look": "carpenter",
+			"indoors": true,
+			"title": "Tanner",
+			"body": [
+				"leather_armor",
+				"male_head3"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"dyer": {
+			"look": "tailor",
+			"indoors": true,
+			"title": "Dyer",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"butcher": {
+			"look": "blacksmith",
+			"indoors": true,
+			"title": "Butcher",
+			"body": [
+				"leather_armor",
+				"male_head2"
+			],
+			"weapon": "hatchet",
+			"wander": 3
+		},
+		"craftsman": {
+			"look": "carpenter",
+			"indoors": true,
+			"title": "Craftsman",
+			"body": [
+				"leather_armor",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"warehouseman": {
+			"look": "merchant",
+			"indoors": true,
+			"title": "Warehouseman",
+			"body": [
+				"leather_armor",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"fishmonger": {
+			"look": "merchant",
+			"indoors": true,
+			"title": "Fishmonger",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"shipwright": {
+			"look": "carpenter",
+			"indoors": true,
+			"title": "Shipwright",
+			"body": [
+				"leather_armor",
+				"male_head3"
+			],
+			"weapon": "hatchet",
+			"wander": 3
+		},
+		"miner": {
+			"look": "blacksmith",
+			"indoors": true,
+			"title": "Miner",
+			"body": [
+				"leather_armor",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"smelter": {
+			"look": "blacksmith",
+			"indoors": true,
+			"title": "Smelter",
+			"body": [
+				"leather_armor",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"assayer": {
+			"look": "banker",
+			"indoors": true,
+			"title": "Assayer",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"priest": {
+			"look": "healer",
+			"indoors": true,
+			"title": "Priest",
+			"body": [
+				"clothes",
+				"male_head3"
+			],
+			"weapon": "staff",
+			"wander": 3
+		},
+		"acolyte": {
+			"look": "healer",
+			"indoors": true,
+			"title": "Acolyte",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"jailer": {
+			"look": "guard",
+			"indoors": true,
+			"title": "Jailer",
+			"body": [
+				"leather_armor",
+				"male_head2"
+			],
+			"weapon": "mace",
+			"wander": 3
+		},
+		"nurse": {
+			"look": "healer",
+			"indoors": true,
+			"title": "Nurse",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3,
+			"female": true
+		},
+		"madam": {
+			"look": "innkeeper",
+			"indoors": true,
+			"title": "Madam",
+			"body": [
+				"clothes",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3,
+			"female": true
+		},
+		"courtesan": {
+			"look": "resident",
+			"indoors": true,
+			"title": "Hostess",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 3,
+			"female": true
+		},
+		"bouncer": {
+			"look": "guard",
+			"indoors": true,
+			"title": "Bouncer",
+			"body": [
+				"leather_armor",
+				"male_head2"
+			],
+			"weapon": "mace",
+			"wander": 3
+		},
+		"pitmaster": {
+			"look": "guard",
+			"indoors": true,
+			"title": "Pitmaster",
+			"body": [
+				"leather_armor",
+				"male_head3"
+			],
+			"weapon": "mace",
+			"wander": 3
+		},
+		"bookmaker": {
+			"look": "merchant",
+			"indoors": true,
+			"title": "Bookmaker",
+			"body": [
+				"clothes",
+				"male_head2"
+			],
+			"weapon": "",
+			"wander": 3
+		},
+		"fighter": {
+			"look": "guard",
+			"indoors": true,
+			"title": "Pit Fighter",
+			"body": [
+				"leather_armor",
+				"male_head1"
+			],
+			"weapon": "shortsword",
+			"wander": 3
+		},
+		"farmhand": {
+			"look": "farmer",
+			"indoors": false,
+			"title": "Farmhand",
+			"body": [
+				"clothes",
+				"male_head1"
+			],
+			"weapon": "",
+			"wander": 6
 		}
 	},
 	"names": [

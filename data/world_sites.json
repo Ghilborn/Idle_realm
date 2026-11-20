@@ -1,0 +1,34 @@
+{
+	"_note": "World placement of settlements (roadmap 14.10, WorldSites + Pois). The home city stays at the origin (SettlementTown.home). Distances are in tiles.",
+	"cities": {
+		"_note": "Extra cities are rare. The world is split into square city regions of 'region' tiles; each rolls 'chance' to hold one. A city is placed at the best-scoring of 'candidates' spots (kept 'inset' tiles inside its region), scored on the natural ground sampled every 'score_step' tiles out to 'score_radius': land share (must reach min_land; the core, out to core_radius, must be free of mountain rock and at least min_core_land land), plus bonuses for a water edge (docks) and rock or hills nearby (a mine district), minus danger. No city within home_clear of the origin (far enough that the roads round the start never reach one, so no extra city is laid out at startup); two cities are at least min_spacing apart (the lower-priority one gives way). Each city's core is kept dry like the home city's (dry: core, fade). Kinds (mining when mountain rock reaches mining_rock, else port when water reaches port_water, else market) only name it for now: the layout reads water and rock from the site itself.",
+		"region": 1280, "chance": 0.35, "candidates": 12, "inset": 200,
+		"score_radius": 112, "score_step": 16, "core_radius": 64,
+		"min_land": 0.72, "min_core_land": 0.85,
+		"home_clear": 1400, "min_spacing": 850,
+		"dry": {"core": 50, "fade": 40},
+		"bonus": {"water": 0.6, "water_cap": 0.18, "rock": 0.5, "rock_cap": 0.12, "danger": 0.05},
+		"port_water": 0.18, "mining_rock": 0.05,
+		"_service_radius": "SettlementTown.find_service looks this far for an extra city nearer than the home city.",
+		"service_radius": 2000,
+		"names": {"first": ["Ash", "Brook", "Thorn", "Elder", "Wren", "Holly", "Stone", "Oak", "Raven", "Silver", "Kings", "Mill", "Gull", "Iron", "Salt", "Amber"],
+			"second": ["haven", "bridge", "ford", "march", "minster", "burgh", "port", "vale", "cross", "hold", "mouth", "gate"]}
+	},
+	"villages": {
+		"_note": "Villages are common: besides the villages pois.json rolls, a POI region that rolled nothing gets one with extra_chance when the biome allows (extra_biomes) and the land takes it. Its centre is the best spot within 'shift' tiles of the region centre (every shift_step) for the kind its land suits. No extra village within min_spacing of another village (planned ones; the lower-priority one gives way). No location at all within city_margin of an extra city's site. No extra village within home_clear of the origin: the home city's country stays as it was (old saves) and the roads round the start lay out no more villages than before.",
+		"extra_chance": 0.4, "extra_biomes": ["grassland", "forest", "hills", "meadow", "desert"],
+		"shift": 8, "shift_step": 4, "min_spacing": 150, "city_margin": 24, "home_clear": 900,
+		"score_radius": 40, "score_step": 8, "min_land": 0.6,
+		"_kinds": "The village kind follows the land round its centre (first match in 'order'): fishing needs a water share in 'water' [min, max]; mining needs a mountain-rock share of at least rock_min or mostly hills (hills_min); farming open grassland or meadow with water and rock under farm_max_wet / farm_max_rock; else crossroads. 'extra' buildings are added after the tavern and farmsteads (their lot sizes in settlements.json districts.village), 'tier' overrides the village tier's settings (fields); 'names' replace the village name parts.",
+		"order": ["mining", "fishing", "farming", "crossroads"],
+		"kinds": {
+			"fishing": {"water": [0.18, 0.5], "extra": ["fishmonger"], "tier": {"fields": [1, 3]},
+				"names": {"first": ["Gull", "Salt", "Reed", "Mere", "Brook", "Heron", "Eel"], "second": ["mouth", "wick", "haven", "strand", "pool", "lee"]}},
+			"mining": {"rock_min": 0.05, "hills_min": 0.5, "extra": ["smelter", "miners_hut"], "tier": {"fields": [0, 2]},
+				"names": {"first": ["Iron", "Copper", "Flint", "Slate", "Coal", "Grey"], "second": ["dale", "pit", "delve", "crag", "gill", "scar"]}},
+			"farming": {"farm_max_wet": 0.12, "farm_max_rock": 0.0, "biomes": ["grassland", "meadow"], "extra": [], "tier": {}},
+			"crossroads": {"extra": ["inn", "general_store"], "tier": {"fields": [2, 4]},
+				"names": {"first": ["Cross", "Way", "Mile", "Fork", "Wain", "Toll"], "second": ["ford", "stead", "bury", "end", "gate", "field"]}}
+		}
+	}
+}

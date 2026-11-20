@@ -57,6 +57,12 @@ func _ensure(region: Vector2i) -> void:
 			var p := pois.poi_in_region(Vector2i(rx, ry))
 			if not p.is_empty():
 				_link(p)
+	# Extra cities (roadmap 14.10) link like villages (laid out here when one is this near).
+	var gen := _g()
+	if gen.sites != null:
+		var area := Rect2i((region - Vector2i(reach, reach)) * size, Vector2i(size, size) * (reach * 2 + 1))
+		for cp in gen.sites.city_plans_in(area):
+			_link(pois.city_poi(cp))
 	_busy = false
 
 
@@ -69,7 +75,7 @@ func _link(p: Dictionary) -> void:
 		return
 	var gen := _g()
 	var center: Vector2i = p["center"]
-	var is_village: bool = p["type"] == "village"
+	var is_village: bool = Pois.is_settlement(p)  # (a village or an extra city)
 	var best_exit := Vector2i.ZERO
 	var best_d := INF
 	var best_name := ""
@@ -81,9 +87,20 @@ func _link(p: Dictionary) -> void:
 			best_exit = e["cell"]
 			best_name = gen.town.town_name
 	# ...or a village (not itself).
+	# (Nearest planned settlements first, laid out only while one could still be nearer than the
+	# best exit so far: the same choice as reading every location in the area, without laying
+	# out every village for miles round; roadmap 14.10.)
 	var area := Rect2i(center - Vector2i(LINK_RADIUS, LINK_RADIUS), Vector2i(LINK_RADIUS * 2, LINK_RADIUS * 2))
-	for q in gen.pois.pois_in_rect(area):
-		if q["type"] != "village" or q["id"] == p["id"] or q.get("town") == null:
+	var cands := gen.pois.settlement_candidates(area)
+	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return Vector2(a["center"] - center).length() - float(a["reach"]) < Vector2(b["center"] - center).length() - float(b["reach"]))
+	for cand in cands:
+		if Vector2(cand["center"] - center).length() - float(cand["reach"]) > best_d:
+			break
+		var q := gen.pois.settlement_of(cand)
+		if q.is_empty() or not (q["rect"] as Rect2i).intersects(area):
+			continue
+		if not Pois.is_settlement(q) or q["id"] == p["id"] or q.get("town") == null:
 			continue
 		if is_village and _village_order(q, p):
 			continue  # each pair of villages is linked once, from the later one
@@ -156,7 +173,7 @@ func _route(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 
 ## How hard a stretch of land is to build a road across.
 func _cost(gen: WorldGenerator, cell: Vector2i) -> float:
-	if gen.town.contains(cell):
+	if gen.town.contains(cell) or (gen.sites != null and not gen.sites.city_plan_at(cell).is_empty()):
 		return 1.0
 	var p := gen.pois.poi_at(cell)
 	if not p.is_empty() and p["type"] != "village":
@@ -185,8 +202,11 @@ func _draw_line(a: Vector2i, b: Vector2i, width: int) -> void:
 			for dx in width:
 				var cell := c + Vector2i(dx, dy)
 				# (the town has its own streets; the open ground round it is for the road to cross)
-				if (gen.town.contains(cell) and gen.town.kind_at(cell) != SettlementTown.Kind.CLEARING) or not gen.pois.poi_at(cell).is_empty():
+				if gen.town.contains(cell) and gen.town.kind_at(cell) != SettlementTown.Kind.CLEARING:
 					continue
+				var here := gen.pois.poi_at(cell)
+				if not here.is_empty() and not (here["type"] == "city" and (here["town"] as SettlementTown).kind_at(cell) == SettlementTown.Kind.CLEARING):
+					continue  # (an extra city's open ground is crossed like the home city's)
 				var chunk := Vector2i(floori(float(cell.x) / CHUNK), floori(float(cell.y) / CHUNK))
 				if not _cells.has(chunk):
 					_cells[chunk] = {}

@@ -1039,27 +1039,39 @@ func _home_seconds() -> float:
 func build_plan(deed_id: String) -> Dictionary:
 	if hero.in_dungeon() or hero.clock < hero.plot_retry_at:
 		return {}
-	var gen := hero.world().generator
-	var ignore := hero.house.rect if hero.house != null else Rect2i()
-	var plot: Rect2i = hero.plot_cache.get(deed_id, Rect2i())
-	if not plot.has_area() or not Housing.plot_ok(gen, plot, ignore):
-		plot = Housing.find_plot(hero, Housing.size_of(deed_id), ignore)
-		if not plot.has_area():
+	# A city plot (bought on arrival) or a spot in the wilds (roadmap 14.7: Housing.choose_site).
+	var site: Dictionary = hero.plot_cache.get(deed_id, {}) if hero.plot_cache.get(deed_id) is Dictionary else {}
+	if site.is_empty() or not Housing.site_ok(hero, site["rect"], int(site["sid"])) 			or (int(site["sid"]) >= 0 and not _can_take_plot(int(site["sid"]))):
+		site = Housing.choose_site(hero, deed_id)
+		if site.is_empty():
 			hero.plot_retry_at = hero.clock + 120.0  # nowhere good nearby; look again later
 			return {}
-		hero.plot_cache[deed_id] = plot
+		hero.plot_cache[deed_id] = site
+	var plot: Rect2i = site["rect"]
 	var door := Vector2i(plot.position.x + plot.size.x / 2, plot.end.y)
 	var spot := _outside_spot(door, plot)
 	var d := Housing.deed(deed_id)
 	var reasons: Array[String] = ["has a %s" % Inventory.item_name(deed_id)]
 	if hero.house != null:
 		reasons.append("upgrading the %s" % hero.house.kind_name().to_lower())
+	if int(site["sid"]) >= 0 and int(hero.city_plot.get("sid", -1)) != int(site["sid"]):
+		reasons.append("a plot for sale in the city")
 	var p := _plan(Act.BUILD, spot, plot.get_center(), 0.9 - _travel(_distance(spot)) * 0.5,
 		"Building a %s" % String(d.get("name", "house")), _why(["bias.build", "home_distance"], reasons),
 		15.0 + int(d.get("tier", 1)) * 8.0, "swing")
 	p["deed"] = deed_id
 	p["plot"] = plot
+	if int(site["sid"]) >= 0:
+		p["city_plot"] = int(site["sid"])
 	return p
+
+
+## True if the hero owns city plot `sid` or can still pay for it.
+func _can_take_plot(sid: int) -> bool:
+	if int(hero.city_plot.get("sid", -1)) == sid:
+		return true
+	var p := CityPlots.plot(hero.world().generator, sid)
+	return not p.is_empty() and int(p["price"]) <= hero.gold + hero.bank_gold + CityPlots.resale_value(hero)
 
 
 # --- Going back to a boss the player wants to watch ----------------------------------

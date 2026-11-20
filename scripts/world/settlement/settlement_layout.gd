@@ -2301,20 +2301,29 @@ func _run_village() -> void:
 	var homes := rng.randi_range(hr.x, hr.y)
 	var vcfg := district_cfg("village")
 	var plan: Array[String] = ["tavern"]
+	# The village kind's own buildings (roadmap 14.10, tier "extra": a fishmonger, a smelter, an
+	# inn, ...) come next to the tavern, on the green; their own dice, so a village without
+	# extras is laid out as before.
+	var extra: Array = tcfg.get("extra", [])
+	for type: String in extra:
+		plan.append(type)
 	for k in homes:
 		plan.append("farmhouse")
 	var lots_rng := _rng("lots")
+	var xrng := _rng("kind")
 	var gap := int(vcfg.get("gap", [3, 3])[0])
-	for type in plan:
+	for pi in plan.size():
+		var type := plan[pi]
+		var r := xrng if pi >= 1 and pi <= extra.size() else lots_rng
 		var dims: Dictionary = vcfg.get(type, vcfg)
 		var wr := _vr("w", [6, 8], dims)
 		var dr := _vr("d", [5, 7], dims)
 		for key in keys:
 			var f := key & 3
 			var i := (key >> 2) & 1048575
-			var placed := _splitter.try_place(cell(i), f, wr, dr, lots_rng.randi_range(wr.x, wr.y), lots_rng.randi_range(dr.x, dr.y), gap)
+			var placed := _splitter.try_place(cell(i), f, wr, dr, r.randi_range(wr.x, wr.y), r.randi_range(dr.x, dr.y), gap)
 			if not placed.is_empty():
-				_add_building(placed, 0, type, _pick_stories(vcfg.get("stories", [1]), lots_rng), false)
+				_add_building(placed, 0, type, _pick_stories(vcfg.get("stories", [1]), r), false)
 				break
 	# Each farmhouse gets its barn: the nearest free frontage.
 	var bdims: Dictionary = vcfg.get("barn", {})

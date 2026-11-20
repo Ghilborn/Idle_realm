@@ -310,8 +310,8 @@ static func workshop_work(hero: Hero, station: String) -> String:
 		if not nd.is_empty():
 			if can_build_deed(hero, nd) and has_materials(hero, nd["materials"]):
 				return "craft"
-			if Economy.buy_price(hero, nd["id"]) <= build_budget(hero):
-				return "buy"
+			if Economy.buy_price(hero, nd["id"]) + CityPlots.reserve(hero, size_of(nd["id"])) <= build_budget(hero):
+				return "buy"  # (keeping back the price of a city plot to build it on, 14.7)
 	if hero.house != null and not next_furniture(hero, station).is_empty():
 		return "furniture"
 	return ""
@@ -499,6 +499,30 @@ static func find_plot(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> 
 	return best
 
 
+## Where the house from `deed_id` would go (roadmap 14.7): on the hero's own city plot if it
+## fits, else on a plot for sale in the city they can pay for, else out in the wilds
+## (find_plot). {rect, sid (the city plot's id, -1 in the wilds)} or {} if nowhere.
+static func choose_site(hero: Hero, deed_id: String) -> Dictionary:
+	var size := size_of(deed_id)
+	var ignore := hero.house.rect if hero.house != null else Rect2i()
+	var c := CityPlots.choose(hero, size, ignore)
+	if not c.is_empty():
+		return {"rect": c["rect"], "sid": int(c["plot"]["sid"])}
+	var r := find_plot(hero, size, ignore)
+	return {"rect": r, "sid": -1} if r.has_area() else {}
+
+
+## True if a house can still go on `rect`: on city plot `sid` (CityPlots.rect_ok), or in the
+## wilds (plot_ok) when sid < 0.
+static func site_ok(hero: Hero, rect: Rect2i, sid: int) -> bool:
+	var gen := hero.world().generator
+	var ignore := hero.house.rect if hero.house != null else Rect2i()
+	if sid >= 0:
+		var p := CityPlots.plot(gen, sid)
+		return not p.is_empty() and CityPlots.rect_ok(gen, p, rect, ignore)
+	return plot_ok(gen, rect, ignore)
+
+
 ## Builds the house from `deed_id` on `rect` (replacing the old one, whose storage and
 ## furniture move over). Consumes the deed.
 static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
@@ -510,7 +534,10 @@ static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
 	if old != null:
 		h.furniture = old.furniture.duplicate()
 		h.storage.items = old.storage.items
-		world.set_structure(old.rect, WorldGenerator.Tile.GRASS)  # the old footprint stays cleared
+		if not CityPlots.plot_holding(gen, old.rect).is_empty():
+			world.clear_structure(old.rect)  # the plot's own ground comes back
+		else:
+			world.set_structure(old.rect, WorldGenerator.Tile.GRASS)  # the old footprint stays cleared
 		gen.safe_rects.erase(old.rect.grow(int(data().get("plot", {}).get("margin", 2))))
 		if old.node != null and is_instance_valid(old.node):
 			old.node.queue_free()
@@ -518,12 +545,16 @@ static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
 			if is_instance_valid(pr):
 				pr.queue_free()
 	h.storage.capacity = h.capacity()
-	# Clear trees from the plot's margin, then build.
+	h.level = gen.height_at(rect.position)
+	var in_city := not CityPlots.plot_holding(gen, rect).is_empty()
+	if not hero.city_plot.is_empty() and not CityPlots.on_own_plot(hero, rect):
+		CityPlots.sell_back(hero)  # moving off the city plot
+	# Clear trees from the plot's margin (in the wilds), then build.
 	var cleared: Array[Vector2i] = []
 	var outer := rect.grow(int(data().get("plot", {}).get("margin", 2)))
 	for y in range(outer.position.y, outer.end.y):
 		for x in range(outer.position.x, outer.end.x):
-			if gen.tile_at(Vector2i(x, y)) == WorldGenerator.Tile.TREE:
+			if not in_city and gen.tile_at(Vector2i(x, y)) == WorldGenerator.Tile.TREE:
 				cleared.append(Vector2i(x, y))
 	world.set_structure_cells(cleared, WorldGenerator.Tile.GRASS)
 	world.set_structure(rect, WorldGenerator.Tile.BUILDING)
@@ -590,6 +621,7 @@ static func restore(hero: Hero, deed_id: String, rect: Rect2i, storage: Dictiona
 	h.storage.capacity = h.capacity()
 	h.built_at = built_at
 	var world := hero.world()
+	h.level = world.generator.height_at(rect.position)
 	open_interior(world, h)  # (houses from before they had insides open up too)
 	world.generator.upstairs.add_house(h.building_info(hero.hero_name))
 	var node := Building.new()
@@ -656,6 +688,7 @@ static func sync_props(hero: Hero) -> void:
 	# Spots: the garden in front of the house (the two sides facing the viewer), one and two
 	# cells out from the walls, never in the doorway. Round the back only when that is full.
 	var door := h.door_front()
+	var lot: Rect2i = hero.city_plot["rect"] if CityPlots.on_own_plot(hero, h.rect) else Rect2i()  # in the city: on the plot only
 	var front: Array[Vector2i] = []
 	var back: Array[Vector2i] = []
 	for g in [1, 2]:
@@ -679,7 +712,7 @@ static func sync_props(hero: Hero) -> void:
 	for c in front + back:
 		if absi(c.x - door.x) <= 1 and c.y >= door.y:
 			continue  # keep the path to the door clear
-		if taken.has(c) or not gen.is_walkable(c):
+		if taken.has(c) or not gen.is_walkable(c) or (lot.has_area() and not lot.has_point(c)):
 			continue
 		# Not shoulder to shoulder: leave a gap between pieces where there is room.
 		if taken.has(c + Vector2i(1, 0)) or taken.has(c - Vector2i(1, 0)) or taken.has(c + Vector2i(0, 1)) or taken.has(c - Vector2i(0, 1)):

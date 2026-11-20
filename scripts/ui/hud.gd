@@ -994,8 +994,8 @@ func show_home(hero: Hero) -> void:
 		head.add_child(_label("%s · %d×%d" % [Housing.category_name(h.tier()), h.rect.size.x, h.rect.size.y], 18))
 		_home_box.add_child(head)
 		var gen := hero.world().generator
-		var where := _label("In the %s, %d tiles from town" % [WorldGenerator.BIOME_NAMES[gen.biome_at(h.center())],
-			roundi(Vector2(h.center() - gen.town.bounds.get_center()).length())], 18)
+		var where := _label("In the city, on the hero's own plot" if CityPlots.on_own_plot(hero, h.rect) else "In the %s, %d tiles from town" % [
+			WorldGenerator.BIOME_NAMES[gen.biome_at(h.center())], roundi(Vector2(h.center() - gen.town.bounds.get_center()).length())], 18)
 		where.modulate = Color(1, 1, 1, 0.6)
 		_home_box.add_child(where)
 		var names := {"blacksmith": "Forge", "carpenter": "Workbench", "bowyer": "Fletching bench", "tailor": "Loom"}
@@ -1033,6 +1033,7 @@ func show_home(hero: Hero) -> void:
 		_home_box.add_child(_bar(h.storage.fill_fraction(), Color("a8822c"), 12))
 		_add_listing(_home_box, h.storage, "Nothing stored yet.")
 	_home_box.add_child(HSeparator.new())
+	_home_box.add_child(_label(_plot_line(hero), 18))  # city house plots (14.7)
 	var in_bag := Housing.deed_in_bag(hero)
 	if in_bag != "":
 		_home_box.add_child(_label("%s in the bag: looking for a plot" % Inventory.item_name(in_bag), 20))
@@ -1044,7 +1045,12 @@ func show_home(hero: Hero) -> void:
 	_home_box.add_child(_label("Next: %s" % Inventory.item_name(nd["id"]), 24))
 	var savings := hero.gold + hero.bank_gold
 	var price := Economy.buy_price(hero, nd["id"])
-	_home_box.add_child(_label("Buy: %d / %d gold" % [mini(savings, price), price], 18))
+	var reserve := CityPlots.reserve(hero, Housing.size_of(nd["id"]))
+	if reserve > 0:
+		price += reserve  # the deed and a city plot to put it on
+		_home_box.add_child(_label("Buy with a city plot: %d / %d gold" % [mini(savings, price), price], 18))
+	else:
+		_home_box.add_child(_label("Buy: %d / %d gold" % [mini(savings, price), price], 18))
 	_home_box.add_child(_bar(clampf(float(savings) / maxf(1.0, price), 0.0, 1.0), Color("e7c14c"), 10))
 	var sk := Housing.deed_skill(nd)
 	var can := Housing.can_build_deed(hero, nd)
@@ -1064,6 +1070,19 @@ func show_home(hero: Hero) -> void:
 		row.add_child(_label("%d / %d" % [got, need], 18))
 		_home_box.add_child(row)
 		_home_box.add_child(_bar(float(got) / need, Color("6f9c4a"), 8))
+
+
+## One line about city house plots: the hero's own, or the cheapest for sale.
+func _plot_line(hero: Hero) -> String:
+	if not hero.city_plot.is_empty():
+		var own := CityPlots.plot(hero.world().generator, int(hero.city_plot["sid"]))
+		return "City plot: owned, in the %s district" % String(own.get("district", "city")).replace("_", " ")
+	if CityPlots.prefers_wilds(hero):
+		return "City plots: %s would rather live in the wilds" % hero.hero_name
+	var sale := CityPlots.for_sale(hero)
+	if sale.is_empty():
+		return "City plots: none for sale"
+	return "City plots for sale: %d, from %d gold" % [sale.size(), int(sale[0]["price"])]
 
 
 func _add_listing(box: VBoxContainer, inv: Inventory, empty_text: String) -> void:

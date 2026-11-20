@@ -1,0 +1,52 @@
+{
+	"_note": "Who works where in a city (roadmap 14.9, docs/plans/14_9_roles.md). Staff come from each building type's catalogue roles (data/settlement/building_types.json) and stand on the interior layout's NPC anchors. budget.max_townsfolk caps everyone (staff, watch, residents, farmers, patrons); staff fill it in priority order: the watch and the first role of every priority_types / service building, then their other roles, then the first and other roles of the remaining workplaces. no_staff_types get none (houses: residents in townsfolk.json). skip_roles: catalogue roles not staffed from the building (the barracks' guards are the watch). role_shift: day (Morning, Midday), night (Evening, Night), all (always on duty), split (the role's staff alternate day/night); default_shift otherwise; type_shift overrides per building type. live_in_types: everyone sleeps in the building; elsewhere the first role (the keeper) lives in and the others sleep in the nearest house with room (house_capacity). extras: people the catalogue doesn't list ({role, count, room (a room type to stand in) or seats: true (tavern seats), shift}). watch: gate_guards per town gate (day and night posts), wall_patrols (split), market_guards (day). evening_tavern: chance an off-duty day worker drinks at the nearest tavern in the evening.",
+	"budget": {
+		"max_townsfolk": 240
+	},
+	"priority_types": ["castle", "jail", "temple", "hospital", "barracks", "armoury", "tavern", "inn", "brothel", "fighting_pit", "bank", "stables"],
+	"no_staff_types": ["house", "shack", "plot_for_sale", "farmhouse", "barn", "shed", "outhouse", "storehouse"],
+	"skip_roles": {
+		"barracks": ["guard"]
+	},
+	"default_shift": "day",
+	"role_shift": {
+		"guard": "split",
+		"nurse": "split",
+		"innkeeper": "all",
+		"madam": "all",
+		"pitmaster": "all",
+		"barmaid": "night",
+		"courtesan": "night",
+		"bouncer": "night",
+		"bookmaker": "night",
+		"fighter": "night",
+		"maid": "day",
+		"cook": "day"
+	},
+	"type_shift": {
+		"inn": {"innkeeper": "all"}
+	},
+	"live_in_types": ["castle", "temple", "barracks", "jail", "hospital", "brothel", "manor", "villa", "armoury"],
+	"house_capacity": 2,
+	"evening_tavern": 0.4,
+	"extras": {
+		"castle": [
+			{"role": "courtier", "count": 2, "room": "throne_room", "shift": "day"}
+		],
+		"tavern": [
+			{"role": "patron", "count": 3, "seats": true}
+		]
+	},
+	"watch": {
+		"gate_guards": {"day": 1, "night": 1},
+		"wall_patrols": 2,
+		"wall_beat": 6,
+		"market_guards": 2
+	},
+	"_dwell": "seconds on duty at a work spot before choosing again; stroll_chance: of a short stroll round it instead",
+	"dwell": [12.0, 35.0],
+	"stroll_chance": 0.45,
+	"stroll_radius": 2,
+	"_extra_spots": "more places to work besides the anchor: use cells of other furniture in the same room (shelves, crates, hearth), else floor cells round it",
+	"extra_spots": 2
+}

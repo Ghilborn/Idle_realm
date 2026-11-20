@@ -9,8 +9,12 @@ extends RefCounted
 ## The world itself is never saved: it is regenerated from the seed.
 ## Writes go to a temp file first, then replace the old save, so a crash mid-write
 ## can't corrupt it.
+## Versions: 1 = before the procedural city (14.3); 2 = the city (14.7: city house plots).
+## Older saves are migrated on reading (`migrate`), and the parts that need the regenerated
+## world in restore_world / restore_hero (see `migrated_from`).
 
-const VERSION := 1
+const VERSION := 2
+const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save
 
@@ -41,10 +45,38 @@ static func read(path: String = PATH) -> Dictionary:
 	if f == null:
 		return {}
 	var v: Variant = f.get_var()
-	if typeof(v) != TYPE_DICTIONARY or int((v as Dictionary).get("version", 0)) != VERSION:
+	if typeof(v) != TYPE_DICTIONARY:
 		push_warning("SaveGame: %s is not a usable save" % path)
 		return {}
-	return v
+	var version := int((v as Dictionary).get("version", 0))
+	if version < OLDEST or version > VERSION:
+		push_warning("SaveGame: %s is not a usable save (version %d)" % [path, version])
+		return {}
+	return migrate(v)
+
+
+## Brings a save read from disk up to VERSION (data only; the parts that need the world happen
+## when it is restored). Each step marks the world and hero parts with "migrated_from".
+static func migrate(data: Dictionary) -> Dictionary:
+	var version := int(data.get("version", VERSION))
+	if version >= VERSION:
+		return data
+	var d := data.duplicate(true)
+	if version <= 1:
+		# 1 -> 2: the old town is gone (14.3). Positions, the stabled horse and chosen house
+		# plots were relative to it; skills, items, gold, bank, quests and the rest carry over.
+		var h: Dictionary = d.get("hero", {})
+		h.erase("plot_cache")
+		var horse: Dictionary = h.get("horse", {})
+		horse.erase("stable")  # (optional since 14.6: the nearest Stables)
+		h["migrated_from"] = version
+		var w: Dictionary = d.get("world", {})
+		w["migrated_from"] = version
+		d["hero"] = h
+		d["world"] = w
+	d["migrated_from"] = version
+	d["version"] = VERSION
+	return d
 
 
 static func delete(path: String = PATH) -> void:
@@ -123,6 +155,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"archetype": h.archetype,
 		"female": h.female,
 		"returning_to_boss": h.returning_to_boss,
+		"city_plot": h.city_plot.duplicate(),
 	}
 	if h.house != null:
 		d["house"] = {"deed": h.house.deed_id, "rect": h.house.rect, "storage": h.house.storage.items.duplicate(),
@@ -159,6 +192,25 @@ static func restore_world(world: WorldMap, w: Dictionary) -> void:
 	gen.dungeons.defeated_bosses = (w.get("defeated_bosses", {}) as Dictionary).duplicate()
 	gen.dungeons.boss_defeated = (w.get("boss_defeated", {}) as Dictionary).duplicate()
 	world.resources._state = (w.get("resources", {}) as Dictionary).duplicate(true)
+	if int(w.get("migrated_from", VERSION)) < 2:
+		_migrate_world_v1(world)
+
+
+## A version-1 world: anything built or cleared where the city now stands (the old town's
+## surroundings) is dropped, so the city's own ground shows; safe zones there go too.
+static func _migrate_world_v1(world: WorldMap) -> void:
+	var gen := world.generator
+	var t := gen.town
+	if t == null:
+		return
+	for c: Vector2i in gen.structures.keys():
+		if t.contains(c):
+			gen.structures.erase(c)
+	var keep: Array[Rect2i] = []
+	for r in gen.safe_rects:
+		if not r.intersects(t.bounds):
+			keep.append(r)
+	gen.safe_rects.assign(keep)
 
 
 ## Puts the saved hero back over a freshly set-up hero (same seed, so the sprite and
@@ -228,19 +280,65 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	if d.has("attributes"):
 		h.attributes = (d["attributes"] as Dictionary).duplicate()
 	h.returning_to_boss = d.get("returning_to_boss", null)
+	h.city_plot = (d.get("city_plot", {}) as Dictionary).duplicate()
+	if not h.city_plot.is_empty() and CityPlots.plot(h.world().generator, int(h.city_plot["sid"])).is_empty():
+		h.city_plot = {}  # (the city changed under the save: no such plot any more)
 	_restore_memory(h.memory, d.get("memory", {}))
 	h._apply_bonuses()
 	h.hp = clampf(float(d.get("hp", h.max_hp)), 1.0, h.max_hp)
 	h.is_ghost = false
 	h._apply_gear_bonuses()
 	h._refresh_look()
+	var from := int(d.get("migrated_from", VERSION))
 	if d.has("house"):
 		var hd: Dictionary = d["house"]
-		Housing.restore(h, String(hd["deed"]), hd["rect"], hd.get("storage", {}), hd.get("furniture", {}), float(hd.get("built_at", 0.0)))
+		if from < 2 and not _old_house_fits(h, hd["rect"]):
+			_refund_house(h, hd)
+		else:
+			Housing.restore(h, String(hd["deed"]), hd["rect"], hd.get("storage", {}), hd.get("furniture", {}), float(hd.get("built_at", 0.0)))
 	if d.has("corpse"):
 		var c: Dictionary = d["corpse"]
-		h.restore_corpse(c["cell"], c.get("items", {}), int(c.get("gold", 0)), float(c.get("decay_at", h.clock)))
-	h.teleport(d.get("cell", h.cell))
+		var at: Vector2i = c["cell"]
+		if from < 2 and not Dungeons.is_dungeon(at) and not h.world().generator.is_walkable(at):
+			at = h.nearest_walkable(at, 12)  # (a corpse where a city building now stands)
+		h.restore_corpse(at, c.get("items", {}), int(c.get("gold", 0)), float(c.get("decay_at", h.clock)))
+	if from < 2:
+		h.teleport(h.world().generator.town.spawn_cell)  # the old town is gone: wake up in the city
+		h.say("life", {"text": "%s wakes in the city that has grown where the old town stood. Skills, purse and bank are as they were." % h.hero_name})
+	else:
+		h.teleport(d.get("cell", h.cell))
+
+
+## Version-1 house: still standing if it is on open land outside the city (the wilds plot
+## rules, ignoring the house itself).
+static func _old_house_fits(h: Hero, rect: Rect2i) -> bool:
+	var gen := h.world().generator
+	if gen.town != null and rect.grow(int(Housing.data().get("plot", {}).get("margin", 2)) + 4).intersects(gen.town.bounds):
+		return false
+	return Housing.plot_ok(gen, rect, rect)
+
+
+## A version-1 house that no longer fits: taken down. Its storage goes to the bank, its
+## furniture is refunded (data/city_plots.json "migration"), and the deed goes back in the bag,
+## so the hero buys a city plot (or finds land) and builds it again: the fresh plot offer.
+static func _refund_house(h: Hero, hd: Dictionary) -> void:
+	var world := h.world()
+	var gen := world.generator
+	var rect: Rect2i = hd["rect"]
+	var margin := int(Housing.data().get("plot", {}).get("margin", 2))
+	world.clear_structure(rect)
+	gen.safe_rects.erase(rect.grow(margin))
+	for id: String in hd.get("storage", {}):
+		h.bank.add(id, int(hd["storage"][id]))
+	var share := float((CityPlots.data().get("migration", {}) as Dictionary).get("furniture_refund", 1.0))
+	var refund := 0
+	for id: String in hd.get("furniture", {}):
+		refund += int(float(Housing.furniture(id).get("price", 0)) * share) * int(hd["furniture"][id])
+	h.bank_gold += refund
+	var deed := String(hd["deed"])
+	h.bag.add(deed)
+	h.say("life", {"text": "The old %s is gone with the old town. Its stores went to the bank, the furniture was paid back (%d gold), and the deed is back in the pack: time to find a plot." % [
+		String(Housing.deed(deed).get("name", "house")).to_lower(), refund]})
 
 
 static func _restore_memory(m: HeroMemory, d: Dictionary) -> void:

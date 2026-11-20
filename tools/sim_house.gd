@@ -30,7 +30,7 @@ func _init() -> void:
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
 	hero.cell_changed.connect(func(c: Vector2i) -> void: world.on_hero_moved(c, hero.reveal_radius()))
 	hero.adventure_log.entry_added.connect(func(e: Dictionary) -> void:
-		if String(e["event"]) in ["deed", "deed_crafted", "station_built", "house_built", "house_upgraded", "home", "death"]:
+		if String(e["event"]) in ["deed", "deed_crafted", "station_built", "house_built", "house_upgraded", "home", "death", "plot_bought"]:
 			print("  [%5.1f h] %s" % [hero.clock / 3600.0, e["text"]]))
 	print("Hero %s: %s" % [hero.hero_name, ", ".join(hero.personality.traits.map(func(t: Dictionary) -> String: return t["name"]))])
 	var dt := 0.5
@@ -47,8 +47,9 @@ func _init() -> void:
 			next_report += 3600.0
 			print("  %d h: gold %d+%d, carpentry %.1f, house %s, acts %s" % [roundi(hero.clock / 3600.0), hero.gold, hero.bank_gold,
 				hero.skills.value("carpentry"), hero.house.kind_name() if hero.house != null else "none", hero.activity])
-	print("Done in %.1f s real time. House: %s. Stats: %s" % [(Time.get_ticks_msec() - t0) / 1000.0,
-		hero.house.title(hero.hero_name) if hero.house != null else "none", str(hero.stats)])
+	print("Done in %.1f s real time. House: %s%s. Stats: %s" % [(Time.get_ticks_msec() - t0) / 1000.0,
+		hero.house.title(hero.hero_name) if hero.house != null else "none",
+		(" on city plot %d" % int(hero.city_plot["sid"])) if not hero.city_plot.is_empty() else "", str(hero.stats)])
 	world.free()
 	spawner.free()
 	quit()

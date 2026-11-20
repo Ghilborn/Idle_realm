@@ -236,6 +236,12 @@
 			{ "text": "Built a {item} in the {biome}, well away from anyone who might drop by.", "trait": "loner" },
 			{ "text": "Built a {item} in the {biome}, close enough to town to hear the gossip.", "trait": "homebody" }
 		],
+		"plot_bought": [
+			"Bought a house plot in the {district} district for {price} gold. A patch of yard, and all of it {name}'s.",
+			"Signed for a city plot in the {district} district ({price} gold). The neighbours are already peering over the fence.",
+			{ "text": "Paid {price} gold for a plot in the {district} district, after haggling the clerk down twice.", "trait": "haggler" },
+			{ "text": "A plot in the {district} district for {price} gold: close to everything, which is the point.", "trait": "homebody" }
+		],
 		"start_kit": [
 			"{name} the {class} packs: {kit}.",
 			"Into the pack go {kit}. {name} the {class} is ready, more or less."

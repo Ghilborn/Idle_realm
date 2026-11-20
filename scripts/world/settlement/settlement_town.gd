@@ -63,17 +63,33 @@ var _feather := PackedByteArray()  # per layout cell: 0..255
 var _walled_in := PackedByteArray()  # per layout cell: 1 = within the town wall (castle included)
 var _by_id: Dictionary = {}  # old id or type -> building index (nearest the spawn)
 var _rng := RandomNumberGenerator.new()
+## Staff of each building (roadmap 14.9): building index -> Array of npc_specs indices.
+var staff_of: Dictionary = {}
+var _house_load: Dictionary = {}  # house index -> people sleeping there (residents, staff, guards)
+var _sleep_houses: Array[Dictionary] = []  # houses staff and guards may sleep in
+var _spot_used: Dictionary = {}  # cell -> true: a work spot taken
+var _blocked_cache: Dictionary = {}  # building index -> {cell: true} under layout furniture / stairs
+var _errands: Array = []  # errand stops (cached)
 
 static var _home_cache: Dictionary = {}  # world seed -> SettlementTown
 static var _village_cache: Dictionary = {}  # hash(seed, location id) -> SettlementTown (pure data, shared)
 const VILLAGE_CACHE_MAX := 256
 static var _people: Dictionary = {}
+const ROLES_PATH := "res://data/settlement/roles.json"
+static var _roles_cfg: Dictionary = {}
 
 
 static func people() -> Dictionary:
 	if _people.is_empty():
 		_people = GameData.load_json(PEOPLE_PATH)
 	return _people
+
+
+## Who works where in a city (roadmap 14.9): data/settlement/roles.json.
+static func roles_data() -> Dictionary:
+	if _roles_cfg.is_empty():
+		_roles_cfg = GameData.load_json(ROLES_PATH)
+	return _roles_cfg
 
 
 ## The home city of `gen`'s world: a city laid out on the land round the origin (cached per seed).
@@ -92,12 +108,36 @@ static func home(gen: WorldGenerator) -> SettlementTown:
 	return t
 
 
-## A village laid out on the land round `centre`.
-static func village(gen: WorldGenerator, centre: Vector2i, poi_id: Vector2i, village_name: String) -> SettlementTown:
-	var key := hash([gen.world_seed, poi_id, centre, village_name])
+## An extra city (roadmap 14.10, placed by WorldSites) laid out on the land round `centre`. Like
+## the home city, from its own dice; if the land won't take the castle, the market or the
+## required trades, once more on levelled ground (cities are rare: the hitch is a few seconds).
+static func city(gen: WorldGenerator, centre: Vector2i, city_id: Vector2i, city_name: String) -> SettlementTown:
+	var data := GameData.load_json(Settlement.LAYOUT_DATA_PATH)
+	var size := SettlementLayout.site_size_for("city", data)
+	var at := centre - size / 2
+	var site := SiteSampler.sample(gen, at, size)
+	var lay := SettlementLayout.generate(hash([gen.world_seed, "city", city_id]), "city", site, data)
+	if not lay.problems.is_empty():
+		for i in site.height.size():
+			site.height[i] = 3 if site.rock[i] == 1 else 0
+		var flat := SettlementLayout.generate(hash([gen.world_seed, "city", city_id, 1]), "city", site, data)
+		if flat.problems.size() < lay.problems.size():
+			lay = flat
+	var st := Settlement.new(lay, at)
+	return SettlementTown.new(st, city_name, false, hash([gen.world_seed, "city_people", city_id]))
+
+
+## A village laid out on the land round `centre`. `kind` (14.10: fishing, mining, farming,
+## crossroads) adds the kind's own buildings and settings (data/world_sites.json).
+static func village(gen: WorldGenerator, centre: Vector2i, poi_id: Vector2i, village_name: String, kind: String = "") -> SettlementTown:
+	var key := hash([gen.world_seed, poi_id, centre, village_name, kind])
 	if _village_cache.has(key):
 		return _village_cache[key]
 	var data := GameData.load_json(Settlement.LAYOUT_DATA_PATH)
+	var over := gen.sites.village_tier_overrides(kind) if gen.sites != null and kind != "" else {}
+	if not over.is_empty():
+		data = data.duplicate(true)
+		(data["tiers"]["village"] as Dictionary).merge(over, true)
 	var size := SettlementLayout.site_size_for("village", data)
 	var at := centre - size / 2
 	var site := SiteSampler.sample(gen, at, size, 2)
@@ -516,10 +556,11 @@ static func services_of(b: Dictionary) -> Array[String]:
 
 
 ## The nearest open building offering `service` for someone at `from` in `gen`'s world: in the
-## village `from` is in when it offers it, else in the home city (a village has a tavern and
-## farmsteads only: for the bank, the shops and the guilds it's the walk to the city). {} when
-## neither has one open and reachable. opts as service_nearest, plus "open_now" (default true:
-## skip doors gen.interiors has locked).
+## village or city `from` is in when it offers it, else in the nearest city (the home city or,
+## roadmap 14.10, an extra city nearer than it, by straight distance between centres; a village
+## has a tavern and farmsteads, maybe an inn or a store: for the bank, the shops and the guilds
+## it's the walk to a city). {} when none has one open and reachable. opts as service_nearest,
+## plus "open_now" (default true: skip doors gen.interiors has locked).
 static func find_service(gen: WorldGenerator, service: String, from: Vector2i, opts: Dictionary = {}) -> Dictionary:
 	var o := opts.duplicate()
 	if bool(o.get("open_now", true)) and not o.has("interiors"):
@@ -532,7 +573,25 @@ static func find_service(gen: WorldGenerator, service: String, from: Vector2i, o
 			var b := (vt as SettlementTown).service_nearest(service, from, o)
 			if not b.is_empty():
 				return b
-	return home_town.service_nearest(service, from, o) if home_town != null else {}
+	for t in cities_by_distance(gen, from):
+		var b := t.service_nearest(service, from, o)
+		if not b.is_empty():
+			return b
+	return {}
+
+
+## The home city and the extra cities nearer to `from` than it, nearest first (extra cities are
+## laid out on first use here; WorldSites plans say where they are).
+static func cities_by_distance(gen: WorldGenerator, from: Vector2i) -> Array[SettlementTown]:
+	var out: Array[SettlementTown] = []
+	var home_d := Vector2(from - (gen.town.clearing.get_center() if gen.town != null else Vector2i.ZERO)).length()
+	if gen.sites != null and gen.pois != null and not Dungeons.is_dungeon(from) and not Upstairs.is_upstairs(from):
+		var cap := float((WorldSites.data().get("cities", {}) as Dictionary).get("service_radius", 2000))
+		for plan in gen.sites.cities_near(from, int(minf(home_d, cap))):
+			out.append(gen.pois.city_poi(plan)["town"])
+	if gen.town != null:
+		out.append(gen.town)
+	return out
 
 
 ## Every building of this settlement offering `service` (none for a plot).
@@ -1344,6 +1403,10 @@ func _clear_spawn(want: Vector2i) -> Vector2i:
 
 
 # --- townsfolk ----------------------------------------------------------------------------------
+# Villages: an innkeeper and patrons, residents and farmers (townsfolk.json "village"). Cities
+# (roadmap 14.9, docs/plans/14_9_roles.md, data/settlement/roles.json): residents and farmers as
+# before, the watch (gate, wall and market guards), and staff for every workplace from its
+# catalogue roles, standing on the interior layout's NPC anchors, each with a shift.
 
 func _make_people() -> void:
 	var cfg := people()
@@ -1370,27 +1433,7 @@ func _make_people() -> void:
 			_add_npc("farmer", b, roles, names, names_f)
 			farmers += 1
 	else:
-		var staff: Dictionary = cfg.get("staff", {})
-		for old in OLD_IDS:
-			var b := building_named(old)
-			if b.is_empty():
-				continue
-			for role: String in (staff.get(old, {}) as Dictionary).get("npcs", []):
-				_add_npc(role, b, roles, names, names_f)
-		# Residents in the houses nearest the market.
-		var houses := buildings.filter(func(b: Dictionary) -> bool: return String(b["type"]) in ["house", "villa", "shack"] and b.has("inside"))
-		houses.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _d2(a, spawn_cell) < _d2(b, spawn_cell))
-		for i in mini(int(cfg.get("residents", 16)), houses.size()):
-			_add_npc("resident", houses[i], roles, names, names_f)
-		var farms := buildings.filter(func(b: Dictionary) -> bool: return String(b["type"]) == "farmhouse" and b.has("inside"))
-		farms.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _d2(a, spawn_cell) < _d2(b, spawn_cell))
-		for i in mini(int(cfg.get("farmers", 4)), farms.size()):
-			_add_npc("farmer", farms[i], roles, names, names_f)
-		var corners: Array[Vector2i] = [plaza.position + Vector2i(2, 2), plaza.end - Vector2i(3, 3),
-			Vector2i(plaza.position.x + 2, plaza.end.y - 3), Vector2i(plaza.end.x - 3, plaza.position.y + 2)]
-		for g in int(cfg.get("guards", 2)):
-			var post := _walkable_near(corners[g % corners.size()])
-			_add_npc("guard", {"name": "Market Square", "door_front": post}, roles, names, names_f)
+		_make_city_people(cfg, roles, names, names_f)
 	for spec in npc_specs:
 		if int(spec.get("wander", 0)) < 0:
 			spec["wander"] = wander_r  # "anywhere in town" is a stroll round home in a city this size
@@ -1399,18 +1442,30 @@ func _make_people() -> void:
 	_assign_routines()
 
 
-func _walkable_near(c: Vector2i) -> Vector2i:
-	for r in 6:
-		for dy in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				var q := c + Vector2i(dx, dy)
-				var k := _kind(q)
-				if (k == Kind.ROAD or k == Kind.PLAZA) and Heights.kind_of(relief_at(q)) == Heights.Connector.NONE:
-					return q
-	return c
+func _make_city_people(cfg: Dictionary, roles: Dictionary, names: Array, names_f: Array) -> void:
+	var rc := roles_data()
+	# Residents in the houses nearest the market, farmers at the nearest farms.
+	var houses := buildings.filter(func(b: Dictionary) -> bool: return String(b["type"]) in ["house", "villa", "shack"] and b.has("inside"))
+	houses.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _d2(a, spawn_cell) < _d2(b, spawn_cell))
+	for i in mini(int(cfg.get("residents", 16)), houses.size()):
+		_add_npc("resident", houses[i], roles, names, names_f)
+		_house_load[int(houses[i]["sid"])] = 1
+	var farms := buildings.filter(func(b: Dictionary) -> bool: return String(b["type"]) == "farmhouse" and b.has("inside"))
+	farms.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _d2(a, spawn_cell) < _d2(b, spawn_cell))
+	for i in mini(int(cfg.get("farmers", 4)), farms.size()):
+		_add_npc("farmer", farms[i], roles, names, names_f)
+	_sleep_houses = buildings.filter(func(b: Dictionary) -> bool: return String(b["type"]) in ["house", "shack"] and b.has("inside"))
+	var room := int((rc.get("budget", {}) as Dictionary).get("max_townsfolk", 240)) - npc_specs.size()
+	room -= _make_watch(rc, roles, names, names_f, room)
+	for job: Dictionary in _staff_jobs(rc):
+		if room <= 0:
+			break
+		if _add_staff(job, rc, roles, names, names_f):
+			room -= 1
 
 
-func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, names_f: Array) -> void:
+## Name, title, look and stroll range of a new townsperson of `role` (not yet added).
+func _new_spec(role: String, roles: Dictionary, names: Array, names_f: Array) -> Dictionary:
 	var r: Dictionary = roles.get(role, {})
 	var body: Array = r.get("body", ["clothes", "male_head1"])
 	var options: Array = r.get("body_options", [])
@@ -1418,7 +1473,7 @@ func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, n
 		body = options[_rng.randi_range(0, options.size() - 1)]
 	var weapon: String = r.get("weapon", "")
 	var look := String(r.get("look", role))
-	var pool := names
+	var pool := names_f if bool(r.get("female", false)) and not names_f.is_empty() else names
 	if HeroSprites.has_layer("npc_%s_0" % look):
 		var k := _rng.randi_range(0, 3)
 		body = ["npc_%s_%d" % [look, k]]
@@ -1426,18 +1481,23 @@ func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, n
 		if k % 2 == 1 and not names_f.is_empty():
 			pool = names_f
 	var person: String = pool[_rng.randi_range(0, pool.size() - 1)] if not pool.is_empty() else "Townsperson"
-	var title: String = r.get("title", "")
+	var title: String = r.get("title", role.capitalize() if not roles.has(role) else "")
 	var wander: Variant = r.get("wander", 4)
-	var spec := {
+	return {
 		"role": role,
 		"name": person if title == "" else "%s the %s" % [person, title],
 		"body": body,
 		"weapon": weapon,
-		"home": home["door_front"],
-		"workplace": home.get("name", ""),
-		"inside": home.get("inside", home["door_front"]),
 		"wander": -1 if String(str(wander)) == "town" else int(wander),
 	}
+
+
+func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, names_f: Array) -> void:
+	var r: Dictionary = roles.get(role, {})
+	var spec := _new_spec(role, roles, names, names_f)
+	spec["home"] = home["door_front"]
+	spec["workplace"] = home.get("name", "")
+	spec["inside"] = home.get("inside", home["door_front"])
 	var interior: Rect2i = home.get("interior", Rect2i())
 	if bool(r.get("indoors", false)) and interior.has_area():
 		var inside: Vector2i = home["inside"]
@@ -1459,19 +1519,441 @@ func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, n
 	npc_specs.append(spec)
 
 
-## Gives each townsperson a routine (see Npc): errands to the shops and the market, fields to
-## work, a beat to walk, or a seat at the tavern.
-func _assign_routines() -> void:
-	var errands: Array = []
+# --- staff (roadmap 14.9) ---------------------------------------------------------------------------
+
+## The staff of building `b`: their npc_specs.
+func staff_at(b: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: int in staff_of.get(int(b.get("sid", -1)), []):
+		out.append(npc_specs[i])
+	return out
+
+
+## Every job to fill, most wanted first: {b (building index), role, k (index within the role),
+## prio, keeper, extra?}. prio 0: the first role of service and landmark buildings; 1: their
+## other roles and extras; 2, 3: the same for the other workplaces. Nearer the market first.
+func _staff_jobs(rc: Dictionary) -> Array[Dictionary]:
+	var jobs: Array[Dictionary] = []
+	var prio_types: Array = rc.get("priority_types", [])
+	var none: Array = rc.get("no_staff_types", [])
+	var skip: Dictionary = rc.get("skip_roles", {})
+	var extras: Dictionary = rc.get("extras", {})
+	var centre := plaza.get_center()
+	for b in buildings:
+		var type := String(b["type"])
+		if bool(b.get("plot", false)) or not b.has("inside") or type in none:
+			continue
+		var info := Settlement.type_info(type)
+		var base := 0 if (type in prio_types or not (info.get("services", []) as Array).is_empty()) else 2
+		var cat: Dictionary = info.get("roles", {})
+		var d := _d2(b, centre)
+		var first := true
+		for role: String in cat:
+			if role in (skip.get(type, []) as Array):
+				continue
+			for k in int(cat[role]):
+				var keeper := first and k == 0
+				jobs.append({"b": int(b["sid"]), "role": role, "k": k, "keeper": keeper,
+					"prio": base if keeper else base + 1, "d": d, "seq": jobs.size()})
+			first = false
+		for ex: Dictionary in extras.get(type, []):
+			for k in int(ex.get("count", 1)):
+				jobs.append({"b": int(b["sid"]), "role": String(ex["role"]), "k": k, "keeper": false,
+					"prio": base + 1, "d": d, "seq": jobs.size(), "extra": ex})
+	jobs.sort_custom(func(a: Dictionary, c: Dictionary) -> bool:
+		if int(a["prio"]) != int(c["prio"]):
+			return int(a["prio"]) < int(c["prio"])
+		if int(a["d"]) != int(c["d"]):
+			return int(a["d"]) < int(c["d"])
+		return int(a["seq"]) < int(c["seq"]))
+	return jobs
+
+
+## The shift of `role` in a building of `type`: day, night or all (split: alternate by k).
+static func shift_for(rc: Dictionary, type: String, role: String, k: int) -> String:
+	var s := String(((rc.get("type_shift", {}) as Dictionary).get(type, {}) as Dictionary).get(role,
+		(rc.get("role_shift", {}) as Dictionary).get(role, rc.get("default_shift", "day"))))
+	if s == "split":
+		s = "day" if k % 2 == 0 else "night"
+	return s
+
+
+func _add_staff(job: Dictionary, rc: Dictionary, roles: Dictionary, names: Array, names_f: Array) -> bool:
+	var bi := int(job["b"])
+	var b: Dictionary = buildings[bi]
+	var role := String(job["role"])
+	var k := int(job["k"])
+	var type := String(b["type"])
+	var ex: Dictionary = job.get("extra", {})
+	var interior: Rect2i = b["interior"]
+	if bool(ex.get("seats", false)):  # patrons: a seat, all day
+		var seats: Array = b.get("seats", [])
+		if seats.is_empty():
+			return false
+		_add_npc(role, b, roles, names, names_f)
+		npc_specs[-1]["routine"] = {"seats": seats}
+		_note_staff(bi)
+		return true
+	var at := _work_spot(b, role, k, ex)
+	if at.is_empty():
+		return false
+	var spot: Vector2i = at["cell"]
+	_spot_used[spot] = true
+	var shift := String(ex["shift"]) if ex.has("shift") else shift_for(rc, type, role, k)
+	var spec := _new_spec(role, roles, names, names_f)
+	spec["home"] = spot
+	spec["inside"] = spot
+	spec["workplace"] = String(b["name"])
+	spec["building"] = bi
+	spec["wander"] = 2
+	# (faces as Vector2: the streamer keeps every Vector2i of a spec walkable, and a face is furniture)
+	var routine := {"shift": shift, "work": [spot], "work_face": [Vector2(at["face"])]}
+	for more: Dictionary in _more_spots(b, spot, int(rc.get("extra_spots", 2))):
+		(routine["work"] as Array).append(more["cell"])
+		(routine["work_face"] as Array).append(Vector2(more["face"]))
+	var live_in := type in (rc.get("live_in_types", []) as Array) or bool(job["keeper"])
+	var sleep := spot
+	if not live_in:
+		var h := _house_for(b["door_front"], int(rc.get("house_capacity", 2)))
+		if h.is_empty():
+			live_in = true
+		else:
+			sleep = h["inside"]
+	if live_in:
+		sleep = _sleep_spot(b, spot)
+		spec["stay_in"] = interior
+		spec["area"] = interior.grow(1)
+	else:
+		routine["work_in"] = interior
+		if shift == "day" and _rng.randf() < float(rc.get("evening_tavern", 0.4)):
+			var seats := _tavern_seats_near(sleep)
+			if not seats.is_empty():
+				routine["evening_seats"] = seats
+		elif shift == "night":
+			routine["errands"] = _errand_cells()
+	routine["sleep"] = sleep
+	if shift == "day":
+		routine["inside"] = sleep  # (where they are at night, as for everyone else)
+	spec["routine"] = routine
+	spec["shift"] = shift
+	npc_specs.append(spec)
+	_note_staff(bi)
+	return true
+
+
+func _note_staff(bi: int) -> void:
+	if not staff_of.has(bi):
+		staff_of[bi] = []
+	(staff_of[bi] as Array).append(npc_specs.size() - 1)
+
+
+## Where `role` (its `k`th) works in `b`: {cell, face} — the layout's anchor for it (an extra:
+## a cell of its room type), moved to the nearest plain floor cell clear of the layout's blocking
+## furniture and stairs (so it is walkable before and after the building is activated). {} when
+## the building has no floor.
+func _work_spot(b: Dictionary, role: String, k: int, ex: Dictionary) -> Dictionary:
+	var lay := Interiors.layout_of(b)
+	var want: Vector2i = b["inside"]
+	var face := TownsfolkSchedule.NO_CELL
+	var piece := -1
+	if not lay.is_empty():
+		var f0: Dictionary = lay["floors"][0]
+		if ex.has("room"):
+			var cells: Array = []
+			for r: Dictionary in f0["rooms"]:
+				if String(r["type"]) == String(ex["room"]):
+					cells.append_array(r["cells"])
+			if not cells.is_empty():
+				want = cells[_rng.randi_range(0, cells.size() - 1)]
+		else:
+			for a: Dictionary in lay["npc_anchors"]:
+				if String(a["role"]) == role and int(a["index"]) == k:
+					if int(a["floor"]) == 0:
+						want = a["cell"]
+						piece = int(a.get("piece", -1))
+					break
+	var c := _floor_spot(b, want)
+	if c == NO_CELL:
+		return {}
+	if piece >= 0:
+		for p: Dictionary in lay["floors"][0]["furniture"]:
+			if int(p["id"]) == piece:
+				var pr := Rect2i(p["cell"], p["size"])
+				face = Vector2i(clampi(c.x, pr.position.x, pr.end.x - 1), clampi(c.y, pr.position.y, pr.end.y - 1))
+				break
+	if face == c:
+		face = TownsfolkSchedule.NO_CELL
+	return {"cell": c, "face": face}
+
+
+## Up to `n` more places to work beside `spot` ({cell, face}): the use cells of other furniture in
+## its room (shelves, crates, the hearth), else plain floor cells round it. Shared freely.
+func _more_spots(b: Dictionary, spot: Vector2i, n: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var blocked := _layout_blocked(b)
+	var interior: Rect2i = b["interior"]
+	var ok := func(c: Vector2i) -> bool:
+		return c != spot and interior.has_point(c) and _kind(c) == Kind.FLOOR and c != b["inside"] and not blocked.has(c) \
+			and not out.any(func(o: Dictionary) -> bool: return o["cell"] == c)
+	var lay := Interiors.layout_of(b)
+	if not lay.is_empty():
+		var f0: Dictionary = lay["floors"][0]
+		var room := -1
+		for r: Dictionary in f0["rooms"]:
+			if (r["cells"] as Array).has(spot):
+				room = int(r["id"])
+		var pieces: Array = (f0["furniture"] as Array).filter(func(p: Dictionary) -> bool:
+			return int(p["room"]) == room and p["use_cell"] != InteriorLayout.NONE)
+		for k in pieces.size():  # (a seeded shuffle)
+			var j := _rng.randi_range(k, pieces.size() - 1)
+			var t: Variant = pieces[k]
+			pieces[k] = pieces[j]
+			pieces[j] = t
+		for p: Dictionary in pieces:
+			if out.size() >= n:
+				break
+			var c: Vector2i = p["use_cell"]
+			if ok.call(c):
+				var pr := Rect2i(p["cell"], p["size"])
+				out.append({"cell": c, "face": Vector2i(clampi(c.x, pr.position.x, pr.end.x - 1), clampi(c.y, pr.position.y, pr.end.y - 1))})
+	for r in range(1, 3):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var c := spot + Vector2i(dx, dy)
+				if out.size() < n and ok.call(c):
+					out.append({"cell": c, "face": TownsfolkSchedule.NO_CELL})
+	return out
+
+
+## The plain floor cell of `b` nearest `want` that no one else works on (shared if all are taken),
+## never the cell inside the door, under the layout's blocking furniture or on its stairs.
+func _floor_spot(b: Dictionary, want: Vector2i) -> Vector2i:
+	var interior: Rect2i = b["interior"]
+	var blocked := _layout_blocked(b)
+	var best := NO_CELL
+	var best_d := 1 << 30
+	var shared := NO_CELL
+	var shared_d := 1 << 30
+	for y in range(interior.position.y, interior.end.y):
+		for x in range(interior.position.x, interior.end.x):
+			var c := Vector2i(x, y)
+			if _kind(c) != Kind.FLOOR or c == b["inside"] or blocked.has(c):
+				continue
+			var d := (c - want).length_squared()
+			if _spot_used.has(c):
+				if d < shared_d:
+					shared_d = d
+					shared = c
+			elif d < best_d:
+				best_d = d
+				best = c
+	return best if best != NO_CELL else shared
+
+
+## Cells of `b` under its layout's blocking furniture or on its stair flight (cached).
+func _layout_blocked(b: Dictionary) -> Dictionary:
+	var sid := int(b["sid"])
+	if _blocked_cache.has(sid):
+		return _blocked_cache[sid]
+	var out := {}
+	var lay := Interiors.layout_of(b)
+	if not lay.is_empty():
+		for p: Dictionary in lay["floors"][0]["furniture"]:
+			if not bool(p.get("blocks", true)):
+				continue
+			var pr := Rect2i(p["cell"], p["size"])
+			for y in range(pr.position.y, pr.end.y):
+				for x in range(pr.position.x, pr.end.x):
+					out[Vector2i(x, y)] = true
+		for c: Vector2i in Interiors.flight_of(b).get("cells", []):
+			out[c] = true
+	_blocked_cache[sid] = out
+	return out
+
+
+## Where someone living in `b` sleeps: beside a ground-floor bed or bunk, else a floor cell away
+## from the door; `fallback` when there is none.
+func _sleep_spot(b: Dictionary, fallback: Vector2i) -> Vector2i:
+	var lay := Interiors.layout_of(b)
+	var want := NO_CELL
+	if not lay.is_empty():
+		var beds: Array = (lay["beds"] as Array).filter(func(x: Dictionary) -> bool: return int(x["floor"]) == 0)
+		if not beds.is_empty():
+			var bed: Dictionary = beds[_rng.randi_range(0, beds.size() - 1)]
+			want = bed["use_cell"] if bed["use_cell"] != InteriorLayout.NONE else bed["cell"]
+	if want == NO_CELL:
+		var interior: Rect2i = b["interior"]
+		var inside: Vector2i = b["inside"]
+		want = interior.position + interior.end - Vector2i.ONE - (inside - interior.position)
+	var c := _floor_spot(b, want)
+	return c if c != NO_CELL else fallback
+
+
+## The house nearest `near` with room for another sleeper (taken), or {}.
+func _house_for(near: Vector2i, capacity: int) -> Dictionary:
+	var best := {}
+	var best_d := 1 << 30
+	for h: Dictionary in _sleep_houses:
+		if int(_house_load.get(int(h["sid"]), 0)) >= capacity:
+			continue
+		var d := ((h["door_front"] as Vector2i) - near).length_squared()
+		if d < best_d:
+			best_d = d
+			best = h
+	if not best.is_empty():
+		_house_load[int(best["sid"])] = int(_house_load.get(int(best["sid"]), 0)) + 1
+	return best
+
+
+## The seats of the tavern nearest `c` ([] if no tavern has seats).
+func _tavern_seats_near(c: Vector2i) -> Array:
+	var best: Array = []
+	var best_d := 1 << 30
+	for b in buildings:
+		if String(b["type"]) in ["tavern", "inn"] and not (b.get("seats", []) as Array).is_empty():
+			var d := ((b["door_front"] as Vector2i) - c).length_squared()
+			if d < best_d:
+				best_d = d
+				best = b["seats"]
+	return best
+
+
+## Errand stops: the old-id shops and spots round the market square (cached).
+func _errand_cells() -> Array:
+	if not _errands.is_empty():
+		return _errands
 	for old in OLD_IDS:
 		var b := building_named(old)
 		if not b.is_empty() and b.has("inside"):
-			errands.append(b["inside"])
+			_errands.append(b["inside"])
 	var c := plaza.get_center()
 	for off: Vector2i in [Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3), Vector2i(0, -3), Vector2i(3, 3)]:
-		errands.append(_walkable_near(c + off))
-	var tavern := building_named("tavern")
-	var seats: Array = tavern.get("seats", [])
+		_errands.append(_walkable_near(c + off))
+	return _errands
+
+
+# --- the watch (roadmap 14.9) -------------------------------------------------------------------------
+
+## Gate guards (day and night posts just inside every town gate), wall patrols (a beat by the
+## towers inside the town wall, split shifts) and market guards (day). At most `room`; returns
+## how many were added.
+func _make_watch(rc: Dictionary, roles: Dictionary, names: Array, names_f: Array, room: int) -> int:
+	var w: Dictionary = rc.get("watch", {})
+	var made := 0
+	var gg: Dictionary = w.get("gate_guards", {"day": 1, "night": 1})
+	for g in gates:
+		var posts := gate_posts(g)
+		if posts.is_empty():
+			continue
+		for shift: String in ["day", "night"]:
+			for k in int(gg.get(shift, 1)):
+				if made >= room:
+					return made
+				var post: Vector2i = posts[k % posts.size()]
+				var work: Array = [post]
+				for q in posts:
+					if q != post:
+						work.append(q)  # (both sides of the street)
+				var faces: Array = work.map(func(_q: Vector2i) -> Vector2: return Vector2(g))
+				_add_guard({"shift": shift, "work": work, "work_face": faces}, "Town Gate", post, roles, names, names_f)
+				made += 1
+	var towers: Array[Vector2i] = []
+	var mid := Vector2(wall_rect.get_center())
+	for p in wall_pieces:
+		if String(p["kind"]) == "tower" and String(p["owner"]) == "town":
+			var c := _street_near((p["rect"] as Rect2i).get_center(), 6)
+			if c != NO_CELL and not towers.has(c):
+				towers.append(c)
+	towers.sort_custom(func(a: Vector2i, c: Vector2i) -> bool: return (Vector2(a) - mid).angle() < (Vector2(c) - mid).angle())
+	var n := int(w.get("wall_patrols", 2))
+	var run := mini(int(w.get("wall_beat", 6)), towers.size())
+	if run >= 2:
+		for i in n:
+			if made >= room:
+				return made
+			var seg: Array = []
+			var start := (i * towers.size()) / maxi(n, 1)
+			for j in run:
+				seg.append(towers[(start + j) % towers.size()])
+			var beat := seg.duplicate()
+			for j in range(seg.size() - 2, 0, -1):
+				beat.append(seg[j])  # (there and back)
+			_add_guard({"shift": "day" if i % 2 == 0 else "night", "patrol": beat}, "Town Wall", seg[0], roles, names, names_f)
+			made += 1
+	var market := _market_beat()
+	for i in int(w.get("market_guards", 2)):
+		if made >= room:
+			return made
+		_add_guard({"shift": "day", "patrol": market}, "Market Square", market[i % market.size()], roles, names, names_f)
+		made += 1
+	return made
+
+
+func _add_guard(routine: Dictionary, workplace: String, start: Vector2i, roles: Dictionary, names: Array, names_f: Array) -> void:
+	var spec := _new_spec("guard", roles, names, names_f)
+	spec["home"] = start
+	spec["inside"] = start
+	spec["workplace"] = workplace
+	spec["wander"] = 2
+	spec["watch"] = true
+	var h := _house_for(start, int(roles_data().get("house_capacity", 2)))
+	var sleep: Vector2i = h["inside"] if not h.is_empty() else start
+	routine["sleep"] = sleep
+	if String(routine["shift"]) == "day":
+		routine["inside"] = sleep
+	spec["routine"] = routine
+	spec["shift"] = routine["shift"]
+	npc_specs.append(spec)
+
+
+## Posts just inside town gate `g` (the cell gate passage `g` is in): beside the street where it
+## comes in, at most two. [] when no street cell inside the wall is near.
+func gate_posts(g: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var best := NO_CELL
+	var best_k := 99
+	var dir := Vector2i.ZERO
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		for k in range(1, 6):
+			var c := g + d * k
+			if inside_walls(c) and _street_ok(c):
+				if k < best_k:
+					best_k = k
+					best = c
+					dir = d
+				break
+	if best == NO_CELL:
+		return out
+	var side := Vector2i(absi(dir.y), absi(dir.x))
+	for c: Vector2i in [best + side, best - side, best]:
+		if out.size() < 2 and inside_walls(c) and _street_ok(c):
+			out.append(c)
+	return out
+
+
+## The street or square cell inside the town wall nearest `c` within `r`, or NO_CELL.
+func _street_near(c: Vector2i, r: int) -> Vector2i:
+	var best := NO_CELL
+	var best_d := 1 << 30
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var q := c + Vector2i(dx, dy)
+			if inside_walls(q) and _street_ok(q):
+				var d := dx * dx + dy * dy
+				if d < best_d:
+					best_d = d
+					best = q
+	return best
+
+
+func _street_ok(c: Vector2i) -> bool:
+	var k := _kind(c)
+	return (k == Kind.ROAD or k == Kind.PLAZA or k == Kind.ALLEY) and Heights.kind_of(relief_at(c)) == Heights.Connector.NONE
+
+
+## The market guards' beat: round the square, the gates and some of the old-id shop doors.
+func _market_beat() -> Array:
+	var c := plaza.get_center()
 	var beat: Array = [_walkable_near(plaza.position + Vector2i(2, 2)), _walkable_near(plaza.end - Vector2i(3, 3))]
 	for gt in gates:
 		var rel := gt - c
@@ -1482,7 +1964,30 @@ func _assign_routines() -> void:
 		var b := building_named(old)
 		if not b.is_empty() and _rng.randf() < 0.4:
 			beat.append(b["door_front"])
+	return beat
+
+
+func _walkable_near(c: Vector2i) -> Vector2i:
+	for r in 6:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q := c + Vector2i(dx, dy)
+				var k := _kind(q)
+				if (k == Kind.ROAD or k == Kind.PLAZA) and Heights.kind_of(relief_at(q)) == Heights.Connector.NONE:
+					return q
+	return c
+
+
+## Gives each townsperson without one a routine (see Npc): errands to the shops and the market,
+## fields to work, a beat to walk, or a seat at the tavern. (Staff and the watch got theirs.)
+func _assign_routines() -> void:
+	var errands := _errand_cells()
+	var tavern := building_named("tavern")
+	var seats: Array = tavern.get("seats", [])
+	var beat: Array = []
 	for spec in npc_specs:
+		if spec.has("routine"):
+			continue
 		var r := {}
 		match String(spec["role"]):
 			"resident":
@@ -1502,6 +2007,8 @@ func _assign_routines() -> void:
 				near.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a - home).length() < Vector2(b - home).length())
 				r = {"fields": near.slice(0, 10), "inside": spec.get("inside", home)}
 			"guard":
+				if beat.is_empty():
+					beat = _market_beat()
 				r = {"patrol": beat}
 				spec["area"] = bounds
 			"patron":

@@ -236,7 +236,7 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 				var here_town: SettlementTown = gen.town if settled else null
 				if not settled:
 					var vp := gen.pois.poi_at(cell)
-					if String(vp.get("type", "")) == "village":
+					if Pois.is_settlement(vp):
 						settled = true
 						here_town = vp.get("town")
 				if here_town != null and here_town.street_class(cell) == "alley":

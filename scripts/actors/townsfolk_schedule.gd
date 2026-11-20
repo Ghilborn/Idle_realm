@@ -8,6 +8,10 @@ extends RefCounted
 ##
 ## SettlementStreamer keeps one per townsperson of the home city, so people are found where their
 ## day has taken them (not back at home) when their part of town streams in again.
+##
+## Roadmap 14.9: staff and the watch have a routine "shift" (day / night / all; see _plan_shift and
+## data/settlement/roles.json): on duty at their work spots (or a guard's patrol), off duty asleep,
+## at the tavern, home or on errands.
 
 const NO_CELL := Vector2i(-99999, -99999)
 
@@ -37,6 +41,7 @@ var trip_to: Vector2i
 var trip_left := 0.0
 var trip_total := 0.0
 var patrol_i := 0
+var anchor := NO_CELL  # on duty (14.9): the work spot strolls stay round
 var trips := 0  # (stats: trips made without pathfinding)
 
 
@@ -56,6 +61,8 @@ func _init(spec: Dictionary, default_area: Rect2i, rng_seed: int) -> void:
 	trip_from = home
 	trip_to = home
 	patrol_i = rng.randi_range(0, 9)
+	if not (routine.get("work", []) as Array).is_empty() and routine["work"][0] == home:
+		anchor = home  # (staff start on their work spot: free to stroll round it at once)
 	rest_left = rng.randf_range(0.0, rest_time_max)  # don't all start walking at once
 
 
@@ -65,11 +72,26 @@ static func data() -> Dictionary:
 
 # --- choosing (shared by the node and the off-screen run) -------------------------------------------
 
+## True while a worker with a shift (roadmap 14.9: routine "shift" day / night / all) is on duty in
+## `phase` (day: Morning and Midday; night: Evening and Night).
+func on_duty(phase: String = Npc.phase) -> bool:
+	match String(routine.get("shift", "")):
+		"all":
+			return true
+		"day":
+			return phase == "Morning" or phase == "Midday"
+		"night":
+			return phase == "Evening" or phase == "Night"
+	return false
+
+
 ## What to do next from the routine: {to, kind, dwell, face, margin[, seat]} (a seat is reserved in
 ## Npc.seat_taken), or {} for a stroll (no routine, or nothing in it for now).
 func plan(gen: WorldGenerator) -> Dictionary:
 	if routine.is_empty():
 		return {}
+	if routine.has("shift"):
+		return _plan_shift()
 	var phase := Npc.phase
 	var evening := phase == "Evening"
 	var night := phase == "Night"
@@ -78,12 +100,9 @@ func plan(gen: WorldGenerator) -> Dictionary:
 	if seats.is_empty() and (evening or (night and rng.randf() < 0.3)):
 		seats = routine.get("evening_seats", [])
 	if not seats.is_empty() and rng.randf() < 0.85:
-		var free: Array = seats.filter(func(s: Dictionary) -> bool: return not Npc.seat_taken.has(s["cell"]))
-		if not free.is_empty():
-			var s: Dictionary = free[rng.randi_range(0, free.size() - 1)]
-			Npc.seat_taken[s["cell"]] = self
-			return {"to": s["cell"], "kind": "sit", "dwell": rng.randf_range(35.0, 90.0), "face": s["face"],
-				"seat": s["cell"], "margin": 24}
+		var sp := _seat_plan(seats)
+		if not sp.is_empty():
+			return sp
 	var inside: Vector2i = routine.get("inside", home)
 	if (night or (evening and role != "guard")) and routine.has("inside"):
 		return _go(inside, "home", rng.randf_range(40.0, 90.0), inside)
@@ -110,6 +129,64 @@ func plan(gen: WorldGenerator) -> Dictionary:
 	return _go(inside, "home", rng.randf_range(15.0, 35.0), inside)
 
 
+## A free seat of `seats` ({cell, face}), reserved, as a plan; {} when all are taken.
+func _seat_plan(seats: Array) -> Dictionary:
+	var free: Array = seats.filter(func(s: Dictionary) -> bool: return not Npc.seat_taken.has(s["cell"]))
+	if free.is_empty():
+		return {}
+	var s: Dictionary = free[rng.randi_range(0, free.size() - 1)]
+	Npc.seat_taken[s["cell"]] = self
+	return {"to": s["cell"], "kind": "sit", "dwell": rng.randf_range(35.0, 90.0), "face": s["face"],
+		"seat": s["cell"], "margin": 24}
+
+
+## A worker's day (roadmap 14.9, docs/plans/14_9_roles.md). On duty: walk the beat (guards with a
+## "patrol"), or go to a work spot and stay; now and then a short stroll round it (anchor). Off
+## duty: sleep (day shift at Night, night shift in the Morning), the tavern or home in the evening,
+## errands at midday (night shift).
+func _plan_shift() -> Dictionary:
+	var phase := Npc.phase
+	var cfg := SettlementTown.roles_data()
+	if on_duty(phase):
+		var beat: Array = routine.get("patrol", [])
+		if not beat.is_empty():
+			anchor = NO_CELL
+			patrol_i = (patrol_i + 1) % beat.size()
+			var post: Vector2i = beat[patrol_i]
+			return _go(post, "post", rng.randf_range(5.0, 14.0), post + Vector2i(1, 1))
+		var work: Array = routine.get("work", [])
+		if work.is_empty():
+			return {}
+		var r := int(cfg.get("stroll_radius", 2))
+		if anchor != NO_CELL and maxi(absi(cell.x - anchor.x), absi(cell.y - anchor.y)) <= r \
+				and rng.randf() < float(cfg.get("stroll_chance", 0.3)):
+			return {}  # a short stroll round the work spot (stroll_target)
+		var i := rng.randi_range(0, work.size() - 1)
+		var spot: Vector2i = work[i]
+		var faces: Array = routine.get("work_face", [])
+		var f: Vector2i = Vector2i(faces[i]) if i < faces.size() else NO_CELL  # (stored as Vector2)
+		anchor = spot
+		var dw: Array = cfg.get("dwell", [20.0, 60.0])
+		return _go(spot, "work", rng.randf_range(float(dw[0]), float(dw[1])), f)
+	anchor = NO_CELL
+	var sleep: Vector2i = routine.get("sleep", home)
+	var night_shift := String(routine.get("shift", "")) == "night"
+	if (night_shift and phase == "Morning") or (not night_shift and phase == "Night"):
+		return _go(sleep, "home", rng.randf_range(40.0, 90.0), sleep)
+	if not night_shift:  # (Evening, off duty)
+		var seats: Array = routine.get("evening_seats", [])
+		if not seats.is_empty() and rng.randf() < 0.85:
+			var sp := _seat_plan(seats)
+			if not sp.is_empty():
+				return sp
+		return _go(sleep, "home", rng.randf_range(30.0, 70.0), sleep)
+	var errands: Array = routine.get("errands", [])  # (Midday, night shift)
+	if not errands.is_empty() and rng.randf() < 0.5:
+		var to: Vector2i = errands[rng.randi_range(0, errands.size() - 1)]
+		return _go(to, "errand", rng.randf_range(10.0, 26.0), to + Vector2i(-1, -1))
+	return _go(sleep, "home", rng.randf_range(20.0, 45.0), sleep)
+
+
 func _go(to: Vector2i, kind: String, dwell: float, face_cell: Vector2i) -> Dictionary:
 	return {"to": to, "kind": kind, "dwell": dwell, "face": face_cell, "margin": 24}
 
@@ -127,15 +204,19 @@ func _beside(gen: WorldGenerator, c: Vector2i) -> Vector2i:
 ## do in it): a walkable cell near home (or anywhere in town), inside `stay_in` if set. NO_CELL if
 ## twelve tries found none.
 func stroll_target(gen: WorldGenerator) -> Vector2i:
+	# On duty (14.9): round the work spot, inside the workplace.
+	var centre := home if anchor == NO_CELL else anchor
+	var radius := wander if anchor == NO_CELL else int(SettlementTown.roles_data().get("stroll_radius", 2))
+	var keep_in: Rect2i = stay_in if anchor == NO_CELL or not routine.has("work_in") else routine["work_in"]
 	for _attempt in 12:
 		var target: Vector2i
-		if wander < 0:
+		if radius < 0:
 			target = Vector2i(
 				rng.randi_range(town_area.position.x, town_area.end.x - 1),
 				rng.randi_range(town_area.position.y, town_area.end.y - 1))
 		else:
-			target = home + Vector2i(rng.randi_range(-wander, wander), rng.randi_range(-wander, wander))
-		if stay_in.has_area() and not stay_in.has_point(target):
+			target = centre + Vector2i(rng.randi_range(-radius, radius), rng.randi_range(-radius, radius))
+		if keep_in.has_area() and not keep_in.has_point(target):
 			continue
 		if not town_area.has_point(target) or not gen.is_walkable(target) or target == cell:
 			continue

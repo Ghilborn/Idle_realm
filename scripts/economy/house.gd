@@ -8,6 +8,7 @@ var rect := Rect2i()
 var storage := Inventory.new(0.0)
 var furniture: Dictionary = {}  # furniture id -> count
 var built_at := 0.0
+var level := 0  # height level of the ground it stands on (city plots can be raised, 14.7)
 var node: Building  # the drawn house (null in headless tests without a map)
 var props: Array = []  # garden props standing round the house (PropArt nodes)
 
@@ -151,4 +152,5 @@ func building_info(owner_name: String) -> Dictionary:
 		"roof": String(d.get("roof", "thatch")),
 		"stories": int(d.get("stories", 1)),
 		"sign": "home",
+		"level": level,
 	}

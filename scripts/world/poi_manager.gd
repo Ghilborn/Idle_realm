@@ -7,7 +7,7 @@ extends Node
 var world: WorldMap
 var hero: Hero
 
-var _active: Dictionary = {}  # poi id (region) -> {poi, chunks: {chunk: true}, nodes: Array[Node2D]}
+var _active: Dictionary = {}  # poi id (region) -> {poi, chunks: {chunk: true}, nodes: Array[Node2D], streamer}
 var _dungeon_nodes: Dictionary = {}  # dungeon-space chunk -> Array of stairs and chest props
 
 
@@ -39,8 +39,15 @@ func _on_chunk_loaded(chunk: Vector2i) -> void:
 	for p in world.generator.pois.pois_in_rect(_chunk_rect(chunk)):
 		var id: Vector2i = p["id"]
 		if not _active.has(id):
-			_active[id] = {"poi": p, "chunks": {}, "nodes": _spawn_nodes(p)}
+			if p["type"] == "city":
+				var none: Array[Node2D] = []
+				_active[id] = {"poi": p, "chunks": {}, "nodes": none, "streamer": _city_streamer(p)}
+			else:
+				_active[id] = {"poi": p, "chunks": {}, "nodes": _spawn_nodes(p)}
 		_active[id]["chunks"][chunk] = true
+		var st: SettlementStreamer = _active[id].get("streamer")
+		if st != null:
+			st._on_chunk_loaded(chunk)  # (idempotent; the streamer may have connected mid-signal)
 
 
 ## Stairs and chests of the dungeon level part covered by a chunk.
@@ -91,7 +98,21 @@ func _on_chunk_unloaded(chunk: Vector2i) -> void:
 			for n: Node in a["nodes"]:
 				if is_instance_valid(n):
 					n.queue_free()
+			var st: Node = a.get("streamer")
+			if st != null and is_instance_valid(st):
+				st.queue_free()  # (frees the city's buildings, props, walls and townsfolk)
 			_active.erase(id)
+
+
+## An extra city (roadmap 14.10) streams its buildings, walls, props and townsfolk like the home
+## city: a SettlementStreamer of its own while any of its chunks is loaded.
+func _city_streamer(p: Dictionary) -> SettlementStreamer:
+	var st := SettlementStreamer.new()
+	st.secondary = true
+	st.name = "City_%s" % String(p["name"])
+	add_child(st)
+	st.setup(world, p["town"])
+	return st
 
 
 func _spawn_nodes(p: Dictionary) -> Array[Node2D]:

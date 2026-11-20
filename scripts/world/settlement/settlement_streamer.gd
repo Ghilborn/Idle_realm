@@ -11,11 +11,18 @@ extends Node
 ## is made (Interiors.activate; townsfolk spots inside are kept walkable), its old placeholder
 ## furniture props are not made (the layout's furniture is drawn by InteriorView), and every
 ## frame the night locks follow the time of day and the doors learn where the walkers are.
+##
+## Several cities (roadmap 14.10): main.gd streams the home city; PoiManager makes one more
+## streamer per extra city while any of its chunks is loaded (`secondary`: the home city's
+## streamer already does the per-frame night locks and view, and freeing it frees its nodes).
 
 const BUDGET_USEC := 2500
 
 var world: WorldMap
 var town: SettlementTown
+## An extra city's streamer (made and freed by PoiManager): leaves the shared per-frame work
+## (night locks, the view) to the home city's and frees everything it made when it goes.
+var secondary := false
 ## What has been made and freed so far (spawns and frees balance once everything unloads).
 var spawned := 0
 var freed := 0
@@ -162,8 +169,9 @@ func _on_chunk_unloaded(chunk: Vector2i) -> void:
 
 
 func _process(delta: float) -> void:
-	update_interiors(Npc.phase == "Night")
-	update_view()
+	if not secondary:
+		update_interiors(Npc.phase == "Night")
+		update_view()
 	advance_offscreen(delta)
 	step()
 
@@ -190,6 +198,16 @@ func update_interiors(is_night: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if secondary:
+		for chunk: Vector2i in _nodes.keys():
+			_on_chunk_unloaded(chunk)
+		for i: int in _npc_live.keys():
+			var npc: Npc = _npc_live[i]
+			if is_instance_valid(npc):
+				npc.queue_free()
+				freed += 1
+		_npc_live.clear()
+		return
 	_exit_tree_npcs()
 	if OS.get_cmdline_user_args().has("--stream-stats"):  # dev: how the streaming went
 		print("Idle Realm: city streaming: %d items, %d made, %d freed, %d alive, most in one frame %.2f ms, all %.0f ms" % [

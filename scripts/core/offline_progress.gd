@@ -345,9 +345,9 @@ static func _town_run(hero: Hero, out: Dictionary) -> void:
 	out["town_runs"] = int(out["town_runs"]) + 1
 	var deed_id := Housing.deed_in_bag(hero)
 	if deed_id != "":
-		var ignore := hero.house.rect if hero.house != null else Rect2i()
-		var plot := Housing.find_plot(hero, Housing.size_of(deed_id), ignore)
-		if plot.has_area():
+		var site := Housing.choose_site(hero, deed_id)  # a city plot first (14.7), else the wilds
+		var plot: Rect2i = site.get("rect", Rect2i())
+		if plot.has_area() and (int(site["sid"]) < 0 or CityPlots.buy(hero, CityPlots.plot(hero.world().generator, int(site["sid"])))):
 			var upgrade := hero.house != null
 			var old_name := hero.house.kind_name() if upgrade else ""
 			Housing.place(hero, deed_id, plot)
@@ -356,7 +356,7 @@ static func _town_run(hero: Hero, out: Dictionary) -> void:
 				hero.say("house_upgraded", {"item": hero.house.kind_name(), "old": old_name})
 			else:
 				hero.say("house_built", {"item": hero.house.kind_name(),
-					"biome": WorldGenerator.BIOME_NAMES[hero.world().generator.biome_at(hero.house.center())]})
+					"biome": "city" if CityPlots.on_own_plot(hero, hero.house.rect) else WorldGenerator.BIOME_NAMES[hero.world().generator.biome_at(hero.house.center())]})
 
 
 static func _finish(hero: Hero, out: Dictionary) -> Dictionary:

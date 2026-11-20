@@ -10,6 +10,10 @@ extends RefCounted
 ##   hut      - a small cottage with a fenced garden
 ##   shrine   - an altar ringed by standing stones
 ##   village  - a SettlementLayout village (a green, a tavern, farmsteads, fields) - a safe zone
+##   city     - an extra city (roadmap 14.10, planned by WorldSites; not tied to a region)
+## Villages are common (roadmap 14.10): a region that rolls nothing may still get one (an "extra"
+## village, data/world_sites.json "villages"), and every village has a kind its land suits
+## (fishing, mining, farming, crossroads: "village_kind") that adds its own buildings.
 ##
 ## A location is a Dictionary: {id, type, label, name, center, radius, rect, cells
 ## (cell -> Tile), props ([{cell, kind}]), buildings ([...] as Town uses), monsters
@@ -23,6 +27,8 @@ var region := 96
 var _chance := 0.55
 var _town_margin := 40
 var _cache: Dictionary = {}  # region -> poi Dictionary (empty if none)
+var _city_pois: Dictionary = {}  # city id -> city poi (its SettlementTown laid out on first use)
+var _rolls: Dictionary = {}  # region -> _roll result (for spacing checks)
 
 static var _data: Dictionary = {}
 
@@ -47,6 +53,11 @@ func _init(generator: WorldGenerator) -> void:
 
 ## The location covering `cell` (inside its rect), or an empty Dictionary.
 func poi_at(cell: Vector2i) -> Dictionary:
+	var g := _g()
+	if g.sites != null:
+		var cp := g.sites.city_plan_at(cell)
+		if not cp.is_empty():
+			return city_poi(cp)
 	var p := poi_in_region(region_of(cell))
 	return p if not p.is_empty() and (p["rect"] as Rect2i).has_point(cell) else {}
 
@@ -77,6 +88,69 @@ func pois_in_rect(area: Rect2i) -> Array[Dictionary]:
 			var p := poi_in_region(Vector2i(rx, ry))
 			if not p.is_empty() and (p["rect"] as Rect2i).intersects(area):
 				out.append(p)
+	if _g().sites != null and not Dungeons.is_dungeon(area.position):
+		for cp in _g().sites.city_plans_in(area):
+			out.append(city_poi(cp))
+	return out
+
+
+## Settlements that may stand in `area`, without laying any out: {center, reach, region} for a
+## region whose dice make (or may make) it a village, {center, reach, plan} for an extra city;
+## any exit of it is within `reach` of `center`. settlement_of() lays one out.
+func settlement_candidates(area: Rect2i) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var r0 := region_of(area.position)
+	var r1 := region_of(area.end)
+	var vreach := 70.0
+	for ry in range(r0.y, r1.y + 1):
+		for rx in range(r0.x, r1.x + 1):
+			var r := Vector2i(rx, ry)
+			if r.x * region >= Dungeons.BASE_X:
+				continue
+			var ro := rolled(r)
+			if ro["type"] == "village":
+				out.append({"center": ro["center"], "reach": vreach, "region": r})
+			elif bool(ro["nothing"]) and _g().sites != null and bool(_extra_roll(r)["ok"]):
+				out.append({"center": r * region + Vector2i(region / 2, region / 2), "reach": vreach, "region": r})
+	if _g().sites != null and not Dungeons.is_dungeon(area.position):
+		for cp in _g().sites.city_plans_in(area):
+			out.append({"center": cp["center"], "reach": float(cp["rect"].size.x) * 0.75, "plan": cp})
+	return out
+
+
+func settlement_of(cand: Dictionary) -> Dictionary:
+	if cand.has("plan"):
+		return city_poi(cand["plan"])
+	return poi_in_region(cand["region"])
+
+
+## True for the locations that are settlements (villages and the extra cities).
+static func is_settlement(p: Dictionary) -> bool:
+	var t := String(p.get("type", ""))
+	return t == "village" or t == "city"
+
+
+## The location of a planned extra city (a WorldSites plan), laid out the first time (seconds).
+func city_poi(plan: Dictionary) -> Dictionary:
+	var id: Vector2i = plan["id"]
+	if _city_pois.has(id):
+		return _city_pois[id]
+	var town := SettlementTown.city(_g(), plan["center"], id, String(plan["name"]))
+	var p := {
+		"id": id, "type": "city", "label": "City", "name": String(plan["name"]), "center": plan["center"],
+		"radius": town.clearing.size.x / 2, "rect": town.clearing, "cells": {}, "props": [],
+		"buildings": town.buildings, "monsters": {}, "monster_count": 0, "boss": "", "npc_specs": [],
+		"town": town, "safe": true, "anchored": false, "natural_edge": true, "city_kind": String(plan["kind"]),
+	}
+	_city_pois[id] = p
+	return p
+
+
+## Every extra city laid out so far (tests, tools).
+func built_cities() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p: Dictionary in _city_pois.values():
+		out.append(p)
 	return out
 
 
@@ -85,29 +159,25 @@ func _generate(r: Vector2i) -> Dictionary:
 	rng.seed = hash([_g().world_seed, "poi", r.x, r.y])
 	if r == beginner_region():
 		return _beginner(rng)
-	if rng.randf() >= _chance:
-		# Meadows hide more places of interest: a second chance there (its own dice, so other
-		# regions are just as they were).
-		var mid := r * region + Vector2i(region / 2, region / 2)
-		var extra := float(data().get("meadow_extra_chance", 0.6))
-		if _g().biome_at(mid) != WorldGenerator.Biome.MEADOW or _g().cell_random(mid, 41) >= extra:
+	if _near_city(r):
+		return {}  # an extra city's land (roadmap 14.10)
+	var roll := _roll(r, rng)
+	var type := String(roll["type"])
+	var center: Vector2i = roll["center"]
+	var anchored := bool(roll["anchored"])
+	var extra_village := false
+	if type == "" and bool(roll["nothing"]):
+		var ev := _extra_village_site(r)
+		if ev.is_empty():
 			return {}
-	var inset := 20
-	var center := r * region + Vector2i(rng.randi_range(inset, region - inset), rng.randi_range(inset, region - inset))
-	var types: Dictionary = data().get("types", {})
-	var biome_key: String = WorldGenerator.BIOME_KEYS[_g().biome_at(center)]
-	var type := _pick_type(types, biome_key, rng.randf())
-	# A mountain in the region: caves and mines open at the foot of its cliffs.
-	var anchored := false
-	var foot := _mountain_foot(r, rng, inset)
-	if foot.x != 99999 and rng.randf() < float(data().get("mountain_entrance_chance", 0.75)):
-		center = foot
-		type = "mine" if rng.randf() < 0.5 else "cave"
-		anchored = true
+		# An extra village (14.10), with its own dice from here on.
+		rng.seed = hash([_g().world_seed, "village_extra_poi", r.x, r.y])
+		type = "village"
+		center = ev["center"]
+		extra_village = true
 	if type == "":
 		return {}
-	if type == "village":  # villages are big: keep the whole clearing inside the region
-		center = r * region + Vector2i(region / 2 + rng.randi_range(-5, 5), region / 2 + rng.randi_range(-5, 5))
+	var types: Dictionary = data().get("types", {})
 	var spec: Dictionary = types[type]
 	var rr: Array = spec.get("radius", [4, 8])
 	var radius := rng.randi_range(int(rr[0]), int(rr[1]))
@@ -119,6 +189,15 @@ func _generate(r: Vector2i) -> Dictionary:
 		"boss": "", "npc_specs": [], "town": null, "safe": false, "anchored": anchored,
 	}
 	p["name"] = _name(type, rng)
+	if type == "village":
+		p["extra"] = extra_village
+		p["village_kind"] = _g().sites.village_kind(center) if _g().sites != null else ""
+		if p["village_kind"] == "":
+			p["village_kind"] = "crossroads"  # (a village on poor land: a stop on the way)
+		if extra_village:
+			var kn := _g().sites.village_name(String(p["village_kind"]), rng)
+			if kn != "":
+				p["name"] = kn
 	match type:
 		"cemetery": _layout_cemetery(p, rng)
 		"fort": _layout_fort(p, rng)
@@ -157,6 +236,118 @@ func _generate(r: Vector2i) -> Dictionary:
 		if _g().is_quarry(c):
 			return {}
 	return p
+
+
+## The region's own dice up to its type (the same draws in the same order as before 14.10):
+## {type, center, anchored, nothing}; `nothing` = the region rolled no location at all.
+func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
+	if rng.randf() >= _chance:
+		# Meadows hide more places of interest: a second chance there (its own dice, so other
+		# regions are just as they were).
+		var mid := r * region + Vector2i(region / 2, region / 2)
+		var extra := float(data().get("meadow_extra_chance", 0.6))
+		if _g().biome_at(mid) != WorldGenerator.Biome.MEADOW or _g().cell_random(mid, 41) >= extra:
+			return {"type": "", "center": mid, "anchored": false, "nothing": true}
+	var inset := 20
+	var center := r * region + Vector2i(rng.randi_range(inset, region - inset), rng.randi_range(inset, region - inset))
+	var types: Dictionary = data().get("types", {})
+	var biome_key: String = WorldGenerator.BIOME_KEYS[_g().biome_at(center)]
+	var type := _pick_type(types, biome_key, rng.randf())
+	# A mountain in the region: caves and mines open at the foot of its cliffs.
+	var anchored := false
+	var foot := _mountain_foot(r, rng, inset)
+	if foot.x != 99999 and rng.randf() < float(data().get("mountain_entrance_chance", 0.75)):
+		center = foot
+		type = "mine" if rng.randf() < 0.5 else "cave"
+		anchored = true
+	if type == "village":  # villages are big: keep the whole clearing inside the region
+		center = r * region + Vector2i(region / 2 + rng.randi_range(-5, 5), region / 2 + rng.randi_range(-5, 5))
+	return {"type": type, "center": center, "anchored": anchored, "nothing": false}
+
+
+## Region `r`'s roll without generating it (cached; spacing checks).
+func rolled(r: Vector2i) -> Dictionary:
+	if not _rolls.has(r):
+		if r == beginner_region():
+			_rolls[r] = {"type": "cellar", "center": beginner_center(), "anchored": false, "nothing": false}
+		else:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([_g().world_seed, "poi", r.x, r.y])
+			_rolls[r] = _roll(r, rng)
+	return _rolls[r]
+
+
+## True when an extra city's site (grown by the villages' city_margin) meets region `r`.
+func _near_city(r: Vector2i) -> bool:
+	var g := _g()
+	if g.sites == null:
+		return false
+	var margin := int(g.sites.village_cfg().get("city_margin", 24))
+	return not g.sites.city_plans_in(Rect2i(r * region, Vector2i(region, region)), margin).is_empty()
+
+
+## Region `r`'s extra-village dice (cheap: no land read but the biome): {ok, priority}.
+func _extra_roll(r: Vector2i) -> Dictionary:
+	var g := _g()
+	var cfg := g.sites.village_cfg()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([g.world_seed, "village_extra", r.x, r.y])
+	var ok := rng.randf() < float(cfg.get("extra_chance", 0.4))
+	var priority := rng.randf()
+	var mid := r * region + Vector2i(region / 2, region / 2)
+	ok = ok and r.x * region < Dungeons.BASE_X and r != beginner_region()
+	ok = ok and Vector2(mid).length() >= float(cfg.get("home_clear", 900))  # (the home country stays as it was)
+	ok = ok and (cfg.get("extra_biomes", []) as Array).has(WorldGenerator.BIOME_KEYS[g.biome_at(mid)])
+	return {"ok": ok, "priority": priority}
+
+
+## Where region `r`'s extra village stands ({center, kind}), or {} when it gets none: the dice
+## must say yes, no planned village may be within min_spacing (the regions' own villages first,
+## then the extra village with the higher priority), and the land must take one. The centre is
+## the spot within `shift` of the region's middle that suits its kind best.
+func _extra_village_site(r: Vector2i) -> Dictionary:
+	var g := _g()
+	if g.sites == null:
+		return {}
+	var cfg := g.sites.village_cfg()
+	var mine := _extra_roll(r)
+	if not bool(mine["ok"]):
+		return {}
+	var mid := r * region + Vector2i(region / 2, region / 2)
+	var shift := int(cfg.get("shift", 8))
+	var spacing := float(cfg.get("min_spacing", 150))
+	var reach := int(ceil((spacing + 2 * shift + 10) / region))
+	for dy in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			if dx == 0 and dy == 0:
+				continue
+			var q := r + Vector2i(dx, dy)
+			var qmid := q * region + Vector2i(region / 2, region / 2)
+			if Vector2(qmid - mid).length() >= spacing + 2 * shift + 10:
+				continue  # (any village there is at least min_spacing away)
+			var ro := rolled(q)
+			if ro["type"] == "village":
+				return {}
+			if bool(ro["nothing"]) and not _near_city(q):
+				var other := _extra_roll(q)
+				if bool(other["ok"]) and (float(other["priority"]) > float(mine["priority"]) \
+						or (float(other["priority"]) == float(mine["priority"]) and (q.y < r.y or (q.y == r.y and q.x < r.x)))):
+					return {}
+	var sstep := maxi(1, int(cfg.get("shift_step", 4)))
+	var best := {}
+	var best_score := -INF
+	for oy in range(-shift, shift + 1, sstep):
+		for ox in range(-shift, shift + 1, sstep):
+			var c := mid + Vector2i(ox, oy)
+			var land := g.sites.village_land(c)
+			var kind := g.sites.village_kind_of(land)
+			if kind == "":
+				continue
+			var sc := WorldSites.kind_score(kind, land) + (0.5 if kind != "crossroads" else 0.0)
+			if sc > best_score:
+				best_score = sc
+				best = {"center": c, "kind": kind}
+	return best
 
 
 static func _pick_type(types: Dictionary, biome_key: String, x: float) -> String:
@@ -378,7 +569,7 @@ func _layout_shrine(p: Dictionary, rng: RandomNumberGenerator) -> void:
 ## round it, a tavern and a few farmsteads, strip fields. Laid out on the land itself (its site
 ## sampled from the world). Monsters stay away.
 func _layout_village(p: Dictionary, _rng: RandomNumberGenerator, _spec: Dictionary) -> void:
-	var town := SettlementTown.village(_g(), p["center"], p["id"], String(p["name"]))
+	var town := SettlementTown.village(_g(), p["center"], p["id"], String(p["name"]), String(p.get("village_kind", "")))
 	if town.building_named("tavern").is_empty():
 		p["failed"] = true  # the land here won't take a village (a lake, a mountain)
 		return

@@ -58,6 +58,7 @@ var _stall_check := 60.0
 var bank := Inventory.new()
 var house: House = null  # built from a deed (milestone 10)
 var plot_cache: Dictionary = {}  # deed id -> Rect2i chosen for it
+var city_plot: Dictionary = {}  # the city house plot the hero owns (CityPlots, 14.7): {sid, rect, price}
 var plot_retry_at := -1.0  # clock time to look for a plot again after finding none
 var adventure_log := AdventureLog.new()
 var story := Story.new()
@@ -1852,9 +1853,12 @@ func home_rest_multiplier() -> float:
 func _build_house() -> void:
 	var deed_id := String(plan.get("deed", ""))
 	var rect: Rect2i = plan.get("plot", Rect2i())
+	var sid := int(plan.get("city_plot", -1))
 	plot_cache.erase(deed_id)
-	if not bag.has(deed_id) or not Housing.plot_ok(_world.generator, rect, house.rect if house != null else Rect2i()):
+	if not bag.has(deed_id) or not Housing.site_ok(self, rect, sid):
 		return  # someone (something) got in the way; the brain will find another plot
+	if sid >= 0 and not CityPlots.buy(self, CityPlots.plot(_world.generator, sid)):
+		return  # can't pay for the plot after all; the brain will think again
 	skills.use(Housing.deed_skill(Housing.deed(deed_id)), float(plan.get("work", 20.0)), _rng)
 	var upgrade := house != null
 	var old_name := house.kind_name() if upgrade else ""
@@ -1863,7 +1867,7 @@ func _build_house() -> void:
 	if upgrade:
 		say("house_upgraded", {"item": house.kind_name(), "old": old_name})
 	else:
-		say("house_built", {"item": house.kind_name(), "biome": WorldGenerator.BIOME_NAMES[_world.generator.biome_at(house.center())]})
+		say("house_built", {"item": house.kind_name(), "biome": "city" if CityPlots.on_own_plot(self, house.rect) else WorldGenerator.BIOME_NAMES[_world.generator.biome_at(house.center())]})
 	_stats_updated()
 
 

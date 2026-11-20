@@ -193,9 +193,15 @@ Design: §6.1a. Each step passes `tools/check.ps1` and is committed on its own.
 - [x] 14.6 Move building-id consumers (economy, brain, crafting, housing, quests, offline progress, HUD, `--start`) to `service_nearest`; flip-flop and sim checks.
   - `SettlementTown.service_nearest(service, from, {interiors, reachable})` and `find_service(gen, …)` (village first, else the city); service ids in `data/settlement/services.json`; nearest by walk field, locked doors skipped. Plan: docs/plans/14_6_services.md.
   - Left: only the main building of each role is staffed; town-run stops keep a fixed order; a Stables fetch repeat seen once in the flip-flop sweep (seed 1 archer), unconfirmed as new.
-- [ ] 14.7 Save migration (VERSION 2, keep progress, city spawn, fresh plot offer); city house plots for sale.
+- [x] 14.7 Save migration (VERSION 2, keep progress, city spawn, fresh plot offer); city house plots for sale.
+  - `SaveGame.migrate` 1→2 drops old-town plot choices, the stable and structures inside the city; the hero wakes at the spawn; an old house that no longer fits is refunded (storage to the bank, furniture paid back, deed back in the bag). `CityPlots` prices the layout's for-sale lots from `data/city_plots.json` (land value); the brain buys one on arrival and builds there; Loners keep to the wilds. Plan: docs/plans/14_7_saves.md.
+  - Left: crafted-deed and poor heroes fall back to the wilds; the house door is always on +y; raised-plot houses not looked at in game; `--house=` still places in the wilds.
 - [ ] 14.8 Street classes, main-street riding, hitching posts, horse brain changes.
-- [ ] 14.9 NPC roles and schedules per building (castle court, guards, slums staff).
-- [ ] 14.10 World placement: rare cities, common villages, sites sampled from terrain (docks, mine).
+- [x] 14.9 NPC roles and schedules per building (castle court, guards, slums staff).
+  - Staff for every workplace from the catalogue roles on the layout's spots, day/night/all-day shifts, live-in or a house nearby, the tavern in the evening; the watch at gates, walls and market; castle court; slum night shift (`data/settlement/roles.json`, plan docs/plans/14_9_roles.md). Seed 7: 208 townsfolk; path time 1.6 ms per second with all simulated.
+  - Left: upper-floor work spots; villages; gameplay for the brothel, pits, jail and court.
+- [x] 14.10 World placement: rare cities, common villages, sites sampled from terrain (docks, mine).
+  - `WorldSites` (`data/world_sites.json`): 1280-tile regions, 35% get a city, sites scored from land, water and rock, ≥850 apart, none within 1400 of home (home city unchanged). Extra villages in empty regions; village kinds fishing, mining, farming or crossroads from the land, with their own buildings. Lazy per region, startup unchanged. Extra cities are `city` POIs streamed by their own `SettlementStreamer` via `PoiManager`; `find_service` uses the nearest city. Plan: docs/plans/14_10_placement.md; picture: docs/mockups/world_sites.png.
+  - Left: lay extra cities out off the main thread (about 3 s hitch); city kinds shaping districts; highways; scouting (`orders.gd`) counts only villages as towns.
 - [ ] 14.11 Art: research medieval architecture, then a new modular kit through `create_art_assets` (spec → stills → owner approval → full renders).
   - Kit rendered (768 pieces). In game: settlement buildings and the city walls draw with the kit (`BuildingKit`, `data/building_kit.json`, plan docs/plans/14_11_ingame.md), the placeholder box as fallback. Left: jetties, porches, balconies, gate passage pieces, water gates, kit furniture in `InteriorView`; city walls are tall next to 1-storey houses.

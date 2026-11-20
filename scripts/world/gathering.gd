@@ -50,7 +50,7 @@ static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> Stri
 static func in_settlement(gen: WorldGenerator, cell: Vector2i) -> bool:
 	if gen.town.contains(cell):
 		return true
-	return String(gen.pois.poi_at(cell).get("type", "")) == "village"
+	return Pois.is_settlement(gen.pois.poi_at(cell))  # (a village or an extra city)
 
 
 static func units_range(kind: String) -> Vector2i:

@@ -325,6 +325,19 @@ static func _hostile(c: Dictionary) -> bool:
 	return HOSTILE_POIS.has(String(c.get("poi_type", "")))
 
 
+## Whether a place counts for a scouting kind. "towns" are villages and extra cities alike;
+## "pois" are the other places that are neither towns nor dungeons.
+static func scout_fits(kind: String, p: Dictionary) -> bool:
+	var dun: Dictionary = p.get("dungeon", {})
+	var town := Pois.is_settlement(p)
+	match kind:
+		"towns": return town
+		"dungeons": return not dun.is_empty()
+		"mines": return not dun.is_empty() and is_mine(String(dun["type"]))
+		"pois": return not town and dun.is_empty()
+	return false
+
+
 ## Scouting targets: an unknown town along the roads, or a dungeon or other place nobody has
 ## shown the hero yet. How close the guess lands depends on Scouting skill.
 static func add_scouting(hero: Hero, out: Array[Dictionary], brain: Brain, explore_w: float) -> void:
@@ -343,12 +356,7 @@ static func add_scouting(hero: Hero, out: Array[Dictionary], brain: Brain, explo
 		for p: Dictionary in gen.pois.pois_in_rect(area):
 			if hero.memory.places.has(p["id"]) or hero.clock < float(hero.scout_given_up.get(p["id"], -1.0)):
 				continue
-			var t := String(p["type"])
-			var dun: Dictionary = p.get("dungeon", {})
-			var fits := (kind == "towns" and t == "village") or (kind == "dungeons" and not dun.is_empty()) \
-				or (kind == "mines" and not dun.is_empty() and is_mine(String(dun["type"]))) \
-				or (kind == "pois" and t != "village" and dun.is_empty())
-			if not fits:
+			if not scout_fits(kind, p):
 				continue
 			var d := Vector2(p["center"] - hero.cell).length()
 			if d < best_d:

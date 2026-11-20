@@ -4563,6 +4563,8 @@ func _test_orders() -> void:
 	for c in hero.brain.candidates():
 		scout = scout or String(c.get("scout", "")) == "towns"
 	_check(scout, "scouting for towns heads for one")
+	_check(Orders.scout_fits("towns", {"type": "city"}) and not Orders.scout_fits("pois", {"type": "city"}), "a city counts as a town for scouting, not as another place")
+	_check(Orders.scout_fits("towns", {"type": "village"}) and Orders.scout_fits("pois", {"type": "shrine"}) and not Orders.scout_fits("towns", {"type": "shrine"}), "villages are towns, shrines are other places")
 	# Combat options open up once found; farming once there's a home.
 	var av := Orders.available(hero)
 	_check(not bool(av["farming"]), "no farming without a home")

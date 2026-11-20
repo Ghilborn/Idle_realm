@@ -6,9 +6,18 @@ description: Make or change art for Idle Realm (voxel models rendered in Blender
 # Creating art assets
 
 All art is original, procedural voxel models built in Blender 5.3 (`A:\Tools\blender\blender.exe`,
-scripts in `tools/blender/`), rendered to 2D sprite atlases the game stacks at run time. Style:
-pre-rendered isometric, light from the upper left, darker edge. Size every model relative to the
-hero. Approved looks are in `build/mockups/`; check them before designing.
+scripts in `tools/blender/`), rendered to 2D sprite atlases the game stacks at run time.
+
+**No fixed reference style.** The look is not tied to Ultima Online or any one game; aim for the
+highest quality the references show. Fixed technical frame only (so sheets match): pre-rendered
+isometric, light from the upper left, models sized relative to the hero. Everything else (palette,
+materials, detail level, mood) comes from the owner's reference images and approved mock-ups in
+`build/mockups/`; check those before designing.
+
+**Reference images first.** When planning any new model, look or re-style, ask the owner for
+reference images before tier 0 (attached in chat, or saved to `docs/art/refs/<task>/`). Ask what
+to take from each (palette, shapes, materials, detail, lighting). If they have none, offer 2-4
+concrete reference directions to choose from. References guide the look only; never copy them.
 
 APK size follows **sheet pixels, not voxel count** (one voxel = 2x2 sheet px today; sheets are
 rendered at 2x display size). Finer voxels inside the same frame size are nearly free; bigger

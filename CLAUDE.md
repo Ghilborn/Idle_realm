@@ -73,7 +73,7 @@ C:\Godot\Godot_v4.7.2-stable_win64.exe --path A:\IdleRealm
 
 ## Art pipeline (Blender)
 
-- Blender 5.3 at `A:\Tools\blender\blender.exe`. All art is original and procedural; the style guide is Ultima Online (pre-rendered isometric, light from the upper left) with a darker Diablo 2 / Path of Exile edge.
+- Blender 5.3 at `A:\Tools\blender\blender.exe`. All art is original and procedural. No fixed reference style (not limited to Ultima Online): each art task's look comes from reference images the owner supplies when it is planned (ask for them; see the `create_art_assets` skill). Fixed technical frame: pre-rendered isometric, light from the upper left.
 - `blender -b --python tools/blender/render_terrain.py -- A:/IdleRealm/assets/rendered/terrain.png <work dir> [name filter]` renders the terrain sheet (~2 min on the GPU, supersampled 2x). Cells match `TerrainArt`; trees use the roomier slots in `TerrainArt.RENDERED_TREES`; streets/roads in row 8, columns 10-15.
 - `render_items.py -- A:/IdleRealm/assets/rendered/items [name]` renders item icons (`ItemIcons`), `render_materials.py -- A:/IdleRealm/assets/rendered/materials` renders building wall/roof textures.
 - Shared camera, lights and material helpers are in `tools/blender/common.py`. After re-rendering, run Godot `--import` (check.ps1 does) so the game picks up the new PNGs.

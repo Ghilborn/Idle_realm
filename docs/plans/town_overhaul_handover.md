@@ -139,7 +139,7 @@ looks, then the full render.
   Furniture, porches, stairs and ramps have 4 facings (S/E/N/W).
 - Keep the shared sizes: 84 px storey, 76 px doors, 32 px height level, 64×32 tiles.
 - No ground shadows in renders; the game draws one soft shadow per footprint.
-- Light comes from the upper left (`common.py`). Keep the Ultima Online style with a darker edge.
+- Light comes from the upper left (`common.py`). The look is no longer tied to Ultima Online: take it from the owner's reference images (ask when planning).
   All art is original and procedural.
 
 ### Wiring a new piece family into the game

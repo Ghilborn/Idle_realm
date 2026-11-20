@@ -15,7 +15,8 @@ materials, detail level, mood) comes from the owner's reference images and appro
 `build/mockups/`; check those before designing.
 
 **Reference images first.** When planning any new model, look or re-style, ask the owner for
-reference images before tier 0 (attached in chat, or saved to `docs/art/refs/<task>/`). Ask what
+reference images before tier 0, after first looking in `reference_art/` (the owner's folder for all
+asset examples, by subject; new ones are saved there too, e.g. `reference_art/<subject>/`). Ask what
 to take from each (palette, shapes, materials, detail, lighting). If they have none, offer 2-4
 concrete reference directions to choose from. References guide the look only; never copy them.
 

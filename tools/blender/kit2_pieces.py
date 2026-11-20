@@ -572,7 +572,7 @@ def _courses(S, sp, s, t, e, own, X, Y):
     north = (Y > (sp.get("y0", 0) + sp.get("y1", 0)) / 2) if sp["kind"] == "gable" else (Y > 0)
     if style in ("tile", "slate"):
         if style == "tile":
-            ch, tw = 0.18, 0.26
+            ch, tw = 0.18, sp.get("tw", 0.26)
             sl_ = sp.get("slots", ("roof_light", "roof_mid", "roof_dark"))
             lt, md, dk = S.m(P, sl_[0]), S.m(P, sl_[1]), S.m(P, sl_[2])
         else:
@@ -588,6 +588,8 @@ def _courses(S, sp, s, t, e, own, X, Y):
             ue = fu
         else:
             tid = np.floor(u / tw)
+            if sp.get("period"):  # tile pattern repeats every `period` tiles (kit pieces: slices one tile long)
+                tid = tid % sp["period"]
             ue = (u / tw) % 1
         hv = hsh(tid * 1.7 + row * 0.37 + sd, row * 0.11 + sd)
         pick = np.where(hv < 0.2, dk, np.where(hv > 0.78, lt, md))

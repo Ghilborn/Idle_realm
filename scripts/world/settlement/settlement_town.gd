@@ -1257,8 +1257,26 @@ func _connect_terraces() -> void:
 	var seen := PackedByteArray()
 	seen.resize(n)
 	seen.fill(0)
-	var start := _li(settlement.spawn_cell())
-	if open[start] == 0:
+	# The spawn can be a fountain or stall at this point (it is moved clear later): start the walk
+	# from the nearest open street cell instead, or the whole connecting pass would be skipped.
+	var spawn := settlement.spawn_cell() - origin
+	var start := -1
+	for r in range(0, 24):
+		var best_d := 1 << 30
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var sc := spawn + Vector2i(dx, dy)
+				if not layout.has(sc):
+					continue
+				var si := layout.idx(sc)
+				if open[si] == 1 and (_k[si] == Kind.ROAD or _k[si] == Kind.PLAZA) and dx * dx + dy * dy < best_d:
+					best_d = dx * dx + dy * dy
+					start = si
+		if start >= 0:
+			break
+	if start < 0:
 		return
 	var queue: Array[int] = [start]
 	seen[start] = 1

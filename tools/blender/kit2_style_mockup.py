@@ -1,0 +1,990 @@
+"""Kit v2 style mock-up: the SAME small common-district house in 5 candidate styles (tier-1 stills).
+
+  blender -b --python tools/blender/kit2_style_mockup.py -- --style=1..5 [--half=left|right] [--scale=1|2]
+  blender -b --python tools/blender/kit2_style_mockup.py -- --montage      (styles_montage.png + seam_test.png + sizes)
+
+Styles: 1 voxel chunky 1x (voxel = 3 sheet px), 2 voxel 2x (rendered at 2x display size), 3 smooth painterly,
+4 pixel-art post-process of 3 (palette, no AA, 1 px outline), 5 cel/toon with inverted-hull ink outlines.
+Order: run 3 (whole, left, right) before 4; 5 stands alone. --half renders a kit-piece-like half (cut by
+the screen-vertical plane x+y=0) for the seam test. Output: build/mockups/kit2/.
+"""
+import math
+import os
+import sys
+import time
+
+import bmesh
+import bpy
+import mathutils
+import numpy as np
+
+sys.path.append(os.path.dirname(__file__))
+import common as C  # noqa: E402
+
+OUT = "A:/IdleRealm/build/mockups/kit2"
+W, H, BASE = 320, 330, 80  # game-size canvas; world origin at (W/2, H-BASE)
+
+# --- house dimensions (world units; 1 unit = 45.25 px along a grid axis, 39.2 px vertically) ---
+ZR, HW, RISE = 3.9, 1.45, 1.8      # ridge height, roof half-width, rise
+SL = RISE / HW
+T = 0.22                            # roof thickness (vertical), also the gap the wall stops below it
+PLINTH = 0.22
+
+
+def Hs(y):
+    return ZR - np.abs(y) * SL
+
+
+# =====================================================================================================
+# Voxel field
+# =====================================================================================================
+def lin(c):
+    return np.power(np.clip(np.asarray(c, dtype=np.float32), 0, 1), 2.2)
+
+
+def hsh(a, b=0.0):
+    return np.modf(np.sin(a * 12.9898 + b * 78.233) * 43758.5453)[0] % 1.0
+
+
+def build_field(v, half, detail=1.0):
+    xs = np.arange(-2.3, 2.3, v, dtype=np.float32) + v / 2
+    ys = np.arange(-2.3, 1.7, v, dtype=np.float32) + v / 2
+    zs = np.arange(0, 4.7, v, dtype=np.float32) + v / 2
+    X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
+    occ = np.zeros(X.shape, bool)
+    col = np.zeros(X.shape + (3,), np.float32)
+    em = np.zeros(X.shape, np.float32)
+    mw = max(0.026, v * 0.55)  # thinnest line we draw
+
+    def put(mask, rgb, e=0.0):
+        nonlocal occ
+        occ |= mask
+        col[mask] = rgb[mask] if isinstance(rgb, np.ndarray) and rgb.ndim == 4 else rgb
+        em[mask] = e
+
+    def varc(base, amt, key):
+        n = (hsh(key) - 0.5) * 2 * amt
+        return np.clip(np.asarray(base, np.float32)[None] * (1 + n[:, None]), 0, 1)
+
+    def pc(mask, base, amt, key, e=0.0):
+        """paint with per-voxel varied colour"""
+        k = key[mask]
+        c = varc(base, amt, k)
+        occ[mask] = True
+        col[mask] = c
+        em[mask] = e
+
+    def ab(a):
+        return np.abs(a)
+
+    vx = np.floor(X / v)
+    vy = np.floor(Y / v)
+    vz = np.floor(Z / v)
+    voxkey = vx * 1.37 + vy * 3.11 + vz * 5.73
+    # plinth
+    pl = (ab(X) <= 1.62) & (ab(Y) <= 1.1) & (Z < PLINTH)
+    row = np.floor(Z / 0.11)
+    u = X + Y + (row % 2) * 0.17
+    sid = np.floor(u / 0.34) + row * 17
+    bl = hsh(sid)
+    base = 0.5 + 0.3 * bl
+    mortar = (np.abs(((u / 0.34) % 1) - 0.0) < (0.05 / 0.34)) | (((Z / 0.11) % 1) < 0.12)
+    stone = np.stack([base * 0.74, base * 0.70, base * 0.62], -1) * np.where(mortar, 0.6, 1.0)[..., None]
+    stone *= (1 + (hsh(voxkey) - 0.5) * 0.12)[..., None]
+    occ[pl] = True
+    col[pl] = stone[pl]
+    # walls (plaster) incl. gable triangles
+    wall = (ab(X) <= 1.5) & (ab(Y) <= 1.0) & (Z >= PLINTH) & (Z <= Hs(Y) - T)
+    pc(wall, (0.86, 0.79, 0.64), 0.05, voxkey)
+    blot = hsh(np.floor(X / 0.3) + np.floor(Z / 0.3) * 9 + np.floor(Y / 0.3) * 4)
+    col[wall] *= (0.93 + 0.1 * blot[wall])[:, None]
+    ztop = Hs(1.0) - T
+    timber = np.array((0.30, 0.18, 0.10), np.float32)
+    # frame on -y face (y in [-1.07,-1.0]) and +x face
+    fy = (Y < -1.0) & (Y >= -1.07) & (ab(X) <= 1.57) & (Z >= PLINTH) & (Z <= ztop + 0.02)
+    posts = np.zeros_like(fy)
+    for px in (-1.5, -0.5, 0.5, 1.5):
+        posts |= ab(X - px) < 0.07
+    rails = (Z < 0.34) | (ab(Z - 1.2) < 0.05) | (Z > ztop - 0.12)
+    br = np.zeros_like(fy)
+    for sgn in (-1, 1):  # end-bay braces: from low outer corner up toward the middle
+        x0 = sgn * 1.45
+        dx, dz = -sgn * 0.9, 0.85
+        d = np.abs((X - x0) * dz - (Z - 0.34) * dx) / math.hypot(dx, dz)
+        t = ((X - x0) * dx + (Z - 0.34) * dz) / (dx * dx + dz * dz)
+        br |= (d < 0.045) & (t > 0) & (t < 1)
+    pc(fy & (posts | rails | br), timber, 0.18, voxkey)
+    if detail >= 1.5:  # timber pegs on the posts and braces
+        pg = fy & posts & (np.abs(((Z - 0.5) % 0.42) - 0.0) < max(mw, 0.035)) & (Y < -1.04)
+        col[pg] = (0.1, 0.07, 0.05)
+    fx = (X > 1.5) & (X <= 1.57) & (ab(Y) <= 1.07) & (Z >= PLINTH) & (Z <= Hs(Y) - T + 0.02)
+    posts = np.zeros_like(fx)
+    for py in (-1.0, 0.0, 1.0):
+        posts |= ab(Y - py) < 0.07
+    rails = (Z < 0.34) | (ab(Z - 1.2) < 0.05) | (ab(Z - ztop) < 0.06)
+    pc(fx & (posts | rails), timber, 0.18, voxkey)
+    # windows (-y bays 1 and 3, +x gable)
+    glowc = np.array((1.0, 0.74, 0.32), np.float32)
+    dark = np.array((0.12, 0.09, 0.07), np.float32)
+
+    def window_y(xc, z0, z1):
+        ring = (Y < -1.0) & (Y >= -1.07) & (ab(X - xc) <= 0.25) & (Z >= z0 - 0.07) & (Z <= z1 + 0.07)
+        pc(ring, np.array((0.36, 0.22, 0.12), np.float32), 0.15, voxkey)
+        gl = (Y >= -1.07) & (Y < -0.95) & (ab(X - xc) <= 0.18) & (Z >= z0) & (Z <= z1)
+        occ[gl] = True
+        col[gl] = glowc * (0.85 + 0.3 * hsh(vz[gl]))[:, None]
+        em[gl] = 1.0
+        mu = gl & ((ab(X - xc) < mw) | (ab(Z - (z0 + z1) / 2) < mw))
+        col[mu] = dark
+        em[mu] = 0.0
+        if detail >= 2:  # finer mullions: 3x4 panes
+            mu2 = gl & ((ab(X - xc - 0.09) < mw * 0.8) | (ab(X - xc + 0.09) < mw * 0.8) |
+                        (ab(Z - z0 - 0.23) < mw * 0.8) | (ab(Z - z0 - 0.47) < mw * 0.8))
+            col[mu2] = dark
+            em[mu2] = 0.0
+
+    window_y(-1.0, 1.05, 1.75)
+    window_y(1.0, 1.05, 1.75)
+    ring = (X > 1.5) & (X <= 1.57) & (ab(Y) <= 0.25) & (Z >= 0.98) & (Z <= 1.82)
+    pc(ring, np.array((0.36, 0.22, 0.12), np.float32), 0.15, voxkey)
+    gl = (X > 1.47) & (X <= 1.57) & (ab(Y) <= 0.18) & (Z >= 1.05) & (Z <= 1.75)
+    occ[gl] = True
+    col[gl] = glowc
+    em[gl] = 1.0
+    mu = gl & ((ab(Y) < mw) | (ab(Z - 1.4) < mw))
+    col[mu] = dark
+    em[mu] = 0.0
+    # door
+    door = (ab(X) <= 0.3) & (Y < -0.95) & (Y >= -1.07) & (Z >= PLINTH) & (Z <= 2.12)
+    pl_c = np.stack([0.42 + 0.0 * X, 0.26 + 0.0 * X, 0.13 + 0.0 * X], -1)
+    pc(door, np.array((0.42, 0.26, 0.13), np.float32), 0.1, np.floor(X / 0.1) * 3.7 + hsh(vz) * 0.3)
+    col[door & (np.abs(((X / 0.1) % 1) - 0.0) < 0.08)] *= 0.55
+    hnd = door & (ab(X - 0.2) < 0.04) & (ab(Z - 1.0) < 0.05)
+    col[hnd] = (0.8, 0.7, 0.3)
+    jamb = (Y < -1.0) & (Y >= -1.08) & (((ab(X) > 0.3) & (ab(X) <= 0.4) & (Z <= 2.24)) |
+                                        ((ab(X) <= 0.4) & (Z > 2.12) & (Z <= 2.24))) & (Z >= PLINTH)
+    pc(jamb, timber, 0.15, voxkey)
+    stp = (ab(X) <= 0.45) & (Y < -1.1) & (Y >= -1.3) & (Z < 0.12)
+    pc(stp, np.array((0.5, 0.47, 0.42), np.float32), 0.12, voxkey)
+    # flower box under left window
+    fb = (ab(X + 1.0) <= 0.3) & (Y < -1.0) & (Y >= -1.24) & (Z >= 0.8) & (Z < 0.96)
+    pc(fb, np.array((0.40, 0.24, 0.12), np.float32), 0.12, voxkey)
+    pl2 = (ab(X + 1.0) <= 0.28) & (Y < -1.02) & (Y >= -1.22) & (Z >= 0.96) & (Z < 1.12 + 0.05 * hsh(vx + vy))
+    hh = hsh(vx * 2.3 + vy * 1.1)
+    gc = np.where((hh > 0.78)[..., None], np.array((0.85, 0.2, 0.22), np.float32),
+                  np.array((0.22, 0.5, 0.2), np.float32) * (0.8 + 0.4 * hsh(voxkey))[..., None])
+    occ[pl2] = True
+    col[pl2] = gc[pl2]
+    # roof (clay tiles)
+    d = ab(Y) * math.sqrt(1 + SL * SL)
+    rrow = np.floor(d / 0.2)
+    uu = X + (rrow % 2) * 0.14
+    tid = np.floor(uu / 0.28)
+    hv = hsh(tid * 1.7 + rrow * 0.37, (Y > 0) * 5.0)
+    roofc = np.stack([0.62 + 0.0 * hv, 0.23 + 0.0 * hv, 0.13 + 0.0 * hv], -1)
+    roofc = np.where((hv > 0.82)[..., None], np.array((0.80, 0.37, 0.16), np.float32), roofc)
+    roofc = np.where((hv < 0.14)[..., None], np.array((0.42, 0.20, 0.15), np.float32), roofc)
+    light = 0.82 + 0.35 * hv
+    edge = ((d / 0.2) % 1) > 0.78
+    roofc = roofc * (light * np.where(edge, 0.72, 1.0))[..., None]
+    if detail >= 1.5:  # shingle joints: dark gaps between rows and tiles
+        gp = (((d / 0.2) % 1) < 0.07) | (((uu / 0.28) % 1) < 0.045)
+        roofc = roofc * np.where(gp, 0.62, 1.0)[..., None]
+    roofm = (ab(X) <= 1.9) & (ab(Y) <= HW) & (Z <= Hs(Y)) & (Z >= Hs(Y) - T)
+    occ[roofm] = True
+    col[roofm] = roofc[roofm]
+    em[roofm] = 0
+    barge = roofm & (ab(X) > 1.84)
+    pc(barge, np.array((0.28, 0.16, 0.09), np.float32), 0.1, voxkey)
+    ridge = (ab(Y) <= 0.13) & (ab(X) <= 1.95) & (Z <= ZR + 0.07) & (Z >= Hs(Y) - T)
+    pc(ridge, np.array((0.5, 0.18, 0.11), np.float32), 0.15, voxkey)
+    # dormer (front gable, over the door)
+    ZD = 3.05
+    dbody = (ab(X) <= 0.38) & (Y >= -1.2) & (Y <= -0.5) & (Z >= Hs(Y) - T) & (Z <= ZD)
+    pc(dbody, (0.86, 0.79, 0.64), 0.05, voxkey)
+    Hd = ZD + 0.38 - ab(X) * (0.38 / 0.48)
+    dgab = (ab(X) <= 0.38) & (Y >= -1.2) & (Y <= -0.5) & (Z > ZD) & (Z <= Hd - T)
+    pc(dgab, (0.86, 0.79, 0.64), 0.05, voxkey)
+    dtim = (Y >= -1.27) & (Y < -1.2) & (ab(X) <= 0.43) & (((ab(X) > 0.33) & (Z <= ZD)) | (ab(Z - ZD) < 0.04))
+    dtim &= (Z >= Hs(Y) - T)
+    pc(dtim, timber, 0.15, voxkey)
+    dw = (Y >= -1.27) & (Y < -1.1) & (ab(X) <= 0.17) & (Z >= ZD - 0.5) & (Z <= ZD - 0.1)
+    occ[dw] = True
+    col[dw] = glowc
+    em[dw] = 1.0
+    dmu = dw & ((ab(X) < mw) | (ab(Z - (ZD - 0.3)) < mw))
+    col[dmu] = dark
+    em[dmu] = 0.0
+    droof = (ab(X) <= 0.48) & (Y >= -1.32) & (Y <= -0.4) & (Z <= Hd) & (Z >= Hd - T)
+    dd = ab(X) * 1.28
+    dtile = np.floor((dd) / 0.2)
+    dh = hsh(np.floor((Y + (dtile % 2) * 0.14) / 0.28) * 1.9 + dtile * 0.7, 9.0)
+    dc = np.stack([0.62 + 0 * dh, 0.23 + 0 * dh, 0.13 + 0 * dh], -1) * (0.82 + 0.35 * dh)[..., None]
+    dc = np.where((dh > 0.82)[..., None], np.array((0.8, 0.37, 0.16), np.float32) * 0.9, dc)
+    occ[droof] = True
+    col[droof] = dc[droof]
+    em[droof] = 0
+    # chimney
+    ch = (ab(X + 1.0) <= 0.2) & (Y >= 0.15) & (Y <= 0.5) & (Z >= Hs(Y) - T) & (Z <= 4.5)
+    crow = np.floor(Z / 0.12)
+    pc(ch, np.array((0.55, 0.52, 0.47), np.float32), 0.14, hsh(np.floor((X + Y + (crow % 2) * 0.1) / 0.2), crow))
+    cap = (ab(X + 1.0) <= 0.25) & (Y >= 0.1) & (Y <= 0.55) & (Z > 4.5) & (Z <= 4.6)
+    pc(cap, np.array((0.36, 0.34, 0.31), np.float32), 0.1, voxkey)
+    hole = (ab(X + 1.0) <= 0.12) & (Y >= 0.22) & (Y <= 0.42) & (Z > 4.55) & (Z <= 4.6)
+    col[hole] = (0.06, 0.05, 0.05)
+    # barrels
+    for bx, by, r0, hh_ in ((1.15, -1.4, 0.2, 0.52), (1.62, -1.45, 0.17, 0.42)):
+        rr = r0 + 0.03 * np.sin(np.pi * np.clip(Z / hh_, 0, 1))
+        bm = (np.hypot(X - bx, Y - by) <= rr) & (Z >= 0.04) & (Z <= hh_)
+        stave = np.floor(np.arctan2(Y - by, X - bx) * 5.0)
+        pc(bm, np.array((0.5, 0.33, 0.17), np.float32), 0.14, stave * 3.1 + hsh(vz) * 0.4)
+        hoop = bm & ((ab(Z - hh_ * 0.2) < 0.025) | (ab(Z - hh_ * 0.8) < 0.025))
+        col[hoop] = (0.17, 0.15, 0.14)
+        top = bm & (Z > hh_ - v * 1.2)
+        col[top] = (0.36, 0.24, 0.12)
+    # cobble apron
+    ap = (ab(X) <= 1.9) & (Y >= -2.1) & (Y < -1.1) & (Z < 0.05)
+    cx = np.floor(X / 0.2)
+    cy = np.floor((Y + (cx % 2) * 0.1) / 0.2)
+    cg = hsh(cx * 1.9, cy * 0.77)
+    cobc = np.stack([0.50 + 0 * cg, 0.47 + 0 * cg, 0.42 + 0 * cg], -1) * (0.7 + 0.5 * cg)[..., None]
+    gap = (((X / 0.2) % 1) < 0.1) | ((((Y + (cx % 2) * 0.1) / 0.2) % 1) < 0.1)
+    cobc *= np.where(gap, 0.55, 1.0)[..., None]
+    occ[ap & ~occ] = True
+    sel = ap & (col.sum(-1) == 0)
+    col[sel] = cobc[sel]
+    if half:
+        keep = (X + Y) < 0 if half == "left" else (X + Y) >= 0
+        occ &= keep
+    return occ, col, em, v
+
+
+def voxel_mesh(occ, col, em, v):
+    xs0, ys0, zs0 = -2.3, -2.3, 0.0
+    quads, cols, ems = [], [], []
+    shape = occ.shape
+    pad = np.pad(occ, 1)
+    # (axis, sign, corner offsets of the quad on the face)
+    faces = []
+    for ax in range(3):
+        for sg in (-1, 1):
+            nb = np.roll(pad, -sg, axis=ax)[1:-1, 1:-1, 1:-1]
+            if ax == 2 and sg == -1:
+                continue
+            e = occ & ~nb
+            idx = np.argwhere(e)
+            if not len(idx):
+                continue
+            c = (idx + 0.5) * v + np.array((xs0, ys0, zs0))
+            o = [0, 1, 2]
+            o.remove(ax)
+            a, b = o
+            q = np.zeros((len(idx), 4, 3), np.float32)
+            for k, (da, db) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+                q[:, k] = c
+                q[:, k, ax] += sg * v / 2
+                q[:, k, a] += da * v / 2
+                q[:, k, b] += db * v / 2
+            if (sg > 0) != (ax == 1):  # keep winding outward-ish (normals are recomputed anyway)
+                q = q[:, ::-1]
+            quads.append(q)
+            cols.append(col[tuple(idx.T)])
+            ems.append(em[tuple(idx.T)])
+    q = np.concatenate(quads)
+    cl = np.concatenate(cols)
+    ee = np.concatenate(ems)
+    n = len(q)
+    mesh = bpy.data.meshes.new("house")
+    mesh.vertices.add(4 * n)
+    mesh.vertices.foreach_set("co", q.reshape(-1))
+    mesh.loops.add(4 * n)
+    mesh.loops.foreach_set("vertex_index", np.arange(4 * n, dtype=np.int32))
+    mesh.polygons.add(n)
+    mesh.polygons.foreach_set("loop_start", np.arange(n, dtype=np.int32) * 4)
+    mesh.update()
+    ca = mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+    lc = np.repeat(lin(cl), 4, axis=0)
+    ca.data.foreach_set("color", np.concatenate([lc, np.ones((4 * n, 1), np.float32)], 1).reshape(-1))
+    ea = mesh.attributes.new("Em", "FLOAT", "CORNER")
+    ea.data.foreach_set("value", np.repeat(ee, 4))
+    ob = bpy.data.objects.new("house", mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    mat = bpy.data.materials.new("vox")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    a1 = nt.nodes.new("ShaderNodeAttribute")
+    a1.attribute_name = "Col"
+    a2 = nt.nodes.new("ShaderNodeAttribute")
+    a2.attribute_name = "Em"
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.inputs[1].default_value = 3.0
+    bs.inputs["Roughness"].default_value = 0.9
+    nt.links.new(a1.outputs["Color"], bs.inputs["Base Color"])
+    nt.links.new(a1.outputs["Color"], bs.inputs["Emission Color"])
+    nt.links.new(a2.outputs["Fac"], mul.inputs[0])
+    nt.links.new(mul.outputs[0], bs.inputs["Emission Strength"])
+    nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"])
+    ob.data.materials.append(mat)
+    return ob
+
+
+# =====================================================================================================
+# Smooth model (styles 3, 4, 5)
+# =====================================================================================================
+def tex_mat(name, kind, c1, c2, toon=False, scale=1.0, bump=0.3):
+    c1, c2 = lin(c1).tolist(), lin(c2).tolist()
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bs.inputs["Roughness"].default_value = 0.85
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 7.0 / scale
+    nz.inputs["Detail"].default_value = 6.0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*c1, 1)
+    ramp.color_ramp.elements[1].color = (*c2, 1)
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    colsock = None
+    bumpsock = nz.outputs["Fac"]
+    if kind in ("tiles", "stone", "cobble"):
+        br = nt.nodes.new("ShaderNodeTexBrick")
+        w, h_, mw_ = {"tiles": (0.28, 0.2, 0.012), "stone": (0.34, 0.14, 0.02), "cobble": (0.2, 0.2, 0.025)}[kind]
+        br.inputs["Scale"].default_value = 1.0
+        br.inputs["Brick Width"].default_value = w
+        br.inputs["Row Height"].default_value = h_
+        br.inputs["Mortar Size"].default_value = mw_
+        br.inputs["Mortar Smooth"].default_value = 0.0 if toon else 0.2
+        br.inputs["Bias"].default_value = 0.0
+        br.offset = 0.5
+        br.inputs["Color1"].default_value = (*c1, 1)
+        br.inputs["Color2"].default_value = (*c2, 1)
+        br.inputs["Mortar"].default_value = (*[x * 0.4 for x in c1], 1)
+        nt.links.new(tc.outputs["Object"], br.inputs["Vector"])
+        colsock = br.outputs["Color"]
+        bumpsock = br.outputs["Fac"]
+        # painterly variation over the tile colours
+        if not toon:
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "MULTIPLY"
+            mix.inputs["Factor"].default_value = 0.5
+            g = nt.nodes.new("ShaderNodeValToRGB")
+            g.color_ramp.elements[0].color = (0.65, 0.6, 0.55, 1)
+            g.color_ramp.elements[1].color = (1.1, 1.05, 1.0, 1)
+            nt.links.new(nz.outputs["Fac"], g.inputs["Fac"])
+            nt.links.new(br.outputs["Color"], mix.inputs["A"])
+            nt.links.new(g.outputs["Color"], mix.inputs["B"])
+            colsock = mix.outputs["Result"]
+    elif kind == "planks":
+        wv = nt.nodes.new("ShaderNodeTexWave")
+        wv.inputs["Scale"].default_value = 9.0
+        wv.inputs["Distortion"].default_value = 2.0
+        wv.wave_profile = "SAW"
+        nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
+        nt.links.new(wv.outputs["Fac"], ramp.inputs["Fac"])
+        colsock = ramp.outputs["Color"]
+        bumpsock = wv.outputs["Fac"]
+    else:  # plaster, timber, flat variants
+        nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
+        colsock = ramp.outputs["Color"]
+    nt.links.new(colsock, bs.inputs["Base Color"])
+    if bump > 0 and not toon:
+        bp = nt.nodes.new("ShaderNodeBump")
+        bp.inputs["Strength"].default_value = bump
+        nt.links.new(bumpsock, bp.inputs["Height"])
+        nt.links.new(bp.outputs["Normal"], bs.inputs["Normal"])
+    nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"])
+    return m
+
+
+def glow_mat():
+    m = bpy.data.materials.new("glass")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (*lin((1.0, 0.72, 0.3)).tolist(), 1)
+    em.inputs["Strength"].default_value = 3.0
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def ink_mat():
+    """Inverted-hull ink: only back faces show, black."""
+    m = bpy.data.materials.new("ink")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    g = nt.nodes.new("ShaderNodeNewGeometry")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (0.03, 0.02, 0.02, 1)
+    em.inputs["Strength"].default_value = 1.0
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(g.outputs["Backfacing"], mx.inputs["Fac"])
+    nt.links.new(tr.outputs[0], mx.inputs[1])  # hull faces turned toward the camera (near side): clear
+    nt.links.new(em.outputs[0], mx.inputs[2])  # hull faces turned away (far side, peeking out around the model): ink
+    nt.links.new(mx.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def clear_mat():
+    m = bpy.data.materials.new("clear")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    nt.links.new(tr.outputs[0], out.inputs["Surface"])
+    return m
+
+
+class Smooth:
+    def __init__(self, toon, half):
+        self.toon = toon
+        self.half = half
+        self.objs = []
+        t = toon
+        self.m = dict(
+            stone=tex_mat("stone", "stone", (0.52, 0.49, 0.43), (0.66, 0.62, 0.55), t, bump=0.5),
+            plaster=tex_mat("plaster", "plaster", (0.80, 0.73, 0.58), (0.90, 0.84, 0.70), t, bump=0.15),
+            timber=tex_mat("timber", "planks", (0.20, 0.11, 0.06), (0.36, 0.21, 0.11), t, bump=0.2),
+            door=tex_mat("door", "planks", (0.34, 0.20, 0.10), (0.5, 0.32, 0.16), t, bump=0.3),
+            tiles=tex_mat("tiles", "tiles", (0.62, 0.22, 0.12), (0.80, 0.37, 0.16), t, bump=0.9),
+            cobble=tex_mat("cobble", "cobble", (0.42, 0.40, 0.36), (0.62, 0.58, 0.52), t, bump=0.6),
+            barrel=tex_mat("barrel", "planks", (0.42, 0.27, 0.14), (0.6, 0.4, 0.2), t, bump=0.2),
+            hoop=tex_mat("hoop", "plaster", (0.14, 0.13, 0.12), (0.2, 0.18, 0.17), t, bump=0),
+            green=tex_mat("green", "plaster", (0.18, 0.44, 0.16), (0.3, 0.58, 0.22), t, bump=0),
+            red=tex_mat("red", "plaster", (0.8, 0.18, 0.2), (0.9, 0.3, 0.25), t, bump=0),
+            glass=glow_mat(),
+            ink=ink_mat(),
+        )
+        self.cutter = None
+        if half:
+            n = 1 if half == "right" else -1
+            bpy.ops.mesh.primitive_cube_add(size=1)
+            c = bpy.context.active_object
+            c.scale = (10, 10, 24)
+            c.rotation_euler = (0, 0, math.radians(45))
+            c.location = (n * 5 * 0.7071, n * 5 * 0.7071, 2)
+            c.hide_render = True
+            c.display_type = "WIRE"
+            self.cutter = c
+
+    def finish(self, ob, mat, bevel):
+        ob.data.materials.append(self.m[mat])
+        for p in ob.data.polygons:
+            p.use_smooth = False
+        if bevel > 0:
+            bm = ob.modifiers.new("bev", "BEVEL")
+            bm.width = bevel
+            bm.segments = 2 if not self.toon else 1
+            bm.limit_method = "ANGLE"
+        if self.cutter:
+            bo = ob.modifiers.new("cut", "BOOLEAN")
+            bo.operation = "INTERSECT"
+            bo.solver = "EXACT"
+            bo.object = self.cutter
+        if self.toon:  # ink: a separate hull object, seen by the camera only (so it never shades or shadows anything)
+            hull = ob.copy()
+            hull.data = ob.data.copy()
+            hull.data.materials.clear()
+            hull.data.materials.append(self.m["ink"])
+            bpy.context.scene.collection.objects.link(hull)
+            so = hull.modifiers.new("hull", "DISPLACE")  # grow along the normals; back faces then show as the outline
+            so.direction = "NORMAL"
+            so.strength = 0.026
+            so.mid_level = 0.0
+            for attr in ("visible_shadow", "visible_diffuse", "visible_glossy", "visible_transmission", "visible_volume_scatter"):
+                setattr(hull, attr, False)
+        self.objs.append(ob)
+        return ob
+
+    def mesh_obj(self, name, verts, faces):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(verts, [], faces)
+        me.update()
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        return ob
+
+    def box(self, name, center, size, mat, rot=(0, 0, 0), bevel=0.02):
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        rm = mathutils.Euler(rot).to_matrix().to_4x4()
+        for v in bm.verts:
+            v.co = rm @ mathutils.Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+            v.co += mathutils.Vector(center)
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        return self.finish(ob, mat, bevel)
+
+    def cyl(self, name, center, r, depth, mat, seg=16, bevel=0.012):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=depth)
+        for v in bm.verts:
+            v.co += mathutils.Vector(center)
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        return self.finish(ob, mat, bevel)
+
+    def sphere(self, name, center, r, mat):
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r)
+        for v in bm.verts:
+            v.co += mathutils.Vector(center)
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        return self.finish(ob, mat, 0)
+
+    def prism_yz(self, name, pts, x0, x1, mat):
+        n = len(pts)
+        v = [(x0, y, z) for y, z in pts] + [(x1, y, z) for y, z in pts]
+        f = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))]
+        f += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        return self.finish(self.mesh_obj(name, v, f), mat, 0.012)
+
+    def prism_xz(self, name, pts, y0, y1, mat):
+        n = len(pts)
+        v = [(x, y0, z) for x, z in pts] + [(x, y1, z) for x, z in pts]
+        f = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))]
+        f += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        return self.finish(self.mesh_obj(name, v, f), mat, 0.012)
+
+    def build(self):
+        B = self.box
+        wallz = Hs(1.0) - T
+        B("plinth", (0, 0, PLINTH / 2), (3.24, 2.2, PLINTH), "stone", bevel=0.03)
+        B("apron", (0, -1.6, 0.02), (3.8, 1.0, 0.04), "cobble", bevel=0.012)
+        B("step", (0, -1.2, 0.06), (0.9, 0.2, 0.12), "stone", bevel=0.02)
+        self.prism_yz("wall", [(-1, PLINTH), (1, PLINTH), (1, wallz), (0, ZR - T), (-1, wallz)], -1.5, 1.5, "plaster")
+        # timber frame, -y face
+        zc = (PLINTH + wallz) / 2
+        zl = wallz - PLINTH
+        for px in (-1.5, -0.5, 0.5, 1.5):
+            B("post", (px, -1.035, zc), (0.14, 0.07, zl), "timber", bevel=0.012)
+        for zr_, th in ((0.28, 0.12), (1.2, 0.1), (wallz - 0.06, 0.12)):
+            B("rail", (0, -1.035, zr_), (3.14, 0.07, th), "timber", bevel=0.012)
+        for sgn in (-1, 1):
+            dx, dz = 0.9, 0.85
+            ang = math.atan2(dz, dx)
+            B("brace", (sgn * 1.0, -1.035, 0.34 + dz / 2), (math.hypot(dx, dz), 0.06, 0.09), "timber",
+              rot=(0, -ang * -sgn * -1 if False else (-ang if sgn < 0 else ang), 0), bevel=0.01)
+        # +x face
+        for py in (-1.0, 0.0, 1.0):
+            B("post", (1.535, py, zc), (0.07, 0.14, zl), "timber", bevel=0.012)
+        B("post", (1.535, 0, (wallz + ZR - T) / 2), (0.07, 0.14, ZR - T - wallz), "timber", bevel=0.012)
+        for zr_, th in ((0.28, 0.12), (1.2, 0.1), (wallz, 0.1)):
+            B("rail", (1.535, 0, zr_), (0.07, 2.14, th), "timber", bevel=0.012)
+        # door
+        B("door", (0, -1.0, (PLINTH + 2.12) / 2), (0.6, 0.07, 2.12 - PLINTH), "door", bevel=0.015)
+        B("lintel", (0, -1.04, 2.18), (0.9, 0.09, 0.12), "timber", bevel=0.012)
+        for sx in (-0.35, 0.35):
+            B("jamb", (sx, -1.04, 1.2), (0.1, 0.09, 2.0), "timber", bevel=0.012)
+        self.sphere("knob", (0.2, -1.05, 1.0), 0.03, "hoop")
+        # windows
+
+        def win_y(xc):
+            B("glass", (xc, -1.0, 1.4), (0.36, 0.04, 0.7), "glass", bevel=0)
+            for dz, (sx, sz) in ((0.38, (0.52, 0.07)), (-0.38, (0.52, 0.07))):
+                B("wf", (xc, -1.04, 1.4 + dz), (sx, 0.07, sz), "timber", bevel=0.01)
+            for dx in (-0.25, 0.25):
+                B("wf", (xc + dx, -1.04, 1.4), (0.07, 0.07, 0.76), "timber", bevel=0.01)
+            B("mu", (xc, -1.045, 1.4), (0.03, 0.04, 0.7), "hoop", bevel=0)
+            B("mu", (xc, -1.045, 1.4), (0.36, 0.04, 0.03), "hoop", bevel=0)
+
+        win_y(-1.0)
+        win_y(1.0)
+        B("glass", (1.5, 0, 1.4), (0.04, 0.36, 0.7), "glass", bevel=0)
+        for dz in (0.38, -0.38):
+            B("wf", (1.54, 0, 1.4 + dz), (0.07, 0.52, 0.07), "timber", bevel=0.01)
+        for dy in (-0.25, 0.25):
+            B("wf", (1.54, dy, 1.4), (0.07, 0.07, 0.76), "timber", bevel=0.01)
+        B("mu", (1.545, 0, 1.4), (0.04, 0.03, 0.7), "hoop", bevel=0)
+        B("mu", (1.545, 0, 1.4), (0.04, 0.36, 0.03), "hoop", bevel=0)
+        # flower box
+        B("fbox", (-1.0, -1.12, 0.88), (0.6, 0.24, 0.16), "timber", bevel=0.015)
+        rng = np.random.RandomState(4)
+        for i in range(9):
+            self.sphere("bush", (-1.0 + (i - 4) * 0.065, -1.12 + rng.uniform(-0.05, 0.05), 1.0 + rng.uniform(0, 0.06)),
+                        0.07, "red" if i % 4 == 2 else "green")
+        # roof slabs
+        phi = math.atan2(RISE, HW)
+        L = math.hypot(HW, RISE) + 0.12
+        th = 0.12
+        for sgn in (-1, 1):
+            nrm = mathutils.Vector((0, sgn * RISE, HW)).normalized()
+            mid = mathutils.Vector((0, sgn * HW / 2, ZR - RISE / 2)) - nrm * th / 2
+            B("roof", tuple(mid), (3.8, L, th), "tiles", rot=(sgn * -1 * -phi if False else (phi if sgn < 0 else -phi), 0, 0),
+              bevel=0.025)
+        B("ridge", (0, 0, ZR + 0.01), (3.9, 0.2, 0.14), "tiles", rot=(math.radians(45), 0, 0), bevel=0.02)
+        for sgn in (-1, 1):
+            B("barge", (sgn * 1.91, 0, ZR - RISE / 2 - 0.1), (0.05, 0.1, 0.1), "timber", bevel=0)
+        # dormer
+        ZD = 3.05
+        B("dbody", (0, -0.85, (2.3 + ZD) / 2), (0.76, 0.7, ZD - 2.3), "plaster", bevel=0.012)
+        self.prism_xz("dgable", [(-0.38, ZD - 0.02), (0.38, ZD - 0.02), (0.0, ZD + 0.34 - T * 0.45)], -1.2, -0.5, "plaster")
+        B("dglass", (0, -1.2, ZD - 0.3), (0.34, 0.04, 0.4), "glass", bevel=0)
+        for dx in (-0.2, 0.2):
+            B("dfr", (dx, -1.23, ZD - 0.3), (0.06, 0.06, 0.46), "timber", bevel=0.01)
+        B("dfr", (0, -1.23, ZD - 0.08), (0.46, 0.06, 0.06), "timber", bevel=0.01)
+        B("dfr", (0, -1.23, ZD - 0.52), (0.46, 0.06, 0.06), "timber", bevel=0.01)
+        dphi = math.atan2(0.38, 0.48)
+        DL = math.hypot(0.48, 0.38) + 0.08
+        for sgn in (-1, 1):
+            nrm = mathutils.Vector((sgn * 0.38, 0, 0.48)).normalized()
+            mid = mathutils.Vector((sgn * 0.24, -0.86, ZD + 0.19)) - nrm * 0.045
+            B("droof", tuple(mid), (DL, 0.95, 0.09), "tiles", rot=(0, (-dphi if sgn < 0 else dphi), 0), bevel=0.02)
+        # chimney
+        B("chim", (-1.0, 0.32, (3.0 + 4.5) / 2), (0.4, 0.35, 1.5), "stone", bevel=0.02)
+        B("ccap", (-1.0, 0.32, 4.55), (0.5, 0.45, 0.1), "stone", bevel=0.02)
+        # barrels
+        for bx, by, r0, hh_ in ((1.15, -1.4, 0.2, 0.52), (1.62, -1.45, 0.17, 0.42)):
+            self.cyl("barrel", (bx, by, hh_ / 2 + 0.04), r0, hh_, "barrel", seg=14)
+            for f in (0.2, 0.8):
+                self.cyl("hoop", (bx, by, 0.04 + hh_ * f), r0 + 0.012, 0.05, "hoop", seg=14, bevel=0)
+
+
+# =====================================================================================================
+# Post-processing
+# =====================================================================================================
+def kmeans_palette(px, k=28, seed=3):
+    a = px[..., 3] > 0.5
+    pts = px[a][:, :3]
+    rs = np.random.RandomState(seed)
+    samp = pts[rs.choice(len(pts), min(len(pts), 6000), replace=False)]
+    cen = samp[rs.choice(len(samp), k, replace=False)].copy()
+    for _ in range(10):
+        d = ((samp[:, None] - cen[None]) ** 2).sum(-1)
+        lab = d.argmin(1)
+        for i in range(k):
+            sel = samp[lab == i]
+            if len(sel):
+                cen[i] = sel.mean(0)
+    return cen
+
+
+def pixelise(raw2x, pal):
+    """nearest-sample 2x render to game size, hard alpha, palette, 1 px outline outside the silhouette"""
+    px = raw2x[::2, ::2].copy()
+    a = px[..., 3] > 0.5
+    rgb = px[..., :3]
+    d = ((rgb[:, :, None] - pal[None, None]) ** 2).sum(-1)
+    q = pal[d.argmin(-1)]
+    out = np.zeros_like(px)
+    out[..., :3] = np.where(a[..., None], q, 0)
+    out[..., 3] = a.astype(np.float32)
+    n = np.zeros_like(a)
+    n[1:] |= a[:-1]
+    n[:-1] |= a[1:]
+    n[:, 1:] |= a[:, :-1]
+    n[:, :-1] |= a[:, 1:]
+    ol = n & ~a
+    out[ol, :3] = (0.09, 0.06, 0.06)
+    out[ol, 3] = 1.0
+    return out
+
+
+def toonify(px2x):
+    """posterise brightness into 4 bands, then average 2x down (keeps the ink lines anti-aliased)"""
+    rgb = px2x[..., :3]
+    lum = rgb @ np.array((0.3, 0.55, 0.15), np.float32)
+    bands = np.array((0.0, 0.22, 0.42, 0.66, 0.9), np.float32)
+    idx = np.clip(np.searchsorted(bands, lum) - 1, 0, 3)
+    tgt = np.array((0.16, 0.36, 0.6, 0.85), np.float32)[idx]
+    glow = rgb.max(-1) > 0.97
+    k = np.where(lum > 1e-4, tgt / np.maximum(lum, 1e-4), 1.0)
+    k = np.minimum(k, 8.0)
+    o = px2x.copy()
+    o[..., :3] = np.where(glow[..., None], rgb, np.clip(rgb * k[..., None], 0, 1))
+    o[..., :3] = np.power(o[..., :3], 1.0 / 1.0)
+    return C.downsample(o, 2)
+
+
+# =====================================================================================================
+# Tiny bitmap font + montage
+# =====================================================================================================
+FONT = {
+    "A": "01110 10001 10001 11111 10001 10001 10001", "C": "01110 10001 10000 10000 10000 10001 01110",
+    "D": "11110 10001 10001 10001 10001 10001 11110", "E": "11111 10000 10000 11110 10000 10000 11111",
+    "F": "11111 10000 10000 11110 10000 10000 10000", "H": "10001 10001 10001 11111 10001 10001 10001",
+    "I": "01110 00100 00100 00100 00100 00100 01110", "L": "10000 10000 10000 10000 10000 10000 11111",
+    "M": "10001 11011 10101 10101 10001 10001 10001", "N": "10001 11001 10101 10011 10001 10001 10001",
+    "O": "01110 10001 10001 10001 10001 10001 01110", "P": "11110 10001 10001 11110 10000 10000 10000",
+    "R": "11110 10001 10001 11110 10100 10010 10001", "S": "01111 10000 10000 01110 00001 00001 11110",
+    "T": "11111 00100 00100 00100 00100 00100 00100", "U": "10001 10001 10001 10001 10001 10001 01110",
+    "V": "10001 10001 10001 10001 01010 01010 00100", "X": "10001 01010 00100 00100 00100 01010 10001",
+    "W": "10001 10001 10001 10101 10101 11011 10001", "G": "01110 10001 10000 10111 10001 10001 01110",
+    "B": "11110 10001 10001 11110 10001 10001 11110", "K": "10001 10010 10100 11000 10100 10010 10001",
+    "Y": "10001 10001 01010 00100 00100 00100 00100", "Z": "11111 00001 00010 00100 01000 10000 11111",
+    "J": "00111 00010 00010 00010 00010 10010 01100", "Q": "01110 10001 10001 10001 10101 10010 01101",
+    "1": "00100 01100 00100 00100 00100 00100 01110", "2": "01110 10001 00001 00110 01000 10000 11111",
+    "3": "11110 00001 00001 01110 00001 00001 11110", "4": "00010 00110 01010 10010 11111 00010 00010",
+    "5": "11111 10000 11110 00001 00001 10001 01110", "0": "01110 10001 10011 10101 11001 10001 01110",
+    "6": "01110 10000 10000 11110 10001 10001 01110", "7": "11111 00001 00010 00100 01000 01000 01000",
+    "8": "01110 10001 10001 01110 10001 10001 01110", "9": "01110 10001 10001 01111 00001 00001 01110",
+    ".": "00000 00000 00000 00000 00000 01100 01100",
+    "-": "00000 00000 00000 11111 00000 00000 00000", "+": "00000 00100 00100 11111 00100 00100 00000",
+    " ": "00000 00000 00000 00000 00000 00000 00000", "X ": "",
+}
+
+
+def text(img, s, x, y, sc=2, color=(0.95, 0.9, 0.75)):
+    for ch in s.upper():
+        g = FONT.get(ch, FONT[" "]).split()
+        for r, row in enumerate(g):
+            for c, bit in enumerate(row):
+                if bit == "1":
+                    img[y + r * sc:y + (r + 1) * sc, x + c * sc:x + (c + 1) * sc, :3] = color
+        x += 6 * sc
+
+
+def blank(w, h, bg=(0.14, 0.13, 0.11)):
+    im = np.zeros((h, w, 4), np.float32)
+    im[..., :3] = bg
+    im[..., 3] = 1.0
+    return im
+
+
+def paste(dst, src, x, y):
+    h, w = src.shape[:2]
+    h = min(h, dst.shape[0] - y)
+    w = min(w, dst.shape[1] - x)
+    s = src[:h, :w]
+    a = s[..., 3:4]
+    dst[y:y + h, x:x + w, :3] = s[..., :3] * a + dst[y:y + h, x:x + w, :3] * (1 - a)
+
+
+def bbox_crop(px):
+    a = px[..., 3] > 0.05
+    ys, xs = np.where(a)
+    return px[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+def ld(n):
+    return C.load_rgba(f"{OUT}/{n}.png")
+
+
+def over(top, bot):
+    a = top[..., 3:4]
+    o = np.zeros_like(top)
+    o[..., :3] = top[..., :3] * a + bot[..., :3] * bot[..., 3:4] * (1 - a)
+    o[..., 3:4] = a + bot[..., 3:4] * (1 - a)
+    o[..., :3] = o[..., :3] / np.maximum(o[..., 3:4], 1e-5)
+    return o
+
+
+def phones():
+    """Three portrait phone frames (720x1280, shown at half size) at world scale 1x / 1.5x / 2x."""
+    sheet = C.load_rgba("A:/IdleRealm/assets/rendered/characters/clothes.png")
+    head = C.load_rgba("A:/IdleRealm/assets/rendered/characters/male_head1.png")
+    fr = lambda im: im[5 * 128:6 * 128, 0:128]  # row 5 = SE, first column
+    hero = over(fr(head), fr(sheet))
+    frames, houses = [], {}
+    for ws, name in ((1.0, "style1"), (1.5, "ws_house_1.5"), (2.0, "ws_house_2.0")):
+        hs = ld(name)
+        houses[ws] = hs
+        FW, FH = 720, 1280
+        fimg = np.zeros((FH, FW, 4), np.float32)
+        ox, oy = 360, 800
+        yy, xx = np.mgrid[0:FH, 0:FW].astype(np.float32)
+        u = (xx - ox) / (32 * ws)
+        v = (yy - oy) / (16 * ws)
+        a, b = (u + v) / 2 + 0.5, (v - u) / 2 + 0.5
+        ia, ib = np.floor(a), np.floor(b)
+        h = hsh(ia * 1.3, ib * 0.9)
+        g = np.stack([0.30 + 0.07 * h, 0.46 + 0.09 * h, 0.22 + 0.05 * h], -1)
+        line = ((a - ia) < 0.035 / ws * 1.5) | ((b - ib) < 0.035 / ws * 1.5)
+        g = g * np.where(line, 0.78, 1.0)[..., None]
+        fimg[..., :3] = g
+        fimg[..., 3] = 1
+        hx, hy = int(ox + 32 * ws * (-0.5 - 2.4)), int(oy + 16 * ws * (-2.4 + 0.5) * -1)  # hero feet (world -0.5,-2.4)
+        # house sprite: origin at (w/2, h - BASE*ws)
+        hh, hw = hs.shape[:2]
+        paste(fimg, hs, int(ox - hw / 2), int(oy - (hh - BASE * ws)))
+        n = int(round(128 * ws))
+        idx = (np.arange(n) / ws).astype(int)
+        hs_ = hero[idx][:, idx]
+        paste(fimg, hs_, int(hx - 64 * ws), int(hy - 98 * ws))
+        frames.append(fimg)
+    gap, lab = 20, 70
+    out = blank(3 * 360 + 4 * gap, 640 + lab + gap)
+    info = {1.0: ("1X", "11.3", "8.3", "16", "1.3"), 1.5: ("1.5X", "7.5", "18.7", "36", "2.9"), 2.0: ("2X", "5.6", "33", "64", "5.2")}
+    for i, (ws, fimg) in enumerate(zip((1.0, 1.5, 2.0), frames)):
+        x = gap + i * (360 + gap)
+        t = info[ws]
+        text(out, f"SCALE {t[0]}  TILES {t[1]}", x, 6, 2)
+        text(out, f"APK MB  BUILDINGS {t[2]}  CHAR {t[3]}  TERRAIN {t[4]}", x, 26, 1, (0.8, 0.8, 0.7))
+        paste(out, C.downsample(fimg, 2), x, lab)
+    C.save_rgba(out, f"{OUT}/scale_phone.png")
+    h1, h2 = houses[1.0], houses[2.0]
+    cr = blank(h1.shape[1] + h2.shape[1] + 30, h2.shape[0] + 30)
+    paste(cr, h1, 10, 10 + h2.shape[0] - h1.shape[0])
+    paste(cr, h2, 20 + h1.shape[1], 10)
+    C.save_rgba(cr, f"{OUT}/scale_crop100.png")
+    print("saved phones", out.shape, cr.shape)
+
+
+def montage():
+    cw, chh, lab = 400, 360, 22
+    m = blank(cw * 4, chh * 2)
+    cells = []
+    s1, s2, s2x, s3, s4, s5 = ld("style1"), ld("style2_game"), ld("style2_2x"), ld("style3"), ld("style4"), ld("style5")
+    crop2x = s2x[190:530, 60:460]
+    v1 = C.load_rgba("A:/IdleRealm/docs/mockups/art/kit_shop.png")
+    v1m = v1.copy()
+    v1m[..., 3] = (v1[..., :3].max(-1) > 0.04).astype(np.float32)  # opaque dark backdrop -> transparent, for size stats
+    print("v1 size", v1.shape[:2])
+    ref = C.load_rgba(f"{OUT}/_b.png")
+    cells = [("1 VOXEL 1X", s1), ("2 VOXEL 2X GAME SIZE", s2), ("2 VOXEL 2X CROP", crop2x), ("3 SMOOTH PAINTERLY", s3),
+             ("4 PIXEL ART", s4), ("5 TOON INK", s5), ("V1 CURRENT", v1), ("REF STYLE B", ref)]
+    for i, (name, im) in enumerate(cells):
+        ox, oy = (i % 4) * cw, (i // 4) * chh
+        text(m, name, ox + 8, oy + 5, 2)
+        if im.shape[0] > chh - lab or im.shape[1] > cw:
+            im = bbox_crop(im)
+            im = im[:chh - lab, :cw]
+        paste(m, im, ox + (cw - im.shape[1]) // 2, oy + lab + (chh - lab - im.shape[0]) // 2)
+    C.save_rgba(m, f"{OUT}/styles_montage.png")
+    print("saved montage", m.shape)
+    # seam test
+    rows = []
+    sm = blank(W * 3 + 8, (H + 20) * 3)
+    specs = [("3 SMOOTH", "raw3_2x", lambda r: C.downsample(r, 2)), ("4 PIXEL", "raw3_2x", None), ("5 TOON", "raw5_2x", None)]
+    pal = np.load(f"{OUT}/palette.npy")
+    for i, (name, base, fn) in enumerate(specs):
+        whole = ld(base)
+        l, r = ld(base + "_left"), ld(base + "_right")
+        if i == 0:
+            f = lambda p: C.downsample(p, 2)
+        elif i == 1:
+            f = lambda p: pixelise(p, pal)
+        else:
+            f = toonify
+        w, l, r = f(whole), f(l), f(r)
+        comp = over(r, l)
+        diff = np.abs(w[..., :3] - comp[..., :3]) * np.maximum(w[..., 3:4], comp[..., 3:4])
+        dm = diff.max(-1) > 0.04
+        near = dm[:, 155:166].sum()
+        print(f"   {name}: differing px near the seam (cols 155-165) {int(near)}, elsewhere {int(dm.sum() - near)}")
+        print(f"seam {name}: {int(dm.sum())} px differ (> 4%), {dm.sum() / max(1, (w[..., 3] > .5).sum()) * 100:.2f}% of opaque; "
+              f"columns with diffs: {sorted(set(np.where(dm)[1].tolist()))[:12]}")
+        dimg = blank(W, H)
+        dimg[..., :3] = np.clip(diff * 5, 0, 1)
+        y = i * (H + 20)
+        text(sm, name + " WHOLE", 4, y + 3, 2)
+        text(sm, "COMPOSITE", W + 8, y + 3, 2)
+        text(sm, "DIFF X5", 2 * W + 12, y + 3, 2)
+        paste(sm, w, 0, y + 20)
+        paste(sm, comp, W + 4, y + 20)
+        paste(sm, dimg, 2 * W + 8, y + 20)
+        if i == 2:  # zoomed seam strip for the toon
+            pass
+        C.save_rgba(w, f"{OUT}/_w{i}.png")
+        C.save_rgba(comp, f"{OUT}/_c{i}.png")
+    C.save_rgba(sm, f"{OUT}/seam_test.png")
+    # sizes: bytes per opaque pixel, PNG and lossy WebP
+    sc = bpy.context.scene
+    for name, im in (("v1", v1), ("style1", s1), ("style2_1x", s2), ("style2_2x", s2x), ("style3", s3), ("style4", s4), ("style5", s5)):
+        im = bbox_crop(v1m if name == "v1" else im)
+        opaque = int((im[..., 3] > 0.5).sum())
+        res = []
+        for ext, ff in (("png", "PNG"), ("webp", "WEBP")):
+            try:
+                o = bpy.data.images.new("o", im.shape[1], im.shape[0], alpha=True)
+                o.pixels = np.ascontiguousarray(im[::-1]).ravel()
+                o.filepath_raw = f"{OUT}/_s.{ext}"
+                o.file_format = ff
+                if ff == "WEBP":
+                    sc.render.image_settings.quality = 80
+                    o.save_render(f"{OUT}/_s.{ext}", scene=sc) if False else o.save()
+                else:
+                    o.save()
+                res.append(f"{ext} {os.path.getsize(f'{OUT}/_s.{ext}') / max(1, opaque):.3f} B/px")
+                bpy.data.images.remove(o)
+            except Exception as e:
+                res.append(f"{ext} fail {e}")
+        print("size", name, "opaque", opaque, *res)
+
+
+# =====================================================================================================
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:]
+    opt = {a.split("=")[0].lstrip("-"): (a.split("=")[1] if "=" in a else "1") for a in argv}
+    os.makedirs(OUT, exist_ok=True)
+    if "phones" in opt:
+        phones()
+        return
+    if "montage" in opt:
+        montage()
+        return
+    style = int(opt["style"])
+    half = opt.get("half")
+    scale = int(opt.get("scale", "2" if style in (2, 3, 4, 5) else "1"))
+    suffix = f"_{half}" if half else ""
+    t0 = time.time()
+    if style == 4:  # pure post-process of the smooth 2x render
+        raw = C.load_rgba(f"{OUT}/raw3_2x{suffix}.png")
+        if not half:
+            pal = kmeans_palette(raw[::2, ::2], 28)
+            np.save(f"{OUT}/palette.npy", pal)
+        else:
+            pal = np.load(f"{OUT}/palette.npy")
+        C.save_rgba(pixelise(raw, pal), f"{OUT}/style4{suffix}.png")
+        print("saved style4", f"Time {time.time() - t0:.1f}s")
+        return
+    scene = C.reset()
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = True
+    ss = 2 if style in (2, 3, 5) else 1
+    if style == 5:
+        scene.render.filter_size = 0.8
+    C.camera(W, H, BASE, ss=ss)
+    C.lights()
+    ws = float(opt.get("world-scale", "1"))
+    if ws != 1.0:  # world scale: same 3 px voxels on a bigger canvas, so more voxels
+        cam = bpy.context.scene.camera
+        scene.render.resolution_x, scene.render.resolution_y = int(W * ws), int(H * ws)
+        cam.data.ortho_scale = max(W * ws, H * ws) / C.PX_PER_UNIT / ws
+        cam.data.shift_y = (H * ws / 2.0 - BASE * ws) / max(W * ws, H * ws)
+        cam.data.ortho_scale = max(W * ws, H * ws) / (C.PX_PER_UNIT * ws)
+    if style in (1, 2):
+        v = (3.0 if style == 1 else 1.5) / (C.PX_PER_UNIT * ws)
+        occ, col, em, v = build_field(v, half, ws)
+        ob = voxel_mesh(occ, col, em, v)
+        print("voxels", int(occ.sum()), "faces", len(ob.data.polygons), f"build {time.time() - t0:.1f}s", flush=True)
+    else:
+        Smooth(style == 5, half).build()
+    t1 = time.time()
+    path = f"{OUT}/" + {1: "style1" if ws == 1.0 else f"ws_house_{ws}", 2: "style2_2x", 3: "raw3_2x", 5: "raw5_2x"}[style] + suffix + ".png"
+    C.render(path)
+    print(f"saved {path} Time render {time.time() - t1:.1f}s total {time.time() - t0:.1f}s", flush=True)
+    px = C.load_rgba(path)
+    if style == 2:
+        C.save_rgba(C.downsample(px, 2), f"{OUT}/style2_game{suffix}.png")
+    elif style == 3:
+        C.save_rgba(C.downsample(px, 2), f"{OUT}/style3{suffix}.png")
+    elif style == 5:
+        C.save_rgba(toonify(px), f"{OUT}/style5{suffix}.png")
+
+
+main()

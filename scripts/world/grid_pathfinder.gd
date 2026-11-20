@@ -329,88 +329,9 @@ const STEPS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1),
 ## its corner open.
 static func _search(rw: int, rh: int, scales: PackedFloat32Array, relief: PackedByteArray,
 		start: Vector2i, goal: Vector2i, coarse: bool, walls := PackedByteArray()) -> Array[Vector2i]:
-	var has_walls := not walls.is_empty()
-	var out: Array[Vector2i] = []
-	var n := rw * rh
-	if start.x < 0 or start.y < 0 or start.x >= rw or start.y >= rh or goal.x < 0 or goal.y < 0 or goal.x >= rw or goal.y >= rh:
-		return out
-	var si := start.y * rw + start.x
-	var gi := goal.y * rw + goal.x
-	if scales[si] <= 0.0 or scales[gi] <= 0.0:
-		return out
-	var g := PackedFloat32Array()
-	g.resize(n)
-	g.fill(INF)
-	var parent := PackedInt32Array()
-	parent.resize(n)
-	parent.fill(-1)
-	var closed := PackedByteArray()
-	closed.resize(n)
-	var heap := _Heap.new()
-	g[si] = 0.0
-	heap.push(_octile(start, goal), si)
-	var ramp := GameData.num(Heights.data(), "ramp_cost", 1.4)
-	while heap.size > 0:
-		var ci := heap.pop()
-		if closed[ci] == 1:
-			continue
-		if ci == gi:
-			break
-		closed[ci] = 1
-		var cx := ci % rw
-		var cy := ci / rw
-		var ra := relief[ci]
-		for d in STEPS:
-			var nx := cx + d.x
-			var ny := cy + d.y
-			if nx < 0 or ny < 0 or nx >= rw or ny >= rh:
-				continue
-			var ni := ny * rw + nx
-			if closed[ni] == 1 or scales[ni] <= 0.0:
-				continue
-			var diag := d.x != 0 and d.y != 0
-			var c1 := cy * rw + nx
-			var c2 := ny * rw + cx
-			if diag and (scales[c1] <= 0.0 or scales[c2] <= 0.0):
-				continue
-			if has_walls:
-				var wa := walls[ci]
-				if not diag:
-					if (wa & _bit(d)) != 0:
-						continue
-				else:
-					var bx := _bit(Vector2i(d.x, 0))
-					var by := _bit(Vector2i(0, d.y))
-					# a -> c1 (x step) then c1 -> b (y step); a -> c2 (y step) then c2 -> b (x step)
-					if (wa & (bx | by)) != 0 or (walls[c1] & by) != 0 or (walls[c2] & bx) != 0:
-						continue
-			var rb := relief[ni]
-			var mult := 1.0
-			if ra != 0 or rb != 0 or (diag and (relief[c1] != 0 or relief[c2] != 0)):
-				var r1 := relief[c1] if diag else 0
-				var r2 := relief[c2] if diag else 0
-				if coarse:
-					if not _coarse_open(ra, rb, diag, r1, r2):
-						continue
-					if (ra & 3) != (rb & 3):
-						mult = ramp
-				else:
-					if not Heights.edge_open(ra, rb, d, r1, r2):
-						continue
-					mult = Heights.step_cost(ra, rb)
-			var ng := g[ci] + (DIAG if diag else 1.0) * scales[ni] * mult
-			if ng < g[ni]:
-				g[ni] = ng
-				parent[ni] = ci
-				heap.push(ng + _octile(Vector2i(nx, ny), goal), ni)
-	if parent[gi] == -1:
-		return out
-	var at := gi
-	while at != -1:
-		out.append(Vector2i(at % rw, at / rw))
-		at = parent[at]
-	out.reverse()
-	return out
+	var run := _Search.new(rw, rh, scales, relief, start, goal, coarse, walls)
+	run.step(0)
+	return run.path
 
 
 static func _bit(d: Vector2i) -> int:
@@ -476,3 +397,216 @@ class _Heap:
 			keys[i] = key
 			ids[i] = id
 		return top
+
+
+# --- Resumable search (roadmap 14.5, PathQueue) -----------------------------------------------
+
+## find_path as a job that can be worked on a little each frame: begin() does the early checks and
+## reads the region, step() expands the A* until a deadline. The path is the very one find_path
+## gives (the same arrays through the same search). Regions find_path reads another way (flat
+## ground: AStarGrid2D; dungeons; NavGrid off) are answered at once by begin(), `done` already true.
+class Job:
+	var done := false
+	var path: Array[Vector2i] = []
+	var steps := 0  # step() calls (tests: how many slices a search took)
+	var usec := 0  # (profiling: time spent in begin and step)
+	var _origin := Vector2i.ZERO
+	var _search: _Search = null
+
+	## Works until `deadline_usec` (Time.get_ticks_usec; 0 = run to the end). Does at least one
+	## batch of expansions per call. True when done.
+	func step(deadline_usec: int) -> bool:
+		if done:
+			return true
+		steps += 1
+		var t0 := Time.get_ticks_usec() if GridPathfinder.profile else 0
+		var fin := _search.step(deadline_usec)
+		if GridPathfinder.profile:
+			usec += Time.get_ticks_usec() - t0
+			if fin:
+				GridPathfinder._record(usec)
+		if fin:
+			for i in range(1, _search.path.size()):
+				path.append(_origin + _search.path[i])
+			_search = null
+			done = true
+		return done
+
+
+## Starts a resumable find_path (same arguments and answer as find_path).
+static func begin(gen: WorldGenerator, from: Vector2i, to: Vector2i, margin: int = 10) -> Job:
+	var job := Job.new()
+	var tb0 := Time.get_ticks_usec() if profile else 0
+	if from != to and gen.is_walkable(to) and not gen.interiors.locked_goal(from, to) and NavGrid.enabled:
+		var region := search_region(from, to, margin)
+		if region.size.x * region.size.y <= MAX_SEARCH_CELLS and cacheable(region) \
+				and (force_edge_search or gen.has_relief_in(region)):
+			var tb := Time.get_ticks_usec()
+			var walls := gen.interiors.has_edges_in(region)
+			var arr := NavGrid.of(gen).region_arrays(gen, region, true, walls)
+			job._origin = region.position
+			job._search = _Search.new(region.size.x, region.size.y, arr[0], arr[1], from - region.position,
+					to - region.position, false, arr[2])
+			if profile:
+				prof_edge += 1
+				prof_cells += region.get_area()
+				prof_build_usec += Time.get_ticks_usec() - tb
+				job.usec = Time.get_ticks_usec() - tb0
+			return job
+	job.path = _find_path(gen, from, to, margin)
+	job.done = true
+	if profile:
+		_record(Time.get_ticks_usec() - tb0)
+	return job
+
+
+static func _record(us: int) -> void:
+	prof_calls += 1
+	prof_usec += us
+	prof_samples.append(us)
+
+
+## The state of one A* run over a rw x rh grid (see _search for the rules), kept between step()s.
+class _Search:
+	var path: Array[Vector2i] = []  # when done: the cells from start to goal inclusive, else empty
+	var rw: int
+	var rh: int
+	var scales: PackedFloat32Array
+	var relief: PackedByteArray
+	var walls: PackedByteArray
+	var coarse: bool
+	var goal: Vector2i
+	var gi := 0
+	var ramp := 1.4
+	var g := PackedFloat32Array()
+	var parent := PackedInt32Array()
+	var closed := PackedByteArray()
+	var heap := GridPathfinder._Heap.new()
+	var finished := false
+
+	func _init(w: int, h: int, sc: PackedFloat32Array, rel: PackedByteArray, start: Vector2i, goal_cell: Vector2i,
+			is_coarse: bool, wl: PackedByteArray) -> void:
+		rw = w
+		rh = h
+		scales = sc
+		relief = rel
+		walls = wl
+		coarse = is_coarse
+		goal = goal_cell
+		if start.x < 0 or start.y < 0 or start.x >= rw or start.y >= rh or goal.x < 0 or goal.y < 0 or goal.x >= rw or goal.y >= rh:
+			finished = true
+			return
+		var si := start.y * rw + start.x
+		gi = goal.y * rw + goal.x
+		if scales[si] <= 0.0 or scales[gi] <= 0.0:
+			finished = true
+			return
+		var n := rw * rh
+		g.resize(n)
+		g.fill(INF)
+		parent.resize(n)
+		parent.fill(-1)
+		closed.resize(n)
+		g[si] = 0.0
+		heap.push(GridPathfinder._octile(start, goal), si)
+		ramp = GameData.num(Heights.data(), "ramp_cost", 1.4)
+
+	## Expands cells until the open set is empty, the goal is reached or `deadline_usec` passes
+	## (checked every 64 cells, never before the first batch; 0 = no deadline). True when finished.
+	func step(deadline_usec: int) -> bool:
+		if finished:
+			return true
+		var has_walls := not walls.is_empty()
+		var rw_ := rw
+		var rh_ := rh
+		var gi_ := gi
+		var scales_ := scales
+		var relief_ := relief
+		var walls_ := walls
+		var coarse_ := coarse
+		var ramp_ := ramp
+		# (moved into locals, so the writes below don't copy the arrays)
+		var g_ := g
+		g = PackedFloat32Array()
+		var parent_ := parent
+		parent = PackedInt32Array()
+		var closed_ := closed
+		closed = PackedByteArray()
+		var goal_ := goal
+		var batch := 0
+		var reached := false
+		while heap.size > 0:
+			batch += 1
+			if batch >= 64:
+				batch = 0
+				if deadline_usec > 0 and Time.get_ticks_usec() >= deadline_usec:
+					break
+			var ci := heap.pop()
+			if closed_[ci] == 1:
+				continue
+			if ci == gi_:
+				reached = true
+				break
+			closed_[ci] = 1
+			var cx := ci % rw_
+			var cy := ci / rw_
+			var ra := relief_[ci]
+			for d in GridPathfinder.STEPS:
+				var nx := cx + d.x
+				var ny := cy + d.y
+				if nx < 0 or ny < 0 or nx >= rw_ or ny >= rh_:
+					continue
+				var ni := ny * rw_ + nx
+				if closed_[ni] == 1 or scales_[ni] <= 0.0:
+					continue
+				var diag := d.x != 0 and d.y != 0
+				var c1 := cy * rw_ + nx
+				var c2 := ny * rw_ + cx
+				if diag and (scales_[c1] <= 0.0 or scales_[c2] <= 0.0):
+					continue
+				if has_walls:
+					var wa := walls_[ci]
+					if not diag:
+						if (wa & GridPathfinder._bit(d)) != 0:
+							continue
+					else:
+						var bx := GridPathfinder._bit(Vector2i(d.x, 0))
+						var by := GridPathfinder._bit(Vector2i(0, d.y))
+						# a -> c1 (x step) then c1 -> b (y step); a -> c2 (y step) then c2 -> b (x step)
+						if (wa & (bx | by)) != 0 or (walls_[c1] & by) != 0 or (walls_[c2] & bx) != 0:
+							continue
+				var rb := relief_[ni]
+				var mult := 1.0
+				if ra != 0 or rb != 0 or (diag and (relief_[c1] != 0 or relief_[c2] != 0)):
+					var r1 := relief_[c1] if diag else 0
+					var r2 := relief_[c2] if diag else 0
+					if coarse_:
+						if not GridPathfinder._coarse_open(ra, rb, diag, r1, r2):
+							continue
+						if (ra & 3) != (rb & 3):
+							mult = ramp_
+					else:
+						if not Heights.edge_open(ra, rb, d, r1, r2):
+							continue
+						mult = Heights.step_cost(ra, rb)
+				var ng := g_[ci] + (GridPathfinder.DIAG if diag else 1.0) * scales_[ni] * mult
+				if ng < g_[ni]:
+					g_[ni] = ng
+					parent_[ni] = ci
+					heap.push(ng + GridPathfinder._octile(Vector2i(nx, ny), goal_), ni)
+		g = g_
+		parent = parent_
+		closed = closed_
+		if not reached and heap.size > 0:
+			return false  # out of time: carry on next call
+		finished = true
+		if parent_[gi_] != -1:
+			var at := gi_
+			while at != -1:
+				path.append(Vector2i(at % rw_, at / rw_))
+				at = parent_[at]
+			path.reverse()
+		g = PackedFloat32Array()
+		parent = PackedInt32Array()
+		closed = PackedByteArray()
+		return true

@@ -105,7 +105,15 @@ the main scene; the coordinator runs `check.ps1` (background, ~7 min) and commit
 2. **Look per district: decided, by district:** slate + gardens for wealthy/garden, red-tile timber
    for common/market/crafts, patched thatch for slums, grey stone + red cone roofs for castle/civic,
    red tile for village farms.
-3. **Render style and detail: open, decided at G2.** Owner asked for one tier-1 montage of the same
+3. **Render style and scale: decided 2026-11-20, style 1 (chunky voxel, ~3 sheet px per voxel) at
+   1.5x model scale for ALL art** (buildings, characters, terrain), after the mock-ups in
+   `build/mockups/kit2/` (`styles_montage.png`, `scale_phone.png`). 7.5 tiles across a portrait
+   phone (11.3 today); more detail per model (pegs, shingle joints). Rough art size ~58 MB (today
+   ~26 MB); measure at tier 3. Coordinator's architecture call: world units stay 64×32 / 32 px
+   levels / 84 px storey (no logic change); sprites are rendered at 1.5x pixel density, drawn at
+   1/1.5 in the world, and the default camera zoom becomes 1.5, so the screen shows them 1:1.
+   One `ART_SCALE` constant (data) drives sheet loading, terrain layer scale and camera.
+   Earlier note, kept for the record: the owner asked for one tier-1 montage of the same Owner asked for one tier-1 montage of the same
    house in 5 styles that all fit the piece-assembled kit: chunky voxel 1x, voxel 2x, smooth
    painterly, pixel-art post-process (quantised palette + outline), cel shaded with ink lines;
    each with an APK estimate and a seam test (styles with outlines or quantising can show seams

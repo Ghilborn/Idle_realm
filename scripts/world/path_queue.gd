@@ -24,6 +24,7 @@ class Ticket:
 	var cancelled := false
 	var path: Array[Vector2i] = []
 	var asked_frame := 0  # (stats: the frame it was asked in)
+	var job: GridPathfinder.Job = null  # the search under way (resumed frame by frame)
 
 
 var budget_usec := 2000
@@ -33,6 +34,8 @@ var frames_worked := 0
 var max_frame_usec := 0  # the most work done in one frame
 var max_wait_frames := 0
 var total_usec := 0
+var max_search_usec := 0  # the longest one slice of searching (chunk building not counted)
+var slices := 0  # search slices worked (a search over budget takes several)
 
 var _queue: Array[Ticket] = []
 var _frame := -1  # engine frame of the current budget window
@@ -99,13 +102,23 @@ func pump(gen: WorldGenerator) -> void:
 	var deadline := t0 + maxi(0, budget_usec - _used)
 	while not _queue.is_empty():
 		var t: Ticket = _queue[0]
-		if not _prepare(gen, t, deadline):
-			break  # its chunks are still being built (next frame)
+		if t.job == null:
+			if not _prepare(gen, t, deadline):
+				break  # its chunks are still being built (next frame)
+			var ins := gen.interiors
+			ins.ignore_locks = t.ignore_locks
+			t.job = GridPathfinder.begin(gen, t.from, t.to, t.margin)
+			ins.ignore_locks = false
+		var ts := Time.get_ticks_usec()
+		if not t.job.done:
+			t.job.step(deadline)
+		slices += 1
+		max_search_usec = maxi(max_search_usec, Time.get_ticks_usec() - ts)
+		if not t.job.done:
+			break  # out of budget: the search carries on next frame
 		_queue.pop_front()
-		var ins := gen.interiors
-		ins.ignore_locks = t.ignore_locks
-		t.path = GridPathfinder.find_path(gen, t.from, t.to, t.margin)
-		ins.ignore_locks = false
+		t.path = t.job.path
+		t.job = null
 		t.done = true
 		served += 1
 		max_wait_frames = maxi(max_wait_frames, _window - t.asked_frame)
@@ -160,5 +173,5 @@ func _prepare(gen: WorldGenerator, t: Ticket, deadline: int) -> bool:
 
 
 func stats() -> String:
-	return "%d served, max wait %d frames, most work in a frame %.2f ms, all %.0f ms" % [
-		served, max_wait_frames, max_frame_usec / 1000.0, total_usec / 1000.0]
+	return "%d served, max wait %d frames, most work in a frame %.2f ms, longest search slice %.2f ms, all %.0f ms" % [
+		served, max_wait_frames, max_frame_usec / 1000.0, max_search_usec / 1000.0, total_usec / 1000.0]

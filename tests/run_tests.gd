@@ -171,6 +171,8 @@ func _initialize() -> void:
 	_run("building kit: anchors and rects agree", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_anchors(7): _check(false, f))
 	_run("building kit: the cut-away hides the right pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_cutaway(7): _check(false, f))
 	_run("building kit: city walls, towers and gatehouses", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_walls(7): _check(false, f))
+	_run("path resume: a resumed townsfolk search equals a one-shot search", load("res://tests/test_path_resume.gd").new(_check, _world_cfg, root).resumed_equals_one_shot)
+	_run("load warm-up: a city laid out on a worker thread matches one laid out on the spot", load("res://tests/test_load_warmup.gd").new(_check, _world_cfg, root).threaded_city_matches)
 	_run("saves v2: a version-1 save loads, keeps progress, wakes at the city spawn, old city house refunded", preload("res://tests/test_saves_v2.gd").new(self).v1_save_migrates)
 	_run("saves v2: a version-1 house in the wilds is kept", preload("res://tests/test_saves_v2.gd").new(self).v1_wild_house_kept)
 	_run("saves v2: versions read and refused", preload("res://tests/test_saves_v2.gd").new(self).versions)
@@ -5427,10 +5429,10 @@ func _test_settlement_interior_sweep() -> void:
 
 ## Corner doors moved to another wall must open onto ground joined to the streets, never a pocket
 ## closed in by other buildings (roadmap 14.3b known gap). Synthetic city sites walked on the town's
-## own kinds and relief (seeds where the old shuffle picked a pocket or a ledge). The real home city
+## own kinds and relief (seeds where the old shuffle picked a pocket or a ledge; mountain cities, whose upper terraces were once cut off). The real home city
 ## (world seeds 3 and 1234) is covered by _test_town.
 func _test_settlement_town_door_fronts() -> void:
-	for args: Array in [[6, "coast"], [10, "river"], [2, "hill"]]:
+	for args: Array in [[6, "coast"], [10, "river"], [2, "hill"], [1, "mountain"], [4, "mountain"], [7, "mountain"], [9, "mountain"], [12, "mountain"]]:
 		var lay := _settlement(args[0], "city", args[1])
 		var town := SettlementTown.new(Settlement.new(lay, -lay.size / 2), "Test", false, 1)
 		var reach := _town_reach(town)

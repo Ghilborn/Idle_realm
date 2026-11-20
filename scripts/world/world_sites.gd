@@ -26,6 +26,21 @@ var _plans: Dictionary = {}  # city region -> plan or {}
 var _dry_core := 50.0
 var _dry_fade := 40.0
 var _dry_reach := 90.0  # (core + fade)
+## Guards _plans and _candidates: a city layout runs on a worker thread (see prefetch) and reads
+## the plans through dry_weight while the main thread may be planning other regions. (Mutex is
+## re-entrant, so city_plan may take it again through _candidate.)
+var _lock := Mutex.new()
+var _jobs: Dictionary = {}  # city id -> _CityJob (laid out in the background, or done)
+var _prefetch_cell := Vector2i.ZERO
+var _prefetch_tick := 0
+var _delivered: Dictionary = {}  # city id -> true: its town went to the caller (never started again)
+
+
+## One extra city being laid out on a worker thread. `town` is set by the worker as its last act;
+## the main thread reads it only once the task is complete (or waited for).
+class _CityJob extends RefCounted:
+	var task := -1
+	var town: SettlementTown
 
 
 static func data() -> Dictionary:
@@ -63,10 +78,97 @@ static func is_city_id(id: Vector2i) -> bool:
 	return id.x >= CITY_ID_BASE / 2
 
 
+# --- laying cities out in the background (roadmap 14.5 load hitches) ----------------------------
+
+## The town of a planned extra city: the one a worker thread laid out (waiting for it if it is
+## still running), else laid out now. The layout is a pure function of the world seed and the plan,
+## so the result is identical whenever and wherever it is made.
+func town_for(plan: Dictionary) -> SettlementTown:
+	var id: Vector2i = plan["id"]
+	_delivered[id] = true
+	var job: _CityJob = _jobs.get(id)
+	if job == null:
+		return _make_town(_g(), plan)
+	_jobs.erase(id)
+	WorkerThreadPool.wait_for_task_completion(job.task)
+	return job.town
+
+
+## Starts laying out `plan`'s city on a worker thread (no-op when it is under way or done).
+func prefetch(plan: Dictionary) -> void:
+	var id: Vector2i = plan["id"]
+	if _jobs.has(id) or _delivered.has(id):
+		return
+	# Everything the worker reads that could still change is made here, on the main thread: the
+	# plans round the site (SiteSampler asks dry_weight, which plans regions), the lazy data files.
+	city_plans_in(plan["rect"] as Rect2i, 1)
+	warm_statics()
+	var job := _CityJob.new()
+	_jobs[id] = job
+	job.task = WorkerThreadPool.add_task(_run_job.bind(job, _g(), plan), false, "city layout")
+
+
+func _run_job(job: _CityJob, gen: WorldGenerator, plan: Dictionary) -> void:
+	job.town = _make_town(gen, plan)
+
+
+static func _make_town(gen: WorldGenerator, plan: Dictionary) -> SettlementTown:
+	return SettlementTown.city(gen, plan["center"], plan["id"], String(plan["name"]))
+
+
+## Loads the lazy static data the layout reads, so the worker only ever reads it.
+static func warm_statics() -> void:
+	Settlement.catalogue()
+	SettlementTown.people()
+	SettlementTown.roles_data()
+	SettlementTown.services_data()
+	InteriorLayout.rules()
+	data()
+
+
+## Called every frame with the hero's cell (cheap): once the hero has moved a little, starts the
+## nearest city within `prefetch_radius` that has not been laid out, one at a time.
+func prefetch_near(cell: Vector2i) -> void:
+	_prefetch_tick += 1
+	if _prefetch_tick < 20:
+		return  # (a look every third of a second is plenty)
+	_prefetch_tick = 0
+	_prefetch_cell = cell
+	if Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return
+	for id: Vector2i in _jobs.keys():
+		if not WorkerThreadPool.is_task_completed((_jobs[id] as _CityJob).task):
+			return  # one worker at a time
+	var radius := int(_city_cfg.get("prefetch_radius", 1100))
+	for plan in cities_near(cell, radius):
+		if not _jobs.has(plan["id"]) and not _delivered.has(plan["id"]):
+			prefetch(plan)
+			return
+
+
+## True when `plan`'s background layout has finished (false when none is under way).
+func prefetch_done(plan: Dictionary) -> bool:
+	var job: _CityJob = _jobs.get(plan["id"])
+	return job != null and WorkerThreadPool.is_task_completed(job.task)
+
+
+## Waits for every background layout (tests, shutdown).
+func wait_all() -> void:
+	for id: Vector2i in _jobs.keys():
+		WorkerThreadPool.wait_for_task_completion((_jobs[id] as _CityJob).task)
+
+
 # --- cities -----------------------------------------------------------------------------------
 
 ## The city planned in a city region (cheap after the first call: no layout), or {}.
 func city_plan(r: Vector2i) -> Dictionary:
+	_lock.lock()
+	var plan := _city_plan_locked(r)
+	_lock.unlock()
+	return plan
+
+
+func _city_plan_locked(r: Vector2i) -> Dictionary:
 	if _plans.has(r):
 		return _plans[r]
 	var c := _candidate(r)
@@ -135,6 +237,13 @@ func cities_near(from: Vector2i, radius: int) -> Array[Dictionary]:
 
 ## The best spot in a city region (rolls the region's chance first), or {}.
 func _candidate(r: Vector2i) -> Dictionary:
+	_lock.lock()
+	var best := _candidate_locked(r)
+	_lock.unlock()
+	return best
+
+
+func _candidate_locked(r: Vector2i) -> Dictionary:
 	if _candidates.has(r):
 		return _candidates[r]
 	var g := _g()

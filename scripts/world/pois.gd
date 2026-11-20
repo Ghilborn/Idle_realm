@@ -135,7 +135,7 @@ func city_poi(plan: Dictionary) -> Dictionary:
 	var id: Vector2i = plan["id"]
 	if _city_pois.has(id):
 		return _city_pois[id]
-	var town := SettlementTown.city(_g(), plan["center"], id, String(plan["name"]))
+	var town := _g().sites.town_for(plan)  # (laid out on a worker thread ahead of time when it could be)
 	var p := {
 		"id": id, "type": "city", "label": "City", "name": String(plan["name"]), "center": plan["center"],
 		"radius": town.clearing.size.x / 2, "rect": town.clearing, "cells": {}, "props": [],

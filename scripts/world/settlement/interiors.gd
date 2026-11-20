@@ -27,6 +27,7 @@ const FACING := {"+y": "S", "-y": "N", "+x": "E", "-x": "W"}
 const BLOCK := 16  # cells per side of the index blocks used by has_edges_in
 const LAYOUT_CACHE_MAX := 800
 
+static var _layout_lock := Mutex.new()  # a city is laid out on a worker thread (WorldSites.prefetch) and asks layout_of too
 static var _layouts: Dictionary = {}  # key -> InteriorLayout output (pure, shared by every world)
 
 ## A building's walk data changed (activated): NavGrid drops its cached chunks there (roadmap 14.5).
@@ -63,8 +64,11 @@ static func layout_of(b: Dictionary) -> Dictionary:
 	if not handles(b):
 		return {}
 	var key := hash([int(b["sid"]), b["rect"], String(b.get("type", "")), b["door"]])
-	if _layouts.has(key):
-		return _layouts[key]
+	_layout_lock.lock()
+	var cached: Variant = _layouts.get(key)
+	_layout_lock.unlock()
+	if cached != null:
+		return cached
 	var inp := {"id": int(b["sid"]), "type": String(b.get("type", "")), "rect": b["rect"], "door": b["door"],
 		"facing": String(FACING.get(String(b.get("door_side", "+y")), "S")),
 		"stories": maxi(int(b.get("stories", 1)), int(b.get("box_stories", 1)))}
@@ -75,9 +79,11 @@ static func layout_of(b: Dictionary) -> Dictionary:
 		ok = not doors.is_empty() and doors[0]["cell"] == b["door"] and doors[0]["to"] == b.get("inside", Vector2i(-99999, -99999))
 	if not ok:
 		lay = {}
+	_layout_lock.lock()
 	if _layouts.size() >= LAYOUT_CACHE_MAX:
 		_layouts.clear()
 	_layouts[key] = lay
+	_layout_lock.unlock()
 	return lay
 
 

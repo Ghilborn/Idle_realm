@@ -5,7 +5,7 @@
 		"region": 1280, "chance": 0.35, "candidates": 12, "inset": 200,
 		"score_radius": 112, "score_step": 16, "core_radius": 64,
 		"min_land": 0.72, "min_core_land": 0.85,
-		"home_clear": 1400, "min_spacing": 850,
+		"prefetch_radius": 1100, "home_clear": 1400, "min_spacing": 850,
 		"dry": {"core": 50, "fade": 40},
 		"bonus": {"water": 0.6, "water_cap": 0.18, "rock": 0.5, "rock_cap": 0.12, "danger": 0.05},
 		"port_water": 0.18, "mining_rock": 0.05,

@@ -571,6 +571,8 @@ func _process(delta: float) -> void:
 		_prof_frames += 1
 		_prof("frame %d" % _prof_frames)
 	_boss_tick()
+	if generator != null and generator.sites != null and hero != null:
+		generator.sites.prefetch_near(hero.cell)  # (extra cities are laid out on a worker thread)
 	if not _heights_tour.is_empty():
 		_heights_tour_i = HeightDemo.drive(hero, _heights_tour, _heights_tour_i)
 	# Circle of transparency follows the hero (centred on their body, not their feet).

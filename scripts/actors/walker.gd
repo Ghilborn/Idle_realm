@@ -35,6 +35,8 @@ var _facing := 6  # sheet row; 6 = facing south (toward the camera)
 ## stays on the level-0 grid, so Y-sorting goes by where it stands, not how high.
 var visual: Node2D
 var _lift := 0.0  # pixels the body is raised
+## False for townsfolk: night locks (Interiors) don't stop them. The hero and monsters obey them.
+var obeys_locks := true
 
 
 func setup_walker(world: WorldMap, start_cell: Vector2i, frames: SpriteFrames, rng_seed: int) -> void:
@@ -135,7 +137,7 @@ func follow(path: Array[Vector2i]) -> void:
 		if path[0] == going:
 			pass  # same next tile: keep going
 		elif maxi(absi(path[0].x - going.x), absi(path[0].y - going.y)) == 1 and _world.generator.is_walkable(going) \
-				and _world.generator.relief_allows(going, path[0]):
+				and _allows(going, path[0]):
 			path.push_front(going)  # finish this step, then on from there
 		else:
 			# Turn round: walk back to the tile we left, from where we are now.
@@ -173,11 +175,25 @@ func rest(seconds: float = -1.0) -> void:
 
 ## Tries to path to `target`; returns true if a path was found and walking started.
 func walk_to(target: Vector2i, margin: int = 10) -> bool:
+	var ins := _world.generator.interiors
+	ins.ignore_locks = not obeys_locks
 	var path := GridPathfinder.find_path(_world.generator, cell, target, margin)
+	ins.ignore_locks = false
 	if path.is_empty():
 		return false
 	follow(path)
 	return true
+
+
+## relief_allows for this walker: townsfolk (obeys_locks false) pass night locks.
+func _allows(a: Vector2i, b: Vector2i) -> bool:
+	if obeys_locks:
+		return _world.generator.relief_allows(a, b)
+	var ins := _world.generator.interiors
+	ins.ignore_locks = true
+	var ok := _world.generator.relief_allows(a, b)
+	ins.ignore_locks = false
+	return ok
 
 
 ## Current facing as a direction name ("w", "nw", ... "sw").
@@ -207,7 +223,7 @@ func _walk(delta: float) -> void:
 	var budget := move_speed_tiles * PACE * _speed_scale() * delta  # in cells
 	while budget > 0.0 and not _path.is_empty():
 		var next: Vector2i = _path[0]
-		if _step_t <= 0.0 and not _world.generator.relief_allows(cell, next):
+		if _step_t <= 0.0 and not _allows(cell, next):
 			# A cliff in the way (the path was made before the ground changed, or by hand):
 			# stop here and think again.
 			_path.clear()

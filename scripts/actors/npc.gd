@@ -31,6 +31,7 @@ var _chat_left := 0.0
 
 
 func setup(world: WorldMap, spec: Dictionary, rng_seed: int) -> void:
+	obeys_locks = false  # townsfolk have keys: night locks only keep the hero (and monsters) out
 	npc_name = String(spec.get("name", ""))
 	role = String(spec.get("role", ""))
 	home = spec.get("home", Vector2i.ZERO)

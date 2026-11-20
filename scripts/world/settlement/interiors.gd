@@ -33,6 +33,10 @@ var night := false
 var _town_registered := false
 var _last_follow := Vector2i(-999999, -999999)
 var occupied: Dictionary = {}  # cell -> true: where walkers stand or step next (doors open for them)
+var keyed: Dictionary = {}  # cell -> true: the same, for walkers that ignore night locks (townsfolk)
+## On while a walker that ignores night locks (an NPC; Walker.obeys_locks false) paths or steps:
+## locks then don't count. Only the hero and monsters are kept out at night.
+var ignore_locks := false
 var _tile: Dictionary = {}  # cell -> WorldGenerator.Tile
 var _walls: Dictionary = {}  # cell -> closed-exit mask (always)
 var _locks: Dictionary = {}  # cell (a door_front) -> closed-exit mask (at night)
@@ -283,7 +287,7 @@ func tile_override(cell: Vector2i) -> int:
 ## Closed exits of a cell (bits in DIRS order), locks included at night.
 func wall_mask(cell: Vector2i) -> int:
 	var m := int(_walls.get(cell, 0))
-	if night and not _locks.is_empty():
+	if night and not ignore_locks and not _locks.is_empty():
 		m |= int(_locks.get(cell, 0))
 	return m
 
@@ -291,7 +295,7 @@ func wall_mask(cell: Vector2i) -> int:
 ## True when nothing closes the step from `a` to its neighbour `b` (a diagonal needs all four
 ## edges round its corner open).
 func edge_open(a: Vector2i, b: Vector2i) -> bool:
-	if _walls.is_empty() and (not night or _locks.is_empty()):
+	if _walls.is_empty() and (not night or ignore_locks or _locks.is_empty()):
 		return true
 	var d := b - a
 	if d.x != 0 and d.y != 0:
@@ -306,7 +310,7 @@ func edge_open(a: Vector2i, b: Vector2i) -> bool:
 ## in. (A building has one street door, so a lock never matters to a path that doesn't end inside;
 ## the pathfinder asks this instead of searching round every locked door in town.)
 func locked_goal(from: Vector2i, to: Vector2i) -> bool:
-	if not night or _lock_index.is_empty():
+	if not night or ignore_locks or _lock_index.is_empty():
 		return false
 	for r: Rect2i in _lock_index.get(_block_of(to), []):
 		if r.has_point(to) and not r.has_point(from):
@@ -340,6 +344,8 @@ func room_at(cell: Vector2i) -> int:
 	return int(_room.get(cell, -1))
 
 
-## Where walkers stand (and step next): doors open for them.
-func set_occupied(cells: Dictionary) -> void:
+## Where walkers stand (and step next): doors open for them. `keyed_cells`: those of walkers that
+## ignore night locks (a locked door opens for them from outside too).
+func set_occupied(cells: Dictionary, keyed_cells: Dictionary = {}) -> void:
 	occupied = cells
+	keyed = keyed_cells

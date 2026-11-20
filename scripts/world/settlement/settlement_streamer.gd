@@ -173,15 +173,20 @@ func update_interiors(is_night: bool) -> void:
 	var ins := world.generator.interiors
 	ins.set_night(is_night)
 	var occ := {}
+	var keyed := {}
 	for w: Node in world.get_tree().get_nodes_in_group("walkers"):
 		var wk := w as Walker
 		if wk == null:
 			continue
 		occ[wk.cell] = true
+		if not wk.obeys_locks:
+			keyed[wk.cell] = true
 		if wk.state == Walker.State.WALKING:
 			var g := wk.next_cell()
 			occ[g] = true
-	ins.set_occupied(occ)
+			if not wk.obeys_locks:
+				keyed[g] = true
+	ins.set_occupied(occ, keyed)
 
 
 func _exit_tree() -> void:

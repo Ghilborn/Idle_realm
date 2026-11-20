@@ -144,7 +144,7 @@ func _initialize() -> void:
 	_run("height levels: paths go round cliffs and up ramps and stairs; flat paths unchanged", _test_height_paths)
 	_run("height levels: raised drawing, cliff faces, walkers lifted and kept off cliffs", _test_height_walk_and_draw)
 	_run("interiors in game: doors open, close and lock at night (taverns stay open)", _test_interior_doors)
-	_run("interiors in game: no path in through a locked door, out is fine", _test_interior_locked_paths)
+	_run("interiors in game: no path in through a locked door for the hero (NPCs have keys), out is fine", _test_interior_locked_paths)
 	_run("interiors in game: room walls, furniture, stairs walked up to the upper floor", _test_interior_walls_stairs)
 	_run("interiors in game: per-room cut-away, interior view, door nodes", _test_interior_cutaway)
 
@@ -5826,6 +5826,19 @@ func _test_interior_locked_paths() -> void:
 	var tf: Vector2i = tavern["door_front"]
 	_check(not GridPathfinder.find_path(g, tf, tavern["inside"], 12).is_empty(), "the tavern stays open at night")
 	_check(g.interiors.is_locked(shop) and not g.interiors.is_locked(tavern), "is_locked agrees")
+	# Townsfolk have keys: locks only keep the hero (and monsters) out.
+	g.interiors.ignore_locks = true
+	var npc_in := GridPathfinder.find_path(g, front, inside, 12)
+	var npc_step := g.relief_allows(front, shop["door"])
+	g.interiors.ignore_locks = false
+	_check(not npc_in.is_empty() and npc_in.back() == inside and npc_step, "an NPC paths in through the locked door")
+	_check(GridPathfinder.find_path(g, front, inside, 12).is_empty(), "while the hero still can't")
+	var wk := Walker.new()
+	_check(wk.obeys_locks, "walkers (the hero, monsters) obey locks by default")
+	wk.free()
+	g.interiors.set_occupied({front: true}, {front: true})
+	_check(g.interiors.keyed.has(front), "an NPC at the door is keyed (DoorNode opens for it)")
+	g.interiors.set_occupied({})
 	g.interiors.set_night(false)
 	_check(not GridPathfinder.find_path(g, front, inside, 12).is_empty(), "open again in the morning")
 

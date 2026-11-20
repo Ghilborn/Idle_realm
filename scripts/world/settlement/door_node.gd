@@ -71,6 +71,8 @@ func step(delta: float) -> void:
 	var inner := occ.has(cell) or occ.has(to)
 	var someone := inner or (is_street() and occ.has(_b))
 	var lock := is_street() and holder != null and ins.is_locked(holder.info)
+	if lock and (ins.keyed.has(cell) or ins.keyed.has(to) or ins.keyed.has(_b)):
+		inner = true  # townsfolk have keys: it opens for them from either side
 	var h := holder.door_leaf_height(self) if holder != null else 0.0
 	if state.update(delta, someone, inner, lock) or h != _shown_h:
 		_shown_h = h

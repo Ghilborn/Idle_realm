@@ -1,0 +1,397 @@
+{
+ "common": {
+  "roof_light": [
+   "#ce865b",
+   "#c0693f",
+   "#985b44"
+  ],
+  "roof_mid": [
+   "#b27351",
+   "#9c5032",
+   "#7e493b"
+  ],
+  "roof_dark": [
+   "#956450",
+   "#773d31",
+   "#633c3a"
+  ],
+  "wall": [
+   "#e1d1b2",
+   "#d9c9ae",
+   "#aaa094"
+  ],
+  "timber": [
+   "#65503b",
+   "#3a2416",
+   "#382a27"
+  ],
+  "plinth_light": [
+   "#a7a396",
+   "#8e8e8a",
+   "#74767a"
+  ],
+  "plinth_dark": [
+   "#89877d",
+   "#686a6a",
+   "#595c63"
+  ],
+  "trim_door": [
+   "#8c6b50",
+   "#6b4630",
+   "#5b423a"
+  ],
+  "accent": [
+   "#d4ae55",
+   "#c89c37",
+   "#9e803f"
+  ]
+ },
+ "wealthy": {
+  "roof_light": [
+   "#8e9da4",
+   "#6e869c",
+   "#5d7087"
+  ],
+  "roof_mid": [
+   "#77858e",
+   "#516880",
+   "#485a73"
+  ],
+  "roof_dark": [
+   "#65707d",
+   "#3a4d6a",
+   "#384763"
+  ],
+  "wall": [
+   "#ecd8b5",
+   "#e6d2b2",
+   "#b3a797"
+  ],
+  "timber": [
+   "#594838",
+   "#2a1a12",
+   "#2c2224"
+  ],
+  "plinth_light": [
+   "#b1a89e",
+   "#9b9494",
+   "#7d7a82"
+  ],
+  "plinth_dark": [
+   "#908b86",
+   "#716f76",
+   "#5f606c"
+  ],
+  "trim_door": [
+   "#696162",
+   "#3f3a48",
+   "#3d3b4c"
+  ],
+  "accent": [
+   "#e1ac53",
+   "#d99a35",
+   "#aa7e3d"
+  ],
+  "garden_path": [
+   "#c8bfad",
+   "#b9b2a8",
+   "#939090"
+  ]
+ },
+ "slums": {
+  "roof_light": [
+   "#a69268",
+   "#8d784f",
+   "#736650"
+  ],
+  "roof_mid": [
+   "#8f7d5c",
+   "#705e40",
+   "#5e5345"
+  ],
+  "roof_dark": [
+   "#7d6c54",
+   "#584736",
+   "#4d433e"
+  ],
+  "wall": [
+   "#b5aa91",
+   "#a09784",
+   "#817c76"
+  ],
+  "timber": [
+   "#685c4a",
+   "#3d3329",
+   "#3a3434"
+  ],
+  "plinth_light": [
+   "#a4a194",
+   "#8a8c88",
+   "#717479"
+  ],
+  "plinth_dark": [
+   "#878579",
+   "#656765",
+   "#565a60"
+  ],
+  "trim_door": [
+   "#6f5e4a",
+   "#463529",
+   "#403634"
+  ],
+  "accent": [
+   "#a4755c",
+   "#8a5340",
+   "#714b45"
+  ],
+  "patch": [
+   "#8c6e57",
+   "#6c4a3a",
+   "#5c4541"
+  ]
+ },
+ "castle": {
+  "roof_light": [
+   "#e87548",
+   "#e25327",
+   "#b04b33"
+  ],
+  "roof_mid": [
+   "#d15e3e",
+   "#c43519",
+   "#9b3629"
+  ],
+  "roof_dark": [
+   "#af563f",
+   "#982b1b",
+   "#7b2f2a"
+  ],
+  "wall": [
+   "#b2ab9a",
+   "#9c9890",
+   "#7e7d7f"
+  ],
+  "timber": [
+   "#655541",
+   "#3a2a1e",
+   "#382e2d"
+  ],
+  "plinth_light": [
+   "#bab3a3",
+   "#a6a29b",
+   "#858487"
+  ],
+  "plinth_dark": [
+   "#8f8981",
+   "#6f6d70",
+   "#5e5e68"
+  ],
+  "trim_door": [
+   "#726f6c",
+   "#4a4c55",
+   "#434654"
+  ],
+  "accent": [
+   "#c84f4a",
+   "#b82329",
+   "#922934"
+  ]
+ },
+ "civic": {
+  "roof_light": [
+   "#808e96",
+   "#5c738a",
+   "#50627a"
+  ],
+  "roof_mid": [
+   "#6c7983",
+   "#425872",
+   "#3d4f69"
+  ],
+  "roof_dark": [
+   "#5b6876",
+   "#2d4361",
+   "#31425f"
+  ],
+  "wall": [
+   "#ecddbf",
+   "#e6d9bf",
+   "#b3aca0"
+  ],
+  "quoin": [
+   "#f5e9ce",
+   "#f2e8d2",
+   "#bcb7ae"
+  ],
+  "timber": [
+   "#655543",
+   "#3a2a20",
+   "#382e2e"
+  ],
+  "plinth_light": [
+   "#bdb4a2",
+   "#aaa49a",
+   "#888686"
+  ],
+  "plinth_dark": [
+   "#948f88",
+   "#767478",
+   "#63636d"
+  ],
+  "trim_door": [
+   "#726662",
+   "#4a4048",
+   "#433e4b"
+  ],
+  "accent": [
+   "#c84f4a",
+   "#b82329",
+   "#922934"
+  ],
+  "glow_amber": [
+   "#ffe08a",
+   "#f8b95a",
+   "#e8923f"
+  ],
+  "glow_blue": [
+   "#a8d0ff",
+   "#5e9ae0",
+   "#3e6cb4"
+  ]
+ },
+ "village": {
+  "roof_light": [
+   "#e7b14f",
+   "#e0a02f",
+   "#af8339"
+  ],
+  "roof_mid": [
+   "#bb7c59",
+   "#a85c3c",
+   "#875242"
+  ],
+  "roof_dark": [
+   "#9e6d53",
+   "#824934",
+   "#6b443c"
+  ],
+  "wall": [
+   "#e1d3ba",
+   "#d8ccb8",
+   "#a9a29b"
+  ],
+  "timber": [
+   "#67533d",
+   "#3c2718",
+   "#392c28"
+  ],
+  "plinth_light": [
+   "#aaa496",
+   "#92908a",
+   "#77777a"
+  ],
+  "plinth_dark": [
+   "#8c877b",
+   "#6c6a68",
+   "#5c5c62"
+  ],
+  "trim_door": [
+   "#8b6e53",
+   "#6a4a34",
+   "#5a453c"
+  ],
+  "accent": [
+   "#ddab4b",
+   "#d4982a",
+   "#a67d35"
+  ],
+  "thatch": [
+   "#dda645",
+   "#d49223",
+   "#a67930"
+  ],
+  "wheat": [
+   "#e8af4c",
+   "#e19d2c",
+   "#b08137"
+  ],
+  "dirt_path": [
+   "#c5a077",
+   "#b58a62",
+   "#90735e"
+  ],
+  "fence": [
+   "#977a5c",
+   "#7a5a40",
+   "#665045"
+  ]
+ },
+ "shared": {
+  "glow": [
+   "#ffe08a",
+   "#f8b95a",
+   "#e8923f"
+  ],
+  "fire": [
+   "#ffc255",
+   "#f0782c",
+   "#c8501f"
+  ],
+  "magic": [
+   "#e6a8ff",
+   "#b06af0",
+   "#8250c8"
+  ],
+  "foliage_1": [
+   "#97b15f",
+   "#7aa044",
+   "#668348"
+  ],
+  "foliage_2": [
+   "#7a985a",
+   "#54803d",
+   "#4a6c43"
+  ],
+  "foliage_3": [
+   "#678561",
+   "#3c6846",
+   "#395a49"
+  ],
+  "cobble_1": [
+   "#b5a795",
+   "#a09389",
+   "#81797a"
+  ],
+  "cobble_2": [
+   "#a5a39c",
+   "#8c8e92",
+   "#737680"
+  ],
+  "flower_rose": [
+   "#e793a2",
+   "#e07a9a",
+   "#af6786"
+  ],
+  "flower_red": [
+   "#da6154",
+   "#d03a36",
+   "#a4393e"
+  ],
+  "flower_gold": [
+   "#f3ca50",
+   "#f0c030",
+   "#bb9a3a"
+  ],
+  "flower_lavender": [
+   "#bca0d3",
+   "#a98ad8",
+   "#8773b2"
+  ],
+  "water": [
+   "#8baeba",
+   "#6a9cb8",
+   "#5a809b"
+  ]
+ },
+ "_notes": "slots: [lit, mid, shade] for light from upper left. Mids sampled from refs (tools/blender/palette_sample.py: hue/sat masks, luminance-tercile medians) then judged: shades lifted (slate/thatch/timber have luminance floors) and given a cool bounce tint; lit tones warmed. Round 2: timber darkened (wealthy darkest, slums greyed), roof/accent/foliage/wheat saturation +15%, castle roofs vermilion, civic district added, flowers moved to shared. Judged not sampled: slums (derived), all trim_door/accent, plinth_dark, glow/fire/magic shade, foliage_1/3, cobble_2, wealthy slate (ref too dark at night, lifted ~+35%)."
+}

@@ -76,19 +76,42 @@ func building_at(w: Vector2i) -> Dictionary:
 
 
 static func floors(b: Dictionary) -> int:
-	return int(b.get("stories", 1)) if b.has("interior") else 1
+	if not b.has("interior"):
+		return 1
+	var n := int(b.get("stories", 1))
+	if n < 2 and Interiors.handles(b) and int(b.get("box_stories", 1)) >= 2 and not Interiors.flight_of(b).is_empty():
+		n = 2  # a settlement building whose layout has an upper floor (roadmap 14.4)
+	return n
 
 
 ## The stairs leading up from floor `f` of building `b`, as a ground-plan (world) cell:
 ## alternating back corners of the room.
+## Settlement buildings with a laid-out flight (roadmap 14.4): its top step, walked up from the
+## ground floor.
 static func stairs(b: Dictionary, f: int) -> Vector2i:
+	if f == 0 and Interiors.handles(b):
+		var fl := Interiors.flight_of(b)
+		if not fl.is_empty():
+			return (fl["cells"] as Array).back()
 	var inner: Rect2i = b["interior"]
 	return inner.position if f % 2 == 0 else Vector2i(inner.end.x - 1, inner.position.y)
 
 
 ## Where someone coming up (or down) a flight to floor `f` steps off: beside its foot.
 static func landing(b: Dictionary, f_from: int) -> Vector2i:
+	if f_from == 0 and Interiors.handles(b):
+		var fl := Interiors.flight_of(b)
+		if not fl.is_empty():
+			return fl["landing"]  # beside the opening above the top step
 	return stairs(b, f_from) + Vector2i(0, 1)
+
+
+## Where someone coming down the flight from floor `f_to + 1` arrives on floor `f_to`: on the top
+## step of a laid-out flight (then walks down it), else beside the stairs.
+static func arrive_down(b: Dictionary, f_to: int) -> Vector2i:
+	if f_to == 0 and Interiors.handles(b) and not Interiors.flight_of(b).is_empty():
+		return stairs(b, 0)
+	return landing(b, f_to)
 
 
 func tile_at(cell: Vector2i) -> int:
@@ -125,7 +148,7 @@ func next_portal(from: Vector2i, to: Vector2i) -> Dictionary:
 	if f > 0 and (not same or int(there["floor"]) < f):
 		# Down a flight (out of this building, or to a lower floor of it).
 		var down := stairs(b_here, f - 1)
-		return {"portal": on_floor(down, f), "arrive": on_floor(landing(b_here, f - 1), f - 1)}
+		return {"portal": on_floor(down, f), "arrive": on_floor(arrive_down(b_here, f - 1), f - 1)}
 	if f > 0 and same and int(there["floor"]) > f:
 		var up := stairs(b_here, f)
 		return {"portal": on_floor(up, f), "arrive": on_floor(landing(b_here, f), f + 1)}

@@ -6,6 +6,11 @@ extends Node
 ## for villages. A city has hundreds of buildings, so the making is spread over frames: the
 ## chunks nearest the hero first, at most BUDGET_USEC of work a frame (the hero's own chunk and
 ## its neighbours at once when the game starts).
+##
+## Interiors (roadmap 14.4): a building's InteriorLayout is turned into walk data as the building
+## is made (Interiors.activate; townsfolk spots inside are kept walkable), its old placeholder
+## furniture props are not made (the layout's furniture is drawn by InteriorView), and every
+## frame the night locks follow the time of day and the doors learn where the walkers are.
 
 const BUDGET_USEC := 2500
 
@@ -21,6 +26,7 @@ var max_item_usec: Dictionary = {}  # kind -> the slowest single item (dev stats
 var _index: Dictionary = {}  # chunk -> Array of [kind, data, seed]
 var _nodes: Dictionary = {}  # chunk -> Array[Node] (made so far)
 var _pending: Dictionary = {}  # chunk -> index of the next item to make
+var _keep: Dictionary = {}  # building rect -> {cell: true} townsfolk spots inside it (kept walkable)
 
 
 func setup(world_map: WorldMap, the_town: SettlementTown) -> void:
@@ -28,6 +34,8 @@ func setup(world_map: WorldMap, the_town: SettlementTown) -> void:
 	town = the_town
 	_build_index()
 	_warm_up()
+	world.generator.interiors.register_town(town)
+	_collect_keep()
 	world.chunk_loaded.connect(_on_chunk_loaded)
 	world.chunk_unloaded.connect(_on_chunk_unloaded)
 	for chunk: Vector2i in world.loaded_chunks():
@@ -74,6 +82,51 @@ func _warm_up() -> void:
 			HeroSprites.build_cached(body, String(spec.get("weapon", "")), HeroSprites.WALK_ONLY_COLUMNS)
 
 
+## Cells inside buildings that townsfolk are sent to (homes, work spots, seats): they stay walkable
+## whatever furniture the layout puts there.
+func _collect_keep() -> void:
+	var cells: Array[Vector2i] = []
+	for spec in town.npc_specs:
+		_cells_in(spec, cells, 0)
+	for c in cells:
+		var b := town.building_at(c)
+		if b.has("interior") and (b["interior"] as Rect2i).has_point(c):
+			var rect: Rect2i = b["rect"]
+			if not _keep.has(rect):
+				_keep[rect] = {}
+			(_keep[rect] as Dictionary)[c] = true
+
+
+static func _cells_in(v: Variant, out: Array[Vector2i], depth: int) -> void:
+	if v is Vector2i:
+		out.append(v)
+	elif depth < 4 and v is Dictionary:
+		for x: Variant in (v as Dictionary).values():
+			_cells_in(x, out, depth + 1)
+	elif depth < 4 and v is Array:
+		for x: Variant in v:
+			_cells_in(x, out, depth + 1)
+
+
+## True for an old placeholder furniture prop inside a building whose interior is laid out (its
+## layout's furniture is drawn instead). Seats (stools, chairs, booths) stay where no layout piece
+## stands, as patrons are sent to them.
+func _replaced_prop(p: Dictionary) -> bool:
+	var c: Vector2i = p["cell"]
+	var b := town.building_at(c)
+	if not Interiors.handles(b) or not (b["interior"] as Rect2i).has_point(c):
+		return false
+	var lay := Interiors.layout_of(b)
+	if lay.is_empty():
+		return false
+	if String(p["kind"]) in ["stool", "chair", "booth"]:
+		for f: Dictionary in lay["floors"][0]["furniture"]:
+			if Rect2i(f["cell"], f["size"]).has_point(c):
+				return true
+		return false
+	return true
+
+
 ## How many items the city has in all (for tests).
 func item_count() -> int:
 	var n := 0
@@ -111,7 +164,24 @@ func _on_chunk_unloaded(chunk: Vector2i) -> void:
 
 
 func _process(_delta: float) -> void:
+	update_interiors(Npc.phase == "Night")
 	step()
+
+
+## Night locks follow the time of day; doors learn where every walker stands or steps next.
+func update_interiors(is_night: bool) -> void:
+	var ins := world.generator.interiors
+	ins.set_night(is_night)
+	var occ := {}
+	for w: Node in world.get_tree().get_nodes_in_group("walkers"):
+		var wk := w as Walker
+		if wk == null:
+			continue
+		occ[wk.cell] = true
+		if wk.state == Walker.State.WALKING:
+			var g := wk.next_cell()
+			occ[g] = true
+	ins.set_occupied(occ)
 
 
 func _exit_tree() -> void:
@@ -168,6 +238,8 @@ func _make_some(chunk: Vector2i, t0: int, budget_usec: int) -> void:
 func _make(it: Array) -> Node:
 	match String(it[0]):
 		"building":
+			var bi: Dictionary = it[1]
+			world.generator.interiors.activate(bi, _keep.get(bi["rect"], {}))
 			var b := Building.new()
 			b.setup(world, it[1])
 			b.set_meta("cell", (it[1] as Dictionary)["door_front"])
@@ -179,6 +251,8 @@ func _make(it: Array) -> Node:
 			world.add_child(w)
 			return w
 		"prop":
+			if _replaced_prop(it[1]):
+				return null
 			var pr := PropArt.new()
 			pr.setup(world, (it[1] as Dictionary)["cell"], String((it[1] as Dictionary)["kind"]))
 			pr.visible = world.is_shown((it[1] as Dictionary)["cell"])

@@ -25,6 +25,8 @@ static func find_path(gen: WorldGenerator, from: Vector2i, to: Vector2i, margin:
 	var result: Array[Vector2i] = []
 	if from == to or not gen.is_walkable(to):
 		return result
+	if gen.interiors.locked_goal(from, to):
+		return result  # inside a building locked for the night (Interiors)
 
 	var min_c := Vector2i(mini(from.x, to.x), mini(from.y, to.y)) - Vector2i(margin, margin)
 	var max_c := Vector2i(maxi(from.x, to.x), maxi(from.y, to.y)) + Vector2i(margin, margin)
@@ -170,13 +172,20 @@ static func _edge_search(gen: WorldGenerator, from: Vector2i, to: Vector2i, regi
 	tiles.resize(rw * rh)
 	var relief := PackedByteArray()
 	relief.resize(rw * rh)
+	var walls := PackedByteArray()  # closed exits per cell (Interiors: room walls, stair sides, night locks)
+	var ins := gen.interiors
+	var any_walls := ins.has_edges_in(region)
+	if any_walls:
+		walls.resize(rw * rh)
 	for y in rh:
 		for x in rw:
 			var cell := region.position + Vector2i(x, y)
 			tiles[y * rw + x] = gen.tile_at(cell)
 			relief[y * rw + x] = gen.relief_at(cell)
+			if any_walls:
+				walls[y * rw + x] = ins.wall_mask(cell)
 	var scales := _cell_scales(tiles, rw, rh)
-	var path := _search(rw, rh, scales, relief, from - region.position, to - region.position, false)
+	var path := _search(rw, rh, scales, relief, from - region.position, to - region.position, false, walls)
 	for i in range(1, path.size()):
 		result.append(region.position + path[i])
 	return result
@@ -228,9 +237,12 @@ const STEPS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1),
 ## A* over a rw x rh grid. `scales[i]` is the cost scale of entering cell i (0 = blocked);
 ## `relief[i]` its relief byte. Diagonals need both corner cells open (as AStarGrid2D's
 ## DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES). Octile heuristic. Returns the cells from start to
-## goal inclusive, or [] when there is no way.
+## goal inclusive, or [] when there is no way. `walls` (optional, else empty) holds each cell's
+## closed exits as bits in STEPS order (+x, -x, +y, -y): a diagonal needs the four edges round
+## its corner open.
 static func _search(rw: int, rh: int, scales: PackedFloat32Array, relief: PackedByteArray,
-		start: Vector2i, goal: Vector2i, coarse: bool) -> Array[Vector2i]:
+		start: Vector2i, goal: Vector2i, coarse: bool, walls := PackedByteArray()) -> Array[Vector2i]:
+	var has_walls := not walls.is_empty()
 	var out: Array[Vector2i] = []
 	var n := rw * rh
 	if start.x < 0 or start.y < 0 or start.x >= rw or start.y >= rh or goal.x < 0 or goal.y < 0 or goal.x >= rw or goal.y >= rh:
@@ -274,6 +286,17 @@ static func _search(rw: int, rh: int, scales: PackedFloat32Array, relief: Packed
 			var c2 := ny * rw + cx
 			if diag and (scales[c1] <= 0.0 or scales[c2] <= 0.0):
 				continue
+			if has_walls:
+				var wa := walls[ci]
+				if not diag:
+					if (wa & _bit(d)) != 0:
+						continue
+				else:
+					var bx := _bit(Vector2i(d.x, 0))
+					var by := _bit(Vector2i(0, d.y))
+					# a -> c1 (x step) then c1 -> b (y step); a -> c2 (y step) then c2 -> b (x step)
+					if (wa & (bx | by)) != 0 or (walls[c1] & by) != 0 or (walls[c2] & bx) != 0:
+						continue
 			var rb := relief[ni]
 			var mult := 1.0
 			if ra != 0 or rb != 0 or (diag and (relief[c1] != 0 or relief[c2] != 0)):
@@ -301,6 +324,10 @@ static func _search(rw: int, rh: int, scales: PackedFloat32Array, relief: Packed
 		at = parent[at]
 	out.reverse()
 	return out
+
+
+static func _bit(d: Vector2i) -> int:
+	return 1 if d.x > 0 else (2 if d.x < 0 else (4 if d.y > 0 else 8))
 
 
 static func _coarse_open(ra: int, rb: int, diag: bool, rc1: int, rc2: int) -> bool:

@@ -113,7 +113,7 @@
 	"min_footprint": {
 		"tavern": [9, 7], "inn": [9, 7], "brothel": [8, 6], "fighting_pit": [8, 7],
 		"bank": [8, 7], "warriors_guild": [8, 7], "mages_guild": [8, 7], "rangers_guild": [8, 7],
-		"hospital": [8, 7], "temple": [8, 7], "jail": [8, 7], "manor": [8, 8], "barracks": [8, 7],
+		"hospital": [8, 7], "temple": [8, 7], "jail": [8, 7], "manor": [8, 7], "barracks": [8, 7],
 		"blacksmith": [7, 6], "carpenter": [7, 6], "bowyer": [7, 6], "tailor": [7, 6], "weaver": [7, 6],
 		"potter": [7, 6], "cooper": [7, 6], "mason": [7, 6], "tanner": [7, 6], "dyer": [7, 6], "butcher": [7, 6],
 		"workshop": [7, 6], "smelter": [7, 6], "shipwright": [7, 6], "warehouse": [7, 6], "armoury": [7, 6],

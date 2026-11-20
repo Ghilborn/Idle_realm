@@ -40,6 +40,7 @@ var _lift := 0.0  # pixels the body is raised
 func setup_walker(world: WorldMap, start_cell: Vector2i, frames: SpriteFrames, rng_seed: int) -> void:
 	_world = world
 	_rng.seed = rng_seed
+	add_to_group("walkers")  # (doors open for them)
 	visual = Node2D.new()
 	visual.name = "Visual"
 	add_child(visual)
@@ -100,7 +101,7 @@ func _update_lift() -> void:
 		return
 	var gen := _world.generator
 	var h := 0.0
-	if gen.height_provider != null:
+	if gen.height_provider != null or gen.interiors.has_lifts():
 		h = gen.surface_level(cell)
 		if state == State.WALKING and not _path.is_empty() and _step_t > 0.0:
 			h = lerpf(h, gen.surface_level(_path[0]), _step_t)
@@ -115,6 +116,11 @@ func _update_lift() -> void:
 ## A new path given part-way across a tile carries on smoothly from where the walker is (it
 ## used to snap back to the tile it was leaving, so a chaser re-pathing every half second
 ## never got anywhere and just slid back and forth on one tile).
+## The cell being stepped into next (its own cell when standing).
+func next_cell() -> Vector2i:
+	return _path[0] if not _path.is_empty() else cell
+
+
 ## Where this walker is headed (its cell when standing).
 func goal() -> Vector2i:
 	return _path[_path.size() - 1] if not _path.is_empty() else cell

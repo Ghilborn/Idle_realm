@@ -30,6 +30,7 @@ const OLD_IDS: Array[String] = ["tavern", "bank", "general_store", "provisioner"
 const UPSTAIRS_IDS: Array[String] = ["mages_guild"]
 ## Cells between ramps along a terrace edge (at most this far to the nearest way up or down).
 const RAMP_GAP := 5
+const NO_CELL := Vector2i(-1048576, -1048576)  ## "no cell" from _door_along_wall
 
 var settlement: Settlement
 var layout: SettlementLayout
@@ -302,6 +303,7 @@ func _make_feather() -> void:
 func _make_buildings() -> void:
 	var spawn := settlement.spawn_cell()
 	var staff: Dictionary = people().get("staff", {})
+	var reach := _door_reach(spawn)  # where a moved door may open onto (never a closed-in pocket)
 	var alias_of := {}  # building id -> old id
 	for old in OLD_IDS:
 		var sb := settlement.building_for_alias(old)
@@ -334,8 +336,8 @@ func _make_buildings() -> void:
 		if interior.has_area() and not interior.has_point(door + inward):
 			# A door in a corner of the wall ring: move it along its wall to the nearest cell that
 			# opens onto the floor, keeping it on the street.
-			var moved := _door_along_wall(rect, door, -inward)
-			if moved == door:
+			var moved := _door_along_wall(rect, door, -inward, reach)
+			if moved == NO_CELL:
 				# Nothing open along that wall (packed lots): try the other wall at this corner.
 				var out2 := Vector2i.ZERO
 				if inward.x != 0:
@@ -343,12 +345,11 @@ func _make_buildings() -> void:
 				else:
 					out2 = Vector2i(1, 0) if door.x == rect.end.x - 1 else (Vector2i(-1, 0) if door.x == rect.position.x else Vector2i.ZERO)
 				if out2 != Vector2i.ZERO:
-					var other := _door_along_wall(rect, door, out2)
-					if other != door or interior.has_point(door - out2):
-						moved = other
+					moved = _door_along_wall(rect, door, out2, reach)
+					if moved != NO_CELL:
 						inward = -out2
 						b["door_side"] = {Vector2i(0, -1): "-y", Vector2i(0, 1): "+y", Vector2i(1, 0): "+x", Vector2i(-1, 0): "-x"}[out2]
-			if moved != door or not interior.has_point(door + inward):
+			if moved != NO_CELL:
 				door = moved
 				front = door - inward
 				b["door"] = door
@@ -380,27 +381,84 @@ func _make_buildings() -> void:
 
 
 ## The cell of the wall facing `out` (a unit step) nearest `door` that is not a corner of
-## `rect` and whose outside neighbour is street (or, failing that, any open ground).
-func _door_along_wall(rect: Rect2i, door: Vector2i, out: Vector2i) -> Vector2i:
+## `rect` and whose outside neighbour joins the street network (`reach` 1), or failing that open
+## ground reachable from the spawn (`reach` 2). NO_CELL when there is none: a front in a pocket
+## closed in by other buildings is never picked.
+func _door_along_wall(rect: Rect2i, door: Vector2i, out: Vector2i, reach: PackedByteArray) -> Vector2i:
 	var along := Vector2i(absi(out.y), absi(out.x))
-	var best := door
+	var best := NO_CELL
 	var best_score := 1 << 30
 	for t in range(-maxi(rect.size.x, rect.size.y), maxi(rect.size.x, rect.size.y) + 1):
 		var c := door + along * t
-		if not rect.has_point(c) or not rect.grow(-1).has_point(c - out):
+		if not rect.has_point(c) or not rect.grow(-1).has_point(c - out) or not _has(c + out):
 			continue
-		var k := _kind(c + out)
 		var score := absi(t)
-		if k == Kind.ROAD or k == Kind.PLAZA or k == Kind.ALLEY or k == Kind.DOCK:
-			pass
-		elif k == Kind.YARD or k == Kind.GARDEN or k == Kind.FIELD or k == Kind.CLEARING:
-			score += 100
-		else:
-			continue
+		match reach[_li(c + out)]:
+			1: pass
+			2: score += 100
+			_: continue
 		if score < best_score:
 			best_score = score
 			best = c
 	return best
+
+
+## Per layout cell: 1 = on the street network reachable from the spawn and the gates (streets,
+## yards, gardens, mud, porches), 2 = other open ground (grass, fields) reachable from there,
+## 0 = neither (buildings, walls, water, rock, closed-in pockets). Steps keep to one height level,
+## except street to street (one level, where the relief puts ramps and stairs).
+func _door_reach(spawn: Vector2i) -> PackedByteArray:
+	var L := SettlementLayout.Kind
+	var tier := PackedByteArray()  # per Kind: 1 street network, 2 open ground, 0 blocked
+	tier.resize(SettlementLayout.KIND_NAMES.size())
+	for k in tier.size():
+		if SettlementLayout.is_street_kind(k) or k in [L.YARD, L.GARDEN, L.MUD, L.PORCH]:
+			tier[k] = 1
+		elif k in [L.GRASS, L.FIELD, L.MINE]:
+			tier[k] = 2
+	var reach := PackedByteArray()
+	reach.resize(layout.kind.size())
+	var queue: Array[int] = []
+	var starts := layout.gate_cells()
+	if _has(spawn):
+		starts.append(_li(spawn))
+	for i in starts:
+		if reach[i] == 0:
+			reach[i] = 1
+			queue.append(i)
+	for pass_tier in [1, 2]:
+		if pass_tier == 2:
+			queue = []
+			for i in reach.size():
+				if reach[i] == 1:
+					queue.append(i)
+		_reach_flood(reach, queue, tier, pass_tier)
+	return reach
+
+
+func _reach_flood(reach: PackedByteArray, queue: Array[int], tier: PackedByteArray, max_tier: int) -> void:
+	var w := layout.size.x
+	var n := layout.kind.size()
+	var kind := layout.kind
+	var height := layout.height
+	var head := 0
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		var x := i % w
+		var hi := int(height[i])
+		var street_i := SettlementLayout.is_street_kind(kind[i])
+		for qi in [i - w, i + w, i - 1 if x > 0 else -1, i + 1 if x < w - 1 else -1]:
+			if qi < 0 or qi >= n or reach[qi] != 0:
+				continue
+			var t := tier[kind[qi]]
+			if t == 0 or t > max_tier:
+				continue
+			var dh := absi(int(height[qi]) - hi)
+			if dh > 1 or (dh == 1 and not (street_i and SettlementLayout.is_street_kind(kind[qi]))):
+				continue
+			reach[qi] = max_tier
+			queue.append(qi)
 
 
 static func _d2(b: Dictionary, c: Vector2i) -> int:

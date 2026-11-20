@@ -103,6 +103,7 @@ func _init() -> void:
 	while hero.clock < hours * 3600.0:
 		var trace := OS.has_environment("SIMMEM") and hero.clock > 81.0
 		if trace: printerr("STEP hero ", hero.clock, " ", hero.cell, " act ", hero.plan.get("act"), " state ", hero.state)
+		hero.world().generator.interiors.follow(hero.world().generator, hero.cell, String(hero.life.phase()["name"]) == "Night", 24)  # (interiors as streamed in the game, 14.4)
 		hero.step(dt)
 		if trace: printerr("STEP spawner")
 		spawner._process(dt)

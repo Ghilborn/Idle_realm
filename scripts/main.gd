@@ -375,6 +375,17 @@ func _start_cell() -> Vector2i:
 						if generator.is_walkable(c + Vector2i(0, d)):
 							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])
 							return c + Vector2i(0, d)
+	if want == "stairs":  # dev: half way up the stair flight of the two-storey building nearest the spawn (14.4)
+		var best := {}
+		for b in generator.town.buildings:
+			if Interiors.handles(b) and not Interiors.flight_of(b).is_empty() and (best.is_empty()
+					or Vector2(b["door_front"] - generator.town.spawn_cell).length() < Vector2(best["door_front"] - generator.town.spawn_cell).length()):
+				best = b
+		if not best.is_empty():
+			generator.interiors.activate(best)
+			var steps: Array = Interiors.flight_of(best)["cells"]
+			print("Idle Realm: starting on the stairs of the %s" % String(best.get("name", "?")))
+			return steps[steps.size() / 2]
 	if want in ["gate", "castle_road"]:  # dev: on the main street outside the main gate, or below the castle
 		var c := _on_main_street(want, int(_user_arg("outside")) if _user_arg("outside") != "" else 10)
 		print("Idle Realm: starting on the main street at %s (%s)" % [c, want])

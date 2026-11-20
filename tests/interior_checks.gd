@@ -13,6 +13,9 @@ const REQUIRED := {
 }
 
 var failures: Array = []
+## Required (not optional) rooms a sweep had to leave out on a tight lot: allowed (the layout drops
+## rooms that do not fit), listed for a look (tests/test_interiors.gd --sweep).
+var dropped: Array = []
 
 
 ## Lays out every building of `lay` and checks it; every `determinism_every`-th building is laid
@@ -178,3 +181,65 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 			_fail(b, "stair levels %d->%d" % [stair.from_level, stair.to_level])
 	elif int(b.stories) > 1:
 		pass  # too small for stairs: laid out on one floor (reported in dropped/problems if rooms were lost)
+
+
+## Every type in settlements.json's min_footprint, at its smallest lot and one or two cells bigger
+## each way, with the street door on either side (the long or the short wall), at the type's fewest
+## and most stories. `full`: `seeds` seeds for every size and door side (tests/test_interiors.gd
+## --sweep, ~20 s); otherwise `seeds` per type, cycling through the sizes and door sides (run_tests,
+## ~2 s). Adds a failure for every soft problem (a missing bed, a floor that could not be laid out)
+## and every check above; required rooms left out go to `dropped`. Returns the number of buildings.
+func sweep_min_footprints(seeds: int = 20, full: bool = false) -> int:
+	Interior.rules()
+	var mins: Dictionary = GameData.load_json("res://data/settlements.json").get("min_footprint", {})
+	var n := 0
+	for type: String in mins:
+		var tdef := Interior.type_def(type)
+		if tdef.is_empty():
+			_fail({"type": type, "id": -1, "rect": Rect2i()}, "no interior rules for a min_footprint type")
+			continue
+		var hint: Array = tdef.get("stories_hint", [1, 1])
+		var fp: Array = mins[type]
+		var combos: Array = []  # [size, side]
+		for k in 3:
+			for sz: Vector2i in [Vector2i(int(fp[0]) + k, int(fp[1])), Vector2i(int(fp[0]), int(fp[1]) + k)]:
+				for side in 2:  # door on the x-long wall (S) or the y-long wall (E)
+					if not combos.has([sz, side]):
+						combos.append([sz, side])
+		var runs: Array = []  # [combo, seed]
+		if full:
+			for cb: Array in combos:
+				for s in seeds:
+					runs.append([cb, s])
+		else:
+			for s in seeds:
+				runs.append([combos[s % combos.size()], s])
+		for run: Array in runs:
+			var sz: Vector2i = run[0][0]
+			var side: int = run[0][1]
+			var s: int = run[1]
+			var rect := Rect2i(Vector2i(20, 30), sz)
+			var along := (sz.x if side == 0 else sz.y) - 2
+			var t := 1 + (s * 7 + 3) % maxi(1, along)
+			var door := Vector2i(rect.position.x + t, rect.end.y - 1) if side == 0 else Vector2i(rect.end.x - 1, rect.position.y + t)
+			var b := {"id": 1000 + s, "type": type, "rect": rect, "door": door, "facing": "S" if side == 0 else "E",
+				"stories": int(hint[(s / combos.size()) % hint.size()] if not full else hint[s % hint.size()])}
+			var res := Interior.generate(b, s)
+			n += 1
+			if res.empty:
+				_fail(b, "empty interior: %s" % [res.problems])
+				continue
+			for p: String in res.problems:
+				_fail(b, "door %s, %d stories, seed %d: %s" % [b.facing, b.stories, s, p])
+			for d: String in res.dropped_rooms:
+				if not _optional_room(tdef, d):
+					dropped.append("%s %s door %s, %d stories, seed %d: %s" % [type, sz, b.facing, b.stories, s, d])
+			_check(b, res)
+	return n
+
+
+static func _optional_room(tdef: Dictionary, room_type: String) -> bool:
+	for spec: Dictionary in tdef.get("rooms", []):
+		if String(spec.type) == room_type:
+			return bool(spec.get("optional", false)) or String(spec.get("floor", "")) == "cellar"
+	return true  # a filler room

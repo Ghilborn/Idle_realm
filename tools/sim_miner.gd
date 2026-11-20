@@ -37,6 +37,7 @@ func _init() -> void:
 	var dt := 0.5
 	var next_report := 600.0
 	while hero.clock < hours * 3600.0:
+		hero.world().generator.interiors.follow(hero.world().generator, hero.cell, String(hero.life.phase()["name"]) == "Night", 24)  # (interiors as streamed in the game, 14.4)
 		hero.step(dt)
 		spawner._process(dt)
 		for n in world.get_children():

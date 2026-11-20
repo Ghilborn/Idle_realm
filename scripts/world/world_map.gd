@@ -668,6 +668,24 @@ func _clear_raised(cell: Vector2i) -> void:
 		_height_art.erase(cell)
 
 
+## Re-reads the generator's tiles for `rect` into the loaded-chunk cache and redraws the cells that
+## changed (an interior laid out after its chunk loaded: roadmap 14.4).
+func refresh_cells(rect: Rect2i) -> void:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var c := Vector2i(x, y)
+			var ch := cell_to_chunk(c)
+			var tiles: PackedByteArray = _loaded.get(ch, PackedByteArray())
+			if tiles.is_empty():
+				continue
+			var i := posmod(c.y, chunk_size) * chunk_size + posmod(c.x, chunk_size)
+			var t := generator.tile_at(c)
+			if tiles[i] != t:
+				tiles[i] = t
+				_loaded[ch] = tiles  # (a packed array is a value: store it back)
+				_draw_cell(c)
+
+
 ## Redraws every loaded cell (after the height provider changes).
 func redraw_loaded() -> void:
 	for chunk: Vector2i in _loaded.keys():

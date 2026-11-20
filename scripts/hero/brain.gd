@@ -712,6 +712,12 @@ func candidates() -> Array[Dictionary]:
 	return out
 
 
+## True when a town building's door is locked for the night (roadmap 14.4): the hero doesn't
+## plan to go in.
+func _locked(b: Dictionary) -> bool:
+	return not b.is_empty() and hero.world().generator.interiors.is_locked(b)
+
+
 func _bank_spot() -> Vector2i:
 	var town := hero.world().generator.town
 	var bank := town.building_named("bank")
@@ -728,6 +734,8 @@ func _bank_plan(reasons: Array) -> Dictionary:
 	if not run.is_empty():
 		run["score"] = 1.0
 		return run
+	if _locked(hero.world().generator.town.building_named("bank")):
+		return {}  # the bank is locked for the night
 	var why: Array[String] = []
 	why.assign(reasons)
 	var spot := _bank_spot()
@@ -739,7 +747,7 @@ func town_run_plan(reasons: Array) -> Dictionary:
 	var town := hero.world().generator.town
 	var stops: Array[String] = []
 	for b in Economy.plan_stops(hero):
-		if not town.building_named(b).is_empty():
+		if not town.building_named(b).is_empty() and not _locked(town.building_named(b)):
 			stops.append(b)
 	if stops.is_empty():
 		return {}
@@ -1116,7 +1124,7 @@ func _add_crafting(out: Array[Dictionary]) -> void:
 		return
 	var town := hero.world().generator.town
 	var b := town.building_named(station)
-	if b.is_empty():
+	if b.is_empty() or _locked(b):
 		return
 	var spot: Vector2i = b.get("inside", b.get("door_front", town.spawn_cell))
 	var bname := String(b.get("name", station))
@@ -1256,7 +1264,7 @@ func _add_training(out: Array[Dictionary]) -> void:
 		return
 	var guild := String(t["guild"][skill_id])
 	var b := hero.world().generator.town.building_named(guild)
-	if b.is_empty():
+	if b.is_empty() or _locked(b):
 		return
 	var spot: Vector2i = b.get("inside", b.get("door_front", hero.cell))
 	if Upstairs.floors(b) >= 2 and String(b.get("id", "")) == "mages_guild":

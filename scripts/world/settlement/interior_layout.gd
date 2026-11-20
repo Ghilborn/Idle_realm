@@ -108,7 +108,50 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 		2: dc = Vector2i(clampi(dc.x, 1, W - 2), H - 1)
 		3: dc = Vector2i(0, clampi(dc.y, 1, H - 2))
 	var entry := dc - DIRS[facing]
-	# Rooms per floor.
+	# Rooms and furniture. A tight lot can leave a room too small or too cramped (a corridor round
+	# the stairs) for a piece it must have, such as a bedroom's bed: then the floors are laid out
+	# again with other dice and the best try is kept (one with nothing missing, else the fewest
+	# missing pieces, then the fewest rooms dropped). The first try uses the building's own seed,
+	# so buildings that fit at once are unchanged.
+	var best := {}
+	for attempt in maxi(1, int(cfg.get("layout_tries", 8))):
+		var bid := int(building.get("id", 0))
+		rng.seed = hash([seed_value, bid]) if attempt == 0 else hash([seed_value, bid, "retry", attempt])
+		var a := _attempt(tdef, cfg, rng, W, H, inner, entry, stories)
+		if best.is_empty() or a.score < best.score:
+			best = a
+		if a.missing == 0 and not a.failed:
+			break
+	out.dropped_rooms = best.dropped_rooms
+	out.problems = best.problems
+	if best.floors.is_empty():
+		out.empty = true
+		out.ms = (Time.get_ticks_usec() - t0) / 1000.0
+		return out
+	var floors: Array = best.floors
+	var stair: Dictionary = best.stair
+	rng.state = best.rng_state
+	# Output.
+	var off := rect.position
+	var stair_out := {}
+	if floors.size() > 1:
+		stair_out = {"id": 0, "cells": _world(stair.cells, off), "from_level": 0, "to_level": 1, "dir": DIR_NAMES[stair.dir],
+			"foot": stair.foot + off, "landing": stair.landing + off}
+	for fl: Floor in floors:
+		out.floors.append(_floor_out(fl, off, stair_out, dc, facing))
+	_collect_roles(floors, out, off)
+	_npc_anchors(floors, tdef, out, off, rng)
+	out.ms = (Time.get_ticks_usec() - t0) / 1000.0
+	return out
+
+
+## One try at the rooms and furniture of every floor, with `rng` as it stands. Returns {floors
+## (empty: the ground floor did not fit), stair, missing (required pieces that found no place),
+## failed (a floor could not be laid out), score (lower is better), dropped_rooms, problems,
+## rng_state}.
+static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerator, W: int, H: int,
+		inner: Rect2i, entry: Vector2i, stories: int) -> Dictionary:
+	var out := {"dropped_rooms": [], "problems": []}
 	var ground: Array = []
 	var upper: Array = []
 	var upper_default: Array = cfg.get("upper_by_default", [])
@@ -131,7 +174,8 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	if stair.is_empty():
 		ground.append_array(upper)
 		upper = []
-	var ctx := {"next_room": 0, "next_door": 1, "next_piece": 0, "budget": 0, "split_failed": false}
+	var ctx := {"next_room": 0, "next_door": 1, "next_piece": 0, "budget": 0, "split_failed": false, "missing": 0}
+	var failed := false
 	var floors: Array = []
 	var f0 := Floor.new(0, W, H)
 	var keep0: Array = []
@@ -143,8 +187,8 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 		keep0 = [_bbox(stair.cells + [stair.foot])]
 	if not _layout_floor(f0, inner, ground, entry, keep0, rng, cfg, out, ctx):
 		out.problems.append("ground floor could not be laid out")
-		out.empty = true
-		return out
+		return {"floors": [], "stair": stair, "missing": 0, "failed": true, "score": 1 << 30,
+			"dropped_rooms": out.dropped_rooms, "problems": out.problems, "rng_state": rng.state}
 	floors.append(f0)
 	if not stair.is_empty():
 		var f1 := Floor.new(1, W, H)
@@ -157,6 +201,7 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 			floors.append(f1)
 		else:
 			out.problems.append("upper floor could not be laid out")
+			failed = true
 	# Furniture.
 	var furn: Dictionary = tdef.get("furniture", {})
 	var extra: Dictionary = cfg.get("extra_room_furniture", {})
@@ -171,18 +216,9 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 			var rt := String(fl.rooms[ri].type)
 			var tags: Array = furn.get(rt, extra.get(rt, []))
 			_furnish_room(fl, ri, tags, pieces_cfg, cfg, rng, ctx, craft_service, out)
-	# Output.
-	var off := rect.position
-	var stair_out := {}
-	if floors.size() > 1:
-		stair_out = {"id": 0, "cells": _world(stair.cells, off), "from_level": 0, "to_level": 1, "dir": DIR_NAMES[stair.dir],
-			"foot": stair.foot + off, "landing": stair.landing + off}
-	for fl: Floor in floors:
-		out.floors.append(_floor_out(fl, off, stair_out, dc, facing))
-	_collect_roles(floors, out, off)
-	_npc_anchors(floors, tdef, out, off, rng)
-	out.ms = (Time.get_ticks_usec() - t0) / 1000.0
-	return out
+	var score: int = (1000 if failed else 0) + int(ctx.missing) * 100 + out.dropped_rooms.size()
+	return {"floors": floors, "stair": stair, "missing": ctx.missing, "failed": failed, "score": score,
+		"dropped_rooms": out.dropped_rooms, "problems": out.problems, "rng_state": rng.state}
 
 
 # --- Stairs ---------------------------------------------------------------------------------------
@@ -296,7 +332,7 @@ static func _try_partition(fl: Floor, inner: Rect2i, items: Array, keep: Array, 
 	var leaves: Array = []
 	ctx.budget = 60
 	ctx.split_failed = false
-	if not _split(inner, items, fl.entry, keep, rng, cfg, leaves, ctx):
+	if not _split(fl, inner, items, fl.entry, keep, rng, cfg, leaves, ctx):
 		ctx.split_failed = true
 		return false
 	for li in leaves.size():
@@ -340,7 +376,7 @@ static func _try_partition(fl: Floor, inner: Rect2i, items: Array, keep: Array, 
 	return true  # each room is connected and the doors form a spanning tree, so the floor is too
 
 
-static func _split(r: Rect2i, items: Array, entry: Vector2i, keep: Array, rng: RandomNumberGenerator,
+static func _split(fl: Floor, r: Rect2i, items: Array, entry: Vector2i, keep: Array, rng: RandomNumberGenerator,
 		cfg: Dictionary, out: Array, ctx: Dictionary) -> bool:
 	if items.size() == 1:
 		out.append([r, items[0]])
@@ -368,18 +404,25 @@ static func _split(r: Rect2i, items: Array, entry: Vector2i, keep: Array, rng: R
 			var other := r.size.y if ax == 0 else r.size.x
 			if length < 2 * min_side:
 				continue
+			# Floor cells (not stair holes) before each cut position along this axis.
+			var cum := _usable_prefix(fl, r, ax)
+			var usable: int = cum[length]
+			var has_holes := usable < length * other
 			# The first group (holding the public room) goes to the side with the entry.
 			var frac := float(kk[2])
 			var epos := (e.x - r.position.x) if ax == 0 else (e.y - r.position.y)
 			var first_low := epos + 0.5 <= length * frac or epos + 0.5 <= length * 0.5
 			var low_frac := frac if first_low else 1.0 - frac
 			var low_n := k if first_low else items.size() - k
-			var cut := roundi(length * clampf(low_frac + rng.randf_range(-0.07, 0.07), 0.0, 1.0))
+			var want := clampf(low_frac + rng.randf_range(-0.07, 0.07), 0.0, 1.0)
+			var cut := roundi(length * want)
+			if has_holes:
+				cut = _cut_for_share(cum, want * usable)  # share out floor cells, not rect area
 			cut = maxi(cut, epos + 1) if first_low else mini(cut, epos)  # keep the entry on the first group's side
 			cut = _fix_cut(cut, r, ax, keep, min_side, length)
 			if cut < 0:
 				continue
-			if cut * other < min_cells * low_n or (length - cut) * other < min_cells * (items.size() - low_n):
+			if cum[cut] < min_cells * low_n or usable - cum[cut] < min_cells * (items.size() - low_n):
 				continue
 			var a := Rect2i(r.position, Vector2i(cut, other)) if ax == 0 else Rect2i(r.position, Vector2i(other, cut))
 			var b := Rect2i(r.position + Vector2i(cut, 0), Vector2i(length - cut, other)) if ax == 0 \
@@ -389,11 +432,41 @@ static func _split(r: Rect2i, items: Array, entry: Vector2i, keep: Array, rng: R
 			if not near.has_point(e):
 				continue
 			var mark := out.size()
-			if _split(near, items.slice(0, k), e, keep, rng, cfg, out, ctx) \
-					and _split(far, items.slice(k), _clamp_to(far, e), keep, rng, cfg, out, ctx):
+			if _split(fl, near, items.slice(0, k), e, keep, rng, cfg, out, ctx) \
+					and _split(fl, far, items.slice(k), _clamp_to(far, e), keep, rng, cfg, out, ctx):
 				return true
 			out.resize(mark)
 	return false
+
+
+## cum[c] = floor cells (not HOLE) of r in the first c columns (ax 0) or rows (ax 1); cum[length] is all.
+static func _usable_prefix(fl: Floor, r: Rect2i, ax: int) -> PackedInt32Array:
+	var length := r.size.x if ax == 0 else r.size.y
+	var other := r.size.y if ax == 0 else r.size.x
+	var cum := PackedInt32Array()
+	cum.resize(length + 1)
+	cum[0] = 0
+	for c in length:
+		var n := 0
+		for o in other:
+			var x := r.position.x + (c if ax == 0 else o)
+			var y := r.position.y + (o if ax == 0 else c)
+			if fl.state[y * fl.w + x] != HOLE:
+				n += 1
+		cum[c + 1] = cum[c] + n
+	return cum
+
+
+## The cut whose floor-cell count on the low side is closest to `share` (ties: the higher cut, as roundi).
+static func _cut_for_share(cum: PackedInt32Array, share: float) -> int:
+	var best := 0
+	var best_d := INF
+	for c in cum.size():
+		var d := absf(cum[c] - share)
+		if d <= best_d + 0.0001:
+			best_d = minf(d, best_d)
+			best = c
+	return best
 
 
 ## Moves a cut so it never runs through a keep box (the stair run with its foot or landing).
@@ -742,6 +815,7 @@ static func _furnish_room(fl: Floor, ri: int, tags: Array, pieces_cfg: Dictionar
 				break
 			placed += 1
 		if req and placed == 0:
+			ctx.missing += 1
 			out.problems.append("no %s in %s (floor %d, %d cells)" % [tag, room.type, fl.level, ncells])
 
 

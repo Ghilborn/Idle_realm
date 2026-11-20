@@ -182,9 +182,11 @@ Design: §6.1a. Each step passes `tools/check.ps1` and is committed on its own.
   - Porches (walkable `porch` cells) fill stepped wedges in front of doors.
   - 45° buildings were tried and dropped: fronts on screen-vertical diagonals are edge-on (see docs/plans/settlement_8dir.md, docs/mockups/art/kit_diagonal.png).
   - Known gaps:
-    - InteriorLayout fails about 5% of 8×7 and about 2.5% of 9×7 buildings ("bedroom without bed"); manors were raised to 8×8 to work around it.
-    - SettlementTown's corner-door shuffle can pick an enclosed pocket.
-- [ ] 14.4 Interiors: lazy multi-room interior generator, furniture rules, stateful doors (night locks), per-room cut-away, physical stairs to upper floors.
+    - Fixed: InteriorLayout's "bedroom without bed" on small footprints (stair holes counted as floor; layouts now retry with derived seeds, manors back to 8×7) and corner doors into enclosed pockets (doors only on reachable fronts).
+    - Mountain cities: some side-street doors at height 2 can't be reached (relief / `_connect_terraces` gap; excluded from the tests).
+    - Optional rooms are dropped on tight lots; sign boards and shaded roof faces may read too dark (judge in game).
+- [x] 14.4 Interiors: lazy multi-room interior generator, furniture rules, stateful doors (night locks), per-room cut-away, physical stairs to upper floors.
+  - In game (docs/plans/14_4_ingame.md): `Interiors` turns a streamed building's layout into walk data (furniture, room walls, stair flight, night locks); `DoorNode`s open for walkers and lock shops and homes at night; `InteriorView` draws furniture, room walls and stairs with a per-room cut-away; the flight's top step leads to the upper floor. Left: SettlementTown to furnish from the layout (seats, NPC spots) instead of its old lists; the upper floor is still the old plain room; residents coming home after nightfall find their doors locked; village townsfolk spots aren't protected from furniture.
 - [ ] 14.5 Pathfinding at scale: cached per-chunk nav grids, budgeted path queue, off-screen NPCs on schedules.
 - [ ] 14.6 Move building-id consumers (economy, brain, crafting, housing, quests, offline progress, HUD, `--start`) to `service_nearest`; flip-flop and sim checks.
 - [ ] 14.7 Save migration (VERSION 2, keep progress, city spawn, fresh plot offer); city house plots for sale.

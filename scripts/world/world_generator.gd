@@ -53,6 +53,8 @@ var pois: Pois  # cemeteries, forts, camps, huts, shrines, villages
 var roads: Roads  # roads and paths between settlements, dungeons and other places
 var dungeons: Dungeons  # instanced dungeon levels (their own part of the grid)
 var upstairs: Upstairs  # upper floors of tall buildings (their own part of the grid too)
+## Settlement interiors in play (roadmap 14.4): furniture, room walls, stairs, night locks.
+var interiors := Interiors.new()
 var waystones: Waystones  # portal circles for travelling between known ones
 var town_grassland_radius: int
 ## Things built into the world after generation (the hero's house): cell -> Tile.
@@ -241,6 +243,9 @@ func tile_at(cell: Vector2i) -> int:
 		return upstairs.tile_at(cell)
 	if not structures.is_empty() and structures.has(cell):
 		return int(structures[cell])
+	var inside := interiors.tile_override(cell)
+	if inside >= 0:
+		return inside
 	var cached: Variant = _base_cache.get(cell)
 	if cached != null:
 		return int(cached)
@@ -359,7 +364,7 @@ func set_height_provider(p: HeightProvider) -> void:
 
 ## True if some cell of `rect` may have a height or connector (false everywhere without a provider).
 func has_relief_in(rect: Rect2i) -> bool:
-	return height_provider != null and height_provider.has_relief_in(rect.grow(1))
+	return (height_provider != null and height_provider.has_relief_in(rect.grow(1))) or interiors.has_edges_in(rect)
 
 
 ## The relief byte of a cell (see Heights): level in bits 0-1, connector kind and direction above.
@@ -402,7 +407,7 @@ func connector_at(cell: Vector2i) -> int:
 func surface_level(cell: Vector2i) -> float:
 	var r := relief_at(cell)
 	if r < 4:
-		return float(r & 3)
+		return float(r & 3) + interiors.lift_at(cell)  # (a stair step indoors is raised too)
 	return (float(r & 3) + float(relief_at(cell + Heights.dir_of(r)) & 3)) * 0.5
 
 
@@ -416,6 +421,8 @@ func corner_levels(cell: Vector2i) -> PackedFloat32Array:
 ## as far as levels go (cliffs, ramps, stairs)? Walkability is not checked. Always true
 ## without heights; also used for "next to each other" (melee reach, work spots).
 func relief_allows(a: Vector2i, b: Vector2i) -> bool:
+	if not interiors.edge_open(a, b):
+		return false  # a room wall, the side of a stair flight, a door locked for the night
 	if height_provider == null:
 		return true
 	var d := b - a

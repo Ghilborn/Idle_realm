@@ -136,11 +136,17 @@ func _initialize() -> void:
 	_run("settlement layout: required trades, landmarks, for-sale plots, villages", _test_settlement_contents)
 	_run("settlement: 300-450 city buildings, catalogue, old ids, services, cell info", _test_settlement_service)
 	_run("settlement interiors: rooms reachable, stairs, no overlaps, required furniture, fast", _test_settlement_interiors)
+	_run("settlement interiors: every type fits its min footprint (+1/+2, both door sides)", _test_settlement_interior_sweep)
+	_run("settlement town: every door front reachable from the spawn (corner doors never open into a pocket)", _test_settlement_town_door_fronts)
 	_run("settlement main streets: long axis segments, diagonals only as fallback, connected", _test_settlement_street_segments)
 	_run("settlement density: main frontage built, mud rises with distance, porches, land value", _test_settlement_density)
 	_run("height levels: can_step on flat ground, cliffs, ramps and stairs both ways, no diagonals across a level", _test_height_rules)
 	_run("height levels: paths go round cliffs and up ramps and stairs; flat paths unchanged", _test_height_paths)
 	_run("height levels: raised drawing, cliff faces, walkers lifted and kept off cliffs", _test_height_walk_and_draw)
+	_run("interiors in game: doors open, close and lock at night (taverns stay open)", _test_interior_doors)
+	_run("interiors in game: no path in through a locked door, out is fine", _test_interior_locked_paths)
+	_run("interiors in game: room walls, furniture, stairs walked up to the upper floor", _test_interior_walls_stairs)
+	_run("interiors in game: per-room cut-away, interior view, door nodes", _test_interior_cutaway)
 
 	print("")
 	if _failures == 0:
@@ -2616,7 +2622,9 @@ func _test_town_life() -> void:
 			_check(inside.has("forge") and inside.has("anvil"), "the smithy lacks a forge or anvil: %s" % [inside])
 		_check(g.is_walkable(b["inside"]), "%s: the spot inside the door is blocked" % b["name"])
 	_check(not (town.building_named("tavern").get("seats", []) as Array).is_empty(), "the tavern has seats")
-	_check(Upstairs.floors(town.building_named("mages_guild")) == 2 and Upstairs.floors(town.building_named("bank")) == 1, "only the Mages' Guild keeps an upper floor")
+	var bank := town.building_named("bank")
+	_check(Upstairs.floors(town.building_named("mages_guild")) == 2 and Upstairs.floors(bank) == (2 if not Interiors.flight_of(bank).is_empty() else 1),
+		"the Mages' Guild keeps an upper floor; others only where their layout has stairs (14.4)")
 	# A wall all the way round, with gates where the main streets go out.
 	var walls := 0
 	for w: Dictionary in town.wall_pieces:
@@ -5362,6 +5370,59 @@ func _test_settlement_interiors() -> void:
 	_check(st.avg_ms < 2.5, "interiors take %.2f ms per building on average (under 2.5)" % st.avg_ms)
 
 
+## Every type at its smallest lot and a little bigger, both door sides, 20 seeds: no missing beds,
+## floors laid out, all interior checks pass (roadmap 14.3b known gap: "bedroom without bed").
+func _test_settlement_interior_sweep() -> void:
+	var checks: RefCounted = load("res://tests/interior_checks.gd").new()
+	var n: int = checks.call("sweep_min_footprints", 20)
+	_check(n >= 800, "swept %d buildings" % n)
+	var fails: Array = checks.get("failures")
+	_check(fails.is_empty(), "%d interior problems at min footprints" % fails.size())
+	for f in fails.slice(0, 20):
+		_check(false, "interior sweep: %s" % f)
+
+
+## Corner doors moved to another wall must open onto ground joined to the streets, never a pocket
+## closed in by other buildings (roadmap 14.3b known gap). Synthetic city sites walked on the town's
+## own kinds and relief (seeds where the old shuffle picked a pocket or a ledge). The real home city
+## (world seeds 3 and 1234) is covered by _test_town.
+func _test_settlement_town_door_fronts() -> void:
+	for args: Array in [[6, "coast"], [10, "river"], [2, "hill"]]:
+		var lay := _settlement(args[0], "city", args[1])
+		var town := SettlementTown.new(Settlement.new(lay, -lay.size / 2), "Test", false, 1)
+		var reach := _town_reach(town)
+		_check(reach.has(town.spawn_cell), "city %s: the spawn %s is walkable" % [args, town.spawn_cell])
+		var n := 0
+		for b: Dictionary in town.buildings:
+			if bool(b.get("plot", false)) or not b.has("interior"):
+				continue
+			n += 1
+			_check(reach.has(b["door_front"]), "city %s: %s #%d door front %s (door %s) not reachable from the spawn" % [args, b["type"], b["sid"], b["door_front"], b["door"]])
+		_check(n >= 200, "city %s: %d enterable buildings" % [args, n])
+
+
+## Cells reachable on foot from a town's spawn, by its own cell kinds (props, buildings, walls,
+## water and rock block; open ground and floors don't) and relief, four ways.
+func _town_reach(town: SettlementTown) -> Dictionary:
+	var blocked := [SettlementTown.Kind.NONE, SettlementTown.Kind.BUILDING, SettlementTown.Kind.PROP, SettlementTown.Kind.WATER,
+		SettlementTown.Kind.ROCK, SettlementTown.Kind.WALL]
+	var seen := {town.spawn_cell: true}
+	var queue: Array[Vector2i] = [town.spawn_cell]
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q := c + d
+			if seen.has(q) or not town.bounds.has_point(q) or blocked.has(town.kind_at(q)):
+				continue
+			if not Heights.edge_open(town.relief_at(c), town.relief_at(q), d, 0, 0):
+				continue
+			seen[q] = true
+			queue.append(q)
+	return seen
+
+
 ## The old town building ids the game looks up (economy, crafting, brain, --start).
 const OLD_TOWN_IDS: Array[String] = ["tavern", "bank", "general_store", "provisioner", "blacksmith", "carpenter", "bowyer",
 	"tailor", "healer", "warriors_guild", "mages_guild", "rangers_guild", "stables"]
@@ -5681,3 +5742,238 @@ func _test_height_walk_and_draw() -> void:
 	_check(flat_world._height_art.is_empty() and flat_world.raised_objects[1].get_used_cells().is_empty(), "a flat world has no raised ground or faces")
 	world.free()
 	flat_world.free()
+
+
+# --- interiors in game (roadmap 14.4) -------------------------------------------------------------
+
+## A home-city building of the world `g` with a usable interior layout: `need_flight` asks for a stair
+## flight, `min_rooms` for that many ground-floor rooms, `lock` for a door that locks (1), stays open
+## (0) or either (-1).
+func _interior_building(g: WorldGenerator, need_flight: bool, min_rooms: int, lock: int = -1) -> Dictionary:
+	var best := {}
+	for b in g.town.buildings:
+		if not Interiors.handles(b):
+			continue
+		if lock >= 0 and bool(b.get("open_at_night", false)) == (lock == 1):
+			continue
+		var lay := Interiors.layout_of(b)
+		if lay.is_empty() or (lay["floors"][0]["rooms"] as Array).size() < min_rooms:
+			continue
+		if need_flight and Interiors.flight_of(b).is_empty():
+			continue
+		if best.is_empty() or _d2_spawn(g, b) < _d2_spawn(g, best):
+			best = b
+	return best
+
+
+func _d2_spawn(g: WorldGenerator, b: Dictionary) -> int:
+	var d: Vector2i = (b["door_front"] as Vector2i) - g.town.spawn_cell
+	return d.x * d.x + d.y * d.y
+
+
+func _test_interior_doors() -> void:
+	var d := DoorState.new()
+	_check(d.is_shut(), "a door starts shut")
+	for i in 5:
+		d.update(0.1, true, false, false)
+	_check(d.open >= 0.99, "it swings open while someone passes (%.2f)" % d.open)
+	d.update(0.1, false, false, false)
+	_check(d.open >= 0.99, "and stays open a moment after they have gone")
+	for i in 20:
+		d.update(0.1, false, false, false)
+	_check(d.is_shut(), "then shuts (%.2f)" % d.open)
+	for i in 10:
+		d.update(0.1, true, false, true)
+	_check(d.is_shut() and d.locked, "locked: it stays shut for someone outside")
+	for i in 5:
+		d.update(0.1, true, true, true)
+	_check(d.open > 0.9, "but opens for someone leaving from inside")
+	# The schedule: shops and homes lock at night; taverns, brothels, pits and the castle stay open.
+	var ins := Interiors.new()
+	var shop := {"interior": Rect2i(0, 0, 3, 3), "open_at_night": false}
+	var tavern := {"interior": Rect2i(0, 0, 3, 3), "open_at_night": true}
+	_check(not ins.is_locked(shop) and not ins.is_locked(tavern), "nothing is locked by day")
+	_check(ins.set_night(true) and not ins.set_night(true), "night falls once")
+	_check(ins.is_locked(shop) and not ins.is_locked(tavern), "at night the shop is locked, the tavern open")
+	var data := GameData.load_json("res://data/settlements.json")
+	var types: Dictionary = data.get("building_types", {})
+	for t in ["tavern", "brothel", "fighting_pit", "castle"]:
+		_check(bool((types.get(t, {}) as Dictionary).get("open_at_night", false)), "%s stays open at night" % t)
+	for t in ["blacksmith", "bank", "house", "shop"]:
+		_check(not bool((types.get(t, {}) as Dictionary).get("open_at_night", true)), "%s locks at night" % t)
+	ins.set_night(false)
+	_check(not ins.is_locked(shop), "and opens again in the morning")
+
+
+func _test_interior_locked_paths() -> void:
+	var g := _gen(7)
+	g.interiors.register_town(g.town)
+	var shop := _interior_building(g, false, 1, 1)
+	var tavern := _interior_building(g, false, 1, 0)
+	_check(not shop.is_empty() and not tavern.is_empty(), "a shop and a tavern to try")
+	if shop.is_empty() or tavern.is_empty():
+		return
+	g.interiors.activate(shop)
+	g.interiors.activate(tavern)
+	var front: Vector2i = shop["door_front"]
+	var inside: Vector2i = shop["inside"]
+	_check(not GridPathfinder.find_path(g, front, inside, 12).is_empty(), "by day the way in is open")
+	g.interiors.set_night(true)
+	_check(GridPathfinder.find_path(g, front, inside, 12).is_empty(), "at night no path leads in through the locked door")
+	_check(not g.relief_allows(front, shop["door"]), "and no step through it either")
+	var out := GridPathfinder.find_path(g, inside, front, 12)
+	_check(not out.is_empty() and out.back() == front, "whoever is inside can still leave")
+	var tf: Vector2i = tavern["door_front"]
+	_check(not GridPathfinder.find_path(g, tf, tavern["inside"], 12).is_empty(), "the tavern stays open at night")
+	_check(g.interiors.is_locked(shop) and not g.interiors.is_locked(tavern), "is_locked agrees")
+	g.interiors.set_night(false)
+	_check(not GridPathfinder.find_path(g, front, inside, 12).is_empty(), "open again in the morning")
+
+
+func _test_interior_walls_stairs() -> void:
+	var g := _gen(7)
+	var b := _interior_building(g, true, 2)
+	_check(not b.is_empty(), "a building with stairs and two rooms")
+	if b.is_empty():
+		return
+	var e := g.interiors.activate(b)
+	_check(not e.is_empty(), "its interior is laid out")
+	var f0: Dictionary = e["layout"]["floors"][0]
+	var inside: Vector2i = b["inside"]
+	# Blocking furniture blocks; every room is still reachable from the door.
+	var blocked := 0
+	for p: Dictionary in f0["furniture"]:
+		if bool(p.get("blocks", true)) and not (e["soft"] as Dictionary).has(int(p["id"])):
+			blocked += 1
+			_check(not g.is_walkable(p["cell"]), "%s at %s blocks" % [p["tag"], p["cell"]])
+	_check(blocked > 0, "some furniture stands in the way")
+	for rm: Dictionary in f0["rooms"]:
+		var reach := false
+		for c: Vector2i in rm["cells"]:
+			if g.is_walkable(c) and (c == inside or not GridPathfinder.find_path(g, inside, c, 4).is_empty()):
+				reach = true
+				break
+		_check(reach, "room %s (%s) can be reached from the door" % [rm["id"], rm["type"]])
+	# Room walls: no step across one, except through a door.
+	var room := {}
+	for rm: Dictionary in f0["rooms"]:
+		for c: Vector2i in rm["cells"]:
+			room[c] = int(rm["id"])
+	var doors := {}
+	for d: Dictionary in f0["doors"]:
+		doors[[d["cell"], d["to"]]] = true
+		doors[[d["to"], d["cell"]]] = true
+	var walls := 0
+	var through := 0
+	for c: Vector2i in room:
+		for dv: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+			var n: Vector2i = c + dv
+			if room.has(n) and int(room[n]) != int(room[c]):
+				if doors.has([c, n]):
+					through += 1
+					_check(g.relief_allows(c, n), "a doorway at %s-%s is open" % [c, n])
+				else:
+					walls += 1
+					_check(not g.relief_allows(c, n) and not g.relief_allows(n, c), "a room wall at %s-%s blocks" % [c, n])
+	_check(walls > 0 and through > 0, "walls (%d) and doorways (%d) between rooms" % [walls, through])
+	# The stair flight: from the foot only, lifted step by step, its top the way up.
+	var fl: Dictionary = e["flight"]
+	var cells: Array = fl["cells"]
+	var top: Vector2i = cells.back()
+	var path := GridPathfinder.find_path(g, inside, top, 6)
+	_check(not path.is_empty(), "the top of the stairs can be reached from the door")
+	if not path.is_empty():
+		var at := path.find(cells[0])
+		_check(at > 0 and path[at - 1] == fl["foot"], "the way up starts at the foot of the flight")
+	var dv: Vector2i = Interiors.DIR_VEC[String(fl["dir"])]
+	var side := Vector2i(absi(dv.y), absi(dv.x))
+	for c: Vector2i in cells:
+		for s: Vector2i in [side, -side]:
+			_check(not g.relief_allows(c + s, c) and not g.relief_allows(c, c + s), "no stepping onto the stairs from the side at %s" % c)
+	var px := g.surface_level(top) * Heights.level_px()
+	_check(absf(px - Building.STORY_HEIGHT) < 0.5, "the top step is a storey up (%.0f px)" % px)
+	_check(g.surface_level(cells[0]) > 0.0 and g.surface_level(cells[0]) < g.surface_level(top), "the steps rise")
+	_check(Upstairs.floors(b) >= 2, "the building has an upper floor")
+	var up := g.upstairs.next_portal(inside, Upstairs.room_spot(b, 1))
+	_check(not up.is_empty() and up["portal"] == top and up["arrive"] == Upstairs.on_floor(fl["landing"], 1), "the way up is the top step, arriving at the landing: %s" % [up])
+	var down := g.upstairs.next_portal(Upstairs.room_spot(b, 1), inside)
+	_check(not down.is_empty() and down["arrive"] == top, "coming down arrives on the top step: %s" % [down])
+	# A walker on the flight is lifted.
+	var world := _make_world(g)
+	var npc := Npc.new()
+	world.add_child(npc)
+	npc.setup(world, {"role": "resident", "name": "Test", "home": inside, "inside": inside, "wander": 0}, 3)
+	npc.cell = top
+	npc.state = Walker.State.RESTING
+	npc._update_lift()
+	_check(absf(npc.lift() - Building.STORY_HEIGHT) < 0.5, "someone on the top step is drawn a storey up (%.0f)" % npc.lift())
+	world.free()
+
+
+func _test_interior_cutaway() -> void:
+	var g := _gen(7)
+	var b := _interior_building(g, false, 3)
+	_check(not b.is_empty(), "a building with three rooms")
+	if b.is_empty():
+		return
+	var world := _make_world(g)
+	var node := Building.new()
+	node.setup(world, b)
+	world.add_child(node)
+	var e := g.interiors.entry_for(b["rect"])
+	var f0: Dictionary = e["layout"]["floors"][0]
+	_check(node.doors.size() == (f0["doors"] as Array).size(), "a door node per door (%d of %d)" % [node.doors.size(), (f0["doors"] as Array).size()])
+	Building.note_hero_cell(self, b["door_front"])
+	node._hero_moved()  # (the group call; the test tree is not running)
+	_check(node._view == null, "outside: no interior view")
+	var street: DoorNode = node.doors[0]
+	_check(street.is_street() and node.door_leaf_height(street) > 0.0, "the street door is drawn from outside")
+	var inner: Array = node.doors.filter(func(dn: DoorNode) -> bool: return not dn.is_street())
+	_check(not inner.is_empty() and node.door_leaf_height(inner[0]) == 0.0, "inner doors are not drawn from outside")
+	# In: the hero's room shows, the walls in front of it are cut, the ones behind stand.
+	var inside: Vector2i = b["inside"]
+	Building.note_hero_cell(self, inside)
+	node._hero_moved()  # (the group call; the test tree is not running)
+	_check(node._view != null and node._view.get_child_count() > 0, "inside: the furniture, walls and stairs are drawn")
+	var room := g.interiors.room_at(inside)
+	_check(room >= 0 and Building._hero_room == room, "the hero's room is known")
+	var rect: Rect2i = b["rect"]
+	var front_cut := 0
+	var back_cut := 0
+	for x in range(rect.position.x, rect.end.x):
+		if Building.wall_cut(Vector2i(x, rect.end.y - 1), Vector2i(0, 1)):
+			front_cut += 1
+		if Building.wall_cut(Vector2i(x, rect.position.y), Vector2i(0, -1)):
+			back_cut += 1
+	for y in range(rect.position.y, rect.end.y):
+		if Building.wall_cut(Vector2i(rect.end.x - 1, y), Vector2i(1, 0)):
+			front_cut += 1
+		if Building.wall_cut(Vector2i(rect.position.x, y), Vector2i(-1, 0)):
+			back_cut += 1
+	_check(front_cut > 0 and back_cut == 0, "front walls cut in front of the room (%d), back walls stand (%d)" % [front_cut, back_cut])
+	var span := Rect2i(inside, Vector2i.ONE)
+	for c: Vector2i in Building._room_cells:
+		span = span.expand(c)
+	if span.size.x + 1 < (b["interior"] as Rect2i).size.x or span.size.y + 1 < (b["interior"] as Rect2i).size.y:
+		_check(front_cut < rect.size.x + rect.size.y, "but not the whole front: only in front of the hero's room")
+	_check(node.door_leaf_height(inner[0]) > 0.0, "inner doors are drawn while inside")
+	# Another room: the cut follows the hero.
+	var other := Vector2i(-1, -1)
+	for rm: Dictionary in f0["rooms"]:
+		if int(rm["id"]) != room:
+			for c: Vector2i in rm["cells"]:
+				if g.is_walkable(c):
+					other = c
+					break
+		if other != Vector2i(-1, -1):
+			break
+	var before := Building._room_cells.duplicate()
+	Building.note_hero_cell(self, other)
+	node._hero_moved()  # (the group call; the test tree is not running)
+	_check(Building._hero_room == g.interiors.room_at(other) and Building._room_cells != before, "moving to another room moves the cut")
+	# Out again.
+	Building.note_hero_cell(self, b["door_front"])
+	node._hero_moved()  # (the group call; the test tree is not running)
+	_check(node._view == null and Building._room_cells.is_empty(), "outside again: the view is gone")
+	Building.note_hero_cell(self, Vector2i(-999999, -999999))
+	world.free()

@@ -292,6 +292,7 @@ func step(delta: float) -> void:
 		if _strike_left <= 0.0:
 			_work_anim = "stance"
 	clock += delta
+	_world.generator.interiors.follow(_world.generator, cell, String(life.phase()["name"]) == "Night")  # night locks (14.4)
 	_stall_check -= delta
 	if _stall_check <= 0.0:
 		_stall_check = 60.0
@@ -370,6 +371,8 @@ func _decide() -> void:
 func _start(p: Dictionary) -> void:
 	# Off to do something new, and the bank holds uniques that would help with it? The bank first.
 	var trip := Loadout.wants_trip(self, p) if not is_ghost and not in_dungeon() and _world != null else ""
+	if trip != "" and _world.generator.interiors.is_locked(_world.generator.town.building_named("bank")):
+		trip = ""  # the bank is locked for the night (14.4)
 	if trip != "":
 		var run := brain.town_run_plan(["fetching gear for " + {"combat": "a fight", "mining": "mining", "lumberjacking": "woodcutting", "fishing": "fishing", "craft": "crafting", "explore": "the road"}.get(trip, trip)])
 		if not run.is_empty():
@@ -1184,6 +1187,8 @@ func health_fraction() -> float:
 func healer_spot() -> Vector2i:
 	var town := _world.generator.town
 	var hb := town.building_named("healer")
+	if _world.generator.interiors.is_locked(hb):
+		return hb.get("door_front", town.spawn_cell)  # locked for the night: on the doorstep (14.4)
 	return hb.get("inside", hb.get("door_front", town.spawn_cell))
 
 
@@ -1748,7 +1753,8 @@ func _finish_stop() -> void:
 		say("trade", {"shop": _building_label(here), "summary": "; ".join(notes)})
 	_stats_updated()
 	# Next stop, if any.
-	while not stops.is_empty() and _world.generator.town.building_named(stops[0]).is_empty():
+	while not stops.is_empty() and (_world.generator.town.building_named(stops[0]).is_empty()
+			or _world.generator.interiors.is_locked(_world.generator.town.building_named(stops[0]))):  # (locked for the night)
 		stops.pop_front()
 	if stops.is_empty():
 		_finish_plan()

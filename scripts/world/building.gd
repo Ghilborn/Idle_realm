@@ -53,6 +53,14 @@ static var _hero_at := Vector2i(-999999, -999999)  # where the hero was last see
 static var _with_interior: Array[Rect2i] = []
 static var _footprints: Array[Rect2i] = []  # every building's cells (for sorting walkers and props)
 const FRONT_BAND := 3  # cells beyond a front wall where someone is still drawn over the building
+## Settlement interiors (roadmap 14.4): the world's Interiors, and the hero's ground-floor room in
+## the building they are in (its cells), for the per-room cut-away.
+static var _ins: Interiors
+static var _hero_room := -1
+static var _room_cells: Dictionary = {}
+var _world_ref: WorldMap  # (holder) the world, for the interior view
+var _view: InteriorView  # (holder) furniture, room walls and stairs while the hero is inside
+var doors: Array[DoorNode] = []  # (holder) one per ground-floor door of the layout
 
 
 ## True when `c` is outside every building but just in front of one's front walls (its +x or
@@ -101,6 +109,20 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 	_footprints.append(rect)
 	if not bool(building.get("placeholder", false)) or String(building.get("sign", "")) != "":
 		Lighting.add_building(front)
+	_world_ref = world
+	if Interiors.handles(building):
+		_ins = world.generator.interiors
+		var e := _ins.activate(building)
+		if not e.is_empty():
+			world.refresh_cells(rect)  # (its chunk may have been drawn before the layout was known)
+			add_to_group("building_holders")
+			for d: Dictionary in e["doors"]:
+				var dn := DoorNode.new()
+				dn.setup(world, self, d)
+				add_child(dn)
+				doors.append(dn)
+			if _inside == rect:
+				_hero_moved.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -108,6 +130,9 @@ func _exit_tree() -> void:
 		_with_interior.erase(info["rect"])
 	if part == "":
 		_footprints.erase(info["rect"])
+		if _view != null:
+			_view.queue_free()
+			_view = null
 
 
 func _init_part(building: Dictionary, which: String, offset: Vector2) -> void:
@@ -139,9 +164,89 @@ static func note_hero_cell(tree: SceneTree, cell: Vector2i) -> void:
 		if r.has_point(cell):
 			now = r
 			break
-	if now != _inside:
+	var room := -1
+	if now.has_area() and _ins != null:
+		room = _ins.room_at(cell)
+	if now != _inside or room != _hero_room:
 		_inside = now
+		_set_room(room)
 		tree.call_group("building_parts", "queue_redraw")
+		tree.call_group("building_holders", "_hero_moved")
+
+
+## The hero's room (its cells), for wall_cut.
+static func _set_room(room: int) -> void:
+	_hero_room = room
+	_room_cells = {}
+	if room < 0 or _ins == null:
+		return
+	var e := _ins.entry_for(_inside)
+	if e.is_empty():
+		return
+	for rm: Dictionary in e["layout"]["floors"][0]["rooms"]:
+		if int(rm["id"]) == room:
+			for c: Vector2i in rm["cells"]:
+				_room_cells[c] = true
+	var fl: Dictionary = e.get("flight", {})
+	if not fl.is_empty() and _room_cells.has(fl["foot"]):
+		for c: Vector2i in fl["cells"]:
+			_room_cells[c] = true
+
+
+## Per-room cut-away (roadmap 14.4): true when the wall on the edge between cell `a` and `a + d`
+## stands in front of the hero's room (on its viewer side, over its cells on screen), so it is cut
+## down to a stub. `d` is a unit step (either side of the wall may be given).
+static func wall_cut(a: Vector2i, d: Vector2i) -> bool:
+	if _room_cells.is_empty():
+		return false
+	if d.x < 0 or d.y < 0:
+		a += d
+		d = -d
+	var centre := float(a.x - a.y) + (0.5 if d.x > 0 else -0.5)  # the wall face, across the screen
+	for r: Vector2i in _room_cells:
+		if a.x + a.y >= r.x + r.y and absf(centre - float(r.x - r.y)) < 1.0:
+			return true
+	return false
+
+
+## (holder) The hero went in, out, or into another room: the interior view follows.
+func _hero_moved() -> void:
+	if part != "" or _ins == null:
+		return
+	var rect: Rect2i = info["rect"]
+	var e := _ins.entry_for(rect)
+	if _inside == rect and not e.is_empty():
+		if _view == null:
+			_view = InteriorView.new()
+			add_child(_view)
+			_view.setup(_world_ref, self, e)
+		else:
+			_view.rebuild()
+	elif _view != null:
+		_view.queue_free()
+		_view = null
+	for dn in doors:
+		dn.queue_redraw()
+
+
+## (holder) How tall a door's leaf is drawn now (0: not drawn). Interior doors show only while the
+## hero is inside; a door in a cut-down wall is a stub too.
+func door_leaf_height(dn: DoorNode) -> float:
+	var rect: Rect2i = info["rect"]
+	var cell: Vector2i = dn.door["cell"]
+	var to: Vector2i = dn.door["to"]
+	if not dn.is_street():
+		if _inside != rect:
+			return 0.0
+		return STUB + 2.0 if wall_cut(cell, to - cell) else DOOR_H
+	var out: Vector2i = cell - to
+	if out.x < 0 or out.y < 0:
+		return DOOR_H if _inside == rect else 0.0  # a back wall: seen from inside only
+	if _inside == rect:
+		return STUB + 2.0 if wall_cut(cell, out) else DOOR_H
+	if bool(info.get("placeholder", false)) and _occludes(rect, _inside):
+		return STUB + 2.0
+	return DOOR_H
 
 
 func _cut_away() -> bool:
@@ -212,6 +317,8 @@ func _draw_block_back() -> void:
 	var col := _block_colours()
 	var inner: Color = col[0].darkened(0.38)
 	var h := _wall_h if _inside == (info["rect"] as Rect2i) or not _cut_away() else STUB
+	if _inside == (info["rect"] as Rect2i) and _has_view():
+		h = minf(_wall_h, STORY_HEIGHT + 10.0)  # the ground storey only: the upper floor is not drawn
 	var t := 0.3
 	_poly(PackedVector2Array([_p(_u0 + t, _v0 + t, 0), _p(_u1, _v0 + t, 0), _p(_u1, _v0 + t, h), _p(_u0 + t, _v0 + t, h)]), inner)
 	_poly(PackedVector2Array([_p(_u0 + t, _v1, 0), _p(_u0 + t, _v0 + t, 0), _p(_u0 + t, _v0 + t, h), _p(_u0 + t, _v1, h)]), inner.darkened(0.12))
@@ -225,6 +332,9 @@ func _draw_block_front() -> void:
 	var lit: Color = col[0]
 	var shade: Color = col[1]
 	var edge := Color(0, 0, 0, 0.35)
+	if _cut_away() and _inside == (info["rect"] as Rect2i) and _has_view():
+		_draw_room_cut_front(col)
+		return
 	if _cut_away():
 		# Knee-high front walls with a gap at the doorway, so the inside shows.
 		var t := 0.3
@@ -263,6 +373,39 @@ func _draw_block_front() -> void:
 		draw_line(_p(um, _v0 - e, h + rise), _p(um, _v1 + e, h + rise), edge, 1.5)
 		draw_line(_p(_u1 + e, _v0 - e, h), _p(_u1 + e, _v1 + e, h), edge, 1.0)
 	_label(h + rise + 26.0)
+
+
+## True when this building's interior is laid out (InteriorLayout, roadmap 14.4).
+func _has_view() -> bool:
+	return _ins != null and not _ins.entry_for(info["rect"]).is_empty()
+
+
+## Per-room cut-away of the front walls (roadmap 14.4): each cell's stretch of the two front walls
+## is a stub where it stands in front of the hero's room and one storey high elsewhere (no roof, no
+## upper floor).
+func _draw_room_cut_front(col: Array[Color]) -> void:
+	var rect: Rect2i = info["rect"]
+	var anchor := rect.end - Vector2i.ONE
+	var full := minf(_wall_h, STORY_HEIGHT + 10.0)
+	var top := Color(0.35, 0.33, 0.32)
+	var t := 0.3
+	for x in range(rect.position.x, rect.end.x):  # the +y wall (front left)
+		var h := STUB if wall_cut(Vector2i(x, anchor.y), Vector2i(0, 1)) else full
+		var ua := maxf(_u0, float(x - anchor.x) - 0.5)
+		var ub := minf(_u1, float(x - anchor.x) + 0.5)
+		_poly(PackedVector2Array([_p(ua, _v1, 0), _p(ub, _v1, 0), _p(ub, _v1, h), _p(ua, _v1, h)]), col[0])
+		_poly(PackedVector2Array([_p(ua, _v1, h), _p(ub, _v1, h), _p(ub, _v1 - t, h), _p(ua, _v1 - t, h)]), top)
+	for y in range(rect.position.y, rect.end.y):  # the +x wall (front right)
+		var h := STUB if wall_cut(Vector2i(anchor.x, y), Vector2i(1, 0)) else full
+		var va := maxf(_v0, float(y - anchor.y) - 0.5)
+		var vb := minf(_v1, float(y - anchor.y) + 0.5)
+		_poly(PackedVector2Array([_p(_u1, vb, 0), _p(_u1, va, 0), _p(_u1, va, h), _p(_u1, vb, h)]), col[1])
+		_poly(PackedVector2Array([_p(_u1, vb, h), _p(_u1, va, h), _p(_u1 - t, va, h), _p(_u1 - t, vb, h)]), top)
+	var door: Vector2i = info["door"]
+	var out := (info["door_front"] as Vector2i) - door
+	if out.x > 0 or out.y > 0:
+		_block_door(STUB + 1.0 if wall_cut(door, out) else DOOR_H, Color("2a1d12"))
+	_label(full + 30.0)
 
 
 ## The door on a visible wall (+y front-left, +x front-right), `h` pixels tall.

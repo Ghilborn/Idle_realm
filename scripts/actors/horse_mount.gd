@@ -49,14 +49,14 @@ class LegsLayer extends Node2D:
 	var mount: HorseMount
 
 	func _draw() -> void:
-		mount._draw_legs()
+		mount._draw_legs(self)
 
 
-func _draw_legs() -> void:
+func _draw_legs(on: CanvasItem) -> void:
 	var ang := (facing - 4) * PI / 4.0
 	var screen := Vector2(cos(ang), sin(ang) * 0.5)
 	var u := screen.normalized()
-	_legs(u, Vector2(-u.y, u.x), absf(u.x) < 0.35)
+	_legs(u, Vector2(-u.y, u.x), absf(u.x) < 0.35, on)
 
 
 func _draw() -> void:
@@ -96,7 +96,7 @@ func _draw() -> void:
 	draw_colored_polygon(_ellipse(body + Vector2(0, -11), 8.0, 4.5, u), Color("4a3020"))
 	if not away:
 		_head(neck_base, head, u, dark, mane)
-	_legs(u, w, absf(u.x) < 0.35)
+	_legs(u, w, absf(u.x) < 0.35, self)
 
 
 func _head(base: Vector2, head: Vector2, u: Vector2, dark: Color, mane: Color) -> void:
@@ -120,7 +120,8 @@ func _ellipse(c: Vector2, rx: float, ry: float, u: Vector2) -> PackedVector2Arra
 
 ## The rider's legs astride the horse: from the hips at the saddle, bent over the flank, boots
 ## in the stirrups. Seen from the side only the near leg shows; from front or back, both.
-func _legs(u: Vector2, w: Vector2, end_on: bool) -> void:
+## Drawn on `on` (this mount, or the legs layer over the sprite horse).
+func _legs(u: Vector2, w: Vector2, end_on: bool, on: CanvasItem) -> void:
 	var hips := Vector2(0, -(saddle + hip) + 3.0)
 	for side in [-1.0, 1.0]:
 		var out: Vector2 = w * side
@@ -130,10 +131,10 @@ func _legs(u: Vector2, w: Vector2, end_on: bool) -> void:
 		var top: Vector2 = hips + Vector2(out.x * spread, absf(out.y) * 2.0)
 		var knee: Vector2 = top + u * 5.0 + Vector2(out.x * 3.0, 9.0)
 		var foot: Vector2 = knee + Vector2(0, 10) - u * 2.0
-		draw_line(top, knee, trousers, 6.0)
-		draw_line(knee, foot, trousers.darkened(0.1), 5.0)
-		draw_colored_polygon(_ellipse(foot + Vector2(0, 2) + u * 2.0, 4.5, 2.6, u), Color("2a2018"))  # boot
-		draw_line(foot + Vector2(-3, 3), foot + Vector2(3, 3), Color("8a8a8a"), 1.5)  # stirrup
+		on.draw_line(top, knee, trousers, 6.0)
+		on.draw_line(knee, foot, trousers.darkened(0.1), 5.0)
+		on.draw_colored_polygon(_ellipse(foot + Vector2(0, 2) + u * 2.0, 4.5, 2.6, u), Color("2a2018"))  # boot
+		on.draw_line(foot + Vector2(-3, 3), foot + Vector2(3, 3), Color("8a8a8a"), 1.5)  # stirrup
 
 
 func _show_sheet() -> void:

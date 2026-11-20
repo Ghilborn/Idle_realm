@@ -6,8 +6,13 @@
 		"destrier": { "name": "Destrier", "price": 2500, "speed": 1.7 }
 	},
 	"bond_speed": 0.1,
-	"_where": "Where the horse is (horse.where): hero (being ridden or led), stables (left at the town Stables: the hero rides there before going into town, and fetches it on the way out), home (at the hero's house). If the hero dies with the horse, it dies too with die_with_hero chance.",
+	"_where": "Where the horse is (horse.where): hero (being ridden or led), stables (left at the town Stables: the hero rides there before going into town, and fetches it on the way out), home (at the hero's house), post (tied at the hitching post in horse.post, 14.8). If the hero dies with the horse, it dies too with die_with_hero chance.",
 	"die_with_hero": 0.5,
+	"hitching": {
+		"_comment": "Roadmap 14.8: inside a city wall the horse is ridden only on main streets, plazas, gates and bridges. Bound for anywhere else in town, the hero ties it at the hitching post nearest the goal (where = post) and walks; leaving town, they walk back, untie it and ride out by main streets. The Stables only when staying: a plan of stay_seconds or more in town, or one of night_acts in the Night phase. With a house, Go home leads the horse home instead.",
+		"stay_seconds": 120,
+		"night_acts": ["SOCIAL", "REST", "HOME"]
+	},
 	"groom": { "bond": 0.08, "comfort": 0.25, "fun": 0.2, "cooldown_seconds": 900 },
 	"coats": [ ["Bay", "6a4026"], ["Black", "2c221a"], ["Chestnut", "8a4a26"], ["Grey", "a8a49c"], ["Dun", "b8955a"], ["Palomino", "d2a85a"], ["White", "e4e0d6"] ],
 	"names": ["Bramble", "Clover", "Duchess", "Ember", "Fable", "Gale", "Hazel", "Juniper", "Maple", "Nettle", "Pepper", "Quill", "Rowan", "Sorrel", "Thistle", "Willow", "Ash", "Biscuit", "Comet", "Dapple", "Ferris", "Ginger", "Honey", "Midnight", "Oak", "Pip", "Rusty", "Shadow", "Tansy", "Whisper"]

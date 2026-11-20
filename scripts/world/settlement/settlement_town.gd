@@ -180,6 +180,7 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 	_make_exits()
 	_make_relief()
 	_make_feather()
+	_make_tied_horses()
 	spawn_cell = _clear_spawn(settlement.spawn_cell())
 	_make_people()
 
@@ -737,51 +738,14 @@ func _service_field(service: String, open_ids: Array[int]) -> Array:
 		return _svc_fields[key]
 	if _walk_open.is_empty():
 		_make_walk_open()
-	var n := _k.size()
-	var w := layout.size.x
-	var steps := PackedInt32Array()
-	steps.resize(n)
-	steps.fill(-1)
-	var owner := PackedInt32Array()
-	owner.resize(n)
-	owner.fill(-1)
-	var queue := PackedInt32Array()
+	var seeds := PackedInt32Array()
+	var owners := PackedInt32Array()
 	for id in open_ids:
 		var df: Vector2i = buildings[id]["door_front"]
-		if not _has(df):
-			continue
-		var i := _li(df)
-		if steps[i] < 0:
-			steps[i] = 0
-			owner[i] = id
-			queue.append(i)
-	var head := 0
-	var relief := _relief
-	var open := _walk_open
-	var back: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]  # q -> i, per DIRS
-	var nbr := PackedInt32Array([0, 0, 0, 0])
-	while head < queue.size():
-		var i := queue[head]
-		head += 1
-		var x := i % w
-		var ri := relief[i]
-		var si := steps[i] + 1
-		var oi := owner[i]
-		nbr[0] = i + 1 if x < w - 1 else -1
-		nbr[1] = i - 1 if x > 0 else -1
-		nbr[2] = i + w if i + w < n else -1
-		nbr[3] = i - w
-		for di in 4:
-			var q := nbr[di]
-			if q < 0 or open[q] == 0 or steps[q] >= 0:
-				continue
-			var rq := relief[q]
-			if (ri != rq or ri > 3) and not Heights.edge_open(rq, ri, back[di], 0, 0):
-				continue  # (walking from q to i, as the hero would come)
-			steps[q] = si
-			owner[q] = oi
-			queue.append(q)
-	var field := [steps, owner]
+		if _has(df):
+			seeds.append(_li(df))
+			owners.append(id)
+	var field := _flood(seeds, owners, _walk_open)
 	if _svc_fields.size() >= int(services_data().get("field_cache_max", 48)):
 		_svc_fields.clear()
 	_svc_fields[key] = field
@@ -2015,3 +1979,221 @@ func _assign_routines() -> void:
 				r = {"seats": seats}
 		if not r.is_empty():
 			spec["routine"] = r
+
+
+# --- Riding and hitching posts (roadmap 14.8) --------------------------------------------------
+# Street classes (street_class): "main" (main streets, plazas, town gates, bridges), "side" (side
+# streets, quays) and "alley" (lanes). Horses may be ridden only on main-class cells inside the
+# wall; a rider bound for anywhere else ties the horse at the hitching post whose walk to the
+# goal is shortest and walks the rest. The layout puts the posts on main-street frontage at side
+# street mouths and beside main-street doors (SettlementLayout._place_hitching_posts).
+
+var hitching_posts: Array[Vector2i] = []  # world cells of the posts riders can reach from a gate
+var tied_horses: Array[Dictionary] = []  # scenery: {cell, seed} townsfolk horses tied at posts
+var _ride_open := PackedByteArray()  # per layout cell: 1 = rideable (main class, open ground)
+var _ride_fields: Dictionary = {}  # layout index of a target -> [steps, owner] over rideable cells
+var _post_field: Array = []  # walk field from all posts: [steps, owner = index in hitching_posts]
+const RIDE_FIELD_CACHE := 16
+
+
+## True where a horse may be ridden inside the wall: main streets, plazas, gates and bridges
+## (not a stall, fountain or other prop on them).
+func rideable(cell: Vector2i) -> bool:
+	if not _has(cell):
+		return false
+	_ready_riding()
+	return _ride_open[_li(cell)] == 1
+
+
+func _ready_riding() -> void:
+	if not _ride_open.is_empty():
+		return
+	var n := _k.size()
+	_ride_open.resize(n)
+	for i in n:
+		var k := _k[i]
+		_ride_open[i] = 1 if SettlementLayout.is_main_kind(layout.kind[i]) and (k == Kind.ROAD or k == Kind.PLAZA or k == Kind.DOCK) else 0
+	# The posts riders can use: on rideable ground joined to a town gate by main streets.
+	hitching_posts.clear()
+	var from_gate: Array = []
+	for g in gates:
+		if _ride_open[_li(g)] == 1:
+			from_gate = _ride_field(_li(g))
+			break
+	for hp in layout.hitching_posts:
+		var c := Vector2i(hp.cell) + origin
+		if _ride_open[_li(c)] == 1 and (from_gate.is_empty() or (from_gate[0] as PackedInt32Array)[_li(c)] >= 0):
+			hitching_posts.append(c)
+
+
+## The hitching post (world cell) a rider bound for `goal` ties up at: the one with the shortest
+## walk to it (from a building, its door). NO_CELL when the town has none that walk reaches.
+func post_for(goal: Vector2i) -> Vector2i:
+	_ready_riding()
+	if hitching_posts.is_empty():
+		return NO_CELL
+	if _post_field.is_empty():
+		if _walk_open.is_empty():
+			_make_walk_open()
+		var seeds := PackedInt32Array()
+		var owners := PackedInt32Array()
+		for pi in hitching_posts.size():
+			seeds.append(_li(hitching_posts[pi]))
+			owners.append(pi)
+		_post_field = _flood(seeds, owners, _walk_open)
+	var hit := _field_lookup(_post_field, goal)
+	return hitching_posts[hit] if hit >= 0 else NO_CELL
+
+
+## Walk steps from the post riders bound for `goal` use to `goal` (-1: none).
+func post_steps(goal: Vector2i) -> int:
+	if post_for(goal) == NO_CELL:
+		return -1
+	return _field_steps(_post_field, goal)
+
+
+## A ride from `from` to `to` over rideable cells only (excluding `from`), or [] when either is
+## not rideable or they aren't joined by main streets. 8 ways where the corners are open too.
+func ride_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if from == to or not rideable(from) or not rideable(to):
+		return out
+	var ti := _li(to)
+	var field: Array
+	if _ride_fields.has(ti):
+		field = _ride_fields[ti]
+	else:
+		field = _ride_field(ti)
+	var steps: PackedInt32Array = field[0]
+	var i := _li(from)
+	if steps[i] < 0:
+		return out
+	var w := layout.size.x
+	var guard := steps[i] + 2
+	while steps[i] > 0 and guard > 0:
+		guard -= 1
+		var c := layout.cell(i)
+		var best := -1
+		var best_s := steps[i]
+		for dy: int in [-1, 0, 1]:
+			for dx: int in [-1, 0, 1]:
+				if dx == 0 and dy == 0:
+					continue
+				var q := c + Vector2i(dx, dy)
+				if not layout.has(q):
+					continue
+				var qi := q.y * w + q.x
+				var sq := steps[qi]
+				if sq < 0:
+					continue
+				var diag := dx != 0 and dy != 0
+				if diag:
+					var c1 := c.y * w + q.x
+					var c2 := q.y * w + c.x
+					if steps[c1] < 0 or steps[c2] < 0 or _ride_open[c1] == 0 or _ride_open[c2] == 0:
+						continue
+					var r := _relief[i]
+					if r > 3 or _relief[qi] != r or _relief[c1] != r or _relief[c2] != r:
+						continue  # (diagonals only across level ground)
+				elif not Heights.edge_open(_relief[i], _relief[qi], Vector2i(dx, dy), 0, 0):
+					continue
+				if sq < best_s:  # (a diagonal across two field steps beats an orthogonal one)
+					best = qi
+					best_s = sq
+		if best < 0:
+			out.clear()
+			return out
+		i = best
+		out.append(layout.cell(i) + origin)
+	return out
+
+
+func _ride_field(target: int) -> Array:
+	_ready_riding()
+	if _ride_fields.has(target):
+		return _ride_fields[target]
+	var f := _flood(PackedInt32Array([target]), PackedInt32Array([0]), _ride_open)
+	if _ride_fields.size() >= RIDE_FIELD_CACHE:
+		_ride_fields.clear()
+	_ride_fields[target] = f
+	return f
+
+
+## A 4-way walk over `open` cells from `seeds` at once (as _service_field): per layout cell the
+## steps to the nearest seed and its owner, -1 where the walk doesn't reach.
+func _flood(seeds: PackedInt32Array, owners: PackedInt32Array, open: PackedByteArray) -> Array:
+	var n := _k.size()
+	var w := layout.size.x
+	var steps := PackedInt32Array()
+	steps.resize(n)
+	steps.fill(-1)
+	var owner := PackedInt32Array()
+	owner.resize(n)
+	owner.fill(-1)
+	var queue := PackedInt32Array()
+	for s in seeds.size():
+		var i := seeds[s]
+		if i >= 0 and i < n and steps[i] < 0:
+			steps[i] = 0
+			owner[i] = owners[s]
+			queue.append(i)
+	var head := 0
+	var relief := _relief
+	var back: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
+	var nbr := PackedInt32Array([0, 0, 0, 0])
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		var x := i % w
+		var ri := relief[i]
+		var si := steps[i] + 1
+		var oi := owner[i]
+		nbr[0] = i + 1 if x < w - 1 else -1
+		nbr[1] = i - 1 if x > 0 else -1
+		nbr[2] = i + w if i + w < n else -1
+		nbr[3] = i - w
+		for di in 4:
+			var q := nbr[di]
+			if q < 0 or open[q] == 0 or steps[q] >= 0:
+				continue
+			var rq := relief[q]
+			if (ri != rq or ri > 3) and not Heights.edge_open(rq, ri, back[di], 0, 0):
+				continue
+			steps[q] = si
+			owner[q] = oi
+			queue.append(q)
+	return [steps, owner]
+
+
+## Townsfolk horses tied at some posts, for the look of the place (data/settlements.json
+## "hitching": tied_horse_share): on the street beside the post, never on the post cell itself.
+func _make_tied_horses() -> void:
+	var share := float(layout.cfg.get("hitching", {}).get("tied_horse_share", 0.0))
+	if share <= 0.0 or is_village:
+		return
+	for hp in layout.hitching_posts:
+		var c := Vector2i(hp.cell)
+		var h := hash([layout.seed_value, "tied_horse", c])
+		if float(posmod(h, 1000)) / 1000.0 >= share:
+			continue
+		for d in SettlementLayout.DIRS:
+			var q := c + d
+			if layout.has(q) and SettlementLayout.is_main_kind(layout.kind[layout.idx(q)]) and _k[layout.idx(q)] == Kind.ROAD:
+				tied_horses.append({"cell": q + origin, "seed": h})
+				break
+
+
+## True on a hitching post riders can use.
+func is_post(c: Vector2i) -> bool:
+	_ready_riding()
+	return hitching_posts.has(c)
+
+
+## Where a horse tied at the post `post` stands: a rideable cell beside it (the post itself if
+## none), the far side from where the scenery horses stand.
+func post_side(post: Vector2i) -> Vector2i:
+	for k in range(SettlementLayout.DIRS.size() - 1, -1, -1):
+		var q := post + SettlementLayout.DIRS[k]
+		if rideable(q):
+			return q
+	return post

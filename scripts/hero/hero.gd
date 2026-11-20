@@ -440,15 +440,16 @@ func _travel() -> void:
 		if cell == dest:
 			_use_portal(via)
 			return
-	elif not in_dungeon() and _stable_stop(dest) != NO_STOP:
-		# The horse first: left at the Stables before going into town, fetched on the way out.
-		var stop := _stable_stop(dest)
-		if Monster._chebyshev(cell, stop) <= 1:
-			_at_stables()
-			_travel()
-			return
-		dest = stop
 	elif not in_dungeon():
+		# The horse first (14.8): tied at a hitching post before walking into town, untied on
+		# the way out; the Stables only for a night or a long stay.
+		var hs := _horse_stop(dest)
+		if not hs.is_empty():
+			if Monster._chebyshev(cell, hs["cell"]) <= 1:
+				_at_horse_stop(hs)
+				_travel()
+				return
+			dest = hs["cell"]
 		# The home town's wall between here and there? Make for the best gate first:
 		# the hero knows where its gates are, so no feeling along the wall for a way out.
 		var town := _world.generator.town
@@ -457,6 +458,8 @@ func _travel() -> void:
 			dest = town.gate_waypoint(cell, dest)
 			if dest == cell:
 				dest = aim
+			if _ride_leg(town, dest):
+				return  # on horseback inside the wall: by main streets only
 	var to := Vector2(dest - cell)
 	if to.length() <= HOP_TILES:
 		if walk_to(dest, path_search_margin):
@@ -3130,10 +3133,18 @@ func is_mounted() -> bool:
 		return false
 	if int(plan.get("act", -1)) == Brain.Act.FIGHT:
 		return false
-	return not _world.generator.is_safe(cell)  # on foot in town and peaceful places
+	var town := _world.generator.town
+	if town != null and town.contains(cell):
+		# The home city (14.8): ridden on main streets, plazas, gates and bridges inside the wall,
+		# and on the city's land outside it (roads, fields); led on foot anywhere else.
+		if town.inside_walls(cell):
+			return town.rideable(cell)
+		return town.building_at(cell).is_empty()
+	return not _world.generator.is_safe(cell)  # on foot in villages and peaceful places
 
 
-## Where the horse is: "hero" (with them), "stables" (at the town Stables) or "home".
+## Where the horse is: "hero" (with them), "stables" (at the town Stables), "home" or "post"
+## (tied at the hitching post horse["post"], roadmap 14.8).
 func horse_where() -> String:
 	return String(horse.get("where", "hero"))
 
@@ -3202,6 +3213,28 @@ func _tend_home_horse() -> void:
 	_home_horse.visible = horse_where() == "home"
 
 
+var _post_horse: Animal
+
+## The horse standing tied beside its hitching post while the hero is about town on foot.
+func _tend_post_horse() -> void:
+	var at := tied_at()
+	if at == NO_STOP or _world == null or _world.generator.town == null:
+		if _post_horse != null and is_instance_valid(_post_horse):
+			_post_horse.queue_free()
+		_post_horse = null
+		return
+	var spot := _world.generator.town.post_side(at)
+	if _post_horse != null and is_instance_valid(_post_horse) and _post_horse.area.position == spot:
+		return
+	if _post_horse != null and is_instance_valid(_post_horse):
+		_post_horse.queue_free()
+	_post_horse = Animal.new()
+	_post_horse.sheet_override = Horses.sheet(horse)
+	_world.add_child(_post_horse)
+	_post_horse.setup(_world, "horse", Rect2i(spot, Vector2i.ONE), hash(horse["name"]))
+	_post_horse._coat = Color(String(horse.get("coat", "6a4026")))
+
+
 ## Brushing and feeding the horse at home: it pleases them both, and the bond grows.
 func _groom_horse() -> String:
 	if horse.is_empty() or house == null:
@@ -3227,23 +3260,114 @@ func buy_horse(breed_id: String) -> void:
 const NO_STOP := Vector2i(-99999, -99999)
 
 
-## The Stables door if the horse has to be left there (riding toward town) or fetched from
-## there (leaving town for the wilds) on the way to `dest`; NO_STOP otherwise.
-func _stable_stop(dest: Vector2i) -> Vector2i:
-	if horse.is_empty() or is_ghost or _world == null:
+## Where the horse is tied (a world cell) while horse_where() is "post", else NO_STOP.
+func tied_at() -> Vector2i:
+	if horse_where() != "post":
 		return NO_STOP
+	return horse.get("post", NO_STOP)
+
+
+## True when the plan keeps the hero in town long enough to stable the horse (14.8): a stay of
+## Horses "hitching" stay_seconds or more, or one of its night_acts in the Night phase.
+func staying_in_town() -> bool:
+	var hd: Dictionary = Horses.data().get("hitching", {})
+	if float(plan.get("work", 0.0)) >= float(hd.get("stay_seconds", 120.0)):
+		return true
+	var act := int(plan.get("act", -1))
+	if act < 0 or life == null or String(life.phase().get("name", "")) != "Night":
+		return false
+	return (hd.get("night_acts", []) as Array).has(Brain.Act.keys()[act])
+
+
+func _going_home() -> bool:
+	return house != null and int(plan.get("act", -1)) == Brain.Act.HOME
+
+
+## The next horse stop on the way to `dest` in the home city (roadmap 14.8), or {}:
+## {cell, do: "tie" | "untie" | "stable" | "fetch"}.
+##  - Riding in, bound inside the wall: tie at the post nearest the goal ("tie"); staying the
+##    night or long, the Stables instead ("stable"); going home, led home (no stop).
+##  - Tied at a post: untie on leaving the walls, or to take it home ("untie"); it stays tied
+##    for a night in town.
+##  - At the Stables: fetched on the way out ("fetch").
+func _horse_stop(dest: Vector2i) -> Dictionary:
+	if horse.is_empty() or is_ghost or _world == null or in_dungeon():
+		return {}
 	var town := _world.generator.town
-	var goal: Vector2i = plan.get("dest", dest)
-	var going_in := town.contains(goal) and not town.contains(cell)
-	var going_out := not town.contains(goal) and not Dungeons.is_dungeon(goal)
-	if horse_where() == "hero" and going_in:
-		var st := town.service_nearest("stables", cell)  # (the Stables on the way in; open day and night)
-		return st.get("door_front", NO_STOP)
-	if horse_where() == "stables" and going_out:
-		var at := stabled_at()
-		if at != NO_STOP and (town.contains(cell) or Vector2(cell - at).length() < 30.0):
-			return at
-	return NO_STOP
+	if town == null:
+		return {}
+	var goal_v: Variant = plan.get("dest", dest)
+	var aim: Vector2i = goal_v if goal_v is Vector2i else dest
+	var into := town.inside_walls(aim)
+	# Leaving = off the city's land altogether: a hop to the fields or just outside the wall
+	# isn't worth walking back to the post for (nor the plan change after it that ties it again).
+	var leaving := not town.contains(aim) and not Dungeons.is_dungeon(aim)
+	match horse_where():
+		"hero":
+			if not into or _going_home():
+				return {}
+			if not staying_in_town():
+				var post := town.post_for(aim)
+				if post != SettlementTown.NO_CELL:
+					return {"cell": post, "do": "tie"}
+			var st := town.service_nearest("stables", cell, {"reachable": false})  # (open day and night)
+			if not st.is_empty():
+				return {"cell": st["door_front"], "do": "stable"}
+		"post":
+			var at := tied_at()
+			# (Staying the night leaves it tied: a post is safe, and fetching it to the Stables
+			# only to change plans on the way made the hero untie and tie it again.)
+			if at != NO_STOP and town.contains(cell) and (leaving or _going_home()):
+				return {"cell": at, "do": "untie"}
+		"stables":
+			if leaving:
+				var at := stabled_at()
+				if at != NO_STOP and (town.contains(cell) or Vector2(cell - at).length() < 30.0):
+					return {"cell": at, "do": "fetch"}
+	return {}
+
+
+## The cell of the next horse stop on the way to `dest` (a post or a Stables door), or NO_STOP.
+func _stable_stop(dest: Vector2i) -> Vector2i:
+	return _horse_stop(dest).get("cell", NO_STOP)
+
+
+## At a horse stop (_horse_stop): tie up, untie, stable or fetch.
+func _at_horse_stop(hs: Dictionary) -> void:
+	match String(hs.get("do", "")):
+		"tie":
+			_tie_horse(hs["cell"])
+			say("life", {"text": "%s tied %s at a hitching post and walked on." % [hero_name, horse["name"]]})
+		"untie":
+			horse["where"] = "hero"
+			horse.erase("post")
+			say("life", {"text": "%s untied %s from the hitching post." % [hero_name, horse["name"]]})
+		_:
+			_at_stables()
+			return
+	_tend_post_horse()
+	_stats_updated()
+
+
+func _tie_horse(post: Vector2i) -> void:
+	horse["where"] = "post"
+	horse["post"] = post
+	horse.erase("stable")
+
+
+## Inside the city wall on horseback: the leg to `dest` by main streets only (14.8). True when
+## the hero rides off along it.
+func _ride_leg(town: SettlementTown, dest: Vector2i) -> bool:
+	if dest == cell or not is_mounted() or not town.rideable(cell) or not town.rideable(dest):
+		return false
+	if not town.inside_walls(cell) and not town.inside_walls(dest):
+		return false  # (outside the wall the ordinary walk does)
+	var path := town.ride_path(cell, dest)
+	if path.is_empty():
+		return false
+	follow(path)
+	_set_activity(_travel_text())
+	return true
 
 
 ## The door of the Stables the horse was left at (roadmap 14.6: a city may have more than one),
@@ -3260,6 +3384,7 @@ func stabled_at() -> Vector2i:
 ## Leaves the horse at the Stables nearest `at`.
 func _stable_horse(at: Vector2i) -> void:
 	horse["where"] = "stables"
+	horse.erase("post")
 	var st := _world.generator.town.service_nearest("stables", at, {"reachable": false})
 	if st.is_empty():
 		horse.erase("stable")
@@ -3267,11 +3392,11 @@ func _stable_horse(at: Vector2i) -> void:
 		horse["stable"] = st["door_front"]
 
 
-## At the Stables: leave the horse (heading into town) or take it (heading out).
+## At the Stables: leave the horse (staying in town) or take it (heading out).
 func _at_stables() -> void:
 	if horse_where() == "hero":
 		_stable_horse(cell)
-		say("life", {"text": "%s left %s at the Stables and walked into town." % [hero_name, horse["name"]]})
+		say("life", {"text": "%s left %s at the Stables for the night." % [hero_name, horse["name"]]})
 	elif horse_where() == "stables":
 		horse["where"] = "hero"
 		horse.erase("stable")
@@ -3279,22 +3404,31 @@ func _at_stables() -> void:
 	_stats_updated()
 
 
-## Keeps track of the horse as the hero moves: led to the Stables if the hero ends up in town
-## with it some other way (a teleport, say), left at home on arriving there, taken along when
-## setting out from home.
+## Keeps track of the horse as the hero moves: tied at the nearest post if the hero ends up off
+## the main streets with it some other way (a teleport, say) while staying inside the wall, left
+## at home on arriving there, taken along when setting out from home. A post the city doesn't
+## have (an old save) sends the horse to the Stables.
 func _tend_horse_place() -> void:
+	_tend_post_horse()
 	if horse.is_empty() or _world == null or is_ghost:
 		return
 	var town := _world.generator.town
+	if town == null:
+		return
 	var aim_v: Variant = plan.get("dest", plan.get("node", goal()))
 	var aim: Vector2i = aim_v if aim_v is Vector2i else goal()  # where the hero is really headed
-	if horse_where() == "hero" and town.contains(cell) and town.contains(aim) and town.contains(goal()) and int(plan.get("act", -1)) != Brain.Act.EXPLORE:
-		_stable_horse(cell)  # (only when staying in town: not when riding out from the Stables)
+	if horse_where() == "post" and not town.is_post(tied_at()):
+		_stable_horse(town.spawn_cell)
+	elif horse_where() == "hero" and town.inside_walls(cell) and not town.rideable(cell) and town.inside_walls(aim) \
+			and not in_dungeon() and not staying_in_town() and not _going_home():
+		var post := town.post_for(cell)  # (not when leading it out, to the Stables or home)
+		if post != SettlementTown.NO_CELL:
+			_tie_horse(post)
+			_tend_post_horse()
 	elif horse_where() == "home" and house != null and Vector2(cell - house.center()).length() <= 4.0 \
-			and int(plan.get("act", -1)) != Brain.Act.HOME and not town.contains(plan.get("dest", cell)):
+			and int(plan.get("act", -1)) != Brain.Act.HOME and not town.inside_walls(plan.get("dest", cell)):
 		horse["where"] = "hero"  # off on its back from the front door
-	elif horse_where() == "hero" and house != null and int(plan.get("act", -1)) == Brain.Act.HOME \
-			and Vector2(cell - house.center()).length() <= 4.0:
+	elif horse_where() == "hero" and _going_home() and Vector2(cell - house.center()).length() <= 4.0:
 		horse["where"] = "home"
 
 

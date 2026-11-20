@@ -177,6 +177,10 @@ func _initialize() -> void:
 	_run("saves v2: city plots exist, open, reachable, priced, layout untouched", preload("res://tests/test_saves_v2.gd").new(self).plots_exist)
 	_run("saves v2: a city plot is bought and built on", preload("res://tests/test_saves_v2.gd").new(self).plot_bought_and_built)
 	_run("saves v2: the deed budget keeps a plot's price back", preload("res://tests/test_saves_v2.gd").new(self).deed_budget_keeps_plot_price)
+	_run("streets: street classes are consistent with the layout", preload("res://tests/test_streets.gd").new(self).classes_consistent)
+	_run("streets: hitching posts on walkable main-street frontage, reached by main streets", preload("res://tests/test_streets.gd").new(self).posts_on_frontage)
+	_run("streets: the hero rides main streets only, ties up, walks, remounts", preload("res://tests/test_streets.gd").new(self).ride_tie_and_remount)
+	_run("streets: a night or a long stay uses the Stables", preload("res://tests/test_streets.gd").new(self).overnight_stables)
 
 	print("")
 	if _failures == 0:
@@ -4317,7 +4321,14 @@ func _test_horses() -> void:
 	_check(not hero.is_mounted(), "and dismounts to fight")
 	hero.plan = {}
 	hero.teleport(town.spawn_cell)
-	_check(not hero.is_mounted(), "on foot in town")
+	_check(hero.is_mounted(), "ridden on a main street in town (14.8)")
+	var lane := town.spawn_cell
+	for b in town.buildings:
+		if town.inside_walls(b["door_front"]) and not town.rideable(b["door_front"]):
+			lane = b["door_front"]
+			break
+	hero.teleport(lane)
+	_check(not hero.is_mounted(), "on foot off the main streets")
 	_check(hero.horse_kept_at() == "stables", "with no house, the horse is stabled in town")
 	# Grooming at home (needs a house): bond and cheer.
 	hero.horse["bond"] = 0.0
@@ -4331,8 +4342,8 @@ func _test_horses() -> void:
 	var st: Vector2i = town.building_named("stables")["door_front"]
 	hero.horse["where"] = "hero"
 	hero.teleport(wild)
-	hero.plan = {"act": Brain.Act.TRADE, "dest": town.spawn_cell}
-	_check(hero._stable_stop(town.spawn_cell) == st, "riding into town, the hero stops at the Stables first")
+	hero.plan = {"act": Brain.Act.TRADE, "dest": town.spawn_cell, "work": 999.0}  # (a long stay: the Stables, 14.8)
+	_check(hero._stable_stop(town.spawn_cell) == st, "riding into town for a long stay, the hero stops at the Stables first")
 	hero._at_stables()
 	_check(hero.horse_where() == "stables" and not hero.is_mounted(), "the horse is left at the Stables")
 	hero.teleport(town.spawn_cell)
@@ -4340,11 +4351,11 @@ func _test_horses() -> void:
 	_check(hero._stable_stop(wild) == st, "heading out, the hero fetches the horse")
 	hero._at_stables()
 	_check(hero.horse_where() == "hero", "and rides off with it")
-	# A teleport into town leaves it at the Stables too.
-	hero.teleport(town.spawn_cell)
-	hero.plan = {"act": Brain.Act.TRADE, "dest": town.spawn_cell}  # here on town business, not riding out
+	# A teleport into town off the main streets ties it at the nearest hitching post (14.8).
+	hero.teleport(lane)
+	hero.plan = {"act": Brain.Act.TRADE, "dest": lane}  # here on town business, not riding out
 	hero._tend_horse_place()
-	_check(hero.horse_where() == "stables", "a hero arriving in town some other way still stables the horse")
+	_check(hero.horse_where() == "post" and town.is_post(hero.tied_at()), "a hero arriving in town some other way ties the horse at a post")
 	# Dying with the horse may cost it.
 	var lost := 0
 	for i in 40:

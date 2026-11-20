@@ -74,8 +74,11 @@ func should_switch(current: Dictionary) -> Dictionary:
 	if act == Act.FLEE:
 		return {} if not _safe_to_rest() else decide({})  # (keep running while anything is near or on our heels)
 	var must := _must_do(current)
-	if not must.is_empty() and must["act"] != act:
-		return must
+	if not must.is_empty():
+		# A rule is in force (bag full, hurt, ...): it holds against the sliders, or a candidate
+		# would win here and the rule win back from it every re-think (seen: a bag-full town run
+		# and crafting at the Carpenter's swapping every 4 s, 14.8 flip-flop sweep).
+		return must if must["act"] != act else {}
 	var cands := candidates()
 	last_candidates = cands
 	if cands.is_empty():

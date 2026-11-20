@@ -59,7 +59,7 @@
 		"infill_skip_by_value": [[0.6, 0.0], [0.3, 0.25], [0.0, 0.6]]},
 	"porch": {"_note": "Along streets that still run diagonally lots step back in a sawtooth; the wedge between a front and the street (at most max_back + 1 deep) is the building's porch (walkable).", "max_back": 3},
 	"docks": {"pier_spacing": 9, "pier_length": [4, 8]},
-	"hitching": {"spacing": 7},
+	"hitching": {"_note": "Posts on main-street frontage at side-street mouths (spacing apart) and beside main-street doors. tied_horse_share: share of city posts with a townsfolk horse tied beside them (scenery, 14.8).", "spacing": 7, "tied_horse_share": 0.3},
 	"crops": ["wheat", "corn", "vegetables"],
 	"districts": {
 		"castle": {"block": 28, "alley_min": 99, "w": [6, 9], "d": [6, 9], "gap": [0, 0], "stories": [2, 4, 3],

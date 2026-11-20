@@ -68,6 +68,8 @@ func _build_index() -> void:
 		_add((w["rect"] as Rect2i).end - Vector2i.ONE, ["wall", w, 0])
 	for p in town.props:
 		_add(p["cell"], ["prop", p, 0])
+	for h in town.tied_horses:
+		_add(h["cell"], ["horse", h, 0])  # (scenery: townsfolk horses at hitching posts, 14.8)
 	_setup_npcs()  # (townsfolk are streamed by where they are now, not indexed: see below)
 
 
@@ -289,6 +291,12 @@ func _make(it: Array) -> Node:
 				pr.add_to_group("building_parts")  # (its building may be made later: redrawn on cut-away)
 			world.add_child(pr)
 			return pr
+		"horse":
+			var hd: Dictionary = it[1]
+			var a := Animal.new()
+			world.add_child(a)
+			a.setup(world, "horse", Rect2i(hd["cell"], Vector2i.ONE), int(hd["seed"]))
+			return a
 	return null
 
 

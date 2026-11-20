@@ -22,18 +22,44 @@ static var force_edge_search := false
 ## Returns the cells to walk through from `from` to `to`, excluding `from`.
 ## Returns an empty array if `to` is blocked or unreachable within the search area.
 static func find_path(gen: WorldGenerator, from: Vector2i, to: Vector2i, margin: int = 10) -> Array[Vector2i]:
+	if not profile:
+		return _find_path(gen, from, to, margin)
+	var t0 := Time.get_ticks_usec()
+	var out := _find_path(gen, from, to, margin)
+	var us := Time.get_ticks_usec() - t0
+	prof_calls += 1
+	prof_usec += us
+	prof_samples.append(us)
+	return out
+
+
+## Dev profiling (tools/prof_nav.gd): find_path calls and the microseconds each took.
+static var profile := false
+static var prof_calls := 0
+static var prof_usec := 0
+static var prof_samples := PackedInt64Array()
+static var prof_edge := 0  # calls that ran the edge-aware search
+static var prof_cells := 0  # search region cells, summed
+static var prof_build_usec := 0  # time spent reading the region (and, for flat ground, filling the AStarGrid2D)
+
+
+static func _find_path(gen: WorldGenerator, from: Vector2i, to: Vector2i, margin: int) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	if from == to or not gen.is_walkable(to):
 		return result
 	if gen.interiors.locked_goal(from, to):
 		return result  # inside a building locked for the night (Interiors)
 
-	var min_c := Vector2i(mini(from.x, to.x), mini(from.y, to.y)) - Vector2i(margin, margin)
-	var max_c := Vector2i(maxi(from.x, to.x), maxi(from.y, to.y)) + Vector2i(margin, margin)
-	var region := Rect2i(min_c, max_c - min_c + Vector2i.ONE)
+	var region := search_region(from, to, margin)
 	if region.size.x * region.size.y > MAX_SEARCH_CELLS:
 		return result  # (two far-apart places, or two spaces such as a dungeon and the surface: no walk between them)
+	if profile:
+		prof_cells += region.get_area()
+	if NavGrid.enabled and cacheable(region):
+		return _cached_search(gen, from, to, region)
 	if force_edge_search or gen.has_relief_in(region):
+		if profile:
+			prof_edge += 1
 		return _edge_search(gen, from, to, region)
 
 	var astar := AStarGrid2D.new()
@@ -83,6 +109,64 @@ static func find_path(gen: WorldGenerator, from: Vector2i, to: Vector2i, margin:
 	var path := astar.get_id_path(from, to)
 	for i in range(1, path.size()):
 		result.append(path[i])
+	return result
+
+
+## The cells find_path searches: the box round `from` and `to`, `margin` cells bigger each way.
+static func search_region(from: Vector2i, to: Vector2i, margin: int) -> Rect2i:
+	var min_c := Vector2i(mini(from.x, to.x), mini(from.y, to.y)) - Vector2i(margin, margin)
+	var max_c := Vector2i(maxi(from.x, to.x), maxi(from.y, to.y)) + Vector2i(margin, margin)
+	return Rect2i(min_c, max_c - min_c + Vector2i.ONE)
+
+
+## True when find_path reads `region` from NavGrid: not too big, and on the surface (dungeon and
+## upstairs space are read directly).
+static func cacheable(region: Rect2i) -> bool:
+	return region.get_area() <= MAX_SEARCH_CELLS and not Dungeons.is_dungeon(Vector2i(region.end.x, region.position.y)) 			and not Upstairs.is_upstairs(region.position)
+
+
+## find_path's search over a region assembled from NavGrid's cached chunks (roadmap 14.5): the
+## same arrays the old per-cell reading built, so the same two searches give the same paths.
+static func _cached_search(gen: WorldGenerator, from: Vector2i, to: Vector2i, region: Rect2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var tb := Time.get_ticks_usec()
+	var edge := force_edge_search or gen.has_relief_in(region)
+	var walls := edge and gen.interiors.has_edges_in(region)
+	var arr := NavGrid.of(gen).region_arrays(gen, region, edge, walls)
+	var scales: PackedFloat32Array = arr[0]
+	var rw := region.size.x
+	var rh := region.size.y
+	if edge:
+		if profile:
+			prof_edge += 1
+			prof_build_usec += Time.get_ticks_usec() - tb
+		var epath := _search(rw, rh, scales, arr[1], from - region.position, to - region.position, false, arr[2])
+		for i in range(1, epath.size()):
+			result.append(region.position + epath[i])
+		return result
+	if scales[(from.y - region.position.y) * rw + (from.x - region.position.x)] <= 0.0:
+		return result  # standing on a blocked cell; shouldn't happen
+	var astar := AStarGrid2D.new()
+	astar.region = region
+	astar.cell_size = Vector2.ONE
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.update()
+	var i := 0
+	for ry in rh:
+		for rx in rw:
+			var sc := scales[i]
+			if sc <= 0.0:
+				astar.set_point_solid(region.position + Vector2i(rx, ry), true)
+			elif sc != 1.0:
+				astar.set_point_weight_scale(region.position + Vector2i(rx, ry), sc)
+			i += 1
+	if profile:
+		prof_build_usec += Time.get_ticks_usec() - tb
+	var path := astar.get_id_path(from, to)
+	for j in range(1, path.size()):
+		result.append(path[j])
 	return result
 
 
@@ -166,6 +250,7 @@ static func _cell_scales(tiles: PackedByteArray, rw: int, rh: int) -> PackedFloa
 ## AStarGrid2D search, plus the per-step height rule and the ramp/stairs cost.
 static func _edge_search(gen: WorldGenerator, from: Vector2i, to: Vector2i, region: Rect2i) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
+	var tb := Time.get_ticks_usec()
 	var rw := region.size.x
 	var rh := region.size.y
 	var tiles := PackedByteArray()
@@ -185,6 +270,8 @@ static func _edge_search(gen: WorldGenerator, from: Vector2i, to: Vector2i, regi
 			if any_walls:
 				walls[y * rw + x] = ins.wall_mask(cell)
 	var scales := _cell_scales(tiles, rw, rh)
+	if profile:
+		prof_build_usec += Time.get_ticks_usec() - tb
 	var path := _search(rw, rh, scales, relief, from - region.position, to - region.position, false, walls)
 	for i in range(1, path.size()):
 		result.append(region.position + path[i])

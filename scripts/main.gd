@@ -230,7 +230,7 @@ func _ready() -> void:
 	if _user_arg("night") != "":  # start at nightfall, standing by the tavern (for screenshots)
 		hero.life.day_offset = 0.0
 		hero.clock = 1560.0
-		var tv := generator.town.building_named("tavern")
+		var tv := generator.town.service_nearest("tavern", generator.town.spawn_cell, {"reachable": false})
 		if not tv.is_empty():
 			hero.teleport(tv["inside"])
 	if _user_arg("still") != "":
@@ -390,10 +390,10 @@ func _start_cell() -> Vector2i:
 		var c := _on_main_street(want, int(_user_arg("outside")) if _user_arg("outside") != "" else 10)
 		print("Idle Realm: starting on the main street at %s (%s)" % [c, want])
 		return c
-	if want != "" and generator.town.building_named(want).has("inside"):
+	if want != "" and _start_building(want).has("inside"):
 		print("Idle Realm: starting inside the %s" % want)
+		var bb := _start_building(want)
 		if _user_arg("outside") != "":  # dev: --outside=N starts in the street N (at least 4) cells before the door
-			var bb := generator.town.building_named(want)
 			var away := maxi(4, int(_user_arg("outside")))
 			var out := (bb["door_front"] as Vector2i) - (bb["door"] as Vector2i)
 			for k in range(away, 0, -1):
@@ -402,9 +402,9 @@ func _start_cell() -> Vector2i:
 					return c
 			return bb["door_front"]
 		var fl := int(_user_arg("floor"))  # dev: --floor=1 starts on an upper floor
-		if fl > 0 and int(generator.town.building_named(want).get("stories", 1)) > fl:
-			return Upstairs.room_spot(generator.town.building_named(want), fl)
-		return generator.town.building_named(want)["inside"]
+		if fl > 0 and int(bb.get("stories", 1)) > fl:
+			return Upstairs.room_spot(bb, fl)
+		return bb["inside"]
 	if want == "shore":
 		for r in range(30, 700, 4):
 			for i in 64:
@@ -467,6 +467,15 @@ func _settle_into_city() -> void:
 		return
 	print("Idle Realm: the saved spot %s is inside the new city; moving the hero to its spawn" % c)
 	hero.teleport(t.spawn_cell)
+
+
+## The building a `--start=<name>` option means: the one offering that service nearest the
+## market ("bank", "healer", "blacksmith", ... roadmap 14.6), else the main one of that type
+## ("castle", "barn", ...), or {}.
+func _start_building(want: String) -> Dictionary:
+	var t := generator.town
+	var b := t.service_nearest(want, t.spawn_cell, {"reachable": false})
+	return b if not b.is_empty() else t.building_named(want)
 
 
 ## A main-street cell `back` cells along it: outside the main gate ("gate"), or down the

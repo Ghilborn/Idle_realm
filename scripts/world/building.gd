@@ -18,7 +18,8 @@ extends Node2D
 ## modular kit (14.11): flat shaded walls, a simple gable roof along the longer side and a door,
 ## in neutral colours tinted a little by district; box_stories x STORY_HEIGHT tall, and lifted
 ## by the height level ("level") of the ground they stand on. The cut-away works as for any
-## building with an inside.
+## building with an inside. Roadmap 14.11: they are drawn with the modular art kit (BuildingKit,
+## docs/plans/14_11_ingame.md) whenever every piece they need is there; the box is the fallback.
 ##
 ## Geometry works in map space: u along +x cells, v along +y cells, z = height in pixels.
 ## Roof styles (info "roof_style"): gable, hip, jetty (gable with an overhanging upper
@@ -61,6 +62,31 @@ static var _room_cells: Dictionary = {}
 var _world_ref: WorldMap  # (holder) the world, for the interior view
 var _view: InteriorView  # (holder) furniture, room walls and stairs while the hero is inside
 var doors: Array[DoorNode] = []  # (holder) one per ground-floor door of the layout
+## Roadmap 14.11: drawn with the modular kit (BuildingKit) instead of the placeholder box.
+var _kit := false
+var _door_open := false  # (holder) the street door's kit piece is the open one
+static var _kit_ready: Dictionary = {}  # building rect -> every kit piece it needs is there
+
+
+## True when settlement building `b` can be drawn with the kit (every piece it needs in every view
+## is in the index and its pages load). Cached per rect.
+static func kit_ready(b: Dictionary) -> bool:
+	if not bool(b.get("placeholder", false)) or bool(b.get("plot", false)):
+		return false
+	var rect: Rect2i = b["rect"]
+	if _kit_ready.has(rect):
+		return _kit_ready[rect]
+	var ok := true
+	for view: Dictionary in [{"mode": "full"}, {"mode": "full", "door_open": true}, {"mode": "inside"}, {"mode": "occluded"}]:
+		for p in BuildingKit.assemble(b, view):
+			var m := BuildingKit.meta(p)
+			if m.is_empty() or BuildingKit.page(m) == null:
+				ok = false
+				break
+		if not ok:
+			break
+	_kit_ready[rect] = ok
+	return ok
 
 
 ## True when `c` is outside every building but just in front of one's front walls (its +x or
@@ -99,6 +125,7 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 	var front := Building.new()
 	front._init_part(building, "front", Vector2.ZERO)
 	add_child(front)
+	_kit = kit_ready(building)
 	if building.has("interior"):
 		_with_interior.append(rect)
 		if rect.has_point(_hero_at) and _inside != rect:
@@ -152,6 +179,7 @@ func _init_part(building: Dictionary, which: String, offset: Vector2) -> void:
 	_v1 = 0.5 - inset
 	_wall_h = STORY_HEIGHT * int(building.get("box_stories", building.get("stories", 1))) + 10.0
 	_lift = Heights.level_px() * int(building.get("level", 0))
+	_kit = kit_ready(building)
 	add_to_group("building_parts")
 	queue_redraw()
 
@@ -197,16 +225,7 @@ static func _set_room(room: int) -> void:
 ## stands in front of the hero's room (on its viewer side, over its cells on screen), so it is cut
 ## down to a stub. `d` is a unit step (either side of the wall may be given).
 static func wall_cut(a: Vector2i, d: Vector2i) -> bool:
-	if _room_cells.is_empty():
-		return false
-	if d.x < 0 or d.y < 0:
-		a += d
-		d = -d
-	var centre := float(a.x - a.y) + (0.5 if d.x > 0 else -0.5)  # the wall face, across the screen
-	for r: Vector2i in _room_cells:
-		if a.x + a.y >= r.x + r.y and absf(centre - float(r.x - r.y)) < 1.0:
-			return true
-	return false
+	return BuildingKit.cut_for_room(_room_cells, a, d)
 
 
 ## (holder) The hero went in, out, or into another room: the interior view follows.
@@ -240,6 +259,15 @@ func door_leaf_height(dn: DoorNode) -> float:
 			return 0.0
 		return STUB + 2.0 if wall_cut(cell, to - cell) else DOOR_H
 	var out: Vector2i = cell - to
+	if _kit and cell == (info["door"] as Vector2i):
+		# The kit's wall piece has the leaf (open or closed, from the door's state).
+		var o := dn.state.open > 0.3
+		if o != _door_open:
+			_door_open = o
+			for c in get_children():
+				if c is Building and (c as Building).part == "front":
+					(c as Building).queue_redraw()
+		return 0.0
 	if out.x < 0 or out.y < 0:
 		return DOOR_H if _inside == rect else 0.0  # a back wall: seen from inside only
 	if _inside == rect:
@@ -271,6 +299,9 @@ func _p(u: float, v: float, z: float) -> Vector2:
 
 
 func _draw() -> void:
+	if _kit:
+		_draw_kit()
+		return
 	if bool(info.get("placeholder", false)):
 		if part == "back":
 			_draw_block_back()
@@ -281,6 +312,55 @@ func _draw() -> void:
 		_draw_back()
 	elif part == "front":
 		_draw_front()
+
+
+# --- Modular kit (settlement buildings, roadmap 14.11) -------------------------------------------
+
+## Draws this part's kit pieces (BuildingKit.assemble) for the current cut-away state.
+func _draw_kit() -> void:
+	var rect: Rect2i = info["rect"]
+	var holder := get_parent() as Building
+	var view := {"mode": "full", "door_open": holder != null and holder._door_open}
+	if _inside == rect and info.has("interior"):
+		view["mode"] = "inside"
+		if _has_view():
+			view["cut"] = func(a: Vector2i, d: Vector2i) -> bool: return Building.wall_cut(a, d)
+	elif _cut_away():
+		view["mode"] = "occluded"
+	if part == "back":
+		_draw_shadow()
+	else:
+		window_points.clear()
+	var anchor := rect.end - Vector2i.ONE
+	for p in BuildingKit.assemble(info, view):
+		if String(p["part"]) != part:
+			continue
+		var m := BuildingKit.meta(p)
+		var tex := BuildingKit.page(m)
+		if tex == null:
+			continue
+		var r: Array = m["rect"]
+		var a: Array = m["anchor"]
+		var at := _p(float(p["u"]) - anchor.x, float(p["v"]) - anchor.y, float(p["z"])).round()
+		draw_texture_rect_region(tex, Rect2(at - Vector2(float(a[0]), float(a[1])), Vector2(float(r[2]), float(r[3]))),
+			Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])))
+		if part == "front" and String(p["id"]).contains("window"):
+			window_points.append(at + Vector2(0, -50.0))
+	if part == "front":
+		if view["mode"] == "full":
+			var stories := maxi(1, int(info.get("box_stories", info.get("stories", 1))))
+			_label(STORY_HEIGHT * stories + 110.0)
+		else:
+			_label((STUB if view["mode"] == "occluded" else STORY_HEIGHT) + 30.0)
+
+
+## A soft shadow round the footprint (the kit has no ground shadows).
+func _draw_shadow() -> void:
+	var s := 0.9
+	var corners := PackedVector2Array()
+	for d in [0.0, s]:
+		corners.append_array([_p(_u0 + d, _v0 + d * 0.5, 0), _p(_u1 + d, _v0 + d * 0.5, 0), _p(_u1 + d, _v1 + d * 0.5, 0), _p(_u0 + d, _v1 + d * 0.5, 0)])
+	_poly(Geometry2D.convex_hull(corners), Color(0, 0, 0, 0.22))
 
 
 # --- Placeholder boxes (settlement buildings, roadmap 14.3) -------------------------------------

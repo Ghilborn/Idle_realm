@@ -1,0 +1,20 @@
+{
+	"_note": "Game services (roadmap 14.6): what the hero goes into town for, and the catalogue service tag (data/settlement/building_types.json 'services') of the buildings that offer it. A game service id is also the shop id in data/shops.json and the crafting station id. Any catalogue tag ('shop', 'smelt', 'pray', ...) can be asked for directly too. SettlementTown.service_nearest picks the building whose door is the fewest steps away (a walk over the settlement's open ground, height steps respected), skipping doors locked for the night.",
+	"services": {
+		"bank": "bank",
+		"healer": "heal",
+		"tavern": "rest",
+		"general_store": "shop:general_store",
+		"provisioner": "shop:provisioner",
+		"blacksmith": "craft:smithing",
+		"carpenter": "craft:carpentry",
+		"bowyer": "craft:bowcraft",
+		"tailor": "craft:tailoring",
+		"mages_guild": "craft:scribing",
+		"warriors_guild": "train:warrior",
+		"rangers_guild": "train:ranger",
+		"stables": "stable"
+	},
+	"_field_cache_max": "walk fields kept per settlement (one per service and set of locked doors) before the cache is cleared",
+	"field_cache_max": 48
+}

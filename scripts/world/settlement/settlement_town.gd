@@ -466,12 +466,295 @@ static func _d2(b: Dictionary, c: Vector2i) -> int:
 	return d.x * d.x + d.y * d.y
 
 
-## The building standing in for an old town building id ("bank", "healer", ...), or the one of
-## that type nearest the market ("barn", "farmhouse", ...), or {}.
+## The main building of a role: the one an old town building id ("bank", "healer", ...) stands
+## for (staffed by the townsfolk), or the one of a type nearest the market ("castle", "barn",
+## ...), or {}. For setting the town up (staff, routines) and developer options only: the game
+## asks service_nearest, since a city has several of most kinds (roadmap 14.6).
 func building_named(id: String) -> Dictionary:
 	if _by_id.has(id):
 		return buildings[int(_by_id[id])]
 	return {}
+
+
+# --- services (roadmap 14.6) ----------------------------------------------------------------------
+
+const SERVICES_PATH := "res://data/settlement/services.json"
+static var _services: Dictionary = {}
+
+var _svc_lists: Dictionary = {}  # service -> Array[int] (building indexes)
+var _svc_fields: Dictionary = {}  # "service|locked ids" -> [PackedInt32Array steps, PackedInt32Array owner]
+var _walk_open := PackedByteArray()  # per layout cell: 1 = open ground the walk fields cross
+var _entries: Array[Vector2i] = []  # layout cells of the gates and the lanes out (ways in from outside)
+
+
+static func services_data() -> Dictionary:
+	if _services.is_empty():
+		_services = GameData.load_json(SERVICES_PATH)
+	return _services
+
+
+## The catalogue service tag behind a game service ("bank" -> "bank", "healer" -> "heal", ...);
+## any other name is taken as a catalogue tag itself ("shop", "smelt", ...).
+static func service_tag(service: String) -> String:
+	return String((services_data().get("services", {}) as Dictionary).get(service, service))
+
+
+## True when building `b` (a building dict of any settlement) offers `service`.
+static func offers(b: Dictionary, service: String) -> bool:
+	if b.is_empty() or bool(b.get("plot", false)):
+		return false
+	return (Settlement.type_info(String(b.get("type", ""))).get("services", []) as Array).has(service_tag(service))
+
+
+## The game services (services.json ids) building `b` offers.
+static func services_of(b: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for s: String in (services_data().get("services", {}) as Dictionary):
+		if offers(b, s):
+			out.append(s)
+	return out
+
+
+## The nearest open building offering `service` for someone at `from` in `gen`'s world: in the
+## village `from` is in when it offers it, else in the home city (a village has a tavern and
+## farmsteads only: for the bank, the shops and the guilds it's the walk to the city). {} when
+## neither has one open and reachable. opts as service_nearest, plus "open_now" (default true:
+## skip doors gen.interiors has locked).
+static func find_service(gen: WorldGenerator, service: String, from: Vector2i, opts: Dictionary = {}) -> Dictionary:
+	var o := opts.duplicate()
+	if bool(o.get("open_now", true)) and not o.has("interiors"):
+		o["interiors"] = gen.interiors
+	var home_town := gen.town
+	if home_town != null and not home_town.contains(from):
+		var p := gen.pois.poi_at(from)
+		var vt: Variant = p.get("town", null)
+		if vt is SettlementTown and vt != home_town:
+			var b := (vt as SettlementTown).service_nearest(service, from, o)
+			if not b.is_empty():
+				return b
+	return home_town.service_nearest(service, from, o) if home_town != null else {}
+
+
+## Every building of this settlement offering `service` (none for a plot).
+func service_all(service: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: int in _service_ids(service):
+		out.append(buildings[i])
+	return out
+
+
+func has_service(service: String) -> bool:
+	return not _service_ids(service).is_empty()
+
+
+func _service_ids(service: String) -> Array[int]:
+	if _svc_lists.has(service):
+		return _svc_lists[service]
+	var ids: Array[int] = []
+	for i in buildings.size():
+		if offers(buildings[i], service):
+			ids.append(i)
+	_svc_lists[service] = ids
+	return ids
+
+
+## The building offering `service` whose door is the fewest steps from `from` (a world cell),
+## walking this settlement's open ground (streets, yards, open land; height steps as the movement
+## rules allow), or {} when it has none.
+## opts:
+##  - "interiors": Interiors: skip doors it says are locked now (shops and homes at night, 14.4);
+##  - "reachable" (default true): only doors the walk reaches from `from`; false falls back to the
+##    nearest in a straight line when none is reachable.
+## From inside a building the walk starts at its door; from outside the settlement's land, at
+## the gate or lane out that makes the shortest trip (straight line to it, then the walk).
+## Each service has a walk field from all its open doors at once, made on first use and kept
+## (one per set of locked doors), so a query is a few lookups.
+func service_nearest(service: String, from: Vector2i, opts: Dictionary = {}) -> Dictionary:
+	var ids := _service_ids(service)
+	if ids.is_empty():
+		return {}
+	var open_ids: Array[int] = []
+	var ins: Interiors = opts.get("interiors", null)
+	for i in ids:
+		if ins == null or not ins.is_locked(buildings[i]):
+			open_ids.append(i)
+	if open_ids.is_empty():
+		return {}
+	var field := _service_field(service, open_ids)
+	var hit := _field_lookup(field, from)
+	if hit >= 0:
+		return buildings[hit]
+	if bool(opts.get("reachable", true)):
+		return {}
+	var best := -1
+	var best_d := 1 << 62
+	for i in open_ids:
+		var d := _d2(buildings[i], from)
+		if d < best_d:
+			best_d = d
+			best = i
+	return buildings[best]
+
+
+## Steps from `from` to the door of the nearest open building offering `service` (as
+## service_nearest walks it), or -1 when none is reachable.
+func service_steps(service: String, from: Vector2i, opts: Dictionary = {}) -> int:
+	var b := service_nearest(service, from, opts)
+	if b.is_empty():
+		return -1
+	var field := _service_field(service, _open_of(service, opts))
+	return _field_steps(field, from)
+
+
+func _open_of(service: String, opts: Dictionary) -> Array[int]:
+	var out: Array[int] = []
+	var ins: Interiors = opts.get("interiors", null)
+	for i in _service_ids(service):
+		if ins == null or not ins.is_locked(buildings[i]):
+			out.append(i)
+	return out
+
+
+## The owner (building index) of the walk field at `from`, or -1.
+func _field_lookup(field: Array, from: Vector2i) -> int:
+	var at := _field_start(field, from)
+	return -1 if at < 0 else int((field[1] as PackedInt32Array)[at])
+
+
+func _field_steps(field: Array, from: Vector2i) -> int:
+	var at := _field_start(field, from)
+	if at < 0:
+		return -1
+	var steps := int((field[0] as PackedInt32Array)[at])
+	if not _has(from) or _li(from) != at:
+		steps += roundi(Vector2(from - (layout.cell(at) + origin)).length())  # (to where the walk starts)
+	return steps
+
+
+## The layout cell the walk from `from` starts at (reached by the field), or -1.
+func _field_start(field: Array, from: Vector2i) -> int:
+	var steps: PackedInt32Array = field[0]
+	if _has(from):
+		var i := _li(from)
+		if steps[i] >= 0:
+			return i
+		# In a building (or on its furniture): from its door.
+		var o := int(layout.occupant[i]) - 1
+		if o >= 0 and o < buildings.size():
+			var df: Vector2i = buildings[o]["door_front"]
+			if _has(df) and steps[_li(df)] >= 0:
+				return _li(df)
+		# On a wall, a fountain or the like: the nearest reached cell round it.
+		for r in range(1, 4):
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					if maxi(absi(dx), absi(dy)) != r:
+						continue
+					var q := from + Vector2i(dx, dy)
+					if _has(q) and steps[_li(q)] >= 0:
+						return _li(q)
+		if inside_walls(from):
+			return -1
+	# Outside (or on a patch the walk doesn't reach): in by the gate or lane that makes the
+	# shortest trip.
+	var best := -1
+	var best_d := INF
+	for e in _entries:
+		var i := layout.idx(e)
+		if steps[i] < 0:
+			continue
+		var d := Vector2(from - (e + origin)).length() + float(steps[i])
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
+
+
+## A walk (4 ways) over open ground from the doors of `open_ids` at once: per layout cell the
+## steps to the nearest of them and which one (-1 where the walk doesn't reach).
+func _service_field(service: String, open_ids: Array[int]) -> Array:
+	var key := "%s|%s" % [service, open_ids]
+	if _svc_fields.has(key):
+		return _svc_fields[key]
+	if _walk_open.is_empty():
+		_make_walk_open()
+	var n := _k.size()
+	var w := layout.size.x
+	var steps := PackedInt32Array()
+	steps.resize(n)
+	steps.fill(-1)
+	var owner := PackedInt32Array()
+	owner.resize(n)
+	owner.fill(-1)
+	var queue := PackedInt32Array()
+	for id in open_ids:
+		var df: Vector2i = buildings[id]["door_front"]
+		if not _has(df):
+			continue
+		var i := _li(df)
+		if steps[i] < 0:
+			steps[i] = 0
+			owner[i] = id
+			queue.append(i)
+	var head := 0
+	var relief := _relief
+	var open := _walk_open
+	var back: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]  # q -> i, per DIRS
+	var nbr := PackedInt32Array([0, 0, 0, 0])
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		var x := i % w
+		var ri := relief[i]
+		var si := steps[i] + 1
+		var oi := owner[i]
+		nbr[0] = i + 1 if x < w - 1 else -1
+		nbr[1] = i - 1 if x > 0 else -1
+		nbr[2] = i + w if i + w < n else -1
+		nbr[3] = i - w
+		for di in 4:
+			var q := nbr[di]
+			if q < 0 or open[q] == 0 or steps[q] >= 0:
+				continue
+			var rq := relief[q]
+			if (ri != rq or ri > 3) and not Heights.edge_open(rq, ri, back[di], 0, 0):
+				continue  # (walking from q to i, as the hero would come)
+			steps[q] = si
+			owner[q] = oi
+			queue.append(q)
+	var field := [steps, owner]
+	if _svc_fields.size() >= int(services_data().get("field_cache_max", 48)):
+		_svc_fields.clear()
+	_svc_fields[key] = field
+	return field
+
+
+## Which layout cells the walk fields cross (outdoor open ground), and the ways in from outside.
+func _make_walk_open() -> void:
+	var n := _k.size()
+	_walk_open.resize(n)
+	for i in n:
+		var k := _k[i]
+		_walk_open[i] = 1 if (k == Kind.ROAD or k == Kind.PLAZA or k == Kind.ALLEY or k == Kind.DOCK or k == Kind.YARD \
+			or k == Kind.GARDEN or k == Kind.FIELD or k == Kind.CLEARING) else 0
+	_entries.clear()
+	for g in gates:
+		_entries.append(g - origin)
+	for e in exits:
+		if not _entries.has(Vector2i(e["cell"]) - origin):
+			_entries.append(Vector2i(e["cell"]) - origin)
+	# The rim of the land, every few cells: open ground anywhere round a village (or a city
+	# without a wall) is a way in.
+	var w := layout.size.x
+	var h := layout.size.y
+	for x in range(0, w, 4):
+		for y in [0, h - 1]:
+			if _walk_open[y * w + x] == 1 and _walled_in[y * w + x] == 0:
+				_entries.append(Vector2i(x, y))
+	for y in range(0, h, 4):
+		for x in [0, w - 1]:
+			if _walk_open[y * w + x] == 1 and _walled_in[y * w + x] == 0:
+				_entries.append(Vector2i(x, y))
 
 
 ## The building whose footprint holds `cell`, or {}.

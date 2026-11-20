@@ -371,15 +371,15 @@ func _decide() -> void:
 func _start(p: Dictionary) -> void:
 	# Off to do something new, and the bank holds uniques that would help with it? The bank first.
 	var trip := Loadout.wants_trip(self, p) if not is_ghost and not in_dungeon() and _world != null else ""
-	if trip != "" and _world.generator.interiors.is_locked(_world.generator.town.building_named("bank")):
-		trip = ""  # the bank is locked for the night (14.4)
+	var trip_bank := service_building("bank") if trip != "" else {}
+	if trip != "" and trip_bank.is_empty():
+		trip = ""  # no bank open (locked for the night, 14.4) within reach
 	if trip != "":
 		var run := brain.town_run_plan(["fetching gear for " + {"combat": "a fight", "mining": "mining", "lumberjacking": "woodcutting", "fishing": "fishing", "craft": "crafting", "explore": "the road"}.get(trip, trip)])
 		if not run.is_empty():
 			var bank_only: Array[String] = ["bank"]
 			run["stops"] = bank_only
-			var bk: Dictionary = _world.generator.town.building_named("bank")
-			var spot: Vector2i = bk.get("inside", bk.get("door_front", cell))
+			var spot := stop_spot(trip_bank)
 			run["dest"] = spot
 			run["node"] = spot
 			run["loadout"] = trip
@@ -1186,8 +1186,9 @@ func health_fraction() -> float:
 
 func healer_spot() -> Vector2i:
 	var town := _world.generator.town
-	var hb := town.building_named("healer")
-	if _world.generator.interiors.is_locked(hb):
+	var hb := service_building("healer")
+	if hb.is_empty():
+		hb = SettlementTown.find_service(_world.generator, "healer", cell, {"open_now": false, "reachable": false})
 		return hb.get("door_front", town.spawn_cell)  # locked for the night: on the doorstep (14.4)
 	return hb.get("inside", hb.get("door_front", town.spawn_cell))
 
@@ -1716,8 +1717,23 @@ func _boss_lost() -> void:
 # --- Town runs ------------------------------------------------------------------------
 
 func _building_label(id: String) -> String:
-	var b := _world.generator.town.building_named(id)
+	var b := service_building(id) if id != "town" else {}
 	return String(b.get("name", id.capitalize().replace("_", " ")))
+
+
+## The nearest building offering `service` (a shop, the bank, the healer, a guild, the tavern...:
+## data/settlement/services.json) that is open now and the hero can walk to from `from` (default:
+## where the hero stands). In the village the hero is in when it has one, else in the home city;
+## {} when there is none (roadmap 14.6).
+func service_building(service: String, from: Vector2i = NO_STOP) -> Dictionary:
+	if _world == null:
+		return {}
+	return SettlementTown.find_service(_world.generator, service, cell if from == NO_STOP else from)
+
+
+## Where the hero stands to use a building: just inside the door (or at the door).
+static func stop_spot(b: Dictionary) -> Vector2i:
+	return b.get("inside", b.get("door_front", NO_STOP))
 
 
 ## Finished at one shop: craft, sell, buy, bank... then on to the next one.
@@ -1753,14 +1769,12 @@ func _finish_stop() -> void:
 		say("trade", {"shop": _building_label(here), "summary": "; ".join(notes)})
 	_stats_updated()
 	# Next stop, if any.
-	while not stops.is_empty() and (_world.generator.town.building_named(stops[0]).is_empty()
-			or _world.generator.interiors.is_locked(_world.generator.town.building_named(stops[0]))):  # (locked for the night)
+	while not stops.is_empty() and service_building(String(stops[0])).is_empty():  # (none open: locked for the night)
 		stops.pop_front()
 	if stops.is_empty():
 		_finish_plan()
 		return
-	var nb := _world.generator.town.building_named(stops[0])
-	var door: Vector2i = nb.get("inside", nb["door_front"])
+	var door := stop_spot(service_building(String(stops[0])))
 	plan["dest"] = door
 	plan["node"] = door
 	_trip_length = Vector2(door - cell).length()
@@ -2533,9 +2547,14 @@ func set_interest(key: String, on: bool) -> void:
 
 func _npc_named(npc_name: String) -> Npc:
 	for n in get_parent().get_children():
-		if n is Npc and (n as Npc).npc_name == npc_name:
+		if n is Npc and (n as Npc).npc_name == npc_name and npc_here(n):
 			return n
 	return null
+
+
+## False for a townsperson away on an off-screen trip (14.5): hidden, its cell still where it set out.
+static func npc_here(n: Npc) -> bool:
+	return n.visible or not n.is_ghost()
 
 
 ## Arrived for a chat. If they've wandered off, follow (a few times); else stop them and talk.
@@ -2605,7 +2624,7 @@ func _start_tavern() -> void:
 	if solo:
 		return
 	for n in get_parent().get_children():  # someone answers
-		if n is Npc and (n as Npc).npc_name != "" and Monster._chebyshev(cell, (n as Npc).cell) <= 5:
+		if n is Npc and (n as Npc).npc_name != "" and npc_here(n) and Monster._chebyshev(cell, (n as Npc).cell) <= 5:
 			var theirs: Array = Life.data()["chat"]["npc"]
 			Speech.say(n, String(theirs[_rng.randi_range(0, theirs.size() - 1)]), Color("cfe0ff"), 2.2, 3.0)
 			break
@@ -2636,7 +2655,7 @@ func _finish_tavern() -> void:
 	var met := ""
 	if not solo:
 		for n in get_parent().get_children():
-			if n is Npc and (n as Npc).npc_name != "" and Monster._chebyshev(cell, (n as Npc).cell) <= 5:
+			if n is Npc and (n as Npc).npc_name != "" and npc_here(n) and Monster._chebyshev(cell, (n as Npc).cell) <= 5:
 				met = life.chatted((n as Npc).npc_name, (n as Npc).role)
 				break
 	fatigue = maxf(0.0, fatigue - 0.3)
@@ -3210,26 +3229,48 @@ func _stable_stop(dest: Vector2i) -> Vector2i:
 	if horse.is_empty() or is_ghost or _world == null:
 		return NO_STOP
 	var town := _world.generator.town
-	var st := town.building_named("stables")
-	if st.is_empty():
-		return NO_STOP
 	var goal: Vector2i = plan.get("dest", dest)
 	var going_in := town.contains(goal) and not town.contains(cell)
 	var going_out := not town.contains(goal) and not Dungeons.is_dungeon(goal)
 	if horse_where() == "hero" and going_in:
-		return st["door_front"]
-	if horse_where() == "stables" and going_out and (town.contains(cell) or Vector2(cell - (st["door_front"] as Vector2i)).length() < 30.0):
-		return st["door_front"]
+		var st := town.service_nearest("stables", cell)  # (the Stables on the way in; open day and night)
+		return st.get("door_front", NO_STOP)
+	if horse_where() == "stables" and going_out:
+		var at := stabled_at()
+		if at != NO_STOP and (town.contains(cell) or Vector2(cell - at).length() < 30.0):
+			return at
 	return NO_STOP
+
+
+## The door of the Stables the horse was left at (roadmap 14.6: a city may have more than one),
+## or NO_STOP.
+func stabled_at() -> Vector2i:
+	if horse.has("stable"):
+		return horse["stable"]
+	if _world == null:
+		return NO_STOP
+	var st := _world.generator.town.service_nearest("stables", _world.generator.town.spawn_cell)
+	return st.get("door_front", NO_STOP)
+
+
+## Leaves the horse at the Stables nearest `at`.
+func _stable_horse(at: Vector2i) -> void:
+	horse["where"] = "stables"
+	var st := _world.generator.town.service_nearest("stables", at, {"reachable": false})
+	if st.is_empty():
+		horse.erase("stable")
+	else:
+		horse["stable"] = st["door_front"]
 
 
 ## At the Stables: leave the horse (heading into town) or take it (heading out).
 func _at_stables() -> void:
 	if horse_where() == "hero":
-		horse["where"] = "stables"
+		_stable_horse(cell)
 		say("life", {"text": "%s left %s at the Stables and walked into town." % [hero_name, horse["name"]]})
 	elif horse_where() == "stables":
 		horse["where"] = "hero"
+		horse.erase("stable")
 		say("life", {"text": "%s fetched %s from the Stables." % [hero_name, horse["name"]]})
 	_stats_updated()
 
@@ -3244,7 +3285,7 @@ func _tend_horse_place() -> void:
 	var aim_v: Variant = plan.get("dest", plan.get("node", goal()))
 	var aim: Vector2i = aim_v if aim_v is Vector2i else goal()  # where the hero is really headed
 	if horse_where() == "hero" and town.contains(cell) and town.contains(aim) and town.contains(goal()) and int(plan.get("act", -1)) != Brain.Act.EXPLORE:
-		horse["where"] = "stables"  # (only when staying in town: not when riding out from the Stables)
+		_stable_horse(cell)  # (only when staying in town: not when riding out from the Stables)
 	elif horse_where() == "home" and house != null and Vector2(cell - house.center()).length() <= 4.0 \
 			and int(plan.get("act", -1)) != Brain.Act.HOME and not town.contains(plan.get("dest", cell)):
 		horse["where"] = "hero"  # off on its back from the front door

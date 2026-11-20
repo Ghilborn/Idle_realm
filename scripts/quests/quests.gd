@@ -788,7 +788,7 @@ static func tick(hero: Hero) -> void:
 		if not (n is Npc):
 			continue
 		var npc := n as Npc
-		if npc.npc_name == "" or Vector2(npc.cell - hero.cell).length() > 3.5:
+		if npc.npc_name == "" or not Hero.npc_here(npc) or Vector2(npc.cell - hero.cell).length() > 3.5:
 			continue
 		if hero.clock - float(hero.quests.npc_seen.get(npc.npc_name, -1.0e9)) < cooldown:
 			continue

@@ -232,14 +232,14 @@ static func _needs_bandages(hero: Hero) -> bool:
 
 static func _torch_shop(hero: Hero) -> String:
 	for b in ["general_store", "provisioner"]:
-		if not hero.world().generator.town.building_named(b).is_empty():
+		if hero.world().generator.town.has_service(b):
 			return b
 	return "general_store"
 
 
 static func _bandage_shop(hero: Hero) -> String:
 	for b in ["provisioner", "healer", "general_store"]:
-		if not hero.world().generator.town.building_named(b).is_empty():
+		if hero.world().generator.town.has_service(b):
 			return b
 	return "general_store"
 

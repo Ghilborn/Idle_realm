@@ -202,6 +202,7 @@ func clear_structure(rect: Rect2i) -> void:
 
 
 func _refresh_rect(rect: Rect2i) -> void:
+	NavGrid.of(generator).invalidate(rect)  # (cached path data, roadmap 14.5)
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
 			var cell := Vector2i(x, y)

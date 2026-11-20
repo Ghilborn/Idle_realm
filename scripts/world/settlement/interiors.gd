@@ -29,6 +29,9 @@ const LAYOUT_CACHE_MAX := 800
 
 static var _layouts: Dictionary = {}  # key -> InteriorLayout output (pure, shared by every world)
 
+## A building's walk data changed (activated): NavGrid drops its cached chunks there (roadmap 14.5).
+signal changed(rect: Rect2i)
+
 var night := false
 var _town_registered := false
 var _last_follow := Vector2i(-999999, -999999)
@@ -201,6 +204,7 @@ func activate(b: Dictionary, keep: Dictionary = {}) -> Dictionary:
 	_mark(_edge_blocks, rect)
 	var entry := {"b": b, "layout": lay, "doors": f0["doors"], "flight": flight, "soft": soft}
 	_active[rect] = entry
+	changed.emit(rect)
 	return entry
 
 
@@ -290,6 +294,19 @@ func wall_mask(cell: Vector2i) -> int:
 	if night and not ignore_locks and not _locks.is_empty():
 		m |= int(_locks.get(cell, 0))
 	return m
+
+
+## Closed exits of a cell that never change (room walls, stair sides; no night locks). NavGrid caches these.
+func base_wall_mask(cell: Vector2i) -> int:
+	return int(_walls.get(cell, 0))
+
+
+## The night locks that count right now: door_front cell -> closed-exit mask ({} by day, or while
+## a walker with keys paths). NavGrid lays these over its cached walls.
+func lock_overlay() -> Dictionary:
+	if night and not ignore_locks:
+		return _locks
+	return {}
 
 
 ## True when nothing closes the step from `a` to its neighbour `b` (a diagonal needs all four

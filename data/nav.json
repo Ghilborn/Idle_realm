@@ -1,0 +1,11 @@
+{
+	"_comment": "Pathfinding at scale (roadmap 14.5, docs/plans/14_5_nav.md). chunk: cells per side of a cached nav chunk (NavGrid); max_chunks: how many are kept (all dropped when full). queue_budget_ms: path work the townsfolk queue (PathQueue) may do per frame (at least one step of work is always done). offscreen: townsfolk off screen don't path; a trip takes octile distance x detour / walking speed. view_margin_px: how far past the screen edge counts as on screen. tick_s: how often townsfolk in unloaded chunks are moved on.",
+	"chunk": 16,
+	"max_chunks": 3000,
+	"queue_budget_ms": 2.0,
+	"offscreen": {
+		"view_margin_px": 160,
+		"detour": 1.25,
+		"tick_s": 0.5
+	}
+}

@@ -187,10 +187,15 @@ Design: §6.1a. Each step passes `tools/check.ps1` and is committed on its own.
     - Optional rooms are dropped on tight lots; sign boards and shaded roof faces may read too dark (judge in game).
 - [x] 14.4 Interiors: lazy multi-room interior generator, furniture rules, stateful doors (night locks), per-room cut-away, physical stairs to upper floors.
   - In game (docs/plans/14_4_ingame.md): `Interiors` turns a streamed building's layout into walk data (furniture, room walls, stair flight, night locks); `DoorNode`s open for walkers and lock shops and homes at night (to the hero and monsters only: townsfolk have keys); `InteriorView` draws furniture, room walls and stairs with a per-room cut-away; the flight's top step leads to the upper floor. Left: SettlementTown to furnish from the layout (seats, NPC spots) instead of its old lists; the upper floor is still the old plain room; village townsfolk spots aren't protected from furniture.
-- [ ] 14.5 Pathfinding at scale: cached per-chunk nav grids, budgeted path queue, off-screen NPCs on schedules.
-- [ ] 14.6 Move building-id consumers (economy, brain, crafting, housing, quests, offline progress, HUD, `--start`) to `service_nearest`; flip-flop and sim checks.
+- [x] 14.5 Pathfinding at scale: cached per-chunk nav grids, budgeted path queue, off-screen NPCs on schedules.
+  - `NavGrid` caches per-chunk cost/relief/wall data (paths identical; dropped on `Interiors.changed`, structure changes, provider swap); `PathQueue` serves townsfolk paths within a per-frame budget (`data/nav.json`); off-screen townsfolk follow `TownsfolkSchedule` without pathing and stream in where their day took them. Plan: docs/plans/14_5_nav.md. `tools/prof_nav.gd`: city path time 16.6 → 1.7 ms per second, p95 58 → 10 ms.
+  - Left: warm the city's lazy caches at load (first chunk costs 0.9–6 s); resumable searches for big regions.
+- [x] 14.6 Move building-id consumers (economy, brain, crafting, housing, quests, offline progress, HUD, `--start`) to `service_nearest`; flip-flop and sim checks.
+  - `SettlementTown.service_nearest(service, from, {interiors, reachable})` and `find_service(gen, …)` (village first, else the city); service ids in `data/settlement/services.json`; nearest by walk field, locked doors skipped. Plan: docs/plans/14_6_services.md.
+  - Left: only the main building of each role is staffed; town-run stops keep a fixed order; a Stables fetch repeat seen once in the flip-flop sweep (seed 1 archer), unconfirmed as new.
 - [ ] 14.7 Save migration (VERSION 2, keep progress, city spawn, fresh plot offer); city house plots for sale.
 - [ ] 14.8 Street classes, main-street riding, hitching posts, horse brain changes.
 - [ ] 14.9 NPC roles and schedules per building (castle court, guards, slums staff).
 - [ ] 14.10 World placement: rare cities, common villages, sites sampled from terrain (docks, mine).
 - [ ] 14.11 Art: research medieval architecture, then a new modular kit through `create_art_assets` (spec → stills → owner approval → full renders).
+  - Kit rendered (768 pieces). In game: settlement buildings and the city walls draw with the kit (`BuildingKit`, `data/building_kit.json`, plan docs/plans/14_11_ingame.md), the placeholder box as fallback. Left: jetties, porches, balconies, gate passage pieces, water gates, kit furniture in `InteriorView`; city walls are tall next to 1-storey houses.

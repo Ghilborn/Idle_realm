@@ -147,6 +147,19 @@ func _initialize() -> void:
 	_run("interiors in game: no path in through a locked door for the hero (NPCs have keys), out is fine", _test_interior_locked_paths)
 	_run("interiors in game: room walls, furniture, stairs walked up to the upper floor", _test_interior_walls_stairs)
 	_run("interiors in game: per-room cut-away, interior view, door nodes", _test_interior_cutaway)
+	_run("nav: cached paths match uncached ones (city, night, keys, woods)", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).cached_paths_match)
+	_run("nav: cached chunks dropped when interiors activate and structures change", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).invalidation_on_activation)
+	_run("nav: night locks over the cache (hero kept out, keys let in, open by day)", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).invalidation_at_night)
+	_run("nav: the path queue keeps to its budget", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).queue_budget)
+	_run("nav: off-screen townsfolk keep their schedule without paths and stream back in where it took them", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).offscreen_schedules)
+	_run("services: every game service resolves in the city; offers / services_of", preload("res://tests/test_services.gd").new(self).services_resolve)
+	_run("services: nearest by the walk, not the straight line", preload("res://tests/test_services.gd").new(self).nearest_by_path)
+	_run("services: doors locked at night are skipped", preload("res://tests/test_services.gd").new(self).locked_at_night)
+	_run("services: a village without a service sends the hero to the city", preload("res://tests/test_services.gd").new(self).village_without_service)
+	_run("building kit: every seed-7 city building assembles with no missing pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_city(7): _check(false, f))
+	_run("building kit: anchors and rects agree", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_anchors(7): _check(false, f))
+	_run("building kit: the cut-away hides the right pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_cutaway(7): _check(false, f))
+	_run("building kit: city walls, towers and gatehouses", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_walls(7): _check(false, f))
 
 	print("")
 	if _failures == 0:
@@ -5940,7 +5953,7 @@ func _test_interior_cutaway() -> void:
 	node._hero_moved()  # (the group call; the test tree is not running)
 	_check(node._view == null, "outside: no interior view")
 	var street: DoorNode = node.doors[0]
-	_check(street.is_street() and node.door_leaf_height(street) > 0.0, "the street door is drawn from outside")
+	_check(street.is_street() and (node._kit or node.door_leaf_height(street) > 0.0), "the street door is drawn from outside")
 	var inner: Array = node.doors.filter(func(dn: DoorNode) -> bool: return not dn.is_street())
 	_check(not inner.is_empty() and node.door_leaf_height(inner[0]) == 0.0, "inner doors are not drawn from outside")
 	# In: the hero's room shows, the walls in front of it are cut, the ones behind stand.

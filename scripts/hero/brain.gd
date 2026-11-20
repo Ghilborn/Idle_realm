@@ -712,16 +712,15 @@ func candidates() -> Array[Dictionary]:
 	return out
 
 
-## True when a town building's door is locked for the night (roadmap 14.4): the hero doesn't
-## plan to go in.
-func _locked(b: Dictionary) -> bool:
-	return not b.is_empty() and hero.world().generator.interiors.is_locked(b)
+## The nearest open building offering `service` the hero can walk to (Hero.service_building,
+## roadmap 14.6): doors locked for the night (14.4) are skipped, so the hero doesn't plan to go in.
+func _service(service: String, from: Vector2i = Hero.NO_STOP) -> Dictionary:
+	return hero.service_building(service, from)
 
 
 func _bank_spot() -> Vector2i:
-	var town := hero.world().generator.town
-	var bank := town.building_named("bank")
-	return bank.get("inside", bank.get("door_front", town.spawn_cell))
+	var bank := _service("bank")
+	return bank.get("inside", bank.get("door_front", hero.world().generator.town.spawn_cell))
 
 
 ## A full bag sends the hero on a town run (sell, bank, maybe shop); plain banking if
@@ -734,8 +733,8 @@ func _bank_plan(reasons: Array) -> Dictionary:
 	if not run.is_empty():
 		run["score"] = 1.0
 		return run
-	if _locked(hero.world().generator.town.building_named("bank")):
-		return {}  # the bank is locked for the night
+	if _service("bank").is_empty():
+		return {}  # no bank open (locked for the night) within reach
 	var why: Array[String] = []
 	why.assign(reasons)
 	var spot := _bank_spot()
@@ -744,17 +743,19 @@ func _bank_plan(reasons: Array) -> Dictionary:
 
 ## A trip around town: a list of buildings to visit in order (see Economy.plan_stops).
 func town_run_plan(reasons: Array) -> Dictionary:
-	var town := hero.world().generator.town
 	var stops: Array[String] = []
+	var fb := {}
 	for b in Economy.plan_stops(hero):
-		if not town.building_named(b).is_empty() and not _locked(town.building_named(b)):
+		var sb := _service(b)
+		if not sb.is_empty():
 			stops.append(b)
+			if fb.is_empty():
+				fb = sb
 	if stops.is_empty():
 		return {}
 	var why: Array[String] = []
 	why.assign(reasons)
-	var fb := town.building_named(stops[0])
-	var first: Vector2i = fb.get("inside", fb["door_front"])
+	var first := Hero.stop_spot(fb)
 	var p := _plan(Act.TRADE, first, first, 0.5, "Town run", why, 3.0, "stance")
 	p["stops"] = stops
 	return p
@@ -1122,11 +1123,10 @@ func _add_crafting(out: Array[Dictionary]) -> void:
 	var station := Crafting.best_station(hero)
 	if station == "":
 		return
-	var town := hero.world().generator.town
-	var b := town.building_named(station)
-	if b.is_empty() or _locked(b):
+	var b := _service(station)
+	if b.is_empty():
 		return
-	var spot: Vector2i = b.get("inside", b.get("door_front", town.spawn_cell))
+	var spot := Hero.stop_spot(b)
 	var bname := String(b.get("name", station))
 	var reasons: Array[String] = ["%d units of material" % Crafting.material_units(hero, station)]
 	var p := _plan(Act.CRAFT, spot, spot, w * 0.9 - _travel(_distance(spot)), "Crafting at the %s" % bname,
@@ -1212,7 +1212,7 @@ func _add_life(out: Array[Dictionary]) -> void:
 func _people_nearby(radius: float) -> Array:
 	var out: Array = []
 	for n in hero.get_parent().get_children():
-		if n is Npc and (n as Npc).npc_name != "":
+		if n is Npc and (n as Npc).npc_name != "" and Hero.npc_here(n):
 			var d := Vector2((n as Npc).cell - hero.cell).length()
 			if d <= radius:
 				out.append({"npc": n, "dist": d})
@@ -1263,11 +1263,11 @@ func _add_training(out: Array[Dictionary]) -> void:
 	if skill_id == "":
 		return
 	var guild := String(t["guild"][skill_id])
-	var b := hero.world().generator.town.building_named(guild)
-	if b.is_empty() or _locked(b):
+	var b := _service(guild)
+	if b.is_empty():
 		return
-	var spot: Vector2i = b.get("inside", b.get("door_front", hero.cell))
-	if Upstairs.floors(b) >= 2 and String(b.get("id", "")) == "mages_guild":
+	var spot := Hero.stop_spot(b)
+	if Upstairs.floors(b) >= 2 and SettlementTown.offers(b, "mages_guild"):
 		spot = Upstairs.room_spot(b, 1)  # study in the library upstairs
 	var green := clampf((70.0 - hero.skills.base(skill_id)) / 70.0, 0.1, 1.0)  # how much there is still to learn
 	var w := 0.32 * green * pow(hero.personality.bias("combat"), _k()) * life.want_boost("train") * float(life.phase()["work"])
@@ -1281,12 +1281,12 @@ func _add_training(out: Array[Dictionary]) -> void:
 ## Taverns the hero knows: the home town's, and those of villages it has found.
 func _taverns() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var home := hero.world().generator.town.building_named("tavern")
+	var home := hero.world().generator.town.service_nearest("tavern", hero.cell, {"interiors": hero.world().generator.interiors})
 	if not home.is_empty():
 		out.append(home)
 	for entry: Dictionary in hero.memory.places.values():
 		for b: Dictionary in (entry["poi"] as Dictionary).get("buildings", []):
-			if String(b.get("id", "")) == "tavern":
+			if SettlementTown.offers(b, "tavern") and not out.has(b):
 				out.append(b)
 	return out
 

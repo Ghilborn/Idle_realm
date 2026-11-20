@@ -6,11 +6,22 @@ extends Walker
 ## fields; guards walk a beat. At each stop they stay a while, facing what they came for. Tavern
 ## patrons (and evening drinkers) sit at the bar, the tables and the booths, and chat.
 ## Shows their name above their head.
+##
+## Roadmap 14.5: what to do next is chosen by a TownsfolkSchedule (data; SettlementStreamer keeps
+## one per townsperson of the home city). On screen the node walks real paths, asked of the
+## PathQueue (it stands a frame or two while it waits). Off screen (`use_view` on and outside
+## `view`) it doesn't path: the schedule makes the trip in time and the node is hidden until it is
+## there. Coming on screen mid-trip, a path from the trip's start is queued and it appears that far
+## along it.
 
 ## The part of the day ("Morning", "Midday", "Evening", "Night"), set by Main from the hero's day.
 static var phase := "Midday"
-## Seats in use: cell -> who sits there (Npc or the hero).
+## Seats in use: cell -> who sits there (a TownsfolkSchedule, or the hero).
 static var seat_taken: Dictionary = {}
+## What the camera shows, in WorldMap-local pixels, grown by a margin (SettlementStreamer sets it
+## each frame). With use_view false (tests, tools) every townsperson counts as on screen.
+static var view := Rect2()
+static var use_view := false
 
 const SIT_DROP := 9.0  # how far the sprite sinks when sitting
 const NO_CELL := Vector2i(-99999, -99999)
@@ -23,40 +34,70 @@ var town_area: Rect2i
 ## Indoor workers (shopkeepers) keep to this floor area; empty = anywhere nearby.
 var stay_in := Rect2i()
 var routine: Dictionary = {}
+var sched: TownsfolkSchedule
 
-var _next := {}  # what to do on arriving: {kind, dwell, face}
-var _seat := NO_CELL
-var _patrol_i := 0
+var _next := {}  # what to do on arriving (a TownsfolkSchedule plan)
+var _seat := NO_CELL  # where the sprite is drawn sitting
 var _chat_left := 0.0
+var _ticket: PathQueue.Ticket = null  # a path asked for and not answered yet
+var _ticket_plan := {}  # what that path is for ({kind: "stroll"} for a stroll)
+var _ghost := false  # the schedule runs this townsperson (off screen: no paths)
+var _materialising := false  # coming on screen mid-trip: waiting for the path to appear on
+var _handed_over := false  # freed by the streamer: the schedule lives on (and keeps its seat)
 
 
-func setup(world: WorldMap, spec: Dictionary, rng_seed: int) -> void:
+func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: TownsfolkSchedule = null) -> void:
 	obeys_locks = false  # townsfolk have keys: night locks only keep the hero (and monsters) out
-	npc_name = String(spec.get("name", ""))
-	role = String(spec.get("role", ""))
-	home = spec.get("home", Vector2i.ZERO)
-	wander = int(spec.get("wander", 4))
-	town_area = spec.get("area", world.generator.town.bounds)
-	stay_in = spec.get("stay_in", Rect2i())
-	routine = spec.get("routine", {})
+	sched = schedule
+	if sched == null:
+		sched = TownsfolkSchedule.new(spec, spec.get("area", world.generator.town.bounds), rng_seed)
+	npc_name = sched.npc_name
+	role = sched.role
+	home = sched.home
+	wander = sched.wander
+	town_area = sched.town_area
+	stay_in = sched.stay_in
+	routine = sched.routine
 	move_speed_tiles = 1.7
-	rest_time_min = 2.0
-	rest_time_max = 7.0
-	if stay_in.has_area():
-		rest_time_min = 6.0  # behind the counter: they don't pace about
-		rest_time_max = 16.0
+	rest_time_min = sched.rest_time_min
+	rest_time_max = sched.rest_time_max
 	var body: Array[String] = []
 	for layer in spec.get("body", ["clothes", "male_head1"]):
 		body.append(String(layer))
 	var frames := HeroSprites.build_cached(body, String(spec.get("weapon", "")), HeroSprites.WALK_ONLY_COLUMNS)
-	setup_walker(world, home, frames, rng_seed)
+	setup_walker(world, sched.cell, frames, rng_seed)
+	_rng = sched.rng  # one random stream for the node and its schedule
 	name = "Npc_%s" % npc_name.validate_node_name()
-	_patrol_i = _rng.randi_range(0, 9)
-	rest(_rng.randf_range(0.0, rest_time_max))  # don't all start walking at once
+	if sched.mode == TownsfolkSchedule.Mode.TRIP:
+		_ghost = true  # made mid-trip (streamed in): the schedule finishes it, or it appears on it
+		rest(INF)
+	else:
+		_take_rest()
+
+
+static func on_screen_at(pos: Vector2) -> bool:
+	return not use_view or view.has_point(pos)
+
+
+func _on_screen() -> bool:
+	return on_screen_at(position)
+
+
+## True while the schedule runs this townsperson off screen (no paths).
+func is_ghost() -> bool:
+	return _ghost
 
 
 func step(delta: float) -> void:
-	visible = _world.is_shown(cell)  # villagers out in the wilds hide in the fog (when fog is on)
+	if _ghost:
+		_step_ghost(delta)
+	elif _ticket != null:
+		if PathQueue.of(_world.generator).poll(_world.generator, _ticket):
+			var t := _ticket
+			_ticket = null
+			_on_path(t.path, _ticket_plan)
+	# Hidden in the fog (villagers out in the wilds, when fog is on), and while making a trip off screen.
+	visible = _world.is_shown(cell) and not (_ghost and sched.mode == TownsfolkSchedule.Mode.TRIP)
 	if _seat != NO_CELL and state == State.RESTING:
 		_chat_left -= delta
 		if _chat_left <= 0.0:
@@ -66,146 +107,213 @@ func step(delta: float) -> void:
 				if not lines.is_empty():
 					Speech.say(self, String(lines[_rng.randi_range(0, lines.size() - 1)]), Color("cfe0ff"), 2.2)
 	super.step(delta)
+	if not _ghost:
+		sched.cell = cell
 
 
 func _on_rest_finished() -> void:
+	if _ticket != null or _ghost:
+		return  # waiting for a path, or the schedule runs things
 	if _seat != NO_CELL:
 		_stand_up()
-	if not routine.is_empty() and _follow_routine():
+	sched.stand_up()
+	sched.cell = cell
+	if not _on_screen():
+		# Off screen: the schedule makes the next trip without a path.
+		_ghost = true
+		sched.mode = TownsfolkSchedule.Mode.REST
+		sched.rest_left = 0.0
+		rest(INF)
+		_step_ghost(0.0)
 		return
-	_stroll()
+	var p := sched.plan(_world.generator)
+	if p.is_empty():
+		_stroll()
+		return
+	if p["to"] == cell:
+		_arrive(p)
+		return
+	_ask(p["to"], int(p["margin"]), p)
+
+
+## Asks the path queue for a way to `to`; stands until it answers.
+func _ask(to: Vector2i, margin: int, p: Dictionary) -> void:
+	_ticket = PathQueue.of(_world.generator).request(cell, to, margin, not obeys_locks)
+	_ticket_plan = p
+	rest(INF)
+
+
+func _on_path(path: Array[Vector2i], p: Dictionary) -> void:
+	if path.is_empty():
+		if p.has("seat"):
+			sched.release_seat(p["seat"])
+		if String(p.get("kind", "stroll")) == "stroll":
+			rest()
+		else:
+			_stroll()  # no way there: the old aimless stroll instead
+		return
+	_next = p
+	follow(path)
 
 
 ## The old aimless stroll, for anyone without a routine (and as a fallback).
 func _stroll() -> void:
-	for _attempt in 12:
-		var target: Vector2i
-		if wander < 0:
-			target = Vector2i(
-				_rng.randi_range(town_area.position.x, town_area.end.x - 1),
-				_rng.randi_range(town_area.position.y, town_area.end.y - 1))
-		else:
-			target = home + Vector2i(_rng.randi_range(-wander, wander), _rng.randi_range(-wander, wander))
-		if stay_in.has_area() and not stay_in.has_point(target):
-			continue
-		if not town_area.has_point(target) or not _world.generator.is_walkable(target):
-			continue
-		if walk_to(target, 6):
-			return
-	rest()
-
-
-## Picks the next thing to do from the routine. Returns false to fall back to a stroll.
-func _follow_routine() -> bool:
-	var evening := phase == "Evening"
-	var night := phase == "Night"
-	# A seat at the tavern: patrons always, evening drinkers in the evening (some stay late).
-	var seats: Array = routine.get("seats", [])
-	if seats.is_empty() and (evening or (night and _rng.randf() < 0.3)):
-		seats = routine.get("evening_seats", [])
-	if not seats.is_empty() and _rng.randf() < 0.85 and _go_sit(seats):
-		return true
-	var inside: Vector2i = routine.get("inside", home)
-	if (night or (evening and role != "guard")) and routine.has("inside"):
-		return _go(inside, "home", _rng.randf_range(40.0, 90.0), inside)
-	match role:
-		"guard":
-			var beat: Array = routine.get("patrol", [])
-			if beat.is_empty():
-				return false
-			_patrol_i = (_patrol_i + 1) % beat.size()
-			var post: Vector2i = beat[_patrol_i]
-			return _go(post, "post", _rng.randf_range(5.0, 14.0), post + Vector2i(1, 1))
-		"farmer":
-			var fields: Array = routine.get("fields", [])
-			if fields.is_empty():
-				return false
-			var crop: Vector2i = fields[_rng.randi_range(0, fields.size() - 1)]
-			var spot := _beside(crop)
-			return spot != NO_CELL and _go(spot, "work", _rng.randf_range(18.0, 40.0), crop)
-	# Townsfolk: an errand, or a while at home.
-	var errands: Array = routine.get("errands", [])
-	if not errands.is_empty() and _rng.randf() < 0.75:
-		var to: Vector2i = errands[_rng.randi_range(0, errands.size() - 1)]
-		return _go(to, "errand", _rng.randf_range(10.0, 26.0), to + Vector2i(-1, -1))
-	return _go(inside, "home", _rng.randf_range(15.0, 35.0), inside)
-
-
-## A free walkable cell next to `c` (fields: stand beside the crop), or NO_CELL.
-func _beside(c: Vector2i) -> Vector2i:
-	for d in WorldMap.NEIGHBOURS:
-		var n: Vector2i = c + d
-		if _world.generator.is_walkable(n):
-			return n
-	return NO_CELL
-
-
-## Walks to `to`, then stays `dwell` seconds facing `face`. False if there's no way.
-func _go(to: Vector2i, kind: String, dwell: float, face: Vector2i) -> bool:
-	_next = {"kind": kind, "dwell": dwell, "face": face}
-	if to == cell:
-		_arrive()
-		return true
-	if walk_to(to, 24):
-		return true
-	_next = {}
-	return false
-
-
-func _go_sit(seats: Array) -> bool:
-	var free: Array = seats.filter(func(s: Dictionary) -> bool: return not seat_taken.has(s["cell"]))
-	if free.is_empty():
-		return false
-	var s: Dictionary = free[_rng.randi_range(0, free.size() - 1)]
-	seat_taken[s["cell"]] = self
-	_next = {"kind": "sit", "dwell": _rng.randf_range(35.0, 90.0), "face": s["face"], "seat": s["cell"]}
-	if s["cell"] == cell:
-		_arrive()
-		return true
-	if walk_to(s["cell"], 24):
-		return true
-	seat_taken.erase(s["cell"])
-	_next = {}
-	return false
+	var to := sched.stroll_target(_world.generator)
+	if to == NO_CELL:
+		rest()
+		return
+	_ask(to, 6, {"to": to, "kind": "stroll", "margin": 6})
 
 
 func _on_arrived() -> void:
 	if _next.is_empty():
 		rest()
 		return
-	_arrive()
-
-
-func _arrive() -> void:
 	var n := _next
 	_next = {}
-	if String(n["kind"]) == "sit":
-		if cell != n["seat"]:
-			seat_taken.erase(n["seat"])
-			rest()
-			return
+	_arrive(n)
+
+
+func _arrive(p: Dictionary) -> void:
+	sched.cell = cell
+	sched.arrive(p)
+	_take_rest()
+
+
+## Rests as the schedule says: sitting if on its seat, facing what they came for.
+func _take_rest() -> void:
+	if sched.seat != NO_CELL and sched.seat == cell and _seat == NO_CELL:
 		_seat = cell
 		_sprite.position.y += SIT_DROP
 		_chat_left = _rng.randf_range(2.0, 10.0)
 		queue_redraw()
-	# Face what they came for, and stay a while.
-	var face: Vector2i = n["face"]
-	if face != cell:
+	var face: Vector2i = sched.face
+	if face != NO_CELL and face != cell:
 		_facing = HeroSprites.dir_for(_world.map_to_local(face) - _world.map_to_local(cell))
-	rest(float(n["dwell"]))
+	rest(sched.rest_left)
 
 
 func _stand_up() -> void:
-	if seat_taken.get(_seat) == self:
-		seat_taken.erase(_seat)
 	_seat = NO_CELL
 	_sprite.position.y -= SIT_DROP
 	queue_redraw()
 
 
+# --- off screen (roadmap 14.5) ---------------------------------------------------------------------
+
+func _step_ghost(delta: float) -> void:
+	var was_trip := sched.mode == TownsfolkSchedule.Mode.TRIP
+	sched.advance(_world.generator, delta)
+	if sched.mode == TownsfolkSchedule.Mode.REST and (was_trip or cell != sched.cell):
+		_place(sched.cell)
+	if _seat != NO_CELL and (sched.seat != cell or sched.mode == TownsfolkSchedule.Mode.TRIP):
+		_stand_up()
+	if _materialising:
+		if _ticket != null and PathQueue.of(_world.generator).poll(_world.generator, _ticket):
+			var t := _ticket
+			_ticket = null
+			_appear_on(t.path)
+		return
+	if _on_screen_soon():
+		_wake()
+
+
+## On screen, or (mid-trip) where the trip has got to as the crow flies would be.
+func _on_screen_soon() -> bool:
+	if not use_view:
+		return true
+	if sched.mode != TownsfolkSchedule.Mode.TRIP:
+		return _on_screen()
+	var a := _world.map_to_local(sched.trip_from)
+	var b := _world.map_to_local(sched.trip_to)
+	return on_screen_at(a.lerp(b, sched.trip_progress()))
+
+
+## Back to walking real paths: at once when resting; mid-trip, once the path is found.
+func _wake() -> void:
+	if sched.mode == TownsfolkSchedule.Mode.REST:
+		_ghost = false
+		_place(sched.cell)
+		_take_rest()
+		return
+	_materialising = true
+	var margin := int(sched.next.get("margin", 24))
+	_ticket = PathQueue.of(_world.generator).request(sched.trip_from, sched.trip_to, margin, not obeys_locks)
+	_ticket_plan = sched.next
+
+
+## The path of a trip under way has come: appear as far along it as the trip has got.
+func _appear_on(path: Array[Vector2i]) -> void:
+	_materialising = false
+	_ghost = false
+	if sched.mode == TownsfolkSchedule.Mode.REST:  # (got there while the path was found)
+		_place(sched.cell)
+		_take_rest()
+		return
+	if path.is_empty():
+		sched.finish_trip(_world.generator)  # no real way: they get there all the same
+		_place(sched.cell)
+		_take_rest()
+		return
+	var p := sched.next
+	var i := clampi(int(sched.trip_progress() * path.size()), 0, path.size() - 1)
+	_place(path[i - 1] if i > 0 else sched.trip_from)
+	sched.mode = TownsfolkSchedule.Mode.REST
+	sched.next = {}
+	sched.cell = cell
+	_next = p
+	state = State.RESTING
+	follow(path.slice(i))
+
+
+func _place(c: Vector2i) -> void:
+	_path.clear()
+	_step_t = 0.0
+	if c == cell:
+		return
+	cell = c
+	position = _world.map_to_local(c)
+	cell_changed.emit(cell)
+
+
+## The streamer is about to free this node: what it was doing goes to the schedule (a walk under
+## way becomes a trip of the time the rest of the path takes; a seat stays taken).
+func hand_over() -> void:
+	_handed_over = true
+	if _ticket != null:
+		PathQueue.of(_world.generator).cancel(_ticket)
+		_ticket = null
+		_materialising = false
+		if not _ghost:
+			if _ticket_plan.has("seat"):
+				sched.release_seat(_ticket_plan["seat"])
+			sched.cell = cell
+			sched.rest_random()
+			sched.rest_left = 0.0
+		return
+	if _ghost:
+		return
+	sched.cell = cell
+	if state == State.WALKING and not _path.is_empty():
+		var left := 0.0
+		var at := cell
+		for c: Vector2i in _path:
+			left += 1.41421 if (c.x != at.x and c.y != at.y) else 1.0
+			at = c
+		var p: Dictionary = _next.duplicate() if not _next.is_empty() else {"kind": "stroll", "margin": 6}
+		p["to"] = path_end()
+		sched.start_trip(p, left / maxf(move_speed_tiles * PACE, 0.01))
+		return
+	sched.mode = TownsfolkSchedule.Mode.REST
+	sched.rest_left = maxf(_rest_left, 0.0) if state == State.RESTING else 0.0
+
+
 func _exit_tree() -> void:
-	if _seat != NO_CELL and seat_taken.get(_seat) == self:
-		seat_taken.erase(_seat)
+	if _ticket != null and _world != null:
+		PathQueue.of(_world.generator).cancel(_ticket)
+		_ticket = null
+	if not _handed_over and sched != null:
+		sched.stand_up()  # gone for good (a village unloading, tests): give the seat up
 
 
 func _ready() -> void:

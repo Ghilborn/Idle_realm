@@ -1,8 +1,8 @@
 class_name SettlementStreamer
 extends Node
 ## Streams the home city's scene nodes with the world's chunks (roadmap 14.3): buildings
-## (on their front-most cell's chunk), props and furniture, wall blocks and townsfolk (on their
-## home's chunk) are made when that chunk loads and freed when it unloads, like PoiManager does
+## (on their front-most cell's chunk), props and furniture, wall blocks and townsfolk (on the chunk
+## they are in now) are made when that chunk loads and freed when it unloads, like PoiManager does
 ## for villages. A city has hundreds of buildings, so the making is spread over frames: the
 ## chunks nearest the hero first, at most BUDGET_USEC of work a frame (the hero's own chunk and
 ## its neighbours at once when the game starts).
@@ -61,10 +61,7 @@ func _build_index() -> void:
 		_add((w["rect"] as Rect2i).end - Vector2i.ONE, ["wall", w, 0])
 	for p in town.props:
 		_add(p["cell"], ["prop", p, 0])
-	var i := 0
-	for spec in town.npc_specs:
-		_add(spec["home"], ["npc", spec, hash([town.town_name, "npc", i])])
-		i += 1
+	_setup_npcs()  # (townsfolk are streamed by where they are now, not indexed: see below)
 
 
 ## Loads what the first prop and the first of each townsperson's look would otherwise load in
@@ -140,11 +137,11 @@ func live_count() -> int:
 	var n := 0
 	for list: Array in _nodes.values():
 		n += list.size()
-	return n
+	return n + _npc_live.size()
 
 
 func pending_count() -> int:
-	return _pending.size()
+	return _pending.size() + _npc_pending_count()
 
 
 func _on_chunk_loaded(chunk: Vector2i) -> void:
@@ -161,10 +158,13 @@ func _on_chunk_unloaded(chunk: Vector2i) -> void:
 			n.queue_free()
 		freed += 1
 	_nodes.erase(chunk)
+	_unload_npcs()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	update_interiors(Npc.phase == "Night")
+	update_view()
+	advance_offscreen(delta)
 	step()
 
 
@@ -190,6 +190,7 @@ func update_interiors(is_night: bool) -> void:
 
 
 func _exit_tree() -> void:
+	_exit_tree_npcs()
 	if OS.get_cmdline_user_args().has("--stream-stats"):  # dev: how the streaming went
 		print("Idle Realm: city streaming: %d items, %d made, %d freed, %d alive, most in one frame %.2f ms, all %.0f ms" % [
 			item_count(), spawned, freed, live_count(), max_frame_usec / 1000.0, total_usec / 1000.0])
@@ -198,6 +199,8 @@ func _exit_tree() -> void:
 
 ## Makes waiting nodes, nearest chunks first, until the frame's budget is spent.
 func step(budget_usec: int = BUDGET_USEC) -> void:
+	if not world.catching_up:
+		_step_npcs()
 	if _pending.is_empty() or world.catching_up:
 		return
 	var t0 := Time.get_ticks_usec()
@@ -217,6 +220,7 @@ func flush(only_near: int = -1) -> void:
 	for c: Vector2i in _pending.keys():
 		if only_near < 0 or (absi(c.x - world.focus_chunk.x) <= only_near and absi(c.y - world.focus_chunk.y) <= only_near):
 			_make_some(c, Time.get_ticks_usec(), 1 << 30)
+	_step_npcs(1 << 30)
 
 
 func _make_some(chunk: Vector2i, t0: int, budget_usec: int) -> void:
@@ -252,7 +256,9 @@ func _make(it: Array) -> Node:
 			return b
 		"wall":
 			var w := WallBlock.new()
-			w.setup(world, it[1])
+			var wp: Dictionary = (it[1] as Dictionary).duplicate()
+			wp.merge(WallBlock.kit_info(town, wp))  # neighbours, for the kit's run / corner pieces (14.11)
+			w.setup(world, wp)
 			world.add_child(w)
 			return w
 		"prop":
@@ -265,9 +271,111 @@ func _make(it: Array) -> Node:
 				pr.add_to_group("building_parts")  # (its building may be made later: redrawn on cut-away)
 			world.add_child(pr)
 			return pr
-		"npc":
-			var npc := Npc.new()
-			world.add_child(npc)
-			npc.setup(world, it[1], int(it[2]))
-			return npc
 	return null
+
+
+# --- townsfolk (roadmap 14.5) ---------------------------------------------------------------------
+# Every townsperson of the city has a TownsfolkSchedule for the whole game. Their Npc node is made
+# when the chunk they are in now loads (not their home's), and freed (handing its state back to the
+# schedule) when that chunk unloads or they walk out of the loaded area. Schedules without a node
+# are moved on every `tick_s` seconds without pathfinding (TownsfolkSchedule.advance).
+
+var _scheds: Array[TownsfolkSchedule] = []
+var _npc_seeds: PackedInt64Array = []
+var _npc_live: Dictionary = {}  # index -> Npc
+var _offscreen_acc := 0.0
+
+
+func _setup_npcs() -> void:
+	var i := 0
+	for spec in town.npc_specs:
+		var sd := hash([town.town_name, "npc", i])
+		_scheds.append(TownsfolkSchedule.new(spec, spec.get("area", town.bounds), sd))
+		_npc_seeds.append(sd)
+		i += 1
+
+
+## The schedule of townsperson `i` (tests, tools).
+func schedule(i: int) -> TownsfolkSchedule:
+	return _scheds[i]
+
+
+func npc_count() -> int:
+	return _scheds.size()
+
+
+## The live node of townsperson `i` (null when their chunk isn't loaded).
+func npc_node(i: int) -> Npc:
+	var n: Npc = _npc_live.get(i)
+	return n if n != null and is_instance_valid(n) else null
+
+
+func _npc_pending_count() -> int:
+	var n := 0
+	for i in _scheds.size():
+		if not _npc_live.has(i) and world.is_chunk_loaded(_chunk_of(_scheds[i].cell)):
+			n += 1
+	return n
+
+
+## Makes the townsfolk whose chunk is loaded and frees those who walked out of the loaded area.
+func _step_npcs(budget_usec: int = BUDGET_USEC / 2) -> void:
+	var t0 := Time.get_ticks_usec()
+	for i in _scheds.size():
+		if _npc_live.has(i):
+			continue
+		if not world.is_chunk_loaded(_chunk_of(_scheds[i].cell)):
+			continue
+		var npc := Npc.new()
+		world.add_child(npc)
+		npc.setup(world, town.npc_specs[i], int(_npc_seeds[i]), _scheds[i])
+		_npc_live[i] = npc
+		spawned += 1
+		if Time.get_ticks_usec() - t0 >= budget_usec:
+			break
+	_unload_npcs()
+
+
+## Frees the townsfolk standing in chunks that aren't loaded (their schedules carry on).
+func _unload_npcs() -> void:
+	for i: int in _npc_live.keys():
+		var npc: Npc = _npc_live[i]
+		if is_instance_valid(npc) and world.is_chunk_loaded(_chunk_of(npc.cell)):
+			continue
+		if is_instance_valid(npc):
+			npc.hand_over()
+			npc.queue_free()
+		_npc_live.erase(i)
+		freed += 1
+
+
+## Moves on the townsfolk who have no node (coarse: every `tick_s` seconds).
+func advance_offscreen(delta: float) -> void:
+	_offscreen_acc += delta
+	var tick := GameData.num(TownsfolkSchedule.data(), "tick_s", 0.5)
+	if _offscreen_acc < tick:
+		return
+	var dt := _offscreen_acc
+	_offscreen_acc = 0.0
+	for i in _scheds.size():
+		if not _npc_live.has(i):
+			_scheds[i].advance(world.generator, dt)
+
+
+## What the camera shows, for Npc's on-screen test (in WorldMap-local pixels, grown by
+## `view_margin_px`).
+func update_view() -> void:
+	var vp := world.get_viewport()
+	if vp == null:
+		return
+	var screen := Rect2(Vector2.ZERO, vp.get_visible_rect().size)
+	var to_local := world.get_global_transform_with_canvas().affine_inverse()
+	var r := to_local * screen
+	var margin := GameData.num(TownsfolkSchedule.data(), "view_margin_px", 160.0)
+	var scale := to_local.get_scale().x
+	Npc.view = r.grow(margin * absf(scale))
+	Npc.use_view = true
+
+
+func _exit_tree_npcs() -> void:
+	Npc.use_view = false

@@ -30,6 +30,7 @@ func _init() -> void:
 	fails.append_array(check_shapes(seed_value))
 	fails.append_array(check_assembles(seed_value))
 	fails.append_array(check_combinations(seed_value))
+	fails.append_array(check_seating(seed_value))
 	fails.append_array(check_glow())
 	if OS.get_cmdline_user_args().has("--verbose"):
 		print(stats(seed_value))
@@ -491,6 +492,72 @@ static func check_combinations(seed_value: int) -> Array[String]:
 									return fails
 	if combos < 90 * 15:
 		fails.append("only %d combinations tried" % combos)
+	BuildingKit.reset()
+	return fails
+
+
+## Kit v2 seating: the roof's base meets the top of the highest wall piece and each upper storey sits on the
+## storey below (same world z within 1 px), for every wall set x roof set x storeys (1-3) x hip/gable.
+## Heights come from data/building_kit.json "kit2_dims" (the Blender catalogue's DISTRICTS).
+static func check_seating(seed_value: int) -> Array[String]:
+	var fails: Array[String] = []
+	var list := _drawn(_town(seed_value))
+	var pick: Array[Dictionary] = []
+	var types := {}
+	for b in list:
+		var t := String(b["type"])
+		if ["tavern", "barn", "house", "castle", "bank", "shack"].has(t) and not types.has(t):
+			types[t] = true
+			pick.append(b)
+	var sets := ["slum", "common", "wealthy", "civic", "castle", "farm"]
+	for wsn in sets:
+		for rsn in sets:
+			for storeys in [1, 2, 3]:
+				for hip in [false, true]:
+					use_v2(func(c: Dictionary) -> void:
+						var v: Dictionary = c["variety"]
+						for base: String in sets:
+							var vc: Dictionary = v[base]
+							vc["wall_sets"] = {wsn: 1.0}
+							vc["roof_sets"] = {rsn: 1.0}
+							vc["storeys"] = {str(storeys): 1.0}
+							vc["roof_forms"] = {"hip": 1.0, "gable": 0.0} if hip else {"gable": 1.0, "hip": 0.0}
+						v["fixed_storey_types"] = [])
+					for b in pick:
+						var lk := BuildingKit.look(b)
+						var n := int(lk["storeys"])
+						var wd := BuildingKit.wall_dims(lk)
+						var rd := BuildingKit.roof_dims(lk)
+						var zs := {}  # wall z -> true
+						var roof_z := {}
+						for p in BuildingKit.assemble(b, {"mode": "full"}):
+							var role := String(p["role"])
+							if role == "wall" or role == "door":
+								zs[snappedf(float(p["z"]), 0.01)] = true
+							elif role == "roof":
+								roof_z[snappedf(float(p["z"]), 0.01)] = true
+						var levels: Array = zs.keys()
+						levels.sort()
+						var tag := "%s walls %s roofs %s storeys %d hip %s" % [_tag(b), wsn, rsn, n, hip]
+						if levels.size() != n:
+							fails.append("%s: %d wall levels %s" % [tag, levels.size(), levels])
+							continue
+						if absf(float(levels[0])) > 1.0:
+							fails.append("%s: ground wall z %s" % [tag, levels[0]])
+						var below_top := float(wd["top"])  # the top of the ground storey
+						for k in range(1, n):
+							if absf(float(levels[k]) - below_top) > 1.0:
+								fails.append("%s: storey %d at z %.1f, the one below ends at %.1f" % [tag, k, float(levels[k]), below_top])
+							below_top = float(levels[k]) + float(wd["storey"])
+						if roof_z.size() != 1:
+							fails.append("%s: roof z values %s" % [tag, roof_z.keys()])
+							continue
+						var rz: float = roof_z.keys()[0]
+						if absf(rz + float(rd["top"]) - below_top) > 1.0:
+							fails.append("%s: roof base %.1f (+eave %.1f) vs wall top %.1f" % [tag, rz, float(rd["top"]), below_top])
+						if fails.size() > 20:
+							BuildingKit.reset()
+							return fails
 	BuildingKit.reset()
 	return fails
 

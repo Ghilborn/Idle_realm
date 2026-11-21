@@ -120,3 +120,18 @@ the main scene; the coordinator runs `check.ps1` (background, ~7 min) and commit
    between pieces). Note: v1 voxels are already about 1 sheet px, so "finer voxels at 1x" adds
    nothing; the voxel choice is chunky (refs) at 1x vs 2x.
 4. **Usage (2026-11-20):** window resets in ~2 h, weekly 2%.
+
+## 7. Direction change after the in-game review (2026-11-21)
+
+- Kit v2 (chunky 3-px voxels, flat emission shading, 1.5x) was judged "terrible" in game. Roof and
+  storey seating was a code bug (v1 heights used for v2 pieces), now fixed in `BuildingKit`.
+- New look target: `reference_art/cities/Garden District.png`. Trees and bushes are skipped for now.
+- G7 mock-up (`build/mockups/kit2/g7_direction.png`, `docs/art/style_guide_v2.md` "G7 direction"):
+  the owner chose **option a at art scale 2.0**. Voxels are about 1/3 of kit v2's (about 1.4 px on
+  screen), with real Cycles lighting (warm key, sky fill, bounce, AO) and a dusk mood with lamp glow.
+- `art_scale` target is now **2.0**, not 1.5. The default zoom shows about 5.6 tiles across a phone.
+  Sheet "scale" is 2.0 for the new kit; the ART_SCALE code already supports any value.
+- Estimates: buildings ~15 MB in the APK as lossy WebP, a full-kit render of ~30-45 min.
+- Risk: lit pieces cast shadows across piece borders. The next gate (G8) proves seams on one
+  assembled house, rendered piece by piece with neighbours as shadow-only context, against a
+  whole-house render, at real game size. No batch before G8 passes.

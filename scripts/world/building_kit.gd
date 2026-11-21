@@ -69,6 +69,51 @@ static func has_piece(sheet_name: String, id: String) -> bool:
 	return sheet(sheet_name).has(id)
 
 
+## Heights in pixels of a kit v2 district ("common", "barn"...) from data/building_kit.json "kit2_dims":
+## {"pl": plinth, "top": the ground storey's top, "storey": an upper storey's height (top - pl)}.
+## Kit v1 has no such table: every storey is STOREY and there is no plinth.
+static func dims(dims_set: String) -> Dictionary:
+	var d: Dictionary = cfg().get("kit2_dims", {})
+	var k := float(d.get("px_per_voxel", 1.7814))
+	var e: Dictionary = d.get(dims_set, d.get("common", {"pl": 7, "top": 54}))
+	return {"pl": float(e["pl"]) * k, "top": float(e["top"]) * k, "storey": float(int(e["top"]) - int(e["pl"])) * k}
+
+
+## The dims set of a look's walls (the barn has its own) and of its roof.
+static func wall_dims(lk: Dictionary) -> Dictionary:
+	return dims("barn" if bool(lk.get("barn", false)) else String(lk["wall_set"]))
+
+
+static func roof_dims(lk: Dictionary) -> Dictionary:
+	return dims("barn" if bool(lk.get("barn_roof", false)) else String(lk["roof_set"]))
+
+
+## World z (px) of the base of storey `st` (0 = ground) and of the top of the highest of `stories` storeys.
+## Kit v2 walls are modelled in place: the ground wall stands on its plinth and is `top` tall, and each upper
+## storey (anchored at its own base) stacks on the top of the one below.
+static func storey_z(lk: Dictionary, st: int) -> float:
+	if kit_version() < 2:
+		return st * STOREY
+	if st <= 0:
+		return 0.0
+	var d := wall_dims(lk)
+	return float(d["top"]) + (st - 1) * float(d["storey"])
+
+
+static func wall_top(lk: Dictionary, stories: int) -> float:
+	if kit_version() < 2:
+		return stories * STOREY
+	return storey_z(lk, stories - 1) + (float(wall_dims(lk)["top"]) if stories == 1 else float(wall_dims(lk)["storey"]))
+
+
+## z of the roof pieces: kit v2 roofs are modelled in place for a one-storey wall of their own set (eaves at
+## that set's `top`), so the roof is lifted by the wall top minus that.
+static func roof_z(lk: Dictionary, stories: int) -> float:
+	if kit_version() < 2:
+		return stories * STOREY
+	return wall_top(lk, stories) - float(roof_dims(lk)["top"])
+
+
 ## The sheet folder: kit v2 (buildings2/) when data/building_kit.json says "kit_version": 2.
 static func dir() -> String:
 	return DIR2 if int(cfg().get("kit_version", 1)) == 2 else DIR
@@ -466,8 +511,16 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	var verts := _near_verts(near)
 	var window_edges: Array[Dictionary] = []  # ground-floor windows (flower boxes)
 	var plain_edges: Array[Dictionary] = []  # ground-floor walls with nothing on them (ivy, lean-to)
+	var plinth := kit_version() >= 2 and has_piece(ws, "plinth_L")
+	var pl_px := float(wall_dims(lk)["pl"]) if kit_version() >= 2 else 0.0
 	for st in stories:
-		var z := st * STOREY
+		var z := storey_z(lk, st)
+		if st == 0 and plinth:
+			for e in near:
+				_add(out, ws, _pfx(ws, "plinth_" + String(e["f"]), bool(lk.get("barn", false))), e["u"], e["v"], 0.0, "front",
+					float(e["u"]) + float(e["v"]) - 0.1, "plinth", e)
+			for p in verts:
+				_add(out, ws, "plinth_corner", p.x, p.y, 0.0, "front", float(p.x) + float(p.y) + 0.25, "plinth")
 		for e in near:
 			var hit: bool = st == 0 and e["cell"] == door and e["dir"] == out_dir
 			var id := _wall_id(lk, s, e, st, door, out_dir, door_open, shop, cart_cell, seed_value, plain2)
@@ -485,9 +538,11 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 					if not _add_opt(out, "props", "awning1_%s_%s" % [col, e["f"]], e["u"], e["v"], 0.0, ADDON_ORDER + float(e["u"]) + float(e["v"]), "addon", e):
 						_add_opt(out, "props", "awning_" + String(e["f"]), e["u"], e["v"], 0.0, ADDON_ORDER + float(e["u"]) + float(e["v"]), "addon", e)
 		for p in verts:
-			_add(out, ws, _pfx(ws, "post_outer", bool(lk.get("barn", false))), p.x, p.y, z, "front", st * 1000.0 + p.x + p.y + 0.3, "post")
-	var top := stories * STOREY
-	_roof(out, b, lk, parts, top, seed_value)
+			# (the v2 post is modelled with its foot on the plinth top, so upper posts start a plinth lower)
+			_add(out, ws, _pfx(ws, "post_outer", bool(lk.get("barn", false))), p.x, p.y, z - (pl_px if st > 0 else 0.0), "front",
+				st * 1000.0 + p.x + p.y + 0.3, "post")
+	var top := wall_top(lk, stories)
+	_roof(out, b, lk, parts, roof_z(lk, stories), seed_value)
 	if s == "castle":
 		for e in near:
 			_add(out, ws, "crenel_" + String(e["f"]), e["u"], e["v"], top, "front",

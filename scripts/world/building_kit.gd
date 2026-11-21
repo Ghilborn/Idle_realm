@@ -21,6 +21,7 @@ extends RefCounted
 
 const DIR := "res://assets/rendered/buildings/"
 const DIR2 := "res://assets/rendered/buildings2/"
+const DIR3 := "res://assets/rendered/buildings3/"
 const STOREY := 84.0
 const ROOF_BASE := 100000.0
 const SIGN_ORDER := 900000.0
@@ -30,8 +31,12 @@ const ADDON_ORDER := 500.0
 const JETTY_ORDER := 1000.5
 
 static var _index: Dictionary = {}  # sheet -> {id: meta}
-static var _pages: Dictionary = {}  # page file -> Texture2D (or null when missing)
+static var _pages: Dictionary = {}  # page path -> Texture2D (or null when missing)
+static var _omitted: Dictionary = {}  # sheet -> {id: true} of ids the sheet leaves out on purpose (kit v3 "omitted")
+static var _sheet_top: Dictionary = {}  # sheet -> its top-level JSON keys other than "pieces" (ground_shift...)
+static var _sheet_dir: Dictionary = {}  # sheet -> the folder its file was read from (kit v3 falls back to v2 per sheet)
 static var _cfg: Dictionary = {}
+static var _shadowed: Dictionary = {}  # building rect -> it has cast shadow sprites (kit v3)
 static var _looks: Dictionary = {}  # building key -> its look (the variety picks)
 
 
@@ -39,19 +44,28 @@ static var _looks: Dictionary = {}  # building key -> its look (the variety pick
 static func use_config(c: Dictionary) -> void:
 	_cfg = c
 	_looks.clear()
+	_shadowed.clear()
 
 
 ## Tests: pretend these sheets are there ({sheet: {id: meta}}), e.g. the v2 catalogue before it is
 ## rendered. `reset()` goes back to the files.
 static func use_index(idx: Dictionary) -> void:
 	_index = idx
+	_sheet_dir.clear()
+	_omitted.clear()
+	_sheet_top.clear()
 	_looks.clear()
+	_shadowed.clear()
 
 
 static func reset() -> void:
 	_cfg = {}
 	_index = {}
+	_sheet_dir.clear()
+	_omitted.clear()
+	_sheet_top.clear()
 	_looks.clear()
+	_shadowed.clear()
 
 
 static func kit_version() -> int:
@@ -69,11 +83,11 @@ static func has_piece(sheet_name: String, id: String) -> bool:
 	return sheet(sheet_name).has(id)
 
 
-## Heights in pixels of a kit v2 district ("common", "barn"...) from data/building_kit.json "kit2_dims":
-## {"pl": plinth, "top": the ground storey's top, "storey": an upper storey's height (top - pl)}.
-## Kit v1 has no such table: every storey is STOREY and there is no plinth.
+## Heights in pixels of a kit v2/v3 district ("common", "barn"...) from data/building_kit.json "kit2_dims"
+## (kit v3: "kit3_dims" when present): {"pl": plinth, "top": the ground storey's top, "storey": an upper
+## storey's height (top - pl)}. Kit v1 has no such table: every storey is STOREY and there is no plinth.
 static func dims(dims_set: String) -> Dictionary:
-	var d: Dictionary = cfg().get("kit2_dims", {})
+	var d: Dictionary = cfg().get("kit3_dims", {}) if kit_version() >= 3 and cfg().has("kit3_dims") else cfg().get("kit2_dims", {})
 	var k := float(d.get("px_per_voxel", 1.7814))
 	var e: Dictionary = d.get(dims_set, d.get("common", {"pl": 7, "top": 54}))
 	return {"pl": float(e["pl"]) * k, "top": float(e["top"]) * k, "storey": float(int(e["top"]) - int(e["pl"])) * k}
@@ -114,9 +128,25 @@ static func roof_z(lk: Dictionary, stories: int) -> float:
 	return wall_top(lk, stories) - float(roof_dims(lk)["top"])
 
 
-## The sheet folder: kit v2 (buildings2/) when data/building_kit.json says "kit_version": 2.
+## The sheet folder of the configured kit version (buildings/, buildings2/, buildings3/). Kit v3 sheets
+## that are not rendered yet are read from buildings2/ instead (see sheet()).
 static func dir() -> String:
-	return DIR2 if int(cfg().get("kit_version", 1)) == 2 else DIR
+	var v := int(cfg().get("kit_version", 1))
+	return DIR3 if v >= 3 else (DIR2 if v == 2 else DIR)
+
+
+## The folders to look for a sheet's file in, in order. Kit v3: buildings3/, then buildings2/ (each sheet
+## carries its own scale, so a mixed town draws). A "_glow" or "_shadow" twin stays with its base sheet's
+## folder: v2 glow art does not fit v3 pieces and the other way round.
+static func _dirs_for(sheet_name: String) -> Array[String]:
+	if kit_version() < 3:
+		return [dir()]
+	for suffix: String in ["_glow", "_shadow"]:
+		if sheet_name.ends_with(suffix):
+			sheet(sheet_name.trim_suffix(suffix))
+			var base_dir := String(_sheet_dir.get(sheet_name.trim_suffix(suffix), ""))
+			return [base_dir] if base_dir != "" else []
+	return [DIR3, DIR2]
 
 
 ## Where a piece's art is drawn: its anchor-relative rect at map-pixel position `at`. Sheet
@@ -144,17 +174,42 @@ static func cfg() -> Dictionary:
 static func sheet(sheet_name: String) -> Dictionary:
 	if not _index.has(sheet_name):
 		var d: Dictionary = {}
-		var path := dir() + sheet_name + ".json"
-		if FileAccess.file_exists(path):
+		for folder: String in _dirs_for(sheet_name):
+			var path := folder + sheet_name + ".json"
+			if not FileAccess.file_exists(path):
+				continue
 			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 			if parsed is Dictionary:
 				d = (parsed as Dictionary).get("pieces", {})
+				var top: Dictionary = (parsed as Dictionary).duplicate()
+				top.erase("pieces")
+				_sheet_top[sheet_name] = top
+				var om := {}
+				for oid: Variant in (parsed as Dictionary).get("omitted", []):
+					om[String(oid)] = true
+				_omitted[sheet_name] = om
 				var sc := ArtScale.sheet_scale(parsed)
-				if sc != 1.0:
-					for k: String in d:
+				for k: String in d:
+					(d[k] as Dictionary)["dir"] = folder
+					if sc != 1.0:
 						(d[k] as Dictionary)["scale"] = sc
+				_sheet_dir[sheet_name] = folder
+				break
 		_index[sheet_name] = d
 	return _index[sheet_name]
+
+
+## True for an id the sheet leaves out on purpose (its "omitted" list): draw nothing, no placeholder.
+static func is_omitted(sheet_name: String, id: String) -> bool:
+	sheet(sheet_name)
+	return (_omitted.get(sheet_name, {}) as Dictionary).has(id)
+
+
+## [sx, sy] map px a ground shadow moves per px of lift (top-level "ground_shift" of a shadow sheet).
+static func ground_shift(shadow_sheet: String) -> Vector2:
+	sheet(shadow_sheet)
+	var a: Array = (_sheet_top.get(shadow_sheet, {}) as Dictionary).get("ground_shift", [1.1527, -0.1547])
+	return Vector2(float(a[0]), float(a[1]))
 
 
 static func meta(p: Dictionary) -> Dictionary:
@@ -164,10 +219,10 @@ static func meta(p: Dictionary) -> Dictionary:
 ## The texture of a piece's page (null when it can't be loaded).
 static func page(m: Dictionary) -> Texture2D:
 	var file := String(m.get("page", ""))
-	if not _pages.has(file):
-		var path := dir() + file
-		_pages[file] = load(path) as Texture2D if file != "" and ResourceLoader.exists(path) else null
-	return _pages[file]
+	var path := String(m.get("dir", dir())) + file
+	if not _pages.has(path):
+		_pages[path] = load(path) as Texture2D if file != "" and ResourceLoader.exists(path) else null
+	return _pages[path]
 
 
 ## Ids (sheet/id) of pieces the index doesn't have.
@@ -326,6 +381,8 @@ static func _frac(seed_value: int, salt: Variant) -> float:
 
 static func _add(out: Array[Dictionary], sheet_name: String, id: String, u: float, v: float, z: float, part: String,
 		order: float, role: String, e: Dictionary = {}) -> void:
+	if is_omitted(sheet_name, id):
+		return
 	var p := {"sheet": sheet_name, "id": id, "u": u, "v": v, "z": z, "part": part, "order": order, "role": role}
 	if not e.is_empty():
 		p["cell"] = e["cell"]
@@ -957,21 +1014,75 @@ static func _dressing(out: Array[Dictionary], lk: Dictionary, parts: Array[Rect2
 
 
 ## The night glow overlays of lit pieces: for every piece whose sheet has a "<sheet>_glow" twin with
-## "<id>_glow" (emissive panes, fire) and "<id>_pool" (soft light on the ground), the overlay pieces at
-## the same place. Draw them additively at night and inside (kit v2, family M).
+## "<id>_glow" (emissive panes, fire; kit v2 also "<id>_pool", soft light on the ground), the overlay
+## pieces at the same place. An alias piece uses its target's sprite. Draw them additively at night and
+## inside.
 static func glow_pieces(pieces: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for p in pieces:
 		var gs := String(p["sheet"]) + "_glow"
+		var ids: Array[String] = [String(p["id"])]
+		var alias := String(meta(p).get("alias_of", ""))
+		if alias != "":
+			ids.append(alias)
 		for suffix: String in ["_glow", "_pool"]:
-			var gid := String(p["id"]) + suffix
-			if has_piece(gs, gid):
+			if suffix == "_pool" and kit_version() >= 3:
+				break
+			for base: String in ids:
+				var gid := base + suffix
+				if has_piece(gs, gid):
+					var g := p.duplicate()
+					g["sheet"] = gs
+					g["id"] = gid
+					g["role"] = "glow"
+					g["order"] = float(p["order"]) + (0.05 if suffix == "_glow" else 0.04)
+					out.append(g)
+					break
+	return out
+
+
+## True when the building has cast shadow sprites in its full view (so the old blob shadow is not drawn).
+static func has_shadows(b: Dictionary) -> bool:
+	if kit_version() < 3:
+		return false
+	var rect: Rect2i = b["rect"]
+	if not _shadowed.has(rect):
+		_shadowed[rect] = not shadow_pieces(assemble(b, {"mode": "full"})).is_empty()
+	return _shadowed[rect]
+
+
+## The cast shadows of pieces (kit v3): for every piece whose meta has "shadow": true and whose sheet has a
+## "<sheet>_shadow" twin, up to two pieces at the caster's place: role "shadow" (id = the caster's id: on the
+## building's own surfaces, drawn like the piece) and role "shadow_ground" (id = "<id>_ground": a decal on the
+## ground; carries "lift" = the caster's z and "ground_z" from the sprite's meta). Aliases use their target's.
+static func shadow_pieces(pieces: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in pieces:
+		var m := meta(p)
+		var ss := String(p["sheet"]) + "_shadow"
+		var tid := String(p["id"])
+		var alias := String(m.get("alias_of", ""))
+		if not bool(m.get("shadow", false)):
+			if alias == "" or not bool(sheet(String(p["sheet"])).get(alias, {}).get("shadow", false)):
+				continue
+		for base: String in ([tid, alias] if alias != "" else [tid]):
+			if has_piece(ss, base):
 				var g := p.duplicate()
-				g["sheet"] = gs
-				g["id"] = gid
-				g["role"] = "glow"
-				g["order"] = float(p["order"]) + (0.05 if suffix == "_glow" else 0.04)
+				g["sheet"] = ss
+				g["id"] = base
+				g["role"] = "shadow"
 				out.append(g)
+				break
+		for base: String in ([tid, alias] if alias != "" else [tid]):
+			if has_piece(ss, base + "_ground"):
+				var g := p.duplicate()
+				g["sheet"] = ss
+				g["id"] = base + "_ground"
+				g["role"] = "shadow_ground"
+				g["lift"] = float(p["z"])
+				g["ground_z"] = float(sheet(ss)[base + "_ground"].get("ground_z", 0.0))
+				out.append(g)
+				break
 	return out
 
 

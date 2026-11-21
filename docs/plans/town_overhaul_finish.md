@@ -135,3 +135,17 @@ the main scene; the coordinator runs `check.ps1` (background, ~7 min) and commit
 - Risk: lit pieces cast shadows across piece borders. The next gate (G8) proves seams on one
   assembled house, rendered piece by piece with neighbours as shadow-only context, against a
   whole-house render, at real game size. No batch before G8 passes.
+
+### G8 result and decisions (2026-11-21)
+
+- G8 passed (`build/mockups/kit3/g8_seams.png`): pieces rendered with their real neighbours visible,
+  each sprite keeping only the pixels it owns (approach C), match a whole-house render (day 28 px > 16,
+  cut-away 0). Dusk leaves small errors next to strong lanterns.
+- Owner decisions: **shadow sprites** for shadows cast across pieces (each projecting piece carries a
+  soft shadow sprite drawn with multiply blend over its neighbours and the ground), and **one day sheet
+  darkened in game at dusk** (CanvasModulate) plus additive share-normalised **glow** sprites. No
+  separate dusk sheet.
+- Kit v3: `assets/rendered/buildings3/`, `"kit_version": 3`, sheet `"scale": 2.0`, `kit3_dims` in
+  `data/building_kit.json`. Estimates: ~75-80 min full render, ~7-8 MB in the APK.
+- Next gate G9: a pilot (common district walls, roofs, props) rendered and judged **in game**
+  before the full batch.

@@ -12,6 +12,17 @@
 		"farm": {"pl": 7, "top": 40},
 		"barn": {"pl": 7, "top": 62}
 	},
+	"kit3_dims": {
+		"_doc": "Kit v3 heights (tools/blender/kit3_pieces.py DIMS): 'pl' = plinth, 'top' = ground storey top, in kit v3 z-voxels (1 voxel = 1 sheet px at scale 2.0 = 0.5 map px). Walls and roofs are modelled in place at ground z = 0 (roof eaves at the set's top); upper-storey pieces are anchored at their storey's base z and are top - pl tall.",
+		"px_per_voxel": 0.5,
+		"common": {"pl": 25, "top": 192},
+		"slum": {"pl": 18, "top": 128},
+		"wealthy": {"pl": 21, "top": 230},
+		"civic": {"pl": 32, "top": 228},
+		"castle": {"pl": 25, "top": 235},
+		"farm": {"pl": 25, "top": 143},
+		"barn": {"pl": 25, "top": 221}
+	},
 	"district_sets": {
 		"slums": "slum",
 		"residential": "common",

@@ -339,28 +339,159 @@ func _draw_kit() -> void:
 			view["cut"] = func(a: Vector2i, d: Vector2i) -> bool: return Building.wall_cut(a, d)
 	elif _cut_away():
 		view["mode"] = "occluded"
+	var pieces := BuildingKit.assemble(info, view)
+	var shadows: Array[Dictionary] = []
+	var glows: Array[Dictionary] = []
+	if view["mode"] == "full":
+		shadows = BuildingKit.shadow_pieces(pieces)  # kit v3: sprites that fall on the neighbours and the ground
+	if BuildingKit.kit_version() >= 3:
+		glows = BuildingKit.glow_pieces(pieces)  # emissive panes and fire: additive, by night and indoors
 	if part == "back":
-		_draw_shadow()
+		if shadows.is_empty() and not BuildingKit.has_shadows(info):
+			_draw_shadow()
 	else:
 		window_points.clear()
 	var anchor := rect.end - Vector2i.ONE
-	for p in BuildingKit.assemble(info, view):
-		if String(p["part"]) != part:
-			continue
+	var shadow_items: Array = []
+	var ground_items: Array = []
+	var glow_items: Array = []
+	var top_y := INF  # the highest sprite top of the walls and roofs (where the name goes)
+	for p in pieces:
 		var m := BuildingKit.meta(p)
 		var tex := BuildingKit.page(m)
 		if tex == null:
 			continue
 		var at := _p(float(p["u"]) - anchor.x, float(p["v"]) - anchor.y, float(p["z"])).round()
-		draw_texture_rect_region(tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m))
+		var dest := BuildingKit.dest_rect(m, at)
+		if ["wall", "roof", "crenel"].has(String(p["role"])):
+			top_y = minf(top_y, dest.position.y)
+		if String(p["part"]) != part:
+			continue
+		draw_texture_rect_region(tex, dest, BuildingKit.src_rect(m))
 		if part == "front" and String(p["id"]).contains("window"):
 			window_points.append(at + Vector2(0, -50.0))
+	for g in shadows:
+		_fx_item(ground_items if String(g["role"]) == "shadow_ground" else shadow_items, g, anchor)
+	for g in glows:
+		_fx_item(glow_items, g, anchor)
+	_fx_layer("GroundShadows", "ground").set_items(ground_items, false)
+	_fx_layer("Shadows", "shadow").set_items(shadow_items, false)
+	_fx_layer("Glow", "glow").set_items(glow_items, view["mode"] == "inside")
 	if part == "front":
 		if view["mode"] == "full":
-			var stories := int(BuildingKit.look(info)["storeys"])  # (what the kit shows: kit v2 may add a loft)
-			_label(STORY_HEIGHT * stories + 110.0)
+			if BuildingKit.kit_version() >= 2 and top_y < INF:
+				_label_top(top_y)  # (the roof's real top: the kit's heights are not STORY_HEIGHT steps)
+			else:
+				var stories := int(BuildingKit.look(info)["storeys"])  # (what the kit shows: kit v2 may add a loft)
+				_label(STORY_HEIGHT * stories + 110.0)
 		else:
 			_label((STUB if view["mode"] == "occluded" else STORY_HEIGHT) + 30.0)
+
+
+## A shadow or glow piece as a draw item of its layer: [texture, destination rect, source rect], in this
+## part's coordinates (only this part's pieces).
+func _fx_item(items: Array, p: Dictionary, anchor: Vector2i) -> void:
+	if String(p["part"]) != part:
+		return
+	var m := BuildingKit.meta(p)
+	var tex := BuildingKit.page(m)
+	if tex == null:
+		return
+	var at := _p(float(p["u"]) - anchor.x, float(p["v"]) - anchor.y, float(p["z"])).round()
+	if String(p["role"]) == "shadow_ground":
+		# Ground decal: the ground stays on the ground. The sprite was rendered with the ground `ground_z`
+		# below the piece's anchor; the piece is lifted by Z, so it is E = Z + ground_z too high, and its
+		# shadow slides along the light by E x ground_shift.
+		var e := float(p["lift"]) + float(p["ground_z"])
+		at = (_p(float(p["u"]) - anchor.x, float(p["v"]) - anchor.y, float(p["lift"]) - e) + e * BuildingKit.ground_shift(String(p["sheet"]))).round()
+	items.append([tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m)])
+
+
+## The part's child layer of that name (made on first use): drawn after the part's own pieces, with the
+## blend mode of the kind (multiply for shadows, additive for glow).
+func _fx_layer(layer_name: String, kind: String) -> KitFx:
+	var l := get_node_or_null(layer_name) as KitFx
+	if l == null:
+		l = KitFx.new()
+		l.name = layer_name
+		l.setup(kind)
+		add_child(l)
+	return l
+
+
+## Name over the building: `top_y` is the highest sprite top in this part's coordinates.
+func _label_top(top_y: float) -> void:
+	var base_y := _p((_u0 + _u1) / 2.0, (_v0 + _v1) / 2.0, 0.0).y
+	_label(base_y - top_y + 6.0)
+
+
+## Shadow or glow sprites of one building part (kit v3), in a child node so it can have its own blend:
+## multiply for the cast shadows (faded out as the night comes: no sun), additive for the glow
+## (switched on by Lighting.night, and always by the interior view).
+class KitFx extends Node2D:
+	## Multiply by mix(vec3(1), rgb, a) (the kit v3 shadow encoding); the alpha fades with the modulate.
+	const SHADOW_SHADER := "shader_type canvas_item;
+render_mode blend_mul;
+void fragment() {
+	COLOR = vec4(mix(vec3(1.0), COLOR.rgb, COLOR.a), 1.0);
+}
+"
+	static var _shadow_mat: ShaderMaterial
+	var _items: Array = []
+	var _glow := false
+	var _always := false  # indoors: glow whatever the hour
+
+	## kind: "shadow" (on the building), "ground" (a decal after the terrain, under every building piece)
+	## or "glow" (additive).
+	func setup(kind: String) -> void:
+		if kind == "glow":
+			var mat := CanvasItemMaterial.new()
+			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			material = mat
+			_glow = true
+		else:
+			if _shadow_mat == null:
+				_shadow_mat = ShaderMaterial.new()
+				var sh := Shader.new()
+				sh.code = SHADOW_SHADER
+				_shadow_mat.shader = sh
+			material = _shadow_mat
+		if kind == "ground":
+			z_as_relative = false
+			z_index = -1  # above the ground and grass layers (-2, -1 earlier in the tree), below everything at 0
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		visible = false
+
+	func set_items(items: Array, always: bool) -> void:
+		_items = items
+		_always = always
+		set_process(not items.is_empty())
+		visible = not items.is_empty() and (not _glow or always or Lighting.night > 0.02)
+		_apply()
+		queue_redraw()
+
+	func _process(_d: float) -> void:
+		if not _glow:
+			_apply()
+			return
+		var on := _always or Lighting.night > 0.02
+		if on != visible:
+			visible = on
+		if on:
+			_apply()
+
+	## Shadows: weaker as it darkens (no sun). Glow: strength with the darkness. (The glow sprites are
+	## measured against the dusk-darkened day sheet, so they are not boosted against the CanvasModulate.)
+	func _apply() -> void:
+		if not _glow:
+			modulate = Color(1, 1, 1, clampf(1.0 - Lighting.night, 0.0, 1.0))
+			return
+		var a := 1.0 if _always else clampf(Lighting.night, 0.0, 1.0)
+		modulate = Color(1, 1, 1, a * Lighting.glow_gain(Lighting.night))
+
+	func _draw() -> void:
+		for it: Array in _items:
+			draw_texture_rect_region(it[0], it[1], it[2])
 
 
 ## A soft shadow round the footprint (the kit has no ground shadows).

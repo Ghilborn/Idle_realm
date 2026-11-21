@@ -12,6 +12,10 @@ extends Node
 ## How dark it is: 0 = broad day, 1 = night (set by Main every frame; underground ~0.85).
 static var night := 0.0
 
+## The colour the world's CanvasModulate is tinted right now (Main sets it); the kit glow sprites
+## brighten by what it takes off, so they stay lit.
+static var ambient := Color.WHITE
+
 static var _lights: Array = []  # every LightGlow
 static var _glow: Texture2D
 static var _windows: Array = []  # buildings whose window glass turns warm at night
@@ -32,6 +36,42 @@ const PROP_LIGHTS := {
 	"waystone_portal": [170.0, Color(0.45, 0.62, 1.0), 0.05, 34.0, 1.2],
 	"cauldron": [80.0, Color(0.55, 1.0, 0.5), 0.06, 18.0, 0.7],
 }
+
+
+static func _cfg() -> Dictionary:
+	return (GameData.load_json("res://data/art.json") as Dictionary).get("lighting", {})
+
+
+static func _col(key: String, fallback: Color) -> Color:
+	var a: Variant = _cfg().get(key)
+	return Color(float(a[0]), float(a[1]), float(a[2])) if a is Array and (a as Array).size() >= 3 else fallback
+
+
+## Strength of the additive window and fire glow sprites of kit v3 (data/art.json "lighting").
+static func glow_gain(n: float = 0.0) -> float:
+	var c := _cfg()
+	var dusk_at := clampf(float(c.get("dusk_at", 0.5)), 0.05, 0.95)
+	var g := float(c.get("glow_gain", 1.0))
+	var deep := float(c.get("glow_night_gain", g))  # (the full-night strength: windows blow out less)
+	return lerpf(g, deep, clampf((n - dusk_at) / (1.0 - dusk_at), 0.0, 1.0))
+
+
+## The world's tint for a darkness `n` (0 day .. 1 night). `night_tint` is the deep night colour (from
+## data/life.json). Kit v1/v2: day white fading to night (as it always was). Kit v3 (data/art.json
+## "lighting"): day white, then dusk (`dusk_tint`, as measured in G8) when `dusk_at` of the way to
+## night, then night. Underground: its own colour.
+static func ambient_color(n: float, night_tint: Color, underground: bool) -> Color:
+	var c := _cfg()
+	if underground:
+		return _col("underground", Color(0.3, 0.28, 0.38))
+	if BuildingKit.kit_version() < 3 or c.is_empty():
+		return Color.WHITE.lerp(night_tint, n)
+	var dusk_at := clampf(float(c.get("dusk_at", 0.5)), 0.05, 0.95)
+	var dusk := _col("dusk_tint", Color(0.65, 0.665, 0.8))
+	var deep := _col("night_tint", night_tint)
+	if n <= dusk_at:
+		return Color.WHITE.lerp(dusk, n / dusk_at)
+	return dusk.lerp(deep, (n - dusk_at) / (1.0 - dusk_at))
 
 
 static func add(node: Node2D, radius: float, color: Color, offset: Vector2 = Vector2.ZERO, flicker: float = 0.0, energy_at_night: float = 1.1) -> LightGlow:

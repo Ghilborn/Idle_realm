@@ -20,9 +20,35 @@ asset examples, by subject; new ones are saved there too, e.g. `reference_art/<s
 to take from each (palette, shapes, materials, detail, lighting). If they have none, offer 2-4
 concrete reference directions to choose from. References guide the look only; never copy them.
 
-APK size follows **sheet pixels, not voxel count** (one voxel = 2x2 sheet px today; sheets are
-rendered at 2x display size). Finer voxels inside the same frame size are nearly free; bigger
-frames cost the square of the scale. Report the size change of any change you make.
+## 0. Quality standard: "A 2.0" (owner decision, 2026-11-21) — applies to ALL new art
+
+Every asset (buildings, props, furniture, terrain, characters, monsters, items, FX) is built and
+rendered at the **"A 2.0" level of detail** chosen at gate G7 (`build/mockups/kit2/g7_zoom.png`,
+row A2.0; spec in `docs/art/building_kit_v3.md` and `docs/plans/town_overhaul_finish.md` §7):
+- **Density a:** fine voxels, about 1/3 of kit v2's (footprint voxel 1/66 world unit, height voxel
+  = 1 sheet px at scale 2.0); about 1.4 screen px per voxel at the default zoom. Never the old
+  chunky 3-px voxels.
+- **Art scale 2.0:** sheets rendered at 2x world pixels, each sheet JSON carries `"scale": 2.0`,
+  drawn at 1/2 under camera zoom 2.
+- **Real Cycles lighting**, fixed in world space: warm key from the upper left, cool sky fill,
+  bounce from an invisible ground, AO; OIDN denoise. No flat emission shading.
+- **Pieces that tile** (kit parts, terrain) use the G8 method: render with real neighbours visible,
+  keep only the pixels the piece owns (object-index pass); shadows cast across pieces become
+  multiply **shadow sprites**; dusk/night is the day sheet darkened in game plus additive
+  share-normalised **glow sprites** (no separate dusk sheets). Reuse `tools/blender/kit3_*`.
+- **Material relief:** layered roof courses with shadow lips, timber standing proud of plaster,
+  recessed windows with mullions, recessed mortar, rounded cobbles; colour varies only within
+  each material's own hue (no moss or green on buildings).
+- **Buildings and town:** design inspiration is `reference_art/cities/Garden District.png`
+  (dark layered slate, deep timber, bay windows, dormers, chimneys, porches, stone steps,
+  lanterns, warm lit windows; dusk is the signature mood). Every building type and district is
+  remodelled in that spirit, varied per district, never copied.
+- **Judge in game.** A tier counts as approved only from an in-game screenshot at real phone size
+  (or an exact 1:1 phone-pixel frame), never from a Blender still alone.
+
+APK size follows **sheet pixels, not voxel count**. Finer voxels inside the same frame size are
+nearly free; bigger frames cost the square of the scale (scale 2.0 = 1.78x the pixels of 1.5).
+Report the size change of any change you make.
 
 ## 1. Ask first, don't guess
 
@@ -37,7 +63,7 @@ Never ask about things you can measure or that CLAUDE.md already settles.
 | Tier | What | Cost limit |
 |---|---|---|
 | 0. Spec | A few lines: what changes, palette, size vs. hero, est. MB and render time. | text only |
-| 1. Still | ONE model, ONE direction (SE), standing, samples 8, no denoise, game size; next to the current version. | < 2 min render |
+| 1. Still | ONE model, ONE direction (SE), standing, samples 8-16 with denoise, at A 2.0, as a 1:1 phone-pixel frame next to the current version and the reference. | < 2 min render |
 | 2. Sheet | Approved model, 8 directions + one animation strip (`--rows=`, `--dirs=`, `--anims=`). | < 10 min render |
 | 3. Batch | Every variant / layer, real settings. Only after the owner approves tier 2. | run in background |
 

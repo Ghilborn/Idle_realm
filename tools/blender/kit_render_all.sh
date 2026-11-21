@@ -8,6 +8,41 @@
 #   batches b01..b14 below (each one Blender run per sheet, ~15 min or less, own log file <log_dir>/<batch>.log);
 #   no batch names = all 14. Run it in the background; grep the logs for EMPTY / ALIAS MISSING / Error / saved.
 #   Afterwards: python tools/blender/kit_imports.py --v2   (lossy WebP imports), then tools/check.ps1.
+# v3 (kit3_render.py: density a, 2.0x, Cycles lit, approach C + <sheet>_glow + <sheet>_shadow, assets/rendered/buildings3/):
+#   bash tools/blender/kit_render_all.sh --v3 [log_dir] [samples] [batch ...]
+#   batches c01..c18 below (one Blender run per sheet, <= ~15 min each, own log <log_dir>/<batch>.log; per-piece
+#   times in build/kit3_work/<sheet>_times.json). No batch names = all 18. The G9 pilot is
+#   c01 c02 c03 c04. Afterwards: python tools/blender/kit_imports.py --v3, then tools/check.ps1.
+if [ "$1" = "--v3" ]; then
+  shift
+  LOGDIR=${1:-build/kit3_batch_logs}
+  SAMPLES=${2:-48}
+  shift 2 2>/dev/null
+  OUT=A:/IdleRealm/assets/rendered/buildings3
+  declare -A B=(
+    [c01]="walls_common" [c02]="roofs_common" [c03]="props" [c04]="greenery dressing"
+    [c05]="walls_slum" [c06]="walls_farm" [c07]="walls_wealthy" [c08]="walls_civic" [c09]="walls_castle"
+    [c10]="roofs_slum" [c11]="roofs_wealthy" [c12]="roofs_civic" [c13]="roofs_castle" [c14]="roofs_farm"
+    [c15]="furniture" [c16]="terrain" [c17]="fort" [c18]="docks_farm"
+  )
+  BATCHES=${*:-c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18}
+  BLENDER=/a/Tools/blender/blender.exe
+  mkdir -p "$LOGDIR" "$OUT"
+  start=$(date +%s)
+  for b in $BATCHES; do
+    LOG="$LOGDIR/$b.log"
+    : > "$LOG"
+    t=$(date +%s)
+    for s in ${B[$b]}; do
+      echo "== $s" >> "$LOG"
+      "$BLENDER" -b --python tools/blender/kit3_render.py -- "$s" "$OUT" --samples="$SAMPLES" 2>&1         | grep -E "Error|Traceback|EMPTY|ALIAS MISSING|PIECE ERROR|saved|^piece|line [0-9]+, in" | grep -v HIPEW >> "$LOG"
+    done
+    echo "   $b took $(( $(date +%s) - t ))s" >> "$LOG"
+    echo "$b $(( $(date +%s) - t ))s" >> "$LOGDIR/summary.log"
+  done
+  echo "ALL DONE in $(( $(date +%s) - start ))s" >> "$LOGDIR/summary.log"
+  exit 0
+fi
 if [ "$1" = "--v2" ]; then
   shift
   LOGDIR=${1:-build/kit2_batch_logs}

@@ -234,6 +234,8 @@ func _ready() -> void:
 		var tv := generator.town.service_nearest("tavern", generator.town.spawn_cell, {"reachable": false})
 		if not tv.is_empty():
 			hero.teleport(tv["inside"])
+	if _user_arg("hour") != "":  # developer option: start at this hour of the 24 h day (dusk falls about 19.3-20, night until 24)
+		hero.life.day_offset = float(_user_arg("hour")) / 24.0 * float(Life.data()["day_seconds"]) - hero.clock
 	if _user_arg("still") != "":
 		hero.set_process(false)  # dev: --still=1 keeps the hero where it starts (screenshots)
 	if _user_arg("horse") != "":
@@ -326,6 +328,7 @@ func _ready() -> void:
 ##   --start=mountain      start the hero at the nearest mountain face (also: quarry)
 ##   --start=shore         start the hero at the nearest lake shore (with --demo=fishing: fishing there)
 ##   --zoom=0.4            camera zoom (overview screenshots)
+##   --hour=19.7           start at that hour of the day (dusk ~19.7, night 20+; for lighting screenshots)
 ##   --shot=C:/tmp/a.png@6 save a screenshot after 6 seconds, then quit
 ##   --start=blacksmith    ...or inside a town building (bank, healer, tailor, castle...; --outside=1: in the street before it)
 ##   --start=gate          ...or on the main street just outside the city's main gate (--outside=N cells out)
@@ -587,8 +590,9 @@ func _process(delta: float) -> void:
 	# Underground is dark.
 	if darkness and hero:
 		var tint: Array = Life.data()["night_tint"]
-		var want := Color(0.3, 0.28, 0.38) if hero.in_dungeon() else Color.WHITE.lerp(Color(float(tint[0]), float(tint[1]), float(tint[2])), hero.life.night_amount())  # dusk falls, night passes, dawn breaks
+		var want := Lighting.ambient_color(hero.life.night_amount(), Color(float(tint[0]), float(tint[1]), float(tint[2])), hero.in_dungeon())  # dusk falls, night passes, dawn breaks
 		darkness.color = darkness.color.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
+		Lighting.ambient = darkness.color
 		Lighting.night = 0.85 if hero.in_dungeon() else hero.life.night_amount()
 		Npc.phase = String(hero.life.phase()["name"])
 	if hud and hero:
@@ -767,7 +771,7 @@ func _now() -> float:
 
 ## True when developer options are in use (they play a throwaway game).
 func _has_dev_args() -> bool:
-	for key in ["seed", "start", "start-biome", "house", "demo", "offline", "tab", "zoom"]:
+	for key in ["seed", "start", "start-biome", "house", "demo", "offline", "tab", "zoom", "hour"]:
 		if _user_arg(key) != "":
 			return true
 	return OS.get_cmdline_user_args().has("--nosave")

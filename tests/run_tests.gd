@@ -170,6 +170,7 @@ func _initialize() -> void:
 	_run("building kit: every seed-7 city building assembles with no missing pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_city(7): _check(false, f))
 	_run("building kit: anchors and rects agree", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_anchors(7): _check(false, f))
 	_run("building kit: the cut-away hides the right pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_cutaway(7): _check(false, f))
+	_run("kit v3: seating, v2 fallback, shadows, glow, dusk, art scale 2.0", func() -> void: for f: String in load("res://tests/test_kit_v3.gd").check_all(): _check(false, f))
 	_run("building kit: city walls, towers and gatehouses", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_walls(7): _check(false, f))
 	_run("building shape: helper: area, contains, edges and joins of L/T/U/court", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_helper(): _check(false, f))
 	_run("building shape: determinism", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_determinism(7): _check(false, f))

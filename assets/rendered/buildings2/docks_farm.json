@@ -1,0 +1,532 @@
+{
+ "pages": [
+  [
+   "docks_farm.png",
+   1929,
+   496
+  ]
+ ],
+ "pieces": {
+  "barn_door_closed_L": {
+   "anchor": [
+    31,
+    133
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    240,
+    314,
+    103,
+    173
+   ]
+  },
+  "barn_door_closed_R": {
+   "anchor": [
+    24,
+    157
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    343,
+    314,
+    103,
+    173
+   ]
+  },
+  "barn_door_open_L": {
+   "anchor": [
+    48,
+    133
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    0,
+    314,
+    120,
+    182
+   ]
+  },
+  "barn_door_open_R": {
+   "anchor": [
+    24,
+    157
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    120,
+    314,
+    120,
+    182
+   ]
+  },
+  "crane_L": {
+   "anchor": [
+    37,
+    184
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "docks_farm.png",
+   "rect": [
+    1820,
+    0,
+    109,
+    203
+   ]
+  },
+  "crane_R": {
+   "anchor": [
+    37,
+    205
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "docks_farm.png",
+   "rect": [
+    1711,
+    0,
+    109,
+    224
+   ]
+  },
+  "crop_corn": {
+   "anchor": [
+    50,
+    69
+   ],
+   "kind": "cell",
+   "page": "docks_farm.png",
+   "rect": [
+    503,
+    314,
+    100,
+    95
+   ]
+  },
+  "crop_veg": {
+   "anchor": [
+    50,
+    36
+   ],
+   "kind": "cell",
+   "page": "docks_farm.png",
+   "rect": [
+    1207,
+    314,
+    100,
+    62
+   ]
+  },
+  "crop_wheat": {
+   "anchor": [
+    50,
+    54
+   ],
+   "kind": "cell",
+   "page": "docks_farm.png",
+   "rect": [
+    871,
+    314,
+    100,
+    80
+   ]
+  },
+  "hoist_beam_L": {
+   "anchor": [
+    48,
+    33
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    1407,
+    314,
+    54,
+    50
+   ],
+   "z_base_px": 168
+  },
+  "hoist_beam_R": {
+   "anchor": [
+    7,
+    33
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    1461,
+    314,
+    55,
+    50
+   ],
+   "z_base_px": 168
+  },
+  "mooring_post": {
+   "anchor": [
+    13,
+    39
+   ],
+   "kind": "cell",
+   "page": "docks_farm.png",
+   "rect": [
+    1634,
+    314,
+    26,
+    46
+   ]
+  },
+  "pier_deck_1": {
+   "anchor": [
+    50,
+    47
+   ],
+   "kind": "cell",
+   "page": "docks_farm.png",
+   "rect": [
+    1067,
+    314,
+    100,
+    70
+   ]
+  },
+  "pier_deck_2": {
+   "anchor": [
+    50,
+    47
+   ],
+   "kind": "cell",
+   "page": "docks_farm.png",
+   "rect": [
+    1307,
+    314,
+    100,
+    61
+   ]
+  },
+  "pile_edge_L": {
+   "anchor": [
+    35,
+    36
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    1516,
+    314,
+    59,
+    50
+   ]
+  },
+  "pile_edge_R": {
+   "anchor": [
+    24,
+    36
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    1575,
+    314,
+    59,
+    50
+   ]
+  },
+  "pit_rail_L": {
+   "anchor": [
+    31,
+    75
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    749,
+    314,
+    61,
+    81
+   ]
+  },
+  "pit_rail_R": {
+   "anchor": [
+    30,
+    75
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    810,
+    314,
+    61,
+    81
+   ]
+  },
+  "pit_rail_post": {
+   "anchor": [
+    11,
+    68
+   ],
+   "kind": "vertex",
+   "page": "docks_farm.png",
+   "rect": [
+    1045,
+    314,
+    22,
+    74
+   ]
+  },
+  "quay_corner_inner": {
+   "anchor": [
+    37,
+    67
+   ],
+   "kind": "vertex",
+   "page": "docks_farm.png",
+   "rect": [
+    971,
+    314,
+    74,
+    78
+   ]
+  },
+  "quay_corner_outer": {
+   "anchor": [
+    20,
+    67
+   ],
+   "kind": "vertex",
+   "page": "docks_farm.png",
+   "rect": [
+    1167,
+    314,
+    40,
+    69
+   ]
+  },
+  "quay_edge_L": {
+   "anchor": [
+    29,
+    71
+   ],
+   "drop_px": 32,
+   "facing": "L",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    603,
+    314,
+    73,
+    86
+   ]
+  },
+  "quay_edge_R": {
+   "anchor": [
+    44,
+    70
+   ],
+   "drop_px": 32,
+   "facing": "R",
+   "kind": "edge",
+   "page": "docks_farm.png",
+   "rect": [
+    676,
+    314,
+    73,
+    85
+   ]
+  },
+  "scarecrow": {
+   "anchor": [
+    29,
+    108
+   ],
+   "kind": "cell",
+   "page": "docks_farm.png",
+   "rect": [
+    446,
+    314,
+    57,
+    112
+   ]
+  },
+  "windmill": {
+   "anchor": [
+    72,
+    279
+   ],
+   "anchor_at": "footprint centre",
+   "anim": "windmill_sails",
+   "cells": [
+    2,
+    2
+   ],
+   "kind": "cell",
+   "page": "docks_farm.png",
+   "rect": [
+    0,
+    0,
+    140,
+    314
+   ]
+  },
+  "windmill_sails_0": {
+   "anchor": [
+    153,
+    338
+   ],
+   "frame": 0,
+   "frames": 8,
+   "kind": "fx",
+   "page": "docks_farm.png",
+   "rect": [
+    537,
+    0,
+    208,
+    270
+   ]
+  },
+  "windmill_sails_1": {
+   "anchor": [
+    151,
+    341
+   ],
+   "frame": 1,
+   "frames": 8,
+   "kind": "fx",
+   "page": "docks_farm.png",
+   "rect": [
+    140,
+    0,
+    203,
+    278
+   ]
+  },
+  "windmill_sails_2": {
+   "anchor": [
+    146,
+    339
+   ],
+   "frame": 2,
+   "frames": 8,
+   "kind": "fx",
+   "page": "docks_farm.png",
+   "rect": [
+    343,
+    0,
+    194,
+    275
+   ]
+  },
+  "windmill_sails_3": {
+   "anchor": [
+    137,
+    335
+   ],
+   "frame": 3,
+   "frames": 8,
+   "kind": "fx",
+   "page": "docks_farm.png",
+   "rect": [
+    745,
+    0,
+    176,
+    267
+   ]
+  },
+  "windmill_sails_4": {
+   "anchor": [
+    137,
+    329
+   ],
+   "frame": 4,
+   "frames": 8,
+   "kind": "fx",
+   "page": "docks_farm.png",
+   "rect": [
+    1133,
+    0,
+    176,
+    253
+   ]
+  },
+  "windmill_sails_5": {
+   "anchor": [
+    146,
+    316
+   ],
+   "frame": 5,
+   "frames": 8,
+   "kind": "fx",
+   "page": "docks_farm.png",
+   "rect": [
+    1517,
+    0,
+    194,
+    228
+   ]
+  },
+  "windmill_sails_6": {
+   "anchor": [
+    153,
+    318
+   ],
+   "frame": 6,
+   "frames": 8,
+   "kind": "fx",
+   "page": "docks_farm.png",
+   "rect": [
+    1309,
+    0,
+    208,
+    231
+   ]
+  },
+  "windmill_sails_7": {
+   "anchor": [
+    155,
+    331
+   ],
+   "frame": 7,
+   "frames": 8,
+   "kind": "fx",
+   "page": "docks_farm.png",
+   "rect": [
+    921,
+    0,
+    212,
+    257
+   ]
+  }
+ },
+ "scale": 1.5,
+ "sheet": "docks_farm",
+ "voxel_units": 0.045454545454545456
+}

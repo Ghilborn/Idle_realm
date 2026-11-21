@@ -1,0 +1,502 @@
+{
+ "pages": [
+  [
+   "roofs_castle.png",
+   2039,
+   1292
+  ]
+ ],
+ "pieces": {
+  "roof_flat": {
+   "anchor": [
+    55,
+    204
+   ],
+   "kind": "cell",
+   "page": "roofs_castle.png",
+   "rect": [
+    1930,
+    1033,
+    109,
+    64
+   ]
+  },
+  "roof_x3_far": {
+   "anchor": [
+    142,
+    363
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "far",
+   "rect": [
+    264,
+    1033,
+    264,
+    259
+   ],
+   "ridge": "x",
+   "span": 3
+  },
+  "roof_x3_mid": {
+   "anchor": [
+    122,
+    352
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    1280,
+    1033,
+    244,
+    248
+   ],
+   "ridge": "x",
+   "span": 3
+  },
+  "roof_x3_mid2": {
+   "anchor": [
+    122,
+    352
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    1524,
+    1033,
+    244,
+    248
+   ],
+   "ridge": "x",
+   "span": 3,
+   "variant": 1
+  },
+  "roof_x3_near": {
+   "anchor": [
+    122,
+    353
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "near",
+   "rect": [
+    0,
+    1033,
+    264,
+    259
+   ],
+   "ridge": "x",
+   "span": 3
+  },
+  "roof_x4_far": {
+   "anchor": [
+    166,
+    405
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "far",
+   "rect": [
+    0,
+    720,
+    312,
+    313
+   ],
+   "ridge": "x",
+   "span": 4
+  },
+  "roof_x4_mid": {
+   "anchor": [
+    146,
+    395
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    896,
+    720,
+    292,
+    303
+   ],
+   "ridge": "x",
+   "span": 4
+  },
+  "roof_x4_mid2": {
+   "anchor": [
+    146,
+    395
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    1188,
+    720,
+    292,
+    303
+   ],
+   "ridge": "x",
+   "span": 4,
+   "variant": 1
+  },
+  "roof_x4_near": {
+   "anchor": [
+    146,
+    396
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "near",
+   "rect": [
+    1020,
+    365,
+    312,
+    314
+   ],
+   "ridge": "x",
+   "span": 4
+  },
+  "roof_x5_far": {
+   "anchor": [
+    190,
+    445
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "far",
+   "rect": [
+    1080,
+    0,
+    360,
+    365
+   ],
+   "ridge": "x",
+   "span": 5
+  },
+  "roof_x5_mid": {
+   "anchor": [
+    170,
+    435
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    340,
+    365,
+    340,
+    355
+   ],
+   "ridge": "x",
+   "span": 5
+  },
+  "roof_x5_mid2": {
+   "anchor": [
+    170,
+    435
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    680,
+    365,
+    340,
+    355
+   ],
+   "ridge": "x",
+   "span": 5,
+   "variant": 1
+  },
+  "roof_x5_near": {
+   "anchor": [
+    170,
+    435
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "near",
+   "rect": [
+    720,
+    0,
+    360,
+    365
+   ],
+   "ridge": "x",
+   "span": 5
+  },
+  "roof_y3_far": {
+   "anchor": [
+    122,
+    362
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "far",
+   "rect": [
+    528,
+    1033,
+    264,
+    258
+   ],
+   "ridge": "y",
+   "span": 3
+  },
+  "roof_y3_mid": {
+   "anchor": [
+    122,
+    353
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    792,
+    1033,
+    244,
+    249
+   ],
+   "ridge": "y",
+   "span": 3
+  },
+  "roof_y3_mid2": {
+   "anchor": [
+    122,
+    353
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    1036,
+    1033,
+    244,
+    249
+   ],
+   "ridge": "y",
+   "span": 3,
+   "variant": 1
+  },
+  "roof_y3_near": {
+   "anchor": [
+    142,
+    353
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "near",
+   "rect": [
+    1716,
+    720,
+    264,
+    259
+   ],
+   "ridge": "y",
+   "span": 3
+  },
+  "roof_y4_far": {
+   "anchor": [
+    146,
+    405
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "far",
+   "rect": [
+    1644,
+    365,
+    312,
+    313
+   ],
+   "ridge": "y",
+   "span": 4
+  },
+  "roof_y4_mid": {
+   "anchor": [
+    146,
+    396
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    312,
+    720,
+    292,
+    304
+   ],
+   "ridge": "y",
+   "span": 4
+  },
+  "roof_y4_mid2": {
+   "anchor": [
+    146,
+    396
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    604,
+    720,
+    292,
+    304
+   ],
+   "ridge": "y",
+   "span": 4,
+   "variant": 1
+  },
+  "roof_y4_near": {
+   "anchor": [
+    166,
+    395
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "near",
+   "rect": [
+    1332,
+    365,
+    312,
+    313
+   ],
+   "ridge": "y",
+   "span": 4
+  },
+  "roof_y5_far": {
+   "anchor": [
+    170,
+    445
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "far",
+   "rect": [
+    360,
+    0,
+    360,
+    365
+   ],
+   "ridge": "y",
+   "span": 5
+  },
+  "roof_y5_mid": {
+   "anchor": [
+    170,
+    435
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    1440,
+    0,
+    340,
+    355
+   ],
+   "ridge": "y",
+   "span": 5
+  },
+  "roof_y5_mid2": {
+   "anchor": [
+    170,
+    435
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "mid",
+   "rect": [
+    0,
+    365,
+    340,
+    355
+   ],
+   "ridge": "y",
+   "span": 5,
+   "variant": 1
+  },
+  "roof_y5_near": {
+   "anchor": [
+    190,
+    435
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_castle.png",
+   "part": "near",
+   "rect": [
+    0,
+    0,
+    360,
+    365
+   ],
+   "ridge": "y",
+   "span": 5
+  },
+  "tower_cap_2": {
+   "anchor": [
+    81,
+    271
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "kind": "cell",
+   "page": "roofs_castle.png",
+   "rect": [
+    1768,
+    1033,
+    162,
+    171
+   ]
+  },
+  "tower_cap_3": {
+   "anchor": [
+    118,
+    421
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "cell",
+   "page": "roofs_castle.png",
+   "rect": [
+    1480,
+    720,
+    236,
+    261
+   ]
+  }
+ },
+ "scale": 1.5,
+ "sheet": "roofs_castle",
+ "voxel_units": 0.045454545454545456
+}

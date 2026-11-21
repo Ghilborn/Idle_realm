@@ -1,0 +1,197 @@
+{
+ "of_sheet": "props",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "props_glow.png",
+   675,
+   80
+  ]
+ ],
+ "pieces": {
+  "brazier_glow": {
+   "anchor": [
+    20,
+    56
+   ],
+   "fire": "fire_small",
+   "kind": "cell",
+   "of": "brazier",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    563,
+    0,
+    40,
+    42
+   ]
+  },
+  "brazier_pool": {
+   "anchor": [
+    69,
+    43
+   ],
+   "fire": "fire_small",
+   "kind": "cell",
+   "of": "brazier",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    0,
+    0,
+    138,
+    80
+   ],
+   "soft": true
+  },
+  "lantern_post_glow": {
+   "anchor": [
+    11,
+    135
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "lantern_post",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    603,
+    0,
+    22,
+    27
+   ]
+  },
+  "lantern_post_pool": {
+   "anchor": [
+    43,
+    26
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "lantern_post",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    391,
+    0,
+    86,
+    50
+   ],
+   "soft": true
+  },
+  "lantern_wall_L_glow": {
+   "anchor": [
+    28,
+    103
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "note": "wall or gate lantern",
+   "of": "lantern_wall_L",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    625,
+    0,
+    19,
+    25
+   ]
+  },
+  "lantern_wall_L_pool": {
+   "anchor": [
+    90,
+    18
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "note": "wall or gate lantern",
+   "of": "lantern_wall_L",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    138,
+    0,
+    127,
+    66
+   ],
+   "soft": true
+  },
+  "lantern_wall_R_glow": {
+   "anchor": [
+    -9,
+    103
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "note": "wall or gate lantern",
+   "of": "lantern_wall_R",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    644,
+    0,
+    19,
+    24
+   ]
+  },
+  "lantern_wall_R_pool": {
+   "anchor": [
+    36,
+    18
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "note": "wall or gate lantern",
+   "of": "lantern_wall_R",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    265,
+    0,
+    126,
+    66
+   ],
+   "soft": true
+  },
+  "pole_glow": {
+   "anchor": [
+    6,
+    143
+   ],
+   "kind": "cell",
+   "of": "pole",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    663,
+    0,
+    12,
+    14
+   ]
+  },
+  "pole_pool": {
+   "anchor": [
+    43,
+    26
+   ],
+   "kind": "cell",
+   "of": "pole",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    477,
+    0,
+    86,
+    50
+   ],
+   "soft": true
+  }
+ },
+ "scale": 1.5,
+ "sheet": "props_glow",
+ "voxel_units": 0.045454545454545456
+}

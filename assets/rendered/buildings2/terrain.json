@@ -1,0 +1,1234 @@
+{
+ "pages": [
+  [
+   "terrain.png",
+   2018,
+   367
+  ]
+ ],
+ "pieces": {
+  "cliff_earth_L": {
+   "anchor": [
+    31,
+    71
+   ],
+   "facing": "L",
+   "height_px": 32,
+   "kind": "edge",
+   "page": "terrain.png",
+   "rect": [
+    0,
+    149,
+    75,
+    86
+   ]
+  },
+  "cliff_earth_R": {
+   "anchor": [
+    44,
+    71
+   ],
+   "facing": "R",
+   "height_px": 32,
+   "kind": "edge",
+   "page": "terrain.png",
+   "rect": [
+    75,
+    149,
+    75,
+    86
+   ]
+  },
+  "cliff_earth_inner": {
+   "anchor": [
+    37,
+    67
+   ],
+   "height_px": 32,
+   "kind": "vertex",
+   "page": "terrain.png",
+   "rect": [
+    850,
+    149,
+    74,
+    79
+   ]
+  },
+  "cliff_earth_lip_L": {
+   "anchor": [
+    37,
+    29
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "terrain.png",
+   "rect": [
+    877,
+    310,
+    78,
+    47
+   ],
+   "z_base_px": 32
+  },
+  "cliff_earth_lip_R": {
+   "anchor": [
+    42,
+    29
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "terrain.png",
+   "rect": [
+    800,
+    310,
+    77,
+    48
+   ],
+   "z_base_px": 32
+  },
+  "cliff_earth_outer": {
+   "anchor": [
+    22,
+    67
+   ],
+   "height_px": 32,
+   "kind": "vertex",
+   "page": "terrain.png",
+   "rect": [
+    652,
+    235,
+    44,
+    73
+   ]
+  },
+  "cliff_retaining_L": {
+   "anchor": [
+    29,
+    71
+   ],
+   "facing": "L",
+   "height_px": 32,
+   "kind": "edge",
+   "page": "terrain.png",
+   "rect": [
+    304,
+    149,
+    73,
+    86
+   ]
+  },
+  "cliff_retaining_R": {
+   "anchor": [
+    44,
+    70
+   ],
+   "facing": "R",
+   "height_px": 32,
+   "kind": "edge",
+   "page": "terrain.png",
+   "rect": [
+    377,
+    149,
+    73,
+    85
+   ]
+  },
+  "cliff_retaining_inner": {
+   "anchor": [
+    37,
+    67
+   ],
+   "height_px": 32,
+   "kind": "vertex",
+   "page": "terrain.png",
+   "rect": [
+    1398,
+    149,
+    74,
+    78
+   ]
+  },
+  "cliff_retaining_outer": {
+   "anchor": [
+    20,
+    67
+   ],
+   "height_px": 32,
+   "kind": "vertex",
+   "page": "terrain.png",
+   "rect": [
+    744,
+    235,
+    40,
+    69
+   ]
+  },
+  "cliff_rock_L": {
+   "anchor": [
+    33,
+    71
+   ],
+   "facing": "L",
+   "height_px": 32,
+   "kind": "edge",
+   "page": "terrain.png",
+   "rect": [
+    150,
+    149,
+    77,
+    86
+   ]
+  },
+  "cliff_rock_R": {
+   "anchor": [
+    44,
+    70
+   ],
+   "facing": "R",
+   "height_px": 32,
+   "kind": "edge",
+   "page": "terrain.png",
+   "rect": [
+    227,
+    149,
+    77,
+    86
+   ]
+  },
+  "cliff_rock_inner": {
+   "anchor": [
+    37,
+    67
+   ],
+   "height_px": 32,
+   "kind": "vertex",
+   "page": "terrain.png",
+   "rect": [
+    924,
+    149,
+    74,
+    79
+   ]
+  },
+  "cliff_rock_outer": {
+   "anchor": [
+    24,
+    67
+   ],
+   "height_px": 32,
+   "kind": "vertex",
+   "page": "terrain.png",
+   "rect": [
+    696,
+    235,
+    48,
+    73
+   ]
+  },
+  "floor_ashlar_1": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1784,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_ashlar_2": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1884,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_castle_pavers_1": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    200,
+    310,
+    100,
+    57
+   ]
+  },
+  "floor_castle_pavers_2": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    300,
+    310,
+    100,
+    57
+   ]
+  },
+  "floor_checker_1": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    0,
+    310,
+    100,
+    57
+   ]
+  },
+  "floor_checker_2": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    100,
+    310,
+    100,
+    57
+   ]
+  },
+  "floor_cobble_1": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    400,
+    310,
+    100,
+    57
+   ]
+  },
+  "floor_cobble_2": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    500,
+    310,
+    100,
+    57
+   ]
+  },
+  "floor_earth_1": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    884,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_earth_2": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    984,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_flagstone_1": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1584,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_flagstone_2": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1684,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_planks_1": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1384,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_planks_2": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1484,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_rough_planks_1": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1184,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_rough_planks_2": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1284,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_rushes_1": {
+   "anchor": [
+    50,
+    32
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    784,
+    235,
+    100,
+    58
+   ]
+  },
+  "floor_rushes_2": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1084,
+    235,
+    100,
+    57
+   ]
+  },
+  "floor_tile_1": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    600,
+    310,
+    100,
+    57
+   ]
+  },
+  "floor_tile_2": {
+   "anchor": [
+    50,
+    31
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    700,
+    310,
+    100,
+    57
+   ]
+  },
+  "ladder_L": {
+   "anchor": [
+    24,
+    136
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "terrain.png",
+   "rect": [
+    0,
+    0,
+    33,
+    149
+   ]
+  },
+  "ladder_R": {
+   "anchor": [
+    9,
+    136
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "terrain.png",
+   "rect": [
+    33,
+    0,
+    33,
+    149
+   ]
+  },
+  "ramp_cobble_E": {
+   "anchor": [
+    50,
+    74
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "E",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    166,
+    0,
+    100,
+    100
+   ]
+  },
+  "ramp_cobble_N": {
+   "anchor": [
+    50,
+    52
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "N",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    998,
+    149,
+    100,
+    78
+   ]
+  },
+  "ramp_cobble_S": {
+   "anchor": [
+    50,
+    74
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "S",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    66,
+    0,
+    100,
+    100
+   ]
+  },
+  "ramp_cobble_W": {
+   "anchor": [
+    50,
+    52
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "W",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1098,
+    149,
+    100,
+    78
+   ]
+  },
+  "ramp_dirt_E": {
+   "anchor": [
+    50,
+    74
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "E",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    366,
+    0,
+    100,
+    100
+   ]
+  },
+  "ramp_dirt_N": {
+   "anchor": [
+    50,
+    52
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "N",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1198,
+    149,
+    100,
+    78
+   ]
+  },
+  "ramp_dirt_S": {
+   "anchor": [
+    50,
+    74
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "S",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    266,
+    0,
+    100,
+    100
+   ]
+  },
+  "ramp_dirt_W": {
+   "anchor": [
+    50,
+    52
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "W",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1298,
+    149,
+    100,
+    78
+   ]
+  },
+  "stairs_stone_bottom_E": {
+   "anchor": [
+    46,
+    66
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "E",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1558,
+    0,
+    92,
+    90
+   ],
+   "z_base_px": 0
+  },
+  "stairs_stone_bottom_N": {
+   "anchor": [
+    46,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "N",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    100,
+    235,
+    92,
+    73
+   ],
+   "z_base_px": 0
+  },
+  "stairs_stone_bottom_S": {
+   "anchor": [
+    46,
+    66
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "S",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1466,
+    0,
+    92,
+    90
+   ],
+   "z_base_px": 0
+  },
+  "stairs_stone_bottom_W": {
+   "anchor": [
+    46,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "W",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    192,
+    235,
+    92,
+    73
+   ],
+   "z_base_px": 0
+  },
+  "stairs_stone_mid_E": {
+   "anchor": [
+    46,
+    66
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "E",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1742,
+    0,
+    92,
+    90
+   ],
+   "z_base_px": 28
+  },
+  "stairs_stone_mid_N": {
+   "anchor": [
+    46,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "N",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    284,
+    235,
+    92,
+    73
+   ],
+   "z_base_px": 28
+  },
+  "stairs_stone_mid_S": {
+   "anchor": [
+    46,
+    66
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "S",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1650,
+    0,
+    92,
+    90
+   ],
+   "z_base_px": 28
+  },
+  "stairs_stone_mid_W": {
+   "anchor": [
+    46,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "W",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    376,
+    235,
+    92,
+    73
+   ],
+   "z_base_px": 28
+  },
+  "stairs_stone_top_E": {
+   "anchor": [
+    46,
+    66
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "E",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1926,
+    0,
+    92,
+    90
+   ],
+   "z_base_px": 56
+  },
+  "stairs_stone_top_N": {
+   "anchor": [
+    46,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "N",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    468,
+    235,
+    92,
+    73
+   ],
+   "z_base_px": 56
+  },
+  "stairs_stone_top_S": {
+   "anchor": [
+    46,
+    66
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "S",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1834,
+    0,
+    92,
+    90
+   ],
+   "z_base_px": 56
+  },
+  "stairs_stone_top_W": {
+   "anchor": [
+    46,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "W",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    560,
+    235,
+    92,
+    73
+   ],
+   "z_base_px": 56
+  },
+  "stairs_wood_bottom_E": {
+   "anchor": [
+    50,
+    71
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "E",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    966,
+    0,
+    100,
+    97
+   ],
+   "z_base_px": 0
+  },
+  "stairs_wood_bottom_N": {
+   "anchor": [
+    50,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "N",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1472,
+    149,
+    100,
+    75
+   ],
+   "z_base_px": 0
+  },
+  "stairs_wood_bottom_S": {
+   "anchor": [
+    50,
+    71
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "S",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    866,
+    0,
+    100,
+    97
+   ],
+   "z_base_px": 0
+  },
+  "stairs_wood_bottom_W": {
+   "anchor": [
+    50,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "W",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1572,
+    149,
+    100,
+    75
+   ],
+   "z_base_px": 0
+  },
+  "stairs_wood_mid_E": {
+   "anchor": [
+    50,
+    71
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "E",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1166,
+    0,
+    100,
+    97
+   ],
+   "z_base_px": 28
+  },
+  "stairs_wood_mid_N": {
+   "anchor": [
+    50,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "N",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1672,
+    149,
+    100,
+    75
+   ],
+   "z_base_px": 28
+  },
+  "stairs_wood_mid_S": {
+   "anchor": [
+    50,
+    71
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "S",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1066,
+    0,
+    100,
+    97
+   ],
+   "z_base_px": 28
+  },
+  "stairs_wood_mid_W": {
+   "anchor": [
+    50,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "W",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1772,
+    149,
+    100,
+    75
+   ],
+   "z_base_px": 28
+  },
+  "stairs_wood_top_E": {
+   "anchor": [
+    50,
+    71
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "E",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1366,
+    0,
+    100,
+    97
+   ],
+   "z_base_px": 56
+  },
+  "stairs_wood_top_N": {
+   "anchor": [
+    50,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "N",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1872,
+    149,
+    100,
+    75
+   ],
+   "z_base_px": 56
+  },
+  "stairs_wood_top_S": {
+   "anchor": [
+    50,
+    71
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "S",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1266,
+    0,
+    100,
+    97
+   ],
+   "z_base_px": 56
+  },
+  "stairs_wood_top_W": {
+   "anchor": [
+    50,
+    49
+   ],
+   "climb": "toward +Y (away from the front)",
+   "facing": "W",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    0,
+    235,
+    100,
+    75
+   ],
+   "z_base_px": 56
+  },
+  "steps_stone_E": {
+   "anchor": [
+    50,
+    74
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "E",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    566,
+    0,
+    100,
+    100
+   ]
+  },
+  "steps_stone_N": {
+   "anchor": [
+    50,
+    56
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "N",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    450,
+    149,
+    100,
+    82
+   ]
+  },
+  "steps_stone_S": {
+   "anchor": [
+    50,
+    74
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "S",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    466,
+    0,
+    100,
+    100
+   ]
+  },
+  "steps_stone_W": {
+   "anchor": [
+    50,
+    56
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "W",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    550,
+    149,
+    100,
+    82
+   ]
+  },
+  "steps_timber_E": {
+   "anchor": [
+    50,
+    74
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "E",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    766,
+    0,
+    100,
+    100
+   ]
+  },
+  "steps_timber_N": {
+   "anchor": [
+    50,
+    56
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "N",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    650,
+    149,
+    100,
+    82
+   ]
+  },
+  "steps_timber_S": {
+   "anchor": [
+    50,
+    74
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "S",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    666,
+    0,
+    100,
+    100
+   ]
+  },
+  "steps_timber_W": {
+   "anchor": [
+    50,
+    56
+   ],
+   "climb": "up toward +Y of the facing (front is the low end)",
+   "facing": "W",
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    750,
+    149,
+    100,
+    82
+   ]
+  },
+  "trapdoor_closed": {
+   "anchor": [
+    37,
+    22
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    955,
+    310,
+    74,
+    41
+   ]
+  },
+  "trapdoor_open": {
+   "anchor": [
+    37,
+    22
+   ],
+   "kind": "cell",
+   "page": "terrain.png",
+   "rect": [
+    1029,
+    310,
+    74,
+    41
+   ]
+  }
+ },
+ "scale": 1.5,
+ "sheet": "terrain",
+ "voxel_units": 0.045454545454545456
+}

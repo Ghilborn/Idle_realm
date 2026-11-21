@@ -1,0 +1,49 @@
+{
+ "of_sheet": "dressing",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "dressing_glow.png",
+   126,
+   50
+  ]
+ ],
+ "pieces": {
+  "glow_bottles_glow": {
+   "anchor": [
+    20,
+    45
+   ],
+   "kind": "cell",
+   "of": "glow_bottles",
+   "overlay": true,
+   "page": "dressing_glow.png",
+   "rect": [
+    86,
+    0,
+    40,
+    26
+   ]
+  },
+  "glow_bottles_pool": {
+   "anchor": [
+    43,
+    26
+   ],
+   "kind": "cell",
+   "of": "glow_bottles",
+   "overlay": true,
+   "page": "dressing_glow.png",
+   "rect": [
+    0,
+    0,
+    86,
+    50
+   ],
+   "soft": true
+  }
+ },
+ "scale": 1.5,
+ "sheet": "dressing_glow",
+ "voxel_units": 0.045454545454545456
+}

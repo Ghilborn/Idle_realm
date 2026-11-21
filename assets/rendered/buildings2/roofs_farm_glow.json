@@ -1,0 +1,434 @@
+{
+ "of_sheet": "roofs_farm",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "roofs_farm_glow.png",
+   1326,
+   51
+  ]
+ ],
+ "pieces": {
+  "barn_roof_x3_near_glow": {
+   "anchor": [
+    -13,
+    208
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "barn_roof_x3_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    1247,
+    0,
+    26,
+    47
+   ],
+   "ridge": "x",
+   "span": 3
+  },
+  "barn_roof_x3_near_pool": {
+   "anchor": [
+    26,
+    13
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "barn_roof_x3_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    840,
+    0,
+    105,
+    50
+   ],
+   "ridge": "x",
+   "soft": true,
+   "span": 3
+  },
+  "barn_roof_x4_near_glow": {
+   "anchor": [
+    -13,
+    208
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "barn_roof_x4_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    1299,
+    0,
+    27,
+    46
+   ],
+   "ridge": "x",
+   "span": 4
+  },
+  "barn_roof_x4_near_pool": {
+   "anchor": [
+    26,
+    13
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "barn_roof_x4_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    945,
+    0,
+    105,
+    50
+   ],
+   "ridge": "x",
+   "soft": true,
+   "span": 4
+  },
+  "barn_roof_y3_near_glow": {
+   "anchor": [
+    41,
+    208
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "barn_roof_y3_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    1078,
+    0,
+    28,
+    48
+   ],
+   "ridge": "y",
+   "span": 3
+  },
+  "barn_roof_y3_near_pool": {
+   "anchor": [
+    79,
+    13
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "barn_roof_y3_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    420,
+    0,
+    105,
+    51
+   ],
+   "ridge": "y",
+   "soft": true,
+   "span": 3
+  },
+  "barn_roof_y4_near_glow": {
+   "anchor": [
+    42,
+    208
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "barn_roof_y4_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    1106,
+    0,
+    29,
+    48
+   ],
+   "ridge": "y",
+   "span": 4
+  },
+  "barn_roof_y4_near_pool": {
+   "anchor": [
+    79,
+    13
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "barn_roof_y4_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    525,
+    0,
+    105,
+    51
+   ],
+   "ridge": "y",
+   "soft": true,
+   "span": 4
+  },
+  "roof_valley_2_glow": {
+   "anchor": [
+    90,
+    125
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "of": "roof_valley_2",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "rect": [
+    1190,
+    0,
+    29,
+    47
+   ],
+   "span": 3,
+   "view": 2
+  },
+  "roof_valley_2_pool": {
+   "anchor": [
+    127,
+    -11
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "of": "roof_valley_2",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "rect": [
+    210,
+    0,
+    105,
+    51
+   ],
+   "soft": true,
+   "span": 3,
+   "view": 2
+  },
+  "roof_valley_3_glow": {
+   "anchor": [
+    -61,
+    125
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "of": "roof_valley_3",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "rect": [
+    1219,
+    0,
+    28,
+    47
+   ],
+   "span": 3,
+   "view": 3
+  },
+  "roof_valley_3_pool": {
+   "anchor": [
+    -23,
+    -11
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "of": "roof_valley_3",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "rect": [
+    315,
+    0,
+    105,
+    51
+   ],
+   "soft": true,
+   "span": 3,
+   "view": 3
+  },
+  "roof_x2_near_glow": {
+   "anchor": [
+    -13,
+    149
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x2_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    1273,
+    0,
+    26,
+    46
+   ],
+   "ridge": "x",
+   "span": 2
+  },
+  "roof_x2_near_pool": {
+   "anchor": [
+    26,
+    13
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x2_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    630,
+    0,
+    105,
+    50
+   ],
+   "ridge": "x",
+   "soft": true,
+   "span": 2
+  },
+  "roof_x3_near_glow": {
+   "anchor": [
+    -13,
+    149
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x3_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    1163,
+    0,
+    27,
+    47
+   ],
+   "ridge": "x",
+   "span": 3
+  },
+  "roof_x3_near_pool": {
+   "anchor": [
+    26,
+    13
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x3_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    735,
+    0,
+    105,
+    50
+   ],
+   "ridge": "x",
+   "soft": true,
+   "span": 3
+  },
+  "roof_y2_near_glow": {
+   "anchor": [
+    41,
+    149
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y2_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    1050,
+    0,
+    28,
+    48
+   ],
+   "ridge": "y",
+   "span": 2
+  },
+  "roof_y2_near_pool": {
+   "anchor": [
+    79,
+    13
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y2_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    0,
+    0,
+    105,
+    51
+   ],
+   "ridge": "y",
+   "soft": true,
+   "span": 2
+  },
+  "roof_y3_near_glow": {
+   "anchor": [
+    41,
+    149
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y3_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    1135,
+    0,
+    28,
+    47
+   ],
+   "ridge": "y",
+   "span": 3
+  },
+  "roof_y3_near_pool": {
+   "anchor": [
+    79,
+    13
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y3_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    105,
+    0,
+    105,
+    51
+   ],
+   "ridge": "y",
+   "soft": true,
+   "span": 3
+  }
+ },
+ "scale": 1.5,
+ "sheet": "roofs_farm_glow",
+ "voxel_units": 0.045454545454545456
+}

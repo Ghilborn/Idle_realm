@@ -42,6 +42,9 @@ class Scene:
         self.tones = [np.zeros((3, 3), np.float32)]
         self.cache = {}
         self.pal = json.load(open(PALETTE))
+        self.notop = None  # voxel z index whose +z faces are not drawn (wall top, covered by the roof piece's fill)
+        self.hide = False  # with vao: drop faces that touch a neighbouring piece's voxels (corner posts)
+        self.vao = None    # (occ_big, offset, radius): deterministic voxel AO that sees neighbouring pieces
         self.roofh = None  # 2D heightfield of all roofs (nx, ny), -inf where none
 
     # --- palette -------------------------------------------------------------------------------
@@ -115,6 +118,14 @@ class Scene:
                     continue
                 nb = np.roll(pad, -sg, axis=ax)[1:-1, 1:-1, 1:-1]
                 idx = np.argwhere(occ & ~nb)
+                if ax == 2 and sg == 1 and self.notop is not None and len(idx):
+                    idx = idx[idx[:, 2] != self.notop]
+                if self.hide and self.vao is not None and len(idx):
+                    big, off, _R = self.vao
+                    q_ = idx + np.asarray(off)
+                    q_[:, ax] += sg
+                    okm = ~big[q_[:, 0], q_[:, 1], q_[:, 2]]
+                    idx = idx[okm]
                 if not len(idx):
                     continue
                 c = (idx + 0.5) * v + self.org
@@ -132,11 +143,40 @@ class Scene:
                 m = self.mat[t]
                 tone = np.stack(self.tones)[m, ti]
                 cl = np.clip(tone * (1.0 + self.jit[t])[:, None], 0, 1)
+                if self.vao is not None:
+                    cl = np.clip(cl * self.vao_factor(idx, ax, sg)[:, None], 0, 1)
                 if colour_fn:
                     cl = colour_fn(cl, idx)
                 Q.append(q)
                 CL.append(cl)
         return np.concatenate(Q), np.concatenate(CL)
+
+    def vao_factor(self, idx, ax, sg):
+        """Voxel ambient occlusion: occupied fraction of a box in front of the face (R voxels deep, +-R wide)
+        in `occ_big` (this piece plus its standard neighbours). Same numbers in a piece and in a merged house."""
+        big, off, R = self.vao
+        key = id(big)
+        if getattr(self, "_I_key", None) != key:
+            P = np.pad(big.astype(np.int32), ((1, 0), (1, 0), (1, 0)))
+            self._I = P.cumsum(0).cumsum(1).cumsum(2)
+            self._I_key = key
+        I = self._I
+        c = idx + np.asarray(off)
+        lo, hi = c - R, c + R + 1
+        lo[:, ax] = c[:, ax] + 1 if sg > 0 else c[:, ax] - R
+        hi[:, ax] = c[:, ax] + R + 1 if sg > 0 else c[:, ax]
+        lo = np.clip(lo, 0, np.array(big.shape))
+        hi = np.clip(hi, 0, np.array(big.shape))
+        tot = np.zeros(len(idx), np.float32)
+        for dx in (0, 1):
+            for dy in (0, 1):
+                for dz in (0, 1):
+                    pt = np.where(np.array([dx, dy, dz])[None, :] == 1, hi, lo)
+                    sgn = (-1) ** (3 - dx - dy - dz)
+                    tot += sgn * I[pt[:, 0], pt[:, 1], pt[:, 2]]
+        vol = np.maximum(np.prod(hi - lo, axis=1), 1)
+        frac = tot / (R * (2 * R + 1) ** 2)
+        return (1.0 - 1.05 * np.clip(frac, 0, 0.6) ** 0.9).astype(np.float32)
 
     def build_mesh(self, name, bpy, occ=None, emit=0.0, ao=True, colour_fn=None):
         occ = self.occ if occ is None else occ
@@ -163,7 +203,7 @@ class Scene:
         em = nt.nodes.new("ShaderNodeEmission")
         at = nt.nodes.new("ShaderNodeAttribute")
         at.attribute_name = "Col"
-        if ao:
+        if ao and self.vao is None:
             ao_n = nt.nodes.new("ShaderNodeAmbientOcclusion")
             ao_n.inputs["Distance"].default_value = 0.22
             ao_n.samples = 4
@@ -368,16 +408,16 @@ def chimney(S, cx, cy, w, d, z0, z1, stone_mat, cap_mat, dark_mat):
     S.put(hole, np.ones(hole.shape, bool), dark_mat, 0.0)
 
 
-def plinth(S, x0, x1, y0, y1, h, mat_a, mat_b, moss, seed=3, mortar=None):
+def plinth(S, x0, x1, y0, y1, h, mat_a, mat_b, moss, seed=3, mortar=None, bw=0.3):
     """Coursed block plinth with mortar shadow and moss at the base."""
     v = S.v
     s = S.sub(x0, x1, y0, y1, 0, h)
     row = np.floor(s.Z / (4 * v))
-    u = s.X + s.Y + (row % 2) * 0.13
-    bid = np.floor(u / 0.3) + row * 11
+    u = s.X + s.Y + (row % 2) * bw * 0.43
+    bid = np.floor(u / bw) + row * 11
     hv = hsh(bid * 1.3, seed)
     mm = np.where(hv > 0.5, mat_a, mat_b)
-    mort = (((u / 0.3) % 1) < 0.1) | (((s.Z / (4 * v)) % 1) < 0.2)
+    mort = (((u / bw) % 1) < 0.1) | (((s.Z / (4 * v)) % 1) < 0.2)
     mm = np.where(mort, mat_b, mm)
     mos = (s.Z < 3 * v) & (hsh(s.key, seed + 2) < 0.28)
     mm = np.where(mos, moss, mm)
@@ -576,7 +616,7 @@ def _courses(S, sp, s, t, e, own, X, Y):
             sl_ = sp.get("slots", ("roof_light", "roof_mid", "roof_dark"))
             lt, md, dk = S.m(P, sl_[0]), S.m(P, sl_[1]), S.m(P, sl_[2])
         else:
-            ch, tw = 0.13, 0.2
+            ch, tw = 0.13, sp.get("tw", 0.2)
             lt, md, dk = S.m(P, "roof_light"), S.m(P, "roof_mid"), S.m(P, "roof_dark")
         row = np.floor(s / ch)
         u = t + (row % 2) * tw / 2
@@ -615,6 +655,10 @@ def _courses(S, sp, s, t, e, own, X, Y):
         th, ldk, lt = S.m(tp, sl_[0]), S.m(tp, sl_[1]), S.m(tp, sl_[2])
         kind = sp["kind"]
         hw = sp["_hw"]
+        per = bool(sp.get("period"))
+        t0 = t
+        if per:  # kit slices: every pattern repeats every tile along the ridge (t period 1)
+            t = np.mod(t, 1.0)
         if kind == "gable":
             toe = hw - e
             vg = np.minimum(X - sp["x0"], sp["x1"] - X) if sp["ridge"] == "x" else np.minimum(Y - sp["y0"], sp["y1"] - Y)
@@ -627,9 +671,9 @@ def _courses(S, sp, s, t, e, own, X, Y):
         r = sp.get("round", 0.2)
         d = np.clip(r - np.minimum(toe, vg), 0, r)
         drop = r - np.sqrt(np.maximum(r * r - d * d, 0))
-        und = 0.02 * np.sin(t * 2.7 + sd) + 0.012 * np.sin(t * 5.3 + s * 1.7 + sd * 2)
+        und = (0.02 * np.sin(t * 2.7 + sd) + 0.012 * np.sin(t * 5.3 + s * 1.7 + sd * 2)) if not per else (0.02 * np.sin(t * 6.2832 + sd) + 0.012 * np.sin(t * 12.566 + s * 1.7 + sd * 2))
         ms = sp.get("mid", 0.03) * np.sin(np.pi * np.clip(toe / max(hw, 1e-3), 0, 1))
-        dips = sp.get("dips", 0.0) * np.maximum(0, np.sin(t * 1.3 + sd) * np.sin(s * 2.1 + sd * 1.7))
+        dips = sp.get("dips", 0.0) * np.maximum(0, np.sin(t * (1.3 if not per else 6.2832) + sd) * np.sin(s * 2.1 + sd * 1.7))
         dh = -drop + und - ms - dips
         rs = sp.get("ridge_style", "wrap")
         # straw strokes along the fall line: 1-voxel columns, varied length, slight lateral wander
@@ -656,15 +700,15 @@ def _courses(S, sp, s, t, e, own, X, Y):
                 dh = dh + np.where(br, 0.15, 0.0)
                 rp = np.where(hsh(id_ * 1.3, 4) > 0.5, lt, wm)
                 pick = np.where(br, rp, pick)
-                x1 = (((t + s * 2.5) / 0.34) % 1) < 0.09
-                x2 = (((t - s * 2.5) / 0.34) % 1) < 0.09
+                x1 = (((t + s * 2.5) / (0.34 if not per else 0.3333)) % 1) < 0.09
+                x2 = (((t - s * 2.5) / (0.34 if not per else 0.3333)) % 1) < 0.09
                 low = np.abs(s - 0.21) < v * 0.7
                 pick = np.where(br & (x1 | x2 | low), ldk, pick)
             else:
                 w = sp.get("roll", 0.14)
                 roll = np.where(s < w, 0.13 * np.sqrt(np.clip(1 - (s / w) ** 2, 0, 1)), 0.0)
                 dh = dh + roll
-                wrap = (s < w) & (((t / 0.12) % 1) < 0.18)
+                wrap = (s < w) & (((t / (0.12 if not per else 0.125)) % 1) < 0.18)
                 pick = np.where(s < w, np.where(wrap, ldk, np.where(hsh(id_, 2) > 0.5, lt, wm)), pick)
         if sp.get("fresh_slot"):  # a repair: only a slightly fresher straw tone
             fr = S.m(tp, sp["fresh_slot"])

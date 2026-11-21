@@ -33,12 +33,19 @@ _b = next(i for i, ln in enumerate(_src) if ln.startswith("def bbox_crop"))
 exec("\n".join(_src[_a:_b]), globals())
 
 
+def skey(p):
+    """Painter order: layer, then depth. A corner post stands in front of the walls that meet at it, so it sorts
+    just after the deepest of them (+0.75) but before pieces that are really nearer."""
+    d = p["x"] - p["y"] + (0.0 if p["id"].startswith("post_") else 0.0)
+    return (p["layer"], d, p["x"] + p["y"])
+
+
 # ----------------------------------------------------------------------------------------------------
 # Sheet access and 2D compositing
 # ----------------------------------------------------------------------------------------------------
 class Sheet:
-    def __init__(self, d):
-        self.j = json.load(open(os.path.join(d, "common.json")))
+    def __init__(self, d, name="common"):
+        self.j = json.load(open(os.path.join(d, name + ".json")))
         self.pages = {n: C.load_rgba(os.path.join(d, n)) for n, _w, _h in self.j["pages"]}
         assert self.j["scale"] == WS
 
@@ -68,7 +75,7 @@ def paste_over(canvas, spr, x, y):
 def compose(sheet, placements, suffix="", only_glow=False):
     """placements: dicts with id, x, y (world units), layer. Returns (img, ox, oy)."""
     items = []
-    for p in sorted(placements, key=lambda p: (p["layer"], p["x"] - p["y"], p["x"] + p["y"])):
+    for p in sorted(placements, key=skey):
         pid = p["id"] + suffix
         if not sheet.has(pid):
             continue
@@ -120,7 +127,7 @@ def rot(p, r):
     return CAT.rot_pt(p, r)
 
 
-def plan_placements(plan, r, mode="day"):
+def plan_placements(plan, r, mode="day", prefix="", dormer_cells=(), buttress=False):
     """mode day: exterior near walls, roofs.  cut: stubs near, interior faces far, floor, no roof."""
     cells = plan["cells"]
     out = []
@@ -133,7 +140,7 @@ def plan_placements(plan, r, mode="day"):
                 continue
             kind = kinds.get((sd, i, j), "plain")
             kb = {"plain": "plain", "plain2": "plain", "window": "window", "door": "door"}[kind]
-            v2 = "2" if kind == "plain2" else ""
+            v2 = ["", "2", "3"][(i * 7 + j * 3 + (1 if kind == "plain2" else 0)) % 3] if kb == "plain" else ""
             mid = rot((i + off[0], j + off[1]), r)
             n = rot(nrm, r)
             f = "L" if n[1] != 0 else "R"
@@ -146,15 +153,34 @@ def plan_placements(plan, r, mode="day"):
     # vertices: outer (1 cell around) and inner (3 cells around) corners
     vs = {(i + a, j + b) for (i, j) in cells for a in (0, 1) for b in (0, 1)}
     for (vx, vy) in sorted(vs):
-        c = sum((vx - a, vy - b) in cells for a in (0, 1) for b in (0, 1))
+        quad = [(a, b) for a in (0, 1) for b in (0, 1) if (vx - a, vy - b) in cells]
+        c = len(quad)
         if c not in (1, 3):
             continue
+        if c == 1:
+            qa, qb = quad[0]
+        else:
+            qa, qb = next((a, b) for a in (0, 1) for b in (0, 1) if (a, b) not in quad)
+        d = rot((1 if qa == 0 else -1, 1 if qb == 0 else -1), r)  # directions the walls run from this vertex
+        pid = "post_" + ("p" if d[0] > 0 else "n") + ("p" if d[1] > 0 else "n")
         p = rot((vx, vy), r)
         out.append(dict(id="plinth_corner", x=p[0], y=p[1], layer=1.5))
         if mode == "day" or _post_far(cells, vx, vy, r):
-            out.append(dict(id="post_outer" if c == 1 else "post_inner", x=p[0], y=p[1], layer=2))
+            out.append(dict(id=pid, x=p[0], y=p[1], layer=2))
     if mode == "day":
-        out += roof_placements(plan, r)
+        out += roof_placements(plan, r, dormer_cells)
+        if buttress:  # civic: a stone pier on the near edge of the first and last cell of a near face
+            for (i, j) in sorted(cells):
+                for sd, (nrm, off) in SIDES.items():
+                    n = rot(nrm, r)
+                    if (i + nrm[0], j + nrm[1]) in cells or n not in NEAR or kinds.get((sd, i, j), "plain") != "plain":
+                        continue
+                    mid = rot((i + off[0], j + off[1]), r)
+                    out.append(dict(id="buttress_" + ("L" if n[1] != 0 else "R"), x=mid[0], y=mid[1], layer=2.2))
+    if prefix:
+        for p in out:
+            if p["id"] != "floor_planks":
+                p["id"] = prefix + p["id"]
     return out
 
 
@@ -172,7 +198,7 @@ def _post_far(cells, vx, vy, r):
     return True
 
 
-def roof_placements(plan, r):
+def roof_placements(plan, r, dormer_cells=()):
     out = []
     for rg in plan["ridges"]:
         ra = rg["axis"] if r % 2 == 0 else {"x": "y", "y": "x"}[rg["axis"]]
@@ -185,7 +211,11 @@ def roof_placements(plan, r):
                 end = (0, 1) if rg["axis"] == "y" else (1, 0)
             part = "mid" if end is None else ("near" if rot(end, r) in NEAR else "far")
             p = rot(c, r)
-            out.append(dict(id=f"roof_{ra}3_{part}", x=p[0], y=p[1], layer=3))
+            pid = f"roof_{ra}3_{part}"
+            if part == "mid":
+                pid += "_dormer" if c in dormer_cells else ["", "2", "3"][(int(c[0] * 2) + int(c[1] * 3)) % 3]
+                pid = pid.replace("mid_dormer", "dormer")
+            out.append(dict(id=pid, x=p[0], y=p[1], layer=3))
     for c in plan["valleys"]:
         p = rot(c, r)
         out.append(dict(id=f"roof_valley_{r % 4}", x=p[0], y=p[1], layer=3))
@@ -208,7 +238,7 @@ def piece_scene(pid):
 
 def merged_scene(placements):
     items = []
-    for p in sorted(placements, key=lambda p: (p["layer"], p["x"] - p["y"], p["x"] + p["y"])):
+    for p in sorted(placements, key=skey):
         S = piece_scene(p["id"])
         off = np.array((round(p["x"] / V), round(p["y"] / V), 0))
         lo = np.round(S.org / V).astype(int) + off
@@ -313,7 +343,7 @@ def main():
     def on_day(layer, ids):
         pls = [p for p in day_pl if sh.has(p["id"] + ids)]
         cv = np.zeros_like(day)
-        for p in sorted(pls, key=lambda p: (p["layer"], p["x"] - p["y"])):
+        for p in sorted(pls, key=skey):
             spr, anc = sh.get(p["id"] + ids)
             sx, sy = screen(p["x"], p["y"])
             x, y = dox + sx - anc[0], doy + sy - anc[1]
@@ -327,6 +357,7 @@ def main():
     night_img = night(day, glow_d, pool_d)
     # --- seam check: assembled sprites vs one merged-voxel render (and a noise floor: same scene, other seed) -----
     big = merged_scene(day_pl)
+    big.vao = None
     ref, rox, roy = R.render_scene(big, tmp, samples, seed=0)
     ref2, _a, _b = R.render_scene(big, tmp, samples, seed=7)
     left, top = max(dox, rox), max(doy, roy)
@@ -385,6 +416,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     C.save_rgba(full, os.path.join(out, "g4_common.png"))
     # full-size extras for inspection
+    C.save_rgba(dimg[sl], os.path.join(out, "g4_seam_diff.png"))
     C.save_rgba(A, os.path.join(out, "g4_seam_assembled.png"))
     C.save_rgba(B, os.path.join(out, "g4_seam_whole.png"))
     C.save_rgba(crop(cut), os.path.join(out, "g4_cutaway.png"))
@@ -398,4 +430,117 @@ def main():
     print("saved g4_common", full.shape, f"Time {time.time() - t0:.0f}s", flush=True)
 
 
-main()
+
+# ----------------------------------------------------------------------------------------------------
+# Districts (rollout): one assembled building per district in views 0 and 2, cut-away and night
+# ----------------------------------------------------------------------------------------------------
+HOUSE_W = dict(
+    cells={(i, j) for i in range(3) for j in range(3)},
+    kinds={("S", 0, 0): "window", ("S", 1, 0): "door", ("S", 2, 0): "window", ("E", 2, 0): "window", ("E", 2, 1): "window",
+           ("E", 2, 2): "plain", ("N", 0, 2): "plain", ("N", 1, 2): "window", ("N", 2, 2): "plain",
+           ("W", 0, 0): "window", ("W", 0, 1): "window", ("W", 0, 2): "plain"},
+    ridges=[dict(axis="y", cells=[(1.5, 0.5), (1.5, 1.5), (1.5, 2.5)], lo=True, hi=True)], valleys=[])
+BARN = dict(
+    cells={(i, j) for i in range(5, 8) for j in range(2)},
+    kinds={("S", 6, 0): "door", ("E", 7, 0): "window", ("N", 6, 1): "window"},
+    ridges=[dict(axis="y", cells=[(6.5, 0.5), (6.5, 1.5)], lo=True, hi=True)], valleys=[])
+
+
+def district_placements(d, r, mode):
+    plan = HOUSE_W if d == "wealthy" else HOUSE_A
+    pl = plan_placements(plan, r, mode, dormer_cells={(1.5, 1.5)} if d == "wealthy" else (), buttress=d == "civic")
+    if d == "castle":
+        pl = [p for p in pl if not p["id"].startswith("roof_")]
+        if mode == "day":
+            for (i, j) in sorted(plan["cells"]):
+                c = rot((i + .5, j + .5), r)
+                pl.append(dict(id="roof_flat", x=c[0], y=c[1], layer=3))
+            for v in ((0, 0), (3, 2)):
+                c = rot(v, r)
+                pl.append(dict(id="tower_body", x=c[0], y=c[1], layer=2.6))
+                pl.append(dict(id="tower_cap", x=c[0], y=c[1], layer=3.6))
+    if d == "farm" and mode == "day":
+        pl += plan_placements(BARN, r, "day", prefix="barn_")
+    return pl
+
+
+def night_layers(sh, pl, day, dox, doy):
+    def layer(suffix):
+        cv = np.zeros_like(day)
+        for p in sorted([p for p in pl if sh.has(p["id"] + suffix)], key=skey):
+            spr, anc = sh.get(p["id"] + suffix)
+            sx, sy = screen(p["x"], p["y"])
+            x, y = dox + sx - anc[0], doy + sy - anc[1]
+            h, w = spr.shape[:2]
+            sx0, sy0 = max(0, -x), max(0, -y)
+            ex, ey = min(w, cv.shape[1] - x), min(h, cv.shape[0] - y)
+            if ex > sx0 and ey > sy0:
+                paste_over(cv, spr[sy0:ey, sx0:ex], x + sx0, y + sy0)
+        return cv
+    return night(day, layer("_glow"), layer("_pool"))
+
+
+def compose_fixed(sh, pl, box):
+    """Compose, then embed on a canvas of fixed origin box=(left, top, W, H) so day and night line up."""
+    img, ox, oy = compose(sh, pl)
+    return img, ox, oy
+
+
+def main_districts():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    opt = dict(a[2:].split("=", 1) for a in argv if a.startswith("--") and "=" in a)
+    sheets = os.path.abspath(opt.get("sheets", os.path.join(ROOT, "build", "mockups", "kit2", "sheets")))
+    out = os.path.abspath(opt.get("out", os.path.join(ROOT, "build", "mockups", "kit2")))
+    t0 = time.time()
+    pad, lab = 12, 18
+    bgc = (0.12, 0.11, 0.10)
+    rows = []
+    for d in ("slum", "wealthy", "civic", "castle", "farm"):
+        sh = Sheet(sheets, d)
+        panels = []
+        for r in (0, 2):
+            pl = district_placements(d, r, "day")
+            img, ox, oy = compose(sh, pl)
+            panels.append((f"{d} view {r}", bbox_crop(img)))
+            if r == 0:
+                day, dox, doy = img, ox, oy
+                night_img = night_layers(sh, pl, day, dox, doy)
+        cut_pl = [p for p in district_placements(d, 0, "cut")]
+        cut, _a, _b = compose(sh, cut_pl)
+        panels += [(f"{d} cut-away", bbox_crop(cut)), (f"{d} night", bbox_crop(night_img))]
+        for nm, im in (("a", panels[0][1]), ("b", panels[1][1])):
+            pass
+        C.save_rgba(panels[0][1], os.path.join(out, f"g4_{d}_view0.png"))
+        miss = {p["id"] for p in district_placements(d, 0, "day") if not sh.has(p["id"])}
+        print(d, "missing", miss, [p[1].shape for p in panels], flush=True)
+        tw = sum(p[1].shape[1] for p in panels) + pad * (len(panels) + 1)
+        f = min(1.0, (1600 - pad * (len(panels) + 1)) / max(1, sum(p[1].shape[1] for p in panels)))
+        ps = [(l, resize(i, f) if f < 0.999 else i) for l, i in panels]
+        h = max(i.shape[0] for _l, i in ps) + lab + pad
+        row = blank(1600, h, bgc)
+        x = pad
+        for l, i in ps:
+            text(row, l, x, 3, 2)
+            paste(row, i, x, h - i.shape[0] - pad // 2)
+            x += i.shape[1] + pad
+        rows.append(row)
+    # last row: the common seam diff, after (before/after numbers in the label)
+    rep_b = json.load(open(os.path.join(out, "g4_report_before.json")))
+    rep_a = json.load(open(os.path.join(out, "g4_report.json")))
+    seam = C.load_rgba(os.path.join(out, "g4_seam_diff.png"))
+    lbl = f"COMMON SEAM DIFF  BEFORE {rep_b['differing_beyond_noise']} PX  AFTER {rep_a['differing_beyond_noise']} PX  NOISE FLOOR {rep_a['differing_noise_floor']}"
+    h = seam.shape[0] + lab + pad
+    row = blank(1600, h, bgc)
+    text(row, lbl, pad, 3, 2)
+    paste(row, seam, pad, h - seam.shape[0] - pad // 2)
+    rows.append(row)
+    full = np.concatenate(rows, 0)
+    C.save_rgba(full, os.path.join(out, "g4_districts.png"))
+    print("saved g4_districts", full.shape, f"Time {time.time() - t0:.0f}s", flush=True)
+
+
+if __name__ == "__main__":
+    if "--districts" in sys.argv:
+        main_districts()
+    else:
+        main()

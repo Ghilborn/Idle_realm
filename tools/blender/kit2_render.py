@@ -4,7 +4,7 @@ shelf-packed into <out>/<sheet>.png (+ _2.png ...) with <sheet>.json:
 The anchor is the world origin of the piece (edge midpoint / vertex / cell centre at base z) in rect pixels.
 Lit pieces also get "<id>_glow" (emissive panes) and "<id>_pool" (soft light pool on the ground) entries.
 
-    blender -b --python tools/blender/kit2_render.py -- <sheet> <out_dir> [--samples=16] [--only=id,id] [--context  (experimental AO neighbours as holdouts: worse, off)]
+    blender -b --python tools/blender/kit2_render.py -- <sheet> <out_dir> [--samples=16] [--only=id,id] [--nocontext]
 
 render_scene() is shared with kit2_assemble_mockup.py (same camera maths, so assembled pieces and whole-model
 renders line up to the pixel).
@@ -66,6 +66,25 @@ def extent(S, pools=()):
     return min(xs), max(xs), min(ups), max(ups)
 
 
+AO_R = 4
+OPTS = {}
+
+
+def ctx_big(S, ctx=()):
+    """Occupancy of S plus its standard neighbours (list of (Scene, dx, dy) in units) for the voxel AO."""
+    v = S.v
+    parts = [(S, np.round(S.org / v).astype(int))]
+    for (S2, cx, cy) in ctx:
+        parts.append((S2, np.round(S2.org / v).astype(int) + np.array((round(cx / v), round(cy / v), 0))))
+    mn = np.min([o for _s, o in parts], 0) - AO_R
+    mx = np.max([o + np.array(s_.n) for s_, o in parts], 0) + AO_R
+    big = np.zeros(tuple(mx - mn), bool)
+    for s_, o in parts:
+        o = o - mn
+        big[tuple(slice(int(a), int(a + n)) for a, n in zip(o, s_.n))] |= s_.occ
+    return big, parts[0][1] - mn, AO_R
+
+
 def render_scene(S, tmp, samples=16, glow=False, pools=(), extent_scene=None, seed=0, ctx=()):
     """Render the voxel scene S at 1.5x. Returns (img, ox, oy): origin pixel of the world origin in img.
     The origin always lands on an integer pixel, so pieces rendered separately align to the pixel."""
@@ -87,24 +106,17 @@ def render_scene(S, tmp, samples=16, glow=False, pools=(), extent_scene=None, se
     cam.data.ortho_scale = big / (C.PX_PER_UNIT * WS)
     cam.data.shift_x = 0.0
     cam.data.shift_y = (Hp / 2.0 - base) / big
-    cobs = []
-    for (S2, cx, cy) in ctx:  # neighbours as holdouts: they occlude the AO, so pieces shade as in place
-        co = S2.build_mesh("ctx", bpy)
-        co.location = (cx, cy, 0.0)
-        nt = co.data.materials[0].node_tree  # holdout: occludes the AO of the piece, leaves no pixels of its own
-        nt.nodes.clear()
-        o_ = nt.nodes.new("ShaderNodeOutputMaterial")
-        nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], o_.inputs["Surface"])
-        cobs.append(co)
+    if not glow:
+        S.vao = ctx_big(S, ctx)
+        S.hide = bool(S.hide)
     if glow:
+        S.vao = None
         ob = S.build_mesh("glow", bpy, occ=S.occ & S.glow, emit=1.0, ao=False, colour_fn=K.glow_colour)
     else:
         ob = S.build_mesh("day", bpy)
     C.render(tmp)
     img = C.load_rgba(tmp)
     bpy.data.objects.remove(ob)
-    for co in cobs:
-        bpy.data.objects.remove(co)
     return img, ox, oy
 
 
@@ -124,23 +136,31 @@ POOLS = {"wall_window_L": [(0.0, -0.6, 0.6)], "wall_window_R": [(0.6, 0.0, 0.6)]
 
 
 def context_for(pid):
-    """Neighbour pieces (id, dx, dy) that shade a piece when it sits in a building (AO only, never drawn)."""
+    """Standard neighbourhood (id, dx, dy in units) that shades a piece as if it stood in a building (AO only)."""
     g = pid.split("_")
-    if pid.startswith("wall_") or pid.startswith("interior_") or pid.startswith("stub_"):
+    if pid.startswith(("wall_", "interior_", "stub_")):
         f = pid[-1]
-        base = "stub_plain_" if pid.startswith("stub_") else "wall_plain_"
+        stub = pid.startswith("stub_")
         d = (1, 0) if f == "L" else (0, 1)
-        ctx = [(base + f, d[0], d[1]), (base + f, -d[0], -d[1]), ("plinth_" + f, 0, 0)]
+        base = ("stub_plain_" if stub else "wall_plain_") + f
+        ctx = [(base, d[0], d[1]), (base, -d[0], -d[1]), ("plinth_" + f, 0, 0)]
+        if "roofctx" in OPTS and not (stub or pid.startswith("interior_")):
+            ctx.append(("roof_y3_mid", -1.5, 0) if f == "R" else ("roof_x3_mid", 0, 1.5))
         return ctx
     if pid in ("plinth_L", "plinth_R"):
         f = pid[-1]
         d = (1, 0) if f == "L" else (0, 1)
-        return [(pid, d[0], d[1]), (pid, -d[0], -d[1])]
-    if pid == "plinth_corner" or pid.startswith("post_"):
-        return []  # their volume overlaps the neighbouring pieces' ends: holdouts would cut holes
-    if pid.startswith("roof_") and "valley" not in pid:
-        ridge, part = g[1][0], g[2]
-        a = (0, 1) if ridge == "y" else (1, 0)  # +ridge direction (near end is -Y / +X)
+        return [(pid, d[0], d[1]), (pid, -d[0], -d[1]), ("wall_plain_" + f, 0, 0)]
+    if pid == "plinth_corner":
+        return [("plinth_L", -0.5, 0), ("plinth_R", 0, 0.5)]
+    if pid.startswith("post_"):
+        dx = 1 if g[1][0] == "p" else -1
+        dy = 1 if g[1][1] == "p" else -1
+        return [("wall_plain_L", 0.5 * dx, 0), ("wall_plain_R", 0, 0.5 * dy), ("plinth_L", 0.5 * dx, 0),
+                ("plinth_R", 0, 0.5 * dy), ("plinth_corner", 0, 0)]
+    if pid.startswith("roof_") and len(g) > 2 and g[1] in ("y3", "x3") and "valley" not in pid:
+        ridge, part = g[1][0], "mid" if g[2].startswith(("mid", "dormer")) else g[2]
+        a = (0, 1) if ridge == "y" else (1, 0)
         mid = f"roof_{ridge}3_mid"
         sg = {"mid": (-1, 1), "near": (1,), "far": (-1,)}[part]
         if ridge == "x":
@@ -152,7 +172,8 @@ def context_for(pid):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     sheet, out_dir = argv[0], os.path.abspath(argv[1])
-    opts = dict(a[2:].split("=", 1) for a in argv[2:] if a.startswith("--") and "=" in a)
+    opts = dict((a[2:].split("=", 1) + [""])[:2] for a in argv[2:] if a.startswith("--"))
+    OPTS.update(opts)
     only = set(opts["only"].split(",")) if "only" in opts else None
     samples = int(opts.get("samples", 16))
     os.makedirs(out_dir, exist_ok=True)
@@ -171,10 +192,11 @@ def main():
     crops = []
     for i, (pid, build, meta) in enumerate(pieces):
         S = build()
+        S.hide = pid.startswith("post_") and "nohide" not in opts
         if S.count() == 0:
             print(f"EMPTY {pid}", flush=True)
             continue
-        ctx = [(cache_scene(c), cx, cy) for (c, cx, cy) in context_for(pid) if "context" in opts]
+        ctx = [(cache_scene(c), cx, cy) for (c, cx, cy) in context_for(pid) if "nocontext" not in opts and c in builders]
         img, ox, oy = render_scene(S, tmp, samples, ctx=ctx)
         t = trim(img, ox, oy)
         crops.append((pid, t[0], t[1], meta))
@@ -182,8 +204,8 @@ def main():
             gimg, gx, gy = render_scene(S, tmp, samples, glow=True, extent_scene=S)
             t = trim(gimg, gx, gy)
             crops.append((pid + "_glow", t[0], t[1], dict(meta, overlay=True)))
-            if pid in POOLS:
-                pl, px_, py_ = render_scene(S, tmp, 1, glow=None, pools=POOLS[pid])
+            if pid.replace("barn_", "") in POOLS:
+                pl, px_, py_ = render_scene(S, tmp, 1, glow=None, pools=POOLS[pid.replace("barn_", "")])
                 t = trim(pl, px_, py_)
                 crops.append((pid + "_pool", t[0], t[1], dict(meta, overlay=True, soft=True)))
         print(f"piece {i + 1}/{len(pieces)} {pid} {crops[-1][1].shape[1]}x{crops[-1][1].shape[0]} {time.time() - t0:.0f}s",

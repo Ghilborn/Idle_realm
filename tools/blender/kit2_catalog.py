@@ -94,7 +94,8 @@ def mats(S):
     return d
 
 
-EX = V  # every edge piece / roof slice reaches 1 voxel into its neighbours (hides antialiased seams; same voxels)
+POST_R = float(os.environ.get("KIT2_POST_R", "2.5"))
+EX = V * float(os.environ.get("KIT2_EX", "1"))  # every edge piece / roof slice reaches 1 voxel into its neighbours (hides antialiased seams; same voxels)
 
 
 def _edge_scene(face, depth=0.2, z1=None):
@@ -223,7 +224,7 @@ def post(kind):
     """Corner post on a vertex: timber (frame districts) or ashlar quoins (stone districts)."""
     S = scene(-0.2, 0.2, -0.2, 0.2, TOP + 0.3)
     m = mats(S)
-    r = 2.5 * V
+    r = POST_R * V
     pm = m["pa"] if CFG["body"] == "stone" else m["tim"]
     s = S.sub(-r, r, -r, r, PL, TOP)
     S.put(s, np.ones(s.shape, bool), pm, 0.12)
@@ -383,14 +384,21 @@ def roof_piece(part, ridge="y", rot=0, near_faces=("-y", "+x"), var=0, dormer=0)
                  (-1.5 - W, 1.5 + W, 0.5 - W, 0.5 + W)]
         gables = [("+y", (0.0, 0.5 + W), False)]
         bounds = (-HW - 0.05, HW + 0.05, a, e + 0.05)
+    elif part == "inner":  # inner-corner eave: A (ridge Y at x=-1) and B (ridge X at y=2) union over one corner of the L,
+        # anchored on the cell centre of A's near-end cell; drawn after the other roof pieces, no walls
+        specs = [(0.3, 1.0, 0.0, 0.5 + EX, "y", -1.0), (0.3, 1.0, 0.05, 0.5 + EX, "x", 2.0)]
+        fills = []
+        gables = []
+        bounds = (0.3, 1.0, 0.0, 0.5 + EX)
+        ridge = "y"
     else:  # valley: 3x3 block, A (ridge Y) ends at +Y, B (ridge X) enters from +X; both clipped to the block
         e = 1.5 + W + OVER
-        specs = [(-HW, 1.5 + EX, -1.5 - EX, e, "y"), (0.0, 1.5 + EX, -1.5 - EX, HW, "x")]
+        specs = [(-HW, 1.5 + EX, -1.5 - EX, e, "y", 0.0), (0.0, 1.5 + EX, -1.5 - EX, HW, "x", 0.0)]
         fills = [(-1.5 - W, -1.5 + W, -1.5 - EX, 1.5 + W), (-1.5 - W, 1.5 + W, 1.5 - W, 1.5 + W)]
         gables = [("+y", (0.0, 1.5 + W), False)]
         bounds = (-HW - 0.05, 1.5 + EX, -1.5 - EX, e + 0.05)
         ridge = "y"
-    r = rot if part == "valley" else (1 if ridge == "x" else 0)
+    r = rot if part in ("valley", "inner") else (1 if ridge == "x" else 0)
     bnd = bounds
     if dormer > 0:
         bnd = (bounds[0], bounds[1] + 0.3, bounds[2], bounds[3])
@@ -404,11 +412,16 @@ def roof_piece(part, ridge="y", rot=0, near_faces=("-y", "+x"), var=0, dormer=0)
     tw = {"tile": 0.25, "slate": 0.25}.get(CFG["style"])
     if tw:
         kw["tw"] = tw
-    for (x0, x1, y0, y1, rd) in specs:
+    for sp_ in specs:
+        x0, x1, y0, y1, rd = sp_[:5]
         a, b, c, d = rot_rect((x0, x1, y0, y1), r)
         rr = {"y": "x", "x": "y"}[rd] if r % 2 else rd
+        rcw = {}
+        if len(sp_) > 5:  # clipped footprint: keep the true ridge line and half span (not the clip centre)
+            pt = rot_pt((sp_[5], 0.0) if rd == "y" else (0.0, sp_[5]), r)
+            rcw = dict(rc=pt[0] if rr == "y" else pt[1], hwid=HW)
         out.append(K.gable(a, b, c, d, ZEAVE, SLOPE, rr, T=THICK, style=CFG["style"], pal=PAL,
-                           seed=(4 if rr == "y" else 8) + 10 * var, sag=0.0, period=4, **kw))
+                           seed=(4 if rr == "y" else 8) + 10 * var, sag=0.0, period=4, **rcw, **kw))
     hmain = ZEAVE + (HW - 1.45) * SLOPE
     if dormer:  # dormer gable (ridge along x in the base frame, front toward +x / -x), turned with the roof
         dx0, dx1 = (0.45, 1.5) if dormer > 0 else (-1.5, -0.45)
@@ -506,6 +519,9 @@ def district_subset(dname, prefix="", cfgname=None, roofs=True, interiors=True, 
                 P.append((f"roof_valley_{r}", (lambda r=r: _with(cfgname, roof_piece, "valley", rot=r)),
                           {"kind": "roof_valley", "cells": [3, 3], "view": r,
                            "note": "L join: ridge-Y wing ends at +Y, ridge-X wing enters from +X, turned by view*90deg CCW"}))
+                P.append((f"roof_inner_{r}", (lambda r=r: _with(cfgname, roof_piece, "inner", rot=r)),
+                          {"kind": "roof_inner_corner", "view": r,
+                           "note": "L inner-corner eave: union of both wings' slopes over one corner, anchored on the near-end cell"}))
     return P
 
 

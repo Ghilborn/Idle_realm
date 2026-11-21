@@ -120,7 +120,7 @@ class Scene:
                 idx = np.argwhere(occ & ~nb)
                 if ax == 2 and sg == 1 and self.notop is not None and len(idx):
                     idx = idx[idx[:, 2] != self.notop]
-                if self.hide and self.vao is not None and len(idx):
+                if self.hide and self.vao is not None and len(idx) and not (ax == 2 and self.hide == "sides"):
                     big, off, _R = self.vao
                     q_ = idx + np.asarray(off)
                     q_[:, ax] += sg
@@ -498,11 +498,15 @@ def roofs(S, specs, accents=None):
             iny = (Y >= sp["y0"]) & (Y <= sp["y1"])
             if sp["ridge"] == "x":
                 yr, hw = (sp["y0"] + sp["y1"]) / 2, (sp["y1"] - sp["y0"]) / 2
+                if "rc" in sp:  # clipped footprint (kit pieces): the true ridge line and half span, not the clip centre
+                    yr, hw = sp["rc"], sp["hwid"]
                 a = np.abs(Y - yr) + 0 * X
                 along = X + 0 * Y
                 eave = hw - a
             else:
                 xr, hw = (sp["x0"] + sp["x1"]) / 2, (sp["x1"] - sp["x0"]) / 2
+                if "rc" in sp:
+                    xr, hw = sp["rc"], sp["hwid"]
                 a = np.abs(X - xr) + 0 * Y
                 along = Y + 0 * X
                 eave = hw - a

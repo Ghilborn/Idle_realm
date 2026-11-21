@@ -118,7 +118,7 @@ HOUSE_B = dict(
            ("W", 0, 2): "window", ("W", 0, 3): "plain2"},
     ridges=[dict(axis="y", cells=[(1.5, 0.5)], lo=True, hi=False),
             dict(axis="x", cells=[(3.5, 2.5), (4.5, 2.5), (5.5, 2.5)], lo=False, hi=True)],
-    valleys=[(1.5, 2.5)])
+    valleys=[(1.5, 2.5)], inner=[(2.5, 0.5)])
 SIDES = {"S": ((0, -1), (0.5, 0.0)), "N": ((0, 1), (0.5, 1.0)), "E": ((1, 0), (1.0, 0.5)), "W": ((-1, 0), (0.0, 0.5))}
 NEAR = {(0, -1), (1, 0)}
 
@@ -166,7 +166,7 @@ def plan_placements(plan, r, mode="day", prefix="", dormer_cells=(), buttress=Fa
         p = rot((vx, vy), r)
         out.append(dict(id="plinth_corner", x=p[0], y=p[1], layer=1.5))
         if mode == "day" or _post_far(cells, vx, vy, r):
-            out.append(dict(id=pid, x=p[0], y=p[1], layer=2))
+            out.append(dict(id=pid, x=p[0], y=p[1], layer=float(os.environ.get("KIT2_POST_LAYER", "2"))))
     if mode == "day":
         out += roof_placements(plan, r, dormer_cells)
         if buttress:  # civic: a stone pier on the near edge of the first and last cell of a near face
@@ -219,6 +219,9 @@ def roof_placements(plan, r, dormer_cells=()):
     for c in plan["valleys"]:
         p = rot(c, r)
         out.append(dict(id=f"roof_valley_{r % 4}", x=p[0], y=p[1], layer=3))
+    for c in plan.get("inner", []):
+        p = rot(c, r)
+        out.append(dict(id=f"roof_inner_{r % 4}", x=p[0], y=p[1], layer=3))
     return out
 
 
@@ -334,6 +337,10 @@ def main():
             views[(name, r)] = (img, ox, oy)
             missing = {p["id"] for p in pl if not sh.has(p["id"])}
             print(f"house {name} view {r}: {len(pl)} placements, {img.shape[1]}x{img.shape[0]}, missing {missing}", flush=True)
+    if "dump" in opt:
+        os.makedirs(opt["dump"], exist_ok=True)
+        for (name, r), (img, _ox, _oy) in views.items():
+            C.save_rgba(bbox_crop(img), os.path.join(opt["dump"], f"{name}_view{r}.png"))
     # --- (c) cut-away, (d) night ----------------------------------------------------------------------
     cut_pl = plan_placements(HOUSE_A, 0, "cut")
     cut, _, _ = compose(sh, cut_pl)

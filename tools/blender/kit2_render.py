@@ -108,7 +108,7 @@ def render_scene(S, tmp, samples=16, glow=False, pools=(), extent_scene=None, se
     cam.data.shift_y = (Hp / 2.0 - base) / big
     if not glow:
         S.vao = ctx_big(S, ctx)
-        S.hide = bool(S.hide)
+        S.hide = S.hide if S.hide == "sides" else bool(S.hide)
     if glow:
         S.vao = None
         ob = S.build_mesh("glow", bpy, occ=S.occ & S.glow, emit=1.0, ao=False, colour_fn=K.glow_colour)
@@ -158,6 +158,18 @@ def context_for(pid):
         dy = 1 if g[1][1] == "p" else -1
         return [("wall_plain_L", 0.5 * dx, 0), ("wall_plain_R", 0, 0.5 * dy), ("plinth_L", 0.5 * dx, 0),
                 ("plinth_R", 0, 0.5 * dy), ("plinth_corner", 0, 0)]
+    if pid.startswith("roof_inner_"):  # the L of the common plan (kit2_assemble_mockup.HOUSE_B), turned by the view
+        r = int(g[2])
+        rt = lambda p: CAT.rot_pt(p, r)
+        o = rt((2.5, 0.5))
+        ra, rb = ("y", "x") if r % 2 == 0 else ("x", "y")
+        part = "near" if r in (0, 1) else "far"
+        ctx = []
+        for cid, c in ((f"roof_{ra}3_{part}", (1.5, 0.5)), (f"roof_{rb}3_mid3", (3.5, 2.5)), (f"roof_{rb}3_mid2", (4.5, 2.5)),
+                       (f"roof_valley_{r}", (1.5, 2.5))):
+            p = rt(c)
+            ctx.append((cid, p[0] - o[0], p[1] - o[1]))
+        return ctx
     if pid.startswith("roof_") and len(g) > 2 and g[1] in ("y3", "x3") and "valley" not in pid:
         ridge, part = g[1][0], "mid" if g[2].startswith(("mid", "dormer")) else g[2]
         a = (0, 1) if ridge == "y" else (1, 0)
@@ -192,7 +204,7 @@ def main():
     crops = []
     for i, (pid, build, meta) in enumerate(pieces):
         S = build()
-        S.hide = pid.startswith("post_") and "nohide" not in opts
+        S.hide = (True if pid.startswith("post_") else "sides" if pid.startswith("roof_inner_") else False) and "nohide" not in opts
         if S.count() == 0:
             print(f"EMPTY {pid}", flush=True)
             continue

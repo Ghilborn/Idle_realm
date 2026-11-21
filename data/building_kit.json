@@ -1,40 +1,668 @@
 {
-	"_doc": "Roadmap 14.11: how settlement buildings pick pieces of the modular kit (assets/rendered/buildings). Read by scripts/world/building_kit.gd; plan in docs/plans/14_11_ingame.md.",
+	"_doc": "Roadmap 14.11: how settlement buildings pick pieces of the modular kit (assets/rendered/buildings). Read by scripts/world/building_kit.gd; plan in docs/plans/14_11_ingame.md. Kit v2 variety pass (kit_version 2 only): 'variety' (per material set weighted picks per building), 'type_looks' (per building type add-ons) and 'dressing' (placement rules); numbers are read here and by tools/blender/kit2_assemble_mockup.py. New in the street-variety round: shop_front 'bay' (shop_bay, else shop_open), awning1_<colour>, porch_long2-4, lean_to2/3 (+_forge), jetty_joists, boards_* for slum, lantern_wall, tree_court.",
 	"kit_version": 1,
 	"district_sets": {
-		"slums": "slum", "residential": "common", "market": "common", "professions": "common",
-		"docks": "common", "farmland": "common", "garden": "wealthy", "guilds": "common",
-		"castle": "castle", "village": "common", "mine": "common"
+		"slums": "slum",
+		"residential": "common",
+		"market": "common",
+		"professions": "common",
+		"docks": "common",
+		"farmland": "common",
+		"garden": "wealthy",
+		"guilds": "common",
+		"castle": "castle",
+		"village": "common",
+		"mine": "common"
 	},
 	"type_sets": {
-		"shack": "slum", "brothel": "slum", "barn": "slum",
-		"bank": "wealthy", "manor": "wealthy", "jeweler": "wealthy",
-		"temple": "civic", "hospital": "civic", "mages_guild": "civic", "warriors_guild": "civic",
-		"rangers_guild": "civic", "town_hall": "civic",
-		"castle": "castle", "jail": "castle", "barracks": "castle", "armoury": "castle"
+		"shack": "slum",
+		"brothel": "slum",
+		"barn": "slum",
+		"bank": "wealthy",
+		"manor": "wealthy",
+		"jeweler": "wealthy",
+		"temple": "civic",
+		"hospital": "civic",
+		"mages_guild": "civic",
+		"warriors_guild": "civic",
+		"rangers_guild": "civic",
+		"town_hall": "civic",
+		"castle": "castle",
+		"jail": "castle",
+		"barracks": "castle",
+		"armoury": "castle"
 	},
 	"district_type_sets": {
-		"castle:house": "wealthy", "castle:stable": "common", "guilds:house": "wealthy"
+		"castle:house": "wealthy",
+		"castle:stable": "common",
+		"guilds:house": "wealthy"
 	},
 	"default_set": "common",
 	"spans": {
-		"slum": [2, 3, 4], "common": [2, 3, 4], "wealthy": [2, 3, 4], "civic": [3, 4, 5], "castle": [3, 4, 5]
+		"slum": [
+			2,
+			3,
+			4
+		],
+		"common": [
+			2,
+			3,
+			4
+		],
+		"wealthy": [
+			2,
+			3,
+			4
+		],
+		"civic": [
+			3,
+			4,
+			5
+		],
+		"castle": [
+			3,
+			4,
+			5
+		],
+		"farm": [
+			2,
+			3
+		],
+		"barn": [
+			3,
+			4
+		]
 	},
-	"hip_sets": ["wealthy", "civic"],
+	"hip_sets": [
+		"wealthy",
+		"civic"
+	],
 	"hip_chance": 0.5,
-	"chimney_sets": ["slum", "common", "wealthy"],
+	"chimney_sets": [
+		"slum",
+		"common",
+		"wealthy"
+	],
 	"chimney_chance": 0.6,
 	"plain2_chance": 0.35,
-	"shop_types": ["shop", "baker", "general_store", "provisioner", "butcher", "fishmonger", "tailor", "potter", "weaver", "dyer", "bowyer", "jeweler"],
+	"shop_types": [
+		"shop",
+		"baker",
+		"general_store",
+		"provisioner",
+		"butcher",
+		"fishmonger",
+		"tailor",
+		"potter",
+		"weaver",
+		"dyer",
+		"bowyer",
+		"jeweler"
+	],
 	"signs": {
-		"alchemist": "alchemist", "baker": "baker", "provisioner": "baker", "bank": "bank",
-		"blacksmith": "blacksmith", "bowyer": "bowyer", "butcher": "butcher", "carpenter": "carpenter",
-		"workshop": "carpenter", "shipwright": "carpenter", "dyer": "dyer", "fishmonger": "fishmonger",
-		"jeweler": "jeweler", "potter": "potter", "tailor": "tailor", "tanner": "tanner",
-		"tavern": "tavern", "weaver": "weaver", "general_store": "cooper", "mages_guild": "scribe"
+		"alchemist": "alchemist",
+		"baker": "baker",
+		"provisioner": "baker",
+		"bank": "bank",
+		"blacksmith": "blacksmith",
+		"bowyer": "bowyer",
+		"butcher": "butcher",
+		"carpenter": "carpenter",
+		"workshop": "carpenter",
+		"shipwright": "carpenter",
+		"dyer": "dyer",
+		"fishmonger": "fishmonger",
+		"jeweler": "jeweler",
+		"potter": "potter",
+		"tailor": "tailor",
+		"tanner": "tanner",
+		"tavern": "tavern",
+		"weaver": "weaver",
+		"general_store": "cooper",
+		"mages_guild": "scribe"
 	},
 	"walls": {
 		"tower_storeys": 3,
 		"gatehouse_storeys": 4
+	},
+	"type_sets_v2": {
+		"barn": "farm",
+		"farmhouse": "farm"
+	},
+	"upper_sets": [
+		"wealthy"
+	],
+	"upper_sets_v2": [
+		"slum",
+		"common",
+		"wealthy",
+		"civic",
+		"castle",
+		"farm"
+	],
+	"variety": {
+		"_doc": "Per base material set (set_for): weighted picks per building seeded by hash([vseed, 'variety', building sid]). wall_sets / roof_sets: set name -> weight (a set whose sheet is not there, or whose spans do not fit the roof, falls back to the base set). storeys: visual storeys 1/2/3 -> weight, clamped to [box_stories, box_stories + extra_storeys_max] (the interior layout keeps its own floors; the extra storey is an unenterable loft) and never for fixed_storey_types. roof_forms: gable / hip (hip only where the roof set has hip ends: wealthy, civic). *_chance: 0..1 per building, overridden by type_looks. mid2_chance: share of roof mid slices drawn as the mid2 variant. plain3_chance: share of plain wall edges drawn as the third weathering variant.",
+		"enabled": true,
+		"min_kit_version": 2,
+		"extra_storeys_max": 1,
+		"fixed_storey_types": [
+			"barn",
+			"stable",
+			"stables",
+			"outhouse",
+			"shed",
+			"storehouse",
+			"warehouse",
+			"smelter",
+			"fighting_pit",
+			"castle",
+			"temple",
+			"hospital",
+			"jail",
+			"barracks",
+			"armoury",
+			"mages_guild",
+			"warriors_guild",
+			"rangers_guild",
+			"miners_hut"
+		],
+		"chimney_types": [
+			"house",
+			"shack",
+			"farmhouse",
+			"manor",
+			"villa",
+			"inn",
+			"tavern",
+			"baker",
+			"blacksmith",
+			"potter",
+			"smelter",
+			"brothel",
+			"miners_hut",
+			"butcher",
+			"cooper",
+			"tailor",
+			"weaver",
+			"dyer",
+			"tanner",
+			"shipwright",
+			"workshop",
+			"carpenter",
+			"general_store",
+			"provisioner",
+			"shop",
+			"fishmonger",
+			"scribe",
+			"alchemist",
+			"bowyer",
+			"mason",
+			"stable",
+			"stables"
+		],
+		"slum": {
+			"wall_sets": {
+				"slum": 0.7,
+				"common": 0.2,
+				"farm": 0.1
+			},
+			"roof_sets": {
+				"slum": 0.55,
+				"farm": 0.3,
+				"common": 0.15
+			},
+			"storeys": {
+				"1": 0.75,
+				"2": 0.25,
+				"3": 0.0
+			},
+			"roof_forms": {
+				"gable": 1.0,
+				"hip": 0.0
+			},
+			"dormer_chance": 0.0,
+			"chimney_chance": 0.3,
+			"jetty_chance": 0.3,
+			"flower_box_chance": 0.1,
+			"ivy_chance": 0.1,
+			"balcony_chance": 0.1,
+			"mid2_chance": 0.4,
+			"plain3_chance": 0.3,
+			"boards_chance": 0.5,
+			"lantern_chance": 0.1,
+			"joists_chance": 0.6
+		},
+		"common": {
+			"wall_sets": {
+				"common": 0.55,
+				"wealthy": 0.2,
+				"farm": 0.15,
+				"slum": 0.1
+			},
+			"roof_sets": {
+				"common": 0.5,
+				"wealthy": 0.25,
+				"farm": 0.15,
+				"slum": 0.1
+			},
+			"storeys": {
+				"1": 0.35,
+				"2": 0.5,
+				"3": 0.15
+			},
+			"roof_forms": {
+				"gable": 0.7,
+				"hip": 0.3
+			},
+			"dormer_chance": 0.3,
+			"chimney_chance": 0.6,
+			"jetty_chance": 0.25,
+			"flower_box_chance": 0.35,
+			"ivy_chance": 0.2,
+			"balcony_chance": 0.1,
+			"mid2_chance": 0.4,
+			"plain3_chance": 0.25,
+			"boards_chance": 0.0,
+			"lantern_chance": 0.1,
+			"joists_chance": 0.6
+		},
+		"wealthy": {
+			"wall_sets": {
+				"wealthy": 0.6,
+				"civic": 0.15,
+				"common": 0.25
+			},
+			"roof_sets": {
+				"wealthy": 0.7,
+				"civic": 0.1,
+				"common": 0.2
+			},
+			"storeys": {
+				"1": 0.2,
+				"2": 0.5,
+				"3": 0.3
+			},
+			"roof_forms": {
+				"gable": 0.5,
+				"hip": 0.5
+			},
+			"dormer_chance": 0.5,
+			"chimney_chance": 0.7,
+			"jetty_chance": 0.1,
+			"flower_box_chance": 0.3,
+			"ivy_chance": 0.25,
+			"balcony_chance": 0.2,
+			"mid2_chance": 0.4,
+			"plain3_chance": 0.2,
+			"boards_chance": 0.0,
+			"lantern_chance": 0.3,
+			"joists_chance": 0.6
+		},
+		"civic": {
+			"wall_sets": {
+				"civic": 0.8,
+				"wealthy": 0.2
+			},
+			"roof_sets": {
+				"civic": 0.8,
+				"wealthy": 0.2
+			},
+			"storeys": {
+				"1": 0.3,
+				"2": 0.5,
+				"3": 0.2
+			},
+			"roof_forms": {
+				"gable": 0.5,
+				"hip": 0.5
+			},
+			"dormer_chance": 0.0,
+			"chimney_chance": 0.0,
+			"jetty_chance": 0.0,
+			"flower_box_chance": 0.0,
+			"ivy_chance": 0.15,
+			"balcony_chance": 0.0,
+			"mid2_chance": 0.4,
+			"plain3_chance": 0.2,
+			"boards_chance": 0.0,
+			"lantern_chance": 0.5,
+			"joists_chance": 0.6
+		},
+		"castle": {
+			"wall_sets": {
+				"castle": 0.9,
+				"civic": 0.1
+			},
+			"roof_sets": {
+				"castle": 0.85,
+				"civic": 0.15
+			},
+			"storeys": {
+				"1": 0.3,
+				"2": 0.5,
+				"3": 0.2
+			},
+			"roof_forms": {
+				"gable": 1.0,
+				"hip": 0.0
+			},
+			"dormer_chance": 0.0,
+			"chimney_chance": 0.0,
+			"jetty_chance": 0.0,
+			"flower_box_chance": 0.0,
+			"ivy_chance": 0.0,
+			"balcony_chance": 0.0,
+			"mid2_chance": 0.4,
+			"plain3_chance": 0.2,
+			"boards_chance": 0.0,
+			"lantern_chance": 0.0,
+			"joists_chance": 0.6
+		},
+		"farm": {
+			"wall_sets": {
+				"farm": 0.75,
+				"common": 0.15,
+				"slum": 0.1
+			},
+			"roof_sets": {
+				"farm": 0.55,
+				"common": 0.3,
+				"slum": 0.15
+			},
+			"storeys": {
+				"1": 0.7,
+				"2": 0.3,
+				"3": 0.0
+			},
+			"roof_forms": {
+				"gable": 1.0,
+				"hip": 0.0
+			},
+			"dormer_chance": 0.1,
+			"chimney_chance": 0.5,
+			"jetty_chance": 0.1,
+			"flower_box_chance": 0.3,
+			"ivy_chance": 0.2,
+			"balcony_chance": 0.0,
+			"mid2_chance": 0.4,
+			"plain3_chance": 0.3,
+			"boards_chance": 0.0,
+			"lantern_chance": 0.05,
+			"joists_chance": 0.6
+		}
+	},
+	"type_looks": {
+		"_doc": "Add-ons per building type (kit v2). porch: roof + steps over the street door; lean_to: a lean-to roof on a side wall whose outside cell is free yard; shop_front 'open' + awning: the shop_open pieces beside the door and an awning over them; cart_door: a cart door beside the street door; sign: 'hanging' (the trade sign beside the door) or 'none'; chimney: true forces a chimney. dressing: dressing sheet ids placed once each, in order, on free yard cells (edge pieces like tool_rack_out, herbs_hanging take the L / R of the wall they hang on). A *_chance key overrides the variety value for this type.",
+		"tavern": {
+			"porch": true,
+			"dressing": [
+				"keg_stack",
+				"tavern_bench",
+				"barrels_2"
+			],
+			"sign": "hanging",
+			"chimney": true,
+			"lantern": true
+		},
+		"inn": {
+			"porch": true,
+			"dressing": [
+				"keg_stack",
+				"tavern_bench",
+				"crates_1"
+			],
+			"sign": "hanging",
+			"chimney": true,
+			"lantern": true
+		},
+		"brothel": {
+			"porch": true,
+			"dressing": [
+				"tavern_bench"
+			],
+			"lantern": true
+		},
+		"blacksmith": {
+			"lean_to": "forge",
+			"dressing": [
+				"anvil_out",
+				"coal_heap",
+				"quench_barrel",
+				"tool_rack_out"
+			],
+			"chimney": true
+		},
+		"smelter": {
+			"lean_to": "forge",
+			"dressing": [
+				"coal_heap",
+				"quench_barrel",
+				"crates_2"
+			],
+			"chimney": true
+		},
+		"armoury": {
+			"dressing": [
+				"tool_rack_out",
+				"crates_2"
+			]
+		},
+		"stables": {
+			"cart_door": true,
+			"dressing": [
+				"trough_out",
+				"hay_bales",
+				"sacks_2"
+			],
+			"lean_to": "open"
+		},
+		"stable": {
+			"cart_door": true,
+			"dressing": [
+				"trough_out",
+				"hay_bales"
+			],
+			"lean_to": "open"
+		},
+		"barn": {
+			"cart_door": true,
+			"dressing": [
+				"hay_bales",
+				"sacks_2"
+			]
+		},
+		"farmhouse": {
+			"dressing": [
+				"barrels_1",
+				"hay_bales"
+			],
+			"flower_box_chance": 0.5
+		},
+		"warehouse": {
+			"cart_door": true,
+			"dressing": [
+				"crates_3",
+				"barrels_3",
+				"sacks_3"
+			]
+		},
+		"storehouse": {
+			"dressing": [
+				"crates_2",
+				"sacks_2"
+			]
+		},
+		"carpenter": {
+			"dressing": [
+				"log_pile",
+				"sawhorse"
+			],
+			"lean_to": "open"
+		},
+		"workshop": {
+			"dressing": [
+				"log_pile",
+				"sawhorse"
+			],
+			"lean_to": "open"
+		},
+		"shipwright": {
+			"dressing": [
+				"log_pile",
+				"sawhorse",
+				"chopping_block_out"
+			]
+		},
+		"mason": {
+			"dressing": [
+				"crates_2",
+				"sawhorse"
+			]
+		},
+		"cooper": {
+			"dressing": [
+				"barrels_3",
+				"log_pile"
+			]
+		},
+		"alchemist": {
+			"dressing": [
+				"herbs_hanging",
+				"glow_bottles"
+			]
+		},
+		"scribe": {
+			"dressing": [
+				"crates_1"
+			]
+		},
+		"tailor": {
+			"dressing": [
+				"cloth_bolts",
+				"dye_vats"
+			]
+		},
+		"weaver": {
+			"dressing": [
+				"cloth_bolts"
+			]
+		},
+		"dyer": {
+			"dressing": [
+				"dye_vats",
+				"cloth_bolts"
+			]
+		},
+		"tanner": {
+			"dressing": [
+				"drying_hides",
+				"barrels_2"
+			]
+		},
+		"butcher": {
+			"dressing": [
+				"drying_hides",
+				"barrels_1"
+			]
+		},
+		"fishmonger": {
+			"dressing": [
+				"barrels_2",
+				"crates_1"
+			]
+		},
+		"baker": {
+			"dressing": [
+				"sacks_2",
+				"barrels_1"
+			],
+			"chimney": true
+		},
+		"provisioner": {
+			"dressing": [
+				"sacks_2",
+				"crates_1"
+			]
+		},
+		"general_store": {
+			"dressing": [
+				"barrels_2",
+				"crates_2",
+				"sacks_1"
+			]
+		},
+		"potter": {
+			"dressing": [
+				"crates_2",
+				"barrels_1"
+			]
+		},
+		"bowyer": {
+			"dressing": [
+				"tool_rack_out"
+			]
+		},
+		"miners_hut": {
+			"dressing": [
+				"crates_2",
+				"coal_heap"
+			]
+		},
+		"house": {
+			"jetty_chance": 0.3,
+			"dormer_chance": 0.4,
+			"flower_box_chance": 0.4
+		},
+		"shack": {
+			"jetty_chance": 0.3,
+			"dormer_chance": 0.0
+		},
+		"manor": {
+			"flower_box_chance": 0.5,
+			"dormer_chance": 0.6,
+			"balcony_chance": 0.35,
+			"lantern": true
+		},
+		"villa": {
+			"flower_box_chance": 0.5,
+			"dormer_chance": 0.5,
+			"balcony_chance": 0.35,
+			"lantern": true
+		},
+		"bank": {
+			"lantern": true
+		}
+	},
+	"shop_looks": {
+		"_doc": "type_looks for every type in shop_types, under the type's own entry (kit v2: shop_bay front, falling back to shop_open, with an awning over each bay).",
+		"shop_front": "bay",
+		"awning": true
+	},
+	"dressing": {
+		"_doc": "Placement of dressing: cells come from the building's 'yard' (free lot cells beside the near walls, never door fronts). max_items per building; edge_ids are built as L / R edge pieces (the wall they hang on picks the facing); street_ok: edge pieces that may hang on a wall facing a street (they stand on the wall, not on the road). Everything here is decoration only (no collision, no NavGrid change).",
+		"max_items": 4,
+		"edge_ids": [
+			"tool_rack_out",
+			"herbs_hanging",
+			"drying_hides"
+		],
+		"street_ok": [
+			"herbs_hanging",
+			"drying_hides"
+		]
+	},
+	"greenery": {
+		"flower_box": [
+			"red",
+			"gold"
+		],
+		"vine_share": 0.25,
+		"ivy_cover": 0.4,
+		"flower_box_cover": 0.6,
+		"awning_colours": [
+			"red",
+			"blue",
+			"ochre"
+		]
 	}
 }

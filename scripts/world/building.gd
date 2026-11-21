@@ -357,7 +357,7 @@ func _draw_kit() -> void:
 			window_points.append(at + Vector2(0, -50.0))
 	if part == "front":
 		if view["mode"] == "full":
-			var stories := maxi(1, int(info.get("box_stories", info.get("stories", 1))))
+			var stories := int(BuildingKit.look(info)["storeys"])  # (what the kit shows: kit v2 may add a loft)
 			_label(STORY_HEIGHT * stories + 110.0)
 		else:
 			_label((STUB if view["mode"] == "occluded" else STORY_HEIGHT) + 30.0)

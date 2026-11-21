@@ -85,8 +85,9 @@ Counts are separate sprites, with L/R facings counted. v1 counts are in brackets
 - **N. Jetties, porches, balconies, lean-tos, buttresses** (~40): placed for real this time (B3),
   4 facings where needed.
 
-**Total ~1,100 sprites** (v1: 768). The built catalogue (G6) has **1,068 sprites + 41 aliases + ~148 glow
-overlays (and their pools)**, see section 8.
+**Total ~1,100 sprites** (v1: 768). The built catalogue (G6) had **1,068 sprites + 41 aliases + ~148 glow
+overlays (and their pools)**; after the street-variety pass it is **1,192 sprites + 41 aliases + ~185 glow overlays**,
+see section 8.
 
 ## 5. Budget (measured at G6)
 
@@ -97,7 +98,7 @@ overlays (and their pools)**, see section 8.
   roughly **2-3 MB to the APK**. Roof slices are over half the pixels; dropping the mid2 variants would save ~4 M px.
   Characters and terrain at 1.5x are a separate later batch.
 - **Render time.** Measured at 32 samples on the GPU: walls_common (50 pieces + 24 overlays) 19 s,
-  roofs_civic (45 pieces, the biggest sheet) 74 s. The whole catalogue comes to **about 15-20 min**, far below
+  roofs_civic (45 pieces, the biggest sheet) 74 s. The whole catalogue comes to **about 15-20 min** (about 17-22 min with the 124 street-variety pieces), far below
   the G1 guess of 2-2.5 h (the voxel meshes are emissive only, no light paths to trace). It still runs in the
   background as 14 batches with a log each (`kit_render_all.sh --v2`).
 
@@ -142,15 +143,41 @@ Aliases (`"alias_of"`) share a sprite: `post_outer/post_inner/post_t/post_pp...`
 
 | Sheet | Sprites | Families | Notes |
 |---|---|---|---|
-| walls_slum / common / wealthy / civic / castle / farm | 52 / 50 / 47 / 47 / 50 / 61 | A, N (E doors) | per facing: plain ×3, window, door closed/open, shop open/closed, cart door, upper plain/window, jetty, interior ×3, stub ×3, plinth; posts, plinth corner; porch floor/roof/steps, balcony, lean-to; slum jetty on posts; civic/castle buttress; castle crenels; farm adds barn walls |
+| walls_slum / common / wealthy / civic / castle / farm | 80 / 71 / 68 / 58 / 53 / 79 | A, N (E doors) | per facing: plain ×3, window, door closed/open, shop open/closed, cart door, upper plain/window, jetty, interior ×3, stub ×3, plinth; posts, plinth corner; porch floor/roof/steps, balcony, lean-to; slum jetty on posts; civic/castle buttress; castle crenels; farm adds barn walls. **Street variety** (owner-approved street mock-up): `shop_bay` (open bay: counter, goods, let-down flap, lit interior; slum/common/wealthy/farm), `porch_long2/3/4` and `jetty_joists` (same sets), `lean_to2/3` + `lean_to2/3_forge` (forge, anvil, coal heap, lit coals; + civic), `passage_arch` + `passage_floor` (arched courtyard gate through a wing; common/wealthy/civic/castle), slum board-clad `boards_plain/window/door`, `upper_boards(_window)`. Multi-tile pieces run along +X (L) / +Y (R) from the origin edge |
 | roofs_slum / common / wealthy / civic / castle / farm | 37 / 37 / 49 / 45 / 27 / 43 | B | spans 2-4 (civic, castle 3-5; farm 2-3 + barn thatch 3-4) × ridge X/Y × mid, mid2, near, far; hip ends (wealthy, civic); valley + inner corner × 4 views; chimneys ×3; dormer slices; belfry; castle flat roof and cone caps (2 sizes); slum mono roofs. Castle halls use civic slate |
 | terrain | 78 | C, D, H | 10 floors × 2; stairs wood/stone bottom/mid/top × 4; ramps, outdoor steps × 4; ladder, trapdoor; cliffs earth/rock/retaining L/R/outer/inner, earth lip |
 | fort | 52 | I, E | town wall (104 px) and castle curtain (168 px): outer plain/loop, inner, corner, stairs; round towers base/mid/top/cap (town 2×2, castle 3×3, anchor = footprint centre); gate block, leaves open/closed, portcullis up/down, machicolation; water gate |
 | furniture | 220 | F | all 68 v1 tags, 4 facings except the 14 symmetric ones (carpet S/E), fire frames small/big × 6 |
-| props | 86 | G | v1 list: stalls ×3, signs ×18 + bracket, fountain + 4 water frames, gallows, well, fences, laundry, ...; plus bench |
+| props | 107 | G | v1 list: stalls ×3, signs ×18 + bracket, fountain + 4 water frames, gallows, well, fences, laundry, ...; plus bench; awnings sized to 1/2/3-tile bays × red/blue/ochre (`awning<n>_<col>`), `lantern_wall` L/R (wall or gate) and `lantern_post` (lit) |
 | docks_farm | 33 | J | v1 list + crop rows wheat/corn/veg, scarecrow; windmill + 8 sail frames |
 | dressing | 28 | K | forge (anvil, coal heap, quench barrel, tool rack), carpenter (log pile, sawhorse), tailor (bolts, dye vats), alchemist (herbs, glowing bottles), tavern (keg stack, bench), stables (trough, hay bales), barrels / crates / sacks in 1-3 |
-| greenery | 26 | L | ivy and flowering vine L/R × 3 heights, flower boxes red/gold L/R, shrubs ×3, hedge + corner, small trees ×2, planters ×2 |
+| greenery | 27 | L | ivy and flowering vine L/R × 3 heights, flower boxes red/gold L/R, shrubs ×3, hedge + corner, small trees ×2, planters ×2, `tree_court` (court / square tree in a stone kerb) |
 
-Glow overlays: ~148 lit pieces (windows, doors, shops, upper windows, lamps, candles, forges, kilns, ovens,
-smelters, braziers, magic bottles).
+Glow overlays: ~185 lit pieces (windows, doors, shops, upper windows, lamps, candles, forges, kilns, ovens,
+smelters, braziers, magic bottles; the street-variety pass added 37: shop bays, lean-to forges, board-clad
+windows/doors, lanterns). The street-variety pass added **124 sprites** in all (ids per sheet in
+`build/mockups/kit2/new_piece_ids.txt`), so the catalogue is now **1,192 sprites** + 41 aliases.
+
+## 9. Variety pass in the assembler (kit_version 2)
+
+`BuildingKit.look(b)` (scripts/world/building_kit.gd) gives each building its own look, all numbers in
+`data/building_kit.json` (keys `variety`, `type_looks`, `shop_looks`, `dressing`, `greenery`, `type_sets_v2`,
+`upper_sets_v2`; spans for `farm` and `barn`). Dice: `hash([vseed, "variety", sid])`, so no other stream moves.
+Kit v1 ignores all of it.
+
+- **Per base set** (`variety.<slum|common|wealthy|civic|castle|farm>`): weighted `wall_sets`, `roof_sets` (a set whose
+  sheet is missing or whose spans do not fit falls back to the base set), `storeys` (visual 1/2/3, never fewer than the
+  interior has, at most `extra_storeys_max` more: an unenterable loft), `roof_forms` (gable/hip; hip only on sets with
+  hip ends), and chances `dormer`, `chimney`, `jetty`, `flower_box`, `ivy`, `balcony`, `mid2`, `plain3`.
+- **Per type** (`type_looks.<type>`): `porch` (porch_roof + porch_steps over the street door), `lean_to` (lean_roof + lean_post
+  on a side wall with a free yard cell outside), `shop_front`/`awning` (shop_open beside the door + props/awning), `cart_door`,
+  `sign`, `chimney`, `dressing` (dressing-sheet ids placed once each), and per-type overrides of the chances.
+- **Dressing** goes on the building's `yard`: free lot cells (kind yard, no occupant) just outside its +x/+y walls, notch cells
+  first, then cells by a street, never a door front (SettlementLayout._assign_yards, filtered by SettlementTown against the
+  final door fronts). It is decoration only: no collision, no NavGrid change. Edge pieces (`tool_rack_out`, `herbs_hanging`,
+  `drying_hides`) take the L/R facing of the wall they stand against.
+- Add-ons are optional pieces: only added when the sheet has them. Roles `addon` / `dressing`; drawn only in the full view.
+  `BuildingKit.glow_pieces(pieces)` returns the `<sheet>_glow` overlays (`<id>_glow`, `<id>_pool`) of lit pieces.
+- Shapes: `data/settlements.json` `shapes` (chance 1.0, `min_size` per shape, `min_footprint_v2` for guild
+  halls and manors so a U fits); more types list shapes in `building_types.json`. Seed 7: about 35% of the city is shaped.
+- Tests: `tests/test_building_variety.gd` (uses `tests/data/kit2_catalog_ids.json`, dumped from `kit2_families.CATALOG`).

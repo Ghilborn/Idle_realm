@@ -374,9 +374,10 @@ func _make_buildings() -> void:
 			"district": String(sb.district), "landmark": bool(sb.landmark), "open_at_night": bool(sb.open_at_night),
 			"level": int(layout.height[layout.idx(rect.position - origin)]), "placeholder": true,
 		}
-		for k in ["shape", "parts", "notches"]:
+		for k in ["shape", "parts", "notches", "yard"]:
 			if sb.has(k):
 				b[k] = sb[k]
+		b["vseed"] = layout.seed_value  # (kit variety dice: BuildingKit.look)
 		if type == "plot_for_sale":
 			b["plot"] = true  # an empty plot for a house (14.7): nothing stands there yet
 			buildings.append(b)
@@ -430,6 +431,17 @@ func _make_buildings() -> void:
 			_by_id[type] = buildings.size() - 1
 	for id: int in alias_of:
 		_by_id[String(alias_of[id])] = id  # (an old id always means its alias)
+	# Kit dressing spots (BuildingKit): never on a door front, however far a door was moved above.
+	var fronts := {}
+	for b in buildings:
+		fronts[b["door_front"]] = true
+	for b in buildings:
+		if b.has("yard"):
+			var keep: Array[Vector2i] = []
+			for c: Vector2i in b["yard"]:
+				if not fronts.has(c):
+					keep.append(c)
+			b["yard"] = keep
 	# Furniture (after every floor is painted).
 	for b in buildings:
 		if not b.has("interior"):

@@ -124,7 +124,10 @@
 		"baker": [6, 6], "jeweler": [6, 6], "general_store": [6, 6], "provisioner": [6, 6], "shop": [6, 5],
 		"fishmonger": [6, 5], "assayer": [6, 5], "miners_hut": [5, 5], "storehouse": [5, 5]
 	},
-	"shapes": {"_note": "L/T/U/courtyard footprints (14.12 B1): chance per building whose type lists shapes in building_types.json; only when BuildingShape.layout_version >= min_version (older saves keep rectangles).", "min_version": 2, "chance": 0.6},
+	"shapes": {"_note": "L/T/U/courtyard footprints (14.12 B1): chance per building whose type lists shapes in building_types.json; only when BuildingShape.layout_version >= min_version (older saves keep rectangles). min_size: smallest bounding box [along the front, depth] per shape (every part stays 4 cells across, so rooms fit). min_footprint_v2: bigger minimum lots for the types that should be able to take a U (guild halls, manors), used instead of min_footprint at layout version 2.", "min_version": 2, "chance": 1.0,
+		"min_size": {"L": [6, 6], "T": [8, 6], "U": [10, 6], "court": [10, 10]},
+		"min_footprint_v2": {"warriors_guild": [10, 7], "mages_guild": [10, 7], "rangers_guild": [10, 7], "manor": [10, 7]},
+		"yard": {"_note": "Free lot cells beside a building's near (+x, +y) walls kept for kit dressing (barrels, forge clutter...): per building at most max, notch cells first, then cells by a street.", "max": 10}},
 	"building_types": {
 		"castle": {"open_at_night": true},
 		"tavern": {"open_at_night": true},

@@ -800,3 +800,91 @@ def glow_colour_for(S):
         out[mk] = GLOW_MAGIC
         return out
     return f
+
+
+# =====================================================================================================
+# Street-variety helpers (shared by kit2_families pieces and kit2_street_mockup): stamping, board cladding,
+# open shop bay, jetty joist ends, arched passage
+# =====================================================================================================
+def stamp(S, L, x, y, z=0.0):
+    """Copy local piece scene L (same voxel size, shared tones) into S with L's origin at (x, y, z)."""
+    v = S.v
+    off = np.round((np.asarray(L.org, np.float64) + np.array((x, y, z)) - np.asarray(S.org, np.float64)) / v).astype(int)
+    ds, ss = [], []
+    for a in range(3):
+        d0, d1 = int(off[a]), int(off[a]) + L.occ.shape[a]
+        c0, c1 = max(d0, 0), min(d1, S.n[a])
+        if c1 <= c0:
+            return
+        ds.append(slice(c0, c1))
+        ss.append(slice(c0 - d0, c1 - d0))
+    ds, ss = tuple(ds), tuple(ss)
+    m = L.occ[ss]
+    S.occ[ds] |= m
+    S.mat[ds][m] = L.mat[ss][m]
+    S.jit[ds][m] = L.jit[ss][m]
+    S.glow[ds][m] = L.glow[ss][m]
+    mm = getattr(L, "magic_mats", None)
+    if mm:
+        S.magic_mats = set(getattr(S, "magic_mats", set())) | set(mm)
+
+
+def whole(S):
+    """A sub over the whole grid."""
+    return S.sub(float(S.org[0]), float(S.org[0]) + S.n[0] * S.v, float(S.org[1]), float(S.org[1]) + S.n[1] * S.v,
+                 0.0, S.n[2] * S.v)
+
+
+def boards(S, s, mask, pal, width=0.2, seed=3):
+    """Vertical board cladding (slum set) over `mask` in sub s: boards of the set's own wall tone (2 tones),
+    dark timber joints, per-board tone jitter."""
+    u = s.X + s.Y
+    bid = np.floor(u / width)
+    joint = ((u / width) % 1) < 0.16
+    mm = np.where(joint, S.m(pal, "timber"), np.where(hsh(bid, seed) > 0.5, S.m(pal, "wall"), S.m(pal, "wall", -0.05)))
+    S.put(s, mask, mm, 0.06, jit=(hsh(bid * 1.7, np.floor(s.Z / 0.9)) - 0.5) * 0.12 - joint * 0.05)
+
+
+def shop_bay(S, face, plane, uc, w, z0, z1, dark, counter, flap, goods, depth=0.7, seed=1):
+    """Open shop-front bay in a wall: opening (erased `depth` in), dark interior back that glows at night,
+    counter board out over the sill, goods on it, the lower shutter let down as a flap."""
+    v = S.v
+    s, U, D, Z = fsub(S, face, plane, uc - w / 2, uc + w / 2, z0, z1, -depth, 3 * v)
+    S.erase(s, np.ones(s.shape, bool))
+    s, U, D, Z = fsub(S, face, plane, uc - w / 2, uc + w / 2, z0, z1, -depth - 2 * v, -depth)
+    S.put(s, np.ones(s.shape, bool), dark, 0.05, glow=np.broadcast_to(Z > z0 + 2 * v, s.shape))
+    s, U, D, Z = fsub(S, face, plane, uc - w / 2 - 0.06, uc + w / 2 + 0.06, z0 - 0.07, z0, -depth, 0.2)
+    S.put(s, np.ones(s.shape, bool), counter, 0.08)
+    s, U, D, Z = fsub(S, face, plane, uc - w / 2, uc + w / 2, z0 - 0.5, z0 - 0.07, 0.12, 0.17)
+    S.put(s, np.ones(s.shape, bool), flap, 0.12)
+    for k, gu in enumerate(np.linspace(uc - w / 2 + 0.16, uc + w / 2 - 0.16, 3)):
+        s, U, D, Z = fsub(S, face, plane, gu - 0.12, gu + 0.12, z0, z0 + 0.16, -0.35, 0.12)
+        hv = hsh(s.key, k + 3 + seed)
+        S.put(s, (np.hypot((U - gu) / 0.12, (Z - z0) / 0.16) < 1.0) & (hv < 0.9), np.where(hv > 0.5, goods[0], goods[1]), 0.12)
+
+
+def joists(S, face, plane, u0, u1, ztop, depth, mat, pitch=0.32, h=0.16, w=0.1):
+    """Jetty joist ends: square beam ends poking `depth` out of a face under an overhang (top at ztop)."""
+    for u in np.arange(u0 + pitch / 2, u1 - w / 2, pitch):
+        s, U, D, Z = fsub(S, face, plane, u - w / 2, u + w / 2, ztop - h, ztop, 0.0, depth)
+        S.put(s, np.ones(s.shape, bool), mat, 0.1, jit=np.where(D > depth - 2 * S.v, 0.06, 0.0) + (hsh(s.key) - 0.5) * 0.06)
+
+
+def arch_passage(S, face, plane, uc, w, h, depth, ring_mat, ring=0.14, soffit=True):
+    """Arched passage straight through a wall or wing (front face at `plane`, back face `depth` behind it):
+    erases the opening, voussoir ring proud on both faces, stone soffit inside."""
+    v = S.v
+    r = w / 2
+    sp = h - r
+    s, U, D, Z = fsub(S, face, plane, uc - r - ring - v, uc + r + ring + v, 0.0, h + ring + v, -depth - 3 * v, 3 * v)
+    du = np.abs(U - uc)
+    inner = (du <= r) & ((Z <= sp) | (np.hypot(U - uc, Z - sp) <= r))
+    outer = (du <= r + ring) & ((Z <= sp) | (np.hypot(U - uc, Z - sp) <= r + ring))
+    shell = (du <= r + 2 * v) & ((Z <= sp) | (np.hypot(U - uc, Z - sp) <= r + 2 * v)) & ~inner
+    had = S.occ[s.sl].copy()
+    S.erase(s, inner & (D > -depth - 3 * v))
+    faces = ((D > -2 * v) & (D <= 2 * v)) | ((D >= -depth - 2 * v) & (D < -depth + 2 * v))
+    vs = np.floor(np.arctan2(Z - sp, U - uc) / 0.35)
+    S.put(s, outer & ~inner & faces & (Z > 0.0), ring_mat, 0.1, jit=(hsh(vs, 7) - 0.5) * 0.12)
+    if soffit:
+        S.put(s, shell & had & (D > -depth) & (D <= 0), ring_mat, 0.08)

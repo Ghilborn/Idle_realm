@@ -25,10 +25,48 @@ const STOREY := 84.0
 const ROOF_BASE := 100000.0
 const SIGN_ORDER := 900000.0
 const CRENEL_ORDER := 800000.0
+## Kit v2 add-ons draw above the ground storey and below the next one (jetty: above the upper one).
+const ADDON_ORDER := 500.0
+const JETTY_ORDER := 1000.5
 
 static var _index: Dictionary = {}  # sheet -> {id: meta}
 static var _pages: Dictionary = {}  # page file -> Texture2D (or null when missing)
 static var _cfg: Dictionary = {}
+static var _looks: Dictionary = {}  # building key -> its look (the variety picks)
+
+
+## Tests and tools: use this config instead of data/building_kit.json (and forget the looks).
+static func use_config(c: Dictionary) -> void:
+	_cfg = c
+	_looks.clear()
+
+
+## Tests: pretend these sheets are there ({sheet: {id: meta}}), e.g. the v2 catalogue before it is
+## rendered. `reset()` goes back to the files.
+static func use_index(idx: Dictionary) -> void:
+	_index = idx
+	_looks.clear()
+
+
+static func reset() -> void:
+	_cfg = {}
+	_index = {}
+	_looks.clear()
+
+
+static func kit_version() -> int:
+	return int(cfg().get("kit_version", 1))
+
+
+## True when the building asks the v2 variety pass (data/building_kit.json "variety"): kit v2 only,
+## so kit v1 draws exactly as before.
+static func varied() -> bool:
+	var v: Dictionary = cfg().get("variety", {})
+	return bool(v.get("enabled", false)) and kit_version() >= int(v.get("min_kit_version", 2))
+
+
+static func has_piece(sheet_name: String, id: String) -> bool:
+	return sheet(sheet_name).has(id)
 
 
 ## The sheet folder: kit v2 (buildings2/) when data/building_kit.json says "kit_version": 2.
@@ -104,6 +142,9 @@ static func set_for(b: Dictionary) -> String:
 	var s := String(c.get("default_set", "common"))
 	var dt: Dictionary = c.get("district_type_sets", {})
 	var ts: Dictionary = c.get("type_sets", {})
+	if kit_version() >= 2 and c.has("type_sets_v2"):
+		ts = ts.duplicate()
+		ts.merge(c["type_sets_v2"], true)  # (barns and farmhouses in the farm set)
 	var ds: Dictionary = c.get("district_sets", {})
 	if dt.has(d + ":" + t):
 		s = String(dt[d + ":" + t])
@@ -254,6 +295,123 @@ static func _is_window(e: Dictionary, storey: int, seed_value: int) -> bool:
 	return posmod(i + storey + (seed_value & 1), 2) == 1
 
 
+## The look of a building: where its walls and roof come from, how many storeys it shows, the roof
+## form and every add-on. Kit v1 (or "variety" off): the plain look (wall set = roof set = set_for,
+## the box storeys, nothing added), which assemble() draws exactly as it always did. Kit v2: weighted
+## picks from data/building_kit.json "variety" (per base material set) and "type_looks" (per type),
+## all dice from hash([vseed, "variety", sid]) so no other stream moves. Cached per building.
+static func look(b: Dictionary) -> Dictionary:
+	var rect: Rect2i = b["rect"]
+	var stories := maxi(1, int(b.get("box_stories", b.get("stories", 1))))
+	var key := hash([int(b.get("vseed", 0)), int(b.get("sid", 0)), rect, String(b.get("type", "")), b.get("parts", []), stories,
+		String(b.get("district", ""))])
+	if _looks.has(key):
+		return _looks[key]
+	var base := set_for(b)
+	var lk := {"vary": false, "base_set": base, "wall_set": base, "roof_set": base, "storeys": stories}
+	if varied():
+		lk = _pick_look(b, base, stories)
+	_looks[key] = lk
+	return lk
+
+
+## A weighted pick (weights: key -> weight) with the dice `h` and a salt; `fallback` when no weight.
+static func _pick(weights: Dictionary, h: int, salt: String, fallback: String) -> String:
+	var keys: Array = weights.keys()
+	keys.sort()
+	var total := 0.0
+	for k in keys:
+		total += maxf(0.0, float(weights[k]))
+	if total <= 0.0:
+		return fallback
+	var roll := _frac(h, salt) * total
+	var last := fallback
+	for k in keys:
+		var w := maxf(0.0, float(weights[k]))
+		if w <= 0.0:
+			continue
+		last = String(k)
+		roll -= w
+		if roll < 0.0:
+			return last
+	return last
+
+
+## The spans (ridge-to-eave widths in cells) a roof set has; barn thatch has its own.
+static func spans_of(set_name: String) -> Array:
+	return (cfg().get("spans", {}) as Dictionary).get(set_name, [2, 3, 4])
+
+
+## True when every part's roof can be split into rows the set has.
+static func roof_fits(spans: Array, parts: Array[Rect2i]) -> bool:
+	for pr in parts:
+		if split_span(mini(pr.size.x, pr.size.y), spans).is_empty():
+			return false
+	return true
+
+
+static func _pick_look(b: Dictionary, base: String, stories: int) -> Dictionary:
+	var c := cfg()
+	var root: Dictionary = c["variety"]
+	var vc: Dictionary = root.get(base, root.get("common", {}))
+	var type := String(b.get("type", ""))
+	var h := hash([int(b.get("vseed", 0)), "variety", int(b.get("sid", 0))])
+	var parts := BuildingShape.parts_of(b)
+	var lk := {"vary": true, "base_set": base}
+	# Walls and roof: a set whose sheet is not there, or whose spans do not fit, is the base set.
+	var tl: Dictionary = {}
+	if (c.get("shop_types", []) as Array).has(type):
+		tl.merge(c.get("shop_looks", {}), true)
+	tl.merge((c.get("type_looks", {}) as Dictionary).get(type, {}), true)
+	var ws := _pick(vc.get("wall_sets", {}), h, "wall", base)
+	if sheet("walls_" + ws).is_empty():
+		ws = base
+	if String(tl.get("lean_to", "")) != "" and not has_piece("walls_" + ws, "lean_roof_L") and has_piece("walls_" + base, "lean_roof_L"):
+		ws = base  # (a lean-to needs the slum, common or farm walls)
+	var rs := _pick(vc.get("roof_sets", {}), h, "roof", base)
+	if sheet("roofs_" + rs).is_empty() or not roof_fits(spans_of(rs), parts):
+		rs = base
+	lk["wall_set"] = ws
+	lk["roof_set"] = rs
+	# Storeys shown: never fewer than the interior has, one more at most (an unenterable loft).
+	var vis := stories
+	var weights: Dictionary = vc.get("storeys", {})
+	if not (root.get("fixed_storey_types", []) as Array).has(type) and not weights.is_empty():
+		var want := int(_pick(weights, h, "storeys", str(stories)))
+		vis = clampi(want, stories, maxi(stories, mini(stories + int(root.get("extra_storeys_max", 1)), 3)))
+	lk["storeys"] = vis
+	# What the type adds.
+	var chance := func(k: String) -> float: return float(tl.get(k, vc.get(k, 0.0)))
+	lk["hip"] = _pick(vc.get("roof_forms", {}), h, "form", "gable") == "hip" and (c.get("hip_sets", []) as Array).has(rs)
+	lk["dormer"] = _frac(h, "dormer") < chance.call("dormer_chance")
+	lk["chimney"] = bool(tl.get("chimney", false)) or ((root.get("chimney_types", []) as Array).has(type) \
+		and _frac(h, "chimney") < chance.call("chimney_chance"))
+	lk["chimney_var"] = posmod(hash([h, "chimney_var"]), 3)
+	lk["jetty"] = vis >= 2 and _frac(h, "jetty") < chance.call("jetty_chance")
+	lk["balcony"] = vis >= 2 and _frac(h, "balcony") < chance.call("balcony_chance")
+	lk["flower_box"] = _frac(h, "flower") < chance.call("flower_box_chance")
+	lk["ivy"] = _frac(h, "ivy") < chance.call("ivy_chance")
+	lk["vine"] = _frac(h, "vine") < float((c.get("greenery", {}) as Dictionary).get("vine_share", 0.25))
+	lk["porch"] = bool(tl.get("porch", false))
+	lk["lean_to"] = String(tl.get("lean_to", ""))
+	lk["shop"] = String(tl.get("shop_front", "")) in ["open", "bay"]
+	lk["bay"] = String(tl.get("shop_front", "")) == "bay"
+	lk["boards"] = ws == "slum" and _frac(h, "boards") < chance.call("boards_chance")
+	lk["lantern"] = bool(tl.get("lantern", false)) or _frac(h, "lantern") < chance.call("lantern_chance")
+	lk["joists"] = _frac(h, "joists") < chance.call("joists_chance")
+	lk["awning"] = bool(lk["shop"]) and bool(tl.get("awning", false))
+	lk["cart_door"] = bool(tl.get("cart_door", false))
+	lk["cart_pick"] = posmod(hash([h, "cart"]), 2)
+	lk["sign"] = String(tl.get("sign", "hanging"))
+	lk["dressing"] = (tl.get("dressing", []) as Array).duplicate()
+	lk["mid2"] = float(vc.get("mid2_chance", 0.0))
+	lk["plain3"] = float(vc.get("plain3_chance", 0.0))
+	lk["dice"] = h
+	lk["barn"] = type == "barn" and ws == "farm"
+	lk["barn_roof"] = type == "barn" and rs == "farm" and roof_fits(spans_of("barn"), parts)
+	return lk
+
+
 ## Everything that draws building `b` in `view` (see the class notes), sorted by part and order.
 static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -261,18 +419,21 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	var mode := String(view.get("mode", "full"))
 	var cut: Callable = view.get("cut", Callable())
 	var door_open := bool(view.get("door_open", false))
-	var s := set_for(b)
+	var lk := look(b)
+	var s := String(lk["wall_set"])
 	var ws := "walls_" + s
 	var rect: Rect2i = b["rect"]
 	var parts := BuildingShape.parts_of(b)
-	var stories := maxi(1, int(b.get("box_stories", b.get("stories", 1))))
+	var stories := int(lk["storeys"])
 	var door: Vector2i = b.get("door", Vector2i(-999999, -999999))
 	var out_dir: Vector2i = (b.get("door_front", door) as Vector2i) - door
 	var seed_value := hash([int(b.get("sid", 0)), rect])
-	var shop := s == "common" and (c.get("shop_types", []) as Array).has(String(b.get("type", "")))
+	var vary := bool(lk["vary"])
+	var shop: bool = bool(lk["shop"]) if vary else (s == "common" and (c.get("shop_types", []) as Array).has(String(b.get("type", ""))))
 	var plain2 := float(c.get("plain2_chance", 0.3))
 	var near := near_edges(parts)
 	var far := far_edges(parts)
+	var cart_cell := _cart_cell(lk, near, door, out_dir) if vary and bool(lk["cart_door"]) else Vector2i(-999999, -999999)
 
 	if mode == "occluded":
 		for e in near:
@@ -297,29 +458,57 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 				_add(out, ws, ("stub_door_" if hit else "stub_plain_") + String(e["f"]), e["u"], e["v"], 0.0, "front",
 					float(e["u"]) + float(e["v"]), "stub", e)
 			else:
-				_add(out, ws, _wall_id(s, e, 0, door, out_dir, door_open, shop, seed_value, plain2), e["u"], e["v"], 0.0,
+				_add(out, ws, _wall_id(lk, s, e, 0, door, out_dir, door_open, shop, cart_cell, seed_value, plain2), e["u"], e["v"], 0.0,
 					"front", float(e["u"]) + float(e["v"]), "door" if hit else "wall", e)
 		return _sorted(out)
 
 	# Full: every storey of the near walls, corner posts, the roof and the extras.
 	var verts := _near_verts(near)
+	var window_edges: Array[Dictionary] = []  # ground-floor windows (flower boxes)
+	var plain_edges: Array[Dictionary] = []  # ground-floor walls with nothing on them (ivy, lean-to)
 	for st in stories:
 		var z := st * STOREY
 		for e in near:
 			var hit: bool = st == 0 and e["cell"] == door and e["dir"] == out_dir
-			_add(out, ws, _wall_id(s, e, st, door, out_dir, door_open, shop, seed_value, plain2), e["u"], e["v"], z, "front",
+			var id := _wall_id(lk, s, e, st, door, out_dir, door_open, shop, cart_cell, seed_value, plain2)
+			var shown := _boards(ws, id) if bool(lk.get("boards", false)) else id
+			_add(out, ws, _pfx(ws, shown, bool(lk.get("barn", false))), e["u"], e["v"], z, "front",
 				st * 1000.0 + float(e["u"]) + float(e["v"]), "door" if hit else "wall", e)
+			if st == 0 and vary:
+				if id.begins_with("wall_window_"):
+					window_edges.append(e)
+				elif id.begins_with("wall_plain") and not hit:
+					plain_edges.append(e)
+				elif id.begins_with("shop_") and bool(lk["awning"]):
+					var cols: Array = (cfg().get("greenery", {}) as Dictionary).get("awning_colours", ["red"])
+					var col := String(cols[posmod(hash([lk["dice"], "awning", e["cell"]]), cols.size())])
+					if not _add_opt(out, "props", "awning1_%s_%s" % [col, e["f"]], e["u"], e["v"], 0.0, ADDON_ORDER + float(e["u"]) + float(e["v"]), "addon", e):
+						_add_opt(out, "props", "awning_" + String(e["f"]), e["u"], e["v"], 0.0, ADDON_ORDER + float(e["u"]) + float(e["v"]), "addon", e)
 		for p in verts:
-			_add(out, ws, "post_outer", p.x, p.y, z, "front", st * 1000.0 + p.x + p.y + 0.3, "post")
+			_add(out, ws, _pfx(ws, "post_outer", bool(lk.get("barn", false))), p.x, p.y, z, "front", st * 1000.0 + p.x + p.y + 0.3, "post")
 	var top := stories * STOREY
-	_roof(out, b, s, parts, top, seed_value)
+	_roof(out, b, lk, parts, top, seed_value)
 	if s == "castle":
 		for e in near:
 			_add(out, ws, "crenel_" + String(e["f"]), e["u"], e["v"], top, "front",
 				CRENEL_ORDER + float(e["u"]) + float(e["v"]), "crenel", e)
 		_add(out, ws, "crenel_corner", rect.end.x - 0.5, rect.end.y - 0.5, top, "front", CRENEL_ORDER + 9999.0, "crenel")
-	_sign(out, b, parts, door, out_dir)
+	if not vary or String(lk["sign"]) != "none":
+		_sign(out, b, parts, door, out_dir)
+	if vary:
+		_addons(out, b, lk, parts, near, window_edges, plain_edges, door, out_dir, stories)
 	return _sorted(out)
+
+
+## The board-clad slum variant of a wall id (boards_plain, boards_window, boards_door, upper_boards...), when the sheet has it.
+static func _boards(ws: String, id: String) -> String:
+	var f := id.substr(id.length() - 1)
+	var base := id.trim_suffix("_" + f)
+	var to := {"wall_plain": "boards_plain", "wall_plain2": "boards_plain", "wall_plain3": "boards_plain", "wall_window": "boards_window",
+		"wall_door_closed": "boards_door", "upper_plain": "upper_boards", "upper_window": "upper_boards_window"}
+	if to.has(base) and has_piece(ws, "%s_%s" % [to[base], f]):
+		return "%s_%s" % [to[base], f]
+	return id
 
 
 static func _sorted(out: Array[Dictionary]) -> Array[Dictionary]:
@@ -327,26 +516,71 @@ static func _sorted(out: Array[Dictionary]) -> Array[Dictionary]:
 	return out
 
 
-static func _wall_id(s: String, e: Dictionary, st: int, door: Vector2i, out_dir: Vector2i, door_open: bool, shop: bool,
-		seed_value: int, plain2: float) -> String:
+## `id` with the barn_ prefix when the building is a barn and the sheet has the barn piece.
+static func _pfx(sheet_name: String, id: String, barn: bool) -> String:
+	return "barn_" + id if barn and has_piece(sheet_name, "barn_" + id) else id
+
+
+## An optional piece (add-ons, dressing): only added when the sheet has it, so kit v1 and a partly
+## rendered v2 skip it instead of failing the whole building.
+static func _add_opt(out: Array[Dictionary], sheet_name: String, id: String, u: float, v: float, z: float, order: float,
+		role: String, e: Dictionary = {}) -> bool:
+	if not has_piece(sheet_name, id):
+		return false
+	_add(out, sheet_name, id, u, v, z, "front", order, role, e)
+	return true
+
+
+## The cell of the wall edge beside the street door that the cart door replaces ("cart_pick" chooses the
+## side, the other when that one is not a wall of the building).
+static func _cart_cell(lk: Dictionary, near: Array[Dictionary], door: Vector2i, out_dir: Vector2i) -> Vector2i:
+	if out_dir.x < 0 or out_dir.y < 0 or out_dir == Vector2i.ZERO:
+		return Vector2i(-999999, -999999)
+	var along := Vector2i(absi(out_dir.y), absi(out_dir.x))
+	var sides: Array = [along, -along] if int(lk["cart_pick"]) == 0 else [-along, along]
+	for sd: Vector2i in sides:
+		for e in near:
+			if e["cell"] == door + sd and e["dir"] == out_dir:
+				return door + sd
+	return Vector2i(-999999, -999999)
+
+
+static func _wall_id(lk: Dictionary, s: String, e: Dictionary, st: int, door: Vector2i, out_dir: Vector2i, door_open: bool,
+		shop: bool, cart_cell: Vector2i, seed_value: int, plain2: float) -> String:
 	var f := String(e["f"])
 	var cell: Vector2i = e["cell"]
 	if st == 0 and cell == door and e["dir"] == out_dir:
 		return "wall_door_%s_%s" % ["open" if door_open else "closed", f]
+	if st == 0 and cell == cart_cell and e["dir"] == out_dir and has_piece("walls_" + s, "cart_door_" + f):
+		return "cart_door_" + f
 	if st == 0 and shop and e["dir"] == out_dir and (cell - door).length_squared() == 1:
-		return "shop_open_" + f
-	var upper := st > 0 and s == "wealthy"
+		return ("shop_bay_" if bool(lk.get("bay", false)) and has_piece("walls_" + s, "shop_bay_" + f) else "shop_open_") + f
+	var upper_sets: Array = _opt("upper_sets", ["wealthy"])
+	var upper := st > 0 and upper_sets.has(s)
 	if _is_window(e, st, seed_value):
 		return ("upper_window_" if upper else "wall_window_") + f
 	if upper:
 		return "upper_plain_" + f
-	return ("wall_plain2_" if _frac(seed_value, [cell, st]) < plain2 else "wall_plain_") + f
+	var fr := _frac(seed_value, [cell, st])
+	if fr < plain2:
+		return "wall_plain2_" + f
+	if bool(lk.get("vary", false)) and fr >= 1.0 - float(lk.get("plain3", 0.0)) and has_piece("walls_" + s, "wall_plain3_" + f):
+		return "wall_plain3_" + f
+	return "wall_plain_" + f
+
+
+## Config entry `key`, or its "<key>_v2" twin when kit v2 is in use.
+static func _opt(key: String, default: Variant) -> Variant:
+	var c := cfg()
+	if kit_version() >= 2 and c.has(key + "_v2"):
+		return c[key + "_v2"]
+	return c.get(key, default)
 
 
 ## The roof: rows of one-cell slices along the ridge (far, mid..., near), or hip ends.
-static func _roof(out: Array[Dictionary], b: Dictionary, s: String, parts: Array[Rect2i], z: float, seed_value: int) -> void:
+static func _roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: Array[Rect2i], z: float, seed_value: int) -> void:
 	if parts.size() == 1:
-		_part_roof(out, b, s, parts[0], z, seed_value, 0, true)
+		_part_roof(out, b, lk, parts[0], z, seed_value, 0, true)
 		return
 	# One roof per part (a plain slab each, the seam between them is the gable of the neighbour until
 	# the valley pieces exist); nearer parts are drawn later. The longest part carries the chimney.
@@ -363,12 +597,15 @@ static func _roof(out: Array[Dictionary], b: Dictionary, s: String, parts: Array
 		return (ca.x + ca.y) < (cb.x + cb.y))
 	for rank in order.size():
 		var k: int = order[rank]
-		_part_roof(out, b, s, parts[k], z, hash([seed_value, k]), rank * 40000, k == longest)
+		_part_roof(out, b, lk, parts[k], z, hash([seed_value, k]), rank * 40000, k == longest)
 
 
-static func _part_roof(out: Array[Dictionary], b: Dictionary, s: String, rect: Rect2i, z: float, seed_value: int, order_off: int, main: bool) -> void:
+static func _part_roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, rect: Rect2i, z: float, seed_value: int, order_off: int, main: bool) -> void:
 	var c := cfg()
-	var spans: Array = (c.get("spans", {}) as Dictionary).get(s, [2, 3, 4])
+	var vary := bool(lk["vary"])
+	var s := String(lk["roof_set"])
+	var barn := vary and bool(lk.get("barn_roof", false))
+	var spans: Array = spans_of("barn" if barn else s)
 	var ridge_x: bool
 	if rect.size.x != rect.size.y:
 		ridge_x = rect.size.x > rect.size.y
@@ -379,11 +616,19 @@ static func _part_roof(out: Array[Dictionary], b: Dictionary, s: String, rect: R
 	var rows := split_span(across, spans)
 	var sh := "roofs_" + s
 	var r := "x" if ridge_x else "y"
-	var hip := (c.get("hip_sets", []) as Array).has(s) and _frac(seed_value, "hip") < float(c.get("hip_chance", 0.5))
+	var pre := "barn_" if barn else ""
+	var hip: bool
+	var chimney: bool
+	if vary:
+		hip = bool(lk["hip"])
+		chimney = main and bool(lk["chimney"]) and has_piece(sh, "chimney")
+	else:
+		hip = (c.get("hip_sets", []) as Array).has(s) and _frac(seed_value, "hip") < float(c.get("hip_chance", 0.5))
+		chimney = main and (c.get("chimney_sets", []) as Array).has(s) and String(b.get("type", "")) in ["house", "shack", "farmhouse", "manor"] \
+			and _frac(seed_value, "chimney") < float(c.get("chimney_chance", 0.5))
 	var a0 := float(rect.position.y if ridge_x else rect.position.x) - 0.5
 	var l0 := float(rect.position.x if ridge_x else rect.position.y) - 0.5
-	var chimney := main and (c.get("chimney_sets", []) as Array).has(s) and String(b.get("type", "")) in ["house", "shack", "farmhouse", "manor"] \
-		and _frac(seed_value, "chimney") < float(c.get("chimney_chance", 0.5))
+	var chimney_at := floorf(length * 0.5)
 	var ri := 0
 	for span in rows:
 		var mid := a0 + span * 0.5
@@ -392,23 +637,287 @@ static func _part_roof(out: Array[Dictionary], b: Dictionary, s: String, rect: R
 		var put := func(id: String, along: float) -> void:
 			var u := along if ridge_x else mid
 			var v := mid if ridge_x else along
-			_add(out, sh, id, u, v, z, "front", base + (along - l0), "roof")
-		if hip and length >= span:
+			_add(out, sh, pre + id, u, v, z, "front", base + (along - l0), "roof")
+		var row_hip := hip and length >= span and has_piece(sh, "%ship_%s%d_far" % [pre, r, span]) and has_piece(sh, "%ship_%s%d_near" % [pre, r, span])
+		# Dormers: on the viewer's row of a 3-wide gable (the only width the sheets have one for).
+		var dormers: Array[int] = []
+		if vary and bool(lk["dormer"]) and main and span == 3 and ri == rows.size() - 1 and not row_hip and not barn \
+				and has_piece(sh, "roof_%s3_dormer" % r) and length >= 3:
+			dormers.append(1)
+			if length >= 7:
+				dormers.append(length - 2)
+		if row_hip:
 			put.call("hip_%s%d_far" % [r, span], l0 + span * 0.5)
 			for k in range(length - span):
-				put.call("roof_%s%d_mid" % [r, span], l0 + span * 0.5 + 0.5 + k)
+				put.call(_mid_id(lk, sh, pre, r, span, k, seed_value), l0 + span * 0.5 + 0.5 + k)
 			put.call("hip_%s%d_near" % [r, span], l0 + length - span * 0.5)
 		else:
 			for k in length:
 				var part := "far" if k == 0 else ("near" if k == length - 1 else "mid")
-				put.call("roof_%s%d_%s" % [r, span, part], l0 + 0.5 + k)
+				if part == "mid":
+					put.call("roof_%s3_dormer" % r if dormers.has(k) and k != int(chimney_at) else _mid_id(lk, sh, pre, r, span, k, seed_value), l0 + 0.5 + k)
+				else:
+					put.call("roof_%s%d_%s" % [r, span, part], l0 + 0.5 + k)
 		if chimney and ri == 0:
-			var along := l0 + floorf(length * 0.5) + 0.5
+			var along := l0 + chimney_at + 0.5
 			var off := 0.25  # just behind the ridge
 			var u := along if ridge_x else mid - off
 			var v := mid - off if ridge_x else along
-			_add(out, sh, "chimney", u, v, z, "front", base + (along - l0) + 0.01, "chimney")
+			var cid := "chimney"
+			if vary:
+				var alt := "chimney%d" % (int(lk["chimney_var"]) + 1)
+				cid = alt if int(lk["chimney_var"]) > 0 and has_piece(sh, alt) else "chimney"
+			_add(out, sh, cid, u, v, z, "front", base + (along - l0) + 0.01, "chimney")
 		ri += 1
+
+
+## A mid slice: the mid2 weathering variant on some (kit v2 only).
+static func _mid_id(lk: Dictionary, sh: String, pre: String, r: String, span: int, k: int, seed_value: int) -> String:
+	var id := "roof_%s%d_mid" % [r, span]
+	if bool(lk["vary"]) and _frac(seed_value, ["mid2", k]) < float(lk["mid2"]) and has_piece(sh, "%s%s2" % [pre, id]):
+		return id + "2"
+	return id
+
+
+# --- kit v2 add-ons -----------------------------------------------------------------------------
+
+## Jetties, balcony, flower boxes, ivy, porch, lean-to and dressing for a varied building (all optional
+## pieces; the ones the sheets lack are skipped). Decoration only: nothing here blocks a cell.
+static func _addons(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: Array[Rect2i], near: Array[Dictionary],
+		window_edges: Array[Dictionary], plain_edges: Array[Dictionary], door: Vector2i, out_dir: Vector2i, stories: int) -> void:
+	var ws := "walls_" + String(lk["wall_set"])
+	var h: int = lk["dice"]
+	var gc: Dictionary = cfg().get("greenery", {})
+	var door_visible := out_dir.x >= 0 and out_dir.y >= 0 and out_dir != Vector2i.ZERO
+	var used_edges := {}  # [cell, dir] -> true: edges that already carry an add-on
+
+	# Jetty: the beam under the upper floor on every near wall (a slum deck on posts for the slum set).
+	if bool(lk["jetty"]):
+		var jid := "jetty_posts" if String(lk["wall_set"]) == "slum" and has_piece(ws, "jetty_posts_L") else "jetty"
+		for e in near:
+			_add_opt(out, ws, "%s_%s" % [jid, e["f"]], e["u"], e["v"], 0.0, JETTY_ORDER + float(e["u"]) + float(e["v"]), "addon", e)
+			if bool(lk["joists"]):
+				_add_opt(out, ws, "jetty_joists_" + String(e["f"]), e["u"], e["v"], 0.0, JETTY_ORDER + 0.05 + float(e["u"]) + float(e["v"]), "addon", e)
+	# Balcony: one deck at the upper floor, over a wall beside the street door.
+	if bool(lk["balcony"]):
+		var cands: Array[Dictionary] = []
+		for e in near:
+			if not (e["cell"] == door and e["dir"] == out_dir) and int(e["i"]) > 0 and int(e["i"]) < int(e["n"]) - 1:
+				cands.append(e)
+		if not cands.is_empty():
+			var e: Dictionary = cands[posmod(hash([h, "balcony"]), cands.size())]
+			if _add_opt(out, ws, "balcony_" + String(e["f"]), e["u"], e["v"], 0.0, JETTY_ORDER + 0.2 + float(e["u"]) + float(e["v"]), "addon", e):
+				used_edges[[e["cell"], e["dir"]]] = true
+	# Flower boxes under ground-floor windows.
+	if bool(lk["flower_box"]):
+		var cols: Array = gc.get("flower_box", ["red", "gold"])
+		for e in window_edges:
+			if _frac(h, ["flower", e["cell"], e["dir"]]) < float(gc.get("flower_box_cover", 0.6)):
+				var col := String(cols[posmod(hash([h, "col", e["cell"]]), cols.size())])
+				_add_opt(out, "greenery", "flower_box_%s_%s" % [col, e["f"]], e["u"], e["v"], 0.0,
+					ADDON_ORDER + 0.1 + float(e["u"]) + float(e["v"]), "addon", e)
+	# Ivy (or flowering vine) over some plain wall edges, tall enough for the storeys.
+	if bool(lk["ivy"]):
+		var kind := "vine" if bool(lk["vine"]) else "ivy"
+		var lvl := clampi(stories + 1 - posmod(hash([h, "lvl"]), 2) * (1 if stories == 1 else 0), 1, 3)
+		for e in plain_edges:
+			if _frac(h, ["ivy", e["cell"], e["dir"]]) < float(gc.get("ivy_cover", 0.4)):
+				_add_opt(out, "greenery", "%s_%d_%s" % [kind, lvl, e["f"]], e["u"], e["v"], 0.0,
+					(stories - 1) * 1000.0 + 600.0 + float(e["u"]) + float(e["v"]), "addon", e)
+	# Porch: a long roof (2-4 cells, the door somewhere under it) or else a roof and steps over the street door.
+	if bool(lk["porch"]) and door_visible:
+		for e in near:
+			if e["cell"] == door and e["dir"] == out_dir:
+				var o := ADDON_ORDER + float(e["u"]) + float(e["v"])
+				var f := String(e["f"])
+				var run := _run_from(near, e, ws, "porch_long", int(lk["dice"]), "porch")
+				if not run.is_empty():
+					_add_opt(out, ws, "porch_long%d_%s" % [run["n"], f], run["e"]["u"], run["e"]["v"], 0.0, o + 0.2, "addon", run["e"])
+				else:
+					_add_opt(out, ws, "porch_roof_" + f, e["u"], e["v"], 0.0, o + 0.2, "addon", e)
+				_add_opt(out, ws, "porch_steps_" + f, e["u"], e["v"], 0.0, o + 0.1, "addon", e)
+				used_edges[[e["cell"], e["dir"]]] = true
+	# Lantern beside the street door (the side the trade sign does not take).
+	if bool(lk["lantern"]) and door_visible:
+		var along := Vector2i(absi(out_dir.y), absi(out_dir.x))
+		var sign_side := Vector2i.ZERO
+		for sd: Vector2i in [along, -along]:
+			if BuildingShape.contains(parts, door + sd) and String((cfg().get("signs", {}) as Dictionary).get(String(b.get("type", "")), "")) != "":
+				sign_side = sd
+				break
+		for sd: Vector2i in [-along, along]:
+			if sd == sign_side:
+				continue
+			var done := false
+			for e in near:
+				if e["cell"] == door + sd and e["dir"] == out_dir and not used_edges.has([e["cell"], e["dir"]]):
+					done = _add_opt(out, "props", "lantern_wall_" + String(e["f"]), e["u"], e["v"], 0.0, ADDON_ORDER + 0.3 + float(e["u"]) + float(e["v"]), "addon", e)
+					break
+			if done:
+				break
+	# A tree in the middle of a courtyard.
+	if String(b.get("shape", "")) == "court":
+		for n: Rect2i in b.get("notches", []):
+			var cx := float(n.position.x) + float(n.size.x - 1) * 0.5
+			var cy := float(n.position.y) + float(n.size.y - 1) * 0.5
+			_add_opt(out, "greenery", "tree_court", cx, cy, 0.0, ADDON_ORDER + cx + cy, "addon")
+	# Yard cells: the lean-to's cell first, then the dressing.
+	var yard: Array[Vector2i] = []
+	yard.assign(b.get("yard", []))
+	var yard_set := {}
+	for q in yard:
+		yard_set[q] = true
+	var lean_cell := Vector2i(-999999, -999999)
+	var lean_extra: Array[Vector2i] = []
+	if String(lk["lean_to"]) != "" and (has_piece(ws, "lean_roof_L") or has_piece(ws, "lean_to2_L")):
+		var best := -1
+		var pick: Dictionary = {}
+		for e in near:
+			var q: Vector2i = (e["cell"] as Vector2i) + (e["dir"] as Vector2i)
+			if not yard_set.has(q) or used_edges.has([e["cell"], e["dir"]]) or (e["cell"] == door and e["dir"] == out_dir):
+				continue
+			var sc := posmod(hash([h, "lean", e["cell"], e["dir"]]), 1000)
+			if sc > best:
+				best = sc
+				pick = e
+		if best >= 0:
+			var e: Dictionary = pick
+			lean_cell = (e["cell"] as Vector2i) + (e["dir"] as Vector2i)
+			var o := ADDON_ORDER + float(e["u"]) + float(e["v"])
+			var d: Vector2i = e["dir"]
+			var f := String(e["f"])
+			var along_v := Vector2i(1, 0) if f == "L" else Vector2i(0, 1)
+			# The longest lean-to (3, 2 cells) whose edges all have a free yard cell outside.
+			var span := 1
+			for n in [3, 2]:
+				var ok := true
+				for k in range(1, n):
+					var c2: Vector2i = (e["cell"] as Vector2i) + along_v * k
+					var found := false
+					for e2 in near:
+						if e2["cell"] == c2 and e2["dir"] == d and yard_set.has(c2 + d) and not (c2 == door and d == out_dir):
+							found = true
+					ok = ok and found
+				if ok and has_piece(ws, "lean_to%d_%s_%s" % [n, "forge", f] if String(lk["lean_to"]) == "forge" else "lean_to%d_%s" % [n, f]):
+					span = n
+					break
+			if span > 1:
+				var lid := "lean_to%d_forge_%s" % [span, f] if String(lk["lean_to"]) == "forge" and has_piece(ws, "lean_to%d_forge_%s" % [span, f]) else "lean_to%d_%s" % [span, f]
+				_add_opt(out, ws, lid, e["u"], e["v"], 0.0, o + 0.2, "addon", e)
+				for k in range(1, span):
+					lean_extra.append(lean_cell + along_v * k)
+			else:
+				_add_opt(out, ws, "lean_roof_" + f, e["u"], e["v"], 0.0, o + 0.2, "addon", e)
+				var along := Vector2(1, 0) if f == "L" else Vector2(0, 1)
+				_add_opt(out, ws, "lean_post", float(e["u"]) + 0.5 * along.x + d.x, float(e["v"]) + 0.5 * along.y + d.y, 0.0,
+					o + 0.3 + float(d.x + d.y), "addon")
+	_dressing(out, lk, parts, near, door, out_dir, yard, lean_cell, used_edges, lean_extra)
+
+
+## A run of 2-4 (dice) consecutive near edges on the wall of edge `e` that includes it, for a span piece
+## "<prefix><n>_<f>" whose origin is the run's first edge: {"n", "e": the origin edge} or {}.
+static func _run_from(near: Array[Dictionary], e: Dictionary, ws: String, prefix: String, h: int, salt: String) -> Dictionary:
+	var f := String(e["f"])
+	var along := Vector2i(1, 0) if f == "L" else Vector2i(0, 1)
+	var have := {}
+	for e2 in near:
+		if e2["dir"] == e["dir"]:
+			have[e2["cell"]] = e2
+	var options: Array[Dictionary] = []
+	for n in [2, 3, 4]:
+		if not has_piece(ws, "%s%d_%s" % [prefix, n, f]):
+			continue
+		for start in range(-(n - 1), 1):  # the origin cell is door + along * start
+			var ok := true
+			for k in n:
+				ok = ok and have.has((e["cell"] as Vector2i) + along * (start + k))
+			if ok:
+				options.append({"n": n, "e": have[(e["cell"] as Vector2i) + along * start]})
+	if options.is_empty():
+		return {}
+	return options[posmod(hash([h, salt]), options.size())]
+
+
+## Dressing on free yard cells beside the near walls (the lean-to's cell first). Edge pieces (tool racks,
+## hanging herbs and hides) stand against the wall the yard cell touches; the ones in dressing.street_ok may
+## instead hang on any plain wall beside the street. Each id once, at most dressing.max_items, one per cell.
+static func _dressing(out: Array[Dictionary], lk: Dictionary, parts: Array[Rect2i], near: Array[Dictionary], door: Vector2i,
+		out_dir: Vector2i, yard: Array[Vector2i], lean_cell: Vector2i, used_edges: Dictionary, lean_extra: Array[Vector2i] = []) -> void:
+	var dc: Dictionary = cfg().get("dressing", {})
+	var edge_ids: Array = dc.get("edge_ids", [])
+	var street_ok: Array = dc.get("street_ok", [])
+	var left := int(dc.get("max_items", 4))
+	var h: int = lk["dice"]
+	var cells: Array[Vector2i] = []
+	if lean_cell != Vector2i(-999999, -999999):
+		cells.append(lean_cell)
+		cells.append_array(lean_extra)
+	for q in yard:
+		if q != lean_cell and not lean_extra.has(q):
+			cells.append(q)
+	var taken := {}
+	for id: String in lk["dressing"]:
+		if left <= 0:
+			break
+		var placed := false
+		if edge_ids.has(id):
+			# Hung on a wall beside the street (the door's own edge stays clear).
+			if street_ok.has(id):
+				var wall: Array[Dictionary] = []
+				for e in near:
+					if not (e["cell"] == door and e["dir"] == out_dir) and not used_edges.has([e["cell"], e["dir"]]):
+						wall.append(e)
+				if not wall.is_empty():
+					var e: Dictionary = wall[posmod(hash([h, "hang", id]), wall.size())]
+					placed = _add_opt(out, "dressing", "%s_%s" % [id, e["f"]], e["u"], e["v"], 0.0,
+						ADDON_ORDER + 0.4 + float(e["u"]) + float(e["v"]), "dressing", e)
+					if placed:
+						used_edges[[e["cell"], e["dir"]]] = true
+			else:
+				for q in cells:
+					if taken.has(q):
+						continue
+					var hit := false
+					for e in near:
+						if (e["cell"] as Vector2i) + (e["dir"] as Vector2i) == q:
+							placed = _add_opt(out, "dressing", "%s_%s" % [id, e["f"]], e["u"], e["v"], 0.0,
+								ADDON_ORDER + 0.4 + float(e["u"]) + float(e["v"]), "dressing", e)
+							if placed:
+								taken[q] = true
+							hit = true
+							break
+					if hit:
+						break
+		else:
+			if has_piece("dressing", id):
+				for q in cells:
+					if not taken.has(q):
+						taken[q] = true
+						_add(out, "dressing", id, float(q.x), float(q.y), 0.0, "front", ADDON_ORDER + 0.5 + float(q.x) + float(q.y), "dressing",
+							{"cell": q, "dir": Vector2i.ZERO})
+						placed = true
+						break
+		if placed:
+			left -= 1
+
+
+## The night glow overlays of lit pieces: for every piece whose sheet has a "<sheet>_glow" twin with
+## "<id>_glow" (emissive panes, fire) and "<id>_pool" (soft light on the ground), the overlay pieces at
+## the same place. Draw them additively at night and inside (kit v2, family M).
+static func glow_pieces(pieces: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in pieces:
+		var gs := String(p["sheet"]) + "_glow"
+		for suffix: String in ["_glow", "_pool"]:
+			var gid := String(p["id"]) + suffix
+			if has_piece(gs, gid):
+				var g := p.duplicate()
+				g["sheet"] = gs
+				g["id"] = gid
+				g["role"] = "glow"
+				g["order"] = float(p["order"]) + (0.05 if suffix == "_glow" else 0.04)
+				out.append(g)
+	return out
 
 
 ## A trade sign on an iron bracket beside the street door, when the door is on a visible wall.

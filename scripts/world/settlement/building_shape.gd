@@ -17,6 +17,8 @@ const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), 
 const DIR_NAMES: Array[String] = ["N", "E", "S", "W"]
 
 static var layout_version := CURRENT
+const DEFAULT_MIN := {"L": Vector2i(6, 7), "T": Vector2i(8, 7), "U": Vector2i(10, 7), "court": Vector2i(10, 10)}
+static var _min_sizes: Dictionary = {}
 
 
 ## Sets the layout version of the world being played; cached towns are dropped when it changes.
@@ -140,13 +142,15 @@ static func shifted(b: Dictionary, off: Vector2i) -> Dictionary:
 
 ## Smallest bounding size (along the front, depth) a shape can have: every room-bearing part
 ## stays at least 2 cells wide inside its walls.
+## Read from data/settlements.json "shapes"."min_size" (a lot this big, front x depth, still leaves
+## every part 4 cells across so its rooms fit); the built-in numbers are the fallback.
 static func min_size(shape: String) -> Vector2i:
-	match shape:
-		"L": return Vector2i(6, 7)
-		"T": return Vector2i(8, 7)
-		"U": return Vector2i(10, 7)
-		"court": return Vector2i(10, 10)
-	return Vector2i(99, 99)
+	if _min_sizes.is_empty():
+		var table: Dictionary = (GameData.load_json("res://data/settlements.json").get("shapes", {}) as Dictionary).get("min_size", {})
+		for k: String in DEFAULT_MIN:
+			var a: Array = table.get(k, [])
+			_min_sizes[k] = Vector2i(int(a[0]), int(a[1])) if a.size() == 2 else DEFAULT_MIN[k]
+	return _min_sizes.get(shape, Vector2i(99, 99))
 
 
 ## Notch rects in the local frame (a, d) for a W x D building: array of Rect2i.

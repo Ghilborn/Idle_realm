@@ -1324,6 +1324,9 @@ func _measure_land_value() -> void:
 ## The smallest lot a type needs, [along the street, depth] (either way round); ZERO = any.
 func min_footprint(type: String) -> Vector2i:
 	var a: Array = cfg.get("min_footprint", {}).get(type, [])
+	var sc: Dictionary = cfg.get("shapes", {})
+	if BuildingShape.layout_version >= int(sc.get("min_version", 2)) and (sc.get("min_footprint_v2", {}) as Dictionary).has(type):
+		a = sc["min_footprint_v2"][type]  # (bigger lots for the types that can take a U; version 1 worlds keep theirs)
 	return Vector2i(int(a[0]), int(a[1])) if a.size() == 2 else Vector2i.ZERO
 
 
@@ -1674,6 +1677,16 @@ func _shape_buildings() -> void:
 	var scfg: Dictionary = cfg.get("shapes", {})
 	if scfg.is_empty() or BuildingShape.layout_version < int(scfg.get("min_version", 2)):
 		return
+	_make_shapes(scfg)
+	_assign_yards(scfg)
+
+
+## Cell indices of building notches (courtyards, wing gaps): lot ground that belongs to its building,
+## so the density measures count it as built.
+var notch_cells := {}
+
+
+func _make_shapes(scfg: Dictionary) -> void:
 	var chance := float(scfg.get("chance", 0.6))
 	for b in buildings:
 		if b.landmark or b.type == "plot_for_sale" or b.type == "castle":
@@ -1696,6 +1709,55 @@ func _shape_buildings() -> void:
 					var i := idx(Vector2i(x, y))
 					kind[i] = Kind.YARD
 					occupant[i] = 0
+					notch_cells[i] = true
+
+
+## Kit dressing spots (variety pass, docs/art/building_kit_v2.md K): for each building `yard` lists
+## free lot cells (YARD, no occupant) just outside its near (+x, +y) walls, never a door-front
+## cell, notch cells first, then cells next to a street, at most shapes.yard.max. The dressing is
+## drawn there by BuildingKit as plain decoration: it does not block (no occupant, no NavGrid change).
+func _assign_yards(scfg: Dictionary) -> void:
+	var cap := int((scfg.get("yard", {}) as Dictionary).get("max", 10))
+	var fronts := {}
+	for b in buildings:
+		fronts[door_front(b)] = true
+	for b in buildings:
+		if b.landmark or b.type == "plot_for_sale" or b.type == "castle":
+			continue
+		var parts := BuildingShape.parts_of(b)
+		var notch := {}
+		for c in BuildingShape.notch_cells(b):
+			notch[c] = true
+		var seen := {}
+		var cand: Array = []  # [score, cell]
+		for c in BuildingShape.cells(parts):
+			for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0)]:
+				var q: Vector2i = c + d
+				if seen.has(q) or not has(q):
+					continue
+				seen[q] = true
+				var i := idx(q)
+				if kind[i] != Kind.YARD or occupant[i] != 0 or fronts.has(q):
+					continue
+				var score := 2 if notch.has(q) else 0
+				for e: Vector2i in DIRS:
+					if has(q + e) and is_street_kind(kind[idx(q + e)]):
+						score += 1
+						break
+				cand.append([score, q])
+		cand.sort_custom(func(a: Array, c2: Array) -> bool:
+			if a[0] != c2[0]:
+				return a[0] > c2[0]
+			var qa: Vector2i = a[1]
+			var qb: Vector2i = c2[1]
+			return qa.y < qb.y or (qa.y == qb.y and qa.x < qb.x))
+		var out: Array[Vector2i] = []
+		for e: Array in cand:
+			if out.size() >= cap:
+				break
+			out.append(e[1])
+		if not out.is_empty():
+			b["yard"] = out
 
 
 ## Building coverage of the lot blocks inside the wall outside the garden district (squares are
@@ -1728,7 +1790,7 @@ func _measure_blocks() -> void:
 			if is_street_kind(k):
 				continue  # (paved over: _pave_slivers)
 			cells += 1
-			if k == Kind.BUILDING:
+			if k == Kind.BUILDING or notch_cells.has(i):
 				n += 1
 			elif k == Kind.PORCH:
 				porch += 1
@@ -1738,7 +1800,7 @@ func _measure_blocks() -> void:
 				band_mud[band] += 1
 			if main_dist[i] == 0:
 				front += 1
-				if k == Kind.BUILDING or k == Kind.PORCH or occupant[i] > 0:
+				if k == Kind.BUILDING or k == Kind.PORCH or occupant[i] > 0 or notch_cells.has(i):
 					front_built += 1
 		total += cells
 		built += n
@@ -1766,7 +1828,7 @@ func leftover_fraction() -> float:
 		if w >= 0 and districts[w].type == "garden":
 			continue
 		area += 1
-		if k == Kind.GRASS or k == Kind.YARD or k == Kind.GARDEN or k == Kind.MUD:
+		if (k == Kind.GRASS or k == Kind.YARD or k == Kind.GARDEN or k == Kind.MUD) and not notch_cells.has(i):
 			open += 1
 	return float(open) / maxi(1, area)
 

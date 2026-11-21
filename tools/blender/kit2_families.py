@@ -301,6 +301,147 @@ def jetty_posts(face):
     return S
 
 
+# --- street-variety pieces (owner-approved street mock-up, build/mockups/kit2/street_variety.png) -------------
+SHOP_GOODS = {"slum": ("ochre", "linen"), "common": ("red", "ochre"), "wealthy": ("cream", "blue"), "farm": ("ochre", "straw")}
+
+
+def shop_bay(face, goods=("red", "ochre")):
+    """Open shop-front bay: plain wall with the opening, lit dark interior, counter, goods and the let-down flap
+    (K.shop_bay, also used by the street mock-up)."""
+    S = CAT.wall(face, "plain", variant=1)
+    m = CAT.mats(S)
+    z0 = CAT.PL + 0.55
+    z1 = min(CAT.PL + 1.5, CAT.TOP - 0.2)
+    K.shop_bay(S, face, _plane(face), 0.0, 0.76, z0, z1, m["section"], R(S, "wood"), R(S, "woodd"),
+               [R(S, goods[0]), R(S, goods[1])], depth=2 * CAT.W)
+    return S
+
+
+def boarded(face, kind, upper=False):
+    """Board-clad wall (slum set): the district wall with its plaster body re-laid as vertical boards."""
+    S = wall_upper(face, kind) if upper else CAT.wall(face, kind)
+    m = CAT.mats(S)
+    s = K.whole(S)
+    tgt = S.occ & np.isin(S.mat, [m["wall"], m["wall2"], m["crack"]])
+    K.boards(S, s, tgt, CAT.PAL)
+    return S
+
+
+def jetty_joists(face):
+    """Joist ends only (no beam or brackets), for a jetty whose upper wall already carries the bressumer."""
+    S, plane, rect = CAT._edge_scene(face, 0.45, CAT.TOP + 0.1)
+    K.joists(S, face, plane, -0.5, 0.5, CAT.TOP, 0.3, CAT.mats(S)["tim"], pitch=0.25)
+    return S
+
+
+def passage_arch(face):
+    """Arched passage through a wall (courtyard gate): the opening with its voussoirs on both faces; place on both
+    walls of a wing with passage_floor cells between (interior walls line the sides)."""
+    S = CAT.wall(face, "plain", variant=1)
+    m = CAT.mats(S)
+    K.arch_passage(S, face, _plane(face), 0.0, 0.7, min(1.9, CAT.TOP - 0.3), 2 * CAT.W, m.get("quoin", m["pa"]),
+                   ring=0.12)
+    return S
+
+
+def passage_floor():
+    S = sc(-0.5, 0.5, -0.5, 0.5, 0.2)
+    LM.cobbles(S, -0.5, 0.5, -0.5, 0.5, [P(S, "shared", "cobble_1"), P(S, "shared", "cobble_2")], z=2 * V, seed=5)
+    return S
+
+
+def porch_long(n, depth=1.0):
+    """Porch along a long facade, n tiles (L built along +X from the origin edge; R turned): district shed roof,
+    a post at every tile joint, front beam, plank floor."""
+    zh = CAT.TOP - 0.05
+    zl = zh - depth * 0.5
+    x0, x1 = -0.5 - CAT.EX, n - 0.5 + CAT.EX
+    yf = -CAT.W - depth
+    S = sc(x0, x1, yf - 0.1, CAT.W, zh + 0.45)
+    m = CAT.mats(S)
+    K.roofs(S, [K.shed(x0, x1, yf, -CAT.W, zl, zh, high="+y", T=0.14, style=CAT.CFG["style"],
+                       pal=CAT.CFG.get("roof_pal", CAT.PAL), seed=11 + n, period=4, **_cover_kw())])
+    for k in range(n + 1):
+        u = min(max(-0.5 + k, -0.42), n - 0.58)
+        K.box(S, u - 2 * V, u + 2 * V, yf + 0.06 - 2 * V, yf + 0.06 + 2 * V, 0.0, zl, m["tim"], 0.1)
+    K.box(S, x0, x1, yf + 0.04, yf + 0.1, zl - 0.12, zl - 0.02, m["tim"], 0.1)
+    s = S.sub(-0.5, n - 0.5, yf, -CAT.W, 0.0, max(CAT.PL - V, 3 * V))
+    b = np.floor((s.X + 0.5) / 0.16)
+    edge = s.Y < yf + 2 * V
+    S.put(s, ones(s), np.where(((((s.X + 0.5) / 0.16) % 1) < 0.18) | edge, m["tim"], R(S, "wood")), 0.1,
+          jit=(hsh(b * 1.7) - 0.5) * 0.14)
+    K.paint_roofs(S)
+    return S
+
+
+def lean_to(n, forge=False, depth=1.4):
+    """Lean-to against a side wall, n tiles long: shed roof below the eave, posts, trodden soot floor; the forge
+    variant has the forge (lit coals), an anvil and a coal heap under it."""
+    zh = CAT.TOP - 0.25
+    zl = zh - depth * 0.32
+    x0, x1 = -0.5 - CAT.EX, n - 0.5 + CAT.EX
+    yf = -CAT.W - depth
+    S = sc(x0, x1, yf - 0.15, CAT.W, max(zh + 0.45, 2.6))
+    m = CAT.mats(S)
+    K.roofs(S, [K.shed(x0, x1, yf, -CAT.W, zl, zh, high="+y", T=0.16, style=CAT.CFG["style"],
+                       pal=CAT.CFG.get("roof_pal", CAT.PAL), seed=21 + n, period=4, **_cover_kw())])
+    for u in (-0.42, (n - 1) / 2.0, n - 0.58):
+        K.box(S, u - 0.07, u + 0.07, yf + 0.08 - 0.07, yf + 0.08 + 0.07, 0.0, zl, m["tim"], 0.1)
+    K.box(S, x0, x1, yf + 0.02, yf + 0.15, zl - 0.12, zl, m["tim"], 0.1)
+    s = S.sub(-0.5, n - 0.5, yf, -CAT.W, 0.0, 2 * V)
+    S.put(s, ones(s), np.where(hsh(s.key, 4) > 0.6, R(S, "dirt"), R(S, "coal")), 0.2)
+    K.paint_roofs(S)
+    if forge:
+        for fn, x, y in ((F_forge, 0.0, -CAT.W - 0.42), (F_anvil, min(1.05, n - 1.0), yf + 0.55),
+                         (D_coal_heap, n - 1.0 if n > 2 else 1.0, -CAT.W - 0.45)):
+            L = sc(-0.7, 0.7, -0.7, 0.7, 2.6)
+            fn(L)
+            K.stamp(S, L, x, y)
+    return S
+
+
+def awning_piece(n, col):
+    """Striped awning over a shop bay, n tiles wide (L along +X from the origin edge), iron brackets at the ends
+    and every tile joint."""
+    S = sc(-0.6, n - 0.4, -CAT.W - 0.95, CAT.W, 2.45)
+    d = D(S)
+    yb, yf = -CAT.W + V, -CAT.W - 0.82
+    LM.awning(S, -0.5, n - 0.5, yf, yb, 1.85, 2.2, d[col], d["cream"], d)
+    for k in range(n + 1):
+        x = min(max(-0.5 + k, -0.46), n - 0.54)
+        s = S.sub(x - V, x + V, yf, yb, 1.83, 2.25)
+        S.put(s, np.abs((s.Z - 1.86) - (s.Y - yf) * 0.43) < V, d["iron"], 0.04)
+    return S
+
+
+def lantern(post=False):
+    """Wall lantern on an iron bracket (edge, out toward -Y) or the same lantern on a post (cell); the glass core
+    glows at night."""
+    S = sc(-0.25, 0.25, -0.55, 0.25, 2.5 if post else 2.3)
+    d = D(S)
+    iron, gl = d["iron"], P(S, "shared", "glow")
+    cy = 0.0 if post else -0.4
+    zb = 1.9 if post else 1.55
+    if post:
+        K.box(S, -0.06, 0.06, -0.06, 0.06, 0.0, zb, d["wood"], 0.1)
+        K.box(S, -0.1, 0.1, -0.1, 0.1, 0.0, 0.12, d["wood"], 0.1)
+    else:
+        K.box(S, -V, V, -0.47, -CAT.W + V, zb + 0.42, zb + 0.42 + 2 * V, iron, 0.04)
+        s = S.sub(-V, V, -0.3, -CAT.W + V, zb + 0.05, zb + 0.42)
+        S.put(s, np.abs((s.Z - zb - 0.05) - (s.Y + 0.3) * 1.6) < 1.2 * V, iron, 0.04)
+        K.box(S, -0.5 * V, 0.5 * V, cy - 0.5 * V, cy + 0.5 * V, zb + 0.32, zb + 0.43, iron, 0.02)
+    a = 0.12 if post else 0.1                       # half width of the cage (post lanterns read from further off)
+    K.box(S, -a - 0.01, a + 0.01, cy - a - 0.01, cy + a + 0.01, zb, zb + 0.04, iron, 0.04)
+    s = S.sub(-a, a, cy - a, cy + a, zb + 0.04, zb + 0.3)
+    cage = (np.abs(s.X) > a - 1.5 * V) & (np.abs(s.Y - cy) > a - 1.5 * V)
+    S.put(s, cage, iron, 0.04)
+    core = S.sub(-a + 0.03, a - 0.03, cy - a + 0.03, cy + a - 0.03, zb + 0.05, zb + 0.29)
+    S.put(core, ones(core), gl, 0.04, glow=True)
+    s = S.sub(-a - 0.03, a + 0.03, cy - a - 0.03, cy + a + 0.03, zb + 0.3, zb + 0.4)
+    S.put(s, np.maximum(np.abs(s.X), np.abs(s.Y - cy)) <= a + 0.03 - (s.Z - zb - 0.3) * 1.2, iron, 0.04)
+    return S
+
+
 # =====================================================================================================
 # walls_<set>
 # =====================================================================================================
@@ -352,6 +493,28 @@ def walls_sheet(dname, cfgname=None):
     if dname in ("slum", "common", "farm"):
         P_ += lr("lean_roof", W_(porch_roof, "-y", CAT.DISTRICTS[cfgname]["top"] * V * 0.62 + 0.3, 1.0), {"kind": "edge"})
         P_.append(("lean_post", W_(lean_post), {"kind": "vertex"}))
+    # street-variety pieces (owner-approved street mock-up)
+    if dname in ("slum", "common", "wealthy", "farm"):
+        P_ += lr("shop_bay", W_(shop_bay, "-y", SHOP_GOODS[dname]), {"kind": "edge", "lit": True, "note": "open bay: counter, goods, flap"})
+        for n in (2, 3, 4):
+            P_ += lr(f"porch_long{n}", W_(porch_long, n), {"kind": "edge", "span": n, "extends": "+X (L) / +Y (R) from the origin edge"})
+        P_ += lr("jetty_joists", W_(jetty_joists, "-y"), {"kind": "edge", "z_note": "joist tops at the storey top"})
+    if dname in ("slum", "common", "wealthy", "farm", "civic"):
+        for n in (2, 3):
+            P_ += lr(f"lean_to{n}", W_(lean_to, n), {"kind": "edge", "span": n, "extends": "+X (L) / +Y (R)"})
+            P_ += lr(f"lean_to{n}_forge", W_(lean_to, n, True), {"kind": "edge", "span": n, "fire": "forge", "lit": True,
+                                                                  "extends": "+X (L) / +Y (R)"})
+    if dname in ("common", "wealthy", "civic", "castle"):
+        P_ += lr("passage_arch", W_(passage_arch, "-y"), {"kind": "edge", "note": "both walls of a wing + passage_floor"})
+        P_.append(("passage_floor", W_(passage_floor), {"kind": "cell"}))
+    if dname == "slum":  # board-clad variants of the slum wall set
+        for f, face in (("L", "-y"), ("R", "+x")):
+            e = {"kind": "edge", "facing": f}
+            P_ += [(f"boards_plain_{f}", W_(boarded, face, "plain"), e),
+                   (f"boards_window_{f}", W_(boarded, face, "window"), dict(e, lit=True)),
+                   (f"boards_door_{f}", W_(boarded, face, "door"), dict(e, lit=True)),
+                   (f"upper_boards_{f}", W_(boarded, face, "plain", True), dict(e, storey=1)),
+                   (f"upper_boards_window_{f}", W_(boarded, face, "window", True), dict(e, storey=1, lit=True))]
     if dname == "farm":  # barn walls on the same sheet (prefix barn_), as the G4 farm sheet
         for f, face in (("L", "-y"), ("R", "+x")):
             e = {"kind": "edge", "facing": f}
@@ -1908,6 +2071,12 @@ def props_sheet():
     P_ = []
     P_ += lr("ale_stake", ale_stake, {"kind": "edge"})
     P_ += lr("awning", awning_edge, {"kind": "edge"})
+    for n in (1, 2, 3):
+        for col in ("red", "blue", "ochre"):
+            P_ += lr(f"awning{n}_{col}", (lambda n=n, col=col: awning_piece(n, col)),
+                     {"kind": "edge", "span": n, "extends": "+X (L) / +Y (R)", "note": "over shop bays"})
+    P_ += lr("lantern_wall", lantern, {"kind": "edge", "lit": True, "note": "wall or gate lantern"})
+    P_.append(("lantern_post", lambda: lantern(True), {"kind": "cell", "lit": True}))
     P_.append(("brazier", brazier_piece, {"kind": "cell", "fire": "fire_small"}))
     P_ += [("crates", lambda: pile("crates"), {"kind": "cell"}), ("sacks", lambda: pile("sacks"), {"kind": "cell"})]
     for kind in ("plank", "stone", "wattle"):
@@ -2135,6 +2304,19 @@ def planter(k):
     return S
 
 
+def court_tree():
+    """Courtyard / square tree in a stone kerb ring."""
+    S = sc(-1.0, 1.0, -1.0, 1.0, 3.4)
+    s = S.sub(-0.62, 0.62, -0.62, 0.62, 0, 0.2)
+    rr = np.hypot(s.X, s.Y)
+    bid = np.floor((np.arctan2(s.Y, s.X) + math.pi) / (2 * math.pi) * 10)
+    S.put(s, (rr <= 0.6) & (rr > 0.44), np.where(hsh(bid, 2) > 0.5, R(S, "stone"), P(S, "common", "plinth_dark")), 0.08)
+    S.put(s, (rr <= 0.44) & (s.Z < 0.14), R(S, "dirt"), 0.12)
+    K.box(S, -2.5 * V, 2.5 * V, -2.5 * V, 2.5 * V, 0, 1.6, R(S, "log"), 0.1)
+    K.blob(S, 0, 0, 2.15, 0.78, 0.74, 0.68, leaves(S), seed=17)
+    return S
+
+
 def greenery_sheet():
     P_ = []
     for lvl in (1, 2, 3):
@@ -2146,6 +2328,7 @@ def greenery_sheet():
     P_ += lr("hedge", hedge, {"kind": "edge"})
     P_.append(("hedge_corner", lambda: hedge(True), {"kind": "vertex"}))
     P_ += [(f"tree_small_{k + 1}", (lambda k=k: small_tree(k)), {"kind": "cell"}) for k in range(2)]
+    P_.append(("tree_court", court_tree, {"kind": "cell", "note": "in a stone kerb ring"}))
     P_ += [(f"planter_{k}", (lambda k=k: planter(k)), {"kind": "cell"}) for k in (1, 2)]
     return P_
 

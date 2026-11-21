@@ -85,6 +85,11 @@ func _index_buildings() -> void:
 			"open_at_night": bool(b.open_at_night), "services": services, "aliases": aliases,
 		}
 		wb.merge(BuildingShape.shifted(b, origin))  # shape, parts, notches (only when shaped)
+		if b.has("yard"):  # free lot cells for kit dressing (SettlementLayout._assign_yards)
+			var yard: Array[Vector2i] = []
+			for c: Vector2i in b.yard:
+				yard.append(c + origin)
+			wb["yard"] = yard
 		buildings.append(wb)
 		_add_to(_by_type, type, id)
 		for s in services:

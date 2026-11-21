@@ -1,0 +1,223 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "roofs_common",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "roofs_common_glow.png",
+   1869,
+   646
+  ]
+ ],
+ "pieces": {
+  "roof_valley_2_glow": {
+   "anchor": [
+    246,
+    288
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "of": "roof_valley_2",
+   "overlay": true,
+   "page": "roofs_common_glow.png",
+   "rect": [
+    1414,
+    0,
+    230,
+    325
+   ],
+   "span": 3,
+   "view": 2
+  },
+  "roof_valley_3_glow": {
+   "anchor": [
+    1,
+    286
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "of": "roof_valley_3",
+   "overlay": true,
+   "page": "roofs_common_glow.png",
+   "rect": [
+    887,
+    0,
+    294,
+    332
+   ],
+   "span": 3,
+   "view": 3
+  },
+  "roof_x2_near_glow": {
+   "anchor": [
+    39,
+    292
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x2_near",
+   "overlay": true,
+   "page": "roofs_common_glow.png",
+   "part": "near",
+   "rect": [
+    1644,
+    0,
+    225,
+    304
+   ],
+   "ridge": "x",
+   "span": 2
+  },
+  "roof_x3_dormer_glow": {
+   "anchor": [
+    146,
+    258
+   ],
+   "dormer": true,
+   "kind": "roof_slice",
+   "of": "roof_x3_dormer",
+   "overlay": true,
+   "page": "roofs_common_glow.png",
+   "part": "mid",
+   "rect": [
+    359,
+    366,
+    143,
+    134
+   ],
+   "ridge": "x",
+   "span": 3
+  },
+  "roof_x3_near_glow": {
+   "anchor": [
+    58,
+    319
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x3_near",
+   "overlay": true,
+   "page": "roofs_common_glow.png",
+   "part": "near",
+   "rect": [
+    601,
+    0,
+    286,
+    347
+   ],
+   "ridge": "x",
+   "span": 3
+  },
+  "roof_x4_near_glow": {
+   "anchor": [
+    77,
+    322
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x4_near",
+   "overlay": true,
+   "page": "roofs_common_glow.png",
+   "part": "near",
+   "rect": [
+    0,
+    0,
+    328,
+    366
+   ],
+   "ridge": "x",
+   "span": 4
+  },
+  "roof_y2_near_glow": {
+   "anchor": [
+    182,
+    292
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y2_near",
+   "overlay": true,
+   "page": "roofs_common_glow.png",
+   "part": "near",
+   "rect": [
+    0,
+    366,
+    210,
+    280
+   ],
+   "ridge": "y",
+   "span": 2
+  },
+  "roof_y3_dormer_glow": {
+   "anchor": [
+    0,
+    258
+   ],
+   "dormer": true,
+   "kind": "roof_slice",
+   "of": "roof_y3_dormer",
+   "overlay": true,
+   "page": "roofs_common_glow.png",
+   "part": "mid",
+   "rect": [
+    210,
+    366,
+    149,
+    145
+   ],
+   "ridge": "y",
+   "span": 3
+  },
+  "roof_y3_near_glow": {
+   "anchor": [
+    185,
+    323
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y3_near",
+   "overlay": true,
+   "page": "roofs_common_glow.png",
+   "part": "near",
+   "rect": [
+    1181,
+    0,
+    233,
+    327
+   ],
+   "ridge": "y",
+   "span": 3
+  },
+  "roof_y4_near_glow": {
+   "anchor": [
+    200,
+    330
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y4_near",
+   "overlay": true,
+   "page": "roofs_common_glow.png",
+   "part": "near",
+   "rect": [
+    328,
+    0,
+    273,
+    362
+   ],
+   "ridge": "y",
+   "span": 4
+  }
+ },
+ "scale": 2.0,
+ "sheet": "roofs_common_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

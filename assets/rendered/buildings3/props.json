@@ -1,0 +1,1849 @@
+{
+ "kit": 3,
+ "pages": [
+  [
+   "props.png",
+   2039,
+   1083
+  ]
+ ],
+ "pieces": {
+  "ale_stake_L": {
+   "anchor": [
+    65,
+    171
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    906,
+    997,
+    63,
+    56
+   ],
+   "shadow": true
+  },
+  "ale_stake_R": {
+   "anchor": [
+    -2,
+    171
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    969,
+    997,
+    63,
+    56
+   ],
+   "shadow": true
+  },
+  "awning1_blue_L": {
+   "anchor": [
+    93,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    1525,
+    775,
+    123,
+    95
+   ],
+   "shadow": true,
+   "span": 1
+  },
+  "awning1_blue_R": {
+   "anchor": [
+    30,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    1648,
+    775,
+    122,
+    95
+   ],
+   "shadow": true,
+   "span": 1
+  },
+  "awning1_ochre_L": {
+   "anchor": [
+    92,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    1770,
+    775,
+    122,
+    95
+   ],
+   "shadow": true,
+   "span": 1
+  },
+  "awning1_ochre_R": {
+   "anchor": [
+    30,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    1892,
+    775,
+    123,
+    95
+   ],
+   "shadow": true,
+   "span": 1
+  },
+  "awning1_red_L": {
+   "anchor": [
+    93,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    0,
+    902,
+    123,
+    95
+   ],
+   "shadow": true,
+   "span": 1
+  },
+  "awning1_red_R": {
+   "anchor": [
+    30,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    123,
+    902,
+    122,
+    95
+   ],
+   "shadow": true,
+   "span": 1
+  },
+  "awning2_blue_L": {
+   "anchor": [
+    93,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    0,
+    775,
+    188,
+    127
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "awning2_blue_R": {
+   "anchor": [
+    30,
+    224
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    1571,
+    609,
+    187,
+    133
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "awning2_ochre_L": {
+   "anchor": [
+    92,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    188,
+    775,
+    187,
+    127
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "awning2_ochre_R": {
+   "anchor": [
+    30,
+    225
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    1385,
+    609,
+    186,
+    134
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "awning2_red_L": {
+   "anchor": [
+    93,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    375,
+    775,
+    188,
+    127
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "awning2_red_R": {
+   "anchor": [
+    30,
+    224
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    1758,
+    609,
+    186,
+    133
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "awning3_blue_L": {
+   "anchor": [
+    92,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    500,
+    609,
+    251,
+    160
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "awning3_blue_R": {
+   "anchor": [
+    30,
+    257
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    1560,
+    375,
+    251,
+    166
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "awning3_ochre_L": {
+   "anchor": [
+    92,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    751,
+    609,
+    252,
+    160
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "awning3_ochre_R": {
+   "anchor": [
+    30,
+    256
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    250,
+    609,
+    250,
+    165
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "awning3_red_L": {
+   "anchor": [
+    92,
+    186
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    1003,
+    609,
+    251,
+    160
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "awning3_red_R": {
+   "anchor": [
+    30,
+    257
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    0,
+    609,
+    250,
+    166
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "awning_L": {
+   "anchor": [
+    78,
+    179
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    196,
+    997,
+    113,
+    80
+   ],
+   "shadow": true
+  },
+  "awning_R": {
+   "anchor": [
+    35,
+    179
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    309,
+    997,
+    113,
+    80
+   ],
+   "shadow": true
+  },
+  "bench": {
+   "anchor": [
+    38,
+    54
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    642,
+    997,
+    76,
+    73
+   ],
+   "shadow": true
+  },
+  "brazier": {
+   "anchor": [
+    29,
+    76
+   ],
+   "fire": "fire_small",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    56,
+    997,
+    58,
+    85
+   ],
+   "shadow": true
+  },
+  "crates": {
+   "anchor": [
+    34,
+    78
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    994,
+    775,
+    73,
+    105
+   ],
+   "shadow": true
+  },
+  "fence_gate_L": {
+   "anchor": [
+    37,
+    85
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1217,
+    775,
+    77,
+    98
+   ],
+   "shadow": true
+  },
+  "fence_gate_R": {
+   "anchor": [
+    40,
+    85
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1371,
+    775,
+    77,
+    97
+   ],
+   "shadow": true
+  },
+  "fence_plank_L": {
+   "anchor": [
+    37,
+    85
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1294,
+    775,
+    77,
+    98
+   ],
+   "shadow": true
+  },
+  "fence_plank_R": {
+   "anchor": [
+    40,
+    85
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1448,
+    775,
+    77,
+    97
+   ],
+   "shadow": true
+  },
+  "fence_plank_post": {
+   "anchor": [
+    14,
+    78
+   ],
+   "kind": "vertex",
+   "page": "props.png",
+   "rect": [
+    0,
+    997,
+    28,
+    86
+   ],
+   "shadow": true
+  },
+  "fence_stone_L": {
+   "anchor": [
+    41,
+    58
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    422,
+    997,
+    82,
+    79
+   ],
+   "shadow": true
+  },
+  "fence_stone_R": {
+   "anchor": [
+    41,
+    59
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    114,
+    997,
+    82,
+    81
+   ],
+   "shadow": true
+  },
+  "fence_stone_post": {
+   "anchor": [
+    18,
+    59
+   ],
+   "kind": "vertex",
+   "page": "props.png",
+   "rect": [
+    788,
+    997,
+    36,
+    69
+   ],
+   "shadow": true
+  },
+  "fence_wattle_L": {
+   "anchor": [
+    37,
+    80
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1067,
+    775,
+    75,
+    99
+   ],
+   "shadow": true
+  },
+  "fence_wattle_R": {
+   "anchor": [
+    37,
+    80
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1142,
+    775,
+    75,
+    99
+   ],
+   "shadow": true
+  },
+  "fence_wattle_post": {
+   "anchor": [
+    14,
+    78
+   ],
+   "kind": "vertex",
+   "page": "props.png",
+   "rect": [
+    28,
+    997,
+    28,
+    86
+   ],
+   "shadow": true
+  },
+  "fountain": {
+   "anchor": [
+    202,
+    157
+   ],
+   "anchor_at": "footprint centre",
+   "anim": "fountain_water",
+   "cells": [
+    2,
+    2
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    505,
+    0,
+    404,
+    259
+   ],
+   "shadow": true
+  },
+  "fountain_water_0": {
+   "anchor": [
+    105,
+    145
+   ],
+   "frame": 0,
+   "frames": 4,
+   "kind": "fx",
+   "page": "props.png",
+   "rect": [
+    976,
+    375,
+    210,
+    175
+   ]
+  },
+  "fountain_water_1": {
+   "anchor": [
+    105,
+    146
+   ],
+   "frame": 1,
+   "frames": 4,
+   "kind": "fx",
+   "page": "props.png",
+   "rect": [
+    556,
+    375,
+    210,
+    176
+   ]
+  },
+  "fountain_water_2": {
+   "anchor": [
+    105,
+    146
+   ],
+   "frame": 2,
+   "frames": 4,
+   "kind": "fx",
+   "page": "props.png",
+   "rect": [
+    766,
+    375,
+    210,
+    176
+   ]
+  },
+  "fountain_water_3": {
+   "anchor": [
+    103,
+    145
+   ],
+   "frame": 3,
+   "frames": 4,
+   "kind": "fx",
+   "page": "props.png",
+   "rect": [
+    1354,
+    375,
+    206,
+    168
+   ]
+  },
+  "gallows_L": {
+   "anchor": [
+    130,
+    309
+   ],
+   "anchor_at": "footprint centre",
+   "cells": [
+    2,
+    2
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    0,
+    0,
+    253,
+    375
+   ],
+   "shadow": true
+  },
+  "gallows_R": {
+   "anchor": [
+    122,
+    301
+   ],
+   "anchor_at": "footprint centre",
+   "cells": [
+    2,
+    2
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    253,
+    0,
+    252,
+    367
+   ],
+   "shadow": true
+  },
+  "haystack": {
+   "anchor": [
+    51,
+    100
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    563,
+    775,
+    103,
+    127
+   ],
+   "shadow": true
+  },
+  "hide_rack_L": {
+   "anchor": [
+    32,
+    119
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1254,
+    609,
+    65,
+    136
+   ],
+   "shadow": true
+  },
+  "hide_rack_R": {
+   "anchor": [
+    33,
+    119
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1319,
+    609,
+    66,
+    136
+   ],
+   "shadow": true
+  },
+  "hitching_post_L": {
+   "anchor": [
+    39,
+    87
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    838,
+    775,
+    78,
+    107
+   ],
+   "shadow": true
+  },
+  "hitching_post_R": {
+   "anchor": [
+    39,
+    87
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    916,
+    775,
+    78,
+    107
+   ],
+   "shadow": true
+  },
+  "lantern_post": {
+   "anchor": [
+    21,
+    185
+   ],
+   "kind": "cell",
+   "lit": true,
+   "page": "props.png",
+   "rect": [
+    514,
+    375,
+    42,
+    194
+   ],
+   "shadow": true
+  },
+  "lantern_wall_L": {
+   "anchor": [
+    43,
+    161
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "note": "wall or gate lantern",
+   "page": "props.png",
+   "rect": [
+    824,
+    997,
+    41,
+    61
+   ],
+   "shadow": true
+  },
+  "lantern_wall_R": {
+   "anchor": [
+    -2,
+    161
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "note": "wall or gate lantern",
+   "page": "props.png",
+   "rect": [
+    865,
+    997,
+    41,
+    61
+   ],
+   "shadow": true
+  },
+  "laundry_L": {
+   "anchor": [
+    35,
+    153
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    504,
+    997,
+    70,
+    75
+   ],
+   "shadow": true,
+   "z_note": "line ends 1.7 units up"
+  },
+  "laundry_R": {
+   "anchor": [
+    35,
+    154
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    718,
+    997,
+    70,
+    71
+   ],
+   "shadow": true,
+   "z_note": "line ends 1.7 units up"
+  },
+  "market_cross": {
+   "anchor": [
+    66,
+    164
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    382,
+    375,
+    132,
+    198
+   ],
+   "shadow": true
+  },
+  "notice_board_L": {
+   "anchor": [
+    42,
+    149
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1186,
+    375,
+    84,
+    169
+   ],
+   "shadow": true
+  },
+  "notice_board_R": {
+   "anchor": [
+    42,
+    149
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1270,
+    375,
+    84,
+    169
+   ],
+   "shadow": true
+  },
+  "pole": {
+   "anchor": [
+    12,
+    197
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    358,
+    375,
+    24,
+    203
+   ],
+   "shadow": true
+  },
+  "puddle": {
+   "anchor": [
+    35,
+    20
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1032,
+    997,
+    69,
+    37
+   ]
+  },
+  "puddle_small": {
+   "anchor": [
+    20,
+    13
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1200,
+    997,
+    41,
+    24
+   ]
+  },
+  "sacks": {
+   "anchor": [
+    30,
+    63
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    574,
+    997,
+    68,
+    74
+   ],
+   "shadow": true
+  },
+  "sign_alchemist_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    245,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "alchemist"
+  },
+  "sign_alchemist_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    295,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "alchemist"
+  },
+  "sign_baker_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    345,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "baker"
+  },
+  "sign_baker_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    395,
+    902,
+    49,
+    91
+   ],
+   "shadow": true,
+   "trade": "baker"
+  },
+  "sign_bank_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    444,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "bank"
+  },
+  "sign_bank_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    494,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "bank"
+  },
+  "sign_blacksmith_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    544,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "blacksmith"
+  },
+  "sign_blacksmith_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    594,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "blacksmith"
+  },
+  "sign_bowyer_L": {
+   "anchor": [
+    51,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    644,
+    902,
+    49,
+    91
+   ],
+   "shadow": true,
+   "trade": "bowyer"
+  },
+  "sign_bowyer_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    693,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "bowyer"
+  },
+  "sign_bracket_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1101,
+    997,
+    50,
+    33
+   ],
+   "shadow": true
+  },
+  "sign_bracket_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1151,
+    997,
+    49,
+    33
+   ],
+   "shadow": true
+  },
+  "sign_butcher_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    743,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "butcher"
+  },
+  "sign_butcher_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    793,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "butcher"
+  },
+  "sign_carpenter_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    843,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "carpenter"
+  },
+  "sign_carpenter_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    893,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "carpenter"
+  },
+  "sign_cooper_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    943,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "cooper"
+  },
+  "sign_cooper_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    993,
+    902,
+    49,
+    91
+   ],
+   "shadow": true,
+   "trade": "cooper"
+  },
+  "sign_dyer_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1042,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "dyer"
+  },
+  "sign_dyer_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1092,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "dyer"
+  },
+  "sign_fishmonger_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1142,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "fishmonger"
+  },
+  "sign_fishmonger_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1192,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "fishmonger"
+  },
+  "sign_jeweler_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1242,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "jeweler"
+  },
+  "sign_jeweler_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1292,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "jeweler"
+  },
+  "sign_mason_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1342,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "mason"
+  },
+  "sign_mason_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1392,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "mason"
+  },
+  "sign_potter_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1442,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "potter"
+  },
+  "sign_potter_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1492,
+    902,
+    49,
+    91
+   ],
+   "shadow": true,
+   "trade": "potter"
+  },
+  "sign_scribe_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1541,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "scribe"
+  },
+  "sign_scribe_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1591,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "scribe"
+  },
+  "sign_tailor_L": {
+   "anchor": [
+    51,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1641,
+    902,
+    49,
+    91
+   ],
+   "shadow": true,
+   "trade": "tailor"
+  },
+  "sign_tailor_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1690,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "tailor"
+  },
+  "sign_tanner_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1740,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "tanner"
+  },
+  "sign_tanner_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1790,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "tanner"
+  },
+  "sign_tavern_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1840,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "tavern"
+  },
+  "sign_tavern_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1890,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "tavern"
+  },
+  "sign_weaver_L": {
+   "anchor": [
+    52,
+    185
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1940,
+    902,
+    50,
+    91
+   ],
+   "shadow": true,
+   "trade": "weaver"
+  },
+  "sign_weaver_R": {
+   "anchor": [
+    -2,
+    185
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "props.png",
+   "rect": [
+    1990,
+    902,
+    49,
+    91
+   ],
+   "shadow": true,
+   "trade": "weaver"
+  },
+  "stall_blue_L": {
+   "anchor": [
+    77,
+    164
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    909,
+    0,
+    213,
+    236
+   ],
+   "shadow": true
+  },
+  "stall_blue_R": {
+   "anchor": [
+    72,
+    196
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    0,
+    375,
+    216,
+    234
+   ],
+   "shadow": true
+  },
+  "stall_ochre_L": {
+   "anchor": [
+    77,
+    164
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1122,
+    0,
+    213,
+    236
+   ],
+   "shadow": true
+  },
+  "stall_ochre_R": {
+   "anchor": [
+    72,
+    196
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1548,
+    0,
+    216,
+    235
+   ],
+   "shadow": true
+  },
+  "stall_red_L": {
+   "anchor": [
+    77,
+    164
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1335,
+    0,
+    213,
+    236
+   ],
+   "shadow": true
+  },
+  "stall_red_R": {
+   "anchor": [
+    72,
+    196
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    1764,
+    0,
+    216,
+    235
+   ],
+   "shadow": true
+  },
+  "stocks_L": {
+   "anchor": [
+    43,
+    100
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    752,
+    775,
+    86,
+    122
+   ],
+   "shadow": true
+  },
+  "stocks_R": {
+   "anchor": [
+    43,
+    100
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    666,
+    775,
+    86,
+    123
+   ],
+   "shadow": true
+  },
+  "well": {
+   "anchor": [
+    71,
+    183
+   ],
+   "kind": "cell",
+   "page": "props.png",
+   "rect": [
+    216,
+    375,
+    142,
+    210
+   ],
+   "shadow": true
+  }
+ },
+ "scale": 2.0,
+ "sheet": "props",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

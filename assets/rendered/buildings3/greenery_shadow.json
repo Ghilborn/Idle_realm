@@ -1,0 +1,152 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "greenery",
+ "pages": [
+  [
+   "greenery_shadow.png",
+   204,
+   22
+  ]
+ ],
+ "pieces": {
+  "flower_box_gold_L_ground": {
+   "anchor": [
+    -3,
+    3
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "flower_box_gold_L",
+   "page": "greenery_shadow.png",
+   "rect": [
+    181,
+    0,
+    18,
+    13
+   ]
+  },
+  "flower_box_gold_R_ground": {
+   "anchor": [
+    10,
+    5
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "flower_box_gold_R",
+   "page": "greenery_shadow.png",
+   "rect": [
+    130,
+    0,
+    28,
+    14
+   ]
+  },
+  "flower_box_red_L_ground": {
+   "anchor": [
+    -3,
+    3
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "flower_box_red_L",
+   "page": "greenery_shadow.png",
+   "rect": [
+    158,
+    0,
+    23,
+    13
+   ]
+  },
+  "flower_box_red_R": {
+   "anchor": [
+    -16,
+    19
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "kind": "edge",
+   "of": "flower_box_red_R",
+   "page": "greenery_shadow.png",
+   "rect": [
+    199,
+    0,
+    5,
+    3
+   ]
+  },
+  "flower_box_red_R_ground": {
+   "anchor": [
+    10,
+    5
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "flower_box_red_R",
+   "page": "greenery_shadow.png",
+   "rect": [
+    102,
+    0,
+    28,
+    14
+   ]
+  },
+  "planter_1_ground": {
+   "anchor": [
+    11,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "planter_1",
+   "page": "greenery_shadow.png",
+   "rect": [
+    55,
+    0,
+    47,
+    18
+   ]
+  },
+  "planter_2_ground": {
+   "anchor": [
+    20,
+    11
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "planter_2",
+   "page": "greenery_shadow.png",
+   "rect": [
+    0,
+    0,
+    55,
+    22
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "greenery_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

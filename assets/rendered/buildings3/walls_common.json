@@ -1,0 +1,1317 @@
+{
+ "kit": 3,
+ "pages": [
+  [
+   "walls_common.png",
+   2043,
+   1171
+  ]
+ ],
+ "pieces": {
+  "balcony_L": {
+   "anchor": [
+    67,
+    238
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "note": "deck at one storey up",
+   "page": "walls_common.png",
+   "rect": [
+    790,
+    905,
+    90,
+    97
+   ],
+   "shadow": true,
+   "z_base_px": 0
+  },
+  "balcony_R": {
+   "anchor": [
+    23,
+    238
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "note": "deck at one storey up",
+   "page": "walls_common.png",
+   "rect": [
+    880,
+    905,
+    90,
+    97
+   ],
+   "shadow": true,
+   "z_base_px": 0
+  },
+  "cart_door_L": {
+   "anchor": [
+    41,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    877,
+    668,
+    80,
+    209
+   ],
+   "shadow": true
+  },
+  "cart_door_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1371,
+    668,
+    80,
+    209
+   ],
+   "shadow": true
+  },
+  "interior_door_L": {
+   "anchor": [
+    41,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    240,
+    905,
+    80,
+    208
+   ]
+  },
+  "interior_door_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1691,
+    668,
+    80,
+    209
+   ]
+  },
+  "interior_plain_L": {
+   "anchor": [
+    41,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    80,
+    905,
+    80,
+    208
+   ]
+  },
+  "interior_plain_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    400,
+    905,
+    80,
+    208
+   ]
+  },
+  "interior_window_L": {
+   "anchor": [
+    41,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    160,
+    905,
+    80,
+    208
+   ]
+  },
+  "interior_window_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1611,
+    668,
+    80,
+    209
+   ]
+  },
+  "jetty_L": {
+   "anchor": [
+    61,
+    205
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1582,
+    905,
+    85,
+    77
+   ],
+   "shadow": true
+  },
+  "jetty_R": {
+   "anchor": [
+    24,
+    205
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1667,
+    905,
+    80,
+    77
+   ],
+   "shadow": true
+  },
+  "jetty_joists_L": {
+   "anchor": [
+    59,
+    205
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    206,
+    1113,
+    74,
+    43
+   ],
+   "shadow": true,
+   "z_note": "joist tops at the storey top"
+  },
+  "jetty_joists_R": {
+   "anchor": [
+    27,
+    200
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    280,
+    1113,
+    76,
+    43
+   ],
+   "shadow": true,
+   "z_note": "joist tops at the storey top"
+  },
+  "lean_post": {
+   "anchor": [
+    10,
+    124
+   ],
+   "kind": "vertex",
+   "page": "walls_common.png",
+   "rect": [
+    770,
+    905,
+    20,
+    130
+   ],
+   "shadow": true
+  },
+  "lean_roof_L": {
+   "anchor": [
+    103,
+    157
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    643,
+    905,
+    127,
+    180
+   ],
+   "shadow": true
+  },
+  "lean_roof_R": {
+   "anchor": [
+    24,
+    157
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    480,
+    905,
+    127,
+    208
+   ],
+   "shadow": true
+  },
+  "lean_to2_L": {
+   "anchor": [
+    129,
+    189
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    677,
+    351,
+    221,
+    287
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "lean_to2_R": {
+   "anchor": [
+    28,
+    220
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    898,
+    351,
+    221,
+    286
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "lean_to2_forge_L": {
+   "anchor": [
+    129,
+    188
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    1341,
+    351,
+    221,
+    285
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "lean_to2_forge_R": {
+   "anchor": [
+    28,
+    220
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    1119,
+    351,
+    222,
+    286
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "lean_to3_L": {
+   "anchor": [
+    129,
+    188
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1170,
+    0,
+    285,
+    317
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "lean_to3_R": {
+   "anchor": [
+    28,
+    252
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1455,
+    0,
+    285,
+    317
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "lean_to3_forge_L": {
+   "anchor": [
+    129,
+    188
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    1740,
+    0,
+    285,
+    317
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "lean_to3_forge_R": {
+   "anchor": [
+    28,
+    252
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    0,
+    351,
+    285,
+    317
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "passage_arch_L": {
+   "anchor": [
+    41,
+    212
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "note": "both walls of a wing + passage_floor",
+   "page": "walls_common.png",
+   "rect": [
+    338,
+    668,
+    80,
+    232
+   ],
+   "shadow": true
+  },
+  "passage_arch_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "note": "both walls of a wing + passage_floor",
+   "page": "walls_common.png",
+   "rect": [
+    258,
+    668,
+    80,
+    233
+   ],
+   "shadow": true
+  },
+  "passage_floor": {
+   "anchor": [
+    66,
+    39
+   ],
+   "kind": "cell",
+   "page": "walls_common.png",
+   "rect": [
+    1747,
+    905,
+    132,
+    73
+   ]
+  },
+  "plinth_L": {
+   "anchor": [
+    42,
+    37
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    0,
+    1113,
+    83,
+    58
+   ],
+   "shadow": true
+  },
+  "plinth_R": {
+   "anchor": [
+    41,
+    37
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    83,
+    1113,
+    83,
+    58
+   ],
+   "shadow": true
+  },
+  "plinth_corner": {
+   "anchor": [
+    20,
+    34
+   ],
+   "kind": "vertex",
+   "page": "walls_common.png",
+   "rect": [
+    166,
+    1113,
+    40,
+    44
+   ],
+   "shadow": true
+  },
+  "porch_floor": {
+   "anchor": [
+    66,
+    59
+   ],
+   "kind": "cell",
+   "page": "walls_common.png",
+   "rect": [
+    970,
+    905,
+    132,
+    93
+   ]
+  },
+  "porch_long2_L": {
+   "anchor": [
+    104,
+    203
+   ],
+   "extends": "+X (L) / +Y (R) from the origin edge",
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    285,
+    351,
+    196,
+    288
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "porch_long2_R": {
+   "anchor": [
+    28,
+    234
+   ],
+   "extends": "+X (L) / +Y (R) from the origin edge",
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    481,
+    351,
+    196,
+    287
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "porch_long3_L": {
+   "anchor": [
+    104,
+    202
+   ],
+   "extends": "+X (L) / +Y (R) from the origin edge",
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    649,
+    0,
+    260,
+    319
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "porch_long3_R": {
+   "anchor": [
+    29,
+    265
+   ],
+   "extends": "+X (L) / +Y (R) from the origin edge",
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    909,
+    0,
+    261,
+    318
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "porch_long4_L": {
+   "anchor": [
+    104,
+    202
+   ],
+   "extends": "+X (L) / +Y (R) from the origin edge",
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    0,
+    0,
+    324,
+    351
+   ],
+   "shadow": true,
+   "span": 4
+  },
+  "porch_long4_R": {
+   "anchor": [
+    29,
+    298
+   ],
+   "extends": "+X (L) / +Y (R) from the origin edge",
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    324,
+    0,
+    325,
+    351
+   ],
+   "shadow": true,
+   "span": 4
+  },
+  "porch_roof_L": {
+   "anchor": [
+    101,
+    202
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    418,
+    668,
+    125,
+    224
+   ],
+   "shadow": true
+  },
+  "porch_roof_R": {
+   "anchor": [
+    24,
+    202
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1562,
+    351,
+    124,
+    252
+   ],
+   "shadow": true
+  },
+  "porch_steps_L": {
+   "anchor": [
+    60,
+    34
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1879,
+    905,
+    82,
+    65
+   ],
+   "shadow": true
+  },
+  "porch_steps_R": {
+   "anchor": [
+    22,
+    34
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1961,
+    905,
+    82,
+    65
+   ],
+   "shadow": true
+  },
+  "post_inner": {
+   "alias_of": "post_outer",
+   "anchor": [
+    18,
+    202
+   ],
+   "kind": "vertex",
+   "page": "walls_common.png",
+   "rect": [
+    607,
+    905,
+    36,
+    185
+   ],
+   "shadow": true
+  },
+  "post_nn": {
+   "alias_of": "post_outer",
+   "anchor": [
+    18,
+    202
+   ],
+   "kind": "vertex",
+   "page": "walls_common.png",
+   "rect": [
+    607,
+    905,
+    36,
+    185
+   ],
+   "shadow": true,
+   "walls": [
+    -1,
+    -1
+   ]
+  },
+  "post_np": {
+   "alias_of": "post_outer",
+   "anchor": [
+    18,
+    202
+   ],
+   "kind": "vertex",
+   "page": "walls_common.png",
+   "rect": [
+    607,
+    905,
+    36,
+    185
+   ],
+   "shadow": true,
+   "walls": [
+    -1,
+    1
+   ]
+  },
+  "post_outer": {
+   "anchor": [
+    18,
+    202
+   ],
+   "kind": "vertex",
+   "page": "walls_common.png",
+   "rect": [
+    607,
+    905,
+    36,
+    185
+   ],
+   "shadow": true
+  },
+  "post_pn": {
+   "alias_of": "post_outer",
+   "anchor": [
+    18,
+    202
+   ],
+   "kind": "vertex",
+   "page": "walls_common.png",
+   "rect": [
+    607,
+    905,
+    36,
+    185
+   ],
+   "shadow": true,
+   "walls": [
+    1,
+    -1
+   ]
+  },
+  "post_pp": {
+   "alias_of": "post_outer",
+   "anchor": [
+    18,
+    202
+   ],
+   "kind": "vertex",
+   "page": "walls_common.png",
+   "rect": [
+    607,
+    905,
+    36,
+    185
+   ],
+   "shadow": true,
+   "walls": [
+    1,
+    1
+   ]
+  },
+  "post_t": {
+   "alias_of": "post_outer",
+   "anchor": [
+    18,
+    202
+   ],
+   "kind": "vertex",
+   "page": "walls_common.png",
+   "rect": [
+    607,
+    905,
+    36,
+    185
+   ],
+   "shadow": true
+  },
+  "shop_bay_L": {
+   "anchor": [
+    58,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "note": "open bay: counter, goods, flap",
+   "page": "walls_common.png",
+   "rect": [
+    1686,
+    351,
+    97,
+    239
+   ],
+   "shadow": true
+  },
+  "shop_bay_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "note": "open bay: counter, goods, flap",
+   "page": "walls_common.png",
+   "rect": [
+    1783,
+    351,
+    97,
+    239
+   ],
+   "shadow": true
+  },
+  "shop_closed_L": {
+   "anchor": [
+    41,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    797,
+    668,
+    80,
+    209
+   ],
+   "shadow": true
+  },
+  "shop_closed_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1291,
+    668,
+    80,
+    209
+   ],
+   "shadow": true
+  },
+  "shop_open_L": {
+   "anchor": [
+    55,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    703,
+    668,
+    94,
+    209
+   ],
+   "shadow": true
+  },
+  "shop_open_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    1197,
+    668,
+    94,
+    209
+   ],
+   "shadow": true
+  },
+  "stub_door_L": {
+   "anchor": [
+    41,
+    91
+   ],
+   "cutaway": true,
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1182,
+    905,
+    80,
+    88
+   ]
+  },
+  "stub_door_R": {
+   "anchor": [
+    39,
+    91
+   ],
+   "cutaway": true,
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1342,
+    905,
+    80,
+    88
+   ]
+  },
+  "stub_plain_L": {
+   "anchor": [
+    41,
+    91
+   ],
+   "cutaway": true,
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1102,
+    905,
+    80,
+    88
+   ]
+  },
+  "stub_plain_R": {
+   "anchor": [
+    39,
+    90
+   ],
+   "cutaway": true,
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1502,
+    905,
+    80,
+    87
+   ]
+  },
+  "stub_window_L": {
+   "anchor": [
+    41,
+    91
+   ],
+   "cutaway": true,
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1422,
+    905,
+    80,
+    87
+   ]
+  },
+  "stub_window_R": {
+   "anchor": [
+    39,
+    91
+   ],
+   "cutaway": true,
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1262,
+    905,
+    80,
+    88
+   ]
+  },
+  "upper_plain_L": {
+   "anchor": [
+    41,
+    187
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1931,
+    668,
+    80,
+    208
+   ],
+   "shadow": true,
+   "storey": 1
+  },
+  "upper_plain_R": {
+   "anchor": [
+    39,
+    188
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1451,
+    668,
+    80,
+    209
+   ],
+   "shadow": true,
+   "storey": 1
+  },
+  "upper_window_L": {
+   "anchor": [
+    41,
+    187
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    0,
+    905,
+    80,
+    208
+   ],
+   "shadow": true,
+   "storey": 1
+  },
+  "upper_window_R": {
+   "anchor": [
+    39,
+    188
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    1531,
+    668,
+    80,
+    209
+   ],
+   "shadow": true,
+   "storey": 1
+  },
+  "wall_door_closed_L": {
+   "anchor": [
+    47,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    1880,
+    351,
+    86,
+    237
+   ],
+   "shadow": true
+  },
+  "wall_door_closed_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    0,
+    668,
+    86,
+    237
+   ],
+   "shadow": true
+  },
+  "wall_door_open_L": {
+   "anchor": [
+    47,
+    212
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    86,
+    668,
+    86,
+    236
+   ],
+   "shadow": true
+  },
+  "wall_door_open_R": {
+   "anchor": [
+    39,
+    212
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    172,
+    668,
+    86,
+    236
+   ],
+   "shadow": true
+  },
+  "wall_plain2_L": {
+   "anchor": [
+    41,
+    212
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1771,
+    668,
+    80,
+    208
+   ],
+   "shadow": true,
+   "variant": 1
+  },
+  "wall_plain2_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1037,
+    668,
+    80,
+    209
+   ],
+   "shadow": true,
+   "variant": 1
+  },
+  "wall_plain3_L": {
+   "anchor": [
+    41,
+    212
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    1851,
+    668,
+    80,
+    208
+   ],
+   "shadow": true,
+   "variant": 2
+  },
+  "wall_plain3_R": {
+   "anchor": [
+    39,
+    212
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    320,
+    905,
+    80,
+    208
+   ],
+   "shadow": true,
+   "variant": 2
+  },
+  "wall_plain_L": {
+   "anchor": [
+    41,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    543,
+    668,
+    80,
+    209
+   ],
+   "shadow": true
+  },
+  "wall_plain_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_common.png",
+   "rect": [
+    957,
+    668,
+    80,
+    209
+   ],
+   "shadow": true
+  },
+  "wall_window_L": {
+   "anchor": [
+    41,
+    213
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    623,
+    668,
+    80,
+    209
+   ],
+   "shadow": true
+  },
+  "wall_window_R": {
+   "anchor": [
+    39,
+    213
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_common.png",
+   "rect": [
+    1117,
+    668,
+    80,
+    209
+   ],
+   "shadow": true
+  }
+ },
+ "scale": 2.0,
+ "sheet": "walls_common",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

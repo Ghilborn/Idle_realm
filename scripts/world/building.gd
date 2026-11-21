@@ -431,7 +431,7 @@ func _label_top(top_y: float) -> void:
 class KitFx extends Node2D:
 	## Multiply by mix(vec3(1), rgb, a) (the kit v3 shadow encoding); the alpha fades with the modulate.
 	const SHADOW_SHADER := "shader_type canvas_item;
-render_mode blend_mul;
+render_mode blend_mul, unshaded;
 void fragment() {
 	COLOR = vec4(mix(vec3(1.0), COLOR.rgb, COLOR.a), 1.0);
 }
@@ -447,6 +447,7 @@ void fragment() {
 		if kind == "glow":
 			var mat := CanvasItemMaterial.new()
 			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED  # 2D lights must not brighten the glow's empty texels
 			material = mat
 			_glow = true
 		else:

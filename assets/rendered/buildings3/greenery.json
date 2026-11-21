@@ -1,0 +1,317 @@
+{
+ "kit": 3,
+ "omitted": [
+  "hedge_L",
+  "hedge_R",
+  "hedge_corner",
+  "shrub_1",
+  "shrub_2",
+  "shrub_3",
+  "tree_court",
+  "tree_small_1",
+  "tree_small_2"
+ ],
+ "pages": [
+  [
+   "greenery.png",
+   1199,
+   134
+  ]
+ ],
+ "pieces": {
+  "flower_box_gold_L": {
+   "anchor": [
+    34,
+    30
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "note": "under a window sill",
+   "page": "greenery.png",
+   "rect": [
+    1089,
+    0,
+    55,
+    48
+   ],
+   "shadow": true
+  },
+  "flower_box_gold_R": {
+   "anchor": [
+    21,
+    30
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "note": "under a window sill",
+   "page": "greenery.png",
+   "rect": [
+    1144,
+    0,
+    55,
+    48
+   ],
+   "shadow": true
+  },
+  "flower_box_red_L": {
+   "anchor": [
+    34,
+    30
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "note": "under a window sill",
+   "page": "greenery.png",
+   "rect": [
+    1034,
+    0,
+    55,
+    48
+   ],
+   "shadow": true
+  },
+  "flower_box_red_R": {
+   "anchor": [
+    21,
+    32
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "note": "under a window sill",
+   "page": "greenery.png",
+   "rect": [
+    979,
+    0,
+    55,
+    50
+   ],
+   "shadow": true
+  },
+  "ivy_1_L": {
+   "anchor": [
+    39,
+    36
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    835,
+    0,
+    72,
+    56
+   ]
+  },
+  "ivy_1_R": {
+   "anchor": [
+    33,
+    36
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    907,
+    0,
+    72,
+    56
+   ]
+  },
+  "ivy_2_L": {
+   "anchor": [
+    39,
+    73
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    342,
+    0,
+    72,
+    93
+   ]
+  },
+  "ivy_2_R": {
+   "anchor": [
+    33,
+    67
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    486,
+    0,
+    72,
+    87
+   ]
+  },
+  "ivy_3_L": {
+   "anchor": [
+    39,
+    113
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    72,
+    0,
+    72,
+    133
+   ]
+  },
+  "ivy_3_R": {
+   "anchor": [
+    33,
+    114
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    0,
+    0,
+    72,
+    134
+   ]
+  },
+  "planter_1": {
+   "anchor": [
+    26,
+    56
+   ],
+   "kind": "cell",
+   "page": "greenery.png",
+   "rect": [
+    711,
+    0,
+    52,
+    66
+   ],
+   "shadow": true
+  },
+  "planter_2": {
+   "anchor": [
+    41,
+    56
+   ],
+   "kind": "cell",
+   "page": "greenery.png",
+   "rect": [
+    558,
+    0,
+    82,
+    77
+   ],
+   "shadow": true
+  },
+  "vine_1_L": {
+   "anchor": [
+    39,
+    42
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    763,
+    0,
+    72,
+    61
+   ]
+  },
+  "vine_1_R": {
+   "anchor": [
+    33,
+    49
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    640,
+    0,
+    71,
+    69
+   ]
+  },
+  "vine_2_L": {
+   "anchor": [
+    39,
+    71
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    414,
+    0,
+    72,
+    91
+   ]
+  },
+  "vine_2_R": {
+   "anchor": [
+    33,
+    81
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    270,
+    0,
+    72,
+    101
+   ]
+  },
+  "vine_3_L": {
+   "anchor": [
+    39,
+    103
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    144,
+    0,
+    62,
+    118
+   ]
+  },
+  "vine_3_R": {
+   "anchor": [
+    33,
+    95
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "overlay": true,
+   "page": "greenery.png",
+   "rect": [
+    206,
+    0,
+    64,
+    115
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "greenery",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

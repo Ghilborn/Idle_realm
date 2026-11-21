@@ -1,0 +1,82 @@
+{
+ "_doc": "Kit v3 Garden District remodel palette (docs/art/building_kit_v3.md section 8). Real albedo (sRGB), lit by Cycles in tools/blender/kit3_style.py; per-voxel tone varies only within each material's own hue (no moss, no green on buildings). Darker and richer than style_v2 so dusk (day x CanvasModulate + glow) keeps contrast: near-black slate and timber against warm plaster and amber windows. Districts not yet built natively (slum, civic, castle, farm, barn) are the design for the full batch.",
+ "shared": {
+  "glass": "#363e4a",
+  "glass_int": "#2a2f38",
+  "iron": "#25221f",
+  "section": "#2a2019",
+  "lead": "#4a525c",
+  "int_plaster": "#cdb893",
+  "int_timber": "#4a3020",
+  "mortar": "#57524b",
+  "coal": "#2a2624",
+  "ember": "#c0602a",
+  "pot": "#8d4e35",
+  "cobble": "#a19b90",
+  "cobble_joint": "#5f5b55",
+  "goods_red": "#94483a",
+  "goods_ochre": "#b08a3c",
+  "goods_cream": "#d6cbb2",
+  "goods_blue": "#4c5f80",
+  "canvas": "#c9bda2"
+ },
+ "common": {
+  "slate": "#363f4d",
+  "timber": "#3b2618",
+  "plaster": "#d3bc97",
+  "stone": "#8e877b",
+  "stone_dark": "#6f695f",
+  "step": "#a8a092",
+  "door": "#5b3a22",
+  "sash": "#3b2618",
+  "deck": "#6e4a2e",
+  "chimney": "#7b6e62",
+  "brick": "#874a37"
+ },
+ "wealthy": {
+  "slate": "#2b3341",
+  "timber": "#2e1e15",
+  "plaster": "#e0d0b1",
+  "stone": "#bcb09b",
+  "stone_dark": "#8b857e",
+  "stone_trim": "#cfc4ae",
+  "step": "#b6ad9d",
+  "door": "#4f2523",
+  "sash": "#d3cbb9",
+  "deck": "#5a3a26",
+  "chimney": "#a99d8a",
+  "brick": "#7e4433"
+ },
+ "slum": {
+  "_plan": "weathered boards, patched dark shingle and thatch",
+  "shingle": "#4a4038",
+  "thatch": "#8a7550",
+  "boards": "#6a5644",
+  "timber": "#3e2c20",
+  "plaster": "#b9a689",
+  "stone": "#7a746a"
+ },
+ "civic": {
+  "_plan": "pale ashlar, slate and lead",
+  "slate": "#303846",
+  "stone": "#c4bcab",
+  "stone_trim": "#d8d0bf",
+  "lead": "#56606b",
+  "door": "#3a2a20"
+ },
+ "castle": {
+  "_plan": "grey rubble and ashlar, lead flats, dark slate cones",
+  "stone": "#8f8c86",
+  "stone_trim": "#aaa69e",
+  "slate": "#2f3542",
+  "lead": "#56606b"
+ },
+ "farm": {
+  "_plan": "thatch and shingle on timber; whitewashed infill; barns in dark boards",
+  "thatch": "#9a8058",
+  "shingle": "#4e443a",
+  "timber": "#3b2618",
+  "plaster": "#d9ccb2",
+  "boards": "#4a3628"
+ }
+}

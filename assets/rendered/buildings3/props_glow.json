@@ -1,0 +1,91 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "props",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "props_glow.png",
+   1385,
+   295
+  ]
+ ],
+ "pieces": {
+  "brazier_glow": {
+   "anchor": [
+    190,
+    133
+   ],
+   "fire": "fire_small",
+   "kind": "cell",
+   "of": "brazier",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    1003,
+    0,
+    382,
+    258
+   ]
+  },
+  "lantern_post_glow": {
+   "anchor": [
+    152,
+    169
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "lantern_post",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    683,
+    0,
+    320,
+    261
+   ]
+  },
+  "lantern_wall_L_glow": {
+   "anchor": [
+    204,
+    205
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "note": "wall or gate lantern",
+   "of": "lantern_wall_L",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    0,
+    0,
+    338,
+    295
+   ]
+  },
+  "lantern_wall_R_glow": {
+   "anchor": [
+    132,
+    205
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "note": "wall or gate lantern",
+   "of": "lantern_wall_R",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    338,
+    0,
+    345,
+    295
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "props_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

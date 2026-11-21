@@ -161,7 +161,8 @@ func _render(tier: String, site_kind: String, seed_value: int) -> void:
 			_hatch(r, Color8(250, 250, 250))
 			_outline(r, Color8(250, 250, 250))
 		else:
-			_outline(r, OUTLINE)
+			for pr in BuildingShape.parts_of(b):  # (L/T/U/court buildings: one outline per part)
+				_outline(pr, OUTLINE)
 		if b.get("throne_room", false):
 			var tr: Rect2i = b.throne_rect
 			img.fill_rect(Rect2i(tr.position * s, tr.size * s), Color8(250, 200, 40))

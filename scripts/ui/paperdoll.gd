@@ -31,6 +31,8 @@ func _draw() -> void:
 	# The hero, big and pixel-crisp, facing the viewer.
 	if _figure != null:
 		var src := Rect2(30, 22, 68, 92)  # the figure within its 128x128 frame
+		var fsc := _hero.portrait_scale()  # a denser sheet has the same figure in more pixels
+		src = Rect2(src.position * fsc, src.size * fsc)
 		var fh := size.y - 24.0
 		var fw := fh * src.size.x / src.size.y
 		var at := Vector2((w - fw) / 2.0, 12.0)

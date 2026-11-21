@@ -39,8 +39,10 @@ const DIRS: Array[Vector2i] = [
 ## For each corner, the two edges beside it.
 const CORNER_EDGES := [[0, 1], [2, 1], [2, 3], [0, 3]]
 
-const W := 64
-const H := 32
+## Fringe tile size in texture pixels: 64 x 32 times the terrain sheet scale
+## (TerrainArt.sheet_scale(); set by reset()).
+static var W := 64
+static var H := 32
 const WIDTH := 0.55  # how far into the cell a fringe reaches (cell = 1)
 const RAGGED := 0.24  # amplitude of the edge noise
 const FIRST_SOURCE := 100
@@ -63,6 +65,14 @@ static func reset(ts: TileSet) -> void:
 	_tile_set = ts
 	_sources.clear()
 	_kind_px.clear()
+	var tp := TerrainArt.tile_px()
+	if tp.x != W or tp.y != H:  # the terrain sheet's scale changed: redo the per-pixel tables
+		W = tp.x
+		H = tp.y
+		_weights.clear()
+		_shore_weights.clear()
+		_self_weights = PackedFloat32Array()
+		_inside = PackedByteArray()
 
 
 ## Ground kind of an atlas tile from TerrainArt, or NONE.
@@ -188,7 +198,7 @@ static func _kind_pixels(kind: int) -> PackedByteArray:
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
-	var region := img.get_region(Rect2i(at.x * TerrainArt.CELL, at.y * TerrainArt.CELL + TerrainArt.CELL - H, W, H))
+	var region := img.get_region(Rect2i(at.x * TerrainArt.cell_px(), at.y * TerrainArt.cell_px() + TerrainArt.cell_px() - H, W, H))
 	_kind_px[kind] = region.get_data()
 	return _kind_px[kind]
 

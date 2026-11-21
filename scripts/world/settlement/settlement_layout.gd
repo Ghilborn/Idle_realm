@@ -270,7 +270,7 @@ func _rect_centre(r: Rect2i) -> Vector2i:
 func _run_walled() -> void:
 	var stages: Array[Callable] = [_place_anchors, _build_walls, _paint_anchors, _route_main_streets, _build_waterfront,
 		_add_squares, _measure_wall_distance, _build_wards, _type_districts, _cut_streets, _compute_ramps, _place_lots,
-		_grow_buildings, _drop_unreachable, _fill_back_plots, _assign_required, _mud_leftovers, _measure_blocks,
+		_grow_buildings, _drop_unreachable, _fill_back_plots, _assign_required, _mud_leftovers, _shape_buildings, _measure_blocks,
 		_place_hitching_posts, _place_farms]
 	for st in stages:
 		var t0 := Time.get_ticks_usec()
@@ -1665,6 +1665,39 @@ func _mud_leftovers() -> void:
 			kind[i] = Kind.MUD
 
 
+## Gives some buildings an L, T, U or courtyard footprint (roadmap 14.12 B1): `parts` and `notches`
+## beside the bounding `rect`; the notch cells go back to lot ground (YARD). Only for layout
+## version >= shapes.min_version (BuildingShape.layout_version: older saves keep rectangles), and
+## only the types whose catalogue entry lists shapes. Dice come from the seed and the building,
+## never from the layout's own streams, so nothing else moves.
+func _shape_buildings() -> void:
+	var scfg: Dictionary = cfg.get("shapes", {})
+	if scfg.is_empty() or BuildingShape.layout_version < int(scfg.get("min_version", 2)):
+		return
+	var chance := float(scfg.get("chance", 0.6))
+	for b in buildings:
+		if b.landmark or b.type == "plot_for_sale" or b.type == "castle":
+			continue
+		var allowed: Array = Settlement.type_info(String(b.type)).get("shapes", [])
+		if allowed.is_empty():
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([seed_value, "shape", int(b.id), b.rect])
+		if rng.randf() >= chance:
+			continue
+		var made := BuildingShape.make(Rect2i(b.rect), DIR_NAMES.find(String(b.facing)), allowed, rng)
+		if made.is_empty():
+			continue
+		for k in made:
+			b[k] = made[k]
+		for n: Rect2i in made.notches:
+			for y in range(n.position.y, n.end.y):
+				for x in range(n.position.x, n.end.x):
+					var i := idx(Vector2i(x, y))
+					kind[i] = Kind.YARD
+					occupant[i] = 0
+
+
 ## Building coverage of the lot blocks inside the wall outside the garden district (squares are
 ## not blocks): block_cells, built_cells, coverage = built / block cells, blocks = per-block share;
 ## porch_cells; main_front_cells / main_front_built / main_front_share (lot cells on a main
@@ -2397,6 +2430,7 @@ func _run_village() -> void:
 	var reach_out := radius - 2.0
 	_road_farms(paths, func(i: int) -> bool: return Vector2(cell(i)).distance_to(Vector2(gc)) >= reach_out,
 		_vr("fields", [4, 7]), Vector2i.ZERO)
+	_shape_buildings()
 	problems.append_array(validate())
 	_splitter = null
 
@@ -2436,5 +2470,8 @@ func count_type(type: String, dtype: String = "") -> int:
 func layout_hash() -> int:
 	var summary: Array = []
 	for b in buildings:
-		summary.append([b.type, b.rect, b.door, b.facing, b.stories, b.district])
+		if b.has("parts"):
+			summary.append([b.type, b.rect, b.door, b.facing, b.stories, b.district, b.parts])
+		else:
+			summary.append([b.type, b.rect, b.door, b.facing, b.stories, b.district])
 	return hash([kind, height, district, summary, hitching_posts.size(), fields.size()])

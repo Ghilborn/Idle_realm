@@ -7,15 +7,41 @@ isometric RPGs. Everything here is original procedural art: no external assets.
 
 Run scripts with:  blender -b --python tools/blender/<script>.py -- <args>
 """
+import json
 import math
 import os
 import random
+import sys
 
 import bpy
 import mathutils
 
-TILE_W = 64  # ground diamond width in pixels
-PX_PER_UNIT = TILE_W / math.sqrt(2.0)  # a world unit along a grid axis, in pixels
+
+
+def _art_scale():
+    """ART_SCALE: pixels of art per world pixel (docs/plans/14_12_shapes_and_art_scale.md).
+    From `--art-scale=<x>` on the command line, else the KIT_ART_SCALE environment variable,
+    else data/art.json ("art_scale"), else 1.0."""
+    for a in sys.argv:
+        if a.startswith("--art-scale="):
+            return float(a.split("=", 1)[1])
+    env = os.environ.get("KIT_ART_SCALE", "")
+    if env:
+        return float(env)
+    try:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "art.json")
+        with open(path, encoding="utf-8") as fh:
+            return float(json.load(fh).get("art_scale", 1.0))
+    except (OSError, ValueError):
+        return 1.0
+
+
+ART_SCALE = _art_scale()
+TILE_W = 64  # ground diamond width in game (world) pixels
+## A world unit along a grid axis, in rendered pixels: x ART_SCALE. Callers give frame/atlas
+## sizes in rendered pixels, so a sheet for art scale s has frames s times the 1.0 size, and
+## its JSON must carry "scale": s.
+PX_PER_UNIT = TILE_W * ART_SCALE / math.sqrt(2.0)
 ELEVATION = math.radians(30.0)  # camera height angle -> 2:1 diamonds
 
 

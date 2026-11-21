@@ -200,9 +200,10 @@ func _sheet_frame(sheet_name: String, index: int, at: Vector2, flip := false) ->
 	var big := sheet_name in SpellFx.BIG_FX
 	var fs := 512 if big else 256
 	var anchor := Vector2(256, 296) if big else Vector2(128, 196)
-	var frames := maxi(1, tex.get_width() / fs)
+	var sfs := roundi(fs * SpellFx.fx_scale(sheet_name))  # frame size in sheet pixels (ART_SCALE)
+	var frames := maxi(1, tex.get_width() / sfs)
 	draw_set_transform(at, 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
-	draw_texture_rect_region(tex, Rect2(-anchor / 2.0, Vector2(fs, fs) / 2.0), Rect2(clampi(index, 0, frames - 1) * fs, 0, fs, fs))
+	draw_texture_rect_region(tex, Rect2(-anchor / 2.0, Vector2(fs, fs) / 2.0), Rect2(clampi(index, 0, frames - 1) * sfs, 0, sfs, sfs))
 	draw_set_transform(Vector2.ZERO)
 
 

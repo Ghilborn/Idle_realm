@@ -45,6 +45,7 @@
 			"roles": {"noble": 1, "servant": 2},
 			"services": [],
 			"aliases": [],
+			"shapes": ["L", "T", "U", "court"],
 			"stories_hint": [2, 3]
 		},
 		"villa": {
@@ -63,6 +64,7 @@
 			"roles": {"noble": 1, "servant": 1},
 			"services": [],
 			"aliases": [],
+			"shapes": ["L", "U", "court"],
 			"stories_hint": [1, 3]
 		},
 		"barracks": {
@@ -79,6 +81,7 @@
 			"roles": {"guard": 6, "captain": 1},
 			"services": [],
 			"aliases": [],
+			"shapes": ["U", "court", "L"],
 			"stories_hint": [1, 2]
 		},
 		"armoury": {
@@ -93,6 +96,7 @@
 			"roles": {"quartermaster": 1},
 			"services": [],
 			"aliases": [],
+			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
 		"stable": {
@@ -109,6 +113,7 @@
 			"roles": {"groom": 1},
 			"services": [],
 			"aliases": [],
+			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
 		"stables": {
@@ -127,6 +132,7 @@
 			"roles": {"stablemaster": 1, "groom": 1},
 			"services": ["stable"],
 			"aliases": ["stables"],
+			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
 		"shop": {
@@ -143,6 +149,7 @@
 			"roles": {"shopkeeper": 1},
 			"services": ["shop"],
 			"aliases": [],
+			"shapes": ["L"],
 			"stories_hint": [1, 3]
 		},
 		"general_store": {
@@ -159,6 +166,7 @@
 			"roles": {"merchant": 1},
 			"services": ["shop", "shop:general_store"],
 			"aliases": ["general_store"],
+			"shapes": ["L"],
 			"stories_hint": [1, 3]
 		},
 		"provisioner": {
@@ -191,6 +199,7 @@
 			"roles": {"baker": 1, "apprentice": 1},
 			"services": ["shop", "food"],
 			"aliases": [],
+			"shapes": ["L"],
 			"stories_hint": [1, 3]
 		},
 		"jeweler": {
@@ -225,6 +234,7 @@
 			"roles": {"innkeeper": 1, "maid": 1, "cook": 1},
 			"services": ["rest", "drink", "food"],
 			"aliases": [],
+			"shapes": ["L", "T", "U"],
 			"stories_hint": [2, 3]
 		},
 		"tavern": {
@@ -243,6 +253,7 @@
 			"roles": {"innkeeper": 1, "barmaid": 1, "cook": 1},
 			"services": ["drink", "rest", "food"],
 			"aliases": ["tavern"],
+			"shapes": ["L", "T"],
 			"stories_hint": [1, 3]
 		},
 		"bank": {
@@ -261,6 +272,7 @@
 			"roles": {"banker": 2, "guard": 1},
 			"services": ["bank"],
 			"aliases": ["bank"],
+			"shapes": ["L"],
 			"stories_hint": [1, 3]
 		},
 		"house": {
@@ -277,6 +289,7 @@
 			"roles": {"resident": 2},
 			"services": [],
 			"aliases": [],
+			"shapes": ["L", "T"],
 			"stories_hint": [1, 2]
 		},
 		"shack": {
@@ -307,6 +320,7 @@
 			"roles": {"guildmaster_warrior": 1, "trainer": 1},
 			"services": ["train:warrior"],
 			"aliases": ["warriors_guild"],
+			"shapes": ["L", "U"],
 			"stories_hint": [1, 3]
 		},
 		"mages_guild": {
@@ -325,6 +339,7 @@
 			"roles": {"guildmaster_mage": 1, "scribe": 1},
 			"services": ["train:mage", "craft:scribing", "shop", "shop:mages_guild"],
 			"aliases": ["mages_guild"],
+			"shapes": ["L", "T"],
 			"stories_hint": [2, 4]
 		},
 		"rangers_guild": {
@@ -343,6 +358,7 @@
 			"roles": {"guildmaster_ranger": 1, "trainer": 1},
 			"services": ["train:ranger"],
 			"aliases": ["rangers_guild"],
+			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
 		"scribe": {
@@ -359,6 +375,7 @@
 			"roles": {"scribe": 1},
 			"services": ["shop"],
 			"aliases": [],
+			"shapes": ["L"],
 			"stories_hint": [1, 3]
 		},
 		"alchemist": {
@@ -375,6 +392,7 @@
 			"roles": {"alchemist": 1},
 			"services": ["shop"],
 			"aliases": [],
+			"shapes": ["L"],
 			"stories_hint": [1, 3]
 		},
 		"blacksmith": {
@@ -393,6 +411,7 @@
 			"roles": {"blacksmith": 1, "apprentice": 1},
 			"services": ["craft:smithing", "smelt", "repair", "shop", "shop:blacksmith"],
 			"aliases": ["blacksmith"],
+			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
 		"carpenter": {
@@ -411,6 +430,7 @@
 			"roles": {"carpenter": 1, "apprentice": 1},
 			"services": ["craft:carpentry", "shop", "shop:carpenter"],
 			"aliases": ["carpenter"],
+			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
 		"bowyer": {
@@ -445,6 +465,7 @@
 			"roles": {"tailor": 1, "apprentice": 1},
 			"services": ["craft:tailoring", "shop", "shop:tailor"],
 			"aliases": ["tailor"],
+			"shapes": ["L"],
 			"stories_hint": [1, 3]
 		},
 		"weaver": {
@@ -573,6 +594,7 @@
 			"roles": {"warehouseman": 1, "labourer": 2},
 			"services": [],
 			"aliases": [],
+			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
 		"fishmonger": {
@@ -673,6 +695,7 @@
 			"roles": {"priest": 1, "acolyte": 2},
 			"services": ["pray"],
 			"aliases": [],
+			"shapes": ["T", "L"],
 			"stories_hint": [2, 4]
 		},
 		"jail": {
@@ -689,6 +712,7 @@
 			"roles": {"jailer": 1, "guard": 2},
 			"services": ["jail"],
 			"aliases": [],
+			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
 		"hospital": {
@@ -707,6 +731,7 @@
 			"roles": {"healer": 1, "nurse": 2},
 			"services": ["heal", "shop", "shop:healer"],
 			"aliases": ["healer"],
+			"shapes": ["L", "U"],
 			"stories_hint": [1, 3]
 		},
 		"brothel": {
@@ -723,6 +748,7 @@
 			"roles": {"madam": 1, "courtesan": 3, "bouncer": 1},
 			"services": ["drink"],
 			"aliases": [],
+			"shapes": ["L", "U"],
 			"stories_hint": [2, 2]
 		},
 		"fighting_pit": {
@@ -757,6 +783,7 @@
 			"roles": {"farmer": 1, "farmhand": 1},
 			"services": [],
 			"aliases": [],
+			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
 		"barn": {

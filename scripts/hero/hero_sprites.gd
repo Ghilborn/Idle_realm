@@ -60,10 +60,14 @@ static func build_cached(body_layers: Array[String], weapon: String, columns: in
 static func build(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> SpriteFrames:
 	if not body_layers.is_empty() and has_layer(body_layers[0]):
 		return _build_voxel(body_layers, weapon, columns <= WALK_ONLY_COLUMNS)
-	var sheet := compose(body_layers, weapon, columns)
+	var sc := layer_scale(body_layers[0]) if not body_layers.is_empty() else 1.0
+	var fs := roundi(FRAME * sc)  # frame size in sheet pixels
+	var sheet := compose(body_layers, weapon, columns, fs)
 	var tex := ImageTexture.create_from_image(sheet)
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
+	if sc != 1.0:
+		frames.set_meta("char_scale", sc)
 	for anim: String in ANIMS:
 		var spec: Array = ANIMS[anim]
 		if int(spec[0]) + int(spec[1]) > columns:
@@ -76,13 +80,14 @@ static func build(body_layers: Array[String], weapon: String, columns: int = COL
 			for i in int(spec[1]):
 				var at := AtlasTexture.new()
 				at.atlas = tex
-				at.region = Rect2((int(spec[0]) + i) * FRAME, row * FRAME, FRAME, FRAME)
+				at.region = Rect2((int(spec[0]) + i) * fs, row * fs, fs, fs)
 				frames.add_frame(anim_name, at)
 	return frames
 
 
 ## Stacks layer sheets into one image, row by row so the weapon can go behind or in front.
-static func compose(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> Image:
+## `fs` is the frame size in sheet pixels (FRAME x the sheet's scale).
+static func compose(body_layers: Array[String], weapon: String, columns: int = COLUMNS, fs: int = FRAME) -> Image:
 	var body: Array[Image] = []
 	for layer in body_layers:
 		body.append(_load(layer))
@@ -91,7 +96,7 @@ static func compose(body_layers: Array[String], weapon: String, columns: int = C
 	if weapon != "" and not is_rendered(weapon):
 		behind_rows = WEAPON_BEHIND_ROWS
 
-	var out := Image.create(FRAME * columns, FRAME * ROWS, false, Image.FORMAT_RGBA8)
+	var out := Image.create(fs * columns, fs * ROWS, false, Image.FORMAT_RGBA8)
 	for row in ROWS:
 		var order: Array[Image] = []
 		if weapon_img and behind_rows.has(row):
@@ -99,7 +104,7 @@ static func compose(body_layers: Array[String], weapon: String, columns: int = C
 		order.append_array(body)
 		if weapon_img and not behind_rows.has(row):
 			order.append(weapon_img)
-		var strip := Rect2i(0, row * FRAME, FRAME * columns, FRAME)
+		var strip := Rect2i(0, row * fs, fs * columns, fs)
 		for img in order:
 			out.blend_rect(img, strip, strip.position)
 	return out
@@ -118,6 +123,25 @@ static func layer_path(layer: String) -> String:
 	if use_rendered and ResourceLoader.exists(RENDERED_DIR + layer + ".png"):
 		return RENDERED_DIR + layer + ".png"
 	return DIR + String(OLD_STAND_INS.get(layer, layer)) + ".png"
+
+
+## The ART_SCALE of a layer's sheet (default 1): the optional "scale" key of its JSON (voxel
+## layers: <name>.json in LAYER_DIR; old-style sheets: <name>.json next to the PNG). Heavier
+## sheets are drawn at 1/scale. Painted critter sheets and the old Flare pack are always 1.
+static func layer_scale(layer: String) -> float:
+	if CritterArt.has(layer):
+		return 1.0
+	if has_layer(layer):
+		return ArtScale.sheet_scale(_meta(layer), "art_scale")
+	var path := layer_path(layer)
+	if path.begins_with(RENDERED_DIR):
+		return ArtScale.sheet_scale(path.get_basename() + ".json")
+	return 1.0
+
+
+## The scale a built SpriteFrames' sheet was rendered at.
+static func frames_scale(frames: SpriteFrames) -> float:
+	return float(frames.get_meta("char_scale", 1.0)) if frames != null else 1.0
 
 
 static func is_rendered(layer: String) -> bool:
@@ -191,13 +215,14 @@ static func release_layers() -> void:
 ## Places a sprite showing `frames` so the feet land on its node's position.
 static func fit(sprite: AnimatedSprite2D) -> void:
 	var f := sprite.sprite_frames
+	var sc := frames_scale(f)
 	if f != null and f.has_meta("voxel"):
-		sprite.scale = Vector2.ONE / TEX_SCALE
-		sprite.offset = VIRTUAL / 2.0 - VIRTUAL_ANCHOR
+		sprite.scale = Vector2.ONE / (TEX_SCALE * sc)
+		sprite.offset = (VIRTUAL / 2.0 - VIRTUAL_ANCHOR) * sc
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	else:
-		sprite.scale = Vector2.ONE
-		sprite.offset = Vector2(FRAME / 2.0, FRAME / 2.0) - ANCHOR
+		sprite.scale = Vector2.ONE * ArtScale.draw_scale(sc)
+		sprite.offset = (Vector2(FRAME / 2.0, FRAME / 2.0) - ANCHOR) * sc
 
 
 ## Recolours plate armour (alpha-254 pixels) on `sprite` to an ore's colours, or clears it.
@@ -253,6 +278,9 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 		layers.append(weapon_layer)
 	var metas: Array = layers.map(func(l: String) -> Dictionary: return _meta(l))
 	var base: Dictionary = metas[0]
+	var sc := ArtScale.sheet_scale(base, "art_scale")
+	var virtual := VIRTUAL * sc
+	var virtual_anchor := VIRTUAL_ANCHOR * sc
 	var game_anims: Array = ["stance", "run"] if walk_only else ANIMS.keys()
 	var animal_rows := (base.get("anims", {}) as Dictionary).has("stand")  # animal sheets were rendered one row (45 degrees) ahead of the hero's
 	if animal_rows:
@@ -338,6 +366,8 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	frames.set_meta("voxel", true)
+	if sc != 1.0:
+		frames.set_meta("char_scale", sc)
 	for k in out_frames.size():
 		var f: Array = out_frames[k]
 		var anim_name := "%s_%s" % [f[0], DIR_NAMES[(int(f[1]) + 1) % 8 if animal_rows else int(f[1])]]
@@ -349,11 +379,11 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 		if img == null:
 			at.atlas = texes[0]
 			at.region = Rect2(0, 0, 1, 1)
-			at.margin = Rect2(0, 0, VIRTUAL.x - 1, VIRTUAL.y - 1)
+			at.margin = Rect2(0, 0, virtual.x - 1, virtual.y - 1)
 		else:
 			at.atlas = texes[place[k][0]]
 			at.region = Rect2(place[k][1], place[k][2], img.get_width(), img.get_height())
-			at.margin = Rect2(Vector2(f[4], f[5]) + VIRTUAL_ANCHOR, VIRTUAL - Vector2(img.get_size()))
+			at.margin = Rect2(Vector2(f[4], f[5]) + virtual_anchor, virtual - Vector2(img.get_size()))
 		at.filter_clip = true
 		frames.add_frame(anim_name, at)
 	for anim_name in frames.get_animation_names():

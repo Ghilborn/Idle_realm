@@ -58,8 +58,12 @@ static func check_city(seed_value: int) -> Array[String]:
 			fails.append("%s: not kit-ready (drawn as a box)" % tag)
 		var full := BuildingKit.assemble(b, {"mode": "full"})
 		var walls := full.filter(func(p: Dictionary) -> bool: return p["role"] in ["wall", "door"])
-		if walls.size() != (rect.size.x + rect.size.y) * stories:
-			fails.append("%s: %d wall pieces, want %d" % [tag, walls.size(), (rect.size.x + rect.size.y) * stories])
+		var shaped := BuildingShape.is_shaped(b)
+		var near_n := BuildingKit.near_edges(BuildingShape.parts_of(b)).size()  # (rect.size.x + rect.size.y for a rectangle)
+		if not shaped and near_n != rect.size.x + rect.size.y:
+			fails.append("%s: %d near edges for a %s rectangle" % [tag, near_n, rect.size])
+		if walls.size() != near_n * stories:
+			fails.append("%s: %d wall pieces, want %d" % [tag, walls.size(), near_n * stories])
 		var doors := full.filter(func(p: Dictionary) -> bool: return p["role"] == "door")
 		var out_dir: Vector2i = (b["door_front"] as Vector2i) - (b["door"] as Vector2i)
 		if doors.size() != (1 if (out_dir.x > 0 or out_dir.y > 0) else 0):
@@ -67,6 +71,8 @@ static func check_city(seed_value: int) -> Array[String]:
 		var roof := full.filter(func(p: Dictionary) -> bool: return p["role"] == "roof")
 		if roof.is_empty():
 			fails.append("%s: no roof" % tag)
+		if shaped:
+			continue  # (a roof per part: checked in tests/test_building_shape.gd)
 		var spans := BuildingKit.split_span(mini(rect.size.x, rect.size.y), (BuildingKit.cfg()["spans"] as Dictionary)[BuildingKit.set_for(b)])
 		var sum := 0
 		for s in spans:
@@ -83,6 +89,7 @@ static func check_anchors(seed_value: int) -> Array[String]:
 	for b in _drawn(_town(seed_value)):
 		var tag := "%s #%d %s" % [b["type"], int(b.get("sid", -1)), b["rect"]]
 		var rect: Rect2i = b["rect"]
+		var shaped := BuildingShape.is_shaped(b)
 		var lo := Vector2(rect.position) - Vector2(0.5, 0.5)
 		var hi := Vector2(rect.end) - Vector2(0.5, 0.5)
 		var sx0 := INF
@@ -93,6 +100,11 @@ static func check_anchors(seed_value: int) -> Array[String]:
 			var v: float = p["v"]
 			if u < lo.x - 0.01 or u > hi.x + 0.01 or v < lo.y - 0.01 or v > hi.y + 0.01:
 				fails.append("%s: %s at (%.1f, %.1f) is off the footprint" % [tag, p["id"], u, v])
+			if shaped and p["role"] in ["wall", "door"]:
+				# A shaped building: the wall stands on an outline edge of one of its parts.
+				if not (p.has("cell") and BuildingShape.contains(b["parts"], p["cell"]) and not BuildingShape.contains(b["parts"], (p["cell"] as Vector2i) + (p["dir"] as Vector2i))):
+					fails.append("%s: wall %s at (%.1f, %.1f) is not on the outline" % [tag, p["id"], u, v])
+				continue
 			if p["role"] in ["wall", "door"]:
 				var on_edge := is_equal_approx(v, hi.y) or is_equal_approx(u, hi.x)
 				if not on_edge:
@@ -105,6 +117,8 @@ static func check_anchors(seed_value: int) -> Array[String]:
 				sx1 = maxf(sx1, at.x - float(a[0]) + float(r[2]))
 				if float(p["z"]) == 0.0:
 					sy1 = maxf(sy1, at.y - float(a[1]) + float(r[3]))
+		if shaped:
+			continue
 		# The footprint's diamond: left vertex (lo.x, hi.y), right (hi.x, lo.y), bottom (hi.x, hi.y).
 		var left := (lo.x - hi.y) * HALF_W
 		var right := (hi.x - lo.y) * HALF_W

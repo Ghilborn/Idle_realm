@@ -469,7 +469,7 @@ def temple():
 # 4. Guild hall (civic set with belfry and banner; the G3 civic still, with the belfry opened up)
 # =====================================================================================================
 def guild():
-    S = K.Scene(-2.9, 3.0, -3.1, 2.0, 9.8)
+    S = K.Scene(-2.9, 3.0, -3.1, 2.0, 10.5)
     P = "civic"
     M = S.m
     D = std(S)
@@ -478,8 +478,13 @@ def guild():
     acc = M(P, "accent")
     v = S.v
     K.roofs(S, [K.gable(-2.45, 2.45, -1.7, 1.7, 3.0, 1.4, "x", T=0.22, style="slate", pal=P, seed=5),
-                K.cone(-1.2, 0.0, 0.85, 6.7, 1.9, T=0.16, style="slate", pal=P, seed=6)])
+                K.cone(-1.2, 0.0, 0.85, 7.35, 1.9, T=0.16, style="slate", pal=P, seed=6)])
     K.stone_block(S, -2.0, 2.0, -1.3, 1.3, 0.0, 5.4, wall, M(P, "wall", -0.06), rowh=0.2, blockw=0.4, seed=7, under=True, T=0.22)
+    # G5 fix: the body ashlar rose through the slate inside the spire's circle (roofh there is the cone): a round drum.
+    # Cut the body back to the main gable's underside there; the square belfry base below stands in its place.
+    s = S.sub(-2.1, -0.3, -1.0, 1.0, 3.0, 6.0)
+    hg = 3.0 + (1.7 - np.abs(s.Y)) * 1.4 - 0.22
+    S.erase(s, (np.hypot(s.X + 1.2, s.Y) <= 0.95) & (s.Z > hg))
     for cx in (-2.0, 2.0):
         s = S.sub(cx - 0.32, cx + 0.32, -1.3, -1.3 + 3 * v, 0.3, 2.9)
         row = np.floor(s.Z / 0.2)
@@ -502,17 +507,32 @@ def guild():
     K.window(S, "+x", 2.0, 0.0, 3.5, 0.4, 0.6, pa, D["glass"], arch=True)
     # belfry: solid stage through the roof, then an open stage (corner piers, dark inside, bell) under the spire
     bx0, bx1, by0, by1 = -1.65, -0.75, -0.45, 0.45
-    K.stone_block(S, bx0, bx1, by0, by1, 4.0, 5.6, wall, M(P, "wall", -0.06), rowh=0.18, blockw=0.4, seed=9)
-    K.box(S, bx0 - 0.06, bx1 + 0.06, by0 - 0.06, by1 + 0.06, 5.55, 5.68, pa, 0.05)
+    # G5 fix: a framed square base instead of a plain drum: ashlar footing through the roof, then a timber-framed
+    # louvred stage (corner posts, rails, braces, slanted louvre boards on the visible faces) under the open stage
+    K.stone_block(S, bx0, bx1, by0, by1, 4.0, 5.45, wall, M(P, "wall", -0.06), rowh=0.18, blockw=0.4, seed=9)
+    K.box(S, bx0 - 0.04, bx1 + 0.04, by0 - 0.04, by1 + 0.04, 5.4, 5.49, pb, 0.05)
+    tim = S.m("common", "timber")
+    K.box(S, bx0 + 0.04, bx1 - 0.04, by0 + 0.04, by1 - 0.04, 5.49, 6.2, D["dark"], 0.0)
+    for (face, plane) in (("-y", by0), ("+x", bx1), ("+y", by1), ("-x", bx0)):
+        u0, u1 = (bx0, bx1) if face in ("-y", "+y") else (by0, by1)
+        sv, U, Dd, Z = K.fsub(S, face, plane, u0, u1, 5.49, 6.2, -2 * v, 2 * v)
+        um = (U - u0) / (u1 - u0)
+        post = (np.abs(U - u0) < 2 * v) | (np.abs(U - u1) < 2 * v) | (np.abs(U - (u0 + u1) / 2) < 1.2 * v)
+        rail = (np.abs(Z - 5.52) < 1.5 * v) | (np.abs(Z - 6.17) < 1.5 * v)
+        S.put(sv, (post | rail) & (Dd > -2 * v) & (Dd <= v), tim, 0.1)
+        lz = ((Z - 5.56) / 0.09) % 1                      # louvre boards: one every 2 voxels, slanting out at the foot
+        lv = ~post & ~rail & (lz < 0.55) & (Dd > -v * 1.5) & (Dd <= v * (1.0 - 2 * lz)) & (Z > 5.55) & (Z < 6.14)
+        S.put(sv, lv, tim, 0.12, jit=(K.hsh(np.floor((Z - 5.56) / 0.09), um) - 0.5) * 0.1 + 0.06)
+    K.box(S, bx0 - 0.06, bx1 + 0.06, by0 - 0.06, by1 + 0.06, 6.2, 6.33, pa, 0.05)
     for px_ in (bx0 + 0.09, bx1 - 0.09):
         for py_ in (by0 + 0.09, by1 - 0.09):
-            K.stone_block(S, px_ - 0.09, px_ + 0.09, py_ - 0.09, py_ + 0.09, 5.65, 6.6, wall, M(P, "wall", -0.06), rowh=0.18, blockw=0.4, seed=10)
-    K.box(S, bx0 + 0.14, bx1 - 0.14, by0 + 0.14, by1 - 0.14, 5.65, 6.55, D["dark"], 0.0)
-    K.cyl(S, -1.2, 0.0, 0.14, 5.85, 6.4, D["gold"], rfn=lambda Z: 0.05 + 0.11 * np.clip((6.4 - Z) / 0.5, 0, 1))
-    K.box(S, -1.2 - 0.02, -1.2 + 0.02, -0.02, 0.02, 6.4, 6.58, D["iron"], 0.02)
-    K.box(S, bx0 - 0.08, bx1 + 0.08, by0 - 0.08, by1 + 0.08, 6.55, 6.78, pa, 0.05)
+            K.stone_block(S, px_ - 0.09, px_ + 0.09, py_ - 0.09, py_ + 0.09, 6.3, 7.25, wall, M(P, "wall", -0.06), rowh=0.18, blockw=0.4, seed=10)
+    K.box(S, bx0 + 0.14, bx1 - 0.14, by0 + 0.14, by1 - 0.14, 6.3, 7.2, D["dark"], 0.0)
+    K.cyl(S, -1.2, 0.0, 0.14, 6.5, 7.05, D["gold"], rfn=lambda Z: 0.05 + 0.11 * np.clip((7.05 - Z) / 0.5, 0, 1))
+    K.box(S, -1.2 - 0.02, -1.2 + 0.02, -0.02, 0.02, 7.05, 7.23, D["iron"], 0.02)
+    K.box(S, bx0 - 0.08, bx1 + 0.08, by0 - 0.08, by1 + 0.08, 7.2, 7.43, pa, 0.05)
     K.paint_roofs(S)
-    flag(S, -1.2, 0.0, 8.35, 9.3, acc, D["iron"], L=0.6, Hh=0.34)
+    flag(S, -1.2, 0.0, 9.0, 9.95, acc, D["iron"], L=0.6, Hh=0.34)
     banner(S, "-y", -1.62, -1.0, 2.4, 0.42, 1.5, D["red"], D["iron"], trim=D["gold"], emblem=D["gold"])
     banner(S, "-y", -1.62, 1.0, 2.4, 0.42, 1.5, D["blue"], D["iron"], trim=D["cream"], emblem=D["cream"])
     # hanging guild sign over the door
@@ -612,12 +632,34 @@ def fountain(S, cx, cy, M, D):
 
 def gallows(S, x, y, D):
     v = S.v
-    # platform with steps and a trapdoor
-    K.box(S, x - 1.0, x + 1.0, y - 0.8, y + 0.8, 0.0, 0.72, D["wood"], 0.12)
-    K.box(S, x - 1.04, x + 1.04, y - 0.84, y + 0.84, 0.66, 0.74, D["wood"], 0.08)
+    # G5 fix: an open timber stage instead of a solid block: posts and braces under a planked deck, a stair with
+    # stringers and treads, an outlined trapdoor
+    tim = S.m("common", "timber")
+    for px_ in (x - 0.98, x - 0.33, x + 0.33, x + 0.98):
+        for py_ in (y - 0.78, y + 0.78):
+            K.box(S, px_ - 0.06, px_ + 0.06, py_ - 0.06, py_ + 0.06, 0.0, 0.62, tim, 0.1)
+    for py_ in (y - 0.78, y + 0.78):                         # skirt beams and X braces between the posts
+        K.box(S, x - 1.02, x + 1.02, py_ - 0.05, py_ + 0.05, 0.5, 0.62, tim, 0.1)
+        s = S.sub(x - 0.98, x + 0.98, py_ - 0.04, py_ + 0.04, 0.05, 0.5)
+        f = ((s.X - (x - 0.98)) / 0.65) % 1
+        S.put(s, (np.abs(f * 0.45 - (s.Z - 0.05)) < 0.045) | (np.abs((1 - f) * 0.45 - (s.Z - 0.05)) < 0.045), tim, 0.1)
+    for px_ in (x - 0.98, x + 0.98):
+        K.box(S, px_ - 0.05, px_ + 0.05, y - 0.82, y + 0.82, 0.5, 0.62, tim, 0.1)
+    s = S.sub(x - 1.04, x + 1.04, y - 0.84, y + 0.84, 0.62, 0.72)    # deck boards along X with dark joints
+    bd = np.floor((s.Y - (y - 0.84)) / 0.16)
+    joint = (((s.Y - (y - 0.84)) / 0.16) % 1) < 0.2
+    S.put(s, np.ones(s.shape, bool), np.where(joint, tim, D["wood"]), 0.1,
+          jit=(K.hsh(bd * 2.3, np.floor((s.X + K.hsh(bd) * 0.7) / 0.7)) - 0.5) * 0.16 - joint * 0.06)
+    for sx_ in (x - 0.32, x + 0.32):                          # stair: stringers + 4 treads
+        s = S.sub(sx_ - 0.04, sx_ + 0.04, y - 1.64, y - 0.8, 0.0, 0.72)
+        S.put(s, np.abs((s.Z) - (s.Y - (y - 1.64)) * 0.86) < 0.08, tim, 0.1)
     for k in range(4):
-        K.box(S, x - 0.3, x + 0.3, y - 0.8 - 0.2 * (k + 1), y - 0.8, 0.0, 0.72 - 0.18 * (k + 1), D["wood"], 0.1)
-    K.box(S, x + 0.05, x + 0.65, y - 0.25, y + 0.25, 0.7, 0.74, D["dark"], 0.0)     # trap
+        y1 = y - 0.8 - 0.2 * k
+        zt = 0.72 - 0.18 * (k + 1)
+        K.box(S, x - 0.3, x + 0.3, y1 - 0.2, y1, zt - 0.05, zt, D["wood"], 0.1)
+    K.box(S, x + 0.05, x + 0.65, y - 0.25, y + 0.25, 0.71, 0.73, tim, 0.0)          # trapdoor rim
+    K.box(S, x + 0.08, x + 0.62, y - 0.22, y + 0.22, 0.71, 0.74, D["wood"], 0.12)    # trapdoor leaf
+    K.box(S, x + 0.3, x + 0.36, y - 0.22, y + 0.22, 0.73, 0.75, D["iron"], 0.0)
     # upright, beam and brace
     K.box(S, x - 0.92, x - 0.68, y - 0.12, y + 0.12, 0.72, 3.5, D["wood"], 0.1)
     K.box(S, x - 0.98, x + 0.9, y - 0.09, y + 0.09, 3.22, 3.42, D["wood"], 0.1)
@@ -811,12 +853,12 @@ def render_still(name, ws=1.5):
             cx = Wp / 2 + (32 * (px + py) - sxc) * ws
             cy = Hp - base - 16 * (py - px) * ws
             rx, ry = r * 45.25 * ws, r * 22.6 * ws
-            pl += np.exp(-(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2) * 2.2)
+            pl += np.exp(-(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2) * 1.6)
         o = np.zeros((Hp, Wp, 4), np.float32)
-        o[..., 0], o[..., 1], o[..., 2], o[..., 3] = 1.0, 0.72, 0.34, np.clip(pl, 0, 1) * 0.55
+        o[..., 0], o[..., 1], o[..., 2], o[..., 3] = 1.0, 0.70, 0.32, np.clip(pl, 0, 1) * 0.38
         C.save_rgba(o, f"{OUT}/g5_{name}_pool.png")
     if ng:
-        S.build_mesh("glow", bpy, occ=S.occ & S.glow, emit=1.0, ao=False, colour_fn=K.glow_colour)
+        S.build_mesh("glow", bpy, occ=S.occ & S.glow, emit=0.0, ao=False, colour_fn=K.glow_colour)
         C.render(f"{OUT}/g5_{name}_glow.png")
     print(f"saved g5_{name}: voxels {S.count()} glow {ng} grid {S.n} canvas {Wp}x{Hp} build {t1 - t0:.1f}s "
           f"render {t3 - t2:.1f}s Time total {time.time() - t0:.1f}s", flush=True)
@@ -892,4 +934,5 @@ def main():
         montage()
 
 
-main()
+if __name__ == "__main__":
+    main()

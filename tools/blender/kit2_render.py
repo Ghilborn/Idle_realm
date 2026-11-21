@@ -5,6 +5,12 @@ The anchor is the world origin of the piece (edge midpoint / vertex / cell centr
 Lit pieces also get "<id>_glow" (emissive panes) and "<id>_pool" (soft light pool on the ground) entries.
 
     blender -b --python tools/blender/kit2_render.py -- <sheet> <out_dir> [--samples=16] [--only=id,id] [--nocontext]
+        [--dry]  (build every piece, no render: counts, empties, estimated sheet px)
+
+<sheet> is a game sheet of kit2_families.CATALOG (walls_common, roofs_civic, furniture, props, terrain, fort,
+docks_farm, dressing, greenery, ...): its glow overlays go to <sheet>_glow.png/.json (family M), aliases
+("=other_id") share the other piece's rect. The G4 mock-up sheets of kit2_catalog.SHEETS (common, slum, ...) keep
+the old single-sheet layout.
 
 render_scene() is shared with kit2_assemble_mockup.py (same camera maths, so assembled pieces and whole-model
 renders line up to the pixel).
@@ -27,7 +33,8 @@ UP_PX = 39.19     # screen px of one unit of height (as g3_render)
 MAX_W, MAX_H = 2048, 2048
 PAD = 1
 MARGIN = 6
-POOL_COL = (1.0, 0.72, 0.34)
+POOL_COL = (1.0, 0.70, 0.32)
+POOL_ALPHA, POOL_FALL = 0.38, 1.6   # G5: softer, wider pool (was 0.55, 2.2)
 
 
 def project(x, y, z):
@@ -41,9 +48,9 @@ def pool_img(Wp, Hp, ox, oy, pools):
     for (px, py, r) in pools:
         cx = ox + 32 * (px + py) * WS
         cy = oy - 16 * (py - px) * WS
-        pl += np.exp(-(((xx - cx) / (r * 45.25 * WS)) ** 2 + ((yy - cy) / (r * 22.6 * WS)) ** 2) * 2.2)
+        pl += np.exp(-(((xx - cx) / (r * 45.25 * WS)) ** 2 + ((yy - cy) / (r * 22.6 * WS)) ** 2) * POOL_FALL)
     o = np.zeros((Hp, Wp, 4), np.float32)
-    o[..., 0], o[..., 1], o[..., 2], o[..., 3] = POOL_COL[0], POOL_COL[1], POOL_COL[2], np.clip(pl, 0, 1) * 0.55
+    o[..., 0], o[..., 1], o[..., 2], o[..., 3] = POOL_COL[0], POOL_COL[1], POOL_COL[2], np.clip(pl, 0, 1) * POOL_ALPHA
     return o
 
 
@@ -111,7 +118,7 @@ def render_scene(S, tmp, samples=16, glow=False, pools=(), extent_scene=None, se
         S.hide = S.hide if S.hide == "sides" else bool(S.hide)
     if glow:
         S.vao = None
-        ob = S.build_mesh("glow", bpy, occ=S.occ & S.glow, emit=1.0, ao=False, colour_fn=K.glow_colour)
+        ob = S.build_mesh("glow", bpy, occ=S.occ & S.glow, emit=0.0, ao=False, colour_fn=K.glow_colour_for(S))
     else:
         ob = S.build_mesh("day", bpy)
     C.render(tmp)
@@ -133,6 +140,32 @@ def trim(img, ox, oy):
 # Ground light pools (px, py, radius) in piece-local units, for lit pieces.
 POOLS = {"wall_window_L": [(0.0, -0.6, 0.6)], "wall_window_R": [(0.6, 0.0, 0.6)],
          "wall_door_closed_L": [(0.0, -0.7, 0.85)], "wall_door_closed_R": [(0.7, 0.0, 0.85)]}
+
+
+class _LazyFam:
+    """kit2_families imports kit2_landmarks -> kit2_assemble_mockup -> this module: import it on first use."""
+    def __getattr__(self, name):
+        import kit2_families
+        return getattr(kit2_families, name)
+
+
+FAM = _LazyFam()
+
+
+def pools_for(pid, meta, S):
+    """Ground light pools for a lit catalogue piece: in front of lit walls / doors, around fires and lamps."""
+    if pid in POOLS:
+        return POOLS[pid]
+    k = meta.get("kind")
+    if k == "fx":
+        return []
+    big = any(w in pid for w in ("door", "shop", "gate"))
+    r = 0.85 if big else 0.6
+    if k == "edge" and meta.get("facing") in ("L", "R"):
+        return [(0.0, -0.7, r)] if meta["facing"] == "L" else [(0.7, 0.0, r)]
+    gi = np.argwhere(S.occ & S.glow)
+    c = (gi.mean(0) + 0.5) * S.v + S.org
+    return [(float(c[0]), float(c[1]), 0.75 if meta.get("fire") or "fire" in pid else 0.45)]
 
 
 def context_for(pid):
@@ -170,10 +203,14 @@ def context_for(pid):
             p = rt(c)
             ctx.append((cid, p[0] - o[0], p[1] - o[1]))
         return ctx
-    if pid.startswith("roof_") and len(g) > 2 and g[1] in ("y3", "x3") and "valley" not in pid:
+    if pid.startswith(("roof_", "barn_roof_")) and "valley" not in pid and "inner" not in pid:
+        pre = "barn_" if pid.startswith("barn_") else ""
+        g = pid[len(pre):].split("_")
+        if len(g) < 3 or g[1][:1] not in ("x", "y") or not g[1][1:].isdigit():
+            return []
         ridge, part = g[1][0], "mid" if g[2].startswith(("mid", "dormer")) else g[2]
         a = (0, 1) if ridge == "y" else (1, 0)
-        mid = f"roof_{ridge}3_mid"
+        mid = f"{pre}roof_{g[1]}_mid"
         sg = {"mid": (-1, 1), "near": (1,), "far": (-1,)}[part]
         if ridge == "x":
             sg = {"mid": (-1, 1), "near": (-1,), "far": (1,)}[part]
@@ -181,49 +218,8 @@ def context_for(pid):
     return []
 
 
-def main():
-    argv = sys.argv[sys.argv.index("--") + 1:]
-    sheet, out_dir = argv[0], os.path.abspath(argv[1])
-    opts = dict((a[2:].split("=", 1) + [""])[:2] for a in argv[2:] if a.startswith("--"))
-    OPTS.update(opts)
-    only = set(opts["only"].split(",")) if "only" in opts else None
-    samples = int(opts.get("samples", 16))
-    os.makedirs(out_dir, exist_ok=True)
-    pieces = CAT.SHEETS[sheet]()
-    builders = {p[0]: p[1] for p in pieces}
-    cache = {}
-
-    def cache_scene(pid):
-        if pid not in cache:
-            cache[pid] = builders[pid]()
-        return cache[pid]
-    if only:
-        pieces = [p for p in pieces if p[0] in only]
-    t0 = time.time()
-    tmp = os.path.join(bpy.app.tempdir or out_dir, f"_{sheet}_cell.png")
-    crops = []
-    for i, (pid, build, meta) in enumerate(pieces):
-        S = build()
-        S.hide = (True if pid.startswith("post_") else "sides" if pid.startswith("roof_inner_") else False) and "nohide" not in opts
-        if S.count() == 0:
-            print(f"EMPTY {pid}", flush=True)
-            continue
-        ctx = [(cache_scene(c), cx, cy) for (c, cx, cy) in context_for(pid) if "nocontext" not in opts and c in builders]
-        img, ox, oy = render_scene(S, tmp, samples, ctx=ctx)
-        t = trim(img, ox, oy)
-        crops.append((pid, t[0], t[1], meta))
-        if (S.occ & S.glow).any():
-            gimg, gx, gy = render_scene(S, tmp, samples, glow=True, extent_scene=S)
-            t = trim(gimg, gx, gy)
-            crops.append((pid + "_glow", t[0], t[1], dict(meta, overlay=True)))
-            if pid.replace("barn_", "") in POOLS:
-                pl, px_, py_ = render_scene(S, tmp, 1, glow=None, pools=POOLS[pid.replace("barn_", "")])
-                t = trim(pl, px_, py_)
-                crops.append((pid + "_pool", t[0], t[1], dict(meta, overlay=True, soft=True)))
-        print(f"piece {i + 1}/{len(pieces)} {pid} {crops[-1][1].shape[1]}x{crops[-1][1].shape[0]} {time.time() - t0:.0f}s",
-              flush=True)
-    if os.path.exists(tmp):
-        os.remove(tmp)
+def pack(crops, sheet, out_dir, aliases=(), extra=None):
+    """Shelf-pack crops [(id, img, anchor, meta)] into <sheet>.png (+ _2 ...) and write <sheet>.json."""
     order = sorted(range(len(crops)), key=lambda k: -crops[k][1].shape[0])
     pages = [[]]
     x = y = row_h = 0
@@ -238,6 +234,7 @@ def main():
         x += w
         row_h = max(row_h, h)
     index = {"sheet": sheet, "scale": WS, "voxel_units": CAT.V, "pages": [], "pieces": {}}
+    index.update(extra or {})
     total = 0
     for pi, page in enumerate(pages):
         if not page:
@@ -254,9 +251,109 @@ def main():
         C.save_rgba(canvas, os.path.join(out_dir, name))
         index["pages"].append([name, pw, ph])
         total += pw * ph
+    for (pid, target, meta) in aliases:
+        if target in index["pieces"]:
+            src = index["pieces"][target]
+            index["pieces"][pid] = {**{k: src[k] for k in ("page", "rect", "anchor")}, **meta, "alias_of": target}
+        else:
+            print(f"ALIAS MISSING {pid} -> {target}", flush=True)
     with open(os.path.join(out_dir, f"{sheet}.json"), "w") as fh:
         json.dump(index, fh, indent=1, sort_keys=True)
-    print(f"saved {sheet}: {len(crops)} pieces, pages {index['pages']}, {total} sheet px, Time {time.time() - t0:.0f}s", flush=True)
+    return index, total
+
+
+def dry_run(sheet, pieces):
+    """Build every piece without rendering: voxel counts, empties, estimated sprite px (bbox at 1.5x)."""
+    t0 = time.time()
+    n, px, empt, fam = 0, 0, [], {}
+    for pid, build, meta in pieces:
+        if isinstance(build, str):
+            continue
+        try:
+            S = build()
+        except Exception as e:  # report and go on, so one dry run lists every broken builder
+            print(f"BUILD ERROR {pid}: {type(e).__name__}: {e}", flush=True)
+            continue
+        if S.count() == 0:
+            empt.append(pid)
+            continue
+        x0, x1, u0, u1 = extent(S)
+        px += int((x1 - x0) * WS + 2) * int((u1 - u0) * WS + 2)
+        f = FAM.family_of(sheet, pid)
+        fam[f] = fam.get(f, 0) + 1
+        if (S.occ & S.glow).any():
+            fam["M"] = fam.get("M", 0) + 1
+        n += 1
+    nal = sum(1 for p in pieces if isinstance(p[1], str))
+    print(f"DRY {sheet}: {n} sprites + {nal} aliases, families {fam}, est bbox px {px}, "
+          f"empty {empt}, build {time.time() - t0:.0f}s", flush=True)
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:]
+    sheet, out_dir = argv[0], os.path.abspath(argv[1])
+    opts = dict((a[2:].split("=", 1) + [""])[:2] for a in argv[2:] if a.startswith("--"))
+    OPTS.update(opts)
+    only = set(opts["only"].split(",")) if "only" in opts else None
+    samples = int(opts.get("samples", 16))
+    os.makedirs(out_dir, exist_ok=True)
+    sheets = list(FAM.CATALOG) if sheet == "all" else [sheet]
+    if "dry" in opts:
+        for sh in sheets:
+            dry_run(sh, FAM.CATALOG[sh]() if sh in FAM.CATALOG else CAT.SHEETS[sh]())
+        return
+    full = sheet in FAM.CATALOG
+    pieces = FAM.CATALOG[sheet]() if full else CAT.SHEETS[sheet]()
+    builders = {p[0]: p[1] for p in pieces if not isinstance(p[1], str)}
+    aliases = [(p[0], p[1][1:], p[2]) for p in pieces if isinstance(p[1], str)]
+    cache = {}
+
+    def cache_scene(pid):
+        if pid not in cache:
+            cache[pid] = builders[pid]()
+        return cache[pid]
+    if only:
+        pieces = [p for p in pieces if p[0] in only]
+        aliases = [a for a in aliases if a[0] in only]
+    pieces = [p for p in pieces if not isinstance(p[1], str)]
+    t0 = time.time()
+    tmp = os.path.join(bpy.app.tempdir or out_dir, f"_{sheet}_cell.png")
+    crops, glows = [], []
+    for i, (pid, build, meta) in enumerate(pieces):
+        S = build()
+        S.hide = (True if pid.startswith(("post_", "barn_post_")) else "sides" if pid.startswith("roof_inner_") else False) \
+            and "nohide" not in opts
+        if S.count() == 0:
+            print(f"EMPTY {pid}", flush=True)
+            continue
+        ctx = [(cache_scene(c), cx, cy) for (c, cx, cy) in context_for(pid) if "nocontext" not in opts and c in builders]
+        img, ox, oy = render_scene(S, tmp, samples, ctx=ctx)
+        t = trim(img, ox, oy)
+        if t is None:
+            print(f"EMPTY {pid} (render)", flush=True)
+            continue
+        crops.append((pid, t[0], t[1], meta))
+        if (S.occ & S.glow).any():
+            gl = glows if full else crops
+            gimg, gx, gy = render_scene(S, tmp, samples, glow=True, extent_scene=S)
+            t = trim(gimg, gx, gy)
+            if t is not None:
+                gl.append((pid + "_glow", t[0], t[1], dict(meta, overlay=True, of=pid)))
+            pools = pools_for(pid.replace("barn_", ""), meta, S) if full else POOLS.get(pid.replace("barn_", ""), [])
+            if pools:
+                pl, px_, py_ = render_scene(S, tmp, 1, glow=None, pools=pools)
+                t = trim(pl, px_, py_)
+                gl.append((pid + "_pool", t[0], t[1], dict(meta, overlay=True, soft=True, of=pid)))
+        print(f"piece {i + 1}/{len(pieces)} {pid} {crops[-1][1].shape[1]}x{crops[-1][1].shape[0]} {time.time() - t0:.0f}s",
+              flush=True)
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    index, total = pack(crops, sheet, out_dir, aliases)
+    msg = f"saved {sheet}: {len(crops)} pieces + {len(aliases)} aliases, pages {index['pages']}, {total} sheet px"
+    if glows:
+        _g, gtotal = pack(glows, sheet + "_glow", out_dir, extra={"overlay": "additive, night and interiors", "of_sheet": sheet})
+        msg += f"; {sheet}_glow: {len(glows)} overlays, {gtotal} px"
+    print(msg + f", Time {time.time() - t0:.0f}s", flush=True)
 
 
 if __name__ == "__main__":

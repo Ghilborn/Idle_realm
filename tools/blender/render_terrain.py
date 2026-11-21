@@ -7,6 +7,7 @@ uses (ground tiles 1x1; trees 1x2, 1x3 or 3x3 cells), so the game can switch she
 Style: pre-rendered 3D in the classic isometric RPG manner: light from the upper left,
 earthy, slightly dark and gritty palettes, painterly noise textures.
 """
+import json
 import math
 import os
 import sys
@@ -677,12 +678,12 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     atlas_path = argv[0]
     work = argv[1]
-    voxel, k = 0.0, 1
+    voxel, k = 0.0, C.ART_SCALE  # k: sheet scale (--scale= overrides)
     for a in argv[2:]:
         if a.startswith("--voxel="):
             voxel = float(a.split("=")[1])
         elif a.startswith("--scale="):
-            k = int(a.split("=")[1])
+            k = float(a.split("=")[1])
     rest = [a for a in argv[2:] if not a.startswith("--")]
     only = rest[0] if rest else ""
     global SS, VOXEL
@@ -690,16 +691,16 @@ def main():
     if voxel > 0.0:
         SS = 1  # 2px voxels need no supersampling
     os.makedirs(work, exist_ok=True)
-    atlas = np.zeros((ATLAS_H * k, ATLAS_W * k, 4), dtype=np.float32)
+    atlas = np.zeros((round(ATLAS_H * k), round(ATLAS_W * k), 4), dtype=np.float32)
     if os.path.exists(atlas_path) and only:
         atlas = load_rgba(atlas_path)
     for name, cell, size, fn, shadow in jobs():
         if only and only not in name:
             continue
         C.reset()
-        w, h = size[0] * CELL * k, size[1] * CELL * k
-        cam = C.camera(w, h, base_from_bottom=16 * k, ss=SS)
-        cam.data.ortho_scale /= k
+        w, h = round(size[0] * CELL * k), round(size[1] * CELL * k)
+        cam = C.camera(w, h, base_from_bottom=round(16 * k), ss=SS)
+        cam.data.ortho_scale /= k / C.ART_SCALE
         C.lights()
         if voxel > 0.0:
             bpy.context.scene.cycles.samples = 16
@@ -711,15 +712,17 @@ def main():
             voxelize.voxelize([o for o in bpy.data.objects if o.type == "MESH" and not o.is_shadow_catcher], voxel, world=True)
         path = os.path.join(work, f"{name}.png")
         C.render(path)
-        px = fade_shadow_edges(C.downsample(load_rgba(path), SS), margin=12 * k)
-        x0, y0 = cell[0] * CELL * k, cell[1] * CELL * k
+        px = fade_shadow_edges(C.downsample(load_rgba(path), SS), margin=round(12 * k))
+        x0, y0 = round(cell[0] * CELL * k), round(cell[1] * CELL * k)
         atlas[y0:y0 + h, x0:x0 + w] = px[:h, :w]
         print(f"rendered {name} -> cell {cell}", flush=True)
-    out = bpy.data.images.new("atlas", ATLAS_W * k, ATLAS_H * k, alpha=True)
+    out = bpy.data.images.new("atlas", round(ATLAS_W * k), round(ATLAS_H * k), alpha=True)
     out.pixels = atlas[::-1].ravel()
     out.filepath_raw = atlas_path
     out.file_format = "PNG"
     out.save()
+    with open(os.path.splitext(atlas_path)[0] + ".json", "w", encoding="utf-8") as fh:
+        json.dump({"scale": k}, fh)  # TerrainArt.sheet_scale reads this
     print("atlas saved", atlas_path, flush=True)
 
 

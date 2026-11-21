@@ -124,6 +124,7 @@
 		"baker": [6, 6], "jeweler": [6, 6], "general_store": [6, 6], "provisioner": [6, 6], "shop": [6, 5],
 		"fishmonger": [6, 5], "assayer": [6, 5], "miners_hut": [5, 5], "storehouse": [5, 5]
 	},
+	"shapes": {"_note": "L/T/U/courtyard footprints (14.12 B1): chance per building whose type lists shapes in building_types.json; only when BuildingShape.layout_version >= min_version (older saves keep rectangles).", "min_version": 2, "chance": 0.6},
 	"building_types": {
 		"castle": {"open_at_night": true},
 		"tavern": {"open_at_night": true},

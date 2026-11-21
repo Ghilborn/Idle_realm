@@ -516,6 +516,16 @@ def roofs(S, specs, accents=None):
             h = sp["zeave"] + (hw - a) * sp["slope"] - sagv
             h = h + 0 * X + 0 * Y
             s = a * math.sqrt(1 + sp["slope"] ** 2)
+            if sp.get("hip") is not None:  # hip end: (end eave coordinate along the ridge, inward sign)
+                e0, sg = sp["hip"]
+                dend = (along - e0) * sg
+                he = sp["zeave"] + dend * sp["slope"]
+                facet = he < h
+                acr = (Y + 0 * X) if sp["ridge"] == "x" else (X + 0 * Y)
+                h = np.minimum(h, he)
+                s = np.where(facet, (hw - dend) * math.sqrt(1 + sp["slope"] ** 2), s)
+                along = np.where(facet, acr + 50.0, along)   # courses on the end facet run across (offset: own pattern)
+                a = np.where(facet, hw - dend, a)
             valid_ = inx & iny
             ts.append(along + 0 * a)
             ss.append(s)
@@ -571,7 +581,32 @@ def roofs(S, specs, accents=None):
         h = hs[i] + dh
         S.roofh = np.where(own, h, S.roofh)
         S.plan.append((sp, own, h, mat2d, jit2d))
+    _fill_crease_pits(S, owner, np.isfinite(top))
     return S.roofh
+
+
+def _fill_crease_pits(S, owner, fin, passes=2):
+    """G5 fix: where two roof planes meet (valley crease, owner changes), course jitter left 1-2 voxel pits that the
+    voxel AO turned into dark specks. Raise each crease column to the lowest of its 4 neighbours."""
+    if len(S.plan) < 2:
+        return
+    P = np.pad(owner, 1, mode="edge")
+    F = np.pad(fin, 1)
+    crease = np.zeros(owner.shape, bool)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        o2 = P[1 + dx:P.shape[0] - 1 + dx, 1 + dy:P.shape[1] - 1 + dy]
+        f2 = F[1 + dx:F.shape[0] - 1 + dx, 1 + dy:F.shape[1] - 1 + dy]
+        crease |= (o2 != owner) & f2
+    crease &= fin
+    crease = crease | (np.pad(crease, 1)[2:, 1:-1] | np.pad(crease, 1)[:-2, 1:-1] | np.pad(crease, 1)[1:-1, 2:]
+                       | np.pad(crease, 1)[1:-1, :-2]) & fin
+    R = S.roofh
+    for _ in range(passes):
+        H = np.pad(np.where(fin, R, np.inf), 1, constant_values=np.inf)
+        nmin = np.minimum.reduce([H[2:, 1:-1], H[:-2, 1:-1], H[1:-1, 2:], H[1:-1, :-2]])
+        R = np.where(crease & np.isfinite(nmin) & (nmin > R), nmin, R)
+    S.roofh = R
+    S.plan = [(sp, own, np.where(own, R, h), m2, j2) for (sp, own, h, m2, j2) in S.plan]
 
 
 def paint_roofs(S):
@@ -740,5 +775,28 @@ def fill_under(S, x0, x1, y0, y1, z0, ztop, mat, T=0.2, seed=2, crack=None, mask
     return s
 
 
+GLOW_AMBER = np.array((0.97, 0.62, 0.26), np.float32)   # capped: panes read amber at emission strength 1 (G5 fix)
+GLOW_HOT = np.array((0.99, 0.74, 0.38), np.float32)
+
+
 def glow_colour(cl, idx):
-    return np.tile(np.array((1.0, 0.78, 0.38), np.float32), (len(cl), 1))
+    """Night pane colour: amber, a little hotter on some voxels; never near white (render with emit=0)."""
+    k = hsh(idx[:, 0] * 1.37 + idx[:, 1] * 3.11 + idx[:, 2] * 5.73, 7.0)[:, None].astype(np.float32)
+    return GLOW_AMBER * (1 - k * 0.5) + GLOW_HOT * (k * 0.5)
+
+
+GLOW_MAGIC = np.array((0.70, 0.46, 0.97), np.float32)
+
+
+def glow_colour_for(S):
+    """glow_colour, but voxels whose material is in S.magic_mats glow violet (alchemist bottles, mage lamps)."""
+    mm = getattr(S, "magic_mats", None)
+    if not mm:
+        return glow_colour
+
+    def f(cl, idx):
+        out = glow_colour(cl, idx)
+        mk = np.isin(S.mat[tuple(idx.T)], list(mm))
+        out[mk] = GLOW_MAGIC
+        return out
+    return f

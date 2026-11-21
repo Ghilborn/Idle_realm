@@ -1,7 +1,8 @@
 """Give every PNG in assets/rendered/buildings/ the same import settings as the character sheets
 (lossy WebP, quality 0.49, no mipmaps), so the kit stays small in the APK. Plain Python:
 
-    python tools/blender/kit_imports.py
+    python tools/blender/kit_imports.py          (v1 kit: assets/rendered/buildings/)
+    python tools/blender/kit_imports.py --v2     (kit v2: assets/rendered/buildings2/, day and _glow sheets)
 
 Existing .import files keep their uid and paths and get the [params] of
 assets/rendered/characters/clothes.png.import; missing ones are written in full (the uid is left
@@ -12,14 +13,16 @@ import glob
 import hashlib
 import os
 import re
+import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 REF = os.path.join(ROOT, "assets", "rendered", "characters", "clothes.png.import")
 ref = open(REF, encoding="utf-8").read()
 params = ref[ref.index("[params]"):]
 
+KIT_DIR = "buildings2" if "--v2" in sys.argv else "buildings"
 changed = 0
-for png in sorted(glob.glob(os.path.join(ROOT, "assets", "rendered", "buildings", "*.png"))):
+for png in sorted(glob.glob(os.path.join(ROOT, "assets", "rendered", KIT_DIR, "*.png"))):
     imp = png + ".import"
     res = "res://" + os.path.relpath(png, ROOT).replace("\\", "/")
     ctex = f"res://.godot/imported/{os.path.basename(png)}-{hashlib.md5(res.encode()).hexdigest()}.ctex"

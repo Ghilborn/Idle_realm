@@ -16,7 +16,8 @@ static var _catalogue: Dictionary = {}
 var layout: SettlementLayout
 var origin: Vector2i
 ## World-space buildings, index = layout building id: {id, type, district, rect, door,
-## door_front, facing, stories, landmark, open_at_night, services, aliases}.
+## door_front, facing, stories, landmark, open_at_night, services, aliases, and for L/T/U/court
+## buildings shape, parts, notches (BuildingShape; `rect` is then the bounding box)}.
 var buildings: Array[Dictionary] = []
 ## Layout building types the catalogue does not know (should stay empty).
 var unknown_types: PackedStringArray = []
@@ -83,6 +84,7 @@ func _index_buildings() -> void:
 			"facing": b.facing, "stories": int(b.stories), "landmark": bool(b.landmark),
 			"open_at_night": bool(b.open_at_night), "services": services, "aliases": aliases,
 		}
+		wb.merge(BuildingShape.shifted(b, origin))  # shape, parts, notches (only when shaped)
 		buildings.append(wb)
 		_add_to(_by_type, type, id)
 		for s in services:

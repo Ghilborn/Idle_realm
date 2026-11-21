@@ -2,7 +2,7 @@ class_name SaveGame
 extends RefCounted
 ## Saving and loading (milestone 11). A save is one Dictionary written with
 ## FileAccess.store_var (keeps Vector2i, Rect2i and packed arrays intact):
-##   version, saved_at (unix time), seed
+##   version, saved_at (unix time), layout_version (BuildingShape: 1 = rectangular buildings only, 2 = L/T/U/court; missing = 1), seed
 ##   world: explored chunks, structures (the house), safe zones, dungeon state, rock and
 ##          tree depletion
 ##   hero:  everything about the hero (personality, skills, bag, bank, house, memory...)
@@ -38,8 +38,13 @@ static func write(data: Dictionary, path: String = PATH) -> bool:
 	return true
 
 
+## Reading a save also sets the world's layout version (BuildingShape.layout_version): saves from
+## before it was stored keep rectangular buildings (so a saved house never ends up under a new
+## wall); a game with no save (a new one) gets the current layouts. Main reads its save just
+## before it makes the world.
 static func read(path: String = PATH) -> Dictionary:
 	if not exists(path):
+		BuildingShape.set_layout_version(BuildingShape.CURRENT)
 		return {}
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -52,7 +57,9 @@ static func read(path: String = PATH) -> Dictionary:
 	if version < OLDEST or version > VERSION:
 		push_warning("SaveGame: %s is not a usable save (version %d)" % [path, version])
 		return {}
-	return migrate(v)
+	var d := migrate(v)
+	BuildingShape.set_layout_version(int((v as Dictionary).get("layout_version", 1)))
+	return d
 
 
 ## Brings a save read from disk up to VERSION (data only; the parts that need the world happen
@@ -90,6 +97,7 @@ static func capture(world: WorldMap, hero: Hero, now_unix: float) -> Dictionary:
 	return {
 		"version": VERSION,
 		"saved_at": now_unix,
+		"layout_version": BuildingShape.layout_version,
 		"seed": world.generator.world_seed,
 		"world": _capture_world(world),
 		"hero": _capture_hero(hero),

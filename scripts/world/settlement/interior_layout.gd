@@ -108,6 +108,12 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 		2: dc = Vector2i(clampi(dc.x, 1, W - 2), H - 1)
 		3: dc = Vector2i(0, clampi(dc.y, 1, H - 2))
 	var entry := dc - DIRS[facing]
+	var sc := _shape_context(building, rect, entry)
+	if BuildingShape.is_shaped(building) and sc.is_empty():
+		out.empty = true
+		out.problems.append("shaped building: the street door is not inside its walls")
+		out.ms = (Time.get_ticks_usec() - t0) / 1000.0
+		return out
 	# Rooms and furniture. A tight lot can leave a room too small or too cramped (a corridor round
 	# the stairs) for a piece it must have, such as a bedroom's bed: then the floors are laid out
 	# again with other dice and the best try is kept (one with nothing missing, else the fewest
@@ -117,7 +123,11 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	for attempt in maxi(1, int(cfg.get("layout_tries", 8))):
 		var bid := int(building.get("id", 0))
 		rng.seed = hash([seed_value, bid]) if attempt == 0 else hash([seed_value, bid, "retry", attempt])
-		var a := _attempt(tdef, cfg, rng, W, H, inner, entry, stories)
+		var sca := sc
+		if not sc.is_empty() and attempt >= maxi(1, int(cfg.get("layout_tries", 8))) / 2:
+			sca = sc.duplicate()
+			sca["no_stairs"] = true  # (a part too small for the stairs: one floor)
+		var a := _attempt(tdef, cfg, rng, W, H, inner, entry, stories, sca)
 		if best.is_empty() or a.score < best.score:
 			best = a
 		if a.missing == 0 and not a.failed:
@@ -150,8 +160,10 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 ## failed (a floor could not be laid out), score (lower is better), dropped_rooms, problems,
 ## rng_state}.
 static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerator, W: int, H: int,
-		inner: Rect2i, entry: Vector2i, stories: int) -> Dictionary:
+		inner: Rect2i, entry: Vector2i, stories: int, sc: Dictionary = {}) -> Dictionary:
 	var out := {"dropped_rooms": [], "problems": []}
+	if not sc.is_empty():
+		inner = sc.parts[sc.main]  # (the main part: it holds the street door and the stairs)
 	var ground: Array = []
 	var upper: Array = []
 	var upper_default: Array = cfg.get("upper_by_default", [])
@@ -169,8 +181,8 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 			else:
 				ground.append(item)
 	var stair := {}
-	if stories > 1:
-		stair = _pick_stairs(inner, entry, rng, cfg)
+	if stories > 1 and not bool(sc.get("no_stairs", false)):
+		stair = _pick_stairs(inner, entry, rng, cfg, sc.get("parts", []))
 	if stair.is_empty():
 		ground.append_array(upper)
 		upper = []
@@ -185,10 +197,35 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 		f0.holes = stair.cells
 		f0.keep_clear = [stair.foot]
 		keep0 = [_bbox(stair.cells + [stair.foot])]
-	if not _layout_floor(f0, inner, ground, entry, keep0, rng, cfg, out, ctx):
+	var shared: Array = []
+	var main_items := ground
+	if not sc.is_empty():
+		var main_clear: Array = sc.clear.get(sc.main, [])
+		f0.keep_clear.append_array(main_clear)
+		for c: Vector2i in main_clear:
+			keep0.append(Rect2i(c, Vector2i.ONE))
+		shared = _share_items(ground, sc)
+		main_items = shared[sc.main]
+	if not _layout_floor(f0, inner, main_items, entry, keep0, rng, cfg, out, ctx):
 		out.problems.append("ground floor could not be laid out")
 		return {"floors": [], "stair": stair, "missing": 0, "failed": true, "score": 1 << 30,
 			"dropped_rooms": out.dropped_rooms, "problems": out.problems, "rng_state": rng.state}
+	if not sc.is_empty():
+		for pi in sc.parts.size():
+			if pi == sc.main:
+				continue
+			var pf := Floor.new(0, W, H)
+			var pclear: Array = sc.clear.get(pi, [])
+			pf.keep_clear = pclear.duplicate()
+			var pkeep: Array = []
+			for c: Vector2i in pclear:
+				pkeep.append(Rect2i(c, Vector2i.ONE))
+			if not _layout_floor(pf, sc.parts[pi], shared[pi], sc.entries[pi], pkeep, rng, cfg, out, ctx):
+				out.problems.append("a wing could not be laid out")
+				return {"floors": [], "stair": stair, "missing": 0, "failed": true, "score": 1 << 30,
+					"dropped_rooms": out.dropped_rooms, "problems": out.problems, "rng_state": rng.state}
+			_merge_floor(f0, pf, sc.parts[pi])
+		_join_parts(f0, sc, ctx)
 	floors.append(f0)
 	if not stair.is_empty():
 		var f1 := Floor.new(1, W, H)
@@ -221,10 +258,133 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 		"dropped_rooms": out.dropped_rooms, "problems": out.problems, "rng_state": rng.state}
 
 
+# --- Shaped buildings (L, T, U, court: roadmap 14.12 B1) -----------------------------------------
+
+## For a building with `parts`: the inner parts (building-local cells inside the walls, abutting
+## each other: the border between two is a thin room wall with a door), which one holds the street
+## entry, the door tree {pa, pb, a, b} (every part joined to the main one), each part's entry
+## cell and the cells it must keep clear. {} for plain rectangles (or no usable entry).
+static func _shape_context(building: Dictionary, rect: Rect2i, entry: Vector2i) -> Dictionary:
+	if not BuildingShape.is_shaped(building):
+		return {}
+	var notches: Array = []
+	for n in building.get("notches", []):
+		notches.append(Rect2i(Rect2i(n).position - rect.position, Rect2i(n).size))
+	var parts: Array = BuildingShape.inner_region(Rect2i(Vector2i.ZERO, rect.size), notches)
+	var main := BuildingShape.part_of(parts, entry)
+	if main < 0:
+		return {}
+	var pairs: Dictionary = {}  # Vector2i(i, j) -> [[a, b], ...] with a in part i, b in part j (i < j)
+	for j: Dictionary in BuildingShape.inner_joins(parts):
+		var lo: int = mini(j.pa, j.pb)
+		var hi: int = maxi(j.pa, j.pb)
+		var key := Vector2i(lo, hi)
+		if not pairs.has(key):
+			pairs[key] = []
+		pairs[key].append([j.a, j.b] if j.pa == lo else [j.b, j.a])
+	var joins: Array = []
+	var seen := {main: true}
+	var queue: Array = [main]
+	var entries := {main: entry}
+	var clear := {}
+	while not queue.is_empty():
+		var i: int = queue.pop_front()
+		for k in parts.size():
+			if seen.has(k):
+				continue
+			var key := Vector2i(mini(i, k), maxi(i, k))
+			if not pairs.has(key):
+				continue
+			var list: Array = pairs[key]
+			var pr: Array = list[list.size() / 2]
+			var a: Vector2i = pr[0] if i < k else pr[1]  # in part i
+			var b: Vector2i = pr[1] if i < k else pr[0]  # in part k
+			joins.append({"pa": i, "pb": k, "a": a, "b": b})
+			seen[k] = true
+			queue.append(k)
+			entries[k] = b
+			for q in [[i, a], [k, b]]:
+				if not clear.has(q[0]):
+					clear[q[0]] = []
+				clear[q[0]].append(q[1])
+	if seen.size() != parts.size():
+		return {}
+	return {"parts": parts, "main": main, "joins": joins, "entries": entries, "clear": clear}
+
+
+## The ground-floor room items shared out over the parts by area: item lists per part index (the
+## main part first takes the front of the list: the public room).
+static func _share_items(items: Array, sc: Dictionary) -> Array:
+	var parts: Array = sc.parts
+	var order: Array = [sc.main]
+	for i in parts.size():
+		if i != sc.main:
+			order.append(i)
+	var total_area := 0
+	for r: Rect2i in parts:
+		total_area += r.get_area()
+	var total_w := 0.0
+	for it: Dictionary in items:
+		total_w += float(it.weight)
+	var out: Array = []
+	out.resize(parts.size())
+	for i in parts.size():
+		out[i] = []
+	var at := 0
+	var acc := 0.0
+	var area_acc := 0.0
+	for oi in order.size():
+		var pi: int = order[oi]
+		area_acc += float((parts[pi] as Rect2i).get_area())
+		var target := total_w * area_acc / float(total_area)
+		var last := oi == order.size() - 1
+		while at < items.size() and (last or acc < target - 0.001):
+			out[pi].append(items[at])
+			acc += float(items[at].weight)
+			at += 1
+	return out
+
+
+## Copies the rooms, cells and doors laid out on `src` (a floor of the same grid, one inner part)
+## into `dst`.
+static func _merge_floor(dst: Floor, src: Floor, part: Rect2i) -> void:
+	var base := dst.rooms.size()
+	for y in range(part.position.y, part.end.y):
+		for x in range(part.position.x, part.end.x):
+			var i := y * dst.w + x
+			dst.state[i] = src.state[i]
+			dst.room_of[i] = src.room_of[i] + base if src.room_of[i] >= 0 else -1
+	for r: Dictionary in src.rooms:
+		r.public = false
+		dst.rooms.append(r)
+	for d: Dictionary in src.doors:
+		d.ra += base
+		d.rb += base
+		dst.doors.append(d)
+		var ia: int = d.a.y * dst.w + d.a.x
+		var ib: int = d.b.y * dst.w + d.b.x
+		dst.door_edges[mini(ia, ib) * 100000 + maxi(ia, ib)] = true
+	dst.keep_clear.append_array(src.keep_clear)
+	dst.walkable += src.walkable
+	dst.holes.append_array(src.holes)
+
+
+## Doors on the borders between the parts (thin walls: the door is the edge between two cells).
+static func _join_parts(fl: Floor, sc: Dictionary, ctx: Dictionary) -> void:
+	for j: Dictionary in sc.joins:
+		var ia: int = j.a.y * fl.w + j.a.x
+		var ib: int = j.b.y * fl.w + j.b.x
+		fl.doors.append({"id": ctx.next_door, "a": j.a, "b": j.b, "ra": fl.room_of[ia], "rb": fl.room_of[ib]})
+		ctx.next_door += 1
+		fl.door_edges[mini(ia, ib) * 100000 + maxi(ia, ib)] = true
+		for c: Vector2i in [j.a, j.b]:
+			fl.state[c.y * fl.w + c.x] = RESV
+
+
 # --- Stairs ---------------------------------------------------------------------------------------
 
 ## A straight 1-wide run hugging a side wall, its top step against an end wall. Rising dir d, side s.
-static func _pick_stairs(inner: Rect2i, entry: Vector2i, rng: RandomNumberGenerator, cfg: Dictionary) -> Dictionary:
+static func _pick_stairs(inner: Rect2i, entry: Vector2i, rng: RandomNumberGenerator, cfg: Dictionary, others: Array = []) -> Dictionary:
 	var best := {}
 	var best_score := -INF
 	for d in 4:
@@ -248,6 +408,8 @@ static func _pick_stairs(inner: Rect2i, entry: Vector2i, rng: RandomNumberGenera
 			var landing: Vector2i = top - sv
 			if cells.has(entry) or foot == entry or landing == entry:
 				continue
+			if BuildingShape.contains(others, top + dv):
+				continue  # (a shaped building: the top step runs into a wing, not a wall)
 			var mid: Vector2i = cells[cells.size() / 2]
 			var score := float(absi(mid.x - entry.x) + absi(mid.y - entry.y)) + rng.randf() * 1.5
 			if absi(foot.x - entry.x) + absi(foot.y - entry.y) <= 1:

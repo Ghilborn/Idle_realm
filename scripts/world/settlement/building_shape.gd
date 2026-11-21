@@ -1,0 +1,286 @@
+class_name BuildingShape
+extends RefCounted
+## Non-rectangular building footprints (roadmap 14.12 B1). A building dict keeps `rect` (the
+## bounding box) and may carry `shape` ("L", "T", "U", "court"), `parts` (non-overlapping world
+## Rect2i that together make the footprint) and `notches` (the bounding box cells that are not
+## building). A building without `parts` is the rectangle `rect`.
+##
+## Shapes are laid out in a local frame (a along the front, d = depth from the front row, front
+## row always full width, so the street door is always in the front part) and turned to the
+## building's facing. Part sizes come from a hash of the world seed and the building.
+## Gate: `layout_version` (1 = rectangles only, as in older saves; 2 = shapes). New games use
+## CURRENT; SaveGame.read sets it from the save.
+
+const CURRENT := 2
+const SHAPES: Array[String] = ["L", "T", "U", "court"]
+const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+const DIR_NAMES: Array[String] = ["N", "E", "S", "W"]
+
+static var layout_version := CURRENT
+
+
+## Sets the layout version of the world being played; cached towns are dropped when it changes.
+static func set_layout_version(v: int) -> void:
+	if v == layout_version:
+		return
+	layout_version = v
+	SettlementTown.clear_caches()
+
+
+# --- reading a building dict --------------------------------------------------------------------
+
+static func parts_of(b: Dictionary) -> Array[Rect2i]:
+	var p: Array = b.get("parts", [])
+	var out: Array[Rect2i] = []
+	if p.is_empty():
+		out.append(Rect2i(b["rect"]))
+	else:
+		for r in p:
+			out.append(Rect2i(r))
+	return out
+
+
+static func is_shaped(b: Dictionary) -> bool:
+	return (b.get("parts", []) as Array).size() > 1
+
+
+static func contains(parts: Array, c: Vector2i) -> bool:
+	for r: Rect2i in parts:
+		if r.has_point(c):
+			return true
+	return false
+
+
+static func area(parts: Array) -> int:
+	var n := 0
+	for r: Rect2i in parts:
+		n += r.get_area()
+	return n
+
+
+static func part_of(parts: Array, c: Vector2i) -> int:
+	for i in parts.size():
+		if (parts[i] as Rect2i).has_point(c):
+			return i
+	return -1
+
+
+## The cells of a building (all parts).
+static func cells(parts: Array) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for r: Rect2i in parts:
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				out.append(Vector2i(x, y))
+	return out
+
+
+static func bounds(parts: Array) -> Rect2i:
+	var r: Rect2i = parts[0]
+	for p: Rect2i in parts:
+		r = r.merge(p)
+	return r
+
+
+## Outer edges: [{cell, dir}] for every building cell with a step (DIRS index) leading outside.
+static func edges(parts: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c in cells(parts):
+		for d in 4:
+			if not contains(parts, c + DIRS[d]):
+				out.append({"cell": c, "dir": d})
+	return out
+
+
+## Cell pairs {a, b, pa, pb} that touch across the border between two different parts.
+static func inner_joins(parts: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in parts.size():
+		for c in cells([parts[i]]):
+			for d in [1, 2]:  # E and S: each pair once
+				var n: Vector2i = c + DIRS[d]
+				var j := part_of(parts, n)
+				if j >= 0 and j != i:
+					out.append({"a": c, "b": n, "pa": i, "pb": j})
+	return out
+
+
+## The notch cells of a shaped building (inside `rect`, not in a part).
+static func notch_cells(b: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if not is_shaped(b):
+		return out
+	var parts := parts_of(b)
+	var r: Rect2i = b["rect"]
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if not contains(parts, Vector2i(x, y)):
+				out.append(Vector2i(x, y))
+	return out
+
+
+## Same building, moved by `off` (layout -> world cells).
+static func shifted(b: Dictionary, off: Vector2i) -> Dictionary:
+	var out := {}
+	if b.has("shape"):
+		out["shape"] = b["shape"]
+	var parts: Array[Rect2i] = []
+	for r in b.get("parts", []):
+		parts.append(Rect2i(Rect2i(r).position + off, Rect2i(r).size))
+	var notches: Array[Rect2i] = []
+	for r in b.get("notches", []):
+		notches.append(Rect2i(Rect2i(r).position + off, Rect2i(r).size))
+	if not parts.is_empty():
+		out["parts"] = parts
+		out["notches"] = notches
+	return out
+
+
+# --- making shapes -----------------------------------------------------------------------------
+
+## Smallest bounding size (along the front, depth) a shape can have: every room-bearing part
+## stays at least 2 cells wide inside its walls.
+static func min_size(shape: String) -> Vector2i:
+	match shape:
+		"L": return Vector2i(6, 7)
+		"T": return Vector2i(8, 7)
+		"U": return Vector2i(10, 7)
+		"court": return Vector2i(10, 10)
+	return Vector2i(99, 99)
+
+
+## Notch rects in the local frame (a, d) for a W x D building: array of Rect2i.
+## `p` holds the dice: `mirror` (bool), `n1` and `n2` (sizes, 0..1 fractions).
+static func local_notches(shape: String, w: int, d: int, mirror: bool, f1: float, f2: float) -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	match shape:
+		"L":
+			var nw := clampi(roundi(lerpf(2.0, float(w - 4), f1)), 2, w - 4)
+			var nd := clampi(roundi(lerpf(3.0, float(d - 4), f2)), 3, d - 4)
+			out.append(Rect2i(w - nw if mirror else 0, d - nd, nw, nd))
+		"T":
+			var nw := clampi(roundi(lerpf(2.0, float((w - 4) / 2), f1)), 2, (w - 4) / 2)
+			var nd := clampi(roundi(lerpf(3.0, float(d - 4), f2)), 3, d - 4)
+			out.append(Rect2i(0, d - nd, nw, nd))
+			out.append(Rect2i(w - nw, d - nd, nw, nd))
+		"U":
+			var gw := clampi(roundi(lerpf(2.0, float(w - 8), f1)), 2, w - 8)
+			var gd := clampi(roundi(lerpf(3.0, float(d - 4), f2)), 3, d - 4)
+			var left := (w - gw) / 2
+			out.append(Rect2i(left, d - gd, gw, gd))
+		"court":
+			var hw := clampi(roundi(lerpf(2.0, float(w - 8), f1)), 2, w - 8)
+			var hh := clampi(roundi(lerpf(2.0, float(d - 8), f2)), 2, d - 8)
+			var hx := (w - hw) / 2
+			var hy := (d - hh + 1) / 2  # a little deeper than centred: the front bar is the thick one
+			out.append(Rect2i(hx, hy, hw, hh))
+	return out
+
+
+## Splits the cells of `area` (a Rect2i) that lie outside every notch into rectangles: bands of
+## rows between the notch edges, each cut into runs, equal runs of neighbouring bands merged.
+static func decompose(region: Rect2i, notches: Array) -> Array[Rect2i]:
+	var ys: Array[int] = [region.position.y, region.end.y]
+	for n: Rect2i in notches:
+		var c := n.intersection(region)
+		if c.has_area():
+			ys.append(c.position.y)
+			ys.append(c.end.y)
+	ys.sort()
+	var runs_by_band: Array = []  # [[y0, y1, [[x0, x1], ...]]]
+	for k in ys.size() - 1:
+		var y0 := ys[k]
+		var y1 := ys[k + 1]
+		if y1 <= y0:
+			continue
+		var runs: Array = []
+		var x := region.position.x
+		var cuts: Array = []
+		for n: Rect2i in notches:
+			var c := n.intersection(region)
+			if c.has_area() and c.position.y <= y0 and c.end.y >= y1:
+				cuts.append([c.position.x, c.end.x])
+		cuts.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for cut: Array in cuts:
+			if cut[0] > x:
+				runs.append([x, cut[0]])
+			x = maxi(x, cut[1])
+		if x < region.end.x:
+			runs.append([x, region.end.x])
+		runs_by_band.append([y0, y1, runs])
+	var out: Array[Rect2i] = []
+	var open: Array = []  # [x0, x1, y0]
+	var prev_y1 := -1
+	for band: Array in runs_by_band:
+		var still: Array = []
+		for o: Array in open:
+			var kept := false
+			for r: Array in band[2]:
+				if r[0] == o[0] and r[1] == o[1] and band[0] == prev_y1:
+					kept = true
+			if kept:
+				still.append(o)
+			else:
+				out.append(Rect2i(o[0], o[2], o[1] - o[0], prev_y1 - o[2]))
+		for r: Array in band[2]:
+			var found := false
+			for o: Array in still:
+				if o[0] == r[0] and o[1] == r[1]:
+					found = true
+			if not found:
+				still.append([r[0], r[1], band[0]])
+		open = still
+		prev_y1 = band[1]
+	for o: Array in open:
+		out.append(Rect2i(o[0], o[2], o[1] - o[0], prev_y1 - o[2]))
+	return out
+
+
+## Turns a local rect (a0, d0, aw, dd) of a building with bounding `r` and facing index f (DIRS
+## order N, E, S, W) into a world rect.
+static func to_world(lr: Rect2i, r: Rect2i, f: int) -> Rect2i:
+	match f:
+		0: return Rect2i(r.position.x + lr.position.x, r.position.y + lr.position.y, lr.size.x, lr.size.y)
+		1: return Rect2i(r.end.x - lr.position.y - lr.size.y, r.position.y + lr.position.x, lr.size.y, lr.size.x)
+		2: return Rect2i(r.position.x + lr.position.x, r.end.y - lr.position.y - lr.size.y, lr.size.x, lr.size.y)
+	return Rect2i(r.position.x + lr.position.y, r.position.y + lr.position.x, lr.size.y, lr.size.x)
+
+
+## Bounding size in the local frame (a along the front, d depth) of world rect r facing f.
+static func local_size(r: Rect2i, f: int) -> Vector2i:
+	return r.size if f % 2 == 0 else Vector2i(r.size.y, r.size.x)
+
+
+## A shape for a building: {shape, parts, notches} in world cells, or {} (stays a rectangle).
+## `allowed` = shape ids the type may take, `rng` = dice from the world seed and the building.
+static func make(r: Rect2i, facing: int, allowed: Array, rng: RandomNumberGenerator) -> Dictionary:
+	var ls := local_size(r, facing)
+	var fits: Array[String] = []
+	for s in allowed:
+		var m := min_size(String(s))
+		if ls.x >= m.x and ls.y >= m.y:
+			fits.append(String(s))
+	if fits.is_empty():
+		return {}
+	var shape := fits[rng.randi_range(0, fits.size() - 1)]
+	var mirror := rng.randf() < 0.5
+	var f1 := rng.randf()
+	var f2 := rng.randf()
+	var notches_l := local_notches(shape, ls.x, ls.y, mirror, f1, f2)
+	var parts_l := decompose(Rect2i(Vector2i.ZERO, ls), notches_l)
+	var parts: Array[Rect2i] = []
+	for p in parts_l:
+		parts.append(to_world(p, r, facing))
+	var notches: Array[Rect2i] = []
+	for n in notches_l:
+		notches.append(to_world(n, r, facing))
+	return {"shape": shape, "parts": parts, "notches": notches}
+
+
+## The cells walls and rooms can stand on inside a building: the footprint without its outer wall
+## ring, where the ring is every cell within one step (8 neighbours) of the outside.
+static func inner_region(r: Rect2i, notches: Array) -> Array[Rect2i]:
+	var grown: Array[Rect2i] = []
+	for n: Rect2i in notches:
+		grown.append(n.grow(1))
+	return decompose(r.grow(-1), grown)

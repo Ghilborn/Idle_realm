@@ -73,6 +73,12 @@ var _errands: Array = []  # errand stops (cached)
 
 static var _home_cache: Dictionary = {}  # world seed -> SettlementTown
 static var _village_cache: Dictionary = {}  # hash(seed, location id) -> SettlementTown (pure data, shared)
+
+
+## Drops the cached towns (the layout version of the world changed: BuildingShape.set_layout_version).
+static func clear_caches() -> void:
+	_home_cache.clear()
+	_village_cache.clear()
 const VILLAGE_CACHE_MAX := 256
 static var _people: Dictionary = {}
 const ROLES_PATH := "res://data/settlement/roles.json"
@@ -368,6 +374,9 @@ func _make_buildings() -> void:
 			"district": String(sb.district), "landmark": bool(sb.landmark), "open_at_night": bool(sb.open_at_night),
 			"level": int(layout.height[layout.idx(rect.position - origin)]), "placeholder": true,
 		}
+		for k in ["shape", "parts", "notches"]:
+			if sb.has(k):
+				b[k] = sb[k]
 		if type == "plot_for_sale":
 			b["plot"] = true  # an empty plot for a house (14.7): nothing stands there yet
 			buildings.append(b)
@@ -398,10 +407,23 @@ func _make_buildings() -> void:
 		if interior.has_area() and interior.has_point(door + inward):
 			b["interior"] = interior
 			b["inside"] = door + inward
+			var shaped := BuildingShape.is_shaped(b)
+			var floor_cells := {}  # shaped buildings: the cells inside the walls
+			if shaped:
+				for ir in BuildingShape.inner_region(rect, b["notches"]):
+					for c in BuildingShape.cells([ir]):
+						floor_cells[c] = true
+				b["inner_parts"] = BuildingShape.inner_region(rect, b["notches"])
+				floor_cells[b["inside"]] = true
 			for y in range(rect.position.y, rect.end.y):
 				for x in range(rect.position.x, rect.end.x):
 					var c := Vector2i(x, y)
-					_set_kind(c, Kind.FLOOR if interior.has_point(c) else Kind.BUILDING)
+					if shaped:
+						if not BuildingShape.contains(b["parts"], c):
+							continue  # a notch: stays yard
+						_set_kind(c, Kind.FLOOR if floor_cells.has(c) else Kind.BUILDING)
+					else:
+						_set_kind(c, Kind.FLOOR if interior.has_point(c) else Kind.BUILDING)
 			_set_kind(door, Kind.FLOOR)
 		buildings.append(b)
 		if not _by_id.has(type) or _d2(b, spawn) < _d2(buildings[int(_by_id[type])], spawn):

@@ -27,6 +27,36 @@ const FOG_TILE := Vector2i(0, 0)
 const FOG_ALPHA := 0.62
 const CELL := 64
 const TILE_SIZE := Vector2i(64, 32)
+## ART_SCALE: the rendered terrain sheets (terrain.png, grass.png) are drawn at 1/scale, `scale`
+## being the optional key of RENDERED_JSON (default 1). All terrain sources share one scale.
+## At scale s the tile set is built in texture pixels (cells CELL*s, tile_size TILE_SIZE*s,
+## origins*s), so the TileMapLayer drawing it has to be scaled 1/s (see layer_scale()); at 1
+## nothing differs from the unscaled build.
+const RENDERED_JSON := "res://assets/rendered/terrain.json"
+static var _sheet_scale := -1.0
+
+
+## The scale of the terrain sheet in use (1 for the old third-party sheet).
+static func sheet_scale() -> float:
+	if not (use_rendered and ResourceLoader.exists(RENDERED_SHEET)):
+		return 1.0
+	if _sheet_scale < 0.0:
+		_sheet_scale = ArtScale.sheet_scale(RENDERED_JSON)
+	return _sheet_scale
+
+
+## Scale to give the TileMapLayer that draws the tile set (1 / sheet scale).
+static func layer_scale() -> float:
+	return 1.0 / sheet_scale()
+
+
+## Cell size (CELL) and tile size (TILE_SIZE) in texture pixels of the sheet in use.
+static func cell_px() -> int:
+	return roundi(CELL * sheet_scale())
+
+
+static func tile_px() -> Vector2i:
+	return Vector2i(roundi(TILE_SIZE.x * sheet_scale()), roundi(TILE_SIZE.y * sheet_scale()))
 const NONE := Vector2i(-1, -1)
 
 # --- Atlas coordinates ------------------------------------------------------
@@ -148,14 +178,14 @@ static func build_tile_set() -> TileSet:
 	var ts := TileSet.new()
 	ts.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC
 	ts.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN
-	ts.tile_size = TILE_SIZE
+	_rendered = use_rendered and ResourceLoader.exists(RENDERED_SHEET)
+	ts.tile_size = tile_px()
 
 	var src := TileSetAtlasSource.new()
-	_rendered = use_rendered and ResourceLoader.exists(RENDERED_SHEET)
 	src.texture = load(RENDERED_SHEET if _rendered else SHEET) as Texture2D
 	if _rendered:
 		pass  # (the voxel water tiles are rendered light already; _with_light_water would paint over them)
-	src.texture_region_size = Vector2i(CELL, CELL)
+	src.texture_region_size = Vector2i(cell_px(), cell_px())
 	for list: Array[Vector2i] in [GRASS, WET_GRASS, DIRT, WATER, TALL_GRASS, ROCKS, CRAGS, CLIFFS, WATERFALLS, DECOR_TILES]:
 		for at in list:
 			_add(src, at, Vector2i.ONE)
@@ -170,7 +200,7 @@ static func build_tile_set() -> TileSet:
 		var base := src.get_tile_data(at, 0).texture_origin
 		for off: Vector2i in GRASS_JITTER:
 			var alt := src.create_alternative_tile(at)
-			src.get_tile_data(at, alt).texture_origin = base + off
+			src.get_tile_data(at, alt).texture_origin = base + Vector2i((Vector2(off) * sheet_scale()).round())
 	# Meadow grass in heights (row 9 of the voxel sheet): shin, knee, thigh and waist high come
 	# as a back half and a front half, sorted behind and in front of whoever stands in them.
 	for k in GRASS_BAND_COLS.size():
@@ -199,21 +229,22 @@ static func build_tile_set() -> TileSet:
 static func _add(src: TileSetAtlasSource, at: Vector2i, size: Vector2i) -> void:
 	src.create_tile(at, size)
 	# Lift the image so its base diamond (bottom 32px, horizontally centred) sits on the cell.
-	src.get_tile_data(at, 0).texture_origin = Vector2i(0, CELL * size.y / 2 - TILE_SIZE.y / 2)
+	src.get_tile_data(at, 0).texture_origin = Vector2i(0, cell_px() * size.y / 2 - tile_px().y / 2)
 
 
 ## A translucent dark diamond drawn over unexplored cells at the edge of the explored area.
 static func _fog_source() -> TileSetAtlasSource:
-	var img := Image.create(TILE_SIZE.x, TILE_SIZE.y, false, Image.FORMAT_RGBA8)
-	var hw := TILE_SIZE.x / 2.0
-	var hh := TILE_SIZE.y / 2.0
-	for y in TILE_SIZE.y:
-		for x in TILE_SIZE.x:
+	var tp := tile_px()
+	var img := Image.create(tp.x, tp.y, false, Image.FORMAT_RGBA8)
+	var hw := tp.x / 2.0
+	var hh := tp.y / 2.0
+	for y in tp.y:
+		for x in tp.x:
 			if absf(x + 0.5 - hw) / hw + absf(y + 0.5 - hh) / hh <= 1.0:
 				img.set_pixel(x, y, Color(0.03, 0.04, 0.03, FOG_ALPHA))
 	var src := TileSetAtlasSource.new()
 	src.texture = ImageTexture.create_from_image(img)
-	src.texture_region_size = TILE_SIZE
+	src.texture_region_size = tp
 	src.create_tile(FOG_TILE)
 	return src
 
@@ -466,14 +497,18 @@ static func extra_object(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 static func _extra_source() -> TileSetAtlasSource:
 	var img := Image.create(CELL * EXTRA_COUNT, EXTRA_H, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	ExtraArt.paint(img, CELL, EXTRA_H)
+	ExtraArt.paint(img, CELL, EXTRA_H)  # pixel art painted in code: scaled up (nearest) to the sheet's scale
+	var ec := cell_px()
+	var eh := roundi(EXTRA_H * sheet_scale())
+	if ec != CELL:
+		img.resize(ec * EXTRA_COUNT, eh, Image.INTERPOLATE_NEAREST)
 	var src := TileSetAtlasSource.new()
 	src.texture = ImageTexture.create_from_image(img)
-	src.texture_region_size = Vector2i(CELL, EXTRA_H)
+	src.texture_region_size = Vector2i(ec, eh)
 	for i in EXTRA_COUNT:
 		var at := Vector2i(i, 0)
 		src.create_tile(at)
-		src.get_tile_data(at, 0).texture_origin = Vector2i(0, EXTRA_H / 2 - TILE_SIZE.y / 2)
+		src.get_tile_data(at, 0).texture_origin = Vector2i(0, eh / 2 - tile_px().y / 2)
 	return src
 
 
@@ -545,11 +580,11 @@ static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 static func _grass_source() -> TileSetAtlasSource:
 	var src := TileSetAtlasSource.new()
 	src.texture = load(GRASS_SHEET) as Texture2D
-	src.texture_region_size = Vector2i(CELL, CELL)
-	var n := src.texture.get_width() / CELL
+	src.texture_region_size = Vector2i(cell_px(), cell_px())
+	var n := src.texture.get_width() / cell_px()
 	for i in n:
 		src.create_tile(Vector2i(i, 0))
-		src.get_tile_data(Vector2i(i, 0), 0).texture_origin = Vector2i(0, CELL / 2 - TILE_SIZE.y / 2)
+		src.get_tile_data(Vector2i(i, 0), 0).texture_origin = Vector2i(0, cell_px() / 2 - tile_px().y / 2)
 	return src
 
 

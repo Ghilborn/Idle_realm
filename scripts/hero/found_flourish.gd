@@ -108,5 +108,6 @@ func _voxel_flash() -> bool:
 	if tex == null:
 		return false
 	var frame := mini(7, int(_t / 1.2 * 8.0))
-	draw_texture_rect_region(tex, Rect2(Vector2(-64, -98), Vector2(128, 128)), Rect2(frame * 256, 0, 256, 256))
+	var sfs := roundi(256 * SpellFx.fx_scale("found"))
+	draw_texture_rect_region(tex, Rect2(Vector2(-64, -98), Vector2(128, 128)), Rect2(frame * sfs, 0, sfs, sfs))
 	return true

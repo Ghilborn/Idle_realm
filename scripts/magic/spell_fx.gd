@@ -179,6 +179,17 @@ const BIG_FX := ["wave", "nova", "shock", "quake", "rain", "dragon_se", "dragon_
 static var _sheets: Dictionary = {}
 
 
+static var _fx_scales: Dictionary = {}
+
+
+## ART_SCALE of an FX flipbook: the optional "scale" key of <name>.json beside its PNG (default 1).
+## A denser sheet has bigger frames (256 * scale), drawn into the same world rectangle.
+static func fx_scale(sheet_name: String) -> float:
+	if not _fx_scales.has(sheet_name):
+		_fx_scales[sheet_name] = ArtScale.sheet_scale(FX_DIR + sheet_name + ".json")
+	return _fx_scales[sheet_name]
+
+
 static func _sheet(sheet_name: String) -> Texture2D:
 	if not _sheets.has(sheet_name):
 		var path := FX_DIR + sheet_name + ".png"
@@ -192,10 +203,11 @@ func _frame(sheet_name: String, index: int, at: Vector2, tint := Color.WHITE, sc
 		return false
 	var big := sheet_name in BIG_FX
 	var fs := 512 if big else 256
-	var frames := maxi(1, tex.get_width() / fs)
 	var anchor := Vector2(256, 296) if big else Vector2(128, 196)
+	var sfs := roundi(fs * fx_scale(sheet_name))  # frame size in sheet pixels
+	var frames := maxi(1, tex.get_width() / sfs)
 	draw_set_transform(at, rot, Vector2(scale, scale))
-	draw_texture_rect_region(tex, Rect2(-anchor / 2.0, Vector2(fs, fs) / 2.0), Rect2(clampi(index, 0, frames - 1) * fs, 0, fs, fs), tint)
+	draw_texture_rect_region(tex, Rect2(-anchor / 2.0, Vector2(fs, fs) / 2.0), Rect2(clampi(index, 0, frames - 1) * sfs, 0, sfs, sfs), tint)
 	draw_set_transform(Vector2.ZERO)
 	return true
 
@@ -252,6 +264,7 @@ func _frame_about_centre(sheet_name: String, index: int, centre: Vector2, rot: f
 	if tex == null:
 		return false
 	draw_set_transform(centre, rot, Vector2.ONE)
-	draw_texture_rect_region(tex, Rect2(Vector2(-64, -98 + 31), Vector2(128, 128)), Rect2(index * 256, 0, 256, 256))
+	var sfs := roundi(256 * fx_scale(sheet_name))
+	draw_texture_rect_region(tex, Rect2(Vector2(-64, -98 + 31), Vector2(128, 128)), Rect2(index * sfs, 0, sfs, sfs))
 	draw_set_transform(Vector2.ZERO)
 	return true

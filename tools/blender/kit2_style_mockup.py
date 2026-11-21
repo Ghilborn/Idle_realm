@@ -1316,7 +1316,7 @@ def g3_render(name, ws=1.5):
         o[..., 0], o[..., 1], o[..., 2], o[..., 3] = 1.0, 0.72, 0.34, pl
         C.save_rgba(o, f"{OUT}/g3_{name}_pool.png")
     if ng:
-        S.build_mesh("glow", bpy, occ=S.occ & S.glow, emit=1.0, ao=False, colour_fn=K.glow_colour)
+        S.build_mesh("glow", bpy, occ=S.occ & S.glow, emit=0.0, ao=False, colour_fn=K.glow_colour)
         C.render(f"{OUT}/g3_{name}_glow.png")
     print(f"saved g3_{name}: voxels {S.count()} glow {ng} canvas {Wp}x{Hp} build {t1 - t0:.1f}s mesh {t2 - t1:.1f}s "
           f"render {t3 - t2:.1f}s Time total {time.time() - t0:.1f}s", flush=True)

@@ -173,7 +173,10 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 		if absi(top.x - stair.landing.x) + absi(top.y - stair.landing.y) != 1:
 			_fail(b, "landing not beside the top step")
 		var inner := Rect2i(Rect2i(b.rect).position + Vector2i.ONE, Rect2i(b.rect).size - Vector2i(2, 2))
-		if inner.has_point(top + dv):
+		var in_walls := inner.has_point(top + dv)
+		if BuildingShape.is_shaped(b):  # (a shaped building: inside its walls = its inner parts)
+			in_walls = BuildingShape.contains(BuildingShape.inner_region(b.rect, b.get("notches", [])), top + dv)
+		if in_walls:
 			_fail(b, "stairs do not rise toward a wall")
 		if floors[1].openings != cells:
 			_fail(b, "floor 1 opening does not match the stairs")

@@ -66,6 +66,15 @@ var doors: Array[DoorNode] = []  # (holder) one per ground-floor door of the lay
 var _kit := false
 var _door_open := false  # (holder) the street door's kit piece is the open one
 static var _kit_ready: Dictionary = {}  # building rect -> every kit piece it needs is there
+static var _shaped: Dictionary = {}  # building rect -> parts, for L/T/U/court buildings in play (the rect is their bounding box)
+
+
+## True when `c` is a cell of the building on bounding rect `r` (not one of a shaped building's notches).
+static func covers(r: Rect2i, c: Vector2i) -> bool:
+	if not r.has_point(c):
+		return false
+	var parts: Array = _shaped.get(r, [])
+	return parts.is_empty() or BuildingShape.contains(parts, c)
 
 
 ## True when settlement building `b` can be drawn with the kit (every piece it needs in every view
@@ -107,7 +116,7 @@ static func in_front_band(c: Vector2i) -> bool:
 ## props stay hidden (they would show on the walls).
 static func hidden_indoors(c: Vector2i) -> bool:
 	for r in _with_interior:
-		if r.has_point(c):
+		if covers(r, c):
 			return r != _inside
 	return false
 
@@ -115,6 +124,8 @@ static func hidden_indoors(c: Vector2i) -> bool:
 func setup(world: WorldMap, building: Dictionary) -> void:
 	info = building
 	var rect: Rect2i = building["rect"]
+	if BuildingShape.is_shaped(building):
+		_shaped[rect] = BuildingShape.parts_of(building)
 	var anchor := rect.end - Vector2i.ONE  # front-most cell
 	position = world.map_to_local(anchor)
 	y_sort_enabled = true
@@ -128,7 +139,7 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 	_kit = kit_ready(building)
 	if building.has("interior"):
 		_with_interior.append(rect)
-		if rect.has_point(_hero_at) and _inside != rect:
+		if covers(rect, _hero_at) and _inside != rect:
 			_inside = rect  # (streamed in with the hero already inside: cut away from the start)
 			var tree := Engine.get_main_loop() as SceneTree
 			if tree != null:
@@ -157,6 +168,7 @@ func _exit_tree() -> void:
 		_with_interior.erase(info["rect"])
 	if part == "":
 		_footprints.erase(info["rect"])
+		_shaped.erase(info["rect"])
 		if _view != null:
 			_view.queue_free()
 			_view = null
@@ -189,7 +201,7 @@ static func note_hero_cell(tree: SceneTree, cell: Vector2i) -> void:
 	_hero_at = cell
 	var now := Rect2i()
 	for r in _with_interior:
-		if r.has_point(cell):
+		if covers(r, cell):
 			now = r
 			break
 	var room := -1

@@ -30,7 +30,7 @@ scale** (`scale_phone.png`). The plan is `docs/plans/town_overhaul_finish.md`.
 | Glow | baked into windows | Day pieces have dark glass. A separate **glow overlay** sheet (emissive panes + a soft light pool) is drawn at night and in interiors. |
 | Purpose | almost no dressing | **Dressing** sets per trade, placed on the plot and against walls (section 4.K). |
 | Greenery | none | Ivy and vine overlays for edges, flower boxes, shrubs, small trees in gardens. |
-| Variety | 1–2 variants per piece | 3 seeded weathering variants for plain walls and roof mids (moss, patched tiles, soot, cracked plaster). |
+| Variety | 1–2 variants per piece | 3 seeded weathering variants for plain walls and 2 for roof mids. Weathering stays within each material's own hues (tone shifts, replaced tiles of the same clay, soot, cracked plaster showing lath); **no moss or green on buildings** (owner rule, G3). Greenery is separate (family L). |
 | Walls and towers | 168 px town wall over 1-storey houses | Town wall 2 levels high, about 104 px with crenels. The castle curtain is taller. Town towers use town stone; castle towers use castle stone and **red cone roofs**. |
 
 ## 3. Districts (materials; colours in `style_v2_palette.json`)
@@ -85,17 +85,21 @@ Counts are separate sprites, with L/R facings counted. v1 counts are in brackets
 - **N. Jetties, porches, balconies, lean-tos, buttresses** (~40): placed for real this time (B3),
   4 facings where needed.
 
-**Total ~1,100 sprites** (v1: 768).
+**Total ~1,100 sprites** (v1: 768). The built catalogue (G6) has **1,068 sprites + 41 aliases + ~148 glow
+overlays (and their pools)**, see section 8.
 
-## 5. Budget (to confirm at tier 3)
+## 5. Budget (measured at G6)
 
-- **Pixels.** 1.5x density costs 2.25× the pixels. Chunky voxels compress worse than v1's smooth
-  faces, but day/glow splitting keeps each piece simpler. Estimate **18–25 MB** for the building
-  kit as lossy WebP, against 8.3 MB for v1. Characters and terrain at 1.5x are a separate later
-  batch, estimated at ~36 MB and ~3 MB.
-- **Render time.** The tier-1 house rendered in 4–9 s at 1.5x. At real settings, about 5–8 s per
-  piece comes to **~2–2.5 h on the GPU**. It runs in the background as about 14 family batches of
-  ≤15 min each, and the owner is told the estimate first (over the 30 min threshold).
+- **Pixels.** Packed sheets come to about **31 M sheet px** (roofs ~17 M, walls ~4.4 M, furniture, props,
+  terrain, fort, docks, dressing and greenery ~7.4 M, glow overlays ~2 M), against 9.1 M for v1. As PNG in the
+  repo that is **~29 MB** (v1: 8.0 MB). As lossy WebP (quality 0.49, the import setting) the measured ratio is
+  about 1/18 of the PNG (roofs_civic 4.3 MB PNG -> 0.22 MB, walls_common 0.81 MB -> 0.06 MB), so the kit adds
+  roughly **2-3 MB to the APK**. Roof slices are over half the pixels; dropping the mid2 variants would save ~4 M px.
+  Characters and terrain at 1.5x are a separate later batch.
+- **Render time.** Measured at 32 samples on the GPU: walls_common (50 pieces + 24 overlays) 19 s,
+  roofs_civic (45 pieces, the biggest sheet) 74 s. The whole catalogue comes to **about 15-20 min**, far below
+  the G1 guess of 2-2.5 h (the voxel meshes are emissive only, no light paths to trace). It still runs in the
+  background as 14 batches with a log each (`kit_render_all.sh --v2`).
 
 ## 6. Approval steps
 
@@ -105,14 +109,48 @@ Counts are separate sprites, with L/R facings counted. v1 counts are in brackets
 | G3 | one tier-1 still per district (slum, common, wealthy, civic, castle, farm), each beside its ref | ~1 min of renders |
 | G4 | tier 2: one assembled building per district in 4 views, the cut-away and night glow; one L-footprint house | <10 min |
 | G5 | landmarks: castle with throne room and towers, temple, guild hall, market square with stalls and fountain, gate passage | <10 min |
-| Batch | all families, in the background, with a size report | ~2–2.5 h GPU |
+| G6 | one piece per family per district at low samples (`g6_catalog.png`), G5 fixes before/after (`g6_fixes.png`) | ~1 min |
+| Batch | all families, in the background, with a size report | ~15-20 min GPU (measured) |
 
 ## 7. Tooling
 
-- The new builders live in `tools/blender/kit2_*.py`:
-  - `kit2_pieces.py`: sizes, voxel builder, materials from `style_v2_palette.json`;
-  - `kit2_catalog.py`: the catalogue;
-  - `kit2_render.py`: renders a sheet; `--scale` defaults to 1.5.
-- They grow out of `kit2_style_mockup.py`. v1's `kit_*.py` stay until the switch (plan A7), then
-  they are deleted.
-- `kit_render_all.sh` and `kit_imports.py` get a v2 mode; sheets go to `assets/rendered/buildings2/`.
+- The builders live in `tools/blender/kit2_*.py`:
+  - `kit2_pieces.py`: sizes, voxel builder, materials from `style_v2_palette.json`, roof courses (gable, shed,
+    cone, **hip end**: a gable spec with `hip=(end eave, inward sign)`), glow colours (amber, capped; violet for
+    `S.magic_mats`);
+  - `kit2_catalog.py`: district wall / roof builders (`wall`, `roof_piece(part, ridge, span=...)` with parts
+    mid / near / far / hipnear / hipfar / valley / inner) and the G4 mock-up sheets (`SHEETS`);
+  - `kit2_families.py`: the full catalogue, `CATALOG` = game sheet name -> pieces (families A-N);
+  - `kit2_render.py`: renders one sheet at 1.5x: `-- <sheet> <out_dir> [--samples=32] [--only=..] [--dry]`;
+    `--dry` builds every piece without rendering (counts per family, empty pieces, estimated px);
+  - `kit2_g6.py`: the G6 check montages; `kit2_swatches.py`: regenerates `style_v2_swatches.png`.
+- v1's `kit_*.py` stay until the switch (plan A7), then they are deleted.
+- Batch: `bash tools/blender/kit_render_all.sh --v2 [log_dir] [samples] [b01 ...]` writes
+  `assets/rendered/buildings2/` (logs per batch in `build/kit2_batch_logs/`), then
+  `python tools/blender/kit_imports.py --v2` (lossy WebP) and `tools/check.ps1`.
+
+## 8. Catalogue (G6)
+
+Sheets keep the v1 names the game asks for, so `BuildingKit` finds every id it builds today
+(`walls_<set>`, `roofs_<set>`, `furniture`, `props`, `terrain`, `fort`, `docks_farm`), plus new sheets
+`walls_farm`, `roofs_farm`, `dressing`, `greenery`. Every sheet JSON has `"scale": 1.5` and the v1 per-piece
+meta (`page`, `rect`, `anchor`, `kind`, `facing`, `cells`, `tag`, `fire`, `anim`, `frame(s)`, `z_base_px`,
+`height_px`, `span`, `ridge`, `part`). Glow overlays (family M) are separate sheets `<sheet>_glow` with
+`<id>_glow` (emissive panes, fire, magic) and `<id>_pool` (soft ground light); each carries `"of": <id>`.
+Aliases (`"alias_of"`) share a sprite: `post_outer/post_inner/post_t/post_pp...`, slum `base_*` = plinth,
+`mono_metal_*` = `mono_shingle_*`.
+
+| Sheet | Sprites | Families | Notes |
+|---|---|---|---|
+| walls_slum / common / wealthy / civic / castle / farm | 52 / 50 / 47 / 47 / 50 / 61 | A, N (E doors) | per facing: plain ×3, window, door closed/open, shop open/closed, cart door, upper plain/window, jetty, interior ×3, stub ×3, plinth; posts, plinth corner; porch floor/roof/steps, balcony, lean-to; slum jetty on posts; civic/castle buttress; castle crenels; farm adds barn walls |
+| roofs_slum / common / wealthy / civic / castle / farm | 37 / 37 / 49 / 45 / 27 / 43 | B | spans 2-4 (civic, castle 3-5; farm 2-3 + barn thatch 3-4) × ridge X/Y × mid, mid2, near, far; hip ends (wealthy, civic); valley + inner corner × 4 views; chimneys ×3; dormer slices; belfry; castle flat roof and cone caps (2 sizes); slum mono roofs. Castle halls use civic slate |
+| terrain | 78 | C, D, H | 10 floors × 2; stairs wood/stone bottom/mid/top × 4; ramps, outdoor steps × 4; ladder, trapdoor; cliffs earth/rock/retaining L/R/outer/inner, earth lip |
+| fort | 52 | I, E | town wall (104 px) and castle curtain (168 px): outer plain/loop, inner, corner, stairs; round towers base/mid/top/cap (town 2×2, castle 3×3, anchor = footprint centre); gate block, leaves open/closed, portcullis up/down, machicolation; water gate |
+| furniture | 220 | F | all 68 v1 tags, 4 facings except the 14 symmetric ones (carpet S/E), fire frames small/big × 6 |
+| props | 86 | G | v1 list: stalls ×3, signs ×18 + bracket, fountain + 4 water frames, gallows, well, fences, laundry, ...; plus bench |
+| docks_farm | 33 | J | v1 list + crop rows wheat/corn/veg, scarecrow; windmill + 8 sail frames |
+| dressing | 28 | K | forge (anvil, coal heap, quench barrel, tool rack), carpenter (log pile, sawhorse), tailor (bolts, dye vats), alchemist (herbs, glowing bottles), tavern (keg stack, bench), stables (trough, hay bales), barrels / crates / sacks in 1-3 |
+| greenery | 26 | L | ivy and flowering vine L/R × 3 heights, flower boxes red/gold L/R, shrubs ×3, hedge + corner, small trees ×2, planters ×2 |
+
+Glow overlays: ~148 lit pieces (windows, doors, shops, upper windows, lamps, candles, forges, kilns, ovens,
+smelters, braziers, magic bottles).

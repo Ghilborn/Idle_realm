@@ -171,6 +171,14 @@ func _initialize() -> void:
 	_run("building kit: anchors and rects agree", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_anchors(7): _check(false, f))
 	_run("building kit: the cut-away hides the right pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_cutaway(7): _check(false, f))
 	_run("building kit: city walls, towers and gatehouses", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_walls(7): _check(false, f))
+	_run("building shape: helper: area, contains, edges and joins of L/T/U/court", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_helper(): _check(false, f))
+	_run("building shape: determinism", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_determinism(7): _check(false, f))
+	_run("building shape: seed-7 rectangles unchanged with layout version 1", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_rectangles_unchanged(): _check(false, f))
+	_run("building shape: parts inside the lot, notches yard, door on an outer edge", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_layout(7): _check(false, f))
+	_run("building shape: rooms cover every inside cell, doors join the parts", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_interiors(7): _check(false, f))
+	_run("building shape: kit assembles in 4 views with no missing piece", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_kit(7): _check(false, f))
+	_run("building shape: layout version in the save", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_save(): _check(false, f))
+	_run("art scale: helper maths, hero sprite fit, camera zoom, terrain and fx stay at 1", func() -> void: for f: String in load("res://tests/test_art_scale.gd").check(): _check(false, f))
 	_run("path resume: a resumed townsfolk search equals a one-shot search", load("res://tests/test_path_resume.gd").new(_check, _world_cfg, root).resumed_equals_one_shot)
 	_run("load warm-up: a city laid out on a worker thread matches one laid out on the spot", load("res://tests/test_load_warmup.gd").new(_check, _world_cfg, root).threaded_city_matches)
 	_run("saves v2: a version-1 save loads, keeps progress, wakes at the city spawn, old city house refunded", preload("res://tests/test_saves_v2.gd").new(self).v1_save_migrates)
@@ -495,13 +503,16 @@ func _test_town() -> void:
 			for y in range(rect.position.y, rect.end.y):
 				for x in range(rect.position.x, rect.end.x):
 					var c := Vector2i(x, y)
+					if not BuildingShape.contains(BuildingShape.parts_of(b), c):
+						continue  # (a notch of an L/T/U/court building: yard)
 					_check(not used.has(c), "seed %d: buildings overlap at %s" % [s, c])
 					used[c] = true
 					if not b.has("interior"):
 						_check(not g.is_walkable(c), "seed %d: %s cell %s is open" % [s, b["name"], c])
 						continue
 					var furniture: bool = town.kind_at(c) == SettlementTown.Kind.PROP
-					var open_cell: bool = ((b["interior"] as Rect2i).has_point(c) and not furniture) or c == b["door"]
+					var inside_walls: bool = BuildingShape.contains(b["inner_parts"], c) if b.has("inner_parts") else (b["interior"] as Rect2i).has_point(c)
+					var open_cell: bool = (inside_walls and not furniture) or c == b["door"]
 					_check(g.is_walkable(c) == open_cell, "seed %d: %s cell %s walkable=%s" % [s, b["name"], c, g.is_walkable(c)])
 			if not b.has("interior"):
 				continue
@@ -2234,7 +2245,7 @@ func _test_save_and_load() -> void:
 	# The loaded hero carries on normally.
 	for i in 300:
 		hero2.step(0.1)
-	_check(not hero2.plan.is_empty(), "loaded hero has nothing to do")
+	_check(not hero2.plan.is_empty() or hero2.activity != "", "loaded hero has nothing to do")  # (a plan, or busy with something planless such as chatting)
 	SaveGame.delete(path)
 	_check(not SaveGame.exists(path), "save not deleted")
 	_check(SaveGame.read("user://no_such_save.dat").is_empty(), "missing save should read as empty")
@@ -5521,6 +5532,10 @@ func _test_settlement_service() -> void:
 			for y in range(r.position.y, r.end.y):
 				for x in range(r.position.x, r.end.x):
 					var info := st.cell_info(Vector2i(x, y))
+					if not BuildingShape.contains(BuildingShape.parts_of(b), Vector2i(x, y)):
+						if info.building_id == b.id:  # (a notch of an L/T/U/court building is not the building)
+							bad += 1
+						continue
 					if info.building_id != b.id or (b.type != "plot_for_sale" and info.kind != "building"):
 						bad += 1
 			if st.building_by_id(b.id) != b or not st.buildings_of_type(b.type).has(b):

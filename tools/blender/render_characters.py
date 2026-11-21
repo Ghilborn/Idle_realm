@@ -16,6 +16,7 @@ Sheets carry no ground shadow; the game draws one (strip_shadows.py cleans old s
 The figure is a jointed rig of simple shapes posed frame by frame from the animation
 functions below; the lighting and camera are the shared ones from common.py.
 """
+import json
 import math
 import os
 import sys
@@ -36,7 +37,7 @@ ANCHOR_Y = 98
 ## Voxel art: cube size in world units (0 = smooth shapes) and frame size multiplier
 ## (--voxel=0.0225 --scale=2 gives 256px frames with 2px voxels).
 VOXEL = 0.0
-SCALE = 1
+SCALE = C.ART_SCALE  # frame size multiplier; written to <name>.json as "scale" (--scale= overrides)
 ## Screen angle (degrees, y down) each sheet row faces: w nw n ne e se s sw.
 ROW_ANGLES = [180, 225, 270, 315, 0, 45, 90, 135]
 ANIMS = [("stance", 0, 4), ("run", 4, 8), ("swing", 12, 4), ("block", 16, 2), ("die", 18, 6),
@@ -694,9 +695,9 @@ def render_job(name, job, out_dir, work, rows):
     scene = bpy.context.scene
     scene.cycles.samples = 16 if VOXEL > 0.0 else 32
     scene.render.use_persistent_data = True
-    f = FRAME * SCALE
-    cam = C.camera(f, f, base_from_bottom=(FRAME - ANCHOR_Y) * SCALE, ss=SS)
-    cam.data.ortho_scale /= SCALE  # same view of the world, SCALE times the pixels
+    f = round(FRAME * SCALE)
+    cam = C.camera(f, f, base_from_bottom=round((FRAME - ANCHOR_Y) * SCALE), ss=SS)
+    cam.data.ortho_scale /= SCALE / C.ART_SCALE  # same view of the world, SCALE times the pixels (camera() already has ART_SCALE)
     C.lights()
     bpy.data.lights["Sun"].angle = math.radians(18.0)  # softer self-shadows
     # No ground shadow in the sheets: the game draws a soft oval under each character
@@ -730,6 +731,8 @@ def render_job(name, job, out_dir, work, rows):
         px = C.downsample(C.load_rgba(os.path.join(d, f"f_{fr:04d}.png")), SS)
         sheet[row * f:(row + 1) * f, col * f:(col + 1) * f] = px
     C.save_rgba(sheet, out_path)
+    with open(os.path.join(out_dir, f"{name}.json"), "w", encoding="utf-8") as fh:
+        json.dump({"scale": SCALE}, fh)  # ArtScale / HeroSprites.layer_scale read this
     print(f"sheet {name} -> {out_path}", flush=True)
 
 
@@ -746,7 +749,7 @@ def main():
             VOXEL = float(a.split("=")[1])
             SS = 1  # 2px voxels need no supersampling
         elif a.startswith("--scale="):
-            SCALE = int(a.split("=")[1])
+            SCALE = float(a.split("=")[1])
         else:
             names.append(a)
     os.makedirs(out_dir, exist_ok=True)

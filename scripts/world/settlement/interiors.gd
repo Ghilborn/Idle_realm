@@ -50,6 +50,7 @@ var _active: Dictionary = {}  # building rect -> {b, layout, doors, flight, soft
 var _registered: Dictionary = {}  # building rect -> true
 var _edge_blocks: Dictionary = {}  # Vector2i block -> true where active interiors have closed edges
 var _lock_index: Dictionary = {}  # Vector2i block -> Array[Rect2i] of buildings whose door locks
+var _lock_parts: Dictionary = {}  # building rect -> Array[Rect2i] parts (shaped buildings only: the rect is their bounding box)
 
 
 # --- layouts (pure) ----------------------------------------------------------------------------
@@ -63,13 +64,14 @@ static func handles(b: Dictionary) -> bool:
 static func layout_of(b: Dictionary) -> Dictionary:
 	if not handles(b):
 		return {}
-	var key := hash([int(b["sid"]), b["rect"], String(b.get("type", "")), b["door"]])
+	var key := hash([int(b["sid"]), b["rect"], String(b.get("type", "")), b["door"], b.get("parts", [])])
 	_layout_lock.lock()
 	var cached: Variant = _layouts.get(key)
 	_layout_lock.unlock()
 	if cached != null:
 		return cached
 	var inp := {"id": int(b["sid"]), "type": String(b.get("type", "")), "rect": b["rect"], "door": b["door"],
+		"shape": b.get("shape", ""), "parts": b.get("parts", []), "notches": b.get("notches", []),
 		"facing": String(FACING.get(String(b.get("door_side", "+y")), "S")),
 		"stories": maxi(int(b.get("stories", 1)), int(b.get("box_stories", 1)))}
 	var lay := InteriorLayout.generate(inp, hash([int(b["sid"]), b["rect"]]))
@@ -118,6 +120,8 @@ func register(b: Dictionary) -> void:
 	if bit < 0:
 		return
 	_locks[front] = int(_locks.get(front, 0)) | (1 << bit)
+	if BuildingShape.is_shaped(b):
+		_lock_parts[rect] = BuildingShape.parts_of(b)
 	for k: Vector2i in _blocks_of(rect):
 		if not _lock_index.has(k):
 			_lock_index[k] = []
@@ -154,10 +158,13 @@ func activate(b: Dictionary, keep: Dictionary = {}) -> Dictionary:
 	for room: Dictionary in f0["rooms"]:
 		for c: Vector2i in room["cells"]:
 			_room[c] = int(room["id"])
-	# Tiles: floor everywhere inside, furniture blocking where it stands.
-	for y in range(interior.position.y, interior.end.y):
-		for x in range(interior.position.x, interior.end.x):
-			_tile[Vector2i(x, y)] = WorldGenerator.Tile.FLOOR
+	# Tiles: floor everywhere inside (a shaped building: inside its walls only, never in a notch),
+	# furniture blocking where it stands.
+	var floor_rects: Array = b.get("inner_parts", [interior])
+	for fr: Rect2i in floor_rects:
+		for y in range(fr.position.y, fr.end.y):
+			for x in range(fr.position.x, fr.end.x):
+				_tile[Vector2i(x, y)] = WorldGenerator.Tile.FLOOR
 	var soft := {}  # piece id -> true: blocking pieces walked through (they cover a kept cell)
 	for p: Dictionary in f0["furniture"]:
 		if not bool(p.get("blocks", true)):
@@ -336,9 +343,17 @@ func locked_goal(from: Vector2i, to: Vector2i) -> bool:
 	if not night or ignore_locks or _lock_index.is_empty():
 		return false
 	for r: Rect2i in _lock_index.get(_block_of(to), []):
-		if r.has_point(to) and not r.has_point(from):
+		if _in_building(r, to) and not _in_building(r, from):
 			return true
 	return false
+
+
+## True when `c` is a cell of the building on `r` (its bounding rect): not a notch of a shaped one.
+func _in_building(r: Rect2i, c: Vector2i) -> bool:
+	if not r.has_point(c):
+		return false
+	var parts: Array = _lock_parts.get(r, [])
+	return parts.is_empty() or BuildingShape.contains(parts, c)
 
 
 ## True if some cell of `rect` (or next to it) may have a closed room wall or stair side (locks

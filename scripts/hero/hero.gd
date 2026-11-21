@@ -2427,6 +2427,13 @@ func portrait_texture() -> Texture2D:
 	return _sprite.sprite_frames.get_frame_texture("stance_s", 0)
 
 
+## The ART_SCALE of the sheet the portrait comes from (1 unless the look was rendered denser).
+func portrait_scale() -> float:
+	if _sprite == null:
+		return 1.0
+	return HeroSprites.frames_scale(_sprite.sprite_frames)
+
+
 # --- Fishing line -----------------------------------------------------------------------
 
 func _drop_line() -> void:

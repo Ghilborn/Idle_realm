@@ -358,30 +358,44 @@ def _gable_timber(S, m, face, plane, window=True):
                  arch=CFG["body"] == "stone")
 
 
-def roof_piece(part, ridge="y", rot=0, near_faces=("-y", "+x"), var=0, dormer=0):
+def roof_piece(part, ridge="y", rot=0, near_faces=("-y", "+x"), var=0, dormer=0, span=3):
     """part: mid / near / far (ridge-Y frame) or valley (rot = view orientation of the L join block).
     dormer = +1 / -1 puts a dormer on the +x / -x slope of a mid slice (turned with the ridge)."""
+    HW = span / 2 + 0.45 if part not in ("valley", "inner") else globals()["HW"]
+    wl = span / 2 if part not in ("valley", "inner") else 1.5
     zr = ZEAVE + HW * SLOPE + 1.0
-    if part == "mid":
+    hip = None
+    if part in ("hipnear", "hipfar"):  # hip end, anchored on the ridge at the cut line; covers span/2 cells to the end
+        sg = -1 if part == "hipnear" else 1
+        e = sg * (wl + W + OVER)
+        lo_, hi_ = (e, EX) if sg < 0 else (-EX, e)
+        specs = [(-HW, HW, lo_, hi_, "y")]
+        ew = sg * wl
+        ya, yb = (ew - W, EX) if sg < 0 else (-EX, ew + W)   # side fills stop at the cut line (no columns past the roof)
+        fills = [(-wl - W, -wl + W, ya, yb), (wl - W, wl + W, ya, yb), (-wl - W, wl + W, ew - W, ew + W)]
+        gables = []
+        bounds = (-HW - 0.05, HW + 0.05, lo_ - 0.05, hi_ + 0.05)
+        hip = (sg * HW, -sg)
+    elif part == "mid":
         a, b = -0.5 - EX, 0.5 + EX
         specs = [(-HW, HW, a, b, "y")]
-        fills = [(-1.5 - W, -1.5 + W, a, b), (1.5 - W, 1.5 + W, a, b)]
+        fills = [(-wl - W, -wl + W, a, b), (wl - W, wl + W, a, b)]
         gables = []
         bounds = (-HW - 0.05, HW + 0.05, a, b)
     elif part == "near":
         e = -0.5 - W - OVER
         b = 0.5 + EX
         specs = [(-HW, HW, e, b, "y")]
-        fills = [(-1.5 - W, -1.5 + W, -0.5 - W, b), (1.5 - W, 1.5 + W, -0.5 - W, b),
-                 (-1.5 - W, 1.5 + W, -0.5 - W, -0.5 + W)]
+        fills = [(-wl - W, -wl + W, -0.5 - W, b), (wl - W, wl + W, -0.5 - W, b),
+                 (-wl - W, wl + W, -0.5 - W, -0.5 + W)]
         gables = [("-y", (0.0, -0.5 - W), True)]
         bounds = (-HW - 0.05, HW + 0.05, e - 0.05, b)
     elif part == "far":
         e = 0.5 + W + OVER
         a = -0.5 - EX
         specs = [(-HW, HW, a, e, "y")]
-        fills = [(-1.5 - W, -1.5 + W, a, 0.5 + W), (1.5 - W, 1.5 + W, a, 0.5 + W),
-                 (-1.5 - W, 1.5 + W, 0.5 - W, 0.5 + W)]
+        fills = [(-wl - W, -wl + W, a, 0.5 + W), (wl - W, wl + W, a, 0.5 + W),
+                 (-wl - W, wl + W, 0.5 - W, 0.5 + W)]
         gables = [("+y", (0.0, 0.5 + W), False)]
         bounds = (-HW - 0.05, HW + 0.05, a, e + 0.05)
     elif part == "inner":  # inner-corner eave: A (ridge Y at x=-1) and B (ridge X at y=2) union over one corner of the L,
@@ -420,13 +434,17 @@ def roof_piece(part, ridge="y", rot=0, near_faces=("-y", "+x"), var=0, dormer=0)
         if len(sp_) > 5:  # clipped footprint: keep the true ridge line and half span (not the clip centre)
             pt = rot_pt((sp_[5], 0.0) if rd == "y" else (0.0, sp_[5]), r)
             rcw = dict(rc=pt[0] if rr == "y" else pt[1], hwid=HW)
-        out.append(K.gable(a, b, c, d, ZEAVE, SLOPE, rr, T=THICK, style=CFG["style"], pal=PAL,
+        if hip is not None:
+            hp = rot_pt((0.0, hip[0]), r)
+            hd = rot_pt((0.0, float(hip[1])), r)
+            rcw = dict(rcw, hip=((hp[1], hd[1]) if rr == "y" else (hp[0], hd[0])))
+        out.append(K.gable(a, b, c, d, ZEAVE, SLOPE, rr, T=THICK, style=CFG["style"], pal=CFG.get("roof_pal", PAL),
                            seed=(4 if rr == "y" else 8) + 10 * var, sag=0.0, period=4, **rcw, **kw))
     hmain = ZEAVE + (HW - 1.45) * SLOPE
     if dormer:  # dormer gable (ridge along x in the base frame, front toward +x / -x), turned with the roof
         dx0, dx1 = (0.45, 1.5) if dormer > 0 else (-1.5, -0.45)
         a, b, c, d = rot_rect((dx0, dx1, -0.5, 0.5), r)
-        out.append(K.gable(a, b, c, d, hmain + 0.9, 1.3, "x" if r % 2 == 0 else "y", T=0.18, style=CFG["style"], pal=PAL,
+        out.append(K.gable(a, b, c, d, hmain + 0.9, 1.3, "x" if r % 2 == 0 else "y", T=0.18, style=CFG["style"], pal=CFG.get("roof_pal", PAL),
                            seed=9, sag=0.0, period=4, **kw))
     K.roofs(S, out)
     stone = CFG["body"] == "stone"
@@ -453,7 +471,36 @@ def roof_piece(part, ridge="y", rot=0, near_faces=("-y", "+x"), var=0, dormer=0)
         if f2 in near_faces:
             _gable_timber(S, m, f2, plane, window=True)
     K.paint_roofs(S)
+    if part == "inner":
+        _drop_slivers(S)
+        iz = int(round((ZEAVE + float(os.environ.get("KIT2_INNER_CUT", "0.3"))) / V))  # eave tip: the slopes meet cleanly
+        S.occ[:, :, :iz] = False                                                       # there without the overlay
+        S.glow[:, :, :iz] = False
     return S
+
+
+def _drop_slivers(S, k=1):
+    """G5 fix (dark specks in the L valley crease): the clipped inner-corner slab left 1-2 voxel slivers of tile at its
+    eave tip; drawn over the neighbouring slopes they showed dark side faces. Morphological opening of the column
+    mask (k voxels) removes them; the neighbouring pieces cover that ground anyway."""
+    col = S.occ.any(2)
+
+    def shift_all(a, op):
+        out = a.copy()
+        for dx in range(-k, k + 1):
+            for dy in range(-k, k + 1):
+                b = np.zeros_like(a)
+                xs = slice(max(dx, 0), a.shape[0] + min(dx, 0))
+                xd = slice(max(-dx, 0), a.shape[0] + min(-dx, 0))
+                ys = slice(max(dy, 0), a.shape[1] + min(dy, 0))
+                yd = slice(max(-dy, 0), a.shape[1] + min(-dy, 0))
+                b[xd, yd] = a[xs, ys]
+                out = op(out, b)
+        return out
+    keep = shift_all(shift_all(col, np.logical_and), np.logical_or) & col
+    drop = col & ~keep
+    S.occ[drop] = False
+    S.glow[drop] = False
 
 
 def _rr(b, r):

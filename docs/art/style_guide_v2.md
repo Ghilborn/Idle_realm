@@ -59,7 +59,7 @@ model is original and procedural. Kit details are in `building_kit_v2.md`.
 | Timber | Near black-brown, 2–3 voxel posts and braces, pegs visible at 1.5x |
 | Stone | Coursed blocks with a 1-voxel mortar shadow; rubble with mixed sizes; tone varies within grey/sandstone only |
 | Metal | Dark iron straps, hinges and signs; a little rust on slum pieces |
-| Glass | Dark blue-grey by day. At night a separate glow overlay adds amber panes and a soft pool on the ground |
+| Glass | Dark blue-grey by day. At night a separate glow overlay adds amber panes and a soft pool on the ground. Panes stay **amber, never near white** (capped at about #f79e42-#fcbd61, emission strength 1); the pool is soft and wide (alpha 0.38) (G5 fix) |
 
 ## 5. Light and atmosphere
 

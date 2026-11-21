@@ -102,10 +102,11 @@ func _ready() -> void:
 	camera.limit_right = 2_000_000_000
 	camera.limit_bottom = 2_000_000_000
 	camera.name = "Camera"
-	var zoom := GameData.num(hero_cfg, "camera_zoom", 1.0)
+	var base_zoom := ArtScale.zoom(GameData.num(hero_cfg, "camera_zoom", 1.0))  # x art_scale (data/art.json)
+	var zoom := base_zoom
 	if _user_arg("zoom") != "":
-		zoom = float(_user_arg("zoom"))  # developer option: zoom out for overview screenshots
-	_zoom_out_limit = minf(GameData.num(hero_cfg, "camera_zoom", 1.0), zoom)  # the starting view is the furthest out
+		zoom = ArtScale.zoom(float(_user_arg("zoom")))  # developer option: a multiplier on the art scale; zoom out for overview screenshots
+	_zoom_out_limit = minf(base_zoom, zoom)  # the starting view is the furthest out
 	var saved_zoom: Variant = Settings.get_value("zoom_level")
 	if saved_zoom is float and not _has_dev_args():
 		zoom = clampf(float(saved_zoom), _zoom_out_limit, _zoom_in_limit)
@@ -890,7 +891,7 @@ func _demo_quests() -> void:
 
 const ZOOM_STEP := 1.25
 var _zoom_out_limit := 1.0  # the furthest out: the view the game starts with
-var _zoom_in_limit := 2.6
+var _zoom_in_limit := ArtScale.zoom(2.6)
 
 
 ## The +/- buttons: a step in or out, never further out than the starting view.

@@ -91,6 +91,10 @@ var dist_wall := PackedInt32Array()
 var _flat: Array[PackedInt32Array] = []
 var _main_route: Array[Vector2i] = []
 var _splitter: LotSplitter
+## Clear cells kept between any two buildings (and between a building and a wall, tower or gate):
+## settlements.json "building_gap", only when BuildingShape.layout_version >= "building_gap_min_version"
+## (older saves keep their layouts). 0 = no rule.
+var building_gap := 0
 var _types: Dictionary
 
 
@@ -119,6 +123,8 @@ func _init(seed_val: int, tier_name: String, the_site: SettlementSite, data: Dic
 	cfg = data
 	tcfg = cfg.get("tiers", {}).get(tier, {})
 	_types = cfg.get("building_types", {})
+	if BuildingShape.layout_version >= int(cfg.get("building_gap_min_version", 3)):
+		building_gap = int(cfg.get("building_gap", 0))
 	size = site.size
 	var n := size.x * size.y
 	kind.resize(n)
@@ -1173,60 +1179,68 @@ func _place_lots() -> void:
 	all_keys.sort()
 	var stepped: Array[int] = []  # keys whose lot did not fit, on a stepped street edge
 	var per_ward := {}  # ward -> [district, dcfg, types, stories, wr, dr, gr, large]
-	for ak in all_keys:
-		var key := ak & ((1 << 27) - 1)
-		var bi := (ak >> 27) & ((1 << 17) - 1)
-		var w := ward_of[_splitter.blocks[bi][0]]
-		if not per_ward.has(w):
-			var dd := districts[w]
-			var dc := district_cfg(dd.type)
-			per_ward[w] = [dd, dc, dc.get("smelly_types", {}) if bool(dd.smelly) else dc.get("types", {"house": 1}),
-				dc.get("stories", [1]), _vr("w", [4, 6], dc), _vr("d", [4, 7], dc), _vr("gap", [0, 1], dc), dc.get("large", {})]
-		var pw: Array = per_ward[w]
-		var d: Dictionary = pw[0]
-		var types: Dictionary = pw[2]
-		var stories: Array = pw[3]
-		var wants: Array = pending.get(d.type, [])
-		var wr: Vector2i = pw[4]
-		var dr: Vector2i = pw[5]
-		var gr: Vector2i = pw[6]
-		var large: Dictionary = pw[7]
-		var kc := LotSplitter.key_cell(key)
-		var c: Vector2i = kc[0]
-		var f: int = kc[1]
-		_splitter._level = int(height[idx(c)])
-		if not _splitter._free(c, _splitter.block_of[idx(c)]):
-			continue
-		var w_r := wr
-		var d_r := dr
-		if not large.is_empty() and rng.randf() < float(large.get("chance", 0.0)):
-			w_r = _vr("w", [8, 10], large)
-			d_r = _vr("d", [7, 9], large)
-		var gap := rng.randi_range(gr.x, gr.y)
-		var value := land_value[idx(c)]
-		if d.type != "garden":
-			if value >= float(lv.high):
-				gap = 0
-			elif rng.randf() < by_value(lv.gap_by_value, value):
-				gap = maxi(gap, 1)
-		var placed := {}
-		var type := ""
-		for want: String in wants:
-			placed = _place_sized(c, f, want, wr, dr, w_r, d_r, gap, rng)
-			if not placed.is_empty():
-				type = want
-				wants.erase(want)
-				break
-		if placed.is_empty():
-			type = _pick_weighted(types, rng)
-			placed = _place_sized(c, f, type, wr, dr, w_r, d_r, gap, rng)
-			if placed.is_empty() and min_footprint(type) != Vector2i.ZERO:
-				type = _small_type(types)
+	# With a building gap the required trades and landmarks pick their (large) lots first: lots packed
+	# with gaps leave fewer long free runs, and a tavern or a fighting pit must not lose its district.
+	for pass_i in (2 if building_gap > 0 else 1):
+		var wants_only := building_gap > 0 and pass_i == 0
+		for ak in all_keys:
+			var key := ak & ((1 << 27) - 1)
+			var bi := (ak >> 27) & ((1 << 17) - 1)
+			var w := ward_of[_splitter.blocks[bi][0]]
+			if not per_ward.has(w):
+				var dd := districts[w]
+				var dc := district_cfg(dd.type)
+				per_ward[w] = [dd, dc, dc.get("smelly_types", {}) if bool(dd.smelly) else dc.get("types", {"house": 1}),
+					dc.get("stories", [1]), _vr("w", [4, 6], dc), _vr("d", [4, 7], dc), _vr("gap", [0, 1], dc), dc.get("large", {})]
+			var pw: Array = per_ward[w]
+			var d: Dictionary = pw[0]
+			var types: Dictionary = pw[2]
+			var stories: Array = pw[3]
+			var wants: Array = pending.get(d.type, [])
+			if wants_only and wants.is_empty():
+				continue
+			var wr: Vector2i = pw[4]
+			var dr: Vector2i = pw[5]
+			var gr: Vector2i = pw[6]
+			var large: Dictionary = pw[7]
+			var kc := LotSplitter.key_cell(key)
+			var c: Vector2i = kc[0]
+			var f: int = kc[1]
+			_splitter._level = int(height[idx(c)])
+			if not _splitter._free(c, _splitter.block_of[idx(c)]):
+				continue
+			var w_r := wr
+			var d_r := dr
+			if not large.is_empty() and rng.randf() < float(large.get("chance", 0.0)):
+				w_r = _vr("w", [8, 10], large)
+				d_r = _vr("d", [7, 9], large)
+			var gap := rng.randi_range(gr.x, gr.y)
+			var value := land_value[idx(c)]
+			if d.type != "garden":
+				if value >= float(lv.high):
+					gap = 0
+				elif rng.randf() < by_value(lv.gap_by_value, value):
+					gap = maxi(gap, 1)
+			var placed := {}
+			var type := ""
+			for want: String in wants:
+				placed = _place_sized(c, f, want, wr, dr, w_r, d_r, gap, rng)
+				if not placed.is_empty():
+					type = want
+					wants.erase(want)
+					break
+			if placed.is_empty() and wants_only:
+				continue
+			if placed.is_empty():
+				type = _pick_weighted(types, rng)
 				placed = _place_sized(c, f, type, wr, dr, w_r, d_r, gap, rng)
-		if not placed.is_empty():
-			_add_building(placed, w, type, _pick_stories(stories, rng), false)
-		elif _splitter.porch_back > 0 and _splitter.stepped_edge(c, f):
-			stepped.append(ak)
+				if placed.is_empty() and min_footprint(type) != Vector2i.ZERO:
+					type = _small_type(types)
+					placed = _place_sized(c, f, type, wr, dr, w_r, d_r, gap, rng)
+			if not placed.is_empty():
+				_add_building(placed, w, type, _pick_stories(stories, rng), false)
+			elif _splitter.porch_back > 0 and _splitter.stepped_edge(c, f):
+				stepped.append(ak)
 	# Stepped street edges: lots set back behind a porch, the camera-facing fronts (E, S) first.
 	var order := PackedInt64Array()
 	for ak in stepped:
@@ -1618,6 +1632,26 @@ func _grow_rounds(active: Array[Dictionary], start_w: Dictionary, cap: Dictionar
 					changed = true
 
 
+## True when rect r (of building `self_id`, -1 = a new one) keeps `building_gap` clear cells from every
+## other building and from walls, towers and gates.
+func gap_clear(r: Rect2i, self_id: int = -1) -> bool:
+	if building_gap <= 0:
+		return true
+	var g := r.grow(building_gap)
+	for y in range(g.position.y, g.end.y):
+		for x in range(g.position.x, g.end.x):
+			var q := Vector2i(x, y)
+			if r.has_point(q) or not has(q):
+				continue
+			var qi := idx(q)
+			var k := kind[qi]
+			if k == Kind.WALL or k == Kind.TOWER or k == Kind.GATE or k == Kind.WATER_GATE:
+				return false
+			if k == Kind.BUILDING and occupant[qi] != 0 and occupant[qi] != self_id + 1:
+				return false
+	return true
+
+
 ## Adds the row or column of cells beside building b in direction d, when all of it is free lot
 ## ground of the building's block on its level.
 func _grow_strip(b: Dictionary, d: Vector2i) -> bool:
@@ -1642,6 +1676,8 @@ func _grow_strip(b: Dictionary, d: Vector2i) -> bool:
 			var qi := idx(q)
 			if kind[qi] != Kind.YARD or height[qi] != lvl or _splitter.block_of[qi] != blk:
 				return false
+	if not gap_clear(r.merge(strip), int(b.id)):
+		return false
 	for y in range(strip.position.y, strip.end.y):
 		for x in range(strip.position.x, strip.end.x):
 			var qi := idx(Vector2i(x, y))

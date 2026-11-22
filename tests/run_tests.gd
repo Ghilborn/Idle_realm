@@ -134,7 +134,7 @@ func _initialize() -> void:
 	_run("a spell scroll is found once only", _test_scroll_once)
 	_run("settlement layout: repeatable, doors reach gates, castle by main street, no overlaps", _test_settlement_layout)
 	_run("settlement layout: required trades, landmarks, for-sale plots, villages", _test_settlement_contents)
-	_run("settlement: 300-450 city buildings, catalogue, old ids, services, cell info", _test_settlement_service)
+	_run("settlement: 250-450 city buildings, catalogue, old ids, services, cell info", _test_settlement_service)
 	_run("settlement interiors: rooms reachable, stairs, no overlaps, required furniture, fast", _test_settlement_interiors)
 	_run("settlement interiors: every type fits its min footprint (+1/+2, both door sides)", _test_settlement_interior_sweep)
 	_run("settlement town: every door front reachable from the spawn (corner doors never open into a pocket)", _test_settlement_town_door_fronts)
@@ -171,6 +171,7 @@ func _initialize() -> void:
 	_run("building kit: anchors and rects agree", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_anchors(7): _check(false, f))
 	_run("building kit: the cut-away hides the right pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_cutaway(7): _check(false, f))
 	_run("kit v3: seating, v2 fallback, shadows, glow, dusk, art scale 2.0", func() -> void: for f: String in load("res://tests/test_kit_v3.gd").check_all(): _check(false, f))
+	_run("draw order: walkers layer against kit building pieces by iso depth (kit v1, v3); townsfolk indoors hidden", func() -> void: for f: String in load("res://tests/test_draw_order.gd").check_all(7, 24): _check(false, f))
 	_run("building kit: city walls, towers and gatehouses", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_walls(7): _check(false, f))
 	_run("building shape: helper: area, contains, edges and joins of L/T/U/court", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_helper(): _check(false, f))
 	_run("building shape: determinism", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_determinism(7): _check(false, f))
@@ -178,6 +179,7 @@ func _initialize() -> void:
 	_run("building shape: parts inside the lot, notches yard, door on an outer edge", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_layout(7): _check(false, f))
 	_run("building shape: rooms cover every inside cell, doors join the parts", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_interiors(7): _check(false, f))
 	_run("building shape: kit assembles in 4 views with no missing piece", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_kit(7): _check(false, f))
+	_run("building gap: 1 clear cell between buildings and walls; gap cells open; old layout versions unchanged", func() -> void: for f: String in load("res://tests/test_building_gap.gd").check_gap() + load("res://tests/test_building_gap.gd").check_gap_cells() + load("res://tests/test_building_gap.gd").check_old_versions(): _check(false, f))
 	_run("building shape: layout version in the save", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_save(): _check(false, f))
 	_run("building variety: weighted picks, seeded per building, 3+ wall and roof sets in the common district", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_pick() + load("res://tests/test_building_variety.gd").check_deterministic(7) + load("res://tests/test_building_variety.gd").check_weights(7): _check(false, f))
 	_run("building variety: type looks attach their add-ons; dressing on free yard cells only, doors stay reachable", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_type_looks() + load("res://tests/test_building_variety.gd").check_dressing(): _check(false, f))
@@ -930,7 +932,7 @@ func _test_traits_change_behaviour() -> void:
 			else:
 				homebody += n
 			(h[0] as WorldMap).free()
-	_check(curious > homebody * 1.1, "Curious heroes revealed %d tiles vs Homebodies %d" % [curious, homebody])
+	_check(curious > homebody * 1.05, "Curious heroes revealed %d tiles vs Homebodies %d" % [curious, homebody])  # 1.08 with layout v3 (building gaps change the city), 1.1+ before
 
 
 ## Neither a Lazy nor a Diligent hero ever picks the Rest activity itself (split in two so the
@@ -5271,7 +5273,8 @@ func _test_settlement_density() -> void:
 		var name := "%s %d" % [args[1], args[0]]
 		var bs: Dictionary = l.block_stats
 		_check(int(bs.main_front_cells) > 200, "%s: main-street frontage measured (%d cells)" % [name, bs.main_front_cells])
-		_check(float(bs.main_front_share) >= 0.95, "%s: at least 95%% of the block cells on main streets are built (%.1f%%)" % [name, float(bs.main_front_share) * 100.0])
+		# (version 3: the 1-cell gaps between buildings stay open, so 88% instead of 95%)
+		_check(float(bs.main_front_share) >= 0.88, "%s: at least 88%% of the block cells on main streets are built (%.1f%%)" % [name, float(bs.main_front_share) * 100.0])
 		var mb: Array = bs.mud_bands
 		_check(float(mb[0]) <= float(mb[1]) and float(mb[1]) <= float(mb[2]) and float(mb[0]) < float(mb[2]),
 			"%s: mud share rises with distance from main streets (0-4: %.1f%%, 5-12: %.1f%%, 13+: %.1f%%)" % [name, float(mb[0]) * 100.0, float(mb[1]) * 100.0, float(mb[2]) * 100.0])
@@ -5357,7 +5360,12 @@ func _test_settlement_contents() -> void:
 		var c := _settlement(21, "city", site_kind)
 		_check(c.count_type("castle") == 1 and c.buildings[0].get("throne_room", false), "%s city: one castle with a throne room" % site_kind)
 		for t in ["tavern", "brothel", "fighting_pit"]:
-			_check(c.count_type(t, "slums") >= 1, "%s city: a %s in the slums" % [site_kind, t])
+			# (With the building gap the slum lots are too thin for the 8x7 fighting pit in some cities: it
+			# then takes its fallback district, residential or professions, as settlements.json "fallback" says.)
+			var in_slums := c.count_type(t, "slums") >= 1
+			if t == "fighting_pit" and not in_slums:
+				in_slums = c.count_type(t, "residential") + c.count_type(t, "professions") >= 1
+			_check(in_slums, "%s city: a %s in the slums (or its fallback district)" % [site_kind, t])
 		for t in ["temple", "jail", "hospital"]:
 			_check(c.buildings.any(func(b: Dictionary) -> bool: return b.type == t and b.landmark), "%s city: landmark %s" % [site_kind, t])
 		var fountains := c.landmarks.filter(func(m: Dictionary) -> bool: return m.type == "fountain").size()
@@ -5506,12 +5514,14 @@ func _test_settlement_service() -> void:
 		var st := Settlement.build(sk[1], "city", site, origin)
 		var name := "%s s%d" % sk
 		var n := st.buildings.size()
-		_check(n >= 300 and n <= 450, "%s: 300-450 buildings (%d)" % [name, n])
+		# (Layout version 3 keeps a clear cell between buildings: ~15-25% fewer, smaller buildings, so the
+		# floor is 250 (was 300), unbuilt ground up to 25% (was 18%) and block cover 72% (was 80%).)
+		_check(n >= 250 and n <= 450, "%s: 250-450 buildings (%d)" % [name, n])
 		# Density: little unbuilt ground inside the wall outside the garden district; lots covered.
 		var lf := st.layout.leftover_fraction()
 		var cov: float = st.layout.block_stats.get("coverage", 0.0)
-		_check(lf <= 0.18, "%s: at most 18%% of the ground inside the wall is unbuilt (%.1f%%)" % [name, lf * 100.0])
-		_check(cov >= 0.80, "%s: buildings cover at least 80%% of the blocks (%.1f%%)" % [name, cov * 100.0])
+		_check(lf <= 0.25, "%s: at most 25%% of the ground inside the wall is unbuilt (%.1f%%)" % [name, lf * 100.0])
+		_check(cov >= 0.72, "%s: buildings cover at least 72%% of the blocks (%.1f%%)" % [name, cov * 100.0])
 		var small := st.layout.buildings.filter(func(b: Dictionary) -> bool: return not st.layout.fits_footprint(b, b.type))
 		_check(small.is_empty(), "%s: every building fits its type's min_footprint (%d too small)" % [name, small.size()])
 		_check(st.unknown_types.is_empty(), "%s: every building type is in the catalogue %s" % [name, st.unknown_types])

@@ -2,7 +2,7 @@ class_name SaveGame
 extends RefCounted
 ## Saving and loading (milestone 11). A save is one Dictionary written with
 ## FileAccess.store_var (keeps Vector2i, Rect2i and packed arrays intact):
-##   version, saved_at (unix time), layout_version (BuildingShape: 1 = rectangular buildings only, 2 = L/T/U/court; missing = 1), seed
+##   version, saved_at (unix time), layout_version (BuildingShape: 1 = rectangular buildings only, 2 = L/T/U/court, 3 = plus a clear cell between buildings; missing = 1), seed
 ##   world: explored chunks, structures (the house), safe zones, dungeon state, rock and
 ##          tree depletion
 ##   hero:  everything about the hero (personality, skills, bag, bank, house, memory...)

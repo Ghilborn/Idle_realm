@@ -69,6 +69,8 @@ func components(cells: PackedInt32Array, open_kind: int = K.GRASS) -> Array[Pack
 func split_ward(cells: PackedInt32Array, dcfg: Dictionary, rng: RandomNumberGenerator, depth: int = 0) -> void:
 	var block_max := float(dcfg.get("block", 24))
 	var alley_min := float(dcfg.get("alley_min", 18))
+	if lay.building_gap > 0:
+		alley_min = float(dcfg.get("alley_min_gap", alley_min))  # (blocks stay deep enough for a big lot with a gap)
 	for comp in components(cells):
 		if comp.size() < 6:
 			blocks.append(comp)
@@ -293,6 +295,9 @@ func try_place(c: Vector2i, f: int, wr: Vector2i, dr: Vector2i, w_pref: int, d_p
 	var p0 := c
 	var p1 := c + u * (w - 1) - v * (d - 1)
 	var rect := Rect2i(Vector2i(mini(p0.x, p1.x), mini(p0.y, p1.y)), Vector2i(absi(p1.x - p0.x) + 1, absi(p1.y - p0.y) + 1))
+	if not lay.gap_clear(rect):
+		return {}
+	gap = maxi(gap, lay.building_gap)
 	var g := rect.grow(gap)
 	for y in range(g.position.y, g.end.y):
 		for x in range(g.position.x, g.end.x):
@@ -377,6 +382,9 @@ func try_place_porch(c: Vector2i, f: int, wr: Vector2i, dr: Vector2i, w_pref: in
 		var p1 := r0 + u * (st + w - 1) - v * (d - 1)
 		var p0 := r0 + u * st
 		var rect := Rect2i(Vector2i(mini(p0.x, p1.x), mini(p0.y, p1.y)), Vector2i(absi(p1.x - p0.x) + 1, absi(p1.y - p0.y) + 1))
+		if not lay.gap_clear(rect):
+			continue
+		gap = maxi(gap, lay.building_gap)
 		var g := rect.grow(gap)
 		for y in range(g.position.y, g.end.y):
 			for x in range(g.position.x, g.end.x):

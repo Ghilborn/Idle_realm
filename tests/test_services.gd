@@ -33,7 +33,8 @@ func services_resolve() -> void:
 		var b := town.service_nearest(s, town.spawn_cell)
 		_check(not b.is_empty() and b.has("door_front"), "%s: a building reachable from the market" % s)
 		_check(SettlementTown.offers(b, s) and SettlementTown.services_of(b).has(s), "%s: the building found offers it (%s)" % [s, b.get("type", "?")])
-	_check(town.service_all("bank").size() >= 2, "seed 7 has two banks (%d)" % town.service_all("bank").size())
+	# (A second bank was a coincidence of the denser layout; with the building gap seed 7 has one.)
+	_check(town.service_all("bank").size() >= 1, "seed 7 has a bank (%d)" % town.service_all("bank").size())
 	_check(not SettlementTown.offers(town.building_named("castle"), "bank"), "the castle is no bank")
 	# From a building's own door, that building.
 	for b in town.service_all("bank"):

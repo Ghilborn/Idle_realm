@@ -112,8 +112,13 @@ static func in_front_band(c: Vector2i) -> bool:
 	return near
 
 
+## Bumped whenever hidden_indoors may answer differently (the hero went in or out, a building with an
+## inside came or went), so walkers can cache it per cell.
+static var indoors_version := 0
+
+
 ## True when `c` is inside a building with an inside that isn't cut away right now: its indoor
-## props stay hidden (they would show on the walls).
+## props stay hidden (they would show on the walls), and so do townsfolk there (Npc).
 static func hidden_indoors(c: Vector2i) -> bool:
 	for r in _with_interior:
 		if covers(r, c):
@@ -139,12 +144,14 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 	_kit = kit_ready(building)
 	if building.has("interior"):
 		_with_interior.append(rect)
+		indoors_version += 1
 		if covers(rect, _hero_at) and _inside != rect:
 			_inside = rect  # (streamed in with the hero already inside: cut away from the start)
 			var tree := Engine.get_main_loop() as SceneTree
 			if tree != null:
 				tree.call_group("building_parts", "queue_redraw")
-	_footprints.append(rect)
+	if not _kit:
+		_footprints.append(rect)  # (kit buildings sort per piece: no front band needed)
 	if not bool(building.get("placeholder", false)) or String(building.get("sign", "")) != "":
 		Lighting.add_building(front)
 	_world_ref = world
@@ -166,8 +173,9 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 func _exit_tree() -> void:
 	if part == "" and info.has("interior"):
 		_with_interior.erase(info["rect"])
+		indoors_version += 1
 	if part == "":
-		_footprints.erase(info["rect"])
+		_footprints.erase(info["rect"])  # (no-op for kit buildings)
 		_shaped.erase(info["rect"])
 		if _view != null:
 			_view.queue_free()
@@ -208,6 +216,8 @@ static func note_hero_cell(tree: SceneTree, cell: Vector2i) -> void:
 	if now.has_area() and _ins != null:
 		room = _ins.room_at(cell)
 	if now != _inside or room != _hero_room:
+		if now != _inside:
+			indoors_version += 1
 		_inside = now
 		_set_room(room)
 		tree.call_group("building_parts", "queue_redraw")
@@ -329,6 +339,17 @@ func _draw() -> void:
 # --- Modular kit (settlement buildings, roadmap 14.11) -------------------------------------------
 
 ## Draws this part's kit pieces (BuildingKit.assemble) for the current cut-away state.
+##
+## Layering: a kit part draws nothing itself. Every piece is cut into screen columns (STRIP px), and
+## each column goes to the Y-sorted child slab (KitSlab) of its depth: the front-most point of the
+## piece's ground box in that column (BuildingKit.footprint / front_at), rounded to the half cell
+## between two rows of walkers. So a walker sorts against each column of a building the way it sorts
+## against a tree: in front where it stands nearer the camera than the building's ground in its own
+## column, behind it elsewhere (an isometric engine cuts big sprites the same way). One sort point
+## for the whole building drew people beside its side walls behind it or, with the old "front band"
+## (z 1), in front of every building around. Glow sprites are cut with their piece; the surface
+## shadows are cut by the building's front line, so they fall after every piece of their column and
+## never on a walker in front of it. The name sorts after the part's front-most piece.
 func _draw_kit() -> void:
 	var rect: Rect2i = info["rect"]
 	var holder := get_parent() as Building
@@ -339,23 +360,31 @@ func _draw_kit() -> void:
 			view["cut"] = func(a: Vector2i, d: Vector2i) -> bool: return Building.wall_cut(a, d)
 	elif _cut_away():
 		view["mode"] = "occluded"
+	if part == "back" and not BuildingKit.has_shadows(info):
+		_draw_shadow()  # (the part's own drawing: every redraw)
+	# Only rebuild the slabs when what this part shows has changed (the hero going in or out redraws every
+	# building part; most of them still show the same full view).
+	var key := [view["mode"], view["door_open"], _room_cells.hash() if view["mode"] == "inside" else 0, BuildingKit.kit_version()]
+	if key == _view_key:
+		return
+	_view_key = key
+	_tx = _shift.x / HALF_W + float(rect.end.x - rect.end.y)
+	_ry = (0.5 - float(rect.end.x + rect.end.y - 2)) * HALF_H - _shift.y
 	var pieces := BuildingKit.assemble(info, view)
+	for p in pieces:
+		p["fp"] = BuildingKit.footprint(p)  # (copied into its glow and shadow twins)
 	var shadows: Array[Dictionary] = []
 	var glows: Array[Dictionary] = []
 	if view["mode"] == "full":
 		shadows = BuildingKit.shadow_pieces(pieces)  # kit v3: sprites that fall on the neighbours and the ground
 	if BuildingKit.kit_version() >= 3:
 		glows = BuildingKit.glow_pieces(pieces)  # emissive panes and fire: additive, by night and indoors
-	if part == "back":
-		if shadows.is_empty() and not BuildingKit.has_shadows(info):
-			_draw_shadow()
-	else:
+	if part == "front":
 		window_points.clear()
 	var anchor := rect.end - Vector2i.ONE
-	var shadow_items: Array = []
-	var ground_items: Array = []
-	var glow_items: Array = []
+	var slabs := {}  # slab row -> [pieces, glow, shadows] (draw items in this part's coordinates)
 	var top_y := INF  # the highest sprite top of the walls and roofs (where the name goes)
+	var front_n := -0x7fffffff  # the front-most slab row of this part
 	for p in pieces:
 		var m := BuildingKit.meta(p)
 		var tex := BuildingKit.page(m)
@@ -367,25 +396,219 @@ func _draw_kit() -> void:
 			top_y = minf(top_y, dest.position.y)
 		if String(p["part"]) != part:
 			continue
-		draw_texture_rect_region(tex, dest, BuildingKit.src_rect(m))
+		front_n = maxi(front_n, _cut([tex, dest, BuildingKit.src_rect(m), p["id"], p["fp"]], p["fp"], slabs, 0))
 		if part == "front" and String(p["id"]).contains("window"):
 			window_points.append(at + Vector2(0, -50.0))
+	var ground_items: Array = []
+	var shadow_items: Array = []
 	for g in shadows:
 		_fx_item(ground_items if String(g["role"]) == "shadow_ground" else shadow_items, g, anchor)
+	# Surface shadows: after everything of the building in their column (its parts' front line, the
+	# add-ons hung on the walls included).
+	var whole: Array = []
+	for r: Rect2i in BuildingShape.parts_of(info):
+		whole.append([float(r.position.x) - 0.5, float(r.position.y) - 0.5, float(r.end.x) - 0.2, float(r.end.y) - 0.2])
+	for it: Array in shadow_items:
+		_cut(it, whole, slabs, 2)
 	for g in glows:
-		_fx_item(glow_items, g, anchor)
+		var gl: Array = []
+		_fx_item(gl, g, anchor)
+		for it: Array in gl:
+			_cut(it, g["fp"], slabs, 1)
+	_sync_slabs(slabs, view["mode"] == "inside")
 	_fx_layer("GroundShadows", "ground").set_items(ground_items, false)
-	_fx_layer("Shadows", "shadow").set_items(shadow_items, false)
-	_fx_layer("Glow", "glow").set_items(glow_items, view["mode"] == "inside")
+	var label_h := -1.0
 	if part == "front":
 		if view["mode"] == "full":
 			if BuildingKit.kit_version() >= 2 and top_y < INF:
-				_label_top(top_y)  # (the roof's real top: the kit's heights are not STORY_HEIGHT steps)
+				var base_y := _p((_u0 + _u1) / 2.0, (_v0 + _v1) / 2.0, 0.0).y
+				label_h = base_y - top_y + 6.0  # (the roof's real top: the kit's heights are not STORY_HEIGHT steps)
 			else:
 				var stories := int(BuildingKit.look(info)["storeys"])  # (what the kit shows: kit v2 may add a loft)
-				_label(STORY_HEIGHT * stories + 110.0)
+				label_h = STORY_HEIGHT * stories + 110.0
 		else:
-			_label((STUB if view["mode"] == "occluded" else STORY_HEIGHT) + 30.0)
+			label_h = (STUB if view["mode"] == "occluded" else STORY_HEIGHT) + 30.0
+		_set_label(label_h, (_row_y(front_n) if front_n > -0x7fffffff else 0.0) + 1.0)
+
+
+var _view_key: Array = []  # what the slabs show now: [mode, door open, room, kit version]
+var _tx := 0.0  # screen column t = u - v of x = 0 in this part, per HALF_W px
+var _ry := 0.0  # this part's y of slab row 0
+
+
+## Width of the screen columns a kit piece is cut into (world px).
+const STRIP := 4.0
+## How much nearer than a piece's ground a walker must stand to be drawn in front (a tie goes to the walker).
+const SORT_BIAS := 0.02
+
+
+## The depth of screen column `x` (this part's coordinates) for ground box `fp`, less the bias: its
+## slab row is the whole part n (depth n + 0.5, half way between the walkers of rows n and n + 1; a
+## walker at cell c has depth c.x + c.y). `fp` may also be a list of boxes (a shaped building's parts):
+## the front-most of those that reach the column.
+func _depth_at(fp: Array, x: float) -> float:
+	var t := x / HALF_W + _tx
+	if fp.is_empty() or not fp[0] is Array:
+		return BuildingKit.front_at(fp, t) - SORT_BIAS
+	var best := -INF
+	var clamped := -INF
+	for b: Array in fp:
+		var f := BuildingKit.front_at(b, t)
+		if t >= float(b[0]) - float(b[3]) and t <= float(b[2]) - float(b[1]):
+			best = maxf(best, f)
+		else:
+			clamped = maxf(clamped, f)
+	return (best if best > -INF else clamped) - SORT_BIAS
+
+
+## This part's y of slab row n (on the level-0 grid, like a walker's own position: both are lifted only
+## where they are drawn).
+func _row_y(n: int) -> float:
+	return float(n) * HALF_H + _ry
+
+
+## Cuts draw item `it` ([texture, dest, src]) into columns (STRIP px on the part's grid) by slab row and
+## adds the runs to `slabs` (row -> [pieces, glow, shadows]; `kind` is the index). Returns the front-most
+## row it went to. (A depth moves at most 1 per HALF_W px, so columns that cannot reach another row are
+## skipped without a look.)
+func _cut(it: Array, fp: Array, slabs: Dictionary, kind: int) -> int:
+	var dest: Rect2 = it[1]
+	var x0 := dest.position.x
+	var x1 := dest.end.x
+	if x1 <= x0:
+		return -0x7fffffff
+	var g0 := floorf(x0 / STRIP) * STRIP
+	var ncol := ceili((x1 - g0) / STRIP)
+	var i := 0
+	var run_x := x0
+	var cur := 0
+	var best := -0x7fffffff
+	while i < ncol:
+		var a := maxf(x0, g0 + i * STRIP)
+		var g := _depth_at(fp, (a + minf(x1, g0 + (i + 1) * STRIP)) * 0.5)
+		var n := floori(g)
+		if i == 0:
+			cur = n
+		elif n != cur:
+			_put(it, run_x, a, cur, _row_y(cur), slabs, kind)
+			best = maxi(best, cur)
+			run_x = a
+			cur = n
+		var room := minf(g - floorf(g), floorf(g) + 1.0 - g)
+		i += 1 + maxi(0, floori(room * HALF_W / STRIP - 0.001))
+	_put(it, run_x, x1, cur, _row_y(cur), slabs, kind)
+	return maxi(best, cur)
+
+
+## The part of draw item `it` between x `xa` and `xb` into slab row `n` (at y `row_y`: kept relative to it).
+static func _put(it: Array, xa: float, xb: float, n: int, row_y: float, slabs: Dictionary, kind: int) -> void:
+	var dest: Rect2 = it[1]
+	var src: Rect2 = it[2]
+	var k := src.size.x / dest.size.x
+	var o := it.duplicate()  # ([texture, dest, src], and for pieces their id and ground box: for tests)
+	o[1] = Rect2(xa, dest.position.y - row_y, xb - xa, dest.size.y)
+	o[2] = Rect2(src.position.x + (xa - dest.position.x) * k, src.position.y, (xb - xa) * k, src.size.y)
+	if not slabs.has(n):
+		slabs[n] = [[], [], []]
+	(slabs[n][kind] as Array).append(o)
+
+
+static func _moved(items: Array, by: Vector2) -> Array:
+	var out: Array = []
+	for it: Array in items:
+		var o := it.duplicate()
+		o[1] = Rect2((it[1] as Rect2).position + by, (it[1] as Rect2).size)
+		out.append(o)
+	return out
+
+
+var _slabs: Dictionary = {}  # slab row -> KitSlab
+
+
+## Makes this part's slabs match `items` (row -> [pieces, glow, shadows]): reuses the ones still
+## needed, frees the rest.
+func _sync_slabs(items: Dictionary, always_glow: bool) -> void:
+	if not y_sort_enabled:
+		y_sort_enabled = true
+	for n: int in _slabs.keys():
+		if not items.has(n):
+			var old: Node = _slabs[n]
+			remove_child(old)
+			old.queue_free()
+			_slabs.erase(n)
+	for n: int in items:
+		var s: KitSlab = _slabs.get(n)
+		if s == null:
+			s = KitSlab.new()
+			s.material = WorldMap.see_through
+			add_child(s)
+			_slabs[n] = s
+		s.position = Vector2(0.0, _row_y(n))
+		var l: Array = items[n]
+		s.set_items(l[0], l[1], l[2], always_glow)
+
+
+## The slabs of this part, for tests: [[sort y, [[texture, dest rect, src rect], ...]], ...] in the
+## holder's parent's coordinates (the world map's).
+func slab_rects_items() -> Array:
+	var out: Array = []
+	var base := position + (get_parent() as Node2D).position
+	for n: int in _slabs:
+		var s: KitSlab = _slabs[n]
+		out.append([s.position.y + base.y, _moved(s._items, s.position + base)])
+	return out
+
+
+## One depth row of a kit part: the piece columns that sort there, and their night glow and the
+## building's surface shadows in children (they need their own blend).
+class KitSlab extends Node2D:
+	var _items: Array = []
+	var _glow: KitFx
+	var _shadow: KitFx
+
+	func set_items(items: Array, glow: Array, shadow: Array, always: bool) -> void:
+		_items = items
+		queue_redraw()
+		_glow = _fx(_glow, "glow", glow, always)
+		_shadow = _fx(_shadow, "shadow", shadow, false)
+
+	func _fx(node: KitFx, kind: String, items: Array, always: bool) -> KitFx:
+		if items.is_empty():
+			if node != null:
+				node.queue_free()
+			return null
+		if node == null:
+			node = KitFx.new()
+			node.name = kind.capitalize()
+			node.setup(kind)
+			add_child(node)
+		node.set_items(items, always)
+		return node
+
+	func _draw() -> void:
+		for it: Array in _items:
+			draw_texture_rect_region(it[0], it[1], it[2])
+
+
+var _label_node: Node2D
+var _label_h := -1.0
+
+
+## (kit) The name over the building, drawn by a child that sorts at `sort_y` (after the part's pieces).
+func _set_label(height: float, sort_y: float) -> void:
+	_label_h = height
+	if _label_node == null:
+		_label_node = Node2D.new()
+		_label_node.name = "Name"
+		add_child(_label_node)
+		_label_node.draw.connect(_draw_name)
+	_label_node.position = Vector2(0.0, sort_y)
+	_label_node.queue_redraw()
+
+
+func _draw_name() -> void:
+	if _label_h >= 0.0:
+		_label(_label_h, _label_node, -_label_node.position)
 
 
 ## A shadow or glow piece as a draw item of its layer: [texture, destination rect, source rect], in this
@@ -419,12 +642,6 @@ func _fx_layer(layer_name: String, kind: String) -> KitFx:
 	return l
 
 
-## Name over the building: `top_y` is the highest sprite top in this part's coordinates.
-func _label_top(top_y: float) -> void:
-	var base_y := _p((_u0 + _u1) / 2.0, (_v0 + _v1) / 2.0, 0.0).y
-	_label(base_y - top_y + 6.0)
-
-
 ## Shadow or glow sprites of one building part (kit v3), in a child node so it can have its own blend:
 ## multiply for the cast shadows (faded out as the night comes: no sun), additive for the glow
 ## (switched on by Lighting.night, and always by the interior view).
@@ -437,18 +654,55 @@ void fragment() {
 }
 "
 	static var _shadow_mat: ShaderMaterial
+	static var _glow_mat: CanvasItemMaterial
+	## Every KitFx in the tree, kept up with the night by one FxDriver (not a _process each: a city has
+	## thousands of them, one per slab with a shadow or a glow).
+	static var _live: Dictionary = {}
+	static var _driver: Node
+	static var _night_seen := -1.0
 	var _items: Array = []
 	var _glow := false
 	var _always := false  # indoors: glow whatever the hour
+
+	func _enter_tree() -> void:
+		_live[self] = true
+		if not is_instance_valid(_driver):
+			_driver = FxDriver.new()
+			_driver.name = "KitFxDriver"
+			get_tree().root.add_child.call_deferred(_driver)
+
+	func _exit_tree() -> void:
+		_live.erase(self)
+
+	## (FxDriver, every frame) Follows the night: only when it has moved on a little.
+	static func follow_night() -> void:
+		var n := Lighting.night
+		if absf(n - _night_seen) < 0.003:
+			return
+		_night_seen = n
+		for f: KitFx in _live:
+			f._refresh()
+
+	func _refresh() -> void:
+		if _items.is_empty():
+			return
+		if _glow:
+			var on := _always or Lighting.night > 0.02
+			if on != visible:
+				visible = on
+			if not on:
+				return
+		_apply()
 
 	## kind: "shadow" (on the building), "ground" (a decal after the terrain, under every building piece)
 	## or "glow" (additive).
 	func setup(kind: String) -> void:
 		if kind == "glow":
-			var mat := CanvasItemMaterial.new()
-			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-			mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED  # 2D lights must not brighten the glow's empty texels
-			material = mat
+			if _glow_mat == null:
+				_glow_mat = CanvasItemMaterial.new()
+				_glow_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+				_glow_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED  # 2D lights must not brighten the glow's empty texels
+			material = _glow_mat
 			_glow = true
 		else:
 			if _shadow_mat == null:
@@ -466,20 +720,9 @@ void fragment() {
 	func set_items(items: Array, always: bool) -> void:
 		_items = items
 		_always = always
-		set_process(not items.is_empty())
 		visible = not items.is_empty() and (not _glow or always or Lighting.night > 0.02)
 		_apply()
 		queue_redraw()
-
-	func _process(_d: float) -> void:
-		if not _glow:
-			_apply()
-			return
-		var on := _always or Lighting.night > 0.02
-		if on != visible:
-			visible = on
-		if on:
-			_apply()
 
 	## Shadows: weaker as it darkens (no sun). Glow: strength with the darkness. (The glow sprites are
 	## measured against the dusk-darkened day sheet, so they are not boosted against the CanvasModulate.)
@@ -493,6 +736,12 @@ void fragment() {
 	func _draw() -> void:
 		for it: Array in _items:
 			draw_texture_rect_region(it[0], it[1], it[2])
+
+
+## Runs KitFx.follow_night once a frame (made by the first KitFx to enter the tree).
+class FxDriver extends Node:
+	func _process(_d: float) -> void:
+		KitFx.follow_night()
 
 
 ## A soft shadow round the footprint (the kit has no ground shadows).
@@ -1235,17 +1484,19 @@ func _sign(h: float) -> void:
 
 
 ## The building's name above it, with a dark outline for readability.
-func _label(height: float) -> void:
+func _label(height: float, ci: CanvasItem = null, off := Vector2.ZERO) -> void:
 	if String(info.get("sign", "")) == "" and not _cut_away():
 		return
+	if ci == null:
+		ci = self
 	var font := ThemeDB.fallback_font
 	var text := String(info["name"])
 	var size := 15
 	var top := _p((_u0 + _u1) / 2.0, (_v0 + _v1) / 2.0, height)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var pos := top - Vector2(w / 2.0, 0)
-	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, 0.8))
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("f3e3b5"))
+	var pos := top - Vector2(w / 2.0, 0) + off
+	ci.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, 0.8))
+	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("f3e3b5"))
 
 
 # --- Materials ----------------------------------------------------------------

@@ -44,6 +44,9 @@ var _ticket_plan := {}  # what that path is for ({kind: "stroll"} for a stroll)
 var _ghost := false  # the schedule runs this townsperson (off screen: no paths)
 var _materialising := false  # coming on screen mid-trip: waiting for the path to appear on
 var _handed_over := false  # freed by the streamer: the schedule lives on (and keeps its seat)
+var _in_cell := NO_CELL  # hidden_indoors cache: the cell, the Building.indoors_version and the answer
+var _in_ver := -1
+var _in_hidden := false
 
 
 func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: TownsfolkSchedule = null) -> void:
@@ -97,7 +100,13 @@ func step(delta: float) -> void:
 			_ticket = null
 			_on_path(t.path, _ticket_plan)
 	# Hidden in the fog (villagers out in the wilds, when fog is on), and while making a trip off screen.
-	visible = _world.is_shown(cell) and not (_ghost and sched.mode == TownsfolkSchedule.Mode.TRIP)
+	# Indoors (a building the hero is not in, so not cut away): hidden, or they would show over its
+	# walls and roof (Building.hidden_indoors, cached per cell).
+	if cell != _in_cell or Building.indoors_version != _in_ver:
+		_in_cell = cell
+		_in_ver = Building.indoors_version
+		_in_hidden = Building.hidden_indoors(cell)
+	visible = _world.is_shown(cell) and not (_ghost and sched.mode == TownsfolkSchedule.Mode.TRIP) and not _in_hidden
 	if _seat != NO_CELL and state == State.RESTING:
 		_chat_left -= delta
 		if _chat_left <= 0.0:

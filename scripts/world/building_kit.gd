@@ -623,6 +623,53 @@ static func _boards(ws: String, id: String) -> String:
 	return id
 
 
+## Draw sort (layering): the ground box a piece stands on or covers, [u0, v0, u1, v1] in map units (cell
+## centres at whole numbers). Building cuts every piece into screen columns and sorts each column by the
+## front-most point of this box in it (front_at), so a walker is drawn in front of a piece where it stands
+## nearer the camera than the piece's footprint in its own column, and behind it elsewhere. Walls are the
+## line of their edge, things hung on a wall stand a little out from it, porches and lean-tos cover the
+## ground in front, a post is its grid vertex, a roof (and its chimney) its part's rectangle ("fp").
+static func footprint(p: Dictionary) -> Array:
+	if p.has("fp"):
+		return p["fp"]
+	var u := float(p["u"])
+	var v := float(p["v"])
+	var d: Vector2i = p.get("dir", Vector2i.ZERO)
+	if not p.has("cell") or d == Vector2i.ZERO:
+		if String(p["sheet"]).begins_with("walls_") or String(p["role"]) in ["post", "plinth", "crenel"]:
+			return [u, v, u, v]  # a vertex piece
+		return [u - 0.4, v - 0.4, u + 0.4, v + 0.4]  # dressing standing on a cell
+	var id := String(p["id"])
+	var out := 0.0
+	var along := 1
+	if id.begins_with("lean_"):
+		out = 1.0
+		along = maxi(1, int(id.trim_prefix("lean_to").left(1))) if id.begins_with("lean_to") else 1
+	elif id.begins_with("porch_"):
+		out = 0.3  # (steps and porch roof: a walker on the door's front cell is in front of them)
+		along = maxi(1, int(id.trim_prefix("porch_long").left(1))) if id.begins_with("porch_long") else 1
+	elif not String(p["role"]) in ["wall", "door", "plinth", "stub", "interior", "crenel"]:
+		# Hung on the wall: flat things just off it, the ones that stand out (awnings, jetties, balconies,
+		# racks) a little further (under 0.31, so a walker in front still covers them over its width).
+		out = 0.1 if id.begins_with("flower_box") or id.begins_with("ivy") or id.begins_with("vine") 			or id.begins_with("lantern") or id.begins_with("sign") else 0.3
+	if d.y != 0:  # an L edge (along u)
+		var vo := v + out * float(d.y)
+		return [u - 0.5, minf(v, vo), u - 0.5 + along, maxf(v, vo)]
+	var uo := u + out * float(d.x)
+	return [minf(u, uo), v - 0.5, maxf(u, uo), v - 0.5 + along]
+
+
+## The depth (u + v) of the front-most point of box `fp` on screen column t = u - v (clamped into the box's
+## columns). A walker at cell c is in front of that point when c.x + c.y is larger (on its own column).
+static func front_at(fp: Array, t: float) -> float:
+	var u0 := float(fp[0])
+	var v0 := float(fp[1])
+	var u1 := float(fp[2])
+	var v1 := float(fp[3])
+	t = clampf(t, u0 - v1, u1 - v0)
+	return 2.0 * minf(v1, u1 - t) + t
+
+
 static func _sorted(out: Array[Dictionary]) -> Array[Dictionary]:
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["order"]) < float(b["order"]))
 	return out
@@ -741,6 +788,9 @@ static func _part_roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, re
 	var a0 := float(rect.position.y if ridge_x else rect.position.x) - 0.5
 	var l0 := float(rect.position.x if ridge_x else rect.position.y) - 0.5
 	var chimney_at := floorf(length * 0.5)
+	# Draw sort: every piece of this roof covers the whole part (Building sorts it per screen column by
+	# the part's front line there, so slices of one column keep their order and overhangs sort with it).
+	var fp := [float(rect.position.x) - 0.5, float(rect.position.y) - 0.5, float(rect.end.x) - 0.5, float(rect.end.y) - 0.5]
 	var ri := 0
 	for span in rows:
 		var mid := a0 + span * 0.5
@@ -750,6 +800,8 @@ static func _part_roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, re
 			var u := along if ridge_x else mid
 			var v := mid if ridge_x else along
 			_add(out, sh, pre + id, u, v, z, "front", base + (along - l0), "roof")
+			if not out.is_empty() and String(out[-1]["id"]) == pre + id:
+				out[-1]["fp"] = fp  # (draw sort: see footprint())
 		var row_hip := hip and length >= span and has_piece(sh, "%ship_%s%d_far" % [pre, r, span]) and has_piece(sh, "%ship_%s%d_near" % [pre, r, span])
 		# Dormers: on the viewer's row of a 3-wide gable (the only width the sheets have one for).
 		var dormers: Array[int] = []
@@ -780,6 +832,8 @@ static func _part_roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, re
 				var alt := "chimney%d" % (int(lk["chimney_var"]) + 1)
 				cid = alt if int(lk["chimney_var"]) > 0 and has_piece(sh, alt) else "chimney"
 			_add(out, sh, cid, u, v, z, "front", base + (along - l0) + 0.01, "chimney")
+			if not out.is_empty() and String(out[-1]["id"]) == cid:
+				out[-1]["fp"] = fp
 		ri += 1
 
 

@@ -8,10 +8,10 @@ extends RefCounted
 ## Shapes are laid out in a local frame (a along the front, d = depth from the front row, front
 ## row always full width, so the street door is always in the front part) and turned to the
 ## building's facing. Part sizes come from a hash of the world seed and the building.
-## Gate: `layout_version` (1 = rectangles only, as in older saves; 2 = shapes). New games use
+## Gate: `layout_version` (1 = rectangles only, as in older saves; 2 = shapes, 3 = shapes and a clear gap between buildings). New games use
 ## CURRENT; SaveGame.read sets it from the save.
 
-const CURRENT := 2
+const CURRENT := 3
 const SHAPES: Array[String] = ["L", "T", "U", "court"]
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const DIR_NAMES: Array[String] = ["N", "E", "S", "W"]

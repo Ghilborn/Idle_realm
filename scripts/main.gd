@@ -273,6 +273,11 @@ func _ready() -> void:
 	_prof("pois+spawner")
 	generator.roads.warm_around(hero.cell)  # route the roads round the start now, not as hitches in the first seconds
 	_prof("roads warm")
+	# The hero's first decision looks up the tavern and the guilds: build those walk fields now, not as a hitch at frame 10.
+	for svc: String in ["tavern", "warriors_guild", "rangers_guild", "mages_guild", "bank"]:
+		hero.service_building(svc)
+	generator.town.service_nearest("tavern", hero.cell, {"interiors": generator.interiors})  # (what Brain._taverns asks for the home city)
+	_prof("services warm")
 	world.defer_draws = true  # far chunks fill in over the first frames (and while walking)
 	world.update_around(hero.cell)
 	_prof("update_around")

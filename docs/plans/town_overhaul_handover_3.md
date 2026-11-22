@@ -3,7 +3,7 @@
 For the next agent. Read `town_overhaul_handover_2.md` first (state up to 2026-11-21, decision list,
 how to work on the kit); this note covers what changed since and what is next.
 
-## 1. What changed (commits f0c72af, d83d403 v0.49.0, 289c390 v0.49.1, and the v0.49.2 commit)
+## 1. What changed (commits f0c72af, d83d403 v0.49.0, 289c390 v0.49.1, 5f45d04 v0.49.2, and the v0.49.3 commit)
 
 - **The game now ships kit v3 at art scale 2.0** (`data/building_kit.json` `kit_version` 3,
   `data/art.json` `art_scale` 2.0). The owner asked to see the finished Garden District look in the
@@ -36,15 +36,16 @@ how to work on the kit); this note covers what changed since and what is next.
   `render_fields.py` (cameras sized from `C.ART_SCALE`). Shots: `terrain2x.png`,
   `terrain2x_heights.png`. Not checked: tall-meadow front/back sort, night lighting; the row-13
   mapping (water, path, road) was inferred from `TerrainArt` constants.
-- **Version 0.49.2** (code 67). APK: `build/IdleRealm-test-v0.49.2.apk` (test-signed, installs
+- **Version 0.49.3** (code 68, start-up service warm-up). APK: `build/IdleRealm-test-v0.49.3.apk` (test-signed, installs
   over earlier test builds); `build/IdleRealm.apk` is the debug build. About 140 MB.
 
 ## 2. Still open (recommended order)
 
 1. **Owner looks at the APK on the phone:** frame rate, look, the new props and old designs.
 2. **Remaining start-up spikes** (headless script time):
-   - `Brain.decide` takes about 142 ms on the hero's first decision (frame 10). Something
-     inside it is cold; not found yet.
+   - `Brain.decide` on the first decision: fixed in v0.49.3. `Main._ready` warms the service
+     lookups (tavern, guilds, bank, and the home-city `service_nearest("tavern")`) after the
+     roads; `candidates()` went from 173 ms to 12 ms, and load is 0.3 s longer ("services warm" mark).
    - `main.gd` has 60-77 ms spikes at frames 2, 12 and 102.
    - The first building cut-away costs about 100 ms.
    - Cold NavGrid chunks cost about 5 ms each.

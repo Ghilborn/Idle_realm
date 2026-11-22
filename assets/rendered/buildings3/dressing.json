@@ -3,37 +3,37 @@
  "pages": [
   [
    "dressing.png",
-   1955,
-   136
+   1983,
+   133
   ]
  ],
  "pieces": {
   "anvil_out": {
    "anchor": [
-    24,
-    71
+    26,
+    70
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    587,
+    696,
     0,
-    53,
-    82
+    57,
+    81
    ],
    "shadow": true
   },
   "barrels_1": {
    "anchor": [
-    24,
+    23,
     51
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    1400,
+    1410,
     0,
-    48,
+    46,
     62
    ],
    "shadow": true
@@ -41,111 +41,111 @@
   "barrels_2": {
    "anchor": [
     23,
-    52
+    51
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    1217,
+    1337,
     0,
-    74,
-    67
+    73,
+    65
    ],
    "shadow": true
   },
   "barrels_3": {
    "anchor": [
-    24,
-    57
-   ],
-   "kind": "cell",
-   "page": "dressing.png",
-   "rect": [
-    1059,
-    0,
-    75,
-    72
-   ],
-   "shadow": true
-  },
-  "chopping_block_out": {
-   "anchor": [
     23,
-    54
-   ],
-   "kind": "cell",
-   "page": "dressing.png",
-   "rect": [
-    1291,
-    0,
-    46,
-    66
-   ],
-   "shadow": true
-  },
-  "cloth_bolts": {
-   "anchor": [
-    47,
-    36
-   ],
-   "kind": "cell",
-   "page": "dressing.png",
-   "rect": [
-    1680,
-    0,
-    93,
-    58
-   ],
-   "shadow": true
-  },
-  "coal_heap": {
-   "anchor": [
-    41,
-    29
-   ],
-   "kind": "cell",
-   "page": "dressing.png",
-   "rect": [
-    1773,
-    0,
-    83,
-    50
-   ],
-   "shadow": true
-  },
-  "crates_1": {
-   "anchor": [
-    29,
-    46
-   ],
-   "kind": "cell",
-   "page": "dressing.png",
-   "rect": [
-    1507,
-    0,
-    59,
-    61
-   ],
-   "shadow": true
-  },
-  "crates_2": {
-   "anchor": [
-    30,
-    47
+    56
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
     1134,
     0,
-    83,
-    68
+    73,
+    71
+   ],
+   "shadow": true
+  },
+  "chopping_block_out": {
+   "anchor": [
+    23,
+    56
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1207,
+    0,
+    46,
+    69
+   ],
+   "shadow": true
+  },
+  "cloth_bolts": {
+   "anchor": [
+    48,
+    38
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1582,
+    0,
+    96,
+    61
+   ],
+   "shadow": true
+  },
+  "coal_heap": {
+   "anchor": [
+    43,
+    33
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1796,
+    0,
+    84,
+    55
+   ],
+   "shadow": true
+  },
+  "crates_1": {
+   "anchor": [
+    31,
+    47
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1456,
+    0,
+    60,
+    62
+   ],
+   "shadow": true
+  },
+  "crates_2": {
+   "anchor": [
+    32,
+    46
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1253,
+    0,
+    84,
+    67
    ],
    "shadow": true
   },
   "crates_3": {
    "anchor": [
-    30,
+    31,
     66
    ],
    "kind": "cell",
@@ -160,8 +160,8 @@
   },
   "drying_hides_L": {
    "anchor": [
-    32,
-    119
+    31,
+    117
    ],
    "facing": "L",
    "kind": "edge",
@@ -169,54 +169,54 @@
    "rect": [
     0,
     0,
-    64,
-    136
+    62,
+    133
    ],
    "shadow": true
   },
   "drying_hides_R": {
    "anchor": [
-    33,
-    119
+    31,
+    117
    ],
    "facing": "R",
    "kind": "edge",
    "page": "dressing.png",
    "rect": [
-    64,
+    62,
     0,
-    65,
-    136
+    62,
+    133
    ],
    "shadow": true
   },
   "dye_vats": {
    "anchor": [
-    39,
-    54
+    40,
+    53
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    905,
+    978,
     0,
-    78,
-    74
+    80,
+    73
    ],
    "shadow": true
   },
   "glow_bottles": {
    "anchor": [
-    34,
-    62
+    36,
+    63
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    749,
+    753,
     0,
-    68,
-    80
+    72,
+    81
    ],
    "shadow": true
   },
@@ -237,137 +237,137 @@
   },
   "herbs_hanging_L": {
    "anchor": [
-    34,
-    165
+    35,
+    166
    ],
    "facing": "L",
    "kind": "edge",
    "page": "dressing.png",
    "rect": [
-    1623,
+    1678,
     0,
-    57,
+    59,
     59
    ],
    "shadow": true
   },
   "herbs_hanging_R": {
    "anchor": [
-    23,
+    24,
     166
    ],
    "facing": "R",
    "kind": "edge",
    "page": "dressing.png",
    "rect": [
-    1566,
+    1737,
     0,
-    57,
-    60
+    59,
+    59
    ],
    "shadow": true
   },
   "keg_stack": {
    "anchor": [
-    40,
+    39,
     84
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    255,
+    256,
     0,
-    80,
+    78,
     103
    ],
    "shadow": true
   },
   "log_pile": {
    "anchor": [
-    54,
-    56
+    55,
+    57
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    640,
+    587,
     0,
     109,
-    81
+    83
    ],
    "shadow": true
   },
   "quench_barrel": {
    "anchor": [
-    29,
-    45
+    33,
+    46
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    1448,
+    1516,
     0,
-    59,
+    66,
     61
    ],
    "shadow": true
   },
   "sacks_1": {
    "anchor": [
-    18,
-    33
+    19,
+    40
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    1919,
+    1945,
     0,
-    36,
-    38
+    38,
+    47
    ],
    "shadow": true
   },
   "sacks_2": {
    "anchor": [
-    18,
-    33
+    19,
+    40
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    1856,
+    1880,
     0,
-    63,
-    46
+    65,
+    53
    ],
    "shadow": true
   },
   "sacks_3": {
    "anchor": [
-    18,
-    53
+    19,
+    62
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    1337,
+    913,
     0,
-    63,
-    66
+    65,
+    75
    ],
    "shadow": true
   },
   "sawhorse": {
    "anchor": [
     38,
-    81
+    80
    ],
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    335,
+    334,
     0,
-    75,
+    76,
     100
    ],
    "shadow": true
@@ -380,7 +380,7 @@
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    983,
+    1058,
     0,
     76,
     73
@@ -389,24 +389,24 @@
   },
   "tool_rack_out_L": {
    "anchor": [
-    6,
-    147
+    11,
+    148
    ],
    "facing": "L",
    "kind": "edge",
    "note": "against the outside of a wall",
    "page": "dressing.png",
    "rect": [
-    129,
+    124,
     0,
-    63,
-    120
+    66,
+    122
    ],
    "shadow": true
   },
   "tool_rack_out_R": {
    "anchor": [
-    57,
+    55,
     147
    ],
    "facing": "R",
@@ -414,10 +414,10 @@
    "note": "against the outside of a wall",
    "page": "dressing.png",
    "rect": [
-    192,
+    190,
     0,
-    63,
-    120
+    66,
+    121
    ],
    "shadow": true
   },
@@ -429,7 +429,7 @@
    "kind": "cell",
    "page": "dressing.png",
    "rect": [
-    817,
+    825,
     0,
     88,
     80

@@ -10,14 +10,14 @@
  "pages": [
   [
    "terrain_shadow.png",
-   986,
+   976,
    40
   ]
  ],
  "pieces": {
   "ladder_L_ground": {
    "anchor": [
-    15,
+    13,
     18
    ],
    "blend": "multiply",
@@ -28,15 +28,15 @@
    "of": "ladder_L",
    "page": "terrain_shadow.png",
    "rect": [
-    576,
+    696,
     0,
-    125,
-    27
+    120,
+    26
    ]
   },
   "ladder_R_ground": {
    "anchor": [
-    6,
+    5,
     18
    ],
    "blend": "multiply",
@@ -47,9 +47,9 @@
    "of": "ladder_R",
    "page": "terrain_shadow.png",
    "rect": [
-    701,
+    575,
     0,
-    125,
+    121,
     27
    ]
   },
@@ -85,7 +85,7 @@
    "of": "steps_stone_N",
    "page": "terrain_shadow.png",
    "rect": [
-    826,
+    816,
     0,
     80,
     24
@@ -161,7 +161,7 @@
    "of": "steps_timber_N",
    "page": "terrain_shadow.png",
    "rect": [
-    906,
+    896,
     0,
     80,
     24
@@ -201,7 +201,7 @@
    "rect": [
     472,
     0,
-    104,
+    103,
     30
    ]
   }

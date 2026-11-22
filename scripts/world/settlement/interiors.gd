@@ -98,6 +98,65 @@ static func flight_of(b: Dictionary) -> Dictionary:
 	return st[0] if not st.is_empty() else {}
 
 
+## True for a layout piece that stands in the way (beds, counters, tables, shelves...). Seats
+## (chairs, benches, pews, the throne) are sat on, so they are walked onto; carpets, banners and the
+## fighting ring are walked over.
+static func blocks(p: Dictionary) -> bool:
+	return bool(p.get("blocks", true)) and String(p.get("role_anchor", "")) != "seat"
+
+
+## The cells of piece `p`.
+static func piece_cells(p: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var pr := Rect2i(p["cell"], p["size"])
+	for y in range(pr.position.y, pr.end.y):
+		for x in range(pr.position.x, pr.end.x):
+			out.append(Vector2i(x, y))
+	return out
+
+
+static var _upper: Dictionary = {}  # [rect, floor] -> {ground-plan cell: tile} of an upper floor
+
+
+## The tile of ground-plan cell `w` on upper floor `f` (>= 1) of settlement building `b`, from its
+## layout (roadmap B4): FLOOR in its rooms, BUILDING under blocking furniture, VOID over the stair
+## opening (but its top step, the way down), WALL elsewhere in the footprint, VOID outside it.
+## -1 when the layout has no such floor.
+static func upper_tile(b: Dictionary, f: int, w: Vector2i) -> int:
+	var lay := layout_of(b)
+	if lay.is_empty() or f >= (lay["floors"] as Array).size():
+		return -1
+	var key := [b["rect"], f]
+	_layout_lock.lock()
+	var t: Variant = _upper.get(key)
+	_layout_lock.unlock()
+	if t == null:
+		var d := {}
+		var fl: Dictionary = lay["floors"][f]
+		for rm: Dictionary in fl["rooms"]:
+			for c: Vector2i in rm["cells"]:
+				d[c] = WorldGenerator.Tile.FLOOR
+		for p: Dictionary in fl["furniture"]:
+			if blocks(p):
+				for c in piece_cells(p):
+					d[c] = WorldGenerator.Tile.BUILDING
+		var top := Vector2i(-99999, -99999)
+		var st: Array = lay["floors"][f - 1]["stairs"]
+		if not st.is_empty():
+			top = (st[0]["cells"] as Array).back()
+		for c: Vector2i in fl.get("openings", []):
+			d[c] = WorldGenerator.Tile.FLOOR if c == top else WorldGenerator.Tile.VOID
+		_layout_lock.lock()
+		if _upper.size() > LAYOUT_CACHE_MAX:
+			_upper.clear()
+		_upper[key] = d
+		t = d
+		_layout_lock.unlock()
+	if (t as Dictionary).has(w):
+		return int(t[w])
+	return WorldGenerator.Tile.WALL if BuildingShape.contains(BuildingShape.parts_of(b), w) else WorldGenerator.Tile.VOID
+
+
 ## Pixels a storey rises (the stair flight climbs this far).
 static func storey_px() -> float:
 	return Building.STORY_HEIGHT
@@ -167,7 +226,7 @@ func activate(b: Dictionary, keep: Dictionary = {}) -> Dictionary:
 				_tile[Vector2i(x, y)] = WorldGenerator.Tile.FLOOR
 	var soft := {}  # piece id -> true: blocking pieces walked through (they cover a kept cell)
 	for p: Dictionary in f0["furniture"]:
-		if not bool(p.get("blocks", true)):
+		if not blocks(p):
 			continue
 		var pr := Rect2i(p["cell"], p["size"])
 		var covers := false
@@ -215,10 +274,37 @@ func activate(b: Dictionary, keep: Dictionary = {}) -> Dictionary:
 				_room[c] = _room[flight["foot"]]
 		_open(flight["foot"], cells[0])
 	_mark(_edge_blocks, rect)
+	_activate_upper(b, lay)
 	var entry := {"b": b, "layout": lay, "doors": f0["doors"], "flight": flight, "soft": soft}
 	_active[rect] = entry
 	changed.emit(rect)
 	return entry
+
+
+## The room walls of the layout's upper floors (B4), in their Upstairs space: every edge between two
+## rooms except the floor's doors (never round the stair opening: its top step is the way down, and
+## the rest of it is no floor).
+func _activate_upper(b: Dictionary, lay: Dictionary) -> void:
+	var floors: Array = lay["floors"]
+	var rect: Rect2i = b["rect"]
+	for f in range(1, floors.size()):
+		var fl: Dictionary = floors[f]
+		var room := {}
+		for rm: Dictionary in fl["rooms"]:
+			for c: Vector2i in rm["cells"]:
+				room[c] = int(rm["id"])
+		var door_edges := {}
+		for d: Dictionary in fl["doors"]:
+			door_edges[[d["cell"], d["to"]]] = true
+			door_edges[[d["to"], d["cell"]]] = true
+		for c: Vector2i in fl.get("openings", []):
+			room.erase(c)
+		for c: Vector2i in room:
+			for dv: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+				var n: Vector2i = c + dv
+				if room.has(n) and int(room[c]) != int(room[n]) and not door_edges.has([c, n]):
+					_close(Upstairs.on_floor(c, f), Upstairs.on_floor(n, f))
+		_mark(_edge_blocks, Rect2i(Upstairs.on_floor(rect.position, f), rect.size))
 
 
 func is_active(b: Dictionary) -> bool:

@@ -41,9 +41,10 @@ func _plan_in(g: WorldGenerator, s: TownsfolkSchedule, phase: String) -> Diction
 
 ## A plan that is work in `interior`: going to a work spot there, or ({}) a stroll round one.
 static func _working_in(p: Dictionary, s: TownsfolkSchedule, interior: Rect2i) -> bool:
+	# (B4: a spot on an upper floor counts by its building's ground plan)
 	if p.is_empty():
-		return s.anchor != TownsfolkSchedule.NO_CELL and interior.has_point(s.anchor)
-	return String(p.get("kind", "")) == "work" and interior.has_point(p["to"])
+		return s.anchor != TownsfolkSchedule.NO_CELL and interior.has_point(Upstairs.locate(s.anchor)["world"])
+	return String(p.get("kind", "")) == "work" and interior.has_point(Upstairs.locate(p["to"])["world"])
 
 
 static func _cheb(a: Vector2i, b: Vector2i) -> int:
@@ -100,7 +101,7 @@ func staffed_by_day() -> void:
 				continue
 			var at: Vector2i = r["work"][0]
 			spots += 1
-			_check((b["interior"] as Rect2i).has_point(at) and g.is_walkable(at), "%s works on the floor of %s (%s)" % [sp["name"], b["type"], at])
+			_check((b["interior"] as Rect2i).has_point(Upstairs.locate(at)["world"]) and g.is_walkable(at), "%s works on the floor of %s (%s)" % [sp["name"], b["type"], at])
 			for a: Dictionary in Interiors.layout_of(b).get("npc_anchors", []):
 				if a["cell"] == at and String(a["role"]) == String(sp["role"]):
 					on_anchor += 1

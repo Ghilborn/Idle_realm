@@ -14,7 +14,7 @@
  "pages": [
   [
    "greenery.png",
-   1200,
+   1196,
    134
   ]
  ],
@@ -29,9 +29,9 @@
    "note": "under a window sill",
    "page": "greenery.png",
    "rect": [
-    1090,
+    1087,
     0,
-    55,
+    54,
     48
    ],
    "shadow": true
@@ -46,7 +46,7 @@
    "note": "under a window sill",
    "page": "greenery.png",
    "rect": [
-    1145,
+    1141,
     0,
     55,
     48
@@ -63,16 +63,16 @@
    "note": "under a window sill",
    "page": "greenery.png",
    "rect": [
-    1035,
+    1033,
     0,
-    55,
+    54,
     48
    ],
    "shadow": true
   },
   "flower_box_red_R": {
    "anchor": [
-    20,
+    21,
     32
    ],
    "facing": "R",
@@ -80,9 +80,9 @@
    "note": "under a window sill",
    "page": "greenery.png",
    "rect": [
-    981,
+    978,
     0,
-    54,
+    55,
     50
    ],
    "shadow": true
@@ -97,7 +97,7 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    785,
+    834,
     0,
     72,
     66
@@ -113,7 +113,7 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    713,
+    762,
     0,
     72,
     67
@@ -131,7 +131,7 @@
    "rect": [
     343,
     0,
-    73,
+    72,
     97
    ]
   },
@@ -145,7 +145,7 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    488,
+    487,
     0,
     72,
     87
@@ -185,31 +185,31 @@
   },
   "planter_1": {
    "anchor": [
-    26,
-    56
+    25,
+    62
    ],
    "kind": "cell",
    "page": "greenery.png",
    "rect": [
-    857,
+    641,
     0,
-    52,
-    66
+    50,
+    71
    ],
    "shadow": true
   },
   "planter_2": {
    "anchor": [
     41,
-    56
+    61
    ],
    "kind": "cell",
    "page": "greenery.png",
    "rect": [
-    560,
+    559,
     0,
     82,
-    77
+    81
    ],
    "shadow": true
   },
@@ -223,10 +223,10 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    909,
+    906,
     0,
     72,
-    61
+    62
    ]
   },
   "vine_1_R": {
@@ -239,10 +239,10 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    642,
+    691,
     0,
     71,
-    69
+    70
    ]
   },
   "vine_2_L": {
@@ -255,7 +255,7 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    416,
+    415,
     0,
     72,
     95

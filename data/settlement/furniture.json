@@ -85,6 +85,13 @@
 		"cart": {"sizes": [[2, 1]], "place": "centre", "max": 1},
 		"privy_seat": {"sizes": [[1, 1]], "place": "wall", "max": 1, "role": "seat"}
 	},
+	"drawing": {
+		"_doc": "InteriorView (roadmap B4): how layout pieces are drawn from the kit's furniture sheet. fire_at: where a fire piece's flame sits, in the piece's own built frame (x along the wall, y toward its back, z up; 1 = a cell, the origin cell centre at 0, 0) for its S facing; turned with the piece. z_px: screen px per unit of z. min_scale: a piece laid out smaller than its sprite's footprint is drawn this much smaller at most (it may spill a little).",
+		"fire_at": {"hearth": [0.0, 0.14, 0.04], "forge": [0.0, 0.0, 0.74], "oven": [0.0, -0.1, 0.55], "kiln": [0.0, -0.22, 0.08], "smelter": [0.0, -0.3, 0.12]},
+		"fire_fps": 9.0,
+		"z_px": 39.2,
+		"min_scale": 0.62
+	},
 	"npc_roles": {
 		"king": ["throne"], "guard": ["weapon_rack", "@door", "@room:gatehouse", "@room:guard_room"], "captain": ["desk", "table"],
 		"treasurer": ["strongbox"], "steward": ["@room:great_hall"], "cook": ["hearth", "oven"], "servant": ["@room:kitchen", "@public"],

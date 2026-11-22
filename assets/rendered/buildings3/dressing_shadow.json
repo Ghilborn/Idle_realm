@@ -10,14 +10,14 @@
  "pages": [
   [
    "dressing_shadow.png",
-   1652,
+   1687,
    27
   ]
  ],
  "pieces": {
   "anvil_out_ground": {
    "anchor": [
-    8,
+    11,
     12
    ],
    "blend": "multiply",
@@ -27,15 +27,15 @@
    "of": "anvil_out",
    "page": "dressing_shadow.png",
    "rect": [
-    1325,
+    1131,
     0,
-    57,
-    18
+    60,
+    19
    ]
   },
   "barrels_1_ground": {
    "anchor": [
-    11,
+    12,
     10
    ],
    "blend": "multiply",
@@ -45,7 +45,7 @@
    "of": "barrels_1",
    "page": "dressing_shadow.png",
    "rect": [
-    1382,
+    1457,
     0,
     46,
     18
@@ -53,7 +53,7 @@
   },
   "barrels_2_ground": {
    "anchor": [
-    11,
+    12,
     9
    ],
    "blend": "multiply",
@@ -63,9 +63,9 @@
    "of": "barrels_2",
    "page": "dressing_shadow.png",
    "rect": [
-    1172,
+    1191,
     0,
-    57,
+    58,
     19
    ]
   },
@@ -81,10 +81,10 @@
    "of": "barrels_3",
    "page": "dressing_shadow.png",
    "rect": [
-    803,
+    859,
     0,
-    58,
-    23
+    57,
+    22
    ]
   },
   "chopping_block_out_ground": {
@@ -99,7 +99,7 @@
    "of": "chopping_block_out",
    "page": "dressing_shadow.png",
    "rect": [
-    1482,
+    1559,
     0,
     42,
     16
@@ -107,8 +107,8 @@
   },
   "cloth_bolts_ground": {
    "anchor": [
-    23,
-    12
+    24,
+    5
    ],
    "blend": "multiply",
    "ground": true,
@@ -117,16 +117,16 @@
    "of": "cloth_bolts",
    "page": "dressing_shadow.png",
    "rect": [
-    326,
+    1402,
     0,
-    53,
-    25
+    55,
+    18
    ]
   },
   "coal_heap_ground": {
    "anchor": [
     21,
-    9
+    10
    ],
    "blend": "multiply",
    "ground": true,
@@ -135,15 +135,15 @@
    "of": "coal_heap",
    "page": "dressing_shadow.png",
    "rect": [
-    978,
+    816,
     0,
     43,
-    21
+    22
    ]
   },
   "crates_1_ground": {
    "anchor": [
-    15,
+    16,
     11
    ],
    "blend": "multiply",
@@ -153,16 +153,16 @@
    "of": "crates_1",
    "page": "dressing_shadow.png",
    "rect": [
-    1124,
+    1082,
     0,
-    48,
-    19
+    49,
+    20
    ]
   },
   "crates_2_ground": {
    "anchor": [
-    13,
-    7
+    14,
+    8
    ],
    "blend": "multiply",
    "ground": true,
@@ -171,15 +171,15 @@
    "of": "crates_2",
    "page": "dressing_shadow.png",
    "rect": [
-    1428,
+    1249,
     0,
-    54,
-    18
+    55,
+    19
    ]
   },
   "crates_3_ground": {
    "anchor": [
-    13,
+    14,
     11
    ],
    "blend": "multiply",
@@ -189,16 +189,16 @@
    "of": "crates_3",
    "page": "dressing_shadow.png",
    "rect": [
-    919,
+    916,
     0,
-    59,
+    60,
     22
    ]
   },
   "drying_hides_L_ground": {
    "anchor": [
-    16,
-    17
+    15,
+    16
    ],
    "blend": "multiply",
    "facing": "L",
@@ -208,15 +208,15 @@
    "of": "drying_hides_L",
    "page": "dressing_shadow.png",
    "rect": [
-    75,
+    544,
     0,
-    92,
-    26
+    89,
+    25
    ]
   },
   "drying_hides_R_ground": {
    "anchor": [
-    16,
+    15,
     17
    ],
    "blend": "multiply",
@@ -227,15 +227,15 @@
    "of": "drying_hides_R",
    "page": "dressing_shadow.png",
    "rect": [
-    167,
+    140,
     0,
-    93,
+    90,
     26
    ]
   },
   "dye_vats_ground": {
    "anchor": [
-    11,
+    20,
     12
    ],
    "blend": "multiply",
@@ -245,16 +245,16 @@
    "of": "dye_vats",
    "page": "dressing_shadow.png",
    "rect": [
-    689,
+    633,
     0,
-    50,
+    59,
     23
    ]
   },
   "glow_bottles_ground": {
    "anchor": [
-    15,
-    12
+    17,
+    13
    ],
    "blend": "multiply",
    "ground": true,
@@ -263,10 +263,10 @@
    "of": "glow_bottles",
    "page": "dressing_shadow.png",
    "rect": [
-    861,
+    692,
     0,
-    58,
-    22
+    60,
+    23
    ]
   },
   "hay_bales_ground": {
@@ -300,15 +300,15 @@
    "of": "herbs_hanging_L",
    "page": "dressing_shadow.png",
    "rect": [
-    1229,
+    1304,
     0,
-    48,
+    49,
     19
    ]
   },
   "herbs_hanging_R_ground": {
    "anchor": [
-    -58,
+    -59,
     19
    ],
    "blend": "multiply",
@@ -319,15 +319,15 @@
    "of": "herbs_hanging_R",
    "page": "dressing_shadow.png",
    "rect": [
-    1277,
+    1353,
     0,
-    48,
+    49,
     19
    ]
   },
   "keg_stack_ground": {
    "anchor": [
-    19,
+    20,
     13
    ],
    "blend": "multiply",
@@ -337,16 +337,16 @@
    "of": "keg_stack",
    "page": "dressing_shadow.png",
    "rect": [
-    616,
+    299,
     0,
-    73,
-    24
+    74,
+    25
    ]
   },
   "log_pile_ground": {
    "anchor": [
     27,
-    9
+    10
    ],
    "blend": "multiply",
    "ground": true,
@@ -355,15 +355,15 @@
    "of": "log_pile",
    "page": "dressing_shadow.png",
    "rect": [
-    547,
+    230,
     0,
     69,
-    24
+    25
    ]
   },
   "quench_barrel_ground": {
    "anchor": [
-    15,
+    17,
     11
    ],
    "blend": "multiply",
@@ -373,15 +373,15 @@
    "of": "quench_barrel",
    "page": "dressing_shadow.png",
    "rect": [
-    1077,
+    976,
     0,
-    47,
-    20
+    50,
+    21
    ]
   },
   "sacks_1_ground": {
    "anchor": [
-    11,
+    10,
     7
    ],
    "blend": "multiply",
@@ -391,16 +391,16 @@
    "of": "sacks_1",
    "page": "dressing_shadow.png",
    "rect": [
-    1574,
+    1651,
     0,
-    33,
+    36,
     13
    ]
   },
   "sacks_2_ground": {
    "anchor": [
     10,
-    4
+    6
    ],
    "blend": "multiply",
    "ground": true,
@@ -409,16 +409,16 @@
    "of": "sacks_2",
    "page": "dressing_shadow.png",
    "rect": [
-    1607,
+    1601,
     0,
-    45,
-    13
+    50,
+    15
    ]
   },
   "sacks_3_ground": {
    "anchor": [
     10,
-    7
+    8
    ],
    "blend": "multiply",
    "ground": true,
@@ -427,10 +427,10 @@
    "of": "sacks_3",
    "page": "dressing_shadow.png",
    "rect": [
-    1524,
+    1503,
     0,
-    50,
-    16
+    56,
+    17
    ]
   },
   "sawhorse_ground": {
@@ -445,10 +445,10 @@
    "of": "sawhorse",
    "page": "dressing_shadow.png",
    "rect": [
-    260,
+    75,
     0,
-    66,
-    25
+    65,
+    26
    ]
   },
   "tavern_bench_ground": {
@@ -463,7 +463,7 @@
    "of": "tavern_bench",
    "page": "dressing_shadow.png",
    "rect": [
-    1021,
+    1026,
     0,
     56,
     21
@@ -471,8 +471,8 @@
   },
   "tool_rack_out_L_ground": {
    "anchor": [
-    -15,
-    25
+    -13,
+    24
    ],
    "blend": "multiply",
    "facing": "L",
@@ -482,16 +482,16 @@
    "of": "tool_rack_out_L",
    "page": "dressing_shadow.png",
    "rect": [
-    379,
+    373,
     0,
-    84,
+    85,
     25
    ]
   },
   "tool_rack_out_R_ground": {
    "anchor": [
-    11,
-    25
+    10,
+    24
    ],
    "blend": "multiply",
    "facing": "R",
@@ -501,9 +501,9 @@
    "of": "tool_rack_out_R",
    "page": "dressing_shadow.png",
    "rect": [
-    463,
+    458,
     0,
-    84,
+    86,
     25
    ]
   },
@@ -519,7 +519,7 @@
    "of": "trough_out",
    "page": "dressing_shadow.png",
    "rect": [
-    739,
+    752,
     0,
     64,
     23

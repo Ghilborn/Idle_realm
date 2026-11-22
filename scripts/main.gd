@@ -728,7 +728,17 @@ func _demo_house(kind: String) -> void:
 		push_warning("Unknown house: %s" % kind)
 		return
 	hero.priorities["build"] = 60.0
-	var plot := Housing.find_plot(hero, Housing.size_of(deed_id))
+	# On a city plot when one fits (the cheapest, paid for from a throwaway purse), else out in the wilds.
+	var plot := Rect2i()
+	for p in CityPlots.for_sale(hero):
+		var r := CityPlots.house_rect(world.generator, p, Housing.size_of(deed_id))
+		if r.has_area():
+			hero.bank_gold += int(p["price"])
+			CityPlots.buy(hero, p)
+			plot = r
+			break
+	if not plot.has_area():
+		plot = Housing.find_plot(hero, Housing.size_of(deed_id))
 	if not plot.has_area():
 		push_warning("No plot found for the demo house")
 		return

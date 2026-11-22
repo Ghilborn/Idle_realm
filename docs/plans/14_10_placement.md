@@ -119,13 +119,42 @@ the origin.
 - A city's first layout takes about 3 s on the main thread when the hero comes within about
   700 tiles. It should move to a worker thread or warm up behind a loading hint (same as 14.5's
   "warm the city's lazy caches").
-- City kinds are labels only. Port and mining cities could bias the district mix.
+- (Done in D1, layout version 4: city kinds shape the layout, see below.)
 - Old villages stand where their region put them, even on a pond (they become crossroads
   villages). Only extra villages are sited by their land.
 - `Orders` scouting counts only "village" as a town, so a city would be scouted as a plain
   location (hero code, not changed here).
-- There are no city-to-city highways. Cities join the road net through village links (the
-  roads' link radius is 320 tiles), so two cities may only connect through villages.
+- (Done in D1, layout version 4: highways between cities, see below.)
 - Saves: the hero's `memory.places` may now hold `city` places, with ids offset by
   `CITY_ID_BASE`. The save format itself needs no change, since cities are regenerated from the
   seed.
+
+## D1: city kinds and highways (layout version 4)
+
+Gate: `BuildingShape.layout_version >= 4` (`CURRENT` is now 4). Saves written at version 1-3 keep
+their cities and roads exactly (no kind data, no highways); new games and saves at 4 get both. The
+home city has no kind and is the same at every version (tested).
+
+**Kinds.** `WorldSites.kind_of(water, rock, hills)`, order in `cities.kind_order`: port (water share
+>= 0.18), mining (rock >= 0.05 or hills >= 0.5), else market. (Labels only before version 4; the
+label order is now port first.) `cities.kinds.<kind>` in `data/world_sites.json` overrides the city
+layout data: `tier` (merged into `tiers.city`, `districts` counts key by key), `districts`
+(`districts.<type>` keys, a given `types` replaces the list), `required` (replaces
+`required.<district>`). `WorldSites._make_town` lays the city out through `kind_city` (a copy of
+`SettlementTown.city` on the merged data; same dice, same retry on levelled ground).
+- port: 3 docks districts (not 2), no mine, docks weigh warehouses, fishmongers, shipwrights and
+  coopers; required warehouse, shipwright, fishmonger.
+- mining: 3 mine districts, a mine district of smelters, assayers, storehouses and a smith; required
+  smelter, assayer, storehouse.
+- market: market square 28x22 (20x16), 3 market districts and 2 guilds, more inns and shops.
+The kind counts are ceilings: a district only appears where the land has the water or rock.
+
+**Highways.** `WorldSites.highway_linked(a, b)`: two cities (the home city counts) are joined when
+within `highways.max_distance` (1500) and no third city is nearer to both (relative neighbourhood
+graph: sparse, symmetric, from plans alone, so no city is laid out to decide it and visiting order
+does not matter). `Roads._ensure` routes each pair once (`_highway`): a 3-wide road on a 16-tile
+coarse A* grid (`_highway_cost`: land only, no location lookups) from the site edge facing the
+partner (`WorldSites.site_edge`) to the other's; drawing stops at extra-city sites so none is laid out
+for it. The stretch inside a site goes from that edge to the nearest gate exit of the laid-out town
+(`_highway_gates`, run from `_link` when the city is laid out; the home city's at once). Links are
+recorded as kind "highway".

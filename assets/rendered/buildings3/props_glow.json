@@ -6,15 +6,15 @@
  "pages": [
   [
    "props_glow.png",
-   1386,
-   295
+   1867,
+   378
   ]
  ],
  "pieces": {
   "brazier_glow": {
    "anchor": [
-    190,
-    133
+    197,
+    149
    ],
    "fire": "fire_small",
    "kind": "cell",
@@ -22,16 +22,16 @@
    "overlay": true,
    "page": "props_glow.png",
    "rect": [
-    1003,
+    1472,
     0,
-    383,
-    259
+    395,
+    292
    ]
   },
   "lantern_post_glow": {
    "anchor": [
-    152,
-    169
+    205,
+    219
    ],
    "kind": "cell",
    "lit": true,
@@ -39,16 +39,16 @@
    "overlay": true,
    "page": "props_glow.png",
    "rect": [
-    683,
     0,
-    320,
-    261
+    0,
+    414,
+    378
    ]
   },
   "lantern_wall_L_glow": {
    "anchor": [
-    204,
-    205
+    219,
+    216
    ],
    "facing": "L",
    "kind": "edge",
@@ -58,16 +58,16 @@
    "overlay": true,
    "page": "props_glow.png",
    "rect": [
+    414,
     0,
-    0,
-    338,
-    295
+    362,
+    312
    ]
   },
   "lantern_wall_R_glow": {
    "anchor": [
-    132,
-    205
+    143,
+    215
    ],
    "facing": "R",
    "kind": "edge",
@@ -77,10 +77,26 @@
    "overlay": true,
    "page": "props_glow.png",
    "rect": [
-    338,
+    776,
     0,
-    345,
-    295
+    369,
+    311
+   ]
+  },
+  "pole_glow": {
+   "anchor": [
+    158,
+    191
+   ],
+   "kind": "cell",
+   "of": "pole",
+   "overlay": true,
+   "page": "props_glow.png",
+   "rect": [
+    1145,
+    0,
+    327,
+    305
    ]
   }
  },

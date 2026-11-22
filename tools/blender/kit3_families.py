@@ -16,6 +16,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import kit3_pieces as P  # noqa: E402
 import kit3_style as ST  # noqa: E402
+import kit3_props as PR  # noqa: E402
 
 FAM, CAT = P.FAM, P.CAT
 SHEETS = list(FAM.CATALOG)
@@ -69,6 +70,8 @@ def scene(sheet, pid):
         # Garden District remodel (kit3_style): native builders for the sheets it covers; KIT3_NATIVE=0 forces the
         # kit v2 designs (the G9 pilot look) for comparison
         nb = ST.builder(sheet, pid) if ST.has(sheet) and os.environ.get("KIT3_NATIVE", "1") != "0" else None
+        if nb is None and os.environ.get("KIT3_NATIVE", "1") != "0":
+            nb = PR.builder(sheet, pid)       # props, dressing, planters, furniture, terrain, docks (kit3_props.py)
         _SCN[key] = nb() if nb is not None else b()
     return _SCN[key]
 

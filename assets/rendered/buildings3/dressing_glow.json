@@ -6,15 +6,15 @@
  "pages": [
   [
    "dressing_glow.png",
-   149,
-   115
+   68,
+   37
   ]
  ],
  "pieces": {
   "glow_bottles_glow": {
    "anchor": [
-    75,
-    60
+    34,
+    62
    ],
    "kind": "cell",
    "of": "glow_bottles",
@@ -23,8 +23,8 @@
    "rect": [
     0,
     0,
-    149,
-    115
+    68,
+    37
    ]
   }
  },

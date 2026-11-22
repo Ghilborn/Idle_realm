@@ -256,12 +256,15 @@ func _hero_moved() -> void:
 		return
 	var rect: Rect2i = info["rect"]
 	var e := _ins.entry_for(rect)
-	if _inside == rect and not e.is_empty():
+	# Inside it, or it stands cut away in front of the hero's building: its furniture shows (B4).
+	var view_mode := "inside" if _inside == rect else ("occluded" if _cut_away() else "")
+	if view_mode != "" and not e.is_empty():
 		if _view == null:
 			_view = InteriorView.new()
 			add_child(_view)
-			_view.setup(_world_ref, self, e)
-		else:
+			_view.setup(_world_ref, self, e, view_mode)
+		elif _view.mode != view_mode or view_mode == "inside":
+			_view.mode = view_mode
 			_view.rebuild()
 	elif _view != null:
 		_view.queue_free()

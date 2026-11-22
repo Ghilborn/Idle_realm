@@ -8,6 +8,7 @@ var rect := Rect2i()
 var storage := Inventory.new(0.0)
 var furniture: Dictionary = {}  # furniture id -> count
 var built_at := 0.0
+var side := "+y"  # which visible wall the door is in: "+y" (front-left) or "+x" (front-right); city plots pick the one nearer the street (CityPlots.door_side)
 var level := 0  # height level of the ground it stands on (city plots can be raised, 14.7)
 var node: Building  # the drawn house (null in headless tests without a map)
 var props: Array = []  # garden props standing round the house (PropArt nodes)
@@ -37,11 +38,18 @@ func title(owner_name: String) -> String:
 
 ## The door, in the middle of the front-left (y = max) wall, like town buildings.
 func door() -> Vector2i:
+	if side == "+x":
+		return Vector2i(rect.end.x - 1, rect.position.y + rect.size.y / 2)
 	return Vector2i(rect.position.x + rect.size.x / 2, rect.end.y - 1)
 
 
+## One step out through the door.
+func out_step() -> Vector2i:
+	return Vector2i(1, 0) if side == "+x" else Vector2i(0, 1)
+
+
 func door_front() -> Vector2i:
-	return door() + Vector2i(0, 1)
+	return door() + out_step()
 
 
 func center() -> Vector2i:
@@ -55,7 +63,7 @@ func interior() -> Rect2i:
 
 
 func inside() -> Vector2i:
-	return door() - Vector2i(0, 1)
+	return door() - out_step()
 
 
 func stories() -> int:
@@ -145,7 +153,7 @@ func building_info(owner_name: String) -> Dictionary:
 		"rect": rect,
 		"door": door(),
 		"door_front": door_front(),
-		"door_side": "+y",
+		"door_side": side,
 		"interior": interior(),
 		"inside": inside(),
 		"walls": String(d.get("walls", "wood")),

@@ -508,6 +508,8 @@ static func choose_site(hero: Hero, deed_id: String) -> Dictionary:
 	var c := CityPlots.choose(hero, size, ignore)
 	if not c.is_empty():
 		return {"rect": c["rect"], "sid": int(c["plot"]["sid"])}
+	if CityPlots.should_save_up(hero, size, ignore):
+		return {}  # a plot is worth saving up for (d4); the brain looks again later
 	var r := find_plot(hero, size, ignore)
 	return {"rect": r, "sid": -1} if r.has_area() else {}
 
@@ -531,6 +533,7 @@ static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
 	var old: House = hero.house
 	var h := House.new(deed_id, rect)
 	h.built_at = hero.clock
+	h.side = _side_for(gen, rect)
 	if old != null:
 		h.furniture = old.furniture.duplicate()
 		h.storage.items = old.storage.items
@@ -617,11 +620,14 @@ static func storable_weight(hero: Hero) -> float:
 static func restore(hero: Hero, deed_id: String, rect: Rect2i, storage: Dictionary, furniture_counts: Dictionary, built_at: float) -> House:
 	var h := House.new(deed_id, rect)
 	h.furniture = furniture_counts.duplicate()
+	h.side = _side_for(hero.world().generator, rect)
 	h.storage.items = storage.duplicate()
 	h.storage.capacity = h.capacity()
 	h.built_at = built_at
 	var world := hero.world()
 	h.level = world.generator.height_at(rect.position)
+	if h.side != "+y":
+		world.set_structure(Rect2i(Vector2i(rect.position.x + rect.size.x / 2, rect.end.y - 1), Vector2i.ONE), WorldGenerator.Tile.BUILDING)  # (an old front door, from before doors faced the street)
 	open_interior(world, h)  # (houses from before they had insides open up too)
 	world.generator.upstairs.add_house(h.building_info(hero.hero_name))
 	var node := Building.new()
@@ -710,7 +716,7 @@ static func sync_props(hero: Hero) -> void:
 	var free: Array[Vector2i] = []
 	var taken := {}
 	for c in front + back:
-		if absi(c.x - door.x) <= 1 and c.y >= door.y:
+		if (h.side == "+y" and absi(c.x - door.x) <= 1 and c.y >= door.y) or (h.side == "+x" and absi(c.y - door.y) <= 1 and c.x >= door.x):
 			continue  # keep the path to the door clear
 		if taken.has(c) or not gen.is_walkable(c) or (lot.has_area() and not lot.has_point(c)):
 			continue
@@ -748,6 +754,12 @@ const INDOOR_ART := {
 }
 
 
+## The door wall for a house on `rect`: toward the street on a city plot, else the front-left wall.
+static func _side_for(gen: WorldGenerator, rect: Rect2i) -> String:
+	var p := CityPlots.plot_holding(gen, rect)
+	return CityPlots.door_side(p, rect) if not p.is_empty() else "+y"
+
+
 ## Makes the floor inside the walls (and the doorway) walkable.
 static func open_interior(world: WorldMap, h: House) -> void:
 	var inner := h.interior()
@@ -766,7 +778,7 @@ static func indoor_spots(h: House) -> Array[Vector2i]:
 	for y in range(inner.position.y, inner.end.y):
 		for x in range(inner.position.x, inner.end.x):
 			var c := Vector2i(x, y)
-			if c.x == inside.x and c.y >= inside.y - 1:
+			if (h.side == "+y" and c.x == inside.x and c.y >= inside.y - 1) or (h.side == "+x" and c.y == inside.y and c.x >= inside.x - 1):
 				continue  # the way in, and the spot inside the door
 			if h.stories() >= 2 and (c == inner.position or c == inner.position + Vector2i(0, 1)):
 				continue  # the stairs, and the step off them

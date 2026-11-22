@@ -1,7 +1,9 @@
 class_name Upstairs
 extends RefCounted
 ## The upper floors of buildings with more than one storey (the Mages' Guild, two-storey
-## houses, the hero's Villa, Tower or Keep). Each floor is a room the size of the building's
+## houses, the hero's Villa, Tower or Keep). Roadmap B4: kept as the space the floors live in (and
+## for the hero's house); a settlement building's upper floor is its InteriorLayout's (rooms,
+## furniture, stairs: Interiors.upper_tile, InteriorView, from_layout), walked up its real flight. Each floor is a room the size of the building's
 ## ground-floor interior, walled round, in its own space far off the map (like dungeon levels,
 ## but at x < UP_X): floor f of a building is its ground plan shifted by (BASE_X, f x STRIDE).
 ## Stairs join the floors: floor f's stairs up stand in one back corner of the room, the next
@@ -120,6 +122,10 @@ func tile_at(cell: Vector2i) -> int:
 	var b := building_at(w)
 	if b.is_empty() or int(at["floor"]) >= floors(b):
 		return WorldGenerator.Tile.VOID
+	if Interiors.handles(b):
+		var t := Interiors.upper_tile(b, int(at["floor"]), w)  # rooms and furniture of the layout (B4)
+		if t >= 0:
+			return t
 	if (b["interior"] as Rect2i).has_point(w):
 		return WorldGenerator.Tile.FLOOR
 	return WorldGenerator.Tile.WALL if (b["rect"] as Rect2i).has_point(w) else WorldGenerator.Tile.VOID
@@ -159,9 +165,21 @@ func next_portal(from: Vector2i, to: Vector2i) -> Dictionary:
 	return {}
 
 
-## Furniture for an upper floor of a building: [{cell (on that floor), kind}].
+## True when floor `f` of `b` comes from its InteriorLayout (a settlement building, B4): rooms,
+## furniture (drawn by InteriorView) and the stairs of the layout.
+static func from_layout(b: Dictionary, f: int) -> bool:
+	if f <= 0 or not Interiors.handles(b):
+		return false
+	var lay := Interiors.layout_of(b)
+	return not lay.is_empty() and f < (lay["floors"] as Array).size()
+
+
+## Furniture for an upper floor of a building: [{cell (on that floor), kind}] (none for a floor laid
+## out by InteriorLayout: InteriorView draws its kit furniture).
 static func props_for(b: Dictionary, f: int) -> Array:
 	var out: Array = []
+	if from_layout(b, f):
+		return out
 	var inner: Rect2i = b["interior"]
 	if f < floors(b) - 1:
 		out.append({"cell": on_floor(stairs(b, f), f), "kind": "stairs"})
@@ -187,7 +205,22 @@ static func props_for(b: Dictionary, f: int) -> Array:
 	return out
 
 
-## Where to settle on an upper floor: the middle of the room on floor `f`.
+## Where to settle on an upper floor: the middle of the room on floor `f` (a laid-out floor: the
+## free floor cell nearest the middle, off the stair opening and its landing).
 static func room_spot(b: Dictionary, f: int) -> Vector2i:
 	var inner: Rect2i = b["interior"]
-	return on_floor(inner.position + inner.size / 2, f)
+	var mid := inner.position + inner.size / 2
+	if from_layout(b, f):
+		var fl: Dictionary = Interiors.layout_of(b)["floors"][f]
+		var landing := landing(b, f - 1)
+		var best := Vector2i(-99999, -99999)
+		var best_d := 1 << 30
+		for rm: Dictionary in fl["rooms"]:
+			for c: Vector2i in rm["cells"]:
+				var d := (c - mid).length_squared()
+				if d < best_d and c != landing and Interiors.upper_tile(b, f, c) == WorldGenerator.Tile.FLOOR:
+					best = c
+					best_d = d
+		if best_d < (1 << 30):
+			return on_floor(best, f)
+	return on_floor(mid, f)

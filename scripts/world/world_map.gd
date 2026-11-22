@@ -534,6 +534,7 @@ func _process(_delta: float) -> void:
 
 
 var _upstairs_done: Dictionary = {}  # "rect|floor" -> true once furnished
+var upstairs_views: Array[InteriorView] = []  # upper floors laid out by InteriorLayout (B4), made so far
 
 
 ## Furniture and stairs of the upper floor `cell` is on (made the first time someone goes up).
@@ -548,6 +549,15 @@ func ensure_upstairs(cell: Vector2i) -> void:
 	_upstairs_done[key] = true
 	if b.has("design"):
 		CutWalls.add_for(self, self, b, int(at["floor"]))
+	if Upstairs.from_layout(b, int(at["floor"])):
+		# A settlement building's upper floor (B4): its layout's furniture, room walls and stairwell.
+		var e := generator.interiors.activate(b)
+		if not e.is_empty():
+			var view := InteriorView.new()
+			view.setup_floor(self, b, e, int(at["floor"]))
+			add_child(view)
+			upstairs_views.append(view)
+		return
 	for pr: Dictionary in Upstairs.props_for(b, int(at["floor"])):
 		var prop := PropArt.new()
 		prop.setup(self, pr["cell"], pr["kind"])

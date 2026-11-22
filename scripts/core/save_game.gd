@@ -314,7 +314,10 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 		h.teleport(h.world().generator.town.spawn_cell)  # the old town is gone: wake up in the city
 		h.say("life", {"text": "%s wakes in the city that has grown where the old town stood. Skills, purse and bank are as they were." % h.hero_name})
 	else:
-		h.teleport(d.get("cell", h.cell))
+		var at: Vector2i = d.get("cell", h.cell)
+		if Upstairs.is_upstairs(at) and not h.world().generator.is_walkable(at):
+			at = h.nearest_walkable(at, 6)  # (B4: an upper floor now has its layout's furniture where they stood)
+		h.teleport(at)
 
 
 ## Version-1 house: still standing if it is on open land outside the city (the wilds plot

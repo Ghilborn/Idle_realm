@@ -7,6 +7,14 @@
 	"resale": 0.5,
 	"reserve_for_plot": true,
 	"wilds_home_distance": 50.0,
+	"door_to_street": true,
+	"save_up": {
+		"_comment": "A hero with a deed but too little gold for any plot the house fits on waits (keeps adventuring, retries every 2 min) instead of settling in the wilds, when: the cheapest fitting plot costs at most max_price and the hero has at least price x min_fraction / patience in gold (bag + bank, plus the resale of an old plot). patience = product of trait_patience for the hero's traits. Loners (wilds_home_distance) never wait. A house that fits no plot at all (the Keep on most seeds) goes to the wilds at once. door_to_street: a house on a plot puts its door in the visible wall (+y or +x) nearer the plot's street front.",
+		"enabled": true,
+		"max_price": 3000,
+		"min_fraction": 0.2,
+		"trait_patience": { "patient": 1.5, "thrifty": 1.3, "homebody": 1.3, "impatient": 0.5, "restless": 0.6, "spendthrift": 0.8 }
+	},
 	"migration": {
 		"_comment": "Loading a version-1 save (from before the city, 14.3): the hero respawns at the city spawn. A house that no longer stands on open land outside the city is taken down: its storage goes to the bank, its furniture is refunded at 'furniture_refund' of the shop price, and the deed goes back in the bag (the fresh plot offer).",
 		"furniture_refund": 1.0

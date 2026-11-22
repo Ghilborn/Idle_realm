@@ -265,11 +265,19 @@ func rest_random() -> void:
 
 # --- off screen ------------------------------------------------------------------------------------
 
-## Seconds a trip from `a` to `b` takes off screen.
+## Seconds a trip from `a` to `b` takes off screen (to or from an upper floor, B4: measured on the
+## ground plan, plus a flight of stairs per floor between them).
 func travel_time(a: Vector2i, b: Vector2i) -> float:
+	var stairs := 0.0
+	if Upstairs.is_upstairs(a) or Upstairs.is_upstairs(b):
+		var la := Upstairs.locate(a)
+		var lb := Upstairs.locate(b)
+		stairs = float(absi(int(la["floor"]) - int(lb["floor"]))) * GameData.num(data(), "stairs_cells", 4.0)
+		a = la["world"]
+		b = lb["world"]
 	var dx := absi(a.x - b.x)
 	var dy := absi(a.y - b.y)
-	var octile := float(maxi(dx, dy)) + 0.41421356 * float(mini(dx, dy))
+	var octile := float(maxi(dx, dy)) + 0.41421356 * float(mini(dx, dy)) + stairs
 	return octile * GameData.num(data(), "detour", 1.25) / maxf(speed, 0.01)
 
 

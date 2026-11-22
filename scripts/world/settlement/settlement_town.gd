@@ -442,9 +442,12 @@ func _make_buildings() -> void:
 				if not fronts.has(c):
 					keep.append(c)
 			b["yard"] = keep
-	# Furniture (after every floor is painted).
+	# Furniture (after every floor is painted): the InteriorLayout's (B4, one source of truth with the
+	# staff spots), else the old placeholder props.
 	for b in buildings:
 		if not b.has("interior"):
+			continue
+		if _furnish_from_layout(b):
 			continue
 		var t := String(b["type"])
 		if t in ["tavern", "inn"]:
@@ -828,6 +831,71 @@ func _add_prop(c: Vector2i, kind: String, blocking: bool) -> void:
 	props.append({"cell": c, "kind": kind})
 	if blocking:
 		_set_kind(c, Kind.PROP)
+
+
+## Furnishes `b` from its InteriorLayout (B4): cells under its ground floor's blocking furniture are
+## PROP (so they block before the building streams in and Interiors.activate lays the same tiles),
+## and its seats ({cell, face}: the cell they look at) are the layout's ground-floor seats in public
+## rooms (tavern patrons, the hero), or any ground-floor seat for a tavern without one there. The
+## furniture itself is drawn by InteriorView. False when the building has no usable layout.
+func _furnish_from_layout(b: Dictionary) -> bool:
+	var lay := Interiors.layout_of(b)
+	if lay.is_empty():
+		return false
+	var f0: Dictionary = lay["floors"][0]
+	for p: Dictionary in f0["furniture"]:
+		if Interiors.blocks(p):
+			for c in Interiors.piece_cells(p):
+				if _kind(c) == Kind.FLOOR:
+					_set_kind(c, Kind.PROP)
+	if String(b["type"]) in ["tavern", "inn"]:
+		var public := {}
+		for rm: Dictionary in f0["rooms"]:
+			if bool(rm["public"]):
+				public[int(rm["id"])] = true
+		var seats: Array = []
+		var any: Array = []
+		for st: Dictionary in lay["seats"]:
+			if int(st["floor"]) != 0 or st["cell"] == b["inside"] or String(st["tag"]) == "privy_seat":
+				continue
+			var f := maxi(0, InteriorLayout.DIR_NAMES.find(String(st["facing"])))
+			var seat := {"cell": st["cell"], "face": (st["cell"] as Vector2i) + InteriorLayout.DIRS[f]}
+			any.append(seat)
+			if public.has(int(st["room"])):
+				seats.append(seat)
+		if seats.is_empty():
+			seats = any
+		if seats.is_empty():
+			seats = _standing_seats(b, f0)
+		b["seats"] = seats
+	return true
+
+
+## A taproom with no chairs or benches laid out: places to stand at the bar and the tables (free floor
+## cells in front of a bar counter or counter, or round a table, in a public room), facing it. At most 8.
+func _standing_seats(b: Dictionary, f0: Dictionary) -> Array:
+	var out: Array = []
+	var public := {}
+	for rm: Dictionary in f0["rooms"]:
+		if bool(rm["public"]):
+			for c: Vector2i in rm["cells"]:
+				public[c] = true
+	var taken := {}
+	for p: Dictionary in f0["furniture"]:
+		if not String(p["tag"]) in ["bar_counter", "counter", "table"]:
+			continue
+		# (the side it faces: never behind the bar, where the staff stand)
+		var ds: Array = [InteriorLayout.DIRS[maxi(0, InteriorLayout.DIR_NAMES.find(String(p["facing"])))]]
+		if String(p["tag"]) == "table":
+			ds = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+		for q in Interiors.piece_cells(p):
+			for d: Vector2i in ds:
+				var c: Vector2i = q + d
+				if out.size() >= 8 or taken.has(c) or not public.has(c) or c == b["inside"] or _kind(c) != Kind.FLOOR 						or _layout_blocked(b).has(c):
+					continue
+				taken[c] = true
+				out.append({"cell": c, "face": q})
+	return out
 
 
 ## What stands inside each kind of building (placeholder furniture), most important first.
@@ -1456,6 +1524,29 @@ func _make_people() -> void:
 		if not spec.has("area"):
 			spec["area"] = bounds  # (errands reach across the city)
 	_assign_routines()
+	if is_village:
+		_protect_villager_spots()
+
+
+## No kit dressing (B4) on a villager's spots (home, inside, work, sleep...) or the cells round them
+## (the way to them): those cells come out of every building's yard. Indoor spots are already off
+## the layout's furniture (_add_npc).
+func _protect_villager_spots() -> void:
+	var keep := {}
+	for spec in npc_specs:
+		var cells: Array[Vector2i] = []
+		SettlementStreamer._cells_in(spec, cells, 0)
+		for c in cells:
+			keep[c] = true
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				keep[c + d] = true
+	for b in buildings:
+		if b.has("yard"):
+			var left: Array[Vector2i] = []
+			for c: Vector2i in b["yard"]:
+				if not keep.has(c):
+					left.append(c)
+			b["yard"] = left
 
 
 func _make_city_people(cfg: Dictionary, roles: Dictionary, names: Array, names_f: Array) -> void:
@@ -1522,8 +1613,8 @@ func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, n
 		for dy in range(-2, 3):
 			for dx in range(-2, 3):
 				var c := inside + Vector2i(dx, dy)
-				if c != inside and interior.has_point(c) and _kind(c) == Kind.FLOOR:
-					choices.append(c)
+				if c != inside and interior.has_point(c) and _kind(c) == Kind.FLOOR and not _layout_blocked(home).has(c):
+					choices.append(c)  # (never on the layout's furniture, seats included, or its stairs)
 		if not choices.is_empty():
 			spot = choices[_rng.randi_range(0, choices.size() - 1)]
 		spec["home"] = spot
@@ -1687,6 +1778,10 @@ func _work_spot(b: Dictionary, role: String, k: int, ex: Dictionary) -> Dictiona
 					if int(a["floor"]) == 0:
 						want = a["cell"]
 						piece = int(a.get("piece", -1))
+					elif Upstairs.from_layout(b, int(a["floor"])):
+						var up := _upper_spot(b, int(a["floor"]), a["cell"], int(a.get("piece", -1)))
+						if not up.is_empty():
+							return up  # (B4: an upstairs spot, worked upstairs: up the real stairs)
 					break
 	var c := _floor_spot(b, want)
 	if c == NO_CELL:
@@ -1702,10 +1797,48 @@ func _work_spot(b: Dictionary, role: String, k: int, ex: Dictionary) -> Dictiona
 	return {"cell": c, "face": face}
 
 
+## A work spot on upper floor `f` of `b` (B4): the free floor cell of the layout nearest `want` (off
+## its furniture, the stair opening and the landing), as an Upstairs cell, facing its piece. {} if none.
+func _upper_spot(b: Dictionary, f: int, want: Vector2i, piece: int) -> Dictionary:
+	var fl: Dictionary = Interiors.layout_of(b)["floors"][f]
+	var landing := Upstairs.landing(b, f - 1)
+	var best := NO_CELL
+	var best_d := 1 << 30
+	for rm: Dictionary in fl["rooms"]:
+		for c: Vector2i in rm["cells"]:
+			if c == landing or Interiors.upper_tile(b, f, c) != WorldGenerator.Tile.FLOOR:
+				continue
+			var taken := _spot_used.has(Upstairs.on_floor(c, f))
+			var covered := false
+			for p: Dictionary in fl["furniture"]:
+				if Rect2i(p["cell"], p["size"]).has_point(c) and bool(p.get("blocks", true)):
+					covered = true  # (a seat: kept for sitters)
+					break
+			if covered:
+				continue
+			var d := (c - want).length_squared() + (1000 if taken else 0)
+			if d < best_d:
+				best_d = d
+				best = c
+	if best == NO_CELL:
+		return {}
+	var face := TownsfolkSchedule.NO_CELL
+	for p: Dictionary in fl["furniture"]:
+		if int(p["id"]) == piece:
+			var pr := Rect2i(p["cell"], p["size"])
+			var fc := Vector2i(clampi(best.x, pr.position.x, pr.end.x - 1), clampi(best.y, pr.position.y, pr.end.y - 1))
+			if fc != best:
+				face = Upstairs.on_floor(fc, f)
+	return {"cell": Upstairs.on_floor(best, f), "face": face}
+
+
 ## Up to `n` more places to work beside `spot` ({cell, face}): the use cells of other furniture in
-## its room (shelves, crates, the hearth), else plain floor cells round it. Shared freely.
+## its room (shelves, crates, the hearth), else plain floor cells round it. Shared freely. (None
+## beside an upstairs spot.)
 func _more_spots(b: Dictionary, spot: Vector2i, n: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if Upstairs.is_upstairs(spot):
+		return out
 	var blocked := _layout_blocked(b)
 	var interior: Rect2i = b["interior"]
 	var ok := func(c: Vector2i) -> bool:
@@ -1776,11 +1909,9 @@ func _layout_blocked(b: Dictionary) -> Dictionary:
 	if not lay.is_empty():
 		for p: Dictionary in lay["floors"][0]["furniture"]:
 			if not bool(p.get("blocks", true)):
-				continue
-			var pr := Rect2i(p["cell"], p["size"])
-			for y in range(pr.position.y, pr.end.y):
-				for x in range(pr.position.x, pr.end.x):
-					out[Vector2i(x, y)] = true
+				continue  # (carpets, banners, the ring: stood on; seats are kept for sitters)
+			for c in Interiors.piece_cells(p):
+				out[c] = true
 		for c: Vector2i in Interiors.flight_of(b).get("cells", []):
 			out[c] = true
 	_blocked_cache[sid] = out

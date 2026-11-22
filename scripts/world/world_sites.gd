@@ -113,7 +113,57 @@ func _run_job(job: _CityJob, gen: WorldGenerator, plan: Dictionary) -> void:
 
 
 static func _make_town(gen: WorldGenerator, plan: Dictionary) -> SettlementTown:
-	return SettlementTown.city(gen, plan["center"], plan["id"], String(plan["name"]))
+	var over := kind_overrides(String(plan.get("kind", "")))
+	if over.is_empty():
+		return SettlementTown.city(gen, plan["center"], plan["id"], String(plan["name"]))
+	return kind_city(gen, plan, over)
+
+
+## The overrides of a city kind (data cities.kinds), or {} when kinds are off for this world:
+## layout versions before cities.kinds_min_version keep their cities as they were.
+static func kind_overrides(kind: String) -> Dictionary:
+	var cfg: Dictionary = data().get("cities", {})
+	if BuildingShape.layout_version < int(cfg.get("kinds_min_version", 4)):
+		return {}
+	return (cfg.get("kinds", {}) as Dictionary).get(kind, {})
+
+
+## settlements.json with a city kind's overrides applied (see data "_kinds"); `base` is not changed.
+static func apply_kind(base: Dictionary, over: Dictionary) -> Dictionary:
+	var out := base.duplicate(true)
+	var city_tier: Dictionary = out["tiers"]["city"]
+	var tier_over: Dictionary = (over.get("tier", {}) as Dictionary).duplicate(true)
+	var counts: Dictionary = tier_over.get("districts", {})
+	tier_over.erase("districts")
+	city_tier.merge(tier_over, true)
+	var dc: Dictionary = (city_tier["districts"] as Dictionary).duplicate()
+	dc.merge(counts, true)
+	city_tier["districts"] = dc
+	for dtype: String in over.get("districts", {}):
+		var d: Dictionary = (out["districts"] as Dictionary).get(dtype, {})
+		d.merge((over["districts"][dtype] as Dictionary).duplicate(true), true)
+		out["districts"][dtype] = d
+	for dtype: String in over.get("required", {}):
+		out["required"][dtype] = (over["required"][dtype] as Array).duplicate()
+	return out
+
+
+## SettlementTown.city for a kind: the same dice, site and levelled-ground retry, on the kind's data.
+static func kind_city(gen: WorldGenerator, plan: Dictionary, over: Dictionary) -> SettlementTown:
+	var ldata := apply_kind(GameData.load_json(Settlement.LAYOUT_DATA_PATH), over)
+	var size := SettlementLayout.site_size_for("city", ldata)
+	var centre: Vector2i = plan["center"]
+	var id: Vector2i = plan["id"]
+	var at := centre - size / 2
+	var site := SiteSampler.sample(gen, at, size)
+	var lay := SettlementLayout.generate(hash([gen.world_seed, "city", id]), "city", site, ldata)
+	if not lay.problems.is_empty():
+		for i in site.height.size():
+			site.height[i] = 3 if site.rock[i] == 1 else 0
+		var flat := SettlementLayout.generate(hash([gen.world_seed, "city", id, 1]), "city", site, ldata)
+		if flat.problems.size() < lay.problems.size():
+			lay = flat
+	return SettlementTown.new(Settlement.new(lay, at), String(plan["name"]), false, hash([gen.world_seed, "city_people", id]))
 
 
 ## Loads the lazy static data the layout reads, so the worker only ever reads it.
@@ -235,6 +285,106 @@ func cities_near(from: Vector2i, radius: int) -> Array[Dictionary]:
 	return out
 
 
+# --- highways (roadmap D1) -------------------------------------------------------------------
+
+const HOME_ID := Vector2i(-1, -1)  # the home city's id in highway pairs
+
+
+func highways_on() -> bool:
+	var h: Dictionary = _city_cfg.get("highways", {})
+	return bool(h.get("enabled", false)) and BuildingShape.layout_version >= int(h.get("min_version", 4))
+
+
+func highway_cfg() -> Dictionary:
+	return _city_cfg.get("highways", {})
+
+
+## The home city as a highway node: {id: HOME_ID, center, rect, name, home: true}.
+func home_node() -> Dictionary:
+	var t := _g().town
+	return {"id": HOME_ID, "center": t.clearing.get_center(), "rect": t.clearing, "name": t.town_name, "home": true}
+
+
+## Highway nodes (the planned extra cities and the home city) whose centres are within `radius` of `from`.
+func highway_nodes_near(from: Vector2i, radius: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in cities_near(from, radius):
+		out.append(p)
+	var home := home_node()
+	if Vector2((home["center"] as Vector2i) - from).length() <= radius:
+		out.append(home)
+	return out
+
+
+## True when two cities are joined by a highway: within max_distance and no third city nearer to
+## both (relative neighbourhood graph). Symmetric, from plans only.
+func highway_linked(a: Dictionary, b: Dictionary) -> bool:
+	var max_d := float(highway_cfg().get("max_distance", 1500))
+	var d := Vector2((a["center"] as Vector2i) - (b["center"] as Vector2i)).length()
+	if d > max_d:
+		return false
+	for c in highway_nodes_near(a["center"], int(d)):
+		if c["id"] == a["id"] or c["id"] == b["id"]:
+			continue
+		if Vector2((c["center"] as Vector2i) - (a["center"] as Vector2i)).length() < d and Vector2((c["center"] as Vector2i) - (b["center"] as Vector2i)).length() < d:
+			return false
+	return true
+
+
+## The highways that could cross `area`, as pairs [{a, b, key}] (a is the node with the smaller id
+## string, so each pair is the same however it is found). Both ends are within max_distance of it.
+func highways_near(area: Rect2i) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not highways_on():
+		return out
+	var max_d := int(highway_cfg().get("max_distance", 1500))
+	var mid := area.get_center()
+	var seen := {}
+	var nodes := highway_nodes_near(mid, max_d + maxi(area.size.x, area.size.y))
+	for i in nodes.size():
+		for j in range(i + 1, nodes.size()):
+			var a := nodes[i]
+			var b := nodes[j]
+			if str(a["id"]) > str(b["id"]):
+				a = nodes[j]
+				b = nodes[i]
+			var key := "%s|%s" % [str(a["id"]), str(b["id"])]
+			if seen.has(key):
+				continue
+			seen[key] = true
+			if highway_linked(a, b):
+				out.append({"a": a, "b": b, "key": key})
+	return out
+
+
+## The highways that end at city `node`: [{other, key}] (for the stretch inside its site).
+func highway_partners(node: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not highways_on():
+		return out
+	var max_d := int(highway_cfg().get("max_distance", 1500))
+	for o in highway_nodes_near(node["center"], max_d):
+		if o["id"] == node["id"]:
+			continue
+		if highway_linked(node, o):
+			var ids := [str(node["id"]), str(o["id"])]
+			ids.sort()
+			out.append({"other": o, "key": "%s|%s" % [ids[0], ids[1]]})
+	return out
+
+
+## The cell just outside `node`'s site where the highway towards `toward` meets it.
+static func site_edge(node: Dictionary, toward: Vector2i) -> Vector2i:
+	var r: Rect2i = node["rect"]
+	var c: Vector2i = node["center"]
+	var d := Vector2(toward - c)
+	if d.length() < 1.0:
+		return c
+	var half := Vector2(r.size) * 0.5
+	var t := minf(half.x / maxf(absf(d.x), 0.001), half.y / maxf(absf(d.y), 0.001))
+	return c + Vector2i((d * t + d.normalized() * 2.0).round())
+
+
 ## The best spot in a city region (rolls the region's chance first), or {}.
 func _candidate(r: Vector2i) -> Dictionary:
 	_lock.lock()
@@ -275,6 +425,7 @@ func score_city(c: Vector2i) -> Dictionary:
 	var land := 0
 	var water := 0
 	var rock := 0
+	var hills := 0
 	var core_n := 0
 	var core_land := 0
 	var core_rock := 0
@@ -310,12 +461,22 @@ func score_city(c: Vector2i) -> Dictionary:
 	var score := fl + float(b.get("water", 0.6)) * minf(fw, float(b.get("water_cap", 0.18))) \
 		+ float(b.get("rock", 0.5)) * minf(fr, float(b.get("rock_cap", 0.12))) - float(b.get("danger", 0.05)) * danger / maxi(1, n)
 	var ok := core_rock == 0 and fc >= float(_city_cfg.get("min_core_land", 0.85)) and fl + fw * 0.5 >= float(_city_cfg.get("min_land", 0.72))
-	var kind := "market"
-	if fr >= float(_city_cfg.get("mining_rock", 0.05)):
-		kind = "mining"
-	elif fw >= float(_city_cfg.get("port_water", 0.18)):
-		kind = "port"
-	return {"ok": ok, "score": score, "kind": kind, "land": fl, "water": fw, "rock": fr, "core_land": fc}
+	var fh := float(hills) / maxi(1, n)
+	return {"ok": ok, "score": score, "kind": kind_of(fw, fr, fh), "land": fl, "water": fw, "rock": fr, "hills": fh, "core_land": fc}
+
+
+## The kind of city the land suits (data cities.kind_order): port by water, mining by mountain
+## rock or hills, else market. Shares are of the scored circle.
+func kind_of(water: float, rock: float, hills: float) -> String:
+	for k: String in _city_cfg.get("kind_order", ["port", "mining", "market"]):
+		match k:
+			"port":
+				if water >= float(_city_cfg.get("port_water", 0.18)):
+					return k
+			"mining":
+				if rock >= float(_city_cfg.get("mining_rock", 0.05)) or hills >= float(_city_cfg.get("mining_hills", 0.5)):
+					return k
+	return "market"
 
 
 func _city_name(r: Vector2i) -> String:

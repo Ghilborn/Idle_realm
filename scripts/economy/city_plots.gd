@@ -19,7 +19,7 @@ static func data() -> Dictionary:
 	return _data
 
 
-## Every plot for sale in the home city: [{sid, rect, door_front, district, level, land_value, price}].
+## Every plot for sale in the home city: [{sid, rect, door_front, street_side, district, level, land_value, price}].
 static func plots(gen: WorldGenerator) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var t := gen.town
@@ -33,7 +33,7 @@ static func plots(gen: WorldGenerator) -> Array[Dictionary]:
 		var r: Rect2i = b["rect"]
 		var lv := _land_value(t, r)
 		out.append({"sid": int(b["sid"]), "rect": r, "door_front": b["door_front"], "district": String(b.get("district", "")),
-			"level": int(b.get("level", 0)), "land_value": lv, "price": price_for(r, lv)})
+			"level": int(b.get("level", 0)), "street_side": String(b.get("door_side", "+y")), "land_value": lv, "price": price_for(r, lv)})
 	_cache_town = weakref(t)
 	_cache = out
 	return out
@@ -92,15 +92,30 @@ static func house_rect(gen: WorldGenerator, p: Dictionary, size: Vector2i, ignor
 		for x in range(lot.position.x, lot.end.x - size.x + 1):
 			spots.append(Rect2i(Vector2i(x, y), size))
 	spots.sort_custom(func(a: Rect2i, b: Rect2i) -> bool:
-		return _door_front(a).distance_squared_to(front) < _door_front(b).distance_squared_to(front))
+		return _door_front(a, door_side(p, a)).distance_squared_to(front) < _door_front(b, door_side(p, b)).distance_squared_to(front))
 	for r in spots:
 		if rect_ok(gen, p, r, ignore):
 			return r
 	return Rect2i()
 
 
-static func _door_front(r: Rect2i) -> Vector2i:
+## The cell in front of a house's door on `side` (House.door_front).
+static func _door_front(r: Rect2i, side: String = "+y") -> Vector2i:
+	if side == "+x":
+		return Vector2i(r.end.x, r.position.y + r.size.y / 2)
 	return Vector2i(r.position.x + r.size.x / 2, r.end.y)
+
+
+## Which wall the door of a house on `r` goes in (d4): the visible wall (+y front-left or +x
+## front-right, the only ones drawn) whose door front is nearer the plot's street front, so the
+## door looks toward the street where it can. "+y" when the street is no nearer on either.
+static func door_side(p: Dictionary, r: Rect2i) -> String:
+	if not bool(data().get("door_to_street", true)):
+		return "+y"
+	var front: Vector2i = p["door_front"]
+	var dy := _door_front(r, "+y").distance_squared_to(front)
+	var dx := _door_front(r, "+x").distance_squared_to(front)
+	return "+x" if dx < dy else "+y"
 
 
 ## True if a house can stand on `r` inside plot `p` (see house_rect).
@@ -116,9 +131,13 @@ static func rect_ok(gen: WorldGenerator, p: Dictionary, r: Rect2i, ignore: Rect2
 				continue
 			if not gen.is_walkable(c) or gen.height_at(c) != level:
 				return false
-	var start := _door_front(r)
+	var side := door_side(p, r)
+	var start := _door_front(r, side)
 	if not _open(gen, start, r, ignore):
 		return false
+	var door := start - (Vector2i(1, 0) if side == "+x" else Vector2i(0, 1))
+	if not gen.relief_allows(start, door):
+		return false  # a step or cliff right at the door (raised plots, d4)
 	return _reaches(gen, start, p["door_front"], r, ignore)
 
 
@@ -181,6 +200,49 @@ static func choose(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i(), budget
 		if r.has_area():
 			best = {"plot": p, "rect": r}
 	return best
+
+
+## True if a house of `size` fits on some plot in the city (a Keep, 9x8, fits few; none = ruled out,
+## so the hero goes to the wilds without waiting). `ignore`: cells of the current house.
+static func fits_any(gen: WorldGenerator, size: Vector2i, ignore: Rect2i = Rect2i()) -> bool:
+	for p in plots(gen):
+		if house_rect(gen, p, size, ignore).has_area():
+			return true
+	return false
+
+
+## The cheapest price among plots for sale that a house of `size` fits on, or -1 if none.
+static func cheapest_fitting(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> int:
+	var gen := hero.world().generator
+	for p in for_sale(hero):  # (cheapest first)
+		if house_rect(gen, p, size, ignore).has_area():
+			return int(p["price"])
+	return -1
+
+
+## Saving up for a plot (d4): true when the hero can't pay for any plot a house of `size` fits
+## on yet, but it is worth waiting for rather than settling in the wilds: a plot does fit, it
+## costs no more than data save_up.max_price, and what the hero has (plus the resale of an old
+## plot) is at least price x save_up.min_fraction, divided by their patience (traits: Patient
+## and Thrifty wait for plots they are further from, Impatient and Restless only when almost
+## there). Loners never wait (they prefer the wilds). Stateless, so a waiting hero never
+## flip-flops: each re-check gives the same answer until gold changes.
+static func should_save_up(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> bool:
+	var cfg: Dictionary = data().get("save_up", {})
+	if not bool(cfg.get("enabled", true)) or prefers_wilds(hero):
+		return false
+	var price := cheapest_fitting(hero, size, ignore)
+	if price < 0 or price > int(cfg.get("max_price", 3000)):
+		return false
+	var money := hero.gold + hero.bank_gold + (resale_value(hero) if not hero.city_plot.is_empty() else 0)
+	if money >= price:
+		return false  # affordable: choose() takes it
+	var patience := 1.0
+	var tr: Dictionary = cfg.get("trait_patience", {})
+	for id: String in tr:
+		if hero.personality.has_trait(id):
+			patience *= float(tr[id])
+	return float(money) >= float(price) * float(cfg.get("min_fraction", 0.2)) / maxf(0.1, patience)
 
 
 ## Plots the hero could buy (not their own), cheapest first.

@@ -8,7 +8,30 @@
 		"prefetch_radius": 1100, "home_clear": 1400, "min_spacing": 850,
 		"dry": {"core": 50, "fade": 40},
 		"bonus": {"water": 0.6, "water_cap": 0.18, "rock": 0.5, "rock_cap": 0.12, "danger": 0.05},
-		"port_water": 0.18, "mining_rock": 0.05,
+		"port_water": 0.12, "mining_rock": 0.02, "mining_hills": 0.15,
+		"_kind_order": "City kind, first match: port (water share of the scored circle >= port_water; most sites are 5-15% water, so a bay or river mouth), mining (mountain rock >= mining_rock, or hills >= mining_hills), else market.",
+		"kind_order": ["port", "mining", "market"],
+		"_kinds": "Roadmap D1. What a kind changes in the city layout, only when BuildingShape.layout_version >= min_version (older saves keep their layouts; the home city has no kind). 'tier' overrides settlements.json tiers.city (its 'districts' counts are merged key by key); 'districts' overrides districts.<type> keys (a given 'types' replaces the list); 'required' replaces required.<district> (buildings the layout must place, in order).",
+		"kinds_min_version": 4,
+		"kinds": {
+			"port": {
+				"tier": {"districts": {"docks": 3, "mine": 0, "smelly": 3}},
+				"districts": {"docks": {"w": [5, 8], "types": {"warehouse": 5, "fishmonger": 3, "shipwright": 2, "cooper": 1, "tavern": 1, "inn": 1}}},
+				"required": {"docks": ["warehouse", "shipwright", "fishmonger"]}
+			},
+			"mining": {
+				"tier": {"districts": {"mine": 3, "docks": 1, "garden": 2}},
+				"districts": {"mine": {"w": [5, 8], "types": {"miners_hut": 4, "smelter": 2, "assayer": 2, "storehouse": 2, "blacksmith": 1, "tavern": 1}}},
+				"required": {"mine": ["smelter", "assayer", "storehouse"]}
+			},
+			"market": {
+				"tier": {"market": [28, 22], "districts": {"market": 3, "guilds": 2, "garden": 2}},
+				"districts": {"market": {"types": {"shop": 6, "general_store": 2, "provisioner": 2, "baker": 2, "jeweler": 2, "inn": 2, "tavern": 1, "bank": 1, "tailor": 1, "house": 2}}},
+				"required": {"market": ["bank", "tavern", "general_store", "provisioner", "inn", "jeweler", "baker"]}
+			}
+		},
+		"_highways": "Roadmap D1: main roads between cities (the home city counts), only when BuildingShape.layout_version >= min_version. Two cities are joined when they are within max_distance of each other and no third city is nearer to both (a relative neighbourhood graph: sparse, symmetric, and decided from plans alone, so order of visiting does not matter and no city is laid out for it). The road is routed on a coarse grid (coarse tiles), ends at each city's site edge on the side facing the partner, and the stretch inside the site is routed from that edge to the city's nearest gate exit once the city is laid out. width is in tiles.",
+		"highways": {"enabled": true, "min_version": 4, "max_distance": 1500, "width": 3, "coarse": 16},
 		"_service_radius": "SettlementTown.find_service looks this far for an extra city nearer than the home city.",
 		"service_radius": 2000,
 		"names": {"first": ["Ash", "Brook", "Thorn", "Elder", "Wren", "Holly", "Stone", "Oak", "Raven", "Silver", "Kings", "Mill", "Gull", "Iron", "Salt", "Amber"],

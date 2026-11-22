@@ -73,6 +73,18 @@ func _init() -> void:
 		ck[cp["kind"]] = int(ck.get(cp["kind"], 0)) + 1
 		var rect: Rect2i = cp["rect"]
 		_box(img, to_px.call(rect.position), to_px.call(rect.end), CITY_COL[cp["kind"]])
+	# Highways (straight lines between the joined cities, from plans; the real roads wind).
+	var hw_n := 0
+	for hw in g.sites.highways_near(Rect2i(-half, -half, size, size)):
+		var pa: Vector2i = to_px.call(hw["a"]["center"])
+		var pb: Vector2i = to_px.call(hw["b"]["center"])
+		var steps := maxi(absi(pb.x - pa.x), absi(pb.y - pa.y))
+		for i in steps + 1:
+			var q := Vector2i(Vector2(pa).lerp(Vector2(pb), float(i) / maxf(1.0, steps)).round())
+			if q.x >= 0 and q.y >= 0 and q.x < n and q.y < n:
+				img.set_pixelv(q, Color(1, 1, 1))
+		hw_n += 1
+	print("  %d highways" % hw_n)
 	_box(img, to_px.call(g.town.clearing.position), to_px.call(g.town.clearing.end), Color(1, 1, 1))
 	var path := ProjectSettings.globalize_path(out) if out.begins_with("res://") else out
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())

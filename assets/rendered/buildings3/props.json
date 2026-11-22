@@ -3,8 +3,8 @@
  "pages": [
   [
    "props.png",
-   2026,
-   1088
+   2048,
+   1065
   ]
  ],
  "pieces": {
@@ -17,10 +17,10 @@
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    907,
-    1003,
+    744,
+    982,
     63,
-    55
+    56
    ],
    "shadow": true
   },
@@ -33,17 +33,17 @@
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    970,
-    1003,
+    807,
+    982,
     63,
-    55
+    56
    ],
    "shadow": true
   },
   "awning1_blue_L": {
    "anchor": [
-    92,
-    189
+    93,
+    184
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -51,18 +51,18 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    1461,
-    775,
-    122,
-    98
+    1472,
+    890,
+    121,
+    90
    ],
    "shadow": true,
    "span": 1
   },
   "awning1_blue_R": {
    "anchor": [
-    30,
-    189
+    28,
+    184
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
@@ -70,18 +70,18 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    1583,
-    775,
-    122,
-    98
+    1593,
+    890,
+    121,
+    90
    ],
    "shadow": true,
    "span": 1
   },
   "awning1_ochre_L": {
    "anchor": [
-    92,
-    189
+    93,
+    184
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -89,18 +89,18 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    1705,
-    775,
-    122,
-    98
+    1714,
+    890,
+    121,
+    90
    ],
    "shadow": true,
    "span": 1
   },
   "awning1_ochre_R": {
    "anchor": [
-    30,
-    189
+    28,
+    184
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
@@ -108,10 +108,10 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    1827,
-    775,
-    122,
-    98
+    1835,
+    890,
+    121,
+    90
    ],
    "shadow": true,
    "span": 1
@@ -119,7 +119,7 @@
   "awning1_red_L": {
    "anchor": [
     93,
-    190
+    184
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -127,18 +127,18 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    1141,
-    775,
-    123,
-    99
+    1230,
+    890,
+    121,
+    90
    ],
    "shadow": true,
    "span": 1
   },
   "awning1_red_R": {
    "anchor": [
-    30,
-    189
+    28,
+    184
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
@@ -146,18 +146,18 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    1339,
-    775,
-    122,
-    98
+    1351,
+    890,
+    121,
+    90
    ],
    "shadow": true,
    "span": 1
   },
   "awning2_blue_L": {
    "anchor": [
-    92,
-    190
+    93,
+    184
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -165,18 +165,18 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    0,
-    775,
-    187,
-    131
+    372,
+    767,
+    186,
+    122
    ],
    "shadow": true,
    "span": 2
   },
   "awning2_blue_R": {
    "anchor": [
-    30,
-    225
+    28,
+    219
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
@@ -184,10 +184,10 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    1386,
+    1669,
     610,
-    186,
-    134
+    185,
+    125
    ],
    "shadow": true,
    "span": 2
@@ -195,7 +195,7 @@
   "awning2_ochre_L": {
    "anchor": [
     93,
-    189
+    185
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -203,18 +203,18 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    374,
-    775,
-    188,
-    130
+    0,
+    767,
+    186,
+    123
    ],
    "shadow": true,
    "span": 2
   },
   "awning2_ochre_R": {
    "anchor": [
-    30,
-    224
+    28,
+    219
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
@@ -222,18 +222,18 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    1758,
+    1854,
     610,
-    187,
-    133
+    185,
+    125
    ],
    "shadow": true,
    "span": 2
   },
   "awning2_red_L": {
    "anchor": [
-    92,
-    189
+    93,
+    184
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -241,18 +241,18 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    187,
-    775,
-    187,
-    130
+    186,
+    767,
+    186,
+    122
    ],
    "shadow": true,
    "span": 2
   },
   "awning2_red_R": {
    "anchor": [
-    30,
-    224
+    28,
+    220
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
@@ -260,18 +260,18 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    1572,
+    1484,
     610,
-    186,
-    133
+    185,
+    126
    ],
    "shadow": true,
    "span": 2
   },
   "awning3_blue_L": {
    "anchor": [
-    93,
-    189
+    94,
+    184
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -279,18 +279,94 @@
    "note": "over shop bays",
    "page": "props.png",
    "rect": [
-    753,
+    748,
     610,
-    252,
-    163
+    251,
+    155
    ],
    "shadow": true,
    "span": 3
   },
   "awning3_blue_R": {
    "anchor": [
-    30,
-    256
+    28,
+    251
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    249,
+    610,
+    249,
+    157
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "awning3_ochre_L": {
+   "anchor": [
+    93,
+    184
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    999,
+    610,
+    250,
+    155
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "awning3_ochre_R": {
+   "anchor": [
+    28,
+    252
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    1581,
+    375,
+    249,
+    158
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "awning3_red_L": {
+   "anchor": [
+    93,
+    184
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "note": "over shop bays",
+   "page": "props.png",
+   "rect": [
+    498,
+    610,
+    250,
+    156
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "awning3_red_R": {
+   "anchor": [
+    28,
+    251
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
@@ -300,84 +376,8 @@
    "rect": [
     0,
     610,
-    250,
-    165
-   ],
-   "shadow": true,
-   "span": 3
-  },
-  "awning3_ochre_L": {
-   "anchor": [
-    92,
-    189
-   ],
-   "extends": "+X (L) / +Y (R)",
-   "facing": "L",
-   "kind": "edge",
-   "note": "over shop bays",
-   "page": "props.png",
-   "rect": [
-    1005,
-    610,
-    251,
-    163
-   ],
-   "shadow": true,
-   "span": 3
-  },
-  "awning3_ochre_R": {
-   "anchor": [
-    30,
-    256
-   ],
-   "extends": "+X (L) / +Y (R)",
-   "facing": "R",
-   "kind": "edge",
-   "note": "over shop bays",
-   "page": "props.png",
-   "rect": [
-    250,
-    610,
-    251,
-    165
-   ],
-   "shadow": true,
-   "span": 3
-  },
-  "awning3_red_L": {
-   "anchor": [
-    92,
-    189
-   ],
-   "extends": "+X (L) / +Y (R)",
-   "facing": "L",
-   "kind": "edge",
-   "note": "over shop bays",
-   "page": "props.png",
-   "rect": [
-    501,
-    610,
-    252,
-    163
-   ],
-   "shadow": true,
-   "span": 3
-  },
-  "awning3_red_R": {
-   "anchor": [
-    30,
-    256
-   ],
-   "extends": "+X (L) / +Y (R)",
-   "facing": "R",
-   "kind": "edge",
-   "note": "over shop bays",
-   "page": "props.png",
-   "rect": [
-    1561,
-    375,
-    251,
-    165
+    249,
+    157
    ],
    "shadow": true,
    "span": 3
@@ -385,173 +385,173 @@
   "awning_L": {
    "anchor": [
     78,
-    184
+    178
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    0,
-    1003,
-    113,
-    85
+    178,
+    982,
+    110,
+    77
    ],
    "shadow": true
   },
   "awning_R": {
    "anchor": [
-    35,
-    184
+    32,
+    178
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    113,
-    1003,
-    113,
-    85
+    288,
+    982,
+    110,
+    77
    ],
    "shadow": true
   },
   "bench": {
    "anchor": [
-    38,
-    54
+    40,
+    55
    ],
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    643,
-    1003,
-    76,
+    468,
+    982,
+    80,
     73
    ],
    "shadow": true
   },
   "brazier": {
    "anchor": [
-    29,
-    76
+    32,
+    87
    ],
    "fire": "fire_small",
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    226,
-    1003,
-    59,
-    85
+    1237,
+    767,
+    63,
+    99
    ],
    "shadow": true
   },
   "crates": {
    "anchor": [
-    34,
+    35,
     78
    ],
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    993,
-    775,
-    73,
-    104
+    730,
+    767,
+    74,
+    105
    ],
    "shadow": true
   },
   "fence_gate_L": {
    "anchor": [
-    37,
+    35,
     85
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    77,
-    906,
-    77,
-    97
+    1370,
+    767,
+    71,
+    99
    ],
    "shadow": true
   },
   "fence_gate_R": {
    "anchor": [
-    40,
-    85
+    36,
+    88
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    154,
-    906,
-    77,
-    97
+    948,
+    767,
+    71,
+    102
    ],
    "shadow": true
   },
   "fence_plank_L": {
    "anchor": [
-    37,
+    34,
     85
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1949,
-    775,
-    77,
-    98
+    1300,
+    767,
+    70,
+    99
    ],
    "shadow": true
   },
   "fence_plank_R": {
    "anchor": [
-    40,
-    85
+    36,
+    87
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    0,
-    906,
-    77,
-    97
+    1019,
+    767,
+    70,
+    101
    ],
    "shadow": true
   },
   "fence_plank_post": {
    "anchor": [
-    14,
-    77
+    10,
+    85
    ],
    "kind": "vertex",
    "page": "props.png",
    "rect": [
-    285,
-    1003,
-    28,
-    85
+    1210,
+    890,
+    20,
+    91
    ],
    "shadow": true
   },
   "fence_stone_L": {
    "anchor": [
     41,
-    58
+    63
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    423,
-    1003,
+    0,
+    982,
     82,
-    79
+    83
    ],
    "shadow": true
   },
@@ -564,72 +564,72 @@
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    341,
-    1003,
+    96,
+    982,
     82,
-    80
+    79
    ],
    "shadow": true
   },
   "fence_stone_post": {
    "anchor": [
-    18,
-    58
+    20,
+    63
    ],
    "kind": "vertex",
    "page": "props.png",
    "rect": [
-    789,
-    1003,
-    36,
-    68
+    548,
+    982,
+    40,
+    70
    ],
    "shadow": true
   },
   "fence_wattle_L": {
    "anchor": [
-    37,
-    80
+    36,
+    83
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1066,
-    775,
-    75,
-    100
+    1089,
+    767,
+    74,
+    101
    ],
    "shadow": true
   },
   "fence_wattle_R": {
    "anchor": [
-    37,
-    80
+    36,
+    83
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1264,
-    775,
-    75,
-    99
+    1163,
+    767,
+    74,
+    101
    ],
    "shadow": true
   },
   "fence_wattle_post": {
    "anchor": [
-    14,
-    77
+    7,
+    76
    ],
    "kind": "vertex",
    "page": "props.png",
    "rect": [
-    313,
-    1003,
-    28,
-    85
+    82,
+    982,
+    14,
+    81
    ],
    "shadow": true
   },
@@ -657,33 +657,33 @@
   "fountain_water_0": {
    "anchor": [
     105,
-    145
+    146
    ],
    "frame": 0,
    "frames": 4,
    "kind": "fx",
    "page": "props.png",
    "rect": [
-    977,
+    561,
     375,
     210,
-    175
+    176
    ]
   },
   "fountain_water_1": {
    "anchor": [
     105,
-    146
+    145
    ],
    "frame": 1,
    "frames": 4,
    "kind": "fx",
    "page": "props.png",
    "rect": [
-    557,
+    1165,
     375,
     210,
-    176
+    175
    ]
   },
   "fountain_water_2": {
@@ -696,7 +696,7 @@
    "kind": "fx",
    "page": "props.png",
    "rect": [
-    767,
+    771,
     375,
     210,
     176
@@ -712,7 +712,7 @@
    "kind": "fx",
    "page": "props.png",
    "rect": [
-    1187,
+    1375,
     375,
     206,
     169
@@ -742,7 +742,7 @@
   "gallows_R": {
    "anchor": [
     123,
-    302
+    301
    ],
    "anchor_at": "footprint centre",
    "cells": [
@@ -756,35 +756,35 @@
     252,
     0,
     253,
-    368
+    367
    ],
    "shadow": true
   },
   "haystack": {
    "anchor": [
-    51,
+    52,
     100
    ],
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    562,
-    775,
-    103,
+    1380,
+    610,
+    104,
     127
    ],
    "shadow": true
   },
   "hide_rack_L": {
    "anchor": [
-    32,
+    33,
     119
    ],
    "facing": "L",
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    1256,
+    1249,
     610,
     65,
     136
@@ -800,65 +800,65 @@
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    1321,
+    1314,
     610,
-    65,
+    66,
     136
    ],
    "shadow": true
   },
   "hitching_post_L": {
    "anchor": [
-    39,
-    87
+    36,
+    86
    ],
    "facing": "L",
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    837,
-    775,
-    78,
-    107
+    804,
+    767,
+    72,
+    105
    ],
    "shadow": true
   },
   "hitching_post_R": {
    "anchor": [
-    39,
-    87
+    36,
+    86
    ],
    "facing": "R",
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    915,
-    775,
-    78,
-    107
+    876,
+    767,
+    72,
+    105
    ],
    "shadow": true
   },
   "lantern_post": {
    "anchor": [
     21,
-    185
+    199
    ],
    "kind": "cell",
    "lit": true,
    "page": "props.png",
    "rect": [
-    514,
+    518,
     375,
     43,
-    194
+    206
    ],
    "shadow": true
   },
   "lantern_wall_L": {
    "anchor": [
-    43,
-    161
+    46,
+    164
    ],
    "facing": "L",
    "kind": "edge",
@@ -866,17 +866,17 @@
    "note": "wall or gate lantern",
    "page": "props.png",
    "rect": [
-    825,
-    1003,
-    41,
-    61
+    658,
+    982,
+    43,
+    60
    ],
    "shadow": true
   },
   "lantern_wall_R": {
    "anchor": [
-    -2,
-    161
+    -3,
+    164
    ],
    "facing": "R",
    "kind": "edge",
@@ -884,10 +884,10 @@
    "note": "wall or gate lantern",
    "page": "props.png",
    "rect": [
-    866,
-    1003,
-    41,
-    61
+    701,
+    982,
+    43,
+    60
    ],
    "shadow": true
   },
@@ -900,8 +900,8 @@
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    505,
-    1003,
+    398,
+    982,
     70,
     75
    ],
@@ -917,8 +917,8 @@
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    719,
-    1003,
+    588,
+    982,
     70,
     70
    ],
@@ -927,63 +927,63 @@
   },
   "market_cross": {
    "anchor": [
-    66,
-    164
+    68,
+    181
    ],
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    382,
+    216,
     375,
-    132,
-    198
+    136,
+    215
    ],
    "shadow": true
   },
   "notice_board_L": {
    "anchor": [
-    42,
-    149
+    46,
+    157
    ],
    "facing": "L",
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    1393,
+    981,
     375,
-    84,
-    169
+    92,
+    176
    ],
    "shadow": true
   },
   "notice_board_R": {
    "anchor": [
-    42,
-    149
+    46,
+    157
    ],
    "facing": "R",
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    1477,
+    1073,
     375,
-    84,
-    169
+    92,
+    176
    ],
    "shadow": true
   },
   "pole": {
    "anchor": [
     12,
-    196
+    204
    ],
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    358,
+    352,
     375,
     24,
-    202
+    211
    ],
    "shadow": true
   },
@@ -995,8 +995,8 @@
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    1033,
-    1003,
+    870,
+    982,
     69,
     37
    ]
@@ -1004,163 +1004,163 @@
   "puddle_small": {
    "anchor": [
     20,
-    12
+    13
    ],
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    1202,
-    1003,
-    41,
-    23
+    1041,
+    982,
+    42,
+    24
    ]
   },
   "sacks": {
    "anchor": [
-    30,
-    63
+    33,
+    71
    ],
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    575,
-    1003,
-    68,
-    74
+    1956,
+    890,
+    73,
+    85
    ],
    "shadow": true
   },
   "sign_alchemist_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    231,
-    906,
+    1491,
+    767,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "alchemist"
   },
   "sign_alchemist_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    281,
-    906,
-    49,
-    93
+    1541,
+    767,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "alchemist"
   },
   "sign_baker_L": {
    "anchor": [
-    52,
-    186
+    54,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    330,
-    906,
-    50,
-    93
+    1592,
+    767,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "baker"
   },
   "sign_baker_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    380,
-    906,
-    50,
-    93
+    1643,
+    767,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "baker"
   },
   "sign_bank_L": {
    "anchor": [
-    52,
-    186
+    54,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    430,
-    906,
-    50,
-    93
+    1694,
+    767,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "bank"
   },
   "sign_bank_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    480,
-    906,
-    49,
-    93
+    1745,
+    767,
+    50,
+    92
    ],
    "shadow": true,
    "trade": "bank"
   },
   "sign_blacksmith_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    529,
-    906,
+    1795,
+    767,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "blacksmith"
   },
   "sign_blacksmith_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    579,
-    906,
-    49,
+    1441,
+    767,
+    50,
     93
    ],
    "shadow": true,
@@ -1168,515 +1168,515 @@
   },
   "sign_bowyer_L": {
    "anchor": [
-    52,
-    186
+    54,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    628,
-    906,
-    50,
-    93
+    1845,
+    767,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "bowyer"
   },
   "sign_bowyer_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    678,
-    906,
-    50,
-    93
+    1896,
+    767,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "bowyer"
   },
   "sign_bracket_L": {
    "anchor": [
-    52,
-    186
+    54,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1102,
-    1003,
-    50,
-    35
+    939,
+    982,
+    51,
+    32
    ],
    "shadow": true
   },
   "sign_bracket_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1152,
-    1003,
-    50,
-    35
+    990,
+    982,
+    51,
+    32
    ],
    "shadow": true
   },
   "sign_butcher_L": {
    "anchor": [
-    52,
-    186
+    54,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    728,
-    906,
-    50,
-    93
+    1947,
+    767,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "butcher"
   },
   "sign_butcher_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    778,
-    906,
+    1998,
+    767,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "butcher"
   },
   "sign_carpenter_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    828,
-    906,
+    0,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "carpenter"
   },
   "sign_carpenter_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    878,
-    906,
     50,
-    93
+    890,
+    50,
+    92
    ],
    "shadow": true,
    "trade": "carpenter"
   },
   "sign_cooper_L": {
    "anchor": [
-    51,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    928,
-    906,
-    49,
-    93
+    100,
+    890,
+    50,
+    92
    ],
    "shadow": true,
    "trade": "cooper"
   },
   "sign_cooper_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    977,
-    906,
-    50,
-    93
+    150,
+    890,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "cooper"
   },
   "sign_dyer_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1027,
-    906,
+    201,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "dyer"
   },
   "sign_dyer_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1077,
-    906,
+    251,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "dyer"
   },
   "sign_fishmonger_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1127,
-    906,
+    301,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "fishmonger"
   },
   "sign_fishmonger_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1177,
-    906,
-    50,
-    93
+    351,
+    890,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "fishmonger"
   },
   "sign_jeweler_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1227,
-    906,
+    402,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "jeweler"
   },
   "sign_jeweler_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1277,
-    906,
-    49,
-    93
+    452,
+    890,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "jeweler"
   },
   "sign_mason_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1326,
-    906,
+    503,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "mason"
   },
   "sign_mason_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1376,
-    906,
-    49,
-    93
+    553,
+    890,
+    50,
+    92
    ],
    "shadow": true,
    "trade": "mason"
   },
   "sign_potter_L": {
    "anchor": [
-    52,
-    186
+    54,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1425,
-    906,
-    50,
-    93
+    603,
+    890,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "potter"
   },
   "sign_potter_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1475,
-    906,
-    50,
-    93
+    654,
+    890,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "potter"
   },
   "sign_scribe_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1525,
-    906,
+    705,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "scribe"
   },
   "sign_scribe_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1575,
-    906,
-    49,
-    93
+    755,
+    890,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "scribe"
   },
   "sign_tailor_L": {
    "anchor": [
-    52,
-    186
+    54,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1624,
-    906,
-    50,
-    93
+    806,
+    890,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "tailor"
   },
   "sign_tailor_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1674,
-    906,
-    50,
-    93
+    857,
+    890,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "tailor"
   },
   "sign_tanner_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1724,
-    906,
+    908,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "tanner"
   },
   "sign_tanner_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1774,
-    906,
-    50,
-    93
+    958,
+    890,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "tanner"
   },
   "sign_tavern_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1824,
-    906,
+    1009,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "tavern"
   },
   "sign_tavern_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1874,
-    906,
-    50,
-    93
+    1059,
+    890,
+    51,
+    92
    ],
    "shadow": true,
    "trade": "tavern"
   },
   "sign_weaver_L": {
    "anchor": [
-    52,
-    186
+    53,
+    183
    ],
    "facing": "L",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1924,
-    906,
+    1110,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "weaver"
   },
   "sign_weaver_R": {
    "anchor": [
-    -2,
-    186
+    -3,
+    183
    ],
    "facing": "R",
    "kind": "edge",
    "page": "props.png",
    "rect": [
-    1974,
-    906,
+    1160,
+    890,
     50,
-    93
+    92
    ],
    "shadow": true,
    "trade": "weaver"
   },
   "stall_blue_L": {
    "anchor": [
-    77,
+    78,
     164
    ],
    "cells": [
@@ -1689,15 +1689,15 @@
    "rect": [
     909,
     0,
-    213,
-    236
+    214,
+    235
    ],
    "shadow": true
   },
   "stall_blue_R": {
    "anchor": [
     72,
-    196
+    195
    ],
    "cells": [
     2,
@@ -1707,7 +1707,7 @@
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    1335,
+    1123,
     0,
     216,
     235
@@ -1716,7 +1716,7 @@
   },
   "stall_ochre_L": {
    "anchor": [
-    77,
+    78,
     164
    ],
    "cells": [
@@ -1727,17 +1727,17 @@
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    1122,
+    1339,
     0,
-    213,
-    236
+    214,
+    235
    ],
    "shadow": true
   },
   "stall_ochre_R": {
    "anchor": [
     72,
-    196
+    195
    ],
    "cells": [
     2,
@@ -1747,7 +1747,7 @@
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    1551,
+    1553,
     0,
     216,
     235
@@ -1756,7 +1756,7 @@
   },
   "stall_red_L": {
    "anchor": [
-    77,
+    78,
     164
    ],
    "cells": [
@@ -1767,9 +1767,9 @@
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    1767,
+    1769,
     0,
-    213,
+    214,
     235
    ],
    "shadow": true
@@ -1777,7 +1777,7 @@
   "stall_red_R": {
    "anchor": [
     72,
-    196
+    195
    ],
    "cells": [
     2,
@@ -1803,8 +1803,8 @@
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    665,
-    775,
+    558,
+    767,
     86,
     122
    ],
@@ -1819,8 +1819,8 @@
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    751,
-    775,
+    644,
+    767,
     86,
     122
    ],
@@ -1829,15 +1829,15 @@
   "well": {
    "anchor": [
     71,
-    182
+    183
    ],
    "kind": "cell",
    "page": "props.png",
    "rect": [
-    216,
+    376,
     375,
     142,
-    209
+    210
    ],
    "shadow": true
   }

@@ -147,6 +147,7 @@ func _initialize() -> void:
 	_run("interiors in game: no path in through a locked door for the hero (NPCs have keys), out is fine", _test_interior_locked_paths)
 	_run("interiors in game: room walls, furniture, stairs walked up to the upper floor", _test_interior_walls_stairs)
 	_run("interiors in game: per-room cut-away, interior view, door nodes", _test_interior_cutaway)
+	_run("interiors B4: kit furniture (v2, v3), blocking keeps doors and spots clear, staff work upstairs by the stairs, upper floors drawn, draw order, village spots, saves", preload("res://tests/test_interiors_b4.gd").new(self).all)
 	_run("nav: cached paths match uncached ones (city, night, keys, woods)", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).cached_paths_match)
 	_run("nav: cached chunks dropped when interiors activate and structures change", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).invalidation_on_activation)
 	_run("nav: night locks over the cache (hero kept out, keys let in, open by day)", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).invalidation_at_night)
@@ -163,6 +164,11 @@ func _initialize() -> void:
 	_run("placement: startup stays within budget, no extra city laid out", preload("res://tests/test_placement.gd").new(self).startup_budget)
 	_run("placement: find_service picks the nearest city", preload("res://tests/test_placement.gd").new(self).nearest_city_service)
 	_run("placement: an extra city streams in and out through PoiManager", preload("res://tests/test_placement.gd").new(self).city_streams)
+	_run("city kinds: each kind shapes the layout (docks, mines, market)", preload("res://tests/test_city_kinds.gd").new(self).kinds_shape_layout)
+	_run("city kinds: kinds follow the land", preload("res://tests/test_city_kinds.gd").new(self).kind_from_land)
+	_run("city kinds: overrides merge and name known buildings", preload("res://tests/test_city_kinds.gd").new(self).apply_kind_merges)
+	_run("city kinds: old layout versions keep cities, roads and the home city", preload("res://tests/test_city_kinds.gd").new(self).old_versions_unchanged)
+	_run("city kinds: highways join cities, wide, order-free", preload("res://tests/test_city_kinds.gd").new(self).highways_join_cities)
 	_run("roles: every service building is staffed by day; the court, slums, jail", preload("res://tests/test_roles.gd").new(self).staffed_by_day)
 	_run("roles: guards at every gate by day and night; wall patrols", preload("res://tests/test_roles.gd").new(self).guards_at_gates)
 	_run("roles: open-at-night buildings have a night shift; shops close", preload("res://tests/test_roles.gd").new(self).night_shift)
@@ -193,6 +199,9 @@ func _initialize() -> void:
 	_run("saves v2: city plots exist, open, reachable, priced, layout untouched", preload("res://tests/test_saves_v2.gd").new(self).plots_exist)
 	_run("saves v2: a city plot is bought and built on", preload("res://tests/test_saves_v2.gd").new(self).plot_bought_and_built)
 	_run("saves v2: the deed budget keeps a plot's price back", preload("res://tests/test_saves_v2.gd").new(self).deed_budget_keeps_plot_price)
+	_run("housing d4: a hero without the gold for a plot saves up instead of settling in the wilds", preload("res://tests/test_housing_d4.gd").new(self).saves_up_for_a_plot)
+	_run("housing d4: doors face the street, raised plots are checked, restore keeps the side", preload("res://tests/test_housing_d4.gd").new(self).doors_face_the_street)
+	_run("housing d4: the Keep fits a city plot or is ruled out cleanly", preload("res://tests/test_housing_d4.gd").new(self).keep_fits_or_is_ruled_out)
 	_run("streets: street classes are consistent with the layout", preload("res://tests/test_streets.gd").new(self).classes_consistent)
 	_run("streets: hitching posts on walkable main-street frontage, reached by main streets", preload("res://tests/test_streets.gd").new(self).posts_on_frontage)
 	_run("streets: the hero rides main streets only, ties up, walks, remounts", preload("res://tests/test_streets.gd").new(self).ride_tie_and_remount)
@@ -611,7 +620,8 @@ func _test_npcs() -> void:
 	for frame in 30 * 90:
 		for npc in list:
 			npc.step(1.0 / 30.0)
-			if not g.is_walkable(npc.cell) or not npc.town_area.grow(3).has_point(npc.cell):  # (the strip inside the walls counts)
+			var ground: Vector2i = Upstairs.locate(npc.cell)["world"]  # (staff who work upstairs: their building's ground plan)
+			if not g.is_walkable(npc.cell) or not npc.town_area.grow(3).has_point(ground):  # (the strip inside the walls counts)
 				bad += 1
 				if first == "":
 					first = "%s the %s at %s (tile %d, area %s)" % [npc.npc_name, npc.role, npc.cell, g.tile_at(npc.cell), npc.town_area]
@@ -2669,6 +2679,10 @@ func _test_town_life() -> void:
 		for c: Vector2i in at:
 			if interior.has_point(c):
 				inside.append(at[c])
+		var lay := Interiors.layout_of(b)
+		if not lay.is_empty():  # (B4: furnished from its InteriorLayout)
+			for p: Dictionary in lay["floors"][0]["furniture"]:
+				inside.append(String(p["tag"]))
 		if old != "stables":
 			_check(inside.size() >= 2, "%s has only %s inside" % [b["name"], inside])
 		if old == "blacksmith":

@@ -145,11 +145,30 @@ func _on_rest_finished() -> void:
 	_ask(p["to"], int(p["margin"]), p)
 
 
-## Asks the path queue for a way to `to`; stands until it answers.
+## Asks the path queue for a way to `to`; stands until it answers. To or from an upper floor (B4):
+## first to the stairs (Upstairs.next_portal: the top step of the flight, or the way down), then
+## through them (_on_arrived) and on from the other side.
 func _ask(to: Vector2i, margin: int, p: Dictionary) -> void:
+	var via := _via(to)
+	if not via.is_empty():
+		if via["portal"] == cell:
+			_place(via["arrive"])
+			_ask(to, margin, p)
+			return
+		var q := p.duplicate()
+		q["via"] = via
+		to = via["portal"]
+		p = q
 	_ticket = PathQueue.of(_world.generator).request(cell, to, margin, not obeys_locks)
 	_ticket_plan = p
 	rest(INF)
+
+
+## The flight of stairs to take first on the way to `to` ({portal, arrive}), or {} (same floor).
+func _via(to: Vector2i) -> Dictionary:
+	if not Upstairs.is_upstairs(cell) and not Upstairs.is_upstairs(to):
+		return {}
+	return _world.generator.upstairs.next_portal(cell, to)
 
 
 func _on_path(path: Array[Vector2i], p: Dictionary) -> void:
@@ -180,6 +199,16 @@ func _on_arrived() -> void:
 		return
 	var n := _next
 	_next = {}
+	if n.has("via"):
+		var via: Dictionary = n["via"]
+		n.erase("via")
+		if cell == via["portal"]:
+			_place(via["arrive"])  # up (or down) the stairs
+			if n["to"] == cell:
+				_arrive(n)
+			else:
+				_ask(n["to"], int(n.get("margin", 24)), n)
+			return
 	_arrive(n)
 
 
@@ -310,7 +339,11 @@ func hand_over() -> void:
 			left += 1.41421 if (c.x != at.x and c.y != at.y) else 1.0
 			at = c
 		var p: Dictionary = _next.duplicate() if not _next.is_empty() else {"kind": "stroll", "margin": 6}
-		p["to"] = path_end()
+		if p.has("via"):
+			p.erase("via")  # (on the way to the stairs: the trip goes on to where they were going)
+			left += sched.travel_time(path_end(), p["to"]) * maxf(move_speed_tiles * PACE, 0.01)
+		else:
+			p["to"] = path_end()
 		sched.start_trip(p, left / maxf(move_speed_tiles * PACE, 0.01))
 		return
 	sched.mode = TownsfolkSchedule.Mode.REST

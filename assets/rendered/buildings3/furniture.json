@@ -3,15 +3,15 @@
  "pages": [
   [
    "furniture.png",
-   2040,
-   1623
+   2046,
+   1639
   ]
  ],
  "pieces": {
   "altar_E": {
    "anchor": [
     47,
-    106
+    110
    ],
    "cells": [
     1,
@@ -21,10 +21,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    539,
-    1110,
+    175,
+    1114,
     91,
-    127
+    130
    ],
    "shadow": true,
    "tag": "altar"
@@ -32,7 +32,7 @@
   "altar_N": {
    "anchor": [
     47,
-    99
+    101
    ],
    "cells": [
     1,
@@ -42,10 +42,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1679,
-    1110,
+    1685,
+    1114,
     91,
-    121
+    123
    ],
    "shadow": true,
    "tag": "altar"
@@ -53,7 +53,7 @@
   "altar_S": {
    "anchor": [
     44,
-    106
+    110
    ],
    "cells": [
     1,
@@ -63,18 +63,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    448,
-    1110,
+    84,
+    1114,
     91,
-    127
+    130
    ],
    "shadow": true,
    "tag": "altar"
   },
   "altar_W": {
    "anchor": [
-    43,
-    99
+    44,
+    101
    ],
    "cells": [
     1,
@@ -84,17 +84,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1770,
-    1110,
-    90,
-    121
+    1776,
+    1114,
+    91,
+    123
    ],
    "shadow": true,
    "tag": "altar"
   },
   "anvil": {
    "anchor": [
-    24,
+    25,
     71
    ],
    "cells": [
@@ -105,9 +105,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    836,
-    1462,
-    53,
+    1116,
+    1476,
+    56,
     82
    ],
    "shadow": true,
@@ -126,8 +126,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    704,
-    820,
+    1519,
+    819,
     54,
     146
    ],
@@ -147,18 +147,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    650,
-    820,
+    1573,
+    819,
     54,
-    147
+    146
    ],
    "shadow": true,
    "tag": "armour_stand"
   },
   "armour_stand_S": {
    "anchor": [
-    27,
-    133
+    28,
+    132
    ],
    "cells": [
     1,
@@ -168,10 +168,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    489,
-    820,
-    54,
-    148
+    1464,
+    819,
+    55,
+    147
    ],
    "shadow": true,
    "tag": "armour_stand"
@@ -189,8 +189,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    758,
-    820,
+    1627,
+    819,
     54,
     146
    ],
@@ -199,8 +199,8 @@
   },
   "banner_E": {
    "anchor": [
-    31,
-    181
+    33,
+    176
    ],
    "cells": [
     1,
@@ -210,18 +210,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1932,
-    262,
-    51,
-    184
+    1851,
+    260,
+    41,
+    181
    ],
    "shadow": true,
    "tag": "banner"
   },
   "banner_N": {
    "anchor": [
-    31,
-    176
+    33,
+    163
    ],
    "cells": [
     1,
@@ -231,18 +231,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1278,
-    262,
-    51,
-    192
+    1892,
+    260,
+    41,
+    180
    ],
    "shadow": true,
    "tag": "banner"
   },
   "banner_S": {
    "anchor": [
-    20,
-    181
+    8,
+    176
    ],
    "cells": [
     1,
@@ -252,18 +252,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1881,
-    262,
-    51,
-    184
+    1810,
+    260,
+    41,
+    181
    ],
    "shadow": true,
    "tag": "banner"
   },
   "banner_W": {
    "anchor": [
-    20,
-    175
+    8,
+    163
    ],
    "cells": [
     1,
@@ -273,10 +273,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1329,
-    262,
-    52,
-    192
+    1933,
+    260,
+    42,
+    180
    ],
    "shadow": true,
    "tag": "banner"
@@ -294,10 +294,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    0,
-    662,
-    164,
-    158
+    919,
+    659,
+    165,
+    154
    ],
    "shadow": true,
    "tag": "bar_counter"
@@ -315,17 +315,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1350,
-    481,
-    164,
-    159
+    424,
+    659,
+    165,
+    155
    ],
    "shadow": true,
    "tag": "bar_counter"
   },
   "bar_counter_S": {
    "anchor": [
-    40,
+    41,
     108
    ],
    "cells": [
@@ -336,17 +336,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1874,
-    481,
-    164,
-    158
+    754,
+    659,
+    165,
+    154
    ],
    "shadow": true,
    "tag": "bar_counter"
   },
   "bar_counter_W": {
    "anchor": [
-    104,
+    105,
     98
    ],
    "cells": [
@@ -357,18 +357,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1514,
-    481,
+    589,
+    659,
     165,
-    159
+    155
    ],
    "shadow": true,
    "tag": "bar_counter"
   },
   "barrel": {
    "anchor": [
-    29,
-    63
+    28,
+    62
    ],
    "cells": [
     1,
@@ -378,18 +378,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1329,
-    1462,
-    58,
-    77
+    1612,
+    1476,
+    56,
+    75
    ],
    "shadow": true,
    "tag": "barrel"
   },
   "bed_E": {
    "anchor": [
-    123,
-    127
+    127,
+    139
    ],
    "cells": [
     1,
@@ -399,18 +399,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    345,
-    662,
-    182,
-    157
+    599,
+    479,
+    189,
+    171
    ],
    "shadow": true,
    "tag": "bed"
   },
   "bed_N": {
    "anchor": [
-    123,
-    75
+    126,
+    86
    ],
    "cells": [
     1,
@@ -420,18 +420,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    312,
-    969,
-    182,
-    137
+    1541,
+    659,
+    188,
+    150
    ],
    "shadow": true,
    "tag": "bed"
   },
   "bed_S": {
    "anchor": [
-    58,
-    127
+    63,
+    139
    ],
    "cells": [
     1,
@@ -441,18 +441,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    164,
-    662,
-    181,
-    157
+    409,
+    479,
+    190,
+    171
    ],
    "shadow": true,
    "tag": "bed"
   },
   "bed_W": {
    "anchor": [
-    59,
-    75
+    62,
+    86
    ],
    "cells": [
     1,
@@ -462,18 +462,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    494,
-    969,
-    182,
-    137
+    1729,
+    659,
+    189,
+    150
    ],
    "shadow": true,
    "tag": "bed"
   },
   "bench_E": {
    "anchor": [
-    38,
-    54
+    40,
+    55
    ],
    "cells": [
     1,
@@ -483,9 +483,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1463,
-    1462,
-    76,
+    1748,
+    1476,
+    80,
     73
    ],
    "shadow": true,
@@ -493,8 +493,8 @@
   },
   "bench_N": {
    "anchor": [
-    38,
-    54
+    40,
+    55
    ],
    "cells": [
     1,
@@ -504,9 +504,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1539,
-    1462,
-    76,
+    1828,
+    1476,
+    80,
     73
    ],
    "shadow": true,
@@ -514,8 +514,8 @@
   },
   "bench_S": {
    "anchor": [
-    38,
-    54
+    40,
+    55
    ],
    "cells": [
     1,
@@ -525,9 +525,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1387,
-    1462,
-    76,
+    1668,
+    1476,
+    80,
     73
    ],
    "shadow": true,
@@ -535,7 +535,7 @@
   },
   "bench_W": {
    "anchor": [
-    38,
+    40,
     54
    ],
    "cells": [
@@ -546,18 +546,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1615,
-    1462,
-    76,
-    73
+    1908,
+    1476,
+    80,
+    72
    ],
    "shadow": true,
    "tag": "bench"
   },
   "bookshelf_E": {
    "anchor": [
-    57,
-    177
+    59,
+    183
    ],
    "cells": [
     1,
@@ -567,18 +567,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1731,
-    262,
-    75,
-    186
+    1089,
+    260,
+    79,
+    194
    ],
    "shadow": true,
    "tag": "bookshelf"
   },
   "bookshelf_N": {
    "anchor": [
-    57,
-    157
+    59,
+    163
    ],
    "cells": [
     1,
@@ -588,18 +588,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1806,
-    262,
-    75,
-    186
+    1168,
+    260,
+    79,
+    194
    ],
    "shadow": true,
    "tag": "bookshelf"
   },
   "bookshelf_S": {
    "anchor": [
-    18,
-    177
+    20,
+    183
    ],
    "cells": [
     1,
@@ -609,18 +609,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1381,
-    262,
-    75,
-    187
+    1010,
+    260,
+    79,
+    194
    ],
    "shadow": true,
    "tag": "bookshelf"
   },
   "bookshelf_W": {
    "anchor": [
-    18,
-    158
+    20,
+    163
    ],
    "cells": [
     1,
@@ -630,10 +630,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1456,
-    262,
-    75,
-    187
+    1318,
+    260,
+    79,
+    193
    ],
    "shadow": true,
    "tag": "bookshelf"
@@ -641,7 +641,7 @@
   "bucket": {
    "anchor": [
     16,
-    37
+    35
    ],
    "cells": [
     1,
@@ -651,18 +651,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1204,
-    1553,
+    1556,
+    1567,
     32,
-    44
+    42
    ],
    "shadow": true,
    "tag": "bucket"
   },
   "bunk_E": {
    "anchor": [
-    128,
-    186
+    127,
+    187
    ],
    "cells": [
     1,
@@ -672,9 +672,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1495,
+    1494,
     0,
-    192,
+    190,
     219
    ],
    "shadow": true,
@@ -682,8 +682,8 @@
   },
   "bunk_N": {
    "anchor": [
-    128,
-    154
+    127,
+    155
    ],
    "cells": [
     1,
@@ -693,9 +693,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1687,
+    1684,
     0,
-    193,
+    190,
     219
    ],
    "shadow": true,
@@ -703,8 +703,8 @@
   },
   "bunk_S": {
    "anchor": [
-    65,
-    186
+    63,
+    187
    ],
    "cells": [
     1,
@@ -714,9 +714,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1301,
+    1304,
     0,
-    194,
+    190,
     219
    ],
    "shadow": true,
@@ -724,8 +724,8 @@
   },
   "bunk_W": {
    "anchor": [
-    65,
-    154
+    63,
+    155
    ],
    "cells": [
     1,
@@ -736,8 +736,8 @@
    "page": "furniture.png",
    "rect": [
     0,
-    262,
-    194,
+    260,
+    190,
     219
    ],
    "shadow": true,
@@ -745,8 +745,8 @@
   },
   "candle_stand": {
    "anchor": [
-    18,
-    124
+    12,
+    103
    ],
    "cells": [
     1,
@@ -756,10 +756,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1853,
-    969,
-    36,
-    134
+    1631,
+    1250,
+    24,
+    110
    ],
    "shadow": true,
    "tag": "candle_stand"
@@ -767,7 +767,7 @@
   "carpet_E": {
    "anchor": [
     120,
-    65
+    62
    ],
    "cells": [
     1,
@@ -777,17 +777,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1325,
-    1360,
     176,
-    94
+    1476,
+    177,
+    91
    ],
    "tag": "carpet"
   },
   "carpet_S": {
    "anchor": [
     56,
-    65
+    62
    ],
    "cells": [
     1,
@@ -797,17 +797,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1149,
-    1360,
+    0,
+    1476,
     176,
-    94
+    91
    ],
    "tag": "carpet"
   },
   "cart_E": {
    "anchor": [
-    49,
-    109
+    50,
+    110
    ],
    "cells": [
     2,
@@ -817,10 +817,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    136,
-    1110,
-    155,
-    129
+    266,
+    1114,
+    156,
+    130
    ],
    "shadow": true,
    "tag": "cart"
@@ -838,10 +838,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    291,
-    1110,
-    157,
-    129
+    694,
+    1114,
+    156,
+    128
    ],
    "shadow": true,
    "tag": "cart"
@@ -859,8 +859,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1134,
-    1240,
+    1318,
+    1250,
     157,
     111
    ],
@@ -880,8 +880,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1291,
-    1240,
+    1475,
+    1250,
     156,
     111
    ],
@@ -890,8 +890,8 @@
   },
   "cauldron": {
    "anchor": [
-    29,
-    57
+    30,
+    61
    ],
    "cells": [
     1,
@@ -901,10 +901,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    314,
-    1553,
-    58,
-    68
+    70,
+    1567,
+    59,
+    71
    ],
    "shadow": true,
    "tag": "cauldron"
@@ -922,8 +922,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    994,
-    262,
+    1247,
+    260,
     71,
     194
    ],
@@ -943,8 +943,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1136,
-    262,
+    1468,
+    260,
     71,
     193
    ],
@@ -964,8 +964,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1065,
-    262,
+    1397,
+    260,
     71,
     193
    ],
@@ -985,8 +985,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1207,
-    262,
+    1539,
+    260,
     71,
     193
    ],
@@ -995,8 +995,8 @@
   },
   "chair_E": {
    "anchor": [
-    26,
-    89
+    27,
+    90
    ],
    "cells": [
     1,
@@ -1006,18 +1006,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    0,
-    1360,
-    51,
-    102
+    55,
+    1372,
+    54,
+    103
    ],
    "shadow": true,
    "tag": "chair"
   },
   "chair_N": {
    "anchor": [
-    26,
-    79
+    27,
+    80
    ],
    "cells": [
     1,
@@ -1027,9 +1027,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1635,
-    1360,
-    52,
+    1618,
+    1372,
+    54,
     93
    ],
    "shadow": true,
@@ -1037,8 +1037,8 @@
   },
   "chair_S": {
    "anchor": [
-    26,
-    88
+    28,
+    90
    ],
    "cells": [
     1,
@@ -1048,18 +1048,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    51,
-    1360,
-    52,
-    101
+    0,
+    1372,
+    55,
+    104
    ],
    "shadow": true,
    "tag": "chair"
   },
   "chair_W": {
    "anchor": [
-    26,
-    78
+    28,
+    80
    ],
    "cells": [
     1,
@@ -1069,18 +1069,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1819,
-    1360,
-    52,
-    92
+    1672,
+    1372,
+    55,
+    93
    ],
    "shadow": true,
    "tag": "chair"
   },
   "chest_E": {
    "anchor": [
-    35,
-    51
+    37,
+    49
    ],
    "cells": [
     1,
@@ -1090,18 +1090,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    441,
-    1553,
-    69,
-    68
+    750,
+    1567,
+    72,
+    67
    ],
    "shadow": true,
    "tag": "chest"
   },
   "chest_N": {
    "anchor": [
-    35,
-    51
+    37,
+    48
    ],
    "cells": [
     1,
@@ -1111,18 +1111,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    176,
-    1553,
-    69,
-    69
+    822,
+    1567,
+    72,
+    67
    ],
    "shadow": true,
    "tag": "chest"
   },
   "chest_S": {
    "anchor": [
-    34,
-    51
+    35,
+    49
    ],
    "cells": [
     1,
@@ -1132,18 +1132,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    372,
-    1553,
-    69,
-    68
+    678,
+    1567,
+    72,
+    67
    ],
    "shadow": true,
    "tag": "chest"
   },
   "chest_W": {
    "anchor": [
-    34,
-    51
+    35,
+    49
    ],
    "cells": [
     1,
@@ -1153,10 +1153,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    245,
-    1553,
-    69,
-    69
+    560,
+    1567,
+    72,
+    68
    ],
    "shadow": true,
    "tag": "chest"
@@ -1164,7 +1164,7 @@
   "chopping_block": {
    "anchor": [
     23,
-    54
+    56
    ],
    "cells": [
     1,
@@ -1174,10 +1174,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    549,
-    1553,
+    632,
+    1567,
     46,
-    66
+    68
    ],
    "shadow": true,
    "tag": "chopping_block"
@@ -1195,10 +1195,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1836,
-    662,
-    162,
-    149
+    1193,
+    819,
+    163,
+    148
    ],
    "shadow": true,
    "tag": "couch"
@@ -1216,17 +1216,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    676,
+    1349,
     969,
-    162,
-    137
+    163,
+    136
    ],
    "shadow": true,
    "tag": "couch"
   },
   "couch_S": {
    "anchor": [
-    47,
+    48,
     93
    ],
    "cells": [
@@ -1237,17 +1237,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1674,
-    662,
-    162,
-    149
+    1030,
+    819,
+    163,
+    148
    ],
    "shadow": true,
    "tag": "couch"
   },
   "couch_W": {
    "anchor": [
-    111,
+    112,
     79
    ],
    "cells": [
@@ -1258,18 +1258,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    838,
+    1512,
     969,
-    162,
-    137
+    163,
+    136
    ],
    "shadow": true,
    "tag": "couch"
   },
   "counter_E": {
    "anchor": [
-    57,
-    129
+    58,
+    130
    ],
    "cells": [
     2,
@@ -1280,9 +1280,9 @@
    "page": "furniture.png",
    "rect": [
     163,
-    820,
-    163,
-    149
+    819,
+    164,
+    150
    ],
    "shadow": true,
    "tag": "counter"
@@ -1300,8 +1300,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    326,
-    820,
+    867,
+    819,
     163,
     149
    ],
@@ -1311,7 +1311,7 @@
   "counter_S": {
    "anchor": [
     42,
-    97
+    98
    ],
    "cells": [
     2,
@@ -1322,9 +1322,9 @@
    "page": "furniture.png",
    "rect": [
     0,
-    820,
+    819,
     163,
-    149
+    150
    ],
    "shadow": true,
    "tag": "counter"
@@ -1342,8 +1342,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1215,
-    662,
+    327,
+    819,
     163,
     150
    ],
@@ -1352,8 +1352,8 @@
   },
   "crate": {
    "anchor": [
-    33,
-    53
+    37,
+    54
    ],
    "cells": [
     1,
@@ -1364,9 +1364,9 @@
    "page": "furniture.png",
    "rect": [
     0,
-    1553,
-    66,
-    70
+    1567,
+    70,
+    72
    ],
    "shadow": true,
    "tag": "crate"
@@ -1374,7 +1374,7 @@
   "desk_E": {
    "anchor": [
     45,
-    90
+    85
    ],
    "cells": [
     1,
@@ -1384,10 +1384,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    903,
-    1240,
+    1951,
+    1250,
     87,
-    112
+    105
    ],
    "shadow": true,
    "tag": "desk"
@@ -1395,7 +1395,7 @@
   "desk_N": {
    "anchor": [
     45,
-    86
+    80
    ],
    "cells": [
     1,
@@ -1405,10 +1405,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1447,
-    1240,
+    109,
+    1372,
     87,
-    109
+    102
    ],
    "shadow": true,
    "tag": "desk"
@@ -1416,7 +1416,7 @@
   "desk_S": {
    "anchor": [
     42,
-    82
+    81
    ],
    "cells": [
     1,
@@ -1426,10 +1426,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1830,
-    1240,
+    283,
+    1372,
     87,
-    104
+    101
    ],
    "shadow": true,
    "tag": "desk"
@@ -1437,7 +1437,7 @@
   "desk_W": {
    "anchor": [
     42,
-    81
+    80
    ],
    "cells": [
     1,
@@ -1447,10 +1447,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1917,
-    1240,
+    196,
+    1372,
     87,
-    104
+    102
    ],
    "shadow": true,
    "tag": "desk"
@@ -1468,9 +1468,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1489,
+    1739,
     969,
-    64,
+    65,
     136
    ],
    "shadow": true,
@@ -1489,9 +1489,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1553,
+    1804,
     969,
-    66,
+    65,
     136
    ],
    "shadow": true,
@@ -1499,7 +1499,7 @@
   },
   "drying_rack_S": {
    "anchor": [
-    33,
+    32,
     119
    ],
    "cells": [
@@ -1510,9 +1510,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1424,
+    1675,
     969,
-    65,
+    64,
     136
    ],
    "shadow": true,
@@ -1531,9 +1531,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1619,
+    1869,
     969,
-    66,
+    65,
     136
    ],
    "shadow": true,
@@ -1552,9 +1552,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1936,
-    1360,
-    63,
+    353,
+    1476,
+    64,
     91
    ],
    "shadow": true,
@@ -1573,8 +1573,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1687,
-    1360,
+    1727,
+    1372,
     62,
     93
    ],
@@ -1594,8 +1594,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    221,
-    1462,
+    643,
+    1476,
     63,
     87
    ],
@@ -1615,8 +1615,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    65,
-    1462,
+    417,
+    1476,
     64,
     89
    ],
@@ -1633,15 +1633,15 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    819,
-    1553,
+    1103,
+    1567,
     39,
-    59
+    58
    ]
   },
   "fire_big_1": {
    "anchor": [
-    20,
+    21,
     57
    ],
    "frame": 1,
@@ -1649,9 +1649,9 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    510,
-    1553,
-    39,
+    894,
+    1567,
+    40,
     67
    ]
   },
@@ -1665,10 +1665,10 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    140,
-    1553,
-    36,
-    70
+    523,
+    1567,
+    37,
+    69
    ]
   },
   "fire_big_3": {
@@ -1681,15 +1681,15 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    661,
-    1553,
+    1002,
+    1567,
     35,
     64
    ]
   },
   "fire_big_4": {
    "anchor": [
-    22,
+    21,
     46
    ],
    "frame": 4,
@@ -1697,8 +1697,8 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    858,
-    1553,
+    1142,
+    1567,
     38,
     58
    ]
@@ -1713,9 +1713,9 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    1128,
-    1553,
-    36,
+    1413,
+    1567,
+    37,
     55
    ]
   },
@@ -1729,8 +1729,8 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    1319,
-    1553,
+    1670,
+    1567,
     26,
     36
    ]
@@ -1745,8 +1745,8 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    1236,
-    1553,
+    1588,
+    1567,
     26,
     41
    ]
@@ -1761,9 +1761,9 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    1262,
-    1553,
-    28,
+    1614,
+    1567,
+    27,
     41
    ]
   },
@@ -1777,8 +1777,8 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    1290,
-    1553,
+    1641,
+    1567,
     29,
     37
    ]
@@ -1793,8 +1793,8 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    1345,
-    1553,
+    1696,
+    1567,
     27,
     33
    ]
@@ -1809,10 +1809,10 @@
    "kind": "fx",
    "page": "furniture.png",
    "rect": [
-    1372,
-    1553,
+    1723,
+    1567,
     29,
-    32
+    33
    ]
   },
   "fish_tub_E": {
@@ -1828,8 +1828,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1771,
-    1462,
+    209,
+    1567,
     80,
     71
    ],
@@ -1849,8 +1849,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1851,
-    1462,
+    289,
+    1567,
     80,
     71
    ],
@@ -1870,8 +1870,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1691,
-    1462,
+    129,
+    1567,
     80,
     71
    ],
@@ -1891,8 +1891,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1931,
-    1462,
+    369,
+    1567,
     80,
     71
    ],
@@ -1913,10 +1913,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    540,
+    541,
     0,
     111,
-    240
+    238
    ],
    "shadow": true,
    "tag": "forge"
@@ -1935,10 +1935,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1080,
+    1082,
     0,
     111,
-    225
+    224
    ],
    "shadow": true,
    "tag": "forge"
@@ -1957,10 +1957,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    429,
+    430,
     0,
     111,
-    240
+    239
    ],
    "shadow": true,
    "tag": "forge"
@@ -1979,10 +1979,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1191,
+    1193,
     0,
-    110,
-    225
+    111,
+    224
    ],
    "shadow": true,
    "tag": "forge"
@@ -2000,10 +2000,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    66,
-    1553,
+    449,
+    1567,
     74,
-    70
+    69
    ],
    "shadow": true,
    "tag": "hay"
@@ -2022,17 +2022,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    101,
-    481,
-    101,
-    180
+    103,
+    479,
+    102,
+    179
    ],
    "shadow": true,
    "tag": "hearth"
   },
   "hearth_N": {
    "anchor": [
-    64,
+    63,
     149
    ],
    "cells": [
@@ -2044,17 +2044,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    202,
-    481,
+    307,
+    479,
     102,
-    180
+    178
    ],
    "shadow": true,
    "tag": "hearth"
   },
   "hearth_S": {
    "anchor": [
-    38,
+    39,
     164
    ],
    "cells": [
@@ -2067,16 +2067,16 @@
    "page": "furniture.png",
    "rect": [
     0,
-    481,
-    101,
-    181
+    479,
+    103,
+    180
    ],
    "shadow": true,
    "tag": "hearth"
   },
   "hearth_W": {
    "anchor": [
-    38,
+    39,
     149
    ],
    "cells": [
@@ -2088,18 +2088,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    304,
-    481,
-    101,
-    180
+    205,
+    479,
+    102,
+    179
    ],
    "shadow": true,
    "tag": "hearth"
   },
   "keg": {
    "anchor": [
-    33,
-    50
+    34,
+    52
    ],
    "cells": [
     1,
@@ -2109,10 +2109,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    595,
-    1553,
-    66,
-    64
+    934,
+    1567,
+    68,
+    66
    ],
    "shadow": true,
    "tag": "keg"
@@ -2131,8 +2131,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    488,
-    1240,
+    757,
+    1250,
     88,
     116
    ],
@@ -2153,8 +2153,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    576,
-    1240,
+    845,
+    1250,
     88,
     116
    ],
@@ -2175,8 +2175,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    400,
-    1240,
+    669,
+    1250,
     88,
     116
    ],
@@ -2197,8 +2197,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    664,
-    1240,
+    933,
+    1250,
     88,
     116
    ],
@@ -2218,8 +2218,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    869,
-    481,
+    1630,
+    479,
     104,
     163
    ],
@@ -2239,10 +2239,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    973,
-    481,
+    1838,
+    479,
     104,
-    163
+    162
    ],
    "shadow": true,
    "tag": "loom"
@@ -2260,10 +2260,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1077,
-    481,
+    1942,
+    479,
     104,
-    162
+    161
    ],
    "shadow": true,
    "tag": "loom"
@@ -2281,10 +2281,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1181,
-    481,
+    1734,
+    479,
     104,
-    162
+    163
    ],
    "shadow": true,
    "tag": "loom"
@@ -2292,7 +2292,7 @@
   "meat_hook_E": {
    "anchor": [
     50,
-    151
+    152
    ],
    "cells": [
     1,
@@ -2302,10 +2302,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1744,
-    481,
+    0,
+    659,
     65,
-    159
+    160
    ],
    "shadow": true,
    "tag": "meat_hook"
@@ -2323,10 +2323,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1285,
-    481,
+    195,
+    659,
     65,
-    160
+    159
    ],
    "shadow": true,
    "tag": "meat_hook"
@@ -2344,8 +2344,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1679,
-    481,
+    130,
+    659,
     65,
     159
    ],
@@ -2365,10 +2365,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1809,
-    481,
     65,
-    159
+    659,
+    65,
+    160
    ],
    "shadow": true,
    "tag": "meat_hook"
@@ -2386,7 +2386,7 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1727,
+    1976,
     969,
     42,
     136
@@ -2407,8 +2407,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1769,
-    969,
+    0,
+    1114,
     42,
     136
    ],
@@ -2428,7 +2428,7 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1685,
+    1934,
     969,
     42,
     136
@@ -2449,8 +2449,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1811,
-    969,
+    42,
+    1114,
     42,
     136
    ],
@@ -2470,8 +2470,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    889,
-    1462,
+    1172,
+    1476,
     88,
     82
    ],
@@ -2492,8 +2492,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    812,
-    820,
+    1681,
+    819,
     108,
     145
    ],
@@ -2502,7 +2502,7 @@
   },
   "oven_N": {
    "anchor": [
-    56,
+    57,
     119
    ],
    "cells": [
@@ -2514,9 +2514,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    543,
-    820,
-    107,
+    1356,
+    819,
+    108,
     148
    ],
    "shadow": true,
@@ -2536,9 +2536,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1572,
-    1110,
-    107,
+    0,
+    1250,
+    108,
     122
    ],
    "shadow": true,
@@ -2558,8 +2558,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1464,
-    1110,
+    1867,
+    1114,
     108,
     123
    ],
@@ -2568,8 +2568,8 @@
   },
   "pew_E": {
    "anchor": [
-    43,
-    129
+    44,
+    132
    ],
    "cells": [
     2,
@@ -2579,18 +2579,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1526,
-    662,
-    148,
-    150
+    1392,
+    659,
+    149,
+    153
    ],
    "shadow": true,
    "tag": "pew"
   },
   "pew_N": {
    "anchor": [
-    107,
-    119
+    108,
+    122
    ],
    "cells": [
     2,
@@ -2600,10 +2600,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1892,
-    820,
-    148,
-    141
+    1789,
+    819,
+    149,
+    145
    ],
    "shadow": true,
    "tag": "pew"
@@ -2611,7 +2611,7 @@
   "pew_S": {
    "anchor": [
     41,
-    97
+    100
    ],
    "cells": [
     2,
@@ -2621,10 +2621,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1378,
-    662,
-    148,
-    150
+    1243,
+    659,
+    149,
+    153
    ],
    "shadow": true,
    "tag": "pew"
@@ -2632,7 +2632,7 @@
   "pew_W": {
    "anchor": [
     105,
-    87
+    90
    ],
    "cells": [
     2,
@@ -2644,8 +2644,8 @@
    "rect": [
     0,
     969,
-    148,
-    141
+    149,
+    145
    ],
    "shadow": true,
    "tag": "pew"
@@ -2663,9 +2663,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    627,
-    1462,
-    68,
+    1049,
+    1476,
+    67,
     85
    ],
    "shadow": true,
@@ -2684,8 +2684,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1501,
-    1360,
+    1414,
+    1372,
     67,
     94
    ],
@@ -2695,7 +2695,7 @@
   "potters_wheel_S": {
    "anchor": [
     28,
-    70
+    71
    ],
    "cells": [
     1,
@@ -2705,10 +2705,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    560,
-    1462,
+    982,
+    1476,
     67,
-    85
+    86
    ],
    "shadow": true,
    "tag": "potters_wheel"
@@ -2726,8 +2726,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1568,
-    1360,
+    1481,
+    1372,
     67,
     94
    ],
@@ -2747,9 +2747,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    828,
-    1240,
-    75,
+    1097,
+    1250,
+    76,
     114
    ],
    "shadow": true,
@@ -2768,8 +2768,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    797,
-    1360,
+    544,
+    1372,
     75,
     100
    ],
@@ -2779,7 +2779,7 @@
   "privy_seat_S": {
    "anchor": [
     32,
-    98
+    97
    ],
    "cells": [
     1,
@@ -2789,8 +2789,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    752,
-    1240,
+    1021,
+    1250,
     76,
     114
    ],
@@ -2799,7 +2799,7 @@
   },
   "privy_seat_W": {
    "anchor": [
-    31,
+    32,
     77
    ],
    "cells": [
@@ -2810,9 +2810,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    872,
-    1360,
-    75,
+    619,
+    1372,
+    76,
     100
    ],
    "shadow": true,
@@ -2820,8 +2820,8 @@
   },
   "quench_tub": {
    "anchor": [
-    29,
-    45
+    33,
+    46
    ],
    "cells": [
     1,
@@ -2831,9 +2831,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    696,
-    1553,
-    59,
+    1037,
+    1567,
+    66,
     61
    ],
    "shadow": true,
@@ -2852,8 +2852,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1889,
-    969,
+    422,
+    1114,
     136,
     130
    ],
@@ -2873,8 +2873,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    609,
-    662,
+    342,
+    659,
     82,
     157
    ],
@@ -2894,8 +2894,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    527,
-    662,
+    260,
+    659,
     82,
     157
    ],
@@ -2915,8 +2915,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    0,
-    1110,
+    558,
+    1114,
     136,
     130
    ],
@@ -2925,8 +2925,8 @@
   },
   "sack": {
    "anchor": [
-    20,
-    41
+    21,
+    44
    ],
    "cells": [
     1,
@@ -2936,10 +2936,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1164,
-    1553,
-    40,
-    47
+    1450,
+    1567,
+    42,
+    52
    ],
    "shadow": true,
    "tag": "sack"
@@ -2957,8 +2957,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1608,
-    1240,
+    1729,
+    1250,
     74,
     106
    ],
@@ -2978,8 +2978,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1682,
-    1240,
+    1803,
+    1250,
     74,
     106
    ],
@@ -2999,8 +2999,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1534,
-    1240,
+    1655,
+    1250,
     74,
     106
    ],
@@ -3020,8 +3020,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1756,
-    1240,
+    1877,
+    1250,
     74,
     106
    ],
@@ -3041,10 +3041,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1860,
-    1110,
+    447,
+    1250,
     74,
-    121
+    120
    ],
    "shadow": true,
    "tag": "scales"
@@ -3062,8 +3062,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    0,
-    1240,
+    521,
+    1250,
     74,
     120
    ],
@@ -3083,10 +3083,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1934,
-    1110,
+    307,
+    1250,
     74,
-    120
+    121
    ],
    "shadow": true,
    "tag": "scales"
@@ -3104,8 +3104,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    74,
-    1240,
+    595,
+    1250,
     74,
     120
    ],
@@ -3115,7 +3115,7 @@
   "shelf_E": {
    "anchor": [
     56,
-    150
+    152
    ],
    "cells": [
     1,
@@ -3125,8 +3125,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1749,
-    1360,
+    1789,
+    1372,
     70,
     93
    ],
@@ -3135,8 +3135,8 @@
   },
   "shelf_N": {
    "anchor": [
-    57,
-    129
+    56,
+    130
    ],
    "cells": [
     1,
@@ -3146,10 +3146,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1078,
-    1360,
-    71,
-    98
+    1344,
+    1372,
+    70,
+    97
    ],
    "shadow": true,
    "tag": "shelf"
@@ -3157,7 +3157,7 @@
   "shelf_S": {
    "anchor": [
     14,
-    145
+    148
    ],
    "cells": [
     1,
@@ -3167,10 +3167,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    695,
-    1462,
+    481,
+    1476,
     70,
-    83
+    89
    ],
    "shadow": true,
    "tag": "shelf"
@@ -3178,7 +3178,7 @@
   "shelf_W": {
    "anchor": [
     14,
-    124
+    127
    ],
    "cells": [
     1,
@@ -3188,18 +3188,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    765,
-    1462,
-    71,
-    83
+    1548,
+    1372,
+    70,
+    94
    ],
    "shadow": true,
    "tag": "shelf"
   },
   "sickbed_E": {
    "anchor": [
-    123,
-    127
+    127,
+    139
    ],
    "cells": [
     1,
@@ -3209,18 +3209,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    873,
-    662,
-    182,
-    157
+    977,
+    479,
+    189,
+    171
    ],
    "shadow": true,
    "tag": "sickbed"
   },
   "sickbed_N": {
    "anchor": [
-    123,
-    75
+    126,
+    86
    ],
    "cells": [
     1,
@@ -3230,18 +3230,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1000,
-    969,
-    182,
-    137
+    490,
+    819,
+    188,
+    150
    ],
    "shadow": true,
    "tag": "sickbed"
   },
   "sickbed_S": {
    "anchor": [
-    59,
-    127
+    62,
+    139
    ],
    "cells": [
     1,
@@ -3251,18 +3251,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    691,
-    662,
-    182,
-    157
+    788,
+    479,
+    189,
+    171
    ],
    "shadow": true,
    "tag": "sickbed"
   },
   "sickbed_W": {
    "anchor": [
-    59,
-    75
+    62,
+    86
    ],
    "cells": [
     1,
@@ -3272,17 +3272,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1182,
-    969,
-    182,
-    137
+    678,
+    819,
+    189,
+    150
    ],
    "shadow": true,
    "tag": "sickbed"
   },
   "smelter_E": {
    "anchor": [
-    57,
+    56,
     169
    ],
    "cells": [
@@ -3294,9 +3294,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    532,
-    262,
-    113,
+    672,
+    260,
+    112,
     198
    ],
    "shadow": true,
@@ -3304,8 +3304,8 @@
   },
   "smelter_N": {
    "anchor": [
-    56,
-    170
+    57,
+    169
    ],
    "cells": [
     1,
@@ -3316,17 +3316,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    194,
-    262,
-    112,
-    199
+    784,
+    260,
+    113,
+    198
    ],
    "shadow": true,
    "tag": "smelter"
   },
   "smelter_S": {
    "anchor": [
-    57,
+    56,
     169
    ],
    "cells": [
@@ -3338,9 +3338,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    419,
-    262,
-    113,
+    560,
+    260,
+    112,
     198
    ],
    "shadow": true,
@@ -3349,7 +3349,7 @@
   "smelter_W": {
    "anchor": [
     56,
-    170
+    169
    ],
    "cells": [
     1,
@@ -3360,10 +3360,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    306,
-    262,
+    897,
+    260,
     113,
-    199
+    198
    ],
    "shadow": true,
    "tag": "smelter"
@@ -3371,7 +3371,7 @@
   "spinning_wheel_E": {
    "anchor": [
     34,
-    75
+    76
    ],
    "cells": [
     1,
@@ -3381,8 +3381,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1871,
-    1360,
+    1925,
+    1372,
     65,
     92
    ],
@@ -3402,8 +3402,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    947,
-    1360,
+    695,
+    1372,
     65,
     100
    ],
@@ -3412,8 +3412,8 @@
   },
   "spinning_wheel_S": {
    "anchor": [
-    31,
-    75
+    32,
+    76
    ],
    "cells": [
     1,
@@ -3423,17 +3423,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    0,
-    1462,
-    65,
-    91
+    1859,
+    1372,
+    66,
+    92
    ],
    "shadow": true,
    "tag": "spinning_wheel"
   },
   "spinning_wheel_W": {
    "anchor": [
-    32,
+    31,
     82
    ],
    "cells": [
@@ -3444,9 +3444,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1012,
-    1360,
-    66,
+    760,
+    1372,
+    65,
     100
    ],
    "shadow": true,
@@ -3455,7 +3455,7 @@
   "stall_E": {
    "anchor": [
     72,
-    196
+    195
    ],
    "cells": [
     2,
@@ -3465,10 +3465,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    864,
+    866,
     0,
     216,
-    234
+    235
    ],
    "shadow": true,
    "tag": "stall"
@@ -3488,15 +3488,15 @@
    "rect": [
     0,
     0,
-    213,
-    262
+    214,
+    260
    ],
    "shadow": true,
    "tag": "stall"
   },
   "stall_S": {
    "anchor": [
-    77,
+    78,
     164
    ],
    "cells": [
@@ -3507,10 +3507,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    651,
+    652,
     0,
-    213,
-    236
+    214,
+    235
    ],
    "shadow": true,
    "tag": "stall"
@@ -3528,18 +3528,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    213,
+    214,
     0,
     216,
-    262
+    260
    ],
    "shadow": true,
    "tag": "stall"
   },
   "stone_pile": {
    "anchor": [
-    41,
-    46
+    26,
+    43
    ],
    "cells": [
     1,
@@ -3549,10 +3549,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    755,
-    1553,
+    1492,
+    1567,
     64,
-    61
+    49
    ],
    "shadow": true,
    "tag": "stone_pile"
@@ -3560,7 +3560,7 @@
   "straw_bed_E": {
    "anchor": [
     117,
-    72
+    71
    ],
    "cells": [
     1,
@@ -3570,10 +3570,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    277,
-    1360,
-    174,
-    101
+    998,
+    1372,
+    173,
+    100
    ],
    "shadow": true,
    "tag": "straw_bed"
@@ -3581,7 +3581,7 @@
   "straw_bed_N": {
    "anchor": [
     117,
-    42
+    41
    ],
    "cells": [
     1,
@@ -3591,18 +3591,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    451,
-    1360,
+    1171,
+    1372,
     173,
-    101
+    100
    ],
    "shadow": true,
    "tag": "straw_bed"
   },
   "straw_bed_S": {
    "anchor": [
-    57,
-    72
+    56,
+    71
    ],
    "cells": [
     1,
@@ -3612,17 +3612,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    103,
-    1360,
-    174,
-    101
+    825,
+    1372,
+    173,
+    100
    ],
    "shadow": true,
    "tag": "straw_bed"
   },
   "straw_bed_W": {
    "anchor": [
-    56,
+    57,
     42
    ],
    "cells": [
@@ -3633,9 +3633,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    624,
-    1360,
-    173,
+    370,
+    1372,
+    174,
     101
    ],
    "shadow": true,
@@ -3643,8 +3643,8 @@
   },
   "strongbox_E": {
    "anchor": [
-    30,
-    42
+    29,
+    41
    ],
    "cells": [
     1,
@@ -3654,17 +3654,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    953,
-    1553,
+    1239,
+    1567,
     58,
-    57
+    56
    ],
    "shadow": true,
    "tag": "strongbox"
   },
   "strongbox_N": {
    "anchor": [
-    29,
+    30,
     41
    ],
    "cells": [
@@ -3675,8 +3675,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1011,
-    1553,
+    1297,
+    1567,
     58,
     56
    ],
@@ -3685,8 +3685,8 @@
   },
   "strongbox_S": {
    "anchor": [
-    28,
-    42
+    29,
+    41
    ],
    "cells": [
     1,
@@ -3696,10 +3696,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    896,
-    1553,
-    57,
-    57
+    1180,
+    1567,
+    59,
+    56
    ],
    "shadow": true,
    "tag": "strongbox"
@@ -3717,9 +3717,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1069,
-    1553,
-    59,
+    1355,
+    1567,
+    58,
     56
    ],
    "shadow": true,
@@ -3738,10 +3738,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1400,
-    820,
+    960,
+    969,
     164,
-    143
+    141
    ],
    "shadow": true,
    "tag": "table"
@@ -3759,18 +3759,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1564,
-    820,
+    1124,
+    969,
     164,
-    143
+    141
    ],
    "shadow": true,
    "tag": "table"
   },
   "table_S": {
    "anchor": [
-    50,
-    84
+    51,
+    85
    ],
    "cells": [
     2,
@@ -3780,10 +3780,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    148,
+    630,
     969,
-    164,
-    141
+    165,
+    142
    ],
    "shadow": true,
    "tag": "table"
@@ -3801,10 +3801,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1728,
-    820,
-    164,
-    143
+    795,
+    969,
+    165,
+    142
    ],
    "shadow": true,
    "tag": "table"
@@ -3822,8 +3822,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    376,
-    1462,
+    798,
+    1476,
     92,
     87
    ],
@@ -3843,8 +3843,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    468,
-    1462,
+    890,
+    1476,
     92,
     87
    ],
@@ -3864,8 +3864,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    284,
-    1462,
+    706,
+    1476,
     92,
     87
    ],
@@ -3885,8 +3885,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    129,
-    1462,
+    551,
+    1476,
     92,
     88
    ],
@@ -3906,10 +3906,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1062,
-    1240,
+    1173,
+    1250,
     72,
-    112
+    113
    ],
    "shadow": true,
    "tag": "target"
@@ -3927,9 +3927,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1319,
-    1110,
-    73,
+    1541,
+    1114,
+    72,
     124
    ],
    "shadow": true,
@@ -3937,7 +3937,7 @@
   },
   "target_S": {
    "anchor": [
-    32,
+    33,
     109
    ],
    "cells": [
@@ -3948,9 +3948,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    990,
-    1240,
-    72,
+    1245,
+    1250,
+    73,
     112
    ],
    "shadow": true,
@@ -3969,8 +3969,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1392,
-    1110,
+    1613,
+    1114,
     72,
     124
    ],
@@ -3990,8 +3990,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1631,
-    262,
+    1610,
+    260,
     100,
     187
    ],
@@ -4011,8 +4011,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    405,
-    481,
+    1166,
+    479,
     100,
     170
    ],
@@ -4032,10 +4032,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1531,
-    262,
+    1710,
+    260,
     100,
-    187
+    186
    ],
    "shadow": true,
    "tag": "throne"
@@ -4053,8 +4053,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    505,
-    481,
+    1266,
+    479,
     100,
     170
    ],
@@ -4074,8 +4074,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    802,
-    1110,
+    1023,
+    1114,
     172,
     127
    ],
@@ -4084,7 +4084,7 @@
   },
   "timber_stack_N": {
    "anchor": [
-    121,
+    122,
     100
    ],
    "cells": [
@@ -4095,10 +4095,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    974,
-    1110,
-    172,
-    127
+    1368,
+    1114,
+    173,
+    126
    ],
    "shadow": true,
    "tag": "timber_stack"
@@ -4116,9 +4116,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    630,
-    1110,
-    172,
+    850,
+    1114,
+    173,
     127
    ],
    "shadow": true,
@@ -4137,8 +4137,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1146,
-    1110,
+    1195,
+    1114,
     173,
     127
    ],
@@ -4147,8 +4147,8 @@
   },
   "tool_rack_E": {
    "anchor": [
-    57,
-    147
+    55,
+    148
    ],
    "cells": [
     1,
@@ -4158,18 +4158,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    211,
-    1240,
-    63,
-    120
+    108,
+    1250,
+    66,
+    122
    ],
    "shadow": true,
    "tag": "tool_rack"
   },
   "tool_rack_N": {
    "anchor": [
-    57,
-    122
+    55,
+    125
    ],
    "cells": [
     1,
@@ -4179,17 +4179,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    274,
-    1240,
-    63,
-    120
+    174,
+    1250,
+    66,
+    122
    ],
    "shadow": true,
    "tag": "tool_rack"
   },
   "tool_rack_S": {
    "anchor": [
-    6,
+    11,
     147
    ],
    "cells": [
@@ -4200,18 +4200,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    148,
-    1240,
-    63,
-    120
+    381,
+    1250,
+    66,
+    121
    ],
    "shadow": true,
    "tag": "tool_rack"
   },
   "tool_rack_W": {
    "anchor": [
-    6,
-    122
+    11,
+    125
    ],
    "cells": [
     1,
@@ -4221,10 +4221,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    337,
-    1240,
-    63,
-    120
+    240,
+    1250,
+    67,
+    122
    ],
    "shadow": true,
    "tag": "tool_rack"
@@ -4242,9 +4242,9 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1364,
+    1288,
     969,
-    60,
+    61,
     137
    ],
    "shadow": true,
@@ -4253,7 +4253,7 @@
   "trough_E": {
    "anchor": [
     44,
-    59
+    58
    ],
    "cells": [
     1,
@@ -4263,10 +4263,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1065,
-    1462,
+    1436,
+    1476,
     88,
-    80
+    79
    ],
    "shadow": true,
    "tag": "trough"
@@ -4284,8 +4284,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1241,
-    1462,
+    1524,
+    1476,
     88,
     79
    ],
@@ -4305,8 +4305,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    977,
-    1462,
+    1260,
+    1476,
     88,
     80
    ],
@@ -4326,8 +4326,8 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1153,
-    1462,
+    1348,
+    1476,
     88,
     80
    ],
@@ -4336,8 +4336,8 @@
   },
   "wardrobe_E": {
    "anchor": [
-    57,
-    181
+    59,
+    185
    ],
    "cells": [
     1,
@@ -4347,18 +4347,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    645,
-    262,
-    87,
-    196
+    282,
+    260,
+    92,
+    200
    ],
    "shadow": true,
    "tag": "wardrobe"
   },
   "wardrobe_N": {
    "anchor": [
-    57,
-    167
+    60,
+    172
    ],
    "cells": [
     1,
@@ -4368,18 +4368,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    819,
-    262,
-    87,
-    195
+    374,
+    260,
+    93,
+    200
    ],
    "shadow": true,
    "tag": "wardrobe"
   },
   "wardrobe_S": {
    "anchor": [
-    30,
-    180
+    33,
+    185
    ],
    "cells": [
     1,
@@ -4389,18 +4389,18 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    732,
-    262,
-    87,
-    195
+    190,
+    260,
+    92,
+    200
    ],
    "shadow": true,
    "tag": "wardrobe"
   },
   "wardrobe_W": {
    "anchor": [
-    31,
-    167
+    33,
+    172
    ],
    "cells": [
     1,
@@ -4410,10 +4410,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    906,
-    262,
-    88,
-    195
+    467,
+    260,
+    93,
+    200
    ],
    "shadow": true,
    "tag": "wardrobe"
@@ -4421,7 +4421,7 @@
   "weapon_rack_E": {
    "anchor": [
     49,
-    156
+    158
    ],
    "cells": [
     1,
@@ -4431,10 +4431,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    803,
-    481,
+    1432,
+    479,
     66,
-    165
+    167
    ],
    "shadow": true,
    "tag": "weapon_rack"
@@ -4442,7 +4442,7 @@
   "weapon_rack_N": {
    "anchor": [
     49,
-    141
+    142
    ],
    "cells": [
     1,
@@ -4452,10 +4452,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    605,
-    481,
+    1498,
+    479,
     66,
-    166
+    167
    ],
    "shadow": true,
    "tag": "weapon_rack"
@@ -4463,7 +4463,7 @@
   "weapon_rack_S": {
    "anchor": [
     17,
-    156
+    158
    ],
    "cells": [
     1,
@@ -4473,10 +4473,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    737,
-    481,
+    1366,
+    479,
     66,
-    165
+    167
    ],
    "shadow": true,
    "tag": "weapon_rack"
@@ -4484,7 +4484,7 @@
   "weapon_rack_W": {
    "anchor": [
     17,
-    141
+    142
    ],
    "cells": [
     1,
@@ -4494,10 +4494,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    671,
-    481,
+    1564,
+    479,
     66,
-    166
+    167
    ],
    "shadow": true,
    "tag": "weapon_rack"
@@ -4515,17 +4515,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1080,
-    820,
+    310,
+    969,
     160,
-    144
+    143
    ],
    "shadow": true,
    "tag": "workbench"
   },
   "workbench_N": {
    "anchor": [
-    113,
+    112,
     131
    ],
    "cells": [
@@ -4536,17 +4536,17 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1055,
-    662,
-    160,
-    156
+    1084,
+    659,
+    159,
+    154
    ],
    "shadow": true,
    "tag": "workbench"
   },
   "workbench_S": {
    "anchor": [
-    47,
+    48,
     88
    ],
    "cells": [
@@ -4557,10 +4557,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    920,
-    820,
-    160,
-    144
+    149,
+    969,
+    161,
+    143
    ],
    "shadow": true,
    "tag": "workbench"
@@ -4568,7 +4568,7 @@
   "workbench_W": {
    "anchor": [
     111,
-    87
+    88
    ],
    "cells": [
     2,
@@ -4578,10 +4578,10 @@
    "kind": "furniture",
    "page": "furniture.png",
    "rect": [
-    1240,
-    820,
+    470,
+    969,
     160,
-    144
+    143
    ],
    "shadow": true,
    "tag": "workbench"

@@ -63,6 +63,10 @@ func _ensure(region: Vector2i) -> void:
 		var area := Rect2i((region - Vector2i(reach, reach)) * size, Vector2i(size, size) * (reach * 2 + 1))
 		for cp in gen.sites.city_plans_in(area):
 			_link(pois.city_poi(cp))
+		# Highways between cities (roadmap D1; layout version 4 and later): the long stretch is
+		# routed from plans alone, so no city is laid out for it.
+		for hw in gen.sites.highways_near(Rect2i(region * size, Vector2i(size, size))):
+			_highway(hw)
 	_busy = false
 
 
@@ -76,6 +80,8 @@ func _link(p: Dictionary) -> void:
 	var gen := _g()
 	var center: Vector2i = p["center"]
 	var is_village: bool = Pois.is_settlement(p)  # (a village or an extra city)
+	if p["type"] == "city" and gen.sites != null:
+		_highway_gates(p)
 	var best_exit := Vector2i.ZERO
 	var best_d := INF
 	var best_name := ""
@@ -139,13 +145,13 @@ func _village_order(a: Dictionary, b: Dictionary) -> bool:
 
 
 ## A* over a coarse grid between two cells; returns waypoints (in tiles).
-func _route(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+func _route(from: Vector2i, to: Vector2i, coarse: int = COARSE, highway: bool = false) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var gen := _g()
 	var lo := Vector2i(mini(from.x, to.x), mini(from.y, to.y)) - Vector2i(30, 30)
 	var hi := Vector2i(maxi(from.x, to.x), maxi(from.y, to.y)) + Vector2i(30, 30)
-	var c0 := Vector2i(floori(float(lo.x) / COARSE), floori(float(lo.y) / COARSE))
-	var c1 := Vector2i(floori(float(hi.x) / COARSE), floori(float(hi.y) / COARSE))
+	var c0 := Vector2i(floori(float(lo.x) / coarse), floori(float(lo.y) / coarse))
+	var c1 := Vector2i(floori(float(hi.x) / coarse), floori(float(hi.y) / coarse))
 	var astar := AStarGrid2D.new()
 	astar.region = Rect2i(c0, c1 - c0 + Vector2i.ONE)
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
@@ -154,10 +160,10 @@ func _route(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	astar.update()
 	for cy in range(c0.y, c1.y + 1):
 		for cx in range(c0.x, c1.x + 1):
-			var cell := Vector2i(cx, cy) * COARSE + Vector2i(COARSE / 2, COARSE / 2)
-			astar.set_point_weight_scale(Vector2i(cx, cy), _cost(gen, cell))
-	var a := Vector2i(floori(float(from.x) / COARSE), floori(float(from.y) / COARSE))
-	var b := Vector2i(floori(float(to.x) / COARSE), floori(float(to.y) / COARSE))
+			var cell := Vector2i(cx, cy) * coarse + Vector2i(coarse / 2, coarse / 2)
+			astar.set_point_weight_scale(Vector2i(cx, cy), (_highway_cost(gen, cell) if highway else _cost(gen, cell)))
+	var a := Vector2i(floori(float(from.x) / coarse), floori(float(from.y) / coarse))
+	var b := Vector2i(floori(float(to.x) / coarse), floori(float(to.y) / coarse))
 	var path := astar.get_id_path(a, b)
 	if path.is_empty():
 		return out
@@ -166,9 +172,71 @@ func _route(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 		var p: Vector2i = path[i]
 		# A little wobble so roads don't run ruler-straight, kept small so they still join.
 		var jitter := Vector2i(posmod(hash([p.x, p.y, 1]), 3) - 1, posmod(hash([p.x, p.y, 2]), 3) - 1)
-		out.append(p * COARSE + Vector2i(COARSE / 2, COARSE / 2) + jitter)
+		out.append(p * coarse + Vector2i(coarse / 2, coarse / 2) + jitter)
 	out.append(to)
 	return out
+
+
+## A highway between two cities (see WorldSites.highways_near): one wide road routed on a coarse
+## grid from the edge of one site to the edge of the other (once per pair). Home city ends join the
+## home exits at once; an extra city's stretch inside its site is _highway_gates, drawn when the
+## city is laid out.
+func _highway(hw: Dictionary) -> void:
+	var key: String = hw["key"]
+	if _linked.has(key):
+		return
+	_linked[key] = true
+	var gen := _g()
+	var cfg := gen.sites.highway_cfg()
+	var a: Dictionary = hw["a"]
+	var b: Dictionary = hw["b"]
+	var pa := WorldSites.site_edge(a, b["center"])
+	var pb := WorldSites.site_edge(b, a["center"])
+	var width := int(cfg.get("width", 3))
+	var route := _route(pa, pb, int(cfg.get("coarse", 16)), true)
+	if route.is_empty():
+		return
+	for i in range(route.size() - 1):
+		_draw_line(route[i], route[i + 1], width, true)
+	links.append({"from": pa, "to": pb, "kind": "highway", "a": String(a["name"]), "b": String(b["name"])})
+	for n in [a, b]:
+		if n.get("home", false):
+			_highway_gate_stretch(n, (b if n["id"] == a["id"] else a)["center"], width, gen.town)
+
+
+## The stretches of the highways that end at extra city `p` (a POI), from its site edge to its
+## nearest gate exit; the city is laid out, so its exits are known.
+func _highway_gates(p: Dictionary) -> void:
+	var gen := _g()
+	if not gen.sites.highways_on():
+		return
+	var plan := gen.sites.city_plan(gen.sites.city_region_of(p["center"]))
+	if plan.is_empty():
+		return
+	var width := int(gen.sites.highway_cfg().get("width", 3))
+	for hp in gen.sites.highway_partners(plan):
+		var key := "gate|%s|%s" % [hp["key"], str(plan["id"])]
+		if _linked.has(key):
+			continue
+		_linked[key] = true
+		_highway_gate_stretch(plan, (hp["other"] as Dictionary)["center"], width, p["town"])
+
+
+## The road from `node`'s site edge (towards `toward`) to the nearest of `town`'s gate exits.
+func _highway_gate_stretch(node: Dictionary, toward: Vector2i, width: int, town: SettlementTown) -> void:
+	var edge := WorldSites.site_edge(node, toward)
+	var start := edge
+	var best := INF
+	for e: Dictionary in town.exits:
+		var d := Vector2(e["cell"] - edge).length()
+		if d < best:
+			best = d
+			start = e["cell"]
+	if best == INF:
+		return
+	var route := _route(edge, start)
+	for i in range(route.size() - 1):
+		_draw_line(route[i], route[i + 1], width)
 
 
 ## How hard a stretch of land is to build a road across.
@@ -190,9 +258,24 @@ func _cost(gen: WorldGenerator, cell: Vector2i) -> float:
 	return 1.0 + 0.4 * gen.biome_danger(gen.biome_at(cell))
 
 
+## Cost of a coarse cell for a highway: the land only (no location lookups, which would build every
+## region on the way), so the route stays cheap over a thousand tiles.
+func _highway_cost(gen: WorldGenerator, cell: Vector2i) -> float:
+	match gen.natural_tile(cell):
+		WorldGenerator.Tile.WATER:
+			return 14.0
+		WorldGenerator.Tile.ROCK:
+			return 8.0
+		WorldGenerator.Tile.TREE:
+			return 1.6
+		WorldGenerator.Tile.SAND:
+			return 1.3
+	return 1.0 + 0.3 * gen.biome_danger(gen.biome_at(cell))
+
+
 ## Paints a straight stretch of road `width` tiles wide (skipping town and location
 ## areas, which have their own streets).
-func _draw_line(a: Vector2i, b: Vector2i, width: int) -> void:
+func _draw_line(a: Vector2i, b: Vector2i, width: int, outer: bool = false) -> void:
 	var gen := _g()
 	var steps := maxi(absi(b.x - a.x), absi(b.y - a.y))
 	for i in steps + 1:
@@ -204,12 +287,16 @@ func _draw_line(a: Vector2i, b: Vector2i, width: int) -> void:
 				# (the town has its own streets; the open ground round it is for the road to cross)
 				if gen.town.contains(cell) and gen.town.kind_at(cell) != SettlementTown.Kind.CLEARING:
 					continue
+				if outer and gen.sites != null and not gen.sites.city_plan_at(cell).is_empty():
+					continue  # (a highway stops at an extra city's site; the inside is _highway_gates')
 				var here := gen.pois.poi_at(cell)
 				if not here.is_empty() and not (here["type"] == "city" and (here["town"] as SettlementTown).kind_at(cell) == SettlementTown.Kind.CLEARING):
 					continue  # (an extra city's open ground is crossed like the home city's)
 				var chunk := Vector2i(floori(float(cell.x) / CHUNK), floori(float(cell.y) / CHUNK))
 				if not _cells.has(chunk):
 					_cells[chunk] = {}
+				if outer and int((_cells[chunk] as Dictionary).get(cell, 0)) >= width:
+					continue
 				_cells[chunk][cell] = width
 
 

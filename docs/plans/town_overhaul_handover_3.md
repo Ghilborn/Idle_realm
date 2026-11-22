@@ -131,3 +131,11 @@ with hair about 14 of the 36. Pictures: `build/mockups/char_vox_hand/round_5.png
   the reference.
 - Only the SE stance pose is checked. Wiring into `render_characters.py` (8 yaws, `hero_anims`,
   layers, refitting weapons/outfits/monster holdouts) is about half a day of agent work.
+
+### ~6,000-voxel attempt (2026-11-22, paused at round 3 for the weekly limit)
+
+`tools/blender/hero_vox_hand60.py` (round-5 file kept): 2,999 surface voxels (hollowed; about
+3x solid), 58 tall. Rounds in `build/mockups/char_vox60/round_1..3.png` (round 3 not reviewed).
+Still not close: eyes are oversized muddy blobs, hair a blocky cap, head 1.7x shoulder width
+(reference 1.3x), arm gap at the shoulders, thin feet, flat grey shorts. Next steps and the exact
+command: `docs/plans/hero_vox60_handoff.md` (helpers in `tools/blender/hero_vox60_helpers/`).

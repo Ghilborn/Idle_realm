@@ -117,8 +117,10 @@ static func home(gen: WorldGenerator) -> SettlementTown:
 ## An extra city (roadmap 14.10, placed by WorldSites) laid out on the land round `centre`. Like
 ## the home city, from its own dice; if the land won't take the castle, the market or the
 ## required trades, once more on levelled ground (cities are rare: the hitch is a few seconds).
-static func city(gen: WorldGenerator, centre: Vector2i, city_id: Vector2i, city_name: String) -> SettlementTown:
+static func city(gen: WorldGenerator, centre: Vector2i, city_id: Vector2i, city_name: String, kind_over: Dictionary = {}) -> SettlementTown:
 	var data := GameData.load_json(Settlement.LAYOUT_DATA_PATH)
+	if not kind_over.is_empty():
+		data = WorldSites.apply_kind(data, kind_over)  # a city kind's data overrides (14.10)
 	var size := SettlementLayout.site_size_for("city", data)
 	var at := centre - size / 2
 	var site := SiteSampler.sample(gen, at, size)

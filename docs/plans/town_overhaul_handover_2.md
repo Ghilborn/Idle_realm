@@ -33,7 +33,9 @@ Pictures: `build/mockups/kit3/props_t1.png` (old vs new vs reference),
 
 1. **Owner decisions in section 4**, above all turning kit v3 on.
 2. **B3 leftovers:** courtyard passage arch, gate lanterns, far-wall door view. Look at the
-   occlusion and closed-shop fixes in game (`--start=tavern`, `--hour=21`).
+   closed-shop fix in game: `verify_shop_closed.png` (`--start=blacksmith --outside=6 --hour=21`)
+   shows the hero under a see-through roof, not a shop front; re-shoot a shop street.
+   The occlusion fix is seen working in `build/mockups/ingame/verify_occlusion.png`.
 3. **Art still on v2 designs** (recoloured only): loom, kiln, smelter, oven, cart, wheels, vats,
    crops, scarecrow, ale stake, fountain, gallows, haystack; fire flames. **Missing kit pieces:**
    indoor stair flights and room walls are still placeholder boxes.
@@ -48,13 +50,18 @@ Pictures: `build/mockups/kit3/props_t1.png` (old vs new vs reference),
 
 1. **Roof over the hero indoors:** fixed in this window (occlusion by roof height); the old
    picture is `b4_tavern.png`.
-2. **Frame rate with kit v3 at art 2.0 (PC, 720x1280):** inn 46.6, castle 36.2, street 35.8 FPS
-   average, worst frames 120-144 ms. Furniture costs nothing measurable; the street cost is the
-   building kit itself. Must be profiled before Android.
-3. **Code duplication:** `WorldSites._make_town` copies `SettlementTown.city` (D1 could not edit
-   `settlement_town.gd`). Fold it back into `SettlementTown.city` with a kind-overrides argument.
+2. **Frame rate (profiled in this window):** with kit v3 at art 2.0 the seed-7 street runs
+   steadily at about 5.8 ms a frame (173 FPS) on PC, 582 draw calls. The 36 FPS and 120-144 ms
+   frames measured earlier are a start-up transient of about 10 s that is the same with kit v1, and
+   remains with Main hidden. Hiding the buildings, shadows, glow or townsfolk does not change it,
+   so it is outside the kit. Likely texture upload or thread loading at scene start; not confirmed.
+   Next: profile it on an Android build, pre-warm textures or show a loading overlay, and measure
+   Android steady state separately.
+3. **Code duplication:** fixed in this window; `SettlementTown.city` takes the kind overrides
+   (`kind_over`) and `WorldSites._make_town` calls it.
 4. **Not verified this window:** the 3-hour `sim_house` housing soak (flip-flop check) for D4, and
-   a house with a +x door seen in game.
+   a house with a +x door seen in game (`verify_house_plot.png` with `--house=villa` shows only
+   rooftops; try `--zoom=0.6` or another kind).
 5. Faint seams, the stepped see-through edge and the L-corner draw case (from G8-G11) are still
    open.
 

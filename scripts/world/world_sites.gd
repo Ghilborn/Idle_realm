@@ -113,10 +113,7 @@ func _run_job(job: _CityJob, gen: WorldGenerator, plan: Dictionary) -> void:
 
 
 static func _make_town(gen: WorldGenerator, plan: Dictionary) -> SettlementTown:
-	var over := kind_overrides(String(plan.get("kind", "")))
-	if over.is_empty():
-		return SettlementTown.city(gen, plan["center"], plan["id"], String(plan["name"]))
-	return kind_city(gen, plan, over)
+	return SettlementTown.city(gen, plan["center"], plan["id"], String(plan["name"]), kind_overrides(String(plan.get("kind", ""))))
 
 
 ## The overrides of a city kind (data cities.kinds), or {} when kinds are off for this world:
@@ -146,24 +143,6 @@ static func apply_kind(base: Dictionary, over: Dictionary) -> Dictionary:
 	for dtype: String in over.get("required", {}):
 		out["required"][dtype] = (over["required"][dtype] as Array).duplicate()
 	return out
-
-
-## SettlementTown.city for a kind: the same dice, site and levelled-ground retry, on the kind's data.
-static func kind_city(gen: WorldGenerator, plan: Dictionary, over: Dictionary) -> SettlementTown:
-	var ldata := apply_kind(GameData.load_json(Settlement.LAYOUT_DATA_PATH), over)
-	var size := SettlementLayout.site_size_for("city", ldata)
-	var centre: Vector2i = plan["center"]
-	var id: Vector2i = plan["id"]
-	var at := centre - size / 2
-	var site := SiteSampler.sample(gen, at, size)
-	var lay := SettlementLayout.generate(hash([gen.world_seed, "city", id]), "city", site, ldata)
-	if not lay.problems.is_empty():
-		for i in site.height.size():
-			site.height[i] = 3 if site.rock[i] == 1 else 0
-		var flat := SettlementLayout.generate(hash([gen.world_seed, "city", id, 1]), "city", site, ldata)
-		if flat.problems.size() < lay.problems.size():
-			lay = flat
-	return SettlementTown.new(Settlement.new(lay, at), String(plan["name"]), false, hash([gen.world_seed, "city_people", id]))
 
 
 ## Loads the lazy static data the layout reads, so the worker only ever reads it.

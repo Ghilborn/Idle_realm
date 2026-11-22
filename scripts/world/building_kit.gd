@@ -417,6 +417,14 @@ static func look(b: Dictionary) -> Dictionary:
 	return lk
 
 
+## How many cells in front (+x, +y) of another building `b`'s roof can still cover it on screen
+## (data/building_kit.json "occlusion"): from the drawn wall top plus the roof's rise.
+static func occlude_reach(b: Dictionary) -> int:
+	var o: Dictionary = cfg().get("occlusion", {})
+	var h := wall_top(look(b), int(look(b)["storeys"])) + float(o.get("roof_px", 60.0))
+	return maxi(int(o.get("min_cells", 3)), ceili(h / maxf(1.0, float(o.get("px_per_cell", 32.0)))))
+
+
 ## A weighted pick (weights: key -> weight) with the dice `h` and a salt; `fallback` when no weight.
 static func _pick(weights: Dictionary, h: int, salt: String, fallback: String) -> String:
 	var keys: Array = weights.keys()
@@ -544,6 +552,7 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	var mode := String(view.get("mode", "full"))
 	var cut: Callable = view.get("cut", Callable())
 	var door_open := bool(view.get("door_open", false))
+	var closed := bool(view.get("closed", false))  # a shop shut for the night: its shop_closed front
 	var lk := look(b)
 	var s := String(lk["wall_set"])
 	var ws := "walls_" + s
@@ -583,7 +592,7 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 				_add(out, ws, ("stub_door_" if hit else "stub_plain_") + String(e["f"]), e["u"], e["v"], 0.0, "front",
 					float(e["u"]) + float(e["v"]), "stub", e)
 			else:
-				_add(out, ws, _wall_id(lk, s, e, 0, door, out_dir, door_open, shop, cart_cell, seed_value, plain2), e["u"], e["v"], 0.0,
+				_add(out, ws, _wall_id(lk, s, e, 0, door, out_dir, door_open, shop, cart_cell, seed_value, plain2, closed), e["u"], e["v"], 0.0,
 					"front", float(e["u"]) + float(e["v"]), "door" if hit else "wall", e)
 		return _sorted(out)
 
@@ -603,7 +612,7 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 				_add(out, ws, "plinth_corner", p.x, p.y, 0.0, "front", float(p.x) + float(p.y) + 0.25, "plinth")
 		for e in near:
 			var hit: bool = st == 0 and e["cell"] == door and e["dir"] == out_dir
-			var id := _wall_id(lk, s, e, st, door, out_dir, door_open, shop, cart_cell, seed_value, plain2)
+			var id := _wall_id(lk, s, e, st, door, out_dir, door_open, shop, cart_cell, seed_value, plain2, closed)
 			var shown := _boards(ws, id) if bool(lk.get("boards", false)) else id
 			_add(out, ws, _pfx(ws, shown, bool(lk.get("barn", false))), e["u"], e["v"], z, "front",
 				st * 1000.0 + float(e["u"]) + float(e["v"]), "door" if hit else "wall", e)
@@ -612,7 +621,7 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 					window_edges.append(e)
 				elif id.begins_with("wall_plain") and not hit:
 					plain_edges.append(e)
-				elif id.begins_with("shop_") and bool(lk["awning"]):
+				elif id.begins_with("shop_") and bool(lk["awning"]) and not closed:  # (the awning is taken in at night)
 					var cols: Array = (cfg().get("greenery", {}) as Dictionary).get("awning_colours", ["red"])
 					var col := String(cols[posmod(hash([lk["dice"], "awning", e["cell"]]), cols.size())])
 					if not _add_opt(out, "props", "awning1_%s_%s" % [col, e["f"]], e["u"], e["v"], 0.0, ADDON_ORDER + float(e["u"]) + float(e["v"]), "addon", e):
@@ -728,7 +737,7 @@ static func _cart_cell(lk: Dictionary, near: Array[Dictionary], door: Vector2i, 
 
 
 static func _wall_id(lk: Dictionary, s: String, e: Dictionary, st: int, door: Vector2i, out_dir: Vector2i, door_open: bool,
-		shop: bool, cart_cell: Vector2i, seed_value: int, plain2: float) -> String:
+		shop: bool, cart_cell: Vector2i, seed_value: int, plain2: float, closed: bool = false) -> String:
 	var f := String(e["f"])
 	var cell: Vector2i = e["cell"]
 	if st == 0 and cell == door and e["dir"] == out_dir:
@@ -736,6 +745,8 @@ static func _wall_id(lk: Dictionary, s: String, e: Dictionary, st: int, door: Ve
 	if st == 0 and cell == cart_cell and e["dir"] == out_dir and has_piece("walls_" + s, "cart_door_" + f):
 		return "cart_door_" + f
 	if st == 0 and shop and e["dir"] == out_dir and (cell - door).length_squared() == 1:
+		if closed and has_piece("walls_" + s, "shop_closed_" + f):
+			return "shop_closed_" + f
 		return ("shop_bay_" if bool(lk.get("bay", false)) and has_piece("walls_" + s, "shop_bay_" + f) else "shop_open_") + f
 	var upper_sets: Array = _opt("upper_sets", ["wealthy"])
 	var upper := st > 0 and upper_sets.has(s)

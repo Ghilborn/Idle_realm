@@ -49,7 +49,7 @@ var window_points: Array = []  # where the windows are (lit at night by Lighting
 static var _inside := Rect2i()  # the building the hero is standing in, if any
 ## How far in front (+x, +y) of the hero's building a settlement building still hides its inside:
 ## those are cut down too, so a packed street of tall boxes doesn't cover the room (14.3).
-const OCCLUDE_CELLS := 6
+## (The reach depends on the building's drawn height: BuildingKit.occlude_reach.)
 static var _hero_at := Vector2i(-999999, -999999)  # where the hero was last seen (buildings made later)
 static var _with_interior: Array[Rect2i] = []
 static var _footprints: Array[Rect2i] = []  # every building's cells (for sorting walkers and props)
@@ -64,6 +64,7 @@ var _view: InteriorView  # (holder) furniture, room walls and stairs while the h
 var doors: Array[DoorNode] = []  # (holder) one per ground-floor door of the layout
 ## Roadmap 14.11: drawn with the modular kit (BuildingKit) instead of the placeholder box.
 var _kit := false
+var _closed := false  # (holder) a shop locked for the night: kit parts show its shop_closed front
 var _door_open := false  # (holder) the street door's kit piece is the open one
 static var _kit_ready: Dictionary = {}  # building rect -> every kit piece it needs is there
 static var _shaped: Dictionary = {}  # building rect -> parts, for L/T/U/court buildings in play (the rect is their bounding box)
@@ -273,6 +274,20 @@ func _hero_moved() -> void:
 		dn.queue_redraw()
 
 
+## (holder) The night locks changed (Interiors.set_night): a shop opens or closes its shopfront. Called once
+## per change, never per frame.
+func _night_changed() -> void:
+	if part != "" or _ins == null or not _kit:
+		return
+	var c := _ins.is_locked(info)
+	if c == _closed:
+		return
+	_closed = c
+	for ch in get_children():
+		if ch is Building and (ch as Building).part == "front":
+			(ch as Building).queue_redraw()
+
+
 ## (holder) How tall a door's leaf is drawn now (0: not drawn). Interior doors show only while the
 ## hero is inside; a door in a cut-down wall is a stub too.
 func door_leaf_height(dn: DoorNode) -> float:
@@ -297,7 +312,7 @@ func door_leaf_height(dn: DoorNode) -> float:
 		return DOOR_H if _inside == rect else 0.0  # a back wall: seen from inside only
 	if _inside == rect:
 		return STUB + 2.0 if wall_cut(cell, out) else DOOR_H
-	if bool(info.get("placeholder", false)) and _occludes(rect, _inside):
+	if bool(info.get("placeholder", false)) and _occludes(info, _inside):
 		return STUB + 2.0
 	return DOOR_H
 
@@ -306,15 +321,17 @@ func _cut_away() -> bool:
 	var r: Rect2i = info["rect"]
 	if _inside == r:
 		return info.has("interior")
-	return bool(info.get("placeholder", false)) and _occludes(r, _inside)
+	return bool(info.get("placeholder", false)) and _occludes(info, _inside)
 
 
 ## True if a building on `r` stands in front of `inside` (the hero's building) close enough to
 ## hide its room.
-static func _occludes(r: Rect2i, inside: Rect2i) -> bool:
+static func _occludes(b: Dictionary, inside: Rect2i) -> bool:
+	var r: Rect2i = b["rect"]
 	if not inside.has_area() or r == inside:
 		return false
-	var zone := Rect2i(inside.position, inside.size + Vector2i(OCCLUDE_CELLS, OCCLUDE_CELLS))
+	var reach := BuildingKit.occlude_reach(b)
+	var zone := Rect2i(inside.position, inside.size + Vector2i(reach, reach))
 	return r.intersects(zone) and r.end.x + r.end.y > inside.end.x + inside.end.y
 
 
@@ -356,7 +373,7 @@ func _draw() -> void:
 func _draw_kit() -> void:
 	var rect: Rect2i = info["rect"]
 	var holder := get_parent() as Building
-	var view := {"mode": "full", "door_open": holder != null and holder._door_open}
+	var view := {"mode": "full", "door_open": holder != null and holder._door_open, "closed": holder != null and holder._closed}
 	if _inside == rect and info.has("interior"):
 		view["mode"] = "inside"
 		if _has_view():
@@ -367,7 +384,7 @@ func _draw_kit() -> void:
 		_draw_shadow()  # (the part's own drawing: every redraw)
 	# Only rebuild the slabs when what this part shows has changed (the hero going in or out redraws every
 	# building part; most of them still show the same full view).
-	var key := [view["mode"], view["door_open"], _room_cells.hash() if view["mode"] == "inside" else 0, BuildingKit.kit_version()]
+	var key := [view["mode"], view["door_open"], view["closed"], _room_cells.hash() if view["mode"] == "inside" else 0, BuildingKit.kit_version()]
 	if key == _view_key:
 		return
 	_view_key = key

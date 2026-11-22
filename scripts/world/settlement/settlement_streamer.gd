@@ -181,7 +181,8 @@ func _process(delta: float) -> void:
 ## Night locks follow the time of day; doors learn where every walker stands or steps next.
 func update_interiors(is_night: bool) -> void:
 	var ins := world.generator.interiors
-	ins.set_night(is_night)
+	if ins.set_night(is_night):
+		world.get_tree().call_group("building_holders", "_night_changed")  # (shopfronts close and open)
 	var occ := {}
 	var keyed := {}
 	for w: Node in world.get_tree().get_nodes_in_group("walkers"):

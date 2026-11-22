@@ -22,6 +22,7 @@ D4 housing, A 2.0 props"):
 | B4 interiors | Kit furniture drawn in `InteriorView` (per-column order, glow, floor shadows, animated fire; seats walkable). `SettlementTown` furnishes from `InteriorLayout`; taverns without chairs use standing places. Upper floors from the layout (upstairs staff really climb the stairs); `upstairs.gd` is a thin shim for the hero's house floors and the off-map space. Village spots kept clear. No save bump (a hero saved on newly filled cells wakes beside them). | `tests/test_interiors_b4.gd` |
 | D1 city kinds + highways | Extra cities are port / mining / market from their land; the kind reshapes districts and adds required buildings. Highways (3 wide) join the cities, the home city included. Gated by `BuildingShape.CURRENT` 4: older saves keep cities and roads; the home city's layout is identical at v3 and v4. | `tests/test_city_kinds.gd` |
 | D4 housing | Saving up for a city plot instead of the wilds (trait-aware), door faces the street (+y/+x), Keep fit check, raised plots on one level, `--house=` buys a fitting city plot. No save change. | `tests/test_housing_d4.gd` |
+| B3 part | Roof occlusion by height (`BuildingKit.occlude_reach`, `occlusion` block in `data/building_kit.json`: min_cells 3, roof_px 60, px_per_cell 32) replaces the fixed 6 cells, fixing the jail roof over the hero in the seed-7 inn. Shops show `shop_closed` and take in their awnings while locked at night (rebuilt only when the night state changes). Not yet seen in game. | `--only="kit v3"` (check_occlusion, check_shopfront) |
 | A 2.0 props | Props, dressing, planters, 38 furniture types, terrain/height pieces and docks are native Garden District builders (`tools/blender/kit3_props.py`, `kit3_furn.py`, `kit3_terrain.py`), fully rendered to `assets/rendered/buildings3/`. Same ids and anchors. | `--only="kit v3"` |
 
 Pictures: `build/mockups/kit3/props_t1.png` (old vs new vs reference),
@@ -31,8 +32,8 @@ Pictures: `build/mockups/kit3/props_t1.png` (old vs new vs reference),
 ## 2. What is left (recommended order)
 
 1. **Owner decisions in section 4**, above all turning kit v3 on.
-2. **B3 leftovers:** courtyard passage arch, gate lanterns, `shop_closed` at night, far-wall door
-   view; plus occlusion by roof height (see bug 1).
+2. **B3 leftovers:** courtyard passage arch, gate lanterns, far-wall door view. Look at the
+   occlusion and closed-shop fixes in game (`--start=tavern`, `--hour=21`).
 3. **Art still on v2 designs** (recoloured only): loom, kiln, smelter, oven, cart, wheels, vats,
    crops, scarecrow, ale stake, fountain, gallows, haystack; fire flames. **Missing kit pieces:**
    indoor stair flights and room walls are still placeholder boxes.
@@ -45,9 +46,8 @@ Pictures: `build/mockups/kit3/props_t1.png` (old vs new vs reference),
 
 ## 3. Bugs and risks found
 
-1. **Roof over the hero indoors:** a tall neighbour just outside `Building._occludes`
-   (OCCLUDE_CELLS = 6) stays solid; e.g. the Jail south-east of the seed-7 inn
-   (`b4_tavern.png`). Fix: occlude by roof height, not a fixed cell count.
+1. **Roof over the hero indoors:** fixed in this window (occlusion by roof height); the old
+   picture is `b4_tavern.png`.
 2. **Frame rate with kit v3 at art 2.0 (PC, 720x1280):** inn 46.6, castle 36.2, street 35.8 FPS
    average, worst frames 120-144 ms. Furniture costs nothing measurable; the street cost is the
    building kit itself. Must be profiled before Android.
@@ -77,7 +77,9 @@ Pictures: `build/mockups/kit3/props_t1.png` (old vs new vs reference),
    assayer, storehouse. Market: square 28x22 (was 20x16), more inns, shops and guilds.
 6. **D1 highways:** joined when within 1500 tiles and no third city is nearer both; 3 wide on a
    16-tile grid, site edge to site edge; the gate stretch is drawn when that city is laid out.
-7. **B4:** taverns without chairs use standing places at the bar; stables keep the hayloft.
+7. **B3:** a closed shop takes its awning in (there is no closed-awning piece); "closed" means
+   `Interiors.is_locked`.
+8. **B4:** taverns without chairs use standing places at the bar; stables keep the hayloft.
 
 ## 5. How to work on it
 

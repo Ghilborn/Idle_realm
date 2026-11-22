@@ -17,6 +17,92 @@ static func check_all() -> Array[String]:
 	fails.append_array(check_glow())
 	fails.append_array(check_dusk())
 	fails.append_array(check_art_scale())
+	fails.append_array(check_occlusion(7))
+	fails.append_array(check_shopfront(7))
+	return fails
+
+
+## A shop shut for the night (view "closed") swaps its shop_open/shop_bay front for shop_closed and takes its
+## awning in; open again, the open front and the awning are back. Buildings with no shop front are unchanged.
+static func check_shopfront(seed_value: int) -> Array[String]:
+	var fails: Array[String] = []
+	use_v3()
+	var v = load(VARIETY)
+	var shops := 0
+	for b in v._drawn(v._town(seed_value)):
+		var open_ids: Array = []
+		var open_awn := 0
+		for p in BuildingKit.assemble(b, {"mode": "full"}):
+			var id := String(p["id"])
+			if id.begins_with("shop_open_") or id.begins_with("shop_bay_"):
+				open_ids.append(id)
+			if id.begins_with("awning"):
+				open_awn += 1
+		var shut: Array[Dictionary] = BuildingKit.assemble(b, {"mode": "full", "closed": true})
+		var closed_ids := 0
+		var closed_awn := 0
+		var still_open := 0
+		for p in shut:
+			var id := String(p["id"])
+			if id.begins_with("shop_closed_"):
+				closed_ids += 1
+			if id.begins_with("shop_open_") or id.begins_with("shop_bay_"):
+				still_open += 1
+			if id.begins_with("awning"):
+				closed_awn += 1
+		if open_ids.is_empty():
+			if closed_ids != 0:
+				fails.append("shopfront: %s has no open front but shows a closed one" % b["id"])
+			continue
+		shops += 1
+		if closed_ids != open_ids.size() or still_open != 0:
+			fails.append("shopfront: %s closed shows %d closed / %d open fronts, expected %d closed" % [b["id"], closed_ids, still_open, open_ids.size()])
+		if open_awn > 0 and closed_awn != 0:
+			fails.append("shopfront: %s keeps its awning when closed" % b["id"])
+	if shops == 0:
+		fails.append("shopfront: seed %d has no shop with an open front" % seed_value)
+	BuildingKit.reset()
+	return fails
+
+
+## Roof occlusion reaches as far as the neighbour's drawn height (data "occlusion"): on seed 7 the jail
+## south-east of the inn cuts away over the hero in the inn; a low building far away does not, and the same
+## spot is occluded by a tall building but not by a one-storey one.
+static func check_occlusion(seed_value: int) -> Array[String]:
+	var fails: Array[String] = []
+	use_v3()
+	var v = load(VARIETY)
+	var list: Array[Dictionary] = v._drawn(v._town(seed_value))
+	var inn := {}
+	var jail := {}
+	for b in list:
+		if String(b["type"]) == "jail" and jail.is_empty():
+			jail = b
+	for b in list:  # (the tavern nearest the jail)
+		if String(b["type"]) == "inn" and not jail.is_empty() and (inn.is_empty()
+				or ((b["rect"] as Rect2i).position - (jail["rect"] as Rect2i).position).length_squared() < ((inn["rect"] as Rect2i).position - (jail["rect"] as Rect2i).position).length_squared()):
+			inn = b
+	if inn.is_empty() or jail.is_empty():
+		fails.append("occlusion: seed %d has no inn or no jail" % seed_value)
+	else:
+		if not Building._occludes(jail, inn["rect"]):
+			fails.append("occlusion: the jail %s does not cut away over the inn %s" % [jail["rect"], inn["rect"]])
+		var low := jail.duplicate()
+		low["box_stories"] = 1
+		low["stories"] = 1
+		var far := Rect2i((inn["rect"] as Rect2i).end + Vector2i(30, 30), Vector2i(3, 3))
+		low["rect"] = far
+		if Building._occludes(low, inn["rect"]):
+			fails.append("occlusion: a low building 30 cells away cuts away over the inn")
+		var tall := low.duplicate()
+		var near_r := Rect2i((inn["rect"] as Rect2i).end + Vector2i(5, 5), Vector2i(3, 3))
+		low["rect"] = near_r
+		tall["rect"] = near_r
+		tall["box_stories"] = 4
+		tall["stories"] = 4
+		if BuildingKit.occlude_reach(tall) <= BuildingKit.occlude_reach(low):
+			fails.append("occlusion: reach does not grow with height")
+	BuildingKit.reset()
 	return fails
 
 

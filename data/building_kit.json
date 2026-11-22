@@ -1,6 +1,7 @@
 {
 	"_doc": "Roadmap 14.11: how settlement buildings pick pieces of the modular kit (assets/rendered/buildings). Read by scripts/world/building_kit.gd; plan in docs/plans/14_11_ingame.md. Kit v2 variety pass (kit_version 2 only): 'variety' (per material set weighted picks per building), 'type_looks' (per building type add-ons) and 'dressing' (placement rules); numbers are read here and by tools/blender/kit2_assemble_mockup.py. New in the street-variety round: shop_front 'bay' (shop_bay, else shop_open), awning1_<colour>, porch_long2-4, lean_to2/3 (+_forge), jetty_joists, boards_* for slum, lantern_wall, tree_court.",
 	"kit_version": 1,
+	"occlusion": {"_doc": "How far in front (+x,+y) of the hero's building another building still cuts its roof away: max(min_cells, ceil((wall top + roof_px) / px_per_cell)) cells. A cell step in x or y moves a roof 16 px on screen, so 32 px of height reach one cell on both axes.", "min_cells": 3, "roof_px": 60, "px_per_cell": 32},
 	"kit2_dims": {
 		"_doc": "Kit v2 heights, from tools/blender/kit2_catalog.py DISTRICTS (voxels): 'pl' = plinth, 'top' = ground storey top (walls and roofs are modelled in place at ground z = 0, anchor at the ground; upper-storey pieces are anchored at their storey's base z and are top-pl tall). px_per_voxel = 39.19 px per unit * 0.04545 units per voxel.",
 		"px_per_voxel": 1.7814,

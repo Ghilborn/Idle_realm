@@ -33,8 +33,11 @@ Pictures: `build/mockups/kit3/props_t1.png` (old vs new vs reference),
 
 1. **Owner decisions in section 4**, above all turning kit v3 on.
 2. **B3 leftovers:** courtyard passage arch, gate lanterns, far-wall door view. Look at the
-   closed-shop fix in game: `verify_shop_closed.png` (`--start=blacksmith --outside=6 --hour=21`)
-   shows the hero under a see-through roof, not a shop front; re-shoot a shop street.
+   closed-shop fix in game. The first version never switched (the hero's `Interiors.follow` set
+   the night first, so the streamer never saw a change); fixed at the end of the window
+   (`settlement_streamer.gd` `_night_seen`, holders start closed at night) but not yet seen in
+   game: re-shoot `--start=provisioner --outside=4 --hour=23`. Note `--zoom=0.6` seemed to have
+   no effect in those shots.
    The occlusion fix is seen working in `build/mockups/ingame/verify_occlusion.png`.
 3. **Art still on v2 designs** (recoloured only): loom, kiln, smelter, oven, cart, wheels, vats,
    crops, scarecrow, ale stake, fountain, gallows, haystack; fire flames. **Missing kit pieces:**
@@ -52,11 +55,18 @@ Pictures: `build/mockups/kit3/props_t1.png` (old vs new vs reference),
    picture is `b4_tavern.png`.
 2. **Frame rate (profiled in this window):** with kit v3 at art 2.0 the seed-7 street runs
    steadily at about 5.8 ms a frame (173 FPS) on PC, 582 draw calls. The 36 FPS and 120-144 ms
-   frames measured earlier are a start-up transient of about 10 s that is the same with kit v1, and
-   remains with Main hidden. Hiding the buildings, shadows, glow or townsfolk does not change it,
-   so it is outside the kit. Likely texture upload or thread loading at scene start; not confirmed.
-   Next: profile it on an Android build, pre-warm textures or show a loading overlay, and measure
-   Android steady state separately.
+   frames measured earlier are a start-up transient (same with kit v1) lasting about 10-40 s.
+   - Not rendering (render CPU ~1 ms, GPU 0.5-2.4 ms) and not shader compiles (pipeline monitors
+     flat); headless runs show it too (25-34 ms a frame).
+   - It is script time: `TIME_PROCESS` 36-145 ms in early frames, one-off 0.4-1.0 s spikes in
+     frames 2-6 and at frame 27; first frame (load) ~20 s.
+   - Not monsters, NPCs, doors, tile layers or the hero's `_process` alone (0-3 ms each).
+     Earlier "Main disabled" tests were invalid (setting `process_mode` on Main left ~120 nodes
+     processing).
+   - Next: time `WorldMap._process`, `SettlementStreamer`, `Lights`, `MonsterSpawner`, `MapView`,
+     `KitFxDriver`, deferred first-frame calls and `GridPathfinder.prof_build_usec` (NavGrid
+     region builds are the prime suspect for the spikes). `LOADPROF=1` prints `_prof` marks for
+     frames 1-3 only.
 3. **Code duplication:** fixed in this window; `SettlementTown.city` takes the kind overrides
    (`kind_over`) and `WorldSites._make_town` calls it.
 4. **Not verified this window:** the 3-hour `sim_house` housing soak (flip-flop check) for D4, and

@@ -162,6 +162,7 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 		if not e.is_empty():
 			world.refresh_cells(rect)  # (its chunk may have been drawn before the layout was known)
 			add_to_group("building_holders")
+			_closed = _ins.is_locked(building)  # streamed in at night: the shopfront starts shut
 			for d: Dictionary in e["doors"]:
 				var dn := DoorNode.new()
 				dn.setup(world, self, d)

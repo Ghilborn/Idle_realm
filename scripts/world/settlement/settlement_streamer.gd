@@ -23,6 +23,7 @@ var town: SettlementTown
 ## An extra city's streamer (made and freed by PoiManager): leaves the shared per-frame work
 ## (night locks, the view) to the home city's and frees everything it made when it goes.
 var secondary := false
+var _night_seen := false  # the night state the shopfronts last followed (the hero also sets Interiors.night, so a set_night change result is not enough)
 ## What has been made and freed so far (spawns and frees balance once everything unloads).
 var spawned := 0
 var freed := 0
@@ -181,7 +182,9 @@ func _process(delta: float) -> void:
 ## Night locks follow the time of day; doors learn where every walker stands or steps next.
 func update_interiors(is_night: bool) -> void:
 	var ins := world.generator.interiors
-	if ins.set_night(is_night):
+	ins.set_night(is_night)
+	if ins.night != _night_seen:
+		_night_seen = ins.night
 		world.get_tree().call_group("building_holders", "_night_changed")  # (shopfronts close and open)
 	var occ := {}
 	var keyed := {}

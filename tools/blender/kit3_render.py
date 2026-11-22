@@ -24,6 +24,7 @@ sys.path.append(HERE)
 import common as C  # noqa: E402
 import kit3_pieces as P  # noqa: E402
 import kit3_families as F3  # noqa: E402
+import kit3_style as ST  # noqa: E402
 
 S = P.S2
 PX = 64.0 / math.sqrt(2.0) * S
@@ -99,8 +100,8 @@ def shaders():
     b.inputs["Roughness"].default_value = 0.9
     b.inputs["Specular IOR Level"].default_value = 0.1
     SH["white"] = m
-    # id + position passes: R = object index / 255, G = (world x or y + 2) / 4
-    for ax in ("x", "y"):
+    # id + position passes: R = object index / 255, G = (world x, y or z + 8) / 16 (16-bit PNG)
+    for ax in ("x", "y", "z"):
         m = bpy.data.materials.new("id_" + ax)
         m.use_nodes = True
         nt = m.node_tree
@@ -116,9 +117,9 @@ def shaders():
         sep = nt.nodes.new("ShaderNodeSeparateXYZ")
         nt.links.new(geo.outputs["Position"], sep.inputs[0])
         mp = nt.nodes.new("ShaderNodeMapRange")
-        mp.inputs["From Min"].default_value = -2.0
-        mp.inputs["From Max"].default_value = 2.0
-        nt.links.new(sep.outputs["X" if ax == "x" else "Y"], mp.inputs["Value"])
+        mp.inputs["From Min"].default_value = -8.0
+        mp.inputs["From Max"].default_value = 8.0
+        nt.links.new(sep.outputs[ax.upper()], mp.inputs["Value"])
         cc = nt.nodes.new("ShaderNodeCombineColor")
         nt.links.new(dv.outputs[0], cc.inputs[0])
         nt.links.new(mp.outputs[0], cc.inputs[1])
@@ -216,14 +217,23 @@ def id_render(scene, path, axis="x"):
     scene.cycles.samples, scene.cycles.use_denoising, scene.render.filter_size, scene.cycles.max_bounces = 1, False, 0.01, 0
     scene.render.dither_intensity = 0.0
     scene.view_settings.view_transform = "Raw"
-    img, dt = rnd(scene, path, tag="id")
+    scene.render.image_settings.color_depth = "16"
+    t = time.time()
+    C.render(path)
+    TIMES.append(("id", round(time.time() - t, 2), scene.render.resolution_x * scene.render.resolution_y))
+    im = bpy.data.images.load(path)
+    im.colorspace_settings.name = "Non-Color"      # 16-bit PNGs load as float buffers: no sRGB decode
+    w, h = im.size
+    img = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]
+    bpy.data.images.remove(im)
+    scene.render.image_settings.color_depth = "8"
     scene.view_settings.view_transform = "Standard"
     vl.material_override = None
     scene.cycles.samples, scene.cycles.use_denoising, scene.render.filter_size, scene.cycles.max_bounces = s0, d0, f0, b0
     scene.render.dither_intensity = 1.0
     lab = np.round(img[..., 0] * 255).astype(np.int32)
     lab[img[..., 3] < 0.5] = 0
-    pos = img[..., 1] * 4.0 - 2.0
+    pos = img[..., 1] * 16.0 - 8.0
     return lab, pos
 
 
@@ -344,7 +354,7 @@ def field_for(sheet, pid, ctx, glow=False):
 
 def render_piece(scene, sheet, pid, meta, opts, tmp):
     ctx = F3.context(sheet, pid, meta)
-    ctx.meta = meta
+    ctx.meta, ctx.sheet, ctx.pid = meta, sheet, pid
     tm = {}
     t = time.time()
     F, roles = field_for(sheet, pid, ctx)
@@ -398,6 +408,37 @@ def roof_hidden(scene, tmp, meta):
     _l, px = id_render(scene, tmp, "x")
     _l, py = id_render(scene, tmp, "y")
     return far_side(px, py, meta)
+
+
+TO_CAM = ROT.to_matrix() @ mathutils.Vector((0.0, 0.0, 1.0))
+
+
+def under_roof(px, py, pz, cand, meta, sheet, pid):
+    """True where the ray from a catcher point toward the camera goes up through the slab of the (long) roof the
+    slice belongs to, instead of escaping under its eave: wall the roof hides in game."""
+    out = np.zeros(px.shape, bool)
+    idx = np.nonzero(cand)
+    if not len(idx[0]):
+        return out
+    cfg = "barn" if pid.startswith("barn_") else F3.district(sheet)[1]
+    c = P.CAT.DISTRICTS[cfg]
+    ze, sl = c["zeave"], c["slope"]
+    hw = int(meta["span"]) / 2.0 + 0.45
+    T = ST.STYLE.get(cfg, {}).get("T", 0.16)
+    x, y, z = px[idx], py[idx], pz[idx]
+    dx, dy, dz = TO_CAM.x, TO_CAM.y, TO_CAM.z
+    if meta.get("ridge") == "x":                       # to the ridge-y model frame: (x, y) -> (y, -x)
+        x, y = y, -x
+        dx, dy = dy, -dx
+    y_end = -0.5 - 2.0 / 22.0 - 0.35 if meta.get("part") == "near" else -99.0
+    hid = np.zeros(len(x), bool)
+    for t in np.arange(0.02, 6.0, 0.02):
+        a = np.abs(x + t * dx)
+        h = ze + (hw - a) * sl
+        zz = z + t * dz
+        hid |= (a <= hw) & (zz >= h - T) & (zz <= h + 0.15) & (y + t * dy >= y_end)
+    out[idx] = hid
+    return out
 
 
 def far_side(px, py, meta):
@@ -485,10 +526,13 @@ def _shadow_pass(scene, ctx, objs, roles, lo, hi, tmp, part_axis, only=("body", 
              "body": np.isin(lab, [l for l, r in roles.items() if r == "c"]) & part}
     keeps = {k: v for k, v in keeps.items() if k in only}
     if "body" in keeps and ctx.meta.get("kind") == "roof_slice":
-        # the eave shadow on the proxy wall under the far, hidden eave is not seen in game either (roof_hidden)
+        # the eave shadow on the proxy wall under the far, hidden eave is not seen in game either (roof_hidden);
+        # nor is wall that the rest of a long roof hides (the slices beyond +-1, drawn before this sprite in game)
         px = pos if axis == "x" else id_render(scene, tmp, "x")[1]
         py = pos if axis == "y" else id_render(scene, tmp, "y")[1]
+        pz = id_render(scene, tmp, "z")[1]
         keeps["body"] &= ~far_side(px, py, ctx.meta)
+        keeps["body"] &= ~under_roof(px, py, pz, keeps["body"], ctx.meta, ctx.sheet, ctx.pid)
     out = {"body": None, "ground": None}
     if not any(k.any() for k in keeps.values()):
         RIG["ground"].hide_render, RIG["bounce"].hide_render = True, False

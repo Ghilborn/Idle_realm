@@ -1,0 +1,395 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "walls_farm",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "walls_farm_glow.png",
+   1841,
+   1162
+  ]
+ ],
+ "pieces": {
+  "barn_wall_window_L_glow": {
+   "anchor": [
+    149,
+    234
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "barn_wall_window_L",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    0,
+    0,
+    260,
+    332
+   ]
+  },
+  "barn_wall_window_R_glow": {
+   "anchor": [
+    111,
+    234
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "barn_wall_window_R",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    260,
+    0,
+    268,
+    332
+   ]
+  },
+  "lean_to2_forge_L_glow": {
+   "anchor": [
+    276,
+    90
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to2_forge_L",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    1134,
+    626,
+    435,
+    259
+   ],
+   "span": 2
+  },
+  "lean_to2_forge_R_glow": {
+   "anchor": [
+    152,
+    125
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to2_forge_R",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    528,
+    0,
+    471,
+    296
+   ],
+   "span": 2
+  },
+  "lean_to3_forge_L_glow": {
+   "anchor": [
+    276,
+    90
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to3_forge_L",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    942,
+    332,
+    495,
+    282
+   ],
+   "span": 3
+  },
+  "lean_to3_forge_R_glow": {
+   "anchor": [
+    151,
+    125
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to3_forge_R",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    999,
+    0,
+    493,
+    295
+   ],
+   "span": 3
+  },
+  "shop_bay_L_glow": {
+   "anchor": [
+    181,
+    154
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "note": "open bay: counter, goods, flap",
+   "of": "shop_bay_L",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    620,
+    332,
+    322,
+    291
+   ]
+  },
+  "shop_bay_R_glow": {
+   "anchor": [
+    124,
+    155
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "note": "open bay: counter, goods, flap",
+   "of": "shop_bay_R",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    312,
+    332,
+    308,
+    292
+   ]
+  },
+  "shop_open_L_glow": {
+   "anchor": [
+    183,
+    156
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "shop_open_L",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    1437,
+    332,
+    324,
+    278
+   ]
+  },
+  "shop_open_R_glow": {
+   "anchor": [
+    134,
+    156
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "shop_open_R",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    0,
+    626,
+    319,
+    278
+   ]
+  },
+  "stub_window_L_glow": {
+   "anchor": [
+    137,
+    83
+   ],
+   "cutaway": true,
+   "facing": "L",
+   "kind": "edge",
+   "of": "stub_window_L",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    273,
+    904,
+    240,
+    162
+   ]
+  },
+  "stub_window_R_glow": {
+   "anchor": [
+    104,
+    83
+   ],
+   "cutaway": true,
+   "facing": "R",
+   "kind": "edge",
+   "of": "stub_window_R",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    513,
+    904,
+    241,
+    162
+   ]
+  },
+  "upper_window_L_glow": {
+   "anchor": [
+    116,
+    131
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "upper_window_L",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    992,
+    626,
+    142,
+    259
+   ],
+   "storey": 1
+  },
+  "upper_window_R_glow": {
+   "anchor": [
+    26,
+    131
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "upper_window_R",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    319,
+    626,
+    142,
+    269
+   ],
+   "storey": 1
+  },
+  "wall_door_closed_L_glow": {
+   "anchor": [
+    154,
+    156
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_closed_L",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    461,
+    626,
+    264,
+    262
+   ]
+  },
+  "wall_door_closed_R_glow": {
+   "anchor": [
+    110,
+    156
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_closed_R",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    725,
+    626,
+    267,
+    262
+   ]
+  },
+  "wall_door_open_L_glow": {
+   "anchor": [
+    174,
+    156
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_open_L",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    1492,
+    0,
+    320,
+    294
+   ]
+  },
+  "wall_door_open_R_glow": {
+   "anchor": [
+    138,
+    156
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_open_R",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    0,
+    332,
+    312,
+    294
+   ]
+  },
+  "wall_window_L_glow": {
+   "anchor": [
+    156,
+    156
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_window_L",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    1569,
+    626,
+    272,
+    258
+   ]
+  },
+  "wall_window_R_glow": {
+   "anchor": [
+    116,
+    156
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_window_R",
+   "overlay": true,
+   "page": "walls_farm_glow.png",
+   "rect": [
+    0,
+    904,
+    273,
+    258
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "walls_farm_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

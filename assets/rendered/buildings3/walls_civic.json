@@ -1,0 +1,1088 @@
+{
+ "kit": 3,
+ "pages": [
+  [
+   "walls_civic.png",
+   2047,
+   942
+  ]
+ ],
+ "pieces": {
+  "buttress_L": {
+   "anchor": [
+    48,
+    199
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    726,
+    640,
+    58,
+    221
+   ],
+   "shadow": true
+  },
+  "buttress_R": {
+   "anchor": [
+    11,
+    199
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    784,
+    640,
+    59,
+    221
+   ],
+   "shadow": true
+  },
+  "cart_door_L": {
+   "anchor": [
+    42,
+    249
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1374,
+    354,
+    81,
+    238
+   ],
+   "shadow": true
+  },
+  "cart_door_R": {
+   "anchor": [
+    39,
+    249
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1791,
+    354,
+    81,
+    238
+   ],
+   "shadow": true
+  },
+  "interior_door_L": {
+   "anchor": [
+    42,
+    249
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    807,
+    354,
+    81,
+    239
+   ]
+  },
+  "interior_door_R": {
+   "anchor": [
+    39,
+    249
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    888,
+    354,
+    81,
+    239
+   ]
+  },
+  "interior_plain_L": {
+   "anchor": [
+    41,
+    248
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    323,
+    640,
+    80,
+    236
+   ]
+  },
+  "interior_plain_R": {
+   "anchor": [
+    39,
+    248
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    565,
+    640,
+    80,
+    236
+   ]
+  },
+  "interior_window_L": {
+   "anchor": [
+    41,
+    249
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1455,
+    354,
+    80,
+    238
+   ]
+  },
+  "interior_window_R": {
+   "anchor": [
+    39,
+    249
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    162,
+    640,
+    80,
+    237
+   ]
+  },
+  "jetty_L": {
+   "anchor": [
+    61,
+    242
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1497,
+    640,
+    87,
+    79
+   ],
+   "shadow": true
+  },
+  "jetty_R": {
+   "anchor": [
+    26,
+    242
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1584,
+    640,
+    82,
+    79
+   ],
+   "shadow": true
+  },
+  "lean_to2_L": {
+   "anchor": [
+    129,
+    223
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1803,
+    0,
+    221,
+    320
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "lean_to2_R": {
+   "anchor": [
+    28,
+    257
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1140,
+    0,
+    221,
+    322
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "lean_to2_forge_L": {
+   "anchor": [
+    129,
+    223
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    1361,
+    0,
+    221,
+    321
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "lean_to2_forge_R": {
+   "anchor": [
+    28,
+    256
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    1582,
+    0,
+    221,
+    321
+   ],
+   "shadow": true,
+   "span": 2
+  },
+  "lean_to3_L": {
+   "anchor": [
+    129,
+    224
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    570,
+    0,
+    285,
+    353
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "lean_to3_R": {
+   "anchor": [
+    28,
+    289
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    0,
+    0,
+    285,
+    354
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "lean_to3_forge_L": {
+   "anchor": [
+    129,
+    224
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    855,
+    0,
+    285,
+    353
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "lean_to3_forge_R": {
+   "anchor": [
+    28,
+    289
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    285,
+    0,
+    285,
+    354
+   ],
+   "shadow": true,
+   "span": 3
+  },
+  "passage_arch_L": {
+   "anchor": [
+    42,
+    249
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "note": "both walls of a wing + passage_floor",
+   "page": "walls_civic.png",
+   "rect": [
+    517,
+    354,
+    81,
+    269
+   ],
+   "shadow": true
+  },
+  "passage_arch_R": {
+   "anchor": [
+    39,
+    249
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "note": "both walls of a wing + passage_floor",
+   "page": "walls_civic.png",
+   "rect": [
+    598,
+    354,
+    81,
+    269
+   ],
+   "shadow": true
+  },
+  "passage_floor": {
+   "anchor": [
+    66,
+    39
+   ],
+   "kind": "cell",
+   "page": "walls_civic.png",
+   "rect": [
+    1666,
+    640,
+    132,
+    73
+   ]
+  },
+  "plinth_L": {
+   "anchor": [
+    42,
+    44
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1962,
+    640,
+    83,
+    65
+   ],
+   "shadow": true
+  },
+  "plinth_R": {
+   "anchor": [
+    41,
+    44
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    0,
+    877,
+    83,
+    65
+   ],
+   "shadow": true
+  },
+  "plinth_corner": {
+   "anchor": [
+    20,
+    41
+   ],
+   "kind": "vertex",
+   "page": "walls_civic.png",
+   "rect": [
+    83,
+    877,
+    40,
+    51
+   ],
+   "shadow": true
+  },
+  "porch_floor": {
+   "anchor": [
+    66,
+    65
+   ],
+   "kind": "cell",
+   "page": "walls_civic.png",
+   "rect": [
+    885,
+    640,
+    132,
+    99
+   ]
+  },
+  "porch_roof_L": {
+   "anchor": [
+    101,
+    236
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    679,
+    354,
+    128,
+    258
+   ],
+   "shadow": true
+  },
+  "porch_roof_R": {
+   "anchor": [
+    24,
+    236
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    0,
+    354,
+    124,
+    286
+   ],
+   "shadow": true
+  },
+  "porch_steps_L": {
+   "anchor": [
+    60,
+    41
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1798,
+    640,
+    82,
+    72
+   ],
+   "shadow": true
+  },
+  "porch_steps_R": {
+   "anchor": [
+    22,
+    41
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1880,
+    640,
+    82,
+    72
+   ],
+   "shadow": true
+  },
+  "post_inner": {
+   "alias_of": "post_outer",
+   "anchor": [
+    21,
+    239
+   ],
+   "kind": "vertex",
+   "page": "walls_civic.png",
+   "rect": [
+    843,
+    640,
+    42,
+    217
+   ],
+   "shadow": true
+  },
+  "post_nn": {
+   "alias_of": "post_outer",
+   "anchor": [
+    21,
+    239
+   ],
+   "kind": "vertex",
+   "page": "walls_civic.png",
+   "rect": [
+    843,
+    640,
+    42,
+    217
+   ],
+   "shadow": true,
+   "walls": [
+    -1,
+    -1
+   ]
+  },
+  "post_np": {
+   "alias_of": "post_outer",
+   "anchor": [
+    21,
+    239
+   ],
+   "kind": "vertex",
+   "page": "walls_civic.png",
+   "rect": [
+    843,
+    640,
+    42,
+    217
+   ],
+   "shadow": true,
+   "walls": [
+    -1,
+    1
+   ]
+  },
+  "post_outer": {
+   "anchor": [
+    21,
+    239
+   ],
+   "kind": "vertex",
+   "page": "walls_civic.png",
+   "rect": [
+    843,
+    640,
+    42,
+    217
+   ],
+   "shadow": true
+  },
+  "post_pn": {
+   "alias_of": "post_outer",
+   "anchor": [
+    21,
+    239
+   ],
+   "kind": "vertex",
+   "page": "walls_civic.png",
+   "rect": [
+    843,
+    640,
+    42,
+    217
+   ],
+   "shadow": true,
+   "walls": [
+    1,
+    -1
+   ]
+  },
+  "post_pp": {
+   "alias_of": "post_outer",
+   "anchor": [
+    21,
+    239
+   ],
+   "kind": "vertex",
+   "page": "walls_civic.png",
+   "rect": [
+    843,
+    640,
+    42,
+    217
+   ],
+   "shadow": true,
+   "walls": [
+    1,
+    1
+   ]
+  },
+  "post_t": {
+   "alias_of": "post_outer",
+   "anchor": [
+    21,
+    239
+   ],
+   "kind": "vertex",
+   "page": "walls_civic.png",
+   "rect": [
+    843,
+    640,
+    42,
+    217
+   ],
+   "shadow": true
+  },
+  "shop_closed_L": {
+   "anchor": [
+    42,
+    249
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1293,
+    354,
+    81,
+    238
+   ],
+   "shadow": true
+  },
+  "shop_closed_R": {
+   "anchor": [
+    39,
+    249
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1710,
+    354,
+    81,
+    238
+   ],
+   "shadow": true
+  },
+  "shop_open_L": {
+   "anchor": [
+    55,
+    248
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    1872,
+    354,
+    94,
+    237
+   ],
+   "shadow": true
+  },
+  "shop_open_R": {
+   "anchor": [
+    39,
+    249
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    1616,
+    354,
+    94,
+    238
+   ],
+   "shadow": true
+  },
+  "stub_door_L": {
+   "anchor": [
+    41,
+    99
+   ],
+   "cutaway": true,
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1257,
+    640,
+    80,
+    88
+   ]
+  },
+  "stub_door_R": {
+   "anchor": [
+    39,
+    99
+   ],
+   "cutaway": true,
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1097,
+    640,
+    80,
+    89
+   ]
+  },
+  "stub_plain_L": {
+   "anchor": [
+    41,
+    99
+   ],
+   "cutaway": true,
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1017,
+    640,
+    80,
+    89
+   ]
+  },
+  "stub_plain_R": {
+   "anchor": [
+    39,
+    98
+   ],
+   "cutaway": true,
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1417,
+    640,
+    80,
+    87
+   ]
+  },
+  "stub_window_L": {
+   "anchor": [
+    41,
+    99
+   ],
+   "cutaway": true,
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1177,
+    640,
+    80,
+    88
+   ]
+  },
+  "stub_window_R": {
+   "anchor": [
+    39,
+    98
+   ],
+   "cutaway": true,
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1337,
+    640,
+    80,
+    88
+   ]
+  },
+  "upper_plain_L": {
+   "anchor": [
+    42,
+    216
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    645,
+    640,
+    81,
+    235
+   ],
+   "shadow": true,
+   "storey": 1
+  },
+  "upper_plain_R": {
+   "anchor": [
+    39,
+    217
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    403,
+    640,
+    81,
+    236
+   ],
+   "shadow": true,
+   "storey": 1
+  },
+  "upper_window_L": {
+   "anchor": [
+    42,
+    217
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    242,
+    640,
+    81,
+    236
+   ],
+   "shadow": true,
+   "storey": 1
+  },
+  "upper_window_R": {
+   "anchor": [
+    39,
+    217
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    484,
+    640,
+    81,
+    236
+   ],
+   "shadow": true,
+   "storey": 1
+  },
+  "wall_door_closed_L": {
+   "anchor": [
+    59,
+    248
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    321,
+    354,
+    98,
+    278
+   ],
+   "shadow": true
+  },
+  "wall_door_closed_R": {
+   "anchor": [
+    39,
+    248
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    419,
+    354,
+    98,
+    278
+   ],
+   "shadow": true
+  },
+  "wall_door_open_L": {
+   "anchor": [
+    60,
+    249
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    222,
+    354,
+    99,
+    279
+   ],
+   "shadow": true
+  },
+  "wall_door_open_R": {
+   "anchor": [
+    39,
+    249
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    124,
+    354,
+    98,
+    280
+   ],
+   "shadow": true
+  },
+  "wall_plain2_L": {
+   "anchor": [
+    42,
+    249
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1050,
+    354,
+    81,
+    238
+   ],
+   "shadow": true,
+   "variant": 1
+  },
+  "wall_plain2_R": {
+   "anchor": [
+    39,
+    248
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    0,
+    640,
+    81,
+    237
+   ],
+   "shadow": true,
+   "variant": 1
+  },
+  "wall_plain3_L": {
+   "anchor": [
+    42,
+    249
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1131,
+    354,
+    81,
+    238
+   ],
+   "shadow": true,
+   "variant": 2
+  },
+  "wall_plain3_R": {
+   "anchor": [
+    39,
+    248
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    81,
+    640,
+    81,
+    237
+   ],
+   "shadow": true,
+   "variant": 2
+  },
+  "wall_plain_L": {
+   "anchor": [
+    42,
+    249
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    969,
+    354,
+    81,
+    238
+   ],
+   "shadow": true
+  },
+  "wall_plain_R": {
+   "anchor": [
+    39,
+    248
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_civic.png",
+   "rect": [
+    1966,
+    354,
+    81,
+    237
+   ],
+   "shadow": true
+  },
+  "wall_window_L": {
+   "anchor": [
+    42,
+    249
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    1212,
+    354,
+    81,
+    238
+   ],
+   "shadow": true
+  },
+  "wall_window_R": {
+   "anchor": [
+    39,
+    249
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_civic.png",
+   "rect": [
+    1535,
+    354,
+    81,
+    238
+   ],
+   "shadow": true
+  }
+ },
+ "scale": 2.0,
+ "sheet": "walls_civic",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

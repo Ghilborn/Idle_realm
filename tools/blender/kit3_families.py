@@ -68,10 +68,8 @@ def scene(sheet, pid):
             return scene(sheet, b[1:])
         # Garden District remodel (kit3_style): native builders for the sheets it covers; KIT3_NATIVE=0 forces the
         # kit v2 designs (the G9 pilot look) for comparison
-        if ST.has(sheet) and os.environ.get("KIT3_NATIVE", "1") != "0":
-            _SCN[key] = ST.build(sheet, pid)
-        else:
-            _SCN[key] = b()
+        nb = ST.builder(sheet, pid) if ST.has(sheet) and os.environ.get("KIT3_NATIVE", "1") != "0" else None
+        _SCN[key] = nb() if nb is not None else b()
     return _SCN[key]
 
 
@@ -201,8 +199,18 @@ def _roofs(c, sheet, pid, meta, cfg):
                 y0, y1 = (-h, 0) if sg < 0 else (0, h)
             else:
                 x0, x1 = (0, h) if sg < 0 else (-h, 0)
-        c.boxes.append((x0 + 0.1, x1 - 0.1, y0 + (0.1 if meta.get("part") == "near" and ridge == "y" else 0),
-                        y1 - (0.1 if meta.get("part") == "far" and ridge == "y" else 0), 0.0, top - 0.05, PLASTER))
+        # proxy wall body: inset on the eave sides and at real end walls only, never at a cut line (an exposed end
+        # face there caught the eave shadow: dark fins over the roof in game, G11)
+        part = meta.get("part")
+        # (a cut end runs on 1 unit past the slice: a flush end face there faced the camera and caught the
+        # neighbours' eave shadow, which the 8-bit position pass then kept at the partition line)
+        ext = lambda is_end: -0.1 if is_end else 1.0  # noqa: E731
+        if ridge == "y":
+            ends = (part == "near", part == "far")              # (-y end, +y end)
+            c.boxes.append((x0 + 0.1, x1 - 0.1, y0 - ext(ends[0]), y1 + ext(ends[1]), 0.0, top - 0.05, PLASTER))
+        else:
+            ends = (part == "far", part == "near")              # (-x end, +x end): the y model turned CCW
+            c.boxes.append((x0 - ext(ends[0]), x1 + ext(ends[1]), y0 + 0.1, y1 - 0.1, 0.0, top - 0.05, PLASTER))
         # shadow partition along the ridge: a mid slice keeps its cell, an end keeps everything beyond its inner cut
         part = meta.get("part")
         lo, hi = -0.5, 0.5

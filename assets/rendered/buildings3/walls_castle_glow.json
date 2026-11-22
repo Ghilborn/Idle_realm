@@ -1,0 +1,201 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "walls_castle",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "walls_castle_glow.png",
+   2007,
+   727
+  ]
+ ],
+ "pieces": {
+  "shop_open_L_glow": {
+   "anchor": [
+    185,
+    201
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "shop_open_L",
+   "overlay": true,
+   "page": "walls_castle_glow.png",
+   "rect": [
+    141,
+    388,
+    331,
+    323
+   ]
+  },
+  "shop_open_R_glow": {
+   "anchor": [
+    134,
+    247
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "shop_open_R",
+   "overlay": true,
+   "page": "walls_castle_glow.png",
+   "rect": [
+    642,
+    0,
+    321,
+    371
+   ]
+  },
+  "upper_window_L_glow": {
+   "anchor": [
+    42,
+    222
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "upper_window_L",
+   "overlay": true,
+   "page": "walls_castle_glow.png",
+   "rect": [
+    70,
+    388,
+    71,
+    329
+   ],
+   "storey": 1
+  },
+  "upper_window_R_glow": {
+   "anchor": [
+    28,
+    223
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "upper_window_R",
+   "overlay": true,
+   "page": "walls_castle_glow.png",
+   "rect": [
+    0,
+    388,
+    70,
+    339
+   ],
+   "storey": 1
+  },
+  "wall_door_closed_L_glow": {
+   "anchor": [
+    149,
+    236
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_closed_L",
+   "overlay": true,
+   "page": "walls_castle_glow.png",
+   "rect": [
+    1749,
+    0,
+    258,
+    342
+   ]
+  },
+  "wall_door_closed_R_glow": {
+   "anchor": [
+    109,
+    247
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_closed_R",
+   "overlay": true,
+   "page": "walls_castle_glow.png",
+   "rect": [
+    963,
+    0,
+    266,
+    353
+   ]
+  },
+  "wall_door_open_L_glow": {
+   "anchor": [
+    175,
+    248
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_open_L",
+   "overlay": true,
+   "page": "walls_castle_glow.png",
+   "rect": [
+    0,
+    0,
+    324,
+    388
+   ]
+  },
+  "wall_door_open_R_glow": {
+   "anchor": [
+    141,
+    248
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_open_R",
+   "overlay": true,
+   "page": "walls_castle_glow.png",
+   "rect": [
+    324,
+    0,
+    318,
+    388
+   ]
+  },
+  "wall_window_L_glow": {
+   "anchor": [
+    149,
+    248
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_window_L",
+   "overlay": true,
+   "page": "walls_castle_glow.png",
+   "rect": [
+    1229,
+    0,
+    257,
+    345
+   ]
+  },
+  "wall_window_R_glow": {
+   "anchor": [
+    108,
+    248
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_window_R",
+   "overlay": true,
+   "page": "walls_castle_glow.png",
+   "rect": [
+    1486,
+    0,
+    263,
+    345
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "walls_castle_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

@@ -1,0 +1,737 @@
+{
+ "kit": 3,
+ "pages": [
+  [
+   "roofs_slum.png",
+   2012,
+   1581
+  ]
+ ],
+ "pieces": {
+  "chimney": {
+   "anchor": [
+    28,
+    229
+   ],
+   "kind": "cell",
+   "page": "roofs_slum.png",
+   "rect": [
+    1073,
+    1355,
+    51,
+    115
+   ],
+   "shadow": true
+  },
+  "chimney2": {
+   "anchor": [
+    31,
+    249
+   ],
+   "kind": "cell",
+   "page": "roofs_slum.png",
+   "rect": [
+    754,
+    1355,
+    57,
+    136
+   ],
+   "shadow": true
+  },
+  "chimney3": {
+   "anchor": [
+    25,
+    213
+   ],
+   "kind": "cell",
+   "page": "roofs_slum.png",
+   "rect": [
+    1124,
+    1355,
+    46,
+    98
+   ],
+   "shadow": true
+  },
+  "mono_metal_L": {
+   "alias_of": "mono_shingle_L",
+   "anchor": [
+    104,
+    134
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "roofs_slum.png",
+   "rect": [
+    811,
+    1355,
+    131,
+    124
+   ],
+   "shadow": true
+  },
+  "mono_metal_R": {
+   "alias_of": "mono_shingle_R",
+   "anchor": [
+    27,
+    134
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "roofs_slum.png",
+   "rect": [
+    942,
+    1355,
+    131,
+    124
+   ],
+   "shadow": true
+  },
+  "mono_shingle_L": {
+   "anchor": [
+    104,
+    134
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "page": "roofs_slum.png",
+   "rect": [
+    811,
+    1355,
+    131,
+    124
+   ],
+   "shadow": true
+  },
+  "mono_shingle_R": {
+   "anchor": [
+    27,
+    134
+   ],
+   "facing": "R",
+   "kind": "cell",
+   "page": "roofs_slum.png",
+   "rect": [
+    942,
+    1355,
+    131,
+    124
+   ],
+   "shadow": true
+  },
+  "roof_inner_0": {
+   "anchor": [
+    -17,
+    181
+   ],
+   "kind": "roof_inner_corner",
+   "page": "roofs_slum.png",
+   "rect": [
+    1232,
+    1355,
+    81,
+    64
+   ],
+   "span": 3,
+   "view": 0
+  },
+  "roof_inner_1": {
+   "anchor": [
+    15,
+    207
+   ],
+   "kind": "roof_inner_corner",
+   "page": "roofs_slum.png",
+   "rect": [
+    1313,
+    1355,
+    62,
+    51
+   ],
+   "span": 3,
+   "view": 1
+  },
+  "roof_inner_2": {
+   "anchor": [
+    98,
+    187
+   ],
+   "kind": "roof_inner_corner",
+   "page": "roofs_slum.png",
+   "rect": [
+    1375,
+    1355,
+    81,
+    47
+   ],
+   "span": 3,
+   "view": 2
+  },
+  "roof_inner_3": {
+   "anchor": [
+    47,
+    167
+   ],
+   "kind": "roof_inner_corner",
+   "page": "roofs_slum.png",
+   "rect": [
+    1170,
+    1355,
+    62,
+    75
+   ],
+   "span": 3,
+   "view": 3
+  },
+  "roof_valley_0": {
+   "anchor": [
+    223,
+    354
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "page": "roofs_slum.png",
+   "rect": [
+    345,
+    725,
+    446,
+    306
+   ],
+   "shadow": true,
+   "span": 3,
+   "view": 0
+  },
+  "roof_valley_1": {
+   "anchor": [
+    251,
+    354
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "page": "roofs_slum.png",
+   "rect": [
+    446,
+    0,
+    445,
+    364
+   ],
+   "shadow": true,
+   "span": 3,
+   "view": 1
+  },
+  "roof_valley_2": {
+   "anchor": [
+    223,
+    340
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "page": "roofs_slum.png",
+   "rect": [
+    0,
+    0,
+    446,
+    365
+   ],
+   "shadow": true,
+   "span": 3,
+   "view": 2
+  },
+  "roof_valley_3": {
+   "anchor": [
+    194,
+    340
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "page": "roofs_slum.png",
+   "rect": [
+    626,
+    365,
+    445,
+    350
+   ],
+   "shadow": true,
+   "span": 3,
+   "view": 3
+  },
+  "roof_x2_far": {
+   "anchor": [
+    156,
+    278
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "far",
+   "rect": [
+    1508,
+    1069,
+    247,
+    240
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 2
+  },
+  "roof_x2_mid": {
+   "anchor": [
+    126,
+    264
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    0,
+    1355,
+    217,
+    226
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 2
+  },
+  "roof_x2_mid2": {
+   "anchor": [
+    126,
+    264
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    217,
+    1355,
+    217,
+    226
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 2,
+   "variant": 1
+  },
+  "roof_x2_near": {
+   "anchor": [
+    126,
+    264
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "near",
+   "rect": [
+    1227,
+    1069,
+    281,
+    241
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 2
+  },
+  "roof_x3_far": {
+   "anchor": [
+    187,
+    322
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "far",
+   "rect": [
+    1482,
+    725,
+    310,
+    300
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_x3_mid": {
+   "anchor": [
+    158,
+    308
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    0,
+    1069,
+    281,
+    286
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_x3_mid2": {
+   "anchor": [
+    158,
+    308
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    281,
+    1069,
+    281,
+    286
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 3,
+   "variant": 1
+  },
+  "roof_x3_near": {
+   "anchor": [
+    158,
+    308
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "near",
+   "rect": [
+    1137,
+    725,
+    345,
+    301
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_x4_far": {
+   "anchor": [
+    219,
+    366
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "far",
+   "rect": [
+    0,
+    365,
+    374,
+    360
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_x4_mid": {
+   "anchor": [
+    190,
+    350
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    0,
+    725,
+    345,
+    344
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_x4_mid2": {
+   "anchor": [
+    190,
+    351
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    1071,
+    365,
+    344,
+    345
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 4,
+   "variant": 1
+  },
+  "roof_x4_near": {
+   "anchor": [
+    190,
+    351
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "near",
+   "rect": [
+    1301,
+    0,
+    409,
+    360
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_y2_far": {
+   "anchor": [
+    34,
+    277
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "far",
+   "rect": [
+    1755,
+    1069,
+    188,
+    239
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 2
+  },
+  "roof_y2_mid": {
+   "anchor": [
+    34,
+    263
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    434,
+    1355,
+    160,
+    225
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 2
+  },
+  "roof_y2_mid2": {
+   "anchor": [
+    34,
+    263
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    594,
+    1355,
+    160,
+    225
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 2,
+   "variant": 1
+  },
+  "roof_y2_near": {
+   "anchor": [
+    155,
+    264
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "near",
+   "rect": [
+    946,
+    1069,
+    281,
+    241
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 2
+  },
+  "roof_y3_far": {
+   "anchor": [
+    34,
+    321
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "far",
+   "rect": [
+    1792,
+    725,
+    220,
+    299
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_y3_mid": {
+   "anchor": [
+    34,
+    307
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    562,
+    1069,
+    192,
+    285
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_y3_mid2": {
+   "anchor": [
+    34,
+    307
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    754,
+    1069,
+    192,
+    285
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 3,
+   "variant": 1
+  },
+  "roof_y3_near": {
+   "anchor": [
+    188,
+    308
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "near",
+   "rect": [
+    791,
+    725,
+    346,
+    301
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_y4_far": {
+   "anchor": [
+    34,
+    364
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "far",
+   "rect": [
+    374,
+    365,
+    252,
+    358
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_y4_mid": {
+   "anchor": [
+    34,
+    350
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    1415,
+    365,
+    224,
+    344
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_y4_mid2": {
+   "anchor": [
+    34,
+    350
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "mid",
+   "rect": [
+    1639,
+    365,
+    224,
+    344
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 4,
+   "variant": 1
+  },
+  "roof_y4_near": {
+   "anchor": [
+    220,
+    351
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_slum.png",
+   "part": "near",
+   "rect": [
+    891,
+    0,
+    410,
+    360
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 4
+  }
+ },
+ "scale": 2.0,
+ "sheet": "roofs_slum",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

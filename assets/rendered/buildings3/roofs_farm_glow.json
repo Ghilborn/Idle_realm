@@ -1,0 +1,143 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "roofs_farm",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "roofs_farm_glow.png",
+   1616,
+   334
+  ]
+ ],
+ "pieces": {
+  "roof_valley_2_glow": {
+   "anchor": [
+    264,
+    235
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "of": "roof_valley_2",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "rect": [
+    874,
+    0,
+    267,
+    328
+   ],
+   "span": 3,
+   "view": 2
+  },
+  "roof_valley_3_glow": {
+   "anchor": [
+    1,
+    242
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "of": "roof_valley_3",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "rect": [
+    304,
+    0,
+    298,
+    331
+   ],
+   "span": 3,
+   "view": 3
+  },
+  "roof_x2_near_glow": {
+   "anchor": [
+    40,
+    247
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x2_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    1141,
+    0,
+    241,
+    296
+   ],
+   "ridge": "x",
+   "span": 2
+  },
+  "roof_x3_near_glow": {
+   "anchor": [
+    69,
+    273
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x3_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    0,
+    0,
+    304,
+    334
+   ],
+   "ridge": "x",
+   "span": 3
+  },
+  "roof_y2_near_glow": {
+   "anchor": [
+    196,
+    245
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y2_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    1382,
+    0,
+    234,
+    291
+   ],
+   "ridge": "y",
+   "span": 2
+  },
+  "roof_y3_near_glow": {
+   "anchor": [
+    209,
+    270
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y3_near",
+   "overlay": true,
+   "page": "roofs_farm_glow.png",
+   "part": "near",
+   "rect": [
+    602,
+    0,
+    272,
+    330
+   ],
+   "ridge": "y",
+   "span": 3
+  }
+ },
+ "scale": 2.0,
+ "sheet": "roofs_farm_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

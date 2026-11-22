@@ -1,0 +1,433 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "walls_slum",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "walls_slum_glow.png",
+   2020,
+   1048
+  ]
+ ],
+ "pieces": {
+  "boards_door_L_glow": {
+   "anchor": [
+    142,
+    142
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "boards_door_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    1610,
+    553,
+    247,
+    237
+   ]
+  },
+  "boards_door_R_glow": {
+   "anchor": [
+    106,
+    142
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "boards_door_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    0,
+    811,
+    255,
+    237
+   ]
+  },
+  "boards_window_L_glow": {
+   "anchor": [
+    152,
+    142
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "boards_window_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    1344,
+    553,
+    266,
+    242
+   ]
+  },
+  "boards_window_R_glow": {
+   "anchor": [
+    114,
+    142
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "boards_window_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    809,
+    553,
+    269,
+    243
+   ]
+  },
+  "lean_to2_forge_L_glow": {
+   "anchor": [
+    276,
+    90
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to2_forge_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    1589,
+    281,
+    431,
+    258
+   ],
+   "span": 2
+  },
+  "lean_to2_forge_R_glow": {
+   "anchor": [
+    151,
+    97
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to2_forge_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    486,
+    281,
+    462,
+    267
+   ],
+   "span": 2
+  },
+  "lean_to3_forge_L_glow": {
+   "anchor": [
+    276,
+    89
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to3_forge_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    0,
+    0,
+    487,
+    281
+   ],
+   "span": 3
+  },
+  "lean_to3_forge_R_glow": {
+   "anchor": [
+    151,
+    102
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to3_forge_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    0,
+    281,
+    486,
+    272
+   ],
+   "span": 3
+  },
+  "shop_bay_L_glow": {
+   "anchor": [
+    176,
+    141
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "note": "open bay: counter, goods, flap",
+   "of": "shop_bay_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    1413,
+    0,
+    313,
+    273
+   ]
+  },
+  "shop_bay_R_glow": {
+   "anchor": [
+    122,
+    142
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "note": "open bay: counter, goods, flap",
+   "of": "shop_bay_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    1112,
+    0,
+    301,
+    274
+   ]
+  },
+  "shop_open_L_glow": {
+   "anchor": [
+    183,
+    141
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "shop_open_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    948,
+    281,
+    324,
+    266
+   ]
+  },
+  "shop_open_R_glow": {
+   "anchor": [
+    134,
+    141
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "shop_open_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    1272,
+    281,
+    317,
+    266
+   ]
+  },
+  "upper_boards_window_L_glow": {
+   "anchor": [
+    108,
+    124
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "upper_boards_window_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    271,
+    553,
+    136,
+    247
+   ],
+   "storey": 1
+  },
+  "upper_boards_window_R_glow": {
+   "anchor": [
+    28,
+    124
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "upper_boards_window_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    0,
+    553,
+    136,
+    258
+   ],
+   "storey": 1
+  },
+  "upper_window_L_glow": {
+   "anchor": [
+    108,
+    123
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "upper_window_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    407,
+    553,
+    134,
+    246
+   ],
+   "storey": 1
+  },
+  "upper_window_R_glow": {
+   "anchor": [
+    25,
+    123
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "upper_window_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    136,
+    553,
+    135,
+    257
+   ],
+   "storey": 1
+  },
+  "wall_door_closed_L_glow": {
+   "anchor": [
+    142,
+    141
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_closed_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    255,
+    811,
+    248,
+    236
+   ]
+  },
+  "wall_door_closed_R_glow": {
+   "anchor": [
+    109,
+    141
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_closed_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    503,
+    811,
+    258,
+    236
+   ]
+  },
+  "wall_door_open_L_glow": {
+   "anchor": [
+    172,
+    141
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_open_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    487,
+    0,
+    313,
+    277
+   ]
+  },
+  "wall_door_open_R_glow": {
+   "anchor": [
+    140,
+    141
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_open_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    800,
+    0,
+    312,
+    277
+   ]
+  },
+  "wall_window_L_glow": {
+   "anchor": [
+    153,
+    141
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_window_L",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    1078,
+    553,
+    266,
+    242
+   ]
+  },
+  "wall_window_R_glow": {
+   "anchor": [
+    113,
+    141
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_window_R",
+   "overlay": true,
+   "page": "walls_slum_glow.png",
+   "rect": [
+    541,
+    553,
+    268,
+    243
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "walls_slum_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

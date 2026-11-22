@@ -1,0 +1,41 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "docks_farm",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "docks_farm_glow.png",
+   265,
+   314
+  ]
+ ],
+ "pieces": {
+  "windmill_glow": {
+   "anchor": [
+    168,
+    209
+   ],
+   "anchor_at": "footprint centre",
+   "anim": "windmill_sails",
+   "cells": [
+    2,
+    2
+   ],
+   "kind": "cell",
+   "of": "windmill",
+   "overlay": true,
+   "page": "docks_farm_glow.png",
+   "rect": [
+    0,
+    0,
+    265,
+    314
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "docks_farm_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

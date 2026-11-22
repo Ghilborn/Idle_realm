@@ -307,3 +307,50 @@ up to 20 s), all on the GPU.
 session; then): walls slum / farm / civic / castle about 30 min, roofs slum / civic / castle / farm about 33 min,
 props 5 min, furniture 14 min, fort 7 min, terrain + docks_farm + dressing + greenery about 7 min: **about 1 h 40
 min** for the 14 remaining batches, **about 2 h 10 min** with the four pilot sheets re-rendered after review.
+
+## 9. Remaining sets, fort and docks (G11, 2026-11-21)
+
+All wall and roof sets are now native (`kit3_style.py`), plus the building pieces of `fort` and `docks_farm`.
+Ids, meta, anchors, spans and heights are unchanged (`kit3_dims` unchanged). Pieces with no native builder on
+those two sheets (piers, pile edges, quays, mooring post, pit rails, crops, scarecrow) still come from the kit v2
+builders: `builder()` returns None and `kit3_families.scene()` falls back.
+
+### 9.1 Profiles (per district, in code)
+
+| Set | Wall body (`BODY`) | Openings | Corner | Roof (`STYLE` cover) | Gable |
+|---|---|---|---|---|---|
+| slum | `slum`: dull grey-brown plaster, heavily mottled, in sparse crooked timber (sagging mid rail, one brace), patches of bare lath; `boards_*` / `upper_boards*`: weathered vertical boards with dark gaps, replacement boards, battens | small 2x2 windows with one plank shutter hung open; rough plank door, one step | timber | `shingle`: dark weathered wood shingles, uneven butts, ragged patches of fresher shingles, timber ridge board | boards + small lit vent |
+| civic | `ashlar`: pale ashlar on every storey (base course, string course; rusticated and pilaster variants) | tall round-arched windows with stone architraves and keystones; round-arched door with voussoirs, fanlight, two steps; buttresses | ashlar quoins | `slate` (finer, lead ridges and hips); belfry with louvred stage, bell and slate spire | ashlar + stone-ringed oculus |
+| castle | `rubble`: coursed grey rubble (varying course heights and stone lengths, deep joints) with an ashlar base and string course; crenels with coping and arrow slits | deep lancets (lit), arched door | ashlar quoins | `slate` on the halls (`castle_hall`), lead flats (`roof_flat`), slate cones with a pennant (`tower_cap_*`) | rubble + lancet |
+| farm | `frame`: whitewashed infill in dark timber on a rubble plinth | 2x2 windows with a shutter, plank door | timber | `thatch`: thick, rounded eaves and verges, straw strokes, raised block ridge with a cut pattern (porches and lean-tos are shingled) | timber + lit attic window |
+| barn | `barn`: dark tarred vertical boards in a heavy frame (posts at the tile joints, three rails) | high lit loft window, plank doors without glass | timber | `shingle` (dark) | boards + hay loft door with a hoist beam |
+| fort (town) | pale ashlar walls, battered foot, merlons with coping, cross loops; round towers with slits and a crenellated top; gate with voussoirs and a blue banner; slate tower caps | | | | |
+| fort (castle) | grey rubble, the same parts, red banners and a pennant | | | | |
+| docks | windmill (tapering rubble tower, thatched cap, lit window; 8 sail frames of timber lattice and canvas), barn doors, crane, hoist beam | | | | |
+
+### 9.2 Pipeline fixes found at G11
+
+- **Fins over long roofs, the rest of the cause.** The eave shadow that a slice casts on the wall under its near
+  eave was kept in its body sprite even where, in game, the slices further along the run (beyond the +-1 context)
+  hide that wall; drawn after all roof pieces, it showed as dark fins on the roof. `kit3_render.under_roof` now
+  keeps a catcher pixel only if the ray from it toward the camera escapes under the eave instead of going up
+  through the slab of the (long) roof. The proxy wall box under a slice also runs on 1 unit past cut ends (no end
+  face to catch shadow) and is inset only at the eave sides and real end walls.
+- **Id / position passes are 16-bit PNG** (range +-8 units, read as Non-Color): the 8-bit +-2 pass clipped
+  span-4/5 roofs and rounded positions by 0.016 units at partition lines. A z pass was added.
+- **Fort towers are octagonal** (faces on the axes and diagonals voxelise cleanly; round towers showed vertical
+  stair-step "fluting" in game), with octagonal slate spires (`cone_spec(..., octagon=True)`).
+
+### 9.3 G11 pilot (2026-11-21): measured
+
+Ten sheets rendered at 32 samples (shadow 16, glow 24) into `assets/rendered/buildings3/`: walls_slum 314 s,
+roofs_slum 323 s, walls_civic 279 s, roofs_civic 666 s, walls_castle 198 s, roofs_castle 443 s, walls_farm 308 s,
+roofs_farm 408 s, fort 117 s, docks_farm 49 s (52 min). The fixes in 9.2 re-rendered the roof slices of all six
+roof sheets (about 35 min) and the fort towers. In-game shots: `build/mockups/ingame/g11_slum.png`,
+`g11_civic.png`, `g11_castle.png`, `g11_farm.png`, `g11_fort.png`, `g11_civic_dusk.png`, `g11_farm_dusk.png`.
+
+All of `buildings3/` is now 6.3 MB as lossy WebP (every wall and roof set, fort, docks_farm, props, greenery).
+
+**Full batch, firm:** the G11 sheets again at 48 samples, about 70 min; furniture, terrain and dressing (still the
+kit v2 designs at density a) about 20 min: **about 1 h 30 min**, ending at about 7.8 MB as WebP. If the 32-sample
+pilot sheets are accepted as final, only the last three: about 20 min.

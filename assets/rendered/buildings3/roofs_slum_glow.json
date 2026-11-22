@@ -1,0 +1,183 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "roofs_slum",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "roofs_slum_glow.png",
+   2020,
+   536
+  ]
+ ],
+ "pieces": {
+  "roof_valley_2_glow": {
+   "anchor": [
+    246,
+    180
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "of": "roof_valley_2",
+   "overlay": true,
+   "page": "roofs_slum_glow.png",
+   "rect": [
+    582,
+    0,
+    264,
+    284
+   ],
+   "span": 3,
+   "view": 2
+  },
+  "roof_valley_3_glow": {
+   "anchor": [
+    5,
+    181
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "of": "roof_valley_3",
+   "overlay": true,
+   "page": "roofs_slum_glow.png",
+   "rect": [
+    846,
+    0,
+    297,
+    274
+   ],
+   "span": 3,
+   "view": 3
+  },
+  "roof_x2_near_glow": {
+   "anchor": [
+    68,
+    191
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x2_near",
+   "overlay": true,
+   "page": "roofs_slum_glow.png",
+   "part": "near",
+   "rect": [
+    1756,
+    0,
+    264,
+    250
+   ],
+   "ridge": "x",
+   "span": 2
+  },
+  "roof_x3_near_glow": {
+   "anchor": [
+    87,
+    214
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x3_near",
+   "overlay": true,
+   "page": "roofs_slum_glow.png",
+   "part": "near",
+   "rect": [
+    0,
+    0,
+    315,
+    288
+   ],
+   "ridge": "x",
+   "span": 3
+  },
+  "roof_x4_near_glow": {
+   "anchor": [
+    101,
+    181
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x4_near",
+   "overlay": true,
+   "page": "roofs_slum_glow.png",
+   "part": "near",
+   "rect": [
+    1143,
+    0,
+    331,
+    262
+   ],
+   "ridge": "x",
+   "span": 4
+  },
+  "roof_y2_near_glow": {
+   "anchor": [
+    182,
+    189
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y2_near",
+   "overlay": true,
+   "page": "roofs_slum_glow.png",
+   "part": "near",
+   "rect": [
+    0,
+    288,
+    252,
+    248
+   ],
+   "ridge": "y",
+   "span": 2
+  },
+  "roof_y3_near_glow": {
+   "anchor": [
+    182,
+    213
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y3_near",
+   "overlay": true,
+   "page": "roofs_slum_glow.png",
+   "part": "near",
+   "rect": [
+    315,
+    0,
+    267,
+    285
+   ],
+   "ridge": "y",
+   "span": 3
+  },
+  "roof_y4_near_glow": {
+   "anchor": [
+    200,
+    181
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y4_near",
+   "overlay": true,
+   "page": "roofs_slum_glow.png",
+   "part": "near",
+   "rect": [
+    1474,
+    0,
+    282,
+    251
+   ],
+   "ridge": "y",
+   "span": 4
+  }
+ },
+ "scale": 2.0,
+ "sheet": "roofs_slum_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

@@ -1,0 +1,285 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "walls_civic",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "walls_civic_glow.png",
+   1772,
+   1093
+  ]
+ ],
+ "pieces": {
+  "lean_to2_forge_L_glow": {
+   "anchor": [
+    276,
+    148
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to2_forge_L",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    0,
+    770,
+    440,
+    323
+   ],
+   "span": 2
+  },
+  "lean_to2_forge_R_glow": {
+   "anchor": [
+    152,
+    179
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to2_forge_R",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    321,
+    412,
+    492,
+    358
+   ],
+   "span": 2
+  },
+  "lean_to3_forge_L_glow": {
+   "anchor": [
+    276,
+    124
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "L",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to3_forge_L",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    440,
+    770,
+    495,
+    316
+   ],
+   "span": 3
+  },
+  "lean_to3_forge_R_glow": {
+   "anchor": [
+    152,
+    188
+   ],
+   "extends": "+X (L) / +Y (R)",
+   "facing": "R",
+   "fire": "forge",
+   "kind": "edge",
+   "lit": true,
+   "of": "lean_to3_forge_R",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    678,
+    0,
+    510,
+    366
+   ],
+   "span": 3
+  },
+  "shop_open_L_glow": {
+   "anchor": [
+    184,
+    228
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "shop_open_L",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    1097,
+    412,
+    325,
+    346
+   ]
+  },
+  "shop_open_R_glow": {
+   "anchor": [
+    134,
+    240
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "shop_open_R",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    0,
+    412,
+    321,
+    358
+   ]
+  },
+  "upper_window_L_glow": {
+   "anchor": [
+    65,
+    209
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "upper_window_L",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    1565,
+    412,
+    131,
+    323
+   ],
+   "storey": 1
+  },
+  "upper_window_R_glow": {
+   "anchor": [
+    74,
+    209
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "upper_window_R",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    1422,
+    412,
+    143,
+    339
+   ],
+   "storey": 1
+  },
+  "wall_door_closed_L_glow": {
+   "anchor": [
+    164,
+    241
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_closed_L",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    1188,
+    0,
+    288,
+    364
+   ]
+  },
+  "wall_door_closed_R_glow": {
+   "anchor": [
+    124,
+    241
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_closed_R",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    1476,
+    0,
+    296,
+    364
+   ]
+  },
+  "wall_door_open_L_glow": {
+   "anchor": [
+    187,
+    241
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_open_L",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    337,
+    0,
+    341,
+    392
+   ]
+  },
+  "wall_door_open_R_glow": {
+   "anchor": [
+    148,
+    261
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_door_open_R",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    0,
+    0,
+    337,
+    412
+   ]
+  },
+  "wall_window_L_glow": {
+   "anchor": [
+    163,
+    241
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_window_L",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    813,
+    412,
+    284,
+    347
+   ]
+  },
+  "wall_window_R_glow": {
+   "anchor": [
+    74,
+    262
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_window_R",
+   "overlay": true,
+   "page": "walls_civic_glow.png",
+   "rect": [
+    935,
+    770,
+    180,
+    283
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "walls_civic_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

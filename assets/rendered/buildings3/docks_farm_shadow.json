@@ -1,0 +1,453 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "docks_farm",
+ "pages": [
+  [
+   "docks_farm_shadow.png",
+   2047,
+   86
+  ]
+ ],
+ "pieces": {
+  "barn_door_closed_L_ground": {
+   "anchor": [
+    19,
+    22
+   ],
+   "blend": "multiply",
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "barn_door_closed_L",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    981,
+    0,
+    161,
+    48
+   ]
+  },
+  "barn_door_closed_R_ground": {
+   "anchor": [
+    15,
+    38
+   ],
+   "blend": "multiply",
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "barn_door_closed_R",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    820,
+    0,
+    161,
+    49
+   ]
+  },
+  "barn_door_open_L_ground": {
+   "anchor": [
+    38,
+    22
+   ],
+   "blend": "multiply",
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "barn_door_open_L",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    436,
+    0,
+    180,
+    58
+   ]
+  },
+  "barn_door_open_R_ground": {
+   "anchor": [
+    16,
+    38
+   ],
+   "blend": "multiply",
+   "cells": [
+    2,
+    1
+   ],
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "barn_door_open_R",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    264,
+    0,
+    172,
+    59
+   ]
+  },
+  "crane_L_ground": {
+   "anchor": [
+    23,
+    24
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "crane_L",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    1142,
+    0,
+    203,
+    41
+   ]
+  },
+  "crane_R_ground": {
+   "anchor": [
+    24,
+    43
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "crane_R",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    616,
+    0,
+    204,
+    56
+   ]
+  },
+  "hoist_beam_L_ground": {
+   "anchor": [
+    28,
+    6
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "hoist_beam_L",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    1897,
+    0,
+    56,
+    21
+   ]
+  },
+  "hoist_beam_R_ground": {
+   "anchor": [
+    -7,
+    5
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "hoist_beam_R",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    0,
+    66,
+    48,
+    20
+   ]
+  },
+  "mooring_post_ground": {
+   "anchor": [
+    5,
+    8
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "mooring_post",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    268,
+    66,
+    39,
+    13
+   ]
+  },
+  "pier_deck_1_ground": {
+   "anchor": [
+    29,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "pier_deck_1",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    1427,
+    0,
+    79,
+    29
+   ]
+  },
+  "pier_deck_2_ground": {
+   "anchor": [
+    32,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "pier_deck_2",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    1506,
+    0,
+    82,
+    29
+   ]
+  },
+  "pile_edge_L_ground": {
+   "anchor": [
+    16,
+    10
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "pile_edge_L",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    48,
+    66,
+    48,
+    20
+   ]
+  },
+  "pile_edge_R_ground": {
+   "anchor": [
+    14,
+    10
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "pile_edge_R",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    96,
+    66,
+    50,
+    20
+   ]
+  },
+  "pit_rail_L_ground": {
+   "anchor": [
+    7,
+    16
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "pit_rail_L",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    1826,
+    0,
+    71,
+    23
+   ]
+  },
+  "pit_rail_R_ground": {
+   "anchor": [
+    7,
+    16
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "pit_rail_R",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    1754,
+    0,
+    72,
+    24
+   ]
+  },
+  "pit_rail_post_ground": {
+   "anchor": [
+    5,
+    11
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "pit_rail_post",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    208,
+    66,
+    60,
+    16
+   ]
+  },
+  "quay_corner_inner_ground": {
+   "anchor": [
+    24,
+    18
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "quay_corner_inner",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    1669,
+    0,
+    85,
+    25
+   ]
+  },
+  "quay_corner_outer_ground": {
+   "anchor": [
+    12,
+    18
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "quay_corner_outer",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    146,
+    66,
+    62,
+    20
+   ]
+  },
+  "quay_edge_L_ground": {
+   "anchor": [
+    17,
+    19
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "quay_edge_L",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    1588,
+    0,
+    81,
+    28
+   ]
+  },
+  "quay_edge_R_ground": {
+   "anchor": [
+    27,
+    20
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "quay_edge_R",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    1345,
+    0,
+    82,
+    30
+   ]
+  },
+  "scarecrow_ground": {
+   "anchor": [
+    4,
+    18
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "scarecrow",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    1953,
+    0,
+    94,
+    21
+   ]
+  },
+  "windmill_ground": {
+   "anchor": [
+    45,
+    43
+   ],
+   "blend": "multiply",
+   "cells": [
+    2,
+    2
+   ],
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "windmill",
+   "page": "docks_farm_shadow.png",
+   "rect": [
+    0,
+    0,
+    264,
+    66
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "docks_farm_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

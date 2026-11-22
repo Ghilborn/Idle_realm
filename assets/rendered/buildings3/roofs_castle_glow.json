@@ -1,0 +1,139 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "roofs_castle",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "roofs_castle_glow.png",
+   1496,
+   313
+  ]
+ ],
+ "pieces": {
+  "roof_x3_near_glow": {
+   "anchor": [
+    39,
+    384
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x3_near",
+   "overlay": true,
+   "page": "roofs_castle_glow.png",
+   "part": "near",
+   "rect": [
+    571,
+    0,
+    202,
+    231
+   ],
+   "ridge": "x",
+   "span": 3
+  },
+  "roof_x4_near_glow": {
+   "anchor": [
+    68,
+    316
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x4_near",
+   "overlay": true,
+   "page": "roofs_castle_glow.png",
+   "part": "near",
+   "rect": [
+    297,
+    0,
+    274,
+    290
+   ],
+   "ridge": "x",
+   "span": 4
+  },
+  "roof_x5_near_glow": {
+   "anchor": [
+    72,
+    323
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_x5_near",
+   "overlay": true,
+   "page": "roofs_castle_glow.png",
+   "part": "near",
+   "rect": [
+    0,
+    0,
+    297,
+    313
+   ],
+   "ridge": "x",
+   "span": 5
+  },
+  "roof_y3_near_glow": {
+   "anchor": [
+    161,
+    330
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y3_near",
+   "overlay": true,
+   "page": "roofs_castle_glow.png",
+   "part": "near",
+   "rect": [
+    773,
+    0,
+    189,
+    150
+   ],
+   "ridge": "y",
+   "span": 3
+  },
+  "roof_y4_near_glow": {
+   "anchor": [
+    192,
+    307
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y4_near",
+   "overlay": true,
+   "page": "roofs_castle_glow.png",
+   "part": "near",
+   "rect": [
+    962,
+    0,
+    243,
+    128
+   ],
+   "ridge": "y",
+   "span": 4
+  },
+  "roof_y5_near_glow": {
+   "anchor": [
+    222,
+    306
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "of": "roof_y5_near",
+   "overlay": true,
+   "page": "roofs_castle_glow.png",
+   "part": "near",
+   "rect": [
+    1205,
+    0,
+    291,
+    127
+   ],
+   "ridge": "y",
+   "span": 5
+  }
+ },
+ "scale": 2.0,
+ "sheet": "roofs_castle_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

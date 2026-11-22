@@ -1,0 +1,886 @@
+{
+ "kit": 3,
+ "pages": [
+  [
+   "roofs_civic.png",
+   2031,
+   1938
+  ],
+  [
+   "roofs_civic_2.png",
+   2044,
+   1494
+  ]
+ ],
+ "pieces": {
+  "belfry": {
+   "anchor": [
+    64,
+    336
+   ],
+   "kind": "cell",
+   "page": "roofs_civic_2.png",
+   "rect": [
+    1394,
+    410,
+    128,
+    365
+   ],
+   "shadow": true
+  },
+  "hip_x3_far": {
+   "anchor": [
+    252,
+    455
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic_2.png",
+   "part": "far",
+   "rect": [
+    946,
+    1164,
+    379,
+    299
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 3
+  },
+  "hip_x3_near": {
+   "anchor": [
+    127,
+    454
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic_2.png",
+   "part": "near",
+   "rect": [
+    1522,
+    410,
+    378,
+    360
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 3
+  },
+  "hip_x4_far": {
+   "anchor": [
+    316,
+    510
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic_2.png",
+   "part": "far",
+   "rect": [
+    445,
+    410,
+    475,
+    370
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 4
+  },
+  "hip_x4_near": {
+   "anchor": [
+    159,
+    509
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic.png",
+   "part": "near",
+   "rect": [
+    512,
+    1024,
+    474,
+    447
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 4
+  },
+  "hip_x5_far": {
+   "anchor": [
+    379,
+    566
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic.png",
+   "part": "far",
+   "rect": [
+    1461,
+    1024,
+    570,
+    442
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 5
+  },
+  "hip_x5_near": {
+   "anchor": [
+    191,
+    565
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic.png",
+   "part": "near",
+   "rect": [
+    0,
+    0,
+    570,
+    535
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 5
+  },
+  "hip_y3_far": {
+   "anchor": [
+    127,
+    455
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic_2.png",
+   "part": "far",
+   "rect": [
+    1325,
+    1164,
+    378,
+    299
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 3
+  },
+  "hip_y3_near": {
+   "anchor": [
+    251,
+    454
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic_2.png",
+   "part": "near",
+   "rect": [
+    0,
+    804,
+    378,
+    360
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 3
+  },
+  "hip_y4_far": {
+   "anchor": [
+    159,
+    510
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic_2.png",
+   "part": "far",
+   "rect": [
+    920,
+    410,
+    474,
+    370
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 4
+  },
+  "hip_y4_near": {
+   "anchor": [
+    316,
+    509
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic.png",
+   "part": "near",
+   "rect": [
+    986,
+    1024,
+    475,
+    447
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 4
+  },
+  "hip_y5_far": {
+   "anchor": [
+    191,
+    566
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic.png",
+   "part": "far",
+   "rect": [
+    0,
+    1496,
+    570,
+    442
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 5
+  },
+  "hip_y5_near": {
+   "anchor": [
+    379,
+    565
+   ],
+   "anchor_note": "on the ridge at the cut line",
+   "eave_z": 0,
+   "kind": "hip_end",
+   "page": "roofs_civic.png",
+   "part": "near",
+   "rect": [
+    570,
+    0,
+    570,
+    535
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 5
+  },
+  "roof_inner_0": {
+   "anchor": [
+    -17,
+    312
+   ],
+   "kind": "roof_inner_corner",
+   "page": "roofs_civic_2.png",
+   "rect": [
+    1767,
+    1164,
+    81,
+    79
+   ],
+   "span": 3,
+   "view": 0
+  },
+  "roof_inner_1": {
+   "anchor": [
+    15,
+    335
+   ],
+   "kind": "roof_inner_corner",
+   "page": "roofs_civic_2.png",
+   "rect": [
+    1848,
+    1164,
+    65,
+    58
+   ],
+   "span": 3,
+   "view": 1
+  },
+  "roof_inner_2": {
+   "anchor": [
+    98,
+    318
+   ],
+   "kind": "roof_inner_corner",
+   "page": "roofs_civic_2.png",
+   "rect": [
+    1913,
+    1164,
+    81,
+    53
+   ],
+   "span": 3,
+   "view": 2
+  },
+  "roof_inner_3": {
+   "anchor": [
+    49,
+    298
+   ],
+   "kind": "roof_inner_corner",
+   "page": "roofs_civic_2.png",
+   "rect": [
+    1703,
+    1164,
+    64,
+    85
+   ],
+   "span": 3,
+   "view": 3
+  },
+  "roof_valley_0": {
+   "anchor": [
+    223,
+    516
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "page": "roofs_civic_2.png",
+   "rect": [
+    1597,
+    804,
+    447,
+    340
+   ],
+   "shadow": true,
+   "span": 3,
+   "view": 0
+  },
+  "roof_valley_1": {
+   "anchor": [
+    251,
+    516
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "page": "roofs_civic_2.png",
+   "rect": [
+    448,
+    0,
+    445,
+    408
+   ],
+   "shadow": true,
+   "span": 3,
+   "view": 1
+  },
+  "roof_valley_2": {
+   "anchor": [
+    224,
+    502
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "page": "roofs_civic_2.png",
+   "rect": [
+    0,
+    0,
+    448,
+    410
+   ],
+   "shadow": true,
+   "span": 3,
+   "view": 2
+  },
+  "roof_valley_3": {
+   "anchor": [
+    194,
+    502
+   ],
+   "cells": [
+    3,
+    3
+   ],
+   "kind": "roof_valley",
+   "page": "roofs_civic_2.png",
+   "rect": [
+    0,
+    410,
+    445,
+    394
+   ],
+   "shadow": true,
+   "span": 3,
+   "view": 3
+  },
+  "roof_x3_far": {
+   "anchor": [
+    187,
+    484
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "far",
+   "rect": [
+    1068,
+    804,
+    309,
+    344
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_x3_mid": {
+   "anchor": [
+    158,
+    470
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "mid",
+   "rect": [
+    0,
+    1164,
+    281,
+    330
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_x3_mid2": {
+   "anchor": [
+    158,
+    470
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "mid",
+   "rect": [
+    281,
+    1164,
+    281,
+    330
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 3,
+   "variant": 1
+  },
+  "roof_x3_near": {
+   "anchor": [
+    158,
+    470
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "near",
+   "rect": [
+    723,
+    804,
+    345,
+    346
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_x4_far": {
+   "anchor": [
+    220,
+    539
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "far",
+   "rect": [
+    1390,
+    1496,
+    375,
+    415
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_x4_mid": {
+   "anchor": [
+    190,
+    525
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "mid",
+   "rect": [
+    893,
+    0,
+    345,
+    401
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_x4_mid2": {
+   "anchor": [
+    190,
+    525
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "mid",
+   "rect": [
+    1238,
+    0,
+    344,
+    401
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 4,
+   "variant": 1
+  },
+  "roof_x4_near": {
+   "anchor": [
+    190,
+    525
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "near",
+   "rect": [
+    980,
+    1496,
+    410,
+    417
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_x5_far": {
+   "anchor": [
+    251,
+    595
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "far",
+   "rect": [
+    473,
+    535,
+    437,
+    487
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 5
+  },
+  "roof_x5_mid": {
+   "anchor": [
+    222,
+    581
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "mid",
+   "rect": [
+    1194,
+    535,
+    409,
+    473
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 5
+  },
+  "roof_x5_mid2": {
+   "anchor": [
+    222,
+    581
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "mid",
+   "rect": [
+    1603,
+    535,
+    408,
+    473
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 5,
+   "variant": 1
+  },
+  "roof_x5_near": {
+   "anchor": [
+    222,
+    581
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "near",
+   "rect": [
+    0,
+    535,
+    473,
+    489
+   ],
+   "ridge": "x",
+   "shadow": true,
+   "span": 5
+  },
+  "roof_y3_far": {
+   "anchor": [
+    34,
+    483
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "far",
+   "rect": [
+    1377,
+    804,
+    220,
+    343
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_y3_mid": {
+   "anchor": [
+    34,
+    469
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "mid",
+   "rect": [
+    562,
+    1164,
+    192,
+    329
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_y3_mid2": {
+   "anchor": [
+    34,
+    469
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "mid",
+   "rect": [
+    754,
+    1164,
+    192,
+    329
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 3,
+   "variant": 1
+  },
+  "roof_y3_near": {
+   "anchor": [
+    187,
+    470
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "near",
+   "rect": [
+    378,
+    804,
+    345,
+    346
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 3
+  },
+  "roof_y4_far": {
+   "anchor": [
+    34,
+    538
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "far",
+   "rect": [
+    1765,
+    1496,
+    252,
+    414
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_y4_mid": {
+   "anchor": [
+    34,
+    524
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "mid",
+   "rect": [
+    1582,
+    0,
+    224,
+    400
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_y4_mid2": {
+   "anchor": [
+    34,
+    524
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic_2.png",
+   "part": "mid",
+   "rect": [
+    1806,
+    0,
+    224,
+    400
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 4,
+   "variant": 1
+  },
+  "roof_y4_near": {
+   "anchor": [
+    220,
+    525
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "near",
+   "rect": [
+    570,
+    1496,
+    410,
+    417
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 4
+  },
+  "roof_y5_far": {
+   "anchor": [
+    34,
+    594
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "far",
+   "rect": [
+    910,
+    535,
+    284,
+    486
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 5
+  },
+  "roof_y5_mid": {
+   "anchor": [
+    34,
+    580
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "mid",
+   "rect": [
+    0,
+    1024,
+    256,
+    472
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 5
+  },
+  "roof_y5_mid2": {
+   "anchor": [
+    34,
+    580
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "mid",
+   "rect": [
+    256,
+    1024,
+    256,
+    472
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 5,
+   "variant": 1
+  },
+  "roof_y5_near": {
+   "anchor": [
+    251,
+    581
+   ],
+   "eave_z": 0,
+   "kind": "roof_slice",
+   "page": "roofs_civic.png",
+   "part": "near",
+   "rect": [
+    1140,
+    0,
+    473,
+    489
+   ],
+   "ridge": "y",
+   "shadow": true,
+   "span": 5
+  }
+ },
+ "scale": 2.0,
+ "sheet": "roofs_civic",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

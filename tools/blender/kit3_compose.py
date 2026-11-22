@@ -21,7 +21,8 @@ ROOT = "A:/IdleRealm"
 RX, RY = 64.0, 32.0
 MOD = np.array((0.65, 0.665, 0.796), np.float32)
 GROUND = np.array((0.47, 0.45, 0.42), np.float32)
-DIMS = {"common": (25, 192), "wealthy": (21, 230)}   # kit3_dims (sheet px)
+DIMS = {"common": (25, 192), "wealthy": (21, 230), "slum": (18, 128), "civic": (32, 228), "castle": (25, 235),
+        "farm": (25, 143)}   # kit3_dims (sheet px)
 PL, TOP = DIMS["common"]
 SET = ["common"]
 
@@ -64,17 +65,19 @@ def plan():
         P_.append((f"walls_{SET[0]}", "plinth_L", i + 0.5, 0, 0, (1, i - 0)))
         P_.append((f"walls_{SET[0]}", front[i], i + 0.5, 0, 0, (2, i)))
         P_.append((f"walls_{SET[0]}", upper_f[i], i + 0.5, 0, TOP, (5, i)))
-    for j, (g, u) in enumerate((("wall_window_R", "upper_window_R"), ("wall_plain_R", "upper_plain_R"))):
+    dep = 3 if SET[0] in ("civic", "castle") else 2
+    for j, (g, u) in enumerate((("wall_window_R", "upper_window_R"), ("wall_plain_R", "upper_plain_R"),
+                                ("wall_window_R", "upper_plain_R"))[:dep]):
         P_.append((f"walls_{SET[0]}", "plinth_R", 3, j + 0.5, 0, (1, 3 - j - 0.5)))
         P_.append((f"walls_{SET[0]}", g, 3, j + 0.5, 0, (2, 3 - j - 0.5)))
         P_.append((f"walls_{SET[0]}", u, 3, j + 0.5, TOP, (5, 3 - j - 0.5)))
-    for (u, v) in ((0, 0), (3, 0), (3, 2)):
+    for (u, v) in ((0, 0), (3, 0), (3, dep)):
         P_.append((f"walls_{SET[0]}", "post_outer", u, v, 0, (3, u - v)))
     P_.append((f"walls_{SET[0]}", "plinth_corner", 3, 0, 0, (1.5, 3)))
     storey = TOP - PL
-    P_.append((f"roofs_{SET[0]}", "chimney", 0.5, 1.0, storey, (7, 0)))
+    P_.append((f"roofs_{SET[0]}", "chimney", 0.5, dep / 2.0, storey, (7, 0)))
     for k, part in enumerate(("far", "mid", "near")):
-        P_.append((f"roofs_{SET[0]}", f"roof_x2_{part}", k + 0.5, 1.0, storey, (8, k)))
+        P_.append((f"roofs_{SET[0]}", f"roof_x{dep}_{part}", k + 0.5, dep / 2.0, storey, (8, k)))
     return P_
 
 

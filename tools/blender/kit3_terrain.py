@@ -386,6 +386,9 @@ def builder(sheet, pid):
             return (lambda: rot(cliff_lip(), 1)) if f == "R" else cliff_lip
         return None
     # docks_farm
+    import kit3_old as OLD
+    if pid in OLD.FARM:
+        return OLD.FARM[pid]
     one = {"pile_edge": pile_edge, "pit_rail": pit_rail, "quay_edge": quay_face}
     if base in one:
         fn = one[base]

@@ -343,7 +343,7 @@ static func check_glow() -> Array[String]:
 static func check_dusk() -> Array[String]:
 	var fails: Array[String] = []
 	var night := Color(0.15, 0.17, 0.3)
-	BuildingKit.reset()
+	load("res://tests/test_building_kit.gd").pin_v1()
 	var v1 := Lighting.ambient_color(0.5, night, false)
 	if not v1.is_equal_approx(Color.WHITE.lerp(night, 0.5)):
 		fails.append("kit v1 tint changed: %s" % v1)

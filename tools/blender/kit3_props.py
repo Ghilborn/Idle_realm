@@ -878,6 +878,9 @@ def props_builder(pid):
     one = {"awning": lambda: awning_edge("red"), "lantern_wall": lantern_wall, "fence_plank": fence_plank,
            "fence_gate": lambda: fence_plank(True), "fence_stone": fence_stone, "fence_wattle": fence_wattle,
            "hitching_post": hitching_post, "notice_board": notice_board, "sign_bracket": lambda: sign(None)}
+    import kit3_old as OLD
+    if base in OLD.PROPS_LR:
+        return _lr(OLD.PROPS_LR[base], f)
     if base in one:
         return _lr(one[base], f)
     if base.startswith("sign_"):
@@ -888,6 +891,8 @@ def props_builder(pid):
     cell = {"lantern_post": lantern_post, "brazier": brazier, "crates": crates_pile, "sacks": sacks_pile,
             "fence_plank_post": fence_post_plank, "fence_stone_post": fence_post_stone, "fence_wattle_post": fence_post_wattle,
             "market_cross": market_cross, "pole": pole, "well": well}
+    if pid in OLD.PROPS:
+        return OLD.PROPS[pid]
     if pid in cell:
         return cell[pid]
     if pid == "bench":

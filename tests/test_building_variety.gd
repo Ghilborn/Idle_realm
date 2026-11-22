@@ -92,9 +92,9 @@ static func _is_addon(p: Dictionary) -> bool:
 ## rectangles it was (hash recorded before shapes existed).
 static func check_v1_unchanged() -> Array[String]:
 	var fails: Array[String] = []
-	BuildingKit.reset()
+	load("res://tests/test_building_kit.gd").pin_v1()
 	if BuildingKit.kit_version() != 1 or BuildingKit.varied():
-		fails.append("the shipped config is not kit v1 (the coordinator switches it): variety must be off for v1")
+		fails.append("kit v1 config: variety must be off for v1")
 		return fails
 	var n := 0
 	for b in _drawn(_town(7)):

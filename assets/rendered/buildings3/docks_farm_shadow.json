@@ -10,7 +10,7 @@
  "pages": [
   [
    "docks_farm_shadow.png",
-   2000,
+   2045,
    87
   ]
  ],
@@ -177,8 +177,8 @@
    "of": "hoist_beam_R",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1952,
     0,
+    66,
     48,
     21
    ]
@@ -195,7 +195,7 @@
    "of": "mooring_post",
    "page": "docks_farm_shadow.png",
    "rect": [
-    258,
+    212,
     66,
     42,
     13
@@ -250,7 +250,7 @@
    "of": "pile_edge_L",
    "page": "docks_farm_shadow.png",
    "rect": [
-    144,
+    98,
     66,
     50,
     20
@@ -269,7 +269,7 @@
    "of": "pile_edge_R",
    "page": "docks_farm_shadow.png",
    "rect": [
-    0,
+    48,
     66,
     50,
     21
@@ -325,7 +325,7 @@
    "of": "pit_rail_post",
    "page": "docks_farm_shadow.png",
    "rect": [
-    300,
+    254,
     66,
     56,
     12
@@ -361,7 +361,7 @@
    "of": "quay_corner_outer",
    "page": "docks_farm_shadow.png",
    "rect": [
-    194,
+    148,
     66,
     64,
     20
@@ -407,7 +407,7 @@
   },
   "scarecrow_ground": {
    "anchor": [
-    4,
+    5,
     18
    ],
    "blend": "multiply",
@@ -417,10 +417,10 @@
    "of": "scarecrow",
    "page": "docks_farm_shadow.png",
    "rect": [
-    50,
-    66,
-    94,
-    21
+    1952,
+    0,
+    93,
+    22
    ]
   },
   "windmill_ground": {

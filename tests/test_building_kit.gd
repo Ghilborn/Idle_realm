@@ -40,7 +40,16 @@ static func _drawn(town: SettlementTown) -> Array[Dictionary]:
 
 ## Every building of the city assembles in every view with no missing piece, and the pieces add
 ## up: one near-wall piece per outline cell per storey, a roof whose rows cover the width.
+## Kit v1 tests: the shipped config with kit_version 1 (the game ships kit v3 since 2026-11-22).
+static func pin_v1() -> void:
+	BuildingKit.reset()
+	var c: Dictionary = GameData.load_json("res://data/building_kit.json").duplicate(true)
+	c["kit_version"] = 1
+	BuildingKit.use_config(c)
+
+
 static func check_city(seed_value: int) -> Array[String]:
+	pin_v1()
 	var fails: Array[String] = []
 	var list := _drawn(_town(seed_value))
 	if list.size() < 100:
@@ -79,12 +88,14 @@ static func check_city(seed_value: int) -> Array[String]:
 			sum += s
 		if sum != mini(rect.size.x, rect.size.y) and rect.size.x != rect.size.y:
 			fails.append("%s: roof rows %s don't cover the width" % [tag, spans])
+	BuildingKit.reset()
 	return fails
 
 
 ## Anchors and rects agree: every piece sits on the footprint's outline (edges, vertices) or over
 ## it (roof), and the drawn sprites span the footprint's diamond on screen.
 static func check_anchors(seed_value: int) -> Array[String]:
+	pin_v1()
 	var fails: Array[String] = []
 	for b in _drawn(_town(seed_value)):
 		var tag := "%s #%d %s" % [b["type"], int(b.get("sid", -1)), b["rect"]]
@@ -127,6 +138,7 @@ static func check_anchors(seed_value: int) -> Array[String]:
 			fails.append("%s: walls span x %.0f..%.0f on screen, the footprint %.0f..%.0f" % [tag, sx0, sx1, left, right])
 		if absf(sy1 - bottom) > 20.0:
 			fails.append("%s: walls reach y %.0f, the footprint's front corner %.0f" % [tag, sy1, bottom])
+	BuildingKit.reset()
 	return fails
 
 

@@ -10,15 +10,15 @@
  "pages": [
   [
    "props_shadow.png",
-   2010,
+   2044,
    271
   ]
  ],
  "pieces": {
   "ale_stake_L": {
    "anchor": [
-    8,
-    89
+    19,
+    94
    ],
    "blend": "multiply",
    "facing": "L",
@@ -26,16 +26,16 @@
    "of": "ale_stake_L",
    "page": "props_shadow.png",
    "rect": [
-    1566,
-    96,
-    22,
-    61
+    1708,
+    0,
+    33,
+    70
    ]
   },
   "ale_stake_L_ground": {
    "anchor": [
-    -59,
-    -1
+    -53,
+    0
    ],
    "blend": "multiply",
    "facing": "L",
@@ -45,16 +45,16 @@
    "of": "ale_stake_L",
    "page": "props_shadow.png",
    "rect": [
-    1766,
+    1828,
     249,
-    17,
-    5
+    21,
+    7
    ]
   },
   "ale_stake_R": {
    "anchor": [
-    2,
-    93
+    3,
+    92
    ],
    "blend": "multiply",
    "facing": "R",
@@ -62,16 +62,16 @@
    "of": "ale_stake_R",
    "page": "props_shadow.png",
    "rect": [
-    1441,
+    1757,
     217,
-    14,
-    24
+    23,
+    23
    ]
   },
   "ale_stake_R_ground": {
    "anchor": [
-    -96,
-    13
+    -94,
+    11
    ],
    "blend": "multiply",
    "facing": "R",
@@ -81,10 +81,10 @@
    "of": "ale_stake_R",
    "page": "props_shadow.png",
    "rect": [
-    233,
+    1514,
     249,
-    36,
-    19
+    35,
+    18
    ]
   },
   "awning1_blue_L": {
@@ -98,7 +98,7 @@
    "of": "awning1_blue_L",
    "page": "props_shadow.png",
    "rect": [
-    1741,
+    1775,
     0,
     34,
     70
@@ -118,7 +118,7 @@
    "of": "awning1_blue_L",
    "page": "props_shadow.png",
    "rect": [
-    333,
+    360,
     249,
     64,
     19
@@ -156,8 +156,8 @@
    "of": "awning1_blue_R",
    "page": "props_shadow.png",
    "rect": [
-    1847,
-    164,
+    0,
+    217,
     130,
     32
    ],
@@ -174,7 +174,7 @@
    "of": "awning1_ochre_L",
    "page": "props_shadow.png",
    "rect": [
-    1775,
+    1809,
     0,
     34,
     70
@@ -194,7 +194,7 @@
    "of": "awning1_ochre_L",
    "page": "props_shadow.png",
    "rect": [
-    397,
+    424,
     249,
     64,
     19
@@ -232,7 +232,7 @@
    "of": "awning1_ochre_R",
    "page": "props_shadow.png",
    "rect": [
-    0,
+    130,
     217,
     130,
     32
@@ -250,7 +250,7 @@
    "of": "awning1_red_L",
    "page": "props_shadow.png",
    "rect": [
-    1707,
+    1741,
     0,
     34,
     70
@@ -270,7 +270,7 @@
    "of": "awning1_red_L",
    "page": "props_shadow.png",
    "rect": [
-    269,
+    296,
     249,
     64,
     19
@@ -308,7 +308,7 @@
    "of": "awning1_red_R",
    "page": "props_shadow.png",
    "rect": [
-    1717,
+    1806,
     164,
     130,
     32
@@ -574,7 +574,7 @@
    "of": "awning3_blue_L",
    "page": "props_shadow.png",
    "rect": [
-    1755,
+    1733,
     96,
     167,
     53
@@ -726,7 +726,7 @@
    "of": "awning3_red_L",
    "page": "props_shadow.png",
    "rect": [
-    1588,
+    1566,
     96,
     167,
     53
@@ -764,7 +764,7 @@
    "of": "awning3_red_R",
    "page": "props_shadow.png",
    "rect": [
-    1809,
+    1843,
     0,
     201,
     68
@@ -801,7 +801,7 @@
    "of": "awning_L",
    "page": "props_shadow.png",
    "rect": [
-    1497,
+    1559,
     249,
     49,
     15
@@ -837,7 +837,7 @@
    "of": "awning_R",
    "page": "props_shadow.png",
    "rect": [
-    720,
+    761,
     217,
     55,
     27
@@ -855,7 +855,7 @@
    "of": "bench",
    "page": "props_shadow.png",
    "rect": [
-    177,
+    240,
     249,
     56,
     21
@@ -873,7 +873,7 @@
    "of": "brazier",
    "page": "props_shadow.png",
    "rect": [
-    111,
+    174,
     249,
     66,
     21
@@ -891,7 +891,7 @@
    "of": "crates",
    "page": "props_shadow.png",
    "rect": [
-    657,
+    698,
     217,
     63,
     29
@@ -910,7 +910,7 @@
    "of": "fence_gate_L",
    "page": "props_shadow.png",
    "rect": [
-    1805,
+    1855,
     217,
     74,
     23
@@ -929,7 +929,7 @@
    "of": "fence_gate_R",
    "page": "props_shadow.png",
    "rect": [
-    1529,
+    1556,
     217,
     74,
     24
@@ -948,7 +948,7 @@
    "of": "fence_plank_L",
    "page": "props_shadow.png",
    "rect": [
-    1455,
+    1482,
     217,
     74,
     24
@@ -967,7 +967,7 @@
    "of": "fence_plank_R",
    "page": "props_shadow.png",
    "rect": [
-    1730,
+    1780,
     217,
     75,
     23
@@ -985,7 +985,7 @@
    "of": "fence_plank_post",
    "page": "props_shadow.png",
    "rect": [
-    1593,
+    1655,
     249,
     57,
     14
@@ -1004,8 +1004,8 @@
    "of": "fence_stone_L",
    "page": "props_shadow.png",
    "rect": [
-    1940,
-    217,
+    0,
+    249,
     63,
     22
    ]
@@ -1023,7 +1023,7 @@
    "of": "fence_stone_R",
    "page": "props_shadow.png",
    "rect": [
-    1157,
+    1198,
     217,
     63,
     25
@@ -1041,7 +1041,7 @@
    "of": "fence_stone_post",
    "page": "props_shadow.png",
    "rect": [
-    1546,
+    1608,
     249,
     47,
     15
@@ -1060,7 +1060,7 @@
    "of": "fence_wattle_L",
    "page": "props_shadow.png",
    "rect": [
-    1220,
+    1261,
     217,
     73,
     25
@@ -1079,7 +1079,7 @@
    "of": "fence_wattle_R",
    "page": "props_shadow.png",
    "rect": [
-    899,
+    940,
     217,
     73,
     26
@@ -1097,7 +1097,7 @@
    "of": "fence_wattle_post",
    "page": "props_shadow.png",
    "rect": [
-    1716,
+    1778,
     249,
     50,
     11
@@ -1105,7 +1105,7 @@
   },
   "fountain_ground": {
    "anchor": [
-    100,
+    97,
     32
    ],
    "blend": "multiply",
@@ -1122,7 +1122,7 @@
     593,
     0,
     209,
-    84
+    81
    ]
   },
   "gallows_L_ground": {
@@ -1150,7 +1150,7 @@
   },
   "gallows_R_ground": {
    "anchor": [
-    61,
+    62,
     40
    ],
    "blend": "multiply",
@@ -1167,8 +1167,8 @@
    "rect": [
     1058,
     0,
-    253,
-    74
+    254,
+    73
    ]
   },
   "haystack_ground": {
@@ -1183,10 +1183,10 @@
    "of": "haystack",
    "page": "props_shadow.png",
    "rect": [
-    366,
-    217,
+    1717,
+    164,
     89,
-    30
+    33
    ]
   },
   "hide_rack_L_ground": {
@@ -1202,7 +1202,7 @@
    "of": "hide_rack_L",
    "page": "props_shadow.png",
    "rect": [
-    972,
+    1013,
     217,
     92,
     26
@@ -1221,7 +1221,7 @@
    "of": "hide_rack_R",
    "page": "props_shadow.png",
    "rect": [
-    1064,
+    1105,
     217,
     93,
     26
@@ -1240,7 +1240,7 @@
    "of": "hitching_post_L",
    "page": "props_shadow.png",
    "rect": [
-    1293,
+    1334,
     217,
     74,
     25
@@ -1259,7 +1259,7 @@
    "of": "hitching_post_R",
    "page": "props_shadow.png",
    "rect": [
-    1367,
+    1408,
     217,
     74,
     25
@@ -1277,7 +1277,7 @@
    "of": "lantern_post",
    "page": "props_shadow.png",
    "rect": [
-    775,
+    816,
     217,
     124,
     26
@@ -1311,7 +1311,7 @@
    "of": "lantern_wall_R",
    "page": "props_shadow.png",
    "rect": [
-    632,
+    673,
     217,
     25,
     29
@@ -1330,7 +1330,7 @@
    "of": "lantern_wall_R",
    "page": "props_shadow.png",
    "rect": [
-    1650,
+    1712,
     249,
     36,
     13
@@ -1349,7 +1349,7 @@
    "of": "laundry_L",
    "page": "props_shadow.png",
    "rect": [
-    0,
+    63,
     249,
     56,
     22
@@ -1368,7 +1368,7 @@
    "of": "laundry_R",
    "page": "props_shadow.png",
    "rect": [
-    56,
+    119,
     249,
     55,
     22
@@ -1405,7 +1405,7 @@
    "of": "notice_board_L",
    "page": "props_shadow.png",
    "rect": [
-    130,
+    260,
     217,
     118,
     32
@@ -1424,7 +1424,7 @@
    "of": "notice_board_R",
    "page": "props_shadow.png",
    "rect": [
-    248,
+    378,
     217,
     118,
     32
@@ -1442,7 +1442,7 @@
    "of": "pole",
    "page": "props_shadow.png",
    "rect": [
-    1603,
+    1630,
     217,
     127,
     24
@@ -1460,7 +1460,7 @@
    "of": "sacks",
    "page": "props_shadow.png",
    "rect": [
-    1879,
+    1929,
     217,
     61,
     22
@@ -1477,7 +1477,7 @@
    "of": "sign_alchemist_L",
    "page": "props_shadow.png",
    "rect": [
-    1311,
+    1312,
     0,
     22,
     72
@@ -1513,7 +1513,7 @@
    "of": "sign_alchemist_R",
    "page": "props_shadow.png",
    "rect": [
-    461,
+    488,
     249,
     57,
     19
@@ -1530,7 +1530,7 @@
    "of": "sign_baker_L",
    "page": "props_shadow.png",
    "rect": [
-    1333,
+    1334,
     0,
     22,
     72
@@ -1566,7 +1566,7 @@
    "of": "sign_baker_R",
    "page": "props_shadow.png",
    "rect": [
-    518,
+    545,
     249,
     57,
     19
@@ -1583,7 +1583,7 @@
    "of": "sign_bank_L",
    "page": "props_shadow.png",
    "rect": [
-    1355,
+    1356,
     0,
     22,
     72
@@ -1619,7 +1619,7 @@
    "of": "sign_bank_R",
    "page": "props_shadow.png",
    "rect": [
-    575,
+    602,
     249,
     57,
     19
@@ -1636,7 +1636,7 @@
    "of": "sign_blacksmith_L",
    "page": "props_shadow.png",
    "rect": [
-    1377,
+    1378,
     0,
     22,
     72
@@ -1672,7 +1672,7 @@
    "of": "sign_blacksmith_R",
    "page": "props_shadow.png",
    "rect": [
-    632,
+    659,
     249,
     57,
     19
@@ -1689,7 +1689,7 @@
    "of": "sign_bowyer_L",
    "page": "props_shadow.png",
    "rect": [
-    1399,
+    1400,
     0,
     22,
     72
@@ -1725,7 +1725,7 @@
    "of": "sign_bowyer_R",
    "page": "props_shadow.png",
    "rect": [
-    689,
+    716,
     249,
     57,
     19
@@ -1759,7 +1759,7 @@
    "of": "sign_bracket_R",
    "page": "props_shadow.png",
    "rect": [
-    1487,
+    1549,
     249,
     10,
     17
@@ -1778,7 +1778,7 @@
    "of": "sign_bracket_R",
    "page": "props_shadow.png",
    "rect": [
-    1686,
+    1748,
     249,
     30,
     13
@@ -1795,7 +1795,7 @@
    "of": "sign_butcher_L",
    "page": "props_shadow.png",
    "rect": [
-    1421,
+    1422,
     0,
     22,
     72
@@ -1831,7 +1831,7 @@
    "of": "sign_butcher_R",
    "page": "props_shadow.png",
    "rect": [
-    746,
+    773,
     249,
     57,
     19
@@ -1848,7 +1848,7 @@
    "of": "sign_carpenter_L",
    "page": "props_shadow.png",
    "rect": [
-    1443,
+    1444,
     0,
     22,
     72
@@ -1884,7 +1884,7 @@
    "of": "sign_carpenter_R",
    "page": "props_shadow.png",
    "rect": [
-    803,
+    830,
     249,
     57,
     19
@@ -1901,7 +1901,7 @@
    "of": "sign_cooper_L",
    "page": "props_shadow.png",
    "rect": [
-    1465,
+    1466,
     0,
     22,
     72
@@ -1937,7 +1937,7 @@
    "of": "sign_cooper_R",
    "page": "props_shadow.png",
    "rect": [
-    860,
+    887,
     249,
     57,
     19
@@ -1954,7 +1954,7 @@
    "of": "sign_dyer_L",
    "page": "props_shadow.png",
    "rect": [
-    1487,
+    1488,
     0,
     22,
     72
@@ -1990,7 +1990,7 @@
    "of": "sign_dyer_R",
    "page": "props_shadow.png",
    "rect": [
-    917,
+    944,
     249,
     57,
     19
@@ -2007,7 +2007,7 @@
    "of": "sign_fishmonger_L",
    "page": "props_shadow.png",
    "rect": [
-    1509,
+    1510,
     0,
     22,
     72
@@ -2043,7 +2043,7 @@
    "of": "sign_fishmonger_R",
    "page": "props_shadow.png",
    "rect": [
-    974,
+    1001,
     249,
     57,
     19
@@ -2060,7 +2060,7 @@
    "of": "sign_jeweler_L",
    "page": "props_shadow.png",
    "rect": [
-    1531,
+    1532,
     0,
     22,
     72
@@ -2096,7 +2096,7 @@
    "of": "sign_jeweler_R",
    "page": "props_shadow.png",
    "rect": [
-    1031,
+    1058,
     249,
     57,
     19
@@ -2113,7 +2113,7 @@
    "of": "sign_mason_L",
    "page": "props_shadow.png",
    "rect": [
-    1553,
+    1554,
     0,
     22,
     72
@@ -2149,7 +2149,7 @@
    "of": "sign_mason_R",
    "page": "props_shadow.png",
    "rect": [
-    1088,
+    1115,
     249,
     57,
     19
@@ -2166,7 +2166,7 @@
    "of": "sign_potter_L",
    "page": "props_shadow.png",
    "rect": [
-    1575,
+    1576,
     0,
     22,
     72
@@ -2202,7 +2202,7 @@
    "of": "sign_potter_R",
    "page": "props_shadow.png",
    "rect": [
-    1145,
+    1172,
     249,
     57,
     19
@@ -2219,7 +2219,7 @@
    "of": "sign_scribe_L",
    "page": "props_shadow.png",
    "rect": [
-    1597,
+    1598,
     0,
     22,
     72
@@ -2255,7 +2255,7 @@
    "of": "sign_scribe_R",
    "page": "props_shadow.png",
    "rect": [
-    1202,
+    1229,
     249,
     57,
     19
@@ -2272,7 +2272,7 @@
    "of": "sign_tailor_L",
    "page": "props_shadow.png",
    "rect": [
-    1619,
+    1620,
     0,
     22,
     72
@@ -2308,7 +2308,7 @@
    "of": "sign_tailor_R",
    "page": "props_shadow.png",
    "rect": [
-    1259,
+    1286,
     249,
     57,
     19
@@ -2325,7 +2325,7 @@
    "of": "sign_tanner_L",
    "page": "props_shadow.png",
    "rect": [
-    1641,
+    1642,
     0,
     22,
     72
@@ -2361,7 +2361,7 @@
    "of": "sign_tanner_R",
    "page": "props_shadow.png",
    "rect": [
-    1316,
+    1343,
     249,
     57,
     19
@@ -2378,7 +2378,7 @@
    "of": "sign_tavern_L",
    "page": "props_shadow.png",
    "rect": [
-    1663,
+    1664,
     0,
     22,
     72
@@ -2414,7 +2414,7 @@
    "of": "sign_tavern_R",
    "page": "props_shadow.png",
    "rect": [
-    1373,
+    1400,
     249,
     57,
     19
@@ -2431,7 +2431,7 @@
    "of": "sign_weaver_L",
    "page": "props_shadow.png",
    "rect": [
-    1685,
+    1686,
     0,
     22,
     72
@@ -2467,7 +2467,7 @@
    "of": "sign_weaver_R",
    "page": "props_shadow.png",
    "rect": [
-    1430,
+    1457,
     249,
     57,
     19
@@ -2624,7 +2624,7 @@
    "of": "stocks_L",
    "page": "props_shadow.png",
    "rect": [
-    455,
+    496,
     217,
     89,
     30
@@ -2643,7 +2643,7 @@
    "of": "stocks_R",
    "page": "props_shadow.png",
    "rect": [
-    544,
+    585,
     217,
     88,
     30

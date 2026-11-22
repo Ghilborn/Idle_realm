@@ -457,6 +457,9 @@ FURN = dict(table=F_table, chair=F_chair, bench=F_bench, bed=lambda S: F_bed(S),
             hay=F_hay, stone_pile=F_stone_pile, chopping_block=F_chopping_block, quench_tub=F_quench_tub,
             weapon_rack=F_weapon_rack, armour_stand=F_armour_stand, tool_rack=F_tool_rack, stall=lambda S: None)
 
+import kit3_old as OLD  # noqa: E402
+FURN.update(OLD.FURN_NEW)
+
 
 def builder(pid):
     face = None

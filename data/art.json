@@ -1,6 +1,6 @@
 {
 	"_doc": "ART_SCALE (docs/plans/14_12_shapes_and_art_scale.md): pixel density of the art relative to world units. Each sheet JSON declares its own \"scale\"; art is drawn at 1/scale. Keep 1.0 until every sheet is converted. \"lighting\" (kit v3 only, read by scripts/world/lighting.gd): the world's CanvasModulate goes white -> dusk_tint at dusk_at of the way to night -> night_tint (default: data/life.json night_tint); glow_gain scales the additive kit glow sprites (glow_night_gain at full night).",
-	"art_scale": 1.0,
+	"art_scale": 2.0,
 	"lighting": {
 		"dusk_tint": [0.65, 0.665, 0.80],
 		"dusk_at": 0.5,

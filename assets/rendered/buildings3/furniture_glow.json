@@ -6,8 +6,8 @@
  "pages": [
   [
    "furniture_glow.png",
-   2040,
-   521
+   2000,
+   638
   ]
  ],
  "pieces": {
@@ -26,8 +26,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1209,
     0,
+    243,
     181,
     167
    ],
@@ -48,8 +48,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1663,
-    0,
+    454,
+    243,
     172,
     162
    ],
@@ -70,7 +70,7 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1037,
+    1800,
     0,
     172,
     168
@@ -92,8 +92,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    234,
-    190,
+    860,
+    243,
     181,
     161
    ],
@@ -114,7 +114,7 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    0,
+    763,
     0,
     223,
     190
@@ -136,8 +136,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1905,
-    352,
+    981,
+    554,
     127,
     61
    ],
@@ -158,8 +158,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1701,
-    352,
+    855,
+    554,
     126,
     63
    ],
@@ -180,8 +180,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    0,
-    352,
+    480,
+    410,
     124,
     114
    ],
@@ -202,8 +202,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1701,
-    190,
+    357,
+    410,
     123,
     135
    ],
@@ -224,8 +224,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1560,
-    190,
+    216,
+    410,
     141,
     139
    ],
@@ -243,8 +243,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    415,
-    190,
+    1041,
+    243,
     235,
     159
    ]
@@ -261,8 +261,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    650,
-    190,
+    1276,
+    243,
     235,
     158
    ]
@@ -279,8 +279,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    885,
-    190,
+    1511,
+    243,
     237,
     156
    ]
@@ -297,8 +297,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    0,
-    190,
+    626,
+    243,
     234,
     162
    ]
@@ -315,8 +315,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1344,
-    190,
+    0,
+    410,
     216,
     144
    ]
@@ -333,8 +333,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1122,
-    190,
+    1748,
+    243,
     222,
     148
    ]
@@ -351,8 +351,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    790,
-    352,
+    0,
+    554,
     144,
     84
    ]
@@ -369,16 +369,16 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    358,
-    352,
+    1574,
+    410,
     148,
     91
    ]
   },
   "fire_small_2_glow": {
    "anchor": [
-    66,
-    39
+    77,
+    45
    ],
    "frame": 2,
    "frames": 6,
@@ -387,16 +387,16 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    506,
-    352,
-    152,
-    89
+    1404,
+    410,
+    170,
+    98
    ]
   },
   "fire_small_3_glow": {
    "anchor": [
-    62,
-    33
+    69,
+    40
    ],
    "frame": 3,
    "frames": 6,
@@ -405,10 +405,10 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1059,
-    352,
-    132,
-    80
+    1722,
+    410,
+    146,
+    90
    ]
   },
   "fire_small_4_glow": {
@@ -423,8 +423,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    934,
-    352,
+    144,
+    554,
     125,
     84
    ]
@@ -441,8 +441,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    658,
-    352,
+    1868,
+    410,
     132,
     87
    ]
@@ -463,8 +463,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1390,
-    0,
+    181,
+    243,
     273,
     165
    ],
@@ -486,7 +486,7 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    487,
+    1250,
     0,
     270,
     170
@@ -509,7 +509,7 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    223,
+    986,
     0,
     264,
     170
@@ -532,7 +532,7 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    757,
+    1520,
     0,
     280,
     169
@@ -555,10 +555,33 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1278,
-    352,
+    525,
+    554,
     100,
     70
+   ],
+   "tag": "hearth"
+  },
+  "hearth_N_glow": {
+   "anchor": [
+    56,
+    22
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "hearth_N",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1108,
+    554,
+    104,
+    51
    ],
    "tag": "hearth"
   },
@@ -578,8 +601,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1378,
-    352,
+    625,
+    554,
     94,
     69
    ],
@@ -601,8 +624,8 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    160,
-    466,
+    1212,
+    554,
     83,
     40
    ],
@@ -610,8 +633,8 @@
   },
   "kiln_E_glow": {
    "anchor": [
-    -14,
-    17
+    47,
+    56
    ],
    "cells": [
     1,
@@ -624,17 +647,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1191,
-    352,
-    87,
-    78
+    1276,
+    410,
+    128,
+    102
    ],
    "tag": "kiln"
   },
   "kiln_N_glow": {
    "anchor": [
-    -35,
-    60
+    37,
+    42
    ],
    "cells": [
     1,
@@ -647,17 +670,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    0,
-    466,
-    68,
-    55
+    399,
+    554,
+    126,
+    71
    ],
    "tag": "kiln"
   },
   "kiln_S_glow": {
    "anchor": [
-    39,
-    24
+    81,
+    32
    ],
    "cells": [
     1,
@@ -670,17 +693,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    135,
-    466,
-    25,
-    41
+    269,
+    554,
+    130,
+    76
    ],
    "tag": "kiln"
   },
   "kiln_W_glow": {
    "anchor": [
-    102,
-    59
+    80,
+    41
    ],
    "cells": [
     1,
@@ -693,17 +716,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    68,
-    466,
-    67,
-    53
+    719,
+    554,
+    136,
+    66
    ],
    "tag": "kiln"
   },
   "oven_E_glow": {
    "anchor": [
-    -6,
-    56
+    77,
+    67
    ],
    "cells": [
     1,
@@ -716,17 +739,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1932,
-    190,
-    108,
-    123
+    604,
+    410,
+    173,
+    111
    ],
    "tag": "oven"
   },
   "oven_N_glow": {
    "anchor": [
-    -29,
-    69
+    77,
+    65
    ],
    "cells": [
     1,
@@ -739,17 +762,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1827,
-    352,
-    78,
-    63
+    777,
+    410,
+    171,
+    106
    ],
    "tag": "oven"
   },
   "oven_S_glow": {
    "anchor": [
-    115,
-    56
+    84,
+    63
    ],
    "cells": [
     1,
@@ -762,17 +785,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1824,
-    190,
-    108,
-    123
+    948,
+    410,
+    165,
+    105
    ],
    "tag": "oven"
   },
   "oven_W_glow": {
    "anchor": [
-    109,
-    73
+    80,
+    65
    ],
    "cells": [
     1,
@@ -785,17 +808,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1620,
-    352,
-    81,
-    65
+    1113,
+    410,
+    163,
+    104
    ],
    "tag": "oven"
   },
   "smelter_E_glow": {
    "anchor": [
-    1,
-    38
+    79,
+    173
    ],
    "cells": [
     1,
@@ -808,17 +831,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    124,
-    352,
-    118,
-    108
+    421,
+    0,
+    214,
+    224
    ],
    "tag": "smelter"
   },
   "smelter_N_glow": {
    "anchor": [
-    -46,
-    67
+    60,
+    173
    ],
    "cells": [
     1,
@@ -831,17 +854,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1472,
-    352,
-    79,
-    66
+    635,
+    0,
+    128,
+    194
    ],
    "tag": "smelter"
   },
   "smelter_S_glow": {
    "anchor": [
-    116,
-    30
+    91,
+    173
    ],
    "cells": [
     1,
@@ -854,17 +877,17 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    242,
-    352,
-    116,
-    100
+    207,
+    0,
+    214,
+    225
    ],
    "tag": "smelter"
   },
   "smelter_W_glow": {
    "anchor": [
-    115,
-    67
+    101,
+    173
    ],
    "cells": [
     1,
@@ -877,10 +900,10 @@
    "overlay": true,
    "page": "furniture_glow.png",
    "rect": [
-    1551,
-    352,
-    69,
-    66
+    0,
+    0,
+    207,
+    243
    ],
    "tag": "smelter"
   }

@@ -114,3 +114,20 @@ optional `group=True` so parts on one joint share a grid):
   flatter shading (light from the upper left, no per-voxel corner darkening). Aim for ~60 voxels
   tall and judge in game. Then outfits (clothes, leather, steel) as voxel shells on the same
   parts; weapons and monster holdouts re-fitted to the new proportions.
+
+### Hand-placed attempt (2026-11-22, round 5, not approved)
+
+`tools/blender/hero_vox_hand.py`: hand-placed voxel parts on the existing rig (head on `neck`),
+flat palette, light from the upper left. Owner target ~1,000 voxels: final 1,087, 36 tall, head
+with hair about 14 of the 36. Pictures: `build/mockups/char_vox_hand/round_5.png` (reference,
+768 px, 256 px), `ingame.png`, rounds 1-4 `r1_768.png`..`r4_768.png`.
+- Better than the voxelized pilot (clean flat colours, readable face), but still far from the
+  reference: the hair is a curly cap, not layered swept strands; the eyes are small with no brows;
+  the body is blocky and stiff (thin arms, small flat feet); the shorts read like a nappy.
+- **Key finding for the owner:** the reference's detail (strand hair, eye shading, trim) needs far
+  more than 1,000 voxels; the "~1,000 voxels" label on the reference image is not what it shows.
+  At ~1,000 voxels the hero is about 36 voxels tall, so a strand of hair or an eye is 1-2 voxels.
+  Options: keep ~1,000 and accept a simpler look, or allow ~3,000-6,000 (about 45-60 tall) to match
+  the reference.
+- Only the SE stance pose is checked. Wiring into `render_characters.py` (8 yaws, `hero_anims`,
+  layers, refitting weapons/outfits/monster holdouts) is about half a day of agent work.

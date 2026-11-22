@@ -1,0 +1,213 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "terrain",
+ "pages": [
+  [
+   "terrain_shadow.png",
+   986,
+   40
+  ]
+ ],
+ "pieces": {
+  "ladder_L_ground": {
+   "anchor": [
+    15,
+    18
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "ladder_L",
+   "page": "terrain_shadow.png",
+   "rect": [
+    576,
+    0,
+    125,
+    27
+   ]
+  },
+  "ladder_R_ground": {
+   "anchor": [
+    6,
+    18
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "ladder_R",
+   "page": "terrain_shadow.png",
+   "rect": [
+    701,
+    0,
+    125,
+    27
+   ]
+  },
+  "steps_stone_E_ground": {
+   "anchor": [
+    33,
+    23
+   ],
+   "blend": "multiply",
+   "facing": "E",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "steps_stone_E",
+   "page": "terrain_shadow.png",
+   "rect": [
+    104,
+    0,
+    80,
+    40
+   ]
+  },
+  "steps_stone_N_ground": {
+   "anchor": [
+    33,
+    7
+   ],
+   "blend": "multiply",
+   "facing": "N",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "steps_stone_N",
+   "page": "terrain_shadow.png",
+   "rect": [
+    826,
+    0,
+    80,
+    24
+   ]
+  },
+  "steps_stone_S_ground": {
+   "anchor": [
+    33,
+    23
+   ],
+   "blend": "multiply",
+   "facing": "S",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "steps_stone_S",
+   "page": "terrain_shadow.png",
+   "rect": [
+    0,
+    0,
+    104,
+    40
+   ]
+  },
+  "steps_stone_W_ground": {
+   "anchor": [
+    33,
+    13
+   ],
+   "blend": "multiply",
+   "facing": "W",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "steps_stone_W",
+   "page": "terrain_shadow.png",
+   "rect": [
+    368,
+    0,
+    104,
+    30
+   ]
+  },
+  "steps_timber_E_ground": {
+   "anchor": [
+    33,
+    23
+   ],
+   "blend": "multiply",
+   "facing": "E",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "steps_timber_E",
+   "page": "terrain_shadow.png",
+   "rect": [
+    288,
+    0,
+    80,
+    40
+   ]
+  },
+  "steps_timber_N_ground": {
+   "anchor": [
+    33,
+    7
+   ],
+   "blend": "multiply",
+   "facing": "N",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "steps_timber_N",
+   "page": "terrain_shadow.png",
+   "rect": [
+    906,
+    0,
+    80,
+    24
+   ]
+  },
+  "steps_timber_S_ground": {
+   "anchor": [
+    33,
+    23
+   ],
+   "blend": "multiply",
+   "facing": "S",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "steps_timber_S",
+   "page": "terrain_shadow.png",
+   "rect": [
+    184,
+    0,
+    104,
+    40
+   ]
+  },
+  "steps_timber_W_ground": {
+   "anchor": [
+    33,
+    13
+   ],
+   "blend": "multiply",
+   "facing": "W",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "steps_timber_W",
+   "page": "terrain_shadow.png",
+   "rect": [
+    472,
+    0,
+    104,
+    30
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "terrain_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

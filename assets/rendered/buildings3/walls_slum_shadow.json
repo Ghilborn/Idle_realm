@@ -10,15 +10,15 @@
  "pages": [
   [
    "walls_slum_shadow.png",
-   2046,
-   345
+   2022,
+   348
   ]
  ],
  "pieces": {
   "balcony_L": {
    "anchor": [
     21,
-    96
+    94
    ],
    "blend": "multiply",
    "facing": "L",
@@ -26,16 +26,16 @@
    "of": "balcony_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1234,
-    0,
+    393,
+    120,
     35,
-    85
+    74
    ]
   },
   "balcony_L_ground": {
    "anchor": [
     -58,
-    5
+    4
    ],
    "blend": "multiply",
    "facing": "L",
@@ -45,10 +45,10 @@
    "of": "balcony_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    775,
-    318,
-    47,
-    13
+    870,
+    321,
+    48,
+    12
    ]
   },
   "balcony_R": {
@@ -62,16 +62,16 @@
    "of": "balcony_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1073,
+    862,
     0,
     34,
-    87
+    96
    ]
   },
   "balcony_R_ground": {
    "anchor": [
-    -46,
-    12
+    -47,
+    11
    ],
    "blend": "multiply",
    "facing": "R",
@@ -81,10 +81,10 @@
    "of": "balcony_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    324,
-    318,
+    499,
+    321,
     74,
-    20
+    19
    ]
   },
   "boards_door_L": {
@@ -98,8 +98,8 @@
    "of": "boards_door_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1164,
-    287,
+    1230,
+    289,
     42,
     28
    ]
@@ -117,8 +117,8 @@
    "of": "boards_door_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    650,
-    254,
+    1027,
+    256,
     118,
     33
    ]
@@ -134,8 +134,8 @@
    "of": "boards_door_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    0,
-    318,
+    82,
+    321,
     42,
     27
    ]
@@ -153,8 +153,8 @@
    "of": "boards_door_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    874,
-    254,
+    1478,
+    256,
     114,
     33
    ]
@@ -170,15 +170,15 @@
    "of": "boards_plain_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1080,
-    287,
+    1146,
+    289,
     42,
     28
    ]
   },
   "boards_plain_L_ground": {
    "anchor": [
-    17,
+    11,
     21
    ],
    "blend": "multiply",
@@ -189,15 +189,15 @@
    "of": "boards_plain_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    699,
-    287,
-    113,
+    773,
+    289,
+    107,
     31
    ]
   },
   "boards_plain_R": {
    "anchor": [
-    21,
+    20,
     16
    ],
    "blend": "multiply",
@@ -206,16 +206,16 @@
    "of": "boards_plain_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1962,
-    287,
-    42,
+    0,
+    321,
+    41,
     27
    ]
   },
   "boards_plain_R_ground": {
    "anchor": [
     18,
-    21
+    22
    ],
    "blend": "multiply",
    "facing": "R",
@@ -225,10 +225,10 @@
    "of": "boards_plain_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1436,
-    254,
+    1250,
+    256,
     114,
-    32
+    33
    ]
   },
   "boards_window_L": {
@@ -242,15 +242,15 @@
    "of": "boards_window_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1122,
-    287,
+    1188,
+    289,
     42,
     28
    ]
   },
   "boards_window_L_ground": {
    "anchor": [
-    9,
+    8,
     21
    ],
    "blend": "multiply",
@@ -261,15 +261,15 @@
    "of": "boards_window_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    812,
-    287,
-    105,
-    30
+    880,
+    289,
+    104,
+    31
    ]
   },
   "boards_window_R": {
    "anchor": [
-    21,
+    20,
     16
    ],
    "blend": "multiply",
@@ -278,16 +278,16 @@
    "of": "boards_window_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    2004,
-    287,
-    42,
+    41,
+    321,
+    41,
     27
    ]
   },
   "boards_window_R_ground": {
    "anchor": [
     18,
-    21
+    22
    ],
    "blend": "multiply",
    "facing": "R",
@@ -297,10 +297,10 @@
    "of": "boards_window_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1550,
-    254,
+    1364,
+    256,
     114,
-    32
+    33
    ]
   },
   "cart_door_L": {
@@ -314,8 +314,8 @@
    "of": "cart_door_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    996,
-    287,
+    1063,
+    289,
     42,
     28
    ]
@@ -333,15 +333,15 @@
    "of": "cart_door_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    210,
-    287,
+    690,
+    289,
     83,
     31
    ]
   },
   "cart_door_R": {
    "anchor": [
-    21,
+    20,
     17
    ],
    "blend": "multiply",
@@ -350,16 +350,16 @@
    "of": "cart_door_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1038,
-    287,
-    42,
+    1105,
+    289,
+    41,
     28
    ]
   },
   "cart_door_R_ground": {
    "anchor": [
-    16,
-    21
+    18,
+    22
    ],
    "blend": "multiply",
    "facing": "R",
@@ -369,9 +369,9 @@
    "of": "cart_door_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1218,
-    254,
-    113,
+    1738,
+    256,
+    115,
     32
    ]
   },
@@ -386,15 +386,15 @@
    "of": "jetty_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    732,
+    975,
     196,
     39,
-    44
+    39
    ]
   },
   "jetty_L_ground": {
    "anchor": [
-    -5,
+    3,
     32
    ],
    "blend": "multiply",
@@ -405,10 +405,10 @@
    "of": "jetty_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1336,
+    1921,
     196,
-    75,
-    34
+    83,
+    33
    ]
   },
   "jetty_R": {
@@ -422,15 +422,15 @@
    "of": "jetty_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    173,
+    191,
     196,
     40,
-    57
+    58
    ]
   },
   "jetty_R_ground": {
    "anchor": [
-    3,
+    9,
     5
    ],
    "blend": "multiply",
@@ -441,9 +441,9 @@
    "of": "jetty_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    181,
-    318,
-    63,
+    176,
+    321,
+    69,
     24
    ]
   },
@@ -458,10 +458,10 @@
    "of": "jetty_joists_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    692,
+    852,
     196,
     40,
-    48
+    43
    ]
   },
   "jetty_joists_L_ground": {
@@ -477,8 +477,8 @@
    "of": "jetty_joists_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    656,
-    318,
+    645,
+    321,
     62,
     17
    ]
@@ -494,16 +494,16 @@
    "of": "jetty_joists_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1918,
-    119,
+    231,
+    196,
     40,
-    60
+    57
    ]
   },
   "jetty_joists_R_ground": {
    "anchor": [
-    -6,
-    3
+    -29,
+    -5
    ],
    "blend": "multiply",
    "facing": "R",
@@ -513,10 +513,10 @@
    "of": "jetty_joists_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    521,
-    318,
-    52,
-    18
+    918,
+    321,
+    29,
+    10
    ]
   },
   "jetty_posts_L_ground": {
@@ -532,16 +532,16 @@
    "of": "jetty_posts_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    917,
-    287,
+    984,
+    289,
     79,
     29
    ]
   },
   "jetty_posts_R_ground": {
    "anchor": [
-    -3,
-    11
+    -4,
+    12
    ],
    "blend": "multiply",
    "facing": "R",
@@ -551,10 +551,10 @@
    "of": "jetty_posts_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    636,
-    287,
-    63,
-    31
+    1956,
+    256,
+    62,
+    32
    ]
   },
   "lean_post_ground": {
@@ -569,16 +569,16 @@
    "of": "lean_post",
    "page": "walls_slum_shadow.png",
    "rect": [
-    822,
-    318,
-    56,
-    12
+    813,
+    321,
+    57,
+    13
    ]
   },
   "lean_roof_L": {
    "anchor": [
     20,
-    61
+    60
    ],
    "blend": "multiply",
    "facing": "L",
@@ -586,16 +586,16 @@
    "of": "lean_roof_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    244,
-    318,
+    331,
+    321,
     40,
-    22
+    21
    ]
   },
   "lean_roof_L_ground": {
    "anchor": [
-    57,
-    3
+    56,
+    18
    ],
    "blend": "multiply",
    "facing": "L",
@@ -605,16 +605,16 @@
    "of": "lean_roof_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1641,
+    754,
     196,
-    91,
-    34
+    98,
+    48
    ]
   },
   "lean_roof_R": {
    "anchor": [
     13,
-    67
+    66
    ],
    "blend": "multiply",
    "facing": "R",
@@ -622,10 +622,10 @@
    "of": "lean_roof_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    147,
-    318,
+    297,
+    321,
     34,
-    25
+    24
    ]
   },
   "lean_roof_R_ground": {
@@ -641,16 +641,16 @@
    "of": "lean_roof_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1022,
+    1185,
     196,
     72,
-    37
+    36
    ]
   },
   "lean_to2_L": {
    "anchor": [
     20,
-    64
+    66
    ],
    "blend": "multiply",
    "facing": "L",
@@ -658,16 +658,16 @@
    "of": "lean_to2_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1855,
+    1457,
     0,
     72,
-    82
+    84
    ],
    "span": 2
   },
   "lean_to2_L_ground": {
    "anchor": [
-    64,
+    65,
     7
    ],
    "blend": "multiply",
@@ -678,16 +678,16 @@
    "of": "lean_to2_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    0,
-    196,
-    173,
-    58
+    1735,
+    120,
+    174,
+    61
    ],
    "span": 2
   },
   "lean_to2_R": {
    "anchor": [
-    15,
+    14,
     84
    ],
    "blend": "multiply",
@@ -696,17 +696,17 @@
    "of": "lean_to2_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1336,
+    1249,
     0,
-    68,
-    85
+    67,
+    86
    ],
    "span": 2
   },
   "lean_to2_R_ground": {
    "anchor": [
     18,
-    30
+    33
    ],
    "blend": "multiply",
    "facing": "R",
@@ -716,17 +716,17 @@
    "of": "lean_to2_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1447,
-    119,
-    160,
-    64
+    1338,
+    120,
+    159,
+    67
    ],
    "span": 2
   },
   "lean_to2_forge_L": {
    "anchor": [
-    9,
-    69
+    21,
+    68
    ],
    "blend": "multiply",
    "facing": "L",
@@ -734,10 +734,10 @@
    "of": "lean_to2_forge_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1173,
+    1316,
     0,
-    61,
-    87
+    73,
+    86
    ],
    "span": 2
   },
@@ -754,17 +754,17 @@
    "of": "lean_to2_forge_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    519,
+    378,
     196,
-    173,
-    52
+    174,
+    53
    ],
    "span": 2
   },
   "lean_to2_forge_R": {
    "anchor": [
     15,
-    85
+    86
    ],
    "blend": "multiply",
    "facing": "R",
@@ -772,17 +772,17 @@
    "of": "lean_to2_forge_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1404,
+    1389,
     0,
     68,
-    85
+    86
    ],
    "span": 2
   },
   "lean_to2_forge_R_ground": {
    "anchor": [
-    18,
-    30
+    16,
+    33
    ],
    "blend": "multiply",
    "facing": "R",
@@ -792,16 +792,16 @@
    "of": "lean_to2_forge_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1607,
-    119,
-    160,
-    64
+    1497,
+    120,
+    158,
+    67
    ],
    "span": 2
   },
   "lean_to3_L": {
    "anchor": [
-    21,
+    20,
     67
    ],
    "blend": "multiply",
@@ -810,9 +810,9 @@
    "of": "lean_to3_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    653,
+    658,
     0,
-    105,
+    104,
     101
    ],
    "span": 3
@@ -820,7 +820,7 @@
   "lean_to3_L_ground": {
    "anchor": [
     68,
-    7
+    8
    ],
    "blend": "multiply",
    "facing": "L",
@@ -831,7 +831,7 @@
    "page": "walls_slum_shadow.png",
    "rect": [
     183,
-    119,
+    120,
     210,
     76
    ],
@@ -840,7 +840,7 @@
   "lean_to3_R": {
    "anchor": [
     15,
-    101
+    100
    ],
    "blend": "multiply",
    "facing": "R",
@@ -848,7 +848,7 @@
    "of": "lean_to3_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    462,
+    467,
     0,
     100,
     102
@@ -858,7 +858,7 @@
   "lean_to3_R_ground": {
    "anchor": [
     19,
-    49
+    47
    ],
    "blend": "multiply",
    "facing": "R",
@@ -868,10 +868,10 @@
    "of": "lean_to3_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1472,
+    1529,
     0,
     192,
-    83
+    81
    ],
    "span": 3
   },
@@ -886,7 +886,7 @@
    "of": "lean_to3_forge_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    562,
+    567,
     0,
     91,
     102
@@ -895,7 +895,7 @@
   },
   "lean_to3_forge_L_ground": {
    "anchor": [
-    65,
+    64,
     0
    ],
    "blend": "multiply",
@@ -906,10 +906,10 @@
    "of": "lean_to3_forge_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1118,
-    119,
-    207,
-    69
+    1132,
+    120,
+    206,
+    68
    ],
    "span": 3
   },
@@ -924,7 +924,7 @@
    "of": "lean_to3_forge_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    758,
+    762,
     0,
     100,
     101
@@ -933,8 +933,8 @@
   },
   "lean_to3_forge_R_ground": {
    "anchor": [
-    18,
-    49
+    16,
+    47
    ],
    "blend": "multiply",
    "facing": "R",
@@ -944,10 +944,10 @@
    "of": "lean_to3_forge_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1664,
+    1721,
     0,
-    191,
-    83
+    189,
+    81
    ],
    "span": 3
   },
@@ -964,15 +964,15 @@
    "of": "plinth_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    42,
-    318,
+    124,
+    321,
     52,
     25
    ]
   },
   "plinth_R_ground": {
    "anchor": [
-    22,
+    21,
     13
    ],
    "blend": "multiply",
@@ -983,10 +983,10 @@
    "of": "plinth_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    94,
-    318,
-    53,
-    25
+    245,
+    321,
+    52,
+    24
    ]
   },
   "plinth_corner_ground": {
@@ -1001,16 +1001,16 @@
    "of": "plinth_corner",
    "page": "walls_slum_shadow.png",
    "rect": [
-    748,
-    318,
-    27,
+    785,
+    321,
+    28,
     13
    ]
   },
   "porch_long2_L": {
    "anchor": [
-    15,
-    67
+    18,
+    69
    ],
    "blend": "multiply",
    "facing": "L",
@@ -1018,17 +1018,17 @@
    "of": "porch_long2_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1269,
+    1112,
     0,
-    67,
-    85
+    70,
+    87
    ],
    "span": 2
   },
   "porch_long2_L_ground": {
    "anchor": [
-    51,
-    -9
+    53,
+    -8
    ],
    "blend": "multiply",
    "facing": "L",
@@ -1038,16 +1038,16 @@
    "of": "porch_long2_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    854,
+    1014,
     196,
-    168,
+    171,
     38
    ],
    "span": 2
   },
   "porch_long2_R": {
    "anchor": [
-    14,
+    15,
     86
    ],
    "blend": "multiply",
@@ -1056,9 +1056,9 @@
    "of": "porch_long2_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1107,
+    1182,
     0,
-    66,
+    67,
     87
    ],
    "span": 2
@@ -1076,8 +1076,8 @@
    "of": "porch_long2_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1767,
-    119,
+    0,
+    196,
     151,
     60
    ],
@@ -1085,8 +1085,8 @@
   },
   "porch_long3_L": {
    "anchor": [
-    17,
-    68
+    19,
+    69
    ],
    "blend": "multiply",
    "facing": "L",
@@ -1094,10 +1094,10 @@
    "of": "porch_long3_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    263,
+    266,
     0,
-    101,
-    102
+    103,
+    103
    ],
    "span": 3
   },
@@ -1114,10 +1114,10 @@
    "of": "porch_long3_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    317,
+    552,
     196,
     202,
-    54
+    52
    ],
    "span": 3
   },
@@ -1132,7 +1132,7 @@
    "of": "porch_long3_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    364,
+    369,
     0,
     98,
     102
@@ -1142,7 +1142,7 @@
   "porch_long3_R_ground": {
    "anchor": [
     15,
-    50
+    49
    ],
    "blend": "multiply",
    "facing": "R",
@@ -1153,16 +1153,16 @@
    "page": "walls_slum_shadow.png",
    "rect": [
     0,
-    119,
+    120,
     183,
-    77
+    76
    ],
    "span": 3
   },
   "porch_long4_L": {
    "anchor": [
-    18,
-    69
+    20,
+    70
    ],
    "blend": "multiply",
    "facing": "L",
@@ -1172,15 +1172,15 @@
    "rect": [
     0,
     0,
-    134,
-    119
+    136,
+    120
    ],
    "span": 4
   },
   "porch_long4_L_ground": {
    "anchor": [
-    52,
-    -9
+    53,
+    -8
    ],
    "blend": "multiply",
    "facing": "L",
@@ -1190,9 +1190,9 @@
    "of": "porch_long4_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    802,
-    119,
-    234,
+    897,
+    120,
+    235,
     70
    ],
    "span": 4
@@ -1208,10 +1208,10 @@
    "of": "porch_long4_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    134,
+    136,
     0,
-    129,
-    119
+    130,
+    120
    ],
    "span": 4
   },
@@ -1228,17 +1228,17 @@
    "of": "porch_long4_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    858,
+    896,
     0,
-    215,
-    93
+    216,
+    92
    ],
    "span": 4
   },
   "porch_roof_L": {
    "anchor": [
-    20,
-    70
+    19,
+    69
    ],
    "blend": "multiply",
    "facing": "L",
@@ -1246,15 +1246,15 @@
    "of": "porch_roof_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    284,
-    318,
-    40,
-    20
+    460,
+    321,
+    39,
+    19
    ]
   },
   "porch_roof_L_ground": {
    "anchor": [
-    51,
+    53,
     27
    ],
    "blend": "multiply",
@@ -1265,10 +1265,10 @@
    "of": "porch_roof_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    213,
+    271,
     196,
-    104,
-    57
+    107,
+    56
    ]
   },
   "porch_roof_R": {
@@ -1282,8 +1282,8 @@
    "of": "porch_roof_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    487,
-    318,
+    573,
+    321,
     34,
     18
    ]
@@ -1291,7 +1291,7 @@
   "porch_roof_R_ground": {
    "anchor": [
     13,
-    8
+    7
    ],
    "blend": "multiply",
    "facing": "R",
@@ -1301,16 +1301,33 @@
    "of": "porch_roof_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    771,
+    892,
     196,
     83,
-    43
+    42
+   ]
+  },
+  "porch_steps_L": {
+   "anchor": [
+    -8,
+    2
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "kind": "edge",
+   "of": "porch_steps_L",
+   "page": "walls_slum_shadow.png",
+   "rect": [
+    947,
+    321,
+    5,
+    4
    ]
   },
   "porch_steps_L_ground": {
    "anchor": [
     26,
-    3
+    2
    ],
    "blend": "multiply",
    "facing": "L",
@@ -1320,15 +1337,15 @@
    "of": "porch_steps_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    573,
-    318,
-    47,
-    17
+    707,
+    321,
+    48,
+    16
    ]
   },
   "porch_steps_R": {
    "anchor": [
-    10,
+    11,
     16
    ],
    "blend": "multiply",
@@ -1337,15 +1354,15 @@
    "of": "porch_steps_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    718,
-    318,
+    755,
+    321,
     30,
     16
    ]
   },
   "porch_steps_R_ground": {
    "anchor": [
-    10,
+    12,
     3
    ],
    "blend": "multiply",
@@ -1356,9 +1373,9 @@
    "of": "porch_steps_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    620,
-    318,
-    36,
+    607,
+    321,
+    38,
     17
    ]
   },
@@ -1374,8 +1391,8 @@
    "of": "post_outer",
    "page": "walls_slum_shadow.png",
    "rect": [
-    398,
-    318,
+    371,
+    321,
     89,
     19
    ]
@@ -1391,8 +1408,8 @@
    "of": "shop_bay_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1878,
-    287,
+    1938,
+    289,
     42,
     27
    ]
@@ -1410,7 +1427,7 @@
    "of": "shop_bay_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1214,
+    1377,
     196,
     122,
     35
@@ -1427,8 +1444,8 @@
    "of": "shop_bay_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1920,
-    287,
+    1980,
+    289,
     42,
     27
    ]
@@ -1446,7 +1463,7 @@
    "of": "shop_bay_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1094,
+    1257,
     196,
     120,
     36
@@ -1463,15 +1480,15 @@
    "of": "shop_closed_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1500,
-    287,
+    1566,
+    289,
     42,
     27
    ]
   },
   "shop_closed_L_ground": {
    "anchor": [
-    3,
+    13,
     21
    ],
    "blend": "multiply",
@@ -1482,15 +1499,15 @@
    "of": "shop_closed_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    111,
-    287,
-    99,
+    581,
+    289,
+    109,
     31
    ]
   },
   "shop_closed_R": {
    "anchor": [
-    21,
+    20,
     16
    ],
    "blend": "multiply",
@@ -1499,16 +1516,16 @@
    "of": "shop_closed_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1836,
-    287,
-    42,
+    1897,
+    289,
+    41,
     27
    ]
   },
   "shop_closed_R_ground": {
    "anchor": [
     18,
-    21
+    22
    ],
    "blend": "multiply",
    "facing": "R",
@@ -1518,10 +1535,10 @@
    "of": "shop_closed_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    521,
-    287,
+    808,
+    256,
     115,
-    31
+    33
    ]
   },
   "shop_open_L": {
@@ -1535,15 +1552,15 @@
    "of": "shop_open_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1458,
-    287,
+    1524,
+    289,
     42,
     27
    ]
   },
   "shop_open_L_ground": {
    "anchor": [
-    19,
+    15,
     21
    ],
    "blend": "multiply",
@@ -1554,10 +1571,10 @@
    "of": "shop_open_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    0,
-    254,
-    115,
-    33
+    470,
+    289,
+    111,
+    31
    ]
   },
   "shop_open_R": {
@@ -1571,15 +1588,15 @@
    "of": "shop_open_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1794,
-    287,
+    1855,
+    289,
     42,
     27
    ]
   },
   "shop_open_R_ground": {
    "anchor": [
-    16,
+    18,
     21
    ],
    "blend": "multiply",
@@ -1590,10 +1607,10 @@
    "of": "shop_open_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1526,
-    196,
-    115,
-    34
+    690,
+    256,
+    118,
+    33
    ]
   },
   "upper_boards_L": {
@@ -1607,15 +1624,15 @@
    "of": "upper_boards_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1366,
-    119,
+    1499,
+    196,
     40,
-    67
+    34
    ]
   },
   "upper_boards_L_ground": {
    "anchor": [
-    -56,
+    -57,
     -33
    ],
    "blend": "multiply",
@@ -1626,15 +1643,15 @@
    "of": "upper_boards_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1331,
-    254,
+    1145,
+    256,
     105,
-    32
+    33
    ]
   },
   "upper_boards_R": {
    "anchor": [
-    20,
+    19,
     7
    ],
    "blend": "multiply",
@@ -1643,10 +1660,10 @@
    "of": "upper_boards_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1036,
-    119,
-    41,
-    70
+    151,
+    196,
+    40,
+    60
    ]
   },
   "upper_boards_R_ground": {
@@ -1662,8 +1679,8 @@
    "of": "upper_boards_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    474,
-    119,
+    610,
+    120,
     144,
     73
    ]
@@ -1679,16 +1696,16 @@
    "of": "upper_boards_window_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    393,
-    119,
+    0,
+    289,
     40,
-    74
+    32
    ]
   },
   "upper_boards_window_L_ground": {
    "anchor": [
-    -56,
-    -33
+    20,
+    9
    ],
    "blend": "multiply",
    "facing": "L",
@@ -1698,15 +1715,15 @@
    "of": "upper_boards_window_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    768,
-    254,
-    106,
-    33
+    428,
+    120,
+    182,
+    74
    ]
   },
   "upper_boards_window_R": {
    "anchor": [
-    20,
+    19,
     7
    ],
    "blend": "multiply",
@@ -1715,10 +1732,10 @@
    "of": "upper_boards_window_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1325,
-    119,
-    41,
-    69
+    1695,
+    120,
+    40,
+    63
    ]
   },
   "upper_boards_window_R_ground": {
@@ -1734,8 +1751,8 @@
    "of": "upper_boards_window_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    618,
-    119,
+    754,
+    120,
     143,
     73
    ]
@@ -1751,15 +1768,15 @@
    "of": "upper_plain_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1406,
-    119,
+    1775,
+    196,
     41,
-    66
+    33
    ]
   },
   "upper_plain_L_ground": {
    "anchor": [
-    -56,
+    -57,
     -33
    ],
    "blend": "multiply",
@@ -1770,15 +1787,15 @@
    "of": "upper_plain_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    115,
-    254,
-    106,
+    1816,
+    196,
+    105,
     33
    ]
   },
   "upper_plain_R": {
    "anchor": [
-    20,
+    19,
     7
    ],
    "blend": "multiply",
@@ -1787,10 +1804,10 @@
    "of": "upper_plain_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    761,
-    119,
-    41,
-    70
+    1909,
+    120,
+    40,
+    60
    ]
   },
   "upper_plain_R_ground": {
@@ -1806,8 +1823,8 @@
    "of": "upper_plain_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    442,
-    254,
+    923,
+    256,
     104,
     33
    ]
@@ -1823,16 +1840,16 @@
    "of": "upper_window_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    433,
-    119,
+    1592,
+    256,
     41,
-    73
+    32
    ]
   },
   "upper_window_L_ground": {
    "anchor": [
-    -56,
-    -33
+    -57,
+    -34
    ],
    "blend": "multiply",
    "facing": "L",
@@ -1842,15 +1859,15 @@
    "of": "upper_window_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    221,
-    254,
-    106,
-    33
+    1633,
+    256,
+    105,
+    32
    ]
   },
   "upper_window_R": {
    "anchor": [
-    20,
+    19,
     7
    ],
    "blend": "multiply",
@@ -1859,16 +1876,16 @@
    "of": "upper_window_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1077,
-    119,
-    41,
-    69
+    1655,
+    120,
+    40,
+    63
    ]
   },
   "upper_window_R_ground": {
    "anchor": [
-    -58,
-    -33
+    -59,
+    -34
    ],
    "blend": "multiply",
    "facing": "R",
@@ -1878,10 +1895,10 @@
    "of": "upper_window_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    546,
-    254,
-    104,
-    33
+    1853,
+    256,
+    103,
+    32
    ]
   },
   "wall_door_closed_L": {
@@ -1895,8 +1912,8 @@
    "of": "wall_door_closed_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1374,
-    287,
+    1440,
+    289,
     42,
     27
    ]
@@ -1914,7 +1931,7 @@
    "of": "wall_door_closed_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1732,
+    1539,
     196,
     118,
     33
@@ -1922,7 +1939,7 @@
   },
   "wall_door_closed_R": {
    "anchor": [
-    21,
+    20,
     16
    ],
    "blend": "multiply",
@@ -1931,9 +1948,9 @@
    "of": "wall_door_closed_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1710,
-    287,
-    42,
+    1772,
+    289,
+    41,
     27
    ]
   },
@@ -1950,8 +1967,8 @@
    "of": "wall_door_closed_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    327,
-    254,
+    460,
+    256,
     115,
     33
    ]
@@ -1967,8 +1984,8 @@
    "of": "wall_door_open_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1416,
-    287,
+    1482,
+    289,
     42,
     27
    ]
@@ -1986,7 +2003,7 @@
    "of": "wall_door_open_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1850,
+    1657,
     196,
     118,
     33
@@ -2003,8 +2020,8 @@
    "of": "wall_door_open_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1752,
-    287,
+    1813,
+    289,
     42,
     27
    ]
@@ -2012,7 +2029,7 @@
   "wall_door_open_R_ground": {
    "anchor": [
     18,
-    22
+    21
    ],
    "blend": "multiply",
    "facing": "R",
@@ -2022,10 +2039,10 @@
    "of": "wall_door_open_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1411,
-    196,
+    575,
+    256,
     115,
-    34
+    33
    ]
   },
   "wall_plain2_L": {
@@ -2039,15 +2056,15 @@
    "of": "wall_plain2_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1248,
-    287,
+    1314,
+    289,
     42,
     27
    ]
   },
   "wall_plain2_L_ground": {
    "anchor": [
-    3,
+    13,
     21
    ],
    "blend": "multiply",
@@ -2058,15 +2075,15 @@
    "of": "wall_plain2_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1763,
-    254,
-    99,
+    149,
+    289,
+    109,
     31
    ]
   },
   "wall_plain2_R": {
    "anchor": [
-    21,
+    20,
     16
    ],
    "blend": "multiply",
@@ -2075,16 +2092,16 @@
    "of": "wall_plain2_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1584,
-    287,
-    42,
+    1649,
+    289,
+    41,
     27
    ]
   },
   "wall_plain2_R_ground": {
    "anchor": [
     18,
-    21
+    22
    ],
    "blend": "multiply",
    "facing": "R",
@@ -2094,10 +2111,10 @@
    "of": "wall_plain2_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    293,
-    287,
     115,
-    31
+    256,
+    115,
+    33
    ]
   },
   "wall_plain3_L": {
@@ -2111,15 +2128,15 @@
    "of": "wall_plain3_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1290,
-    287,
+    1356,
+    289,
     42,
     27
    ]
   },
   "wall_plain3_L_ground": {
    "anchor": [
-    3,
+    13,
     21
    ],
    "blend": "multiply",
@@ -2130,15 +2147,15 @@
    "of": "wall_plain3_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1862,
-    254,
-    99,
+    258,
+    289,
+    109,
     31
    ]
   },
   "wall_plain3_R": {
    "anchor": [
-    21,
+    20,
     16
    ],
    "blend": "multiply",
@@ -2147,16 +2164,16 @@
    "of": "wall_plain3_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1626,
-    287,
-    42,
+    1690,
+    289,
+    41,
     27
    ]
   },
   "wall_plain3_R_ground": {
    "anchor": [
     18,
-    21
+    22
    ],
    "blend": "multiply",
    "facing": "R",
@@ -2166,10 +2183,10 @@
    "of": "wall_plain3_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1103,
-    254,
+    230,
+    256,
     115,
-    32
+    33
    ]
   },
   "wall_plain_L": {
@@ -2183,15 +2200,15 @@
    "of": "wall_plain_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1206,
-    287,
+    1272,
+    289,
     42,
     27
    ]
   },
   "wall_plain_L_ground": {
    "anchor": [
-    3,
+    13,
     21
    ],
    "blend": "multiply",
@@ -2202,15 +2219,15 @@
    "of": "wall_plain_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1664,
-    254,
-    99,
+    40,
+    289,
+    109,
     31
    ]
   },
   "wall_plain_R": {
    "anchor": [
-    21,
+    20,
     16
    ],
    "blend": "multiply",
@@ -2219,16 +2236,16 @@
    "of": "wall_plain_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1542,
-    287,
-    42,
+    1608,
+    289,
+    41,
     27
    ]
   },
   "wall_plain_R_ground": {
    "anchor": [
     18,
-    21
+    22
    ],
    "blend": "multiply",
    "facing": "R",
@@ -2238,10 +2255,10 @@
    "of": "wall_plain_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    988,
-    254,
+    0,
+    256,
     115,
-    32
+    33
    ]
   },
   "wall_window_L": {
@@ -2255,15 +2272,15 @@
    "of": "wall_window_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1332,
-    287,
+    1398,
+    289,
     42,
     27
    ]
   },
   "wall_window_L_ground": {
    "anchor": [
-    15,
+    7,
     21
    ],
    "blend": "multiply",
@@ -2274,15 +2291,15 @@
    "of": "wall_window_L",
    "page": "walls_slum_shadow.png",
    "rect": [
-    0,
-    287,
-    111,
+    367,
+    289,
+    103,
     31
    ]
   },
   "wall_window_R": {
    "anchor": [
-    21,
+    20,
     16
    ],
    "blend": "multiply",
@@ -2291,16 +2308,16 @@
    "of": "wall_window_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    1668,
-    287,
-    42,
+    1731,
+    289,
+    41,
     27
    ]
   },
   "wall_window_R_ground": {
    "anchor": [
-    16,
-    21
+    18,
+    22
    ],
    "blend": "multiply",
    "facing": "R",
@@ -2310,10 +2327,10 @@
    "of": "wall_window_R",
    "page": "walls_slum_shadow.png",
    "rect": [
-    408,
-    287,
-    113,
-    31
+    345,
+    256,
+    115,
+    33
    ]
   }
  },

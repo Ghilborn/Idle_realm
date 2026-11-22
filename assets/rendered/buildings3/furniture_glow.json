@@ -1,0 +1,892 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "furniture",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "furniture_glow.png",
+   1943,
+   437
+  ]
+ ],
+ "pieces": {
+  "altar_E_glow": {
+   "anchor": [
+    73,
+    104
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "of": "altar_E",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    625,
+    0,
+    157,
+    159
+   ],
+   "tag": "altar"
+  },
+  "altar_N_glow": {
+   "anchor": [
+    71,
+    99
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "of": "altar_N",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    171,
+    214,
+    155,
+    135
+   ],
+   "tag": "altar"
+  },
+  "altar_S_glow": {
+   "anchor": [
+    84,
+    104
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "of": "altar_S",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    471,
+    0,
+    154,
+    159
+   ],
+   "tag": "altar"
+  },
+  "altar_W_glow": {
+   "anchor": [
+    84,
+    99
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "of": "altar_W",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    0,
+    214,
+    171,
+    136
+   ],
+   "tag": "altar"
+  },
+  "candle_stand_glow": {
+   "anchor": [
+    115,
+    124
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "of": "candle_stand",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    0,
+    0,
+    237,
+    214
+   ],
+   "tag": "candle_stand"
+  },
+  "cauldron_glow": {
+   "anchor": [
+    41,
+    18
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "of": "cauldron",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1427,
+    350,
+    88,
+    40
+   ],
+   "tag": "cauldron"
+  },
+  "desk_E_glow": {
+   "anchor": [
+    42,
+    90
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "of": "desk_E",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1819,
+    214,
+    124,
+    88
+   ],
+   "tag": "desk"
+  },
+  "desk_N_glow": {
+   "anchor": [
+    85,
+    86
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "of": "desk_N",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    0,
+    350,
+    123,
+    87
+   ],
+   "tag": "desk"
+  },
+  "desk_S_glow": {
+   "anchor": [
+    40,
+    80
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "of": "desk_S",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    690,
+    214,
+    124,
+    131
+   ],
+   "tag": "desk"
+  },
+  "desk_W_glow": {
+   "anchor": [
+    81,
+    78
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "of": "desk_W",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    567,
+    214,
+    123,
+    132
+   ],
+   "tag": "desk"
+  },
+  "fire_big_0_glow": {
+   "anchor": [
+    118,
+    84
+   ],
+   "frame": 0,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_big_0",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    782,
+    0,
+    235,
+    159
+   ]
+  },
+  "fire_big_1_glow": {
+   "anchor": [
+    120,
+    87
+   ],
+   "frame": 1,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_big_1",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1017,
+    0,
+    235,
+    158
+   ]
+  },
+  "fire_big_2_glow": {
+   "anchor": [
+    122,
+    81
+   ],
+   "frame": 2,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_big_2",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1252,
+    0,
+    237,
+    156
+   ]
+  },
+  "fire_big_3_glow": {
+   "anchor": [
+    118,
+    82
+   ],
+   "frame": 3,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_big_3",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    237,
+    0,
+    234,
+    162
+   ]
+  },
+  "fire_big_4_glow": {
+   "anchor": [
+    111,
+    77
+   ],
+   "frame": 4,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_big_4",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1711,
+    0,
+    216,
+    144
+   ]
+  },
+  "fire_big_5_glow": {
+   "anchor": [
+    113,
+    81
+   ],
+   "frame": 5,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_big_5",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1489,
+    0,
+    222,
+    148
+   ]
+  },
+  "fire_small_0_glow": {
+   "anchor": [
+    77,
+    42
+   ],
+   "frame": 0,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_small_0",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    344,
+    350,
+    144,
+    84
+   ]
+  },
+  "fire_small_1_glow": {
+   "anchor": [
+    72,
+    42
+   ],
+   "frame": 1,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_small_1",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1525,
+    214,
+    148,
+    91
+   ]
+  },
+  "fire_small_2_glow": {
+   "anchor": [
+    77,
+    45
+   ],
+   "frame": 2,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_small_2",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1266,
+    214,
+    170,
+    98
+   ]
+  },
+  "fire_small_3_glow": {
+   "anchor": [
+    69,
+    40
+   ],
+   "frame": 3,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_small_3",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1673,
+    214,
+    146,
+    90
+   ]
+  },
+  "fire_small_4_glow": {
+   "anchor": [
+    60,
+    42
+   ],
+   "frame": 4,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_small_4",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    488,
+    350,
+    125,
+    84
+   ]
+  },
+  "fire_small_5_glow": {
+   "anchor": [
+    69,
+    46
+   ],
+   "frame": 5,
+   "frames": 6,
+   "kind": "fx",
+   "of": "fire_small_5",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    212,
+    350,
+    132,
+    87
+   ]
+  },
+  "forge_E_glow": {
+   "anchor": [
+    40,
+    92
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "of": "forge_E",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1199,
+    350,
+    93,
+    60
+   ],
+   "tag": "forge"
+  },
+  "forge_N_glow": {
+   "anchor": [
+    106,
+    80
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "of": "forge_N",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    613,
+    350,
+    157,
+    78
+   ],
+   "tag": "forge"
+  },
+  "forge_S_glow": {
+   "anchor": [
+    51,
+    91
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "of": "forge_S",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    326,
+    214,
+    157,
+    135
+   ],
+   "tag": "forge"
+  },
+  "forge_W_glow": {
+   "anchor": [
+    87,
+    80
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "of": "forge_W",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    483,
+    214,
+    84,
+    134
+   ],
+   "tag": "forge"
+  },
+  "hearth_E_glow": {
+   "anchor": [
+    20,
+    52
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "hearth_E",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    770,
+    350,
+    55,
+    69
+   ],
+   "tag": "hearth"
+  },
+  "hearth_N_glow": {
+   "anchor": [
+    -28,
+    10
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "hearth_N",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1515,
+    350,
+    7,
+    18
+   ],
+   "tag": "hearth"
+  },
+  "hearth_S_glow": {
+   "anchor": [
+    30,
+    51
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "hearth_S",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    999,
+    350,
+    49,
+    68
+   ],
+   "tag": "hearth"
+  },
+  "kiln_E_glow": {
+   "anchor": [
+    -12,
+    29
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "kiln_E",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1436,
+    214,
+    89,
+    93
+   ],
+   "tag": "kiln"
+  },
+  "kiln_N_glow": {
+   "anchor": [
+    -35,
+    60
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "kiln_N",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1292,
+    350,
+    68,
+    55
+   ],
+   "tag": "kiln"
+  },
+  "kiln_S_glow": {
+   "anchor": [
+    101,
+    24
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "kiln_S",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    123,
+    350,
+    89,
+    87
+   ],
+   "tag": "kiln"
+  },
+  "kiln_W_glow": {
+   "anchor": [
+    102,
+    59
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "kiln_W",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1360,
+    350,
+    67,
+    54
+   ],
+   "tag": "kiln"
+  },
+  "oven_E_glow": {
+   "anchor": [
+    -6,
+    56
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "oven_E",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1039,
+    214,
+    109,
+    123
+   ],
+   "tag": "oven"
+  },
+  "oven_N_glow": {
+   "anchor": [
+    -26,
+    72
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "oven_N",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    825,
+    350,
+    91,
+    69
+   ],
+   "tag": "oven"
+  },
+  "oven_S_glow": {
+   "anchor": [
+    115,
+    56
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "oven_S",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    931,
+    214,
+    108,
+    123
+   ],
+   "tag": "oven"
+  },
+  "oven_W_glow": {
+   "anchor": [
+    110,
+    73
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "fire": "fire_small",
+   "kind": "furniture",
+   "of": "oven_W",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1117,
+    350,
+    82,
+    65
+   ],
+   "tag": "oven"
+  },
+  "smelter_E_glow": {
+   "anchor": [
+    1,
+    38
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "of": "smelter_E",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1148,
+    214,
+    118,
+    108
+   ],
+   "tag": "smelter"
+  },
+  "smelter_N_glow": {
+   "anchor": [
+    -46,
+    68
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "of": "smelter_N",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    916,
+    350,
+    83,
+    69
+   ],
+   "tag": "smelter"
+  },
+  "smelter_S_glow": {
+   "anchor": [
+    116,
+    55
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "of": "smelter_S",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    814,
+    214,
+    117,
+    125
+   ],
+   "tag": "smelter"
+  },
+  "smelter_W_glow": {
+   "anchor": [
+    115,
+    67
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "fire": "fire_big",
+   "kind": "furniture",
+   "of": "smelter_W",
+   "overlay": true,
+   "page": "furniture_glow.png",
+   "rect": [
+    1048,
+    350,
+    69,
+    66
+   ],
+   "tag": "smelter"
+  }
+ },
+ "scale": 2.0,
+ "sheet": "furniture_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

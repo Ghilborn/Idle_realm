@@ -3,12 +3,12 @@
  "pages": [
   [
    "roofs_civic.png",
-   2031,
+   2028,
    1938
   ],
   [
    "roofs_civic_2.png",
-   2044,
+   2047,
    1494
   ]
  ],
@@ -24,7 +24,7 @@
     1394,
     410,
     128,
-    365
+    364
    ],
    "shadow": true
   },
@@ -39,7 +39,7 @@
    "page": "roofs_civic_2.png",
    "part": "far",
    "rect": [
-    946,
+    1323,
     1164,
     379,
     299
@@ -50,7 +50,7 @@
   },
   "hip_x3_near": {
    "anchor": [
-    127,
+    126,
     454
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -59,9 +59,9 @@
    "page": "roofs_civic_2.png",
    "part": "near",
    "rect": [
-    1522,
-    410,
-    378,
+    0,
+    804,
+    377,
     360
    ],
    "ridge": "x",
@@ -70,7 +70,7 @@
   },
   "hip_x4_far": {
    "anchor": [
-    316,
+    315,
     510
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -79,9 +79,9 @@
    "page": "roofs_civic_2.png",
    "part": "far",
    "rect": [
-    445,
+    920,
     410,
-    475,
+    474,
     370
    ],
    "ridge": "x",
@@ -90,7 +90,7 @@
   },
   "hip_x4_near": {
    "anchor": [
-    159,
+    158,
     509
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -99,9 +99,9 @@
    "page": "roofs_civic.png",
    "part": "near",
    "rect": [
-    512,
+    985,
     1024,
-    474,
+    473,
     447
    ],
    "ridge": "x",
@@ -119,8 +119,8 @@
    "page": "roofs_civic.png",
    "part": "far",
    "rect": [
-    1461,
-    1024,
+    0,
+    1496,
     570,
     442
    ],
@@ -130,7 +130,7 @@
   },
   "hip_x5_near": {
    "anchor": [
-    191,
+    190,
     565
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -139,9 +139,9 @@
    "page": "roofs_civic.png",
    "part": "near",
    "rect": [
-    0,
-    0,
     570,
+    0,
+    569,
     535
    ],
    "ridge": "x",
@@ -159,7 +159,7 @@
    "page": "roofs_civic_2.png",
    "part": "far",
    "rect": [
-    1325,
+    945,
     1164,
     378,
     299
@@ -170,7 +170,7 @@
   },
   "hip_y3_near": {
    "anchor": [
-    251,
+    252,
     454
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -179,8 +179,8 @@
    "page": "roofs_civic_2.png",
    "part": "near",
    "rect": [
-    0,
-    804,
+    1522,
+    410,
     378,
     360
    ],
@@ -199,9 +199,9 @@
    "page": "roofs_civic_2.png",
    "part": "far",
    "rect": [
-    920,
+    445,
     410,
-    474,
+    475,
     370
    ],
    "ridge": "y",
@@ -210,7 +210,7 @@
   },
   "hip_y4_near": {
    "anchor": [
-    316,
+    315,
     509
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -219,9 +219,9 @@
    "page": "roofs_civic.png",
    "part": "near",
    "rect": [
-    986,
+    512,
     1024,
-    475,
+    473,
     447
    ],
    "ridge": "y",
@@ -239,8 +239,8 @@
    "page": "roofs_civic.png",
    "part": "far",
    "rect": [
-    0,
-    1496,
+    1458,
+    1024,
     570,
     442
    ],
@@ -250,7 +250,7 @@
   },
   "hip_y5_near": {
    "anchor": [
-    379,
+    380,
     565
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -259,7 +259,7 @@
    "page": "roofs_civic.png",
    "part": "near",
    "rect": [
-    570,
+    0,
     0,
     570,
     535
@@ -271,15 +271,15 @@
   "roof_inner_0": {
    "anchor": [
     -17,
-    312
+    313
    ],
    "kind": "roof_inner_corner",
    "page": "roofs_civic_2.png",
    "rect": [
-    1767,
+    1766,
     1164,
     81,
-    79
+    80
    ],
    "span": 3,
    "view": 0
@@ -292,9 +292,9 @@
    "kind": "roof_inner_corner",
    "page": "roofs_civic_2.png",
    "rect": [
-    1848,
+    1847,
     1164,
-    65,
+    64,
     58
    ],
    "span": 3,
@@ -308,7 +308,7 @@
    "kind": "roof_inner_corner",
    "page": "roofs_civic_2.png",
    "rect": [
-    1913,
+    1911,
     1164,
     81,
     53
@@ -324,7 +324,7 @@
    "kind": "roof_inner_corner",
    "page": "roofs_civic_2.png",
    "rect": [
-    1703,
+    1702,
     1164,
     64,
     85
@@ -334,7 +334,7 @@
   },
   "roof_valley_0": {
    "anchor": [
-    223,
+    224,
     516
    ],
    "cells": [
@@ -344,9 +344,9 @@
    "kind": "roof_valley",
    "page": "roofs_civic_2.png",
    "rect": [
-    1597,
+    1599,
     804,
-    447,
+    448,
     340
    ],
    "shadow": true,
@@ -355,7 +355,7 @@
   },
   "roof_valley_1": {
    "anchor": [
-    251,
+    252,
     516
    ],
    "cells": [
@@ -365,9 +365,9 @@
    "kind": "roof_valley",
    "page": "roofs_civic_2.png",
    "rect": [
-    448,
+    447,
     0,
-    445,
+    446,
     408
    ],
    "shadow": true,
@@ -388,7 +388,7 @@
    "rect": [
     0,
     0,
-    448,
+    447,
     410
    ],
    "shadow": true,
@@ -426,9 +426,9 @@
    "page": "roofs_civic_2.png",
    "part": "far",
    "rect": [
-    1068,
+    1069,
     804,
-    309,
+    310,
     344
    ],
    "ridge": "x",
@@ -457,17 +457,17 @@
   "roof_x3_mid2": {
    "anchor": [
     158,
-    470
+    469
    ],
    "eave_z": 0,
    "kind": "roof_slice",
    "page": "roofs_civic_2.png",
    "part": "mid",
    "rect": [
-    281,
+    665,
     1164,
-    281,
-    330
+    280,
+    329
    ],
    "ridge": "x",
    "shadow": true,
@@ -486,7 +486,7 @@
    "rect": [
     723,
     804,
-    345,
+    346,
     346
    ],
    "ridge": "x",
@@ -495,7 +495,7 @@
   },
   "roof_x4_far": {
    "anchor": [
-    220,
+    219,
     539
    ],
    "eave_z": 0,
@@ -503,9 +503,9 @@
    "page": "roofs_civic.png",
    "part": "far",
    "rect": [
-    1390,
+    1388,
     1496,
-    375,
+    374,
     415
    ],
    "ridge": "x",
@@ -561,9 +561,9 @@
    "page": "roofs_civic.png",
    "part": "near",
    "rect": [
-    980,
+    979,
     1496,
-    410,
+    409,
     417
    ],
    "ridge": "x",
@@ -601,7 +601,7 @@
    "rect": [
     1194,
     535,
-    409,
+    408,
     473
    ],
    "ridge": "x",
@@ -618,9 +618,9 @@
    "page": "roofs_civic.png",
    "part": "mid",
    "rect": [
-    1603,
+    1602,
     535,
-    408,
+    409,
     473
    ],
    "ridge": "x",
@@ -657,7 +657,7 @@
    "page": "roofs_civic_2.png",
    "part": "far",
    "rect": [
-    1377,
+    1379,
     804,
     220,
     343
@@ -676,7 +676,7 @@
    "page": "roofs_civic_2.png",
    "part": "mid",
    "rect": [
-    562,
+    281,
     1164,
     192,
     329
@@ -695,7 +695,7 @@
    "page": "roofs_civic_2.png",
    "part": "mid",
    "rect": [
-    754,
+    473,
     1164,
     192,
     329
@@ -707,7 +707,7 @@
   },
   "roof_y3_near": {
    "anchor": [
-    187,
+    188,
     470
    ],
    "eave_z": 0,
@@ -715,9 +715,9 @@
    "page": "roofs_civic_2.png",
    "part": "near",
    "rect": [
-    378,
+    377,
     804,
-    345,
+    346,
     346
    ],
    "ridge": "y",
@@ -734,7 +734,7 @@
    "page": "roofs_civic.png",
    "part": "far",
    "rect": [
-    1765,
+    1762,
     1496,
     252,
     414
@@ -784,7 +784,7 @@
   },
   "roof_y4_near": {
    "anchor": [
-    220,
+    219,
     525
    ],
    "eave_z": 0,
@@ -794,7 +794,7 @@
    "rect": [
     570,
     1496,
-    410,
+    409,
     417
    ],
    "ridge": "y",
@@ -869,7 +869,7 @@
    "page": "roofs_civic.png",
    "part": "near",
    "rect": [
-    1140,
+    1139,
     0,
     473,
     489

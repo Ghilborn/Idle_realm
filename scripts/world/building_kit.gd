@@ -444,6 +444,18 @@ static func spans_of(set_name: String) -> Array:
 	return (cfg().get("spans", {}) as Dictionary).get(set_name, [2, 3, 4])
 
 
+## Rows for a width `w` the spans cannot tile exactly (a 5-wide barn with spans 3 and 4): the fewest rows
+## of the widest span that cover it, trimmed to the narrowest span that still does.
+static func _overshoot_rows(w: int, spans: Array) -> Array[int]:
+	var out: Array[int] = []
+	var hi := int(spans.max())
+	var n := maxi(1, ceili(float(w) / float(hi)))
+	var each := maxi(int(spans.min()), ceili(float(w) / float(n)))
+	for i in n:
+		out.append(each)
+	return out
+
+
 ## True when every part's roof can be split into rows the set has.
 static func roof_fits(spans: Array, parts: Array[Rect2i]) -> bool:
 	for pr in parts:
@@ -473,6 +485,13 @@ static func _pick_look(b: Dictionary, base: String, stories: int) -> Dictionary:
 	var rs := _pick(vc.get("roof_sets", {}), h, "roof", base)
 	if sheet("roofs_" + rs).is_empty() or not roof_fits(spans_of(rs), parts):
 		rs = base
+	# A type with its own set (the barn: farm walls and roof, never the farmhouse's whitewash and thatch).
+	var forced_w := String((root.get("type_wall_set", {}) as Dictionary).get(type, ""))
+	if forced_w != "" and not sheet("walls_" + forced_w).is_empty():
+		ws = forced_w
+	var forced_r := String((root.get("type_roof_set", {}) as Dictionary).get(type, ""))
+	if forced_r != "" and not sheet("roofs_" + forced_r).is_empty():
+		rs = forced_r
 	lk["wall_set"] = ws
 	lk["roof_set"] = rs
 	# Storeys shown: never fewer than the interior has, one more at most (an unenterable loft).
@@ -481,6 +500,8 @@ static func _pick_look(b: Dictionary, base: String, stories: int) -> Dictionary:
 	if not (root.get("fixed_storey_types", []) as Array).has(type) and not weights.is_empty():
 		var want := int(_pick(weights, h, "storeys", str(stories)))
 		vis = clampi(want, stories, maxi(stories, mini(stories + int(root.get("extra_storeys_max", 1)), 3)))
+	if (root.get("single_storey_types", []) as Array).has(type):
+		vis = 1  # (the barn: one storey under its own roof, no visual loft; the interior has one floor too)
 	lk["storeys"] = vis
 	# What the type adds.
 	var chance := func(k: String) -> float: return float(tl.get(k, vc.get(k, 0.0)))
@@ -510,7 +531,9 @@ static func _pick_look(b: Dictionary, base: String, stories: int) -> Dictionary:
 	lk["plain3"] = float(vc.get("plain3_chance", 0.0))
 	lk["dice"] = h
 	lk["barn"] = type == "barn" and ws == "farm"
-	lk["barn_roof"] = type == "barn" and rs == "farm" and roof_fits(spans_of("barn"), parts)
+	if lk["barn"] and not has_piece("walls_farm", "barn_wall_plain3_L"):
+		lk["plain3"] = 0.0  # (no third weathering variant in the barn set: never the farmhouse's)
+	lk["barn_roof"] = type == "barn" and rs == "farm" and not sheet("roofs_farm").is_empty() and has_piece("roofs_farm", String((root.get("type_roof_prefix", {}) as Dictionary).get(type, "barn_")) + "roof_x3_mid")
 	return lk
 
 
@@ -773,6 +796,8 @@ static func _part_roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, re
 	var length := rect.size.x if ridge_x else rect.size.y
 	var across := rect.size.y if ridge_x else rect.size.x
 	var rows := split_span(across, spans)
+	if rows.is_empty() and barn:
+		rows = _overshoot_rows(across, spans)  # (a width the barn spans do not tile: rows that overhang a little)
 	var sh := "roofs_" + s
 	var r := "x" if ridge_x else "y"
 	var pre := "barn_" if barn else ""

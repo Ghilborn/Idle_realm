@@ -11,6 +11,7 @@ const VARIETY := "res://tests/test_building_variety.gd"
 static func check_all() -> Array[String]:
 	var fails: Array[String] = []
 	fails.append_array(check_seating(7))
+	fails.append_array(check_barns(7))
 	fails.append_array(check_fallback())
 	fails.append_array(check_shadows())
 	fails.append_array(check_glow())
@@ -293,4 +294,54 @@ static func check_art_scale() -> Array[String]:
 	if BuildingKit.dest_rect(m1, Vector2(10, 10)) != BuildingKit.dest_rect(m2, Vector2(10, 10)):
 		fails.append("2.0 sheet piece covers another world area")
 	ArtScale._art = was
+	return fails
+
+
+## Barns are one storey under a barn roof: farm walls (barn_ pieces) and farm roof (barn_roof_*) in all four
+## views, nothing missing, no farmhouse thatch or whitewash, and one interior floor.
+static func check_barns(seed_value: int) -> Array[String]:
+	var fails: Array[String] = []
+	var v = load(VARIETY)
+	var n := 0
+	use_v3()
+	for b: Dictionary in v._drawn(v._town(seed_value)):
+		if String(b.get("type", "")) != "barn":
+			continue
+		n += 1
+		var tag: String = v._tag(b)
+		var lk := BuildingKit.look(b)
+		if int(lk["storeys"]) != 1:
+			fails.append("%s: %d storeys" % [tag, int(lk["storeys"])])
+		if String(lk["wall_set"]) != "farm" or String(lk["roof_set"]) != "farm" or not bool(lk["barn"]) or not bool(lk["barn_roof"]):
+			fails.append("%s: not the barn walls and roof (%s)" % [tag, lk])
+			continue
+		var lay := Interiors.layout_of(b)
+		if not lay.is_empty() and (lay["floors"] as Array).size() != 1:
+			fails.append("%s: %d interior floors" % [tag, (lay["floors"] as Array).size()])
+		for view: Dictionary in [{"mode": "full"}, {"mode": "full", "door_open": true}, {"mode": "inside"}, {"mode": "occluded"}]:
+			var ps := BuildingKit.assemble(b, view)
+			var miss := BuildingKit.missing(ps)
+			if not miss.is_empty():
+				fails.append("%s %s: missing %s" % [tag, view["mode"], miss])
+			var roofs := 0
+			for p in ps:
+				var id := String(p["id"])
+				var role := String(p["role"])
+				if role == "roof":
+					if id.begins_with("barn_roof_"):
+						roofs += 1
+					elif not id.begins_with("barn_") and not id.begins_with("chimney"):
+						fails.append("%s: roof piece %s is not a barn roof" % [tag, id])
+					if id.contains("thatch") or id.contains("dormer") or id.contains("hip_"):
+						fails.append("%s: %s on a barn" % [tag, id])
+				elif role == "wall" or role == "door":
+					if String(p["sheet"]) != "walls_farm" or not (id.begins_with("barn_") or id.begins_with("wall_door") or id.begins_with("door")):
+						fails.append("%s: wall piece %s/%s is not a barn piece" % [tag, p["sheet"], id])
+					if float(p["z"]) > 1.0:
+						fails.append("%s: wall piece %s on an upper storey (z %.1f)" % [tag, id, float(p["z"])])
+			if roofs == 0 and String(view["mode"]) == "full":
+				fails.append("%s: no barn_roof pieces" % tag)
+	if n == 0:
+		fails.append("no barns in seed %d" % seed_value)
+	BuildingKit.reset()
 	return fails

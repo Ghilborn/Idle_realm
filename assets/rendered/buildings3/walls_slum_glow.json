@@ -6,14 +6,14 @@
  "pages": [
   [
    "walls_slum_glow.png",
-   2020,
-   1048
+   2024,
+   1046
   ]
  ],
  "pieces": {
   "boards_door_L_glow": {
    "anchor": [
-    142,
+    88,
     142
    ],
    "facing": "L",
@@ -23,15 +23,15 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    1610,
-    553,
-    247,
-    237
+    365,
+    810,
+    163,
+    168
    ]
   },
   "boards_door_R_glow": {
    "anchor": [
-    106,
+    105,
     142
    ],
    "facing": "R",
@@ -41,9 +41,9 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    0,
-    811,
-    255,
+    1476,
+    552,
+    254,
     237
    ]
   },
@@ -59,10 +59,10 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    1344,
-    553,
+    941,
+    552,
     266,
-    242
+    243
    ]
   },
   "boards_window_R_glow": {
@@ -77,8 +77,8 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    809,
-    553,
+    1207,
+    552,
     269,
     243
    ]
@@ -86,7 +86,7 @@
   "lean_to2_forge_L_glow": {
    "anchor": [
     276,
-    90
+    89
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -97,7 +97,7 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    1589,
+    1593,
     281,
     431,
     258
@@ -118,10 +118,10 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    486,
+    1126,
     281,
-    462,
-    267
+    467,
+    266
    ],
    "span": 2
   },
@@ -141,7 +141,7 @@
    "rect": [
     0,
     0,
-    487,
+    486,
     281
    ],
    "span": 3
@@ -163,13 +163,13 @@
     0,
     281,
     486,
-    272
+    271
    ],
    "span": 3
   },
   "shop_bay_L_glow": {
    "anchor": [
-    176,
+    175,
     141
    ],
    "facing": "L",
@@ -180,16 +180,16 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    1413,
+    1111,
     0,
-    313,
+    311,
     273
    ]
   },
   "shop_bay_R_glow": {
    "anchor": [
     122,
-    142
+    141
    ],
    "facing": "R",
    "kind": "edge",
@@ -199,10 +199,10 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    1112,
+    1422,
     0,
     301,
-    274
+    273
    ]
   },
   "shop_open_L_glow": {
@@ -217,7 +217,7 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    948,
+    486,
     281,
     324,
     266
@@ -235,15 +235,15 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    1272,
+    810,
     281,
-    317,
+    316,
     266
    ]
   },
   "upper_boards_window_L_glow": {
    "anchor": [
-    108,
+    59,
     124
    ],
    "facing": "L",
@@ -253,16 +253,16 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    271,
-    553,
-    136,
-    247
+    258,
+    810,
+    107,
+    220
    ],
    "storey": 1
   },
   "upper_boards_window_R_glow": {
    "anchor": [
-    28,
+    32,
     124
    ],
    "facing": "R",
@@ -273,8 +273,8 @@
    "page": "walls_slum_glow.png",
    "rect": [
     0,
-    553,
-    136,
+    552,
+    140,
     258
    ],
    "storey": 1
@@ -291,16 +291,16 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    407,
-    553,
-    134,
+    274,
+    552,
+    133,
     246
    ],
    "storey": 1
   },
   "upper_window_R_glow": {
    "anchor": [
-    25,
+    26,
     123
    ],
    "facing": "R",
@@ -310,9 +310,9 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    136,
-    553,
-    135,
+    140,
+    552,
+    134,
     257
    ],
    "storey": 1
@@ -329,9 +329,9 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    255,
-    811,
-    248,
+    1730,
+    552,
+    247,
     236
    ]
   },
@@ -347,8 +347,8 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    503,
-    811,
+    0,
+    810,
     258,
     236
    ]
@@ -365,7 +365,7 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    487,
+    486,
     0,
     313,
     277
@@ -383,7 +383,7 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    800,
+    799,
     0,
     312,
     277
@@ -401,10 +401,10 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    1078,
-    553,
+    407,
+    552,
     266,
-    242
+    243
    ]
   },
   "wall_window_R_glow": {
@@ -419,8 +419,8 @@
    "overlay": true,
    "page": "walls_slum_glow.png",
    "rect": [
-    541,
-    553,
+    673,
+    552,
     268,
     243
    ]

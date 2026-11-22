@@ -167,6 +167,10 @@
 		"enabled": true,
 		"min_kit_version": 2,
 		"extra_storeys_max": 1,
+		"single_storey_types": ["barn"],
+		"type_wall_set": {"barn": "farm"},
+		"type_roof_set": {"barn": "farm"},
+		"type_roof_prefix": {"barn": "barn_"},
 		"fixed_storey_types": [
 			"barn",
 			"stable",

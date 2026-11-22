@@ -3,24 +3,24 @@
  "pages": [
   [
    "walls_farm.png",
-   2024,
-   1045
+   2031,
+   1046
   ]
  ],
  "pieces": {
   "barn_cart_door_L": {
    "anchor": [
     41,
-    241
+    242
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1148,
-    301,
+    746,
+    300,
     80,
-    237
+    238
    ],
    "shadow": true
   },
@@ -33,8 +33,8 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    988,
-    301,
+    906,
+    300,
     80,
     238
    ],
@@ -49,10 +49,10 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    738,
+    409,
     959,
     83,
-    58
+    59
    ],
    "shadow": true
   },
@@ -65,89 +65,89 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    572,
+    658,
     959,
     83,
-    59
+    58
    ],
    "shadow": true
   },
   "barn_post_outer": {
    "anchor": [
-    18,
-    230
+    17,
+    231
    ],
    "kind": "vertex",
    "page": "walls_farm.png",
    "rect": [
-    444,
-    567,
-    36,
-    213
+    443,
+    566,
+    35,
+    214
    ],
    "shadow": true
   },
   "barn_wall_door_closed_L": {
    "anchor": [
     42,
-    242
-   ],
-   "facing": "L",
-   "kind": "edge",
-   "page": "walls_farm.png",
-   "rect": [
-    666,
-    301,
-    81,
-    238
-   ],
-   "shadow": true
-  },
-  "barn_wall_door_closed_R": {
-   "anchor": [
-    39,
-    242
-   ],
-   "facing": "R",
-   "kind": "edge",
-   "page": "walls_farm.png",
-   "rect": [
-    907,
-    301,
-    81,
-    238
-   ],
-   "shadow": true
-  },
-  "barn_wall_plain2_L": {
-   "anchor": [
-    41,
     241
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1068,
-    301,
-    80,
+    986,
+    300,
+    81,
     237
+   ],
+   "shadow": true
+  },
+  "barn_wall_door_closed_R": {
+   "anchor": [
+    39,
+    241
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "walls_farm.png",
+   "rect": [
+    1227,
+    300,
+    81,
+    237
+   ],
+   "shadow": true
+  },
+  "barn_wall_plain2_L": {
+   "anchor": [
+    41,
+    242
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "walls_farm.png",
+   "rect": [
+    586,
+    300,
+    80,
+    238
    ],
    "shadow": true
   },
   "barn_wall_plain2_R": {
    "anchor": [
     39,
-    242
+    241
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    747,
-    301,
+    1147,
+    300,
     80,
-    238
+    237
    ],
    "shadow": true
   },
@@ -161,7 +161,7 @@
    "page": "walls_farm.png",
    "rect": [
     506,
-    301,
+    300,
     80,
     238
    ],
@@ -176,8 +176,8 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1228,
-    301,
+    1067,
+    300,
     80,
     237
    ],
@@ -193,8 +193,8 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    586,
-    301,
+    666,
+    300,
     80,
     238
    ],
@@ -210,8 +210,8 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    827,
-    301,
+    826,
+    300,
     80,
     238
    ],
@@ -226,8 +226,8 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1807,
-    567,
+    1711,
+    566,
     80,
     160
    ],
@@ -236,16 +236,16 @@
   "cart_door_R": {
    "anchor": [
     39,
-    163
+    164
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1058,
+    482,
     799,
     80,
-    159
+    160
    ],
    "shadow": true
   },
@@ -258,25 +258,25 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    738,
+    0,
     799,
     80,
-    159
+    160
    ]
   },
   "interior_door_R": {
    "anchor": [
     39,
-    163
+    164
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1298,
+    804,
     799,
     80,
-    158
+    160
    ]
   },
   "interior_plain_L": {
@@ -288,40 +288,40 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    658,
-    799,
+    1951,
+    566,
     80,
-    159
+    160
    ]
   },
   "interior_plain_R": {
    "anchor": [
     39,
-    163
+    164
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1218,
+    724,
     799,
     80,
-    159
+    160
    ]
   },
   "interior_window_L": {
    "anchor": [
     41,
-    164
+    163
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1887,
-    567,
+    1232,
+    799,
     80,
-    160
+    158
    ]
   },
   "interior_window_R": {
@@ -333,10 +333,10 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    338,
+    1152,
     799,
     80,
-    160
+    159
    ]
   },
   "jetty_L": {
@@ -348,7 +348,7 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    160,
+    80,
     959,
     85,
     78
@@ -364,7 +364,7 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    245,
+    165,
     959,
     80,
     78
@@ -380,7 +380,7 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    821,
+    781,
     959,
     74,
     43
@@ -397,7 +397,7 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    895,
+    855,
     959,
     76,
     43
@@ -413,7 +413,7 @@
    "kind": "vertex",
    "page": "walls_farm.png",
    "rect": [
-    1541,
+    1476,
     799,
     20,
     99
@@ -429,7 +429,7 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1378,
+    1312,
     799,
     128,
     148
@@ -445,8 +445,8 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1139,
-    567,
+    1137,
+    566,
     128,
     176
    ],
@@ -462,8 +462,8 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1700,
-    301,
+    222,
+    566,
     221,
     232
    ],
@@ -472,7 +472,7 @@
   },
   "lean_to2_R": {
    "anchor": [
-    29,
+    28,
     167
    ],
    "extends": "+X (L) / +Y (R)",
@@ -480,10 +480,10 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    0,
-    567,
-    223,
-    232
+    1701,
+    300,
+    221,
+    233
    ],
    "shadow": true,
    "span": 2
@@ -501,9 +501,9 @@
    "page": "walls_farm.png",
    "rect": [
     285,
-    301,
+    300,
     221,
-    238
+    239
    ],
    "shadow": true,
    "span": 2
@@ -520,10 +520,10 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    223,
-    567,
-    221,
-    232
+    0,
+    566,
+    222,
+    233
    ],
    "shadow": true,
    "span": 2
@@ -538,8 +538,8 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1454,
     0,
+    300,
     285,
     266
    ],
@@ -556,10 +556,10 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1739,
+    1454,
     0,
     285,
-    266
+    267
    ],
    "shadow": true,
    "span": 3
@@ -576,7 +576,7 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    648,
+    649,
     0,
     285,
     270
@@ -596,10 +596,10 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
+    1739,
     0,
-    301,
     285,
-    266
+    267
    ],
    "shadow": true,
    "span": 3
@@ -613,10 +613,10 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    489,
+    492,
     959,
     83,
-    59
+    58
    ],
    "shadow": true
   },
@@ -629,7 +629,7 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    655,
+    575,
     959,
     83,
     58
@@ -639,30 +639,30 @@
   "plinth_corner": {
    "anchor": [
     20,
-    33
+    34
    ],
    "kind": "vertex",
    "page": "walls_farm.png",
    "rect": [
-    971,
+    741,
     959,
     40,
-    42
+    43
    ],
    "shadow": true
   },
   "porch_floor": {
    "anchor": [
     66,
-    59
+    58
    ],
    "kind": "cell",
    "page": "walls_farm.png",
    "rect": [
-    1561,
+    1496,
     799,
     132,
-    93
+    92
    ]
   },
   "porch_long2_L": {
@@ -676,7 +676,7 @@
    "page": "walls_farm.png",
    "rect": [
     1308,
-    301,
+    300,
     196,
     236
    ],
@@ -685,7 +685,7 @@
   },
   "porch_long2_R": {
    "anchor": [
-    28,
+    29,
     183
    ],
    "extends": "+X (L) / +Y (R) from the origin edge",
@@ -694,8 +694,8 @@
    "page": "walls_farm.png",
    "rect": [
     1504,
-    301,
-    196,
+    300,
+    197,
     236
    ],
    "shadow": true,
@@ -704,24 +704,24 @@
   "porch_long3_L": {
    "anchor": [
     104,
-    152
+    151
    ],
    "extends": "+X (L) / +Y (R) from the origin edge",
    "facing": "L",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    933,
+    934,
     0,
     260,
-    269
+    268
    ],
    "shadow": true,
    "span": 3
   },
   "porch_long3_R": {
    "anchor": [
-    29,
+    28,
     214
    ],
    "extends": "+X (L) / +Y (R) from the origin edge",
@@ -729,9 +729,9 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1193,
+    1194,
     0,
-    261,
+    260,
     267
    ],
    "shadow": true,
@@ -740,7 +740,7 @@
   "porch_long4_L": {
    "anchor": [
     104,
-    152
+    151
    ],
    "extends": "+X (L) / +Y (R) from the origin edge",
    "facing": "L",
@@ -750,14 +750,14 @@
     0,
     0,
     324,
-    301
+    300
    ],
    "shadow": true,
    "span": 4
   },
   "porch_long4_R": {
    "anchor": [
-    28,
+    29,
     247
    ],
    "extends": "+X (L) / +Y (R) from the origin edge",
@@ -767,8 +767,8 @@
    "rect": [
     324,
     0,
-    324,
-    300
+    325,
+    299
    ],
    "shadow": true,
    "span": 4
@@ -782,8 +782,8 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1267,
-    567,
+    1265,
+    566,
     126,
     173
    ],
@@ -798,8 +798,8 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    480,
-    567,
+    478,
+    566,
     125,
     201
    ],
@@ -807,14 +807,14 @@
   },
   "porch_steps_L": {
    "anchor": [
-    60,
+    61,
     34
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    325,
+    245,
     959,
     82,
     65
@@ -830,7 +830,7 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    407,
+    327,
     959,
     82,
     65
@@ -841,15 +841,15 @@
    "alias_of": "post_outer",
    "anchor": [
     18,
-    152
+    153
    ],
    "kind": "vertex",
    "page": "walls_farm.png",
    "rect": [
-    1506,
+    1440,
     799,
-    35,
-    135
+    36,
+    136
    ],
    "shadow": true
   },
@@ -857,15 +857,15 @@
    "alias_of": "post_outer",
    "anchor": [
     18,
-    152
+    153
    ],
    "kind": "vertex",
    "page": "walls_farm.png",
    "rect": [
-    1506,
+    1440,
     799,
-    35,
-    135
+    36,
+    136
    ],
    "shadow": true,
    "walls": [
@@ -877,15 +877,15 @@
    "alias_of": "post_outer",
    "anchor": [
     18,
-    152
+    153
    ],
    "kind": "vertex",
    "page": "walls_farm.png",
    "rect": [
-    1506,
+    1440,
     799,
-    35,
-    135
+    36,
+    136
    ],
    "shadow": true,
    "walls": [
@@ -896,15 +896,15 @@
   "post_outer": {
    "anchor": [
     18,
-    152
+    153
    ],
    "kind": "vertex",
    "page": "walls_farm.png",
    "rect": [
-    1506,
+    1440,
     799,
-    35,
-    135
+    36,
+    136
    ],
    "shadow": true
   },
@@ -912,15 +912,15 @@
    "alias_of": "post_outer",
    "anchor": [
     18,
-    152
+    153
    ],
    "kind": "vertex",
    "page": "walls_farm.png",
    "rect": [
-    1506,
+    1440,
     799,
-    35,
-    135
+    36,
+    136
    ],
    "shadow": true,
    "walls": [
@@ -932,15 +932,15 @@
    "alias_of": "post_outer",
    "anchor": [
     18,
-    152
+    153
    ],
    "kind": "vertex",
    "page": "walls_farm.png",
    "rect": [
-    1506,
+    1440,
     799,
-    35,
-    135
+    36,
+    136
    ],
    "shadow": true,
    "walls": [
@@ -952,15 +952,15 @@
    "alias_of": "post_outer",
    "anchor": [
     18,
-    152
+    153
    ],
    "kind": "vertex",
    "page": "walls_farm.png",
    "rect": [
-    1506,
+    1440,
     799,
-    35,
-    135
+    36,
+    136
    ],
    "shadow": true
   },
@@ -975,8 +975,8 @@
    "note": "open bay: counter, goods, flap",
    "page": "walls_farm.png",
    "rect": [
-    605,
-    567,
+    603,
+    566,
     97,
     190
    ],
@@ -985,7 +985,7 @@
   "shop_bay_R": {
    "anchor": [
     39,
-    163
+    164
    ],
    "facing": "R",
    "kind": "edge",
@@ -993,10 +993,10 @@
    "note": "open bay: counter, goods, flap",
    "page": "walls_farm.png",
    "rect": [
-    702,
-    567,
+    700,
+    566,
     97,
-    189
+    190
    ],
    "shadow": true
   },
@@ -1009,8 +1009,8 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1727,
-    567,
+    1631,
+    566,
     80,
     160
    ],
@@ -1025,7 +1025,7 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    176,
+    402,
     799,
     80,
     160
@@ -1035,34 +1035,34 @@
   "shop_open_L": {
    "anchor": [
     55,
-    164
+    163
    ],
    "facing": "L",
    "kind": "edge",
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    1633,
-    567,
+    964,
+    799,
     94,
-    160
+    159
    ],
    "shadow": true
   },
   "shop_open_R": {
    "anchor": [
     39,
-    164
+    163
    ],
    "facing": "R",
    "kind": "edge",
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    82,
+    1058,
     799,
     94,
-    160
+    159
    ],
    "shadow": true
   },
@@ -1076,10 +1076,10 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1933,
+    1708,
     799,
     80,
-    87
+    88
    ]
   },
   "stub_door_R": {
@@ -1092,7 +1092,7 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1773,
+    1948,
     799,
     80,
     88
@@ -1108,26 +1108,26 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1853,
+    1628,
     799,
     80,
-    87
+    88
    ]
   },
   "stub_plain_R": {
    "anchor": [
     39,
-    90
+    91
    ],
    "cutaway": true,
    "facing": "R",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
+    1788,
+    799,
     80,
-    959,
-    80,
-    86
+    88
    ]
   },
   "stub_window_L": {
@@ -1143,7 +1143,7 @@
     0,
     959,
     80,
-    86
+    87
    ]
   },
   "stub_window_R": {
@@ -1156,7 +1156,7 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1693,
+    1868,
     799,
     80,
     88
@@ -1165,16 +1165,16 @@
   "upper_plain_L": {
    "anchor": [
     41,
-    138
+    139
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    498,
-    799,
+    1791,
+    566,
     80,
-    159
+    160
    ],
    "shadow": true,
    "storey": 1
@@ -1182,16 +1182,16 @@
   "upper_plain_R": {
    "anchor": [
     39,
-    138
+    139
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1138,
+    562,
     799,
     80,
-    159
+    160
    ],
    "shadow": true,
    "storey": 1
@@ -1199,17 +1199,17 @@
   "upper_window_L": {
    "anchor": [
     41,
-    138
+    139
    ],
    "facing": "L",
    "kind": "edge",
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    578,
-    799,
+    1871,
+    566,
     80,
-    159
+    160
    ],
    "shadow": true,
    "storey": 1
@@ -1224,7 +1224,7 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    256,
+    642,
     799,
     82,
     160
@@ -1242,8 +1242,8 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    799,
-    567,
+    797,
+    566,
     85,
     188
    ],
@@ -1259,8 +1259,8 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    884,
-    567,
+    967,
+    566,
     85,
     188
    ],
@@ -1269,17 +1269,17 @@
   "wall_door_open_L": {
    "anchor": [
     46,
-    163
+    164
    ],
    "facing": "L",
    "kind": "edge",
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    969,
-    567,
+    882,
+    566,
     85,
-    187
+    188
    ],
    "shadow": true
   },
@@ -1293,26 +1293,26 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    1054,
-    567,
+    1052,
+    566,
     85,
-    186
+    187
    ],
    "shadow": true
   },
   "wall_plain2_L": {
    "anchor": [
     41,
-    163
+    164
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    418,
-    799,
+    1391,
+    566,
     80,
-    159
+    160
    ],
    "shadow": true,
    "variant": 1
@@ -1320,16 +1320,16 @@
   "wall_plain2_R": {
    "anchor": [
     39,
-    163
+    164
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    898,
+    160,
     799,
     80,
-    159
+    160
    ],
    "shadow": true,
    "variant": 1
@@ -1343,8 +1343,8 @@
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1473,
-    567,
+    1471,
+    566,
     80,
     160
    ],
@@ -1354,16 +1354,16 @@
   "wall_plain3_R": {
    "anchor": [
     39,
-    163
+    164
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    978,
+    240,
     799,
     80,
-    159
+    160
    ],
    "shadow": true,
    "variant": 2
@@ -1371,32 +1371,32 @@
   "wall_plain_L": {
    "anchor": [
     41,
-    164
+    163
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    1393,
-    567,
+    884,
+    799,
     80,
-    160
+    159
    ],
    "shadow": true
   },
   "wall_plain_R": {
    "anchor": [
     39,
-    163
+    164
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_farm.png",
    "rect": [
-    818,
+    80,
     799,
     80,
-    159
+    160
    ],
    "shadow": true
   },
@@ -1410,8 +1410,8 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    1553,
-    567,
+    1551,
+    566,
     80,
     160
    ],
@@ -1427,7 +1427,7 @@
    "lit": true,
    "page": "walls_farm.png",
    "rect": [
-    0,
+    320,
     799,
     82,
     160

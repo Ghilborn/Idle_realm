@@ -6,15 +6,15 @@
  "pages": [
   [
    "roofs_farm_glow.png",
-   1616,
-   334
+   1606,
+   331
   ]
  ],
  "pieces": {
   "roof_valley_2_glow": {
    "anchor": [
     264,
-    235
+    237
    ],
    "cells": [
     3,
@@ -25,10 +25,10 @@
    "overlay": true,
    "page": "roofs_farm_glow.png",
    "rect": [
-    874,
+    297,
     0,
-    267,
-    328
+    269,
+    331
    ],
    "span": 3,
    "view": 2
@@ -36,7 +36,7 @@
   "roof_valley_3_glow": {
    "anchor": [
     1,
-    242
+    241
    ],
    "cells": [
     3,
@@ -47,17 +47,17 @@
    "overlay": true,
    "page": "roofs_farm_glow.png",
    "rect": [
-    304,
+    566,
     0,
-    298,
-    331
+    303,
+    330
    ],
    "span": 3,
    "view": 3
   },
   "roof_x2_near_glow": {
    "anchor": [
-    40,
+    37,
     247
    ],
    "eave_z": 0,
@@ -67,18 +67,18 @@
    "page": "roofs_farm_glow.png",
    "part": "near",
    "rect": [
-    1141,
+    1135,
     0,
-    241,
-    296
+    239,
+    293
    ],
    "ridge": "x",
    "span": 2
   },
   "roof_x3_near_glow": {
    "anchor": [
-    69,
-    273
+    64,
+    270
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -89,8 +89,8 @@
    "rect": [
     0,
     0,
-    304,
-    334
+    297,
+    331
    ],
    "ridge": "x",
    "span": 3
@@ -107,10 +107,10 @@
    "page": "roofs_farm_glow.png",
    "part": "near",
    "rect": [
-    1382,
+    1374,
     0,
-    234,
-    291
+    232,
+    290
    ],
    "ridge": "y",
    "span": 2
@@ -127,10 +127,10 @@
    "page": "roofs_farm_glow.png",
    "part": "near",
    "rect": [
-    602,
+    869,
     0,
-    272,
-    330
+    266,
+    328
    ],
    "ridge": "y",
    "span": 3

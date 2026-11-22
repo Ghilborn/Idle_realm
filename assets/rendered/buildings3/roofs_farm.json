@@ -10,7 +10,7 @@
  "pieces": {
   "barn_roof_x3_far": {
    "anchor": [
-    187,
+    188,
     368
    ],
    "eave_z": 0,
@@ -18,9 +18,9 @@
    "page": "roofs_farm.png",
    "part": "far",
    "rect": [
-    1355,
+    1356,
     1144,
-    222,
+    223,
     315
    ],
    "ridge": "x",
@@ -37,7 +37,7 @@
    "page": "roofs_farm.png",
    "part": "mid",
    "rect": [
-    1797,
+    1799,
     1144,
     193,
     301
@@ -76,7 +76,7 @@
    "page": "roofs_farm.png",
    "part": "near",
    "rect": [
-    1010,
+    1011,
     1144,
     345,
     316
@@ -87,7 +87,7 @@
   },
   "barn_roof_x4_far": {
    "anchor": [
-    219,
+    220,
     414
    ],
    "eave_z": 0,
@@ -97,7 +97,7 @@
    "rect": [
     409,
     415,
-    254,
+    255,
     377
    ],
    "ridge": "x",
@@ -114,7 +114,7 @@
    "page": "roofs_farm.png",
    "part": "mid",
    "rect": [
-    915,
+    916,
     415,
     225,
     363
@@ -133,7 +133,7 @@
    "page": "roofs_farm.png",
    "part": "mid",
    "rect": [
-    1140,
+    1141,
     415,
     225,
     363
@@ -172,7 +172,7 @@
    "page": "roofs_farm.png",
    "part": "far",
    "rect": [
-    1577,
+    1579,
     1144,
     220,
     314
@@ -222,7 +222,7 @@
   },
   "barn_roof_y3_near": {
    "anchor": [
-    187,
+    188,
     354
    ],
    "eave_z": 0,
@@ -232,7 +232,7 @@
    "rect": [
     665,
     1144,
-    345,
+    346,
     316
    ],
    "ridge": "y",
@@ -249,7 +249,7 @@
    "page": "roofs_farm.png",
    "part": "far",
    "rect": [
-    663,
+    664,
     415,
     252,
     376
@@ -268,7 +268,7 @@
    "page": "roofs_farm.png",
    "part": "mid",
    "rect": [
-    1365,
+    1366,
     415,
     224,
     362
@@ -287,7 +287,7 @@
    "page": "roofs_farm.png",
    "part": "mid",
    "rect": [
-    1589,
+    1590,
     415,
     224,
     362
@@ -299,7 +299,7 @@
   },
   "barn_roof_y4_near": {
    "anchor": [
-    220,
+    219,
     400
    ],
    "eave_z": 0,
@@ -307,9 +307,9 @@
    "page": "roofs_farm.png",
    "part": "near",
    "rect": [
-    1336,
+    1339,
     0,
-    410,
+    409,
     378
    ],
    "ridge": "y",
@@ -324,9 +324,9 @@
    "kind": "cell",
    "page": "roofs_farm.png",
    "rect": [
-    378,
+    377,
     1782,
-    51,
+    52,
     145
    ],
    "shadow": true
@@ -341,7 +341,7 @@
    "rect": [
     320,
     1782,
-    58,
+    57,
     171
    ],
    "shadow": true
@@ -369,7 +369,7 @@
    "kind": "roof_inner_corner",
    "page": "roofs_farm.png",
    "rect": [
-    538,
+    539,
     1782,
     81,
     78
@@ -385,9 +385,9 @@
    "kind": "roof_inner_corner",
    "page": "roofs_farm.png",
    "rect": [
-    619,
+    620,
     1782,
-    63,
+    64,
     60
    ],
    "span": 3,
@@ -401,7 +401,7 @@
    "kind": "roof_inner_corner",
    "page": "roofs_farm.png",
    "rect": [
-    682,
+    684,
     1782,
     81,
     59
@@ -411,7 +411,7 @@
   },
   "roof_inner_3": {
    "anchor": [
-    48,
+    49,
     209
    ],
    "kind": "roof_inner_corner",
@@ -419,7 +419,7 @@
    "rect": [
     475,
     1782,
-    63,
+    64,
     87
    ],
    "span": 3,
@@ -437,9 +437,9 @@
    "kind": "roof_valley",
    "page": "roofs_farm.png",
    "rect": [
-    690,
+    691,
     793,
-    447,
+    446,
     350
    ],
    "shadow": true,
@@ -458,7 +458,7 @@
    "kind": "roof_valley",
    "page": "roofs_farm.png",
    "rect": [
-    446,
+    448,
     0,
     445,
     411
@@ -469,7 +469,7 @@
   },
   "roof_valley_2": {
    "anchor": [
-    223,
+    224,
     416
    ],
    "cells": [
@@ -481,7 +481,7 @@
    "rect": [
     0,
     0,
-    446,
+    448,
     415
    ],
    "shadow": true,
@@ -500,9 +500,9 @@
    "kind": "roof_valley",
    "page": "roofs_farm.png",
    "rect": [
-    891,
+    893,
     0,
-    445,
+    446,
     401
    ],
    "shadow": true,
@@ -512,17 +512,17 @@
   "roof_x2_far": {
    "anchor": [
     155,
-    340
+    341
    ],
    "eave_z": 0,
    "kind": "roof_slice",
    "page": "roofs_farm.png",
    "part": "far",
    "rect": [
-    1328,
+    1140,
     1481,
     246,
-    277
+    278
    ],
    "ridge": "x",
    "shadow": true,
@@ -654,7 +654,7 @@
    "page": "roofs_farm.png",
    "part": "near",
    "rect": [
-    345,
+    346,
     793,
     345,
     351
@@ -673,7 +673,7 @@
    "page": "roofs_farm.png",
    "part": "far",
    "rect": [
-    1140,
+    1386,
     1481,
     188,
     277
@@ -800,7 +800,7 @@
   },
   "roof_y3_near": {
    "anchor": [
-    187,
+    188,
     384
    ],
    "eave_z": 0,
@@ -810,7 +810,7 @@
    "rect": [
     0,
     793,
-    345,
+    346,
     351
    ],
    "ridge": "y",

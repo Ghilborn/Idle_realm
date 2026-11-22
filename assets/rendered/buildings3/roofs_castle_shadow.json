@@ -10,14 +10,14 @@
  "pages": [
   [
    "roofs_castle_shadow.png",
-   1982,
-   455
+   2033,
+   452
   ]
  ],
  "pieces": {
   "roof_flat_ground": {
    "anchor": [
-    -96,
+    -94,
     37
    ],
    "blend": "multiply",
@@ -27,10 +27,10 @@
    "of": "roof_flat",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    873,
-    366,
-    77,
-    38
+    1135,
+    336,
+    79,
+    37
    ]
   },
   "roof_x3_far": {
@@ -44,9 +44,9 @@
    "page": "roofs_castle_shadow.png",
    "rect": [
     1764,
-    366,
+    336,
     30,
-    23
+    24
    ],
    "span": 3
   },
@@ -62,10 +62,10 @@
    "of": "roof_x3_far",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    386,
-    366,
-    225,
-    86
+    530,
+    336,
+    223,
+    85
    ],
    "span": 3
   },
@@ -79,8 +79,8 @@
    "of": "roof_x3_mid",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1214,
-    366,
+    1448,
+    336,
     34,
     26
    ],
@@ -96,8 +96,8 @@
    "of": "roof_x3_mid2",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1248,
-    366,
+    1482,
+    336,
     34,
     26
    ],
@@ -115,9 +115,9 @@
    "of": "roof_x3_mid2",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1501,
-    366,
-    53,
+    1794,
+    336,
+    52,
     24
    ],
    "span": 3
@@ -134,9 +134,9 @@
    "of": "roof_x3_mid",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1448,
-    366,
-    53,
+    1712,
+    336,
+    52,
     24
    ],
    "span": 3
@@ -151,16 +151,16 @@
    "of": "roof_x3_near",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    120,
+    1334,
     210,
     120,
-    149
+    94
    ],
    "span": 3
   },
   "roof_x3_near_ground": {
    "anchor": [
-    19,
+    30,
     77
    ],
    "blend": "multiply",
@@ -170,9 +170,9 @@
    "of": "roof_x3_near",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1035,
+    531,
     210,
-    319,
+    330,
     110
    ],
    "span": 3
@@ -187,10 +187,10 @@
    "of": "roof_x4_far",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1794,
-    366,
+    1899,
+    336,
     30,
-    23
+    24
    ],
    "span": 4
   },
@@ -206,7 +206,7 @@
    "of": "roof_x4_far",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1641,
+    1454,
     210,
     255,
     94
@@ -223,8 +223,8 @@
    "of": "roof_x4_mid",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1282,
-    366,
+    1516,
+    336,
     34,
     26
    ],
@@ -240,8 +240,8 @@
    "of": "roof_x4_mid2",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1316,
-    366,
+    1550,
+    336,
     34,
     26
    ],
@@ -259,9 +259,9 @@
    "of": "roof_x4_mid2",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1605,
-    366,
-    51,
+    1929,
+    336,
+    53,
     24
    ],
    "span": 4
@@ -278,9 +278,9 @@
    "of": "roof_x4_mid",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1554,
-    366,
-    51,
+    1846,
+    336,
+    53,
     24
    ],
    "span": 4
@@ -295,16 +295,16 @@
    "of": "roof_x4_near",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1830,
-    0,
+    379,
+    210,
     152,
-    164
+    113
    ],
    "span": 4
   },
   "roof_x4_near_ground": {
    "anchor": [
-    41,
+    46,
     85
    ],
    "blend": "multiply",
@@ -314,9 +314,9 @@
    "of": "roof_x4_near",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    662,
+    0,
     210,
-    373,
+    379,
     126
    ],
    "span": 4
@@ -331,10 +331,10 @@
    "of": "roof_x5_far",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1824,
-    366,
+    0,
+    428,
     30,
-    23
+    24
    ],
    "span": 5
   },
@@ -350,9 +350,9 @@
    "of": "roof_x5_far",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1354,
+    861,
     210,
-    287,
+    289,
     110
    ],
    "span": 5
@@ -367,8 +367,8 @@
    "of": "roof_x5_mid",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1380,
-    366,
+    1614,
+    336,
     34,
     26
    ],
@@ -384,8 +384,8 @@
    "of": "roof_x5_mid2",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1414,
-    366,
+    1648,
+    336,
     34,
     26
    ],
@@ -393,7 +393,7 @@
   },
   "roof_x5_mid2_ground": {
    "anchor": [
-    -156,
+    -158,
     93
    ],
    "blend": "multiply",
@@ -403,16 +403,16 @@
    "of": "roof_x5_mid2",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1710,
-    366,
-    54,
+    30,
+    428,
+    51,
     24
    ],
    "span": 5
   },
   "roof_x5_mid_ground": {
    "anchor": [
-    -156,
+    -158,
     93
    ],
    "blend": "multiply",
@@ -422,9 +422,9 @@
    "of": "roof_x5_mid",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1656,
-    366,
-    54,
+    1982,
+    336,
+    51,
     24
    ],
    "span": 5
@@ -439,16 +439,16 @@
    "of": "roof_x5_near",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1494,
+    1738,
     0,
     184,
-    173
+    137
    ],
    "span": 5
   },
   "roof_x5_near_ground": {
    "anchor": [
-    57,
+    63,
     93
    ],
    "blend": "multiply",
@@ -458,9 +458,9 @@
    "of": "roof_x5_near",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    240,
-    210,
-    422,
+    1310,
+    0,
+    428,
     142
    ],
    "span": 5
@@ -475,16 +475,16 @@
    "of": "roof_y3_far",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    950,
-    366,
+    1214,
+    336,
     30,
-    37
+    35
    ],
    "span": 3
   },
   "roof_y3_far_ground": {
    "anchor": [
-    89,
+    88,
     146
    ],
    "blend": "multiply",
@@ -494,9 +494,9 @@
    "of": "roof_y3_far",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1106,
+    923,
     0,
-    388,
+    387,
     178
    ],
    "span": 3
@@ -511,10 +511,10 @@
    "of": "roof_y3_mid",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1078,
-    366,
+    1312,
+    336,
     34,
-    28
+    30
    ],
    "span": 3
   },
@@ -528,10 +528,10 @@
    "of": "roof_y3_mid2",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1112,
-    366,
+    1346,
+    336,
     34,
-    28
+    30
    ],
    "span": 3
   },
@@ -545,10 +545,10 @@
    "of": "roof_y3_near",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    0,
-    210,
+    753,
+    336,
     120,
-    156
+    73
    ],
    "span": 3
   },
@@ -562,16 +562,16 @@
    "of": "roof_y4_far",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    980,
-    366,
+    1682,
+    336,
     30,
-    31
+    25
    ],
    "span": 4
   },
   "roof_y4_far_ground": {
    "anchor": [
-    104,
+    105,
     154
    ],
    "blend": "multiply",
@@ -581,9 +581,9 @@
    "of": "roof_y4_far",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    486,
+    485,
     0,
-    436,
+    438,
     194
    ],
    "span": 4
@@ -598,10 +598,10 @@
    "of": "roof_y4_mid",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1146,
-    366,
+    1244,
+    336,
     34,
-    27
+    31
    ],
    "span": 4
   },
@@ -615,10 +615,10 @@
    "of": "roof_y4_mid2",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1180,
-    366,
+    1278,
+    336,
     34,
-    27
+    31
    ],
    "span": 4
   },
@@ -632,10 +632,10 @@
    "of": "roof_y4_near",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1678,
-    0,
+    378,
+    336,
     152,
-    171
+    89
    ],
    "span": 4
   },
@@ -649,8 +649,8 @@
    "of": "roof_y5_far",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1350,
-    366,
+    1584,
+    336,
     30,
     26
    ],
@@ -658,7 +658,7 @@
   },
   "roof_y5_far_ground": {
    "anchor": [
-    121,
+    120,
     162
    ],
    "blend": "multiply",
@@ -670,7 +670,7 @@
    "rect": [
     0,
     0,
-    486,
+    485,
     210
    ],
    "span": 5
@@ -685,8 +685,8 @@
    "of": "roof_y5_mid",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1010,
-    366,
+    1380,
+    336,
     34,
     29
    ],
@@ -702,8 +702,8 @@
    "of": "roof_y5_mid2",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    1044,
-    366,
+    1414,
+    336,
     34,
     29
    ],
@@ -719,16 +719,16 @@
    "of": "roof_y5_near",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    922,
-    0,
+    1150,
+    210,
     184,
-    187
+    104
    ],
    "span": 5
   },
   "tower_cap_2_ground": {
    "anchor": [
-    43,
+    45,
     45
    ],
    "blend": "multiply",
@@ -742,15 +742,15 @@
    "of": "tower_cap_2",
    "page": "roofs_castle_shadow.png",
    "rect": [
-    611,
-    366,
+    873,
+    336,
     262,
-    70
+    73
    ]
   },
   "tower_cap_3_ground": {
    "anchor": [
-    52,
+    45,
     68
    ],
    "blend": "multiply",
@@ -765,9 +765,9 @@
    "page": "roofs_castle_shadow.png",
    "rect": [
     0,
-    366,
-    386,
-    89
+    336,
+    378,
+    92
    ]
   }
  },

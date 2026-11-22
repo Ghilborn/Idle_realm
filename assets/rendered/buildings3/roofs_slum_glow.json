@@ -6,8 +6,8 @@
  "pages": [
   [
    "roofs_slum_glow.png",
-   2020,
-   536
+   1934,
+   458
   ]
  ],
  "pieces": {
@@ -25,9 +25,9 @@
    "overlay": true,
    "page": "roofs_slum_glow.png",
    "rect": [
-    582,
+    309,
     0,
-    264,
+    266,
     284
    ],
    "span": 3,
@@ -36,7 +36,7 @@
   "roof_valley_3_glow": {
    "anchor": [
     5,
-    181
+    180
    ],
    "cells": [
     3,
@@ -47,18 +47,18 @@
    "overlay": true,
    "page": "roofs_slum_glow.png",
    "rect": [
-    846,
+    835,
     0,
     297,
-    274
+    273
    ],
    "span": 3,
    "view": 3
   },
   "roof_x2_near_glow": {
    "anchor": [
-    68,
-    191
+    69,
+    192
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -67,18 +67,18 @@
    "page": "roofs_slum_glow.png",
    "part": "near",
    "rect": [
-    1756,
+    1416,
     0,
-    264,
-    250
+    265,
+    251
    ],
    "ridge": "x",
    "span": 2
   },
   "roof_x3_near_glow": {
    "anchor": [
-    87,
-    214
+    83,
+    212
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -89,15 +89,15 @@
    "rect": [
     0,
     0,
-    315,
-    288
+    309,
+    286
    ],
    "ridge": "x",
    "span": 3
   },
   "roof_x4_near_glow": {
    "anchor": [
-    101,
+    70,
     181
    ],
    "eave_z": 0,
@@ -107,17 +107,17 @@
    "page": "roofs_slum_glow.png",
    "part": "near",
    "rect": [
-    1143,
     0,
-    331,
-    262
+    286,
+    275,
+    172
    ],
    "ridge": "x",
    "span": 4
   },
   "roof_y2_near_glow": {
    "anchor": [
-    182,
+    183,
     189
    ],
    "eave_z": 0,
@@ -127,9 +127,9 @@
    "page": "roofs_slum_glow.png",
    "part": "near",
    "rect": [
+    1681,
     0,
-    288,
-    252,
+    253,
     248
    ],
    "ridge": "y",
@@ -137,8 +137,8 @@
   },
   "roof_y3_near_glow": {
    "anchor": [
-    182,
-    213
+    180,
+    212
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -147,18 +147,18 @@
    "page": "roofs_slum_glow.png",
    "part": "near",
    "rect": [
-    315,
+    575,
     0,
-    267,
-    285
+    260,
+    283
    ],
    "ridge": "y",
    "span": 3
   },
   "roof_y4_near_glow": {
    "anchor": [
-    200,
-    181
+    202,
+    180
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -167,10 +167,10 @@
    "page": "roofs_slum_glow.png",
    "part": "near",
    "rect": [
-    1474,
+    1132,
     0,
-    282,
-    251
+    284,
+    253
    ],
    "ridge": "y",
    "span": 4

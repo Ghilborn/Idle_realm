@@ -3,8 +3,8 @@
  "pages": [
   [
    "walls_common.png",
-   2043,
-   1171
+   2027,
+   1179
   ]
  ],
  "pieces": {
@@ -18,7 +18,7 @@
    "note": "deck at one storey up",
    "page": "walls_common.png",
    "rect": [
-    790,
+    804,
     905,
     90,
     97
@@ -36,7 +36,7 @@
    "note": "deck at one storey up",
    "page": "walls_common.png",
    "rect": [
-    880,
+    894,
     905,
     90,
     97
@@ -53,7 +53,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    877,
+    943,
     668,
     80,
     209
@@ -69,7 +69,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1371,
+    1677,
     668,
     80,
     209
@@ -85,7 +85,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    240,
+    334,
     905,
     80,
     208
@@ -100,8 +100,8 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1691,
-    668,
+    0,
+    905,
     80,
     209
    ]
@@ -115,7 +115,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    80,
+    254,
     905,
     80,
     208
@@ -130,10 +130,10 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    400,
-    905,
+    1917,
+    668,
     80,
-    208
+    209
    ]
   },
   "interior_window_L": {
@@ -145,10 +145,10 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    160,
-    905,
+    1103,
+    668,
     80,
-    208
+    209
    ]
   },
   "interior_window_R": {
@@ -160,10 +160,10 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1611,
-    668,
+    414,
+    905,
     80,
-    209
+    208
    ]
   },
   "jetty_L": {
@@ -175,7 +175,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1582,
+    1596,
     905,
     85,
     77
@@ -191,7 +191,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1667,
+    1681,
     905,
     80,
     77
@@ -207,8 +207,8 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    206,
-    1113,
+    288,
+    1114,
     74,
     43
    ],
@@ -224,8 +224,8 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    280,
-    1113,
+    362,
+    1114,
     76,
     43
    ],
@@ -240,7 +240,7 @@
    "kind": "vertex",
    "page": "walls_common.png",
    "rect": [
-    770,
+    784,
     905,
     20,
     130
@@ -256,7 +256,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    643,
+    657,
     905,
     127,
     180
@@ -272,7 +272,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    480,
+    494,
     905,
     127,
     208
@@ -282,17 +282,17 @@
   "lean_to2_L": {
    "anchor": [
     129,
-    189
+    188
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    677,
+    1122,
     351,
     221,
-    287
+    285
    ],
    "shadow": true,
    "span": 2
@@ -307,7 +307,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    898,
+    679,
     351,
     221,
     286
@@ -327,7 +327,7 @@
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    1341,
+    1343,
     351,
     221,
     285
@@ -337,7 +337,7 @@
   },
   "lean_to2_forge_R": {
    "anchor": [
-    28,
+    29,
     220
    ],
    "extends": "+X (L) / +Y (R)",
@@ -347,7 +347,7 @@
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    1119,
+    900,
     351,
     222,
     286
@@ -358,17 +358,17 @@
   "lean_to3_L": {
    "anchor": [
     129,
-    188
+    189
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1170,
+    1172,
     0,
     285,
-    317
+    318
    ],
    "shadow": true,
    "span": 3
@@ -383,7 +383,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1455,
+    1742,
     0,
     285,
     317
@@ -403,17 +403,17 @@
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    1740,
+    1457,
     0,
     285,
-    317
+    318
    ],
    "shadow": true,
    "span": 3
   },
   "lean_to3_forge_R": {
    "anchor": [
-    28,
+    29,
     252
    ],
    "extends": "+X (L) / +Y (R)",
@@ -425,7 +425,7 @@
    "rect": [
     0,
     351,
-    285,
+    286,
     317
    ],
    "shadow": true,
@@ -434,17 +434,17 @@
   "passage_arch_L": {
    "anchor": [
     41,
-    212
+    213
    ],
    "facing": "L",
    "kind": "edge",
    "note": "both walls of a wing + passage_floor",
    "page": "walls_common.png",
    "rect": [
-    338,
+    258,
     668,
     80,
-    232
+    234
    ],
    "shadow": true
   },
@@ -458,7 +458,7 @@
    "note": "both walls of a wing + passage_floor",
    "page": "walls_common.png",
    "rect": [
-    258,
+    338,
     668,
     80,
     233
@@ -473,7 +473,7 @@
    "kind": "cell",
    "page": "walls_common.png",
    "rect": [
-    1747,
+    1761,
     905,
     132,
     73
@@ -488,10 +488,10 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    0,
-    1113,
+    82,
+    1114,
     83,
-    58
+    59
    ],
    "shadow": true
   },
@@ -504,10 +504,10 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
+    165,
+    1114,
     83,
-    1113,
-    83,
-    58
+    59
    ],
    "shadow": true
   },
@@ -519,8 +519,8 @@
    "kind": "vertex",
    "page": "walls_common.png",
    "rect": [
-    166,
-    1113,
+    248,
+    1114,
     40,
     44
    ],
@@ -534,7 +534,7 @@
    "kind": "cell",
    "page": "walls_common.png",
    "rect": [
-    970,
+    984,
     905,
     132,
     93
@@ -543,24 +543,24 @@
   "porch_long2_L": {
    "anchor": [
     104,
-    203
+    202
    ],
    "extends": "+X (L) / +Y (R) from the origin edge",
    "facing": "L",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    285,
+    286,
     351,
     196,
-    288
+    287
    ],
    "shadow": true,
    "span": 2
   },
   "porch_long2_R": {
    "anchor": [
-    28,
+    29,
     234
    ],
    "extends": "+X (L) / +Y (R) from the origin edge",
@@ -568,9 +568,9 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    481,
+    482,
     351,
-    196,
+    197,
     287
    ],
    "shadow": true,
@@ -586,9 +586,9 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    649,
+    650,
     0,
-    260,
+    261,
     319
    ],
    "shadow": true,
@@ -604,7 +604,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    909,
+    911,
     0,
     261,
     318
@@ -615,17 +615,17 @@
   "porch_long4_L": {
    "anchor": [
     104,
-    202
+    201
    ],
    "extends": "+X (L) / +Y (R) from the origin edge",
    "facing": "L",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
+    325,
     0,
-    0,
-    324,
-    351
+    325,
+    350
    ],
    "shadow": true,
    "span": 4
@@ -640,7 +640,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    324,
+    0,
     0,
     325,
     351
@@ -673,7 +673,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1562,
+    1564,
     351,
     124,
     252
@@ -689,9 +689,9 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1879,
+    1893,
     905,
-    82,
+    81,
     65
    ],
    "shadow": true
@@ -705,8 +705,8 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1961,
-    905,
+    0,
+    1114,
     82,
     65
    ],
@@ -721,7 +721,7 @@
    "kind": "vertex",
    "page": "walls_common.png",
    "rect": [
-    607,
+    621,
     905,
     36,
     185
@@ -737,7 +737,7 @@
    "kind": "vertex",
    "page": "walls_common.png",
    "rect": [
-    607,
+    621,
     905,
     36,
     185
@@ -757,7 +757,7 @@
    "kind": "vertex",
    "page": "walls_common.png",
    "rect": [
-    607,
+    621,
     905,
     36,
     185
@@ -776,7 +776,7 @@
    "kind": "vertex",
    "page": "walls_common.png",
    "rect": [
-    607,
+    621,
     905,
     36,
     185
@@ -792,7 +792,7 @@
    "kind": "vertex",
    "page": "walls_common.png",
    "rect": [
-    607,
+    621,
     905,
     36,
     185
@@ -812,7 +812,7 @@
    "kind": "vertex",
    "page": "walls_common.png",
    "rect": [
-    607,
+    621,
     905,
     36,
     185
@@ -832,7 +832,7 @@
    "kind": "vertex",
    "page": "walls_common.png",
    "rect": [
-    607,
+    621,
     905,
     36,
     185
@@ -850,7 +850,7 @@
    "note": "open bay: counter, goods, flap",
    "page": "walls_common.png",
    "rect": [
-    1686,
+    1688,
     351,
     97,
     239
@@ -868,7 +868,7 @@
    "note": "open bay: counter, goods, flap",
    "page": "walls_common.png",
    "rect": [
-    1783,
+    1785,
     351,
     97,
     239
@@ -884,7 +884,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    797,
+    863,
     668,
     80,
     209
@@ -900,7 +900,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1291,
+    1597,
     668,
     80,
     209
@@ -910,17 +910,17 @@
   "shop_open_L": {
    "anchor": [
     55,
-    213
+    212
    ],
    "facing": "L",
    "kind": "edge",
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    703,
-    668,
+    80,
+    905,
     94,
-    209
+    208
    ],
    "shadow": true
   },
@@ -934,7 +934,7 @@
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    1197,
+    1503,
     668,
     94,
     209
@@ -944,33 +944,33 @@
   "stub_door_L": {
    "anchor": [
     41,
-    91
+    90
    ],
    "cutaway": true,
    "facing": "L",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1182,
+    1356,
     905,
     80,
-    88
+    87
    ]
   },
   "stub_door_R": {
    "anchor": [
     39,
-    91
+    90
    ],
    "cutaway": true,
    "facing": "R",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1342,
+    1516,
     905,
     80,
-    88
+    87
    ]
   },
   "stub_plain_L": {
@@ -983,26 +983,26 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1102,
+    1276,
     905,
     80,
-    88
+    87
    ]
   },
   "stub_plain_R": {
    "anchor": [
     39,
-    90
+    91
    ],
    "cutaway": true,
    "facing": "R",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1502,
+    1196,
     905,
     80,
-    87
+    88
    ]
   },
   "stub_window_L": {
@@ -1015,10 +1015,10 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1422,
+    1116,
     905,
     80,
-    87
+    88
    ]
   },
   "stub_window_R": {
@@ -1031,25 +1031,25 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1262,
+    1436,
     905,
     80,
-    88
+    87
    ]
   },
   "upper_plain_L": {
    "anchor": [
     41,
-    187
+    188
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1931,
+    1023,
     668,
     80,
-    208
+    209
    ],
    "shadow": true,
    "storey": 1
@@ -1063,7 +1063,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1451,
+    1757,
     668,
     80,
     209
@@ -1081,7 +1081,7 @@
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    0,
+    174,
     905,
     80,
     208
@@ -1099,7 +1099,7 @@
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    1531,
+    1837,
     668,
     80,
     209
@@ -1110,17 +1110,17 @@
   "wall_door_closed_L": {
    "anchor": [
     47,
-    213
+    212
    ],
    "facing": "L",
    "kind": "edge",
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    1880,
-    351,
+    172,
+    668,
     86,
-    237
+    236
    ],
    "shadow": true
   },
@@ -1144,50 +1144,50 @@
   "wall_door_open_L": {
    "anchor": [
     47,
-    212
+    213
    ],
    "facing": "L",
    "kind": "edge",
    "lit": true,
    "page": "walls_common.png",
    "rect": [
+    1882,
+    351,
     86,
-    668,
-    86,
-    236
+    237
    ],
    "shadow": true
   },
   "wall_door_open_R": {
    "anchor": [
     39,
-    212
+    213
    ],
    "facing": "R",
    "kind": "edge",
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    172,
+    86,
     668,
     86,
-    236
+    237
    ],
    "shadow": true
   },
   "wall_plain2_L": {
    "anchor": [
     41,
-    212
+    213
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1771,
+    623,
     668,
     80,
-    208
+    209
    ],
    "shadow": true,
    "variant": 1
@@ -1201,7 +1201,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1037,
+    1263,
     668,
     80,
     209
@@ -1212,16 +1212,16 @@
   "wall_plain3_L": {
    "anchor": [
     41,
-    212
+    213
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    1851,
+    703,
     668,
     80,
-    208
+    209
    ],
    "shadow": true,
    "variant": 2
@@ -1229,16 +1229,16 @@
   "wall_plain3_R": {
    "anchor": [
     39,
-    212
+    213
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    320,
-    905,
+    1343,
+    668,
     80,
-    208
+    209
    ],
    "shadow": true,
    "variant": 2
@@ -1268,7 +1268,7 @@
    "kind": "edge",
    "page": "walls_common.png",
    "rect": [
-    957,
+    1183,
     668,
     80,
     209
@@ -1285,7 +1285,7 @@
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    623,
+    783,
     668,
     80,
     209
@@ -1302,7 +1302,7 @@
    "lit": true,
    "page": "walls_common.png",
    "rect": [
-    1117,
+    1423,
     668,
     80,
     209

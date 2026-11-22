@@ -14,7 +14,7 @@
  "pages": [
   [
    "greenery.png",
-   1199,
+   1200,
    134
   ]
  ],
@@ -29,7 +29,7 @@
    "note": "under a window sill",
    "page": "greenery.png",
    "rect": [
-    1089,
+    1090,
     0,
     55,
     48
@@ -46,7 +46,7 @@
    "note": "under a window sill",
    "page": "greenery.png",
    "rect": [
-    1144,
+    1145,
     0,
     55,
     48
@@ -63,7 +63,7 @@
    "note": "under a window sill",
    "page": "greenery.png",
    "rect": [
-    1034,
+    1035,
     0,
     55,
     48
@@ -72,7 +72,7 @@
   },
   "flower_box_red_R": {
    "anchor": [
-    21,
+    20,
     32
    ],
    "facing": "R",
@@ -80,9 +80,9 @@
    "note": "under a window sill",
    "page": "greenery.png",
    "rect": [
-    979,
+    981,
     0,
-    55,
+    54,
     50
    ],
    "shadow": true
@@ -90,49 +90,49 @@
   "ivy_1_L": {
    "anchor": [
     39,
-    36
+    46
    ],
    "facing": "L",
    "kind": "edge",
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    835,
+    785,
     0,
     72,
-    56
+    66
    ]
   },
   "ivy_1_R": {
    "anchor": [
     33,
-    36
+    47
    ],
    "facing": "R",
    "kind": "edge",
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    907,
+    713,
     0,
     72,
-    56
+    67
    ]
   },
   "ivy_2_L": {
    "anchor": [
     39,
-    73
+    77
    ],
    "facing": "L",
    "kind": "edge",
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    342,
+    343,
     0,
-    72,
-    93
+    73,
+    97
    ]
   },
   "ivy_2_R": {
@@ -145,7 +145,7 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    486,
+    488,
     0,
     72,
     87
@@ -191,7 +191,7 @@
    "kind": "cell",
    "page": "greenery.png",
    "rect": [
-    711,
+    857,
     0,
     52,
     66
@@ -206,7 +206,7 @@
    "kind": "cell",
    "page": "greenery.png",
    "rect": [
-    558,
+    560,
     0,
     82,
     77
@@ -223,7 +223,7 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    763,
+    909,
     0,
     72,
     61
@@ -239,7 +239,7 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    640,
+    642,
     0,
     71,
     69
@@ -248,17 +248,17 @@
   "vine_2_L": {
    "anchor": [
     39,
-    71
+    75
    ],
    "facing": "L",
    "kind": "edge",
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    414,
+    416,
     0,
     72,
-    91
+    95
    ]
   },
   "vine_2_R": {
@@ -271,7 +271,7 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    270,
+    271,
     0,
     72,
     101
@@ -287,26 +287,26 @@
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    144,
+    208,
     0,
-    62,
+    63,
     118
    ]
   },
   "vine_3_R": {
    "anchor": [
     33,
-    95
+    102
    ],
    "facing": "R",
    "kind": "edge",
    "overlay": true,
    "page": "greenery.png",
    "rect": [
-    206,
+    144,
     0,
     64,
-    115
+    122
    ]
   }
  },

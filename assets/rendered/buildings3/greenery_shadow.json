@@ -10,14 +10,14 @@
  "pages": [
   [
    "greenery_shadow.png",
-   204,
+   253,
    22
   ]
  ],
  "pieces": {
   "flower_box_gold_L_ground": {
    "anchor": [
-    -3,
+    16,
     3
    ],
    "blend": "multiply",
@@ -28,16 +28,33 @@
    "of": "flower_box_gold_L",
    "page": "greenery_shadow.png",
    "rect": [
-    181,
+    149,
     0,
-    18,
+    37,
     13
+   ]
+  },
+  "flower_box_gold_R": {
+   "anchor": [
+    6,
+    18
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "kind": "edge",
+   "of": "flower_box_gold_R",
+   "page": "greenery_shadow.png",
+   "rect": [
+    214,
+    0,
+    20,
+    12
    ]
   },
   "flower_box_gold_R_ground": {
    "anchor": [
     10,
-    5
+    4
    ],
    "blend": "multiply",
    "facing": "R",
@@ -47,10 +64,10 @@
    "of": "flower_box_gold_R",
    "page": "greenery_shadow.png",
    "rect": [
-    130,
+    186,
     0,
     28,
-    14
+    13
    ]
   },
   "flower_box_red_L_ground": {
@@ -66,16 +83,16 @@
    "of": "flower_box_red_L",
    "page": "greenery_shadow.png",
    "rect": [
-    158,
+    102,
     0,
-    23,
+    19,
     13
    ]
   },
   "flower_box_red_R": {
    "anchor": [
-    -16,
-    19
+    4,
+    18
    ],
    "blend": "multiply",
    "facing": "R",
@@ -83,16 +100,16 @@
    "of": "flower_box_red_R",
    "page": "greenery_shadow.png",
    "rect": [
-    199,
+    234,
     0,
-    5,
-    3
+    19,
+    11
    ]
   },
   "flower_box_red_R_ground": {
    "anchor": [
     10,
-    5
+    4
    ],
    "blend": "multiply",
    "facing": "R",
@@ -102,10 +119,10 @@
    "of": "flower_box_red_R",
    "page": "greenery_shadow.png",
    "rect": [
-    102,
+    121,
     0,
     28,
-    14
+    13
    ]
   },
   "planter_1_ground": {

@@ -3,8 +3,8 @@
  "pages": [
   [
    "roofs_common.png",
-   2028,
-   1778
+   2029,
+   1779
   ]
  ],
  "pieces": {
@@ -16,9 +16,9 @@
    "kind": "cell",
    "page": "roofs_common.png",
    "rect": [
-    999,
-    1505,
-    51,
+    1000,
+    1506,
+    52,
     150
    ],
    "shadow": true
@@ -31,8 +31,8 @@
    "kind": "cell",
    "page": "roofs_common.png",
    "rect": [
-    941,
-    1505,
+    942,
+    1506,
     58,
     178
    ],
@@ -46,8 +46,8 @@
    "kind": "cell",
    "page": "roofs_common.png",
    "rect": [
-    1050,
-    1505,
+    1052,
+    1506,
     46,
     134
    ],
@@ -61,8 +61,8 @@
    "kind": "roof_inner_corner",
    "page": "roofs_common.png",
    "rect": [
-    1161,
-    1505,
+    1163,
+    1506,
     81,
     82
    ],
@@ -77,8 +77,8 @@
    "kind": "roof_inner_corner",
    "page": "roofs_common.png",
    "rect": [
-    1242,
-    1505,
+    1244,
+    1506,
     65,
     60
    ],
@@ -93,8 +93,8 @@
    "kind": "roof_inner_corner",
    "page": "roofs_common.png",
    "rect": [
-    1307,
-    1505,
+    1309,
+    1506,
     81,
     54
    ],
@@ -109,8 +109,8 @@
    "kind": "roof_inner_corner",
    "page": "roofs_common.png",
    "rect": [
-    1096,
-    1505,
+    1098,
+    1506,
     65,
     86
    ],
@@ -119,8 +119,8 @@
   },
   "roof_valley_0": {
    "anchor": [
-    223,
-    470
+    224,
+    471
    ],
    "cells": [
     3,
@@ -129,10 +129,10 @@
    "kind": "roof_valley",
    "page": "roofs_common.png",
    "rect": [
-    1222,
+    1220,
     827,
-    446,
-    341
+    447,
+    342
    ],
    "shadow": true,
    "span": 3,
@@ -150,7 +150,7 @@
    "kind": "roof_valley",
    "page": "roofs_common.png",
    "rect": [
-    1447,
+    1446,
     0,
     445,
     410
@@ -161,7 +161,7 @@
   },
   "roof_valley_2": {
    "anchor": [
-    224,
+    223,
     456
    ],
    "cells": [
@@ -192,7 +192,7 @@
    "kind": "roof_valley",
    "page": "roofs_common.png",
    "rect": [
-    1583,
+    1584,
     417,
     445,
     396
@@ -203,7 +203,7 @@
   },
   "roof_x2_far": {
    "anchor": [
-    156,
+    155,
     382
    ],
    "eave_z": 0,
@@ -211,9 +211,9 @@
    "page": "roofs_common.png",
    "part": "far",
    "rect": [
-    1699,
-    1173,
-    247,
+    1700,
+    1174,
+    246,
     274
    ],
    "ridge": "x",
@@ -231,7 +231,7 @@
    "part": "mid",
    "rect": [
     188,
-    1505,
+    1506,
     217,
     260
    ],
@@ -250,8 +250,8 @@
    "part": "mid",
    "rect": [
     405,
-    1505,
-    216,
+    1506,
+    217,
     260
    ],
    "ridge": "x",
@@ -270,8 +270,8 @@
    "part": "near",
    "rect": [
     1418,
-    1173,
-    281,
+    1174,
+    282,
     274
    ],
    "ridge": "x",
@@ -289,7 +289,7 @@
    "part": "mid",
    "rect": [
     281,
-    1173,
+    1174,
     280,
     332
    ],
@@ -299,18 +299,18 @@
   },
   "roof_x3_far": {
    "anchor": [
-    188,
-    438
+    187,
+    439
    ],
    "eave_z": 0,
    "kind": "roof_slice",
    "page": "roofs_common.png",
    "part": "far",
    "rect": [
-    345,
+    0,
     827,
-    311,
-    346
+    310,
+    347
    ],
    "ridge": "x",
    "shadow": true,
@@ -326,7 +326,7 @@
    "page": "roofs_common.png",
    "part": "mid",
    "rect": [
-    1668,
+    1667,
     827,
     281,
     332
@@ -346,7 +346,7 @@
    "part": "mid",
    "rect": [
     0,
-    1173,
+    1174,
     281,
     332
    ],
@@ -358,17 +358,17 @@
   "roof_x3_near": {
    "anchor": [
     158,
-    423
+    424
    ],
    "eave_z": 0,
    "kind": "roof_slice",
    "page": "roofs_common.png",
    "part": "near",
    "rect": [
-    876,
+    655,
     827,
-    346,
-    345
+    345,
+    346
    ],
    "ridge": "x",
    "shadow": true,
@@ -376,7 +376,7 @@
   },
   "roof_x4_far": {
    "anchor": [
-    220,
+    219,
     493
    ],
    "eave_z": 0,
@@ -386,7 +386,7 @@
    "rect": [
     820,
     0,
-    375,
+    374,
     417
    ],
    "ridge": "x",
@@ -424,7 +424,7 @@
    "rect": [
     791,
     417,
-    344,
+    345,
     403
    ],
    "ridge": "x",
@@ -462,7 +462,7 @@
    "part": "far",
    "rect": [
     0,
-    1505,
+    1506,
     188,
     273
    ],
@@ -480,8 +480,8 @@
    "page": "roofs_common.png",
    "part": "mid",
    "rect": [
-    621,
-    1505,
+    622,
+    1506,
     160,
     259
    ],
@@ -499,8 +499,8 @@
    "page": "roofs_common.png",
    "part": "mid",
    "rect": [
-    781,
-    1505,
+    782,
+    1506,
     160,
     259
    ],
@@ -520,7 +520,7 @@
    "part": "near",
    "rect": [
     1137,
-    1173,
+    1174,
     281,
     274
    ],
@@ -539,7 +539,7 @@
    "part": "mid",
    "rect": [
     945,
-    1173,
+    1174,
     192,
     331
    ],
@@ -557,7 +557,7 @@
    "page": "roofs_common.png",
    "part": "far",
    "rect": [
-    656,
+    1000,
     827,
     220,
     345
@@ -577,7 +577,7 @@
    "part": "mid",
    "rect": [
     561,
-    1173,
+    1174,
     192,
     331
    ],
@@ -596,7 +596,7 @@
    "part": "mid",
    "rect": [
     753,
-    1173,
+    1174,
     192,
     331
    ],
@@ -615,7 +615,7 @@
    "page": "roofs_common.png",
    "part": "near",
    "rect": [
-    0,
+    310,
     827,
     345,
     346
@@ -634,7 +634,7 @@
    "page": "roofs_common.png",
    "part": "far",
    "rect": [
-    1195,
+    1194,
     0,
     252,
     416
@@ -653,7 +653,7 @@
    "page": "roofs_common.png",
    "part": "mid",
    "rect": [
-    1135,
+    1136,
     417,
     224,
     402
@@ -672,7 +672,7 @@
    "page": "roofs_common.png",
    "part": "mid",
    "rect": [
-    1359,
+    1360,
     417,
     224,
     402

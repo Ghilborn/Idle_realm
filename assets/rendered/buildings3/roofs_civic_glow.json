@@ -6,15 +6,15 @@
  "pages": [
   [
    "roofs_civic_glow.png",
-   1996,
-   426
+   1977,
+   448
   ]
  ],
  "pieces": {
   "roof_valley_2_glow": {
    "anchor": [
-    212,
-    361
+    206,
+    348
    ],
    "cells": [
     3,
@@ -25,10 +25,10 @@
    "overlay": true,
    "page": "roofs_civic_glow.png",
    "rect": [
-    1083,
+    1785,
     0,
-    198,
-    247
+    192,
+    234
    ],
    "span": 3,
    "view": 2
@@ -36,7 +36,7 @@
   "roof_valley_3_glow": {
    "anchor": [
     1,
-    360
+    340
    ],
    "cells": [
     3,
@@ -47,18 +47,18 @@
    "overlay": true,
    "page": "roofs_civic_glow.png",
    "rect": [
-    848,
+    1373,
     0,
-    235,
-    264
+    213,
+    245
    ],
    "span": 3,
    "view": 3
   },
   "roof_x3_near_glow": {
    "anchor": [
-    56,
-    371
+    57,
+    382
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -67,18 +67,18 @@
    "page": "roofs_civic_glow.png",
    "part": "near",
    "rect": [
-    636,
+    340,
     0,
-    212,
-    329
+    204,
+    340
    ],
    "ridge": "x",
    "span": 3
   },
   "roof_x4_near_glow": {
    "anchor": [
-    70,
-    374
+    81,
+    349
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -87,10 +87,10 @@
    "page": "roofs_civic_glow.png",
    "part": "near",
    "rect": [
-    333,
+    544,
     0,
-    303,
-    360
+    314,
+    335
    ],
    "ridge": "x",
    "span": 4
@@ -98,7 +98,7 @@
   "roof_x5_near_glow": {
    "anchor": [
     100,
-    424
+    446
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -109,15 +109,15 @@
    "rect": [
     0,
     0,
-    333,
-    426
+    340,
+    448
    ],
    "ridge": "x",
    "span": 5
   },
   "roof_y3_near_glow": {
    "anchor": [
-    145,
+    148,
     393
    ],
    "eave_z": 0,
@@ -127,9 +127,9 @@
    "page": "roofs_civic_glow.png",
    "part": "near",
    "rect": [
-    1281,
+    1586,
     0,
-    196,
+    199,
     242
    ],
    "ridge": "y",
@@ -138,7 +138,7 @@
   "roof_y4_near_glow": {
    "anchor": [
     171,
-    386
+    398
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -147,18 +147,18 @@
    "page": "roofs_civic_glow.png",
    "part": "near",
    "rect": [
-    1477,
+    1133,
     0,
     240,
-    237
+    248
    ],
    "ridge": "y",
    "span": 4
   },
   "roof_y5_near_glow": {
    "anchor": [
-    203,
-    328
+    201,
+    435
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -167,10 +167,10 @@
    "page": "roofs_civic_glow.png",
    "part": "near",
    "rect": [
-    1717,
+    858,
     0,
-    279,
-    176
+    275,
+    283
    ],
    "ridge": "y",
    "span": 5

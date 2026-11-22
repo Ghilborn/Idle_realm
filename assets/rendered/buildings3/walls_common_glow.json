@@ -6,14 +6,14 @@
  "pages": [
   [
    "walls_common_glow.png",
-   1935,
-   942
+   1959,
+   974
   ]
  ],
  "pieces": {
   "lean_to2_forge_L_glow": {
    "anchor": [
-    120,
+    276,
     112
    ],
    "extends": "+X (L) / +Y (R)",
@@ -25,10 +25,10 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    834,
-    661,
-    210,
-    203
+    336,
+    663,
+    439,
+    284
    ],
    "span": 2
   },
@@ -46,7 +46,7 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    0,
+    650,
     345,
     477,
     316
@@ -67,8 +67,8 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    0,
-    661,
+    775,
+    663,
     495,
     281
    ],
@@ -76,7 +76,7 @@
   },
   "lean_to3_forge_R_glow": {
    "anchor": [
-    26,
+    151,
     153
    ],
    "extends": "+X (L) / +Y (R)",
@@ -88,10 +88,10 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    561,
-    661,
-    273,
-    212
+    641,
+    0,
+    498,
+    324
    ],
    "span": 3
   },
@@ -108,7 +108,7 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    641,
+    1139,
     0,
     324,
     320
@@ -127,8 +127,8 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    1615,
-    0,
+    330,
+    345,
     320,
     317
    ]
@@ -145,8 +145,8 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    1285,
     0,
+    345,
     330,
     318
    ]
@@ -163,7 +163,7 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    965,
+    1463,
     0,
     320,
     319
@@ -181,8 +181,8 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    495,
-    661,
+    1270,
+    663,
     66,
     268
    ],
@@ -200,8 +200,8 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    1580,
-    345,
+    269,
+    663,
     67,
     296
    ],
@@ -219,7 +219,7 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    759,
+    1409,
     345,
     265,
     311
@@ -237,9 +237,9 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    1309,
-    345,
-    271,
+    0,
+    663,
+    269,
     311
    ]
   },
@@ -291,7 +291,7 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    477,
+    1127,
     345,
     282,
     311
@@ -309,7 +309,7 @@
    "overlay": true,
    "page": "walls_common_glow.png",
    "rect": [
-    1024,
+    1674,
     345,
     285,
     311

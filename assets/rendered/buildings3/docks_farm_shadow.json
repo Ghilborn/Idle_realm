@@ -10,8 +10,8 @@
  "pages": [
   [
    "docks_farm_shadow.png",
-   2047,
-   86
+   2002,
+   87
   ]
  ],
  "pieces": {
@@ -32,10 +32,10 @@
    "of": "barn_door_closed_L",
    "page": "docks_farm_shadow.png",
    "rect": [
-    981,
+    821,
     0,
-    161,
-    48
+    162,
+    49
    ]
   },
   "barn_door_closed_R_ground": {
@@ -55,7 +55,7 @@
    "of": "barn_door_closed_R",
    "page": "docks_farm_shadow.png",
    "rect": [
-    820,
+    983,
     0,
     161,
     49
@@ -63,7 +63,7 @@
   },
   "barn_door_open_L_ground": {
    "anchor": [
-    38,
+    37,
     22
    ],
    "blend": "multiply",
@@ -78,9 +78,9 @@
    "of": "barn_door_open_L",
    "page": "docks_farm_shadow.png",
    "rect": [
-    436,
+    265,
     0,
-    180,
+    179,
     58
    ]
   },
@@ -101,10 +101,10 @@
    "of": "barn_door_open_R",
    "page": "docks_farm_shadow.png",
    "rect": [
-    264,
+    444,
     0,
-    172,
-    59
+    173,
+    58
    ]
   },
   "crane_L_ground": {
@@ -120,7 +120,7 @@
    "of": "crane_L",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1142,
+    1144,
     0,
     203,
     41
@@ -128,7 +128,7 @@
   },
   "crane_R_ground": {
    "anchor": [
-    24,
+    23,
     43
    ],
    "blend": "multiply",
@@ -139,7 +139,7 @@
    "of": "crane_R",
    "page": "docks_farm_shadow.png",
    "rect": [
-    616,
+    617,
     0,
     204,
     56
@@ -158,16 +158,16 @@
    "of": "hoist_beam_L",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1897,
+    1898,
     0,
     56,
-    21
+    22
    ]
   },
   "hoist_beam_R_ground": {
    "anchor": [
     -7,
-    5
+    6
    ],
    "blend": "multiply",
    "facing": "R",
@@ -177,15 +177,15 @@
    "of": "hoist_beam_R",
    "page": "docks_farm_shadow.png",
    "rect": [
+    1954,
     0,
-    66,
     48,
-    20
+    21
    ]
   },
   "mooring_post_ground": {
    "anchor": [
-    5,
+    7,
     8
    ],
    "blend": "multiply",
@@ -195,9 +195,9 @@
    "of": "mooring_post",
    "page": "docks_farm_shadow.png",
    "rect": [
-    268,
+    314,
     66,
-    39,
+    41,
     13
    ]
   },
@@ -213,7 +213,7 @@
    "of": "pier_deck_1",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1427,
+    1347,
     0,
     79,
     29
@@ -221,7 +221,7 @@
   },
   "pier_deck_2_ground": {
    "anchor": [
-    32,
+    31,
     12
    ],
    "blend": "multiply",
@@ -231,9 +231,9 @@
    "of": "pier_deck_2",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1506,
+    1426,
     0,
-    82,
+    81,
     29
    ]
   },
@@ -250,7 +250,7 @@
    "of": "pile_edge_L",
    "page": "docks_farm_shadow.png",
    "rect": [
-    48,
+    143,
     66,
     48,
     20
@@ -258,8 +258,8 @@
   },
   "pile_edge_R_ground": {
    "anchor": [
-    14,
-    10
+    13,
+    11
    ],
    "blend": "multiply",
    "facing": "R",
@@ -269,10 +269,10 @@
    "of": "pile_edge_R",
    "page": "docks_farm_shadow.png",
    "rect": [
-    96,
+    0,
     66,
-    50,
-    20
+    49,
+    21
    ]
   },
   "pit_rail_L_ground": {
@@ -288,9 +288,9 @@
    "of": "pit_rail_L",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1826,
+    1755,
     0,
-    71,
+    72,
     23
    ]
   },
@@ -307,15 +307,15 @@
    "of": "pit_rail_R",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1754,
+    1827,
     0,
-    72,
-    24
+    71,
+    23
    ]
   },
   "pit_rail_post_ground": {
    "anchor": [
-    5,
+    7,
     11
    ],
    "blend": "multiply",
@@ -325,15 +325,15 @@
    "of": "pit_rail_post",
    "page": "docks_farm_shadow.png",
    "rect": [
-    208,
+    252,
     66,
-    60,
-    16
+    62,
+    15
    ]
   },
   "quay_corner_inner_ground": {
    "anchor": [
-    24,
+    23,
     18
    ],
    "blend": "multiply",
@@ -343,15 +343,15 @@
    "of": "quay_corner_inner",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1669,
+    1671,
     0,
-    85,
+    84,
     25
    ]
   },
   "quay_corner_outer_ground": {
    "anchor": [
-    12,
+    11,
     18
    ],
    "blend": "multiply",
@@ -361,9 +361,9 @@
    "of": "quay_corner_outer",
    "page": "docks_farm_shadow.png",
    "rect": [
-    146,
+    191,
     66,
-    62,
+    61,
     20
    ]
   },
@@ -380,16 +380,16 @@
    "of": "quay_edge_L",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1588,
+    1507,
     0,
-    81,
+    82,
     28
    ]
   },
   "quay_edge_R_ground": {
    "anchor": [
     27,
-    20
+    19
    ],
    "blend": "multiply",
    "facing": "R",
@@ -399,10 +399,10 @@
    "of": "quay_edge_R",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1345,
+    1589,
     0,
     82,
-    30
+    28
    ]
   },
   "scarecrow_ground": {
@@ -417,8 +417,8 @@
    "of": "scarecrow",
    "page": "docks_farm_shadow.png",
    "rect": [
-    1953,
-    0,
+    49,
+    66,
     94,
     21
    ]
@@ -441,7 +441,7 @@
    "rect": [
     0,
     0,
-    264,
+    265,
     66
    ]
   }

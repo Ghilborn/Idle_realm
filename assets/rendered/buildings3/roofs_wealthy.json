@@ -3,13 +3,13 @@
  "pages": [
   [
    "roofs_wealthy.png",
-   1989,
+   1991,
    1974
   ],
   [
    "roofs_wealthy_2.png",
-   2037,
-   632
+   2048,
+   579
   ]
  ],
  "pieces": {
@@ -21,7 +21,7 @@
    "kind": "cell",
    "page": "roofs_wealthy_2.png",
    "rect": [
-    1660,
+    1658,
     304,
     52,
     151
@@ -36,31 +36,31 @@
    "kind": "cell",
    "page": "roofs_wealthy_2.png",
    "rect": [
-    1602,
+    1601,
     304,
-    58,
+    57,
     179
    ],
    "shadow": true
   },
   "chimney3": {
    "anchor": [
-    26,
+    25,
     352
    ],
    "kind": "cell",
    "page": "roofs_wealthy_2.png",
    "rect": [
-    1712,
+    1710,
     304,
-    47,
+    46,
     135
    ],
    "shadow": true
   },
   "hip_x2_far": {
    "anchor": [
-    187,
+    188,
     396
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -69,9 +69,9 @@
    "page": "roofs_wealthy_2.png",
    "part": "far",
    "rect": [
-    1035,
+    1317,
     304,
-    283,
+    284,
     233
    ],
    "ridge": "x",
@@ -80,7 +80,7 @@
   },
   "hip_x2_near": {
    "anchor": [
-    95,
+    94,
     392
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -89,9 +89,9 @@
    "page": "roofs_wealthy_2.png",
    "part": "near",
    "rect": [
-    1755,
     0,
-    282,
+    304,
+    281,
     275
    ],
    "ridge": "x",
@@ -100,7 +100,7 @@
   },
   "hip_x3_far": {
    "anchor": [
-    252,
+    251,
     451
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -109,7 +109,7 @@
    "page": "roofs_wealthy_2.png",
    "part": "far",
    "rect": [
-    0,
+    378,
     0,
     379,
     304
@@ -120,7 +120,7 @@
   },
   "hip_x3_near": {
    "anchor": [
-    127,
+    126,
     447
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -129,7 +129,7 @@
    "page": "roofs_wealthy.png",
    "part": "near",
    "rect": [
-    0,
+    378,
     1268,
     378,
     362
@@ -149,7 +149,7 @@
    "page": "roofs_wealthy.png",
    "part": "far",
    "rect": [
-    894,
+    893,
     866,
     474,
     374
@@ -160,7 +160,7 @@
   },
   "hip_x4_near": {
    "anchor": [
-    160,
+    158,
     502
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -169,9 +169,9 @@
    "page": "roofs_wealthy.png",
    "part": "near",
    "rect": [
+    473,
     0,
-    0,
-    476,
+    474,
     449
    ],
    "ridge": "x",
@@ -180,7 +180,7 @@
   },
   "hip_y2_far": {
    "anchor": [
-    96,
+    95,
     396
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -189,9 +189,9 @@
    "page": "roofs_wealthy_2.png",
    "part": "far",
    "rect": [
-    1318,
+    1035,
     304,
-    284,
+    282,
     233
    ],
    "ridge": "y",
@@ -200,7 +200,7 @@
   },
   "hip_y2_near": {
    "anchor": [
-    187,
+    188,
     392
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -209,8 +209,8 @@
    "page": "roofs_wealthy_2.png",
    "part": "near",
    "rect": [
+    1753,
     0,
-    304,
     282,
     275
    ],
@@ -229,7 +229,7 @@
    "page": "roofs_wealthy_2.png",
    "part": "far",
    "rect": [
-    379,
+    0,
     0,
     378,
     304
@@ -240,7 +240,7 @@
   },
   "hip_y3_near": {
    "anchor": [
-    251,
+    252,
     447
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -249,7 +249,7 @@
    "page": "roofs_wealthy.png",
    "part": "near",
    "rect": [
-    378,
+    0,
     1268,
     378,
     362
@@ -260,7 +260,7 @@
   },
   "hip_y4_far": {
    "anchor": [
-    159,
+    160,
     504
    ],
    "anchor_note": "on the ridge at the cut line",
@@ -269,9 +269,9 @@
    "page": "roofs_wealthy.png",
    "part": "far",
    "rect": [
-    1368,
+    1367,
     866,
-    474,
+    475,
     373
    ],
    "ridge": "y",
@@ -289,9 +289,9 @@
    "page": "roofs_wealthy.png",
    "part": "near",
    "rect": [
-    476,
     0,
-    474,
+    0,
+    473,
     449
    ],
    "ridge": "y",
@@ -306,7 +306,7 @@
    "kind": "roof_inner_corner",
    "page": "roofs_wealthy_2.png",
    "rect": [
-    1824,
+    1821,
     304,
     81,
     81
@@ -322,7 +322,7 @@
    "kind": "roof_inner_corner",
    "page": "roofs_wealthy_2.png",
    "rect": [
-    1905,
+    1902,
     304,
     65,
     59
@@ -338,10 +338,10 @@
    "kind": "roof_inner_corner",
    "page": "roofs_wealthy_2.png",
    "rect": [
-    0,
-    579,
+    1967,
+    304,
     81,
-    53
+    52
    ],
    "span": 3,
    "view": 2
@@ -349,22 +349,22 @@
   "roof_inner_3": {
    "anchor": [
     50,
-    288
+    289
    ],
    "kind": "roof_inner_corner",
    "page": "roofs_wealthy_2.png",
    "rect": [
-    1759,
+    1756,
     304,
     65,
-    83
+    84
    ],
    "span": 3,
    "view": 3
   },
   "roof_valley_0": {
    "anchor": [
-    224,
+    223,
     512
    ],
    "cells": [
@@ -376,7 +376,7 @@
    "rect": [
     0,
     1630,
-    448,
+    447,
     344
    ],
    "shadow": true,
@@ -385,7 +385,7 @@
   },
   "roof_valley_1": {
    "anchor": [
-    251,
+    252,
     512
    ],
    "cells": [
@@ -395,9 +395,9 @@
    "kind": "roof_valley",
    "page": "roofs_wealthy.png",
    "rect": [
-    409,
+    410,
     449,
-    445,
+    446,
     413
    ],
    "shadow": true,
@@ -416,7 +416,7 @@
    "kind": "roof_valley",
    "page": "roofs_wealthy.png",
    "rect": [
-    854,
+    856,
     449,
     446,
     413
@@ -439,7 +439,7 @@
    "rect": [
     448,
     866,
-    446,
+    445,
     399
    ],
    "shadow": true,
@@ -458,7 +458,7 @@
    "rect": [
     757,
     0,
-    246,
+    245,
     278
    ],
    "ridge": "x",
@@ -475,9 +475,9 @@
    "page": "roofs_wealthy_2.png",
    "part": "mid",
    "rect": [
-    282,
+    281,
     304,
-    216,
+    217,
     262
    ],
    "ridge": "x",
@@ -514,7 +514,7 @@
    "page": "roofs_wealthy_2.png",
    "part": "near",
    "rect": [
-    1473,
+    1471,
     0,
     282,
     276
@@ -533,9 +533,9 @@
    "page": "roofs_wealthy.png",
    "part": "mid",
    "rect": [
-    1010,
+    1009,
     1630,
-    281,
+    280,
     333
    ],
    "ridge": "x",
@@ -571,7 +571,7 @@
    "page": "roofs_wealthy.png",
    "part": "mid",
    "rect": [
-    448,
+    447,
     1630,
     281,
     333
@@ -590,7 +590,7 @@
    "page": "roofs_wealthy.png",
    "part": "mid",
    "rect": [
-    729,
+    728,
     1630,
     281,
     333
@@ -612,7 +612,7 @@
    "rect": [
     1631,
     1268,
-    346,
+    345,
     347
    ],
    "ridge": "x",
@@ -629,7 +629,7 @@
    "page": "roofs_wealthy.png",
    "part": "far",
    "rect": [
-    950,
+    947,
     0,
     374,
     419
@@ -648,9 +648,9 @@
    "page": "roofs_wealthy.png",
    "part": "mid",
    "rect": [
-    1300,
+    1302,
     449,
-    345,
+    344,
     403
    ],
    "ridge": "x",
@@ -667,9 +667,9 @@
    "page": "roofs_wealthy.png",
    "part": "mid",
    "rect": [
-    1645,
+    1646,
     449,
-    344,
+    345,
     403
    ],
    "ridge": "x",
@@ -689,7 +689,7 @@
    "rect": [
     0,
     449,
-    409,
+    410,
     417
    ],
    "ridge": "x",
@@ -706,7 +706,7 @@
    "page": "roofs_wealthy_2.png",
    "part": "far",
    "rect": [
-    1003,
+    1002,
     0,
     188,
     277
@@ -756,7 +756,7 @@
   },
   "roof_y2_near": {
    "anchor": [
-    156,
+    155,
     409
    ],
    "eave_z": 0,
@@ -764,9 +764,9 @@
    "page": "roofs_wealthy_2.png",
    "part": "near",
    "rect": [
-    1191,
+    1190,
     0,
-    282,
+    281,
     276
    ],
    "ridge": "y",
@@ -783,7 +783,7 @@
    "page": "roofs_wealthy.png",
    "part": "mid",
    "rect": [
-    1675,
+    1673,
     1630,
     192,
     332
@@ -821,7 +821,7 @@
    "page": "roofs_wealthy.png",
    "part": "mid",
    "rect": [
-    1291,
+    1289,
     1630,
     192,
     332
@@ -840,7 +840,7 @@
    "page": "roofs_wealthy.png",
    "part": "mid",
    "rect": [
-    1483,
+    1481,
     1630,
     192,
     332
@@ -879,7 +879,7 @@
    "page": "roofs_wealthy.png",
    "part": "far",
    "rect": [
-    1324,
+    1321,
     0,
     252,
     418
@@ -937,7 +937,7 @@
    "page": "roofs_wealthy.png",
    "part": "near",
    "rect": [
-    1576,
+    1573,
     0,
     410,
     417

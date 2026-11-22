@@ -1,0 +1,444 @@
+{
+ "kit": 3,
+ "pages": [
+  [
+   "dressing.png",
+   1955,
+   136
+  ]
+ ],
+ "pieces": {
+  "anvil_out": {
+   "anchor": [
+    24,
+    71
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    587,
+    0,
+    53,
+    82
+   ],
+   "shadow": true
+  },
+  "barrels_1": {
+   "anchor": [
+    24,
+    51
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1400,
+    0,
+    48,
+    62
+   ],
+   "shadow": true
+  },
+  "barrels_2": {
+   "anchor": [
+    23,
+    52
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1217,
+    0,
+    74,
+    67
+   ],
+   "shadow": true
+  },
+  "barrels_3": {
+   "anchor": [
+    24,
+    57
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1059,
+    0,
+    75,
+    72
+   ],
+   "shadow": true
+  },
+  "chopping_block_out": {
+   "anchor": [
+    23,
+    54
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1291,
+    0,
+    46,
+    66
+   ],
+   "shadow": true
+  },
+  "cloth_bolts": {
+   "anchor": [
+    47,
+    36
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1680,
+    0,
+    93,
+    58
+   ],
+   "shadow": true
+  },
+  "coal_heap": {
+   "anchor": [
+    41,
+    29
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1773,
+    0,
+    83,
+    50
+   ],
+   "shadow": true
+  },
+  "crates_1": {
+   "anchor": [
+    29,
+    46
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1507,
+    0,
+    59,
+    61
+   ],
+   "shadow": true
+  },
+  "crates_2": {
+   "anchor": [
+    30,
+    47
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1134,
+    0,
+    83,
+    68
+   ],
+   "shadow": true
+  },
+  "crates_3": {
+   "anchor": [
+    30,
+    66
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    504,
+    0,
+    83,
+    87
+   ],
+   "shadow": true
+  },
+  "drying_hides_L": {
+   "anchor": [
+    32,
+    119
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "dressing.png",
+   "rect": [
+    0,
+    0,
+    64,
+    136
+   ],
+   "shadow": true
+  },
+  "drying_hides_R": {
+   "anchor": [
+    33,
+    119
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "dressing.png",
+   "rect": [
+    64,
+    0,
+    65,
+    136
+   ],
+   "shadow": true
+  },
+  "dye_vats": {
+   "anchor": [
+    39,
+    54
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    905,
+    0,
+    78,
+    74
+   ],
+   "shadow": true
+  },
+  "glow_bottles": {
+   "anchor": [
+    34,
+    62
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    749,
+    0,
+    68,
+    80
+   ],
+   "shadow": true
+  },
+  "hay_bales": {
+   "anchor": [
+    47,
+    75
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    410,
+    0,
+    94,
+    99
+   ],
+   "shadow": true
+  },
+  "herbs_hanging_L": {
+   "anchor": [
+    34,
+    165
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "dressing.png",
+   "rect": [
+    1623,
+    0,
+    57,
+    59
+   ],
+   "shadow": true
+  },
+  "herbs_hanging_R": {
+   "anchor": [
+    23,
+    166
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "dressing.png",
+   "rect": [
+    1566,
+    0,
+    57,
+    60
+   ],
+   "shadow": true
+  },
+  "keg_stack": {
+   "anchor": [
+    40,
+    84
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    255,
+    0,
+    80,
+    103
+   ],
+   "shadow": true
+  },
+  "log_pile": {
+   "anchor": [
+    54,
+    56
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    640,
+    0,
+    109,
+    81
+   ],
+   "shadow": true
+  },
+  "quench_barrel": {
+   "anchor": [
+    29,
+    45
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1448,
+    0,
+    59,
+    61
+   ],
+   "shadow": true
+  },
+  "sacks_1": {
+   "anchor": [
+    18,
+    33
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1919,
+    0,
+    36,
+    38
+   ],
+   "shadow": true
+  },
+  "sacks_2": {
+   "anchor": [
+    18,
+    33
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1856,
+    0,
+    63,
+    46
+   ],
+   "shadow": true
+  },
+  "sacks_3": {
+   "anchor": [
+    18,
+    53
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    1337,
+    0,
+    63,
+    66
+   ],
+   "shadow": true
+  },
+  "sawhorse": {
+   "anchor": [
+    38,
+    81
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    335,
+    0,
+    75,
+    100
+   ],
+   "shadow": true
+  },
+  "tavern_bench": {
+   "anchor": [
+    38,
+    54
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    983,
+    0,
+    76,
+    73
+   ],
+   "shadow": true
+  },
+  "tool_rack_out_L": {
+   "anchor": [
+    6,
+    147
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "note": "against the outside of a wall",
+   "page": "dressing.png",
+   "rect": [
+    129,
+    0,
+    63,
+    120
+   ],
+   "shadow": true
+  },
+  "tool_rack_out_R": {
+   "anchor": [
+    57,
+    147
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "note": "against the outside of a wall",
+   "page": "dressing.png",
+   "rect": [
+    192,
+    0,
+    63,
+    120
+   ],
+   "shadow": true
+  },
+  "trough_out": {
+   "anchor": [
+    44,
+    59
+   ],
+   "kind": "cell",
+   "page": "dressing.png",
+   "rect": [
+    817,
+    0,
+    88,
+    80
+   ],
+   "shadow": true
+  }
+ },
+ "scale": 2.0,
+ "sheet": "dressing",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

@@ -6,15 +6,15 @@
  "pages": [
   [
    "roofs_castle_glow.png",
-   1496,
-   313
+   1486,
+   312
   ]
  ],
  "pieces": {
   "roof_x3_near_glow": {
    "anchor": [
-    39,
-    384
+    32,
+    385
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -25,8 +25,8 @@
    "rect": [
     571,
     0,
-    202,
-    231
+    194,
+    224
    ],
    "ridge": "x",
    "span": 3
@@ -34,7 +34,7 @@
   "roof_x4_near_glow": {
    "anchor": [
     68,
-    316
+    318
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -46,15 +46,15 @@
     297,
     0,
     274,
-    290
+    292
    ],
    "ridge": "x",
    "span": 4
   },
   "roof_x5_near_glow": {
    "anchor": [
-    72,
-    323
+    74,
+    322
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -66,7 +66,7 @@
     0,
     0,
     297,
-    313
+    312
    ],
    "ridge": "x",
    "span": 5
@@ -74,7 +74,7 @@
   "roof_y3_near_glow": {
    "anchor": [
     161,
-    330
+    327
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -83,10 +83,10 @@
    "page": "roofs_castle_glow.png",
    "part": "near",
    "rect": [
-    773,
+    765,
     0,
     189,
-    150
+    148
    ],
    "ridge": "y",
    "span": 3
@@ -94,7 +94,7 @@
   "roof_y4_near_glow": {
    "anchor": [
     192,
-    307
+    308
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -103,10 +103,10 @@
    "page": "roofs_castle_glow.png",
    "part": "near",
    "rect": [
-    962,
+    1244,
     0,
-    243,
-    128
+    242,
+    129
    ],
    "ridge": "y",
    "span": 4
@@ -114,7 +114,7 @@
   "roof_y5_near_glow": {
    "anchor": [
     222,
-    306
+    311
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -123,10 +123,10 @@
    "page": "roofs_castle_glow.png",
    "part": "near",
    "rect": [
-    1205,
+    954,
     0,
-    291,
-    127
+    290,
+    131
    ],
    "ridge": "y",
    "span": 5

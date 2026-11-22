@@ -6,7 +6,7 @@
  "pages": [
   [
    "roofs_common_glow.png",
-   1869,
+   1807,
    646
   ]
  ],
@@ -25,7 +25,7 @@
    "overlay": true,
    "page": "roofs_common_glow.png",
    "rect": [
-    1414,
+    1140,
     0,
     230,
     325
@@ -47,7 +47,7 @@
    "overlay": true,
    "page": "roofs_common_glow.png",
    "rect": [
-    887,
+    614,
     0,
     294,
     332
@@ -57,7 +57,7 @@
   },
   "roof_x2_near_glow": {
    "anchor": [
-    39,
+    33,
     292
    ],
    "eave_z": 0,
@@ -67,9 +67,9 @@
    "page": "roofs_common_glow.png",
    "part": "near",
    "rect": [
-    1644,
+    1370,
     0,
-    225,
+    227,
     304
    ],
    "ridge": "x",
@@ -78,7 +78,7 @@
   "roof_x3_dormer_glow": {
    "anchor": [
     146,
-    258
+    311
    ],
    "dormer": true,
    "kind": "roof_slice",
@@ -87,10 +87,10 @@
    "page": "roofs_common_glow.png",
    "part": "mid",
    "rect": [
-    359,
+    273,
     366,
-    143,
-    134
+    146,
+    187
    ],
    "ridge": "x",
    "span": 3
@@ -107,7 +107,7 @@
    "page": "roofs_common_glow.png",
    "part": "near",
    "rect": [
-    601,
+    328,
     0,
     286,
     347
@@ -147,8 +147,8 @@
    "page": "roofs_common_glow.png",
    "part": "near",
    "rect": [
+    1597,
     0,
-    366,
     210,
     280
    ],
@@ -157,7 +157,7 @@
   },
   "roof_y3_dormer_glow": {
    "anchor": [
-    0,
+    -1,
     258
    ],
    "dormer": true,
@@ -167,9 +167,9 @@
    "page": "roofs_common_glow.png",
    "part": "mid",
    "rect": [
-    210,
+    419,
     366,
-    149,
+    147,
     145
    ],
    "ridge": "y",
@@ -177,7 +177,7 @@
   },
   "roof_y3_near_glow": {
    "anchor": [
-    185,
+    184,
     323
    ],
    "eave_z": 0,
@@ -187,9 +187,9 @@
    "page": "roofs_common_glow.png",
    "part": "near",
    "rect": [
-    1181,
+    908,
     0,
-    233,
+    232,
     327
    ],
    "ridge": "y",
@@ -198,7 +198,7 @@
   "roof_y4_near_glow": {
    "anchor": [
     200,
-    330
+    248
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -207,10 +207,10 @@
    "page": "roofs_common_glow.png",
    "part": "near",
    "rect": [
-    328,
     0,
+    366,
     273,
-    362
+    280
    ],
    "ridge": "y",
    "span": 4

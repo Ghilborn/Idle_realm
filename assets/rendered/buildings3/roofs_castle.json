@@ -3,12 +3,12 @@
  "pages": [
   [
    "roofs_castle.png",
-   2038,
+   1879,
    1779
   ],
   [
    "roofs_castle_2.png",
-   1010,
+   1292,
    330
   ]
  ],
@@ -21,7 +21,7 @@
    "kind": "cell",
    "page": "roofs_castle_2.png",
    "rect": [
-    878,
+    1160,
     0,
     132,
     74
@@ -38,7 +38,7 @@
    "page": "roofs_castle.png",
    "part": "far",
    "rect": [
-    1227,
+    1349,
     1379,
     310,
     344
@@ -54,11 +54,11 @@
    ],
    "eave_z": 0,
    "kind": "roof_slice",
-   "page": "roofs_castle.png",
+   "page": "roofs_castle_2.png",
    "part": "mid",
    "rect": [
-    1757,
-    1379,
+    0,
+    0,
     281,
     330
    ],
@@ -76,9 +76,9 @@
    "page": "roofs_castle_2.png",
    "part": "mid",
    "rect": [
+    281,
     0,
-    0,
-    280,
+    281,
     330
    ],
    "ridge": "x",
@@ -96,9 +96,9 @@
    "page": "roofs_castle.png",
    "part": "near",
    "rect": [
-    882,
+    1003,
     1379,
-    345,
+    346,
     346
    ],
    "ridge": "x",
@@ -107,7 +107,7 @@
   },
   "roof_x4_far": {
    "anchor": [
-    220,
+    219,
     539
    ],
    "eave_z": 0,
@@ -117,7 +117,7 @@
    "rect": [
     409,
     962,
-    374,
+    373,
     415
    ],
    "ridge": "x",
@@ -134,7 +134,7 @@
    "page": "roofs_castle.png",
    "part": "mid",
    "rect": [
-    1035,
+    1034,
     962,
     344,
     401
@@ -146,17 +146,17 @@
   "roof_x4_mid2": {
    "anchor": [
     190,
-    525
+    524
    ],
    "eave_z": 0,
    "kind": "roof_slice",
    "page": "roofs_castle.png",
    "part": "mid",
    "rect": [
+    0,
     1379,
-    962,
-    344,
-    401
+    345,
+    400
    ],
    "ridge": "x",
    "shadow": true,
@@ -184,7 +184,7 @@
   },
   "roof_x5_far": {
    "anchor": [
-    251,
+    252,
     595
    ],
    "eave_z": 0,
@@ -192,9 +192,9 @@
    "page": "roofs_castle.png",
    "part": "far",
    "rect": [
-    947,
+    946,
     0,
-    438,
+    439,
     487
    ],
    "ridge": "x",
@@ -250,7 +250,7 @@
    "page": "roofs_castle.png",
    "part": "near",
    "rect": [
-    474,
+    473,
     0,
     473,
     489
@@ -269,7 +269,7 @@
    "page": "roofs_castle.png",
    "part": "far",
    "rect": [
-    1537,
+    1659,
     1379,
     220,
     343
@@ -288,7 +288,7 @@
    "page": "roofs_castle_2.png",
    "part": "mid",
    "rect": [
-    280,
+    562,
     0,
     192,
     329
@@ -307,7 +307,7 @@
    "page": "roofs_castle_2.png",
    "part": "mid",
    "rect": [
-    472,
+    754,
     0,
     192,
     329
@@ -327,7 +327,7 @@
    "page": "roofs_castle.png",
    "part": "near",
    "rect": [
-    537,
+    658,
     1379,
     345,
     346
@@ -346,7 +346,7 @@
    "page": "roofs_castle.png",
    "part": "far",
    "rect": [
-    783,
+    782,
     962,
     252,
     414
@@ -365,7 +365,7 @@
    "page": "roofs_castle.png",
    "part": "mid",
    "rect": [
-    1723,
+    1378,
     962,
     224,
     400
@@ -384,8 +384,8 @@
    "page": "roofs_castle.png",
    "part": "mid",
    "rect": [
-    0,
-    1379,
+    1602,
+    962,
     224,
     400
    ],
@@ -473,7 +473,7 @@
   },
   "roof_y5_near": {
    "anchor": [
-    252,
+    251,
     581
    ],
    "eave_z": 0,
@@ -483,7 +483,7 @@
    "rect": [
     0,
     0,
-    474,
+    473,
     489
    ],
    "ridge": "y",
@@ -502,7 +502,7 @@
    "kind": "cell",
    "page": "roofs_castle_2.png",
    "rect": [
-    664,
+    946,
     0,
     214,
     259
@@ -511,7 +511,7 @@
   },
   "tower_cap_3": {
    "anchor": [
-    156,
+    157,
     568
    ],
    "cells": [
@@ -521,7 +521,7 @@
    "kind": "cell",
    "page": "roofs_castle.png",
    "rect": [
-    224,
+    345,
     1379,
     313,
     354

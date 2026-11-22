@@ -4,7 +4,7 @@
   [
    "walls_wealthy.png",
    2024,
-   1317
+   1319
   ]
  ],
  "pieces": {
@@ -18,8 +18,8 @@
    "note": "deck at one storey up",
    "page": "walls_wealthy.png",
    "rect": [
-    1308,
-    1024,
+    1217,
+    1025,
     92,
     78
    ],
@@ -29,17 +29,17 @@
   "balcony_R": {
    "anchor": [
     24,
-    264
+    263
    ],
    "facing": "R",
    "kind": "edge",
    "note": "deck at one storey up",
    "page": "walls_wealthy.png",
    "rect": [
-    1216,
-    1024,
+    1309,
+    1025,
     92,
-    79
+    78
    ],
    "shadow": true,
    "z_base_px": 0
@@ -53,7 +53,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    837,
+    1079,
     744,
     81,
     251
@@ -69,7 +69,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1659,
+    1738,
     744,
     81,
     251
@@ -85,23 +85,23 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    161,
-    1024,
+    1321,
+    744,
     80,
-    250
+    251
    ]
   },
   "interior_door_R": {
    "anchor": [
     39,
-    250
+    251
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    482,
-    1024,
+    403,
+    1025,
     80,
     250
    ]
@@ -115,7 +115,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1080,
+    1241,
     744,
     80,
     251
@@ -130,10 +130,10 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    322,
-    1024,
+    0,
+    1025,
     80,
-    250
+    251
    ]
   },
   "interior_window_L": {
@@ -145,10 +145,10 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    81,
-    1024,
+    483,
+    1025,
     80,
-    250
+    249
    ]
   },
   "interior_window_R": {
@@ -160,8 +160,8 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    402,
-    1024,
+    323,
+    1025,
     80,
     250
    ]
@@ -175,8 +175,8 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1400,
-    1024,
+    1401,
+    1025,
     85,
     77
    ],
@@ -191,8 +191,8 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1485,
-    1024,
+    1486,
+    1025,
     80,
     77
    ],
@@ -200,7 +200,7 @@
   },
   "jetty_joists_L": {
    "anchor": [
-    60,
+    59,
     243
    ],
    "facing": "L",
@@ -208,8 +208,8 @@
    "page": "walls_wealthy.png",
    "rect": [
     0,
-    1274,
-    74,
+    1276,
+    73,
     43
    ],
    "shadow": true,
@@ -224,8 +224,8 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    74,
-    1274,
+    73,
+    1276,
     76,
     43
    ],
@@ -242,7 +242,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1340,
+    1121,
     388,
     221,
     323
@@ -252,18 +252,18 @@
   },
   "lean_to2_R": {
    "anchor": [
-    28,
-    260
+    29,
+    259
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    285,
+    678,
     388,
-    221,
-    325
+    222,
+    324
    ],
    "shadow": true,
    "span": 2
@@ -280,10 +280,10 @@
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    898,
+    1342,
     388,
     221,
-    324
+    323
    ],
    "shadow": true,
    "span": 2
@@ -300,7 +300,7 @@
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    1119,
+    900,
     388,
     221,
     324
@@ -318,8 +318,8 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
+    1454,
     0,
-    388,
     285,
     356
    ],
@@ -336,10 +336,10 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    648,
+    1739,
     0,
     285,
-    357
+    356
    ],
    "shadow": true,
    "span": 3
@@ -356,10 +356,10 @@
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    933,
     0,
+    388,
     285,
-    357
+    356
    ],
    "shadow": true,
    "span": 3
@@ -367,7 +367,7 @@
   "lean_to3_forge_R": {
    "anchor": [
     28,
-    292
+    291
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
@@ -376,7 +376,7 @@
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    1218,
+    648,
     0,
     285,
     357
@@ -387,14 +387,14 @@
   "passage_arch_L": {
    "anchor": [
     42,
-    251
+    250
    ],
    "facing": "L",
    "kind": "edge",
    "note": "both walls of a wing + passage_floor",
    "page": "walls_wealthy.png",
    "rect": [
-    372,
+    290,
     744,
     81,
     271
@@ -404,17 +404,17 @@
   "passage_arch_R": {
    "anchor": [
     39,
-    251
+    250
    ],
    "facing": "R",
    "kind": "edge",
    "note": "both walls of a wing + passage_floor",
    "page": "walls_wealthy.png",
    "rect": [
-    291,
+    371,
     744,
     81,
-    272
+    271
    ],
    "shadow": true
   },
@@ -426,8 +426,8 @@
    "kind": "cell",
    "page": "walls_wealthy.png",
    "rect": [
-    1565,
-    1024,
+    1566,
+    1025,
     132,
     73
    ]
@@ -441,10 +441,10 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1926,
-    1024,
+    1843,
+    1025,
     83,
-    54
+    55
    ],
    "shadow": true
   },
@@ -457,8 +457,8 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1843,
-    1024,
+    1926,
+    1025,
     83,
     55
    ],
@@ -467,15 +467,15 @@
   "plinth_corner": {
    "anchor": [
     20,
-    29
+    30
    ],
    "kind": "vertex",
    "page": "walls_wealthy.png",
    "rect": [
-    150,
-    1274,
+    149,
+    1276,
     40,
-    39
+    40
    ],
    "shadow": true
   },
@@ -487,8 +487,8 @@
    "kind": "cell",
    "page": "walls_wealthy.png",
    "rect": [
-    1084,
-    1024,
+    1085,
+    1025,
     132,
     88
    ]
@@ -503,9 +503,9 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    506,
+    285,
     388,
-    196,
+    197,
     324
    ],
    "shadow": true,
@@ -521,7 +521,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    702,
+    482,
     388,
     196,
     324
@@ -539,9 +539,9 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1503,
+    933,
     0,
-    260,
+    261,
     356
    ],
    "shadow": true,
@@ -549,7 +549,7 @@
   },
   "porch_long3_R": {
    "anchor": [
-    29,
+    28,
     303
    ],
    "extends": "+X (L) / +Y (R) from the origin edge",
@@ -557,9 +557,9 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1763,
+    1194,
     0,
-    261,
+    260,
     356
    ],
    "shadow": true,
@@ -610,7 +610,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    453,
+    452,
     744,
     128,
     261
@@ -626,7 +626,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1561,
+    1563,
     388,
     124,
     289
@@ -642,8 +642,8 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1697,
-    1024,
+    1698,
+    1025,
     73,
     56
    ],
@@ -658,9 +658,9 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1770,
-    1024,
-    73,
+    1771,
+    1025,
+    72,
     56
    ],
    "shadow": true
@@ -674,10 +674,10 @@
    "kind": "vertex",
    "page": "walls_wealthy.png",
    "rect": [
-    562,
-    1024,
+    563,
+    1025,
     42,
-    229
+    230
    ],
    "shadow": true
   },
@@ -690,10 +690,10 @@
    "kind": "vertex",
    "page": "walls_wealthy.png",
    "rect": [
-    562,
-    1024,
+    563,
+    1025,
     42,
-    229
+    230
    ],
    "shadow": true,
    "walls": [
@@ -710,10 +710,10 @@
    "kind": "vertex",
    "page": "walls_wealthy.png",
    "rect": [
-    562,
-    1024,
+    563,
+    1025,
     42,
-    229
+    230
    ],
    "shadow": true,
    "walls": [
@@ -729,10 +729,10 @@
    "kind": "vertex",
    "page": "walls_wealthy.png",
    "rect": [
-    562,
-    1024,
+    563,
+    1025,
     42,
-    229
+    230
    ],
    "shadow": true
   },
@@ -745,10 +745,10 @@
    "kind": "vertex",
    "page": "walls_wealthy.png",
    "rect": [
-    562,
-    1024,
+    563,
+    1025,
     42,
-    229
+    230
    ],
    "shadow": true,
    "walls": [
@@ -765,10 +765,10 @@
    "kind": "vertex",
    "page": "walls_wealthy.png",
    "rect": [
-    562,
-    1024,
+    563,
+    1025,
     42,
-    229
+    230
    ],
    "shadow": true,
    "walls": [
@@ -785,17 +785,17 @@
    "kind": "vertex",
    "page": "walls_wealthy.png",
    "rect": [
-    562,
-    1024,
+    563,
+    1025,
     42,
-    229
+    230
    ],
    "shadow": true
   },
   "shop_bay_L": {
    "anchor": [
     57,
-    251
+    250
    ],
    "facing": "L",
    "kind": "edge",
@@ -803,10 +803,10 @@
    "note": "open bay: counter, goods, flap",
    "page": "walls_wealthy.png",
    "rect": [
-    99,
+    194,
     744,
     96,
-    279
+    278
    ],
    "shadow": true
   },
@@ -821,7 +821,7 @@
    "note": "open bay: counter, goods, flap",
    "page": "walls_wealthy.png",
    "rect": [
-    195,
+    98,
     744,
     96,
     279
@@ -837,7 +837,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    756,
+    998,
     744,
     81,
     251
@@ -853,7 +853,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1578,
+    1657,
     744,
     81,
     251
@@ -870,7 +870,7 @@
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    662,
+    904,
     744,
     94,
     251
@@ -887,7 +887,7 @@
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    1484,
+    1563,
     744,
     94,
     251
@@ -904,8 +904,8 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    764,
-    1024,
+    925,
+    1025,
     80,
     99
    ]
@@ -913,17 +913,17 @@
   "stub_door_R": {
    "anchor": [
     39,
-    98
+    99
    ],
    "cutaway": true,
    "facing": "R",
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1004,
-    1024,
+    765,
+    1025,
     80,
-    98
+    100
    ]
   },
   "stub_plain_L": {
@@ -936,8 +936,8 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    604,
-    1024,
+    605,
+    1025,
     80,
     100
    ]
@@ -952,10 +952,10 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    844,
-    1024,
+    685,
+    1025,
     80,
-    99
+    100
    ]
   },
   "stub_window_L": {
@@ -968,8 +968,8 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    684,
-    1024,
+    845,
+    1025,
     80,
     99
    ]
@@ -977,15 +977,15 @@
   "stub_window_R": {
    "anchor": [
     39,
-    98
+    99
    ],
    "cutaway": true,
    "facing": "R",
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    924,
-    1024,
+    1005,
+    1025,
     80,
     99
    ]
@@ -993,16 +993,16 @@
   "upper_plain_L": {
    "anchor": [
     42,
-    230
+    229
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    918,
-    744,
+    80,
+    1025,
     81,
-    251
+    250
    ],
    "shadow": true,
    "storey": 1
@@ -1016,7 +1016,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1740,
+    1819,
     744,
     81,
     251
@@ -1034,7 +1034,7 @@
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    999,
+    1160,
     744,
     81,
     251
@@ -1045,24 +1045,24 @@
   "upper_window_R": {
    "anchor": [
     39,
-    229
+    230
    ],
    "facing": "R",
    "kind": "edge",
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    241,
-    1024,
+    1900,
+    744,
     81,
-    250
+    251
    ],
    "shadow": true,
    "storey": 1
   },
   "wall_door_closed_L": {
    "anchor": [
-    60,
+    59,
     251
    ],
    "facing": "L",
@@ -1070,51 +1070,17 @@
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    1685,
+    1785,
     388,
-    99,
-    282
+    98,
+    281
    ],
    "shadow": true
   },
   "wall_door_closed_R": {
    "anchor": [
     39,
-    250
-   ],
-   "facing": "R",
-   "kind": "edge",
-   "lit": true,
-   "page": "walls_wealthy.png",
-   "rect": [
-    1883,
-    388,
-    98,
-    280
-   ],
-   "shadow": true
-  },
-  "wall_door_open_L": {
-   "anchor": [
-    60,
     251
-   ],
-   "facing": "L",
-   "kind": "edge",
-   "lit": true,
-   "page": "walls_wealthy.png",
-   "rect": [
-    1784,
-    388,
-    99,
-    282
-   ],
-   "shadow": true
-  },
-  "wall_door_open_R": {
-   "anchor": [
-    39,
-    250
    ],
    "facing": "R",
    "kind": "edge",
@@ -1123,24 +1089,58 @@
    "rect": [
     0,
     744,
-    99,
-    280
+    98,
+    281
+   ],
+   "shadow": true
+  },
+  "wall_door_open_L": {
+   "anchor": [
+    59,
+    251
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_wealthy.png",
+   "rect": [
+    1883,
+    388,
+    98,
+    281
+   ],
+   "shadow": true
+  },
+  "wall_door_open_R": {
+   "anchor": [
+    39,
+    251
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "page": "walls_wealthy.png",
+   "rect": [
+    1687,
+    388,
+    98,
+    282
    ],
    "shadow": true
   },
   "wall_plain2_L": {
    "anchor": [
     42,
-    250
+    251
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1821,
+    661,
     744,
     81,
-    250
+    251
    ],
    "shadow": true,
    "variant": 1
@@ -1154,7 +1154,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1241,
+    1401,
     744,
     81,
     251
@@ -1165,16 +1165,16 @@
   "wall_plain3_L": {
    "anchor": [
     42,
-    250
+    251
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1902,
+    742,
     744,
     81,
-    250
+    251
    ],
    "shadow": true,
    "variant": 2
@@ -1182,16 +1182,16 @@
   "wall_plain3_R": {
    "anchor": [
     39,
-    251
+    250
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1322,
-    744,
+    242,
+    1025,
     81,
-    251
+    250
    ],
    "shadow": true,
    "variant": 2
@@ -1205,7 +1205,7 @@
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    581,
+    580,
     744,
     81,
     251
@@ -1215,33 +1215,33 @@
   "wall_plain_R": {
    "anchor": [
     39,
-    251
+    250
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls_wealthy.png",
    "rect": [
-    1160,
-    744,
+    161,
+    1025,
     81,
-    251
+    250
    ],
    "shadow": true
   },
   "wall_window_L": {
    "anchor": [
     42,
-    250
+    251
    ],
    "facing": "L",
    "kind": "edge",
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    0,
-    1024,
+    823,
+    744,
     81,
-    250
+    251
    ],
    "shadow": true
   },
@@ -1255,7 +1255,7 @@
    "lit": true,
    "page": "walls_wealthy.png",
    "rect": [
-    1403,
+    1482,
     744,
     81,
     251

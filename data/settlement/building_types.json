@@ -805,18 +805,16 @@
 		"barn": {
 			"rooms": [
 				{"type": "threshing_floor", "min_cells": 20, "count": 1},
-				{"type": "animal_pens", "min_cells": 12, "count": 1},
-				{"type": "hayloft", "min_cells": 12, "optional": true, "floor": "upper"}
+				{"type": "animal_pens", "min_cells": 12, "count": 1}
 			],
 			"furniture": {
 				"threshing_floor": ["hay", "sack", "cart"],
-				"animal_pens": ["trough", "hay"],
-				"hayloft": ["hay"]
+				"animal_pens": ["trough", "hay"]
 			},
 			"roles": {},
 			"services": [],
 			"aliases": [],
-			"stories_hint": [1, 2]
+			"stories_hint": [1, 1]
 		},
 		"plot_for_sale": {
 			"rooms": [

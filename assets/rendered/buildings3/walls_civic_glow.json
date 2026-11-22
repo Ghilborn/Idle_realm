@@ -6,15 +6,15 @@
  "pages": [
   [
    "walls_civic_glow.png",
-   1772,
-   1093
+   1859,
+   1101
   ]
  ],
  "pieces": {
   "lean_to2_forge_L_glow": {
    "anchor": [
-    276,
-    148
+    277,
+    149
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -26,9 +26,9 @@
    "page": "walls_civic_glow.png",
    "rect": [
     0,
-    770,
-    440,
-    323
+    776,
+    441,
+    325
    ],
    "span": 2
   },
@@ -46,10 +46,10 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    321,
+    617,
     412,
     492,
-    358
+    356
    ],
    "span": 2
   },
@@ -67,8 +67,8 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    440,
-    770,
+    550,
+    776,
     495,
     316
    ],
@@ -88,10 +88,10 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    678,
+    966,
     0,
-    510,
-    366
+    506,
+    367
    ],
    "span": 3
   },
@@ -107,7 +107,7 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    1097,
+    1393,
     412,
     325,
     346
@@ -125,7 +125,7 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    0,
+    296,
     412,
     321,
     358
@@ -133,7 +133,7 @@
   },
   "upper_window_L_glow": {
    "anchor": [
-    65,
+    63,
     209
    ],
    "facing": "L",
@@ -143,16 +143,16 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    1565,
-    412,
-    131,
-    323
+    441,
+    776,
+    109,
+    316
    ],
    "storey": 1
   },
   "upper_window_R_glow": {
    "anchor": [
-    74,
+    56,
     209
    ],
    "facing": "R",
@@ -162,10 +162,10 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    1422,
+    1718,
     412,
-    143,
-    339
+    141,
+    326
    ],
    "storey": 1
   },
@@ -181,7 +181,7 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    1188,
+    1472,
     0,
     288,
     364
@@ -199,8 +199,8 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    1476,
     0,
+    412,
     296,
     364
    ]
@@ -253,7 +253,7 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    813,
+    1109,
     412,
     284,
     347
@@ -261,8 +261,8 @@
   },
   "wall_window_R_glow": {
    "anchor": [
-    74,
-    262
+    121,
+    261
    ],
    "facing": "R",
    "kind": "edge",
@@ -271,10 +271,10 @@
    "overlay": true,
    "page": "walls_civic_glow.png",
    "rect": [
-    935,
-    770,
-    180,
-    283
+    678,
+    0,
+    288,
+    367
    ]
   }
  },

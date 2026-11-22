@@ -6,7 +6,7 @@
  "pages": [
   [
    "roofs_wealthy_glow.png",
-   2023,
+   2025,
    268
   ]
  ],
@@ -25,7 +25,7 @@
    "overlay": true,
    "page": "roofs_wealthy_glow.png",
    "rect": [
-    911,
+    908,
     0,
     174,
     201
@@ -47,7 +47,7 @@
    "overlay": true,
    "page": "roofs_wealthy_glow.png",
    "rect": [
-    506,
+    285,
     0,
     232,
     225
@@ -57,8 +57,8 @@
   },
   "roof_x2_near_glow": {
    "anchor": [
-    38,
-    332
+    31,
+    329
    ],
    "eave_z": 0,
    "kind": "roof_slice",
@@ -69,8 +69,8 @@
    "rect": [
     738,
     0,
-    173,
-    208
+    170,
+    203
    ],
    "ridge": "x",
    "span": 2
@@ -87,9 +87,9 @@
    "page": "roofs_wealthy_glow.png",
    "part": "mid",
    "rect": [
-    1607,
+    1606,
     0,
-    149,
+    152,
     140
    ],
    "ridge": "x",
@@ -107,10 +107,10 @@
    "page": "roofs_wealthy_glow.png",
    "part": "near",
    "rect": [
-    285,
+    517,
     0,
     221,
-    226
+    224
    ],
    "ridge": "x",
    "span": 3
@@ -147,10 +147,10 @@
    "page": "roofs_wealthy_glow.png",
    "part": "near",
    "rect": [
-    1446,
+    1445,
     0,
     161,
-    175
+    174
    ],
    "ridge": "y",
    "span": 2
@@ -158,7 +158,7 @@
   "roof_y3_dormer_glow": {
    "anchor": [
     -1,
-    334
+    342
    ],
    "dormer": true,
    "kind": "roof_slice",
@@ -167,17 +167,17 @@
    "page": "roofs_wealthy_glow.png",
    "part": "mid",
    "rect": [
-    1295,
+    1294,
     0,
     151,
-    176
+    184
    ],
    "ridge": "y",
    "span": 3
   },
   "roof_y3_near_glow": {
    "anchor": [
-    165,
+    167,
     334
    ],
    "eave_z": 0,
@@ -187,9 +187,9 @@
    "page": "roofs_wealthy_glow.png",
    "part": "near",
    "rect": [
-    1085,
+    1082,
     0,
-    210,
+    212,
     186
    ],
    "ridge": "y",
@@ -207,7 +207,7 @@
    "page": "roofs_wealthy_glow.png",
    "part": "near",
    "rect": [
-    1756,
+    1758,
     0,
     267,
     136

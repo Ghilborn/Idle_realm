@@ -6,15 +6,15 @@
  "pages": [
   [
    "docks_farm_glow.png",
-   265,
-   314
+   266,
+   313
   ]
  ],
  "pieces": {
   "windmill_glow": {
    "anchor": [
     168,
-    209
+    208
    ],
    "anchor_at": "footprint centre",
    "anim": "windmill_sails",
@@ -29,8 +29,8 @@
    "rect": [
     0,
     0,
-    265,
-    314
+    266,
+    313
    ]
   }
  },

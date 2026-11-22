@@ -6,8 +6,8 @@
  "pages": [
   [
    "walls_wealthy_glow.png",
-   1903,
-   1308
+   2000,
+   1139
   ]
  ],
  "pieces": {
@@ -145,7 +145,7 @@
    "overlay": true,
    "page": "walls_wealthy_glow.png",
    "rect": [
-    1334,
+    1668,
     0,
     332,
     369
@@ -163,7 +163,7 @@
    "overlay": true,
    "page": "walls_wealthy_glow.png",
    "rect": [
-    1013,
+    1347,
     0,
     321,
     370
@@ -172,7 +172,7 @@
   "stub_window_L_glow": {
    "anchor": [
     137,
-    86
+    92
    ],
    "cutaway": true,
    "facing": "L",
@@ -181,10 +181,10 @@
    "overlay": true,
    "page": "walls_wealthy_glow.png",
    "rect": [
-    0,
-    1139,
+    1508,
+    786,
     244,
-    169
+    175
    ]
   },
   "stub_window_R_glow": {
@@ -199,7 +199,7 @@
    "overlay": true,
    "page": "walls_wealthy_glow.png",
    "rect": [
-    1659,
+    1752,
     786,
     244,
     175
@@ -299,8 +299,8 @@
   },
   "wall_door_open_R_glow": {
    "anchor": [
-    28,
-    257
+    147,
+    243
    ],
    "facing": "R",
    "kind": "edge",
@@ -309,10 +309,10 @@
    "overlay": true,
    "page": "walls_wealthy_glow.png",
    "rect": [
-    1508,
-    786,
-    151,
-    277
+    1013,
+    0,
+    334,
+    390
    ]
   },
   "wall_window_L_glow": {

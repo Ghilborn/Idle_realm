@@ -6,15 +6,15 @@
  "pages": [
   [
    "walls_castle_glow.png",
-   2007,
-   727
+   1817,
+   732
   ]
  ],
  "pieces": {
   "shop_open_L_glow": {
    "anchor": [
     185,
-    201
+    223
    ],
    "facing": "L",
    "kind": "edge",
@@ -23,16 +23,16 @@
    "overlay": true,
    "page": "walls_castle_glow.png",
    "rect": [
-    141,
-    388,
+    1486,
+    0,
     331,
-    323
+    346
    ]
   },
   "shop_open_R_glow": {
    "anchor": [
     134,
-    247
+    246
    ],
    "facing": "R",
    "kind": "edge",
@@ -44,12 +44,12 @@
     642,
     0,
     321,
-    371
+    370
    ]
   },
   "upper_window_L_glow": {
    "anchor": [
-    42,
+    102,
     222
    ],
    "facing": "L",
@@ -59,9 +59,9 @@
    "overlay": true,
    "page": "walls_castle_glow.png",
    "rect": [
-    70,
+    637,
     388,
-    71,
+    131,
     329
    ],
    "storey": 1
@@ -78,10 +78,10 @@
    "overlay": true,
    "page": "walls_castle_glow.png",
    "rect": [
-    0,
+    521,
     388,
-    70,
-    339
+    116,
+    341
    ],
    "storey": 1
   },
@@ -97,8 +97,8 @@
    "overlay": true,
    "page": "walls_castle_glow.png",
    "rect": [
-    1749,
-    0,
+    263,
+    388,
     258,
     342
    ]
@@ -172,7 +172,7 @@
     1229,
     0,
     257,
-    345
+    346
    ]
   },
   "wall_window_R_glow": {
@@ -187,10 +187,10 @@
    "overlay": true,
    "page": "walls_castle_glow.png",
    "rect": [
-    1486,
     0,
+    388,
     263,
-    345
+    344
    ]
   }
  },

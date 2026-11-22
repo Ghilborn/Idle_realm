@@ -1,0 +1,35 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "dressing",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "dressing_glow.png",
+   149,
+   115
+  ]
+ ],
+ "pieces": {
+  "glow_bottles_glow": {
+   "anchor": [
+    75,
+    60
+   ],
+   "kind": "cell",
+   "of": "glow_bottles",
+   "overlay": true,
+   "page": "dressing_glow.png",
+   "rect": [
+    0,
+    0,
+    149,
+    115
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "dressing_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

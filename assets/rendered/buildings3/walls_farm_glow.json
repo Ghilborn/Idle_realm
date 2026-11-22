@@ -6,8 +6,8 @@
  "pages": [
   [
    "walls_farm_glow.png",
-   1841,
-   1162
+   1977,
+   1063
   ]
  ],
  "pieces": {
@@ -31,7 +31,7 @@
   },
   "barn_wall_window_R_glow": {
    "anchor": [
-    111,
+    112,
     234
    ],
    "facing": "R",
@@ -43,14 +43,14 @@
    "rect": [
     260,
     0,
-    268,
+    269,
     332
    ]
   },
   "lean_to2_forge_L_glow": {
    "anchor": [
     276,
-    90
+    122
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -61,17 +61,17 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    1134,
-    626,
-    435,
-    259
+    623,
+    332,
+    432,
+    293
    ],
    "span": 2
   },
   "lean_to2_forge_R_glow": {
    "anchor": [
-    152,
-    125
+    151,
+    124
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
@@ -82,17 +82,17 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    528,
+    1024,
     0,
-    471,
-    296
+    470,
+    295
    ],
    "span": 2
   },
   "lean_to3_forge_L_glow": {
    "anchor": [
     276,
-    90
+    122
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "L",
@@ -103,17 +103,17 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    942,
-    332,
+    529,
+    0,
     495,
-    282
+    314
    ],
    "span": 3
   },
   "lean_to3_forge_R_glow": {
    "anchor": [
     151,
-    125
+    104
    ],
    "extends": "+X (L) / +Y (R)",
    "facing": "R",
@@ -124,17 +124,17 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    999,
     0,
+    626,
     493,
-    295
+    275
    ],
    "span": 3
   },
   "shop_bay_L_glow": {
    "anchor": [
-    181,
-    154
+    180,
+    153
    ],
    "facing": "L",
    "kind": "edge",
@@ -144,16 +144,16 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    620,
+    1055,
     332,
-    322,
-    291
+    278,
+    290
    ]
   },
   "shop_bay_R_glow": {
    "anchor": [
-    124,
-    155
+    127,
+    156
    ],
    "facing": "R",
    "kind": "edge",
@@ -165,13 +165,13 @@
    "rect": [
     312,
     332,
-    308,
-    292
+    311,
+    293
    ]
   },
   "shop_open_L_glow": {
    "anchor": [
-    183,
+    184,
     156
    ],
    "facing": "L",
@@ -181,9 +181,9 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    1437,
+    1333,
     332,
-    324,
+    325,
     278
    ]
   },
@@ -199,8 +199,8 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    0,
-    626,
+    1658,
+    332,
     319,
     278
    ]
@@ -217,16 +217,16 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    273,
-    904,
+    0,
+    901,
     240,
     162
    ]
   },
   "stub_window_R_glow": {
    "anchor": [
-    104,
-    83
+    103,
+    77
    ],
    "cutaway": true,
    "facing": "R",
@@ -235,10 +235,10 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    513,
-    904,
-    241,
-    162
+    240,
+    901,
+    240,
+    156
    ]
   },
   "upper_window_L_glow": {
@@ -253,7 +253,7 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    992,
+    1167,
     626,
     142,
     259
@@ -272,10 +272,10 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    319,
+    493,
     626,
     142,
-    269
+    271
    ],
    "storey": 1
   },
@@ -291,7 +291,7 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    461,
+    635,
     626,
     264,
     262
@@ -299,7 +299,7 @@
   },
   "wall_door_closed_R_glow": {
    "anchor": [
-    110,
+    111,
     156
    ],
    "facing": "R",
@@ -309,9 +309,9 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    725,
+    899,
     626,
-    267,
+    268,
     262
    ]
   },
@@ -327,7 +327,7 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    1492,
+    1494,
     0,
     320,
     294
@@ -363,7 +363,7 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    1569,
+    1309,
     626,
     272,
     258
@@ -381,8 +381,8 @@
    "overlay": true,
    "page": "walls_farm_glow.png",
    "rect": [
-    0,
-    904,
+    1581,
+    626,
     273,
     258
    ]

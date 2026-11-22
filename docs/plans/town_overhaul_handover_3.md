@@ -3,7 +3,7 @@
 For the next agent. Read `town_overhaul_handover_2.md` first (state up to 2026-11-21, decision list,
 how to work on the kit); this note covers what changed since and what is next.
 
-## 1. What changed (commits f0c72af, d83d403 v0.49.0, and the v0.49.1 commit)
+## 1. What changed (commits f0c72af, d83d403 v0.49.0, 289c390 v0.49.1, and the v0.49.2 commit)
 
 - **The game now ships kit v3 at art scale 2.0** (`data/building_kit.json` `kit_version` 3,
   `data/art.json` `art_scale` 2.0). The owner asked to see the finished Garden District look in the
@@ -28,7 +28,15 @@ how to work on the kit); this note covers what changed since and what is next.
   each with a `{"scale": 2.0}` sidecar; `assets/rendered/characters/*.json` added to the export.
   Test: `tests/test_char_scale.gd`. In game: `build/mockups/ingame/char2x_pilot.png`,
   `final_v049_gate.png`. Resolution only, same models; a real A 2.0 character remodel is open.
-- **Version 0.49.1** (code 66). APK: `build/IdleRealm-test-v0.49.1.apk` (test-signed, installs
+- **Terrain at 2x** (v0.49.2): `WorldMap` now uses `TerrainArt.layer_scale()` (layers scaled,
+  `map_to_local` / `local_to_map` and raised layers' `y_sort_origin` go through the sheet scale;
+  1x unchanged without `assets/rendered/terrain.json`). `terrain.png` (2560x2048) and
+  `grass.png` re-rendered at 2x; new `tools/blender/terrain_compose.py` assembles the sheet from
+  `render_terrain.py`, `render_ground.py`, `render_swamp.py`, `render_grass.py`,
+  `render_fields.py` (cameras sized from `C.ART_SCALE`). Shots: `terrain2x.png`,
+  `terrain2x_heights.png`. Not checked: tall-meadow front/back sort, night lighting; the row-13
+  mapping (water, path, road) was inferred from `TerrainArt` constants.
+- **Version 0.49.2** (code 67). APK: `build/IdleRealm-test-v0.49.2.apk` (test-signed, installs
   over earlier test builds); `build/IdleRealm.apk` is the debug build. About 140 MB.
 
 ## 2. Still open (recommended order)
@@ -48,9 +56,9 @@ how to work on the kit); this note covers what changed since and what is next.
    (armours, heads 2-3, 9 weapons, 6 monsters) was rendered at 2x in one background batch, about
    3 h of GPU time (done). This is resolution only; the models are
    the same, with no new detail.
-4. **Ground tiles and terrain at A 2.0:** still 1x art, visibly blocky next to the buildings at
-   2x (grass in `final_v049_gate.png`). Needs the WorldMap ground-layer change plus a terrain
-   re-render. Not started; the biggest remaining gap to the Garden District look.
+4. **Terrain:** at 2x resolution now (section 1). Left: trees, rocks and other world props
+   (`prop_art`, `render_terrain.py` tree slots) are still 1x models re-rendered, not A 2.0
+   remodels; and the Garden District dusk mood is only at night (day is bright).
 5. **Not seen in game yet:**
    - the closed-shop fronts at night (re-shoot `--start=provisioner --outside=4 --hour=23`);
    - a city-plot house door (D4);

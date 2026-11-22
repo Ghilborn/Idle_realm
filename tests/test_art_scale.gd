@@ -80,11 +80,13 @@ static func check() -> Array[String]:
 	if not is_equal_approx(HeroSprites.layer_scale("clothes"), 1.0):
 		fails.append("shipped character sheets are scale 1 for now")
 
-	# Terrain and FX at 1.0 stay as they were.
-	if TerrainArt.tile_px() != TerrainArt.TILE_SIZE or TerrainArt.cell_px() != TerrainArt.CELL:
-		fails.append("terrain sheet scale should be 1 for now")
-	if not is_equal_approx(TerrainArt.layer_scale(), 1.0):
-		fails.append("terrain layer scale should be 1 for now")
+	# Terrain follows its sheet's scale (assets/rendered/terrain.json); the layer draws it at 1/scale.
+	var ts := TerrainArt.sheet_scale()
+	if TerrainArt.tile_px() != Vector2i(roundi(TerrainArt.TILE_SIZE.x * ts), roundi(TerrainArt.TILE_SIZE.y * ts)) or TerrainArt.cell_px() != roundi(TerrainArt.CELL * ts):
+		fails.append("terrain tile and cell sizes should follow the sheet scale")
+	if not is_equal_approx(TerrainArt.layer_scale() * ts, 1.0):
+		fails.append("terrain layer scale should be 1 / sheet scale")
+	# FX at 1.0 stay as they were.
 	if not is_equal_approx(SpellFx.fx_scale("no_such_fx"), 1.0):
 		fails.append("fx scale default is 1")
 	return fails

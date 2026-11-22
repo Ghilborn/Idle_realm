@@ -161,7 +161,7 @@ def render(fn, seed, path_out, catcher):
     _m.clear()
     scene = bpy.context.scene
     scene.cycles.samples = 24
-    cam = C.camera(128, 128, base_from_bottom=32, ss=1)
+    cam = C.camera(round(128 * C.ART_SCALE), round(128 * C.ART_SCALE), base_from_bottom=round(32 * C.ART_SCALE), ss=1)  # 2x supersampled cell, ART_SCALE px per world px
     cam.data.ortho_scale /= 2
     C.lights()
     if catcher:
@@ -183,13 +183,14 @@ def main():
         terr_path = os.path.join(assets, "terrain.png")
         terr = C.load_rgba(terr_path)
         for k, c in enumerate(cells):
-            terr[15 * 64:16 * 64, k * 64:(k + 1) * 64] = c
+            K = round(64 * C.ART_SCALE)
+            terr[15 * K:16 * K, k * K:(k + 1) * K] = c
         C.save_rgba(terr, terr_path)
         print("swamp water -> terrain row 15", flush=True)
     if only in ("all", "carpet"):
         cells = [render(lambda r, k=k: carpet(k, r), 950 + k, os.path.join(work, f"swamp_carpet_{k}.png"), True) for k in range(N_CARPET)]
         g_path = os.path.join(assets, "grass.png")
-        g = C.load_rgba(g_path)[:, :GRASS_FIRST * 64]
+        g = C.load_rgba(g_path)[:, :GRASS_FIRST * round(64 * C.ART_SCALE)]
         C.save_rgba(np.concatenate([g] + cells, axis=1), g_path)
         print("swamp carpet -> grass cols", GRASS_FIRST, "-", GRASS_FIRST + N_CARPET - 1, flush=True)
 

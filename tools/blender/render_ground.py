@@ -98,7 +98,7 @@ def render_tile(fn, seed, path_out):
     _m.clear()
     scene = bpy.context.scene
     scene.cycles.samples = 24
-    cam = C.camera(128, 128, base_from_bottom=32, ss=1)
+    cam = C.camera(round(128 * C.ART_SCALE), round(128 * C.ART_SCALE), base_from_bottom=round(32 * C.ART_SCALE), ss=1)  # 2x supersampled cell, ART_SCALE px per world px
     cam.data.ortho_scale /= 2
     C.lights()
     fn(C.rng(seed))
@@ -119,6 +119,8 @@ def main():
         tiles[name] = cells
         C.save_rgba(np.concatenate(cells, axis=1), os.path.join(out_dir, f"ground_{name}.png"))
         print("ground", name, flush=True)
+    if C.ART_SCALE != 1.0:
+        return  # (the preview scene below is laid out for 64 px cells)
     # Preview: a 12 x 12 patch, grass carpet everywhere, a pond, a winding path, a road; the hero.
     grass = C.load_rgba(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered", "grass.png"))
     gcells = [grass[:, k * 64:(k + 1) * 64] for k in range(grass.shape[1] // 64)]

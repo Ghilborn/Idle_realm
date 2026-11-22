@@ -800,7 +800,7 @@ func _test_hero_wanders() -> void:
 func _test_art_builds() -> void:
 	var ts := TerrainArt.build_tile_set()
 	_check(ts.tile_shape == TileSet.TILE_SHAPE_ISOMETRIC, "tile set is not isometric")
-	_check(ts.tile_size == Vector2i(64, 32), "tile size should be 64x32")
+	_check(ts.tile_size == TerrainArt.tile_px(), "tile size should be 64x32 (x the sheet scale)")
 	var src := ts.get_source(TerrainArt.SOURCE) as TileSetAtlasSource
 	_check(src != null and src.texture != null, "terrain sheet failed to load")
 	if src == null or src.texture == null:
@@ -818,11 +818,11 @@ func _test_art_builds() -> void:
 	for at in every:
 		_check(src.has_tile(at), "tile %s missing from atlas" % at)
 		var size := src.get_tile_size_in_atlas(at)
-		var region := Rect2i(at * TerrainArt.CELL, size * TerrainArt.CELL)
+		var region := Rect2i(at * TerrainArt.cell_px(), size * TerrainArt.cell_px())
 		_check(not img.get_region(region).is_invisible(), "tile %s is blank in the sheet" % at)
 	# Ground tiles must have their diamond in the bottom half of the cell.
 	for at in TerrainArt.GRASS + TerrainArt.WATER:
-		_check(img.get_pixel(at.x * 64 + 32, at.y * 64 + 48).a > 0.9, "ground tile %s has no diamond centre" % at)
+		_check(img.get_pixel(at.x * TerrainArt.cell_px() + TerrainArt.cell_px() / 2, at.y * TerrainArt.cell_px() + TerrainArt.cell_px() * 3 / 4).a > 0.9, "ground tile %s has no diamond centre" % at)
 
 	var frames := HeroSprites.build(["clothes", "male_head1"] as Array[String], "longsword")
 	_check(frames.get_animation_names().size() == HeroSprites.ANIMS.size() * 8, "wrong number of hero animations")
@@ -2595,8 +2595,9 @@ func _test_ground_blend() -> void:
 	_check(found, "no fringe drawn on a road cell beside grass")
 	var src := world.tile_set.get_source(G.source_for(G.GRASS, 1)) as TileSetAtlasSource
 	var img := src.texture.get_image()
-	_check(img.get_pixel(47, 23).a > 0.9, "fringe not solid at its edge")  # near the +x edge
-	_check(img.get_pixel(16, 15).a < 0.05, "fringe reaches the far side")  # near the -x edge
+	var gs := TerrainArt.sheet_scale()  # (texture pixels)
+	_check(img.get_pixel(roundi(47 * gs), roundi(23 * gs)).a > 0.9, "fringe not solid at its edge")  # near the +x edge
+	_check(img.get_pixel(roundi(16 * gs), roundi(15 * gs)).a < 0.05, "fringe reaches the far side")  # near the -x edge
 	world.free()
 
 

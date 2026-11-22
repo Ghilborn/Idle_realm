@@ -87,7 +87,7 @@ def main():
                 _m.clear()
                 scene = bpy.context.scene
                 scene.cycles.samples = 24
-                cam = C.camera(128, 128, base_from_bottom=32, ss=1)
+                cam = C.camera(round(128 * C.ART_SCALE), round(128 * C.ART_SCALE), base_from_bottom=round(32 * C.ART_SCALE), ss=1)  # 2x supersampled cell, ART_SCALE px per world px
                 cam.data.ortho_scale /= 2
                 C.lights()
                 field(crop, along_y, C.rng(700 + k))

@@ -101,6 +101,7 @@ func _layer(layer_name: String, z: int, sorted: bool) -> TileMapLayer:
 	var layer := TileMapLayer.new()
 	layer.name = layer_name
 	layer.tile_set = tile_set
+	layer.scale = Vector2.ONE * TerrainArt.layer_scale()  # a 2x terrain sheet is drawn at 1/2 (cells stay 64x32)
 	layer.z_index = z
 	layer.y_sort_enabled = sorted
 	add_child(layer)
@@ -112,16 +113,16 @@ func _layer(layer_name: String, z: int, sorted: bool) -> TileMapLayer:
 func _raised_layer(layer_name: String, lift: int, sort_origin: int) -> TileMapLayer:
 	var layer := _layer(layer_name, 0, true)
 	layer.position = Vector2(0, -lift)
-	layer.y_sort_origin = sort_origin
+	layer.y_sort_origin = roundi(sort_origin * TerrainArt.sheet_scale())  # (in tile pixels, i.e. before the layer's scale)
 	return layer
 
 
 func map_to_local(cell: Vector2i) -> Vector2:
-	return ground.map_to_local(cell)
+	return ground.map_to_local(cell) * TerrainArt.layer_scale()
 
 
 func local_to_map(pos: Vector2) -> Vector2i:
-	return ground.local_to_map(pos)
+	return ground.local_to_map(pos * TerrainArt.sheet_scale())
 
 
 func cell_to_chunk(cell: Vector2i) -> Vector2i:

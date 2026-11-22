@@ -1,0 +1,80 @@
+# Town overhaul: handover 3, 2026-11-22
+
+For the next agent. Read `town_overhaul_handover_2.md` first (state up to 2026-11-21, decision list,
+how to work on the kit); this note covers what changed since and what is next.
+
+## 1. What changed (commits f0c72af, d83d403 v0.49.0, and the v0.49.1 commit)
+
+- **The game now ships kit v3 at art scale 2.0** (`data/building_kit.json` `kit_version` 3,
+  `data/art.json` `art_scale` 2.0). The owner asked to see the finished Garden District look in the
+  APK. Tests that check kit v1 structure now pin it with `test_building_kit.gd` `pin_v1()`.
+- **Android export** (`export_presets.cfg`): the kit sheet indexes (`assets/rendered/buildings/*.json`,
+  `buildings3/*.json`) are now included. They are read with `FileAccess`, so before this they
+  were missing from the APK. `assets/rendered/buildings2/` is excluded.
+- **Old designs done:** `tools/blender/kit3_old.py` gives native A 2.0 builders to the last
+  pieces that were recoloured v2 designs: loom, kiln, oven, smelter, cart, potter's and
+  spinning wheels, dye and tanning vats, crops, scarecrow, ale stake, fountain, gallows and
+  haystack. The furniture, props and docks_farm sheets were re-rendered. Board:
+  `build/mockups/kit3/old_designs_t1.png`. These were not judged in game; the owner should look
+  at them in the APK. Fire flames are unchanged.
+- **Start-up hitches:**
+  - `MapView._rebuild_some` builds the minimap's chunk textures nearest-first on a 3 ms
+    budget. Before, 60 chunks a frame cost 0.4-1.0 s in frames 2-6.
+  - `Roads.warm_around(cell)`, called from `Main._ready`, routes the start region's roads at
+    load instead of as 270-725 ms hitches in the first seconds. Load gets about 1.4 s longer.
+  - `LOADPROF=1` prints a "roads warm" mark.
+- **Characters at 2x** (v0.49.1): all 21 character sheets (clothes, both armours, 3 heads,
+  9 weapons, 6 monsters) re-rendered with `render_characters.py ... --scale=2` (2 h 38 min GPU),
+  each with a `{"scale": 2.0}` sidecar; `assets/rendered/characters/*.json` added to the export.
+  Test: `tests/test_char_scale.gd`. In game: `build/mockups/ingame/char2x_pilot.png`,
+  `final_v049_gate.png`. Resolution only, same models; a real A 2.0 character remodel is open.
+- **Version 0.49.1** (code 66). APK: `build/IdleRealm-test-v0.49.1.apk` (test-signed, installs
+  over earlier test builds); `build/IdleRealm.apk` is the debug build. About 140 MB.
+
+## 2. Still open (recommended order)
+
+1. **Owner looks at the APK on the phone:** frame rate, look, the new props and old designs.
+2. **Remaining start-up spikes** (headless script time):
+   - `Brain.decide` takes about 142 ms on the hero's first decision (frame 10). Something
+     inside it is cold; not found yet.
+   - `main.gd` has 60-77 ms spikes at frames 2, 12 and 102.
+   - The first building cut-away costs about 100 ms.
+   - Cold NavGrid chunks cost about 5 ms each.
+3. **Characters at 2x (done as resolution, see section 1):** no engine change was needed. `HeroSprites.layer_scale()` / `fit()` and
+   `ArtScale` honour the `{"scale": 2.0}` sidecar that `render_characters.py --scale=2` writes:
+   256 px frames, feet at (128, 196), drawn at half size. The pilot (`clothes`, `male_head1`) is
+   seen right in game (`build/mockups/ingame/char2x_pilot.png`); test `tests/test_char_scale.gd`.
+   All layers a walker stacks must share one scale (the body decides), so every other sheet
+   (armours, heads 2-3, 9 weapons, 6 monsters) was rendered at 2x in one background batch, about
+   3 h of GPU time (done). This is resolution only; the models are
+   the same, with no new detail.
+4. **Ground tiles and terrain at A 2.0:** still 1x art, visibly blocky next to the buildings at
+   2x (grass in `final_v049_gate.png`). Needs the WorldMap ground-layer change plus a terrain
+   re-render. Not started; the biggest remaining gap to the Garden District look.
+5. **Not seen in game yet:**
+   - the closed-shop fronts at night (re-shoot `--start=provisioner --outside=4 --hour=23`);
+   - a city-plot house door (D4);
+   - the D4 3-hour `sim_house` soak.
+6. **Indoor stair flights and room walls** are still placeholder boxes; the kit needs pieces
+   for them.
+7. **Not started:**
+   - D2: brothel, pits, jail and court gameplay;
+   - D3: horses outside the home city;
+   - B3 rest: courtyard arch, gate lanterns, far-wall door view.
+8. **A7 switch-over:**
+   - delete the v1/v2 sheets and tools; v1 `buildings/` is still shipped as a fallback, so check
+     nothing falls back first;
+   - update CLAUDE.md (kit v3 and art scale 2.0 are now the default), CREDITS, and roadmap 14.x.
+   - The APK is about 140 MB; dropping v1 sheets will shrink it.
+9. The owner decisions in `town_overhaul_handover_2.md` section 4 that are still open:
+   items 2-8. Item 1, turning kit v3 on, is decided: yes, at 2.0.
+
+## 3. Working notes
+
+- Run Godot test filters from PowerShell. Git Bash swallowed the output in this session, and
+  filters with spaces matched nothing from PowerShell. Use one word, e.g. `--only=kit`.
+- APKs are built from a clean worktree of the commit, `A:\IdleRealm_apk`
+  (`git -C A:\IdleRealm_apk checkout --detach <sha>`, then `tools\build_android.ps1` there), so
+  agents' uncommitted edits stay out.
+- The weekly usage limit was the constraint in this session. Run at most two agents at once:
+  more made Godot test runs crawl.

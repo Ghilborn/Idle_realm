@@ -43,6 +43,18 @@ func is_road(cell: Vector2i) -> bool:
 	return (_cells.get(chunk, {}) as Dictionary).has(cell)
 
 
+## Routes the links of the regions within `ring` regions of `cell`'s, at once (the load screen).
+## The first query into a region does this lazily, which cost 0.2-0.5 s mid-game: a hitch in the
+## first seconds as the mountains, nav chunks and paths round the hero asked about new regions.
+func warm_around(cell: Vector2i, ring: int = 1) -> void:
+	if _busy or Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return
+	var r := _g().pois.region_of(cell)
+	for dy in range(-ring, ring + 1):
+		for dx in range(-ring, ring + 1):
+			_ensure(r + Vector2i(dx, dy))
+
+
 ## Routes every link that could pass near a region (once).
 func _ensure(region: Vector2i) -> void:
 	if _ready_regions.has(region):

@@ -85,14 +85,24 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-## Rebuilds up to `limit` dirty chunk textures (spread over frames).
-func _rebuild_some(limit: int) -> void:
+## Rebuilds dirty chunk textures, the ones nearest the view centre first, until `limit` are done
+## or `budget_usec` is spent (at least one per call), so a big first reveal spreads over frames.
+func _rebuild_some(limit: int, budget_usec: int = 3000) -> void:
+	var t0 := Time.get_ticks_usec()
 	var n := 0
-	for chunk: Vector2i in _dirty.keys():
-		_textures[chunk] = _chunk_texture(chunk)
-		_dirty.erase(chunk)
+	while not _dirty.is_empty() and n < limit:
+		var best := Vector2i.ZERO
+		var best_d := INF
+		var cs := float(world.exploration.chunk_size)
+		for chunk: Vector2i in _dirty:
+			var d := (Vector2(chunk) * cs - _center).length_squared()
+			if d < best_d:
+				best_d = d
+				best = chunk
+		_textures[best] = _chunk_texture(best)
+		_dirty.erase(best)
 		n += 1
-		if n >= limit:
+		if Time.get_ticks_usec() - t0 >= budget_usec:
 			break
 
 

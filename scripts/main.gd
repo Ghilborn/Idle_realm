@@ -271,6 +271,8 @@ func _ready() -> void:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 
 	_prof("pois+spawner")
+	generator.roads.warm_around(hero.cell)  # route the roads round the start now, not as hitches in the first seconds
+	_prof("roads warm")
 	world.defer_draws = true  # far chunks fill in over the first frames (and while walking)
 	world.update_around(hero.cell)
 	_prof("update_around")

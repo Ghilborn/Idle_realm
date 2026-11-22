@@ -87,3 +87,30 @@ how to work on the kit); this note covers what changed since and what is next.
   agents' uncommitted edits stay out.
 - The weekly usage limit was the constraint in this session. Run at most two agents at once:
   more made Godot test runs crawl.
+
+## 4. Hero as a voxel model (started 2026-11-22, tier 1 not approved)
+
+Owner request: re-make the hero at "A 2.0" quality as a voxel model in the style of
+`reference_art/characters/hero_voxel_mage_reference.png`: chibi proportions (head about 1/4 of
+the height), anime eyes, chunky layered hair, crisp flat-coloured cubes. The hero becomes a
+**naked base model** (plain undershorts, bare feet) with outfits as separate equipment layers;
+the head stays its own swappable layer. Start with the base only.
+
+Tier-1 pilot (`tools/blender/hero_voxel.py`, `hero_voxel_board.py`; `voxelize.py` gained an
+optional `group=True` so parts on one joint share a grid):
+- Approach: smooth parts on the existing rig, then voxelized, which keeps `hero_anims`, the
+  8 yaws and the feet anchor. Densities (filled voxels, body + head): ~45 tall 2,960; ~60 tall
+  6,091; ~80 tall 13,180. A 24-frame SE row renders in about 15 s.
+- Pictures: `build/mockups/char_voxel/t1_board.png` (reference, current hero, 45/60/80),
+  `ingame_t1.png` (composite in the tavern), `row_se_60.png`.
+- **Verdict: not close enough to the reference.** The hair reads as a lumpy hat; the limbs look
+  thin and segmented; the per-voxel corner shading (`V.SHADE`) draws stripes like muscles on
+  the torso; the colours are muddy rather than the reference's clean flat voxel colours; the face
+  barely reads at 256 px frames.
+- **Recommended next approach:** author the voxels directly (a palette colour per voxel, like a
+  MagicaVoxel model) per body part, rather than voxelizing smooth shapes. Keep one grid per
+  rigid part (head, torso, pelvis, upper/lower arms and legs, hands, feet) and pose the parts with
+  the existing rig. Design the head (face, eyes, hair) as hand-placed voxel layers, and use
+  flatter shading (light from the upper left, no per-voxel corner darkening). Aim for ~60 voxels
+  tall and judge in game. Then outfits (clothes, leather, steel) as voxel shells on the same
+  parts; weapons and monster holdouts re-fitted to the new proportions.

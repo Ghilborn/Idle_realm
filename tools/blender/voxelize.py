@@ -14,6 +14,7 @@ from mathutils.bvhtree import BVHTree
 
 # Each face: neighbour direction, corners (outward-facing winding).
 FILL = True  # fill solids along Z; False keeps only the surface shell (big static scenery: far less memory)
+LAST_COUNT = 0  # filled voxels of the last voxelize() call (parts that share a grid counted once)
 SHADE = 0.0  # > 0: bake voxel ambient occlusion into each face corner (darkens creases by up to 3x this)
 _FACES = [
     ((1, 0, 0), [(1, -1, -1), (1, 1, -1), (1, 1, 1), (1, -1, 1)]),
@@ -25,13 +26,16 @@ _FACES = [
 ]
 
 
-def voxelize(objs, size, world=False):
+def voxelize(objs, size, world=False, group=False):
     """`world`: one grid aligned to the world for everything (static scenery), instead of
-    a grid per part that moves with it (characters)."""
+    a grid per part that moves with it (characters). `group`: parts that share a parent joint
+    share one grid in that joint's space (so they merge: no seams or hidden faces between them,
+    e.g. hair clumps on a head) and still move with the joint."""
     dg = bpy.context.evaluated_depsgraph_get()
     mats = set()
     # World matrices first: clearing a parent below would move its children.
-    mws = {o.name: o.matrix_world.copy() for o in objs}
+    mws = {o.name: (o.matrix_basis.copy() if group else o.matrix_world.copy()) for o in objs}
+    shared = world or group
     parts = []  # (object, inverse matrix, cells, rnd, jitter)
     for o in objs:
         if o.type != "MESH":
@@ -43,7 +47,7 @@ def voxelize(objs, size, world=False):
         ev.to_mesh_clear()
         mw = mws[o.name]
         inv = mw.inverted()
-        if world:
+        if shared:
             bm.transform(mw)
         else:
             bmesh.ops.scale(bm, vec=o.scale, verts=bm.verts)
@@ -66,18 +70,21 @@ def voxelize(objs, size, world=False):
             for c in surface:
                 if rnd.random() < 0.35:
                     cells.discard(c)
-        parts.append((o, inv, cells, rnd, 0.28 if leafy else 0.06))
+        parts.append((o, inv, cells, rnd, 0.28 if leafy else 0.06, o.parent if group else None))
     # On the shared world grid, each voxel belongs to one part (the later one: details like
     # eyes and markings win over the body), and faces are hidden against every part, so
     # touching parts never leave duplicate faces (which render black) or hidden walls.
-    owner = {}
-    if world:
-        for i, (_o, _inv, cells, _r, _j) in enumerate(parts):
+    owners = {}
+    if shared:
+        for i, (_o, _inv, cells, _r, _j, key) in enumerate(parts):
+            ow = owners.setdefault(key, {})
             for c in cells:
-                owner[c] = i
-    for i, (o, inv, cells, rnd, jit) in enumerate(parts):
-        if world:
-            occupied = owner
+                ow[c] = i
+    global LAST_COUNT
+    LAST_COUNT = sum(len(ow) for ow in owners.values()) if shared else sum(len(p[2]) for p in parts)
+    for i, (o, inv, cells, rnd, jit, key) in enumerate(parts):
+        if shared:
+            owner = occupied = owners[key]
             cells = [c for c in cells if owner[c] == i]
         else:
             occupied = cells
@@ -110,7 +117,9 @@ def voxelize(objs, size, world=False):
                 mats.add(m)
         o.modifiers.clear()
         o.data = new
-        if world:
+        if group:
+            o.location, o.rotation_euler, o.scale = (0, 0, 0), (0, 0, 0), (1, 1, 1)
+        elif world:
             o.parent = None
             o.matrix_world = mathutils.Matrix.Identity(4)
         else:

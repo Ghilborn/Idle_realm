@@ -120,6 +120,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] Named magic items (data/magic.json): fixed names with bonus rolls; placeholders Miner's Gloves, Woodsman's Axe, Vanquishing Longsword (+5% to their skill). Never sold or worn without the player's say-so (Bag tab: Equip / Sell / Take off). New gear slots: hands, head, feet, back, waist, ring, neck, wrist.
 - [x] Strength, Dexterity, Intelligence (data/stats.json): 80 at creation, raised by use, 100 each / 225 total. Health, carrying, damage, stamina, attack speed, mana.
 - [x] Gathering tools: no hatchet, no chopping; no pickaxe, no mining. Heroes without one fight (or beg) for the gold and buy it.
+- [x] New hero: 146-voxel male and female bases (bald, hair as its own layer, underwear when unarmoured) with simple stand-in outfits for cloth, leather and plate; the create screen shows the chosen build. Next: real per-item equipment layers.
 - [x] Skunk Season Games splash, main menu, character list (one save and world per character), character creation with classes (Explorer, Fighter, Mage, Lumberjack, Miner, Carpenter, Blacksmith, Tailor) or Custom (3 skills, 50%), stats and personality preview.
 - [x] Status bars: health, stamina, mana, weight.
 - [x] Sprites for the axe and mace.

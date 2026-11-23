@@ -219,6 +219,8 @@ func upper_floor_view(g: WorldGenerator) -> void:
 ## none behind it) the piece covers them; in front of it, they cover the piece (kit v3 sprites).
 func draw_order(g: WorldGenerator) -> void:
 	_kit(3)
+	Building._with_interior.clear()  # (buildings earlier tests in this process left standing)
+	Building._inside = Rect2i()
 	var td: GDScript = load("res://tests/test_draw_order.gd")
 	var world: WorldMap = runner.call("_make_world", g)
 	var b := g.town.building_named("tavern")

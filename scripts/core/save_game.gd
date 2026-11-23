@@ -149,7 +149,6 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"blessing_until": h.blessing_until,
 		"biomes_seen": h._biomes_seen.duplicate(),
 		"next_explore_log": h._next_explore_log,
-		"head": h._head_layer,
 		"memory": _capture_memory(h.memory),
 		"plot_cache": h.plot_cache.duplicate(),
 		"boss_return": h.boss_return.duplicate(),
@@ -269,7 +268,6 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h.blessing_until = float(d.get("blessing_until", -1.0))
 	h._biomes_seen = (d.get("biomes_seen", {}) as Dictionary).duplicate()
 	h._next_explore_log = int(d.get("next_explore_log", Hero.EXPLORE_LOG_EVERY))
-	h._head_layer = String(d.get("head", h._head_layer))
 	h.clock = float(d.get("clock", 0.0))
 	h.fatigue = float(d.get("fatigue", 0.0))
 	h.plot_cache = (d.get("plot_cache", {}) as Dictionary).duplicate()

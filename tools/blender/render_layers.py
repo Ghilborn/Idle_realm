@@ -30,6 +30,8 @@ import hero_model as M  # noqa: E402
 import npc_model as N  # noqa: E402
 import render_characters as R  # noqa: E402
 import voxelize as V  # noqa: E402
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_base"))
+import rig as HR  # noqa: E402
 
 PAGE = 4096
 BODY_ANIMS = ["stance", "run", "die", "block", "throw", "slash", "stab", "heavy", "chop", "mine", "bash", "shoot", "fish"]
@@ -76,6 +78,7 @@ def jobs():
     for style in CL.STYLES:
         J["cape_" + style] = dict(build=hero, parts=[(M.body_clothes, "hold"), (M.head_hair, "hold")], anims=BODY_ANIMS, cape=style)
         J["f_cape_" + style] = dict(build=fem, parts=[(M.body_clothes, "hold"), (N.head_f_long, "hold")], anims=BODY_ANIMS, cape=style)
+    J.update(HR.jobs(BODY_ANIMS))  # the hero: 146-voxel bases, outfits and hair (hero_base/)
     for role in N.ROLES:
         for k in range(4):
             spec = N.npc_spec(role, sum(map(ord, role)) * 10 + k, sex="mf"[k % 2])
@@ -86,6 +89,11 @@ def jobs():
 def build(job):
     if "npc" in job:
         rig = N.build(job["npc"])
+        return rig
+    if "vox" in job:
+        rig = HR.hero_rig(job["vox"])
+        for fn in job["parts"]:
+            fn(rig)
         return rig
     rig = R.Rig(job["build"])
     for fn, role in job["parts"]:
@@ -135,7 +143,7 @@ def render_layer(name, job, out_dir, work, dirs):
     C.reset()
     scene = bpy.context.scene
     scene.cycles.samples = 16
-    scene.render.use_persistent_data = False
+    scene.render.use_persistent_data = "vox" in job  # rigid parts only: no need to rebuild each frame
     big = "fish" in job["anims"] and job.get("weapon") == "fishing_rod"
     F = 512 if big else 256
     cam = C.camera(F, F, base_from_bottom=120 if big else 60, ss=1)
@@ -153,7 +161,7 @@ def render_layer(name, job, out_dir, work, dirs):
                 o["role"] = "show"
     lines = add_fish_lines(rig, H.ANIMS["fish"][0]) if big else {}
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
-    V.voxelize(meshes, 0.0225)
+    V.voxelize([o for o in meshes if not o.get("vox")], 0.0225)
     for o in bpy.data.objects:
         if o.type == "MESH":
             o.is_holdout = o.get("role") == "hold"

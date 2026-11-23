@@ -824,7 +824,18 @@ func _test_art_builds() -> void:
 	for at in TerrainArt.GRASS + TerrainArt.WATER:
 		_check(img.get_pixel(at.x * TerrainArt.cell_px() + TerrainArt.cell_px() / 2, at.y * TerrainArt.cell_px() + TerrainArt.cell_px() * 3 / 4).a > 0.9, "ground tile %s has no diamond centre" % at)
 
-	var frames := HeroSprites.build(["clothes", "male_head1"] as Array[String], "longsword")
+	# The hero's layers: both sexes in every armour look, unarmoured in underwear, hair on its own.
+	for sex in ["m", "f"]:
+		for look in ["base", "clothes", "leather_armor", "steel_armor"]:
+			_check(HeroSprites.has_layer("hero_%s_%s" % [sex, look]), "missing hero layer %s %s" % [sex, look])
+	for hair in Hero.HAIR_LAYERS:
+		_check(HeroSprites.has_layer(hair), "missing hair layer %s" % hair)
+	var who := Hero.new()
+	_check(who._body_layer("clothes") == "hero_m_clothes" and who._body_layer("") == "hero_m_base", "wrong male body layers")
+	who.set_female(true)
+	_check(who._body_layer("steel_armor") == "hero_f_steel_armor" and who._head_layer == Hero.HAIR_LAYERS[1], "wrong female layers")
+	who.free()
+	var frames := HeroSprites.build(Hero.look_layers(false, "clothes"), "longsword")
 	_check(frames.get_animation_names().size() == HeroSprites.ANIMS.size() * 8, "wrong number of hero animations")
 	var voxel := frames.has_meta("voxel")  # trimmed voxel frames (assets/rendered/layers)
 	_check(frames.get_frame_count("run_se") == (16 if voxel else 8), "run animation has the wrong frame count")

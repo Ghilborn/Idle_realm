@@ -16,9 +16,5 @@
 	"priorities": { "explore": 50, "gather": 50, "mining": 50, "lumberjacking": 50, "fishing": 30, "combat": 30, "craft": 30, "smithing": 50, "woodworking": 50, "tailoring": 50, "scribing": 50, "build": 0 },
 	"fatigue_work_seconds": 420,
 	"fatigue_walk_seconds": 900,
-	"names": ["Alaric", "Brenna", "Caius", "Delia", "Emeric", "Faela", "Gareth", "Hilde", "Isolde", "Jareth", "Kestrel", "Liora", "Maren", "Nolan", "Orla", "Piers", "Quenna", "Rhys", "Sabine", "Torin", "Una", "Varis", "Wren", "Yara"],
-	"appearance": {
-		"body": ["clothes", "male_head1"],
-		"weapon": "longsword"
-	}
+	"names": ["Alaric", "Brenna", "Caius", "Delia", "Emeric", "Faela", "Gareth", "Hilde", "Isolde", "Jareth", "Kestrel", "Liora", "Maren", "Nolan", "Orla", "Piers", "Quenna", "Rhys", "Sabine", "Torin", "Una", "Varis", "Wren", "Yara"]
 }

@@ -115,7 +115,7 @@ var gold := 0  # carried (lost to the corpse on death until recovered)
 var bank_gold := 0
 ## Equipped gear ids by slot ("weapon", "armor"), e.g. "longsword:iron_ore".
 var equipment: Dictionary = {}
-var _head_layer := "male_head1"
+var _head_layer := HAIR_LAYERS[0]  # the hair, drawn over the bald body
 var is_ghost := false
 var corpse: Corpse
 var spawner: MonsterSpawner  # set by Main; null in tests without monsters
@@ -160,12 +160,9 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	orders.clear()  # a new character starts with no orders: it follows its own inclinations
 	life.interests = orders.interests()
 
-	var look: Dictionary = cfg.get("appearance", {})
-	var look_body: Array = look.get("body", ["clothes", "male_head1"])
-	_head_layer = String(look_body[look_body.size() - 1]) if look_body.size() > 1 else "male_head1"
 	var start_gear: Dictionary = Gear.data().get("starting", {})
 	equipment = {"weapon": String(start_gear.get("weapon", "longsword:iron_ore")), "armor": String(start_gear.get("armor", "cloth_armor:cloth"))}
-	var body: Array[String] = [Gear.layer(equipment["armor"]), _head_layer]  # (set_female swaps them for the female ones)
+	var body: Array[String] = [_body_layer(Gear.layer(equipment["armor"])), _head_layer]  # (set_female swaps them for the female ones)
 	var weapon_id := Gear.layer(equipment["weapon"])
 	var hc: Dictionary = Combat.data().get("hero", {})
 	_apply_bonuses()  # health and carrying come from Strength
@@ -1145,7 +1142,7 @@ func equip(id: String) -> void:
 func _refresh_look() -> void:
 	var body: Array[String] = []
 	var armor_layer := Gear.layer(String(equipment.get("armor", "")))
-	body.append(_body_layer(armor_layer if armor_layer != "" else "clothes"))
+	body.append(_body_layer(armor_layer))
 	body.append(_head_layer)
 	var cape := _cape_layer()
 	if cape != "":
@@ -4041,24 +4038,29 @@ func heal_spell_now() -> String:
 	return ""
 
 
-# --- Sex and capes (voxel layers f_*, cape_* from tools/blender/render_layers.py) ------------------
+# --- Sex and capes (voxel layers hero_m_*, hero_f_*, cape_* from tools/blender/render_layers.py) ---
 
+const HAIR_LAYERS: Array[String] = ["hero_m_hair_tousled", "hero_f_hair_ponytail"]  # male, female
 var female := false
 
 
 ## Switches the hero's look to the female build (or back).
 func set_female(f: bool) -> void:
 	female = f
-	_head_layer = "f_head1" if f and HeroSprites.has_layer("f_head1") else "male_head1"
+	_head_layer = HAIR_LAYERS[1 if f else 0]
 	if _sprite != null:
 		_refresh_look()
 
 
-## `layer` (clothes, steel_armor...) on this hero's build.
+## Body and hair layers of a hero of either sex in `layer` (for previews).
+static func look_layers(f: bool, layer: String) -> Array[String]:
+	return [("hero_f_" if f else "hero_m_") + layer, HAIR_LAYERS[1 if f else 0]] as Array[String]
+
+
+## `layer` (clothes, steel_armor...; "" = no armour, just underwear) on this hero's build.
 func _body_layer(layer: String) -> String:
-	if female and HeroSprites.has_layer("f_" + layer):
-		return "f_" + layer
-	return layer
+	var prefix := "hero_f_" if female else "hero_m_"
+	return prefix + layer if layer != "" and HeroSprites.has_layer(prefix + layer) else prefix + "base"
 
 
 ## The cape layer for a worn cloak (a style that suits the class), or "".

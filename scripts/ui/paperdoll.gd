@@ -36,7 +36,15 @@ func _draw() -> void:
 		var fh := size.y - 24.0
 		var fw := fh * src.size.x / src.size.y
 		var at := Vector2((w - fw) / 2.0, 12.0)
-		draw_texture_rect_region(_figure, Rect2(at, Vector2(fw, fh)), src)
+		var tex := _figure
+		if _figure is AtlasTexture and (_figure as AtlasTexture).margin.size != Vector2.ZERO:  # trimmed voxel frame: fit what is drawn
+			tex = (_figure as AtlasTexture).atlas
+			src = (_figure as AtlasTexture).region
+			var k := minf((fh - 24.0) / src.size.y, (w - 2.0 * (SLOT + 30.0)) / src.size.x)
+			fw = src.size.x * k
+			at = Vector2((w - fw) / 2.0, (size.y - src.size.y * k) / 2.0)
+			fh = src.size.y * k
+		draw_texture_rect_region(tex, Rect2(at, Vector2(fw, fh)), src)
 	var font := ThemeDB.fallback_font
 	for i in LEFT.size():
 		_slot(Vector2(18, 20 + i * (SLOT + 4)), LEFT[i], font)

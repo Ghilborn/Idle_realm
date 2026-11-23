@@ -245,12 +245,17 @@ func _show_create() -> void:
 	col.add_child(_label("Build", 26))
 	var sex_row := HBoxContainer.new()
 	sex_row.add_theme_constant_override("separation", 8)
+	var preview := Control.new()
+	preview.custom_minimum_size = Vector2(0, 250)
+	preview.draw.connect(func() -> void: _draw_preview(preview))
+	col.add_child(preview)
 	var sex_buttons: Array[Button] = []
 	for label: String in ["Male", "Female"]:
 		var b := _button(label, func() -> void:
 			_female = label == "Female"
 			for sb in sex_buttons:
-				sb.button_pressed = (sb.text == "Female") == _female, 24, 72)
+				sb.button_pressed = (sb.text == "Female") == _female
+			preview.queue_redraw(), 24, 72)
 		b.toggle_mode = true
 		b.button_pressed = (label == "Female") == _female
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -304,6 +309,18 @@ func _show_create() -> void:
 	outer.add_child(_button("Back", _show_title, 24, 64))
 	(_class_buttons[_class_id] as Button).button_pressed = true
 	_refresh_create()
+
+
+## The chosen build in plain clothes, facing the viewer.
+func _draw_preview(c: Control) -> void:
+	var frames := HeroSprites.build_cached(Hero.look_layers(_female, "clothes"), "", HeroSprites.WALK_ONLY_COLUMNS)
+	if not frames.has_animation("stance_s"):
+		return
+	var at := frames.get_frame_texture("stance_s", 0) as AtlasTexture
+	c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0.16, 0.13, 0.1, 0.85))
+	var k := (c.size.y - 20.0) / at.region.size.y
+	var drawn := at.region.size * k
+	c.draw_texture_rect_region(at.atlas, Rect2((c.size - drawn) / 2.0, drawn), at.region)
 
 
 func _pick_class(id: String) -> void:

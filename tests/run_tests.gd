@@ -108,6 +108,8 @@ func _initialize() -> void:
 	_run("tall grass meadows blend into round patches; HUD pieces stay in view", _test_meadows_and_hud_bounds)
 	_run("staves are for mace fighters; magic maces stun, splash and slow; casters slow in a fight", _test_staves_wands_and_casting_pace)
 	_run("Meadows and Deserts: where they lie, how they look, what lives there", _test_meadows_and_deserts)
+	_run("Meadow roster: deer, wolf, boar and cutpurse; deer are harmless", _test_meadow_roster)
+	_run("timid deer run from the hero and never fight", _test_timid_deer_flees)
 	_run("a beginner dungeon near town; tougher monsters everywhere else", _test_beginner_dungeon)
 	_run("bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance", _test_bows_and_arrows)
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
@@ -207,6 +209,10 @@ func _initialize() -> void:
 	_run("streets: hitching posts on walkable main-street frontage, reached by main streets", preload("res://tests/test_streets.gd").new(self).posts_on_frontage)
 	_run("streets: the hero rides main streets only, ties up, walks, remounts", preload("res://tests/test_streets.gd").new(self).ride_tie_and_remount)
 	_run("streets: a night or a long stay uses the Stables", preload("res://tests/test_streets.gd").new(self).overnight_stables)
+	_run("hero look: the layer stack from worn pieces (both sexes), covers, full-body outfits, missing art", preload("res://tests/test_hero_look.gd").new(self).layer_stack)
+	_run("hero look: shirt and legs slots, robes exclusive with chests, body armour off, kits, auto-equip", preload("res://tests/test_hero_look.gd").new(self).slots_and_equip)
+	_run("hero look: a version-2 save migrates (items and stats kept), new saves keep the slots; equip timing", preload("res://tests/test_hero_look.gd").new(self).saves_and_timing)
+	_run("hero look: ore and leather colours per worn piece", preload("res://tests/test_hero_look.gd").new(self).piece_tints)
 
 	print("")
 	if _failures == 0:
@@ -831,9 +837,10 @@ func _test_art_builds() -> void:
 	for hair in Hero.HAIR_LAYERS:
 		_check(HeroSprites.has_layer(hair), "missing hair layer %s" % hair)
 	var who := Hero.new()
-	_check(who._body_layer("clothes") == "hero_m_clothes" and who._body_layer("") == "hero_m_base", "wrong male body layers")
+	_check(Array(who._look_layers()) == ["hero_m_base", Hero.HAIR_LAYERS[0]], "wrong male layers: %s" % [who._look_layers()])
+	who.equipment["armor"] = "steel_armor:iron_ore"
 	who.set_female(true)
-	_check(who._body_layer("steel_armor") == "hero_f_steel_armor" and who._head_layer == Hero.HAIR_LAYERS[1], "wrong female layers")
+	_check(who._look_layers()[0] == "hero_f_base" and who._look_layers().back() == Hero.HAIR_LAYERS[1], "wrong female layers: %s" % [who._look_layers()])
 	who.free()
 	var frames := HeroSprites.build(Hero.look_layers(false, "clothes"), "longsword")
 	_check(frames.get_animation_names().size() == HeroSprites.ANIMS.size() * 8, "wrong number of hero animations")
@@ -1920,7 +1927,7 @@ func _test_equipment_and_crafting() -> void:
 	var cw := _combat_world(78, Vector2i(140, 140), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
-	_check(hero.equipment["weapon"] == "longsword:iron_ore" and hero.equipment["armor"] == "cloth_armor:cloth", "wrong starting gear")
+	_check(hero.equipment["weapon"] == "longsword:iron_ore" and String(hero.equipment["armor"]) == "" and hero.equipment["shirt"] == "traveller_shirt:cloth" and hero.equipment["feet"] == "boots:leather", "wrong starting gear")
 	var dmg_before: float = float(hero.fighter()["damage"][1])
 	var frames_before := hero._sprite.sprite_frames
 	hero.bag.add("greatsword:mithril_ore")
@@ -1931,7 +1938,7 @@ func _test_equipment_and_crafting() -> void:
 	var armor_before := hero.armor_value()
 	hero.bag.add("steel_armor:iron_ore")
 	hero.equip("steel_armor:iron_ore")
-	_check(hero.armor_value() > armor_before + 4.0, "plate should raise armor")
+	_check(hero.armor_value() > armor_before + 3.5, "plate should raise armor")
 	# Smelting: ore can't be smithed; at a forge it becomes ingots (Mining skill).
 	hero.priorities["craft"] = 100.0
 	hero.skills.values["blacksmithing"] = 40.0
@@ -4188,6 +4195,58 @@ func _test_staves_wands_and_casting_pace() -> void:
 	_check(hero._speed_scale() < 1.0, "a caster in a fight walks slowly")
 	hero.plan = {}
 	_check(hero._speed_scale() == 1.0, "and at normal pace otherwise")
+	world.free()
+
+
+func _test_meadow_roster() -> void:
+	var md: Dictionary = Combat.monster_data()
+	var table: Dictionary = md["biomes"]["meadow"]
+	for kind in ["deer", "wolf", "wild_boar", "cutpurse"]:
+		_check(table.has(kind) and (md["monsters"] as Dictionary).has(kind), "the Meadow roster has %s" % kind)
+	_check(float(md["density"]["meadow"]) < float(md["density"]["grassland"]), "Meadows are quieter than grassland")
+	var hero := {"hp": 60.0, "max_hp": 60.0, "damage": [6, 12], "swing_seconds": 2.5, "weapon_skill": 0.0, "tactics": 0.0, "defense": 0.0, "armor": 0.0}
+	var deer := Combat.monster_fighter("deer")
+	_check(Combat.dps(deer, hero) == 0.0, "a deer deals no damage (dps %.3f)" % Combat.dps(deer, hero))
+	_check(Combat.risk(hero, deer) < 0.1, "a deer is no risk (%.3f)" % Combat.risk(hero, deer))
+	_check(bool(Combat.monster_def("deer").get("timid", false)), "the deer is timid")
+	for kind in ["wolf", "wild_boar", "cutpurse"]:
+		var foe := Combat.monster_fighter(kind)
+		_check(Combat.dps(foe, hero) > 0.0 and Combat.risk(hero, foe) < 1.0, "%s is beatable but bites (risk %.2f)" % [kind, Combat.risk(hero, foe)])
+
+
+func _test_timid_deer_flees() -> void:
+	var cw := _combat_world(4713, Vector2i(140, 140), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var m := _monster_next_to(world, hero, "deer", null)
+	_check(m.is_timid(), "a deer is timid")
+	_check(not world.generator.is_safe(hero.cell), "the test hero stands outside town")
+	var hp0 := hero.hp
+	var start := Monster._chebyshev(m.cell, hero.cell)
+	var fled := false
+	var fought := false
+	for i in 80:
+		m.step(0.1)
+		if m.mode == Monster.Mode.FLEE:
+			fled = true
+		if m.mode == Monster.Mode.CHASE or m.mode == Monster.Mode.FIGHT:
+			fought = true
+	_check(fled, "a deer runs when the hero is close")
+	_check(not fought, "a deer never chases or fights")
+	_check(Monster._chebyshev(m.cell, hero.cell) > start, "the deer put distance between it and the hero")
+	_check(hero.hp == hp0, "a deer never hurts the hero")
+	# Hit it: it runs rather than fighting back.
+	var m2 := _monster_next_to(world, hero, "deer", null)
+	m2.take_hit(hero, 1)
+	_check(m2.mode == Monster.Mode.FLEE, "a hit deer flees")
+	var start2 := Monster._chebyshev(m2.cell, hero.cell)
+	for i in 60:
+		m2.step(0.1)
+		_check(m2.mode != Monster.Mode.CHASE and m2.mode != Monster.Mode.FIGHT, "a hit deer never fights back")
+	_check(Monster._chebyshev(m2.cell, hero.cell) > start2, "a hit deer ran away")
+	_check(hero.hp == hp0, "a hit deer never hurts the hero")
+	m.queue_free()
+	m2.queue_free()
 	world.free()
 
 

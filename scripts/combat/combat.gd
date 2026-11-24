@@ -74,6 +74,8 @@ static func mitigate(amount: float, defense: float, armor: float) -> int:
 ## Average damage per second `a` deals to `b`, counting misses and mitigation.
 static func dps(a: Dictionary, b: Dictionary) -> float:
 	var dmg: Array = a["damage"]
+	if float(dmg[1]) <= 0.0:  # harmless (a timid deer): it never hurts anyone
+		return 0.0
 	var avg := (float(dmg[0]) + float(dmg[1])) / 2.0 * (1.0 + float(data().get("tactics_bonus", 0.5)) * float(a.get("tactics", 0.0)) / 100.0)
 	var landed := maxf(1.0, avg * (1.0 - float(data().get("defense_reduction", 0.3)) * float(b.get("defense", 0.0)) / 100.0) - float(b.get("armor", 0.0)))
 	return landed * hit_chance(float(a.get("weapon_skill", 0.0)), float(b.get("defense", 0.0))) / float(a["swing_seconds"])

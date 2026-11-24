@@ -6,7 +6,7 @@ extends Walker
 
 signal died(monster: Monster)
 
-enum Mode { IDLE, CHASE, FIGHT, RETURN, DEAD }
+enum Mode { IDLE, CHASE, FIGHT, RETURN, DEAD, FLEE }
 
 const MONSTER_COLUMNS := 24  # stance, run, swing, block, hit/die
 const CORPSE_SECONDS := 4.0
@@ -129,6 +129,11 @@ func fighter() -> Dictionary:
 	return f
 
 
+## A timid creature (a deer) never fights: it runs from the hero and never swings.
+func is_timid() -> bool:
+	return bool(def.get("timid", false))
+
+
 func is_alive() -> bool:
 	return mode != Mode.DEAD
 
@@ -174,6 +179,9 @@ func _think(delta: float) -> void:
 			_repath_left = 0.0
 	var dist := _chebyshev(cell, hero.cell) if hero != null else 9999
 	var leash := int(Combat.data().get("monster_leash", 16))
+	if is_timid():
+		_think_timid(delta, dist, leash)
+		return
 	match mode:
 		Mode.IDLE:
 			var aggro := int(roundf(float(def.get("aggro", 5)) * (maxf(0.3, 1.0 - hero.mod("notice") / 100.0 - hero.skills.value("exploration") / 250.0) if hero != null else 1.0)))  # a Cloak of Shadows, and a good scout
@@ -205,6 +213,75 @@ func _think(delta: float) -> void:
 				hp = max_hp
 				mode = Mode.IDLE
 				rest()
+
+
+## Timid AI: stand about until the hero comes close, then run away; never chase or attack.
+func _think_timid(delta: float, dist: int, leash: int) -> void:
+	var same_space := hero != null and Dungeons.space_key(cell) == Dungeons.space_key(hero.cell)
+	match mode:
+		Mode.IDLE:
+			var flee_range := int(def.get("flee_range", 6))
+			if hero != null and visible and same_space and dist <= flee_range and not _world.generator.is_safe(hero.cell):
+				mode = Mode.FLEE
+				_repath_left = REPATH_SECONDS
+				_flee_step()
+		Mode.FLEE:
+			var safe_dist := int(def.get("flee_safe_distance", 12))
+			if hero == null or not same_space or dist >= safe_dist or _world.generator.is_safe(hero.cell):
+				if _chebyshev(cell, home) > leash:
+					_go_home()
+				elif state != State.WALKING:
+					mode = Mode.IDLE
+					rest()
+				else:
+					mode = Mode.IDLE  # finish the step it is on
+			elif _chebyshev(cell, home) > leash * 2:
+				_go_home()
+			else:
+				_repath_left -= delta
+				if _repath_left <= 0.0 or state != State.WALKING:
+					_repath_left = REPATH_SECONDS
+					_flee_step()
+		Mode.RETURN:
+			if state != State.WALKING:
+				hp = max_hp
+				mode = Mode.IDLE
+				rest()
+		_:
+			mode = Mode.IDLE  # (a timid creature is never in CHASE or FIGHT)
+
+
+## Runs away: walks to the open, non-town cell a few tiles off that is furthest from the hero.
+func _flee_step() -> void:
+	var leash := int(Combat.data().get("monster_leash", 16))
+	var here := _chebyshev(cell, hero.cell)
+	var cands: Array = []
+	for dy in range(-7, 8):
+		for dx in range(-7, 8):
+			var c := cell + Vector2i(dx, dy)
+			var reach := maxi(absi(dx), absi(dy))
+			if reach < 3 or not _world.is_walkable(c) or _world.generator.is_safe(c) or _chebyshev(c, home) > leash * 2:
+				continue
+			var d := _chebyshev(c, hero.cell)
+			if d <= here:
+				continue
+			cands.append([float(Vector2(c - hero.cell).length_squared()) - float(reach) * 2.0 + _rng.randf() * 0.5, c])
+	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for i in mini(cands.size(), 5):
+		if walk_to(cands[i][1], 10):
+			return
+	# Boxed in: any open neighbour that keeps (or adds to) the distance.
+	var best := cell
+	var best_d := Vector2(cell - hero.cell).length_squared()
+	for d in WorldMap.NEIGHBOURS:
+		var n: Vector2i = cell + d
+		if _world.is_walkable(n) and not _world.generator.is_safe(n) and _allows(cell, n):
+			var dd := Vector2(n - hero.cell).length_squared()
+			if dd >= best_d:
+				best_d = dd
+				best = n
+	if best == cell or not walk_to(best, 4):
+		rest(0.3)
 
 
 func _on_rest_finished() -> void:
@@ -262,6 +339,9 @@ func take_hit(attacker: Node2D, amount: int) -> void:
 	FloatingText.spawn(_world, position, str(amount), Color("ffd27a"))
 	if hp <= 0.0:
 		_die()
+	elif is_timid():
+		mode = Mode.FLEE  # run, never fight back
+		_repath_left = 0.0
 	elif mode == Mode.IDLE or mode == Mode.RETURN:
 		mode = Mode.CHASE  # fight back
 		_repath_left = 0.0
@@ -309,7 +389,7 @@ func _draw() -> void:
 	var w := font.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var top := -HeroSprites.ANCHOR.y + 14.0  # above the head, not behind the body
 	draw_string_outline(font, Vector2(-w / 2.0, top), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0, 0, 0, 0.8))
-	draw_string(font, Vector2(-w / 2.0, top), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("ff6b5e"))
+	draw_string(font, Vector2(-w / 2.0, top), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("c8e0a0") if is_timid() else Color("ff6b5e"))
 	if hp < max_hp:
 		var bar := Rect2(-18, top + 4, 36, 4)
 		draw_rect(bar, Color(0, 0, 0, 0.7))

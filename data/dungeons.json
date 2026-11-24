@@ -5,12 +5,12 @@
 	"depth_scaling": 0.35,
 	"types": {
 		"crypt": {
-			"label": "Crypt", "style": "crypt", "levels": [1, 2], "rooms": [5, 8], "room_size": [4, 8], "corridor": 1,
+			"label": "Crypt", "style": "crypt", "level_size": 90, "levels": [1, 2], "rooms": [5, 8], "room_size": [5, 13], "corridor": 2,
 			"monsters": { "skeleton": 4, "deadwood_revenant": 1 }, "boss": "deadwood_revenant",
 			"danger": 3, "mineable": false
 		},
 		"meadow_crypt": {
-			"label": "Meadow Crypt", "style": "crypt", "levels": [2, 3], "rooms": [6, 9], "room_size": [5, 9], "corridor": 2,
+			"label": "Meadow Crypt", "style": "crypt", "level_size": 90, "levels": [2, 3], "rooms": [6, 9], "room_size": [6, 15], "corridor": 2,
 			"monsters": { "skeleton": 2, "skeleton_archer": 1, "shade": 2, "crypt_zombie": 2 }, "boss": "undead_wolf",
 			"danger": 3, "mineable": false
 		},
@@ -25,7 +25,7 @@
 			"danger": 3, "mineable": true
 		},
 		"tomb": {
-			"label": "Tomb", "style": "crypt", "levels": [2, 3], "rooms": [6, 10], "room_size": [4, 8], "corridor": 1,
+			"label": "Tomb", "style": "crypt", "level_size": 90, "levels": [2, 3], "rooms": [6, 9], "room_size": [6, 14], "corridor": 2,
 			"monsters": { "skeleton": 3, "deadwood_revenant": 2, "bog_ghoul": 1 }, "boss": "stone_warden",
 			"danger": 4, "mineable": false
 		}

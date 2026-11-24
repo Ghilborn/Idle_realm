@@ -6311,6 +6311,13 @@ func _test_dungeon_crypt_kit() -> void:
 	for t in ["meadow_crypt", "crypt", "tomb"]:
 		_check(String((types[t] as Dictionary).get("style", "")) == "crypt", "%s should have style == 'crypt'" % t)
 		_check(Dungeons.style_of(t) == "crypt", "Dungeons.style_of('%s') should be 'crypt'" % t)
+		_check(int((types[t] as Dictionary).get("corridor", 0)) == 2, "%s corridor width should be 2" % t)
+	var mc_rs: Array = (types["meadow_crypt"] as Dictionary)["room_size"]
+	var cr_rs: Array = (types["crypt"] as Dictionary)["room_size"]
+	var tb_rs: Array = (types["tomb"] as Dictionary)["room_size"]
+	_check(int(mc_rs[0]) == 6 and int(mc_rs[1]) == 15, "meadow_crypt room_size should be [6, 15]")
+	_check(int(cr_rs[0]) == 5 and int(cr_rs[1]) == 13, "crypt room_size should be [5, 13]")
+	_check(int(tb_rs[0]) == 6 and int(tb_rs[1]) == 14, "tomb room_size should be [6, 14]")
 	for t in ["cave", "mine"]:
 		_check(String((types[t] as Dictionary).get("style", "")) == "cave", "%s should have style == 'cave'" % t)
 		_check(Dungeons.style_of(t) == "cave", "Dungeons.style_of('%s') should be 'cave'" % t)
@@ -6414,13 +6421,31 @@ func _test_dungeon_crypt_kit() -> void:
 			var rooms: Array = lay["rooms"]
 			var room_cells := {}
 			var boss_r: Rect2i = lay["boss_room"]
+			var orig := Dungeons.origin(poi["id"], lvl)
+			var lvl_sz := int((types[dtype] as Dictionary).get("level_size", Dungeons.data().get("level_size", 80)))
+			var bounds := Rect2i(orig + Vector2i(2, 2), Vector2i(lvl_sz - 4, lvl_sz - 4))
+			var per_mon := float(Dungeons.data().get("tiles_per_monster", 45))
+			var grand_regular := 0
+			var grand_total := 0
 			for r: Rect2i in rooms:
+				_check(bounds.encloses(r), "%s L%d room %s out of level bounds %s" % [dtype, lvl, r, bounds])
+				var is_grand := r.size.x >= 11 and r.size.y >= 11
+				if is_grand:
+					grand_total += 1
+					if not (boss_r.has_area() and r == boss_r):
+						grand_regular += 1
+				var mon_count := maxi(1, roundi(float(r.get_area()) / per_mon))
+				_check(mon_count >= 1 and mon_count <= 5, "%s L%d room %s monster count %d out of 1..5" % [dtype, lvl, r.size, mon_count])
 				for y in range(r.position.y, r.end.y):
 					for x in range(r.position.x, r.end.x):
 						room_cells[Vector2i(x, y)] = r
 				_check(gen.is_walkable(r.get_center()), "%s L%d room center must stay walkable" % [dtype, lvl])
-				var pth := GridPathfinder.find_path(gen, up_c, r.get_center(), 90)
+				var pth := GridPathfinder.find_path(gen, up_c, r.get_center(), 95)
 				_check(not pth.is_empty() or up_c == r.get_center(), "%s L%d room center unreachable from up stairs" % [dtype, lvl])
+			_check(grand_total >= 2, "%s L%d should have >=2 grand vaulted halls (>=11x11, got %d)" % [dtype, lvl, grand_total])
+			_check(grand_regular >= 1, "%s L%d should have >=1 regular grand hall (got %d)" % [dtype, lvl, grand_regular])
+			if boss_r.has_area():
+				_check(boss_r.size.x >= 11 and boss_r.size.y >= 11, "%s boss_room should be grand (>=11x11, got %s)" % [dtype, boss_r.size])
 
 			for ch: Dictionary in lay["chests"]:
 				var cc: Vector2i = ch["cell"]
@@ -6450,7 +6475,38 @@ func _test_dungeon_crypt_kit() -> void:
 				_check(int(b_kinds.get("brazier", 0)) >= 2, "%s boss chamber needs flanking braziers (got %d)" % [dtype, int(b_kinds.get("brazier", 0))])
 				_check(int(b_kinds.get("altar", 0)) >= 1, "%s boss chamber needs altar framing boss chest" % dtype)
 				_check(int(b_kinds.get("sarcophagus", 0)) >= 1, "%s boss chamber needs sarcophagus framing boss chest" % dtype)
+				_check(int(b_kinds.get("pillar_tall", 0)) >= 2, "%s grand boss chamber needs colonnade pillar_tall accents (got %d)" % [dtype, int(b_kinds.get("pillar_tall", 0))])
 				_check(boss_lit >= 2, "%s boss chamber needs extra back-wall torches/lit alcoves (got %d)" % [dtype, boss_lit])
+
+			# Grand regular hall colonnade verification.
+			var grand_pillars := 0
+			for pr: Dictionary in props:
+				if bool(pr["blocks"]) and not bool(pr.get("boss", false)) and String(pr["kind"]) == "pillar_tall":
+					var pr_r: Rect2i = room_cells[pr["cell"]]
+					if pr_r.size.x >= 10 and pr_r.size.y >= 10:
+						grand_pillars += 1
+			_check(grand_pillars >= 2, "%s L%d grand regular halls should have symmetrical pillar_tall colonnades (got %d)" % [dtype, lvl, grand_pillars])
+
+	# Multi-seed placement reliability sweep across 30 seeds (meadow_crypt, crypt, tomb) —
+	# guarantees grand halls, grand boss rooms, bounds safety, and 100% walkability without truncation.
+	var sweep_gen := WorldGenerator.new(1618, _world_cfg)
+	for s_i in 30:
+		var region := Vector2i(10 + s_i, -10 - (s_i % 5))
+		var dtype: String = ["meadow_crypt", "crypt", "tomb"][s_i % 3]
+		var spec: Dictionary = types[dtype]
+		var want_min := int((spec["rooms"] as Array)[0])
+		var d_stub := {"type": dtype, "levels": 2, "name": "Sweep"}
+		var lay: Dictionary = sweep_gen.dungeons._generate(region, 2, d_stub)
+		var rs: Array = lay["rooms"]
+		var br: Rect2i = lay["boss_room"]
+		var g_cnt := 0
+		for r: Rect2i in rs:
+			if r.size.x >= 11 and r.size.y >= 11:
+				g_cnt += 1
+		_check(rs.size() >= want_min, "sweep %d (%s): placed %d < min %d rooms" % [s_i, dtype, rs.size(), want_min])
+		_check(g_cnt >= 2 and br.size.x >= 11 and br.size.y >= 11, "sweep %d (%s): grand=%d, boss=%s" % [s_i, dtype, g_cnt, br.size])
+		_check(lay["floor_cells"].has(br.get_center()) and not (lay["blocking_cells"] as Dictionary).has(br.get_center()),
+			"sweep %d (%s): boss center blocked" % [s_i, dtype])
 
 	# Determinism check on meadow_crypt bottom level.
 	if not mc_poi.is_empty():

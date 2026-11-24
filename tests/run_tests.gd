@@ -109,8 +109,10 @@ func _initialize() -> void:
 	_run("staves are for mace fighters; magic maces stun, splash and slow; casters slow in a fight", _test_staves_wands_and_casting_pace)
 	_run("Meadows and Deserts: where they lie, how they look, what lives there", _test_meadows_and_deserts)
 	_run("Meadow roster: deer, wolf, boar and cutpurse; deer are harmless", _test_meadow_roster)
+	_run("Meadow Cemetery overhaul: no camps in Meadow, grand cemetery layout, surface chests and Meadow Crypt", _test_meadow_cemetery_overhaul)
+	_run("surface POI chests: PoiManager wires dungeons, Brain proposes CHEST and Hero loots end-to-end", _test_surface_poi_chest_looting)
 	_run("timid deer run from the hero and never fight", _test_timid_deer_flees)
-	_run("a beginner dungeon near town; tougher monsters everywhere else", _test_beginner_dungeon)
+	_run("beginner cellar removed; world monsters toughened over listed stats", _test_beginner_dungeon_removed)
 	_run("bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance", _test_bows_and_arrows)
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
 	_run("walk-in houses, upper floors by the stairs, *resting*, finishing spells", _test_interiors_upstairs_finishers)
@@ -4301,36 +4303,170 @@ func _test_meadows_and_deserts() -> void:
 	_check(mr > gr, "meadows hold more places of interest (%.0f%% of regions vs %.0f%%)" % [mr * 100.0, gr * 100.0])
 
 
-func _test_beginner_dungeon() -> void:
+func _test_meadow_cemetery_overhaul() -> void:
+	var md: Dictionary = Combat.monster_data()["monsters"]
+	for kind in ["skeleton", "skeleton_archer", "shade", "crypt_zombie", "undead_wolf"]:
+		_check(md.has(kind), "monsters.json missing Meadow Cemetery monster %s" % kind)
+	for removed in ["giant_rat", "zombie", "brittle_skeleton", "cellar_warden"]:
+		_check(not md.has(removed), "removed beginner monster %s should not be in monsters.json" % removed)
+	var mc_spec: Dictionary = (Dungeons.data()["types"] as Dictionary).get("meadow_crypt", {})
+	var mc_mon: Dictionary = mc_spec.get("monsters", {})
+	_check(mc_mon.has("skeleton") and mc_mon.has("skeleton_archer") and mc_mon.has("shade") and mc_mon.has("crypt_zombie") and String(mc_spec.get("boss", "")) == "undead_wolf",
+		"meadow_crypt should have skeleton/skeleton_archer/shade/crypt_zombie + undead_wolf boss (%s)" % [mc_spec])
+
+	var g := WorldGenerator.new(4242, _world_cfg)
+	var meadow_cemeteries: Array[Dictionary] = []
+	var meadow_camps := 0
+	var per := {WorldGenerator.Biome.MEADOW: [0, 0], WorldGenerator.Biome.GRASSLAND: [0, 0]}
+	var region := g.pois.region
+	for ry in range(-14, 14):
+		for rx in range(-14, 14):
+			var r := Vector2i(rx, ry)
+			var mid := r * region + Vector2i(region / 2, region / 2)
+			var mb := g.biome_at(mid)
+			var ro := g.pois.rolled(r)
+			if g.biome_at(ro["center"]) == WorldGenerator.Biome.MEADOW:
+				if String(ro["type"]) == "camp":
+					meadow_camps += 1
+				elif String(ro["type"]) == "cemetery":
+					var cp := g.pois.poi_in_region(r)
+					if not cp.is_empty():
+						meadow_cemeteries.append(cp)
+			if per.has(mb) and mid.length() > 300:
+				per[mb][0] += 1
+				if String(ro["type"]) != "" or not g.pois.poi_in_region(r).is_empty():
+					per[mb][1] += 1
+	_check(meadow_camps == 0, "Meadow POIs should never roll camp (found %d)" % meadow_camps)
+	var mr := float(per[WorldGenerator.Biome.MEADOW][1]) / maxf(1.0, per[WorldGenerator.Biome.MEADOW][0])
+	var gr := float(per[WorldGenerator.Biome.GRASSLAND][1]) / maxf(1.0, per[WorldGenerator.Biome.GRASSLAND][0])
+	_check(mr > gr, "Meadow POI density (%.0f%%) stays above Grassland (%.0f%%)" % [mr * 100.0, gr * 100.0])
+	_check(meadow_cemeteries.size() >= 2, "expected at least 2 Meadow Cemeteries (found %d)" % meadow_cemeteries.size())
+	for p in meadow_cemeteries.slice(0, 6):
+		var c: Vector2i = p["center"]
+		var r: int = p["radius"]
+		_check(r >= 11 and r <= 15, "%s radius %d not in 11..15" % [p["name"], r])
+		var pm: Dictionary = p["monsters"]
+		_check(pm.has("skeleton") and pm.has("skeleton_archer") and pm.has("shade") and not pm.has("bog_ghoul"), "%s surface roster should be skeleton + skeleton_archer + shade (%s)" % [p["name"], pm])
+		var chests: Array = p.get("chests", [])
+		_check(chests.size() >= 2 and chests.size() <= 3, "%s has %d surface chests (expected 2..3)" % [p["name"], chests.size()])
+		var props := {}
+		var chest_props := {}
+		for pr: Dictionary in p["props"]:
+			var kind := String(pr["kind"])
+			props[kind] = int(props.get(kind, 0)) + 1
+			if kind == "chest":
+				chest_props[pr["cell"]] = pr
+		_check(int(props.get("grave", 0)) >= 8, "%s needs rows of graves (%d)" % [p["name"], int(props.get("grave", 0))])
+		_check(int(props.get("fence", 0)) > 8, "%s needs perimeter fence (%d)" % [p["name"], int(props.get("fence", 0))])
+		_check(int(props.get("brazier", 0)) >= 4, "%s needs braziers framing gate and courtyard (%d)" % [p["name"], int(props.get("brazier", 0))])
+		_check(int(props.get("standing_stone", 0)) >= 4, "%s needs standing stones at quadrant corners (%d)" % [p["name"], int(props.get("standing_stone", 0))])
+		_check((p["buildings"] as Array).size() == 1, "%s needs exactly 1 crypt building" % p["name"])
+		_check(g.tile_at(c + Vector2i(0, r)) == WorldGenerator.Tile.ROAD and g.tile_at(c) == WorldGenerator.Tile.ROAD, "%s central avenue should be ROAD" % p["name"])
+		_check(g.tile_at(c + Vector2i(-2, 1)) == WorldGenerator.Tile.ROAD and g.tile_at(c + Vector2i(2, 1)) == WorldGenerator.Tile.ROAD, "%s cross-aisle at y==c.y+1 should be ROAD" % p["name"])
+		var seen_chests := {}
+		for ch: Dictionary in chests:
+			var cc: Vector2i = ch["cell"]
+			_check(not seen_chests.has(cc), "%s duplicate surface chest cell %s" % [p["name"], cc])
+			seen_chests[cc] = true
+			_check(g.tile_at(cc) == WorldGenerator.Tile.BUILDING, "%s chest cell %s should be BUILDING" % [p["name"], cc])
+			_check(chest_props.has(cc) and bool((chest_props[cc] as Dictionary).get("blocks", false)), "%s chest prop missing or non-blocking at %s" % [p["name"], cc])
+			var adj := false
+			for d in WorldMap.NEIGHBOURS:
+				if g.is_walkable(cc + d) and g.relief_allows(cc, cc + d):
+					adj = true
+					break
+			_check(adj, "%s chest at %s has no walkable neighbor" % [p["name"], cc])
+		var d: Dictionary = p.get("dungeon", {})
+		_check(String(d.get("type", "")) == "meadow_crypt", "%s should have meadow_crypt dungeon (got %s)" % [p["name"], d.get("type", "")])
+		var lvls := int(d.get("levels", 0))
+		_check(lvls >= 2 and lvls <= 3, "%s meadow_crypt levels %d not in 2..3" % [p["name"], lvls])
+		var bottom := g.dungeons.level(p["id"], lvls)
+		_check(not bottom.is_empty() and (bottom["boss_room"] as Rect2i) != Rect2i(), "%s meadow_crypt bottom level missing boss room" % p["name"])
+		_check((bottom.get("chests", []) as Array).any(func(ch: Dictionary) -> bool: return bool(ch["boss"])), "%s meadow_crypt missing boss chest" % p["name"])
+	if not meadow_cemeteries.is_empty():
+		var p0: Dictionary = meadow_cemeteries[0]
+		var g2 := WorldGenerator.new(4242, _world_cfg)
+		var p0_again := g2.pois.poi_in_region(p0["id"])
+		_check(p0_again["radius"] == p0["radius"] and p0_again["chests"] == p0["chests"] and p0_again["dungeon"] == p0["dungeon"], "Meadow Cemetery generation must be deterministic")
+
+
+func _test_surface_poi_chest_looting() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg)
+	var target := {}
+	for ry in range(-14, 14):
+		for rx in range(-14, 14):
+			var r := Vector2i(rx, ry)
+			var ro := g.pois.rolled(r)
+			if String(ro["type"]) != "cemetery" or g.biome_at(ro["center"]) != WorldGenerator.Biome.MEADOW:
+				continue
+			var p := g.pois.poi_in_region(r)
+			if not p.is_empty() and not (p.get("chests", []) as Array).is_empty():
+				target = p
+				break
+		if not target.is_empty():
+			break
+	_check(not target.is_empty(), "no Meadow Cemetery with surface chests found")
+	if target.is_empty():
+		return
+	var ch: Dictionary = (target["chests"] as Array)[0]
+	var chest_cell: Vector2i = ch["cell"]
+	var cw := _combat_world(4242, target["center"], [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var manager := PoiManager.new()
+	root.add_child(manager)
+	manager.setup(world, hero)
+	world.reveal(target["center"], int(target["radius"]) + 2)
+	# Verify PoiManager wired dungeons onto the surface chest PropArt node.
+	var chest_node: PropArt = null
+	for child in world.get_children():
+		if child is PropArt and (child as PropArt).kind == "chest" and (child as PropArt).cell == chest_cell:
+			chest_node = child as PropArt
+			break
+	_check(chest_node != null and chest_node.dungeons == world.generator.dungeons, "PoiManager should wire dungeons on surface chest PropArt")
+	# Place hero near the chest (walkable cell) and confirm Brain proposes Act.CHEST.
+	var stand := hero.nearest_walkable(chest_cell, 3)
+	hero.cell = stand
+	hero.position = world.map_to_local(stand)
+	var cands := hero.brain.candidates()
+	var chest_plan := {}
+	for c in cands:
+		if int(c["act"]) == Brain.Act.CHEST and (c.get("chest", {}) as Dictionary).get("cell", Vector2i(-99999, 0)) == chest_cell:
+			chest_plan = c
+			break
+	_check(not chest_plan.is_empty(), "Brain should propose Act.CHEST for explored surface POI chest")
+	if not chest_plan.is_empty():
+		var gold_before := hero.gold
+		# Execute the plan end-to-end (retry if locked pick roll misses).
+		for _attempt in 30:
+			hero.memory._blacklist.clear()
+			hero._start(chest_plan)
+			for _step in 200:
+				hero.fatigue = 0.0
+				hero.step(0.1)
+				if hero.plan.is_empty():
+					break
+			if world.generator.dungeons.is_opened(ch, hero.clock):
+				break
+		_check(world.generator.dungeons.is_opened(ch, hero.clock), "surface POI chest should be marked opened after looting")
+		_check(hero.gold > gold_before and int(hero.stats["chests_opened"]) >= 1, "surface POI chest should pay out gold and increment chests_opened")
+		if chest_node != null:
+			chest_node._process(0.1)
+			_check(chest_node._was_open, "surface chest PropArt should switch to open state once looted")
+		var after_cands := hero.brain.candidates()
+		var still_proposed := after_cands.any(func(c: Dictionary) -> bool: return int(c["act"]) == Brain.Act.CHEST and (c.get("chest", {}) as Dictionary).get("cell", Vector2i(-99999, 0)) == chest_cell)
+		_check(not still_proposed, "opened surface POI chest should no longer be proposed by Brain")
+	manager.free()
+	world.free()
+
+
+func _test_beginner_dungeon_removed() -> void:
+	_check(not (Dungeons.data()["types"] as Dictionary).has("beginner"), "beginner dungeon type removed from dungeons.json")
 	for s in [4242, 77, 1001]:
 		var g := WorldGenerator.new(s, _world_cfg)
-		var p := g.pois.beginner_poi()
-		_check(not p.is_empty() and bool(p.get("beginner", false)), "seed %d: there is a beginner dungeon" % s)
-		if p.is_empty():
-			continue
-		var dist := Vector2(p["center"] - g.town.clearing.get_center()).length()
-		_check(dist > 100.0 and dist < 220.0, "seed %d: it's a short walk from town (%.0f tiles)" % [s, dist])
-		var d: Dictionary = p["dungeon"]
-		_check(String(d["type"]) == "beginner" and int(d["levels"]) == 2, "seed %d: two levels of cellars" % s)
-		var first := g.dungeons.level(p["id"], 1)
-		_check(not first.is_empty() and g.dungeons.danger_at(first["up"]) == 1, "seed %d: the first level is danger 1" % s)
-		_check(g.is_walkable(d["entrance"]), "seed %d: the way in is open" % s)
-	# Its monsters are easy; everything out in the world is tougher than its listed stats.
-	var spec: Dictionary = Dungeons.data()["types"]["beginner"]
-	for k: String in spec["monsters"]:
-		_check(bool(Combat.monster_def(k).get("beginner", false)), "%s is a beginner monster" % k)
+		_check(g.pois.beginner_poi().is_empty(), "seed %d: no beginner cellar POI spawns" % s)
 	var raw: Dictionary = Combat.monster_data()["monsters"]["brigand"]
 	_check(float(Combat.monster_def("brigand")["hp"]) > float(raw["hp"]) and float(Combat.monster_def("brigand")["damage"][1]) > float(raw["damage"][1]), "monsters out in the world are tougher")
-	_check(float(Combat.monster_def("giant_rat")["hp"]) == float(Combat.monster_data()["monsters"]["giant_rat"]["hp"]), "beginner monsters aren't toughened")
-	var rat := HeroSprites.build_cached(["giant_rat"], "", Monster.MONSTER_COLUMNS)
-	_check(rat.has_animation("run_se") and rat.has_animation("die_w") and rat.get_frame_count("run_se") == 8, "giant rats have painted animations")
-	# Every hero hears of it.
-	var cw := _combat_world(4242, WorldGenerator.new(4242, _world_cfg).town.spawn_cell, [], false)
-	var hero: Hero = cw[1]
-	hero._gear_check_left = 0.0
-	hero._tend_gear(0.1)
-	_check(hero.memory.places.has((hero.world().generator.pois.beginner_poi())["id"]), "the hero knows of the cellars from the start")
-	(cw[0] as WorldMap).free()
 
 
 func _test_bows_and_arrows() -> void:
@@ -4802,7 +4938,22 @@ func _test_order_priority() -> void:
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
 	var gen := world.generator
-	var bp := gen.pois.beginner_poi()
+	var bp := {}
+	for ry in range(-8, 9):
+		for rx in range(-8, 9):
+			var r := Vector2i(rx, ry)
+			var ro := gen.pois.rolled(r)
+			if String(ro["type"]) in ["cemetery", "cave", "mine", "tomb", "cavern"]:
+				var p := gen.pois.poi_in_region(r)
+				if not p.is_empty() and not (p.get("dungeon", {}) as Dictionary).is_empty():
+					bp = p
+					break
+		if not bp.is_empty():
+			break
+	_check(not bp.is_empty(), "a dungeon POI exists near origin for order priority test")
+	if bp.is_empty():
+		world.free()
+		return
 	hero.discover_poi(bp)
 	# Far from it (beyond where a hero would wander off to one unasked).
 	var far := hero.nearest_walkable((bp["dungeon"]["entrance"] as Vector2i) + Vector2i(190, 0), 12)

@@ -9,9 +9,18 @@
 		"cemetery": {
 			"label": "Cemetery",
 			"radius": [5, 11],
-			"biomes": { "grassland": 2, "forest": 2, "hills": 1, "swamp": 3, "deadwood": 5, "meadow": 1, "desert": 1 },
+			"biomes": { "grassland": 2, "forest": 2, "hills": 1, "swamp": 3, "deadwood": 5, "meadow": 3, "desert": 1 },
 			"monsters": { "skeleton": 3, "bog_ghoul": 1 },
-			"monsters_per_radius": 0.45
+			"monsters_per_radius": 0.45,
+			"biome_overrides": {
+				"meadow": {
+					"radius": [11, 15],
+					"monsters": { "skeleton": 2, "skeleton_archer": 2, "shade": 2 },
+					"monsters_per_radius": 0.65,
+					"surface_chests": [2, 3],
+					"dungeon": "meadow_crypt"
+				}
+			}
 		},
 		"fort": {
 			"label": "Fort",
@@ -23,7 +32,7 @@
 		"camp": {
 			"label": "Camp",
 			"radius": [4, 9],
-			"biomes": { "grassland": 3, "forest": 3, "hills": 2, "swamp": 1, "meadow": 2, "desert": 1 },
+			"biomes": { "grassland": 3, "forest": 3, "hills": 2, "swamp": 1, "desert": 1 },
 			"monsters": { "brigand": 3, "cutpurse": 2, "goblin": 1 },
 			"monsters_per_radius": 0.5,
 			"boss": "bandit_captain",

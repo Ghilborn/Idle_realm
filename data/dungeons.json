@@ -9,6 +9,11 @@
 			"monsters": { "skeleton": 4, "deadwood_revenant": 1 }, "boss": "deadwood_revenant",
 			"danger": 3, "mineable": false
 		},
+		"meadow_crypt": {
+			"label": "Meadow Crypt", "levels": [2, 3], "rooms": [6, 9], "room_size": [5, 9], "corridor": 2,
+			"monsters": { "skeleton": 2, "skeleton_archer": 1, "shade": 2, "crypt_zombie": 2 }, "boss": "undead_wolf",
+			"danger": 3, "mineable": false
+		},
 		"cave": {
 			"label": "Cave", "levels": [1, 3], "rooms": [5, 8], "room_size": [7, 13], "corridor": 3,
 			"monsters": { "goblin": 4, "goblin_shaman": 2, "bog_ghoul": 1 }, "boss": "bog_ghoul",
@@ -18,11 +23,6 @@
 			"label": "Mine", "levels": [1, 3], "rooms": [4, 7], "room_size": [6, 11], "corridor": 3,
 			"monsters": { "hill_raider": 3, "goblin": 2 }, "boss": "bandit_captain",
 			"danger": 3, "mineable": true
-		},
-		"beginner": {
-			"label": "Cellars", "levels": [2, 2], "rooms": [5, 7], "room_size": [4, 7], "corridor": 2,
-			"monsters": { "giant_rat": 4, "zombie": 2, "brittle_skeleton": 2 }, "boss": "cellar_warden",
-			"danger": 1, "mineable": false, "_": "The beginner dungeon near every home town (Pois.beginner_poi)."
 		},
 		"tomb": {
 			"label": "Tomb", "levels": [2, 3], "rooms": [6, 10], "room_size": [4, 8], "corridor": 1,

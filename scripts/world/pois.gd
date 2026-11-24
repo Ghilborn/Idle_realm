@@ -94,6 +94,22 @@ func pois_in_rect(area: Rect2i) -> Array[Dictionary]:
 	return out
 
 
+## Already-generated locations overlapping `area` (never triggers layout of unloaded regions/villages).
+func cached_pois_in_rect(area: Rect2i) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var r0 := region_of(area.position)
+	var r1 := region_of(area.end)
+	for ry in range(r0.y, r1.y + 1):
+		for rx in range(r0.x, r1.x + 1):
+			var r := Vector2i(rx, ry)
+			if not _cache.has(r):
+				continue
+			var p: Dictionary = _cache[r]
+			if not p.is_empty() and (p["rect"] as Rect2i).intersects(area):
+				out.append(p)
+	return out
+
+
 ## Settlements that may stand in `area`, without laying any out: {center, reach, region} for a
 ## region whose dice make (or may make) it a village, {center, reach, plan} for an extra city;
 ## any exit of it is within `reach` of `center`. settlement_of() lays one out.
@@ -138,7 +154,7 @@ func city_poi(plan: Dictionary) -> Dictionary:
 	var town := _g().sites.town_for(plan)  # (laid out on a worker thread ahead of time when it could be)
 	var p := {
 		"id": id, "type": "city", "label": "City", "name": String(plan["name"]), "center": plan["center"],
-		"radius": town.clearing.size.x / 2, "rect": town.clearing, "cells": {}, "props": [],
+		"radius": town.clearing.size.x / 2, "rect": town.clearing, "cells": {}, "props": [], "chests": [],
 		"buildings": town.buildings, "monsters": {}, "monster_count": 0, "boss": "", "npc_specs": [],
 		"town": town, "safe": true, "anchored": false, "natural_edge": true, "city_kind": String(plan["kind"]),
 	}
@@ -157,8 +173,6 @@ func built_cities() -> Array[Dictionary]:
 func _generate(r: Vector2i) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([_g().world_seed, "poi", r.x, r.y])
-	if r == beginner_region():
-		return _beginner(rng)
 	if _near_city(r):
 		return {}  # an extra city's land (roadmap 14.10)
 	var roll := _roll(r, rng)
@@ -179,14 +193,23 @@ func _generate(r: Vector2i) -> Dictionary:
 		return {}
 	var types: Dictionary = data().get("types", {})
 	var spec: Dictionary = types[type]
+	var biome_key: String = WorldGenerator.BIOME_KEYS[_g().biome_at(center)]
+	var overrides: Dictionary = spec.get("biome_overrides", {})
+	if overrides.has(biome_key):
+		var ov: Dictionary = overrides[biome_key]
+		spec = spec.duplicate()
+		for k: String in ["radius", "monsters", "monsters_per_radius", "dungeon", "surface_chests", "boss"]:
+			if ov.has(k):
+				spec[k] = ov[k]
 	var rr: Array = spec.get("radius", [4, 8])
 	var radius := rng.randi_range(int(rr[0]), int(rr[1]))
 	var p := {
 		"id": r, "type": type, "label": spec.get("label", type.capitalize()), "center": center,
 		"radius": radius, "rect": Rect2i(center - Vector2i(radius, radius), Vector2i(radius * 2 + 1, radius * 2 + 1)),
-		"cells": {}, "props": [], "buildings": [], "monsters": spec.get("monsters", {}),
+		"cells": {}, "props": [], "chests": [], "buildings": [], "monsters": spec.get("monsters", {}),
 		"monster_count": roundi(radius * float(spec.get("monsters_per_radius", 0.0))),
-		"boss": "", "npc_specs": [], "town": null, "safe": false, "anchored": anchored,
+		"boss": String(spec.get("boss", "")) if not spec.has("boss_min_radius") else "",
+		"npc_specs": [], "town": null, "safe": false, "anchored": anchored,
 	}
 	p["name"] = _name(type, rng)
 	if type == "village":
@@ -199,7 +222,7 @@ func _generate(r: Vector2i) -> Dictionary:
 			if kn != "":
 				p["name"] = kn
 	match type:
-		"cemetery": _layout_cemetery(p, rng)
+		"cemetery": _layout_cemetery(p, rng, spec)
 		"fort": _layout_fort(p, rng)
 		"camp": _layout_camp(p, rng, spec)
 		"hut": _layout_hut(p, rng, spec)
@@ -268,12 +291,9 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 ## Region `r`'s roll without generating it (cached; spacing checks).
 func rolled(r: Vector2i) -> Dictionary:
 	if not _rolls.has(r):
-		if r == beginner_region():
-			_rolls[r] = {"type": "cellar", "center": beginner_center(), "anchored": false, "nothing": false}
-		else:
-			var rng := RandomNumberGenerator.new()
-			rng.seed = hash([_g().world_seed, "poi", r.x, r.y])
-			_rolls[r] = _roll(r, rng)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([_g().world_seed, "poi", r.x, r.y])
+		_rolls[r] = _roll(r, rng)
 	return _rolls[r]
 
 
@@ -295,7 +315,7 @@ func _extra_roll(r: Vector2i) -> Dictionary:
 	var ok := rng.randf() < float(cfg.get("extra_chance", 0.4))
 	var priority := rng.randf()
 	var mid := r * region + Vector2i(region / 2, region / 2)
-	ok = ok and r.x * region < Dungeons.BASE_X and r != beginner_region()
+	ok = ok and r.x * region < Dungeons.BASE_X
 	ok = ok and Vector2(mid).length() >= float(cfg.get("home_clear", 900))  # (the home country stays as it was)
 	ok = ok and (cfg.get("extra_biomes", []) as Array).has(WorldGenerator.BIOME_KEYS[g.biome_at(mid)])
 	return {"ok": ok, "priority": priority}
@@ -398,28 +418,135 @@ func _building(p: Dictionary, top_left: Vector2i, size: Vector2i, spec: Dictiona
 
 
 ## Fenced yard; gate in the middle of the front (+y) side; graves in rows; a crypt.
-func _layout_cemetery(p: Dictionary, rng: RandomNumberGenerator) -> void:
+## Large cemeteries (r >= 11, e.g. Meadow Cemeteries) add a grand stone-paved central avenue,
+## a horizontal cross-aisle dividing four grave quadrants, braziers, lanterns, standing stones
+## and optional surface treasure chests in interior alcoves.
+func _layout_cemetery(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary = {}) -> void:
 	var c: Vector2i = p["center"]
 	var r: int = p["radius"]
-	var crypt_w := 3 if r < 8 else 4
+	var grand := r >= 11
+	var crypt_w := 3 if r < 8 else (5 if grand else 4)
 	_building(p, Vector2i(c.x - crypt_w / 2, c.y - r + 2), Vector2i(crypt_w, 3),
 		{"id": "crypt", "name": "Crypt", "walls": "stone", "roof": "slate", "stories": 1, "sign": ""})
-	for y in range(-r, r + 1):
-		for x in range(-r, r + 1):
-			var cell := c + Vector2i(x, y)
-			var edge := absi(x) == r or absi(y) == r
-			if edge:
-				var gate := y == r and absi(x) <= 1
-				if not gate:
-					_prop(p, cell, "fence", true)
+	if not grand:
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				var cell := c + Vector2i(x, y)
+				var edge := absi(x) == r or absi(y) == r
+				if edge:
+					var gate := y == r and absi(x) <= 1
+					if not gate:
+						_prop(p, cell, "fence", true)
+					continue
+				if p["cells"].has(cell):
+					continue
+				# Graves in rows two apart, leaving a central aisle.
+				if x != 0 and y % 2 == 0 and absi(x) % 2 == 1 and y > -r + 5 and rng.randf() < 0.85:
+					_prop(p, cell, "grave", false)
+				_put(p, cell, WorldGenerator.Tile.GRASS)
+		_put(p, c + Vector2i(0, r), WorldGenerator.Tile.ROAD)
+	else:
+		var occupied: Dictionary = {}
+		# Perimeter fence, wide south gate, grand central avenue, north Crypt courtyard,
+		# and horizontal cross-aisle at y == c.y + 1 dividing four grave quadrants.
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				var cell := c + Vector2i(x, y)
+				var edge := absi(x) == r or absi(y) == r
+				if edge:
+					var gate := y == r and absi(x) <= 1
+					if gate:
+						_put(p, cell, WorldGenerator.Tile.ROAD)
+					else:
+						_prop(p, cell, "fence", true)
+						occupied[cell] = true
+					continue
+				if p["cells"].has(cell):
+					occupied[cell] = true
+					continue
+				var on_avenue := absi(x) <= 1 and y >= -r + 5
+				var on_courtyard := y >= -r + 5 and y <= -r + 6 and absi(x) <= 2
+				var on_cross := y == 1
+				if on_avenue or on_courtyard or on_cross:
+					_put(p, cell, WorldGenerator.Tile.ROAD)
+				else:
+					_put(p, cell, WorldGenerator.Tile.GRASS)
+		# Frame the south gate and north Crypt courtyard with braziers, cross-aisle ends
+		# with lanterns, and quadrant corners with standing stones.
+		var fixtures: Array = [
+			[Vector2i(-2, r - 1), "brazier"], [Vector2i(2, r - 1), "brazier"],
+			[Vector2i(-3, -r + 5), "brazier"], [Vector2i(3, -r + 5), "brazier"],
+			[Vector2i(-r + 2, 0), "lantern"], [Vector2i(r - 2, 0), "lantern"],
+			[Vector2i(-2, 0), "standing_stone"], [Vector2i(2, 0), "standing_stone"],
+			[Vector2i(-2, 2), "standing_stone"], [Vector2i(2, 2), "standing_stone"],
+			[Vector2i(-r + 2, -r + 2), "standing_stone"], [Vector2i(r - 2, -r + 2), "standing_stone"],
+			[Vector2i(-r + 2, r - 2), "standing_stone"], [Vector2i(r - 2, r - 2), "standing_stone"],
+		]
+		for f: Array in fixtures:
+			var fc := c + (f[0] as Vector2i)
+			if int(p["cells"].get(fc, -1)) == WorldGenerator.Tile.GRASS and not occupied.has(fc):
+				_prop(p, fc, String(f[1]), true)
+				occupied[fc] = true
+		# Neat rows of graves across the four quadrants.
+		for y in range(-r + 7, r - 1):
+			if y == 0 or y == 1 or y == 2 or absi(y) % 2 != 1:
 				continue
-			if p["cells"].has(cell):
+			for x in range(-r + 2, r - 1):
+				if absi(x) < 3 or absi(x) % 2 != 1:
+					continue
+				var cell := c + Vector2i(x, y)
+				if int(p["cells"].get(cell, -1)) == WorldGenerator.Tile.GRASS and not occupied.has(cell) and rng.randf() < 0.85:
+					_prop(p, cell, "grave", false)
+					occupied[cell] = true
+	# Optional surface treasure chests in distinct interior alcove cells.
+	var sc: Array = spec.get("surface_chests", [])
+	if sc.size() >= 2:
+		var want := rng.randi_range(int(sc[0]), int(sc[1]))
+		var prop_cells: Dictionary = {}
+		for pr: Dictionary in p["props"]:
+			prop_cells[pr["cell"]] = true
+		var gate_cell := c + Vector2i(0, r)
+		var door_cell: Vector2i = (p["buildings"][0] as Dictionary)["door_front"]
+		var candidates: Array[Vector2i] = []
+		if grand:
+			candidates = [
+				c + Vector2i(-r + 3, -r + 3), c + Vector2i(r - 3, -r + 3),
+				c + Vector2i(-r + 3, r - 3), c + Vector2i(r - 3, r - 3),
+				c + Vector2i(-4, -r + 3), c + Vector2i(4, -r + 3),
+			]
+		for i in range(candidates.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp := candidates[i]
+			candidates[i] = candidates[j]
+			candidates[j] = tmp
+		for y in range(-r + 2, r - 1):
+			for x in range(-r + 2, r - 1):
+				var cell := c + Vector2i(x, y)
+				if not candidates.has(cell):
+					candidates.append(cell)
+		var placed := 0
+		for cell in candidates:
+			if placed >= want:
+				break
+			if int(p["cells"].get(cell, -1)) != WorldGenerator.Tile.GRASS or prop_cells.has(cell):
 				continue
-			# Graves in rows two apart, leaving a central aisle.
-			if x != 0 and y % 2 == 0 and absi(x) % 2 == 1 and y > -r + 5 and rng.randf() < 0.85:
-				_prop(p, cell, "grave", false)
-			_put(p, cell, WorldGenerator.Tile.GRASS)
-	_put(p, c + Vector2i(0, r), WorldGenerator.Tile.ROAD)
+			if maxi(absi(cell.x - gate_cell.x), absi(cell.y - gate_cell.y)) <= 1:
+				continue
+			if maxi(absi(cell.x - door_cell.x), absi(cell.y - door_cell.y)) <= 1:
+				continue
+			var has_walkable := false
+			for d in WorldMap.NEIGHBOURS:
+				var nb := int(p["cells"].get(cell + d, -1))
+				if nb == WorldGenerator.Tile.GRASS or nb == WorldGenerator.Tile.ROAD:
+					has_walkable = true
+					break
+			if not has_walkable:
+				continue
+			_put(p, cell, WorldGenerator.Tile.BUILDING)
+			p["props"].append({"cell": cell, "kind": "chest", "blocks": true})
+			p["chests"].append({"cell": cell, "locked": rng.randf() < 0.4, "boss": false, "level": 2})
+			prop_cells[cell] = true
+			placed += 1
 
 
 ## Square stone walls with a gate on the front side, dirt courtyard, a barracks.
@@ -616,60 +743,10 @@ func _mountain_foot(r: Vector2i, rng: RandomNumberGenerator, inset: int) -> Vect
 	return Vector2i(99999, 99999)
 
 
-# --- The beginner dungeon ---------------------------------------------------------------------
-# Every home town has an easy dungeon a short walk away: a cellar under an old ruin, two levels
-# of rats, zombies and brittle skeletons with a Cellar Warden at the bottom (dungeons.json
-# "beginner"). It takes the place of whatever location that region would have held.
-
-const BEGINNER_DISTANCE := 45  # tiles beyond the edge of the home city's land
-
-
-## The region holding the beginner dungeon (one side of town, chosen by the seed).
+## Legacy stubs (the beginner cellar dungeon was removed; Meadow Cemeteries replace it).
 func beginner_region() -> Vector2i:
-	return region_of(beginner_center())
+	return Vector2i(999999, 999999)
 
 
-func beginner_center() -> Vector2i:
-	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
-	var d: Vector2i = dirs[posmod(hash([_g().world_seed, "beginner"]), 4)]
-	var c := _g().town.clearing
-	return c.get_center() + d * (maxi(c.size.x, c.size.y) / 2 + BEGINNER_DISTANCE) + Vector2i(d.y, d.x) * 12
-
-
-## The beginner dungeon's location.
 func beginner_poi() -> Dictionary:
-	return poi_in_region(beginner_region())
-
-
-func _beginner(rng: RandomNumberGenerator) -> Dictionary:
-	var center := beginner_center()
-	var radius := 5
-	var names := ["The Old Cellars", "The Rat Warrens", "Mossgate Undercroft", "The Sunken Larder", "Old Brannoc's Cellar"]
-	var p := {
-		"id": region_of(center), "type": "cellar", "label": "Cellar", "center": center,
-		"radius": radius, "rect": Rect2i(center - Vector2i(radius, radius), Vector2i(radius * 2 + 1, radius * 2 + 1)),
-		"cells": {}, "props": [], "buildings": [], "monsters": {}, "monster_count": 0,
-		"boss": "", "npc_specs": [], "town": null, "safe": false, "anchored": false, "beginner": true,
-	}
-	p["name"] = String(names[rng.randi_range(0, names.size() - 1)])
-	# A cleared yard with a ruined wall stub, a hatch down into the cellars, and lanterns.
-	for y in range(-radius, radius + 1):
-		for x in range(-radius, radius + 1):
-			var d := Vector2(x, y).length()
-			if d <= radius + 0.5:
-				_put(p, center + Vector2i(x, y), WorldGenerator.Tile.ROAD if d <= radius - 1.5 else WorldGenerator.Tile.GRASS)
-	for x in range(-3, 4):
-		if absi(x) > 1 and rng.randf() < 0.85:
-			_put(p, center + Vector2i(x, -3), WorldGenerator.Tile.WALL)
-	p["props"].append({"cell": center, "kind": "cellar_hatch"})
-	_prop(p, center + Vector2i(-2, 1), "lantern", false)
-	_prop(p, center + Vector2i(2, 1), "lantern", false)
-	p["dungeon"] = {"type": "beginner", "levels": 2, "entrance": center, "name": String(p["name"])}
-	var inner: Rect2i = p["rect"]
-	p["rect"] = inner.grow(MARGIN)
-	for y in range(inner.end.y - 1, inner.end.y + MARGIN):
-		var cell := Vector2i(center.x, y)
-		var t := int(p["cells"].get(cell, -1))
-		if t == -1 or t == WorldGenerator.Tile.GRASS:
-			_put(p, cell, WorldGenerator.Tile.ROAD)
-	return p
+	return {}

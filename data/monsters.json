@@ -86,22 +86,22 @@
 		},
 		"skeleton_archer": {
 			"name": "Skeleton Archer", "hp": 34, "damage": [4, 9], "swing_seconds": 2.4, "skill": 42, "armor": 0,
-			"speed": 2.5, "aggro": 7, "body": ["skeleton"], "weapon": "longbow", "tint": [1.0, 1.0, 1.0],
+			"speed": 2.5, "aggro": 7, "body": ["skeleton_archer"], "weapon": "", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [7, 18], "items": { "arrows": 0.5, "bandage": 0.2 } }
 		},
 		"shade": {
 			"name": "Shade", "hp": 42, "damage": [5, 10], "swing_seconds": 2.2, "skill": 45, "armor": 0,
-			"speed": 2.7, "aggro": 7, "body": ["skeleton"], "weapon": "", "tint": [0.55, 0.68, 0.92],
+			"speed": 2.7, "aggro": 7, "body": ["shade"], "weapon": "", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [10, 26], "items": { "bandage": 0.25, "wisp_light:trinket": 0.03, "spell_glow": 0.04 } }
 		},
 		"crypt_zombie": {
 			"name": "Crypt Zombie", "hp": 58, "damage": [5, 9], "swing_seconds": 2.7, "skill": 38, "armor": 1,
-			"speed": 1.8, "aggro": 6, "body": ["clothes", "male_head2"], "weapon": "", "tint": [0.58, 0.78, 0.52],
+			"speed": 1.8, "aggro": 6, "body": ["crypt_zombie"], "weapon": "", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [8, 22], "items": { "cloth": 0.35, "bandage": 0.25 } }
 		},
 		"undead_wolf": {
 			"name": "Undead Wolf", "hp": 115, "damage": [9, 15], "swing_seconds": 2.5, "skill": 56, "armor": 3,
-			"speed": 2.7, "aggro": 8, "body": ["meadow_wolf"], "weapon": "", "tint": [0.65, 0.75, 0.85],
+			"speed": 2.7, "aggro": 8, "body": ["undead_wolf"], "weapon": "", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [55, 120], "items": { "leather": 0.9, "silver_ore": 0.3, "wisp_light:trinket": 0.12, "moonstone:trinket": 0.04 } }
 		},
 		"fort_soldier": {

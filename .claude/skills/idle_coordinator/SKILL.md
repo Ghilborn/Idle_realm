@@ -102,16 +102,17 @@ If figures are missing, assume conservatively and say so.
 
 ### Phase 2 — Plan
 
-Write the plan yourself, specifying tasks, agents/models, estimates, file ownership, interfaces, approval gates and checkpoint ETAs.
+Write the plan yourself, specifying tasks, agents/models, estimates, file ownership, branch strategy, interfaces, approval gates and checkpoint ETAs.
 
 - One owning agent per file per wave. Conflicting ownership requires sequential execution.
+- **Git branch isolation:** When a git repo exists, keep exploratory work, implementation waves and competing prototypes off the target branch. Create a feature branch (or per-worker isolated worktree/branch, e.g. `workspace: "share"` / `git worktree`) for each independent or competing track so unapproved variants never pollute the main working tree.
 - For large/risky changes, a Sonnet Plan agent may draft a subsystem plan for your approval.
 - Obtain user approval before implementation unless autonomy was granted.
 - Track tasks with TaskCreate/TaskUpdate (in the Claude desktop app, use its task-list tool `update_plan` instead).
 
 ### Phase 3 — Implement
 
-Check time and usage before every wave. Launch independent tasks in parallel in one message.
+Check time and usage before every wave. Launch independent tasks in parallel in one message. Authoring workers operate on their assigned branch/worktree; readers and verifiers stay on the parent workspace.
 
 Keep agent briefs concise:
 
@@ -137,13 +138,18 @@ No code dumps or lengthy explanations. If unclear, follow up with the same agent
 - Accept art against `create_art_assets` §5 (check.ps1 run, size and render-time report); the owner judges looks.
 - Verify economy/balance through agent-run simulation scripts (e.g. time-to-milestone tables), never formula inspection alone.
 
-### Phase 5 — Report
+### Phase 5 — Merge, Clean Up & Report
 
-If the weekly threshold is reached, write the handover first.
+If the weekly threshold is reached, write the handover first (leave in-flight work on its feature branch; do not merge unapproved work).
+
+Once approved and verified:
+
+- **Merge approved work only:** Merge (or cherry-pick/squash) the approved branch into the target branch after verification passes. Never merge rejected prototypes or competing variants.
+- **Clean up:** Delete merged/discarded feature branches and worktrees, remove rejected prototype scripts/renders and intermediate scratch directories (e.g. per-frame render work folders) so only production assets, source generators and approved reference mock-ups remain.
 
 Briefly report:
 
-- Delivered.
+- Delivered (including branch/merge status and cleaned-up scratch).
 - Verification results.
 - Decisions made on the user's behalf.
 - Remaining risks/blockers.

@@ -17,9 +17,10 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import kit3_pieces as P  # noqa: E402
 import kit3_style as ST  # noqa: E402
 import kit3_props as PR  # noqa: E402
+import kit3_dungeon as DG  # noqa: E402
 
 FAM, CAT = P.FAM, P.CAT
-SHEETS = list(FAM.CATALOG)
+SHEETS = list(FAM.CATALOG) + list(DG.SHEETS)
 OMIT = {"greenery": ("tree_", "shrub_", "hedge")}
 PLASTER = (0.80, 0.74, 0.64)          # proxy wall body under roofs (only seen as bounce / shadow catcher)
 
@@ -30,6 +31,7 @@ BATCHES = {
     "c09": ["walls_castle"], "c10": ["roofs_slum"], "c11": ["roofs_wealthy"], "c12": ["roofs_civic"],
     "c13": ["roofs_castle"], "c14": ["roofs_farm"], "c15": ["furniture"], "c16": ["terrain"], "c17": ["fort"],
     "c18": ["docks_farm"],
+    "c19": ["dungeon_stone"], "c20": ["dungeon_props"],
 }
 PILOT = ["c01", "c02", "c03", "c04"]
 
@@ -45,12 +47,17 @@ _LISTS = {}
 
 def pieces(sheet):
     if sheet not in _LISTS:
-        om = OMIT.get(sheet, ())
-        _LISTS[sheet] = [p for p in FAM.CATALOG[sheet]() if not p[0].startswith(om)]
+        if DG.has(sheet):
+            _LISTS[sheet] = DG.pieces(sheet)
+        else:
+            om = OMIT.get(sheet, ())
+            _LISTS[sheet] = [p for p in FAM.CATALOG[sheet]() if not p[0].startswith(om)]
     return _LISTS[sheet]
 
 
 def omitted(sheet):
+    if DG.has(sheet):
+        return []
     om = OMIT.get(sheet, ())
     return sorted(p[0] for p in FAM.CATALOG[sheet]() if om and p[0].startswith(om))
 
@@ -62,6 +69,12 @@ def scene(sheet, pid):
     """Built (cached) kit v2 scene of a piece at kit v3 density."""
     key = (sheet, pid)
     if key not in _SCN:
+        if DG.has(sheet):
+            nb = DG.builder(sheet, pid)
+            if nb is None:
+                raise KeyError(f"Unknown dungeon piece: {sheet}/{pid}")
+            _SCN[key] = nb()
+            return _SCN[key]
         b = {p[0]: p[1] for p in pieces(sheet)}.get(pid)
         if b is None:
             b = {p[0]: p[1] for p in FAM.CATALOG[sheet]()}[pid]
@@ -77,6 +90,8 @@ def scene(sheet, pid):
 
 
 def has(sheet, pid):
+    if DG.has(sheet):
+        return DG.builder(sheet, pid) is not None
     return pid in {p[0] for p in FAM.CATALOG[sheet]()}
 
 
@@ -119,11 +134,50 @@ def context(sheet, pid, meta):
         _walls(c, sheet, pid, meta, f, d)
     elif sheet.startswith("roofs_"):
         _roofs(c, sheet, pid, meta, cfg)
+    elif sheet == "dungeon_stone":
+        _dungeon_stone(c, sheet, pid, meta, f)
+    elif sheet == "dungeon_props":
+        _dungeon_props(c, sheet, pid, meta, f)
     elif f and pid.startswith(WALL_EDGE_PROPS):
         c.parts.append(("walls_common", f"wall_plain_{f}", 0, 0, 0, "c"))
         if meta.get("lit"):
             c.glow_copies = []
     return c
+
+
+def _dungeon_stone(c, sheet, pid, meta, f):
+    if pid.startswith("floor_"):
+        c.shadow = False
+        return
+    if f is None:
+        if pid == "corner_stub":
+            c.shadow = False
+        return
+    ax, ay = _along(f)
+    axis = 0 if f == "L" else 1
+    run = lambda nb, role="n": [(sheet, nb, ax * k, ay * k, 0, role) for k in (-1, 1)]  # noqa: E731
+    if pid.startswith("stub_"):
+        c.parts += run(f"stub_plain_1_{f}")
+        c.shadow = False
+    else:
+        c.parts += run(f"wall_plain_1_{f}")
+        c.body_part = (axis, -0.5, 0.5)
+        if meta.get("lit"):
+            c.glow_copies = [(ax, ay), (-ax, -ay)]
+
+
+def _dungeon_props(c, sheet, pid, meta, f):
+    if pid.startswith("iron_rail_") and f:
+        ax, ay = _along(f)
+        c.parts += [(sheet, f"iron_rail_{f}", ax * k, ay * k, 0, "n") for k in (-1, 1)]
+        c.shadow = True
+    elif pid.startswith("cobweb_") and f:
+        c.parts.append(("dungeon_stone", f"wall_plain_1_{f}", 0, 0, 0, "c"))
+        c.shadow = False
+    elif pid == "stairs_up":
+        c.shadow = True
+    elif pid.startswith(("stairs_down", "bones_")):
+        c.shadow = False
 
 
 def _walls(c, sheet, pid, meta, f, d):

@@ -1,0 +1,49 @@
+{
+	"_note": "How people look (PeopleLook). hair_styles per sex (layers hero_{m,f}_hair_<id>), hair and skin colours: offered at character creation (the first of each is the art as drawn) and picked at random for townsfolk. outfits: kind -> whole outfits per sex (layers townsfolk_<id>_<sex>), dyes: which list colours it. roles: townsfolk role -> kind (others: 'general'). headgear: outfit -> sheet drawn over the hair (hat: the hair is trimmed). min_contrast keeps cloth and leather apart from the skin.",
+	"hair_styles": {
+		"m": [{ "id": "tousled", "name": "Tousled" }, { "id": "short", "name": "Side part" }, { "id": "shoulder", "name": "Shoulder length" }, { "id": "topknot", "name": "Topknot" }],
+		"f": [{ "id": "ponytail", "name": "Ponytail" }, { "id": "bob", "name": "Bob" }, { "id": "long", "name": "Long" }, { "id": "braid", "name": "Braid" }]
+	},
+	"hair_colors": ["6b412a", "2b211c", "4a3326", "a8743c", "c9a35c", "8a3d22", "8f8a84"],
+	"skin_colors": ["da9668", "e8b48c", "c07a4e", "9a5c38", "6f4128"],
+	"grey_hair_chance": 0.1,
+	"min_contrast": 0.2,
+	"dyes": {
+		"natural": ["5c6b3c", "7a4a2c", "8f3f2a", "b0893f", "3f5878", "6b2b3a", "777066", "4c5a52", "86694a", "4b3f58", "a36a3a", "39424f"],
+		"rich": ["2f4fa0", "5a2f86", "8a1f33", "1f6a5a", "2f3f78", "7a2a5a"],
+		"cream": ["cfc2a4", "c9c0ae", "d6cbb2"],
+		"royal": ["8e1f2a"],
+		"dark": ["3a302c"]
+	},
+	"leathers": ["6b4327", "4b2f1d", "7d5430", "3a2a20", "8a633c"],
+	"outfits": {
+		"general": { "m": ["general", "general", "traveller"], "f": ["general", "general2"] },
+		"shop": { "m": ["general"], "f": ["general", "general2"] },
+		"blacksmith": { "m": ["blacksmith"], "f": ["blacksmith"] },
+		"carpenter": { "m": ["carpenter"], "f": ["general", "general2"] },
+		"noble": { "m": ["noble1", "noble2"], "f": ["noble1", "gown"], "dyes": ["rich", "natural"] },
+		"priest": { "m": ["priest"], "f": ["priest"], "dyes": ["cream", "natural"] },
+		"king": { "m": ["king"], "f": ["gown"], "dyes": ["royal", "dark"] },
+		"tailor": { "m": ["tailor"], "f": ["tailor"] },
+		"farmer": { "m": ["farmer"], "f": ["farmer"] },
+		"alchemist": { "m": ["alchemist"], "f": ["alchemist"] },
+		"guard": { "m": ["guard"], "f": ["guard"], "armed": true }
+	},
+	"headgear": {
+		"traveller_m": { "layer": "felt_m", "hat": true }, "tailor_f": { "layer": "felt_f", "hat": true },
+		"farmer_m": { "layer": "straw_m", "hat": true }, "farmer_f": { "layer": "straw_f", "hat": true },
+		"king_m": { "layer": "crown_m" }, "alchemist_m": { "layer": "goggles_m" }, "alchemist_f": { "layer": "goggles_f" }
+	},
+	"hooded": ["priest_f"],
+	"roles": {
+		"innkeeper": "shop", "banker": "noble", "merchant": "shop", "provisioner": "shop", "blacksmith": "blacksmith", "carpenter": "carpenter", "bowyer": "carpenter",
+		"tailor": "tailor", "healer": "priest", "guildmaster_warrior": "guard", "guildmaster_mage": "alchemist", "guildmaster_ranger": "general", "guard": "guard",
+		"hermit": "general", "woodcutter": "carpenter", "farmer": "farmer", "herbalist": "alchemist", "king": "king", "courtier": "noble", "treasurer": "noble",
+		"steward": "noble", "cook": "shop", "servant": "shop", "noble": "noble", "captain": "guard", "quartermaster": "guard", "groom": "farmer", "stablemaster": "farmer",
+		"shopkeeper": "shop", "baker": "shop", "apprentice": "shop", "jeweler": "noble", "barmaid": "shop", "maid": "shop", "trainer": "guard", "scribe": "noble",
+		"alchemist": "alchemist", "weaver": "tailor", "potter": "carpenter", "cooper": "carpenter", "mason": "blacksmith", "labourer": "general", "tanner": "carpenter",
+		"dyer": "tailor", "butcher": "blacksmith", "craftsman": "carpenter", "warehouseman": "general", "fishmonger": "shop", "shipwright": "carpenter", "miner": "blacksmith",
+		"smelter": "blacksmith", "assayer": "noble", "priest": "priest", "acolyte": "priest", "jailer": "guard", "nurse": "priest", "madam": "noble", "courtesan": "noble",
+		"bouncer": "guard", "pitmaster": "guard", "bookmaker": "shop", "fighter": "guard", "farmhand": "farmer"
+	}
+}

@@ -214,3 +214,8 @@ Design: §6.1a. Each step passes `tools/check.ps1` and is committed on its own.
 - [x] Traveller, Mage, Noble, leather and plate pieces for both sexes (50 layers), mix and match, tinted per piece by ore or leather.
 - [x] Items, recipes, shops, loot and starting gear for every piece; old saves keep their armour value.
 - [ ] Capes, item icons and more hats (waiting for reference images); weapons restyle (reference saved); leather types and colours.
+
+## Townsfolk clothing, hair and skin ✅ built (2026-11-24), needs play-testing
+
+- [x] 22 whole outfits (both sexes), headgear, 4 hair styles per sex; cloth, leather, hair and skin coloured at random, the same each visit (`data/looks.json`). Trades without an outfit of their own share the nearest.
+- [x] Character creation offers hair style, hair colour and skin; saved with the hero.

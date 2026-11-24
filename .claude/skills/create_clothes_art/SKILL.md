@@ -81,6 +81,14 @@ them. `NPC Clothes.png` is for townsfolk, not this.
 - Tint is colour x (0.35 + 1.6 x brightness): keep the base steel near 0.4 brightness, or ores wash out.
 - Preview it: `only=plate@b87333,leather@4a5a34`.
 
+## 4c. Townsfolk
+
+- `npc.py`: whole bald outfits (not mix and match), `HEADGEAR`, `WEARS`; `hairs.py`: hair styles, shared with the hero.
+  Preview: `npc_preview.py` with `only=outfit@hairstyle`. Owner: only the sheet's designs plus tailor, alchemist, farmer; other
+  trades share the nearest. Guards wear the approved plate. Natural, muted dyes; nobles richer, priests cream, the King red and gold.
+- Zones instead of fixed colours: D1 254, D2 253, D3 252, skin 248, hair 247. Colours and role to outfit: `data/looks.json`.
+- The hero composite puts the base's skin markers back last (`HeroSprites._build_voxel`): blending over them would leave edges that look like another slot.
+
 ## 5. Traps
 
 - `KIT_ART_SCALE=1` is required, or frames come out double size and cropped.

@@ -80,6 +80,7 @@ func _ready() -> void:
 	elif not klass.is_empty():
 		Archetypes.apply(hero, klass, new_spec.get("stats", {}), String(new_spec.get("name", "")))
 		hero.set_female(bool(new_spec.get("female", false)))
+		hero.set_features(new_spec)
 		hero.life.aspiration = ""  # the dream is chosen once the class, skills and stats are known
 		hero.life.adopt_priorities()
 		hero.adventure_log.entries.clear()
@@ -91,6 +92,9 @@ func _ready() -> void:
 		world.ensure_upstairs(hero.cell)
 	if _user_arg("female") != "":  # dev: --female wears the female build
 		hero.set_female(true)
+	if _user_arg("look") != "":  # dev: --look=braid:c9a35c:6f4128 (hair style, hair colour, skin colour; parts may be empty)
+		var parts := (_user_arg("look") + "::").split(":")
+		hero.set_features({"hair_style": parts[0], "hair_color": parts[1], "skin_color": parts[2]})
 	if _user_arg("wear") != "":  # dev: --wear=steel_armor:iron_ore,plate_legs:copper_ore wears these pieces and no other clothes
 		for slot: String in ["armor", "shirt", "legs", "feet", "hands", "head", "waist"]:
 			hero.equipment[slot] = ""

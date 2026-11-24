@@ -215,6 +215,9 @@ func _initialize() -> void:
 	_run("hero look: shirt and legs slots, robes exclusive with chests, body armour off, kits, auto-equip", preload("res://tests/test_hero_look.gd").new(self).slots_and_equip)
 	_run("hero look: a version-2 save migrates (items and stats kept), new saves keep the slots; equip timing", preload("res://tests/test_hero_look.gd").new(self).saves_and_timing)
 	_run("hero look: ore and leather colours per worn piece", preload("res://tests/test_hero_look.gd").new(self).piece_tints)
+	_run("people look: townsfolk outfits, hair and colours per role", preload("res://tests/test_people_look.gd").new(self).townsfolk)
+	_run("people look: hair and headgear follow the body", preload("res://tests/test_people_look.gd").new(self).dressing)
+	_run("people look: the hero's hair style, hair colour and skin", preload("res://tests/test_people_look.gd").new(self).hero_features)
 
 	print("")
 	if _failures == 0:

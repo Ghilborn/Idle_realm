@@ -267,7 +267,7 @@ static func fit(sprite: AnimatedSprite2D) -> void:
 
 ## Slots whose gear shows the colour of the ore or leather it is made of, by the alpha that marks
 ## their pixels in the sheets: 254, 253, 252, ... (shaders/ore_tint.gdshader, tools/blender/hero_base/pieces_armor.py).
-const TINT_SLOTS: Array[String] = ["armor", "weapon", "legs", "hands", "feet", "head"]
+const TINT_SLOTS: Array[String] = ["armor", "weapon", "legs", "hands", "feet", "head", "skin", "hair"]
 
 
 ## Recolours worn pieces on `sprite`: {slot: [color, color2]}, colours with alpha 0 (or slots left
@@ -364,6 +364,9 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 					out_frames.append([ga, row, i, null, 0, 0])
 					continue
 				var img := Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
+				# The base's own markers (skin) are put back at the end, where nothing covers it: blending
+				# over marked pixels would leave edges that look like another slot's.
+				var bare: Image = null
 				for k in parts.size():
 					var p: Array = parts[k]
 					var e: Array = p[1]
@@ -372,11 +375,22 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 					var rect := Rect2i(int(e[1]), int(e[2]), int(e[3]), int(e[4]))
 					if k == 0:
 						img.blit_rect(src_img, rect, at)  # keeps the plate marker alpha
+						var bm: Array = p[0].get("mask_images", [])
+						if parts.size() > 1 and int(e[0]) < bm.size():
+							bare = Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
+							bare.blit_rect_mask(src_img, bm[int(e[0])], rect, at)
+							img.blend_rect_mask(src_img, bm[int(e[0])], rect, at)
 					else:
 						img.blend_rect(src_img, rect, at)
+						if bare != null:
+							var over := src_img.get_region(rect)
+							var none := Image.create(over.get_width(), over.get_height(), false, Image.FORMAT_RGBA8)
+							bare.blit_rect_mask(none, over, Rect2i(Vector2i.ZERO, over.get_size()), at)
 						var mks: Array = p[0].get("mask_images", [])
 						if int(e[0]) < mks.size():
 							img.blit_rect_mask(src_img, mks[int(e[0])], rect, at)  # keep the weapon marker alpha
+				if bare != null:
+					img.blit_rect_mask(bare, bare, Rect2i(Vector2i.ZERO, r.size), Vector2i.ZERO)
 				out_frames.append([ga, row, i, img, r.position.x, r.position.y])
 	# Shelf-pack into pages.
 	var pages: Array[Image] = []

@@ -18,6 +18,7 @@ import models as M  # noqa: E402
 import outfits as O  # noqa: E402
 import pieces as PC  # noqa: E402
 import pieces_armor as PA  # noqa: E402
+import npc as N  # noqa: E402
 import render_characters as R  # noqa: E402
 
 U = .01523                                          # world units per model unit (112 = the crown)
@@ -34,7 +35,7 @@ _cache = {}
 def _model(sex, outfit):
     k = (sex, outfit)
     if k not in _cache:
-        _cache[k] = B.build(sex == "f", False, dress=PC.dresser(outfit) if outfit in PC.PIECES else O.OUTFITS[outfit])
+        _cache[k] = B.build(sex == "f", False, dress=PC.dresser(outfit) if outfit in PC.PIECES else N.dresser(outfit[4:]) if outfit.startswith("npc_") else O.OUTFITS[outfit])
     return _cache[k]
 
 
@@ -132,6 +133,10 @@ def _cloth(rig, sex, m, keep, zp, matname="vox"):
     mod.object = ao
 
 
+# Alpha marking each colour zone (npc.ZONES) in a sheet: the game's tint slots (HeroSprites.TINT_SLOTS).
+MARKERS = {"vox_z0": 254, "vox_z1": 253, "vox_z2": 252, "vox_z3": 247, "vox_z4": 248}
+
+
 def hero_rig(sex):
     return R.Rig(BUILDS[sex])
 
@@ -158,8 +163,9 @@ def body(rig, sex, outfit, role):
         p = {k: (v[0] * sg, v[1], v[2]) for k, v in PTS[sex].items()}
         r = RAD[sex]
         near = {k: _ball(p[k], r[k] + (1.2 if outfit == "steel_armor" and k in ("sh", "kn") else 0)) for k in p}
-        if piece is not None:                       # loose cloth overlaps further at the joints than skin
-            near = {k: v | (piece & _ball(p[k], r[k] + 2.6)) for k, v in near.items()}
+        loose = getattr(m, "loose", piece)
+        if loose is not None:                       # loose cloth overlaps further at the joints than skin
+            near = {k: v | (loose & _ball(p[k], r[k] + 2.6)) for k, v in near.items()}
         U_, F, H = P("uarm_" + side), P("farm_" + side), P("hand_" + side)
         T, S, A = P("thigh_" + side), P("shin_" + side), P("foot_" + side)
         torso = torso | (U_ & near["sh"] & (np.abs(B.X) < abs(p["sh"][0]) + .5))
@@ -172,6 +178,19 @@ def body(rig, sex, outfit, role):
                   (S | T & near["kn"] | A & near["an"], p["kn"], l2, "knee_" + side),
                   (A | S & near["an"], p["an"], one, "ankle_" + side)]
     parts += [(head, (0, 0, up["neck"]), one, "neck"), (torso, (0, 0, up["chest"]), one, "chest"), (hips, (0, 0, up["pelvis"]), one, "pelvis")]
+    if getattr(m, "npc", False) or (outfit == "base" and role == "show"):   # one material per colour zone
+        zn = N.zones(m)
+        only = getattr(m, "only", None)
+        if only is not None:
+            for cells, anchor, rot, joint in parts:
+                _mesh(m, cells & ~only, anchor, rot, J[joint], "hold", "h_" + joint, "vox")
+            parts = [(c & only, a, r, j) for c, a, r, j in parts]
+        for k in range(-1, 5):
+            mn = "vox" if k < 0 else f"vox_z{k}"
+            _cloth(rig, sex, m, P("skirt") & (zn == k), up["pelvis"], mn)
+            for cells, anchor, rot, joint in parts:
+                _mesh(m, cells & (zn == k), anchor, rot, J[joint], role, "v_" + joint, mn)
+        return
     metal = (m.mat == O.PLATE) | (m.mat == O.MAIL)
     if piece is not None:
         ore = np.isin(m.mat, PA.TINTED.get(outfit, ()))     # what the game colours by ore or leather type
@@ -190,13 +209,30 @@ def body(rig, sex, outfit, role):
 def hair(rig, sex, style, role, hat=False):
     h = M.worn(_model(sex, "base"), M.hair(style))
     if hat:
-        h.mat[~PC.hat_hair(style == "ponytail")] = 0
-    _mesh(h, h.mat > 0, (0, 0, (rig.b.hip_z + rig.b.spine + rig.b.chest_h) / U), mathutils.Matrix.Identity(3), rig.j["neck"], role, "v_hair", "vox")
+        h.mat[~PC.hat_hair(M.HS.STYLES[style][2])] = 0
+    _hair_mesh(rig, h, role)
 
 
-def show(rig, sex, name):
+def _hair_mesh(rig, h, role):
+    for mn, sel in (("vox_z3", h.mat == B.HAIR), ("vox", (h.mat > 0) & (h.mat != B.HAIR))):
+        _mesh(h, sel, (0, 0, (rig.b.hip_z + rig.b.spine + rig.b.chest_h) / U), mathutils.Matrix.Identity(3), rig.j["neck"], role, "v_hair", mn)
+
+
+def show(rig, sex, name, hairdo=None):
     """Any hero layer by its name without the hero_<sex>_ prefix."""
-    if name.startswith("hair_"):
+    if name.startswith("npc_"):
+        body(rig, sex, name, "show")
+        m = _model(sex, name)
+        if getattr(m, "hair_keep", None) is not None:   # the fringe in a hood
+            h = M.worn(m, M.hair("long" if sex == "f" else "short"))
+            h.mat[~m.hair_keep] = 0
+            _hair_mesh(rig, h, "show")
+        elif hairdo:                                    # previews only: the game draws hair as its own layer
+            hat = N.WEARS.get(name[4:], "").startswith(("felt", "straw"))
+            hair(rig, sex, hairdo, "show", hat)
+            if name[4:] in N.WEARS:
+                body(rig, sex, "npc_head_" + N.WEARS[name[4:]], "show")
+    elif name.startswith("hair_"):
         body(rig, sex, "base", "hold")
         hair(rig, sex, name.split("_")[1], "show", name.endswith("_hat"))
     else:
@@ -208,12 +244,16 @@ def jobs(anims):
     J = {}
     for sex in "mf":
         for o in O.OUTFITS:
-            J[f"hero_{sex}_{o}"] = dict(vox=sex, parts=[(lambda rig, sex=sex, o=o: body(rig, sex, o, "show"))], anims=anims, mask=o == "steel_armor")
+            J[f"hero_{sex}_{o}"] = dict(vox=sex, parts=[(lambda rig, sex=sex, o=o: body(rig, sex, o, "show"))], anims=anims, mask=o == "steel_armor", zones=o == "base")
         for p in PC.PIECES:
             J[f"hero_{sex}_{p}"] = dict(vox=sex, anims=anims, parts=[lambda rig, sex=sex, p=p: show(rig, sex, p)],
                                          mask=("vox_plate",) if p in PA.TINTED else False, marker=PA.MARKER.get(p.split("_")[0]))
         for st in M.HAIRS:
-            J[f"hero_{sex}_hair_{st}_hat"] = dict(vox=sex, anims=anims, parts=[lambda rig, sex=sex, st=st: show(rig, sex, f"hair_{st}_hat")])
+            J[f"hero_{sex}_hair_{st}_hat"] = dict(vox=sex, anims=anims, parts=[lambda rig, sex=sex, st=st: show(rig, sex, f"hair_{st}_hat")], zones=True)
             J[f"hero_{sex}_hair_{st}"] = dict(vox=sex, anims=anims, parts=[lambda rig, sex=sex: body(rig, sex, "base", "hold"),
-                                                                           lambda rig, sex=sex, st=st: hair(rig, sex, st, "show")])
+                                                                           lambda rig, sex=sex, st=st: hair(rig, sex, st, "show")], zones=True)
+    for n, (sex, _) in N.OUTFITS.items():               # townsfolk stand and run only
+        J["townsfolk_" + n] = dict(vox=sex, anims=["stance", "run"], zones=True, parts=[lambda rig, sex=sex, n=n: show(rig, sex, "npc_" + n)])
+    for n, (sex, _) in N.HEADGEAR.items():
+        J["townsfolk_head_" + n] = dict(vox=sex, anims=["stance", "run"], zones=True, parts=[lambda rig, sex=sex, n=n: body(rig, sex, "npc_head_" + n, "show")])
     return J

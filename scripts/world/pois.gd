@@ -619,10 +619,15 @@ func _layout_hut(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) ->
 	var roles: Array = spec.get("residents", ["hermit"])
 	var role: String = roles[rng.randi_range(0, roles.size() - 1)]
 	var names: Array = SettlementTown.people().get("names", ["Hermit"])
+	var female: bool = hash([c, "sex"]) % 2 == 1
+	var names_f: Array = SettlementTown.people().get("names_f", names)
+	if female:
+		names = names_f
 	var role_def: Dictionary = (SettlementTown.people().get("npc_roles", {}) as Dictionary).get(role, {})
 	p["npc_specs"].append({
 		"role": role, "name": "%s the %s" % [names[rng.randi_range(0, names.size() - 1)], role_def.get("title", role.capitalize())],
 		"body": role_def.get("body", ["clothes", "male_head1"]), "weapon": role_def.get("weapon", ""),
+		"look": PeopleLook.townsperson(role, female, String(role_def.get("weapon", "")), hash([c, role])),
 		"home": c + Vector2i(-1, 1), "workplace": p["name"], "wander": int(role_def.get("wander", 4)),
 		"area": (p["rect"] as Rect2i),
 	})

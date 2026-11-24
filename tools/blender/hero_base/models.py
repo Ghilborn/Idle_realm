@@ -14,15 +14,16 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
 import numpy as np  # noqa: E402
 import build as B  # noqa: E402
+import hairs as HS  # noqa: E402
 
-HAIRS = {"tousled": False, "ponytail": True}                       # style -> the head it was cut for (female?)
+HAIRS = {k: v[0] for k, v in HS.STYLES.items()}                    # style -> the head it was cut for (female?)
 _cache = {}
 
 
 def _built(female, hair):
     k = (female, hair)
     if k not in _cache:
-        _cache[k] = B.build(female, hair)
+        _cache[k] = B.build(female, False, (lambda m, f: HS.STYLES[hair][1](m)) if hair else None)
     return _cache[k]
 
 
@@ -32,7 +33,7 @@ def base(who):
 
 def hair(style):
     """Only the hair (and its tie): nothing of the head it was cut on."""
-    src = _built(HAIRS[style], True)
+    src = _built(HAIRS[style], style)
     m = B.Model(HAIRS[style])
     k = np.isin(src.mat, (B.HAIR, B.TIE))
     m.mat[k], m.part[k] = src.mat[k], src.part[k]

@@ -331,7 +331,7 @@
 		},
 		"king": {
 			"indoors": true,
-			"title": "King",
+			"title": "King", "sex": "m",
 			"body": [
 				"steel_armor",
 				"male_head2"

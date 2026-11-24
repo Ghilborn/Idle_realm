@@ -141,6 +141,7 @@ pick:     softmax over the top 5 with temperature = randomness
 - Stats: Health, Stamina (_optional, decide in prototyping_), carry weight / bag slots.
 - Equipment slots: weapon, off-hand, head, body, legs, feet, plus a tool (pickaxe, hatchet).
 - Clothing is worn piece by piece: hat, shirt, legs, gloves, boots and body armour, each its own item that shows on the hero. Any piece mixes with any other and there is no set bonus. One item fits both sexes, each with its own cut. The Mage robe and Noble coat are one piece covering shirt, legs and waist; hats trim the hair. There is one leather and one plate set; each piece takes the colour of its own ore or leather.
+- Townsfolk wear whole outfits by trade (guards in steel plate, nobles in richer colours, priests in cream, the King in red and gold) in muted natural dyes; cloth, leather, hair and skin vary from person to person. The hero's hair style, hair colour and skin are chosen at character creation.
 
 ## 5. Skills
 

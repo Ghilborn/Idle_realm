@@ -13,7 +13,7 @@ extends RefCounted
 ##  - A piece without a look (a sash, say) is not drawn. A layer that does not exist yet is left
 ##    out when `exists` is given (HeroSprites.has_layer), never an error.
 
-const HAIR: Array[String] = ["hero_m_hair_tousled", "hero_f_hair_ponytail"]  # male, female
+const HAIR: Array[String] = ["hero_m_hair_tousled", "hero_f_hair_ponytail"]  # male, female: the styles they start with
 ## Slots drawn between the body and the hair, in order.
 const ORDER: Array[String] = ["feet", "hands", "legs", "shirt", "armor", "waist"]
 
@@ -22,14 +22,14 @@ static func prefix(female: bool) -> String:
 	return "hero_f_" if female else "hero_m_"
 
 
-static func hair_layer(female: bool) -> String:
-	return HAIR[1 if female else 0]
+static func hair_layer(female: bool, style: String = "") -> String:
+	return PeopleLook.hair_layer(female, style)
 
 
 ## The layer stack (bottom first, without the weapon) for `equipment` ({slot: gear id}).
 ## `cape` is a ready layer name or "". `exists` (optional Callable(layer) -> bool) drops layers
 ## that have no art yet.
-static func layers(equipment: Dictionary, female: bool, cape: String = "", exists: Callable = Callable()) -> Array[String]:
+static func layers(equipment: Dictionary, female: bool, cape: String = "", exists: Callable = Callable(), style: String = "") -> Array[String]:
 	var pre := prefix(female)
 	var check := exists.is_valid()
 	var covered := {}
@@ -44,7 +44,9 @@ static func layers(equipment: Dictionary, female: bool, cape: String = "", exist
 		if look == "" or (check and not bool(exists.call(pre + look))):
 			continue
 		out.append(pre + look)
-	var hair := hair_layer(female)
+	var hair := hair_layer(female, style)
+	if check and not bool(exists.call(hair)):
+		hair = hair_layer(female)
 	if covered.has("hair") and check and bool(exists.call(hair + "_hat")):
 		hair += "_hat"
 	out.append(hair)

@@ -199,7 +199,73 @@ def fix_layer(name, order, d, out_dir, anchor):
         C.save_rgba(pages[k], os.path.join(out_dir, p))
 
 
-def render_layer(name, job, out_dir, work, dirs, fix=False):
+ZONE_RGB = {"vox_z0": (1, 0, 0), "vox_z1": (0, 1, 0), "vox_z2": (0, 0, 1), "vox_z3": (1, 1, 0), "vox_z4": (0, 1, 1)}
+
+
+def id_pass():
+    """Flat colours per colour zone (hero_base/rig.py MARKERS), one sharp sample: which zone each pixel shows."""
+    for o in bpy.data.objects:
+        if o.type != "MESH" or not o.data.materials:
+            continue
+        key = o.data.materials[0].name
+        nm = "id_" + (key if key in ZONE_RGB else "none")
+        mt = bpy.data.materials.get(nm)
+        if mt is None:
+            mt = bpy.data.materials.new(nm)
+            mt.use_nodes = True
+            nt = mt.node_tree
+            nt.nodes.clear()
+            e = nt.nodes.new("ShaderNodeEmission")
+            e.inputs[0].default_value = (*ZONE_RGB.get(key, (0, 0, 0)), 1)
+            nt.links.new(e.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
+        o.data.materials[0] = mt
+    sc = bpy.context.scene
+    sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.pixel_filter_type, sc.cycles.max_bounces = 1, False, "BOX", 0
+    sc.cycles.filter_width = 0.01
+    sc.view_settings.view_transform = "Standard"
+
+
+def zone_alpha(path):
+    """Marker alpha (0: none) of every pixel of an id_pass frame."""
+    q = C.load_rgba(path)
+    out = np.zeros(q.shape[:2], np.float32)
+    on = q[..., :3] > .5
+    for k, c in ZONE_RGB.items():
+        out[(on == np.array(c, bool)).all(-1) & (q[..., 3] > .5)] = HR.MARKERS[k]
+    return out
+
+
+def remark_layer(name, order, d, out_dir, anchor):
+    """--remark: adds the colour zone markers to an existing sheet (its pixels stay)."""
+    with open(os.path.join(out_dir, f"{name}.json")) as fh:
+        meta = json.load(fh)
+    meta["masks"] = []
+    pages = [C.load_rgba(os.path.join(out_dir, p)) for p in meta["pages"]]
+    masks = [np.zeros_like(p) for p in pages]
+    off = n = 0
+    for row, anim, i, f in order:
+        k, x, y, w, h, ox, oy = meta["anims"][anim][row][i]
+        if not w:
+            continue
+        z = zone_alpha(os.path.join(d, f"m_{f:04d}.png"))[oy + anchor[1]:oy + anchor[1] + h, ox + anchor[0]:ox + anchor[0] + w]
+        old = pages[k][y:y + h, x:x + w]
+        sel = (z > 0) & (old[..., 3] > .95)
+        off += int(((z > 0) & (old[..., 3] < .05)).sum())
+        n += int((z > 0).sum())
+        old[..., 3] = np.where(sel, z / 255.0, np.where(old[..., 3] > .9, 1.0, old[..., 3]))
+        masks[k][y:y + h, x:x + w, 3] = sel
+    print(f"remark {name}: {n} marked, {off} outside the old outline", flush=True)
+    if off > n * .01:
+        raise RuntimeError("the model has changed since the sheet was made: render the whole layer")
+    for k, p in enumerate(meta["pages"]):
+        C.save_rgba(pages[k], os.path.join(out_dir, p))
+        meta["masks"].append(f"{name}_mask.png" if k == 0 else f"{name}_mask_{k}.png")
+        C.save_rgba(masks[k], os.path.join(out_dir, meta["masks"][-1]))
+    with open(os.path.join(out_dir, f"{name}.json"), "w") as fh:
+        json.dump(meta, fh, separators=(",", ":"))
+
+
+def render_layer(name, job, out_dir, work, dirs, fix=False, remark=False):
     R._mats.clear()
     M._mats.clear()
     C.reset()
@@ -266,6 +332,12 @@ def render_layer(name, job, out_dir, work, dirs, fix=False):
     if fix:
         fix_layer(name, order, d, out_dir, (F // 2, F - (120 if big else 60)))
         return
+    if remark:
+        id_pass()
+        scene.render.filepath = os.path.join(d, "m_")
+        bpy.ops.render.render(animation=True)
+        remark_layer(name, order, d, out_dir, (F // 2, F - 60))
+        return
     scene.render.filepath = os.path.join(d, "f_")
     bpy.ops.render.render(animation=True)
     redo_black(d, [o[3] for o in order])
@@ -277,6 +349,12 @@ def render_layer(name, job, out_dir, work, dirs, fix=False):
                 o.is_holdout = not plate
         scene.render.filepath = os.path.join(d, "m_")
         bpy.ops.render.render(animation=True)
+    if job.get("zones"):
+        id_pass()
+        scene.render.filepath = os.path.join(d, "m_")
+        bpy.ops.render.render(animation=True)
+        pack(name, order, d, out_dir, (F // 2, F - 60), "zones", masks_too=True)
+        return
     anchor = (F // 2, F - (120 if big else 60))
     pack(name, order, d, out_dir, anchor, job.get("mask"), job.get("marker") or (253 if isinstance(job.get("mask"), tuple) else 254), masks_too=isinstance(job.get("mask"), tuple))
 
@@ -286,7 +364,10 @@ def pack(name, order, d, out_dir, anchor, mask, marker=254, cutoff=0.004, masks_
     crops = []
     for row, anim, i, f in order:
         px = C.load_rgba(os.path.join(d, f"f_{f:04d}.png"))
-        if mask:
+        if mask == "zones":
+            z = zone_alpha(os.path.join(d, f"m_{f:04d}.png"))
+            px[..., 3] = np.where((z > 0) & (px[..., 3] > .95), z / 255.0, np.where(px[..., 3] > .9, 1.0, px[..., 3]))
+        elif mask:
             m = C.load_rgba(os.path.join(d, f"m_{f:04d}.png"))[..., 3]
             plate = (m > 0.5) & (px[..., 3] > 0.99)
             px[..., 3] = np.where(plate, marker / 255.0, px[..., 3])
@@ -326,7 +407,7 @@ def pack(name, order, d, out_dir, anchor, mask, marker=254, cutoff=0.004, masks_
         names.append(fn)
         if masks_too:  # the marked pixels alone, so the game can restore them after blending
             mk = np.zeros_like(sheet)
-            mk[..., 3] = np.where(np.abs(sheet[..., 3] * 255.0 - marker) < 0.5, 1.0, 0.0)
+            mk[..., 3] = (np.isin(np.round(sheet[..., 3] * 255.0), list(HR.MARKERS.values())) if mask == "zones" else np.abs(sheet[..., 3] * 255.0 - marker) < 0.5)
             mfn = f"{name}_mask.png" if k == 0 else f"{name}_mask_{k}.png"
             C.save_rgba(mk, os.path.join(out_dir, mfn))
             masks.append(mfn)
@@ -345,7 +426,8 @@ def main():
     dirs = list(range(8))
     only = None
     fix = "--fix" in argv
-    argv = [a for a in argv if a != "--fix"]
+    remark = "--remark" in argv
+    argv = [a for a in argv if a not in ("--fix", "--remark")]
     names, masks = [], []
     for a in argv[2:]:
         if a.startswith("--anims="):
@@ -363,7 +445,7 @@ def main():
         job = dict(J[name])
         if only:
             job["anims"] = [a for a in job["anims"] if a in only]
-        render_layer(name, job, out_dir, work, dirs, fix)
+        render_layer(name, job, out_dir, work, dirs, fix, remark)
 
 
 if not os.environ.get("RL_NO_MAIN"):

@@ -80,6 +80,10 @@ func _warm_up() -> void:
 	PropArt.sprite_for("")
 	var looks := {}
 	for spec in town.npc_specs:
+		var look: Dictionary = spec.get("look", {})
+		if not look.is_empty() and PeopleLook.has_art(look):
+			PeopleLook.warm_up(look)
+			continue
 		var body: Array[String] = []
 		for layer in spec.get("body", ["clothes", "male_head1"]):
 			body.append(String(layer))

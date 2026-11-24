@@ -12,6 +12,8 @@ var _chars: Array[Dictionary] = []
 # Creation state.
 var _name_edit: LineEdit
 var _female := false
+var _features := {}  # hair_style, hair_color, skin_color ("" or missing: as drawn)
+var _features_box: VBoxContainer
 var _class_id := ""
 var _custom: Dictionary = {}  # skill -> points
 var _stats: Dictionary = {}
@@ -209,6 +211,7 @@ func _show_create() -> void:
 	_clear_page()
 	_class_id = Archetypes.default_id()
 	_female = false
+	_features = {}
 	_custom = {}
 	_seed = randi_range(1, 2_000_000_000)
 	_stats = (Archetypes.get_def(_class_id).get("stats", Attributes.defaults()) as Dictionary).duplicate()
@@ -249,12 +252,15 @@ func _show_create() -> void:
 	preview.custom_minimum_size = Vector2(0, 250)
 	preview.draw.connect(func() -> void: _draw_preview(preview))
 	col.add_child(preview)
+	_features_box = VBoxContainer.new()
+	_features_box.add_theme_constant_override("separation", 8)
 	var sex_buttons: Array[Button] = []
 	for label: String in ["Male", "Female"]:
 		var b := _button(label, func() -> void:
 			_female = label == "Female"
 			for sb in sex_buttons:
 				sb.button_pressed = (sb.text == "Female") == _female
+			_fill_features(preview)
 			preview.queue_redraw(), 24, 72)
 		b.toggle_mode = true
 		b.button_pressed = (label == "Female") == _female
@@ -262,6 +268,8 @@ func _show_create() -> void:
 		sex_buttons.append(b)
 		sex_row.add_child(b)
 	col.add_child(sex_row)
+	col.add_child(_features_box)
+	_fill_features(preview)
 
 	# Class.
 	col.add_child(_label("Class", 26))
@@ -311,10 +319,76 @@ func _show_create() -> void:
 	_refresh_create()
 
 
+## Hair style, hair colour and skin choices for the chosen build.
+func _fill_features(preview: Control) -> void:
+	for c in _features_box.get_children():
+		_features_box.remove_child(c)
+		c.queue_free()
+	var style_grid := GridContainer.new()
+	style_grid.columns = 2
+	style_grid.add_theme_constant_override("h_separation", 8)
+	style_grid.add_theme_constant_override("v_separation", 8)
+	var group := ButtonGroup.new()
+	var styles := PeopleLook.styles(_female)
+	var chosen := PeopleLook.hair_layer(_female, String(_features.get("hair_style", "")))
+	for s: Dictionary in styles:
+		var id := String(s["id"])
+		if not HeroSprites.has_layer(PeopleLook.hair_layer(_female, id)):
+			continue
+		var b := _button(String(s["name"]), func() -> void:
+			_features["hair_style"] = id
+			preview.queue_redraw(), 22, 70)
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = PeopleLook.hair_layer(_female, id) == chosen
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		style_grid.add_child(b)
+	_features_box.add_child(_label("Hair", 26))
+	_features_box.add_child(style_grid)
+	_features_box.add_child(_swatches("hair_color", PeopleLook.data()["hair_colors"], preview))
+	_features_box.add_child(_label("Skin", 26))
+	_features_box.add_child(_swatches("skin_color", PeopleLook.data()["skin_colors"], preview))
+	_tint_preview(preview)
+
+
+## A row of colours to tap; the first is the art as it is drawn.
+func _swatches(key: String, colors: Array, preview: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var group := ButtonGroup.new()
+	for i in colors.size():
+		var value := String(colors[i]) if i > 0 else ""
+		var b := _button("", func() -> void:
+			_features[key] = value
+			_tint_preview(preview), 22, 70)
+		b.toggle_mode = true
+		b.button_group = group
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			var box := StyleBoxFlat.new()
+			box.bg_color = Color(String(colors[i]))
+			box.set_corner_radius_all(8)
+			box.set_border_width_all(5 if state.contains("pressed") else 2)
+			box.border_color = Color("f4e2b0") if state.contains("pressed") else Color(0, 0, 0, 0.5)
+			b.add_theme_stylebox_override(state, StyleBoxEmpty.new() if state == "focus" else box)
+		b.button_pressed = String(_features.get(key, "")) == value
+		row.add_child(b)
+	return row
+
+
+func _tint_preview(preview: Control) -> void:
+	var tints := {}
+	for pair: Array in [["skin", "skin_color"], ["hair", "hair_color"]]:
+		if String(_features.get(pair[1], "")) != "":
+			tints[pair[0]] = [Color(String(_features[pair[1]]))]
+	HeroSprites.set_tints(preview, tints)
+	preview.queue_redraw()
+
+
 ## The chosen build in the class's starting clothes, facing the viewer.
 func _draw_preview(c: Control) -> void:
 	var def := Archetypes.resolve({"archetype": _class_id, "skills": _custom})
-	var frames := HeroSprites.build_cached(HeroLook.layers(Archetypes.look_equipment(def), _female, "", HeroSprites.has_layer), "", HeroSprites.WALK_ONLY_COLUMNS)
+	var frames := HeroSprites.build_cached(HeroLook.layers(Archetypes.look_equipment(def), _female, "", HeroSprites.has_layer, String(_features.get("hair_style", ""))), "", HeroSprites.WALK_ONLY_COLUMNS)
 	if not frames.has_animation("stance_s"):
 		return
 	var at := frames.get_frame_texture("stance_s", 0) as AtlasTexture
@@ -463,6 +537,7 @@ func _random_name() -> String:
 
 func _begin_game() -> void:
 	var spec := {"name": _name_edit.text.strip_edges(), "archetype": _class_id, "stats": _stats.duplicate(), "seed": _seed, "female": _female}
+	spec.merge(_features)
 	if _class_id == Archetypes.CUSTOM:
 		spec["skills"] = _custom.duplicate()
 	_session().start_new(spec)

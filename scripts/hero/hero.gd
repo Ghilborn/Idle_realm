@@ -1166,7 +1166,7 @@ func _wear_look(frames: SpriteFrames, serial: int) -> void:
 
 ## The sprite layers of what is worn (HeroLook), leaving out pieces that have no art yet.
 func _look_layers() -> Array[String]:
-	return HeroLook.layers(equipment, female, _cape_layer(), HeroSprites.has_layer)
+	return HeroLook.layers(equipment, female, _cape_layer(), HeroSprites.has_layer, hair_style)
 
 
 ## Each worn piece and a metal weapon show the colour of their own ore or leather (gear.json
@@ -1184,6 +1184,9 @@ func gear_tints() -> Dictionary:
 		var c := ore_colors(String(equipment.get(slot, "")))
 		if c[0].a > 0.0:
 			out[slot] = c
+	for look: Array in [["skin", skin_color], ["hair", hair_color]]:
+		if String(look[1]) != "":
+			out[look[0]] = [Color(String(look[1]))]
 	return out
 
 
@@ -4061,6 +4064,19 @@ func heal_spell_now() -> String:
 
 const HAIR_LAYERS: Array[String] = HeroLook.HAIR  # male, female
 var female := false
+## Chosen at character creation (data/looks.json); "" = as the art is drawn.
+var hair_style := ""
+var hair_color := ""
+var skin_color := ""
+
+
+## Takes the hair and skin of a character-creation spec or a save.
+func set_features(d: Dictionary) -> void:
+	hair_style = String(d.get("hair_style", ""))
+	hair_color = String(d.get("hair_color", ""))
+	skin_color = String(d.get("skin_color", ""))
+	if _sprite != null:
+		_refresh_look()
 
 
 ## Switches the hero's look to the female build (or back).

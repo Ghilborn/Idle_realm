@@ -67,8 +67,16 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 	var body: Array[String] = []
 	for layer in spec.get("body", ["clothes", "male_head1"]):
 		body.append(String(layer))
-	var frames := HeroSprites.build_cached(body, String(spec.get("weapon", "")), HeroSprites.WALK_ONLY_COLUMNS)
+	var look: Dictionary = spec.get("look", {})
+	if not look.is_empty() and PeopleLook.has_art(look):
+		body.assign([String(look["outfit"])])
+	else:
+		look = {}
+	var weapon := String(spec.get("weapon", "")) if look.is_empty() else String(look["weapon"])
+	var frames := HeroSprites.build_cached(body, weapon, HeroSprites.WALK_ONLY_COLUMNS)
 	setup_walker(world, sched.cell, frames, rng_seed)
+	if not look.is_empty():
+		PeopleLook.dress(_sprite, look)
 	_rng = sched.rng  # one random stream for the node and its schedule
 	name = "Npc_%s" % npc_name.validate_node_name()
 	if sched.mode == TownsfolkSchedule.Mode.TRIP:

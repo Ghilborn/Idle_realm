@@ -1573,6 +1573,11 @@ func _make_city_people(cfg: Dictionary, roles: Dictionary, names: Array, names_f
 			room -= 1
 
 
+## Everyone's look follows from the settlement and their place in it.
+func seed_for_looks() -> int:
+	return hash([bounds, spawn_cell])
+
+
 ## Name, title, look and stroll range of a new townsperson of `role` (not yet added).
 func _new_spec(role: String, roles: Dictionary, names: Array, names_f: Array) -> Dictionary:
 	var r: Dictionary = roles.get(role, {})
@@ -1581,14 +1586,9 @@ func _new_spec(role: String, roles: Dictionary, names: Array, names_f: Array) ->
 	if not options.is_empty():
 		body = options[_rng.randi_range(0, options.size() - 1)]
 	var weapon: String = r.get("weapon", "")
-	var look := String(r.get("look", role))
-	var pool := names_f if bool(r.get("female", false)) and not names_f.is_empty() else names
-	if HeroSprites.has_layer("npc_%s_0" % look):
-		var k := _rng.randi_range(0, 3)
-		body = ["npc_%s_%d" % [look, k]]
-		weapon = ""
-		if k % 2 == 1 and not names_f.is_empty():
-			pool = names_f
+	var k := _rng.randi_range(0, 3)
+	var female := String(r.get("sex", "")) != "m" and (bool(r.get("female", false)) or k % 2 == 1) and not names_f.is_empty()
+	var pool := names_f if female else names
 	var person: String = pool[_rng.randi_range(0, pool.size() - 1)] if not pool.is_empty() else "Townsperson"
 	var title: String = r.get("title", role.capitalize() if not roles.has(role) else "")
 	var wander: Variant = r.get("wander", 4)
@@ -1597,6 +1597,7 @@ func _new_spec(role: String, roles: Dictionary, names: Array, names_f: Array) ->
 		"name": person if title == "" else "%s the %s" % [person, title],
 		"body": body,
 		"weapon": weapon,
+		"look": PeopleLook.townsperson(role, female, weapon, hash([seed_for_looks(), role, npc_specs.size(), k])),
 		"wander": -1 if String(str(wander)) == "town" else int(wander),
 	}
 

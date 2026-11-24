@@ -405,6 +405,29 @@ func _add_dungeon_entries(out: Array[Dictionary]) -> void:
 		out.append(best)
 
 
+## On the surface: treasure chests sitting in nearby locations (e.g. Meadow Cemeteries).
+func _add_surface_chests(out: Array[Dictionary]) -> void:
+	var p := hero.personality
+	var world := hero.world()
+	var dungeons := world.generator.dungeons
+	var exploration := world.exploration
+	var reach := int(SEARCH_RADIUS * 1.5)
+	var area := Rect2i(hero.cell - Vector2i(reach, reach), Vector2i(reach * 2 + 1, reach * 2 + 1))
+	for poi in world.generator.pois.cached_pois_in_rect(area):
+		for ch: Dictionary in poi.get("chests", []):
+			var c: Vector2i = ch["cell"]
+			if dungeons.is_opened(ch, hero.clock) or not exploration.is_explored(c) or hero.memory.is_blacklisted(c, hero.clock):
+				continue
+			var spot := _adjacent_spot(c)
+			if spot == c:
+				continue
+			var dist := Vector2(spot - hero.cell).length()
+			var score := 0.35 * (1.0 + p.k("reward_weight")) * pow(p.bias("dungeon"), _k()) - _travel(dist)
+			var plan := _plan(Act.CHEST, spot, c, score, "Treasure", _why(["reward_weight", "bias.dungeon"], ["a chest"]), 4.0, "stance")
+			plan["chest"] = ch
+			out.append(plan)
+
+
 ## Underground: open chests, go deeper, or head for the exit.
 func _add_dungeon(out: Array[Dictionary]) -> void:
 	var p := hero.personality
@@ -654,6 +677,7 @@ func candidates() -> Array[Dictionary]:
 		_add_dungeon(out)
 	else:
 		_add_dungeon_entries(out)
+		_add_surface_chests(out)
 		_add_housing(out)
 
 

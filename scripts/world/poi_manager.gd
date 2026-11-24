@@ -119,6 +119,8 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 	var nodes: Array[Node2D] = []
 	for pr: Dictionary in p["props"]:
 		var prop := PropArt.new()
+		if String(pr["kind"]) == "chest":
+			prop.dungeons = world.generator.dungeons
 		prop.setup(world, pr["cell"], pr["kind"])
 		prop.visible = world.is_shown(pr["cell"])
 		world.add_child(prop)

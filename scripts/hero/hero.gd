@@ -2742,7 +2742,7 @@ var _torch_flame: Node2D
 var _wisp: Node2D
 var _glow_orb: Node2D
 var _gear_check_left := 0.0
-var _heard_of_cellars := false  # told of the beginner dungeon near town (on the first check)
+var _heard_of_waystone := false  # learns of the home town's waystone on the first check
 ## Learned the Glow spell (from a Spell Scroll: Glow), and seconds left on the current one.
 var glow_known := false
 ## Spells learned from Spell Scrolls ({id: true}); every hero starts knowing Fireball.
@@ -2839,11 +2839,8 @@ func _tend_gear(delta: float) -> void:
 	_tend_home_horse()
 	_tend_horse_place()
 	_tend_mule()
-	if not _heard_of_cellars and _world != null and not Dungeons.is_dungeon(cell):
-		_heard_of_cellars = true
-		var bp := _world.generator.pois.beginner_poi()
-		if not bp.is_empty() and not memory.places.has(bp["id"]):
-			discover_poi(bp)  # townsfolk all know of it: a good first dungeon
+	if not _heard_of_waystone and _world != null and not Dungeons.is_dungeon(cell):
+		_heard_of_waystone = true
 		var home_ws := _world.generator.waystones.at_grid(Vector2i.ZERO)
 		if not home_ws.is_empty():
 			discover_poi(home_ws)  # the town's own waystone

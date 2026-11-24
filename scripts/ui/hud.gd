@@ -1522,7 +1522,7 @@ func _fit_safe_area() -> void:
 
 # --- Magic items in the bag (the player decides) -----------------------------------------
 
-const SLOT_NAMES := {"weapon": "Weapon", "offhand": "Off hand", "trinket": "Trinket", "ring2": "Ring", "pack": "Pack", "armor": "Body", "hands": "Hands", "head": "Head", "feet": "Feet",
+const SLOT_NAMES := {"weapon": "Weapon", "offhand": "Off hand", "trinket": "Trinket", "ring2": "Ring", "pack": "Pack", "armor": "Body", "shirt": "Shirt", "legs": "Legs", "hands": "Hands", "head": "Head", "feet": "Feet",
 	"back": "Back", "waist": "Waist", "ring": "Ring", "neck": "Neck", "wrist": "Wrist"}
 
 

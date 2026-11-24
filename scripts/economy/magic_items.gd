@@ -224,6 +224,7 @@ static func pool_of(id: String) -> String:
 			if Gear.is_quiver(id):
 				return "quiver"
 			return "shield" if Gear.is_shield(id) else ""
+		"legs": return "armor"
 		"feet": return "boots"
 		"hands": return "gloves"
 		"head": return "cap"

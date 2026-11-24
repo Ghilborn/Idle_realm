@@ -4,9 +4,9 @@
 	"appraisal_bonus": 0.5,
 	"relations_effect": 0.1,
 	"shops": {
-		"blacksmith": { "buys": ["ore", "ingot", "metal_gear"], "rate": 0.55, "sells": ["copper_ingot", "iron_ingot", "dagger:iron_ore", "shortsword:iron_ore", "longsword:iron_ore", "greatsword:iron_ore", "steel_armor:iron_ore", "buckler:iron_ore", "kite_shield:iron_ore", "tower_shield:iron_ore", "hatchet:iron_ore", "pickaxe"] },
+		"blacksmith": { "buys": ["ore", "ingot", "metal_gear"], "rate": 0.55, "sells": ["copper_ingot", "iron_ingot", "dagger:iron_ore", "shortsword:iron_ore", "longsword:iron_ore", "greatsword:iron_ore", "steel_armor:iron_ore", "plate_legs:iron_ore", "plate_gloves:iron_ore", "plate_boots:iron_ore", "buckler:iron_ore", "kite_shield:iron_ore", "tower_shield:iron_ore", "hatchet:iron_ore", "pickaxe"] },
 		"carpenter": { "buys": ["wood", "wood_gear"], "rate": 0.55, "sells": ["staff:logs", "greatstaff:oak_logs", "longbow:logs", "buckler:logs", "deed_cottage", "deed_stone_house", "deed_villa", "deed_tower", "deed_keep"] },
-		"tailor": { "buys": ["cloth_gear", "leather_gear"], "rate": 0.55, "sells": ["cloth_armor:cloth", "leather_armor:leather", "studded_armor:leather", "cloth", "leather"] },
+		"tailor": { "buys": ["cloth_gear", "leather_gear"], "rate": 0.55, "sells": ["cloth_armor:cloth", "leather_armor:leather", "studded_armor:leather", "leather_legs:leather", "leather_gloves:leather", "leather_boots:leather", "traveller_shirt:cloth", "traveller_legwear:cloth", "mage_shirt:cloth", "mage_legwear:cloth", "mage_gloves:cloth", "mage_boots:cloth", "noble_shirt:cloth", "noble_legwear:cloth", "noble_gloves:leather", "noble_boots:leather", "noble_attire:cloth", "cap:leather", "cloth", "leather"] },
 		"mages_guild": { "buys": ["scrolls", "paper_gear"], "rate": 0.6, "sells": ["parchment", "spellbook:apprentice_primer", "spellbook:ember_codex", "spellbook:hedge_witch_almanac"] },
 		"general_store": { "buys": ["any"], "rate": 0.4, "sells": ["bandage", "torch:logs", "cloth", "leather", "hatchet:iron_ore", "pickaxe", "fishing_rod"] },
 		"bowyer": { "buys": ["wood", "wood_gear", "leather_gear"], "rate": 0.55, "sells": ["quiver:leather", "hunters_quiver:leather", "swiftdraw_quiver:leather", "leather", "shortbow:logs", "longbow:logs", "longbow:oak_logs"] },

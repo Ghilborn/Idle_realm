@@ -311,9 +311,10 @@ func _show_create() -> void:
 	_refresh_create()
 
 
-## The chosen build in plain clothes, facing the viewer.
+## The chosen build in the class's starting clothes, facing the viewer.
 func _draw_preview(c: Control) -> void:
-	var frames := HeroSprites.build_cached(Hero.look_layers(_female, "clothes"), "", HeroSprites.WALK_ONLY_COLUMNS)
+	var def := Archetypes.resolve({"archetype": _class_id, "skills": _custom})
+	var frames := HeroSprites.build_cached(HeroLook.layers(Archetypes.look_equipment(def), _female, "", HeroSprites.has_layer), "", HeroSprites.WALK_ONLY_COLUMNS)
 	if not frames.has_animation("stance_s"):
 		return
 	var at := frames.get_frame_texture("stance_s", 0) as AtlasTexture

@@ -5,8 +5,8 @@ extends Control
 
 signal slot_pressed(slot: String)
 
-const LEFT: Array[String] = ["head", "neck", "back", "armor", "waist", "offhand", "pack"]
-const RIGHT: Array[String] = ["weapon", "hands", "ring", "ring2", "wrist", "feet", "trinket"]
+const LEFT: Array[String] = ["head", "neck", "back", "shirt", "armor", "waist", "offhand", "pack"]
+const RIGHT: Array[String] = ["weapon", "hands", "ring", "ring2", "wrist", "legs", "feet", "trinket"]
 const SLOT := 78.0
 
 var _hero: Hero
@@ -16,7 +16,8 @@ var _figure: Texture2D
 func show_hero(hero: Hero) -> void:
 	_hero = hero
 	_figure = hero.portrait_texture()
-	custom_minimum_size = Vector2(0, (SLOT + 4) * 7 + 30)
+	HeroSprites.set_tints(self, hero.gear_tints())  # worn metal and leather in their own colours
+	custom_minimum_size = Vector2(0, (SLOT + 4) * maxi(LEFT.size(), RIGHT.size()) + 30)
 	queue_redraw()
 
 

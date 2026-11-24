@@ -488,4 +488,9 @@ static func _preference_fit(hero: Hero, id: String) -> float:
 		if String(g["base"]) != base:
 			return -1.0
 		return 1.0 if Gear.parse(String(hero.equipment.get("armor", ""))).get("base", "") != base else 0.0
+	if slot in ["legs", "hands", "feet"] and hero.orders.armour != "":
+		# The rest of a suit follows the body: metal only with heavy armour, leather leggings never with a robe.
+		var fam := String(g["def"].get("family", ""))
+		if (fam == "metal" and hero.orders.armour != "heavy") or (fam == "leather" and slot == "legs" and hero.orders.armour == "plain"):
+			return -1.0
 	return 0.0

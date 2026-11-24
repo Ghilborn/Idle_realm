@@ -208,3 +208,9 @@ Design: §6.1a. Each step passes `tools/check.ps1` and is committed on its own.
   - Left: lay extra cities out off the main thread (about 3 s hitch); city kinds shaping districts; highways; scouting (`orders.gd`) counts only villages as towns.
 - [ ] 14.11 Art: research medieval architecture, then a new modular kit through `create_art_assets` (spec → stills → owner approval → full renders).
   - Kit rendered (768 pieces). In game: settlement buildings and the city walls draw with the kit (`BuildingKit`, `data/building_kit.json`, plan docs/plans/14_11_ingame.md), the placeholder box as fallback. Left: jetties, porches, balconies, gate passage pieces, water gates, kit furniture in `InteriorView`; city walls are tall next to 1-storey houses.
+
+## Hero clothing, piece by piece ✅ built (2026-11-24), needs play-testing
+
+- [x] Traveller, Mage, Noble, leather and plate pieces for both sexes (50 layers), mix and match, tinted per piece by ore or leather.
+- [x] Items, recipes, shops, loot and starting gear for every piece; old saves keep their armour value.
+- [ ] Capes, item icons and more hats (waiting for reference images); weapons restyle (reference saved); leather types and colours.

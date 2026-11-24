@@ -115,7 +115,6 @@ var gold := 0  # carried (lost to the corpse on death until recovered)
 var bank_gold := 0
 ## Equipped gear ids by slot ("weapon", "armor"), e.g. "longsword:iron_ore".
 var equipment: Dictionary = {}
-var _head_layer := HAIR_LAYERS[0]  # the hair, drawn over the bald body
 var is_ghost := false
 var corpse: Corpse
 var spawner: MonsterSpawner  # set by Main; null in tests without monsters
@@ -161,8 +160,11 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	life.interests = orders.interests()
 
 	var start_gear: Dictionary = Gear.data().get("starting", {})
-	equipment = {"weapon": String(start_gear.get("weapon", "longsword:iron_ore")), "armor": String(start_gear.get("armor", "cloth_armor:cloth"))}
-	var body: Array[String] = [_body_layer(Gear.layer(equipment["armor"])), _head_layer]  # (set_female swaps them for the female ones)
+	equipment = {"weapon": String(start_gear.get("weapon", "longsword:iron_ore")), "armor": String(start_gear.get("armor", ""))}
+	for slot: String in ["shirt", "legs", "feet"]:  # the traveller's clothes and boots (classes only change weapon, armor, off hand)
+		if String(start_gear.get(slot, "")) != "":
+			equipment[slot] = String(start_gear[slot])
+	var body := _look_layers()  # (set_female swaps them for the female ones)
 	var weapon_id := Gear.layer(equipment["weapon"])
 	var hc: Dictionary = Combat.data().get("hero", {})
 	_apply_bonuses()  # health and carrying come from Strength
@@ -1138,17 +1140,21 @@ func equip(id: String) -> void:
 	_stats_updated()
 
 
+var _look_serial := 0  # counts look changes, so a late one doesn't replace a newer
+
+
 ## Rebuilds the sprite to show the equipped armour and weapon.
 func _refresh_look() -> void:
-	var body: Array[String] = []
-	var armor_layer := Gear.layer(String(equipment.get("armor", "")))
-	body.append(_body_layer(armor_layer))
-	body.append(_head_layer)
-	var cape := _cape_layer()
-	if cape != "":
-		body.append(cape)
-	body.append(_head_layer)
-	var frames := HeroSprites.build_cached(body, _held_tool if _held_tool != "" else Gear.layer(String(equipment.get("weapon", ""))))
+	_look_serial += 1
+	if _sprite == null:
+		return
+	HeroSprites.build_outfit(_look_layers(), _held_tool if _held_tool != "" else Gear.layer(String(equipment.get("weapon", ""))), _wear_look.bind(_look_serial))
+
+
+## The frames of a look are ready (the old look stays on until then; a newer change wins).
+func _wear_look(frames: SpriteFrames, serial: int) -> void:
+	if serial != _look_serial:
+		return
 	if _sprite != null:
 		var anim := _sprite.animation
 		_sprite.sprite_frames = frames
@@ -1158,25 +1164,37 @@ func _refresh_look() -> void:
 	_apply_ore_tint()
 
 
-## Plate armour and a metal weapon show their ores' colours (gear.json materials color / color2).
+## The sprite layers of what is worn (HeroLook), leaving out pieces that have no art yet.
+func _look_layers() -> Array[String]:
+	return HeroLook.layers(equipment, female, _cape_layer(), HeroSprites.has_layer)
+
+
+## Each worn piece and a metal weapon show the colour of their own ore or leather (gear.json
+## materials color / color2).
 func _apply_ore_tint() -> void:
-	if _sprite == null:
-		return
-	var a := ore_colors(String(equipment.get("armor", "")))
-	var w: Array[Color] = [Color(0, 0, 0, 0), Color(0, 0, 0, 0)]
-	if _held_tool == "":
-		w = ore_colors(String(equipment.get("weapon", "")))
-	HeroSprites.set_metal_tints(_sprite, a[0], a[1], w[0], w[1])
+	if _sprite != null:
+		HeroSprites.set_tints(_sprite, gear_tints())
 
 
-## [color, color2] of the ore a piece of gear is made from (alpha 0 when it isn't metal).
+func gear_tints() -> Dictionary:
+	var out := {}
+	for slot in HeroSprites.TINT_SLOTS:
+		if slot == "weapon" and _held_tool != "":
+			continue
+		var c := ore_colors(String(equipment.get(slot, "")))
+		if c[0].a > 0.0:
+			out[slot] = c
+	return out
+
+
+## [color, color2] of the ore or leather a piece of gear is made from (alpha 0 when it has no colour).
 static func ore_colors(id: String) -> Array[Color]:
 	var none: Array[Color] = [Color(0, 0, 0, 0), Color(0, 0, 0, 0)]
 	var g := Gear.parse(id)
 	if g.is_empty():
 		return none
 	var md := Gear.material_def(String(g.get("material", "")))
-	if String(md.get("family", "")) != "metal" or not md.has("color"):
+	if not String(md.get("family", "")) in ["metal", "leather"] or not md.has("color"):
 		return none
 	return [Color(String(md["color"])), Color(String(md["color2"])) if md.has("color2") else Color(0, 0, 0, 0)]
 
@@ -1969,11 +1987,15 @@ func player_equip(id: String) -> bool:
 ## Player choice from the Bag tab: take off a worn item (it goes back in the bag).
 func player_unequip(slot: String) -> bool:
 	var id := String(equipment.get(slot, ""))
-	if id == "" or slot in ["weapon", "armor"]:
-		return false  # the hero always keeps a weapon and body armour on
-	equipment.erase(slot)
+	if id == "" or slot == "weapon":
+		return false  # the hero always keeps a weapon in hand
+	if slot == "armor":
+		equipment["armor"] = ""  # no body armour: shirt and legs show (zero armour from it)
+	else:
+		equipment.erase(slot)
 	bag.add(id)
 	_apply_gear_bonuses()
+	_refresh_look()
 	return true
 
 
@@ -4040,14 +4062,13 @@ func heal_spell_now() -> String:
 
 # --- Sex and capes (voxel layers hero_m_*, hero_f_*, cape_* from tools/blender/render_layers.py) ---
 
-const HAIR_LAYERS: Array[String] = ["hero_m_hair_tousled", "hero_f_hair_ponytail"]  # male, female
+const HAIR_LAYERS: Array[String] = HeroLook.HAIR  # male, female
 var female := false
 
 
 ## Switches the hero's look to the female build (or back).
 func set_female(f: bool) -> void:
 	female = f
-	_head_layer = HAIR_LAYERS[1 if f else 0]
 	if _sprite != null:
 		_refresh_look()
 
@@ -4055,12 +4076,6 @@ func set_female(f: bool) -> void:
 ## Body and hair layers of a hero of either sex in `layer` (for previews).
 static func look_layers(f: bool, layer: String) -> Array[String]:
 	return [("hero_f_" if f else "hero_m_") + layer, HAIR_LAYERS[1 if f else 0]] as Array[String]
-
-
-## `layer` (clothes, steel_armor...; "" = no armour, just underwear) on this hero's build.
-func _body_layer(layer: String) -> String:
-	var prefix := "hero_f_" if female else "hero_m_"
-	return prefix + layer if layer != "" and HeroSprites.has_layer(prefix + layer) else prefix + "base"
 
 
 ## The cape layer for a worn cloak (a style that suits the class), or "".

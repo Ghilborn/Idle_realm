@@ -137,7 +137,69 @@ def add_fish_lines(rig, frames):
     return out
 
 
-def render_layer(name, job, out_dir, work, dirs):
+def is_black(px):
+    """A failed render: the shape is there, but every pixel is black (the GPU denoiser does this now and then)."""
+    o = px[..., 3] > 0.8
+    return o.sum() > 15 and px[..., :3][o].mean() < 0.012
+
+
+def on_cpu():
+    scene = bpy.context.scene
+    scene.cycles.device = "CPU"
+    scene.cycles.denoising_use_gpu = False
+    scene.render.use_persistent_data = False
+
+
+def redo_black(d, frames):
+    """Renders the black ones of `frames` again, on the CPU."""
+    for _ in range(3):
+        bad = [f for f in frames if is_black(C.load_rgba(os.path.join(d, f"f_{f:04d}.png")))]
+        if not bad:
+            return
+        print(f"redoing {len(bad)} black frames", flush=True)
+        on_cpu()
+        render_frames(d, bad)
+    raise RuntimeError(f"still black after three tries: {d}")
+
+
+def render_frames(d, frames):
+    scene = bpy.context.scene
+    for f in frames:
+        scene.frame_set(f)
+        scene.render.filepath = os.path.join(d, f"f_{f:04d}.png")
+        bpy.ops.render.render(write_still=True)
+
+
+def fix_layer(name, order, d, out_dir, anchor):
+    """--fix: renders only the black frames of an existing sheet and puts them in place (alpha stays)."""
+    with open(os.path.join(out_dir, f"{name}.json")) as fh:
+        meta = json.load(fh)
+    pages = [C.load_rgba(os.path.join(out_dir, p)) for p in meta["pages"]]
+    bad = []
+    for row, anim, i, f in order:
+        k, x, y, w, h, ox, oy = meta["anims"][anim][row][i]
+        if w and is_black(pages[k][y:y + h, x:x + w]):
+            bad.append((f, k, x, y, w, h, ox + anchor[0], oy + anchor[1]))
+    print(f"fix {name}: {len(bad)} black frames", flush=True)
+    if not bad:
+        return
+    on_cpu()
+    render_frames(d, [b[0] for b in bad])
+    redo_black(d, [b[0] for b in bad])
+    worst = 0.0
+    for f, k, x, y, w, h, fx, fy in bad:
+        px = C.load_rgba(os.path.join(d, f"f_{f:04d}.png"))[fy:fy + h, fx:fx + w]
+        old = pages[k][y:y + h, x:x + w]
+        worst = max(worst, float((np.abs(px[..., 3] - old[..., 3]) > 0.25).mean()))
+        old[..., :3] = np.where(px[..., 3:] > 0, px[..., :3], old[..., :3])
+    print(f"fix {name}: worst outline difference {worst:.4f}", flush=True)
+    if worst > 0.02:
+        raise RuntimeError("the model has changed since the sheet was made: render the whole layer")
+    for k, p in enumerate(meta["pages"]):
+        C.save_rgba(pages[k], os.path.join(out_dir, p))
+
+
+def render_layer(name, job, out_dir, work, dirs, fix=False):
     R._mats.clear()
     M._mats.clear()
     C.reset()
@@ -201,8 +263,12 @@ def render_layer(name, job, out_dir, work, dirs):
     d = os.path.join(work, name)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
+    if fix:
+        fix_layer(name, order, d, out_dir, (F // 2, F - (120 if big else 60)))
+        return
     scene.render.filepath = os.path.join(d, "f_")
     bpy.ops.render.render(animation=True)
+    redo_black(d, [o[3] for o in order])
     if job.get("mask"):  # second pass: only the plate shows, everything else held out
         for o in bpy.data.objects:
             if o.type == "MESH":
@@ -212,10 +278,10 @@ def render_layer(name, job, out_dir, work, dirs):
         scene.render.filepath = os.path.join(d, "m_")
         bpy.ops.render.render(animation=True)
     anchor = (F // 2, F - (120 if big else 60))
-    pack(name, order, d, out_dir, anchor, job.get("mask"), 253 if isinstance(job.get("mask"), tuple) else 254)
+    pack(name, order, d, out_dir, anchor, job.get("mask"), job.get("marker") or (253 if isinstance(job.get("mask"), tuple) else 254), masks_too=isinstance(job.get("mask"), tuple))
 
 
-def pack(name, order, d, out_dir, anchor, mask, marker=254, cutoff=0.004):
+def pack(name, order, d, out_dir, anchor, mask, marker=254, cutoff=0.004, masks_too=False):
     """Trims every frame and shelf-packs them into PAGE-wide pages."""
     crops = []
     for row, anim, i, f in order:
@@ -258,9 +324,9 @@ def pack(name, order, d, out_dir, anchor, mask, marker=254, cutoff=0.004):
         fn = f"{name}.png" if k == 0 else f"{name}_{k}.png"
         C.save_rgba(sheet, os.path.join(out_dir, fn))
         names.append(fn)
-        if marker == 253:  # the marked pixels alone, so the game can restore them after blending
+        if masks_too:  # the marked pixels alone, so the game can restore them after blending
             mk = np.zeros_like(sheet)
-            mk[..., 3] = np.where(np.abs(sheet[..., 3] * 255.0 - 253.0) < 0.5, 1.0, 0.0)
+            mk[..., 3] = np.where(np.abs(sheet[..., 3] * 255.0 - marker) < 0.5, 1.0, 0.0)
             mfn = f"{name}_mask.png" if k == 0 else f"{name}_mask_{k}.png"
             C.save_rgba(mk, os.path.join(out_dir, mfn))
             masks.append(mfn)
@@ -278,6 +344,8 @@ def main():
     out_dir, work = argv[0], argv[1]
     dirs = list(range(8))
     only = None
+    fix = "--fix" in argv
+    argv = [a for a in argv if a != "--fix"]
     names, masks = [], []
     for a in argv[2:]:
         if a.startswith("--anims="):
@@ -295,7 +363,7 @@ def main():
         job = dict(J[name])
         if only:
             job["anims"] = [a for a in job["anims"] if a in only]
-        render_layer(name, job, out_dir, work, dirs)
+        render_layer(name, job, out_dir, work, dirs, fix)
 
 
 if not os.environ.get("RL_NO_MAIN"):

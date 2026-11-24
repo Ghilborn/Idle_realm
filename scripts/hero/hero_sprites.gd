@@ -43,15 +43,47 @@ const WEAPON_BEHIND_ROWS: Array[int] = [0, 1, 2]
 const WALK_ONLY_COLUMNS := 12
 
 static var _cache: Dictionary = {}  # look key -> SpriteFrames
+const OUTFITS_KEPT := 3
+static var _outfits: Array[String] = []  # look keys of the hero's last outfits, newest last
+static var _meta_lock := Mutex.new()  # outfits are composed on worker threads
 
 
 ## Like build(), but shares SpriteFrames between characters with the same look,
 ## so a town full of NPCs doesn't build (and hold in memory) a sheet per person.
 static func build_cached(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> SpriteFrames:
-	var key := "%s|%s|%d" % [",".join(body_layers), weapon, columns]
+	var key := _look_key(body_layers, weapon, columns)
 	if not _cache.has(key):
 		_cache[key] = build(body_layers, weapon, columns)
 	return _cache[key]
+
+
+static func _look_key(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> String:
+	return "%s|%s|%d" % [",".join(body_layers), weapon, columns]
+
+
+## The hero's frames for a look, handed to `done(frames)`: at once when they are already made (or
+## nothing is drawn), else composed on a worker thread (about a second for a full outfit), so
+## changing clothes never stalls the game. Only the last few outfits are kept: each is tens of MB.
+static func build_outfit(body_layers: Array[String], weapon: String, done: Callable) -> void:
+	var key := _look_key(body_layers, weapon)
+	_outfits.erase(key)
+	_outfits.append(key)
+	while _outfits.size() > OUTFITS_KEPT:
+		_cache.erase(_outfits.pop_front())
+	if _cache.has(key) or DisplayServer.get_name() == "headless":
+		done.call(build_cached(body_layers, weapon))
+		return
+	var layers := body_layers.duplicate()
+	WorkerThreadPool.add_task(func() -> void:
+		var frames := build(layers, weapon)
+		_outfit_ready.call_deferred(key, frames, done))
+
+
+static func _outfit_ready(key: String, frames: SpriteFrames, done: Callable) -> void:
+	if _outfits.has(key):
+		_cache[key] = frames
+	if done.is_valid():
+		done.call(frames)
 
 
 ## Builds SpriteFrames with animations named "<anim>_<dir>", e.g. "run_se".
@@ -181,8 +213,12 @@ static func has_layer(layer: String) -> bool:
 
 
 static func _meta(layer: String) -> Dictionary:
-	if _meta_cache.has(layer):
-		return _meta_cache[layer]
+	# The lock guards the cache only, never the loading: a worker's get_image() needs the main thread.
+	_meta_lock.lock()
+	var known: Dictionary = _meta_cache.get(layer, {})
+	_meta_lock.unlock()
+	if not known.is_empty():
+		return known
 	var f := FileAccess.open(LAYER_DIR + layer + ".json", FileAccess.READ)
 	var m: Dictionary = JSON.parse_string(f.get_as_text()) if f else {}
 	var pages: Array[Image] = []
@@ -203,13 +239,17 @@ static func _meta(layer: String) -> Dictionary:
 		mi.convert(Image.FORMAT_RGBA8)
 		masks.append(mi)
 	m["mask_images"] = masks
+	_meta_lock.lock()
 	_meta_cache[layer] = m
+	_meta_lock.unlock()
 	return m
 
 
 ## Frees the decoded layer pages (each look keeps its own composed atlas).
 static func release_layers() -> void:
-	_meta_cache.clear()
+	_meta_lock.lock()
+	_meta_cache = {}
+	_meta_lock.unlock()
 
 
 ## Places a sprite showing `frames` so the feet land on its node's position.
@@ -225,15 +265,29 @@ static func fit(sprite: AnimatedSprite2D) -> void:
 		sprite.offset = (Vector2(FRAME / 2.0, FRAME / 2.0) - ANCHOR) * sc
 
 
-## Recolours plate armour (alpha-254 pixels) on `sprite` to an ore's colours, or clears it.
-static func set_ore_tint(sprite: CanvasItem, color: Color, color2: Color = Color(0, 0, 0, 0)) -> void:
-	set_metal_tints(sprite, color, color2, Color(0, 0, 0, 0))
+## Slots whose gear shows the colour of the ore or leather it is made of, by the alpha that marks
+## their pixels in the sheets: 254, 253, 252, ... (shaders/ore_tint.gdshader, tools/blender/hero_base/pieces_armor.py).
+const TINT_SLOTS: Array[String] = ["armor", "weapon", "legs", "hands", "feet", "head"]
 
 
-## Recolours plate armour (alpha 254) and a metal weapon (alpha 253) to their ores' colours;
-## a colour with alpha 0 leaves that part as rendered. No material when neither is tinted.
-static func set_metal_tints(sprite: CanvasItem, armor: Color, armor2: Color, weapon: Color, weapon2: Color = Color(0, 0, 0, 0)) -> void:
-	if armor.a <= 0.0 and weapon.a <= 0.0:
+## Recolours worn pieces on `sprite`: {slot: [color, color2]}, colours with alpha 0 (or slots left
+## out) staying as rendered. No material when nothing is tinted.
+static func set_tints(sprite: CanvasItem, tints: Dictionary) -> void:
+	var c1 := PackedColorArray()
+	var c2 := PackedColorArray()
+	var on := PackedFloat32Array()
+	var two := PackedFloat32Array()
+	var any := false
+	for slot in TINT_SLOTS:
+		var t: Array = tints.get(slot, [])
+		var a: Color = t[0] if t.size() > 0 else Color(0, 0, 0, 0)
+		var b: Color = t[1] if t.size() > 1 else Color(0, 0, 0, 0)
+		any = any or a.a > 0.0
+		c1.append(a)
+		c2.append(b if b.a > 0.0 else a)
+		on.append(1.0 if a.a > 0.0 else 0.0)
+		two.append(1.0 if b.a > 0.0 else 0.0)
+	if not any:
 		sprite.material = null
 		return
 	if _ore_shader == null:
@@ -243,14 +297,10 @@ static func set_metal_tints(sprite: CanvasItem, armor: Color, armor2: Color, wea
 		m = ShaderMaterial.new()
 		m.shader = _ore_shader
 		sprite.material = m
-	m.set_shader_parameter("armor_on", 1.0 if armor.a > 0.0 else 0.0)
-	m.set_shader_parameter("tint", armor)
-	m.set_shader_parameter("tint2", armor2 if armor2.a > 0.0 else armor)
-	m.set_shader_parameter("two_tone", 1.0 if armor2.a > 0.0 else 0.0)
-	m.set_shader_parameter("weapon_on", 1.0 if weapon.a > 0.0 else 0.0)
-	m.set_shader_parameter("wtint", weapon)
-	m.set_shader_parameter("wtint2", weapon2 if weapon2.a > 0.0 else weapon)
-	m.set_shader_parameter("wtwo_tone", 1.0 if weapon2.a > 0.0 else 0.0)
+	m.set_shader_parameter("tint", c1)
+	m.set_shader_parameter("tint2", c2)
+	m.set_shader_parameter("on", on)
+	m.set_shader_parameter("two_tone", two)
 
 
 static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:

@@ -123,9 +123,9 @@ func v1_save_migrates() -> void:
 	hero2.priorities["build"] = 60.0
 	var plan := hero2.brain.build_plan("deed_cottage")
 	_check(not plan.is_empty() and int(plan.get("city_plot", -1)) >= 0, "a city plot is offered for the deed (plan %s)" % plan.get("label", "none"))
-	# Saving again writes version 2 with the plot field.
+	# Saving again writes the current version with the plot field.
 	var again := SaveGame.capture(world2, hero2, 2000.0)
-	_check(int(again["version"]) == 2 and (again["hero"] as Dictionary).has("city_plot"), "saved again as version 2")
+	_check(int(again["version"]) == SaveGame.VERSION and (again["hero"] as Dictionary).has("city_plot"), "saved again as the current version")
 	SaveGame.delete(PATH)
 	world.free()
 	world2.free()
@@ -164,7 +164,7 @@ func versions() -> void:
 	_check(SaveGame.read(PATH).is_empty(), "a newer version refused")
 	_write_raw({"version": SaveGame.VERSION, "seed": 7, "hero": {"cell": Vector2i(1, 2)}, "world": {}})
 	var d := SaveGame.read(PATH)
-	_check(not d.is_empty() and not d.has("migrated_from"), "version 2 reads as is")
+	_check(not d.is_empty() and not d.has("migrated_from"), "the current version reads as is")
 	SaveGame.delete(PATH)
 
 

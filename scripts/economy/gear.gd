@@ -51,7 +51,7 @@ static func is_gear(id: String) -> bool:
 	return id.contains(":") and not id.begins_with("scroll_")
 
 
-## {base, material, slot ("weapon"/"armor"), def, mat} for a gear id, or {} if not gear.
+## {base, material, slot ("weapon"/"armor"/"shirt"/"legs"/"feet"...), def, mat} for a gear id, or {} if not gear.
 static func parse(id: String) -> Dictionary:
 	if not is_gear(id):
 		return {}
@@ -271,6 +271,37 @@ static func armor_value(id: String) -> float:
 static func layer(id: String) -> String:
 	var g := parse(id)
 	return "" if g.is_empty() else String(g["def"].get("layer", ""))
+
+
+## The hero layer stem that draws this piece (hero_{m,f}_<look>; see HeroLook), or "" when it
+## is not drawn as a piece. A unique may override its base's look in data/magic.json.
+static func look_of(id: String) -> String:
+	var g := parse(id)
+	if g.is_empty():
+		return ""
+	var n := _named_of(id)
+	if n.has("look"):
+		return String(n["look"])
+	return String(g["def"].get("look", ""))
+
+
+## Slots (and "hair") this piece hides while worn: a robe covers shirt, legs and waist. The
+## covered pieces stay equipped and keep their stats; they are just not drawn.
+static func covers_of(id: String) -> Array[String]:
+	var out: Array[String] = []
+	var g := parse(id)
+	if g.is_empty():
+		return out
+	var n := _named_of(id)
+	var list: Array = n["covers"] if n.has("covers") else g["def"].get("covers", [])
+	for c in list:
+		out.append(String(c))
+	return out
+
+
+static func _named_of(id: String) -> Dictionary:
+	var u := String(props(id).get(MagicItems.NAME_KEY, ""))
+	return MagicItems.named(u) if u != "" else {}
 
 
 ## True for magic gear: gear whose id carries bonuses (quality alone isn't magic).

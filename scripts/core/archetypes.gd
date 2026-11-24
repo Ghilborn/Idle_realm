@@ -70,7 +70,8 @@ static func custom_def(skills: Dictionary) -> Dictionary:
 	var item_map: Dictionary = data().get("skill_items", {})
 	var slider_map: Dictionary = data().get("skill_sliders", {})
 	var weapons: Array[String] = []
-	var armor := "cloth_armor:cloth"
+	var armor := ""  # (the traveller's clothes are everyone's; a robe or leather comes with a skill)
+	var legs := ""  # (armour for the legs; else the traveller's)
 	var offhand := ""
 	var items := {}
 	var pri := {"explore": 40, "gather": 0, "mining": 50, "lumberjacking": 50, "fishing": 0, "combat": 20, "craft": 0, "smithing": 0, "woodworking": 0, "tailoring": 0, "scribing": 0, "build": 0}
@@ -82,6 +83,8 @@ static func custom_def(skills: Dictionary) -> Dictionary:
 			weapons.append(String(gear["weapon"]))
 		if gear.has("armor"):
 			armor = String(gear["armor"])
+		if gear.has("legs"):
+			legs = String(gear["legs"])
 		if gear.has("offhand") and offhand == "":
 			offhand = String(gear["offhand"])
 		var its: Dictionary = gear.get("items", {})
@@ -109,7 +112,7 @@ static func custom_def(skills: Dictionary) -> Dictionary:
 		items[weapon] = 1  # the off hand comes first: a two-handed weapon rides in the bag
 		weapon = ""
 	return {"id": CUSTOM, "name": "Custom", "text": "Your own mix of skills.", "skills": skills.duplicate(),
-		"weapon": weapon, "offhand": offhand, "armor": armor, "items": items, "gold": int(custom_rules().get("gold", 20)),
+		"weapon": weapon, "offhand": offhand, "armor": armor, "legs": legs, "items": items, "gold": int(custom_rules().get("gold", 20)),
 		"priorities": pri, "stats": Attributes.defaults()}
 
 
@@ -142,6 +145,8 @@ static func apply(hero: Hero, def: Dictionary, stats: Dictionary = {}, hero_name
 	hero.archetype = String(def["id"])
 	hero.equipment["weapon"] = String(def.get("weapon", hero.equipment.get("weapon", "")))
 	hero.equipment["armor"] = String(def.get("armor", hero.equipment.get("armor", "")))
+	if String(def.get("legs", "")) != "":
+		hero.equipment["legs"] = String(def["legs"])
 	if String(def.get("offhand", "")) != "":
 		hero.equipment["offhand"] = String(def["offhand"])
 	hero.hands_rule()
@@ -158,6 +163,16 @@ static func apply(hero: Hero, def: Dictionary, stats: Dictionary = {}, hero_name
 	hero.hp = hero.max_hp
 
 
+## What a class of this definition wears at the start (for the creation preview): its body armour
+## over the traveller's shirt, legs and boots every hero starts in (data/gear.json "starting").
+static func look_equipment(def: Dictionary) -> Dictionary:
+	var start: Dictionary = Gear.data().get("starting", {})
+	var eq := {"armor": String(def.get("armor", ""))}
+	for slot: String in ["shirt", "legs", "feet"]:
+		eq[slot] = String(def.get(slot, start.get(slot, "")))
+	return eq
+
+
 ## What a class starts with, for the creation screen.
 static func kit_text(def: Dictionary) -> String:
 	var parts: Array[String] = []
@@ -165,7 +180,9 @@ static func kit_text(def: Dictionary) -> String:
 		parts.append(Gear.name_of(String(def["weapon"])) + " (wielded)")
 	if String(def.get("offhand", "")) != "":
 		parts.append(Gear.name_of(String(def["offhand"])) + (" (spellbook)" if Gear.is_spellbook(String(def["offhand"])) else " (off hand)"))
-	parts.append(Gear.name_of(String(def.get("armor", ""))))
+	if String(def.get("armor", "")) != "":
+		parts.append(Gear.name_of(String(def["armor"])))
+	parts.append("traveller's clothes and boots")
 	var items: Dictionary = def.get("items", {})
 	for it: String in items:
 		parts.append(("%d %s" % [int(items[it]), Inventory.item_name(it)]) if int(items[it]) > 1 else Inventory.item_name(it))

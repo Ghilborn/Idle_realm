@@ -35,7 +35,7 @@
 		{ "id": "phoenix_feather", "name": "Phoenix Feather", "base": "amulet", "material": "gold_ore", "weight": 1, "bonuses": { "phoenix": [1, 1] } },
 		{ "id": "pickaxe_of_deep_veins", "name": "Pickaxe of Deep Veins", "base": "relic_pickaxe", "material": "trinket", "weight": 1, "bonuses": { "skill.mining": [10, 20], "bonusore": [10, 25] } },
 		{ "id": "anglers_rod", "name": "Angler's Rod", "base": "relic_rod", "material": "trinket", "weight": 1, "bonuses": { "skill.fishing": [10, 20], "luck": [15, 30] } },
-		{ "id": "smiths_apron", "name": "Smith's Apron", "base": "cloth_armor", "material": "leather", "weight": 1, "bonuses": { "skill.blacksmithing": [10, 10], "savemat": [10, 20] } },
+		{ "id": "smiths_apron", "name": "Smith's Apron", "base": "cloth_armor", "material": "leather", "weight": 1, "look": "", "covers": [], "bonuses": { "skill.blacksmithing": [10, 10], "savemat": [10, 20] } },
 		{ "id": "scribes_quill", "name": "Scribe's Quill", "base": "quill", "material": "trinket", "weight": 1, "bonuses": { "skill.scribing": [10, 20], "scrollsell": [15, 30] } },
 		{ "id": "seamstress_thimble", "name": "Seamstress's Thimble", "base": "thimble", "material": "trinket", "weight": 1, "bonuses": { "skill.tailoring": [10, 20], "botch": [20, 40] } },
 		{ "id": "masters_plane", "name": "Master's Plane", "base": "plane", "material": "trinket", "weight": 1, "bonuses": { "skill.carpentry": [10, 20], "fewerlogs": [15, 30] } },
@@ -92,7 +92,7 @@
 	"_magic_bases": "What magic items are made from: gear ids picked at random (weights).",
 	"magic_bases": {
 		"dagger:iron_ore": 2, "shortsword:iron_ore": 2, "longsword:iron_ore": 2, "longsword:silver_ore": 1, "greatsword:iron_ore": 1, "mace:iron_ore": 2, "staff:oak_logs": 1, "greatstaff:oak_logs": 1,
-		"shortbow:logs": 2, "longbow:oak_logs": 2, "cloth_armor:cloth": 2, "leather_armor:leather": 2, "steel_armor:iron_ore": 1,
+		"shortbow:logs": 2, "longbow:oak_logs": 2, "cloth_armor:cloth": 2, "leather_armor:leather": 2, "steel_armor:iron_ore": 1, "plate_legs:iron_ore": 0.5, "plate_gloves:iron_ore": 0.5, "plate_boots:iron_ore": 0.5, "leather_legs:leather": 1, "leather_gloves:leather": 0.5, "leather_boots:leather": 0.5,
 		"buckler:iron_ore": 1, "kite_shield:iron_ore": 1, "quiver:leather": 1, "spellbook:apprentice_primer": 1, "spellbook:ember_codex": 1,
 		"boots:leather": 2, "gloves:leather": 2, "cap:leather": 2, "cloak:cloth": 2, "sash:cloth": 1, "ring:silver_ore": 2, "amulet:silver_ore": 2, "bracelet:silver_ore": 2, "wisp_light:trinket": 0.5
 	},

@@ -9,11 +9,12 @@ extends RefCounted
 ## The world itself is never saved: it is regenerated from the seed.
 ## Writes go to a temp file first, then replace the old save, so a crash mid-write
 ## can't corrupt it.
-## Versions: 1 = before the procedural city (14.3); 2 = the city (14.7: city house plots).
+## Versions: 1 = before the procedural city (14.3); 2 = the city (14.7: city house plots);
+## 3 = worn pieces (shirt and legs slots, robes as a look; the body armour can be taken off).
 ## Older saves are migrated on reading (`migrate`), and the parts that need the regenerated
 ## world in restore_world / restore_hero (see `migrated_from`).
 
-const VERSION := 2
+const VERSION := 3
 const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save
@@ -81,6 +82,25 @@ static func migrate(data: Dictionary) -> Dictionary:
 		w["migrated_from"] = version
 		d["hero"] = h
 		d["world"] = w
+	if version <= 2:
+		# 2 -> 3: the shirt and legs slots. Nothing is taken away: a hero with a robe keeps it (now a
+		# true robe). Leather and plate were whole outfits and are now a chest, so their wearers get
+		# the matching leggings (together worth the old armour value). The free traveller's shirt and legwear
+		# (no armour) go on, so taking the body armour off leaves clothes, not underwear.
+		var h3: Dictionary = d.get("hero", {})
+		var eq: Dictionary = (h3.get("equipment", {}) as Dictionary).duplicate()
+		var start: Dictionary = Gear.data().get("starting", {})
+		var legs_for := {"leather_armor": "leather_legs", "studded_armor": "leather_legs", "steel_armor": "plate_legs"}
+		var worn := Gear.parse(String(eq.get("armor", "")))
+		if not worn.is_empty() and legs_for.has(worn["base"]) and String(eq.get("legs", "")) == "":
+			var q := Gear.quality(String(eq["armor"]))
+			eq["legs"] = "%s:%s%s" % [legs_for[worn["base"]], worn["material"], ":q=" + q if q != "" else ""]
+		for slot: String in ["shirt", "legs"]:
+			if String(eq.get(slot, "")) == "" and String(start.get(slot, "")) != "":
+				eq[slot] = String(start[slot])
+		if h3.has("equipment"):
+			h3["equipment"] = eq
+		d["hero"] = h3
 	d["migrated_from"] = version
 	d["version"] = VERSION
 	return d

@@ -16,6 +16,8 @@ import numpy as np  # noqa: E402
 import build as B  # noqa: E402
 import models as M  # noqa: E402
 import outfits as O  # noqa: E402
+import pieces as PC  # noqa: E402
+import pieces_armor as PA  # noqa: E402
 import render_characters as R  # noqa: E402
 
 U = .01523                                          # world units per model unit (112 = the crown)
@@ -32,7 +34,7 @@ _cache = {}
 def _model(sex, outfit):
     k = (sex, outfit)
     if k not in _cache:
-        _cache[k] = B.build(sex == "f", False, dress=O.OUTFITS[outfit])
+        _cache[k] = B.build(sex == "f", False, dress=PC.dresser(outfit) if outfit in PC.PIECES else O.OUTFITS[outfit])
     return _cache[k]
 
 
@@ -88,12 +90,56 @@ def _ball(p, r):
     return (B.X - p[0]) ** 2 + (B.Y - p[1]) ** 2 + (B.Z - p[2]) ** 2 <= r * r
 
 
+def _cloth(rig, sex, m, keep, zp, matname="vox"):
+    """Hanging cloth, skinned: it follows the pelvis at the belt and more and more the legs below."""
+    if not keep.any():
+        return
+    before = set(bpy.data.objects)
+    _mesh(m, keep, (0, 0, 0), mathutils.Matrix.Identity(3), None, "show", "v_cloth", matname)
+    o = (set(bpy.data.objects) - before).pop()
+    arm = bpy.data.armatures.new("cloth")
+    ao = bpy.data.objects.new("cloth", arm)
+    bpy.context.scene.collection.objects.link(ao)
+    bpy.context.view_layer.objects.active = ao
+    bpy.ops.object.mode_set(mode="EDIT")
+    bind = {"pelvis": ((0, 0, zp), mathutils.Matrix.Identity(3))}
+    for side, sg in (("l", 1), ("r", -1)):
+        p = {k: (v[0] * sg, v[1], v[2]) for k, v in PTS[sex].items()}
+        bind["hip_" + side] = (p["hp"], _down(p["hp"], p["kn"]))
+        bind["knee_" + side] = (p["kn"], _down(p["kn"], p["an"]))
+    for n, (a, rot) in bind.items():
+        e = arm.edit_bones.new(n)
+        e.head, e.tail = (0, 0, 0), (0, .1, 0)
+        e.matrix = mathutils.Matrix.Translation((-a[0] * U, -a[1] * U, a[2] * U)) @ rot.to_3x3().inverted().to_4x4()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for n in bind:
+        c = ao.pose.bones[n].constraints.new("COPY_TRANSFORMS")
+        c.target = rig.j[n]
+    v = np.array([q.co for q in o.data.vertices]) / U
+    x, z = -v[:, 0], v[:, 2]
+    ss = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))  # noqa: E731
+    leg, left = .97 * ss((60 - z) / 10), ss((x + 4.5) / 9)
+    kn = .55 * ss((34 - z) / 20)
+    w = {"pelvis": 1 - leg}
+    for side, k in (("l", left), ("r", 1 - left)):
+        w["hip_" + side], w["knee_" + side] = leg * k * (1 - kn), leg * k * kn
+    for n, ws in w.items():
+        g = o.vertex_groups.new(name=n)
+        for q in np.unique(np.round(ws, 2)):
+            if q > 0:
+                g.add(np.nonzero(np.round(ws, 2) == q)[0].tolist(), float(q), "REPLACE")
+    mod = o.modifiers.new("arm", "ARMATURE")
+    mod.object = ao
+
+
 def hero_rig(sex):
     return R.Rig(BUILDS[sex])
 
 
 def body(rig, sex, outfit, role):
+    """The whole dressed body in one role; a garment (pieces.PIECES) shows only its own voxels."""
     m = _model(sex, outfit)
+    piece = getattr(m, "piece", None)
     occ = m.mat > 0
     P = lambda n: occ & (m.part == B.PARTS.index(n))  # noqa: E731
     one = mathutils.Matrix.Identity(3)
@@ -112,6 +158,8 @@ def body(rig, sex, outfit, role):
         p = {k: (v[0] * sg, v[1], v[2]) for k, v in PTS[sex].items()}
         r = RAD[sex]
         near = {k: _ball(p[k], r[k] + (1.2 if outfit == "steel_armor" and k in ("sh", "kn") else 0)) for k in p}
+        if piece is not None:                       # loose cloth overlaps further at the joints than skin
+            near = {k: v | (piece & _ball(p[k], r[k] + 2.6)) for k, v in near.items()}
         U_, F, H = P("uarm_" + side), P("farm_" + side), P("hand_" + side)
         T, S, A = P("thigh_" + side), P("shin_" + side), P("foot_" + side)
         torso = torso | (U_ & near["sh"] & (np.abs(B.X) < abs(p["sh"][0]) + .5))
@@ -125,14 +173,34 @@ def body(rig, sex, outfit, role):
                   (A | S & near["an"], p["an"], one, "ankle_" + side)]
     parts += [(head, (0, 0, up["neck"]), one, "neck"), (torso, (0, 0, up["chest"]), one, "chest"), (hips, (0, 0, up["pelvis"]), one, "pelvis")]
     metal = (m.mat == O.PLATE) | (m.mat == O.MAIL)
+    if piece is not None:
+        ore = np.isin(m.mat, PA.TINTED.get(outfit, ()))     # what the game colours by ore or leather type
+        _cloth(rig, sex, m, P("skirt") & ~ore, up["pelvis"])
+        _cloth(rig, sex, m, P("skirt") & ore, up["pelvis"], "vox_plate")
     for cells, anchor, rot, joint in parts:
+        if piece is not None:
+            _mesh(m, cells & piece & ~ore, anchor, rot, J[joint], "show", "v_" + joint, "vox")
+            _mesh(m, cells & piece & ore, anchor, rot, J[joint], "show", "p_" + joint, "vox_plate")
+            _mesh(m, cells & ~piece, anchor, rot, J[joint], "hold", "h_" + joint, "vox")
+            continue
         _mesh(m, cells & ~metal, anchor, rot, J[joint], role, "v_" + joint, "vox")
         _mesh(m, cells & metal, anchor, rot, J[joint], role, "p_" + joint, "vox_plate")
 
 
-def hair(rig, sex, style, role):
+def hair(rig, sex, style, role, hat=False):
     h = M.worn(_model(sex, "base"), M.hair(style))
+    if hat:
+        h.mat[~PC.hat_hair(style == "ponytail")] = 0
     _mesh(h, h.mat > 0, (0, 0, (rig.b.hip_z + rig.b.spine + rig.b.chest_h) / U), mathutils.Matrix.Identity(3), rig.j["neck"], role, "v_hair", "vox")
+
+
+def show(rig, sex, name):
+    """Any hero layer by its name without the hero_<sex>_ prefix."""
+    if name.startswith("hair_"):
+        body(rig, sex, "base", "hold")
+        hair(rig, sex, name.split("_")[1], "show", name.endswith("_hat"))
+    else:
+        body(rig, sex, name, "show")
 
 
 def jobs(anims):
@@ -141,7 +209,11 @@ def jobs(anims):
     for sex in "mf":
         for o in O.OUTFITS:
             J[f"hero_{sex}_{o}"] = dict(vox=sex, parts=[(lambda rig, sex=sex, o=o: body(rig, sex, o, "show"))], anims=anims, mask=o == "steel_armor")
+        for p in PC.PIECES:
+            J[f"hero_{sex}_{p}"] = dict(vox=sex, anims=anims, parts=[lambda rig, sex=sex, p=p: show(rig, sex, p)],
+                                         mask=("vox_plate",) if p in PA.TINTED else False, marker=PA.MARKER.get(p.split("_")[0]))
         for st in M.HAIRS:
+            J[f"hero_{sex}_hair_{st}_hat"] = dict(vox=sex, anims=anims, parts=[lambda rig, sex=sex, st=st: show(rig, sex, f"hair_{st}_hat")])
             J[f"hero_{sex}_hair_{st}"] = dict(vox=sex, anims=anims, parts=[lambda rig, sex=sex: body(rig, sex, "base", "hold"),
                                                                            lambda rig, sex=sex, st=st: hair(rig, sex, st, "show")])
     return J

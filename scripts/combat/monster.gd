@@ -380,6 +380,13 @@ static func _chebyshev(a: Vector2i, b: Vector2i) -> int:
 	return maxi(absi(a.x - b.x), absi(a.y - b.y))
 
 
+## Y position (local pixels, negative = up) of the name label baseline above the feet.
+func name_top_y() -> float:
+	if def.has("name_height"):
+		return -float(def["name_height"])
+	return -HeroSprites.ANCHOR.y + 14.0
+
+
 func _draw() -> void:
 	if mode == Mode.DEAD:
 		return
@@ -387,7 +394,7 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var size := 13
 	var w := font.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var top := -HeroSprites.ANCHOR.y + 14.0  # above the head, not behind the body
+	var top := name_top_y()  # above the head/back, not behind the body
 	draw_string_outline(font, Vector2(-w / 2.0, top), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0, 0, 0, 0.8))
 	draw_string(font, Vector2(-w / 2.0, top), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("c8e0a0") if is_timid() else Color("ff6b5e"))
 	if hp < max_hp:

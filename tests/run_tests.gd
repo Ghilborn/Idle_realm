@@ -61,6 +61,8 @@ func _initialize() -> void:
 	_run("locations: discovered, brought to life, garrisoned", _test_poi_life)
 	_run("shrines bless and respawn; Gossips hear rumours", _test_shrines_and_rumours)
 	_run("dungeons: levels connect, walled (caves and mines open, with ore), boss treasure", _test_dungeon_generation)
+	_run("dungeon crypt kit: style, walls/stubs, walkability, boss chamber, fallback rendering, open chests", _test_dungeon_crypt_kit)
+	_run("combat: undead_wolf name_height clears 3x boss silhouette without shifting others", _test_combat_undead_wolf_name_height)
 	_run("hero travels into level 2 and back out through the stairs", _test_dungeon_travel)
 	_run("dungeon monsters by room and depth; chests and lockpicking", _test_dungeon_monsters_and_chests)
 	_run("bosses: wait for the player, retreat after 12h, back once a day", _test_one_time_bosses)
@@ -6300,4 +6302,275 @@ func _test_interior_cutaway() -> void:
 	node._hero_moved()  # (the group call; the test tree is not running)
 	_check(node._view == null and Building._room_cells.is_empty(), "outside again: the view is gone")
 	Building.note_hero_cell(self, Vector2i(-999999, -999999))
+	world.free()
+
+
+func _test_dungeon_crypt_kit() -> void:
+	# 1. Data-driven style tags in data/dungeons.json.
+	var types: Dictionary = Dungeons.data()["types"]
+	for t in ["meadow_crypt", "crypt", "tomb"]:
+		_check(String((types[t] as Dictionary).get("style", "")) == "crypt", "%s should have style == 'crypt'" % t)
+		_check(Dungeons.style_of(t) == "crypt", "Dungeons.style_of('%s') should be 'crypt'" % t)
+	for t in ["cave", "mine"]:
+		_check(String((types[t] as Dictionary).get("style", "")) == "cave", "%s should have style == 'cave'" % t)
+		_check(Dungeons.style_of(t) == "cave", "Dungeons.style_of('%s') should be 'cave'" % t)
+
+	# 2. Gather crypt, tomb, meadow_crypt, cave, and mine POIs across seeds.
+	var g := WorldGenerator.new(1618, _world_cfg)
+	var found := _dungeon_pois(g)
+	var g_mc := WorldGenerator.new(4242, _world_cfg)
+	var mc_poi := {}
+	for ry in range(-14, 14):
+		for rx in range(-14, 14):
+			var p := g_mc.pois.poi_in_region(Vector2i(rx, ry))
+			if not p.is_empty() and String((p.get("dungeon", {}) as Dictionary).get("type", "")) == "meadow_crypt":
+				mc_poi = p
+				break
+		if not mc_poi.is_empty():
+			break
+	_check(not mc_poi.is_empty(), "expected a meadow_crypt POI to test")
+
+	# Cave and mine remain 100% unchanged (no crypt wall_edges / crypt_props).
+	for t in ["cave", "mine"]:
+		if found.has(t):
+			var cp: Dictionary = found[t]
+			var clay := g.dungeons.level(cp["id"], 1)
+			_check(String(clay.get("style", "")) == "cave", "%s layout style should be 'cave'" % t)
+			_check(not clay.has("wall_edges") and not clay.has("crypt_props"), "%s should not populate crypt walls or props" % t)
+
+	# 3. Validate wall/stub classification, corners, walkability invariants, and Boss Chamber across crypt types.
+	var cases: Array = []
+	if not mc_poi.is_empty():
+		cases.append([g_mc, mc_poi, "meadow_crypt"])
+	for t in ["crypt", "tomb"]:
+		if found.has(t):
+			cases.append([g, found[t], t])
+	_check(cases.size() >= 3, "expected meadow_crypt, crypt, and tomb cases")
+
+	for entry: Array in cases:
+		var gen: WorldGenerator = entry[0]
+		var poi: Dictionary = entry[1]
+		var dtype: String = entry[2]
+		var d: Dictionary = poi["dungeon"]
+		var lvls := int(d["levels"])
+		for lvl in range(1, lvls + 1):
+			var lay := gen.dungeons.level(poi["id"], lvl)
+			_check(String(lay.get("style", "")) == "crypt", "%s L%d style should be 'crypt'" % [dtype, lvl])
+			var fc: Dictionary = lay["floor_cells"]
+			var edges: Array = lay.get("wall_edges", [])
+			var corners: Array = lay.get("wall_corners", [])
+			var props: Array = lay.get("crypt_props", [])
+			var blocking: Dictionary = lay.get("blocking_cells", {})
+			_check(not edges.is_empty() and not corners.is_empty(), "%s L%d should have wall_edges and wall_corners" % [dtype, lvl])
+
+			var tall_walls := 0
+			var low_stubs := 0
+			var arches := 0
+			var back_lit := 0
+			var boss_lit := 0
+			for e: Dictionary in edges:
+				var c: Vector2i = e["cell"]
+				var dir: Vector2i = e["dir"]
+				var kind := String(e["kind"])
+				var tall := bool(e["tall"])
+				var is_back := dir.x < 0 or dir.y < 0
+				if bool(e.get("arch", false)):
+					arches += 1
+					_check(is_back and kind == "wall_arch" and tall, "%s L%d arch must be tall on back edge" % [dtype, lvl])
+					continue
+				if not is_back:
+					low_stubs += 1
+					_check(not tall and kind.begins_with("stub_"), "%s L%d front edge must be low stub (got %s)" % [dtype, lvl, kind])
+				elif fc.has(c + dir * 2):
+					# Thin 1-tile divider with floor on both sides -> downgraded to low stub.
+					low_stubs += 1
+					_check(not tall and kind.begins_with("stub_"), "%s L%d thin 1-tile divider must use low stub (got %s)" % [dtype, lvl, kind])
+				else:
+					tall_walls += 1
+					_check(tall and kind.begins_with("wall_"), "%s L%d back edge must be tall wall (got %s)" % [dtype, lvl, kind])
+					if kind == "wall_torch" or kind == "wall_alcove_lit":
+						back_lit += 1
+						if bool(e.get("boss", false)):
+							boss_lit += 1
+			_check(tall_walls > 0 and low_stubs > 0, "%s L%d needs both tall back walls (%d) and low front stubs (%d)" % [dtype, lvl, tall_walls, low_stubs])
+			_check(back_lit > 0, "%s L%d needs lit back-wall torches/alcoves" % [dtype, lvl])
+
+			var c_tall := 0
+			var c_stub := 0
+			for co: Dictionary in corners:
+				if String(co["kind"]) == "corner_tall":
+					c_tall += 1
+					_check(bool(co["tall"]), "corner_tall must have tall=true")
+				else:
+					c_stub += 1
+					_check(String(co["kind"]) == "corner_stub" and not bool(co["tall"]), "non-tall corner must be corner_stub")
+			_check(c_tall > 0 and c_stub > 0, "%s L%d needs corner_tall (%d) and corner_stub (%d)" % [dtype, lvl, c_tall, c_stub])
+
+			# Walkability & non-blocking invariants.
+			var up_c: Vector2i = lay["up"]
+			_check(gen.is_walkable(up_c), "%s L%d up stairs must stay walkable" % [dtype, lvl])
+			if lay.has("down"):
+				_check(gen.is_walkable(lay["down"]), "%s L%d down stairs must stay walkable" % [dtype, lvl])
+			var rooms: Array = lay["rooms"]
+			var room_cells := {}
+			var boss_r: Rect2i = lay["boss_room"]
+			for r: Rect2i in rooms:
+				for y in range(r.position.y, r.end.y):
+					for x in range(r.position.x, r.end.x):
+						room_cells[Vector2i(x, y)] = r
+				_check(gen.is_walkable(r.get_center()), "%s L%d room center must stay walkable" % [dtype, lvl])
+				var pth := GridPathfinder.find_path(gen, up_c, r.get_center(), 90)
+				_check(not pth.is_empty() or up_c == r.get_center(), "%s L%d room center unreachable from up stairs" % [dtype, lvl])
+
+			for ch: Dictionary in lay["chests"]:
+				var cc: Vector2i = ch["cell"]
+				var adj := 0
+				for nb in WorldMap.NEIGHBOURS:
+					if gen.is_walkable(cc + nb):
+						adj += 1
+				_check(adj >= 2, "%s L%d chest at %s needs >=2 walkable neighbours (got %d)" % [dtype, lvl, cc, adj])
+
+			for pr: Dictionary in props:
+				var pc: Vector2i = pr["cell"]
+				if bool(pr["blocks"]):
+					_check(gen.tile_at(pc) == WorldGenerator.Tile.BUILDING, "%s L%d blocking prop %s should be BUILDING" % [dtype, lvl, pr["kind"]])
+					_check(room_cells.has(pc), "%s L%d blocking prop %s placed in corridor!" % [dtype, lvl, pr["kind"]])
+					var pr_room: Rect2i = room_cells[pc]
+					if not (boss_r.has_area() and pr_room == boss_r):
+						_check(pr_room.size.x >= 6 and pr_room.size.y >= 6, "%s L%d blocking prop in regular room < 6x6 (%s)" % [dtype, lvl, pr_room.size])
+				else:
+					_check(not blocking.has(pc), "%s L%d non-blocking prop %s marked blocking" % [dtype, lvl, pr["kind"]])
+
+			# Boss Chamber dressing verification.
+			if boss_r.has_area():
+				var b_kinds := {}
+				for pr: Dictionary in props:
+					if bool(pr.get("boss", false)) and bool(pr["blocks"]):
+						b_kinds[String(pr["kind"])] = int(b_kinds.get(String(pr["kind"]), 0)) + 1
+				_check(int(b_kinds.get("brazier", 0)) >= 2, "%s boss chamber needs flanking braziers (got %d)" % [dtype, int(b_kinds.get("brazier", 0))])
+				_check(int(b_kinds.get("altar", 0)) >= 1, "%s boss chamber needs altar framing boss chest" % dtype)
+				_check(int(b_kinds.get("sarcophagus", 0)) >= 1, "%s boss chamber needs sarcophagus framing boss chest" % dtype)
+				_check(boss_lit >= 2, "%s boss chamber needs extra back-wall torches/lit alcoves (got %d)" % [dtype, boss_lit])
+
+	# Determinism check on meadow_crypt bottom level.
+	if not mc_poi.is_empty():
+		var lvls := int(mc_poi["dungeon"]["levels"])
+		var a := g_mc.dungeons.level(mc_poi["id"], lvls)
+		var g_mc2 := WorldGenerator.new(4242, _world_cfg)
+		var b := g_mc2.dungeons.level(mc_poi["id"], lvls)
+		_check(a["wall_edges"] == b["wall_edges"] and a["wall_corners"] == b["wall_corners"] and a["crypt_props"] == b["crypt_props"],
+			"crypt walls, corners, and props must be deterministic")
+
+	# 4. DungeonKit fallback rendering + WorldMap legacy suppression + PropArt Kit v3 swap.
+	if not mc_poi.is_empty():
+		var lvls := int(mc_poi["dungeon"]["levels"])
+		var bottom := g_mc.dungeons.level(mc_poi["id"], lvls)
+		var boss_c: Vector2i = (bottom["boss_room"] as Rect2i).get_center()
+		var cw := _combat_world(4242, boss_c, [], false)
+		var world: WorldMap = cw[0]
+		var hero: Hero = cw[1]
+		var pm := PoiManager.new()
+		root.add_child(pm)
+		pm.setup(world, hero)
+		world.update_around(boss_c)
+		# Legacy ground and mossy CLIFFS walls are suppressed in crypts while tile_at() stays intact.
+		_check(world.ground.get_cell_source_id(boss_c) == -1, "crypt floor should suppress legacy WorldMap.ground tile")
+		_check(world.generator.tile_at(boss_c) == WorldGenerator.Tile.ROAD, "crypt floor tile_at() must still be ROAD")
+		var wall_c := boss_c
+		while world.generator.tile_at(wall_c) != WorldGenerator.Tile.WALL:
+			wall_c += Vector2i(0, -1)
+		_check(world.objects.get_cell_source_id(wall_c) == -1, "crypt wall should suppress legacy CLIFFS object tile")
+		_check(TerrainArt.object_tile(world.generator, wall_c, WorldGenerator.Tile.WALL) == TerrainArt.NONE, "TerrainArt.object_tile should return NONE for crypt WALL")
+		_check(world.generator.tile_at(wall_c) == WorldGenerator.Tile.WALL, "crypt wall tile_at() must still be WALL")
+
+		# DungeonKit nodes spawned and populated using fallback Kit v3 sheets.
+		var kits: Array[DungeonKit] = []
+		var total_floors := 0
+		var total_walls := 0
+		var total_corners := 0
+		var total_slabs := 0
+		var total_lights := 0
+		var total_fires := 0
+		for child in world.get_children():
+			if child is DungeonKit:
+				var dk := child as DungeonKit
+				kits.append(dk)
+				total_floors += dk.drawn_floor_count
+				total_walls += dk.drawn_wall_count
+				total_corners += dk.drawn_corner_count
+				total_slabs += dk.slab_count
+				total_lights += dk.light_count
+				total_fires += dk.fire_count
+		_check(not kits.is_empty(), "PoiManager should spawn DungeonKit nodes for crypt chunks")
+		_check(total_floors > 0 and total_walls > 0 and total_corners > 0 and total_slabs > 0,
+			"DungeonKit fallback rendering should draw floors (%d), walls (%d), corners (%d), slabs (%d)" % [total_floors, total_walls, total_corners, total_slabs])
+		_check(total_lights > 0 and total_fires > 0, "DungeonKit should spawn warm lights (%d) and animated flames (%d)" % [total_lights, total_fires])
+
+		# Fallback piece resolution (without dungeon_stone / dungeon_props).
+		_check(String(DungeonKit.resolve_wall("wall_plain_1", "L").get("sheet", "")) == "walls_castle", "wall_plain_1 falls back to walls_castle")
+		_check(String(DungeonKit.resolve_wall("wall_arch", "R").get("id", "")) == "passage_arch_R", "wall_arch falls back to passage_arch")
+		_check(String(DungeonKit.resolve_wall("stub_rubble", "L").get("id", "")) == "stub_plain_L", "stub_rubble falls back to stub_plain")
+		_check(String(DungeonKit.resolve_corner("corner_tall").get("id", "")) == "post_outer", "corner_tall falls back to post_outer")
+		_check(String(DungeonKit.resolve_floor(0).get("sheet", "")) == "terrain", "crypt floor falls back to terrain flagstones/pavers")
+
+		# PropArt Kit v3 chest open swap (both fallback and mocked dungeon_props).
+		var boss_chest_node: PropArt = null
+		for child in world.get_children():
+			if child is PropArt and (child as PropArt).kind == "chest":
+				boss_chest_node = child as PropArt
+				break
+		_check(boss_chest_node != null, "expected a chest PropArt in loaded crypt chunks")
+		if boss_chest_node != null:
+			var closed_spec := boss_chest_node.crypt_kit_spec(false)
+			_check(String(closed_spec.get("sheet", "")) == "furniture" and String(closed_spec.get("id", "")).begins_with("chest_"),
+				"closed crypt chest should use furniture/chest_* (%s)" % [closed_spec])
+			# Mock dungeon_stone and dungeon_props to confirm 100% contract swap once art sheets land.
+			var mock_meta := {"page": "mock.png", "rect": [0, 0, 64, 64], "anchor": [32, 48]}
+			BuildingKit.use_index({
+				"dungeon_stone": {
+					"wall_plain_1_L": mock_meta, "wall_torch_L": mock_meta, "wall_arch_R": mock_meta,
+					"stub_rubble_L": mock_meta, "corner_tall": mock_meta, "corner_stub": mock_meta,
+					"pillar_tall": mock_meta, "floor_crypt_1": mock_meta, "floor_crypt_2": mock_meta, "floor_crypt_3": mock_meta,
+				},
+				"dungeon_props": {
+					"stairs_up": mock_meta, "stairs_down": mock_meta,
+					"chest_open_N": mock_meta, "chest_open_E": mock_meta, "chest_open_S": mock_meta, "chest_open_W": mock_meta,
+					"sarcophagus_S": mock_meta, "iron_rail_L": mock_meta, "rubble_1": mock_meta, "bones_1": mock_meta, "cobweb_L": mock_meta,
+				},
+				"furniture": {"chest_N": mock_meta, "chest_E": mock_meta, "chest_S": mock_meta, "chest_W": mock_meta},
+			})
+			_check(DungeonKit.resolve_wall("wall_torch", "L") == {"sheet": "dungeon_stone", "id": "wall_torch_L"}, "prefers dungeon_stone/wall_torch_L when present")
+			_check(DungeonKit.resolve_floor(0) == {"sheet": "dungeon_stone", "id": "floor_crypt_1"}, "prefers dungeon_stone/floor_crypt_1 when present")
+			_check(DungeonKit.resolve_prop("sarcophagus", "S") == {"sheet": "dungeon_props", "id": "sarcophagus_S"}, "prefers dungeon_props/sarcophagus_S when present")
+			_check(DungeonKit.resolve_prop("cobweb", "L") == {"sheet": "dungeon_props", "id": "cobweb_L"}, "prefers dungeon_props/cobweb_L when present")
+			var open_spec := boss_chest_node.crypt_kit_spec(true)
+			_check(String(open_spec.get("sheet", "")) == "dungeon_props" and String(open_spec.get("id", "")).begins_with("chest_open_"),
+				"opened crypt chest should swap to dungeon_props/chest_open_* (%s)" % [open_spec])
+			BuildingKit.reset()
+
+		pm.free()
+		world.free()
+
+
+func _test_combat_undead_wolf_name_height() -> void:
+	var wolf_def := Combat.monster_def("undead_wolf")
+	var skel_def := Combat.monster_def("skeleton")
+	_check(wolf_def.has("name_height") and float(wolf_def["name_height"]) >= 118.0,
+		"undead_wolf must define name_height >= 118.0 (got %s)" % [wolf_def.get("name_height")])
+	_check(not skel_def.has("name_height"), "skeleton should not override default name_height")
+	var cw := _combat_world(1618, Vector2i(140, 140), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var m_wolf := Monster.new()
+	var m_skel := Monster.new()
+	world.add_child(m_wolf)
+	world.add_child(m_skel)
+	m_wolf.setup(world, "undead_wolf", Vector2i(142, 140), hero, 1)
+	m_skel.setup(world, "skeleton", Vector2i(143, 140), hero, 1)
+	var default_top := -HeroSprites.ANCHOR.y + 14.0
+	_check(absf(m_skel.name_top_y() - default_top) < 0.001, "normal monster label Y unchanged (got %.1f, expected %.1f)" % [m_skel.name_top_y(), default_top])
+	_check(m_wolf.name_top_y() <= -118.0 and m_wolf.name_top_y() < default_top - 30.0,
+		"undead_wolf label Y (%.1f) must sit cleanly above 3x dorsal hackles" % m_wolf.name_top_y())
+	m_wolf.free()
+	m_skel.free()
 	world.free()

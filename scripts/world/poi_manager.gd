@@ -83,6 +83,11 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 		world.add_child(edges)
 		edges.setup(world, lay, rect)
 		nodes.append(edges)
+	elif String(lay.get("style", "")) == "crypt":
+		var kit := DungeonKit.new()
+		world.add_child(kit)
+		kit.setup(world, lay, rect)
+		nodes.append(kit)
 	_dungeon_nodes[chunk] = nodes
 
 
@@ -169,6 +174,8 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 		for n in nodes:
 			if n is PropArt and is_instance_valid(n) and not (n as PropArt).visible and revealed.has((n as PropArt).cell):
 				(n as PropArt).visible = true
+			elif n is DungeonKit and is_instance_valid(n):
+				(n as DungeonKit).on_cells_revealed(cells)
 	if _active.is_empty():
 		return
 	for a: Dictionary in _active.values():

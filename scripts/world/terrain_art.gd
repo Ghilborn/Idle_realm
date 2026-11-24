@@ -345,6 +345,8 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.WALL:
 			if Upstairs.is_upstairs(cell):
 				return NONE  # an upper floor's walls are drawn cut away (stone underfoot)
+			if Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "crypt":
+				return NONE  # crypt walls are drawn by DungeonKit (Kit v3), not mossy cliffs
 			return _pick(CLIFFS, r)  # fort walls: stone blocks
 		WorldGenerator.Tile.ROCK:
 			return NONE  # mountains are drawn as one surface (MountainMesh), not as tiles

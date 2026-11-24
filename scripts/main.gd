@@ -350,7 +350,7 @@ func _ready() -> void:
 ##   --start=castle_road   ...or on the main street up to the castle (--outside=N cells below its door)
 ##   --still=1             the hero stands still where it starts (screenshots)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
-##   --start=cave          ...or inside a dungeon: crypt, cave, mine, tomb, beginner (the cellars by town)
+##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave, mine, tomb, beginner (the cellars by town)
 ##   --demo=boss           start a boss event at once (to see the banner)
 ##   --demo=retreat        ...and have it time out at once (to see the "Return to the boss" offer)
 ##   --demo=heights        a height-level test patch by the spawn (terrace, ramp, plateau, stairs,
@@ -376,7 +376,7 @@ func _start_cell() -> Vector2i:
 	if not _heights_demo.is_empty():
 		return HeightDemo.start_cell(_heights_demo, _user_arg("at"))
 	var want := _user_arg("start")
-	if want in ["crypt", "cave", "mine", "tomb", "beginner"]:
+	if want in ["meadow_crypt", "crypt", "cave", "mine", "tomb", "beginner"]:
 		for r in range(200, 4000, 200):
 			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
 				var d: Dictionary = p.get("dungeon", {})

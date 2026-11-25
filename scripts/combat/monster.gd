@@ -217,6 +217,12 @@ func _think(delta: float) -> void:
 
 ## Timid AI: stand about until the hero comes close, then run away; never chase or attack.
 func _think_timid(delta: float, dist: int, leash: int) -> void:
+	if hero != null and hero.dev_mode:
+		if mode == Mode.FLEE:
+			mode = Mode.IDLE
+			_path.clear()
+			rest()
+		return
 	var same_space := hero != null and Dungeons.space_key(cell) == Dungeons.space_key(hero.cell)
 	match mode:
 		Mode.IDLE:

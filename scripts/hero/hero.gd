@@ -107,6 +107,9 @@ var _fishing_line: FishingLine
 var _strike_left := 0.0  # seconds left of the strike pose after a bite
 var _last_biome := -1
 var _bag_full_logged := false
+var dev_mode := false
+var dev_input := Vector2.ZERO
+var _dev_portal_cd := 0.0
 
 # --- Combat state ---------------------------------------------------------------
 var max_hp := 60.0
@@ -277,9 +280,111 @@ func set_priority(key: String, value: float) -> void:
 		_dirty = true
 
 
+## Toggles developer exploration mode: pauses automation, makes enemies friendly,
+## unlocks night doors, and lets the onscreen joystick drive hero movement directly.
+func set_dev_mode(on: bool) -> void:
+	if dev_mode == on:
+		return
+	dev_mode = on
+	dev_input = Vector2.ZERO
+	_dev_portal_cd = 0.0
+	obeys_locks = not on
+	if on:
+		plan.clear()
+		_path.clear()
+		_step_t = 0.0
+		_casting.clear()
+		_drop_line()
+		_dirty = false
+		rest(0.0)
+		activity_changed.emit("Developer mode (manual control)")
+		plan_changed.emit(plan)
+	else:
+		_dirty = true
+		if _world != null and brain != null:
+			_decide()
+
+
+func _step_dev_control() -> void:
+	if _world == null or dev_input.length() < DevJoystick.DEADZONE:
+		return
+	if state == State.WALKING and not _path.is_empty():
+		return
+	var origin := _world.map_to_local(cell)
+	var want := dev_input.normalized()
+	var best_cell := cell
+	var best_dot := 0.35
+	var gen := _world.generator
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			if dx == 0 and dy == 0:
+				continue
+			var n := cell + Vector2i(dx, dy)
+			if not gen.is_walkable(n) or not _allows(cell, n):
+				continue
+			var screen_dir := (_world.map_to_local(n) - origin).normalized()
+			var d := screen_dir.dot(want)
+			if d > best_dot:
+				best_dot = d
+				best_cell = n
+	if best_cell != cell:
+		follow([best_cell])
+
+
+func _dev_check_portal() -> void:
+	if _world == null or _dev_portal_cd > 0.0:
+		return
+	var gen := _world.generator
+	if Dungeons.is_dungeon(cell):
+		var here := Dungeons.locate(cell)
+		var reg: Vector2i = here["region"]
+		var lvl: int = int(here["level"])
+		var lay := gen.dungeons.level(reg, lvl)
+		if not lay.is_empty():
+			if cell == lay.get("up", Vector2i(-99999, 0)):
+				_dev_portal_cd = 1.0
+				if lvl <= 1:
+					var d := gen.dungeons.dungeon_of(reg)
+					if d.has("entrance"):
+						teleport(d["entrance"])
+				else:
+					var prev := gen.dungeons.level(reg, lvl - 1)
+					if prev.has("down"):
+						teleport(prev["down"])
+				return
+			if lay.has("down") and cell == lay["down"]:
+				var nxt := gen.dungeons.level(reg, lvl + 1)
+				if nxt.has("up"):
+					_dev_portal_cd = 1.0
+					teleport(nxt["up"])
+				return
+	elif not Upstairs.is_upstairs(cell):
+		var reg := gen.pois.region_of(cell)
+		var d := gen.dungeons.dungeon_of(reg)
+		if not d.is_empty() and cell == d.get("entrance", Vector2i(-99999, 0)):
+			var first := gen.dungeons.level(reg, 1)
+			if first.has("up"):
+				_dev_portal_cd = 1.0
+				teleport(first["up"])
+
+
 # --- Behaviour ----------------------------------------------------------------
 
 func step(delta: float) -> void:
+	if dev_mode:
+		_popups_step(delta)
+		clock += delta
+		if _dev_portal_cd > 0.0:
+			_dev_portal_cd = maxf(0.0, _dev_portal_cd - delta)
+		_world.generator.interiors.follow(_world.generator, cell, false)
+		_regen(delta)
+		_regen_mana(delta)
+		_update_mount()
+		life.tick(delta)
+		_tick_zones(delta)
+		_step_dev_control()
+		super.step(delta)
+		return
 	if boss_pending():
 		return  # the world holds its breath until the player comes to watch (or time runs out)
 	_popups_step(delta)
@@ -361,6 +466,9 @@ func _train_exploration(delta: float) -> void:
 
 
 func _on_rest_finished() -> void:
+	if dev_mode:
+		rest(0.1)
+		return
 	_decide()
 
 
@@ -551,6 +659,10 @@ func _choose_unstick_step() -> void:
 
 
 func _on_arrived() -> void:
+	if dev_mode:
+		_dev_check_portal()
+		rest(0.0)
+		return
 	if plan.is_empty():
 		rest()
 		return
@@ -1021,7 +1133,7 @@ const WRESTLING_DAMAGE := 0.6
 
 
 func can_be_attacked() -> bool:
-	return not is_ghost and hp > 0.0
+	return not dev_mode and not is_ghost and hp > 0.0
 
 
 ## A spellcaster first and foremost (a Mage, or anyone whose Magery outstrips their weapon

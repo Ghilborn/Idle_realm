@@ -180,6 +180,10 @@ func _ready() -> void:
 		if hero.player_unequip(slot):
 			_refresh_panels())
 	hud.exit_to_menu_pressed.connect(_exit_to_menu)
+	hud.dev_mode_toggled.connect(hero.set_dev_mode)
+	hud.tabs_toggled.connect(func(_open: bool) -> void: _frame_camera())
+	if bool(Settings.get_value("dev_mode")):
+		hero.set_dev_mode(true)
 	hud.zoom_step.connect(_on_zoom_step)
 	hud.set_zoom_limits(camera.zoom.x < _zoom_in_limit - 0.01, camera.zoom.x > _zoom_out_limit + 0.01)
 	hud.item_selected.connect(_refresh_panels)
@@ -556,11 +560,12 @@ func _on_hero_cell_changed(cell: Vector2i) -> void:
 	_update_info()
 
 
-## Shift the camera so the hero sits in the middle of the world view (the top part of
-## the screen above the HUD panel), not the middle of the whole screen.
+## Shift the camera so the hero sits in the middle of the visible world view
+## (full screen when tabs are collapsed, top 60% when the tabs drawer is open).
 func _frame_camera() -> void:
 	var h := get_viewport().get_visible_rect().size.y
-	var hero_screen_y := h * Hud.WORLD_VIEW_FRACTION * 0.5
+	var frac := hud.world_view_fraction() if hud != null else 1.0
+	var hero_screen_y := h * frac * 0.5
 	camera.offset = Vector2(0, (h * 0.5 - hero_screen_y) / camera.zoom.y)
 
 
@@ -611,6 +616,8 @@ func _process(delta: float) -> void:
 	if _prof_t > 0 and _prof_frames < 3:
 		_prof_frames += 1
 		_prof("frame %d" % _prof_frames)
+	if hero != null and hud != null and hud.dev_joystick != null:
+		hero.dev_input = hud.dev_joystick.input_vector() if hero.dev_mode else Vector2.ZERO
 	_boss_tick()
 	if generator != null and generator.sites != null and hero != null:
 		var tp := Time.get_ticks_usec()

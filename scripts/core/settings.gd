@@ -3,7 +3,7 @@ extends RefCounted
 ## Player settings that aren't part of a character (user://settings.cfg).
 
 const PATH := "user://settings.cfg"
-const DEFAULTS := {"see_through": true}
+const DEFAULTS := {"see_through": true, "dev_mode": false}
 
 static var _cfg: ConfigFile
 

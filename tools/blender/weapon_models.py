@@ -1,0 +1,1109 @@
+"""Procedural A 2.0 fine-voxel weapon & offhand models for IdleRealm.
+
+All 13 redesigned weapons and offhands are built on a crisp half-voxel grid
+(VOX = U * 0.5 = 0.007615 world units, matching hero_base/rig.py U = 0.01523)
+with greedy-merged faces split by PBR material group (ore-tintable metallic
+steel/iron, bright warm gold trim, matte walnut wood, satin leather, royal-blue
+heraldic cloth, cream parchment, and emissive sapphire/amethyst gems).
+
+Grip / mount conventions match render_characters.py and hero_anims.py:
+- 1H melee (dagger, sword, battle_axe, mace): along grip_r +Y
+- Dual-wield offhand (dagger_offhand): along grip_l +Y
+- 2H polearms & staves (spear, bardiche, quarterstaff, mage_staff): upright along grip_r +Z
+- Bow: along grip_l Y (vertical when raised to shoot)
+- Spell focus: hovering above open right hand (grip_r)
+- Shield: strapped to left forearm (elbow_l)
+- Quiver: worn diagonally across the hero's back (chest)
+- Spellbook: held open in left hand (hand_l / grip_l)
+"""
+import math
+import bpy
+import mathutils
+import numpy as np
+
+U = 0.01523          # hero_base/rig.py world units per model unit
+VOX = U * 0.5        # 0.007615 world units (A 2.0 half-voxel detail)
+
+# Material IDs inside VoxGrid
+M_EMPTY = 0
+M_STEEL = 1          # bright metallic steel (ore-tint maskable)
+M_IRON = 2           # dark metallic iron (ore-tint maskable)
+M_GOLD = 3           # warm gilded gold / brass trim
+M_WOOD = 4           # matte walnut hardwood
+M_LEATHER = 5        # satin dark leather wrap / straps / cover
+M_CLOTH = 6          # matte royal-blue cloth / heraldic field / fletching / parchment
+M_GEM_BLUE = 7       # glowing sapphire crystal / orb
+M_GEM_PURPLE = 8     # glowing amethyst / magenta crystal & runes
+M_STRING = 9         # taut bowstring
+
+# Blender material names — steel & iron include "blade"/"macehead" keywords for render_layers mask
+MAT_NAMES = {
+    M_STEEL: "weap_blade_steel",
+    M_IRON: "weap_macehead_iron",
+    M_GOLD: "weap_gold",
+    M_WOOD: "weap_wood",
+    M_LEATHER: "weap_leather",
+    M_CLOTH: "weap_cloth",
+    M_GEM_BLUE: "weap_gem_blue",
+    M_GEM_PURPLE: "weap_gem_purple",
+    M_STRING: "weap_string",
+}
+
+METAL_MATS = ("weap_blade_steel", "weap_macehead_iron")
+
+
+def _lin(h):
+    c = np.array([int(h[i:i + 2], 16) / 255.0 for i in (1, 3, 5)], dtype=np.float32)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).astype(np.float32)
+
+
+# Rich calibrated palettes (linear RGB)
+COL_STEEL_HI = _lin("#e2e8f0")
+COL_STEEL_MID = _lin("#b8c2ce")
+COL_STEEL_DARK = _lin("#7d8794")
+COL_STEEL_EDGE = _lin("#f2f6fa")
+
+COL_IRON_HI = _lin("#6e737c")
+COL_IRON_MID = _lin("#4a4f58")
+COL_IRON_DARK = _lin("#2f333a")
+
+COL_GOLD_HI = _lin("#ffe082")
+COL_GOLD_MID = _lin("#dfa83a")
+COL_GOLD_DARK = _lin("#9a6c1e")
+
+COL_WOOD_HI = _lin("#7c4d2c")
+COL_WOOD_MID = _lin("#5b341b")
+COL_WOOD_DARK = _lin("#3d2110")
+
+COL_LEATHER_HI = _lin("#643c24")
+COL_LEATHER_MID = _lin("#492918")
+COL_LEATHER_DARK = _lin("#311a0e")
+
+COL_BLUE_HI = _lin("#3b5ea8")
+COL_BLUE_MID = _lin("#274280")
+COL_BLUE_DARK = _lin("#1a2d5c")
+
+COL_SAPPHIRE_CORE = _lin("#2468ff")
+COL_SAPPHIRE_HI = _lin("#7cd4ff")
+COL_SAPPHIRE_DEEP = _lin("#1236a8")
+
+COL_AMETHYST_CORE = _lin("#8e24e8")
+COL_AMETHYST_HI = _lin("#e680ff")
+COL_AMETHYST_DEEP = _lin("#4a0e8c")
+
+COL_PARCHMENT_HI = _lin("#eee2c2")
+COL_PARCHMENT_MID = _lin("#d8c69c")
+COL_PARCHMENT_DARK = _lin("#b59f72")
+
+COL_FLETCH_HI = _lin("#f2efe6")
+COL_FLETCH_MID = _lin("#d4cebe")
+COL_STRING = _lin("#ded6be")
+
+
+def _get_mat(mat_id):
+    name = MAT_NAMES[mat_id]
+    m = bpy.data.materials.get(name)
+    if m is not None:
+        return m
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    at = nt.nodes.new("ShaderNodeAttribute")
+    at.attribute_name = "Col"
+    nt.links.new(at.outputs["Color"], bsdf.inputs["Base Color"])
+
+    if mat_id == M_STEEL:
+        bsdf.inputs["Metallic"].default_value = 0.90
+        bsdf.inputs["Roughness"].default_value = 0.26
+        bsdf.inputs["Specular IOR Level"].default_value = 0.65
+    elif mat_id == M_IRON:
+        bsdf.inputs["Metallic"].default_value = 0.85
+        bsdf.inputs["Roughness"].default_value = 0.38
+        bsdf.inputs["Specular IOR Level"].default_value = 0.55
+    elif mat_id == M_GOLD:
+        bsdf.inputs["Metallic"].default_value = 0.94
+        bsdf.inputs["Roughness"].default_value = 0.22
+        bsdf.inputs["Specular IOR Level"].default_value = 0.80
+    elif mat_id == M_WOOD:
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.72
+        bsdf.inputs["Specular IOR Level"].default_value = 0.22
+    elif mat_id == M_LEATHER:
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.56
+        bsdf.inputs["Specular IOR Level"].default_value = 0.34
+    elif mat_id == M_CLOTH:
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.84
+        bsdf.inputs["Specular IOR Level"].default_value = 0.14
+    elif mat_id == M_GEM_BLUE:
+        bsdf.inputs["Metallic"].default_value = 0.05
+        bsdf.inputs["Roughness"].default_value = 0.14
+        bsdf.inputs["Specular IOR Level"].default_value = 0.9
+        nt.links.new(at.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 1.65
+    elif mat_id == M_GEM_PURPLE:
+        bsdf.inputs["Metallic"].default_value = 0.05
+        bsdf.inputs["Roughness"].default_value = 0.14
+        bsdf.inputs["Specular IOR Level"].default_value = 0.9
+        nt.links.new(at.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 1.45
+    elif mat_id == M_STRING:
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.75
+    return m
+
+
+class VoxGrid:
+    """Compact 3D fine-voxel grid in local weapon space (world units, step = VOX)."""
+
+    def __init__(self, xlim, ylim, zlim, step=VOX):
+        self.step = float(step)
+        self.x0 = math.floor(xlim[0] / step) - 1
+        self.x1 = math.ceil(xlim[1] / step) + 1
+        self.y0 = math.floor(ylim[0] / step) - 1
+        self.y1 = math.ceil(ylim[1] / step) + 1
+        self.z0 = math.floor(zlim[0] / step) - 1
+        self.z1 = math.ceil(zlim[1] / step) + 1
+        nx = self.x1 - self.x0 + 1
+        ny = self.y1 - self.y0 + 1
+        nz = self.z1 - self.z0 + 1
+        self.shape = (nx, ny, nz)
+        self.mat = np.zeros(self.shape, dtype=np.uint8)
+        self.rgb = np.zeros(self.shape + (3,), dtype=np.float32)
+
+        xs = (np.arange(self.x0, self.x1 + 1, dtype=np.float32)) * step
+        ys = (np.arange(self.y0, self.y1 + 1, dtype=np.float32)) * step
+        zs = (np.arange(self.z0, self.z1 + 1, dtype=np.float32)) * step
+        self.X, self.Y, self.Z = np.meshgrid(xs, ys, zs, indexing="ij")
+
+    def noise(self, seed=1.0, sx=2.0, sy=2.0, sz=2.0):
+        ix = np.floor(self.X / (self.step * sx))
+        iy = np.floor(self.Y / (self.step * sy))
+        iz = np.floor(self.Z / (self.step * sz))
+        n = np.sin(ix * 127.1 + iy * 311.7 + iz * 74.7 + seed * 19.3) * 43758.5453
+        return ((n - np.floor(n)) * 2.0 - 1.0).astype(np.float32)
+
+    def put(self, mask, mat_id, color, mix_color=None, mix_t=None):
+        if not np.any(mask):
+            return
+        self.mat[mask] = mat_id
+        if mix_color is not None and mix_t is not None:
+            t = np.clip(mix_t[mask] if isinstance(mix_t, np.ndarray) else mix_t, 0.0, 1.0)
+            if isinstance(t, np.ndarray):
+                t = t[:, None]
+            self.rgb[mask] = color * (1.0 - t) + mix_color * t
+        else:
+            self.rgb[mask] = color
+
+    def box(self, cx, cy, cz, hx, hy, hz, mat_id, col, col2=None, t=None):
+        m = (np.abs(self.X - cx) <= hx) & (np.abs(self.Y - cy) <= hy) & (np.abs(self.Z - cz) <= hz)
+        self.put(m, mat_id, col, col2, t)
+        return m
+
+    def ell(self, cx, cy, cz, rx, ry, rz, mat_id, col, col2=None, t=None):
+        d = ((self.X - cx) / rx) ** 2 + ((self.Y - cy) / ry) ** 2 + ((self.Z - cz) / rz) ** 2
+        m = d <= 1.0
+        self.put(m, mat_id, col, col2, t)
+        return m
+
+    def cyl_y(self, y0, y1, r, mat_id, col, cx=0.0, cz=0.0, r1=None, col2=None, t=None):
+        if r1 is None:
+            r1 = r
+        u = np.clip((self.Y - y0) / max(1e-6, y1 - y0), 0.0, 1.0)
+        rad = r + (r1 - r) * u
+        m = (self.Y >= y0) & (self.Y <= y1) & (((self.X - cx) ** 2 + (self.Z - cz) ** 2) <= rad * rad)
+        self.put(m, mat_id, col, col2, t)
+        return m
+
+    def cyl_z(self, z0, z1, r, mat_id, col, cx=0.0, cy=0.0, r1=None, col2=None, t=None):
+        if r1 is None:
+            r1 = r
+        u = np.clip((self.Z - z0) / max(1e-6, z1 - z0), 0.0, 1.0)
+        rad = r + (r1 - r) * u
+        m = (self.Z >= z0) & (self.Z <= z1) & (((self.X - cx) ** 2 + (self.Y - cy) ** 2) <= rad * rad)
+        self.put(m, mat_id, col, col2, t)
+        return m
+
+    def capsule(self, a, b, ra, rb, mat_id, col, col2=None, t=None):
+        ax, ay, az = a
+        bx, by, bz = b
+        dx, dy, dz = bx - ax, by - ay, bz - az
+        dd = dx * dx + dy * dy + dz * dz
+        px, py, pz = self.X - ax, self.Y - ay, self.Z - az
+        u = np.clip((px * dx + py * dy + pz * dz) / max(1e-8, dd), 0.0, 1.0)
+        dist2 = (px - u * dx) ** 2 + (py - u * dy) ** 2 + (pz - u * dz) ** 2
+        rad = ra + (rb - ra) * u
+        m = dist2 <= rad * rad
+        self.put(m, mat_id, col, col2, t)
+        return m
+
+    def to_blender(self, name, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), role="show"):
+        """Greedy-mesh every material group into crisp Blender mesh objects."""
+        objs = []
+        occ_all = self.mat > 0
+        if not occ_all.any():
+            return objs
+
+        org = np.array([self.x0, self.y0, self.z0], dtype=np.float32)
+        step = self.step
+
+        for mat_id in np.unique(self.mat[occ_all]):
+            mat_id = int(mat_id)
+            sel = self.mat == mat_id
+            # Quantize colours slightly so greedy meshing merges flat regions cleanly
+            qrgb = np.round(np.clip(self.rgb[sel], 0.0, 1.0) * 64.0).astype(np.int32)
+            pal, inv = np.unique(qrgb, axis=0, return_inverse=True)
+            key = np.zeros(self.shape, dtype=np.int32)
+            key[sel] = inv.ravel() + 1
+
+            quads, cols = [], []
+            for ax in range(3):
+                u, v = [a for a in range(3) if a != ax]
+                for sgn in (1, -1):
+                    # Exposed face if neighbour in +sgn direction is empty (or different material for transparent/glow)
+                    nb = np.roll(occ_all, -sgn, axis=ax)
+                    if sgn > 0:
+                        nb[(slice(None),) * ax + (-1,)] = False
+                    else:
+                        nb[(slice(None),) * ax + (0,)] = False
+                    vis = np.where(sel & ~nb, key, 0)
+                    for d in range(vis.shape[ax]):
+                        s = np.take(vis, d, ax).copy()
+                        if not s.any():
+                            continue
+                        for i, j in np.argwhere(s):
+                            c = s[i, j]
+                            if not c:
+                                continue
+                            w = hh = 1
+                            while j + w < s.shape[1] and s[i, j + w] == c:
+                                w += 1
+                            while i + hh < s.shape[0] and (s[i + hh, j:j + w] == c).all():
+                                hh += 1
+                            s[i:i + hh, j:j + w] = 0
+                            p = []
+                            for du, dv in ((0, 0), (hh, 0), (hh, w), (0, w)):
+                                q = np.zeros(3, dtype=np.float32)
+                                q[ax], q[u], q[v] = d + (1 if sgn > 0 else 0), i + du, j + dv
+                                p.append((q + org - 0.5) * step)
+                            quads.append(p[::-1] if (sgn > 0) == (ax == 1) else p)
+                            cols.append(pal[c - 1] / 64.0)
+
+            if not quads:
+                continue
+            qarr = np.array(quads, dtype=np.float32)
+            carr = np.array(cols, dtype=np.float32)
+            n = len(qarr)
+            me = bpy.data.meshes.new(f"{name}_{mat_id}")
+            me.from_pydata(qarr.reshape(-1, 3).tolist(), [], np.arange(n * 4).reshape(-1, 4).tolist())
+            ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+            ca.data.foreach_set("color", np.repeat(np.c_[carr, np.ones(n, np.float32)], 4, 0).astype(np.float32).ravel())
+            me.materials.append(_get_mat(mat_id))
+            o = bpy.data.objects.new(f"{name}_{mat_id}", me)
+            bpy.context.scene.collection.objects.link(o)
+            if parent is not None:
+                o.parent = parent
+            o.location = loc
+            o.rotation_euler = rot
+            o["tag"] = "weapon"
+            o["role"] = role
+            o["vox"] = True
+            objs.append(o)
+        return objs
+
+
+# ---------------------------------------------------------------------------
+# Shared decorative helpers
+# ---------------------------------------------------------------------------
+
+def _wrapped_grip_y(g, y0, y1, r, rib_pitch=0.022):
+    """Leather-wrapped ribbed grip along Y with subtle diagonal wrap shading."""
+    wrap = 0.5 + 0.5 * np.sin((g.Y * 2.0 * math.pi / rib_pitch) + np.arctan2(g.Z, g.X) * 1.0)
+    g.cyl_y(y0, y1, r, M_LEATHER, COL_LEATHER_DARK, col2=COL_LEATHER_HI, t=wrap)
+
+
+def _wood_haft_y(g, y0, y1, r):
+    grain = 0.5 + 0.5 * g.noise(seed=3.0, sx=1.0, sy=5.0, sz=1.0)
+    g.cyl_y(y0, y1, r, M_WOOD, COL_WOOD_DARK, col2=COL_WOOD_HI, t=grain)
+
+
+def _wood_haft_z(g, z0, z1, r, r1=None):
+    grain = 0.5 + 0.5 * g.noise(seed=7.0, sx=1.0, sy=1.0, sz=6.0)
+    g.cyl_z(z0, z1, r, M_WOOD, COL_WOOD_DARK, r1=r1, col2=COL_WOOD_HI, t=grain)
+
+
+def _gold_ring_y(g, yc, half_l, r):
+    sh = 0.5 + 0.5 * (1.0 - np.abs(g.Y - yc) / max(1e-5, half_l))
+    g.cyl_y(yc - half_l, yc + half_l, r, M_GOLD, COL_GOLD_DARK, col2=COL_GOLD_HI, t=sh)
+
+
+def _gold_ring_z(g, zc, half_l, r):
+    sh = 0.5 + 0.5 * (1.0 - np.abs(g.Z - zc) / max(1e-5, half_l))
+    g.cyl_z(zc - half_l, zc + half_l, r, M_GOLD, COL_GOLD_DARK, col2=COL_GOLD_HI, t=sh)
+
+
+def _diamond_gem(g, cx, cy, cz, rx, ry, rz, mat_id=M_GEM_BLUE):
+    d = np.abs(g.X - cx) / rx + np.abs(g.Y - cy) / ry + np.abs(g.Z - cz) / rz
+    m = d <= 1.0
+    if mat_id == M_GEM_BLUE:
+        g.put(m, mat_id, COL_SAPPHIRE_CORE, COL_SAPPHIRE_HI, 1.0 - d)
+    else:
+        g.put(m, mat_id, COL_AMETHYST_CORE, COL_AMETHYST_HI, 1.0 - d)
+
+
+def _steel_blade_y(g, y_start, length, half_w, half_t, tip_len):
+    """Double-edged diamond-section steel blade along +Y with fuller & bright bevels."""
+    y_end = y_start + length
+    y_tip0 = y_end - tip_len
+    # Width profile along Y
+    t_body = np.clip((g.Y - y_start) / max(1e-5, y_tip0 - y_start), 0.0, 1.0)
+    w_body = half_w * (1.0 - 0.14 * t_body)
+    t_tip = np.clip((g.Y - y_tip0) / max(1e-5, tip_len), 0.0, 1.0)
+    w = np.where(g.Y <= y_tip0, w_body, w_body * (1.0 - t_tip))
+    # Diamond cross-section thickness along X as a function of |Z|/w
+    zn = np.abs(g.Z) / np.maximum(w, 1e-5)
+    thick = half_t * np.clip(1.0 - zn * 0.85, 0.0, 1.0)
+    # Slight fuller groove near center of blade
+    in_fuller = (g.Y > y_start + 0.03) & (g.Y < y_tip0 - 0.04) & (zn < 0.28)
+    m = (g.Y >= y_start) & (g.Y <= y_end) & (w > 0.002) & (np.abs(g.Z) <= w) & (np.abs(g.X) <= np.maximum(thick, VOX * 0.65))
+    # Shading: bright bevel edges, darker fuller, mid-bright flats
+    edge_t = np.clip((zn - 0.45) / 0.55, 0.0, 1.0)
+    g.put(m, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, edge_t)
+    g.put(m & in_fuller, M_STEEL, COL_STEEL_DARK)
+    # Gold chevron accent at blade ricasso
+    ric = m & (g.Y < y_start + 0.032) & (np.abs(g.Z) < half_w * 0.52)
+    g.put(ric, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 1.0 - np.abs(g.Z) / (half_w * 0.52))
+
+
+# ---------------------------------------------------------------------------
+# 1. Dagger & Dagger Offhand
+# ---------------------------------------------------------------------------
+
+def _build_dagger_grid():
+    g = VoxGrid((-0.05, 0.05), (-0.16, 0.40), (-0.10, 0.10))
+    # Wrapped leather grip
+    _wrapped_grip_y(g, -0.09, 0.06, 0.017, rib_pitch=0.018)
+    _gold_ring_y(g, -0.09, 0.010, 0.021)
+    _gold_ring_y(g, 0.055, 0.010, 0.021)
+    # Diamond gold pommel with sapphire gem
+    d_pom = np.abs(g.X) / 0.024 + np.abs(g.Y + 0.125) / 0.036 + np.abs(g.Z) / 0.034
+    g.put(d_pom <= 1.0, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 1.0 - d_pom)
+    _diamond_gem(g, 0.0, -0.125, 0.0, 0.026, 0.016, 0.016, M_GEM_BLUE)
+    # Ornate gold crossguard
+    g.box(0.0, 0.072, 0.0, 0.016, 0.015, 0.068, M_GOLD, COL_GOLD_MID, COL_GOLD_HI,
+          1.0 - np.abs(g.Z) / 0.07)
+    # Finials at guard tips
+    for s in (-1, 1):
+        g.ell(0.0, 0.072, s * 0.070, 0.016, 0.016, 0.016, M_GOLD, COL_GOLD_HI)
+    # Diamond center boss + sapphire
+    d_gd = np.abs(g.X) / 0.024 + np.abs(g.Y - 0.074) / 0.026 + np.abs(g.Z) / 0.028
+    g.put(d_gd <= 1.0, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 1.0 - d_gd)
+    _diamond_gem(g, 0.0, 0.074, 0.0, 0.026, 0.016, 0.016, M_GEM_BLUE)
+    # Tapered steel blade
+    _steel_blade_y(g, 0.085, 0.295, half_w=0.028, half_t=0.012, tip_len=0.105)
+    return g
+
+
+def weapon_dagger(rig, role="show"):
+    g = _build_dagger_grid()
+    return g.to_blender("dagger", parent=rig.j["grip_r"], role=role)
+
+
+def weapon_dagger_offhand(rig, role="show"):
+    g = _build_dagger_grid()
+    # Slight upward pitch in grip_l so dual-wield stance looks symmetrical and fierce
+    return g.to_blender("dagger_offhand", parent=rig.j["grip_l"],
+                        rot=(math.radians(26), 0.0, 0.0), role=role)
+
+
+# ---------------------------------------------------------------------------
+# 2. Sword (Knightly Broad Straight Sword)
+# ---------------------------------------------------------------------------
+
+def _build_sword_grid():
+    g = VoxGrid((-0.06, 0.06), (-0.22, 0.80), (-0.14, 0.14))
+    # Leather grip
+    _wrapped_grip_y(g, -0.125, 0.065, 0.020, rib_pitch=0.022)
+    _gold_ring_y(g, -0.125, 0.012, 0.024)
+    _gold_ring_y(g, 0.060, 0.012, 0.025)
+    # Diamond gold pommel + sapphire
+    d_pom = np.abs(g.X) / 0.028 + np.abs(g.Y + 0.168) / 0.044 + np.abs(g.Z) / 0.042
+    g.put(d_pom <= 1.0, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 1.0 - d_pom)
+    _diamond_gem(g, 0.0, -0.168, 0.0, 0.030, 0.020, 0.020, M_GEM_BLUE)
+    # Wide knightly gold crossguard with silver/steel tips
+    g.box(0.0, 0.078, 0.0, 0.020, 0.017, 0.108, M_GOLD, COL_GOLD_MID, COL_GOLD_HI,
+          1.0 - np.abs(g.Z) / 0.115)
+    for s in (-1, 1):
+        d_tip = np.abs(g.X) / 0.018 + np.abs(g.Y - 0.078) / 0.020 + np.abs(g.Z - s * 0.116) / 0.022
+        g.put(d_tip <= 1.0, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, 1.0 - d_tip)
+    # Center diamond guard housing + sapphire gem
+    d_gd = np.abs(g.X) / 0.028 + np.abs(g.Y - 0.080) / 0.034 + np.abs(g.Z) / 0.036
+    g.put(d_gd <= 1.0, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 1.0 - d_gd)
+    _diamond_gem(g, 0.0, 0.080, 0.0, 0.030, 0.022, 0.022, M_GEM_BLUE)
+    # Broad double-edged steel blade
+    _steel_blade_y(g, 0.095, 0.685, half_w=0.042, half_t=0.015, tip_len=0.145)
+    return g
+
+
+def weapon_sword(rig, role="show"):
+    return _build_sword_grid().to_blender("sword", parent=rig.j["grip_r"], role=role)
+
+
+# ---------------------------------------------------------------------------
+# 3. Battle Axe (1H Bearded Crescent Axe + Rear Spike)
+# ---------------------------------------------------------------------------
+
+def _build_battle_axe_grid():
+    g = VoxGrid((-0.06, 0.06), (-0.28, 0.72), (-0.26, 0.16))
+    # Wrapped walnut/leather haft
+    _wood_haft_y(g, -0.22, 0.62, 0.020)
+    _wrapped_grip_y(g, -0.14, 0.36, 0.022, rib_pitch=0.024)
+    # Ornate gold bands along haft
+    for yc in (-0.19, 0.12, 0.22, 0.46, 0.56):
+        _gold_ring_y(g, yc, 0.013, 0.026)
+    # Diamond steel butt finial
+    d_butt = np.abs(g.X) / 0.024 + np.abs(g.Y + 0.245) / 0.036 + np.abs(g.Z) / 0.024
+    g.put(d_butt <= 1.0, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, 1.0 - d_butt)
+    # Top socket finial
+    d_top = np.abs(g.X) / 0.024 + np.abs(g.Y - 0.655) / 0.040 + np.abs(g.Z) / 0.026
+    g.put(d_top <= 1.0, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, 1.0 - d_top)
+    # Heavy steel socket block with gold diamond inlay
+    g.box(0.0, 0.54, 0.0, 0.027, 0.062, 0.032, M_IRON, COL_IRON_MID, COL_IRON_HI, 0.5)
+    g.box(0.0, 0.54, 0.0, 0.029, 0.044, 0.022, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.6)
+    # Bearded crescent axe blade extending in -Z (leads the chop!)
+    # Center of outer arc at (y=0.52, z=-0.02), sweeping from y=0.38..0.66, z=-0.02..-0.23
+    dy = g.Y - 0.52
+    dz = g.Z - (-0.02)
+    r_arc = np.sqrt(dy * dy + dz * dz)
+    # Concave inner neck cutouts at top & bottom of blade
+    neck_top = np.sqrt((g.Y - 0.63) ** 2 + (g.Z + 0.08) ** 2) > 0.065
+    neck_bot = np.sqrt((g.Y - 0.37) ** 2 + (g.Z + 0.085) ** 2) > 0.082
+    # Fan angle around -Z
+    ang = np.arctan2(dy, -dz)
+    in_fan = (g.Z <= -0.015) & (r_arc <= 0.215) & (ang >= -0.68) & (ang <= 0.58) & neck_top & neck_bot
+    # Blade thickness tapers sharply toward outer cutting edge
+    edge_u = np.clip((r_arc - 0.04) / 0.175, 0.0, 1.0)
+    thick = 0.022 * (1.0 - 0.72 * edge_u)
+    blade = in_fan & (np.abs(g.X) <= np.maximum(thick, VOX * 0.65))
+    is_edge = blade & (r_arc >= 0.172)
+    g.put(blade, M_STEEL, COL_STEEL_DARK, COL_STEEL_MID, edge_u)
+    g.put(is_edge, M_STEEL, COL_STEEL_HI, COL_STEEL_EDGE, (r_arc - 0.172) / 0.043)
+    # Gold cheek inlay filigree on the axe blade
+    filigree = blade & (r_arc >= 0.055) & (r_arc <= 0.145) & (np.abs(ang) < 0.18) & (np.abs(g.X) >= thick * 0.45)
+    g.put(filigree, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.7)
+    # Rear spike (+Z side)
+    u_sp = np.clip((g.Z - 0.02) / 0.115, 0.0, 1.0)
+    sp_hy = 0.028 * (1.0 - u_sp * 0.92)
+    sp_hx = 0.016 * (1.0 - u_sp * 0.75)
+    spike = (g.Z >= 0.02) & (g.Z <= 0.135) & (np.abs(g.Y - 0.54) <= sp_hy) & (np.abs(g.X) <= np.maximum(sp_hx, VOX * 0.6))
+    g.put(spike, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, u_sp)
+    sp_gold = spike & (g.Z >= 0.03) & (g.Z <= 0.085) & (np.abs(g.Y - 0.54) <= 0.008)
+    g.put(sp_gold, M_GOLD, COL_GOLD_HI)
+    return g
+
+
+def weapon_battle_axe(rig, role="show"):
+    return _build_battle_axe_grid().to_blender("battle_axe", parent=rig.j["grip_r"], role=role)
+
+
+# ---------------------------------------------------------------------------
+# 4. Spear (2H Leaf-Bladed Spear, upright along grip_r +Z)
+# ---------------------------------------------------------------------------
+
+def _build_spear_grid():
+    g = VoxGrid((-0.07, 0.07), (-0.09, 0.09), (-0.76, 1.24))
+    # Long banded walnut shaft
+    _wood_haft_z(g, -0.68, 0.78, 0.019)
+    # Decorative gold bands & wrapped grip sections
+    for zc in (-0.64, -0.32, 0.04, 0.36, 0.64, 0.76):
+        _gold_ring_z(g, zc, 0.014, 0.025)
+    # Steel butt spike
+    g.cyl_z(-0.75, -0.68, 0.004, M_STEEL, COL_STEEL_MID, r1=0.021, col2=COL_STEEL_EDGE, t=0.5)
+    # Ornate gold socket collar + sapphire gem at base of spearhead
+    g.cyl_z(0.76, 0.87, 0.027, M_GOLD, COL_GOLD_DARK, r1=0.022, col2=COL_GOLD_HI, t=0.6)
+    _diamond_gem(g, 0.0, 0.0, 0.825, 0.030, 0.030, 0.024, M_GEM_BLUE)
+    # Leaf-shaped steel spearhead with curved lower wings & raised central ridge
+    # Runs from z=0.85 to z=1.22, width along Y, thickness along X
+    u = np.clip((g.Z - 0.85) / 0.37, 0.0, 1.0)
+    # Leaf width profile: flares quickly to z=0.96, tapers gracefully to sharp tip at z=1.22
+    w = np.where(u < 0.30, 0.018 + 0.048 * np.sin((u / 0.30) * math.pi * 0.5),
+                 0.066 * ((1.0 - (u - 0.30) / 0.70) ** 1.15))
+    yn = np.abs(g.Y) / np.maximum(w, 1e-5)
+    thick = 0.017 * np.clip(1.0 - yn * 0.85, 0.0, 1.0) * (1.0 - 0.4 * u)
+    head = (g.Z >= 0.85) & (g.Z <= 1.22) & (w > 0.002) & (np.abs(g.Y) <= w) & (np.abs(g.X) <= np.maximum(thick, VOX * 0.65))
+    edge_t = np.clip((yn - 0.45) / 0.55, 0.0, 1.0)
+    g.put(head, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, edge_t)
+    # Raised darker/gold midrib
+    midrib = head & (yn < 0.18) & (g.Z < 1.14)
+    g.put(midrib, M_STEEL, COL_STEEL_DARK)
+    return g
+
+
+def weapon_spear(rig, role="show"):
+    return _build_spear_grid().to_blender("spear", parent=rig.j["grip_r"],
+                                          rot=(0.0, math.radians(12), 0.0), role=role)
+
+
+# ---------------------------------------------------------------------------
+# 5. Mace (Spiked Dark-Iron Morningstar)
+# ---------------------------------------------------------------------------
+
+def _build_mace_grid():
+    g = VoxGrid((-0.16, 0.16), (-0.24, 0.74), (-0.16, 0.16))
+    # Wrapped haft
+    _wood_haft_y(g, -0.18, 0.44, 0.020)
+    _wrapped_grip_y(g, -0.10, 0.24, 0.022, rib_pitch=0.022)
+    for yc in (-0.16, 0.16, 0.36):
+        _gold_ring_y(g, yc, 0.013, 0.026)
+    # Pointed steel butt cap
+    d_butt = np.abs(g.X) / 0.024 + np.abs(g.Y + 0.215) / 0.036 + np.abs(g.Z) / 0.024
+    g.put(d_butt <= 1.0, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, 1.0 - d_butt)
+    # Ornate gilded gold collar below head
+    g.cyl_y(0.41, 0.49, 0.030, M_GOLD, COL_GOLD_DARK, r1=0.042, col2=COL_GOLD_HI, t=0.65)
+    # Dark-iron morningstar sphere head
+    yc = 0.565
+    r_head = 0.078
+    dist_h = np.sqrt(g.X ** 2 + (g.Y - yc) ** 2 + g.Z ** 2)
+    g.put(dist_h <= r_head, M_IRON, COL_IRON_DARK, COL_IRON_HI, np.clip(dist_h / r_head, 0.0, 1.0))
+    # Gilded equatorial band around the sphere
+    band = (dist_h <= r_head + 0.005) & (dist_h >= r_head - 0.012) & (np.abs(g.Y - yc) <= 0.012)
+    g.put(band, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.6)
+    # Conical steel spikes: top spike + 2 rings of 6 spikes + 1 lower ring of 4
+    spike_dirs = [(0.0, 1.0, 0.0)]
+    for i in range(6):
+        a = i * math.tau / 6.0
+        spike_dirs.append((math.cos(a), 0.0, math.sin(a)))
+    for i in range(6):
+        a = (i + 0.5) * math.tau / 6.0
+        spike_dirs.append((math.cos(a) * 0.72, 0.68, math.sin(a) * 0.72))
+    for i in range(4):
+        a = (i + 0.25) * math.tau / 4.0
+        spike_dirs.append((math.cos(a) * 0.78, -0.62, math.sin(a) * 0.78))
+    for dx, dy, dz in spike_dirs:
+        p0 = (dx * (r_head - 0.012), yc + dy * (r_head - 0.012), dz * (r_head - 0.012))
+        p1 = (dx * (r_head + 0.066), yc + dy * (r_head + 0.066), dz * (r_head + 0.066))
+        g.capsule(p0, p1, 0.020, 0.004, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, 0.7)
+    return g
+
+
+def weapon_mace(rig, role="show"):
+    return _build_mace_grid().to_blender("mace", parent=rig.j["grip_r"], role=role)
+
+
+# ---------------------------------------------------------------------------
+# 6. Quarterstaff (2H Banded Hardwood Fighting Staff, upright along grip_r +Z)
+# ---------------------------------------------------------------------------
+
+def _build_quarterstaff_grid():
+    g = VoxGrid((-0.06, 0.06), (-0.06, 0.06), (-0.78, 1.06))
+    # Straight hardwood fighting shaft
+    _wood_haft_z(g, -0.70, 0.88, 0.021)
+    # Banded gold/bronze collars along shaft (matching reference #6)
+    for zc in (-0.66, -0.18, 0.16, 0.50, 0.82):
+        _gold_ring_z(g, zc, 0.016, 0.027)
+    # Center iron/gold accent ring
+    g.cyl_z(-0.22, -0.14, 0.024, M_IRON, COL_IRON_MID, col2=COL_IRON_HI, t=0.5)
+    _gold_ring_z(g, -0.18, 0.010, 0.028)
+    # Pointed steel/gold butt cap
+    g.cyl_z(-0.76, -0.70, 0.005, M_STEEL, COL_STEEL_MID, r1=0.023, col2=COL_STEEL_EDGE, t=0.6)
+    # Sculpted ornate bronze/gold top finial cap
+    g.cyl_z(0.84, 0.90, 0.027, M_GOLD, COL_GOLD_DARK, r1=0.032, col2=COL_GOLD_HI, t=0.5)
+    # Bulbed openwork crown at z=0.90..1.03
+    d_crown = (g.X / 0.036) ** 2 + (g.Y / 0.036) ** 2 + ((g.Z - 0.96) / 0.068) ** 2
+    shell = (d_crown <= 1.0) & (d_crown >= 0.42)
+    g.put(shell, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, np.clip((g.Z - 0.89) / 0.14, 0.0, 1.0))
+    # Dark wood core visible inside openwork finial
+    g.put(d_crown < 0.42, M_WOOD, COL_WOOD_DARK)
+    # Top gold cap knob
+    g.ell(0.0, 0.0, 1.03, 0.020, 0.020, 0.018, M_GOLD, COL_GOLD_HI)
+    return g
+
+
+def weapon_quarterstaff(rig, role="show"):
+    return _build_quarterstaff_grid().to_blender("quarterstaff", parent=rig.j["grip_r"],
+                                                 rot=(0.0, math.radians(12), 0.0), role=role)
+
+
+# ---------------------------------------------------------------------------
+# 7. Mage Staff (Gnarled Twisted Hardwood + Gilded Claws + Glowing Sapphire Orb)
+# ---------------------------------------------------------------------------
+
+def _build_mage_staff_grid():
+    g = VoxGrid((-0.14, 0.14), (-0.14, 0.14), (-0.78, 1.16))
+    # Slightly gnarled twisting core shaft
+    n_seg = 24
+    z_pts = np.linspace(-0.70, 0.86, n_seg)
+    for i in range(n_seg - 1):
+        z0, z1 = z_pts[i], z_pts[i + 1]
+        a0 = z0 * 4.5
+        a1 = z1 * 4.5
+        wob0 = 0.010 * (0.4 + 0.6 * max(0.0, (z0 + 0.7) / 1.56))
+        wob1 = 0.010 * (0.4 + 0.6 * max(0.0, (z1 + 0.7) / 1.56))
+        p0 = (math.cos(a0) * wob0, math.sin(a0) * wob0, z0)
+        p1 = (math.cos(a1) * wob1, math.sin(a1) * wob1, z1)
+        g.capsule(p0, p1, 0.019, 0.019, M_WOOD, COL_WOOD_DARK, COL_WOOD_MID, 0.5)
+        # Coiling golden-brown vine wrapping helically around the shaft
+        va0, va1 = z0 * 11.5, z1 * 11.5
+        vr = 0.025
+        vp0 = (math.cos(va0) * vr, math.sin(va0) * vr, z0)
+        vp1 = (math.cos(va1) * vr, math.sin(va1) * vr, z1)
+        g.capsule(vp0, vp1, 0.0085, 0.0085, M_WOOD, COL_WOOD_MID, COL_GOLD_DARK, 0.45)
+
+    # Gold butt finial
+    g.cyl_z(-0.76, -0.69, 0.006, M_GOLD, COL_GOLD_DARK, r1=0.024, col2=COL_GOLD_HI, t=0.6)
+    # Small glowing blue sapphire accents nestled along the twists
+    for zg, ang in ((-0.25, 0.4), (0.18, 2.2), (0.54, 4.1), (0.78, 1.1)):
+        _diamond_gem(g, math.cos(ang) * 0.028, math.sin(ang) * 0.028, zg, 0.014, 0.014, 0.018, M_GEM_BLUE)
+
+    # Gilded collar below the orb cradle
+    _gold_ring_z(g, 0.84, 0.020, 0.034)
+    # 4 gnarled gilded claws/branches curving out and cradling the glowing sapphire orb
+    orb_z = 0.99
+    for k in range(4):
+        base_a = k * math.tau / 4.0 + 0.35
+        pts = [
+            (math.cos(base_a) * 0.025, math.sin(base_a) * 0.025, 0.85),
+            (math.cos(base_a + 0.25) * 0.095, math.sin(base_a + 0.25) * 0.095, 0.94),
+            (math.cos(base_a + 0.45) * 0.105, math.sin(base_a + 0.45) * 0.105, 1.03),
+            (math.cos(base_a + 0.60) * 0.072, math.sin(base_a + 0.60) * 0.072, 1.10),
+        ]
+        for a, b in zip(pts, pts[1:]):
+            g.capsule(a, b, 0.013, 0.009, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.65)
+            # Dark gnarled wood backing on outer claw
+            g.capsule((a[0] * 1.08, a[1] * 1.08, a[2] - 0.006), (b[0] * 1.08, b[1] * 1.08, b[2] - 0.006),
+                      0.010, 0.007, M_WOOD, COL_WOOD_DARK, COL_WOOD_MID, 0.5)
+
+    # Bright glowing sapphire crystal orb floating in the gilded cradle
+    d_orb = np.sqrt(g.X ** 2 + g.Y ** 2 + (g.Z - orb_z) ** 2)
+    orb = d_orb <= 0.076
+    g.put(orb, M_GEM_BLUE, COL_SAPPHIRE_HI, COL_SAPPHIRE_CORE, np.clip(d_orb / 0.076, 0.0, 1.0))
+    return g
+
+
+def weapon_mage_staff(rig, role="show"):
+    return _build_mage_staff_grid().to_blender("mage_staff", parent=rig.j["grip_r"],
+                                               rot=(0.0, math.radians(12), 0.0), role=role)
+
+
+# ---------------------------------------------------------------------------
+# 8. Bardiche (2H Heavy Crescent Cleaver Poleaxe, upright along grip_r +Z)
+# ---------------------------------------------------------------------------
+
+def _build_bardiche_grid():
+    g = VoxGrid((-0.06, 0.06), (-0.06, 0.30), (-0.76, 1.18))
+    # Long hardwood pole
+    _wood_haft_z(g, -0.70, 0.98, 0.022)
+    # Ornate gold bands along the pole
+    for zc in (-0.65, -0.30, 0.08, 0.42, 0.66, 0.88, 0.96):
+        _gold_ring_z(g, zc, 0.015, 0.028)
+    # Iron butt cap
+    g.cyl_z(-0.74, -0.69, 0.018, M_IRON, COL_IRON_MID, r1=0.024)
+    # Top spear finial spike above socket
+    u_top = np.clip((g.Z - 0.97) / 0.17, 0.0, 1.0)
+    w_top = 0.028 * (1.0 - u_top)
+    top_sp = (g.Z >= 0.97) & (g.Z <= 1.14) & (np.abs(g.Y) <= w_top) & (np.abs(g.X) <= np.maximum(0.015 * (1.0 - u_top * 0.7), VOX * 0.6))
+    g.put(top_sp, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, u_top)
+    # Ornate gold socket housing at top of pole
+    g.box(0.0, 0.005, 0.91, 0.027, 0.034, 0.062, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.6)
+    # Heavy sweeping single-bearded crescent cleaver blade (+Y forward side!)
+    # Sweeps from z=0.40 up to z=1.02, outer edge curving out to y=+0.24
+    # Outer arc centered around (y=-0.04, z=0.72), radius 0.275
+    dy = g.Y - (-0.04)
+    dz = g.Z - 0.72
+    r_out = np.sqrt(dy * dy + dz * dz)
+    # Inner concave cutout centered at (y=0.03, z=0.58), radius 0.145
+    r_in = np.sqrt((g.Y - 0.02) ** 2 + (g.Z - 0.57) ** 2)
+    # Top sweeping shoulder connecting socket (y=0.02, z=0.92) out to upper horn (y=0.22, z=0.98)
+    in_cleaver = (
+        (g.Y >= 0.015) & (g.Z >= 0.38) & (g.Z <= 1.00) &
+        (r_out <= 0.275) & (r_in >= 0.125) &
+        (g.Z <= 0.97 + 0.12 * (g.Y - 0.02)) &
+        (g.Z >= 0.38 + (0.20 - g.Y) * 0.55)
+    )
+    # Upper mounting neck connecting to socket
+    neck_hi = (g.Y >= 0.015) & (g.Y <= 0.12) & (g.Z >= 0.84) & (g.Z <= 0.96)
+    # Lower mounting pin/tang connecting lower beard back to pole at z=0.52
+    tang_lo = (g.Y >= 0.015) & (g.Y <= 0.12) & (g.Z >= 0.48) & (g.Z <= 0.54)
+    blade_area = in_cleaver | neck_hi
+    edge_u = np.clip((r_out - 0.12) / 0.155, 0.0, 1.0)
+    thick = 0.020 * (1.0 - 0.68 * edge_u)
+    blade = blade_area & (np.abs(g.X) <= np.maximum(thick, VOX * 0.65))
+    g.put(blade, M_STEEL, COL_STEEL_DARK, COL_STEEL_MID, edge_u)
+    is_edge = blade & (r_out >= 0.232)
+    g.put(is_edge, M_STEEL, COL_STEEL_HI, COL_STEEL_EDGE, (r_out - 0.232) / 0.043)
+    # Gold cheek inlay along upper shoulder of bardiche blade
+    inlay = blade & (g.Z >= 0.85) & (g.Z <= 0.92) & (g.Y >= 0.03) & (g.Y <= 0.16)
+    g.put(inlay, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.6)
+    # Lower tang pin
+    g.put(tang_lo & (np.abs(g.X) <= 0.010), M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.5)
+    return g
+
+
+def weapon_bardiche(rig, role="show"):
+    return _build_bardiche_grid().to_blender("bardiche", parent=rig.j["grip_r"],
+                                             rot=(0.0, math.radians(12), 0.0), role=role)
+
+
+# ---------------------------------------------------------------------------
+# 9. Bow (Recurved Dark-Wood Bow with Gold Brackets & Sapphire Center Gem)
+# ---------------------------------------------------------------------------
+
+def _build_bow_grid():
+    # Matches render_characters.py weapon_longbow: along grip_l Y, belly toward +Z, string at -Z
+    g = VoxGrid((-0.05, 0.05), (-0.72, 0.72), (-0.08, 0.26))
+    half = 0.66
+    n = 28
+    pts = []
+    for i in range(n + 1):
+        t = -1.0 + 2.0 * i / n
+        at = abs(t)
+        # Graceful recurve profile: pronounced curve forward (+Z), slight riser dip, recurved tips
+        z = 0.195 * (1.0 - t * t) - 0.032 * math.exp(-((at / 0.22) ** 2)) + 0.048 * (max(0.0, at - 0.72) / 0.28) ** 2
+        pts.append((0.0, t * half, z))
+
+    for i in range(n):
+        a, b = pts[i], pts[i + 1]
+        t_mid = abs((a[1] + b[1]) * 0.5) / half
+        r = 0.022 * (1.05 - 0.45 * t_mid)
+        g.capsule(a, b, r, r * 0.96, M_WOOD, COL_WOOD_DARK, COL_WOOD_HI, 0.55)
+
+    # Ornate gold brackets along limbs (matching reference)
+    for t_b in (-0.94, -0.46, 0.46, 0.94):
+        idx = int((t_b + 1.0) * 0.5 * n)
+        p = pts[min(n - 1, max(0, idx))]
+        q = pts[min(n, idx + 1)]
+        g.capsule(p, q, 0.024, 0.024, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.7)
+
+    # Sculpted curled gold limb tips/nocks
+    for s in (-1, 1):
+        tip = pts[-1] if s > 0 else pts[0]
+        g.ell(0.0, tip[1] + s * 0.015, tip[2] + 0.010, 0.016, 0.022, 0.018, M_GOLD, COL_GOLD_HI)
+
+    # Central gilded riser grip + sapphire gem
+    riser_z = pts[n // 2][2]
+    g.box(0.0, 0.0, riser_z, 0.023, 0.055, 0.026, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.6)
+    _diamond_gem(g, 0.0, 0.0, riser_z + 0.014, 0.026, 0.022, 0.018, M_GEM_BLUE)
+
+    # Taut bowstring connecting the two tips
+    p_lo = (0.0, pts[0][1], pts[0][2] - 0.010)
+    p_hi = (0.0, pts[-1][1], pts[-1][2] - 0.010)
+    g.capsule(p_lo, p_hi, VOX * 0.65, VOX * 0.65, M_STRING, COL_STRING)
+    return g
+
+
+def weapon_bow(rig, role="show"):
+    return _build_bow_grid().to_blender("bow", parent=rig.j["grip_l"], role=role)
+
+
+# ---------------------------------------------------------------------------
+# 10. Spell Focus (Hovering 3D Purple Rhombus Crystal + Orbiting Magic FX)
+# ---------------------------------------------------------------------------
+
+def _build_spell_focus_grid():
+    # Hovering above & slightly forward of the open right hand in grip_r space
+    g = VoxGrid((-0.14, 0.14), (-0.06, 0.24), (-0.08, 0.28))
+    cx, cy, cz = 0.0, 0.085, 0.105
+    rx, ry, rz = 0.058, 0.058, 0.115
+    # 3D Octahedral Rhombus crystal: |dx|/rx + |dy|/ry + |dz|/rz <= 1
+    d = np.abs(g.X - cx) / rx + np.abs(g.Y - cy) / ry + np.abs(g.Z - cz) / rz
+    crys = d <= 1.0
+    # Deep violet core, glowing bright magenta-purple outer facets & crisp facet edges
+    facet_hi = np.clip((d - 0.55) / 0.45, 0.0, 1.0)
+    # Highlight ridges where two axes are near zero
+    ridge = (np.abs(g.X - cx) < VOX * 1.4) | (np.abs(g.Y - cy) < VOX * 1.4) | (np.abs(g.Z - cz) < VOX * 1.4)
+    g.put(crys, M_GEM_PURPLE, COL_AMETHYST_DEEP, COL_AMETHYST_CORE, facet_hi)
+    g.put(crys & (d > 0.78), M_GEM_PURPLE, COL_AMETHYST_CORE, COL_AMETHYST_HI, (d - 0.78) / 0.22)
+    g.put(crys & ridge & (d > 0.65), M_GEM_PURPLE, COL_AMETHYST_HI)
+
+    # Subtle tilted arcane gold filigree ring orbiting the crystal waist
+    ang_tilt = math.radians(22)
+    ca, sa = math.cos(ang_tilt), math.sin(ang_tilt)
+    dx, dy, dz = g.X - cx, g.Y - cy, g.Z - cz
+    dz_t = dz * ca - dx * sa
+    dx_t = dz * sa + dx * ca
+    r_ring = np.sqrt(dx_t ** 2 + dy ** 2)
+    ring = (np.abs(r_ring - 0.088) <= VOX * 0.85) & (np.abs(dz_t) <= VOX * 0.85)
+    g.put(ring, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.75)
+
+    # Orbiting floating voxel rune / sparkle magic particles around the rhombus
+    sparkles = [
+        (0.095, 0.035, 0.075, 1.2), (-0.092, -0.025, 0.055, 1.1),
+        (0.065, -0.075, -0.045, 1.0), (-0.075, 0.068, -0.060, 1.1),
+        (0.020, 0.095, 0.095, 0.95), (-0.035, -0.088, 0.090, 0.95),
+        (0.082, 0.055, -0.075, 0.9), (-0.085, -0.045, -0.030, 0.95),
+        (0.000, 0.015, 0.148, 1.05), (0.045, -0.050, 0.125, 0.85),
+        (-0.050, 0.045, 0.120, 0.85), (0.055, 0.060, 0.010, 0.85),
+        (-0.060, -0.055, -0.095, 0.9), (0.025, -0.030, -0.130, 0.95),
+    ]
+    for sx, sy, sz, sc in sparkles:
+        hs = VOX * 0.85 * sc
+        col = COL_AMETHYST_HI if sc > 1.0 else COL_AMETHYST_CORE
+        g.box(cx + sx, cy + sy, cz + sz, hs, hs, hs, M_GEM_PURPLE, col)
+    return g
+
+
+def weapon_spell_focus(rig, role="show"):
+    return _build_spell_focus_grid().to_blender("spell_focus", parent=rig.j["grip_r"], role=role)
+
+
+# ---------------------------------------------------------------------------
+# 11. Shield (Heater/Kite Shield with Riveted Gold Border & Fleur-de-lis)
+# ---------------------------------------------------------------------------
+
+def _build_shield_grid():
+    # Built in shield local space: face normal = +Y, width = X, height = Z (center at 0,0,0)
+    g = VoxGrid((-0.24, 0.24), (-0.08, 0.08), (-0.34, 0.34))
+    # Heater/kite outline: gentle peaked top, curved tapering sides to a sharp point at bottom
+    z_top = 0.27 - 0.14 * (g.X ** 2) / (0.20 ** 2) + 0.035 * np.maximum(0.0, 1.0 - np.abs(g.X) / 0.10)
+    # Half-width as a function of Z
+    u_z = np.clip((g.Z - (-0.31)) / 0.58, 0.0, 1.0)
+    # Smooth kite/heater curve: pointed at bottom (u_z=0), broad shoulder at u_z=0.65..1.0
+    hw = np.where(u_z < 0.68, 0.205 * ((u_z / 0.68) ** 0.68),
+                  0.205 * (1.0 - 0.06 * ((u_z - 0.68) / 0.32)))
+    inside = (g.Z >= -0.31) & (g.Z <= z_top) & (np.abs(g.X) <= hw)
+    # Subtle cylindrical horizontal curve so the shield wraps naturally around the forearm
+    curve_y = -0.045 * ((g.X / 0.205) ** 2)
+    # Shield body thickness (wood/iron backing + royal-blue heraldic field)
+    y_rel = g.Y - curve_y
+    body = inside & (y_rel >= -0.018) & (y_rel <= 0.018)
+    # Steel/iron backing (ore-tintable!)
+    g.put(body & (y_rel < 0.0), M_STEEL, COL_STEEL_DARK, COL_STEEL_MID, 0.5)
+    # Royal-blue heraldic front field with subtle vertical shading
+    field_t = np.clip((g.Z + 0.31) / 0.60, 0.0, 1.0)
+    g.put(body & (y_rel >= 0.0), M_CLOTH, COL_BLUE_DARK, COL_BLUE_HI, field_t)
+
+    # Riveted gold border frame standing slightly proud (+Y)
+    dist_edge = np.minimum(hw - np.abs(g.X), np.minimum(z_top - g.Z, g.Z - (-0.31)))
+    rim = inside & (dist_edge <= 0.028) & (y_rel >= -0.018) & (y_rel <= 0.028)
+    g.put(rim, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, np.clip((y_rel + 0.01) / 0.038, 0.0, 1.0))
+
+    # Steel/iron outer edge trim (for ore-tint harmony with plate armor)
+    outer_edge = inside & (dist_edge <= 0.010) & (y_rel >= -0.014) & (y_rel <= 0.024)
+    g.put(outer_edge, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, 0.7)
+
+    # Diamond gold corner/apex bosses (top peak, bottom point, top-left, top-right)
+    for bx, bz in ((0.0, 0.265), (0.0, -0.265), (-0.175, 0.205), (0.175, 0.205)):
+        by = -0.045 * ((bx / 0.205) ** 2) + 0.022
+        d_b = np.abs(g.X - bx) / 0.028 + np.abs(g.Y - by) / 0.018 + np.abs(g.Z - bz) / 0.032
+        g.put(d_b <= 1.0, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 1.0 - d_b)
+    # Sapphire accent gem in top diamond boss
+    _diamond_gem(g, 0.0, 0.032, 0.265, 0.014, 0.012, 0.016, M_GEM_BLUE)
+
+    # Crisp raised gold Fleur-de-lis heraldic emblem in the center of the shield
+    em_y = (y_rel >= 0.014) & (y_rel <= 0.030)
+    # Center spear petal
+    f_center = em_y & (g.Z >= -0.08) & (g.Z <= 0.14) & (np.abs(g.X) <= 0.028 * (1.0 - 0.65 * np.abs(g.Z - 0.04) / 0.12))
+    # Horizontal binding bar
+    f_bar = em_y & (np.abs(g.Z + 0.035) <= 0.014) & (np.abs(g.X) <= 0.062)
+    # Two gracefully curving side petals
+    ax_s = np.abs(g.X)
+    f_side = em_y & (ax_s >= 0.025) & (ax_s <= 0.105) & (g.Z >= -0.05) & (g.Z <= 0.095) & (
+        np.abs(g.Z - (0.075 - 0.09 * ((ax_s - 0.062) / 0.045) ** 2)) <= 0.022
+    )
+    # Lower trefoil base
+    f_base = em_y & (g.Z >= -0.135) & (g.Z <= -0.04) & (np.abs(g.X) <= 0.042 * (1.0 - np.abs(g.Z + 0.08) / 0.065))
+    g.put(f_center | f_bar | f_side | f_base, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.8)
+
+    # Leather arm straps on rear (-Y)
+    for zs in (-0.07, 0.09):
+        strap = (np.abs(g.Z - zs) <= 0.016) & (np.abs(g.X) <= 0.09) & (y_rel >= -0.045) & (y_rel <= -0.016)
+        g.put(strap, M_LEATHER, COL_LEATHER_DARK, COL_LEATHER_MID, 0.5)
+    return g
+
+
+def weapon_shield(rig, role="show"):
+    # Mounted to left forearm (elbow_l): local +Y is shield front face, so rz=+44 deg points (-X, +Y) outward-left & forward!
+    return _build_shield_grid().to_blender(
+        "shield",
+        parent=rig.j["elbow_l"],
+        loc=(-0.088, 0.055, -0.175),
+        rot=(math.radians(-22), math.radians(-8), math.radians(44)),
+        role=role,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 12. Quiver (Back-Mounted Leather & Royal-Blue Fleur-de-lis Quiver + Arrows)
+# ---------------------------------------------------------------------------
+
+def _build_quiver_grid():
+    # Built upright along Z in quiver local space (opening at +Z, bottom at -Z, back face at -Y)
+    g = VoxGrid((-0.11, 0.11), (-0.11, 0.11), (-0.28, 0.44))
+    # Slightly tapered cylindrical leather quiver body
+    r_cyl = 0.062 + 0.014 * np.clip((g.Z + 0.24) / 0.46, 0.0, 1.0)
+    rc = np.sqrt(g.X ** 2 + g.Y ** 2)
+    body = (g.Z >= -0.24) & (g.Z <= 0.22) & (rc <= r_cyl)
+    # Hollow interior near top mouth so arrows visibly emerge from inside!
+    hollow = (g.Z >= 0.17) & (rc < r_cyl - 0.014)
+    body = body & ~hollow
+    l_grain = 0.5 + 0.5 * g.noise(seed=11.0, sx=2.0, sy=2.0, sz=2.0)
+    g.put(body, M_LEATHER, COL_LEATHER_DARK, COL_LEATHER_HI, l_grain)
+
+    # Royal-blue heraldic cloth wrap band around middle (z=-0.12..+0.12)
+    wrap = body & (g.Z >= -0.12) & (g.Z <= 0.12) & (rc >= r_cyl - 0.012)
+    g.put(wrap, M_CLOTH, COL_BLUE_DARK, COL_BLUE_HI, np.clip((g.Z + 0.12) / 0.24, 0.0, 1.0))
+
+    # Riveted gold trim bands at mouth, wrap borders, and base
+    for zb in (-0.22, -0.125, 0.125, 0.205):
+        ring = (np.abs(g.Z - zb) <= 0.014) & (rc <= r_cyl + 0.008) & (rc >= r_cyl - 0.010)
+        g.put(ring, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.7)
+
+    # Gold Fleur-de-lis emblem on the outward (-Y) face of the quiver!
+    em_m = (g.Y <= -(r_cyl - 0.012)) & (rc <= r_cyl + 0.009)
+    fc = em_m & (g.Z >= -0.05) & (g.Z <= 0.08) & (np.abs(g.X) <= 0.016)
+    fb = em_m & (np.abs(g.Z + 0.015) <= 0.010) & (np.abs(g.X) <= 0.036)
+    fs = em_m & (np.abs(g.X) >= 0.016) & (np.abs(g.X) <= 0.048) & (g.Z >= -0.02) & (g.Z <= 0.05)
+    g.put(fc | fb | fs, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.85)
+
+    # Side leather strap loop
+    g.capsule((0.068, 0.0, 0.14), (0.088, 0.0, -0.02), 0.010, 0.010, M_LEATHER, COL_LEATHER_MID)
+    g.capsule((0.088, 0.0, -0.02), (0.066, 0.0, -0.16), 0.010, 0.010, M_LEATHER, COL_LEATHER_MID)
+
+    # 7 arrows with dark hardwood shafts & crisp white/gold fletching poking out the top
+    arrow_pos = [
+        (0.0, 0.0, 0.40, 0.0),
+        (-0.028, 0.018, 0.37, 0.6),
+        (0.028, 0.015, 0.38, 1.3),
+        (-0.026, -0.022, 0.36, 2.1),
+        (0.026, -0.020, 0.39, 2.8),
+        (0.0, 0.032, 0.35, 3.7),
+        (0.0, -0.032, 0.37, 4.4),
+    ]
+    for ax, ay, z_top, ang in arrow_pos:
+        # Slight fan-out at top
+        tx, ty = ax * 1.35, ay * 1.35
+        g.capsule((ax, ay, 0.16), (tx, ty, z_top), 0.0055, 0.0055, M_WOOD, COL_WOOD_MID, COL_WOOD_HI, 0.5)
+        # Gold nock tip
+        g.ell(tx, ty, z_top + 0.005, 0.008, 0.008, 0.008, M_GOLD, COL_GOLD_HI)
+        # White feather fletching vanes (2 crossed vanes)
+        for va in (ang, ang + math.pi * 0.5):
+            dx, dy = math.cos(va) * 0.020, math.sin(va) * 0.020
+            g.capsule((tx - dx, ty - dy, z_top - 0.045), (tx + dx, ty + dy, z_top - 0.045),
+                      0.006, 0.006, M_CLOTH, COL_FLETCH_MID, COL_FLETCH_HI, 0.8)
+            g.capsule((tx - dx * 0.85, ty - dy * 0.85, z_top - 0.022), (tx + dx * 0.85, ty + dy * 0.85, z_top - 0.022),
+                      0.0055, 0.0055, M_CLOTH, COL_FLETCH_HI)
+    return g
+
+
+def weapon_quiver(rig, role="show"):
+    # Back-mounted diagonally on chest: arrows poke over right shoulder (+X, +Z),
+    # base rests near lower-left back (-X, -Z), safely clear of torso back (y = -0.145)
+    return _build_quiver_grid().to_blender(
+        "quiver",
+        parent=rig.j["chest"],
+        loc=(0.025, -0.155, 0.165),
+        rot=(math.radians(8), math.radians(32), math.radians(0)),
+        role=role,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 13. Spellbook (Thick Aged Arcane Tome Held OPEN in Left Hand)
+# ---------------------------------------------------------------------------
+
+def _build_spellbook_grid():
+    # Built in open-book space: spine along Y (length 0.23m), pages splay open along +/-X,
+    # open face pointing +Z (toward reader/sky), left hand cradles spine at (0, 0, -0.02)
+    g = VoxGrid((-0.18, 0.18), (-0.14, 0.14), (-0.04, 0.12))
+    # Splay angle: each cover tilts upward by ~24 degrees from horizontal spine
+    ax = np.abs(g.X)
+    slope = 0.42 * ax
+    # Leather spine + splayed weathered dark-leather covers
+    cover_z0 = slope - 0.016
+    cover_z1 = slope
+    cover = (ax <= 0.155) & (np.abs(g.Y) <= 0.118) & (g.Z >= cover_z0) & (g.Z <= cover_z1)
+    # Rounded leather spine ridge along x=0
+    spine = (ax <= 0.024) & (np.abs(g.Y) <= 0.120) & (g.Z >= -0.024) & (g.Z <= 0.010)
+    l_n = 0.5 + 0.5 * g.noise(seed=17.0, sx=2.0, sy=2.0, sz=2.0)
+    g.put(cover | spine, M_LEATHER, COL_LEATHER_DARK, COL_LEATHER_HI, l_n)
+
+    # Riveted brass/gold corner brackets on all 4 outer corners + gold spine bands
+    corners = cover & (ax >= 0.115) & (np.abs(g.Y) >= 0.080)
+    g.put(corners, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.75)
+    for ys in (-0.075, 0.0, 0.075):
+        s_band = spine & (np.abs(g.Y - ys) <= 0.010)
+        g.put(s_band, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.7)
+
+    # Thick splayed aged cream parchment page blocks with gentle arched open-page curve
+    # Page top rises smoothly away from center crease then levels slightly
+    arch = 0.026 * np.sin(np.clip(ax / 0.140, 0.0, 1.0) * math.pi)
+    page_z0 = slope
+    page_z1 = slope + 0.026 + arch * 0.65
+    pages = (ax >= 0.006) & (ax <= 0.140) & (np.abs(g.Y) <= 0.104) & (g.Z >= page_z0) & (g.Z <= page_z1)
+    # Subtle stepped page-edge shading along outer edges
+    p_shade = np.clip((g.Z - page_z0) / np.maximum(page_z1 - page_z0, 1e-4), 0.0, 1.0)
+    g.put(pages, M_CLOTH, COL_PARCHMENT_DARK, COL_PARCHMENT_HI, p_shade)
+    # Center gutter crease
+    gutter = (ax < 0.010) & (np.abs(g.Y) <= 0.102) & (g.Z >= 0.0) & (g.Z <= 0.020)
+    g.put(gutter, M_CLOTH, COL_PARCHMENT_DARK)
+
+    # Glowing purple & gold arcane runes inscribed on the top surface of both open pages!
+    top_surf = pages & (g.Z >= page_z1 - VOX * 1.15)
+    # Left page: glowing purple arcane rune circle + lines
+    d_circ = np.sqrt((g.X + 0.075) ** 2 + (g.Y - 0.010) ** 2)
+    rune_l = top_surf & (g.X < -0.015) & (
+        (np.abs(d_circ - 0.036) <= VOX * 0.9) |
+        ((np.abs(g.X + 0.075) <= VOX * 0.75) & (np.abs(g.Y - 0.010) <= 0.036)) |
+        ((np.abs(g.Y + 0.055) <= VOX * 0.75) & (g.X >= -0.115) & (g.X <= -0.035))
+    )
+    g.put(rune_l, M_GEM_PURPLE, COL_AMETHYST_CORE, COL_AMETHYST_HI, 0.8)
+
+    # Right page: glowing purple script rows + gold illuminated header rune
+    row_y = np.abs(((g.Y + 0.08) % 0.030) - 0.015) < VOX * 0.65
+    rune_r = top_surf & (g.X >= 0.030) & (g.X <= 0.120) & (g.Y >= -0.070) & (g.Y <= 0.025) & row_y
+    g.put(rune_r, M_GEM_PURPLE, COL_AMETHYST_CORE, COL_AMETHYST_HI, 0.65)
+    illum = top_surf & (g.X >= 0.040) & (g.X <= 0.110) & (g.Y >= 0.045) & (g.Y <= 0.082)
+    g.put(illum, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.9)
+    return g
+
+
+def weapon_spellbook(rig, role="show"):
+    # Cradled OPEN in the left hand (hand_l / grip_l), pitched up so open pages face up & outward
+    return _build_spellbook_grid().to_blender(
+        "spellbook",
+        parent=rig.j["grip_l"],
+        loc=(0.0, 0.065, 0.035),
+        rot=(math.radians(34), math.radians(-14), math.radians(-12)),
+        role=role,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Public registry of all 13 redesigned weapons & offhands (+ offhand dagger)
+# ---------------------------------------------------------------------------
+
+WEAPONS = {
+    "dagger": weapon_dagger,
+    "dagger_offhand": weapon_dagger_offhand,
+    "sword": weapon_sword,
+    "battle_axe": weapon_battle_axe,
+    "spear": weapon_spear,
+    "mace": weapon_mace,
+    "quarterstaff": weapon_quarterstaff,
+    "mage_staff": weapon_mage_staff,
+    "bardiche": weapon_bardiche,
+    "bow": weapon_bow,
+    "spell_focus": weapon_spell_focus,
+    "shield": weapon_shield,
+    "quiver": weapon_quiver,
+    "spellbook": weapon_spellbook,
+}
+
+# Standalone grid builders (for studio lineup & inspection renders without a hero rig)
+GRIDS = {
+    "sword": _build_sword_grid,
+    "dagger": _build_dagger_grid,
+    "battle_axe": _build_battle_axe_grid,
+    "spear": _build_spear_grid,
+    "mace": _build_mace_grid,
+    "quarterstaff": _build_quarterstaff_grid,
+    "mage_staff": _build_mage_staff_grid,
+    "shield": _build_shield_grid,
+    "bardiche": _build_bardiche_grid,
+    "bow": _build_bow_grid,
+    "quiver": _build_quiver_grid,
+    "spell_focus": _build_spell_focus_grid,
+    "spellbook": _build_spellbook_grid,
+}

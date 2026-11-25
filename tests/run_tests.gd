@@ -14,7 +14,7 @@ func _initialize() -> void:
 	ItemPopup.enabled = false  # nobody watches the tests
 	_world_cfg = GameData.load_json("res://data/world_gen.json")
 	_hero_cfg = GameData.load_json("res://data/hero.json")
-	_hero_cfg["starting_items"] = {"pickaxe": 1, "hatchet:iron_ore": 1}  # most tests gather; see _test_tools
+	_hero_cfg["starting_items"] = {"pickaxe": 1, "battle_axe:iron_ore": 1}  # most tests gather; see _test_tools
 
 	_run("data files load", _test_data_loads)
 	_run("generator is deterministic", _test_determinism)
@@ -208,6 +208,7 @@ func _initialize() -> void:
 	_run("saves v2: city plots exist, open, reachable, priced, layout untouched", preload("res://tests/test_saves_v2.gd").new(self).plots_exist)
 	_run("saves v2: a city plot is bought and built on", preload("res://tests/test_saves_v2.gd").new(self).plot_bought_and_built)
 	_run("saves v2: the deed budget keeps a plot's price back", preload("res://tests/test_saves_v2.gd").new(self).deed_budget_keeps_plot_price)
+	_run("weapons refining: 13-item roster, dual daggers, spell focus + book, bow + quiver, legacy save migration", _test_weapons_refining)
 	_run("housing d4: a hero without the gold for a plot saves up instead of settling in the wilds", preload("res://tests/test_housing_d4.gd").new(self).saves_up_for_a_plot)
 	_run("housing d4: doors face the street, raised plots are checked, restore keeps the side", preload("res://tests/test_housing_d4.gd").new(self).doors_face_the_street)
 	_run("housing d4: the Keep fits a city plot or is ruled out cleanly", preload("res://tests/test_housing_d4.gd").new(self).keep_fits_or_is_ruled_out)
@@ -852,7 +853,7 @@ func _test_art_builds() -> void:
 	who.set_female(true)
 	_check(who._look_layers()[0] == "hero_f_base" and who._look_layers().back() == Hero.HAIR_LAYERS[1], "wrong female layers: %s" % [who._look_layers()])
 	who.free()
-	var frames := HeroSprites.build(Hero.look_layers(false, "clothes"), "longsword")
+	var frames := HeroSprites.build(Hero.look_layers(false, "clothes"), "sword")
 	_check(frames.get_animation_names().size() == HeroSprites.ANIMS.size() * 8, "wrong number of hero animations")
 	var voxel := frames.has_meta("voxel")  # trimmed voxel frames (assets/rendered/layers)
 	_check(frames.get_frame_count("run_se") == (16 if voxel else 8), "run animation has the wrong frame count")
@@ -1916,12 +1917,12 @@ func _test_one_time_bosses() -> void:
 
 
 func _test_gear_and_prices() -> void:
-	_check(Gear.name_of("longsword:mithril_ore") == "Mithril Longsword", "gear name: %s" % Gear.name_of("longsword:mithril_ore"))
-	var copper := Gear.weapon_damage("longsword:copper_ore")
-	var mithril := Gear.weapon_damage("longsword:mithril_ore")
+	_check(Gear.name_of("sword:mithril_ore") == "Mithril Sword", "gear name: %s" % Gear.name_of("sword:mithril_ore"))
+	var copper := Gear.weapon_damage("sword:copper_ore")
+	var mithril := Gear.weapon_damage("sword:mithril_ore")
 	_check(float(mithril[1]) > float(copper[1]) * 1.4, "material should set weapon strength")
 	_check(Gear.armor_value("steel_armor:iron_ore") > Gear.armor_value("leather_armor:leather"), "plate should beat leather")
-	_check(int(Inventory.item_def("longsword:mithril_ore")["value"]) > int(Inventory.item_def("longsword:iron_ore")["value"]) * 5, "rare material gear should be worth far more")
+	_check(int(Inventory.item_def("sword:mithril_ore")["value"]) > int(Inventory.item_def("sword:iron_ore")["value"]) * 5, "rare material gear should be worth far more")
 	_check(Inventory.category("iron_ore") == "ore" and Inventory.category("oak_logs") == "wood" and Inventory.category("dagger:iron_ore") == "metal_gear", "item categories wrong")
 	_check(Economy.shop_buys("blacksmith", "iron_ore") and not Economy.shop_buys("blacksmith", "logs") and Economy.shop_buys("general_store", "logs"), "who buys what is wrong")
 	var cw := _combat_world(77, Vector2i(140, 140), [], false)
@@ -1933,11 +1934,11 @@ func _test_gear_and_prices() -> void:
 	hero.skills.values["appraisal"] = 100.0
 	_check(Economy.sell_price(hero, "blacksmith", "silver_ore") > base_sell, "Appraisal should raise selling prices")
 	hero.skills.values["appraisal"] = 0.0
-	var plain_buy := Economy.buy_price(hero, "longsword:iron_ore")
+	var plain_buy := Economy.buy_price(hero, "sword:iron_ore")
 	hero.personality = Personality.from_ids(["haggler", "charming"])
-	_check(Economy.buy_price(hero, "longsword:iron_ore") < plain_buy and Economy.sell_price(hero, "blacksmith", "silver_ore") > base_sell, "Hagglers and charmers should get better deals")
+	_check(Economy.buy_price(hero, "sword:iron_ore") < plain_buy and Economy.sell_price(hero, "blacksmith", "silver_ore") > base_sell, "Hagglers and charmers should get better deals")
 	hero.personality = Personality.from_ids(["gruff"])
-	_check(Economy.buy_price(hero, "longsword:iron_ore") > plain_buy, "Gruff heroes should pay more")
+	_check(Economy.buy_price(hero, "sword:iron_ore") > plain_buy, "Gruff heroes should pay more")
 	world.free()
 
 
@@ -1945,13 +1946,13 @@ func _test_equipment_and_crafting() -> void:
 	var cw := _combat_world(78, Vector2i(140, 140), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
-	_check(hero.equipment["weapon"] == "longsword:iron_ore" and String(hero.equipment["armor"]) == "" and hero.equipment["shirt"] == "traveller_shirt:cloth" and hero.equipment["feet"] == "boots:leather", "wrong starting gear")
+	_check(hero.equipment["weapon"] == "sword:iron_ore" and String(hero.equipment["armor"]) == "" and hero.equipment["shirt"] == "traveller_shirt:cloth" and hero.equipment["feet"] == "boots:leather", "wrong starting gear")
 	var dmg_before: float = float(hero.fighter()["damage"][1])
 	var frames_before := hero._sprite.sprite_frames
-	hero.bag.add("greatsword:mithril_ore")
-	hero.equip("greatsword:mithril_ore")
+	hero.bag.add("bardiche:mithril_ore")
+	hero.equip("bardiche:mithril_ore")
 	_check(float(hero.fighter()["damage"][1]) > dmg_before * 1.5, "equipping a better weapon should raise damage")
-	_check(hero.bag.has("longsword:iron_ore") and not hero.bag.has("greatsword:mithril_ore"), "the old weapon should go into the bag")
+	_check(hero.bag.has("sword:iron_ore") and not hero.bag.has("bardiche:mithril_ore"), "the old weapon should go into the bag")
 	_check(hero._sprite.sprite_frames != frames_before, "the hero should look different with new gear")
 	var armor_before := hero.armor_value()
 	hero.bag.add("steel_armor:iron_ore")
@@ -2334,7 +2335,7 @@ func _test_offline_progress() -> void:
 	# A fighter only takes fights they can win, and earns from them.
 	hero.priorities["gather"] = 0.0
 	hero.priorities["combat"] = 100.0
-	hero.equipment["weapon"] = "greatsword:iron_ore"
+	hero.equipment["weapon"] = "bardiche:iron_ore"
 	var s2 := OfflineProgress.simulate(hero, 6.0 * 3600.0)  # (no monsters here: the estimated part fights)
 	_check(int(s2["kills"]) > 0, "no monsters defeated by a fighter")
 	_check(int(hero.stats["deaths"]) == 0, "died offline")
@@ -2362,7 +2363,7 @@ func _test_magic_items() -> void:
 	var gloves: String = names.get("Miner's Gloves", "")
 	var sword: String = names.get("Sword of Vanquishing", "")
 	_check(MagicItems.describe(Gear.props(gloves)) == "+5% Mining" and Gear.parse(gloves)["slot"] == "hands", "gloves: %s" % gloves)
-	_check(int(Inventory.item_def(sword)["value"]) > int(Inventory.item_def("longsword:iron_ore")["value"]) * 2, "unique items are worth more")
+	_check(int(Inventory.item_def(sword)["value"]) > int(Inventory.item_def("sword:iron_ore")["value"]) * 2, "unique items are worth more")
 	_check(ItemIcons.icon(names.get("Phoenix Feather", "")) != null and ItemIcons.icon(names.get("Hearthstone", "")) != null, "uniques have pictures")
 	var bracelet := ""
 	for n: String in names:
@@ -2381,7 +2382,7 @@ func _test_magic_items() -> void:
 			_check(not p.has("spd") and not p.has("crit"), "a spellbook with weapon bonuses: %s" % m)
 		kinds[MagicItems.pool_of(m)] = true
 	_check(kinds.size() >= 12, "magic items come in many kinds: %s" % [kinds.keys()])
-	_check(Gear.name_of("longsword:iron_ore:dmg=5;m=1") == "Keen Iron Longsword", "magic items are named for their bonus: %s" % Gear.name_of("longsword:iron_ore:dmg=5;m=1"))
+	_check(Gear.name_of("sword:iron_ore:dmg=5;m=1") == "Keen Iron Sword", "magic items are named for their bonus: %s" % Gear.name_of("sword:iron_ore:dmg=5;m=1"))
 	# Drop odds: 1 kill in 10 for magic, 1 in 100 for unique; chests and quests always a magic one.
 	_check(is_equal_approx(MagicItems.chance("magic", "kill"), 0.1) and is_equal_approx(MagicItems.chance("unique", "kill"), 0.0), "kill odds: magic 1 in 10, no uniques from ordinary foes")
 	_check(MagicItems.chance("magic", "chest") >= 1.0 and MagicItems.chance("magic", "quest") >= 1.0, "a magic item in every chest and quest")
@@ -2391,13 +2392,16 @@ func _test_magic_items() -> void:
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
 	hero.bag.add("spellbook:apprentice_primer")
-	hero.bag.add("longsword:iron_ore")
-	hero.equip("longsword:iron_ore")
+	hero.bag.add("sword:iron_ore")
+	hero.bag.add("bardiche:iron_ore")
+	hero.equip("sword:iron_ore")
 	hero.equip("spellbook:apprentice_primer")
-	_check(String(hero.equipment.get("weapon", "")) == "" and hero.bag.has("longsword:iron_ore"), "a spellbook puts the weapon away")
-	hero.equip("longsword:iron_ore")
-	_check(not Gear.is_spellbook(String(hero.equipment.get("offhand", ""))) and hero.bag.has("spellbook:apprentice_primer"), "a weapon puts the spellbook away")
-	_check(Hero.ore_colors("longsword:iron_ore")[0].a > 0.0 and Hero.ore_colors("staff:oak")[0].a == 0.0, "metal weapons carry their ore's colour")
+	_check(String(hero.equipment.get("weapon", "")) == "sword:iron_ore" and Gear.is_spellbook(String(hero.equipment.get("offhand", ""))), "a spellbook pairs with a 1H weapon")
+	hero.equip("bardiche:iron_ore")
+	_check(not Gear.is_spellbook(String(hero.equipment.get("offhand", ""))) and hero.bag.has("spellbook:apprentice_primer"), "a two-handed weapon puts the spellbook away")
+	hero.equip("spellbook:apprentice_primer")
+	_check(String(hero.equipment.get("weapon", "")) == "" and hero.bag.has("bardiche:iron_ore"), "a spellbook puts a two-handed weapon away")
+	_check(Hero.ore_colors("sword:iron_ore")[0].a > 0.0 and Hero.ore_colors("quarterstaff:oak_logs")[0].a == 0.0, "metal weapons carry their ore's colour")
 	# Uniques are the player's call; magic items are sold like any gear.
 	hero.bag.add(gloves)
 	hero.bag.add(sword)
@@ -2469,7 +2473,7 @@ func _test_stats() -> void:
 	var slow := hero.stamina_drain()
 	hero.set_attributes({"str": 10, "dex": 60, "int": 10})
 	_check(hero.stamina_drain() < slow, "Dexterity should tire the hero less")
-	_check(float(hero.fighter(true)["swing_seconds"]) < float(Combat.weapon("longsword")["swing_seconds"]), "Dexterity should swing faster")
+	_check(float(hero.fighter(true)["swing_seconds"]) < float(Combat.weapon("sword")["swing_seconds"]), "Dexterity should swing faster")
 	# Use raises the stats a skill leans on: mining is mostly Strength.
 	var str_before := int(hero.attributes["str"])
 	for i in 400:
@@ -2501,18 +2505,18 @@ func _test_tools() -> void:
 	_check(not hero.has_tool("lumberjacking") and not hero.has_tool("mining"), "default heroes start without tools")
 	_check(not hero.bag.items.keys().any(func(id: String) -> bool: return Gathering.is_gathering_tool(id)), "no tools in the starting bag")
 	var cands := hero.brain.candidates()
-	_check(not cands.any(func(c: Dictionary) -> bool: return int(c["act"]) in [Brain.Act.CHOP, Brain.Act.SEARCH_TREES]), "can't chop without a hatchet")
-	_check(Economy.tools_wanted(hero).size() == 1 and Economy.tools_wanted(hero)[0] == "hatchet:iron_ore", "should want a hatchet: %s" % str(Economy.tools_wanted(hero)))
+	_check(not cands.any(func(c: Dictionary) -> bool: return int(c["act"]) in [Brain.Act.CHOP, Brain.Act.SEARCH_TREES]), "can't chop without a battle axe")
+	_check(Economy.tools_wanted(hero).size() == 1 and Economy.tools_wanted(hero)[0] == "battle_axe:iron_ore", "should want a battle axe: %s" % str(Economy.tools_wanted(hero)))
 	_check(not Economy.can_buy_tool(hero) and hero.brain._tool_money_weight() > 0.0, "broke: should look to earn the gold by fighting")
-	hero.gold = 100
-	_check(Economy.can_buy_tool(hero) and hero.brain._tool_money_weight() == 0.0, "can afford a hatchet now")
+	hero.gold = 200
+	_check(Economy.can_buy_tool(hero) and hero.brain._tool_money_weight() == 0.0, "can afford a battle axe now")
 	var stops := Economy.plan_stops(hero)
 	_check(stops.has("blacksmith") or stops.has("general_store"), "town run should visit a tool seller: %s" % str(stops))
 	Economy.do_stop(hero, "blacksmith" if stops.has("blacksmith") else "general_store")
-	_check(hero.has_tool("lumberjacking") and hero.gold < 100, "hatchet not bought")
-	_check(not Economy.for_sale(hero).has("hatchet:iron_ore") or int(Economy.for_sale(hero)["hatchet:iron_ore"]) == 0, "tools are never sold")
+	_check(hero.has_tool("lumberjacking") and hero.gold < 200, "battle axe not bought")
+	_check(not Economy.for_sale(hero).has("battle_axe:iron_ore") or int(Economy.for_sale(hero)["battle_axe:iron_ore"]) == 0, "tools are never sold")
 	Economy.do_stop(hero, "bank")
-	_check(hero.has_tool("lumberjacking"), "the hatchet should stay in the bag at the bank")
+	_check(hero.has_tool("lumberjacking"), "the battle axe should stay in the bag at the bank")
 	_check(Economy.tools_wanted(hero).is_empty(), "no more tools wanted")
 	world.free()
 
@@ -2549,7 +2553,7 @@ func _test_classes() -> void:
 	(mn[0] as WorldMap).free()
 	var ft: Array = _class_hero({"archetype": "fighter", "stats": {"str": 60, "dex": 10, "int": 10}})
 	var f: Hero = ft[1]
-	_check(Gear.weapon_base(String(f.equipment["weapon"])) == "longsword" and int(f.attributes["str"]) == 60, "fighters start with a sword and the chosen stats")
+	_check(Gear.weapon_base(String(f.equipment["weapon"])) == "sword" and int(f.attributes["str"]) == 60, "fighters start with a sword and the chosen stats")
 	_check(not f.has_tool("mining") and not f.has_tool("lumberjacking"), "fighters have no gathering tools")
 	(ft[0] as WorldMap).free()
 	# Custom: three skills, 50 points, and the matching kit.
@@ -2559,7 +2563,7 @@ func _test_classes() -> void:
 	_check(not Archetypes.valid_custom({"swordsmanship": 25, "mining": 25}), "custom needs three skills")
 	var cu: Array = _class_hero({"archetype": "custom", "skills": pick})
 	var c: Hero = cu[1]
-	_check(Gear.weapon_base(String(c.equipment["weapon"])) == "longsword", "custom: wields the sword")
+	_check(Gear.weapon_base(String(c.equipment["weapon"])) == "sword", "custom: wields the sword")
 	_check(c.bag.has("mace:iron_ore") and c.has_tool("mining"), "custom: a mace and a pickaxe in the bag: %s" % str(c.bag.items.keys()))
 	_check(is_equal_approx(c.skills.base("mace_fighting"), Skills.start() + 15.0) and c.archetype == "custom", "custom skills (on top of the 20%% start)")
 	_check(float(c.priorities["combat"]) >= 50.0 and float(c.priorities["gather"]) > 0.0 and float(c.priorities["lumberjacking"]) == 0.0, "custom sliders suit the skills: %s" % str(c.priorities))
@@ -2593,7 +2597,7 @@ func _test_roads() -> void:
 
 func _test_item_icons() -> void:
 	for id in ["logs", "oak_logs", "iron_ore", "voidstone", "pickaxe", "bandage", "cloth", "leather", "deed_cottage",
-			"longsword:iron_ore", "greatstaff:oak_logs", "hatchet:iron_ore", "steel_armor:iron_ore", "cloth_armor:cloth",
+			"sword:iron_ore", "mage_staff:oak_logs", "battle_axe:iron_ore", "steel_armor:iron_ore", "cloth_armor:cloth",
 			"gloves:leather:skill.mining=5;u=miners_gloves", "ring:gold_ore:str=3"]:
 		_check(ItemIcons.icon(id) != null, "no picture for %s" % id)
 
@@ -3978,7 +3982,7 @@ func _test_wrestling_and_spellbooks() -> void:
 	hero.skills.values["wrestling"] = 100.0
 	var high := float(hero.weapon_def()["damage"][1])
 	_check(high > low and high <= low * 1.61, "Wrestling adds a little damage (%.1f -> %.1f)" % [low, high])
-	_check(high < float(Gear.weapon_damage("longsword:iron_ore")[1]), "a master wrestler still hits softer than a longsword")
+	_check(high < float(Gear.weapon_damage("sword:iron_ore")[1]), "a master wrestler still hits softer than a sword")
 	# Its moves are holds and throws: stun, disarm, brace.
 	var moves := Specials.unlocked("wrestling", 100.0)
 	_check(moves.size() == 4, "four wrestling moves at 30/60/80/100")
@@ -4020,7 +4024,7 @@ func _test_wrestling_and_spellbooks() -> void:
 	# Mages start with a book and no weapon, and don't buy weapons; they do buy better books.
 	Archetypes.apply(hero, Archetypes.get_def("mage"))
 	_check(String(hero.equipment.get("weapon", "")) == "" and Gear.is_spellbook(String(hero.equipment.get("offhand", ""))), "a Mage starts with a spellbook, not a staff")
-	_check(Economy.upgrade_gain(hero, "longsword:iron_ore") == 0.0, "a Mage doesn't want a sword")
+	_check(Economy.upgrade_gain(hero, "sword:iron_ore") == 0.0, "a Mage doesn't want a sword")
 	_check(Economy.upgrade_gain(hero, "spellbook:whispering_grimoire") > 0.0 and Economy.upgrade_gain(hero, "spellbook:ember_codex") <= 0.0, "a Mage wants a better spellbook, not a worse one")
 	_check((Economy.shop("mages_guild").get("sells", []) as Array).has("spellbook:apprentice_primer"), "the Mages Guild sells spellbooks")
 	world.free()
@@ -4078,11 +4082,11 @@ func _test_shields_and_parrying() -> void:
 	var cw := _combat_world(818, Vector2i(150, 150), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
-	# A Fighter starts with a buckler; shields have materials in their names.
+	# A Fighter starts with a shield; shields have materials in their names.
 	Archetypes.apply(hero, Archetypes.get_def("fighter"))
 	_check(Gear.is_shield(String(hero.equipment.get("offhand", ""))), "a Fighter starts with a shield")
-	_check(Gear.name_of("kite_shield:iron_ore") == "Iron Kite Shield" and ItemIcons.icon("kite_shield:iron_ore") != null, "shields have names and pictures: %s" % Gear.name_of("kite_shield:iron_ore"))
-	_check(Economy.upgrade_gain(hero, "tower_shield:iron_ore") > 0.0, "a fighter wants a sturdier shield")
+	_check(Gear.name_of("shield:iron_ore") == "Iron Shield" and ItemIcons.icon("shield:iron_ore") != null, "shields have names and pictures: %s" % Gear.name_of("shield:iron_ore"))
+	_check(Economy.upgrade_gain(hero, "shield:mithril_ore") > 0.0, "a fighter wants a sturdier shield")
 	# Parrying takes damage off, more with skill; a shield parries better than a bare weapon.
 	var m := Monster.new()
 	world.add_child(m)
@@ -4098,17 +4102,17 @@ func _test_shields_and_parrying() -> void:
 	var with_shield := hero.parry_factor()
 	hero.equipment["offhand"] = ""
 	_check(hero.parry_factor() > 0.0 and hero.parry_factor() < with_shield, "a bare one-handed weapon parries, but less than a shield")
-	hero.equipment["weapon"] = "greatsword:iron_ore"
+	hero.equipment["weapon"] = "bardiche:iron_ore"
 	_check(hero.parry_factor() == 0.0, "a two-handed weapon alone doesn't parry")
 	# Two hands: equipping a two-hander puts the shield away, and a shield the two-hander.
-	hero.equipment["weapon"] = "longsword:iron_ore"
-	hero.bag.add("buckler:iron_ore")
-	hero.equip("buckler:iron_ore")
-	hero.bag.add("greatsword:iron_ore")
-	hero.equip("greatsword:iron_ore")
-	_check(String(hero.equipment.get("offhand", "")) == "" and hero.bag.items.has("buckler:iron_ore"), "a two-handed weapon needs both hands")
+	hero.equipment["weapon"] = "sword:iron_ore"
+	hero.bag.add("shield:iron_ore")
+	hero.equip("shield:iron_ore")
+	hero.bag.add("bardiche:iron_ore")
+	hero.equip("bardiche:iron_ore")
+	_check(String(hero.equipment.get("offhand", "")) == "" and hero.bag.items.has("shield:iron_ore"), "a two-handed weapon needs both hands")
 	# Reactions at 30/60/80/100: at 100 with a shield, some fire over many blows.
-	hero.equip("buckler:iron_ore")
+	hero.equip("shield:iron_ore")
 	hero.skills.values["parrying"] = 100.0
 	var reacts: Array = Specials.data()["parrying"]["reactions"]
 	_check(reacts.size() == 4, "four parrying reactions")
@@ -4221,12 +4225,13 @@ func _test_staves_wands_and_casting_pace() -> void:
 	var cw := _combat_world(1111, Vector2i(150, 150), [], true)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
-	# Staves are for mace fighters: no spell bonuses, two-handed; no wands at all.
-	_check(Combat.weapon("staff").get("skill") == "mace_fighting" and Gear.is_two_handed("staff:logs"), "a staff is a two-handed mace-fighting weapon")
-	_check(float(Gear.spell_stats("staff:logs")["dmg"]) == 0.0 and not (Gear.data()["weapons"] as Dictionary).has("wand"), "staves give no spell bonuses, and wands are gone")
+	# Quarterstaves are for mace fighters (no spell bonuses, 2H); Mage Staves and Spell Focuses give caster bonuses.
+	_check(Combat.weapon("quarterstaff").get("skill") == "mace_fighting" and Gear.is_two_handed("quarterstaff:logs"), "a quarterstaff is a two-handed mace-fighting weapon")
+	_check(float(Gear.spell_stats("quarterstaff:logs")["dmg"]) == 0.0 and not (Gear.data()["weapons"] as Dictionary).has("wand"), "quarterstaves give no spell bonuses, and wands are gone")
 	Archetypes.apply(hero, Archetypes.get_def("mage"))
 	hero.skills.values["magery"] = 30.0
-	_check(Economy.upgrade_gain(hero, "staff:ash_logs") == 0.0 and Economy.upgrade_gain(hero, "longsword:iron_ore") == 0.0, "mages keep to the spellbook")
+	_check(Economy.upgrade_gain(hero, "quarterstaff:ash_logs") == 0.0 and Economy.upgrade_gain(hero, "sword:iron_ore") == 0.0, "mages ignore non-caster weapons")
+	_check(Economy.upgrade_gain(hero, "spell_focus:iron_ore") > 0.0, "mages want a Spell Focus alongside their spellbook")
 	# Magic staves and maces: named, with mace-like on-hit effects.
 	_check(Gear.name_of("glacial_staff:ash_logs") == "Glacial Staff" and ItemIcons.icon("glacial_staff:ash_logs") != null, "the Glacial Staff is named and pictured")
 	var kinds := {}
@@ -4540,17 +4545,17 @@ func _test_bows_and_arrows() -> void:
 	_check(not town.building_named("bowyer").is_empty(), "the town has a Bowyer")
 	var sells: Array = Economy.shop("bowyer").get("sells", [])
 	_check(sells.has("quiver:leather") and sells.has("leather"), "the Bowyer sells quivers and the leather to make them")
-	_check(ItemIcons.icon("quiver:leather") != null and ItemIcons.icon("swiftdraw_quiver:leather") != null and ItemIcons.icon("shortbow:logs") != null, "quivers and shortbows have pictures")
+	_check(ItemIcons.icon("quiver:leather") != null and ItemIcons.icon("swiftdraw_quiver:leather") != null and ItemIcons.icon("bow:logs") != null, "quivers and bows have pictures")
 	# A bow needs a quiver in the off hand; with one it shoots from range, and never runs out.
-	hero.equipment["weapon"] = "shortbow:logs"
+	hero.equipment["weapon"] = "bow:logs"
 	hero.equipment["offhand"] = ""
 	_check(String(hero.weapon_def().get("skill", "")) == "wrestling", "no quiver, no shooting: Wrestling it is")
 	_check(Economy.needs_quiver(hero) and Economy.plan_stops(hero).has("bowyer"), "with a bow and no quiver, the hero heads for the Bowyer")
 	hero.equipment["offhand"] = "quiver:leather"
-	_check(String(hero.weapon_def().get("skill", "")) == "archery" and int(hero.weapon_def().get("range", 1)) == 5, "with a quiver the shortbow shoots from 5 tiles")
+	_check(String(hero.weapon_def().get("skill", "")) == "archery" and int(hero.weapon_def().get("range", 1)) == 6, "with a quiver the bow shoots from 6 tiles")
 	var plain := float(hero.weapon_def()["damage"][1])
 	hero.equipment["offhand"] = "longshot_quiver:leather"
-	_check(int(hero.weapon_def().get("range", 1)) == 6 and float(hero.weapon_def()["damage"][1]) >= plain, "a Longshot Quiver reaches further")
+	_check(int(hero.weapon_def().get("range", 1)) == 7 and float(hero.weapon_def()["damage"][1]) >= plain, "a Longshot Quiver reaches further")
 	hero.equipment["offhand"] = "swiftdraw_quiver:leather"
 	_check(Economy.upgrade_gain(hero, "stormfletch_quiver:leather") > 0.0 and Economy.upgrade_gain(hero, "quiver:leather") < 0.0, "an archer wants a better quiver, not a worse one")
 	_check(Gear.quiver_text("swiftdraw_quiver:leather").contains("faster shots"), "quivers have stats: %s" % Gear.quiver_text("swiftdraw_quiver:leather"))
@@ -4569,11 +4574,11 @@ func _test_bows_and_arrows() -> void:
 		made = made or (String(r["output"]) == "quiver" and String(r["skill"]) == "bowcraft" and String(r["station"]) == "bowyer")
 	_check(made, "Bowcraft crafts quivers at the Bowyer")
 	# A shield or book can't go beside a bow; a quiver can.
-	hero.bag.add("buckler:iron_ore")
-	hero.equip("buckler:iron_ore")
+	hero.bag.add("shield:iron_ore")
+	hero.equip("shield:iron_ore")
 	_check(String(hero.equipment.get("weapon", "")) == "", "a shield needs a free hand: the bow goes in the bag")
 	# Archers keep their distance like casters: a foe at arm's length sends them back to range.
-	hero.equip("shortbow:logs")
+	hero.equip("bow:logs")
 	hero.equipment["offhand"] = "quiver:leather"
 	var spot := hero.cell
 	for d: Vector2i in WorldMap.NEIGHBOURS:
@@ -4757,7 +4762,7 @@ func _test_unique_loadouts() -> void:
 	var cw := _combat_world(1616, Vector2i(150, 150), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
-	hero.equipment["weapon"] = "longsword:iron_ore"
+	hero.equipment["weapon"] = "sword:iron_ore"
 	var rod := "relic_rod:trinket:luck=20;skill.fishing=15;u=anglers_rod"
 	var ring := "ring:silver_ore:dex=8;u=cats_eye_ring"
 	var boots := "boots:leather:move=15;u=boots_of_speed"
@@ -4790,7 +4795,7 @@ func _test_item_tiers() -> void:
 	var specials := {}
 	for t in [1, 2, 3]:
 		for i in 300:
-			var id := MagicItems.make_magic("longsword:iron_ore", rng, t)
+			var id := MagicItems.make_magic("sword:iron_ore", rng, t)
 			var p := Gear.props(id)
 			var stats := p.keys().filter(func(k: String) -> bool: return k != MagicItems.MAGIC_KEY)
 			_check(stats.size() == t, "a tier-%d item has %d stats: %s" % [t, t, id])
@@ -4807,8 +4812,8 @@ func _test_item_tiers() -> void:
 	_check(avg.call(dmg_by_tier[1]) < avg.call(dmg_by_tier[2]) and avg.call(dmg_by_tier[2]) < avg.call(dmg_by_tier[3]), "higher tiers roll higher (+%.0f%% / +%.0f%% / +%.0f%% damage)" % [avg.call(dmg_by_tier[1]), avg.call(dmg_by_tier[2]), avg.call(dmg_by_tier[3])])
 	_check(specials.has("combo") or specials.has("burn") or specials.has("poison") or specials.has("leech") or specials.has("manaleech"), "rare items sometimes carry special stats: %s" % [specials.keys()])
 	for i in 300:
-		var bow := MagicItems.make_magic("longbow:oak_logs", rng, 3)
-		var sword := MagicItems.make_magic("longsword:iron_ore", rng, 3)
+		var bow := MagicItems.make_magic("bow:oak_logs", rng, 3)
+		var sword := MagicItems.make_magic("sword:iron_ore", rng, 3)
 		_check(not Gear.props(sword).has("multishot") and not Gear.props(bow).has("sdmg"), "multishot only on bows, never spell damage on them")
 	# Colours and names: green, blue, yellow, purple.
 	var cols := {}
@@ -4817,7 +4822,7 @@ func _test_item_tiers() -> void:
 	cols[MagicItems.color_for({"u": "glacier_staff"}).to_html()] = true
 	_check(cols.size() == 4, "four tier colours")
 	_check(MagicItems.tier_name({"m": 3, "dmg": 20}) == "Rare" and MagicItems.tier_name({"u": "dragonfang"}) == "Unique", "tier names")
-	_check(Gear.name_of("longsword:iron_ore:dmg=10;m=2;spd=8").ends_with(" of Haste"), "blue and yellow items get a suffix too: %s" % Gear.name_of("longsword:iron_ore:dmg=10;m=2;spd=8"))
+	_check(Gear.name_of("sword:iron_ore:dmg=10;m=2;spd=8").ends_with(" of Haste"), "blue and yellow items get a suffix too: %s" % Gear.name_of("sword:iron_ore:dmg=10;m=2;spd=8"))
 	# Kill drop odds: green 1 in 5, blue 1 in 10, yellow 1 in 50, unique 1 in 100.
 	var tk: Dictionary = MagicItems.data()["drops"]["tier_kill"]
 	_check(is_equal_approx(float(tk["1"]), 0.2) and is_equal_approx(float(tk["2"]), 0.1) and is_equal_approx(float(tk["3"]), 0.02) and is_equal_approx(MagicItems.chance("unique", "kill"), 0.0), "kill odds 1/5, 1/10, 1/50, uniques from bosses only")
@@ -4852,7 +4857,7 @@ func _test_orders() -> void:
 	_check(Economy.wants_horse(hero), "a horse once it's in the budget")
 	# Preferences: the weapon and armour asked for.
 	hero.set_orders({"weapon": "swords", "armour": "heavy"})
-	hero.equipment["weapon"] = "longsword:iron_ore"
+	hero.equipment["weapon"] = "sword:iron_ore"
 	hero.equipment["armor"] = "leather_armor:leather"
 	_check(Economy.upgrade_gain(hero, "mace:silver_ore") == 0.0, "no mace for a hero told to use swords")
 	_check(Economy.upgrade_gain(hero, "steel_armor:iron_ore") > 0.0 and Economy.upgrade_gain(hero, "cloth_armor:cloth") == 0.0, "heavy armour wanted, nothing lighter")
@@ -4909,7 +4914,7 @@ func _test_ranged_fight_from_afar() -> void:
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
 	var spawner: MonsterSpawner = cw[2]
-	hero.equipment["weapon"] = "longbow:oak_logs"
+	hero.equipment["weapon"] = "bow:oak_logs"
 	hero.equipment["offhand"] = "quiver:leather"
 	var at := hero.nearest_walkable(hero.cell + Vector2i(12, 0), 4)
 	var m := Monster.new()
@@ -5064,9 +5069,9 @@ func _test_hand_swap_cooldown() -> void:
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
 	hero.equipment["offhand"] = ""
-	hero.equip("buckler:iron_ore")
+	hero.equip("shield:iron_ore")
 	_check(not hero.can_swap_hands(), "having just taken up a shield, the hands stay as they are")
-	hero.bag.add("kite_shield:iron_ore")
+	hero.bag.add("shield:mithril_ore")
 	hero.bag.add("spellbook:apprentice_primer")
 	var before := String(hero.equipment["offhand"])
 	for i in 20:
@@ -5278,7 +5283,7 @@ func _test_ore_ladder() -> void:
 	_check(Inventory.item_name("lava_ore") == "Lava Ore" and Inventory.item_name("starsteel_ore") == "Starsteel Ore", "new ores named; old ones still known")
 	_check(ItemColors.of("shadow_ore") == ItemColors.RESOURCE_YELLOW and ItemColors.of("snow_ore") == ItemColors.RESOURCE_PURPLE, "rarity colours follow the ladder")
 	var t := ItemIcons.icon("valorite_ore")
-	_check(t != null and ItemIcons.icon("valorite_ingot") != null and ItemIcons.icon("longsword:valorite_ore") != null, "ores, ingots and gear of new metals have pictures (tinted)")
+	_check(t != null and ItemIcons.icon("valorite_ingot") != null and ItemIcons.icon("sword:valorite_ore") != null, "ores, ingots and gear of new metals have pictures (tinted)")
 	var px := t.get_image().get_pixel(t.get_width() / 2, t.get_height() / 2) if t != null else Color.BLACK
 	_check(px.b > px.r, "valorite is blue (%s)" % px)
 	_check(Gathering.units_per_find("mining", rng) >= 2 and Gathering.units_per_find("mining", rng) <= 5, "2 to 5 ore per find")
@@ -7031,4 +7036,119 @@ func _test_cemetery_kit() -> void:
 		cp.cemetery_kit_chest = prev_flag
 
 	manager.free()
+	world.free()
+
+
+func _test_weapons_refining() -> void:
+	# 1. Exact canonical 13-item weapon/offhand roster: no legacy placeholder IDs anywhere in data.
+	var legacy := ["shortsword", "longsword", "greatsword", "hatchet", "staff", "greatstaff", "shortbow", "longbow", "buckler", "kite_shield", "tower_shield"]
+	var gear_weapons: Dictionary = Gear.data()["weapons"]
+	var gear_acc: Dictionary = Gear.data()["accessories"]
+	var combat_weapons: Dictionary = Combat.data()["weapons"]
+	for leg: String in legacy:
+		_check(not gear_weapons.has(leg), "gear.json weapons must not contain legacy %s" % leg)
+		_check(not gear_acc.has(leg), "gear.json accessories must not contain legacy %s" % leg)
+		_check(not combat_weapons.has(leg), "combat.json weapons must not contain legacy %s" % leg)
+	for base: String in ["dagger", "sword", "battle_axe", "mace", "spear", "bardiche", "quarterstaff", "mage_staff", "bow", "spell_focus"]:
+		_check(gear_weapons.has(base) and combat_weapons.has(base), "canonical weapon %s present in gear & combat" % base)
+		_check(HeroSprites.WEAPON_ANIM.has(base), "WEAPON_ANIM has %s" % base)
+	_check(gear_acc.has("shield") and gear_acc.has("quiver") and Gear.data().has("spellbooks"), "canonical offhands present")
+	_check(Gear.offhand_layer("dagger:iron_ore") == "dagger_offhand", "dagger offhand layer is dagger_offhand")
+	_check(Gear.offhand_layer("shield:iron_ore") == "shield", "shield offhand layer is shield")
+	_check(Gear.offhand_layer("quiver:leather") == "quiver", "quiver offhand layer is quiver")
+	_check(Gear.offhand_layer("spellbook:apprentice_primer") == "spellbook", "spellbook offhand layer is spellbook")
+	for r: Dictionary in Crafting.recipes():
+		_check(not legacy.has(String(r["output"])), "recipes.json must not craft legacy %s" % r["output"])
+	for shop_id: String in Economy.data()["shops"]:
+		for item_id: String in (Economy.data()["shops"][shop_id] as Dictionary).get("sells", []):
+			var b := String(item_id).get_slice(":", 0)
+			_check(not legacy.has(b), "shops.json %s must not sell legacy %s" % [shop_id, item_id])
+	for arch: Dictionary in Archetypes.all():
+		var wb := String(arch.get("weapon", "")).get_slice(":", 0)
+		var ob := String(arch.get("offhand", "")).get_slice(":", 0)
+		_check(not legacy.has(wb) and not legacy.has(ob), "archetype %s must not use legacy gear" % arch["id"])
+
+	var cw := _combat_world(31415, Vector2i(150, 150), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+
+	# 2. Dual-wielding daggers: equip 2nd dagger to offhand, combat math bonus, AI scoring, unequip rules.
+	hero.equipment["offhand"] = ""
+	hero.bag.add("dagger:iron_ore", 2)
+	hero.equip("dagger:iron_ore")
+	_check(hero.equipment["weapon"] == "dagger:iron_ore" and String(hero.equipment.get("offhand", "")) == "", "first dagger equips to mainhand")
+	var one_dagger := hero.weapon_def()
+	var one_dps := Combat.dps(hero.fighter(true), Combat.monster_fighter("goblin"))
+	_check(Economy.upgrade_gain(hero, "dagger:iron_ore") > 0.1, "AI/Economy scores a 2nd dagger as a real upgrade")
+	hero.equip("dagger:iron_ore")
+	_check(hero.equipment["weapon"] == "dagger:iron_ore" and hero.equipment["offhand"] == "dagger:iron_ore" and hero.is_dual_wielding(), "second dagger equips to offhand")
+	var two_daggers := hero.weapon_def()
+	var two_dps := Combat.dps(hero.fighter(true), Combat.monster_fighter("goblin"))
+	_check(float(two_daggers["swing_seconds"]) < float(one_dagger["swing_seconds"]) * 0.85, "dual daggers swing ~25%% faster")
+	_check(float(two_daggers["damage"][1]) > float(one_dagger["damage"][1]) * 1.2, "dual daggers add +25%% offhand damage")
+	_check(two_dps > one_dps * 1.4, "dual daggers give a strong DPS boost")
+	# Magic bonuses on offhand dagger apply automatically.
+	var magic_dag := "dagger:iron_ore:crit=10;m=1"
+	hero.bag.add(magic_dag)
+	hero.equip(magic_dag)
+	_check(hero.mod("crit") >= 10.0, "offhand magic dagger bonuses apply")
+	# Equipping a non-dagger mainhand cleanly unequips the offhand dagger.
+	hero.bag.add("sword:iron_ore")
+	hero.equip("sword:iron_ore")
+	_check(hero.equipment["weapon"] == "sword:iron_ore" and String(hero.equipment.get("offhand", "")) == "" and not hero.is_dual_wielding(), "non-dagger mainhand unequips offhand dagger")
+	# Clearing mainhand dagger + hands_rule() unequips offhand dagger.
+	hero.equipment["weapon"] = "dagger:iron_ore"
+	hero.equipment["offhand"] = "dagger:iron_ore"
+	hero.equipment["weapon"] = ""
+	hero.hands_rule()
+	_check(String(hero.equipment.get("offhand", "")) == "", "clearing mainhand dagger unequips offhand dagger")
+
+	# 3. Spell Focus (1H) + Spellbook (1H offhand) pairing & caster bonuses; Mage Staff (2H) unequips Spellbook.
+	Archetypes.apply(hero, Archetypes.get_def("mage"))
+	var book_only := hero.spell_bonus()
+	hero.bag.add("spell_focus:iron_ore")
+	hero.equip("spell_focus:iron_ore")
+	_check(hero.equipment["weapon"] == "spell_focus:iron_ore" and Gear.is_spellbook(String(hero.equipment.get("offhand", ""))), "Spell Focus pairs with Spellbook")
+	var focus_and_book := hero.spell_bonus()
+	_check(float(focus_and_book["dmg"]) > float(book_only["dmg"]) + 0.05 and float(focus_and_book["cast"]) > float(book_only["cast"]) + 0.03, "Spell Focus stacks caster bonuses with Spellbook")
+	hero.bag.add("mage_staff:oak_logs")
+	hero.equip("mage_staff:oak_logs")
+	_check(hero.equipment["weapon"] == "mage_staff:oak_logs" and String(hero.equipment.get("offhand", "")) == "" and hero.bag.has("spellbook:apprentice_primer"), "2H Mage Staff unequips Spellbook")
+	var staff_bonus := hero.spell_bonus()
+	_check(float(staff_bonus["dmg"]) >= 0.12 and float(staff_bonus["mana"]) >= 0.08, "Mage Staff provides caster bonuses (sdmg & mana)")
+
+	# 4. Bow + Quiver offhand pairing & graceful missing-layer rendering.
+	hero.bag.add("bow:logs")
+	hero.bag.add("quiver:leather")
+	hero.equip("bow:logs")
+	hero.equip("quiver:leather")
+	_check(hero.equipment["weapon"] == "bow:logs" and hero.equipment["offhand"] == "quiver:leather" and int(hero.weapon_def()["range"]) == 6, "Bow pairs with Quiver")
+	var frames := HeroSprites.build_cached(hero._look_layers(), "spell_focus", HeroSprites.COLUMNS, "spellbook")
+	_check(frames != null and frames.get_animation_names().size() > 0, "HeroSprites gracefully skips missing weapon/offhand layers")
+
+	# 5. Legacy save migration (v3 -> v4) across equipment, bag, bank, house, corpse, sell_marks, stall, quests.
+	var v3_save := SaveGame.capture(world, hero, 2000.0)
+	v3_save["version"] = 3
+	var h3: Dictionary = v3_save["hero"]
+	h3["equipment"] = {"weapon": "longsword:iron_ore", "offhand": "kite_shield:iron_ore", "armor": ""}
+	h3["bag"] = {"shortsword:iron_ore": 1, "longsword:iron_ore": 2, "greatsword:mithril_ore": 1, "hatchet:iron_ore": 1, "staff:logs": 1, "greatstaff:oak_logs": 1, "shortbow:logs": 1, "longbow:oak_logs": 1, "buckler:iron_ore": 1, "tower_shield:iron_ore": 1}
+	h3["bank"] = {"longsword:silver_ore:dmg=10;m=1": 1, "kite_shield:iron_ore:q=high": 1}
+	h3["house"] = {"deed": "deed_cottage", "rect": Rect2i(0, 0, 5, 5), "storage": {"hatchet:iron_ore": 2}, "furniture": {}, "built_at": 10.0}
+	h3["corpse"] = {"cell": Vector2i(10, 10), "items": {"greatsword:iron_ore": 1}, "gold": 5, "decay_at": 5000.0}
+	h3["sell_marks"] = {"longsword:iron_ore": true}
+	var mig := SaveGame.migrate(v3_save)
+	_check(int(mig["version"]) == SaveGame.VERSION, "v3 save migrated to version %d" % SaveGame.VERSION)
+	var mh: Dictionary = mig["hero"]
+	_check(mh["equipment"]["weapon"] == "sword:iron_ore" and mh["equipment"]["offhand"] == "shield:iron_ore", "legacy equipped weapon and shield migrated")
+	var mbag: Dictionary = mh["bag"]
+	_check(int(mbag.get("sword:iron_ore", 0)) == 3, "shortsword + longsword merged into 3x sword:iron_ore")
+	_check(int(mbag.get("bardiche:mithril_ore", 0)) == 1 and int(mbag.get("battle_axe:iron_ore", 0)) == 1, "greatsword -> bardiche, hatchet -> battle_axe")
+	_check(int(mbag.get("quarterstaff:logs", 0)) == 1 and int(mbag.get("mage_staff:oak_logs", 0)) == 1, "staff -> quarterstaff, greatstaff -> mage_staff")
+	_check(int(mbag.get("bow:logs", 0)) == 1 and int(mbag.get("bow:oak_logs", 0)) == 1, "shortbow & longbow -> bow")
+	_check(int(mbag.get("shield:iron_ore", 0)) == 2, "buckler + tower_shield merged into 2x shield:iron_ore")
+	var mbank: Dictionary = mh["bank"]
+	_check(mbank.has("sword:silver_ore:dmg=10;m=1") and mbank.has("shield:iron_ore:q=high"), "magic & quality suffixes preserved during migration")
+	_check(int((mh["house"]["storage"] as Dictionary).get("battle_axe:iron_ore", 0)) == 2, "house storage migrated")
+	_check(int((mh["corpse"]["items"] as Dictionary).get("bardiche:iron_ore", 0)) == 1, "corpse items migrated")
+	_check((mh["sell_marks"] as Dictionary).has("sword:iron_ore"), "sell_marks migrated")
 	world.free()

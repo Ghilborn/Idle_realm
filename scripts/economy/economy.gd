@@ -114,7 +114,8 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 	var reference := Combat.monster_fighter("goblin")
 	if g["slot"] == "offhand" and Gear.is_spellbook(id):
 		# Only spellcasters care for books: how much more the new one helps (cast + mana + damage).
-		if hero.skills.value("magery") < 10.0 or (not hero.is_caster() and String(hero.equipment.get("weapon", "")) != ""):  # a book means putting the weapon away
+		# A spellbook pairs with 1H weapons, only conflicting with two-handed weapons.
+		if hero.skills.value("magery") < 10.0 or (not hero.is_caster() and Gear.is_two_handed(String(hero.equipment.get("weapon", "")))):
 			return 0.0
 		var now_b := _book_score(hero.offhand_kept())
 		return (_book_score(id) - now_b) / maxf(0.15, now_b)
@@ -134,12 +135,25 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 		return (new_s - now_s) / maxf(1.0, now_s)
 	if g["slot"] == "weapon":
 		if hero.is_caster():
-			return 0.0  # mages keep to the spellbook (and wrestle in a pinch)
+			if not Gear.is_caster_weapon(id):
+				return 0.0  # mages ignore non-caster weapons
+			var cur_w := String(hero.equipment.get("weapon", ""))
+			var cur_off := hero.offhand_kept()
+			var now_c := _book_score(cur_w) + _book_score(cur_off)
+			var then_off := "" if Gear.is_two_handed(id) else cur_off
+			var then_c := _book_score(id) + _book_score(then_off)
+			return (then_c - now_c) / maxf(0.15, now_c)
 		var now := Combat.dps(hero.fighter(true), reference)
 		var then := Combat.dps(hero.fighter(true, id), reference)
 		var gain := then / maxf(0.01, now) - 1.0
 		if Gear.is_two_handed(id) and Gear.is_shield(hero.offhand_kept()):
 			gain -= 0.35  # a two-handed weapon means giving up the shield
+		if Gear.is_dual_wield(id) and Gear.is_dual_wield(String(hero.equipment.get("weapon", ""))):
+			var dw_dps := Combat.dps(hero.fighter(true, "", "", id), reference)
+			var dw_gain := dw_dps / maxf(0.01, now) - 1.0
+			if Gear.is_shield(hero.offhand_kept()):
+				dw_gain -= 0.25  # giving up a shield for a second dagger
+			gain = maxf(gain, dw_gain)
 		return gain
 	var slot := String(g["slot"])
 	if slot == "ring" and String(hero.equipment.get("ring", "")) != "" and String(hero.equipment.get("ring2", "")) == "":

@@ -160,7 +160,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	life.interests = orders.interests()
 
 	var start_gear: Dictionary = Gear.data().get("starting", {})
-	equipment = {"weapon": String(start_gear.get("weapon", "longsword:iron_ore")), "armor": String(start_gear.get("armor", ""))}
+	equipment = {"weapon": String(start_gear.get("weapon", "sword:iron_ore")), "armor": String(start_gear.get("armor", ""))}
 	for slot: String in ["shirt", "legs", "feet"]:  # the traveller's clothes and boots (classes only change weapon, armor, off hand)
 		if String(start_gear.get(slot, "")) != "":
 			equipment[slot] = String(start_gear[slot])
@@ -180,7 +180,7 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 		bag.add(id, int(kit[id]))
 	ensure_torch()  # everyone starts with a torch
 	gold = int(cfg.get("starting_gold", 0))
-	setup_walker(world_map, start_cell, HeroSprites.build_cached(body, weapon_id), rng_seed)
+	setup_walker(world_map, start_cell, HeroSprites.build_cached(body, weapon_id, HeroSprites.COLUMNS, _offhand_layer()), rng_seed)
 	_apply_ore_tint()
 	world_map.cells_revealed.connect(_on_cells_revealed)
 	cell_changed.connect(_on_cell_changed)
@@ -625,14 +625,14 @@ func _begin_work() -> void:
 	if Brain.gather_kind(act) != "":
 		var gk := Brain.gather_kind(act)
 		if not has_tool(gk):
-			work_message.emit({"mining": "You need a pickaxe to mine.", "lumberjacking": "You need a hatchet to chop wood.", "fishing": "You need a fishing rod to fish."}[gk])
+			work_message.emit({"mining": "You need a pickaxe to mine.", "lumberjacking": "You need a battle axe to chop wood.", "fishing": "You need a fishing rod to fish."}[gk])
 			_finish_plan()
 			return
 		if not _world.resources.available(plan["node"], clock) or bag.is_full():
 			memory.deplete(plan["node"], clock, _world.resources.regrow_in(plan["node"], clock))
 			_finish_plan()
 			return
-		_hold_tool({"mining": "pickaxe", "lumberjacking": "hatchet", "fishing": "fishing_rod"}.get(gk, ""))  # the right tool in hand
+		_hold_tool({"mining": "pickaxe", "lumberjacking": "battle_axe", "fishing": "fishing_rod"}.get(gk, ""))  # the right tool in hand
 		plan["units_at_start"] = _world.resources.units_left(plan["node"], clock)
 		_session.clear()
 		_session_swings = 0
@@ -1025,14 +1025,26 @@ func can_be_attacked() -> bool:
 
 
 ## A spellcaster first and foremost (a Mage, or anyone whose Magery outstrips their weapon
-## skills): fights with spells and a spellbook, not a weapon, and wrestles when out of mana.
-## Magic needs a spellbook in the off hand: no book, no spells (fighting, Glow or Teleport).
-## A spellbook and a weapon are never held together: the weapon goes to the bag.
+## skills): fights with spells and a spellbook (optionally paired with a 1H Spell Focus), or
+## wrestles when out of mana. Magic needs a spellbook in the off hand: no book, no spells
+## (fighting, Glow or Teleport). A spellbook or shield only conflicts with two-handed weapons.
+## An off-hand dagger requires a dual-wield weapon in the main hand.
 func hands_rule() -> void:
 	var w := String(equipment.get("weapon", ""))
-	if w != "" and Gear.is_spellbook(String(equipment.get("offhand", ""))):
+	var off := String(equipment.get("offhand", ""))
+	if w != "" and Gear.is_two_handed(w) and (Gear.is_spellbook(off) or Gear.is_shield(off)):
 		bag.items[w] = int(bag.items.get(w, 0)) + 1
 		equipment["weapon"] = ""
+		w = ""
+	if off != "" and Gear.is_dual_wield(off) and not Gear.is_dual_wield(w):
+		bag.items[off] = int(bag.items.get(off, 0)) + 1
+		equipment["offhand"] = ""
+
+
+func is_dual_wielding(weapon_id: String = "", offhand_id: String = "") -> bool:
+	var w := weapon_id if weapon_id != "" else String(equipment.get("weapon", ""))
+	var off := offhand_id if offhand_id != "" else offhand_kept()
+	return w != "" and off != "" and Gear.is_dual_wield(w) and Gear.is_dual_wield(off)
 
 
 func has_spellbook() -> bool:
@@ -1053,19 +1065,24 @@ func defense_skill() -> float:
 
 
 ## Combat stats of the equipped weapon (its material scales the damage).
-func weapon_def(id: String = "") -> Dictionary:
+func weapon_def(id: String = "", offhand_override: String = "") -> Dictionary:
 	var gear_id := id if id != "" else String(equipment.get("weapon", ""))
-	var quiver := offhand_kept()
-	if id == "" and Gear.needs_quiver(gear_id) and not Gear.is_quiver(quiver):
+	var off_id := offhand_override if offhand_override != "" else offhand_kept()
+	if id == "" and Gear.needs_quiver(gear_id) and not Gear.is_quiver(off_id):
 		gear_id = ""  # a bow with no quiver can't shoot: down to bare hands (Wrestling)
 	var w := Combat.weapon(Gear.weapon_base(gear_id)).duplicate()
 	w["damage"] = Gear.weapon_damage(gear_id) if gear_id != "" else w.get("damage", [1, 4])
-	if Gear.needs_quiver(gear_id) and Gear.is_quiver(quiver):
+	if Gear.needs_quiver(gear_id) and Gear.is_quiver(off_id):
 		# The quiver's bonuses: harder-hitting arrows, a quicker draw, a longer reach.
-		var qs := Gear.quiver_stats(quiver)
+		var qs := Gear.quiver_stats(off_id)
 		w["damage"] = [float(w["damage"][0]) * (1.0 + float(qs["dmg"])), float(w["damage"][1]) * (1.0 + float(qs["dmg"]))]
 		w["swing_seconds"] = float(w.get("swing_seconds", 2.5)) / (1.0 + float(qs["speed"]))
 		w["range"] = int(w.get("range", 1)) + int(qs["range"])
+	elif gear_id != "" and off_id != "" and Gear.is_dual_wield(gear_id) and Gear.is_dual_wield(off_id):
+		# Dual-wielding daggers: +25% swing speed and +25% of off-hand dagger effective damage.
+		var off_dmg := Gear.weapon_damage(off_id)
+		w["damage"] = [float(w["damage"][0]) + float(off_dmg[0]) * 0.25, float(w["damage"][1]) + float(off_dmg[1]) * 0.25]
+		w["swing_seconds"] = float(w.get("swing_seconds", 1.8)) / 1.25
 	# Strength hits harder; Dexterity swings faster.
 	var sd := Attributes.data()
 	var mult := 1.0 + float(sd.get("dmg_per_str", 0.003)) * stat("str")
@@ -1074,10 +1091,15 @@ func weapon_def(id: String = "") -> Dictionary:
 		mult *= 1.0 + WRESTLING_DAMAGE * skills.value("wrestling") / 100.0
 	w["damage"] = [float(w["damage"][0]) * mult, float(w["damage"][1]) * mult]
 	w["swing_seconds"] = float(w.get("swing_seconds", 2.5)) / (1.0 + float(sd.get("speed_per_dex", 0.005)) * stat("dex"))
-	if id == "":
+	if id == "" and offhand_override == "":
 		w["swing_seconds"] = float(w["swing_seconds"]) / (1.0 + mod("spd") / 100.0)  # worn attack speed
 		if int(w.get("range", 1)) > 1:
 			w["range"] = int(w["range"]) + int(mod("range"))
+	elif offhand_override != "":
+		# Include the candidate off-hand dagger's speed bonus when scoring dual-wield upgrades.
+		var cur_off_spd := float(Gear.props(String(equipment.get("offhand", ""))).get("spd", 0))
+		var new_off_spd := float(Gear.props(offhand_override).get("spd", 0))
+		w["swing_seconds"] = float(w["swing_seconds"]) / (1.0 + maxf(0.0, mod("spd") - cur_off_spd + new_off_spd) / 100.0)
 	return w
 
 
@@ -1092,10 +1114,10 @@ func armor_value() -> float:
 	return total
 
 
-## This hero as a Combat fighter Dictionary (for risk estimates). Pass `weapon`/`armor`
+## This hero as a Combat fighter Dictionary (for risk estimates). Pass `weapon`/`armor`/`offhand`
 ## gear ids to see how a different piece of gear would do.
-func fighter(full_health: bool = false, weapon: String = "", armor: String = "") -> Dictionary:
-	var w := weapon_def(weapon)
+func fighter(full_health: bool = false, weapon: String = "", armor: String = "", offhand: String = "") -> Dictionary:
+	var w := weapon_def(weapon, offhand)
 	var arm := armor_value() if armor == "" else armor_value() - Gear.armor_value(String(equipment.get("armor", ""))) + Gear.armor_value(armor)
 	return {
 		"hp": max_hp if full_health else hp, "max_hp": max_hp, "damage": w.get("damage", [1, 4]),
@@ -1114,6 +1136,15 @@ func equip(id: String) -> void:
 	var slot: String = g["slot"]
 	if slot == "ring" and String(equipment.get("ring", "")) != "" and String(equipment.get("ring2", "")) == "":
 		slot = "ring2"  # a ring on each hand
+	elif slot == "weapon" and Gear.is_dual_wield(id) and Gear.is_dual_wield(String(equipment.get("weapon", ""))):
+		var cur_main := String(equipment.get("weapon", ""))
+		var cur_off := String(equipment.get("offhand", ""))
+		if not Gear.is_dual_wield(cur_off):
+			slot = "offhand"  # a second dagger goes in the off hand
+		else:
+			var main_d := Gear.weapon_damage(cur_main)
+			var off_d := Gear.weapon_damage(cur_off)
+			slot = "offhand" if float(off_d[0]) + float(off_d[1]) <= float(main_d[0]) + float(main_d[1]) else "weapon"
 	var old := String(equipment.get(slot, ""))
 	if old != "":
 		bag.add(old)
@@ -1127,12 +1158,18 @@ func equip(id: String) -> void:
 		# held means the torch (if it was up) is simply away.
 		_offhand_by_day = old if Gear.is_torch(id) and not Gear.is_torch(old) else ""
 		var held := String(equipment.get("weapon", ""))
-		if held != "" and (Gear.is_spellbook(id) or (Gear.is_shield(id) and Gear.is_two_handed(held))):
-			bag.add(held)  # a spellbook is never held with a weapon; a shield needs a free hand
+		if held != "" and Gear.is_two_handed(held) and (Gear.is_spellbook(id) or Gear.is_shield(id)):
+			bag.add(held)  # a two-handed weapon needs both hands
 			equipment["weapon"] = ""
-	elif slot == "weapon" and (Gear.is_spellbook(String(equipment.get("offhand", ""))) or (Gear.is_two_handed(id) and Gear.is_shield(String(equipment.get("offhand", ""))))):
-		bag.add(String(equipment["offhand"]))  # no weapon with a spellbook; a two-handed weapon needs both hands
-		equipment["offhand"] = ""
+	elif slot == "weapon":
+		var off := String(equipment.get("offhand", ""))
+		if off != "":
+			if Gear.is_two_handed(id) and (Gear.is_spellbook(off) or Gear.is_shield(off) or Gear.is_dual_wield(off)):
+				bag.add(off)  # a two-handed weapon needs both hands
+				equipment["offhand"] = ""
+			elif Gear.is_dual_wield(off) and not Gear.is_dual_wield(id):
+				bag.add(off)  # off-hand dagger only pairs with a main-hand dagger
+				equipment["offhand"] = ""
 	quiet_bag -= 1
 	_apply_gear_bonuses()
 	_refresh_look()
@@ -1143,12 +1180,20 @@ func equip(id: String) -> void:
 var _look_serial := 0  # counts look changes, so a late one doesn't replace a newer
 
 
-## Rebuilds the sprite to show the equipped armour and weapon.
+## Off-hand sprite layer (dagger_offhand, shield, quiver, spellbook), or "" while gathering.
+func _offhand_layer() -> String:
+	if _held_tool != "":
+		return ""
+	var off := String(equipment.get("offhand", ""))
+	return Gear.offhand_layer(off) if off != "" else ""
+
+
+## Rebuilds the sprite to show the equipped armour, weapon, and off-hand.
 func _refresh_look() -> void:
 	_look_serial += 1
 	if _sprite == null:
 		return
-	HeroSprites.build_outfit(_look_layers(), _held_tool if _held_tool != "" else Gear.layer(String(equipment.get("weapon", ""))), _wear_look.bind(_look_serial))
+	HeroSprites.build_outfit(_look_layers(), _held_tool if _held_tool != "" else Gear.layer(String(equipment.get("weapon", ""))), _wear_look.bind(_look_serial), _offhand_layer())
 
 
 ## The frames of a look are ready (the old look stays on until then; a newer change wins).
@@ -2379,16 +2424,16 @@ func note(cat: String, item: String, n: int, gold: int = 0, verb: String = "") -
 		Ledger.add(away["ledger"], cat, item, n, gold, verb)  # stops reset the ledger; this keeps it all
 
 
-## The tool in use for a kind of gathering ("pickaxe", a hatchet id), or "".
+## The tool in use for a kind of gathering ("pickaxe", a battle_axe id), or "".
 func tool_id(kind: String) -> String:
 	if kind == "mining":
 		return "pickaxe" if bag.has("pickaxe") else ""
 	if kind == "fishing":
 		return "fishing_rod" if bag.has("fishing_rod") else ""
-	if Gear.weapon_base(String(equipment.get("weapon", ""))) == "hatchet":
+	if Gear.weapon_base(String(equipment.get("weapon", ""))) == "battle_axe":
 		return String(equipment["weapon"])
 	for id: String in bag.items:
-		if Gear.weapon_base(id) == "hatchet":
+		if Gear.weapon_base(id) == "battle_axe":
 			return id
 	return ""
 
@@ -2434,10 +2479,10 @@ func has_tool(kind: String) -> bool:
 		return bag.has("pickaxe")
 	if kind == "fishing":
 		return bag.has("fishing_rod")
-	if Gear.weapon_base(String(equipment.get("weapon", ""))) == "hatchet":
+	if Gear.weapon_base(String(equipment.get("weapon", ""))) == "battle_axe":
 		return true
 	for id: String in bag.items:
-		if Gear.weapon_base(id) == "hatchet":
+		if Gear.weapon_base(id) == "battle_axe":
 			return true
 	return false
 
@@ -2875,7 +2920,7 @@ func _tend_gear(delta: float) -> void:
 		var back := _offhand_by_day if _offhand_by_day != "" and bag.items.has(_offhand_by_day) else ""
 		_offhand_by_day = ""
 		_swap_offhand(back)
-	# An empty off hand (or one holding less than the bag has): the best book or shield.
+	# An empty off hand (or one holding less than the bag has): the best book, shield, quiver, or off-hand dagger.
 	off = String(equipment.get("offhand", ""))
 	if not Gear.is_torch(off) and can_swap_hands():
 		for id: String in bag.items.keys():
@@ -2883,6 +2928,9 @@ func _tend_gear(delta: float) -> void:
 				_swap_offhand(id)
 				_note_hand_swap(id)
 				say("equip", {"item": Gear.name_of(id)})
+				break
+			if Gear.is_dual_wield(id) and Gear.is_dual_wield(String(equipment.get("weapon", ""))) and Economy.upgrade_gain(self, id) > 0.02:
+				equip(id)
 				break
 	# A magic item from the road worth wearing goes on (unique ones are the player's call).
 	for id: String in bag.items.keys():
@@ -2933,6 +2981,8 @@ func _swap_offhand(id: String) -> void:
 		bag.remove(id)
 	quiet_bag -= 1
 	equipment["offhand"] = id
+	_apply_gear_bonuses()
+	_refresh_look()
 	_stats_updated()
 
 

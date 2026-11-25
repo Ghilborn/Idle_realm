@@ -36,12 +36,12 @@
 		},
 		"bandit_archer": {
 			"name": "Bandit Archer", "hp": 22, "damage": [2, 5], "swing_seconds": 2.3, "skill": 22, "armor": 0,
-			"speed": 2.7, "aggro": 6, "body": ["bandit_outlaw"], "weapon": "longbow", "tint": [1.0, 1.0, 1.0],
+			"speed": 2.7, "aggro": 6, "body": ["bandit_outlaw"], "weapon": "bow", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [5, 14], "items": { "arrows": 0.5, "bandage": 0.2 } }
 		},
 		"brigand": {
 			"name": "Brigand", "hp": 28, "damage": [2, 5], "swing_seconds": 2.4, "skill": 25, "armor": 0,
-			"speed": 2.6, "aggro": 5, "body": ["clothes", "male_head1"], "weapon": "shortsword", "tint": [1.0, 0.85, 0.8],
+			"speed": 2.6, "aggro": 5, "body": ["clothes", "male_head1"], "weapon": "sword", "tint": [1.0, 0.85, 0.8],
 			"loot": { "gold": [6, 16], "items": { "bandage": 0.25 } }
 		},
 		"goblin": {
@@ -56,7 +56,7 @@
 		},
 		"dune_reaver": {
 			"name": "Dune Reaver", "hp": 52, "damage": [5, 10], "swing_seconds": 2.5, "skill": 48, "armor": 2,
-			"speed": 2.7, "aggro": 7, "body": ["leather_armor", "male_head3"], "weapon": "shortsword", "tint": [1.0, 0.85, 0.6],
+			"speed": 2.7, "aggro": 7, "body": ["leather_armor", "male_head3"], "weapon": "sword", "tint": [1.0, 0.85, 0.6],
 			"loot": { "gold": [16, 36], "items": { "bandage": 0.3, "spell_glow": 0.02 } }
 		},
 		"sand_witch": {
@@ -66,7 +66,7 @@
 		},
 		"hill_raider": {
 			"name": "Hill Raider", "hp": 45, "damage": [4, 9], "swing_seconds": 2.6, "skill": 45, "armor": 2,
-			"speed": 2.6, "aggro": 6, "body": ["leather_armor", "male_head1"], "weapon": "longsword", "tint": [0.9, 0.75, 0.6],
+			"speed": 2.6, "aggro": 6, "body": ["leather_armor", "male_head1"], "weapon": "sword", "tint": [0.9, 0.75, 0.6],
 			"loot": { "gold": [14, 32], "items": { "iron_ore": 0.25 } }
 		},
 		"bog_ghoul": {
@@ -106,12 +106,12 @@
 		},
 		"fort_soldier": {
 			"name": "Fort Soldier", "hp": 50, "damage": [5, 10], "swing_seconds": 2.5, "skill": 50, "armor": 3,
-			"speed": 2.6, "aggro": 7, "body": ["steel_armor", "male_head1"], "weapon": "longsword", "tint": [0.9, 0.85, 0.85],
+			"speed": 2.6, "aggro": 7, "body": ["steel_armor", "male_head1"], "weapon": "sword", "tint": [0.9, 0.85, 0.85],
 			"loot": { "gold": [18, 40], "items": { "bandage": 0.4, "iron_ore": 0.2 } }
 		},
 		"bandit_captain": {
 			"name": "Bandit Captain", "hp": 70, "damage": [6, 12], "swing_seconds": 2.6, "skill": 55, "armor": 2,
-			"speed": 2.6, "aggro": 7, "body": ["bandit_captain"], "weapon": "greatsword", "tint": [1.0, 1.0, 1.0],
+			"speed": 2.6, "aggro": 7, "body": ["bandit_captain"], "weapon": "bardiche", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [40, 90], "items": { "bandage": 0.6, "silver_ore": 0.2, "moonstone:trinket": 0.03, "eagle_feather_quiver:leather": 0.05, "thunderhead_maul:iron_ore": 0.06 } }
 		},
 		"stone_warden": {

@@ -52,7 +52,7 @@ static func score(hero: Hero, id: String, focus: String) -> float:
 	var g := Gear.parse(id)
 	if not g.is_empty() and String(g["slot"]) == "weapon":
 		var skill := String(Combat.weapon(Gear.weapon_base(id)).get("skill", ""))
-		if hero.is_caster() or skill != String(hero.weapon_def().get("skill", "")):
+		if (hero.is_caster() and not Gear.is_caster_weapon(id)) or (not hero.is_caster() and skill != String(hero.weapon_def().get("skill", ""))):
 			return 0.0  # not this hero's weapon
 		if focus == "combat":
 			s += 10.0  # a unique weapon is a step up in itself

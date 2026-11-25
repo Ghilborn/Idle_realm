@@ -1,5 +1,5 @@
 {
-	"_comment": "Items that aren't gathered resources (those are in resources.json). weight in stones, value in gold. Ingots: 'metal' is the ore they are smelted from, which is also the material name gear made from them carries (an Iron Longsword is longsword:iron_ore).",
+	"_comment": "Items that aren't gathered resources (those are in resources.json). weight in stones, value in gold. Ingots: 'metal' is the ore they are smelted from, which is also the material name gear made from them carries (an Iron Sword is sword:iron_ore).",
 	"items": [
 		{ "id": "bandage", "name": "Bandage", "weight": 0.1, "value": 2, "category": "supplies" },
 		{ "id": "cloth", "name": "Bolt of Cloth", "weight": 1, "value": 3, "category": "supplies" },

@@ -7,6 +7,19 @@ extends RefCounted
 
 const DIR := "res://assets/rendered/items/"
 
+## Fallback to existing rendered item icons while new weapon/offhand icons are being rendered.
+const FALLBACK_ICONS := {
+	"sword": "longsword",
+	"battle_axe": "hatchet",
+	"spear": "longsword",
+	"bardiche": "greatsword",
+	"quarterstaff": "staff",
+	"mage_staff": "greatstaff",
+	"bow": "longbow",
+	"spell_focus": "staff",
+	"shield": "kite_shield",
+}
+
 static var _cache: Dictionary = {}
 
 
@@ -50,10 +63,18 @@ static func _base_icon(key: String, id: String) -> Texture2D:
 	var path := DIR + key + ".png"
 	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	if tex == null and Gear.is_gear(id):
-		# A named weapon (a Glacial Staff...) without its own picture shows its kind's (a staff).
+		# A named weapon (a Glacial Staff...) without its own picture shows its kind's (a mage_staff).
 		var layer := Gear.layer(id)
 		if layer != "" and ResourceLoader.exists(DIR + layer + ".png"):
 			tex = load(DIR + layer + ".png") as Texture2D
+		elif layer != "" and FALLBACK_ICONS.has(layer):
+			var fb_layer := DIR + String(FALLBACK_ICONS[layer]) + ".png"
+			if ResourceLoader.exists(fb_layer):
+				tex = load(fb_layer) as Texture2D
+	if tex == null and FALLBACK_ICONS.has(key):
+		var fb_path := DIR + String(FALLBACK_ICONS[key]) + ".png"
+		if ResourceLoader.exists(fb_path):
+			tex = load(fb_path) as Texture2D
 	_cache[key] = tex
 	return tex
 

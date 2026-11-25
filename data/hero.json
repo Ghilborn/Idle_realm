@@ -1,5 +1,5 @@
 {
-	"_comment": "Hero tuning. Speeds are in tiles per second, distances in tiles. Appearance layers are sprite sheets in assets/third_party/flare_hero/isometric_hero/ (body: clothes, leather_armor, steel_armor; heads: male_head1-3; weapons: dagger, shortsword, longsword, greatsword, ...).",
+	"_comment": "Hero tuning. Speeds are in tiles per second, distances in tiles. Appearance layers are sprite sheets in assets/rendered/layers/ (weapons: dagger, sword, battle_axe, mace, spear, bardiche, quarterstaff, mage_staff, bow, spell_focus).",
 	"move_speed_tiles": 3.0,
 	"wander_radius": 14,
 	"wander_min_distance": 4,

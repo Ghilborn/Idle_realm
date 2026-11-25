@@ -14,7 +14,11 @@ const DIR := "res://assets/third_party/flare_hero/isometric_hero/"
 const RENDERED_DIR := "res://assets/rendered/characters/"
 static var use_rendered := true
 ## Layers the old pack lacks, and what to show instead.
-const OLD_STAND_INS := {"hatchet": "shortsword", "mace": "staff", "pickaxe": "staff", "fishing_rod": "staff"}
+const OLD_STAND_INS := {
+	"sword": "longsword", "battle_axe": "shortsword", "spear": "longsword", "bardiche": "greatsword",
+	"quarterstaff": "staff", "mage_staff": "greatstaff", "bow": "longbow", "spell_focus": "staff",
+	"hatchet": "shortsword", "mace": "staff", "pickaxe": "staff", "fishing_rod": "staff",
+}
 const FRAME := 128
 const COLUMNS := 32
 const ROWS := 8
@@ -50,32 +54,32 @@ static var _meta_lock := Mutex.new()  # outfits are composed on worker threads
 
 ## Like build(), but shares SpriteFrames between characters with the same look,
 ## so a town full of NPCs doesn't build (and hold in memory) a sheet per person.
-static func build_cached(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> SpriteFrames:
-	var key := _look_key(body_layers, weapon, columns)
+static func build_cached(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> SpriteFrames:
+	var key := _look_key(body_layers, weapon, columns, offhand)
 	if not _cache.has(key):
-		_cache[key] = build(body_layers, weapon, columns)
+		_cache[key] = build(body_layers, weapon, columns, offhand)
 	return _cache[key]
 
 
-static func _look_key(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> String:
-	return "%s|%s|%d" % [",".join(body_layers), weapon, columns]
+static func _look_key(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> String:
+	return "%s|%s|%s|%d" % [",".join(body_layers), weapon, offhand, columns]
 
 
 ## The hero's frames for a look, handed to `done(frames)`: at once when they are already made (or
 ## nothing is drawn), else composed on a worker thread (about a second for a full outfit), so
 ## changing clothes never stalls the game. Only the last few outfits are kept: each is tens of MB.
-static func build_outfit(body_layers: Array[String], weapon: String, done: Callable) -> void:
-	var key := _look_key(body_layers, weapon)
+static func build_outfit(body_layers: Array[String], weapon: String, done: Callable, offhand: String = "") -> void:
+	var key := _look_key(body_layers, weapon, COLUMNS, offhand)
 	_outfits.erase(key)
 	_outfits.append(key)
 	while _outfits.size() > OUTFITS_KEPT:
 		_cache.erase(_outfits.pop_front())
 	if _cache.has(key) or DisplayServer.get_name() == "headless":
-		done.call(build_cached(body_layers, weapon))
+		done.call(build_cached(body_layers, weapon, COLUMNS, offhand))
 		return
 	var layers := body_layers.duplicate()
 	WorkerThreadPool.add_task(func() -> void:
-		var frames := build(layers, weapon)
+		var frames := build(layers, weapon, COLUMNS, offhand)
 		_outfit_ready.call_deferred(key, frames, done))
 
 
@@ -87,14 +91,14 @@ static func _outfit_ready(key: String, frames: SpriteFrames, done: Callable) -> 
 
 
 ## Builds SpriteFrames with animations named "<anim>_<dir>", e.g. "run_se".
-## `body_layers` are drawn in order (e.g. ["clothes", "male_head1"]); `weapon` may be "".
+## `body_layers` are drawn in order (e.g. ["clothes", "male_head1"]); `weapon` and `offhand` may be "".
 ## `columns` limits how many frames are composed (animations beyond it are skipped).
-static func build(body_layers: Array[String], weapon: String, columns: int = COLUMNS) -> SpriteFrames:
+static func build(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> SpriteFrames:
 	if not body_layers.is_empty() and has_layer(body_layers[0]):
-		return _build_voxel(body_layers, weapon, columns <= WALK_ONLY_COLUMNS)
+		return _build_voxel(body_layers, weapon, columns <= WALK_ONLY_COLUMNS, offhand)
 	var sc := layer_scale(body_layers[0]) if not body_layers.is_empty() else 1.0
 	var fs := roundi(FRAME * sc)  # frame size in sheet pixels
-	var sheet := compose(body_layers, weapon, columns, fs)
+	var sheet := compose(body_layers, weapon, columns, fs, offhand)
 	var tex := ImageTexture.create_from_image(sheet)
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
@@ -119,11 +123,12 @@ static func build(body_layers: Array[String], weapon: String, columns: int = COL
 
 ## Stacks layer sheets into one image, row by row so the weapon can go behind or in front.
 ## `fs` is the frame size in sheet pixels (FRAME x the sheet's scale).
-static func compose(body_layers: Array[String], weapon: String, columns: int = COLUMNS, fs: int = FRAME) -> Image:
+static func compose(body_layers: Array[String], weapon: String, columns: int = COLUMNS, fs: int = FRAME, offhand: String = "") -> Image:
 	var body: Array[Image] = []
 	for layer in body_layers:
 		body.append(_load(layer))
-	var weapon_img: Image = _load(weapon) if weapon != "" else null
+	var weapon_img: Image = _load_optional(weapon) if weapon != "" else null
+	var offhand_img: Image = _load_optional(offhand) if offhand != "" else null
 	var behind_rows: Array[int] = []
 	if weapon != "" and not is_rendered(weapon):
 		behind_rows = WEAPON_BEHIND_ROWS
@@ -136,6 +141,8 @@ static func compose(body_layers: Array[String], weapon: String, columns: int = C
 		order.append_array(body)
 		if weapon_img and not behind_rows.has(row):
 			order.append(weapon_img)
+		if offhand_img:
+			order.append(offhand_img)
 		var strip := Rect2i(0, row * fs, fs * columns, fs)
 		for img in order:
 			out.blend_rect(img, strip, strip.position)
@@ -201,8 +208,11 @@ const DURATION := {"stance": 1.0, "run": 0.62, "swing": 0.6, "block": 0.5, "die"
 const SOURCES := {"stance": ["stance"], "run": ["run"], "block": ["block"], "die": ["die"], "cast": ["throw", "cast"],
 	"shoot": ["shoot"], "swing": ["swing"], "stand": ["stand"], "walk": ["walk"], "graze": ["graze"]}
 ## The attack each weapon swings with (tools/blender/hero_anims.py WEAPON_ANIM).
-const WEAPON_ANIM := {"dagger": "stab", "shortsword": "slash", "longsword": "slash", "greatsword": "heavy", "hatchet": "chop",
-	"mace": "chop", "pickaxe": "mine", "staff": "bash", "greatstaff": "bash", "longbow": "shoot", "fishing_rod": "fish"}
+const WEAPON_ANIM := {
+	"dagger": "stab", "sword": "slash", "battle_axe": "chop", "spear": "stab",
+	"mace": "slash", "quarterstaff": "bash", "mage_staff": "bash", "bardiche": "heavy",
+	"bow": "shoot", "spell_focus": "throw", "pickaxe": "mine", "fishing_rod": "fish",
+}
 const LOOPS := ["stance", "run", "stand", "walk", "graze"]
 static var _meta_cache: Dictionary = {}
 static var _ore_shader: Shader
@@ -318,7 +328,7 @@ static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:
 
 ## Composes voxel layers into one trimmed atlas and cuts it into SpriteFrames (also used
 ## for animals: their animations are stand / walk / graze).
-static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: bool) -> SpriteFrames:
+static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: bool, offhand: String = "") -> SpriteFrames:
 	var layers: Array[String] = []
 	for l in body_layers:
 		if has_layer(l):
@@ -326,6 +336,9 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 	var weapon_layer := weapon if weapon != "" and has_layer(weapon) else ""
 	if weapon_layer != "":
 		layers.append(weapon_layer)
+	var offhand_layer := offhand if offhand != "" and has_layer(offhand) else ""
+	if offhand_layer != "":
+		layers.append(offhand_layer)
 	var metas: Array = layers.map(func(l: String) -> Dictionary: return _meta(l))
 	var base: Dictionary = metas[0]
 	var sc := ArtScale.sheet_scale(base, "art_scale")
@@ -454,6 +467,13 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 		var ga := String(anim_name).rsplit("_", true, 1)[0]
 		frames.set_animation_speed(anim_name, frames.get_frame_count(anim_name) / float(DURATION.get(ga, 0.6)) * Walker.PACE)
 	return frames
+
+
+static func _load_optional(layer: String) -> Image:
+	var path := layer_path(layer)
+	if not ResourceLoader.exists(path):
+		return null
+	return _load(layer)
 
 
 static func _load(layer: String) -> Image:

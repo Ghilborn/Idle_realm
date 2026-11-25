@@ -15,6 +15,7 @@ import mathutils
 
 sys.path.append(os.path.dirname(__file__))
 import common as C  # noqa: E402
+import weapon_models as WM  # noqa: E402
 
 SIZE = 96
 VOXEL = 0.0
@@ -433,6 +434,60 @@ def build_rod():
     return lay_flat(parts, length=2.3)
 
 
+VOX_ICON_SPECS = {
+    # id -> (rot_deg (rx, ry, rz) in icon camera space so every icon reads cleanly!)
+    "sword":        (-90,  40,  76),
+    "dagger":       (-90,  40,  76),
+    "battle_axe":   ( 90, -38,  80),
+    "spear":        (  0,  42,  82),
+    "mace":         ( 90, -38,  22),
+    "quarterstaff": (  0,  42,  18),
+    "mage_staff":   (  0,  40,  22),
+    "bardiche":     (  0,  38, -82),
+    "bow":          (  0,  34,  86),
+    "shield":       (  0,   0, 174),
+    "quiver":       (  0, -24,  12),
+    "spell_focus":  ( 14, -10,  30),
+    "spellbook":    ( 52, -14,  18),
+}
+
+
+def build_vox_weapon_icon(wid):
+    """Build an A 2.0 fine-voxel weapon/offhand icon centered and framed for the 96x96 icon camera."""
+    sc = bpy.context.scene
+    # Use a crisp front-3/4 studio camera aligned to the item's best silhouette
+    cam = sc.camera
+    cam.rotation_euler = mathutils.Euler((math.radians(82), 0.0, 0.0), "XYZ")
+    cam.location = cam.rotation_euler.to_matrix() @ mathutils.Vector((0.0, 0.0, 10.0))
+
+    piv = bpy.data.objects.new(f"icon_{wid}", None)
+    sc.collection.objects.link(piv)
+    if wid == "shield":
+        objs = WM.build_shield_objects(f"ic_{wid}", parent=piv)
+    else:
+        objs = WM.GRIDS[wid]().to_blender(f"ic_{wid}", parent=piv)
+    rx, ry, rz = VOX_ICON_SPECS[wid]
+    piv.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz))
+    bpy.context.view_layer.update()
+
+    # Center bounding box at origin and scale ortho camera cleanly to fill 96x96 with crisp margin
+    pts = [o.matrix_world @ mathutils.Vector(c) for o in objs for c in o.bound_box]
+    cx = 0.5 * (min(p.x for p in pts) + max(p.x for p in pts))
+    cy = 0.5 * (min(p.y for p in pts) + max(p.y for p in pts))
+    cz = 0.5 * (min(p.z for p in pts) + max(p.z for p in pts))
+    piv.location = (-cx, -cy, -cz)
+    bpy.context.view_layer.update()
+
+    inv = cam.matrix_world.inverted()
+    reach = 0.0
+    for o in objs:
+        for v in o.data.vertices:
+            p = inv @ (o.matrix_world @ v.co)
+            reach = max(reach, abs(p.x), abs(p.y))
+    cam.data.ortho_scale = max(0.1, reach * 2.0 * 1.12)
+    return piv
+
+
 def items():
     """(name, builder) for every icon."""
     out = []
@@ -442,7 +497,9 @@ def items():
         out.append((i, lambda i=i: build_ingot(i)))
     for w in WOODS:
         out.append((w, lambda w=w: build_logs(w)))
-    for b in ("dagger", "shortsword", "longsword", "greatsword", "staff", "greatstaff", "longbow", "hatchet", "mace", "pickaxe"):
+    for wid in VOX_ICON_SPECS:
+        out.append((wid, lambda wid=wid: build_vox_weapon_icon(wid)))
+    for b in ("shortsword", "longsword", "greatsword", "staff", "greatstaff", "longbow", "hatchet", "pickaxe"):
         out.append((b, lambda b=b: build_weapon(b)))
     for b in ("cloth_armor", "leather_armor", "steel_armor"):
         out.append((b, lambda b=b: build_armor(b)))
@@ -479,19 +536,20 @@ def main():
     for a in [a for a in argv[1:] if a.startswith("--voxel=")]:
         voxel = VOXEL = float(a.split("=")[1])
     rest = [a for a in argv[1:] if not a.startswith("--")]
-    only = rest[0] if rest else ""
+    only = set(rest)
     os.makedirs(out_dir, exist_ok=True)
     for name, fn in items():
-        if only and only != name:
+        if only and name not in only:
             continue
         C.reset()
-        bpy.context.scene.cycles.samples = 32
+        bpy.context.scene.cycles.samples = 24 if name in VOX_ICON_SPECS else 32
+        bpy.context.scene.render.use_persistent_data = False
         icon_camera()
-        if voxel > 0.0:
+        if voxel > 0.0 and name not in VOX_ICON_SPECS:
             bpy.context.scene.camera.data.ortho_scale *= 1.2  # voxels add bulk; keep everything in frame
         C.lights(strength=3.4)
         fn()
-        if voxel > 0.0:
+        if voxel > 0.0 and name not in VOX_ICON_SPECS:
             import voxelize
             voxelize.voxelize([o for o in bpy.data.objects if o.type == "MESH"], voxel)
             _fit(bpy.context.scene.camera)

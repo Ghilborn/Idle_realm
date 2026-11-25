@@ -288,8 +288,17 @@ def fish_line(i):
     end = tuple(x + (y - x) * u for x, y in zip(a[1], c[1]))
     return [(0.0, 1.74, 0.0), mid, end]
 
-WEAPON_ANIM = {"dagger": "stab", "shortsword": "slash", "longsword": "slash", "greatsword": "heavy", "hatchet": "chop",
-               "mace": "chop", "pickaxe": "mine", "staff": "bash", "greatstaff": "bash", "longbow": "shoot", "fishing_rod": "fish"}
+WEAPON_ANIM = {
+    "dagger": "stab", "dagger_offhand": "stab",
+    "sword": "slash", "shortsword": "slash", "longsword": "slash", "greatsword": "heavy",
+    "battle_axe": "chop", "hatchet": "chop",
+    "mace": "slash", "pickaxe": "mine",
+    "spear": "stab", "bardiche": "heavy",
+    "quarterstaff": "bash", "staff": "bash",
+    "mage_staff": "bash", "greatstaff": "bash",
+    "bow": "shoot", "longbow": "shoot",
+    "spell_focus": "throw", "fishing_rod": "fish",
+}
 PREVIEW_WEAPON = {"stance": "longsword", "run": "longsword", "slash": "longsword", "stab": "dagger", "heavy": "greatsword",
                   "chop": "hatchet", "mine": "pickaxe", "bash": "greatstaff", "shoot": "longbow", "fish": "fishing_rod",
                   "throw": None, "channel": None, "block": "longsword", "die": "longsword"}

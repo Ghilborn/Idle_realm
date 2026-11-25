@@ -103,6 +103,11 @@ COL_PARCHMENT_DARK = _lin("#b59f72")
 COL_INK_SEPIA = _lin("#3d2618")
 COL_INK_CRIMSON = _lin("#6e241c")
 
+COL_SKUNK_TAN = _lin("#de983e")
+COL_SKUNK_TAN_DARK = _lin("#a66620")
+COL_SKUNK_CREAM = _lin("#f6ecd4")
+COL_SKUNK_OUTLINE = _lin("#241810")
+
 COL_FLETCH_HI = _lin("#f2efe6")
 COL_FLETCH_MID = _lin("#d4cebe")
 COL_STRING = _lin("#ded6be")
@@ -442,27 +447,28 @@ def weapon_dagger_offhand(rig, role="show"):
 # ---------------------------------------------------------------------------
 
 def _build_sword_grid():
-    g = VoxGrid((-0.06, 0.06), (-0.22, 0.80), (-0.14, 0.14))
-    # Leather grip
-    _wrapped_grip_y(g, -0.125, 0.065, 0.020, rib_pitch=0.022)
-    _gold_ring_y(g, -0.125, 0.012, 0.024)
-    _gold_ring_y(g, 0.060, 0.012, 0.025)
-    # Diamond gold pommel + sapphire
-    d_pom = np.abs(g.X) / 0.028 + np.abs(g.Y + 0.168) / 0.044 + np.abs(g.Z) / 0.042
+    # Sleek, heroic longsword proportions matching Figure D (longer ~28%, narrower ~28%)
+    g = VoxGrid((-0.06, 0.06), (-0.22, 1.00), (-0.13, 0.13))
+    # Sleek leather-wrapped grip
+    _wrapped_grip_y(g, -0.125, 0.065, 0.018, rib_pitch=0.020)
+    _gold_ring_y(g, -0.125, 0.011, 0.022)
+    _gold_ring_y(g, 0.060, 0.011, 0.023)
+    # Sleek diamond gold pommel + sapphire
+    d_pom = np.abs(g.X) / 0.025 + np.abs(g.Y + 0.165) / 0.040 + np.abs(g.Z) / 0.036
     g.put(d_pom <= 1.0, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 1.0 - d_pom)
-    _diamond_gem(g, 0.0, -0.168, 0.0, 0.030, 0.020, 0.020, M_GEM_BLUE)
-    # Wide knightly gold crossguard with silver/steel tips
-    g.box(0.0, 0.078, 0.0, 0.020, 0.017, 0.108, M_GOLD, COL_GOLD_MID, COL_GOLD_HI,
-          1.0 - np.abs(g.Z) / 0.115)
+    _diamond_gem(g, 0.0, -0.165, 0.0, 0.027, 0.018, 0.018, M_GEM_BLUE)
+    # Sleek knightly gold crossguard with steel finials
+    g.box(0.0, 0.076, 0.0, 0.017, 0.015, 0.094, M_GOLD, COL_GOLD_MID, COL_GOLD_HI,
+          1.0 - np.abs(g.Z) / 0.10)
     for s in (-1, 1):
-        d_tip = np.abs(g.X) / 0.018 + np.abs(g.Y - 0.078) / 0.020 + np.abs(g.Z - s * 0.116) / 0.022
+        d_tip = np.abs(g.X) / 0.016 + np.abs(g.Y - 0.076) / 0.018 + np.abs(g.Z - s * 0.100) / 0.019
         g.put(d_tip <= 1.0, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, 1.0 - d_tip)
     # Center diamond guard housing + sapphire gem
-    d_gd = np.abs(g.X) / 0.028 + np.abs(g.Y - 0.080) / 0.034 + np.abs(g.Z) / 0.036
+    d_gd = np.abs(g.X) / 0.024 + np.abs(g.Y - 0.078) / 0.028 + np.abs(g.Z) / 0.030
     g.put(d_gd <= 1.0, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 1.0 - d_gd)
-    _diamond_gem(g, 0.0, 0.080, 0.0, 0.030, 0.022, 0.022, M_GEM_BLUE)
-    # Broad double-edged steel blade
-    _steel_blade_y(g, 0.095, 0.685, half_w=0.042, half_t=0.015, tip_len=0.145)
+    _diamond_gem(g, 0.0, 0.078, 0.0, 0.026, 0.019, 0.019, M_GEM_BLUE)
+    # Long, sleek narrow double-edged steel blade (0.88m long, half_w=0.030)
+    _steel_blade_y(g, 0.092, 0.880, half_w=0.030, half_t=0.013, tip_len=0.165)
     return g
 
 
@@ -717,46 +723,33 @@ def _build_mage_staff_grid():
             g.capsule((a[0] * 1.08, a[1] * 1.08, a[2] - 0.006), (b[0] * 1.08, b[1] * 1.08, b[2] - 0.006),
                       0.010, 0.007, M_WOOD, COL_WOOD_DARK, COL_WOOD_MID, 0.5)
 
-    # Deep-to-bright glowing sapphire crystal orb floating in the gilded cradle
-    d_orb = np.sqrt(g.X ** 2 + g.Y ** 2 + (g.Z - orb_z) ** 2)
-    orb = d_orb <= 0.076
-    g.put(orb, M_GEM_BLUE, COL_SAPPHIRE_HI, COL_SAPPHIRE_DEEP, np.clip(d_orb / 0.076, 0.0, 1.0))
+    # Multi-toned stepped glowing sapphire crystal nestled in the gilded cradle (matching mage_staff_magic_fx_ref)
+    d_oct = (np.abs(g.X) + np.abs(g.Y) + np.abs(g.Z - orb_z) * 0.88) / 0.096
+    d_sph = np.sqrt(g.X ** 2 + g.Y ** 2 + (g.Z - orb_z) ** 2) / 0.080
+    d_crys = 0.55 * d_oct + 0.45 * d_sph
+    orb = d_crys <= 1.0
+    # Stepped multi-tone crystal: deep cobalt outer -> bright electric blue mid -> glowing cyan-white core
+    g.put(orb, M_GEM_BLUE, COL_SAPPHIRE_DEEP)
+    g.put(orb & (d_crys <= 0.78), M_GEM_BLUE, COL_SAPPHIRE_CORE)
+    g.put(orb & (d_crys <= 0.54), M_FX_BLUE, COL_SAPPHIRE_HI)
+    g.put(orb & (d_crys <= 0.30), M_FX_BLUE, COL_CYAN_SPARK)
+    # Subtle stepped bright highlight facets on upper-front crown
+    hi_fac = orb & (g.Z >= orb_z + 0.015) & (d_crys <= 0.85) & ((np.abs(g.X) < 0.024) | (np.abs(g.Y) < 0.024))
+    g.put(hi_fac, M_FX_BLUE, COL_SAPPHIRE_HI)
 
-    # Twin swirling electric sapphire/cyan-blue arcane energy wisps spiraling around orb & crown!
-    for strand in range(2):
-        phase = strand * math.pi + 0.4
-        n_w = 28
-        prev = None
-        for i in range(n_w):
-            u = i / (n_w - 1)
-            ang = phase + u * math.tau * 1.55
-            # Swells organically out around the orb, then tightens into a rising plume above the crown
-            rad = 0.068 + 0.090 * math.sin(u * math.pi * 0.92) * (1.0 - 0.25 * u)
-            z = 0.78 + u * 0.46
-            pt = (math.cos(ang) * rad, math.sin(ang) * rad, z)
-            if prev is not None:
-                # Tapered glowing ribbon: thick deep-sapphire base -> bright cyan mid -> crisp spark tip
-                r_seg = VOX * (1.75 - 1.05 * u)
-                if u < 0.40:
-                    col = COL_SAPPHIRE_CORE
-                elif u < 0.78:
-                    col = COL_SAPPHIRE_HI
-                else:
-                    col = COL_CYAN_SPARK
-                g.capsule(prev, pt, r_seg, r_seg * 0.92, M_FX_BLUE, col)
-            prev = pt
-
-    # Rising electric cyan-blue arcane sparks & micro-shards around the crown
-    blue_sparks = [
-        (0.145, 0.055, 1.06, 1.25), (-0.140, -0.045, 1.02, 1.20),
-        (0.085, -0.125, 1.14, 1.10), (-0.095, 0.115, 1.18, 1.15),
-        (0.035, 0.065, 1.26, 1.10), (-0.050, -0.055, 1.28, 1.00),
-        (0.115, 0.085, 0.90, 0.95), (-0.110, -0.090, 0.88, 0.95),
+    # Understated floating-voxel magic FX: 7 crisp tiny glowing blue cubes drifting gently around & above orb
+    blue_cubes = [
+        ( 0.115,  0.035, 1.125, 1.05, COL_SAPPHIRE_HI),
+        (-0.105, -0.025, 1.155, 1.25, COL_CYAN_SPARK),
+        ( 0.045, -0.085, 1.215, 0.85, COL_SAPPHIRE_HI),
+        (-0.040,  0.070, 1.235, 0.90, COL_SAPPHIRE_CORE),
+        ( 0.125, -0.035, 0.995, 0.85, COL_SAPPHIRE_CORE),
+        (-0.115,  0.045, 0.960, 0.95, COL_SAPPHIRE_HI),
+        ( 0.075,  0.065, 0.835, 0.90, COL_SAPPHIRE_HI),
     ]
-    for sx, sy, sz, sc in blue_sparks:
-        hs = VOX * 0.90 * sc
-        col = COL_CYAN_SPARK if sz > 1.16 else COL_SAPPHIRE_HI
-        g.box(sx, sy, sz, hs, hs, hs * 1.35, M_FX_BLUE, col)
+    for sx, sy, sz, sc, col in blue_cubes:
+        hs = VOX * 0.88 * sc
+        g.box(sx, sy, sz, hs, hs, hs, M_FX_BLUE, col)
     return g
 
 
@@ -770,51 +763,45 @@ def weapon_mage_staff(rig, role="show"):
 # ---------------------------------------------------------------------------
 
 def _build_bardiche_grid():
-    g = VoxGrid((-0.06, 0.06), (-0.06, 0.30), (-0.76, 1.18))
-    # Long hardwood pole
-    _wood_haft_z(g, -0.70, 0.98, 0.022)
-    # Ornate gold bands along the pole
-    for zc in (-0.65, -0.30, 0.08, 0.42, 0.66, 0.88, 0.96):
+    # Towering 2H poleaxe (~24% taller shaft so the heavy cleaver head rises well above hero's head!)
+    g = VoxGrid((-0.06, 0.06), (-0.06, 0.30), (-0.78, 1.54))
+    # Long imposing hardwood pole
+    _wood_haft_z(g, -0.72, 1.32, 0.022)
+    # Ornate gold bands along the long pole
+    for zc in (-0.66, -0.28, 0.12, 0.50, 0.80, 1.04, 1.22, 1.30):
         _gold_ring_z(g, zc, 0.015, 0.028)
     # Iron butt cap
-    g.cyl_z(-0.74, -0.69, 0.018, M_IRON, COL_IRON_MID, r1=0.024)
-    # Top spear finial spike above socket
-    u_top = np.clip((g.Z - 0.97) / 0.17, 0.0, 1.0)
-    w_top = 0.028 * (1.0 - u_top)
-    top_sp = (g.Z >= 0.97) & (g.Z <= 1.14) & (np.abs(g.Y) <= w_top) & (np.abs(g.X) <= np.maximum(0.015 * (1.0 - u_top * 0.7), VOX * 0.6))
+    g.cyl_z(-0.76, -0.71, 0.018, M_IRON, COL_IRON_MID, r1=0.024)
+    # Top spear finial spike above socket (z=1.31..1.50)
+    u_top = np.clip((g.Z - 1.31) / 0.19, 0.0, 1.0)
+    w_top = 0.029 * (1.0 - u_top)
+    top_sp = (g.Z >= 1.31) & (g.Z <= 1.50) & (np.abs(g.Y) <= w_top) & (np.abs(g.X) <= np.maximum(0.015 * (1.0 - u_top * 0.7), VOX * 0.6))
     g.put(top_sp, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, u_top)
     # Ornate gold socket housing at top of pole
-    g.box(0.0, 0.005, 0.91, 0.027, 0.034, 0.062, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.6)
-    # Heavy sweeping single-bearded crescent cleaver blade (+Y forward side!)
-    # Sweeps from z=0.40 up to z=1.02, outer edge curving out to y=+0.24
-    # Outer arc centered around (y=-0.04, z=0.72), radius 0.275
+    g.box(0.0, 0.005, 1.25, 0.027, 0.034, 0.065, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.6)
+    # Heavy sweeping single-bearded crescent cleaver blade (+Y forward side, shifted up +0.34m!)
+    dz_off = 0.34
     dy = g.Y - (-0.04)
-    dz = g.Z - 0.72
+    dz = g.Z - (0.72 + dz_off)
     r_out = np.sqrt(dy * dy + dz * dz)
-    # Inner concave cutout centered at (y=0.03, z=0.58), radius 0.145
-    r_in = np.sqrt((g.Y - 0.02) ** 2 + (g.Z - 0.57) ** 2)
-    # Top sweeping shoulder connecting socket (y=0.02, z=0.92) out to upper horn (y=0.22, z=0.98)
+    r_in = np.sqrt((g.Y - 0.02) ** 2 + (g.Z - (0.57 + dz_off)) ** 2)
     in_cleaver = (
-        (g.Y >= 0.015) & (g.Z >= 0.38) & (g.Z <= 1.00) &
-        (r_out <= 0.275) & (r_in >= 0.125) &
-        (g.Z <= 0.97 + 0.12 * (g.Y - 0.02)) &
-        (g.Z >= 0.38 + (0.20 - g.Y) * 0.55)
+        (g.Y >= 0.015) & (g.Z >= 0.38 + dz_off) & (g.Z <= 1.00 + dz_off) &
+        (r_out <= 0.280) & (r_in >= 0.125) &
+        (g.Z <= 0.97 + dz_off + 0.12 * (g.Y - 0.02)) &
+        (g.Z >= 0.38 + dz_off + (0.20 - g.Y) * 0.55)
     )
-    # Upper mounting neck connecting to socket
-    neck_hi = (g.Y >= 0.015) & (g.Y <= 0.12) & (g.Z >= 0.84) & (g.Z <= 0.96)
-    # Lower mounting pin/tang connecting lower beard back to pole at z=0.52
-    tang_lo = (g.Y >= 0.015) & (g.Y <= 0.12) & (g.Z >= 0.48) & (g.Z <= 0.54)
+    neck_hi = (g.Y >= 0.015) & (g.Y <= 0.12) & (g.Z >= 0.84 + dz_off) & (g.Z <= 0.96 + dz_off)
+    tang_lo = (g.Y >= 0.015) & (g.Y <= 0.12) & (g.Z >= 0.48 + dz_off) & (g.Z <= 0.54 + dz_off)
     blade_area = in_cleaver | neck_hi
-    edge_u = np.clip((r_out - 0.12) / 0.155, 0.0, 1.0)
+    edge_u = np.clip((r_out - 0.12) / 0.160, 0.0, 1.0)
     thick = 0.020 * (1.0 - 0.68 * edge_u)
     blade = blade_area & (np.abs(g.X) <= np.maximum(thick, VOX * 0.65))
     g.put(blade, M_STEEL, COL_STEEL_DARK, COL_STEEL_MID, edge_u)
-    is_edge = blade & (r_out >= 0.232)
-    g.put(is_edge, M_STEEL, COL_STEEL_HI, COL_STEEL_EDGE, (r_out - 0.232) / 0.043)
-    # Gold cheek inlay along upper shoulder of bardiche blade
-    inlay = blade & (g.Z >= 0.85) & (g.Z <= 0.92) & (g.Y >= 0.03) & (g.Y <= 0.16)
+    is_edge = blade & (r_out >= 0.236)
+    g.put(is_edge, M_STEEL, COL_STEEL_HI, COL_STEEL_EDGE, (r_out - 0.236) / 0.044)
+    inlay = blade & (g.Z >= 0.85 + dz_off) & (g.Z <= 0.92 + dz_off) & (g.Y >= 0.03) & (g.Y <= 0.16)
     g.put(inlay, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.6)
-    # Lower tang pin
     g.put(tang_lo & (np.abs(g.X) <= 0.010), M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.5)
     return g
 
@@ -892,70 +879,38 @@ def weapon_bow(rig, role="show"):
 
 def _build_spell_focus_grid():
     # Hovering above & slightly forward of the open right hand in grip_r space
-    g = VoxGrid((-0.20, 0.20), (-0.12, 0.30), (-0.12, 0.34))
+    # Understated floating-voxel FX matching mage_staff_magic_fx_ref: ZERO rings, ZERO heavy ribbons!
+    g = VoxGrid((-0.18, 0.18), (-0.10, 0.28), (-0.08, 0.34))
     cx, cy, cz = 0.0, 0.095, 0.115
-    rx, ry, rz = 0.064, 0.064, 0.128
-    # 3D Octahedral Rhombus crystal: |dx|/rx + |dy|/ry + |dz|/rz <= 1
+    rx, ry, rz = 0.068, 0.068, 0.132
+    # Crisp 3D Octahedral Rhombus crystal: |dx|/rx + |dy|/ry + |dz|/rz <= 1
     dx, dy, dz = g.X - cx, g.Y - cy, g.Z - cz
     d = np.abs(dx) / rx + np.abs(dy) / ry + np.abs(dz) / rz
     crys = d <= 1.0
 
-    # Deep royal-violet core with crisp faceted amethyst bevels (NOT washed-out pink!)
-    # Facet shading varies subtly by octant so 3D diamond planes pop crisply
-    oct_shade = np.where((dx + dz) >= 0, 0.65, 0.22)
-    g.put(crys, M_GEM_PURPLE, COL_AMETHYST_DEEP, COL_AMETHYST_CORE, oct_shade)
-    # Crisp glowing bright amethyst beveled ridges along the 12 octahedral edges!
-    ridge = (
-        (np.abs(dx) < VOX * 1.25) |
-        (np.abs(dy) < VOX * 1.25) |
-        (np.abs(dz) < VOX * 1.25)
-    ) & (d >= 0.76)
-    g.put(crys & ridge, M_FX_PURPLE, COL_AMETHYST_HI)
-    # Bright vertical tip sparks at apex & nadir of the rhombus
-    tips = crys & (np.abs(dz) > rz * 0.82)
-    g.put(tips, M_FX_PURPLE, COL_AMETHYST_SPARK)
+    # Rich stepped amethyst shading: deep royal purple edges -> vibrant violet facets -> luminous orchid-white center
+    r_core = np.sqrt((dx / rx) ** 2 + (dy / ry) ** 2 + (dz / rz) ** 2)
+    g.put(crys, M_GEM_PURPLE, COL_AMETHYST_DEEP)
+    g.put(crys & (d <= 0.84), M_GEM_PURPLE, COL_AMETHYST_CORE)
+    g.put(crys & (r_core <= 0.58), M_FX_PURPLE, COL_AMETHYST_HI)
+    g.put(crys & (r_core <= 0.32), M_FX_PURPLE, COL_AMETHYST_SPARK)
+    # Crisp stepped highlight bevel along central octahedral spine so 3D rhombus facets read sharply
+    bevel = crys & (d >= 0.72) & ((np.abs(dx) < VOX * 1.15) | (np.abs(dy) < VOX * 1.15)) & (dz >= -0.02)
+    g.put(bevel, M_FX_PURPLE, COL_AMETHYST_HI)
 
-    # Twin dynamic spiraling arcane energy wisps/ribbons curving organically around the crystal!
-    for strand in range(2):
-        phase = strand * math.pi + 0.3
-        n_w = 34
-        prev = None
-        for i in range(n_w):
-            u = i / (n_w - 1)
-            ang = phase + u * math.tau * 1.65
-            # Wide sweeping energy ribbon that swells around the crystal waist and tapers at tips
-            rad = 0.055 + 0.105 * math.sin(u * math.pi) * (1.0 - 0.12 * u)
-            z = cz - 0.155 + u * 0.335
-            pt = (cx + math.cos(ang) * rad, cy + math.sin(ang) * rad, z)
-            if prev is not None:
-                # Stepped luminous gradient: deep royal violet -> bright electric amethyst -> white-violet core sparks
-                r_seg = VOX * (1.85 - 1.10 * abs(u - 0.42))
-                if u < 0.28 or u > 0.88:
-                    col = COL_AMETHYST_CORE
-                elif u < 0.68:
-                    col = COL_AMETHYST_HI
-                else:
-                    col = COL_AMETHYST_SPARK
-                g.capsule(prev, pt, r_seg, r_seg * 0.90, M_FX_PURPLE, col)
-            prev = pt
-
-    # Floating crystalline micro-shards & crackling arcane spark arcs orbiting the spiral wake
-    shards = [
-        ( 0.140,  0.045,  0.085, 1.30, True),
-        (-0.135, -0.040,  0.065, 1.25, True),
-        ( 0.095, -0.115, -0.055, 1.15, False),
-        (-0.105,  0.100, -0.070, 1.20, False),
-        ( 0.030,  0.130,  0.145, 1.10, True),
-        (-0.045, -0.120,  0.150, 1.05, True),
-        ( 0.005,  0.020,  0.185, 1.15, True),
-        ( 0.125,  0.075, -0.085, 1.00, False),
-        (-0.120, -0.065, -0.035, 1.05, False),
-        ( 0.055, -0.050, -0.150, 1.00, False),
+    # ONLY 7 fine, crisp tiny floating glowing purple/violet voxel cubes drifting lightly around & above
+    purple_cubes = [
+        ( 0.112,  0.030,  0.115, 1.05, COL_AMETHYST_HI),
+        (-0.105, -0.025,  0.135, 1.20, COL_AMETHYST_SPARK),
+        ( 0.045, -0.080,  0.175, 0.85, COL_AMETHYST_HI),
+        (-0.040,  0.070,  0.185, 0.90, COL_AMETHYST_CORE),
+        ( 0.120, -0.030, -0.015, 0.85, COL_AMETHYST_CORE),
+        (-0.110,  0.040, -0.040, 0.95, COL_AMETHYST_HI),
+        ( 0.068,  0.060, -0.095, 0.85, COL_AMETHYST_HI),
     ]
-    for sx, sy, sz, sc, bright in shards:
-        hs = VOX * 0.85 * sc
-        col = COL_AMETHYST_SPARK if bright else COL_AMETHYST_HI
-        g.box(cx + sx, cy + sy, cz + sz, hs, hs, hs * 1.45, M_FX_PURPLE, col)
+    for sx, sy, sz, sc, col in purple_cubes:
+        hs = VOX * 0.88 * sc
+        g.box(cx + sx, cy + sy, cz + sz, hs, hs, hs, M_FX_PURPLE, col)
     return g
 
 
@@ -1006,20 +961,58 @@ def _build_shield_grid():
     # Sapphire accent gem in top diamond boss
     _diamond_gem(g, 0.0, 0.032, 0.265, 0.014, 0.012, 0.016, M_GEM_BLUE)
 
-    # Crisp raised gold Fleur-de-lis heraldic emblem in the center of the shield
+    # Iconic golden-tan & cream-white SKUNK heraldic crest (matching weapons_redesign_reference.jpg!)
+    # Viewed from front (+Y): +X is viewer's LEFT (snout faces left!), -X is viewer's RIGHT (big fluffy tail rises high!)
     em_y = (y_rel >= 0.014) & (y_rel <= 0.030)
-    # Center spear petal
-    f_center = em_y & (g.Z >= -0.08) & (g.Z <= 0.14) & (np.abs(g.X) <= 0.028 * (1.0 - 0.65 * np.abs(g.Z - 0.04) / 0.12))
-    # Horizontal binding bar
-    f_bar = em_y & (np.abs(g.Z + 0.035) <= 0.014) & (np.abs(g.X) <= 0.062)
-    # Two gracefully curving side petals
-    ax_s = np.abs(g.X)
-    f_side = em_y & (ax_s >= 0.025) & (ax_s <= 0.105) & (g.Z >= -0.05) & (g.Z <= 0.095) & (
-        np.abs(g.Z - (0.075 - 0.09 * ((ax_s - 0.062) / 0.045) ** 2)) <= 0.022
+    # Chunky body oval (x in [-0.072, +0.062], z in [-0.085, -0.005])
+    sk_body = (((g.X + 0.005) / 0.070) ** 2 + ((g.Z + 0.045) / 0.042) ** 2) <= 1.0
+    # Pointed head & snout facing viewer's LEFT (+X)
+    sk_head = (((g.X - 0.072) / 0.044) ** 2 + ((g.Z + 0.032) / 0.030) ** 2) <= 1.0
+    sk_snout = (g.X >= 0.095) & (g.X <= 0.128) & (np.abs(g.Z + 0.038 + (g.X - 0.095) * 0.25) <= 0.016 * (1.0 - (g.X - 0.095) / 0.040))
+    # Little ear on top of head
+    sk_ear = (((g.X - 0.060) / 0.014) ** 2 + ((g.Z - 0.002) / 0.016) ** 2) <= 1.0
+    # Four little stubby legs hanging down
+    sk_legs = (g.Z >= -0.132) & (g.Z <= -0.072) & (
+        (np.abs(g.X - 0.048) <= 0.013) |
+        (np.abs(g.X - 0.016) <= 0.012) |
+        (np.abs(g.X + 0.028) <= 0.012) |
+        (np.abs(g.X + 0.058) <= 0.013)
     )
-    # Lower trefoil base
-    f_base = em_y & (g.Z >= -0.135) & (g.Z <= -0.04) & (np.abs(g.X) <= 0.042 * (1.0 - np.abs(g.Z + 0.08) / 0.065))
-    g.put(f_center | f_bar | f_side | f_base, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.8)
+    # Big iconic curved fluffy tail rising high on viewer's RIGHT (-X) and curling forward over back (+X)!
+    # Tail stem rising from rump (-0.068, -0.035) up to (-0.088, +0.085), then curling to (-0.010, +0.138)
+    t_rise = (((g.X + 0.076) / 0.040) ** 2 + ((g.Z - 0.045) / 0.082) ** 2) <= 1.0
+    t_curl = (((g.X + 0.038) / 0.066) ** 2 + ((g.Z - 0.118) / 0.048) ** 2) <= 1.0
+    t_tip = (((g.X - 0.018) / 0.030) ** 2 + ((g.Z - 0.128) / 0.030) ** 2) <= 1.0
+    # Concave inner cutout under the curled tail so the iconic question-mark arch pops cleanly!
+    t_hole = (((g.X + 0.012) / 0.044) ** 2 + ((g.Z - 0.046) / 0.042) ** 2) <= 1.0
+    sk_tail = (t_rise | t_curl | t_tip) & ~t_hole
+
+    skunk = em_y & (sk_body | sk_head | sk_snout | sk_ear | sk_legs | sk_tail)
+    # Dark outline silhouette 1 voxel wider behind/around the skunk so it pops crisply on the royal-blue field
+    sk_border = em_y & (
+        ((((g.X + 0.005) / 0.079) ** 2 + ((g.Z + 0.045) / 0.050) ** 2) <= 1.0) |
+        ((((g.X - 0.072) / 0.052) ** 2 + ((g.Z + 0.032) / 0.038) ** 2) <= 1.0) |
+        ((((g.X + 0.076) / 0.048) ** 2 + ((g.Z - 0.045) / 0.090) ** 2) <= 1.0) |
+        ((((g.X + 0.038) / 0.074) ** 2 + ((g.Z - 0.118) / 0.056) ** 2) <= 1.0)
+    ) & ~skunk & ~t_hole
+    g.put(sk_border & (y_rel <= 0.022), M_CLOTH, COL_SKUNK_OUTLINE)
+
+    # Golden-tan skunk fur body
+    g.put(skunk, M_CLOTH, COL_SKUNK_TAN_DARK, COL_SKUNK_TAN, np.clip((g.Z + 0.13) / 0.25, 0.0, 1.0))
+
+    # Crisp cream-white dorsal stripe along head, upper back, and sweeping all the way up the fluffy tail!
+    stripe_head = skunk & (g.X >= 0.015) & (g.X <= 0.095) & (g.Z >= -0.024) & (g.Z <= 0.006)
+    stripe_back = skunk & (g.X >= -0.075) & (g.X <= 0.025) & (g.Z >= -0.026) & (g.Z <= 0.004)
+    stripe_tail = skunk & sk_tail & (
+        ((g.X <= -0.055) & (g.X >= -0.098) & (g.Z >= -0.010) & (g.Z <= 0.125)) |
+        ((g.Z >= 0.098) & (g.Z <= 0.152) & (g.X >= -0.088) & (g.X <= 0.022))
+    )
+    g.put(stripe_head | stripe_back | stripe_tail, M_CLOTH, COL_SKUNK_CREAM)
+
+    # Tiny dark eye and nose tip
+    sk_eye = em_y & (np.abs(g.X - 0.084) <= 0.007) & (np.abs(g.Z + 0.024) <= 0.007)
+    sk_nose = em_y & (g.X >= 0.114) & (g.X <= 0.128) & (np.abs(g.Z + 0.044) <= 0.008)
+    g.put(sk_eye | sk_nose, M_CLOTH, COL_SKUNK_OUTLINE)
 
     # Leather arm straps on rear (-Y)
     for zs in (-0.07, 0.09):

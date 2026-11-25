@@ -366,8 +366,8 @@ def render_hero_grid():
             if me and me.users == 0:
                 bpy.data.meshes.remove(me)
 
-    # Crop window around hero in 256x256 frame: [y=16:232, x=28:228] -> 216x200
-    cy0, cy1, cx0, cx1 = 16, 232, 28, 228
+    # Crop window around hero in 256x256 frame: [y=4:228, x=28:228] -> 224x200 (extra headroom for towering bardiche!)
+    cy0, cy1, cx0, cx1 = 4, 228, 28, 228
     ch, cw = cy1 - cy0, cx1 - cx0  # 216 x 200
     cell_w, cell_h = cw * 2, ch * 2 + 34  # 400 x 466 per cell in 2x5 grid
     pad = 10

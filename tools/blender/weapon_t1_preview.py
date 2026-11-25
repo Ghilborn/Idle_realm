@@ -444,9 +444,143 @@ def render_hero_grid():
     return out_path
 
 
+def render_shield_check():
+    """Fast single-sheet verification for the redesigned Skunk Season shield crest."""
+    t0 = time.time()
+    # 1. Studio close-up of the shield (380x440)
+    C.reset()
+    sc = bpy.context.scene
+    sc.cycles.samples = 16
+    sc.render.resolution_x = 380
+    sc.render.resolution_y = 440
+
+    cam_data = bpy.data.cameras.new("ShieldCam")
+    cam_data.type = "ORTHO"
+    cam_data.ortho_scale = 0.72
+    cam = bpy.data.objects.new("ShieldCam", cam_data)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    cam.location = (0.0, -4.0, 0.04)
+    cam.rotation_euler = (math.radians(87), 0.0, 0.0)
+
+    key = bpy.data.lights.new("Key", "SUN")
+    key.energy = 3.8
+    key.angle = math.radians(14)
+    key.color = (1.0, 0.95, 0.86)
+    ko = bpy.data.objects.new("Key", key)
+    ko.rotation_euler = (math.radians(52), math.radians(-18), math.radians(-35))
+    sc.collection.objects.link(ko)
+
+    fill = bpy.data.lights.new("Fill", "SUN")
+    fill.energy = 0.95
+    fill.color = (0.74, 0.84, 1.0)
+    fo = bpy.data.objects.new("Fill", fill)
+    fo.rotation_euler = (math.radians(60), math.radians(20), math.radians(45))
+    sc.collection.objects.link(fo)
+
+    bg = sc.world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (0.55, 0.58, 0.66, 1.0)
+    bg.inputs["Strength"].default_value = 0.75
+
+    W.GRIDS["shield"]().to_blender("st_shield", rot=(0.0, 0.0, math.radians(172)))
+    shield_px = render_safe(os.path.join(OUT_DIR, "_shield_closeup.png"))
+
+    # 2. Hero holding Sword + Shield (SE, exact game camera)
+    R._mats.clear()
+    C.reset()
+    sc = bpy.context.scene
+    sc.cycles.samples = 16
+    F = 256
+    cam = C.camera(F, F, base_from_bottom=44, ss=1)
+    C.lights()
+    bpy.data.lights["Sun"].angle = math.radians(18.0)
+
+    rig = HR.hero_rig("m")
+    HR.body(rig, "m", "clothes", "show")
+    HR.hair(rig, "m", "tousled", "show")
+    W.WEAPONS["sword"](rig, role="show")
+    W.WEAPONS["shield"](rig, role="show")
+    yaws = R.row_yaws(cam)
+    rig.pose(H.ANIMS["stance"][1](rig.b, 0), yaws[5])
+    bpy.context.view_layer.update()
+    hero_raw = render_safe(os.path.join(OUT_DIR, "_shield_hero_se.png"))
+    hero_1x = hero_raw[4:228, 28:228]  # 224 x 200
+    hero_2x = zoom_nn(hero_1x, 2)      # 448 x 400
+
+    # 3. Load & crop the leaping skunk at top of skunk_season_logo.png
+    logo_path = os.path.join(ROOT, "assets", "ui", "skunk_season_logo.png")
+    logo = C.load_rgba(logo_path)
+    lh, lw = logo.shape[:2]
+    # Top 46% of the logo contains ONLY the leaping skunk cleanly
+    logo_crop = logo[:int(lh * 0.47), :]
+    # Fit into 380px wide preserving aspect
+    ref_w = 380
+    ref_h = int(logo_crop.shape[0] * ref_w / logo_crop.shape[1])
+    ref_px = resize_rgba(logo_crop, ref_h, ref_w)
+
+    # Assemble clean 3-panel verification sheet
+    pad = 16
+    header_h = 48
+    panel_h = 468
+    w1, w2, w3, w4 = 400, 400, 412, 224
+    W_OUT = pad * 5 + w1 + w2 + w3 + w4
+    H_OUT = header_h + panel_h + pad * 2
+
+    canvas = np.zeros((H_OUT, W_OUT, 4), dtype=np.float32)
+    canvas[..., :3] = (0.10, 0.11, 0.14)
+    canvas[..., 3] = 1.0
+
+    draw_text(canvas, "TIER 1 SHIELD CREST CHECK: SKUNK SEASON LOGO VS VOXEL SHIELD & HERO",
+              W_OUT // 2, 16, scale=2, color=(0.95, 0.86, 0.62), center_x=True)
+
+    y0 = header_h + pad
+    panels = [
+        (pad, w1, "LOGO SKUNK REF", (0.94, 0.94, 0.94)),
+        (pad * 2 + w1, w2, "VOXEL SHIELD CLOSE-UP", (0.14, 0.15, 0.19)),
+        (pad * 3 + w1 + w2, w3, "HERO SWORD + SHIELD (2X)", (0.17, 0.19, 0.18)),
+        (pad * 4 + w1 + w2 + w3, w4, "1:1 PHONE", (0.17, 0.19, 0.18)),
+    ]
+    for px0, pw, lbl, bgc in panels:
+        canvas[y0:y0 + panel_h, px0:px0 + pw, :3] = bgc
+        canvas[y0:y0 + 30, px0:px0 + pw, :3] = (0.12, 0.13, 0.16)
+        draw_text(canvas, lbl, px0 + pw // 2, y0 + 8, scale=2, color=(0.94, 0.89, 0.74), center_x=True)
+
+    # Panel 1: logo skunk crop centered
+    p1x = pad + (w1 - ref_w) // 2
+    p1y = y0 + 30 + (panel_h - 30 - ref_h) // 2
+    composite_over(canvas, ref_px, p1y, p1x)
+
+    # Panel 2: studio shield close-up
+    p2x = pad * 2 + w1 + (w2 - shield_px.shape[1]) // 2
+    p2y = y0 + 30 + (panel_h - 30 - shield_px.shape[0]) // 2
+    composite_over(canvas, shield_px, p2y, p2x)
+
+    # Panel 3: Hero Sword + Shield at 2x zoom
+    p3x = pad * 3 + w1 + w2 + (w3 - hero_2x.shape[1]) // 2
+    p3y = y0 + 30 + max(0, (panel_h - 30 - hero_2x.shape[0]) // 2)
+    composite_over(canvas, hero_2x[:panel_h - 30], p3y, p3x)
+
+    # Panel 4: Hero Sword + Shield at 1:1 phone-pixel scale
+    p4x = pad * 4 + w1 + w2 + w3 + (w4 - hero_1x.shape[1]) // 2
+    p4y = y0 + 30 + (panel_h - 30 - hero_1x.shape[0]) // 2
+    composite_over(canvas, hero_1x, p4y, p4x)
+
+    out_path = os.path.join(OUT_DIR, "weapons_t1_shield_check.png")
+    C.save_rgba(canvas, out_path)
+    if os.path.isdir(ARTIFACT_DIR):
+        shutil.copy2(out_path, os.path.join(ARTIFACT_DIR, "weapons_t1_shield_check.png"))
+        print(f"copied shield check to {ARTIFACT_DIR}", flush=True)
+    print(f"saved {out_path} ({time.time() - t0:.1f}s)", flush=True)
+    return out_path
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     t_all = time.time()
+    if "--shield-check" in sys.argv:
+        render_shield_check()
+        print(f"Total Time: {time.time() - t_all:.1f}s", flush=True)
+        return
     p1 = render_lineup()
     p2 = render_hero_grid()
     if os.path.isdir(ARTIFACT_DIR):

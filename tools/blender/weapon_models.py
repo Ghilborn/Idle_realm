@@ -103,10 +103,10 @@ COL_PARCHMENT_DARK = _lin("#b59f72")
 COL_INK_SEPIA = _lin("#3d2618")
 COL_INK_CRIMSON = _lin("#6e241c")
 
-COL_SKUNK_TAN = _lin("#de983e")
-COL_SKUNK_TAN_DARK = _lin("#a66620")
-COL_SKUNK_CREAM = _lin("#f6ecd4")
-COL_SKUNK_OUTLINE = _lin("#241810")
+COL_SKUNK_BLACK = _lin("#121318")
+COL_SKUNK_CHARCOAL = _lin("#24262e")
+COL_SKUNK_WHITE = _lin("#f7f4ea")
+COL_SKUNK_RIM = _lin("#d8b86a")
 
 COL_FLETCH_HI = _lin("#f2efe6")
 COL_FLETCH_MID = _lin("#d4cebe")
@@ -961,58 +961,73 @@ def _build_shield_grid():
     # Sapphire accent gem in top diamond boss
     _diamond_gem(g, 0.0, 0.032, 0.265, 0.014, 0.012, 0.016, M_GEM_BLUE)
 
-    # Iconic golden-tan & cream-white SKUNK heraldic crest (matching weapons_redesign_reference.jpg!)
-    # Viewed from front (+Y): +X is viewer's LEFT (snout faces left!), -X is viewer's RIGHT (big fluffy tail rises high!)
+    # Skunk Season leaping/arching skunk crest (jet-black & bright ivory-white, facing RIGHT!)
+    # Viewed from front (+Y): vx = -g.X is viewer's LEFT (-)->RIGHT (+); vz = g.Z is DOWN (-)->UP (+)
+    vx, vz = -g.X, g.Z
     em_y = (y_rel >= 0.014) & (y_rel <= 0.030)
-    # Chunky body oval (x in [-0.072, +0.062], z in [-0.085, -0.005])
-    sk_body = (((g.X + 0.005) / 0.070) ** 2 + ((g.Z + 0.045) / 0.042) ** 2) <= 1.0
-    # Pointed head & snout facing viewer's LEFT (+X)
-    sk_head = (((g.X - 0.072) / 0.044) ** 2 + ((g.Z + 0.032) / 0.030) ** 2) <= 1.0
-    sk_snout = (g.X >= 0.095) & (g.X <= 0.128) & (np.abs(g.Z + 0.038 + (g.X - 0.095) * 0.25) <= 0.016 * (1.0 - (g.X - 0.095) / 0.040))
-    # Little ear on top of head
-    sk_ear = (((g.X - 0.060) / 0.014) ** 2 + ((g.Z - 0.002) / 0.016) ** 2) <= 1.0
-    # Four little stubby legs hanging down
-    sk_legs = (g.Z >= -0.132) & (g.Z <= -0.072) & (
-        (np.abs(g.X - 0.048) <= 0.013) |
-        (np.abs(g.X - 0.016) <= 0.012) |
-        (np.abs(g.X + 0.028) <= 0.012) |
-        (np.abs(g.X + 0.058) <= 0.013)
+
+    # 1. Dramatic arched fluffy tail sweeping high over the back and cascading down to the left
+    # Center of tail arch at (vx=-0.045, vz=-0.015), outer radius ~0.135, inner radius ~0.072
+    tx, tz = (vx + 0.042) / 0.118, (vz + 0.010) / 0.145
+    r_arch = np.sqrt(tx * tx + tz * tz)
+    tail_arch = (r_arch <= 1.08) & (r_arch >= 0.50) & (vz >= -0.045) & (vx <= 0.048) & (
+        (vz >= -0.025) | (vx <= -0.088)
     )
-    # Big iconic curved fluffy tail rising high on viewer's RIGHT (-X) and curling forward over back (+X)!
-    # Tail stem rising from rump (-0.068, -0.035) up to (-0.088, +0.085), then curling to (-0.010, +0.138)
-    t_rise = (((g.X + 0.076) / 0.040) ** 2 + ((g.Z - 0.045) / 0.082) ** 2) <= 1.0
-    t_curl = (((g.X + 0.038) / 0.066) ** 2 + ((g.Z - 0.118) / 0.048) ** 2) <= 1.0
-    t_tip = (((g.X - 0.018) / 0.030) ** 2 + ((g.Z - 0.128) / 0.030) ** 2) <= 1.0
-    # Concave inner cutout under the curled tail so the iconic question-mark arch pops cleanly!
-    t_hole = (((g.X + 0.012) / 0.044) ** 2 + ((g.Z - 0.046) / 0.042) ** 2) <= 1.0
-    sk_tail = (t_rise | t_curl | t_tip) & ~t_hole
-
-    skunk = em_y & (sk_body | sk_head | sk_snout | sk_ear | sk_legs | sk_tail)
-    # Dark outline silhouette 1 voxel wider behind/around the skunk so it pops crisply on the royal-blue field
-    sk_border = em_y & (
-        ((((g.X + 0.005) / 0.079) ** 2 + ((g.Z + 0.045) / 0.050) ** 2) <= 1.0) |
-        ((((g.X - 0.072) / 0.052) ** 2 + ((g.Z + 0.032) / 0.038) ** 2) <= 1.0) |
-        ((((g.X + 0.076) / 0.048) ** 2 + ((g.Z - 0.045) / 0.090) ** 2) <= 1.0) |
-        ((((g.X + 0.038) / 0.074) ** 2 + ((g.Z - 0.118) / 0.056) ** 2) <= 1.0)
-    ) & ~skunk & ~t_hole
-    g.put(sk_border & (y_rel <= 0.022), M_CLOTH, COL_SKUNK_OUTLINE)
-
-    # Golden-tan skunk fur body
-    g.put(skunk, M_CLOTH, COL_SKUNK_TAN_DARK, COL_SKUNK_TAN, np.clip((g.Z + 0.13) / 0.25, 0.0, 1.0))
-
-    # Crisp cream-white dorsal stripe along head, upper back, and sweeping all the way up the fluffy tail!
-    stripe_head = skunk & (g.X >= 0.015) & (g.X <= 0.095) & (g.Z >= -0.024) & (g.Z <= 0.006)
-    stripe_back = skunk & (g.X >= -0.075) & (g.X <= 0.025) & (g.Z >= -0.026) & (g.Z <= 0.004)
-    stripe_tail = skunk & sk_tail & (
-        ((g.X <= -0.055) & (g.X >= -0.098) & (g.Z >= -0.010) & (g.Z <= 0.125)) |
-        ((g.Z >= 0.098) & (g.Z <= 0.152) & (g.X >= -0.088) & (g.X <= 0.022))
+    # Tapered sweeping tail tip on far left
+    tail_tip = (vx >= -0.152) & (vx <= -0.095) & (vz >= -0.068) & (vz <= 0.010) & (
+        np.abs(vz - (-0.055 + (vx + 0.150) * 1.15)) <= 0.024 * np.clip((vx + 0.155) / 0.055, 0.25, 1.0)
     )
-    g.put(stripe_head | stripe_back | stripe_tail, M_CLOTH, COL_SKUNK_CREAM)
 
-    # Tiny dark eye and nose tip
-    sk_eye = em_y & (np.abs(g.X - 0.084) <= 0.007) & (np.abs(g.Z + 0.024) <= 0.007)
-    sk_nose = em_y & (g.X >= 0.114) & (g.X <= 0.128) & (np.abs(g.Z + 0.044) <= 0.008)
-    g.put(sk_eye | sk_nose, M_CLOTH, COL_SKUNK_OUTLINE)
+    # 2. Sleek arching torso & muscular shoulder
+    torso = (((vx + 0.015) / 0.082) ** 2 + ((vz - 0.012) / 0.046) ** 2) <= 1.0
+    shoulder = (((vx - 0.028) / 0.052) ** 2 + ((vz - 0.022) / 0.044) ** 2) <= 1.0
+
+    # 3. Sleek head, rounded ear & pointed snout facing RIGHT (+vx)
+    head = (((vx - 0.075) / 0.046) ** 2 + ((vz - 0.016) / 0.035) ** 2) <= 1.0
+    ear = (((vx - 0.062) / 0.016) ** 2 + ((vz - 0.052) / 0.018) ** 2) <= 1.0
+    snout = (vx >= 0.095) & (vx <= 0.142) & (
+        np.abs(vz - (0.012 - (vx - 0.095) * 0.48)) <= 0.022 * np.clip(1.0 - (vx - 0.095) / 0.054, 0.22, 1.0)
+    )
+
+    # 4. Tucked leaping front paws & rear haunch paw
+    paw_f1 = (((vx - 0.015) / 0.026) ** 2 + ((vz + 0.038) / 0.022) ** 2) <= 1.0
+    paw_f2 = (vx >= 0.020) & (vx <= 0.070) & (vz >= -0.058) & (vz <= -0.024) & (
+        np.abs(vz - (-0.040 - (vx - 0.020) * 0.22)) <= 0.014
+    )
+    paw_b = (((vx + 0.085) / 0.022) ** 2 + ((vz + 0.038) / 0.024) ** 2) <= 1.0
+
+    # Clean arched belly cutout underneath torso so leaping paws & body silhouette read crisply
+    belly_cut = (((vx + 0.042) / 0.036) ** 2 + ((vz + 0.048) / 0.026) ** 2) <= 1.0
+
+    sk_shape = (tail_arch | tail_tip | torso | shoulder | head | ear | snout | paw_f1 | paw_f2 | paw_b) & ~belly_cut
+    skunk = em_y & sk_shape
+
+    # Subtle 1-voxel warm-gold rim backing around the jet-black silhouette so it pops cleanly on royal blue!
+    dil = (
+        np.roll(sk_shape, 1, axis=0) | np.roll(sk_shape, -1, axis=0) |
+        np.roll(sk_shape, 1, axis=2) | np.roll(sk_shape, -1, axis=2)
+    )
+    rim_mask = em_y & dil & ~sk_shape & (y_rel <= 0.022)
+    g.put(rim_mask, M_GOLD, COL_SKUNK_RIM)
+
+    # Jet-black sleek skunk fur
+    g.put(skunk, M_CLOTH, COL_SKUNK_BLACK, COL_SKUNK_CHARCOAL, np.clip((vz + 0.06) / 0.22, 0.0, 0.55))
+
+    # Crisp bright ivory-white dorsal stripe sweeping from brow/neck high along the arched tail!
+    white_arch = skunk & (r_arch >= 0.68) & (r_arch <= 0.90) & (vz >= -0.010) & (vx <= 0.042)
+    # Fine secondary white streak inside lower tail curve (matching logo's dynamic fur streaks)
+    white_streak = skunk & (r_arch >= 0.52) & (r_arch <= 0.60) & (vz >= 0.025) & (vx >= -0.095) & (vx <= -0.015)
+    # Signature bright ivory-white cheek & lower muzzle sweep on the right
+    white_cheek = skunk & (vx >= 0.048) & (vx <= 0.128) & (vz >= -0.018) & (vz <= 0.024) & (
+        vz <= 0.026 - (vx - 0.055) * 0.42
+    ) & (vz >= -0.008 - (vx - 0.055) * 0.22)
+    # Crisp white eye dot on upper cheek
+    white_eye = skunk & (np.abs(vx - 0.104) <= 0.007) & (np.abs(vz - 0.014) <= 0.008)
+    g.put(white_arch | white_streak | white_cheek | white_eye, M_CLOTH, COL_SKUNK_WHITE)
+
+    # Keep jet-black nose tip sharp at the very front of the snout
+    black_nose = skunk & (vx >= 0.126) & (vz <= 0.002)
+    g.put(black_nose, M_CLOTH, COL_SKUNK_BLACK)
 
     # Leather arm straps on rear (-Y)
     for zs in (-0.07, 0.09):

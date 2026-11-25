@@ -475,7 +475,8 @@ func _paint_anchors() -> void:
 	b["throne_rect"] = tr
 	# The market: stalls in rows, a fountain in the middle.
 	var mc := _rect_centre(market_rect)
-	landmarks.append({"type": "fountain", "rect": Rect2i(mc - Vector2i(1, 1), Vector2i(2, 2))})
+	var fs := int(open_cfg.get("market_fountain", 2)) if curved else 2  # (open cities: a big market fountain, fs x fs tiles)
+	landmarks.append({"type": "fountain", "rect": Rect2i(mc - Vector2i(fs / 2, fs / 2), Vector2i(fs, fs))})
 	for row_y in [market_rect.position.y + 3, market_rect.end.y - 4]:
 		if curved:
 			break  # (open cities: the stalls stand by the islands, see _plant_islands)
@@ -643,6 +644,8 @@ func _commit_island(cells: Array[Vector2i], type: String, plaza_i: int, centre_p
 func _plant_plaza_islands(pi: int, p: Dictionary, icfg: Dictionary) -> Array[Dictionary]:
 	var r: Rect2i = p.rect
 	var ctr := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
+	if p.type == "market" and icfg.has("market"):
+		return _plant_market_islands(pi, p, icfg)
 	var arrivals := _arrival_angles(r, ctr)
 	if arrivals.is_empty():
 		arrivals.append(PI * 0.5)
@@ -663,38 +666,233 @@ func _plant_plaza_islands(pi: int, p: Dictionary, icfg: Dictionary) -> Array[Dic
 	sectors.sort_custom(func(x: Vector2, y: Vector2) -> bool: return x.y > y.y)
 	var occupied := _prop_cells()
 	var tries: Array = icfg.get("tries", [[4.4, 2.8], [4.2, 2.4], [4.0, 2.2], [3.6, 2.2]])
+	if p.type == "market":  # a bigger fountain pushes the islands out (the gap to it stays prop_gap)
+		var grow := (float(open_cfg.get("market_fountain", 2)) - 2.0) * float(icfg.get("fountain_grow", 1.4))
+		tries = tries.map(func(t: Array) -> Array: return [float(t[0]) + grow, t[1]])
 	var made: Array[Dictionary] = []
 	var want := int(icfg.get("max_per_plaza", 4))
+	var thetas: Array[float] = []  # (the middle of each gap between the arriving streets first, then either side of it)
 	for sec in sectors:
-		if made.size() >= want:
-			break
-		var done := false
 		for shift in [0.0, 0.3, -0.3]:
-			for t: Array in tries:
-				for span_f in [1.0, 0.8, 0.6]:
-					var half: float = minf((sec.y - float(icfg.get("street_margin", 0.9))) * 0.5, float(icfg.get("max_half_span", 0.95))) * span_f
-					if half < 0.3:
-						continue
-					var theta: float = sec.x + shift
-					var cells := _crescent(r, ctr, theta, half, float(t[0]), float(t[1]), occupied)
-					if cells.size() < int(icfg.get("min_cells", 8)) or not _has_2x2(cells):
-						continue
-					var own := {}
-					for c in cells:
-						own[idx(c)] = true
-					if not _island_clear(cells, own, occupied, icfg):
-						continue
-					_commit_island(cells, "plaza", pi, ctr + Vector2.from_angle(theta) * (float(t[0]) + float(t[1]) * 0.5), {"angle": theta, "ring": float(t[0]) + float(t[1])})
-					made.append({"angle": theta, "r_out": float(t[0]) + float(t[1])})
-					done = true
+			thetas.append(sec.x + shift)
+	if thetas.is_empty():
+		for k in 12:
+			thetas.append(TAU * k / 12.0)
+	var room := _room_map(r, occupied, icfg)
+	# Largest first: the longest, thickest band that fits at any listed angle, until `want` are placed. Most
+	# candidates are thrown out by a handful of lookups in the clearance map; only a fitting one is worked out.
+	for floor_k in [float(icfg.get("min_shrink", 0.85)), 0.0]:  # (the second pass, shapes allowed to shrink more, only when under two islands)
+		if floor_k == 0.0 and made.size() >= 2:
+			break
+		var more := true
+		while more and made.size() < want:
+			more = false
+			for length: float in icfg.get("lengths", [9.0, 8.0, 7.0, 6.0, 5.0]):
+				for t: Array in tries:
+					var mid := float(t[0]) + float(t[1]) * 0.5
+					for theta in thetas:
+						if not _arc_fits_room(ctr, theta, length * 0.5 / mid, mid, float(t[1]) * 0.5, room):
+							continue
+						var shape := _arc_island(ctr, theta, length * 0.5 / mid, float(t[0]), float(t[1]), occupied, icfg, floor_k, room)
+						if shape.is_empty():
+							continue
+						var cells: Array[Vector2i] = shape["cells"]
+						if cells.size() < int(icfg.get("min_cells", 8)) or not _has_2x2(cells):
+							continue
+						var own := {}
+						for c in cells:
+							own[idx(c)] = true
+						if not _island_clear(cells, own, occupied, icfg):
+							continue
+						_commit_island(cells, "plaza", pi, ctr + Vector2.from_angle(theta) * mid, {"angle": theta, "ring": float(t[0]) + float(t[1]), "outline": shape["outline"]})
+						made.append({"angle": theta, "r_out": float(t[0]) + float(t[1])})
+						_room_take(room, cells, icfg)
+						more = true
+						break
+					if more:
+						break
+				if more:
 					break
-				if done:
-					break
-			if done:
-				break
 	if made.size() > 0:
 		p["islands"] = made.size()
 	return made
+
+
+## The market square: a ring of 3-4 generous kerbed islands round the fountain (7-10 long, 3.5-5 deep),
+## spaced evenly with 3+ clear cells between them. For each start angle and count (4, else 3) the slots are
+## filled one by one with the biggest band that fits near its angle (the clearance map `room` decides, the
+## shape and _island_clear confirm); the ring with the most ground wins. Returns [{angle, r_out}].
+func _plant_market_islands(pi: int, p: Dictionary, icfg_in: Dictionary) -> Array[Dictionary]:
+	var icfg := icfg_in.duplicate()
+	var mc: Dictionary = icfg["market"]
+	icfg["min_cover"] = float(mc.get("min_cover", icfg.get("min_cover", 0.15)))
+	var r: Rect2i = p.rect
+	var ctr := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
+	var occupied := _prop_cells()
+	var room0 := _room_map(r, occupied, icfg)
+	var lengths: Array = mc.get("lengths", [10.0, 9.0, 8.0, 7.5])
+	var depths: Array = mc.get("depths", [5.0, 4.5, 4.0, 3.8])
+	var r0s: Array = mc.get("r0", [5.2, 6.0, 6.8, 7.6, 8.4])
+	var window := float(mc.get("window", 0.5))
+	var wstep := float(mc.get("window_step", 0.1))
+	var floor_k := float(mc.get("min_shrink", 0.92))
+	var best: Array[Dictionary] = []
+	var best_score := -1.0
+	var t_start := Time.get_ticks_usec()
+	var good := float(mc.get("good_cells", 44))
+	for n: int in mc.get("counts", [4, 3]):
+		for oi in int(mc.get("offsets", 4)):
+			var phi := TAU / n * oi / int(mc.get("offsets", 4))
+			var room := room0.duplicate()
+			var ring: Array[Dictionary] = []
+			var score := 0.0
+			for k in n:
+				var theta0 := phi + TAU * k / n
+				var found := {}
+				for length: float in lengths:
+					for depth: float in depths:
+						for r0: float in r0s:
+							var mid := r0 + depth * 0.5
+							for si in range(0, int(window / wstep) + 1):
+								for sg in ([0.0] if si == 0 else [1.0, -1.0]):
+									var theta: float = theta0 + sg * si * wstep
+									if not _arc_fits_room(ctr, theta, length * 0.5 / mid, mid, depth * 0.5, room):
+										continue
+									var shape := _arc_island(ctr, theta, length * 0.5 / mid, r0, depth, occupied, icfg, floor_k, room)
+									if shape.is_empty():
+										continue
+									var cells: Array[Vector2i] = shape["cells"]
+									var own := {}
+									for c in cells:
+										own[idx(c)] = true
+									if not _has_2x2(cells) or not _island_clear(cells, own, occupied, icfg):
+										continue
+									if _hidden_share(cells) > float(mc.get("max_hidden", 0.2)):
+										continue
+									found = {"theta": theta, "mid": mid, "r_out": r0 + depth, "shape": shape}
+									break
+								if not found.is_empty():
+									break
+							if not found.is_empty():
+								break
+						if not found.is_empty():
+							break
+					if not found.is_empty():
+						break
+				if found.is_empty():
+					continue
+				var cells2: Array[Vector2i] = found.shape["cells"]
+				_room_take(room, cells2, icfg)
+				ring.append(found)
+				score += cells2.size()
+			if ring.size() >= 3 and score > best_score:
+				best_score = score
+				best.assign(ring)
+			if best.size() == 4 and best_score >= good * 4.0:  # (big enough all round: no need to look further)
+				break
+		if best.size() == 4 and best_score >= good * 4.0:
+			break
+	timings["market_islands"] = (Time.get_ticks_usec() - t_start) / 1000.0
+	if best.is_empty():  # (a cramped square: the ordinary crescents)
+		var icfg2 := icfg_in.duplicate()
+		icfg2.erase("market")
+		return _plant_plaza_islands(pi, p, icfg2)
+	var made: Array[Dictionary] = []
+	for f in best:
+		var shape: Dictionary = f.shape
+		_commit_island(shape["cells"], "plaza", pi, ctr + Vector2.from_angle(float(f.theta)) * float(f.mid),
+			{"angle": float(f.theta), "ring": float(f.r_out), "outline": shape["outline"], "length": shape["length"], "depth": shape["depth"]})
+		made.append({"angle": float(f.theta), "r_out": float(f.r_out)})
+	p["islands"] = made.size()
+	return made
+
+
+## The share of `cells` with ground that is not street (so a building will stand there) a few cells down-screen
+## (+x +y) of them: a tall roof there would draw over the island.
+func _hidden_share(cells: Array[Vector2i]) -> float:
+	var n := 0
+	for c in cells:
+		for o in [Vector2i(5, 5), Vector2i(4, 5), Vector2i(5, 4)]:
+			var q: Vector2i = c + o
+			if has(q) and not _walkable_street(kind[idx(q)]) and island[idx(q)] == 0:
+				n += 1
+				break
+	return float(n) / maxf(1.0, float(cells.size()))
+
+
+## The plaza cells with `clear` free street cells round them (and `prop_gap` to props): where an island may
+## stand (a quick test before a shape is fitted; _island_clear stays the judge).
+func _room_map(r: Rect2i, occupied: Dictionary, icfg: Dictionary) -> Dictionary:
+	var out := {}
+	var offs := _clear_offsets(maxf(float(icfg.get("clear", 3.0)), float(icfg.get("prop_gap", 2.0))))
+	var w := size.x
+	var deltas := PackedInt32Array()
+	for o in offs:
+		deltas.append(o.y * w + o.x)
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var i := y * w + x
+			if kind[i] != Kind.PLAZA or island[i] != 0 or occupied.has(i):
+				continue
+			var ok := true
+			for k in offs.size():
+				var q := Vector2i(x + offs[k].x, y + offs[k].y)
+				if q.x < 0 or q.y < 0 or q.x >= size.x or q.y >= size.y:
+					ok = false
+					break
+				var qi := i + deltas[k]
+				if island[qi] != 0 or occupied.has(qi) or not _walkable_street(kind[qi]):
+					ok = false
+					break
+			if ok:
+				out[i] = true
+	return out
+
+
+## An island took `cells`: nothing within `clear` of them has room for another any more.
+func _room_take(room: Dictionary, cells: Array[Vector2i], icfg: Dictionary) -> void:
+	var offs := _clear_offsets(maxf(float(icfg.get("clear", 3.0)), float(icfg.get("prop_gap", 2.0))))
+	for c in cells:
+		for o in offs:
+			if has(c + o):
+				room.erase(idx(c + o))
+
+
+## A first look at an arc band (see _arc_island): are points along its middle and both edges, and its ends,
+## all in cells of `room`?
+func _arc_fits_room(ctr: Vector2, theta: float, half: float, mid: float, h: float, room: Dictionary) -> bool:
+	var n := maxi(2, ceili(2.0 * half * mid / 0.8))
+	for i in n + 1:
+		var a := theta + lerpf(-half, half, float(i) / n)
+		var d := Vector2.from_angle(a)
+		for rr in [mid, mid - h * 0.9, mid + h * 0.9]:
+			var q := Vector2i((ctr + d * rr).round())
+			if not has(q) or not room.has(idx(q)):
+				return false
+	return true
+
+
+## An island of true shape: a band of constant thickness round `ctr` (between radii r0 and r0 + thick, about
+## `half` radians either side of `theta`, round ends), its blocked cells picked from the outline: {"outline",
+## "cells"}, or {} when it does not fit. A shape that covers a sliver of some cell (under `min_cover`) is shrunk,
+## never notched, and every cell it touches must be free plaza.
+func _arc_island(ctr: Vector2, theta: float, half: float, r0: float, thick: float, occupied: Dictionary, icfg: Dictionary, shrink_floor: float, room: Dictionary) -> Dictionary:
+	var h := thick * 0.5
+	var mid := r0 + h
+	var min_r := float(icfg.get("min_radius", 0.8))
+	var min_cover := float(icfg.get("min_cover", 0.15))
+	var alpha0 := maxf(0.03, half - h / mid)
+	var k := 1.0
+	while h * k >= min_r and k >= shrink_floor:  # (shrunk towards the middle of the band, thickness and length together)
+		var poly := IslandShape.arc_band(ctr, mid, h * k, theta - alpha0 * k, theta + alpha0 * k)
+		if IslandShape.no_slivers(poly, min_cover):
+			var cells: Array[Vector2i] = IslandShape.cells_of(poly)["cells"]
+			for c in cells:
+				if not has(c) or kind[idx(c)] != Kind.PLAZA or occupied.has(idx(c)) or not room.has(idx(c)):
+					return {}
+			return {"outline": poly, "cells": cells, "length": 2.0 * (alpha0 * k * mid + h * k), "depth": 2.0 * h * k}
+		k -= 0.05
+	return {}
 
 
 ## The cells of a crescent round `ctr`: between radius r0 and r0 + thick (thickest in the middle,
@@ -722,31 +920,58 @@ func _crescent(r: Rect2i, ctr: Vector2, theta: float, half: float, r0: float, th
 	return out
 
 
-## Market stalls: one beside each island, on the side away from the fountain.
+## Market stalls, on the ring of paving between the islands and the shopfronts: one at each island's angle and
+## then in the gaps between them, up to open_city.islands.market.stalls, each 3 (else 2) clear cells from every
+## island (kerb, awning and sign included), 4+ from the other stalls, off the plaza's edge.
 func _place_stalls(p: Dictionary, made: Array[Dictionary]) -> void:
 	var r: Rect2i = p.rect
 	var ctr := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
 	var occupied := _prop_cells()
+	var mcfg: Dictionary = (open_cfg.get("islands", {}) as Dictionary).get("market", {})
+	var angles: Array[float] = []
 	for m in made:
-		var dir := Vector2.from_angle(float(m.angle))
-		for extra in [2.6, 3.2, 2.0]:
-			var s: Vector2 = ctr + dir * (float(m.r_out) + extra)
-			var rect := Rect2i(Vector2i(s.round()) - Vector2i(1, 0), Vector2i(2, 1))
-			var ok := true
-			for y in range(rect.position.y - 1, rect.end.y + 1):
-				for x in range(rect.position.x - 1, rect.end.x + 1):
-					var q := Vector2i(x, y)
-					if not has(q):
-						ok = false
-					elif rect.has_point(q):
-						ok = ok and kind[idx(q)] == Kind.PLAZA and island[idx(q)] == 0 and not occupied.has(idx(q))
-					else:
-						ok = ok and island[idx(q)] == 0
-			if ok and _near_plaza_edge(r, rect) <= 1:
-				ok = false
-			if ok:
-				landmarks.append({"type": "market_stall", "rect": rect})
+		angles.append(float(m.angle))
+	angles.sort()
+	var order: Array[float] = angles.duplicate()
+	for k in angles.size():
+		var a := angles[k]
+		var b := angles[(k + 1) % angles.size()] + (TAU if k == angles.size() - 1 else 0.0)
+		order.append((a + b) * 0.5)
+	var want := maxi(made.size(), int(mcfg.get("stalls", made.size()))) if mcfg.has("stalls") else made.size()
+	var placed: Array[Rect2i] = []
+	for ang in order:
+		if placed.size() >= want:
+			break
+		var dir := Vector2.from_angle(ang)
+		var done := false
+		for margin in [3, 2]:
+			for step in 24:
+				var s: Vector2 = ctr + dir * (20.0 - step * 0.5)
+				var rect := Rect2i(Vector2i(s.round()) - Vector2i(1, 0), Vector2i(2, 1))
+				if _stall_ok(r, rect, occupied, placed, margin):
+					landmarks.append({"type": "market_stall", "rect": rect})
+					placed.append(rect)
+					done = true
+					break
+			if done:
 				break
+
+
+func _stall_ok(r: Rect2i, rect: Rect2i, occupied: Dictionary, placed: Array[Rect2i], margin: int) -> bool:
+	for o in placed:
+		if o.grow(4).intersects(rect):
+			return false
+	for y in range(rect.position.y - margin, rect.end.y + margin):
+		for x in range(rect.position.x - margin, rect.end.x + margin):
+			var q := Vector2i(x, y)
+			if not has(q):
+				return false
+			if rect.has_point(q):
+				if kind[idx(q)] != Kind.PLAZA or island[idx(q)] != 0 or occupied.has(idx(q)):
+					return false
+			elif island[idx(q)] != 0:
+				return false
+	return _near_plaza_edge(r, rect) > 1
 
 
 ## How many cells of plaza the stall has on each side before the plaza's edge (min over the 4 sides, capped).
@@ -830,24 +1055,28 @@ func _plant_fork_islands(rng: RandomNumberGenerator, icfg: Dictionary) -> void:
 		var b := a * 0.6
 		var ang: float = [0.0, PI * 0.25, PI * 0.5, PI * 0.75][rng.randi() % 4]
 		var cells: Array[Vector2i] = []
-		var ca := cos(ang)
-		var sa := sin(ang)
-		for dy in range(-4, 5):
-			for dx in range(-4, 5):
-				var xr := dx * ca + dy * sa
-				var yr := -dx * sa + dy * ca
-				var u := xr / a
-				var yb := yr - 0.45 * b * u * u + 0.15 * b
-				if u * u + (yb / b) * (yb / b) <= 1.0 and has(c + Vector2i(dx, dy)) and kind[idx(c + Vector2i(dx, dy))] == Kind.MAIN:
-					cells.append(c + Vector2i(dx, dy))
-		if cells.size() < int(icfg.get("min_cells", 8)) or not _has_2x2(cells):
+		var poly := PackedVector2Array()
+		var rad := maxf(b, float(icfg.get("min_radius", 0.8)) + 0.2)
+		var min_cover := float(icfg.get("min_cover", 0.15))
+		while rad >= float(icfg.get("min_radius", 0.8)):  # (a stadium; shrunk, never notched, until no cell is covered by a sliver)
+			poly = IslandShape.capsule(Vector2(c), ang, maxf(a - rad, 0.3), rad)
+			var res := IslandShape.cells_of(poly)
+			if float(res["min_cover"]) >= min_cover:
+				cells = res["cells"]
+				break
+			rad -= 0.02
+		var all_main := not cells.is_empty()
+		for q in cells:
+			if not has(q) or kind[idx(q)] != Kind.MAIN:
+				all_main = false
+		if not all_main or cells.size() < int(icfg.get("min_cells", 8)) or not _has_2x2(cells):
 			continue
 		var own := {}
 		for q in cells:
 			own[idx(q)] = true
 		if not _island_clear(cells, own, occupied, icfg):
 			continue
-		_commit_island(cells, "fork", -1, Vector2(c))
+		_commit_island(cells, "fork", -1, Vector2(c), {"outline": poly})
 		picked.append(c)
 
 

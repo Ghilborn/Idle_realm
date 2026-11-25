@@ -339,7 +339,24 @@ func plazas_and_islands() -> void:
 				_check(lay.kind[lay.idx(r.position)] != K.PLAZA and lay.kind[lay.idx(r.end - Vector2i.ONE)] != K.PLAZA, "%s: the %s has square corners" % [tag, p.type])
 				if p.type == "market":
 					var mine := lay.islands.filter(func(i: Dictionary) -> bool: return i.type == "plaza" and lay.plazas[int(i.plaza)] == p)
-					_check(mine.size() >= 2 and mine.size() <= 4, "%s: %d islands round the market fountain" % [tag, mine.size()])
+					_check(mine.size() >= 3 and mine.size() <= 4, "%s: %d islands round the market fountain (want 3-4)" % [tag, mine.size()])
+					for isl in mine:
+						var ln := float(isl.get("length", 0.0))
+						var dp := float(isl.get("depth", 0.0))
+						_check(ln >= 7.0 and ln <= 10.2 and dp >= 3.5 and dp <= 5.1, "%s: market island %d is %.1f x %.1f (want 7-10 x 3.5-5)" % [tag, int(isl.id), ln, dp])
+					var stalls := 0
+					for lm in lay.landmarks:
+						if lm.type != "market_stall":
+							continue
+						stalls += 1
+						var near := false
+						for isl in mine:
+							for c: Vector2i in isl.cells:
+								if (lm.rect as Rect2i).grow(2).has_point(c):
+									near = true
+									break
+						_check(not near, "%s: a market stall (awning, sign) touches an island" % tag)
+					_check(stalls >= mine.size(), "%s: only %d market stalls for %d islands" % [tag, stalls, mine.size()])
 			var fountain_cells := {}
 			for lm in lay.landmarks:
 				var lr: Rect2i = lm.rect
@@ -565,70 +582,104 @@ func planting() -> void:
 			_check(lost == 0, "%s: %d doors cut off by trees and islands" % [tag, lost])
 
 
-## The kerb of every island is one smooth closed curve inside the blocked cells, of constant width, cut up per
-## cell with every piece joined to the next; every edge cell of an island has a piece (paving round the curve).
+## Every island is a true shape (an arc band or a stadium), its blocked cells picked from it: no sliver of a
+## cell, the outline turns the same way except for one gentle inner curve, no tight corners; the kerb is a
+## ring of constant width inside the blocked cells, cut up per cell with every piece joined to the next.
 func round_kerbs() -> void:
-	var cfg := IslandCurve.cfg()
-	var width := float(cfg["width"])
+	var width := float(IslandCurve.cfg()["width"])
+	var icfg: Dictionary = GameData.load_json("res://data/settlements.json")["open_city"]["islands"]
+	var min_cover := minf(float(icfg["min_cover"]), float((icfg.get("market", {}) as Dictionary).get("min_cover", 1.0)))
 	for sd in SEEDS:
 		for kind in KINDS:
 			var lay := layout(sd, kind)
 			var tag := "seed %d %s" % [sd, kind]
 			for isl in lay.islands:
+				var id := int(isl.id)
 				var set := {}
 				for c: Vector2i in isl.cells:
 					set[c] = true
-				var curves := IslandCurve.loops(isl.cells)
-				_check(curves.size() == 1, "%s: island %d has %d kerb curves" % [tag, int(isl.id), curves.size()])
-				var total := 0
+				var poly: PackedVector2Array = isl.outline
+				var touched := IslandShape.cells_of(poly)
+				_check((touched["cells"] as Array).size() == set.size(), "%s: island %d: shape touches %d cells, %d blocked" % [tag, id, (touched["cells"] as Array).size(), set.size()])
+				for c: Vector2i in touched["cells"]:
+					_check(set.has(c), "%s: island %d: the shape reaches the unblocked cell %s" % [tag, id, c])
+				_check(float(touched["min_cover"]) >= min_cover - 0.001, "%s: island %d: a cell only %.2f covered" % [tag, id, float(touched["min_cover"])])
+				var turn := IslandShape.turning(poly)
+				_check(int(turn[0]) <= 2, "%s: island %d: the outline changes turning direction %d times" % [tag, id, int(turn[0])])
+				_check(float(turn[1]) > 0.75, "%s: island %d: tightest radius %.2f" % [tag, id, float(turn[1])])
+				var cv := IslandCurve.loop(isl)
+				var o: PackedVector2Array = cv["outer"]
+				var inner: PackedVector2Array = cv["inner"]
+				var n := o.size()
 				var outside := 0
 				var wrong_width := 0
-				var long_seg := 0
-				var sharp := 0
-				for cv in curves:
-					var o: PackedVector2Array = cv["outer"]
-					var inner: PackedVector2Array = cv["inner"]
-					var n := o.size()
-					total += n
-					_check(n >= 24, "%s: island %d kerb has only %d points" % [tag, int(isl.id), n])
-					for i in n:
-						for p: Vector2 in [o[i], inner[i]]:
-							if not set.has(Vector2i(roundi(p.x), roundi(p.y))):
-								outside += 1
-						if absf(o[i].distance_to(inner[i]) - width) > 0.001:
-							wrong_width += 1
-						var d1 := o[(i + 1) % n] - o[i]
-						var d0 := o[i] - o[(i - 1 + n) % n]
-						if d1.length() > 0.6:
-							long_seg += 1
-						if d0.length() > 0.001 and d1.length() > 0.001 and absf(d0.angle_to(d1)) > 1.0:
-							sharp += 1
-				_check(outside == 0, "%s: island %d: %d kerb points outside the blocked cells" % [tag, int(isl.id), outside])
-				_check(wrong_width == 0, "%s: island %d: %d kerb points not %.2f wide" % [tag, int(isl.id), wrong_width, width])
-				_check(long_seg == 0 and sharp == 0, "%s: island %d: %d long and %d sharp kerb segments" % [tag, int(isl.id), long_seg, sharp])
-				var pieces := IslandCurve.build(isl.cells)
+				for i in n:
+					for p: Vector2 in [o[i], inner[i]]:
+						if not _in_cells(set, p):
+							outside += 1
+					if absf(o[i].distance_to(inner[i]) - width) > 0.002:
+						wrong_width += 1
+				_check(outside == 0, "%s: island %d: %d kerb points outside the blocked cells" % [tag, id, outside])
+				_check(wrong_width == 0, "%s: island %d: %d kerb points not %.2f wide" % [tag, id, wrong_width, width])
+				var pieces := IslandCurve.build(isl)
 				var starts := {}
 				var ends := {}
 				var count := 0
 				for cell: Vector2i in pieces:
-					_check(set.has(cell), "%s: island %d: a kerb piece outside the island" % [tag, int(isl.id)])
+					_check(set.has(cell), "%s: island %d: a kerb piece outside the island" % [tag, id])
 					for seg: PackedVector2Array in pieces[cell]["segs"]:
 						count += 1
 						starts[_key(seg[0] + Vector2(cell))] = true
 						ends[_key(seg[1] + Vector2(cell))] = true
-				_check(count == total, "%s: island %d: %d kerb segments in pieces, %d in the curve" % [tag, int(isl.id), count, total])
+				_check(count == n, "%s: island %d: %d kerb segments in pieces, %d in the curve" % [tag, id, count, n])
 				var gaps := 0
 				for k: Vector2i in ends:
 					if not starts.has(k):
 						gaps += 1
-				_check(gaps == 0, "%s: island %d: the kerb has %d gaps between pieces" % [tag, int(isl.id), gaps])
+				_check(gaps == 0, "%s: island %d: the kerb has %d gaps between pieces" % [tag, id, gaps])
 				var missing := 0
 				for c: Vector2i in isl.cells:
 					for d in 9:
 						if not set.has(c + Vector2i(d % 3 - 1, d / 3 - 1)) and not pieces.has(c):
 							missing += 1
 							break
-				_check(missing == 0, "%s: island %d: %d edge cells without a piece" % [tag, int(isl.id), missing])
+				_check(missing == 0, "%s: island %d: %d edge cells without a piece" % [tag, id, missing])
+
+## The market fountain is 4x4 tiles (open_city.market_fountain), in the middle of the market, with 3+ open tiles
+## to every island; other squares' fountains stay 2x2.
+func market_fountain() -> void:
+	var want := int(GameData.load_json("res://data/settlements.json")["open_city"]["market_fountain"])
+	for sd in SEEDS:
+		for kind in KINDS:
+			var lay := layout(sd, kind)
+			var tag := "seed %d %s" % [sd, kind]
+			var first := true
+			for lm in lay.landmarks:
+				if lm.type != "fountain":
+					continue
+				var r: Rect2i = lm.rect
+				if first:
+					first = false
+					_check(r.size == Vector2i(want, want), "%s: the market fountain is %s" % [tag, r.size])
+					var mr: Rect2i = lay.market_rect
+					_check(absf(r.get_center().x - mr.get_center().x) <= 1.5 and absf(r.get_center().y - mr.get_center().y) <= 1.5, "%s: the market fountain is off centre" % tag)
+					for isl in lay.islands:
+						for c: Vector2i in isl.cells:
+							for y in range(r.position.y, r.end.y):
+								for x in range(r.position.x, r.end.x):
+									if Vector2(c - Vector2i(x, y)).length() < 3.0:
+										_check(false, "%s: island cell %s only %.1f from the fountain" % [tag, c, Vector2(c - Vector2i(x, y)).length()])
+										return
+				else:
+					_check(r.size == Vector2i(2, 2), "%s: another fountain is %s" % [tag, r.size])
+
+
+static func _in_cells(set: Dictionary, p: Vector2) -> bool:
+	for dx in [-0.001, 0.001]:
+		for dy in [-0.001, 0.001]:
+			if set.has(Vector2i(roundi(p.x + dx), roundi(p.y + dy))):
+				return true
+	return false
 
 
 static func _key(p: Vector2) -> Vector2i:

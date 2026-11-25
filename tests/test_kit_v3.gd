@@ -190,11 +190,18 @@ static func check_seating(seed_value: int) -> Array[String]:
 							if absf(float(levels[k]) - below_top) > 1.0:
 								fails.append("%s: storey %d at z %.1f, the one below ends at %.1f" % [tag, k, float(levels[k]), below_top])
 							below_top = float(levels[k]) + float(wd["storey"])
+						var deck: bool = String(b["type"]) == "castle" and rsn == "castle" and BuildingShape.layout_version >= 5  # (the keep's flat deck sits on the wall top)
+						if BuildingKit.steep_plan(b, lk, BuildingShape.parts_of(b)) != null:
+							# a planned roof (open cities) has pieces at every height step; its sheet is modelled over the common wall top
+							var low: float = roof_z.keys().min()
+							if absf(low + float(_dims_of(c, "common")["top"]) - below_top) > 1.0:
+								fails.append("%s: planned roof base %.1f vs wall top %.1f" % [tag, low, below_top])
+							continue
 						if roof_z.size() != 1:
 							fails.append("%s: roof z values %s" % [tag, roof_z.keys()])
 							continue
 						var rz: float = roof_z.keys()[0]
-						if absf(rz + float(rd["top"]) - below_top) > 1.0:
+						if absf(rz + (0.0 if deck else float(rd["top"])) - below_top) > 1.0:
 							fails.append("%s: roof base %.1f (+eave %.1f) vs wall top %.1f" % [tag, rz, float(rd["top"]), below_top])
 						if fails.size() > 20:
 							BuildingKit.reset()

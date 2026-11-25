@@ -207,7 +207,7 @@ func saves_and_timing() -> void:
 		SaveGame.write(data, path)
 		var read := SaveGame.read(path)
 		SaveGame.delete(path)
-		_check(not read.is_empty() and int(read["version"]) == SaveGame.VERSION and SaveGame.VERSION == 3, "a version-2 save reads as version 3")
+		_check(not read.is_empty() and int(read["version"]) == SaveGame.VERSION and SaveGame.VERSION >= 3, "a version-2 save reads as the current version")
 		var h: Dictionary = read["hero"]
 		var eq: Dictionary = h["equipment"]
 		_check(eq["weapon"] == "longsword:iron_ore" and eq["armor"] == old_armor and eq["feet"] == BOOTS, "%s: weapon, body armour and boots kept" % old_armor)
@@ -226,7 +226,7 @@ func saves_and_timing() -> void:
 	# A version-3 save is left alone, and keeps the empty body slot.
 	hero.equipment = {"weapon": "longsword:iron_ore", "armor": "", "shirt": SHIRT}
 	var v3 := SaveGame.capture(world, hero, 1000.0)
-	_check(int(v3["version"]) == 3 and SaveGame.migrate(v3) == v3, "a current save is not migrated")
+	_check(int(v3["version"]) == SaveGame.VERSION and SaveGame.migrate(v3) == v3, "a current save is not migrated")
 	_check((v3["hero"] as Dictionary)["equipment"]["armor"] == "" and not (v3["hero"] as Dictionary)["equipment"].has("legs"), "a hero with legs off saves without them")
 	world.free()
 	# Equip timing: recomposing a hero from 8 layers (existing layers stand in; caches cold, then warm).

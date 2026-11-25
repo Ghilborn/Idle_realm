@@ -287,7 +287,13 @@ static func ground_patch(gen: WorldGenerator, cell: Vector2i) -> Dictionary:
 	var at := _pick(GRASS, gen.cell_random(cell, 2))
 	var cp := cell_px()
 	var origin := Vector2(at * cp) + Vector2(cp * 0.5, cp - tile_px().y * 0.5)
-	return {"texture": load(RENDERED_SHEET) as Texture2D, "origin": origin, "scale": sheet_scale()}
+	var out := {"texture": load(RENDERED_SHEET) as Texture2D, "origin": origin, "scale": sheet_scale()}
+	if ResourceLoader.exists(GRASS_SHEET):  # the short lawn the island's inner cells have, so the edge cells match
+		var lawn: Array = GRASS_PLAIN if gen.region_value(cell, 8) > 0.6 else GRASS_SHORT
+		var lt: int = lawn[int(gen.cell_random(cell, 13) * lawn.size()) % lawn.size()]
+		out["carpet"] = load(GRASS_SHEET) as Texture2D
+		out["carpet_origin"] = Vector2(lt * cp, 0) + Vector2(cp * 0.5, cp - tile_px().y * 0.5)
+	return out
 
 
 static var _plant_cell := Vector2i(1 << 30, 1 << 30)
@@ -306,6 +312,10 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		return _pick(FLOOR, r) if tile == WorldGenerator.Tile.FLOOR else _pick(COBBLE, r)  # floorboards, stone walls cut away
 	if tile == WorldGenerator.Tile.VOID and Dungeons.is_dungeon(cell):
 		return _pick(ROAD_DIRT, r) if _rendered else _pick(DIRT, r)  # cave floor drawn on under the rim (CaveEdges cuts it)
+	if _rendered and tile == WorldGenerator.Tile.BUILDING:
+		var tn: SettlementTown = gen.town if gen.town.contains(cell) else gen.pois.built_city_town_at(cell)
+		if tn != null and tn.paved_props.has(cell):
+			return _pick(COBBLE, r)  # under a fountain or stall: paving, not bare earth
 	if _rendered and _plantable(tile):
 		var pc := plant_at(gen, cell)
 		if pc > 0:

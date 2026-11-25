@@ -31,16 +31,26 @@ var _lift: float
 var _kit: Array[Dictionary] = []  # kit pieces to draw ([] = the placeholder block)
 
 
+## Is this world cell wall, tower, gate or water gate in the settlement's layout? (Not `town.kind_at`:
+## that is the town's own, coarser Kind enum, where walls, towers and gates share or lose their kinds.)
+static func is_wall_cell(town: SettlementTown, cell: Vector2i) -> bool:
+	var lay := town.layout
+	var lc := cell - town.origin
+	if lay == null or not lay.has(lc):
+		return false
+	var K := SettlementLayout.Kind
+	var k := int(lay.kind[lay.idx(lc)])
+	return k == K.WALL or k == K.TOWER or k == K.GATE or k == K.WATER_GATE
+
+
 ## What a wall piece needs to know to pick its kit art: "nb" (which neighbours are wall, tower,
 ## gate or water-gate cells) and "out_l" / "out_r" (its +y / +x side is outside the town wall).
 static func kit_info(town: SettlementTown, p: Dictionary) -> Dictionary:
-	var K := SettlementLayout.Kind
 	var c: Vector2i = (p["rect"] as Rect2i).position
 	var nb := 0
 	var bits := [[Vector2i(1, 0), NB_PX], [Vector2i(-1, 0), NB_NX], [Vector2i(0, 1), NB_PY], [Vector2i(0, -1), NB_NY]]
 	for e: Array in bits:
-		var k := town.kind_at(c + (e[0] as Vector2i))
-		if k == K.WALL or k == K.TOWER or k == K.GATE or k == K.WATER_GATE:
+		if is_wall_cell(town, c + (e[0] as Vector2i)):
 			nb |= int(e[1])
 	return {"nb": nb, "out_l": not town.inside_walls(c + Vector2i(0, 1)), "out_r": not town.inside_walls(c + Vector2i(1, 0))}
 

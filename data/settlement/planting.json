@@ -8,7 +8,16 @@
 		"flower": 0.55,
 		"bush": 0.3,
 		"fern": 0.1,
-		"tree_min_cells": 14
+		"tree_min_cells": 14,
+		"clump_min_cells": 30,
+		"spine_depth": 1.3,
+		"bush_gap": 1,
+		"berry_share": 0.7,
+		"clump_count": 3,
+		"clump_per": 9,
+		"clump_gap": 3.2,
+		"clump_radius": 1.25,
+		"clump_fill": 0.92
 	},
 	"districts": {
 		"garden": {

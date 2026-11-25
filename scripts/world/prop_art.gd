@@ -12,6 +12,8 @@ var cemetery_kit_chest := false  # set by PoiManager when CemeteryKit is active
 var _t := 0.0
 var _seed := 0.0
 var _was_open := false
+var _frame := -1  # the fountain's water frame on show
+var _fountain_shadow: Sprite2D  # the fountain's multiply shadow
 ## Pixels the prop is drawn up by the height level of its cell (roadmap 14.2/14.3); its position
 ## (and so its Y-sort) stays on level 0, like walkers.
 var lift := 0.0
@@ -46,8 +48,35 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	queue_redraw()
 
 
+## The market's 4x4 fountain draws the rendered art (FountainArt) once its texture is loaded; the 2x2 ones stay code-drawn.
+func _big_fountain() -> bool:
+	return kind == "fountain" and int(get_meta("size", 2)) >= 4 and FountainArt.ready()
+
+
+func _ready() -> void:
+	if kind == "fountain" and int(get_meta("size", 2)) >= 4 and FountainArt.frame_count() > 0:
+		# off screen: no frame stepping, no redraws (it comes back with the first frame it is seen again)
+		var vn := VisibleOnScreenNotifier2D.new()
+		var vb := FountainArt.bounds().grow(24.0)
+		vn.rect = Rect2(vb.position + Vector2(0, -16.0 - lift), vb.size)
+		vn.screen_entered.connect(set_process.bind(true))
+		vn.screen_exited.connect(set_process.bind(false))
+		add_child(vn)
+		set_process(false)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	if _big_fountain():
+		if _fountain_shadow == null:
+			_fountain_shadow = FountainArt.make_shadow(Vector2(0, -16.0 - lift))
+			add_child(_fountain_shadow)
+		var f := FountainArt.frame_at(_t)
+		if f != _frame:
+			_frame = f
+			queue_redraw()
+		return
 	if kind == "chest":
 		var open := dungeons != null and dungeons.opened.has(cell)
 		if open != _was_open:
@@ -82,6 +111,7 @@ static var _stall_count := 0
 static func sprite_for(k: String) -> Array:
 	if not _sprites_loaded:
 		_sprites_loaded = true
+		FountainArt.warm()  # the market fountain's art, on a worker thread
 		for atlas: String in ["props", "props2", "props3", "stalls", "kit", "roofs_thatch", "roofs_red", "roofs_slate", "roofs_blue"]:  # stalls: market stall variants (stall_0..)
 			if not HeroSprites.has_layer(atlas):
 				continue
@@ -200,6 +230,9 @@ func _draw() -> void:
 	if lift != 0.0:
 		draw_set_transform(Vector2(0, -lift))
 	if _draw_crypt_kit():
+		return
+	if _big_fountain():
+		FountainArt.draw(self, Vector2(0, -16.0 - lift), maxi(_frame, 0))  # (the footprint centre is half a cell up from the cell)
 		return
 	if _draw_sprite():
 		return

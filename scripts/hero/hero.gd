@@ -18,6 +18,8 @@ signal item_message(text: String, color: Color)
 signal scroll_found(spell_id: String)  # a Spell Scroll turned up: the HUD shows a notice to close
 
 const HOP_TILES := 30.0
+const HOP_STALL := 3  # hops without getting nearer, outside the city wall, before going through the city
+const NO_GOAL := Vector2i(-99999, -99999)
 const GATE_LEG_STEPS := 24  # outside the city wall: steps along the way round to a gate per leg
 const CITY_SEARCH_TILES := 45.0  # in the city: places this near are first looked for in one search...
 const CITY_SEARCH_MARGIN := 40  # ...over this much ground round them
@@ -565,6 +567,14 @@ func _travel() -> void:
 			dest = town.gate_waypoint(cell, dest)
 			if dest == cell:
 				dest = aim
+				# Outside the wall, the city between here and a spot outside it on its far side, and the
+				# hops going round and round in a pocket: through the city by its gates.
+				if not plan.is_empty() and not town.inside_walls(cell) and not town.inside_walls(aim) \
+						and (bool(plan.get("via_city", false)) or _hops_stalled(aim, Vector2(aim - cell).length())):
+					var through := town.city_crossing_waypoint(cell, aim)
+					if through != cell:
+						plan["via_city"] = true
+						dest = through
 			if _ride_leg(town, dest):
 				return  # on horseback inside the wall: by main streets only
 	var to := Vector2(dest - cell)
@@ -600,6 +610,13 @@ func _travel() -> void:
 					and walk_to(hop, path_search_margin + 6):
 				_set_activity(_travel_text())
 				return
+	# No hop leads on, outside the wall with the city between here and a spot outside it: through the city.
+	if not in_dungeon() and walled_town != null and not plan.is_empty() and not bool(plan.get("via_city", false)) \
+			and not walled_town.inside_walls(cell) and not walled_town.inside_walls(dest) \
+			and walled_town.city_crossing_waypoint(cell, dest) != cell:
+		plan["via_city"] = true
+		_travel()
+		return
 	# Something big in the way (a mountain range, a lake): plot a rough route round it, on a
 	# coarser and coarser map so even a very long way round is found.
 	for tier: Array in [[4, 24], [8, 40], [16, 64]]:
@@ -626,6 +643,22 @@ func _travel() -> void:
 	plan = {}
 	rest(0.3)
 	_set_activity("Rethinking…")
+
+
+## Counts the hops made towards `dest` that did not bring the hero nearer than the nearest so far
+## (kept in the plan); true after HOP_STALL of them, when the hero is going round in a pocket.
+func _hops_stalled(dest: Vector2i, dist: float) -> bool:
+	if plan.get("hop_goal", NO_GOAL) != dest:
+		plan["hop_goal"] = dest
+		plan["hop_best"] = dist
+		plan["hop_stall"] = 0
+		return false
+	if dist < float(plan["hop_best"]) - 3.0:
+		plan["hop_best"] = dist
+		plan["hop_stall"] = 0
+	else:
+		plan["hop_stall"] = int(plan["hop_stall"]) + 1
+	return int(plan["hop_stall"]) >= HOP_STALL
 
 
 ## A walkable cell `length` tiles toward the destination, turned by `spread` radians. With the

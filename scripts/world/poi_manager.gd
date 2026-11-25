@@ -183,7 +183,10 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 	var i := 0
 	for w: Dictionary in p.get("walls", []):
 		var wb := WallBlock.new()
-		wb.setup(world, w)
+		var wd: Dictionary = w.duplicate()
+		if p.get("town") is SettlementTown:
+			wd.merge(WallBlock.kit_info(p["town"], wd))  # the run / corner pieces need the neighbours
+		wb.setup(world, wd)
 		world.add_child(wb)
 		nodes.append(wb)
 	for spec: Dictionary in p["npc_specs"]:

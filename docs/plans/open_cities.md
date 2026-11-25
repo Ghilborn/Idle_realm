@@ -30,7 +30,11 @@ planting) and `reference_art/cities/building style - Nonsquare example*.jfif` (s
 | Trades and stores | Around the market square (owner, after wave 1 started): stores and main trades front it, the rest on the next ring. Stables stay by the gate, dock trades at the docks, mine trades at the mine. |
 | Planting | Replanted with the existing meadow assets (trees, bushes, flowers, grass); no new plant models. |
 | Gate 1 | Layout approved 2026-11-25, with: rounded kerbs on the islands (smooth curve of constant width, `island_curve.gd`), assayers removed from the game. |
-| Roofs | Redesign: no building has two long roof sections; one dominant ridge, other roofs shorter and lower. Mock-ups first. |
+| Roofs | No building has two long roof sections: one dominant ridge. Mix of families A-D approved 2026-11-25 (build/mockups/roofs/roof_families.png): mostly A, B for variety, C on a few taller buildings, D on villas and key trades. |
+| Fountain | Market fountain 4x4 tiles and animated (pale water to the rim, smooth stone). Approved in game as is, 2026-11-25; paving replaces the dark ground under it. |
+| Walls | North-south city and castle walls must be continuous runs, not sideways pieces (owner, 2026-11-25). |
+| Castle keep | Flat battlemented stone roof (owner, 2026-11-25). |
+| Gate 2 | Roofs approved 2026-11-25 with one change: no secondary ridge parallel to the main one, at any length (owner circled the thatched provisioner, the house right of the market, the tavern). Remaining roof sets follow, incl. thatch with a single ridge. |
 | Hero hidden | A building in front of the hero is cut low (ground-floor stubs), replacing the circle for buildings. |
 | Zoom | Default view 1.4x further out, as well as the wider spacing. |
 | Hero's house | One big plot per city, sized for the keep; buy it, build, upgrade in place. Unbuilt part is garden. |
@@ -98,3 +102,12 @@ blacksmith, the bank, the plaza and a home street.
 - **Cut-low pop:** switching whole buildings on and off as the hero walks needs a short fade and
   hysteresis, or it flickers.
 - **Seed identity:** home city changes for every world (migration is one-way; back up the save first).
+
+
+**Wave 2 status (tasks 6, 7):** done. The city's one plot fits every house tier (tests `housing w2`); upgrades replace the house in place (`CityPlots.home_ground`: own plot stays on the plot, a wilds house stays in the wilds, never downsized; rules in `data/city_plots.json` `upgrade`). `SaveGame.VERSION` 4: saves made in an older layout get `layout_from`; the house moves to the new plot (else the nearest wilds spot, plot price paid back), hero, horse post, bookmarks, quests and memory are re-resolved on restore; `user://backups/before_v4/` holds the save and `characters/` once (tests `saves v4`). No hiring system exists in the code yet, so nothing to migrate there.
+
+**Roofs (tier 2, 2026-11-25):** the roof planner (`scripts/world/roof_plan.gd`, rules and tests in `tests/test_roof_plan.gd`) plans one dominant ridge per building on a height field (1 step per cell, rise capped by `data/building_kit.json` `roofs.hmax`, flat deck above). Cell pieces of the sheet `roofs_steep` (`tools/blender/kit3_roofset.py`, common slate) draw it; `BuildingKit._roof` uses them for layout v5 buildings in the `roofs.sets` roof sets and falls back to the old rows otherwise. Not yet in the sheet: roof shadow / glow sprites, corner turret, per-wing storeys (family C's tall block), hips next to another roof, other roof sets.
+
+**Roofs, cover pass (2026-11-25):** `tests/roof_cover.gd` composes the planned pieces' alpha masks and compares them with the projected silhouette of the height field (`tools/roof_cover.gd -- --seed=7 --variants=3 --pokes`; the suite samples every 7th building, `IDLE_ROOF_COVER_FULL=1` runs all). Fixes: wall columns wherever a gable end stands over a lower roof (`RoofPlan._face_open`), wings run to the main ridge line (even spans), small dormers `dormer2_x/y` for 2.5-3 step slopes (`kit3_roofset.py`), `BuildingShape.make` nudges notches (or keeps a rectangle) until the roof planner is sound (layout 5, parallel ratios 0.4), the keep draws a flat ashlar deck at the wall top (`BuildingKit._castle_deck`).
+
+**Roofs, batch 2 (2026-11-25):** roof sets `farm` (thatch) and `slum` (wood shingle) now go through the planner on their own sheets `roofs_{steep,shallow}_{thatch,shingle}` (same piece ids; `ROOF_COVER=thatch|shingle` in `tools/blender/kit3_roofset.py`; `roofs.set_suffix` in `data/building_kit.json`). Far-edge hip pieces `hip_far_{x,y}_{eave,mid}` are in all six sheets and `roofs.hips` is on (family B, small D roofs). `build/roofbatch/render_covers.sh`, `render_hips.sh`, `render_far.sh ids` re-render. Not done: per-wing storeys (needs per-part wall stacks, wall faces exposed above a lower wing, planner eave levels; only safe where the building shows a loft above its interior floors).

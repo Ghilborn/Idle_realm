@@ -195,6 +195,59 @@ func _plant_ground() -> void:
 		codes[i] = art
 
 
+## A big island, laid out like a garden bed: lawn to the kerb, a spine of bushes along the middle (the cells
+## deepest inside, spaced `bush_gap` apart) and flower clumps (3+, `clump_radius` wide, spaced apart) on the
+## ground between the spine and the kerb. `depth`: each cell's distance to the outline.
+func _plant_big_island(isl: Dictionary, depth: Dictionary, keep: float, cfg: Dictionary) -> void:
+	var cells: Array = isl.cells
+	var spine_min := float(cfg.get("spine_depth", 1.7))
+	var gap := int(cfg.get("bush_gap", 2))
+	var inner: Array[Vector2i] = []
+	for c: Vector2i in cells:
+		if float(depth[c]) >= keep:
+			inner.append(c)
+			codes[layout.idx(c)] = EMPTY
+	# Bushes down the middle: spaced along the island by a hash-shifted lattice.
+	var bushes: Array[Vector2i] = []
+	for c in inner:
+		if float(depth[c]) < spine_min:
+			continue
+		var near := false
+		for b in bushes:
+			if maxi(absi(b.x - c.x), absi(b.y - c.y)) < gap + 1 and (b - c).length() < gap + 0.5:
+				near = true
+				break
+		if not near:
+			bushes.append(c)
+			codes[layout.idx(c)] = BUSH_BERRY if _r(layout.idx(c), 22) < float(cfg.get("berry_share", 0.7)) else BUSH_SMALL
+	# Flower clumps: the cells whose hash is lowest, at least `clump_gap` apart from each other and from the bushes.
+	var order := inner.duplicate()
+	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _r(layout.idx(a), 31) < _r(layout.idx(b), 31))
+	var centres: Array[Vector2i] = []
+	var want := maxi(int(cfg.get("clump_count", 3)), inner.size() / int(cfg.get("clump_per", 14)))
+	var cgap := float(cfg.get("clump_gap", 3.2))
+	for c in order:
+		if centres.size() >= want:
+			break
+		var ok := true
+		for o in centres:
+			if (o - c).length() < cgap:
+				ok = false
+		for b in bushes:
+			if (b - c).length() < 1.2:
+				ok = false
+		if ok:
+			centres.append(c)
+	var rad := float(cfg.get("clump_radius", 1.25))
+	for c in inner:
+		if bushes.has(c):
+			continue
+		for o in centres:
+			if (o - c).length() <= rad and _r(layout.idx(c), 33) < float(cfg.get("clump_fill", 0.85)):
+				codes[layout.idx(c)] = FLOWERS
+				break
+
+
 func _plant_islands() -> void:
 	var isl_cfg: Dictionary = _cfg.get("island", {})
 	for i in layout.island.size():
@@ -211,6 +264,18 @@ func _plant_islands() -> void:
 				codes[i] = FERN
 			else:
 				codes[i] = FLOWERS
+	# Nothing but lawn near the kerb: a flower or bush needs its cell's centre `flower_inset` + half a tile
+	# inside the outline, or its sprite pokes over the kerb (the back edge especially).
+	var keep := float(IslandCurve.cfg().get("width", 0.22)) + float(IslandCurve.cfg().get("flower_inset", 0.33))
+	for isl: Dictionary in layout.islands:
+		var depth := {}
+		for c: Vector2i in isl.cells:
+			var ed := IslandShape.edge_distance(isl.outline, Vector2(c))
+			depth[c] = ed
+			if ed < keep:
+				codes[layout.idx(c)] = EMPTY
+		if (isl.cells as Array).size() >= int(isl_cfg.get("clump_min_cells", 30)):
+			_plant_big_island(isl, depth, keep, isl_cfg)
 	# One tree in an island big enough: the inner cell with the most room round it, with nothing that
 	# must stay visible up-screen of it (the island's own rim does not count), a mid-size tree.
 	for isl: Dictionary in layout.islands:

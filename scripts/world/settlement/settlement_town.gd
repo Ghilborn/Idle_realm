@@ -249,7 +249,7 @@ func _plant_gardens() -> void:
 		if layout.island[i] != 0 or SettlementPlanting.is_blocking(planting.codes[i]):
 			_k[i] = Kind.PROP
 	for isl in layout.islands:  # the rounded kerb of every island, cut up by the cells it passes through
-		var pieces := IslandCurve.build(isl.cells)
+		var pieces := IslandCurve.build(isl)
 		for c: Vector2i in pieces:
 			island_pieces[c + origin] = pieces[c]
 
@@ -257,6 +257,9 @@ func _plant_gardens() -> void:
 ## World cell -> {"segs", "grass"} (IslandCurve.build): the piece of an island's rounded kerb in each edge
 ## cell of an island (open cities). The cell under a piece shows paving, the grass is drawn inside the curve.
 var island_pieces: Dictionary = {}
+
+## World cells under a fountain or stall: paved like the square round them (not bare ground).
+var paved_props: Dictionary = {}
 
 
 ## Is this world cell an edge cell of a planted island (it shows paving with the curved kerb and grass on it)?
@@ -1081,10 +1084,15 @@ func _add_landmarks() -> void:
 		var at := r.position + r.size / 2
 		if r.size.x <= 1 or r.size.y <= 1:
 			at = r.position + Vector2i(r.size.x - 1, r.size.y - 1)
-		props.append({"cell": at, "kind": kind})
+		var prop := {"cell": at, "kind": kind}
+		if kind == "fountain":
+			prop["size"] = r.size.x  # tiles across (2; the market's is bigger in open cities): PropArt reads it from the node's meta "size"
+		props.append(prop)
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				_set_kind(Vector2i(x, y), Kind.PROP)
+				if kind == "fountain" or kind == "stall":
+					paved_props[Vector2i(x, y)] = true
 	for hp in layout.hitching_posts:
 		props.append({"cell": Vector2i(hp.cell) + origin, "kind": "hitching_post"})
 
@@ -1223,7 +1231,9 @@ func inside_walls(c: Vector2i) -> bool:
 ## outside (outside_steps), since a lake or the wall itself may lie between a gate and the
 ## straight line to it.
 func gate_waypoint(from: Vector2i, to: Vector2i) -> Vector2i:
-	if gates.is_empty() or gates.has(from) or inside_walls(from) == inside_walls(to):
+	if gates.is_empty():
+		return from
+	if gates.has(from) or inside_walls(from) == inside_walls(to):
 		return from
 	var best := from
 	var best_d := INF
@@ -1236,13 +1246,64 @@ func gate_waypoint(from: Vector2i, to: Vector2i) -> Vector2i:
 			if steps < 0:
 				continue  # no way round to this gate from here
 			lead = float(steps)
-		var d := lead + Vector2(to - g).length()
-		if d < best_d:
+		var trail := Vector2(to - g).length()
+		var d := lead + trail
+		if d < best_d and not (g == _entered_by and to == _trip_to):
 			best_d = d
 			best = g
+	if best != from and to == _trip_to and _entered_by != NO_CELL and not inside_walls(to):
+		_exited_by = best  # (the gate this trip leaves by: not to be entered again by city_crossing_waypoint)
+		_trip_to = to
 	return best
 
 
+## Does the straight line from `a` to `b` pass through the walled city?
+func _crosses_wall(a: Vector2i, b: Vector2i) -> bool:
+	var d := Vector2(b - a)
+	var n := int(d.length() / 2.0)
+	for i in range(1, n):
+		var c := a + Vector2i((d * (float(i) / float(n))).round())
+		if _has(c) and inside_walls(c):
+			return true
+	return false
+
+
+## For a hero outside the wall going to a spot outside it on the far side of the city, who has found
+## that the way round is shut (hops along the line end in a pocket against the wall, a lake or the
+## land's shape): by the city. First to the gate that is nearest on foot and best placed for the goal,
+## then in through it (the way out is chosen by `gate_waypoint` from there, never the gate it came in
+## by). `from` when the city is not in the way, or no gate can be reached from here.
+func city_crossing_waypoint(from: Vector2i, to: Vector2i) -> Vector2i:
+	if gates.is_empty() or inside_walls(from) or inside_walls(to) or not _crosses_wall(from, to):
+		return from
+	if to == _trip_to and _exited_by != NO_CELL:
+		return from  # (this trip already went through the city and left it by a gate: on to the goal, not back in)
+	if gates.has(from):
+		_entered_by = from
+		_trip_to = to
+		for d: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+			var k := _kind(from + d) if _has(from + d) else Kind.WALL
+			if inside_walls(from + d) and (k == Kind.ROAD or k == Kind.PLAZA or k == Kind.ALLEY):
+				return from + d
+		return from
+	_trip_to = to
+	_entered_by = NO_CELL
+	_exited_by = NO_CELL
+	var best := from
+	var best_d := INF
+	for gi in gates.size():
+		var steps := outside_steps(gi, from)
+		var lead := float(steps) if steps >= 0 else 2.0 * Vector2(gates[gi] - from).length()  # (off the streets and fields: by eye)
+		var d := lead + Vector2(to - gates[gi]).length()
+		if d < best_d:
+			best_d = d
+			best = gates[gi]
+	return best
+
+
+var _entered_by := NO_CELL  # the gate a trip across the city went in by (its way out is another gate)
+var _exited_by := NO_CELL  # the gate it is to leave by
+var _trip_to := NO_CELL  # that trip's goal
 var _gate_fields: Array[PackedInt32Array] = []  # per gate: steps from each layout cell (outside the wall), -1 = none
 
 

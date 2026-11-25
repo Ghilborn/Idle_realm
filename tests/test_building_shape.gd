@@ -47,6 +47,8 @@ static func check_helper() -> Array[String]:
 	if BuildingShape.parts_of({"rect": Rect2i(3, 4, 5, 6)}) != [Rect2i(3, 4, 5, 6)]:
 		fails.append("a building without parts is its rect")
 	var made := 0
+	var was_check := BuildingShape.roof_check
+	BuildingShape.roof_check = false  # (the geometry of every shape; which ones the roof planner allows is tested in the roof plan tests)
 	for shape in BuildingShape.SHAPES:
 		var m := BuildingShape.min_size(shape)
 		for extra in [Vector2i(0, 0), Vector2i(1, 2), Vector2i(3, 1), Vector2i(2, 4)]:
@@ -135,6 +137,7 @@ static func check_helper() -> Array[String]:
 						fails.append("%s: a shape on a 4x4 lot" % tag)
 	if made < 100:
 		fails.append("only %d shapes made" % made)
+	BuildingShape.roof_check = was_check
 	return fails
 
 

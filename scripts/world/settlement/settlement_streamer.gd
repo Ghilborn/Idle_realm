@@ -352,6 +352,7 @@ func _make(it: Array) -> Node:
 				return null
 			var pr := PropArt.new()
 			pr.setup(world, (it[1] as Dictionary)["cell"], String((it[1] as Dictionary)["kind"]))
+			pr.set_meta("size", int((it[1] as Dictionary).get("size", 2)))
 			pr.visible = world.is_shown((it[1] as Dictionary)["cell"])
 			if town.building_at(pr.cell).has("interior") and not pr.is_in_group("building_parts"):
 				pr.add_to_group("building_parts")  # (its building may be made later: redrawn on cut-away)

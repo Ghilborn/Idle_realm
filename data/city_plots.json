@@ -8,6 +8,12 @@
 	"reserve_for_plot": true,
 	"wilds_home_distance": 50.0,
 	"door_to_street": true,
+	"upgrade": {
+		"_comment": "Each city has one plot, lot-sized for the Keep (the largest house). The hero buys it once and builds a first house; a bigger deed replaces the house in place (furniture, storage and stall carry over; the unbuilt rest of the lot is garden and stays walkable; the door always reaches the street front). in_place: upgrades on the own plot never buy another plot or go to the wilds. wilds_stay: a house in the wilds is upgraded in the wilds, never moved into the city. never_downsize: a house is only replaced by a higher tier.",
+		"in_place": true,
+		"wilds_stay": true,
+		"never_downsize": true
+	},
 	"save_up": {
 		"_comment": "A hero with a deed but too little gold for any plot the house fits on waits (keeps adventuring, retries every 2 min) instead of settling in the wilds, when: the cheapest fitting plot costs at most max_price and the hero has at least price x min_fraction / patience in gold (bag + bank, plus the resale of an old plot). patience = product of trait_patience for the hero's traits. Loners (wilds_home_distance) never wait. A house that fits no plot at all (the Keep on most seeds) goes to the wilds at once. door_to_street: a house on a plot puts its door in the visible wall (+y or +x) nearer the plot's street front.",
 		"enabled": true,

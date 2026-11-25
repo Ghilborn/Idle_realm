@@ -44,6 +44,8 @@ func setup(world: WorldMap, the_cell: Vector2i, level: int, piece: Dictionary) -
 		lawn.texture = look.get("texture")
 		lawn.origin = look.get("origin", Vector2.ZERO)
 		lawn.scale_px = float(look.get("scale", 1.0))
+		lawn.carpet = look.get("carpet")
+		lawn.carpet_origin = look.get("carpet_origin", Vector2.ZERO)
 		add_child(lawn)
 	queue_redraw()
 
@@ -117,6 +119,8 @@ class _Lawn:
 	var texture: Texture2D
 	var origin := Vector2.ZERO  # texture pixel of the cell centre
 	var scale_px := 1.0
+	var carpet: Texture2D  # the lawn blades over the ground
+	var carpet_origin := Vector2.ZERO
 
 	func _ready() -> void:
 		queue_redraw()
@@ -129,5 +133,11 @@ class _Lawn:
 				for p in pts:
 					uvs.append((origin + p * scale_px) / sz)
 				draw_colored_polygon(pts, Color.WHITE, uvs, texture)
+				if carpet != null:
+					var cuv := PackedVector2Array()
+					var csz := carpet.get_size()
+					for p in pts:
+						cuv.append((carpet_origin + p * scale_px) / csz)
+					draw_colored_polygon(pts, Color.WHITE, cuv, carpet)
 			else:
 				draw_colored_polygon(pts, Color(0.36, 0.5, 0.22))

@@ -171,6 +171,25 @@ static func _reaches(gen: WorldGenerator, start: Vector2i, goal: Vector2i, house
 
 # --- Choosing and buying ---------------------------------------------------------------------
 
+## Where a house upgrade may go, so the hero never flips between the city plot and the wilds
+## (data "upgrade"): "plot" = the house stands on the hero's own plot and the bigger one replaces it
+## there (no second plot is bought); "wilds" = it stands out in the wilds and upgrades stay out there;
+## "any" = no house yet, or a plot too small for the new house (then the hero may move: the old plot
+## is sold back).
+static func home_ground(hero: Hero, size: Vector2i) -> String:
+	if hero.house == null:
+		return "any"
+	var rules: Dictionary = data().get("upgrade", {})
+	if not hero.city_plot.is_empty() and on_own_plot(hero, hero.house.rect):
+		var lot: Rect2i = hero.city_plot["rect"]
+		if bool(rules.get("in_place", true)) and size.x <= lot.size.x and size.y <= lot.size.y:
+			return "plot"
+		return "any"
+	if hero.city_plot.is_empty() and bool(rules.get("wilds_stay", true)):
+		return "wilds"
+	return "any"
+
+
 ## True if this hero would rather live out in the wilds (Loners, far-ranging heroes).
 static func prefers_wilds(hero: Hero) -> bool:
 	return hero.personality.k("home_distance") >= float(data().get("wilds_home_distance", 50.0))
@@ -181,14 +200,15 @@ static func prefers_wilds(hero: Hero) -> bool:
 ## default all their gold). {plot, rect} or {}.
 static func choose(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i(), budget: int = -1) -> Dictionary:
 	var gen := hero.world().generator
+	var ground := home_ground(hero, size)
 	if not hero.city_plot.is_empty():
 		var own := plot(gen, int(hero.city_plot["sid"]))
 		if not own.is_empty():
 			var r := house_rect(gen, own, size, ignore)
 			if r.has_area():
 				return {"plot": own, "rect": r}
-	if prefers_wilds(hero):
-		return {}
+	if ground != "any" or prefers_wilds(hero):
+		return {}  # an upgrade stays where the house stands (see home_ground)
 	var money := budget if budget >= 0 else hero.gold + hero.bank_gold
 	if not hero.city_plot.is_empty():
 		money += resale_value(hero)  # the old plot is sold back on moving
@@ -229,7 +249,7 @@ static func cheapest_fitting(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i
 ## flip-flops: each re-check gives the same answer until gold changes.
 static func should_save_up(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> bool:
 	var cfg: Dictionary = data().get("save_up", {})
-	if not bool(cfg.get("enabled", true)) or prefers_wilds(hero):
+	if not bool(cfg.get("enabled", true)) or prefers_wilds(hero) or home_ground(hero, size) != "any":
 		return false
 	var price := cheapest_fitting(hero, size, ignore)
 	if price < 0 or price > int(cfg.get("max_price", 3000)):

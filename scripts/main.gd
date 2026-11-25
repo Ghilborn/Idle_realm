@@ -359,7 +359,7 @@ func _ready() -> void:
 ##   --start=blacksmith    ...or inside a town building (bank, healer, tailor, castle...; --outside=1: in the street before it)
 ##   --start=gate          ...or on the main street just outside the city's main gate (--outside=N cells out)
 ##   --start=castle_road   ...or on the main street up to the castle (--outside=N cells below its door)
-##   --start=island        ...or in the street before the planted island nearest the plaza (open cities; --outside=N: N cells to the side)
+##   --start=island        ...or in the street before the biggest planted island (open cities; --outside=N: N cells to the side)
 ##   --still=1             the hero stands still where it starts (screenshots)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 ##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave, mine, tomb, beginner (the cellars by town)
@@ -387,6 +387,14 @@ func _user_arg(key: String) -> String:
 func _start_cell() -> Vector2i:
 	if not _heights_demo.is_empty():
 		return HeightDemo.start_cell(_heights_demo, _user_arg("at"))
+	if _user_arg("cell") != "":  # dev: --cell=x,y starts at the nearest walkable cell to it (wall shots)
+		var cp := _user_arg("cell").split(",")
+		var c0 := Vector2i(int(cp[0]), int(cp[1]))
+		for r in range(0, 12):
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					if generator.is_walkable(c0 + Vector2i(dx, dy)):
+						return c0 + Vector2i(dx, dy)
 	var want := _user_arg("start")
 	if want in ["meadow_crypt", "crypt", "cave", "mine", "tomb", "beginner"]:
 		for r in range(200, 4000, 200):
@@ -406,10 +414,19 @@ func _start_cell() -> Vector2i:
 						if generator.is_walkable(c + Vector2i(0, d)):
 							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])
 							return c + Vector2i(0, d)
+	if want == "fountain":  # dev: beside the market fountain (open cities)
+		for lm in generator.town.layout.landmarks:
+			if lm.type == "fountain":
+				var fc: Vector2i = (lm.rect as Rect2i).end + generator.town.origin + Vector2i(1, 1)
+				for r in range(0, 6):
+					for dy in range(-r, r + 1):
+						for dx in range(-r, r + 1):
+							if generator.is_walkable(fc + Vector2i(dx, dy)):
+								return fc + Vector2i(dx, dy)
 	if want == "island" and not generator.town.layout.islands.is_empty():  # dev: in the street in front of the planted island nearest the spawn (open cities)
 		var near: Dictionary = generator.town.layout.islands[0]
 		for isl in generator.town.layout.islands:
-			if (isl.centre as Vector2).distance_to(Vector2(generator.town.spawn_cell - generator.town.origin)) < (near.centre as Vector2).distance_to(Vector2(generator.town.spawn_cell - generator.town.origin)):
+			if (isl.cells as Array).size() > (near.cells as Array).size():  # (the biggest, round the fountain)
 				near = isl
 		var ic := Vector2i((near.centre as Vector2).round()) + generator.town.origin + Vector2i(int(_user_arg("outside")) if _user_arg("outside") != "" else 4, 4)
 		for r in range(0, 10):
@@ -433,6 +450,25 @@ func _start_cell() -> Vector2i:
 		var c := _on_main_street(want, int(_user_arg("outside")) if _user_arg("outside") != "" else 10)
 		print("Idle Realm: starting on the main street at %s (%s)" % [c, want])
 		return c
+	if want.begins_with("sid") and want.substr(3).is_valid_int():  # dev: --start=sid50 [--outside=N]: in the street in front of a building by its sid (roof shots)
+		for sb: Dictionary in generator.town.buildings:
+			if int(sb.get("sid", -1)) == int(want.substr(3)):
+				if _user_arg("outside") == "corner":  # the corner nearest the camera: the whole building in view
+					var rr: Rect2i = sb["rect"]
+					for r in range(0, 6):
+						for dd in range(-r, r + 1):
+							for ee in range(-r, r + 1):
+								var kk := int(OS.get_environment("IDLE_SHOT_K")) if OS.get_environment("IDLE_SHOT_K") != "" else 5
+								var cc := Vector2i(rr.position.x + rr.size.x / 2 + kk + dd, rr.position.y + rr.size.y / 2 + kk + ee)
+								if generator.is_walkable(cc) and generator.town.building_at(cc).is_empty():
+									print("Idle Realm: starting by building sid %s (%s) at %s" % [sb["sid"], sb["type"], cc])
+									return cc
+				var sout := (sb["door_front"] as Vector2i) - (sb["door"] as Vector2i)
+				for k in range(int(_user_arg("outside")) if _user_arg("outside") != "" else 6, 0, -1):
+					var sc: Vector2i = (sb["door_front"] as Vector2i) + sout * k
+					if generator.is_walkable(sc):
+						return sc
+				return sb["door_front"]
 	if want != "" and _start_building(want).has("inside"):
 		print("Idle Realm: starting inside the %s" % want)
 		var bb := _start_building(want)

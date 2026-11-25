@@ -554,7 +554,8 @@ static func check_seating(seed_value: int) -> Array[String]:
 							fails.append("%s: roof z values %s" % [tag, roof_z.keys()])
 							continue
 						var rz: float = roof_z.keys()[0]
-						if absf(rz + float(rd["top"]) - below_top) > 1.0:
+						var deck: bool = String(b.get("type", "")) == "castle" and rsn == "castle" and BuildingShape.layout_version >= 5  # (the keep's flat battlemented deck sits on the wall top, no eave line)
+						if absf(rz + (0.0 if deck else float(rd["top"])) - below_top) > 1.0:
 							fails.append("%s: roof base %.1f (+eave %.1f) vs wall top %.1f" % [tag, rz, float(rd["top"]), below_top])
 						if fails.size() > 20:
 							BuildingKit.reset()

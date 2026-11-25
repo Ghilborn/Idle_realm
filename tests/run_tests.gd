@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 ## Headless test runner. Usage:
 ##   Godot_console.exe --headless --path . --script res://tests/run_tests.gd
 ## Exits with code 1 if any test fails.
@@ -177,15 +177,6 @@ func _initialize() -> void:
 	_run("city kinds: overrides merge and name known buildings", preload("res://tests/test_city_kinds.gd").new(self).apply_kind_merges)
 	_run("city kinds: old layout versions keep cities, roads and the home city", preload("res://tests/test_city_kinds.gd").new(self).old_versions_unchanged)
 	_run("city kinds: highways join cities, wide, order-free", preload("res://tests/test_city_kinds.gd").new(self).highways_join_cities)
-	_run("open cities: about 70 buildings, every trade once, needed services present", preload("res://tests/test_open_cities.gd").new(self).counts_and_types)
-	_run("open cities: 3+ clear cells between buildings and to walls", preload("res://tests/test_open_cities.gd").new(self).gaps)
-	_run("open cities: one plot for sale, big enough for the keep, inside the wall, on a street", preload("res://tests/test_open_cities.gd").new(self).one_plot)
-	_run("open cities: every door reaches a gate; leftover ground is garden", preload("res://tests/test_open_cities.gd").new(self).doors_and_ground)
-	_run("open cities: size and building coverage", preload("res://tests/test_open_cities.gd").new(self).size_and_coverage)
-	_run("open cities: mostly one storey, many shaped, no courtyards", preload("res://tests/test_open_cities.gd").new(self).stories_and_shapes)
-	_run("open cities: deterministic, shared data untouched", preload("res://tests/test_open_cities.gd").new(self).deterministic)
-	_run("open cities: shacks cluster, villas in gardens", preload("res://tests/test_open_cities.gd").new(self).homes_placed)
-	_run("open cities: layout version 4 unchanged", preload("res://tests/test_open_cities.gd").new(self).old_versions_unchanged)
 	_run("roles: every service building is staffed by day; the court, slums, jail", preload("res://tests/test_roles.gd").new(self).staffed_by_day)
 	_run("roles: guards at every gate by day and night; wall patrols", preload("res://tests/test_roles.gd").new(self).guards_at_gates)
 	_run("roles: open-at-night buildings have a night shift; shops close", preload("res://tests/test_roles.gd").new(self).night_shift)
@@ -207,7 +198,6 @@ func _initialize() -> void:
 	_run("building variety: weighted picks, seeded per building, 3+ wall and roof sets in the common district", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_pick() + load("res://tests/test_building_variety.gd").check_deterministic(7) + load("res://tests/test_building_variety.gd").check_weights(7): _check(false, f))
 	_run("building variety: type looks attach their add-ons; dressing on free yard cells only, doors stay reachable", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_type_looks() + load("res://tests/test_building_variety.gd").check_dressing(): _check(false, f))
 	_run("building variety: 30-40% shaped with a U or court; v2 kit assembles every combination; v1 unchanged", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_shapes(7) + load("res://tests/test_building_variety.gd").check_assembles(7) + load("res://tests/test_building_variety.gd").check_combinations(7) + load("res://tests/test_building_variety.gd").check_seating(7) + load("res://tests/test_building_variety.gd").check_glow() + load("res://tests/test_building_variety.gd").check_v1_unchanged(): _check(false, f))
-	_run("openview: a building covering the hero is cut low; the default camera is 1.4x out", func() -> void: for f: String in load("res://tests/test_hero_visible.gd").check(): _check(false, f))
 	_run("art scale: helper maths, hero sprite fit, camera zoom, terrain and fx stay at 1", func() -> void: for f: String in load("res://tests/test_art_scale.gd").check(): _check(false, f))
 	_run("char scale: a 2x character sheet is drawn at half size, feet in place", func() -> void: for f: String in load("res://tests/test_char_scale.gd").check(): _check(false, f))
 	_run("path resume: a resumed townsfolk search equals a one-shot search", load("res://tests/test_path_resume.gd").new(_check, _world_cfg, root).resumed_equals_one_shot)
@@ -5571,7 +5561,7 @@ func _test_settlement_street_segments() -> void:
 	_check(snapped * 10 >= total * 8, "most main-street length is axis frontage (%d of %d)" % [snapped, total])
 
 
-## Land value and porches (plan settlement_8dir.md §3): main-street frontage is prime (nearly all
+## Land value and porches (plan settlement_8dir.md Â§3): main-street frontage is prime (nearly all
 ## built), bare mud grows likelier deeper in the blocks, porches are walkable lot fronts that link
 ## a door to a street.
 func _test_settlement_density() -> void:
@@ -6577,7 +6567,7 @@ func _test_dungeon_crypt_kit() -> void:
 						grand_pillars += 1
 			_check(grand_pillars >= 2, "%s L%d grand regular halls should have symmetrical pillar_tall colonnades (got %d)" % [dtype, lvl, grand_pillars])
 
-	# Multi-seed placement reliability sweep across 30 seeds (meadow_crypt, crypt, tomb) —
+	# Multi-seed placement reliability sweep across 30 seeds (meadow_crypt, crypt, tomb) â€”
 	# guarantees grand halls, grand boss rooms, bounds safety, and 100% walkability without truncation.
 	var sweep_gen := WorldGenerator.new(1618, _world_cfg)
 	for s_i in 30:

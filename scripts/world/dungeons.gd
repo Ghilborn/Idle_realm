@@ -12,7 +12,8 @@ extends RefCounted
 
 const DATA_PATH := "res://data/dungeons.json"
 const BASE_X := 100_000  # far beyond any walkable surface, near enough for float precision
-const REGION_STRIDE := 300  # dungeon-space block per location region (x and y)
+const REGION_STRIDE := 300  # dungeon-space x block per location region (3 levels x 100)
+const REGION_STRIDE_Y := 128  # dungeon-space y block per location region (multiple of chunk_size 16, > level_size 90)
 const LEVEL_STRIDE := 100  # levels sit side by side inside the block
 const REGION_OFFSET := 200  # keeps block indices positive; locations beyond +-190 regions get no dungeon
 
@@ -79,15 +80,19 @@ static func is_dungeon(cell: Vector2i) -> bool:
 ## {region, level} for a dungeon-space cell.
 static func locate(cell: Vector2i) -> Dictionary:
 	var lx := cell.x - BASE_X
-	var region := Vector2i(floori(float(lx) / REGION_STRIDE) - REGION_OFFSET, floori(float(cell.y) / REGION_STRIDE) - REGION_OFFSET)
+	var rx := floori(float(lx) / REGION_STRIDE) - REGION_OFFSET
+	var bx := BASE_X + (rx + REGION_OFFSET) * REGION_STRIDE
+	var ry := floori(float(cell.y + bx) / REGION_STRIDE_Y)
 	var level := posmod(lx, REGION_STRIDE) / LEVEL_STRIDE + 1
-	return {"region": region, "level": level}
+	return {"region": Vector2i(rx, ry), "level": level}
 
 
-## Top-left cell of a level's grid.
+## Top-left cell of a level's grid. `y` cancels `bx` so isometric screen Y `(x + y) * 16` stays
+## near 0 rather than ~3.56M, keeping Godot's `is_equal_approx` Y-sort tolerance (`1e-5 * |y|`)
+## sub-pixel instead of ~36 px.
 static func origin(region: Vector2i, level: int) -> Vector2i:
-	return Vector2i(BASE_X + (region.x + REGION_OFFSET) * REGION_STRIDE + (level - 1) * LEVEL_STRIDE,
-		(region.y + REGION_OFFSET) * REGION_STRIDE)
+	var bx := BASE_X + (region.x + REGION_OFFSET) * REGION_STRIDE
+	return Vector2i(bx + (level - 1) * LEVEL_STRIDE, -bx + region.y * REGION_STRIDE_Y)
 
 
 ## "world" for the overworld, or "region.x,region.y,level" for a dungeon level.

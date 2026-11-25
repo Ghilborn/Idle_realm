@@ -352,8 +352,8 @@ func rebuild() -> void:
 		add_child(_ground_fx)
 		_ground_fx.set_items(ground_items, false)
 
-	_sync_slabs(rows_tall, _slabs_tall, true)
 	_sync_slabs(rows_low, _slabs_low, false)
+	_sync_slabs(rows_tall, _slabs_tall, true)
 	slab_count = _slabs_tall.size() + _slabs_low.size()
 
 
@@ -503,7 +503,11 @@ func _put(it: Array, xa: float, xb: float, n: int, rows: Dictionary, kind: int) 
 
 
 func _sync_slabs(rows: Dictionary, target: Dictionary, use_see_through: bool) -> void:
+	var keys: Array[int] = []
 	for n: int in rows:
+		keys.append(n)
+	keys.sort()
+	for n in keys:
 		var s := Building.KitSlab.new()
 		s.name = "%sSlab%d" % ["Tall" if use_see_through else "Low", n]
 		if use_see_through:

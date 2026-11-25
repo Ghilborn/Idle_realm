@@ -6322,6 +6322,20 @@ func _test_dungeon_crypt_kit() -> void:
 		_check(String((types[t] as Dictionary).get("style", "")) == "cave", "%s should have style == 'cave'" % t)
 		_check(Dungeons.style_of(t) == "cave", "Dungeons.style_of('%s') should be 'cave'" % t)
 
+	# 1b. Dungeon-space isometric screen Y stays near 0 (avoiding Godot's 1e-5 * |y| Y-sort
+	# is_equal_approx quantization at ~3.56M) and round-trips cleanly through locate().
+	for reg: Vector2i in [Vector2i(0, 0), Vector2i(5, 4), Vector2i(-14, 12), Vector2i(30, -30), Vector2i(-180, 180)]:
+		for lvl in [1, 2, 3]:
+			var o := Dungeons.origin(reg, lvl)
+			var probe := o + Vector2i(45, 45)
+			var loc := Dungeons.locate(probe)
+			_check(Dungeons.is_dungeon(probe) and loc["region"] == reg and int(loc["level"]) == lvl,
+				"origin/locate round-trip failed for %s L%d -> %s" % [reg, lvl, loc])
+			var screen_y := absf(float(probe.x + probe.y) * 16.0)
+			_check(screen_y < 400000.0, "dungeon screen Y (%.0f) for %s L%d too large for sub-8px Y-sort" % [screen_y, reg, lvl])
+			if absi(reg.y) <= 30:
+				_check(screen_y < 100000.0, "near-world dungeon screen Y (%.0f) for %s L%d should stay < 100k (<1px Y-sort)" % [screen_y, reg, lvl])
+
 	# 2. Gather crypt, tomb, meadow_crypt, cave, and mine POIs across seeds.
 	var g := WorldGenerator.new(1618, _world_cfg)
 	var found := _dungeon_pois(g)

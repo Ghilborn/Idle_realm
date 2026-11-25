@@ -224,10 +224,13 @@ def render_lineup():
     # Place all 13 models side by side, normalized nicely for studio visibility
     x_start = -0.5 * (len(LINEUP_SPECS) - 1) * spacing
     for idx, (wid, _lbl, rot_deg, tgt_h) in enumerate(LINEUP_SPECS):
-        g = W.GRIDS[wid]()
         piv = bpy.data.objects.new(f"piv_{wid}", None)
         sc.collection.objects.link(piv)
-        objs = g.to_blender(f"st_{wid}", parent=piv)
+        if wid == "shield":
+            objs = W.build_shield_objects(f"st_{wid}", parent=piv)
+        else:
+            g = W.GRIDS[wid]()
+            objs = g.to_blender(f"st_{wid}", parent=piv)
         piv.rotation_euler = tuple(math.radians(a) for a in rot_deg)
         bpy.context.view_layer.update()
         # Measure world bbox to center & scale cleanly to target studio display height
@@ -460,8 +463,8 @@ def render_shield_check():
     cam = bpy.data.objects.new("ShieldCam", cam_data)
     sc.collection.objects.link(cam)
     sc.camera = cam
-    cam.location = (0.0, -4.0, 0.04)
-    cam.rotation_euler = (math.radians(87), 0.0, 0.0)
+    cam.location = (0.0, -4.0, -0.015)
+    cam.rotation_euler = (math.radians(90), 0.0, 0.0)
 
     key = bpy.data.lights.new("Key", "SUN")
     key.energy = 3.8
@@ -482,7 +485,7 @@ def render_shield_check():
     bg.inputs["Color"].default_value = (0.55, 0.58, 0.66, 1.0)
     bg.inputs["Strength"].default_value = 0.75
 
-    W.GRIDS["shield"]().to_blender("st_shield", rot=(0.0, 0.0, math.radians(172)))
+    W.build_shield_objects("st_shield", rot=(0.0, 0.0, math.radians(176)))
     shield_px = render_safe(os.path.join(OUT_DIR, "_shield_closeup.png"))
 
     # 2. Hero holding Sword + Shield (SE, exact game camera)
@@ -507,16 +510,18 @@ def render_shield_check():
     hero_1x = hero_raw[4:228, 28:228]  # 224 x 200
     hero_2x = zoom_nn(hero_1x, 2)      # 448 x 400
 
-    # 3. Load & crop the leaping skunk at top of skunk_season_logo.png
-    logo_path = os.path.join(ROOT, "assets", "ui", "skunk_season_logo.png")
-    logo = C.load_rgba(logo_path)
-    lh, lw = logo.shape[:2]
-    # Top 46% of the logo contains ONLY the leaping skunk cleanly
-    logo_crop = logo[:int(lh * 0.47), :]
-    # Fit into 380px wide preserving aspect
-    ref_w = 380
-    ref_h = int(logo_crop.shape[0] * ref_w / logo_crop.shape[1])
-    ref_px = resize_rgba(logo_crop, ref_h, ref_w)
+    # 3. Build clean masked full skunk + circular tail reference (without text or fishing hook)
+    ink_m, _white_m = W._sample_skunk_logo()
+    ih, iw = ink_m.shape
+    logo_clean = np.ones((ih, iw, 4), dtype=np.float32)
+    logo_clean[ink_m, :3] = (0.08, 0.08, 0.10)
+    # Fit into 360x360 preserving aspect
+    ref_side = 360
+    if iw >= ih:
+        ref_w, ref_h = ref_side, int(ih * ref_side / iw)
+    else:
+        ref_h, ref_w = ref_side, int(iw * ref_side / ih)
+    ref_px = resize_rgba(logo_clean, ref_h, ref_w)
 
     # Assemble clean 3-panel verification sheet
     pad = 16

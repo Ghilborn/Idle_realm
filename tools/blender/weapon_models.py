@@ -17,12 +17,16 @@ Grip / mount conventions match render_characters.py and hero_anims.py:
 - Spellbook: held open in left hand (hand_l / grip_l)
 """
 import math
+import os
 import bpy
 import mathutils
 import numpy as np
 
 U = 0.01523          # hero_base/rig.py world units per model unit
 VOX = U * 0.5        # 0.007615 world units (A 2.0 half-voxel detail)
+VOX_CREST = VOX * 0.5  # 0.0038075 world units (quarter-voxel crest detail)
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+_SKUNK_LOGO = os.path.join(_REPO_ROOT, "assets", "ui", "skunk_season_logo.png")
 
 # Material IDs inside VoxGrid
 M_EMPTY = 0
@@ -103,10 +107,10 @@ COL_PARCHMENT_DARK = _lin("#b59f72")
 COL_INK_SEPIA = _lin("#3d2618")
 COL_INK_CRIMSON = _lin("#6e241c")
 
-COL_SKUNK_BLACK = _lin("#121318")
-COL_SKUNK_CHARCOAL = _lin("#24262e")
-COL_SKUNK_WHITE = _lin("#f7f4ea")
-COL_SKUNK_RIM = _lin("#d8b86a")
+COL_SKUNK_BLACK = _lin("#14151b")
+COL_SKUNK_CHARCOAL = _lin("#20222a")
+COL_SKUNK_WHITE = _lin("#f8f6ee")
+COL_SKUNK_RIM = _lin("#e8d088")
 
 COL_FLETCH_HI = _lin("#f2efe6")
 COL_FLETCH_MID = _lin("#d4cebe")
@@ -961,74 +965,6 @@ def _build_shield_grid():
     # Sapphire accent gem in top diamond boss
     _diamond_gem(g, 0.0, 0.032, 0.265, 0.014, 0.012, 0.016, M_GEM_BLUE)
 
-    # Skunk Season leaping/arching skunk crest (jet-black & bright ivory-white, facing RIGHT!)
-    # Viewed from front (+Y): vx = -g.X is viewer's LEFT (-)->RIGHT (+); vz = g.Z is DOWN (-)->UP (+)
-    vx, vz = -g.X, g.Z
-    em_y = (y_rel >= 0.014) & (y_rel <= 0.030)
-
-    # 1. Dramatic arched fluffy tail sweeping high over the back and cascading down to the left
-    # Center of tail arch at (vx=-0.045, vz=-0.015), outer radius ~0.135, inner radius ~0.072
-    tx, tz = (vx + 0.042) / 0.118, (vz + 0.010) / 0.145
-    r_arch = np.sqrt(tx * tx + tz * tz)
-    tail_arch = (r_arch <= 1.08) & (r_arch >= 0.50) & (vz >= -0.045) & (vx <= 0.048) & (
-        (vz >= -0.025) | (vx <= -0.088)
-    )
-    # Tapered sweeping tail tip on far left
-    tail_tip = (vx >= -0.152) & (vx <= -0.095) & (vz >= -0.068) & (vz <= 0.010) & (
-        np.abs(vz - (-0.055 + (vx + 0.150) * 1.15)) <= 0.024 * np.clip((vx + 0.155) / 0.055, 0.25, 1.0)
-    )
-
-    # 2. Sleek arching torso & muscular shoulder
-    torso = (((vx + 0.015) / 0.082) ** 2 + ((vz - 0.012) / 0.046) ** 2) <= 1.0
-    shoulder = (((vx - 0.028) / 0.052) ** 2 + ((vz - 0.022) / 0.044) ** 2) <= 1.0
-
-    # 3. Sleek head, rounded ear & pointed snout facing RIGHT (+vx)
-    head = (((vx - 0.075) / 0.046) ** 2 + ((vz - 0.016) / 0.035) ** 2) <= 1.0
-    ear = (((vx - 0.062) / 0.016) ** 2 + ((vz - 0.052) / 0.018) ** 2) <= 1.0
-    snout = (vx >= 0.095) & (vx <= 0.142) & (
-        np.abs(vz - (0.012 - (vx - 0.095) * 0.48)) <= 0.022 * np.clip(1.0 - (vx - 0.095) / 0.054, 0.22, 1.0)
-    )
-
-    # 4. Tucked leaping front paws & rear haunch paw
-    paw_f1 = (((vx - 0.015) / 0.026) ** 2 + ((vz + 0.038) / 0.022) ** 2) <= 1.0
-    paw_f2 = (vx >= 0.020) & (vx <= 0.070) & (vz >= -0.058) & (vz <= -0.024) & (
-        np.abs(vz - (-0.040 - (vx - 0.020) * 0.22)) <= 0.014
-    )
-    paw_b = (((vx + 0.085) / 0.022) ** 2 + ((vz + 0.038) / 0.024) ** 2) <= 1.0
-
-    # Clean arched belly cutout underneath torso so leaping paws & body silhouette read crisply
-    belly_cut = (((vx + 0.042) / 0.036) ** 2 + ((vz + 0.048) / 0.026) ** 2) <= 1.0
-
-    sk_shape = (tail_arch | tail_tip | torso | shoulder | head | ear | snout | paw_f1 | paw_f2 | paw_b) & ~belly_cut
-    skunk = em_y & sk_shape
-
-    # Subtle 1-voxel warm-gold rim backing around the jet-black silhouette so it pops cleanly on royal blue!
-    dil = (
-        np.roll(sk_shape, 1, axis=0) | np.roll(sk_shape, -1, axis=0) |
-        np.roll(sk_shape, 1, axis=2) | np.roll(sk_shape, -1, axis=2)
-    )
-    rim_mask = em_y & dil & ~sk_shape & (y_rel <= 0.022)
-    g.put(rim_mask, M_GOLD, COL_SKUNK_RIM)
-
-    # Jet-black sleek skunk fur
-    g.put(skunk, M_CLOTH, COL_SKUNK_BLACK, COL_SKUNK_CHARCOAL, np.clip((vz + 0.06) / 0.22, 0.0, 0.55))
-
-    # Crisp bright ivory-white dorsal stripe sweeping from brow/neck high along the arched tail!
-    white_arch = skunk & (r_arch >= 0.68) & (r_arch <= 0.90) & (vz >= -0.010) & (vx <= 0.042)
-    # Fine secondary white streak inside lower tail curve (matching logo's dynamic fur streaks)
-    white_streak = skunk & (r_arch >= 0.52) & (r_arch <= 0.60) & (vz >= 0.025) & (vx >= -0.095) & (vx <= -0.015)
-    # Signature bright ivory-white cheek & lower muzzle sweep on the right
-    white_cheek = skunk & (vx >= 0.048) & (vx <= 0.128) & (vz >= -0.018) & (vz <= 0.024) & (
-        vz <= 0.026 - (vx - 0.055) * 0.42
-    ) & (vz >= -0.008 - (vx - 0.055) * 0.22)
-    # Crisp white eye dot on upper cheek
-    white_eye = skunk & (np.abs(vx - 0.104) <= 0.007) & (np.abs(vz - 0.014) <= 0.008)
-    g.put(white_arch | white_streak | white_cheek | white_eye, M_CLOTH, COL_SKUNK_WHITE)
-
-    # Keep jet-black nose tip sharp at the very front of the snout
-    black_nose = skunk & (vx >= 0.126) & (vz <= 0.002)
-    g.put(black_nose, M_CLOTH, COL_SKUNK_BLACK)
-
     # Leather arm straps on rear (-Y)
     for zs in (-0.07, 0.09):
         strap = (np.abs(g.Z - zs) <= 0.016) & (np.abs(g.X) <= 0.09) & (y_rel >= -0.045) & (y_rel <= -0.016)
@@ -1036,9 +972,96 @@ def _build_shield_grid():
     return g
 
 
+def _sample_skunk_logo():
+    """Load skunk_season_logo.png, mask out center text & fishing hook, and return
+    (ink_mask, white_stripe_mask) cropped tightly to the full skunk + circular tail."""
+    img = bpy.data.images.load(_SKUNK_LOGO, check_existing=True)
+    w, h = img.size
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]  # flip to top-down
+    lum = 0.299 * px[..., 0] + 0.587 * px[..., 1] + 0.114 * px[..., 2]
+    ink = (lum < 0.48) & (px[..., 3] > 0.5)
+
+    # Mask out ONLY center text ("SKUNK SEASON / TRAIL & AI CO.") and right-side fishing hook
+    yy, xx = np.mgrid[0:h, 0:w]
+    u, v = xx / float(w), yy / float(h)
+    text_box = (u >= 0.235) & (u <= 0.775) & (v >= 0.432) & (v <= 0.818)
+    hook_box = (u >= 0.775) & (u <= 0.960) & (v >= 0.402) & (v <= 0.542)
+    ink[text_box | hook_box] = False
+
+    # Identify enclosed/semi-enclosed white stripes & cheek/muzzle inside the upper skunk silhouette
+    # (strictly above the open center circle: v < 0.395, bounded by black ink above AND below!)
+    upper = v < 0.395
+    ink_up = ink & upper
+    has_above = np.maximum.accumulate(ink_up, axis=0)
+    has_below = np.maximum.accumulate(ink_up[::-1], axis=0)[::-1]
+    # Also allow horizontal enclosure for the white cheek/muzzle sweep on the right
+    has_left = np.maximum.accumulate(ink_up, axis=1)
+    has_right = np.maximum.accumulate(ink_up[:, ::-1], axis=1)[:, ::-1]
+    white_in = (~ink) & upper & has_above & (has_below | (has_left & has_right & (v > 0.24) & (u > 0.58)))
+
+    # Tight bounding box around the full skunk + sweeping circular tail
+    ys, xs = np.nonzero(ink)
+    y0, y1 = int(ys.min()), int(ys.max()) + 1
+    x0, x1 = int(xs.min()), int(xs.max()) + 1
+    return ink[y0:y1, x0:x1], white_in[y0:y1, x0:x1]
+
+
+def _build_shield_crest_grid():
+    """Quarter-voxel (VOX_CREST = U*0.25) proud crest of the full Skunk Season skunk + circular tail."""
+    ink_img, white_img = _sample_skunk_logo()
+    ih, iw = ink_img.shape
+
+    # Crisp quarter-voxel grid covering the royal-blue heraldic field
+    g = VoxGrid((-0.16, 0.16), (-0.04, 0.05), (-0.16, 0.20), step=VOX_CREST)
+    # Viewed from front (+Y): vx = -g.X is viewer LEFT->RIGHT; vz = g.Z is DOWN->UP
+    vx, vz = -g.X, g.Z
+    curve_y = -0.045 * ((g.X / 0.205) ** 2)
+    y_rel = g.Y - curve_y
+
+    # Center squarely inside the royal-blue heraldic field with balanced margin inside the gold rim
+    cx_v, cz_v = 0.0, 0.036
+    crest_span = 0.248  # clean royal-blue margin on sides, top, and tapering bottom
+    aspect = iw / float(ih)
+    cw = crest_span if aspect >= 1.0 else crest_span * aspect
+    ch = crest_span / aspect if aspect >= 1.0 else crest_span
+
+    # Map world (vx, vz) -> logo pixel (ix, iy)
+    fx = (vx - (cx_v - cw * 0.5)) / cw * iw
+    fy = ((cz_v + ch * 0.5) - vz) / ch * ih
+    in_bounds = (fx >= 0) & (fx < iw) & (fy >= 0) & (fy < ih)
+    ix = np.clip(np.floor(fx).astype(np.int32), 0, iw - 1)
+    iy = np.clip(np.floor(fy).astype(np.int32), 0, ih - 1)
+
+    is_ink = in_bounds & ink_img[iy, ix]
+    is_white = in_bounds & white_img[iy, ix]
+
+    # 1-micro-voxel bright ivory-white outline around the outer perimeter of the black skunk + circular tail
+    fg = is_ink | is_white
+    dil = (
+        np.roll(fg, 1, axis=0) | np.roll(fg, -1, axis=0) |
+        np.roll(fg, 1, axis=2) | np.roll(fg, -1, axis=2)
+    )
+    is_rim = dil & ~fg
+
+    # Mount proud on the curved shield front face (base shield front is y_rel <= 0.018)
+    crest_front = (y_rel >= 0.017) & (y_rel <= 0.0255)
+    rim_front = (y_rel >= 0.017) & (y_rel <= 0.0225)
+    g.put(rim_front & is_rim, M_CLOTH, COL_SKUNK_WHITE)
+    g.put(crest_front & is_ink, M_CLOTH, COL_SKUNK_BLACK)
+    g.put(crest_front & is_white, M_CLOTH, COL_SKUNK_WHITE)
+    return g
+
+
+def build_shield_objects(name="shield", parent=None, loc=(0, 0, 0), rot=(0, 0, 0), role="show"):
+    """Build both the half-voxel shield body and quarter-voxel Skunk Season crest."""
+    objs = _build_shield_grid().to_blender(name, parent=parent, loc=loc, rot=rot, role=role)
+    objs += _build_shield_crest_grid().to_blender(f"{name}_crest", parent=parent, loc=loc, rot=rot, role=role)
+    return objs
+
+
 def weapon_shield(rig, role="show"):
     # Mounted to left forearm (elbow_l): local +Y is shield front face, so rz=+44 deg points (-X, +Y) outward-left & forward!
-    return _build_shield_grid().to_blender(
+    return build_shield_objects(
         "shield",
         parent=rig.j["elbow_l"],
         loc=(-0.088, 0.055, -0.175),

@@ -49,7 +49,7 @@ func classes_consistent() -> void:
 				bad_ride += 1
 	_check(bad == 0, "every cell's street class matches its layout kind (%d off)" % bad)
 	_check(bad_ride == 0 and rideable > 500, "rideable cells (%d) are walkable main-class ground (%d not)" % [rideable, bad_ride])
-	_check(int(counts["main"]) > 0 and int(counts["side"]) > 0 and int(counts["alley"]) > 0, "the city has all three classes: %s" % counts)
+	_check(int(counts["main"]) > 0 and int(counts["side"]) > 0 and (int(counts["alley"]) > 0 or BuildingShape.layout_version >= 5), "the city has main and side streets (alleys before layout version 5): %s" % counts)
 	_check(town.street_class(town.spawn_cell) == "main" and town.rideable(town.spawn_cell), "the spawn (market) is rideable")
 	var on_main := 0
 	var total := 0
@@ -119,6 +119,7 @@ func posts_on_frontage() -> void:
 	if town._walk_open.is_empty():
 		town._make_walk_open()
 	var to_main := town._flood(seeds, owners, town._walk_open)
+	var slack := 26 if lay.open_city else 20  # (open cities: curved streets, wider block spacing)
 	var worst := 0
 	var none := 0
 	var far := 0
@@ -134,13 +135,13 @@ func posts_on_frontage() -> void:
 			if st < 0 or m < 0:
 				none += 1
 				continue
-			if st > m + 20:
+			if st > m + slack:
 				far += 1
 			if st <= 30:
 				near += 1
 			worst = maxi(worst, st - m)
 	_check(doors > 10 and none == 0, "every service door (%d) has a post it can walk to (%d without)" % [doors, none])
-	_check(far == 0, "posts stand where the walk from a door meets the main street (%d more than 20 steps further; worst +%d; %d of %d doors within 30 steps)" % [far, worst, near, doors])
+	_check(far == 0, "posts stand where the walk from a door meets the main street (%d more than %d steps further; worst +%d; %d of %d doors within 30 steps)" % [far, slack, worst, near, doors])
 
 
 ## A rider coming in at a gate keeps to the main streets, ties the horse at a post, walks to the

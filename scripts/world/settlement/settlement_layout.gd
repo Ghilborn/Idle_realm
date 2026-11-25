@@ -95,6 +95,16 @@ var _splitter: LotSplitter
 ## settlements.json "building_gap", only when BuildingShape.layout_version >= "building_gap_min_version"
 ## (older saves keep their layouts). 0 = no rule.
 var building_gap := 0
+## Open city (layout version >= settlements.json open_city.min_version, cities only): see _apply_open_city.
+var open_city := false
+## Open city with curved main streets, round plazas and islands (open_city.curved, default true).
+var curved := false
+var open_cfg: Dictionary = {}
+## Planted islands (open cities): per cell 0 = none, 1 = planted island (kind GARDEN, NOT walkable), 2 = its kerb
+## (an island cell with a street cell beside it). `islands`: [{id, type: plaza|fork, plaza (index in plazas, -1),
+## cells, kerb, centre}] for the art.
+var island := PackedByteArray()
+var islands: Array[Dictionary] = []
 var _types: Dictionary
 
 
@@ -125,6 +135,9 @@ func _init(seed_val: int, tier_name: String, the_site: SettlementSite, data: Dic
 	_types = cfg.get("building_types", {})
 	if BuildingShape.layout_version >= int(cfg.get("building_gap_min_version", 3)):
 		building_gap = int(cfg.get("building_gap", 0))
+	var oc: Dictionary = cfg.get("open_city", {})
+	if tier == "city" and not oc.is_empty() and BuildingShape.layout_version >= int(oc.get("min_version", 5)):
+		_apply_open_city(oc)
 	size = site.size
 	var n := size.x * size.y
 	kind.resize(n)
@@ -141,6 +154,8 @@ func _init(seed_val: int, tier_name: String, the_site: SettlementSite, data: Dic
 	ward_of.fill(-1)
 	dist_wall.resize(n)
 	dist_wall.fill(-1)
+	island.resize(n)
+	island.fill(0)
 	wall_owner.resize(n)
 	wall_owner.fill(0)
 	sea_dist.resize(n)
@@ -149,6 +164,52 @@ func _init(seed_val: int, tier_name: String, the_site: SettlementSite, data: Dic
 		kind[i] = Kind.WATER if site.water[i] == 1 else (Kind.ROCK if site.rock[i] == 1 else Kind.GRASS)
 	_find_sea()
 	_splitter = LotSplitter.new(self)
+
+
+## Open cities (docs/plans/open_cities.md): works on a private copy of the data, so the shared
+## settlements.json dictionary (and a city kind's merged copy) stay as they were.
+func _apply_open_city(oc: Dictionary) -> void:
+	open_city = true
+	curved = bool(oc.get("curved", true))
+	cfg = cfg.duplicate(true)
+	open_cfg = cfg["open_city"]
+	_types = cfg.get("building_types", {})
+	building_gap = int(oc.get("building_gap", 3))
+	var t: Dictionary = cfg["tiers"]["city"]
+	var over: Dictionary = (oc.get("tier", {}) as Dictionary).duplicate(true)
+	var scale := float(over.get("districts_scale", 1.0))
+	var set_counts: Dictionary = over.get("districts_set", {})
+	var market_scale := float(over.get("market_scale", 1.0))
+	for k in ["districts_scale", "districts_set", "market_scale"]:
+		over.erase(k)
+	t.merge(over, true)
+	if market_scale != 1.0:
+		var m: Array = t.get("market", [20, 16])
+		t["market"] = [maxi(10, roundi(float(m[0]) * market_scale)), maxi(8, roundi(float(m[1]) * market_scale))]
+		var mmax: Array = oc.get("market_max", [])
+		if mmax.size() == 2:
+			t["market"] = [mini(int(t["market"][0]), int(mmax[0])), mini(int(t["market"][1]), int(mmax[1]))]  # (kinds with a big square keep it in bounds)
+	var counts: Dictionary = (t.get("districts", {}) as Dictionary).duplicate()
+	for k in counts:
+		var n := int(counts[k])
+		counts[k] = maxi(1, ceili(float(n) * scale)) if n > 0 and scale != 1.0 else n
+	counts.merge(set_counts, true)
+	t["districts"] = counts
+	tcfg = t
+	var dover: Dictionary = oc.get("districts", {})
+	var all: Dictionary = dover.get("*", {})
+	for dtype: String in cfg["districts"]:
+		if dtype == "village":
+			continue
+		(cfg["districts"][dtype] as Dictionary).merge(all, true)
+		if dover.has(dtype):
+			(cfg["districts"][dtype] as Dictionary).merge(dover[dtype], true)
+	for dtype: String in oc.get("required", {}):
+		cfg["required"][dtype] = (oc["required"][dtype] as Array).duplicate()
+	var sc: Dictionary = cfg.get("shapes", {})
+	sc.merge(oc.get("shapes", {}), true)
+	cfg["shapes"] = sc
+	(cfg.get("min_footprint", {}) as Dictionary).merge(oc.get("min_footprint", {}), true)
 
 
 ## Water bodies bigger than a share of the site are sea; the rest is river (or a pond).
@@ -278,6 +339,11 @@ func _run_walled() -> void:
 		_add_squares, _measure_wall_distance, _build_wards, _type_districts, _cut_streets, _compute_ramps, _place_lots,
 		_grow_buildings, _drop_unreachable, _fill_back_plots, _assign_required, _mud_leftovers, _shape_buildings, _measure_blocks,
 		_place_hitching_posts, _place_farms]
+	if open_city:
+		# Open city: exactly the planned buildings, spaced out; leftover lot ground is garden.
+		stages = [_place_anchors, _build_walls, _paint_anchors, _route_main_streets, _build_waterfront,
+			_add_squares, _plant_islands, _measure_wall_distance, _build_wards, _type_districts, _cut_streets, _compute_ramps, _place_open_lots,
+			_drop_unreachable, _shape_buildings, _garden_leftovers, _measure_blocks, _place_hitching_posts, _place_farms]
 	for st in stages:
 		var t0 := Time.get_ticks_usec()
 		st.call()
@@ -324,27 +390,32 @@ func _place_anchors() -> void:
 		castle_rect = Rect2i(Vector2i(centre) - cs / 2, cs)
 	_raise_motte(castle_rect.grow(cm))
 	# The market: flat ground near the centre, clear of the castle.
-	var ms := _vr("market", [14, 12])
+	var ms0 := _vr("market", [14, 12])
+	var ms := ms0
 	var best_m := -INF
 	var min_gap := radius * float(tcfg.get("market_castle_min", 0.3))
 	var cc := Vector2(_rect_centre(castle_rect))
-	for reach_f in [0.5, 0.7, 0.85]:
-		var mreach: float = radius * reach_f
-		for y in range(int(centre.y - mreach), int(centre.y + mreach)):
-			for x in range(int(centre.x - mreach), int(centre.x + mreach)):
-				var p := Vector2(x, y)
-				if p.distance_to(centre) > mreach or p.distance_to(cc) < min_gap:
-					continue
-				var r := Rect2i(Vector2i(x, y) - ms / 2, ms)
-				if r.grow(8).intersects(compound_rect):
-					continue
-				var lvl := int(height[idx(Vector2i(x, y))])
-				if not _flat_rect(r.grow(2), lvl):
-					continue
-				var score := -p.distance_to(centre) - lvl * 15.0 + rng.randf() * 3.0
-				if score > best_m:
-					best_m = score
-					market_rect = r
+	for shrink in ([1.0, 0.82, 0.66, 0.5] if open_city else [1.0]):  # (open cities: a big square gives way to a smaller one where the land is tight)
+		ms = ms0 if shrink >= 1.0 else Vector2i(maxi(14, roundi(ms0.x * shrink)), maxi(12, roundi(ms0.y * shrink)))
+		for reach_f in [0.5, 0.7, 0.85]:
+			var mreach: float = radius * reach_f
+			for y in range(int(centre.y - mreach), int(centre.y + mreach)):
+				for x in range(int(centre.x - mreach), int(centre.x + mreach)):
+					var p := Vector2(x, y)
+					if p.distance_to(centre) > mreach or p.distance_to(cc) < min_gap:
+						continue
+					var r := Rect2i(Vector2i(x, y) - ms / 2, ms)
+					if r.grow(8).intersects(compound_rect):
+						continue
+					var lvl := int(height[idx(Vector2i(x, y))])
+					if not _flat_rect(r.grow(2), lvl):
+						continue
+					var score := -p.distance_to(centre) - lvl * 15.0 + rng.randf() * 3.0
+					if score > best_m:
+						best_m = score
+						market_rect = r
+			if best_m > -INF:
+				break
 		if best_m > -INF:
 			break
 	if best_m == -INF:
@@ -406,6 +477,8 @@ func _paint_anchors() -> void:
 	var mc := _rect_centre(market_rect)
 	landmarks.append({"type": "fountain", "rect": Rect2i(mc - Vector2i(1, 1), Vector2i(2, 2))})
 	for row_y in [market_rect.position.y + 3, market_rect.end.y - 4]:
+		if curved:
+			break  # (open cities: the stalls stand by the islands, see _plant_islands)
 		for x in range(market_rect.position.x + 3, market_rect.end.x - 4, 4):
 			if absi(x + 1 - mc.x) <= 2 and absi(row_y - mc.y) <= 2:
 				continue
@@ -413,10 +486,369 @@ func _paint_anchors() -> void:
 
 
 func _paint_plaza(r: Rect2i, type: String) -> void:
+	var round_it := curved and type != "bailey" and type != "green"
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
+			if round_it and not _in_round_plaza(r, Vector2i(x, y)):
+				continue
 			kind[idx(Vector2i(x, y))] = Kind.PLAZA
-	plazas.append({"type": type, "rect": r})
+	plazas.append({"type": type, "rect": r, "round": round_it})
+
+
+# --- open cities: round plazas and planted islands ---------------------------------------------
+
+## Is cell `c` inside the rounded outline of plaza rect `r` (a squircle: corners cut, sides straight)?
+func _in_round_plaza(r: Rect2i, c: Vector2i) -> bool:
+	var e := float(open_cfg.get("plaza_exponent", 2.6))
+	var dx := absf(float(c.x) - (r.position.x + (r.size.x - 1) * 0.5)) / (r.size.x * 0.5)
+	var dy := absf(float(c.y) - (r.position.y + (r.size.y - 1) * 0.5)) / (r.size.y * 0.5)
+	return pow(dx, e) + pow(dy, e) <= 1.0
+
+
+func _walkable_street(k: int) -> bool:
+	return k == Kind.PLAZA or k == Kind.MAIN or k == Kind.SIDE or k == Kind.GATE or k == Kind.BRIDGE or k == Kind.ALLEY or k == Kind.DOCK
+
+
+## Planted islands (design: open_cities.md, Garden District reference). Each island is a set of GARDEN
+## cells inside a plaza or a wide main street; `island` marks them (1 = planted, 2 = kerb: an island
+## cell with a street cell beside it) and `islands` lists them for the art. Every island is at least 2
+## tiles across and has 3+ clear street cells all round it (checked cell by cell), so everything stays
+## reachable. Stalls and the fountain stay clear of them.
+func _plant_islands() -> void:
+	if not curved:
+		return
+	var rng := _rng("islands")
+	var icfg: Dictionary = open_cfg.get("islands", {})
+	for pi in plazas.size():
+		var p: Dictionary = plazas[pi]
+		if not bool(p.get("round", false)):
+			continue
+		var made := _plant_plaza_islands(pi, p, icfg)
+		if p.type == "market":
+			_place_stalls(p, made)
+	_plant_fork_islands(rng, icfg)
+	for isl in islands:
+		var kerb: Array[Vector2i] = []
+		for c: Vector2i in isl.cells:
+			for d in DIRS:
+				var q: Vector2i = c + d
+				if not has(q) or island[idx(q)] == 0:
+					island[idx(c)] = 2
+					kerb.append(c)
+					break
+		isl["kerb"] = kerb
+
+
+## Direction (angle from the centre) of every street that arrives at a round plaza, one per street.
+func _arrival_angles(r: Rect2i, ctr: Vector2) -> Array[float]:
+	var raw: Array[float] = []
+	var g := r.grow(1)
+	for y in range(g.position.y, g.end.y):
+		for x in range(g.position.x, g.end.x):
+			var q := Vector2i(x, y)
+			if not has(q) or r.has_point(q) and kind[idx(q)] == Kind.PLAZA:
+				continue
+			var k := kind[idx(q)]
+			if k != Kind.MAIN and k != Kind.GATE and k != Kind.BRIDGE:
+				continue
+			for d in DIRS:
+				if r.has_point(q + d) and kind[idx(q + d)] == Kind.PLAZA:
+					raw.append(fposmod((Vector2(q) - ctr).angle(), TAU))
+					break
+	raw.sort()
+	var groups: Array[Array] = []
+	for a in raw:
+		if groups.is_empty() or a - float(groups[-1][-1]) > 0.5:
+			groups.append([a])
+		else:
+			groups[-1].append(a)
+	if groups.size() > 1 and float(groups[0][0]) + TAU - float(groups[-1][-1]) <= 0.5:
+		groups[0].append_array(groups.pop_back().map(func(a: float) -> float: return a - TAU))
+	var out: Array[float] = []
+	for gr in groups:
+		var sx := 0.0
+		var sy := 0.0
+		for a: float in gr:
+			sx += cos(a)
+			sy += sin(a)
+		out.append(fposmod(atan2(sy, sx), TAU))
+	out.sort()
+	return out
+
+
+func _clear_offsets(radius: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var n := ceili(radius)
+	for dy in range(-n, n + 1):
+		for dx in range(-n, n + 1):
+			if dx * dx + dy * dy <= radius * radius:
+				out.append(Vector2i(dx, dy))
+	return out
+
+
+## Do all of `cells` have `clear` tiles of street (or plaza) round them? (`own`: the island's own cells,
+## `occupied`: cells of the fountain and other props, which only need `prop_gap` tiles to the island.)
+func _island_clear(cells: Array[Vector2i], own: Dictionary, occupied: Dictionary, icfg: Dictionary) -> bool:
+	var offs := _clear_offsets(float(icfg.get("clear", 3.0)))
+	var near := _clear_offsets(float(icfg.get("prop_gap", 2.0)))
+	for c in cells:
+		for o in offs:
+			var q := c + o
+			if not has(q):
+				return false
+			var qi := idx(q)
+			if own.has(qi):
+				continue
+			if island[qi] != 0 or not _walkable_street(kind[qi]):
+				return false
+		for o in near:
+			var q := c + o
+			if has(q) and occupied.has(idx(q)):
+				return false
+	return true
+
+
+func _has_2x2(cells: Array[Vector2i]) -> bool:
+	var s := {}
+	for c in cells:
+		s[c] = true
+	for c in cells:
+		if s.has(c + Vector2i(1, 0)) and s.has(c + Vector2i(0, 1)) and s.has(c + Vector2i(1, 1)):
+			return true
+	return false
+
+
+func _prop_cells() -> Dictionary:
+	var occ := {}
+	for lm in landmarks:
+		var r: Rect2i = lm.rect
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				occ[idx(Vector2i(x, y))] = true
+	return occ
+
+
+func _commit_island(cells: Array[Vector2i], type: String, plaza_i: int, centre_pt: Vector2, extra: Dictionary = {}) -> Dictionary:
+	for c in cells:
+		kind[idx(c)] = Kind.GARDEN
+		island[idx(c)] = 1
+	var isl := {"id": islands.size(), "type": type, "plaza": plaza_i, "cells": cells, "kerb": [] as Array[Vector2i], "centre": centre_pt}
+	isl.merge(extra)
+	islands.append(isl)
+	return isl
+
+
+## 2-4 crescents round the centre object of a rounded plaza, one in each wide gap between the streets
+## that arrive (the fountain's ring of paving stays open). Returns [{angle, r_out}] of the ones kept.
+func _plant_plaza_islands(pi: int, p: Dictionary, icfg: Dictionary) -> Array[Dictionary]:
+	var r: Rect2i = p.rect
+	var ctr := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
+	var arrivals := _arrival_angles(r, ctr)
+	if arrivals.is_empty():
+		arrivals.append(PI * 0.5)
+	if arrivals.size() == 1:
+		var a0 := arrivals[0]
+		arrivals = [a0, fposmod(a0 + 2.1, TAU), fposmod(a0 + 4.2, TAU)]
+		arrivals.sort()
+	var sectors: Array[Vector2] = []  # (centre angle, gap)
+	for k in arrivals.size():
+		var a := arrivals[k]
+		var b := arrivals[(k + 1) % arrivals.size()]
+		var gap := fposmod(b - a, TAU)
+		if gap < float(icfg.get("min_gap", 1.2)):
+			continue
+		var parts := maxi(1, roundi(gap / float(icfg.get("sector_rad", 1.8))))  # a wide gap holds several islands
+		for q in parts:
+			sectors.append(Vector2(a + gap * (q + 0.5) / parts, gap / parts))
+	sectors.sort_custom(func(x: Vector2, y: Vector2) -> bool: return x.y > y.y)
+	var occupied := _prop_cells()
+	var tries: Array = icfg.get("tries", [[4.4, 2.8], [4.2, 2.4], [4.0, 2.2], [3.6, 2.2]])
+	var made: Array[Dictionary] = []
+	var want := int(icfg.get("max_per_plaza", 4))
+	for sec in sectors:
+		if made.size() >= want:
+			break
+		var done := false
+		for shift in [0.0, 0.3, -0.3]:
+			for t: Array in tries:
+				for span_f in [1.0, 0.8, 0.6]:
+					var half: float = minf((sec.y - float(icfg.get("street_margin", 0.9))) * 0.5, float(icfg.get("max_half_span", 0.95))) * span_f
+					if half < 0.3:
+						continue
+					var theta: float = sec.x + shift
+					var cells := _crescent(r, ctr, theta, half, float(t[0]), float(t[1]), occupied)
+					if cells.size() < int(icfg.get("min_cells", 8)) or not _has_2x2(cells):
+						continue
+					var own := {}
+					for c in cells:
+						own[idx(c)] = true
+					if not _island_clear(cells, own, occupied, icfg):
+						continue
+					_commit_island(cells, "plaza", pi, ctr + Vector2.from_angle(theta) * (float(t[0]) + float(t[1]) * 0.5), {"angle": theta, "ring": float(t[0]) + float(t[1])})
+					made.append({"angle": theta, "r_out": float(t[0]) + float(t[1])})
+					done = true
+					break
+				if done:
+					break
+			if done:
+				break
+	if made.size() > 0:
+		p["islands"] = made.size()
+	return made
+
+
+## The cells of a crescent round `ctr`: between radius r0 and r0 + thick (thickest in the middle,
+## tapering to the ends, bowed outward a little), within `half` radians of `theta`.
+func _crescent(r: Rect2i, ctr: Vector2, theta: float, half: float, r0: float, thick: float, occupied: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var c := Vector2i(x, y)
+			var ci := idx(c)
+			if kind[ci] != Kind.PLAZA or occupied.has(ci):
+				continue
+			var v := Vector2(c) - ctr
+			var d := v.length()
+			if d < r0 - 0.2 or d > r0 + thick + 0.8:
+				continue
+			var u := angle_difference(theta, v.angle()) / half
+			if absf(u) >= 1.0:
+				continue
+			var taper := sqrt(1.0 - u * u)
+			var inner := r0 + 0.35 * u * u + 0.25 * sin(u * 2.4)
+			var width := thick * pow(taper, 0.7)
+			if d >= inner and d <= inner + width:
+				out.append(c)
+	return out
+
+
+## Market stalls: one beside each island, on the side away from the fountain.
+func _place_stalls(p: Dictionary, made: Array[Dictionary]) -> void:
+	var r: Rect2i = p.rect
+	var ctr := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) * 0.5
+	var occupied := _prop_cells()
+	for m in made:
+		var dir := Vector2.from_angle(float(m.angle))
+		for extra in [2.6, 3.2, 2.0]:
+			var s: Vector2 = ctr + dir * (float(m.r_out) + extra)
+			var rect := Rect2i(Vector2i(s.round()) - Vector2i(1, 0), Vector2i(2, 1))
+			var ok := true
+			for y in range(rect.position.y - 1, rect.end.y + 1):
+				for x in range(rect.position.x - 1, rect.end.x + 1):
+					var q := Vector2i(x, y)
+					if not has(q):
+						ok = false
+					elif rect.has_point(q):
+						ok = ok and kind[idx(q)] == Kind.PLAZA and island[idx(q)] == 0 and not occupied.has(idx(q))
+					else:
+						ok = ok and island[idx(q)] == 0
+			if ok and _near_plaza_edge(r, rect) <= 1:
+				ok = false
+			if ok:
+				landmarks.append({"type": "market_stall", "rect": rect})
+				break
+
+
+## How many cells of plaza the stall has on each side before the plaza's edge (min over the 4 sides, capped).
+func _near_plaza_edge(r: Rect2i, stall: Rect2i) -> int:
+	var best := 3
+	for d in DIRS:
+		var n := 0
+		var q := stall.position if d.x + d.y < 0 else stall.end - Vector2i.ONE
+		for step in 3:
+			q += d
+			if has(q) and kind[idx(q)] == Kind.PLAZA:
+				n += 1
+			else:
+				break
+		best = mini(best, n)
+	return best
+
+
+## Wide places on main streets (forks, junctions): a planted lens, sized to leave 3+ clear cells all round.
+func _plant_fork_islands(rng: RandomNumberGenerator, icfg: Dictionary) -> void:
+	var need := float(icfg.get("fork_min_width", 4.8))
+	var spacing := float(icfg.get("fork_spacing", 11.0))
+	var keep_off := int(icfg.get("fork_wall_gap", 9))
+	var scan := _clear_offsets(need)
+	scan.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.length_squared() < b.length_squared())
+	var wide := _clear_offsets(8.0)
+	wide.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.length_squared() < b.length_squared())
+	var cands: Array[Vector2i] = []
+	var widths := {}
+	for i in kind.size():
+		if kind[i] != Kind.MAIN or island[i] != 0:
+			continue
+		var c := cell(i)
+		var ok := true
+		for o in scan:
+			var q := c + o
+			if not has(q) or not _walkable_street(kind[idx(q)]):
+				ok = false
+				break
+		if not ok:
+			continue
+		var wdt := 8.0
+		for o in wide:
+			var q := c + o
+			if not has(q) or not _walkable_street(kind[idx(q)]):
+				wdt = Vector2(o).length()
+				break
+		widths[c] = wdt
+		cands.append(c)
+	cands.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return float(widths[a]) > float(widths[b]) or (float(widths[a]) == float(widths[b]) and (a.y < b.y or (a.y == b.y and a.x < b.x))))
+	var picked: Array[Vector2i] = []
+	var occupied := _prop_cells()
+	var max_n := int(icfg.get("fork_max", 6))
+	for c in cands:
+		if picked.size() >= max_n:
+			break
+		var near_pick := false
+		for q in picked:
+			if Vector2(q).distance_to(Vector2(c)) < spacing:
+				near_pick = true
+		if near_pick:
+			continue
+		var bad := false
+		var lvl := height[idx(c)]
+		for dy in range(-keep_off, keep_off + 1):
+			for dx in range(-keep_off, keep_off + 1):
+				var q := c + Vector2i(dx, dy)
+				if not has(q):
+					bad = true
+					continue
+				var k := kind[idx(q)]
+				if k == Kind.WALL or k == Kind.TOWER or k == Kind.GATE or k == Kind.WATER_GATE or k == Kind.WATER:
+					bad = true
+				elif (k == Kind.PLAZA and absi(dx) <= 6 and absi(dy) <= 6) or (absi(dx) <= 5 and absi(dy) <= 5 and (height[idx(q)] != lvl or kind[idx(q)] == Kind.BRIDGE)):
+					bad = true
+			if bad:
+				break
+		if bad:
+			continue
+		var a := clampf(float(widths[c]) - 3.3, 1.7, float(icfg.get("fork_max_semi", 3.4)))
+		var b := a * 0.6
+		var ang: float = [0.0, PI * 0.25, PI * 0.5, PI * 0.75][rng.randi() % 4]
+		var cells: Array[Vector2i] = []
+		var ca := cos(ang)
+		var sa := sin(ang)
+		for dy in range(-4, 5):
+			for dx in range(-4, 5):
+				var xr := dx * ca + dy * sa
+				var yr := -dx * sa + dy * ca
+				var u := xr / a
+				var yb := yr - 0.45 * b * u * u + 0.15 * b
+				if u * u + (yb / b) * (yb / b) <= 1.0 and has(c + Vector2i(dx, dy)) and kind[idx(c + Vector2i(dx, dy))] == Kind.MAIN:
+					cells.append(c + Vector2i(dx, dy))
+		if cells.size() < int(icfg.get("min_cells", 8)) or not _has_2x2(cells):
+			continue
+		var own := {}
+		for q in cells:
+			own[idx(q)] = true
+		if not _island_clear(cells, own, occupied, icfg):
+			continue
+		_commit_island(cells, "fork", -1, Vector2(c))
+		picked.append(c)
 
 
 ## Where outside roads arrive: points on the site's edge, spread round the compass, on land.
@@ -442,6 +874,16 @@ func _entry_points(count: int, rng: RandomNumberGenerator, min_out: float) -> Ar
 	return out
 
 
+## Is there water within `r` cells of `c`? (Curved cities: a road does not arrive on a shore and start with a bridge.)
+func _water_near(c: Vector2i, r: int) -> bool:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var q := c + Vector2i(dx, dy)
+			if has(q) and kind[idx(q)] == Kind.WATER:
+				return true
+	return false
+
+
 func _edge_entry(a: float, min_out: float) -> Vector2i:
 	var dir := Vector2.from_angle(a)
 	var t := 0.0
@@ -449,7 +891,7 @@ func _edge_entry(a: float, min_out: float) -> Vector2i:
 		t += 1.0
 	while t > min_out:
 		var c := Vector2i((centre + dir * t).round())
-		if has(c) and (kind[idx(c)] == Kind.GRASS) and c.x > 1 and c.y > 1 and c.x < size.x - 2 and c.y < size.y - 2:
+		if has(c) and (kind[idx(c)] == Kind.GRASS) and c.x > 1 and c.y > 1 and c.x < size.x - 2 and c.y < size.y - 2 and not (curved and _water_near(c, 4)):
 			return c
 		t -= 1.0
 	return Vector2i(-1, -1)
@@ -475,6 +917,7 @@ func _route_main_streets() -> void:
 	if cpath.is_empty():
 		problems.append("no main street to the castle")
 	else:
+		net.join_streets = false
 		net.paint(cpath, Kind.MAIN, width)
 		streets.append({"class": "main", "path": cpath, "to": "castle", "segments": net.last_segments})
 	# Gates: each run of wall the streets broke through; gatehouses flank them.
@@ -586,7 +1029,7 @@ func _add_squares() -> void:
 		var c := _rect_centre(r)
 		if k == 0:
 			landmarks.append({"type": "gallows", "rect": Rect2i(c - Vector2i(1, 1), Vector2i(2, 2))})
-			if fountains > 0:
+			if fountains > 0 and not curved:
 				landmarks.append({"type": "fountain", "rect": Rect2i(r.position + Vector2i(1, 1), Vector2i(2, 2))})
 				fountains -= 1
 		elif fountains > 0:
@@ -713,7 +1156,7 @@ func _build_wards() -> void:
 			seeds.append(c)
 	var slum_seeds := 0
 	for attempt in 200:
-		if slum_seeds >= slum_gates.size() * 2 or outside_cells.is_empty():
+		if slum_seeds >= slum_gates.size() * int(tcfg.get("slum_wards_per_gate", 2)) or outside_cells.is_empty():
 			break
 		var c := cell(outside_cells[rng.randi() % outside_cells.size()])
 		if seeds.all(func(s: Vector2i) -> bool: return Vector2(s).distance_to(Vector2(c)) >= spacing * 0.6):
@@ -893,6 +1336,25 @@ func _cut_streets() -> void:
 			if ward_of[qi] >= 0 and ward_of[qi] != w and height[qi] == height[i]:
 				mark.append(i)
 				break
+	if open_city:
+		# 3 wide: one more cell on the side of the lower-numbered ward (cells of the same ward next to a marked one).
+		var extra := PackedInt32Array()
+		var marked := {}
+		for i in mark:
+			marked[i] = true
+		for i in mark:
+			var w := ward_of[i]
+			var hi := false
+			for qi in [i - 1, i + 1, i - sx, i + sx]:
+				if ward_of[qi] > w and height[qi] == height[i]:
+					hi = true
+			if not hi:
+				continue
+			for qi in [i - 1, i + 1, i - sx, i + sx]:
+				if ward_of[qi] == w and kind[qi] == Kind.GRASS and height[qi] == height[i] and not marked.has(qi) and not _on_border(qi):
+					marked[qi] = true
+					extra.append(qi)
+		mark.append_array(extra)
 	for i in mark:
 		kind[i] = Kind.SIDE
 	_add_access_lanes()
@@ -1402,6 +1864,365 @@ func _pending_required() -> Dictionary:
 	return pending
 
 
+# --- open cities (layout version 5) ----------------------------------------------------------
+
+## What an open city holds, one entry per building: the landmarks, the required trades, every type a
+## present district lists (each type once, in the order of open_city.order), the stables by the main
+## gate, the one plot for sale, then the homes. {type, chain (district types, first with room; or a
+## weights Dictionary), landmark, w, d, gap, cluster, home, gate, plot}.
+func _open_plan() -> Array[Dictionary]:
+	var oc := open_cfg
+	var have := {}
+	var smelly := false
+	for d in districts:
+		have[d.type] = true
+		if bool(d.smelly):
+			smelly = true
+	var exclude: Array = oc.get("exclude", [])
+	var fallback: Dictionary = cfg.get("fallback", {})
+	var tail: Array = oc.get("fallback_tail", [])
+	var order: Array = oc.get("order", [])
+	var seen := {}
+	var plan: Array[Dictionary] = []
+	var chain_for := func(dtype: String) -> Array:
+		var chain: Array = [dtype]
+		chain.append_array(fallback.get(dtype, []))
+		for t in tail:
+			if not chain.has(t):
+				chain.append(t)
+		return chain
+	var add := func(type: String, chain: Array, landmark: bool) -> void:
+		if seen.has(type) or exclude.has(type):
+			return
+		seen[type] = true
+		plan.append({"type": type, "chain": chain, "landmark": landmark})
+	for type: String in cfg.get("landmarks", {}):
+		var chain: Array = (cfg["landmarks"][type] as Array).duplicate()
+		for t in tail:
+			if not chain.has(t):
+				chain.append(t)
+		add.call(type, chain, true)
+	var required: Dictionary = cfg.get("required", {})
+	for dtype: String in order:
+		if not required.has(dtype) or (dtype in ["docks", "mine"] and not have.has(dtype)):
+			continue
+		for type: String in required[dtype]:
+			add.call(type, chain_for.call(dtype), false)
+	for dtype: String in order:
+		if not have.has(dtype):
+			continue
+		var dc := district_cfg(dtype)
+		for type: String in dc.get("types", {}):
+			add.call(type, chain_for.call(dtype), false)
+		if smelly and dtype == "professions":
+			for type: String in dc.get("smelly_types", {}):
+				add.call(type, chain_for.call(dtype), false)
+	# The public stables stand by the main gate (the Stables game service).
+	for type: String in cfg.get("by_main_gate", []):
+		if not seen.has(type):
+			seen[type] = true
+			plan.append({"type": type, "chain": tail.duplicate(), "landmark": false, "gate": true})
+	# One plot for sale, lot-sized for the keep.
+	var pc: Dictionary = oc.get("plot", {})
+	plan.append({"type": "plot_for_sale", "chain": pc.get("chain", tail), "landmark": false, "plot": true,
+		"w": _vr("w", [11, 13], pc), "d": _vr("d", [10, 12], pc)})
+	# Biggest lots first (they need the room), then the homes.
+	var rank := func(e: Dictionary) -> int:
+		if e.get("plot", false):
+			return 0
+		if e.get("gate", false):
+			return 1
+		return 100 - mini(99, min_footprint(String(e.type)).x * min_footprint(String(e.type)).y)
+	var keyed: Array = []
+	for k in plan.size():
+		keyed.append([int(rank.call(plan[k])), k])
+	keyed.sort()
+	var sorted: Array[Dictionary] = []
+	for kk in keyed:
+		sorted.append(plan[kk[1]])
+	sorted = _ring_order(sorted)
+	for type: String in ["villa", "shack", "house"]:
+		var hc: Dictionary = (oc.get("homes", {}) as Dictionary).get(type, {})
+		for n in int(hc.get("count", 0)):
+			sorted.append({"type": type, "chain": hc.get("chain", tail), "landmark": false, "home": true,
+				"w": _vr("w", [6, 8], hc), "d": _vr("d", [6, 8], hc), "gap": _vr("gap", [-1, -1], hc) if hc.has("gap") else Vector2i(-1, -1),
+				"cluster": bool(hc.get("cluster", false))})
+	return sorted
+
+
+## Trades round the market square (open_city.plaza_ring): ring 1 (door onto the plaza or its street mouths) in
+## priority order, then ring 2 (the next-nearest frontage), both right after the big lots; each gets `ring` = 1 / 2.
+func _ring_order(plan: Array[Dictionary]) -> Array[Dictionary]:
+	var rc: Dictionary = open_cfg.get("plaza_ring", {})
+	if rc.is_empty() or market_rect.size == Vector2i.ZERO:
+		return plan
+	var r1: Array = rc.get("ring1", [])
+	var r2: Array = rc.get("ring2", [])
+	var head: Array[Dictionary] = []
+	var a: Array = []
+	var b: Array = []
+	var rest: Array[Dictionary] = []
+	for e in plan:
+		var t := String(e.type)
+		if e.get("plot", false) or e.get("gate", false):
+			head.append(e)
+		elif r1.has(t):
+			e["ring"] = 1
+			a.append([r1.find(t), e])
+		elif r2.has(t):
+			e["ring"] = 2
+			b.append([r2.find(t), e])
+		else:
+			rest.append(e)
+	a.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	b.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var out: Array[Dictionary] = head
+	for k in a:
+		out.append(k[1])
+	for k in b:
+		out.append(k[1])
+	out.append_array(rest)
+	return out
+
+
+## Distance from a layout cell to the market square's rectangle (0 inside).
+func plaza_dist(c: Vector2i) -> float:
+	var mr := market_rect
+	var dx := maxi(maxi(mr.position.x - c.x, 0), c.x - (mr.end.x - 1))
+	var dy := maxi(maxi(mr.position.y - c.y, 0), c.y - (mr.end.y - 1))
+	return sqrt(float(dx * dx + dy * dy))
+
+
+func _open_stories(type: String, rng: RandomNumberGenerator) -> int:
+	var st: Dictionary = open_cfg.get("stories", {})
+	var spec: Variant = st.get(type, st.get("default", [1]))
+	if spec is Array:
+		return _pick_stories(spec, rng)
+	return int(spec)
+
+
+func _place_open_lots() -> void:
+	var rng := _rng("open_lots")
+	_splitter.porch_back = int(cfg.get("porch", {}).get("max_back", 3))
+	_measure_land_value()
+	var state := {"keys": {}, "count": {}, "centres": {}, "cluster": {}, "starts": {}, "reach": flood(gate_cells(), false, true), "gap": _vr("gap", [4, 6], open_cfg)}
+	var keys: Dictionary = state.keys
+	for bi in _splitter.blocks.size():
+		var block := _splitter.blocks[bi]
+		if block.is_empty() or ward_of[block[0]] < 0:
+			continue
+		var w := ward_of[block[0]]
+		var ks := _splitter.frontage(block)
+		if keys.has(w):
+			var all: PackedInt64Array = keys[w]
+			all.append_array(ks)
+			keys[w] = all
+		else:
+			keys[w] = ks
+	var all_keys := PackedInt64Array()
+	for w: int in keys:
+		if districts[w].inside and districts[w].type != "castle" and districts[w].type != "slums":  # (the slums are for shacks, not trades)
+			all_keys.append_array(keys[w] as PackedInt64Array)
+	state["all_keys"] = all_keys
+	var near_keys := PackedInt64Array()  # (the frontage within reach of the square, for the first tries of the ring trades)
+	if market_rect.size != Vector2i.ZERO:
+		for key in all_keys:
+			if plaza_dist(LotSplitter.key_cell(key)[0]) <= 22.0:
+				near_keys.append(key)
+	state["near_keys"] = near_keys
+	for e in _open_plan():
+		var placed := false
+		for attempt in 3:
+			var wards := _open_wards(e, state, rng, attempt == 2)
+			if int(e.get("ring", 0)) > 0 and attempt < 2:
+				wards = [-1]  # (the square's frontage, from every ward at once; the wards in turn are for the last try)
+			for ward in wards:
+				if _open_try(e, ward, attempt, state, rng):
+					placed = true
+					break
+			if placed:
+				break
+		if not placed:
+			if not e.get("home", false):
+				problems.append("no room for %s" % e.type)  # (a home that finds no room is just left out)
+
+
+## Wards to try for a plan entry, best first: the entry's districts in turn (the lightest-loaded ward
+## of a district first; a weights Dictionary spreads over all of them), then any other ward.
+func _open_wards(e: Dictionary, state: Dictionary, rng: RandomNumberGenerator, any_ward: bool = false) -> Array[int]:
+	var keys: Dictionary = state.keys
+	var count: Dictionary = state.count
+	var out: Array[int] = []
+	if int(e.get("ring", 0)) > 0:
+		out.append(-1)  # every ward inside the wall, the frontage nearest the market square first
+	if e.get("gate", false):
+		var near: Array = []
+		for w: int in keys:
+			if districts[w].type != "castle" and districts[w].inside and not gates.is_empty():
+				near.append([Vector2(districts[w].centroid).distance_to(Vector2(gates[0].cell)), w])
+		near.sort()
+		for k in near:
+			out.append(int(k[1]))
+		return out
+	var load_of := func(w: int, weight: float) -> float:
+		return (float(count.get(w, 0)) + 0.5) / (weight * float(maxi(1, (keys[w] as PackedInt64Array).size()))) + rng.randf() * 1e-4
+	var chain: Variant = e.chain
+	var weights := {}
+	var chain_list: Array = []
+	if chain is Dictionary:
+		weights = chain
+		chain_list = [chain.keys()]
+	else:
+		for t in chain:
+			chain_list.append([t])
+	for group: Array in chain_list:
+		var wards: Array = []
+		for w: int in keys:
+			if group.has(districts[w].type) and (e.type != "plot_for_sale" or districts[w].inside):
+				wards.append([float(load_of.call(w, float(weights.get(districts[w].type, 1.0)))), w])
+		wards.sort()
+		if e.get("cluster", false) and state.cluster.has(e.type):
+			var cw: int = state.cluster[e.type]
+			out.append(cw)
+			# the rest of the cluster: the wards nearest the first one
+			for k in wards:
+				k[0] = Vector2(districts[int(k[1])].centroid).distance_to(Vector2(districts[cw].centroid))
+			wards.sort()
+		for k in wards:
+			if not out.has(int(k[1])):
+				out.append(int(k[1]))
+	if e.get("cluster", false) and state.cluster.has(e.type):
+		var cw2: int = state.cluster[e.type]
+		var near: Array = []
+		for w: int in keys:
+			if not out.has(w) and districts[w].type != "castle" and districts[w].inside:
+				near.append([Vector2(districts[w].centroid).distance_to(Vector2(districts[cw2].centroid)), w])
+		near.sort()
+		var merged: Array[int] = []
+		merged.append(cw2)
+		for k in near.slice(0, 1):
+			merged.append(int(k[1]))
+		for w in out:
+			if not merged.has(w):
+				merged.append(w)
+		out = merged
+	# Last resort: any ward inside the wall, least loaded first.
+	var rest: Array = []
+	for w: int in keys:
+		if not out.has(w) and (districts[w].inside or (any_ward and e.type != "plot_for_sale")) and districts[w].type != "castle":
+			rest.append([float(load_of.call(w, 1.0)), w])
+	rest.sort()
+	for k in rest:
+		out.append(int(k[1]))
+	return out
+
+
+## Tries to place plan entry `e` in ward `ward` (any ward for the gate entry); true if it did.
+func _open_try(e: Dictionary, ward: int, attempt: int, state: Dictionary, rng: RandomNumberGenerator) -> bool:
+	var type := String(e.type)
+	var ring := int(e.get("ring", 0))
+	var keys: PackedInt64Array = state.near_keys if (ring > 0 and attempt < 2) else (state.all_keys if ward < 0 else state.keys[ward])
+	var stories := 0 if type == "plot_for_sale" else (1 if ring > 0 else _open_stories(type, rng))
+	var tall := stories >= 2
+	var home: bool = e.get("home", false)
+	var gate_c := Vector2(gates[0].cell) if e.get("gate", false) and not gates.is_empty() else Vector2.ZERO
+	var cands: Array = []
+	var n_keys := keys.size()
+	var starts: Dictionary = state.starts
+	if not starts.has(ward):
+		starts[ward] = rng.randi() % maxi(1, n_keys)
+	var start: int = starts[ward]
+	for ki in n_keys:
+		var key := keys[ki]
+		var kc := LotSplitter.key_cell(key)
+		var c: Vector2i = kc[0]
+		var f: int = kc[1]
+		var ci := idx(c)
+		_splitter._level = int(height[ci])
+		if not _splitter._free(c, _splitter.block_of[ci]) or (state.reach as PackedByteArray)[idx(c + DIRS[f])] == 0:
+			continue  # (taken, or a street no gate reaches: harbour strips, cut-off terraces)
+		var pd := plaza_dist(c) if market_rect.size != Vector2i.ZERO else 99.0
+		# Packed along the streets in key order from a random start (so lots meet at the pitch of
+		# lot + gap, no unusable slivers between), the better frontage first.
+		var pos := float(posmod(ki - start, n_keys)) / float(maxi(1, n_keys))
+		var s := -pos
+		if tall and pd < 16.0 and (c - market_rect.get_center()).x + (c - market_rect.get_center()).y > -12:
+			continue  # nothing tall on the square's camera side (+x, +y): it would hide the square
+		if ring > 0:
+			if attempt < 2 and pd > (7.0 if ring == 1 else 22.0):
+				continue  # (first tries: only frontage on the square, or the next ring; the last try goes anywhere)
+			s = -pd + rng.randf() * 0.01  # nearest the market square first
+		elif e.get("gate", false):
+			s = -Vector2(c).distance_to(gate_c) + rng.randf()
+		else:
+			var vb := floorf(land_value[ci] * 3.0)
+			s += 2.0 * (vb if not home else 2.0 - vb)
+			if home and pd < 22.0:
+				s -= 6.0  # homes make way for the trades round the square
+			if tall and (f == 1 or f == 2):
+				s += 3.0  # a tall building faces +x / +y: the ground behind it (-x, -y) is garden, not street
+		cands.append([s, c, f])
+	if cands.is_empty():
+		return false
+	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var gr: Vector2i = e.get("gap", Vector2i(-1, -1))
+	if gr.x < 0:
+		gr = state.gap
+	var w_r := Vector2i(6, 8)
+	var d_r := Vector2i(6, 7)
+	var has_dims := e.has("w")
+	if has_dims:
+		w_r = e.w
+		d_r = e.d
+		if attempt >= 2 and bool(e.get("home", false)):
+			var floor_fp := min_footprint(type)  # (last resort: a smaller home, in any ward, but never below its type's minimum)
+			w_r = Vector2i(maxi(maxi(4, floor_fp.x), w_r.x - 2), w_r.y)
+			d_r = Vector2i(maxi(maxi(4, floor_fp.y), d_r.x - 2), d_r.y)
+	else:
+		var m := min_footprint(type)
+		if m != Vector2i.ZERO:
+			w_r = Vector2i(m.x, m.x + 2)
+			d_r = Vector2i(m.y, m.y + 1)
+	for k in mini(cands.size(), 140 if ring > 0 and attempt < 2 else 600):
+		var c: Vector2i = cands[k][1]
+		var f: int = cands[k][2]
+		var gap := (maxi(building_gap, 4) if ring > 0 else building_gap) if attempt > 0 else rng.randi_range(gr.x, gr.y)
+		var placed := {}
+		if has_dims:
+			placed = _splitter.try_place(c, f, w_r, d_r, rng.randi_range(w_r.x, w_r.y), rng.randi_range(d_r.x, d_r.y), gap)
+		else:
+			placed = _place_sized(c, f, type, w_r, d_r, w_r, d_r, gap, rng)
+		if placed.is_empty():
+			continue
+		var w := ward_of[idx(c)]
+		var b := _add_building(placed, w, type, stories, bool(e.get("landmark", false)))
+		if type == "plot_for_sale":
+			var r: Rect2i = b.rect
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					kind[idx(Vector2i(x, y))] = Kind.YARD
+		(state.count as Dictionary)[w] = int((state.count as Dictionary).get(w, 0)) + 1
+		var cl: Array = (state.centres as Dictionary).get(w, [])
+		cl.append(Vector2(Rect2i(b.rect).get_center()))
+		(state.centres as Dictionary)[w] = cl
+		if e.get("cluster", false) and not (state.cluster as Dictionary).has(type):
+			(state.cluster as Dictionary)[type] = w
+		return true
+	return false
+
+
+## Lot ground nobody built on becomes garden (walkable, planted later), not mud; cells a building's
+## kit dressing uses (yard), its notches and a plot for sale stay yard.
+func _garden_leftovers() -> void:
+	var keep := {}
+	for b in buildings:
+		for c: Vector2i in b.get("yard", []):
+			keep[idx(c)] = true
+	for i in kind.size():
+		if kind[i] == Kind.YARD and _splitter.block_of[i] >= 0 and occupant[i] == 0 and not keep.has(i) and not notch_cells.has(i):
+			kind[i] = Kind.GARDEN
+
+
 ## Density: every street-front building (outside the castle and the districts in grow.skip) grows
 ## into the free lot ground behind it, a row per round so back-to-back rows meet halfway, up to
 ## grow.max_depth (less where land is cheap: land_value.depth_by_value); then sideways into gaps
@@ -1728,6 +2549,8 @@ func _make_shapes(scfg: Dictionary) -> void:
 		if b.landmark or b.type == "plot_for_sale" or b.type == "castle":
 			continue
 		var allowed: Array = Settlement.type_info(String(b.type)).get("shapes", [])
+		if bool(scfg.get("no_court", false)):
+			allowed = allowed.filter(func(s: Variant) -> bool: return String(s) != "court")  # (open cities: no courtyard compounds)
 		if allowed.is_empty():
 			continue
 		var rng := RandomNumberGenerator.new()
@@ -1982,6 +2805,8 @@ func _drop_unreachable() -> void:
 		if b.type == "castle" or (has(f) and reach[idx(f)] == 1):
 			keep.append(b)
 			continue
+		if open_city:
+			problems.append("%s unreachable" % b.type)  # (open cities place exactly what they need: a drop is a problem)
 		var r: Rect2i = b.rect
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
@@ -2137,8 +2962,8 @@ func _place_hitching_posts() -> void:
 		if not has(q):
 			return false
 		var qi := idx(q)
-		if kind[qi] != Kind.MAIN or fronts.has(qi) or ramp[qi] == 1:
-			return false
+		if (kind[qi] != Kind.MAIN and not (open_city and kind[qi] == Kind.PLAZA and island[qi] == 0)) or fronts.has(qi) or ramp[qi] == 1:
+			return false  # (open cities: the square's rim takes posts too: the trades front it)
 		var curb := false
 		for d in DIRS:
 			var r := q + d
@@ -2147,7 +2972,7 @@ func _place_hitching_posts() -> void:
 			var k := kind[idx(r)]
 			if k == Kind.SIDE or k == Kind.ALLEY or k == Kind.DOCK:
 				return false
-			if k == Kind.YARD or k == Kind.BUILDING or k == Kind.WALL or k == Kind.GRASS or k == Kind.WATER:
+			if k == Kind.YARD or k == Kind.BUILDING or k == Kind.WALL or k == Kind.GRASS or k == Kind.WATER or (open_city and k == Kind.GARDEN):
 				curb = true
 		if not curb:
 			return false
@@ -2180,7 +3005,7 @@ func _place_hitching_posts() -> void:
 				break
 	for b in buildings:
 		var f := door_front(b)
-		if not has(f) or kind[idx(f)] != Kind.MAIN:
+		if not has(f) or (kind[idx(f)] != Kind.MAIN and not (open_city and kind[idx(f)] == Kind.PLAZA)):
 			continue
 		var v: Vector2i = FACINGS[b.facing]
 		var lat := Vector2i(-v.y, v.x)

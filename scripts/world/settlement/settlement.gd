@@ -153,16 +153,23 @@ func contains(world_cell: Vector2i) -> bool:
 	return bounds().has_point(world_cell)
 
 
-## {kind, height, district, building_id (-1 = none), street_class: main|side|alley|none}.
+## {kind, height, district, building_id (-1 = none), street_class: main|side|alley|none, island: 0|1|2,
+## blocked}. Planted islands (open cities; kind garden) are `blocked` for walking: island 1 = planted, 2 = its kerb.
 func cell_info(world_cell: Vector2i) -> Dictionary:
 	var c := world_cell - origin
 	if not layout.has(c):
-		return {"kind": "", "height": 0, "district": "", "building_id": -1, "street_class": STREET_NONE}
+		return {"kind": "", "height": 0, "district": "", "building_id": -1, "street_class": STREET_NONE, "island": 0, "blocked": false}
 	var i := layout.idx(c)
 	var k := int(layout.kind[i])
 	return {"kind": SettlementLayout.KIND_NAMES[k], "height": int(layout.height[i]),
 		"district": layout.district_type(int(layout.district[i])), "building_id": int(layout.occupant[i]) - 1,
-		"street_class": _street_lut[k]}
+		"street_class": _street_lut[k], "island": int(layout.island[i]), "blocked": layout.island[i] != 0}
+
+
+## Is this world cell a planted island (open cities)? Not walkable; see SettlementLayout.island / islands.
+func is_island(world_cell: Vector2i) -> bool:
+	var c := world_cell - origin
+	return layout.has(c) and layout.island[layout.idx(c)] != 0
 
 
 func building_by_id(id: int) -> Dictionary:

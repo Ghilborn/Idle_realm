@@ -177,6 +177,13 @@ var _pre_job: RouteJob
 var _pre_poi: Dictionary = {}
 
 
+## Drops a route search still under way (the job and its Roads point at each other: a cycle that would leak at exit).
+func stop_prelink() -> void:
+	_pre_job = null
+	_pre_poi = {}
+	_pre_queue.clear()
+
+
 ## Routes the links the hero will soon need, `budget_usec` or so of work a call (every frame), so that
 ## _ensure finds them done when the hero gets there instead of stopping the game for a third of a second.
 func prelink_step(cell: Vector2i, budget_usec: int = 1500) -> void:

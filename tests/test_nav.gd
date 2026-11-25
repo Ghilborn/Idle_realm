@@ -122,7 +122,7 @@ func invalidation_on_activation() -> void:
 		return
 	var front: Vector2i = shop["door_front"]
 	var interior: Rect2i = shop["interior"]
-	var far := interior.end - Vector2i.ONE
+	var far: Vector2i = shop["inside"] if shop.has("inside") else interior.end - Vector2i.ONE  # (the cell just inside the door: always floor, so the search caches chunks)
 	# Before the layout: the inside is plain floor (cached that way).
 	var before := GridPathfinder.find_path(g, front, far, 12)
 	var nav := NavGrid.of(g)
@@ -203,7 +203,7 @@ func queue_budget() -> void:
 	var plaza: Vector2i = g.town.plaza.get_center()
 	_activate_round(g, plaza, 30)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 79  # (77 before the L/T/U buildings of 14.12: the search of the first pair must fit one slice)
+	rng.seed = 77  # (79 for the dense city, 77 before the L/T/U buildings of 14.12, 77 again for open cities: the search of the first pair must fit one slice)
 	var area := Rect2i(plaza - Vector2i(30, 30), Vector2i(61, 61))
 	var pairs: Array = []
 	for i in 12:

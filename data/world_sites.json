@@ -21,8 +21,8 @@
 			},
 			"mining": {
 				"tier": {"districts": {"mine": 3, "docks": 1, "garden": 2}},
-				"districts": {"mine": {"w": [5, 8], "types": {"miners_hut": 4, "smelter": 2, "assayer": 2, "storehouse": 2, "blacksmith": 1, "tavern": 1}}},
-				"required": {"mine": ["smelter", "assayer", "storehouse"]}
+				"districts": {"mine": {"w": [5, 8], "types": {"miners_hut": 4, "smelter": 2, "storehouse": 2, "blacksmith": 1, "tavern": 1}}},
+				"required": {"mine": ["smelter", "storehouse"]}
 			},
 			"market": {
 				"tier": {"market": [28, 22], "districts": {"market": 3, "guilds": 2, "garden": 2}},

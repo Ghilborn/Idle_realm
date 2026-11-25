@@ -1,0 +1,14 @@
+{
+	"_note": "Rounded kerbs of the planted islands of open cities (scripts/world/settlement/island_curve.gd, island_kerb.gd). Lengths are in tiles, height in pixels. inset: how far the outer edge of the kerb stays inside the blocked cells; width: constant width of the stone top; rounds: Chaikin corner-cutting rounds, smooth: passes that average each point with its neighbours (more = rounder); pull_margin: a point the smoothing pushed out of the blocked cells is moved back inside, this far from the cell edge. Colours are rgb 0..1: top face, lit side, shaded side; inner_shade darkens the inside wall.",
+	"inset": 0.1,
+	"width": 0.22,
+	"height": 6.0,
+	"rounds": 3,
+	"smooth": 8,
+	"pull_margin": 0.03,
+	"top": [0.72, 0.70, 0.65],
+	"side_lit": [0.54, 0.52, 0.49],
+	"side_dark": [0.43, 0.41, 0.39],
+	"inner_shade": 0.82,
+	"line_alpha": 0.2
+}

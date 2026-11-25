@@ -27,7 +27,10 @@ planting) and `reference_art/cities/building style - Nonsquare example*.jfif` (s
 | Shapes | Stepped multi-wing (L/T/Z/plus, offset wings, crossing gables); porches and lean-tos; round and angled bits. |
 | Round / angled | Outside add-on pieces only; floor plans, rooms and pathing stay on tiles. |
 | House art | Extend the modular kit (no whole-building models). No courtyard compounds. |
+| Trades and stores | Around the market square (owner, after wave 1 started): stores and main trades front it, the rest on the next ring. Stables stay by the gate, dock trades at the docks, mine trades at the mine. |
 | Planting | Replanted with the existing meadow assets (trees, bushes, flowers, grass); no new plant models. |
+| Gate 1 | Layout approved 2026-11-25, with: rounded kerbs on the islands (smooth curve of constant width, `island_curve.gd`), assayers removed from the game. |
+| Roofs | Redesign: no building has two long roof sections; one dominant ridge, other roofs shorter and lower. Mock-ups first. |
 | Hero hidden | A building in front of the hero is cut low (ground-floor stubs), replacing the circle for buildings. |
 | Zoom | Default view 1.4x further out, as well as the wider spacing. |
 | Hero's house | One big plot per city, sized for the keep; buy it, build, upgrade in place. Unbuilt part is garden. |
@@ -41,7 +44,7 @@ planting) and `reference_art/cities/building style - Nonsquare example*.jfif` (s
    but keep the brothel and fighting pit. Open-air market stalls stay as plaza scenery.
 2. **Generic `shop`, `workshop`, `storehouse` and back sheds go.** One warehouse, one barracks, one manor.
    A trade is "the same" by type: the three guilds all stay; baker, butcher etc. each once.
-   City kinds may add their own types (smelter, assayer), also once.
+   City kinds may add their own types (smelter), also once. Assayers are removed from the game.
 3. **Plots for sale:** exactly one per city. Villas stay as NPC homes.
 4. **Target numbers:** building coverage of blocks 25-30%; 4-6 clear tiles between neighbours (kit roofs
    overhang, so at least 3 always); main streets 6-7 wide, lanes 3; the ground behind (-x, -y of) a tall

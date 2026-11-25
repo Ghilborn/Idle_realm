@@ -68,7 +68,7 @@ func furniture_ids(g: WorldGenerator) -> void:
 							bad.append("%s %s (no page)" % [b["type"], q["id"]])
 						if String(q["fire"]) != "" and not BuildingKit.has_piece("furniture", String(q["fire"]) + "_0"):
 							bad.append("%s %s (no flame)" % [b["type"], q["fire"]])
-		_check(pieces > 1000 and bad.is_empty(), "kit v%d: every one of %d layout pieces has a sprite (missing: %s)" % [ver, pieces, bad.slice(0, 8)])
+		_check(pieces > (400 if BuildingShape.layout_version >= 5 else 1000) and bad.is_empty(), "kit v%d: every one of %d layout pieces has a sprite (missing: %s)" % [ver, pieces, bad.slice(0, 8)])
 	BuildingKit.reset()
 
 
@@ -132,7 +132,7 @@ func blocking_clear(g: WorldGenerator) -> void:
 		for c in targets:
 			if not seen.has(c):
 				fails.append("%s %s: %s not reachable from the door" % [b["type"], b["rect"], c])
-	_check(checked > 200, "buildings checked (%d)" % checked)
+	_check(checked > (50 if BuildingShape.layout_version >= 5 else 200), "buildings checked (%d)" % checked)
 	_check(fails.is_empty(), "doors, stairs, staff and service spots clear (%d): %s" % [fails.size(), fails.slice(0, 6)])
 	_check(soft <= checked / 10, "few pieces walked through for a kept spot (%d)" % soft)
 

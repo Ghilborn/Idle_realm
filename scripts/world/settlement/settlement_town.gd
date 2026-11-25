@@ -55,6 +55,9 @@ var field_cells: Dictionary = {}  # cell -> [crop, rows along y, variant] (Terra
 ## Placeholder blocks for the fortifications: {rect, kind: wall|tower|gatehouse|water_gate, level, owner}.
 var wall_pieces: Array[Dictionary] = []
 
+## Planting of an open city (layout version 5): SettlementPlanting codes per layout cell, null for villages
+## and older cities. Planted islands, their kerbs and trees are PROP cells (blocking).
+var planting: SettlementPlanting = null
 var _k := PackedByteArray()  # per layout cell: Kind
 var _relief := PackedByteArray()  # per layout cell: relief byte (Heights)
 var _relief_rect := Rect2i()  # world cells holding all non-zero relief
@@ -190,6 +193,7 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 	_make_buildings()
 	_add_landmarks()
 	_make_fields()
+	_plant_gardens()
 	_make_walls()
 	_make_walled_in()
 	_make_exits()
@@ -236,6 +240,42 @@ func _paint_kinds() -> void:
 		_k[i] = lut[layout.kind[i]]
 
 
+## Plants the garden ground and islands of an open city; island cells and trees block like props.
+func _plant_gardens() -> void:
+	if is_village or not layout.open_city:
+		return
+	planting = SettlementPlanting.new(layout)
+	for i in _k.size():
+		if layout.island[i] != 0 or SettlementPlanting.is_blocking(planting.codes[i]):
+			_k[i] = Kind.PROP
+	for isl in layout.islands:  # the rounded kerb of every island, cut up by the cells it passes through
+		var pieces := IslandCurve.build(isl.cells)
+		for c: Vector2i in pieces:
+			island_pieces[c + origin] = pieces[c]
+
+
+## World cell -> {"segs", "grass"} (IslandCurve.build): the piece of an island's rounded kerb in each edge
+## cell of an island (open cities). The cell under a piece shows paving, the grass is drawn inside the curve.
+var island_pieces: Dictionary = {}
+
+
+## Is this world cell an edge cell of a planted island (it shows paving with the curved kerb and grass on it)?
+func is_island_edge(cell: Vector2i) -> bool:
+	return island_pieces.has(cell)
+
+
+## SettlementPlanting code of a world cell (0: not planted by the town).
+func plant_at(cell: Vector2i) -> int:
+	if planting == null or not _has(cell):
+		return 0
+	return planting.codes[_li(cell)]
+
+
+## Is this world cell part of a planted island (blocked, never walkable)?
+func is_island(cell: Vector2i) -> bool:
+	return planting != null and _has(cell) and layout.island[_li(cell)] != 0
+
+
 func _set_kind(c: Vector2i, k: int) -> void:
 	if _has(c):
 		_k[_li(c)] = k
@@ -264,7 +304,7 @@ func tile_kind(cell: Vector2i) -> int:
 		Kind.BUILDING, Kind.PROP, Kind.WALL:
 			return WorldGenerator.Tile.BUILDING
 		Kind.GARDEN:
-			return WorldGenerator.Tile.TALL_GRASS
+			return WorldGenerator.Tile.GRASS if planting != null else WorldGenerator.Tile.TALL_GRASS
 		Kind.FIELD:
 			return WorldGenerator.Tile.SAND
 		Kind.WATER:
@@ -1655,6 +1695,7 @@ func _staff_jobs(rc: Dictionary) -> Array[Dictionary]:
 	var none: Array = rc.get("no_staff_types", [])
 	var skip: Dictionary = rc.get("skip_roles", {})
 	var extras: Dictionary = rc.get("extras", {})
+	var core: Dictionary = rc.get("core_roles", {})  # type -> {role: how many of them (first k) are as wanted as the keeper}
 	var centre := plaza.get_center()
 	for b in buildings:
 		var type := String(b["type"])
@@ -1670,13 +1711,14 @@ func _staff_jobs(rc: Dictionary) -> Array[Dictionary]:
 				continue
 			for k in int(cat[role]):
 				var keeper := first and k == 0
+				var is_core := k < int((core.get(type, {}) as Dictionary).get(role, 0))
 				jobs.append({"b": int(b["sid"]), "role": role, "k": k, "keeper": keeper,
-					"prio": base if keeper else base + 1, "d": d, "seq": jobs.size()})
+					"prio": 0 if (keeper or is_core) and base == 0 else (base if keeper else base + 1), "d": d, "seq": jobs.size()})
 			first = false
 		for ex: Dictionary in extras.get(type, []):
 			for k in int(ex.get("count", 1)):
 				jobs.append({"b": int(b["sid"]), "role": String(ex["role"]), "k": k, "keeper": false,
-					"prio": base + 1, "d": d, "seq": jobs.size(), "extra": ex})
+					"prio": int(ex.get("prio", base + 1)), "d": d, "seq": jobs.size(), "extra": ex})
 	jobs.sort_custom(func(a: Dictionary, c: Dictionary) -> bool:
 		if int(a["prio"]) != int(c["prio"]):
 			return int(a["prio"]) < int(c["prio"])
@@ -1998,11 +2040,16 @@ func _make_watch(rc: Dictionary, roles: Dictionary, names: Array, names_f: Array
 	var w: Dictionary = rc.get("watch", {})
 	var made := 0
 	var gg: Dictionary = w.get("gate_guards", {"day": 1, "night": 1})
-	for g in gates:
+	var by_spawn := gates.duplicate()
+	by_spawn.sort_custom(func(a: Vector2i, c: Vector2i) -> bool: return _d2({"door_front": a}, spawn_cell) < _d2({"door_front": c}, spawn_cell))
+	var night_gates := int(w.get("night_gates", 99))  # (only the gates nearest the market keep a night guard)
+	for g: Vector2i in gates:
 		var posts := gate_posts(g)
 		if posts.is_empty():
 			continue
 		for shift: String in ["day", "night"]:
+			if shift == "night" and by_spawn.find(g) >= night_gates:
+				continue
 			for k in int(gg.get(shift, 1)):
 				if made >= room:
 					return made

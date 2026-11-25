@@ -80,7 +80,7 @@ func split_ward(cells: PackedInt32Array, dcfg: Dictionary, rng: RandomNumberGene
 		var minor: Vector2 = st.minor
 		if st.ext_major > block_max and depth < 7:
 			var p: Vector2 = st.centroid + major * rng.randf_range(-0.12, 0.12) * float(st.ext_major)
-			_cut(comp, p, major, 1.0, K.SIDE, "side")
+			_cut(comp, p, major, float(lay.tcfg.get("side_half", 1.0)), K.SIDE, "side")  # (open cities: 1.5 = 3 wide)
 			split_ward(comp, dcfg, rng, depth + 1)
 		elif st.ext_minor >= alley_min and st.ext_major >= alley_min * 0.7:
 			_cut(comp, st.centroid, minor, 0.75, K.ALLEY, "alley")

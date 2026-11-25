@@ -97,8 +97,8 @@
 		}
 	},
 	"guards": 4,
-	"residents": 18,
-	"farmers": 4,
+	"residents": 6,
+	"farmers": 2,
 	"town_wander": 30,
 	"village": {
 		"residents": [
@@ -700,17 +700,6 @@
 			"body": [
 				"leather_armor",
 				"male_head2"
-			],
-			"weapon": "",
-			"wander": 3
-		},
-		"assayer": {
-			"look": "banker",
-			"indoors": true,
-			"title": "Assayer",
-			"body": [
-				"clothes",
-				"male_head3"
 			],
 			"weapon": "",
 			"wander": 3

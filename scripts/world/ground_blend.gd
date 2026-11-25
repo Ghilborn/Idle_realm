@@ -82,7 +82,7 @@ static var _tile_set: TileSet
 ## Waits for the fringes being made and paints them in (when the world is left).
 static func finish_jobs() -> void:
 	for job in _jobs:
-		WorkerThreadPool.wait_for_task_completion(job["task"])
+		ThreadJobs.wait(job["task"])
 		_put_job(job)
 	_jobs.clear()
 
@@ -227,7 +227,7 @@ static func tile_for(kind: int, mask: int) -> Vector3i:
 		flush()
 		return at
 	var job := {"at": at, "key": key, "image": null}
-	job["task"] = WorkerThreadPool.add_task(func() -> void: job["image"] = _make(kind, mask, px))
+	job["task"] = ThreadJobs.start(func() -> void: job["image"] = _make(kind, mask, px))
 	_jobs.append(job)
 	return at
 
@@ -262,9 +262,9 @@ static func _put_job(job: Dictionary) -> void:
 static func flush() -> void:
 	for i in range(_jobs.size() - 1, -1, -1):
 		var job: Dictionary = _jobs[i]
-		if not WorkerThreadPool.is_task_completed(job["task"]):
+		if not ThreadJobs.is_done(job["task"]):
 			continue
-		WorkerThreadPool.wait_for_task_completion(job["task"])
+		ThreadJobs.wait(job["task"])
 		_put_job(job)
 		_jobs.remove_at(i)
 	for p: int in _dirty_pages:

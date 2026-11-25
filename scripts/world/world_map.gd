@@ -561,8 +561,12 @@ static func _rock_detail_texture() -> Texture2D:
 
 ## Builds waiting mountain surfaces, the ones nearest the hero first, one a frame.
 func _process(_delta: float) -> void:
+	var tw := Time.get_ticks_usec()
+	Building.flush_late()
 	GroundBlend.flush()
+	tw = Prof.add("blend.flush", tw)
 	_draw_some()
+	tw = Prof.add("draw_some", tw)
 	if _mountain_queue.is_empty() or catching_up:
 		return
 	var focus := focus_chunk
@@ -574,6 +578,7 @@ func _process(_delta: float) -> void:
 	_mountain_queue.remove_at(best)
 	if _loaded.has(chunk):
 		_build_mountains(chunk)
+		Prof.add("mountains", tw)
 
 
 var _upstairs_done: Dictionary = {}  # "rect|floor" -> true once furnished

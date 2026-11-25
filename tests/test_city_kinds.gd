@@ -51,7 +51,7 @@ func kinds_shape_layout() -> void:
 	var was := BuildingShape.layout_version
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)
 	var dock_types := ["warehouse", "shipwright", "fishmonger"]
-	var mine_types := ["smelter", "assayer", "storehouse", "miners_hut"]
+	var mine_types := ["smelter", "storehouse", "miners_hut"]
 	var gain := [0, 0, 0]  # dock / mine / shop buildings gained over the plain layouts, all seeds
 	for sd in [7, 12, 31]:
 		var plain := _layout(sd, "coast", "")
@@ -68,7 +68,10 @@ func kinds_shape_layout() -> void:
 		gain[1] += _count(mining, mine_types) - _count(mining_plain, mine_types)
 		gain[2] += _district_cells(market, "market") - _district_cells(market_plain, "market")
 		_check(mining.layout_hash() != mining_plain.layout_hash(), "seed %d: the kind changes the layout" % sd)
-	_check(gain[0] > 0 and gain[1] > 0 and gain[2] > 0, "over all seeds the kinds gain dock, mine and market-district land: %s" % [gain])
+	# (Open cities, layout version 5: every trade exists once whatever the kind, so the kinds gain no
+	# extra dock or mine buildings; they gain the district land, and keep their own types.)
+	var open := BuildingShape.layout_version >= 5
+	_check(gain[2] > 0 and (open or (gain[0] > 0 and gain[1] > 0)), "over all seeds the kinds gain dock, mine and market-district land: %s" % [gain])
 	BuildingShape.set_layout_version(was)
 
 
@@ -139,11 +142,13 @@ func old_versions_unchanged() -> void:
 	g3.tile_at(Vector2i(g3.town.clearing.end.x + 20, 0))
 	_check(not g3.roads.links.any(func(l: Dictionary) -> bool: return l["kind"] == "highway"), "no highway link at layout version 3")
 	var h3 := SettlementTown.home(g3).layout.layout_hash()
-	BuildingShape.set_layout_version(BuildingShape.CURRENT)
-	_check(not WorldSites.kind_overrides("port").is_empty(), "the current version has overrides")
+	BuildingShape.set_layout_version(4)
+	_check(not WorldSites.kind_overrides("port").is_empty(), "version 4 has overrides")
 	var g4 := _gen()
-	_check(g4.sites.highways_on(), "the current version has highways")
+	_check(g4.sites.highways_on(), "version 4 has highways")
 	_check(SettlementTown.home(g4).layout.layout_hash() == h3, "the home city is the same at version 3 and 4")
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)
+	_check(not WorldSites.kind_overrides("port").is_empty() and _gen().sites.highways_on(), "the current version has overrides and highways")
 	BuildingShape.set_layout_version(was)
 
 
@@ -182,7 +187,7 @@ func highways_join_cities() -> void:
 	_check(wide > 100, "the highway is wide (%d cells)" % wide)
 	_check(g.roads.links.any(func(l: Dictionary) -> bool: return l["kind"] == "highway"), "a highway link is recorded")
 	for c in cells.slice(0, 200):
-		_check(g.tile_at(c) == WorldGenerator.Tile.ROAD or not g.roads.is_road(c), "road cell %s is a road tile" % c)
+		_check(g.tile_at(c) == WorldGenerator.Tile.ROAD or not g.roads.is_road(c), "road cell %s is a road tile (tile %d, home kind %d, plant %d)" % [c, g.tile_at(c), g.town.kind_at(c), g.town.plant_at(c)])
 	var g2 := _gen()
 	g2.tile_at(Vector2i(300, -200))
 	g2.tile_at(from)

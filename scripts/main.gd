@@ -119,6 +119,8 @@ func _ready() -> void:
 	if _user_arg("zoom") != "":
 		zoom = ArtScale.zoom(float(_user_arg("zoom")))  # developer option: a multiplier on the art scale; zoom out for overview screenshots
 	_zoom_out_limit = minf(base_zoom, zoom)  # the starting view is the furthest out
+	if not _has_dev_args():
+		Settings.migrate_zoom()  # a zoom saved for the old, closer default is dropped once
 	var saved_zoom: Variant = Settings.get_value("zoom_level")
 	if saved_zoom is float and not _has_dev_args():
 		zoom = clampf(float(saved_zoom), _zoom_out_limit, _zoom_in_limit)
@@ -353,6 +355,7 @@ func _ready() -> void:
 ##   --start=blacksmith    ...or inside a town building (bank, healer, tailor, castle...; --outside=1: in the street before it)
 ##   --start=gate          ...or on the main street just outside the city's main gate (--outside=N cells out)
 ##   --start=castle_road   ...or on the main street up to the castle (--outside=N cells below its door)
+##   --start=island        ...or in the street before the planted island nearest the plaza (open cities; --outside=N: N cells to the side)
 ##   --still=1             the hero stands still where it starts (screenshots)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
 ##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave, mine, tomb, beginner (the cellars by town)
@@ -399,6 +402,18 @@ func _start_cell() -> Vector2i:
 						if generator.is_walkable(c + Vector2i(0, d)):
 							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])
 							return c + Vector2i(0, d)
+	if want == "island" and not generator.town.layout.islands.is_empty():  # dev: in the street in front of the planted island nearest the spawn (open cities)
+		var near: Dictionary = generator.town.layout.islands[0]
+		for isl in generator.town.layout.islands:
+			if (isl.centre as Vector2).distance_to(Vector2(generator.town.spawn_cell - generator.town.origin)) < (near.centre as Vector2).distance_to(Vector2(generator.town.spawn_cell - generator.town.origin)):
+				near = isl
+		var ic := Vector2i((near.centre as Vector2).round()) + generator.town.origin + Vector2i(int(_user_arg("outside")) if _user_arg("outside") != "" else 4, 4)
+		for r in range(0, 10):
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					if generator.is_walkable(ic + Vector2i(dx, dy)):
+						print("Idle Realm: starting by a planted island at %s" % (ic + Vector2i(dx, dy)))
+						return ic + Vector2i(dx, dy)
 	if want == "stairs":  # dev: half way up the stair flight of the two-storey building nearest the spawn (14.4)
 		var best := {}
 		for b in generator.town.buildings:
@@ -598,9 +613,12 @@ func _process(delta: float) -> void:
 		_prof("frame %d" % _prof_frames)
 	_boss_tick()
 	if generator != null and generator.sites != null and hero != null:
+		var tp := Time.get_ticks_usec()
 		generator.sites.prefetch_near(hero.cell)  # (extra cities are laid out on a worker thread)
+		tp = Prof.add("sites.prefetch", tp)
 		if not _catching_up:
 			generator.roads.prelink_step(hero.cell)  # (roads ahead of the hero, a little a frame)
+			Prof.add("roads.prelink", tp)
 	if not _heights_tour.is_empty():
 		_heights_tour_i = HeightDemo.drive(hero, _heights_tour, _heights_tour_i)
 	# Circle of transparency follows the hero (centred on their body, not their feet).
@@ -725,9 +743,11 @@ func _exit_tree() -> void:
 	if generator == null:
 		return
 	generator.pois.finish_village_job()
+	generator.roads.stop_prelink()
 	if generator.sites != null:
 		generator.sites.wait_all()
 	GroundBlend.finish_jobs()
+	ThreadJobs.finish_all()
 
 
 func _boss_tick() -> void:

@@ -216,6 +216,24 @@ static func meta(p: Dictionary) -> Dictionary:
 	return sheet(String(p["sheet"])).get(String(p["id"]), {})
 
 
+## Loads every sheet's index and page now (while the game loads), so the first building drawn in each
+## style does not stop a frame for it (tens of ms a page).
+static func warm_up() -> void:
+	if DisplayServer.get_name() == "headless":
+		return  # (tests and boot checks draw nothing: no need to hold every page)
+	for f: String in DirAccess.get_files_at(dir()):
+		if not f.ends_with(".json"):
+			continue
+		var pieces := sheet(f.trim_suffix(".json"))
+		var seen := {}
+		for id: String in pieces:
+			var m: Dictionary = pieces[id]
+			var pg := String(m.get("page", ""))
+			if pg != "" and not seen.has(pg):
+				seen[pg] = true
+				page(m)
+
+
 ## The texture of a piece's page (null when it can't be loaded).
 static func page(m: Dictionary) -> Texture2D:
 	var file := String(m.get("page", ""))
@@ -423,6 +441,74 @@ static func occlude_reach(b: Dictionary) -> int:
 	var o: Dictionary = cfg().get("occlusion", {})
 	var h := wall_top(look(b), int(look(b)["storeys"])) + float(o.get("roof_px", 60.0))
 	return maxi(int(o.get("min_cells", 3)), ceili(h / maxf(1.0, float(o.get("px_per_cell", 32.0)))))
+
+
+## --- Cut low when a building covers the hero (open cities) ---------------------------------------
+## Map x/y are in cells (a cell centre is an integer, a building's edges are half cells out), z in
+## pixels. One cell step in both x and y moves a point 32 px up the screen, exactly what one step of
+## height z does, so the view ray from a point toward the camera is (x + t, y + t, z + 32 t). A
+## building covers the hero when that ray, from the hero's body (data "occlusion" `hero_z`), runs into
+## the building's footprint (any part of an L/T/U) below the building's drawn top.
+const RAY_PX_PER_CELL := 32.0
+
+
+## Drawn height of a building for the cover test: the wall top plus a little of the roof's eave.
+static func cover_height(b: Dictionary) -> float:
+	var o: Dictionary = cfg().get("occlusion", {})
+	var lk := look(b)
+	return wall_top(lk, int(lk["storeys"])) + float(o.get("cover_roof_px", 16.0))
+
+
+## True when building `b` hides the hero standing on `hero` (a cell outside it). `grow` > 0 is the
+## hysteresis for a building that is cut already: its footprint and height count a bit bigger.
+static func hides_hero(b: Dictionary, hero: Vector2i, grow := 0.0) -> bool:
+	var o: Dictionary = cfg().get("occlusion", {})
+	var parts := BuildingShape.parts_of(b)
+	for r in parts:
+		if r.has_point(hero):
+			return false  # the hero is inside it: the inside view handles that
+	var max_t := float(o.get("max_cells", 8.0)) + grow
+	var h := -1.0
+	var zs: Array = o.get("hero_z", [34.0])
+	var street: Array = o.get("street_cells", [[1, 0], [0, 1], [1, 1]])
+	var street_z := float(o.get("street_z", 6.0))
+	for r in parts:
+		var x0 := float(r.position.x) - 0.5 - grow
+		var y0 := float(r.position.y) - 0.5 - grow
+		var x1 := float(r.end.x) - 0.5 + grow
+		var y1 := float(r.end.y) - 0.5 + grow
+		var tries: Array = []  # [hero x, hero y, z]
+		for z in zs:
+			tries.append([float(hero.x), float(hero.y), float(z)])
+		for d in street:
+			tries.append([float(hero.x + int(d[0])), float(hero.y + int(d[1])), street_z])
+		for t3: Array in tries:
+			var tin := maxf(maxf(x0 - float(t3[0]), y0 - float(t3[1])), 0.0)
+			var tout := minf(x1 - float(t3[0]), y1 - float(t3[1]))
+			if tout <= tin or tin > max_t:
+				continue
+			if h < 0.0:
+				h = cover_height(b) + grow * float(o.get("release_px", 24.0))
+			if float(t3[2]) + RAY_PX_PER_CELL * tin <= h:
+				return true
+	return false
+
+
+## The rects of the buildings that hide the hero now, from the ones that did (`current`: rect ->
+## true; those are judged with the hysteresis `release_cells`). `buildings` are building dicts.
+static func update_cover(buildings: Array, hero: Vector2i, current: Dictionary) -> Dictionary:
+	var out := {}
+	var o: Dictionary = cfg().get("occlusion", {})
+	var release := float(o.get("release_cells", 0.6))
+	var near := float(o.get("max_cells", 8.0)) + release + 6.0
+	for b: Dictionary in buildings:
+		var r: Rect2i = b["rect"]
+		# (cheap reject: only a building on the +x/+y side, within reach, can stand in front of the hero)
+		if r.end.x < hero.x or r.end.y < hero.y or r.position.x > hero.x + near or r.position.y > hero.y + near:
+			continue
+		if hides_hero(b, hero, release if current.has(r) else 0.0):
+			out[r] = true
+	return out
 
 
 ## A weighted pick (weights: key -> weight) with the dice `h` and a salt; `fallback` when no weight.

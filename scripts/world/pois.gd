@@ -86,7 +86,7 @@ var _village_job: Dictionary = {}
 
 func village_ready(r: Vector2i) -> bool:
 	if _village_task != -1:
-		if not WorkerThreadPool.is_task_completed(_village_task):
+		if not ThreadJobs.is_done(_village_task):
 			return _cache.has(r)
 		finish_village_job()
 	if _cache.has(r) or _village_done.has(r) or r.x * region >= Dungeons.BASE_X:
@@ -101,7 +101,7 @@ func village_ready(r: Vector2i) -> bool:
 		_g().sites.city_plans_in(Rect2i((p["center"] as Vector2i) - Vector2i(150, 150), Vector2i(300, 300)), 1)  # (what the land's sampling asks: planned on this thread)
 	var job := {"gen": _g(), "p": p, "town": null}
 	_village_job = job
-	_village_task = WorkerThreadPool.add_task(func() -> void:
+	_village_task = ThreadJobs.start(func() -> void:
 		job["town"] = SettlementTown.make_village(job["gen"], p["center"], p["id"], String(p["name"]), String(p["village_kind"])))
 	return false
 
@@ -109,7 +109,7 @@ func village_ready(r: Vector2i) -> bool:
 func finish_village_job() -> void:
 	if _village_task == -1:
 		return
-	WorkerThreadPool.wait_for_task_completion(_village_task)
+	ThreadJobs.wait(_village_task)
 	_village_task = -1
 	var p: Dictionary = _village_job["p"]
 	SettlementTown.keep_village(hash([_village_job["gen"].world_seed, p["id"], p["center"], String(p["name"]), String(p["village_kind"])]), _village_job["town"])
@@ -201,6 +201,15 @@ func city_poi(plan: Dictionary) -> Dictionary:
 	}
 	_city_pois[id] = p
 	return p
+
+
+## The town of an extra city already laid out whose land holds `cell`, or null (never lays one out).
+func built_city_town_at(cell: Vector2i) -> SettlementTown:
+	for p: Dictionary in _city_pois.values():
+		var t: SettlementTown = p["town"]
+		if t.clearing.has_point(cell):
+			return t
+	return null
 
 
 ## Every extra city laid out so far (tests, tools).

@@ -35,6 +35,16 @@ function Test-Output([string]$label, [string[]]$lines) {
     return $true
 }
 
+function Show-ExitFailure([string]$name, [int]$code, [string[]]$lines) {
+    # A test process that exits with a non-zero code failed, even when every test passed (e.g. -1073741819 =
+    # 0xC0000005, an access violation at exit). Show where it ended, and which tests it had run.
+    Write-Host ("  [{0}] exited with code {1}; last output:" -f $name, $code) -ForegroundColor Red
+    $lines | Select-Object -Last 12 | ForEach-Object { Write-Host "    | $_" -ForegroundColor Red }
+    $lines | Where-Object { $_ -match 'Crash|signal|BACKTRACE|\[\d+\] [0-9a-f]+ \(' } | Select-Object -First 30 | ForEach-Object { Write-Host "    ! $_" -ForegroundColor Red }
+    $ids = $lines | ForEach-Object { if ($_ -match '^\s+(PASS|FAIL)\s+#(\d+)') { $Matches[2] } }
+    Write-Host ("    tests run (numbers, for --pick=): {0}" -f ($ids -join ',')) -ForegroundColor Red
+}
+
 function Start-Godot([string]$name, [string[]]$argList) {
     $quoted = $argList | ForEach-Object { if ($_ -match '[\s,]') { '"' + $_ + '"' } else { $_ } }
     $p = Start-Process -FilePath $godot -ArgumentList $quoted -NoNewWindow -PassThru `
@@ -122,7 +132,8 @@ foreach ($pr in $procs) {
             $checks += [int]("$($Matches[1])$($Matches[2])")
         }
     }
-    if ($pr.p.ExitCode -ne 0) { $failed = $true }
+    if ($pr.p.ExitCode -ne 0) { $failed = $true; Show-ExitFailure $pr.name $pr.p.ExitCode $lines }
+    $lines | Where-Object { $_ -match 'worker jobs still going' } | ForEach-Object { Write-Host "  [$($pr.name)] $_" -ForegroundColor Yellow }
     if (-not (Test-Output $pr.name $lines)) { $failed = $true }
 }
 $ran = $passed + $failedTests.Count

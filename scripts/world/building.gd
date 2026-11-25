@@ -67,6 +67,13 @@ var _kit := false
 var _closed := false  # (holder) a shop locked for the night: kit parts show its shop_closed front
 var _door_open := false  # (holder) the street door's kit piece is the open one
 static var _kit_ready: Dictionary = {}  # building rect -> every kit piece it needs is there
+## Open cities: settlement buildings that stand in front of the hero and are drawn cut low (rect -> true;
+## BuildingKit.update_cover). `_covering` is what is shown (it flips in the middle of the cross-fade),
+## `_cover_want` what the last test decided. `_holders`: rect -> the building node, for the test.
+static var _covering: Dictionary = {}
+static var _cover_want: Dictionary = {}
+static var _holders: Dictionary = {}
+var _fade: Tween
 static var _shaped: Dictionary = {}  # building rect -> parts, for L/T/U/court buildings in play (the rect is their bounding box)
 
 
@@ -143,6 +150,13 @@ func setup(world: WorldMap, building: Dictionary) -> void:
 	front._init_part(building, "front", Vector2.ZERO)
 	add_child(front)
 	_kit = kit_ready(building)
+	if bool(building.get("placeholder", false)):
+		_holders[rect] = self
+		if _hero_at.x > -900000 and not _inside.has_area() and _hides_hero_now(building):
+			_covering[rect] = true  # (streamed in covering the hero: cut from the start, no fade)
+			_cover_want[rect] = true
+			for ch in get_children():
+				(ch as Building).queue_redraw()
 	if building.has("interior"):
 		_with_interior.append(rect)
 		indoors_version += 1
@@ -177,6 +191,10 @@ func _exit_tree() -> void:
 		_with_interior.erase(info["rect"])
 		indoors_version += 1
 	if part == "":
+		if not is_instance_valid(_holders.get(info["rect"])) or _holders[info["rect"]] == self:  # (not a newer node of the same building)
+			_holders.erase(info["rect"])
+			_covering.erase(info["rect"])
+			_cover_want.erase(info["rect"])
 		_footprints.erase(info["rect"])  # (no-op for kit buildings)
 		_shaped.erase(info["rect"])
 		if _view != null:
@@ -224,6 +242,67 @@ static func note_hero_cell(tree: SceneTree, cell: Vector2i) -> void:
 		_set_room(room)
 		tree.call_group("building_parts", "queue_redraw")
 		tree.call_group("building_holders", "_hero_moved")
+	_update_cover(cell)
+
+
+## True when the occlusion tunables have the "hero stays visible" cut on.
+static func _cover_on() -> bool:
+	return bool((BuildingKit.cfg().get("occlusion", {}) as Dictionary).get("cover", true))
+
+
+static func _hides_hero_now(b: Dictionary) -> bool:
+	return _cover_on() and BuildingKit.hides_hero(b, _hero_at)
+
+
+## When the hero is outside, every building in front of them that really covers them on screen is cut
+## low (the "occluded" view); one that stops covering them goes back to full. Runs when the hero changes
+## cell: only the nearby buildings are tested, and a changed building cross-fades (out, switch, in).
+static func _update_cover(cell: Vector2i) -> void:
+	var want := {}
+	if _cover_on() and not _inside.has_area():
+		var list: Array = []
+		for r: Rect2i in _holders.keys():
+			if is_instance_valid(_holders[r]):
+				list.append((_holders[r] as Building).info)
+			else:
+				_holders.erase(r)  # (freed without ever being in the tree)
+		want = BuildingKit.update_cover(list, cell, _cover_want)
+	for r: Rect2i in _cover_want:
+		if not want.has(r) and is_instance_valid(_holders.get(r)):
+			(_holders[r] as Building)._cover_to(false)
+	for r: Rect2i in want:
+		if not _cover_want.has(r) and is_instance_valid(_holders.get(r)):
+			(_holders[r] as Building)._cover_to(true)
+	_cover_want = want
+
+
+## (holder) Cross-fade to the cut-low view (`on`) or back: the building fades out, switches its drawing
+## and views at the dip, and fades in again (BuildingKit "occlusion" fade_s in all).
+func _cover_to(on: bool) -> void:
+	var rect: Rect2i = info["rect"]
+	if _fade != null and _fade.is_valid():
+		_fade.kill()
+	if not is_inside_tree() or _covering.has(rect) == on:
+		_apply_cover(on)
+		modulate.a = 1.0
+		return
+	var half := float((BuildingKit.cfg().get("occlusion", {}) as Dictionary).get("fade_s", 0.2)) * 0.5
+	_fade = create_tween()
+	_fade.tween_property(self, "modulate:a", 0.0, half * (modulate.a if modulate.a > 0.0 else 1.0))
+	_fade.tween_callback(_apply_cover.bind(on))
+	_fade.tween_property(self, "modulate:a", 1.0, half)
+
+
+func _apply_cover(on: bool) -> void:
+	var rect: Rect2i = info["rect"]
+	if on:
+		_covering[rect] = true
+	else:
+		_covering.erase(rect)
+	for ch in get_children():
+		if ch is Building:
+			(ch as Building).queue_redraw()
+	_hero_moved()
 
 
 ## The hero's room (its cells), for wall_cut.
@@ -313,7 +392,7 @@ func door_leaf_height(dn: DoorNode) -> float:
 		return DOOR_H if _inside == rect else 0.0  # a back wall: seen from inside only
 	if _inside == rect:
 		return STUB + 2.0 if wall_cut(cell, out) else DOOR_H
-	if bool(info.get("placeholder", false)) and _occludes(info, _inside):
+	if _cut_away():
 		return STUB + 2.0
 	return DOOR_H
 
@@ -322,7 +401,9 @@ func _cut_away() -> bool:
 	var r: Rect2i = info["rect"]
 	if _inside == r:
 		return info.has("interior")
-	return bool(info.get("placeholder", false)) and _occludes(info, _inside)
+	if not bool(info.get("placeholder", false)):
+		return false
+	return _covering.has(r) or _occludes(info, _inside)
 
 
 ## True if a building on `r` stands in front of `inside` (the hero's building) close enough to
@@ -342,6 +423,39 @@ func _p(u: float, v: float, z: float) -> Vector2:
 
 
 func _draw() -> void:
+	var tb := Time.get_ticks_usec()
+	_draw_body()
+	var took := Time.get_ticks_usec() - tb
+	if _spent_frame == Engine.get_process_frames():
+		_spent_us += took
+	else:
+		_spent_frame = Engine.get_process_frames()
+		_spent_us = took
+	Prof.add("Building._draw", tb)
+
+
+## Rebuilding a building's slabs costs a few ms each; when the hero's move changes the view of many buildings
+## at once, only some are rebuilt a frame (the rest keep showing what they showed, and follow on the next).
+const REBUILD_BUDGET_US := 8000
+static var _spent_frame := -1
+static var _late: Array[int] = []  # instance ids of buildings waiting for their rebuild
+
+
+## Redraws the buildings that waited for a free frame (called once a frame).
+static func flush_late() -> void:
+	if _late.is_empty():
+		return
+	var ids := _late
+	_late = []
+	for id in ids:
+		var o := instance_from_id(id)
+		if o != null and is_instance_valid(o):
+			(o as Building).queue_redraw()
+
+static var _spent_us := 0
+
+
+func _draw_body() -> void:
 	if _kit:
 		_draw_kit()
 		return
@@ -387,6 +501,9 @@ func _draw_kit() -> void:
 	# building part; most of them still show the same full view).
 	var key := [view["mode"], view["door_open"], view["closed"], _room_cells.hash() if view["mode"] == "inside" else 0, BuildingKit.kit_version()]
 	if key == _view_key:
+		return
+	if _spent_frame == Engine.get_process_frames() and _spent_us > REBUILD_BUDGET_US:
+		_late.append(get_instance_id())  # (over this frame's budget: redrawn from WorldMap._process, see flush_late)
 		return
 	_view_key = key
 	_tx = _shift.x / HALF_W + float(rect.end.x - rect.end.y)

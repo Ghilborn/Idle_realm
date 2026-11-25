@@ -104,7 +104,7 @@
 		"weaver": ["loom", "spinning_wheel"], "potter": ["potters_wheel", "kiln"], "cooper": ["workbench"], "mason": ["workbench"],
 		"labourer": ["stone_pile", "crate", "@public"], "tanner": ["tanning_vat"], "dyer": ["dye_vat"], "butcher": ["chopping_block"],
 		"craftsman": ["workbench"], "warehouseman": ["desk", "crate"], "fishmonger": ["counter"], "shipwright": ["workbench"],
-		"miner": ["bunk"], "smelter": ["smelter"], "assayer": ["scales"], "priest": ["altar"], "acolyte": ["candle_stand", "pew"],
+		"miner": ["bunk"], "smelter": ["smelter"], "priest": ["altar"], "acolyte": ["candle_stand", "pew"],
 		"jailer": ["desk", "table"], "healer": ["cauldron", "sickbed"], "nurse": ["sickbed"], "madam": ["couch"], "courtesan": ["@room:boudoir"],
 		"bouncer": ["@door"], "pitmaster": ["ring"], "bookmaker": ["table"], "fighter": ["ring"], "farmer": ["hearth", "table"], "farmhand": ["@public"]
 	}

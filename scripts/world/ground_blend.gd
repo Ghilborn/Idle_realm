@@ -15,19 +15,22 @@ const WATER := 0
 const COBBLE := 1
 const ROAD := 2
 const DIRT := 3
-const WET := 4
-const GRASS := 5
+const PEBBLE := 4  # shores: pebbly and sandy banks
+const BANK := 5
+const WET := 6
+const GRASS := 7
 ## Tall grass ground: a lush, deeper green with blades in it. Drawn as soft round blobs round
 ## every tall-grass cell, melted together (like shores), on that cell and the grass about it, so a
 ## patch of tall grass reads as one rounded field rather than a staircase of diamonds. To
 ## everything else (roads, dirt...) it counts as GRASS.
-const MEADOW := 6
+const MEADOW := 8
 const SELF := 512  # meadow mask bit: this cell itself is meadow (bits 0-7: the DIRS neighbours)
 const BLOB := 1024  # mask flag: a meadow blob picture
 ## Biome grounds drawn the same way (melted round blobs over the cell and round about it):
 ## the vivid, flower-flecked green of the Meadows, and the sand of the Desert.
-const BLOOM := 7
-const SAND := 8
+const BLOOM := 9
+const SAND := 10
+const SWAMP_WATER := 11  # (only as a picture: the swamp's water drawn over its banks)
 ## Overlay kinds, in drawing order (lowest first).
 const OVERLAYS: Array[int] = [SAND, BLOOM, MEADOW]
 
@@ -46,8 +49,16 @@ static var H := 32
 const WIDTH := 0.55  # how far into the cell a fringe reaches (cell = 1)
 const RAGGED := 0.24  # amplitude of the edge noise
 const FIRST_SOURCE := 100
-const SHORE := 256  # mask flag: the fringe lies on water (round, smooth shores)
-const SHORE_WIDTH := 0.66
+const PAGE_COLS := 8
+const PAGE_TILES := 64
+const PAGE_GAP := 2  # clear pixels between the tiles of a page
+const START_PAGES := 8
+const TURF := 12  # (only as a picture: grass with its blades, grown over the edge of a bank)
+const SHORE := 256  # mask flag: a coastline picture (see _make_shore)
+const VARIANT := 2048  # coastlines: times 0-3, for the cell's place in the 2x2 pattern of the wobble
+const MURKY := 8192  # coastlines: a swamp's (hardly any foam)
+const TURF_EDGE := 0.2  # how little grass round a pixel is enough for it: the line lies on the bank's side
+const SHORE_WOBBLE := 0.16
 const SHORE_RAGGED := 0.12
 const SHORE_SOFT := 0.16  # how much neighbouring blobs melt into one round shape
 
@@ -56,14 +67,36 @@ static var _shore_weights: Array[PackedFloat32Array] = []  # the same for water 
 static var _self_weights := PackedFloat32Array()  # shore-style distance from this cell's own centre
 static var _inside := PackedByteArray()  # 1 where the pixel is inside the diamond
 static var _kind_px: Dictionary = {}  # kind -> PackedByteArray (RGBA 64x32)
-static var _sources: Dictionary = {}  # (kind << 8 | mask) -> source id
+static var _tiles: Dictionary = {}  # (kind << 14 | mask) -> (source id, atlas x, atlas y)
+static var _held: Dictionary = {}  # place -> cells showing it
+static var _idle: Dictionary = {}  # place -> key of fringes shown before but not now: their tiles get reused
+static var _pages: Array[Dictionary] = []  # {"image", "texture"} per page (source FIRST_SOURCE + index)
+static var _dirty_pages: Dictionary = {}  # pages painted on since they were last sent to the GPU
+static var _used := 0  # tiles given out
+static var _jobs: Array[Dictionary] = []  # fringes being made on worker threads
+## Make new fringes on worker threads (while playing), or at once (tests, tools).
+static var threaded := false
 static var _tile_set: TileSet
+
+
+## Waits for the fringes being made and paints them in (when the world is left).
+static func finish_jobs() -> void:
+	for job in _jobs:
+		WorkerThreadPool.wait_for_task_completion(job["task"])
+		_put_job(job)
+	_jobs.clear()
 
 
 ## Forgets made fringes (call when a new TileSet is built).
 static func reset(ts: TileSet) -> void:
+	finish_jobs()
 	_tile_set = ts
-	_sources.clear()
+	_tiles.clear()
+	_held.clear()
+	_idle.clear()
+	_pages.clear()
+	_dirty_pages.clear()
+	_used = 0
 	_kind_px.clear()
 	var tp := TerrainArt.tile_px()
 	if tp.x != W or tp.y != H:  # the terrain sheet's scale changed: redo the per-pixel tables
@@ -73,6 +106,8 @@ static func reset(ts: TileSet) -> void:
 		_shore_weights.clear()
 		_self_weights = PackedFloat32Array()
 		_inside = PackedByteArray()
+	for i in START_PAGES:
+		_add_page()
 
 
 ## Ground kind of an atlas tile from TerrainArt, or NONE.
@@ -83,6 +118,10 @@ static func kind_of_tile(at: Vector2i) -> int:
 		return WET
 	if TerrainArt.DIRT.has(at):
 		return DIRT
+	if TerrainArt.SHORE_SAND.has(at):
+		return BANK
+	if TerrainArt.SHORE_PEBBLE.has(at):
+		return PEBBLE
 	if TerrainArt.ROAD_DIRT.has(at):
 		return ROAD
 	if TerrainArt.COBBLE.has(at):
@@ -93,14 +132,15 @@ static func kind_of_tile(at: Vector2i) -> int:
 
 
 ## The fringes to draw on a cell of kind `own` whose 8 neighbours (DIRS order) have kinds
-## `around`: [[kind, mask], ...], lowest priority first (draw in this order). A mask carries bit 8 (SHORE)
-## when `own` is water: shores get their own, rounder shape.
-static func fringes(own: int, around: Array[int]) -> Array:
+## `around`: [[kind, mask], ...], lowest priority first (draw in this order). Water has none: see shore().
+static func fringes(own: int, around: Array[int], cell: Vector2i = Vector2i.ZERO) -> Array:
 	var out: Array = []
 	if own == NONE:
 		return out
 	if own == MEADOW:
 		own = GRASS
+	if own == WATER:
+		return out  # (see shore_mask)
 	var norm: Array[int] = []
 	for k in around:
 		norm.append(GRASS if k == MEADOW else k)
@@ -111,6 +151,12 @@ static func fringes(own: int, around: Array[int]) -> Array:
 			continue
 		seen[k] = true
 		var mask := 0
+		if k == GRASS and (own == BANK or own == PEBBLE):  # one smooth line, like the coast's
+			for i in 8:
+				if around[i] == GRASS:
+					mask |= 1 << i
+			out.append([TURF, mask | SHORE | (VARIANT * ((cell.x & 1) + 2 * (cell.y & 1)))])
+			continue
 		for i in 4:
 			if around[i] == k:
 				mask |= 1 << i
@@ -119,55 +165,163 @@ static func fringes(own: int, around: Array[int]) -> Array:
 			if around[4 + c] == k and around[e[0]] != k and around[e[1]] != k:
 				mask |= 1 << (4 + c)
 		if mask != 0:
-			out.append([k, mask | (SHORE if own == WATER else 0)])
+			out.append([k, mask])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
 
 
-## Atlas source id holding the fringe of `kind` for neighbour `mask` (made on first use).
-static func source_for(kind: int, mask: int) -> int:
-	var key := (kind << 11) | mask
-	if _sources.has(key):
-		return _sources[key]
-	var id := FIRST_SOURCE + key
-	var src := TileSetAtlasSource.new()
-	src.texture = ImageTexture.create_from_image(_make(kind, mask))
-	src.texture_region_size = Vector2i(W, H)
-	src.create_tile(Vector2i.ZERO)
-	if _tile_set.has_source(id):
-		_tile_set.remove_source(id)
-	_tile_set.add_source(src, id)
-	_sources[key] = id
-	return id
+## The coastline on a cell: [kind to paint, mask], or [] away from any shore. `own` and `around` (DIRS order)
+## as in fringes(). On water the land's own ground is painted in, on land the water, both up to the
+## same smooth line, so it flows on from cell to cell.
+static func shore(cell: Vector2i, own: int, around: Array[int], swamp: bool = false) -> Array:
+	if own == NONE:
+		return []
+	var mask := 0
+	var bank := NONE
+	for i in 8:
+		if around[i] != WATER and (around[i] != NONE or own != WATER):  # (a building or dock: whatever this cell is)
+			mask |= 1 << i
+			if around[i] != NONE and (bank == NONE or _bank_rank(around[i]) < _bank_rank(bank)):
+				bank = around[i]
+	if (own == WATER and (mask == 0 or bank == NONE)) or (own != WATER and mask == 255):
+		return []
+	mask |= SHORE | (VARIANT * ((cell.x & 1) + 2 * (cell.y & 1))) | (MURKY if swamp else 0)
+	if own == WATER:
+		return [GRASS if bank == MEADOW else bank, mask]
+	return [SWAMP_WATER if swamp else WATER, mask]
 
 
-static func _make(kind: int, mask: int) -> Image:
+## Which ground a coast is made of when several meet there: sand or pebbles first.
+static func _bank_rank(kind: int) -> int:
+	return 0 if kind == BANK else (1 if kind == PEBBLE else 2 + kind)
+
+
+## Where the fringe of `kind` for neighbour `mask` is in the TileSet: (source id, atlas x, atlas y).
+## A new fringe takes the next free tile of a page and is painted into it, on a worker thread when
+## `threaded` (it then shows up once flush() has fetched it). The TileSet itself doesn't change: a changed
+## TileSet makes every layer rebuild all its tiles, which shows as a stutter.
+static func tile_for(kind: int, mask: int) -> Vector3i:
+	var key := key_of(kind, mask)
+	if _tiles.has(key):
+		return _tiles[key]
+	var at := Vector3i.ZERO
+	if _used >= _pages.size() * PAGE_TILES and not _idle.is_empty():
+		for old: Vector3i in _idle:  # (the one unused longest)
+			at = old
+			break
+		_tiles.erase(_idle[at])
+		_idle.erase(at)
+		(_pages[at.x - FIRST_SOURCE]["image"] as Image).fill_rect(Rect2i(_spot(at), Vector2i(W, H)), Color(0, 0, 0, 0))
+		_dirty_pages[at.x - FIRST_SOURCE] = true
+	else:
+		if _used >= _pages.size() * PAGE_TILES:
+			_add_page()  # (rare: one rebuild for a whole page more of fringes)
+		var in_page := _used % PAGE_TILES
+		at = Vector3i(FIRST_SOURCE + _used / PAGE_TILES, in_page % PAGE_COLS, in_page / PAGE_COLS)
+		_used += 1
+	_tiles[key] = at
 	_prepare()
-	if (mask & BLOB) != 0:
-		return _make_blob(kind, mask)
-	var shore := (mask & SHORE) != 0
 	var px := _kind_pixels(kind)
+	if not threaded:
+		_put(at, _make(kind, mask, px))
+		flush()
+		return at
+	var job := {"at": at, "key": key, "image": null}
+	job["task"] = WorkerThreadPool.add_task(func() -> void: job["image"] = _make(kind, mask, px))
+	_jobs.append(job)
+	return at
+
+
+## A cell shows the fringe at `at` / shows it no longer. The key is needed to take its tile for another.
+static func hold(at: Vector3i) -> void:
+	_held[at] = int(_held.get(at, 0)) + 1
+	_idle.erase(at)
+
+
+static func release(at: Vector3i, key: int) -> void:
+	if not _held.has(at):
+		return  # (of a world since replaced)
+	var n := int(_held[at]) - 1
+	if n > 0:
+		_held[at] = n
+	else:
+		_held.erase(at)
+		_idle[at] = key
+
+
+static func key_of(kind: int, mask: int) -> int:
+	return (kind << 14) | mask
+
+
+static func _put_job(job: Dictionary) -> void:
+	if _tiles.get(job["key"]) == job["at"]:  # (else its tile has gone to another)
+		_put(job["at"], job["image"])
+
+
+## Shows the fringes made since the last call (main thread, once a frame).
+static func flush() -> void:
+	for i in range(_jobs.size() - 1, -1, -1):
+		var job: Dictionary = _jobs[i]
+		if not WorkerThreadPool.is_task_completed(job["task"]):
+			continue
+		WorkerThreadPool.wait_for_task_completion(job["task"])
+		_put_job(job)
+		_jobs.remove_at(i)
+	for p: int in _dirty_pages:
+		# (Straight to the server: ImageTexture.update would announce a change.)
+		RenderingServer.texture_2d_update((_pages[p]["texture"] as ImageTexture).get_rid(), _pages[p]["image"], 0)
+	_dirty_pages.clear()
+
+
+## The picture at a place tile_for() gave (for tests).
+static func picture_at(at: Vector3i) -> Image:
+	return (_pages[at.x - FIRST_SOURCE]["image"] as Image).get_region(Rect2i(_spot(at), Vector2i(W, H)))
+
+
+static func _spot(at: Vector3i) -> Vector2i:
+	return Vector2i(at.y * (W + PAGE_GAP), at.z * (H + PAGE_GAP))
+
+
+static func _put(at: Vector3i, img: Image) -> void:
+	var p := at.x - FIRST_SOURCE
+	(_pages[p]["image"] as Image).blit_rect(img, Rect2i(0, 0, W, H), _spot(at))
+	_dirty_pages[p] = true
+
+
+static func _add_page() -> void:
+	var rows := PAGE_TILES / PAGE_COLS
+	var img := Image.create(PAGE_COLS * (W + PAGE_GAP), rows * (H + PAGE_GAP), false, Image.FORMAT_RGBA8)
+	var src := TileSetAtlasSource.new()
+	src.use_texture_padding = false  # (the gaps do; a padded copy would not see the repaints)
+	src.separation = Vector2i(PAGE_GAP, PAGE_GAP)
+	src.texture_region_size = Vector2i(W, H)
+	src.texture = ImageTexture.create_from_image(img)
+	for y in rows:
+		for x in PAGE_COLS:
+			src.create_tile(Vector2i(x, y))
+	_tile_set.add_source(src, FIRST_SOURCE + _pages.size())
+	_pages.append({"image": img, "texture": src.texture})
+
+
+static func _make(kind: int, mask: int, px: PackedByteArray) -> Image:
+	if (mask & BLOB) != 0:
+		return _make_blob(kind, mask, px)
+	if (mask & SHORE) != 0:
+		return _make_shore(kind, mask, px)
 	var data := PackedByteArray()
 	data.resize(W * H * 4)
 	var dirs: Array[int] = []
 	for i in 8:
 		if mask & (1 << i):
 			dirs.append(i)
-	var t_sets: Array[PackedFloat32Array] = _shore_weights if shore else _weights
-	var soft := SHORE_SOFT if shore else 0.0
+	var t_sets: Array[PackedFloat32Array] = _weights
 	for p in W * H:
 		if _inside[p] == 0:
 			continue
-		# How far the pixel is from the nearest neighbouring kind: the nearest edge, or,
-		# on shores, a smooth blend of all of them (so corners round off like a pond).
+		# How far the pixel is from the nearest neighbouring kind.
 		var t := 1.0e9
 		for i in dirs:
 			t = minf(t, t_sets[i][p])
-		if soft > 0.0 and dirs.size() > 1:
-			var sum := 0.0
-			for i in dirs:
-				sum += exp(-(t_sets[i][p] - t) / soft)
-			t = t - soft * log(sum)
 		var w := 1.0 - smoothstep(0.35, 1.0, t)
 		if w <= 0.0:
 			continue
@@ -176,6 +330,73 @@ static func _make(kind: int, mask: int) -> Image:
 		data[o + 1] = px[o + 1]
 		data[o + 2] = px[o + 2]
 		data[o + 3] = int(px[o + 3] * w)
+	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
+
+
+## A stretch of coast. How much land there is about a pixel is a smooth (quadratic B-spline) blend of the
+## nine cells round it, which runs on unbroken into the next cell; the coast is where that is a half, a
+## little wobbled (the wobble repeats every 2 cells). Going out: dry land, wet land, foam, shallows, deep water.
+static func _make_shore(kind: int, mask: int, px: PackedByteArray) -> Image:
+	var data := PackedByteArray()
+	data.resize(W * H * 4)
+	var turf := kind == TURF
+	var on_land := kind == WATER or kind == SWAMP_WATER
+	var variant := (mask / VARIANT) & 3
+	var murky := (mask & MURKY) != 0
+	var du := float(variant & 1)
+	var dv := float(variant >> 1)
+	for y in H:
+		for x in W:
+			var p := y * W + x
+			if _inside[p] == 0:
+				continue
+			var sx := (x + 0.5 - W / 2.0) / (W / 2.0)
+			var sy := (y + 0.5) / (H / 2.0)
+			var u := (sx + sy) / 2.0
+			var v := (sy - sx) / 2.0
+			var bu := [0.5 * (1.0 - u) * (1.0 - u), 0.5 + u - u * u, 0.5 * u * u]  # cells -1, 0, +1
+			var bv := [0.5 * (1.0 - v) * (1.0 - v), 0.5 + v - v * v, 0.5 * v * v]
+			var f := float(bu[1] * bv[1]) if on_land else 0.0
+			for i in 8:
+				if mask & (1 << i):
+					f += float(bu[DIRS[i].x + 1] * bv[DIRS[i].y + 1])
+			# (world-continuous: whole waves every 2 cells)
+			var a := (u + du) * PI
+			var b := (v + dv) * PI
+			var wob := 0.5 * sin(a + 2.0 * b + 0.8) + 0.4 * sin(3.0 * a - b + 2.2) + 0.25 * sin(5.0 * a + 4.0 * b + 0.3) + 0.12 * sin(13.0 * a - 11.0 * b)
+			f += wob * SHORE_WOBBLE * 4.0 * f * (1.0 - f)
+			if turf:
+				f += 0.035 * sin(23.0 * a + 17.0 * b) * sin(19.0 * a - 29.0 * b) if f > 0.0 else 0.0  # blades
+				var grown := smoothstep(TURF_EDGE - 0.015, TURF_EDGE + 0.015, f)
+				var shade := 0.4 * smoothstep(TURF_EDGE - 0.09, TURF_EDGE, f)  # its shadow on the bank
+				var q := p * 4
+				var al2 := grown + shade * (1.0 - grown)
+				for k in 3:
+					data[q + k] = int(px[q + k] * grown / maxf(al2, 0.001))
+				data[q + 3] = int(al2 * 255.0)
+				continue
+			var land := smoothstep(0.48, 0.52, f)
+			# The water's side: its own picture (on land cells), shallows, and foam in dashes.
+			var o := p * 4
+			var wc := Color(px[o] / 255.0, px[o + 1] / 255.0, px[o + 2] / 255.0, 1.0) if on_land else Color(0, 0, 0, 0)
+			if land < 1.0:
+				wc = wc.blend(Color(0.46, 0.60, 0.58, 0.42 * smoothstep(0.12, 0.5, f)))
+				var dash := sin(7.0 * a + 5.0 * b) + 0.7 * sin(5.0 * a - 9.0 * b + 1.0)
+				var foam := smoothstep(0.40, 0.45, f) * smoothstep(0.0, 0.5, dash + 0.2)
+				wc = wc.blend(Color(0.90, 0.95, 0.96, (0.25 if murky else 0.6) * foam))
+			# The land's side: its ground (on water cells), darker where it is wet.
+			var lc := Color(0, 0, 0, 0) if on_land else Color(px[o] / 255.0, px[o + 1] / 255.0, px[o + 2] / 255.0, 1.0)
+			if land > 0.0:
+				lc = lc.blend(Color(0.10, 0.07, 0.04, 0.38 * (1.0 - smoothstep(0.52, 0.70, f))))
+			var c := wc.lerp(lc, land)
+			if land > 0.0 and land < 1.0 and c.a > 0.0:
+				var al := c.a  # (mixed by how much of each shows)
+				for k in 3:
+					c[k] = (wc[k] * wc.a * (1.0 - land) + lc[k] * lc.a * land) / al
+			data[o] = int(clampf(c.r, 0.0, 1.0) * 255.0)
+			data[o + 1] = int(clampf(c.g, 0.0, 1.0) * 255.0)
+			data[o + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)
+			data[o + 3] = int(clampf(c.a, 0.0, 1.0) * 255.0)
 	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
 
 
@@ -192,6 +413,9 @@ static func _kind_pixels(kind: int) -> PackedByteArray:
 	if kind == SAND:
 		_kind_px[kind] = _sand_pixels(_kind_pixels(DIRT))
 		return _kind_px[kind]
+	if kind == TURF:
+		_kind_px[kind] = _turf_pixels()
+		return _kind_px[kind]
 	var at := TerrainArt.kind_tile(kind)
 	var src := _tile_set.get_source(TerrainArt.SOURCE) as TileSetAtlasSource
 	var img := src.texture.get_image()
@@ -201,6 +425,21 @@ static func _kind_pixels(kind: int) -> PackedByteArray:
 	var region := img.get_region(Rect2i(at.x * TerrainArt.cell_px(), at.y * TerrainArt.cell_px() + TerrainArt.cell_px() - H, W, H))
 	_kind_px[kind] = region.get_data()
 	return _kind_px[kind]
+
+
+## The grass ground with the grass carpet's blades on it.
+static func _turf_pixels() -> PackedByteArray:
+	var ground := Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, _kind_pixels(GRASS))
+	if _tile_set.has_source(TerrainArt.GRASS_SOURCE):
+		var img := (_tile_set.get_source(TerrainArt.GRASS_SOURCE) as TileSetAtlasSource).texture.get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		var c := TerrainArt.cell_px()
+		for dy in [-H / 2, 0]:  # (the cells behind stand further up: their roots fill the top)
+			for dx in [-W / 2, W / 2] if dy < 0 else [0]:
+				ground.blend_rect(img, Rect2i(int(TerrainArt.GRASS_SHORT[0]) * c, c - H, W, H), Vector2i(dx, dy))
+	return ground.get_data()
 
 
 ## Per-pixel distances (in fringe widths) from each direction's edge, computed once.
@@ -280,8 +519,7 @@ static func blob_mask(here: bool, around: Array[bool]) -> int:
 
 
 ## Round blobs of meadow about each meadow cell in the mask, melted into one another.
-static func _make_blob(kind: int, mask: int) -> Image:
-	var px := _kind_pixels(kind)
+static func _make_blob(kind: int, mask: int, px: PackedByteArray) -> Image:
 	var data := PackedByteArray()
 	data.resize(W * H * 4)
 	var sets: Array[PackedFloat32Array] = []

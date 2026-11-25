@@ -74,6 +74,10 @@ const WATER: Array[Vector2i] = [Vector2i(4, 8), Vector2i(5, 8)]  # (7,9) has a s
 const WATER_LIGHT: Array[Vector2i] = [Vector2i(0, 13), Vector2i(1, 13), Vector2i(2, 13), Vector2i(3, 13), Vector2i(4, 13), Vector2i(5, 13)]  # voxel water (tools/blender/render_ground.py)
 ## Swamp water: the voxel water muddied, with duckweed and lily pads (tools/blender/render_swamp.py).
 const WATER_SWAMP: Array[Vector2i] = [Vector2i(0, 15), Vector2i(1, 15), Vector2i(2, 15), Vector2i(3, 15), Vector2i(4, 15), Vector2i(5, 15)]
+## Banks along water (tools/blender/render_ground.py): sand in open country, pebbles elsewhere.
+const SHORE_SAND: Array[Vector2i] = [Vector2i(6, 15), Vector2i(7, 15), Vector2i(8, 15), Vector2i(9, 15), Vector2i(10, 15), Vector2i(11, 15)]
+const SHORE_PEBBLE: Array[Vector2i] = [Vector2i(12, 15), Vector2i(13, 15), Vector2i(14, 15), Vector2i(15, 15), Vector2i(16, 15), Vector2i(17, 15)]
+const SAND_BIOMES: Array[int] = [WorldGenerator.Biome.GRASSLAND, WorldGenerator.Biome.MEADOW, WorldGenerator.Biome.DESERT]
 ## Rounded clumps only; the square full-tile grass blocks form hedge-like walls when clustered.
 const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]
 ## How far tall grass clumps are nudged from the cell centre (alternative tiles 1..4).
@@ -192,7 +196,7 @@ static func build_tile_set() -> TileSet:
 	if _rendered:
 		for k in 20:  # farm fields (tools/blender/render_fields.py), row 14
 			_add(src, Vector2i(k, 14), Vector2i.ONE)
-		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP:
+		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND + SHORE_PEBBLE:
 			_add(src, at, Vector2i.ONE)
 	# Tall grass clumps nudged about within their cell (alternative tiles 1..4), so a patch of
 	# them doesn't line up on the grid.
@@ -278,6 +282,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)
 		WorldGenerator.Tile.BUILDING when gen.interiors.tile_override(cell) == WorldGenerator.Tile.BUILDING:
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)  # the floor under indoor furniture (14.4)
+		WorldGenerator.Tile.SAND when _rendered and field_tile(gen, cell) == NONE:
+			return _pick(SHORE_SAND if gen.biome_at(cell) in SAND_BIOMES and not gen.is_quarry(cell) else SHORE_PEBBLE, r)
 		WorldGenerator.Tile.SAND, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.ROCK:
 			return _pick(DIRT, r)
 	# Settled land is plain grass well inside; toward its edge the surrounding biome's own
@@ -325,6 +331,9 @@ static func kind_tile(kind: int) -> Vector2i:
 		GroundBlend.GRASS: return GRASS[0]
 		GroundBlend.WET: return WET_GRASS[0]
 		GroundBlend.DIRT: return DIRT[0]
+		GroundBlend.SWAMP_WATER: return WATER_SWAMP[0]
+		GroundBlend.BANK: return SHORE_SAND[0]
+		GroundBlend.PEBBLE: return SHORE_PEBBLE[0]
 		GroundBlend.ROAD: return ROAD_DIRT[0]
 		GroundBlend.COBBLE: return COBBLE[0]
 	return WATER_LIGHT[0]  # the voxel water
@@ -606,10 +615,10 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 		return NONE
 	if GroundBlend.kind_of_tile(ground_tile(gen, cell, tile)) != GroundBlend.GRASS and tile == WorldGenerator.Tile.GRASS:
 		return NONE  # dirt and paths stay bare
-	# Thin grass along paths, roads and shores, so their soft edges show through.
+	# Thin grass along paths, roads and water, so their soft edges show through.
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var t := gen.tile_at(cell + d)
-		if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.SAND or t == WorldGenerator.Tile.FLOOR:
+		if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.FLOOR:
 			return Vector2i(GRASS_SPARSE[int(gen.cell_random(cell, 10) * GRASS_SPARSE.size()) % GRASS_SPARSE.size()], 0)
 	# The grass grows in swathes of one length (short, ankle, shin), shading into each other.
 	var length := gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.06

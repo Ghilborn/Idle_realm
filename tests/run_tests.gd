@@ -246,6 +246,7 @@ var _index := -1
 
 func _read_args() -> void:
 	_args_read = true
+	WorldMap.blending = false  # (tests that look at the fringes turn it on)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			for part in a.trim_prefix("--only=").to_lower().split(",", false):
@@ -2589,6 +2590,12 @@ func _test_item_icons() -> void:
 
 
 func _test_ground_blend() -> void:
+	WorldMap.blending = true
+	_ground_blend()
+	WorldMap.blending = false
+
+
+func _ground_blend() -> void:
 	var G := GroundBlend
 	# A road cell with grass on its +x edge and its (-1,-1) corner gets one grass fringe.
 	var around: Array[int] = [G.GRASS, G.ROAD, G.ROAD, G.ROAD, G.ROAD, G.ROAD, G.GRASS, G.ROAD]
@@ -2619,8 +2626,7 @@ func _test_ground_blend() -> void:
 		if found:
 			break
 	_check(found, "no fringe drawn on a road cell beside grass")
-	var src := world.tile_set.get_source(G.source_for(G.GRASS, 1)) as TileSetAtlasSource
-	var img := src.texture.get_image()
+	var img := G.picture_at(G.tile_for(G.GRASS, 1))
 	var gs := TerrainArt.sheet_scale()  # (texture pixels)
 	_check(img.get_pixel(roundi(47 * gs), roundi(23 * gs)).a > 0.9, "fringe not solid at its edge")  # near the +x edge
 	_check(img.get_pixel(roundi(16 * gs), roundi(15 * gs)).a < 0.05, "fringe reaches the far side")  # near the -x edge
@@ -3072,8 +3078,50 @@ func _test_fishing_and_scribing() -> void:
 		var t := TerrainArt.ground_tile(g, lake, WorldGenerator.Tile.WATER)
 		_check(TerrainArt.WATER_LIGHT.has(t) or not TerrainArt.use_rendered, "lakes outside swamps should use the lighter water")
 	var around: Array[int] = [GroundBlend.GRASS, GroundBlend.WATER, GroundBlend.WATER, GroundBlend.WATER, GroundBlend.WATER, GroundBlend.WATER, GroundBlend.WATER, GroundBlend.WATER]
-	var f := GroundBlend.fringes(GroundBlend.WATER, around)
-	_check(not f.is_empty() and (int(f[0][1]) & GroundBlend.SHORE) != 0, "water cells get the round shore fringe")
+	_check(GroundBlend.fringes(GroundBlend.WATER, around).is_empty(), "water gets a coastline, not ragged fringes")
+	var turf := GroundBlend.fringes(GroundBlend.BANK, around)
+	_check(turf.size() == 1 and int(turf[0][0]) == GroundBlend.TURF and (int(turf[0][1]) & GroundBlend.SHORE) != 0, "grass grows over a bank's edge in one smooth line")
+	# Roads routed ahead of the hero are the same as roads routed when asked for.
+	var ahead := WorldGenerator.new(21, _world_cfg)
+	var asked := WorldGenerator.new(21, _world_cfg)
+	var spot := Vector2i(600, 300)
+	for i in 400:
+		ahead.roads.prelink_step(spot, 20000)
+		OS.delay_msec(20)
+		if ahead.roads.links.size() > 3:
+			break
+		if ahead.roads._pre_job == null and ahead.roads._pre_queue.is_empty():
+			break
+	_check(not ahead.roads.links.is_empty(), "the links round the hero get made ahead")
+	ahead.pois.finish_village_job()
+	var same := true
+	for y in range(-60, 61, 3):
+		for x in range(-60, 61, 3):
+			same = same and ahead.tile_at(spot + Vector2i(x, y)) == asked.tile_at(spot + Vector2i(x, y))
+	_check(same, "roads and villages made ahead equal those made on demand")
+	var coast := GroundBlend.shore(Vector2i.ZERO, GroundBlend.WATER, around)
+	_check(coast.size() == 2 and int(coast[0]) == GroundBlend.GRASS and (int(coast[1]) & GroundBlend.SHORE) != 0, "a water cell shows the grass beside it as a coast")
+	# The coast runs on unbroken: straight shore (land on the +x side) across the edge the water and the land share.
+	GroundBlend.reset(TerrainArt.build_tile_set())
+	var wn: Array[int] = []
+	var ln: Array[int] = []
+	for d in GroundBlend.DIRS:
+		wn.append(GroundBlend.GRASS if d.x > 0 else GroundBlend.WATER)
+		ln.append(GroundBlend.WATER if d.x < 0 else GroundBlend.GRASS)
+	var wt := GroundBlend.shore(Vector2i(0, 0), GroundBlend.WATER, wn)
+	var lt := GroundBlend.shore(Vector2i(1, 0), GroundBlend.GRASS, ln)
+	_check(int(lt[0]) == GroundBlend.WATER, "a land cell shows the water beside it")
+	if not TerrainArt.use_rendered:
+		return
+	var wi := GroundBlend.picture_at(GroundBlend.tile_for(int(wt[0]), int(wt[1])))
+	var li := GroundBlend.picture_at(GroundBlend.tile_for(int(lt[0]), int(lt[1])))
+	var off := 0
+	for i in range(4, GroundBlend.H / 2 - 4):  # along the shared edge: land on the water cell is opaque where the land cell is clear of water
+		var w_land := wi.get_pixel(GroundBlend.W - 2 - i * 2, GroundBlend.H / 2 + i).a > 0.9
+		var l_water := li.get_pixel(GroundBlend.W / 2 - 2 - i * 2, i).a > 0.9
+		if w_land == l_water:
+			off += 1
+	_check(off <= GroundBlend.H / 4, "the coast breaks between cells (%d of %d points)" % [off, GroundBlend.H / 2 - 8])
 	var f2 := GroundBlend.fringes(GroundBlend.DIRT, around)
 	_check(f2.is_empty() or (int(f2[0][1]) & GroundBlend.SHORE) == 0, "other ground keeps ragged edges")
 

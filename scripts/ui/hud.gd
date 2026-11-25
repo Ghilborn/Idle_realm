@@ -350,6 +350,58 @@ func open_tab(tab_name: String) -> void:
 func _show_tab(tab_name: String) -> void:
 	for n: String in _pages:
 		(_pages[n] as Control).visible = n == tab_name
+	while refresh_step():  # (what went stale while the tab was hidden)
+		pass
+
+
+# --- keeping the tabs current ---
+# Building a tab's contents is slow (tens of milliseconds), so only what can be seen is built; the
+# rest is marked stale and built when its tab is opened.
+
+var _shown_hero: Hero
+var _stale: Dictionary = {}  # name of a part of the tabs -> true
+
+
+## Everything in the tabs may have changed: what is on screen is rebuilt, a part per refresh_step()
+## (all of it now when `at_once`), the rest when its tab is opened.
+func refresh_tabs(hero: Hero, at_once: bool = false) -> void:
+	_shown_hero = hero
+	refresh_orders(hero)
+	_quest_badge(hero)
+	for part: String in _parts():
+		_stale[part] = true
+	while at_once and refresh_step():
+		pass
+
+
+## Rebuilds one stale part that is on screen; false when there is none.
+func refresh_step() -> bool:
+	if _stale.is_empty() or _shown_hero == null:
+		return false
+	var parts := _parts()
+	for part: String in parts:
+		if _stale.has(part) and (parts[part][0] as Control).is_visible_in_tree():
+			_stale.erase(part)
+			(parts[part][1] as Callable).call(_shown_hero)
+			return true
+	return false
+
+
+func is_stale(part: String) -> bool:
+	return _stale.has(part)
+
+
+func _parts() -> Dictionary:
+	return {
+		"life": [_life_box, show_life],
+		"status": [_status_box, show_status],
+		"skills": [_skills_box, func(h: Hero) -> void: show_skills(h.skills)],
+		"bag": [_bag_box, show_bag],
+		"home": [_home_box, show_home],
+		"quests": [_quests_box, show_quests],
+		"spells": [_spells_box, show_spells],
+		"story": [_act_box, func(h: Hero) -> void: show_story(h.story, h.stats)],
+	}
 
 
 func _scroll(parent: Control, content: Control) -> ScrollContainer:
@@ -660,6 +712,10 @@ func _bar(fraction: float, color: Color, height: float = 10.0) -> ProgressBar:
 
 ## Fills the Skills tab. Skills not usable yet are listed, greyed out.
 func show_skills(skills: Skills) -> void:
+	var seen := str(skills.values.values().map(func(v: float) -> int: return roundi(v * 10.0)))
+	if seen == _skills_seen:
+		return  # (nothing on it has changed)
+	_skills_seen = seen
 	_clear(_skills_box)
 	_skills_box.add_child(_label("Skills", 28))
 	var total := 0.0
@@ -701,6 +757,9 @@ func show_skills(skills: Skills) -> void:
 		if not active:
 			col.modulate = Color(1, 1, 1, 0.45)
 		_skills_box.add_child(col)
+
+
+var _skills_seen := ""
 
 
 ## Fills the Bag tab: encumbrance bar, bag contents, and what's in the bank.
@@ -1816,18 +1875,25 @@ func _stat_cell(title: String, value: String, col: Color) -> Control:
 
 # --- Quests tab --------------------------------------------------------------------------------
 
+## How many quests want an answer, on the tab's button.
+func _quest_badge(hero: Hero) -> void:
+	var btn := _tab_buttons.get("Quests") as Button
+	if btn == null:
+		return
+	var n := hero.quests.offered().size() + hero.quests.waiting().size()
+	var text := "Quests (%d)" % n if n > 0 else "Quests"
+	if btn.text != text:
+		btn.text = text
+
+
 ## The Quests tab: the priority quest first, then the others being worked on, offers
 ## waiting for an answer, and the last few finished.
 func show_quests(hero: Hero) -> void:
 	_clear(_quests_box)
+	_quest_badge(hero)
 	var log := hero.quests
 	var offered := log.offered()
-	var btn := _tab_buttons.get("Quests") as Button
-	if btn != null:
-		btn.text = "Quests (%d)" % offered.size() if not offered.is_empty() else "Quests"
 	var waiting := log.waiting()
-	if btn != null and not waiting.is_empty():
-		btn.text = "Quests (%d)" % (offered.size() + waiting.size())
 	var active := log.active()
 	_quests_box.add_child(_label("Quests", 28))
 	if not waiting.is_empty():

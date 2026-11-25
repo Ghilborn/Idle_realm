@@ -139,8 +139,19 @@ static func city(gen: WorldGenerator, centre: Vector2i, city_id: Vector2i, city_
 ## crossroads) adds the kind's own buildings and settings (data/world_sites.json).
 static func village(gen: WorldGenerator, centre: Vector2i, poi_id: Vector2i, village_name: String, kind: String = "") -> SettlementTown:
 	var key := hash([gen.world_seed, poi_id, centre, village_name, kind])
-	if _village_cache.has(key):
-		return _village_cache[key]
+	if not _village_cache.has(key):
+		keep_village(key, make_village(gen, centre, poi_id, village_name, kind))
+	return _village_cache[key]
+
+
+static func keep_village(key: int, t: SettlementTown) -> void:
+	if _village_cache.size() >= VILLAGE_CACHE_MAX:
+		_village_cache.clear()
+	_village_cache[key] = t
+
+
+## The layout itself, not cached (also run on a worker thread: Pois.village_ready).
+static func make_village(gen: WorldGenerator, centre: Vector2i, poi_id: Vector2i, village_name: String, kind: String) -> SettlementTown:
 	var data := GameData.load_json(Settlement.LAYOUT_DATA_PATH)
 	var over := gen.sites.village_tier_overrides(kind) if gen.sites != null and kind != "" else {}
 	if not over.is_empty():
@@ -162,11 +173,7 @@ static func village(gen: WorldGenerator, centre: Vector2i, poi_id: Vector2i, vil
 		if lay.problems.is_empty() and lay.count_type("tavern") > 0:
 			break
 	var st := Settlement.new(lay, at)
-	var t := SettlementTown.new(st, village_name, true, hash([gen.world_seed, "village_people", poi_id]))
-	if _village_cache.size() >= VILLAGE_CACHE_MAX:
-		_village_cache.clear()
-	_village_cache[key] = t
-	return t
+	return SettlementTown.new(st, village_name, true, hash([gen.world_seed, "village_people", poi_id]))
 
 
 func _init(the_settlement: Settlement, the_name: String, village_tier: bool, people_seed: int) -> void:

@@ -84,6 +84,9 @@ C:\Godot\Godot_v4.7.2-stable_win64.exe --path A:\IdleRealm
 - Character sheets import as lossy WebP (their `.import` files) to keep the APK small.
 - Building kit (roadmap 14.11): `tools/blender/kit_render_all.sh` renders the modular kit sheets to `assets/rendered/buildings/` (`<sheet>.png` + `<sheet>.json` index, about 20 min on the GPU); the spec is `docs/art/building_kit.md`. After an import adds a new sheet, run `python tools/blender/kit_imports.py` (Blender's Python) to set its `.import` to lossy WebP.
 - Ground blending: `GroundBlend` (in-game, no art needed) draws ragged soft fringes where grass, dirt, roads, cobbles and water meet, from each kind's first atlas tile.
+- Coasts: `GroundBlend.shore` draws one smooth line through water, land and banks (a blend of the nine cells round each pixel); grass over a bank is `TURF`, the same way. Banks are sand in open country (`TerrainArt.SAND_BIOMES`), pebbles elsewhere. Tiles: `render_ground.py ... --only=shore_sand,shore_pebble,fallen_log`, then `terrain_compose.py`.
+- **Never change a TileSet while playing** (adding a source or tile makes every layer rebuild: a stutter). Fringes go into pages made beforehand (`GroundBlend.tile_for` / `flush`, drawn on worker threads when `threaded`).
+- Frame times: `Godot --path . --resolution 720x1280 --script res://tools/prof_frames.gd -- --seed=7 --secs=40`. Work that takes over ~5 ms goes on a worker thread or a little a frame: `Roads.prelink_step`, `Pois.village_ready`, the streamer's `_lay_out`, `Hud.refresh_step` (only the open tab, one part a frame). New worker jobs must be joined in `main.gd` `_exit_tree`, or closing the game can crash.
 
 ## Usage limits and agent hand-offs
 

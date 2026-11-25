@@ -34,6 +34,7 @@ var max_item_usec: Dictionary = {}  # kind -> the slowest single item (dev stats
 var _index: Dictionary = {}  # chunk -> Array of [kind, data, seed]
 var _nodes: Dictionary = {}  # chunk -> Array[Node] (made so far)
 var _pending: Dictionary = {}  # chunk -> index of the next item to make
+var _layout_jobs: Dictionary = {}  # building rect -> worker task laying it out (-1: done)
 var _keep: Dictionary = {}  # building rect -> {cell: true} townsfolk spots inside it (kept walkable)
 
 
@@ -163,6 +164,47 @@ func _on_chunk_loaded(chunk: Vector2i) -> void:
 		return
 	_nodes[chunk] = []
 	_pending[chunk] = 0
+	for it: Array in _index[chunk]:
+		var b := _building_of(it)
+		if not b.is_empty():
+			_lay_out(b)
+
+
+## The building whose layout an item needs to be made ({}: none).
+func _building_of(it: Array) -> Dictionary:
+	match String(it[0]):
+		"building":
+			return it[1]
+		"prop":
+			return town.building_at((it[1] as Dictionary)["cell"])
+	return {}
+
+
+## Lays out a building's inside on a worker thread (tens of milliseconds for a big one); it is made
+## once that is done.
+func _lay_out(b: Dictionary) -> void:
+	if not b.has("rect") or not Interiors.handles(b) or _layout_jobs.has(b["rect"]):
+		return
+	_layout_jobs[b["rect"]] = WorkerThreadPool.add_task(func() -> void: Interiors.layout_of(b))
+
+
+## True once a building's layout is no longer being worked on.
+func _laid_out(b: Dictionary) -> bool:
+	if not b.has("rect") or not _layout_jobs.has(b["rect"]):
+		return true
+	if int(_layout_jobs[b["rect"]]) >= 0:
+		if not WorkerThreadPool.is_task_completed(_layout_jobs[b["rect"]]):
+			return false
+		WorkerThreadPool.wait_for_task_completion(_layout_jobs[b["rect"]])
+		_layout_jobs[b["rect"]] = -1  # (done for good)
+	return true
+
+
+func _finish_layouts() -> void:
+	for rect: Rect2i in _layout_jobs:
+		if int(_layout_jobs[rect]) >= 0:
+			WorkerThreadPool.wait_for_task_completion(_layout_jobs[rect])
+			_layout_jobs[rect] = -1
 
 
 func _on_chunk_unloaded(chunk: Vector2i) -> void:
@@ -208,6 +250,7 @@ func update_interiors(is_night: bool) -> void:
 
 
 func _exit_tree() -> void:
+	_finish_layouts()
 	if secondary:
 		for chunk: Vector2i in _nodes.keys():
 			_on_chunk_unloaded(chunk)
@@ -232,12 +275,17 @@ func step(budget_usec: int = BUDGET_USEC) -> void:
 	if _pending.is_empty() or world.catching_up:
 		return
 	var t0 := Time.get_ticks_usec()
+	var waiting := {}
 	while not _pending.is_empty() and Time.get_ticks_usec() - t0 < budget_usec:
-		var best: Vector2i = _pending.keys()[0]
-		for c: Vector2i in _pending:
+		var left: Array = _pending.keys().filter(func(c: Vector2i) -> bool: return not waiting.has(c))
+		if left.is_empty():
+			break
+		var best: Vector2i = left[0]
+		for c: Vector2i in left:
 			if (c - world.focus_chunk).length_squared() < (best - world.focus_chunk).length_squared():
 				best = c
-		_make_some(best, t0, budget_usec)
+		if not _make_some(best, t0, budget_usec):
+			waiting[best] = true
 	var used := Time.get_ticks_usec() - t0
 	max_frame_usec = maxi(max_frame_usec, used)
 	total_usec += used
@@ -251,12 +299,16 @@ func flush(only_near: int = -1) -> void:
 	_step_npcs(1 << 30)
 
 
-func _make_some(chunk: Vector2i, t0: int, budget_usec: int) -> void:
+## False when it has to wait for something.
+func _make_some(chunk: Vector2i, t0: int, budget_usec: int) -> bool:
 	var items: Array = _index[chunk]
 	var i: int = _pending[chunk]
 	var made: Array = _nodes[chunk]
 	while i < items.size() and Time.get_ticks_usec() - t0 < budget_usec:
 		var it: Array = items[i]
+		if budget_usec < 1 << 30 and not _laid_out(_building_of(it)):
+			_pending[chunk] = i
+			return false  # (its layout is still being worked out: look again next frame)
 		var t1 := Time.get_ticks_usec()
 		var node := _make(it)
 		var took := Time.get_ticks_usec() - t1
@@ -270,6 +322,7 @@ func _make_some(chunk: Vector2i, t0: int, budget_usec: int) -> void:
 		_pending.erase(chunk)
 	else:
 		_pending[chunk] = i
+	return true
 
 
 func _make(it: Array) -> Node:

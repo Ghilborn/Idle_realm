@@ -291,6 +291,7 @@ func _ready() -> void:
 	generator.town.service_nearest("tavern", hero.cell, {"interiors": generator.interiors})  # (what Brain._taverns asks for the home city)
 	_prof("services warm")
 	world.defer_draws = true  # far chunks fill in over the first frames (and while walking)
+	GroundBlend.threaded = true
 	world.update_around(hero.cell)
 	_prof("update_around")
 	city.flush(1)  # the city round the hero at once; the rest streams in over the next frames
@@ -433,6 +434,8 @@ func _start_cell() -> Vector2i:
 			for i in 64:
 				var c := Vector2i(roundi(cos(TAU * i / 64.0) * r), roundi(sin(TAU * i / 64.0) * r))
 				if not generator.is_walkable(c):
+					continue
+				if _user_arg("start-biome") != "" and String(WorldGenerator.BIOME_KEYS[generator.biome_at(c)]) != _user_arg("start-biome").to_lower():
 					continue
 				for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:  # water on the camera side
 					if Gathering.kind_at(generator, c + d) == "fishing":
@@ -596,6 +599,8 @@ func _process(delta: float) -> void:
 	_boss_tick()
 	if generator != null and generator.sites != null and hero != null:
 		generator.sites.prefetch_near(hero.cell)  # (extra cities are laid out on a worker thread)
+		if not _catching_up:
+			generator.roads.prelink_step(hero.cell)  # (roads ahead of the hero, a little a frame)
 	if not _heights_tour.is_empty():
 		_heights_tour_i = HeightDemo.drive(hero, _heights_tour, _heights_tour_i)
 	# Circle of transparency follows the hero (centred on their body, not their feet).
@@ -617,27 +622,22 @@ func _process(delta: float) -> void:
 	if hud and hero:
 		hud.set_task_progress(hero.task_progress())
 		hud.set_status(hero)
-		# Skills, bag and story change constantly; refresh their tabs twice a second.
+		# Skills, bag and story change constantly; refresh the open tab now and then, a part a frame.
 		_panel_refresh -= delta
+		hud.refresh_step()
 		if _panel_refresh <= 0.0 and _stats_dirty:
-			_panel_refresh = 0.5
+			_panel_refresh = PANEL_REFRESH_S
 			_stats_dirty = false
-			_refresh_panels()
+			hud.refresh_tabs(hero)
+			_update_info()
 
 
+const PANEL_REFRESH_S := 1.5
 var _stats_dirty := true
 
 
 func _refresh_panels() -> void:
-	hud.refresh_orders(hero)
-	hud.show_life(hero)
-	hud.show_skills(hero.skills)
-	hud.show_bag(hero)
-	hud.show_home(hero)
-	hud.show_quests(hero)
-	hud.show_spells(hero)
-	hud.show_status(hero)
-	hud.show_story(hero.story, hero.stats)
+	hud.refresh_tabs(hero, true)
 	_update_info()
 
 
@@ -718,6 +718,16 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED:
 			if _unfocused_since_boss:
 				_commence_boss()
+
+
+## Worker threads still reading the world are waited for before it goes.
+func _exit_tree() -> void:
+	if generator == null:
+		return
+	generator.pois.finish_village_job()
+	if generator.sites != null:
+		generator.sites.wait_all()
+	GroundBlend.finish_jobs()
 
 
 func _boss_tick() -> void:

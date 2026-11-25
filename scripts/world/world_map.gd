@@ -26,6 +26,7 @@ extends Node2D
 
 ## Emitted with the cells that just became explored (the hero's memory learns from this).
 signal cells_revealed(cells: Array[Vector2i])
+signal cells_changed(rect: Rect2i)  # something was built there or taken away
 ## Emitted when a chunk is streamed in or out (monsters spawn and despawn with chunks).
 signal chunk_loaded(chunk: Vector2i)
 signal chunk_unloaded(chunk: Vector2i)
@@ -43,6 +44,9 @@ var load_radius_chunks := 3
 var ground: TileMapLayer
 var fog: TileMapLayer
 var blends: Array[TileMapLayer] = []
+var _blend_held: Dictionary = {}  # cell -> [[place, key], ...] of the fringes it shows
+## Draw the soft edges between grounds? (Off in tests that only play: it is most of their time.)
+static var blending := true
 var objects: TileMapLayer
 var objects_front: TileMapLayer  # the front halves of tall grass, drawn over whoever stands in it
 var grass: TileMapLayer  # the voxel grass carpet over grassy ground (under everything that stands)
@@ -213,6 +217,7 @@ func _refresh_rect(rect: Rect2i) -> void:
 				tiles[posmod(cell.y, chunk_size) * chunk_size + posmod(cell.x, chunk_size)] = generator.tile_at(cell)
 				_loaded[chunk] = tiles
 			_draw_cell(cell)
+	cells_changed.emit(rect)
 	# Neighbours' soft edges depend on these cells too.
 	var ring := rect.grow(1)
 	for y in range(ring.position.y, ring.end.y):
@@ -435,13 +440,15 @@ func _draw_cell(cell: Vector2i) -> void:
 
 ## Draws the soft fringes of neighbouring higher-priority ground over a cell.
 func _draw_blend(cell: Vector2i) -> void:
+	if not blending:
+		return
 	var own := TerrainArt.ground_kind(generator, cell, tile_cached(cell))
 	var around: Array[int] = []
 	if own != GroundBlend.NONE and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
 		for d in GroundBlend.DIRS:
 			var n := cell + d
 			around.append(TerrainArt.ground_kind(generator, n, tile_cached(n)))
-	var list: Array = GroundBlend.fringes(own, around) if around.size() == 8 else []
+	var list: Array = GroundBlend.fringes(own, around, cell) if around.size() == 8 else []
 	# Overlay grounds (desert sand, meadow bloom, tall-grass meadow) as melted round blobs, over
 	# this cell and spilling softly onto its neighbours.
 	if own not in [GroundBlend.NONE, GroundBlend.WATER, GroundBlend.COBBLE] and around.size() == 8:
@@ -457,14 +464,34 @@ func _draw_blend(cell: Vector2i) -> void:
 			var mm := GroundBlend.blob_mask(mine.has(k), has)
 			if mm != 0:
 				list.append([k, mm])
+	# The coastline goes on top of the rest.
+	if around.size() == 8 and (own == GroundBlend.WATER or around.has(GroundBlend.WATER)):
+		var coast := GroundBlend.shore(cell, own, around, generator.biome_at(cell) == WorldGenerator.Biome.SWAMP)
+		if not coast.is_empty():
+			list = list.slice(0, blends.size() - 1)
+			list.append(coast)
+	var before: Array = _blend_held.get(cell, [])
+	var held: Array = []
 	for i in blends.size():
 		if i < list.size():
-			blends[i].set_cell(cell, GroundBlend.source_for(int(list[i][0]), int(list[i][1])), Vector2i.ZERO)
+			var at := GroundBlend.tile_for(int(list[i][0]), int(list[i][1]))
+			GroundBlend.hold(at)
+			held.append([at, GroundBlend.key_of(int(list[i][0]), int(list[i][1]))])
+			blends[i].set_cell(cell, at.x, Vector2i(at.y, at.z))
 		else:
 			blends[i].erase_cell(cell)
+	for h: Array in before:
+		GroundBlend.release(h[0], h[1])
+	if held.is_empty():
+		_blend_held.erase(cell)
+	else:
+		_blend_held[cell] = held
 
 
 func _clear_blend(cell: Vector2i) -> void:
+	for h: Array in _blend_held.get(cell, []):
+		GroundBlend.release(h[0], h[1])
+	_blend_held.erase(cell)
 	for layer in blends:
 		layer.erase_cell(cell)
 
@@ -534,6 +561,7 @@ static func _rock_detail_texture() -> Texture2D:
 
 ## Builds waiting mountain surfaces, the ones nearest the hero first, one a frame.
 func _process(_delta: float) -> void:
+	GroundBlend.flush()
 	_draw_some()
 	if _mountain_queue.is_empty() or catching_up:
 		return

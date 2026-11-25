@@ -8,6 +8,8 @@ extends Control
 
 const BIOME_GROUND := [Color("4f7a3a"), Color("3d6431"), Color("6f7a44"), Color("4a5a3e"), Color("5a5048"), Color("7a7670"), Color("6aa640"), Color("c9ad72")]
 const ZOOM_MIN := 0.5
+const REBUILD_USEC := 1000  # time a frame for colouring newly explored land
+const MINI_REDRAW_S := 0.1
 const ZOOM_MAX := 12.0
 const ICONS := {"village": "house", "cemetery": "cross", "fort": "tower", "camp": "tent", "hut": "house", "shrine": "star",
 	"cave": "hole", "cavern": "hole", "mine": "hole", "tomb": "hole", "cellar": "hole", "waystone": "star"}
@@ -18,7 +20,11 @@ var zoom := 3.0
 var _center := Vector2.ZERO  # map-space cell the view is centred on
 var _follow := true
 var _textures: Dictionary = {}  # chunk -> ImageTexture
+var _images: Dictionary = {}  # chunk -> Image (what its texture shows)
 var _dirty: Dictionary = {}  # chunk -> true
+var _work := Vector2i(99999, 99999)  # the dirty chunk being coloured
+var _work_i := 0  # its next cell
+var _redraw_in := 0.0
 var _dragging := false
 ## Minimap mode: a small always-on corner map; no buttons, fixed zoom, tap opens the Map tab.
 var mini := false
@@ -40,6 +46,7 @@ func setup(world_map: WorldMap, the_hero: Hero) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	world.cells_revealed.connect(_on_revealed)
+	world.cells_changed.connect(_on_changed)
 	for chunk: Vector2i in world.exploration._chunks:
 		_dirty[chunk] = true
 	if mini:
@@ -71,54 +78,93 @@ func _add_buttons() -> void:
 func _on_revealed(cells: Array[Vector2i]) -> void:
 	var cs := world.exploration.chunk_size
 	for c in cells:
-		_dirty[Vector2i(floori(float(c.x) / cs), floori(float(c.y) / cs))] = true
+		var chunk := Vector2i(floori(float(c.x) / cs), floori(float(c.y) / cs))
+		_dirty[chunk] = true
+		if chunk == _work:
+			_work_i = 0  # (being coloured: look at its cells again)
 	if is_visible_in_tree():
 		queue_redraw()
 
 
-func _process(_delta: float) -> void:
+## Something was built or taken away: its cells are coloured again.
+func _on_changed(rect: Rect2i) -> void:
+	var cs := world.exploration.chunk_size
+	var cells: Array[Vector2i] = []
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var c := Vector2i(x, y)
+			var chunk := Vector2i(floori(float(x) / cs), floori(float(y) / cs))
+			if _images.has(chunk):
+				(_images[chunk] as Image).set_pixelv(c - chunk * cs, Color(0, 0, 0, 0))
+			if world.exploration.is_explored(c):
+				cells.append(c)
+	_on_revealed(cells)
+
+
+func _process(delta: float) -> void:
 	if not is_visible_in_tree() or hero == null:
 		return
 	if _follow:
 		_center = Vector2(hero.cell)
 	_rebuild_some(60)
-	queue_redraw()
+	_redraw_in -= delta
+	if not mini or _redraw_in <= 0.0:  # (the small map: some ten times a second is plenty)
+		_redraw_in = MINI_REDRAW_S
+		queue_redraw()
 
 
-## Rebuilds dirty chunk textures, the ones nearest the view centre first, until `limit` are done
-## or `budget_usec` is spent (at least one per call), so a big first reveal spreads over frames.
-func _rebuild_some(limit: int, budget_usec: int = 3000) -> void:
+## Brings the pictures of dirty chunks up to date, a few cells a frame (nearest chunk first), for
+## `budget_usec` or so, until `limit` chunks are done.
+func _rebuild_some(limit: int, budget_usec: int = REBUILD_USEC) -> void:
 	var t0 := Time.get_ticks_usec()
 	var n := 0
 	while not _dirty.is_empty() and n < limit:
-		var best := Vector2i.ZERO
-		var best_d := INF
-		var cs := float(world.exploration.chunk_size)
-		for chunk: Vector2i in _dirty:
-			var d := (Vector2(chunk) * cs - _center).length_squared()
-			if d < best_d:
-				best_d = d
-				best = chunk
-		_textures[best] = _chunk_texture(best)
-		_dirty.erase(best)
+		if not _dirty.has(_work):
+			_work = _nearest_dirty()
+			_work_i = 0
+		if not _colour_some(t0, budget_usec):
+			return
 		n += 1
 		if Time.get_ticks_usec() - t0 >= budget_usec:
-			break
+			return
 
 
-func _chunk_texture(chunk: Vector2i) -> ImageTexture:
+func _nearest_dirty() -> Vector2i:
+	var best := Vector2i.ZERO
+	var best_d := INF
+	var cs := float(world.exploration.chunk_size)
+	for chunk: Vector2i in _dirty:
+		var d := (Vector2(chunk) * cs - _center).length_squared()
+		if d < best_d:
+			best_d = d
+			best = chunk
+	return best
+
+
+## Colours the cells of the chunk being worked on that were explored since its picture was made. False when the time ran out first.
+func _colour_some(t0: int, budget_usec: int) -> bool:
 	var cs := world.exploration.chunk_size
-	var img := Image.create(cs, cs, false, Image.FORMAT_RGBA8)
+	var chunk := _work
+	if not _images.has(chunk):
+		_images[chunk] = Image.create(cs, cs, false, Image.FORMAT_RGBA8)
+	var img: Image = _images[chunk]
 	var gen := world.generator
 	var origin := chunk * cs
-	for y in cs:
-		for x in cs:
-			var cell := origin + Vector2i(x, y)
-			if not world.exploration.is_explored(cell):
-				img.set_pixel(x, y, Color(0, 0, 0, 0))
-				continue
-			img.set_pixel(x, y, tile_color(gen, cell, world.tile_cached(cell)))
-	return ImageTexture.create_from_image(img)
+	while _work_i < cs * cs:
+		var at := Vector2i(_work_i % cs, _work_i / cs)
+		_work_i += 1
+		if img.get_pixelv(at).a > 0.0 or not world.exploration.is_explored(origin + at):
+			continue
+		img.set_pixelv(at, tile_color(gen, origin + at, world.tile_cached(origin + at)))
+		if Time.get_ticks_usec() - t0 >= budget_usec:
+			return false
+	_dirty.erase(chunk)
+	_work_i = 0
+	if _textures.has(chunk):
+		(_textures[chunk] as ImageTexture).update(img)
+	else:
+		_textures[chunk] = ImageTexture.create_from_image(img)
+	return true
 
 
 ## Map colour of a cell: the land's colour for its biome, or what's on it.

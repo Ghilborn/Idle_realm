@@ -87,13 +87,36 @@ func _link(p: Dictionary) -> void:
 	if _linked.has(p["id"]):
 		return
 	_linked[p["id"]] = true
-	if NO_ROAD.has(p["type"]):
+	if p["type"] == "city" and _g().sites != null:
+		_highway_gates(p)
+	var plan := _plan_link(p)
+	if plan.is_empty():
 		return
+	var start: Vector2i = plan["from"]
+	var best_exit: Vector2i = plan["to"]
+	var key := [start, best_exit]
+	var route: Array[Vector2i] = []
+	if _routes.has(key):  # (searched ahead by prelink_step)
+		route = _routes[key]
+		_routes.erase(key)
+	else:
+		route = _route(start, best_exit)
+	if route.is_empty():
+		return
+	var is_village: bool = Pois.is_settlement(p)
+	var width := 2 if is_village else 1
+	for i in range(route.size() - 1):
+		_draw_line(route[i], route[i + 1], width)
+	links.append({"from": start, "to": best_exit, "kind": "road" if is_village else "path", "a": String(p["name"]), "b": String(plan["name"])})
+
+
+## Where the road of location `p` goes: {from, to, name of the settlement}, or {} for none.
+func _plan_link(p: Dictionary) -> Dictionary:
+	if NO_ROAD.has(p["type"]):
+		return {}
 	var gen := _g()
 	var center: Vector2i = p["center"]
 	var is_village: bool = Pois.is_settlement(p)  # (a village or an extra city)
-	if p["type"] == "city" and gen.sites != null:
-		_highway_gates(p)
 	var best_exit := Vector2i.ZERO
 	var best_d := INF
 	var best_name := ""
@@ -129,7 +152,7 @@ func _link(p: Dictionary) -> void:
 				best_exit = e["cell"]
 				best_name = String(q["name"])
 	if best_d > LINK_RADIUS:
-		return
+		return {}
 	var start: Vector2i
 	if is_village:
 		var bd := INF
@@ -141,13 +164,73 @@ func _link(p: Dictionary) -> void:
 	else:
 		var rect: Rect2i = p["rect"]
 		start = Vector2i(center.x, rect.end.y)  # every location's gate path leaves its +y side
-	var route := _route(start, best_exit)
-	if route.is_empty():
+	return {"from": start, "to": best_exit, "name": best_name}
+
+
+# --- routing ahead of the hero ---
+
+const PRELINK_RING := 2  # regions round the hero's whose links are made ready
+var _routes: Dictionary = {}  # [from, to] -> waypoints searched but not yet used
+var _pre_queue: Array[Vector2i] = []  # regions whose locations are still to be linked (last first)
+var _pre_region := Vector2i(1 << 30, 0)
+var _pre_job: RouteJob
+var _pre_poi: Dictionary = {}
+
+
+## Routes the links the hero will soon need, `budget_usec` or so of work a call (every frame), so that
+## _ensure finds them done when the hero gets there instead of stopping the game for a third of a second.
+func prelink_step(cell: Vector2i, budget_usec: int = 1500) -> void:
+	if _busy or Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
 		return
-	var width := 2 if is_village else 1
-	for i in range(route.size() - 1):
-		_draw_line(route[i], route[i + 1], width)
-	links.append({"from": start, "to": best_exit, "kind": "road" if is_village else "path", "a": String(p["name"]), "b": best_name})
+	var t0 := Time.get_ticks_usec()
+	var pois := _g().pois
+	var here := pois.region_of(cell)
+	if here != _pre_region:
+		_pre_region = here
+		_pre_queue.clear()
+		var reach := int(ceil(float(LINK_RADIUS) / pois.region)) + PRELINK_RING
+		for dy in range(-reach, reach + 1):
+			for dx in range(-reach, reach + 1):
+				_pre_queue.append(here + Vector2i(dx, dy))
+		_pre_queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+			return (a - here).length_squared() > (b - here).length_squared())
+	_busy = true
+	while Time.get_ticks_usec() - t0 < budget_usec:
+		if _pre_job != null:
+			if not _pre_job.step(t0 + budget_usec):
+				break
+			if not _linked.has(_pre_poi["id"]):
+				_routes[[_pre_job.from, _pre_job.to]] = _pre_job.waypoints()
+				_link(_pre_poi)
+			_pre_job = null
+			break
+		if _pre_queue.is_empty():
+			break
+		if not pois.village_ready(_pre_queue.back()):
+			break  # (being laid out on a worker thread)
+		var p := pois.poi_in_region(_pre_queue.back())
+		if p.is_empty() or _linked.has(p["id"]):
+			_pre_queue.pop_back()
+			continue
+		if not _neighbours_ready(p):
+			break
+		_pre_queue.pop_back()
+		var plan := _plan_link(p)
+		if plan.is_empty():
+			_link(p)
+			continue
+		_pre_poi = p
+		_pre_job = RouteJob.new(self, plan["from"], plan["to"], COARSE, false)
+	_busy = false
+
+
+## True once the villages _plan_link may ask about for `p` are laid out (or on the way: false).
+func _neighbours_ready(p: Dictionary) -> bool:
+	var center: Vector2i = p["center"]
+	for cand in _g().pois.settlement_candidates(Rect2i(center - Vector2i(LINK_RADIUS, LINK_RADIUS), Vector2i(LINK_RADIUS * 2, LINK_RADIUS * 2))):
+		if cand.has("region") and not _g().pois.village_ready(cand["region"]):
+			return false
+	return true
 
 
 func _village_order(a: Dictionary, b: Dictionary) -> bool:
@@ -158,35 +241,67 @@ func _village_order(a: Dictionary, b: Dictionary) -> bool:
 
 ## A* over a coarse grid between two cells; returns waypoints (in tiles).
 func _route(from: Vector2i, to: Vector2i, coarse: int = COARSE, highway: bool = false) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	var gen := _g()
-	var lo := Vector2i(mini(from.x, to.x), mini(from.y, to.y)) - Vector2i(30, 30)
-	var hi := Vector2i(maxi(from.x, to.x), maxi(from.y, to.y)) + Vector2i(30, 30)
-	var c0 := Vector2i(floori(float(lo.x) / coarse), floori(float(lo.y) / coarse))
-	var c1 := Vector2i(floori(float(hi.x) / coarse), floori(float(hi.y) / coarse))
-	var astar := AStarGrid2D.new()
-	astar.region = Rect2i(c0, c1 - c0 + Vector2i.ONE)
-	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
-	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	astar.update()
-	for cy in range(c0.y, c1.y + 1):
-		for cx in range(c0.x, c1.x + 1):
-			var cell := Vector2i(cx, cy) * coarse + Vector2i(coarse / 2, coarse / 2)
-			astar.set_point_weight_scale(Vector2i(cx, cy), (_highway_cost(gen, cell) if highway else _cost(gen, cell)))
-	var a := Vector2i(floori(float(from.x) / coarse), floori(float(from.y) / coarse))
-	var b := Vector2i(floori(float(to.x) / coarse), floori(float(to.y) / coarse))
-	var path := astar.get_id_path(a, b)
-	if path.is_empty():
+	var job := RouteJob.new(self, from, to, coarse, highway)
+	job.step(1 << 62)
+	return job.waypoints()
+
+
+## A route search that can be spread over frames: the costs of the grid's cells are asked for bit by
+## bit, then the path is searched in one go.
+class RouteJob:
+	var from: Vector2i
+	var to: Vector2i
+	var _roads: Roads
+	var _coarse: int
+	var _highway: bool
+	var _astar := AStarGrid2D.new()
+	var _next := 0
+
+	func _init(roads: Roads, from_cell: Vector2i, to_cell: Vector2i, coarse: int, highway: bool) -> void:
+		_roads = roads
+		from = from_cell
+		to = to_cell
+		_coarse = coarse
+		_highway = highway
+		var lo := Vector2i(mini(from.x, to.x), mini(from.y, to.y)) - Vector2i(30, 30)
+		var hi := Vector2i(maxi(from.x, to.x), maxi(from.y, to.y)) + Vector2i(30, 30)
+		var c0 := Vector2i(floori(float(lo.x) / coarse), floori(float(lo.y) / coarse))
+		var c1 := Vector2i(floori(float(hi.x) / coarse), floori(float(hi.y) / coarse))
+		_astar.region = Rect2i(c0, c1 - c0 + Vector2i.ONE)
+		_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
+		_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+		_astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+		_astar.update()
+
+	## Works until `until_usec` (Time.get_ticks_usec()); true once every cost is in.
+	func step(until_usec: int) -> bool:
+		var gen := _roads._g()
+		var area := _astar.region
+		var n := area.get_area()
+		while _next < n:
+			var at := area.position + Vector2i(_next % area.size.x, _next / area.size.x)
+			_next += 1
+			var cell := at * _coarse + Vector2i(_coarse / 2, _coarse / 2)
+			_astar.set_point_weight_scale(at, (_roads._highway_cost(gen, cell) if _highway else _roads._cost(gen, cell)))
+			if (_next & 7) == 0 and Time.get_ticks_usec() >= until_usec:
+				return _next >= n
+		return true
+
+	func waypoints() -> Array[Vector2i]:
+		var out: Array[Vector2i] = []
+		var a := Vector2i(floori(float(from.x) / _coarse), floori(float(from.y) / _coarse))
+		var b := Vector2i(floori(float(to.x) / _coarse), floori(float(to.y) / _coarse))
+		var path := _astar.get_id_path(a, b)
+		if path.is_empty():
+			return out
+		out.append(from)
+		for i in range(1, path.size() - 1):
+			var p: Vector2i = path[i]
+			# A little wobble so roads don't run ruler-straight, kept small so they still join.
+			var jitter := Vector2i(posmod(hash([p.x, p.y, 1]), 3) - 1, posmod(hash([p.x, p.y, 2]), 3) - 1)
+			out.append(p * _coarse + Vector2i(_coarse / 2, _coarse / 2) + jitter)
+		out.append(to)
 		return out
-	out.append(from)
-	for i in range(1, path.size() - 1):
-		var p: Vector2i = path[i]
-		# A little wobble so roads don't run ruler-straight, kept small so they still join.
-		var jitter := Vector2i(posmod(hash([p.x, p.y, 1]), 3) - 1, posmod(hash([p.x, p.y, 2]), 3) - 1)
-		out.append(p * coarse + Vector2i(coarse / 2, coarse / 2) + jitter)
-	out.append(to)
-	return out
 
 
 ## A highway between two cities (see WorldSites.highways_near): one wide road routed on a coarse

@@ -655,6 +655,261 @@ def crypt_mausoleum():
 
 
 # --------------------------------------------------------------------------------------------------------------
+# 1b. Smaller Gothic Family Mausoleums (`mausoleum_small_L` 3x2, `mausoleum_small_R` 2x3, lit=False)
+# --------------------------------------------------------------------------------------------------------------
+def mausoleum_small_L():
+    """Compact weathered grey-slate gothic family mausoleum (`cells=[3, 2]`, facing -Y, lit=False):
+    Stepped gabled stone roof with carved stone cross finial, corner pilasters & spirelets, olive moss,
+    weathered front stone step, and a CLOSED recessed dark iron-barred gothic arched door."""
+    S = Vox(-1.42, 1.42, -1.06, 0.92, 2.86)
+    bx0, bx1 = -1.28, 1.28
+    by0, by1 = -0.78, 0.78
+    z_wall = 1.60
+    z_apex = 2.34
+
+    # Main coursed stone body
+    box(S, bx0, bx1, by0, by1, 0.0, z_wall, dm("stone_mid"), tone=-0.04, noise=0.03)
+    _paint_masonry_face(S, "-y", by0, bx0, bx1, 0.0, z_wall, seed=1201, proud_prob=0.36, chip_prob=0.18)
+    _paint_masonry_face(S, "+y", by1, bx0, bx1, 0.0, z_wall, seed=1207, proud_prob=0.25, chip_prob=0.14)
+    _paint_masonry_face(S, "+x", bx1, by0, by1, 0.0, z_wall, seed=1213, proud_prob=0.36, chip_prob=0.18)
+    _paint_masonry_face(S, "-x", bx0, by0, by1, 0.0, z_wall, seed=1219, proud_prob=0.28, chip_prob=0.15)
+
+    # Stepped base plinth & corner pilasters
+    box(S, bx0 - 0.06, bx1 + 0.06, by0 - 0.06, by1 + 0.06, 0.0, 0.24, dm("stone_dark"), tone=-0.05, noise=0.03)
+    for sx in (-1, 1):
+        px0 = bx0 - 0.05 if sx < 0 else bx1 - 0.22
+        px1 = bx0 + 0.22 if sx < 0 else bx1 + 0.05
+        for sy in (-1, 1):
+            py0 = by0 - 0.05 if sy < 0 else by1 - 0.22
+            py1 = by0 + 0.22 if sy < 0 else by1 + 0.05
+            box(S, px0, px1, py0, py1, 0.0, z_wall, dm("stone_mid"), tone=-0.02, noise=0.03)
+            box(S, px0 - 0.02, px1 + 0.02, py0 - 0.02, py1 + 0.02, z_wall - 0.14, z_wall - 0.06,
+                dm("stone_cap"), tone=0.02, noise=0.02)
+
+    # Small recessed lancet slit windows on +X and -X side walls
+    for sx in (-1, 1):
+        xw = bx1 if sx > 0 else bx0
+        wx0, wx1 = (xw - 0.16, xw + 0.03) if sx > 0 else (xw - 0.03, xw + 0.16)
+        sw = sub(S, wx0, wx1, -0.14, 0.14, 0.64, 1.24)
+        if sw is not None:
+            op = (sw.Z < 1.08) | (np.hypot(sw.Y, sw.Z - 1.08) <= 0.14)
+            erase(S, sw, op)
+            back = (sw.X <= xw - 0.10) if sx > 0 else (sw.X >= xw + 0.10)
+            put(S, sw, op & back, dm("void"), -0.08)
+        # Iron vertical bar in side lancet
+        box(S, xw - 0.06 if sx > 0 else xw + 0.04, xw - 0.04 if sx > 0 else xw + 0.06,
+            -0.015, 0.015, 0.64, 1.22, dm("iron"), tone=0.02)
+
+    # Overhanging stone cornice
+    box(S, bx0 - 0.10, bx1 + 0.10, by0 - 0.12, by1 + 0.09, z_wall - 0.06, z_wall + 0.07,
+        dm("stone_cap"), tone=0.03, noise=0.025)
+
+    # Stepped gabled stone roof (6 weathered tiers)
+    n_tiers = 6
+    tier_h = (z_apex - (z_wall + 0.05)) / n_tiers
+    for ti in range(n_tiers):
+        zt0 = z_wall + 0.05 + ti * tier_h
+        zt1 = zt0 + tier_h + 0.01
+        hw = 1.34 * (1.0 - ti / (n_tiers + 0.4))
+        sr = sub(S, -hw, hw, by0 - 0.06, by1 + 0.06, zt0, zt1)
+        if sr is not None:
+            uy = (sr.Y + 1.0 + (ti % 2) * 0.14) / 0.30
+            iy = np.floor(uy)
+            fy = uy - iy
+            ux = (sr.X + 1.5) / 0.36
+            ix = np.floor(ux)
+            fx = ux - ix
+            top_b = sr.Z >= zt1 - 2.0 * GV
+            is_j = ((fy < 0.07) | (fx < 0.065)) & top_b
+            bh = hsh(ix, iy, ti + 1231)
+            mm = np.where(is_j, dm("mortar"),
+                 np.where(bh > 0.62, dm("stone_cap"), np.where(bh < 0.30, dm("stone_dark"), dm("stone_mid"))))
+            put(S, sr, ~(is_j & (sr.Z >= zt1 - 1.2 * GV)), mm, np.where(is_j, -0.08, (bh - 0.5) * 0.16), noise=0.03)
+
+    # Front gable pediment raking cornice & recessed tympanum
+    sp = sub(S, -1.36, 1.36, by0 - 0.16, by0 + 0.03, z_wall + 0.04, z_apex + 0.08)
+    if sp is not None:
+        slope_z = z_apex - np.abs(sp.X) * ((z_apex - (z_wall + 0.06)) / 1.32)
+        step_z = z_wall + 0.06 + np.floor((slope_z - (z_wall + 0.06)) / 0.10) * 0.10 + 0.10
+        in_tri = (sp.Z >= z_wall + 0.06) & (sp.Z <= step_z)
+        raking = in_tri & (sp.Z >= step_z - 0.14) & (sp.Y >= by0 - 0.15)
+        tymp = in_tri & (~raking) & (sp.Y >= by0 - 0.05)
+        erase(S, sp, in_tri & (sp.Y < by0 - 0.05) & (~raking))
+        put(S, sp, raking, dm("stone_cap"), 0.03, noise=0.025)
+        put(S, sp, tymp, dm("stone_dark"), -0.05, noise=0.03)
+
+    # Carved stone cross finial at front gable apex + 4 small gothic corner spirelets
+    _stone_cross_finial(S, 0.0, by0 - 0.08, z_apex - 0.02, h=0.46, w=0.28, thick=0.09, facing_y=True)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            _corner_spire(S, sx * 1.16, by0 + 0.06 if sy < 0 else by1 - 0.08, z_wall + 0.05, h=0.44, base_r=0.11)
+
+    # CLOSED recessed dark iron-barred gothic arched door on -Y face
+    r_d = 0.44
+    z_spr = 0.96
+    sd = sub(S, -r_d, r_d, by0 - 0.10, by0 + 0.22, 0.16, z_spr + r_d + 0.02)
+    if sd is not None:
+        op = (sd.Z < z_spr) | (np.hypot(sd.X, sd.Z - z_spr) <= r_d)
+        erase(S, sd, op)
+        # Dark closed interior recess backing
+        put(S, sd, op & (sd.Y >= by0 + 0.12), dm("void"), -0.10, noise=0.02)
+    # Recessed wrought-iron barred gate door (closed!)
+    yd = by0 + 0.04
+    mi, mhi = dm("iron"), dm("iron_hi")
+    for ix in (-0.34, -0.22, -0.11, 0.0, 0.11, 0.22, 0.34):
+        top_z = z_spr + math.sqrt(max(0.0, r_d * r_d - ix * ix))
+        box(S, ix - 0.016, ix + 0.016, yd - 0.016, yd + 0.016, 0.16, top_z, mi, tone=0.02)
+    for iz in (0.28, 0.64, 0.94):
+        box(S, -r_d, r_d, yd - 0.018, yd + 0.018, iz - 0.018, iz + 0.018, mi, tone=0.02)
+    # Center lockplate & twin iron ring handles
+    box(S, -0.05, 0.05, yd - 0.025, yd + 0.02, 0.56, 0.72, mhi, tone=0.03)
+    _iron_ring(S, -0.08, yd - 0.022, 0.62, 0.035, 0.010, "xz", mhi)
+    _iron_ring(S,  0.08, yd - 0.022, 0.62, 0.035, 0.010, "xz", mhi)
+
+    # Projecting stone voussoir arch ring around door
+    sv = sub(S, -r_d - 0.16, r_d + 0.16, by0 - 0.10, by0 + 0.03, 0.16, z_spr + r_d + 0.16)
+    if sv is not None:
+        dist = np.hypot(sv.X, sv.Z - z_spr)
+        ang = np.arctan2(sv.Z - z_spr, sv.X)
+        in_ring = (sv.Z >= z_spr) & (dist >= r_d) & (dist <= r_d + 0.14)
+        vi = np.floor(ang / math.pi * 11)
+        vf = (ang / math.pi * 11) - vi
+        vj = (vf < 0.08) | (vf > 0.92)
+        in_jamb = (sv.Z < z_spr) & (np.abs(sv.X) >= r_d) & (np.abs(sv.X) <= r_d + 0.13)
+        put(S, sv, (in_ring & (~vj)) | in_jamb,
+            np.where(in_ring & (vi % 2 == 0), dm("stone_cap"), dm("stone_light")), 0.02, noise=0.03)
+
+    # Weathered front stone step (2 low steps)
+    box(S, -0.64, 0.64, by0 - 0.24, by0 + 0.06, 0.0, 0.10, dm("flag_mid"), tone=-0.04, noise=0.03)
+    box(S, -0.54, 0.54, by0 - 0.14, by0 + 0.06, 0.10, 0.18, dm("flag_light"), tone=-0.02, noise=0.03)
+
+    # Olive-moss patches & subtle eave ivy
+    _ivy_drape(S, -1.10, -0.58, by0 - 0.11, -1, 1.92, 1.38, seed=1251, thick=0.055)
+    for mx, my, mz, rx, ry, rz, sd in (
+        ( 0.62, -0.52, 2.02, 0.26, 0.20, 0.10, 1261),
+        (-0.54,  0.22, 2.08, 0.24, 0.22, 0.10, 1262),
+        ( 1.28,  0.10, 1.54, 0.09, 0.24, 0.18, 1263),
+        (-1.26, -0.58, 0.12, 0.12, 0.14, 0.08, 1264),
+        ( 1.24, -0.56, 0.12, 0.12, 0.14, 0.08, 1265),
+    ):
+        _moss_blob(S, mx, my, mz, rx, ry, rz, seed=sd)
+    return S
+
+
+def _mausoleum_small_R_base():
+    """Companion gothic family mausoleum built facing -Y (rotated 90 deg CCW -> `mausoleum_small_R` facing +X):
+    Hipped/stepped stone vault roof with gothic corner finials & ridge urn, mossy eaves, carved skull crest
+    over a CLOSED heavy stone-and-iron arched crypt door, and weathered front stone step."""
+    S = Vox(-1.42, 1.42, -1.06, 0.92, 2.74)
+    bx0, bx1 = -1.26, 1.26
+    by0, by1 = -0.78, 0.78
+    z_wall = 1.62
+    z_top = 2.28
+
+    # Coursed weathered stone body
+    box(S, bx0, bx1, by0, by1, 0.0, z_wall, dm("stone_mid"), tone=-0.04, noise=0.03)
+    _paint_masonry_face(S, "-y", by0, bx0, bx1, 0.0, z_wall, seed=1301, proud_prob=0.36, chip_prob=0.18)
+    _paint_masonry_face(S, "+y", by1, bx0, bx1, 0.0, z_wall, seed=1307, proud_prob=0.25, chip_prob=0.14)
+    _paint_masonry_face(S, "+x", bx1, by0, by1, 0.0, z_wall, seed=1313, proud_prob=0.36, chip_prob=0.18)
+    _paint_masonry_face(S, "-x", bx0, by0, by1, 0.0, z_wall, seed=1319, proud_prob=0.30, chip_prob=0.16)
+
+    # Stepped base plinth & corner buttresses
+    box(S, bx0 - 0.07, bx1 + 0.07, by0 - 0.07, by1 + 0.07, 0.0, 0.26, dm("stone_dark"), tone=-0.05, noise=0.03)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            px0 = bx0 - 0.08 if sx < 0 else bx1 - 0.20
+            px1 = bx0 + 0.20 if sx < 0 else bx1 + 0.08
+            py0 = by0 - 0.07 if sy < 0 else by1 - 0.20
+            py1 = by0 + 0.20 if sy < 0 else by1 + 0.07
+            box(S, px0, px1, py0, py1, 0.0, z_wall - 0.08, dm("stone_dark"), tone=-0.03, noise=0.03)
+
+    # Heavy stepped eaves cornice
+    box(S, bx0 - 0.12, bx1 + 0.12, by0 - 0.12, by1 + 0.12, z_wall - 0.08, z_wall + 0.08,
+        dm("stone_cap"), tone=0.03, noise=0.025)
+
+    # Hipped stepped stone vault roof (5 pyramidal-hipped masonry tiers)
+    n_tiers = 5
+    tier_h = (z_top - (z_wall + 0.06)) / n_tiers
+    for ti in range(n_tiers):
+        zt0 = z_wall + 0.06 + ti * tier_h
+        zt1 = zt0 + tier_h + 0.01
+        hx = 1.28 - ti * 0.17
+        hy = 0.80 - ti * 0.135
+        sr = sub(S, -hx, hx, -hy, hy, zt0, zt1)
+        if sr is not None:
+            ux = (sr.X + 1.5 + (ti % 2) * 0.15) / 0.34
+            uy = (sr.Y + 1.0) / 0.30
+            ix, iy = np.floor(ux), np.floor(uy)
+            fx, fy = ux - ix, uy - iy
+            top_b = sr.Z >= zt1 - 2.0 * GV
+            is_j = ((fx < 0.07) | (fy < 0.07)) & top_b
+            bh = hsh(ix, iy, ti + 1331)
+            mm = np.where(is_j, dm("mortar"),
+                 np.where(bh > 0.62, dm("stone_cap"), np.where(bh < 0.30, dm("stone_dark"), dm("stone_mid"))))
+            put(S, sr, ~(is_j & (sr.Z >= zt1 - 1.2 * GV)), mm, np.where(is_j, -0.08, (bh - 0.5) * 0.16), noise=0.03)
+
+    # Carved gothic stone urn/obelisk crest on ridge top + 4 corner finials
+    box(S, -0.16, 0.16, -0.14, 0.14, z_top - 0.02, z_top + 0.12, dm("stone_mid"), tone=0.0, noise=0.02)
+    _corner_spire(S, 0.0, 0.0, z_top + 0.10, h=0.34, base_r=0.12)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            _corner_spire(S, sx * 1.18, sy * 0.72, z_wall + 0.06, h=0.46, base_r=0.115)
+
+    # Carved front lintel pediment tablet & sculpted stone skull crest over the door
+    box(S, -0.58, 0.58, by0 - 0.14, by0 + 0.02, 1.38, 1.72, dm("stone_mid"), tone=-0.02, noise=0.03)
+    box(S, -0.64, 0.64, by0 - 0.18, by0 + 0.02, 1.70, 1.80, dm("stone_cap"), tone=0.03, noise=0.02)
+    _stone_skull(S, 0.0, by0 - 0.13, 1.54, scale=0.62)
+
+    # CLOSED heavy stone-and-iron arched crypt door on -Y face
+    r_d = 0.42
+    z_spr = 0.90
+    sd = sub(S, -r_d, r_d, by0 - 0.08, by0 + 0.14, 0.16, z_spr + r_d + 0.02)
+    if sd is not None:
+        op = (sd.Z < z_spr) | (np.hypot(sd.X, sd.Z - z_spr) <= r_d)
+        erase(S, sd, op & (sd.Y < by0 + 0.05))
+        # Closed heavy dark stone-slab double doors recessed at y = by0 + 0.05..0.12
+        door = op & (sd.Y >= by0 + 0.05) & (sd.Y <= by0 + 0.13)
+        seam = np.abs(sd.X) < 0.015
+        put(S, sd, door, np.where(seam, dm("void"), dm("stone_deep")), np.where(seam, -0.14, -0.06), noise=0.03)
+    # Wrought-iron horizontal strap hinges, center seam bar, & twin iron ring handles
+    yd = by0 + 0.04
+    mi, mhi = dm("iron"), dm("iron_hi")
+    box(S, -0.02, 0.02, yd - 0.018, yd + 0.018, 0.16, z_spr + r_d - 0.02, mi, tone=0.02)
+    for hz in (0.34, 0.78):
+        box(S, -r_d + 0.02, r_d - 0.02, yd - 0.018, yd + 0.018, hz - 0.024, hz + 0.024, mi, tone=0.03)
+    _iron_ring(S, -0.11, yd - 0.02, 0.56, 0.040, 0.011, "xz", mhi)
+    _iron_ring(S,  0.11, yd - 0.02, 0.56, 0.040, 0.011, "xz", mhi)
+
+    # Projecting stone arch surround around door
+    sv = sub(S, -r_d - 0.14, r_d + 0.14, by0 - 0.10, by0 + 0.03, 0.16, z_spr + r_d + 0.14)
+    if sv is not None:
+        dist = np.hypot(sv.X, sv.Z - z_spr)
+        in_ring = (sv.Z >= z_spr) & (dist >= r_d) & (dist <= r_d + 0.13)
+        in_jamb = (sv.Z < z_spr) & (np.abs(sv.X) >= r_d) & (np.abs(sv.X) <= r_d + 0.12)
+        put(S, sv, in_ring | in_jamb, dm("stone_light"), 0.02, noise=0.03)
+
+    # Weathered front stone step
+    box(S, -0.62, 0.62, by0 - 0.24, by0 + 0.06, 0.0, 0.10, dm("flag_mid"), tone=-0.04, noise=0.03)
+    box(S, -0.52, 0.52, by0 - 0.14, by0 + 0.06, 0.10, 0.18, dm("flag_light"), tone=-0.02, noise=0.03)
+
+    # Mossy eaves & base tufts
+    _ivy_drape(S,  0.58,  1.12, by0 - 0.11, -1, 1.74, 1.24, seed=1351, thick=0.055)
+    for mx, my, mz, rx, ry, rz, sd in (
+        (-0.72, -0.44, 1.94, 0.26, 0.20, 0.10, 1361),
+        ( 0.58,  0.34, 2.02, 0.24, 0.20, 0.10, 1362),
+        (-1.24, -0.62, 0.12, 0.12, 0.14, 0.08, 1363),
+        ( 1.24,  0.54, 0.12, 0.12, 0.14, 0.08, 1364),
+    ):
+        _moss_blob(S, mx, my, mz, rx, ry, rz, seed=sd)
+    return S
+
+
+def mausoleum_small_R():
+    """Companion gothic family mausoleum (`cells=[2, 3]`, facing +X / down-right, lit=False)."""
+    return rot(_mausoleum_small_R_base(), 1)
+
+
+# --------------------------------------------------------------------------------------------------------------
 # 2. Gothic Headstones (`grave_1..4`, 1x1 cell, facing -Y)
 # --------------------------------------------------------------------------------------------------------------
 def grave_1():
@@ -1042,7 +1297,7 @@ _PIECES_CACHE = {}
 
 
 def pieces(sheet):
-    """Return [(pid, builder_fn, meta)] for `cemetery` (13 pieces)."""
+    """Return [(pid, builder_fn, meta)] for `cemetery` (15 pieces)."""
     if sheet in _PIECES_CACHE:
         return _PIECES_CACHE[sheet]
     out = []
@@ -1050,6 +1305,13 @@ def pieces(sheet):
         # 1. Hero centerpiece: Gothic Crypt Mausoleum (5x3 cells, lit + fire)
         out.append(("crypt_mausoleum", crypt_mausoleum, {
             "kind": "cell", "cells": [5, 3], "lit": True, "fire": "fire_small",
+        }))
+        # 1b. Smaller decorative Gothic Family Mausoleums (3x2 L and 2x3 R, closed doors, lit=False)
+        out.append(("mausoleum_small_L", mausoleum_small_L, {
+            "kind": "cell", "cells": [3, 2], "facing": "L",
+        }))
+        out.append(("mausoleum_small_R", mausoleum_small_R, {
+            "kind": "cell", "cells": [2, 3], "facing": "R",
         }))
         # 2. Gothic Headstones (4 variants)
         out.append(("grave_1", grave_1, {"kind": "cell", "variant": 1}))

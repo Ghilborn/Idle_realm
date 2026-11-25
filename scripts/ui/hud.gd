@@ -19,8 +19,10 @@ signal unequip_requested(slot: String)
 signal withdraw_requested(id: String)
 signal sell_toggled(id: String)
 signal exit_to_menu_pressed
+signal dev_mode_toggled(on: bool)
+signal tabs_toggled(open: bool)
 
-const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world; must match Main's camera framing
+const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world when the tabs drawer is open; 1.0 when collapsed
 
 const TABS := ["Orders", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log", "Spells", "Menu"]
 const TAB_ALIASES := {"Priorities": "Orders", "Tasks": "Hero", "Character": "Hero"}
@@ -58,6 +60,12 @@ var _messages: VBoxContainer
 var _why_label: Label
 var _task_why: Label  # one line of "why", under the activity in the play-area strip
 var _info_label: Label
+var dev_joystick: DevJoystick
+var _dev_toggle: CheckButton
+var tabs_open := false
+var _bottom_panel: PanelContainer
+var _tabs_toggle_btn: Button
+var _world_bottom_nodes: Array[Control] = []
 var _pages: Dictionary = {}  # tab name -> Control
 var _tab_buttons: Dictionary = {}
 var _sliders: Dictionary = {}  # key ("explore", "dir_n"...) -> HSlider
@@ -100,14 +108,14 @@ func _ready() -> void:
 	_fit_safe_area()
 	get_viewport().size_changed.connect(_fit_safe_area)
 
-	HoldDrag.area_fraction = WORLD_VIEW_FRACTION  # moved gumps stay in the world view, never under the tabs
+	HoldDrag.area_fraction = world_view_fraction()  # moved gumps stay in the world view, never under the tabs
 	# --- What the hero is doing: a small stone-framed strip beside the status bars ---
 	var task_gump := PanelContainer.new()
 	task_gump.add_theme_stylebox_override("panel", _stone_box(4))
 	task_gump.anchor_left = 0.2
 	task_gump.anchor_right = 0.74  # up to the round minimap
-	task_gump.anchor_top = WORLD_VIEW_FRACTION
-	task_gump.anchor_bottom = WORLD_VIEW_FRACTION
+	task_gump.anchor_top = 1.0
+	task_gump.anchor_bottom = 1.0
 	task_gump.offset_left = 8
 	task_gump.offset_right = -6
 	task_gump.offset_top = -86
@@ -139,6 +147,7 @@ func _ready() -> void:
 	_task_why.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	task_rows.add_child(_task_why)
 	root.add_child(task_gump)
+	_world_bottom_nodes.append(task_gump)
 	HoldDrag.attach(task_gump, "task")
 
 	# --- In the Hero tab: the fuller story (why, where, what's carried) ---
@@ -159,14 +168,15 @@ func _ready() -> void:
 	var gump := _build_status_gump()
 	gump.anchor_left = 0.0
 	gump.anchor_right = 0.2
-	gump.anchor_top = WORLD_VIEW_FRACTION
-	gump.anchor_bottom = WORLD_VIEW_FRACTION
+	gump.anchor_top = 1.0
+	gump.anchor_bottom = 1.0
 	gump.offset_left = 8
 	gump.offset_right = 0
 	gump.offset_top = -86
 	gump.offset_bottom = -8
 	gump.mouse_filter = Control.MOUSE_FILTER_IGNORE  # (HoldDrag listens for holds itself)
 	root.add_child(gump)
+	_world_bottom_nodes.append(gump)
 
 	# --- Zoom buttons: top-right of the world view; hold and drag to move them ---
 	var zoom_box := VBoxContainer.new()
@@ -189,8 +199,8 @@ func _ready() -> void:
 	var mini_holder := Control.new()
 	mini_holder.anchor_left = 1.0
 	mini_holder.anchor_right = 1.0
-	mini_holder.anchor_top = WORLD_VIEW_FRACTION
-	mini_holder.anchor_bottom = WORLD_VIEW_FRACTION
+	mini_holder.anchor_top = 1.0
+	mini_holder.anchor_bottom = 1.0
 	mini_holder.offset_left = -176
 	mini_holder.offset_right = -12
 	mini_holder.offset_top = -176
@@ -208,6 +218,7 @@ func _ready() -> void:
 	ring.set_anchors_preset(Control.PRESET_FULL_RECT)
 	mini_holder.add_child(ring)
 	root.add_child(mini_holder)
+	_world_bottom_nodes.append(mini_holder)
 	# Both can be moved: hold, then drag; the place is remembered.
 	HoldDrag.attach(mini_holder, "minimap")
 	HoldDrag.attach(gump, "status")
@@ -216,25 +227,66 @@ func _ready() -> void:
 	_messages = VBoxContainer.new()
 	_messages.anchor_left = 0.0
 	_messages.anchor_right = 1.0  # the full width of the play area
-	_messages.anchor_top = WORLD_VIEW_FRACTION
-	_messages.anchor_bottom = WORLD_VIEW_FRACTION
+	_messages.anchor_top = 1.0
+	_messages.anchor_bottom = 1.0
 	_messages.offset_left = 12
 	_messages.offset_right = -12
-	_messages.offset_bottom = -96  # above the status and task strips
+	_messages.offset_bottom = -146  # above the status, task and tabs toggle strips
 	_messages.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_messages.alignment = BoxContainer.ALIGNMENT_END
 	_messages.add_theme_constant_override("separation", 2)
 	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_messages)
+	_world_bottom_nodes.append(_messages)
 
-	# --- Bottom panel ------------------------------------------------------
+	# --- Onscreen joystick (lower-left above status bars, shown in Developer Mode) ---
+	dev_joystick = DevJoystick.new()
+	dev_joystick.name = "DevJoystick"
+	dev_joystick.anchor_left = 0.0
+	dev_joystick.anchor_right = 0.0
+	dev_joystick.anchor_top = 1.0
+	dev_joystick.anchor_bottom = 1.0
+	dev_joystick.offset_left = 18
+	dev_joystick.offset_right = 174
+	dev_joystick.offset_top = -254
+	dev_joystick.offset_bottom = -98
+	dev_joystick.visible = bool(Settings.get_value("dev_mode"))
+	root.add_child(dev_joystick)
+	_world_bottom_nodes.append(dev_joystick)
+
+	# --- Tabs drawer toggle button (centered pull-handle above the task strip) ---
+	_tabs_toggle_btn = Button.new()
+	_tabs_toggle_btn.name = "TabsToggleButton"
+	_tabs_toggle_btn.text = "▲ Tabs"
+	_tabs_toggle_btn.anchor_left = 0.5
+	_tabs_toggle_btn.anchor_right = 0.5
+	_tabs_toggle_btn.anchor_top = 1.0
+	_tabs_toggle_btn.anchor_bottom = 1.0
+	_tabs_toggle_btn.offset_left = -78
+	_tabs_toggle_btn.offset_right = 78
+	_tabs_toggle_btn.offset_top = -136
+	_tabs_toggle_btn.offset_bottom = -92
+	_tabs_toggle_btn.add_theme_font_size_override("font_size", 18)
+	_tabs_toggle_btn.add_theme_stylebox_override("normal", _stone_box(4))
+	var hover_box := _stone_box(4)
+	hover_box.bg_color = Color(0.20, 0.18, 0.16, 0.96)
+	_tabs_toggle_btn.add_theme_stylebox_override("hover", hover_box)
+	_tabs_toggle_btn.add_theme_stylebox_override("pressed", hover_box)
+	_tabs_toggle_btn.pressed.connect(func() -> void: set_tabs_open(not tabs_open))
+	root.add_child(_tabs_toggle_btn)
+	_world_bottom_nodes.append(_tabs_toggle_btn)
+
+	# --- Bottom panel (hidden by default for full-screen play; opened via TabsToggleButton) ---
 	var bottom := PanelContainer.new()
+	bottom.name = "BottomPanel"
 	bottom.anchor_left = 0.0
 	bottom.anchor_right = 1.0
 	bottom.anchor_top = WORLD_VIEW_FRACTION
 	bottom.anchor_bottom = 1.0
 	bottom.add_theme_stylebox_override("panel", _box(Color(0.12, 0.11, 0.10, 0.98)))
+	bottom.visible = false
 	root.add_child(bottom)
+	_bottom_panel = bottom
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
 	bottom.add_child(col)
@@ -298,6 +350,19 @@ func _ready() -> void:
 	menu_page.add_child(HSeparator.new())
 	menu_page.add_child(_label("Settings", 24))
 	menu_page.add_child(see)
+	_dev_toggle = CheckButton.new()
+	_dev_toggle.name = "DevModeToggle"
+	_dev_toggle.text = "Developer mode (friendly enemies, pause auto, joystick)"
+	_dev_toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dev_toggle.custom_minimum_size = Vector2(0, 64)
+	_dev_toggle.add_theme_font_size_override("font_size", 18)
+	_dev_toggle.button_pressed = bool(Settings.get_value("dev_mode"))
+	_dev_toggle.toggled.connect(func(on: bool) -> void:
+		Settings.set_value("dev_mode", on)
+		if dev_joystick != null:
+			dev_joystick.visible = on
+		dev_mode_toggled.emit(on))
+	menu_page.add_child(_dev_toggle)
 	var reset_hud := Button.new()
 	reset_hud.text = "Reset HUD layout (status bars, task strip, minimap, zoom)"
 	reset_hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -339,11 +404,38 @@ func _ready() -> void:
 	(_tab_buttons["Hero"] as Button).button_pressed = true
 
 
-## Switches the bottom panel to a tab ("Priorities", "Character"...).
+## Current fraction of the screen height occupied by the world view (1.0 full screen, 0.6 when tabs are open).
+func world_view_fraction() -> float:
+	return WORLD_VIEW_FRACTION if tabs_open else 1.0
+
+
+## Shows or hides the bottom tabs drawer, expanding/shrinking the play area smoothly.
+func set_tabs_open(open: bool) -> void:
+	if tabs_open == open and (_bottom_panel == null or _bottom_panel.visible == open):
+		return
+	tabs_open = open
+	var frac := world_view_fraction()
+	HoldDrag.area_fraction = frac
+	if _bottom_panel != null:
+		_bottom_panel.visible = open
+	if _tabs_toggle_btn != null:
+		_tabs_toggle_btn.text = "▼ Close" if open else "▲ Tabs"
+	for n: Control in _world_bottom_nodes:
+		if is_instance_valid(n):
+			n.anchor_top = frac
+			n.anchor_bottom = frac
+	if open:
+		while refresh_step():
+			pass
+	tabs_toggled.emit(open)
+
+
+## Switches the bottom panel to a tab ("Priorities", "Character"...) and opens the drawer.
 func open_tab(tab_name: String) -> void:
 	tab_name = String(TAB_ALIASES.get(tab_name, tab_name))
 	if _tab_buttons.has(tab_name) and _pages.has(tab_name):
 		(_tab_buttons[tab_name] as Button).button_pressed = true
+		set_tabs_open(true)
 		_show_tab(tab_name)
 
 

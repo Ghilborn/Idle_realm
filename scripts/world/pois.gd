@@ -472,7 +472,10 @@ func _layout_cemetery(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionar
 	var crypt_w := 5 if r >= 7 else 3
 	_building(p, Vector2i(c.x - crypt_w / 2, c.y - r + 2), Vector2i(crypt_w, 3),
 		{"id": "crypt", "name": "Crypt", "walls": "stone", "roof": "slate", "stories": 1, "sign": "", "kit_landmark": "crypt_mausoleum"})
+	var mausoleums: Array[Dictionary] = []
+	var apron_cells: Dictionary = {}
 	if not grand:
+		var occupied: Dictionary = {}
 		for y in range(-r, r + 1):
 			for x in range(-r, r + 1):
 				var cell := c + Vector2i(x, y)
@@ -481,14 +484,35 @@ func _layout_cemetery(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionar
 					var gate := y == r and absi(x) <= 1
 					if not gate:
 						_prop(p, cell, "fence", true)
+						occupied[cell] = true
 					continue
 				if p["cells"].has(cell):
+					occupied[cell] = true
 					continue
-				# Graves in rows two apart, leaving a central aisle.
-				if x != 0 and y % 2 == 0 and absi(x) % 2 == 1 and y > -r + 5 and rng.randf() < 0.85:
-					_prop(p, cell, "grave", false)
 				_put(p, cell, WorldGenerator.Tile.GRASS)
 		_put(p, c + Vector2i(0, r), WorldGenerator.Tile.ROAD)
+		occupied[c + Vector2i(0, r)] = true
+		# Medium cemeteries (8 <= r < 11): place 1-2 decorative family mausoleums if clean slots fit.
+		if r >= 8:
+			var med_slots: Array = [
+				[Vector2i(-4, 1), "mausoleum_small_R"],
+				[Vector2i(2, 1), "mausoleum_small_L"],
+			]
+			for ms: Array in med_slots:
+				var m := _try_place_family_mausoleum(p, occupied, apron_cells, c + (ms[0] as Vector2i), String(ms[1]), c, r)
+				if not m.is_empty():
+					mausoleums.append(m)
+		# Graves in rows two apart, leaving a central aisle and family mausoleum aprons clear.
+		for y in range(-r + 1, r):
+			for x in range(-r + 1, r):
+				var cell := c + Vector2i(x, y)
+				if occupied.has(cell) or apron_cells.has(cell):
+					continue
+				if int(p["cells"].get(cell, -1)) != WorldGenerator.Tile.GRASS:
+					continue
+				if x != 0 and y % 2 == 0 and absi(x) % 2 == 1 and y > -r + 5 and rng.randf() < 0.85:
+					_prop(p, cell, "grave", false)
+					occupied[cell] = true
 	else:
 		var occupied: Dictionary = {}
 		# Perimeter fence, wide south gate, grand central avenue, north Crypt courtyard,
@@ -531,7 +555,25 @@ func _layout_cemetery(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionar
 			if int(p["cells"].get(fc, -1)) == WorldGenerator.Tile.GRASS and not occupied.has(fc):
 				_prop(p, fc, String(f[1]), true)
 				occupied[fc] = true
-		# Neat rows of graves across the four quadrants.
+		# Place 3-4 decorative gothic family mausoleums across the 4 grave quadrants,
+		# facing inward toward the central avenue (+x) and cross-aisle (+y).
+		var quad_candidates: Array = [
+			# NW quadrant (west of avenue, north of cross-aisle)
+			[[Vector2i(-5, -4), "mausoleum_small_R"], [Vector2i(-6, -3), "mausoleum_small_L"]],
+			# NE quadrant (east of avenue, north of cross-aisle)
+			[[Vector2i(4, -3), "mausoleum_small_L"], [Vector2i(3, -3), "mausoleum_small_L"]],
+			# SW quadrant (west of avenue, south of cross-aisle)
+			[[Vector2i(-5, 4), "mausoleum_small_R"], [Vector2i(-6, 4), "mausoleum_small_L"]],
+			# SE quadrant (east of avenue, south of cross-aisle)
+			[[Vector2i(4, 4), "mausoleum_small_L"], [Vector2i(3, 4), "mausoleum_small_L"]],
+		]
+		for qlist: Array in quad_candidates:
+			for cand: Array in qlist:
+				var m := _try_place_family_mausoleum(p, occupied, apron_cells, c + (cand[0] as Vector2i), String(cand[1]), c, r)
+				if not m.is_empty():
+					mausoleums.append(m)
+					break
+		# Neat rows of graves across the four quadrants (skipping mausoleums & their front aprons).
 		for y in range(-r + 7, r - 1):
 			if y == 0 or y == 1 or y == 2 or absi(y) % 2 != 1:
 				continue
@@ -539,7 +581,7 @@ func _layout_cemetery(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionar
 				if absi(x) < 3 or absi(x) % 2 != 1:
 					continue
 				var cell := c + Vector2i(x, y)
-				if int(p["cells"].get(cell, -1)) == WorldGenerator.Tile.GRASS and not occupied.has(cell) and rng.randf() < 0.85:
+				if int(p["cells"].get(cell, -1)) == WorldGenerator.Tile.GRASS and not occupied.has(cell) and not apron_cells.has(cell) and rng.randf() < 0.85:
 					_prop(p, cell, "grave", false)
 					occupied[cell] = true
 	# Optional surface treasure chests in distinct interior alcove cells.
@@ -572,7 +614,7 @@ func _layout_cemetery(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionar
 		for cell in candidates:
 			if placed >= want:
 				break
-			if int(p["cells"].get(cell, -1)) != WorldGenerator.Tile.GRASS or prop_cells.has(cell):
+			if int(p["cells"].get(cell, -1)) != WorldGenerator.Tile.GRASS or prop_cells.has(cell) or apron_cells.has(cell):
 				continue
 			if maxi(absi(cell.x - gate_cell.x), absi(cell.y - gate_cell.y)) <= 1:
 				continue
@@ -591,12 +633,62 @@ func _layout_cemetery(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionar
 			p["chests"].append({"cell": cell, "locked": rng.randf() < 0.4, "boss": false, "level": 2})
 			prop_cells[cell] = true
 			placed += 1
-	p["cemetery_kit"] = _build_cemetery_kit(p, grand)
+	p["cemetery_kit"] = _build_cemetery_kit(p, grand, mausoleums, apron_cells)
+
+
+## Reserves a decorative family mausoleum (`mausoleum_small_L` 3x2 facing +y, or
+## `mausoleum_small_R` 2x3 facing +x) on clean GRASS cells, keeping its 1-tile front apron walkable.
+func _try_place_family_mausoleum(p: Dictionary, occupied: Dictionary, apron_cells: Dictionary,
+		top_left: Vector2i, kind: String, c: Vector2i, r: int) -> Dictionary:
+	var size := Vector2i(3, 2) if kind == "mausoleum_small_L" else Vector2i(2, 3)
+	var rect := Rect2i(top_left, size)
+	var crypt_b: Dictionary = (p["buildings"] as Array)[0]
+	var door_front: Vector2i = crypt_b["door_front"]
+	var gate_cell := c + Vector2i(0, r)
+	# Footprint must stay inside the inner yard on unoccupied GRASS, clear of gate & crypt door_front.
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var cell := Vector2i(x, y)
+			if absi(cell.x - c.x) >= r - 1 or absi(cell.y - c.y) >= r - 1:
+				return {}
+			if int(p["cells"].get(cell, -1)) != WorldGenerator.Tile.GRASS:
+				return {}
+			if occupied.has(cell) or apron_cells.has(cell):
+				return {}
+			if maxi(absi(cell.x - gate_cell.x), absi(cell.y - gate_cell.y)) <= 1:
+				return {}
+			if maxi(absi(cell.x - door_front.x), absi(cell.y - door_front.y)) <= 1:
+				return {}
+	# 1-tile front apron must stay walkable (GRASS or ROAD) and unoccupied.
+	var apron: Array[Vector2i] = []
+	if kind == "mausoleum_small_L":
+		for x in range(rect.position.x, rect.end.x):
+			apron.append(Vector2i(x, rect.end.y))
+	else:
+		for y in range(rect.position.y, rect.end.y):
+			apron.append(Vector2i(rect.end.x, y))
+	for ac in apron:
+		var t := int(p["cells"].get(ac, -1))
+		if (t != WorldGenerator.Tile.GRASS and t != WorldGenerator.Tile.ROAD) or occupied.has(ac):
+			return {}
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var cell := Vector2i(x, y)
+			_put(p, cell, WorldGenerator.Tile.BUILDING)
+			occupied[cell] = true
+	for ac in apron:
+		apron_cells[ac] = true
+	return {
+		"kind": kind,
+		"rect": rect,
+		"u": float(rect.position.x) + float(rect.size.x - 1) * 0.5,
+		"v": float(rect.position.y) + float(rect.size.y - 1) * 0.5,
+	}
 
 
 ## Builds deterministic Kit v3 (A 2.0) above-ground Cemetery & Gothic Crypt Mausoleum data
 ## on `p["cemetery_kit"]` without perturbing walkability, `buildings[0]`, or surface chest RNG.
-func _build_cemetery_kit(p: Dictionary, grand: bool) -> Dictionary:
+func _build_cemetery_kit(p: Dictionary, grand: bool, mausoleums: Array[Dictionary] = [], apron_cells: Dictionary = {}) -> Dictionary:
 	var c: Vector2i = p["center"]
 	var r: int = p["radius"]
 	var crypt_b: Dictionary = (p["buildings"] as Array)[0]
@@ -610,7 +702,9 @@ func _build_cemetery_kit(p: Dictionary, grand: bool) -> Dictionary:
 		"center_v": float(crypt_rect.position.y) + float(crypt_rect.size.y - 1) * 0.5,
 	}
 
-	# Perimeter wrought-iron fence runs + posts at corners, gate flanks, and every 3 tiles.
+	# Perimeter wrought-iron fence runs + posts at corners and every 3 tiles.
+	# Skip redundant `iron_fence_post` at the south gate flanks (`y == r and absi(x) == 2`)
+	# because `iron_gate_L` already includes grand flanking stone piers & curb stubs.
 	var fences: Array[Dictionary] = []
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
@@ -626,7 +720,7 @@ func _build_cemetery_kit(p: Dictionary, grand: bool) -> Dictionary:
 				continue
 			if on_y:
 				fences.append({"cell": cell, "kind": "iron_fence_L"})
-				if (y == r and absi(x) == 2) or posmod(x + r, 3) == 0:
+				if not (y == r and absi(x) == 2) and posmod(x + r, 3) == 0:
 					fences.append({"cell": cell, "kind": "iron_fence_post"})
 			else:
 				fences.append({"cell": cell, "kind": "iron_fence_R"})
@@ -668,7 +762,7 @@ func _build_cemetery_kit(p: Dictionary, grand: bool) -> Dictionary:
 	if grand:
 		for off: Vector2i in [Vector2i(-3, -r + 6), Vector2i(3, -r + 6)]:
 			var sc := c + off
-			if int(p["cells"].get(sc, -1)) == WorldGenerator.Tile.GRASS and not occupied.has(sc):
+			if int(p["cells"].get(sc, -1)) == WorldGenerator.Tile.GRASS and not occupied.has(sc) and not apron_cells.has(sc):
 				sarcophagi.append({"cell": sc, "kind": "sarcophagus_S"})
 				occupied[sc] = true
 
@@ -683,7 +777,7 @@ func _build_cemetery_kit(p: Dictionary, grand: bool) -> Dictionary:
 	for gi in range(tree_groups.size()):
 		for off: Vector2i in tree_groups[gi]:
 			var tc := c + off
-			if int(p["cells"].get(tc, -1)) != WorldGenerator.Tile.GRASS or occupied.has(tc):
+			if int(p["cells"].get(tc, -1)) != WorldGenerator.Tile.GRASS or occupied.has(tc) or apron_cells.has(tc):
 				continue
 			if maxi(absi(tc.x - gate_cell.x), absi(tc.y - gate_cell.y)) <= 1:
 				continue
@@ -714,7 +808,7 @@ func _build_cemetery_kit(p: Dictionary, grand: bool) -> Dictionary:
 	for y in range(-r + 1, r):
 		for x in range(-r + 1, r):
 			var cell := c + Vector2i(x, y)
-			if occupied.has(cell) or paved_set.has(cell):
+			if occupied.has(cell) or paved_set.has(cell) or apron_cells.has(cell):
 				continue
 			if int(p["cells"].get(cell, -1)) != WorldGenerator.Tile.GRASS:
 				continue
@@ -730,6 +824,7 @@ func _build_cemetery_kit(p: Dictionary, grand: bool) -> Dictionary:
 
 	return {
 		"mausoleum": mausoleum,
+		"mausoleums": mausoleums,
 		"fences": fences,
 		"gate": gate,
 		"graves": graves,

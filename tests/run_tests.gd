@@ -6895,8 +6895,9 @@ func _test_cemetery_kit() -> void:
 			_check(not fence_by_cell.has(c + Vector2i(gx, r)), "%s south gate opening should have no fence at x=%d" % [p["name"], gx])
 		for corner: Vector2i in [Vector2i(-r, -r), Vector2i(r, -r), Vector2i(-r, r), Vector2i(r, r)]:
 			_check(post_cells.has(c + corner), "%s missing corner iron_fence_post at %s" % [p["name"], c + corner])
-		_check(post_cells.has(c + Vector2i(-2, r)) and post_cells.has(c + Vector2i(2, r)),
-			"%s missing gate-flank iron_fence_post at (+/-2, r)" % p["name"])
+		# South gate flanks (+/-2, r) must NOT have redundant iron_fence_post piers (iron_gate_L has its own).
+		_check(not post_cells.has(c + Vector2i(-2, r)) and not post_cells.has(c + Vector2i(2, r)),
+			"%s south gate flanks (+/-2, r) should not place redundant iron_fence_post" % p["name"])
 		for x in range(-r + 1, r):
 			var nc := c + Vector2i(x, -r)
 			_check(fence_by_cell.has(nc) and (fence_by_cell[nc] as Array).has("iron_fence_L"),
@@ -6927,7 +6928,35 @@ func _test_cemetery_kit() -> void:
 			elif pk == "chest":
 				_check(not bool(pr.get("kit_handled", false)), "%s chest prop must remain interactive (kit_handled=false)" % p["name"])
 
-		# 4. Dead trees, paved cells, and non-blocking clutter.
+		# 4. Family mausoleums (`mausoleum_small_L` / `mausoleum_small_R`), dead trees, paved cells, and clutter.
+		var family_m: Array = kit.get("mausoleums", [])
+		if grand:
+			_check(family_m.size() >= 2, "%s grand cemetery should place >= 2 family mausoleums (got %d)" % [p["name"], family_m.size()])
+		for fm: Dictionary in family_m:
+			var fkind := String(fm["kind"])
+			var fr: Rect2i = fm["rect"]
+			_check(fkind in ["mausoleum_small_L", "mausoleum_small_R"], "%s unexpected family mausoleum kind %s" % [p["name"], fkind])
+			var exp_sz := Vector2i(3, 2) if fkind == "mausoleum_small_L" else Vector2i(2, 3)
+			_check(fr.size == exp_sz, "%s %s rect size %s != %s" % [p["name"], fkind, fr.size, exp_sz])
+			var f_exp_u := float(fr.position.x) + float(fr.size.x - 1) * 0.5
+			var f_exp_v := float(fr.position.y) + float(fr.size.y - 1) * 0.5
+			_check(is_equal_approx(float(fm["u"]), f_exp_u) and is_equal_approx(float(fm["v"]), f_exp_v),
+				"%s %s center (%s, %s) != expected (%s, %s)" % [p["name"], fkind, fm["u"], fm["v"], f_exp_u, f_exp_v])
+			_check(not fr.intersects(b_rect), "%s family mausoleum overlaps crypt_mausoleum" % p["name"])
+			for fy in range(fr.position.y, fr.end.y):
+				for fx in range(fr.position.x, fr.end.x):
+					var fcell := Vector2i(fx, fy)
+					_check(int(p["cells"].get(fcell, -1)) == WorldGenerator.Tile.BUILDING,
+						"%s family mausoleum cell %s should be BUILDING" % [p["name"], fcell])
+					_check(not prop_cells.has(fcell), "%s family mausoleum cell %s overlaps prop/chest" % [p["name"], fcell])
+			# 1-tile front apron must stay walkable.
+			if fkind == "mausoleum_small_L":
+				for fx in range(fr.position.x, fr.end.x):
+					_check(g.is_walkable(Vector2i(fx, fr.end.y)), "%s mausoleum_small_L front apron must be walkable" % p["name"])
+			else:
+				for fy in range(fr.position.y, fr.end.y):
+					_check(g.is_walkable(Vector2i(fr.end.x, fy)), "%s mausoleum_small_R front apron must be walkable" % p["name"])
+
 		var trees: Array = kit["trees"]
 		_check(trees.size() >= 2, "%s expected at least 2 dead trees (got %d)" % [p["name"], trees.size()])
 		for tr: Dictionary in trees:

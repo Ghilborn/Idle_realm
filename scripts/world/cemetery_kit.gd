@@ -26,6 +26,7 @@ const SORT_BIAS := 0.02
 
 const CEMETERY_PIECES: Array[String] = [
 	"crypt_mausoleum",
+	"mausoleum_small_L", "mausoleum_small_R",
 	"grave_1", "grave_2", "grave_3", "grave_4",
 	"iron_fence_L", "iron_fence_R", "iron_fence_post",
 	"iron_gate_L", "iron_gate_R",
@@ -49,6 +50,7 @@ var _lights: Array[LightGlow] = []
 ## Counts recorded on each rebuild (for headless tests and diagnostics).
 var drawn_floor_count := 0
 var drawn_mausoleum_count := 0
+var drawn_family_mausoleum_count := 0
 var drawn_fence_count := 0
 var drawn_grave_count := 0
 var drawn_tree_count := 0
@@ -140,6 +142,7 @@ func rebuild() -> void:
 	_lights.clear()
 	drawn_floor_count = 0
 	drawn_mausoleum_count = 0
+	drawn_family_mausoleum_count = 0
 	drawn_fence_count = 0
 	drawn_grave_count = 0
 	drawn_tree_count = 0
@@ -210,6 +213,22 @@ func rebuild() -> void:
 					_add_light(mu - 1.45, mv + 1.25, 46.0, 140.0, Color(1.0, 0.62, 0.28), 0.14, 0.55)
 					_add_light(mu + 1.45, mv + 1.25, 46.0, 140.0, Color(1.0, 0.62, 0.28), 0.14, 0.55)
 					_add_light(mu, mv + 1.35, 34.0, 125.0, Color(1.0, 0.70, 0.38), 0.08, 0.45)
+
+	# 2a-ii. Decorative gothic family mausoleums (`mausoleum_small_L` 3x2 / `mausoleum_small_R` 2x3).
+	for fm: Dictionary in _kit.get("mausoleums", []):
+		var fr: Rect2i = fm["rect"]
+		if not show_all and not _rect_shown(fr):
+			continue
+		var res := resolve_piece(String(fm["kind"]))
+		if res.is_empty():
+			continue
+		var fu := float(fm["u"])
+		var fv := float(fm["v"])
+		var fp := _rel_fp(
+			float(fr.position.x) - 0.45, float(fr.position.y) - 0.45,
+			float(fr.end.x) - 0.55, float(fr.end.y) - 0.55)
+		if _emit_piece(String(res["sheet"]), String(res["id"]), fu, fv, fp, rows_tall, ground_items, "mausoleum") > -0x7fffffff:
+			drawn_family_mausoleum_count += 1
 
 	# 2b. South wrought-iron archway gate (`iron_gate_L`, 3x1 centered on south gate).
 	var gate: Dictionary = _kit.get("gate", {})

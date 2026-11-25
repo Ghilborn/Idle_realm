@@ -63,6 +63,7 @@ func _initialize() -> void:
 	_run("dungeons: levels connect, walled (caves and mines open, with ore), boss treasure", _test_dungeon_generation)
 	_run("dungeon crypt kit: style, walls/stubs, walkability, boss chamber, fallback rendering, open chests", _test_dungeon_crypt_kit)
 	_run("combat: undead_wolf name_height clears 3x boss silhouette without shifting others", _test_combat_undead_wolf_name_height)
+	_run("dungeon combat: boss spawn prefers arena center inset >=2 tiles with small-room fallback", _test_dungeon_boss_spawn_inset)
 	_run("hero travels into level 2 and back out through the stairs", _test_dungeon_travel)
 	_run("dungeon monsters by room and depth; chests and lockpicking", _test_dungeon_monsters_and_chests)
 	_run("bosses: wait for the player, retreat after 12h, back once a day", _test_one_time_bosses)
@@ -6664,4 +6665,82 @@ func _test_combat_undead_wolf_name_height() -> void:
 		"undead_wolf label Y (%.1f) must sit cleanly above 3x dorsal hackles" % m_wolf.name_top_y())
 	m_wolf.free()
 	m_skel.free()
+	world.free()
+
+
+func _test_dungeon_boss_spawn_inset() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg)
+	var mc_poi: Dictionary = _dungeon_pois(g).get("meadow_crypt", {})
+	_check(not mc_poi.is_empty(), "seed 4242 should have a meadow_crypt POI")
+	if mc_poi.is_empty():
+		return
+	var lvls := int(mc_poi["dungeon"]["levels"])
+	var bottom := g.dungeons.level(mc_poi["id"], lvls)
+	var boss_r: Rect2i = bottom["boss_room"]
+	_check(boss_r.size.x >= 11 and boss_r.size.y >= 11, "meadow_crypt boss_room should be grand (>=11x11, got %s)" % boss_r.size)
+
+	var cw := _combat_world(4242, bottom["up"], [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+
+	# Locate the real boss slot generated for the grand Boss Arena.
+	var boss_chunk := world.cell_to_chunk(boss_r.get_center())
+	var boss_slot := {}
+	for s: Dictionary in spawner.slots_for_chunk(boss_chunk):
+		if bool(s.get("boss", false)) and s.has("room"):
+			boss_slot = s
+			break
+	_check(not boss_slot.is_empty(), "expected a dungeon boss slot for meadow_crypt boss_room")
+	if boss_slot.is_empty():
+		spawner.free()
+		world.free()
+		return
+
+	var inset2 := boss_r.grow(-2)
+	var bc := boss_r.get_center()
+	for _i in 40:
+		var roll := spawner.roll_spawn(boss_slot)
+		_check(not roll.is_empty(), "grand boss_room boss spawn should succeed")
+		if roll.is_empty():
+			continue
+		var c: Vector2i = roll["cell"]
+		_check(world.generator.is_walkable(c), "boss spawn cell %s must be walkable" % c)
+		_check(inset2.has_point(c), "boss spawn %s must be inset >=2 tiles from all 4 walls of %s" % [c, boss_r])
+		_check(Vector2(c - bc).length() <= 2.0, "boss spawn %s should sit near arena center %s" % [c, bc])
+
+	# Even with the hero standing on the room edge, boss spawn stays >= 6 tiles away AND inset >= 2.
+	hero.cell = Vector2i(boss_r.position.x, bc.y)
+	for _i in 15:
+		var roll := spawner.roll_spawn(boss_slot)
+		_check(not roll.is_empty(), "grand boss_room spawn should succeed with hero at room edge")
+		if roll.is_empty():
+			continue
+		var c: Vector2i = roll["cell"]
+		_check(world.generator.is_walkable(c), "edge-hero boss spawn %s must be walkable" % c)
+		_check(inset2.has_point(c), "edge-hero boss spawn %s must stay inset >=2 from walls of %s" % [c, boss_r])
+		_check(Vector2(c - hero.cell).length() >= 6.0, "edge-hero boss spawn %s too close to hero" % c)
+
+	# Small-room fallback tiers: 5x5 -> grow(-2), 4x4 & 3x3 -> grow(-1), 2x2 -> room.
+	hero.cell = bottom["up"]
+	var small_5 := Rect2i(bc - Vector2i(2, 2), Vector2i(5, 5))
+	var r5 := spawner.roll_spawn({"id": Vector3i(0, 0, 991), "chunk": boss_chunk, "room": small_5, "kinds": {}, "kind": "undead_wolf", "level": lvls, "boss": true})
+	_check(not r5.is_empty() and r5["cell"] == bc and small_5.grow(-2).has_point(r5["cell"]), "5x5 boss room should pick center inset >=2 (%s)" % [r5])
+
+	var small_4 := Rect2i(bc - Vector2i(2, 2), Vector2i(4, 4))
+	var r4 := spawner.roll_spawn({"id": Vector3i(0, 0, 992), "chunk": boss_chunk, "room": small_4, "kinds": {}, "kind": "undead_wolf", "level": lvls, "boss": true})
+	_check(not r4.is_empty() and world.generator.is_walkable(r4["cell"]) and small_4.grow(-1).has_point(r4["cell"]),
+		"4x4 boss room should fall back cleanly to grow(-1) (%s)" % [r4])
+
+	var small_3 := Rect2i(bc - Vector2i(1, 1), Vector2i(3, 3))
+	var r3 := spawner.roll_spawn({"id": Vector3i(0, 0, 993), "chunk": boss_chunk, "room": small_3, "kinds": {}, "kind": "undead_wolf", "level": lvls, "boss": true})
+	_check(not r3.is_empty() and r3["cell"] == bc and small_3.grow(-1).has_point(r3["cell"]),
+		"3x3 boss room should fall back cleanly to center via grow(-1) (%s)" % [r3])
+
+	var small_2 := Rect2i(bc, Vector2i(2, 2))
+	var r2 := spawner.roll_spawn({"id": Vector3i(0, 0, 994), "chunk": boss_chunk, "room": small_2, "kinds": {}, "kind": "undead_wolf", "level": lvls, "boss": true})
+	_check(not r2.is_empty() and world.generator.is_walkable(r2["cell"]) and small_2.has_point(r2["cell"]),
+		"2x2 boss room should fall back cleanly to full room (%s)" % [r2])
+
+	spawner.free()
 	world.free()

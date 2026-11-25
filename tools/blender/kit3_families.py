@@ -18,9 +18,10 @@ import kit3_pieces as P  # noqa: E402
 import kit3_style as ST  # noqa: E402
 import kit3_props as PR  # noqa: E402
 import kit3_dungeon as DG  # noqa: E402
+import kit3_cemetery as CM  # noqa: E402
 
 FAM, CAT = P.FAM, P.CAT
-SHEETS = list(FAM.CATALOG) + list(DG.SHEETS)
+SHEETS = list(FAM.CATALOG) + list(DG.SHEETS) + list(CM.SHEETS)
 OMIT = {"greenery": ("tree_", "shrub_", "hedge")}
 PLASTER = (0.80, 0.74, 0.64)          # proxy wall body under roofs (only seen as bounce / shadow catcher)
 
@@ -32,6 +33,7 @@ BATCHES = {
     "c13": ["roofs_castle"], "c14": ["roofs_farm"], "c15": ["furniture"], "c16": ["terrain"], "c17": ["fort"],
     "c18": ["docks_farm"],
     "c19": ["dungeon_stone"], "c20": ["dungeon_props"],
+    "c21": ["cemetery"],
 }
 PILOT = ["c01", "c02", "c03", "c04"]
 
@@ -49,6 +51,8 @@ def pieces(sheet):
     if sheet not in _LISTS:
         if DG.has(sheet):
             _LISTS[sheet] = DG.pieces(sheet)
+        elif CM.has(sheet):
+            _LISTS[sheet] = CM.pieces(sheet)
         else:
             om = OMIT.get(sheet, ())
             _LISTS[sheet] = [p for p in FAM.CATALOG[sheet]() if not p[0].startswith(om)]
@@ -56,7 +60,7 @@ def pieces(sheet):
 
 
 def omitted(sheet):
-    if DG.has(sheet):
+    if DG.has(sheet) or CM.has(sheet):
         return []
     om = OMIT.get(sheet, ())
     return sorted(p[0] for p in FAM.CATALOG[sheet]() if om and p[0].startswith(om))
@@ -73,6 +77,12 @@ def scene(sheet, pid):
             nb = DG.builder(sheet, pid)
             if nb is None:
                 raise KeyError(f"Unknown dungeon piece: {sheet}/{pid}")
+            _SCN[key] = nb()
+            return _SCN[key]
+        if CM.has(sheet):
+            nb = CM.builder(sheet, pid)
+            if nb is None:
+                raise KeyError(f"Unknown cemetery piece: {sheet}/{pid}")
             _SCN[key] = nb()
             return _SCN[key]
         b = {p[0]: p[1] for p in pieces(sheet)}.get(pid)
@@ -92,6 +102,8 @@ def scene(sheet, pid):
 def has(sheet, pid):
     if DG.has(sheet):
         return DG.builder(sheet, pid) is not None
+    if CM.has(sheet):
+        return CM.builder(sheet, pid) is not None
     return pid in {p[0] for p in FAM.CATALOG[sheet]()}
 
 
@@ -138,6 +150,8 @@ def context(sheet, pid, meta):
         _dungeon_stone(c, sheet, pid, meta, f)
     elif sheet == "dungeon_props":
         _dungeon_props(c, sheet, pid, meta, f)
+    elif sheet == "cemetery":
+        _cemetery(c, sheet, pid, meta, f)
     elif f and pid.startswith(WALL_EDGE_PROPS):
         c.parts.append(("walls_common", f"wall_plain_{f}", 0, 0, 0, "c"))
         if meta.get("lit"):
@@ -178,6 +192,17 @@ def _dungeon_props(c, sheet, pid, meta, f):
         c.shadow = True
     elif pid.startswith(("stairs_down", "bones_")):
         c.shadow = False
+
+
+def _cemetery(c, sheet, pid, meta, f):
+    if pid.startswith("iron_fence_") and f:
+        ax, ay = _along(f)
+        c.parts += [(sheet, f"iron_fence_{f}", ax * k, ay * k, 0, "n") for k in (-1, 1)]
+        c.shadow = True
+    elif pid.startswith("iron_gate_") and f:
+        ax, ay = _along(f)
+        c.parts += [(sheet, f"iron_fence_{f}", ax * k, ay * k, 0, "n") for k in (-2, 2)]
+        c.shadow = True
 
 
 def _walls(c, sheet, pid, meta, f, d):

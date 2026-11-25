@@ -1,0 +1,319 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "cemetery",
+ "pages": [
+  [
+   "cemetery_shadow.png",
+   2047,
+   148
+  ]
+ ],
+ "pieces": {
+  "crypt_mausoleum_ground": {
+   "anchor": [
+    111,
+    67
+   ],
+   "blend": "multiply",
+   "cells": [
+    5,
+    3
+   ],
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "crypt_mausoleum",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    0,
+    0,
+    347,
+    123
+   ]
+  },
+  "dead_tree_1_ground": {
+   "anchor": [
+    23,
+    29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "dead_tree_1",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    1246,
+    0,
+    170,
+    40
+   ]
+  },
+  "dead_tree_2_ground": {
+   "anchor": [
+    20,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "dead_tree_2",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    1416,
+    0,
+    163,
+    39
+   ]
+  },
+  "grave_1_ground": {
+   "anchor": [
+    21,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "grave_1",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    0,
+    123,
+    73,
+    25
+   ]
+  },
+  "grave_2_ground": {
+   "anchor": [
+    20,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "grave_2",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    73,
+    123,
+    77,
+    25
+   ]
+  },
+  "grave_3_ground": {
+   "anchor": [
+    18,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "grave_3",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    150,
+    123,
+    72,
+    23
+   ]
+  },
+  "grave_4_ground": {
+   "anchor": [
+    25,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "grave_4",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    1893,
+    0,
+    61,
+    26
+   ]
+  },
+  "iron_fence_L_ground": {
+   "anchor": [
+    22,
+    18
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "iron_fence_L",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    1579,
+    0,
+    101,
+    30
+   ]
+  },
+  "iron_fence_R_ground": {
+   "anchor": [
+    25,
+    18
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "iron_fence_R",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    1680,
+    0,
+    103,
+    30
+   ]
+  },
+  "iron_fence_post_ground": {
+   "anchor": [
+    16,
+    17
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "iron_fence_post",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    1954,
+    0,
+    93,
+    26
+   ]
+  },
+  "iron_gate_L_ground": {
+   "anchor": [
+    56,
+    40
+   ],
+   "blend": "multiply",
+   "cells": [
+    3,
+    1
+   ],
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "iron_gate_L",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    827,
+    0,
+    209,
+    70
+   ]
+  },
+  "iron_gate_R_ground": {
+   "anchor": [
+    57,
+    40
+   ],
+   "blend": "multiply",
+   "cells": [
+    1,
+    3
+   ],
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "iron_gate_R",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    1036,
+    0,
+    210,
+    69
+   ]
+  },
+  "mausoleum_small_L_ground": {
+   "anchor": [
+    71,
+    48
+   ],
+   "blend": "multiply",
+   "cells": [
+    3,
+    2
+   ],
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "mausoleum_small_L",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    589,
+    0,
+    238,
+    84
+   ]
+  },
+  "mausoleum_small_R_ground": {
+   "anchor": [
+    71,
+    49
+   ],
+   "blend": "multiply",
+   "cells": [
+    2,
+    3
+   ],
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "mausoleum_small_R",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    347,
+    0,
+    242,
+    86
+   ]
+  },
+  "standing_stone_ground": {
+   "anchor": [
+    21,
+    16
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "standing_stone",
+   "page": "cemetery_shadow.png",
+   "rect": [
+    1783,
+    0,
+    110,
+    27
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "cemetery_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

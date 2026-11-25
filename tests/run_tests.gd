@@ -6388,13 +6388,9 @@ func _test_dungeon_crypt_kit() -> void:
 				if not is_back:
 					low_stubs += 1
 					_check(not tall and kind.begins_with("stub_"), "%s L%d front edge must be low stub (got %s)" % [dtype, lvl, kind])
-				elif fc.has(c + dir * 2):
-					# Thin 1-tile divider with floor on both sides -> downgraded to low stub.
-					low_stubs += 1
-					_check(not tall and kind.begins_with("stub_"), "%s L%d thin 1-tile divider must use low stub (got %s)" % [dtype, lvl, kind])
 				else:
 					tall_walls += 1
-					_check(tall and kind.begins_with("wall_"), "%s L%d back edge must be tall wall (got %s)" % [dtype, lvl, kind])
+					_check(tall and kind.begins_with("wall_"), "%s L%d back edge must stay tall wall (got %s)" % [dtype, lvl, kind])
 					if kind == "wall_torch" or kind == "wall_alcove_lit":
 						back_lit += 1
 						if bool(e.get("boss", false)):
@@ -6463,6 +6459,9 @@ func _test_dungeon_crypt_kit() -> void:
 					var pr_room: Rect2i = room_cells[pc]
 					if not (boss_r.has_area() and pr_room == boss_r):
 						_check(pr_room.size.x >= 6 and pr_room.size.y >= 6, "%s L%d blocking prop in regular room < 6x6 (%s)" % [dtype, lvl, pr_room.size])
+					if String(pr["kind"]) in ["sarcophagus", "sarcophagus_open", "iron_rail", "altar", "cell_bars"]:
+						_check(pc.x < pr_room.end.x - 1 and pc.y < pr_room.end.y - 1,
+							"%s L%d wall-hugging prop %s at %s must not sit on front cut-away stub edge of %s" % [dtype, lvl, pr["kind"], pc, pr_room])
 				else:
 					_check(not blocking.has(pc), "%s L%d non-blocking prop %s marked blocking" % [dtype, lvl, pr["kind"]])
 
@@ -6562,12 +6561,35 @@ func _test_dungeon_crypt_kit() -> void:
 			"DungeonKit fallback rendering should draw floors (%d), walls (%d), corners (%d), slabs (%d)" % [total_floors, total_walls, total_corners, total_slabs])
 		_check(total_lights > 0 and total_fires > 0, "DungeonKit should spawn warm lights (%d) and animated flames (%d)" % [total_lights, total_fires])
 
-		# Fallback piece resolution (without dungeon_stone / dungeon_props).
+		# Floor-level crypt stairs must not use see_through ghost fade.
+		var stairs_test := PropArt.new()
+		stairs_test.dungeons = world.generator.dungeons
+		stairs_test.setup(world, bottom["up"], "stairs_up")
+		_check(stairs_test.material == null, "crypt stairs_up should have material == null (no see_through ghost fade)")
+		stairs_test.free()
+
+		# Fallback piece resolution (explicitly tested without dungeon_stone / dungeon_props so it
+		# works identically whether or not production sheets are present in assets/rendered/buildings3/).
+		var mock_meta := {"page": "mock.png", "rect": [0, 0, 64, 64], "anchor": [32, 48]}
+		BuildingKit.use_index({
+			"dungeon_stone": {},
+			"dungeon_props": {},
+			"walls_castle": {
+				"wall_plain_L": mock_meta, "wall_plain2_L": mock_meta, "wall_plain3_L": mock_meta,
+				"passage_arch_R": mock_meta, "stub_plain_L": mock_meta, "post_outer": mock_meta, "plinth_corner": mock_meta,
+			},
+			"terrain": {
+				"floor_flagstone_1": mock_meta, "floor_flagstone_2": mock_meta,
+				"floor_castle_pavers_1": mock_meta, "floor_castle_pavers_2": mock_meta,
+			},
+			"furniture": {"chest_N": mock_meta, "chest_E": mock_meta, "chest_S": mock_meta, "chest_W": mock_meta},
+		})
 		_check(String(DungeonKit.resolve_wall("wall_plain_1", "L").get("sheet", "")) == "walls_castle", "wall_plain_1 falls back to walls_castle")
 		_check(String(DungeonKit.resolve_wall("wall_arch", "R").get("id", "")) == "passage_arch_R", "wall_arch falls back to passage_arch")
 		_check(String(DungeonKit.resolve_wall("stub_rubble", "L").get("id", "")) == "stub_plain_L", "stub_rubble falls back to stub_plain")
 		_check(String(DungeonKit.resolve_corner("corner_tall").get("id", "")) == "post_outer", "corner_tall falls back to post_outer")
 		_check(String(DungeonKit.resolve_floor(0).get("sheet", "")) == "terrain", "crypt floor falls back to terrain flagstones/pavers")
+		BuildingKit.reset()
 
 		# PropArt Kit v3 chest open swap (both fallback and mocked dungeon_props).
 		var boss_chest_node: PropArt = null
@@ -6581,7 +6603,6 @@ func _test_dungeon_crypt_kit() -> void:
 			_check(String(closed_spec.get("sheet", "")) == "furniture" and String(closed_spec.get("id", "")).begins_with("chest_"),
 				"closed crypt chest should use furniture/chest_* (%s)" % [closed_spec])
 			# Mock dungeon_stone and dungeon_props to confirm 100% contract swap once art sheets land.
-			var mock_meta := {"page": "mock.png", "rect": [0, 0, 64, 64], "anchor": [32, 48]}
 			BuildingKit.use_index({
 				"dungeon_stone": {
 					"wall_plain_1_L": mock_meta, "wall_torch_L": mock_meta, "wall_arch_R": mock_meta,

@@ -282,7 +282,7 @@ func rebuild() -> void:
 			if kind == "wall_torch":
 				_add_wall_torch_fx(u, v, d, front_n)
 			elif kind == "wall_alcove_lit":
-				_add_light(u, v, 40.0, 130.0, Color(1.0, 0.74, 0.42), 0.08, 0.85)
+				_add_light(u, v, 40.0, 90.0, Color(1.0, 0.74, 0.42), 0.08, 0.34)
 
 	for co: Dictionary in _layout.get("wall_corners", []):
 		var owner: Vector2i = co["owner"]
@@ -419,18 +419,18 @@ func _add_wall_torch_fx(u: float, v: float, d: Vector2i, row: int) -> void:
 	var fu := u - float(d.x) * 0.14
 	var fv := v - float(d.y) * 0.14
 	_spawn_fire(fu, fv, 66.0, "small", 0.72, row)
-	_add_light(fu, fv, 56.0, 165.0, Color(1.0, 0.65, 0.30), 0.13, 1.05)
+	_add_light(fu, fv, 56.0, 115.0, Color(1.0, 0.65, 0.30), 0.13, 0.42)
 
 
 func _add_prop_fx(kind: String, u: float, v: float, row: int) -> void:
 	match kind:
 		"brazier":
 			_spawn_fire(u, v, 24.0, "small", 1.0, row)
-			_add_light(u, v, 28.0, 210.0, Color(1.0, 0.62, 0.28), 0.14, 1.25)
+			_add_light(u, v, 28.0, 155.0, Color(1.0, 0.62, 0.28), 0.14, 0.58)
 		"candle_stand":
-			_add_light(u, v, 44.0, 110.0, Color(1.0, 0.80, 0.48), 0.06, 0.80)
+			_add_light(u, v, 44.0, 85.0, Color(1.0, 0.80, 0.48), 0.06, 0.36)
 		"altar":
-			_add_light(u, v, 30.0, 130.0, Color(0.76, 0.62, 1.0), 0.05, 0.75)
+			_add_light(u, v, 30.0, 110.0, Color(0.76, 0.62, 1.0), 0.05, 0.48)
 
 
 func _spawn_fire(u: float, v: float, z_px: float, sz: String, sc: float, row: int) -> void:

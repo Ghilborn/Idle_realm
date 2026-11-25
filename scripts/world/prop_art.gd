@@ -18,8 +18,9 @@ var lift := 0.0
 
 func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	kind = prop_kind
-	material = WorldMap.see_through
 	cell = at
+	# Floor-level crypt stairs sit flush with the stone floor; skip see_through ghost fade.
+	material = null if (_is_crypt() and (kind == "stairs_up" or kind == "stairs_down")) else WorldMap.see_through
 	position = world.map_to_local(at)
 	lift = world.generator.height_at(at) * Heights.level_px()
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0

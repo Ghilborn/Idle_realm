@@ -418,7 +418,7 @@ def crypt_mausoleum():
         dm("stone_cap"), tone=0.03, noise=0.03)
 
     # --- 4. Stepped Stone Gable Roof & Front/Rear Pediments ---
-    # Solid stepped stone gable roof spanning y in [by0 - 0.08, by1 + 0.08]
+    # Solid stepped stone gable roof spanning y in [by0 - 0.08, by1 + 0.08] with weathered hand-laid stone blocks
     n_tiers = 8
     roof_h = z_apex - (z_wall + 0.08)
     tier_h = roof_h / n_tiers
@@ -426,16 +426,31 @@ def crypt_mausoleum():
         zt0 = z_wall + 0.08 + ti * tier_h
         zt1 = zt0 + tier_h + 0.01
         hw = 1.92 * (1.0 - ti / (n_tiers + 0.35))
-        # Stepped stone roof blocks with weathered joint grooves along Y
+        # Stepped stone roof blocks with staggered Y-joints, X-course joints, beveled edges & weathered chips
         sr = sub(S, -hw, hw, by0 - 0.06, by1 + 0.06, zt0, zt1)
         if sr is not None:
-            iy = np.floor((sr.Y + 1.5) / 0.34)
-            fy = ((sr.Y + 1.5) / 0.34) - iy
-            jy = (fy < 0.07) & (sr.Z > zt1 - 2.0 * GV)
-            bh = hsh(iy, ti, 401)
-            mm = np.where(jy, dm("mortar"),
-                 np.where(bh > 0.62, dm("stone_cap"), np.where(bh < 0.30, dm("stone_dark"), dm("stone_mid"))))
-            put(S, sr, np.ones(sr.shape, bool), mm, (bh - 0.5) * 0.14 + 0.02, noise=0.03)
+            stag = (ti % 3) * 0.13
+            uy = (sr.Y + 1.5 + stag) / 0.32
+            iy = np.floor(uy)
+            fy = uy - iy
+            ux = (sr.X + 2.0) / 0.42
+            ix = np.floor(ux)
+            fx = ux - ix
+            dy_e = np.minimum(fy, 1.0 - fy)
+            dx_e = np.minimum(fx, 1.0 - fx)
+            top_band = sr.Z >= zt1 - 2.2 * GV
+            edge_band = np.abs(np.abs(sr.X) - hw) < 3.0 * GV
+            is_j = ((fy < 0.075) | (fx < 0.065)) & (top_band | edge_band)
+            bh = hsh(ix, iy, ti + 401)
+            chip = (hsh(np.floor(sr.X / 0.05), np.floor(sr.Y / 0.05), ti + 431) < 0.18) & \
+                   ((dy_e < 0.14) | (dx_e < 0.14) | edge_band) & (sr.Z >= zt1 - 1.5 * GV)
+            carve = (is_j & (sr.Z >= zt1 - 1.2 * GV)) | chip
+            mm = np.where(is_j, dm("mortar"),
+                 np.where(bh > 0.65, dm("stone_cap"),
+                 np.where(bh < 0.30, dm("stone_dark"),
+                 np.where(bh > 0.48, dm("stone_light"), dm("stone_mid")))))
+            tone = np.where(is_j, -0.08, (bh - 0.5) * 0.18 + np.where(top_band, 0.02, 0.0))
+            put(S, sr, ~carve, mm, tone, noise=0.035)
 
     # Front pediment recessed tympanum & projecting raking stone cornice
     sp = sub(S, -1.96, 1.96, by0 - 0.24, by0 + 0.04, z_wall + 0.06, z_apex + 0.14)
@@ -515,10 +530,11 @@ def crypt_mausoleum():
             box(S, nx0, nx1, ny_c - 0.21, ny_c - 0.17, nz_base, nz_base + 0.50, dm("stone_mid"), tone=-0.04)
             box(S, nx0, nx1, ny_c + 0.17, ny_c + 0.21, nz_base, nz_base + 0.50, dm("stone_mid"), tone=-0.04)
 
-    # 3 warm glowing hanging iron lanterns descending inside the vaulted stairwell!
-    _hanging_lantern(S, -0.44, -0.70, 1.62, 1.04, scale=1.05)
-    _hanging_lantern(S, -0.10, -0.22, 1.48, 0.80, scale=1.02)
-    _hanging_lantern(S,  0.24,  0.26, 1.28, 0.56, scale=0.98)
+    # 4 warm glowing hanging iron lanterns descending inside the vaulted stairwell for rich amber interior glow!
+    _hanging_lantern(S, -0.46, -0.74, 1.64, 1.06, scale=1.12)
+    _hanging_lantern(S, -0.18, -0.34, 1.52, 0.86, scale=1.10)
+    _hanging_lantern(S,  0.10,  0.06, 1.38, 0.66, scale=1.06)
+    _hanging_lantern(S,  0.34,  0.42, 1.22, 0.46, scale=1.00)
 
     # Bold projecting radial stone voussoir archway surround on front (-Y) face
     sv = sub(S, -1.02, 1.02, by0 - 0.16, by0 + 0.04, z_thresh, z_spring + 1.02)
@@ -561,18 +577,29 @@ def crypt_mausoleum():
         _hanging_lantern(S, sx * 0.98, by0 - 0.24, 1.76, 1.36, bracket_y=by0 - 0.02, scale=1.0)
 
     # --- 8. Wide Weathered Front Stone Steps & Twin Blazing Stone Pedestal Braziers ---
-    # 4 wide weathered front stone steps rising from z=0.0 to z_thresh=0.46
+    # 4 wide weathered front stone steps rising from z=0.0 to z_thresh=0.44 with staggered beveled slabs & chips
     for k in range(4):
         yk0 = -1.62 + k * 0.14
         yk1 = by0 + 0.18
-        zk = 0.115 * (k + 1)
-        box(S, -1.12, 1.12, yk0, yk1, 0.0, zk, dm("flag_mid") if (k % 2 == 0) else dm("flag_light"),
-            tone=-0.03, noise=0.03)
-        # Carved vertical block joints along each step riser/tread
-        ss = sub(S, -1.12, 1.12, yk0 - 0.01, yk0 + 0.15, max(0.0, zk - 0.12), zk + GV)
+        zk = 0.11 * (k + 1)
+        ss = sub(S, -1.12, 1.12, yk0, yk1, 0.0, zk + GV)
         if ss is not None:
-            j = (((ss.X + 1.5 + k * 0.17) / 0.36) % 1.0) < 0.06
-            put(S, ss, j & S.occ[ss.sl], dm("mortar"), -0.06, noise=0.02)
+            ux = (ss.X + 1.5 + k * 0.19) / 0.34
+            ix = np.floor(ux)
+            fx = ux - ix
+            dx_e = np.minimum(fx, 1.0 - fx)
+            bh = hsh(ix, k + 551)
+            front_lip = ss.Y < yk0 + 0.03
+            top_slab = ss.Z >= zk - 0.115
+            is_j = (fx < 0.065) & (top_slab | front_lip)
+            chip = (hsh(np.floor(ss.X / 0.045), np.floor(ss.Y / 0.045), k + 571) < 0.16) & \
+                   ((dx_e < 0.14) | front_lip) & (ss.Z >= zk - 1.5 * GV)
+            carve = (is_j & (ss.Z >= zk - 1.2 * GV)) | chip
+            mm = np.where(is_j, dm("mortar"),
+                 np.where(bh > 0.65, dm("flag_light"),
+                 np.where(bh < 0.30, dm("flag_dark"), dm("flag_mid"))))
+            tone = np.where(is_j, -0.08, (bh - 0.5) * 0.16 - 0.03 + np.where(front_lip & (ss.Z > zk - 0.03), 0.03, 0.0))
+            put(S, ss, (~carve) & (ss.Z <= zk), mm, tone, noise=0.035)
 
     # Flanking stone pedestal braziers (x = ±1.44, y = -1.36) + low cheek walls
     for sx in (-1, 1):
@@ -908,6 +935,14 @@ def dead_tree(var=1):
             ([(-0.06, 0.01, 0.92), (0.26, -0.22, 1.14), (0.48, -0.34, 1.32)], [0.062, 0.038, 0.016]),
             # Back-left limb for 3D depth
             ([(-0.04, 0.04, 1.38), (-0.28, 0.34, 1.72), (-0.42, 0.50, 2.08)], [0.064, 0.040, 0.016]),
+            # Fine spooky forked twig tips
+            ([(-0.76, -0.12, 2.28), (-0.90, -0.16, 2.48)], [0.018, 0.008]),
+            ([(-0.76, -0.12, 2.28), (-0.64, -0.04, 2.50)], [0.016, 0.008]),
+            ([(-0.88, -0.32, 1.84), (-1.02, -0.36, 1.98)], [0.015, 0.008]),
+            ([(0.58, 0.04, 2.32), (0.78, 0.14, 2.48)], [0.022, 0.009]),
+            ([(0.68, 0.08, 2.60), (0.60, 0.10, 2.78)], [0.015, 0.008]),
+            ([(-0.12, 0.16, 2.58), (-0.24, 0.18, 2.76)], [0.016, 0.008]),
+            ([(0.48, -0.34, 1.32), (0.62, -0.40, 1.48)], [0.016, 0.008]),
         ]
         for pts, rads in limbs:
             _tree_branch(S, pts, rads, mb, mbl, seed=1011)
@@ -929,6 +964,13 @@ def dead_tree(var=1):
             ([(0.0, 0.04, 2.12), (-0.12, 0.16, 2.52), (-0.04, 0.22, 2.80)], [0.062, 0.036, 0.014]),
             ([(0.0, 0.04, 2.12), (0.28, 0.12, 2.48), (0.42, 0.16, 2.74)], [0.052, 0.030, 0.014]),
             ([(0.12, -0.01, 0.94), (-0.24, -0.24, 1.18), (-0.44, -0.36, 1.38)], [0.058, 0.034, 0.015]),
+            # Fine spooky forked twig tips
+            ([(0.88, -0.22, 2.38), (1.02, -0.26, 2.58)], [0.016, 0.008]),
+            ([(0.88, -0.22, 2.38), (0.76, -0.14, 2.60)], [0.015, 0.008]),
+            ([(-0.58, -0.16, 2.34), (-0.82, -0.24, 2.50)], [0.022, 0.009]),
+            ([(-0.72, -0.12, 2.66), (-0.64, -0.08, 2.84)], [0.015, 0.008]),
+            ([(0.42, 0.16, 2.74), (0.56, 0.18, 2.86)], [0.014, 0.008]),
+            ([(-0.44, -0.36, 1.38), (-0.58, -0.44, 1.54)], [0.015, 0.008]),
         ]
         for pts, rads in limbs:
             _tree_branch(S, pts, rads, mb, mbl, seed=1041)

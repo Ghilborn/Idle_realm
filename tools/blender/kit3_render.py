@@ -136,7 +136,7 @@ def setup(samples):
     scene.cycles.max_bounces = 4
     scene.cycles.diffuse_bounces = 3
     scene.render.filter_size = 0.6
-    scene.render.use_persistent_data = True
+    scene.render.use_persistent_data = False
     shaders()
     cd = bpy.data.cameras.new("Cam")
     cd.type = "ORTHO"
@@ -577,7 +577,7 @@ def glow_pass(scene, sheet, pid, meta, ctx, win0, tmp):
     F, roles = field_for(sheet, pid, ctx, glow=True)
     objs, _nf = make_objects(F)
     labs = [1] + [l for l, r in roles.items() if r == "copy"]
-    boost = 4.0 if any(k in pid for k in ("lantern", "brazier", "forge", "pole")) else 1.0
+    boost = 3.0 if "torch" in pid else (4.0 if any(k in pid for k in ("lantern", "brazier", "forge", "pole")) else 1.0)
     lamps = make_lamps(F, labs, ctx.facing, boost)
     x0, y0, w, h = win0
     pad = GLOW_PAD_HOT if boost > 1 else GLOW_PAD

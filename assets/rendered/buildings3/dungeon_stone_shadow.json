@@ -1,0 +1,343 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "dungeon_stone",
+ "pages": [
+  [
+   "dungeon_stone_shadow.png",
+   1987,
+   91
+  ]
+ ],
+ "pieces": {
+  "corner_tall_ground": {
+   "anchor": [
+    16,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "corner_tall",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    704,
+    46,
+    165,
+    37
+   ]
+  },
+  "pillar_broken_ground": {
+   "anchor": [
+    19,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "pillar_broken",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    869,
+    46,
+    82,
+    24
+   ]
+  },
+  "pillar_tall_ground": {
+   "anchor": [
+    18,
+    29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "pillar_tall",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    534,
+    46,
+    170,
+    39
+   ]
+  },
+  "wall_alcove_L_ground": {
+   "anchor": [
+    25,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_alcove_L",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    549,
+    0,
+    182,
+    46
+   ]
+  },
+  "wall_alcove_R_ground": {
+   "anchor": [
+    24,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_alcove_R",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    1450,
+    0,
+    177,
+    45
+   ]
+  },
+  "wall_alcove_lit_L_ground": {
+   "anchor": [
+    25,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_alcove_lit_L",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    731,
+    0,
+    182,
+    46
+   ]
+  },
+  "wall_alcove_lit_R_ground": {
+   "anchor": [
+    26,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_alcove_lit_R",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    1627,
+    0,
+    179,
+    45
+   ]
+  },
+  "wall_arch_L_ground": {
+   "anchor": [
+    24,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_arch_L",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    177,
+    46,
+    181,
+    45
+   ]
+  },
+  "wall_arch_R_ground": {
+   "anchor": [
+    24,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_arch_R",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    358,
+    46,
+    176,
+    45
+   ]
+  },
+  "wall_plain_1_L_ground": {
+   "anchor": [
+    26,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain_1_L",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    0,
+    0,
+    183,
+    46
+   ]
+  },
+  "wall_plain_1_R_ground": {
+   "anchor": [
+    26,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain_1_R",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    913,
+    0,
+    178,
+    45
+   ]
+  },
+  "wall_plain_2_L_ground": {
+   "anchor": [
+    26,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain_2_L",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    183,
+    0,
+    183,
+    46
+   ]
+  },
+  "wall_plain_2_R_ground": {
+   "anchor": [
+    26,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain_2_R",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    1091,
+    0,
+    179,
+    45
+   ]
+  },
+  "wall_plain_3_L_ground": {
+   "anchor": [
+    26,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain_3_L",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    366,
+    0,
+    183,
+    46
+   ]
+  },
+  "wall_plain_3_R_ground": {
+   "anchor": [
+    27,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain_3_R",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    1270,
+    0,
+    180,
+    45
+   ]
+  },
+  "wall_torch_L_ground": {
+   "anchor": [
+    24,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "L",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_torch_L",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    1806,
+    0,
+    181,
+    45
+   ]
+  },
+  "wall_torch_R_ground": {
+   "anchor": [
+    25,
+    32
+   ],
+   "blend": "multiply",
+   "facing": "R",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_torch_R",
+   "page": "dungeon_stone_shadow.png",
+   "rect": [
+    0,
+    46,
+    177,
+    45
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "dungeon_stone_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

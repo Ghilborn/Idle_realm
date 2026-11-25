@@ -1,0 +1,93 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "dungeon_stone",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "dungeon_stone_glow.png",
+   1338,
+   426
+  ]
+ ],
+ "pieces": {
+  "wall_alcove_lit_L_glow": {
+   "anchor": [
+    150,
+    199
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_alcove_lit_L",
+   "overlay": true,
+   "page": "dungeon_stone_glow.png",
+   "rect": [
+    840,
+    0,
+    245,
+    305
+   ]
+  },
+  "wall_alcove_lit_R_glow": {
+   "anchor": [
+    95,
+    191
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_alcove_lit_R",
+   "overlay": true,
+   "page": "dungeon_stone_glow.png",
+   "rect": [
+    1085,
+    0,
+    253,
+    297
+   ]
+  },
+  "wall_torch_L_glow": {
+   "anchor": [
+    233,
+    248
+   ],
+   "facing": "L",
+   "fire": "fire_small",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_torch_L",
+   "overlay": true,
+   "page": "dungeon_stone_glow.png",
+   "rect": [
+    422,
+    0,
+    418,
+    420
+   ]
+  },
+  "wall_torch_R_glow": {
+   "anchor": [
+    185,
+    253
+   ],
+   "facing": "R",
+   "fire": "fire_small",
+   "kind": "edge",
+   "lit": true,
+   "of": "wall_torch_R",
+   "overlay": true,
+   "page": "dungeon_stone_glow.png",
+   "rect": [
+    0,
+    0,
+    422,
+    426
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "dungeon_stone_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

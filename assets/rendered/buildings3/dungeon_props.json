@@ -1,0 +1,437 @@
+{
+ "kit": 3,
+ "pages": [
+  [
+   "dungeon_props.png",
+   1912,
+   152
+  ]
+ ],
+ "pieces": {
+  "bones_1": {
+   "anchor": [
+    18,
+    17
+   ],
+   "kind": "cell",
+   "page": "dungeon_props.png",
+   "rect": [
+    1865,
+    0,
+    47,
+    25
+   ],
+   "variant": 1
+  },
+  "bones_2": {
+   "anchor": [
+    23,
+    17
+   ],
+   "kind": "cell",
+   "page": "dungeon_props.png",
+   "rect": [
+    1820,
+    0,
+    45,
+    28
+   ],
+   "variant": 2
+  },
+  "chest_open_E": {
+   "anchor": [
+    48,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    453,
+    0,
+    83,
+    97
+   ],
+   "shadow": true,
+   "tag": "chest_open"
+  },
+  "chest_open_N": {
+   "anchor": [
+    48,
+    60
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    1370,
+    0,
+    83,
+    79
+   ],
+   "shadow": true,
+   "tag": "chest_open"
+  },
+  "chest_open_S": {
+   "anchor": [
+    35,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    370,
+    0,
+    83,
+    97
+   ],
+   "shadow": true,
+   "tag": "chest_open"
+  },
+  "chest_open_W": {
+   "anchor": [
+    35,
+    60
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    1453,
+    0,
+    83,
+    79
+   ],
+   "shadow": true,
+   "tag": "chest_open"
+  },
+  "cobweb_L": {
+   "anchor": [
+    49,
+    211
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "dungeon_props.png",
+   "rect": [
+    1647,
+    0,
+    44,
+    46
+   ]
+  },
+  "cobweb_R": {
+   "anchor": [
+    17,
+    196
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "dungeon_props.png",
+   "rect": [
+    1601,
+    0,
+    46,
+    53
+   ]
+  },
+  "iron_rail_L": {
+   "anchor": [
+    37,
+    80
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "dungeon_props.png",
+   "rect": [
+    228,
+    0,
+    71,
+    100
+   ],
+   "shadow": true
+  },
+  "iron_rail_R": {
+   "anchor": [
+    34,
+    80
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "dungeon_props.png",
+   "rect": [
+    299,
+    0,
+    71,
+    100
+   ],
+   "shadow": true
+  },
+  "rubble_1": {
+   "anchor": [
+    31,
+    28
+   ],
+   "kind": "cell",
+   "page": "dungeon_props.png",
+   "rect": [
+    1691,
+    0,
+    63,
+    45
+   ],
+   "shadow": true,
+   "variant": 1
+  },
+  "rubble_2": {
+   "anchor": [
+    33,
+    20
+   ],
+   "kind": "cell",
+   "page": "dungeon_props.png",
+   "rect": [
+    1754,
+    0,
+    66,
+    37
+   ],
+   "shadow": true,
+   "variant": 2
+  },
+  "rubble_3": {
+   "anchor": [
+    32,
+    37
+   ],
+   "kind": "cell",
+   "page": "dungeon_props.png",
+   "rect": [
+    1536,
+    0,
+    65,
+    56
+   ],
+   "shadow": true,
+   "variant": 3
+  },
+  "sarcophagus_E": {
+   "anchor": [
+    49,
+    71
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    536,
+    0,
+    98,
+    96
+   ],
+   "shadow": true,
+   "tag": "sarcophagus"
+  },
+  "sarcophagus_N": {
+   "anchor": [
+    49,
+    71
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    634,
+    0,
+    98,
+    96
+   ],
+   "shadow": true,
+   "tag": "sarcophagus"
+  },
+  "sarcophagus_S": {
+   "anchor": [
+    49,
+    70
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    938,
+    0,
+    98,
+    95
+   ],
+   "shadow": true,
+   "tag": "sarcophagus"
+  },
+  "sarcophagus_W": {
+   "anchor": [
+    49,
+    71
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    732,
+    0,
+    98,
+    96
+   ],
+   "shadow": true,
+   "tag": "sarcophagus"
+  },
+  "sarcophagus_open_E": {
+   "anchor": [
+    49,
+    79
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    130,
+    0,
+    98,
+    104
+   ],
+   "shadow": true,
+   "tag": "sarcophagus_open"
+  },
+  "sarcophagus_open_N": {
+   "anchor": [
+    59,
+    65
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    1164,
+    0,
+    108,
+    90
+   ],
+   "shadow": true,
+   "tag": "sarcophagus_open"
+  },
+  "sarcophagus_open_S": {
+   "anchor": [
+    49,
+    71
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    830,
+    0,
+    108,
+    96
+   ],
+   "shadow": true,
+   "tag": "sarcophagus_open"
+  },
+  "sarcophagus_open_W": {
+   "anchor": [
+    49,
+    64
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": "W",
+   "kind": "furniture",
+   "page": "dungeon_props.png",
+   "rect": [
+    1272,
+    0,
+    98,
+    89
+   ],
+   "shadow": true,
+   "tag": "sarcophagus_open"
+  },
+  "stairs_down": {
+   "anchor": [
+    64,
+    59
+   ],
+   "kind": "cell",
+   "page": "dungeon_props.png",
+   "rect": [
+    1036,
+    0,
+    128,
+    92
+   ]
+  },
+  "stairs_up": {
+   "anchor": [
+    65,
+    119
+   ],
+   "kind": "cell",
+   "page": "dungeon_props.png",
+   "rect": [
+    0,
+    0,
+    130,
+    152
+   ],
+   "shadow": true
+  }
+ },
+ "scale": 2.0,
+ "sheet": "dungeon_props",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

@@ -172,7 +172,7 @@ LINEUP_SPECS = [
     ("mage_staff",   "MAGE STAFF",   (  0,   0,  18), 1.56),
     ("shield",       "SHIELD",       (  0,   0, 168), 0.88),
     ("bardiche",     "BARDICHE",     (  0,   0, -82), 1.54),
-    ("bow",          "BOW",          ( 90,   0, -88), 1.44),
+    ("bow",          "BOW",          (  0,   0,  86), 1.44),
     ("quiver",       "QUIVER",       (  0, -14,  10), 0.90),
     ("spell_focus",  "FOCUS",        ( 10,  -8,  28), 0.62),
     ("spellbook",    "SPELLBOOK",    ( 56, -12,  14), 0.54),

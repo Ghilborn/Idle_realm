@@ -33,8 +33,10 @@ M_WOOD = 4           # matte walnut hardwood
 M_LEATHER = 5        # satin dark leather wrap / straps / cover
 M_CLOTH = 6          # matte royal-blue cloth / heraldic field / fletching / parchment
 M_GEM_BLUE = 7       # glowing sapphire crystal / orb
-M_GEM_PURPLE = 8     # glowing amethyst / magenta crystal & runes
+M_GEM_PURPLE = 8     # deep royal-violet crystal body (faceted, moderate glow)
 M_STRING = 9         # taut bowstring
+M_FX_PURPLE = 10     # vibrant luminous violet-amethyst arcane wisps & sparks
+M_FX_BLUE = 11       # vibrant luminous electric sapphire/cyan arcane wisps & sparks
 
 # Blender material names — steel & iron include "blade"/"macehead" keywords for render_layers mask
 MAT_NAMES = {
@@ -47,6 +49,8 @@ MAT_NAMES = {
     M_GEM_BLUE: "weap_gem_blue",
     M_GEM_PURPLE: "weap_gem_purple",
     M_STRING: "weap_string",
+    M_FX_PURPLE: "weap_fx_purple",
+    M_FX_BLUE: "weap_fx_blue",
 }
 
 METAL_MATS = ("weap_blade_steel", "weap_macehead_iron")
@@ -83,17 +87,21 @@ COL_BLUE_HI = _lin("#3b5ea8")
 COL_BLUE_MID = _lin("#274280")
 COL_BLUE_DARK = _lin("#1a2d5c")
 
-COL_SAPPHIRE_CORE = _lin("#2468ff")
-COL_SAPPHIRE_HI = _lin("#7cd4ff")
-COL_SAPPHIRE_DEEP = _lin("#1236a8")
+COL_SAPPHIRE_CORE = _lin("#1b58e8")
+COL_SAPPHIRE_HI = _lin("#6ad0ff")
+COL_SAPPHIRE_DEEP = _lin("#0c2484")
+COL_CYAN_SPARK = _lin("#c8f4ff")
 
-COL_AMETHYST_CORE = _lin("#8e24e8")
-COL_AMETHYST_HI = _lin("#e680ff")
-COL_AMETHYST_DEEP = _lin("#4a0e8c")
+COL_AMETHYST_DEEP = _lin("#240658")
+COL_AMETHYST_CORE = _lin("#5e14c4")
+COL_AMETHYST_HI = _lin("#a43cff")
+COL_AMETHYST_SPARK = _lin("#e0b0ff")
 
 COL_PARCHMENT_HI = _lin("#eee2c2")
 COL_PARCHMENT_MID = _lin("#d8c69c")
 COL_PARCHMENT_DARK = _lin("#b59f72")
+COL_INK_SEPIA = _lin("#3d2618")
+COL_INK_CRIMSON = _lin("#6e241c")
 
 COL_FLETCH_HI = _lin("#f2efe6")
 COL_FLETCH_MID = _lin("#d4cebe")
@@ -138,17 +146,27 @@ def _get_mat(mat_id):
         bsdf.inputs["Roughness"].default_value = 0.84
         bsdf.inputs["Specular IOR Level"].default_value = 0.14
     elif mat_id == M_GEM_BLUE:
-        bsdf.inputs["Metallic"].default_value = 0.05
+        bsdf.inputs["Metallic"].default_value = 0.08
         bsdf.inputs["Roughness"].default_value = 0.14
         bsdf.inputs["Specular IOR Level"].default_value = 0.9
         nt.links.new(at.outputs["Color"], bsdf.inputs["Emission Color"])
-        bsdf.inputs["Emission Strength"].default_value = 1.65
+        bsdf.inputs["Emission Strength"].default_value = 1.25
     elif mat_id == M_GEM_PURPLE:
-        bsdf.inputs["Metallic"].default_value = 0.05
-        bsdf.inputs["Roughness"].default_value = 0.14
-        bsdf.inputs["Specular IOR Level"].default_value = 0.9
+        bsdf.inputs["Metallic"].default_value = 0.12
+        bsdf.inputs["Roughness"].default_value = 0.12
+        bsdf.inputs["Specular IOR Level"].default_value = 0.95
         nt.links.new(at.outputs["Color"], bsdf.inputs["Emission Color"])
-        bsdf.inputs["Emission Strength"].default_value = 1.45
+        bsdf.inputs["Emission Strength"].default_value = 0.55
+    elif mat_id == M_FX_PURPLE:
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.2
+        nt.links.new(at.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 2.15
+    elif mat_id == M_FX_BLUE:
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.2
+        nt.links.new(at.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 2.25
     elif mat_id == M_STRING:
         bsdf.inputs["Metallic"].default_value = 0.0
         bsdf.inputs["Roughness"].default_value = 0.75
@@ -408,14 +426,15 @@ def _build_dagger_grid():
 
 def weapon_dagger(rig, role="show"):
     g = _build_dagger_grid()
-    return g.to_blender("dagger", parent=rig.j["grip_r"], role=role)
+    return g.to_blender("dagger", parent=rig.j["grip_r"],
+                        rot=(0.0, math.radians(-34), 0.0), role=role)
 
 
 def weapon_dagger_offhand(rig, role="show"):
     g = _build_dagger_grid()
-    # Slight upward pitch in grip_l so dual-wield stance looks symmetrical and fierce
+    # Slight upward pitch + outward blade-face turn in grip_l for crisp dual-wield stance
     return g.to_blender("dagger_offhand", parent=rig.j["grip_l"],
-                        rot=(math.radians(26), 0.0, 0.0), role=role)
+                        rot=(math.radians(26), math.radians(34), 0.0), role=role)
 
 
 # ---------------------------------------------------------------------------
@@ -448,7 +467,9 @@ def _build_sword_grid():
 
 
 def weapon_sword(rig, role="show"):
-    return _build_sword_grid().to_blender("sword", parent=rig.j["grip_r"], role=role)
+    # Turn blade face ~38 deg outward so the broad steel fuller & bevels read boldly in SE
+    return _build_sword_grid().to_blender("sword", parent=rig.j["grip_r"],
+                                          rot=(0.0, math.radians(-38), 0.0), role=role)
 
 
 # ---------------------------------------------------------------------------
@@ -505,7 +526,9 @@ def _build_battle_axe_grid():
 
 
 def weapon_battle_axe(rig, role="show"):
-    return _build_battle_axe_grid().to_blender("battle_axe", parent=rig.j["grip_r"], role=role)
+    # Turn bearded crescent blade face ~38 deg outward so it reads boldly in SE
+    return _build_battle_axe_grid().to_blender("battle_axe", parent=rig.j["grip_r"],
+                                               rot=(0.0, math.radians(-38), 0.0), role=role)
 
 
 # ---------------------------------------------------------------------------
@@ -513,37 +536,57 @@ def weapon_battle_axe(rig, role="show"):
 # ---------------------------------------------------------------------------
 
 def _build_spear_grid():
-    g = VoxGrid((-0.07, 0.07), (-0.09, 0.09), (-0.76, 1.24))
+    g = VoxGrid((-0.07, 0.07), (-0.12, 0.12), (-0.76, 1.30))
     # Long banded walnut shaft
-    _wood_haft_z(g, -0.68, 0.78, 0.019)
-    # Decorative gold bands & wrapped grip sections
-    for zc in (-0.64, -0.32, 0.04, 0.36, 0.64, 0.76):
-        _gold_ring_z(g, zc, 0.014, 0.025)
+    _wood_haft_z(g, -0.68, 0.78, 0.020)
+    # Decorative gold bands along shaft
+    for zc in (-0.64, -0.32, 0.04, 0.36, 0.64, 0.75):
+        _gold_ring_z(g, zc, 0.015, 0.026)
     # Steel butt spike
-    g.cyl_z(-0.75, -0.68, 0.004, M_STEEL, COL_STEEL_MID, r1=0.021, col2=COL_STEEL_EDGE, t=0.5)
-    # Ornate gold socket collar + sapphire gem at base of spearhead
-    g.cyl_z(0.76, 0.87, 0.027, M_GOLD, COL_GOLD_DARK, r1=0.022, col2=COL_GOLD_HI, t=0.6)
-    _diamond_gem(g, 0.0, 0.0, 0.825, 0.030, 0.030, 0.024, M_GEM_BLUE)
-    # Leaf-shaped steel spearhead with curved lower wings & raised central ridge
-    # Runs from z=0.85 to z=1.22, width along Y, thickness along X
-    u = np.clip((g.Z - 0.85) / 0.37, 0.0, 1.0)
-    # Leaf width profile: flares quickly to z=0.96, tapers gracefully to sharp tip at z=1.22
-    w = np.where(u < 0.30, 0.018 + 0.048 * np.sin((u / 0.30) * math.pi * 0.5),
-                 0.066 * ((1.0 - (u - 0.30) / 0.70) ** 1.15))
+    g.cyl_z(-0.75, -0.68, 0.004, M_STEEL, COL_STEEL_MID, r1=0.022, col2=COL_STEEL_EDGE, t=0.5)
+    # Ornate flared gold socket collar + bright sapphire gem at base of spearhead
+    g.cyl_z(0.75, 0.85, 0.028, M_GOLD, COL_GOLD_DARK, r1=0.032, col2=COL_GOLD_HI, t=0.65)
+    _diamond_gem(g, 0.0, 0.0, 0.805, 0.034, 0.034, 0.026, M_GEM_BLUE)
+
+    # Broad, dramatic leaf-shaped steel spearhead (z=0.83..1.28, 45cm tall, 19cm broad!)
+    # Width along Y, diamond beveled thickness along X
+    u = np.clip((g.Z - 0.83) / 0.45, 0.0, 1.0)
+    # Leaf contour: flared winged base lugs around u=0.08..0.24, broad belly, sharp needle tip
+    w_leaf = np.where(
+        u < 0.28,
+        0.024 + 0.074 * np.sin((u / 0.28) * math.pi * 0.5),
+        0.098 * ((1.0 - (u - 0.28) / 0.72) ** 1.08),
+    )
+    # Flared winged base barbs curving outward & slightly down at z=0.82..0.91
+    wing_u = np.clip((g.Z - 0.81) / 0.10, 0.0, 1.0)
+    w_wing = np.where((g.Z >= 0.81) & (g.Z <= 0.91), 0.078 * np.sin(wing_u * math.pi), 0.0)
+    w = np.maximum(w_leaf, w_wing)
+    # Concave notch just under the flared wings so the winged base silhouette pops!
+    notch = (g.Z >= 0.80) & (g.Z <= 0.86) & (np.abs(g.Y) > 0.032) & (np.abs(g.Y) < 0.056)
+
     yn = np.abs(g.Y) / np.maximum(w, 1e-5)
-    thick = 0.017 * np.clip(1.0 - yn * 0.85, 0.0, 1.0) * (1.0 - 0.4 * u)
-    head = (g.Z >= 0.85) & (g.Z <= 1.22) & (w > 0.002) & (np.abs(g.Y) <= w) & (np.abs(g.X) <= np.maximum(thick, VOX * 0.65))
-    edge_t = np.clip((yn - 0.45) / 0.55, 0.0, 1.0)
-    g.put(head, M_STEEL, COL_STEEL_MID, COL_STEEL_EDGE, edge_t)
-    # Raised darker/gold midrib
-    midrib = head & (yn < 0.18) & (g.Z < 1.14)
-    g.put(midrib, M_STEEL, COL_STEEL_DARK)
+    # Crisp diamond cross-section bevel: thick central spine tapering sharply to razor edges
+    thick = 0.022 * np.clip(1.0 - yn * 0.88, 0.0, 1.0) * (1.0 - 0.35 * u)
+    head = (
+        (g.Z >= 0.81) & (g.Z <= 1.28) & (w > 0.002) &
+        (np.abs(g.Y) <= w) & (np.abs(g.X) <= np.maximum(thick, VOX * 0.65)) & ~notch
+    )
+    # Strong beveled facet shading: darker inner hollow/ridge contrast + gleaming bright edges
+    edge_t = np.clip((yn - 0.38) / 0.62, 0.0, 1.0)
+    g.put(head, M_STEEL, COL_STEEL_DARK, COL_STEEL_EDGE, edge_t)
+    # Raised crisp central spine ridge
+    ridge = head & (yn < 0.14) & (g.Z < 1.20)
+    g.put(ridge, M_STEEL, COL_STEEL_HI)
+    # Gold accent chevron hugging the socket base
+    chev = head & (g.Z >= 0.82) & (g.Z <= 0.88) & (np.abs(g.Y) <= 0.042)
+    g.put(chev, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.75)
     return g
 
 
 def weapon_spear(rig, role="show"):
+    # Rotate blade plane +40 deg around shaft so broad leaf spearhead reads boldly in SE view
     return _build_spear_grid().to_blender("spear", parent=rig.j["grip_r"],
-                                          rot=(0.0, math.radians(12), 0.0), role=role)
+                                          rot=(0.0, math.radians(11), math.radians(40)), role=role)
 
 
 # ---------------------------------------------------------------------------
@@ -631,7 +674,7 @@ def weapon_quarterstaff(rig, role="show"):
 # ---------------------------------------------------------------------------
 
 def _build_mage_staff_grid():
-    g = VoxGrid((-0.14, 0.14), (-0.14, 0.14), (-0.78, 1.16))
+    g = VoxGrid((-0.20, 0.20), (-0.20, 0.20), (-0.78, 1.32))
     # Slightly gnarled twisting core shaft
     n_seg = 24
     z_pts = np.linspace(-0.70, 0.86, n_seg)
@@ -671,14 +714,49 @@ def _build_mage_staff_grid():
         ]
         for a, b in zip(pts, pts[1:]):
             g.capsule(a, b, 0.013, 0.009, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.65)
-            # Dark gnarled wood backing on outer claw
             g.capsule((a[0] * 1.08, a[1] * 1.08, a[2] - 0.006), (b[0] * 1.08, b[1] * 1.08, b[2] - 0.006),
                       0.010, 0.007, M_WOOD, COL_WOOD_DARK, COL_WOOD_MID, 0.5)
 
-    # Bright glowing sapphire crystal orb floating in the gilded cradle
+    # Deep-to-bright glowing sapphire crystal orb floating in the gilded cradle
     d_orb = np.sqrt(g.X ** 2 + g.Y ** 2 + (g.Z - orb_z) ** 2)
     orb = d_orb <= 0.076
-    g.put(orb, M_GEM_BLUE, COL_SAPPHIRE_HI, COL_SAPPHIRE_CORE, np.clip(d_orb / 0.076, 0.0, 1.0))
+    g.put(orb, M_GEM_BLUE, COL_SAPPHIRE_HI, COL_SAPPHIRE_DEEP, np.clip(d_orb / 0.076, 0.0, 1.0))
+
+    # Twin swirling electric sapphire/cyan-blue arcane energy wisps spiraling around orb & crown!
+    for strand in range(2):
+        phase = strand * math.pi + 0.4
+        n_w = 28
+        prev = None
+        for i in range(n_w):
+            u = i / (n_w - 1)
+            ang = phase + u * math.tau * 1.55
+            # Swells organically out around the orb, then tightens into a rising plume above the crown
+            rad = 0.068 + 0.090 * math.sin(u * math.pi * 0.92) * (1.0 - 0.25 * u)
+            z = 0.78 + u * 0.46
+            pt = (math.cos(ang) * rad, math.sin(ang) * rad, z)
+            if prev is not None:
+                # Tapered glowing ribbon: thick deep-sapphire base -> bright cyan mid -> crisp spark tip
+                r_seg = VOX * (1.75 - 1.05 * u)
+                if u < 0.40:
+                    col = COL_SAPPHIRE_CORE
+                elif u < 0.78:
+                    col = COL_SAPPHIRE_HI
+                else:
+                    col = COL_CYAN_SPARK
+                g.capsule(prev, pt, r_seg, r_seg * 0.92, M_FX_BLUE, col)
+            prev = pt
+
+    # Rising electric cyan-blue arcane sparks & micro-shards around the crown
+    blue_sparks = [
+        (0.145, 0.055, 1.06, 1.25), (-0.140, -0.045, 1.02, 1.20),
+        (0.085, -0.125, 1.14, 1.10), (-0.095, 0.115, 1.18, 1.15),
+        (0.035, 0.065, 1.26, 1.10), (-0.050, -0.055, 1.28, 1.00),
+        (0.115, 0.085, 0.90, 0.95), (-0.110, -0.090, 0.88, 0.95),
+    ]
+    for sx, sy, sz, sc in blue_sparks:
+        hs = VOX * 0.90 * sc
+        col = COL_CYAN_SPARK if sz > 1.16 else COL_SAPPHIRE_HI
+        g.box(sx, sy, sz, hs, hs, hs * 1.35, M_FX_BLUE, col)
     return g
 
 
@@ -742,8 +820,9 @@ def _build_bardiche_grid():
 
 
 def weapon_bardiche(rig, role="show"):
+    # Turn sweeping crescent cleaver ~40 deg outward so the broad blade reads boldly in SE
     return _build_bardiche_grid().to_blender("bardiche", parent=rig.j["grip_r"],
-                                             rot=(0.0, math.radians(12), 0.0), role=role)
+                                             rot=(0.0, math.radians(11), math.radians(-40)), role=role)
 
 
 # ---------------------------------------------------------------------------
@@ -751,96 +830,132 @@ def weapon_bardiche(rig, role="show"):
 # ---------------------------------------------------------------------------
 
 def _build_bow_grid():
-    # Matches render_characters.py weapon_longbow: along grip_l Y, belly toward +Z, string at -Z
-    g = VoxGrid((-0.05, 0.05), (-0.72, 0.72), (-0.08, 0.26))
-    half = 0.66
-    n = 28
+    # Built upright along Z with riser grip DEAD CENTER at (0, 0, 0) in the left fist!
+    # Curved wood stave sits in front of the fist (+Y), limbs sweep back toward -Y,
+    # recurved gold tips curl forward, and taut bowstring sits cleanly behind at y ~ -0.175.
+    g = VoxGrid((-0.05, 0.05), (-0.24, 0.12), (-0.70, 0.70))
+    half = 0.62
+    n = 30
     pts = []
     for i in range(n + 1):
         t = -1.0 + 2.0 * i / n
         at = abs(t)
-        # Graceful recurve profile: pronounced curve forward (+Z), slight riser dip, recurved tips
-        z = 0.195 * (1.0 - t * t) - 0.032 * math.exp(-((at / 0.22) ** 2)) + 0.048 * (max(0.0, at - 0.72) / 0.28) ** 2
-        pts.append((0.0, t * half, z))
+        # Riser at (0, 0, 0): smooth recurve arching forward at mid-limbs (+Y) and sweeping back to -0.165 at tips
+        y = 0.045 * math.sin(at * math.pi) - 0.185 * (at ** 1.65) + 0.048 * (max(0.0, at - 0.72) / 0.28) ** 2
+        pts.append((0.0, y, t * half))
 
     for i in range(n):
         a, b = pts[i], pts[i + 1]
-        t_mid = abs((a[1] + b[1]) * 0.5) / half
-        r = 0.022 * (1.05 - 0.45 * t_mid)
+        t_mid = abs((a[2] + b[2]) * 0.5) / half
+        r = 0.021 * (1.05 - 0.44 * t_mid)
         g.capsule(a, b, r, r * 0.96, M_WOOD, COL_WOOD_DARK, COL_WOOD_HI, 0.55)
 
     # Ornate gold brackets along limbs (matching reference)
-    for t_b in (-0.94, -0.46, 0.46, 0.94):
+    for t_b in (-0.93, -0.46, 0.46, 0.93):
         idx = int((t_b + 1.0) * 0.5 * n)
         p = pts[min(n - 1, max(0, idx))]
         q = pts[min(n, idx + 1)]
-        g.capsule(p, q, 0.024, 0.024, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.7)
+        g.capsule(p, q, 0.024, 0.024, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.72)
 
     # Sculpted curled gold limb tips/nocks
     for s in (-1, 1):
         tip = pts[-1] if s > 0 else pts[0]
-        g.ell(0.0, tip[1] + s * 0.015, tip[2] + 0.010, 0.016, 0.022, 0.018, M_GOLD, COL_GOLD_HI)
+        g.ell(0.0, tip[1] + 0.014, tip[2] + s * 0.016, 0.015, 0.020, 0.020, M_GOLD, COL_GOLD_HI)
 
-    # Central gilded riser grip + sapphire gem
-    riser_z = pts[n // 2][2]
-    g.box(0.0, 0.0, riser_z, 0.023, 0.055, 0.026, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.6)
-    _diamond_gem(g, 0.0, 0.0, riser_z + 0.014, 0.026, 0.022, 0.018, M_GEM_BLUE)
+    # Central gilded riser grip right at (0, 0, 0) + sapphire gem on front (+Y)
+    g.box(0.0, 0.004, 0.0, 0.022, 0.026, 0.056, M_GOLD, COL_GOLD_DARK, COL_GOLD_HI, 0.65)
+    _diamond_gem(g, 0.0, 0.022, 0.0, 0.020, 0.016, 0.024, M_GEM_BLUE)
 
-    # Taut bowstring connecting the two tips
-    p_lo = (0.0, pts[0][1], pts[0][2] - 0.010)
-    p_hi = (0.0, pts[-1][1], pts[-1][2] - 0.010)
+    # Taut bowstring connecting the two tips cleanly behind the fist
+    p_lo = (0.0, pts[0][1] - 0.012, pts[0][2])
+    p_hi = (0.0, pts[-1][1] - 0.012, pts[-1][2])
     g.capsule(p_lo, p_hi, VOX * 0.65, VOX * 0.65, M_STRING, COL_STRING)
     return g
 
 
 def weapon_bow(rig, role="show"):
-    return _build_bow_grid().to_blender("bow", parent=rig.j["grip_l"], role=role)
+    # In stance, grip_l has total rx ~ -36 deg, ry ~ +10 deg.
+    # Pitching rot=(+14 deg, -16 deg, +16 deg) gives total rx ~ -22 deg so the bow stands
+    # upright and slightly forward-outward in front of the left arm/shoulder with ZERO clipping in SE & NE!
+    return _build_bow_grid().to_blender(
+        "bow",
+        parent=rig.j["grip_l"],
+        loc=(-0.038, 0.035, 0.02),
+        rot=(math.radians(14), math.radians(-16), math.radians(16)),
+        role=role,
+    )
 
 
 # ---------------------------------------------------------------------------
-# 10. Spell Focus (Hovering 3D Purple Rhombus Crystal + Orbiting Magic FX)
+# 10. Spell Focus (Deep Royal-Violet 3D Rhombus + Twin Spiraling Arcane Wisps)
 # ---------------------------------------------------------------------------
 
 def _build_spell_focus_grid():
     # Hovering above & slightly forward of the open right hand in grip_r space
-    g = VoxGrid((-0.14, 0.14), (-0.06, 0.24), (-0.08, 0.28))
-    cx, cy, cz = 0.0, 0.085, 0.105
-    rx, ry, rz = 0.058, 0.058, 0.115
+    g = VoxGrid((-0.20, 0.20), (-0.12, 0.30), (-0.12, 0.34))
+    cx, cy, cz = 0.0, 0.095, 0.115
+    rx, ry, rz = 0.064, 0.064, 0.128
     # 3D Octahedral Rhombus crystal: |dx|/rx + |dy|/ry + |dz|/rz <= 1
-    d = np.abs(g.X - cx) / rx + np.abs(g.Y - cy) / ry + np.abs(g.Z - cz) / rz
-    crys = d <= 1.0
-    # Deep violet core, glowing bright magenta-purple outer facets & crisp facet edges
-    facet_hi = np.clip((d - 0.55) / 0.45, 0.0, 1.0)
-    # Highlight ridges where two axes are near zero
-    ridge = (np.abs(g.X - cx) < VOX * 1.4) | (np.abs(g.Y - cy) < VOX * 1.4) | (np.abs(g.Z - cz) < VOX * 1.4)
-    g.put(crys, M_GEM_PURPLE, COL_AMETHYST_DEEP, COL_AMETHYST_CORE, facet_hi)
-    g.put(crys & (d > 0.78), M_GEM_PURPLE, COL_AMETHYST_CORE, COL_AMETHYST_HI, (d - 0.78) / 0.22)
-    g.put(crys & ridge & (d > 0.65), M_GEM_PURPLE, COL_AMETHYST_HI)
-
-    # Subtle tilted arcane gold filigree ring orbiting the crystal waist
-    ang_tilt = math.radians(22)
-    ca, sa = math.cos(ang_tilt), math.sin(ang_tilt)
     dx, dy, dz = g.X - cx, g.Y - cy, g.Z - cz
-    dz_t = dz * ca - dx * sa
-    dx_t = dz * sa + dx * ca
-    r_ring = np.sqrt(dx_t ** 2 + dy ** 2)
-    ring = (np.abs(r_ring - 0.088) <= VOX * 0.85) & (np.abs(dz_t) <= VOX * 0.85)
-    g.put(ring, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.75)
+    d = np.abs(dx) / rx + np.abs(dy) / ry + np.abs(dz) / rz
+    crys = d <= 1.0
 
-    # Orbiting floating voxel rune / sparkle magic particles around the rhombus
-    sparkles = [
-        (0.095, 0.035, 0.075, 1.2), (-0.092, -0.025, 0.055, 1.1),
-        (0.065, -0.075, -0.045, 1.0), (-0.075, 0.068, -0.060, 1.1),
-        (0.020, 0.095, 0.095, 0.95), (-0.035, -0.088, 0.090, 0.95),
-        (0.082, 0.055, -0.075, 0.9), (-0.085, -0.045, -0.030, 0.95),
-        (0.000, 0.015, 0.148, 1.05), (0.045, -0.050, 0.125, 0.85),
-        (-0.050, 0.045, 0.120, 0.85), (0.055, 0.060, 0.010, 0.85),
-        (-0.060, -0.055, -0.095, 0.9), (0.025, -0.030, -0.130, 0.95),
+    # Deep royal-violet core with crisp faceted amethyst bevels (NOT washed-out pink!)
+    # Facet shading varies subtly by octant so 3D diamond planes pop crisply
+    oct_shade = np.where((dx + dz) >= 0, 0.65, 0.22)
+    g.put(crys, M_GEM_PURPLE, COL_AMETHYST_DEEP, COL_AMETHYST_CORE, oct_shade)
+    # Crisp glowing bright amethyst beveled ridges along the 12 octahedral edges!
+    ridge = (
+        (np.abs(dx) < VOX * 1.25) |
+        (np.abs(dy) < VOX * 1.25) |
+        (np.abs(dz) < VOX * 1.25)
+    ) & (d >= 0.76)
+    g.put(crys & ridge, M_FX_PURPLE, COL_AMETHYST_HI)
+    # Bright vertical tip sparks at apex & nadir of the rhombus
+    tips = crys & (np.abs(dz) > rz * 0.82)
+    g.put(tips, M_FX_PURPLE, COL_AMETHYST_SPARK)
+
+    # Twin dynamic spiraling arcane energy wisps/ribbons curving organically around the crystal!
+    for strand in range(2):
+        phase = strand * math.pi + 0.3
+        n_w = 34
+        prev = None
+        for i in range(n_w):
+            u = i / (n_w - 1)
+            ang = phase + u * math.tau * 1.65
+            # Wide sweeping energy ribbon that swells around the crystal waist and tapers at tips
+            rad = 0.055 + 0.105 * math.sin(u * math.pi) * (1.0 - 0.12 * u)
+            z = cz - 0.155 + u * 0.335
+            pt = (cx + math.cos(ang) * rad, cy + math.sin(ang) * rad, z)
+            if prev is not None:
+                # Stepped luminous gradient: deep royal violet -> bright electric amethyst -> white-violet core sparks
+                r_seg = VOX * (1.85 - 1.10 * abs(u - 0.42))
+                if u < 0.28 or u > 0.88:
+                    col = COL_AMETHYST_CORE
+                elif u < 0.68:
+                    col = COL_AMETHYST_HI
+                else:
+                    col = COL_AMETHYST_SPARK
+                g.capsule(prev, pt, r_seg, r_seg * 0.90, M_FX_PURPLE, col)
+            prev = pt
+
+    # Floating crystalline micro-shards & crackling arcane spark arcs orbiting the spiral wake
+    shards = [
+        ( 0.140,  0.045,  0.085, 1.30, True),
+        (-0.135, -0.040,  0.065, 1.25, True),
+        ( 0.095, -0.115, -0.055, 1.15, False),
+        (-0.105,  0.100, -0.070, 1.20, False),
+        ( 0.030,  0.130,  0.145, 1.10, True),
+        (-0.045, -0.120,  0.150, 1.05, True),
+        ( 0.005,  0.020,  0.185, 1.15, True),
+        ( 0.125,  0.075, -0.085, 1.00, False),
+        (-0.120, -0.065, -0.035, 1.05, False),
+        ( 0.055, -0.050, -0.150, 1.00, False),
     ]
-    for sx, sy, sz, sc in sparkles:
+    for sx, sy, sz, sc, bright in shards:
         hs = VOX * 0.85 * sc
-        col = COL_AMETHYST_HI if sc > 1.0 else COL_AMETHYST_CORE
-        g.box(cx + sx, cy + sy, cz + sz, hs, hs, hs, M_GEM_PURPLE, col)
+        col = COL_AMETHYST_SPARK if bright else COL_AMETHYST_HI
+        g.box(cx + sx, cy + sy, cz + sz, hs, hs, hs * 1.45, M_FX_PURPLE, col)
     return g
 
 
@@ -1039,23 +1154,25 @@ def _build_spellbook_grid():
     gutter = (ax < 0.010) & (np.abs(g.Y) <= 0.102) & (g.Z >= 0.0) & (g.Z <= 0.020)
     g.put(gutter, M_CLOTH, COL_PARCHMENT_DARK)
 
-    # Glowing purple & gold arcane runes inscribed on the top surface of both open pages!
+    # Matte dark-brown / sepia ink script & arcane diagram markings (ZERO glow/emission!)
     top_surf = pages & (g.Z >= page_z1 - VOX * 1.15)
-    # Left page: glowing purple arcane rune circle + lines
+    # Left page: matte sepia-inked arcane circle diagram + crosshairs + caption line
     d_circ = np.sqrt((g.X + 0.075) ** 2 + (g.Y - 0.010) ** 2)
-    rune_l = top_surf & (g.X < -0.015) & (
-        (np.abs(d_circ - 0.036) <= VOX * 0.9) |
-        ((np.abs(g.X + 0.075) <= VOX * 0.75) & (np.abs(g.Y - 0.010) <= 0.036)) |
-        ((np.abs(g.Y + 0.055) <= VOX * 0.75) & (g.X >= -0.115) & (g.X <= -0.035))
+    ink_l = top_surf & (g.X < -0.018) & (
+        (np.abs(d_circ - 0.036) <= VOX * 0.80) |
+        ((np.abs(g.X + 0.075) <= VOX * 0.65) & (np.abs(g.Y - 0.010) <= 0.034)) |
+        ((np.abs(g.Y + 0.056) <= VOX * 0.65) & (g.X >= -0.115) & (g.X <= -0.035))
     )
-    g.put(rune_l, M_GEM_PURPLE, COL_AMETHYST_CORE, COL_AMETHYST_HI, 0.8)
+    g.put(ink_l, M_CLOTH, COL_INK_SEPIA)
 
-    # Right page: glowing purple script rows + gold illuminated header rune
-    row_y = np.abs(((g.Y + 0.08) % 0.030) - 0.015) < VOX * 0.65
-    rune_r = top_surf & (g.X >= 0.030) & (g.X <= 0.120) & (g.Y >= -0.070) & (g.Y <= 0.025) & row_y
-    g.put(rune_r, M_GEM_PURPLE, COL_AMETHYST_CORE, COL_AMETHYST_HI, 0.65)
-    illum = top_surf & (g.X >= 0.040) & (g.X <= 0.110) & (g.Y >= 0.045) & (g.Y <= 0.082)
-    g.put(illum, M_GOLD, COL_GOLD_MID, COL_GOLD_HI, 0.9)
+    # Right page: matte sepia handwritten ink script rows + muted crimson illuminated initial
+    row_y = np.abs(((g.Y + 0.08) % 0.028) - 0.014) < VOX * 0.58
+    ink_r = top_surf & (g.X >= 0.028) & (g.X <= 0.118) & (g.Y >= -0.074) & (g.Y <= 0.030) & row_y
+    g.put(ink_r, M_CLOTH, COL_INK_SEPIA)
+    illum = top_surf & (g.X >= 0.034) & (g.X <= 0.068) & (g.Y >= 0.044) & (g.Y <= 0.078)
+    g.put(illum, M_CLOTH, COL_INK_CRIMSON)
+    header_line = top_surf & (g.X >= 0.076) & (g.X <= 0.118) & (np.abs(g.Y - 0.060) <= VOX * 0.65)
+    g.put(header_line, M_CLOTH, COL_INK_SEPIA)
     return g
 
 

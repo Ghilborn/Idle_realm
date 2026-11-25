@@ -469,9 +469,9 @@ func _layout_cemetery(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionar
 	var c: Vector2i = p["center"]
 	var r: int = p["radius"]
 	var grand := r >= 11
-	var crypt_w := 3 if r < 8 else (5 if grand else 4)
+	var crypt_w := 5 if r >= 7 else 3
 	_building(p, Vector2i(c.x - crypt_w / 2, c.y - r + 2), Vector2i(crypt_w, 3),
-		{"id": "crypt", "name": "Crypt", "walls": "stone", "roof": "slate", "stories": 1, "sign": ""})
+		{"id": "crypt", "name": "Crypt", "walls": "stone", "roof": "slate", "stories": 1, "sign": "", "kit_landmark": "crypt_mausoleum"})
 	if not grand:
 		for y in range(-r, r + 1):
 			for x in range(-r, r + 1):
@@ -591,6 +591,156 @@ func _layout_cemetery(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionar
 			p["chests"].append({"cell": cell, "locked": rng.randf() < 0.4, "boss": false, "level": 2})
 			prop_cells[cell] = true
 			placed += 1
+	p["cemetery_kit"] = _build_cemetery_kit(p, grand)
+
+
+## Builds deterministic Kit v3 (A 2.0) above-ground Cemetery & Gothic Crypt Mausoleum data
+## on `p["cemetery_kit"]` without perturbing walkability, `buildings[0]`, or surface chest RNG.
+func _build_cemetery_kit(p: Dictionary, grand: bool) -> Dictionary:
+	var c: Vector2i = p["center"]
+	var r: int = p["radius"]
+	var crypt_b: Dictionary = (p["buildings"] as Array)[0]
+	var crypt_rect: Rect2i = crypt_b["rect"]
+	var door_front: Vector2i = crypt_b["door_front"]
+	var gate_cell := c + Vector2i(0, r)
+
+	var mausoleum := {
+		"rect": crypt_rect,
+		"center_u": float(crypt_rect.position.x) + float(crypt_rect.size.x - 1) * 0.5,
+		"center_v": float(crypt_rect.position.y) + float(crypt_rect.size.y - 1) * 0.5,
+	}
+
+	# Perimeter wrought-iron fence runs + posts at corners, gate flanks, and every 3 tiles.
+	var fences: Array[Dictionary] = []
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			var on_x := absi(x) == r
+			var on_y := absi(y) == r
+			if not on_x and not on_y:
+				continue
+			if y == r and absi(x) <= 1:
+				continue  # 3-tile south gate opening
+			var cell := c + Vector2i(x, y)
+			if on_x and on_y:
+				fences.append({"cell": cell, "kind": "iron_fence_post"})
+				continue
+			if on_y:
+				fences.append({"cell": cell, "kind": "iron_fence_L"})
+				if (y == r and absi(x) == 2) or posmod(x + r, 3) == 0:
+					fences.append({"cell": cell, "kind": "iron_fence_post"})
+			else:
+				fences.append({"cell": cell, "kind": "iron_fence_R"})
+				if posmod(y + r, 3) == 0:
+					fences.append({"cell": cell, "kind": "iron_fence_post"})
+
+	var gate := {"cell": gate_cell, "kind": "iron_gate_L"}
+
+	# Collect props handled by CemeteryKit and tag them `kit_handled = true` so PoiManager
+	# skips legacy PropArt while keeping `p["props"]` 100% compatible with existing tests.
+	var graves: Array[Dictionary] = []
+	var standing_stones: Array[Dictionary] = []
+	var braziers: Array[Dictionary] = []
+	var lanterns: Array[Dictionary] = []
+	var occupied: Dictionary = {}
+	for pr: Dictionary in p["props"]:
+		var pc: Vector2i = pr["cell"]
+		occupied[pc] = true
+		var kind := String(pr["kind"])
+		match kind:
+			"fence":
+				pr["kit_handled"] = true
+			"grave":
+				pr["kit_handled"] = true
+				var variant := posmod(hash([c.x, c.y, pc.x, pc.y, "grave_v"]), 4) + 1
+				graves.append({"cell": pc, "variant": variant})
+			"standing_stone":
+				pr["kit_handled"] = true
+				standing_stones.append({"cell": pc})
+			"brazier":
+				pr["kit_handled"] = true
+				braziers.append({"cell": pc})
+			"lantern":
+				pr["kit_handled"] = true
+				lanterns.append({"cell": pc})
+
+	# Optional focal sarcophagi beside the north courtyard in grand cemeteries (non-blocking).
+	var sarcophagi: Array[Dictionary] = []
+	if grand:
+		for off: Vector2i in [Vector2i(-3, -r + 6), Vector2i(3, -r + 6)]:
+			var sc := c + off
+			if int(p["cells"].get(sc, -1)) == WorldGenerator.Tile.GRASS and not occupied.has(sc):
+				sarcophagi.append({"cell": sc, "kind": "sarcophagus_S"})
+				occupied[sc] = true
+
+	# Gnarled dead trees flanking the mausoleum + 2 outer yard corners (grass & unoccupied).
+	var trees: Array[Dictionary] = []
+	var tree_groups: Array = [
+		[Vector2i(-4, -r + 3), Vector2i(-5, -r + 3), Vector2i(-4, -r + 4)],
+		[Vector2i(4, -r + 3), Vector2i(5, -r + 3), Vector2i(4, -r + 4)],
+		[Vector2i(-r + 2, -r + 3), Vector2i(-r + 3, -r + 2), Vector2i(-r + 2, -r + 4)],
+		[Vector2i(r - 2, r - 3), Vector2i(r - 3, r - 2), Vector2i(r - 2, r - 4)],
+	]
+	for gi in range(tree_groups.size()):
+		for off: Vector2i in tree_groups[gi]:
+			var tc := c + off
+			if int(p["cells"].get(tc, -1)) != WorldGenerator.Tile.GRASS or occupied.has(tc):
+				continue
+			if maxi(absi(tc.x - gate_cell.x), absi(tc.y - gate_cell.y)) <= 1:
+				continue
+			if maxi(absi(tc.x - door_front.x), absi(tc.y - door_front.y)) <= 1:
+				continue
+			var tv := posmod(hash([c.x, c.y, tc.x, tc.y, "dead_tree"]), 2) + 1
+			trees.append({"cell": tc, "kind": "dead_tree_%d" % tv})
+			occupied[tc] = true
+			break
+
+	# Paved flagstone avenue, courtyard, cross-aisle, gate, and door_front cells (`floor_crypt_1..3`).
+	var paved_set: Dictionary = {}
+	var paved_cells: Array[Vector2i] = []
+	for cell: Vector2i in p["cells"]:
+		if int(p["cells"][cell]) == WorldGenerator.Tile.ROAD:
+			paved_set[cell] = true
+			paved_cells.append(cell)
+	if not grand:
+		for y in range(-r + 5, r + 1):
+			var ac := c + Vector2i(0, y)
+			if not paved_set.has(ac) and int(p["cells"].get(ac, -1)) == WorldGenerator.Tile.GRASS and not occupied.has(ac):
+				paved_set[ac] = true
+				paved_cells.append(ac)
+
+	# Non-blocking floor clutter (`rubble_1..3`, `bones_1..2`) near perimeter walls & graves.
+	var clutter: Array[Dictionary] = []
+	var clutter_kinds: Array[String] = ["rubble_1", "rubble_2", "rubble_3", "bones_1", "bones_2"]
+	for y in range(-r + 1, r):
+		for x in range(-r + 1, r):
+			var cell := c + Vector2i(x, y)
+			if occupied.has(cell) or paved_set.has(cell):
+				continue
+			if int(p["cells"].get(cell, -1)) != WorldGenerator.Tile.GRASS:
+				continue
+			if maxi(absi(cell.x - gate_cell.x), absi(cell.y - gate_cell.y)) <= 1:
+				continue
+			if maxi(absi(cell.x - door_front.x), absi(cell.y - door_front.y)) <= 1:
+				continue
+			var near_wall := absi(x) == r - 1 or absi(y) == r - 1
+			var h := posmod(hash([c.x, c.y, cell.x, cell.y, "cem_clutter"]), 100)
+			if (near_wall and h < 14) or (not near_wall and h < 5):
+				var ck := clutter_kinds[posmod(hash([c.x, c.y, cell.x, cell.y, "cem_ck"]), clutter_kinds.size())]
+				clutter.append({"cell": cell, "kind": ck})
+
+	return {
+		"mausoleum": mausoleum,
+		"fences": fences,
+		"gate": gate,
+		"graves": graves,
+		"sarcophagi": sarcophagi,
+		"trees": trees,
+		"standing_stones": standing_stones,
+		"braziers": braziers,
+		"lanterns": lanterns,
+		"clutter": clutter,
+		"paved_cells": paved_cells,
+	}
 
 
 ## Square stone walls with a gate on the front side, dirt courtyard, a barracks.

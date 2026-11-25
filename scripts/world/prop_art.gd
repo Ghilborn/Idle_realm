@@ -8,6 +8,7 @@ extends Node2D
 var kind := ""
 var cell: Vector2i
 var dungeons: Dungeons  # set for chests, which show open once looted
+var cemetery_kit_chest := false  # set by PoiManager when CemeteryKit is active
 var _t := 0.0
 var _seed := 0.0
 var _was_open := false
@@ -28,7 +29,7 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 		z_index = 1  # just in front of a building's front walls: never half hidden by them
 	if Building.hidden_indoors(at) or _indoor_rect(at):
 		add_to_group("building_parts")  # redrawn when the hero goes in or out
-	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty() or _is_crypt():
+	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty() or _is_crypt() or cemetery_kit_chest:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if kind == "chest":
 		_was_open = dungeons != null and dungeons.opened.has(cell)
@@ -149,17 +150,19 @@ func _crypt_chest_facing() -> String:
 
 
 ## Resolves the Kit v3 piece `{sheet, id, opened, dim_fallback}` for crypt `stairs_up`,
-## `stairs_down`, and `chest` (swapping opened chests to `dungeon_props/chest_open_{N,E,S,W}`),
+## `stairs_down`, and `chest` (or surface cemetery chests when `CemeteryKit` is active,
+## swapping opened chests to `dungeon_props/chest_open_{N,E,S,W}`),
 ## or `{}` when falling back to legacy `layers/props.png`.
 func crypt_kit_spec(open_override: Variant = null) -> Dictionary:
-	if not _is_crypt():
+	var use_kit_chest := kind == "chest" and (_is_crypt() or cemetery_kit_chest)
+	if not _is_crypt() and not use_kit_chest:
 		return {}
-	if kind == "stairs_up" or kind == "stairs_down":
+	if _is_crypt() and (kind == "stairs_up" or kind == "stairs_down"):
 		var res := DungeonKit.resolve_prop(kind)
 		if res.is_empty():
 			return {}
 		return {"sheet": res["sheet"], "id": res["id"], "opened": false, "dim_fallback": false}
-	if kind == "chest":
+	if use_kit_chest:
 		var is_open: bool = bool(open_override) if open_override != null else (dungeons != null and dungeons.opened.has(cell))
 		var f := _crypt_chest_facing()
 		if is_open:
@@ -177,7 +180,7 @@ func crypt_kit_spec(open_override: Variant = null) -> Dictionary:
 
 
 func _draw_crypt_kit() -> bool:
-	if not (kind in ["stairs_up", "stairs_down", "chest"]) or not _is_crypt():
+	if not ((_is_crypt() and kind in ["stairs_up", "stairs_down", "chest"]) or (cemetery_kit_chest and kind == "chest")):
 		return false
 	var spec := crypt_kit_spec()
 	if spec.is_empty():

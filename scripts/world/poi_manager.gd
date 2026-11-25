@@ -139,16 +139,28 @@ func _city_streamer(p: Dictionary) -> SettlementStreamer:
 
 func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 	var nodes: Array[Node2D] = []
+	var use_cemetery_kit := String(p.get("type", "")) == "cemetery" and p.has("cemetery_kit") and CemeteryKit.is_available()
+	if use_cemetery_kit:
+		var kit := CemeteryKit.new()
+		world.add_child(kit)
+		kit.setup(world, p)
+		nodes.append(kit)
 	for pr: Dictionary in p["props"]:
+		if use_cemetery_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["fence", "grave", "standing_stone", "brazier", "lantern"]):
+			continue
 		var prop := PropArt.new()
 		if String(pr["kind"]) == "chest":
 			prop.dungeons = world.generator.dungeons
+			if use_cemetery_kit:
+				prop.cemetery_kit_chest = true
 		prop.setup(world, pr["cell"], pr["kind"])
 		prop.visible = world.is_shown(pr["cell"])
 		world.add_child(prop)
 		nodes.append(prop)
 	for b: Dictionary in p["buildings"]:
 		if bool(b.get("plot", false)):
+			continue
+		if use_cemetery_kit and String(b.get("id", "")) == "crypt":
 			continue
 		var node := Building.new()
 		node.setup(world, b)
@@ -206,10 +218,15 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 		if not touched:
 			continue
 		for n: Node2D in a["nodes"]:
-			if not is_instance_valid(n) or n.visible:
+			if not is_instance_valid(n):
+				continue
+			if n is CemeteryKit:
+				(n as CemeteryKit).on_cells_revealed(cells)
+				continue
+			if n.visible:
 				continue
 			var at: Vector2i = n.cell if n is PropArt else (n.get_meta("cell", Vector2i(-99999, 0)) as Vector2i)
 			if revealed.has(at) or world.exploration.is_explored(at):
-				(n as PropArt).visible = true
+				n.visible = true
 		if hero != null:
 			hero.discover_poi(p)

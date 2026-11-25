@@ -1,0 +1,41 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "cemetery",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "cemetery_glow.png",
+   463,
+   407
+  ]
+ ],
+ "pieces": {
+  "crypt_mausoleum_glow": {
+   "anchor": [
+    318,
+    233
+   ],
+   "cells": [
+    5,
+    3
+   ],
+   "fire": "fire_small",
+   "kind": "cell",
+   "lit": true,
+   "of": "crypt_mausoleum",
+   "overlay": true,
+   "page": "cemetery_glow.png",
+   "rect": [
+    0,
+    0,
+    463,
+    407
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "cemetery_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

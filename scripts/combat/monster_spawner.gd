@@ -99,6 +99,12 @@ func roll_spawn(slot: Dictionary) -> Dictionary:
 	var poi: Dictionary = slot.get("poi", {})
 	if slot.has("room"):
 		var room: Rect2i = slot["room"]
+		if bool(slot.get("boss", false)):
+			var picked := _pick_boss_room_cell(room, gen)
+			if picked.is_empty():
+				return {}
+			var kind: String = slot["kind"] if String(slot["kind"]) != "" else _pick_weighted(slot["kinds"])
+			return {"cell": picked[0], "kind": kind, "level": slot["level"]}
 		for _try in 12:
 			var c := room.position + Vector2i(_rng.randi_range(0, room.size.x - 1), _rng.randi_range(0, room.size.y - 1))
 			if not gen.is_walkable(c) or (hero != null and Vector2(c - hero.cell).length() < 6.0):
@@ -128,6 +134,38 @@ func roll_spawn(slot: Dictionary) -> Dictionary:
 		if kind != "":
 			return {"cell": c, "kind": kind}
 	return {}
+
+
+func _pick_boss_room_cell(room: Rect2i, gen: WorldGenerator) -> Array[Vector2i]:
+	var tiers: Array[Rect2i] = []
+	if room.size.x >= 5 and room.size.y >= 5:
+		tiers.append(room.grow(-2))
+	if room.size.x >= 3 and room.size.y >= 3:
+		tiers.append(room.grow(-1))
+	tiers.append(room)
+	var center := room.get_center()
+	for rect: Rect2i in tiers:
+		var valid: Array[Vector2i] = []
+		var best_d2 := 1_000_000_000
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				var c := Vector2i(x, y)
+				if not gen.is_walkable(c) or (hero != null and Vector2(c - hero.cell).length() < 6.0):
+					continue
+				valid.append(c)
+				var d := c - center
+				var d2 := d.x * d.x + d.y * d.y
+				if d2 < best_d2:
+					best_d2 = d2
+		if valid.is_empty():
+			continue
+		var near_best: Array[Vector2i] = []
+		for c: Vector2i in valid:
+			var d := c - center
+			if d.x * d.x + d.y * d.y <= best_d2 + 2:
+				near_best.append(c)
+		return [near_best[_rng.randi_range(0, near_best.size() - 1)]]
+	return []
 
 
 func _pick_weighted(table: Dictionary) -> String:

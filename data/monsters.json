@@ -101,7 +101,7 @@
 		},
 		"undead_wolf": {
 			"name": "Undead Wolf", "hp": 115, "damage": [9, 15], "swing_seconds": 2.5, "skill": 56, "armor": 3,
-			"speed": 2.7, "aggro": 8, "body": ["undead_wolf"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"speed": 2.7, "aggro": 8, "body": ["undead_wolf"], "weapon": "", "tint": [1.0, 1.0, 1.0], "name_height": 148.0,
 			"loot": { "gold": [55, 120], "items": { "leather": 0.9, "silver_ore": 0.3, "wisp_light:trinket": 0.12, "moonstone:trinket": 0.04 } }
 		},
 		"fort_soldier": {

@@ -50,39 +50,61 @@ func _on_chunk_loaded(chunk: Vector2i) -> void:
 			st._on_chunk_loaded(chunk)  # (idempotent; the streamer may have connected mid-signal)
 
 
-## Stairs and chests of the dungeon level part covered by a chunk.
+## Stairs, chests, and dungeon art of every dungeon level touched by a chunk.
 func _load_dungeon_chunk(chunk: Vector2i) -> void:
 	var rect := _chunk_rect(chunk)
-	var at := Dungeons.locate(rect.get_center())
-	var lay := world.generator.dungeons.level(at["region"], at["level"])
-	if lay.is_empty():
+	var seen := {}
+	var layouts: Array[Dictionary] = []
+	for sample: Vector2i in [
+		rect.position,
+		Vector2i(rect.end.x - 1, rect.position.y),
+		Vector2i(rect.position.x, rect.end.y - 1),
+		rect.end - Vector2i.ONE,
+	]:
+		if not Dungeons.is_dungeon(sample):
+			continue
+		var at := Dungeons.locate(sample)
+		var key := [at["region"], at["level"]]
+		if seen.has(key):
+			continue
+		seen[key] = true
+		var lay := world.generator.dungeons.level(at["region"], at["level"])
+		if not lay.is_empty():
+			layouts.append(lay)
+	if layouts.is_empty():
 		return
 	var nodes: Array[Node2D] = []
-	var wanted: Array[Dictionary] = [{"cell": lay["up"], "kind": "stairs_up"}]
-	if lay.has("down"):
-		wanted.append({"cell": lay["down"], "kind": "stairs_down"})
-	for ch: Dictionary in lay["chests"]:
-		wanted.append({"cell": ch["cell"], "kind": "chest"})
-	if lay.has("smelter"):
-		wanted.append({"cell": lay["smelter"], "kind": "forge"})
-	for c: Vector2i in (lay.get("ores", {}) as Dictionary):
-		wanted.append({"cell": c, "kind": "ore_vein"})
-	for c: Vector2i in (lay.get("decor", {}) as Dictionary):
-		wanted.append({"cell": c, "kind": "stalagmite"})
-	for w in wanted:
-		if not rect.has_point(w["cell"]):
-			continue
-		var prop := PropArt.new()
-		prop.dungeons = world.generator.dungeons
-		prop.setup(world, w["cell"], w["kind"])
-		prop.visible = world.is_shown(w["cell"])
-		world.add_child(prop)
-		nodes.append(prop)
-	if bool(lay.get("mineable", false)):
-		var edges := CaveEdges.new()
-		world.add_child(edges)
-		edges.setup(world, lay, rect)
-		nodes.append(edges)
+	for lay in layouts:
+		var wanted: Array[Dictionary] = [{"cell": lay["up"], "kind": "stairs_up"}]
+		if lay.has("down"):
+			wanted.append({"cell": lay["down"], "kind": "stairs_down"})
+		for ch: Dictionary in lay["chests"]:
+			wanted.append({"cell": ch["cell"], "kind": "chest"})
+		if lay.has("smelter"):
+			wanted.append({"cell": lay["smelter"], "kind": "forge"})
+		for c: Vector2i in (lay.get("ores", {}) as Dictionary):
+			wanted.append({"cell": c, "kind": "ore_vein"})
+		for c: Vector2i in (lay.get("decor", {}) as Dictionary):
+			wanted.append({"cell": c, "kind": "stalagmite"})
+		for w in wanted:
+			if not rect.has_point(w["cell"]):
+				continue
+			var prop := PropArt.new()
+			prop.dungeons = world.generator.dungeons
+			prop.setup(world, w["cell"], w["kind"])
+			prop.visible = world.is_shown(w["cell"])
+			world.add_child(prop)
+			nodes.append(prop)
+		if bool(lay.get("mineable", false)):
+			var edges := CaveEdges.new()
+			world.add_child(edges)
+			edges.setup(world, lay, rect)
+			nodes.append(edges)
+		elif String(lay.get("style", "")) == "crypt":
+			var kit := DungeonKit.new()
+			world.add_child(kit)
+			kit.setup(world, lay, rect)
+			nodes.append(kit)
 	_dungeon_nodes[chunk] = nodes
 
 
@@ -169,6 +191,8 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 		for n in nodes:
 			if n is PropArt and is_instance_valid(n) and not (n as PropArt).visible and revealed.has((n as PropArt).cell):
 				(n as PropArt).visible = true
+			elif n is DungeonKit and is_instance_valid(n):
+				(n as DungeonKit).on_cells_revealed(cells)
 	if _active.is_empty():
 		return
 	for a: Dictionary in _active.values():

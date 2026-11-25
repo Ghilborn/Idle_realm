@@ -361,6 +361,20 @@ func _draw_cell(cell: Vector2i) -> void:
 	if generator.height_provider != null or not _height_art.is_empty():
 		if _draw_raised(cell):
 			return
+	if Dungeons.is_dungeon(cell) and generator.dungeons.style_at(cell) == "crypt":
+		# Crypt dungeons draw stone floors, walls, stubs and props via DungeonKit (Kit v3);
+		# suppress legacy ROAD_DIRT ground and mossy CLIFFS walls while keeping tile_at() intact.
+		ground.erase_cell(cell)
+		_clear_blend(cell)
+		objects.erase_cell(cell)
+		meadow.erase_cell(cell)
+		objects_front.erase_cell(cell)
+		grass.erase_cell(cell)
+		if is_fog_edge(cell) and not is_shown(cell) and tile_cached(cell) != WorldGenerator.Tile.VOID:
+			fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
+		else:
+			fog.erase_cell(cell)
+		return
 	if (Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell)) and tile_cached(cell) == WorldGenerator.Tile.VOID and not (Dungeons.is_dungeon(cell) and generator.dungeons.is_cave_rim(cell)):
 		# Solid rock beyond a dungeon's walls (or nothing beyond an upper floor's): leave it black.
 		ground.erase_cell(cell)

@@ -18,8 +18,9 @@ var lift := 0.0
 
 func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	kind = prop_kind
-	material = WorldMap.see_through
 	cell = at
+	# Floor-level crypt stairs sit flush with the stone floor; skip see_through ghost fade.
+	material = null if (_is_crypt() and (kind == "stairs_up" or kind == "stairs_down")) else WorldMap.see_through
 	position = world.map_to_local(at)
 	lift = world.generator.height_at(at) * Heights.level_px()
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
@@ -27,14 +28,20 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 		z_index = 1  # just in front of a building's front walls: never half hidden by them
 	if Building.hidden_indoors(at) or _indoor_rect(at):
 		add_to_group("building_parts")  # redrawn when the hero goes in or out
-	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty():
+	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty() or _is_crypt():
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if kind == "chest":
+		_was_open = dungeons != null and dungeons.opened.has(cell)
 	set_process(kind in ["fountain", "campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern", "torch", "wall_torch", "brazier", "candles", "round_table"])
 	if Lighting.PROP_LIGHTS.has(kind):
 		var l: Array = Lighting.PROP_LIGHTS[kind]
 		Lighting.add(self, float(l[0]), l[1], Vector2(0, -float(l[3])), float(l[2]), float(l[4]))
 	elif kind == "round_table":
 		Lighting.add(self, 90.0, Color(1.0, 0.82, 0.55), Vector2(0, -26), 0.06, 0.8)
+	elif _is_crypt() and kind == "stairs_up":
+		Lighting.add(self, 120.0, Color(0.82, 0.88, 1.0), Vector2(0, -18), 0.0, 0.7)
+	elif _is_crypt() and kind == "stairs_down":
+		Lighting.add(self, 110.0, Color(0.65, 0.72, 1.0), Vector2(0, -10), 0.04, 0.6)
 	queue_redraw()
 
 
@@ -118,11 +125,79 @@ static func _indoor_rect(c: Vector2i) -> bool:
 	return false
 
 
+## True when this prop sits inside a `style == "crypt"` dungeon.
+func _is_crypt() -> bool:
+	return dungeons != null and Dungeons.is_dungeon(cell) and dungeons.style_at(cell) == "crypt"
+
+
+## Picks the room-facing direction (N/E/S/W) for a crypt chest so its front faces into the room.
+func _crypt_chest_facing() -> String:
+	if dungeons == null or not Dungeons.is_dungeon(cell):
+		return "S"
+	var at := Dungeons.locate(cell)
+	var lay := dungeons.level(at["region"], at["level"])
+	var fc: Dictionary = lay.get("floor_cells", {})
+	if not fc.has(cell + Vector2i(0, -1)):
+		return "S"
+	if not fc.has(cell + Vector2i(-1, 0)):
+		return "E"
+	if not fc.has(cell + Vector2i(0, 1)):
+		return "N"
+	if not fc.has(cell + Vector2i(1, 0)):
+		return "W"
+	return "S"
+
+
+## Resolves the Kit v3 piece `{sheet, id, opened, dim_fallback}` for crypt `stairs_up`,
+## `stairs_down`, and `chest` (swapping opened chests to `dungeon_props/chest_open_{N,E,S,W}`),
+## or `{}` when falling back to legacy `layers/props.png`.
+func crypt_kit_spec(open_override: Variant = null) -> Dictionary:
+	if not _is_crypt():
+		return {}
+	if kind == "stairs_up" or kind == "stairs_down":
+		var res := DungeonKit.resolve_prop(kind)
+		if res.is_empty():
+			return {}
+		return {"sheet": res["sheet"], "id": res["id"], "opened": false, "dim_fallback": false}
+	if kind == "chest":
+		var is_open: bool = bool(open_override) if open_override != null else (dungeons != null and dungeons.opened.has(cell))
+		var f := _crypt_chest_facing()
+		if is_open:
+			var open_res := DungeonKit.resolve_prop("chest_open", f)
+			if not open_res.is_empty():
+				return {"sheet": open_res["sheet"], "id": open_res["id"], "opened": true, "dim_fallback": false}
+			var fb_res := DungeonKit.resolve_prop("chest", f)
+			if not fb_res.is_empty():
+				return {"sheet": fb_res["sheet"], "id": fb_res["id"], "opened": true, "dim_fallback": true}
+			return {}
+		var closed_res := DungeonKit.resolve_prop("chest", f)
+		if not closed_res.is_empty():
+			return {"sheet": closed_res["sheet"], "id": closed_res["id"], "opened": false, "dim_fallback": false}
+	return {}
+
+
+func _draw_crypt_kit() -> bool:
+	if not (kind in ["stairs_up", "stairs_down", "chest"]) or not _is_crypt():
+		return false
+	var spec := crypt_kit_spec()
+	if spec.is_empty():
+		return false
+	var m: Dictionary = BuildingKit.sheet(String(spec["sheet"])).get(String(spec["id"]), {})
+	var tex := BuildingKit.page(m) if not m.is_empty() else null
+	if tex == null:
+		return false
+	var mod := Color(0.55, 0.52, 0.58, 1.0) if bool(spec["dim_fallback"]) else Color.WHITE
+	draw_texture_rect_region(tex, BuildingKit.dest_rect(m, Vector2.ZERO), BuildingKit.src_rect(m), mod)
+	return true
+
+
 func _draw() -> void:
 	if Building.hidden_indoors(cell) and not Upstairs.is_upstairs(cell):
 		return  # indoor things show only while the building is cut away
 	if lift != 0.0:
 		draw_set_transform(Vector2(0, -lift))
+	if _draw_crypt_kit():
+		return
 	if _draw_sprite():
 		return
 	if _draw_built():

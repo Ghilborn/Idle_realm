@@ -113,6 +113,7 @@ func _initialize() -> void:
 	_run("Meadows and Deserts: where they lie, how they look, what lives there", _test_meadows_and_deserts)
 	_run("Meadow roster: deer, wolf, boar and cutpurse; deer are harmless", _test_meadow_roster)
 	_run("Meadow Cemetery overhaul: no camps in Meadow, grand cemetery layout, surface chests and Meadow Crypt", _test_meadow_cemetery_overhaul)
+	_run("cemetery kit: mausoleum alignment, iron fence/gate, varied graves, clutter, walkability and fallback", _test_cemetery_kit)
 	_run("surface POI chests: PoiManager wires dungeons, Brain proposes CHEST and Hero loots end-to-end", _test_surface_poi_chest_looting)
 	_run("timid deer run from the hero and never fight", _test_timid_deer_flees)
 	_run("beginner cellar removed; world monsters toughened over listed stats", _test_beginner_dungeon_removed)
@@ -176,6 +177,15 @@ func _initialize() -> void:
 	_run("city kinds: overrides merge and name known buildings", preload("res://tests/test_city_kinds.gd").new(self).apply_kind_merges)
 	_run("city kinds: old layout versions keep cities, roads and the home city", preload("res://tests/test_city_kinds.gd").new(self).old_versions_unchanged)
 	_run("city kinds: highways join cities, wide, order-free", preload("res://tests/test_city_kinds.gd").new(self).highways_join_cities)
+	_run("open cities: about 70 buildings, every trade once, needed services present", preload("res://tests/test_open_cities.gd").new(self).counts_and_types)
+	_run("open cities: 3+ clear cells between buildings and to walls", preload("res://tests/test_open_cities.gd").new(self).gaps)
+	_run("open cities: one plot for sale, big enough for the keep, inside the wall, on a street", preload("res://tests/test_open_cities.gd").new(self).one_plot)
+	_run("open cities: every door reaches a gate; leftover ground is garden", preload("res://tests/test_open_cities.gd").new(self).doors_and_ground)
+	_run("open cities: size and building coverage", preload("res://tests/test_open_cities.gd").new(self).size_and_coverage)
+	_run("open cities: mostly one storey, many shaped, no courtyards", preload("res://tests/test_open_cities.gd").new(self).stories_and_shapes)
+	_run("open cities: deterministic, shared data untouched", preload("res://tests/test_open_cities.gd").new(self).deterministic)
+	_run("open cities: shacks cluster, villas in gardens", preload("res://tests/test_open_cities.gd").new(self).homes_placed)
+	_run("open cities: layout version 4 unchanged", preload("res://tests/test_open_cities.gd").new(self).old_versions_unchanged)
 	_run("roles: every service building is staffed by day; the court, slums, jail", preload("res://tests/test_roles.gd").new(self).staffed_by_day)
 	_run("roles: guards at every gate by day and night; wall patrols", preload("res://tests/test_roles.gd").new(self).guards_at_gates)
 	_run("roles: open-at-night buildings have a night shift; shops close", preload("res://tests/test_roles.gd").new(self).night_shift)
@@ -197,6 +207,7 @@ func _initialize() -> void:
 	_run("building variety: weighted picks, seeded per building, 3+ wall and roof sets in the common district", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_pick() + load("res://tests/test_building_variety.gd").check_deterministic(7) + load("res://tests/test_building_variety.gd").check_weights(7): _check(false, f))
 	_run("building variety: type looks attach their add-ons; dressing on free yard cells only, doors stay reachable", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_type_looks() + load("res://tests/test_building_variety.gd").check_dressing(): _check(false, f))
 	_run("building variety: 30-40% shaped with a U or court; v2 kit assembles every combination; v1 unchanged", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_shapes(7) + load("res://tests/test_building_variety.gd").check_assembles(7) + load("res://tests/test_building_variety.gd").check_combinations(7) + load("res://tests/test_building_variety.gd").check_seating(7) + load("res://tests/test_building_variety.gd").check_glow() + load("res://tests/test_building_variety.gd").check_v1_unchanged(): _check(false, f))
+	_run("openview: a building covering the hero is cut low; the default camera is 1.4x out", func() -> void: for f: String in load("res://tests/test_hero_visible.gd").check(): _check(false, f))
 	_run("art scale: helper maths, hero sprite fit, camera zoom, terrain and fx stay at 1", func() -> void: for f: String in load("res://tests/test_art_scale.gd").check(): _check(false, f))
 	_run("char scale: a 2x character sheet is drawn at half size, feet in place", func() -> void: for f: String in load("res://tests/test_char_scale.gd").check(): _check(false, f))
 	_run("path resume: a resumed townsfolk search equals a one-shot search", load("res://tests/test_path_resume.gd").new(_check, _world_cfg, root).resumed_equals_one_shot)
@@ -1380,6 +1391,7 @@ func _test_spawning() -> void:
 	world.free()
 
 
+
 func _test_hero_fights_and_loots() -> void:
 	var cw := _combat_world(4711, Vector2i(140, 140), ["bloodthirsty"], true)
 	var world: WorldMap = cw[0]
@@ -1406,6 +1418,7 @@ func _test_hero_fights_and_loots() -> void:
 	world.free()
 
 
+
 func _test_hero_avoids_deadly_fights() -> void:
 	var cw := _combat_world(4712, Vector2i(140, 140), [], true)
 	var world: WorldMap = cw[0]
@@ -1427,6 +1440,7 @@ func _test_hero_avoids_deadly_fights() -> void:
 	_check(Personality.from_ids(["reckless"]).k("risk_tolerance") > Personality.from_ids(["cautious"]).k("risk_tolerance"), "Reckless should accept more risk")
 	spawner.free()
 	world.free()
+
 
 
 func _test_flee_and_bandage() -> void:
@@ -1452,6 +1466,7 @@ func _test_flee_and_bandage() -> void:
 	_check(hero.hp > hero.max_hp * 0.4, "bandage didn't heal")
 	spawner.free()
 	world.free()
+
 
 
 func _test_death_and_corpse_run() -> void:
@@ -1489,6 +1504,7 @@ func _test_death_and_corpse_run() -> void:
 		_check(events.has(ev), "no '%s' in the log" % ev)
 	spawner.free()
 	world.free()
+
 
 
 # --- Milestone 6: points of interest ----------------------------------------------
@@ -1626,6 +1642,7 @@ func _test_poi_life() -> void:
 	manager.free()
 	spawner.free()
 	world.free()
+
 
 
 func _test_shrines_and_rumours() -> void:
@@ -1830,6 +1847,7 @@ func _test_dungeon_monsters_and_chests() -> void:
 	world.free()
 
 
+
 # --- Milestone 9 and bosses ---------------------------------------------------------
 
 func _test_one_time_bosses() -> void:
@@ -1904,6 +1922,7 @@ func _test_one_time_bosses() -> void:
 	_check(spawner.alive_count() == before + 1 or not Dungeons.beaten_today(world.generator.dungeons.defeated_bosses, boss.spawn_id, hero.clock), "and is back the next day")
 	spawner.free()
 	world.free()
+
 
 
 func _test_gear_and_prices() -> void:
@@ -5646,25 +5665,27 @@ func _test_settlement_density() -> void:
 
 func _test_settlement_contents() -> void:
 	var data := GameData.load_json("res://data/settlements.json")
+	var open := BuildingShape.layout_version >= 5  # open cities: one tavern (market), one plot for sale, no back buildings
 	var farms := 0
 	for site_kind in ["plain", "coast"]:
 		var c := _settlement(21, "city", site_kind)
 		_check(c.count_type("castle") == 1 and c.buildings[0].get("throne_room", false), "%s city: one castle with a throne room" % site_kind)
-		for t in ["tavern", "brothel", "fighting_pit"]:
+		for t in (["brothel", "fighting_pit"] if open else ["tavern", "brothel", "fighting_pit"]):
 			# (With the building gap the slum lots are too thin for the 8x7 fighting pit in some cities: it
 			# then takes its fallback district, residential or professions, as settlements.json "fallback" says.)
 			var in_slums := c.count_type(t, "slums") >= 1
 			if t == "fighting_pit" and not in_slums:
 				in_slums = c.count_type(t, "residential") + c.count_type(t, "professions") >= 1
-			_check(in_slums, "%s city: a %s in the slums (or its fallback district)" % [site_kind, t])
+			_check(in_slums or (open and c.count_type(t) == 1), "%s city: a %s in the slums (or its fallback district)" % [site_kind, t])
 		for t in ["temple", "jail", "hospital"]:
 			_check(c.buildings.any(func(b: Dictionary) -> bool: return b.type == t and b.landmark), "%s city: landmark %s" % [site_kind, t])
 		var fountains := c.landmarks.filter(func(m: Dictionary) -> bool: return m.type == "fountain").size()
 		_check(fountains >= 1 and fountains <= 3, "%s city: 1-3 fountains (%d)" % [site_kind, fountains])
 		_check(c.landmarks.any(func(m: Dictionary) -> bool: return m.type == "gallows"), "%s city: gallows" % site_kind)
 		_check(c.plazas.any(func(p: Dictionary) -> bool: return p.type == "town_square"), "%s city: a town square" % site_kind)
-		_check(c.count_type("plot_for_sale") >= 3, "%s city: at least 3 plots for sale (%d)" % [site_kind, c.count_type("plot_for_sale")])
-		_check(c.count_type("plot_for_sale", "garden") >= 2, "%s city: plots for sale mostly in the garden district" % site_kind)
+		_check(c.count_type("plot_for_sale") >= (1 if open else 3), "%s city: at least %d plots for sale (%d)" % [site_kind, 1 if open else 3, c.count_type("plot_for_sale")])
+		if not open:
+			_check(c.count_type("plot_for_sale", "garden") >= 2, "%s city: plots for sale mostly in the garden district" % site_kind)
 		_check(not c.hitching_posts.is_empty() and not c.fields.is_empty(), "%s city: hitching posts and fields" % site_kind)
 		for p in c.hitching_posts:
 			_check(c.kind[c.idx(p.cell)] == SettlementLayout.Kind.MAIN, "hitching posts stand on main streets")
@@ -5673,7 +5694,7 @@ func _test_settlement_contents() -> void:
 			_check(bool(b.open_at_night) == (b.type in ["tavern", "brothel", "fighting_pit", "castle"]), "open at night: %s" % b.type)
 		if site_kind == "coast":
 			_check(not c.docks.is_empty() and c.districts.any(func(d: Dictionary) -> bool: return d.type == "docks"), "a coastal city has docks")
-			_check(c.count_type("warehouse", "docks") >= 1, "the docks have warehouses")
+			_check(c.count_type("warehouse", "" if open else "docks") >= 1, "the docks have warehouses (open cities: a warehouse somewhere reachable)")
 			_check(c.gates.any(func(g: Dictionary) -> bool: return g.type == "water_gate"), "the sea wall has water gates")
 		var backs := c.buildings.filter(func(b: Dictionary) -> bool: return b.get("back", false))
 		_check(backs.is_empty(), "%s city: no back buildings by default (%d)" % [site_kind, backs.size()])
@@ -5681,6 +5702,8 @@ func _test_settlement_contents() -> void:
 		for dtype in data.required:
 			for t in data.required[dtype]:
 				if dtype in ["docks", "mine"] and not c.districts.any(func(d: Dictionary) -> bool: return d.type == dtype):
+					continue
+				if open and dtype == "slums" and t == "tavern":
 					continue
 				_check(c.count_type(t) >= 1, "%s city: required %s (for the %s)" % [site_kind, t, dtype])
 		_check(c.count_type("stables") == 1, "%s city: one public Stables (%d)" % [site_kind, c.count_type("stables")])
@@ -5706,7 +5729,8 @@ func _test_settlement_contents() -> void:
 	_check(rv.streets.any(func(st: Dictionary) -> bool: return st["class"] == "bridge"), "a river city: more bridges than the main streets'")
 	_check(rv.districts.any(func(d: Dictionary) -> bool: return d.type == "docks") and not rv.docks.is_empty(), "a river city: docks with piers")
 	var m := _settlement(5, "city", "mountain")
-	_check(not m.mine_entrance.is_empty() and m.districts.any(func(d: Dictionary) -> bool: return d.type == "mine"), "a city by a mountain has a mine district and entrance")
+	# (Open cities have a smaller wall: the rock may lie outside it, then there is no mine district.)
+	_check(BuildingShape.layout_version >= 5 or (not m.mine_entrance.is_empty() and m.districts.any(func(d: Dictionary) -> bool: return d.type == "mine")), "a city by a mountain has a mine district and entrance")
 	for s in [7, 8, 9]:
 		var v := _settlement(s, "village", "plain" if s != 8 else "river")
 		var homes := v.count_type("farmhouse")
@@ -5807,12 +5831,13 @@ func _test_settlement_service() -> void:
 		var n := st.buildings.size()
 		# (Layout version 3 keeps a clear cell between buildings: ~15-25% fewer, smaller buildings, so the
 		# floor is 250 (was 300), unbuilt ground up to 25% (was 18%) and block cover 72% (was 80%).)
-		_check(n >= 250 and n <= 450, "%s: 250-450 buildings (%d)" % [name, n])
+		var open_city := BuildingShape.layout_version >= 5
+		_check(n >= (60 if open_city else 250) and n <= (80 if open_city else 450), "%s: %s buildings (%d)" % [name, "60-80 (open city)" if open_city else "250-450", n])
 		# Density: little unbuilt ground inside the wall outside the garden district; lots covered.
 		var lf := st.layout.leftover_fraction()
 		var cov: float = st.layout.block_stats.get("coverage", 0.0)
-		_check(lf <= 0.25, "%s: at most 25%% of the ground inside the wall is unbuilt (%.1f%%)" % [name, lf * 100.0])
-		_check(cov >= 0.72, "%s: buildings cover at least 72%% of the blocks (%.1f%%)" % [name, cov * 100.0])
+		_check(open_city or lf <= 0.25, "%s: at most 25%% of the ground inside the wall is unbuilt (%.1f%%)" % [name, lf * 100.0])
+		_check(open_city or cov >= 0.72, "%s: buildings cover at least 72%% of the blocks (%.1f%%)" % [name, cov * 100.0])
 		var small := st.layout.buildings.filter(func(b: Dictionary) -> bool: return not st.layout.fits_footprint(b, b.type))
 		_check(small.is_empty(), "%s: every building fits its type's min_footprint (%d too small)" % [name, small.size()])
 		_check(st.unknown_types.is_empty(), "%s: every building type is in the catalogue %s" % [name, st.unknown_types])
@@ -6794,4 +6819,226 @@ func _test_dungeon_boss_spawn_inset() -> void:
 		"2x2 boss room should fall back cleanly to full room (%s)" % [r2])
 
 	spawner.free()
+	world.free()
+
+
+func _test_cemetery_kit() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg)
+	var grand_cem := {}
+	var small_cem := {}
+	for ry in range(-18, 18):
+		for rx in range(-18, 18):
+			var r := Vector2i(rx, ry)
+			var ro := g.pois.rolled(r)
+			if String(ro["type"]) != "cemetery":
+				continue
+			var p := g.pois.poi_in_region(r)
+			if p.is_empty():
+				continue
+			if int(p["radius"]) >= 11 and grand_cem.is_empty():
+				grand_cem = p
+			elif int(p["radius"]) < 11 and small_cem.is_empty():
+				small_cem = p
+			if not grand_cem.is_empty() and not small_cem.is_empty():
+				break
+		if not grand_cem.is_empty() and not small_cem.is_empty():
+			break
+	_check(not grand_cem.is_empty(), "expected a grand cemetery POI to test")
+	if grand_cem.is_empty():
+		return
+
+	var targets: Array[Dictionary] = [grand_cem]
+	if not small_cem.is_empty():
+		targets.append(small_cem)
+
+	for p in targets:
+		var c: Vector2i = p["center"]
+		var r: int = p["radius"]
+		var grand := r >= 11
+		var b: Dictionary = (p["buildings"] as Array)[0]
+		_check(String(b["id"]) == "crypt" and String(b.get("kit_landmark", "")) == "crypt_mausoleum",
+			"%s buildings[0] should tag kit_landmark == 'crypt_mausoleum'" % p["name"])
+		var b_rect: Rect2i = b["rect"]
+		var expected_w := 5 if r >= 7 else 3
+		_check(b_rect.size == Vector2i(expected_w, 3), "%s crypt size %s expected (%d, 3)" % [p["name"], b_rect.size, expected_w])
+		_check(p.has("cemetery_kit"), "%s missing cemetery_kit dict" % p["name"])
+		var kit: Dictionary = p["cemetery_kit"]
+
+		# 1. Mausoleum alignment & walkability of door_front / gate / avenue.
+		var maus: Dictionary = kit["mausoleum"]
+		_check(maus["rect"] == b_rect, "%s mausoleum rect must match buildings[0].rect" % p["name"])
+		var exp_u := float(b_rect.position.x) + float(b_rect.size.x - 1) * 0.5
+		var exp_v := float(b_rect.position.y) + float(b_rect.size.y - 1) * 0.5
+		_check(is_equal_approx(float(maus["center_u"]), exp_u) and is_equal_approx(float(maus["center_v"]), exp_v),
+			"%s mausoleum center (%s, %s) != expected (%s, %s)" % [p["name"], maus["center_u"], maus["center_v"], exp_u, exp_v])
+		var door_front: Vector2i = b["door_front"]
+		var gate_cell := c + Vector2i(0, r)
+		_check(g.is_walkable(door_front), "%s door_front %s must be walkable" % [p["name"], door_front])
+		_check(g.is_walkable(gate_cell), "%s gate cell %s must be walkable" % [p["name"], gate_cell])
+
+		# 2. Gate & perimeter iron fence continuity.
+		var gate: Dictionary = kit["gate"]
+		_check(gate["cell"] == gate_cell and String(gate["kind"]) == "iron_gate_L",
+			"%s gate should be iron_gate_L at %s (got %s)" % [p["name"], gate_cell, gate])
+		var fence_by_cell := {}
+		var post_cells := {}
+		for f: Dictionary in kit["fences"]:
+			var fc: Vector2i = f["cell"]
+			var fk := String(f["kind"])
+			_check(fk in ["iron_fence_L", "iron_fence_R", "iron_fence_post"], "%s unexpected fence kind %s" % [p["name"], fk])
+			if not fence_by_cell.has(fc):
+				fence_by_cell[fc] = []
+			(fence_by_cell[fc] as Array).append(fk)
+			if fk == "iron_fence_post":
+				post_cells[fc] = true
+		for gx in range(-1, 2):
+			_check(not fence_by_cell.has(c + Vector2i(gx, r)), "%s south gate opening should have no fence at x=%d" % [p["name"], gx])
+		for corner: Vector2i in [Vector2i(-r, -r), Vector2i(r, -r), Vector2i(-r, r), Vector2i(r, r)]:
+			_check(post_cells.has(c + corner), "%s missing corner iron_fence_post at %s" % [p["name"], c + corner])
+		# South gate flanks (+/-2, r) must NOT have redundant iron_fence_post piers (iron_gate_L has its own).
+		_check(not post_cells.has(c + Vector2i(-2, r)) and not post_cells.has(c + Vector2i(2, r)),
+			"%s south gate flanks (+/-2, r) should not place redundant iron_fence_post" % p["name"])
+		for x in range(-r + 1, r):
+			var nc := c + Vector2i(x, -r)
+			_check(fence_by_cell.has(nc) and (fence_by_cell[nc] as Array).has("iron_fence_L"),
+				"%s north perimeter missing iron_fence_L at %s" % [p["name"], nc])
+		for y in range(-r + 1, r):
+			var wc := c + Vector2i(-r, y)
+			var ec := c + Vector2i(r, y)
+			_check(fence_by_cell.has(wc) and (fence_by_cell[wc] as Array).has("iron_fence_R"),
+				"%s west perimeter missing iron_fence_R at %s" % [p["name"], wc])
+			_check(fence_by_cell.has(ec) and (fence_by_cell[ec] as Array).has("iron_fence_R"),
+				"%s east perimeter missing iron_fence_R at %s" % [p["name"], ec])
+
+		# 3. Varied graves 1..4 & kit_handled tagging on p["props"].
+		var graves: Array = kit["graves"]
+		var grave_variants := {}
+		for gr: Dictionary in graves:
+			var v := int(gr["variant"])
+			_check(v >= 1 and v <= 4, "%s grave variant %d out of 1..4" % [p["name"], v])
+			grave_variants[v] = true
+		if grand:
+			_check(grave_variants.size() >= 3, "%s grand cemetery should show varied grave_1..4 (got %d variants)" % [p["name"], grave_variants.size()])
+		var prop_cells := {}
+		for pr: Dictionary in p["props"]:
+			prop_cells[pr["cell"]] = true
+			var pk := String(pr["kind"])
+			if pk in ["fence", "grave", "standing_stone", "brazier", "lantern"]:
+				_check(bool(pr.get("kit_handled", false)), "%s prop %s should be tagged kit_handled=true" % [p["name"], pk])
+			elif pk == "chest":
+				_check(not bool(pr.get("kit_handled", false)), "%s chest prop must remain interactive (kit_handled=false)" % p["name"])
+
+		# 4. Family mausoleums (`mausoleum_small_L` / `mausoleum_small_R`), dead trees, paved cells, and clutter.
+		var family_m: Array = kit.get("mausoleums", [])
+		if grand:
+			_check(family_m.size() >= 2, "%s grand cemetery should place >= 2 family mausoleums (got %d)" % [p["name"], family_m.size()])
+		for fm: Dictionary in family_m:
+			var fkind := String(fm["kind"])
+			var fr: Rect2i = fm["rect"]
+			_check(fkind in ["mausoleum_small_L", "mausoleum_small_R"], "%s unexpected family mausoleum kind %s" % [p["name"], fkind])
+			var exp_sz := Vector2i(3, 2) if fkind == "mausoleum_small_L" else Vector2i(2, 3)
+			_check(fr.size == exp_sz, "%s %s rect size %s != %s" % [p["name"], fkind, fr.size, exp_sz])
+			var f_exp_u := float(fr.position.x) + float(fr.size.x - 1) * 0.5
+			var f_exp_v := float(fr.position.y) + float(fr.size.y - 1) * 0.5
+			_check(is_equal_approx(float(fm["u"]), f_exp_u) and is_equal_approx(float(fm["v"]), f_exp_v),
+				"%s %s center (%s, %s) != expected (%s, %s)" % [p["name"], fkind, fm["u"], fm["v"], f_exp_u, f_exp_v])
+			_check(not fr.intersects(b_rect), "%s family mausoleum overlaps crypt_mausoleum" % p["name"])
+			for fy in range(fr.position.y, fr.end.y):
+				for fx in range(fr.position.x, fr.end.x):
+					var fcell := Vector2i(fx, fy)
+					_check(int(p["cells"].get(fcell, -1)) == WorldGenerator.Tile.BUILDING,
+						"%s family mausoleum cell %s should be BUILDING" % [p["name"], fcell])
+					_check(not prop_cells.has(fcell), "%s family mausoleum cell %s overlaps prop/chest" % [p["name"], fcell])
+			# 1-tile front apron must stay walkable.
+			if fkind == "mausoleum_small_L":
+				for fx in range(fr.position.x, fr.end.x):
+					_check(g.is_walkable(Vector2i(fx, fr.end.y)), "%s mausoleum_small_L front apron must be walkable" % p["name"])
+			else:
+				for fy in range(fr.position.y, fr.end.y):
+					_check(g.is_walkable(Vector2i(fr.end.x, fy)), "%s mausoleum_small_R front apron must be walkable" % p["name"])
+
+		var trees: Array = kit["trees"]
+		_check(trees.size() >= 2, "%s expected at least 2 dead trees (got %d)" % [p["name"], trees.size()])
+		for tr: Dictionary in trees:
+			var tc: Vector2i = tr["cell"]
+			_check(String(tr["kind"]) in ["dead_tree_1", "dead_tree_2"], "%s unexpected tree kind %s" % [p["name"], tr["kind"]])
+			_check(int(p["cells"].get(tc, -1)) == WorldGenerator.Tile.GRASS and not prop_cells.has(tc),
+				"%s tree at %s must sit on unoccupied GRASS" % [p["name"], tc])
+		var paved: Array = kit["paved_cells"]
+		_check(paved.has(door_front) and paved.has(gate_cell), "%s paved_cells must include door_front and gate_cell" % p["name"])
+		for cl: Dictionary in kit["clutter"]:
+			var cc: Vector2i = cl["cell"]
+			_check(String(cl["kind"]) in ["rubble_1", "rubble_2", "rubble_3", "bones_1", "bones_2"],
+				"%s unexpected clutter kind %s" % [p["name"], cl["kind"]])
+			_check(int(p["cells"].get(cc, -1)) == WorldGenerator.Tile.GRASS and not prop_cells.has(cc),
+				"%s clutter at %s must be non-blocking unoccupied GRASS" % [p["name"], cc])
+			_check(cc != door_front and cc != gate_cell, "%s clutter must not sit on door_front or gate" % p["name"])
+
+	# 5. Determinism check.
+	var g2 := WorldGenerator.new(4242, _world_cfg)
+	var grand_again := g2.pois.poi_in_region(grand_cem["id"])
+	_check(grand_again["cemetery_kit"] == grand_cem["cemetery_kit"], "cemetery_kit generation must be deterministic")
+
+	# 6. CemeteryKit piece contract, graceful fallback & surface chest Kit v3 spec.
+	for i in range(3):
+		var fl := CemeteryKit.resolve_floor(i)
+		_check(not fl.is_empty(), "CemeteryKit.resolve_floor(%d) should resolve to a Kit v3 floor tile" % i)
+	for reused in ["brazier", "lantern_post", "sarcophagus_S", "rubble_1", "rubble_2", "rubble_3", "bones_1", "bones_2"]:
+		var res := CemeteryKit.resolve_piece(reused)
+		_check(not res.is_empty(), "CemeteryKit.resolve_piece('%s') should resolve from existing Kit v3 sheets" % reused)
+	var sheet_ready := BuildingKit.has_piece("cemetery", "crypt_mausoleum")
+	_check(CemeteryKit.is_available() == sheet_ready, "CemeteryKit.is_available() must match BuildingKit.has_piece('cemetery', 'crypt_mausoleum')")
+
+	var cw := _combat_world(4242, grand_cem["center"], [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var manager := PoiManager.new()
+	root.add_child(manager)
+	manager.setup(world, hero)
+	world.reveal(grand_cem["center"], int(grand_cem["radius"]) + 2)
+
+	var kit_nodes: Array[CemeteryKit] = []
+	var crypt_buildings := 0
+	var chest_props: Array[PropArt] = []
+	for child in world.get_children():
+		if child is CemeteryKit:
+			kit_nodes.append(child as CemeteryKit)
+		elif child is Building and String((child as Building).info.get("id", "")) == "crypt":
+			crypt_buildings += 1
+		elif child is PropArt and (child as PropArt).kind == "chest":
+			chest_props.append(child as PropArt)
+
+	if sheet_ready:
+		_check(kit_nodes.size() == 1, "PoiManager should spawn 1 CemeteryKit node when cemetery sheet is available")
+		_check(crypt_buildings == 0, "PoiManager should skip legacy crypt Building when CemeteryKit is active")
+		var ck := kit_nodes[0]
+		_check(ck.drawn_mausoleum_count == 1 and ck.drawn_fence_count > 0 and ck.drawn_grave_count > 0 and ck.drawn_floor_count > 0,
+			"CemeteryKit should draw mausoleum, fences, graves, and pavement")
+		_check(ck.fire_count >= 2 and ck.light_count >= 3, "CemeteryKit should spawn mausoleum & brazier fires/lights")
+		if not chest_props.is_empty():
+			_check(chest_props[0].cemetery_kit_chest, "PoiManager should enable cemetery_kit_chest on surface chests")
+	else:
+		_check(kit_nodes.is_empty(), "PoiManager should fall back cleanly without CemeteryKit when cemetery sheet is absent")
+		_check(crypt_buildings == 1, "PoiManager should spawn legacy crypt Building when cemetery sheet is absent")
+		# Direct CemeteryKit instantiation still handles missing sheet cleanly with 0 drawn items.
+		var probe := CemeteryKit.new()
+		world.add_child(probe)
+		probe.setup(world, grand_cem)
+		_check(probe.drawn_mausoleum_count == 0 and probe.slab_count == 0, "CemeteryKit fallback should draw 0 slabs when sheet is absent")
+		probe.queue_free()
+
+	# Verify PropArt surface cemetery chest Kit v3 closed/open spec.
+	if not chest_props.is_empty():
+		var cp := chest_props[0]
+		var prev_flag := cp.cemetery_kit_chest
+		cp.cemetery_kit_chest = true
+		var closed_spec := cp.crypt_kit_spec(false)
+		var open_spec := cp.crypt_kit_spec(true)
+		_check(String(closed_spec.get("sheet", "")) == "furniture" and String(closed_spec.get("id", "")) == "chest_S",
+			"cemetery chest closed spec should be furniture/chest_S (got %s)" % [closed_spec])
+		_check(String(open_spec.get("sheet", "")) == "dungeon_props" and String(open_spec.get("id", "")) == "chest_open_S",
+			"cemetery chest open spec should be dungeon_props/chest_open_S (got %s)" % [open_spec])
+		cp.cemetery_kit_chest = prev_flag
+
+	manager.free()
 	world.free()

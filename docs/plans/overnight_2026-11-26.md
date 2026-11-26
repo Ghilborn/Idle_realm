@@ -43,3 +43,18 @@ the morning, if usage allows.
 - stream agent a5d6e6081fc873db1 started ~07:20Z on the world_map.gd on_hero_moved freezes.
 - stream fix: most multi-second sim steps were the sim not mirroring main.gd (defer_draws, threaded GroundBlend, prelink); real fixes: GroundBlend decodes the terrain atlas once and warms one kind a frame (`prewarm_step`), `Waystones.near` 9 grid points not 25. prof_frames seed 7 unchanged (median 16.7, p99 ~27, max ~130 ms, before and after). Full check: 248 passed, 1 timing flake (settlement interiors 2.56 vs 2.5 ms under 8 parallel; passes alone).
 - Open for owner: a jump/teleport to far unprepared ground still costs up to 6 s (`Roads._ensure` cold); fix would be `roads.warm_around(dest)` behind a fade in hero.gd.
+
+## Morning: decisions for the owner
+
+Commits: 017e3b0 (temple prayer, way-round search, market stalls + idlers, Z/plus/offset shapes), 4abd137 (roof table),
+2190da3 (hero no longer loops at a dead-end gate, seed 2), 6d88859 (streaming freezes far out). Nothing merged or pushed.
+
+1. Temple prayer: items and gold back for a 10% donation after 3 retreats. OK?
+2. Plus-shaped buildings: need `Vector2i(b.door)` passed as the 5th arg of `BuildingShape.make` in `settlement_layout.gd` `_make_shapes`
+   (the shapes agent's edit was refused, so it is left for you). Until then only Z and offset appear.
+3. Idle townsfolk: only the 6 `residents` (townsfolk.json) idle at the market / tavern. Raise it (eats the ~60 cap)?
+4. Sitting art (benches, tavern seats people sit on): idlers stand for now. Make it (art ladder, tier 1 first)?
+5. Teleport / jump to far unprepared ground still freezes up to 6 s (cold `Roads._ensure`). Warm the roads behind a fade?
+6. Play-test v0.51.0 + tonight's work; then merge open-cities into voxel-hero-redesign?
+
+Not done: art add-ons (turret, octagon bay, water gates, bushes) need your tier-1 approval; flip-flop sweep on more seeds.

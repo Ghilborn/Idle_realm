@@ -146,7 +146,7 @@ func house_moves_to_the_new_plot() -> void:
 		_check(int(hero2.city_plot.get("price", 0)) == 330 and hero2.bank_gold == 2222, "%s: no second payment, no refund (bank %d)" % [tag, hero2.bank_gold])
 		_check(hero2.house.furniture_count("bed") == 1 and hero2.house.furniture_count("rug") == 2 and hero2.house.furniture_count("storage_chest") == 1, "%s: furniture kept" % tag)
 		_check(int(hero2.house.storage.items.get("silver_ore", 0)) == 7 and is_equal_approx(hero2.house.built_at, 50.0), "%s: stored goods and age kept" % tag)
-		_check(int(hero2.stall["items"].get("hatchet:iron_ore", 0)) == 3 and int(hero2.stall["earned"]) == 99, "%s: the stall kept" % tag)
+		_check(int(hero2.stall["items"].get("battle_axe:iron_ore", 0)) == 3 and int(hero2.stall["earned"]) == 99, "%s: the stall kept" % tag)
 		_check(g2.is_walkable(hero2.house.door_front()) and CityPlots.rect_ok(g2, plot, hero2.house.rect, hero2.house.rect), "%s: the door reaches the street" % tag)
 		_check(not g2.structures.has(old_rect.get_center()) or old_rect.intersects(hero2.house.rect), "%s: the old house's walls are gone" % tag)
 		_check(not g2.safe_rects.has(old_rect.grow(2)), "%s: the old safe zone is gone" % tag)

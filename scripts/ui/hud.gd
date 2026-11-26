@@ -878,9 +878,9 @@ func show_bag(hero: Hero) -> void:
 	for id: String in bag.items:
 		if Gathering.is_gathering_tool(id):
 			tools.append(Inventory.item_name(id))
-	if Gear.weapon_base(String(hero.equipment.get("weapon", ""))) == "hatchet":
+	if Gear.weapon_base(String(hero.equipment.get("weapon", ""))) == "battle_axe":
 		tools.append(Gear.name_of(String(hero.equipment["weapon"])) + " (wielded)")
-	var tl := _label("Tools: %s" % (", ".join(tools) if not tools.is_empty() else "none. Can't chop wood (needs a hatchet) or mine (needs a pickaxe) until one is bought."), 17)
+	var tl := _label("Tools: %s" % (", ".join(tools) if not tools.is_empty() else "none. Can't chop wood (needs a battle axe) or mine (needs a pickaxe) until one is bought."), 17)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tl.modulate = Color(1, 1, 1, 0.8) if not tools.is_empty() else Color("ffb38a")
 	_bag_box.add_child(tl)

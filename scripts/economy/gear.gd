@@ -1,13 +1,40 @@
 class_name Gear
 extends RefCounted
 ## Equipment made of materials (data/gear.json). A gear id is "base:material", e.g.
-## "longsword:iron_ore" (an Iron Longsword). The material scales the base's power and value.
+## "sword:iron_ore" (an Iron Sword). The material scales the base's power and value.
 ## A third part holds extras: magic bonuses ("dmg=20;skill.mining=5") and, for crafted
 ## pieces, quality ("q=low" Crude, "q=high" Exceptional; standard has none).
 
 const DATA_PATH := "res://data/gear.json"
 
+## Legacy weapon and shield bases remapped to the canonical 13-item roster.
+const LEGACY_BASES := {
+	"shortsword": "sword",
+	"longsword": "sword",
+	"greatsword": "bardiche",
+	"hatchet": "battle_axe",
+	"staff": "quarterstaff",
+	"greatstaff": "mage_staff",
+	"shortbow": "bow",
+	"longbow": "bow",
+	"buckler": "shield",
+	"kite_shield": "shield",
+	"tower_shield": "shield",
+}
+
 static var _data: Dictionary = {}
+
+
+static func migrate_id(id: String) -> String:
+	if id == "":
+		return id
+	if is_gear(id):
+		var base := id.get_slice(":", 0)
+		if LEGACY_BASES.has(base):
+			var rest := id.substr(base.length())
+			return String(LEGACY_BASES[base]) + rest
+		return id
+	return String(LEGACY_BASES.get(id, id))
 
 
 static func data() -> Dictionary:
@@ -75,6 +102,7 @@ static func parse(id: String) -> Dictionary:
 		def["family"] = "paper"
 		def["weight"] = 2
 		def["armor"] = 0.0
+		def["layer"] = "spellbook"
 		return {"base": base, "material": material, "slot": "offhand", "def": def, "mat": {"name": "", "power": 1.0, "value": 1.0, "difficulty": 0}}
 	if slot == "":
 		return {}
@@ -144,6 +172,26 @@ static func parry_of(id: String) -> float:
 
 static func is_two_handed(id: String) -> bool:
 	return bool(Combat.weapon(weapon_base(id)).get("two_handed", false)) if id != "" else false
+
+
+static func is_dual_wield(id: String) -> bool:
+	var g := parse(id)
+	return not g.is_empty() and bool(g["def"].get("dual_wield", false))
+
+
+static func is_caster_weapon(id: String) -> bool:
+	var g := parse(id)
+	return not g.is_empty() and String(g["slot"]) == "weapon" and (g["def"] as Dictionary).has("spell")
+
+
+## Sprite layer for an item worn in the off hand ("" for none).
+static func offhand_layer(id: String) -> String:
+	var g := parse(id)
+	if g.is_empty():
+		return ""
+	if (g["def"] as Dictionary).has("offhand_layer"):
+		return String(g["def"]["offhand_layer"])
+	return String(g["def"].get("layer", ""))
 
 
 static func is_quiver(id: String) -> bool:

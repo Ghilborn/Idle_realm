@@ -11,7 +11,8 @@ extends RefCounted
 ## can't corrupt it.
 ## Versions: 1 = before the procedural city (14.3); 2 = the city (14.7: city house plots);
 ## 3 = worn pieces (shirt and legs slots, robes as a look; the body armour can be taken off);
-## 4 = open cities (open_cities plan, BuildingShape layout 5: one for-sale plot, about 70 buildings).
+## 4 = open cities (open_cities plan, BuildingShape layout 5: one for-sale plot, about 70 buildings)
+##     + refined 13-item weapon/offhand roster (legacy weapon & shield IDs migrated).
 ## Older saves are migrated on reading (`migrate`), and the parts that need the regenerated
 ## world in restore_world / restore_hero (see `migrated_from`; `layout_from` = the layout the save
 ## was made in, when older than BuildingShape.CURRENT). Before the first migration the save file and
@@ -134,26 +135,75 @@ static func migrate(data: Dictionary) -> Dictionary:
 			h3["equipment"] = eq
 		d["hero"] = h3
 	if version <= 3:
-		# 3 -> 4: open cities. A save made in an older city layout moves to layout 5 (the world is
+		# 3 -> 4: open cities + canonical 13-item weapon/offhand roster.
+		# Open cities: a save made in an older city layout moves to layout 5 (the world is
 		# regenerated from the seed in the new layout): the city's buildings, plot and streets are
 		# all new, so what refers to them is re-resolved on restore (hero cell, house, horse post,
-		# quests, bookmarks: restore_world / restore_hero, `layout_from`). A save already in layout 5
-		# (written by the open-cities builds before this version) only gets its number.
+		# quests, bookmarks: restore_world / restore_hero, `layout_from`).
+		var h4: Dictionary = d.get("hero", {})
 		var lv := int(d.get("layout_version", 1))
 		if lv < BuildingShape.CURRENT:
-			var h4: Dictionary = d.get("hero", {})
 			var w4: Dictionary = d.get("world", {})
 			h4["layout_from"] = lv
 			w4["layout_from"] = lv
 			h4.erase("plot_cache")  # (old plot choices: rects and ids of a city that is gone)
 			var horse4: Dictionary = h4.get("horse", {})
 			horse4.erase("stable")
-			d["hero"] = h4
 			d["world"] = w4
 			d["layout_version"] = BuildingShape.CURRENT
+		# Weapons refining: remap legacy weapon/shield IDs across equipment, bags, stall, and quests.
+		_migrate_hero_gear_v4(h4)
+		d["hero"] = h4
 	d["migrated_from"] = version
 	d["version"] = VERSION
 	return d
+
+
+static func _migrate_item_counts(items: Dictionary) -> Dictionary:
+	var out := {}
+	for id: String in items:
+		var nid := Gear.migrate_id(id)
+		out[nid] = int(out.get(nid, 0)) + int(items[id])
+	return out
+
+
+static func _migrate_hero_gear_v4(h: Dictionary) -> void:
+	if h.has("equipment"):
+		var eq: Dictionary = (h["equipment"] as Dictionary).duplicate()
+		for slot: String in eq:
+			eq[slot] = Gear.migrate_id(String(eq[slot]))
+		h["equipment"] = eq
+	for key: String in ["bag", "bank", "mule_bag"]:
+		if h.has(key) and h[key] is Dictionary:
+			h[key] = _migrate_item_counts(h[key])
+	if h.has("sell_marks") and h["sell_marks"] is Dictionary:
+		var sm := {}
+		for id: String in h["sell_marks"]:
+			sm[Gear.migrate_id(id)] = h["sell_marks"][id]
+		h["sell_marks"] = sm
+	if h.has("house") and h["house"] is Dictionary:
+		var hd: Dictionary = h["house"]
+		if hd.has("storage") and hd["storage"] is Dictionary:
+			hd["storage"] = _migrate_item_counts(hd["storage"])
+	if h.has("corpse") and h["corpse"] is Dictionary:
+		var cd: Dictionary = h["corpse"]
+		if cd.has("items") and cd["items"] is Dictionary:
+			cd["items"] = _migrate_item_counts(cd["items"])
+	if h.has("stall") and h["stall"] is Dictionary:
+		var st: Dictionary = h["stall"]
+		if st.has("items") and st["items"] is Dictionary:
+			st["items"] = _migrate_item_counts(st["items"])
+		if st.has("stock") and st["stock"] is Array:
+			for entry in st["stock"]:
+				if entry is Dictionary and entry.has("id"):
+					entry["id"] = Gear.migrate_id(String(entry["id"]))
+	if h.has("quests") and h["quests"] is Dictionary:
+		var qd: Dictionary = h["quests"]
+		for list_key: String in ["offered", "active", "history"]:
+			if qd.has(list_key) and qd[list_key] is Array:
+				for q in qd[list_key]:
+					if q is Dictionary and q.has("base"):
+						q["base"] = Gear.migrate_id(String(q["base"]))
 
 
 static func delete(path: String = PATH) -> void:

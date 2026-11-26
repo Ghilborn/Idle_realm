@@ -208,7 +208,7 @@
 				"leather_armor",
 				"male_head3"
 			],
-			"weapon": "longbow",
+			"weapon": "bow",
 			"wander": 3
 		},
 		"tailor": {
@@ -228,7 +228,7 @@
 				"clothes",
 				"male_head3"
 			],
-			"weapon": "staff",
+			"weapon": "quarterstaff",
 			"wander": 4
 		},
 		"guildmaster_warrior": {
@@ -238,7 +238,7 @@
 				"steel_armor",
 				"male_head1"
 			],
-			"weapon": "longsword",
+			"weapon": "sword",
 			"wander": 4
 		},
 		"guildmaster_mage": {
@@ -248,7 +248,7 @@
 				"clothes",
 				"male_head3"
 			],
-			"weapon": "greatstaff",
+			"weapon": "mage_staff",
 			"wander": 4
 		},
 		"guildmaster_ranger": {
@@ -258,7 +258,7 @@
 				"leather_armor",
 				"male_head3"
 			],
-			"weapon": "longbow",
+			"weapon": "bow",
 			"wander": 4
 		},
 		"guard": {
@@ -267,7 +267,7 @@
 				"steel_armor",
 				"male_head3"
 			],
-			"weapon": "greatsword",
+			"weapon": "bardiche",
 			"wander": "town"
 		},
 		"hermit": {
@@ -276,7 +276,7 @@
 				"clothes",
 				"male_head3"
 			],
-			"weapon": "staff",
+			"weapon": "quarterstaff",
 			"wander": 4
 		},
 		"woodcutter": {
@@ -336,7 +336,7 @@
 				"steel_armor",
 				"male_head2"
 			],
-			"weapon": "longsword",
+			"weapon": "sword",
 			"wander": 3
 		},
 		"courtier": {
@@ -413,7 +413,7 @@
 				"steel_armor",
 				"male_head1"
 			],
-			"weapon": "longsword",
+			"weapon": "sword",
 			"wander": 3
 		},
 		"quartermaster": {
@@ -525,7 +525,7 @@
 				"steel_armor",
 				"male_head1"
 			],
-			"weapon": "shortsword",
+			"weapon": "sword",
 			"wander": 3
 		},
 		"scribe": {
@@ -547,7 +547,7 @@
 				"clothes",
 				"male_head3"
 			],
-			"weapon": "staff",
+			"weapon": "quarterstaff",
 			"wander": 3
 		},
 		"weaver": {
@@ -635,7 +635,7 @@
 				"leather_armor",
 				"male_head2"
 			],
-			"weapon": "hatchet",
+			"weapon": "battle_axe",
 			"wander": 3
 		},
 		"craftsman": {
@@ -679,7 +679,7 @@
 				"leather_armor",
 				"male_head3"
 			],
-			"weapon": "hatchet",
+			"weapon": "battle_axe",
 			"wander": 3
 		},
 		"miner": {
@@ -712,7 +712,7 @@
 				"clothes",
 				"male_head3"
 			],
-			"weapon": "staff",
+			"weapon": "quarterstaff",
 			"wander": 3
 		},
 		"acolyte": {
@@ -814,7 +814,7 @@
 				"leather_armor",
 				"male_head1"
 			],
-			"weapon": "shortsword",
+			"weapon": "sword",
 			"wander": 3
 		},
 		"farmhand": {

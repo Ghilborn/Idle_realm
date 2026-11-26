@@ -24,8 +24,8 @@ func townsfolk() -> void:
 	for role: String in known:
 		for female in [false, true]:
 			for s in 12:
-				var l := PeopleLook.townsperson(role, female, "longsword", s)
-				_check(l == PeopleLook.townsperson(role, female, "longsword", s), "a look is not repeatable")
+				var l := PeopleLook.townsperson(role, female, "sword", s)
+				_check(l == PeopleLook.townsperson(role, female, "sword", s), "a look is not repeatable")
 				for part: String in ["outfit", "hair", "head"]:
 					_check(l[part] == "" or HeroSprites.has_layer(l[part]), "%s: no sheet %s" % [role, l[part]])
 				_check(String(l["outfit"]).ends_with("_f" if female else "_m"), "%s wears the other sex's outfit" % role)
@@ -35,7 +35,7 @@ func townsfolk() -> void:
 				dyes[l["tints"]["armor"]] = true
 	_check(hairs.size() >= 8, "townsfolk have few hair styles: %s" % [hairs.keys()])
 	_check(dyes.size() >= 10, "townsfolk wear few colours: %s" % [dyes.keys()])
-	_check(not PeopleLook.tints(PeopleLook.townsperson("guard", false, "longsword", 1)).has("weapon"), "a guard's sword takes a cloth dye")
+	_check(not PeopleLook.tints(PeopleLook.townsperson("guard", false, "sword", 1)).has("weapon"), "a guard's sword takes a cloth dye")
 
 
 ## Hair and headgear follow the body's animation.

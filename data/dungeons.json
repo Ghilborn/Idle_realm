@@ -6,7 +6,7 @@
 	"types": {
 		"crypt": {
 			"label": "Crypt", "style": "crypt", "level_size": 90, "levels": [1, 2], "rooms": [5, 8], "room_size": [5, 13], "corridor": 2,
-			"monsters": { "skeleton": 4, "deadwood_revenant": 1 }, "boss": "deadwood_revenant",
+			"monsters": { "skeleton": 2, "skeleton_archer": 1, "shade": 2, "crypt_zombie": 2 }, "boss": "undead_wolf",
 			"danger": 3, "mineable": false
 		},
 		"meadow_crypt": {

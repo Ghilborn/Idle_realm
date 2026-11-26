@@ -30,6 +30,7 @@ import hero_model as M  # noqa: E402
 import npc_model as N  # noqa: E402
 import render_characters as R  # noqa: E402
 import voxelize as V  # noqa: E402
+import weapon_models as WM  # noqa: E402
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_base"))
 import rig as HR  # noqa: E402
 
@@ -39,7 +40,10 @@ WALK_ANIMS = ["stance", "run"]
 
 
 def weapon_anims(w):
-    a = ["stance", "run", "die", "block", "throw", H.WEAPON_ANIM.get(w, "slash")]
+    a = ["stance", "run", "die", "block", "throw"]
+    atk = H.WEAPON_ANIM.get(w, "slash")
+    if atk not in a:
+        a.append(atk)
     return a
 
 
@@ -54,6 +58,21 @@ def _body(fn):
 # tints them to the ore they were made from (shaders/ore_tint.gdshader).
 METAL_WEAPONS = ("dagger", "shortsword", "longsword", "greatsword", "hatchet", "mace")
 WEAPON_METAL = ("blade", "axehead", "edge", "macehead")
+VOX_METAL_WEAPONS = ("dagger", "dagger_offhand", "sword", "battle_axe", "mace", "spear", "bardiche")
+VOX_OFFHAND_ANIMS = {
+    "quiver": ["stance", "run", "die", "block", "throw", "shoot"],
+    "dagger_offhand": ["stance", "run", "die", "block", "throw", "stab"],
+    "shield": ["stance", "run", "die", "block", "throw", "slash", "stab", "chop"],
+    "spellbook": ["stance", "run", "die", "block", "throw", "slash", "stab", "chop"],
+}
+
+
+def _vox_weap_parts(wid):
+    return [
+        lambda rig: HR.body(rig, "m", "clothes", "hold"),
+        lambda rig: HR.hair(rig, "m", "tousled", "hold"),
+        lambda rig, wid=wid: WM.WEAPONS[wid](rig, "show"),
+    ]
 
 
 def jobs():
@@ -65,9 +84,21 @@ def jobs():
     for name, fn in M.HEADS.items():
         J[name] = dict(build=hero, parts=[(M.body_clothes, "hold"), (fn, "show")], anims=BODY_ANIMS)
     for name, fn in R.WEAPONS.items():
+        if name in WM.WEAPONS:
+            continue
         J[name] = dict(build=hero, parts=[(M.body_clothes, "hold"), (M.head_hair, "hold"), (fn, "show")], anims=weapon_anims(name),
                        mask=WEAPON_METAL if name in METAL_WEAPONS else False,
                        weapon=name)
+    # Redesigned A 2.0 fine-voxel weapons & offhands (14 layers on hero_base male holdout rig)
+    for wid in WM.WEAPONS:
+        anims = VOX_OFFHAND_ANIMS.get(wid, weapon_anims(wid))
+        J[wid] = dict(
+            vox="m",
+            parts=_vox_weap_parts(wid),
+            anims=anims,
+            mask=WM.METAL_MATS if wid in VOX_METAL_WEAPONS else False,
+            weapon=wid,
+        )
     # Female hero: the same outfits on the female build, three heads, then capes (simulated cloth).
     fem = N.BUILDS["female"]
     for name, fn in M.BODIES.items():
@@ -271,11 +302,11 @@ def render_layer(name, job, out_dir, work, dirs, fix=False, remark=False):
     C.reset()
     scene = bpy.context.scene
     scene.cycles.samples = 16
-    scene.render.use_persistent_data = "vox" in job  # rigid parts only: no need to rebuild each frame
+    scene.render.use_persistent_data = False
     big = "fish" in job["anims"] and job.get("weapon") == "fishing_rod"
     F = 512 if big else 256
     cam = C.camera(F, F, base_from_bottom=120 if big else 60, ss=1)
-    cam.data.ortho_scale /= 2
+    cam.data.ortho_scale *= C.ART_SCALE / 2.0
     C.lights()
     bpy.data.lights["Sun"].angle = math.radians(18.0)
     M.set_metal(None)

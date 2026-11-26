@@ -132,14 +132,14 @@ static func rare_chance(kind: String, skill: float, danger: int, rare_mult: floa
 	return 1.0 - miss
 
 
-## True for gathering tools: pickaxes and hatchets (any Hatchet, magic or not).
+## True for gathering tools: pickaxes, fishing rods, and battle axes (any Battle Axe, magic or not).
 static func is_gathering_tool(id: String) -> bool:
-	return id == "pickaxe" or id == "fishing_rod" or Gear.weapon_base(id) == "hatchet"
+	return id == "pickaxe" or id == "fishing_rod" or Gear.weapon_base(id) == "battle_axe"
 
 
-## The shop item to buy for gathering `kind` ("pickaxe" or "hatchet:iron_ore").
+## The shop item to buy for gathering `kind` ("pickaxe", "fishing_rod", or "battle_axe:iron_ore").
 static func tool_to_buy(kind: String) -> String:
-	return {"mining": "pickaxe", "fishing": "fishing_rod"}.get(kind, "hatchet:iron_ore")
+	return {"mining": "pickaxe", "fishing": "fishing_rod"}.get(kind, "battle_axe:iron_ore")
 
 
 ## How much a rare tier's chance grows per skill point above its requirement (a fraction of

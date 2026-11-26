@@ -215,7 +215,11 @@ static func pool_of(id: String) -> String:
 	var base := String(g["base"])
 	match String(g["slot"]):
 		"weapon":
-			return "bow" if Gear.needs_quiver(id) else "melee"
+			if Gear.needs_quiver(id):
+				return "bow"
+			if String(Combat.weapon(base).get("skill", "")) == "magery":
+				return "spellbook"
+			return "melee"
 		"armor":
 			return "robe" if base == "cloth_armor" else "armor"
 		"offhand":

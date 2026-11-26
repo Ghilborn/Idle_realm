@@ -50,7 +50,7 @@ static func _base_icon(key: String, id: String) -> Texture2D:
 	var path := DIR + key + ".png"
 	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	if tex == null and Gear.is_gear(id):
-		# A named weapon (a Glacial Staff...) without its own picture shows its kind's (a staff).
+		# A named weapon (a Glacial Staff...) without its own picture shows its kind's (a mage_staff).
 		var layer := Gear.layer(id)
 		if layer != "" and ResourceLoader.exists(DIR + layer + ".png"):
 			tex = load(DIR + layer + ".png") as Texture2D

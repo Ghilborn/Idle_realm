@@ -64,7 +64,7 @@ func upgrade_in_place() -> void:
 	hero.house.add_furniture("rug")
 	hero.house.add_furniture("rug")
 	hero.house.storage.add("silver_ore", 7)
-	hero.stall = {"items": {"hatchet:iron_ore": 2}}
+	hero.stall = {"items": {"battle_axe:iron_ore": 2}}
 	Housing.sync_props(hero)
 	var gold_after_plot := hero.bank_gold
 	for i in range(1, TIERS.size()):
@@ -80,7 +80,7 @@ func upgrade_in_place() -> void:
 		_check(hero.house.deed_id == deed and hero.house.tier() == i + 1, "%s: the house is upgraded" % deed)
 		_check(hero.house.furniture_count("bed") == 1 and hero.house.furniture_count("rug") == 2 and hero.house.furniture_count("storage_chest") == 1, "%s: furniture moved over" % deed)
 		_check(int(hero.house.storage.items.get("silver_ore", 0)) == 7, "%s: stored goods moved over" % deed)
-		_check(int(hero.stall["items"].get("hatchet:iron_ore", 0)) == 2, "%s: the stall is untouched" % deed)
+		_check(int(hero.stall["items"].get("battle_axe:iron_ore", 0)) == 2, "%s: the stall is untouched" % deed)
 		_check(int(hero.city_plot.get("sid", -1)) == sid and int(hero.stats.get("plots_bought", 0)) == 1, "%s: no second plot" % deed)
 		_check(hero.bank_gold == gold_after_plot, "%s: no gold moved for the plot (%d)" % [deed, hero.bank_gold])
 		_check(g.is_walkable(hero.house.door_front()) and g.is_walkable(hero.house.inside()), "%s: door and floor open" % deed)

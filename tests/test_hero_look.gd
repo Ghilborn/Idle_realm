@@ -39,7 +39,7 @@ func layer_stack() -> void:
 		var hair := HeroLook.hair_layer(female)
 		var sx := "female" if female else "male"
 		_eq(HeroLook.layers({}, female), [p + "base", hair], "%s empty" % sx)
-		_eq(HeroLook.layers({"weapon": "longsword:iron_ore", "armor": ""}, female), [p + "base", hair], "%s weapon only is not a piece" % sx)
+		_eq(HeroLook.layers({"weapon": "sword:iron_ore", "armor": ""}, female), [p + "base", hair], "%s weapon only is not a piece" % sx)
 		_eq(HeroLook.layers({"shirt": SHIRT}, female), [p + "base", p + "shirt_traveller", hair], "%s shirt only" % sx)
 		_eq(HeroLook.layers({"shirt": SHIRT, "feet": BOOTS}, female), [p + "base", p + "boots_traveller", p + "shirt_traveller", hair], "%s shirt and boots" % sx)
 		_eq(HeroLook.layers({"shirt": SHIRT, "legs": LEGS, "feet": BOOTS}, female),
@@ -197,7 +197,7 @@ func saves_and_timing() -> void:
 	hero.bag.add("iron_ore", 5)
 	hero.bank.add("logs", 9)
 	for old_armor in ["cloth_armor:cloth", "leather_armor:leather", "steel_armor:mithril_ore"]:
-		# A hero as saved before the shirt and legs slots: just a weapon, body armour and boots.
+		# A hero as saved before the shirt and legs slots (v2, with legacy longsword): just a weapon, body armour and boots.
 		hero.equipment = {"weapon": "longsword:iron_ore", "armor": old_armor, "feet": BOOTS}
 		var data := SaveGame.capture(world, hero, 1000.0)
 		data["version"] = 2
@@ -207,10 +207,10 @@ func saves_and_timing() -> void:
 		SaveGame.write(data, path)
 		var read := SaveGame.read(path)
 		SaveGame.delete(path)
-		_check(not read.is_empty() and int(read["version"]) == SaveGame.VERSION and SaveGame.VERSION >= 3, "a version-2 save reads as the current version")
+		_check(not read.is_empty() and int(read["version"]) == SaveGame.VERSION and SaveGame.VERSION >= 4, "a version-2 save reads as the current version")
 		var h: Dictionary = read["hero"]
 		var eq: Dictionary = h["equipment"]
-		_check(eq["weapon"] == "longsword:iron_ore" and eq["armor"] == old_armor and eq["feet"] == BOOTS, "%s: weapon, body armour and boots kept" % old_armor)
+		_check(eq["weapon"] == "sword:iron_ore" and eq["armor"] == old_armor and eq["feet"] == BOOTS, "%s: weapon migrated to sword, body armour and boots kept" % old_armor)
 		var want_legs: String = {"leather_armor:leather": "leather_legs:leather", "steel_armor:mithril_ore": "plate_legs:mithril_ore"}.get(old_armor, LEGS)
 		_check(eq.get("shirt") == SHIRT and eq.get("legs") == want_legs, "%s: given the free traveller's shirt and legwear" % old_armor)
 		_check(int(h["gold"]) == 777 and int((h["bag"] as Dictionary)["iron_ore"]) == 5 and int((h["bank"] as Dictionary)["logs"]) == 9 and is_equal_approx(float((h["skills"] as Dictionary)["mining"]), 44.5), "%s: gold, bag, bank, skills kept" % old_armor)
@@ -223,11 +223,11 @@ func saves_and_timing() -> void:
 		var layers := hero2._look_layers()
 		_check(layers == HeroLook.layers(hero2.equipment, false, "", HeroSprites.has_layer) and layers[0] == "hero_m_base", "%s: drawn piece by piece (%s)" % [old_armor, layers])
 		(cw2[0] as WorldMap).free()
-	# A version-3 save is left alone, and keeps the empty body slot.
-	hero.equipment = {"weapon": "longsword:iron_ore", "armor": "", "shirt": SHIRT}
-	var v3 := SaveGame.capture(world, hero, 1000.0)
-	_check(int(v3["version"]) == SaveGame.VERSION and SaveGame.migrate(v3) == v3, "a current save is not migrated")
-	_check((v3["hero"] as Dictionary)["equipment"]["armor"] == "" and not (v3["hero"] as Dictionary)["equipment"].has("legs"), "a hero with legs off saves without them")
+	# A current save is left alone, and keeps the empty body slot.
+	hero.equipment = {"weapon": "sword:iron_ore", "armor": "", "shirt": SHIRT}
+	var v4 := SaveGame.capture(world, hero, 1000.0)
+	_check(int(v4["version"]) == SaveGame.VERSION and SaveGame.migrate(v4) == v4, "a current save is not migrated")
+	_check((v4["hero"] as Dictionary)["equipment"]["armor"] == "" and not (v4["hero"] as Dictionary)["equipment"].has("legs"), "a hero with legs off saves without them")
 	world.free()
 	# Equip timing: recomposing a hero from 8 layers (existing layers stand in; caches cold, then warm).
 	var stack: Array[String] = ["hero_m_base", "hero_m_clothes", "hero_m_leather_armor", "hero_m_steel_armor", "hero_m_hair_tousled", "hero_m_base", "hero_m_clothes", "hero_m_hair_tousled"]
@@ -235,7 +235,7 @@ func saves_and_timing() -> void:
 		return
 	HeroSprites.release_layers()
 	var t0 := Time.get_ticks_msec()
-	HeroSprites.build(stack, "longsword")
+	HeroSprites.build(stack, "sword", HeroSprites.COLUMNS, "shield")
 	var cold := Time.get_ticks_msec() - t0
 	var warm := {}
 	for n in [3, 5, 8]:  # layers (a different stack each time: never a cache hit)
@@ -243,7 +243,7 @@ func saves_and_timing() -> void:
 		s2.assign(stack.slice(0, n))
 		s2[n - 1] = ["hero_m_hair_tousled", "hero_m_clothes", "hero_m_steel_armor"][n % 3]
 		t0 = Time.get_ticks_msec()
-		HeroSprites.build(s2, "longsword")
+		HeroSprites.build(s2, "sword", HeroSprites.COLUMNS, "shield")
 		warm[n] = Time.get_ticks_msec() - t0
 	print("    equip timing (all frames, + weapon): 8 layers %d ms cold pages; warm 3 layers %d ms, 5 layers %d ms, 8 layers %d ms" % [cold, warm[3], warm[5], warm[8]])
 	_check(int(warm[8]) < 10000, "composing 8 layers took %d ms" % int(warm[8]))

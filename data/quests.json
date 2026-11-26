@@ -43,12 +43,12 @@
 	],
 	"craft_items": [
 		{ "base": "dagger", "rarity": 0, "count": [2, 5], "skill": "blacksmithing" },
-		{ "base": "staff", "rarity": 0, "count": [2, 4], "skill": "carpentry" },
+		{ "base": "quarterstaff", "rarity": 0, "count": [2, 4], "skill": "carpentry" },
 		{ "base": "cloth_armor", "rarity": 0, "count": [2, 4], "skill": "tailoring" },
-		{ "base": "shortsword", "rarity": 1, "count": [2, 4], "skill": "blacksmithing" },
+		{ "base": "mace", "rarity": 1, "count": [2, 4], "skill": "blacksmithing" },
 		{ "base": "leather_armor", "rarity": 1, "count": [2, 3], "skill": "tailoring" },
-		{ "base": "longbow", "rarity": 2, "count": [1, 3], "skill": "carpentry" },
-		{ "base": "longsword", "rarity": 2, "count": [1, 3], "skill": "blacksmithing" },
+		{ "base": "bow", "rarity": 2, "count": [1, 3], "skill": "bowcraft" },
+		{ "base": "sword", "rarity": 2, "count": [1, 3], "skill": "blacksmithing" },
 		{ "base": "steel_armor", "rarity": 2, "count": [1, 2], "skill": "blacksmithing" }
 	],
 	"fish": [

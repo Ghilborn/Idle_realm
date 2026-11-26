@@ -2207,6 +2207,43 @@ func gather_spots() -> Array:
 				faces[i] = _rect_mid(r)
 		for i in picked.size():
 			_gather.append({"cell": picked[i], "face": faces[i], "square": squares.size() - 1})
+		# Browse spots: clear paving in front of each stall, facing it (where idlers look at the wares).
+		var per := int(cfg.get("browse_per_stall", 2))
+		var have := {}
+		for c in picked:
+			have[c] = true
+		var orth: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+		for p: Dictionary in props:
+			if String(p["kind"]) != "stall" or not r.has_point(p["cell"]):
+				continue
+			var body := {p["cell"]: true}  # the stall's footprint: connected prop cells
+			var todo: Array[Vector2i] = [p["cell"]]
+			while not todo.is_empty() and body.size() < 12:
+				var q: Vector2i = todo.pop_back()
+				for d in orth:
+					var n: Vector2i = q + d
+					if not body.has(n) and _kind(n) == Kind.PROP and paved_props.has(n):
+						body[n] = true
+						todo.append(n)
+			var front: Array = []
+			for bc: Vector2i in body:
+				for d in orth:
+					var n: Vector2i = bc + d
+					if body.has(n) or have.has(n) or _kind(n) != Kind.PLAZA or not r.has_point(n) or is_island(n):
+						continue
+					if Heights.kind_of(relief_at(n)) != Heights.Connector.NONE:
+						continue
+					front.append({"cell": n, "face": bc})
+			front.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return hash([a["cell"], r.position]) < hash([b["cell"], r.position]))
+			var got := 0
+			for f: Dictionary in front:
+				if got >= per:
+					break
+				if have.has(f["cell"]):
+					continue
+				have[f["cell"]] = true
+				got += 1
+				_gather.append({"cell": f["cell"], "face": f["face"], "square": squares.size() - 1, "browse": true})
 	return _gather
 
 
@@ -2403,6 +2440,7 @@ func _assign_routines() -> void:
 				if not gather.is_empty():  # no trade: by day at the market square, by night in the tavern (or home)
 					r["idle"] = gather.map(func(g: Dictionary) -> Vector2i: return g["cell"])
 					r["idle_face"] = gather.map(func(g: Dictionary) -> Vector2: return Vector2(g["face"]))
+					r["idle_browse"] = gather.map(func(g: Dictionary) -> bool: return bool(g.get("browse", false)))
 					var tv := _tavern_near(spec["home"])
 					if not tv.is_empty():
 						r["evening_seats"] = tv["seats"]

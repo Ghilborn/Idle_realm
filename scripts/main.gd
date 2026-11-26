@@ -131,6 +131,12 @@ func _ready() -> void:
 	camera.make_current()
 	_prof("camera")
 
+	jump_fade = JumpFade.new()
+	jump_fade.name = "JumpFade"
+	jump_fade.prepare = func(to: Vector2i, budget: int) -> bool: return world.prepare_jump(to, budget) and spawner.prewarm_near(to)
+	add_child(jump_fade)
+	hero.jump_gate = jump_fade.begin  # far jumps fade out while the ground there is prepared
+
 	hud = Hud.new()
 	hud.name = "Hud"
 	add_child(hud)
@@ -285,6 +291,7 @@ func _ready() -> void:
 	add_child(spawner)
 	spawner.setup(world, hero)
 	hero.spawner = spawner
+	spawner.slice_spawns = true  # (the first load above was whole; from here chunks spawn a few slots a frame)
 	for n: Node in [world, spawner, pois, city]:
 		n.process_mode = Node.PROCESS_MODE_PAUSABLE
 
@@ -296,6 +303,7 @@ func _ready() -> void:
 		hero.service_building(svc)
 	generator.town.service_nearest("tavern", hero.cell, {"interiors": generator.interiors})  # (what Brain._taverns asks for the home city)
 	_prof("services warm")
+	world.slice_unloads = true
 	world.defer_draws = true  # far chunks fill in over the first frames (and while walking)
 	GroundBlend.threaded = true
 	world.update_around(hero.cell)
@@ -646,6 +654,7 @@ func _on_plan_changed(plan: Dictionary) -> void:
 
 
 var _panel_refresh := 0.0
+var jump_fade: JumpFade
 
 
 func _process(delta: float) -> void:
@@ -659,7 +668,7 @@ func _process(delta: float) -> void:
 		var tp := Time.get_ticks_usec()
 		generator.sites.prefetch_near(hero.cell)  # (extra cities are laid out on a worker thread)
 		tp = Prof.add("sites.prefetch", tp)
-		if not _catching_up:
+		if not _catching_up and not jump_fade.is_busy():  # (a jump's own preparing drives the roads meanwhile)
 			generator.roads.prelink_step(hero.cell)  # (roads ahead of the hero, a little a frame)
 			Prof.add("roads.prelink", tp)
 	if not _heights_tour.is_empty():

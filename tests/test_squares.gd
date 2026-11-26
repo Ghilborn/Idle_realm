@@ -120,6 +120,7 @@ func idle_day_and_night() -> void:
 				_check(kind == "home" or kind == "", "idler %d at night plans '%s'" % [i, kind])
 	_check(day * 100 >= tries * 60, "idlers at the square %d of %d day plans (want 70%%+)" % [day, tries])
 	_check(tavern_n > other_n, "tavern at night %d, elsewhere %d" % [tavern_n, other_n])
+	_browse_in_an_hour(g, town, idlers)
 
 
 ## Workers with a shift are not idlers: no square spots in their routine.
@@ -129,3 +130,51 @@ func staff_not_idle() -> void:
 		var r: Dictionary = spec.get("routine", {})
 		if r.has("shift"):
 			_check(not r.has("idle"), "%s works a shift and idles" % String(spec["name"]))
+
+
+## Idlers live a midday hour off screen: each visits 2+ different spots, browsing stalls facing them, and
+## no two ever hold the same cell.
+func _browse_in_an_hour(g: WorldGenerator, town: SettlementTown, idlers: Array[int]) -> void:
+	var browse_cells := {}
+	for sp: Dictionary in town.gather_spots():
+		if sp.get("browse", false):
+			browse_cells[sp["cell"]] = sp["face"]
+	_check(browse_cells.size() >= 4, "only %d browse spots" % browse_cells.size())
+	for c: Vector2i in browse_cells:
+		var f: Vector2i = browse_cells[c]
+		_check(maxi(absi(f.x - c.x), absi(f.y - c.y)) == 1 and town.paved_props.has(f), "browse spot %s does not face a stall" % str(c))
+	var was := Npc.phase
+	Npc.phase = "Midday"
+	Npc.seat_taken.clear()
+	var scheds: Array[TownsfolkSchedule] = []
+	var seen: Array[Dictionary] = []
+	for i in idlers.slice(0, 8):
+		scheds.append(TownsfolkSchedule.new(town.npc_specs[i], town.bounds, 100 + i))
+		seen.append({})
+	var browsed := 0
+	var dup := 0
+	for _step in 360:
+		for k in scheds.size():
+			var s := scheds[k]
+			s.advance(g, 10.0)
+			if s.mode == TownsfolkSchedule.Mode.REST and s.held == s.cell and s.held != TownsfolkSchedule.NO_CELL:
+				seen[k][s.cell] = true
+				if browse_cells.has(s.cell):
+					browsed += 1
+					_check(s.face == browse_cells[s.cell], "browser at %s faces %s, not its stall" % [str(s.cell), str(s.face)])
+		var held := {}
+		for s in scheds:
+			if s.held != TownsfolkSchedule.NO_CELL:
+				if held.has(s.held):
+					dup += 1
+				held[s.held] = true
+	for s in scheds:
+		s.stand_up()
+	Npc.phase = was
+	var enough := 0
+	for k in scheds.size():
+		if (seen[k] as Dictionary).size() >= 2:
+			enough += 1
+	_check(dup == 0, "%d times two idlers held the same cell" % dup)
+	_check(browsed > 0, "nobody browsed a stall in an hour")
+	_check(enough * 4 >= scheds.size() * 3, "only %d of %d idlers visited 2+ spots in an hour" % [enough, scheds.size()])

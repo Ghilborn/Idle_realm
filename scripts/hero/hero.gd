@@ -110,6 +110,12 @@ var _strike_left := 0.0  # seconds left of the strike pose after a bite
 var _last_biome := -1
 var _bag_full_logged := false
 var dev_mode := false
+## Far jumps (waystone, Teleport, respawn) of at least this many tiles wait behind main.gd's fade
+## when the ground there is not prepared. `jump_gate` is Callable(to: Vector2i, go: Callable).
+const JUMP_FAR_TILES := 120.0
+var jump_gate: Callable
+var jumping := false  # waiting for the gate: the hero stands still
+var _jump_late := false  # inside `then` of a jump that waited (the plan's path was made from the old cell)
 var dev_input := Vector2.ZERO
 var _dev_portal_cd := 0.0
 
@@ -373,6 +379,8 @@ func _dev_check_portal() -> void:
 # --- Behaviour ----------------------------------------------------------------
 
 func step(delta: float) -> void:
+	if jumping:
+		return
 	if dev_mode:
 		_popups_step(delta)
 		clock += delta
@@ -542,10 +550,10 @@ func _travel() -> void:
 			# Step through: out at the far stone, and on from there.
 			plan["waystone_used"] = true
 			SpellFx.spawn(_world, "flash", position, [], Color("7aa0ff"))
-			teleport(nearest_walkable((ws["to"] as Vector2i) + Vector2i(0, 1), 3))
-			SpellFx.spawn(_world, "flash", position, [], Color("7aa0ff"))
-			say("life", {"text": "%s stepped through the waystone." % hero_name})
-			_travel()
+			jump_to((ws["to"] as Vector2i) + Vector2i(0, 1), func() -> void:
+				SpellFx.spawn(_world, "flash", position, [], Color("7aa0ff"))
+				say("life", {"text": "%s stepped through the waystone." % hero_name})
+				_travel(), 3)
 			return
 		dest = nearest_walkable((ws["from"] as Vector2i) + Vector2i(0, 1), 2)
 	if not via.is_empty():
@@ -789,6 +797,29 @@ func _use_portal(via: Dictionary) -> void:
 		_begin_work()
 	else:
 		_travel()
+
+
+## Moves the hero to `to` like teleport(), but far ground the world has not prepared is made ready
+## first behind a fade (jump_gate, set by main.gd: `to`, then a Callable that makes the move). Without
+## a gate (headless sims, tests) or for near/prepared ground it moves at once. `then` runs right after
+## the move, either way.
+## `snap` > 0 moves to the nearest walkable cell within that radius of `to` (looked up after the
+## ground is ready: asking about far ground is what stalls).
+func jump_to(to: Vector2i, then: Callable = Callable(), snap: int = 0) -> void:
+	if jump_gate.is_valid() and not jumping and Vector2(to - cell).length() > JUMP_FAR_TILES and not _world.jump_ready(to):
+		jumping = true
+		_path.clear()
+		jump_gate.call(to, func() -> void:
+			jumping = false
+			teleport(nearest_walkable(to, snap) if snap > 0 else to)
+			_jump_late = true
+			if then.is_valid():
+				then.call()
+			_jump_late = false)
+		return
+	teleport(nearest_walkable(to, snap) if snap > 0 else to)
+	if then.is_valid():
+		then.call()
 
 
 ## Moves the hero instantly to `to` (stairs, entrances, respawning).
@@ -1221,7 +1252,7 @@ const WRESTLING_DAMAGE := 0.6
 
 
 func can_be_attacked() -> bool:
-	return not dev_mode and not is_ghost and hp > 0.0
+	return not dev_mode and not is_ghost and hp > 0.0 and not jumping  # (unseen behind the fade)
 
 
 ## A spellcaster first and foremost (a Mage, or anyone whose Magery outstrips their weapon
@@ -1651,10 +1682,10 @@ func _die(killer: Monster) -> void:
 	_boss_lost()
 	# Respawn alive at the town healer straight away; the corpse run comes next.
 	_path.clear()
-	teleport(respawn_spot(cell))
-	_resurrect()
-	plan = {}
-	rest(1.0)
+	jump_to(respawn_spot(cell), func() -> void:
+		_resurrect()
+		plan = {}
+		rest(1.0))
 
 
 func _resurrect() -> void:
@@ -2559,10 +2590,15 @@ func teleport_to_mark(mk: Dictionary) -> void:
 	skills.use("magery", float(Spells.teleport_def()["cast_seconds"]), _rng)
 	Speech.say(self, String(Spells.teleport_def()["words"]), Color("bfe3ff"), 1.0)
 	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
-	teleport(mk["cell"])
-	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
-	say("magic", {"text": "%s casts Teleport to %s. (%d left today)" % [hero_name, mk["name"], teleports_left()]})
-	_stats_updated()
+	jump_to(mk["cell"], func() -> void:
+		SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
+		say("magic", {"text": "%s casts Teleport to %s. (%d left today)" % [hero_name, mk["name"], teleports_left()]})
+		_stats_updated()
+		if _jump_late and not plan.is_empty() and not is_ghost:
+			if cell == plan.get("dest", Vector2i(-99999, 0)):
+				_begin_work()
+			else:
+				_travel())
 
 
 ## How fast work and travel tire this hero: nimble (high Dexterity) heroes last longer.

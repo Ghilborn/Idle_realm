@@ -15,6 +15,12 @@ var _dead_until: Dictionary = {}  # slot id -> hero clock time it may respawn
 var _slot_cache: Dictionary = {}  # chunk -> Array[Dictionary] {id, chunk}
 var _rng := RandomNumberGenerator.new()
 var _respawn_check := 0.0
+## When on (main.gd, after the first load), a chunk's slots are tried a few a frame by spawn_step
+## instead of all at once as it loads (100-500 ms a chunk on new ground). Tests leave it off.
+var slice_spawns := false
+const SPAWN_BUDGET_USEC := 3000
+var _queue: Array[Vector2i] = []  # loaded chunks whose slots are still to be tried
+var _pending: Array[Dictionary] = []  # slots of the chunk being worked on
 
 
 func setup(world_map: WorldMap, target: Hero) -> void:
@@ -200,21 +206,120 @@ func alive_count() -> int:
 
 
 func _process(delta: float) -> void:
+	if slice_spawns and hero != null:
+		spawn_step()
 	_respawn_check -= delta
 	if _respawn_check > 0.0 or hero == null:
 		return
 	_respawn_check = 2.0
 	for chunk: Vector2i in world.loaded_chunks():
+		if slice_spawns:
+			_enqueue(chunk)
+			continue
 		for s in slots_for_chunk(chunk):
 			_try_spawn(s)
 
 
+func _enqueue(chunk: Vector2i) -> void:
+	if not _queue.has(chunk):
+		_queue.append(chunk)
+
+
+## Works on the queued chunks for about `budget_usec`: nearest the hero first, a slot at a time.
+## True once nothing is left.
+func spawn_step(budget_usec: int = SPAWN_BUDGET_USEC) -> bool:
+	var t0 := Time.get_ticks_usec()
+	while Time.get_ticks_usec() - t0 < budget_usec:
+		if not _pending.is_empty():
+			var slot: Dictionary = _pending.pop_front()
+			if _prewarm_slot(slot):  # (a kind's sprite sheets were made: 100-400 ms, a frame to itself)
+				_pending.push_front(slot)
+				return false
+			_try_spawn(slot)
+			continue
+		if _queue.is_empty():
+			return true
+		var best := 0
+		var from := hero.cell if hero != null else Vector2i.ZERO
+		for i in range(1, _queue.size()):
+			if Vector2(_queue[i] * world.chunk_size - from).length_squared() < Vector2(_queue[best] * world.chunk_size - from).length_squared():
+				best = i
+		var chunk := _queue[best]
+		_queue.remove_at(best)
+		if world.is_chunk_loaded(chunk):
+			_pending.assign(slots_for_chunk(chunk))
+	return _queue.is_empty() and _pending.is_empty()
+
+
+## The monster kinds a slot may roll.
+func _slot_kinds(slot: Dictionary) -> Array:
+	var out: Array = []
+	if String(slot.get("kind", "")) != "":
+		out.append(String(slot["kind"]))
+	if slot.has("poi"):
+		out.append_array(((slot["poi"] as Dictionary).get("monsters", {}) as Dictionary).keys())
+	elif slot.has("room"):
+		out.append_array((slot.get("kinds", {}) as Dictionary).keys())
+	else:
+		var size := world.chunk_size
+		var c: Vector2i = slot["chunk"]
+		out.append_array(_biome_kinds(c * size + Vector2i(size / 2, size / 2)))
+	return out
+
+
+func _biome_kinds(cell: Vector2i) -> Array:
+	var biomes: Dictionary = Combat.monster_data().get("biomes", {})
+	return (biomes.get(WorldGenerator.BIOME_KEYS[world.generator.biome_at(cell)], {}) as Dictionary).keys()
+
+
+## Makes the sprite sheets of the first kind of `slot` that has none yet; true if one was made.
+func _prewarm_slot(slot: Dictionary) -> bool:
+	return _prewarm_kinds(_slot_kinds(slot))
+
+
+func _prewarm_kinds(kinds: Array) -> bool:
+	for kind: String in kinds:
+		var def := Combat.monster_def(kind)
+		if def.is_empty():
+			continue
+		var body: Array[String] = []
+		for layer in def.get("body", ["clothes", "male_head1"]):
+			body.append(String(layer))
+		var weapon := String(def.get("weapon", ""))
+		if HeroSprites._cache.has(HeroSprites._look_key(body, weapon, Monster.MONSTER_COLUMNS)):
+			continue
+		HeroSprites.build_cached(body, weapon, Monster.MONSTER_COLUMNS)
+		return true
+	return false
+
+
+## For a jump: makes the sheets of the monsters that live round `cell`, one kind a call. True when all are.
+func prewarm_near(cell: Vector2i) -> bool:
+	var kinds: Array = []
+	var size := world.chunk_size
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			for k in _biome_kinds(cell + Vector2i(dx, dy) * size):
+				if not kinds.has(k):
+					kinds.append(k)
+	return not _prewarm_kinds(kinds)
+
+
+func pending_chunks() -> int:
+	return _queue.size() + (1 if not _pending.is_empty() else 0)
+
+
 func _on_chunk_loaded(chunk: Vector2i) -> void:
+	if slice_spawns:
+		_enqueue(chunk)
+		return
 	for s in slots_for_chunk(chunk):
 		_try_spawn(s)
 
 
 func _on_chunk_unloaded(chunk: Vector2i) -> void:
+	_queue.erase(chunk)
+	_pending.assign(_pending.filter(func(sl: Dictionary) -> bool: return sl["chunk"] != chunk))
 	for s in slots_for_chunk(chunk):
 		var m: Monster = _alive.get(s["id"])
 		if m != null and is_instance_valid(m):

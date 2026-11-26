@@ -144,6 +144,10 @@ var _draw_queue: Dictionary = {}  # chunk -> next cell index to draw
 const DRAW_BUDGET_USEC := 6000
 var _mountain_queue: Array[Vector2i] = []  # chunks waiting for their mountain surface
 var focus_chunk := Vector2i.ZERO  # the chunk the hero is in
+## Set by main.gd: after a jump the old chunks go a few a frame (tests unload at once).
+var slice_unloads := false
+var _load_queue: Array[Vector2i] = []  # far chunks of the ring still to load (with slice_unloads)
+var _unload_queue: Array[Vector2i] = []  # chunks left behind by a jump, unloaded a few a frame
 var _full_radius := 3
 var _blend_warm := false
 
@@ -175,6 +179,134 @@ func finish_catch_up(at: Vector2i) -> void:
 		for y in chunk_size:
 			for x in chunk_size:
 				_draw_cell(origin + Vector2i(x, y))
+
+
+## Services whose walk fields the hero's decisions ask for first (as main.gd warms at the start).
+## Chunks round a jump's goal made ready behind the fade (the arrival view); the rest load as usual.
+const JUMP_CHUNK_RADIUS := 1
+const JUMP_SERVICES: Array[String] = ["tavern", "warriors_guild", "rangers_guild", "mages_guild", "bank"]
+var _jump_services_done: Dictionary = {}  # "x,y,service" -> true
+
+
+## True when the ground round `cell` is prepared, so a jump there will not stall a frame: the roads
+## are routed, the extra cities the hero's service lookups reach are laid out and their walk fields
+## made. Otherwise main.gd fades out and calls prepare_jump() each frame until it is.
+func jump_ready(cell: Vector2i) -> bool:
+	return generator.roads.is_warm(cell) and _jump_cities(cell, false) and _jump_services(cell, false) and _jump_chunks(cell, false, 0)
+
+
+## Prepares the ground round `cell` a little a call (about `budget_usec`; the layouts run on worker
+## threads, the walk fields one a call); true once jump_ready(). Same results as the lazy way.
+func prepare_jump(cell: Vector2i, budget_usec: int = 6000) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var cities_ok := _jump_cities(cell, true)
+	t0 = Prof.add("jump.cities", t0)
+	var roads_ok := generator.roads.warm_step(cell, budget_usec)
+	t0 = Prof.add("jump.roads", t0)
+	if not (cities_ok and roads_ok):
+		return false
+	var svc_ok := _jump_services(cell, true)
+	t0 = Prof.add("jump.services", t0)
+	if not svc_ok:
+		return false
+	var chunks_ok := _jump_chunks(cell, true, budget_usec)
+	Prof.add("jump.chunks", t0)
+	return chunks_ok
+
+
+## The extra cities `SettlementTown.cities_by_distance` would lay out for `cell`.
+func _jump_plans(cell: Vector2i) -> Array[Dictionary]:
+	var gen := generator
+	if gen.sites == null or gen.pois == null or gen.town == null or Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return []
+	var home_d := Vector2(cell - gen.town.clearing.get_center()).length()
+	var cap := float((WorldSites.data().get("cities", {}) as Dictionary).get("service_radius", 2000))
+	var plans := gen.sites.cities_near(cell, int(minf(home_d, cap)))
+	return plans.slice(0, 2)  # (the nearest two: the services are found there; farther ones stream in as usual)
+
+
+## True once those cities are laid out (`start`: lay them out, one worker at a time, a call).
+func _jump_cities(cell: Vector2i, start: bool) -> bool:
+	var sites := generator.sites
+	var ready := true
+	var running := false
+	for plan in _jump_plans(cell):
+		if generator.pois._city_pois.has(plan["id"]):
+			continue
+		if sites._jobs.has(plan["id"]) and not sites.prefetch_done(plan):
+			running = true
+			ready = false
+		elif sites._jobs.has(plan["id"]):
+			if start:
+				generator.pois.city_poi(plan)  # (the worker is done: takes it over, one a call)
+				return false
+			ready = false
+		else:
+			ready = false
+	if start and not ready and not running:
+		for plan in _jump_plans(cell):
+			if not generator.pois._city_pois.has(plan["id"]) and not sites._jobs.has(plan["id"]):
+				sites.prefetch(plan)
+				break
+	return ready
+
+
+## True once the chunks round `cell` are loaded, drawn and have their mountains (`start`: a little
+## of that, about `budget_usec`). They are loaded the way far chunks are (drawn a few cells a call).
+func _jump_chunks(cell: Vector2i, start: bool, budget_usec: int) -> bool:
+	if catching_up or Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return true
+	var center := cell_to_chunk(cell)
+	var ring: Array[Vector2i] = []
+	var rad := mini(JUMP_CHUNK_RADIUS, load_radius_chunks)
+	for cy in range(center.y - rad, center.y + rad + 1):
+		for cx in range(center.x - rad, center.x + rad + 1):
+			ring.append(Vector2i(cx, cy))
+	var pending := false
+	for chunk in ring:
+		if not _loaded.has(chunk) or _draw_queue.has(chunk) or _mountain_queue.has(chunk):
+			pending = true
+			break
+	if not pending:
+		return true
+	if not start:
+		return false
+	var t0 := Time.get_ticks_usec()
+	var saved_focus := focus_chunk
+	focus_chunk = center  # (drawing goes nearest the jump first; update_around sets it back on arrival)
+	for chunk in ring:
+		if not _loaded.has(chunk):
+			_load_chunk(chunk, true)
+			if Time.get_ticks_usec() - t0 >= budget_usec:
+				break
+	_draw_some(maxi(1000, budget_usec - (Time.get_ticks_usec() - t0)))
+	while Time.get_ticks_usec() - t0 < budget_usec:
+		var best := -1
+		for i in _mountain_queue.size():
+			if ring.has(_mountain_queue[i]) and (best < 0 or Vector2(_mountain_queue[i] - center).length() < Vector2(_mountain_queue[best] - center).length()):
+				best = i
+		if best < 0:
+			break
+		var chunk: Vector2i = _mountain_queue[best]
+		_mountain_queue.remove_at(best)
+		if _loaded.has(chunk):
+			_build_mountains(chunk)
+	focus_chunk = saved_focus
+	return false
+
+
+## True once the walk fields for the first service lookups from `cell` are made (`start`: one a call).
+func _jump_services(cell: Vector2i, start: bool) -> bool:
+	if generator.town == null or Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return true
+	for svc in JUMP_SERVICES:
+		var key := "%d,%d,%s" % [cell.x, cell.y, svc]
+		if not _jump_services_done.has(key):
+			if start:
+				_jump_services_done[key] = true
+				SettlementTown.find_service(generator, svc, cell)
+			return false
+	return true
 
 
 func on_hero_moved(cell: Vector2i, reveal_radius: int) -> void:
@@ -258,15 +390,32 @@ func update_around(cell: Vector2i) -> void:
 	var center := cell_to_chunk(cell)
 	focus_chunk = center
 	var r := load_radius_chunks
+	var later: Array[Vector2i] = []
 	for cy in range(center.y - r, center.y + r + 1):
 		for cx in range(center.x - r, center.x + r + 1):
 			var chunk := Vector2i(cx, cy)
 			if not _loaded.has(chunk):
-				_load_chunk(chunk)
+				if slice_unloads and not catching_up and (absi(cx - center.x) > 1 or absi(cy - center.y) > 1):
+					later.append(chunk)  # (out of the first screenful: a few a frame, see _process)
+				else:
+					_load_chunk(chunk)
+	_load_queue = _load_queue.filter(func(c: Vector2i) -> bool: return absi(c.x - center.x) <= r and absi(c.y - center.y) <= r and not _loaded.has(c))
+	for chunk in later:
+		if not _load_queue.has(chunk):
+			_load_queue.append(chunk)
 
 	var keep := r + 1  # one chunk of slack so walking back and forth doesn't thrash
+	var gone: Array[Vector2i] = []
 	for chunk: Vector2i in _loaded.keys():
 		if absi(chunk.x - center.x) > keep or absi(chunk.y - center.y) > keep:
+			gone.append(chunk)
+	_unload_queue = _unload_queue.filter(func(c: Vector2i) -> bool: return absi(c.x - center.x) > keep or absi(c.y - center.y) > keep)
+	if slice_unloads and gone.size() > 6 and not catching_up:
+		for chunk in gone:  # (a jump: the old ground goes a few chunks a frame, not all in one)
+			if not _unload_queue.has(chunk):
+				_unload_queue.append(chunk)
+	else:
+		for chunk in gone:
 			_unload_chunk(chunk)
 
 
@@ -311,14 +460,14 @@ func is_walkable(cell: Vector2i) -> bool:
 	return not WorldGenerator.BLOCKING.has(tile_cached(cell))
 
 
-func _load_chunk(chunk: Vector2i) -> void:
+func _load_chunk(chunk: Vector2i, force_defer := false) -> void:
 	if catching_up:
 		_loaded[chunk] = PackedByteArray()  # tile_cached falls back to the generator
 		_undrawn[chunk] = true
 		chunk_loaded.emit(chunk)
 		return
 	var origin := chunk * chunk_size
-	if defer_draws and (absi(chunk.x - focus_chunk.x) > 1 or absi(chunk.y - focus_chunk.y) > 1):
+	if force_defer or (defer_draws and (absi(chunk.x - focus_chunk.x) > 1 or absi(chunk.y - focus_chunk.y) > 1)):
 		_loaded[chunk] = PackedByteArray()  # (tile_cached falls back to the generator meanwhile)
 		chunk_loaded.emit(chunk)
 		_mountain_queue.append(chunk)
@@ -570,6 +719,22 @@ func _process(_delta: float) -> void:
 	tw = Prof.add("blend.flush", tw)
 	_draw_some()
 	tw = Prof.add("draw_some", tw)
+	if not _load_queue.is_empty():
+		var best := 0
+		for i in range(1, _load_queue.size()):
+			if Vector2(_load_queue[i] - focus_chunk).length_squared() < Vector2(_load_queue[best] - focus_chunk).length_squared():
+				best = i
+		var next: Vector2i = _load_queue[best]
+		_load_queue.remove_at(best)
+		if not _loaded.has(next):
+			_load_chunk(next)
+		tw = Prof.add("load_far", tw)
+	if not _unload_queue.is_empty():
+		for i in mini(3, _unload_queue.size()):
+			var gone_chunk: Vector2i = _unload_queue.pop_front()
+			if _loaded.has(gone_chunk):
+				_unload_chunk(gone_chunk)
+		tw = Prof.add("unload", tw)
 	if _mountain_queue.is_empty() or catching_up:
 		return
 	var focus := focus_chunk
@@ -632,11 +797,11 @@ func ensure_waystones(cell: Vector2i) -> void:
 			add_child(prop)
 
 
-func _draw_some() -> void:
+func _draw_some(budget_usec := DRAW_BUDGET_USEC) -> void:
 	if _draw_queue.is_empty() or catching_up:
 		return
 	var t0 := Time.get_ticks_usec()
-	while not _draw_queue.is_empty() and Time.get_ticks_usec() - t0 < DRAW_BUDGET_USEC:
+	while not _draw_queue.is_empty() and Time.get_ticks_usec() - t0 < budget_usec:
 		var best: Vector2i = _draw_queue.keys()[0]
 		for c: Vector2i in _draw_queue:
 			if Vector2(c - focus_chunk).length_squared() < Vector2(best - focus_chunk).length_squared():
@@ -646,7 +811,7 @@ func _draw_some() -> void:
 		if i == 0 and (_loaded.get(best, PackedByteArray()) as PackedByteArray).is_empty():
 			_loaded[best] = _chunk_tiles(best)
 		var n := chunk_size * chunk_size
-		while i < n and Time.get_ticks_usec() - t0 < DRAW_BUDGET_USEC:
+		while i < n and Time.get_ticks_usec() - t0 < budget_usec:
 			_draw_cell(origin + Vector2i(i % chunk_size, i / chunk_size))
 			i += 1
 		if i >= n:

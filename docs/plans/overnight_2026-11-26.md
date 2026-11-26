@@ -58,3 +58,10 @@ Commits: 017e3b0 (temple prayer, way-round search, market stalls + idlers, Z/plu
 6. Play-test v0.51.0 + tonight's work; then merge open-cities into voxel-hero-redesign?
 
 Not done: art add-ons (turret, octagon bay, water gates, bushes) need your tier-1 approval; flip-flop sweep on more seeds.
+
+## Owner answers (2026-11-26 morning)
+
+1. Temple prayer keeps 100% of the corpse's gold (`temple_donation_fraction` 1.0). 2. Plus shape: leave it. 3. 6 idlers: fine for now.
+4. Idlers wander the square and browse stalls (done: browse spots in front of stalls, `browse_*` in roles.json `squares`).
+5. Jump fade (done: `JumpFade`, `Hero.jump_to` for waystone / Teleport / respawn; a far cold jump on seed 2 is ~7 s behind black, was a 6.5 s freeze; monster sheets built a kind a frame).
+6. Merge open-cities and voxel-hero-redesign into main.

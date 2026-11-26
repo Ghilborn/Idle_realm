@@ -144,16 +144,23 @@ func _idle_plan(phase: String) -> Dictionary:
 			return {}
 		var spots: Array = routine["idle"]
 		var faces: Array = routine.get("idle_face", [])
+		var browse: Array = routine.get("idle_browse", [])
+		# Browse a stall (or wander to a free spot) by the configured share; never the cell they just left.
+		var want_browse := rng.randf() < float(cfg.get("browse_share", 0.6))
 		var start := rng.randi_range(0, spots.size() - 1)
-		for k in spots.size():
-			var i := (start + k) % spots.size()
-			var c: Vector2i = spots[i]
-			if Npc.seat_taken.has(c) and Npc.seat_taken[c] != self:
-				continue
-			held = c
-			Npc.seat_taken[c] = self
-			var dw: Array = cfg.get("dwell", [40.0, 120.0])
-			return _go(c, "idle", rng.randf_range(float(dw[0]), float(dw[1])), Vector2i(faces[i]) if i < faces.size() else NO_CELL)
+		for pass_i in 2:
+			for k in spots.size():
+				var i := (start + k) % spots.size()
+				var c: Vector2i = spots[i]
+				var is_b: bool = i < browse.size() and bool(browse[i])
+				if (is_b != want_browse and pass_i == 0) or c == cell:
+					continue
+				if Npc.seat_taken.has(c) and Npc.seat_taken[c] != self:
+					continue
+				held = c
+				Npc.seat_taken[c] = self
+				var dw: Array = cfg.get("browse_dwell", [8.0, 25.0]) if is_b else cfg.get("dwell", [20.0, 60.0])
+				return _go(c, "idle", rng.randf_range(float(dw[0]), float(dw[1])), Vector2i(faces[i]) if i < faces.size() else NO_CELL)
 		return {}
 	if rng.randf() >= float(cfg.get("night_chance", 0.9)):
 		return {}

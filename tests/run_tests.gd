@@ -89,6 +89,7 @@ func _initialize() -> void:
 	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)
 	_run("gates: a hero outside the wall reaches a spot on the far side outside it", preload("res://tests/test_gates_outside.gd").new(self).outside_to_outside)
 	_run("gates: a hero in the city goes out by a gate to a dungeon outside the wall", preload("res://tests/test_gates_outside.gd").new(self).dungeon_from_inside)
+	_run("explore: a far goal behind a dead-end gate is reached by the coarse route", preload("res://tests/test_far_explore.gd").new(self).far_goal_past_dead_end_gate)
 	_run("work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on", _test_work_life)
 	_run("item and gold changes show as feed lines in rarity colours", _test_item_popups)
 	_run("towns have organic outlines: lumpy, enclosing everything, with a fading edge", _test_town_outline)

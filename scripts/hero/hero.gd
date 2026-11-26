@@ -571,12 +571,13 @@ func _travel() -> void:
 		if town != null:
 			var aim := dest
 			dest = town.gate_waypoint(cell, dest)
+			dest = _gate_not_dead_end(town, dest, aim)
 			if dest == cell:
 				dest = aim
 				# Outside the wall, the city between here and a spot outside it on its far side, and the
 				# hops going round and round in a pocket: through the city by its gates.
 				if not plan.is_empty() and not town.inside_walls(cell) and not town.inside_walls(aim) \
-						and (bool(plan.get("via_city", false)) or _hops_stalled(aim, Vector2(aim - cell).length())):
+						and (bool(plan.get("via_city", false)) or (not bool(plan.get("coarse_route", false)) and _hops_stalled(aim, Vector2(aim - cell).length()))):
 					var through := town.city_crossing_waypoint(cell, aim)
 					if through != cell:
 						plan["via_city"] = true
@@ -609,7 +610,9 @@ func _travel() -> void:
 		_set_activity(_travel_text())
 		return
 	# Long trip (or a blocked short one): try hop points at a few angles and lengths.
-	for length in [HOP_TILES, HOP_TILES * 0.5]:
+	# (once a way round something big has been needed, keep to the coarse route: straight hops towards the
+	# goal would lead straight back into the dead end that made it necessary, and the hero went round and round)
+	for length in ([] if bool(plan.get("coarse_route", false)) else [HOP_TILES, HOP_TILES * 0.5]):
 		for spread in [0.0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2]:
 			var hop := _hop_point(to, float(length), float(spread))
 			if hop != Vector2i(-99999, -99999) and Vector2(dest - hop).length() < to.length() \
@@ -628,6 +631,8 @@ func _travel() -> void:
 	for tier: Array in [[4, 24], [8, 40], [16, 64]]:
 		var way := GridPathfinder.coarse_waypoint(_world.generator, cell, dest, HOP_TILES * (1.0 + float(tier[0]) / 8.0), int(tier[0]), int(tier[1]))
 		if way != Vector2i(-99999, -99999) and way != cell and walk_to(way, path_search_margin + 8):
+			plan["coarse_route"] = true
+			_note_dead_end_gate(way)
 			_set_activity(_travel_text())
 			return
 	var act := int(plan.get("act", -1))
@@ -651,6 +656,44 @@ func _travel() -> void:
 	plan = {}
 	rest(0.3)
 	_set_activity("Rethinking…")
+
+
+## A gate the hero came out of, found the land beyond it a dead end (the way on, by the coarse route, leads
+## back inside the wall): not to be chosen again as the way out for this plan, or the hero walks out of it,
+## back in, and out of it again for ever (seen on seed 2: the west gate looks the shortest way to a far
+## south-west goal, with a mountain range behind it).
+func _note_dead_end_gate(way: Vector2i) -> void:
+	var town := _world.generator.town
+	if town == null or town.gates.is_empty() or in_dungeon() or plan.is_empty():
+		return
+	if town.inside_walls(cell) or not town.inside_walls(way):
+		return
+	var near := town.gates[0]
+	for g in town.gates:
+		if Vector2(g - cell).length() < Vector2(near - cell).length():
+			near = g
+	var bad: Array = plan.get("dead_gates", [])
+	if not bad.has(near):
+		bad.append(near)
+	plan["dead_gates"] = bad
+
+
+## `gate` (what SettlementTown.gate_waypoint chose) unless this plan found it a dead end: then the
+## best of the other gates, by distance there and from there to `aim`.
+func _gate_not_dead_end(town: SettlementTown, gate: Vector2i, aim: Vector2i) -> Vector2i:
+	var bad: Array = plan.get("dead_gates", [])
+	if bad.is_empty() or not bad.has(gate) or town.inside_walls(aim):
+		return gate
+	var best := gate
+	var best_d := INF
+	for g in town.gates:
+		if bad.has(g):
+			continue
+		var d := Vector2(g - cell).length() + Vector2(aim - g).length()
+		if d < best_d:
+			best_d = d
+			best = g
+	return best
 
 
 ## Counts the hops made towards `dest` that did not bring the hero nearer than the nearest so far

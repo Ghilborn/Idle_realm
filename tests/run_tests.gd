@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 ## Headless test runner. Usage:
 ##   Godot_console.exe --headless --path . --script res://tests/run_tests.gd
 ## Exits with code 1 if any test fails.
@@ -5661,7 +5661,7 @@ func _test_settlement_street_segments() -> void:
 	_check(total == 0 or snapped * 10 >= total * 8, "most main-street length is axis frontage (%d of %d)" % [snapped, total])
 
 
-## Land value and porches (plan settlement_8dir.md §3): main-street frontage is prime (nearly all
+## Land value and porches (plan settlement_8dir.md Â§3): main-street frontage is prime (nearly all
 ## built), bare mud grows likelier deeper in the blocks, porches are walkable lot fronts that link
 ## a door to a street.
 func _test_settlement_density() -> void:
@@ -6671,7 +6671,7 @@ func _test_dungeon_crypt_kit() -> void:
 						grand_pillars += 1
 			_check(grand_pillars >= 2, "%s L%d grand regular halls should have symmetrical pillar_tall colonnades (got %d)" % [dtype, lvl, grand_pillars])
 
-	# Multi-seed placement reliability sweep across 30 seeds (meadow_crypt, crypt, tomb) —
+	# Multi-seed placement reliability sweep across 30 seeds (meadow_crypt, crypt, tomb) â€”
 	# guarantees grand halls, grand boss rooms, bounds safety, and 100% walkability without truncation.
 	var sweep_gen := WorldGenerator.new(1618, _world_cfg)
 	for s_i in 30:

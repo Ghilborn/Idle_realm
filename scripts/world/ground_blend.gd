@@ -77,12 +77,13 @@ static var _jobs: Array[Dictionary] = []  # fringes being made on worker threads
 ## Make new fringes on worker threads (while playing), or at once (tests, tools).
 static var threaded := false
 static var _tile_set: TileSet
+static var _atlas_imgs: Dictionary = {}  # source id -> decompressed sheet
 
 
 ## Waits for the fringes being made and paints them in (when the world is left).
 static func finish_jobs() -> void:
 	for job in _jobs:
-		WorkerThreadPool.wait_for_task_completion(job["task"])
+		ThreadJobs.wait(job["task"])
 		_put_job(job)
 	_jobs.clear()
 
@@ -98,6 +99,8 @@ static func reset(ts: TileSet) -> void:
 	_dirty_pages.clear()
 	_used = 0
 	_kind_px.clear()
+	_atlas_imgs.clear()
+	_warm_i = 0
 	var tp := TerrainArt.tile_px()
 	if tp.x != W or tp.y != H:  # the terrain sheet's scale changed: redo the per-pixel tables
 		W = tp.x
@@ -227,7 +230,7 @@ static func tile_for(kind: int, mask: int) -> Vector3i:
 		flush()
 		return at
 	var job := {"at": at, "key": key, "image": null}
-	job["task"] = WorkerThreadPool.add_task(func() -> void: job["image"] = _make(kind, mask, px))
+	job["task"] = ThreadJobs.start(func() -> void: job["image"] = _make(kind, mask, px))
 	_jobs.append(job)
 	return at
 
@@ -262,9 +265,9 @@ static func _put_job(job: Dictionary) -> void:
 static func flush() -> void:
 	for i in range(_jobs.size() - 1, -1, -1):
 		var job: Dictionary = _jobs[i]
-		if not WorkerThreadPool.is_task_completed(job["task"]):
+		if not ThreadJobs.is_done(job["task"]):
 			continue
-		WorkerThreadPool.wait_for_task_completion(job["task"])
+		ThreadJobs.wait(job["task"])
 		_put_job(job)
 		_jobs.remove_at(i)
 	for p: int in _dirty_pages:
@@ -417,24 +420,49 @@ static func _kind_pixels(kind: int) -> PackedByteArray:
 		_kind_px[kind] = _turf_pixels()
 		return _kind_px[kind]
 	var at := TerrainArt.kind_tile(kind)
-	var src := _tile_set.get_source(TerrainArt.SOURCE) as TileSetAtlasSource
-	var img := src.texture.get_image()
-	if img.is_compressed():
-		img.decompress()
-	img.convert(Image.FORMAT_RGBA8)
+	var img := _atlas_image(TerrainArt.SOURCE)
 	var region := img.get_region(Rect2i(at.x * TerrainArt.cell_px(), at.y * TerrainArt.cell_px() + TerrainArt.cell_px() - H, W, H))
 	_kind_px[kind] = region.get_data()
 	return _kind_px[kind]
+
+
+## A TileSet source's sheet as RGBA8, decompressed once (it is big: doing it per ground kind was a hitch).
+static func _atlas_image(source: int) -> Image:
+	if not _atlas_imgs.has(source):
+		var img := (_tile_set.get_source(source) as TileSetAtlasSource).texture.get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		_atlas_imgs[source] = img
+	return _atlas_imgs[source]
+
+
+const WARM_KINDS: Array[int] = [WATER, COBBLE, ROAD, DIRT, PEBBLE, BANK, WET, GRASS, SWAMP_WATER, MEADOW, BLOOM, SAND, TURF]
+static var _warm_i := 0
+
+
+## Gets one more of the things a first fringe needs ready (the per-pixel tables, each ground kind's
+## pixels), so none of it lands as a hitch when walking into new ground. Call once a frame; true when done.
+static func prewarm_step() -> bool:
+	if _tile_set == null:
+		return true
+	if _warm_i == 0:
+		_prepare()
+	elif _warm_i <= WARM_KINDS.size():
+		_kind_pixels(WARM_KINDS[_warm_i - 1])
+	else:
+		return true
+	_warm_i += 1
+	if _warm_i > WARM_KINDS.size():
+		_atlas_imgs.clear()  # (big; every kind is cached now)
+	return false
 
 
 ## The grass ground with the grass carpet's blades on it.
 static func _turf_pixels() -> PackedByteArray:
 	var ground := Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, _kind_pixels(GRASS))
 	if _tile_set.has_source(TerrainArt.GRASS_SOURCE):
-		var img := (_tile_set.get_source(TerrainArt.GRASS_SOURCE) as TileSetAtlasSource).texture.get_image()
-		if img.is_compressed():
-			img.decompress()
-		img.convert(Image.FORMAT_RGBA8)
+		var img := _atlas_image(TerrainArt.GRASS_SOURCE)
 		var c := TerrainArt.cell_px()
 		for dy in [-H / 2, 0]:  # (the cells behind stand further up: their roots fill the top)
 			for dx in [-W / 2, W / 2] if dy < 0 else [0]:

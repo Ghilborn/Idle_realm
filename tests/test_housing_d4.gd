@@ -103,7 +103,8 @@ func doors_face_the_street() -> void:
 					for x in range(r.position.x, r.end.x):
 						if g.height_at(Vector2i(x, y)) != int(p["level"]):
 							_check(false, "plot %d: house cell %s is not on the plot's level" % [p["sid"], Vector2i(x, y)])
-	_check(raised > 0, "seed 7 has raised plots that take a house (%d)" % raised)
+	_check(raised > 0 or g.town.layout.open_city,  # (an open city has one plot, on whatever level it lies)
+		 "seed 7 has raised plots that take a house (%d)" % raised)
 	_check(sides.has("+x"), "some plot gets a +x door (the street is on that side)")
 	# Placed for real: the house carries the side, its door cell and inside are walkable.
 	hero.priorities["build"] = 60.0

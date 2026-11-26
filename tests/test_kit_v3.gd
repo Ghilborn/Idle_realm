@@ -85,7 +85,13 @@ static func check_occlusion(seed_value: int) -> Array[String]:
 	if inn.is_empty() or jail.is_empty():
 		fails.append("occlusion: seed %d has no inn or no jail" % seed_value)
 	else:
-		if not Building._occludes(jail, inn["rect"]):
+		# (open cities stand apart: the jail and the inn are no longer neighbours, so the cut-away is tried on
+		# the ground just behind the jail, up-screen of it, as well as the inn)
+		var jr: Rect2i = jail["rect"]
+		var behind := Rect2i(jr.position - Vector2i(3, 3), Vector2i(3, 3))
+		if not Building._occludes(jail, behind):
+			fails.append("occlusion: the jail %s does not cut away over the ground behind it %s" % [jail["rect"], behind])
+		if (inn["rect"] as Rect2i).position.distance_to(Vector2(jr.position)) < 14.0 and not Building._occludes(jail, inn["rect"]):
 			fails.append("occlusion: the jail %s does not cut away over the inn %s" % [jail["rect"], inn["rect"]])
 		var low := jail.duplicate()
 		low["box_stories"] = 1
@@ -184,11 +190,18 @@ static func check_seating(seed_value: int) -> Array[String]:
 							if absf(float(levels[k]) - below_top) > 1.0:
 								fails.append("%s: storey %d at z %.1f, the one below ends at %.1f" % [tag, k, float(levels[k]), below_top])
 							below_top = float(levels[k]) + float(wd["storey"])
+						var deck: bool = String(b["type"]) == "castle" and rsn == "castle" and BuildingShape.layout_version >= 5  # (the keep's flat deck sits on the wall top)
+						if BuildingKit.steep_plan(b, lk, BuildingShape.parts_of(b)) != null:
+							# a planned roof (open cities) has pieces at every height step; its sheet is modelled over the common wall top
+							var low: float = roof_z.keys().min()
+							if absf(low + float(_dims_of(c, "common")["top"]) - below_top) > 1.0:
+								fails.append("%s: planned roof base %.1f vs wall top %.1f" % [tag, low, below_top])
+							continue
 						if roof_z.size() != 1:
 							fails.append("%s: roof z values %s" % [tag, roof_z.keys()])
 							continue
 						var rz: float = roof_z.keys()[0]
-						if absf(rz + float(rd["top"]) - below_top) > 1.0:
+						if absf(rz + (0.0 if deck else float(rd["top"])) - below_top) > 1.0:
 							fails.append("%s: roof base %.1f (+eave %.1f) vs wall top %.1f" % [tag, rz, float(rd["top"]), below_top])
 						if fails.size() > 20:
 							BuildingKit.reset()

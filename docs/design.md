@@ -205,6 +205,8 @@ Skills without a milestone (magic schools, fishing, herbalism, alchemy, cooking,
 
 ### 6.1a Settlements: cities and villages (milestone 14, replaces the old starting town)
 
+**Open cities (2026-11-25).** A city has about 70 buildings inside walls about 120 across: every trade and service exactly once (no assayers), stores and main trades round the market square, about 25 homes, and one plot for the hero's house, upgraded in place. Streets curve round planted islands with rounded kerbs; the market has an animated fountain. Every roof has one dominant ridge; the castle keep has a flat battlemented deck. A building in front of the hero is cut low. Villages are unchanged.
+
 Generator: `scripts/world/settlement/` (`SettlementLayout`, pure data, seeded per stage), tuned in `data/settlements.json`. 2D mock-ups: `tools/map_settlement.gd` → `docs/mockups/towns/`. Based on medieval town morphology (gate → market → castle main streets, burgage plots facing streets, trades by district, smelly trades downstream, slums by/outside the wall) and Watabou-style ward generation.
 
 - **Tiers:** *city* (rare; ~180×180 tiles inside the wall, ~300–450 buildings) and *village* (common; 2–5 farmhouses, a tavern, large wheat/corn/vegetable fields, nothing more). No middle tier. The hero starts in a city at the world origin.

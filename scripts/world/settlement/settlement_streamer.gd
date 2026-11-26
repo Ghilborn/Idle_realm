@@ -70,6 +70,10 @@ func _build_index() -> void:
 		_add((w["rect"] as Rect2i).end - Vector2i.ONE, ["wall", w, 0])
 	for p in town.props:
 		_add(p["cell"], ["prop", p, 0])
+	if town.planting != null:  # the kerb of the planted islands (open cities)
+		for kc: Vector2i in town.island_pieces:
+			var level := int(town.layout.height[town.layout.idx(kc - town.origin)])
+			_add(kc, ["kerb", {"cell": kc, "level": level, "piece": town.island_pieces[kc]}, 0])
 	for h in town.tied_horses:
 		_add(h["cell"], ["horse", h, 0])  # (scenery: townsfolk horses at hitching posts, 14.8)
 	_setup_npcs()  # (townsfolk are streamed by where they are now, not indexed: see below)
@@ -79,6 +83,7 @@ func _build_index() -> void:
 ## the middle of a frame (the prop atlases, the townsfolk sprite sheets), while the game loads.
 func _warm_up() -> void:
 	PropArt.sprite_for("")
+	BuildingKit.warm_up()  # (every kit sheet and page: the first building of a style drew them mid-game, ~100 ms)
 	var looks := {}
 	for spec in town.npc_specs:
 		var look: Dictionary = spec.get("look", {})
@@ -185,7 +190,7 @@ func _building_of(it: Array) -> Dictionary:
 func _lay_out(b: Dictionary) -> void:
 	if not b.has("rect") or not Interiors.handles(b) or _layout_jobs.has(b["rect"]):
 		return
-	_layout_jobs[b["rect"]] = WorkerThreadPool.add_task(func() -> void: Interiors.layout_of(b))
+	_layout_jobs[b["rect"]] = ThreadJobs.start(func() -> void: Interiors.layout_of(b))
 
 
 ## True once a building's layout is no longer being worked on.
@@ -193,9 +198,9 @@ func _laid_out(b: Dictionary) -> bool:
 	if not b.has("rect") or not _layout_jobs.has(b["rect"]):
 		return true
 	if int(_layout_jobs[b["rect"]]) >= 0:
-		if not WorkerThreadPool.is_task_completed(_layout_jobs[b["rect"]]):
+		if not ThreadJobs.is_done(_layout_jobs[b["rect"]]):
 			return false
-		WorkerThreadPool.wait_for_task_completion(_layout_jobs[b["rect"]])
+		ThreadJobs.wait(_layout_jobs[b["rect"]])
 		_layout_jobs[b["rect"]] = -1  # (done for good)
 	return true
 
@@ -203,7 +208,7 @@ func _laid_out(b: Dictionary) -> bool:
 func _finish_layouts() -> void:
 	for rect: Rect2i in _layout_jobs:
 		if int(_layout_jobs[rect]) >= 0:
-			WorkerThreadPool.wait_for_task_completion(_layout_jobs[rect])
+			ThreadJobs.wait(_layout_jobs[rect])
 			_layout_jobs[rect] = -1
 
 
@@ -347,11 +352,18 @@ func _make(it: Array) -> Node:
 				return null
 			var pr := PropArt.new()
 			pr.setup(world, (it[1] as Dictionary)["cell"], String((it[1] as Dictionary)["kind"]))
+			pr.set_meta("size", int((it[1] as Dictionary).get("size", 2)))
 			pr.visible = world.is_shown((it[1] as Dictionary)["cell"])
 			if town.building_at(pr.cell).has("interior") and not pr.is_in_group("building_parts"):
 				pr.add_to_group("building_parts")  # (its building may be made later: redrawn on cut-away)
 			world.add_child(pr)
 			return pr
+		"kerb":
+			var kb := IslandKerb.new()
+			kb.setup(world, (it[1] as Dictionary)["cell"], int((it[1] as Dictionary)["level"]), (it[1] as Dictionary)["piece"])
+			kb.visible = world.is_shown(kb.cell)
+			world.add_child(kb)
+			return kb
 		"horse":
 			var hd: Dictionary = it[1]
 			var a := Animal.new()

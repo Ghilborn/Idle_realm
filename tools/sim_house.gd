@@ -1,16 +1,19 @@
 extends SceneTree
 ## Headless soak test for housing: lets a hero with the Build slider up play on their own
 ## for a few game hours and reports when the deed, the house and upgrades arrive.
-##   Godot --headless --path . --script res://tools/sim_house.gd -- --hours=4 --seed=7
+##   Godot --headless --path . --script res://tools/sim_house.gd -- --hours=4 --seed=7 [--gold=3000]
 
 func _init() -> void:
 	var hours := 4.0
 	var seed_value := 7
+	var start_gold := 0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--hours="):
 			hours = float(a.trim_prefix("--hours="))
 		elif a.begins_with("--seed="):
 			seed_value = int(a.trim_prefix("--seed="))
+		elif a.begins_with("--gold="):
+			start_gold = int(a.trim_prefix("--gold="))  # (start with this much gold in the bank: a quick way to the house)
 	var world_cfg := GameData.load_json("res://data/world_gen.json")
 	var hero_cfg := GameData.load_json("res://data/hero.json")
 	var gen := WorldGenerator.new(seed_value, world_cfg)
@@ -21,6 +24,7 @@ func _init() -> void:
 	var hero := Hero.new()
 	world.add_child(hero)
 	hero.setup(world, gen.town.spawn_cell, hero_cfg, seed_value)
+	hero.bank_gold = start_gold
 	for k in {"build": 80.0, "gather": 70.0, "craft": 20.0, "combat": 20.0, "explore": 30.0}:
 		hero.priorities[k] = {"build": 80.0, "gather": 70.0, "craft": 20.0, "combat": 20.0, "explore": 30.0}[k]
 	var spawner := MonsterSpawner.new()

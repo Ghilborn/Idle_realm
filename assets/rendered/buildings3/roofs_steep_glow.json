@@ -1,0 +1,83 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "roofs_steep",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "roofs_steep_glow.png",
+   391,
+   79
+  ]
+ ],
+ "pieces": {
+  "dormer2_x_glow": {
+   "anchor": [
+    23,
+    301
+   ],
+   "kind": "roof_cell",
+   "of": "dormer2_x",
+   "overlay": true,
+   "page": "roofs_steep_glow.png",
+   "rect": [
+    304,
+    0,
+    87,
+    60
+   ]
+  },
+  "dormer2_y_glow": {
+   "anchor": [
+    63,
+    302
+   ],
+   "kind": "roof_cell",
+   "of": "dormer2_y",
+   "overlay": true,
+   "page": "roofs_steep_glow.png",
+   "rect": [
+    218,
+    0,
+    86,
+    61
+   ]
+  },
+  "dormer_x_glow": {
+   "anchor": [
+    27,
+    316
+   ],
+   "kind": "roof_cell",
+   "of": "dormer_x",
+   "overlay": true,
+   "page": "roofs_steep_glow.png",
+   "rect": [
+    0,
+    0,
+    108,
+    79
+   ]
+  },
+  "dormer_y_glow": {
+   "anchor": [
+    83,
+    315
+   ],
+   "kind": "roof_cell",
+   "of": "dormer_y",
+   "overlay": true,
+   "page": "roofs_steep_glow.png",
+   "rect": [
+    108,
+    0,
+    110,
+    78
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "roofs_steep_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

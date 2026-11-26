@@ -55,6 +55,9 @@ var field_cells: Dictionary = {}  # cell -> [crop, rows along y, variant] (Terra
 ## Placeholder blocks for the fortifications: {rect, kind: wall|tower|gatehouse|water_gate, level, owner}.
 var wall_pieces: Array[Dictionary] = []
 
+## Planting of an open city (layout version 5): SettlementPlanting codes per layout cell, null for villages
+## and older cities. Planted islands, their kerbs and trees are PROP cells (blocking).
+var planting: SettlementPlanting = null
 var _k := PackedByteArray()  # per layout cell: Kind
 var _relief := PackedByteArray()  # per layout cell: relief byte (Heights)
 var _relief_rect := Rect2i()  # world cells holding all non-zero relief
@@ -70,6 +73,9 @@ var _sleep_houses: Array[Dictionary] = []  # houses staff and guards may sleep i
 var _spot_used: Dictionary = {}  # cell -> true: a work spot taken
 var _blocked_cache: Dictionary = {}  # building index -> {cell: true} under layout furniture / stairs
 var _errands: Array = []  # errand stops (cached)
+## Open squares where idle townsfolk gather by day (open cities, not villages): [{rect (world cells), type}].
+var squares: Array[Dictionary] = []
+var _stands: Dictionary = {}  # tavern building sid -> standing spots inside ([{cell, face}], cached)
 
 static var _home_cache: Dictionary = {}  # world seed -> SettlementTown
 static var _village_cache: Dictionary = {}  # hash(seed, location id) -> SettlementTown (pure data, shared)
@@ -190,6 +196,7 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 	_make_buildings()
 	_add_landmarks()
 	_make_fields()
+	_plant_gardens()
 	_make_walls()
 	_make_walled_in()
 	_make_exits()
@@ -236,6 +243,45 @@ func _paint_kinds() -> void:
 		_k[i] = lut[layout.kind[i]]
 
 
+## Plants the garden ground and islands of an open city; island cells and trees block like props.
+func _plant_gardens() -> void:
+	if is_village or not layout.open_city:
+		return
+	planting = SettlementPlanting.new(layout)
+	for i in _k.size():
+		if layout.island[i] != 0 or SettlementPlanting.is_blocking(planting.codes[i]):
+			_k[i] = Kind.PROP
+	for isl in layout.islands:  # the rounded kerb of every island, cut up by the cells it passes through
+		var pieces := IslandCurve.build(isl)
+		for c: Vector2i in pieces:
+			island_pieces[c + origin] = pieces[c]
+
+
+## World cell -> {"segs", "grass"} (IslandCurve.build): the piece of an island's rounded kerb in each edge
+## cell of an island (open cities). The cell under a piece shows paving, the grass is drawn inside the curve.
+var island_pieces: Dictionary = {}
+
+## World cells under a fountain or stall: paved like the square round them (not bare ground).
+var paved_props: Dictionary = {}
+
+
+## Is this world cell an edge cell of a planted island (it shows paving with the curved kerb and grass on it)?
+func is_island_edge(cell: Vector2i) -> bool:
+	return island_pieces.has(cell)
+
+
+## SettlementPlanting code of a world cell (0: not planted by the town).
+func plant_at(cell: Vector2i) -> int:
+	if planting == null or not _has(cell):
+		return 0
+	return planting.codes[_li(cell)]
+
+
+## Is this world cell part of a planted island (blocked, never walkable)?
+func is_island(cell: Vector2i) -> bool:
+	return planting != null and _has(cell) and layout.island[_li(cell)] != 0
+
+
 func _set_kind(c: Vector2i, k: int) -> void:
 	if _has(c):
 		_k[_li(c)] = k
@@ -264,7 +310,7 @@ func tile_kind(cell: Vector2i) -> int:
 		Kind.BUILDING, Kind.PROP, Kind.WALL:
 			return WorldGenerator.Tile.BUILDING
 		Kind.GARDEN:
-			return WorldGenerator.Tile.TALL_GRASS
+			return WorldGenerator.Tile.GRASS if planting != null else WorldGenerator.Tile.TALL_GRASS
 		Kind.FIELD:
 			return WorldGenerator.Tile.SAND
 		Kind.WATER:
@@ -1041,10 +1087,15 @@ func _add_landmarks() -> void:
 		var at := r.position + r.size / 2
 		if r.size.x <= 1 or r.size.y <= 1:
 			at = r.position + Vector2i(r.size.x - 1, r.size.y - 1)
-		props.append({"cell": at, "kind": kind})
+		var prop := {"cell": at, "kind": kind}
+		if kind == "fountain":
+			prop["size"] = r.size.x  # tiles across (2; the market's is bigger in open cities): PropArt reads it from the node's meta "size"
+		props.append(prop)
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				_set_kind(Vector2i(x, y), Kind.PROP)
+				if kind == "fountain" or kind == "stall":
+					paved_props[Vector2i(x, y)] = true
 	for hp in layout.hitching_posts:
 		props.append({"cell": Vector2i(hp.cell) + origin, "kind": "hitching_post"})
 
@@ -1183,7 +1234,9 @@ func inside_walls(c: Vector2i) -> bool:
 ## outside (outside_steps), since a lake or the wall itself may lie between a gate and the
 ## straight line to it.
 func gate_waypoint(from: Vector2i, to: Vector2i) -> Vector2i:
-	if gates.is_empty() or gates.has(from) or inside_walls(from) == inside_walls(to):
+	if gates.is_empty():
+		return from
+	if gates.has(from) or inside_walls(from) == inside_walls(to):
 		return from
 	var best := from
 	var best_d := INF
@@ -1196,13 +1249,64 @@ func gate_waypoint(from: Vector2i, to: Vector2i) -> Vector2i:
 			if steps < 0:
 				continue  # no way round to this gate from here
 			lead = float(steps)
-		var d := lead + Vector2(to - g).length()
-		if d < best_d:
+		var trail := Vector2(to - g).length()
+		var d := lead + trail
+		if d < best_d and not (g == _entered_by and to == _trip_to):
 			best_d = d
 			best = g
+	if best != from and to == _trip_to and _entered_by != NO_CELL and not inside_walls(to):
+		_exited_by = best  # (the gate this trip leaves by: not to be entered again by city_crossing_waypoint)
+		_trip_to = to
 	return best
 
 
+## Does the straight line from `a` to `b` pass through the walled city?
+func _crosses_wall(a: Vector2i, b: Vector2i) -> bool:
+	var d := Vector2(b - a)
+	var n := int(d.length() / 2.0)
+	for i in range(1, n):
+		var c := a + Vector2i((d * (float(i) / float(n))).round())
+		if _has(c) and inside_walls(c):
+			return true
+	return false
+
+
+## For a hero outside the wall going to a spot outside it on the far side of the city, who has found
+## that the way round is shut (hops along the line end in a pocket against the wall, a lake or the
+## land's shape): by the city. First to the gate that is nearest on foot and best placed for the goal,
+## then in through it (the way out is chosen by `gate_waypoint` from there, never the gate it came in
+## by). `from` when the city is not in the way, or no gate can be reached from here.
+func city_crossing_waypoint(from: Vector2i, to: Vector2i) -> Vector2i:
+	if gates.is_empty() or inside_walls(from) or inside_walls(to) or not _crosses_wall(from, to):
+		return from
+	if to == _trip_to and _exited_by != NO_CELL:
+		return from  # (this trip already went through the city and left it by a gate: on to the goal, not back in)
+	if gates.has(from):
+		_entered_by = from
+		_trip_to = to
+		for d: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+			var k := _kind(from + d) if _has(from + d) else Kind.WALL
+			if inside_walls(from + d) and (k == Kind.ROAD or k == Kind.PLAZA or k == Kind.ALLEY):
+				return from + d
+		return from
+	_trip_to = to
+	_entered_by = NO_CELL
+	_exited_by = NO_CELL
+	var best := from
+	var best_d := INF
+	for gi in gates.size():
+		var steps := outside_steps(gi, from)
+		var lead := float(steps) if steps >= 0 else 2.0 * Vector2(gates[gi] - from).length()  # (off the streets and fields: by eye)
+		var d := lead + Vector2(to - gates[gi]).length()
+		if d < best_d:
+			best_d = d
+			best = gates[gi]
+	return best
+
+
+var _entered_by := NO_CELL  # the gate a trip across the city went in by (its way out is another gate)
+var _exited_by := NO_CELL  # the gate it is to leave by
+var _trip_to := NO_CELL  # that trip's goal
 var _gate_fields: Array[PackedInt32Array] = []  # per gate: steps from each layout cell (outside the wall), -1 = none
 
 
@@ -1655,6 +1759,7 @@ func _staff_jobs(rc: Dictionary) -> Array[Dictionary]:
 	var none: Array = rc.get("no_staff_types", [])
 	var skip: Dictionary = rc.get("skip_roles", {})
 	var extras: Dictionary = rc.get("extras", {})
+	var core: Dictionary = rc.get("core_roles", {})  # type -> {role: how many of them (first k) are as wanted as the keeper}
 	var centre := plaza.get_center()
 	for b in buildings:
 		var type := String(b["type"])
@@ -1670,13 +1775,14 @@ func _staff_jobs(rc: Dictionary) -> Array[Dictionary]:
 				continue
 			for k in int(cat[role]):
 				var keeper := first and k == 0
+				var is_core := k < int((core.get(type, {}) as Dictionary).get(role, 0))
 				jobs.append({"b": int(b["sid"]), "role": role, "k": k, "keeper": keeper,
-					"prio": base if keeper else base + 1, "d": d, "seq": jobs.size()})
+					"prio": 0 if (keeper or is_core) and base == 0 else (base if keeper else base + 1), "d": d, "seq": jobs.size()})
 			first = false
 		for ex: Dictionary in extras.get(type, []):
 			for k in int(ex.get("count", 1)):
 				jobs.append({"b": int(b["sid"]), "role": String(ex["role"]), "k": k, "keeper": false,
-					"prio": base + 1, "d": d, "seq": jobs.size(), "extra": ex})
+					"prio": int(ex.get("prio", base + 1)), "d": d, "seq": jobs.size(), "extra": ex})
 	jobs.sort_custom(func(a: Dictionary, c: Dictionary) -> bool:
 		if int(a["prio"]) != int(c["prio"]):
 			return int(a["prio"]) < int(c["prio"])
@@ -1964,15 +2070,185 @@ func _house_for(near: Vector2i, capacity: int) -> Dictionary:
 
 ## The seats of the tavern nearest `c` ([] if no tavern has seats).
 func _tavern_seats_near(c: Vector2i) -> Array:
-	var best: Array = []
+	return _tavern_near(c).get("seats", [])
+
+
+## The tavern (or inn) with seats nearest `c`, or {}.
+func _tavern_near(c: Vector2i) -> Dictionary:
+	var best := {}
 	var best_d := 1 << 30
 	for b in buildings:
 		if String(b["type"]) in ["tavern", "inn"] and not (b.get("seats", []) as Array).is_empty():
 			var d := ((b["door_front"] as Vector2i) - c).length_squared()
 			if d < best_d:
 				best_d = d
-				best = b["seats"]
+				best = b
 	return best
+
+
+## Places to stand inside tavern `b` when the seats are taken ([{cell, face}], at most roles.json
+## squares.tavern_stands): plain floor cells of its ground floor, clear of furniture, seats and the
+## spot inside the door, spread out, facing the room's middle. Cached.
+func _tavern_stands(b: Dictionary) -> Array:
+	var sid := int(b["sid"])
+	if _stands.has(sid):
+		return _stands[sid]
+	var out: Array = []
+	_stands[sid] = out
+	var interior: Rect2i = b.get("interior", Rect2i())
+	if not interior.has_area():
+		return out
+	var blocked := _layout_blocked(b)
+	var seat_cells := {}
+	for st: Dictionary in b.get("seats", []):
+		seat_cells[st["cell"]] = true
+	var want := int(((roles_data().get("squares", {}) as Dictionary)).get("tavern_stands", 6))
+	var mid := interior.position + interior.size / 2
+	for y in range(interior.position.y, interior.end.y):
+		for x in range(interior.position.x, interior.end.x):
+			var c := Vector2i(x, y)
+			if out.size() >= want or c == b["inside"] or _kind(c) != Kind.FLOOR or blocked.has(c) or seat_cells.has(c):
+				continue
+			if Upstairs.is_upstairs(c) or posmod(x + y, 2) != 0:
+				continue
+			if maxi(absi(c.x - b["inside"].x), absi(c.y - b["inside"].y)) <= 1:
+				continue
+			out.append({"cell": c, "face": mid})
+	return out
+
+
+## Where idle townsfolk stand in the market square by day ([{cell, face}], cached; cities, not villages):
+## walkable paving at least 2 cells in from the square's edge, clear of props (fountain, stalls) and
+## islands, spread spot_gap apart, some beside a stall or the fountain facing it, the rest in pairs facing
+## each other (a chat). Cells are all reachable from the street (checked in tests/test_squares.gd).
+var _gather: Array = []
+var _gather_done := false
+
+func gather_spots() -> Array:
+	if _gather_done:
+		return _gather
+	_gather_done = true
+	if is_village:
+		return _gather
+	var cfg: Dictionary = roles_data().get("squares", {})
+	var gap := int(cfg.get("spot_gap", 3))
+	var benches: Array[Vector2i] = []  # (what they stand beside and face: stalls and the fountain)
+	for p: Dictionary in props:
+		if String(p["kind"]) in ["stall", "fountain"]:
+			benches.append(p["cell"])
+	for pl: Dictionary in layout.plazas:
+		var t := String(pl["type"])
+		if t != "market":
+			continue
+		var r := Rect2i(Rect2i(pl["rect"]).position + origin, Rect2i(pl["rect"]).size)
+		squares.append({"rect": r, "type": t})
+		var mine: Array[Vector2i] = []
+		var inner := r.grow(-2)
+		for y in range(inner.position.y, inner.end.y):
+			for x in range(inner.position.x, inner.end.x):
+				var c := Vector2i(x, y)
+				if _kind(c) != Kind.PLAZA or is_island(c) or Heights.kind_of(relief_at(c)) != Heights.Connector.NONE:
+					continue
+				var clear := true
+				for d in WorldMap.NEIGHBOURS:
+					var n: Vector2i = c + d
+					if is_island(n):
+						clear = false  # (kept off the kerbs; stalls and the fountain may be stood beside)
+						break
+				if clear:
+					mine.append(c)
+		# Beside a bench first (face it), then the rest, a hashed order so squares look the same each run.
+		var picked: Array[Vector2i] = []
+		var faces: Array[Vector2i] = []
+		for bn in benches:
+			if not r.has_point(bn):
+				continue
+			var near := -1
+			var near_d := 1 << 30
+			for k in mine.size():
+				var d := (mine[k] - bn).length_squared()
+				var far := false
+				for q in picked:
+					if maxi(absi(q.x - mine[k].x), absi(q.y - mine[k].y)) < gap:
+						far = true
+						break
+				if d < near_d and d <= 9 and not far:
+					near_d = d
+					near = k
+			if near >= 0:
+				picked.append(mine[near])
+				faces.append(bn)
+		mine.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return hash([a, r.position]) < hash([b, r.position]))
+		for c in mine:
+			var ok := true
+			for q in picked:
+				if maxi(absi(q.x - c.x), absi(q.y - c.y)) < gap:
+					ok = false
+					break
+			if ok:
+				picked.append(c)
+				faces.append(NO_CELL)
+		# Chat pairs: an unfaced spot looks at its nearest unfaced neighbour, who looks back.
+		for i in picked.size():
+			if faces[i] != NO_CELL:
+				continue
+			var best := -1
+			var best_d := 1 << 30
+			for j in picked.size():
+				if j != i and faces[j] == NO_CELL:
+					var d := (picked[j] - picked[i]).length_squared()
+					if d < best_d and d <= 20:
+						best_d = d
+						best = j
+			if best >= 0:
+				faces[i] = picked[best]
+				faces[best] = picked[i]
+			else:
+				faces[i] = _rect_mid(r)
+		for i in picked.size():
+			_gather.append({"cell": picked[i], "face": faces[i], "square": squares.size() - 1})
+		# Browse spots: clear paving in front of each stall, facing it (where idlers look at the wares).
+		var per := int(cfg.get("browse_per_stall", 2))
+		var have := {}
+		for c in picked:
+			have[c] = true
+		var orth: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+		for p: Dictionary in props:
+			if String(p["kind"]) != "stall" or not r.has_point(p["cell"]):
+				continue
+			var body := {p["cell"]: true}  # the stall's footprint: connected prop cells
+			var todo: Array[Vector2i] = [p["cell"]]
+			while not todo.is_empty() and body.size() < 12:
+				var q: Vector2i = todo.pop_back()
+				for d in orth:
+					var n: Vector2i = q + d
+					if not body.has(n) and _kind(n) == Kind.PROP and paved_props.has(n):
+						body[n] = true
+						todo.append(n)
+			var front: Array = []
+			for bc: Vector2i in body:
+				for d in orth:
+					var n: Vector2i = bc + d
+					if body.has(n) or have.has(n) or _kind(n) != Kind.PLAZA or not r.has_point(n) or is_island(n):
+						continue
+					if Heights.kind_of(relief_at(n)) != Heights.Connector.NONE:
+						continue
+					front.append({"cell": n, "face": bc})
+			front.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return hash([a["cell"], r.position]) < hash([b["cell"], r.position]))
+			var got := 0
+			for f: Dictionary in front:
+				if got >= per:
+					break
+				if have.has(f["cell"]):
+					continue
+				have[f["cell"]] = true
+				got += 1
+				_gather.append({"cell": f["cell"], "face": f["face"], "square": squares.size() - 1, "browse": true})
+	return _gather
+
+
+func _rect_mid(r: Rect2i) -> Vector2i:
+	return r.position + r.size / 2
 
 
 ## Errand stops: the old-id shops and spots round the market square (cached).
@@ -1998,11 +2274,16 @@ func _make_watch(rc: Dictionary, roles: Dictionary, names: Array, names_f: Array
 	var w: Dictionary = rc.get("watch", {})
 	var made := 0
 	var gg: Dictionary = w.get("gate_guards", {"day": 1, "night": 1})
-	for g in gates:
+	var by_spawn := gates.duplicate()
+	by_spawn.sort_custom(func(a: Vector2i, c: Vector2i) -> bool: return _d2({"door_front": a}, spawn_cell) < _d2({"door_front": c}, spawn_cell))
+	var night_gates := int(w.get("night_gates", 99))  # (only the gates nearest the market keep a night guard)
+	for g: Vector2i in gates:
 		var posts := gate_posts(g)
 		if posts.is_empty():
 			continue
 		for shift: String in ["day", "night"]:
+			if shift == "night" and by_spawn.find(g) >= night_gates:
+				continue
 			for k in int(gg.get(shift, 1)):
 				if made >= room:
 					return made
@@ -2142,6 +2423,7 @@ func _assign_routines() -> void:
 	var tavern := building_named("tavern")
 	var seats: Array = tavern.get("seats", [])
 	var beat: Array = []
+	var gather := gather_spots()
 	for spec in npc_specs:
 		if spec.has("routine"):
 			continue
@@ -2155,6 +2437,14 @@ func _assign_routines() -> void:
 				r = {"errands": mine, "inside": spec.get("inside", spec["home"])}
 				if not seats.is_empty() and _rng.randf() < 0.6:
 					r["evening_seats"] = seats
+				if not gather.is_empty():  # no trade: by day at the market square, by night in the tavern (or home)
+					r["idle"] = gather.map(func(g: Dictionary) -> Vector2i: return g["cell"])
+					r["idle_face"] = gather.map(func(g: Dictionary) -> Vector2: return Vector2(g["face"]))
+					r["idle_browse"] = gather.map(func(g: Dictionary) -> bool: return bool(g.get("browse", false)))
+					var tv := _tavern_near(spec["home"])
+					if not tv.is_empty():
+						r["evening_seats"] = tv["seats"]
+						r["tavern_stands"] = _tavern_stands(tv)
 			"farmer":
 				var home: Vector2i = spec["home"]
 				var near: Array = []

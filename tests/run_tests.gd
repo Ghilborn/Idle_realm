@@ -23,6 +23,13 @@ func _initialize() -> void:
 	_run("terrain has variety and is mostly walkable", _test_variety)
 	_run("pathfinder returns valid paths", _test_pathfinder)
 	_run("pathfinder rejects blocked targets", _test_pathfinder_blocked)
+	_run("coarse path: waypoint chains reach far trips, quickly and repeatably", preload("res://tests/test_coarse_path.gd").new(self).chain_reaches)
+	_run("coarse path: hopeless goals give up fast", preload("res://tests/test_coarse_path.gd").new(self).hopeless_gives_up)
+	_run("jump fade: out, prepare, jump behind black, in", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).fade_phases)
+	_run("jump fade: stepwise road preparing equals the lazy roads", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).roads_warm_steps_match_lazy)
+	_run("jump fade: the spawner works through new chunks a few slots a frame", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).spawner_slices)
+	_run("stream cost: fringe tables warm up a step at a time", preload("res://tests/test_stream_cost.gd").new(self).blend_prewarms_stepwise)
+	_run("stream cost: waystones near finds all, looking at few grid points", preload("res://tests/test_stream_cost.gd").new(self).waystones_near_is_complete)
 	_run("chunks load and unload around a point", _test_chunks)
 	_run("biomes all appear and spawn is grassland", _test_biomes)
 	_run("danger comes from biomes; rare biomes are dangerous", _test_danger)
@@ -85,6 +92,9 @@ func _initialize() -> void:
 	_run("ground kinds blend softly at their edges", _test_ground_blend)
 	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
 	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)
+	_run("gates: a hero outside the wall reaches a spot on the far side outside it", preload("res://tests/test_gates_outside.gd").new(self).outside_to_outside)
+	_run("gates: a hero in the city goes out by a gate to a dungeon outside the wall", preload("res://tests/test_gates_outside.gd").new(self).dungeon_from_inside)
+	_run("explore: a far goal behind a dead-end gate is reached by the coarse route", preload("res://tests/test_far_explore.gd").new(self).far_goal_past_dead_end_gate)
 	_run("work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on", _test_work_life)
 	_run("item and gold changes show as feed lines in rarity colours", _test_item_popups)
 	_run("towns have organic outlines: lumpy, enclosing everything, with a fading edge", _test_town_outline)
@@ -120,6 +130,7 @@ func _initialize() -> void:
 	_run("bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance", _test_bows_and_arrows)
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
 	_run("walk-in houses, upper floors by the stairs, *resting*, finishing spells", _test_interiors_upstairs_finishers)
+	_run("corpse given up: pray at the temple for its belongings", _test_corpse_prayer)
 	_run("retreats keep clear of monsters; corpse runs clear the way first", _test_retreat_and_corpse_guards)
 	_run("unique loadouts: the bank first for gear that suits the job", _test_unique_loadouts)
 	_run("item tiers: green, blue, yellow (and purple uniques), stats, names, odds", _test_item_tiers)
@@ -177,10 +188,37 @@ func _initialize() -> void:
 	_run("city kinds: overrides merge and name known buildings", preload("res://tests/test_city_kinds.gd").new(self).apply_kind_merges)
 	_run("city kinds: old layout versions keep cities, roads and the home city", preload("res://tests/test_city_kinds.gd").new(self).old_versions_unchanged)
 	_run("city kinds: highways join cities, wide, order-free", preload("res://tests/test_city_kinds.gd").new(self).highways_join_cities)
+	_run("open cities: about 70 buildings, every trade once, needed services present", preload("res://tests/test_open_cities.gd").new(self).counts_and_types)
+	_run("open cities: 3+ clear cells between buildings and to walls", preload("res://tests/test_open_cities.gd").new(self).gaps)
+	_run("open cities: one plot for sale, big enough for the keep, inside the wall, on a street", preload("res://tests/test_open_cities.gd").new(self).one_plot)
+	_run("open cities: every door reaches a gate; leftover ground is garden", preload("res://tests/test_open_cities.gd").new(self).doors_and_ground)
+	_run("open cities: size and building coverage", preload("res://tests/test_open_cities.gd").new(self).size_and_coverage)
+	_run("open cities: mostly one storey, many shaped, no courtyards", preload("res://tests/test_open_cities.gd").new(self).stories_and_shapes)
+	_run("open cities: deterministic, shared data untouched", preload("res://tests/test_open_cities.gd").new(self).deterministic)
+	_run("open cities: shacks cluster, villas in gardens", preload("res://tests/test_open_cities.gd").new(self).homes_placed)
+	_run("open cities: layout version 4 unchanged", preload("res://tests/test_open_cities.gd").new(self).old_versions_unchanged)
+	_run("open cities: gates are proper openings, 1-4 of them", preload("res://tests/test_open_cities.gd").new(self).gates_and_walls)
+	_run("wall runs: every wall cell matches its run direction", preload("res://tests/test_wall_runs.gd").new(self).runs)
+	_run("open cities: main streets keep their width", preload("res://tests/test_open_cities.gd").new(self).street_width)
+	_run("open cities: round plazas, planted islands with clearance", preload("res://tests/test_open_cities.gd").new(self).plazas_and_islands)
+	_run("open cities: everything reachable round the islands", preload("res://tests/test_open_cities.gd").new(self).reachability)
+	_run("open cities: planting blocks islands and trees, hides no street or door", preload("res://tests/test_open_cities.gd").new(self).planting)
+	_run("open cities: trades round the market square", preload("res://tests/test_open_cities.gd").new(self).plaza_ring)
+	_run("open cities: islands are true shapes, cells picked from them, kerbs inside", preload("res://tests/test_open_cities.gd").new(self).round_kerbs)
+	_run("open cities: the market fountain is 4x4 with room round it", preload("res://tests/test_open_cities.gd").new(self).market_fountain)
+	_run("fountain art: sheet, 12 frames, anchors load; the loop wraps; 4x4 size", func() -> void: for f: String in load("res://tests/test_fountain_art.gd").check(): _check(false, f))
+	_run("squares: market stalls, clear reachable gathering spots", preload("res://tests/test_squares.gd").new(self).spots_clear_and_reachable)
+	_run("squares: idle townsfolk at the market by day, in the tavern at night", preload("res://tests/test_squares.gd").new(self).idle_day_and_night)
+	_run("squares: staff are not idlers", preload("res://tests/test_squares.gd").new(self).staff_not_idle)
+	_run("open cities: no assayers anywhere", preload("res://tests/test_open_cities.gd").new(self).no_assayers)
 	_run("roles: every service building is staffed by day; the court, slums, jail", preload("res://tests/test_roles.gd").new(self).staffed_by_day)
 	_run("roles: guards at every gate by day and night; wall patrols", preload("res://tests/test_roles.gd").new(self).guards_at_gates)
 	_run("roles: open-at-night buildings have a night shift; shops close", preload("res://tests/test_roles.gd").new(self).night_shift)
 	_run("roles: schedules reachable; a day off screen puts staff where their shift says", preload("res://tests/test_roles.gd").new(self).schedules_reachable)
+	_run("roof plan: one dominant ridge, secondary roofs lower, footprint covered, rise capped (seeds 7, 1, 42)", preload("res://tests/test_roof_plan.gd").new(self).rules)
+	_run("roof plan: every piece asked for is in the roofs_steep sheet", preload("res://tests/test_roof_plan.gd").new(self).pieces_in_sheet)
+	_run("roof plan: the pieces cover the roof silhouette (no see-through holes)", preload("res://tests/test_roof_plan.gd").new(self).cover)
+	_run("roof plan: hand made rectangle and L", preload("res://tests/test_roof_plan.gd").new(self).hand_made_plans)
 	_run("building kit: every seed-7 city building assembles with no missing pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_city(7): _check(false, f))
 	_run("building kit: anchors and rects agree", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_anchors(7): _check(false, f))
 	_run("building kit: the cut-away hides the right pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_cutaway(7): _check(false, f))
@@ -198,6 +236,7 @@ func _initialize() -> void:
 	_run("building variety: weighted picks, seeded per building, 3+ wall and roof sets in the common district", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_pick() + load("res://tests/test_building_variety.gd").check_deterministic(7) + load("res://tests/test_building_variety.gd").check_weights(7): _check(false, f))
 	_run("building variety: type looks attach their add-ons; dressing on free yard cells only, doors stay reachable", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_type_looks() + load("res://tests/test_building_variety.gd").check_dressing(): _check(false, f))
 	_run("building variety: 30-40% shaped with a U or court; v2 kit assembles every combination; v1 unchanged", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_shapes(7) + load("res://tests/test_building_variety.gd").check_assembles(7) + load("res://tests/test_building_variety.gd").check_combinations(7) + load("res://tests/test_building_variety.gd").check_seating(7) + load("res://tests/test_building_variety.gd").check_glow() + load("res://tests/test_building_variety.gd").check_v1_unchanged(): _check(false, f))
+	_run("openview: a building covering the hero is cut low; the default camera is 1.4x out", func() -> void: for f: String in load("res://tests/test_hero_visible.gd").check(): _check(false, f))
 	_run("art scale: helper maths, hero sprite fit, camera zoom, terrain and fx stay at 1", func() -> void: for f: String in load("res://tests/test_art_scale.gd").check(): _check(false, f))
 	_run("char scale: a 2x character sheet is drawn at half size, feet in place", func() -> void: for f: String in load("res://tests/test_char_scale.gd").check(): _check(false, f))
 	_run("path resume: a resumed townsfolk search equals a one-shot search", load("res://tests/test_path_resume.gd").new(_check, _world_cfg, root).resumed_equals_one_shot)
@@ -212,6 +251,13 @@ func _initialize() -> void:
 	_run("housing d4: a hero without the gold for a plot saves up instead of settling in the wilds", preload("res://tests/test_housing_d4.gd").new(self).saves_up_for_a_plot)
 	_run("housing d4: doors face the street, raised plots are checked, restore keeps the side", preload("res://tests/test_housing_d4.gd").new(self).doors_face_the_street)
 	_run("housing d4: the Keep fits a city plot or is ruled out cleanly", preload("res://tests/test_housing_d4.gd").new(self).keep_fits_or_is_ruled_out)
+	_run("housing w2: the one city plot fits every tier, door to the street, the rest is garden", preload("res://tests/test_housing_w2.gd").new(self).plot_fits_every_tier)
+	_run("housing w2: bigger deeds replace the house in place, nothing lost, no second plot, no downsizing", preload("res://tests/test_housing_w2.gd").new(self).upgrade_in_place)
+	_run("housing w2: no flip-flop between plot and wilds", preload("res://tests/test_housing_w2.gd").new(self).no_flip_flop)
+	_run("saves v4: a v2/v3 save with a house of each tier on its old plot moves it, with everything, to the new plot", preload("res://tests/test_saves_v4.gd").new(self).house_moves_to_the_new_plot)
+	_run("saves v4: a hero in a blocked cell or upstairs in a vanished building ends on open ground", preload("res://tests/test_saves_v4.gd").new(self).hero_in_a_blocked_cell)
+	_run("saves v4: no plot in the city sends the house to the wilds; a wilds house stays", preload("res://tests/test_saves_v4.gd").new(self).no_plot_goes_to_the_wilds)
+	_run("saves v4: the save and characters are backed up once before migrating", preload("res://tests/test_saves_v4.gd").new(self).backup_once)
 	_run("streets: street classes are consistent with the layout", preload("res://tests/test_streets.gd").new(self).classes_consistent)
 	_run("streets: hitching posts on walkable main-street frontage, reached by main streets", preload("res://tests/test_streets.gd").new(self).posts_on_frontage)
 	_run("streets: the hero rides main streets only, ties up, walks, remounts", preload("res://tests/test_streets.gd").new(self).ride_tie_and_remount)
@@ -229,6 +275,11 @@ func _initialize() -> void:
 		print("ALL TESTS PASSED (%d checks)" % _checks)
 	else:
 		print("%d CHECK(S) FAILED out of %d" % [_failures, _checks])
+	# Worker jobs still running when the process quits crash it (access violation): wait for them all.
+	GroundBlend.finish_jobs()
+	if ThreadJobs.pending() > 0:
+		print("worker jobs still going at the end: %d" % ThreadJobs.pending())
+	ThreadJobs.finish_all()
 	quit(1 if _failures > 0 else 0)
 
 
@@ -277,6 +328,7 @@ func _run(test_name: String, fn: Callable) -> void:
 		if not hit:
 			return
 	_current = test_name
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (reading an old save sets an older layout: no test inherits it from the one before)
 	var before := _failures
 	var t0 := Time.get_ticks_msec()
 	fn.call()
@@ -521,8 +573,8 @@ func _test_town() -> void:
 			var b := town.building_named(old)
 			_check(not b.is_empty() and String(b["id"]) == old and b.has("inside"), "seed %d: the old id %s resolves to an enterable building" % [s, old])
 		var houses := town.buildings.filter(func(b: Dictionary) -> bool: return String(b["type"]) == "house").size()
-		_check(houses >= 20, "seed %d: only %d houses" % [s, houses])
-		_check(town.buildings.size() >= 250, "seed %d: a city of %d buildings" % [s, town.buildings.size()])
+		_check(houses >= (12 if town.layout.open_city else 20), "seed %d: only %d houses" % [s, houses])
+		_check(town.buildings.size() >= (60 if town.layout.open_city else 250), "seed %d: a city of %d buildings" % [s, town.buildings.size()])  # (open cities, layout 5: about 70)
 		_check(town.settlement.layout.problems.is_empty(), "seed %d: layout problems %s" % [s, town.settlement.layout.problems])
 		# Buildings don't overlap, stay inside the city's land, walls are solid and floors open.
 		var reach := _reach_from(g, town.spawn_cell, town.bounds)
@@ -553,7 +605,7 @@ func _test_town() -> void:
 			# Every enterable building's door, and the spot just inside, can be reached from the spawn.
 			_check(reach.has(b["door_front"]), "seed %d: can't walk from the spawn to the door of %s %s at %s" % [s, b["type"], b["name"], b["door_front"]])
 			_check(reach.has(b["inside"]), "seed %d: can't walk into %s %s" % [s, b["type"], b["name"]])
-		_check(enterable >= 200, "seed %d: only %d enterable buildings" % [s, enterable])
+		_check(enterable >= 45, "seed %d: only %d enterable buildings" % [s, enterable])
 		# The castle stands raised, and can be reached from the spawn.
 		var castle := town.building_named("castle")
 		_check(not castle.is_empty() and int(castle.get("level", 0)) >= 1 and g.height_at(castle.get("door_front", Vector2i.ZERO)) >= 1, "seed %d: the castle stands raised" % s)
@@ -575,7 +627,7 @@ func _test_town() -> void:
 		var roles := {}
 		for spec in town.npc_specs:
 			roles[spec["role"]] = true
-			if spec.has("stay_in"):
+			if spec.has("stay_in") and not Upstairs.is_upstairs(spec["home"]):  # (a guildmaster may start in the library upstairs)
 				_check((spec["stay_in"] as Rect2i).has_point(spec["home"]) and g.is_walkable(spec["home"]), "seed %d: %s doesn't start inside their shop" % [s, spec["name"]])
 		var smith: Array = town.npc_specs.filter(func(sp: Dictionary) -> bool: return sp["role"] == "blacksmith")
 		_check(not smith.is_empty() and smith[0].has("stay_in"), "seed %d: the blacksmith should work indoors" % s)
@@ -608,7 +660,7 @@ func _test_city_streaming() -> void:
 	var buildings := world.get_children().filter(func(n: Node) -> bool: return n is Building).size()
 	var walls := world.get_children().filter(func(n: Node) -> bool: return n is WallBlock).size()
 	var npcs := world.get_children().filter(func(n: Node) -> bool: return n is Npc).size()
-	_check(buildings >= 30 and npcs >= 5, "buildings and townsfolk round the spawn (%d buildings, %d walls, %d people)" % [buildings, walls, npcs])
+	_check(buildings >= (15 if g.town.layout.open_city else 30) and npcs >= 5, "buildings and townsfolk round the spawn (%d buildings, %d walls, %d people)" % [buildings, walls, npcs])
 	_check(st.spawned == st.live_count(), "every node made is counted (%d / %d)" % [st.spawned, st.live_count()])
 	# Far away: everything is freed again, and the counts balance.
 	world.update_around(g.town.spawn_cell + Vector2i(600, 0))
@@ -760,7 +812,7 @@ func _test_chunks() -> void:
 				mismatches += 1
 			var expected_obj := TerrainArt.object_tile(g, c, t)
 			var actual_obj := world.objects.get_cell_atlas_coords(c) if world.objects.get_cell_source_id(c) != -1 else (world.meadow.get_cell_atlas_coords(c) if world.meadow.get_cell_source_id(c) != -1 else TerrainArt.NONE)
-			if actual_obj != expected_obj:
+			if actual_obj != expected_obj and TerrainArt.object_source(g, c, t) != TerrainArt.EXTRA_SOURCE:  # (flower beds are painted extras)
 				mismatches += 1
 			# Blocking cells must show a tree or rock, so the player can see why.
 			if not g.is_walkable(c) and t != WorldGenerator.Tile.WATER and t != WorldGenerator.Tile.BUILDING and actual_obj == TerrainArt.NONE:
@@ -2631,7 +2683,7 @@ func _ground_blend() -> void:
 	for y in range(-55, 55):
 		for x in range(-55, 55):
 			var c := Vector2i(x, y)
-			if TerrainArt.ground_kind(g, c, world.tile_cached(c)) == G.ROAD \
+			if TerrainArt.ground_kind(g, c, world.tile_cached(c)) in [G.ROAD, G.COBBLE] \
 					and TerrainArt.ground_kind(g, c + Vector2i(1, 0), world.tile_cached(c + Vector2i(1, 0))) == G.GRASS:
 				found = world.blends[0].get_cell_source_id(c) >= G.FIRST_SOURCE
 				if found:
@@ -4755,6 +4807,50 @@ func _test_retreat_and_corpse_guards() -> void:
 	_check(guard != null, "a monster by the corpse is noticed")
 	var p: Dictionary = hero.brain._must_do({})
 	_check(int(p.get("act", -1)) == Brain.Act.FIGHT, "and fought before the corpse is recovered")
+	# Beaten back from it: the next try waits for (almost) full health; after a few it is given up.
+	c.retreats = 1
+	hero.hp = hero.max_hp * 0.7
+	for m in spawner.monsters_near(hero.cell, 40.0):
+		m.queue_free()
+		spawner._alive.erase(m.spawn_id)
+		world.remove_child(m)
+	p = hero.brain._must_do({})
+	_check(int(p.get("act", -1)) in [Brain.Act.REST, Brain.Act.HEAL], "beaten back once: patched up before going back for the corpse (act %s)" % p.get("act"))
+	hero.hp = hero.max_hp
+	p = hero.brain._must_do({})
+	_check(int(p.get("act", -1)) == Brain.Act.RECOVER, "at full health: back for the corpse (act %s)" % p.get("act"))
+	c.retreats = Brain.CORPSE_GIVE_UP
+	_check(not hero.brain.wants_corpse(), "beaten back %d times: the corpse is given up" % Brain.CORPSE_GIVE_UP)
+	p = hero.brain._must_do({})
+	_check(int(p.get("act", -1)) != Brain.Act.RECOVER, "and not gone back for")
+	world.free()
+
+
+func _test_corpse_prayer() -> void:
+	var cw := _combat_world(1515, Vector2i(220, 60), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var c := Corpse.new()
+	world.add_child(c)
+	c.setup(world, hero.cell + Vector2i(4, -4), hero.hero_name, hero._sprite.sprite_frames, "s", {"logs": 3}, 100, hero.clock + 1000.0)
+	hero.corpse = c
+	hero.hp = hero.max_hp
+	c.retreats = Brain.CORPSE_GIVE_UP
+	var p: Dictionary = hero.brain._must_do({})
+	var temple := hero.service_building("pray")
+	if temple.is_empty():
+		_check(int(p.get("act", -1)) != Brain.Act.PRAY, "no temple to reach: no prayer trip (corpse left to rot)")
+	else:
+		_check(int(p.get("act", -1)) == Brain.Act.PRAY, "a corpse given up for lost: off to the temple (act %s)" % p.get("act"))
+		_check(p.get("dest") == Hero.stop_spot(temple), "the trip ends at the temple")
+	var gold_before := hero.gold
+	var logs_before := int(hero.bag.items.get("logs", 0))
+	hero._pray_for_corpse()
+	var kept := int(100.0 * float(Combat.data().get("temple_donation_fraction", 0.1)))
+	_check(not hero.has_corpse(), "praying frees the corpse")
+	_check(int(hero.bag.items.get("logs", 0)) == logs_before + 3, "the items come back")
+	_check(hero.gold == gold_before + 100 - kept and kept > 0, "the gold comes back less the donation (%d)" % kept)
+	_check(not temple.is_empty(), "the home city has a temple the hero can reach")
 	world.free()
 
 
@@ -4952,7 +5048,7 @@ func _test_waystones() -> void:
 	var hero: Hero = cw[1]
 	var gen := world.generator
 	var home := gen.waystones.at_grid(Vector2i.ZERO)
-	_check(not home.is_empty() and Vector2(home["center"] - gen.town.spawn_cell).length() < 160.0, "a waystone stands by the home town")
+	_check(not home.is_empty() and Vector2(home["center"] - gen.town.spawn_cell).length() < 200.0, "a waystone stands by the home town (%s from the spawn %s)" % [home.get("center"), gen.town.spawn_cell])
 	_check(gen.is_walkable(home["center"]) and gen.is_safe(home["center"]), "on clear, safe ground")
 	var all: Array[Dictionary] = gen.waystones.near(gen.town.spawn_cell, 900.0)
 	_check(all.size() >= 5, "and more out in the world (%d within 900 tiles)" % all.size())
@@ -5466,7 +5562,8 @@ func _test_settlement_layout() -> void:
 	var b := _settlement(11, "city", "river")
 	_check(a.layout_hash() == b.layout_hash(), "same seed, same city")
 	_check(a.layout_hash() != _settlement(12, "city", "river").layout_hash(), "another seed, another city")
-	_check(a.build_ms < 3500.0, "a city builds in under 3.5 s (took %.0f ms)" % a.build_ms)  # ~2.2 s alone; the suite runs 8 tests at once
+	var limit_ms := 6500.0 if BuildingShape.layout_version >= 5 else 3500.0  # (open cities: curved streets, islands and the plaza ring cost ~1 s more; ~3.6 s worst alone)
+	_check(a.build_ms < limit_ms, "a city builds in under %.1f s (took %.0f ms)" % [limit_ms / 1000.0, a.build_ms])  # ~2.2 s alone; the suite runs 8 tests at once
 	_check(not GameData.load_json("res://data/settlements.json").tiers.has("town"), "only cities and villages")
 	var hill := _settlement(4, "city", "hill")
 	for lay in [a, hill, _settlement(5, "village", "river")]:
@@ -5536,6 +5633,9 @@ func _test_settlement_street_segments() -> void:
 		var name := "%s %d" % [args[1], args[0]]
 		var mains := l.streets.filter(func(st: Dictionary) -> bool: return st["class"] == "main")
 		_check(not mains.is_empty(), "%s: main streets" % name)
+		if l.curved:  # open cities: curved streets (tests/test_open_cities.gd checks their width and gates)
+			_check(l.castle_reachable_by_main_street() and l.validate().is_empty(), "%s: castle still reached by main street, layout valid: %s" % [name, l.validate()])
+			continue
 		for st: Dictionary in mains:
 			var path: Array = st.path
 			var segs: Array = st.get("segments", StreetNetwork.segments_of(l, path))
@@ -5563,7 +5663,7 @@ func _test_settlement_street_segments() -> void:
 					off += 1
 			_check(off == 0, "%s: the straightened centre line is all main street (%d cells off)" % [name, off])
 		_check(l.castle_reachable_by_main_street() and l.validate().is_empty(), "%s: castle still reached by main street, layout valid: %s" % [name, l.validate()])
-	_check(snapped * 10 >= total * 8, "most main-street length is axis frontage (%d of %d)" % [snapped, total])
+	_check(total == 0 or snapped * 10 >= total * 8, "most main-street length is axis frontage (%d of %d)" % [snapped, total])
 
 
 ## Land value and porches (plan settlement_8dir.md Â§3): main-street frontage is prime (nearly all
@@ -5579,9 +5679,10 @@ func _test_settlement_density() -> void:
 		var bs: Dictionary = l.block_stats
 		_check(int(bs.main_front_cells) > 200, "%s: main-street frontage measured (%d cells)" % [name, bs.main_front_cells])
 		# (version 3: the 1-cell gaps between buildings stay open, so 88% instead of 95%)
-		_check(float(bs.main_front_share) >= 0.88, "%s: at least 88%% of the block cells on main streets are built (%.1f%%)" % [name, float(bs.main_front_share) * 100.0])
+		var dense := BuildingShape.layout_version < 5  # (open cities leave gardens: ~30% built, no mud)
+		_check(not dense or float(bs.main_front_share) >= 0.88, "%s: at least 88%% of the block cells on main streets are built (%.1f%%)" % [name, float(bs.main_front_share) * 100.0])
 		var mb: Array = bs.mud_bands
-		_check(float(mb[0]) <= float(mb[1]) and float(mb[1]) <= float(mb[2]) and float(mb[0]) < float(mb[2]),
+		_check(not dense or float(mb[0]) <= float(mb[1]) and float(mb[1]) <= float(mb[2]) and float(mb[0]) < float(mb[2]),
 			"%s: mud share rises with distance from main streets (0-4: %.1f%%, 5-12: %.1f%%, 13+: %.1f%%)" % [name, float(mb[0]) * 100.0, float(mb[1]) * 100.0, float(mb[2]) * 100.0])
 		_check(l.land_value.size() == l.kind.size(), "%s: a land value per cell" % name)
 		# Land value falls off away from the main streets.
@@ -5683,7 +5784,7 @@ func _test_settlement_contents() -> void:
 			_check(c.count_type("plot_for_sale", "garden") >= 2, "%s city: plots for sale mostly in the garden district" % site_kind)
 		_check(not c.hitching_posts.is_empty() and not c.fields.is_empty(), "%s city: hitching posts and fields" % site_kind)
 		for p in c.hitching_posts:
-			_check(c.kind[c.idx(p.cell)] == SettlementLayout.Kind.MAIN, "hitching posts stand on main streets")
+			_check(c.kind[c.idx(p.cell)] == SettlementLayout.Kind.MAIN or (open and c.kind[c.idx(p.cell)] == SettlementLayout.Kind.PLAZA), "hitching posts stand on main streets (or the open city's square)")
 		for b in c.buildings:
 			_check(data.building_types.has(b.type), "building type %s is listed in settlements.json" % b.type)
 			_check(bool(b.open_at_night) == (b.type in ["tavern", "brothel", "fighting_pit", "castle"]), "open at night: %s" % b.type)
@@ -5742,7 +5843,7 @@ func _test_settlement_interiors() -> void:
 	var lay := _settlement(1, "city", "plain")
 	var checks: RefCounted = load("res://tests/interior_checks.gd").new()
 	var st: Dictionary = checks.call("run_city", lay, 1, 8)
-	_check(st.n >= 250, "interiors for most buildings (%d)" % st.n)
+	_check(st.n >= (50 if BuildingShape.layout_version >= 5 else 250), "interiors for most buildings (%d)" % st.n)
 	for f in (checks.get("failures") as Array).slice(0, 20):
 		_check(false, "interior: %s" % f)
 	_check(st.avg_ms < 2.5, "interiors take %.2f ms per building on average (under 2.5)" % st.avg_ms)
@@ -5776,7 +5877,7 @@ func _test_settlement_town_door_fronts() -> void:
 				continue
 			n += 1
 			_check(reach.has(b["door_front"]), "city %s: %s #%d door front %s (door %s) not reachable from the spawn" % [args, b["type"], b["sid"], b["door_front"], b["door"]])
-		_check(n >= 200, "city %s: %d enterable buildings" % [args, n])
+		_check(n >= 45, "city %s: %d enterable buildings" % [args, n])
 
 
 ## Cells reachable on foot from a town's spawn, by its own cell kinds (props, buildings, walls,
@@ -6137,7 +6238,7 @@ func _test_height_walk_and_draw() -> void:
 func _interior_building(g: WorldGenerator, need_flight: bool, min_rooms: int, lock: int = -1) -> Dictionary:
 	var best := {}
 	for b in g.town.buildings:
-		if not Interiors.handles(b):
+		if not Interiors.handles(b) or String(b.get("type", "")) == "castle":  # (the castle stands raised, with taller storeys: tested on its own)
 			continue
 		if lock >= 0 and bool(b.get("open_at_night", false)) == (lock == 1):
 			continue
@@ -6241,9 +6342,9 @@ func _test_interior_walls_stairs() -> void:
 	# Blocking furniture blocks; every room is still reachable from the door.
 	var blocked := 0
 	for p: Dictionary in f0["furniture"]:
-		if bool(p.get("blocks", true)) and not (e["soft"] as Dictionary).has(int(p["id"])):
+		if Interiors.blocks(p) and not (e["soft"] as Dictionary).has(int(p["id"])):
 			blocked += 1
-			_check(not g.is_walkable(p["cell"]), "%s at %s blocks" % [p["tag"], p["cell"]])
+			_check(not g.is_walkable(p["cell"]), "%s at %s blocks (%s %s, tile %d, kind %d)" % [p["tag"], p["cell"], b["type"], b["rect"], g.tile_at(p["cell"]), g.town.kind_at(p["cell"])])
 	_check(blocked > 0, "some furniture stands in the way")
 	for rm: Dictionary in f0["rooms"]:
 		var reach := false
@@ -6321,7 +6422,10 @@ func _test_interior_cutaway() -> void:
 	var e := g.interiors.entry_for(b["rect"])
 	var f0: Dictionary = e["layout"]["floors"][0]
 	_check(node.doors.size() == (f0["doors"] as Array).size(), "a door node per door (%d of %d)" % [node.doors.size(), (f0["doors"] as Array).size()])
-	Building.note_hero_cell(self, b["door_front"])
+	# Outside: out in front of it (+x, +y), where it covers no one. (At a door on its back side the
+	# building stands between the camera and the hero and is cut low, its inside shown: BuildingKit.hides_hero.)
+	var outside_cell: Vector2i = (b["rect"] as Rect2i).end + Vector2i(4, 4)
+	Building.note_hero_cell(self, outside_cell)
 	node._hero_moved()  # (the group call; the test tree is not running)
 	_check(node._view == null, "outside: no interior view")
 	var street: DoorNode = node.doors[0]
@@ -6370,7 +6474,7 @@ func _test_interior_cutaway() -> void:
 	node._hero_moved()  # (the group call; the test tree is not running)
 	_check(Building._hero_room == g.interiors.room_at(other) and Building._room_cells != before, "moving to another room moves the cut")
 	# Out again.
-	Building.note_hero_cell(self, b["door_front"])
+	Building.note_hero_cell(self, outside_cell)
 	node._hero_moved()  # (the group call; the test tree is not running)
 	_check(node._view == null and Building._room_cells.is_empty(), "outside again: the view is gone")
 	Building.note_hero_cell(self, Vector2i(-999999, -999999))

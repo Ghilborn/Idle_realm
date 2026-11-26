@@ -88,7 +88,7 @@ func at(cell: Vector2i) -> Dictionary:
 ## Waystones within `radius` tiles of `cell`.
 func near(cell: Vector2i, radius: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var r := ceili(radius / GRID) + 1
+	var r := ceili((radius + JITTER + GRID / 2.0) / GRID)  # (grid points whose waystone can be within radius)
 	var gp := Vector2i(roundi(float(cell.x) / GRID), roundi(float(cell.y) / GRID))
 	for gy in range(gp.y - r, gp.y + r + 1):
 		for gx in range(gp.x - r, gp.x + r + 1):

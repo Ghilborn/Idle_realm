@@ -47,6 +47,8 @@ static func check_helper() -> Array[String]:
 	if BuildingShape.parts_of({"rect": Rect2i(3, 4, 5, 6)}) != [Rect2i(3, 4, 5, 6)]:
 		fails.append("a building without parts is its rect")
 	var made := 0
+	var was_check := BuildingShape.roof_check
+	BuildingShape.roof_check = false  # (the geometry of every shape; which ones the roof planner allows is tested in the roof plan tests)
 	for shape in BuildingShape.SHAPES:
 		var m := BuildingShape.min_size(shape)
 		for extra in [Vector2i(0, 0), Vector2i(1, 2), Vector2i(3, 1), Vector2i(2, 4)]:
@@ -56,7 +58,8 @@ static func check_helper() -> Array[String]:
 				for seed_i in 3:
 					var rng := RandomNumberGenerator.new()
 					rng.seed = seed_i * 17 + f
-					var s := BuildingShape.make(r, f, [shape], rng)
+					var door_cell: Vector2i = BuildingShape.to_world(Rect2i(ls.x / 2, 0, 1, 1), r, f).position  # (the plus needs it inside its front arm)
+					var s := BuildingShape.make(r, f, [shape], rng, door_cell, false)
 					var tag := "%s %s facing %d seed %d" % [shape, r, f, seed_i]
 					if s.is_empty():
 						fails.append("%s: no shape made at its minimum size" % tag)
@@ -91,7 +94,10 @@ static func check_helper() -> Array[String]:
 					for c in cells:
 						if not r.has_point(c + v):
 							front += 1
-					if front != (r.size.x if f % 2 == 0 else r.size.y):
+					if shape == "plus":
+						if not BuildingShape.contains(parts, door_cell):
+							fails.append("%s: the door cell %s is not in the front arm" % [tag, door_cell])
+					elif front != (r.size.x if f % 2 == 0 else r.size.y):
 						fails.append("%s: front row has %d cells" % [tag, front])
 					# Edges: each is a part cell stepping out; their count is the perimeter.
 					var edges := BuildingShape.edges(parts)
@@ -121,7 +127,7 @@ static func check_helper() -> Array[String]:
 						linked[j["pb"]] = true
 					if linked.size() != parts.size():
 						fails.append("%s: %d of %d parts joined" % [tag, linked.size(), parts.size()])
-					var want_parts: int = {"L": 2, "T": 2, "U": 3, "court": 4}[shape]
+					var want_parts: int = {"L": 2, "T": 2, "U": 3, "court": 4, "Z": 3, "plus": 3, "offset": 2}[shape]
 					if parts.size() != want_parts:
 						fails.append("%s: %d parts, want %d" % [tag, parts.size(), want_parts])
 					# Walls and rooms stand inside: the inner parts are building cells too.
@@ -131,10 +137,11 @@ static func check_helper() -> Array[String]:
 								fails.append("%s: inner cell %s is outside the building" % [tag, c])
 								break
 					# Too small: nothing made.
-					if not BuildingShape.make(Rect2i(0, 0, 4, 4), 2, [shape], rng).is_empty():
+					if not BuildingShape.make(Rect2i(0, 0, 4, 4), 2, [shape], rng, Vector2i(2, 3), false).is_empty():
 						fails.append("%s: a shape on a 4x4 lot" % tag)
 	if made < 100:
 		fails.append("only %d shapes made" % made)
+	BuildingShape.roof_check = was_check
 	return fails
 
 
@@ -190,7 +197,7 @@ static func check_layout(seed_value: int) -> Array[String]:
 			var tag := "%s %s #%d %s" % [tier, b["type"], int(b["id"]), b["rect"]]
 			var rect: Rect2i = b["rect"]
 			var parts: Array[Rect2i] = BuildingShape.parts_of(b)
-			if not (Settlement.type_info(String(b["type"])).get("shapes", []) as Array).has(b["shape"]):
+			if not (Settlement.type_info(String(b["type"])).get("shapes", []) as Array).has(b["shape"]) and not (BuildingShape.layout_version >= 5 and BuildingShape.EXTRA_SHAPES.has(b["shape"])):
 				fails.append("%s: shape %s is not allowed for the type" % [tag, b["shape"]])
 			for pr in parts:
 				if not rect.encloses(pr):

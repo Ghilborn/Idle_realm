@@ -300,6 +300,8 @@ func _piece(p: Dictionary, rows: Dictionary, ground_items: Array) -> void:
 		if tex == null:
 			missing_ids.append(String(q["id"]))
 			continue
+		if mode == "occluded" and tall_piece(m, s):
+			continue  # (cut low: no tall furniture over the street)
 		drawn_ids.append(String(q["id"]))
 		front_n = maxi(front_n, _cut([tex, _scaled(BuildingKit.dest_rect(m, at), at, s), BuildingKit.src_rect(m), q["id"], fp, int(p["id"])], fp, rows, 0))
 		for g in BuildingKit.glow_pieces(one):
@@ -316,6 +318,16 @@ func _piece(p: Dictionary, rows: Dictionary, ground_items: Array) -> void:
 				ground_items.append([st, _scaled(BuildingKit.dest_rect(sm, at), at, s), BuildingKit.src_rect(sm)])
 		if String(q["fire"]) != "":
 			_fire(p, q, front_n)
+
+
+## A furniture sprite standing taller than a wall stub plus a low table (px on screen).
+const LOW_PIECE_PX := 40.0
+
+
+static func tall_piece(m: Dictionary, s: float) -> bool:
+	var r: Array = m.get("rect", [0, 0, 0, 0])
+	var anchor: Array = m.get("anchor", [0, 0])
+	return (float(anchor[1]) * s) > LOW_PIECE_PX
 
 
 static func _scaled(d: Rect2, at: Vector2, s: float) -> Rect2:
@@ -444,7 +456,7 @@ func _box_piece(p: Dictionary) -> void:
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			var n := _bit(Vector2i(x, y), -0.5)
-			_box(n, x - 0.4, x + 0.4, y - 0.4, y + 0.4, 0.0, float(look[0]), look[1])
+			_box(n, x - 0.4, x + 0.4, y - 0.4, y + 0.4, 0.0, minf(float(look[0]), Building.STUB) if mode == "occluded" else float(look[0]), look[1])
 
 
 func _wall_colour() -> Color:
@@ -498,6 +510,8 @@ func _flight(fl: Dictionary) -> void:
 	for i in cells.size():
 		var c: Vector2i = cells[i]
 		var h := Building.STORY_HEIGHT * float(i + 1) / float(cells.size())
+		if mode == "occluded":
+			h = minf(h, Building.STUB)  # (a cut-low building hides nothing above its stubs, stairs included)
 		var n := _bit(c, -1.0)
 		_box(n, c.x - 0.45, c.x + 0.45, c.y - 0.45, c.y + 0.45, 0.0, h, col.lightened(0.05 * i))
 

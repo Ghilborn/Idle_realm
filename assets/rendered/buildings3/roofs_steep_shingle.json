@@ -1,0 +1,1595 @@
+{
+ "eave": 0.45,
+ "kit": 3,
+ "note": "all pieces share seed 4 courses; mid2 is the variant",
+ "overhang": 0.35,
+ "pages": [
+  [
+   "roofs_steep_shingle.png",
+   2045,
+   1095
+  ]
+ ],
+ "pieces": {
+  "dormer2_x": {
+   "anchor": [
+    39,
+    363
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1935,
+    729,
+    106,
+    129
+   ],
+   "shadow": true
+  },
+  "dormer2_y": {
+   "anchor": [
+    67,
+    363
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    0,
+    895,
+    106,
+    129
+   ],
+   "shadow": true
+  },
+  "dormer_x": {
+   "anchor": [
+    48,
+    405
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    969,
+    537,
+    135,
+    176
+   ],
+   "shadow": true
+  },
+  "dormer_y": {
+   "anchor": [
+    87,
+    405
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1104,
+    537,
+    135,
+    176
+   ],
+   "shadow": true
+  },
+  "gx_dn0": {
+   "anchor": [
+    41,
+    276
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    350,
+    895,
+    81,
+    114
+   ],
+   "shadow": true
+  },
+  "gx_dn0_s": {
+   "anchor": [
+    41,
+    276
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    431,
+    895,
+    81,
+    114
+   ],
+   "shadow": true
+  },
+  "gx_dn0_t": {
+   "anchor": [
+    41,
+    275
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    512,
+    895,
+    84,
+    114
+   ],
+   "shadow": true
+  },
+  "gx_dn1": {
+   "anchor": [
+    41,
+    276
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    0,
+    537,
+    82,
+    192
+   ],
+   "shadow": true
+  },
+  "gx_dn1_s": {
+   "anchor": [
+    41,
+    276
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    82,
+    537,
+    82,
+    192
+   ],
+   "shadow": true
+  },
+  "gx_dn1_t": {
+   "anchor": [
+    41,
+    276
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1877,
+    304,
+    84,
+    193
+   ],
+   "shadow": true
+  },
+  "gx_dn2": {
+   "anchor": [
+    41,
+    275
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1160,
+    0,
+    82,
+    270
+   ],
+   "shadow": true
+  },
+  "gx_dn2_s": {
+   "anchor": [
+    41,
+    275
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1242,
+    0,
+    82,
+    270
+   ],
+   "shadow": true
+  },
+  "gx_dn2_t": {
+   "anchor": [
+    41,
+    275
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    992,
+    0,
+    84,
+    271
+   ],
+   "shadow": true
+  },
+  "gx_flat1": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1336,
+    729,
+    82,
+    145
+   ],
+   "shadow": true
+  },
+  "gx_flat1_s": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1418,
+    729,
+    82,
+    145
+   ],
+   "shadow": true
+  },
+  "gx_flat1_t": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    925,
+    729,
+    84,
+    146
+   ],
+   "shadow": true
+  },
+  "gx_flat2": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    893,
+    304,
+    82,
+    224
+   ],
+   "shadow": true
+  },
+  "gx_flat2_s": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    975,
+    304,
+    82,
+    224
+   ],
+   "shadow": true
+  },
+  "gx_flat2_t": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    557,
+    304,
+    84,
+    225
+   ],
+   "shadow": true
+  },
+  "gx_flat3": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    336,
+    0,
+    82,
+    302
+   ],
+   "shadow": true
+  },
+  "gx_flat3_s": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    418,
+    0,
+    82,
+    302
+   ],
+   "shadow": true
+  },
+  "gx_flat3_t": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    0,
+    0,
+    84,
+    304
+   ],
+   "shadow": true
+  },
+  "gx_pk0": {
+   "anchor": [
+    40,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1043,
+    895,
+    80,
+    93
+   ],
+   "shadow": true
+  },
+  "gx_pk0_s": {
+   "anchor": [
+    40,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1123,
+    895,
+    80,
+    93
+   ],
+   "shadow": true
+  },
+  "gx_pk0_t": {
+   "anchor": [
+    41,
+    252
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1363,
+    895,
+    84,
+    91
+   ],
+   "shadow": true
+  },
+  "gx_pk1": {
+   "anchor": [
+    41,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1239,
+    537,
+    82,
+    171
+   ],
+   "shadow": true
+  },
+  "gx_pk1_s": {
+   "anchor": [
+    41,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1321,
+    537,
+    82,
+    171
+   ],
+   "shadow": true
+  },
+  "gx_pk1_t": {
+   "anchor": [
+    41,
+    252
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1567,
+    537,
+    84,
+    169
+   ],
+   "shadow": true
+  },
+  "gx_pk2": {
+   "anchor": [
+    41,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1488,
+    0,
+    82,
+    250
+   ],
+   "shadow": true
+  },
+  "gx_pk2_s": {
+   "anchor": [
+    41,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1570,
+    0,
+    82,
+    250
+   ],
+   "shadow": true
+  },
+  "gx_pk2_t": {
+   "anchor": [
+    41,
+    252
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1816,
+    0,
+    84,
+    248
+   ],
+   "shadow": true
+  },
+  "gx_up0": {
+   "anchor": [
+    40,
+    309
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    676,
+    729,
+    81,
+    147
+   ],
+   "shadow": true
+  },
+  "gx_up0_s": {
+   "anchor": [
+    40,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1009,
+    729,
+    81,
+    146
+   ],
+   "shadow": true
+  },
+  "gx_up0_t": {
+   "anchor": [
+    41,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    757,
+    729,
+    84,
+    147
+   ],
+   "shadow": true
+  },
+  "gx_up1": {
+   "anchor": [
+    41,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1057,
+    304,
+    82,
+    224
+   ],
+   "shadow": true
+  },
+  "gx_up1_s": {
+   "anchor": [
+    41,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1139,
+    304,
+    82,
+    224
+   ],
+   "shadow": true
+  },
+  "gx_up1_t": {
+   "anchor": [
+    41,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    641,
+    304,
+    84,
+    225
+   ],
+   "shadow": true
+  },
+  "gx_up2": {
+   "anchor": [
+    41,
+    307
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    500,
+    0,
+    82,
+    302
+   ],
+   "shadow": true
+  },
+  "gx_up2_s": {
+   "anchor": [
+    41,
+    307
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    582,
+    0,
+    82,
+    302
+   ],
+   "shadow": true
+  },
+  "gx_up2_t": {
+   "anchor": [
+    41,
+    307
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    84,
+    0,
+    84,
+    303
+   ],
+   "shadow": true
+  },
+  "gy_dn0": {
+   "anchor": [
+    40,
+    275
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    761,
+    895,
+    81,
+    113
+   ],
+   "shadow": true
+  },
+  "gy_dn0_s": {
+   "anchor": [
+    40,
+    276
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    596,
+    895,
+    81,
+    114
+   ],
+   "shadow": true
+  },
+  "gy_dn0_t": {
+   "anchor": [
+    43,
+    275
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    677,
+    895,
+    84,
+    114
+   ],
+   "shadow": true
+  },
+  "gy_dn1": {
+   "anchor": [
+    41,
+    276
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    164,
+    537,
+    82,
+    192
+   ],
+   "shadow": true
+  },
+  "gy_dn1_s": {
+   "anchor": [
+    41,
+    276
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    246,
+    537,
+    82,
+    192
+   ],
+   "shadow": true
+  },
+  "gy_dn1_t": {
+   "anchor": [
+    43,
+    276
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1961,
+    304,
+    84,
+    193
+   ],
+   "shadow": true
+  },
+  "gy_dn2": {
+   "anchor": [
+    41,
+    275
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1324,
+    0,
+    82,
+    270
+   ],
+   "shadow": true
+  },
+  "gy_dn2_s": {
+   "anchor": [
+    41,
+    275
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1406,
+    0,
+    82,
+    270
+   ],
+   "shadow": true
+  },
+  "gy_dn2_t": {
+   "anchor": [
+    43,
+    275
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1076,
+    0,
+    84,
+    271
+   ],
+   "shadow": true
+  },
+  "gy_flat1": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1500,
+    729,
+    82,
+    145
+   ],
+   "shadow": true
+  },
+  "gy_flat1_s": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1582,
+    729,
+    82,
+    145
+   ],
+   "shadow": true
+  },
+  "gy_flat1_t": {
+   "anchor": [
+    43,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1090,
+    729,
+    84,
+    146
+   ],
+   "shadow": true
+  },
+  "gy_flat2": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1221,
+    304,
+    82,
+    224
+   ],
+   "shadow": true
+  },
+  "gy_flat2_s": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1303,
+    304,
+    82,
+    224
+   ],
+   "shadow": true
+  },
+  "gy_flat2_t": {
+   "anchor": [
+    43,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    725,
+    304,
+    84,
+    225
+   ],
+   "shadow": true
+  },
+  "gy_flat3": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    664,
+    0,
+    82,
+    302
+   ],
+   "shadow": true
+  },
+  "gy_flat3_s": {
+   "anchor": [
+    41,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    746,
+    0,
+    82,
+    302
+   ],
+   "shadow": true
+  },
+  "gy_flat3_t": {
+   "anchor": [
+    43,
+    229
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    168,
+    0,
+    84,
+    303
+   ],
+   "shadow": true
+  },
+  "gy_pk0": {
+   "anchor": [
+    40,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1203,
+    895,
+    80,
+    93
+   ],
+   "shadow": true
+  },
+  "gy_pk0_s": {
+   "anchor": [
+    40,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1283,
+    895,
+    80,
+    92
+   ],
+   "shadow": true
+  },
+  "gy_pk0_t": {
+   "anchor": [
+    43,
+    252
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1447,
+    895,
+    84,
+    91
+   ],
+   "shadow": true
+  },
+  "gy_pk1": {
+   "anchor": [
+    41,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1403,
+    537,
+    82,
+    171
+   ],
+   "shadow": true
+  },
+  "gy_pk1_s": {
+   "anchor": [
+    41,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1485,
+    537,
+    82,
+    171
+   ],
+   "shadow": true
+  },
+  "gy_pk1_t": {
+   "anchor": [
+    43,
+    252
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1651,
+    537,
+    84,
+    169
+   ],
+   "shadow": true
+  },
+  "gy_pk2": {
+   "anchor": [
+    41,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1652,
+    0,
+    82,
+    250
+   ],
+   "shadow": true
+  },
+  "gy_pk2_s": {
+   "anchor": [
+    41,
+    255
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1734,
+    0,
+    82,
+    250
+   ],
+   "shadow": true
+  },
+  "gy_pk2_t": {
+   "anchor": [
+    43,
+    252
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1900,
+    0,
+    84,
+    248
+   ],
+   "shadow": true
+  },
+  "gy_up0": {
+   "anchor": [
+    41,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1174,
+    729,
+    81,
+    146
+   ],
+   "shadow": true
+  },
+  "gy_up0_s": {
+   "anchor": [
+    41,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1255,
+    729,
+    81,
+    146
+   ],
+   "shadow": true
+  },
+  "gy_up0_t": {
+   "anchor": [
+    43,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    841,
+    729,
+    84,
+    147
+   ],
+   "shadow": true
+  },
+  "gy_up1": {
+   "anchor": [
+    41,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1385,
+    304,
+    82,
+    224
+   ],
+   "shadow": true
+  },
+  "gy_up1_s": {
+   "anchor": [
+    41,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1467,
+    304,
+    82,
+    224
+   ],
+   "shadow": true
+  },
+  "gy_up1_t": {
+   "anchor": [
+    43,
+    308
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    809,
+    304,
+    84,
+    225
+   ],
+   "shadow": true
+  },
+  "gy_up2": {
+   "anchor": [
+    41,
+    307
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    828,
+    0,
+    82,
+    302
+   ],
+   "shadow": true
+  },
+  "gy_up2_s": {
+   "anchor": [
+    41,
+    307
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    910,
+    0,
+    82,
+    302
+   ],
+   "shadow": true
+  },
+  "gy_up2_t": {
+   "anchor": [
+    43,
+    307
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    252,
+    0,
+    84,
+    303
+   ],
+   "shadow": true
+  },
+  "hip_eave": {
+   "anchor": [
+    96,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    372,
+    304,
+    185,
+    231
+   ],
+   "shadow": true
+  },
+  "hip_far_x_eave": {
+   "anchor": [
+    68,
+    307
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    328,
+    537,
+    163,
+    187
+   ],
+   "shadow": true
+  },
+  "hip_far_x_mid": {
+   "anchor": [
+    67,
+    307
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1664,
+    729,
+    135,
+    133
+   ],
+   "shadow": true
+  },
+  "hip_far_y_eave": {
+   "anchor": [
+    95,
+    307
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    491,
+    537,
+    162,
+    186
+   ],
+   "shadow": true
+  },
+  "hip_far_y_mid": {
+   "anchor": [
+    68,
+    307
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1799,
+    729,
+    136,
+    133
+   ],
+   "shadow": true
+  },
+  "hip_mid": {
+   "anchor": [
+    68,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1735,
+    537,
+    136,
+    166
+   ],
+   "shadow": true
+  },
+  "rx_cap": {
+   "anchor": [
+    37,
+    246
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    132,
+    1024,
+    74,
+    60
+   ],
+   "shadow": true
+  },
+  "rx_cap_end": {
+   "anchor": [
+    37,
+    246
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1531,
+    895,
+    97,
+    76
+   ],
+   "shadow": true
+  },
+  "rx_deck": {
+   "anchor": [
+    63,
+    262
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1725,
+    895,
+    131,
+    72
+   ],
+   "shadow": true
+  },
+  "rx_eave": {
+   "anchor": [
+    96,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1549,
+    304,
+    164,
+    220
+   ],
+   "shadow": true
+  },
+  "rx_eave_end": {
+   "anchor": [
+    96,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    0,
+    304,
+    186,
+    233
+   ],
+   "shadow": true
+  },
+  "rx_end": {
+   "anchor": [
+    68,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    653,
+    537,
+    158,
+    184
+   ],
+   "shadow": true
+  },
+  "rx_mid": {
+   "anchor": [
+    68,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1871,
+    537,
+    136,
+    166
+   ],
+   "shadow": true
+  },
+  "rx_mid2": {
+   "anchor": [
+    68,
+    339
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    272,
+    729,
+    136,
+    165
+   ],
+   "shadow": true
+  },
+  "rx_peak": {
+   "anchor": [
+    53,
+    285
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    842,
+    895,
+    101,
+    104
+   ],
+   "shadow": true
+  },
+  "rx_peak_end": {
+   "anchor": [
+    53,
+    285
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    106,
+    895,
+    122,
+    121
+   ],
+   "shadow": true
+  },
+  "ry_cap": {
+   "anchor": [
+    37,
+    247
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    206,
+    1024,
+    74,
+    60
+   ],
+   "shadow": true
+  },
+  "ry_cap_end": {
+   "anchor": [
+    60,
+    246
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1628,
+    895,
+    97,
+    76
+   ],
+   "shadow": true
+  },
+  "ry_deck": {
+   "anchor": [
+    68,
+    262
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    0,
+    1024,
+    132,
+    71
+   ],
+   "shadow": true
+  },
+  "ry_eave": {
+   "anchor": [
+    68,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1713,
+    304,
+    164,
+    220
+   ],
+   "shadow": true
+  },
+  "ry_eave_end": {
+   "anchor": [
+    90,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    186,
+    304,
+    186,
+    232
+   ],
+   "shadow": true
+  },
+  "ry_end": {
+   "anchor": [
+    90,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    811,
+    537,
+    158,
+    183
+   ],
+   "shadow": true
+  },
+  "ry_mid": {
+   "anchor": [
+    68,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    0,
+    729,
+    136,
+    166
+   ],
+   "shadow": true
+  },
+  "ry_mid2": {
+   "anchor": [
+    68,
+    339
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    408,
+    729,
+    136,
+    165
+   ],
+   "shadow": true
+  },
+  "ry_peak": {
+   "anchor": [
+    48,
+    285
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    943,
+    895,
+    100,
+    103
+   ],
+   "shadow": true
+  },
+  "ry_peak_end": {
+   "anchor": [
+    70,
+    284
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    228,
+    895,
+    122,
+    119
+   ],
+   "shadow": true
+  },
+  "val_corner": {
+   "anchor": [
+    32,
+    230
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    1856,
+    895,
+    64,
+    72
+   ]
+  },
+  "val_mid": {
+   "anchor": [
+    68,
+    337
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    544,
+    729,
+    132,
+    163
+   ],
+   "shadow": true
+  },
+  "val_top": {
+   "anchor": [
+    68,
+    340
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_shingle.png",
+   "rect": [
+    136,
+    729,
+    136,
+    166
+   ],
+   "shadow": true
+  }
+ },
+ "pitch": 1.0,
+ "scale": 2.0,
+ "sheet": "roofs_steep_shingle",
+ "step_px": 39.1918,
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

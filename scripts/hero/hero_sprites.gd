@@ -78,7 +78,7 @@ static func build_outfit(body_layers: Array[String], weapon: String, done: Calla
 		done.call(build_cached(body_layers, weapon, COLUMNS, offhand))
 		return
 	var layers := body_layers.duplicate()
-	WorkerThreadPool.add_task(func() -> void:
+	ThreadJobs.start(func() -> void:
 		var frames := build(layers, weapon, COLUMNS, offhand)
 		_outfit_ready.call_deferred(key, frames, done))
 

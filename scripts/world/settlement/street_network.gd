@@ -48,6 +48,8 @@ func _init(layout: SettlementLayout, noise_seed: int, cost_cfg: Dictionary) -> v
 	_cost = cost_cfg
 	_snap = SNAP_DEFAULTS.duplicate()
 	_snap.merge(lay.cfg.get("street_snap", {}), true)
+	if lay.curved:
+		_snap.merge(lay.open_cfg.get("street_snap", {}), true)
 	var score_w: Dictionary = (SNAP_DEFAULTS.score as Dictionary).duplicate()
 	score_w.merge(_snap.score, true)
 	_snap.score = score_w
@@ -68,6 +70,9 @@ func _init(layout: SettlementLayout, noise_seed: int, cost_cfg: Dictionary) -> v
 	var level_cost := float(_cost.get("level_change", 12.0))
 	var w := lay.size.x
 	var h := lay.size.y
+	var wall_d := _wall_distance(int(lay.open_cfg.get("street_wall_clear", 6))) if lay.curved else PackedByteArray()
+	var wall_clear := float(lay.open_cfg.get("street_wall_clear", 6))
+	var wall_near := float(lay.open_cfg.get("street_wall_cost", 5.0))
 	# Cells on a level change (edge), and cells next to a jump of 2+ levels (solid).
 	var edge := PackedByteArray()
 	edge.resize(w * h)
@@ -112,6 +117,11 @@ func _init(layout: SettlementLayout, noise_seed: int, cost_cfg: Dictionary) -> v
 			var i := y * w + x
 			var c := Vector2i(x, y)
 			var k := lay.kind[i]
+			if lay.curved and k == K.WALL and _tower_near(x, y, 3):
+				# A gate is a clean opening: never beside (or round) a wall tower.
+				astar.set_point_solid(c, true)
+				_solid[i] = 1
+				continue
 			if k == K.ROCK or k == K.BUILDING or k == K.TOWER or k == K.WATER_GATE:
 				astar.set_point_solid(c, true)
 				_solid[i] = 1
@@ -119,6 +129,9 @@ func _init(layout: SettlementLayout, noise_seed: int, cost_cfg: Dictionary) -> v
 			var weight := 1.0 + (noise.get_noise_2d(x, y) * 0.5 + 0.5) * noise_k
 			if near[i] == 1:
 				weight += level_cost
+			if not wall_d.is_empty() and k != K.WALL and k != K.GATE and wall_d[i] <= int(wall_clear):
+				# Open cities: streets cross the wall, they do not run along it.
+				weight += wall_near * (wall_clear + 1.0 - float(wall_d[i])) / wall_clear
 			if k == K.WATER:
 				weight = float(_cost.get("water", 30.0))
 			elif k == K.WALL:
@@ -146,6 +159,9 @@ func route(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 ## list (segments_of() reads them back).
 @warning_ignore("integer_division")
 func paint(path: Array[Vector2i], street_kind: int, width: int) -> void:
+	if lay.curved and street_kind == K.MAIN and bool(_snap.enabled):
+		paint_open(path, width)
+		return
 	last_segments = []
 	# Per centre cell: bit 0 square brush, bit 1 brush along (1,1), bit 2 brush along (1,-1).
 	var modes := PackedByteArray()
@@ -718,3 +734,273 @@ static func segments_of(layout: SettlementLayout, path: Array) -> Array:
 		if e.path == path:
 			return e.segments
 	return []
+
+
+# --- open cities (layout version >= 5): curved main streets -------------------------------------
+
+## Open cities keep one centre line per main street: a new route ends where it meets an earlier
+## street (or a plaza), so the network is a tree and never runs beside itself.
+var _centres := {}  # cell index -> true: centre-line cells painted so far
+## false for the street to the castle: it may run over the ground of earlier streets all the way.
+var join_streets := true
+
+
+func _tower_near(x: int, y: int, r: int) -> bool:
+	for t in lay.towers:
+		var tr: Rect2i = t.rect
+		if x >= tr.position.x - r and x < tr.end.x + r and y >= tr.position.y - r and y < tr.end.y + r:
+			return true
+	return false
+
+
+## Cells within `limit` (8-neighbour steps) of the wall and its towers; 255 farther away.
+@warning_ignore("integer_division")
+func _wall_distance(limit: int) -> PackedByteArray:
+	var d := PackedByteArray()
+	d.resize(lay.kind.size())
+	d.fill(255)
+	var queue: Array[int] = []
+	for i in lay.kind.size():
+		if lay.kind[i] == K.WALL or lay.kind[i] == K.TOWER:
+			d[i] = 0
+			queue.append(i)
+	var head := 0
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		if int(d[i]) >= limit:
+			continue
+		var x := i % _w
+		var y := i / _w
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var nx := x + dx
+				var ny := y + dy
+				if nx < 0 or ny < 0 or nx >= _w or ny >= lay.size.y:
+					continue
+				var ni := ny * _w + nx
+				if d[ni] == 255:
+					d[ni] = d[i] + 1
+					queue.append(ni)
+	return d
+
+
+## Cuts the route short where it first meets an earlier main street or a plaza (and drops the
+## part of a route that starts inside a plaza).
+func _trim_route(path: Array[Vector2i]) -> Array[Vector2i]:
+	var start := 0
+	while start + 1 < path.size() and lay.kind[lay.idx(path[start + 1])] == K.PLAZA and lay.kind[lay.idx(path[start])] == K.PLAZA:
+		start += 1
+	var out: Array[Vector2i] = []
+	for i in range(start, path.size()):
+		var c := path[i]
+		out.append(c)
+		if i == start:
+			continue
+		if lay.kind[lay.idx(c)] == K.PLAZA:
+			break
+		var hit := Vector2i(-1, -1)
+		var best := 99
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				var q := c + Vector2i(dx, dy)
+				if lay.has(q) and _centres.has(lay.idx(q)) and dx * dx + dy * dy < best:
+					best = dx * dx + dy * dy
+					hit = q
+		if hit.x >= 0 and join_streets:
+			if hit != c:
+				out.append(hit)
+			break
+	return out
+
+
+## Douglas-Peucker: the corners of a cell path.
+func _simplify(pts: Array[Vector2i], eps: float) -> Array[Vector2i]:
+	var keep := PackedByteArray()
+	keep.resize(pts.size())
+	keep.fill(0)
+	keep[0] = 1
+	keep[pts.size() - 1] = 1
+	var stack: Array[Vector2i] = [Vector2i(0, pts.size() - 1)]
+	while not stack.is_empty():
+		var seg: Vector2i = stack.pop_back()
+		var a := Vector2(pts[seg.x])
+		var b := Vector2(pts[seg.y])
+		var far := -1
+		var far_d := eps
+		for i in range(seg.x + 1, seg.y):
+			var p := Vector2(pts[i])
+			var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+			if d > far_d:
+				far_d = d
+				far = i
+		if far >= 0:
+			keep[far] = 1
+			stack.append(Vector2i(seg.x, far))
+			stack.append(Vector2i(far, seg.y))
+	var out: Array[Vector2i] = []
+	for i in pts.size():
+		if keep[i] == 1:
+			out.append(pts[i])
+	return out
+
+
+## `v` as a smooth line: every corner is replaced by a quadratic curve that starts and ends up to
+## `radius` before and after it (never more than half of either side).
+func _rounded(v: Array[Vector2i], radius: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.append(Vector2(v[0]))
+	for i in range(1, v.size() - 1):
+		var a := Vector2(v[i - 1])
+		var b := Vector2(v[i])
+		var c := Vector2(v[i + 1])
+		var l1 := a.distance_to(b)
+		var l2 := b.distance_to(c)
+		var u1 := (b - a) / l1
+		var u2 := (c - b) / l2
+		var d := minf(radius, minf(l1, l2) * 0.5)
+		if d < 1.5 or u1.dot(u2) > 0.98:
+			out.append(b)
+			continue
+		var p0 := b - u1 * d
+		var p2 := b + u2 * d
+		var n := ceili(d * 2.0) + 2
+		for k in n + 1:
+			var t := float(k) / n
+			out.append(p0 * ((1.0 - t) * (1.0 - t)) + b * (2.0 * (1.0 - t) * t) + p2 * (t * t))
+	out.append(Vector2(v[v.size() - 1]))
+	return out
+
+
+## `line` sampled every `step` tiles.
+func _resample(line: PackedVector2Array, step: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.append(line[0])
+	var carry := 0.0
+	for i in range(1, line.size()):
+		var a := line[i - 1]
+		var b := line[i]
+		var seg := a.distance_to(b)
+		if seg < 0.0001:
+			continue
+		var t := step - carry
+		while t <= seg:
+			out.append(a.lerp(b, t / seg))
+			t += step
+		carry = seg - (t - step)
+	if out[out.size() - 1].distance_to(line[line.size() - 1]) > 0.01:
+		out.append(line[line.size() - 1])
+	return out
+
+
+## Can a street's centre line run through these samples (passable, no 2-level jumps, water only
+## where the reshaped route had a bridge)?
+func _line_ok(samples: PackedVector2Array, orig: Dictionary) -> bool:
+	var prev := Vector2i(-1, -1)
+	for p in samples:
+		var c := Vector2i(p.round())
+		if not lay.has(c):
+			return false
+		if c == prev:
+			continue
+		var i := lay.idx(c)
+		if _solid[i] == 1:
+			return false
+		if lay.kind[i] == K.WATER or lay.kind[i] == K.MINE:
+			var near := false
+			for dy in range(-3, 4):
+				for dx in range(-3, 4):
+					var q := c + Vector2i(dx, dy)
+					if lay.has(q) and orig.has(lay.idx(q)):
+						near = true
+			if not near:
+				return false
+		if prev.x >= 0 and absi(int(lay.height[i]) - int(lay.height[lay.idx(prev)])) > 1:
+			return false
+		prev = c
+	return true
+
+
+## Main street of an open city: the usual axis-run shape (choose()), its corners rounded into
+## curves, painted with a round brush so the street keeps its width round every bend. Walls
+## turn into a gate only where the centre line itself crosses them.
+func paint_open(path: Array[Vector2i], width: int) -> void:
+	last_segments = []
+	var trimmed := _trim_route(path)
+	path.assign(trimmed)
+	if path.size() < 2:
+		return
+	var res := choose(path)
+	var orig := {}
+	for c in res.path:
+		orig[lay.idx(c)] = true
+	var corners := _simplify(res.path, float(lay.open_cfg.get("street_simplify", 1.3)))
+	var radius := float(lay.open_cfg.get("street_curve_radius", 9.0))
+	var samples := PackedVector2Array()
+	for r in [radius, radius * 0.6, 0.0]:
+		var line := PackedVector2Array()
+		if r > 0.0:
+			line = _rounded(corners, r)
+		else:
+			for c in corners:
+				line.append(Vector2(c))
+		samples = _resample(line, 0.5)
+		if r == 0.0 or _line_ok(samples, orig):
+			break
+	var cells: Array[Vector2i] = []
+	var ground := PackedByteArray()
+	var on_wall: Array[bool] = []
+	var sample_cell: Array[Vector2i] = []
+	for p in samples:
+		var c := Vector2i(p.round())
+		sample_cell.append(c)
+		if cells.is_empty() or cells[cells.size() - 1] != c:
+			cells.append(c)
+		ground.append(lay.height[lay.idx(c)])
+		var k0 := lay.kind[lay.idx(c)]
+		on_wall.append(k0 == K.WALL or k0 == K.GATE)
+	var brush := float(width) * 0.5 + float(lay.open_cfg.get("street_brush_extra", 0.2))
+	var reach := ceili(brush)
+	var fresh := {}
+	var cheap := float(_cost.get("existing_main", 0.3))
+	for si in samples.size():
+		var p := samples[si]
+		var c := sample_cell[si]
+		var ph := ground[si]
+		for dy in range(-reach, reach + 1):
+			for dx in range(-reach, reach + 1):
+				var q := c + Vector2i(dx, dy)
+				if not lay.has(q) or Vector2(q).distance_to(p) > brush:
+					continue
+				var qi := lay.idx(q)
+				var kq := lay.kind[qi]
+				if kq == K.BUILDING or kq == K.PLAZA or kq == K.ROCK or kq == K.MINE or kq == K.TOWER or kq == K.WATER_GATE:
+					continue
+				if (kq == K.WALL or kq == K.GATE) and not on_wall[si]:
+					continue
+				var d2 := int(Vector2(q).distance_squared_to(p) * 4.0)
+				if fresh.has(qi):
+					if d2 <= int(fresh[qi]):
+						fresh[qi] = d2
+						lay.height[qi] = ph
+					continue
+				if not SettlementLayout.is_street_kind(kq):
+					fresh[qi] = d2
+				if kq == K.WALL or kq == K.GATE:
+					lay.kind[qi] = K.GATE
+					lay.height[qi] = ph
+				elif kq == K.WATER or kq == K.BRIDGE:
+					lay.kind[qi] = K.BRIDGE
+					lay.height[qi] = ph
+				elif SettlementLayout.is_street_kind(kq):
+					lay.kind[qi] = K.MAIN
+				else:
+					lay.kind[qi] = K.MAIN
+					lay.height[qi] = ph
+	for c in cells:
+		_centres[lay.idx(c)] = true
+		for o in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q: Vector2i = c + o
+			if lay.has(q) and not astar.is_point_solid(q):
+				astar.set_point_weight_scale(q, cheap)
+	path.assign(cells)

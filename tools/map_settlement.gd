@@ -163,6 +163,10 @@ func _render(tier: String, site_kind: String, seed_value: int) -> void:
 		else:
 			for pr in BuildingShape.parts_of(b):  # (L/T/U/court buildings: one outline per part)
 				_outline(pr, OUTLINE)
+		if b.type != "plot_for_sale" and not b.landmark:
+			var lab := String(SHORT.get(b.type, String(b.type).substr(0, 2).to_upper()))
+			if lab != "":
+				_text(Vector2i((r.position + r.size / 2) * s) - Vector2i(8, 5), lab, Color8(10, 10, 10))
 		if b.get("throne_room", false):
 			var tr: Rect2i = b.throne_rect
 			img.fill_rect(Rect2i(tr.position * s, tr.size * s), Color8(250, 200, 40))
@@ -196,8 +200,8 @@ func _render(tier: String, site_kind: String, seed_value: int) -> void:
 			_outline(Rect2i(c - Vector2i(3, 3), Vector2i(7, 7)), Color8(255, 255, 255))
 	# Legend.
 	var y0 := h * s + 4
-	var counts := "%s %s SEED %d  %dX%d  BUILDINGS %d  DISTRICTS %d  GATES %d  POSTS %d  FIELDS %d  FOR SALE %d  %d MS" % [
-		tier, site_kind, seed_value, w, h, lay.buildings.size(), lay.districts.size(), lay.gates.size(),
+	var counts := "%s %s SEED %d  %dX%d  BUILDINGS %d  DISTRICTS %d  GATES %d  ISLANDS %d  POSTS %d  FIELDS %d  FOR SALE %d  %d MS" % [
+		tier, site_kind, seed_value, w, h, lay.buildings.size(), lay.districts.size(), lay.gates.size(), lay.islands.size(),
 		lay.hitching_posts.size(), lay.fields.size(), lay.count_type("plot_for_sale"), int(lay.build_ms)]
 	if value_overlay:
 		counts += "  LAND VALUE OVERLAY"
@@ -244,6 +248,8 @@ func _cell_colour(i: int, x: int, y: int) -> Color:
 		K.PORCH:
 			return PORCH.lightened(0.06 * lvl) if (x + y) % 2 == 0 else PORCH.lightened(0.06 * lvl).darkened(0.12)
 		K.GARDEN:
+			if lay.island.size() == lay.kind.size() and lay.island[i] != 0:
+				return Color8(20, 110, 40) if lay.island[i] == 1 else Color8(235, 235, 120)  # planted island / its kerb
 			return GARDEN.lightened(0.08 * lvl).darkened(0.25) if (x + y) % 3 == 0 else GARDEN.lightened(0.08 * lvl)
 		K.WATER_GATE:
 			return STREET_COLOURS[k] if x % 2 == 0 and y % 2 == 0 else Color8(20, 20, 26)
@@ -253,7 +259,9 @@ func _cell_colour(i: int, x: int, y: int) -> Color:
 				return Color8(150, 60, 210) if b.type == "castle" else LANDMARK
 			if b.get("back", false):
 				return _district_colour(lay.district[i]).darkened(0.5)
-			return _district_colour(lay.district[i]).darkened(0.25)
+			if b.type == "plot_for_sale":
+				return _district_colour(lay.district[i]).darkened(0.25)
+			return _role_colour(String(b.type))  # (by role: ring-1 trade, ring-2 trade, other trade, home)
 		K.FIELD:
 			for f in lay.fields:
 				if Rect2i(f.rect).has_point(Vector2i(x, y)):
@@ -263,6 +271,28 @@ func _cell_colour(i: int, x: int, y: int) -> Color:
 		K.MAIN, K.SIDE, K.ALLEY, K.PLAZA, K.GATE, K.BRIDGE, K.DOCK:
 			return Color(STREET_COLOURS[k]).lightened(0.06 * lvl)
 	return STREET_COLOURS.get(k, Color.MAGENTA)
+
+
+const RING1: Array[String] = ["bank", "general_store", "provisioner", "tavern", "inn", "baker", "jeweler", "tailor", "blacksmith", "bowyer", "carpenter"]
+const RING2: Array[String] = ["weaver", "potter", "cooper", "mason", "butcher", "scribe", "alchemist", "dyer", "tanner"]
+const HOMES: Array[String] = ["house", "villa", "shack", "farmhouse", "barn"]
+const SHORT := {"bank": "BK", "general_store": "GS", "provisioner": "PV", "tavern": "TV", "inn": "IN", "baker": "BA", "jeweler": "JW",
+	"tailor": "TL", "blacksmith": "SM", "bowyer": "BW", "carpenter": "CP", "weaver": "WV", "potter": "PT", "cooper": "CO", "mason": "MS",
+	"butcher": "BT", "scribe": "SC", "alchemist": "AL", "dyer": "DY", "tanner": "TN", "house": "", "villa": "", "shack": "", "farmhouse": "", "barn": ""}
+const ROLE_RING1 := Color8(255, 214, 0)
+const ROLE_RING2 := Color8(255, 130, 30)
+const ROLE_TRADE := Color8(70, 130, 220)
+const ROLE_HOME := Color8(226, 206, 196)
+
+
+func _role_colour(type: String) -> Color:
+	if RING1.has(type):
+		return ROLE_RING1
+	if RING2.has(type):
+		return ROLE_RING2
+	if HOMES.has(type):
+		return ROLE_HOME
+	return ROLE_TRADE
 
 
 func _outline(r: Rect2i, col: Color) -> void:
@@ -307,11 +337,11 @@ func _legend_entries() -> Array:
 		["alley", STREET_COLOURS[K.ALLEY]], ["plaza", STREET_COLOURS[K.PLAZA]], ["bridge", STREET_COLOURS[K.BRIDGE]],
 		["dock", STREET_COLOURS[K.DOCK]], ["mine", STREET_COLOURS[K.MINE], Color8(255, 60, 60)],
 		["wheat", CROPS.wheat], ["corn", CROPS.corn], ["vegetables", CROPS.vegetables],
-		["landmark", LANDMARK], ["castle/throne", Color8(150, 60, 210), Color8(250, 200, 40)],
+		["ring-1 trade", ROLE_RING1], ["ring-2 trade", ROLE_RING2], ["other trade", ROLE_TRADE], ["home", ROLE_HOME], ["landmark", LANDMARK], ["castle/throne", Color8(150, 60, 210), Color8(250, 200, 40)],
 		["fountain/well", FOUNTAIN], ["gallows", Color8(200, 30, 30)], ["stall", Color8(240, 120, 150)],
 		["door", DOOR], ["hitch post", HITCH], ["for sale", Color8(90, 90, 90), Color8(250, 250, 250)],
 		["tower", STREET_COLOURS[K.TOWER]], ["gatehouse", STREET_COLOURS[K.TOWER]], ["water gate", STREET_COLOURS[K.WATER_GATE], Color8(20, 20, 26)],
-		["garden", GARDEN], ["mud yard", MUD], ["porch", PORCH], ["back bldg", Color8(105, 92, 85)], ["motte wall", Color8(170, 150, 120)],
+		["garden", GARDEN], ["island", Color8(20, 110, 40), Color8(235, 235, 120)], ["mud yard", MUD], ["porch", PORCH], ["back bldg", Color8(105, 92, 85)], ["motte wall", Color8(170, 150, 120)],
 	]
 	for t in ["castle", "market", "guilds", "professions", "smelly", "garden", "residential", "slums", "docks", "mine", "village", "farmland"]:
 		e.append(["d-" + t, DISTRICT_COLOURS[t]])

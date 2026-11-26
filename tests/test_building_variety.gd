@@ -190,7 +190,7 @@ static func check_weights(seed_value: int) -> Array[String]:
 			var rk := String(lk["roof_set"])
 			walls[wk] = int(walls.get(wk, 0)) + 1
 			roofs[rk] = int(roofs.get(rk, 0)) + 1
-	if common_n < 80:
+	if common_n < (25 if BuildingShape.layout_version >= 5 else 80):
 		fails.append("only %d common-set buildings" % common_n)
 	if walls.size() < 3:
 		fails.append("the common district shows %d wall sets: %s" % [walls.size(), walls])
@@ -282,7 +282,7 @@ static func check_type_looks() -> Array[String]:
 		if int(seen.get(k, 0)) == 0:
 			fails.append("no building in seeds %s shows %s" % [SEEDS, k])
 	for k in ["tavern:porch_", "blacksmith:lean_", "blacksmith:anvil_out", "tavern:keg_stack"]:
-		if int(seen.get(k, 0)) == 0:
+		if int(seen.get(k, 0)) == 0 and not (k == "tavern:porch_" and int(seen.get("inn:porch_", 0)) > 0):  # (an open city has one tavern and one inn: either may carry the porch)
 			fails.append("no %s in seeds %s" % [k, SEEDS])
 	BuildingKit.reset()
 	return fails
@@ -396,9 +396,10 @@ static func check_shapes(seed_value: int) -> Array[String]:
 			shaped += 1
 			kinds[b["shape"]] = int(kinds.get(b["shape"], 0)) + 1
 	var share := float(shaped) / maxi(1, n)
-	if share < 0.30 or share > 0.40:
-		fails.append("%d of %d buildings are shaped (%.1f%%), want 30-40%%" % [shaped, n, share * 100.0])
-	if int(kinds.get("U", 0)) + int(kinds.get("court", 0)) < 1:
+	var open := BuildingShape.layout_version >= 5  # open cities: bigger lots, so more shapes, and no courtyards
+	if share < 0.30 or (share > 0.40 and not open):
+		fails.append("%d of %d buildings are shaped (%.1f%%), want 30-40%% (open cities: 30%%+)" % [shaped, n, share * 100.0])
+	if int(kinds.get("L", 0)) + int(kinds.get("T", 0)) + int(kinds.get("U", 0)) + int(kinds.get("court", 0)) < 1 or (not open and int(kinds.get("U", 0)) + int(kinds.get("court", 0)) < 1):
 		fails.append("no U or court in seed %d: %s" % [seed_value, kinds])
 	return fails
 
@@ -435,7 +436,7 @@ static func check_assembles(seed_value: int) -> Array[String]:
 		var doors := full.filter(func(p: Dictionary) -> bool: return p["role"] == "door")
 		if doors.size() != (1 if (out_dir.x > 0 or out_dir.y > 0) else 0):
 			fails.append("%s: %d door pieces" % [_tag(b), doors.size()])
-	if n < 100:
+	if n < (50 if BuildingShape.layout_version >= 5 else 100):
 		fails.append("only %d buildings assembled" % n)
 	BuildingKit.reset()
 	return fails
@@ -553,7 +554,8 @@ static func check_seating(seed_value: int) -> Array[String]:
 							fails.append("%s: roof z values %s" % [tag, roof_z.keys()])
 							continue
 						var rz: float = roof_z.keys()[0]
-						if absf(rz + float(rd["top"]) - below_top) > 1.0:
+						var deck: bool = String(b.get("type", "")) == "castle" and rsn == "castle" and BuildingShape.layout_version >= 5  # (the keep's flat battlemented deck sits on the wall top, no eave line)
+						if absf(rz + (0.0 if deck else float(rd["top"])) - below_top) > 1.0:
 							fails.append("%s: roof base %.1f (+eave %.1f) vs wall top %.1f" % [tag, rz, float(rd["top"]), below_top])
 						if fails.size() > 20:
 							BuildingKit.reset()

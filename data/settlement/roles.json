@@ -1,7 +1,15 @@
 {
-	"_note": "Who works where in a city (roadmap 14.9, docs/plans/14_9_roles.md). Staff come from each building type's catalogue roles (data/settlement/building_types.json) and stand on the interior layout's NPC anchors. budget.max_townsfolk caps everyone (staff, watch, residents, farmers, patrons); staff fill it in priority order: the watch and the first role of every priority_types / service building, then their other roles, then the first and other roles of the remaining workplaces. no_staff_types get none (houses: residents in townsfolk.json). skip_roles: catalogue roles not staffed from the building (the barracks' guards are the watch). role_shift: day (Morning, Midday), night (Evening, Night), all (always on duty), split (the role's staff alternate day/night); default_shift otherwise; type_shift overrides per building type. live_in_types: everyone sleeps in the building; elsewhere the first role (the keeper) lives in and the others sleep in the nearest house with room (house_capacity). extras: people the catalogue doesn't list ({role, count, room (a room type to stand in) or seats: true (tavern seats), shift}). watch: gate_guards per town gate (day and night posts), wall_patrols (split), market_guards (day). evening_tavern: chance an off-duty day worker drinks at the nearest tavern in the evening.",
+	"_note": "Who works where in a city (roadmap 14.9, docs/plans/14_9_roles.md). Staff come from each building type's catalogue roles (data/settlement/building_types.json) and stand on the interior layout's NPC anchors. core_roles: more jobs as wanted as the keeper (type -> role -> count of its first jobs; extras take a prio too). budget.max_townsfolk caps everyone (staff, watch, residents, farmers, patrons); staff fill it in priority order: the watch and the first role of every priority_types / service building, then their other roles, then the first and other roles of the remaining workplaces. no_staff_types get none (houses: residents in townsfolk.json). skip_roles: catalogue roles not staffed from the building (the barracks' guards are the watch). role_shift: day (Morning, Midday), night (Evening, Night), all (always on duty), split (the role's staff alternate day/night); default_shift otherwise; type_shift overrides per building type. live_in_types: everyone sleeps in the building; elsewhere the first role (the keeper) lives in and the others sleep in the nearest house with room (house_capacity). extras: people the catalogue doesn't list ({role, count, room (a room type to stand in) or seats: true (tavern seats), shift}). watch: gate_guards per town gate (day posts; night posts only at the night_gates gates nearest the market), wall_patrols (split), market_guards (day). evening_tavern: chance an off-duty day worker drinks at the nearest tavern in the evening.",
 	"budget": {
-		"max_townsfolk": 240
+		"max_townsfolk": 62
+	},
+	"core_roles": {
+		"castle": {"king": 1, "steward": 1, "treasurer": 1, "guard": 2},
+		"hospital": {"nurse": 2},
+		"tavern": {"barmaid": 1},
+		"inn": {"maid": 1},
+		"jail": {"guard": 2},
+		"mages_guild": {"guildmaster_mage": 1, "scribe": 1}
 	},
 	"priority_types": ["castle", "jail", "temple", "hospital", "barracks", "armoury", "tavern", "inn", "brothel", "fighting_pit", "bank", "stables"],
 	"no_staff_types": ["house", "shack", "plot_for_sale", "farmhouse", "barn", "shed", "outhouse", "storehouse"],
@@ -31,18 +39,21 @@
 	"evening_tavern": 0.4,
 	"extras": {
 		"castle": [
-			{"role": "courtier", "count": 2, "room": "throne_room", "shift": "day"}
+			{"role": "courtier", "count": 2, "room": "throne_room", "shift": "day", "prio": 0}
 		],
 		"tavern": [
-			{"role": "patron", "count": 3, "seats": true}
+			{"role": "patron", "count": 2, "seats": true, "prio": 0}
 		]
 	},
 	"watch": {
 		"gate_guards": {"day": 1, "night": 1},
-		"wall_patrols": 2,
+		"wall_patrols": 1,
 		"wall_beat": 6,
-		"market_guards": 2
+		"market_guards": 1,
+		"night_gates": 2
 	},
+	"_squares": "Idle townsfolk (residents: no trade, no shift) in a city: by day (Morning, Midday) day_chance of the time they go and stand at a spot in one of the open squares (spots spread spot_gap cells apart, some beside a bench, the rest in chatting pairs) for dwell seconds; in the Evening and Night they take a seat in the nearest tavern, else one of up to tavern_stands standing spots inside, else go home (the tavern is full).",
+	"squares": {"day_chance": 0.85, "dwell": [20.0, 60.0], "browse_share": 0.6, "browse_dwell": [8.0, 25.0], "browse_per_stall": 2, "night_chance": 0.9, "night_dwell": [60.0, 150.0], "spot_gap": 3, "tavern_stands": 6},
 	"_dwell": "seconds on duty at a work spot before choosing again; stroll_chance: of a short stroll round it instead",
 	"dwell": [12.0, 35.0],
 	"stroll_chance": 0.45,

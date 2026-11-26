@@ -1,7 +1,22 @@
 {
 	"_doc": "Roadmap 14.11: how settlement buildings pick pieces of the modular kit (assets/rendered/buildings). Read by scripts/world/building_kit.gd; plan in docs/plans/14_11_ingame.md. Kit v2 variety pass (kit_version 2 only): 'variety' (per material set weighted picks per building), 'type_looks' (per building type add-ons) and 'dressing' (placement rules); numbers are read here and by tools/blender/kit2_assemble_mockup.py. New in the street-variety round: shop_front 'bay' (shop_bay, else shop_open), awning1_<colour>, porch_long2-4, lean_to2/3 (+_forge), jetty_joists, boards_* for slum, lantern_wall, tree_court.",
+	"roofs": {
+		"_doc": "Open-city cell roofs (scripts/world/roof_plan.gd, sheet roofs_steep from tools/blender/kit3_roofset.py): layout v5 buildings whose roof set is in sets; other districts and types, and any plan with a piece missing, keep the old roof rows. hmax: rise cap in steps (one step per cell), a flat deck above it; the other keys are RoofPlan.DEFAULTS.",
+		"enabled": true,
+		"hips": true,
+		"sets": ["common", "wealthy", "civic", "slum", "castle", "farm"],
+		"set_suffix": {"farm": "_thatch", "slum": "_shingle"},
+		"timber_sets": ["common", "farm"],
+		"stone_sets": ["civic", "castle"],
+		"skip_districts": ["village", "farmland"],
+		"skip_types": ["castle", "barn", "farmhouse"],
+		"sheets": [{"name": "roofs_steep", "hmax": 3, "wall_m": 2, "pitch": 1.0}, {"name": "roofs_shallow", "hmax": 6, "wall_m": 5, "pitch": 0.92}]
+	},
 	"kit_version": 3,
-	"occlusion": {"_doc": "How far in front (+x,+y) of the hero's building another building still cuts its roof away: max(min_cells, ceil((wall top + roof_px) / px_per_cell)) cells. A cell step in x or y moves a roof 16 px on screen, so 32 px of height reach one cell on both axes.", "min_cells": 3, "roof_px": 60, "px_per_cell": 32},
+	"occlusion": {"_doc": "How far in front (+x,+y) of the hero's building another building still cuts its roof away: max(min_cells, ceil((wall top + roof_px) / px_per_cell)) cells. A cell step in x or y moves a roof 16 px on screen, so 32 px of height reach one cell on both axes.", "min_cells": 3, "roof_px": 60, "px_per_cell": 32,
+		"_cover": "Cut low when the building really covers the hero (BuildingKit.hides_hero): the view ray from the hero's body (hero_z px) must enter the footprint below the drawn top (wall top + cover_roof_px), within max_cells. street_cells (offsets) are tested at street_z so the street just in front stays visible. A building already cut is kept while the hero is within release_cells / release_px beyond that. fade_s is the whole cross-fade (out, switch, in).",
+		"cover": true, "hero_z": [34], "cover_roof_px": 16, "max_cells": 8, "street_cells": [[1, 0], [0, 1], [1, 1]], "street_z": 6,
+		"release_cells": 0.6, "release_px": 24, "fade_s": 0.2},
 	"kit2_dims": {
 		"_doc": "Kit v2 heights, from tools/blender/kit2_catalog.py DISTRICTS (voxels): 'pl' = plinth, 'top' = ground storey top (walls and roofs are modelled in place at ground z = 0, anchor at the ground; upper-storey pieces are anchored at their storey's base z and are top-pl tall). px_per_voxel = 39.19 px per unit * 0.04545 units per voxel.",
 		"px_per_voxel": 1.7814,

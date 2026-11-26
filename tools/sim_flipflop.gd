@@ -3,7 +3,7 @@ extends SceneTree
 ## reports every A -> B -> A -> B run of plan changes where each plan lasted under --short seconds.
 ##   Godot --headless --path . --script res://tools/sim_flipflop.gd -- --order=combat:dungeons --hours=1.5 --seed=7
 ## --order: free | combat:kill|dungeons|pois | scouting:roam|towns|dungeons|mines|pois | career:<name>
-## Extra: --gather-own, --gold=N, --class=fighter|archer|mage...
+## Extra: --gather-own, --gold=N, --class=fighter|archer|mage...  Env SIMLOG=1 (plans, log lines), SIMSLOW=1 (steps over 60 ms, by part).
 
 func _init() -> void:
 	var hours := 1.5
@@ -59,6 +59,8 @@ func _init() -> void:
 	root.add_child(spawner)
 	spawner.setup(world, hero)
 	hero.spawner = spawner
+	world.defer_draws = true  # as main.gd: far chunks fill in a little a frame, fringes are made on worker threads
+	GroundBlend.threaded = true
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
 	hero.cell_changed.connect(func(c: Vector2i) -> void: world.on_hero_moved(c, hero.reveal_radius()))
 	hero.life.autonomy = true
@@ -103,16 +105,26 @@ func _init() -> void:
 	while hero.clock < hours * 3600.0:
 		var trace := OS.has_environment("SIMMEM") and hero.clock > 81.0
 		if trace: printerr("STEP hero ", hero.clock, " ", hero.cell, " act ", hero.plan.get("act"), " state ", hero.state)
+		var t_all := Time.get_ticks_usec()
 		hero.world().generator.interiors.follow(hero.world().generator, hero.cell, String(hero.life.phase()["name"]) == "Night", 24)  # (interiors as streamed in the game, 14.4)
+		var t_h := Time.get_ticks_usec()
 		hero.step(dt)
+		var t_s := Time.get_ticks_usec()
 		if trace: printerr("STEP spawner")
 		spawner._process(dt)
+		world._process(dt)
+		gen.sites.prefetch_near(hero.cell)
+		gen.roads.prelink_step(hero.cell)
+		var t_m := Time.get_ticks_usec()
 		if trace: printerr("STEP monsters")
 		for n in world.get_children():
 			if n is Monster and not n.is_queued_for_deletion():  # (the engine never gets to free them inside this loop)
 				(n as Monster).step(dt)
+		var t_n := Time.get_ticks_usec()
 		for npc in npcs:
 			npc.step(dt)
+		if OS.has_environment("SIMSLOW") and Time.get_ticks_usec() - t_all > 60000:  # (a slow step: which part)
+			print("SLOW %.1fs %d ms: interiors %d, hero %d, spawner %d, monsters %d, npcs %d; cell %s" % [hero.clock, (Time.get_ticks_usec() - t_all) / 1000, (t_h - t_all) / 1000, (t_s - t_h) / 1000, (t_m - t_s) / 1000, (t_n - t_m) / 1000, (Time.get_ticks_usec() - t_n) / 1000, hero.cell])
 		var act := int(hero.plan.get("act", -1))
 		var nm := String(Brain.ACT_NAMES[act]) if act >= 0 else "(deciding)"
 		spent[nm] = float(spent.get(nm, 0.0)) + dt
@@ -147,6 +159,8 @@ func _init() -> void:
 	print("Time: " + ", ".join(line))
 	print("Stats: kills %d, deaths %d, dungeons %d, deepest %d, gold %d, mule %s" % [int(hero.stats.get("monsters_killed", 0)), int(hero.stats.get("deaths", 0)),
 		int(hero.stats.get("dungeons_entered", 0)), int(hero.stats.get("deepest_level", 0)), hero.gold + hero.bank_gold, hero.has_mule()])
+	GroundBlend.finish_jobs()
+	gen.roads.stop_prelink()
 	world.free()
 	spawner.free()
 	quit()

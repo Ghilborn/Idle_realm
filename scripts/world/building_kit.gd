@@ -38,10 +38,12 @@ static var _sheet_dir: Dictionary = {}  # sheet -> the folder its file was read 
 static var _cfg: Dictionary = {}
 static var _shadowed: Dictionary = {}  # building rect -> it has cast shadow sprites (kit v3)
 static var _looks: Dictionary = {}  # building key -> its look (the variety picks)
+static var _plans: Dictionary = {}  # building key -> its RoofPlan (or null: the old roof rows)
 
 
 ## Tests and tools: use this config instead of data/building_kit.json (and forget the looks).
 static func use_config(c: Dictionary) -> void:
+	_plans.clear()
 	_cfg = c
 	_looks.clear()
 	_shadowed.clear()
@@ -59,6 +61,7 @@ static func use_index(idx: Dictionary) -> void:
 
 
 static func reset() -> void:
+	_plans.clear()
 	_cfg = {}
 	_index = {}
 	_sheet_dir.clear()
@@ -214,6 +217,24 @@ static func ground_shift(shadow_sheet: String) -> Vector2:
 
 static func meta(p: Dictionary) -> Dictionary:
 	return sheet(String(p["sheet"])).get(String(p["id"]), {})
+
+
+## Loads every sheet's index and page now (while the game loads), so the first building drawn in each
+## style does not stop a frame for it (tens of ms a page).
+static func warm_up() -> void:
+	if DisplayServer.get_name() == "headless":
+		return  # (tests and boot checks draw nothing: no need to hold every page)
+	for f: String in DirAccess.get_files_at(dir()):
+		if not f.ends_with(".json"):
+			continue
+		var pieces := sheet(f.trim_suffix(".json"))
+		var seen := {}
+		for id: String in pieces:
+			var m: Dictionary = pieces[id]
+			var pg := String(m.get("page", ""))
+			if pg != "" and not seen.has(pg):
+				seen[pg] = true
+				page(m)
 
 
 ## The texture of a piece's page (null when it can't be loaded).
@@ -423,6 +444,74 @@ static func occlude_reach(b: Dictionary) -> int:
 	var o: Dictionary = cfg().get("occlusion", {})
 	var h := wall_top(look(b), int(look(b)["storeys"])) + float(o.get("roof_px", 60.0))
 	return maxi(int(o.get("min_cells", 3)), ceili(h / maxf(1.0, float(o.get("px_per_cell", 32.0)))))
+
+
+## --- Cut low when a building covers the hero (open cities) ---------------------------------------
+## Map x/y are in cells (a cell centre is an integer, a building's edges are half cells out), z in
+## pixels. One cell step in both x and y moves a point 32 px up the screen, exactly what one step of
+## height z does, so the view ray from a point toward the camera is (x + t, y + t, z + 32 t). A
+## building covers the hero when that ray, from the hero's body (data "occlusion" `hero_z`), runs into
+## the building's footprint (any part of an L/T/U) below the building's drawn top.
+const RAY_PX_PER_CELL := 32.0
+
+
+## Drawn height of a building for the cover test: the wall top plus a little of the roof's eave.
+static func cover_height(b: Dictionary) -> float:
+	var o: Dictionary = cfg().get("occlusion", {})
+	var lk := look(b)
+	return wall_top(lk, int(lk["storeys"])) + float(o.get("cover_roof_px", 16.0))
+
+
+## True when building `b` hides the hero standing on `hero` (a cell outside it). `grow` > 0 is the
+## hysteresis for a building that is cut already: its footprint and height count a bit bigger.
+static func hides_hero(b: Dictionary, hero: Vector2i, grow := 0.0) -> bool:
+	var o: Dictionary = cfg().get("occlusion", {})
+	var parts := BuildingShape.parts_of(b)
+	for r in parts:
+		if r.has_point(hero):
+			return false  # the hero is inside it: the inside view handles that
+	var max_t := float(o.get("max_cells", 8.0)) + grow
+	var h := -1.0
+	var zs: Array = o.get("hero_z", [34.0])
+	var street: Array = o.get("street_cells", [[1, 0], [0, 1], [1, 1]])
+	var street_z := float(o.get("street_z", 6.0))
+	for r in parts:
+		var x0 := float(r.position.x) - 0.5 - grow
+		var y0 := float(r.position.y) - 0.5 - grow
+		var x1 := float(r.end.x) - 0.5 + grow
+		var y1 := float(r.end.y) - 0.5 + grow
+		var tries: Array = []  # [hero x, hero y, z]
+		for z in zs:
+			tries.append([float(hero.x), float(hero.y), float(z)])
+		for d in street:
+			tries.append([float(hero.x + int(d[0])), float(hero.y + int(d[1])), street_z])
+		for t3: Array in tries:
+			var tin := maxf(maxf(x0 - float(t3[0]), y0 - float(t3[1])), 0.0)
+			var tout := minf(x1 - float(t3[0]), y1 - float(t3[1]))
+			if tout <= tin or tin > max_t:
+				continue
+			if h < 0.0:
+				h = cover_height(b) + grow * float(o.get("release_px", 24.0))
+			if float(t3[2]) + RAY_PX_PER_CELL * tin <= h:
+				return true
+	return false
+
+
+## The rects of the buildings that hide the hero now, from the ones that did (`current`: rect ->
+## true; those are judged with the hysteresis `release_cells`). `buildings` are building dicts.
+static func update_cover(buildings: Array, hero: Vector2i, current: Dictionary) -> Dictionary:
+	var out := {}
+	var o: Dictionary = cfg().get("occlusion", {})
+	var release := float(o.get("release_cells", 0.6))
+	var near := float(o.get("max_cells", 8.0)) + release + 6.0
+	for b: Dictionary in buildings:
+		var r: Rect2i = b["rect"]
+		# (cheap reject: only a building on the +x/+y side, within reach, can stand in front of the hero)
+		if r.end.x < hero.x or r.end.y < hero.y or r.position.x > hero.x + near or r.position.y > hero.y + near:
+			continue
+		if hides_hero(b, hero, release if current.has(r) else 0.0):
+			out[r] = true
+	return out
 
 
 ## A weighted pick (weights: key -> weight) with the dice `h` and a salt; `fallback` when no weight.
@@ -772,6 +861,13 @@ static func _opt(key: String, default: Variant) -> Variant:
 
 ## The roof: rows of one-cell slices along the ridge (far, mid..., near), or hip ends.
 static func _roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: Array[Rect2i], z: float, seed_value: int) -> void:
+	var plan: Object = steep_plan(b, lk, parts)
+	if plan == null and String(b.get("type", "")) == "castle" 			and String(lk["roof_set"]) == "castle" and has_piece("terrain", "floor_ashlar_1"):
+		_castle_deck(out, parts, wall_top(lk, int(lk["storeys"])))  # (owner approved, 2026-11-25)
+		return
+	if plan != null:
+		_steep_roof(out, lk, plan, parts, z + float(roof_dims(lk)["top"]) - float(dims("common")["top"]))
+		return
 	if parts.size() == 1:
 		_part_roof(out, b, lk, parts[0], z, seed_value, 0, true)
 		return
@@ -871,6 +967,19 @@ static func _part_roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, re
 			if not out.is_empty() and String(out[-1]["id"]) == cid:
 				out[-1]["fp"] = fp
 		ri += 1
+
+
+## The keep's roof: one flat stone deck, an ashlar floor cell of the terrain sheet at the wall top on every footprint cell (the battlements
+## are the wall tops' crenel pieces).
+static func _castle_deck(out: Array[Dictionary], parts: Array[Rect2i], z: float) -> void:
+	for r in parts:
+		var fp := [float(r.position.x) - 0.5, float(r.position.y) - 0.5, float(r.end.x) - 0.5, float(r.end.y) - 0.5]
+		for x in range(r.position.x, r.end.x):
+			for y in range(r.position.y, r.end.y):
+				var id := "floor_ashlar_%d" % (1 + posmod(x * 7 + y * 3, 2))
+				_add(out, "terrain", id, float(x), float(y), z, "front", ROOF_BASE + float(x - r.position.x + y - r.position.y), "roof")
+				if not out.is_empty() and String(out[-1]["id"]) == id:
+					out[-1]["fp"] = fp
 
 
 ## A mid slice: the mid2 weathering variant on some (kit v2 only).
@@ -1191,3 +1300,87 @@ static func _sign(out: Array[Dictionary], b: Dictionary, parts: Array[Rect2i], d
 			_add(out, "props", "sign_%s_%s" % [trade, f], u, v, 0.0, "front", SIGN_ORDER, "sign",
 				{"cell": c, "dir": out_dir})
 			return
+
+
+# --- open-city roofs (roof planner, scripts/world/roof_plan.gd, sheet roofs_steep) ----------------------------
+
+## The top-level keys of a sheet's json (scale, "step_px", ...), {} when it is not there.
+static func sheet_top(sheet_name: String) -> Dictionary:
+	sheet(sheet_name)
+	return _sheet_top.get(sheet_name, {})
+
+
+## The cell roof of a layout v5 building (RoofPlan), or null: villages, other roof sets, a missing piece and
+## anything the planner cannot draw keep the old roof rows (no holes).
+const ROOF_PLAN := preload("res://scripts/world/roof_plan.gd")
+
+
+static func steep_plan(b: Dictionary, lk: Dictionary, parts: Array[Rect2i]) -> Object:
+	var rc: Dictionary = cfg().get("roofs", {})
+	if not bool(rc.get("enabled", false)) or kit_version() < 3 or BuildingShape.layout_version < 5:
+		return null
+	if not bool(lk.get("vary", false)) or bool(lk.get("barn_roof", false)):
+		return null
+	if not (rc.get("sets", []) as Array).has(String(lk["roof_set"])) or (rc.get("skip_districts", []) as Array).has(String(b.get("district", ""))) 			or (rc.get("skip_types", []) as Array).has(String(b.get("type", ""))):
+		return null
+	var key := hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), b["rect"], parts, lk["roof_set"]])
+	if _plans.has(key):
+		return _plans[key]
+	var plan = ROOF_PLAN.make(parts, String(b.get("type", "")), hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), "roof"]),
+		String(b.get("door_side", "+y")), rc)
+	# the roof set's own material (thatch for farm, wood shingle for slum): the same piece ids on their own sheets
+	plan.sheet = String(plan.sheet) + String((rc.get("set_suffix", {}) as Dictionary).get(String(lk["roof_set"]), ""))
+	var sh := String(plan.sheet)
+	var ok: bool = plan.supported and not sheet(sh).is_empty()
+	if ok:
+		for p in plan.pieces:
+			var id := String(p["id"])
+			if id == "chimney":
+				continue
+			if not has_piece(sh, id):
+				ok = false
+				break
+	_plans[key] = plan if ok else null
+	if OS.get_environment("IDLE_ROOF_DEBUG") != "":
+		print("roofplan sid %s %s %s ok=%s family=%s sheet=%s parts=%s seed=%d door=%s" % [b.get("sid"), b.get("type"), b["rect"], ok, plan.family, plan.sheet, parts, hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), "roof"]), b.get("door_side", "+y")])
+	return _plans[key]
+
+
+## Draws a plan: its cell pieces from roofs_steep, the chimney from the common roof sheet. `z` is the eave line.
+static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, parts: Array[Rect2i], z: float) -> void:
+	var rc: Dictionary = cfg().get("roofs", {})
+	var sh := String(plan.sheet)
+	var step := float(sheet_top(sh).get("step_px", 39.19))
+	if String(plan.family) == "C" and String(lk["lean_to"]) == "":
+		lk["lean_to"] = "open"  # (family C: a lean-to on a side wall, the old pieces)
+	if String(plan.family) == "D":
+		lk["porch"] = true  # (family D: a porch over the street door)
+	for p in plan.pieces:
+		var id := String(p["id"])
+		var u := float(p["u"])
+		var v := float(p["v"])
+		var m := float(p["m"])
+		if id.begins_with("g"):  # gable end columns: half-timbered or stone to match the walls (else plaster with an attic window)
+			var ws := String(lk.get("wall_set", ""))
+			if (rc.get("timber_sets", []) as Array).has(ws) and has_piece(sh, id + "_t"):
+				id += "_t"
+			elif (rc.get("stone_sets", []) as Array).has(ws) and has_piece(sh, id + "_s"):
+				id += "_s"
+		var cell: Vector2i = p["cell"]
+		var box: Rect2i = parts[0]
+		for r in parts:
+			if r.has_point(cell):
+				box = r
+		var fp := [float(box.position.x) - 0.5, float(box.position.y) - 0.5, float(box.end.x) - 0.5, float(box.end.y) - 0.5]
+		var order := ROOF_BASE + 4000.0 + float(p["key"]) * 10.0
+		if id == "chimney":
+			var alt := "chimney%d" % (int(lk["chimney_var"]) + 1)
+			var cid := alt if int(lk["chimney_var"]) > 0 and has_piece("roofs_common", alt) else "chimney"
+			if not has_piece("roofs_common", cid):
+				continue
+			_add(out, "roofs_common", cid, u, v, z + (m - 0.4) * step, "front", order, "chimney")
+			out[-1]["fp"] = fp
+			continue
+		_add(out, sh, id, u, v, z + m * step, "front", order, "roof")
+		if not out.is_empty() and String(out[-1]["id"]) == id:
+			out[-1]["fp"] = fp

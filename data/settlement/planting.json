@@ -1,0 +1,223 @@
+{
+	"_note": "Planting of open cities (layout version 5): the garden ground between houses and the planted islands, with the meadow assets (trees, bushes, ferns, wildflowers, short grass). Per district type (default: the rest): flower_edge / bush_edge = chance on a garden cell beside a house wall, a street or a plot border (bush wins first); flower_open / bush_open = chance on cells further in; tree = base chance of a tree on an open inner cell, scaled up inside clusters (tree_cluster: share of the ground that is a grove) and down elsewhere; bare = chance of bare earth; trees: weights of the tree kinds (tall = leafy_tall, mid = leafy, big = oak_big); bushes: weights (small, berry, fern). Trees never stand where they would hide a street, plaza, door front or the hero's plot (tall_behind / mid_behind = how many cells up-screen, -x -y, must be free of those) and keep 2 cells clear of every building and 3 of every door front.",
+	"tall_behind": 3,
+	"mid_behind": 2,
+	"building_clear": 2,
+	"door_clear": 3,
+	"island": {
+		"flower": 0.55,
+		"bush": 0.3,
+		"fern": 0.1,
+		"tree_min_cells": 14,
+		"clump_min_cells": 30,
+		"spine_depth": 1.3,
+		"bush_gap": 1,
+		"berry_share": 0.7,
+		"clump_count": 3,
+		"clump_per": 9,
+		"clump_gap": 3.2,
+		"clump_radius": 1.25,
+		"clump_fill": 0.92
+	},
+	"districts": {
+		"garden": {
+			"flower_edge": 0.63,
+			"bush_edge": 0.36,
+			"flower_open": 0.4,
+			"bush_open": 0.07,
+			"tree": 0.16,
+			"tree_cluster": 0.45,
+			"bare": 0.0,
+			"trees": {
+				"tall": 1.0,
+				"mid": 2.0,
+				"big": 1.6
+			},
+			"bushes": {
+				"small": 1.0,
+				"berry": 1.6,
+				"fern": 0.7
+			}
+		},
+		"market": {
+			"flower_edge": 0.6,
+			"bush_edge": 0.26,
+			"flower_open": 0.13,
+			"bush_open": 0.02,
+			"tree": 0.0,
+			"tree_cluster": 0.0,
+			"bare": 0.0,
+			"trees": {
+				"mid": 1.0
+			},
+			"bushes": {
+				"small": 2.0,
+				"berry": 1.0,
+				"fern": 0.0
+			}
+		},
+		"guilds": {
+			"flower_edge": 0.51,
+			"bush_edge": 0.26,
+			"flower_open": 0.22,
+			"bush_open": 0.04,
+			"tree": 0.07,
+			"tree_cluster": 0.3,
+			"bare": 0.0,
+			"trees": {
+				"tall": 1.0,
+				"mid": 2.0,
+				"big": 0.8
+			},
+			"bushes": {
+				"small": 1.5,
+				"berry": 1.0,
+				"fern": 0.5
+			}
+		},
+		"professions": {
+			"flower_edge": 0.36,
+			"bush_edge": 0.24,
+			"flower_open": 0.15,
+			"bush_open": 0.05,
+			"tree": 0.07,
+			"tree_cluster": 0.3,
+			"bare": 0.04,
+			"trees": {
+				"tall": 1.0,
+				"mid": 2.0,
+				"big": 0.5
+			},
+			"bushes": {
+				"small": 1.5,
+				"berry": 1.0,
+				"fern": 1.0
+			}
+		},
+		"smelly": {
+			"flower_edge": 0.15,
+			"bush_edge": 0.17,
+			"flower_open": 0.07,
+			"bush_open": 0.05,
+			"tree": 0.03,
+			"tree_cluster": 0.2,
+			"bare": 0.2,
+			"trees": {
+				"mid": 1.0
+			},
+			"bushes": {
+				"small": 1.0,
+				"berry": 0.3,
+				"fern": 1.5
+			}
+		},
+		"castle": {
+			"flower_edge": 0.39,
+			"bush_edge": 0.29,
+			"flower_open": 0.18,
+			"bush_open": 0.04,
+			"tree": 0.08,
+			"tree_cluster": 0.3,
+			"bare": 0.0,
+			"trees": {
+				"tall": 1.0,
+				"mid": 1.5,
+				"big": 1.0
+			},
+			"bushes": {
+				"small": 1.5,
+				"berry": 1.0,
+				"fern": 0.5
+			}
+		},
+		"docks": {
+			"flower_edge": 0.09,
+			"bush_edge": 0.12,
+			"flower_open": 0.04,
+			"bush_open": 0.03,
+			"tree": 0.015,
+			"tree_cluster": 0.15,
+			"bare": 0.18,
+			"trees": {
+				"mid": 1.0
+			},
+			"bushes": {
+				"small": 1.0,
+				"berry": 0.0,
+				"fern": 2.0
+			}
+		},
+		"mine": {
+			"flower_edge": 0.04,
+			"bush_edge": 0.1,
+			"flower_open": 0.02,
+			"bush_open": 0.03,
+			"tree": 0.01,
+			"tree_cluster": 0.1,
+			"bare": 0.35,
+			"trees": {
+				"mid": 1.0
+			},
+			"bushes": {
+				"small": 1.0,
+				"berry": 0.0,
+				"fern": 2.0
+			}
+		},
+		"slums": {
+			"flower_edge": 0.06,
+			"bush_edge": 0.14,
+			"flower_open": 0.03,
+			"bush_open": 0.06,
+			"tree": 0.01,
+			"tree_cluster": 0.1,
+			"bare": 0.45,
+			"trees": {
+				"mid": 1.0
+			},
+			"bushes": {
+				"small": 2.0,
+				"berry": 0.0,
+				"fern": 1.5
+			}
+		},
+		"residential": {
+			"flower_edge": 0.48,
+			"bush_edge": 0.29,
+			"flower_open": 0.22,
+			"bush_open": 0.05,
+			"tree": 0.1,
+			"tree_cluster": 0.4,
+			"bare": 0.0,
+			"trees": {
+				"tall": 1.0,
+				"mid": 2.0,
+				"big": 0.8
+			},
+			"bushes": {
+				"small": 1.5,
+				"berry": 1.2,
+				"fern": 0.7
+			}
+		},
+		"default": {
+			"flower_edge": 0.42,
+			"bush_edge": 0.26,
+			"flower_open": 0.18,
+			"bush_open": 0.04,
+			"tree": 0.08,
+			"tree_cluster": 0.35,
+			"bare": 0.02,
+			"trees": {
+				"tall": 1.0,
+				"mid": 2.0,
+				"big": 0.6
+			},
+			"bushes": {
+				"small": 1.5,
+				"berry": 1.0,
+				"fern": 0.8
+			}
+		}
+	}
+}

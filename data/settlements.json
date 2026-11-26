@@ -35,6 +35,47 @@
 	"building_gap": 1,
 	"building_gap_min_version": 3,
 	"_building_gap": "Clear cells between any two buildings and between a building and a wall, tower or gate (owner rule, kit v3 roofs overhang); only from layout version building_gap_min_version on.",
+	"open_city": {
+		"_note": "Open cities (docs/plans/open_cities.md), only from layout version min_version on (older saves keep their dense cities; villages are never changed). Applied to tiers.city AFTER any city kind's overrides (data/world_sites.json cities.kinds). tier: keys replace tiers.city keys; market_scale scales the market square; districts_scale scales every district count (rounded up, at least 1 when it was above 0) and districts_set sets some counts as they are; side_half is half the width of a cut side street (1.5 = 3 wide); street_*: main streets are reshaped like the old ones but their corners are rounded (street_curve_radius tiles, street_simplify = corner detection tolerance) and painted with a round brush (width + street_brush_extra); cells within street_wall_clear of the wall cost up to street_wall_cost more, so streets cross the wall and do not run along it; plaza_exponent rounds plaza outlines (2 = ellipse, higher = squarer); islands: planted kerbed islands (clear = street cells kept round each, prop_gap = to the fountain, tries = [inner radius, thickness] of the crescents round a plaza centre, fork_* = lens islands where main streets are wide); slum_wards_per_gate = slum wards outside the wall per slum gate. districts: '*' keys apply to every district type (bigger blocks, no alleys). required: replaces required.<district>. building_gap: clear cells kept between any two buildings and to walls; gap: random clear ring reserved round each building (so 4-6 cells between buildings). Every non-home type exists once: the plan is the landmarks, the required trades, then every type listed in a present district's types / smelly_types, minus 'exclude' (generic shops, workshops, storehouses and sheds go), each placed in its district or, when that is missing or full, down its fallback chain (settlements.json fallback + fallback_tail). stables go by the main gate; the one plot for sale is lot-sized for the keep (data/housing.json 9x8 plus a garden). homes: count per kind, chain = districts (a list: first with room; an object: weights, spread by load), w/d = lot size ranges; cluster: all in one ward. stories: per type a number or weights [1 storey, 2, 3...]; 'default' for the rest. Leftover lot ground becomes GARDEN, not mud. shapes: merged into 'shapes' (no courtyard compounds). min_footprint: merged into min_footprint.",
+		"min_version": 5,
+		"building_gap": 3,
+		"gap": [4, 5],
+		"street_snap": {"hug_radius": 6, "score": {"hug": 6.0, "sliver": 1.5}},
+		"street_curve_radius": 9.0, "street_simplify": 1.3, "street_wall_clear": 6, "street_wall_cost": 5.0, "street_brush_extra": 0.2,
+		"plaza_exponent": 2.6,
+		"market_fountain": 4,
+		"islands": {"fountain_grow": 0.9, "min_shrink": 0.85, "lengths": [9.0, 7.5, 6.0, 5.0], "min_cover": 0.15, "min_radius": 0.8, "clear": 3.0, "prop_gap": 3.0, "min_cells": 8, "max_per_plaza": 3, "min_gap": 0.9, "street_margin": 0.3, "max_half_span": 1.0, "sector_rad": 1.6,
+			"tries": [[4.6, 3.8], [4.2, 3.2], [3.8, 2.4]],
+			"market": {"counts": [4, 3], "offsets": 3, "lengths": [10.0, 9.0, 8.0, 7.5], "depths": [5.0, 4.5, 4.0, 3.8], "r0": [5.2, 6.0, 6.8, 7.6, 8.4], "window": 0.5, "window_step": 0.125, "min_shrink": 0.9, "min_cover": 0.05, "max_hidden": 0.2, "stalls": 8},
+			"fork_min_width": 4.8, "fork_spacing": 11.0, "fork_wall_gap": 9, "fork_max": 6, "fork_max_semi": 3.4},
+		"tier": {
+			"wall_radius": 68, "main_width": 6, "side_half": 1.5, "castle": [20, 16], "market_scale": 1.8, "town_square": [12, 10],
+			"squares": 1, "fountains": [1, 2], "gates": [3, 4], "wards": 10, "ward_spacing": 24,
+			"districts_scale": 0.5, "districts_set": {"slums_inside": 0},
+			"slum_gates": 1, "slum_wards_per_gate": 1, "slum_band": 12, "slum_spread": 26,
+			"fields": [10, 16], "farmsteads": [1, 1]
+		},
+		"districts": {"*": {"block": 24, "alley_min": 999, "alley_min_gap": 999}},
+		"required": {"slums": ["brothel", "fighting_pit"]},
+		"order": ["market", "guilds", "castle", "professions", "docks", "mine", "slums", "garden", "residential"],
+		"market_max": [40, 32],
+		"plaza_ring": {"ring1": ["bank", "general_store", "provisioner", "tavern", "inn", "baker", "jeweler", "tailor", "blacksmith", "bowyer", "carpenter"], "ring2": ["weaver", "potter", "cooper", "mason", "butcher", "scribe", "alchemist", "dyer", "tanner"]},
+		"exclude": ["shop", "workshop", "storehouse", "house", "villa", "shack", "shed", "outhouse", "stable", "plot_for_sale"],
+		"fallback_tail": ["residential", "guilds", "market", "professions", "garden"],
+		"homes": {
+			"villa": {"count": 4, "chain": ["garden", "residential", "guilds", "market"], "w": [8, 10], "d": [7, 9]},
+			"shack": {"count": 5, "chain": ["slums", "residential"], "cluster": true, "w": [3, 4], "d": [3, 5], "gap": [3, 3]},
+			"house": {"count": 15, "chain": {"residential": 4, "professions": 2, "guilds": 1, "market": 1, "garden": 1, "docks": 1, "mine": 1}, "w": [5, 7], "d": [5, 7]}
+		},
+		"plot": {"chain": ["garden", "residential", "guilds", "market"], "w": [11, 13], "d": [10, 12]},
+		"stories": {
+			"default": [9, 1], "house": [9, 1], "shack": [1], "villa": [0, 1],
+			"temple": [0, 0, 1], "hospital": [0, 1, 1], "jail": [0, 1, 1], "manor": [2, 1], "barracks": [2, 1],
+			"inn": [2, 1], "tavern": [2, 1], "bank": [2, 1], "warriors_guild": [2, 1], "mages_guild": [0, 1], "rangers_guild": [2, 1]
+		},
+		"shapes": {"chance": 0.85, "no_court": true},
+		"min_footprint": {}
+	},
 	"min_ward_cells": 40,
 	"sea_share": 0.1,
 	"back_plots": {
@@ -86,7 +127,7 @@
 		"docks": {"block": 24, "alley_min": 14, "w": [5, 7], "d": [5, 8], "gap": [0, 0], "stories": [7, 3, 0],
 			"types": {"warehouse": 4, "fishmonger": 1, "shipwright": 1, "tavern": 1, "house": 2}},
 		"mine": {"block": 24, "alley_min": 15, "w": [5, 8], "d": [5, 7], "gap": [0, 1], "stories": [9, 1, 0],
-			"types": {"miners_hut": 4, "smelter": 1, "assayer": 1, "storehouse": 1}},
+			"types": {"miners_hut": 4, "smelter": 1, "storehouse": 1}},
 		"village": {"gap": [3, 3], "stories": [8, 2, 0],
 			"tavern": {"w": [9, 11], "d": [7, 8]}, "farmhouse": {"w": [6, 8], "d": [5, 7]}, "barn": {"w": [6, 7], "d": [4, 6]},
 			"_extra": "Lots for the village kinds' extra buildings (data/world_sites.json villages.kinds)",
@@ -125,7 +166,7 @@
 		"workshop": [7, 6], "smelter": [7, 6], "shipwright": [7, 6], "warehouse": [7, 6], "armoury": [7, 6],
 		"stable": [7, 6], "stables": [7, 6], "villa": [7, 7], "alchemist": [7, 6], "scribe": [7, 6],
 		"baker": [6, 6], "jeweler": [6, 6], "general_store": [6, 6], "provisioner": [6, 6], "shop": [6, 5],
-		"fishmonger": [6, 5], "assayer": [6, 5], "miners_hut": [5, 5], "storehouse": [5, 5]
+		"fishmonger": [6, 5], "miners_hut": [5, 5], "storehouse": [5, 5]
 	},
 	"shapes": {"_note": "L/T/U/courtyard footprints (14.12 B1): chance per building whose type lists shapes in building_types.json; only when BuildingShape.layout_version >= min_version (older saves keep rectangles). min_size: smallest bounding box [along the front, depth] per shape (every part stays 4 cells across, so rooms fit). min_footprint_v2: bigger minimum lots for the types that should be able to take a U (guild halls, manors), used instead of min_footprint at layout version 2.", "min_version": 2, "chance": 1.0,
 		"min_size": {"L": [6, 6], "T": [8, 6], "U": [10, 6], "court": [10, 10]},
@@ -173,7 +214,6 @@
 		"shipwright": {"open_at_night": false},
 		"miners_hut": {"open_at_night": false},
 		"smelter": {"open_at_night": false},
-		"assayer": {"open_at_night": false},
 		"storehouse": {"open_at_night": false},
 		"temple": {"open_at_night": false},
 		"jail": {"open_at_night": false},

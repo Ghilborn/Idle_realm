@@ -271,7 +271,8 @@ func _base_tile(cell: Vector2i) -> int:
 
 	var ws := waystones.at(cell)
 	if not ws.is_empty():
-		return int((ws["cells"] as Dictionary).get(cell, Tile.GRASS))  # a waystone's cleared circle
+		var wt := int((ws["cells"] as Dictionary).get(cell, Tile.GRASS))  # a waystone's cleared circle
+		return Tile.ROAD if wt == Tile.GRASS and roads.is_road(cell) else wt  # (a road runs on across its grass)
 	var poi := pois.poi_at(cell)
 	if not poi.is_empty():
 		var placed := int((poi["cells"] as Dictionary).get(cell, -1))
@@ -282,6 +283,8 @@ func _base_tile(cell: Vector2i) -> int:
 			if vt.contains(cell):
 				var vk := vt.tile_kind(cell)  # (a village's are in its cells; a city's are asked here)
 				if vk >= 0:
+					if (vk == Tile.GRASS or vk == Tile.TALL_GRASS) and poi["type"] == "city" and roads.is_road(cell):
+						return Tile.ROAD  # a highway crossing a city's lawn or garden ground
 					return vk
 				if poi["type"] == "city" and roads.is_road(cell):
 					return Tile.ROAD  # a road crossing the open ground round a city

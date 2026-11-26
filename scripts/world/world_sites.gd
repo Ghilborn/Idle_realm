@@ -90,7 +90,7 @@ func town_for(plan: Dictionary) -> SettlementTown:
 	if job == null:
 		return _make_town(_g(), plan)
 	_jobs.erase(id)
-	WorkerThreadPool.wait_for_task_completion(job.task)
+	ThreadJobs.wait(job.task)
 	return job.town
 
 
@@ -105,7 +105,7 @@ func prefetch(plan: Dictionary) -> void:
 	warm_statics()
 	var job := _CityJob.new()
 	_jobs[id] = job
-	job.task = WorkerThreadPool.add_task(_run_job.bind(job, _g(), plan), false, "city layout")
+	job.task = ThreadJobs.start(_run_job.bind(job, _g(), plan), "city layout")
 
 
 func _run_job(job: _CityJob, gen: WorldGenerator, plan: Dictionary) -> void:
@@ -152,6 +152,7 @@ static func warm_statics() -> void:
 	SettlementTown.roles_data()
 	SettlementTown.services_data()
 	InteriorLayout.rules()
+	IslandCurve.cfg()
 	data()
 
 
@@ -166,7 +167,7 @@ func prefetch_near(cell: Vector2i) -> void:
 	if Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
 		return
 	for id: Vector2i in _jobs.keys():
-		if not WorkerThreadPool.is_task_completed((_jobs[id] as _CityJob).task):
+		if not ThreadJobs.is_done((_jobs[id] as _CityJob).task):
 			return  # one worker at a time
 	var radius := int(_city_cfg.get("prefetch_radius", 1100))
 	for plan in cities_near(cell, radius):
@@ -178,13 +179,13 @@ func prefetch_near(cell: Vector2i) -> void:
 ## True when `plan`'s background layout has finished (false when none is under way).
 func prefetch_done(plan: Dictionary) -> bool:
 	var job: _CityJob = _jobs.get(plan["id"])
-	return job != null and WorkerThreadPool.is_task_completed(job.task)
+	return job != null and ThreadJobs.is_done(job.task)
 
 
 ## Waits for every background layout (tests, shutdown).
 func wait_all() -> void:
 	for id: Vector2i in _jobs.keys():
-		WorkerThreadPool.wait_for_task_completion((_jobs[id] as _CityJob).task)
+		ThreadJobs.wait((_jobs[id] as _CityJob).task)
 
 
 # --- cities -----------------------------------------------------------------------------------

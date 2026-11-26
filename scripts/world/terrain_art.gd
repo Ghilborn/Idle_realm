@@ -253,6 +253,58 @@ static func _fog_source() -> TileSetAtlasSource:
 	return src
 
 
+## SettlementPlanting code of a cell of an open city's garden ground or island, 0 anywhere else.
+static func plant_at(gen: WorldGenerator, cell: Vector2i) -> int:
+	if cell == _plant_cell and gen.get_instance_id() == _plant_gen:
+		return _plant_code  # (a cell is asked several times in a row while it is drawn)
+	var code := 0
+	if gen.town.planting != null and gen.town.contains(cell):
+		code = gen.town.plant_at(cell)
+	else:
+		var t := gen.pois.built_city_town_at(cell)  # (never lays a city out just to draw a cell)
+		if t != null and t.planting != null:
+			code = t.plant_at(cell)
+	_plant_cell = cell
+	_plant_gen = gen.get_instance_id()
+	_plant_code = code
+	return code
+
+
+## Planted islands of open cities: 0 = the cell is not on one, 1 = an edge cell (paving under the island's
+## rounded kerb, with the grass drawn on it by IslandKerb), 2 = inside (grass).
+static func island_at(gen: WorldGenerator, cell: Vector2i) -> int:
+	var t: SettlementTown = gen.town if gen.town.planting != null and gen.town.contains(cell) else gen.pois.built_city_town_at(cell)
+	if t == null or t.planting == null or not t.is_island(cell):
+		return 0
+	return 1 if t.is_island_edge(cell) else 2
+
+
+## What IslandKerb needs to draw the island's grass over an edge cell: the sheet, the pixel of the grass tile
+## that lies under the cell's centre, and the sheet scale, or {} without the rendered sheet.
+static func ground_patch(gen: WorldGenerator, cell: Vector2i) -> Dictionary:
+	if not (use_rendered and ResourceLoader.exists(RENDERED_SHEET)):
+		return {}
+	var at := _pick(GRASS, gen.cell_random(cell, 2))
+	var cp := cell_px()
+	var origin := Vector2(at * cp) + Vector2(cp * 0.5, cp - tile_px().y * 0.5)
+	var out := {"texture": load(RENDERED_SHEET) as Texture2D, "origin": origin, "scale": sheet_scale()}
+	if ResourceLoader.exists(GRASS_SHEET):  # the short lawn the island's inner cells have, so the edge cells match
+		var lawn: Array = GRASS_PLAIN if gen.region_value(cell, 8) > 0.6 else GRASS_SHORT
+		var lt: int = lawn[int(gen.cell_random(cell, 13) * lawn.size()) % lawn.size()]
+		out["carpet"] = load(GRASS_SHEET) as Texture2D
+		out["carpet_origin"] = Vector2(lt * cp, 0) + Vector2(cp * 0.5, cp - tile_px().y * 0.5)
+	return out
+
+
+static var _plant_cell := Vector2i(1 << 30, 1 << 30)
+static var _plant_gen := 0  # (an instance id: a static reference to the generator would leak it at exit)
+static var _plant_code := 0
+
+
+static func _plantable(tile: int) -> bool:
+	return tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.BUILDING
+
+
 ## Ground tile for a cell.
 static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	var r := gen.cell_random(cell, 2)
@@ -260,6 +312,16 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		return _pick(FLOOR, r) if tile == WorldGenerator.Tile.FLOOR else _pick(COBBLE, r)  # floorboards, stone walls cut away
 	if tile == WorldGenerator.Tile.VOID and Dungeons.is_dungeon(cell):
 		return _pick(ROAD_DIRT, r) if _rendered else _pick(DIRT, r)  # cave floor drawn on under the rim (CaveEdges cuts it)
+	if _rendered and tile == WorldGenerator.Tile.BUILDING:
+		var tn: SettlementTown = gen.town if gen.town.contains(cell) else gen.pois.built_city_town_at(cell)
+		if tn != null and tn.paved_props.has(cell):
+			return _pick(COBBLE, r)  # under a fountain or stall: paving, not bare earth
+	if _rendered and _plantable(tile):
+		var pc := plant_at(gen, cell)
+		if pc > 0:
+			if island_at(gen, cell) == 1:
+				return _pick(COBBLE, r)  # paving round the island's rounded kerb (the grass is drawn inside the curve)
+			return _pick(DIRT, r) if pc == SettlementPlanting.BARE else _pick(GRASS, r)  # garden ground and islands (open cities)
 	match tile:
 		WorldGenerator.Tile.WATER:
 			if _rendered:
@@ -322,6 +384,8 @@ static func ground_kind(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
 			return GroundBlend.GRASS  # the grass sprites make the meadow (no dark ground patch under them)
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.FLOOR:
 			return GroundBlend.NONE
+	if _plantable(tile) and plant_at(gen, cell) > 0 and island_at(gen, cell) != 0:
+		return GroundBlend.NONE  # islands keep their clean outline: no ragged fringes in or out
 	return GroundBlend.kind_of_tile(ground_tile(gen, cell, tile))
 
 
@@ -346,6 +410,10 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		var ft := field_tile(gen, cell)
 		if ft != NONE:
 			return ft
+	if _rendered and _plantable(tile):
+		var pc := plant_at(gen, cell)
+		if pc > 0:
+			return plant_object(pc, r)
 	match tile:
 		WorldGenerator.Tile.TREE:
 			# One kind of tree to a stand (pines with pines...), a few strays mixed in.
@@ -373,6 +441,18 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 				return NONE  # desert decor is all painted extras (see object_source)
 			if gen.region_value(cell, 7) > 0.58 and gen.cell_random(cell, 4) < minf(0.55, BIOME_DECOR_CHANCE[biome] * 3.5):  # bushes and ferns in thickets
 				return _pick_weighted(BIOME_DECOR[biome], r)
+	return NONE
+
+
+## The meadow asset a planting code draws (trees, bushes, ferns), or NONE (flowers are an extra object).
+static func plant_object(code: int, r: float) -> Vector2i:
+	match code:
+		SettlementPlanting.BUSH_SMALL: return BUSH_SMALL
+		SettlementPlanting.BUSH_BERRY: return BUSH_BERRY
+		SettlementPlanting.FERN: return FERN_A if r < 0.5 else FERN_B
+		SettlementPlanting.TREE_TALL: return tree_cell(LEAFY_TALL)
+		SettlementPlanting.TREE_MID: return tree_cell(LEAFY)
+		SettlementPlanting.TREE_BIG: return tree_cell(OAK_BIG)
 	return NONE
 
 
@@ -491,6 +571,8 @@ static func overlays(gen: WorldGenerator, cell: Vector2i, tile: int) -> Array[in
 
 ## Which atlas source a cell's object comes from (desert decor and meadow flowers: EXTRA_SOURCE).
 static func object_source(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
+	if _rendered and _plantable(tile) and plant_at(gen, cell) == SettlementPlanting.FLOWERS:
+		return EXTRA_SOURCE  # a flower bed in an open city's garden or island
 	if tile == WorldGenerator.Tile.GRASS and _rendered:
 		var biome := gen.biome_at(cell)
 		if biome == WorldGenerator.Biome.DESERT and gen.cell_random(cell, 4) < BIOME_DECOR_CHANCE[biome]:
@@ -500,6 +582,8 @@ static func object_source(gen: WorldGenerator, cell: Vector2i, tile: int) -> int
 
 ## The extra object for a cell whose object_source is EXTRA_SOURCE.
 static func extra_object(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+	if plant_at(gen, cell) == SettlementPlanting.FLOWERS:
+		return WILDFLOWERS
 	if gen.biome_at(cell) == WorldGenerator.Biome.MEADOW:
 		return WILDFLOWERS
 	return _pick_weighted(DESERT_DECOR, gen.cell_random(cell, 3))
@@ -608,7 +692,12 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 			WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE, WorldGenerator.Tile.SAND, WorldGenerator.Tile.OUTCROP:
 				if not gen.town.contains(cell) and gen.pois.poi_at(cell).is_empty():
 					return swamp_carpet(gen, cell)  # every swamp cell is mossy or marshy, trees included
-	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TALL_GRASS and tile != WorldGenerator.Tile.TREE:
+	var planted := 0
+	if _plantable(tile):
+		planted = plant_at(gen, cell)
+		if planted > 0 and island_at(gen, cell) == 1:
+			return NONE  # (paving under the kerb: no blades over it)
+	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TALL_GRASS and tile != WorldGenerator.Tile.TREE and planted == 0:
 		return NONE
 	var biome := gen.biome_at(cell)
 	if biome == WorldGenerator.Biome.DESERT or biome == WorldGenerator.Biome.PEAKS:
@@ -620,6 +709,10 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 		var t := gen.tile_at(cell + d)
 		if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.FLOOR:
 			return Vector2i(GRASS_SPARSE[int(gen.cell_random(cell, 10) * GRASS_SPARSE.size()) % GRASS_SPARSE.size()], 0)
+	if planted > 0:  # a tended garden: short, even grass (flowers are the planting's)
+		# one even short lawn: the same tufts everywhere, a slightly fuller one in broad soft patches
+		var lawn: Array = GRASS_PLAIN if gen.region_value(cell, 8) > 0.6 else GRASS_SHORT
+		return Vector2i(lawn[int(gen.cell_random(cell, 13) * lawn.size()) % lawn.size()], 0)
 	# The grass grows in swathes of one length (short, ankle, shin), shading into each other.
 	var length := gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.06
 	if length < 0.42:

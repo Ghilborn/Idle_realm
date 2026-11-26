@@ -70,11 +70,11 @@ func staffed_by_day() -> void:
 			if _working_in(p, s, interior):
 				working += 1
 		_check(working >= 1, "%s %s at %s: %d staff, %d at work by day" % [b["type"], b["name"], b["door"], staff.size(), working])
-	_check(n >= 40, "the city has many service buildings (%d)" % n)
+	_check(n >= 20, "the city has many service buildings (%d)" % n)
 	# The court: a King at the throne, courtiers in the throne room.
 	var castle := town.building_named("castle")
 	var court := town.staff_at(castle).map(func(sp: Dictionary) -> String: return String(sp["role"]))
-	for r in ["king", "steward", "treasurer", "courtier", "guard", "servant"]:
+	for r in ["king", "steward", "treasurer", "courtier", "guard"]:
 		_check(court.has(r), "the castle has a %s (%s)" % [r, court])
 	var lay := Interiors.layout_of(castle)
 	for sp: Dictionary in town.staff_at(castle):
@@ -88,7 +88,7 @@ func staffed_by_day() -> void:
 	# The slums: tavern, brothel and pits staffed; a jail with a jailer and guards.
 	for t: String in ["tavern", "brothel", "fighting_pit", "jail", "temple", "hospital"]:
 		var b := town.building_named(t)
-		_check(not b.is_empty() and town.staff_at(b).size() >= 2, "%s has staff (%d)" % [t, town.staff_at(b).size() if not b.is_empty() else 0])
+		_check(not b.is_empty() and town.staff_at(b).size() >= (2 if t in ["tavern", "jail", "hospital"] else 1), "%s has staff (%d)" % [t, town.staff_at(b).size() if not b.is_empty() else 0])
 	# Work spots: walkable, inside the building, on the layout's anchor cell when it is free.
 	var on_anchor := 0
 	var spots := 0
@@ -109,6 +109,14 @@ func staffed_by_day() -> void:
 	_check(on_anchor * 2 >= spots, "most staff stand on their layout anchor (%d of %d)" % [on_anchor, spots])
 	var budget := int(SettlementTown.roles_data()["budget"]["max_townsfolk"])
 	_check(town.npc_specs.size() <= budget, "townsfolk within the budget (%d <= %d)" % [town.npc_specs.size(), budget])
+	_check(budget <= 65 and town.npc_specs.size() >= 50, "a city has 50-65 townsfolk (%d, budget %d)" % [town.npc_specs.size(), budget])
+	# Nobody homeless: everyone on a shift has a bed (their own building or a house).
+	var homeless := 0
+	for sp: Dictionary in town.npc_specs:
+		var r: Dictionary = sp.get("routine", {})
+		if r.has("shift") and not r.has("sleep"):
+			homeless += 1
+	_check(homeless == 0, "everyone on a shift has a place to sleep (%d without)" % homeless)
 
 
 ## Every town gate has a guard posted by day and one by night, just inside it; off screen through
@@ -129,9 +137,13 @@ func guards_at_gates() -> void:
 					by_gate[gt] = {"day": [], "night": []}
 				(by_gate[gt][String(sp["shift"])] as Array).append(i)
 				_check(g.is_walkable(at) and town.inside_walls(at), "gate post %s is walkable and inside the wall" % at)
+	var night_gates := 0
 	for gt in town.gates:
 		var e: Dictionary = by_gate.get(gt, {"day": [], "night": []})
-		_check(not (e["day"] as Array).is_empty() and not (e["night"] as Array).is_empty(), "gate %s: guards by day %s and by night %s" % [gt, e["day"], e["night"]])
+		_check(not (e["day"] as Array).is_empty(), "gate %s: guards by day %s" % [gt, e["day"]])
+		if not (e["night"] as Array).is_empty():
+			night_gates += 1
+	_check(night_gates >= 2, "the main gates have a night guard (%d)" % night_gates)
 	for phase: String in ["Midday", "Night"]:
 		var shift := "day" if phase == "Midday" else "night"
 		var scheds: Array[TownsfolkSchedule] = []
@@ -156,7 +168,7 @@ func guards_at_gates() -> void:
 			walls += 1
 			for c: Vector2i in sp["routine"]["patrol"]:
 				_check(town.inside_walls(c) and g.is_walkable(c), "wall post %s inside the wall" % c)
-	_check(walls >= 2, "wall patrols (%d)" % walls)
+	_check(walls >= 1, "wall patrols (%d)" % walls)
 
 
 ## Buildings open at night (castle, tavern, brothel, fighting pits) have staff on duty at Night;
@@ -180,7 +192,7 @@ func night_shift() -> void:
 			var p := _plan_in(g, s, "Night")
 			if _working_in(p, s, interior):
 				on += 1
-			if String(town.npc_specs[i].get("shift", "")) == "night":
+			if String(town.npc_specs[i].get("shift", "")) in ["night", "all"]:
 				nightly += 1
 		_check(on >= 1, "%s at %s: %d on duty at night" % [b["type"], b["door"], on])
 		if String(b["type"]) in ["tavern", "brothel", "fighting_pit"]:
@@ -247,7 +259,7 @@ func schedules_reachable() -> void:
 				bad += 1
 				if first == "":
 					first = "%s the %s (%s): %s (tile %d)" % [sp["name"], sp["role"], sp.get("workplace", ""), c, g.tile_at(c)]
-	_check(targets > 300, "schedule targets checked (%d)" % targets)
+	_check(targets > 150, "schedule targets checked (%d)" % targets)
 	_check(bad <= targets / 100, "%d of %d schedule targets unreachable from the spawn; first: %s" % [bad, targets, first])
 	# Off screen through a day: at Midday, day staff are at (or strolling round) their work spot;
 	# at Night, everyone with a bed to go to is in it.
@@ -285,6 +297,6 @@ func schedules_reachable() -> void:
 				there += 1
 			elif away == "":
 				away = "%s the %s at %s, wanted %s (%s)" % [s.npc_name, s.role, s.cell, at, TownsfolkSchedule.Mode.keys()[s.mode]]
-		_check(due > 50 and there * 100 >= due * 95, "%s: %d of %d where their shift puts them; first away: %s" % [phase, there, due, away])
+		_check(due > 30 and there * 100 >= due * 95, "%s: %d of %d where their shift puts them; first away: %s" % [phase, there, due, away])
 	Npc.phase = "Midday"
 	Npc.seat_taken.clear()

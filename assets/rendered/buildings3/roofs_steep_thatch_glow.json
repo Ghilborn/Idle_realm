@@ -1,0 +1,83 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "roofs_steep_thatch",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "roofs_steep_thatch_glow.png",
+   396,
+   55
+  ]
+ ],
+ "pieces": {
+  "dormer2_x_glow": {
+   "anchor": [
+    23,
+    292
+   ],
+   "kind": "roof_cell",
+   "of": "dormer2_x",
+   "overlay": true,
+   "page": "roofs_steep_thatch_glow.png",
+   "rect": [
+    222,
+    0,
+    87,
+    39
+   ]
+  },
+  "dormer2_y_glow": {
+   "anchor": [
+    64,
+    292
+   ],
+   "kind": "roof_cell",
+   "of": "dormer2_y",
+   "overlay": true,
+   "page": "roofs_steep_thatch_glow.png",
+   "rect": [
+    309,
+    0,
+    87,
+    39
+   ]
+  },
+  "dormer_x_glow": {
+   "anchor": [
+    27,
+    306
+   ],
+   "kind": "roof_cell",
+   "of": "dormer_x",
+   "overlay": true,
+   "page": "roofs_steep_thatch_glow.png",
+   "rect": [
+    0,
+    0,
+    111,
+    55
+   ]
+  },
+  "dormer_y_glow": {
+   "anchor": [
+    84,
+    305
+   ],
+   "kind": "roof_cell",
+   "of": "dormer_y",
+   "overlay": true,
+   "page": "roofs_steep_thatch_glow.png",
+   "rect": [
+    111,
+    0,
+    111,
+    54
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "roofs_steep_thatch_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

@@ -8,16 +8,24 @@ extends RefCounted
 ## Shapes are laid out in a local frame (a along the front, d = depth from the front row, front
 ## row always full width, so the street door is always in the front part) and turned to the
 ## building's facing. Part sizes come from a hash of the world seed and the building.
-## Gate: `layout_version` (1 = rectangles only, as in older saves; 2 = shapes, 3 = shapes and a clear gap between buildings, 4 = city kinds and highways between cities). New games use
+## Gate: `layout_version` (1 = rectangles only, as in older saves; 2 = shapes, 3 = shapes and a clear gap between buildings, 4 = city kinds and highways between cities, 5 = open cities: about 70 buildings, each trade once,
+## wide gaps, garden ground, no courtyard compounds). New games use
 ## CURRENT; SaveGame.read sets it from the save.
 
-const CURRENT := 4
-const SHAPES: Array[String] = ["L", "T", "U", "court"]
+const CURRENT := 5
+const SHAPES: Array[String] = ["L", "T", "U", "court", "Z", "plus", "offset"]
+## Layout 5 only (open cities, roadmap task 8): shapes added to what a type allows. Z = front bar, a stem on one side, a back bar
+## on the other (an S in plan); plus = a cross (front arm, crossbar, back arm: the front arm must hold the door); offset = a
+## back wing off the middle line (unequal side notches). Weights: share of each shape among those that fit the lot.
+const EXTRA_SHAPES: Array[String] = ["Z", "plus", "offset"]
+const SHAPE_WEIGHTS := {"L": 1.0, "T": 0.8, "U": 0.6, "court": 0.6, "Z": 0.8, "plus": 0.6, "offset": 1.0}
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const DIR_NAMES: Array[String] = ["N", "E", "S", "W"]
 
 static var layout_version := CURRENT
-const DEFAULT_MIN := {"L": Vector2i(6, 7), "T": Vector2i(8, 7), "U": Vector2i(10, 7), "court": Vector2i(10, 10)}
+const DEFAULT_MIN := {"L": Vector2i(6, 7), "T": Vector2i(8, 7), "U": Vector2i(10, 7), "court": Vector2i(10, 10),
+	"Z": Vector2i(8, 10), "plus": Vector2i(8, 9), "offset": Vector2i(10, 7)}
+const SMALL_L := Vector2i(6, 5)
 static var _min_sizes: Dictionary = {}
 
 
@@ -160,7 +168,9 @@ static func local_notches(shape: String, w: int, d: int, mirror: bool, f1: float
 	match shape:
 		"L":
 			var nw := clampi(roundi(lerpf(2.0, float(w - 4), f1)), 2, w - 4)
-			var nd := clampi(roundi(lerpf(3.0, float(d - 4), f2)), 3, d - 4)
+			var nd := 2  # (a small lot, depth 5 or 6, layout 5 only: a two cell deep wing behind a front bar of 3 or 4)
+			if d >= 7 or layout_version < 5:
+				nd = clampi(roundi(lerpf(3.0, float(d - 4), f2)), 3, d - 4)
 			out.append(Rect2i(w - nw if mirror else 0, d - nd, nw, nd))
 		"T":
 			var nw := clampi(roundi(lerpf(2.0, float((w - 4) / 2), f1)), 2, (w - 4) / 2)
@@ -178,6 +188,44 @@ static func local_notches(shape: String, w: int, d: int, mirror: bool, f1: float
 			var hx := (w - hw) / 2
 			var hy := (d - hh + 1) / 2  # a little deeper than centred: the front bar is the thick one
 			out.append(Rect2i(hx, hy, hw, hh))
+		"Z":
+			# bands front to back: full width / stem (right side) / back bar (left side), overlapping by at least 4 cells
+			var d2 := clampi(roundi(lerpf(3.0, float(d - 7), f2)), 3, d - 7)
+			var d3 := (d - d2) / 2
+			var d1 := d - d2 - d3
+			var x0 := clampi(roundi(lerpf(2.0, float(w - 6), f1)), 2, w - 6)  # the stem starts here
+			var x1 := clampi(roundi(lerpf(float(x0 + 4), float(w - 2), 1.0 - f1)), x0 + 4, w - 2)  # the back bar ends here
+			if mirror:
+				out.append(Rect2i(w - x0, d1, x0, d2))
+				out.append(Rect2i(0, d1 + d2, w - x1, d3))
+			else:
+				out.append(Rect2i(0, d1, x0, d2))
+				out.append(Rect2i(x1, d1 + d2, w - x1, d3))
+		"plus":
+			var cw := clampi(roundi(lerpf(2.0, float((w - 4) / 2), f1)), 2, (w - 4) / 2)
+			var cb := clampi(roundi(lerpf(3.0, float(d - 6), f2)), 3, d - 6)
+			var rest := d - cb
+			var fd := rest / 2
+			var bd := rest - fd
+			out.append(Rect2i(0, 0, cw, fd))
+			out.append(Rect2i(w - cw, 0, cw, fd))
+			out.append(Rect2i(0, d - bd, cw, bd))
+			out.append(Rect2i(w - cw, d - bd, cw, bd))
+		"offset":
+			# a back wing, at least 4 wide, with unequal notches at its sides (2 or more, differing by 2 or more)
+			var nd := clampi(roundi(lerpf(3.0, float(d - 4), f2)), 3, d - 4)
+			var ww := clampi(roundi(lerpf(4.0, float(w - 6), 1.0 - f1)), 4, w - 6)
+			var total := w - ww
+			var nl := clampi(roundi(float(total) * f1), 2, total - 2)
+			if absi(2 * nl - total) < 2:
+				nl -= 1
+			var nr := total - nl
+			if mirror:
+				var t := nl
+				nl = nr
+				nr = t
+			out.append(Rect2i(0, d - nd, nl, nd))
+			out.append(Rect2i(w - nr, d - nd, nr, nd))
 	return out
 
 
@@ -257,19 +305,74 @@ static func local_size(r: Rect2i, f: int) -> Vector2i:
 
 ## A shape for a building: {shape, parts, notches} in world cells, or {} (stays a rectangle).
 ## `allowed` = shape ids the type may take, `rng` = dice from the world seed and the building.
-static func make(r: Rect2i, facing: int, allowed: Array, rng: RandomNumberGenerator) -> Dictionary:
+static func make(r: Rect2i, facing: int, allowed: Array, rng: RandomNumberGenerator, door := Vector2i(-1, -1), extend := true) -> Dictionary:
 	var ls := local_size(r, facing)
+	var list: Array = allowed
+	if extend and layout_version >= 5 and not allowed.is_empty():
+		list = allowed.duplicate()
+		for e in EXTRA_SHAPES:
+			if not list.has(e):
+				list.append(e)
 	var fits: Array[String] = []
-	for s in allowed:
+	for s in list:
 		var m := min_size(String(s))
+		if String(s) == "L" and layout_version >= 5:
+			m = SMALL_L  # open cities: houses and small shops get an L too (fewer plain boxes)
 		if ls.x >= m.x and ls.y >= m.y:
 			fits.append(String(s))
 	if fits.is_empty():
 		return {}
-	var shape := fits[rng.randi_range(0, fits.size() - 1)]
+	var shape := ""
+	if layout_version < 5:
+		shape = fits[rng.randi_range(0, fits.size() - 1)]
+	else:
+		var total := 0.0
+		for s in fits:
+			total += float(SHAPE_WEIGHTS.get(s, 1.0))
+		var roll := rng.randf() * total
+		shape = fits[fits.size() - 1]
+		for s in fits:
+			roll -= float(SHAPE_WEIGHTS.get(s, 1.0))
+			if roll < 0.0:
+				shape = s
+				break
 	var mirror := rng.randf() < 0.5
 	var f1 := rng.randf()
 	var f2 := rng.randf()
+	if shape == "plus" and (door.x < 0 or not _door_in_front_arm(r, facing, ls, door, f1)):
+		return {}  # (a plus has no whole front row: it needs the street door inside its front arm)
+	var made := _shape_of(shape, r, facing, ls, mirror, f1, f2)
+	if layout_version < 5 or not roof_check or roofs_ok(made["parts"]):
+		return made
+	# open cities (owner rule: no building has two long roof sections): the notch sizes are nudged (no more dice are
+	# drawn) until the roof planner can make one dominant ridge with the wings crossing it, else the building stays a rectangle
+	for a in ROOF_TRIES:
+		for b in ROOF_TRIES:
+			if shape == "plus" and not _door_in_front_arm(r, facing, ls, door, a):
+				continue
+			var alt := _shape_of(shape, r, facing, ls, mirror, a, b)
+			if roofs_ok(alt["parts"]):
+				return alt
+	return {}
+
+
+## True when the street door (a world cell of the front row) stands in the front arm of a plus made with dice f1, with a
+## cell of margin so that the door's own inner cell is a room cell.
+static func _door_in_front_arm(r: Rect2i, facing: int, ls: Vector2i, door: Vector2i, f1: float) -> bool:
+	var a := (door.x - r.position.x) if facing % 2 == 0 else (door.y - r.position.y)
+	var cw := clampi(roundi(lerpf(2.0, float((ls.x - 4) / 2), f1)), 2, (ls.x - 4) / 2)
+	return a >= cw + 1 and a <= ls.x - cw - 2
+
+
+static var roof_check := true  # dev: false = shapes as first diced (count rectangles with and without the roof nudge)
+const ROOF_TRIES: Array[float] = [0.0, 0.5, 1.0, 0.25, 0.75]
+static var _roof_cfg: Dictionary = {}
+static var _roof_ok: Dictionary = {}
+static var _roof_table: Dictionary = {}
+static var compute_roofs := false  # dev: true ignores data/roof_ok.json (tools/roof_ok_table.gd, the roof test)
+
+
+static func _shape_of(shape: String, r: Rect2i, facing: int, ls: Vector2i, mirror: bool, f1: float, f2: float) -> Dictionary:
 	var notches_l := local_notches(shape, ls.x, ls.y, mirror, f1, f2)
 	var parts_l := decompose(Rect2i(Vector2i.ZERO, ls), notches_l)
 	var parts: Array[Rect2i] = []
@@ -279,6 +382,43 @@ static func make(r: Rect2i, facing: int, allowed: Array, rng: RandomNumberGenera
 	for n in notches_l:
 		notches.append(to_world(n, r, facing))
 	return {"shape": shape, "parts": parts, "notches": notches}
+
+
+## True when the roof planner (scripts/world/roof_plan.gd) makes a sound roof for these parts whichever way the door
+## faces: one dominant ridge, no long parallel one, nothing flat, every piece in the sheet.
+static func roofs_ok(parts: Array[Rect2i]) -> bool:
+	var lo := Vector2i(1 << 20, 1 << 20)
+	for p in parts:
+		lo = Vector2i(mini(lo.x, p.position.x), mini(lo.y, p.position.y))
+	var norm: Array[Rect2i] = []
+	for p in parts:
+		norm.append(Rect2i(p.position - lo, p.size))
+	var key := str(norm)
+	if _roof_ok.has(key):
+		return _roof_ok[key]
+	if _roof_table.is_empty():  # (precomputed by tools/roof_ok_table.gd: the planner takes ~30 ms per footprint, a city has dozens)
+		_roof_table = {"ok": {}, "bad": {}}
+		var t: Dictionary = GameData.load_json("res://data/roof_ok.json")
+		for k: String in t.get("ok", []):
+			_roof_table["ok"][k] = true
+		for k: String in t.get("bad", []):
+			_roof_table["bad"][k] = true
+	var short := key.md5_text().substr(0, 12)
+	if not compute_roofs and _roof_table["ok"].has(short):
+		_roof_ok[key] = true
+		return true
+	if not compute_roofs and _roof_table["bad"].has(short):
+		_roof_ok[key] = false
+		return false
+	if _roof_cfg.is_empty():
+		_roof_cfg = (GameData.load_json("res://data/building_kit.json") as Dictionary).get("roofs", {})
+	var ok := true
+	for door in ["+y", "+x"]:
+		var plan: RefCounted = preload("res://scripts/world/roof_plan.gd").make(norm, "house", 1, door, _roof_cfg)
+		if not plan.supported or not (plan.check() as Array).is_empty():
+			ok = false
+	_roof_ok[key] = ok
+	return ok
 
 
 ## The cells walls and rooms can stand on inside a building: the footprint without its outer wall

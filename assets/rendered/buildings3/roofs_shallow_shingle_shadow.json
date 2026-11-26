@@ -1,0 +1,2507 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "roofs_shallow_shingle",
+ "pages": [
+  [
+   "roofs_shallow_shingle_shadow.png",
+   2033,
+   508
+  ]
+ ],
+ "pieces": {
+  "dormer2_x_ground": {
+   "anchor": [
+    -172,
+    14
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "dormer2_x",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1574,
+    366,
+    95,
+    38
+   ]
+  },
+  "dormer2_y_ground": {
+   "anchor": [
+    -153,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "dormer2_y",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1013,
+    407,
+    90,
+    36
+   ]
+  },
+  "dormer_x_ground": {
+   "anchor": [
+    -180,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "dormer_x",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1357,
+    225,
+    116,
+    48
+   ]
+  },
+  "dormer_y_ground": {
+   "anchor": [
+    -148,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "dormer_y",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    898,
+    275,
+    113,
+    46
+   ]
+  },
+  "gx_dn0_ground": {
+   "anchor": [
+    -85,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_dn0",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    250,
+    480,
+    68,
+    26
+   ]
+  },
+  "gx_dn0_s_ground": {
+   "anchor": [
+    -85,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_dn0_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    579,
+    480,
+    68,
+    26
+   ]
+  },
+  "gx_dn0_t_ground": {
+   "anchor": [
+    -85,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_dn0_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    446,
+    480,
+    68,
+    26
+   ]
+  },
+  "gx_dn1_ground": {
+   "anchor": [
+    -84,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_dn1",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    380,
+    445,
+    112,
+    32
+   ]
+  },
+  "gx_dn1_s_ground": {
+   "anchor": [
+    -84,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_dn1_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    982,
+    445,
+    112,
+    32
+   ]
+  },
+  "gx_dn1_t_ground": {
+   "anchor": [
+    -84,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_dn1_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    720,
+    445,
+    112,
+    32
+   ]
+  },
+  "gx_dn2_ground": {
+   "anchor": [
+    -85,
+    -32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_dn2",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1669,
+    366,
+    155,
+    38
+   ]
+  },
+  "gx_dn2_s_ground": {
+   "anchor": [
+    -85,
+    -32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_dn2_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    304,
+    407,
+    155,
+    38
+   ]
+  },
+  "gx_dn2_t_ground": {
+   "anchor": [
+    -85,
+    -32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_dn2_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    407,
+    155,
+    38
+   ]
+  },
+  "gx_dn3_ground": {
+   "anchor": [
+    -85,
+    -62
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_dn3",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1836,
+    275,
+    197,
+    44
+   ]
+  },
+  "gx_dn3_s_ground": {
+   "anchor": [
+    -85,
+    -62
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_dn3_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    579,
+    322,
+    197,
+    44
+   ]
+  },
+  "gx_dn3_t_ground": {
+   "anchor": [
+    -85,
+    -62
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_dn3_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    191,
+    322,
+    197,
+    44
+   ]
+  },
+  "gx_dn4_ground": {
+   "anchor": [
+    -85,
+    -92
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_dn4",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1058,
+    172,
+    240,
+    50
+   ]
+  },
+  "gx_dn4_s_ground": {
+   "anchor": [
+    -85,
+    -92
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_dn4_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    233,
+    225,
+    240,
+    50
+   ]
+  },
+  "gx_dn4_t_ground": {
+   "anchor": [
+    -85,
+    -92
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_dn4_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1615,
+    172,
+    240,
+    50
+   ]
+  },
+  "gx_dn5_ground": {
+   "anchor": [
+    -85,
+    -122
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_dn5",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    61,
+    284,
+    56
+   ]
+  },
+  "gx_dn5_s_ground": {
+   "anchor": [
+    -85,
+    -122
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_dn5_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1120,
+    61,
+    284,
+    56
+   ]
+  },
+  "gx_dn5_t_ground": {
+   "anchor": [
+    -85,
+    -122
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_dn5_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    560,
+    61,
+    284,
+    56
+   ]
+  },
+  "gx_pk0_ground": {
+   "anchor": [
+    -81,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_pk0",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    318,
+    480,
+    65,
+    26
+   ]
+  },
+  "gx_pk0_s_ground": {
+   "anchor": [
+    -81,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_pk0_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    647,
+    480,
+    65,
+    26
+   ]
+  },
+  "gx_pk0_t_ground": {
+   "anchor": [
+    -81,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_pk0_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    514,
+    480,
+    65,
+    26
+   ]
+  },
+  "gx_pk1_ground": {
+   "anchor": [
+    -84,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_pk1",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    492,
+    445,
+    106,
+    32
+   ]
+  },
+  "gx_pk1_s_ground": {
+   "anchor": [
+    -84,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_pk1_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1094,
+    445,
+    106,
+    32
+   ]
+  },
+  "gx_pk1_t_ground": {
+   "anchor": [
+    -84,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_pk1_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    832,
+    445,
+    106,
+    32
+   ]
+  },
+  "gx_pk2_ground": {
+   "anchor": [
+    -85,
+    -32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_pk2",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1824,
+    366,
+    149,
+    38
+   ]
+  },
+  "gx_pk2_s_ground": {
+   "anchor": [
+    -85,
+    -32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_pk2_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    459,
+    407,
+    149,
+    38
+   ]
+  },
+  "gx_pk2_t_ground": {
+   "anchor": [
+    -85,
+    -32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_pk2_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    155,
+    407,
+    149,
+    38
+   ]
+  },
+  "gx_pk3_ground": {
+   "anchor": [
+    -85,
+    -62
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_pk3",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    322,
+    191,
+    44
+   ]
+  },
+  "gx_pk3_s_ground": {
+   "anchor": [
+    -85,
+    -62
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_pk3_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    776,
+    322,
+    191,
+    44
+   ]
+  },
+  "gx_pk3_t_ground": {
+   "anchor": [
+    -85,
+    -62
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_pk3_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    388,
+    322,
+    191,
+    44
+   ]
+  },
+  "gx_pk4_ground": {
+   "anchor": [
+    -85,
+    -92
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_pk4",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1298,
+    172,
+    233,
+    50
+   ]
+  },
+  "gx_pk4_s_ground": {
+   "anchor": [
+    -85,
+    -92
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_pk4_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    473,
+    225,
+    233,
+    50
+   ]
+  },
+  "gx_pk4_t_ground": {
+   "anchor": [
+    -85,
+    -92
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_pk4_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    225,
+    233,
+    50
+   ]
+  },
+  "gx_pk5_ground": {
+   "anchor": [
+    -85,
+    -122
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_pk5",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    284,
+    61,
+    276,
+    56
+   ]
+  },
+  "gx_pk5_s_ground": {
+   "anchor": [
+    -85,
+    -122
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_pk5_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1404,
+    61,
+    276,
+    56
+   ]
+  },
+  "gx_pk5_t_ground": {
+   "anchor": [
+    -85,
+    -122
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_pk5_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    844,
+    61,
+    276,
+    56
+   ]
+  },
+  "gx_up0_ground": {
+   "anchor": [
+    -81,
+    33
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_up0",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1244,
+    445,
+    97,
+    31
+   ]
+  },
+  "gx_up0_s_ground": {
+   "anchor": [
+    -81,
+    33
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_up0_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1502,
+    445,
+    97,
+    31
+   ]
+  },
+  "gx_up0_t_ground": {
+   "anchor": [
+    -81,
+    33
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_up0_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1405,
+    445,
+    97,
+    31
+   ]
+  },
+  "gx_up1_ground": {
+   "anchor": [
+    -84,
+    3
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_up1",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    608,
+    407,
+    135,
+    37
+   ]
+  },
+  "gx_up1_s_ground": {
+   "anchor": [
+    -84,
+    3
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_up1_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    878,
+    407,
+    135,
+    37
+   ]
+  },
+  "gx_up1_t_ground": {
+   "anchor": [
+    -84,
+    3
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_up1_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    743,
+    407,
+    135,
+    37
+   ]
+  },
+  "gx_up2_ground": {
+   "anchor": [
+    -85,
+    -27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_up2",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    967,
+    322,
+    177,
+    43
+   ]
+  },
+  "gx_up2_s_ground": {
+   "anchor": [
+    -85,
+    -27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_up2_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1547,
+    322,
+    177,
+    43
+   ]
+  },
+  "gx_up2_t_ground": {
+   "anchor": [
+    -85,
+    -27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_up2_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1370,
+    322,
+    177,
+    43
+   ]
+  },
+  "gx_up3_ground": {
+   "anchor": [
+    -85,
+    -57
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_up3",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    706,
+    225,
+    217,
+    49
+   ]
+  },
+  "gx_up3_s_ground": {
+   "anchor": [
+    -85,
+    -57
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_up3_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1140,
+    225,
+    217,
+    49
+   ]
+  },
+  "gx_up3_t_ground": {
+   "anchor": [
+    -85,
+    -57
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_up3_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    923,
+    225,
+    217,
+    49
+   ]
+  },
+  "gx_up4_ground": {
+   "anchor": [
+    -85,
+    -87
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_up4",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1680,
+    61,
+    259,
+    55
+   ]
+  },
+  "gx_up4_s_ground": {
+   "anchor": [
+    -85,
+    -87
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_up4_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    767,
+    117,
+    259,
+    55
+   ]
+  },
+  "gx_up4_t_ground": {
+   "anchor": [
+    -85,
+    -87
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_up4_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    254,
+    117,
+    259,
+    55
+   ]
+  },
+  "gx_up5_ground": {
+   "anchor": [
+    -85,
+    -117
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_up5",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    0,
+    302,
+    61
+   ]
+  },
+  "gx_up5_s_ground": {
+   "anchor": [
+    -85,
+    -117
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_up5_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    758,
+    0,
+    302,
+    61
+   ]
+  },
+  "gx_up5_t_ground": {
+   "anchor": [
+    -85,
+    -117
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_up5_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    456,
+    0,
+    302,
+    61
+   ]
+  },
+  "gy_dn0_ground": {
+   "anchor": [
+    -127,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_dn0",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    948,
+    480,
+    54,
+    19
+   ]
+  },
+  "gy_dn0_s_ground": {
+   "anchor": [
+    -127,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_dn0_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1056,
+    480,
+    54,
+    19
+   ]
+  },
+  "gy_dn0_t_ground": {
+   "anchor": [
+    -127,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_dn0_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1002,
+    480,
+    54,
+    19
+   ]
+  },
+  "gy_dn1_ground": {
+   "anchor": [
+    -113,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_dn1",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1599,
+    445,
+    111,
+    28
+   ]
+  },
+  "gy_dn1_s_ground": {
+   "anchor": [
+    -113,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_dn1_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    480,
+    111,
+    28
+   ]
+  },
+  "gy_dn1_t_ground": {
+   "anchor": [
+    -113,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_dn1_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1789,
+    445,
+    111,
+    28
+   ]
+  },
+  "gy_dn2_ground": {
+   "anchor": [
+    -112,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_dn2",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1159,
+    407,
+    155,
+    35
+   ]
+  },
+  "gy_dn2_s_ground": {
+   "anchor": [
+    -112,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_dn2_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1806,
+    407,
+    155,
+    35
+   ]
+  },
+  "gy_dn2_t_ground": {
+   "anchor": [
+    -112,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_dn2_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1526,
+    407,
+    155,
+    35
+   ]
+  },
+  "gy_dn3_ground": {
+   "anchor": [
+    -112,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_dn3",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1791,
+    322,
+    196,
+    41
+   ]
+  },
+  "gy_dn3_s_ground": {
+   "anchor": [
+    -112,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_dn3_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    627,
+    366,
+    196,
+    41
+   ]
+  },
+  "gy_dn3_t_ground": {
+   "anchor": [
+    -112,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_dn3_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    264,
+    366,
+    196,
+    41
+   ]
+  },
+  "gy_dn4_ground": {
+   "anchor": [
+    -112,
+    -91
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_dn4",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1532,
+    225,
+    238,
+    47
+   ]
+  },
+  "gy_dn4_s_ground": {
+   "anchor": [
+    -112,
+    -91
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_dn4_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    449,
+    275,
+    238,
+    47
+   ]
+  },
+  "gy_dn4_t_ground": {
+   "anchor": [
+    -112,
+    -91
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_dn4_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    275,
+    238,
+    47
+   ]
+  },
+  "gy_dn5_ground": {
+   "anchor": [
+    -112,
+    -121
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_dn5",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1349,
+    117,
+    280,
+    53
+   ]
+  },
+  "gy_dn5_s_ground": {
+   "anchor": [
+    -112,
+    -121
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_dn5_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    172,
+    280,
+    53
+   ]
+  },
+  "gy_dn5_t_ground": {
+   "anchor": [
+    -112,
+    -121
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_dn5_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1629,
+    117,
+    280,
+    53
+   ]
+  },
+  "gy_pk0_ground": {
+   "anchor": [
+    -109,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_pk0",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    786,
+    480,
+    39,
+    23
+   ]
+  },
+  "gy_pk0_s_ground": {
+   "anchor": [
+    -109,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_pk0_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    864,
+    480,
+    39,
+    23
+   ]
+  },
+  "gy_pk0_t_ground": {
+   "anchor": [
+    -109,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_pk0_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    825,
+    480,
+    39,
+    23
+   ]
+  },
+  "gy_pk1_ground": {
+   "anchor": [
+    -113,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_pk1",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1710,
+    445,
+    79,
+    28
+   ]
+  },
+  "gy_pk1_s_ground": {
+   "anchor": [
+    -113,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_pk1_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    111,
+    480,
+    79,
+    28
+   ]
+  },
+  "gy_pk1_t_ground": {
+   "anchor": [
+    -113,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_pk1_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1900,
+    445,
+    79,
+    28
+   ]
+  },
+  "gy_pk2_ground": {
+   "anchor": [
+    -112,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_pk2",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1314,
+    407,
+    125,
+    35
+   ]
+  },
+  "gy_pk2_s_ground": {
+   "anchor": [
+    -112,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_pk2_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    445,
+    125,
+    35
+   ]
+  },
+  "gy_pk2_t_ground": {
+   "anchor": [
+    -112,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_pk2_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1681,
+    407,
+    125,
+    35
+   ]
+  },
+  "gy_pk3_ground": {
+   "anchor": [
+    -113,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_pk3",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    366,
+    167,
+    41
+   ]
+  },
+  "gy_pk3_s_ground": {
+   "anchor": [
+    -113,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_pk3_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    823,
+    366,
+    167,
+    41
+   ]
+  },
+  "gy_pk3_t_ground": {
+   "anchor": [
+    -113,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_pk3_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    460,
+    366,
+    167,
+    41
+   ]
+  },
+  "gy_pk4_ground": {
+   "anchor": [
+    -112,
+    -91
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_pk4",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1770,
+    225,
+    211,
+    47
+   ]
+  },
+  "gy_pk4_s_ground": {
+   "anchor": [
+    -112,
+    -91
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_pk4_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    687,
+    275,
+    211,
+    47
+   ]
+  },
+  "gy_pk4_t_ground": {
+   "anchor": [
+    -112,
+    -91
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_pk4_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    238,
+    275,
+    211,
+    47
+   ]
+  },
+  "gy_pk5_ground": {
+   "anchor": [
+    -112,
+    -120
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_pk5",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    0,
+    117,
+    254,
+    55
+   ]
+  },
+  "gy_pk5_s_ground": {
+   "anchor": [
+    -112,
+    -120
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_pk5_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1026,
+    117,
+    254,
+    55
+   ]
+  },
+  "gy_pk5_t_ground": {
+   "anchor": [
+    -112,
+    -120
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_pk5_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    513,
+    117,
+    254,
+    55
+   ]
+  },
+  "gy_up0_ground": {
+   "anchor": [
+    -110,
+    34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_up0",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    598,
+    445,
+    44,
+    32
+   ]
+  },
+  "gy_up0_s_ground": {
+   "anchor": [
+    -110,
+    34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_up0_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1200,
+    445,
+    44,
+    32
+   ]
+  },
+  "gy_up0_t_ground": {
+   "anchor": [
+    -110,
+    34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_up0_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    938,
+    445,
+    44,
+    32
+   ]
+  },
+  "gy_up1_ground": {
+   "anchor": [
+    -113,
+    4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_up1",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    125,
+    445,
+    85,
+    34
+   ]
+  },
+  "gy_up1_s_ground": {
+   "anchor": [
+    -113,
+    4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_up1_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    295,
+    445,
+    85,
+    34
+   ]
+  },
+  "gy_up1_t_ground": {
+   "anchor": [
+    -113,
+    4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_up1_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    210,
+    445,
+    85,
+    34
+   ]
+  },
+  "gy_up2_ground": {
+   "anchor": [
+    -112,
+    -26
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_up2",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    990,
+    366,
+    130,
+    40
+   ]
+  },
+  "gy_up2_s_ground": {
+   "anchor": [
+    -112,
+    -26
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_up2_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1363,
+    366,
+    130,
+    40
+   ]
+  },
+  "gy_up2_t_ground": {
+   "anchor": [
+    -112,
+    -26
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_up2_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1233,
+    366,
+    130,
+    40
+   ]
+  },
+  "gy_up3_ground": {
+   "anchor": [
+    -112,
+    -56
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_up3",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1011,
+    275,
+    173,
+    46
+   ]
+  },
+  "gy_up3_s_ground": {
+   "anchor": [
+    -112,
+    -56
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_up3_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1580,
+    275,
+    173,
+    46
+   ]
+  },
+  "gy_up3_t_ground": {
+   "anchor": [
+    -112,
+    -56
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_up3_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1407,
+    275,
+    173,
+    46
+   ]
+  },
+  "gy_up4_ground": {
+   "anchor": [
+    -112,
+    -86
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_up4",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    280,
+    172,
+    216,
+    52
+   ]
+  },
+  "gy_up4_s_ground": {
+   "anchor": [
+    -112,
+    -86
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_up4_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    842,
+    172,
+    216,
+    52
+   ]
+  },
+  "gy_up4_t_ground": {
+   "anchor": [
+    -112,
+    -86
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_up4_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    626,
+    172,
+    216,
+    52
+   ]
+  },
+  "gy_up5_ground": {
+   "anchor": [
+    -112,
+    -116
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_up5",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1255,
+    0,
+    259,
+    58
+   ]
+  },
+  "gy_up5_s_ground": {
+   "anchor": [
+    -112,
+    -116
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_up5_s",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1773,
+    0,
+    259,
+    58
+   ]
+  },
+  "gy_up5_t_ground": {
+   "anchor": [
+    -112,
+    -116
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_up5_t",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1514,
+    0,
+    259,
+    58
+   ]
+  },
+  "hip_eave_ground": {
+   "anchor": [
+    -66,
+    42
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "hip_eave",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1060,
+    0,
+    112,
+    60
+   ]
+  },
+  "hip_far_x_eave_ground": {
+   "anchor": [
+    -108,
+    35
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "hip_far_x_eave",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1473,
+    225,
+    59,
+    48
+   ]
+  },
+  "hip_far_x_mid_ground": {
+   "anchor": [
+    -153,
+    4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "hip_far_x_mid",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1103,
+    407,
+    56,
+    36
+   ]
+  },
+  "hip_far_y_eave_ground": {
+   "anchor": [
+    -132,
+    35
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "hip_far_y_eave",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    712,
+    480,
+    74,
+    25
+   ]
+  },
+  "hip_far_y_mid_ground": {
+   "anchor": [
+    -135,
+    7
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "hip_far_y_mid",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1120,
+    366,
+    113,
+    40
+   ]
+  },
+  "hip_mid_ground": {
+   "anchor": [
+    -139,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "hip_mid",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1753,
+    275,
+    83,
+    45
+   ]
+  },
+  "rx_cap_end_ground": {
+   "anchor": [
+    -223,
+    -65
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "rx_cap_end",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    383,
+    480,
+    63,
+    26
+   ]
+  },
+  "rx_cap_ground": {
+   "anchor": [
+    -225,
+    -65
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "rx_cap",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    903,
+    480,
+    45,
+    20
+   ]
+  },
+  "rx_eave_end_ground": {
+   "anchor": [
+    -66,
+    42
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "rx_eave_end",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    302,
+    0,
+    154,
+    61
+   ]
+  },
+  "rx_eave_ground": {
+   "anchor": [
+    -132,
+    42
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "rx_eave",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    642,
+    445,
+    78,
+    32
+   ]
+  },
+  "rx_end_ground": {
+   "anchor": [
+    -132,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "rx_end",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    496,
+    172,
+    130,
+    52
+   ]
+  },
+  "rx_mid2_ground": {
+   "anchor": [
+    -140,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "rx_mid2",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1184,
+    275,
+    111,
+    46
+   ]
+  },
+  "rx_mid_ground": {
+   "anchor": [
+    -139,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "rx_mid",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1295,
+    275,
+    112,
+    46
+   ]
+  },
+  "rx_peak_end_ground": {
+   "anchor": [
+    -174,
+    -26
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "rx_peak_end",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    167,
+    366,
+    97,
+    41
+   ]
+  },
+  "rx_peak_ground": {
+   "anchor": [
+    -173,
+    -26
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "rx_peak",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1439,
+    407,
+    87,
+    35
+   ]
+  },
+  "ry_cap_end_ground": {
+   "anchor": [
+    -212,
+    -65
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "ry_cap_end",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    190,
+    480,
+    60,
+    27
+   ]
+  },
+  "ry_cap_ground": {
+   "anchor": [
+    -231,
+    -65
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "ry_cap",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1110,
+    480,
+    43,
+    18
+   ]
+  },
+  "ry_eave_end_ground": {
+   "anchor": [
+    -94,
+    41
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "ry_eave_end",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1172,
+    0,
+    83,
+    59
+   ]
+  },
+  "ry_eave_ground": {
+   "anchor": [
+    -108,
+    41
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "ry_eave",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1280,
+    117,
+    69,
+    54
+   ]
+  },
+  "ry_end_ground": {
+   "anchor": [
+    -137,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "ry_end",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1531,
+    172,
+    84,
+    50
+   ]
+  },
+  "ry_mid2_ground": {
+   "anchor": [
+    -154,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "ry_mid2",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1144,
+    322,
+    66,
+    43
+   ]
+  },
+  "ry_mid_ground": {
+   "anchor": [
+    -154,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "ry_mid",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1724,
+    322,
+    67,
+    42
+   ]
+  },
+  "ry_peak_end_ground": {
+   "anchor": [
+    -169,
+    -28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "ry_peak_end",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1493,
+    366,
+    81,
+    39
+   ]
+  },
+  "ry_peak_ground": {
+   "anchor": [
+    -186,
+    -28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "ry_peak",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1341,
+    445,
+    64,
+    31
+   ]
+  },
+  "val_mid_ground": {
+   "anchor": [
+    -154,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "val_mid",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1210,
+    322,
+    93,
+    43
+   ]
+  },
+  "val_top_ground": {
+   "anchor": [
+    -154,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "val_top",
+   "page": "roofs_shallow_shingle_shadow.png",
+   "rect": [
+    1303,
+    322,
+    67,
+    43
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "roofs_shallow_shingle_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

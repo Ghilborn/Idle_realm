@@ -51,8 +51,9 @@ static func pin_v1() -> void:
 static func check_city(seed_value: int) -> Array[String]:
 	pin_v1()
 	var fails: Array[String] = []
-	var list := _drawn(_town(seed_value))
-	if list.size() < 100:
+	var town := _town(seed_value)
+	var list := _drawn(town)
+	if list.size() < (50 if town.layout.open_city else 100):  # (open cities: about 70 buildings)
 		fails.append("only %d buildings in the seed-%d city" % [list.size(), seed_value])
 	for b in list:
 		var tag := "%s #%d %s" % [b["type"], int(b.get("sid", -1)), b["rect"]]

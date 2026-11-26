@@ -171,11 +171,13 @@ func versions() -> void:
 ## Plots for sale exist in the city, lie on open ground the hero can walk to from the spawn,
 ## are priced from data (cheaper on lower land value), and reading them leaves the layout alone.
 func plots_exist() -> void:
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (the saves read just before may have set an older layout: it builds the dense city)
+	SettlementTown.clear_caches()
 	var g := WorldGenerator.new(SEED, runner.get("_world_cfg"))
 	var t := g.town
 	var before := t.layout.layout_hash()
 	var plots := CityPlots.plots(g)
-	_check(plots.size() >= 3, "seed 7 has plots for sale (%d)" % plots.size())
+	_check(plots.size() == 1, "seed 7 has one plot for sale (%d)" % plots.size())
 	var reach := _walk_field(g, t.spawn_cell, t.bounds.grow(4))
 	var fits := 0
 	for p in plots:
@@ -195,7 +197,7 @@ func plots_exist() -> void:
 			var door := Vector2i(hr.position.x + hr.size.x / 2, hr.end.y)
 			_check(r.encloses(hr), "plot %d: the cottage stays on the lot" % p["sid"])
 			_check(reach.has(door) or _walk_field(g, door, r.grow(12), hr).has(p["door_front"]), "plot %d: the cottage door reaches the street" % p["sid"])
-	_check(fits >= 3, "a cottage fits on most plots (%d)" % fits)
+	_check(fits == plots.size(), "a cottage fits on every plot (%d)" % fits)
 	var r0 := Rect2i(0, 0, 8, 8)
 	_check(CityPlots.price_for(r0, 0.1) < CityPlots.price_for(r0, 0.5), "lower land value, lower price")
 	_check(t.layout.layout_hash() == before, "the layout hash is unchanged")

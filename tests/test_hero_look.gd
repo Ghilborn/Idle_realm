@@ -207,7 +207,7 @@ func saves_and_timing() -> void:
 		SaveGame.write(data, path)
 		var read := SaveGame.read(path)
 		SaveGame.delete(path)
-		_check(not read.is_empty() and int(read["version"]) == SaveGame.VERSION and SaveGame.VERSION == 4, "a version-2 save reads as version 4")
+		_check(not read.is_empty() and int(read["version"]) == SaveGame.VERSION and SaveGame.VERSION >= 4, "a version-2 save reads as the current version")
 		var h: Dictionary = read["hero"]
 		var eq: Dictionary = h["equipment"]
 		_check(eq["weapon"] == "sword:iron_ore" and eq["armor"] == old_armor and eq["feet"] == BOOTS, "%s: weapon migrated to sword, body armour and boots kept" % old_armor)

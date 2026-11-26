@@ -303,7 +303,7 @@ static func _keeps_place(hero: Hero, c: Dictionary) -> bool:
 			c["score"] = float(c["score"]) + ORDER_BONUS * 1.5  # time to sell and bank, then back to it
 			return true
 		return false
-	if act in [Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.QUEST_WORK]:
+	if act in [Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.QUEST_WORK, Brain.Act.PRAY]:
 		return true
 	if act == Brain.Act.CRAFT and bool(c.get("smelter", false)):
 		return true  # smelting the ore down before the walk home

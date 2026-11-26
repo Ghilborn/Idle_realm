@@ -18,6 +18,8 @@ signal item_message(text: String, color: Color)
 signal scroll_found(spell_id: String)  # a Spell Scroll turned up: the HUD shows a notice to close
 
 const HOP_TILES := 30.0
+const HOP_STALL := 3  # hops without getting nearer, outside the city wall, before going through the city
+const NO_GOAL := Vector2i(-99999, -99999)
 const GATE_LEG_STEPS := 24  # outside the city wall: steps along the way round to a gate per leg
 const CITY_SEARCH_TILES := 45.0  # in the city: places this near are first looked for in one search...
 const CITY_SEARCH_MARGIN := 40  # ...over this much ground round them
@@ -107,6 +109,15 @@ var _fishing_line: FishingLine
 var _strike_left := 0.0  # seconds left of the strike pose after a bite
 var _last_biome := -1
 var _bag_full_logged := false
+var dev_mode := false
+## Far jumps (waystone, Teleport, respawn) of at least this many tiles wait behind main.gd's fade
+## when the ground there is not prepared. `jump_gate` is Callable(to: Vector2i, go: Callable).
+const JUMP_FAR_TILES := 120.0
+var jump_gate: Callable
+var jumping := false  # waiting for the gate: the hero stands still
+var _jump_late := false  # inside `then` of a jump that waited (the plan's path was made from the old cell)
+var dev_input := Vector2.ZERO
+var _dev_portal_cd := 0.0
 
 # --- Combat state ---------------------------------------------------------------
 var max_hp := 60.0
@@ -277,9 +288,113 @@ func set_priority(key: String, value: float) -> void:
 		_dirty = true
 
 
+## Toggles developer exploration mode: pauses automation, makes enemies friendly,
+## unlocks night doors, and lets the onscreen joystick drive hero movement directly.
+func set_dev_mode(on: bool) -> void:
+	if dev_mode == on:
+		return
+	dev_mode = on
+	dev_input = Vector2.ZERO
+	_dev_portal_cd = 0.0
+	obeys_locks = not on
+	if on:
+		plan.clear()
+		_path.clear()
+		_step_t = 0.0
+		_casting.clear()
+		_drop_line()
+		_dirty = false
+		rest(0.0)
+		activity_changed.emit("Developer mode (manual control)")
+		plan_changed.emit(plan)
+	else:
+		_dirty = true
+		if _world != null and brain != null:
+			_decide()
+
+
+func _step_dev_control() -> void:
+	if _world == null or dev_input.length() < DevJoystick.DEADZONE:
+		return
+	if state == State.WALKING and not _path.is_empty():
+		return
+	var origin := _world.map_to_local(cell)
+	var want := dev_input.normalized()
+	var best_cell := cell
+	var best_dot := 0.35
+	var gen := _world.generator
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			if dx == 0 and dy == 0:
+				continue
+			var n := cell + Vector2i(dx, dy)
+			if not gen.is_walkable(n) or not _allows(cell, n):
+				continue
+			var screen_dir := (_world.map_to_local(n) - origin).normalized()
+			var d := screen_dir.dot(want)
+			if d > best_dot:
+				best_dot = d
+				best_cell = n
+	if best_cell != cell:
+		follow([best_cell])
+
+
+func _dev_check_portal() -> void:
+	if _world == null or _dev_portal_cd > 0.0:
+		return
+	var gen := _world.generator
+	if Dungeons.is_dungeon(cell):
+		var here := Dungeons.locate(cell)
+		var reg: Vector2i = here["region"]
+		var lvl: int = int(here["level"])
+		var lay := gen.dungeons.level(reg, lvl)
+		if not lay.is_empty():
+			if cell == lay.get("up", Vector2i(-99999, 0)):
+				_dev_portal_cd = 1.0
+				if lvl <= 1:
+					var d := gen.dungeons.dungeon_of(reg)
+					if d.has("entrance"):
+						teleport(d["entrance"])
+				else:
+					var prev := gen.dungeons.level(reg, lvl - 1)
+					if prev.has("down"):
+						teleport(prev["down"])
+				return
+			if lay.has("down") and cell == lay["down"]:
+				var nxt := gen.dungeons.level(reg, lvl + 1)
+				if nxt.has("up"):
+					_dev_portal_cd = 1.0
+					teleport(nxt["up"])
+				return
+	elif not Upstairs.is_upstairs(cell):
+		var reg := gen.pois.region_of(cell)
+		var d := gen.dungeons.dungeon_of(reg)
+		if not d.is_empty() and cell == d.get("entrance", Vector2i(-99999, 0)):
+			var first := gen.dungeons.level(reg, 1)
+			if first.has("up"):
+				_dev_portal_cd = 1.0
+				teleport(first["up"])
+
+
 # --- Behaviour ----------------------------------------------------------------
 
 func step(delta: float) -> void:
+	if jumping:
+		return
+	if dev_mode:
+		_popups_step(delta)
+		clock += delta
+		if _dev_portal_cd > 0.0:
+			_dev_portal_cd = maxf(0.0, _dev_portal_cd - delta)
+		_world.generator.interiors.follow(_world.generator, cell, false)
+		_regen(delta)
+		_regen_mana(delta)
+		_update_mount()
+		life.tick(delta)
+		_tick_zones(delta)
+		_step_dev_control()
+		super.step(delta)
+		return
 	if boss_pending():
 		return  # the world holds its breath until the player comes to watch (or time runs out)
 	_popups_step(delta)
@@ -361,6 +476,9 @@ func _train_exploration(delta: float) -> void:
 
 
 func _on_rest_finished() -> void:
+	if dev_mode:
+		rest(0.1)
+		return
 	_decide()
 
 
@@ -405,7 +523,7 @@ func _start(p: Dictionary) -> void:
 	if act == Brain.Act.BANK and bag.is_full() and not _bag_full_logged:
 		_bag_full_logged = true
 		say("bag_full", {"weight": int(bag.weight())})
-	if not (act in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.REST]) \
+	if not (act in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.PRAY, Brain.Act.REST]) \
 			and Vector2(plan["dest"] - cell).length() > float(Spells.teleport_def()["min_saving_tiles"]):
 		_try_teleport_for(plan["dest"])  # a long way: teleport if there are teleports left today
 	_trip_length = Vector2(plan["dest"] - cell).length()
@@ -414,6 +532,10 @@ func _start(p: Dictionary) -> void:
 		_begin_work()
 	else:
 		_travel()
+
+
+## How long a dungeon entrance with no way to it found is left alone (each search for a way round costs seconds).
+const UNREACHABLE_PORTAL_S := 600.0
 
 
 func _travel() -> void:
@@ -428,10 +550,10 @@ func _travel() -> void:
 			# Step through: out at the far stone, and on from there.
 			plan["waystone_used"] = true
 			SpellFx.spawn(_world, "flash", position, [], Color("7aa0ff"))
-			teleport(nearest_walkable((ws["to"] as Vector2i) + Vector2i(0, 1), 3))
-			SpellFx.spawn(_world, "flash", position, [], Color("7aa0ff"))
-			say("life", {"text": "%s stepped through the waystone." % hero_name})
-			_travel()
+			jump_to((ws["to"] as Vector2i) + Vector2i(0, 1), func() -> void:
+				SpellFx.spawn(_world, "flash", position, [], Color("7aa0ff"))
+				say("life", {"text": "%s stepped through the waystone." % hero_name})
+				_travel(), 3)
 			return
 		dest = nearest_walkable((ws["from"] as Vector2i) + Vector2i(0, 1), 2)
 	if not via.is_empty():
@@ -439,10 +561,12 @@ func _travel() -> void:
 		if cell == dest:
 			_use_portal(via)
 			return
-	elif not in_dungeon():
+	if not in_dungeon() and (via.is_empty() or not Upstairs.is_upstairs(plan["dest"])):
+		# (a dungeon entrance outside the wall is reached by a gate too: seen, a hero in the city making straight for
+		# it, stuck against the wall with the long way-round search running every step)
 		# The horse first (14.8): tied at a hitching post before walking into town, untied on
 		# the way out; the Stables only for a night or a long stay.
-		var hs := _horse_stop(dest)
+		var hs := _horse_stop(dest) if via.is_empty() else {}
 		if not hs.is_empty():
 			if Monster._chebyshev(cell, hs["cell"]) <= 1:
 				_at_horse_stop(hs)
@@ -455,8 +579,17 @@ func _travel() -> void:
 		if town != null:
 			var aim := dest
 			dest = town.gate_waypoint(cell, dest)
+			dest = _gate_not_dead_end(town, dest, aim)
 			if dest == cell:
 				dest = aim
+				# Outside the wall, the city between here and a spot outside it on its far side, and the
+				# hops going round and round in a pocket: through the city by its gates.
+				if not plan.is_empty() and not town.inside_walls(cell) and not town.inside_walls(aim) \
+						and (bool(plan.get("via_city", false)) or (not bool(plan.get("coarse_route", false)) and _hops_stalled(aim, Vector2(aim - cell).length()))):
+					var through := town.city_crossing_waypoint(cell, aim)
+					if through != cell:
+						plan["via_city"] = true
+						dest = through
 			if _ride_leg(town, dest):
 				return  # on horseback inside the wall: by main streets only
 	var to := Vector2(dest - cell)
@@ -485,18 +618,29 @@ func _travel() -> void:
 		_set_activity(_travel_text())
 		return
 	# Long trip (or a blocked short one): try hop points at a few angles and lengths.
-	for length in [HOP_TILES, HOP_TILES * 0.5]:
+	# (once a way round something big has been needed, keep to the coarse route: straight hops towards the
+	# goal would lead straight back into the dead end that made it necessary, and the hero went round and round)
+	for length in ([] if bool(plan.get("coarse_route", false)) else [HOP_TILES, HOP_TILES * 0.5]):
 		for spread in [0.0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2]:
 			var hop := _hop_point(to, float(length), float(spread))
 			if hop != Vector2i(-99999, -99999) and Vector2(dest - hop).length() < to.length() \
 					and walk_to(hop, path_search_margin + 6):
 				_set_activity(_travel_text())
 				return
+	# No hop leads on, outside the wall with the city between here and a spot outside it: through the city.
+	if not in_dungeon() and walled_town != null and not plan.is_empty() and not bool(plan.get("via_city", false)) \
+			and not walled_town.inside_walls(cell) and not walled_town.inside_walls(dest) \
+			and walled_town.city_crossing_waypoint(cell, dest) != cell:
+		plan["via_city"] = true
+		_travel()
+		return
 	# Something big in the way (a mountain range, a lake): plot a rough route round it, on a
 	# coarser and coarser map so even a very long way round is found.
 	for tier: Array in [[4, 24], [8, 40], [16, 64]]:
 		var way := GridPathfinder.coarse_waypoint(_world.generator, cell, dest, HOP_TILES * (1.0 + float(tier[0]) / 8.0), int(tier[0]), int(tier[1]))
 		if way != Vector2i(-99999, -99999) and way != cell and walk_to(way, path_search_margin + 8):
+			plan["coarse_route"] = true
+			_note_dead_end_gate(way)
 			_set_activity(_travel_text())
 			return
 	var act := int(plan.get("act", -1))
@@ -506,6 +650,8 @@ func _travel() -> void:
 		return
 	# Can't get there: remember that for a while and think again.
 	memory.blacklist(dest, clock)
+	if not (plan.get("via", {}) as Dictionary).is_empty():
+		memory.blacklist(plan["via"]["portal"], clock, UNREACHABLE_PORTAL_S)  # (the dungeon itself: its entrance)
 	if plan.has("scout_id"):
 		# A place being scouted for that there's no way to (across water, past mountains): leave it be for now.
 		scout_given_up[plan["scout_id"]] = clock + Orders.SCOUT_GIVE_UP
@@ -518,6 +664,60 @@ func _travel() -> void:
 	plan = {}
 	rest(0.3)
 	_set_activity("Rethinking…")
+
+
+## A gate the hero came out of, found the land beyond it a dead end (the way on, by the coarse route, leads
+## back inside the wall): not to be chosen again as the way out for this plan, or the hero walks out of it,
+## back in, and out of it again for ever (seen on seed 2: the west gate looks the shortest way to a far
+## south-west goal, with a mountain range behind it).
+func _note_dead_end_gate(way: Vector2i) -> void:
+	var town := _world.generator.town
+	if town == null or town.gates.is_empty() or in_dungeon() or plan.is_empty():
+		return
+	if town.inside_walls(cell) or not town.inside_walls(way):
+		return
+	var near := town.gates[0]
+	for g in town.gates:
+		if Vector2(g - cell).length() < Vector2(near - cell).length():
+			near = g
+	var bad: Array = plan.get("dead_gates", [])
+	if not bad.has(near):
+		bad.append(near)
+	plan["dead_gates"] = bad
+
+
+## `gate` (what SettlementTown.gate_waypoint chose) unless this plan found it a dead end: then the
+## best of the other gates, by distance there and from there to `aim`.
+func _gate_not_dead_end(town: SettlementTown, gate: Vector2i, aim: Vector2i) -> Vector2i:
+	var bad: Array = plan.get("dead_gates", [])
+	if bad.is_empty() or not bad.has(gate) or town.inside_walls(aim):
+		return gate
+	var best := gate
+	var best_d := INF
+	for g in town.gates:
+		if bad.has(g):
+			continue
+		var d := Vector2(g - cell).length() + Vector2(aim - g).length()
+		if d < best_d:
+			best_d = d
+			best = g
+	return best
+
+
+## Counts the hops made towards `dest` that did not bring the hero nearer than the nearest so far
+## (kept in the plan); true after HOP_STALL of them, when the hero is going round in a pocket.
+func _hops_stalled(dest: Vector2i, dist: float) -> bool:
+	if plan.get("hop_goal", NO_GOAL) != dest:
+		plan["hop_goal"] = dest
+		plan["hop_best"] = dist
+		plan["hop_stall"] = 0
+		return false
+	if dist < float(plan["hop_best"]) - 3.0:
+		plan["hop_best"] = dist
+		plan["hop_stall"] = 0
+	else:
+		plan["hop_stall"] = int(plan["hop_stall"]) + 1
+	return int(plan["hop_stall"]) >= HOP_STALL
 
 
 ## A walkable cell `length` tiles toward the destination, turned by `spread` radians. With the
@@ -551,6 +751,10 @@ func _choose_unstick_step() -> void:
 
 
 func _on_arrived() -> void:
+	if dev_mode:
+		_dev_check_portal()
+		rest(0.0)
+		return
 	if plan.is_empty():
 		rest()
 		return
@@ -593,6 +797,29 @@ func _use_portal(via: Dictionary) -> void:
 		_begin_work()
 	else:
 		_travel()
+
+
+## Moves the hero to `to` like teleport(), but far ground the world has not prepared is made ready
+## first behind a fade (jump_gate, set by main.gd: `to`, then a Callable that makes the move). Without
+## a gate (headless sims, tests) or for near/prepared ground it moves at once. `then` runs right after
+## the move, either way.
+## `snap` > 0 moves to the nearest walkable cell within that radius of `to` (looked up after the
+## ground is ready: asking about far ground is what stalls).
+func jump_to(to: Vector2i, then: Callable = Callable(), snap: int = 0) -> void:
+	if jump_gate.is_valid() and not jumping and Vector2(to - cell).length() > JUMP_FAR_TILES and not _world.jump_ready(to):
+		jumping = true
+		_path.clear()
+		jump_gate.call(to, func() -> void:
+			jumping = false
+			teleport(nearest_walkable(to, snap) if snap > 0 else to)
+			_jump_late = true
+			if then.is_valid():
+				then.call()
+			_jump_late = false)
+		return
+	teleport(nearest_walkable(to, snap) if snap > 0 else to)
+	if then.is_valid():
+		then.call()
 
 
 ## Moves the hero instantly to `to` (stairs, entrances, respawning).
@@ -797,6 +1024,8 @@ func _on_work_finished() -> void:
 			_resurrect()
 		Brain.Act.RECOVER:
 			_recover_corpse()
+		Brain.Act.PRAY:
+			_pray_for_corpse()
 		Brain.Act.BANK:
 			var bandages := bag.remove("bandage", 9999)  # keep these on hand
 			var value := bag.value()
@@ -966,6 +1195,7 @@ func _travel_text_plain() -> String:
 		Brain.Act.FLEE: return "Running for it!"
 		Brain.Act.GHOST: return "Drifting toward the healer…"
 		Brain.Act.RECOVER: return "Going back for the corpse…"
+		Brain.Act.PRAY: return "Off to the temple…"
 		Brain.Act.VISIT: return "Off to see %s…" % String((plan.get("poi", {}) as Dictionary).get("name", "something"))
 		Brain.Act.ENTER: return "Heading into %s…" % String(plan.get("label", "the dark"))
 		Brain.Act.DESCEND: return "Going deeper…"
@@ -1000,6 +1230,7 @@ func _work_text_plain() -> String:
 		Brain.Act.HEAL: return "Bandaging wounds…"
 		Brain.Act.GHOST: return "Being resurrected…"
 		Brain.Act.RECOVER: return "Gathering belongings…"
+		Brain.Act.PRAY: return "Praying for what was lost…"
 		Brain.Act.CHEST: return "Opening a chest…"
 		Brain.Act.BUILD: return "Building the %s…" % String(Housing.deed(String(plan.get("deed", ""))).get("name", "house")).to_lower()
 		Brain.Act.HOME: return "Home, sweet home…"
@@ -1021,7 +1252,7 @@ const WRESTLING_DAMAGE := 0.6
 
 
 func can_be_attacked() -> bool:
-	return not is_ghost and hp > 0.0
+	return not dev_mode and not is_ghost and hp > 0.0 and not jumping  # (unseen behind the fade)
 
 
 ## A spellcaster first and foremost (a Mage, or anyone whose Magery outstrips their weapon
@@ -1496,10 +1727,10 @@ func _die(killer: Monster) -> void:
 	_boss_lost()
 	# Respawn alive at the town healer straight away; the corpse run comes next.
 	_path.clear()
-	teleport(respawn_spot(cell))
-	_resurrect()
-	plan = {}
-	rest(1.0)
+	jump_to(respawn_spot(cell), func() -> void:
+		_resurrect()
+		plan = {}
+		rest(1.0))
 
 
 func _resurrect() -> void:
@@ -1521,6 +1752,23 @@ func _recover_corpse() -> void:
 	corpse.queue_free()
 	corpse = null
 	say("corpse_recovered", {"count": n})
+	_stats_updated()
+
+
+## At the temple with a corpse given up for lost: its items and gold come back, less a donation
+## (a share of the corpse's gold, data/combat.json) and the body is gone.
+func _pray_for_corpse() -> void:
+	if not has_corpse():
+		return
+	var donation := int(float(corpse.gold) * float(Combat.data().get("temple_donation_fraction", 0.1)))
+	var n := 0
+	for id: String in corpse.items:
+		bag.add(id, int(corpse.items[id]))
+		n += int(corpse.items[id])
+	gold += corpse.gold - donation
+	corpse.queue_free()
+	corpse = null
+	say("corpse_prayed", {"count": n, "gold": donation})
 	_stats_updated()
 
 
@@ -2387,10 +2635,15 @@ func teleport_to_mark(mk: Dictionary) -> void:
 	skills.use("magery", float(Spells.teleport_def()["cast_seconds"]), _rng)
 	Speech.say(self, String(Spells.teleport_def()["words"]), Color("bfe3ff"), 1.0)
 	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
-	teleport(mk["cell"])
-	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
-	say("magic", {"text": "%s casts Teleport to %s. (%d left today)" % [hero_name, mk["name"], teleports_left()]})
-	_stats_updated()
+	jump_to(mk["cell"], func() -> void:
+		SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
+		say("magic", {"text": "%s casts Teleport to %s. (%d left today)" % [hero_name, mk["name"], teleports_left()]})
+		_stats_updated()
+		if _jump_late and not plan.is_empty() and not is_ghost:
+			if cell == plan.get("dest", Vector2i(-99999, 0)):
+				_begin_work()
+			else:
+				_travel())
 
 
 ## How fast work and travel tire this hero: nimble (high Dexterity) heroes last longer.

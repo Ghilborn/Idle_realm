@@ -499,15 +499,41 @@ static func find_plot(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> 
 	return best
 
 
-## Where the house from `deed_id` would go (roadmap 14.7): on the hero's own city plot if it
-## fits, else on a plot for sale in the city they can pay for, else out in the wilds
+## The open wilds spot nearest to `anchor` for a house of `size` (a save moving a house out of a
+## city that changed, SaveGame): rings outwards, so it is deterministic and as near as the rules allow.
+## Rect2i() if nothing within `limit` tiles.
+static func find_plot_near(gen: WorldGenerator, size: Vector2i, anchor: Vector2i, limit: int = 400) -> Rect2i:
+	for r in range(0, limit, 2):
+		var best := Rect2i()
+		var best_d := INF
+		var step := maxi(2, r / 8)
+		for i in range(-r, r + 1, step):
+			for c: Vector2i in [anchor + Vector2i(i, -r), anchor + Vector2i(i, r), anchor + Vector2i(-r, i), anchor + Vector2i(r, i)]:
+				var rect := Rect2i(c - size / 2, size)
+				var dist := Vector2(c - anchor).length()
+				if dist < best_d and plot_ok(gen, rect):
+					best = rect
+					best_d = dist
+		if best.has_area():
+			return best
+	return Rect2i()
+
+
+## Where the house from `deed_id` would go (roadmap 14.7, wave 2 task 6): an upgrade stays where the
+## house stands (CityPlots.home_ground: in place on the own city plot, or in the wilds); else (the
+## first house) on a plot for sale in the city the hero can pay for, else out in the wilds
 ## (find_plot). {rect, sid (the city plot's id, -1 in the wilds)} or {} if nowhere.
 static func choose_site(hero: Hero, deed_id: String) -> Dictionary:
 	var size := size_of(deed_id)
 	var ignore := hero.house.rect if hero.house != null else Rect2i()
+	if hero.house != null and int(deed(deed_id).get("tier", 0)) <= hero.house.tier() and bool(CityPlots.data().get("upgrade", {}).get("never_downsize", true)):
+		return {}  # a house is only ever replaced by a bigger one (never torn down for a smaller)
+	var ground := CityPlots.home_ground(hero, size)
 	var c := CityPlots.choose(hero, size, ignore)
 	if not c.is_empty():
 		return {"rect": c["rect"], "sid": int(c["plot"]["sid"])}
+	if ground == "plot":
+		return {}  # the bigger house fits the own plot only when its door can still reach the street; wait, never the wilds
 	if CityPlots.should_save_up(hero, size, ignore):
 		return {}  # a plot is worth saving up for (d4); the brain looks again later
 	var r := find_plot(hero, size, ignore)

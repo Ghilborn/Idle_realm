@@ -17,6 +17,7 @@ const CHUNK := 32  # road cells are indexed in chunks of this size
 const COARSE := 6  # route search grid, in tiles
 const LINK_RADIUS := 320  # how far a location looks for a settlement to connect to
 const NO_ROAD := ["camp"]
+const JUMP_MARGIN := 64  # tiles round a jump's goal that must be ready (the arrival view)
 
 var _gen_ref: WeakRef
 var _cells: Dictionary = {}  # chunk -> {cell: width}
@@ -53,6 +54,47 @@ func warm_around(cell: Vector2i, ring: int = 1) -> void:
 	for dy in range(-ring, ring + 1):
 		for dx in range(-ring, ring + 1):
 			_ensure(r + Vector2i(dx, dy))
+
+## The regions within `margin` tiles of `cell` (what the screen at `cell` can show).
+func _regions_near(cell: Vector2i, margin: int) -> Array[Vector2i]:
+	var pois := _g().pois
+	var r0 := pois.region_of(cell - Vector2i(margin, margin))
+	var r1 := pois.region_of(cell + Vector2i(margin, margin))
+	var out: Array[Vector2i] = []
+	for ry in range(r0.y, r1.y + 1):
+		for rx in range(r0.x, r1.x + 1):
+			out.append(Vector2i(rx, ry))
+	return out
+
+
+## True once the links round `cell` are all routed (is_road there will not search).
+func is_warm(cell: Vector2i, margin: int = JUMP_MARGIN) -> bool:
+	if Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return true
+	for r in _regions_near(cell, margin):
+		if not _ready_regions.has(r):
+			return false
+	return true
+
+
+## Prepares the ground round `cell` a little a call (about `budget_usec`), for a jump the hero is
+## about to make: the links are routed ahead with prelink_step (waiting for worker threads), then
+## each region the arrival view reaches is made ready. Returns true once is_warm(cell). Same routes
+## as the lazy way: each link is made from its own plan.
+func warm_step(cell: Vector2i, budget_usec: int = 6000, margin: int = JUMP_MARGIN) -> bool:
+	if is_warm(cell, margin):
+		return true
+	var t0 := Time.get_ticks_usec()
+	prelink_step(cell, budget_usec, 0, true)
+	var pois := _g().pois
+	if _pre_region != pois.region_of(cell) or not _pre_queue.is_empty() or _pre_job != null:
+		return false
+	for r in _regions_near(cell, margin):
+		if not _ready_regions.has(r):
+			if Time.get_ticks_usec() - t0 >= budget_usec:
+				return false
+			_ensure(r)
+	return true
 
 
 ## Routes every link that could pass near a region (once).
@@ -173,22 +215,31 @@ const PRELINK_RING := 2  # regions round the hero's whose links are made ready
 var _routes: Dictionary = {}  # [from, to] -> waypoints searched but not yet used
 var _pre_queue: Array[Vector2i] = []  # regions whose locations are still to be linked (last first)
 var _pre_region := Vector2i(1 << 30, 0)
+var _pre_extra := PRELINK_RING
 var _pre_job: RouteJob
 var _pre_poi: Dictionary = {}
 
 
+## Drops a route search still under way (the job and its Roads point at each other: a cycle that would leak at exit).
+func stop_prelink() -> void:
+	_pre_job = null
+	_pre_poi = {}
+	_pre_queue.clear()
+
+
 ## Routes the links the hero will soon need, `budget_usec` or so of work a call (every frame), so that
 ## _ensure finds them done when the hero gets there instead of stopping the game for a third of a second.
-func prelink_step(cell: Vector2i, budget_usec: int = 1500) -> void:
+func prelink_step(cell: Vector2i, budget_usec: int = 1500, extra_ring: int = PRELINK_RING, wait_workers: bool = false) -> void:
 	if _busy or Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
 		return
 	var t0 := Time.get_ticks_usec()
 	var pois := _g().pois
 	var here := pois.region_of(cell)
-	if here != _pre_region:
+	if here != _pre_region or extra_ring != _pre_extra:
 		_pre_region = here
+		_pre_extra = extra_ring
 		_pre_queue.clear()
-		var reach := int(ceil(float(LINK_RADIUS) / pois.region)) + PRELINK_RING
+		var reach := int(ceil(float(LINK_RADIUS) / pois.region)) + extra_ring
 		for dy in range(-reach, reach + 1):
 			for dx in range(-reach, reach + 1):
 				_pre_queue.append(here + Vector2i(dx, dy))
@@ -203,16 +254,22 @@ func prelink_step(cell: Vector2i, budget_usec: int = 1500) -> void:
 				_routes[[_pre_job.from, _pre_job.to]] = _pre_job.waypoints()
 				_link(_pre_poi)
 			_pre_job = null
-			break
+			continue
 		if _pre_queue.is_empty():
 			break
 		if not pois.village_ready(_pre_queue.back()):
+			if wait_workers:  # (a jump behind the fade: wait for the worker thread rather than for the next frame)
+				OS.delay_msec(1)
+				continue
 			break  # (being laid out on a worker thread)
 		var p := pois.poi_in_region(_pre_queue.back())
 		if p.is_empty() or _linked.has(p["id"]):
 			_pre_queue.pop_back()
 			continue
 		if not _neighbours_ready(p):
+			if wait_workers:
+				OS.delay_msec(1)
+				continue
 			break
 		_pre_queue.pop_back()
 		var plan := _plan_link(p)

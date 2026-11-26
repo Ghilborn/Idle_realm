@@ -473,6 +473,27 @@ func _draw_body() -> void:
 
 # --- Modular kit (settlement buildings, roadmap 14.11) -------------------------------------------
 
+## The kit pieces, shadows and glows of the view, shared by the building's parts (back and front ask for the same
+## ones one after the other, usually in one frame; read only). Not for the inside: its cut depends on the hero.
+static var _shared: Array = []  # [info, view key, [pieces, shadows, glows], config, frame made]
+
+
+func _pieces_of(view: Dictionary, key: Array) -> Array:
+	if _shared.size() == 5 and is_same(_shared[0], info) and is_same(_shared[3], BuildingKit.cfg()) and Engine.get_process_frames() - int(_shared[4]) < 3 and _shared[1] == key and view["mode"] != "inside":
+		return _shared[2]
+	var pieces := BuildingKit.assemble(info, view)
+	for p in pieces:
+		p["fp"] = BuildingKit.footprint(p)  # (copied into its glow and shadow twins)
+	var shadows: Array[Dictionary] = []
+	var glows: Array[Dictionary] = []
+	if view["mode"] == "full":
+		shadows = BuildingKit.shadow_pieces(pieces)  # kit v3: sprites that fall on the neighbours and the ground
+	if BuildingKit.kit_version() >= 3:
+		glows = BuildingKit.glow_pieces(pieces)  # emissive panes and fire: additive, by night and indoors
+	_shared = [info, key, [pieces, shadows, glows], BuildingKit.cfg(), Engine.get_process_frames()]
+	return _shared[2]
+
+
 ## Draws this part's kit pieces (BuildingKit.assemble) for the current cut-away state.
 ##
 ## Layering: a kit part draws nothing itself. Every piece is cut into screen columns (STRIP px), and
@@ -508,15 +529,10 @@ func _draw_kit() -> void:
 	_view_key = key
 	_tx = _shift.x / HALF_W + float(rect.end.x - rect.end.y)
 	_ry = (0.5 - float(rect.end.x + rect.end.y - 2)) * HALF_H - _shift.y
-	var pieces := BuildingKit.assemble(info, view)
-	for p in pieces:
-		p["fp"] = BuildingKit.footprint(p)  # (copied into its glow and shadow twins)
-	var shadows: Array[Dictionary] = []
-	var glows: Array[Dictionary] = []
-	if view["mode"] == "full":
-		shadows = BuildingKit.shadow_pieces(pieces)  # kit v3: sprites that fall on the neighbours and the ground
-	if BuildingKit.kit_version() >= 3:
-		glows = BuildingKit.glow_pieces(pieces)  # emissive panes and fire: additive, by night and indoors
+	var got := _pieces_of(view, key)
+	var pieces: Array[Dictionary] = got[0]
+	var shadows: Array[Dictionary] = got[1]
+	var glows: Array[Dictionary] = got[2]
 	if part == "front":
 		window_points.clear()
 	var anchor := rect.end - Vector2i.ONE

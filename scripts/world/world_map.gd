@@ -190,18 +190,21 @@ var _jump_services_done: Dictionary = {}  # "x,y,service" -> true
 
 ## True when the ground round `cell` is prepared, so a jump there will not stall a frame: the roads
 ## are routed, the extra cities the hero's service lookups reach are laid out and their walk fields
-## made. Otherwise main.gd fades out and calls prepare_jump() each frame until it is.
-func jump_ready(cell: Vector2i) -> bool:
-	return generator.roads.is_warm(cell) and _jump_cities(cell, false) and _jump_services(cell, false) and _jump_chunks(cell, false, 0)
+## made (and, with `chunks`, the chunks round it loaded). Otherwise JumpWarmer calls prepare_jump()
+## until it is: in the background beforehand, the rest while the hero channels.
+func jump_ready(cell: Vector2i, chunks := true) -> bool:
+	return generator.roads.is_warm(cell) and _jump_cities(cell, false) and _jump_services(cell, false) and (not chunks or _jump_chunks(cell, false, 0))
 
 
 ## Prepares the ground round `cell` a little a call (about `budget_usec`; the layouts run on worker
 ## threads, the walk fields one a call); true once jump_ready(). Same results as the lazy way.
-func prepare_jump(cell: Vector2i, budget_usec: int = 6000) -> bool:
+## `chunks` false is the background kind: no chunks round the goal (they would stay loaded while the
+## hero is elsewhere) and no waiting for worker threads.
+func prepare_jump(cell: Vector2i, budget_usec: int = 6000, chunks := true) -> bool:
 	var t0 := Time.get_ticks_usec()
 	var cities_ok := _jump_cities(cell, true)
 	t0 = Prof.add("jump.cities", t0)
-	var roads_ok := generator.roads.warm_step(cell, budget_usec)
+	var roads_ok := generator.roads.warm_step(cell, budget_usec, Roads.JUMP_MARGIN, chunks)
 	t0 = Prof.add("jump.roads", t0)
 	if not (cities_ok and roads_ok):
 		return false
@@ -209,6 +212,8 @@ func prepare_jump(cell: Vector2i, budget_usec: int = 6000) -> bool:
 	t0 = Prof.add("jump.services", t0)
 	if not svc_ok:
 		return false
+	if not chunks:
+		return warm_chunk_data(cell, budget_usec)
 	var chunks_ok := _jump_chunks(cell, true, budget_usec)
 	Prof.add("jump.chunks", t0)
 	return chunks_ok
@@ -295,24 +300,81 @@ func _jump_chunks(cell: Vector2i, start: bool, budget_usec: int) -> bool:
 	return false
 
 
+var _ahead: Dictionary = {}  # chunk -> tiles read ahead for a jump (rows done in _ahead_rows)
+var _ahead_rows: Dictionary = {}
+
+
+## Reads the tiles of the chunks round `cell` ahead of a jump, a few rows a call (about `budget_usec`),
+## so loading them at the jump is mostly drawing. Data only: nothing is loaded or drawn. Same tiles
+## as _chunk_tiles (any change to the ground drops them: _refresh_rect). True when all are read.
+func warm_chunk_data(cell: Vector2i, budget_usec: int) -> bool:
+	if catching_up or Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return true
+	if _ahead.size() > 40:
+		_ahead.clear()
+		_ahead_rows.clear()
+	var t0 := Time.get_ticks_usec()
+	var center := cell_to_chunk(cell)
+	var rad := mini(JUMP_CHUNK_RADIUS, load_radius_chunks)
+	for cy in range(center.y - rad, center.y + rad + 1):
+		for cx in range(center.x - rad, center.x + rad + 1):
+			var chunk := Vector2i(cx, cy)
+			var rows := int(_ahead_rows.get(chunk, 0))
+			if _loaded.has(chunk) or rows >= chunk_size:
+				continue
+			var tiles: PackedByteArray = _ahead.get(chunk, PackedByteArray())
+			if tiles.is_empty():
+				tiles.resize(chunk_size * chunk_size)
+			var origin := chunk * chunk_size
+			while rows < chunk_size and Time.get_ticks_usec() - t0 < budget_usec:
+				for x in chunk_size:
+					tiles[rows * chunk_size + x] = generator.tile_at(origin + Vector2i(x, rows))
+				rows += 1
+			_ahead[chunk] = tiles
+			_ahead_rows[chunk] = rows
+			if rows < chunk_size:
+				return false
+	return true
+
+
 ## True once the walk fields for the first service lookups from `cell` are made (`start`: one a call).
 func _jump_services(cell: Vector2i, start: bool) -> bool:
 	if generator.town == null or Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
 		return true
 	for svc in JUMP_SERVICES:
-		var key := "%d,%d,%s" % [cell.x, cell.y, svc]
+		var key := "%d,%d,%s" % [cell.x >> 3, cell.y >> 3, svc]  # (the door of a house and the street outside it: one lookup)
 		if not _jump_services_done.has(key):
-			if start:
-				_jump_services_done[key] = true
-				SettlementTown.find_service(generator, svc, cell)
-			return false
+			if not start:
+				return false
+			if not _warm_service(cell, svc):
+				return false  # (flooded on a worker thread: ask again next frame)
+			_jump_services_done[key] = true
 	return true
 
 
+## Warms the walk fields the first lookups of `svc` from `cell` read (the village there, and the cities
+## find_service would try, nearest first); true when all are in.
+func _warm_service(cell: Vector2i, svc: String) -> bool:
+	var gen := generator
+	var opts := {"interiors": gen.interiors}
+	var ok := true
+	if gen.town != null and not gen.town.contains(cell):
+		var vt: Variant = gen.pois.poi_at(cell).get("town", null)
+		if vt is SettlementTown and vt != gen.town:
+			ok = (vt as SettlementTown).warm_service_field(svc, opts) and ok
+	for t in SettlementTown.cities_by_distance(gen, cell):
+		ok = t.warm_service_field(svc, opts) and ok
+	return ok
+
+
 func on_hero_moved(cell: Vector2i, reveal_radius: int) -> void:
+	var t0 := Time.get_ticks_usec()
 	update_around(cell)
+	t0 = Prof.add("moved.update", t0)
 	reveal(cell, reveal_radius)
+	t0 = Prof.add("moved.reveal", t0)
 	ensure_waystones(cell)
+	Prof.add("moved.waystones", t0)
 
 
 ## Builds something into the world (the hero's house): every cell of `rect` becomes
@@ -340,6 +402,8 @@ func clear_structure(rect: Rect2i) -> void:
 
 
 func _refresh_rect(rect: Rect2i) -> void:
+	_ahead.clear()
+	_ahead_rows.clear()
 	NavGrid.of(generator).invalidate(rect)  # (cached path data, roadmap 14.5)
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
@@ -386,7 +450,14 @@ func _redraw_revealed(fresh: Array[Vector2i]) -> void:
 
 
 ## Loads chunks within the load radius of `cell` and unloads ones beyond it.
+## Set before a far jump's arrival: the chunks round the new place are loaded drawing-deferred (a few
+## cells a frame, nearest first) instead of all at once, so arriving costs no stall.
+var defer_next_update := false
+
+
 func update_around(cell: Vector2i) -> void:
+	var defer_all := defer_next_update
+	defer_next_update = false
 	var center := cell_to_chunk(cell)
 	focus_chunk = center
 	var r := load_radius_chunks
@@ -395,7 +466,9 @@ func update_around(cell: Vector2i) -> void:
 		for cx in range(center.x - r, center.x + r + 1):
 			var chunk := Vector2i(cx, cy)
 			if not _loaded.has(chunk):
-				if slice_unloads and not catching_up and (absi(cx - center.x) > 1 or absi(cy - center.y) > 1):
+				if defer_all and not catching_up:
+					_load_chunk(chunk, true)  # (arriving by a jump: the ground is drawn in over the next frames, nearest first)
+				elif slice_unloads and not catching_up and (absi(cx - center.x) > 1 or absi(cy - center.y) > 1):
 					later.append(chunk)  # (out of the first screenful: a few a frame, see _process)
 				else:
 					_load_chunk(chunk)
@@ -735,6 +808,7 @@ func _process(_delta: float) -> void:
 			if _loaded.has(gone_chunk):
 				_unload_chunk(gone_chunk)
 		tw = Prof.add("unload", tw)
+	_poll_mountain_jobs()
 	if _mountain_queue.is_empty() or catching_up:
 		return
 	var focus := focus_chunk
@@ -745,8 +819,51 @@ func _process(_delta: float) -> void:
 	var chunk: Vector2i = _mountain_queue[best]
 	_mountain_queue.remove_at(best)
 	if _loaded.has(chunk):
-		_build_mountains(chunk)
+		if DisplayServer.get_name() == "headless":
+			_build_mountains(chunk)
+		else:
+			_start_mountains(chunk)
 		Prof.add("mountains", tw)
+
+
+var _mountain_jobs: Dictionary = {}  # chunk -> {task, strips}: surfaces being computed on a worker thread
+
+
+## The mountain surface of a chunk: the mask is read here, the strips are computed on a worker thread
+## (tens of milliseconds), the nodes made in _poll_mountain_jobs. At most two at a time.
+func _start_mountains(chunk: Vector2i) -> void:
+	if _mountain_jobs.has(chunk):
+		return
+	if _mountain_jobs.size() >= 2:
+		_mountain_queue.append(chunk)  # (its turn comes again)
+		return
+	var mask := MountainMesh.mask_for(self, chunk)
+	if mask.is_empty():
+		_free_mountains(chunk)
+		_mountain_nodes[chunk] = []
+		return
+	var job := {"strips": []}
+	var m := generator.mountains
+	var cs := chunk_size
+	job["task"] = ThreadJobs.start(func() -> void: job["strips"] = MountainMesh.compute(m, chunk, cs, mask), "mountains")
+	_mountain_jobs[chunk] = job
+
+
+func _poll_mountain_jobs() -> void:
+	for chunk: Vector2i in _mountain_jobs.keys():
+		var job: Dictionary = _mountain_jobs[chunk]
+		if not ThreadJobs.is_done(int(job["task"])):
+			continue
+		ThreadJobs.wait(int(job["task"]))
+		_mountain_jobs.erase(chunk)
+		if not _loaded.has(chunk):
+			continue
+		_free_mountains(chunk)
+		var nodes := MountainMesh.nodes_from(job["strips"], mountain_material)
+		for n in nodes:
+			add_child(n)
+		_mountain_nodes[chunk] = nodes
+		return  # (one a frame)
 
 
 var _upstairs_done: Dictionary = {}  # "rect|floor" -> true once furnished
@@ -821,6 +938,11 @@ func _draw_some(budget_usec := DRAW_BUDGET_USEC) -> void:
 
 
 func _chunk_tiles(chunk: Vector2i) -> PackedByteArray:
+	if int(_ahead_rows.get(chunk, 0)) == chunk_size:  # (read ahead for a jump: warm_chunk_data)
+		var ready: PackedByteArray = _ahead[chunk]
+		_ahead.erase(chunk)
+		_ahead_rows.erase(chunk)
+		return ready
 	var origin := chunk * chunk_size
 	var tiles := PackedByteArray()
 	tiles.resize(chunk_size * chunk_size)

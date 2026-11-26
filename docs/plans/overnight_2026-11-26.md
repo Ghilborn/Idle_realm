@@ -63,5 +63,5 @@ Not done: art add-ons (turret, octagon bay, water gates, bushes) need your tier-
 
 1. Temple prayer keeps 100% of the corpse's gold (`temple_donation_fraction` 1.0). 2. Plus shape: leave it. 3. 6 idlers: fine for now.
 4. Idlers wander the square and browse stalls (done: browse spots in front of stalls, `browse_*` in roles.json `squares`).
-5. Jump fade (done: `JumpFade`, `Hero.jump_to` for waystone / Teleport / respawn; a far cold jump on seed 2 is ~7 s behind black, was a 6.5 s freeze; monster sheets built a kind a frame).
+5. Far jumps (done: no black screen. `JumpWarmer` prepares likely jump goals in the background (roads, cities, walk fields on workers, chunk data, monster sheets on a worker); a waystone step or Teleport is a 0.5 s cast (`data/spells.json` `jump_cast_seconds`, `waystone_cast_seconds`) with the hero channelling while any rest is made ready, then the ground round the arrival draws in over the next frames (`WorldMap.defer_next_update`). A cold far goal still holds the hero channelling until ready.)
 6. Merge open-cities and voxel-hero-redesign into main.

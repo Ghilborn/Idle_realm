@@ -131,11 +131,25 @@ func _ready() -> void:
 	camera.make_current()
 	_prof("camera")
 
-	jump_fade = JumpFade.new()
-	jump_fade.name = "JumpFade"
-	jump_fade.prepare = func(to: Vector2i, budget: int) -> bool: return world.prepare_jump(to, budget) and spawner.prewarm_near(to)
-	add_child(jump_fade)
-	hero.jump_gate = jump_fade.begin  # far jumps fade out while the ground there is prepared
+	jump_warmer = JumpWarmer.new()
+	jump_warmer.name = "JumpWarmer"
+	jump_warmer.prepare = func(to: Vector2i, budget: int, full: bool) -> bool:
+		if not world.prepare_jump(to, budget, false):  # (the chunks are drawn in after arriving: WorldMap.defer_next_update)
+			return false
+		var ts := Time.get_ticks_usec()
+		var sheets_ok := spawner.prewarm_near(to)  # (a worker thread builds them, one kind at a time)
+		Prof.add("jump.sheets", ts)
+		return sheets_ok
+	jump_warmer.targets = hero.jump_targets
+	add_child(jump_warmer)
+	death_fade = DeathFade.new()
+	death_fade.name = "DeathFade"
+	death_fade.prepare = func(to: Vector2i, budget: int) -> bool: return world.prepare_jump(to, budget, false) and spawner.prewarm_near(to) and world.jump_ready(to, false)
+	add_child(death_fade)
+	hero.death_gate = death_fade.begin
+	hero.jump_warm = jump_warmer.is_warm
+	hero.jump_want = jump_warmer.want
+	hero.jump_gate = jump_warmer.begin  # far jumps: warmed in the background, the rest while the hero channels
 
 	hud = Hud.new()
 	hud.name = "Hud"
@@ -654,7 +668,8 @@ func _on_plan_changed(plan: Dictionary) -> void:
 
 
 var _panel_refresh := 0.0
-var jump_fade: JumpFade
+var jump_warmer: JumpWarmer
+var death_fade: DeathFade
 
 
 func _process(delta: float) -> void:
@@ -668,7 +683,7 @@ func _process(delta: float) -> void:
 		var tp := Time.get_ticks_usec()
 		generator.sites.prefetch_near(hero.cell)  # (extra cities are laid out on a worker thread)
 		tp = Prof.add("sites.prefetch", tp)
-		if not _catching_up and not jump_fade.is_busy():  # (a jump's own preparing drives the roads meanwhile)
+		if not _catching_up and not jump_warmer.is_channelling() and not death_fade.is_busy():  # (a jump's own preparing drives the roads meanwhile)
 			generator.roads.prelink_step(hero.cell)  # (roads ahead of the hero, a little a frame)
 			Prof.add("roads.prelink", tp)
 	if not _heights_tour.is_empty():

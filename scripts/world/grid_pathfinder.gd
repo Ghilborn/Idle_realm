@@ -174,6 +174,16 @@ static func _cached_search(gen: WorldGenerator, from: Vector2i, to: Vector2i, re
 ## its middle cell is walkable), for getting around mountain ranges and lakes too big for
 ## a normal search. Returns a walkable cell about `ahead` tiles along that route, or
 ## (-99999, -99999) if there's no way within `margin_blocks` blocks of the trip.
+##
+## Blocks are read lazily (only those the search reaches) and remembered between calls
+## (_CoarseCache), and the search is a weighted A* with a cap on expansions, so a call costs a few
+## ms and a hopeless one (a goal walled in) gives up early instead of filling the whole region.
+const COARSE_MAX_BLOCKS := 60000  # (the region, in blocks; larger is refused)
+const COARSE_MAX_EXPANSIONS := 600  # blocks the search may close before it gives up
+const COARSE_WEIGHT := 2.0  # heuristic weight (>1: far fewer expansions, a route a little longer than the best)
+const COARSE_CACHE_MAX := 150000
+
+
 static func coarse_waypoint(gen: WorldGenerator, from: Vector2i, to: Vector2i, ahead: float,
 		block: int = 4, margin_blocks: int = 24) -> Vector2i:
 	var none := Vector2i(-99999, -99999)
@@ -182,38 +192,211 @@ static func coarse_waypoint(gen: WorldGenerator, from: Vector2i, to: Vector2i, a
 	var min_c := Vector2i(mini(a.x, b.x), mini(a.y, b.y)) - Vector2i(margin_blocks, margin_blocks)
 	var max_c := Vector2i(maxi(a.x, b.x), maxi(a.y, b.y)) + Vector2i(margin_blocks, margin_blocks)
 	var region := Rect2i(min_c, max_c - min_c + Vector2i.ONE)
-	if region.get_area() > 60000:
+	if region.get_area() > COARSE_MAX_BLOCKS:
 		return none
 	var half := block / 2
-	if force_edge_search or gen.has_relief_in(Rect2i(region.position * block, region.size * block)):
-		var cpath := _coarse_edge_search(gen, region, a, b, block)
-		if cpath.size() < 2:
-			return none
-		var cs := clampi(int(ahead / block), 1, cpath.size() - 1)
-		if cs == cpath.size() - 1:
-			return to
-		var cc: Vector2i = cpath[cs] * block + Vector2i(half, half)
-		return cc if gen.is_walkable(cc) else none
-	var astar := AStarGrid2D.new()
-	astar.region = region
-	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	astar.update()
-	for y in range(region.position.y, region.end.y):
-		for x in range(region.position.x, region.end.x):
-			if not gen.is_walkable(Vector2i(x * block + half, y * block + half)):
-				astar.set_point_solid(Vector2i(x, y), true)
-	astar.set_point_solid(a, false)
-	astar.set_point_solid(b, false)
-	var path := astar.get_id_path(a, b)
-	if path.size() < 2:
+	var cpath := _coarse_search(gen, region, a, b, block)
+	if cpath.size() < 2:
 		return none
-	var steps := clampi(int(ahead / block), 1, path.size() - 1)
-	var c: Vector2i = path[steps] * block + Vector2i(half, half)
-	if steps == path.size() - 1:
+	var cs := clampi(int(ahead / block), 1, cpath.size() - 1)
+	if cs == cpath.size() - 1:
 		return to
-	return c if gen.is_walkable(c) else none
+	# (the block's middle cell, or the nearest earlier block's that is open ground; the land itself is
+	# looked at, not the roads and locations, which would lay out far-off regions just for this)
+	for k in range(cs, 0, -1):
+		var cc: Vector2i = cpath[k] * block + Vector2i(half, half)
+		if _coarse_walkable(gen, cc):
+			return cc
+	return none
+
+
+## What the coarse grid knows of blocks, per block size, kept between calls on the generator
+## (dropped whenever NavGrid drops chunks: structures built, interiors changed, a new provider).
+## A value holds bit 0 open (middle cell walkable), bit 1 known, bits 2+ the relief byte (level,
+## with COARSE_JOINS if a ramp or stairs lies in the block).
+class _CoarseCache:
+	var stamp := -1
+	var by_block: Dictionary = {}  # int key -> Dictionary(Vector2i -> int)
+	var count := 0
+
+
+static func _coarse_cache(gen: WorldGenerator) -> _CoarseCache:
+	var nav := NavGrid.of(gen)
+	var c: _CoarseCache
+	if gen.has_meta("coarse_cache"):
+		c = gen.get_meta("coarse_cache")
+	else:
+		c = _CoarseCache.new()
+		gen.set_meta("coarse_cache", c)
+	var hp := gen.height_provider.get_instance_id() if gen.height_provider != null else 0
+	var stamp := nav.drops * 7919 + (gen.interiors.get_instance_id() & 0xffffff) + hp
+	if c.stamp != stamp or c.count > COARSE_CACHE_MAX:
+		c.by_block.clear()
+		c.count = 0
+		c.stamp = stamp
+	return c
+
+
+## Reads one block: bit 0 open, bits 2+ relief (see _CoarseCache).
+static func _coarse_block(gen: WorldGenerator, bc: Vector2i, block: int, half: int, with_relief: bool) -> int:
+	var mid := bc * block + Vector2i(half, half)
+	var v := 2
+	if _coarse_walkable(gen, mid):
+		v |= 1
+	if with_relief:
+		var area := Rect2i(bc * block, Vector2i(block, block))
+		if _coarse_relief_in(gen, area):
+			var joins := false
+			for yy in block:
+				for xx in block:
+					if gen.connector_at(area.position + Vector2i(xx, yy)) != Heights.Connector.NONE:
+						joins = true
+						break
+				if joins:
+					break
+			v |= (gen.height_at(mid) | (COARSE_JOINS if joins else 0)) << 2
+	return v
+
+
+## gen.has_relief_in for the coarse map, without laying out villages nobody has seen: the home city,
+## settlements already generated, and the dev patch (a village far off is found when the hero gets
+## near it, by the ordinary search).
+static func _coarse_relief_in(gen: WorldGenerator, rect: Rect2i) -> bool:
+	var hp := gen.height_provider
+	if hp == null:
+		return false
+	var r := rect.grow(1)
+	if not (hp is SettlementRelief):
+		return hp.has_relief_in(r)
+	if (hp as SettlementRelief).extra != null and (hp as SettlementRelief).extra.has_relief_in(r):
+		return true
+	if gen.town != null and gen.town.has_relief_in(r):
+		return true
+	if gen.pois == null or Dungeons.is_dungeon(r.position) or Upstairs.is_upstairs(r.position):
+		return false
+	for p in gen.pois.cached_pois_in_rect(r):
+		var t: Variant = p.get("town")
+		if t != null and (t as SettlementTown).has_relief_in(r):
+			return true
+	return false
+
+
+## Whether a block's middle cell is open ground for the coarse map: the land itself (natural_tile:
+## no roads, locations or quarries, whose lazy set-up cost seconds on a first look at far-off
+## regions), except in the home city and wherever something was built.
+static func _coarse_walkable(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell) or gen.town.contains(cell) 			or (not gen.structures.is_empty() and gen.structures.has(cell)):
+		return gen.is_walkable(cell)
+	return not WorldGenerator.BLOCKING.has(gen.natural_tile(cell))
+
+
+## The coarse search: a weighted A* over the region's blocks, reading blocks as it reaches them.
+## Height levels count when the region has any relief (a block takes the level of its middle cell,
+## and a block holding a ramp or stairs may join a neighbour one level away). Returns the block
+## cells from a to b inclusive, or [] (no way found, or the expansion cap reached).
+static func _coarse_search(gen: WorldGenerator, region: Rect2i, a: Vector2i, b: Vector2i, block: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var rw := region.size.x
+	var rh := region.size.y
+	var half := block / 2
+	var with_relief := force_edge_search or _coarse_relief_in(gen, Rect2i(region.position * block, region.size * block))
+	var cache := _coarse_cache(gen)
+	var key := block + (100000 if with_relief else 0)
+	var known: Dictionary = cache.by_block.get(key, {})
+	cache.by_block[key] = known
+	var n := rw * rh
+	var cells := PackedInt32Array()  # per block: -1 unread, else the cached value
+	cells.resize(n)
+	cells.fill(-1)
+	var g := PackedFloat32Array()
+	g.resize(n)
+	g.fill(INF)
+	var parent := PackedInt32Array()
+	parent.resize(n)
+	parent.fill(-1)
+	var closed := PackedByteArray()
+	closed.resize(n)
+	var origin := region.position
+	var si := (a.y - origin.y) * rw + (a.x - origin.x)
+	var gi := (b.y - origin.y) * rw + (b.x - origin.x)
+	var goal := b - origin
+	var heap := _Heap.new()
+	g[si] = 0.0
+	heap.push(COARSE_WEIGHT * _octile(a - origin, goal), si)
+	var expansions := 0
+	var reached := false
+	while heap.size > 0:
+		var ci := heap.pop()
+		if closed[ci] == 1:
+			continue
+		if ci == gi:
+			reached = true
+			break
+		closed[ci] = 1
+		expansions += 1
+		if expansions > COARSE_MAX_EXPANSIONS:
+			break
+		var cx := ci % rw
+		var cy := ci / rw
+		var ra := _coarse_cell(gen, cells, known, cache, ci, cx, cy, origin, block, half, with_relief, si, gi) >> 2
+		for d in STEPS:
+			var nx := cx + d.x
+			var ny := cy + d.y
+			if nx < 0 or ny < 0 or nx >= rw or ny >= rh:
+				continue
+			var ni := ny * rw + nx
+			if closed[ni] == 1:
+				continue
+			var vb := _coarse_cell(gen, cells, known, cache, ni, nx, ny, origin, block, half, with_relief, si, gi)
+			if (vb & 1) == 0:
+				continue
+			var diag := d.x != 0 and d.y != 0
+			var rb := vb >> 2
+			var mult := 1.0
+			if diag:
+				var v1 := _coarse_cell(gen, cells, known, cache, cy * rw + nx, nx, cy, origin, block, half, with_relief, si, gi)
+				var v2 := _coarse_cell(gen, cells, known, cache, ny * rw + cx, cx, ny, origin, block, half, with_relief, si, gi)
+				if (v1 & 1) == 0 or (v2 & 1) == 0:
+					continue
+				if with_relief and not _coarse_open(ra, rb, true, v1 >> 2, v2 >> 2):
+					continue
+			elif with_relief:
+				if not _coarse_open(ra, rb, false, 0, 0):
+					continue
+				if (ra & 3) != (rb & 3):
+					mult = 1.4
+			var ng: float = g[ci] + (DIAG if diag else 1.0) * mult
+			if ng < g[ni]:
+				g[ni] = ng
+				parent[ni] = ci
+				heap.push(ng + COARSE_WEIGHT * _octile(Vector2i(nx, ny), goal), ni)
+	if not reached:
+		return out
+	var at := gi
+	while at != -1:
+		out.append(origin + Vector2i(at % rw, at / rw))
+		at = parent[at]
+	out.reverse()
+	return out
+
+
+## The (cached) value of the block at region cell (x, y), index i; the start and goal blocks count as open.
+static func _coarse_cell(gen: WorldGenerator, cells: PackedInt32Array, known: Dictionary, cache: _CoarseCache,
+		i: int, x: int, y: int, origin: Vector2i, block: int, half: int, with_relief: bool, si: int, gi: int) -> int:
+	var v := cells[i]
+	if v >= 0:
+		return v
+	var bc := origin + Vector2i(x, y)
+	var raw: Variant = known.get(bc)
+	if raw == null:
+		raw = _coarse_block(gen, bc, block, half, with_relief)
+		known[bc] = raw
+		cache.count += 1
+	v = int(raw)
+	if i == si or i == gi:
+		v |= 1
+	cells[i] = v
+	return v
 
 
 # --- Edge-aware search (height levels) --------------------------------------------------------
@@ -276,43 +459,6 @@ static func _edge_search(gen: WorldGenerator, from: Vector2i, to: Vector2i, regi
 	for i in range(1, path.size()):
 		result.append(region.position + path[i])
 	return result
-
-
-## coarse_waypoint's grid with height levels: a block takes the level of its middle cell, and
-## a block holding any ramp or stairs may join a neighbouring block one level away.
-static func _coarse_edge_search(gen: WorldGenerator, region: Rect2i, a: Vector2i, b: Vector2i, block: int) -> Array[Vector2i]:
-	var rw := region.size.x
-	var rh := region.size.y
-	var half := block / 2
-	var scales := PackedFloat32Array()
-	scales.resize(rw * rh)
-	var relief := PackedByteArray()
-	relief.resize(rw * rh)
-	for y in rh:
-		for x in rw:
-			var bc := region.position + Vector2i(x, y)
-			var mid := bc * block + Vector2i(half, half)
-			var i := y * rw + x
-			if gen.is_walkable(mid) or bc == a or bc == b:
-				scales[i] = 1.0
-			var area := Rect2i(bc * block, Vector2i(block, block))
-			if not gen.has_relief_in(area):
-				continue
-			var r := gen.height_at(mid)
-			var joins := false
-			for yy in block:
-				for xx in block:
-					if gen.connector_at(area.position + Vector2i(xx, yy)) != Heights.Connector.NONE:
-						joins = true
-						break
-				if joins:
-					break
-			relief[i] = r | (COARSE_JOINS if joins else 0)
-	var path := _search(rw, rh, scales, relief, a - region.position, b - region.position, true)
-	var out: Array[Vector2i] = []
-	for p in path:
-		out.append(region.position + p)
-	return out
 
 
 const COARSE_JOINS := 0x40  # (coarse relief: this block holds a ramp or stairs)

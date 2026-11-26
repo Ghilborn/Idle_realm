@@ -937,6 +937,8 @@ func _place_stalls(p: Dictionary, made: Array[Dictionary]) -> void:
 		var a := angles[k]
 		var b := angles[(k + 1) % angles.size()] + (TAU if k == angles.size() - 1 else 0.0)
 		order.append((a + b) * 0.5)
+		order.append(a + (b - a) * 0.25)  # (and, if the ring has room, in between those again)
+		order.append(a + (b - a) * 0.75)
 	var want := maxi(made.size(), int(mcfg.get("stalls", made.size()))) if mcfg.has("stalls") else made.size()
 	var placed: Array[Rect2i] = []
 	for ang in order:

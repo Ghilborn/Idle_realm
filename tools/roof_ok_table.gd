@@ -11,7 +11,7 @@ func _init() -> void:
 	var bad := {}
 	var fs: Array[float] = [0.0, 0.25, 0.5, 0.75, 1.0]
 	var seen := {}
-	for shape in ["L", "T", "U"]:
+	for shape in ["L", "T", "U", "Z", "plus", "offset"]:
 		for w in range(5, 17):
 			for d in range(5, 15):
 				for f in DIRS:

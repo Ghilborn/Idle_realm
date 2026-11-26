@@ -13,7 +13,8 @@
 		"mages_guild": "craft:scribing",
 		"warriors_guild": "train:warrior",
 		"rangers_guild": "train:ranger",
-		"stables": "stable"
+		"stables": "stable",
+		"temple": "pray"
 	},
 	"_field_cache_max": "walk fields kept per settlement (one per service and set of locked doors) before the cache is cleared",
 	"field_cache_max": 48

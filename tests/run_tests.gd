@@ -23,6 +23,8 @@ func _initialize() -> void:
 	_run("terrain has variety and is mostly walkable", _test_variety)
 	_run("pathfinder returns valid paths", _test_pathfinder)
 	_run("pathfinder rejects blocked targets", _test_pathfinder_blocked)
+	_run("coarse path: waypoint chains reach far trips, quickly and repeatably", preload("res://tests/test_coarse_path.gd").new(self).chain_reaches)
+	_run("coarse path: hopeless goals give up fast", preload("res://tests/test_coarse_path.gd").new(self).hopeless_gives_up)
 	_run("chunks load and unload around a point", _test_chunks)
 	_run("biomes all appear and spawn is grassland", _test_biomes)
 	_run("danger comes from biomes; rare biomes are dangerous", _test_danger)
@@ -122,6 +124,7 @@ func _initialize() -> void:
 	_run("bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance", _test_bows_and_arrows)
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
 	_run("walk-in houses, upper floors by the stairs, *resting*, finishing spells", _test_interiors_upstairs_finishers)
+	_run("corpse given up: pray at the temple for its belongings", _test_corpse_prayer)
 	_run("retreats keep clear of monsters; corpse runs clear the way first", _test_retreat_and_corpse_guards)
 	_run("unique loadouts: the bank first for gear that suits the job", _test_unique_loadouts)
 	_run("item tiers: green, blue, yellow (and purple uniques), stats, names, odds", _test_item_tiers)
@@ -198,6 +201,9 @@ func _initialize() -> void:
 	_run("open cities: islands are true shapes, cells picked from them, kerbs inside", preload("res://tests/test_open_cities.gd").new(self).round_kerbs)
 	_run("open cities: the market fountain is 4x4 with room round it", preload("res://tests/test_open_cities.gd").new(self).market_fountain)
 	_run("fountain art: sheet, 12 frames, anchors load; the loop wraps; 4x4 size", func() -> void: for f: String in load("res://tests/test_fountain_art.gd").check(): _check(false, f))
+	_run("squares: market stalls, clear reachable gathering spots", preload("res://tests/test_squares.gd").new(self).spots_clear_and_reachable)
+	_run("squares: idle townsfolk at the market by day, in the tavern at night", preload("res://tests/test_squares.gd").new(self).idle_day_and_night)
+	_run("squares: staff are not idlers", preload("res://tests/test_squares.gd").new(self).staff_not_idle)
 	_run("open cities: no assayers anywhere", preload("res://tests/test_open_cities.gd").new(self).no_assayers)
 	_run("roles: every service building is staffed by day; the court, slums, jail", preload("res://tests/test_roles.gd").new(self).staffed_by_day)
 	_run("roles: guards at every gate by day and night; wall patrols", preload("res://tests/test_roles.gd").new(self).guards_at_gates)
@@ -4806,6 +4812,34 @@ func _test_retreat_and_corpse_guards() -> void:
 	_check(not hero.brain.wants_corpse(), "beaten back %d times: the corpse is given up" % Brain.CORPSE_GIVE_UP)
 	p = hero.brain._must_do({})
 	_check(int(p.get("act", -1)) != Brain.Act.RECOVER, "and not gone back for")
+	world.free()
+
+
+func _test_corpse_prayer() -> void:
+	var cw := _combat_world(1515, Vector2i(220, 60), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var c := Corpse.new()
+	world.add_child(c)
+	c.setup(world, hero.cell + Vector2i(4, -4), hero.hero_name, hero._sprite.sprite_frames, "s", {"logs": 3}, 100, hero.clock + 1000.0)
+	hero.corpse = c
+	hero.hp = hero.max_hp
+	c.retreats = Brain.CORPSE_GIVE_UP
+	var p: Dictionary = hero.brain._must_do({})
+	var temple := hero.service_building("pray")
+	if temple.is_empty():
+		_check(int(p.get("act", -1)) != Brain.Act.PRAY, "no temple to reach: no prayer trip (corpse left to rot)")
+	else:
+		_check(int(p.get("act", -1)) == Brain.Act.PRAY, "a corpse given up for lost: off to the temple (act %s)" % p.get("act"))
+		_check(p.get("dest") == Hero.stop_spot(temple), "the trip ends at the temple")
+	var gold_before := hero.gold
+	var logs_before := int(hero.bag.items.get("logs", 0))
+	hero._pray_for_corpse()
+	var kept := int(100.0 * float(Combat.data().get("temple_donation_fraction", 0.1)))
+	_check(not hero.has_corpse(), "praying frees the corpse")
+	_check(int(hero.bag.items.get("logs", 0)) == logs_before + 3, "the items come back")
+	_check(hero.gold == gold_before + 100 - kept and kept > 0, "the gold comes back less the donation (%d)" % kept)
+	_check(not temple.is_empty(), "the home city has a temple the hero can reach")
 	world.free()
 
 

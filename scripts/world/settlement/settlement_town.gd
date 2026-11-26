@@ -73,6 +73,9 @@ var _sleep_houses: Array[Dictionary] = []  # houses staff and guards may sleep i
 var _spot_used: Dictionary = {}  # cell -> true: a work spot taken
 var _blocked_cache: Dictionary = {}  # building index -> {cell: true} under layout furniture / stairs
 var _errands: Array = []  # errand stops (cached)
+## Open squares where idle townsfolk gather by day (open cities, not villages): [{rect (world cells), type}].
+var squares: Array[Dictionary] = []
+var _stands: Dictionary = {}  # tavern building sid -> standing spots inside ([{cell, face}], cached)
 
 static var _home_cache: Dictionary = {}  # world seed -> SettlementTown
 static var _village_cache: Dictionary = {}  # hash(seed, location id) -> SettlementTown (pure data, shared)
@@ -2067,15 +2070,148 @@ func _house_for(near: Vector2i, capacity: int) -> Dictionary:
 
 ## The seats of the tavern nearest `c` ([] if no tavern has seats).
 func _tavern_seats_near(c: Vector2i) -> Array:
-	var best: Array = []
+	return _tavern_near(c).get("seats", [])
+
+
+## The tavern (or inn) with seats nearest `c`, or {}.
+func _tavern_near(c: Vector2i) -> Dictionary:
+	var best := {}
 	var best_d := 1 << 30
 	for b in buildings:
 		if String(b["type"]) in ["tavern", "inn"] and not (b.get("seats", []) as Array).is_empty():
 			var d := ((b["door_front"] as Vector2i) - c).length_squared()
 			if d < best_d:
 				best_d = d
-				best = b["seats"]
+				best = b
 	return best
+
+
+## Places to stand inside tavern `b` when the seats are taken ([{cell, face}], at most roles.json
+## squares.tavern_stands): plain floor cells of its ground floor, clear of furniture, seats and the
+## spot inside the door, spread out, facing the room's middle. Cached.
+func _tavern_stands(b: Dictionary) -> Array:
+	var sid := int(b["sid"])
+	if _stands.has(sid):
+		return _stands[sid]
+	var out: Array = []
+	_stands[sid] = out
+	var interior: Rect2i = b.get("interior", Rect2i())
+	if not interior.has_area():
+		return out
+	var blocked := _layout_blocked(b)
+	var seat_cells := {}
+	for st: Dictionary in b.get("seats", []):
+		seat_cells[st["cell"]] = true
+	var want := int(((roles_data().get("squares", {}) as Dictionary)).get("tavern_stands", 6))
+	var mid := interior.position + interior.size / 2
+	for y in range(interior.position.y, interior.end.y):
+		for x in range(interior.position.x, interior.end.x):
+			var c := Vector2i(x, y)
+			if out.size() >= want or c == b["inside"] or _kind(c) != Kind.FLOOR or blocked.has(c) or seat_cells.has(c):
+				continue
+			if Upstairs.is_upstairs(c) or posmod(x + y, 2) != 0:
+				continue
+			if maxi(absi(c.x - b["inside"].x), absi(c.y - b["inside"].y)) <= 1:
+				continue
+			out.append({"cell": c, "face": mid})
+	return out
+
+
+## Where idle townsfolk stand in the market square by day ([{cell, face}], cached; cities, not villages):
+## walkable paving at least 2 cells in from the square's edge, clear of props (fountain, stalls) and
+## islands, spread spot_gap apart, some beside a stall or the fountain facing it, the rest in pairs facing
+## each other (a chat). Cells are all reachable from the street (checked in tests/test_squares.gd).
+var _gather: Array = []
+var _gather_done := false
+
+func gather_spots() -> Array:
+	if _gather_done:
+		return _gather
+	_gather_done = true
+	if is_village:
+		return _gather
+	var cfg: Dictionary = roles_data().get("squares", {})
+	var gap := int(cfg.get("spot_gap", 3))
+	var benches: Array[Vector2i] = []  # (what they stand beside and face: stalls and the fountain)
+	for p: Dictionary in props:
+		if String(p["kind"]) in ["stall", "fountain"]:
+			benches.append(p["cell"])
+	for pl: Dictionary in layout.plazas:
+		var t := String(pl["type"])
+		if t != "market":
+			continue
+		var r := Rect2i(Rect2i(pl["rect"]).position + origin, Rect2i(pl["rect"]).size)
+		squares.append({"rect": r, "type": t})
+		var mine: Array[Vector2i] = []
+		var inner := r.grow(-2)
+		for y in range(inner.position.y, inner.end.y):
+			for x in range(inner.position.x, inner.end.x):
+				var c := Vector2i(x, y)
+				if _kind(c) != Kind.PLAZA or is_island(c) or Heights.kind_of(relief_at(c)) != Heights.Connector.NONE:
+					continue
+				var clear := true
+				for d in WorldMap.NEIGHBOURS:
+					var n: Vector2i = c + d
+					if is_island(n):
+						clear = false  # (kept off the kerbs; stalls and the fountain may be stood beside)
+						break
+				if clear:
+					mine.append(c)
+		# Beside a bench first (face it), then the rest, a hashed order so squares look the same each run.
+		var picked: Array[Vector2i] = []
+		var faces: Array[Vector2i] = []
+		for bn in benches:
+			if not r.has_point(bn):
+				continue
+			var near := -1
+			var near_d := 1 << 30
+			for k in mine.size():
+				var d := (mine[k] - bn).length_squared()
+				var far := false
+				for q in picked:
+					if maxi(absi(q.x - mine[k].x), absi(q.y - mine[k].y)) < gap:
+						far = true
+						break
+				if d < near_d and d <= 9 and not far:
+					near_d = d
+					near = k
+			if near >= 0:
+				picked.append(mine[near])
+				faces.append(bn)
+		mine.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return hash([a, r.position]) < hash([b, r.position]))
+		for c in mine:
+			var ok := true
+			for q in picked:
+				if maxi(absi(q.x - c.x), absi(q.y - c.y)) < gap:
+					ok = false
+					break
+			if ok:
+				picked.append(c)
+				faces.append(NO_CELL)
+		# Chat pairs: an unfaced spot looks at its nearest unfaced neighbour, who looks back.
+		for i in picked.size():
+			if faces[i] != NO_CELL:
+				continue
+			var best := -1
+			var best_d := 1 << 30
+			for j in picked.size():
+				if j != i and faces[j] == NO_CELL:
+					var d := (picked[j] - picked[i]).length_squared()
+					if d < best_d and d <= 20:
+						best_d = d
+						best = j
+			if best >= 0:
+				faces[i] = picked[best]
+				faces[best] = picked[i]
+			else:
+				faces[i] = _rect_mid(r)
+		for i in picked.size():
+			_gather.append({"cell": picked[i], "face": faces[i], "square": squares.size() - 1})
+	return _gather
+
+
+func _rect_mid(r: Rect2i) -> Vector2i:
+	return r.position + r.size / 2
 
 
 ## Errand stops: the old-id shops and spots round the market square (cached).
@@ -2250,6 +2386,7 @@ func _assign_routines() -> void:
 	var tavern := building_named("tavern")
 	var seats: Array = tavern.get("seats", [])
 	var beat: Array = []
+	var gather := gather_spots()
 	for spec in npc_specs:
 		if spec.has("routine"):
 			continue
@@ -2263,6 +2400,13 @@ func _assign_routines() -> void:
 				r = {"errands": mine, "inside": spec.get("inside", spec["home"])}
 				if not seats.is_empty() and _rng.randf() < 0.6:
 					r["evening_seats"] = seats
+				if not gather.is_empty():  # no trade: by day at the market square, by night in the tavern (or home)
+					r["idle"] = gather.map(func(g: Dictionary) -> Vector2i: return g["cell"])
+					r["idle_face"] = gather.map(func(g: Dictionary) -> Vector2: return Vector2(g["face"]))
+					var tv := _tavern_near(spec["home"])
+					if not tv.is_empty():
+						r["evening_seats"] = tv["seats"]
+						r["tavern_stands"] = _tavern_stands(tv)
 			"farmer":
 				var home: Vector2i = spec["home"]
 				var near: Array = []

@@ -43,6 +43,7 @@ var trip_total := 0.0
 var patrol_i := 0
 var anchor := NO_CELL  # on duty (14.9): the work spot strolls stay round
 var trips := 0  # (stats: trips made without pathfinding)
+var held := NO_CELL  # the square or tavern spot reserved in Npc.seat_taken (idle townsfolk)
 
 
 func _init(spec: Dictionary, default_area: Rect2i, rng_seed: int) -> void:
@@ -95,6 +96,10 @@ func plan(gen: WorldGenerator) -> Dictionary:
 	var phase := Npc.phase
 	var evening := phase == "Evening"
 	var night := phase == "Night"
+	if routine.has("idle"):  # no trade: a square by day, the tavern by night
+		var ip := _idle_plan(phase)
+		if not ip.is_empty():
+			return ip
 	# A seat at the tavern: patrons always, evening drinkers in the evening (some stay late).
 	var seats: Array = routine.get("seats", [])
 	if seats.is_empty() and (evening or (night and rng.randf() < 0.3)):
@@ -127,6 +132,43 @@ func plan(gen: WorldGenerator) -> Dictionary:
 		var to: Vector2i = errands[rng.randi_range(0, errands.size() - 1)]
 		return _go(to, "errand", rng.randf_range(10.0, 26.0), to + Vector2i(-1, -1))
 	return _go(inside, "home", rng.randf_range(15.0, 35.0), inside)
+
+
+## Idle townsfolk (roles.json "squares"): by day a spot in an open square (standing, beside a bench or
+## chatting with whoever's nearest), in the Evening and Night a tavern seat, else a standing spot in the
+## tavern; {} otherwise (the usual errands and home). Spots are reserved in Npc.seat_taken.
+func _idle_plan(phase: String) -> Dictionary:
+	var cfg: Dictionary = SettlementTown.roles_data().get("squares", {})
+	if phase == "Morning" or phase == "Midday":
+		if rng.randf() >= float(cfg.get("day_chance", 0.85)):
+			return {}
+		var spots: Array = routine["idle"]
+		var faces: Array = routine.get("idle_face", [])
+		var start := rng.randi_range(0, spots.size() - 1)
+		for k in spots.size():
+			var i := (start + k) % spots.size()
+			var c: Vector2i = spots[i]
+			if Npc.seat_taken.has(c) and Npc.seat_taken[c] != self:
+				continue
+			held = c
+			Npc.seat_taken[c] = self
+			var dw: Array = cfg.get("dwell", [40.0, 120.0])
+			return _go(c, "idle", rng.randf_range(float(dw[0]), float(dw[1])), Vector2i(faces[i]) if i < faces.size() else NO_CELL)
+		return {}
+	if rng.randf() >= float(cfg.get("night_chance", 0.9)):
+		return {}
+	var sp := _seat_plan(routine.get("evening_seats", []))
+	if not sp.is_empty():
+		return sp
+	for st: Dictionary in routine.get("tavern_stands", []):
+		var c: Vector2i = st["cell"]
+		if Npc.seat_taken.has(c) and Npc.seat_taken[c] != self:
+			continue
+		held = c
+		Npc.seat_taken[c] = self
+		var nd: Array = cfg.get("night_dwell", [60.0, 150.0])
+		return _go(c, "idle", rng.randf_range(float(nd[0]), float(nd[1])), st["face"])
+	return {}
 
 
 ## A free seat of `seats` ({cell, face}), reserved, as a plan; {} when all are taken.
@@ -246,6 +288,9 @@ func arrive(p: Dictionary) -> void:
 
 
 func stand_up() -> void:
+	if held != NO_CELL:
+		release_seat(held)
+		held = NO_CELL
 	if seat != NO_CELL:
 		release_seat(seat)
 		seat = NO_CELL

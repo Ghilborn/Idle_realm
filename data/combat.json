@@ -36,6 +36,8 @@
 	},
 	"flee_safe_distance": 12,
 	"corpse_decay_seconds": 1800,
+	"_temple_donation_fraction": "Share of the corpse's gold the temple keeps when the hero prays for a corpse it gave up on.",
+	"temple_donation_fraction": 0.1,
 	"resurrect_hp_fraction": 0.5,
 	"_respawn_range": "Seconds before a killed monster's slot refills, picked at random each time.",
 	"respawn_range": [30, 600],

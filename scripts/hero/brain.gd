@@ -19,10 +19,10 @@ extends RefCounted
 ##   anim      animation to play while working
 
 enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT,
-	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER, QUEST, QUEST_WORK, SOCIAL, TRAIN }
+	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER, QUEST, QUEST_WORK, SOCIAL, TRAIN, PRAY }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest", "Quest work", "Socialise", "Train"]
+	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest", "Quest work", "Socialise", "Train", "Pray at the temple"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -125,6 +125,10 @@ func _must_do(current: Dictionary) -> Dictionary:
 			return fight_plan(guard, ["clearing the way to the corpse"])
 	if wants_corpse() and int(current.get("act", -1)) != Act.RECOVER and int(current.get("act", -1)) != Act.FIGHT:
 		return _recover_plan()
+	if hero.has_corpse() and not wants_corpse():
+		var pray := _pray_plan()  # (a corpse given up for lost: the temple gives it back, for a donation)
+		if not pray.is_empty():
+			return pray
 	if hero.returning_to_boss != null and hero.boss_event.is_empty():
 		var boss := _returning_boss()
 		if boss != null:
@@ -194,6 +198,17 @@ func _recover_plan() -> Dictionary:
 	var spot := c.cell if hero.world().is_walkable(c.cell) else _adjacent_spot(c.cell)
 	var why: Array[String] = ["%d min until it rots" % int((c.decay_at - hero.clock) / 60.0)]
 	return _plan(Act.RECOVER, spot, c.cell, 5.0, "Recovering corpse", why, 3.0, "stance")
+
+
+## The corpse is given up for lost: pray at the city's temple to have its belongings returned.
+## Empty when no temple can be reached now (no city, door locked for the night): the corpse then just rots.
+func _pray_plan() -> Dictionary:
+	var temple := _service("pray")
+	if temple.is_empty():
+		return {}
+	var spot := Hero.stop_spot(temple)
+	var why: Array[String] = ["the corpse is lost to the wilds", "%d min until it rots" % int((hero.corpse.decay_at - hero.clock) / 60.0)]
+	return _plan(Act.PRAY, spot, spot, 5.0, "Praying at the temple", why, 4.0, "stance")
 
 
 ## Living, visible monsters within `radius` tiles.

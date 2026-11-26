@@ -25,6 +25,8 @@ func _initialize() -> void:
 	_run("pathfinder rejects blocked targets", _test_pathfinder_blocked)
 	_run("coarse path: waypoint chains reach far trips, quickly and repeatably", preload("res://tests/test_coarse_path.gd").new(self).chain_reaches)
 	_run("coarse path: hopeless goals give up fast", preload("res://tests/test_coarse_path.gd").new(self).hopeless_gives_up)
+	_run("stream cost: fringe tables warm up a step at a time", preload("res://tests/test_stream_cost.gd").new(self).blend_prewarms_stepwise)
+	_run("stream cost: waystones near finds all, looking at few grid points", preload("res://tests/test_stream_cost.gd").new(self).waystones_near_is_complete)
 	_run("chunks load and unload around a point", _test_chunks)
 	_run("biomes all appear and spawn is grassland", _test_biomes)
 	_run("danger comes from biomes; rare biomes are dangerous", _test_danger)

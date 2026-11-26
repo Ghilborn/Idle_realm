@@ -59,6 +59,8 @@ func _init() -> void:
 	root.add_child(spawner)
 	spawner.setup(world, hero)
 	hero.spawner = spawner
+	world.defer_draws = true  # as main.gd: far chunks fill in a little a frame, fringes are made on worker threads
+	GroundBlend.threaded = true
 	world.on_hero_moved(hero.cell, hero.reveal_radius())
 	hero.cell_changed.connect(func(c: Vector2i) -> void: world.on_hero_moved(c, hero.reveal_radius()))
 	hero.life.autonomy = true
@@ -110,6 +112,9 @@ func _init() -> void:
 		var t_s := Time.get_ticks_usec()
 		if trace: printerr("STEP spawner")
 		spawner._process(dt)
+		world._process(dt)
+		gen.sites.prefetch_near(hero.cell)
+		gen.roads.prelink_step(hero.cell)
 		var t_m := Time.get_ticks_usec()
 		if trace: printerr("STEP monsters")
 		for n in world.get_children():
@@ -154,6 +159,8 @@ func _init() -> void:
 	print("Time: " + ", ".join(line))
 	print("Stats: kills %d, deaths %d, dungeons %d, deepest %d, gold %d, mule %s" % [int(hero.stats.get("monsters_killed", 0)), int(hero.stats.get("deaths", 0)),
 		int(hero.stats.get("dungeons_entered", 0)), int(hero.stats.get("deepest_level", 0)), hero.gold + hero.bank_gold, hero.has_mule()])
+	GroundBlend.finish_jobs()
+	gen.roads.stop_prelink()
 	world.free()
 	spawner.free()
 	quit()

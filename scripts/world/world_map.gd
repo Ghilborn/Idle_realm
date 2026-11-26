@@ -145,6 +145,7 @@ const DRAW_BUDGET_USEC := 6000
 var _mountain_queue: Array[Vector2i] = []  # chunks waiting for their mountain surface
 var focus_chunk := Vector2i.ZERO  # the chunk the hero is in
 var _full_radius := 3
+var _blend_warm := false
 
 
 ## Time away being played out: keep only the hero's surroundings, as bare chunk ids
@@ -564,6 +565,8 @@ func _process(_delta: float) -> void:
 	var tw := Time.get_ticks_usec()
 	Building.flush_late()
 	GroundBlend.flush()
+	if not _blend_warm:
+		_blend_warm = GroundBlend.prewarm_step()  # (one ground kind's pixels a frame, not all at the first new fringe)
 	tw = Prof.add("blend.flush", tw)
 	_draw_some()
 	tw = Prof.add("draw_some", tw)

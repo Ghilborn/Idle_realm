@@ -8,6 +8,7 @@ var cell: Vector2i
 var items: Dictionary = {}  # id -> count
 var gold := 0
 var decay_at := 0.0
+var retreats := 0  # times the hero ran from whatever guards it (Brain: patch up fully first; given up after GIVE_UP)
 
 var _sprite: AnimatedSprite2D
 

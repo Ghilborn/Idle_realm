@@ -526,6 +526,10 @@ func _start(p: Dictionary) -> void:
 		_travel()
 
 
+## How long a dungeon entrance with no way to it found is left alone (each search for a way round costs seconds).
+const UNREACHABLE_PORTAL_S := 600.0
+
+
 func _travel() -> void:
 	var dest: Vector2i = plan["dest"]
 	# Destination in another space (a dungeon level, or back up to the surface)? Head for
@@ -549,10 +553,12 @@ func _travel() -> void:
 		if cell == dest:
 			_use_portal(via)
 			return
-	elif not in_dungeon():
+	if not in_dungeon() and (via.is_empty() or not Upstairs.is_upstairs(plan["dest"])):
+		# (a dungeon entrance outside the wall is reached by a gate too: seen, a hero in the city making straight for
+		# it, stuck against the wall with the long way-round search running every step)
 		# The horse first (14.8): tied at a hitching post before walking into town, untied on
 		# the way out; the Stables only for a night or a long stay.
-		var hs := _horse_stop(dest)
+		var hs := _horse_stop(dest) if via.is_empty() else {}
 		if not hs.is_empty():
 			if Monster._chebyshev(cell, hs["cell"]) <= 1:
 				_at_horse_stop(hs)
@@ -631,6 +637,8 @@ func _travel() -> void:
 		return
 	# Can't get there: remember that for a while and think again.
 	memory.blacklist(dest, clock)
+	if not (plan.get("via", {}) as Dictionary).is_empty():
+		memory.blacklist(plan["via"]["portal"], clock, UNREACHABLE_PORTAL_S)  # (the dungeon itself: its entrance)
 	if plan.has("scout_id"):
 		# A place being scouted for that there's no way to (across water, past mountains): leave it be for now.
 		scout_given_up[plan["scout_id"]] = clock + Orders.SCOUT_GIVE_UP

@@ -86,6 +86,7 @@ func _initialize() -> void:
 	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
 	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)
 	_run("gates: a hero outside the wall reaches a spot on the far side outside it", preload("res://tests/test_gates_outside.gd").new(self).outside_to_outside)
+	_run("gates: a hero in the city goes out by a gate to a dungeon outside the wall", preload("res://tests/test_gates_outside.gd").new(self).dungeon_from_inside)
 	_run("work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on", _test_work_life)
 	_run("item and gold changes show as feed lines in rarity colours", _test_item_popups)
 	_run("towns have organic outlines: lumpy, enclosing everything, with a fading edge", _test_town_outline)
@@ -314,6 +315,7 @@ func _run(test_name: String, fn: Callable) -> void:
 		if not hit:
 			return
 	_current = test_name
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (reading an old save sets an older layout: no test inherits it from the one before)
 	var before := _failures
 	var t0 := Time.get_ticks_msec()
 	fn.call()
@@ -4788,6 +4790,22 @@ func _test_retreat_and_corpse_guards() -> void:
 	_check(guard != null, "a monster by the corpse is noticed")
 	var p: Dictionary = hero.brain._must_do({})
 	_check(int(p.get("act", -1)) == Brain.Act.FIGHT, "and fought before the corpse is recovered")
+	# Beaten back from it: the next try waits for (almost) full health; after a few it is given up.
+	c.retreats = 1
+	hero.hp = hero.max_hp * 0.7
+	for m in spawner.monsters_near(hero.cell, 40.0):
+		m.queue_free()
+		spawner._alive.erase(m.spawn_id)
+		world.remove_child(m)
+	p = hero.brain._must_do({})
+	_check(int(p.get("act", -1)) in [Brain.Act.REST, Brain.Act.HEAL], "beaten back once: patched up before going back for the corpse (act %s)" % p.get("act"))
+	hero.hp = hero.max_hp
+	p = hero.brain._must_do({})
+	_check(int(p.get("act", -1)) == Brain.Act.RECOVER, "at full health: back for the corpse (act %s)" % p.get("act"))
+	c.retreats = Brain.CORPSE_GIVE_UP
+	_check(not hero.brain.wants_corpse(), "beaten back %d times: the corpse is given up" % Brain.CORPSE_GIVE_UP)
+	p = hero.brain._must_do({})
+	_check(int(p.get("act", -1)) != Brain.Act.RECOVER, "and not gone back for")
 	world.free()
 
 

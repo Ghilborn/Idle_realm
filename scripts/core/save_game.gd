@@ -238,7 +238,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		d["house"] = {"deed": h.house.deed_id, "rect": h.house.rect, "storage": h.house.storage.items.duplicate(),
 			"furniture": h.house.furniture.duplicate(), "built_at": h.house.built_at}
 	if h.has_corpse():
-		d["corpse"] = {"cell": h.corpse.cell, "items": h.corpse.items.duplicate(), "gold": h.corpse.gold, "decay_at": h.corpse.decay_at}
+		d["corpse"] = {"cell": h.corpse.cell, "items": h.corpse.items.duplicate(), "gold": h.corpse.gold, "decay_at": h.corpse.decay_at, "retreats": h.corpse.retreats}
 	if not h.boss_event.is_empty():
 		# The boss itself isn't saved (monsters respawn); remember the event so loading
 		# can either let the player watch now or count it as a retreat.
@@ -390,6 +390,8 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 		elif from < 2 and not Dungeons.is_dungeon(at) and not h.world().generator.is_walkable(at):
 			at = h.nearest_walkable(at, 12)  # (a corpse where a city building now stands)
 		h.restore_corpse(at, c.get("items", {}), int(c.get("gold", 0)), float(c.get("decay_at", h.clock)))
+		if h.has_corpse():
+			h.corpse.retreats = int(c.get("retreats", 0))
 	if from < 2:
 		h.teleport(h.world().generator.town.spawn_cell)  # the old town is gone: wake up in the city
 		h.say("life", {"text": "%s wakes in the city that has grown where the old town stood. Skills, purse and bank are as they were." % h.hero_name})

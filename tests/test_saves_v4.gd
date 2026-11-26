@@ -4,8 +4,9 @@ extends RefCounted
 ##   _run("saves v4: ...", preload("res://tests/test_saves_v4.gd").new(self).house_moves_to_the_new_plot)
 
 const SEED := 7
-const PATH := "user://test_save_v4.dat"
-const BACKUP := "user://backups/before_v4/test_save_v4.dat"
+## (one file per test process: check.ps1 runs groups side by side, and these tests could read each other's save)
+var PATH := "user://test_save_v4_%d.dat" % OS.get_process_id()
+var BACKUP := "user://backups/before_v4/test_save_v4_%d.dat" % OS.get_process_id()
 
 var runner: Object
 

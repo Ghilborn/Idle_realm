@@ -48,3 +48,39 @@ func outside_to_outside() -> void:
 					hero._start(hero.brain._plan(Brain.Act.EXPLORE, b, b, 1.0, "Test trip", why, 0.0, ""))
 			_check(reached, "seed %d: outside %s -> outside %s: stuck at %s after %.0f s" % [s, a, b, hero.cell, t])
 		world.free()
+
+
+## A dungeon outside the wall, the hero inside it: the trip to the entrance (a portal) goes by a gate, not
+## straight at the wall (seen: a hero stuck in a pocket of the wall, a long way-round search every step).
+func dungeon_from_inside() -> void:
+	for s in [2, 7]:
+		var h: Array = runner.call("_spawn_hero", s, Vector2i.ZERO, {}, [], {}, true)
+		var world: WorldMap = h[0]
+		var hero: Hero = h[1]
+		hero.skills.values["magery"] = 0.0
+		var town := world.generator.town
+		var dungeons := world.generator.dungeons
+		var best := {}
+		for p: Dictionary in world.generator.pois.pois_in_rect(Rect2i(town.wall_rect.get_center() - Vector2i(400, 400), Vector2i(800, 800))):
+			var d: Dictionary = p.get("dungeon", {})
+			if not d.is_empty() and not town.inside_walls(d["entrance"]) and (best.is_empty() or Vector2(d["entrance"] - town.spawn_cell).length() < Vector2(best["dungeon"]["entrance"] - town.spawn_cell).length()):
+				best = p
+		if best.is_empty():
+			world.free()
+			continue
+		var first := dungeons.level(best["id"], 1)
+		hero.teleport(town.spawn_cell)
+		var why: Array[String] = ["test"]
+		var plan := hero.brain._plan(Brain.Act.ENTER, first["up"], first["up"], 1.0, "Test dungeon", why, 0.0, "")
+		hero._start(plan)
+		var t := 0.0
+		var allowed := 120.0 + 6.0 * Vector2(best["dungeon"]["entrance"] - hero.cell).length() / hero.move_speed_tiles
+		var t0 := Time.get_ticks_msec()
+		while t < allowed and not hero.in_dungeon():
+			hero.step(0.1)
+			t += 0.1
+			if hero.plan.is_empty():
+				hero._start(plan)
+		_check(hero.in_dungeon(), "seed %d: from the city to %s at %s: stuck at %s after %.0f s" % [s, best["name"], best["dungeon"]["entrance"], hero.cell, t])
+		_check(Time.get_ticks_msec() - t0 < 60000, "seed %d: the trip took %d ms to simulate" % [s, Time.get_ticks_msec() - t0])
+		world.free()

@@ -152,6 +152,7 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 	var nodes: Array[Node2D] = []
 	var use_cemetery_kit := String(p.get("type", "")) == "cemetery" and p.has("cemetery_kit") and CemeteryKit.is_available()
 	var use_camp_kit := String(p.get("type", "")) == "camp" and p.has("camp_kit") and CampKit.is_available()
+	var use_fort_kit := String(p.get("type", "")) == "fort" and p.has("fort_kit") and FortKit.is_available()
 	if use_cemetery_kit:
 		var kit := CemeteryKit.new()
 		world.add_child(kit)
@@ -162,23 +163,13 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		world.add_child(ckit)
 		ckit.setup(world, p)
 		nodes.append(ckit)
-	for pr: Dictionary in p["props"]:
-		if use_cemetery_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["fence", "grave", "standing_stone", "brazier", "lantern"]):
-			continue
-		if use_camp_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["tent", "campfire"]):
-			continue
-		var prop := PropArt.new()
-		if String(pr["kind"]) == "chest":
-			prop.dungeons = world.generator.dungeons
-			if use_cemetery_kit:
-				prop.cemetery_kit_chest = true
-			elif use_camp_kit:
-				prop.kit_chest = true
-				prop.kit_chest_facing = String(pr.get("facing", "S"))
-		prop.setup(world, pr["cell"], pr["kind"])
-		prop.visible = world.is_shown(pr["cell"])
-		world.add_child(prop)
-		nodes.append(prop)
+	if use_fort_kit:
+		var fkit := FortKit.new()
+		world.add_child(fkit)
+		fkit.setup(world, p)
+		nodes.append(fkit)
+	# Spawn buildings BEFORE props so indoor props (e.g. Fort Barracks chest) see
+	# `Building._with_interior` during `PropArt.setup` and join `building_parts`.
 	for b: Dictionary in p["buildings"]:
 		if bool(b.get("plot", false)):
 			continue
@@ -190,6 +181,25 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		node.set_meta("cell", b["door_front"])
 		world.add_child(node)
 		nodes.append(node)
+	for pr: Dictionary in p["props"]:
+		if use_cemetery_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["fence", "grave", "standing_stone", "brazier", "lantern"]):
+			continue
+		if use_camp_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["tent", "campfire"]):
+			continue
+		if use_fort_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["campfire", "brazier", "crate"]):
+			continue
+		var prop := PropArt.new()
+		if String(pr["kind"]) == "chest":
+			prop.dungeons = world.generator.dungeons
+			if use_cemetery_kit:
+				prop.cemetery_kit_chest = true
+			elif use_camp_kit or use_fort_kit:
+				prop.kit_chest = true
+				prop.kit_chest_facing = String(pr.get("facing", "S"))
+		prop.setup(world, pr["cell"], pr["kind"])
+		prop.visible = world.is_shown(pr["cell"])
+		world.add_child(prop)
+		nodes.append(prop)
 	for b: Dictionary in p.get("outbuildings", []):
 		var ob := Building.new()
 		ob.setup(world, b)
@@ -257,6 +267,9 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 				continue
 			if n is CampKit:
 				(n as CampKit).on_cells_revealed(cells)
+				continue
+			if n is FortKit:
+				(n as FortKit).on_cells_revealed(cells)
 				continue
 			if n.visible:
 				continue

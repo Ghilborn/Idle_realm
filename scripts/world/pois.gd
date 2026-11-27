@@ -874,28 +874,341 @@ func _build_cemetery_kit(p: Dictionary, grand: bool, mausoleums: Array[Dictionar
 	}
 
 
-## Square stone walls with a gate on the front side, dirt courtyard, a barracks.
+## Square stone fort with 4 corner watchtowers, open 2-cell south gatehouse, enterable Kit v3
+## stone Barracks (with Bandit Captain boss & lootable indoor chest), central tripod campfire,
+## flanking braziers, military/supply courtyard props, and optional weathered bandit-occupation
+## dressing (`p["fort_kit"]`).
 func _layout_fort(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	var c: Vector2i = p["center"]
 	var r: int = p["radius"]
+	var occupied: Dictionary = {}
+
+	# 1. Four 2x2 corner watchtowers tucked inside the perimeter corners.
+	var tower_rects: Array[Rect2i] = [
+		Rect2i(c.x - r, c.y - r, 2, 2),          # NW
+		Rect2i(c.x + r - 1, c.y - r, 2, 2),      # NE
+		Rect2i(c.x - r, c.y + r - 1, 2, 2),      # SW
+		Rect2i(c.x + r - 1, c.y + r - 1, 2, 2),  # SE
+	]
+	var tower_cells: Dictionary = {}
+	var kit_towers: Array[Dictionary] = []
+	for tr in tower_rects:
+		for ty in range(tr.position.y, tr.end.y):
+			for tx in range(tr.position.x, tr.end.x):
+				var tc := Vector2i(tx, ty)
+				tower_cells[tc] = true
+				occupied[tc] = true
+				_put(p, tc, WorldGenerator.Tile.WALL)
+		kit_towers.append({
+			"rect": tr,
+			"u": float(tr.position.x) + float(tr.size.x - 1) * 0.5,
+			"v": float(tr.position.y) + float(tr.size.y - 1) * 0.5,
+		})
+
+	# 2. Perimeter stone curtain walls, 2-cell open south gatehouse at (c.x, c.y+r)..(c.x+1, c.y+r),
+	#    and packed-dirt courtyard inside. Extend straight wall runs into the outer edges of the
+	#    2x2 round corner towers (`absi(x) == r - 1` / `absi(y) == r - 1`) so walls plug flush into
+	#    the cylindrical tower masonry with zero visual gap.
+	var gate_cell := Vector2i(c.x, c.y + r)
+	var kit_walls: Array[Dictionary] = []
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
 			var cell := c + Vector2i(x, y)
-			var edge := absi(x) == r or absi(y) == r
-			var gate := y == r and absi(x) <= 1
-			if edge and not gate:
+			var on_x := absi(x) == r
+			var on_y := absi(y) == r
+			var is_extreme_corner := on_x and on_y
+			var is_gate := y == r and (x == 0 or x == 1)
+			if (on_x or on_y) and not is_gate and not is_extreme_corner:
+				var wid := ""
+				if y == -r:
+					wid = "town_wall_inner_plain_L"
+				elif x == -r:
+					wid = "town_wall_inner_plain_R"
+				elif y == r:
+					wid = "town_wall_outer_loop_L" if posmod(cell.x, 2) == 0 else "town_wall_outer_plain_L"
+				else:
+					wid = "town_wall_outer_loop_R" if posmod(cell.y, 2) == 0 else "town_wall_outer_plain_R"
+				kit_walls.append({"cell": cell, "id": wid})
+			if tower_cells.has(cell):
+				continue
+			if (on_x or on_y) and not is_gate:
 				_put(p, cell, WorldGenerator.Tile.WALL)
+				occupied[cell] = true
 			else:
 				_put(p, cell, WorldGenerator.Tile.ROAD)
-	var bw := clampi(r - 1, 3, 7)
-	_building(p, Vector2i(c.x - bw / 2, c.y - r + 2), Vector2i(bw, 3 + (1 if r >= 9 else 0)),
-		{"id": "barracks", "name": "Barracks", "walls": "stone", "roof": "red", "stories": 2 if r >= 10 else 1, "sign": ""})
-	# A few crates and a fire in the yard.
-	for i in clampi(r / 3, 1, 4):
-		var s := c + Vector2i(rng.randi_range(-r + 2, r - 2), rng.randi_range(1, r - 2))
-		if int(p["cells"].get(s, -1)) == WorldGenerator.Tile.ROAD and s.x != c.x:
-			_prop(p, s, "crate", true)
-	_prop(p, c + Vector2i(0, r / 2), "campfire", true)
+	# Keep the south gate throat clear of courtyard props.
+	for gy in range(r - 1, r + 1):
+		for gx in range(0, 2):
+			occupied[c + Vector2i(gx, gy)] = true
+
+	# 3. Enterable Kit v3 Castle-stone Barracks in the north half of the courtyard.
+	var bw := clampi(r - 2, 5, 8)
+	var bh := 6 if r >= 10 else 5
+	var stories := 2 if r >= 10 else 1
+	var b_pos := Vector2i(c.x - bw / 2, c.y - r + 2)
+	var b_rect := Rect2i(b_pos, Vector2i(bw, bh))
+	var b_interior := b_rect.grow(-1)
+	var b_door := Vector2i(b_rect.position.x + bw / 2, b_rect.end.y - 1)
+	var b_door_front := b_door + Vector2i(0, 1)
+	var b_inside := b_door + Vector2i(0, -1)
+	var b_sid := absi(hash([p["id"], c, "fort_barracks"])) % 900000 + 1000
+
+	for by in range(b_rect.position.y, b_rect.end.y):
+		for bx in range(b_rect.position.x, b_rect.end.x):
+			var bc := Vector2i(bx, by)
+			occupied[bc] = true
+			if b_interior.has_point(bc) or bc == b_door:
+				_put(p, bc, WorldGenerator.Tile.FLOOR)
+			else:
+				_put(p, bc, WorldGenerator.Tile.BUILDING)
+	_put(p, b_door_front, WorldGenerator.Tile.ROAD)
+	occupied[b_door_front] = true
+	occupied[b_door_front + Vector2i(-1, 0)] = true
+	occupied[b_door_front + Vector2i(1, 0)] = true
+
+	var barracks := {
+		"id": "barracks",
+		"type": "barracks",
+		"name": "Barracks",
+		"sid": b_sid,
+		"placeholder": true,
+		"district": "castle",
+		"walls": "stone",
+		"roof": "slate",
+		"stories": stories,
+		"box_stories": stories,
+		"sign": "",
+		"rect": b_rect,
+		"interior": b_interior,
+		"door_side": "+y",
+		"door": b_door,
+		"door_front": b_door_front,
+		"inside": b_inside,
+		"open_at_night": true,
+	}
+	p["buildings"].append(barracks)
+
+	# 4. Lootable Kit v3 boss treasure chest INSIDE the Barracks (preferring the entry room so it
+	#    is immediately visible with the Bandit Captain when the hero steps inside).
+	var indoor_blocked: Dictionary = {b_inside: true}
+	var entry_room_cells: Dictionary = {}
+	var blay := Interiors.layout_of(barracks)
+	if not blay.is_empty():
+		var f0: Dictionary = blay["floors"][0]
+		for rm: Dictionary in f0.get("rooms", []):
+			var rcells: Array = rm.get("cells", [])
+			if b_inside in rcells:
+				for rc: Vector2i in rcells:
+					entry_room_cells[rc] = true
+				break
+		for fp: Dictionary in f0.get("furniture", []):
+			if Interiors.blocks(fp):
+				for fc: Vector2i in Interiors.piece_cells(fp):
+					indoor_blocked[fc] = true
+		for st: Dictionary in f0.get("stairs", []):
+			for sc: Vector2i in st.get("cells", []):
+				indoor_blocked[sc] = true
+			if st.has("foot"):
+				indoor_blocked[st["foot"]] = true
+	var indoor_chest := Vector2i(b_interior.position.x, b_interior.position.y)
+	var best_score := -10000
+	for iy in range(b_interior.position.y, b_interior.end.y):
+		for ix in range(b_interior.position.x, b_interior.end.x):
+			var ic := Vector2i(ix, iy)
+			if indoor_blocked.has(ic):
+				continue
+			var free_nb := 0
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nb := ic + d
+				if b_interior.has_point(nb) and not indoor_blocked.has(nb):
+					free_nb += 1
+			if free_nb == 0:
+				continue
+			var in_entry := 50 if entry_room_cells.has(ic) else 0
+			var score := in_entry + (b_interior.end.y - iy) * 10 + absi(ix - b_inside.x) * 3 + free_nb
+			if score > best_score:
+				best_score = score
+				indoor_chest = ic
+	p["props"].append({"cell": indoor_chest, "kind": "chest", "facing": "S", "indoor": true})
+	p["chests"].append({"cell": indoor_chest, "locked": false, "boss": true, "level": 2})
+
+	# 5. Central tripod campfire in the courtyard south of the Barracks doorway.
+	var cf_y := clampi(b_rect.end.y + 2, c.y + 1, c.y + r - 3)
+	var cf_cell := Vector2i(c.x, cf_y)
+	if occupied.has(cf_cell):
+		cf_cell = Vector2i(c.x, c.y + r - 3)
+	_put(p, cf_cell, WorldGenerator.Tile.BUILDING)
+	occupied[cf_cell] = true
+	p["props"].append({"cell": cf_cell, "kind": "campfire", "kit_handled": true})
+
+	# Keep a clean walk path from south gate through the courtyard to the Barracks door.
+	var walkway: Dictionary = {}
+	for wy in range(b_door_front.y, c.y + r + 1):
+		walkway[Vector2i(c.x, wy)] = true
+		walkway[Vector2i(c.x + 1, wy)] = true
+
+	# 6. Flanking iron braziers (gate inner flanks + Barracks entrance flanks).
+	var kit_braziers: Array[Dictionary] = []
+	var brazier_spots: Array[Vector2i] = [
+		Vector2i(c.x - 1, c.y + r - 1),
+		Vector2i(c.x + 2, c.y + r - 1),
+		Vector2i(b_door_front.x - 2, b_door_front.y),
+		Vector2i(b_door_front.x + 2, b_door_front.y),
+	]
+	for bc in brazier_spots:
+		if not occupied.has(bc) and int(p["cells"].get(bc, -1)) == WorldGenerator.Tile.ROAD:
+			_put(p, bc, WorldGenerator.Tile.BUILDING)
+			occupied[bc] = true
+			p["props"].append({"cell": bc, "kind": "brazier", "kit_handled": true})
+			kit_braziers.append({"cell": bc})
+
+	# 7. Reserve 1-2 clearly visible courtyard spots for Option #2 ("weathered") bandit tents so
+	#    toggling styles never overlaps tents onto clean courtyard props.
+	var tent_reserved: Dictionary = {}
+	var weathered_tents: Array[Dictionary] = []
+	var tent_candidates: Array[Dictionary] = [
+		{"kind": "tent_SE", "rect": Rect2i(c.x - r + 2, clampi(cf_cell.y - 2, b_rect.position.y + 1, c.y + r - 4), 2, 2)},
+	]
+	if r >= 8:
+		tent_candidates.append({"kind": "tent_SW", "rect": Rect2i(c.x - r + 4, clampi(cf_cell.y - 3, b_rect.position.y + 2, c.y + r - 4), 2, 2)})
+		tent_candidates.append({"kind": "tent_SW", "rect": Rect2i(c.x + 3, clampi(cf_cell.y - 1, b_rect.end.y + 1, c.y + r - 4), 2, 2)})
+	for tc in tent_candidates:
+		if weathered_tents.size() >= (2 if r >= 8 else 1):
+			break
+		var tr: Rect2i = tc["rect"]
+		var fits := true
+		for ty in range(tr.position.y, tr.end.y):
+			for tx in range(tr.position.x, tr.end.x):
+				var cell := Vector2i(tx, ty)
+				if occupied.has(cell) or tent_reserved.has(cell) or walkway.has(cell) or int(p["cells"].get(cell, -1)) != WorldGenerator.Tile.ROAD:
+					fits = false
+					break
+			if not fits:
+				break
+		if fits:
+			for ty in range(tr.position.y, tr.end.y):
+				for tx in range(tr.position.x, tr.end.x):
+					var tcell := Vector2i(tx, ty)
+					tent_reserved[tcell] = true
+					_put(p, tcell, WorldGenerator.Tile.BUILDING)
+			weathered_tents.append({
+				"kind": String(tc["kind"]),
+				"rect": tr,
+				"u": float(tr.position.x) + float(tr.size.x - 1) * 0.5,
+				"v": float(tr.position.y) + float(tr.size.y - 1) * 0.5,
+			})
+
+	# 8. Optional second lootable Kit v3 treasure chest in the courtyard on larger forts (r >= 9).
+	if r >= 9:
+		var yard_chest_spots: Array[Vector2i] = [
+			Vector2i(b_rect.end.x + 1, b_rect.end.y - 1),
+			Vector2i(b_rect.position.x - 2, b_rect.end.y - 1),
+			Vector2i(c.x + 3, cf_cell.y),
+			Vector2i(c.x - 3, cf_cell.y),
+		]
+		for yc in yard_chest_spots:
+			if not occupied.has(yc) and not tent_reserved.has(yc) and not walkway.has(yc) \
+					and int(p["cells"].get(yc, -1)) == WorldGenerator.Tile.ROAD:
+				_put(p, yc, WorldGenerator.Tile.BUILDING)
+				occupied[yc] = true
+				p["props"].append({"cell": yc, "kind": "chest", "blocks": true, "facing": "S"})
+				p["chests"].append({"cell": yc, "locked": rng.randf() < 0.4, "boss": false, "level": 1})
+				break
+
+	# 9. Military & outlaw courtyard props (both styles): weapon racks, training dummies, archery
+	#    targets, and supply crates/barrels/sacks in visible courtyard wings.
+	var kit_props: Array[Dictionary] = []
+	var military_spots: Array[Array] = [
+		[Vector2i(b_rect.position.x - 1, b_rect.end.y - 2), "furniture", "weapon_rack_E", false],
+		[Vector2i(b_rect.end.x, b_rect.end.y - 2), "furniture", "weapon_rack_S", false],
+		[Vector2i(c.x - r + 2, c.y + r - 4), "furniture", "training_dummy", false],
+		[Vector2i(c.x - r + 3, c.y + r - 3), "furniture", "target_E", false],
+		[Vector2i(c.x + r - 2, c.y - r + 3), "furniture", "training_dummy", false],
+		[Vector2i(c.x + r - 2, c.y - r + 5), "furniture", "target_W", false],
+		[Vector2i(c.x - r + 2, c.y - r + 3), "furniture", "target_S", false],
+	]
+	for ms in military_spots:
+		var mc: Vector2i = ms[0]
+		if not occupied.has(mc) and not tent_reserved.has(mc) and not walkway.has(mc) \
+				and int(p["cells"].get(mc, -1)) == WorldGenerator.Tile.ROAD:
+			_put(p, mc, WorldGenerator.Tile.BUILDING)
+			occupied[mc] = true
+			kit_props.append({"cell": mc, "sheet": String(ms[1]), "id": String(ms[2]), "tall": bool(ms[3])})
+
+	var supply_pieces: Array[String] = [
+		"crates_1", "crates_2", "crates_3",
+		"barrels_1", "barrels_2", "barrels_3",
+		"sacks_1", "sacks_2", "sacks_3",
+	]
+	var supply_spots: Array[Vector2i] = [
+		Vector2i(c.x - r + 2, c.y + r - 2),
+		Vector2i(c.x - r + 3, c.y + r - 2),
+		Vector2i(c.x + r - 2, c.y + r - 2),
+		Vector2i(c.x + r - 3, c.y + r - 2),
+		Vector2i(b_rect.position.x - 1, b_rect.position.y + 1),
+		Vector2i(b_rect.end.x, b_rect.position.y + 1),
+		Vector2i(c.x - 2, cf_cell.y + 1),
+		Vector2i(c.x + 2, cf_cell.y + 1),
+		Vector2i(c.x - 3, cf_cell.y - 1),
+		Vector2i(c.x + 3, cf_cell.y + 1),
+	]
+	var max_supplies := clampi(r - 1, 5, 9)
+	var placed_supplies := 0
+	for sc in supply_spots:
+		if placed_supplies >= max_supplies:
+			break
+		if not occupied.has(sc) and not tent_reserved.has(sc) and not walkway.has(sc) \
+				and int(p["cells"].get(sc, -1)) == WorldGenerator.Tile.ROAD:
+			_put(p, sc, WorldGenerator.Tile.BUILDING)
+			occupied[sc] = true
+			var spid := supply_pieces[rng.randi_range(0, supply_pieces.size() - 1)]
+			p["props"].append({"cell": sc, "kind": "crate", "kit_handled": true})
+			kit_props.append({"cell": sc, "sheet": "dressing", "id": spid, "tall": false})
+			placed_supplies += 1
+
+	# 10. Option #2 ("weathered") non-blocking rubble piles near wall corners + outlaw camp clutter.
+	var weathered_clutter: Array[Dictionary] = []
+	var rubble_kinds: Array[String] = ["rubble_1", "rubble_2", "rubble_3"]
+	var rubble_used: Dictionary = {}
+	for y in range(-r + 1, r):
+		for x in range(-r + 1, r):
+			var cell := c + Vector2i(x, y)
+			if occupied.has(cell) or tent_reserved.has(cell) or walkway.has(cell):
+				continue
+			if int(p["cells"].get(cell, -1)) != WorldGenerator.Tile.ROAD:
+				continue
+			# Bias visible rubble toward the north & west inner walls and corners (not hidden behind south/east walls).
+			var near_visible_wall := x == -r + 1 or y == -r + 1 or x == -r + 2 or y == -r + 2
+			var near_corner := absi(x) >= r - 2 and absi(y) >= r - 2
+			var h := posmod(hash([c.x, c.y, cell.x, cell.y, "fort_rubble"]), 100)
+			if (near_corner and h < 70) or (near_visible_wall and h < 32):
+				var rk := rubble_kinds[posmod(hash([c.x, c.y, cell.x, cell.y, "fort_rk"]), rubble_kinds.size())]
+				weathered_clutter.append({"cell": cell, "sheet": "dungeon_props", "id": rk, "floor": true})
+				rubble_used[cell] = true
+	# Extra outlaw camp clutter near the campfire / tents (sacks, log pile, barrels, bones).
+	var camp_clutter_spots: Array[Array] = [
+		[cf_cell + Vector2i(-1, 0), "dressing", "log_pile", false],
+		[cf_cell + Vector2i(1, -1), "dressing", "sacks_3", false],
+		[cf_cell + Vector2i(-2, -1), "dressing", "barrels_2", false],
+		[cf_cell + Vector2i(2, 0), "dungeon_props", "bones_1", true],
+		[cf_cell + Vector2i(-1, 1), "dungeon_props", "rubble_3", true],
+	]
+	for cc in camp_clutter_spots:
+		var cell: Vector2i = cc[0]
+		if not occupied.has(cell) and not tent_reserved.has(cell) and not walkway.has(cell) \
+				and not rubble_used.has(cell) and int(p["cells"].get(cell, -1)) == WorldGenerator.Tile.ROAD:
+			weathered_clutter.append({"cell": cell, "sheet": String(cc[1]), "id": String(cc[2]), "floor": bool(cc[3])})
+
+	p["fort_kit"] = {
+		"walls": kit_walls,
+		"towers": kit_towers,
+		"gate": {"cell": gate_cell},
+		"campfire": {"cell": cf_cell},
+		"braziers": kit_braziers,
+		"props": kit_props,
+		"weathered_tents": weathered_tents,
+		"weathered_clutter": weathered_clutter,
+	}
 
 
 ## Compact worn dirt clearing with a central campfire, 1 tent (Small, 66%) or 2 angled tents

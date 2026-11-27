@@ -127,6 +127,7 @@ func _initialize() -> void:
 	_run("Meadow Cemetery overhaul: no camps in Meadow, grand cemetery layout, surface chests and Meadow Crypt", _test_meadow_cemetery_overhaul)
 	_run("cemetery kit: mausoleum alignment, iron fence/gate, varied graves, clutter, walkability and fallback", _test_cemetery_kit)
 	_run("camp kit: Small/Large layouts, exact bandit rosters, zero palisades, Kit v3 chest and CampKit rendering", _test_camp_kit)
+	_run("fort kit: meadow/swamp biomes, weathered FortKit, enterable Barracks, interior Bandit Captain & chest, courtyard spawn bounds", _test_fort_kit)
 	_run("surface POI chests: PoiManager wires dungeons, Brain proposes CHEST and Hero loots end-to-end", _test_surface_poi_chest_looting)
 	_run("timid deer run from the hero and never fight", _test_timid_deer_flees)
 	_run("beginner cellar removed; world monsters toughened over listed stats", _test_beginner_dungeon_removed)
@@ -7289,7 +7290,7 @@ func _test_three_biome_overhaul() -> void:
 				for mk: String in (p["monsters"] as Dictionary):
 					_check(mk in ["cutpurse", "bandit_archer"], "camp monster %s not in cutpurse/bandit_archer" % mk)
 			"fort":
-				_check(bk == "swamp", "fort %s should be in swamp (got %s)" % [p["name"], bk])
+				_check(bk in ["meadow", "swamp"], "fort %s should be in meadow or swamp (got %s)" % [p["name"], bk])
 				_check(String(p.get("boss", "")) == "bandit_captain", "fort %s should have bandit_captain boss" % p["name"])
 				var fmc := int(p["monster_count"])
 				_check(fmc >= 5 and fmc <= 10, "fort %s should have 5-10 bandits (got %d)" % [p["name"], fmc])
@@ -7553,3 +7554,135 @@ func _test_camp_kit() -> void:
 		manager.free()
 		spawner.free()
 		world.free()
+
+
+func _test_fort_kit() -> void:
+	_check(FortKit.is_available(), "FortKit.is_available() should be true with exported fort sheet")
+	_check(FortKit.fort_style == "weathered", "FortKit.fort_style default should be 'weathered' (got '%s')" % FortKit.fort_style)
+
+	var g := WorldGenerator.new(4242, _world_cfg)
+	var meadow_fort := {}
+	var swamp_fort := {}
+	for p: Dictionary in _pois_around(g, 2400):
+		if String(p["type"]) != "fort":
+			continue
+		var bk: String = WorldGenerator.BIOME_KEYS[g.biome_at(p["center"])]
+		_check(bk in ["meadow", "swamp"], "fort %s should be in meadow or swamp (got %s)" % [p["name"], bk])
+		if bk == "meadow" and (meadow_fort.is_empty() or int(p["radius"]) >= 9):
+			if meadow_fort.is_empty() or int(meadow_fort["radius"]) < 9:
+				meadow_fort = p
+		elif bk == "swamp" and swamp_fort.is_empty():
+			swamp_fort = p
+	_check(not meadow_fort.is_empty(), "expected at least one Fort in meadow")
+	_check(not swamp_fort.is_empty(), "expected at least one Fort in swamp")
+	var fort: Dictionary = meadow_fort if not meadow_fort.is_empty() else swamp_fort
+	if fort.is_empty():
+		return
+
+	var c: Vector2i = fort["center"]
+	var r: int = int(fort["radius"])
+	_check(fort.has("fort_kit"), "%s missing fort_kit dict" % fort["name"])
+	var barracks: Dictionary = (fort["buildings"] as Array)[0]
+	_check(Interiors.handles(barracks), "%s Barracks must be handled by Interiors" % fort["name"])
+	_check(Building.kit_ready(barracks), "%s Barracks must be Kit v3 ready" % fort["name"])
+	var b_rect: Rect2i = barracks["rect"]
+	var b_interior: Rect2i = barracks["interior"]
+
+	# Legacy CLIFFS must be suppressed on Fort perimeter Tile.WALL cells when FortKit is available.
+	var wall_cell := c + Vector2i(r, 0)
+	_check(g.tile_at(wall_cell) == WorldGenerator.Tile.WALL, "fort perimeter cell should remain Tile.WALL")
+	_check(TerrainArt.object_tile(g, wall_cell, WorldGenerator.Tile.WALL) == TerrainArt.NONE,
+		"TerrainArt should suppress CLIFFS on Fort Tile.WALL when FortKit is available")
+
+	# Spawn world, PoiManager, and MonsterSpawner with hero outside the south gate.
+	var outside := Vector2i(c.x, c.y + r + 5)
+	var cw := _combat_world(4242, outside, [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	world.update_around(c)
+
+	var manager := PoiManager.new()
+	root.add_child(manager)
+	manager.setup(world, hero)
+
+	var spawner := MonsterSpawner.new()
+	root.add_child(spawner)
+	spawner.setup(world, hero)
+
+	# Verify FortKit node renders walls, 4 corner towers, open gatehouse, campfire/braziers,
+	# weathered tents & rubble, and military/supply props.
+	var fkits: Array[FortKit] = []
+	var indoor_chest_props: Array[PropArt] = []
+	var indoor_chest_dict := {}
+	var indoor_chest_cell := Vector2i(-99999, -99999)
+	for ch: Dictionary in fort.get("chests", []):
+		if b_interior.has_point(ch["cell"]):
+			indoor_chest_dict = ch
+			indoor_chest_cell = ch["cell"]
+			break
+	_check(b_interior.has_point(indoor_chest_cell), "%s should have an indoor boss chest inside Barracks interior" % fort["name"])
+	for child in world.get_children():
+		if child is FortKit:
+			fkits.append(child as FortKit)
+		elif child is PropArt and (child as PropArt).kind == "chest" and (child as PropArt).cell == indoor_chest_cell:
+			indoor_chest_props.append(child as PropArt)
+	_check(fkits.size() == 1, "fort should spawn 1 FortKit node (got %d)" % fkits.size())
+	if not fkits.is_empty():
+		var fk := fkits[0]
+		world.reveal(c, r + 3)
+		_check(fk.drawn_wall_count >= r * 4, "FortKit should draw stone curtain walls (got %d)" % fk.drawn_wall_count)
+		_check(fk.drawn_tower_count == 4, "FortKit should draw 4 corner watchtowers (got %d)" % fk.drawn_tower_count)
+		_check(fk.drawn_gate_count == 1, "FortKit should draw 1 open south gatehouse (got %d)" % fk.drawn_gate_count)
+		_check(fk.drawn_prop_count >= 5, "FortKit should draw campfire, braziers, and military/supply props (got %d)" % fk.drawn_prop_count)
+		_check(fk.drawn_tent_count >= 1, "weathered FortKit should draw >=1 bandit tent (got %d)" % fk.drawn_tent_count)
+		_check(fk.drawn_rubble_count >= 1, "weathered FortKit should draw >=1 rubble pile (got %d)" % fk.drawn_rubble_count)
+		_check(fk.fire_count >= 1 and fk.light_count >= 1, "FortKit should spawn FireFx and LightGlow (fire=%d light=%d)" % [fk.fire_count, fk.light_count])
+
+	# Verify indoor chest PropArt uses Kit v3, joins building_parts, and is lootable.
+	_check(indoor_chest_props.size() == 1, "fort should spawn 1 indoor chest PropArt (got %d)" % indoor_chest_props.size())
+	if not indoor_chest_props.is_empty():
+		var cp := indoor_chest_props[0]
+		_check(cp.kit_chest, "indoor fort chest should enable PropArt.kit_chest")
+		_check(cp.is_in_group("building_parts"), "indoor fort chest should join building_parts group")
+		var closed_spec := cp.crypt_kit_spec(false)
+		var open_spec := cp.crypt_kit_spec(true)
+		_check(String(closed_spec.get("sheet", "")) == "furniture", "indoor chest closed spec should use furniture sheet")
+		_check(String(open_spec.get("sheet", "")) == "dungeon_props", "indoor chest open spec should use dungeon_props sheet")
+		var gold_before := hero.gold
+		hero._open_chest(indoor_chest_dict)
+		_check(world.generator.dungeons.opened.has(indoor_chest_cell), "indoor fort chest should be lootable via hero._open_chest")
+		_check(hero.gold > gold_before or not hero.inventory.items.is_empty(), "indoor fort chest should grant gold or items")
+
+	# Verify MonsterSpawner places Bandit Captain inside Barracks interior and every courtyard
+	# bandit strictly inside the inner fort walls (|dx| < r and |dy| < r) and outside Barracks.
+	var chunk := Vector2i(floori(float(c.x) / world.chunk_size), floori(float(c.y) / world.chunk_size))
+	var boss_checked := false
+	var courtyard_rolls := 0
+	for sl: Dictionary in spawner.slots_for_chunk(chunk):
+		if not sl.has("poi") or (sl["poi"] as Dictionary)["id"] != fort["id"]:
+			continue
+		if bool(sl.get("boss", false)):
+			var res := spawner.roll_spawn(sl)
+			_check(not res.is_empty() and String(res.get("kind", "")) == "bandit_captain",
+				"fort boss slot should roll bandit_captain (got %s)" % [res])
+			if not res.is_empty():
+				_check(b_interior.has_point(res["cell"]),
+					"fort bandit_captain should spawn inside Barracks interior %s (got %s)" % [b_interior, res["cell"]])
+			boss_checked = true
+		else:
+			for _k in 4:
+				var res := spawner.roll_spawn(sl)
+				if res.is_empty():
+					continue
+				var sc: Vector2i = res["cell"]
+				courtyard_rolls += 1
+				_check(absi(sc.x - c.x) < r and absi(sc.y - c.y) < r,
+					"fort courtyard bandit spawned outside walls at %s (center=%s r=%d)" % [sc, c, r])
+				_check(not b_rect.has_point(sc),
+					"fort courtyard bandit spawned inside Barracks %s at %s" % [b_rect, sc])
+	_check(boss_checked, "expected bandit_captain boss slot for fort %s" % fort["name"])
+	_check(courtyard_rolls >= 5, "expected >=5 courtyard bandit spawn rolls (got %d)" % courtyard_rolls)
+
+	manager.free()
+	spawner.free()
+	world.free()

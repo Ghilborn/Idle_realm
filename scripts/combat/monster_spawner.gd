@@ -128,12 +128,62 @@ func roll_spawn(slot: Dictionary) -> Dictionary:
 			var kind: String = slot["kind"] if String(slot["kind"]) != "" else _pick_weighted(slot["kinds"])
 			return {"cell": c, "kind": kind, "level": slot["level"]}
 		return {}
+	# Fort Bandit Captain boss spawns inside the enterable Barracks interior (fallback to courtyard).
+	var fort_barracks_rect := Rect2i()
+	if not poi.is_empty() and String(poi.get("type", "")) == "fort":
+		var barracks := {}
+		for b: Dictionary in poi.get("buildings", []):
+			if b.has("interior") and String(b.get("id", "")) == "barracks":
+				barracks = b
+				fort_barracks_rect = b["rect"]
+				break
+		if bool(slot.get("boss", false)) and not barracks.is_empty():
+			var interior: Rect2i = barracks["interior"]
+			var inside_door: Vector2i = barracks.get("inside", Vector2i(-99999, -99999))
+			var entry_room := {}
+			var blay := Interiors.layout_of(barracks)
+			if not blay.is_empty():
+				for rm: Dictionary in (blay["floors"][0] as Dictionary).get("rooms", []):
+					var rcells: Array = rm.get("cells", [])
+					if inside_door in rcells:
+						for rc: Vector2i in rcells:
+							entry_room[rc] = true
+						break
+			var chest_cells := {}
+			for ch: Dictionary in poi.get("chests", []):
+				chest_cells[ch["cell"]] = true
+			var entry_preferred: Array[Vector2i] = []
+			var preferred: Array[Vector2i] = []
+			var fallback: Array[Vector2i] = []
+			for iy in range(interior.position.y, interior.end.y):
+				for ix in range(interior.position.x, interior.end.x):
+					var ic := Vector2i(ix, iy)
+					if not gen.is_walkable(ic):
+						continue
+					if hero != null and Vector2(ic - hero.cell).length() < 4.0:
+						continue
+					fallback.append(ic)
+					if ic != inside_door and not chest_cells.has(ic):
+						preferred.append(ic)
+						if entry_room.has(ic):
+							entry_preferred.append(ic)
+			var pool := entry_preferred if not entry_preferred.is_empty() else (preferred if not preferred.is_empty() else fallback)
+			if not pool.is_empty():
+				var picked := pool[_rng.randi_range(0, pool.size() - 1)]
+				return {"cell": picked, "kind": String(slot["kind"])}
 	for _try in 12:
 		var c: Vector2i
 		if poi.is_empty():
 			c = chunk * size + Vector2i(_rng.randi_range(0, size - 1), _rng.randi_range(0, size - 1))
 			if not gen.pois.poi_at(c).is_empty():
 				continue  # locations have their own garrisons
+		elif String(poi.get("type", "")) == "fort" and not bool(slot.get("boss", false)):
+			var fc: Vector2i = poi["center"]
+			var fr: int = int(poi["radius"])
+			var inner := Rect2i(fc - Vector2i(fr - 1, fr - 1), Vector2i(fr * 2 - 1, fr * 2 - 1))
+			c = inner.position + Vector2i(_rng.randi_range(0, inner.size.x - 1), _rng.randi_range(0, inner.size.y - 1))
+			if fort_barracks_rect.has_area() and fort_barracks_rect.has_point(c):
+				continue  # keep regular courtyard bandits strictly inside fort walls and outside Barracks
 		else:
 			var rect: Rect2i = poi["rect"]
 			c = rect.position + Vector2i(_rng.randi_range(1, rect.size.x - 2), _rng.randi_range(1, rect.size.y - 2))

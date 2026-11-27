@@ -18,7 +18,7 @@
 		"fort": {
 			"label": "Fort",
 			"radius": [6, 12],
-			"biomes": { "swamp": 3 },
+			"biomes": { "meadow": 2, "swamp": 3 },
 			"monsters": { "cutpurse": 3, "bandit_archer": 2 },
 			"monsters_per_radius": 0.8,
 			"boss": "bandit_captain"

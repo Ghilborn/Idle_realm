@@ -396,6 +396,10 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 				return NONE  # an upper floor's walls are drawn cut away (stone underfoot)
 			if Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "crypt":
 				return NONE  # crypt walls are drawn by DungeonKit (Kit v3), not mossy cliffs
+			if FortKit.is_available():
+				var fp := gen.pois.poi_at(cell)
+				if not fp.is_empty() and String(fp.get("type", "")) == "fort" and fp.has("fort_kit"):
+					return NONE  # fort walls are drawn by FortKit (Kit v3), not mossy cliffs
 			return _pick(CLIFFS, r)  # fort walls: stone blocks
 		WorldGenerator.Tile.ROCK:
 			return NONE  # mountains are drawn as one surface (MountainMesh), not as tiles

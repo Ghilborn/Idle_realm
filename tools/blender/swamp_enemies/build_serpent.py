@@ -23,6 +23,7 @@ Canonical Coordinate Contract (1 unit = 1 voxel, VOX_SIZE = 0.012u):
 
 Exports:
     - build_giant_serpent() -> VoxelCanvas
+    - build_giant_serpent_slither(phase: float = 0.0) -> VoxelCanvas
     - SERPENT_ANIMS = [("stance", 4), ("run", 8), ("swing", 4), ("block", 2), ("die", 6)]
     - rig_serpent(root, mesh_objs, canvas, vox_size) -> armature_obj
     - pose_serpent(arm, anim: str, frame_idx: int, n_frames: int) -> None
@@ -1153,6 +1154,1010 @@ def build_giant_serpent() -> VoxelCanvas:
     _build_all_serpent_spines(canvas, cl)
 
     # 5. Crisp dark-medieval tactile AO, crevice depth & sunlit ridge lift (preserves MAT_EYE fangs/eyes)
+    bake_undead_tactile_shading(
+        canvas,
+        ao_radius=5,
+        pocket_strength=0.28,
+        underside_strength=0.14,
+        top_lift=0.09,
+        crevice_tint=(0.82, 0.90, 1.02),
+    )
+    return canvas
+
+
+# -----------------------------------------------------------------------------
+# True Uncoiled Elongated Sinusoidal Slither Builder (for `run` animation)
+# -----------------------------------------------------------------------------
+
+_SLITHER_CANVAS_SHAPE = (128, 224, 80)
+_SLITHER_BODY_LEN = 252.0
+_SLITHER_HEAD_Y0 = -52.0
+_SLITHER_HEAD_Z0 = 50.0
+
+
+def _slither_radius(s: float) -> float:
+    """Smooth giant-viper body girth profile by arc length `s` from head base (0) to tail tip (252v)."""
+    knots = (
+        (  0.0,  8.8),
+        ( 22.0, 10.6),
+        ( 46.0, 12.4),
+        ( 86.0, 13.5),
+        (135.0, 13.0),
+        (172.0, 11.4),
+        (206.0,  8.2),
+        (234.0,  4.4),
+        (252.0,  1.8),
+    )
+    if s <= knots[0][0]:
+        return knots[0][1]
+    if s >= knots[-1][0]:
+        return knots[-1][1]
+    for i in range(len(knots) - 1):
+        s0, r0 = knots[i]
+        s1, r1 = knots[i + 1]
+        if s0 <= s <= s1:
+            t = _smoothstep_scalar(s0, s1, s)
+            return r0 + (r1 - r0) * t
+    return knots[-1][1]
+
+
+def _slither_hood_half_width(s: float) -> float:
+    """Flared cobra hood half-width along raised slithering neck (physical arc length `s` in [1.5, 39.0])."""
+    if s <= 1.5 or s >= 39.0:
+        return 0.0
+    u = max(0.0, min(1.0, (39.0 - s) / 37.5))
+    bell = math.sin(math.pi * (u ** 0.78)) ** 0.84
+    return 20.5 * bell
+
+
+def _sample_slither_centerline(phase: float, n_samples: int = 136) -> dict[str, np.ndarray]:
+    """Build an inextensible, elongated ground-hugging serpenoid S-wave centerline from tail (0) to head (N-1).
+
+    Uses a true biological serpenoid heading curve `psi(w) = psi_max(w) * cos(freq * w - phase)` with
+    ~1.72 full S-waves along `_SLITHER_BODY_LEN = 252v`, propagating rearward from neck (w=0) toward
+    tail (w=1) as `phase` increases in [0, 2*pi). Guarantees exact constant arc length `s_head` across
+    all 8 frames so scales, diamond markings, and dorsal spines deform with zero swimming or stretching.
+    """
+    n = int(n_samples)
+    ds = _SLITHER_BODY_LEN / float(n - 1)
+    freq = 3.45 * math.pi  # ~1.725 full S-waves -> 3 dramatic alternating S-bends!
+
+    xs = np.empty(n, dtype=np.float32)
+    ys = np.empty(n, dtype=np.float32)
+    zs = np.empty(n, dtype=np.float32)
+    rads = np.empty(n, dtype=np.float32)
+    ws = np.empty(n, dtype=np.float32)
+    s_head = np.empty(n, dtype=np.float32)
+    parts = np.empty(n, dtype=np.uint8)
+
+    neck_bob = 1.0 * math.cos(2.0 * phase)
+    z_head_base = _SLITHER_HEAD_Z0 + neck_bob
+
+    # 1. Precompute radius, vertical Z profile, and semantic part IDs by invariant arc length `s`
+    for i in range(n):
+        w = i / float(n - 1)
+        s = w * _SLITHER_BODY_LEN
+        ws[i] = w
+        s_head[i] = s
+        r = _slither_radius(s)
+        rads[i] = r
+
+        # Ground-hugging belly flat on Z = 0 for s >= 48v; sleek raised hooded neck for s < 48v
+        z_ground = max(1.6, r - 1.5) + 2.6 * _smoothstep_scalar(_SLITHER_BODY_LEN - 14.0, _SLITHER_BODY_LEN, s)
+        t_up = 1.0 - _smoothstep_scalar(0.0, 48.0, s)
+        zs[i] = z_ground * (1.0 - t_up) + z_head_base * t_up + 5.0 * math.sin(math.pi * t_up)
+
+        if s >= 198.0:
+            parts[i] = PART_TAIL_TIP
+        elif s >= 120.0:
+            parts[i] = PART_LOWER_COIL
+        elif s >= 54.0:
+            parts[i] = PART_UPPER_COIL
+        elif s >= 38.0:
+            parts[i] = PART_NECK_LOWER
+        else:
+            parts[i] = PART_NECK_UPPER_HOOD
+
+    # 2. Integrate true inextensible serpenoid XY trajectory (exact dx^2 + dy^2 + dz^2 = ds^2!)
+    xs[0] = 0.0
+    ys[0] = _SLITHER_HEAD_Y0
+    for i in range(1, n):
+        w_mid = (i - 0.5) / float(n - 1)
+        s_mid = w_mid * _SLITHER_BODY_LEN
+        dz = float(zs[i] - zs[i - 1])
+        ds_xy = math.sqrt(max(0.15 * ds * ds, ds * ds - dz * dz))
+
+        # Heading angle amplitude ramps from subtle neck weave (~0.24 rad) to bold ~1.34 rad (~77 deg)
+        # S-bends across the long muscular torso & whipping tail!
+        t_ramp = _smoothstep_scalar(0.0, 56.0, s_mid)
+        t_tail_damp = _smoothstep_scalar(215.0, _SLITHER_BODY_LEN, s_mid)
+        psi_max = 0.24 + 1.12 * t_ramp - 0.14 * t_tail_damp
+        psi = psi_max * math.cos(freq * w_mid - phase)
+
+        xs[i] = xs[i - 1] + ds_xy * math.sin(psi)
+        ys[i] = ys[i - 1] + ds_xy * math.cos(psi)
+
+    # Smoothly center lateral S-wave around X = 0 across all phases while preserving subtle head sway
+    body_mask_c = s_head >= np.float32(36.0)
+    x_center = float(xs[body_mask_c].mean())
+    xs = xs - np.float32(x_center)
+
+    # Smoothly keep longitudinal Y centered near [-92, +100] across phases (minimal drift < 1v)
+    y_mid = 0.5 * (float(ys[0]) - 36.0 + float(ys[-1]))
+    ys = ys - np.float32(y_mid - 4.0)
+
+    # Reverse order so index 0 = tail tip, index N-1 = head base (tangent T points tail -> head)
+    pos = np.stack([xs[::-1], ys[::-1], zs[::-1]], axis=1).astype(np.float32)
+    rad = rads[::-1].copy()
+    w_arr = ws[::-1].copy()
+    s_from_head = s_head[::-1].copy()
+    part = parts[::-1].copy()
+
+    T = np.zeros_like(pos)
+    T[1:-1] = pos[2:] - pos[:-2]
+    T[0] = pos[1] - pos[0]
+    T[-1] = pos[-1] - pos[-2]
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), np.float32(1e-6))
+
+    V = np.zeros_like(pos)
+    L = np.zeros_like(pos)
+    for i in range(n):
+        s = float(s_from_head[i])
+        tx, ty, tz = float(T[i, 0]), float(T[i, 1]), float(T[i, 2])
+        t_up = 1.0 - _smoothstep_scalar(0.0, 48.0, s)
+        # Ventral faces straight down on ground, tilting forward-down along raised cobra chest
+        vhx = 0.0
+        vhy = -0.58 * math.sin(math.pi * t_up) - 0.16 * t_up
+        vhz = -1.0
+        dot_vt = vhx * tx + vhy * ty + vhz * tz
+        vx, vy, vz = vhx - dot_vt * tx, vhy - dot_vt * ty, vhz - dot_vt * tz
+        vln = math.sqrt(vx * vx + vy * vy + vz * vz) + 1e-6
+        vx, vy, vz = vx / vln, vy / vln, vz / vln
+
+        lx = ty * vz - tz * vy
+        ly = tz * vx - tx * vz
+        lz = tx * vy - ty * vx
+        lln = math.sqrt(lx * lx + ly * ly + lz * lz) + 1e-6
+        lx, ly, lz = lx / lln, ly / lln, lz / lln
+
+        V[i] = (vx, vy, vz)
+        L[i] = (lx, ly, lz)
+
+    # Stabilized subtle head yaw following the approaching neck tangent
+    tx_h, ty_h = float(T[-1, 0]), float(T[-1, 1])
+    head_yaw = 0.30 * math.atan2(tx_h, max(0.15, -ty_h))
+
+    return {
+        "pos": pos,
+        "rad": rad,
+        "w": w_arr,
+        "s_head": s_from_head,
+        "part": part,
+        "T": T,
+        "V": V,
+        "L": L,
+        "head_base": (float(pos[-1, 0]), float(pos[-1, 1]), float(pos[-1, 2])),
+        "head_yaw": float(head_yaw),
+    }
+
+
+def _add_local_spine(
+    canvas: VoxelCanvas,
+    p0: tuple[float, float, float],
+    p1: tuple[float, float, float],
+    p2: tuple[float, float, float],
+    r0: float,
+    r1: float,
+    r2: float,
+    part: int = PART_DORSAL_SPINES,
+    pal: list[str] = SERPENT_SPINE_PAL,
+    mat: int = MAT_HORN,
+    seed: int = 701,
+    rx_ratio: float = 0.72,
+):
+    """Add a sharp curved spine with spine-local noise (zero texture swimming across slither phases)."""
+    max_r = max(r0, r1, r2) * max(1.0, rx_ratio) + 2.2
+    pts = np.asarray([p0, p1, p2], dtype=np.float32)
+    lo = pts.min(axis=0) - max_r
+    hi = pts.max(axis=0) + max_r
+    z_lo = max(0.0, float(lo[2]))
+    sl, x, y, z = canvas.bbox_slice(lo[0], hi[0], lo[1], hi[1], z_lo, hi[2], pad=1.0)
+    if sl is None:
+        return
+    d = sd_curved_tuft(
+        x, y, z,
+        p0, p1, p2,
+        r0 * rx_ratio, r0,
+        r1 * rx_ratio, r1,
+        r2 * rx_ratio, r2,
+        tip_sharp=1.25,
+        segments=7,
+        bbox_pad=1.6,
+    )
+    mask = (d <= np.float32(0.0)) & (z >= np.float32(0.0))
+    if not np.any(mask):
+        return
+    bx, by, bz = np.broadcast_arrays(x - np.float32(p0[0]), y - np.float32(p0[1]), z - np.float32(p0[2]))
+    n = value_noise_3d(bx, by, bz, scale=(2.4, 2.4, 2.4), seed=seed)
+    t = np.clip(n * np.float32(0.85) + bz * np.float32(0.025) + np.float32(0.10), np.float32(0.0), np.float32(1.0))
+    canvas.fill_mask(sl, mask, color=palette_lookup(t, pal), mat=mat, part=part)
+
+
+def _add_local_tapered_seg(
+    canvas: VoxelCanvas,
+    a: tuple[float, float, float],
+    b: tuple[float, float, float],
+    ra: float,
+    rb: float,
+    pal: list[str],
+    mat: int,
+    part: int,
+    seed: int = 11,
+):
+    """Fill a tapered capsule with segment-local noise (zero texture swimming across slither phases)."""
+    r_max = max(ra, rb) + 1.8
+    sl, x, y, z = canvas.bbox_slice(
+        min(a[0], b[0]) - r_max, max(a[0], b[0]) + r_max,
+        min(a[1], b[1]) - r_max, max(a[1], b[1]) + r_max,
+        max(0.0, min(a[2], b[2]) - r_max), max(a[2], b[2]) + r_max,
+    )
+    if sl is None:
+        return
+    d = sd_tapered_capsule(x, y, z, a[0], a[1], a[2], b[0], b[1], b[2], ra, rb)
+    mask = (d <= np.float32(0.0)) & (z >= np.float32(0.0))
+    if not np.any(mask):
+        return
+    bx, by, bz = np.broadcast_arrays(x - np.float32(a[0]), y - np.float32(a[1]), z - np.float32(a[2]))
+    n = value_noise_3d(bx, by, bz, scale=(2.6, 2.6, 2.6), seed=seed)
+    canvas.fill_mask(sl, mask, color=palette_lookup(n, pal), mat=mat, part=part)
+
+
+def _paint_slither_pattern(
+    canvas: VoxelCanvas,
+    sl,
+    mask: np.ndarray,
+    best_s: np.ndarray,
+    best_vdot: np.ndarray,
+    best_lat: np.ndarray,
+    best_r: np.ndarray,
+    ux: np.ndarray,
+    uy: np.ndarray,
+    uz: np.ndarray,
+    part_id: int,
+    seed: int = 101,
+) -> None:
+    """Paint tube-local skin-locked viper diamond bands & ribbed cream ventral belly scutes."""
+    if not np.any(mask):
+        return
+
+    # All noise is driven strictly by tube-local (s, cos(theta)*10, sin(theta)*10) -> ZERO swimming!
+    n_coarse = value_noise_3d(ux, uy, uz, scale=(4.6, 4.6, 4.6), seed=seed)
+    n_fine = value_noise_3d(ux, uy, uz, scale=(2.0, 2.0, 2.0), seed=seed + 53)
+    n_scale = value_noise_3d(ux, uy, uz, scale=(2.7, 2.7, 2.7), seed=seed + 113)
+
+    # 1. Warm cream-tan horizontally-ribbed ventral belly scutes
+    belly_mask = mask & (best_vdot >= np.float32(0.42)) & (best_lat <= np.float32(0.76))
+    scute_pitch = np.clip(np.float32(2.4) + best_r * np.float32(0.14), np.float32(2.6), np.float32(4.4))
+    plate_phase = np.mod(best_s + np.float32(1.35) * (best_lat ** 2), scute_pitch)
+    groove = belly_mask & (plate_phase < np.float32(0.95))
+    plate_hi = belly_mask & (~groove) & (plate_phase > (scute_pitch - np.float32(1.1)))
+    plate_mid = belly_mask & (~groove) & (~plate_hi)
+
+    # 2. Dorsal & lateral mottled viper diamond / chevron saddles
+    dorsal_mask = mask & (~belly_mask)
+    band_len = np.clip(np.float32(7.0) + best_r * np.float32(0.72), np.float32(8.0), np.float32(17.0))
+    diamond_phase = (
+        (best_s / band_len) * np.float32(2.0 * math.pi)
+        + best_lat * np.float32(1.65)
+        + (n_coarse - np.float32(0.5)) * np.float32(1.40)
+    )
+    saddle_wave = np.sin(diamond_phase)
+    flank_spot_wave = np.cos(
+        (best_s / (band_len * np.float32(0.52))) * np.float32(2.0 * math.pi)
+        + (n_coarse - np.float32(0.5)) * np.float32(1.15)
+    )
+    dark_score = (
+        saddle_wave
+        - np.float32(0.32) * best_vdot
+        + np.float32(0.28) * np.where(best_lat > np.float32(0.52), flank_spot_wave, np.float32(0.0))
+        + (n_fine - np.float32(0.5)) * np.float32(0.52)
+    )
+    crest_stripe = dorsal_mask & (best_vdot < np.float32(-0.62)) & (best_lat < np.float32(0.30))
+    dark_mask = (dorsal_mask & (dark_score > np.float32(0.08))) | crest_stripe
+    ochre_mask = dorsal_mask & (~dark_mask)
+
+    if np.any(ochre_mask):
+        t_och = np.clip(
+            n_scale * np.float32(0.62) + n_fine * np.float32(0.38)
+            + np.float32(0.14) * (np.float32(0.15) - dark_score),
+            np.float32(0.0), np.float32(1.0),
+        )
+        canvas.fill_mask(sl, ochre_mask, color=palette_lookup(t_och, SERPENT_OCHRE_SCALE_PAL), mat=MAT_SCALE, part=part_id)
+
+    if np.any(dark_mask):
+        t_dk = np.clip(n_scale * np.float32(0.58) + n_fine * np.float32(0.42), np.float32(0.0), np.float32(1.0))
+        canvas.fill_mask(sl, dark_mask, color=palette_lookup(t_dk, SERPENT_DARK_SCALE_PAL), mat=MAT_SCALE, part=part_id)
+
+    if np.any(plate_mid):
+        t_bm = np.clip(n_scale * np.float32(0.55) + n_fine * np.float32(0.45), np.float32(0.0), np.float32(1.0))
+        canvas.fill_mask(sl, plate_mid, color=palette_lookup(t_bm, SERPENT_BELLY_PAL[1:4]), mat=MAT_SCALE, part=part_id)
+    if np.any(plate_hi):
+        t_bh = np.clip(np.float32(0.45) + n_fine * np.float32(0.55), np.float32(0.0), np.float32(1.0))
+        canvas.fill_mask(sl, plate_hi, color=palette_lookup(t_bh, SERPENT_BELLY_PAL[2:]), mat=MAT_SCALE, part=part_id)
+    if np.any(groove):
+        canvas.fill_mask(sl, groove, color=hex_to_lin(SERPENT_BELLY_PAL[0]), mat=MAT_SCALE, part=part_id)
+
+
+def _build_slither_body(canvas: VoxelCanvas, cl: dict[str, np.ndarray]) -> None:
+    """Sculpt ground-hugging sinusoidal slithering body with tube-local skin-locked scales & relief."""
+    pos = cl["pos"]
+    rad = cl["rad"]
+    s_arr = cl["s_head"]
+    V_arr = cl["V"]
+    L_arr = cl["L"]
+    part_arr = cl["part"]
+
+    n_segs = len(pos) - 1
+    chunk_sz = 10
+    for start in range(0, n_segs, chunk_sz):
+        end = min(n_segs, start + chunk_sz)
+        sub_p = pos[start : end + 1]
+        sub_r = rad[start : end + 1]
+        sub_s = s_arr[start : end + 1]
+        sub_v = V_arr[start : end + 1]
+        sub_l = L_arr[start : end + 1]
+        sub_part = part_arr[start : end + 1]
+
+        rmax = float(sub_r.max()) + 2.8
+        lo = sub_p.min(axis=0) - rmax
+        hi = sub_p.max(axis=0) + rmax
+        z_lo = max(0.0, float(lo[2]))
+        sl, x, y, z = canvas.bbox_slice(lo[0], hi[0], lo[1], hi[1], z_lo, hi[2], pad=1.0)
+        if sl is None:
+            continue
+
+        shape = (x.shape[0], y.shape[1], z.shape[2])
+        d_body = np.full(shape, np.float32(1e4), dtype=np.float32)
+        for i in range(len(sub_p) - 1):
+            a = sub_p[i]
+            b = sub_p[i + 1]
+            d_seg = sd_tapered_capsule(
+                x, y, z,
+                float(a[0]), float(a[1]), float(a[2]),
+                float(b[0]), float(b[1]), float(b[2]),
+                float(sub_r[i]), float(sub_r[i + 1]),
+            )
+            d_body = np.minimum(d_body, d_seg)
+
+        near = d_body <= np.float32(2.2)
+        if not np.any(near):
+            continue
+
+        best_d2 = np.full(shape, np.float32(1e9), dtype=np.float32)
+        best_s = np.zeros(shape, dtype=np.float32)
+        best_vdot = np.zeros(shape, dtype=np.float32)
+        best_ldot = np.zeros(shape, dtype=np.float32)
+        best_r = np.full(shape, np.float32(10.0), dtype=np.float32)
+        best_part = np.full(shape, sub_part[0], dtype=np.uint8)
+
+        for i in range(len(sub_p)):
+            px, py, pz = float(sub_p[i, 0]), float(sub_p[i, 1]), float(sub_p[i, 2])
+            pr = float(sub_r[i])
+            dx = x - np.float32(px)
+            dy = y - np.float32(py)
+            dz = z - np.float32(pz)
+            d2 = dx * dx + dy * dy + dz * dz
+            closer = near & (d2 < best_d2)
+            if np.any(closer):
+                vx, vy, vz = float(sub_v[i, 0]), float(sub_v[i, 1]), float(sub_v[i, 2])
+                lx, ly, lz = float(sub_l[i, 0]), float(sub_l[i, 1]), float(sub_l[i, 2])
+                inv_r = np.float32(1.0 / max(pr, 1.0))
+                vdot = (dx * np.float32(vx) + dy * np.float32(vy) + dz * np.float32(vz)) * inv_r
+                ldot = (dx * np.float32(lx) + dy * np.float32(ly) + dz * np.float32(lz)) * inv_r
+                best_d2 = np.where(closer, d2, best_d2)
+                best_s = np.where(closer, np.float32(sub_s[i]), best_s)
+                best_vdot = np.where(closer, vdot, best_vdot)
+                best_ldot = np.where(closer, ldot, best_ldot)
+                best_r = np.where(closer, np.float32(pr), best_r)
+                best_part = np.where(closer, sub_part[i], best_part)
+
+        # Seamless periodic tube-local coordinates (s, cos(theta)*10, sin(theta)*10)
+        best_lat = np.abs(best_ldot)
+        theta = np.arctan2(best_ldot, best_vdot)
+        ux = best_s
+        uy = np.cos(theta) * np.float32(10.0)
+        uz = np.sin(theta) * np.float32(10.0)
+
+        # Tube-local keeled scale micro-relief + ventral belly shingle relief
+        keel_wave = np.sin(best_s * np.float32(0.85) + best_lat * np.float32(4.2)) * np.cos(
+            best_s * np.float32(0.42) - best_lat * np.float32(3.6)
+        )
+        keel_noise = value_noise_3d(ux, uy, uz, scale=(2.6, 2.6, 2.6), seed=223) - np.float32(0.5)
+        is_dorsal = best_vdot < np.float32(0.36)
+        keel_disp = np.where(is_dorsal, np.float32(0.72) * keel_wave + np.float32(0.85) * keel_noise, np.float32(0.0))
+
+        scute_pitch = np.clip(np.float32(2.4) + best_r * np.float32(0.14), np.float32(2.6), np.float32(4.4))
+        scute_saw = (np.mod(best_s, scute_pitch) / scute_pitch) - np.float32(0.5)
+        belly_disp = np.where(~is_dorsal, np.float32(0.50) * scute_saw, np.float32(0.0))
+
+        body_mask = ((d_body - keel_disp - belly_disp) <= np.float32(0.0)) & (z >= np.float32(0.0))
+        if not np.any(body_mask):
+            continue
+
+        # Single consistent seed across chunks so skin pattern never shows chunk seams
+        for pid in np.unique(best_part[body_mask]):
+            pm = body_mask & (best_part == pid)
+            _paint_slither_pattern(
+                canvas, sl, pm,
+                best_s, best_vdot, best_lat, best_r,
+                ux, uy, uz,
+                part_id=int(pid),
+                seed=137,
+            )
+
+
+def _build_slither_hood(canvas: VoxelCanvas, cl: dict[str, np.ndarray]) -> None:
+    """Build sleek flared cobra hood wings on the raised slithering neck (tube-local pattern)."""
+    pos = cl["pos"]
+    s_arr = cl["s_head"]
+    V_arr = cl["V"]
+    L_arr = cl["L"]
+
+    hood_idx = [i for i in range(len(pos)) if 1.5 <= float(s_arr[i]) <= 39.0]
+    if len(hood_idx) < 4:
+        return
+
+    pts_h = pos[hood_idx]
+    lo = pts_h.min(axis=0) - np.array([26.0, 14.0, 12.0], dtype=np.float32)
+    hi = pts_h.max(axis=0) + np.array([26.0, 14.0, 12.0], dtype=np.float32)
+    sl, x, y, z = canvas.bbox_slice(lo[0], hi[0], lo[1], hi[1], max(0.0, float(lo[2])), hi[2], pad=1.0)
+    if sl is None:
+        return
+
+    shape = (x.shape[0], y.shape[1], z.shape[2])
+    d_hood = np.full(shape, np.float32(1e4), dtype=np.float32)
+    best_d2 = np.full(shape, np.float32(1e9), dtype=np.float32)
+    best_s = np.zeros(shape, dtype=np.float32)
+    best_vdot = np.zeros(shape, dtype=np.float32)
+    best_lat_frac = np.zeros(shape, dtype=np.float32)
+
+    for k in range(len(hood_idx) - 1):
+        i0, i1 = hood_idx[k], hood_idx[k + 1]
+        p0, p1 = pos[i0], pos[i1]
+        v0, v1 = V_arr[i0], V_arr[i1]
+        l0, l1 = L_arr[i0], L_arr[i1]
+        wh0 = _slither_hood_half_width(float(s_arr[i0]))
+        wh1 = _slither_hood_half_width(float(s_arr[i1]))
+        if wh0 < 3.5 and wh1 < 3.5:
+            continue
+
+        for side in (-1.0, 1.0):
+            s32 = np.float32(side)
+            in0 = p0 + l0 * (s32 * np.float32(wh0 * 0.48)) + v0 * np.float32(1.2)
+            in1 = p1 + l1 * (s32 * np.float32(wh1 * 0.48)) + v1 * np.float32(1.2)
+            out0 = p0 + l0 * (s32 * np.float32(wh0)) + v0 * np.float32(3.8)
+            out1 = p1 + l1 * (s32 * np.float32(wh1)) + v1 * np.float32(3.8)
+
+            d_rib = sd_tapered_capsule(
+                x, y, z,
+                float(in0[0]), float(in0[1]), float(in0[2]),
+                float(out0[0]), float(out0[1]), float(out0[2]),
+                5.6, 2.8,
+            )
+            d_rim = sd_tapered_capsule(
+                x, y, z,
+                float(out0[0]), float(out0[1]), float(out0[2]),
+                float(out1[0]), float(out1[1]), float(out1[2]),
+                2.9, 2.9,
+            )
+            d_mid = sd_tapered_capsule(
+                x, y, z,
+                float(in0[0]), float(in0[1]), float(in0[2]),
+                float(in1[0]), float(in1[1]), float(in1[2]),
+                5.8, 5.6,
+            )
+            d_hood = np.minimum(d_hood, np.minimum(d_rib, np.minimum(d_rim, d_mid)))
+
+    near = d_hood <= np.float32(2.0)
+    if not np.any(near):
+        return
+
+    for idx in hood_idx:
+        px, py, pz = float(pos[idx, 0]), float(pos[idx, 1]), float(pos[idx, 2])
+        wh = max(9.0, _slither_hood_half_width(float(s_arr[idx])))
+        vx, vy, vz = float(V_arr[idx, 0]), float(V_arr[idx, 1]), float(V_arr[idx, 2])
+        lx, ly, lz = float(L_arr[idx, 0]), float(L_arr[idx, 1]), float(L_arr[idx, 2])
+        dx = x - np.float32(px)
+        dy = y - np.float32(py)
+        dz = z - np.float32(pz)
+        lat_abs = np.abs(dx * np.float32(lx) + dy * np.float32(ly) + dz * np.float32(lz))
+        v_proj = dx * np.float32(vx) + dy * np.float32(vy) + dz * np.float32(vz)
+        d2 = dx * dx + dy * dy + dz * dz - np.float32(0.80) * lat_abs * lat_abs
+        closer = near & (d2 < best_d2)
+        if np.any(closer):
+            best_d2 = np.where(closer, d2, best_d2)
+            best_s = np.where(closer, np.float32(s_arr[idx]), best_s)
+            best_vdot = np.where(closer, v_proj * np.float32(1.0 / 6.0), best_vdot)
+            best_lat_frac = np.where(closer, lat_abs * np.float32(1.0 / wh), best_lat_frac)
+
+    # Tube-local hood noise -> zero swimming across frames!
+    hx = best_s
+    hy = best_lat_frac * np.float32(14.0)
+    hz = best_vdot * np.float32(6.0)
+    n_k = value_noise_3d(hx, hy, hz, scale=(2.6, 2.6, 2.6), seed=317) - np.float32(0.5)
+    d_hood = d_hood - np.where(best_vdot < np.float32(0.25), np.float32(0.80) * n_k, np.float32(0.25) * n_k)
+    hood_mask = (d_hood <= np.float32(0.0)) & (z >= np.float32(0.0))
+    existing_belly = canvas.occ[sl] & (best_lat_frac < np.float32(0.38)) & (best_vdot > np.float32(0.25))
+    hood_mask = hood_mask & (~existing_belly)
+    if not np.any(hood_mask):
+        return
+
+    n_pat = value_noise_3d(hx, hy, hz, scale=(3.4, 3.4, 3.0), seed=331)
+    n_fine = value_noise_3d(hx, hy, hz, scale=(1.8, 1.8, 1.8), seed=347)
+
+    front_face = hood_mask & (best_vdot >= np.float32(0.05))
+    back_face = hood_mask & (~front_face)
+
+    front_rim = front_face & (best_lat_frac > np.float32(0.76))
+    front_spots = (
+        front_face
+        & (~front_rim)
+        & (best_lat_frac > np.float32(0.40))
+        & (np.sin(best_s * np.float32(0.46) + (n_pat - np.float32(0.5)) * np.float32(1.1)) > np.float32(0.22))
+    )
+    front_dark = front_rim | front_spots
+    front_ochre = front_face & (~front_dark)
+
+    back_wave = np.sin(best_s * np.float32(0.42) + best_lat_frac * np.float32(2.6) + (n_pat - np.float32(0.5)) * np.float32(1.2))
+    back_dark = back_face & ((back_wave > np.float32(-0.08)) | (best_lat_frac > np.float32(0.78)))
+    back_ochre = back_face & (~back_dark)
+
+    all_dark = front_dark | back_dark
+    all_ochre = front_ochre | back_ochre
+
+    if np.any(all_ochre):
+        t_o = np.clip(n_pat * np.float32(0.6) + n_fine * np.float32(0.4), np.float32(0.0), np.float32(1.0))
+        canvas.fill_mask(sl, all_ochre, color=palette_lookup(t_o, SERPENT_OCHRE_SCALE_PAL), mat=MAT_SCALE, part=PART_NECK_UPPER_HOOD)
+    if np.any(all_dark):
+        t_d = np.clip(n_pat * np.float32(0.55) + n_fine * np.float32(0.45), np.float32(0.0), np.float32(1.0))
+        canvas.fill_mask(sl, all_dark, color=palette_lookup(t_d, SERPENT_DARK_SCALE_PAL), mat=MAT_SCALE, part=PART_NECK_UPPER_HOOD)
+
+
+def _build_slither_head_and_jaw(
+    canvas: VoxelCanvas,
+    head_base: tuple[float, float, float],
+    head_yaw: float,
+    phase: float,
+) -> None:
+    """Build exact coiled-matching viper head, crimson jaws, fangs, eyes, tongue & crown horns in head-local coords."""
+    hx, hy, hz = head_base
+    cy_yaw = math.cos(head_yaw)
+    sy_yaw = math.sin(head_yaw)
+    cy32 = np.float32(cy_yaw)
+    sy32 = np.float32(sy_yaw)
+
+    # Canonical head-base reference in `_build_viper_head_and_jaw` is (0.0, -14.0, 125.0)
+    def h2w(cx: float, cy: float, cz: float) -> tuple[float, float, float]:
+        rx = cx
+        ry = cy + 14.0
+        rz = cz - 125.0
+        return (
+            hx + rx * cy_yaw - ry * sy_yaw,
+            hy + rx * sy_yaw + ry * cy_yaw,
+            hz + rz,
+        )
+
+    # --- A. Upper Triangular Viper Skull (PART_HEAD = 5) ---
+    sl, x, y, z = canvas.bbox_slice(
+        hx - 24.0, hx + 24.0,
+        hy - 36.0, hy + 12.0,
+        max(0.0, hz - 20.0), hz + 16.0,
+        pad=1.0,
+    )
+    if sl is not None:
+        dx = x - np.float32(hx)
+        dy = y - np.float32(hy)
+        dz = z - np.float32(hz)
+        # Map world coords -> exact canonical head-local (lx, ly, lz) (zero noise swimming!)
+        lx = dx * cy32 + dy * sy32
+        ly = -dx * sy32 + dy * cy32 - np.float32(14.0)
+        lz = dz + np.float32(125.0)
+
+        d_cran = sd_ellipsoid(lx, ly, lz, 0.0, -21.0, 126.4, 9.6, 11.8, 6.2)
+        d_cheek_l = sd_rotated_ellipsoid(lx, ly, lz,  8.6, -18.0, 124.4, 6.8, 9.0, 5.4, rot=(0.0, 0.0, -22.0))
+        d_cheek_r = sd_rotated_ellipsoid(lx, ly, lz, -8.6, -18.0, 124.4, 6.8, 9.0, 5.4, rot=(0.0, 0.0,  22.0))
+        d_skull = smin(d_cran, np.minimum(d_cheek_l, d_cheek_r), k=2.8)
+
+        d_snout = sd_tapered_capsule(lx, ly, lz, 0.0, -22.5, 125.2, 0.0, -40.5, 123.6, 8.2, 4.9)
+        d_nose = sd_ellipsoid(lx, ly, lz, 0.0, -41.5, 123.4, 5.6, 4.4, 3.6)
+        d_skull = smin(d_skull, smin(d_snout, d_nose, k=1.8), k=2.4)
+
+        d_brow_l = sd_tapered_capsule(lx, ly, lz,  4.4, -37.2, 126.8,  10.8, -22.5, 130.6, 2.2, 3.0)
+        d_brow_r = sd_tapered_capsule(lx, ly, lz, -4.4, -37.2, 126.8, -10.8, -22.5, 130.6, 2.2, 3.0)
+        d_skull = smin(d_skull, np.minimum(d_brow_l, d_brow_r), k=1.4)
+
+        d_lip_l = sd_tapered_capsule(lx, ly, lz,  8.2, -21.0, 120.8,  4.8, -40.5, 120.8, 2.1, 1.8)
+        d_lip_r = sd_tapered_capsule(lx, ly, lz, -8.2, -21.0, 120.8, -4.8, -40.5, 120.8, 2.1, 1.8)
+        d_skull = smin(d_skull, np.minimum(d_lip_l, d_lip_r), k=1.0)
+
+        blx, bly, blz = np.broadcast_arrays(lx, ly, lz)
+        n_h = value_noise_3d(blx, bly, blz, scale=(2.4, 2.4, 2.4), seed=401) - np.float32(0.5)
+        d_skull = d_skull - np.where(blz > np.float32(122.0), np.float32(0.75) * n_h, np.float32(0.0))
+
+        d_palate_cut = sd_ellipsoid(lx, ly, lz, 0.0, -32.0, 116.8, 6.2, 13.5, 5.2)
+        d_throat_cut = sd_ellipsoid(lx, ly, lz, 0.0, -22.5, 117.2, 6.8, 7.5, 5.0)
+        d_mouth_void = np.minimum(d_palate_cut, d_throat_cut)
+        d_skull = smax(d_skull, -d_mouth_void, k=0.7)
+        d_skull = smax(d_skull, np.float32(119.2) - lz - np.float32(0.08) * np.maximum(np.float32(0.0), ly + np.float32(20.0)), k=0.6)
+
+        d_sock_l = sd_ellipsoid(lx, ly, lz,  8.8, -28.8, 125.6, 2.3, 2.9, 2.2)
+        d_sock_r = sd_ellipsoid(lx, ly, lz, -8.8, -28.8, 125.6, 2.3, 2.9, 2.2)
+        d_nost_l = sd_sphere(lx, ly, lz,  3.8, -41.6, 124.2, 1.15)
+        d_nost_r = sd_sphere(lx, ly, lz, -3.8, -41.6, 124.2, 1.15)
+        d_pit_l = sd_sphere(lx, ly, lz,  5.5, -36.5, 123.2, 1.05)
+        d_pit_r = sd_sphere(lx, ly, lz, -5.5, -36.5, 123.2, 1.05)
+        d_skull = smax(d_skull, -np.minimum(d_sock_l, d_sock_r), k=0.4)
+        d_skull = smax(d_skull, -np.minimum(d_nost_l, d_nost_r), k=0.25)
+        d_skull = smax(d_skull, -np.minimum(d_pit_l, d_pit_r), k=0.25)
+
+        skull_mask = d_skull <= np.float32(0.0)
+        mottled_fill(
+            canvas, sl, lx, ly, lz, skull_mask,
+            SERPENT_DARK_SCALE_PAL, mat=MAT_SCALE, part=PART_HEAD,
+            scale=(2.6, 2.6, 2.4), seed=409, z_grad=0.008, z_ref=125.0,
+        )
+
+        n_face = value_noise_3d(blx, bly, blz, scale=(3.4, 3.6, 3.0), seed=419)
+        ochre_face = (
+            skull_mask
+            & (blz < np.float32(127.6))
+            & (
+                ((np.abs(blx) > np.float32(4.2)) & (bly < np.float32(-14.0)) & (n_face > np.float32(0.40)))
+                | ((bly < np.float32(-33.5)) & (blz < np.float32(125.2)) & (n_face > np.float32(0.36)))
+            )
+        )
+        mottled_fill(
+            canvas, sl, lx, ly, lz, ochre_face,
+            SERPENT_OCHRE_SCALE_PAL, mat=MAT_SCALE, part=PART_HEAD,
+            scale=(2.4, 2.4, 2.4), seed=421,
+        )
+
+        palate_shell = skull_mask & (d_mouth_void <= np.float32(2.3)) & (blz < np.float32(122.4))
+        mottled_fill(
+            canvas, sl, lx, ly, lz, palate_shell,
+            SERPENT_MOUTH_PAL[1:], mat=MAT_FLESH, part=PART_HEAD,
+            scale=(2.6, 2.6, 2.6), seed=433,
+        )
+        deep_throat = palate_shell & (bly > np.float32(-26.5)) & (np.abs(blx) < np.float32(5.2))
+        canvas.paint_mask(sl, deep_throat, color=hex_to_lin(SERPENT_MOUTH_PAL[0]), mat=MAT_FLESH, part=PART_HEAD)
+
+        eye_col = hex_to_lin(SERPENT_EYE_HEX)
+        eye_hi = hex_to_lin("#ffe67a")
+        slit_col = hex_to_lin("#120a05")
+        for side in (-1.0, 1.0):
+            ex, ey, ez = side * 8.6, -28.9, 125.6
+            d_eye = sd_ellipsoid(lx, ly, lz, ex, ey, ez, 2.15, 2.55, 1.95)
+            eye_m = d_eye <= np.float32(0.0)
+            canvas.fill_mask(sl, eye_m, color=eye_col, mat=MAT_EYE, part=PART_HEAD)
+            hi_m = eye_m & (blz > np.float32(ez + 0.65)) & (bly < np.float32(ey + 0.4))
+            canvas.paint_mask(sl, hi_m, color=eye_hi, mat=MAT_EYE, part=PART_HEAD)
+            slit_m = (
+                eye_m
+                & (np.abs(bly - np.float32(ey - 0.55)) <= np.float32(0.62))
+                & (np.abs(blx - np.float32(ex + side * 0.85)) <= np.float32(1.45))
+            )
+            canvas.paint_mask(sl, slit_m, color=slit_col, mat=MAT_EYE, part=PART_HEAD)
+
+    # Twin curved ivory venom fangs + secondary teeth + upper commissures
+    for side in (-1.0, 1.0):
+        _add_local_spine(
+            canvas,
+            h2w(side * 4.6, -38.6, 120.4),
+            h2w(side * 4.5, -39.4, 114.6),
+            h2w(side * 4.3, -36.8, 108.6),
+            1.75, 1.15, 0.50,
+            part=PART_HEAD, pal=SERPENT_FANG_PAL, mat=_MAT_FANG,
+            seed=451 + int(side > 0), rx_ratio=0.90,
+        )
+        _add_local_tapered_seg(
+            canvas,
+            h2w(side * 5.9, -31.8, 119.6),
+            h2w(side * 5.6, -30.8, 115.6),
+            1.05, 0.45,
+            SERPENT_FANG_PAL, mat=_MAT_FANG, part=PART_HEAD, seed=461,
+        )
+        _add_local_tapered_seg(
+            canvas,
+            h2w(side * 6.6, -26.2, 119.4),
+            h2w(side * 6.3, -25.4, 116.2),
+            0.95, 0.42,
+            SERPENT_FANG_PAL, mat=_MAT_FANG, part=PART_HEAD, seed=463,
+        )
+        _add_local_tapered_seg(
+            canvas,
+            h2w(side * 7.4, -20.5, 120.2),
+            h2w(side * 7.2, -22.2, 116.2),
+            2.1, 1.9,
+            SERPENT_MOUTH_PAL[:3], mat=MAT_FLESH, part=PART_HEAD, seed=470 + int(side > 0),
+        )
+
+    # --- B. Hinged Open Lower Jaw (PART_LOWER_JAW = 6) ---
+    sl_j, xj, yj, zj = canvas.bbox_slice(
+        hx - 18.0, hx + 18.0,
+        hy - 42.0, hy + 4.0,
+        max(0.0, hz - 38.0), hz - 1.0,
+        pad=1.0,
+    )
+    if sl_j is not None:
+        dxj = xj - np.float32(hx)
+        dyj = yj - np.float32(hy)
+        dzj = zj - np.float32(hz)
+        lxj = dxj * cy32 + dyj * sy32
+        lyj = -dxj * sy32 + dyj * cy32 - np.float32(14.0)
+        lzj = dzj + np.float32(125.0)
+
+        d_ram_l = sd_tapered_capsule(lxj, lyj, lzj,  7.4, -17.8, 117.0,  3.2, -38.8, 103.2, 3.2, 2.3)
+        d_ram_r = sd_tapered_capsule(lxj, lyj, lzj, -7.4, -17.8, 117.0, -3.2, -38.8, 103.2, 3.2, 2.3)
+        d_chin = sd_ellipsoid(lxj, lyj, lzj, 0.0, -39.4, 103.0, 4.6, 3.6, 2.4)
+        d_floor = sd_tapered_capsule(lxj, lyj, lzj, 0.0, -18.5, 114.8, 0.0, -37.2, 102.6, 5.8, 3.6)
+        d_jaw = smin(smin(np.minimum(d_ram_l, d_ram_r), d_chin, k=1.4), d_floor, k=1.8)
+
+        d_bed_cut = sd_tapered_capsule(lxj, lyj, lzj, 0.0, -21.0, 117.0, 0.0, -36.0, 106.4, 4.8, 2.6)
+        d_jaw = smax(d_jaw, -d_bed_cut, k=0.6)
+
+        jaw_mask = d_jaw <= np.float32(0.0)
+        blxj, blyj, blzj = np.broadcast_arrays(lxj, lyj, lzj)
+        mottled_fill(
+            canvas, sl_j, lxj, lyj, lzj, jaw_mask,
+            SERPENT_DARK_SCALE_PAL, mat=MAT_SCALE, part=PART_LOWER_JAW,
+            scale=(2.6, 2.6, 2.4), seed=501,
+        )
+        jaw_mid_z = np.float32(117.0) + (blyj + np.float32(17.8)) * np.float32(0.65)
+        under_chin = jaw_mask & (blzj < (jaw_mid_z - np.float32(1.4))) & (np.abs(blxj) < np.float32(5.4))
+        mottled_fill(
+            canvas, sl_j, lxj, lyj, lzj, under_chin,
+            SERPENT_BELLY_PAL[1:], mat=MAT_SCALE, part=PART_LOWER_JAW,
+            scale=(3.0, 3.0, 2.4), seed=507,
+        )
+        inner_mouth = jaw_mask & (blzj > (jaw_mid_z - np.float32(0.4))) & (d_bed_cut <= np.float32(2.4))
+        mottled_fill(
+            canvas, sl_j, lxj, lyj, lzj, inner_mouth,
+            SERPENT_MOUTH_PAL, mat=MAT_FLESH, part=PART_LOWER_JAW,
+            scale=(2.4, 2.4, 2.4), seed=515,
+        )
+
+    for side in (-1.0, 1.0):
+        _add_local_tapered_seg(
+            canvas,
+            h2w(side * 7.2, -22.2, 116.2),
+            h2w(side * 6.8, -24.5, 112.0),
+            1.9, 1.7,
+            SERPENT_MOUTH_PAL[:3], mat=MAT_FLESH, part=PART_LOWER_JAW, seed=520 + int(side > 0),
+        )
+    lower_teeth = [
+        (5.5, -27.2, 110.8, 113.8),
+        (4.5, -32.4, 107.6, 110.6),
+        (3.3, -36.8, 105.0, 108.0),
+    ]
+    for side in (-1.0, 1.0):
+        for idx, (tx, ty, tz0, tz1) in enumerate(lower_teeth):
+            _add_local_tapered_seg(
+                canvas,
+                h2w(side * tx, ty, tz0),
+                h2w(side * tx * 0.94, ty + 0.6, tz1),
+                0.88, 0.38,
+                SERPENT_FANG_PAL, mat=_MAT_FANG, part=PART_LOWER_JAW,
+                seed=530 + idx * 3 + int(side > 0),
+            )
+
+    # Long dark forked tongue with subtle live slither flick
+    flick_x = 1.4 * math.sin(2.0 * phase)
+    flick_z = 1.1 * math.cos(2.0 * phase)
+    tongue_pts = [
+        (0.0,            -25.0, 112.4,                1.45),
+        (0.0,            -33.5, 107.4,                1.25),
+        (0.35 * flick_x, -41.5, 104.2 + 0.3 * flick_z, 1.10),
+        (0.70 * flick_x, -46.8, 100.0 + 0.7 * flick_z, 0.98),
+        (flick_x,        -49.6,  96.2 + flick_z,       0.90),
+    ]
+    for i in range(len(tongue_pts) - 1):
+        p0, p1 = tongue_pts[i], tongue_pts[i + 1]
+        _add_local_tapered_seg(
+            canvas, h2w(*p0[:3]), h2w(*p1[:3]), p0[3], p1[3],
+            SERPENT_TONGUE_PAL, mat=MAT_FLESH, part=PART_LOWER_JAW, seed=550 + i,
+        )
+    fork_base = h2w(flick_x, -49.6, 96.2 + flick_z)
+    for side in (-1.0, 1.0):
+        _add_local_tapered_seg(
+            canvas,
+            fork_base,
+            h2w(flick_x + side * 2.9, -53.6, 91.2 + flick_z),
+            0.85, 0.45,
+            SERPENT_TONGUE_PAL, mat=MAT_FLESH, part=PART_LOWER_JAW, seed=560 + int(side > 0),
+        )
+
+    # --- C. Head Brow Horns, Crown Crest Spines & Cheek Spurs (PART_DORSAL_SPINES = 8) ---
+    for side in (-1.0, 1.0):
+        _add_local_spine(
+            canvas,
+            h2w(side * 7.6, -26.0, 129.2),
+            h2w(side * 11.4, -18.5, 134.8),
+            h2w(side * 14.0, -10.5, 138.2),
+            2.1, 1.3, 0.52,
+            part=PART_DORSAL_SPINES, seed=601 + int(side > 0),
+        )
+        _add_local_spine(
+            canvas,
+            h2w(side * 6.2, -32.8, 127.6),
+            h2w(side * 8.6, -28.6, 131.6),
+            h2w(side * 10.0, -24.2, 134.0),
+            1.5, 0.95, 0.45,
+            part=PART_DORSAL_SPINES, seed=605 + int(side > 0),
+        )
+        _add_local_spine(
+            canvas,
+            h2w(side * 4.8, -16.2, 130.6),
+            h2w(side * 6.5,  -8.5, 136.4),
+            h2w(side * 7.4,  -1.0, 139.6),
+            2.2, 1.35, 0.55,
+            part=PART_DORSAL_SPINES, seed=610 + int(side > 0),
+        )
+        _add_local_spine(
+            canvas,
+            h2w(side * 12.2, -16.5, 124.2),
+            h2w(side * 15.8, -12.0, 126.2),
+            h2w(side * 18.6,  -7.5, 127.5),
+            1.9, 1.15, 0.48,
+            part=PART_DORSAL_SPINES, seed=615 + int(side > 0),
+        )
+        _add_local_spine(
+            canvas,
+            h2w(side * 11.4, -19.5, 121.2),
+            h2w(side * 14.6, -15.8, 121.8),
+            h2w(side * 16.8, -12.0, 122.4),
+            1.55, 0.95, 0.45,
+            part=PART_DORSAL_SPINES, seed=620 + int(side > 0),
+        )
+
+    crown_spikes = [
+        ((0.0, -34.0, 127.6), (0.0, -30.8, 131.2), (0.0, -27.2, 133.2), 1.5, 0.95, 0.45),
+        ((0.0, -27.5, 129.6), (0.0, -23.2, 134.5), (0.0, -18.2, 137.0), 1.9, 1.15, 0.50),
+        ((0.0, -20.5, 130.8), (0.0, -15.2, 136.4), (0.0,  -9.5, 139.2), 2.1, 1.30, 0.52),
+        ((0.0, -13.0, 130.6), (0.0,  -7.2, 136.0), (0.0,  -1.5, 138.8), 2.1, 1.30, 0.52),
+    ]
+    for idx, (p0, p1, p2, r0, r1, r2) in enumerate(crown_spikes):
+        _add_local_spine(canvas, h2w(*p0), h2w(*p1), h2w(*p2), r0, r1, r2, part=PART_DORSAL_SPINES, seed=630 + idx)
+
+
+def _build_slither_spines(canvas: VoxelCanvas, cl: dict[str, np.ndarray]) -> None:
+    """Place skin-locked swept-back dorsal ridge spines, hood-edge spikes & flank spurs at invariant s stations."""
+    pos = cl["pos"]
+    rad = cl["rad"]
+    s_arr = cl["s_head"]  # monotonically decreasing from tail (_SLITHER_BODY_LEN) to head (0)
+    T_arr = cl["T"]
+    V_arr = cl["V"]
+    L_arr = cl["L"]
+
+    # 1. Hood outer-rim spikes at 6 fixed invariant arc-length stations per side
+    hood_s_targets = (5.5, 11.2, 17.0, 23.0, 29.0, 34.8)
+    for hi, st_s in enumerate(hood_s_targets):
+        idx = int(np.argmin(np.abs(s_arr - np.float32(st_s))))
+        p = pos[idx]
+        v = V_arr[idx]
+        t = T_arr[idx]
+        l = L_arr[idx]
+        wh = _slither_hood_half_width(float(s_arr[idx]))
+        if wh < 4.0:
+            continue
+        sp_len = 5.2 + 2.2 * math.sin(math.pi * (hi + 0.5) / len(hood_s_targets))
+        for side in (-1.0, 1.0):
+            s32 = np.float32(side)
+            base = p + l * (s32 * np.float32(wh - 0.6)) + v * np.float32(3.4)
+            # Sweep outward along +-L, backward along -T, and slightly up along -V
+            out_dir = l * (s32 * np.float32(0.76)) - t * np.float32(0.46) - v * np.float32(0.44)
+            out_dir /= np.maximum(np.linalg.norm(out_dir), np.float32(1e-6))
+            tip_dir = l * (s32 * np.float32(0.54)) - t * np.float32(0.74) - v * np.float32(0.40)
+            tip_dir /= np.maximum(np.linalg.norm(tip_dir), np.float32(1e-6))
+            p0 = tuple(float(c) for c in base)
+            p1 = tuple(float(c) for c in (base + out_dir * np.float32(sp_len * 0.54)))
+            p2 = tuple(float(c) for c in (base + out_dir * np.float32(sp_len * 0.54) + tip_dir * np.float32(sp_len * 0.50)))
+            _add_local_spine(
+                canvas, p0, p1, p2,
+                1.70, 1.02, 0.45,
+                part=PART_DORSAL_SPINES, seed=650 + hi * 4 + int(side > 0),
+            )
+
+    # 2. Continuous bristling central dorsal spine ridge + staggered flank spurs from nape to tail tip
+    # Placed at fixed invariant arc-length stations `s_head` -> zero popping across frames!
+    s_cur = 3.5
+    sp_idx = 0
+    while s_cur <= _SLITHER_BODY_LEN - 4.5:
+        idx = int(np.argmin(np.abs(s_arr - np.float32(s_cur))))
+        idx = max(1, min(len(pos) - 2, idx))
+        p = pos[idx]
+        r = float(rad[idx])
+        s_val = float(s_arr[idx])
+        t = T_arr[idx]
+        v = V_arr[idx]
+        l = L_arr[idx]
+        d_vec = -v  # straight dorsal crest (upward on grounded body, up-back on raised neck!)
+
+        if s_val < 46.0:
+            sp_len = 8.4 + 2.0 * (1.0 - _smoothstep_scalar(6.0, 46.0, s_val))
+            r0 = 2.25
+            step = 4.4
+        elif s_val < 195.0:
+            sp_len = 6.4 + 0.18 * r
+            r0 = 2.10
+            step = 4.8
+        else:
+            sp_len = max(3.0, 2.2 + 0.44 * r)
+            r0 = max(1.00, 0.62 + 0.12 * r)
+            step = max(3.6, 3.0 + 0.18 * r)
+
+        base = p + d_vec * np.float32(r * 0.84)
+        mid_dir = d_vec * np.float32(0.82) - t * np.float32(0.57)
+        mid_dir /= np.maximum(np.linalg.norm(mid_dir), np.float32(1e-6))
+        tip_dir = d_vec * np.float32(0.52) - t * np.float32(0.85)
+        tip_dir /= np.maximum(np.linalg.norm(tip_dir), np.float32(1e-6))
+
+        p0 = tuple(float(c) for c in base)
+        p1 = tuple(float(c) for c in (base + mid_dir * np.float32(sp_len * 0.54)))
+        p2 = tuple(float(c) for c in (base + mid_dir * np.float32(sp_len * 0.54) + tip_dir * np.float32(sp_len * 0.52)))
+        _add_local_spine(
+            canvas, p0, p1, p2,
+            r0, r0 * 0.60, max(0.42, r0 * 0.25),
+            part=PART_DORSAL_SPINES, seed=700 + sp_idx,
+        )
+
+        # Paired staggered keeled flank spurs along muscular body & neck
+        if r >= 6.0 and (sp_idx % 2 == 0):
+            flank_len = sp_len * 0.64
+            flank_r0 = r0 * 0.74
+            for side in (-1.0, 1.0):
+                fd = d_vec * np.float32(0.66) + l * np.float32(side * 0.75)
+                fd /= np.maximum(np.linalg.norm(fd), np.float32(1e-6))
+                f_base = p + fd * np.float32(r * 0.86)
+                f_mid = fd * np.float32(0.74) - t * np.float32(0.67)
+                f_mid /= np.maximum(np.linalg.norm(f_mid), np.float32(1e-6))
+                fp0 = tuple(float(c) for c in f_base)
+                fp1 = tuple(float(c) for c in (f_base + f_mid * np.float32(flank_len * 0.54)))
+                fp2 = tuple(float(c) for c in (f_base + f_mid * np.float32(flank_len * 0.54) - t * np.float32(flank_len * 0.48) + fd * np.float32(flank_len * 0.26)))
+                if fp0[2] >= 2.2 and fp2[2] >= 1.5:
+                    _add_local_spine(
+                        canvas, fp0, fp1, fp2,
+                        flank_r0, flank_r0 * 0.58, 0.42,
+                        part=PART_DORSAL_SPINES, seed=900 + sp_idx * 3 + int(side > 0),
+                    )
+
+        s_cur += step
+        sp_idx += 1
+
+
+def build_giant_serpent_slither(phase: float = 0.0) -> VoxelCanvas:
+    """Build an uncoiled, ground-hugging sinusoidal S-curve slithering Giant Serpent at `phase` in [0, 2*pi).
+
+    Uses invariant arc-length centerline propulsion (`sin(freq * w - phase)`) and strictly
+    tube-local / head-local skin coordinates so scale diamond markings, belly scutes, and
+    dorsal spines deform coherently with zero texture swimming or flickering across all 8 `run` frames.
+    """
+    canvas = VoxelCanvas(
+        nx=_SLITHER_CANVAS_SHAPE[0],
+        ny=_SLITHER_CANVAS_SHAPE[1],
+        nz=_SLITHER_CANVAS_SHAPE[2],
+    )
+    cl = _sample_slither_centerline(float(phase), n_samples=136)
+
+    # 1. Elongated ground-hugging S-wave body & tapering tail (skin-locked pattern)
+    _build_slither_body(canvas, cl)
+    # 2. Flared cupped cobra hood wings along raised forward-hunting neck
+    _build_slither_hood(canvas, cl)
+    # 3. Exact coiled-matching viper head, crimson jaws, ivory fangs, glowing eyes, forked tongue & crown horns
+    _build_slither_head_and_jaw(canvas, cl["head_base"], cl["head_yaw"], float(phase))
+    # 4. Persistent skin-locked spiky dorsal ridge, hood-edge spikes & flank spurs
+    _build_slither_spines(canvas, cl)
+
+    # 5. Identical tactile AO & sunlit ridge lift (preserves MAT_EYE fangs & glowing amber eyes)
     bake_undead_tactile_shading(
         canvas,
         ao_radius=5,

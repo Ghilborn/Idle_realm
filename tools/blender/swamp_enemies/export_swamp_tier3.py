@@ -54,6 +54,7 @@ from meadow_undead.humanoids.shade_fx import set_shade_fx_frame
 from swamp_enemies.swamp_common import VOX_SIZE
 from swamp_enemies.build_serpent import (
     build_giant_serpent,
+    build_giant_serpent_slither,
     SERPENT_ANIMS,
     rig_serpent,
     pose_serpent,
@@ -301,6 +302,101 @@ def export_lich() -> dict:
     return {"name": layer_name, "frames": len(order), "pages": pages_info, "total_s": round(total_s, 1)}
 
 
+def export_serpent() -> dict:
+    """Export Giant Serpent: coiled rig for stance/swing/block/die + uncoiled traveling S-wave for run."""
+    layer_name = "giant_serpent"
+    t0 = time.perf_counter()
+    canvas = build_giant_serpent()
+    t_build = time.perf_counter() - t0
+
+    scene, yaws = _setup_tier3_scene()
+    t1 = time.perf_counter()
+    height_v, _, _ = canvas.height_voxels()
+    root, mesh_objs, vox_size, _quads = build_blender_mesh(
+        canvas,
+        target_world_height=height_v * VOX_SIZE,
+        canonical_height=height_v,
+    )
+    arm_obj = rig_serpent(root, mesh_objs, canvas, vox_size)
+    _tune_emissive_strength(1.25)
+    bone_names = [b.name for b in arm_obj.pose.bones]
+    t_rig = time.perf_counter() - t1
+
+    work_sub = os.path.join(WORK_DIR, layer_name)
+    shutil.rmtree(work_sub, ignore_errors=True)
+    os.makedirs(work_sub, exist_ok=True)
+
+    # 1. Keyframe & render coiled animations (stance, swing, block, die) across all 8 dirs (128 frames)
+    coiled_specs = [(a, n) for (a, n) in SERPENT_ANIMS if a != "run"]
+    t2 = time.perf_counter()
+    order = []
+    f_num = 1
+    for row in range(8):
+        yaw = yaws[row]
+        for anim_name, n_frames in coiled_specs:
+            for fi in range(n_frames):
+                scene.frame_set(f_num)
+                root.rotation_euler = (0.0, 0.0, yaw)
+                pose_serpent(arm_obj, anim_name, fi, n_frames)
+                _keyframe_rig(root, arm_obj, bone_names, None, f_num)
+                order.append((row, anim_name, fi, f_num))
+                f_num += 1
+    coiled_end = f_num - 1
+    t_key = time.perf_counter() - t2
+
+    t3 = time.perf_counter()
+    scene.frame_start = 1
+    scene.frame_end = coiled_end
+    scene.render.filepath = os.path.join(work_sub, "f_")
+    bpy.ops.render.render(animation=True)
+
+    # Remove coiled serpent before rendering uncoiled slither `run` phases
+    for obj in [root, arm_obj] + list(mesh_objs):
+        if obj and obj.name in bpy.data.objects:
+            me = obj.data if obj.type == "MESH" else None
+            bpy.data.objects.remove(obj, do_unlink=True)
+            if me and me.users == 0:
+                bpy.data.meshes.remove(me)
+
+    # 2. Render uncoiled traveling S-wave `run` across all 8 phases x 8 dirs (64 frames)
+    run_n = dict(SERPENT_ANIMS)["run"]
+    for fi in range(run_n):
+        phase = 2.0 * math.pi * (fi / float(run_n))
+        s_canvas = build_giant_serpent_slither(phase)
+        sh_v, _, _ = s_canvas.height_voxels()
+        s_root, s_meshes, _, _ = build_blender_mesh(
+            s_canvas,
+            target_world_height=sh_v * VOX_SIZE,
+            canonical_height=sh_v,
+        )
+        _tune_emissive_strength(1.25)
+        for row in range(8):
+            s_root.rotation_euler = (0.0, 0.0, yaws[row])
+            out_png = os.path.join(work_sub, f"f_{f_num:04d}.png")
+            C.render(out_png)
+            order.append((row, "run", fi, f_num))
+            f_num += 1
+        for obj in [s_root] + list(s_meshes):
+            if obj and obj.name in bpy.data.objects:
+                me = obj.data if obj.type == "MESH" else None
+                bpy.data.objects.remove(obj, do_unlink=True)
+                if me and me.users == 0:
+                    bpy.data.meshes.remove(me)
+    t_render = time.perf_counter() - t3
+
+    t4 = time.perf_counter()
+    pages_info = _pack_and_verify(layer_name, SERPENT_ANIMS, order, work_sub, cutoff=0.03)
+    t_pack = time.perf_counter() - t4
+
+    total_s = time.perf_counter() - t0
+    print(
+        f"[TIER3] saved {layer_name}: frames={len(order)} pages=[{', '.join(pages_info)}] "
+        f"Time=(build {t_build:.1f}s, rig {t_rig:.1f}s, key {t_key:.1f}s, render {t_render:.1f}s, pack {t_pack:.1f}s, total {total_s:.1f}s)",
+        flush=True,
+    )
+    return {"name": layer_name, "frames": len(order), "pages": pages_info, "total_s": round(total_s, 1)}
+
+
 def main():
     os.makedirs(WORK_DIR, exist_ok=True)
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -315,7 +411,7 @@ def main():
                     only_set = {x.strip() for x in val.split(",") if x.strip()}
 
     jobs = [
-        ("giant_serpent", lambda: export_standard_creature("giant_serpent", build_giant_serpent, SERPENT_ANIMS, rig_serpent, pose_serpent, 0.03)),
+        ("giant_serpent", export_serpent),
         ("cannibal",      lambda: export_standard_creature("cannibal",      build_cannibal,      CANNIBAL_ANIMS, rig_cannibal, pose_cannibal, 0.03)),
         ("lich",          export_lich),
         ("moose",         lambda: export_standard_creature("moose",         build_moose,         MOOSE_ANIMS,    rig_moose,    pose_moose,    0.02)),

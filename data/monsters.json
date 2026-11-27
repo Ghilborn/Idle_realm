@@ -6,7 +6,7 @@
 	"biomes": {
 		"meadow": { "deer": 4, "wolf": 3, "wild_boar": 2, "cutpurse": 1, "bandit_archer": 1 },
 		"swamp": { "bog_ghoul": 4, "goblin_shaman": 1 },
-		"desert": { "dune_reaver": 3, "skeleton": 2, "sand_witch": 1 }
+		"desert": { "giant_scorpion": 3, "dune_walker": 3, "ophidian_warrior": 2, "ophidian_slinger": 2, "ophidian_shaman": 1 }
 	},
 	"monsters": {
 		"deer": {
@@ -39,15 +39,32 @@
 			"speed": 2.4, "aggro": 7, "body": ["goblin_shaman"], "weapon": "", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [12, 28], "items": { "bandage": 0.4, "firefly_jar:trinket": 0.02, "spellbook:ember_codex": 0.03, "spellbook:mirefen_psalter": 0.01, "spell_glow": 0.04 } }
 		},
-		"dune_reaver": {
-			"name": "Dune Reaver", "hp": 52, "damage": [5, 10], "swing_seconds": 2.5, "skill": 48, "armor": 2,
-			"speed": 2.7, "aggro": 7, "body": ["leather_armor", "male_head3"], "weapon": "sword", "tint": [1.0, 0.85, 0.6],
-			"loot": { "gold": [16, 36], "items": { "bandage": 0.3, "spell_glow": 0.02 } }
+		"giant_scorpion": {
+			"name": "Giant Scorpion", "animal": true, "hp": 58, "damage": [5, 9], "swing_seconds": 2.4, "skill": 49, "armor": 4,
+			"speed": 2.5, "aggro": 7, "body": ["giant_scorpion"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"on_hit_dot": { "kind": "venom", "dps": 2.0, "seconds": 4.0 },
+			"loot": { "gold": [16, 36], "items": { "leather": 0.45, "bandage": 0.2 } }
 		},
-		"sand_witch": {
-			"name": "Sand Witch", "hp": 40, "damage": [7, 12], "swing_seconds": 2.6, "skill": 50, "armor": 0,
-			"speed": 2.4, "aggro": 7, "body": ["goblin_shaman"], "weapon": "", "tint": [1.0, 0.85, 0.55],
-			"loot": { "gold": [18, 40], "items": { "spellbook:saltglass_almanac": 0.05, "moonstone:trinket": 0.02, "glacial_staff:ash_logs": 0.06 } }
+		"dune_walker": {
+			"name": "Dune Walker", "hp": 48, "damage": [6, 10], "swing_seconds": 2.1, "skill": 50, "armor": 2,
+			"speed": 2.9, "aggro": 8, "body": ["dune_walker_nomad"], "body_variants": [["dune_walker_nomad"], ["dune_walker_stalker"], ["dune_walker_raider"]], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"loot": { "gold": [18, 38], "items": { "bandage": 0.35, "cloth": 0.3, "spell_glow": 0.02 } }
+		},
+		"ophidian_warrior": {
+			"name": "Ophidian Warrior", "hp": 66, "damage": [6, 12], "swing_seconds": 2.5, "skill": 52, "armor": 4,
+			"speed": 2.4, "aggro": 7, "body": ["ophidian_warrior"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"loot": { "gold": [20, 42], "items": { "bandage": 0.3, "silver_ore": 0.12, "spell_glow": 0.02 } }
+		},
+		"ophidian_slinger": {
+			"name": "Ophidian Slinger", "hp": 42, "damage": [5, 10], "swing_seconds": 2.3, "skill": 50, "armor": 1,
+			"speed": 2.6, "aggro": 8, "attack_range": 5, "projectile": "sling_stone", "body": ["ophidian_slinger"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"loot": { "gold": [16, 34], "items": { "bandage": 0.25, "arrows": 0.35 } }
+		},
+		"ophidian_shaman": {
+			"name": "Ophidian Shaman", "hp": 44, "damage": [7, 13], "swing_seconds": 2.7, "skill": 52, "armor": 1,
+			"speed": 2.3, "aggro": 8, "attack_range": 5, "projectile": "venom_bolt", "body": ["ophidian_shaman"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"on_hit_dot": { "kind": "venom", "dps": 1.5, "seconds": 3.0 },
+			"loot": { "gold": [22, 46], "items": { "spellbook:saltglass_almanac": 0.05, "moonstone:trinket": 0.02, "glacial_staff:ash_logs": 0.06 } }
 		},
 		"bog_ghoul": {
 			"name": "Bog Ghoul", "hp": 55, "damage": [5, 10], "swing_seconds": 2.4, "skill": 50, "armor": 1,

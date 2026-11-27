@@ -144,6 +144,11 @@ var _hp_regen := 0.12
 var _rest_hp_regen := 1.0
 var blessing_until := -1.0  # clock time a shrine blessing wears off
 var _dungeon_since := 0.0
+var _dot_left := 0.0
+var _dot_rate := 0.0
+var _dot_kind := ""
+var _dot_tick := 0.0
+var _dot_source: Monster = null
 
 
 func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed: int, forced: Personality = null) -> void:
@@ -306,6 +311,7 @@ func set_dev_mode(on: bool) -> void:
 	_dev_portal_cd = 0.0
 	obeys_locks = not on
 	if on:
+		clear_dot()
 		plan.clear()
 		_path.clear()
 		_step_t = 0.0
@@ -457,6 +463,7 @@ func step(delta: float) -> void:
 				if not alt.is_empty():
 					_start(alt)
 	_regen(delta)
+	_tick_dot(delta)
 	_regen_mana(delta)
 	_tend_gear(delta)
 	_blink(delta)
@@ -1578,6 +1585,53 @@ func dodged(attacker: Monster) -> void:
 	skills.use("defense", float(attacker.def.get("swing_seconds", 2.5)), _rng)
 
 
+## Poison, venom, or a burn on the hero: `per_second` damage for `seconds` (a fresh dose replaces a weaker one).
+func apply_dot(per_second: float, seconds: float, kind: String = "venom", source: Monster = null) -> void:
+	if not can_be_attacked() or per_second <= 0.0 or seconds <= 0.0:
+		return
+	if per_second >= _dot_rate or _dot_left <= 0.0:
+		_dot_rate = per_second
+	_dot_left = maxf(_dot_left, seconds)
+	_dot_kind = kind
+	if source != null:
+		_dot_source = source
+
+
+func clear_dot() -> void:
+	_dot_left = 0.0
+	_dot_rate = 0.0
+	_dot_kind = ""
+	_dot_tick = 0.0
+	_dot_source = null
+
+
+func has_dot() -> bool:
+	return _dot_left > 0.0
+
+
+func _tick_dot(delta: float) -> void:
+	if _dot_left <= 0.0:
+		return
+	if is_ghost or not can_be_attacked():
+		clear_dot()
+		return
+	_dot_left -= delta
+	_dot_tick += delta
+	if _dot_tick >= 1.0:
+		_dot_tick -= 1.0
+		var dmg := maxi(1, roundi(_dot_rate))
+		hp -= dmg
+		FloatingText.spawn(_world, position + Vector2(0, -16), "%s -%d" % [_dot_kind, dmg], {"venom": Color("7ed957"), "poison": Color("8ad04a")}.get(_dot_kind, Color("ff8a3a")))
+		if hp <= 0.0:
+			var killer: Monster = _dot_source if (_dot_source != null and is_instance_valid(_dot_source)) else null
+			clear_dot()
+			_die(killer)
+			return
+		_stats_updated()
+	if _dot_left <= 0.0:
+		clear_dot()
+
+
 func _fight_tick(delta: float) -> void:
 	var target: Monster = plan.get("target")
 	if target == null or not is_instance_valid(target) or not target.is_alive():
@@ -1754,11 +1808,12 @@ func _regen(delta: float) -> void:
 
 
 func _die(killer: Monster) -> void:
+	clear_dot()
 	hp = 0.0
 	is_ghost = true
 	stats["deaths"] += 1
 	_horse_falls()
-	grudge_kind = killer.kind if personality.k("grudge") > 0.0 else ""
+	grudge_kind = killer.kind if (killer != null and personality.k("grudge") > 0.0) else ""
 	# Everything carried stays on the corpse.
 	var contents := bag.items.duplicate()
 	bag.items.clear()
@@ -1769,7 +1824,7 @@ func _die(killer: Monster) -> void:
 	corpse.setup(_world, cell, hero_name, _sprite.sprite_frames, facing_name(), contents, gold,
 		clock + float(Combat.data().get("corpse_decay_seconds", 1800)))
 	gold = 0
-	say("death", {"monster": killer.display_name})
+	say("death", {"monster": killer.display_name if killer != null else "venom"})
 	life.on_death()
 	_boss_lost()
 	# Respawn alive at the town healer straight away; the corpse run comes next.
@@ -1791,6 +1846,7 @@ func _die(killer: Monster) -> void:
 
 
 func _resurrect() -> void:
+	clear_dot()
 	is_ghost = false
 	hp = max_hp * float(Combat.data().get("resurrect_hp_fraction", 0.5))
 	_sprite.modulate = Color.WHITE

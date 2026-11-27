@@ -7585,6 +7585,23 @@ func _test_fort_kit() -> void:
 	var barracks: Dictionary = (fort["buildings"] as Array)[0]
 	_check(Interiors.handles(barracks), "%s Barracks must be handled by Interiors" % fort["name"])
 	_check(Building.kit_ready(barracks), "%s Barracks must be Kit v3 ready" % fort["name"])
+	_check((fort["chests"] as Array).size() == 2, "%s Fort should have exact 2 treasure chests (got %d)" % [fort["name"], (fort["chests"] as Array).size()])
+	var lay: Dictionary = g.interiors.layout_of(barracks)
+	var bunks := 0
+	var dec_chests := 0
+	var single_beds := 0
+	for fl: Dictionary in lay.get("floors", []):
+		for it: Dictionary in fl.get("furniture", []):
+			var fk := String(it.get("tag", ""))
+			if fk == "bunk":
+				bunks += 1
+			elif fk == "chest":
+				dec_chests += 1
+			elif fk == "bed":
+				single_beds += 1
+	_check(bunks == 0, "%s Barracks should use single beds, not bunkbeds (got %d bunks)" % [fort["name"], bunks])
+	_check(dec_chests == 0, "%s Barracks should have 0 decorative chests (got %d)" % [fort["name"], dec_chests])
+	_check(single_beds >= 1, "%s Barracks should place at least 1 single bed (got %d)" % [fort["name"], single_beds])
 	var b_rect: Rect2i = barracks["rect"]
 	var b_interior: Rect2i = barracks["interior"]
 

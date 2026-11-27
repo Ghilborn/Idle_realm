@@ -1098,22 +1098,23 @@ func _layout_fort(p: Dictionary, rng: RandomNumberGenerator) -> void:
 				"v": float(tr.position.y) + float(tr.size.y - 1) * 0.5,
 			})
 
-	# 8. Optional second lootable Kit v3 treasure chest in the courtyard on larger forts (r >= 9).
-	if r >= 9:
-		var yard_chest_spots: Array[Vector2i] = [
-			Vector2i(b_rect.end.x + 1, b_rect.end.y - 1),
-			Vector2i(b_rect.position.x - 2, b_rect.end.y - 1),
-			Vector2i(c.x + 3, cf_cell.y),
-			Vector2i(c.x - 3, cf_cell.y),
-		]
-		for yc in yard_chest_spots:
-			if not occupied.has(yc) and not tent_reserved.has(yc) and not walkway.has(yc) \
-					and int(p["cells"].get(yc, -1)) == WorldGenerator.Tile.ROAD:
-				_put(p, yc, WorldGenerator.Tile.BUILDING)
-				occupied[yc] = true
-				p["props"].append({"cell": yc, "kind": "chest", "blocks": true, "facing": "S"})
-				p["chests"].append({"cell": yc, "locked": rng.randf() < 0.4, "boss": false, "level": 1})
-				break
+	# 8. Second lootable Kit v3 treasure chest in the courtyard (every fort has exact 2 chests: 1 indoors + 1 in yard).
+	var yard_chest_spots: Array[Vector2i] = [
+		Vector2i(b_rect.end.x + 1, b_rect.end.y - 1),
+		Vector2i(b_rect.position.x - 2, b_rect.end.y - 1),
+		Vector2i(c.x + 3, cf_cell.y),
+		Vector2i(c.x - 3, cf_cell.y),
+		Vector2i(c.x + 2, cf_cell.y + 1),
+		Vector2i(c.x - 2, cf_cell.y + 1),
+	]
+	for yc in yard_chest_spots:
+		if not occupied.has(yc) and not tent_reserved.has(yc) and not walkway.has(yc) \
+				and int(p["cells"].get(yc, -1)) == WorldGenerator.Tile.ROAD:
+			_put(p, yc, WorldGenerator.Tile.BUILDING)
+			occupied[yc] = true
+			p["props"].append({"cell": yc, "kind": "chest", "blocks": true, "facing": "S"})
+			p["chests"].append({"cell": yc, "locked": rng.randf() < 0.4, "boss": false, "level": 1})
+			break
 
 	# 9. Military & outlaw courtyard props (both styles): weapon racks, training dummies, archery
 	#    targets, and supply crates/barrels/sacks in visible courtyard wings.

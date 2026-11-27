@@ -74,9 +74,12 @@
 				{"type": "armoury_hall", "min_cells": 9, "optional": true}
 			],
 			"furniture": {
-				"barracks_room": ["bunk", "chest", "weapon_rack"],
+				"barracks_room": ["bed", "weapon_rack"],
 				"guard_room": ["table", "chair", "weapon_rack"],
-				"armoury_hall": ["weapon_rack", "armour_stand", "chest"]
+				"armoury_hall": ["weapon_rack", "armour_stand"],
+				"bedroom": ["bed", "chair", "wardrobe"],
+				"storeroom": ["shelf", "barrel", "crate"],
+				"loft": ["bed", "crate"]
 			},
 			"roles": {"guard": 6, "captain": 1},
 			"services": [],

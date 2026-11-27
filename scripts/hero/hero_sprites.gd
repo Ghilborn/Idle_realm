@@ -265,6 +265,13 @@ static func _meta(layer: String) -> Dictionary:
 	return m
 
 
+## Frees one layer's decoded pages (safe while worker threads compose looks).
+static func release_layer(layer: String) -> void:
+	_meta_lock.lock()
+	_meta_cache.erase(layer)
+	_meta_lock.unlock()
+
+
 ## Frees the decoded layer pages (each look keeps its own composed atlas).
 static func release_layers() -> void:
 	_meta_lock.lock()

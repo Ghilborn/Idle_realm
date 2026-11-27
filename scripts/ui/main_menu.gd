@@ -112,6 +112,7 @@ func _show_title() -> void:
 	col.add_child(Control.new())
 	if not _chars.is_empty():
 		var last: Dictionary = _chars[0]
+		_session().prefetch(last["path"])  # the world for "Continue" is made while the menu is open
 		col.add_child(_button("Continue as %s" % last["name"], func() -> void: _session().play(last["path"]), 30))
 		col.add_child(_button("Characters (%d)" % _chars.size(), _show_characters))
 	col.add_child(_button("New Character", _show_create))
@@ -208,6 +209,7 @@ func _ago(unix: float) -> String:
 # --- Character creation ----------------------------------------------------------------
 
 func _show_create() -> void:
+	_session().prefetch("")  # (a new hero: the world made ahead for "Continue" is not wanted; it starts again on Back)
 	_clear_page()
 	_class_id = Archetypes.default_id()
 	_female = false

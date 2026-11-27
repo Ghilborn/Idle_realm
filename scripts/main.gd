@@ -62,9 +62,16 @@ func _ready() -> void:
 
 	_prof("start")
 	await _load_step("Shaping the land…", 0.05)
-	if _staged:  # (on a worker thread: the loading screen keeps moving; nothing else runs meanwhile)
+	var pre: Dictionary = {}
+	if _staged and session.has_prefetch(_save_path):  # "Continue": the world was made while the menu was open
+		var t_wait := Time.get_ticks_msec()
+		while session.prefetch_busy():
+			await _load_step("Shaping the land…", 0.05 + 0.25 * minf(1.0, (Time.get_ticks_msec() - t_wait) / 5000.0))
+		pre = session.take_prefetch()
+		generator = pre["generator"]
+	elif _staged:  # (on a worker thread: the loading screen keeps moving; nothing else runs meanwhile)
 		var made: Array = []
-		await _run_staged(func() -> void: made.append(WorldGenerator.new(world_seed, world_cfg)), "Shaping the land…", 0.05, 0.25, 5000.0)
+		await _run_staged(func() -> void: made.append(WorldGenerator.new(world_seed, world_cfg)), "Shaping the land…", 0.05, 0.3, 5000.0)
 		generator = made[0]
 	else:
 		generator = WorldGenerator.new(world_seed, world_cfg)
@@ -72,14 +79,31 @@ func _ready() -> void:
 	if _user_arg("demo") == "heights":
 		_heights_demo = HeightDemo.stamp(generator)
 
-	await _load_step("Waking your hero…", 0.27)
+	if _staged:  # the roads round where the hero will stand, a slice a frame (as for a teleport): placing
+		# the hero (restoring a save) would otherwise route them all at once
+		var at: Variant = (save.get("hero", {}) as Dictionary).get("cell", generator.town.spawn_cell)
+		if at is Vector2i:
+			if pre.is_empty():  # what placing the hero draws (the waystones, the props' art); made ahead, these are too
+				await _run_staged(func() -> void:
+					generator.waystones.near(at, 90.0)
+					SettlementStreamer.warm_up_scenery(), "Laying the roads…", 0.3, 0.36, 3000.0)
+			var t_roads := Time.get_ticks_msec()
+			while not generator.roads.warm_step(at, 60000):
+				await _load_step("Laying the roads…", 0.3 + 0.2 * minf(1.0, (Time.get_ticks_msec() - t_roads) / 4500.0))
+	await _load_step("Waking your hero…", 0.5)
 	world = WorldMap.new()
 	world.name = "WorldMap"
 	world.setup(generator, world_cfg)
 	_prof("world.setup")
 	add_child(world)
+	# Far chunks fill in over the first frames (and while walking): set before the hero is placed,
+	# or restoring a save (a teleport to the saved spot) drew every chunk round it at once (~18 s).
+	world.slice_unloads = true
+	world.defer_draws = true
+	GroundBlend.threaded = true
 	if not save.is_empty():
 		SaveGame.restore_world(world, save.get("world", {}))
+	await _load_step("Waking your hero…", 0.52)  # (each big piece of placing the hero gets a frame of its own)
 
 	# The hero starts in the town plaza (or in a chosen biome, for testing).
 	hero = Hero.new()
@@ -90,8 +114,12 @@ func _ready() -> void:
 	hero.setup(world, saved_hero.get("cell", _start_cell()), Archetypes.hero_config(hero_cfg, klass), world_seed)
 	_prof("hero.setup")
 	if not saved_hero.is_empty():
+		await _load_step("Waking your hero…", 0.54)
 		SaveGame.restore_hero(hero, saved_hero)
+		_prof("restore_hero")
+		await _load_step("Waking your hero…", 0.56)
 		_settle_into_city()
+		_prof("settle")
 	elif not klass.is_empty():
 		Archetypes.apply(hero, klass, new_spec.get("stats", {}), String(new_spec.get("name", "")))
 		hero.set_female(bool(new_spec.get("female", false)))
@@ -145,6 +173,7 @@ func _ready() -> void:
 	hero.add_child(camera)
 	camera.make_current()
 	_prof("camera")
+	await _load_step("Waking your hero…", 0.58)
 
 	jump_warmer = JumpWarmer.new()
 	jump_warmer.name = "JumpWarmer"
@@ -311,12 +340,18 @@ func _ready() -> void:
 	pois.name = "Locations"
 	add_child(pois)
 	pois.setup(world, hero)
+	_prof("pois.setup")
 	city = SettlementStreamer.new()
 	city.name = "City"
 	add_child(city)
 	var warmed := false
-	if _staged:  # the city's art (prop atlases, building kit, townsfolk looks: seconds) on worker threads
-		await _run_staged(SettlementStreamer.warm_up_scenery, "Raising the city…", 0.37, 0.5, 3000.0)
+	if not pre.is_empty():  # made ahead with the world
+		for i in (pre["looks"] as Array).size():
+			HeroSprites.put_cached(pre["looks"][i][0], pre["looks"][i][1], pre["built"][i], HeroSprites.WALK_ONLY_COLUMNS)
+		warmed = true
+	elif _staged:  # the city's art (prop atlases, building kit, townsfolk looks: seconds) on worker threads
+		if not save.has("hero"):  # (else done before the hero was placed)
+			await _run_staged(SettlementStreamer.warm_up_scenery, "Raising the city…", 0.6, 0.7, 3000.0)
 		var looks: Array = SettlementStreamer.townsfolk_looks(generator.town).filter(func(l: Array) -> bool:
 			return not HeroSprites.is_cached(l[0], l[1], HeroSprites.WALK_ONLY_COLUMNS))
 		var made: Array = []
@@ -325,12 +360,13 @@ func _ready() -> void:
 			made[i] = HeroSprites.build(looks[i][0], looks[i][1], HeroSprites.WALK_ONLY_COLUMNS), looks.size())
 		var t_looks := Time.get_ticks_msec()
 		while not WorkerThreadPool.is_group_task_completed(group):
-			await _load_step("Raising the city…", 0.5 + 0.2 * minf(1.0, (Time.get_ticks_msec() - t_looks) / 3000.0))
+			await _load_step("Raising the city…", 0.7 + 0.15 * minf(1.0, (Time.get_ticks_msec() - t_looks) / 3000.0))
 		WorkerThreadPool.wait_for_group_task_completion(group)
 		for i in looks.size():
 			HeroSprites.put_cached(looks[i][0], looks[i][1], made[i], HeroSprites.WALK_ONLY_COLUMNS)
 		warmed = true
 	city.setup(world, generator.town, warmed)
+	_prof("city.setup")
 
 	spawner = MonsterSpawner.new()
 	spawner.name = "Monsters"
@@ -342,11 +378,7 @@ func _ready() -> void:
 		_set_pausable()
 
 	_prof("pois+spawner")
-	await _load_step("Laying the roads…", 0.72)
-	if _staged:  # a slice a frame (as for a teleport), so the loading screen keeps moving
-		var t_roads := Time.get_ticks_msec()
-		while not generator.roads.warm_step(hero.cell, 60000):
-			await _load_step("Laying the roads…", 0.72 + 0.2 * minf(1.0, (Time.get_ticks_msec() - t_roads) / 4500.0))
+	await _load_step("Laying the roads…", 0.9)
 	generator.roads.warm_around(hero.cell)  # route the roads round the start now, not as hitches in the first seconds
 	_prof("roads warm")
 	await _load_step("Opening the shops…", 0.93)
@@ -355,9 +387,6 @@ func _ready() -> void:
 		hero.service_building(svc)
 	generator.town.service_nearest("tavern", hero.cell, {"interiors": generator.interiors})  # (what Brain._taverns asks for the home city)
 	_prof("services warm")
-	world.slice_unloads = true
-	world.defer_draws = true  # far chunks fill in over the first frames (and while walking)
-	GroundBlend.threaded = true
 	world.update_around(hero.cell)
 	_prof("update_around")
 	city.flush(1)  # the city round the hero at once; the rest streams in over the next frames

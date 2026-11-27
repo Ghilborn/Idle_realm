@@ -61,6 +61,16 @@ static func build_cached(body_layers: Array[String], weapon: String, columns: in
 	return _cache[key]
 
 
+## True when build_cached() has these frames already.
+static func is_cached(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> bool:
+	return _cache.has(_look_key(body_layers, weapon, columns, offhand))
+
+
+## Keeps frames made with build() (e.g. on a worker thread) for build_cached(). Main thread only.
+static func put_cached(body_layers: Array[String], weapon: String, frames: SpriteFrames, columns: int = COLUMNS, offhand: String = "") -> void:
+	_cache[_look_key(body_layers, weapon, columns, offhand)] = frames
+
+
 static func _look_key(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> String:
 	return "%s|%s|%s|%d" % [",".join(body_layers), weapon, offhand, columns]
 

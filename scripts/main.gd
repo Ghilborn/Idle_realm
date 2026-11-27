@@ -62,7 +62,12 @@ func _ready() -> void:
 
 	_prof("start")
 	await _load_step("Shaping the land…", 0.05)
-	generator = WorldGenerator.new(world_seed, world_cfg)
+	if _staged:  # (on a worker thread: the loading screen keeps moving; nothing else runs meanwhile)
+		var made: Array = []
+		await _run_staged(func() -> void: made.append(WorldGenerator.new(world_seed, world_cfg)), "Shaping the land…", 0.05, 0.25, 5000.0)
+		generator = made[0]
+	else:
+		generator = WorldGenerator.new(world_seed, world_cfg)
 	_prof("generator")
 	if _user_arg("demo") == "heights":
 		_heights_demo = HeightDemo.stamp(generator)
@@ -302,7 +307,6 @@ func _ready() -> void:
 	add_child(lights)
 	hero.make_lights()  # a faint glow, the torch (lit when dark) and any light trinket
 
-	await _load_step("Raising the city…", 0.37)
 	pois = PoiManager.new()
 	pois.name = "Locations"
 	add_child(pois)
@@ -310,7 +314,23 @@ func _ready() -> void:
 	city = SettlementStreamer.new()
 	city.name = "City"
 	add_child(city)
-	city.setup(world, generator.town)
+	var warmed := false
+	if _staged:  # the city's art (prop atlases, building kit, townsfolk looks: seconds) on worker threads
+		await _run_staged(SettlementStreamer.warm_up_scenery, "Raising the city…", 0.37, 0.5, 3000.0)
+		var looks: Array = SettlementStreamer.townsfolk_looks(generator.town).filter(func(l: Array) -> bool:
+			return not HeroSprites.is_cached(l[0], l[1], HeroSprites.WALK_ONLY_COLUMNS))
+		var made: Array = []
+		made.resize(looks.size())
+		var group := WorkerThreadPool.add_group_task(func(i: int) -> void:
+			made[i] = HeroSprites.build(looks[i][0], looks[i][1], HeroSprites.WALK_ONLY_COLUMNS), looks.size())
+		var t_looks := Time.get_ticks_msec()
+		while not WorkerThreadPool.is_group_task_completed(group):
+			await _load_step("Raising the city…", 0.5 + 0.2 * minf(1.0, (Time.get_ticks_msec() - t_looks) / 3000.0))
+		WorkerThreadPool.wait_for_group_task_completion(group)
+		for i in looks.size():
+			HeroSprites.put_cached(looks[i][0], looks[i][1], made[i], HeroSprites.WALK_ONLY_COLUMNS)
+		warmed = true
+	city.setup(world, generator.town, warmed)
 
 	spawner = MonsterSpawner.new()
 	spawner.name = "Monsters"
@@ -323,6 +343,10 @@ func _ready() -> void:
 
 	_prof("pois+spawner")
 	await _load_step("Laying the roads…", 0.72)
+	if _staged:  # a slice a frame (as for a teleport), so the loading screen keeps moving
+		var t_roads := Time.get_ticks_msec()
+		while not generator.roads.warm_step(hero.cell, 60000):
+			await _load_step("Laying the roads…", 0.72 + 0.2 * minf(1.0, (Time.get_ticks_msec() - t_roads) / 4500.0))
 	generator.roads.warm_around(hero.cell)  # route the roads round the start now, not as hitches in the first seconds
 	_prof("roads warm")
 	await _load_step("Opening the shops…", 0.93)
@@ -390,6 +414,16 @@ func _load_step(step: String, done: float) -> void:
 		return
 	get_node("/root/Session").show_loading("", step, done)
 	await get_tree().process_frame
+
+
+## Runs `job` on a worker thread while the loading screen keeps drawing; the bar moves from `from`
+## towards `to` over about `expect_msec`. Nothing else runs meanwhile (Main stands still).
+func _run_staged(job: Callable, step: String, from: float, to: float, expect_msec: float) -> void:
+	var task := WorkerThreadPool.add_task(job)
+	var t0 := Time.get_ticks_msec()
+	while not WorkerThreadPool.is_task_completed(task):
+		await _load_step(step, lerpf(from, to, minf(1.0, (Time.get_ticks_msec() - t0) / expect_msec)))
+	WorkerThreadPool.wait_for_task_completion(task)
 
 
 func _set_pausable() -> void:

@@ -1,6 +1,7 @@
 extends Control
 ## Studio splash: the Skunk Season Trail & AI Co. logo on white, fading in and out. Tap to
-## skip. Developer launches (any command-line options) skip straight into the game.
+## skip. Developer launches (any command-line options) skip straight into the game. The last
+## character's world starts loading meanwhile (Session.prefetch).
 ## The logo picture is assets/ui/skunk_season_logo.png (made by tools/blender/logo_text.py).
 
 const HOLD := 1.8
@@ -38,6 +39,17 @@ func _ready() -> void:
 	tw.tween_interval(HOLD)
 	tw.tween_property(logo, "modulate:a", 0.0, FADE)
 	tw.tween_callback(_next)
+	_prefetch_last.call_deferred()
+
+
+## The world for "Continue" starts being made behind the logo (on worker threads; the menu
+## carries on with it).
+func _prefetch_last() -> void:
+	await get_tree().process_frame  # (the logo is up first)
+	var session := get_node("/root/Session")
+	var chars: Array = session.characters()
+	if not chars.is_empty():
+		session.prefetch(String((chars[0] as Dictionary)["path"]))
 
 
 func _gui_input(event: InputEvent) -> void:

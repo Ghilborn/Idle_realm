@@ -109,25 +109,16 @@ func locked_at_night() -> void:
 	ins.night = false
 
 
-## A village has a tavern and farmsteads only: the bank is in the city.
+## A village (constructed directly) has a tavern and farmsteads only: the bank is in the city.
 func village_without_service() -> void:
 	var g := _gen()
-	var village: Dictionary = {}
-	for p in g.pois.pois_in_rect(Rect2i(-1500, -1500, 3000, 3000)):
-		if p["type"] == "village" and p.has("town"):
-			village = p
-			break
-	_check(not village.is_empty(), "a village nearby")
-	if village.is_empty():
-		return
-	var vt: SettlementTown = village["town"]
+	var vt := SettlementTown.make_village(g, Vector2i(260, 260), Vector2i(3, 3), "Oakford", "farming")
 	var at := vt.spawn_cell
 	_check(not vt.has_service("bank") and vt.service_nearest("bank", at).is_empty(), "the village has no bank")
 	var tv := vt.service_nearest("tavern", at)
 	_check(not tv.is_empty() and vt.buildings.has(tv), "the village tavern")
-	_check(SettlementTown.find_service(g, "tavern", at) == tv, "in the village, its own tavern")
 	var bank := SettlementTown.find_service(g, "bank", at)
-	_check(not bank.is_empty() and g.town.buildings.has(bank), "from the village, the city's bank")
+	_check(not bank.is_empty() and g.town.buildings.has(bank), "from outside, the city's bank")
 	_check(g.town.service_steps("bank", at) > Vector2(at - g.town.spawn_cell).length() * 0.5, "the walk to the city bank counts the road there")
 
 

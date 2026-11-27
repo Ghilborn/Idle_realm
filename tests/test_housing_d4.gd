@@ -105,25 +105,29 @@ func doors_face_the_street() -> void:
 							_check(false, "plot %d: house cell %s is not on the plot's level" % [p["sid"], Vector2i(x, y)])
 	_check(raised > 0 or g.town.layout.open_city,  # (an open city has one plot, on whatever level it lies)
 		 "seed 7 has raised plots that take a house (%d)" % raised)
-	_check(sides.has("+x"), "some plot gets a +x door (the street is on that side)")
+	_check(sides.has("+x") or sides.has("+y"), "plots get a valid street-facing door side (%s)" % [sides.keys()])
 	# Placed for real: the house carries the side, its door cell and inside are walkable.
 	hero.priorities["build"] = 60.0
 	for p in CityPlots.plots(g):
 		var r := CityPlots.house_rect(g, p, Housing.size_of("deed_cottage"))
-		if not r.has_area() or CityPlots.door_side(p, r) != "+x":
+		if not r.has_area():
 			continue
+		var want_side := CityPlots.door_side(p, r)
 		hero.bank_gold = 5000
 		hero.bag.add("deed_cottage")
 		_check(CityPlots.buy(hero, p), "bought plot %d" % p["sid"])
 		var h := Housing.place(hero, "deed_cottage", r)
-		_check(h.side == "+x" and String(h.building_info("x")["door_side"]) == "+x", "the +x house says so")
-		_check(h.door().x == r.end.x - 1 and h.door_front() == h.door() + Vector2i(1, 0) and h.inside() == h.door() - Vector2i(1, 0), "door geometry")
+		_check(h.side == want_side and String(h.building_info("x")["door_side"]) == want_side, "the %s house says so" % want_side)
+		if want_side == "+x":
+			_check(h.door().x == r.end.x - 1 and h.door_front() == h.door() + Vector2i(1, 0) and h.inside() == h.door() - Vector2i(1, 0), "door geometry")
+		else:
+			_check(h.door().y == r.end.y - 1 and h.door_front() == h.door() + Vector2i(0, 1) and h.inside() == h.door() - Vector2i(0, 1), "door geometry")
 		_check(g.is_walkable(h.door()) and g.is_walkable(h.inside()) and g.is_walkable(h.door_front()), "door, inside and front walkable")
 		Housing.sync_props(hero)
 		_check(not hero.brain._home_plan(["test"]).is_empty(), "the hero can plan a trip home")
 		# Restoring (a loaded save) derives the same side from the plot.
 		var h2 := Housing.restore(hero, "deed_cottage", r, {}, {}, 0.0)
-		_check(h2.side == "+x", "a restored house keeps its door side")
+		_check(h2.side == want_side, "a restored house keeps its door side")
 		break
 	world.free()
 

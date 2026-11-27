@@ -299,23 +299,18 @@ func _adjacent_spot(target: Vector2i) -> Vector2i:
 
 
 ## Known locations worth a visit: unvisited places (Sightseer, Curious, Treasure Hunter
-## like these more), and shrines whenever the hero isn't blessed (Devout heroes pray often).
+## like these more), and revisits to poke around.
 func _add_visits(out: Array[Dictionary]) -> void:
 	var p := hero.personality
 	var best := {}
 	for entry: Dictionary in hero.memory.places.values():
 		var poi: Dictionary = entry["poi"]
-		var is_shrine: bool = poi["type"] == "shrine"
-		if poi["type"] == "waystone":
-			continue  # nothing to find at the stones
+		var ptype := String(poi.get("type", ""))
+		if ptype == "waystone" or ptype == "shrine":
+			continue  # nothing to find at the stones (shrines removed in 3-biome overhaul)
 		var appeal := 0.0
 		var reasons: Array[String] = []
-		if is_shrine:
-			if hero.is_blessed() or hero.clock - hero.memory.last_prayer < 900.0:
-				continue
-			appeal = 0.12 * pow(p.bias("shrine"), _k())
-			reasons.append("a blessing")
-		elif not bool(entry["visited"]):
+		if not bool(entry["visited"]):
 			appeal = 0.16 * pow(p.bias("poi"), _k()) * (1.0 + 0.5 * maxf(0.0, p.bias("dungeon") - 1.0))
 			reasons.append("never been")
 		else:
@@ -330,7 +325,7 @@ func _add_visits(out: Array[Dictionary]) -> void:
 			appeal *= clampf(since / 1800.0, 0.5, 1.5)
 			reasons.append("a good place to poke around")
 		# Don't stroll into a garrison that would kill us.
-		var garrison: Dictionary = poi["monsters"]
+		var garrison: Dictionary = poi.get("monsters", {})
 		if not garrison.is_empty():
 			var total := 0.0
 			var w := 0.0
@@ -345,11 +340,11 @@ func _add_visits(out: Array[Dictionary]) -> void:
 		var score := appeal - _travel(dist)
 		if best.is_empty() or score > float(best["score"]):
 			var spot := hero.nearest_walkable(poi["center"], 6)
-			var revisit := bool(entry["visited"]) and not is_shrine
+			var revisit := bool(entry["visited"])
 			best = _plan(Act.VISIT, spot, poi["center"], score, ("Poking around %s" if revisit else "Visiting %s") % poi["name"],
-				_why(["bias.poi", "bias.shrine", "bias.dungeon"], reasons), hero.rng().randf_range(25.0, 45.0) if revisit else 6.0, "cast" if is_shrine or revisit else "stance")
+				_why(["bias.poi", "bias.dungeon"], reasons), hero.rng().randf_range(25.0, 45.0) if revisit else 6.0, "cast" if revisit else "stance")
 			best["poi"] = poi
-			best["poi_type"] = String(poi.get("type", ""))
+			best["poi_type"] = ptype
 			best["revisit"] = revisit
 	if not best.is_empty():
 		out.append(best)
@@ -874,16 +869,13 @@ func _add_gather(out: Array[Dictionary], act: int, search_act: int, tile: int, w
 		var why_extra: Array[String] = ["none known nearby"]
 		if kind == "mining":
 			# Everyone in the land knows where the great mountains lie: head straight for the
-			# nearest, to dig at its foot.
+			# nearest, to dig at its foot (mountains occur in all 3 biomes).
 			var foot := _mountain_foot()
 			if foot.x != 99999:
 				search = {"target": foot, "likes": 1.0, "dist": Vector2(foot - hero.cell).length()}
 				why_extra.append("heading for the mountains")
 			else:
-				var mountains: Array = []
-				for key: String in (Gathering.data()["mining"] as Dictionary).get("mineable_biomes", []):
-					mountains.append(WorldGenerator.BIOME_KEYS.find(key))
-				search = _explore_target(mountains)
+				search = _explore_target()
 				why_extra.append("heading for the mountains")
 		if not search.is_empty():
 			out.append(_plan(search_act, search["target"], search["target"],

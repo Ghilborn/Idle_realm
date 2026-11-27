@@ -254,11 +254,16 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 				spec[k] = ov[k]
 	var rr: Array = spec.get("radius", [4, 8])
 	var radius := rng.randi_range(int(rr[0]), int(rr[1]))
+	var monster_count := roundi(radius * float(spec.get("monsters_per_radius", 0.0)))
+	if type == "camp":
+		monster_count = clampi(roundi(lerpf(2.0, 3.0, float(radius - 4) / 3.0)), 2, 3)
+	elif type == "fort":
+		monster_count = clampi(roundi(lerpf(5.0, 10.0, float(radius - 6) / 6.0)), 5, 10)
 	var p := {
 		"id": r, "type": type, "label": spec.get("label", type.capitalize()), "center": center,
 		"radius": radius, "rect": Rect2i(center - Vector2i(radius, radius), Vector2i(radius * 2 + 1, radius * 2 + 1)),
 		"cells": {}, "props": [], "chests": [], "buildings": [], "monsters": spec.get("monsters", {}),
-		"monster_count": roundi(radius * float(spec.get("monsters_per_radius", 0.0))),
+		"monster_count": monster_count,
 		"boss": String(spec.get("boss", "")) if not spec.has("boss_min_radius") else "",
 		"npc_specs": [], "town": null, "safe": false, "anchored": anchored,
 	}
@@ -329,15 +334,16 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 	var types: Dictionary = data().get("types", {})
 	var biome_key: String = WorldGenerator.BIOME_KEYS[_g().biome_at(center)]
 	var type := _pick_type(types, biome_key, rng.randf())
-	# A mountain in the region: caves and mines open at the foot of its cliffs.
+	# A mountain in the region: caves and mines open at the foot of its cliffs in ALL 3 biomes
+	# (including Desert, which has no normal surface POIs so `_pick_type` returns "").
 	var anchored := false
 	var foot := _mountain_foot(r, rng, inset)
 	if foot.x != 99999 and rng.randf() < float(data().get("mountain_entrance_chance", 0.75)):
 		center = foot
 		type = "mine" if rng.randf() < 0.5 else "cave"
 		anchored = true
-	if type == "village":  # villages are big: keep the whole clearing inside the region
-		center = r * region + Vector2i(region / 2 + rng.randi_range(-5, 5), region / 2 + rng.randi_range(-5, 5))
+	if type == "":
+		return {"type": "", "center": center, "anchored": false, "nothing": true}
 	return {"type": type, "center": center, "anchored": anchored, "nothing": false}
 
 
@@ -359,68 +365,14 @@ func _near_city(r: Vector2i) -> bool:
 	return not g.sites.city_plans_in(Rect2i(r * region, Vector2i(region, region)), margin).is_empty()
 
 
-## Region `r`'s extra-village dice (cheap: no land read but the biome): {ok, priority}.
-func _extra_roll(r: Vector2i) -> Dictionary:
-	var g := _g()
-	var cfg := g.sites.village_cfg()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([g.world_seed, "village_extra", r.x, r.y])
-	var ok := rng.randf() < float(cfg.get("extra_chance", 0.4))
-	var priority := rng.randf()
-	var mid := r * region + Vector2i(region / 2, region / 2)
-	ok = ok and r.x * region < Dungeons.BASE_X
-	ok = ok and Vector2(mid).length() >= float(cfg.get("home_clear", 900))  # (the home country stays as it was)
-	ok = ok and (cfg.get("extra_biomes", []) as Array).has(WorldGenerator.BIOME_KEYS[g.biome_at(mid)])
-	return {"ok": ok, "priority": priority}
+## Region `r`'s extra-village dice: disabled in 3-biome overhaul (extra cities remain active).
+func _extra_roll(_r: Vector2i) -> Dictionary:
+	return {"ok": false, "priority": 0.0}
 
 
-## Where region `r`'s extra village stands ({center, kind}), or {} when it gets none: the dice
-## must say yes, no planned village may be within min_spacing (the regions' own villages first,
-## then the extra village with the higher priority), and the land must take one. The centre is
-## the spot within `shift` of the region's middle that suits its kind best.
-func _extra_village_site(r: Vector2i) -> Dictionary:
-	var g := _g()
-	if g.sites == null:
-		return {}
-	var cfg := g.sites.village_cfg()
-	var mine := _extra_roll(r)
-	if not bool(mine["ok"]):
-		return {}
-	var mid := r * region + Vector2i(region / 2, region / 2)
-	var shift := int(cfg.get("shift", 8))
-	var spacing := float(cfg.get("min_spacing", 150))
-	var reach := int(ceil((spacing + 2 * shift + 10) / region))
-	for dy in range(-reach, reach + 1):
-		for dx in range(-reach, reach + 1):
-			if dx == 0 and dy == 0:
-				continue
-			var q := r + Vector2i(dx, dy)
-			var qmid := q * region + Vector2i(region / 2, region / 2)
-			if Vector2(qmid - mid).length() >= spacing + 2 * shift + 10:
-				continue  # (any village there is at least min_spacing away)
-			var ro := rolled(q)
-			if ro["type"] == "village":
-				return {}
-			if bool(ro["nothing"]) and not _near_city(q):
-				var other := _extra_roll(q)
-				if bool(other["ok"]) and (float(other["priority"]) > float(mine["priority"]) \
-						or (float(other["priority"]) == float(mine["priority"]) and (q.y < r.y or (q.y == r.y and q.x < r.x)))):
-					return {}
-	var sstep := maxi(1, int(cfg.get("shift_step", 4)))
-	var best := {}
-	var best_score := -INF
-	for oy in range(-shift, shift + 1, sstep):
-		for ox in range(-shift, shift + 1, sstep):
-			var c := mid + Vector2i(ox, oy)
-			var land := g.sites.village_land(c)
-			var kind := g.sites.village_kind_of(land)
-			if kind == "":
-				continue
-			var sc := WorldSites.kind_score(kind, land) + (0.5 if kind != "crossroads" else 0.0)
-			if sc > best_score:
-				best_score = sc
-				best = {"center": c, "kind": kind}
-	return best
+## Extra villages are disabled in the 3-biome overhaul (Extra Cities in WorldSites remain active).
+func _extra_village_site(_r: Vector2i) -> Dictionary:
+	return {}
 
 
 static func _pick_type(types: Dictionary, biome_key: String, x: float) -> String:

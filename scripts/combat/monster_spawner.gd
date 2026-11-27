@@ -80,19 +80,24 @@ func _dungeon_slots(chunk: Vector2i) -> Array[Dictionary]:
 	if lay.is_empty():
 		return out
 	var spec: Dictionary = (Dungeons.data()["types"] as Dictionary).get(lay["type"], {})
+	var kinds: Dictionary = spec.get("monsters", {})
+	var boss_kind := String(spec.get("boss", ""))
+	if kinds.is_empty() and boss_kind == "":
+		return out
 	var per := float(Dungeons.data().get("tiles_per_monster", 45))
 	var rooms: Array = lay["rooms"]
 	for ri in range(1, rooms.size()):
 		var room: Rect2i = rooms[ri]
 		if not area.has_point(room.get_center()):
 			continue
-		var n := maxi(1, roundi(room.get_area() / per))
-		for i in n:
-			out.append({"id": Vector3i(chunk.x, chunk.y, ri * 10 + i), "chunk": chunk, "room": room,
-				"kinds": spec.get("monsters", {}), "kind": "", "level": at["level"]})
-		if room == lay["boss_room"] and String(spec.get("boss", "")) != "":
+		if not kinds.is_empty():
+			var n := maxi(1, roundi(room.get_area() / per))
+			for i in n:
+				out.append({"id": Vector3i(chunk.x, chunk.y, ri * 10 + i), "chunk": chunk, "room": room,
+					"kinds": kinds, "kind": "", "level": at["level"]})
+		if room == lay["boss_room"] and boss_kind != "":
 			out.append({"id": Vector3i(chunk.x, chunk.y, 999), "chunk": chunk, "room": room,
-				"kinds": {}, "kind": spec["boss"], "level": at["level"], "boss": true, "region": at["region"]})
+				"kinds": {}, "kind": boss_kind, "level": at["level"], "boss": true, "region": at["region"]})
 	return out
 
 

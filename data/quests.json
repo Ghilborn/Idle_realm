@@ -9,7 +9,7 @@
 	],
 	"limits": { "min_gap_seconds": 16200, "offered": 6, "active": 5, "history": 12, "offer_cooldown_seconds": 1500, "npc_offer_chance": 0.55, "overhear_chance": 0.3, "encounter_chance": 0.04, "find_chance": 0.025 },
 	"rewards": {
-		"base_gold": { "kill": 4, "gather": 3, "craft": 14, "fish": 60, "deliver": 70, "return": 90, "find": 85, "recover": 180, "clear": 260, "slay": 700, "bounty": 170, "scout": 75, "message": 40, "pilgrimage": 95 },
+		"base_gold": { "kill": 4, "gather": 3, "craft": 14, "fish": 60, "deliver": 70, "return": 90, "find": 85, "recover": 180, "clear": 260, "slay": 700, "bounty": 170, "scout": 75, "message": 40 },
 		"magic_items": { "common": 1, "uncommon": 1, "rare": 1, "epic": 1, "legendary": 2 },
 		"gold_multiplier": 1.6
 	},
@@ -26,8 +26,7 @@
 		"slay": { "rarities": [3, 4], "weight": 1 },
 		"bounty": { "rarities": [1, 2, 3], "weight": 2 },
 		"scout": { "rarities": [0, 1, 2], "weight": 3 },
-		"message": { "rarities": [0, 1], "weight": 3 },
-		"pilgrimage": { "rarities": [1, 2], "weight": 2 }
+		"message": { "rarities": [0, 1], "weight": 3 }
 	},
 	"gather_items": [
 		{ "id": "copper_ore", "rarity": 0, "count": [12, 30] },
@@ -55,10 +54,10 @@
 		{ "id": "salmon", "rarity": 1 }, { "id": "tuna", "rarity": 2 }, { "id": "swordfish", "rarity": 3 },
 		{ "id": "moonpike", "rarity": 4 }, { "id": "pearl", "rarity": 4 }
 	],
-	"kill_kinds": ["brigand", "cutpurse", "goblin", "hill_raider", "goblin_shaman", "bog_ghoul", "skeleton"],
+	"kill_kinds": ["wolf", "wild_boar", "cutpurse", "bandit_archer", "bog_ghoul", "goblin_shaman", "dune_reaver", "skeleton", "sand_witch"],
 	"villains": {
 		"troll": { "monster": "troll", "rarity": 3, "name_parts": ["Gorm", "Brakk", "Hulgur", "Mogrash", "Thud", "Skarn"], "epithets": ["the Bridge-Breaker", "Boulder-Belly", "the Hill Grinder", "Stonegnaw"], "where": "a cave" },
-		"witch": { "monster": "witch", "rarity": 3, "name_parts": ["Morwen", "Hesper", "Grisel", "Ysolde", "Marrow", "Nettlebane"], "epithets": ["of the Fen", "the Cat-Cursed", "Hollowtooth", "the Whisperer"], "where": "a hut in the deep wood" },
+		"witch": { "monster": "witch", "rarity": 3, "name_parts": ["Morwen", "Hesper", "Grisel", "Ysolde", "Marrow", "Nettlebane"], "epithets": ["of the Fen", "the Cat-Cursed", "Hollowtooth", "the Whisperer"], "where": "a shack deep in the swamp" },
 		"dragon": { "monster": "dragon", "rarity": 4, "name_parts": ["Vorthax", "Ashmaw", "Skarrath", "Ignivar", "Cinderfang", "Zephyrax"], "epithets": ["the Ember King", "Scourge of the Peaks", "the Last Wyrm", "Skyburner"], "where": "a scorched mountaintop" }
 	},
 	"names": {
@@ -84,7 +83,7 @@
 		"times_short": ["full moon", "midsummer", "first snow", "market day", "spring fair", "harvest"],
 		"times": ["the last full moon", "midsummer", "the first snow", "market day", "the fire at the mill", "the spring fair", "harvest time", "the old duke died", "the floods", "the bridge came down"],
 		"excuses": ["love or money", "all the ale in {town}", "a king's ransom", "a hot meal and a warm bed", "any reward you could name"],
-		"places_of_note": ["the old mill", "the crossroads gibbet", "the standing stones", "the ruined chapel", "the hanged man's oak", "the burned farm", "the shepherd's hut", "the ford"]
+		"places_of_note": ["the old mill", "the crossroads gibbet", "the standing stones", "the ruined chapel", "the hanged man's oak", "the burned farm", "the shepherd's stone", "the ford"]
 	},
 	"colour": [
 		"{giver} {mannerism}.",
@@ -201,12 +200,6 @@
 			"Lights were seen moving near {place} at night, and {giver} wants someone to look.",
 			"{giver} is thinking of settling near {place}, but wants a report first.",
 			"A traveller swore that {place} hides something worth knowing, and {giver} is curious."
-		],
-		"pilgrimage": [
-			"{giver} made a vow at {shrine} long ago and is too frail to keep it now.",
-			"{giver} wants a prayer said at {shrine} for {stake_lower}.",
-			"{shrine} has gone unvisited since {time}, and {giver} fears the saints are offended.",
-			"{giver} lost someone dear and asks that a candle be lit at {shrine}."
 		]
 	},
 	"asks": {
@@ -222,8 +215,7 @@
 		"clear": ["Drive them out of {fort}; every last one.", "Clear {fort} of them, and the bounty is yours."],
 		"slay": ["Slay it, and {town} will sing your name.", "End it, and the reward is yours alone."],
 		"bounty": ["Bring {villain} to justice, and claim the bounty in {town}.", "End {villain}'s career and the reward is yours."],
-		"scout": ["Go to {place}, look around carefully, and report back to {giver}.", "Survey {place} and bring {giver} word of what you find."],
-		"pilgrimage": ["Go to {shrine}, say the prayers, and tell {giver} it is done.", "Make the journey to {shrine} and return with the blessing."]
+		"scout": ["Go to {place}, look around carefully, and report back to {giver}.", "Survey {place} and bring {giver} word of what you find."]
 	},
 	"titles": {
 		"kill": ["Thin out the {Monsters}", "Trouble on the {town} road", "{Monsters} at the gate", "A bounty on {monsters}", "The {monsters} of {landmark}", "Clear the roads"],
@@ -238,8 +230,7 @@
 		"clear": ["Retake {fort}", "The fall of {fort}", "Raise the banner over {fort}"],
 		"slay": ["Slay {villain}", "The doom of {villain}", "{villain} must fall"],
 		"bounty": ["Wanted: {villain}", "A price on {villain}", "Justice for {town}"],
-		"scout": ["Scout {place_short}", "What lies at {place_short}?", "Eyes on {place_short}", "A report from the wilds"],
-		"pilgrimage": ["Pilgrimage to {shrine}", "A vow kept", "A candle at {shrine}"]
+		"scout": ["Scout {place_short}", "What lies at {place_short}?", "Eyes on {place_short}", "A report from the wilds"]
 	},
 	"overheard": [
 		"You overhear two travellers murmuring: ",

@@ -14,7 +14,6 @@ const SHEET := "res://assets/third_party/yar_outside/iso-64x64-outside.png"
 ## ground, rocks and details; trees sit in roomier slots (RENDERED_TREES). Used when present.
 const RENDERED_SHEET := "res://assets/rendered/terrain.png"
 const RENDERED_TREES := {
-	Vector2i(2, 12): [Vector2i(10, 0), Vector2i(2, 3)], Vector2i(3, 12): [Vector2i(12, 0), Vector2i(2, 3)],
 	Vector2i(0, 13): [Vector2i(14, 0), Vector2i(2, 4)], Vector2i(2, 14): [Vector2i(16, 0), Vector2i(2, 3)],
 	Vector2i(1, 13): [Vector2i(18, 0), Vector2i(2, 4)], Vector2i(3, 14): [Vector2i(10, 4), Vector2i(2, 3)],
 	Vector2i(7, 13): [Vector2i(12, 4), Vector2i(4, 4)], Vector2i(4, 14): [Vector2i(16, 4), Vector2i(4, 3)],
@@ -74,10 +73,9 @@ const WATER: Array[Vector2i] = [Vector2i(4, 8), Vector2i(5, 8)]  # (7,9) has a s
 const WATER_LIGHT: Array[Vector2i] = [Vector2i(0, 13), Vector2i(1, 13), Vector2i(2, 13), Vector2i(3, 13), Vector2i(4, 13), Vector2i(5, 13)]  # voxel water (tools/blender/render_ground.py)
 ## Swamp water: the voxel water muddied, with duckweed and lily pads (tools/blender/render_swamp.py).
 const WATER_SWAMP: Array[Vector2i] = [Vector2i(0, 15), Vector2i(1, 15), Vector2i(2, 15), Vector2i(3, 15), Vector2i(4, 15), Vector2i(5, 15)]
-## Banks along water (tools/blender/render_ground.py): sand in open country, pebbles elsewhere.
+## Banks along water (tools/blender/render_ground.py): sandy shores.
 const SHORE_SAND: Array[Vector2i] = [Vector2i(6, 15), Vector2i(7, 15), Vector2i(8, 15), Vector2i(9, 15), Vector2i(10, 15), Vector2i(11, 15)]
-const SHORE_PEBBLE: Array[Vector2i] = [Vector2i(12, 15), Vector2i(13, 15), Vector2i(14, 15), Vector2i(15, 15), Vector2i(16, 15), Vector2i(17, 15)]
-const SAND_BIOMES: Array[int] = [WorldGenerator.Biome.GRASSLAND, WorldGenerator.Biome.MEADOW, WorldGenerator.Biome.DESERT]
+const SAND_BIOMES: Array[int] = [WorldGenerator.Biome.MEADOW, WorldGenerator.Biome.DESERT]
 ## Rounded clumps only; the square full-tile grass blocks form hedge-like walls when clustered.
 const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]
 ## How far tall grass clumps are nudged from the cell centre (alternative tiles 1..4).
@@ -104,12 +102,9 @@ const WATERFALLS: Array[Vector2i] = [
 
 const BUSH_SMALL := Vector2i(0, 12)
 const BUSH_BERRY := Vector2i(1, 12)
-const LOG_A := Vector2i(4, 12)
 const LOG_B := Vector2i(5, 12)
 const FERN_A := Vector2i(6, 12)
 const FERN_B := Vector2i(7, 12)
-const BUSH_BIG_A := Vector2i(8, 12)
-const BUSH_BIG_B := Vector2i(9, 12)
 const DEAD_BUSH := Vector2i(9, 11)
 const PEBBLES_A := Vector2i(7, 6)
 const PEBBLES_B := Vector2i(8, 6)
@@ -117,12 +112,10 @@ const STONE_SLAB := Vector2i(9, 6)
 
 ## All single-cell decorations (must all be registered in the atlas).
 const DECOR_TILES: Array[Vector2i] = [
-	BUSH_SMALL, BUSH_BERRY, LOG_A, LOG_B, FERN_A, FERN_B, BUSH_BIG_A, BUSH_BIG_B,
+	BUSH_SMALL, BUSH_BERRY, LOG_B, FERN_A, FERN_B,
 	DEAD_BUSH, PEBBLES_A, PEBBLES_B, STONE_SLAB,
 ]
 
-const PINE_TALL := Vector2i(2, 12)
-const PINE_SMALL := Vector2i(3, 12)
 const LEAFY_TALL := Vector2i(0, 13)
 const LEAFY := Vector2i(2, 14)
 const DEAD_TALL := Vector2i(1, 13)
@@ -132,7 +125,6 @@ const DEAD_BIG := Vector2i(4, 14)
 
 ## Tree atlas origin -> size in cells.
 const TREE_SIZES := {
-	PINE_TALL: Vector2i(1, 2), PINE_SMALL: Vector2i(1, 2),
 	LEAFY_TALL: Vector2i(1, 3), LEAFY: Vector2i(1, 2),
 	DEAD_TALL: Vector2i(1, 3), DEAD_THIN: Vector2i(1, 2),
 	OAK_BIG: Vector2i(3, 3), DEAD_BIG: Vector2i(3, 2),
@@ -141,41 +133,22 @@ const TREE_SIZES := {
 # --- Per-biome choices (tile -> weight) ---------------------------------------
 
 const BIOME_TREES := {
-	WorldGenerator.Biome.GRASSLAND: {LEAFY_TALL: 3.0, LEAFY: 3.0, OAK_BIG: 0.8, PINE_TALL: 1.0, PINE_SMALL: 0.5},
-	WorldGenerator.Biome.FOREST: {PINE_TALL: 3.0, PINE_SMALL: 2.0, LEAFY_TALL: 3.0, LEAFY: 2.5, OAK_BIG: 0.5, DEAD_TALL: 0.3},
-	WorldGenerator.Biome.HILLS: {PINE_TALL: 2.0, PINE_SMALL: 2.5, DEAD_TALL: 1.0, DEAD_THIN: 1.0},
-	WorldGenerator.Biome.SWAMP: {DEAD_TALL: 2.0, DEAD_THIN: 2.0, DEAD_BIG: 0.4, LEAFY: 1.0},
-	WorldGenerator.Biome.DEADWOOD: {DEAD_TALL: 3.0, DEAD_THIN: 3.0, DEAD_BIG: 1.0},
-	WorldGenerator.Biome.PEAKS: {PINE_TALL: 2.0, PINE_SMALL: 2.0, DEAD_THIN: 0.5},
 	WorldGenerator.Biome.MEADOW: {LEAFY_TALL: 3.0, LEAFY: 3.0, OAK_BIG: 1.5},
+	WorldGenerator.Biome.SWAMP: {DEAD_TALL: 2.0, DEAD_THIN: 2.0, DEAD_BIG: 0.4, LEAFY: 1.0},
 	WorldGenerator.Biome.DESERT: {DEAD_THIN: 1.0},  # (deserts grow no trees; cacti are EXTRA objects)
 }
 const BIOME_DECOR := {
-	WorldGenerator.Biome.GRASSLAND: {BUSH_SMALL: 2.0, BUSH_BERRY: 1.0, FERN_A: 1.0, LOG_A: 0.5},
-	WorldGenerator.Biome.FOREST: {BUSH_BIG_A: 2.0, BUSH_BIG_B: 2.0, FERN_A: 1.5, FERN_B: 1.5, LOG_A: 1.0, LOG_B: 1.0},
-	WorldGenerator.Biome.HILLS: {DEAD_BUSH: 1.0, BUSH_SMALL: 1.5, FERN_A: 1.0, BUSH_BERRY: 0.5},  # no loose stones: rock is in the mountains
-	WorldGenerator.Biome.SWAMP: {DEAD_BUSH: 2.0, FERN_B: 1.5, LOG_B: 1.0, BUSH_SMALL: 1.0},
-	WorldGenerator.Biome.DEADWOOD: {DEAD_BUSH: 3.0, LOG_A: 1.0, LOG_B: 1.0},
-	WorldGenerator.Biome.PEAKS: {DEAD_BUSH: 2.0, BUSH_SMALL: 1.0},
 	WorldGenerator.Biome.MEADOW: {BUSH_BERRY: 2.0, BUSH_SMALL: 1.5, FERN_A: 1.0},
+	WorldGenerator.Biome.SWAMP: {DEAD_BUSH: 2.0, FERN_B: 1.5, LOG_B: 1.0, BUSH_SMALL: 1.0},
 	WorldGenerator.Biome.DESERT: {PEBBLES_A: 1.0, STONE_SLAB: 1.0},
 }
 const BIOME_DECOR_CHANCE := {
-	WorldGenerator.Biome.GRASSLAND: 0.12,
-	WorldGenerator.Biome.FOREST: 0.22,
-	WorldGenerator.Biome.HILLS: 0.14,
-	WorldGenerator.Biome.SWAMP: 0.12,
-	WorldGenerator.Biome.DEADWOOD: 0.08,
-	WorldGenerator.Biome.PEAKS: 0.06,
 	WorldGenerator.Biome.MEADOW: 0.12,
+	WorldGenerator.Biome.SWAMP: 0.12,
 	WorldGenerator.Biome.DESERT: 0.045,
 }
 ## Share of ground that is bare dirt instead of grass, per biome.
-const BIOME_DIRT_SHARE := {
-	WorldGenerator.Biome.HILLS: 0.12,
-	WorldGenerator.Biome.DEADWOOD: 0.75,
-	WorldGenerator.Biome.PEAKS: 0.45,
-}
+const BIOME_DIRT_SHARE := {}
 
 
 static func build_tile_set() -> TileSet:
@@ -196,7 +169,7 @@ static func build_tile_set() -> TileSet:
 	if _rendered:
 		for k in 20:  # farm fields (tools/blender/render_fields.py), row 14
 			_add(src, Vector2i(k, 14), Vector2i.ONE)
-		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND + SHORE_PEBBLE:
+		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
 			_add(src, at, Vector2i.ONE)
 	# Tall grass clumps nudged about within their cell (alternative tiles 1..4), so a patch of
 	# them doesn't line up on the grid.
@@ -345,7 +318,7 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.BUILDING when gen.interiors.tile_override(cell) == WorldGenerator.Tile.BUILDING:
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)  # the floor under indoor furniture (14.4)
 		WorldGenerator.Tile.SAND when _rendered and field_tile(gen, cell) == NONE:
-			return _pick(SHORE_SAND if gen.biome_at(cell) in SAND_BIOMES and not gen.is_quarry(cell) else SHORE_PEBBLE, r)
+			return _pick(SHORE_SAND if gen.biome_at(cell) in SAND_BIOMES and not gen.is_quarry(cell) else DIRT, r)
 		WorldGenerator.Tile.SAND, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.ROCK:
 			return _pick(DIRT, r)
 	# Settled land is plain grass well inside; toward its edge the surrounding biome's own
@@ -397,7 +370,6 @@ static func kind_tile(kind: int) -> Vector2i:
 		GroundBlend.DIRT: return DIRT[0]
 		GroundBlend.SWAMP_WATER: return WATER_SWAMP[0]
 		GroundBlend.BANK: return SHORE_SAND[0]
-		GroundBlend.PEBBLE: return SHORE_PEBBLE[0]
 		GroundBlend.ROAD: return ROAD_DIRT[0]
 		GroundBlend.COBBLE: return COBBLE[0]
 	return WATER_LIGHT[0]  # the voxel water
@@ -700,7 +672,7 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TALL_GRASS and tile != WorldGenerator.Tile.TREE and planted == 0:
 		return NONE
 	var biome := gen.biome_at(cell)
-	if biome == WorldGenerator.Biome.DESERT or biome == WorldGenerator.Biome.PEAKS:
+	if biome == WorldGenerator.Biome.DESERT:
 		return NONE
 	if GroundBlend.kind_of_tile(ground_tile(gen, cell, tile)) != GroundBlend.GRASS and tile == WorldGenerator.Tile.GRASS:
 		return NONE  # dirt and paths stay bare
@@ -720,9 +692,9 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 	if length > 0.6:
 		return Vector2i(GRASS_LONG[int(gen.cell_random(cell, 10) * GRASS_LONG.size()) % GRASS_LONG.size()], 0)
 	# Flowers grow in drifts, each drift mostly one colour; only a few strays elsewhere.
-	if biome != WorldGenerator.Biome.DEADWOOD and biome != WorldGenerator.Biome.SWAMP:
+	if biome == WorldGenerator.Biome.MEADOW:
 		var drift := gen.region_value(cell, 5)
-		var lush := 0.62 if biome == WorldGenerator.Biome.MEADOW or biome == WorldGenerator.Biome.GRASSLAND else 0.7
+		var lush := 0.62
 		var r := gen.cell_random(cell, 9)
 		if (drift > lush and r < 0.55) or r < 0.008:
 			var hue := clampf((gen.region_value(cell, 6) - 0.25) / 0.5, 0.0, 0.999)

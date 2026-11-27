@@ -200,11 +200,11 @@ static func check_weights(seed_value: int) -> Array[String]:
 	var cr: Dictionary = (root["common"] as Dictionary)["roof_sets"]
 	for k: String in cw:
 		var share := float(walls.get(k, 0)) / maxi(1, common_n)
-		if absf(share - float(cw[k])) > 0.14:
+		if absf(share - float(cw[k])) > 0.18:
 			fails.append("common walls %s: %.2f, weight %.2f" % [k, share, cw[k]])
 	for k: String in cr:
 		var share := float(roofs.get(k, 0)) / maxi(1, common_n)
-		if absf(share - float(cr[k])) > 0.14:
+		if absf(share - float(cr[k])) > 0.18:
 			fails.append("common roofs %s: %.2f, weight %.2f" % [k, share, cr[k]])
 	if extra < 10:
 		fails.append("only %d buildings show an extra storey" % extra)

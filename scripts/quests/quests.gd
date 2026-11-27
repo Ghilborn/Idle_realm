@@ -15,12 +15,12 @@ const NONE := Vector2i(99999, 99999)
 const CRAFT_SKILL_MIN := 15.0
 
 const SOURCES := {
-	"npc": ["kill", "gather", "craft", "fish", "deliver", "find", "recover", "clear", "message", "scout", "pilgrimage", "bounty"],
+	"npc": ["kill", "gather", "craft", "fish", "deliver", "find", "recover", "clear", "message", "scout", "bounty"],
 	"overheard": ["clear", "recover", "slay", "kill", "fish", "deliver", "bounty", "scout"],
-	"encounter": ["deliver", "find", "kill", "gather", "recover", "scout", "pilgrimage", "message"],
+	"encounter": ["deliver", "find", "kill", "gather", "recover", "scout", "message"],
 	"found": ["clear", "kill"],
 }
-const KILL_KINDS := [["cutpurse", "brigand", "goblin"], ["hill_raider", "goblin_shaman", "bog_ghoul", "skeleton"]]
+const KILL_KINDS := [["wolf", "wild_boar", "cutpurse", "bandit_archer"], ["bog_ghoul", "goblin_shaman", "dune_reaver", "skeleton", "sand_witch"]]
 const GATHER_KIND := {"ore": "mining", "ingot": "mining", "wood": "lumberjacking"}
 
 static var _data: Dictionary = {}
@@ -240,10 +240,10 @@ static func _build(hero: Hero, kind: String, rarity: int, source: String, rng: R
 			title = "The elusive %s" % Inventory.item_name(String(e["id"]))
 			skill = "fishing"
 		"deliver":
-			var villages := _known_places(hero, ["village"])
-			if villages.is_empty():
+			var cities := _known_places(hero, ["city"])
+			if cities.is_empty():
 				return {}
-			var v: Dictionary = _pick(villages, rng)
+			var v: Dictionary = _pick(cities, rng)
 			q["site"] = v["center"]
 			q["stage"] = "go"
 			q["dest_name"] = String(v["name"])
@@ -252,7 +252,7 @@ static func _build(hero: Hero, kind: String, rarity: int, source: String, rng: R
 			slots["thing"] = String(_pick(things["packages"], rng))
 			title = "Package for %s" % v["name"]
 		"return":
-			var dests := _known_places(hero, ["village"])
+			var dests := _known_places(hero, ["city"])
 			var dname := town.town_name
 			var dcell := town.plaza.get_center()
 			if not dests.is_empty() and rng.randf() < 0.6:
@@ -348,16 +348,6 @@ static func _build(hero: Hero, kind: String, rarity: int, source: String, rng: R
 			q["place"] = describe_site(hero, site)
 			slots["place"] = q["place"]
 			skill = "exploration"
-		"pilgrimage":
-			var shrines := _known_places(hero, ["shrine"])
-			if shrines.is_empty():
-				return {}
-			var s: Dictionary = _pick(shrines, rng)
-			q["site"] = s["center"]
-			q["stage"] = "go"
-			q["dest_name"] = String(s["name"])
-			slots["shrine"] = String(s["name"])
-			skill = "devotion"
 		"message":
 			# A letter for somebody in the home town, at their place of work.
 			var people: Array = town.npc_specs.filter(func(sp: Dictionary) -> bool: return String(sp.get("workplace", "")) not in ["", "House", "Market Square", "Farm"] and String(sp["name"]) != giver)

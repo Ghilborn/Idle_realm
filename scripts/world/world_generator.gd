@@ -10,12 +10,12 @@ extends RefCounted
 ## using that biome's settings. Each biome has a danger level (1-5) for monsters.
 
 enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL, VOID, FLOOR, OUTCROP }
-enum Biome { GRASSLAND, FOREST, HILLS, SWAMP, DEADWOOD, PEAKS, MEADOW, DESERT }
+enum Biome { MEADOW, SWAMP, DESERT }
 
 const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall", "Void", "Floor", "Outcrop"]
-const BIOME_NAMES := ["Grassland", "Forest", "Hills", "Swamp", "Deadwood", "Stone Peaks", "Meadows", "Desert"]
-const BIOME_KEYS := ["grassland", "forest", "hills", "swamp", "deadwood", "peaks", "meadow", "desert"]
-const RARE_BIOMES: Array[int] = [Biome.DEADWOOD, Biome.PEAKS]
+const BIOME_NAMES := ["Meadows", "Swamp", "Desert"]
+const BIOME_KEYS := ["meadow", "swamp", "desert"]
+const RARE_BIOMES: Array[int] = [Biome.DESERT]
 const BLOCKING: Array[int] = [Tile.WATER, Tile.TREE, Tile.ROCK, Tile.BUILDING, Tile.WALL, Tile.VOID, Tile.OUTCROP]
 
 
@@ -73,11 +73,7 @@ var _rarity := FastNoiseLite.new()
 var mountains: Mountains
 
 var _rare_threshold: float
-var _meadow_threshold: float  # rarity below this (and not wet): Meadows
-var _desert_moisture: float  # moisture below this: Desert
 var _swamp_moisture: float
-
-var _forest_moisture: float
 var _params: Array[BiomeParams] = []
 
 var _quarry_region := 72
@@ -102,12 +98,8 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 	_configure_noise(_moisture, cfg.get("moisture", {}), seed_value + 31337)
 	_configure_noise(_rugged, cfg.get("rugged", {}), seed_value + 65521)
 	_configure_noise(_rarity, cfg.get("rarity", {}), seed_value + 99991)
-	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.42)
-	_meadow_threshold = GameData.num(cfg, "meadow_threshold", -0.34)
-	_desert_moisture = GameData.num(cfg, "desert_moisture", -0.36)
-	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.28)
-
-	_forest_moisture = GameData.num(cfg, "forest_moisture", -0.02)
+	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.34)
+	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.12)
 
 	var qc: Dictionary = cfg.get("quarries", {})
 	_quarry_region = int(qc.get("region", 72))
@@ -143,31 +135,18 @@ func _configure_noise(noise: FastNoiseLite, cfg: Dictionary, noise_seed: int) ->
 	noise.fractal_octaves = int(cfg.get("octaves", 3))
 
 
-## Which biome a cell is in. The land around the town is always grassland.
-## Rare biomes can appear anywhere else in the world.
+## Which biome a cell is in. The land around the town is always Meadows.
+## Rare biomes (Desert) can appear anywhere else in the world; mountains span all 3 biomes.
 func biome_at(cell: Vector2i) -> int:
 	if cell.length_squared() <= town_grassland_radius * town_grassland_radius:
-		return Biome.GRASSLAND
+		return Biome.MEADOW
 	var x := float(cell.x)
 	var y := float(cell.y)
-	# Mountain country: the Stone Peaks at the heart of a massif, Hills on and around it.
-	var zone := mountains.zone(cell)
-	if zone >= 3:
-		return Biome.PEAKS
-	if zone >= 1:
-		return Biome.HILLS
 	if _rarity.get_noise_2d(x, y) > _rare_threshold:
-		return Biome.DEADWOOD
-	var m := _moisture.get_noise_2d(x, y)
-	if m > _swamp_moisture:
+		return Biome.DESERT
+	if _moisture.get_noise_2d(x, y) > _swamp_moisture:
 		return Biome.SWAMP
-	if m > _forest_moisture:
-		return Biome.FOREST
-	if m < _desert_moisture:
-		return Biome.DESERT  # the driest land: sand and wasteland
-	if _rarity.get_noise_2d(x, y) < _meadow_threshold:
-		return Biome.MEADOW  # the gentle end of the rarity noise, in open grassland
-	return Biome.GRASSLAND
+	return Biome.MEADOW
 
 
 ## True in the home town and in peaceful locations (villages, huts, shrines):
@@ -541,7 +520,7 @@ func next_portal(from: Vector2i, to: Vector2i) -> Dictionary:
 static var _relief: FastNoiseLite
 static var _relief_seed := -1
 const OUTCROPS_ON := false  # (switched off for now: the user did not like the look)
-const OUTCROP_BIOMES := {Biome.GRASSLAND: 0.6, Biome.MEADOW: 0.62, Biome.FOREST: 0.58, Biome.HILLS: 0.44}
+const OUTCROP_BIOMES := {Biome.MEADOW: 0.62}
 
 
 ## Knolls of cut earth with grass on top (the approved voxel look's raised ground): patches

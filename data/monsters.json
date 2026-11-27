@@ -2,15 +2,10 @@
 	"_comment": "Monsters. Each biome lists which kinds spawn there (weight = how common). 'density' = average monsters per 16x16 chunk. Looks: body lists sprite layers. Creatures have their own single sheet with the weapon built in (tools/blender/render_monsters.py); people reuse the hero layers with a tint. skill = weapon skill and Defense (percent). aggro = tiles at which it notices the hero (0 = never starts a fight). Loot: gold range plus chance-weighted items.",
 	"_toughness": "World monsters get hp x hp, damage x damage and + skill (Combat.monster_def).",
 	"toughness": { "hp": 1.3, "damage": 1.25, "skill": 6 },
-	"density": { "grassland": 0.25, "forest": 0.4, "hills": 0.4, "swamp": 0.5, "deadwood": 0.65, "peaks": 0.65, "meadow": 0.18, "desert": 0.5 },
+	"density": { "meadow": 0.18, "swamp": 0.5, "desert": 0.5 },
 	"biomes": {
-		"grassland": { "brigand": 4, "cutpurse": 3 },
-		"forest": { "brigand": 2, "goblin": 4, "goblin_shaman": 1 },
-		"hills": { "goblin": 3, "hill_raider": 3 },
-		"swamp": { "bog_ghoul": 4, "goblin_shaman": 1 },
-		"deadwood": { "deadwood_revenant": 4, "bog_ghoul": 1 },
-		"peaks": { "stone_warden": 3, "hill_raider": 2 },
 		"meadow": { "deer": 4, "wolf": 3, "wild_boar": 2, "cutpurse": 1, "bandit_archer": 1 },
+		"swamp": { "bog_ghoul": 4, "goblin_shaman": 1 },
 		"desert": { "dune_reaver": 3, "skeleton": 2, "sand_witch": 1 }
 	},
 	"monsters": {
@@ -39,16 +34,6 @@
 			"speed": 2.7, "aggro": 6, "body": ["bandit_outlaw"], "weapon": "bow", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [5, 14], "items": { "arrows": 0.5, "bandage": 0.2 } }
 		},
-		"brigand": {
-			"name": "Brigand", "hp": 28, "damage": [2, 5], "swing_seconds": 2.4, "skill": 25, "armor": 0,
-			"speed": 2.6, "aggro": 5, "body": ["clothes", "male_head1"], "weapon": "sword", "tint": [1.0, 0.85, 0.8],
-			"loot": { "gold": [6, 16], "items": { "bandage": 0.25 } }
-		},
-		"goblin": {
-			"name": "Goblin", "hp": 35, "damage": [3, 7], "swing_seconds": 2.3, "skill": 35, "armor": 1,
-			"speed": 2.7, "aggro": 6, "body": ["goblin"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [8, 20], "items": { "copper_ore": 0.2 } }
-		},
 		"goblin_shaman": {
 			"name": "Goblin Shaman", "hp": 30, "damage": [5, 9], "swing_seconds": 2.6, "skill": 40, "armor": 0,
 			"speed": 2.4, "aggro": 7, "body": ["goblin_shaman"], "weapon": "", "tint": [1.0, 1.0, 1.0],
@@ -62,22 +47,12 @@
 		"sand_witch": {
 			"name": "Sand Witch", "hp": 40, "damage": [7, 12], "swing_seconds": 2.6, "skill": 50, "armor": 0,
 			"speed": 2.4, "aggro": 7, "body": ["goblin_shaman"], "weapon": "", "tint": [1.0, 0.85, 0.55],
-			"loot": { "gold": [18, 40], "items": { "spellbook:saltglass_almanac": 0.05, "moonstone:trinket": 0.02 } }
-		},
-		"hill_raider": {
-			"name": "Hill Raider", "hp": 45, "damage": [4, 9], "swing_seconds": 2.6, "skill": 45, "armor": 2,
-			"speed": 2.6, "aggro": 6, "body": ["leather_armor", "male_head1"], "weapon": "sword", "tint": [0.9, 0.75, 0.6],
-			"loot": { "gold": [14, 32], "items": { "iron_ore": 0.25 } }
+			"loot": { "gold": [18, 40], "items": { "spellbook:saltglass_almanac": 0.05, "moonstone:trinket": 0.02, "glacial_staff:ash_logs": 0.06 } }
 		},
 		"bog_ghoul": {
 			"name": "Bog Ghoul", "hp": 55, "damage": [5, 10], "swing_seconds": 2.4, "skill": 50, "armor": 1,
 			"speed": 2.2, "aggro": 6, "body": ["bog_ghoul"], "weapon": "", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [16, 36], "items": { "wisp_light:trinket": 0.03 } }
-		},
-		"deadwood_revenant": {
-			"name": "Deadwood Revenant", "hp": 85, "damage": [8, 14], "swing_seconds": 2.8, "skill": 65, "armor": 3,
-			"speed": 2.4, "aggro": 7, "body": ["deadwood_revenant"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [30, 70], "items": { "ash_logs": 0.3, "glacial_staff:ash_logs": 0.05 } }
 		},
 		"skeleton": {
 			"name": "Skeleton", "hp": 38, "damage": [4, 8], "swing_seconds": 2.4, "skill": 40, "armor": 1,
@@ -104,20 +79,10 @@
 			"speed": 2.7, "aggro": 8, "body": ["undead_wolf"], "weapon": "", "tint": [1.0, 1.0, 1.0], "name_height": 148.0,
 			"loot": { "gold": [55, 120], "items": { "leather": 0.9, "silver_ore": 0.3, "wisp_light:trinket": 0.12, "moonstone:trinket": 0.04 } }
 		},
-		"fort_soldier": {
-			"name": "Fort Soldier", "hp": 50, "damage": [5, 10], "swing_seconds": 2.5, "skill": 50, "armor": 3,
-			"speed": 2.6, "aggro": 7, "body": ["steel_armor", "male_head1"], "weapon": "sword", "tint": [0.9, 0.85, 0.85],
-			"loot": { "gold": [18, 40], "items": { "bandage": 0.4, "iron_ore": 0.2 } }
-		},
 		"bandit_captain": {
 			"name": "Bandit Captain", "hp": 70, "damage": [6, 12], "swing_seconds": 2.6, "skill": 55, "armor": 2,
 			"speed": 2.6, "aggro": 7, "body": ["bandit_captain"], "weapon": "bardiche", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [40, 90], "items": { "bandage": 0.6, "silver_ore": 0.2, "moonstone:trinket": 0.03, "eagle_feather_quiver:leather": 0.05, "thunderhead_maul:iron_ore": 0.06 } }
-		},
-		"stone_warden": {
-			"name": "Stone Warden", "hp": 130, "damage": [12, 20], "swing_seconds": 3.2, "skill": 80, "armor": 6,
-			"speed": 2.2, "aggro": 7, "body": ["stone_warden"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [60, 140], "items": { "silver_ore": 0.25, "gold_ore": 0.08 } }
 		},
 		"troll": {
 			"_comment": "Quest villains (see data/quests.json): never spawn on their own; placeholder bodies until they get their own art.",
@@ -132,7 +97,7 @@
 		},
 		"dragon": {
 			"name": "Dragon", "hp": 520, "damage": [24, 40], "swing_seconds": 3.2, "skill": 85, "armor": 9,
-			"speed": 2.6, "aggro": 12, "body": ["stone_warden"], "weapon": "", "tint": [1.0, 0.5, 0.35],
+			"speed": 2.6, "aggro": 12, "body": ["bog_ghoul"], "weapon": "", "tint": [1.0, 0.45, 0.25],
 			"loot": { "gold": [900, 1800], "items": { "gold_ore": 0.9, "mithril_ore": 0.6, "starsteel_ore": 0.3, "spellbook:last_ember_grimoire": 0.25, "stormfletch_quiver:leather": 0.2, "earthshaker_greatstaff:ironbark_logs": 0.2 } }
 		}
 	}

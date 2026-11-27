@@ -111,7 +111,7 @@ static func upgrade_gain(hero: Hero, id: String) -> float:
 		return 0.0  # not the kind of weapon or armour the player asked for
 	if pref > 0.0:
 		return 0.5  # the asked-for kind, replacing something that isn't
-	var reference := Combat.monster_fighter("goblin")
+	var reference := Combat.monster_fighter("cutpurse")
 	if g["slot"] == "offhand" and Gear.is_spellbook(id):
 		# Only spellcasters care for books: how much more the new one helps (cast + mana + damage).
 		# A spellbook pairs with 1H weapons, only conflicting with two-handed weapons.

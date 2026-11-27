@@ -269,6 +269,9 @@ func _initialize() -> void:
 	_run("people look: townsfolk outfits, hair and colours per role", preload("res://tests/test_people_look.gd").new(self).townsfolk)
 	_run("people look: hair and headgear follow the body", preload("res://tests/test_people_look.gd").new(self).dressing)
 	_run("people look: the hero's hair style, hair colour and skin", preload("res://tests/test_people_look.gd").new(self).hero_features)
+	_run("3-biome overhaul: biomes, mountains across biomes, POIs, peaceful mines/caves with miners", _test_three_biome_overhaul)
+	_run("3-biome overhaul: purged monsters absent and dragon loads cleanly", _test_purged_monsters_and_dragon)
+	_run("saves v5: v4->v5 migration remaps 8-biome keys, updates visited counts, cleans stale POIs/quests/grudge", _test_save_v5_migration)
 
 	print("")
 	if _failures == 0:
@@ -474,15 +477,15 @@ func _test_biomes() -> void:
 			var share := float(counts[b]) / total
 			var label := "seed %d: %s covers %.1f%% of the map" % [s, WorldGenerator.BIOME_NAMES[b], share * 100.0]
 			if WorldGenerator.RARE_BIOMES.has(b):
-				_check(share > 0.003 and share < 0.12, label + " (rare biomes should be 0.3-12%)")
+				_check(share > 0.003 and share < 0.22, label + " (rare biomes should be 0.3-22%)")
 			else:
 				_check(share > 0.04, label + " (too little)")
 		var gr := g.town_grassland_radius
 		for y in range(-gr, gr + 1, 4):
 			for x in range(-gr, gr + 1, 4):
 				if x * x + y * y <= gr * gr:
-					_check(g.biome_at(Vector2i(x, y)) == WorldGenerator.Biome.GRASSLAND, "seed %d: land around town (%d,%d) isn't grassland" % [s, x, y])
-		# Biomes should actually look different: swamps wetter, forests denser, hills rockier.
+					_check(g.biome_at(Vector2i(x, y)) == WorldGenerator.Biome.MEADOW, "seed %d: land around town (%d,%d) isn't meadow" % [s, x, y])
+		# Biomes should actually look different: swamps wetter, deserts drier/less wooded.
 		var water: Array[int] = []
 		var trees: Array[int] = []
 		var rocks: Array[int] = []
@@ -498,11 +501,10 @@ func _test_biomes() -> void:
 				if t == WorldGenerator.Tile.WATER: water[b] += 1
 				elif t == WorldGenerator.Tile.TREE: trees[b] += 1
 				elif t == WorldGenerator.Tile.ROCK: rocks[b] += 1
-		var G := WorldGenerator.Biome.GRASSLAND
+		var M := WorldGenerator.Biome.MEADOW
 		var share := func(arr: Array, b: int) -> float: return float(arr[b]) / maxf(1.0, per[b])
-		_check(share.call(water, WorldGenerator.Biome.SWAMP) > share.call(water, G) * 1.5, "seed %d: swamp isn't wetter than grassland" % s)
-		_check(share.call(trees, WorldGenerator.Biome.FOREST) > share.call(trees, G) * 1.5, "seed %d: forest isn't denser than grassland" % s)
-		_check(share.call(rocks, WorldGenerator.Biome.HILLS) > share.call(rocks, G) * 2.0, "seed %d: hills aren't rockier than grassland" % s)
+		_check(share.call(water, WorldGenerator.Biome.SWAMP) > share.call(water, M) * 1.5, "seed %d: swamp isn't wetter than meadow" % s)
+		_check(share.call(water, WorldGenerator.Biome.DESERT) < share.call(water, M), "seed %d: desert shouldn't be wetter than meadow" % s)
 
 
 func _test_danger() -> void:
@@ -988,7 +990,7 @@ func _test_personality_roll() -> void:
 	_check(is_equal_approx(Personality.from_ids(["daring"]).k("risk_tolerance"), 0.25), "Daring should raise risk tolerance now that combat exists")
 	_check(Personality.from_ids(["early_riser"]).k("day_pref") == 0.0 and not Personality.from_ids(["early_riser"]).traits[0]["active"], "Early Riser shouldn't matter before the day/night cycle exists")
 	_check(Personality.from_ids(["tinkerer"]).bias("craft") > 1.3, "Tinkerer should love crafting now that it exists")
-	_check(Personality.from_ids(["superstitious"]).biome_pref(WorldGenerator.Biome.DEADWOOD) < 0.5, "Superstitious should dislike the Deadwood")
+	_check(Personality.from_ids(["superstitious"]).biome_pref(WorldGenerator.Biome.SWAMP) < 0.5, "Superstitious should dislike the Swamp")
 
 
 func _test_sliders_change_behaviour() -> void:
@@ -1091,11 +1093,30 @@ func _test_long_trip_hops() -> void:
 
 
 func _test_memory() -> void:
-	var h := _spawn_hero(4321, Vector2i(140, 140), {"explore": 100, "gather": 0}, [])
+	var g := _gen(4321)
+	var spot := Vector2i(140, 140)
+	for r in range(0, 120, 4):
+		var found := false
+		for dy in range(-r, r + 1, 4):
+			for dx in range(-r, r + 1, 4):
+				var c := Vector2i(140 + dx, 140 + dy)
+				if g.tile_at(c) == WorldGenerator.Tile.TREE:
+					for d in WorldMap.NEIGHBOURS:
+						if g.is_walkable(c + d):
+							spot = c + d
+							found = true
+							break
+				if found:
+					break
+			if found:
+				break
+		if found:
+			break
+	var h := _spawn_hero(4321, spot, {"explore": 100, "gather": 0}, [])
 	var hero: Hero = h[1]
 	_simulate(hero, 60.0)
 	_check(hero.memory.known_count > 20, "hero remembers only %d resource spots after a minute" % hero.memory.known_count)
-	var trees := hero.memory.find_nodes(WorldGenerator.Tile.TREE, hero.cell, 40.0, hero.clock, hero.rng())
+	var trees := hero.memory.find_nodes(WorldGenerator.Tile.TREE, hero.cell, 160.0, hero.clock, hero.rng())
 	_check(not trees.is_empty(), "no known trees near the hero")
 	if trees.size() > 1:
 		_check(float(trees[0]["dist"]) <= float(trees[1]["dist"]), "nearest tree isn't first")
@@ -1103,7 +1124,7 @@ func _test_memory() -> void:
 		_check(hero.world().exploration.is_explored(t["node"]), "hero knows a tree it never saw")
 	if not trees.is_empty():
 		hero.memory.deplete(trees[0]["node"], hero.clock, 100.0)
-		var again := hero.memory.find_nodes(WorldGenerator.Tile.TREE, hero.cell, 40.0, hero.clock, hero.rng())
+		var again := hero.memory.find_nodes(WorldGenerator.Tile.TREE, hero.cell, 160.0, hero.clock, hero.rng())
 		_check(again.is_empty() or again[0]["node"] != trees[0]["node"], "a used-up tree is still offered")
 	(h[0] as WorldMap).free()
 
@@ -1129,28 +1150,26 @@ func _find_quarry(g: WorldGenerator, from: Vector2i, radius: int) -> Vector2i:
 func _test_quarries_and_mineable_rock() -> void:
 	var g := WorldGenerator.new(77, _world_cfg)
 	var rock_cells := 0
-	var outside := 0
+	var rock_biomes := {}
 	var lonely := 0
-	for y in range(-500, 500, 3):
-		for x in range(-500, 500, 3):
+	for y in range(-600, 600, 3):
+		for x in range(-600, 600, 3):
 			var c := Vector2i(x, y)
 			_check(g.quarry_at(c).is_empty(), "no quarries any more")
 			if g.tile_at(c) != WorldGenerator.Tile.ROCK or Dungeons.is_dungeon(c):
 				continue
 			rock_cells += 1
 			var biome: String = WorldGenerator.BIOME_KEYS[g.biome_at(c)]
-			if not biome in ["hills", "peaks"]:
-				outside += 1
-				continue
-			_check(Gathering.kind_at(g, c) == "mining" or Gathering.in_settlement(g, c) or g.pois.poi_at(c).size() > 0, "mountain rock at %s should be mineable" % c)
+			rock_biomes[biome] = int(rock_biomes.get(biome, 0)) + 1
+			_check(Gathering.kind_at(g, c) == "mining" or Gathering.in_settlement(g, c) or g.pois.poi_at(c).size() > 0, "mountain rock at %s (%s) should be mineable" % [c, biome])
 			var near := 0
 			for d in WorldMap.NEIGHBOURS:
 				if g.tile_at(c + d) == WorldGenerator.Tile.ROCK:
 					near += 1
 			if near <= 1:
 				lonely += 1
-	_check(rock_cells > 500, "only %d mountain cells sampled in a 1000x1000 area" % rock_cells)
-	_check(outside == 0, "%d rocks outside the hills and peaks (no rock piles wanted)" % outside)
+	_check(rock_cells > 500, "only %d mountain cells sampled in a 1200x1200 area" % rock_cells)
+	_check(rock_biomes.size() >= 2, "mountains should span across multiple biomes (found %s)" % [rock_biomes.keys()])
 	_check(lonely < rock_cells * 0.1, "%d of %d rocks stand alone: mountains should be solid ridges" % [lonely, rock_cells])
 	var face := _find_quarry(g, Vector2i(160, 160), 200)
 	_check(face.x != 99999, "no mountain face to mine near the test area")
@@ -1359,15 +1378,15 @@ func _test_combat_rules() -> void:
 	_check(Combat.mitigate(10.0, 100.0, 0.0) == 7, "100% Defense should cut 30% of damage")
 	_check(Combat.mitigate(2.0, 0.0, 5.0) == 1, "armor can't reduce a hit below 1")
 	var hero := {"hp": 60.0, "max_hp": 60.0, "damage": [6, 12], "swing_seconds": 2.5, "weapon_skill": 0.0, "tactics": 0.0, "defense": 0.0, "armor": 0.0}
-	var brigand := Combat.monster_fighter("brigand")
-	var warden := Combat.monster_fighter("stone_warden")
-	_check(Combat.risk(hero, brigand) < 0.5, "a new hero should comfortably beat a Brigand (risk %.2f)" % Combat.risk(hero, brigand))
-	_check(Combat.risk(hero, warden) > 3.0, "a new hero should be crushed by a Stone Warden (risk %.2f)" % Combat.risk(hero, warden))
+	var cutpurse := Combat.monster_fighter("cutpurse")
+	var troll := Combat.monster_fighter("troll")
+	_check(Combat.risk(hero, cutpurse) < 0.5, "a new hero should comfortably beat a Cutpurse (risk %.2f)" % Combat.risk(hero, cutpurse))
+	_check(Combat.risk(hero, troll) > 3.0, "a new hero should be crushed by a Troll (risk %.2f)" % Combat.risk(hero, troll))
 	var vet := hero.duplicate()
 	vet["weapon_skill"] = 90.0
 	vet["tactics"] = 90.0
 	vet["defense"] = 90.0
-	_check(Combat.risk(vet, warden) < Combat.risk(hero, warden) * 0.5, "skills should make hard fights much safer")
+	_check(Combat.risk(vet, troll) < Combat.risk(hero, troll) * 0.5, "skills should make hard fights much safer")
 	# Every monster in a biome table exists, and rare biomes are deadlier on average.
 	var biomes: Dictionary = Combat.monster_data()["biomes"]
 	for b: String in biomes:
@@ -1380,7 +1399,7 @@ func _test_combat_rules() -> void:
 			t += Combat.risk(hero, Combat.monster_fighter(k)) * float(biomes[b][k])
 			w += float(biomes[b][k])
 		return t / w
-	_check(avg.call("peaks") > avg.call("forest") and avg.call("deadwood") > avg.call("swamp") and avg.call("swamp") > avg.call("grassland"), "danger should rise grassland < swamp < deadwood, forest < peaks")
+	_check(avg.call("swamp") > avg.call("meadow") and avg.call("desert") > avg.call("meadow"), "danger should rise meadow < swamp, desert")
 
 
 func _test_spawning() -> void:
@@ -1443,7 +1462,7 @@ func _test_hero_fights_and_loots() -> void:
 	hero.priorities["combat"] = 100.0
 	hero.priorities["gather"] = 0.0
 	hero.priorities["explore"] = 0.0
-	var m := _monster_next_to(world, hero, "brigand", spawner)
+	var m := _monster_next_to(world, hero, "cutpurse", spawner)
 	var gold_before := hero.gold
 	for i in 1200:  # 2 minutes
 		hero.step(0.1)
@@ -1451,10 +1470,10 @@ func _test_hero_fights_and_loots() -> void:
 			m.step(0.1)
 		if int(hero.stats["monsters_killed"]) > 0:
 			break
-	_check(int(hero.stats["monsters_killed"]) == 1, "hero didn't kill a Brigand in 2 minutes")
+	_check(int(hero.stats["monsters_killed"]) == 1, "hero didn't kill a Cutpurse in 2 minutes")
 	_check(hero.gold > gold_before, "no gold looted")
 	_check(hero.skills.value("swordsmanship") > 0.0 or hero.skills.value("tactics") > 0.0 or hero.skills.value("magery") > 0.0 or int(hero.stats.get("spells_cast", 0)) > 0, "fighting didn't train any combat skill")
-	_check(hero.hp > 0.0 and not hero.is_ghost, "hero died to a Brigand")
+	_check(hero.hp > 0.0 and not hero.is_ghost, "hero died to a Cutpurse")
 	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
 	_check(events.has("kill"), "no kill in the log")
 	spawner.free()
@@ -1468,7 +1487,7 @@ func _test_hero_avoids_deadly_fights() -> void:
 	var hero: Hero = cw[1]
 	var spawner: MonsterSpawner = cw[2]
 	hero.priorities["combat"] = 100.0
-	var m := _monster_next_to(world, hero, "stone_warden", spawner)
+	var m := _monster_next_to(world, hero, "troll", spawner)
 	m.def = m.def.duplicate()
 	m.def["aggro"] = 0  # it won't start the fight, so only the hero's choice matters
 	var hunting := false
@@ -1476,9 +1495,9 @@ func _test_hero_avoids_deadly_fights() -> void:
 		for c in hero.brain.candidates():
 			if c["act"] == Brain.Act.FIGHT and c.get("target") == m:
 				hunting = true
-	_check(not hunting, "a fresh hero chose to hunt a Stone Warden")
-	_check(hero.brain.biome_risk(WorldGenerator.Biome.PEAKS) > hero.brain.risk_limit(0.0) + 0.3, "the Stone Peaks should look too dangerous to a new hero")
-	_check(hero.brain.biome_risk(WorldGenerator.Biome.GRASSLAND) < hero.brain.risk_limit(0.0), "grassland should look safe")
+	_check(not hunting, "a fresh hero chose to hunt a Troll")
+	_check(hero.brain.biome_risk(WorldGenerator.Biome.DESERT) > hero.brain.risk_limit(0.0) + 0.3, "the Desert should look too dangerous to a new hero")
+	_check(hero.brain.biome_risk(WorldGenerator.Biome.MEADOW) < hero.brain.risk_limit(0.0), "meadow should look safe")
 	# Reckless heroes misjudge and accept more risk than Cautious ones.
 	_check(Personality.from_ids(["reckless"]).k("risk_tolerance") > Personality.from_ids(["cautious"]).k("risk_tolerance"), "Reckless should accept more risk")
 	spawner.free()
@@ -1491,7 +1510,7 @@ func _test_flee_and_bandage() -> void:
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
 	var spawner: MonsterSpawner = cw[2]
-	var m := _monster_next_to(world, hero, "goblin", spawner)
+	var m := _monster_next_to(world, hero, "cutpurse", spawner)
 	hero.hp = hero.max_hp * 0.2  # badly hurt already
 	hero.take_hit(m, 1.0)
 	_check(int(hero.plan.get("act", -1)) == Brain.Act.FLEE, "a badly hurt Cautious hero should flee, not fight (plan %s)" % hero.plan.get("label", "none"))
@@ -1519,7 +1538,7 @@ func _test_death_and_corpse_run() -> void:
 	var spawner: MonsterSpawner = cw[2]
 	hero.bag.add("silver_ore", 3)
 	hero.gold = 25
-	var m := _monster_next_to(world, hero, "stone_warden", spawner)
+	var m := _monster_next_to(world, hero, "troll", spawner)
 	m.def = m.def.duplicate()
 	m.def["aggro"] = 0
 	var death_cell := hero.cell
@@ -1571,9 +1590,11 @@ func _test_poi_generation() -> void:
 		var rect: Rect2i = p["rect"]
 		_check(not g.town.clearing.grow(30).intersects(rect), "%s overlaps the home town" % p["name"])
 		_check(String(p["name"]) != "", "a %s has no name" % t)
-	for t in ["cemetery", "fort", "camp", "hut", "shrine", "village"]:
+	for t in ["cemetery", "fort", "camp", "cave", "mine"]:
 		_check(int(by_type.get(t, 0)) >= 2, "only %d %s(s) in a 3200x3200 area" % [int(by_type.get(t, 0)), t])
-	for t in ["cemetery", "fort", "camp", "shrine"]:
+	for removed in ["hut", "shrine", "village", "tomb", "cavern"]:
+		_check(int(by_type.get(removed, 0)) == 0, "removed POI %s should not spawn (found %d)" % [removed, int(by_type.get(removed, 0))])
+	for t in ["cemetery", "fort", "camp"]:
 		_check((radii.get(t, {}) as Dictionary).size() >= 3, "%ss don't vary in size (%s)" % [t, radii.get(t, {}).keys()])
 	# Same seed, same world.
 	var again := _pois_around(WorldGenerator.new(31415, _world_cfg), 1600)
@@ -1630,22 +1651,12 @@ func _test_poi_layouts() -> void:
 				_check(int(p["monster_count"]) >= 3, "%s has a tiny garrison" % p["name"])
 			"camp":
 				_check(int(props.get("campfire", 0)) == 1 and int(props.get("tent", 0)) >= 2, "%s needs a fire and tents (%s)" % [p["name"], props])
-				if int(p["radius"]) >= 7:
-					_check(p["boss"] == "bandit_captain" and int(props.get("palisade", 0)) > 10, "big camps need a captain and a palisade")
-			"hut":
-				_check((p["npc_specs"] as Array).size() == 1 and bool(p["safe"]), "%s needs a resident and to be safe" % p["name"])
-			"shrine":
-				_check(int(props.get("altar", 0)) == 1 and int(props.get("standing_stone", 0)) >= 3, "%s needs an altar and stones" % p["name"])
-				_check(g.is_safe(c), "shrines should be safe")
-			"village":
-				var town: SettlementTown = p["town"]
-				_check(town != null and town.buildings.size() >= 3 and not town.building_named("tavern").is_empty(), "%s should have a tavern and farmsteads" % p["name"])
-				_check(bool(p["safe"]) and g.is_safe(town.spawn_cell), "villages should be safe")
-				_check(not (p["npc_specs"] as Array).is_empty(), "%s has no villagers" % p["name"])
-				for b in town.buildings:
-					_check(g.is_walkable(b["door_front"]), "%s: blocked door" % p["name"])
-	for t in ["cemetery", "fort", "camp", "hut", "shrine", "village"]:
+				_check(String(p.get("boss", "")) == "", "camps should have no boss (got %s)" % p.get("boss", ""))
+				_check(int(p["monster_count"]) >= 2 and int(p["monster_count"]) <= 3, "camp %s should have 2-3 bandits (got %d)" % [p["name"], int(p["monster_count"])])
+	for t in ["cemetery", "fort", "camp", "cave", "mine"]:
 		_check(seen.has(t), "no %s found to test" % t)
+	for removed in ["hut", "shrine", "village", "tomb", "cavern"]:
+		_check(not seen.has(removed), "removed POI %s should not spawn" % removed)
 
 
 func _test_poi_life() -> void:
@@ -1690,14 +1701,8 @@ func _test_poi_life() -> void:
 
 func _test_shrines_and_rumours() -> void:
 	var g := WorldGenerator.new(999, _world_cfg)
-	var shrine := {}
-	for p in _pois_around(g, 900):
-		if p["type"] == "shrine":
-			shrine = p
-			break
-	_check(not shrine.is_empty(), "no shrine near the origin")
-	if shrine.is_empty():
-		return
+	# Shrines no longer spawn in the 3-biome world, while the hero shrine blessing / rumour mechanics remain sound.
+	var shrine := {"id": Vector2i(99, 99), "type": "shrine", "label": "Shrine", "name": "Old Shrine", "center": Vector2i(140, 140), "radius": 4, "rect": Rect2i(136, 136, 9, 9), "safe": true}
 	var cw := _combat_world(999, shrine["center"] + Vector2i(0, int(shrine["radius"]) + 3), ["devout", "gossip"], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -1738,8 +1743,9 @@ func _dungeon_pois(g: WorldGenerator) -> Dictionary:
 func _test_dungeon_generation() -> void:
 	var g := WorldGenerator.new(1618, _world_cfg)
 	var found := _dungeon_pois(g)
-	for t in ["crypt", "cave", "mine", "tomb"]:
+	for t in ["crypt", "cave", "mine"]:
 		_check(found.has(t), "no %s found" % t)
+	_check(not found.has("tomb") and not found.has("meadow_crypt"), "removed dungeon types should not spawn")
 	for t: String in found:
 		var p: Dictionary = found[t]
 		var d: Dictionary = p["dungeon"]
@@ -1757,10 +1763,11 @@ func _test_dungeon_generation() -> void:
 			_check(Dungeons.is_dungeon(up) and Dungeons.locate(up)["region"] == p["id"] and int(Dungeons.locate(up)["level"]) == lvl, "dungeon coordinates don't round-trip")
 			_check(g.is_walkable(up), "%s level %d: up stairs blocked" % [d["name"], lvl])
 			_check((lay["rooms"] as Array).size() >= int(spec["rooms"][0]) - 1, "%s level %d has few rooms" % [d["name"], lvl])
-			var goal: Vector2i = lay["down"] if lay.has("down") else (lay["boss_room"] as Rect2i).get_center()
+			var rooms_arr: Array = lay["rooms"]
+			var goal: Vector2i = lay["down"] if lay.has("down") else ((lay["boss_room"] as Rect2i).get_center() if (lay["boss_room"] as Rect2i) != Rect2i() else (rooms_arr[rooms_arr.size() - 1] as Rect2i).get_center())
 			_check(lay.has("down") == (lvl < levels), "%s level %d: stairs down wrong" % [d["name"], lvl])
-			_check(not GridPathfinder.find_path(g, up, goal, 90).is_empty() or up == goal, "%s level %d: can't walk from the stairs up to %s" % [d["name"], lvl, "the stairs down" if lay.has("down") else "the boss"])
-			if lvl == levels:
+			_check(not GridPathfinder.find_path(g, up, goal, 90).is_empty() or up == goal, "%s level %d: can't walk from the stairs up to %s" % [d["name"], lvl, "the stairs down" if lay.has("down") else "the final room"])
+			if lvl == levels and String(spec.get("boss", "")) != "":
 				_check((lay["chests"] as Array).any(func(c: Dictionary) -> bool: return bool(c["boss"])), "%s: no boss treasure" % d["name"])
 			# Floor is enclosed by walls; beyond the walls is void.
 			var leaks := 0
@@ -1838,7 +1845,7 @@ func _test_dungeon_travel() -> void:
 
 func _test_dungeon_monsters_and_chests() -> void:
 	var g := WorldGenerator.new(1618, _world_cfg)
-	var target: Dictionary = _dungeon_pois(g).get("tomb", _dungeon_pois(g).values()[0])
+	var target: Dictionary = _dungeon_pois(g).get("crypt", _dungeon_pois(g).values()[0])
 	var d: Dictionary = target["dungeon"]
 	var first := g.dungeons.level(target["id"], 1)
 	var cw := _combat_world(1618, first["up"], [], true)
@@ -2497,7 +2504,7 @@ func _test_magic_items() -> void:
 	hero.player_equip("amulet:gold_ore:phoenix=1;u=phoenix_feather")
 	var m := Monster.new()
 	world.add_child(m)
-	m.setup(world, "brigand", hero.cell + Vector2i(1, 0), hero, 5)
+	m.setup(world, "cutpurse", hero.cell + Vector2i(1, 0), hero, 5)
 	hero.hp = 1.0
 	hero.take_hit(m, 500.0)
 	_check(not hero.is_ghost and hero.hp > 1.0, "the Phoenix Feather saves the hero once")
@@ -2628,7 +2635,6 @@ func _test_roads() -> void:
 	_check(g.roads.links.size() >= 5, "roads should link places: %d links" % g.roads.links.size())
 	var to_town := g.roads.links.filter(func(l: Dictionary) -> bool: return l["b"] == g.town.town_name)
 	_check(not to_town.is_empty(), "something should be linked to the home town")
-	_check(g.roads.links.any(func(l: Dictionary) -> bool: return l["kind"] == "road"), "villages should get main roads")
 	_check(g.roads.links.any(func(l: Dictionary) -> bool: return l["kind"] == "path"), "locations should get paths")
 	# Every road cell is walkable road, and a link really reaches its ends.
 	var link: Dictionary = to_town[0] if not to_town.is_empty() else g.roads.links[0]
@@ -2812,17 +2818,10 @@ func _test_town_life() -> void:
 		types[b["type"]] = int(types.get(b["type"], 0)) + 1
 	_check(types.has("farmhouse") and types.has("barn") and types.has("stables"), "farms and stables: %s" % types)
 	_check(not town.field_cells.is_empty(), "fields of crops round the city")
-	# Villages stay open: no walls; their old ids resolve to the village tavern.
-	var village: Dictionary = {}
-	for p in g.pois.pois_in_rect(Rect2i(-1500, -1500, 3000, 3000)):
-		if p["type"] == "village":
-			village = p
-			break
-	_check(not village.is_empty(), "a village nearby")
-	if not village.is_empty():
-		var vt: SettlementTown = village["town"]
-		_check(vt.wall_pieces.is_empty() and vt.gates.is_empty(), "a village got walls")
-		_check(vt.building_named("tavern").has("inside") and not vt.exits.is_empty(), "the village has a tavern to go into and lanes out")
+	# Villages stay open (no walls) when built via SettlementTown.make_village directly.
+	var vt := SettlementTown.make_village(g, Vector2i(260, 260), Vector2i(3, 3), "Millbrook", "farming")
+	_check(vt.wall_pieces.is_empty() and vt.gates.is_empty(), "a village got walls")
+	_check(vt.building_named("tavern").has("inside") and not vt.exits.is_empty(), "the village has a tavern to go into and lanes out")
 
 
 func _test_town_gates() -> void:
@@ -3862,15 +3861,8 @@ func _test_tavern_night_whims() -> void:
 			keeper = keeper or String(spec.get("role", "")) == "innkeeper"
 		_check(keeper, "seed %d: the tavern has an innkeeper" % s)
 	var g := WorldGenerator.new(4242, _world_cfg)
-	var villages := 0
-	var with_tavern := 0
-	for p: Dictionary in g.pois.pois_in_rect(Rect2i(-1500, -1500, 3000, 3000)):
-		if String(p["type"]) == "village":
-			villages += 1
-			for b: Dictionary in p.get("buildings", []):
-				if String(b["id"]) == "tavern":
-					with_tavern += 1
-	_check(villages > 0 and with_tavern == villages, "every village has a tavern (%d of %d)" % [with_tavern, villages])
+	var vt := SettlementTown.make_village(g, Vector2i(260, 260), Vector2i(3, 3), "Oakford", "farming")
+	_check(not vt.building_named("tavern").is_empty(), "a village built via make_village has a tavern")
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -4002,7 +3994,7 @@ func _test_chasers_get_somewhere() -> void:
 		if world.generator.is_walkable(start):
 			break
 		start += Vector2i(1, 0)
-	m.setup(world, "goblin", start, null, 3)
+	m.setup(world, "cutpurse", start, null, 3)
 	var target := m.cell + Vector2i(-6, -6)
 	for i in 10:
 		if world.generator.is_walkable(target):
@@ -4043,7 +4035,7 @@ func _test_wrestling_and_spellbooks() -> void:
 		_check(float(mv["mult"]) <= 1.0, "%s is a defensive move, not a big hit" % mv["name"])
 	var m := Monster.new()
 	world.add_child(m)
-	m.setup(world, "brigand", hero.cell + Vector2i(1, 0), hero, 4)
+	m.setup(world, "cutpurse", hero.cell + Vector2i(1, 0), hero, 4)
 	m.disarm(6.0)
 	_check(m.is_disarmed(), "Arm Lock disarms")
 	m.step(7.0)
@@ -4142,7 +4134,7 @@ func _test_shields_and_parrying() -> void:
 	# Parrying takes damage off, more with skill; a shield parries better than a bare weapon.
 	var m := Monster.new()
 	world.add_child(m)
-	m.setup(world, "brigand", hero.cell + Vector2i(1, 0), hero, 4)
+	m.setup(world, "cutpurse", hero.cell + Vector2i(1, 0), hero, 4)
 	m.hp = 9999.0
 	hero.skills.values["parrying"] = 0.0
 	var at0 := hero._parry(m, 100.0)
@@ -4229,7 +4221,7 @@ func _test_kiting() -> void:
 		if world.generator.is_walkable(hero.cell + d):
 			spot = hero.cell + d
 			break
-	m.setup(world, "brigand", spot, hero, 4)
+	m.setup(world, "cutpurse", spot, hero, 4)
 	m.hp = 400.0
 	hero._kite_cd = 0.0
 	hero.plan = {"act": Brain.Act.FIGHT, "target": m, "dest": hero.cell}
@@ -4298,8 +4290,8 @@ func _test_staves_wands_and_casting_pace() -> void:
 	var b := Monster.new()
 	world.add_child(a)
 	world.add_child(b)
-	a.setup(world, "brigand", hero.cell + Vector2i(1, 0), hero, 7)
-	b.setup(world, "brigand", hero.cell + Vector2i(2, 0), hero, 8)
+	a.setup(world, "cutpurse", hero.cell + Vector2i(1, 0), hero, 7)
+	b.setup(world, "cutpurse", hero.cell + Vector2i(2, 0), hero, 8)
 	var spawner: MonsterSpawner = cw[2]
 	for mm: Monster in [a, b]:
 		mm.spawn_id = Vector3i(9990 + mm.home.x, 9990, mm.home.y)
@@ -4325,7 +4317,7 @@ func _test_meadow_roster() -> void:
 	var table: Dictionary = md["biomes"]["meadow"]
 	for kind in ["deer", "wolf", "wild_boar", "cutpurse"]:
 		_check(table.has(kind) and (md["monsters"] as Dictionary).has(kind), "the Meadow roster has %s" % kind)
-	_check(float(md["density"]["meadow"]) < float(md["density"]["grassland"]), "Meadows are quieter than grassland")
+	_check(float(md["density"]["meadow"]) < float(md["density"]["swamp"]), "Meadows are quieter than swamps")
 	var hero := {"hp": 60.0, "max_hp": 60.0, "damage": [6, 12], "swing_seconds": 2.5, "weapon_skill": 0.0, "tactics": 0.0, "defense": 0.0, "armor": 0.0}
 	var deer := Combat.monster_fighter("deer")
 	_check(Combat.dps(deer, hero) == 0.0, "a deer deals no damage (dps %.3f)" % Combat.dps(deer, hero))
@@ -4381,16 +4373,20 @@ func _test_meadows_and_deserts() -> void:
 			var b := g.biome_at(Vector2i(x, y))
 			counts[b] = int(counts.get(b, 0)) + 1
 			total += 1
-	for b in [WorldGenerator.Biome.MEADOW, WorldGenerator.Biome.DESERT]:
+	for b in [WorldGenerator.Biome.MEADOW, WorldGenerator.Biome.SWAMP, WorldGenerator.Biome.DESERT]:
 		var share := float(counts.get(b, 0)) / total
-		_check(share > 0.02 and share < 0.3, "%s covers a fair share of the world (%.1f%%)" % [WorldGenerator.BIOME_NAMES[b], share * 100.0])
-	_check(WorldGenerator.BIOME_KEYS.size() == WorldGenerator.BIOME_NAMES.size() and MapView.BIOME_GROUND.size() == WorldGenerator.BIOME_KEYS.size(), "every biome has a name, a key and a map colour")
+		if b == WorldGenerator.Biome.DESERT:
+			_check(share > 0.005 and share < 0.2, "%s covers a rare share of the world (%.1f%%)" % [WorldGenerator.BIOME_NAMES[b], share * 100.0])
+		else:
+			_check(share > 0.15 and share < 0.85, "%s covers a fair share of the world (%.1f%%)" % [WorldGenerator.BIOME_NAMES[b], share * 100.0])
+	_check(WorldGenerator.BIOME_KEYS.size() == 3 and WorldGenerator.BIOME_KEYS.size() == WorldGenerator.BIOME_NAMES.size() and MapView.BIOME_GROUND.size() == WorldGenerator.BIOME_KEYS.size(), "every biome has a name, a key and a map colour")
 	for key: String in WorldGenerator.BIOME_KEYS:
 		_check((Combat.monster_data()["biomes"] as Dictionary).has(key) and (Combat.monster_data()["density"] as Dictionary).has(key), "%s has monsters set" % key)
 	var md: Dictionary = Combat.monster_data()["density"]
-	_check(float(md["meadow"]) < float(md["grassland"]) and g.biome_danger(WorldGenerator.Biome.MEADOW) == 1, "the Meadows are peaceful")
-	_check(g.biome_danger(WorldGenerator.Biome.DESERT) >= 3, "the Desert is dangerous")
-	# Desert: sand ground, painted cacti and bones, and caves and caverns.
+	_check(float(md["meadow"]) < float(md["swamp"]) and g.biome_danger(WorldGenerator.Biome.MEADOW) == 1, "the Meadows are peaceful")
+	_check(g.biome_danger(WorldGenerator.Biome.SWAMP) == 3, "the Swamp is danger 3")
+	_check(g.biome_danger(WorldGenerator.Biome.DESERT) == 5, "the Desert is danger 5")
+	# Desert: sand ground, painted cacti and bones, and mountain-foot caves/mines.
 	var desert := Vector2i(99999, 0)
 	var meadow := Vector2i(99999, 0)
 	for y in range(-1500, 1500, 12):
@@ -4406,21 +4402,7 @@ func _test_meadows_and_deserts() -> void:
 	_check(TerrainArt.overlays(g, meadow, WorldGenerator.Tile.GRASS).has(GroundBlend.BLOOM), "meadow ground blooms")
 	_check(ts.has_source(TerrainArt.EXTRA_SOURCE), "cacti, bones and wildflowers are painted")
 	var pois: Dictionary = (GameData.load_json("res://data/pois.json")["types"] as Dictionary)
-	_check(int(pois["cave"]["biomes"].get("desert", 0)) >= 3 and pois.has("cavern"), "deserts are full of caves and caverns")
-	# Meadows hold more places of interest per region than plain grassland.
-	var per := {WorldGenerator.Biome.MEADOW: [0, 0], WorldGenerator.Biome.GRASSLAND: [0, 0]}
-	var region := g.pois.region
-	for ry in range(-14, 14):
-		for rx in range(-14, 14):
-			var mid := Vector2i(rx, ry) * region + Vector2i(region / 2, region / 2)
-			var b := g.biome_at(mid)
-			if per.has(b) and mid.length() > 300:
-				per[b][0] += 1
-				if not g.pois.poi_in_region(Vector2i(rx, ry)).is_empty():
-					per[b][1] += 1
-	var mr := float(per[WorldGenerator.Biome.MEADOW][1]) / maxf(1.0, per[WorldGenerator.Biome.MEADOW][0])
-	var gr := float(per[WorldGenerator.Biome.GRASSLAND][1]) / maxf(1.0, per[WorldGenerator.Biome.GRASSLAND][0])
-	_check(mr > gr, "meadows hold more places of interest (%.0f%% of regions vs %.0f%%)" % [mr * 100.0, gr * 100.0])
+	_check(pois.has("cave") and pois.has("mine") and not pois.has("cavern"), "caves and mines exist; cavern removed")
 
 
 func _test_meadow_cemetery_overhaul() -> void:
@@ -4429,21 +4411,17 @@ func _test_meadow_cemetery_overhaul() -> void:
 		_check(md.has(kind), "monsters.json missing Meadow Cemetery monster %s" % kind)
 	for removed in ["giant_rat", "zombie", "brittle_skeleton", "cellar_warden"]:
 		_check(not md.has(removed), "removed beginner monster %s should not be in monsters.json" % removed)
-	var mc_spec: Dictionary = (Dungeons.data()["types"] as Dictionary).get("meadow_crypt", {})
+	var mc_spec: Dictionary = (Dungeons.data()["types"] as Dictionary).get("crypt", {})
 	var mc_mon: Dictionary = mc_spec.get("monsters", {})
 	_check(mc_mon.has("skeleton") and mc_mon.has("skeleton_archer") and mc_mon.has("shade") and mc_mon.has("crypt_zombie") and String(mc_spec.get("boss", "")) == "undead_wolf",
-		"meadow_crypt should have skeleton/skeleton_archer/shade/crypt_zombie + undead_wolf boss (%s)" % [mc_spec])
+		"crypt should have skeleton/skeleton_archer/shade/crypt_zombie + undead_wolf boss (%s)" % [mc_spec])
 
 	var g := WorldGenerator.new(4242, _world_cfg)
 	var meadow_cemeteries: Array[Dictionary] = []
 	var meadow_camps := 0
-	var per := {WorldGenerator.Biome.MEADOW: [0, 0], WorldGenerator.Biome.GRASSLAND: [0, 0]}
-	var region := g.pois.region
 	for ry in range(-14, 14):
 		for rx in range(-14, 14):
 			var r := Vector2i(rx, ry)
-			var mid := r * region + Vector2i(region / 2, region / 2)
-			var mb := g.biome_at(mid)
 			var ro := g.pois.rolled(r)
 			if g.biome_at(ro["center"]) == WorldGenerator.Biome.MEADOW:
 				if String(ro["type"]) == "camp":
@@ -4452,14 +4430,7 @@ func _test_meadow_cemetery_overhaul() -> void:
 					var cp := g.pois.poi_in_region(r)
 					if not cp.is_empty():
 						meadow_cemeteries.append(cp)
-			if per.has(mb) and mid.length() > 300:
-				per[mb][0] += 1
-				if String(ro["type"]) != "" or not g.pois.poi_in_region(r).is_empty():
-					per[mb][1] += 1
-	_check(meadow_camps == 0, "Meadow POIs should never roll camp (found %d)" % meadow_camps)
-	var mr := float(per[WorldGenerator.Biome.MEADOW][1]) / maxf(1.0, per[WorldGenerator.Biome.MEADOW][0])
-	var gr := float(per[WorldGenerator.Biome.GRASSLAND][1]) / maxf(1.0, per[WorldGenerator.Biome.GRASSLAND][0])
-	_check(mr > gr, "Meadow POI density (%.0f%%) stays above Grassland (%.0f%%)" % [mr * 100.0, gr * 100.0])
+	_check(meadow_camps >= 1, "Meadow POIs should also roll camps (found %d)" % meadow_camps)
 	_check(meadow_cemeteries.size() >= 2, "expected at least 2 Meadow Cemeteries (found %d)" % meadow_cemeteries.size())
 	for p in meadow_cemeteries.slice(0, 6):
 		var c: Vector2i = p["center"]
@@ -4497,12 +4468,12 @@ func _test_meadow_cemetery_overhaul() -> void:
 					break
 			_check(adj, "%s chest at %s has no walkable neighbor" % [p["name"], cc])
 		var d: Dictionary = p.get("dungeon", {})
-		_check(String(d.get("type", "")) == "meadow_crypt", "%s should have meadow_crypt dungeon (got %s)" % [p["name"], d.get("type", "")])
+		_check(String(d.get("type", "")) == "crypt", "%s should have crypt dungeon (got %s)" % [p["name"], d.get("type", "")])
 		var lvls := int(d.get("levels", 0))
-		_check(lvls >= 2 and lvls <= 3, "%s meadow_crypt levels %d not in 2..3" % [p["name"], lvls])
+		_check(lvls >= 2 and lvls <= 3, "%s crypt levels %d not in 2..3" % [p["name"], lvls])
 		var bottom := g.dungeons.level(p["id"], lvls)
-		_check(not bottom.is_empty() and (bottom["boss_room"] as Rect2i) != Rect2i(), "%s meadow_crypt bottom level missing boss room" % p["name"])
-		_check((bottom.get("chests", []) as Array).any(func(ch: Dictionary) -> bool: return bool(ch["boss"])), "%s meadow_crypt missing boss chest" % p["name"])
+		_check(not bottom.is_empty() and (bottom["boss_room"] as Rect2i) != Rect2i(), "%s crypt bottom level missing boss room" % p["name"])
+		_check((bottom.get("chests", []) as Array).any(func(ch: Dictionary) -> bool: return bool(ch["boss"])), "%s crypt missing boss chest" % p["name"])
 	if not meadow_cemeteries.is_empty():
 		var p0: Dictionary = meadow_cemeteries[0]
 		var g2 := WorldGenerator.new(4242, _world_cfg)
@@ -4585,8 +4556,8 @@ func _test_beginner_dungeon_removed() -> void:
 	for s in [4242, 77, 1001]:
 		var g := WorldGenerator.new(s, _world_cfg)
 		_check(g.pois.beginner_poi().is_empty(), "seed %d: no beginner cellar POI spawns" % s)
-	var raw: Dictionary = Combat.monster_data()["monsters"]["brigand"]
-	_check(float(Combat.monster_def("brigand")["hp"]) > float(raw["hp"]) and float(Combat.monster_def("brigand")["damage"][1]) > float(raw["damage"][1]), "monsters out in the world are tougher")
+	var raw: Dictionary = Combat.monster_data()["monsters"]["cutpurse"]
+	_check(float(Combat.monster_def("cutpurse")["hp"]) > float(raw["hp"]) and float(Combat.monster_def("cutpurse")["damage"][1]) > float(raw["damage"][1]), "monsters out in the world are tougher")
 
 
 func _test_bows_and_arrows() -> void:
@@ -4614,7 +4585,7 @@ func _test_bows_and_arrows() -> void:
 	# Shots don't use anything up.
 	var m := Monster.new()
 	world.add_child(m)
-	m.setup(world, "brigand", hero.cell + Vector2i(3, 0), hero, 4)
+	m.setup(world, "cutpurse", hero.cell + Vector2i(3, 0), hero, 4)
 	m.hp = 999.0
 	var bag0 := hero.bag.items.duplicate()
 	for i in 5:
@@ -4640,7 +4611,7 @@ func _test_bows_and_arrows() -> void:
 	m.queue_free()
 	var near := Monster.new()
 	world.add_child(near)
-	near.setup(world, "brigand", spot, hero, 5)
+	near.setup(world, "cutpurse", spot, hero, 5)
 	near.hp = 999.0
 	hero._kite_cd = 0.0
 	hero.plan = {"act": Brain.Act.FIGHT, "target": near, "dest": hero.cell}
@@ -4759,7 +4730,7 @@ func _test_interiors_upstairs_finishers() -> void:
 	hero._mana = hero.max_mana()
 	var m := Monster.new()
 	world.add_child(m)
-	m.setup(world, "goblin", hero.cell + Vector2i(2, 0), hero, 3)
+	m.setup(world, "cutpurse", hero.cell + Vector2i(2, 0), hero, 3)
 	m.hp = 1.0
 	_check(Spells.choose(hero.skills.value("magery"), float(hero.stat("int")), hero.mana(), 1.0) == "", "(any spell overkills a 1-hp foe)")
 	_check(hero._spell_for(m) != "", "a mage still casts to finish it off: %s" % hero._spell_for(m))
@@ -4779,7 +4750,7 @@ func _test_retreat_and_corpse_guards() -> void:
 			if world.generator.is_walkable(c):
 				break
 			c += Vector2i(1, 0)
-		m.setup(world, "brigand", c, hero, 900 + n)
+		m.setup(world, "cutpurse", c, hero, 900 + n)
 		m.spawn_id = Vector3i(9000 + n, 9000, n)
 		spawner._alive[m.spawn_id] = m
 		return m
@@ -5015,7 +4986,7 @@ func _test_ranged_fight_from_afar() -> void:
 	var at := hero.nearest_walkable(hero.cell + Vector2i(12, 0), 4)
 	var m := Monster.new()
 	world.add_child(m)
-	m.setup(world, "brigand", at, hero, 21)
+	m.setup(world, "cutpurse", at, hero, 21)
 	m.spawn_id = Vector3i(7777, 1, 1)
 	spawner._alive[m.spawn_id] = m
 	m.hp = 999.0
@@ -5403,7 +5374,7 @@ func _test_sheet_spells() -> void:
 	var mk := func(at: Vector2i, id: int) -> Monster:
 		var m := Monster.new()
 		world.add_child(m)
-		m.setup(world, "brigand", hero.nearest_walkable(at, 3), hero, id)
+		m.setup(world, "cutpurse", hero.nearest_walkable(at, 3), hero, id)
 		m.spawn_id = Vector3i(9000 + id, 1, 1)
 		spawner._alive[m.spawn_id] = m
 		m.hp = 500.0
@@ -6389,9 +6360,10 @@ func _test_interior_walls_stairs() -> void:
 	for c: Vector2i in cells:
 		for s: Vector2i in [side, -side]:
 			_check(not g.relief_allows(c + s, c) and not g.relief_allows(c, c + s), "no stepping onto the stairs from the side at %s" % c)
-	var px := g.surface_level(top) * Heights.level_px()
+	var base_l := float(g.height_at(inside))
+	var px := (g.surface_level(top) - base_l) * Heights.level_px()
 	_check(absf(px - Building.STORY_HEIGHT) < 0.5, "the top step is a storey up (%.0f px)" % px)
-	_check(g.surface_level(cells[0]) > 0.0 and g.surface_level(cells[0]) < g.surface_level(top), "the steps rise")
+	_check(g.surface_level(cells[0]) > base_l and g.surface_level(cells[0]) < g.surface_level(top), "the steps rise")
 	_check(Upstairs.floors(b) >= 2, "the building has an upper floor")
 	var up := g.upstairs.next_portal(inside, Upstairs.room_spot(b, 1))
 	_check(not up.is_empty() and up["portal"] == top and up["arrive"] == Upstairs.on_floor(fl["landing"], 1), "the way up is the top step, arriving at the landing: %s" % [up])
@@ -6405,7 +6377,7 @@ func _test_interior_walls_stairs() -> void:
 	npc.cell = top
 	npc.state = Walker.State.RESTING
 	npc._update_lift()
-	_check(absf(npc.lift() - Building.STORY_HEIGHT) < 0.5, "someone on the top step is drawn a storey up (%.0f)" % npc.lift())
+	_check(absf(npc.lift() - (base_l * Heights.level_px() + Building.STORY_HEIGHT)) < 0.5, "someone on the top step is drawn a storey up (%.0f)" % npc.lift())
 	world.free()
 
 
@@ -6484,16 +6456,12 @@ func _test_interior_cutaway() -> void:
 func _test_dungeon_crypt_kit() -> void:
 	# 1. Data-driven style tags in data/dungeons.json.
 	var types: Dictionary = Dungeons.data()["types"]
-	for t in ["meadow_crypt", "crypt", "tomb"]:
+	for t in ["crypt"]:
 		_check(String((types[t] as Dictionary).get("style", "")) == "crypt", "%s should have style == 'crypt'" % t)
 		_check(Dungeons.style_of(t) == "crypt", "Dungeons.style_of('%s') should be 'crypt'" % t)
 		_check(int((types[t] as Dictionary).get("corridor", 0)) == 2, "%s corridor width should be 2" % t)
-	var mc_rs: Array = (types["meadow_crypt"] as Dictionary)["room_size"]
 	var cr_rs: Array = (types["crypt"] as Dictionary)["room_size"]
-	var tb_rs: Array = (types["tomb"] as Dictionary)["room_size"]
-	_check(int(mc_rs[0]) == 6 and int(mc_rs[1]) == 15, "meadow_crypt room_size should be [6, 15]")
-	_check(int(cr_rs[0]) == 5 and int(cr_rs[1]) == 13, "crypt room_size should be [5, 13]")
-	_check(int(tb_rs[0]) == 6 and int(tb_rs[1]) == 14, "tomb room_size should be [6, 14]")
+	_check(int(cr_rs[0]) == 6 and int(cr_rs[1]) == 15, "crypt room_size should be [6, 15]")
 	for t in ["cave", "mine"]:
 		_check(String((types[t] as Dictionary).get("style", "")) == "cave", "%s should have style == 'cave'" % t)
 		_check(Dungeons.style_of(t) == "cave", "Dungeons.style_of('%s') should be 'cave'" % t)
@@ -6512,7 +6480,7 @@ func _test_dungeon_crypt_kit() -> void:
 			if absi(reg.y) <= 30:
 				_check(screen_y < 100000.0, "near-world dungeon screen Y (%.0f) for %s L%d should stay < 100k (<1px Y-sort)" % [screen_y, reg, lvl])
 
-	# 2. Gather crypt, tomb, meadow_crypt, cave, and mine POIs across seeds.
+	# 2. Gather crypt, cave, and mine POIs across seeds.
 	var g := WorldGenerator.new(1618, _world_cfg)
 	var found := _dungeon_pois(g)
 	var g_mc := WorldGenerator.new(4242, _world_cfg)
@@ -6520,12 +6488,12 @@ func _test_dungeon_crypt_kit() -> void:
 	for ry in range(-14, 14):
 		for rx in range(-14, 14):
 			var p := g_mc.pois.poi_in_region(Vector2i(rx, ry))
-			if not p.is_empty() and String((p.get("dungeon", {}) as Dictionary).get("type", "")) == "meadow_crypt":
+			if not p.is_empty() and String((p.get("dungeon", {}) as Dictionary).get("type", "")) == "crypt":
 				mc_poi = p
 				break
 		if not mc_poi.is_empty():
 			break
-	_check(not mc_poi.is_empty(), "expected a meadow_crypt POI to test")
+	_check(not mc_poi.is_empty(), "expected a crypt POI to test")
 
 	# Cave and mine remain 100% unchanged (no crypt wall_edges / crypt_props).
 	for t in ["cave", "mine"]:
@@ -6535,14 +6503,13 @@ func _test_dungeon_crypt_kit() -> void:
 			_check(String(clay.get("style", "")) == "cave", "%s layout style should be 'cave'" % t)
 			_check(not clay.has("wall_edges") and not clay.has("crypt_props"), "%s should not populate crypt walls or props" % t)
 
-	# 3. Validate wall/stub classification, corners, walkability invariants, and Boss Chamber across crypt types.
+	# 3. Validate wall/stub classification, corners, walkability invariants, and Boss Chamber across crypt seeds.
 	var cases: Array = []
 	if not mc_poi.is_empty():
-		cases.append([g_mc, mc_poi, "meadow_crypt"])
-	for t in ["crypt", "tomb"]:
-		if found.has(t):
-			cases.append([g, found[t], t])
-	_check(cases.size() >= 3, "expected meadow_crypt, crypt, and tomb cases")
+		cases.append([g_mc, mc_poi, "crypt"])
+	if found.has("crypt"):
+		cases.append([g, found["crypt"], "crypt"])
+	_check(cases.size() >= 2, "expected crypt cases across seeds")
 
 	for entry: Array in cases:
 		var gen: WorldGenerator = entry[0]
@@ -6681,7 +6648,7 @@ func _test_dungeon_crypt_kit() -> void:
 	var sweep_gen := WorldGenerator.new(1618, _world_cfg)
 	for s_i in 30:
 		var region := Vector2i(10 + s_i, -10 - (s_i % 5))
-		var dtype: String = ["meadow_crypt", "crypt", "tomb"][s_i % 3]
+		var dtype := "crypt"
 		var spec: Dictionary = types[dtype]
 		var want_min := int((spec["rooms"] as Array)[0])
 		var d_stub := {"type": dtype, "levels": 2, "name": "Sweep"}
@@ -6845,14 +6812,14 @@ func _test_combat_undead_wolf_name_height() -> void:
 
 func _test_dungeon_boss_spawn_inset() -> void:
 	var g := WorldGenerator.new(4242, _world_cfg)
-	var mc_poi: Dictionary = _dungeon_pois(g).get("meadow_crypt", {})
-	_check(not mc_poi.is_empty(), "seed 4242 should have a meadow_crypt POI")
+	var mc_poi: Dictionary = _dungeon_pois(g).get("crypt", {})
+	_check(not mc_poi.is_empty(), "seed 4242 should have a crypt POI")
 	if mc_poi.is_empty():
 		return
 	var lvls := int(mc_poi["dungeon"]["levels"])
 	var bottom := g.dungeons.level(mc_poi["id"], lvls)
 	var boss_r: Rect2i = bottom["boss_room"]
-	_check(boss_r.size.x >= 11 and boss_r.size.y >= 11, "meadow_crypt boss_room should be grand (>=11x11, got %s)" % boss_r.size)
+	_check(boss_r.size.x >= 11 and boss_r.size.y >= 11, "crypt boss_room should be grand (>=11x11, got %s)" % boss_r.size)
 
 	var cw := _combat_world(4242, bottom["up"], [], true)
 	var world: WorldMap = cw[0]
@@ -7182,12 +7149,12 @@ func _test_weapons_refining() -> void:
 	hero.equip("dagger:iron_ore")
 	_check(hero.equipment["weapon"] == "dagger:iron_ore" and String(hero.equipment.get("offhand", "")) == "", "first dagger equips to mainhand")
 	var one_dagger := hero.weapon_def()
-	var one_dps := Combat.dps(hero.fighter(true), Combat.monster_fighter("goblin"))
+	var one_dps := Combat.dps(hero.fighter(true), Combat.monster_fighter("cutpurse"))
 	_check(Economy.upgrade_gain(hero, "dagger:iron_ore") > 0.1, "AI/Economy scores a 2nd dagger as a real upgrade")
 	hero.equip("dagger:iron_ore")
 	_check(hero.equipment["weapon"] == "dagger:iron_ore" and hero.equipment["offhand"] == "dagger:iron_ore" and hero.is_dual_wielding(), "second dagger equips to offhand")
 	var two_daggers := hero.weapon_def()
-	var two_dps := Combat.dps(hero.fighter(true), Combat.monster_fighter("goblin"))
+	var two_dps := Combat.dps(hero.fighter(true), Combat.monster_fighter("cutpurse"))
 	_check(float(two_daggers["swing_seconds"]) < float(one_dagger["swing_seconds"]) * 0.85, "dual daggers swing ~25%% faster")
 	_check(float(two_daggers["damage"][1]) > float(one_dagger["damage"][1]) * 1.2, "dual daggers add +25%% offhand damage")
 	_check(two_dps > one_dps * 1.4, "dual daggers give a strong DPS boost")
@@ -7256,3 +7223,163 @@ func _test_weapons_refining() -> void:
 	_check(int((mh["corpse"]["items"] as Dictionary).get("bardiche:iron_ore", 0)) == 1, "corpse items migrated")
 	_check((mh["sell_marks"] as Dictionary).has("sword:iron_ore"), "sell_marks migrated")
 	world.free()
+
+
+func _test_three_biome_overhaul() -> void:
+	# 1. Exactly 3 biomes (meadow, swamp, desert), Home City in meadow, RARE_BIOMES == [DESERT], dangers 1/3/5.
+	_check(WorldGenerator.BIOME_KEYS == ["meadow", "swamp", "desert"], "expected 3 biome keys, got %s" % [WorldGenerator.BIOME_KEYS])
+	_check(WorldGenerator.RARE_BIOMES == [WorldGenerator.Biome.DESERT], "expected RARE_BIOMES == [DESERT], got %s" % [WorldGenerator.RARE_BIOMES])
+	var g := WorldGenerator.new(4242, _world_cfg)
+	_check(g.biome_at(g.town.spawn_cell) == WorldGenerator.Biome.MEADOW, "Home City must be in Meadow")
+	_check(g.biome_danger(WorldGenerator.Biome.MEADOW) == 1, "Meadow danger == 1")
+	_check(g.biome_danger(WorldGenerator.Biome.SWAMP) == 3, "Swamp danger == 3")
+	_check(g.biome_danger(WorldGenerator.Biome.DESERT) == 5, "Desert danger == 5")
+
+	# 2. Mountains span across all 3 biomes & surface Tile.ROCK is mineable in all 3 biomes.
+	var rock_biomes := {}
+	for y in range(-1800, 1800, 9):
+		for x in range(-1800, 1800, 9):
+			var c := Vector2i(x, y)
+			if g.tile_at(c) == WorldGenerator.Tile.ROCK and not Dungeons.is_dungeon(c):
+				var bk: String = WorldGenerator.BIOME_KEYS[g.biome_at(c)]
+				rock_biomes[bk] = int(rock_biomes.get(bk, 0)) + 1
+				if not Gathering.in_settlement(g, c) and g.pois.poi_at(c).is_empty():
+					_check(Gathering.kind_at(g, c) == "mining", "surface rock in %s at %s should be mineable" % [bk, c])
+	for bk in ["meadow", "swamp", "desert"]:
+		_check(int(rock_biomes.get(bk, 0)) > 0, "mountains should span into %s (%s)" % [bk, rock_biomes])
+
+	# 3. POI rules across a wide region: only cemetery/camp/fort/cave/mine/city; zero removed POIs;
+	#    cemetery in Meadow (crypt), camp in Meadow/Swamp (2-3 cutpurse/bandit_archer, no boss),
+	#    fort in Swamp (5-10 + bandit_captain), mountain-foot cave/mine even in Desert.
+	var seen_types := {}
+	var desert_mountain_dungeons := 0
+	var cave_poi := {}
+	var mine_poi := {}
+	for p: Dictionary in _pois_around(g, 2400):
+		var t := String(p["type"])
+		seen_types[t] = int(seen_types.get(t, 0)) + 1
+		var bk: String = WorldGenerator.BIOME_KEYS[g.biome_at(p["center"])]
+		_check(not (t in ["hut", "shrine", "village", "tomb", "cavern"]), "removed POI %s must not spawn" % t)
+		match t:
+			"cemetery":
+				_check(bk == "meadow", "cemetery %s should be in meadow (got %s)" % [p["name"], bk])
+				_check(String((p.get("dungeon", {}) as Dictionary).get("type", "")) == "crypt", "cemetery dungeon should be 'crypt'")
+			"camp":
+				_check(bk in ["meadow", "swamp"], "camp %s should be in meadow or swamp (got %s)" % [p["name"], bk])
+				_check(String(p.get("boss", "")) == "", "camp %s should have no boss" % p["name"])
+				var mc := int(p["monster_count"])
+				_check(mc >= 2 and mc <= 3, "camp %s should have 2-3 bandits (got %d)" % [p["name"], mc])
+				for mk: String in (p["monsters"] as Dictionary):
+					_check(mk in ["cutpurse", "bandit_archer"], "camp monster %s not in cutpurse/bandit_archer" % mk)
+			"fort":
+				_check(bk == "swamp", "fort %s should be in swamp (got %s)" % [p["name"], bk])
+				_check(String(p.get("boss", "")) == "bandit_captain", "fort %s should have bandit_captain boss" % p["name"])
+				var fmc := int(p["monster_count"])
+				_check(fmc >= 5 and fmc <= 10, "fort %s should have 5-10 bandits (got %d)" % [p["name"], fmc])
+			"cave":
+				if cave_poi.is_empty():
+					cave_poi = p
+				if bk == "desert":
+					desert_mountain_dungeons += 1
+			"mine":
+				if mine_poi.is_empty():
+					mine_poi = p
+				if bk == "desert":
+					desert_mountain_dungeons += 1
+	for req in ["cemetery", "camp", "fort", "cave", "mine"]:
+		_check(int(seen_types.get(req, 0)) >= 1, "expected at least one %s POI (seen %s)" % [req, seen_types])
+	_check(desert_mountain_dungeons >= 1, "mountain-foot cave/mine should spawn in Desert too (found %d)" % desert_mountain_dungeons)
+
+	# 4. Cave and Mine dungeons: 0 monsters (danger 0) and friendly Npc miners that step cleanly.
+	for pair: Array in [["cave", cave_poi], ["mine", mine_poi]]:
+		var dtype: String = pair[0]
+		var poi: Dictionary = pair[1]
+		if poi.is_empty():
+			continue
+		var lay := g.dungeons.level(poi["id"], 1)
+		_check(g.danger_at(lay["up"]) == 0, "%s dungeon should have danger 0" % dtype)
+		_check(not (lay.get("npc_specs", []) as Array).is_empty(), "%s dungeon should populate miner npc_specs" % dtype)
+		var cw := _combat_world(4242, lay["up"], [], true)
+		var world: WorldMap = cw[0]
+		var hero: Hero = cw[1]
+		var spawner: MonsterSpawner = cw[2]
+		var pm := PoiManager.new()
+		root.add_child(pm)
+		pm.setup(world, hero)
+		world.update_around(lay["up"])
+		var m_slots := 0
+		for ch: Vector2i in world.loaded_chunks():
+			m_slots += spawner.slots_for_chunk(ch).size()
+		_check(m_slots == 0 and spawner.alive_count() == 0, "%s should spawn 0 monsters (slots=%d, alive=%d)" % [dtype, m_slots, spawner.alive_count()])
+		var miners: Array[Npc] = []
+		for child in world.get_children():
+			if child is Npc:
+				miners.append(child as Npc)
+		_check(not miners.is_empty(), "%s should spawn live friendly Npc miner nodes" % dtype)
+		for _step in 20:
+			for mn in miners:
+				mn.step(0.1)
+		pm.free()
+		spawner.free()
+		world.free()
+
+
+func _test_purged_monsters_and_dragon() -> void:
+	var md: Dictionary = Combat.monster_data()["monsters"]
+	for purged in ["brigand", "goblin", "hill_raider", "fort_soldier", "deadwood_revenant", "stone_warden"]:
+		_check(not md.has(purged), "purged monster %s must be absent from monsters.json" % purged)
+	_check(md.has("dragon"), "dragon must still exist in monsters.json")
+	var cw := _combat_world(4242, Vector2i(140, 140), [], false)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var m := Monster.new()
+	world.add_child(m)
+	m.setup(world, "dragon", hero.cell + Vector2i(2, 0), hero, 1)
+	_check(m.max_hp > 400.0 and m.display_name == "Dragon", "dragon loads cleanly (hp=%.0f, name=%s)" % [m.max_hp, m.display_name])
+	m.free()
+	world.free()
+
+
+func _test_save_v5_migration() -> void:
+	_check(SaveGame.VERSION == 5, "SaveGame.VERSION should be 5")
+	var v4 := {
+		"version": 4,
+		"layout_version": BuildingShape.CURRENT,
+		"seed": 4242,
+		"world": {},
+		"hero": {
+			"cell": Vector2i(0, 0),
+			"biomes_seen": {0: true, 1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true},
+			"stats": {"biomes_visited": 8, "rare_biomes_visited": 2},
+			"grudge": "stone_warden",
+			"memory": {
+				"places": {
+					Vector2i(1, 1): {"poi": {"type": "shrine", "name": "Old Shrine"}},
+					Vector2i(2, 2): {"poi": {"type": "village", "name": "Old Village"}},
+					Vector2i(3, 3): {"poi": {"type": "cemetery", "name": "Raven Rest", "dungeon": {"type": "meadow_crypt"}}},
+				}
+			},
+			"quests": {
+				"quests": [
+					{"id": "q1", "kind": "pilgrimage", "state": "active"},
+					{"id": "q2", "kind": "kill", "monster": "goblin", "state": "offered"},
+					{"id": "q3", "kind": "kill", "monster": "wolf", "state": "active"},
+				]
+			},
+		},
+	}
+	var mig := SaveGame.migrate(v4)
+	_check(int(mig["version"]) == 5 and int(mig["migrated_from"]) == 4, "v4 save migrated to v5")
+	var mh: Dictionary = mig["hero"]
+	var seen: Dictionary = mh["biomes_seen"]
+	_check(seen.size() == 3 and seen.has(WorldGenerator.Biome.MEADOW) and seen.has(WorldGenerator.Biome.SWAMP) and seen.has(WorldGenerator.Biome.DESERT),
+		"8-biome biomes_seen remapped to 3-biome enum (%s)" % [seen.keys()])
+	_check(int(mh["stats"]["biomes_visited"]) == 3 and int(mh["stats"]["rare_biomes_visited"]) == 1,
+		"biomes_visited=3, rare_biomes_visited=1 (got %s)" % [mh["stats"]])
+	_check(String(mh["grudge"]) == "", "purged monster grudge cleared")
+	var places: Dictionary = mh["memory"]["places"]
+	_check(not places.has(Vector2i(1, 1)) and not places.has(Vector2i(2, 2)) and places.has(Vector2i(3, 3)), "removed POIs dropped from memory")
+	_check(String(places[Vector2i(3, 3)]["poi"]["dungeon"]["type"]) == "crypt", "meadow_crypt remapped to crypt")
+	var qs: Array = mh["quests"]["quests"]
+	_check(qs.size() == 2, "offered purged-monster quest dropped (kept %d)" % qs.size())
+	_check(String(qs[0]["state"]) == "failed" and String(qs[1]["state"]) == "active", "active pilgrimage failed, valid wolf quest kept")

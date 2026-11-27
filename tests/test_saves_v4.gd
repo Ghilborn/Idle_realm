@@ -6,7 +6,7 @@ extends RefCounted
 const SEED := 7
 ## (one file per test process: check.ps1 runs groups side by side, and these tests could read each other's save)
 var PATH := "user://test_save_v4_%d.dat" % OS.get_process_id()
-var BACKUP := "user://backups/before_v4/test_save_v4_%d.dat" % OS.get_process_id()
+var BACKUP := "user://backups/before_v5/test_save_v4_%d.dat" % OS.get_process_id()
 
 var runner: Object
 
@@ -272,11 +272,11 @@ func backup_once() -> void:
 	var cf := FileAccess.open(chars_file, FileAccess.WRITE)
 	cf.store_string("character")
 	cf.close()
-	var chars_backup := "user://backups/before_v4/characters/__backup_test.dat"
+	var chars_backup := "user://backups/before_v5/characters/__backup_test.dat"
 	if FileAccess.file_exists(chars_backup):
 		DirAccess.remove_absolute(chars_backup)
-	if DirAccess.dir_exists_absolute("user://backups/before_v4/characters"):
-		DirAccess.remove_absolute("user://backups/before_v4/characters")  # (only if empty; else it already holds a real backup)
+	if DirAccess.dir_exists_absolute("user://backups/before_v5/characters"):
+		DirAccess.remove_absolute("user://backups/before_v5/characters")  # (only if empty; else it already holds a real backup)
 	_write_raw({"version": 3, "layout_version": 3, "seed": 7, "hero": {"cell": Vector2i(1, 2)}, "world": {}})
 	var d := SaveGame.read(PATH)
 	_check(int(d.get("version", 0)) == SaveGame.VERSION and int(d.get("layout_version", 0)) == BuildingShape.CURRENT, "the old save migrates")
@@ -285,7 +285,7 @@ func backup_once() -> void:
 	var bv: Variant = bf.get_var()
 	bf.close()
 	_check(bv is Dictionary and int((bv as Dictionary)["version"]) == 3, "the backup is the untouched old save")
-	_check(DirAccess.dir_exists_absolute("user://backups/before_v4/characters"), "the characters folder was backed up")
+	_check(DirAccess.dir_exists_absolute("user://backups/before_v5/characters"), "the characters folder was backed up")
 	# A second read (another old file under the same name) does not overwrite the first backup.
 	_write_raw({"version": 2, "seed": 7, "hero": {}, "world": {}})
 	SaveGame.read(PATH)

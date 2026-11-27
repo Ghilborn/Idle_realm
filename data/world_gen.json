@@ -2,7 +2,7 @@
 	"_comment": "World generation tuning. Trees were thinned by about a third so woods are easier to walk through (see also the road preference in grid_pathfinder.gd). Noise values range from -1 to 1. Tile size (64x32 isometric) comes from the art; see scripts/world/terrain_art.gd. Each biome can override any terrain key from 'defaults'. 'danger' (1-5) sets how tough the monsters there are, wherever the biome appears.",
 	"chunk_size": 16,
 	"load_radius_chunks": 3,
-	"town_grassland_radius": 40,
+	"town_grassland_radius": 120,
 	"_city_dry": "The home city's core is dry land: within 'core' tiles of the origin low ground is lifted above the water, fading back to the natural land over 'fade' tiles (so lakes and coasts may reach the outskirts and give the city docks). The city's site is sampled with the same rule.",
 	"city_dry": {"core": 60, "fade": 50},
 
@@ -16,16 +16,11 @@
 	"rugged": { "frequency": 0.007, "octaves": 3 },
 	"rarity": { "frequency": 0.0042, "octaves": 2 },
 
-	"_biome_rules": "Mountain zones first (peaks at a massif core, hills on and around it). Then: deadwood if rarity > rare_threshold; swamp if moisture > swamp_moisture; forest if moisture > forest_moisture; else grassland.",
-	"rare_threshold": 0.42,
-	"_new_biomes": "Meadows: open grassland where the rarity noise runs low (meadow_threshold): peaceful, lush, flowers, and locations turn up more often. Desert: where moisture is lowest (desert_moisture): sand, cacti, bones and rock, and caves and caverns.",
-	"meadow_threshold": -0.34,
-	"desert_moisture": -0.36,
-	"swamp_moisture": 0.28,
-	"hills_rugged": 0.22,
-	"_mountains": "Mountain massifs (scripts/world/mountains.gd): huge distinct mountains, 150-250 tiles across, solid and mined at their faces; none within town_clear tiles of the home town. Hills are the foothills around them, Stone Peaks their core. frequency sets the size (lower = bigger), threshold how much of the world they cover (higher = fewer). cliff and rise are heights in screen pixels.",
+	"_biome_rules": "3 biomes (Meadows, Swamp, Desert); mountains span freely across all three. Home city core -> meadow; rarity > rare_threshold -> desert (rare, danger 5); moisture > swamp_moisture -> swamp (danger 3); else meadow (danger 1).",
+	"rare_threshold": 0.34,
+	"swamp_moisture": 0.12,
+	"_mountains": "Mountain massifs (scripts/world/mountains.gd): huge distinct mountains, 150-250 tiles across, solid and mined at their faces; none within town_clear tiles of the home town. frequency sets the size (lower = bigger), threshold how much of the world they cover (higher = fewer). cliff and rise are heights in screen pixels.",
 	"mountains": { "frequency": 0.0027, "octaves": 3, "threshold": 0.4, "town_clear": 190, "max_town_distance": 400, "foothill": 0.1, "core": 0.22, "cliff": 100, "rise": 280, "valley_frequency": 0.007, "valley_width": 0.035, "valley_depth": 0.3 },
-	"forest_moisture": -0.02,
 
 	"defaults": {
 		"water_level": -0.3,
@@ -37,23 +32,12 @@
 		"tall_grass_threshold": 0.38
 	},
 	"biomes": {
-		"grassland": { "danger": 1 },
-		"forest": {
-			"danger": 2,
-			"forest_threshold": -0.25,
-			"tree_density_in_forest": 0.28,
-			"tree_density_outside": 0.07,
-			"tall_grass_threshold": 0.6
-		},
-		"hills": {
-			"danger": 2,
-			"water_level": -0.45,
-			"sand_level": -0.4,
-			"forest_threshold": 0.3,
-			"tree_density_in_forest": 0.2,
-			"tree_density_outside": 0.02,
-			"rock_threshold": 9.0,
-			"tall_grass_threshold": 0.65
+		"meadow": {
+			"danger": 1,
+			"forest_threshold": 0.4,
+			"tree_density_in_forest": 0.12,
+			"tree_density_outside": 0.006,
+			"tall_grass_threshold": 0.12
 		},
 		"swamp": {
 			"danger": 3,
@@ -65,35 +49,8 @@
 			"rock_threshold": 9.0,
 			"tall_grass_threshold": 0.15
 		},
-		"deadwood": {
-			"danger": 4,
-			"water_level": -0.5,
-			"sand_level": -0.1,
-			"forest_threshold": -0.1,
-			"tree_density_in_forest": 0.2,
-			"tree_density_outside": 0.05,
-			"rock_threshold": 9.0,
-			"tall_grass_threshold": 0.9
-		},
-		"peaks": {
-			"danger": 5,
-			"water_level": -0.55,
-			"sand_level": -0.45,
-			"forest_threshold": 0.45,
-			"tree_density_in_forest": 0.14,
-			"tree_density_outside": 0.01,
-			"rock_threshold": 9.0,
-			"tall_grass_threshold": 0.95
-		},
-		"meadow": {
-			"danger": 1,
-			"forest_threshold": 0.4,
-			"tree_density_in_forest": 0.12,
-			"tree_density_outside": 0.006,
-			"tall_grass_threshold": 0.12
-		},
 		"desert": {
-			"danger": 3,
+			"danger": 5,
 			"water_level": -0.62,
 			"sand_level": -0.58,
 			"forest_threshold": 0.3,

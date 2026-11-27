@@ -75,7 +75,7 @@ func determinism() -> void:
 	_check(po.is_empty() or pa.is_empty() or po[0]["center"] != pa[0]["center"], "another seed puts cities elsewhere")
 
 
-## Cities are rare and far apart; villages common and never crowded.
+## Cities are rare and far apart; villages do not spawn in the 3-biome world.
 func spacing() -> void:
 	var g := _gen()
 	var cc := WorldSites.data()["cities"] as Dictionary
@@ -88,25 +88,8 @@ func spacing() -> void:
 			var d := Vector2(ci - (cities[j]["center"] as Vector2i)).length()
 			_check(d >= min_sp, "cities %s and %s are %.0f apart (min %.0f)" % [ci, cities[j]["center"], d, min_sp])
 	var villages := _planned_villages(g)
-	var vc := WorldSites.data()["villages"] as Dictionary
-	var vmin := float(vc["min_spacing"])
-	var extra := 0
-	for v in villages:
-		if not bool(v["extra"]):
-			continue
-		extra += 1
-		for w in villages:
-			if w != v:
-				var d := Vector2((v["center"] as Vector2i) - (w["center"] as Vector2i)).length()
-				_check(d >= vmin, "extra village %s is %.0f from village %s (min %.0f)" % [v["center"], d, w["center"], vmin])
-	_check(extra > 0, "some extra villages (%d)" % extra)
-	# Rare vs common: many villages for every city.
-	var area_regions := float(VREGIONS.get_area())
-	var village_density := villages.size() / (area_regions * 96.0 * 96.0)
-	var city_density := cities.size() / float(AREA.get_area())
+	_check(villages.is_empty(), "no villages should spawn in the 3-biome world (found %d)" % villages.size())
 	_check(cities.size() >= 3, "a few cities in %d tiles square (%d)" % [AREA.size.x, cities.size()])
-	_check(village_density > city_density * 20.0, "villages are far more common than cities (%.2f vs %.2f per million tiles)" % [village_density * 1e6, city_density * 1e6])
-	_check(villages.size() >= 30, "villages are common (%d in %d regions)" % [villages.size(), int(area_regions)])
 	# No location on an extra city's land.
 	for cp in cities.slice(0, 3):
 		var rect: Rect2i = cp["rect"]
@@ -117,62 +100,19 @@ func spacing() -> void:
 				_check(g.pois._near_city(Vector2i(rx, ry)), "region %s under city %s holds no location" % [Vector2i(rx, ry), cp["name"]])
 
 
-## Each kind stands on the land it is named for.
+## Each extra city stands on the land it is named for (port, mining, or market).
 func sites_match_kind() -> void:
 	var g := _gen()
-	var kinds: Dictionary = (WorldSites.data()["villages"] as Dictionary)["kinds"]
-	var seen := {}
-	for v in _planned_villages(g):
-		var kind := String(v["kind"])
-		seen[kind] = int(seen.get(kind, 0)) + 1
-		var land := g.sites.village_land(v["center"])
-		if bool(v["extra"]):
-			_check(bool(land["centre_land"]), "extra village %s stands on land" % v["center"])
-		elif not bool(land["centre_land"]):
-			continue  # (an old village on a pond keeps its spot; it is a crossroads village)
-		if kind != "crossroads":
-			_check(WorldSites.kind_fits(kind, kinds[kind], land), "%s village at %s fits its land %s" % [kind, v["center"], land])
-		match kind:
-			"fishing": _check(float(land["water"]) >= 0.18, "fishing village %s has water by it (%.2f)" % [v["center"], land["water"]])
-			"mining": _check(float(land["rock"]) > 0.0 or float(land["hills"]) >= 0.5, "mining village %s is by the mountains" % v["center"])
-			"farming": _check(float(land["rock"]) == 0.0 and ["grassland", "meadow"].has(land["biome"]), "farming village %s is on open farmland" % v["center"])
-	for k in ["fishing", "farming", "crossroads"]:
-		_check(int(seen.get(k, 0)) > 0, "some %s villages (%s)" % [k, seen])
-	# Mining villages need mountains: look further out if none turned up.
-	if int(seen.get("mining", 0)) == 0:
-		var found := false
-		for ry in range(-30, 30, 3):
-			for rx in range(-30, 30, 3):
-				var c := Vector2i(rx, ry) * 96 + Vector2i(48, 48)
-				if g.sites.village_kind(c) == "mining":
-					found = true
-		_check(found, "mining villages exist somewhere near the mountains")
-	# The kind's buildings are there (a few villages laid out).
-	var laid := 0
-	for v in _planned_villages(g):
-		if laid >= 3 or v["kind"] == "farming":
-			continue
-		var p := g.pois.poi_in_region(v["region"])
-		if p.is_empty():
-			continue
-		laid += 1
-		_check(p["village_kind"] == v["kind"], "the village laid out at %s is %s" % [v["center"], v["kind"]])
-		var t: SettlementTown = p["town"]
-		var have := 0
-		var want: Array = (kinds[v["kind"]] as Dictionary).get("extra", [])
-		for type in want:
-			if t.layout.count_type(String(type)) > 0:
-				have += 1
-		_check(want.is_empty() or have > 0, "%s village %s has its own buildings (%d of %s)" % [v["kind"], p["name"], have, want])
-		_check(t.layout.count_type("tavern") > 0, "%s still has its tavern" % p["name"])
 	# Cities: every plan's site passes the score it was chosen by, and its kind fits.
 	var cc := WorldSites.data()["cities"] as Dictionary
-	for cp in g.sites.city_plans_in(AREA):
+	var cities := g.sites.city_plans_in(AREA)
+	_check(not cities.is_empty(), "at least one extra city plan in AREA")
+	for cp in cities:
 		var s := g.sites.score_city(cp["center"])
 		_check(bool(s["ok"]), "city %s stands on good land %s" % [cp["name"], s])
 		match String(cp["kind"]):
 			"port": _check(float(s["water"]) >= float(cc["port_water"]), "port %s is by the water" % cp["name"])
-			"mining": _check(float(s["rock"]) >= float(cc["mining_rock"]), "mining city %s is by the mountains" % cp["name"])
+			"mining": _check(float(s["rock"]) >= float(cc["mining_rock"]) or float(s["hills"]) >= float(cc["mining_hills"]), "mining city %s is by the mountains" % cp["name"])
 
 
 ## The home city is where it always was: its site is the same with or without the placement.

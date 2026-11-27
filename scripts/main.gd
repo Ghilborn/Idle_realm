@@ -369,8 +369,8 @@ func _ready() -> void:
 ##   --start=castle_road   ...or on the main street up to the castle (--outside=N cells below its door)
 ##   --start=island        ...or in the street before the biggest planted island (open cities; --outside=N: N cells to the side)
 ##   --still=1             the hero stands still where it starts (screenshots)
-##   --start=camp          ...or at a location: cemetery, fort, camp, hut, shrine, village
-##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave, mine, tomb, beginner (the cellars by town)
+##   --start=camp          ...or at a location: cemetery, fort, camp
+##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave, mine, beginner (the cellars by town)
 ##   --demo=boss           start a boss event at once (to see the banner)
 ##   --demo=retreat        ...and have it time out at once (to see the "Return to the boss" offer)
 ##   --demo=heights        a height-level test patch by the spawn (terrace, ramp, plateau, stairs,
@@ -404,7 +404,7 @@ func _start_cell() -> Vector2i:
 					if generator.is_walkable(c0 + Vector2i(dx, dy)):
 						return c0 + Vector2i(dx, dy)
 	var want := _user_arg("start")
-	if want in ["meadow_crypt", "crypt", "cave", "mine", "tomb", "beginner"]:
+	if want in ["meadow_crypt", "crypt", "cave", "mine", "beginner"]:
 		for r in range(200, 4000, 200):
 			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
 				var d: Dictionary = p.get("dungeon", {})
@@ -412,7 +412,7 @@ func _start_cell() -> Vector2i:
 					var first := generator.dungeons.level(p["id"], 1)
 					print("Idle Realm: starting inside %s (%d levels)" % [d["name"], d["levels"]])
 					return first["up"]
-	if want in ["cemetery", "fort", "camp", "hut", "shrine", "village"]:
+	if want in ["cemetery", "fort", "camp"]:
 		for r in range(200, 3000, 200):
 			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
 				if p["type"] == want:
@@ -1021,20 +1021,20 @@ func _on_zoom_step(direction: int) -> void:
 	hud.set_zoom_limits(z < _zoom_in_limit - 0.01, z > _zoom_out_limit + 0.01)
 
 
-## Screenshot demo: goblins near the hero, and a spell or special attack cast at them over and over.
+## Screenshot demo: cutpurses near the hero, and a spell or special attack cast at them over and over.
 func _demo_spell() -> void:
 	hero.skills.values["magery"] = 100.0
 	for sid: String in ["swordsmanship", "mace_fighting", "archery", "wrestling"]:
 		hero.skills.values[sid] = 100.0
-	var goblins: Array[Monster] = []
+	var targets: Array[Monster] = []
 	for off: Vector2i in [Vector2i(3, 0), Vector2i(3, 2), Vector2i(4, -1)]:
 		var m := Monster.new()
 		world.add_child(m)
-		m.setup(world, "goblin", hero.nearest_walkable(hero.cell + off, 6), hero, randi())
+		m.setup(world, "cutpurse", hero.nearest_walkable(hero.cell + off, 6), hero, randi())
 		m.max_hp = 5000.0
 		m.hp = 5000.0
 		spawner.adopt(m, "demo_%d_%d" % [off.x, off.y])
-		goblins.append(m)
+		targets.append(m)
 	world.reveal(hero.cell, 8)
 	var spell := _user_arg("spell")
 	var special := _user_arg("special")
@@ -1045,12 +1045,12 @@ func _demo_spell() -> void:
 		hero.fatigue = 0.0
 		hero._special_cd = 0.0
 		if spell != "":
-			hero._begin_cast(spell, goblins[0])
+			hero._begin_cast(spell, targets[0])
 			get_tree().create_timer(Spells.cast_seconds(spell, hero.skills.value("arcane_lore"))).timeout.connect(func() -> void:
 				hero._casting.clear()
-				hero._cast(spell, goblins[0]))
+				hero._cast(spell, targets[0]))
 		elif special != "":
-			hero._do_special(Specials.move(special), goblins[0]))
+			hero._do_special(Specials.move(special), targets[0]))
 	add_child(timer)
 	timer.start()
 

@@ -612,6 +612,11 @@ func _travel() -> void:
 			and to.length() <= CITY_SEARCH_TILES and walk_to(dest, CITY_SEARCH_MARGIN):
 		_set_activity(_travel_text())
 		return
+	# Entering a fenced/walled POI (cemetery, fort) from behind: one wider search reaches the gate.
+	if not in_dungeon() and to.length() <= 48.0 and not _world.generator.pois.poi_at(dest).is_empty() \
+			and walk_to(dest, 32):
+		_set_activity(_travel_text())
+		return
 	# Underground a level is small (80x80), so search all of it: corridors wind about
 	# too much for hop points to find the way.
 	if in_dungeon() and walk_to(dest, 90):
@@ -1124,7 +1129,7 @@ func _note_biome(c: Vector2i) -> void:
 		if WorldGenerator.RARE_BIOMES.has(b):
 			stats["rare_biomes_visited"] = int(stats["rare_biomes_visited"]) + 1
 			say("rare_biome", {"biome": biome_name})
-		elif b != WorldGenerator.Biome.GRASSLAND:
+		elif b != WorldGenerator.Biome.MEADOW:
 			say("new_biome", {"biome": biome_name})
 		_stats_updated()
 

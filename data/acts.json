@@ -16,7 +16,7 @@
 				{ "stat": "tiles_explored", "target": 6000, "label": "Explore 6,000 tiles" },
 				{ "stat": "ore_mined", "target": 40, "label": "Mine 40 ore" },
 				{ "stat": "logs_chopped", "target": 40, "label": "Chop 40 logs" },
-				{ "stat": "biomes_visited", "target": 3, "label": "Visit 3 biomes" }
+				{ "stat": "biomes_visited", "target": 2, "label": "Visit 2 biomes" }
 			],
 			"reward": { "carry": 20, "text": "+20 bag capacity" }
 		},
@@ -26,7 +26,7 @@
 				{ "stat": "tiles_explored", "target": 20000, "label": "Explore 20,000 tiles" },
 				{ "stat": "skill_total", "target": 10, "label": "Reach 10 total skill" },
 				{ "stat": "deposits", "target": 5, "label": "Make 5 bank deposits" },
-				{ "stat": "biomes_visited", "target": 4, "label": "Visit 4 biomes" }
+				{ "stat": "biomes_visited", "target": 3, "label": "Visit all 3 biomes" }
 			],
 			"reward": { "reveal_radius": 1, "text": "+1 sight radius" }
 		},
@@ -34,7 +34,7 @@
 			"id": "act3", "name": "Act III: Something Glittering",
 			"goals": [
 				{ "stat": "rare_finds", "target": 10, "label": "Make 10 rare finds" },
-				{ "stat": "rare_biomes_visited", "target": 1, "label": "Find a rare biome" },
+				{ "stat": "rare_biomes_visited", "target": 1, "label": "Find the rare Desert biome" },
 				{ "stat": "skill_total", "target": 22, "label": "Reach 22 total skill" }
 			],
 			"reward": { "rare_chance": 0.1, "text": "+10% rare find chance" }
@@ -44,7 +44,7 @@
 			"goals": [
 				{ "stat": "tiles_explored", "target": 60000, "label": "Explore 60,000 tiles" },
 				{ "stat": "resources_gathered", "target": 1500, "label": "Gather 1,500 resources" },
-				{ "stat": "rare_biomes_visited", "target": 2, "label": "Find both rare biomes" },
+				{ "stat": "rare_finds", "target": 30, "label": "Make 30 rare finds" },
 				{ "stat": "skill_total", "target": 40, "label": "Reach 40 total skill" }
 			],
 			"reward": { "gather_speed": 0.1, "text": "+10% gathering speed" }

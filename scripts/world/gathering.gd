@@ -16,8 +16,8 @@ static func data() -> Dictionary:
 	return _data
 
 
-## "mining", "lumberjacking" or "" for a cell. Only rock in mountain biomes (hills, peaks)
-## is mineable; boulders elsewhere are scenery. `tile` may be passed if already known.
+## "mining", "lumberjacking", "fishing" or "" for a cell. Any surface mountain rock face
+## is mineable in any biome. `tile` may be passed if already known.
 static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> String:
 	if tile < 0:
 		tile = gen.tile_at(cell)
@@ -36,7 +36,7 @@ static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> Stri
 			if Dungeons.is_dungeon(cell):
 				return "mining" if gen.dungeons.mineable_wall(cell) else ""  # ore outcrops in mines and caves
 			var allowed: Array = (data().get("mining", {}) as Dictionary).get("mineable_biomes", [])
-			if allowed.has(WorldGenerator.BIOME_KEYS[gen.biome_at(cell)]):
+			if allowed.is_empty() or allowed.has(WorldGenerator.BIOME_KEYS[gen.biome_at(cell)]):
 				return "mining"
 		WorldGenerator.Tile.TREE:
 			return "lumberjacking"

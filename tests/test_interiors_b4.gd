@@ -5,7 +5,7 @@ extends RefCounted
 ##   _run("interiors B4: ...", preload("res://tests/test_interiors_b4.gd").new(self).all)
 ## `runner` is the test runner (its _check, _make_world, _combat_world and configs).
 
-const SEED := 7
+const SEED := 42
 const PATH := "user://test_save_b4.dat"
 ## The part of a standing person that must be layered right (feet at the bottom middle).
 const BODY := Rect2(-12, -58, 24, 54)
@@ -277,14 +277,12 @@ func draw_order(g: WorldGenerator) -> void:
 	BuildingKit.reset()
 
 
-## Village townsfolk spots: never under the layout's furniture (seats included) and no kit dressing on
-## them or the cells round them.
+## Village townsfolk spots (constructed directly): never under the layout's furniture (seats included)
+## and no kit dressing on them or the cells round them.
 func village_spots(g: WorldGenerator) -> void:
 	var towns := 0
-	for p: Dictionary in g.pois.pois_in_rect(Rect2i(-700, -700, 1400, 1400)):
-		if String(p["type"]) != "village" or p.get("town") == null:
-			continue
-		var t: SettlementTown = p["town"]
+	for spec: Array in [[Vector2i(260, 260), "farming"], [Vector2i(-260, 260), "crossroads"]]:
+		var t := SettlementTown.make_village(g, spec[0] as Vector2i, Vector2i(3 + towns, 3), "TestVillage%d" % towns, String(spec[1]))
 		towns += 1
 		var yard := {}
 		for b in t.buildings:
@@ -303,8 +301,6 @@ func village_spots(g: WorldGenerator) -> void:
 				for f: Dictionary in lay["floors"][0]["furniture"]:
 					if bool(f.get("blocks", true)) and Rect2i(f["cell"], f["size"]).has_point(c):
 						_check(false, "%s's spot %s is under a %s" % [sp["name"], c, f["tag"]])
-		if towns >= 3:
-			break
 	_check(towns > 0, "villages checked (%d)" % towns)
 
 

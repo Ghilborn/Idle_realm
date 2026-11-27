@@ -1184,6 +1184,7 @@ static func _dressing(out: Array[Dictionary], lk: Dictionary, parts: Array[Rect2
 						ADDON_ORDER + 0.4 + float(e["u"]) + float(e["v"]), "dressing", e)
 					if placed:
 						used_edges[[e["cell"], e["dir"]]] = true
+						taken[(e["cell"] as Vector2i) + (e["dir"] as Vector2i)] = true
 			else:
 				for q in cells:
 					if taken.has(q):

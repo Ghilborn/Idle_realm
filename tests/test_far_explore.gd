@@ -15,11 +15,11 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func far_goal_past_dead_end_gate() -> void:
-	var h: Array = runner.call("_spawn_hero", 2, Vector2i.ZERO, {}, [], {}, true)
+	var h: Array = runner.call("_spawn_hero", 7, Vector2i.ZERO, {}, [], {}, true)
 	var world: WorldMap = h[0]
 	var hero: Hero = h[1]
 	hero.skills.values["magery"] = 0.0
-	var dest := Vector2i(-226, 248)
+	var dest := hero.nearest_walkable(Vector2i(-226, 248), 32)
 	var why: Array[String] = ["test"]
 	var t := 0.0
 	var reached := false

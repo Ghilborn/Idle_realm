@@ -1,5 +1,5 @@
 {
-	"_comment": "Points of interest. The world is split into square regions of 'region' tiles; each may hold one location ('chance'), placed inside its region and never near the home town or a quarry. The type is picked by the biome at the region's centre (weights per type). Each location rolls its own size within 'radius' and lays itself out procedurally. Monster counts scale with size: round(radius x monsters_per_radius).",
+	"_comment": "Points of interest. The world is split into square regions of 'region' tiles; each may hold one location ('chance'), placed inside its region and never near the home town or a quarry. The type is picked by the biome at the region's centre (weights per type). Each location rolls its own size within 'radius' and lays itself out procedurally. Monster counts scale with size: round(radius x monsters_per_radius) or explicit per-type scaling.",
 	"region": 96,
 	"chance": 0.55,
 	"meadow_extra_chance": 0.6,
@@ -8,85 +8,42 @@
 	"types": {
 		"cemetery": {
 			"label": "Cemetery",
-			"radius": [5, 11],
-			"biomes": { "grassland": 2, "forest": 2, "hills": 1, "swamp": 3, "deadwood": 5, "meadow": 3, "desert": 1 },
-			"monsters": { "skeleton": 3, "bog_ghoul": 1 },
-			"monsters_per_radius": 0.45,
-			"biome_overrides": {
-				"meadow": {
-					"radius": [11, 15],
-					"monsters": { "skeleton": 2, "skeleton_archer": 2, "shade": 2 },
-					"monsters_per_radius": 0.65,
-					"surface_chests": [2, 3],
-					"dungeon": "meadow_crypt"
-				}
-			}
+			"radius": [11, 15],
+			"biomes": { "meadow": 3 },
+			"monsters": { "skeleton": 2, "skeleton_archer": 2, "shade": 2 },
+			"monsters_per_radius": 0.65,
+			"surface_chests": [2, 3],
+			"dungeon": "crypt"
 		},
 		"fort": {
 			"label": "Fort",
 			"radius": [6, 12],
-			"biomes": { "grassland": 1, "forest": 1, "hills": 3, "peaks": 3, "deadwood": 1, "desert": 2 },
-			"monsters": { "fort_soldier": 3, "hill_raider": 1 },
-			"monsters_per_radius": 0.55
+			"biomes": { "swamp": 3 },
+			"monsters": { "cutpurse": 3, "bandit_archer": 2 },
+			"monsters_per_radius": 0.8,
+			"boss": "bandit_captain"
 		},
 		"camp": {
 			"label": "Camp",
-			"radius": [4, 9],
-			"biomes": { "grassland": 3, "forest": 3, "hills": 2, "swamp": 1, "desert": 1 },
-			"monsters": { "brigand": 3, "cutpurse": 2, "goblin": 1 },
-			"monsters_per_radius": 0.5,
-			"boss": "bandit_captain",
-			"boss_min_radius": 7
-		},
-		"hut": {
-			"label": "Hut",
-			"radius": [3, 5],
-			"biomes": { "grassland": 2, "forest": 3, "hills": 2, "swamp": 2, "deadwood": 1, "peaks": 1, "meadow": 4 },
-			"residents": ["hermit", "woodcutter", "herbalist"]
-		},
-		"shrine": {
-			"label": "Shrine",
-			"radius": [2, 5],
-			"biomes": { "grassland": 1, "forest": 1, "hills": 1, "swamp": 1, "deadwood": 2, "peaks": 2, "meadow": 4, "desert": 1 },
-			"_blessing": "Praying at a shrine trains Devotion and blesses the hero for blessing_seconds (x the Devout trait's blessing_duration): faster healing and better rare-find chances.",
-			"blessing_seconds": 600,
-			"blessing_regen_mult": 2.0,
-			"blessing_rare_bonus": 0.1
+			"radius": [4, 7],
+			"biomes": { "meadow": 3, "swamp": 3 },
+			"monsters": { "cutpurse": 2, "bandit_archer": 2 },
+			"monsters_per_radius": 0.42
 		},
 		"cave": {
 			"label": "Cave", "radius": [3, 5], "dungeon": "cave",
-			"biomes": { "forest": 1, "hills": 3, "peaks": 3, "desert": 5 }
-		},
-		"cavern": {
-			"label": "Cavern", "radius": [4, 6], "dungeon": "cave",
-			"biomes": { "desert": 4 }
+			"biomes": {}
 		},
 		"mine": {
 			"label": "Mine", "radius": [3, 5], "dungeon": "mine",
-			"biomes": { "hills": 4, "peaks": 4 }
-		},
-		"tomb": {
-			"label": "Tomb", "radius": [4, 6], "dungeon": "tomb",
-			"biomes": { "swamp": 1, "deadwood": 2, "desert": 2 }
-		},
-		"village": {
-			"label": "Village",
-			"radius": [19, 23],
-			"biomes": { "grassland": 3, "forest": 2, "hills": 1, "meadow": 4 },
-			"shops": ["general_store", "provisioner", "healer", "blacksmith", "carpenter", "tailor", "bowyer"],
-			"shop_count": [2, 3]
+			"biomes": {}
 		}
 	},
 	"names": {
 		"cemetery": { "first": ["Raven ", "Ashen ", "Quiet ", "Mourner's ", "Willow ", "Grey ", "Hollow ", "Candle "], "second": ["Rest", "Yard", "Barrow", "Field", "Hollow", "Acre", "Gate"] },
 		"fort": { "first": ["Fort "], "second": ["Greywater", "Ironhold", "Stonewatch", "Duskmere", "Harrow", "Blackthorn", "Kestrel", "Highmoor"] },
 		"camp": { "first": ["Red", "Broken", "Wolf", "Smoke", "Crooked", "Muddy", "Last"], "second": [" Camp", " Hideout", " Roost", " Den"] },
-		"hut": { "first": ["Old "], "second": ["Bramble's Hut", "Wick's Cottage", "Hollis's Hut", "Moss's Cottage", "Thatch's Hut", "Fern's Cottage"] },
-		"shrine": { "first": ["Shrine of "], "second": ["Patience", "Valour", "Mercy", "Grace", "Resolve", "Humility", "Hope", "Diligence"] },
-		"cavern": { "first": ["Sunken ", "Scorpion ", "Bonedry ", "Howling ", "Glass ", "Red "], "second": ["Cavern", "Sinkhole", "Hollows", "Deep", "Undercroft"] },
 		"cave": { "first": ["Dark", "Echo", "Bat", "Drip", "Wolf", "Mossy"], "second": ["mouth Cave", " Hollow", " Grotto", " Cavern"] },
-		"mine": { "first": ["Old ", "Deep ", "Rusty ", "Lucky ", "Dwarf's "], "second": ["Pick Mine", "Shaft", "Lode", "Dig"] },
-		"tomb": { "first": ["Tomb of "], "second": ["the Grey King", "Lady Morwen", "the Forgotten", "Seven Sorrows", "the Hollow Knight"] },
-		"village": { "first": ["Mill", "Ash", "Brook", "Thorn", "Elder", "Fox", "Wren", "Holly", "Stone"], "second": ["brook", "ford", "field", "wick", "dale", "stead", "bury", "haven"] }
+		"mine": { "first": ["Old ", "Deep ", "Rusty ", "Lucky ", "Dwarf's "], "second": ["Pick Mine", "Shaft", "Lode", "Dig"] }
 	}
 }

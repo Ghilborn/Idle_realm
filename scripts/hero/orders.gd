@@ -31,7 +31,7 @@ const CAREER_INTERESTS := {
 	"trader": [],
 }
 ## Places that are cleared by fighting (with monsters about them).
-const HOSTILE_POIS := ["camp", "fort", "cemetery", "tomb"]
+const HOSTILE_POIS := ["camp", "fort", "cemetery"]
 
 var combat := ""
 var scouting := {"roam": true}
@@ -362,6 +362,15 @@ static func add_scouting(hero: Hero, out: Array[Dictionary], brain: Brain, explo
 			if d < best_d:
 				best_d = d
 				best = p
+		if best.is_empty() and kind == "towns" and gen.sites != null:
+			var city_area := Rect2i(hero.cell - Vector2i(4000, 4000), Vector2i(8000, 8000))
+			for cp: Dictionary in gen.sites.city_plans_in(city_area):
+				if hero.memory.places.has(cp["id"]) or hero.clock < float(hero.scout_given_up.get(cp["id"], -1.0)):
+					continue
+				var d := Vector2((cp["center"] as Vector2i) - hero.cell).length()
+				if d < best_d:
+					best_d = d
+					best = {"id": cp["id"], "type": "city", "label": "City", "name": cp["name"], "center": cp["center"], "radius": int(cp.get("radius", 96)), "rect": cp["rect"]}
 		var st := _scout_target(hero, kind, best, skill)
 		if st.is_empty():
 			continue

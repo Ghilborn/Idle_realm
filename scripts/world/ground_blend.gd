@@ -123,8 +123,6 @@ static func kind_of_tile(at: Vector2i) -> int:
 		return DIRT
 	if TerrainArt.SHORE_SAND.has(at):
 		return BANK
-	if TerrainArt.SHORE_PEBBLE.has(at):
-		return PEBBLE
 	if TerrainArt.ROAD_DIRT.has(at):
 		return ROAD
 	if TerrainArt.COBBLE.has(at):
@@ -437,7 +435,7 @@ static func _atlas_image(source: int) -> Image:
 	return _atlas_imgs[source]
 
 
-const WARM_KINDS: Array[int] = [WATER, COBBLE, ROAD, DIRT, PEBBLE, BANK, WET, GRASS, SWAMP_WATER, MEADOW, BLOOM, SAND, TURF]
+const WARM_KINDS: Array[int] = [WATER, COBBLE, ROAD, DIRT, BANK, WET, GRASS, SWAMP_WATER, MEADOW, BLOOM, SAND, TURF]
 static var _warm_i := 0
 
 

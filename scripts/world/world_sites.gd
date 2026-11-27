@@ -546,7 +546,7 @@ static func kind_fits(k: String, spec: Dictionary, l: Dictionary) -> bool:
 		"mining":
 			return float(l["rock"]) >= float(spec.get("rock_min", 0.03)) or float(l["hills"]) >= float(spec.get("hills_min", 0.5))
 		"farming":
-			return (spec.get("biomes", ["grassland", "meadow"]) as Array).has(l["biome"]) \
+			return (spec.get("biomes", ["meadow"]) as Array).has(l["biome"]) \
 				and float(l["water"]) <= float(spec.get("farm_max_wet", 0.04)) and float(l["rock"]) <= float(spec.get("farm_max_rock", 0.0))
 	return true
 

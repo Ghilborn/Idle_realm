@@ -39,7 +39,7 @@
 	},
 	"villages": {
 		"_note": "Villages are common: besides the villages pois.json rolls, a POI region that rolled nothing gets one with extra_chance when the biome allows (extra_biomes) and the land takes it. Its centre is the best spot within 'shift' tiles of the region centre (every shift_step) for the kind its land suits. No extra village within min_spacing of another village (planned ones; the lower-priority one gives way). No location at all within city_margin of an extra city's site. No extra village within home_clear of the origin: the home city's country stays as it was (old saves) and the roads round the start lay out no more villages than before.",
-		"extra_chance": 0.4, "extra_biomes": ["grassland", "forest", "hills", "meadow", "desert"],
+		"extra_chance": 0.0, "extra_biomes": [],
 		"shift": 8, "shift_step": 4, "min_spacing": 150, "city_margin": 24, "home_clear": 900,
 		"score_radius": 40, "score_step": 8, "min_land": 0.6,
 		"_kinds": "The village kind follows the land round its centre (first match in 'order'): fishing needs a water share in 'water' [min, max]; mining needs a mountain-rock share of at least rock_min or mostly hills (hills_min); farming open grassland or meadow with water and rock under farm_max_wet / farm_max_rock; else crossroads. 'extra' buildings are added after the tavern and farmsteads (their lot sizes in settlements.json districts.village), 'tier' overrides the village tier's settings (fields); 'names' replace the village name parts.",
@@ -49,7 +49,7 @@
 				"names": {"first": ["Gull", "Salt", "Reed", "Mere", "Brook", "Heron", "Eel"], "second": ["mouth", "wick", "haven", "strand", "pool", "lee"]}},
 			"mining": {"rock_min": 0.05, "hills_min": 0.5, "extra": ["smelter", "miners_hut"], "tier": {"fields": [0, 2]},
 				"names": {"first": ["Iron", "Copper", "Flint", "Slate", "Coal", "Grey"], "second": ["dale", "pit", "delve", "crag", "gill", "scar"]}},
-			"farming": {"farm_max_wet": 0.12, "farm_max_rock": 0.0, "biomes": ["grassland", "meadow"], "extra": [], "tier": {}},
+			"farming": {"farm_max_wet": 0.12, "farm_max_rock": 0.0, "biomes": ["meadow"], "extra": [], "tier": {}},
 			"crossroads": {"extra": ["inn", "general_store"], "tier": {"fields": [2, 4]},
 				"names": {"first": ["Cross", "Way", "Mile", "Fork", "Wain", "Toll"], "second": ["ford", "stead", "bury", "end", "gate", "field"]}}
 		}

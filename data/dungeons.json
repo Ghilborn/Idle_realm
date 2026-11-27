@@ -1,33 +1,23 @@
 {
-	"_comment": "Dungeons. Each entrance (a cemetery crypt, or a cave, mine or tomb location) leads to 1+ levels generated from the seed: rooms joined by corridors, stairs up in the first room, stairs down (or the boss) in the last. Monsters per room = room area / tiles_per_monster; they get tougher on deeper levels (hp and damage x (1 + depth_scaling x (level - 1))). Mine and cave walls next to the floor can be mined.",
+	"_comment": "Dungeons. Each entrance (a cemetery crypt, or a cave or mine at a mountain foot) leads to 1+ levels generated from the seed: rooms joined by corridors, stairs up in the first room, stairs down (or the boss) in the last. Monsters per room = room area / tiles_per_monster; they get tougher on deeper levels (hp and damage x (1 + depth_scaling x (level - 1))). Caves and mines are enemy-free and populated with friendly townsfolk miners; their ore outcrops can be mined.",
 	"level_size": 80,
 	"tiles_per_monster": 45,
 	"depth_scaling": 0.35,
 	"types": {
 		"crypt": {
-			"label": "Crypt", "style": "crypt", "level_size": 90, "levels": [1, 2], "rooms": [5, 8], "room_size": [5, 13], "corridor": 2,
-			"monsters": { "skeleton": 2, "skeleton_archer": 1, "shade": 2, "crypt_zombie": 2 }, "boss": "undead_wolf",
-			"danger": 3, "mineable": false
-		},
-		"meadow_crypt": {
-			"label": "Meadow Crypt", "style": "crypt", "level_size": 90, "levels": [2, 3], "rooms": [6, 9], "room_size": [6, 15], "corridor": 2,
+			"label": "Crypt", "style": "crypt", "level_size": 90, "levels": [2, 3], "rooms": [6, 9], "room_size": [6, 15], "corridor": 2,
 			"monsters": { "skeleton": 2, "skeleton_archer": 1, "shade": 2, "crypt_zombie": 2 }, "boss": "undead_wolf",
 			"danger": 3, "mineable": false
 		},
 		"cave": {
 			"label": "Cave", "style": "cave", "levels": [1, 3], "rooms": [5, 8], "room_size": [7, 13], "corridor": 3,
-			"monsters": { "goblin": 4, "goblin_shaman": 2, "bog_ghoul": 1 }, "boss": "bog_ghoul",
-			"danger": 3, "mineable": true
+			"monsters": {}, "boss": "",
+			"danger": 0, "mineable": true, "miners": [3, 6]
 		},
 		"mine": {
 			"label": "Mine", "style": "cave", "levels": [1, 3], "rooms": [4, 7], "room_size": [6, 11], "corridor": 3,
-			"monsters": { "hill_raider": 3, "goblin": 2 }, "boss": "bandit_captain",
-			"danger": 3, "mineable": true
-		},
-		"tomb": {
-			"label": "Tomb", "style": "crypt", "level_size": 90, "levels": [2, 3], "rooms": [6, 9], "room_size": [6, 14], "corridor": 2,
-			"monsters": { "skeleton": 3, "deadwood_revenant": 2, "bog_ghoul": 1 }, "boss": "stone_warden",
-			"danger": 4, "mineable": false
+			"monsters": {}, "boss": "",
+			"danger": 0, "mineable": true, "miners": [4, 8]
 		}
 	},
 	"chests": {

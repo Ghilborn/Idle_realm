@@ -105,6 +105,17 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 			world.add_child(kit)
 			kit.setup(world, lay, rect)
 			nodes.append(kit)
+		var mi := 0
+		for spec: Dictionary in lay.get("npc_specs", []):
+			var home: Vector2i = spec["home"]
+			if rect.has_point(home):
+				var npc := Npc.new()
+				world.add_child(npc)
+				npc.setup(world, spec, hash([lay["region"], lay["level"], "miner", mi]))
+				npc.visible = world.is_shown(home)
+				npc.set_meta("cell", home)
+				nodes.append(npc)
+			mi += 1
 	_dungeon_nodes[chunk] = nodes
 
 
@@ -204,9 +215,16 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 		revealed[c] = true
 	for nodes: Array in _dungeon_nodes.values():
 		for n in nodes:
-			if n is PropArt and is_instance_valid(n) and not (n as PropArt).visible and revealed.has((n as PropArt).cell):
+			if not is_instance_valid(n):
+				continue
+			if n is PropArt and not (n as PropArt).visible and revealed.has((n as PropArt).cell):
 				(n as PropArt).visible = true
-			elif n is DungeonKit and is_instance_valid(n):
+			elif n is Npc and not (n as Npc).visible:
+				var at: Vector2i = (n as Npc).cell
+				var home_cell: Vector2i = n.get_meta("cell", Vector2i(-99999, 0)) as Vector2i
+				if revealed.has(at) or revealed.has(home_cell):
+					(n as Npc).visible = true
+			elif n is DungeonKit:
 				(n as DungeonKit).on_cells_revealed(cells)
 	if _active.is_empty():
 		return

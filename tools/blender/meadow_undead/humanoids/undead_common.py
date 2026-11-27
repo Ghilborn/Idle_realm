@@ -210,6 +210,7 @@ def add_skull(
     eye_glow_hex: str | None = None,
     part: int = 10,
     seed: int = 41,
+    eye_core_hex: str = "#f5e3ff",
 ):
     """Sculpt a crisp, iconic dark-medieval voxel skull with brow ridge, hollow sockets, nasal cavity & teeth."""
     # Local skull coordinate frame: center at (cx, cy, cz), -Y forward, +Z up
@@ -316,7 +317,7 @@ def add_skull(
         core_l = sd_sphere(lx, ly, lz,  3.0, -5.7, 0.1, 0.78) <= 0.0
         core_r = sd_sphere(lx, ly, lz, -3.0, -5.7, 0.1, 0.78) <= 0.0
         canvas.fill_mask(sl, g_l | g_r, color=hex_to_lin(eye_glow_hex), mat=MAT_GLOW, part=part)
-        canvas.fill_mask(sl, core_l | core_r, color=hex_to_lin("#f5e3ff"), mat=MAT_GLOW, part=part)
+        canvas.fill_mask(sl, core_l | core_r, color=hex_to_lin(eye_core_hex), mat=MAT_GLOW, part=part)
 
 
 def add_tattered_flap(

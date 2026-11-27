@@ -181,6 +181,7 @@ HUMANOID_RIG_SPEC = {
         },
     },
 }
+HUMANOID_RIG_SPEC["lich"] = HUMANOID_RIG_SPEC["shade"]
 
 
 # -----------------------------------------------------------------------------
@@ -317,7 +318,7 @@ def compute_humanoid_weights(
             weights["chest"][m_torso] = t_ch * (np.float32(1.0) - t_hd)
             weights["head"][m_torso] = t_ch * t_hd
 
-    elif kind == "shade":
+    elif kind in ("shade", "lich"):
         m_skull  = (parts == 10)
         m_hood   = (parts == 5)
         m_mantle = (parts == 4)
@@ -464,7 +465,7 @@ def _assign_quad_weights_fast(obj, quad_weights: dict[str, np.ndarray], quant_st
 # Blender Armature & Skinned Voxel Mesh Construction
 # -----------------------------------------------------------------------------
 
-def build_skinned_humanoid(kind: str, canvas: VoxelCanvas):
+def build_skinned_humanoid(kind: str, canvas: VoxelCanvas, fx_palette: dict | None = None):
     """Build articulated Blender Armature + culled-quad smooth-skinned meshes for `kind`.
 
     Returns `(arm_obj, mesh_objs, info)`.
@@ -613,7 +614,18 @@ def build_skinned_humanoid(kind: str, canvas: VoxelCanvas):
     fx_map = None
     if kind == "shade":
         from meadow_undead.humanoids.shade_fx import attach_shade_swing_fx
-        fx_map = attach_shade_swing_fx(arm_obj, emission_strength=1.45)
+        fx_map = attach_shade_swing_fx(arm_obj, emission_strength=1.45, fx_palette=fx_palette)
+    elif kind == "lich":
+        from meadow_undead.humanoids.shade_fx import attach_shade_swing_fx
+        if fx_palette is None:
+            from swamp_enemies.build_lich import LICH_FX_PALETTE
+            fx_palette = LICH_FX_PALETTE
+        fx_map = attach_shade_swing_fx(
+            arm_obj,
+            emission_strength=1.45,
+            fx_palette=fx_palette,
+            name_prefix="Lich",
+        )
 
     info = {
         "kind": kind,
@@ -735,7 +747,7 @@ def _stance_pose(kind: str, i: int) -> tuple[dict, str]:
             "pelvis_loc": (0.0, 0.0, -0.010 * s),
         }, "snap_zero"
 
-    if kind == "shade":
+    if kind in ("shade", "lich"):
         # Eerie floating hover bob + undulating violet tendrils & breathing claws
         return {
             "pelvis":   ( 2.5 * s, 2.0 * c, 3.0 * c),
@@ -804,7 +816,7 @@ def _run_pose(kind: str, i: int) -> tuple[dict, str]:
             "root_loc": (0.0, -0.02 * bob, 0.030 * bob),
         }, "snap_zero"
 
-    if kind == "shade":
+    if kind in ("shade", "lich"):
         # Fast eerie forward-leaning spectral glide with trailing violet wisps & swept-back claws!
         return {
             "pelvis":   (14.0 + 3.0 * s, 4.0 * c, 5.0 * c),
@@ -912,7 +924,7 @@ def _swing_pose(kind: str, i: int) -> tuple[dict, str]:
         ]
         return frames[i], "snap_zero"
 
-    if kind == "shade":
+    if kind in ("shade", "lich"):
         # 0: rear back raising glowing claws wide | 1: explosive double-claw soul-lash lunge | 2: deep swipe follow-through | 3: hover recoil
         frames = [
             {
@@ -1014,7 +1026,7 @@ def _block_pose(kind: str, i: int) -> tuple[dict, str]:
             "root_loc": (0.0, 0.05 * s, 0.0),
         }, "snap_zero"
 
-    if kind == "shade":
+    if kind in ("shade", "lich"):
         # Spectral recoil & crossed clawed forearms warding off blow
         return {
             "pelvis":   (-10.0 * s, 0.0, 0.0),
@@ -1103,7 +1115,7 @@ def _die_pose(kind: str, i: int) -> tuple[dict, str]:
         ]
         return frames[i], "snap_zero"
 
-    if kind == "shade":
+    if kind in ("shade", "lich"):
         # Dissipate & sink cleanly down onto Z=0 into fading violet wisps & collapsed dark hood/robes!
         frames = [
             {  # F0: Spectral shriek, flaring arms up
@@ -1219,4 +1231,4 @@ def get_humanoid_pose(kind: str, anim: str, frame: int) -> tuple[dict, str]:
         return _block_pose(kind, frame % 2)
     if anim == "die":
         return _die_pose(kind, min(max(frame, 0), 5))
-    return {}, "hover" if kind == "shade" else "snap_zero"
+    return {}, "hover" if kind in ("shade", "lich") else "snap_zero"

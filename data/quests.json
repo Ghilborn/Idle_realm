@@ -54,7 +54,7 @@
 		{ "id": "salmon", "rarity": 1 }, { "id": "tuna", "rarity": 2 }, { "id": "swordfish", "rarity": 3 },
 		{ "id": "moonpike", "rarity": 4 }, { "id": "pearl", "rarity": 4 }
 	],
-	"kill_kinds": ["wolf", "wild_boar", "cutpurse", "bandit_archer", "bog_ghoul", "goblin_shaman", "skeleton", "giant_scorpion", "dune_walker", "ophidian_warrior", "ophidian_slinger", "ophidian_shaman"],
+	"kill_kinds": ["wolf", "wild_boar", "cutpurse", "bandit_archer", "giant_serpent", "cannibal", "lich", "skeleton", "giant_scorpion", "dune_walker", "ophidian_warrior", "ophidian_slinger", "ophidian_shaman"],
 	"villains": {
 		"troll": { "monster": "troll", "rarity": 3, "name_parts": ["Gorm", "Brakk", "Hulgur", "Mogrash", "Thud", "Skarn"], "epithets": ["the Bridge-Breaker", "Boulder-Belly", "the Hill Grinder", "Stonegnaw"], "where": "a cave" },
 		"witch": { "monster": "witch", "rarity": 3, "name_parts": ["Morwen", "Hesper", "Grisel", "Ysolde", "Marrow", "Nettlebane"], "epithets": ["of the Fen", "the Cat-Cursed", "Hollowtooth", "the Whisperer"], "where": "a shack deep in the swamp" },

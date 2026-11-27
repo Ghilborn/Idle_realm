@@ -34,6 +34,25 @@ from meadow_undead.humanoids.undead_common import (
 from hero_v6.render_engine import _FACE_DEFS
 
 
+DEFAULT_SHADE_FX_PALETTE = {
+    "ribbon_outer": ["#3c0d73", "#5a189a", "#7222c4"],
+    "ribbon_mid": ["#7b2cbf", "#9d4edd", "#a64dff"],
+    "ribbon_core": ["#d299ff", "#e8c6ff", "#f6e5ff"],
+    "ribbon_dim": ["#9d4edd", "#be7dff", "#d9a8ff"],
+    "crescent_wake": ["#3a0ca3", "#5a189a", "#7209b7"],
+    "crescent_mid": ["#6a1bc9", "#8c33f0", "#a64dff", "#be74ff"],
+    "crescent_lead": ["#cf96ff", "#e8c6ff", "#f7e8ff"],
+    "crescent_frac": ["#b46eff", "#d9adff", "#ecd4ff"],
+    "sparks": ["#f4e0ff", "#e8c6ff", "#a64dff", "#9d4edd", "#7b2cbf", "#5a189a"],
+}
+
+
+def _resolve_fx_palette(fx_palette: dict | None) -> dict:
+    if fx_palette is None:
+        return DEFAULT_SHADE_FX_PALETTE
+    return {**DEFAULT_SHADE_FX_PALETTE, **fx_palette}
+
+
 def _add_voxel_spark(canvas: VoxelCanvas, cx: float, cy: float, cz: float, r: float, col_hex: str, mat: int = MAT_GLOW):
     sl, x, y, z = canvas.bbox_slice(cx - r - 1.5, cx + r + 1.5, cy - r - 1.5, cy + r + 1.5, cz - r - 1.5, cz + r + 1.5)
     if sl is None:
@@ -50,8 +69,10 @@ def _add_energy_ribbon(
     noise_amp: float = 0.75,
     core_ratio: float = 0.42,
     bright_core: bool = True,
+    fx_palette: dict | None = None,
 ):
-    """Add a sculpted 3-layer purple arcane ribbon (deep outer mist -> electric violet -> lavender core)."""
+    """Add a sculpted 3-layer arcane ribbon (deep outer mist -> vivid mid -> bright core)."""
+    pal = _resolve_fx_palette(fx_palette)
     arr = np.asarray(pts, dtype=np.float32)
     rmax = float(max(radii)) + noise_amp + 2.0
     lo = arr.min(axis=0) - rmax
@@ -76,12 +97,12 @@ def _add_energy_ribbon(
     mid_m = outer_m & ((d_mid + n * np.float32(noise_amp * 1.1)) <= 0.0)
     core_m = mid_m & ((d_core + n * np.float32(noise_amp * 0.6)) <= 0.0)
 
-    # Outer deep arcane purple wisps (non-emissive matte dark purple + deep glow accent)
-    mottled_fill(canvas, sl, x, y, z, outer_m & (~mid_m), ["#3c0d73", "#5a189a", "#7222c4"], mat=MAT_RAG, part=50, scale=(2.5, 2.5, 2.5), seed=seed)
-    # Vivid electric violet mid glow
-    mottled_fill(canvas, sl, x, y, z, mid_m & (~core_m), ["#7b2cbf", "#9d4edd", "#a64dff"], mat=MAT_GLOW, part=50, scale=(2.5, 2.5, 2.5), seed=seed + 7)
-    # Bright lavender-white core
-    core_pal = ["#d299ff", "#e8c6ff", "#f6e5ff"] if bright_core else ["#9d4edd", "#be7dff", "#d9a8ff"]
+    # Outer deep arcane wisps (non-emissive matte dark mist + subtle glow)
+    mottled_fill(canvas, sl, x, y, z, outer_m & (~mid_m), pal["ribbon_outer"], mat=MAT_RAG, part=50, scale=(2.5, 2.5, 2.5), seed=seed)
+    # Vivid mid glow
+    mottled_fill(canvas, sl, x, y, z, mid_m & (~core_m), pal["ribbon_mid"], mat=MAT_GLOW, part=50, scale=(2.5, 2.5, 2.5), seed=seed + 7)
+    # Bright inner core
+    core_pal = pal["ribbon_core"] if bright_core else pal["ribbon_dim"]
     mottled_fill(canvas, sl, x, y, z, core_m, core_pal, mat=MAT_GLOW, part=50, scale=(2.2, 2.2, 2.2), seed=seed + 13)
 
 
@@ -97,11 +118,13 @@ def _add_crescent_wave(
     thickness: float = 2.6,
     fracture: float = 0.0,
     seed: int = 200,
+    fx_palette: dict | None = None,
 ):
-    """Sculpt a dramatic curved crescent blade/wave of layered purple voxel magic slashing forward (-Y).
+    """Sculpt a dramatic curved crescent blade/wave of layered voxel magic slashing forward (-Y).
 
     Angle = 0 points straight forward (-Y); positive angle sweeps toward +X (left), negative toward -X (right).
     """
+    pal = _resolve_fx_palette(fx_palette)
     cx, cy, cz = center
     pad = r_outer + 8.0
     sl, x, y, z = canvas.bbox_slice(cx - pad, cx + pad, cy - pad, cy + 10.0, cz - 26.0, cz + 26.0)
@@ -166,25 +189,25 @@ def _add_crescent_wave(
     if not np.any(in_crescent):
         return
 
-    # 3 crisp color/material layers from trailing wake -> electric violet body -> blazing lavender-white leading edge!
+    # 3 crisp color/material layers from trailing wake -> vivid mid body -> blazing leading edge!
     lead_core = in_crescent & (r_frac >= np.float32(0.76)) & (np.abs(lz) <= half_z * np.float32(0.62))
     mid_glow  = in_crescent & (~lead_core) & (r_frac >= np.float32(0.30))
     outer_wsp = in_crescent & (~lead_core) & (~mid_glow)
 
-    # Layer 1: Deep arcane purple trailing wisps (#5a189a / #3f0e78)
+    # Layer 1: Deep arcane trailing wisps
     mottled_fill(
         canvas, sl, x, y, z, outer_wsp,
-        ["#3a0ca3", "#5a189a", "#7209b7"],
+        pal["crescent_wake"],
         mat=MAT_RAG, part=50, scale=(2.6, 2.6, 2.6), seed=seed + 3,
     )
-    # Layer 2: Vivid electric violet mid wave (#a64dff / #8a2be2)
+    # Layer 2: Vivid mid wave
     mottled_fill(
         canvas, sl, x, y, z, mid_glow,
-        ["#6a1bc9", "#8c33f0", "#a64dff", "#be74ff"],
+        pal["crescent_mid"],
         mat=MAT_GLOW, part=50, scale=(2.8, 2.8, 2.8), seed=seed + 9,
     )
-    # Layer 3: Blazing lavender-white leading edge (#e8c6ff -> #ffffff-tinted lavender)
-    core_stops = ["#cf96ff", "#e8c6ff", "#f7e8ff"] if fracture < 0.2 else ["#b46eff", "#d9adff", "#ecd4ff"]
+    # Layer 3: Blazing leading edge
+    core_stops = pal["crescent_lead"] if fracture < 0.2 else pal["crescent_frac"]
     mottled_fill(
         canvas, sl, x, y, z, lead_core,
         core_stops,
@@ -192,12 +215,14 @@ def _add_crescent_wave(
     )
 
 
-def build_shade_swing_fx_canvas(frame: int) -> VoxelCanvas:
-    """Build sculpted 3D voxel purple magic FX canvas in Shade local mesh coords (Z_local = Z_canvas - 15)."""
+def build_shade_swing_fx_canvas(frame: int, fx_palette: dict | None = None) -> VoxelCanvas:
+    """Build sculpted 3D voxel magic FX canvas in Shade/Lich local mesh coords (Z_local = Z_canvas - 15)."""
+    pal = _resolve_fx_palette(fx_palette)
+    sp = pal["sparks"]
     canvas = VoxelCanvas(nx=144, ny=144, nz=144)
 
     if frame == 0:
-        # F0 (Wind-up): Swirling purple arcane rings & gathering wisps around BOTH raised claws!
+        # F0 (Wind-up): Swirling arcane rings & gathering wisps around BOTH raised claws!
         # In F0, Shade leans back and raises claws wide-high around (+-35, -20, 92)
         for side in (-1, 1):
             s = float(side)
@@ -213,7 +238,7 @@ def build_shade_swing_fx_canvas(frame: int) -> VoxelCanvas:
                 pz = hz + math.sin(ang * 1.5) * 6.0 + (k - 4) * 0.8
                 ring_pts.append((px, py, pz))
                 ring_r.append(1.85 if 1 <= k <= 6 else 1.0)
-            _add_energy_ribbon(canvas, ring_pts, ring_r, seed=110 + side * 7, noise_amp=0.65, core_ratio=0.45)
+            _add_energy_ribbon(canvas, ring_pts, ring_r, seed=110 + side * 7, noise_amp=0.65, core_ratio=0.45, fx_palette=pal)
 
             # Secondary inner arcane wisp curling up from wrist
             _add_energy_ribbon(
@@ -227,20 +252,21 @@ def build_shade_swing_fx_canvas(frame: int) -> VoxelCanvas:
                 [1.4, 1.8, 1.5, 0.7],
                 seed=130 + side * 9,
                 noise_amp=0.55,
+                fx_palette=pal,
             )
 
             # Tiny gathering arcane sparks orbiting each claw
             for sx, sy, sz, sr, col in (
-                (hx + s * 11.0, hy - 8.0,  hz + 8.0,  1.25, "#e8c6ff"),
-                (hx + s * 13.0, hy + 3.0,  hz - 4.0,  1.10, "#a64dff"),
-                (hx - s * 5.0,  hy - 12.0, hz + 13.0, 1.05, "#e8c6ff"),
-                (hx + s * 6.0,  hy - 13.0, hz - 9.0,  1.15, "#a64dff"),
-                (hx - s * 8.0,  hy - 7.0,  hz + 3.0,  0.95, "#7b2cbf"),
+                (hx + s * 11.0, hy - 8.0,  hz + 8.0,  1.25, sp[1]),
+                (hx + s * 13.0, hy + 3.0,  hz - 4.0,  1.10, sp[2]),
+                (hx - s * 5.0,  hy - 12.0, hz + 13.0, 1.05, sp[1]),
+                (hx + s * 6.0,  hy - 13.0, hz - 9.0,  1.15, sp[2]),
+                (hx - s * 8.0,  hy - 7.0,  hz + 3.0,  0.95, sp[4]),
             ):
                 _add_voxel_spark(canvas, sx, sy, sz, sr, col)
 
     elif frame == 1:
-        # F1 (PEAK STRIKE): Bold sweeping crescent wave of glowing purple magic slashing forward!
+        # F1 (PEAK STRIKE): Bold sweeping crescent wave of glowing magic slashing forward!
         # Main primary sweeping crescent wave in front of Shade's outstretched claws (-Y)
         _add_crescent_wave(
             canvas,
@@ -254,6 +280,7 @@ def build_shade_swing_fx_canvas(frame: int) -> VoxelCanvas:
             thickness=2.7,
             fracture=0.0,
             seed=201,
+            fx_palette=pal,
         )
         # Secondary upper thinner razor-arc echoing the double-claw lash!
         _add_crescent_wave(
@@ -268,8 +295,9 @@ def build_shade_swing_fx_canvas(frame: int) -> VoxelCanvas:
             thickness=1.6,
             fracture=0.0,
             seed=211,
+            fx_palette=pal,
         )
-        # Twin arcane claw-stream ribbons erupting from Shade's lunging hands into the crescent wave!
+        # Twin arcane claw-stream ribbons erupting from lunging hands into the crescent wave!
         for side in (-1, 1):
             s = float(side)
             _add_energy_ribbon(
@@ -284,34 +312,35 @@ def build_shade_swing_fx_canvas(frame: int) -> VoxelCanvas:
                 seed=220 + side * 7,
                 noise_amp=0.75,
                 core_ratio=0.45,
+                fx_palette=pal,
             )
 
         # Scattered flying voxel spark motes bursting ahead & around the slash arc!
         sparks_f1 = [
-            (  0.0, -57.0, 77.0, 1.45, "#f4e0ff"),
-            (-14.0, -55.0, 72.0, 1.35, "#e8c6ff"),
-            ( 15.0, -54.0, 82.0, 1.35, "#e8c6ff"),
-            (-28.0, -48.0, 67.0, 1.25, "#a64dff"),
-            ( 30.0, -47.0, 86.0, 1.25, "#a64dff"),
-            (-39.0, -36.0, 63.0, 1.20, "#a64dff"),
-            ( 41.0, -34.0, 89.0, 1.20, "#e8c6ff"),
-            ( -7.0, -52.0, 89.0, 1.15, "#e8c6ff"),
-            (  9.0, -51.0, 63.0, 1.15, "#a64dff"),
-            (-22.0, -44.0, 88.0, 1.10, "#9d4edd"),
-            ( 23.0, -45.0, 66.0, 1.10, "#9d4edd"),
-            (-45.0, -23.0, 60.0, 1.10, "#7b2cbf"),
-            ( 46.0, -22.0, 91.0, 1.10, "#7b2cbf"),
-            (  4.0, -47.0, 93.0, 1.05, "#e8c6ff"),
-            ( -5.0, -58.0, 68.0, 1.05, "#a64dff"),
-            ( 20.0, -56.0, 74.0, 1.00, "#e8c6ff"),
-            (-34.0, -42.0, 78.0, 1.05, "#e8c6ff"),
-            ( 35.0, -39.0, 73.0, 1.00, "#a64dff"),
+            (  0.0, -57.0, 77.0, 1.45, sp[0]),
+            (-14.0, -55.0, 72.0, 1.35, sp[1]),
+            ( 15.0, -54.0, 82.0, 1.35, sp[1]),
+            (-28.0, -48.0, 67.0, 1.25, sp[2]),
+            ( 30.0, -47.0, 86.0, 1.25, sp[2]),
+            (-39.0, -36.0, 63.0, 1.20, sp[2]),
+            ( 41.0, -34.0, 89.0, 1.20, sp[1]),
+            ( -7.0, -52.0, 89.0, 1.15, sp[1]),
+            (  9.0, -51.0, 63.0, 1.15, sp[2]),
+            (-22.0, -44.0, 88.0, 1.10, sp[3]),
+            ( 23.0, -45.0, 66.0, 1.10, sp[3]),
+            (-45.0, -23.0, 60.0, 1.10, sp[4]),
+            ( 46.0, -22.0, 91.0, 1.10, sp[4]),
+            (  4.0, -47.0, 93.0, 1.05, sp[1]),
+            ( -5.0, -58.0, 68.0, 1.05, sp[2]),
+            ( 20.0, -56.0, 74.0, 1.00, sp[1]),
+            (-34.0, -42.0, 78.0, 1.05, sp[1]),
+            ( 35.0, -39.0, 73.0, 1.00, sp[2]),
         ]
         for sx, sy, sz, sr, col in sparks_f1:
             _add_voxel_spark(canvas, sx, sy, sz, sr, col)
 
     elif frame == 2:
-        # F2 (Follow-through): Widening, fracturing purple magic wave & peeling wisps!
+        # F2 (Follow-through): Widening, fracturing magic wave & peeling wisps!
         _add_crescent_wave(
             canvas,
             center=(0.0, -10.0, 70.0),
@@ -324,6 +353,7 @@ def build_shade_swing_fx_canvas(frame: int) -> VoxelCanvas:
             thickness=2.2,
             fracture=0.55,
             seed=301,
+            fx_palette=pal,
         )
         # Trailing fractured arcane wisps peeling off the widening slash arc
         for pts, rads, sd in (
@@ -332,29 +362,29 @@ def build_shade_swing_fx_canvas(frame: int) -> VoxelCanvas:
             ([(-12.0, -55.0, 66.0), (  2.0, -58.0, 71.0), ( 16.0, -53.0, 76.0)], [1.7, 1.5, 0.9], 313),
             ([( 22.0, -44.0, 62.0), ( 32.0, -38.0, 68.0), ( 38.0, -28.0, 74.0)], [1.5, 1.3, 0.7], 314),
         ):
-            _add_energy_ribbon(canvas, pts, rads, seed=sd, noise_amp=0.85, core_ratio=0.36, bright_core=False)
+            _add_energy_ribbon(canvas, pts, rads, seed=sd, noise_amp=0.85, core_ratio=0.36, bright_core=False, fx_palette=pal)
 
         sparks_f2 = [
-            ( -4.0, -61.0, 74.0, 1.30, "#e8c6ff"),
-            (-22.0, -56.0, 65.0, 1.25, "#a64dff"),
-            ( 24.0, -55.0, 81.0, 1.25, "#a64dff"),
-            (-42.0, -41.0, 61.0, 1.20, "#a64dff"),
-            ( 44.0, -38.0, 86.0, 1.20, "#e8c6ff"),
-            (-50.0, -24.0, 70.0, 1.15, "#7b2cbf"),
-            ( 50.0, -20.0, 82.0, 1.15, "#7b2cbf"),
-            ( 12.0, -57.0, 62.0, 1.10, "#9d4edd"),
-            (-16.0, -52.0, 83.0, 1.10, "#e8c6ff"),
-            (-32.0, -46.0, 76.0, 1.05, "#a64dff"),
-            ( 33.0, -44.0, 68.0, 1.05, "#a64dff"),
-            (  0.0, -48.0, 88.0, 1.00, "#7b2cbf"),
-            (-47.0,  -9.0, 78.0, 1.00, "#a64dff"),
-            ( 47.0,  -6.0, 93.0, 1.00, "#a64dff"),
+            ( -4.0, -61.0, 74.0, 1.30, sp[1]),
+            (-22.0, -56.0, 65.0, 1.25, sp[2]),
+            ( 24.0, -55.0, 81.0, 1.25, sp[2]),
+            (-42.0, -41.0, 61.0, 1.20, sp[2]),
+            ( 44.0, -38.0, 86.0, 1.20, sp[1]),
+            (-50.0, -24.0, 70.0, 1.15, sp[4]),
+            ( 50.0, -20.0, 82.0, 1.15, sp[4]),
+            ( 12.0, -57.0, 62.0, 1.10, sp[3]),
+            (-16.0, -52.0, 83.0, 1.10, sp[1]),
+            (-32.0, -46.0, 76.0, 1.05, sp[2]),
+            ( 33.0, -44.0, 68.0, 1.05, sp[2]),
+            (  0.0, -48.0, 88.0, 1.00, sp[4]),
+            (-47.0,  -9.0, 78.0, 1.00, sp[2]),
+            ( 47.0,  -6.0, 93.0, 1.00, sp[2]),
         ]
         for sx, sy, sz, sr, col in sparks_f2:
             _add_voxel_spark(canvas, sx, sy, sz, sr, col)
 
     else:
-        # F3 (Recover): Fading residual purple wisps & curling embers drifting back around claws!
+        # F3 (Recover): Fading residual wisps & curling embers drifting back around claws!
         for side in (-1, 1):
             s = float(side)
             _add_energy_ribbon(
@@ -370,13 +400,14 @@ def build_shade_swing_fx_canvas(frame: int) -> VoxelCanvas:
                 noise_amp=0.65,
                 core_ratio=0.35,
                 bright_core=False,
+                fx_palette=pal,
             )
             for sx, sy, sz, sr, col in (
-                (s * 38.0, -28.0, 78.0, 1.10, "#a64dff"),
-                (s * 24.0, -34.0, 68.0, 1.00, "#7b2cbf"),
-                (s * 36.0, -18.0, 92.0, 0.95, "#e8c6ff"),
-                (s * 42.0, -20.0, 65.0, 0.90, "#5a189a"),
-                (s * 16.0, -40.0, 74.0, 0.95, "#9d4edd"),
+                (s * 38.0, -28.0, 78.0, 1.10, sp[2]),
+                (s * 24.0, -34.0, 68.0, 1.00, sp[4]),
+                (s * 36.0, -18.0, 92.0, 0.95, sp[1]),
+                (s * 42.0, -20.0, 65.0, 0.90, sp[5]),
+                (s * 16.0, -40.0, 74.0, 0.95, sp[3]),
             ):
                 _add_voxel_spark(canvas, sx, sy, sz, sr, col)
 
@@ -415,11 +446,17 @@ def _make_fx_material(name: str, emissive: bool, emission_strength: float = 1.45
     return mat
 
 
-def _build_fx_mesh_for_frame(frame: int, arm_obj, emission_strength: float = 1.45) -> list:
-    """Convert one Shade swing FX VoxelCanvas into culled-quad Blender mesh objects parented to `arm_obj`."""
+def _build_fx_mesh_for_frame(
+    frame: int,
+    arm_obj,
+    emission_strength: float = 1.45,
+    fx_palette: dict | None = None,
+    name_prefix: str = "Shade",
+) -> list:
+    """Convert one Shade/Lich swing FX VoxelCanvas into culled-quad Blender mesh objects parented to `arm_obj`."""
     import bpy
 
-    canvas = build_shade_swing_fx_canvas(frame)
+    canvas = build_shade_swing_fx_canvas(frame, fx_palette=fx_palette)
     occ = canvas.occ
     rgb = canvas.rgb
     mats = canvas.mat
@@ -473,7 +510,7 @@ def _build_fx_mesh_for_frame(frame: int, arm_obj, emission_strength: float = 1.4
         all_verts = np.ascontiguousarray(np.concatenate(verts_list, axis=0), dtype=np.float32)
         all_cols = np.ascontiguousarray(np.concatenate(cols_list, axis=0), dtype=np.float32)
 
-        mesh = bpy.data.meshes.new(f"Shade_SwingFX_F{frame}_{suffix}_Mesh")
+        mesh = bpy.data.meshes.new(f"{name_prefix}_SwingFX_F{frame}_{suffix}_Mesh")
         mesh.vertices.add(len(all_verts))
         mesh.vertices.foreach_set("co", all_verts.ravel())
 
@@ -489,13 +526,13 @@ def _build_fx_mesh_for_frame(frame: int, arm_obj, emission_strength: float = 1.4
         col_attr = mesh.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="CORNER")
         col_attr.data.foreach_set("color", all_cols.ravel())
 
-        mat = _make_fx_material(f"Shade_MagicFX_{suffix}_F{frame}", emissive=is_em, emission_strength=emission_strength)
+        mat = _make_fx_material(f"{name_prefix}_MagicFX_{suffix}_F{frame}", emissive=is_em, emission_strength=emission_strength)
         mesh.materials.append(mat)
 
-        obj = bpy.data.objects.new(f"Shade_SwingFX_F{frame}_{suffix}", mesh)
+        obj = bpy.data.objects.new(f"{name_prefix}_SwingFX_F{frame}_{suffix}", mesh)
         bpy.context.scene.collection.objects.link(obj)
         obj.parent = arm_obj
-        # FX magic does NOT cast harsh black ground shadows (casts luminous purple glow instead!)
+        # FX magic does NOT cast harsh black ground shadows (casts luminous glow instead!)
         obj.visible_shadow = False
         obj.hide_render = True
         obj.hide_viewport = True
@@ -504,9 +541,23 @@ def _build_fx_mesh_for_frame(frame: int, arm_obj, emission_strength: float = 1.4
     return objs
 
 
-def attach_shade_swing_fx(arm_obj, emission_strength: float = 1.45) -> dict[int, list]:
-    """Attach sculpted 3D purple magic FX meshes for Shade swing frames 0..3 to `arm_obj`."""
-    return {fi: _build_fx_mesh_for_frame(fi, arm_obj, emission_strength=emission_strength) for fi in range(4)}
+def attach_shade_swing_fx(
+    arm_obj,
+    emission_strength: float = 1.45,
+    fx_palette: dict | None = None,
+    name_prefix: str = "Shade",
+) -> dict[int, list]:
+    """Attach sculpted 3D magic FX meshes for Shade/Lich swing frames 0..3 to `arm_obj`."""
+    return {
+        fi: _build_fx_mesh_for_frame(
+            fi,
+            arm_obj,
+            emission_strength=emission_strength,
+            fx_palette=fx_palette,
+            name_prefix=name_prefix,
+        )
+        for fi in range(4)
+    }
 
 
 def set_shade_fx_frame(fx_map: dict[int, list] | None, anim: str, frame: int) -> None:

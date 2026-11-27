@@ -353,8 +353,10 @@ func _attack() -> void:
 	var proj := projectile_kind()
 	if proj != "" and _world != null and hero != null:
 		match proj:
+			"lich_bolt":
+				SpellFx.spawn(_world, "lich_bolt", position, [hero.position], Color("39ff4a"))
 			"venom_bolt":
-				SpellFx.spawn(_world, "bolt", position, [hero.position], Color("6ed44a"))
+				SpellFx.spawn(_world, "venom_bolt", position, [hero.position], Color("6ed44a"))
 			"sling_stone":
 				MoveFx.spawn(_world, "arrows", position, [hero.position], Color("c8b896"), 1)
 			_:

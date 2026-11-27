@@ -43,6 +43,21 @@ from meadow_undead.humanoids.undead_common import (
 _ROBE_PAL = ["#161224", "#231c38", "#352a54", "#4d3c78", "#68509e"]
 _ROBE_TRIM_PAL = ["#382561", "#54358f", "#7348bd", "#9464e0"]
 
+DEFAULT_SHADE_PALETTE = {
+    "robe_pal": _ROBE_PAL,
+    "robe_trim_pal": _ROBE_TRIM_PAL,
+    "void_hex": "#0a0810",
+    "skull_pal": SHADE_SKULL_PAL,
+    "claw_pal": ["#5c478f", "#8268bd", "#a98ee8", "#d4c2ff"],
+    "eye_glow_hex": "#9c3cff",
+    "eye_core_hex": "#f5e3ff",
+    "flame_outer_pal": ["#25104d", "#3d187a", "#5622a8"],
+    "flame_mid_pal": ["#4814a8", "#6b22db", "#8c3cf7", "#a85cff"],
+    "flame_core_pal": ["#a354ff", "#c484ff", "#e2b8ff"],
+    "spark_pal": ["#c785ff", "#8a38f2", "#5c1ec4"],
+    "crevice_tint": (0.95, 0.92, 0.78),
+}
+
 
 def _add_spectral_flame_tendril(
     canvas: VoxelCanvas,
@@ -52,8 +67,15 @@ def _add_spectral_flame_tendril(
     part: int = 40,
     noise_amp: float = 1.15,
     core_ratio: float = 0.42,
+    flame_outer_pal: list[str] | None = None,
+    flame_mid_pal: list[str] | None = None,
+    flame_core_pal: list[str] | None = None,
 ):
-    """Add a lacy, swirling royal-violet ghostly flame wisp with deep non-emissive outer smoke & glowing inner core."""
+    """Add a lacy, swirling ghostly flame wisp with deep non-emissive outer smoke & glowing inner core."""
+    outer_pal = DEFAULT_SHADE_PALETTE["flame_outer_pal"] if flame_outer_pal is None else flame_outer_pal
+    mid_pal = DEFAULT_SHADE_PALETTE["flame_mid_pal"] if flame_mid_pal is None else flame_mid_pal
+    core_pal = DEFAULT_SHADE_PALETTE["flame_core_pal"] if flame_core_pal is None else flame_core_pal
+
     arr = np.asarray(pts, dtype=np.float32)
     rmax = float(max(radii)) + noise_amp + 2.5
     lo = arr.min(axis=0) - rmax
@@ -81,39 +103,65 @@ def _add_spectral_flame_tendril(
     glow_m = outer_smoke & ((d_glow + n * np.float32(noise_amp * 1.3)) <= np.float32(0.0))
     core_m = glow_m & ((d_core + n * np.float32(noise_amp * 0.8)) <= np.float32(0.0))
 
-    # Layer 1: Deep royal-indigo spectral aura (non-emissive matte cloth -> anchors vivid purple silhouette!)
+    # Layer 1: Deep spectral aura (non-emissive matte cloth -> anchors vivid silhouette!)
     mottled_fill(
         canvas, sl, x, y, z, outer_smoke & (~glow_m),
-        ["#25104d", "#3d187a", "#5622a8"],
+        outer_pal,
         mat=MAT_RAG, part=part, scale=(2.6, 2.6, 3.8), seed=seed,
     )
-    # Layer 2: Rich saturated royal-violet glowing flame (emissive!)
+    # Layer 2: Rich saturated glowing flame (emissive!)
     mottled_fill(
         canvas, sl, x, y, z, glow_m & (~core_m),
-        ["#4814a8", "#6b22db", "#8c3cf7", "#a85cff"],
+        mid_pal,
         mat=MAT_GLOW, part=part, scale=(2.6, 2.6, 4.0), seed=seed + 11,
     )
-    # Layer 3: Slender luminous lavender inner flame spine
+    # Layer 3: Slender luminous inner flame spine
     mottled_fill(
         canvas, sl, x, y, z, core_m,
-        ["#a354ff", "#c484ff", "#e2b8ff"],
+        core_pal,
         mat=MAT_GLOW, part=part, scale=(2.2, 2.2, 3.2), seed=seed + 23,
     )
 
 
-def _add_floating_sparks(canvas: VoxelCanvas, centers: list[tuple[float, float, float, float]], part: int = 41):
-    """Scatter crisp detached floating spectral violet ember voxels around hands and lower tendrils."""
+def _add_floating_sparks(
+    canvas: VoxelCanvas,
+    centers: list[tuple[float, float, float, float]],
+    part: int = 41,
+    spark_pal: list[str] | None = None,
+):
+    """Scatter crisp detached floating spectral ember voxels around hands and lower tendrils."""
+    sp = DEFAULT_SHADE_PALETTE["spark_pal"] if spark_pal is None else spark_pal
     for idx, (cx, cy, cz, r) in enumerate(centers):
         sl, x, y, z = canvas.bbox_slice(cx - r - 1.5, cx + r + 1.5, cy - r - 1.5, cy + r + 1.5, cz - r - 1.5, cz + r + 1.5)
         if sl is None:
             continue
         m = sd_sphere(x, y, z, cx, cy, cz, r) <= 0.0
-        col = "#c785ff" if (idx % 3 == 0) else ("#8a38f2" if idx % 3 == 1 else "#5c1ec4")
+        col = sp[idx % len(sp)]
         canvas.fill_mask(sl, m, color=hex_to_lin(col), mat=MAT_GLOW, part=part)
 
 
-def build_shade() -> VoxelCanvas:
-    """Build Tier 1 Shade (~1.70u total height, hovering 0.18u above ground Z=0)."""
+def build_shade(palette: dict | None = None) -> VoxelCanvas:
+    """Build Tier 1 Shade (~1.70u total height, hovering 0.18u above ground Z=0).
+
+    Pass an optional `palette` dict (overriding keys in `DEFAULT_SHADE_PALETTE`) to
+    recolor the exact same wraith geometry (e.g. bright necromantic green Swamp Lich).
+    """
+    p = DEFAULT_SHADE_PALETTE if palette is None else {**DEFAULT_SHADE_PALETTE, **palette}
+    robe_pal = p["robe_pal"]
+    robe_trim_pal = p["robe_trim_pal"]
+    void_hex = p["void_hex"]
+    skull_pal = p["skull_pal"]
+    claw_pal = p["claw_pal"]
+    eye_glow_hex = p["eye_glow_hex"]
+    eye_core_hex = p["eye_core_hex"]
+    flame_kw = {
+        "flame_outer_pal": p["flame_outer_pal"],
+        "flame_mid_pal": p["flame_mid_pal"],
+        "flame_core_pal": p["flame_core_pal"],
+    }
+    spark_pal = p["spark_pal"]
+    crevice_tint = p["crevice_tint"]
+
     canvas = VoxelCanvas(nx=136, ny=136, nz=160)
 
     # --- 1. Inner Shadowy Wraith Torso Core (Z = 50..114) ---
@@ -133,16 +181,16 @@ def build_shade() -> VoxelCanvas:
         # Dramatic jagged lower robe dissolution hem
         hem_jag = np.float32(54.0) + np.sin(angle * np.float32(5.0)) * np.float32(5.2) + np.cos(angle * np.float32(11.0)) * np.float32(2.6)
         robe_m = (d_core <= 0.0) & (z >= hem_jag)
-        mottled_fill(canvas, sl, x, y, z, robe_m, _ROBE_PAL, mat=MAT_RAG, part=1, scale=(3.2, 3.2, 5.0), seed=52)
+        mottled_fill(canvas, sl, x, y, z, robe_m, robe_pal, mat=MAT_RAG, part=1, scale=(3.2, 3.2, 5.0), seed=52)
 
-        # Crossed tattered binding sashes & waist cinch with crisp violet-indigo highlights
+        # Crossed tattered binding sashes & waist cinch with crisp trim highlights
         sash1 = robe_m & (np.abs((z - 94.0) - x * 0.75) < 2.2) & (y < -2.0)
         sash2 = robe_m & (np.abs((z - 94.0) + x * 0.75) < 2.2) & (y < -2.0)
         belt_s = robe_m & (z >= 73.0) & (z <= 78.5)
-        mottled_fill(canvas, sl, x, y, z, sash1 | sash2 | belt_s, _ROBE_TRIM_PAL, mat=MAT_RAG, part=2, seed=55)
+        mottled_fill(canvas, sl, x, y, z, sash1 | sash2 | belt_s, robe_trim_pal, mat=MAT_RAG, part=2, seed=55)
 
     # --- 2. Long Jagged Tattered Robe Panels & Layered Back Cloak (Z = 38..108) ---
-    # Extending thin dark tattered strips further down so purple tendrils weave BETWEEN the ragged cloth!
+    # Extending thin dark tattered strips further down so tendrils weave BETWEEN the ragged cloth!
     flap_specs = [
         ((  0.0, -7.8, 76.0), 5.8,  8.6, 36.0, 1.9, -4.8,  0.0, 601),
         (( -8.2, -5.8, 75.5), 4.6,  7.0, 34.0, 1.9, -3.5, -5.4, 602),
@@ -154,7 +202,7 @@ def build_shade() -> VoxelCanvas:
         ((  0.0,  9.2, 110.0), 14.5, 17.5, 46.0, 2.1,  5.2,  0.0, 607),
     ]
     for tc, wt, wb, ln, th, ty, tx, sd in flap_specs:
-        add_tattered_flap(canvas, tc, wt, wb, ln, th, ty, tx, pal=_ROBE_PAL, mat=MAT_RAG, part=3, seed=sd, notch_freq=0.72)
+        add_tattered_flap(canvas, tc, wt, wb, ln, th, ty, tx, pal=robe_pal, mat=MAT_RAG, part=3, seed=sd, notch_freq=0.72)
 
     # --- 3. Jagged Layered Shoulder Mantle & Upturned Phantom Spikes ---
     sl, x, y, z = canvas.bbox_slice(-29, 29, -16, 17, 92, 126)
@@ -165,9 +213,9 @@ def build_shade() -> VoxelCanvas:
         jag_cut = np.float32(104.2) + np.sin(angle * np.float32(7.0)) * np.float32(3.8) - np.abs(np.cos(angle * np.float32(3.0))) * np.float32(2.2)
         mantle = (d_m1 <= 0.0) & (d_m1_in > 0.0) & (z >= jag_cut)
         d_tab = sd_tapered_capsule(x, y, z, 0.0, -9.8, 108.0, 0.0, -11.5, 92.0, 5.2, 1.2) <= 0.0
-        mottled_fill(canvas, sl, x, y, z, mantle | d_tab, _ROBE_PAL, mat=MAT_RAG, part=4, scale=(2.8, 2.8, 3.6), seed=610)
+        mottled_fill(canvas, sl, x, y, z, mantle | d_tab, robe_pal, mat=MAT_RAG, part=4, scale=(2.8, 2.8, 3.6), seed=610)
 
-        # Upturned jagged shoulder mantle horns/pauldrons with violet edge trim
+        # Upturned jagged shoulder mantle horns/pauldrons with spectral edge trim
         for side in (-1, 1):
             s = float(side)
             d_sp1 = sd_curved_tuft(
@@ -187,9 +235,9 @@ def build_shade() -> VoxelCanvas:
                 tip_sharp=1.2, segments=8,
             )
             sp_m = np.minimum(d_sp1, d_sp2) <= 0.0
-            mottled_fill(canvas, sl, x, y, z, sp_m, _ROBE_TRIM_PAL, mat=MAT_RAG, part=4, seed=615 + side)
+            mottled_fill(canvas, sl, x, y, z, sp_m, robe_trim_pal, mat=MAT_RAG, part=4, seed=615 + side)
 
-    # --- 4. Deep Tattered Dark-Indigo Hood (Z = 113..142) ---
+    # --- 4. Deep Tattered Hood (Z = 113..142) ---
     sl, x, y, z = canvas.bbox_slice(-17, 17, -18, 20, 112, 145)
     if sl is not None:
         d_hood_base = sd_ellipsoid(x, y, z, 0.0, 0.6, 125.5, 13.4, 14.2, 13.5)
@@ -210,15 +258,15 @@ def build_shade() -> VoxelCanvas:
         d_cavity = sd_ellipsoid(x, y, z, 0.0, -5.8, 123.5, 8.6, 10.2, 9.6)
         d_face_open = sd_ellipsoid(x, y, z, 0.0, -11.5, 122.0, 8.4, 8.5, 9.2)
         hood_m = (d_hood_out <= 0.0) & (d_cavity > 0.0) & (d_face_open > 0.0) & (z >= 113.0)
-        mottled_fill(canvas, sl, x, y, z, hood_m, _ROBE_PAL, mat=MAT_RAG, part=5, scale=(3.0, 3.0, 3.6), seed=631)
+        mottled_fill(canvas, sl, x, y, z, hood_m, robe_pal, mat=MAT_RAG, part=5, scale=(3.0, 3.0, 3.6), seed=631)
 
         rim_edge = hood_m & (y < -6.2) & (d_face_open < 2.4)
-        mottled_fill(canvas, sl, x, y, z, rim_edge, _ROBE_TRIM_PAL, mat=MAT_RAG, part=5, seed=632)
+        mottled_fill(canvas, sl, x, y, z, rim_edge, robe_trim_pal, mat=MAT_RAG, part=5, seed=632)
 
         void_in = (d_cavity <= 0.0) & (y > -1.0) & (z >= 115.0)
-        canvas.fill_mask(sl, void_in, color=hex_to_lin("#0a0810"), mat=MAT_DARK_VOID, part=5)
+        canvas.fill_mask(sl, void_in, color=hex_to_lin(void_hex), mat=MAT_DARK_VOID, part=5)
 
-    # --- 5. Shadowy Grinning Skull inside Hood + Glowing Violet Eyes ---
+    # --- 5. Shadowy Grinning Skull inside Hood + Glowing Spectral Eyes ---
     add_skull(
         canvas,
         cx=0.0, cy=-2.8, cz=123.5,
@@ -226,9 +274,10 @@ def build_shade() -> VoxelCanvas:
         pitch_deg=-10.0,
         yaw_deg=0.0,
         jaw_open=0.38,
-        pal=SHADE_SKULL_PAL,
+        pal=skull_pal,
         mat=MAT_BONE,
-        eye_glow_hex="#9c3cff",
+        eye_glow_hex=eye_glow_hex,
+        eye_core_hex=eye_core_hex,
         part=10,
         seed=650,
     )
@@ -247,9 +296,9 @@ def build_shade() -> VoxelCanvas:
             d_drape = sd_tapered_capsule(x, y, z, el[0], el[1], el[2] - 1.0, el[0] + s * 2.5, el[1] + 2.0, 65.0, 4.4, 1.2)
             n_sl = value_noise_3d(x, y, z, scale=(2.5, 2.5, 3.8), seed=660 + side) - np.float32(0.5)
             sl_m = (smin(d_uarm, smin(d_farm, d_drape, k=1.5), k=1.5) + n_sl * np.float32(1.1)) <= 0.0
-            mottled_fill(canvas, sl, x, y, z, sl_m, _ROBE_PAL, mat=MAT_RAG, part=6, seed=662 + side)
+            mottled_fill(canvas, sl, x, y, z, sl_m, robe_pal, mat=MAT_RAG, part=6, seed=662 + side)
 
-        # Thin curling violet flame wisps licking BACK/UP off forearm & wrist (leaving the claws cleanly visible!)
+        # Thin curling flame wisps licking BACK/UP off forearm & wrist (leaving the claws cleanly visible!)
         _add_spectral_flame_tendril(
             canvas,
             pts=[
@@ -263,6 +312,7 @@ def build_shade() -> VoxelCanvas:
             part=40,
             noise_amp=0.85,
             core_ratio=0.38,
+            **flame_kw,
         )
         _add_spectral_flame_tendril(
             canvas,
@@ -276,8 +326,9 @@ def build_shade() -> VoxelCanvas:
             part=40,
             noise_amp=0.75,
             core_ratio=0.35,
+            **flame_kw,
         )
-        # Subtle shoulder-crest violet spirit flame wisps licking up off the jagged mantle spikes
+        # Subtle shoulder-crest spirit flame wisps licking up off the jagged mantle spikes
         _add_spectral_flame_tendril(
             canvas,
             pts=[
@@ -290,6 +341,7 @@ def build_shade() -> VoxelCanvas:
             part=40,
             noise_amp=0.65,
             core_ratio=0.35,
+            **flame_kw,
         )
 
         # Draw elongated skeletal spectral clawed hands AFTER wrist wisps so claws stay razor-crisp on top!
@@ -298,7 +350,7 @@ def build_shade() -> VoxelCanvas:
             wrist=(wr[0] + s * 0.8, wr[1] - 1.2, wr[2] - 0.5),
             fwd_dir=(s * 0.45, -0.78, -0.44),
             down_dir=(0.0, -0.4, -0.9),
-            pal=["#5c478f", "#8268bd", "#a98ee8", "#d4c2ff"],
+            pal=claw_pal,
             mat=MAT_BONE,
             scale=1.28,
             claw_curl=0.52,
@@ -306,7 +358,7 @@ def build_shade() -> VoxelCanvas:
             seed=670 + side,
         )
 
-    # --- 7. Slender, Lacy, Swirling Floating Violet Ethereal Tendrils (Z = 15..56, NO FEET!) ---
+    # --- 7. Slender, Lacy, Swirling Floating Ethereal Tendrils (Z = 15..56, NO FEET!) ---
     # Separated, sinuous S-curve spirit ribbons with clear negative space between them (matches reference!)
     _add_spectral_flame_tendril(
         canvas,
@@ -323,6 +375,7 @@ def build_shade() -> VoxelCanvas:
         part=42,
         noise_amp=1.15,
         core_ratio=0.40,
+        **flame_kw,
     )
     _add_spectral_flame_tendril(
         canvas,
@@ -338,6 +391,7 @@ def build_shade() -> VoxelCanvas:
         part=42,
         noise_amp=0.95,
         core_ratio=0.38,
+        **flame_kw,
     )
     _add_spectral_flame_tendril(
         canvas,
@@ -353,6 +407,7 @@ def build_shade() -> VoxelCanvas:
         part=42,
         noise_amp=0.95,
         core_ratio=0.38,
+        **flame_kw,
     )
     _add_spectral_flame_tendril(
         canvas,
@@ -367,24 +422,29 @@ def build_shade() -> VoxelCanvas:
         part=42,
         noise_amp=0.90,
         core_ratio=0.36,
+        **flame_kw,
     )
 
-    # Crisp floating violet ember sparks around hands & lower ethereal vortex
-    _add_floating_sparks(canvas, [
-        (-36.5, -13.0, 82.0, 1.15),
-        (-31.5,  -4.0, 99.0, 0.95),
-        ( 36.5, -13.0, 81.0, 1.15),
-        ( 32.0,  -4.0, 98.0, 0.95),
-        (-17.0,  -6.0, 36.0, 1.20),
-        ( 16.5,  -4.5, 34.0, 1.15),
-        ( -8.0,  -7.0, 22.0, 1.05),
-        (  7.0,   6.5, 24.5, 1.05),
-        ( -2.5,  -5.0, 15.8, 1.00),
-        ( 15.5,   6.0, 46.0, 0.95),
-        (-16.0,   6.5, 45.0, 0.95),
-        ( 27.5,   3.5, 130.0, 0.85),
-        (-27.5,   3.5, 130.0, 0.85),
-    ])
+    # Crisp floating ember sparks around hands & lower ethereal vortex
+    _add_floating_sparks(
+        canvas,
+        [
+            (-36.5, -13.0, 82.0, 1.15),
+            (-31.5,  -4.0, 99.0, 0.95),
+            ( 36.5, -13.0, 81.0, 1.15),
+            ( 32.0,  -4.0, 98.0, 0.95),
+            (-17.0,  -6.0, 36.0, 1.20),
+            ( 16.5,  -4.5, 34.0, 1.15),
+            ( -8.0,  -7.0, 22.0, 1.05),
+            (  7.0,   6.5, 24.5, 1.05),
+            ( -2.5,  -5.0, 15.8, 1.00),
+            ( 15.5,   6.0, 46.0, 0.95),
+            (-16.0,   6.5, 45.0, 0.95),
+            ( 27.5,   3.5, 130.0, 0.85),
+            (-27.5,   3.5, 130.0, 0.85),
+        ],
+        spark_pal=spark_pal,
+    )
 
     bake_undead_tactile_shading(
         canvas,
@@ -392,6 +452,6 @@ def build_shade() -> VoxelCanvas:
         pocket_strength=0.26,
         underside_strength=0.14,
         top_lift=0.14,
-        crevice_tint=(0.95, 0.92, 0.78),
+        crevice_tint=crevice_tint,
     )
     return canvas

@@ -20,7 +20,7 @@ const SOURCES := {
 	"encounter": ["deliver", "find", "kill", "gather", "recover", "scout", "message"],
 	"found": ["clear", "kill"],
 }
-const KILL_KINDS := [["wolf", "wild_boar", "cutpurse", "bandit_archer"], ["bog_ghoul", "goblin_shaman", "skeleton", "giant_scorpion", "dune_walker", "ophidian_warrior", "ophidian_slinger", "ophidian_shaman"]]
+const KILL_KINDS := [["wolf", "wild_boar", "cutpurse", "bandit_archer"], ["giant_serpent", "cannibal", "lich", "skeleton", "giant_scorpion", "dune_walker", "ophidian_warrior", "ophidian_slinger", "ophidian_shaman"]]
 const GATHER_KIND := {"ore": "mining", "ingot": "mining", "wood": "lumberjacking"}
 
 static var _data: Dictionary = {}

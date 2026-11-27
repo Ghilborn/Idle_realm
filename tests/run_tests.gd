@@ -277,6 +277,7 @@ func _initialize() -> void:
 	_run("3-biome overhaul: purged monsters absent and dragon loads cleanly", _test_purged_monsters_and_dragon)
 	_run("saves v5: v4->v5 migration remaps 8-biome keys, updates visited counts, cleans stale POIs/quests/grudge", _test_save_v5_migration)
 	_run("test_desert_enemies: desert roster, quests, body_variants, ranged attacks, and venom DoT", preload("res://tests/test_desert_enemies.gd").new(self).all)
+	_run("swamp enemies: roster, quests, giant_serpent venom, lich ranged lich_bolt, timid moose, legacy villains", _test_swamp_enemies)
 
 	print("")
 	if _failures == 0:
@@ -1705,7 +1706,6 @@ func _test_poi_life() -> void:
 	manager.free()
 	spawner.free()
 	world.free()
-
 
 
 func _test_shrines_and_rumours() -> void:
@@ -7703,4 +7703,135 @@ func _test_fort_kit() -> void:
 
 	manager.free()
 	spawner.free()
+	world.free()
+
+
+func _test_swamp_enemies() -> void:
+	# 1. Roster & weights in data/monsters.json; legacy defs & quest villains intact.
+	var mdata := Combat.monster_data()
+	var swamp: Dictionary = (mdata.get("biomes", {}) as Dictionary).get("swamp", {})
+	var expected := {
+		"cannibal": 4,
+		"giant_serpent": 3,
+		"lich": 2,
+		"moose": 2,
+	}
+	_check(swamp.size() == expected.size(), "biomes.swamp should have 4 entries, got %s" % [swamp])
+	for k: String in expected:
+		_check(int(swamp.get(k, -1)) == int(expected[k]), "biomes.swamp[%s] should be %d, got %s" % [k, expected[k], swamp.get(k)])
+	_check(not swamp.has("bog_ghoul") and not swamp.has("goblin_shaman"), "biomes.swamp should not list legacy bog_ghoul/goblin_shaman")
+
+	var monsters: Dictionary = mdata.get("monsters", {})
+	for k: String in expected:
+		_check(monsters.has(k), "monsters.json missing %s" % k)
+	for legacy: String in ["bog_ghoul", "goblin_shaman", "troll", "witch", "dragon"]:
+		_check(monsters.has(legacy), "monsters.json must preserve legacy/villain %s" % legacy)
+	_check((monsters["troll"] as Dictionary).get("body", []) == ["bog_ghoul"], "troll keeps bog_ghoul body sheet")
+	_check((monsters["witch"] as Dictionary).get("body", []) == ["goblin_shaman"], "witch keeps goblin_shaman body sheet")
+	_check((monsters["dragon"] as Dictionary).get("body", []) == ["bog_ghoul"], "dragon keeps bog_ghoul body sheet")
+
+	# 2. Creature properties: giant_serpent venom, lich ranged bolt, moose timid animal.
+	var serp_dot: Dictionary = (monsters["giant_serpent"] as Dictionary).get("on_hit_dot", {})
+	_check(String(serp_dot.get("kind", "")) == "venom" and is_equal_approx(float(serp_dot.get("dps", 0.0)), 2.2) and is_equal_approx(float(serp_dot.get("seconds", 0.0)), 4.0),
+		"giant_serpent should have venom on_hit_dot (2.2 dps, 4.0s), got %s" % [serp_dot])
+	var lich_def: Dictionary = monsters["lich"]
+	_check(int(lich_def.get("attack_range", 1)) > 1 and String(lich_def.get("projectile", "")) == "lich_bolt",
+		"lich should have attack_range > 1 and projectile == 'lich_bolt', got %s" % [lich_def])
+	var moose_def: Dictionary = monsters["moose"]
+	_check(Combat.is_animal("moose") and bool(moose_def.get("timid", false)), "moose should be animal=true and timid=true")
+	var moose_dmg: Array = moose_def.get("damage", [-1, -1])
+	_check(moose_dmg.size() == 2 and float(moose_dmg[0]) == 0.0 and float(moose_dmg[1]) == 0.0, "moose damage should be [0, 0], got %s" % [moose_dmg])
+
+	# 3. Quests: swamp kill_kinds updated to hostile swamp monsters only (no bog_ghoul/goblin_shaman/moose).
+	var q_kills: Array = Quests.data().get("kill_kinds", [])
+	for hostile: String in ["giant_serpent", "cannibal", "lich"]:
+		_check(q_kills.has(hostile), "data/quests.json kill_kinds should include %s" % hostile)
+	for excluded: String in ["bog_ghoul", "goblin_shaman", "moose"]:
+		_check(not q_kills.has(excluded), "data/quests.json kill_kinds must not include %s" % excluded)
+	var flat_kills: Array = []
+	for tier in Quests.KILL_KINDS:
+		for mk in tier:
+			flat_kills.append(mk)
+	for hostile: String in ["giant_serpent", "cannibal", "lich"]:
+		_check(flat_kills.has(hostile), "Quests.KILL_KINDS should include %s" % hostile)
+	for excluded: String in ["bog_ghoul", "goblin_shaman", "moose"]:
+		_check(not flat_kills.has(excluded), "Quests.KILL_KINDS must not include %s" % excluded)
+
+	# 4. Swamp danger & average risk vs Meadow.
+	var gen := _gen(4242)
+	_check(gen.biome_danger(WorldGenerator.Biome.SWAMP) == 3, "Swamp danger should remain 3")
+	var sample_hero := {"hp": 45.0, "max_hp": 45.0, "damage": [4.0, 8.0], "swing_seconds": 2.2, "weapon_skill": 25.0, "tactics": 20.0, "defense": 20.0, "armor": 1.0}
+	var biomes: Dictionary = mdata["biomes"]
+	var avg_risk := func(b: String) -> float:
+		var t := 0.0
+		var w := 0.0
+		for k: String in biomes[b]:
+			t += Combat.risk(sample_hero, Combat.monster_fighter(k)) * float(biomes[b][k])
+			w += float(biomes[b][k])
+		return t / w
+	_check(avg_risk.call("swamp") > avg_risk.call("meadow"), "avg('swamp') (%.2f) should exceed avg('meadow') (%.2f)" % [avg_risk.call("swamp"), avg_risk.call("meadow")])
+
+	# 5. Live behaviour: giant_serpent venom DoT, lich ranged engagement & bright-green lich_bolt FX, moose fleeing.
+	var h := _spawn_hero(4242, Vector2i(140, 140), {"combat": 0.0, "explore": 0.0, "gather": 0.0}, [], {}, false)
+	var world: WorldMap = h[0]
+	var hero: Hero = h[1]
+	world.on_hero_moved(hero.cell, 12)
+	hero.max_hp = 250.0
+	hero.hp = 250.0
+	hero._hp_regen = 0.0
+	hero._rest_hp_regen = 0.0
+	hero.skills.values["defense"] = 0.0
+
+	# Giant Serpent applies venom DoT on hit.
+	hero.clear_dot()
+	var serp := Monster.new()
+	world.add_child(serp)
+	serp.setup(world, "giant_serpent", hero.cell + Vector2i(1, 0), hero, 51)
+	var applied := false
+	for _try in 20:
+		serp._attack()
+		if hero.has_dot():
+			applied = true
+			break
+	_check(applied, "giant_serpent attacks should apply venom DoT to hero")
+	var hp_before_dot := hero.hp
+	for _t in 12:
+		hero._tick_dot(0.1)
+	_check(hero.hp < hp_before_dot, "giant_serpent venom DoT should tick damage on hero")
+	serp.free()
+
+	# Lich fights from range 4 and spawns bright-green procedural lich_bolt FX (bypassing orange bolt.png).
+	var lich := Monster.new()
+	world.add_child(lich)
+	var lich_pos := hero.cell + Vector2i(4, 0)
+	lich.setup(world, "lich", lich_pos, hero, 52)
+	lich.visible = true
+	lich.mode = Monster.Mode.CHASE
+	lich._think(0.1)
+	_check(lich.mode == Monster.Mode.FIGHT and lich.cell == lich_pos, "lich at dist 4 should enter Mode.FIGHT from range")
+	var prev_muted := FloatingText.muted
+	FloatingText.muted = false
+	lich._attack()
+	FloatingText.muted = prev_muted
+	var bolt_fx: SpellFx = null
+	for ch in world.get_children():
+		if ch is SpellFx and (ch as SpellFx)._kind == "lich_bolt":
+			bolt_fx = ch as SpellFx
+			break
+	_check(bolt_fx != null, "lich._attack() should spawn SpellFx with _kind == 'lich_bolt'")
+	if bolt_fx != null:
+		_check(bolt_fx._color.g > 0.9 and bolt_fx._color.g > bolt_fx._color.r * 2.0, "lich_bolt should be vivid bright green, got %s" % [bolt_fx._color])
+		_check(SpellFx._sheet("lich_bolt") == null and SpellFx.LIFE.has("lich_bolt"), "lich_bolt should bypass orange bolt.png and use LIFE table")
+		bolt_fx.free()
+	lich.free()
+
+	# Moose is timid and flees when the hero is within flee_range.
+	var moose := Monster.new()
+	world.add_child(moose)
+	moose.setup(world, "moose", hero.cell + Vector2i(3, 0), hero, 53)
+	moose.visible = true
+	moose._think(0.1)
+	_check(moose.mode == Monster.Mode.FLEE, "moose within flee_range should enter Mode.FLEE (got %s)" % moose.mode)
+	moose.free()
+
 	world.free()

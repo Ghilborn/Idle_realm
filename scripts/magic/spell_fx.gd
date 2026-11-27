@@ -4,7 +4,7 @@ extends Node2D
 ## of flame, lightning leaping between foes, a teleport flash.
 ##   SpellFx.spawn(world_node, "bolt", from_pos, [to_pos...], Color(...))
 
-const LIFE := {"bolt": 0.75, "strike": 0.4, "pillar": 0.6, "chain": 0.6, "flash": 0.6, "heal": 1.2, "wave": 0.6, "nova": 0.7}
+const LIFE := {"bolt": 0.75, "lich_bolt": 0.75, "venom_bolt": 0.75, "strike": 0.4, "pillar": 0.6, "chain": 0.6, "flash": 0.6, "heal": 1.2, "wave": 0.6, "nova": 0.7}
 ## Kinds that last as long as the spell does: the last number in `to` is how long (bubble, cloud, wall).
 const LASTING := ["bubble", "cloud", "wall"]
 
@@ -73,6 +73,8 @@ func _draw() -> void:
 				for i in 8:
 					var ang := TAU * i / 8.0 + _seed
 					draw_circle(b + Vector2(cos(ang), sin(ang) * 0.8) * (8.0 + 36.0 * burst), 3.0 * (1.0 - burst), Color(1.0, 0.8, 0.3, 1.0 - burst))
+		"lich_bolt", "venom_bolt":
+			_draw_colored_bolt(u, chest)
 		"strike":
 			for t: Vector2 in _to:
 				_zigzag(t + Vector2(0, -190), t + Vector2(0, -10), 5.0 * fade + 1.0, Color(1, 1, 1, fade))
@@ -148,6 +150,44 @@ func _draw() -> void:
 			for i in 8:
 				var ang := TAU * i / 8.0 + u * 3.0 + _seed
 				draw_line(c + Vector2(cos(ang), sin(ang)) * 10.0, c + Vector2(cos(ang), sin(ang)) * (24.0 + 40.0 * u), Color(1, 1, 1, fade), 2.0)
+
+
+func _draw_colored_bolt(u: float, chest: Vector2) -> void:
+	if _to.is_empty():
+		return
+	var a: Vector2 = _from + chest
+	var b: Vector2 = (_to[0] as Vector2) + chest
+	var fly := minf(1.0, u / 0.6)
+	var p := a.lerp(b, fly)
+	var mid := _color
+	var dark := _color.darkened(0.32)
+	var hot := _color.lightened(0.68)
+	if fly < 1.0:
+		# Glowing necrotic/venom trail behind the bolt, purely tinted by _color (no orange fireball).
+		for i in 10:
+			var back := clampf(fly - i * 0.042, 0.0, 1.0)
+			var sway := Vector2(sin(_t * 32.0 + i * 0.9 + _seed) * 3.2, cos(_t * 28.0 + i * 0.9 + _seed) * 2.8)
+			var tp := a.lerp(b, back) + sway
+			var t_col := mid.lerp(dark, float(i) / 10.0)
+			draw_circle(tp, 8.8 - i * 0.72, Color(t_col.r, t_col.g, t_col.b, 0.58 - i * 0.052))
+		var flick := 1.0 + 0.16 * sin(_t * 44.0)
+		draw_circle(p, 16.5 * flick, Color(mid.r, mid.g, mid.b, 0.32))
+		draw_circle(p, 10.5 * flick, Color(mid.r, mid.g, mid.b, 0.92))
+		draw_circle(p, 5.2, Color(hot.r, hot.g, hot.b, 1.0))
+		for k in 4:
+			var ang := _t * 10.0 + k * (TAU / 4.0) + _seed
+			var sp := p + Vector2(cos(ang), sin(ang)) * (11.0 + 3.0 * sin(_t * 24.0 + k))
+			draw_circle(sp, 2.2, Color(hot.r, hot.g, hot.b, 0.85))
+	else:
+		var burst := (u - 0.6) / 0.4
+		var alpha := 1.0 - burst
+		draw_circle(b, 11.0 + 32.0 * burst, Color(mid.r, mid.g, mid.b, alpha * 0.55))
+		draw_arc(b, 12.0 + 28.0 * burst, 0.0, TAU, 32, Color(hot.r, hot.g, hot.b, alpha * 0.75), 2.5)
+		draw_circle(b, 5.0 + 15.0 * burst, Color(hot.r, hot.g, hot.b, alpha * 0.92))
+		for i in 8:
+			var ang := TAU * i / 8.0 + _seed
+			var sp := b + Vector2(cos(ang), sin(ang) * 0.8) * (9.0 + 36.0 * burst)
+			draw_circle(sp, 3.2 * alpha, Color(mid.r, mid.g, mid.b, alpha))
 
 
 func _zigzag(a: Vector2, b: Vector2, width: float, col: Color) -> void:

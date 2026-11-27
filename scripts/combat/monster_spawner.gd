@@ -60,10 +60,15 @@ func slots_for_chunk(chunk: Vector2i) -> Array[Dictionary]:
 	# Locations whose centre is in this chunk bring their own garrison (and boss).
 	var area := Rect2i(chunk * size, Vector2i(size, size))
 	for p in gen.pois.pois_in_rect(area):
-		if not area.has_point(p["center"]) or (p["monsters"] as Dictionary).is_empty():
+		if not area.has_point(p["center"]):
 			continue
-		for i in int(p["monster_count"]):
-			out.append({"id": Vector3i(chunk.x, chunk.y, 100 + i), "chunk": chunk, "poi": p, "kind": ""})
+		var mlist: Array = p.get("monster_list", [])
+		if not mlist.is_empty():
+			for i in mlist.size():
+				out.append({"id": Vector3i(chunk.x, chunk.y, 100 + i), "chunk": chunk, "poi": p, "kind": String(mlist[i])})
+		elif not (p["monsters"] as Dictionary).is_empty():
+			for i in int(p["monster_count"]):
+				out.append({"id": Vector3i(chunk.x, chunk.y, 100 + i), "chunk": chunk, "poi": p, "kind": ""})
 		if String(p["boss"]) != "":
 			out.append({"id": Vector3i(chunk.x, chunk.y, 199), "chunk": chunk, "poi": p, "kind": p["boss"], "boss": true})
 	_slot_cache[chunk] = out

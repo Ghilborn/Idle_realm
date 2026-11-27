@@ -9,6 +9,8 @@ var kind := ""
 var cell: Vector2i
 var dungeons: Dungeons  # set for chests, which show open once looted
 var cemetery_kit_chest := false  # set by PoiManager when CemeteryKit is active
+var kit_chest := false  # set by PoiManager when a surface Kit v3 POI (e.g. CampKit) renders a chest
+var kit_chest_facing := ""  # optional explicit N/E/S/W facing for surface Kit v3 chests
 var _t := 0.0
 var _seed := 0.0
 var _was_open := false
@@ -31,7 +33,7 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 		z_index = 1  # just in front of a building's front walls: never half hidden by them
 	if Building.hidden_indoors(at) or _indoor_rect(at):
 		add_to_group("building_parts")  # redrawn when the hero goes in or out
-	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty() or _is_crypt() or cemetery_kit_chest:
+	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty() or _is_crypt() or cemetery_kit_chest or kit_chest:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if kind == "chest":
 		_was_open = dungeons != null and dungeons.opened.has(cell)
@@ -161,8 +163,10 @@ func _is_crypt() -> bool:
 	return dungeons != null and Dungeons.is_dungeon(cell) and dungeons.style_at(cell) == "crypt"
 
 
-## Picks the room-facing direction (N/E/S/W) for a crypt chest so its front faces into the room.
+## Picks the room-facing direction (N/E/S/W) for a crypt/surface Kit v3 chest so its front faces cleanly.
 func _crypt_chest_facing() -> String:
+	if kit_chest_facing != "":
+		return kit_chest_facing
 	if dungeons == null or not Dungeons.is_dungeon(cell):
 		return "S"
 	var at := Dungeons.locate(cell)
@@ -184,7 +188,7 @@ func _crypt_chest_facing() -> String:
 ## swapping opened chests to `dungeon_props/chest_open_{N,E,S,W}`),
 ## or `{}` when falling back to legacy `layers/props.png`.
 func crypt_kit_spec(open_override: Variant = null) -> Dictionary:
-	var use_kit_chest := kind == "chest" and (_is_crypt() or cemetery_kit_chest)
+	var use_kit_chest := kind == "chest" and (_is_crypt() or cemetery_kit_chest or kit_chest)
 	if not _is_crypt() and not use_kit_chest:
 		return {}
 	if _is_crypt() and (kind == "stairs_up" or kind == "stairs_down"):
@@ -210,7 +214,7 @@ func crypt_kit_spec(open_override: Variant = null) -> Dictionary:
 
 
 func _draw_crypt_kit() -> bool:
-	if not ((_is_crypt() and kind in ["stairs_up", "stairs_down", "chest"]) or (cemetery_kit_chest and kind == "chest")):
+	if not ((_is_crypt() and kind in ["stairs_up", "stairs_down", "chest"]) or ((cemetery_kit_chest or kit_chest) and kind == "chest")):
 		return false
 	var spec := crypt_kit_spec()
 	if spec.is_empty():

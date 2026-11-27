@@ -332,9 +332,7 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 	var rr: Array = spec.get("radius", [4, 8])
 	var radius := rng.randi_range(int(rr[0]), int(rr[1]))
 	var monster_count := roundi(radius * float(spec.get("monsters_per_radius", 0.0)))
-	if type == "camp":
-		monster_count = clampi(roundi(lerpf(2.0, 3.0, float(radius - 4) / 3.0)), 2, 3)
-	elif type == "fort":
+	if type == "fort":
 		monster_count = clampi(roundi(lerpf(5.0, 10.0, float(radius - 6) / 6.0)), 5, 10)
 	var p := {
 		"id": r, "type": type, "label": spec.get("label", type.capitalize()), "center": center,
@@ -900,33 +898,88 @@ func _layout_fort(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	_prop(p, c + Vector2i(0, r / 2), "campfire", true)
 
 
-## Dirt clearing with a campfire, a ring of tents, and a palisade on big camps.
+## Compact worn dirt clearing with a central campfire, 1 tent (Small, 66%) or 2 angled tents
+## (Large, 34%) facing inward toward the fire, 1 lootable Kit v3 treasure chest, exact bandit
+## rosters, and zero palisades.
 func _layout_camp(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) -> void:
 	var c: Vector2i = p["center"]
-	var r: int = p["radius"]
+	var is_small := rng.randf() < float(spec.get("small_chance", 0.66))
+	var r := 4 if is_small else 5
+	p["radius"] = r
+	p["rect"] = Rect2i(c - Vector2i(r, r), Vector2i(r * 2 + 1, r * 2 + 1))
+
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
 			var d := Vector2(x, y).length()
-			if d <= r - 0.5:
-				_put(p, c + Vector2i(x, y), WorldGenerator.Tile.ROAD if d <= r - 1.5 else WorldGenerator.Tile.GRASS)
-	_prop(p, c, "campfire", true)
-	var tents := clampi(r - 1, 2, 8)
-	var ring := maxf(2.5, r * 0.6)
-	var offset := rng.randf() * TAU
-	for i in tents:
-		var a := offset + TAU * i / tents
-		var t := c + Vector2i(roundi(cos(a) * ring), roundi(sin(a) * ring))
-		if t != c and int(p["cells"].get(t, -1)) != WorldGenerator.Tile.BUILDING:
-			_prop(p, t, "tent", true)
-	if r >= int(spec.get("boss_min_radius", 7)):
-		p["boss"] = spec.get("boss", "")
-		for i in int(TAU * r):
-			var a := TAU * i / int(TAU * r)
-			var s := c + Vector2i(roundi(cos(a) * (r - 0.3)), roundi(sin(a) * (r - 0.3)))
-			if absf(a - PI / 2.0) < 0.35:
-				continue  # opening toward the front
-			if not p["cells"].has(s) or int(p["cells"][s]) != WorldGenerator.Tile.BUILDING:
-				_prop(p, s, "palisade", true)
+			if d <= r - 0.2:
+				_put(p, c + Vector2i(x, y), WorldGenerator.Tile.ROAD if d <= r - 1.2 else WorldGenerator.Tile.GRASS)
+
+	# Central campfire (1x1 blocking).
+	_put(p, c, WorldGenerator.Tile.BUILDING)
+	p["props"].append({"cell": c, "kind": "campfire", "kit_handled": true})
+
+	# Tents (2x2 footprints, open fronts facing inward toward campfire `c`):
+	#   tent_SE (+u / SE) at c + (-3, -1)..(-2, 0) -> center (c.x - 2.5, c.y - 0.5)
+	#   tent_SW (+v / SW) at c + (-1, -3)..(0, -2) -> center (c.x - 0.5, c.y - 2.5)
+	var tent_specs: Array[Dictionary] = []
+	if is_small:
+		if rng.randf() < 0.5:
+			tent_specs.append({"kind": "tent_SE", "rect": Rect2i(c + Vector2i(-3, -1), Vector2i(2, 2)), "anchor": c + Vector2i(-2, -1)})
+		else:
+			tent_specs.append({"kind": "tent_SW", "rect": Rect2i(c + Vector2i(-1, -3), Vector2i(2, 2)), "anchor": c + Vector2i(-1, -2)})
+	else:
+		tent_specs.append({"kind": "tent_SE", "rect": Rect2i(c + Vector2i(-3, -1), Vector2i(2, 2)), "anchor": c + Vector2i(-2, -1)})
+		tent_specs.append({"kind": "tent_SW", "rect": Rect2i(c + Vector2i(-1, -3), Vector2i(2, 2)), "anchor": c + Vector2i(-1, -2)})
+
+	var tents: Array[Dictionary] = []
+	for ts in tent_specs:
+		var tr: Rect2i = ts["rect"]
+		for ty in range(tr.position.y, tr.end.y):
+			for tx in range(tr.position.x, tr.end.x):
+				_put(p, Vector2i(tx, ty), WorldGenerator.Tile.BUILDING)
+		p["props"].append({"cell": ts["anchor"], "kind": "tent", "kit_handled": true})
+		tents.append({
+			"kind": String(ts["kind"]),
+			"rect": tr,
+			"u": float(tr.position.x) + float(tr.size.x - 1) * 0.5,
+			"v": float(tr.position.y) + float(tr.size.y - 1) * 0.5,
+		})
+
+	# 1 lootable Kit v3 treasure chest on a reachable cell beside the campfire & tent,
+	# unoccluded by the tripod or tents and facing cleanly toward the camera/clearing.
+	var chest_cell: Vector2i
+	var chest_facing: String
+	if is_small:
+		if String(tents[0]["kind"]) == "tent_SE":
+			chest_cell = c + Vector2i(1, -1)
+			chest_facing = "S"
+		else:
+			chest_cell = c + Vector2i(-1, 1)
+			chest_facing = "E"
+	else:
+		if rng.randf() < 0.5:
+			chest_cell = c + Vector2i(1, -1)
+			chest_facing = "S"
+		else:
+			chest_cell = c + Vector2i(-1, 1)
+			chest_facing = "E"
+	_put(p, chest_cell, WorldGenerator.Tile.BUILDING)
+	p["props"].append({"cell": chest_cell, "kind": "chest", "blocks": true, "facing": chest_facing})
+	p["chests"].append({"cell": chest_cell, "locked": rng.randf() < 0.35, "boss": false, "level": 1})
+
+	# Exact enemy rosters (never weighted random) and zero bosses.
+	var mlist: Array[String] = ["cutpurse", "bandit_archer"]
+	if not is_small:
+		mlist = ["cutpurse", "cutpurse", "bandit_archer"]
+	p["monster_list"] = mlist
+	p["monster_count"] = mlist.size()
+	p["boss"] = ""
+	p["camp_kit"] = {
+		"size": "small" if is_small else "large",
+		"campfire": {"cell": c},
+		"tents": tents,
+		"chest": {"cell": chest_cell, "facing": chest_facing},
+	}
 
 
 ## A small cottage with a fenced garden and a resident.

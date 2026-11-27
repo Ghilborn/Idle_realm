@@ -1,0 +1,91 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "camp",
+ "pages": [
+  [
+   "camp_shadow.png",
+   376,
+   53
+  ]
+ ],
+ "pieces": {
+  "campfire_ground": {
+   "anchor": [
+    21,
+    11
+   ],
+   "blend": "multiply",
+   "cells": [
+    1,
+    1
+   ],
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "campfire",
+   "page": "camp_shadow.png",
+   "rect": [
+    304,
+    0,
+    72,
+    22
+   ]
+  },
+  "tent_SE_ground": {
+   "anchor": [
+    50,
+    26
+   ],
+   "blend": "multiply",
+   "cells": [
+    2,
+    2
+   ],
+   "facing": "SE",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "tent_SE",
+   "page": "camp_shadow.png",
+   "rect": [
+    0,
+    0,
+    153,
+    53
+   ]
+  },
+  "tent_SW_ground": {
+   "anchor": [
+    50,
+    26
+   ],
+   "blend": "multiply",
+   "cells": [
+    2,
+    2
+   ],
+   "facing": "SW",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "tent_SW",
+   "page": "camp_shadow.png",
+   "rect": [
+    153,
+    0,
+    151,
+    52
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "camp_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

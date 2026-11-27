@@ -151,19 +151,30 @@ func _city_streamer(p: Dictionary) -> SettlementStreamer:
 func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 	var nodes: Array[Node2D] = []
 	var use_cemetery_kit := String(p.get("type", "")) == "cemetery" and p.has("cemetery_kit") and CemeteryKit.is_available()
+	var use_camp_kit := String(p.get("type", "")) == "camp" and p.has("camp_kit") and CampKit.is_available()
 	if use_cemetery_kit:
 		var kit := CemeteryKit.new()
 		world.add_child(kit)
 		kit.setup(world, p)
 		nodes.append(kit)
+	if use_camp_kit:
+		var ckit := CampKit.new()
+		world.add_child(ckit)
+		ckit.setup(world, p)
+		nodes.append(ckit)
 	for pr: Dictionary in p["props"]:
 		if use_cemetery_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["fence", "grave", "standing_stone", "brazier", "lantern"]):
+			continue
+		if use_camp_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["tent", "campfire"]):
 			continue
 		var prop := PropArt.new()
 		if String(pr["kind"]) == "chest":
 			prop.dungeons = world.generator.dungeons
 			if use_cemetery_kit:
 				prop.cemetery_kit_chest = true
+			elif use_camp_kit:
+				prop.kit_chest = true
+				prop.kit_chest_facing = String(pr.get("facing", "S"))
 		prop.setup(world, pr["cell"], pr["kind"])
 		prop.visible = world.is_shown(pr["cell"])
 		world.add_child(prop)
@@ -243,6 +254,9 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 				continue
 			if n is CemeteryKit:
 				(n as CemeteryKit).on_cells_revealed(cells)
+				continue
+			if n is CampKit:
+				(n as CampKit).on_cells_revealed(cells)
 				continue
 			if n.visible:
 				continue

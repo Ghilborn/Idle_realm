@@ -1,0 +1,40 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "camp",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "camp_glow.png",
+   78,
+   55
+  ]
+ ],
+ "pieces": {
+  "campfire_glow": {
+   "anchor": [
+    34,
+    33
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "campfire",
+   "overlay": true,
+   "page": "camp_glow.png",
+   "rect": [
+    0,
+    0,
+    78,
+    55
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "camp_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

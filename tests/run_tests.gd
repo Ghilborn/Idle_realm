@@ -126,6 +126,7 @@ func _initialize() -> void:
 	_run("Meadow roster: deer, wolf, boar and cutpurse; deer are harmless", _test_meadow_roster)
 	_run("Meadow Cemetery overhaul: no camps in Meadow, grand cemetery layout, surface chests and Meadow Crypt", _test_meadow_cemetery_overhaul)
 	_run("cemetery kit: mausoleum alignment, iron fence/gate, varied graves, clutter, walkability and fallback", _test_cemetery_kit)
+	_run("camp kit: Small/Large layouts, exact bandit rosters, zero palisades, Kit v3 chest and CampKit rendering", _test_camp_kit)
 	_run("surface POI chests: PoiManager wires dungeons, Brain proposes CHEST and Hero loots end-to-end", _test_surface_poi_chest_looting)
 	_run("timid deer run from the hero and never fight", _test_timid_deer_flees)
 	_run("beginner cellar removed; world monsters toughened over listed stats", _test_beginner_dungeon_removed)
@@ -1597,8 +1598,9 @@ func _test_poi_generation() -> void:
 		_check(int(by_type.get(t, 0)) >= 2, "only %d %s(s) in a 3200x3200 area" % [int(by_type.get(t, 0)), t])
 	for removed in ["hut", "shrine", "village", "tomb", "cavern"]:
 		_check(int(by_type.get(removed, 0)) == 0, "removed POI %s should not spawn (found %d)" % [removed, int(by_type.get(removed, 0))])
-	for t in ["cemetery", "fort", "camp"]:
+	for t in ["cemetery", "fort"]:
 		_check((radii.get(t, {}) as Dictionary).size() >= 3, "%ss don't vary in size (%s)" % [t, radii.get(t, {}).keys()])
+	_check((radii.get("camp", {}) as Dictionary).size() >= 2, "camps should have Small (4) and Large (5) sizes (%s)" % [radii.get("camp", {}).keys()])
 	# Same seed, same world.
 	var again := _pois_around(WorldGenerator.new(31415, _world_cfg), 1600)
 	_check(again.size() == pois.size() and again[0]["center"] == pois[0]["center"] and again[0]["radius"] == pois[0]["radius"], "locations aren't repeatable")
@@ -1653,7 +1655,9 @@ func _test_poi_layouts() -> void:
 				_check(not g.is_walkable(c + Vector2i(int(p["radius"]), 0)), "fort walls should block")
 				_check(int(p["monster_count"]) >= 3, "%s has a tiny garrison" % p["name"])
 			"camp":
-				_check(int(props.get("campfire", 0)) == 1 and int(props.get("tent", 0)) >= 2, "%s needs a fire and tents (%s)" % [p["name"], props])
+				_check(int(props.get("campfire", 0)) == 1 and int(props.get("tent", 0)) >= 1 and int(props.get("tent", 0)) <= 2, "%s needs a fire and 1-2 tents (%s)" % [p["name"], props])
+				_check(int(props.get("palisade", 0)) == 0, "camp %s should have zero palisades" % p["name"])
+				_check(int(props.get("chest", 0)) == 1 and (p.get("chests", []) as Array).size() == 1, "camp %s should have 1 lootable chest" % p["name"])
 				_check(String(p.get("boss", "")) == "", "camps should have no boss (got %s)" % p.get("boss", ""))
 				_check(int(p["monster_count"]) >= 2 and int(p["monster_count"]) <= 3, "camp %s should have 2-3 bandits (got %d)" % [p["name"], int(p["monster_count"])])
 	for t in ["cemetery", "fort", "camp", "cave", "mine"]:
@@ -7396,3 +7400,156 @@ func _test_save_v5_migration() -> void:
 	var qs: Array = mh["quests"]["quests"]
 	_check(qs.size() == 2, "offered purged-monster quest dropped (kept %d)" % qs.size())
 	_check(String(qs[0]["state"]) == "failed" and String(qs[1]["state"]) == "active", "active pilgrimage failed, valid wolf quest kept")
+
+
+func _test_camp_kit() -> void:
+	var g := WorldGenerator.new(4242, _world_cfg)
+	var small_camp := {}
+	var large_camp := {}
+	var small_count := 0
+	var large_count := 0
+	var saw_small_se := false
+	var saw_small_sw := false
+
+	for ry in range(-24, 24):
+		for rx in range(-24, 24):
+			var r := Vector2i(rx, ry)
+			var ro := g.pois.rolled(r)
+			if String(ro["type"]) != "camp":
+				continue
+			var p := g.pois.poi_in_region(r)
+			if p.is_empty():
+				continue
+			_check(p.has("camp_kit"), "%s missing camp_kit dict" % p["name"])
+			var ck: Dictionary = p["camp_kit"]
+			var sz := String(ck.get("size", ""))
+			var c: Vector2i = p["center"]
+			var tents: Array = ck.get("tents", [])
+			var mlist: Array = p.get("monster_list", [])
+			var chests: Array = p.get("chests", [])
+			_check(String(p.get("boss", "")) == "", "%s should have no boss" % p["name"])
+			_check(chests.size() == 1, "%s should have exactly 1 chest (got %d)" % [p["name"], chests.size()])
+			_check(not g.is_walkable(c), "%s campfire at %s should block" % [p["name"], c])
+
+			var palisades := 0
+			for pr: Dictionary in p["props"]:
+				if String(pr["kind"]) == "palisade":
+					palisades += 1
+			_check(palisades == 0, "%s should have zero palisades (got %d)" % [p["name"], palisades])
+
+			var chest_cell: Vector2i = (chests[0] as Dictionary)["cell"]
+			_check(not g.is_walkable(chest_cell), "%s chest cell %s should block" % [p["name"], chest_cell])
+			var chest_reachable := false
+			for d in WorldMap.NEIGHBOURS:
+				if g.is_walkable(chest_cell + d):
+					chest_reachable = true
+					break
+			_check(chest_reachable, "%s chest at %s must have a walkable adjacent cell" % [p["name"], chest_cell])
+
+			var used_cells := {c: true, chest_cell: true}
+			for t: Dictionary in tents:
+				var tr: Rect2i = t["rect"]
+				_check(tr.size == Vector2i(2, 2), "%s tent rect %s must be 2x2" % [p["name"], tr])
+				for ty in range(tr.position.y, tr.end.y):
+					for tx in range(tr.position.x, tr.end.x):
+						var tc := Vector2i(tx, ty)
+						_check(not used_cells.has(tc), "%s tent cell %s overlaps another camp structure" % [p["name"], tc])
+						used_cells[tc] = true
+						_check(not g.is_walkable(tc), "%s tent cell %s should block" % [p["name"], tc])
+
+			if sz == "small":
+				small_count += 1
+				if small_camp.is_empty():
+					small_camp = p
+				_check(tents.size() == 1, "%s small camp should have 1 tent (got %d)" % [p["name"], tents.size()])
+				var tk := String((tents[0] as Dictionary)["kind"])
+				_check(tk == "tent_SE" or tk == "tent_SW", "%s small tent kind %s invalid" % [p["name"], tk])
+				if tk == "tent_SE":
+					saw_small_se = true
+				else:
+					saw_small_sw = true
+				_check(mlist == ["cutpurse", "bandit_archer"], "%s small camp roster should be [cutpurse, bandit_archer] (got %s)" % [p["name"], mlist])
+				_check(int(p["monster_count"]) == 2, "%s small camp monster_count should be 2" % p["name"])
+			else:
+				_check(sz == "large", "%s camp_kit size should be small or large (got %s)" % [p["name"], sz])
+				large_count += 1
+				if large_camp.is_empty():
+					large_camp = p
+				_check(tents.size() == 2, "%s large camp should have 2 tents (got %d)" % [p["name"], tents.size()])
+				var kinds := [String((tents[0] as Dictionary)["kind"]), String((tents[1] as Dictionary)["kind"])]
+				_check(kinds.has("tent_SE") and kinds.has("tent_SW"), "%s large camp should have both tent_SE and tent_SW (got %s)" % [p["name"], kinds])
+				_check(mlist == ["cutpurse", "cutpurse", "bandit_archer"], "%s large camp roster should be [cutpurse, cutpurse, bandit_archer] (got %s)" % [p["name"], mlist])
+				_check(int(p["monster_count"]) == 3, "%s large camp monster_count should be 3" % p["name"])
+
+	var total := small_count + large_count
+	_check(total >= 30, "expected >=30 camps to verify Small/Large split (got %d)" % total)
+	_check(not small_camp.is_empty() and not large_camp.is_empty(), "expected both Small and Large camps (small=%d large=%d)" % [small_count, large_count])
+	_check(saw_small_se and saw_small_sw, "Small camps should roll both tent_SE and tent_SW variants")
+	var small_ratio := float(small_count) / float(maxi(1, total))
+	_check(small_ratio >= 0.50 and small_ratio <= 0.80, "Small camp ratio should be ~66%% (got %.1f%%, %d/%d)" % [small_ratio * 100.0, small_count, total])
+	if small_camp.is_empty() or large_camp.is_empty():
+		return
+
+	# Verify MonsterSpawner creates exact kind slots from monster_list + CampKit rendering & fog-of-war.
+	_check(CampKit.is_available(), "CampKit.is_available() should be true with exported camp sheet")
+	for pair: Array in [["small", small_camp, 1, ["cutpurse", "bandit_archer"]], ["large", large_camp, 2, ["cutpurse", "cutpurse", "bandit_archer"]]]:
+		var label: String = pair[0]
+		var camp: Dictionary = pair[1]
+		var exp_tents: int = pair[2]
+		var exp_roster: Array = pair[3]
+		var c: Vector2i = camp["center"]
+
+		var cw := _combat_world(4242, c, [], false)
+		var world: WorldMap = cw[0]
+		var hero: Hero = cw[1]
+		var spawner := MonsterSpawner.new()
+		root.add_child(spawner)
+		spawner.setup(world, hero)
+		var chunk := Vector2i(floori(float(c.x) / world.chunk_size), floori(float(c.y) / world.chunk_size))
+		var camp_kinds: Array[String] = []
+		for sl: Dictionary in spawner.slots_for_chunk(chunk):
+			if sl.has("poi") and (sl["poi"] as Dictionary)["id"] == camp["id"]:
+				camp_kinds.append(String(sl["kind"]))
+		_check(camp_kinds == exp_roster, "%s camp spawner slots %s != expected %s" % [label, camp_kinds, exp_roster])
+
+		var manager := PoiManager.new()
+		root.add_child(manager)
+		manager.setup(world, hero)
+
+		var kits: Array[CampKit] = []
+		var legacy_tent_or_fire := 0
+		var chest_props: Array[PropArt] = []
+		for child in world.get_children():
+			if child is CampKit:
+				kits.append(child as CampKit)
+			elif child is PropArt:
+				var pa := child as PropArt
+				if pa.kind == "tent" or pa.kind == "campfire":
+					legacy_tent_or_fire += 1
+				elif pa.kind == "chest" and pa.cell == (camp["chests"][0] as Dictionary)["cell"]:
+					chest_props.append(pa)
+
+		_check(kits.size() == 1, "%s camp should spawn 1 CampKit node (got %d)" % [label, kits.size()])
+		_check(legacy_tent_or_fire == 0, "%s camp should skip legacy tent/campfire PropArt (got %d)" % [label, legacy_tent_or_fire])
+		_check(chest_props.size() == 1, "%s camp should spawn 1 chest PropArt (got %d)" % [label, chest_props.size()])
+		if not kits.is_empty():
+			var k := kits[0]
+			# Fog-of-war: reveal camp and confirm CampKit rebuilds tents, campfire, fire fx, and light.
+			world.reveal(c, int(camp["radius"]) + 2)
+			_check(k.drawn_tent_count == exp_tents, "%s CampKit should draw %d tent(s) (got %d)" % [label, exp_tents, k.drawn_tent_count])
+			_check(k.drawn_campfire_count == 1, "%s CampKit should draw 1 campfire (got %d)" % [label, k.drawn_campfire_count])
+			_check(k.fire_count == 1 and k.light_count == 1, "%s CampKit should spawn campfire FireFx and LightGlow (fire=%d light=%d)" % [label, k.fire_count, k.light_count])
+		if not chest_props.is_empty():
+			var cp := chest_props[0]
+			_check(cp.kit_chest, "%s camp chest should enable PropArt.kit_chest" % label)
+			var exp_f := String((camp["camp_kit"]["chest"] as Dictionary)["facing"])
+			var closed_spec := cp.crypt_kit_spec(false)
+			var open_spec := cp.crypt_kit_spec(true)
+			_check(String(closed_spec.get("sheet", "")) == "furniture" and String(closed_spec.get("id", "")) == "chest_" + exp_f,
+				"%s camp chest closed spec should be furniture/chest_%s (got %s)" % [label, exp_f, closed_spec])
+			_check(String(open_spec.get("sheet", "")) == "dungeon_props" and String(open_spec.get("id", "")) == "chest_open_" + exp_f,
+				"%s camp chest open spec should be dungeon_props/chest_open_%s (got %s)" % [label, exp_f, open_spec])
+
+		manager.free()
+		spawner.free()
+		world.free()

@@ -25,10 +25,11 @@
 		},
 		"camp": {
 			"label": "Camp",
-			"radius": [4, 7],
+			"radius": [4, 5],
+			"small_chance": 0.66,
+			"surface_chests": [1, 1],
 			"biomes": { "meadow": 3, "swamp": 3 },
-			"monsters": { "cutpurse": 2, "bandit_archer": 2 },
-			"monsters_per_radius": 0.42
+			"monsters": { "cutpurse": 2, "bandit_archer": 1 }
 		},
 		"cave": {
 			"label": "Cave", "radius": [3, 5], "dungeon": "cave",

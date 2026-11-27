@@ -1,0 +1,76 @@
+{
+ "kit": 3,
+ "pages": [
+  [
+   "camp.png",
+   487,
+   204
+  ]
+ ],
+ "pieces": {
+  "campfire": {
+   "anchor": [
+    42,
+    84
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "kind": "cell",
+   "lit": true,
+   "page": "camp.png",
+   "rect": [
+    403,
+    0,
+    84,
+    105
+   ],
+   "shadow": true
+  },
+  "tent_SE": {
+   "anchor": [
+    101,
+    153
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": "SE",
+   "kind": "cell",
+   "page": "camp.png",
+   "rect": [
+    0,
+    0,
+    201,
+    204
+   ],
+   "shadow": true
+  },
+  "tent_SW": {
+   "anchor": [
+    101,
+    152
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": "SW",
+   "kind": "cell",
+   "page": "camp.png",
+   "rect": [
+    201,
+    0,
+    202,
+    202
+   ],
+   "shadow": true
+  }
+ },
+ "scale": 2.0,
+ "sheet": "camp",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

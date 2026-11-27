@@ -24,8 +24,9 @@ if [ "$1" = "--v3" ]; then
     [c05]="walls_slum" [c06]="walls_farm" [c07]="walls_wealthy" [c08]="walls_civic" [c09]="walls_castle"
     [c10]="roofs_slum" [c11]="roofs_wealthy" [c12]="roofs_civic" [c13]="roofs_castle" [c14]="roofs_farm"
     [c15]="furniture" [c16]="terrain" [c17]="fort" [c18]="docks_farm"
+    [c19]="dungeon_stone" [c20]="dungeon_props" [c21]="cemetery" [c22]="camp"
   )
-  BATCHES=${*:-c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18}
+  BATCHES=${*:-c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22}
   BLENDER=/a/Tools/blender/blender.exe
   mkdir -p "$LOGDIR" "$OUT"
   start=$(date +%s)

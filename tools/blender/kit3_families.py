@@ -19,9 +19,10 @@ import kit3_style as ST  # noqa: E402
 import kit3_props as PR  # noqa: E402
 import kit3_dungeon as DG  # noqa: E402
 import kit3_cemetery as CM  # noqa: E402
+import kit3_camp as CP  # noqa: E402
 
 FAM, CAT = P.FAM, P.CAT
-SHEETS = list(FAM.CATALOG) + list(DG.SHEETS) + list(CM.SHEETS)
+SHEETS = list(FAM.CATALOG) + list(DG.SHEETS) + list(CM.SHEETS) + list(CP.SHEETS)
 OMIT = {"greenery": ("tree_", "shrub_", "hedge")}
 PLASTER = (0.80, 0.74, 0.64)          # proxy wall body under roofs (only seen as bounce / shadow catcher)
 
@@ -34,6 +35,7 @@ BATCHES = {
     "c18": ["docks_farm"],
     "c19": ["dungeon_stone"], "c20": ["dungeon_props"],
     "c21": ["cemetery"],
+    "c22": ["camp"],
 }
 PILOT = ["c01", "c02", "c03", "c04"]
 
@@ -53,6 +55,8 @@ def pieces(sheet):
             _LISTS[sheet] = DG.pieces(sheet)
         elif CM.has(sheet):
             _LISTS[sheet] = CM.pieces(sheet)
+        elif CP.has(sheet):
+            _LISTS[sheet] = CP.pieces(sheet)
         else:
             om = OMIT.get(sheet, ())
             _LISTS[sheet] = [p for p in FAM.CATALOG[sheet]() if not p[0].startswith(om)]
@@ -60,7 +64,7 @@ def pieces(sheet):
 
 
 def omitted(sheet):
-    if DG.has(sheet) or CM.has(sheet):
+    if DG.has(sheet) or CM.has(sheet) or CP.has(sheet):
         return []
     om = OMIT.get(sheet, ())
     return sorted(p[0] for p in FAM.CATALOG[sheet]() if om and p[0].startswith(om))
@@ -85,6 +89,12 @@ def scene(sheet, pid):
                 raise KeyError(f"Unknown cemetery piece: {sheet}/{pid}")
             _SCN[key] = nb()
             return _SCN[key]
+        if CP.has(sheet):
+            nb = CP.builder(sheet, pid)
+            if nb is None:
+                raise KeyError(f"Unknown camp piece: {sheet}/{pid}")
+            _SCN[key] = nb()
+            return _SCN[key]
         b = {p[0]: p[1] for p in pieces(sheet)}.get(pid)
         if b is None:
             b = {p[0]: p[1] for p in FAM.CATALOG[sheet]()}[pid]
@@ -104,6 +114,8 @@ def has(sheet, pid):
         return DG.builder(sheet, pid) is not None
     if CM.has(sheet):
         return CM.builder(sheet, pid) is not None
+    if CP.has(sheet):
+        return CP.builder(sheet, pid) is not None
     return pid in {p[0] for p in FAM.CATALOG[sheet]()}
 
 

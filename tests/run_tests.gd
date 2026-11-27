@@ -25,9 +25,11 @@ func _initialize() -> void:
 	_run("pathfinder rejects blocked targets", _test_pathfinder_blocked)
 	_run("coarse path: waypoint chains reach far trips, quickly and repeatably", preload("res://tests/test_coarse_path.gd").new(self).chain_reaches)
 	_run("coarse path: hopeless goals give up fast", preload("res://tests/test_coarse_path.gd").new(self).hopeless_gives_up)
-	_run("jump fade: out, prepare, jump behind black, in", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).fade_phases)
-	_run("jump fade: stepwise road preparing equals the lazy roads", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).roads_warm_steps_match_lazy)
-	_run("jump fade: the spawner works through new chunks a few slots a frame", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).spawner_slices)
+	_run("jump warmer: channel while preparing, then jump", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).warmer_channel)
+	_run("death screen: black, respawn behind it, back in", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).death_fade_phases)
+	_run("jump warmer: likely goals prepared in the background", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).warmer_background)
+	_run("jump warmer: stepwise road preparing equals the lazy roads", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).roads_warm_steps_match_lazy)
+	_run("jump warmer: the spawner works through new chunks a few slots a frame", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).spawner_slices)
 	_run("stream cost: fringe tables warm up a step at a time", preload("res://tests/test_stream_cost.gd").new(self).blend_prewarms_stepwise)
 	_run("stream cost: waystones near finds all, looking at few grid points", preload("res://tests/test_stream_cost.gd").new(self).waystones_near_is_complete)
 	_run("chunks load and unload around a point", _test_chunks)
@@ -335,6 +337,7 @@ func _run(test_name: String, fn: Callable) -> void:
 	var before := _failures
 	var t0 := Time.get_ticks_msec()
 	fn.call()
+	HeroSprites.clear_caches()  # each test builds its own heroes; kept looks pile up to GBs in one process
 	var secs := (Time.get_ticks_msec() - t0) / 1000.0
 	print("%s#%-3d %6.1fs  %s" % ["  PASS  " if _failures == before else "  FAIL  ", _index, secs, test_name])
 
@@ -2391,12 +2394,22 @@ func _test_offline_progress() -> void:
 	var lines := OfflineProgress.summary_lines(hero, s)
 	_check(lines[0].begins_with("Away for 4 h"), "summary first line: %s" % lines[0])
 	_check(lines.any(func(l: String) -> bool: return l.begins_with("Gathered")), "summary lists what was gathered")
+	var secs := OfflineProgress.summary_sections(s)
+	var items: Array = secs.filter(func(x: Dictionary) -> bool: return String(x["text"]).ends_with("found"))
+	_check(items.size() == 1 and not (items[0]["details"] as Array).is_empty(), "the panel has an items-found headline with a list: %s" % [secs])
+	if items.size() == 1:
+		var worth: Array = (items[0]["details"] as Array).map(func(r: Array) -> int: return int(String(r[1]).replace(",", "").trim_suffix(" g")))
+		for i in worth.size() - 1:
+			_check(int(worth[i]) >= int(worth[i + 1]), "items found are sorted by value: %s" % [worth])
+	_check(secs.any(func(x: Dictionary) -> bool: return String(x["text"]).ends_with("skills trained") and not (x["details"] as Array).is_empty()), "the panel shows skills trained, with a list")
+	_check(Combat.is_animal("deer") and not Combat.is_animal("wolf"), "only deer are hunted animals for now")
 	# A fighter only takes fights they can win, and earns from them.
 	hero.priorities["gather"] = 0.0
 	hero.priorities["combat"] = 100.0
 	hero.equipment["weapon"] = "bardiche:iron_ore"
 	var s2 := OfflineProgress.simulate(hero, 6.0 * 3600.0)  # (no monsters here: the estimated part fights)
 	_check(int(s2["kills"]) > 0, "no monsters defeated by a fighter")
+	_check(OfflineProgress.summary_sections(s2).any(func(x: Dictionary) -> bool: return String(x["text"]).ends_with("fought") or String(x["text"]).ends_with("hunted")), "the panel counts the fights")
 	_check(int(hero.stats["deaths"]) == 0, "died offline")
 	# An explorer reveals real map.
 	hero.priorities["combat"] = 0.0

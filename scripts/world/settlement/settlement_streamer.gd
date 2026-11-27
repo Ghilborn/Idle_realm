@@ -38,11 +38,13 @@ var _layout_jobs: Dictionary = {}  # building rect -> worker task laying it out 
 var _keep: Dictionary = {}  # building rect -> {cell: true} townsfolk spots inside it (kept walkable)
 
 
-func setup(world_map: WorldMap, the_town: SettlementTown) -> void:
+## `warmed`: warm_up_art(the_town) has already been done (on a worker thread, behind the loading screen).
+func setup(world_map: WorldMap, the_town: SettlementTown, warmed: bool = false) -> void:
 	world = world_map
 	town = the_town
 	_build_index()
-	_warm_up()
+	if not warmed:
+		warm_up_art(town)
 	world.generator.interiors.register_town(town)
 	_collect_keep()
 	world.chunk_loaded.connect(_on_chunk_loaded)
@@ -81,22 +83,37 @@ func _build_index() -> void:
 
 ## Loads what the first prop and the first of each townsperson's look would otherwise load in
 ## the middle of a frame (the prop atlases, the townsfolk sprite sheets), while the game loads.
-func _warm_up() -> void:
+static func warm_up_art(town: SettlementTown) -> void:
+	warm_up_scenery()
+	for look: Array in townsfolk_looks(town):
+		HeroSprites.build_cached(look[0], look[1], HeroSprites.WALK_ONLY_COLUMNS)
+
+
+## The prop atlases and building kit pages. Safe on a worker thread while nothing else uses
+## PropArt or BuildingKit.
+static func warm_up_scenery() -> void:
 	PropArt.sprite_for("")
 	BuildingKit.warm_up()  # (every kit sheet and page: the first building of a style drew them mid-game, ~100 ms)
-	var looks := {}
+
+
+## Each different sprite sheet the townsfolk wear, as [layers, weapon] (walk-only sheets): the
+## outfits, hair and headgear of the new looks, the old stacked bodies otherwise.
+static func townsfolk_looks(town: SettlementTown) -> Array:
+	var out := {}
 	for spec in town.npc_specs:
 		var look: Dictionary = spec.get("look", {})
 		if not look.is_empty() and PeopleLook.has_art(look):
-			PeopleLook.warm_up(look)
+			out["%s|%s" % [look["outfit"], look["weapon"]]] = [[String(look["outfit"])] as Array[String], String(look["weapon"])]
+			for part: String in ["hair", "head"]:
+				var layer := String(look.get(part, ""))
+				if layer != "" and HeroSprites.has_layer(layer):
+					out[layer + "|"] = [[layer] as Array[String], ""]
 			continue
 		var body: Array[String] = []
 		for layer in spec.get("body", ["clothes", "male_head1"]):
 			body.append(String(layer))
-		var key := "%s|%s" % [",".join(body), String(spec.get("weapon", ""))]
-		if not looks.has(key):
-			looks[key] = true
-			HeroSprites.build_cached(body, String(spec.get("weapon", "")), HeroSprites.WALK_ONLY_COLUMNS)
+		out["%s|%s" % [",".join(body), String(spec.get("weapon", ""))]] = [body, String(spec.get("weapon", ""))]
+	return out.values()
 
 
 ## Cells inside buildings that townsfolk are sent to (homes, work spots, seats): they stay walkable

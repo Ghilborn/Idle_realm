@@ -23,14 +23,20 @@ const ORE_VEINS: Array[Color] = [Color("c98a4b"), Color("a9c3cf"), Color("d8c36a
 
 
 ## Builds the strips for one chunk. Returns the nodes to add to the world (empty if the
-## chunk holds no mountain).
+## chunk holds no mountain). (Mountains are built a chunk at a time: the mask is read here, the
+## heavy part, compute(), can run on a worker thread, nodes_from() makes the nodes.)
 static func build(world: WorldMap, chunk: Vector2i, material: Material) -> Array[Node2D]:
-	var gen := world.generator
-	var m := gen.mountains
+	var mask := mask_for(world, chunk)
+	if mask.is_empty():
+		return []
+	return nodes_from(compute(world.generator.mountains, chunk, world.chunk_size, mask), material)
+
+
+## Which cells are solid mountain (the real tile data: clearings, locations and caves carve holes),
+## with a one-cell border; empty when the chunk holds no mountain.
+static func mask_for(world: WorldMap, chunk: Vector2i) -> PackedByteArray:
 	var cs := world.chunk_size
 	var origin := chunk * cs
-	# Which cells are solid mountain (the real tile data: clearings, locations and
-	# caves carve holes), with a one-cell border.
 	var w := cs + 2
 	var mask := PackedByteArray()
 	mask.resize(w * w)
@@ -41,9 +47,14 @@ static func build(world: WorldMap, chunk: Vector2i, material: Material) -> Array
 			if world.tile_cached(c) == WorldGenerator.Tile.ROCK and not Dungeons.is_dungeon(c):
 				mask[j * w + i] = 1
 				any = true
-	if not any:
-		return []
+	return mask if any else PackedByteArray()
 
+
+## The strips of a chunk (one per diagonal: {diag, verts, cols, idx}) from its mask; pure data, so it
+## may run on a worker thread.
+static func compute(m: Mountains, chunk: Vector2i, cs: int, mask: PackedByteArray) -> Array:
+	var origin := chunk * cs
+	var w := cs + 2
 	# Heights on a lattice with a one-step margin (for normals).
 	var n := cs * SUB + 1
 	var nm := n + 2
@@ -91,7 +102,7 @@ static func build(world: WorldMap, chunk: Vector2i, material: Material) -> Array
 			colors[j * n + i] = _shade(m, x, y, h, Vector3(-sx, -sy, 1.0).normalized(), peak)
 
 	# One strip per diagonal (cell x + y), each its own node.
-	var out: Array[Node2D] = []
+	var out: Array = []
 	var remap := PackedInt32Array()
 	remap.resize(n * n)
 	for diag in range(origin.x + origin.y, origin.x + origin.y + 2 * cs - 1):
@@ -145,18 +156,29 @@ static func build(world: WorldMap, chunk: Vector2i, material: Material) -> Array
 					idx.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
 		if idx.is_empty():
 			continue
+		out.append({"diag": diag, "verts": verts, "cols": cols, "idx": idx})
+	return out
+
+
+
+
+## The nodes of computed strips.
+static func nodes_from(strips: Array, material: Material) -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	for st: Dictionary in strips:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = verts
-		arrays[Mesh.ARRAY_COLOR] = cols
-		arrays[Mesh.ARRAY_INDEX] = idx
+		arrays[Mesh.ARRAY_VERTEX] = st["verts"]
+		arrays[Mesh.ARRAY_COLOR] = st["cols"]
+		arrays[Mesh.ARRAY_INDEX] = st["idx"]
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var node := MeshInstance2D.new()
 		node.mesh = mesh
 		node.material = material
+		var base_y := float(int(st["diag"])) * 16.0
 		node.position = Vector2(0.0, base_y)
-		node.name = "Mountain_%d" % diag
+		node.name = "Mountain_%d" % int(st["diag"])
 		out.append(node)
 	return out
 

@@ -844,6 +844,48 @@ func _service_field(service: String, open_ids: Array[int]) -> Array:
 	return field
 
 
+var _field_jobs: Dictionary = {}  # field key -> {task, field}: walk fields being flooded on a worker thread
+
+
+## Warms the walk field of `service` (over the buildings open now) without stalling a frame: the flood
+## runs on a worker thread, the result is stored here. True once it is in the cache; call again until
+## then. Headless it floods at once. Same field as _service_field makes.
+func warm_service_field(service: String, opts: Dictionary = {}) -> bool:
+	var open_ids := _open_of(service, opts)
+	if open_ids.is_empty():
+		return true
+	var key := "%s|%s" % [service, open_ids]
+	if _svc_fields.has(key):
+		return true
+	if DisplayServer.get_name() == "headless":
+		_service_field(service, open_ids)
+		return true
+	if _field_jobs.has(key):
+		var running: Dictionary = _field_jobs[key]
+		if not ThreadJobs.is_done(int(running["task"])):
+			return false
+		ThreadJobs.wait(int(running["task"]))
+		_field_jobs.erase(key)
+		if _svc_fields.size() >= int(services_data().get("field_cache_max", 48)):
+			_svc_fields.clear()
+		_svc_fields[key] = running["field"]
+		return true
+	if _walk_open.is_empty():
+		_make_walk_open()
+	var seeds := PackedInt32Array()
+	var owners := PackedInt32Array()
+	for id in open_ids:
+		var df: Vector2i = buildings[id]["door_front"]
+		if _has(df):
+			seeds.append(_li(df))
+			owners.append(id)
+	var job := {"field": []}
+	var open := _walk_open
+	job["task"] = ThreadJobs.start(func() -> void: job["field"] = _flood(seeds, owners, open), "walk field")
+	_field_jobs[key] = job
+	return false
+
+
 ## Which layout cells the walk fields cross (outdoor open ground), and the ways in from outside.
 func _make_walk_open() -> void:
 	var n := _k.size()

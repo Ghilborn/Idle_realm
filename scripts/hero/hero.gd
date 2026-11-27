@@ -110,11 +110,19 @@ var _strike_left := 0.0  # seconds left of the strike pose after a bite
 var _last_biome := -1
 var _bag_full_logged := false
 var dev_mode := false
-## Far jumps (waystone, Teleport, respawn) of at least this many tiles wait behind main.gd's fade
-## when the ground there is not prepared. `jump_gate` is Callable(to: Vector2i, go: Callable).
+## Far jumps (waystone, Teleport, respawn) of at least this many tiles wait for main.gd's JumpWarmer:
+## the hero stands channelling (a cast, a shimmer) while the ground there is made ready, then goes.
+## `jump_gate` is Callable(to: Vector2i, go: Callable, min_wait: float).
 const JUMP_FAR_TILES := 120.0
 var jump_gate: Callable
+var death_gate: Callable  # Callable(to, go): the death screen (DeathFade.begin); unset in sims: respawn at once
+var jump_warm: Callable  # Callable(to) -> bool: is the ground there prepared (JumpWarmer.is_warm)
+var jump_want: Callable  # Callable(to): prepare that goal first (JumpWarmer.want)
 var jumping := false  # waiting for the gate: the hero stands still
+var _jump_cast := false  # channelling (a spell or a waystone), not just waiting
+var _jump_fx := 0.0
+var _jump_color := Color("9ad0ff")
+var _jump_saved := {}  # state, _work_left, _work_anim from before the channel
 var _jump_late := false  # inside `then` of a jump that waited (the plan's path was made from the old cell)
 var dev_input := Vector2.ZERO
 var _dev_portal_cd := 0.0
@@ -380,6 +388,12 @@ func _dev_check_portal() -> void:
 
 func step(delta: float) -> void:
 	if jumping:
+		if _jump_cast:  # channelling: a shimmer round the hero, the cast pose
+			_jump_fx -= delta
+			if _jump_fx <= 0.0:
+				_jump_fx = 0.5
+				SpellFx.spawn(_world, "flash", position, [], _jump_color)
+			_animate()
 		return
 	if dev_mode:
 		_popups_step(delta)
@@ -483,7 +497,11 @@ func _on_rest_finished() -> void:
 
 
 func _decide() -> void:
-	_start(brain.decide(plan))
+	var td := Time.get_ticks_usec()
+	var next := brain.decide(plan)
+	td = Prof.add("hero.decide", td)
+	_start(next)
+	Prof.add("hero.start", td)
 
 
 func _start(p: Dictionary) -> void:
@@ -548,12 +566,15 @@ func _travel() -> void:
 		var ws: Dictionary = plan["waystone"]
 		if Monster._chebyshev(cell, ws["from"]) <= 2:
 			# Step through: out at the far stone, and on from there.
+			if not _jump_ok((ws["to"] as Vector2i) + Vector2i(0, 1)):
+				rest(1.0)  # (the far stone's ground is being prepared: wait by this one, then go)
+				return
 			plan["waystone_used"] = true
 			SpellFx.spawn(_world, "flash", position, [], Color("7aa0ff"))
 			jump_to((ws["to"] as Vector2i) + Vector2i(0, 1), func() -> void:
 				SpellFx.spawn(_world, "flash", position, [], Color("7aa0ff"))
 				say("life", {"text": "%s stepped through the waystone." % hero_name})
-				_travel(), 3)
+				_travel(), 3, float(Spells.teleport_def().get("waystone_cast_seconds", 0.5)), Color("7aa0ff"))
 			return
 		dest = nearest_walkable((ws["from"] as Vector2i) + Vector2i(0, 1), 2)
 	if not via.is_empty():
@@ -804,23 +825,41 @@ func _use_portal(via: Dictionary) -> void:
 		_travel()
 
 
-## Moves the hero to `to` like teleport(), but far ground the world has not prepared is made ready
-## first behind a fade (jump_gate, set by main.gd: `to`, then a Callable that makes the move). Without
-## a gate (headless sims, tests) or for near/prepared ground it moves at once. `then` runs right after
-## the move, either way.
+## Moves the hero to `to` like teleport(), but a far jump waits for the ground there to be ready
+## (jump_gate, set by main.gd: `to`, a Callable that makes the move, the least seconds to wait). Most
+## of that is done in the background beforehand (`jump_targets`); the rest is finished while the hero
+## channels. `cast` >= 0 channels for at least that long with the cast pose and a shimmer (spell,
+## waystone); a negative `cast` (respawn) only waits when the ground is not ready. Without a gate
+## (headless sims, tests) or for near ground it moves at once. `then` runs right after the move,
+## either way.
 ## `snap` > 0 moves to the nearest walkable cell within that radius of `to` (looked up after the
 ## ground is ready: asking about far ground is what stalls).
-func jump_to(to: Vector2i, then: Callable = Callable(), snap: int = 0) -> void:
-	if jump_gate.is_valid() and not jumping and Vector2(to - cell).length() > JUMP_FAR_TILES and not _world.jump_ready(to):
+func jump_to(to: Vector2i, then: Callable = Callable(), snap: int = 0, cast := -1.0, color := Color("9ad0ff")) -> void:
+	if jump_gate.is_valid() and not jumping and Vector2(to - cell).length() > JUMP_FAR_TILES and (cast >= 0.0 or not _world.jump_ready(to, false)):
 		jumping = true
 		_path.clear()
-		jump_gate.call(to, func() -> void:
+		_jump_cast = cast >= 0.0
+		_jump_color = color
+		_jump_fx = 0.0
+		if _jump_cast:
+			_jump_saved = {"state": state, "left": _work_left, "anim": _work_anim}
+			state = State.WORKING
+			_work_left = 1.0e9
+			_work_anim = "cast"
+		var go := func() -> void:
 			jumping = false
+			if _jump_cast:
+				state = _jump_saved["state"]
+				_work_left = _jump_saved["left"]
+				_work_anim = _jump_saved["anim"]
+				_jump_cast = false
+			_world.defer_next_update = true  # (the ground round the arrival is drawn in after it, not before)
 			teleport(nearest_walkable(to, snap) if snap > 0 else to)
 			_jump_late = true
 			if then.is_valid():
 				then.call()
-			_jump_late = false)
+			_jump_late = false
+		jump_gate.call(to, go, maxf(cast, 0.0))
 		return
 	teleport(nearest_walkable(to, snap) if snap > 0 else to)
 	if then.is_valid():
@@ -1257,7 +1296,7 @@ const WRESTLING_DAMAGE := 0.6
 
 
 func can_be_attacked() -> bool:
-	return not dev_mode and not is_ghost and hp > 0.0 and not jumping  # (unseen behind the fade)
+	return not dev_mode and not is_ghost and hp > 0.0 and not jumping  # (channelling a jump)
 
 
 ## A spellcaster first and foremost (a Mage, or anyone whose Magery outstrips their weapon
@@ -1672,7 +1711,10 @@ func _on_kill(target: Monster) -> void:
 	if not away.is_empty():
 		away["kills"] = int(away["kills"]) + 1
 		away["kills_by"][target.display_name] = int(away["kills_by"].get(target.display_name, 0)) + 1
+		if Combat.is_animal(target.kind):
+			away["hunted"] = int(away.get("hunted", 0)) + 1
 		away["kill_gold"] = int(away["kill_gold"]) + int(loot["gold"])
+		(away["magic_ids"] as Array).append_array(drops)
 		for magic: String in drops:
 			(away["magic"] as Array).append("%s (%s)" % [Gear.name_of(magic), MagicItems.describe(Gear.props(magic))])
 	if target.is_boss:
@@ -1732,10 +1774,20 @@ func _die(killer: Monster) -> void:
 	_boss_lost()
 	# Respawn alive at the town healer straight away; the corpse run comes next.
 	_path.clear()
-	jump_to(respawn_spot(cell), func() -> void:
+	var spot := respawn_spot(cell)
+	var respawn := func() -> void:
 		_resurrect()
 		plan = {}
-		rest(1.0))
+		rest(1.0)
+	if death_gate.is_valid():  # "You died": black while the respawn ground is made ready
+		jumping = true
+		death_gate.call(spot, func() -> void:
+			jumping = false
+			_world.defer_next_update = true
+			teleport(spot)
+			respawn.call())
+		return
+	jump_to(spot, respawn)
 
 
 func _resurrect() -> void:
@@ -2583,6 +2635,36 @@ func can_teleport() -> bool:
 
 
 ## Where the hero can teleport to: the town, plus bookmarks.
+## Where a far jump may come next, soonest first (JumpWarmer prepares them in the background): the far
+## waystone of the current plan, the Teleport marks, then where a fall would respawn. Raw cells, no
+## walkability lookups (asking about far ground is what stalls).
+func jump_targets() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if _world == null or is_ghost or in_dungeon() or jumping:
+		return out
+	var respawn_first := hp < max_hp * 0.5 or int(plan.get("act", -1)) == Brain.Act.FIGHT  # (a fall is likelier: its spot first)
+	var respawn: Array[Vector2i] = []
+	var town0 := _world.generator.town
+	if town0 != null:
+		respawn.append(town0.spawn_cell)
+	if house != null:
+		respawn.append(house.door_front())
+	if respawn_first:
+		out.append_array(respawn)
+	if plan.has("waystone") and not bool(plan.get("waystone_used", false)):
+		out.append((plan["waystone"]["to"] as Vector2i) + Vector2i(0, 1))
+	if has_spellbook() and Spells.can_teleport_at(skills.value("magery")):
+		for mk: Dictionary in teleport_marks():
+			out.append(mk["cell"])
+	if not respawn_first:
+		out.append_array(respawn)
+	var far: Array[Vector2i] = []
+	for c in out:
+		if Vector2(c - cell).length() > JUMP_FAR_TILES and not far.has(c):
+			far.append(c)
+	return far
+
+
 func teleport_marks() -> Array:
 	var marks: Array = []
 	var town := _world.generator.town
@@ -2626,11 +2708,27 @@ func _try_teleport_for(dest: Vector2i) -> bool:
 			best = mk
 	if best.is_empty() or walk - best_d < float(Spells.teleport_def()["min_saving_tiles"]) or not _world.is_walkable(best["cell"]):
 		return false
-	teleport_to_mark(best)
-	return true
+	return teleport_to_mark(best)
 
 
-func teleport_to_mark(mk: Dictionary) -> void:
+## True when a far jump to `to` may start now: the ground there is prepared (or the jump is near, or
+## there is no warmer: sims). Otherwise it asks for that goal to be prepared first and says no; the
+## caller carries on with what it was doing and asks again later.
+func _jump_ok(to: Vector2i) -> bool:
+	if not jump_gate.is_valid() or Vector2(to - cell).length() <= JUMP_FAR_TILES:
+		return true
+	if jump_warm.is_valid() and bool(jump_warm.call(to)):
+		return true
+	if jump_want.is_valid():
+		jump_want.call(to)
+	return false
+
+
+## Casts Teleport to a mark; false when its ground is not prepared yet (`force`: a jump the player
+## ordered, which channels until it is).
+func teleport_to_mark(mk: Dictionary, force := false) -> bool:
+	if not force and not _jump_ok(mk["cell"]):
+		return false
 	var magery := skills.value("magery")
 	var town := _world.generator.town
 	if town == null or not town.contains(cell):
@@ -2638,7 +2736,7 @@ func teleport_to_mark(mk: Dictionary) -> void:
 	_mana = mana() - Spells.teleport_mana(magery)
 	tp_used += 1
 	skills.use("magery", float(Spells.teleport_def()["cast_seconds"]), _rng)
-	Speech.say(self, String(Spells.teleport_def()["words"]), Color("bfe3ff"), 1.0)
+	Speech.say(self, String(Spells.teleport_def()["words"]), Color("bfe3ff"), float(Spells.teleport_def().get("jump_cast_seconds", 0.5)))
 	SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
 	jump_to(mk["cell"], func() -> void:
 		SpellFx.spawn(_world, "flash", position, [], Color("9ad0ff"))
@@ -2648,7 +2746,8 @@ func teleport_to_mark(mk: Dictionary) -> void:
 			if cell == plan.get("dest", Vector2i(-99999, 0)):
 				_begin_work()
 			else:
-				_travel())
+				_travel(), 0, float(Spells.teleport_def().get("jump_cast_seconds", 0.5)), Color("9ad0ff"))
+	return true
 
 
 ## How fast work and travel tire this hero: nimble (high Dexterity) heroes last longer.

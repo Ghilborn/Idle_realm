@@ -1,0 +1,45 @@
+I want you to act as a project coordinator to overhaul the way towns are created in this game.
+
+Token efficiency rules
+Delegate narrowly scoped tasks to subagents whenever possible.
+Prefer parallel subagents for independent investigations and implementations.
+Do NOT personally investigate every individual file when a subagent can do it.
+Do NOT ask subagents to investigate the entire codebase. Give each one a specific subsystem or question.
+Instruct subagents to return concise summaries containing:
+Files examined or modified.
+Important findings.
+Changes implemented.
+Potential compatibility issues.
+Outstanding concerns.
+Subagents should NOT return lengthy explanations, extensive code excerpts, or unnecessary background information.
+Have subagents investigate existing functionality before modifying it.
+Avoid spawning multiple agents to perform overlapping work.
+Use read-only investigation agents whenever possible before authorizing implementation.
+Keep the primary context focused on architecture, decisions, integration, and verification.
+
+Desired town generation system:
+- all buildings are procedurally generated
+- I don't want to use pre-rendered buildings
+- there should be varying sizes of towns, from city sized down to quaint villages.
+-the town the hero spawns in should be a city.
+- Cities should be large sprawling settlements surrounded by walls with multiple districts; including a market district with stores and market stalls, profession district (blacksmiths, carpenters, tailors etc a slums district, garden districts and guilds district. Cities should have a castle with a large throne room and King, a jail, and major landmarks like a hospital, temple, fountains and/or town squares with gallows.
+- Villages should be 2-5 homes and should just be farmers with large wheat, corn and vegetable fields. Villages should have a tavern as well.
+- all buildings should have fully explorable interiors with furniture, crafting tables, beds that reflect the purpose of the building.
+- buildings can be multiple stories but generally only 1. If there are multiple stories stairs should be added where the character physically walks up and down.
+- there should be main streets, side streets and alleys.
+- npcs should be assigned to all buildings and assigned roles relevant to that buildings purpose. Larger buildings like castles should have multiple NPCs with varying roles (guards, king, treasurer etc).
+-horses can be ridden on main streets, and they must be tied up to hitching posts if the character wants to go on buildings or down side streets.
+- castles should be directly accessible by a main Street from the city entrance.
+- all building doors must be opened and closed.
+- slums should include a tavern, a brothel and fighting pits.
+- buildings can face multiple directions and face streets.
+- towns should be placed on top of landscapes and use the landscape as part of the design. For example if town is partly on water there should be dockyards, if if partially ona mountain include a mine.
+- cities can have elevated areas, i.e. the castle on a hill or plateaus.
+
+I want you to start with a research stage and learn how early European cities, medieval cities and rpg cities are generally designed and laid out. Use this information to build a procedural generation tool.
+
+Provide 2d mock-ups of potential layouts early on and then later follow my render skill procedures.
+
+Please interview me with questions and then ask me questions whenever you have them later.
+
+Come up with a plan based on this information and once you have interviewed me for critical information.

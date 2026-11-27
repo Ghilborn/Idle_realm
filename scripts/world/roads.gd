@@ -81,11 +81,11 @@ func is_warm(cell: Vector2i, margin: int = JUMP_MARGIN) -> bool:
 ## about to make: the links are routed ahead with prelink_step (waiting for worker threads), then
 ## each region the arrival view reaches is made ready. Returns true once is_warm(cell). Same routes
 ## as the lazy way: each link is made from its own plan.
-func warm_step(cell: Vector2i, budget_usec: int = 6000, margin: int = JUMP_MARGIN) -> bool:
+func warm_step(cell: Vector2i, budget_usec: int = 6000, margin: int = JUMP_MARGIN, wait_workers: bool = true) -> bool:
 	if is_warm(cell, margin):
 		return true
 	var t0 := Time.get_ticks_usec()
-	prelink_step(cell, budget_usec, 0, true)
+	prelink_step(cell, budget_usec, 0, wait_workers)
 	var pois := _g().pois
 	if _pre_region != pois.region_of(cell) or not _pre_queue.is_empty() or _pre_job != null:
 		return false
@@ -93,7 +93,94 @@ func warm_step(cell: Vector2i, budget_usec: int = 6000, margin: int = JUMP_MARGI
 		if not _ready_regions.has(r):
 			if Time.get_ticks_usec() - t0 >= budget_usec:
 				return false
+			if not _pregenerate(r):
+				return false
+			if not _preroute_highways(r, t0 + budget_usec):
+				return false
+			var te := Time.get_ticks_usec()
 			_ensure(r)
+			Prof.add("roads.ensure", te)
+	return true
+
+
+## Generates the locations `_ensure(region)` will ask for, one a call (each is 10-90 ms); true when all are.
+func _pregenerate(region: Vector2i) -> bool:
+	var pois := _g().pois
+	var reach := int(ceil(float(LINK_RADIUS) / pois.region))
+	for ry in range(region.y - reach, region.y + reach + 1):
+		for rx in range(region.x - reach, region.x + reach + 1):
+			var r := Vector2i(rx, ry)
+			if not pois.is_generated(r):
+				if not pois.village_ready(r):
+					return false  # (a village: its layout is on a worker thread)
+				pois.poi_in_region(r)
+				return false
+	return true
+
+
+var _hw_job: RouteJob
+var _hw_key := ""
+
+
+## Searches the routes `_ensure(region)` would otherwise search all at once (the highways, and the
+## roads and highway stretches of the extra cities), one a call, the costs of the grid in slices, and
+## keeps them in _routes for _highway, _link and _highway_gate_stretch. True when none is left.
+func _preroute_highways(region: Vector2i, until_usec: int) -> bool:
+	var gen := _g()
+	if gen.sites == null:
+		return true
+	var size := gen.pois.region
+	var want: Array = []  # [from, to, coarse, highway, key]
+	var cfg := gen.sites.highway_cfg()
+	for hw in gen.sites.highways_near(Rect2i(region * size, Vector2i(size, size))):
+		if _linked.has(String(hw["key"])):
+			continue
+		var a: Dictionary = hw["a"]
+		var b: Dictionary = hw["b"]
+		want.append([WorldSites.site_edge(a, b["center"]), WorldSites.site_edge(b, a["center"]), int(cfg.get("coarse", 16)), true, String(hw["key"])])
+	var reach := int(ceil(float(LINK_RADIUS) / size))
+	for ry in range(region.y - reach, region.y + reach + 1):
+		for rx in range(region.x - reach, region.x + reach + 1):
+			var lp := gen.pois.poi_in_region(Vector2i(rx, ry))  # (generated: _pregenerate)
+			if not lp.is_empty() and not _linked.has(lp["id"]):
+				var lplan := _plan_link(lp)
+				if not lplan.is_empty():
+					want.append([lplan["from"], lplan["to"], COARSE, false, str(lp["id"])])
+	var area := Rect2i((region - Vector2i(reach, reach)) * size, Vector2i(size, size) * (reach * 2 + 1))
+	for cp in gen.sites.city_plans_in(area):
+		if not gen.pois._city_pois.has(cp["id"]):
+			continue  # (not laid out: _jump_cities makes it first)
+		var cpoi: Dictionary = gen.pois._city_pois[cp["id"]]
+		if not _linked.has(cpoi["id"]):
+			var plan := _plan_link(cpoi)
+			if not plan.is_empty():
+				want.append([plan["from"], plan["to"], COARSE, false, str(cpoi["id"])])
+		if gen.sites.highways_on():
+			for hp in gen.sites.highway_partners(cp):
+				var gkey := "gate|%s|%s" % [hp["key"], str(cp["id"])]
+				if not _linked.has(gkey):
+					var ends := _gate_stretch_ends(cp, (hp["other"] as Dictionary)["center"], cpoi["town"])
+					if not ends.is_empty():
+						want.append([ends[0], ends[1], COARSE, false, gkey])
+	for w in want:
+		var from: Vector2i = w[0]
+		var to: Vector2i = w[1]
+		if _routes.has([from, to]):
+			continue
+		if _hw_job == null or _hw_key != String(w[4]):
+			_hw_job = RouteJob.new(self, from, to, int(w[2]), bool(w[3]))
+			_hw_key = String(w[4])
+		var tc := Time.get_ticks_usec()
+		var costs_done := _hw_job.step(until_usec)
+		Prof.add("roads.hwcosts", tc)
+		if not costs_done:
+			return false
+		tc = Time.get_ticks_usec()
+		_routes[[from, to]] = _hw_job.waypoints()
+		Prof.add("roads.hwastar", tc)
+		_hw_job = null
+		_hw_key = ""
+		return false  # (one a call)
 	return true
 
 
@@ -106,21 +193,25 @@ func _ensure(region: Vector2i) -> void:
 	var pois := _g().pois
 	var size := pois.region
 	var reach := int(ceil(float(LINK_RADIUS) / size))
+	var tz := Time.get_ticks_usec()
 	for ry in range(region.y - reach, region.y + reach + 1):
 		for rx in range(region.x - reach, region.x + reach + 1):
 			var p := pois.poi_in_region(Vector2i(rx, ry))
 			if not p.is_empty():
 				_link(p)
+	tz = Prof.add("ensure.pois", tz)
 	# Extra cities (roadmap 14.10) link like villages (laid out here when one is this near).
 	var gen := _g()
 	if gen.sites != null:
 		var area := Rect2i((region - Vector2i(reach, reach)) * size, Vector2i(size, size) * (reach * 2 + 1))
 		for cp in gen.sites.city_plans_in(area):
 			_link(pois.city_poi(cp))
+		tz = Prof.add("ensure.cities", tz)
 		# Highways between cities (roadmap D1; layout version 4 and later): the long stretch is
 		# routed from plans alone, so no city is laid out for it.
 		for hw in gen.sites.highways_near(Rect2i(region * size, Vector2i(size, size))):
 			_highway(hw)
+		Prof.add("ensure.highways", tz)
 	_busy = false
 
 
@@ -129,9 +220,12 @@ func _link(p: Dictionary) -> void:
 	if _linked.has(p["id"]):
 		return
 	_linked[p["id"]] = true
+	var tl0 := Time.get_ticks_usec()
 	if p["type"] == "city" and _g().sites != null:
 		_highway_gates(p)
+	tl0 = Prof.add("link.gates", tl0)
 	var plan := _plan_link(p)
+	tl0 = Prof.add("link.plan", tl0)
 	if plan.is_empty():
 		return
 	var start: Vector2i = plan["from"]
@@ -143,12 +237,14 @@ func _link(p: Dictionary) -> void:
 		_routes.erase(key)
 	else:
 		route = _route(start, best_exit)
+	tl0 = Prof.add("link.route", tl0)
 	if route.is_empty():
 		return
 	var is_village: bool = Pois.is_settlement(p)
 	var width := 2 if is_village else 1
 	for i in range(route.size() - 1):
 		_draw_line(route[i], route[i + 1], width)
+	Prof.add("link.draw", tl0)
 	links.append({"from": start, "to": best_exit, "kind": "road" if is_village else "path", "a": String(p["name"]), "b": String(plan["name"])})
 
 
@@ -223,6 +319,7 @@ var _pre_poi: Dictionary = {}
 ## Drops a route search still under way (the job and its Roads point at each other: a cycle that would leak at exit).
 func stop_prelink() -> void:
 	_pre_job = null
+	_hw_job = null
 	_pre_poi = {}
 	_pre_queue.clear()
 
@@ -248,16 +345,25 @@ func prelink_step(cell: Vector2i, budget_usec: int = 1500, extra_ring: int = PRE
 	_busy = true
 	while Time.get_ticks_usec() - t0 < budget_usec:
 		if _pre_job != null:
-			if not _pre_job.step(t0 + budget_usec):
+			var tc := Time.get_ticks_usec()
+			var costs_done := _pre_job.step(t0 + budget_usec)
+			Prof.add("roads.costs", tc)
+			if not costs_done:
 				break
 			if not _linked.has(_pre_poi["id"]):
+				var tj := Time.get_ticks_usec()
 				_routes[[_pre_job.from, _pre_job.to]] = _pre_job.waypoints()
+				tj = Prof.add("roads.astar", tj)
 				_link(_pre_poi)
+				Prof.add("roads.link", tj)
 			_pre_job = null
 			continue
 		if _pre_queue.is_empty():
 			break
-		if not pois.village_ready(_pre_queue.back()):
+		var tv := Time.get_ticks_usec()
+		var vready := pois.village_ready(_pre_queue.back())
+		tv = Prof.add("roads.village_ready", tv)
+		if not vready:
 			if wait_workers:  # (a jump behind the fade: wait for the worker thread rather than for the next frame)
 				OS.delay_msec(1)
 				continue
@@ -266,19 +372,40 @@ func prelink_step(cell: Vector2i, budget_usec: int = 1500, extra_ring: int = PRE
 		if p.is_empty() or _linked.has(p["id"]):
 			_pre_queue.pop_back()
 			continue
-		if not _neighbours_ready(p):
+		var tn := Time.get_ticks_usec()
+		var nready := _neighbours_ready(p)
+		Prof.add("roads.neighbours", tn)
+		if not nready:
 			if wait_workers:
 				OS.delay_msec(1)
 				continue
 			break
 		_pre_queue.pop_back()
+		if not _neighbours_generated(p):
+			break  # (one village's ground made this call; the plan is cheap once they all are)
+		var tp := Time.get_ticks_usec()
 		var plan := _plan_link(p)
+		tp = Prof.add("roads.plan", tp)
 		if plan.is_empty():
 			_link(p)
 			continue
 		_pre_poi = p
 		_pre_job = RouteJob.new(self, plan["from"], plan["to"], COARSE, false)
+		Prof.add("roads.jobinit", tp)
 	_busy = false
+
+
+## Generates (poi_in_region: tens of milliseconds each) the villages _plan_link may ask about for `p`, one
+## a call; true when they all are, so the plan itself is quick.
+func _neighbours_generated(p: Dictionary) -> bool:
+	var gen := _g()
+	var center: Vector2i = p["center"]
+	var area := Rect2i(center - Vector2i(LINK_RADIUS, LINK_RADIUS), Vector2i(LINK_RADIUS * 2, LINK_RADIUS * 2))
+	for cand in gen.pois.settlement_candidates(area):
+		if cand.has("region") and not gen.pois.is_generated(cand["region"]):
+			gen.pois.poi_in_region(cand["region"])
+			return false
+	return true
 
 
 ## True once the villages _plan_link may ask about for `p` are laid out (or on the way: false).
@@ -377,7 +504,12 @@ func _highway(hw: Dictionary) -> void:
 	var pa := WorldSites.site_edge(a, b["center"])
 	var pb := WorldSites.site_edge(b, a["center"])
 	var width := int(cfg.get("width", 3))
-	var route := _route(pa, pb, int(cfg.get("coarse", 16)), true)
+	var route: Array[Vector2i] = []
+	if _routes.has([pa, pb]):  # (searched ahead by warm_step)
+		route = _routes[[pa, pb]]
+		_routes.erase([pa, pb])
+	else:
+		route = _route(pa, pb, int(cfg.get("coarse", 16)), true)
 	if route.is_empty():
 		return
 	for i in range(route.size() - 1):
@@ -406,8 +538,8 @@ func _highway_gates(p: Dictionary) -> void:
 		_highway_gate_stretch(plan, (hp["other"] as Dictionary)["center"], width, p["town"])
 
 
-## The road from `node`'s site edge (towards `toward`) to the nearest of `town`'s gate exits.
-func _highway_gate_stretch(node: Dictionary, toward: Vector2i, width: int, town: SettlementTown) -> void:
+## The two ends [edge, gate exit] of a highway's stretch inside a city's site, or [] when it has no exit.
+func _gate_stretch_ends(node: Dictionary, toward: Vector2i, town: SettlementTown) -> Array[Vector2i]:
 	var edge := WorldSites.site_edge(node, toward)
 	var start := edge
 	var best := INF
@@ -417,8 +549,23 @@ func _highway_gate_stretch(node: Dictionary, toward: Vector2i, width: int, town:
 			best = d
 			start = e["cell"]
 	if best == INF:
+		return []
+	return [edge, start]
+
+
+## The road from `node`'s site edge (towards `toward`) to the nearest of `town`'s gate exits.
+func _highway_gate_stretch(node: Dictionary, toward: Vector2i, width: int, town: SettlementTown) -> void:
+	var ends := _gate_stretch_ends(node, toward, town)
+	if ends.is_empty():
 		return
-	var route := _route(edge, start)
+	var edge: Vector2i = ends[0]
+	var start: Vector2i = ends[1]
+	var route: Array[Vector2i] = []
+	if _routes.has([edge, start]):  # (searched ahead by warm_step)
+		route = _routes[[edge, start]]
+		_routes.erase([edge, start])
+	else:
+		route = _route(edge, start)
 	for i in range(route.size() - 1):
 		_draw_line(route[i], route[i + 1], width)
 

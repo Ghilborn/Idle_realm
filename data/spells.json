@@ -35,7 +35,7 @@
 		"text": "A green light that floats beside the caster for ten minutes. Learned from a Spell Scroll: Glow; anyone can cast it."
 	},
 	"teleport": {
-		"magery": 10, "mana": 20, "cast_seconds": 2.0, "uses_per_day": 2, "bonus_magery": 40, "bonus_uses_per_day": 6,
+		"magery": 10, "mana": 20, "cast_seconds": 2.0, "jump_cast_seconds": 0.5, "waystone_cast_seconds": 0.5, "uses_per_day": 2, "bonus_magery": 40, "bonus_uses_per_day": 6,
 		"min_saving_tiles": 40, "words": "Rel Por", "max_bookmarks": 6,
 		"text": "Blink ten tiles along the way, once every five seconds (for mana). It cannot reach town, bookmarks or the waystones."
 	}

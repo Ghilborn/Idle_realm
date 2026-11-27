@@ -48,6 +48,8 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 		"crafted_before": int(hero.stats.get("items_crafted", 0)),
 		"wishes_before": int(hero.stats.get("wishes_fulfilled", 0)),
 		"friends_before": hero.life.friend_count(),
+		"hunted": 0, "magic_ids": [], "fish_before": int(hero.stats.get("fish_caught", 0)),
+		"places_before": hero.memory.places.keys(), "biomes_before": hero._biomes_seen.keys(),
 	}
 	out["live_total"] = 0.0
 	out["live_done"] = 0.0
@@ -273,6 +275,7 @@ static func _fight(hero: Hero, dt: float, carry: float, out: Dictionary, rng: Ra
 	var monster_name := String(def.get("name", kind))
 	var by_kind: Dictionary = out["kills_by"]
 	var found: Dictionary = out["loot"]
+	var animal := Combat.is_animal(kind)
 	for i in n:
 		var g: Array = loot.get("gold", [0, 0])
 		var coins := rng.randi_range(int(g[0]), int(g[1]))
@@ -285,10 +288,13 @@ static func _fight(hero: Hero, dt: float, carry: float, out: Dictionary, rng: Ra
 				hero.bag.add(id)
 				found[id] = int(found.get(id, 0)) + 1
 		for magic: String in hero.roll_drops("kill", "a " + monster_name):
+			(out["magic_ids"] as Array).append(magic)
 			(out["magic"] as Array).append("%s (%s)" % [Gear.name_of(magic), MagicItems.describe(Gear.props(magic))])
 		hero.stats["monsters_killed"] += 1
 		out["kills"] = int(out["kills"]) + 1
 		by_kind[monster_name] = int(by_kind.get(monster_name, 0)) + 1
+		if animal:
+			out["hunted"] = int(out["hunted"]) + 1
 	var fight_secs := minf(dt, n * (kill_time - search))
 	if fight_secs > 0.0:
 		var w := hero.weapon_def()
@@ -373,6 +379,10 @@ static func _finish(hero: Hero, out: Dictionary) -> Dictionary:
 			gains.append({"id": id, "name": Skills.display_name(id), "gain": d, "value": float(hero.skills.values[id])})
 	gains.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["gain"] > b["gain"])
 	out["skill_gains"] = gains
+	var total := 0.0
+	for id: String in hero.skills.values:
+		total += maxf(0.0, float(hero.skills.values[id]) - float(before.get(id, 0.0)))
+	out["skill_total_gain"] = total
 	out["gold"] = hero.gold + hero.bank_gold - int(out["gold_before"])
 	out["crafted"] = int(hero.stats.get("items_crafted", 0)) - int(out["crafted_before"])
 	out["wishes"] = int(hero.stats.get("wishes_fulfilled", 0)) - int(out.get("wishes_before", 0))
@@ -458,6 +468,72 @@ static func summary_lines(hero: Hero, s: Dictionary) -> Array[String]:
 	return lines
 
 
+## The "While you were away…" panel: a few headlines, some of which open to a list.
+## Each entry is {"text": headline, "details": [[left, right], ...]} (no details: not expandable).
+static func summary_sections(s: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	# Items found: gathered goods, monster loot and treasure, the most valuable first.
+	var counts := {}
+	for key in ["gathered", "loot"]:
+		var d: Dictionary = s.get(key, {})
+		for id: String in d:
+			counts[id] = int(counts.get(id, 0)) + int(d[id])
+	for id: String in s.get("magic_ids", []):
+		counts[id] = int(counts.get(id, 0)) + 1
+	var rows: Array[Dictionary] = []
+	var found := 0
+	for id: String in counts:
+		var n := int(counts[id])
+		found += n
+		var item_name := Inventory.item_name(id)
+		if Gear.is_gear(id) and not Gear.props(id).is_empty():
+			item_name += " (%s)" % MagicItems.describe(Gear.props(id))
+		rows.append({"name": item_name, "n": n, "value": int(Inventory.item_def(id).get("value", 0)) * n})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["value"]) > int(b["value"]) if a["value"] != b["value"] else String(a["name"]) < String(b["name"]))
+	if found > 0:
+		var details: Array = []
+		for r in rows:
+			details.append(["%d× %s" % [r["n"], r["name"]] if int(r["n"]) > 1 else String(r["name"]), "%s g" % _thousands(int(r["value"]))])
+		out.append({"text": _thousands(found) + (" item" if found == 1 else " items") + " found", "details": details})
+	var crafted := int(s.get("crafted", 0))
+	if crafted > 0:
+		out.append({"text": Ledger.count_text(crafted, "item") + " crafted", "details": []})
+	var total := float(s.get("skill_total_gain", 0.0))
+	if total >= 0.05:
+		var details: Array = []
+		for g: Dictionary in s.get("skill_gains", []):
+			details.append(["%s  %.1f%% → %.1f%%" % [g["name"], float(g["value"]) - float(g["gain"]), g["value"]], "+%.1f%%" % g["gain"]])
+		out.append({"text": "+%.1f%% skills trained" % total, "details": details})
+	var hunted := int(s.get("hunted", 0))
+	var fought := int(s.get("kills", 0)) - hunted
+	if fought > 0:
+		out.append({"text": Ledger.count_text(fought, "monster") + " fought", "details": []})
+	var areas: Array = s.get("areas", [])
+	if not areas.is_empty():
+		out.append({"text": Ledger.count_text(areas.size(), "area") + " discovered", "details": areas.duplicate()})
+	var fish := int(s.get("fish", 0))
+	if fish > 0:
+		out.append({"text": "%s fish caught" % _thousands(fish), "details": []})
+	if hunted > 0:
+		out.append({"text": Ledger.count_text(hunted, "animal") + " hunted", "details": []})
+	return out
+
+
+## Places and lands first found while away, as [name, kind] rows.
+static func _new_areas(hero: Hero, places_before: Array, biomes_before: Array) -> Array:
+	var out: Array = []
+	for b: int in hero._biomes_seen:
+		if not biomes_before.has(b):
+			out.append([String(WorldGenerator.BIOME_NAMES[b]), "region"])
+	for id: Vector2i in hero.memory.places:
+		if places_before.has(id):
+			continue
+		var p: Dictionary = (hero.memory.places[id] as Dictionary).get("poi", {})
+		out.append([String(p.get("name", "A place")), String(p.get("label", "")).to_lower()])
+	return out
+
+
 ## The hero carries on from where you left them: town runs while away are accounted for,
 ## but they are found back at their own spot, picking up where they were (unless that
 ## spot is no longer safe to stand on).
@@ -485,8 +561,8 @@ static func _town_trip_seconds(hero: Hero) -> float:
 ## they go; nothing is drawn until the end.
 static func _live_start(hero: Hero, out: Dictionary) -> void:
 	out["visits_before"] = int(hero.stats.get("town_visits", 0))
-	hero.away = {"gathered": {}, "rares": [], "kills": 0, "kills_by": {}, "loot": {}, "kill_gold": 0,
-		"magic": [], "ledger": hero.ledger.duplicate(true)}
+	hero.away = {"gathered": {}, "rares": [], "kills": 0, "kills_by": {}, "loot": {}, "kill_gold": 0, "hunted": 0,
+		"magic": [], "magic_ids": [], "ledger": hero.ledger.duplicate(true)}
 	FloatingText.muted = true
 	hero.world().start_catch_up()
 
@@ -513,14 +589,19 @@ static func finish(hero: Hero, out: Dictionary) -> Dictionary:
 			var into: Dictionary = out[key]
 			for id: String in a[key]:
 				into[id] = int(into.get(id, 0)) + int(a[key][id])
-		for key in ["kills", "kill_gold"]:
+		for key in ["kills", "kill_gold", "hunted"]:
 			out[key] = int(out[key]) + int(a[key])
 		(out["rares"] as Array).append_array(a["rares"])
+		(out["magic_ids"] as Array).append_array(a["magic_ids"])
 		(out["magic"] as Array).append_array(a["magic"])
 		out["town_runs"] = int(out["town_runs"]) + int(hero.stats.get("town_visits", 0)) - int(out["visits_before"])
 		# Time not played out (a boss stopped play) still passes.
 		hero.clock += maxf(0.0, float(out["live_total"]) - float(out["live_done"]))
 	out["tiles"] = int(hero.stats.get("tiles_explored", 0)) - int(out["tiles_before"])
+	out["fish"] = int(hero.stats.get("fish_caught", 0)) - int(out.get("fish_before", 0))
+	out["areas"] = _new_areas(hero, out.get("places_before", []), out.get("biomes_before", []))
+	for k in ["fish_before", "places_before", "biomes_before"]:
+		out.erase(k)
 	out["meters"] = int(out["walked"]) + int(hero.stats.get("tiles_walked", 0)) - int(out["walked_before"])  # 1 tile = 1 meter
 	out["ledger"] = hero.ledger.duplicate(true)
 	hero.ledger = {}

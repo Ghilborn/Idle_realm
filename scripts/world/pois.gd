@@ -67,6 +67,10 @@ func region_of(cell: Vector2i) -> Vector2i:
 
 
 ## The location in a region (generated on first use), or an empty Dictionary.
+func is_generated(r: Vector2i) -> bool:
+	return _cache.has(r) or r.x * region >= Dungeons.BASE_X
+
+
 func poi_in_region(r: Vector2i) -> Dictionary:
 	if _cache.has(r):
 		return _cache[r]
@@ -91,6 +95,8 @@ func village_ready(r: Vector2i) -> bool:
 		finish_village_job()
 	if _cache.has(r) or _village_done.has(r) or r.x * region >= Dungeons.BASE_X:
 		return true
+	if not _plan_ahead(r) or not _land_ahead(r):
+		return false  # (city planning round it, the land under its spots: a step a call)
 	var p := _generate(r, true)
 	_village_done[r] = true
 	if p.is_empty() or p["type"] != "village":
@@ -102,8 +108,70 @@ func village_ready(r: Vector2i) -> bool:
 	var job := {"gen": _g(), "p": p, "town": null}
 	_village_job = job
 	_village_task = ThreadJobs.start(func() -> void:
-		job["town"] = SettlementTown.make_village(job["gen"], p["center"], p["id"], String(p["name"]), String(p["village_kind"])))
+		var town := SettlementTown.make_village(job["gen"], p["center"], p["id"], String(p["name"]), String(p["village_kind"]))
+		job["cells"] = Pois.village_cells(town)
+		job["town"] = town)
 	return false
+
+
+## The city planning a village's dice read (WorldSites plans: each needs the scored spots of the nine
+## city regions round it, tens of milliseconds apiece), made one spot a call. True when it is all done.
+func _plan_ahead(r: Vector2i) -> bool:
+	var sites := _g().sites
+	if sites == null:
+		return true
+	var mid := r * region + Vector2i(region / 2, region / 2)
+	var area := Rect2i(mid - Vector2i(160, 160), Vector2i(320, 320))
+	var home_clear := float(sites._city_cfg.get("home_clear", 1000))
+	if Vector2(area.get_center()).length() + 230.0 + sites._city_half * 1.42 < home_clear:
+		return true
+	var reach := int(ceil(float(sites._city_cfg.get("min_spacing", 850)) / sites.city_region))
+	var r0 := sites.city_region_of(area.position)
+	var r1 := sites.city_region_of(area.end)
+	for ry in range(r0.y, r1.y + 1):
+		for rx in range(r0.x, r1.x + 1):
+			var cr := Vector2i(rx, ry)
+			if sites._plans.has(cr):
+				continue
+			for dy in range(-reach, reach + 1):
+				for dx in range(-reach, reach + 1):
+					var q := cr + Vector2i(dx, dy)
+					if not sites._candidates.has(q):
+						sites._candidate(q)
+						return false
+			sites.city_plan(cr)
+			return false
+	return true
+
+
+var _land_memo: Dictionary = {}  # cell -> WorldSites.village_land(cell) (a millisecond or more each)
+
+
+func _land_of(c: Vector2i) -> Dictionary:
+	if not _land_memo.has(c):
+		if _land_memo.size() > 4000:
+			_land_memo.clear()
+		_land_memo[c] = _g().sites.village_land(c)
+	return _land_memo[c]
+
+
+## Reads the land under the spots region `r`'s extra village may take (_extra_village_site), one a
+## call, so that choosing among them is quick. True when all are read (or it can have no extra village).
+func _land_ahead(r: Vector2i) -> bool:
+	var sites := _g().sites
+	if sites == null or not bool(_extra_roll(r)["ok"]):
+		return true
+	var cfg := sites.village_cfg()
+	var mid := r * region + Vector2i(region / 2, region / 2)
+	var shift := int(cfg.get("shift", 8))
+	var sstep := maxi(1, int(cfg.get("shift_step", 4)))
+	for oy in range(-shift, shift + 1, sstep):
+		for ox in range(-shift, shift + 1, sstep):
+			var c := mid + Vector2i(ox, oy)
+			if not _land_memo.has(c):
+				_land_of(c)
+				return false
+	return true
 
 
 func finish_village_job() -> void:
@@ -113,9 +181,12 @@ func finish_village_job() -> void:
 	_village_task = -1
 	var p: Dictionary = _village_job["p"]
 	SettlementTown.keep_village(hash([_village_job["gen"].world_seed, p["id"], p["center"], String(p["name"]), String(p["village_kind"])]), _village_job["town"])
+	if _village_job.has("cells"):
+		_village_cells[p["id"]] = _village_job["cells"]
 	_village_job = {}
 
 
+var _village_cells: Dictionary = {}  # region -> the clearing's tiles, read on the worker (see _layout_village)
 var _village_done: Dictionary = {}  # regions village_ready has seen to
 
 
@@ -224,15 +295,21 @@ func built_cities() -> Array[Dictionary]:
 func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([_g().world_seed, "poi", r.x, r.y])
-	if _near_city(r):
+	var tn0 := Time.get_ticks_usec()
+	var near_city := _near_city(r)
+	Prof.add("gen.near_city", tn0)
+	if near_city:
 		return {}  # an extra city's land (roadmap 14.10)
+	var tg := Time.get_ticks_usec()
 	var roll := _roll(r, rng)
+	tg = Prof.add("gen.roll", tg)
 	var type := String(roll["type"])
 	var center: Vector2i = roll["center"]
 	var anchored := bool(roll["anchored"])
 	var extra_village := false
 	if type == "" and bool(roll["nothing"]):
 		var ev := _extra_village_site(r)
+		tg = Prof.add("gen.extra_site", tg)
 		if ev.is_empty():
 			return {}
 		# An extra village (14.10), with its own dice from here on.
@@ -966,12 +1043,24 @@ func _layout_village(p: Dictionary, _rng: RandomNumberGenerator, _spec: Dictiona
 	p["walls"] = town.wall_pieces
 	p["safe"] = true
 	p["natural_edge"] = true  # the cleared land fades into the wild at its edge
+	if _village_cells.has(p["id"]):  # (read off the land on the worker thread that laid the village out)
+		p["cells"] = _village_cells[p["id"]]
+		_village_cells.erase(p["id"])
+	else:
+		p["cells"] = village_cells(town)
+
+
+## The ground tiles a village's clearing puts down: cell -> tile (tens of milliseconds, so the
+## worker that lays the village out reads them too).
+static func village_cells(town: SettlementTown) -> Dictionary:
+	var cells: Dictionary = {}
 	for y in range(town.clearing.position.y, town.clearing.end.y):
 		for x in range(town.clearing.position.x, town.clearing.end.x):
 			var cell := Vector2i(x, y)
 			var t := town.tile_kind(cell)
 			if t >= 0:
-				_put(p, cell, t)
+				cells[cell] = t
+	return cells
 
 
 ## Open ground at the foot of a mountain's cliffs in a region (where a cave or mine can

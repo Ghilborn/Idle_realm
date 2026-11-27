@@ -18,6 +18,11 @@ var _heights_demo: Dictionary = {}  # --demo=heights: the stamped patch (HeightD
 var _heights_tour: Array[Vector2i] = []
 var _heights_tour_i := 0
 var darkness: CanvasModulate
+## Started from the menus: the loading is spread over frames behind Session's loading screen,
+## with Main and everything in it standing still until it's done. (Developer launches load in one go.)
+var _staged := false
+## Set once everything is in place: no saving or catching up before.
+var _loaded := false
 
 
 func _ready() -> void:
@@ -34,6 +39,9 @@ func _ready() -> void:
 		new_spec = (session.new_character as Dictionary).duplicate()
 		session.new_character = {}
 		_save_enabled = true
+		_staged = session.has_method("loading_shown") and session.loading_shown()
+	if _staged:
+		process_mode = Node.PROCESS_MODE_DISABLED  # (nothing ticks half-built; see _loading_done)
 	else:
 		_save_enabled = not _has_dev_args() and _user_arg("save-file") != ""
 	if _user_arg("save-file") != "":
@@ -53,18 +61,49 @@ func _ready() -> void:
 	print("Idle Realm: world seed ", world_seed, " (loaded save)" if not save.is_empty() else "")
 
 	_prof("start")
-	generator = WorldGenerator.new(world_seed, world_cfg)
+	await _load_step("Shaping the land…", 0.05)
+	var pre: Dictionary = {}
+	if _staged and session.has_prefetch(_save_path):  # "Continue": the world was made while the menu was open
+		var t_wait := Time.get_ticks_msec()
+		while session.prefetch_busy():
+			await _load_step("Shaping the land…", 0.05 + 0.25 * minf(1.0, (Time.get_ticks_msec() - t_wait) / 5000.0))
+		pre = session.take_prefetch()
+		generator = pre["generator"]
+	elif _staged:  # (on a worker thread: the loading screen keeps moving; nothing else runs meanwhile)
+		var made: Array = []
+		await _run_staged(func() -> void: made.append(WorldGenerator.new(world_seed, world_cfg)), "Shaping the land…", 0.05, 0.3, 5000.0)
+		generator = made[0]
+	else:
+		generator = WorldGenerator.new(world_seed, world_cfg)
 	_prof("generator")
 	if _user_arg("demo") == "heights":
 		_heights_demo = HeightDemo.stamp(generator)
 
+	if _staged:  # the roads round where the hero will stand, a slice a frame (as for a teleport): placing
+		# the hero (restoring a save) would otherwise route them all at once
+		var at: Variant = (save.get("hero", {}) as Dictionary).get("cell", generator.town.spawn_cell)
+		if at is Vector2i:
+			if pre.is_empty():  # what placing the hero draws (the waystones, the props' art); made ahead, these are too
+				await _run_staged(func() -> void:
+					generator.waystones.near(at, 90.0)
+					SettlementStreamer.warm_up_scenery(), "Laying the roads…", 0.3, 0.36, 3000.0)
+			var t_roads := Time.get_ticks_msec()
+			while not generator.roads.warm_step(at, 60000):
+				await _load_step("Laying the roads…", 0.3 + 0.2 * minf(1.0, (Time.get_ticks_msec() - t_roads) / 4500.0))
+	await _load_step("Waking your hero…", 0.5)
 	world = WorldMap.new()
 	world.name = "WorldMap"
 	world.setup(generator, world_cfg)
 	_prof("world.setup")
 	add_child(world)
+	# Far chunks fill in over the first frames (and while walking): set before the hero is placed,
+	# or restoring a save (a teleport to the saved spot) drew every chunk round it at once (~18 s).
+	world.slice_unloads = true
+	world.defer_draws = true
+	GroundBlend.threaded = true
 	if not save.is_empty():
 		SaveGame.restore_world(world, save.get("world", {}))
+	await _load_step("Waking your hero…", 0.52)  # (each big piece of placing the hero gets a frame of its own)
 
 	# The hero starts in the town plaza (or in a chosen biome, for testing).
 	hero = Hero.new()
@@ -75,8 +114,12 @@ func _ready() -> void:
 	hero.setup(world, saved_hero.get("cell", _start_cell()), Archetypes.hero_config(hero_cfg, klass), world_seed)
 	_prof("hero.setup")
 	if not saved_hero.is_empty():
+		await _load_step("Waking your hero…", 0.54)
 		SaveGame.restore_hero(hero, saved_hero)
+		_prof("restore_hero")
+		await _load_step("Waking your hero…", 0.56)
 		_settle_into_city()
+		_prof("settle")
 	elif not klass.is_empty():
 		Archetypes.apply(hero, klass, new_spec.get("stats", {}), String(new_spec.get("name", "")))
 		hero.set_female(bool(new_spec.get("female", false)))
@@ -130,12 +173,27 @@ func _ready() -> void:
 	hero.add_child(camera)
 	camera.make_current()
 	_prof("camera")
+	await _load_step("Waking your hero…", 0.58)
 
-	jump_fade = JumpFade.new()
-	jump_fade.name = "JumpFade"
-	jump_fade.prepare = func(to: Vector2i, budget: int) -> bool: return world.prepare_jump(to, budget) and spawner.prewarm_near(to)
-	add_child(jump_fade)
-	hero.jump_gate = jump_fade.begin  # far jumps fade out while the ground there is prepared
+	jump_warmer = JumpWarmer.new()
+	jump_warmer.name = "JumpWarmer"
+	jump_warmer.prepare = func(to: Vector2i, budget: int, full: bool) -> bool:
+		if not world.prepare_jump(to, budget, false):  # (the chunks are drawn in after arriving: WorldMap.defer_next_update)
+			return false
+		var ts := Time.get_ticks_usec()
+		var sheets_ok := spawner.prewarm_near(to)  # (a worker thread builds them, one kind at a time)
+		Prof.add("jump.sheets", ts)
+		return sheets_ok
+	jump_warmer.targets = hero.jump_targets
+	add_child(jump_warmer)
+	death_fade = DeathFade.new()
+	death_fade.name = "DeathFade"
+	death_fade.prepare = func(to: Vector2i, budget: int) -> bool: return world.prepare_jump(to, budget, false) and spawner.prewarm_near(to) and world.jump_ready(to, false)
+	add_child(death_fade)
+	hero.death_gate = death_fade.begin
+	hero.jump_warm = jump_warmer.is_warm
+	hero.jump_want = jump_warmer.want
+	hero.jump_gate = jump_warmer.begin  # far jumps: warmed in the background, the rest while the hero channels
 
 	hud = Hud.new()
 	hud.name = "Hud"
@@ -197,7 +255,8 @@ func _ready() -> void:
 		hero.toggle_sell(id)
 		_refresh_panels())
 	# Boss battles pause the world; Main and the HUD keep running to show the banner.
-	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not _staged:
+		process_mode = Node.PROCESS_MODE_ALWAYS
 	hero.stats_changed.connect(func() -> void: _stats_dirty = true)
 	hero.adventure_log.entry_added.connect(hud.add_log_entry)
 	hero.skills.skill_gained.connect(func(id: String, amount: float, value: float) -> void:
@@ -281,10 +340,33 @@ func _ready() -> void:
 	pois.name = "Locations"
 	add_child(pois)
 	pois.setup(world, hero)
+	_prof("pois.setup")
 	city = SettlementStreamer.new()
 	city.name = "City"
 	add_child(city)
-	city.setup(world, generator.town)
+	var warmed := false
+	if not pre.is_empty():  # made ahead with the world
+		for i in (pre["looks"] as Array).size():
+			HeroSprites.put_cached(pre["looks"][i][0], pre["looks"][i][1], pre["built"][i], HeroSprites.WALK_ONLY_COLUMNS)
+		warmed = true
+	elif _staged:  # the city's art (prop atlases, building kit, townsfolk looks: seconds) on worker threads
+		if not save.has("hero"):  # (else done before the hero was placed)
+			await _run_staged(SettlementStreamer.warm_up_scenery, "Raising the city…", 0.6, 0.7, 3000.0)
+		var looks: Array = SettlementStreamer.townsfolk_looks(generator.town).filter(func(l: Array) -> bool:
+			return not HeroSprites.is_cached(l[0], l[1], HeroSprites.WALK_ONLY_COLUMNS))
+		var made: Array = []
+		made.resize(looks.size())
+		var group := WorkerThreadPool.add_group_task(func(i: int) -> void:
+			made[i] = HeroSprites.build(looks[i][0], looks[i][1], HeroSprites.WALK_ONLY_COLUMNS), looks.size())
+		var t_looks := Time.get_ticks_msec()
+		while not WorkerThreadPool.is_group_task_completed(group):
+			await _load_step("Raising the city…", 0.7 + 0.15 * minf(1.0, (Time.get_ticks_msec() - t_looks) / 3000.0))
+		WorkerThreadPool.wait_for_group_task_completion(group)
+		for i in looks.size():
+			HeroSprites.put_cached(looks[i][0], looks[i][1], made[i], HeroSprites.WALK_ONLY_COLUMNS)
+		warmed = true
+	city.setup(world, generator.town, warmed)
+	_prof("city.setup")
 
 	spawner = MonsterSpawner.new()
 	spawner.name = "Monsters"
@@ -292,20 +374,19 @@ func _ready() -> void:
 	spawner.setup(world, hero)
 	hero.spawner = spawner
 	spawner.slice_spawns = true  # (the first load above was whole; from here chunks spawn a few slots a frame)
-	for n: Node in [world, spawner, pois, city]:
-		n.process_mode = Node.PROCESS_MODE_PAUSABLE
+	if not _staged:
+		_set_pausable()
 
 	_prof("pois+spawner")
+	await _load_step("Laying the roads…", 0.9)
 	generator.roads.warm_around(hero.cell)  # route the roads round the start now, not as hitches in the first seconds
 	_prof("roads warm")
+	await _load_step("Opening the shops…", 0.93)
 	# The hero's first decision looks up the tavern and the guilds: build those walk fields now, not as a hitch at frame 10.
 	for svc: String in ["tavern", "warriors_guild", "rangers_guild", "mages_guild", "bank"]:
 		hero.service_building(svc)
 	generator.town.service_nearest("tavern", hero.cell, {"interiors": generator.interiors})  # (what Brain._taverns asks for the home city)
 	_prof("services warm")
-	world.slice_unloads = true
-	world.defer_draws = true  # far chunks fill in over the first frames (and while walking)
-	GroundBlend.threaded = true
 	world.update_around(hero.cell)
 	_prof("update_around")
 	city.flush(1)  # the city round the hero at once; the rest streams in over the next frames
@@ -329,6 +410,7 @@ func _ready() -> void:
 			get_tree().create_timer(1.5).timeout.connect(func() -> void: (pg as ScrollContainer).scroll_vertical = int(_user_arg("scroll")))
 	hud.set_activity(hero.activity)
 
+	_loading_done()
 	# Time away: the boss event (if one was waiting) and offline progress.
 	if not save.is_empty():
 		var extra := float(_user_arg("away")) if _user_arg("away") != "" else 0.0  # testing: pretend longer away
@@ -353,6 +435,40 @@ func _ready() -> void:
 		get_tree().create_timer(wait).timeout.connect(func() -> void:
 			get_viewport().get_texture().get_image().save_png(spec[0])
 			get_tree().quit())
+
+
+## Started from the menus: says what is being done on the loading screen, and lets it be drawn.
+func _load_step(step: String, done: float) -> void:
+	if not _staged:
+		return
+	get_node("/root/Session").show_loading("", step, done)
+	await get_tree().process_frame
+
+
+## Runs `job` on a worker thread while the loading screen keeps drawing; the bar moves from `from`
+## towards `to` over about `expect_msec`. Nothing else runs meanwhile (Main stands still).
+func _run_staged(job: Callable, step: String, from: float, to: float, expect_msec: float) -> void:
+	var task := WorkerThreadPool.add_task(job)
+	var t0 := Time.get_ticks_msec()
+	while not WorkerThreadPool.is_task_completed(task):
+		await _load_step(step, lerpf(from, to, minf(1.0, (Time.get_ticks_msec() - t0) / expect_msec)))
+	WorkerThreadPool.wait_for_task_completion(task)
+
+
+func _set_pausable() -> void:
+	for n: Node in [world, spawner, pois, city]:
+		n.process_mode = Node.PROCESS_MODE_PAUSABLE
+
+
+## Everything is in place: the game starts ticking and the loading screen comes down
+## (a "catching up" screen may follow straight away).
+func _loading_done() -> void:
+	_loaded = true
+	if not _staged:
+		return
+	process_mode = Node.PROCESS_MODE_ALWAYS  # (boss battles pause the world; Main and the HUD keep running)
+	_set_pausable()
+	get_node("/root/Session").hide_loading()
 
 
 ## Developer options after `--` on the command line:
@@ -654,7 +770,8 @@ func _on_plan_changed(plan: Dictionary) -> void:
 
 
 var _panel_refresh := 0.0
-var jump_fade: JumpFade
+var jump_warmer: JumpWarmer
+var death_fade: DeathFade
 
 
 func _process(delta: float) -> void:
@@ -668,7 +785,7 @@ func _process(delta: float) -> void:
 		var tp := Time.get_ticks_usec()
 		generator.sites.prefetch_near(hero.cell)  # (extra cities are laid out on a worker thread)
 		tp = Prof.add("sites.prefetch", tp)
-		if not _catching_up and not jump_fade.is_busy():  # (a jump's own preparing drives the roads meanwhile)
+		if not _catching_up and not jump_warmer.is_channelling() and not death_fade.is_busy():  # (a jump's own preparing drives the roads meanwhile)
 			generator.roads.prelink_step(hero.cell)  # (roads ahead of the hero, a little a frame)
 			Prof.add("roads.prelink", tp)
 	if not _heights_tour.is_empty():
@@ -770,7 +887,7 @@ func _on_boss_event_resolved(outcome: String) -> void:
 ## Coming back to the game (window focus or app resume) counts as coming to watch.
 ## Leaving saves; coming back after a while catches up on the time away.
 func _notification(what: int) -> void:
-	if hero == null:
+	if hero == null or not _loaded:
 		return
 	match what:
 		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -889,7 +1006,7 @@ func _has_dev_args() -> bool:
 
 
 func save_game() -> void:
-	if not _save_enabled or hero == null or _catching_up:
+	if not _save_enabled or hero == null or _catching_up or not _loaded:
 		return
 	SaveGame.write(SaveGame.capture(world, hero, _now()), _save_path)
 
@@ -935,7 +1052,7 @@ func _catch_up(away: float, boss: Dictionary) -> void:
 	print("Idle Realm: while you were away — ", " | ".join(lines))
 	hero.teleport(hero.cell)  # redraw around the hero
 	_refresh_panels()
-	hud.show_away_summary(lines)
+	hud.show_away_summary(OfflineProgress.duration_text(away), OfflineProgress.summary_sections(summary))
 	save_game()
 
 

@@ -1,5 +1,5 @@
 extends RefCounted
-## Far jumps behind a fade: the fade's phases, and that preparing the ground a step at a time gives the
+## Far jumps: the warmer's channel and background work, and that preparing the ground a step at a time gives the
 ## same roads as the lazy way. Registered in tests/run_tests.gd.
 
 var runner: Object
@@ -15,8 +15,48 @@ func _check(cond: bool, msg: String) -> void:
 	runner.call("_check", cond, msg)
 
 
-func fade_phases() -> void:
-	var fade := JumpFade.new()
+func warmer_channel() -> void:
+	var warmer := JumpWarmer.new()
+	var calls := [0]
+	var fulls := [0]
+	var went := [0]
+	warmer.prepare = func(_to: Vector2i, _budget: int, full: bool) -> bool:
+		calls[0] += 1
+		if full:
+			fulls[0] += 1
+		return not full or fulls[0] >= 5
+	warmer.begin(Vector2i(100, 100), func() -> void: went[0] += 1, 0.5)
+	_check(warmer.is_channelling() and went[0] == 0, "a jump starts channelling, nothing moved yet")
+	var frames := 0
+	while warmer.is_channelling() and frames < 1000:
+		warmer.step(1.0 / 60.0)
+		frames += 1
+	_check(went[0] == 1, "the jump is made exactly once (%d)" % went[0])
+	_check(fulls[0] == 5, "ground is prepared until ready, then no more (%d calls)" % fulls[0])
+	_check(frames >= 30 and frames <= 32, "and the hero channels the whole cast time (%d frames)" % frames)
+	# Ready at once: still waits for the cast.
+	var quick := [0]
+	warmer.begin(Vector2i(1, 1), func() -> void: quick[0] += 1, 1.0)
+	for i in 50:
+		warmer.step(1.0 / 60.0)
+	_check(quick[0] == 0, "a jump with warm ground still waits for its cast")
+	for i in 20:
+		warmer.step(1.0 / 60.0)
+	_check(quick[0] == 1, "and goes once it is over")
+	warmer.free()
+	# Never ready: gives up after MAX_WAIT and still jumps.
+	var stuck := JumpWarmer.new()
+	stuck.prepare = func(_to: Vector2i, _budget: int, _full: bool) -> bool: return false
+	var n := [0]
+	stuck.begin(Vector2i.ZERO, func() -> void: n[0] += 1, 1.0)
+	for i in int((JumpWarmer.MAX_WAIT + 3.0) * 10.0):
+		stuck.step(0.1)
+	_check(n[0] == 1 and not stuck.is_channelling(), "a ground that never gets ready does not hold the hero for ever")
+	stuck.free()
+
+
+func death_fade_phases() -> void:
+	var fade := DeathFade.new()
 	var calls := [0]
 	var went := [0]
 	var alpha_at_go := [-1.0]
@@ -26,26 +66,38 @@ func fade_phases() -> void:
 	fade.begin(Vector2i(100, 100), func() -> void:
 		went[0] += 1
 		alpha_at_go[0] = fade.alpha)
-	_check(fade.is_busy() and went[0] == 0, "the fade starts busy, nothing moved yet")
+	_check(fade.is_busy() and went[0] == 0, "the death screen starts, nobody is moved yet")
 	var frames := 0
-	while fade.is_busy() and frames < 1000:
+	while fade.is_busy() and frames < 2000:
 		fade.step(1.0 / 60.0)
 		frames += 1
-	_check(not fade.is_busy(), "the fade ends")
-	_check(went[0] == 1, "the jump is made exactly once (%d)" % went[0])
-	_check(is_equal_approx(alpha_at_go[0], 1.0), "the jump is made behind black (alpha %.2f)" % alpha_at_go[0])
-	_check(calls[0] == 5, "ground is prepared until ready (%d calls)" % calls[0])
-	_check(is_equal_approx(fade.alpha, 0.0), "and the screen is clear again")
+	_check(went[0] == 1 and is_equal_approx(alpha_at_go[0], 1.0), "the respawn is made once, behind black (%d, %.2f)" % [went[0], alpha_at_go[0]])
+	_check(calls[0] >= 5 and is_equal_approx(fade.alpha, 0.0), "the ground is prepared meanwhile, and the screen is clear again")
 	fade.free()
-	# Never ready: gives up after MAX_WAIT and still jumps.
-	var stuck := JumpFade.new()
-	stuck.prepare = func(_to: Vector2i, _budget: int) -> bool: return false
-	var n := [0]
-	stuck.begin(Vector2i.ZERO, func() -> void: n[0] += 1)
-	for i in int((JumpFade.MAX_WAIT + 3.0) * 10.0):
-		stuck.step(0.1)
-	_check(n[0] == 1 and not stuck.is_busy(), "a ground that never gets ready does not hold the hero for ever")
-	stuck.free()
+
+
+func warmer_background() -> void:
+	var warmer := JumpWarmer.new()
+	var asked: Array[Vector2i] = []
+	var goals: Array[Vector2i] = [Vector2i(500, 0), Vector2i(0, 900)]
+	var left := [3]
+	warmer.targets = func() -> Array[Vector2i]: return goals
+	warmer.prepare = func(to: Vector2i, _budget: int, full: bool) -> bool:
+		_check(not full, "the background never prepares chunks")
+		asked.append(to)
+		if to == Vector2i(500, 0):
+			left[0] -= 1
+			return left[0] <= 0
+		return true
+	for i in 10:
+		warmer.step(0.1)
+	_check(asked.size() >= 3 and asked[0] == Vector2i(500, 0), "the soonest goal is prepared first")
+	_check(warmer.is_warm(Vector2i(500, 0)) and warmer.is_warm(Vector2i(0, 900)), "then the next")
+	var n := asked.size()
+	for i in 30:
+		warmer.step(0.1)
+	_check(asked.size() == n, "a prepared goal costs nothing more")
+	warmer.free()
 
 
 func roads_warm_steps_match_lazy() -> void:

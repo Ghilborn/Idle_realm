@@ -61,6 +61,16 @@ static func build_cached(body_layers: Array[String], weapon: String, columns: in
 	return _cache[key]
 
 
+## True when build_cached() has these frames already.
+static func is_cached(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> bool:
+	return _cache.has(_look_key(body_layers, weapon, columns, offhand))
+
+
+## Keeps frames made with build() (e.g. on a worker thread) for build_cached(). Main thread only.
+static func put_cached(body_layers: Array[String], weapon: String, frames: SpriteFrames, columns: int = COLUMNS, offhand: String = "") -> void:
+	_cache[_look_key(body_layers, weapon, columns, offhand)] = frames
+
+
 static func _look_key(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> String:
 	return "%s|%s|%s|%d" % [",".join(body_layers), weapon, offhand, columns]
 
@@ -255,11 +265,26 @@ static func _meta(layer: String) -> Dictionary:
 	return m
 
 
+## Frees one layer's decoded pages (safe while worker threads compose looks).
+static func release_layer(layer: String) -> void:
+	_meta_lock.lock()
+	_meta_cache.erase(layer)
+	_meta_lock.unlock()
+
+
 ## Frees the decoded layer pages (each look keeps its own composed atlas).
 static func release_layers() -> void:
 	_meta_lock.lock()
 	_meta_cache = {}
 	_meta_lock.unlock()
+
+
+## Forgets every composed look and decoded layer (tests call it between tests, so one process
+## doesn't keep the sprites of every hero it ever built).
+static func clear_caches() -> void:
+	_cache.clear()
+	_outfits.clear()
+	release_layers()
 
 
 ## Places a sprite showing `frames` so the feet land on its node's position.

@@ -30,6 +30,11 @@ static var _tough: Dictionary = {}
 ## A monster kind's stats. Out in the world (everything but the beginner dungeon's "beginner"
 ## monsters) they are made tougher by "toughness" in monsters.json: hp and damage scaled up
 ## and skill raised, so fights out there are a real risk.
+## Game animals ("animal" in monsters.json; deer for now): hunted rather than fought.
+static func is_animal(kind: String) -> bool:
+	return bool(((monster_data().get("monsters", {}) as Dictionary).get(kind, {}) as Dictionary).get("animal", false))
+
+
 static func monster_def(kind: String) -> Dictionary:
 	if _tough.has(kind):
 		return _tough[kind]

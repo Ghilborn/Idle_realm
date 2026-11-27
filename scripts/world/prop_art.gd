@@ -125,7 +125,7 @@ static func sprite_for(k: String) -> Array:
 				var e: Array = (m["anims"][name] as Array)[0][0]
 				if int(e[3]) > 0:
 					_sprites[name] = [texes[int(e[0])], Rect2(e[1], e[2], e[3], e[4]), Vector2(e[5], e[6])]
-			HeroSprites._meta_cache.erase(atlas)
+			HeroSprites.release_layer(atlas)
 		if _sprites.has("tower") and not _sprites.has("wall_tower"):
 			_sprites["wall_tower"] = _sprites["tower"]  # (one voxel tower for both)
 		while _sprites.has("stall_%d" % _stall_count):

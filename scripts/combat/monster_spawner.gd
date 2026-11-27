@@ -291,11 +291,28 @@ func _prewarm_kinds(kinds: Array) -> bool:
 		for layer in def.get("body", ["clothes", "male_head1"]):
 			body.append(String(layer))
 		var weapon := String(def.get("weapon", ""))
-		if HeroSprites._cache.has(HeroSprites._look_key(body, weapon, Monster.MONSTER_COLUMNS)):
+		var key := HeroSprites._look_key(body, weapon, Monster.MONSTER_COLUMNS)
+		if HeroSprites._cache.has(key):
 			continue
-		HeroSprites.build_cached(body, weapon, Monster.MONSTER_COLUMNS)
+		if DisplayServer.get_name() == "headless":
+			HeroSprites.build_cached(body, weapon, Monster.MONSTER_COLUMNS)
+			return true
+		# A sheet takes 100-700 ms: composed on a worker thread (one at a time) while the game goes on.
+		if _sheet_job < 0:
+			_sheet_job = ThreadJobs.start(func() -> void:
+				var frames := HeroSprites.build(body, weapon, Monster.MONSTER_COLUMNS)
+				_sheet_made.call_deferred(key, frames), "monster sheet")
 		return true
 	return false
+
+
+var _sheet_job := -1
+
+
+func _sheet_made(key: String, frames: SpriteFrames) -> void:
+	HeroSprites._cache[key] = frames
+	ThreadJobs.wait(_sheet_job)
+	_sheet_job = -1
 
 
 ## For a jump: makes the sheets of the monsters that live round `cell`, one kind a call. True when all are.

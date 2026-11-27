@@ -1,6 +1,7 @@
 {
 	"_comment": "Adventure log lines (Progress Quest-style dry wit). Each event has a list of lines; a line is a string or {text, trait} — lines tagged with a trait the hero has are preferred. Placeholders: {name} {biome} {count} {item} {skill} {value} {tiles} {act} {reward} {weight}.",
 	"trait_line_preference": 0.7,
+	"ui": { "death_title": "You died", "death_fade_seconds": 0.8, "death_hold_seconds": 1.2 },
 	"events": {
 		"start": [
 			"{name} steps out into the town square, squints at the horizon, and decides it looks walkable.",

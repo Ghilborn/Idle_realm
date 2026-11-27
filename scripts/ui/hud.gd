@@ -1524,8 +1524,9 @@ func hide_catch_up() -> void:
 	_next_notice.call_deferred()  # (after the away summary, if one follows)
 
 
-## Shows what happened while the game was closed. The first line is the time away.
-func show_away_summary(lines: Array[String]) -> void:
+## Shows what happened while the game was closed: the time away, then a few headlines
+## (see OfflineProgress.summary_sections); a headline with details opens a list on tap.
+func show_away_summary(time_text: String, sections: Array[Dictionary]) -> void:
 	if _away_panel == null:
 		# A full-screen layer that stays until the player taps Close.
 		_away_panel = Control.new()
@@ -1568,13 +1569,64 @@ func show_away_summary(lines: Array[String]) -> void:
 		_away_panel.add_child(card)
 		get_child(0).add_child(_away_panel)
 	_clear(_away_lines)
-	for i in lines.size():
-		var l := _label(lines[i], 19 if i > 0 else 20)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if i == 0:
-			l.modulate = Color(1, 1, 1, 0.75)
-		_away_lines.add_child(l)
+	var when := _label("Away for %s." % time_text, 20)
+	when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	when.modulate = Color(1, 1, 1, 0.75)
+	_away_lines.add_child(when)
+	if sections.is_empty():
+		var quiet := _label("Nothing much happened.", 20)
+		quiet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_away_lines.add_child(quiet)
+	for sec in sections:
+		_away_lines.add_child(_away_section(String(sec["text"]), sec.get("details", []) as Array))
 	_away_panel.visible = true
+
+
+const AWAY_DETAIL_ROW := 34.0
+const AWAY_DETAIL_MAX := 440.0  # taller lists scroll
+
+
+## One headline of the away summary; with details it is a button that opens a list below it.
+func _away_section(text: String, details: Array) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	if details.is_empty():
+		var l := _label("    " + text, 22)
+		l.custom_minimum_size = Vector2(0, 52)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		box.add_child(l)
+		return box
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(0, minf(AWAY_DETAIL_MAX, details.size() * AWAY_DETAIL_ROW + 8.0))
+	scroll.visible = false
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 2)
+	scroll.add_child(list)
+	for row: Array in details:
+		var line := HBoxContainer.new()
+		line.custom_minimum_size = Vector2(0, AWAY_DETAIL_ROW - 2.0)
+		var left := _label("      " + String(row[0]), 18)
+		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		left.clip_text = true
+		line.add_child(left)
+		if row.size() > 1 and String(row[1]) != "":
+			var right := _label(String(row[1]), 18)
+			right.modulate = Color("f0d68a")
+			line.add_child(right)
+		list.add_child(line)
+	var head := Button.new()
+	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	head.custom_minimum_size = Vector2(0, 52)
+	head.add_theme_font_size_override("font_size", 22)
+	head.text = "▸ " + text
+	head.pressed.connect(func() -> void:
+		scroll.visible = not scroll.visible
+		head.text = ("▾ " if scroll.visible else "▸ ") + text)
+	box.add_child(head)
+	box.add_child(scroll)
+	return box
 
 
 # --- "Return to the boss?" (after a retreat) ------------------------------------------

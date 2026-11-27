@@ -52,7 +52,7 @@ func characters() -> Array[Dictionary]:
 		if not f.ends_with(".dat"):
 			continue
 		var path := "%s/%s" % [DIR, f]
-		var d := SaveGame.read(path)
+		var d := SaveGame.read(path, false)
 		if d.is_empty():
 			continue
 		var h: Dictionary = d.get("hero", {})
@@ -79,13 +79,221 @@ func delete_character(path: String) -> void:
 func play(path: String) -> void:
 	save_path = path
 	new_character = {}
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	var same := _pre.is_empty() or String(_pre["path"]) == path
+	_enter_game("Loading your hero…" if same else "Changing character…")
 
 
 func start_new(spec: Dictionary) -> void:
 	new_character = spec.duplicate()
 	save_path = new_save_path(String(spec.get("name", "hero")))
+	_enter_game("Creating character…")
+
+
+## The loading screen goes up at once (the tap is answered this frame); the game scene is
+## changed to only once it has been drawn. Main moves the bar on and takes it down. A world
+## made ahead for another character is put away first (its worker can't be stopped half way).
+func _enter_game(title: String) -> void:
+	show_loading(title, "Starting…", 0.02)
+	_want = save_path if has_prefetch(save_path) else ""
+	await get_tree().process_frame
+	await get_tree().process_frame  # (drawn, not just built)
+	if not _pre.is_empty() and String(_pre["path"]) != save_path:
+		while _pre_busy():
+			show_loading("", "Putting the last world away…", 0.02)
+			await get_tree().process_frame
+		_drop_prefetch()
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+# --- Making the "Continue" world ahead -------------------------------------------------
+# While the menu is open, the last-played character's world is made on a worker thread (the
+# generator and the home city's layout), then the city's art (prop atlases, building kit pages,
+# townsfolk looks, in parallel) and, a little a frame, the roads round the hero. Main takes it
+# over when that character is played; otherwise it is put away.
+
+var _pre: Dictionary = {}  # {path, seed, cell, phase, task, made, generator, group, looks, built}
+var _want := ""  # the character to make ahead ("" = none)
+const PREFETCH_ROAD_USEC := 4000  # roads routed per menu frame (keeps the menu smooth)
+
+
+## Starts making `path`'s world ahead (once the one under way, if another, is finished).
+## NOPREFETCH in the environment turns it off (timing comparisons).
+func prefetch(path: String) -> void:
+	if OS.has_environment("NOPREFETCH"):
+		return
+	_want = path
+	if _pre.is_empty():
+		_start_prefetch()
+
+
+## True when the world for `path` is being made ahead (or is ready).
+func has_prefetch(path: String) -> bool:
+	return not _pre.is_empty() and String(_pre["path"]) == path
+
+
+## True while a worker is still on it (Main waits for that; the roads it can carry on itself).
+func prefetch_busy() -> bool:
+	return _pre_busy()
+
+
+func _pre_busy() -> bool:
+	return not _pre.is_empty() and String(_pre["phase"]) in ["world", "looks"]
+
+
+## Hands the world made ahead to Main (once not busy):
+## {generator, looks: [[layers, weapon], ...], built: [SpriteFrames, ...]}.
+func take_prefetch() -> Dictionary:
+	var out := {"generator": _pre["generator"], "looks": _pre.get("looks", []), "built": _pre.get("built", [])}
+	_pre = {}
+	_want = ""
+	return out
+
+
+func _start_prefetch() -> void:
+	if _want == "":
+		return
+	var d := SaveGame.read(_want)  # (sets the layout version this world is made with)
+	if d.is_empty():
+		_want = ""
+		return
+	var seed_value := int(d.get("seed", 0))
+	var cell: Variant = (d.get("hero", {}) as Dictionary).get("cell", null)
+	var cfg := GameData.load_json("res://data/world_gen.json")
+	var made: Array = []
+	_pre = {"path": _want, "seed": seed_value, "cell": cell, "phase": "world", "made": made}
+	_pre["task"] = WorkerThreadPool.add_task(func() -> void:
+		var gen := WorldGenerator.new(seed_value, cfg)
+		made.append(gen)
+		if cell is Vector2i:
+			gen.waystones.near(cell, 90.0)  # (what placing the hero there looks up)
+		SettlementStreamer.warm_up_scenery())
+
+
+func _process(_delta: float) -> void:
+	if _pre.is_empty():
+		return
+	match String(_pre["phase"]):
+		"world":
+			if not WorkerThreadPool.is_task_completed(int(_pre["task"])):
+				return
+			WorkerThreadPool.wait_for_task_completion(int(_pre["task"]))
+			_pre.erase("task")
+			_pre["generator"] = (_pre["made"] as Array)[0]
+			if _want != String(_pre["path"]):
+				_restart_prefetch()
+				return
+			var gen: WorldGenerator = _pre["generator"]
+			var looks: Array = SettlementStreamer.townsfolk_looks(gen.town).filter(func(l: Array) -> bool:
+				return not HeroSprites.is_cached(l[0], l[1], HeroSprites.WALK_ONLY_COLUMNS))
+			var built: Array = []
+			built.resize(looks.size())
+			_pre["looks"] = looks
+			_pre["built"] = built
+			_pre["group"] = WorkerThreadPool.add_group_task(func(i: int) -> void:
+				built[i] = HeroSprites.build(looks[i][0], looks[i][1], HeroSprites.WALK_ONLY_COLUMNS), looks.size())
+			_pre["phase"] = "looks"
+		"looks":
+			if not WorkerThreadPool.is_group_task_completed(int(_pre["group"])):
+				return
+			WorkerThreadPool.wait_for_group_task_completion(int(_pre["group"]))
+			_pre.erase("group")
+			_pre["phase"] = "roads" if _pre["cell"] is Vector2i else "done"
+		"roads":
+			if _want != String(_pre["path"]):
+				_restart_prefetch()
+			elif (_pre["generator"] as WorldGenerator).roads.warm_step(_pre["cell"], PREFETCH_ROAD_USEC, Roads.JUMP_MARGIN, false):
+				_pre["phase"] = "done"
+		"done":
+			if _want != String(_pre["path"]):
+				_restart_prefetch()
+
+
+func _restart_prefetch() -> void:
+	_drop_prefetch()
+	_start_prefetch()
+
+
+## Puts away a world made ahead (only once no worker is on it): its own worker jobs are stopped.
+func _drop_prefetch() -> void:
+	if _pre.is_empty():
+		return
+	var gen: WorldGenerator = _pre.get("generator", null)
+	_pre = {}
+	if gen != null:
+		gen.pois.finish_village_job()
+		gen.roads.stop_prelink()
+		if gen.sites != null:
+			gen.sites.wait_all()
+
+
+func _exit_tree() -> void:
+	if _pre.is_empty():
+		return
+	if _pre.has("task"):
+		WorkerThreadPool.wait_for_task_completion(int(_pre["task"]))
+		if not (_pre["made"] as Array).is_empty():
+			_pre["generator"] = (_pre["made"] as Array)[0]
+	if _pre.has("group"):
+		WorkerThreadPool.wait_for_group_task_completion(int(_pre["group"]))
+	_drop_prefetch()
+
+
+# --- Loading screen ---------------------------------------------------------------
+
+var _loading: CanvasLayer
+var _loading_title: Label
+var _loading_step: Label
+var _loading_bar: ProgressBar
+
+
+## Shows (or updates) the full-screen loading screen: a title, what is happening, and how far (0..1).
+func show_loading(title: String, step: String, done: float) -> void:
+	if _loading == null:
+		_loading = CanvasLayer.new()
+		_loading.layer = 120  # over the menu and the game's HUD
+		var bg := ColorRect.new()
+		bg.color = Color(0.06, 0.05, 0.04, 1.0)  # (as the "catching up" screen that may follow)
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg.mouse_filter = Control.MOUSE_FILTER_STOP  # no second tap on the menu behind
+		_loading.add_child(bg)
+		var col := VBoxContainer.new()
+		col.set_anchors_preset(Control.PRESET_FULL_RECT)
+		col.offset_left = 48
+		col.offset_right = -48
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override("separation", 18)
+		bg.add_child(col)
+		_loading_title = Label.new()
+		_loading_title.add_theme_font_size_override("font_size", 34)
+		_loading_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_loading_title.modulate = Color("f0d68a")
+		col.add_child(_loading_title)
+		_loading_step = Label.new()
+		_loading_step.add_theme_font_size_override("font_size", 22)
+		_loading_step.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_loading_step.modulate = Color(1, 1, 1, 0.75)
+		col.add_child(_loading_step)
+		_loading_bar = ProgressBar.new()
+		_loading_bar.custom_minimum_size = Vector2(0, 28)
+		_loading_bar.max_value = 1.0
+		_loading_bar.step = 0.0
+		_loading_bar.show_percentage = false
+		col.add_child(_loading_bar)
+		add_child(_loading)
+	if title != "":
+		_loading_title.text = title
+	_loading_step.text = step
+	_loading_bar.value = done
+	_loading.visible = true
+
+
+func loading_shown() -> bool:
+	return _loading != null and _loading.visible
+
+
+func hide_loading() -> void:
+	if _loading != null:
+		_loading.visible = false
 
 
 func back_to_menu() -> void:

@@ -50,10 +50,12 @@ static func write(data: Dictionary, path: String = PATH) -> bool:
 ## Reading a save also sets the world's layout version (BuildingShape.layout_version): saves from
 ## before it was stored keep rectangular buildings (so a saved house never ends up under a new
 ## wall); a game with no save (a new one) gets the current layouts. Main reads its save just
-## before it makes the world.
-static func read(path: String = PATH) -> Dictionary:
+## before it makes the world. `set_layout` false only peeks (the menu's character list: a world
+## may be being made for "Continue" on a worker thread meanwhile).
+static func read(path: String = PATH, set_layout: bool = true) -> Dictionary:
 	if not exists(path):
-		BuildingShape.set_layout_version(BuildingShape.CURRENT)
+		if set_layout:
+			BuildingShape.set_layout_version(BuildingShape.CURRENT)
 		return {}
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -69,7 +71,8 @@ static func read(path: String = PATH) -> Dictionary:
 	if version < VERSION:
 		backup_before_migration(path)
 	var d := migrate(v)
-	BuildingShape.set_layout_version(int(d.get("layout_version", 1)))
+	if set_layout:
+		BuildingShape.set_layout_version(int(d.get("layout_version", 1)))
 	return d
 
 

@@ -23,6 +23,7 @@ var _slow_pct := 0.0
 var kind := ""
 var def: Dictionary = {}
 var display_name := ""
+var body_layers: Array[String] = []
 var quest_id := ""  # set on a quest villain (see Quests)
 var spawn_id: Variant
 var home: Vector2i
@@ -54,10 +55,24 @@ func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, targe
 	move_speed_tiles = float(def.get("speed", 2.5))
 	rest_time_min = 2.0
 	rest_time_max = 6.0
-	var body: Array[String] = []
-	for layer in def.get("body", ["clothes", "male_head1"]):
-		body.append(String(layer))
-	setup_walker(world_map, home, HeroSprites.build_cached(body, String(def.get("weapon", "")), MONSTER_COLUMNS), rng_seed)
+	body_layers.clear()
+	var chosen_body: Array = def.get("body", ["clothes", "male_head1"])
+	var variants: Array = def.get("body_variants", [])
+	if not variants.is_empty():
+		var vrng := RandomNumberGenerator.new()
+		vrng.seed = rng_seed
+		var pick = variants[vrng.randi_range(0, variants.size() - 1)]
+		if pick is Array and not (pick as Array).is_empty():
+			chosen_body = pick
+	for layer in chosen_body:
+		body_layers.append(String(layer))
+	var sprite_layers: Array[String] = []
+	for layer in body_layers:
+		if CritterArt.has(layer) or HeroSprites.has_layer(layer) or ResourceLoader.exists(HeroSprites.layer_path(layer)):
+			sprite_layers.append(layer)
+	if sprite_layers.is_empty():
+		sprite_layers = ["skeleton"]  # fallback until rendered sheet exists
+	setup_walker(world_map, home, HeroSprites.build_cached(sprite_layers, String(def.get("weapon", "")), MONSTER_COLUMNS), rng_seed)
 	var tint: Array = def.get("tint", [1, 1, 1])
 	_sprite.modulate = Color(float(tint[0]), float(tint[1]), float(tint[2]))
 	name = "Monster_%s_%d_%d" % [kind, home.x, home.y]
@@ -138,6 +153,14 @@ func is_alive() -> bool:
 	return mode != Mode.DEAD
 
 
+func attack_range() -> int:
+	return maxi(1, int(def.get("attack_range", 1)))
+
+
+func projectile_kind() -> String:
+	return String(def.get("projectile", ""))
+
+
 func step(delta: float) -> void:
 	if mode == Mode.DEAD:
 		_dead_left -= delta
@@ -193,7 +216,9 @@ func _think(delta: float) -> void:
 			if not can_hunt or _chebyshev(cell, home) > leash or dist > leash * 3 or Dungeons.space_key(cell) != Dungeons.space_key(hero.cell):
 				_go_home()
 				return
-			if dist == 1 and _world.generator.relief_allows(cell, hero.cell):  # side by side (never on the same tile: then it steps off first)
+			var reach := attack_range()
+			var in_range := (dist >= 1 and dist <= reach) and (reach > 1 or _world.generator.relief_allows(cell, hero.cell))
+			if in_range:  # melee requires adjacent relief; ranged attacks from 1..attack_range (never on the same tile: steps off first)
 				if mode != Mode.FIGHT:
 					mode = Mode.FIGHT
 					_attack_left = float(def.get("swing_seconds", 2.5)) * 0.5
@@ -325,12 +350,24 @@ func _go_home() -> void:
 
 
 func _attack() -> void:
+	var proj := projectile_kind()
+	if proj != "" and _world != null and hero != null:
+		match proj:
+			"venom_bolt":
+				SpellFx.spawn(_world, "bolt", position, [hero.position], Color("6ed44a"))
+			"sling_stone":
+				MoveFx.spawn(_world, "arrows", position, [hero.position], Color("c8b896"), 1)
+			_:
+				SpellFx.spawn(_world, "bolt", position, [hero.position], Color("d8c89a"))
 	var me := fighter()
 	if _rng.randf() < Combat.hit_chance(float(me["weapon_skill"]), hero.defense_skill()):
 		var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng)
 		if is_disarmed():
 			raw *= DISARMED_DAMAGE
 		hero.take_hit(self, raw)
+		var dot_def: Dictionary = def.get("on_hit_dot", {})
+		if not dot_def.is_empty() and hero != null and hero.can_be_attacked() and hero.has_method("apply_dot"):
+			hero.apply_dot(float(dot_def.get("dps", 1.0)), float(dot_def.get("seconds", 3.0)), String(dot_def.get("kind", "venom")), self)
 	else:
 		hero.dodged(self)
 

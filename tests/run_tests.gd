@@ -276,6 +276,7 @@ func _initialize() -> void:
 	_run("3-biome overhaul: biomes, mountains across biomes, POIs, peaceful mines/caves with miners", _test_three_biome_overhaul)
 	_run("3-biome overhaul: purged monsters absent and dragon loads cleanly", _test_purged_monsters_and_dragon)
 	_run("saves v5: v4->v5 migration remaps 8-biome keys, updates visited counts, cleans stale POIs/quests/grudge", _test_save_v5_migration)
+	_run("test_desert_enemies: desert roster, quests, body_variants, ranged attacks, and venom DoT", preload("res://tests/test_desert_enemies.gd").new(self).all)
 
 	print("")
 	if _failures == 0:

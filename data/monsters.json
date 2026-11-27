@@ -1,5 +1,5 @@
 {
-	"_comment": "Monsters. Each biome lists which kinds spawn there (weight = how common). 'density' = average monsters per 16x16 chunk. Looks: body lists sprite layers. Creatures have their own single sheet with the weapon built in (tools/blender/render_monsters.py); people reuse the hero layers with a tint. skill = weapon skill and Defense (percent). aggro = tiles at which it notices the hero (0 = never starts a fight). Loot: gold range plus chance-weighted items.",
+	"_comment": "Monsters. Each biome lists which kinds spawn there (weight = how common). 'density' = average monsters per 16x16 chunk. Looks: body lists sprite layers. Creatures have their own single sheet with the weapon built in (tools/blender/render_monsters.py); people reuse the hero layers with a tint. skill = weapon skill and Defense (percent). aggro = tiles at which it notices the hero (0 = never starts a fight). Loot: gold range plus chance-weighted items. animal = game animal (counted as hunted, not as a monster fought, in the away summary).",
 	"_toughness": "World monsters get hp x hp, damage x damage and + skill (Combat.monster_def).",
 	"toughness": { "hp": 1.3, "damage": 1.25, "skill": 6 },
 	"density": { "grassland": 0.25, "forest": 0.4, "hills": 0.4, "swamp": 0.5, "deadwood": 0.65, "peaks": 0.65, "meadow": 0.18, "desert": 0.5 },
@@ -15,7 +15,7 @@
 	},
 	"monsters": {
 		"deer": {
-			"name": "Meadow Deer", "hp": 16, "damage": [0, 0], "swing_seconds": 2.0, "skill": 10, "armor": 0,
+			"name": "Meadow Deer", "animal": true, "hp": 16, "damage": [0, 0], "swing_seconds": 2.0, "skill": 10, "armor": 0,
 			"speed": 3.4, "aggro": 0, "timid": true, "flee_range": 6, "body": ["meadow_deer"], "weapon": "", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [0, 0], "items": { "leather": 0.75 } }
 		},

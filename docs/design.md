@@ -325,7 +325,7 @@ Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood →
 
 - When the app is closed, progress continues at a **reduced rate** (proposed: **50%** of online speed), **with no time cap**.
 - On reopening, the game **simulates** the time away using the slider settings, skills, gear and current area. Long absences are simulated statistically, not frame by frame.
-- A **"While you were away…"** screen shows skill gains, resources gathered, loot, gold, rare finds and map revealed.
+- A **"While you were away…"** screen shows only headlines: items found (tap: every item, most valuable first, scrolling), items crafted, total skill % trained (tap: each skill, biggest gain first), monsters fought, areas discovered (tap: the list), fish caught and animals hunted (deer for now). The full detail goes to the log.
 - **Safety rule (adopted):** the hero cannot die offline; they only take fights they would win.
 - **Saving:** autosave every minute and on close/pause; the world is regenerated from the seed, so a save holds only what changed (explored map, the house, bosses beaten, the hero).
 

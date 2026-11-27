@@ -1706,7 +1706,10 @@ func _on_kill(target: Monster) -> void:
 	if not away.is_empty():
 		away["kills"] = int(away["kills"]) + 1
 		away["kills_by"][target.display_name] = int(away["kills_by"].get(target.display_name, 0)) + 1
+		if Combat.is_animal(target.kind):
+			away["hunted"] = int(away.get("hunted", 0)) + 1
 		away["kill_gold"] = int(away["kill_gold"]) + int(loot["gold"])
+		(away["magic_ids"] as Array).append_array(drops)
 		for magic: String in drops:
 			(away["magic"] as Array).append("%s (%s)" % [Gear.name_of(magic), MagicItems.describe(Gear.props(magic))])
 	if target.is_boss:

@@ -2387,12 +2387,22 @@ func _test_offline_progress() -> void:
 	var lines := OfflineProgress.summary_lines(hero, s)
 	_check(lines[0].begins_with("Away for 4 h"), "summary first line: %s" % lines[0])
 	_check(lines.any(func(l: String) -> bool: return l.begins_with("Gathered")), "summary lists what was gathered")
+	var secs := OfflineProgress.summary_sections(s)
+	var items: Array = secs.filter(func(x: Dictionary) -> bool: return String(x["text"]).ends_with("found"))
+	_check(items.size() == 1 and not (items[0]["details"] as Array).is_empty(), "the panel has an items-found headline with a list: %s" % [secs])
+	if items.size() == 1:
+		var worth: Array = (items[0]["details"] as Array).map(func(r: Array) -> int: return int(String(r[1]).replace(",", "").trim_suffix(" g")))
+		for i in worth.size() - 1:
+			_check(int(worth[i]) >= int(worth[i + 1]), "items found are sorted by value: %s" % [worth])
+	_check(secs.any(func(x: Dictionary) -> bool: return String(x["text"]).ends_with("skills trained") and not (x["details"] as Array).is_empty()), "the panel shows skills trained, with a list")
+	_check(Combat.is_animal("deer") and not Combat.is_animal("wolf"), "only deer are hunted animals for now")
 	# A fighter only takes fights they can win, and earns from them.
 	hero.priorities["gather"] = 0.0
 	hero.priorities["combat"] = 100.0
 	hero.equipment["weapon"] = "bardiche:iron_ore"
 	var s2 := OfflineProgress.simulate(hero, 6.0 * 3600.0)  # (no monsters here: the estimated part fights)
 	_check(int(s2["kills"]) > 0, "no monsters defeated by a fighter")
+	_check(OfflineProgress.summary_sections(s2).any(func(x: Dictionary) -> bool: return String(x["text"]).ends_with("fought") or String(x["text"]).ends_with("hunted")), "the panel counts the fights")
 	_check(int(hero.stats["deaths"]) == 0, "died offline")
 	# An explorer reveals real map.
 	hero.priorities["combat"] = 0.0

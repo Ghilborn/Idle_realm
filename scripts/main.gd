@@ -950,7 +950,7 @@ func _catch_up(away: float, boss: Dictionary) -> void:
 	print("Idle Realm: while you were away — ", " | ".join(lines))
 	hero.teleport(hero.cell)  # redraw around the hero
 	_refresh_panels()
-	hud.show_away_summary(lines)
+	hud.show_away_summary(OfflineProgress.duration_text(away), OfflineProgress.summary_sections(summary))
 	save_game()
 
 

@@ -334,6 +334,7 @@ func _run(test_name: String, fn: Callable) -> void:
 	var before := _failures
 	var t0 := Time.get_ticks_msec()
 	fn.call()
+	HeroSprites.clear_caches()  # each test builds its own heroes; kept looks pile up to GBs in one process
 	var secs := (Time.get_ticks_msec() - t0) / 1000.0
 	print("%s#%-3d %6.1fs  %s" % ["  PASS  " if _failures == before else "  FAIL  ", _index, secs, test_name])
 

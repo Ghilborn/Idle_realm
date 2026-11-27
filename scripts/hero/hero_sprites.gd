@@ -262,6 +262,14 @@ static func release_layers() -> void:
 	_meta_lock.unlock()
 
 
+## Forgets every composed look and decoded layer (tests call it between tests, so one process
+## doesn't keep the sprites of every hero it ever built).
+static func clear_caches() -> void:
+	_cache.clear()
+	_outfits.clear()
+	release_layers()
+
+
 ## Places a sprite showing `frames` so the feet land on its node's position.
 static func fit(sprite: AnimatedSprite2D) -> void:
 	var f := sprite.sprite_frames

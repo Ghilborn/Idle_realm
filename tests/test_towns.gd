@@ -13,6 +13,12 @@ const AREA := Rect2i(-3000, -3000, 6000, 6000)
 static var _gen_cache: WorldGenerator
 static var _pairs_cache: Array[Dictionary] = []
 
+## Drops the shared world (static, so it would still be alive at exit: "resources still in use").
+static func release() -> void:
+	_gen_cache = null
+	_pairs_cache.clear()
+
+
 var runner: Object
 
 

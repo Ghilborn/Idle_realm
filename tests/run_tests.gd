@@ -297,6 +297,7 @@ func _initialize() -> void:
 	else:
 		print("%d CHECK(S) FAILED out of %d" % [_failures, _checks])
 	# Worker jobs still running when the process quits crash it (access violation): wait for them all.
+	preload("res://tests/test_towns.gd").release()
 	GroundBlend.finish_jobs()
 	if ThreadJobs.pending() > 0:
 		print("worker jobs still going at the end: %d" % ThreadJobs.pending())

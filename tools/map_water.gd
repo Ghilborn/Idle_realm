@@ -76,6 +76,24 @@ func _init() -> void:
 			big_land.append(int(c["count"] * area / 1000.0))
 	big_land.sort()
 	print("  land components >= 60,000 tiles^2: %d (k tiles^2: %s); home component holds %.1f%% of those" % [big_land.size(), big_land, _home_share(land, n, area)])
+	# Land pieces other than the home one: where, how big, and what walls them in (water or rock).
+	for c: Dictionary in land:
+		if c["count"] * area < 60000.0 or (c["cells"] as PackedInt32Array).has((n / 2) * n + n / 2):
+			continue
+		var cells: PackedInt32Array = c["cells"]
+		var sum := Vector2.ZERO
+		var wet := 0
+		var dry := 0
+		for i in cells:
+			sum += Vector2(i % n, i / n)
+			for nb in [i - 1, i + 1, i - n, i + n]:
+				if nb >= 0 and nb < n * n:
+					if tiles[nb] == WorldGenerator.Tile.WATER:
+						wet += 1
+					elif tiles[nb] == WorldGenerator.Tile.ROCK:
+						dry += 1
+		var mid := sum / cells.size()
+		print("  island: %.0f k tiles^2 at (%d, %d), walled by water %d / rock %d sample edges" % [cells.size() * area / 1000.0, int(mid.x * step - size / 2), int(mid.y * step - size / 2), wet, dry])
 	if png != "":
 		for dy in range(-3, 4):
 			for dx in range(-3, 4):

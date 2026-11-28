@@ -109,7 +109,7 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 	_scale = biome_scale  # (this world's biome scale, fixed when it is made)
 	_marsh_cost = maxf(1.0, GameData.num(cfg.get("marsh", {}), "cost", 2.0))
 	GridPathfinder.marsh_cost = _marsh_cost
-	_setup_regions(cfg.get("biome_regions", {}), seed_value)
+	_setup_regions(cfg.get("biome_regions_v3", cfg.get("biome_regions", {})) if _scale >= 3 else cfg.get("biome_regions", {}), seed_value)
 	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.34)
 	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.12)
 
@@ -188,9 +188,24 @@ var _reg_margin := 250.0  # a block whose centre scores this much better than ev
 var _warp_x := FastNoiseLite.new()
 var _warp_y := FastNoiseLite.new()
 var _big_amp := 0.0
+var _fine_amp := 0.0  # biome scale 3: a small, fast warp that makes borders lobed and fingered
+var _fine_x := FastNoiseLite.new()
+var _fine_y := FastNoiseLite.new()
 var _big_x := FastNoiseLite.new()
 var _big_y := FastNoiseLite.new()
 var _sites: Dictionary = {}  # Vector2i (i, j) -> Vector4(x, y, size, biome)
+# Biome scale 3: random sites instead of the hex lattice. Each `_v3_cell` square holds 0-2 candidate sites (`counts` =
+# the chances of 0, 1, 2) at random places; a candidate stays unless a candidate within `min_dist` has a higher random
+# priority (a Matern thinning: random, yet never two sites close together). The biome is picked at random by `shares`.
+# The site at the origin is always there (a meadow, the biggest size).
+var _v3_cell := 1500.0
+var _v3_counts := PackedFloat32Array([0.25, 0.5, 0.25])
+var _v3_min := 650.0
+var _v3_shares := PackedFloat32Array([0.4, 0.3, 0.3])
+var _v3_adjacent := 2100.0
+var _class3_cache: Dictionary = {}
+var _sites3: Dictionary = {}  # Vector2i cell -> PackedFloat32Array rows (x, y, size, biome)
+var _cands3: Dictionary = {}  # Vector2i cell -> PackedFloat32Array rows (x, y, size, biome, priority)
 var _sites_lock := Mutex.new()
 
 
@@ -200,6 +215,14 @@ func _setup_regions(rc: Dictionary, seed_value: int) -> void:
 	_reg_size = clampf(GameData.num(rc, "size_spread", 0.3), 0.0, 0.6)
 	_reg_meadow = GameData.num(rc, "meadow_size", 1.15)
 	_reg_swap = hash([seed_value, "biome_swap"]) % 2 == 0
+	if _scale >= 3:
+		_v3_cell = GameData.num(rc, "cell", 1500.0)
+		var cn: Array = rc.get("counts", [0.25, 0.5, 0.25])
+		_v3_counts = PackedFloat32Array([float(cn[0]), float(cn[1]), float(cn[2])])
+		_v3_min = GameData.num(rc, "min_dist", 650.0)
+		_v3_adjacent = GameData.num(rc, "adjacent", 2100.0)
+		var sh: Array = rc.get("shares", [0.4, 0.3, 0.3])
+		_v3_shares = PackedFloat32Array([float(sh[0]), float(sh[1]), float(sh[2])])
 	_reg_warp_amp = GameData.num(rc, "warp_amp", 300.0)
 	var freq := GameData.num(rc, "warp_freq", 0.001)
 	var octaves := int(rc.get("warp_octaves", 3))
@@ -212,13 +235,23 @@ func _setup_regions(rc: Dictionary, seed_value: int) -> void:
 		n.frequency = big_freq if big else freq
 		n.fractal_type = FastNoiseLite.FRACTAL_FBM
 		n.fractal_octaves = big_octaves if big else octaves
+	_fine_amp = GameData.num(rc, "fine_warp_amp", 0.0)
+	var fine_freq := GameData.num(rc, "fine_warp_freq", 0.0015)
+	var fine_oct := int(rc.get("fine_warp_octaves", 2))
+	for n: FastNoiseLite in [_fine_x, _fine_y]:
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.frequency = fine_freq
+		n.fractal_type = FastNoiseLite.FRACTAL_FBM
+		n.fractal_octaves = fine_oct
+	_fine_x.seed = seed_value + 2121212
+	_fine_y.seed = seed_value + 3131313
 	_warp_x.seed = seed_value + 424243
 	_warp_y.seed = seed_value + 848489
 	_big_x.seed = seed_value + 1272727
 	_big_y.seed = seed_value + 1696969
 	# Bound on the warp's slope (measured: a component's slope is below about 2 x frequency x octaves). The warp must
 	# not fold the map (amp x slope near 1 or less), or speckles of other biomes appear.
-	var slope := _reg_warp_amp * freq * 2.1 * float(octaves) + _big_amp * big_freq * 2.1 * float(big_octaves)
+	var slope := _reg_warp_amp * freq * 2.1 * float(octaves) + _big_amp * big_freq * 2.1 * float(big_octaves) + _fine_amp * fine_freq * 2.1 * float(fine_oct)
 	_reg_lip = 1.0 + 1.4143 * slope
 	# half a block's diagonal, times that, times the two sites' (1 / size) slopes
 	_reg_margin = 2.0 / (1.0 - _reg_size) * 22.7 * _reg_lip
@@ -253,6 +286,101 @@ func _site(i: int, j: int) -> Vector4:
 	return s
 
 
+## Candidate sites of a scale-3 cell: rows of (x, y, base size, 0, priority). Call with `_sites_lock` held.
+func _cands3_of(i: int, j: int) -> PackedFloat32Array:
+	var key := Vector2i(i, j)
+	var v: Variant = _cands3.get(key)
+	if v != null:
+		return v
+	var out := PackedFloat32Array()
+	var r := cell_random(key, 801)
+	var n := 0 if r < _v3_counts[0] else (1 if r < _v3_counts[0] + _v3_counts[1] else 2)
+	for q in n:
+		var x := (i + cell_random(key, 810 + q * 10)) * _v3_cell
+		var y := (j + cell_random(key, 811 + q * 10)) * _v3_cell
+		var size := 1.0 + (cell_random(key, 812 + q * 10) * 2.0 - 1.0) * _reg_size
+		out.append_array(PackedFloat32Array([x, y, size, 0.0, cell_random(key, 814 + q * 10)]))
+	if i == 0 and j == 0:
+		out.append_array(PackedFloat32Array([0.0, 0.0, 1.0 + _reg_size, 0.0, 10.0]))
+	if _cands3.size() > 20000:
+		_cands3.clear()
+	_cands3[key] = out
+	return out
+
+
+## The sites kept in a scale-3 cell (rows of x, y, size, biome). Call with `_sites_lock` held.
+func _sites3_of(i: int, j: int) -> PackedFloat32Array:
+	var key := Vector2i(i, j)
+	var v: Variant = _sites3.get(key)
+	if v != null:
+		return v
+	var out := PackedFloat32Array()
+	var mine := _cands3_of(i, j)
+	for a in range(0, mine.size(), 5):
+		if not _kept3(i, j, a):
+			continue
+		var cls := _class3(i, j, a)
+		var size := mine[a + 2] * (_reg_meadow if cls == Biome.MEADOW else 1.0)
+		out.append_array(PackedFloat32Array([mine[a], mine[a + 1], size, float(cls)]))
+	if _sites3.size() > 20000:
+		_sites3.clear()
+	_sites3[key] = out
+	return out
+
+
+func _kept3(i: int, j: int, a: int) -> bool:
+	var mine := _cands3_of(i, j)
+	for dj in range(-1, 2):
+		for di in range(-1, 2):
+			var other := _cands3_of(i + di, j + dj)
+			for b in range(0, other.size(), 5):
+				if other[b + 4] > mine[a + 4] and Vector2(other[b] - mine[a], other[b + 1] - mine[a + 1]).length() < _v3_min:
+					return false
+	return true
+
+
+## The biome of kept candidate `a` of cell (i, j): random by `shares`, but never one that a stronger site within
+## `adjacent` tiles already has (so neighbouring regions mostly differ, as on the lattice, yet at random places).
+## The recursion follows strictly rising priorities, so it ends.
+func _class3(i: int, j: int, a: int) -> int:
+	var key := Vector3i(i, j, a)
+	var v: Variant = _class3_cache.get(key)
+	if v != null:
+		return int(v)
+	var mine := _cands3_of(i, j)
+	var used := [false, false, false]
+	if i == 0 and j == 0 and mine[a + 4] >= 10.0:
+		_class3_cache[key] = Biome.MEADOW
+		return Biome.MEADOW
+	for dj in range(-2, 3):
+		for di in range(-2, 3):
+			var other := _cands3_of(i + di, j + dj)
+			for b in range(0, other.size(), 5):
+				if other[b + 4] > mine[a + 4] and Vector2(other[b] - mine[a], other[b + 1] - mine[a + 1]).length() < _v3_adjacent and _kept3(i + di, j + dj, b):
+					used[_class3(i + di, j + dj, b)] = true
+	var w := [_v3_shares[0], _v3_shares[1], _v3_shares[2]]
+	var total := 0.0
+	for c in 3:
+		if used[c]:
+			w[c] = 0.0
+		total += w[c]
+	if total <= 0.0:
+		w = [_v3_shares[0], _v3_shares[1], _v3_shares[2]]
+		total = 1.0
+	var pick := cell_random(Vector2i(i, j), 830 + a) * total
+	var cls := 2
+	var acc := 0.0
+	for c in 3:
+		acc += w[c]
+		if pick < acc:
+			cls = c
+			break
+	if _class3_cache.size() > 20000:
+		_class3_cache.clear()
+	_class3_cache[key] = cls
+	return cls
+
+
 const _REG_BLOCK := 32  # tiles per cache block
 var _region_small: Dictionary = {}  # the same for 8-tile blocks inside mixed ones
 var _region_blocks: Dictionary = {}  # block key -> biome (int), or the PackedFloat32Array of the sites that may win in it
@@ -262,6 +390,8 @@ func _warped(at: Vector2) -> Vector2:
 	var p := Vector2(at.x + _warp_x.get_noise_2d(at.x, at.y) * _reg_warp_amp, at.y + _warp_y.get_noise_2d(at.x, at.y) * _reg_warp_amp)
 	if _big_amp > 0.0:
 		p += Vector2(_big_x.get_noise_2d(at.x, at.y), _big_y.get_noise_2d(at.x, at.y)) * _big_amp
+	if _fine_amp > 0.0:
+		p += Vector2(_fine_x.get_noise_2d(at.x, at.y), _fine_y.get_noise_2d(at.x, at.y)) * _fine_amp
 	return p
 
 
@@ -348,6 +478,18 @@ func _region_narrow(cands: PackedFloat32Array, sx: int, sy: int) -> Variant:
 
 ## The sites near a warped point as (x, y, size, biome, score) rows, flat; score = distance / size.
 func _region_scores(p: Vector2) -> PackedFloat32Array:
+	if _scale >= 3:
+		var out3 := PackedFloat32Array()
+		var ci := floori(p.x / _v3_cell)
+		var cj := floori(p.y / _v3_cell)
+		_sites_lock.lock()
+		for j in range(cj - 2, cj + 3):
+			for i in range(ci - 2, ci + 3):
+				var rows := _sites3_of(i, j)
+				for k in range(0, rows.size(), 4):
+					out3.append_array(PackedFloat32Array([rows[k], rows[k + 1], rows[k + 2], rows[k + 3], sqrt((rows[k] - p.x) * (rows[k] - p.x) + (rows[k + 1] - p.y) * (rows[k + 1] - p.y)) / rows[k + 2]]))
+		_sites_lock.unlock()
+		return out3
 	var row := _reg_spacing * 0.8660254
 	var j0 := floori(p.y / row)
 	var out := PackedFloat32Array()

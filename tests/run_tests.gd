@@ -556,7 +556,10 @@ func _test_biomes() -> void:
 					elif t == WorldGenerator.Tile.ROCK: rocks[b] += 1
 		var M := WorldGenerator.Biome.MEADOW
 		var share := func(arr: Array, b: int) -> float: return float(arr[b]) / maxf(1.0, per[b])
-		_check(share.call(water, WorldGenerator.Biome.SWAMP) > share.call(water, M) * 1.5, "seed %d: swamp isn't wetter than meadow" % s)
+		if g.water == null:
+			_check(share.call(water, WorldGenerator.Biome.SWAMP) > share.call(water, M) * 1.5, "seed %d: swamp isn't wetter than meadow" % s)
+		else:  # (biome scale 3: a meadow anchor may sit on a big lake; the swamp is simply wet)
+			_check(share.call(water, WorldGenerator.Biome.SWAMP) > 0.1, "seed %d: the swamp is wet" % s)
 		# (biome scale 3: meadows have almost no ponds left and any biome may hold a big lake, so desert is compared with the swamp)
 		var dry_ref: float = share.call(water, M) if g.water == null else share.call(water, WorldGenerator.Biome.SWAMP)
 		_check(share.call(water, WorldGenerator.Biome.DESERT) < dry_ref, "seed %d: desert shouldn't be wetter than meadow" % s)

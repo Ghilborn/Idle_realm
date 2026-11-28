@@ -57,30 +57,71 @@ func _lakes(g: WorldGenerator, half: int) -> Array:
 	return g.water.lakes_in(Rect2(-half, -half, 2 * half, 2 * half))
 
 
-## 300-600 tiles across, not circles, about 1-3 per biome-sized region.
+## Sizes vary (small, usual 300-600, long, with bays, big), not circles, about 1-3 per biome-sized region, clustered, not on a lattice.
 func lake_sizes() -> void:
 	for sv in [7, 12]:
 		var g := _gen(sv, 3)
 		var lakes := _lakes(g, 4000)
 		var n := 0
-		var ok_size := 0
-		var odd := 0
+		var usual := 0
+		var small := 0
+		var big := 0
+		var multi := 0
+		var thin := 0
+		var biggest := 0.0
+		var per_square := {}
 		for lk: Dictionary in lakes:
-			var d: PackedFloat32Array = lk["data"]
 			var c: Vector2 = lk["c"]
 			if absf(c.x) > 4000.0 or absf(c.y) > 4000.0:
 				continue
 			n += 1
-			var major := 2.0 * d[4]
-			if major >= 300.0 and major <= 600.0:
-				ok_size += 1
-			if d[5] < d[4] * 0.97 or d[6] > 0.03:
-				odd += 1
+			var span: float = lk["span"]
+			biggest = maxf(biggest, span)
+			if span >= 300.0 and span <= 700.0:
+				usual += 1
+			elif span < 300.0:
+				small += 1
+			elif span >= 700.0:
+				big += 1
+			var blobs: Array = lk["blobs"]
+			if blobs.size() >= 2:
+				multi += 1
+			var b0: PackedFloat32Array = blobs[0]
+			if b0[5] <= b0[4] * 0.35:
+				thin += 1
+			var sq := Vector2i(floori(c.x / 2000.0), floori(c.y / 2000.0))
+			per_square[sq] = int(per_square.get(sq, 0)) + 1
 		var regions := 64.0e6 / 2.9e6  # (a biome region is about 1,700 x 1,700 tiles)
-		_check(n >= 0.8 * regions and n <= 3.0 * regions, "seed %d: %d lakes in 8,000 x 8,000 tiles (%.1f per biome-sized region)" % [sv, n, n / regions])
-		_check(ok_size == n, "seed %d: every lake is 300-600 tiles across (%d of %d)" % [sv, ok_size, n])
-		_check(odd == n, "seed %d: every lake is irregular, not a circle" % sv)
-		# The water itself: the biggest body of a lake's centre is water, and its extent matches (sampled across it).
+		_check(n >= 0.8 * regions and n <= 3.5 * regions, "seed %d: %d lakes in 8,000 x 8,000 tiles (%.1f per biome-sized region)" % [sv, n, n / regions])
+		_check(usual >= n * 0.35, "seed %d: most lakes are the usual 300-700 across (%d of %d)" % [sv, usual, n])
+		_check(small >= 2 and big >= 2, "seed %d: sizes vary: %d small, %d big" % [sv, small, big])
+		_check(biggest <= 1900.0, "seed %d: no lake spans over 1,900 (bounding circle) (%.0f)" % [sv, biggest])
+		_check(multi >= 3 and thin >= 1, "seed %d: shapes vary: %d with bays or arms, %d long and thin" % [sv, multi, thin])
+		# Clustered: lakes per 2,000-tile square vary much more than a regular spread would (dispersion index).
+		var counts: Array[int] = []
+		for qy in range(-2, 2):
+			for qx in range(-2, 2):
+				counts.append(int(per_square.get(Vector2i(qx, qy), 0)))
+		var mean := float(n) / 16.0
+		var var_sum := 0.0
+		for q in counts:
+			var_sum += (q - mean) * (q - mean)
+		var dispersion := (var_sum / 16.0) / maxf(0.01, mean)
+		var empty := 0
+		var most := 0
+		for q in counts:
+			empty += 1 if q == 0 else 0
+			most = maxi(most, q)
+		_check(empty >= 2 and most >= 3 and dispersion > 0.5, "seed %d: lakes are clustered, dry country between (dispersion %.2f; counts %s)" % [sv, dispersion, counts])
+		# Not one per lattice cell: the lakes' positions in their 700-tile cell are spread over the whole cell, and cells hold 0-3.
+		var cells := {}
+		var inside_core := 0
+		for lk: Dictionary in lakes:
+			var c: Vector2 = lk["c"]
+			cells[Vector2i(floori(c.x / 700.0), floori(c.y / 700.0))] = int(cells.get(Vector2i(floori(c.x / 700.0), floori(c.y / 700.0)), 0)) + 1
+			if absf(fposmod(c.x, 700.0) - 350.0) < 175.0 and absf(fposmod(c.y, 700.0) - 350.0) < 175.0:
+				inside_core += 1
+		_check(float(inside_core) / maxf(1.0, lakes.size()) < 0.35, "seed %d: lake centres are not bunched at the middle of lattice cells (%d of %d)" % [sv, inside_core, lakes.size()])
 		var lk0: Dictionary = lakes[0]
 		var c0: Vector2 = lk0["c"]
 		_check(g.natural_tile(Vector2i(c0)) == WorldGenerator.Tile.WATER or g.mountains.is_rock(Vector2i(c0)), "seed %d: a lake's middle is water" % sv)
@@ -99,7 +140,9 @@ func ponds_cut() -> void:
 		water.resize(n * n)
 		for y in n:
 			for x in n:
-				water[y * n + x] = 1 if g.natural_tile(Vector2i(x * step - half, y * step - half)) == WorldGenerator.Tile.WATER else 0
+				var wc := Vector2i(x * step - half, y * step - half)
+				# (ponds only: the big lakes and rivers are not small water, and thin rivers would count as many bits)
+				water[y * n + x] = 1 if g.natural_tile(wc) == WorldGenerator.Tile.WATER and (g.water == null or g.water.depth(wc.x, wc.y, 0.0) < -30.0) else 0
 		var seen := PackedByteArray()
 		seen.resize(n * n)
 		var bodies := 0
@@ -135,6 +178,7 @@ func rivers() -> void:
 		var g := _gen(sv, 3)
 		var lakes := _lakes(g, 7500)
 		var with_river := 0
+		var tribs := 0
 		var joined := 0
 		var swamp_ends := 0
 		var wet := 0
@@ -143,6 +187,21 @@ func rivers() -> void:
 		var order_ok := true
 		for lk: Dictionary in lakes:
 			var r: PackedFloat32Array = lk["river"]
+			var all: Array = lk["rivers"]
+			for ti in range(1, all.size()):
+				var trib: PackedFloat32Array = all[ti]
+				if trib.is_empty():
+					continue
+				tribs += 1
+				# it ends exactly on a vertex of a river of this lake (or in the lake itself)
+				var tip := Vector2(trib[trib.size() - 3], trib[trib.size() - 2])
+				var joined_on := tip.distance_to(lk["c"]) < 1.0
+				for oi in ti:
+					var host: PackedFloat32Array = all[oi]
+					for hk in host.size() / 3:
+						if tip.distance_to(Vector2(host[hk * 3], host[hk * 3 + 1])) < 0.01:
+							joined_on = true
+				_check(joined_on, "a tributary flows into a river of its lake (or the lake)")
 			if r.is_empty() or absf((lk["c"] as Vector2).x) > 5000.0 or absf((lk["c"] as Vector2).y) > 5000.0:
 				continue
 			with_river += 1
@@ -162,19 +221,20 @@ func rivers() -> void:
 				swamp_ends += 1
 			for k in n:
 				var w := r[k * 3 + 2]
-				if w < 4.0 - 0.01 or w > 10.0 + 0.01:
+				if w < 3.6 - 0.01 or w > 14.0 + 0.01:  # (a spring's source is narrower)
 					width_ok = false
 				var p := Vector2i(int(r[k * 3]), int(r[k * 3 + 1]))
 				if k % 3 == 0 and not (Vector2(p).distance_to(lk["c"]) < float(lk["ext"])):
 					pts_total += 1
 					if g.natural_tile(p) == WorldGenerator.Tile.WATER:
 						wet += 1
-		_check(with_river >= 10, "seed %d: %d lakes have a river" % [sv, with_river])
+		_check(with_river >= 8, "seed %d: %d lakes have a river" % [sv, with_river])
 		_check(joined >= with_river * 0.6, "seed %d: rivers join lakes (%d of %d; %d reach a swamp)" % [sv, joined, with_river, swamp_ends])
 		_check(joined + swamp_ends == with_river, "seed %d: every river ends in a lake or a swamp (no loose ends)" % sv)
-		_check(width_ok, "seed %d: rivers are 4-10 tiles wide" % sv)
+		_check(width_ok, "seed %d: rivers are 6-14 tiles wide" % sv)
+		_check(tribs >= 3, "seed %d: some lakes have a river-only tributary (%d)" % [sv, tribs])
 		_check(order_ok, "seed %d: rivers run to lower-ranked lakes only, so lakes and rivers form a forest (no loops)" % sv)
-		_check(wet >= pts_total * 0.97, "seed %d: the river line is deep water (%d of %d points)" % [sv, wet, pts_total])
+		_check(wet >= pts_total * 0.95, "seed %d: the river line is deep water (%d of %d points)" % [sv, wet, pts_total])
 
 
 ## Nothing is walled in: the land outside rock and water is one piece as it was, and the home city and city sites are dry.

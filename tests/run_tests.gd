@@ -204,6 +204,9 @@ func _initialize() -> void:
 	_run("towns: trade roads pass through the towns", preload("res://tests/test_towns.gd").new(self).waypoints)
 	_run("towns: a town in the world, find_service hits its shops, old versions have none", preload("res://tests/test_towns.gd").new(self).in_the_world)
 	_run("towns: city layouts v4 and v5 are untouched", preload("res://tests/test_towns.gd").new(self).cities_unchanged)
+	_run("towns: shapes (crossroads, T, Y, lakefront, mining) lay out soundly and repeatably", preload("res://tests/test_town_shapes.gd").new(self).layouts_are_sound)
+	_run("towns: the trader shape is the unchanged default", preload("res://tests/test_town_shapes.gd").new(self).trader_is_default)
+	_run("towns: the shape is chosen from the site (junction, lake shore, mountain foot)", preload("res://tests/test_town_shapes.gd").new(self).chosen_from_the_site)
 	_run("open cities: about 70 buildings, every trade once, needed services present", preload("res://tests/test_open_cities.gd").new(self).counts_and_types)
 	_run("open cities: 3+ clear cells between buildings and to walls", preload("res://tests/test_open_cities.gd").new(self).gaps)
 	_run("open cities: one plot for sale, big enough for the keep, inside the wall, on a street", preload("res://tests/test_open_cities.gd").new(self).one_plot)
@@ -313,6 +316,7 @@ func _initialize() -> void:
 		print("%d CHECK(S) FAILED out of %d" % [_failures, _checks])
 	# Worker jobs still running when the process quits crash it (access violation): wait for them all.
 	preload("res://tests/test_towns.gd").release()
+	preload("res://tests/test_town_shapes.gd").release()
 	GroundBlend.finish_jobs()
 	if ThreadJobs.pending() > 0:
 		print("worker jobs still going at the end: %d" % ThreadJobs.pending())

@@ -34,6 +34,34 @@
 			}
 		}
 	},
+	"town_shapes": {
+		"_note": "Town shapes (towns v2, docs/plans/towns_and_roads.md): overrides merged into tiers.town by SettlementLayout.town_data (lots are merged key by key, everything else replaced). The plan gives shape, axis, fwd (+1: the road's far city is towards +u) and side (+-1 across the street: towards the lake, the rock face or the joining street). lanes: both (v1, one each side), landward (two, away from `side`), none. home_where: round-robin anchors for homes (laneN, endN, armN = 26 tiles along an extra street); where side_quay / side_track place on the jetty promenade / the ore track. home_types: homes cycle these types.",
+		"trader": {},
+		"crossroads": {
+			"homes": [5, 8], "lanes": "none", "home_where": ["arm0", "arm1", "end0", "end1"],
+			"core": [["tavern", "square"], ["inn", "street"], ["general_store", "square"], ["blacksmith", "street"], ["tailor", "street"], ["carpenter", "street"], ["alchemist", "street"], ["trader_yard", "yard"]],
+			"optional": {"hospital": 0.5, "stables": 0.9},
+			"lots": {"inn": {"w": [9, 10], "d": [7, 8]}}
+		},
+		"tjunction": {
+			"homes": [4, 7], "lanes": "landward", "home_where": ["lane0", "arm0", "lane1", "end0", "end1"]
+		},
+		"yjunction": {
+			"homes": [4, 7], "lanes": "landward", "home_where": ["lane0", "arm0", "lane1", "end0", "end1"], "fork_back": 16, "fork_slope": 0.6
+		},
+		"lakefront": {
+			"homes": [4, 6], "lanes": "landward", "home_where": ["lane0", "lane1", "end0", "end1"], "jetty_len": 14,
+			"core": [["tavern", "square"], ["general_store", "square"], ["fishmonger", "side_quay"], ["shipwright", "side_quay"], ["blacksmith", "street"], ["tailor", "street"], ["carpenter", "street"], ["trader_yard", "yard"]],
+			"optional": {"hospital": 0.4, "stables": 0.4},
+			"lots": {"fishmonger": {"w": [7, 8], "d": [6, 7]}, "shipwright": {"w": [9, 11], "d": [7, 8]}}
+		},
+		"mining": {
+			"homes": [6, 9], "lanes": "landward", "home_where": ["side_track", "lane0", "side_track", "lane1", "end0", "end1"], "home_types": ["miners_hut", "miners_hut", "house"],
+			"core": [["tavern", "square"], ["general_store", "square"], ["blacksmith", "street"], ["smelter", "side_track"], ["trader_yard", "yard"]],
+			"optional": {"hospital": 0.4, "stables": 0.4, "carpenter": 0.6},
+			"lots": {"smelter": {"w": [8, 10], "d": [6, 8]}, "miners_hut": {"w": [5, 7], "d": [5, 6]}, "trader_yard": {"w": [10, 11], "d": [8, 9]}}
+		}
+	},
 	"site": {
 		"_note": "Sites sampled from the world (SiteSampler, roadmap 14.3). The height noise, sampled every 'coarse' tiles and blended, is measured from the site's low ground (the level_base_pct percentile of its land): each level_step above that, past level_offset, is one level, up to max_level (the castle's motte may add one). A tile may be at most one level per edge_flat tiles in from the site's edge (the world beyond is flat). Raised patches under min_patch tiles are levelled.",
 		"coarse": 10, "level_base_pct": 0.5, "level_offset": 0.12, "level_step": 0.16, "max_level": 2, "edge_flat": 12, "min_patch": 600

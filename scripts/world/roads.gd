@@ -1241,7 +1241,7 @@ func _draw_line(a: Vector2i, b: Vector2i, width: int, outer: bool, register: boo
 					if outer and gen.sites != null and not gen.sites.city_plan_at(cell).is_empty():
 						continue  # (a trade road stops at an extra city's site; the inside is _highway_gates')
 					var here := gen.pois.poi_at(cell)
-					if not here.is_empty() and not (here["type"] == "city" and (here["town"] as SettlementTown).kind_at(cell) == SettlementTown.Kind.CLEARING):
+					if not here.is_empty() and not ((here["type"] == "city" or here["type"] == "town") and (here["town"] as SettlementTown).kind_at(cell) == SettlementTown.Kind.CLEARING):
 						continue  # (an extra city's open ground is crossed like the home city's)
 				var chunk := Vector2i(floori(float(cell.x) / CHUNK), floori(float(cell.y) / CHUNK))
 				if not _cells.has(chunk):

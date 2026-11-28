@@ -41,7 +41,7 @@
 		"_note": "Towns on the trade roads (docs/plans/towns_and_roads.md), only when BuildingShape.layout_version >= min_version. Every trade road (a highway between two linked cities) gets a town every `every` tiles: evenly spaced between end_margin from either city (usable length / every, rounded down, plus one; at most max_per_road), each at the best scoring spot within slide (along, every slide_step) and offset (across, every offset_step) of the straight segment; stray = score lost per tile of distance from it. A spot needs land: no rock or water within core_radius of the centre or on the strip_half-wide strip the road runs along, and a land share of the site sampled (every score_step) of at least min_land. No town within home_min of the origin (the start lays out no town: roads only ask for a town when a link reaches it, up to ~600 tiles from a location near the start); two towns of roads at the same city are at least min_spacing apart (the higher-priority one stays).",
 		"enabled": true, "min_version": 5,
 		"every": 520, "end_margin": 300, "max_per_road": 6, "slide": 90, "slide_step": 45, "offset": 70, "offset_step": 70, "stray": 0.0004,
-		"score_step": 12, "core_radius": 46, "dry": {"core": 44, "fade": 30}, "strip_half": 12, "min_land": 0.85, "home_min": 750, "min_spacing": 330,
+		"score_step": 12, "core_radius": 30, "dry": {"core": 36, "fade": 24}, "strip_half": 12, "min_land": 0.85, "home_min": 750, "min_spacing": 330,
 		"names": {"first": ["Mill", "Cross", "Wain", "Fair", "Toll", "Hay", "Bell", "Cart", "Mar", "Lantern", "Furrow", "Pack"],
 			"second": ["stead", "ford", "wick", "bury", "ton", "stow", "mere", "hythe", "market", "way"]}
 	},

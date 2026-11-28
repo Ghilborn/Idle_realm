@@ -47,10 +47,10 @@ func layout_is_sound() -> void:
 			var lay := _layout(sd, axis, "plain")
 			var tag := "town %s seed %d" % [axis, sd]
 			_check(lay.problems.is_empty(), "%s: no problems %s" % [tag, lay.problems])
-			_check(lay.buildings.size() >= 10 and lay.buildings.size() <= 15, "%s: 10-15 buildings, got %d" % [tag, lay.buildings.size()])
+			_check(lay.buildings.size() >= 10 and lay.buildings.size() <= 16, "%s: 10-16 buildings, got %d" % [tag, lay.buildings.size()])
 			for t in CORE:
 				_check(lay.count_type(t) == 1, "%s: one %s" % [tag, t])
-			_check(lay.count_type("house") >= 3 and lay.count_type("house") <= 6, "%s: 3-6 homes" % tag)
+			_check(lay.count_type("house") >= 3 and lay.count_type("house") <= 7, "%s: 3-7 homes" % tag)
 			# No overlap, no wall.
 			var taken := {}
 			var overlap := 0

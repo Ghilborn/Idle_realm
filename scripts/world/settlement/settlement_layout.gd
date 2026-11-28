@@ -3702,8 +3702,10 @@ func _run_town() -> void:
 			elif qk == Kind.SIDE:
 				keys.append(Vector3i(2, i, f))
 	var yard_side := 1 if rng.randf() < 0.5 else -1
-	var yard_end := along - 28 if rng.randf() < 0.5 else 28
-	var anchors := {"square": _uv(mid, v0, vertical), "street": _uv(mid, v0, vertical), "yard": _uv(yard_end, v0 + yard_side * 10, vertical)}
+	var yard_in := int(tcfg.get("yard_inset", 24))
+	var yard_end := along - yard_in if rng.randf() < 0.5 else yard_in
+	var end_in := int(tcfg.get("end_home_inset", 22))
+	var anchors := {"end0": _uv(end_in, v0 - 7, vertical), "end1": _uv(along - 1 - end_in, v0 + 7, vertical), "square": _uv(mid, v0, vertical), "street": _uv(mid, v0, vertical), "yard": _uv(yard_end, v0 + yard_side * 10, vertical)}
 	var plan: Array = []  # [type, where]
 	for entry: Array in tcfg.get("core", []):
 		plan.append([String(entry[0]), String(entry[1])])
@@ -3714,7 +3716,7 @@ func _run_town() -> void:
 			plan.append([t, "street"])
 	var hr := _vr("homes", [3, 6])
 	for k in rng.randi_range(hr.x, hr.y):
-		plan.append(["house", "lane%d" % (k % 2)])
+		plan.append(["house", ["lane0", "end0", "lane1", "end1"][k % 4]])
 	var lots_rng := _rng("lots")
 	var gap := int(tcfg.get("gap", 3))
 	var lots: Dictionary = tcfg.get("lots", {})
@@ -3781,6 +3783,48 @@ func _run_town() -> void:
 				if has(q) and is_street_kind(kind[idx(q)]):
 					hitching_posts.append({"cell": q, "reason": "door"})
 					break
+	# A small garden behind each home (the cells opposite its door).
+	var gd := int(tcfg.get("garden_depth", 3))
+	for b in buildings:
+		if b.type != "house":
+			continue
+		var br: Rect2i = b.rect
+		var back: Vector2i = -FACINGS[b.facing]
+		var cells_b: Array[Vector2i] = []
+		for y in range(br.position.y, br.end.y):
+			for x in range(br.position.x, br.end.x):
+				var c := Vector2i(x, y)
+				if has(c + back) and kind[idx(c + back)] != Kind.BUILDING:
+					for dd in range(1, gd + 1):
+						cells_b.append(c + back * dd)
+		for c in cells_b:
+			if has(c) and (kind[idx(c)] == Kind.YARD or kind[idx(c)] == Kind.GRASS):
+				kind[idx(c)] = Kind.GARDEN
+	# Kitchen fields just outside the fence, along the road at both ends of the street.
+	var fc: Dictionary = tcfg.get("fields", {})
+	if not fc.is_empty():
+		var frng := _rng("fields")
+		var crops: Array = fc.get("crops", ["wheat"])
+		var flen := int(fc.get("len", 8))
+		var fdep := int(fc.get("depth", 11))
+		for end in 2:
+			for side in [-1, 1]:
+				if frng.randf() > float(fc.get("chance", 0.85)):
+					continue
+				var u1 := 1 if end == 0 else along - 1 - flen
+				var vs: int = v0 + side * (mw / 2 + 2) if side > 0 else v0 - (mw / 2 + 2) - fdep + 1
+				var fr := Rect2i(_uv(u1, vs, vertical), Vector2i(fdep, flen) if vertical else Vector2i(flen, fdep))
+				var okf := true
+				for y in range(fr.position.y, fr.end.y):
+					for x in range(fr.position.x, fr.end.x):
+						if not has(Vector2i(x, y)) or kind[idx(Vector2i(x, y))] != Kind.GRASS:
+							okf = false
+				if not okf:
+					continue
+				for y in range(fr.position.y, fr.end.y):
+					for x in range(fr.position.x, fr.end.x):
+						kind[idx(Vector2i(x, y))] = Kind.FIELD
+				fields.append({"rect": fr, "crop": String(crops[frng.randi_range(0, crops.size() - 1)])})
 	# The fence (or hedge) round the edge, open where the street crosses it.
 	var fi := int(tcfg.get("fence_inset", 5))
 	var fgap := int(tcfg.get("fence_gap", 5))

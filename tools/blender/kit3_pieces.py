@@ -102,7 +102,7 @@ def set_top(cfg):
 # --------------------------------------------------------------------------------------------------------------
 # Labelled render context: several kit v2 scenes (and proxy boxes) merged on the global lattice
 # --------------------------------------------------------------------------------------------------------------
-CLS_SOLID, CLS_GLOW, CLS_MAGIC = 1, 2, 3
+CLS_SOLID, CLS_GLOW, CLS_MAGIC, CLS_GLOW_ALB = 1, 2, 3, 4
 
 
 def _scene_rgb(S):
@@ -153,7 +153,9 @@ class Field:
             g = S.glow[t]
             mm = getattr(S, "magic_mats", None)
             cc = np.where(g, CLS_GLOW, CLS_SOLID).astype(np.uint8)
-            if mm:
+            if getattr(S, "glow_albedo", False):
+                cc[g] = CLS_GLOW_ALB
+            elif mm:
                 cc[g & np.isin(S.mat[t], list(mm))] = CLS_MAGIC
             cls[ii] = cc
         # z resample: isotropic GV -> VZ (1 sheet px); the field's z origin stays on a whole number of px
@@ -262,6 +264,7 @@ def faces(F):
         em = GLOW_AMBER * (1 - h * 0.5) + GLOW_HOT * (h * 0.5)
         em = np.where((cl == CLS_MAGIC)[:, None], GLOW_MAGIC, em)
         em = np.power(em, 2.2).astype(np.float32)
+        em = np.where((cl == CLS_GLOW_ALB)[:, None], alb, em)
         for k in np.unique(cl):
             s1 = cl == k
             for ll in np.unique(lab[s1]):

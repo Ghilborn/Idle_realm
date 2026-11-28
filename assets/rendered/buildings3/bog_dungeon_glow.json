@@ -1,0 +1,75 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "bog_dungeon",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "bog_dungeon_glow.png",
+   946,
+   317
+  ]
+ ],
+ "pieces": {
+  "bog_cave_entrance_glow": {
+   "anchor": [
+    287,
+    161
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "lit": true,
+   "of": "bog_cave_entrance",
+   "overlay": true,
+   "page": "bog_dungeon_glow.png",
+   "rect": [
+    0,
+    0,
+    467,
+    317
+   ]
+  },
+  "bog_iron_brazier_glow": {
+   "anchor": [
+    140,
+    106
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "bog_iron_brazier",
+   "overlay": true,
+   "page": "bog_dungeon_glow.png",
+   "rect": [
+    467,
+    0,
+    283,
+    197
+   ]
+  },
+  "bog_rot_fungi_glow": {
+   "anchor": [
+    101,
+    65
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "bog_rot_fungi",
+   "overlay": true,
+   "page": "bog_dungeon_glow.png",
+   "rect": [
+    750,
+    0,
+    196,
+    127
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "bog_dungeon_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

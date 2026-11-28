@@ -92,14 +92,27 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 			var prop := PropArt.new()
 			prop.dungeons = world.generator.dungeons
 			prop.setup(world, w["cell"], w["kind"])
+			if String(lay.get("style", "")) == "swamp_cave" and (w["kind"] == "stairs_up" or w["kind"] == "stairs_down"):
+				prop.modulate = Color(0.36, 0.35, 0.27)
 			prop.visible = world.is_shown(w["cell"])
 			world.add_child(prop)
 			nodes.append(prop)
-		if bool(lay.get("mineable", false)):
+		if Dungeons.is_cave_style(lay):
+			var is_swamp := String(lay.get("style", "")) == "swamp_cave"
+			if is_swamp:
+				var bog_floor := CaveEdges.BogFloor.new()
+				world.add_child(bog_floor)
+				bog_floor.setup(world, lay, rect)
+				nodes.append(bog_floor)
 			var edges := CaveEdges.new()
 			world.add_child(edges)
 			edges.setup(world, lay, rect)
 			nodes.append(edges)
+			if is_swamp:
+				var bkit := BogKit.new()
+				world.add_child(bkit)
+				bkit.setup_dungeon(world, lay, rect)
+				nodes.append(bkit)
 		elif String(lay.get("style", "")) == "crypt":
 			var kit := DungeonKit.new()
 			world.add_child(kit)
@@ -153,6 +166,7 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 	var use_cemetery_kit := String(p.get("type", "")) == "cemetery" and p.has("cemetery_kit") and CemeteryKit.is_available()
 	var use_camp_kit := String(p.get("type", "")) == "camp" and p.has("camp_kit") and CampKit.is_available()
 	var use_fort_kit := String(p.get("type", "")) == "fort" and p.has("fort_kit") and FortKit.is_available()
+	var is_swamp_grotto := String(p.get("type", "")) == "swamp_grotto" and p.has("swamp_grotto_kit")
 	if use_cemetery_kit:
 		var kit := CemeteryKit.new()
 		world.add_child(kit)
@@ -168,6 +182,11 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		world.add_child(fkit)
 		fkit.setup(world, p)
 		nodes.append(fkit)
+	if is_swamp_grotto:
+		var gkit := BogKit.new()
+		world.add_child(gkit)
+		gkit.setup_grotto(world, p)
+		nodes.append(gkit)
 	# Spawn buildings BEFORE props so indoor props (e.g. Fort Barracks chest) see
 	# `Building._with_interior` during `PropArt.setup` and join `building_parts`.
 	for b: Dictionary in p["buildings"]:
@@ -187,6 +206,8 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		if use_camp_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["tent", "campfire"]):
 			continue
 		if use_fort_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["campfire", "brazier", "crate"]):
+			continue
+		if is_swamp_grotto and BogKit.has_entrance() and bool(pr.get("kit_handled", false)):
 			continue
 		var prop := PropArt.new()
 		if String(pr["kind"]) == "chest":
@@ -247,6 +268,10 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 					(n as Npc).visible = true
 			elif n is DungeonKit:
 				(n as DungeonKit).on_cells_revealed(cells)
+			elif n is CaveEdges.BogFloor:
+				(n as CaveEdges.BogFloor).on_cells_revealed(cells)
+			elif n is BogKit:
+				(n as BogKit).on_cells_revealed(cells)
 	if _active.is_empty():
 		return
 	for a: Dictionary in _active.values():
@@ -271,6 +296,9 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 			if n is FortKit:
 				(n as FortKit).on_cells_revealed(cells)
 				continue
+			if n is BogKit:
+				(n as BogKit).on_cells_revealed(cells)
+				continue
 			if n.visible:
 				continue
 			var at: Vector2i = n.cell if n is PropArt else (n.get_meta("cell", Vector2i(-99999, 0)) as Vector2i)
@@ -278,3 +306,383 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 				n.visible = true
 		if hero != null:
 			hero.discover_poi(p)
+
+
+## Data-driven Kit v3 (`assets/rendered/buildings3/bog_dungeon.{png,json}`) renderer for both
+## underground `bog_cave` dungeon chunks and the overworld `swamp_grotto` ("Sunken Grotto") POI.
+## Uses BuildingKit / KitSlab / KitFx (multiply ground shadows at z=-1, additive glows) / LightGlow,
+## and falls back cleanly to code-drawn grungy props + real 2D lights if the sheet isn't exported yet.
+class BogKit extends Node2D:
+	const SHEET := "bog_dungeon"
+	const HALF_W := 32.0
+	const HALF_H := 16.0
+	const STRIP := 4.0
+	const SORT_BIAS := 0.02
+
+	var _world: WorldMap
+	var _rect: Rect2i
+	var _origin_cell: Vector2i
+	var _underground := true
+	var _layout: Dictionary = {}
+	var _grotto_kit: Dictionary = {}
+
+	var _decal_layer: _BogDrawLayer
+	var _fallback_decals: _BogFallbackDecals
+	var _ground_fx: Building.KitFx
+	var _slabs_tall: Dictionary = {}
+	var _slabs_low: Dictionary = {}
+	var _lights: Array[LightGlow] = []
+
+	var drawn_prop_count := 0
+	var light_count := 0
+	var slab_count := 0
+
+	static func has_entrance() -> bool:
+		return BuildingKit.has_piece(SHEET, "bog_cave_entrance")
+
+	class _BogDrawLayer extends Node2D:
+		var _items: Array = []
+
+		func set_items(items: Array) -> void:
+			_items = items
+			queue_redraw()
+
+		func _draw() -> void:
+			for it: Array in _items:
+				draw_texture_rect_region(it[0], it[1], it[2])
+
+	class _BogFallbackDecals extends Node2D:
+		var _items: Array = []  # Array of [Vector2 pos, String kind, int seed]
+
+		func set_items(items: Array) -> void:
+			_items = items
+			queue_redraw()
+
+		func _draw() -> void:
+			for it: Array in _items:
+				var pos: Vector2 = it[0]
+				var kind := String(it[1])
+				var h := int(it[2])
+				if kind == "bog_plank_walkway":
+					# Rotting weathered wooden plank causeway across murky sludge.
+					for k in range(-2, 3):
+						var py := float(k) * 4.5
+						var skew := float((h + k * 7) % 5 - 2) * 0.6
+						var col := Color(0.24, 0.19, 0.13, 0.92).darkened(float((h + k) % 3) * 0.08)
+						draw_colored_polygon(PackedVector2Array([
+							pos + Vector2(-17.0, py - 2.0 + skew),
+							pos + Vector2(17.0, py - 2.0 - skew),
+							pos + Vector2(17.0, py + 1.5 - skew),
+							pos + Vector2(-17.0, py + 1.5 + skew),
+						]), col)
+				elif kind == "bog_skull_sludge":
+					# Half-submerged bleached skulls & bones in stagnant olive-black mire.
+					draw_circle(pos + Vector2(-4.0, 0.0), 4.0, Color(0.58, 0.56, 0.46, 0.85))
+					draw_circle(pos + Vector2(5.0, 2.0), 3.2, Color(0.50, 0.49, 0.40, 0.80))
+					draw_line(pos + Vector2(-8.0, 4.0), pos + Vector2(3.0, -2.0), Color(0.54, 0.52, 0.42, 0.78), 2.0)
+
+	class _BogFallbackProp extends Node2D:
+		var kind := ""
+		var seed_v := 0
+
+		func _draw() -> void:
+			match kind:
+				"bog_iron_brazier":
+					for x in [-7.0, 0.0, 7.0]:
+						draw_line(Vector2(x, 0.0), Vector2(x * 0.55, -18.0), Color(0.22, 0.23, 0.24), 2.2)
+					draw_colored_polygon(PackedVector2Array([Vector2(-11, -18), Vector2(0, -24), Vector2(11, -18), Vector2(0, -13)]), Color(0.26, 0.27, 0.29))
+					draw_colored_polygon(PackedVector2Array([Vector2(-6, -20), Vector2(6, -20), Vector2(0, -34)]), Color(0.76, 0.88, 0.98, 0.88))
+					draw_colored_polygon(PackedVector2Array([Vector2(-3, -21), Vector2(3, -21), Vector2(0, -29)]), Color(0.94, 0.98, 1.0, 0.95))
+				"bog_gibbet_post":
+					draw_rect(Rect2(-2.5, -58.0, 5.0, 60.0), Color(0.24, 0.20, 0.15))
+					draw_rect(Rect2(-2.5, -58.0, 20.0, 4.0), Color(0.22, 0.18, 0.14))
+					draw_line(Vector2(14.0, -54.0), Vector2(14.0, -38.0), Color(0.32, 0.34, 0.32), 1.5)
+					draw_rect(Rect2(8.0, -38.0, 12.0, 14.0), Color(0.22, 0.23, 0.22), false, 1.5)
+				"bog_broken_cart":
+					draw_colored_polygon(PackedVector2Array([Vector2(-18, -2), Vector2(12, -10), Vector2(18, -2), Vector2(-12, 6)]), Color(0.28, 0.22, 0.16))
+					draw_arc(Vector2(-10, -4), 8.0, 0.0, TAU, 10, Color(0.22, 0.17, 0.12), 2.0)
+				"bog_stalagmite_tall":
+					var h := 44.0 + float(seed_v % 14)
+					draw_colored_polygon(PackedVector2Array([Vector2(-10, 2), Vector2(-5, -h * 0.6), Vector2(0, -h), Vector2(5, -h * 0.55), Vector2(10, 2)]), Color(0.26, 0.24, 0.20))
+					draw_colored_polygon(PackedVector2Array([Vector2(0, -h), Vector2(5, -h * 0.55), Vector2(10, 2), Vector2(2, 2)]), Color(0.18, 0.17, 0.14))
+				"bog_rot_fungi":
+					for off: Array in [[Vector2(-6, 0), 7.0, 11.0], [Vector2(4, 2), 6.0, 9.0], [Vector2(-1, 3), 5.0, 7.0]]:
+						var b: Vector2 = off[0]
+						var w: float = off[1]
+						var fh: float = off[2]
+						draw_line(b, b + Vector2(0, -fh), Color(0.34, 0.28, 0.22), 2.2)
+						draw_colored_polygon(PackedVector2Array([b + Vector2(-w, -fh + 2), b + Vector2(0, -fh - 4), b + Vector2(w, -fh + 2)]), Color(0.56, 0.28, 0.22, 0.92))
+
+	func setup_dungeon(world: WorldMap, lay: Dictionary, rect: Rect2i) -> void:
+		_world = world
+		_layout = lay
+		_grotto_kit = {}
+		_rect = rect
+		_origin_cell = rect.position
+		_underground = true
+		name = "BogKit_%d_%d" % [rect.position.x, rect.position.y]
+		position = world.map_to_local(_origin_cell)
+		y_sort_enabled = true
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		rebuild()
+
+	func setup_grotto(world: WorldMap, poi: Dictionary) -> void:
+		_world = world
+		_layout = {}
+		_grotto_kit = poi.get("swamp_grotto_kit", {})
+		_rect = poi.get("rect", Rect2i())
+		_origin_cell = poi.get("center", Vector2i.ZERO)
+		_underground = false
+		name = "SwampGrottoKit_%d_%d" % [_origin_cell.x, _origin_cell.y]
+		position = world.map_to_local(_origin_cell)
+		y_sort_enabled = true
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		rebuild()
+
+	func on_cells_revealed(cells: Array[Vector2i]) -> void:
+		if _world == null or _world.reveal_all:
+			return
+		var expanded := _rect.grow(1)
+		for c in cells:
+			if expanded.has_point(c):
+				rebuild()
+				return
+
+	func rebuild() -> void:
+		for c in get_children():
+			remove_child(c)
+			c.queue_free()
+		_decal_layer = null
+		_fallback_decals = null
+		_ground_fx = null
+		_slabs_tall.clear()
+		_slabs_low.clear()
+		_lights.clear()
+		drawn_prop_count = 0
+		light_count = 0
+		slab_count = 0
+
+		var show_all := _world == null or _world.reveal_all
+		var rows_tall := {}
+		var rows_low := {}
+		var ground_items: Array = []
+		var decal_items: Array = []
+		var fb_decals: Array = []
+
+		if not _grotto_kit.is_empty():
+			var ent: Dictionary = _grotto_kit.get("entrance", {})
+			if not ent.is_empty():
+				var er: Rect2i = ent["rect"]
+				if show_all or _rect_shown(er):
+					var eu := float(ent["u"])
+					var ev := float(ent["v"])
+					if BuildingKit.has_piece(SHEET, "bog_cave_entrance"):
+						var fp := _rel_fp(
+							float(er.position.x) - 0.5, float(er.position.y) - 0.5,
+							float(er.end.x) - 0.5, float(er.end.y) - 0.5)
+						if _emit_piece(SHEET, "bog_cave_entrance", eu, ev, fp, rows_tall, ground_items, "entrance") > -0x7fffffff:
+							drawn_prop_count += 1
+					# Pale witch-lantern lights flanking the Sunken Grotto arch.
+					_add_light(eu - 0.6, ev + 0.45, 36.0, 150.0, Color(0.84, 0.92, 1.0), 0.08, 0.78)
+					_add_light(eu + 0.6, ev + 0.45, 36.0, 150.0, Color(0.84, 0.92, 1.0), 0.08, 0.78)
+			for pr: Dictionary in _grotto_kit.get("props", []):
+				_place_bog_prop(pr, show_all, rows_tall, rows_low, ground_items, decal_items, fb_decals)
+		elif not _layout.is_empty():
+			for pr: Dictionary in _layout.get("bog_props", []):
+				var c: Vector2i = pr["cell"]
+				if not _rect.has_point(c):
+					continue
+				_place_bog_prop(pr, show_all, rows_tall, rows_low, ground_items, decal_items, fb_decals)
+			# Subtle pale guide glow on stairs inside dark swamp caves.
+			var up_c: Vector2i = _layout["up"]
+			if _rect.has_point(up_c) and (show_all or _world.is_shown(up_c)):
+				_add_light(float(up_c.x), float(up_c.y), 18.0, 110.0, Color(0.76, 0.85, 0.92), 0.03, 0.52)
+			if _layout.has("down"):
+				var dn_c: Vector2i = _layout["down"]
+				if _rect.has_point(dn_c) and (show_all or _world.is_shown(dn_c)):
+					_add_light(float(dn_c.x), float(dn_c.y), 12.0, 105.0, Color(0.70, 0.80, 0.86), 0.05, 0.48)
+
+		if not decal_items.is_empty():
+			_decal_layer = _BogDrawLayer.new()
+			_decal_layer.name = "BogDecals"
+			_decal_layer.z_as_relative = false
+			_decal_layer.z_index = -1
+			_decal_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			add_child(_decal_layer)
+			_decal_layer.set_items(decal_items)
+
+		if not fb_decals.is_empty():
+			_fallback_decals = _BogFallbackDecals.new()
+			_fallback_decals.name = "BogFallbackDecals"
+			_fallback_decals.z_as_relative = false
+			_fallback_decals.z_index = -1
+			add_child(_fallback_decals)
+			_fallback_decals.set_items(fb_decals)
+
+		if not ground_items.is_empty():
+			_ground_fx = Building.KitFx.new()
+			_ground_fx.name = "GroundShadows"
+			_ground_fx.setup("ground")
+			add_child(_ground_fx)
+			_ground_fx.set_items(ground_items, false)
+
+		_sync_slabs(rows_low, _slabs_low, false)
+		_sync_slabs(rows_tall, _slabs_tall, true)
+		slab_count = _slabs_tall.size() + _slabs_low.size()
+
+	func _place_bog_prop(pr: Dictionary, show_all: bool, rows_tall: Dictionary, rows_low: Dictionary,
+			ground_items: Array, decal_items: Array, fb_decals: Array) -> void:
+		var c: Vector2i = pr["cell"]
+		if not show_all and not _world.is_shown(c):
+			return
+		var kind := String(pr["kind"])
+		var u := float(c.x)
+		var v := float(c.y)
+		var flat := bool(pr.get("flat", false)) or kind in ["bog_plank_walkway", "bog_skull_sludge"]
+		var tall := bool(pr.get("tall", false)) or kind in ["bog_gibbet_post", "bog_stalagmite_tall"]
+		var has_art := BuildingKit.has_piece(SHEET, kind)
+
+		if flat:
+			if has_art:
+				var m: Dictionary = BuildingKit.sheet(SHEET).get(kind, {})
+				var tex := BuildingKit.page(m) if not m.is_empty() else null
+				if tex != null:
+					var at := _p(u, v, 0.0).round()
+					decal_items.append([tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m)])
+					drawn_prop_count += 1
+					return
+			fb_decals.append([_p(u, v, 0.0), kind, posmod(hash([c.x, c.y, kind]), 1000)])
+			drawn_prop_count += 1
+			return
+
+		if has_art:
+			var fp := _rel_fp(u - 0.4, v - 0.4, u + 0.4, v + 0.4)
+			if _emit_piece(SHEET, kind, u, v, fp, rows_tall if tall else rows_low, ground_items, kind) > -0x7fffffff:
+				drawn_prop_count += 1
+		else:
+			var fb := _BogFallbackProp.new()
+			fb.kind = kind
+			fb.seed_v = posmod(hash([c.x, c.y, kind]), 1000)
+			fb.position = _p(u, v, 0.0)
+			if tall:
+				fb.material = WorldMap.see_through
+			add_child(fb)
+			drawn_prop_count += 1
+
+		match kind:
+			"bog_iron_brazier":
+				_add_light(u, v, 28.0, 175.0, Color(0.84, 0.92, 1.0), 0.12, 0.95)
+			"bog_rot_fungi":
+				_add_light(u, v, 14.0, 85.0, Color(0.75, 0.42, 0.34), 0.05, 0.48)
+
+	func _p(u: float, v: float, z: float = 0.0) -> Vector2:
+		var du := u - float(_origin_cell.x)
+		var dv := v - float(_origin_cell.y)
+		return Vector2((du - dv) * HALF_W, (du + dv) * HALF_H - z)
+
+	func _rel_fp(u0: float, v0: float, u1: float, v1: float) -> Array:
+		var ox := float(_origin_cell.x)
+		var oy := float(_origin_cell.y)
+		return [u0 - ox, v0 - oy, u1 - ox, v1 - oy]
+
+	func _rect_shown(r: Rect2i) -> bool:
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				if _world.is_shown(Vector2i(x, y)):
+					return true
+		return false
+
+	func _emit_piece(sheet_name: String, id: String, u: float, v: float, fp: Array,
+			rows: Dictionary, ground_items: Array, role: String) -> int:
+		var m: Dictionary = BuildingKit.sheet(sheet_name).get(id, {})
+		var tex := BuildingKit.page(m) if not m.is_empty() else null
+		if tex == null:
+			return -0x7fffffff
+		var at := _p(u, v, 0.0).round()
+		var front_n := _cut([tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m), id, fp], fp, rows, 0)
+		var kp := {"sheet": sheet_name, "id": id, "u": u, "v": v, "z": 0.0, "order": 0.0, "role": role, "part": ""}
+		var one: Array[Dictionary] = [kp]
+		for g in BuildingKit.glow_pieces(one):
+			var gm := BuildingKit.meta(g)
+			var gt := BuildingKit.page(gm)
+			if gt != null:
+				_cut([gt, BuildingKit.dest_rect(gm, at), BuildingKit.src_rect(gm)], fp, rows, 1)
+		for sh in BuildingKit.shadow_pieces(one):
+			var sm := BuildingKit.meta(sh)
+			var st := BuildingKit.page(sm)
+			if st == null:
+				continue
+			if String(sh["role"]) == "shadow_ground":
+				var lift_z := float(sh.get("lift", 0.0)) + float(sh.get("ground_z", 0.0))
+				var sat := (_p(u, v, float(sh.get("lift", 0.0)) - lift_z) + lift_z * BuildingKit.ground_shift(String(sh["sheet"]))).round()
+				ground_items.append([st, BuildingKit.dest_rect(sm, sat), BuildingKit.src_rect(sm)])
+			else:
+				_cut([st, BuildingKit.dest_rect(sm, at), BuildingKit.src_rect(sm)], fp, rows, 2)
+		return front_n
+
+	func _add_light(u: float, v: float, z_px: float, radius: float, color: Color, flicker: float, energy: float) -> void:
+		var g := Lighting.add(self, radius, color, _p(u, v, z_px), flicker, energy)
+		_lights.append(g)
+		light_count += 1
+
+	func _depth_at(fp: Array, x: float) -> float:
+		return BuildingKit.front_at(fp, x / HALF_W) - SORT_BIAS
+
+	func _row_y(n: int) -> float:
+		return (float(n) + 0.5) * HALF_H
+
+	func _cut(it: Array, fp: Array, rows: Dictionary, kind: int) -> int:
+		var dest: Rect2 = it[1]
+		var x0 := dest.position.x
+		var x1 := dest.end.x
+		if x1 <= x0:
+			return -0x7fffffff
+		var g0 := floorf(x0 / STRIP) * STRIP
+		var ncol := ceili((x1 - g0) / STRIP)
+		var i := 0
+		var run_x := x0
+		var cur := 0
+		var best := -0x7fffffff
+		while i < ncol:
+			var a := maxf(x0, g0 + i * STRIP)
+			var g := _depth_at(fp, (a + minf(x1, g0 + (i + 1) * STRIP)) * 0.5)
+			var n := floori(g)
+			if i == 0:
+				cur = n
+			elif n != cur:
+				_put(it, run_x, a, cur, rows, kind)
+				best = maxi(best, cur)
+				run_x = a
+				cur = n
+			var room := minf(g - floorf(g), floorf(g) + 1.0 - g)
+			i += 1 + maxi(0, floori(room * HALF_W / STRIP - 0.001))
+		_put(it, run_x, x1, cur, rows, kind)
+		return maxi(best, cur)
+
+	func _put(it: Array, xa: float, xb: float, n: int, rows: Dictionary, kind: int) -> void:
+		var dest: Rect2 = it[1]
+		var src: Rect2 = it[2]
+		var k := src.size.x / dest.size.x
+		var o := it.duplicate()
+		o[1] = Rect2(xa, dest.position.y - _row_y(n), xb - xa, dest.size.y)
+		o[2] = Rect2(src.position.x + (xa - dest.position.x) * k, src.position.y, (xb - xa) * k, src.size.y)
+		if not rows.has(n):
+			rows[n] = [[], [], []]
+		(rows[n][kind] as Array).append(o)
+
+	func _sync_slabs(rows: Dictionary, target: Dictionary, use_see_through: bool) -> void:
+		var keys: Array[int] = []
+		for n: int in rows:
+			keys.append(n)
+		keys.sort()
+		for n in keys:
+			var s := Building.KitSlab.new()
+			s.name = "%sSlab%d" % ["Tall" if use_see_through else "Low", n]
+			if use_see_through:
+				s.material = WorldMap.see_through
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			add_child(s)
+			s.position = Vector2(0.0, _row_y(n))
+			target[n] = s
+			var l: Array = rows[n]
+			s.set_items(l[0], l[1], l[2], _underground)

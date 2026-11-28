@@ -16,7 +16,7 @@ extends RefCounted
 const CHUNK := 32  # road cells are indexed in chunks of this size
 const COARSE := 6  # route search grid, in tiles
 const LINK_RADIUS := 320  # how far a location looks for a settlement to connect to
-const NO_ROAD := ["camp"]
+const NO_ROAD := ["camp", "swamp_grotto"]
 const JUMP_MARGIN := 64  # tiles round a jump's goal that must be ready (the arrival view)
 
 var _gen_ref: WeakRef

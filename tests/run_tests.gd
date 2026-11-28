@@ -278,6 +278,7 @@ func _initialize() -> void:
 	_run("saves v5: v4->v5 migration remaps 8-biome keys, updates visited counts, cleans stale POIs/quests/grudge", _test_save_v5_migration)
 	_run("test_desert_enemies: desert roster, quests, body_variants, ranged attacks, and venom DoT", preload("res://tests/test_desert_enemies.gd").new(self).all)
 	_run("swamp enemies: roster, quests, giant_serpent venom, lich ranged lich_bolt, timid moose, legacy villains", _test_swamp_enemies)
+	_run("test_swamp_dungeon: bog_witch stats, B&W AoE spells, and bog_cave generation", preload("res://tests/test_swamp_dungeon.gd").new(self).all)
 
 	print("")
 	if _failures == 0:
@@ -1785,20 +1786,21 @@ func _test_dungeon_generation() -> void:
 					var tt := g.tile_at(cell + n)
 					if tt == WorldGenerator.Tile.VOID:
 						leaks += 1
-			if bool(spec["mineable"]):
-				# Mines and caves: no walls, just the dark beyond the cave floor; ore outcrops to dig.
+			if Dungeons.is_cave_style(lay):
+				# Caves, mines and swamp caves: no built walls, just dark cavern edges beyond the floor.
 				_check(leaks > 0, "%s level %d: a cave has no built walls" % [d["name"], lvl])
-				var ores: Dictionary = lay.get("ores", {})
-				_check(ores.size() >= 4, "%s level %d: ore outcrops to mine (%d)" % [d["name"], lvl, ores.size()])
-				if not ores.is_empty():
-					var oc: Vector2i = ores.keys()[0]
-					_check(g.tile_at(oc) == WorldGenerator.Tile.ROCK and Gathering.kind_at(g, oc) == "mining", "%s: an outcrop is mineable rock" % d["name"])
+				if bool(spec["mineable"]):
+					var ores: Dictionary = lay.get("ores", {})
+					_check(ores.size() >= 4, "%s level %d: ore outcrops to mine (%d)" % [d["name"], lvl, ores.size()])
+					if not ores.is_empty():
+						var oc: Vector2i = ores.keys()[0]
+						_check(g.tile_at(oc) == WorldGenerator.Tile.ROCK and Gathering.kind_at(g, oc) == "mining", "%s: an outcrop is mineable rock" % d["name"])
 			else:
 				_check(leaks == 0, "%s level %d: floor touches void %d times" % [d["name"], lvl, leaks])
 			var danger := g.danger_at(up)
 			_check(danger >= prev_danger, "deeper levels shouldn't be safer")
 			prev_danger = danger
-			if lvl == 1 and not bool(spec["mineable"]):
+			if lvl == 1 and not Dungeons.is_cave_style(lay):
 				var wall := up
 				while g.tile_at(wall) != WorldGenerator.Tile.WALL:
 					wall += Vector2i(1, 0)

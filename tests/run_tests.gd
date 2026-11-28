@@ -205,6 +205,7 @@ func _initialize() -> void:
 	_run("towns: a town in the world, find_service hits its shops, old versions have none", preload("res://tests/test_towns.gd").new(self).in_the_world)
 	_run("towns: city layouts v4 and v5 are untouched", preload("res://tests/test_towns.gd").new(self).cities_unchanged)
 	_run("towns: shapes (crossroads, T, Y, lakefront, mining) lay out soundly and repeatably", preload("res://tests/test_town_shapes.gd").new(self).layouts_are_sound)
+	_run("towns: about a third of plain slots become crossroads, a third Y", preload("res://tests/test_town_shapes.gd").new(self).bias_share)
 	_run("towns: the trader shape is the unchanged default", preload("res://tests/test_town_shapes.gd").new(self).trader_is_default)
 	_run("towns: the shape is chosen from the site (junction, lake shore, mountain foot)", preload("res://tests/test_town_shapes.gd").new(self).chosen_from_the_site)
 	_run("open cities: about 70 buildings, every trade once, needed services present", preload("res://tests/test_open_cities.gd").new(self).counts_and_types)

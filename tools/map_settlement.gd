@@ -246,7 +246,7 @@ func _render(tier: String, site_kind: String, seed_value: int) -> void:
 			img.fill_rect(Rect2i(c * s + Vector2i(s / 3, s / 3), Vector2i(maxi(2, s / 3), maxi(2, s / 3))), fcol)
 	for lm in lay.landmarks:
 		var r: Rect2i = lm.rect
-		var col: Color = FOUNTAIN if lm.type == "fountain" or lm.type == "well" else (Color8(200, 30, 30) if lm.type == "gallows" else (Color8(110, 84, 56) if lm.type == "spoil_heap" else (Color8(150, 120, 80) if lm.type == "ore_yard" else Color8(240, 120, 150))))
+		var col: Color = FOUNTAIN if lm.type == "fountain" or lm.type == "well" else (Color8(200, 30, 30) if lm.type == "gallows" else (Color8(110, 84, 56) if lm.type == "spoil_heap" else (Color8(150, 120, 80) if lm.type == "ore_yard" else (Color8(230, 200, 120) if lm.type == "fishing_boat" else (Color8(190, 120, 60) if lm.type == "net_rack" else Color8(240, 120, 150))))))
 		img.fill_rect(Rect2i(r.position * s + Vector2i.ONE, r.size * s - Vector2i(2, 2)), col)
 		if lm.type == "gallows":
 			_outline(r, Color8(0, 0, 0))

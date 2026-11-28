@@ -92,6 +92,19 @@ func layouts_are_sound() -> void:
 							dock_cells += 1
 					_check(dock_cells >= 20, "%s: the jetty is drawn (%d cells)" % [tag, dock_cells])
 					_check(lay.count_type("fishmonger") == 1 and lay.count_type("shipwright") == 1, "%s: fishmonger and shipwright" % tag)
+					_check(lay.count_type("smokehouse") == 1 and lay.count_type("boat_shed") >= 1, "%s: smokehouse and boat sheds" % tag)
+					var types := lay.landmarks.map(func(l: Dictionary) -> String: return l.type)
+					_check(types.has("fishing_boat") and types.has("net_rack"), "%s: fishing boats and net racks %s" % [tag, types])
+					# The main square runs down to the water: a plaza cell within 8 cells of the lake, and the jetty off its edge.
+					var near_water := false
+					for y in range(lay.market_rect.position.y, lay.market_rect.end.y):
+						for x in range(lay.market_rect.position.x, lay.market_rect.end.x):
+							for d in range(1, 9):
+								for dv: Vector2i in [Vector2i(d, 0), Vector2i(-d, 0), Vector2i(0, d), Vector2i(0, -d)]:
+									var q := Vector2i(x, y) + dv
+									if lay.has(q) and lay.kind[lay.idx(q)] == K.WATER:
+										near_water = true
+					_check(near_water, "%s: the square is on the shore" % tag)
 				"mining":
 					_check(not lay.mine_entrance.is_empty(), "%s: a mine entrance" % tag)
 					var types := lay.landmarks.map(func(l: Dictionary) -> String: return l.type)
@@ -145,10 +158,11 @@ func chosen_from_the_site() -> void:
 					_check(g.sites.raw_ground(c - sv * 12) == WorldGenerator.Tile.GRASS and g.sites.raw_ground(c) == WorldGenerator.Tile.GRASS, "%s %s: dry land behind" % [shape, p["name"]])
 					_check(g.sites.raw_ground(c + sv * (d - tol - 4)) == WorldGenerator.Tile.GRASS, "%s %s: land up to the shore" % [shape, p["name"]])
 				"crossroads", "tjunction", "yjunction":
-					_check(String(p["join"]) != "", "%s %s: names the road that joins it" % [shape, p["name"]])
 					var joins := String(p["join"]).split("+")
 					_check(joins.size() == (2 if shape == "crossroads" and "+" in String(p["join"]) else 1) or shape == "crossroads", "%s %s: joins" % [shape, p["name"]])
 					for jk in joins:
+						if jk == "":
+							continue  # (a biased junction: a local spur, no second trade road)
 						var other := _highway(g, jk)
 						_check(not other.is_empty(), "%s %s: that road exists" % [shape, p["name"]])
 						if not other.is_empty():
@@ -159,6 +173,29 @@ func chosen_from_the_site() -> void:
 	print("  town shapes found: %s" % [found])
 	for sh in ["crossroads", "tjunction", "yjunction", "lakefront", "mining"]:
 		_check(found.has(sh), "the test world has a %s town" % sh)
+	# Residents and the mine under the mining town.
+	for area: Rect2i in _areas():
+		for p in g.sites.town_plans_in(area):
+			var sh := String(p["shape"])
+			if sh != "mining" and sh != "lakefront":
+				continue
+			var town := g.sites.town_for_plan(p)
+			var roles := {}
+			for sp in town.npc_specs:
+				roles[String(sp["role"])] = int(roles.get(String(sp["role"]), 0)) + 1
+			_check(town.npc_specs.size() >= 10 and town.npc_specs.size() <= 60, "%s %s: %d residents and staff" % [sh, p["name"], town.npc_specs.size()])
+			_check(roles.has("resident") and roles.has("innkeeper") or roles.has("tavern_keeper") or roles.size() >= 4, "%s: several roles %s" % [sh, roles])
+			if sh == "lakefront":
+				_check(roles.has("fishmonger"), "lakefront %s: fishers %s" % [p["name"], roles])
+			else:
+				var e := g.sites.town_mine_entrance(p)
+				_check(e.x != -99999, "mining %s: the layout has a mine entrance" % p["name"])
+				var reg := g.pois.region_of(e)
+				var d := g.dungeons.dungeon_of(reg)
+				_check(String(d.get("type", "")) == "mine" and d.get("entrance", Vector2i.ZERO) == e, "mining %s: the entrance leads to a mine dungeon %s" % [p["name"], d])
+				var lay := g.dungeons.level(reg, 1)
+				_check(not lay.is_empty() and lay.has("up") and not (lay["floor_cells"] as Dictionary).is_empty(), "mining %s: the mine's first level exists" % p["name"])
+				_check(town.is_village and town.town_people, "town people flag set")
 	var g2 := WorldGenerator.new(SEED, runner.get("_world_cfg"))
 	var same := true
 	for area: Rect2i in _areas():
@@ -186,3 +223,21 @@ static func _dist_to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
 	var ab := b - a
 	var t := clampf((p - a).dot(ab) / maxf(1.0, ab.length_squared()), 0.0, 1.0)
 	return p.distance_to(a + ab * t)
+
+
+## The bias: about a third of plain slots become crossroads, a third Y (so with the natural shapes a quarter each).
+func bias_share() -> void:
+	var g := _gen()
+	var cross := 0
+	var y := 0
+	var n := 600
+	for i in n:
+		var c := TownShapes.biased(g.sites, "k%d" % i, {"center": Vector2i.ZERO, "axis": "x"})
+		if c.get("shape", "") == "crossroads":
+			cross += 1
+		elif c.get("shape", "") == "yjunction":
+			y += 1
+	_check(float(cross) / n > 0.28 and float(cross) / n < 0.40, "crossroads share of plain slots %.2f" % (float(cross) / n))
+	_check(float(y) / n > 0.28 and float(y) / n < 0.40, "Y share of plain slots %.2f" % (float(y) / n))
+	var a := TownShapes.biased(g.sites, "k7", {"center": Vector2i.ZERO, "axis": "x"})
+	_check(a == TownShapes.biased(g.sites, "k7", {"center": Vector2i.ZERO, "axis": "x"}), "the roll repeats")

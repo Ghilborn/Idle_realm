@@ -44,9 +44,9 @@
 		"score_step": 12, "core_radius": 30, "dry": {"core": 36, "fade": 24}, "strip_half": 12, "min_land": 0.85, "home_min": 750, "min_spacing": 330,
 		"shapes": {
 			"_note": "Town shapes (scripts/world/town_shapes.gd), picked from the site near each slot: a junction of two trade roads within junction_reach (crossroads where the straight city-to-city segments cross at least cross_min_angle apart and end_margin from every city; a fork where two roads leave one city fork_min..fork_max degrees apart, fork_dist out on the owning road: y_junction under t_min_angle, t_junction above), else a straight lake shore (lakefront) or mountain foot (mining) shore_dist across the road (within shore_tol along five lines, beyond_share of the ground behind it, searched within slide along and offset across the slot), else the v1 trader town. dry_back: the dry core of a lakefront is moved this far from the lake.",
-			"enabled": true, "scan_step": 8, "max_eval": 8, "slide": 90, "offset": 360, "offset_step": 40,
+			"enabled": true, "bias": {"crossroads": 0.34, "yjunction": 0.34}, "scan_step": 8, "max_eval": 8, "slide": 90, "offset": 360, "offset_step": 40,
 			"junction_reach": 340, "near_dist": 220, "junction_end_margin": 220, "junction_slide": 60, "fork_dist": 320, "fork_min_angle": 15, "fork_max_angle": 125, "y_lean": 0.6, "pass_cross_angle": 50, "cross_min_angle": 30,
-			"lakefront": {"shore_dist": 40, "shore_tol": 10, "beyond_share": 0.5, "front_min": 4, "dry_back": 20},
+			"lakefront": {"shore_dist": 27, "shore_tol": 9, "beyond_share": 0.5, "front_min": 4, "dry_back": 34},
 			"mining": {"shore_dist": 38, "shore_tol": 10, "beyond_share": 0.5, "front_min": 4, "dry_back": 0}
 		},
 		"names": {"first": ["Mill", "Cross", "Wain", "Fair", "Toll", "Hay", "Bell", "Cart", "Mar", "Lantern", "Furrow", "Pack"],

@@ -109,6 +109,8 @@ var fence: Dictionary = {}
 var town_axis := "x"
 ## Towns: the shape (trader, crossroads, tjunction, yjunction, lakefront, mining), see data/settlements.json town_shapes.
 var town_shape := "trader"
+## Lakefront towns: the extra ground the square takes to reach the promenade (world-independent layout cells).
+var shore_square := Rect2i()
 var islands: Array[Dictionary] = []
 var _types: Dictionary
 
@@ -3700,6 +3702,8 @@ func _town_shore(shape: String, along: int, across: int, mid: int, v0: int, mw: 
 	if shape == "lakefront":
 		var qpath := _town_street(Vector2(eu, v0), Vector2(eu, sv - sd * 2), float(mw), vertical, Kind.MAIN)
 		streets.append({"class": "main", "path": qpath, "to": "square"})
+		# The main square reaches the shore: 24 wide at the quay, from the street to the promenade.
+		shore_square = _urect(eu - 12, v0, eu + 11, sv - sd * 4, vertical)
 		# The promenade: three cells wide, on the land side of the waterline.
 		for u in range(maxi(0, eu - 22), mini(along - 1, eu + 22)):
 			var a := shore_v[u]
@@ -3723,6 +3727,28 @@ func _town_shore(shape: String, along: int, across: int, mid: int, v0: int, mw: 
 		var jr := _urect(eu - 1, sv - sd * 2, eu + 1, sv + sd * (jl - 1), vertical)
 		docks.append({"rect": jr, "facing": DIR_NAMES[DIRS.find(_uv(0, sd, vertical))]})
 		anchors["side_quay"] = _uv(eu + fwd * 9, sv - sd * 3, vertical)
+		# Fishing boats moored beside the jetty, net racks along the promenade.
+		for bu in [-7, 6, 13, -14]:
+			var bs := shore_v[clampi(eu + bu + 1, 0, along - 1)]
+			if bs < 0:
+				continue
+			var br := _urect(eu + bu, bs + sd * 2, eu + bu + 2, bs + sd * 9, vertical)
+			var wet_n := 0
+			for y in range(br.position.y, br.end.y):
+				for x in range(br.position.x, br.end.x):
+					if has(Vector2i(x, y)) and kind[idx(Vector2i(x, y))] == Kind.WATER:
+						wet_n += 1
+			if wet_n >= br.get_area() * 9 / 10:
+				landmarks.append({"type": "fishing_boat", "rect": br})
+		for ru in [-19, -15, 17, 21]:
+			var rr := _urect(eu + ru, sv - sd * 6, eu + ru + 3, sv - sd * 5, vertical)
+			var dry := true
+			for y in range(rr.position.y, rr.end.y):
+				for x in range(rr.position.x, rr.end.x):
+					if not has(Vector2i(x, y)) or kind[idx(Vector2i(x, y))] != Kind.GRASS:
+						dry = false
+			if dry:
+				landmarks.append({"type": "net_rack", "rect": rr})
 	else:
 		var ent := _uv(eu, sv, vertical)
 		var dirv := _uv(0, sd, vertical)
@@ -3815,6 +3841,8 @@ func _run_town() -> void:
 	var u0 := mid - sq.x / 2
 	var vv0 := v0 - sq.y / 2
 	var square := Rect2i(_uv(u0, vv0, vertical), Vector2i(sq.y, sq.x) if vertical else Vector2i(sq.x, sq.y))
+	if shore_square.size.x > 0:
+		square = square.merge(shore_square)  # (lakefront: the square runs down to the water)
 	market_rect = square
 	for y in range(square.position.y, square.end.y):
 		for x in range(square.position.x, square.end.x):

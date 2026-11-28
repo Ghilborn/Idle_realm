@@ -50,10 +50,10 @@
 			"homes": [4, 7], "lanes": "landward", "home_where": ["lane0", "arm0", "lane1", "end0", "end1"], "fork_back": 16, "fork_slope": 0.6
 		},
 		"lakefront": {
-			"homes": [4, 6], "lanes": "landward", "home_where": ["lane0", "lane1", "end0", "end1"], "jetty_len": 14,
-			"core": [["tavern", "square"], ["general_store", "square"], ["fishmonger", "side_quay"], ["shipwright", "side_quay"], ["blacksmith", "street"], ["tailor", "street"], ["carpenter", "street"], ["trader_yard", "yard"]],
+			"homes": [3, 5], "lanes": "landward", "home_where": ["lane0", "lane1", "end0", "end1"], "jetty_len": 16,
+			"core": [["tavern", "square"], ["general_store", "square"], ["fishmonger", "side_quay"], ["smokehouse", "side_quay"], ["boat_shed", "side_quay"], ["boat_shed", "side_quay"], ["shipwright", "side_quay"], ["blacksmith", "street"], ["carpenter", "street"], ["trader_yard", "yard"]],
 			"optional": {"hospital": 0.4, "stables": 0.4},
-			"lots": {"fishmonger": {"w": [7, 8], "d": [6, 7]}, "shipwright": {"w": [9, 11], "d": [7, 8]}}
+			"lots": {"fishmonger": {"w": [7, 8], "d": [6, 7]}, "shipwright": {"w": [9, 11], "d": [7, 8]}, "smokehouse": {"w": [6, 7], "d": [5, 6]}, "boat_shed": {"w": [7, 9], "d": [5, 6]}}
 		},
 		"mining": {
 			"homes": [6, 9], "lanes": "landward", "home_where": ["side_track", "lane0", "side_track", "lane1", "end0", "end1"], "home_types": ["miners_hut", "miners_hut", "house"],

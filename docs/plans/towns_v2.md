@@ -18,10 +18,10 @@ store at the middle, the fence round the edge and the fields outside it. Data: `
 | crossroads | a second street crosses at the square (4 entries), an inn at the crossing, stables likely | two trade roads cross or pass within 220 tiles, or two roads leave the city this road starts at, one each side |
 | tjunction | main street plus a stem across at the square (3 entries), lanes on the free side | a second road leaves the road's city and its direction from the fork is across the road |
 | yjunction | stem from one end, forking at the square into the straight road and a diagonal branch | the second road leans along the road (or passes at a shallow angle) |
-| lakefront | street from the square to the shore, a promenade along the water, a jetty, fishmonger and shipwright on the quay | a straight lake shore 40 tiles across the road (5 sample lines, 4 within 10 tiles), 50% water behind it, dry land on the town's side |
+| lakefront | the main square runs down to the shore (24 wide), a promenade, a jetty, moored fishing boats and net racks; fishmonger, smokehouse, two boat sheds and shipwright on the quay | a straight lake shore 27 tiles across the road (5 sample lines, 4 within 10 tiles), 50% water behind it, dry land on the town's side |
 | mining | rock face across the road; mine entrance in it, an ore track down to the street with the smelter and miners' huts, spoil heap and ore yard on bare mud; no tailor or alchemist | a straight mountain foot 38 tiles across the road |
 
-Order of preference: junction, lakefront, mining, trader. A junction town is owned by the road with the smaller pair key, so it is one town whoever asks.
+Owner feedback 2026-11-28: about a quarter of all towns are crossroads and a quarter Y: after the natural shapes, a hash roll of the slot turns a third of the plain slots into each (`towns.shapes.bias`); their second road is a local spur, not routed. Order of preference: natural junction, lakefront, mining, biased crossroads/Y, trader. A junction town is owned by the road with the smaller pair key, so it is one town whoever asks.
 Lakefront dry core: a lake town's pond fill (`town_dry_weight`) is centred 20 tiles landward (`dry_center`) so the shore keeps its shape.
 
 ## World effects of the picking (seed 7, +-4500 tiles)
@@ -29,10 +29,15 @@ Lakefront dry core: a lake town's pond fill (`town_dry_weight`) is centred 20 ti
 Spacing is ~750 tiles along each trade road (`towns.every`), the first at least 750 from home. Towns are lazy: nothing is laid out until the hero
 is near. Shape counts over seeds 1-9: trader ~75%, tjunction ~12%, mining ~5%, lakefront ~4%, crossroads and Y-junction ~2% each.
 
+## Done after feedback
+
+- Mining towns: the mine entrance cell is enterable and leads to a mine dungeon (`WorldSites.town_mine_dungeon`, read by `Dungeons.dungeon_of` when the region's own POI has none).
+- Residents: towns use the city people code (residents in houses, staff for every workplace from the catalogue roles with shifts and evening tavern), without the wall watch; `SettlementTown.town_people`.
+
 ## Not done yet (after approval)
 
-- Waypoints for the second road of a junction (`plan.join` names it): today only the road the town sits on is routed through it.
-- Residents: see below. Town art for jetty, mine entrance, spoil heap, ore yard, signposts at the junction.
+- Waypoints for the second road of a junction (`plan.join` names it): today only the road the town sits on is routed through it (owner: not yet).
+- Town art for jetty, mine entrance, spoil heap, ore yard, signposts at the junction.
 - Save/migration: towns only exist for layout versions >= 5 worlds (`towns.min_version`); the v2 shapes should get their own `min_version` bump when merged
   (old saves keep v1 towns).
 - A river ford / bridge town: the world has no rivers; it needs river generation first.

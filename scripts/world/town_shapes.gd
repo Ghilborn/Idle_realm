@@ -32,6 +32,31 @@ static func pick(ws: WorldSites, a: Dictionary, b: Dictionary, base: Vector2, di
 	return shore_candidate(ws, base, dir, axis, home_min)
 
 
+## A plain slot candidate made a crossroads or a Y-junction by a hash roll of the slot (data towns.shapes.bias: the share
+## of otherwise plain towns that become each; with the natural T, lake and mining towns this makes about a quarter of
+## all towns crossroads and a quarter Y). The second road of such a junction is not routed (a local spur).
+static func biased(ws: WorldSites, key: String, cand: Dictionary) -> Dictionary:
+	if cand.has("shape"):
+		return cand
+	var bias: Dictionary = cfg(ws).get("bias", {})
+	if bias.is_empty():
+		return cand
+	var h := hash([ws._g().world_seed, "town_bias", key])
+	var roll := float(h & 0xFFFF) / 65536.0
+	var out := cand.duplicate()
+	var cx := float(bias.get("crossroads", 0.0))
+	var y := float(bias.get("yjunction", 0.0))
+	if roll < cx:
+		out["shape"] = "crossroads"
+		out["fwd"] = 1
+		out["side"] = 1
+	elif roll < cx + y:
+		out["shape"] = "yjunction"
+		out["fwd"] = 1 if ((h >> 16) & 1) == 0 else -1
+		out["side"] = 1 if ((h >> 17) & 1) == 0 else -1
+	return out
+
+
 # --- junctions -------------------------------------------------------------------------------------------
 
 ## A crossing or a fork of the road a-b with another trade road near `base`, as a town candidate, or {}.

@@ -36,6 +36,8 @@ var settlement: Settlement
 var layout: SettlementLayout
 var origin: Vector2i
 var is_village := false
+## Towns (own POI type): proper residents and staff like a city's (but no wall watch), not the village rules.
+var town_people := false
 var town_name := "Home"
 
 # --- the old Town API -------------------------------------------------------------------
@@ -182,7 +184,8 @@ static func make_village(gen: WorldGenerator, centre: Vector2i, poi_id: Vector2i
 	return SettlementTown.new(st, village_name, true, hash([gen.world_seed, "village_people", poi_id]))
 
 
-func _init(the_settlement: Settlement, the_name: String, village_tier: bool, people_seed: int) -> void:
+func _init(the_settlement: Settlement, the_name: String, village_tier: bool, people_seed: int, with_town_people: bool = false) -> void:
+	town_people = with_town_people
 	settlement = the_settlement
 	layout = settlement.layout
 	origin = settlement.origin
@@ -1654,7 +1657,7 @@ func _make_people() -> void:
 	var names_f: Array = cfg.get("names_f", names)
 	var wander_r := int(cfg.get("town_wander", 30))
 	var vcfg: Dictionary = cfg.get("village", {})
-	if is_village:
+	if is_village and not town_people:
 		var tv := building_named("tavern")
 		if not tv.is_empty():
 			for role: String in vcfg.get("tavern_npcs", ["innkeeper"]):
@@ -1718,7 +1721,8 @@ func _make_city_people(cfg: Dictionary, roles: Dictionary, names: Array, names_f
 		_add_npc("farmer", farms[i], roles, names, names_f)
 	_sleep_houses = buildings.filter(func(b: Dictionary) -> bool: return String(b["type"]) in ["house", "shack"] and b.has("inside"))
 	var room := int((rc.get("budget", {}) as Dictionary).get("max_townsfolk", 240)) - npc_specs.size()
-	room -= _make_watch(rc, roles, names, names_f, room)
+	if not town_people:
+		room -= _make_watch(rc, roles, names, names_f, room)
 	for job: Dictionary in _staff_jobs(rc):
 		if room <= 0:
 			break

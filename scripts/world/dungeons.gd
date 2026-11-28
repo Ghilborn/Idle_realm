@@ -108,7 +108,10 @@ func dungeon_of(region: Vector2i) -> Dictionary:
 	if absi(region.x) > REGION_OFFSET - 10 or absi(region.y) > REGION_OFFSET - 10:
 		return {}  # too far out to fit in dungeon space
 	var p := _g().pois.poi_in_region(region)
-	return p.get("dungeon", {}) if not p.is_empty() else {}
+	var d: Dictionary = p.get("dungeon", {}) if not p.is_empty() else {}
+	if d.is_empty() and _g().sites != null:
+		d = _g().sites.town_mine_dungeon(region)  # (the mine under a mining town)
+	return d
 
 
 ## A level's layout (generated on first use): {region, level, floor_cells: {cell: true},

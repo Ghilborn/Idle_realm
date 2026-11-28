@@ -311,7 +311,7 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 						here_town = vp.get("town")
 				if here_town != null and here_town.street_class(cell) == "alley":
 					return _pick(ROAD_DIRT, r)  # alleys and the mine lane: beaten earth
-				return _pick(COBBLE, r) if settled or gen.roads.width_at(cell) >= 2 else _pick(ROAD_DIRT, r)  # flagstones on streets and main roads, dirt on paths
+				return _pick(COBBLE, r) if settled or gen.roads.kind_at(cell) >= Roads.KIND_ROAD else _pick(ROAD_DIRT, r)  # flagstones on streets, roads and trade roads (own art later), dirt on paths
 			return _pick(DIRT, r)
 		WorldGenerator.Tile.FLOOR:
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)

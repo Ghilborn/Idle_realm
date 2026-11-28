@@ -1,0 +1,24 @@
+{
+	"_about": "Road network (scripts/world/roads.gd). Three levels: trade roads (3 wide, paved, city to city, through town gates), roads (2 wide, each village to its nearest settlement or a trade road if that is closer), paths (1 wide, locations to the nearest settlement or trade road). Costs are per tile of ground in the route search; coarse is the search grid in tiles.",
+	"link_radius": 320,
+	"margin": 30,
+	"levels": {
+		"trade": {"width": 3, "coarse": 12},
+		"road": {"width": 2, "coarse": 5},
+		"path": {"width": 1, "coarse": 5}
+	},
+	"cost": {"settled": 1.0, "other_location": 30.0, "water": 14.0, "rock": 6.0, "tree": 2.0, "sand": 1.4, "base": 1.0, "danger": 0.4},
+	"trade_cost": {"water": 14.0, "rock": 8.0, "tree": 1.6, "sand": 1.3, "base": 1.0, "danger": 0.3},
+	"_turn_penalty": "Extra cost per 45 degrees of turn between two steps, in coarse cells' worth of ground.",
+	"turn_penalty": 0.35,
+	"_network": "Cells of a higher level cost this much of normal (routes merge into them) and end a route where they touch it (not within network_min_gap coarse cells of its start). A location looks for a trade road within snap_radius tiles and takes it when it is under prefer times as far as the nearest settlement.",
+	"network_discount": 0.6,
+	"network_min_gap": 3,
+	"snap_radius": 120,
+	"prefer": 0.8,
+	"_smooth": "String-pull: a straight shortcut is taken while it costs at most los_slack times the searched stretch (looking at most los_ahead waypoints on); then every corner is rounded with a curve of corner_radius tiles, sampled every curve_step tiles.",
+	"los_slack": 1.04,
+	"los_ahead": 24,
+	"corner_radius": 14.0,
+	"curve_step": 1.5
+}

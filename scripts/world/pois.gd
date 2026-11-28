@@ -267,7 +267,7 @@ static func is_settlement(p: Dictionary) -> bool:
 
 
 ## The location of a planned town (a WorldSites town plan on a trade road), laid out the first time.
-## Its type is "city" (so the streamer, the terrain and the roads treat it like a walled city's
+## Its type is "town" (its own POI type; the terrain and the roads treat it like a city's
 ## ground) with "tier": "town".
 func town_poi(plan: Dictionary) -> Dictionary:
 	var id: Vector2i = plan["id"]
@@ -275,7 +275,7 @@ func town_poi(plan: Dictionary) -> Dictionary:
 		return _city_pois[id]
 	var town := _g().sites.town_for_plan(plan)
 	var p := {
-		"id": id, "type": "city", "tier": "town", "label": "Town", "name": String(plan["name"]), "center": plan["center"],
+		"id": id, "type": "town", "tier": "town", "label": "Town", "name": String(plan["name"]), "center": plan["center"],
 		"radius": town.clearing.size.x / 2, "rect": town.clearing, "cells": {}, "props": [], "chests": [],
 		"buildings": town.buildings, "monsters": {}, "monster_count": 0, "boss": "", "npc_specs": [],
 		"town": town, "safe": true, "anchored": false, "natural_edge": true, "city_kind": "town",

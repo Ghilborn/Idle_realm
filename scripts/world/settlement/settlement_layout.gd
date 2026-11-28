@@ -107,6 +107,10 @@ var island := PackedByteArray()
 ## Towns (tier "town"): the fence or hedge round the edge ({cells, style: "fence"|"hedge"}) and the road axis ("x" | "y").
 var fence: Dictionary = {}
 var town_axis := "x"
+## Towns: the shape (trader, crossroads, tjunction, yjunction, lakefront, mining), see data/settlements.json town_shapes.
+var town_shape := "trader"
+## Lakefront towns: the extra ground the square takes to reach the promenade (world-independent layout cells).
+var shore_square := Rect2i()
 var islands: Array[Dictionary] = []
 var _types: Dictionary
 
@@ -122,6 +126,22 @@ static func generate(seed_val: int, tier_name: String, the_site: SettlementSite,
 		l._run_walled()
 	l.build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	return l
+
+
+## `data` with the town tier set up for a town shape: the shape's overrides from `town_shapes` and then
+## `params` (axis, shape, fwd, side, ...) merged into tiers.town. `data` is not changed.
+static func town_data(data: Dictionary, params: Dictionary) -> Dictionary:
+	var d := data.duplicate(true)
+	var t: Dictionary = d["tiers"]["town"]
+	var over: Dictionary = (d.get("town_shapes", {}) as Dictionary).get(String(params.get("shape", "trader")), {})
+	for k: String in over:
+		if k == "lots":
+			(t["lots"] as Dictionary).merge(over["lots"], true)
+		else:
+			t[k] = over[k]
+	for k: String in params:
+		t[k] = params[k]
+	return d
 
 
 ## The site size a tier wants (for synthetic sites).
@@ -3614,6 +3634,155 @@ func _paint_street_cell(c: Vector2i, k: int) -> void:
 			problems.append("street blocked at %s" % c)
 
 
+## Paints a street of `width` from site point `a` to `b` (u, v floats) with a round brush; returns the cells of its centre line.
+func _town_street(a: Vector2, b: Vector2, width: float, vertical: bool, k: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var n := maxi(1, ceili(a.distance_to(b)))
+	var r := width * 0.5
+	var ri := ceili(r)
+	for step in n + 1:
+		var p := a.lerp(b, float(step) / float(n))
+		var cc := _uv(roundi(p.x), roundi(p.y), vertical)
+		if out.is_empty() or out[out.size() - 1] != cc:
+			out.append(cc)
+		for du in range(-ri, ri + 1):
+			for dv in range(-ri, ri + 1):
+				if Vector2(du, dv).length() <= r - 0.2 or (du == 0 and dv == 0):
+					var q := _uv(roundi(p.x) + du, roundi(p.y) + dv, vertical)
+					if has(q) and (k == Kind.MAIN or kind[idx(q)] == Kind.GRASS):
+						_paint_street_cell(q, k)
+	return out
+
+
+func _street_near(c: Vector2i, r: int) -> bool:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var q := c + Vector2i(dx, dy)
+			if has(q) and is_street_kind(kind[idx(q)]):
+				return true
+	return false
+
+
+## A rect from site (u, v) corners (any order), as cells.
+func _urect(u0: int, v0: int, u1: int, v1: int, vertical: bool) -> Rect2i:
+	var a := _uv(mini(u0, u1), mini(v0, v1), vertical)
+	var b := _uv(maxi(u0, u1), maxi(v0, v1), vertical)
+	return Rect2i(Vector2i(mini(a.x, b.x), mini(a.y, b.y)), Vector2i(absi(b.x - a.x) + 1, absi(b.y - a.y) + 1))
+
+
+## Lakefront and mining towns: finds the shore (water) or rock face on side `sd` of the main street.
+## Lake: a street from the square to the shore, a promenade along it, a jetty out into the water.
+## Mining: the mine entrance in the face, an ore track down to the street, spoil heap and ore yard on mud.
+func _town_shore(shape: String, along: int, across: int, mid: int, v0: int, mw: int, sd: int, fwd: int, vertical: bool, anchors: Dictionary) -> void:
+	var target := Kind.WATER if shape == "lakefront" else Kind.ROCK
+	var shore_v := PackedInt32Array()
+	shore_v.resize(along)
+	for u in along:
+		shore_v[u] = -1
+		var v := v0 + sd * (mw / 2 + 1)
+		while v >= 0 and v < across:
+			var kk := kind[idx(_uv(u, v, vertical))]
+			if kk == target:
+				shore_v[u] = v
+				break
+			v += sd
+	var eu := -1
+	for off in range(0, 30):
+		for sgn in [1, -1]:
+			var u: int = mid + sgn * off
+			if u > 1 and u < along - 2 and shore_v[u] >= 0 and shore_v[u - 1] >= 0 and shore_v[u + 1] >= 0:
+				eu = u
+				break
+		if eu >= 0:
+			break
+	if eu < 0:
+		problems.append("no %s on the %s side" % ["shore" if shape == "lakefront" else "rock face", sd])
+		return
+	var sv := shore_v[eu]
+	if shape == "lakefront":
+		var qpath := _town_street(Vector2(eu, v0), Vector2(eu, sv - sd * 2), float(mw), vertical, Kind.MAIN)
+		streets.append({"class": "main", "path": qpath, "to": "square"})
+		# The main square reaches the shore: 24 wide at the quay, from the street to the promenade.
+		shore_square = _urect(eu - 12, v0, eu + 11, sv - sd * 4, vertical)
+		# The promenade: three cells wide, on the land side of the waterline.
+		for u in range(maxi(0, eu - 22), mini(along - 1, eu + 22)):
+			var a := shore_v[u]
+			var b := shore_v[u + 1]
+			if a < 0 or b < 0:
+				continue
+			for vv in range(mini(a, b), maxi(a, b) + 1):
+				for kq in range(1, 4):
+					for uu in [u, u + 1]:
+						var c := _uv(uu, vv - sd * kq, vertical)
+						if has(c) and kind[idx(c)] == Kind.GRASS:
+							kind[idx(c)] = Kind.SIDE
+		streets.append({"class": "side", "path": [_uv(eu - 22, sv - sd * 2, vertical), _uv(eu + 22, sv - sd * 2, vertical)], "to": "main"})
+		# The jetty: three wide, out into the lake.
+		var jl := int(tcfg.get("jetty_len", 14))
+		for du in range(-1, 2):
+			for k2 in range(-2, jl):
+				var c := _uv(eu + du, sv + sd * k2, vertical)
+				if has(c) and (kind[idx(c)] == Kind.WATER or kind[idx(c)] == Kind.SIDE or kind[idx(c)] == Kind.GRASS):
+					kind[idx(c)] = Kind.DOCK
+		var jr := _urect(eu - 1, sv - sd * 2, eu + 1, sv + sd * (jl - 1), vertical)
+		docks.append({"rect": jr, "facing": DIR_NAMES[DIRS.find(_uv(0, sd, vertical))]})
+		anchors["side_quay"] = _uv(eu + fwd * 9, sv - sd * 3, vertical)
+		# Fishing boats moored beside the jetty, net racks along the promenade.
+		for bu in [-7, 6, 13, -14]:
+			var bs := shore_v[clampi(eu + bu + 1, 0, along - 1)]
+			if bs < 0:
+				continue
+			var br := _urect(eu + bu, bs + sd * 2, eu + bu + 2, bs + sd * 9, vertical)
+			var wet_n := 0
+			for y in range(br.position.y, br.end.y):
+				for x in range(br.position.x, br.end.x):
+					if has(Vector2i(x, y)) and kind[idx(Vector2i(x, y))] == Kind.WATER:
+						wet_n += 1
+			if wet_n >= br.get_area() * 9 / 10:
+				landmarks.append({"type": "fishing_boat", "rect": br})
+		for ru in [-19, -15, 17, 21]:
+			var rr := _urect(eu + ru, sv - sd * 6, eu + ru + 3, sv - sd * 5, vertical)
+			var dry := true
+			for y in range(rr.position.y, rr.end.y):
+				for x in range(rr.position.x, rr.end.x):
+					if not has(Vector2i(x, y)) or kind[idx(Vector2i(x, y))] != Kind.GRASS:
+						dry = false
+			if dry:
+				landmarks.append({"type": "net_rack", "rect": rr})
+	else:
+		var ent := _uv(eu, sv, vertical)
+		var dirv := _uv(0, sd, vertical)
+		kind[idx(ent)] = Kind.MINE
+		for lat in [_uv(1, 0, vertical), _uv(-1, 0, vertical)]:
+			if has(ent + lat) and kind[idx(ent + lat)] == Kind.ROCK:
+				kind[idx(ent + lat)] = Kind.MINE
+		mine_entrance = {"cell": ent, "facing": DIR_NAMES[DIRS.find(-dirv)]}
+		var tpath := _town_street(Vector2(eu, sv - sd), Vector2(eu, v0 + sd * (mw / 2 + 1)), 3.0, vertical, Kind.SIDE)
+		streets.append({"class": "side", "path": tpath, "to": "main"})
+		# Spoil heap (beside the entrance, on the foot of the face) and ore yard (half way down the track), on bare mud.
+		# (each tries both sides of the track and a few depths until the ground is free grass)
+		for pair in [["spoil_heap", 8, 15, 2, 8], ["ore_yard", 5, 16, 12, 18]]:
+			var done := false
+			for dd in [0, 3, 6, -2]:
+				for sg in [fwd, -fwd]:
+					if done:
+						break
+					var r := _urect(eu + sg * int(pair[1]), sv - sd * (int(pair[3]) + dd), eu + sg * int(pair[2]), sv - sd * (int(pair[4]) + dd), vertical)
+					var ok := true
+					for y in range(r.position.y, r.end.y):
+						for x in range(r.position.x, r.end.x):
+							if not has(Vector2i(x, y)) or kind[idx(Vector2i(x, y))] != Kind.GRASS:
+								ok = false
+					if not ok:
+						continue
+					for y in range(r.position.y, r.end.y):
+						for x in range(r.position.x, r.end.x):
+							kind[idx(Vector2i(x, y))] = Kind.MUD
+					landmarks.append({"type": pair[0], "rect": r})
+					done = true
+		anchors["side_track"] = _uv(eu, sv - sd * 9, vertical)
+
+
 ## A town: the trade road runs straight through the site along tcfg.axis as the main street, widening
 ## into a square at the middle (tavern and general store on it); the crafts line the street, the
 ## trader yard stands towards one end by the road, the homes along two side lanes; a fence or hedge
@@ -3638,18 +3807,52 @@ func _run_town() -> void:
 		for dv in range(-(mw / 2), mw - mw / 2):
 			_paint_street_cell(_uv(u, v0 + dv, vertical), Kind.MAIN)
 	streets.append({"class": "main", "path": path, "to": "square"})
+	# Other shapes (docs/plans/towns_and_roads.md, towns v2): more streets, a shore, a mountain face.
+	var shape := String(tcfg.get("shape", "trader"))
+	town_shape = shape
+	var fwd := int(tcfg.get("fwd", 1))
+	var sd := int(tcfg.get("side", 1))
+	var arm_pts: Array[Vector2] = []  # per extra street: (u, v) of its end at the site edge
+	var arm_from: Array[Vector2] = []
+	var extra_anchors := {}
+	match shape:
+		"crossroads":
+			for s2 in [-1, 1]:
+				arm_from.append(Vector2(mid, v0))
+				arm_pts.append(Vector2(mid, 0 if s2 < 0 else across - 1))
+		"tjunction":
+			arm_from.append(Vector2(mid, v0))
+			arm_pts.append(Vector2(mid, 0 if sd < 0 else across - 1))
+		"yjunction":
+			var ju := mid - fwd * int(tcfg.get("fork_back", 16))
+			var end_u := along - 1 if fwd > 0 else 0
+			var ve := clampi(v0 + sd * roundi(absf(float(end_u - ju)) * float(tcfg.get("fork_slope", 0.6))), 3, across - 4)
+			arm_from.append(Vector2(ju, v0))
+			arm_pts.append(Vector2(end_u, ve))
+		"lakefront", "mining":
+			_town_shore(shape, along, across, mid, v0, mw, sd, fwd, vertical, extra_anchors)
+	for k in arm_pts.size():
+		var apath := _town_street(arm_from[k], arm_pts[k], float(mw), vertical, Kind.MAIN)
+		streets.append({"class": "main", "path": apath, "to": "square"})
+		var dir_k := (arm_pts[k] - arm_from[k]).normalized()
+		extra_anchors["arm%d" % k] = _uv(roundi(arm_from[k].x + dir_k.x * 26.0), roundi(arm_from[k].y + dir_k.y * 26.0), vertical)
 	# The square: along the street, wider than it.
 	var sq := _vr("square", [24, 14])
 	var u0 := mid - sq.x / 2
 	var vv0 := v0 - sq.y / 2
 	var square := Rect2i(_uv(u0, vv0, vertical), Vector2i(sq.y, sq.x) if vertical else Vector2i(sq.x, sq.y))
+	if shore_square.size.x > 0:
+		square = square.merge(shore_square)  # (lakefront: the square runs down to the water)
 	market_rect = square
 	for y in range(square.position.y, square.end.y):
 		for x in range(square.position.x, square.end.x):
 			_paint_street_cell(Vector2i(x, y), Kind.PLAZA)
 	plazas.append({"type": "square", "rect": square, "round": false})
 	# Entries: where the road meets the edge of the site.
-	for e in [_uv(0, v0, vertical), _uv(along - 1, v0, vertical)]:
+	var entry_cells: Array[Vector2i] = [_uv(0, v0, vertical), _uv(along - 1, v0, vertical)]
+	for ap in arm_pts:
+		entry_cells.append(_uv(roundi(ap.x), roundi(ap.y), vertical))
+	for e in entry_cells:
 		var members: Array[int] = []
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
@@ -3663,7 +3866,19 @@ func _run_town() -> void:
 	var ll := _vr("lane_len", [20, 26])
 	var lane_ends: Array[Vector2i] = []
 	var half_sign := 1 if rng.randf() < 0.5 else -1
-	for li in 2:
+	var lane_mode := String(tcfg.get("lanes", "both"))
+	if lane_mode == "landward":  # (both lanes on the side away from the lake, mountain or joining street)
+		for li in 2:
+			var lu := mid + (1 if li == 0 else -1) * rng.randi_range(lo.x, lo.y)
+			var length := rng.randi_range(ll.x, ll.y)
+			var lpath: Array[Vector2i] = []
+			for dv in range(mw / 2 + 1, mw / 2 + 1 + length):
+				lpath.append(_uv(lu, v0 - sd * dv, vertical))
+				for du in range(-(lane_w / 2), lane_w - lane_w / 2):
+					_paint_street_cell(_uv(lu + du, v0 - sd * dv, vertical), Kind.SIDE)
+			streets.append({"class": "side", "path": lpath, "to": "main"})
+			lane_ends.append(_uv(lu, v0 - sd * (mw / 2 + length), vertical))
+	for li in (2 if lane_mode == "both" else 0):
 		var side := 1 if li == 0 else -1
 		var lu := mid + half_sign * (1 if li == 0 else -1) * rng.randi_range(lo.x, lo.y)
 		var length := rng.randi_range(ll.x, ll.y)
@@ -3706,6 +3921,7 @@ func _run_town() -> void:
 	var yard_end := along - yard_in if rng.randf() < 0.5 else yard_in
 	var end_in := int(tcfg.get("end_home_inset", 22))
 	var anchors := {"end0": _uv(end_in, v0 - 7, vertical), "end1": _uv(along - 1 - end_in, v0 + 7, vertical), "square": _uv(mid, v0, vertical), "street": _uv(mid, v0, vertical), "yard": _uv(yard_end, v0 + yard_side * 10, vertical)}
+	anchors.merge(extra_anchors, true)
 	var plan: Array = []  # [type, where]
 	for entry: Array in tcfg.get("core", []):
 		plan.append([String(entry[0]), String(entry[1])])
@@ -3715,8 +3931,10 @@ func _run_town() -> void:
 		if orng.randf() < float(opt[t]):
 			plan.append([t, "street"])
 	var hr := _vr("homes", [3, 6])
+	var home_where: Array = tcfg.get("home_where", ["lane0", "end0", "lane1", "end1"])
+	var home_types: Array = tcfg.get("home_types", ["house"])
 	for k in rng.randi_range(hr.x, hr.y):
-		plan.append(["house", ["lane0", "end0", "lane1", "end1"][k % 4]])
+		plan.append([String(home_types[k % home_types.size()]), String(home_where[k % home_where.size()])])
 	var lots_rng := _rng("lots")
 	var gap := int(tcfg.get("gap", 3))
 	var lots: Dictionary = tcfg.get("lots", {})
@@ -3728,8 +3946,10 @@ func _run_town() -> void:
 		var dims: Dictionary = lots.get(type, {})
 		var wr := _vr("w", [6, 8], dims)
 		var dr := _vr("d", [5, 7], dims)
-		var is_lane := where.begins_with("lane")
-		var anchor: Vector2i = lane_ends[int(where.substr(4))] if is_lane else anchors[where]
+		var is_lane := where.begins_with("lane") or where.begins_with("side_")
+		var anchor: Vector2i = anchors[where] if anchors.has(where) else Vector2i(centre.round())
+		if where.begins_with("lane") and int(where.substr(4)) < lane_ends.size():
+			anchor = lane_ends[int(where.substr(4))]
 		var ranked: Array[Vector2i] = []  # (distance, key index), best first
 		for ki in keys.size():
 			var cls := keys[ki].x
@@ -3752,7 +3972,7 @@ func _run_town() -> void:
 				_add_building(placed, 0, type, _pick_stories(stories_w, lots_rng), false)
 				placed_ok = true
 				break
-		if not placed_ok and not opt.has(type) and type != "house":
+		if not placed_ok and not opt.has(type) and not home_types.has(type):
 			core_missing.append(type)
 	for t in core_missing:
 		problems.append("no room for %s" % t)
@@ -3786,7 +4006,7 @@ func _run_town() -> void:
 	# A small garden behind each home (the cells opposite its door).
 	var gd := int(tcfg.get("garden_depth", 3))
 	for b in buildings:
-		if b.type != "house":
+		if b.type != "house" and b.type != "miners_hut":
 			continue
 		var br: Rect2i = b.rect
 		var back: Vector2i = -FACINGS[b.facing]
@@ -3839,6 +4059,8 @@ func _run_town() -> void:
 			if absi(cv - v0) <= mw / 2 + fgap / 2:
 				continue
 			var ck := kind[idx(c)]
+			if shape != "trader" and _street_near(c, fgap / 2 + 1):
+				continue
 			if ck == Kind.GRASS or ck == Kind.YARD:
 				fcells.append(c)
 	fence = {"cells": fcells, "style": "hedge" if _rng("fence").randf() < 0.4 else "fence"}

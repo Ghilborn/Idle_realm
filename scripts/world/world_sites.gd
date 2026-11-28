@@ -724,6 +724,14 @@ func _init_towns() -> void:
 	_town_half = SettlementLayout.site_size_for("town", sdata).x / 2
 
 
+func town_config() -> Dictionary:
+	return _town_cfg
+
+
+func town_half() -> int:
+	return _town_half
+
+
 func towns_on() -> bool:
 	return bool(_town_cfg.get("enabled", false)) and highways_on() and BuildingShape.layout_version >= int(_town_cfg.get("min_version", 5))
 
@@ -795,6 +803,12 @@ func _slot_candidate(a: Dictionary, b: Dictionary, i: int, n: int) -> Dictionary
 	var prio_rng := RandomNumberGenerator.new()
 	prio_rng.seed = hash([g.world_seed, "town_slot", key])
 	var priority := prio_rng.randf()
+	# A junction, a lake shore or a mountain foot near the slot gives the town its shape (TownShapes).
+	var shaped := TownShapes.pick(self, a, b, base, dir, axis, home_min)
+	if not shaped.is_empty():
+		shaped["priority"] = priority + (2.0 if String(shaped["shape"]).ends_with("junction") or shaped["shape"] == "crossroads" else 1.0)
+		_slot_memo[key] = shaped
+		return shaped
 	var best := {}
 	for ds in range(-slide, slide + 1, slide_step):
 		for dp in range(-off, off + 1, off_step):
@@ -807,6 +821,8 @@ func _slot_candidate(a: Dictionary, b: Dictionary, i: int, n: int) -> Dictionary
 			var sc := float(s["score"]) - float(_town_cfg.get("stray", 0.0004)) * (absf(ds) + absf(dp))
 			if best.is_empty() or sc > float(best["score"]):
 				best = {"center": c, "score": sc, "priority": priority, "axis": axis}
+	if not best.is_empty():
+		best = TownShapes.biased(self, key, best)  # (about a quarter crossroads, a quarter Y)
 	_slot_memo[key] = best
 	return best
 
@@ -897,6 +913,8 @@ func _make_plan(ab: Array[Dictionary], pair: String, slot: int, cand: Dictionary
 	return {"id": id, "type": "town", "center": c, "rect": Rect2i(c - Vector2i(half, half), w), "axis": axis,
 		"name": String(fa[rng.randi_range(0, fa.size() - 1)]) + String(sb[rng.randi_range(0, sb.size() - 1)]),
 		"pair": pair, "slot": slot, "score": cand["score"], "priority": cand["priority"],
+		"shape": String(cand.get("shape", "trader")), "fwd": int(cand.get("fwd", 1)), "side": int(cand.get("side", 1)),
+		"dry_center": cand.get("dry_center", c), "join": String(cand.get("join", "")),
 		"entry": west if from_a else east, "exit": east if from_a else west}
 
 
@@ -909,7 +927,7 @@ func town_dry_weight(cell: Vector2i) -> float:
 		return 0.0
 	var best := 0.0
 	for p in _block_list(Vector2i(floori(float(cell.x) / TOWN_BLOCK), floori(float(cell.y) / TOWN_BLOCK))):
-		var r := Vector2(cell - (p["center"] as Vector2i)).length()
+		var r := Vector2(cell - (p.get("dry_center", p["center"]) as Vector2i)).length()
 		if r < _town_dry_reach:
 			best = maxf(best, 1.0 if r <= _town_dry_core else 1.0 - smoothstep(_town_dry_core, _town_dry_reach, r))
 	return best
@@ -998,8 +1016,8 @@ func town_for_plan(plan: Dictionary) -> SettlementTown:
 ## Lays a town out on the land of its plan: the road's axis from the plan, flat ground (the site was
 ## chosen for it), a second try on levelled ground and then with other dice if it lacks a tavern.
 static func make_town(gen: WorldGenerator, plan: Dictionary) -> SettlementTown:
-	var data := GameData.load_json(Settlement.LAYOUT_DATA_PATH).duplicate(true)
-	(data["tiers"]["town"] as Dictionary)["axis"] = String(plan["axis"])
+	var data := SettlementLayout.town_data(GameData.load_json(Settlement.LAYOUT_DATA_PATH), {"axis": String(plan["axis"]),
+		"shape": String(plan.get("shape", "trader")), "fwd": int(plan.get("fwd", 1)), "side": int(plan.get("side", 1))})
 	var size := SettlementLayout.site_size_for("town", data)
 	var at: Vector2i = (plan["center"] as Vector2i) - size / 2
 	var site := SiteSampler.sample(gen, at, size, 2)
@@ -1013,4 +1031,57 @@ static func make_town(gen: WorldGenerator, plan: Dictionary) -> SettlementTown:
 		if lay.problems.is_empty() and lay.count_type("tavern") > 0:
 			break
 	var st := Settlement.new(lay, at)
-	return SettlementTown.new(st, String(plan["name"]), true, hash([gen.world_seed, "town_people", plan["id"]]))
+	return SettlementTown.new(st, String(plan["name"]), true, hash([gen.world_seed, "town_people", plan["id"]]), true)
+
+
+# --- the mine under a mining town (towns v2) -------------------------------------------------------------
+
+var _mine_region_memo: Dictionary = {}  # surface region -> dungeon dict ({} when none)
+var _mine_entrance_memo: Dictionary = {}  # plan id -> world cell of the mine entrance (or Vector2i(-99999, 0))
+
+
+## The mine dungeon of a mining town whose entrance lies in surface region `region`: {type: "mine", levels, entrance, name},
+## or {}. The entrance is the layout's mine cell (the town is laid out once for it, on first ask).
+func town_mine_dungeon(region: Vector2i) -> Dictionary:
+	if not towns_on():
+		return {}
+	_lock.lock()
+	var known := _mine_region_memo.has(region)
+	var memo: Dictionary = _mine_region_memo.get(region, {})
+	_lock.unlock()
+	if known:
+		return memo
+	var out := {}
+	var rs: int = _g().pois.region
+	for p in town_plans_in(Rect2i(region * rs, Vector2i(rs, rs))):
+		if String(p.get("shape", "")) != "mining":
+			continue
+		var e := town_mine_entrance(p)
+		if e.x != -99999 and _g().pois.region_of(e) == region:
+			var lv: Variant = ((Dungeons.data()["types"] as Dictionary).get("mine", {}) as Dictionary).get("levels", [2, 3])
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([_g().world_seed, "town_mine", p["id"]])
+			var n: int = int(lv) if not (lv is Array) else rng.randi_range(int((lv as Array)[0]), int((lv as Array)[1]))
+			out = {"type": "mine", "levels": n, "entrance": e, "name": "%s Mine" % String(p["name"])}
+	_lock.lock()
+	_mine_region_memo[region] = out
+	_lock.unlock()
+	return out
+
+
+## World cell of a mining town's mine entrance (Vector2i(-99999, 0) when its layout has none).
+func town_mine_entrance(plan: Dictionary) -> Vector2i:
+	_lock.lock()
+	var have := _mine_entrance_memo.has(plan["id"])
+	_lock.unlock()
+	if have:
+		return _mine_entrance_memo[plan["id"]]
+	var town := make_town(_g(), plan)
+	var cell := Vector2i(-99999, 0)
+	var me: Dictionary = town.layout.mine_entrance
+	if not me.is_empty():
+		cell = (me["cell"] as Vector2i) + town.origin
+	_lock.lock()
+	_mine_entrance_memo[plan["id"]] = cell
+	_lock.unlock()
+	return cell

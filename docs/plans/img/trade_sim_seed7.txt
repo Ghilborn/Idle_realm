@@ -1,0 +1,106 @@
+
+Trade prices: seed 7, 17 nodes, period 24 h, price factor range 0.70..1.50
+Cell: price in coins; marker p = producer (cheap), i = importer (dear), blank = neutral
+
+--- period 0 (game hour 7) ---
+node        sardine       wheat         logs          copper_ore    iron_ore      leather       cloth         copper_ingot  iron_ingot    pickaxe       
+city0       4.4 i         3.5 i         2.2 i         3.7 i         6.5 i         7.3 i         3.0 p         5.8 p         9.9 p         21.7 p        
+city1       4.0 i         4.2 i         2.7 i         4.2 i         6.5 i         6.9 i         3.6 p         6.0 p         8.5 p         25.5 p        
+city2       3.9 i         3.6 i         2.6 i         3.6 i         6.7 i         6.0 i         2.9 p         6.1 p         9.1 p         21.3 p        
+town3       4.2 i         3.4           1.9 p         4.0 i         7.3 i         3.7 p         2.8 p         7.8 i         13.8 i        37.0 i        
+town4       4.1 i         3.2           1.6 p         3.4 i         6.1 i         4.3 p         2.8 p         9.8 i         14.2 i        41.1 i        
+town5       3.6 i         2.8           2.1           4.4 i         6.9 i         4.5 p         3.1 p         9.0 i         12.3 i        44.0 i        
+town6       4.0 i         2.6 p         1.9           4.0 i         6.3 i         4.4 p         3.0 p         9.8 i         13.4 i        35.3 i        
+town7       3.8 i         2.8           1.9 p         4.0 i         6.2 i         3.7 p         2.9 p         8.0 i         16.1 i        36.5 i        
+town8       3.7 i         2.8 p         1.8           3.4 i         5.9 i         3.7 p         3.2 p         9.5 i         13.0 i        38.2 i        
+village10   4.4 i         3.6 i         2.2           2.7 p         4.7 p         4.5           4.9 i         6.2           10.1          40.8 i        
+village11   3.5 i         2.8 p         2.0           2.4 p         4.5           3.7 p         5.1 i         10.2 i        14.6 i        30.0          
+village12   4.4 i         3.4           1.8           2.1 p         4.7           5.2           5.2 i         7.6           12.7 i        35.0 i        
+village13   2.7 p         3.6 i         1.5 p         2.6           5.7           4.9           6.0 i         7.0           12.4 i        34.8 i        
+village14   3.5 i         3.6 i         1.7           2.8 p         3.7 p         5.5           5.3 i         7.1           9.7           35.7 i        
+village15   3.8 i         2.6 p         1.8           3.1           3.5 p         4.1 p         4.9 i         8.5 i         13.0 i        30.4          
+village16   3.8 i         3.1           1.8 p         3.0           5.2           5.2           4.6 i         8.0           13.8 i        37.3 i        
+village9    2.8 p         4.1 i         1.4 p         3.2           5.7           4.4           5.4 i         7.9           13.5 i        33.8 i        
+
+--- period 1 (game hour 31) ---
+node        sardine       wheat         logs          copper_ore    iron_ore      leather       cloth         copper_ingot  iron_ingot    pickaxe       
+city0       4.5 i         3.9 i         2.3 i         3.6 i         5.8 i         7.5 i         3.8 p         5.6 p         8.4 p         25.9 p        
+city1       3.7 i         3.8 i         2.6 i         4.4 i         7.5 i         6.4 i         3.1 p         6.4 p         8.2 p         23.2 p        
+city2       3.9 i         4.4 i         2.3 i         4.3 i         6.0 i         6.2 i         2.8 p         6.2 p         10.1 p        25.3 p        
+town3       3.6 i         2.9           1.8 p         3.5 i         7.4 i         4.1 p         2.9 p         10.0 i        16.5 i        42.8 i        
+town4       4.0 i         3.2           1.7 p         3.9 i         6.9 i         4.3 p         3.7 p         7.9 i         13.4 i        37.5 i        
+town5       3.8 i         3.4           2.0           4.4 i         6.8 i         4.7 p         3.2 p         8.9 i         14.5 i        40.6 i        
+town6       4.1 i         2.6 p         1.9           3.4 i         7.1 i         3.7 p         3.4 p         7.8 i         15.2 i        35.3 i        
+town7       4.5 i         3.1           1.7 p         3.8 i         7.2 i         4.2 p         2.9 p         9.9 i         13.6 i        36.0 i        
+town8       4.1 i         2.6 p         1.7           3.6 i         6.6 i         4.1 p         3.7 p         9.7 i         15.5 i        43.2 i        
+village10   3.5 i         4.0 i         1.8           2.6 p         4.0 p         5.7           4.7 i         6.7           11.9          38.6 i        
+village11   3.5 i         2.2 p         1.9           2.2 p         4.8           4.7 p         5.3 i         9.4 i         12.2 i        26.1          
+village12   4.4 i         2.8           1.9           2.6 p         4.5           5.4           5.9 i         6.8           14.1 i        44.4 i        
+village13   2.2 p         4.5 i         1.8 p         3.3           5.5           4.8           4.7 i         6.1           13.1 i        34.7 i        
+village14   4.4 i         3.5 i         1.8           2.3 p         3.8 p         5.6           4.7 i         6.7           12.6          33.3 i        
+village15   3.4 i         2.7 p         1.9           2.9           3.6 p         4.4 p         5.6 i         7.9 i         12.2 i        30.3          
+village16   4.4 i         2.8           1.5 p         2.8           5.4           4.3           5.3 i         7.1           15.6 i        42.5 i        
+village9    2.7 p         3.8 i         1.5 p         2.7           4.3           5.6           4.8 i         6.7           12.8 i        37.5 i        
+
+--- period 2 (game hour 55) ---
+node        sardine       wheat         logs          copper_ore    iron_ore      leather       cloth         copper_ingot  iron_ingot    pickaxe       
+city0       4.2 i         3.3 i         2.8 i         3.9 i         5.7 i         7.4 i         3.0 p         5.8 p         9.2 p         25.5 p        
+city1       4.4 i         3.3 i         2.3 i         3.5 i         5.9 i         7.4 i         3.3 p         5.9 p         9.7 p         25.1 p        
+city2       3.9 i         4.4 i         2.8 i         3.7 i         5.7 i         6.5 i         3.3 p         5.4 p         8.5 p         22.5 p        
+town3       4.4 i         3.1           1.5 p         3.7 i         6.7 i         4.6 p         3.3 p         8.9 i         13.5 i        35.6 i        
+town4       3.7 i         2.9           1.7 p         3.5 i         6.9 i         4.0 p         3.1 p         8.2 i         12.9 i        37.0 i        
+town5       4.3 i         2.7           1.9           4.2 i         6.7 i         3.6 p         3.0 p         9.7 i         13.8 i        45.0 i        
+town6       4.4 i         2.6 p         2.0           3.6 i         5.5 i         3.8 p         2.9 p         8.4 i         16.1 i        44.5 i        
+town7       3.4 i         2.9           1.7 p         4.0 i         6.2 i         3.9 p         3.3 p         8.7 i         14.6 i        36.1 i        
+town8       4.0 i         2.4 p         2.2           3.9 i         5.6 i         4.4 p         3.0 p         9.1 i         14.2 i        33.4 i        
+village10   4.0 i         3.8 i         2.1           2.8 p         4.3 p         4.7           4.6 i         7.6           9.4           44.9 i        
+village11   4.2 i         2.1 p         2.0           2.4 p         5.3           4.7 p         5.9 i         8.0 i         14.5 i        33.8          
+village12   3.8 i         2.9           2.3           2.6 p         5.4           4.6           4.5 i         6.0           12.9 i        37.0 i        
+village13   2.3 p         3.9 i         1.4 p         3.4           4.8           4.5           5.5 i         7.9           12.6 i        37.0 i        
+village14   3.7 i         4.2 i         2.2           2.8 p         4.2 p         5.5           5.7 i         7.5           10.2          38.2 i        
+village15   4.2 i         2.6 p         2.2           3.1           3.6 p         3.9 p         4.7 i         8.5 i         15.6 i        27.1          
+village16   3.3 i         3.4           1.9 p         3.4           5.3           4.5           4.5 i         6.9           15.7 i        43.0 i        
+village9    2.2 p         4.4 i         1.7 p         3.1           5.6           4.8           4.4 i         6.5           16.1 i        36.7 i        
+
+--- best 5 trades from each node of the first villages and cities (period 0) ---
+city0      buy pickaxe       at 21.7, sell at town5      for 44.0  (+22.3 per unit)
+city0      buy iron_ingot    at 9.9, sell at town7      for 16.1  (+6.2 per unit)
+city0      buy copper_ingot  at 5.8, sell at village11  for 10.2  (+4.4 per unit)
+city0      buy cloth         at 3.0, sell at village13  for 6.0  (+3.0 per unit)
+city0      buy iron_ore      at 6.5, sell at town3      for 7.3  (+0.9 per unit)
+city1      buy pickaxe       at 25.5, sell at town5      for 44.0  (+18.6 per unit)
+city1      buy iron_ingot    at 8.5, sell at town7      for 16.1  (+7.6 per unit)
+city1      buy copper_ingot  at 6.0, sell at village11  for 10.2  (+4.3 per unit)
+city1      buy cloth         at 3.6, sell at village13  for 6.0  (+2.4 per unit)
+city1      buy iron_ore      at 6.5, sell at town3      for 7.3  (+0.8 per unit)
+city2      buy pickaxe       at 21.3, sell at town5      for 44.0  (+22.8 per unit)
+city2      buy iron_ingot    at 9.1, sell at town7      for 16.1  (+7.0 per unit)
+city2      buy copper_ingot  at 6.1, sell at village11  for 10.2  (+4.2 per unit)
+city2      buy cloth         at 2.9, sell at village13  for 6.0  (+3.1 per unit)
+city2      buy leather       at 6.0, sell at city0      for 7.3  (+1.3 per unit)
+village10  buy iron_ingot    at 10.1, sell at town7      for 16.1  (+6.0 per unit)
+village10  buy copper_ingot  at 6.2, sell at village11  for 10.2  (+4.1 per unit)
+village10  buy pickaxe       at 40.8, sell at town5      for 44.0  (+3.3 per unit)
+village10  buy leather       at 4.5, sell at city0      for 7.3  (+2.8 per unit)
+village10  buy iron_ore      at 4.7, sell at town3      for 7.3  (+2.6 per unit)
+village11  buy pickaxe       at 30.0, sell at town5      for 44.0  (+14.0 per unit)
+village11  buy leather       at 3.7, sell at city0      for 7.3  (+3.6 per unit)
+village11  buy iron_ore      at 4.5, sell at town3      for 7.3  (+2.9 per unit)
+village11  buy copper_ore    at 2.4, sell at town5      for 4.4  (+2.0 per unit)
+village11  buy iron_ingot    at 14.6, sell at town7      for 16.1  (+1.5 per unit)
+village12  buy pickaxe       at 35.0, sell at town5      for 44.0  (+9.1 per unit)
+village12  buy iron_ingot    at 12.7, sell at town7      for 16.1  (+3.4 per unit)
+village12  buy iron_ore      at 4.7, sell at town3      for 7.3  (+2.7 per unit)
+village12  buy copper_ingot  at 7.6, sell at village11  for 10.2  (+2.7 per unit)
+village12  buy copper_ore    at 2.1, sell at town5      for 4.4  (+2.3 per unit)
+
+--- visual caravans at hour 5 ---
+caravan 0: town8 -> village12  progress 1.00
+caravan 1: village10 -> town6  progress 1.00
+caravan 2: town4 -> village15  progress 1.00
+caravan 3: town5 -> town7  progress 0.27
+caravan 4: village13 -> city1  progress 1.00
+caravan 5: village15 -> town4  progress 1.00
+caravan 6: village15 -> town4  progress 0.78
+caravan 7: town7 -> town4  progress 0.93
+caravan 8: town4 -> town5  progress 1.00

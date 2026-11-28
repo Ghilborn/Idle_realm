@@ -1,0 +1,43 @@
+{
+	"_comment": "Simple trade prices (scripts/economy/trade_network.gd). Each settlement x item has a price factor rolled from a range, re-rolled every period and blended smoothly across the end of the period. The range depends on the settlement's role for that item: producer (cheap), importer (dear) or neutral. Roll = hash(world seed, node id, item, period). Hero shops multiply the factor into their prices.",
+	"period_hours": 24,
+	"blend_fraction": 0.25,
+	"ranges": {
+		"producer": [0.7, 0.95],
+		"importer": [1.1, 1.5],
+		"neutral": [0.85, 1.15]
+	},
+	"goods": {
+		"sardine":      { "base_price": 3 },
+		"wheat":        { "base_price": 3 },
+		"logs":         { "base_price": 2 },
+		"copper_ore":   { "base_price": 3 },
+		"iron_ore":     { "base_price": 5 },
+		"leather":      { "base_price": 5 },
+		"cloth":        { "base_price": 4 },
+		"copper_ingot": { "base_price": 7 },
+		"iron_ingot":   { "base_price": 11 },
+		"pickaxe":      { "base_price": 30 }
+	},
+	"kinds": {
+		"city":               { "produces": ["cloth", "copper_ingot", "iron_ingot", "pickaxe"], "imports": ["sardine", "wheat", "logs", "copper_ore", "iron_ore", "leather"] },
+		"town":               { "produces": ["leather", "cloth"], "imports": ["sardine", "copper_ore", "iron_ore", "copper_ingot", "iron_ingot", "pickaxe"] },
+		"village_fishing":    { "produces": ["sardine"], "imports": ["wheat", "cloth", "pickaxe", "iron_ingot"] },
+		"village_mining":     { "produces": ["copper_ore", "iron_ore"], "imports": ["sardine", "wheat", "cloth", "pickaxe"] },
+		"village_farming":    { "produces": ["wheat", "leather"], "imports": ["sardine", "cloth", "iron_ingot", "copper_ingot"] },
+		"village_crossroads": { "produces": [], "imports": ["sardine", "cloth", "pickaxe", "iron_ingot"] }
+	},
+	"biomes": {
+		"grassland": { "produces": ["wheat"] },
+		"forest":    { "produces": ["logs"] },
+		"hills":     { "produces": ["copper_ore"] },
+		"swamp":     { "produces": ["leather"] },
+		"deadwood":  { "produces": ["logs"] },
+		"peaks":     { "produces": ["iron_ore"] }
+	},
+	"caravans": {
+		"per_node": 0.5,
+		"speed_tiles_per_sec": 1.0,
+		"dwell_seconds": 300
+	}
+}

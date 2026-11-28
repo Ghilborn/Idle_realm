@@ -180,35 +180,26 @@ def mat_vc(name="vc", rough=0.85, bump=0.25, emit=0.0, noise_scale=70.0):
     return m
 
 
-def water(z, size, col="#12303a"):
-    bpy.ops.mesh.primitive_plane_add(size=size, location=(0, 0, z))
-    ob = bpy.context.active_object
-    m = bpy.data.materials.new("water")
-    m.use_nodes = True
-    nt = m.node_tree
-    bs = nt.nodes["Principled BSDF"]
-    bs.inputs["Base Color"].default_value = (*lin(col), 1)
-    bs.inputs["Roughness"].default_value = 0.5
-    bs.inputs["Specular IOR Level"].default_value = 0.0
-    bs.inputs["IOR"].default_value = 1.05
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    no = nt.nodes.new("ShaderNodeTexNoise")
-    no.inputs["Scale"].default_value = 9
-    no.inputs["Detail"].default_value = 3
-    bp = nt.nodes.new("ShaderNodeBump")
-    bp.inputs["Strength"].default_value = 0.12
-    bp.inputs["Distance"].default_value = 0.03
-    nt.links.new(tc.outputs["Object"], no.inputs["Vector"])
-    nt.links.new(no.outputs["Fac"], bp.inputs["Height"])
-    nt.links.new(bp.outputs["Normal"], bs.inputs["Normal"])
-    ob.data.materials.append(m)
-    return ob
+def water_tiles(b, rng, z, half, kind="light"):
+    """The game's water tile look (terrain sheet row 13 / swamp row 15): flat blue slab, lighter horizontal
+    ripple streaks, a few white sparkles (swamp: murky, duckweed specks)."""
+    base, lights, spark = {
+        "light": (lin("#3a5c83"), [lin("#4b7aa6"), lin("#3f6890"), lin("#58849f")], lin("#e4eef6")),
+        "swamp": (lin("#3a4b4c"), [lin("#4d6663"), lin("#455c5a"), lin("#5a7a3a")], lin("#c9d6c0")),
+    }[kind]
+    b.box((0, 0, z - 0.1), (2 * half, 2 * half, 0.2), base)
+    for _ in range(int(2 * half * 2 * half * 22)):
+        x, y = rng.uniform(-half, half), rng.uniform(-half, half)
+        ln, w = rng.uniform(0.12, 0.42), rng.uniform(0.035, 0.08)
+        b.box((x, y, z + 0.006), (ln, w, 0.014), pick(rng, lights), rot=(0, 0, math.pi / 4))
+    for _ in range(int(2 * half * 2 * half * 0.5)):
+        b.box((rng.uniform(-half, half), rng.uniform(-half, half), z + 0.012), (0.045, 0.045, 0.012), spark)
 
 
 # ---- palette -------------------------------------------------------------------------------
 PAL = {
     "grass": [lin(h) for h in ("#5f8a3a", "#6c9742", "#52803a", "#79a24a", "#4a7436")],
-    "cobble": [lin(h) for h in ("#8c8e94", "#8591a1", "#767f8a", "#b9aa8e", "#a39c8b", "#6e7176", "#979fab")],
+    "cobble": [lin(h) for h in ("#a2a4ab", "#98a8bd", "#8693a2", "#bcb099", "#b4ad9c", "#7f8288", "#a9b2c0")],
     "cobble_w": [3, 3, 2, 2, 1.5, 1.2, 2],
     "mortar": lin("#2e2c2b"),
     "dirt": [lin(h) for h in ("#8c6c46", "#7d5f3d", "#9a7a50", "#86683f")],
@@ -287,37 +278,44 @@ def yc_bend(x):
     return 0.95 * math.tanh(x / 1.8) / 1.0
 
 
+def sett(b, c, size, rgb, rot, t=1.0):
+    """Flat-topped sett with a slight bevel: full-size body plus a slightly inset, lighter cap."""
+    sx, sy, sz = size
+    b.box((c[0], c[1], c[2] + sz * 0.35), (sx, sy, sz * 0.7), tone(rgb, 0.92 * t), rot=(0, 0, rot))
+    b.box((c[0], c[1], c[2] + sz * 0.7 + 0.004), (sx - 0.03, sy - 0.03, sz * 0.4), tone(rgb, 1.05 * t), rot=(0, 0, rot))
+
+
 def cobbles(b, rng, yc, half_w=1.5, x0=-LREG / 2, x1=LREG / 2, only=None):
-    """Brick-bond rows of rounded mixed cobbles along the road."""
-    sp = 0.15
-    rows = int((2 * half_w + 0.5) / sp)
-    nx = int((x1 - x0) / sp)
+    """Brick-bond rows of larger flat-topped mixed setts along the road."""
+    spx, spv = 0.25, 0.21
+    rows = int((2 * half_w + 0.5) / spv)
+    nx = int((x1 - x0) / spx)
     for j in range(rows):
-        v0 = -half_w - 0.25 + j * sp
+        v0 = -half_w - 0.25 + j * spv
         for i in range(nx):
-            x = x0 + i * sp + (sp / 2 if j % 2 else 0) + rng.uniform(-.014, .014)
-            v = v0 + rng.uniform(-.012, .012)
+            x = x0 + i * spx + (spx / 2 if j % 2 else 0) + rng.uniform(-.012, .012)
+            v = v0 + rng.uniform(-.01, .01)
             e = half_w + 0.07 * (vn(x * 2.7, 0.3, 11) - 0.5) * 2 + 0.05 * (vn(x * 7, v < 0, 12) - .5)
-            if abs(v) > e + 0.02 and not (abs(v) < e + 0.08 and rng.random() < 0.25):
+            if abs(v) > e + 0.02 and not (abs(v) < e + 0.1 and rng.random() < 0.25):
                 continue
             if only and not only(x, v):
                 continue
-            edge = abs(v) > e - 0.1
+            edge = abs(v) > e - 0.12
             if edge and rng.random() < 0.18:
                 continue
-            h = yc(x)
             dy = (yc(x + 0.01) - yc(x - 0.01)) / 0.02
             ang = math.atan(dy)
-            y = h + v
-            rx = rng.uniform(0.062, 0.078) * (0.8 if edge else 1)
-            ry = rng.uniform(0.056, 0.072) * (0.8 if edge else 1)
-            rz = rng.uniform(0.032, 0.05)
+            y = yc(x) + v
+            k = 0.82 if edge else 1.0
+            sx = rng.uniform(0.2, 0.235) * k
+            sy = rng.uniform(0.17, 0.19) * k
+            sz = rng.uniform(0.065, 0.085) * (0.8 if edge else 1)
             lane = min(abs(abs(v) - 0.72), 9)
             col = pick(rng, PAL["cobble"], PAL["cobble_w"])
-            t = rng.uniform(0.86, 1.1) * (0.9 if lane < 0.2 else 1.0)
+            t = rng.uniform(0.9, 1.1) * (0.92 if lane < 0.2 else 1.0)
             if edge and rng.random() < 0.3:
                 col = mix(col, pick(rng, PAL["dirt"]), 0.5)
-            b.blob((x, y, 0.0 + rz * 0.45 - (0.012 if edge else 0)), (rx, ry, rz), col, rotz=ang + rng.uniform(-.5, .5), t=t)
+            sett(b, (x, y, -0.03 - (0.015 if edge else 0)), (sx, sy, sz), col, ang + rng.uniform(-.1, .1), t)
 
 
 def build_trade(b, rng, bend=True, hero_at=None):
@@ -397,23 +395,49 @@ def build_junction(b, rng):
 
 
 # ---- props ---------------------------------------------------------------------------------
+FONT = {
+    "H": "101101111101101", "A": "010101111101101", "V": "101101101101010", "E": "111100110100111", "N": "101111111101101",
+    "M": "111111101101101", "I": "111010010010111", "L": "100100100100111", "F": "111100110100100", "O": "111101101101111",
+    "R": "110101110101101", "D": "110101101101110", "T": "111010010010010", "W": "101101101111101", "K": "101110100110101",
+    "S": "011100010001110", "U": "101101101101111", "B": "110101110101110",
+}
+
+
+def board_text(b, c, yaw, text, ln, z, vox=0.034):
+    """Dark pixel lettering on the camera-facing side of a board; reads left to right as seen."""
+    d = mathutils.Vector((math.cos(yaw), math.sin(yaw), 0))
+    n = mathutils.Vector((-d.y, d.x, 0))
+    if n.dot(mathutils.Vector((0.707, -0.707, 0))) < 0:
+        n = -n
+    r = mathutils.Vector((0, 0, 1)).cross(n)  # viewer's right
+    wtot = len(text) * 4 * vox - vox
+    mid = mathutils.Vector((c[0], c[1], z))
+    for li, ch in enumerate(text):
+        g = FONT[ch]
+        for k, bit in enumerate(g):
+            if bit == "1":
+                col, row = k % 3, k // 3
+                u = -wtot / 2 + (li * 4 + col) * vox + vox / 2
+                p = mid + r * u + n * 0.022 + mathutils.Vector((0, 0, (2 - row) * vox))
+                b.box((p.x, p.y, p.z), (vox, vox, vox), lin("#120b06"), rot=(0, 0, yaw))
+
+
 def signpost(b, rng, x, y, boards):
-    """boards: list of (yaw radians, z, length). Post with arrow boards pointing along the yaw."""
+    """boards: list of (yaw radians, z, length, text). Post with arrow boards pointing along the yaw."""
     post = pick(rng, PAL["timber"])
     b.box((x, y, 0.03), (0.34, 0.34, 0.06), PAL["stone"], t=0.9)
-    b.box((x, y, 0.85), (0.11, 0.11, 1.65), post)
-    b.box((x, y, 1.7), (0.15, 0.15, 0.05), tone(post, 1.15))
-    for yaw, z, ln in boards:
-        col = pick(rng, PAL["plank"])
+    b.box((x, y, 0.95), (0.12, 0.12, 1.9), post)
+    b.box((x, y, 1.92), (0.16, 0.16, 0.05), tone(post, 1.15))
+    for yaw, z, ln, text in boards:
+        col = tone(pick(rng, PAL["plank"]), 1.6)
         d = mathutils.Vector((math.cos(yaw), math.sin(yaw), 0))
         c = (x + d.x * (0.07 + ln / 2), y + d.y * (0.07 + ln / 2), z)
-        b.box(c, (ln, 0.036, 0.15), col, rot=(0, 0, yaw))
-        tip = (x + d.x * (0.07 + ln + 0.03), y + d.y * (0.07 + ln + 0.03), z)
-        b.box(tip, (0.11, 0.036, 0.11), col, rot=(0, 0, yaw + math.pi / 4))
-        for k in range(4):
-            u = 0.12 + k * ln * 0.16
-            b.box((x + d.x * u, y + d.y * u, z), (0.07 * rng.uniform(.7, 1.2), 0.04, 0.035), tone(PAL["iron"], 1.6), rot=(0, 0, yaw))
-        b.box((x + d.x * 0.1, y + d.y * 0.1, z + 0.03), (0.02, 0.07, 0.02), PAL["iron"], rot=(0, 0, yaw))
+        b.box(c, (ln, 0.04, 0.24), col, rot=(0, 0, yaw))
+        tip = (x + d.x * (0.07 + ln + 0.05), y + d.y * (0.07 + ln + 0.05), z)
+        b.box(tip, (0.14, 0.04, 0.14), col, rot=(0, 0, yaw + math.pi / 4))
+        for u in (0.1, ln * 0.9):
+            b.box((x + d.x * u, y + d.y * u, z + 0.07), (0.025, 0.05, 0.025), tone(PAL["iron"], 1.8), rot=(0, 0, yaw))
+        board_text(b, c, yaw, text, ln, z)
 
 
 def lamppost(b, em, rng, x, y, dusk=False):
@@ -526,29 +550,70 @@ def piles(b, rng, xs, ys, ztop, zbot, ztop_beam):
                           rot=(sg * (math.pi / 2 - ang) * -1 * 1.0, 0, 0))
 
 
+def ramp(b, rng, xa, xb, za, zb, ys=(-1.5, 1.5), th=0.06, rail_h=0.95, rails_on=True):
+    """Deck ramp from (xa, za) down/up to (xb, zb) so the deck meets the ground with no step; with rails."""
+    ln = abs(xb - xa)
+    sgn = 1 if xb > xa else -1
+    ang = math.atan2(za - zb, ln) * sgn   # rotation about y: positive tilts +x down
+    n = max(1, int(round(ln / 0.6)))
+    pw = 0.2
+    k = int(round((ys[1] - ys[0]) / pw))
+    w = (ys[1] - ys[0]) / k
+
+    def zs(x):
+        return za + (zb - za) * abs(x - xa) / ln
+
+    for i in range(n):
+        x0 = xa + sgn * ln * i / n
+        x1 = xa + sgn * ln * (i + 1) / n
+        xm, zm = (x0 + x1) / 2, (zs(x0) + zs(x1)) / 2
+        seg = math.hypot(ln / n, (za - zb) / n) + 0.01
+        for q in range(k):
+            yy = ys[0] + (q + .5) * w
+            b.box((xm, yy, zm - th / 2), (seg, w - 0.016, th), tone(pick(rng, PAL["plank"]), rng.uniform(.85, 1.08)), rot=(0, ang, 0))
+    for y in (ys[0] + 0.2, 0.0, ys[1] - 0.2):
+        b.box(((xa + xb) / 2, y, (za + zb) / 2 - th - 0.06), (math.hypot(ln, za - zb), 0.14, 0.12), pick(rng, PAL["timber"]), rot=(0, ang, 0))
+    if rails_on:
+        m = max(1, int(round(ln / 0.65)))
+        for y in ys:
+            for i in range(1, m + 1):
+                x = xa + sgn * ln * i / m
+                b.box((x, y, zs(x) + rail_h / 2 - 0.02), (0.1, 0.1, rail_h), pick(rng, PAL["timber"]))
+                b.box((x, y, zs(x) + rail_h), (0.13, 0.13, 0.04), tone(pick(rng, PAL["timber"]), 1.2))
+            for zz, hh in ((rail_h * 0.93, 0.1), (rail_h * 0.52, 0.08)):
+                yo = 0.065 if y < 0 else -0.065
+                b.box(((xa + xb) / 2, y + yo, (za + zb) / 2 + zz), (math.hypot(ln, za - zb), 0.045, hh),
+                      tone(pick(rng, PAL["plank"]), rng.uniform(.8, 1)), rot=(0, ang, 0))
+    b.box((xb, 0, zb - 0.03), (0.14, 3.2, 0.08), tone(PAL["timber"][2], 1.0))  # ground sill: deck meets earth flush
+    return zs
+
+
 def bridge(b, rng):
     zt = 0.36
-    x0, x1 = -2.55, 2.55
+    x0, x1 = -1.9, 1.9
     planks(b, rng, x0, x1, -1.5, 1.5, zt)
     for y in (-1.25, 0.0, 1.25):  # stringers under the deck
         b.box(((x0 + x1) / 2, y, zt - 0.14), (x1 - x0, 0.14, 0.16), pick(rng, PAL["timber"]))
-    for sx in (x0, x1):  # end sills
-        b.box((sx + (0.1 if sx < 0 else -0.1), 0, 0.07), (0.26, 3.3, 0.22), tone(PAL["timber"][2], 1.05))
-    piles(b, rng, [-2.1, -0.7, 0.7, 2.1], [-1.4, 0.0, 1.4], zt - 0.1, -0.9, zt - 0.28)
-    rails(b, rng, x0 + 0.05, x1 - 0.05, [-1.5, 1.5], zt)
-    # a few barnacled lower cross-ties near the waterline
-    for x in (-0.7, 0.7):
+    zsr = None
+    for sg in (-1, 1):
+        zsr = ramp(b, rng, sg * 1.9, sg * 3.15, zt, 0.04)
+    piles(b, rng, [-1.7, -0.57, 0.57, 1.7], [-1.4, 0.0, 1.4], zt - 0.1, -0.9, zt - 0.28)
+    piles(b, rng, [-2.5, 2.5], [-1.4, 0.0, 1.4], zsr(2.5) - 0.1, -0.9, zsr(2.5) - 0.28)
+    rails(b, rng, x0, x1, [-1.5, 1.5], zt)
+    for x in (-0.57, 0.57):
         b.box((x, 0, -0.02), (0.07, 2.9, 0.07), tone(PAL["timber"][2], 0.8))
 
 
 def boardwalk(b, rng):
     zt = 0.26
-    x0, x1 = -LREG / 2 - 0.1, LREG / 2 + 0.1
+    x0, x1 = -2.1, 2.1
     planks(b, rng, x0, x1, -1.5, 1.5, zt, th=0.055)
     for y in (-1.3, 0.0, 1.3):
         b.box((0, y, zt - 0.12), (x1 - x0, 0.13, 0.12), pick(rng, PAL["timber"]))
-    piles(b, rng, [-2.9, -1.45, 0.0, 1.45, 2.9], [-1.4, 0.0, 1.4], zt - 0.08, -0.3, zt - 0.22)
-    rails(b, rng, x0, x1, [-1.5, 1.5], zt, post_h=0.8, gap=1.45)
+    for sg in (-1, 1):
+        ramp(b, rng, sg * 2.1, sg * 3.3, zt, 0.045, th=0.055, rail_h=0.8)
+    piles(b, rng, [-1.8, -0.6, 0.6, 1.8], [-1.4, 0.0, 1.4], zt - 0.08, -0.3, zt - 0.22)
+    rails(b, rng, x0, x1, [-1.5, 1.5], zt, post_h=0.8, gap=1.05)
 
 
 def reeds(b, rng, x, y, z, n=7):
@@ -582,6 +647,8 @@ def marsh_terrain(b, rng, lilies, reedlist):
         n = island(x, y)
         near = abs(y) < 1.75
         land = n > (0.74 if near else 0.5)
+        if abs(x) > 2.15 and abs(y) < 1.95:
+            return (0.03 + 0.01 * rng.random(), tone(pick(rng, PAL["path"]), 0.8 + 0.1 * rng.random()))
         if land:
             return (0.03 + 0.03 * rng.random(), tone(pick(rng, PAL["mud"]), 0.85 + 0.3 * rng.random()))
         return (-0.25, lin("#1a3b3f"))
@@ -631,6 +698,16 @@ def glow_sprite(px, cx, cy, radius, col=(1.0, 0.72, 0.35), amp=1.0):
     return px
 
 
+def pool_sprite(px, cx, cy, rx, ry, col=(1.0, 0.68, 0.34), amp=0.5):
+    """Additive elliptical light pool on the ground (iso 2:1), only where there is ground."""
+    h, w = px.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    d2 = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2
+    g = (np.exp(-d2 * 2.2) * amp)[..., None] * px[..., 3:4]
+    px[..., :3] = np.clip(px[..., :3] + g * np.array(col, dtype=np.float32), 0, 1)
+    return px
+
+
 def scene(name, out, samples, builder, dusk=False, size=(W1, H1), base=BASE):
     t0 = time.time()
     sc = C.reset()
@@ -648,11 +725,9 @@ def scene(name, out, samples, builder, dusk=False, size=(W1, H1), base=BASE):
     extra = builder(b, em, rng, dusk)
     b.finish(mat_vc("vc"))
     em.finish(mat_vc("em", emit=em_strength))
-    if extra and extra.get("water") is not None:
-        water(*extra["water"])
     if dusk and extra and extra.get("lamp"):
         lp = bpy.data.lights.new("lamp", "POINT")
-        lp.energy = 90
+        lp.energy = 420
         lp.color = (1.0, 0.7, 0.4)
         lp.shadow_soft_size = 0.12
         o = bpy.data.objects.new("lamp", lp)
@@ -663,8 +738,11 @@ def scene(name, out, samples, builder, dusk=False, size=(W1, H1), base=BASE):
     px = C.load_rgba(raw)
     if dusk and extra and extra.get("lamp"):
         cx, cy = proj(extra["lamp"])
-        px = glow_sprite(px, cx, cy, 120, amp=0.75)
-        px = glow_sprite(px, cx, cy, 34, amp=0.8)
+        gx, gy = proj((extra["lamp"][0] + 0.34, extra["lamp"][1], 0.0))
+        px = pool_sprite(px, gx, gy, 300, 150, amp=0.5)   # wide warm pool on the ground
+        px = pool_sprite(px, gx, gy, 130, 65, amp=0.35)
+        px = glow_sprite(px, cx, cy, 30, amp=0.35)
+        px = glow_sprite(px, cx, cy, 12, amp=0.35)
         C.save_rgba(px, raw)
     h, w = px.shape[0] // 2 * 2, px.shape[1] // 2 * 2
     a = px[:h, :w, 3:4]
@@ -686,12 +764,15 @@ def b_trade(b, em, rng, dusk):
 def b_junction(b, em, rng, dusk):
     DX, PX = build_junction(b, rng)
     hero(b, 0.0, -0.45, rz=0.0)
-    signpost(b, rng, -0.35, 1.95, [(math.radians(80), 1.45, 0.62), (math.radians(8), 1.2, 0.55), (math.radians(188), 0.95, 0.5)])
+    signpost(b, rng, -0.35, 1.95, [(math.radians(80), 1.6, 0.8, "HAVEN"), (math.radians(8), 1.33, 0.75, "MILL"), (math.radians(188), 1.06, 0.7, "FORD")])
     tufts(b, rng, (-3.2, 3.2, -3.2, 3.2), 230, ok=lambda x, y: abs(y) > 1.75 and abs(x - DX) > (1.7 if y > 0 else 1.2) and abs(x - PX) > 0.9)
 
 
 def b_bridge(b, em, rng, dusk):
     wl = -0.3
+    wb = B("water")
+    water_tiles(wb, rng, wl, LREG / 2, "light")
+    wb.finish(mat_vc("wv", bump=0.0, rough=0.9))
 
     def fn(x, y):
         edge = 2.7 + 0.2 * (vn(y * 1.5, 3, 33) - .5) * 2
@@ -706,7 +787,7 @@ def b_bridge(b, em, rng, dusk):
         return (h + rng.random() * 0.03, grass_col(x, y, rng))
 
     terrain(b, rng, fn, step=0.08)
-    hero(b, 3.15, 0.0, rz=math.pi)
+    hero(b, 0.8, 0.5, z=0.36, rz=math.pi)
     bridge(b, rng)
     tufts(b, rng, (-3.3, 3.3, -3.3, 3.3), 200, ok=lambda x, y: abs(x) > 2.9 and abs(y) > 1.8)
     for p in ((-2.9, 2.4), (2.9, -2.6), (-3.0, -2.2)):
@@ -716,11 +797,14 @@ def b_bridge(b, em, rng, dusk):
     for x in (-2.1, -0.7, 0.7, 2.1):
         for y in (-1.4, 0.0, 1.4):
             b.blob((x, y, wl + 0.01), (0.2, 0.2, 0.012), lin("#cfdede"), seg=(8, 3))
-    return {"water": (wl, LREG + 0.1)}
+    return {}
 
 
 def b_boardwalk(b, em, rng, dusk):
     wl = -0.05
+    wb = B("water")
+    water_tiles(wb, rng, wl, LREG / 2, "swamp")
+    wb.finish(mat_vc("wv", bump=0.0, rough=0.9))
     lil, rds = [], []
     marsh_terrain(b, rng, lil, rds)
     boardwalk(b, rng)
@@ -729,7 +813,7 @@ def b_boardwalk(b, em, rng, dusk):
         reeds(b, rng, x, y, 0.03, 4)
     for x, y in lil[:70]:
         lily(b, rng, x, y, wl + 0.01)
-    return {"water": (wl, LREG + 0.1, "#183a38")}
+    return {}
 
 
 def b_props(b, em, rng, dusk):
@@ -766,6 +850,9 @@ FRAMES = {
 ORDER = ["trade", "junction", "bridge", "boardwalk", "props", "props_dusk"]
 
 
+NAME = "t1b_roads.png"
+
+
 def montage(out):
     G = 10
     refs = [os.path.join(out, "ref_cobble.png"), os.path.join(out, "ref_bridge.png")]
@@ -790,7 +877,7 @@ def montage(out):
         x = 3 * (fw + G) + G
         cv[y:y + r.shape[0], x:x + r.shape[1]] = r
         y += r.shape[0] + G
-    C.save_rgba(cv, os.path.join(out, "t1_roads.png"))
+    C.save_rgba(cv, os.path.join(out, NAME))
     print("montage", cv.shape[1], "x", cv.shape[0])
 
 

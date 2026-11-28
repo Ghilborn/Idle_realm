@@ -198,6 +198,12 @@ func _initialize() -> void:
 	_run("city kinds: overrides merge and name known buildings", preload("res://tests/test_city_kinds.gd").new(self).apply_kind_merges)
 	_run("city kinds: old layout versions keep cities, roads and the home city", preload("res://tests/test_city_kinds.gd").new(self).old_versions_unchanged)
 	_run("city kinds: highways join cities, wide, order-free", preload("res://tests/test_city_kinds.gd").new(self).highways_join_cities)
+	_run("towns: layout is sound (street along the road, core trades, no overlap)", preload("res://tests/test_towns.gd").new(self).layout_is_sound)
+	_run("towns: services by catalogue tags", preload("res://tests/test_towns.gd").new(self).services_by_tags)
+	_run("towns: placement on the trade roads, spaced, repeatable", preload("res://tests/test_towns.gd").new(self).placement)
+	_run("towns: trade roads pass through the towns", preload("res://tests/test_towns.gd").new(self).waypoints)
+	_run("towns: a town in the world, find_service hits its shops, old versions have none", preload("res://tests/test_towns.gd").new(self).in_the_world)
+	_run("towns: city layouts v4 and v5 are untouched", preload("res://tests/test_towns.gd").new(self).cities_unchanged)
 	_run("open cities: about 70 buildings, every trade once, needed services present", preload("res://tests/test_open_cities.gd").new(self).counts_and_types)
 	_run("open cities: 3+ clear cells between buildings and to walls", preload("res://tests/test_open_cities.gd").new(self).gaps)
 	_run("open cities: one plot for sale, big enough for the keep, inside the wall, on a street", preload("res://tests/test_open_cities.gd").new(self).one_plot)
@@ -305,6 +311,7 @@ func _initialize() -> void:
 	else:
 		print("%d CHECK(S) FAILED out of %d" % [_failures, _checks])
 	# Worker jobs still running when the process quits crash it (access violation): wait for them all.
+	preload("res://tests/test_towns.gd").release()
 	GroundBlend.finish_jobs()
 	if ThreadJobs.pending() > 0:
 		print("worker jobs still going at the end: %d" % ThreadJobs.pending())
@@ -3224,6 +3231,7 @@ func _test_fishing_and_scribing() -> void:
 		if ahead.roads._pre_job == null and ahead.roads._pre_queue.is_empty():
 			break
 	_check(not ahead.roads.links.is_empty(), "the links round the hero get made ahead")
+	ahead.roads.stop_prelink()  # (a search still under way and its Roads point at each other: that cycle leaks "resources still in use" at exit)
 	ahead.pois.finish_village_job()
 	var same := true
 	for y in range(-60, 61, 3):
@@ -5612,7 +5620,7 @@ func _test_settlement_layout() -> void:
 	_check(a.layout_hash() != _settlement(12, "city", "river").layout_hash(), "another seed, another city")
 	var limit_ms := 6500.0 if BuildingShape.layout_version >= 5 else 3500.0  # (open cities: curved streets, islands and the plaza ring cost ~1 s more; ~3.6 s worst alone)
 	_check(a.build_ms < limit_ms, "a city builds in under %.1f s (took %.0f ms)" % [limit_ms / 1000.0, a.build_ms])  # ~2.2 s alone; the suite runs 8 tests at once
-	_check(not GameData.load_json("res://data/settlements.json").tiers.has("town"), "only cities and villages")
+	_check((GameData.load_json("res://data/settlements.json").tiers as Dictionary).keys().size() == 3, "tiers: city, village, town (the town tier is tested in test_towns.gd)")
 	var hill := _settlement(4, "city", "hill")
 	for lay in [a, hill, _settlement(5, "village", "river")]:
 		var l: SettlementLayout = lay

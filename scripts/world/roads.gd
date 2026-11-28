@@ -261,7 +261,7 @@ func _link(p: Dictionary) -> void:
 		return
 	_linked[p["id"]] = true
 	var tl0 := Time.get_ticks_usec()
-	if p["type"] == "city" and _g().sites != null:
+	if p["type"] == "city" and p.get("tier", "") != "town" and _g().sites != null:
 		_highway_gates(p)
 	tl0 = Prof.add("link.gates", tl0)
 	var plan := _plan_link(p)
@@ -600,10 +600,13 @@ var _hw_cache: Dictionary = {}
 
 
 ## The waypoints a trade road between cities `a` and `b` (highway nodes: {id, center, rect, name})
-## must pass through, in order from `a` to `b`: the gate cells of the towns on the way. Towns do
-## not exist yet, so none. The one place to hook them in.
-func trade_waypoints(_a: Dictionary, _b: Dictionary) -> Array[Vector2i]:
-	return []
+## must pass through, in order from `a` to `b`: for each town on the way (WorldSites.town_waypoints)
+## the cells where the road enters and leaves its site, the ends of the town's main street.
+func trade_waypoints(a: Dictionary, b: Dictionary) -> Array[Vector2i]:
+	var gen := _g()
+	if gen.sites == null:
+		return []
+	return gen.sites.town_waypoints(a, b)
 
 
 ## The cells a trade road is routed through: from `a`'s site edge, via the waypoints, to `b`'s.

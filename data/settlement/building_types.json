@@ -611,6 +611,21 @@
 			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
+		"trader_yard": {
+			"rooms": [
+				{"type": "warehouse_floor", "min_cells": 30, "count": 1},
+				{"type": "office", "min_cells": 4, "optional": true}
+			],
+			"furniture": {
+				"warehouse_floor": ["crate", "barrel", "sack", "shelf"],
+				"office": ["desk", "chair", "shelf"]
+			},
+			"roles": {"warehouseman": 1, "labourer": 2},
+			"services": ["trade"],
+			"aliases": [],
+			"shapes": ["L"],
+			"stories_hint": [1, 2]
+		},
 		"fishmonger": {
 			"rooms": [
 				{"type": "fish_stall", "min_cells": 9, "count": 1},

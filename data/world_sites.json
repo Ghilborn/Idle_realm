@@ -37,6 +37,14 @@
 		"names": {"first": ["Ash", "Brook", "Thorn", "Elder", "Wren", "Holly", "Stone", "Oak", "Raven", "Silver", "Kings", "Mill", "Gull", "Iron", "Salt", "Amber"],
 			"second": ["haven", "bridge", "ford", "march", "minster", "burgh", "port", "vale", "cross", "hold", "mouth", "gate"]}
 	},
+	"towns": {
+		"_note": "Towns on the trade roads (docs/plans/towns_and_roads.md), only when BuildingShape.layout_version >= min_version. Every trade road (a highway between two linked cities) gets a town every `every` tiles: evenly spaced between end_margin from either city (usable length / every, rounded down, plus one; at most max_per_road), each at the best scoring spot within slide (along, every slide_step) and offset (across, every offset_step) of the straight segment; stray = score lost per tile of distance from it. A spot needs land: no rock or water within core_radius of the centre or on the strip_half-wide strip the road runs along, and a land share of the site sampled (every score_step) of at least min_land. No town within home_min of the origin (the start lays out no town: roads only ask for a town when a link reaches it, up to ~600 tiles from a location near the start); two towns of roads at the same city are at least min_spacing apart (the higher-priority one stays).",
+		"enabled": true, "min_version": 5,
+		"every": 520, "end_margin": 300, "max_per_road": 6, "slide": 90, "slide_step": 45, "offset": 70, "offset_step": 70, "stray": 0.0004,
+		"score_step": 12, "core_radius": 30, "dry": {"core": 36, "fade": 24}, "strip_half": 12, "min_land": 0.85, "home_min": 750, "min_spacing": 330,
+		"names": {"first": ["Mill", "Cross", "Wain", "Fair", "Toll", "Hay", "Bell", "Cart", "Mar", "Lantern", "Furrow", "Pack"],
+			"second": ["stead", "ford", "wick", "bury", "ton", "stow", "mere", "hythe", "market", "way"]}
+	},
 	"villages": {
 		"_note": "Villages are common: besides the villages pois.json rolls, a POI region that rolled nothing gets one with extra_chance when the biome allows (extra_biomes) and the land takes it. Its centre is the best spot within 'shift' tiles of the region centre (every shift_step) for the kind its land suits. No extra village within min_spacing of another village (planned ones; the lower-priority one gives way). No location at all within city_margin of an extra city's site. No extra village within home_clear of the origin: the home city's country stays as it was (old saves) and the roads round the start lay out no more villages than before.",
 		"extra_chance": 0.0, "extra_biomes": [],

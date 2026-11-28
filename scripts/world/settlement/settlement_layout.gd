@@ -104,6 +104,9 @@ var open_cfg: Dictionary = {}
 ## (an island cell with a street cell beside it). `islands`: [{id, type: plaza|fork, plaza (index in plazas, -1),
 ## cells, kerb, centre}] for the art.
 var island := PackedByteArray()
+## Towns (tier "town"): the fence or hedge round the edge ({cells, style: "fence"|"hedge"}) and the road axis ("x" | "y").
+var fence: Dictionary = {}
+var town_axis := "x"
 var islands: Array[Dictionary] = []
 var _types: Dictionary
 
@@ -113,6 +116,8 @@ static func generate(seed_val: int, tier_name: String, the_site: SettlementSite,
 	var t0 := Time.get_ticks_usec()
 	if tier_name == "village":
 		l._run_village()
+	elif tier_name == "town":
+		l._run_town()
 	else:
 		l._run_walled()
 	l.build_ms = (Time.get_ticks_usec() - t0) / 1000.0
@@ -3589,6 +3594,259 @@ func _run_village() -> void:
 	_splitter = null
 
 
+# --- towns (docs/plans/towns_and_roads.md) -------------------------------------------------------
+
+## (u, v) in the town's frame (u along the road, v across it) to a layout cell.
+static func _uv(u: int, v: int, vertical: bool) -> Vector2i:
+	return Vector2i(v, u) if vertical else Vector2i(u, v)
+
+
+func _paint_street_cell(c: Vector2i, k: int) -> void:
+	if not has(c):
+		return
+	var i := idx(c)
+	if kind[i] == Kind.GRASS or kind[i] == Kind.MAIN or kind[i] == Kind.SIDE or kind[i] == Kind.PLAZA:
+		kind[i] = k
+	elif k == Kind.MAIN or k == Kind.PLAZA:
+		if kind[i] == Kind.WATER:
+			kind[i] = Kind.BRIDGE  # (a causeway over a pond on the road)
+		elif kind[i] != Kind.BRIDGE and kind[i] != Kind.GATE:
+			problems.append("street blocked at %s" % c)
+
+
+## A town: the trade road runs straight through the site along tcfg.axis as the main street, widening
+## into a square at the middle (tavern and general store on it); the crafts line the street, the
+## trader yard stands towards one end by the road, the homes along two side lanes; a fence or hedge
+## closes the edge, open where the street crosses it. No wall. Services come from the catalogue tags
+## of the buildings, like any settlement's.
+func _run_town() -> void:
+	var rng := _rng("anchors")
+	var vertical := String(tcfg.get("axis", "x")) == "y"
+	town_axis = "y" if vertical else "x"
+	var along := size.y if vertical else size.x
+	var across := size.x if vertical else size.y
+	var mid := along / 2
+	var v0 := across / 2
+	var mw := int(tcfg.get("main_width", 5))
+	var inset := int(tcfg.get("edge_inset", 9))
+	centre = Vector2(size) * 0.5
+	radius = float(mini(size.x, size.y)) * 0.5 - float(inset)
+	# The main street, edge to edge.
+	var path: Array[Vector2i] = []
+	for u in along:
+		path.append(_uv(u, v0, vertical))
+		for dv in range(-(mw / 2), mw - mw / 2):
+			_paint_street_cell(_uv(u, v0 + dv, vertical), Kind.MAIN)
+	streets.append({"class": "main", "path": path, "to": "square"})
+	# The square: along the street, wider than it.
+	var sq := _vr("square", [24, 14])
+	var u0 := mid - sq.x / 2
+	var vv0 := v0 - sq.y / 2
+	var square := Rect2i(_uv(u0, vv0, vertical), Vector2i(sq.y, sq.x) if vertical else Vector2i(sq.x, sq.y))
+	market_rect = square
+	for y in range(square.position.y, square.end.y):
+		for x in range(square.position.x, square.end.x):
+			_paint_street_cell(Vector2i(x, y), Kind.PLAZA)
+	plazas.append({"type": "square", "rect": square, "round": false})
+	# Entries: where the road meets the edge of the site.
+	for e in [_uv(0, v0, vertical), _uv(along - 1, v0, vertical)]:
+		var members: Array[int] = []
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var q: Vector2i = e + Vector2i(dx, dy)
+				if has(q) and is_street_kind(kind[idx(q)]):
+					members.append(idx(q))
+		gates.append({"cell": e, "cells": members.size(), "main": gates.is_empty(), "members": members, "type": "entry"})
+	# Two side lanes off the street, one on each side and each on its own half, for the homes.
+	var lane_w := int(tcfg.get("lane_width", 3))
+	var lo := _vr("lane_offset", [24, 38])
+	var ll := _vr("lane_len", [20, 26])
+	var lane_ends: Array[Vector2i] = []
+	var half_sign := 1 if rng.randf() < 0.5 else -1
+	for li in 2:
+		var side := 1 if li == 0 else -1
+		var lu := mid + half_sign * (1 if li == 0 else -1) * rng.randi_range(lo.x, lo.y)
+		var length := rng.randi_range(ll.x, ll.y)
+		var lpath: Array[Vector2i] = []
+		for dv in range(mw / 2 + 1, mw / 2 + 1 + length):
+			lpath.append(_uv(lu, v0 + side * dv, vertical))
+			for du in range(-(lane_w / 2), lane_w - lane_w / 2):
+				_paint_street_cell(_uv(lu + du, v0 + side * dv, vertical), Kind.SIDE)
+		streets.append({"class": "side", "path": lpath, "to": "main"})
+		lane_ends.append(_uv(lu, v0 + side * (mw / 2 + length), vertical))
+	_compute_ramps()
+	districts.append({"id": 1, "type": "village", "smelly": false, "inside": false, "cells": 0, "centroid": centre, "_cells": PackedInt32Array()})
+	# Open ground inside the inset is the lots' block.
+	var block := PackedInt32Array()
+	var inner := Rect2i(Vector2i(inset, inset), size - Vector2i(inset, inset) * 2)
+	for y in range(inner.position.y, inner.end.y):
+		for x in range(inner.position.x, inner.end.x):
+			var i := y * size.x + x
+			if kind[i] == Kind.GRASS:
+				kind[i] = Kind.YARD
+				_splitter.block_of[i] = 0
+				block.append(i)
+	# Frontage keys: Vector3i(class (0 square, 1 street, 2 lane), cell index, facing).
+	var keys: Array[Vector3i] = []
+	for i in block:
+		var c := cell(i)
+		for f in 4:
+			var q := c + DIRS[f]
+			if not has(q) or height[idx(q)] != height[i]:
+				continue
+			var qk := kind[idx(q)]
+			if qk == Kind.PLAZA:
+				keys.append(Vector3i(0, i, f))
+			elif qk == Kind.MAIN:
+				keys.append(Vector3i(1, i, f))
+			elif qk == Kind.SIDE:
+				keys.append(Vector3i(2, i, f))
+	var yard_side := 1 if rng.randf() < 0.5 else -1
+	var yard_in := int(tcfg.get("yard_inset", 24))
+	var yard_end := along - yard_in if rng.randf() < 0.5 else yard_in
+	var end_in := int(tcfg.get("end_home_inset", 22))
+	var anchors := {"end0": _uv(end_in, v0 - 7, vertical), "end1": _uv(along - 1 - end_in, v0 + 7, vertical), "square": _uv(mid, v0, vertical), "street": _uv(mid, v0, vertical), "yard": _uv(yard_end, v0 + yard_side * 10, vertical)}
+	var plan: Array = []  # [type, where]
+	for entry: Array in tcfg.get("core", []):
+		plan.append([String(entry[0]), String(entry[1])])
+	var orng := _rng("optional")
+	var opt: Dictionary = tcfg.get("optional", {})
+	for t: String in opt:
+		if orng.randf() < float(opt[t]):
+			plan.append([t, "street"])
+	var hr := _vr("homes", [3, 6])
+	for k in rng.randi_range(hr.x, hr.y):
+		plan.append(["house", ["lane0", "end0", "lane1", "end1"][k % 4]])
+	var lots_rng := _rng("lots")
+	var gap := int(tcfg.get("gap", 3))
+	var lots: Dictionary = tcfg.get("lots", {})
+	var core_missing: Array[String] = []
+	var stories_w: Array = tcfg.get("stories", [6, 4, 0])
+	for item: Array in plan:
+		var type: String = item[0]
+		var where: String = item[1]
+		var dims: Dictionary = lots.get(type, {})
+		var wr := _vr("w", [6, 8], dims)
+		var dr := _vr("d", [5, 7], dims)
+		var is_lane := where.begins_with("lane")
+		var anchor: Vector2i = lane_ends[int(where.substr(4))] if is_lane else anchors[where]
+		var ranked: Array[Vector2i] = []  # (distance, key index), best first
+		for ki in keys.size():
+			var cls := keys[ki].x
+			if (is_lane and cls != 2) or (not is_lane and cls == 2):
+				continue
+			var d2 := int(Vector2(cell(keys[ki].y)).distance_squared_to(Vector2(anchor)))
+			if where == "square" and cls == 1:
+				d2 += 4000  # (the square's own frontage first)
+			ranked.append(Vector2i(d2, ki))
+		if is_lane and ranked.is_empty():
+			for ki in keys.size():  # (no lane frontage left: the far ends of the street)
+				if keys[ki].x == 1:
+					ranked.append(Vector2i(-int(Vector2(cell(keys[ki].y)).distance_squared_to(Vector2(centre))), ki))
+		ranked.sort()
+		var placed_ok := false
+		for rk in ranked:
+			var key := keys[rk.y]
+			var placed := _splitter.try_place(cell(key.y), key.z, wr, dr, lots_rng.randi_range(wr.x, wr.y), lots_rng.randi_range(dr.x, dr.y), gap)
+			if not placed.is_empty():
+				_add_building(placed, 0, type, _pick_stories(stories_w, lots_rng), false)
+				placed_ok = true
+				break
+		if not placed_ok and not opt.has(type) and type != "house":
+			core_missing.append(type)
+	for t in core_missing:
+		problems.append("no room for %s" % t)
+	# Ground near the buildings stays yard; the rest goes back to grass.
+	var near_bldg := PackedByteArray()
+	near_bldg.resize(kind.size())
+	near_bldg.fill(0)
+	for b in buildings:
+		var g := Rect2i(b.rect).grow(3).intersection(Rect2i(Vector2i.ZERO, size))
+		for y in range(g.position.y, g.end.y):
+			for x in range(g.position.x, g.end.x):
+				near_bldg[y * size.x + x] = 1
+	for i in block:
+		if kind[i] == Kind.YARD and near_bldg[i] == 0:
+			kind[i] = Kind.GRASS
+	_drop_unreachable()
+	_set_rect_district(square, 1)
+	# A well and two stalls on the square, off the street.
+	landmarks.append({"type": "well", "rect": Rect2i(_uv(mid + 3, v0 + 4, vertical), Vector2i(2, 2))})
+	for su in [mid - 7, mid + 6]:
+		landmarks.append({"type": "market_stall", "rect": Rect2i(_uv(su, v0 - 6, vertical), Vector2i(2, 2))})
+	# A hitching post by the tavern.
+	for b in buildings:
+		if b.type == "tavern":
+			var fr := door_front(b)
+			var vf: Vector2i = FACINGS[b.facing]
+			for q in [fr + Vector2i(-vf.y, vf.x), fr - Vector2i(-vf.y, vf.x)]:
+				if has(q) and is_street_kind(kind[idx(q)]):
+					hitching_posts.append({"cell": q, "reason": "door"})
+					break
+	# A small garden behind each home (the cells opposite its door).
+	var gd := int(tcfg.get("garden_depth", 3))
+	for b in buildings:
+		if b.type != "house":
+			continue
+		var br: Rect2i = b.rect
+		var back: Vector2i = -FACINGS[b.facing]
+		var cells_b: Array[Vector2i] = []
+		for y in range(br.position.y, br.end.y):
+			for x in range(br.position.x, br.end.x):
+				var c := Vector2i(x, y)
+				if has(c + back) and kind[idx(c + back)] != Kind.BUILDING:
+					for dd in range(1, gd + 1):
+						cells_b.append(c + back * dd)
+		for c in cells_b:
+			if has(c) and (kind[idx(c)] == Kind.YARD or kind[idx(c)] == Kind.GRASS):
+				kind[idx(c)] = Kind.GARDEN
+	# Kitchen fields just outside the fence, along the road at both ends of the street.
+	var fc: Dictionary = tcfg.get("fields", {})
+	if not fc.is_empty():
+		var frng := _rng("fields")
+		var crops: Array = fc.get("crops", ["wheat"])
+		var flen := int(fc.get("len", 8))
+		var fdep := int(fc.get("depth", 11))
+		for end in 2:
+			for side in [-1, 1]:
+				if frng.randf() > float(fc.get("chance", 0.85)):
+					continue
+				var u1 := 1 if end == 0 else along - 1 - flen
+				var vs: int = v0 + side * (mw / 2 + 2) if side > 0 else v0 - (mw / 2 + 2) - fdep + 1
+				var fr := Rect2i(_uv(u1, vs, vertical), Vector2i(fdep, flen) if vertical else Vector2i(flen, fdep))
+				var okf := true
+				for y in range(fr.position.y, fr.end.y):
+					for x in range(fr.position.x, fr.end.x):
+						if not has(Vector2i(x, y)) or kind[idx(Vector2i(x, y))] != Kind.GRASS:
+							okf = false
+				if not okf:
+					continue
+				for y in range(fr.position.y, fr.end.y):
+					for x in range(fr.position.x, fr.end.x):
+						kind[idx(Vector2i(x, y))] = Kind.FIELD
+				fields.append({"rect": fr, "crop": String(crops[frng.randi_range(0, crops.size() - 1)])})
+	# The fence (or hedge) round the edge, open where the street crosses it.
+	var fi := int(tcfg.get("fence_inset", 5))
+	var fgap := int(tcfg.get("fence_gap", 5))
+	var fcells: Array[Vector2i] = []
+	var ring := Rect2i(Vector2i(fi, fi), size - Vector2i(fi, fi) * 2)
+	for y in range(ring.position.y, ring.end.y):
+		for x in range(ring.position.x, ring.end.x):
+			if x != ring.position.x and y != ring.position.y and x != ring.end.x - 1 and y != ring.end.y - 1:
+				continue
+			var c := Vector2i(x, y)
+			var cv := c.x if vertical else c.y
+			if absi(cv - v0) <= mw / 2 + fgap / 2:
+				continue
+			var ck := kind[idx(c)]
+			if ck == Kind.GRASS or ck == Kind.YARD:
+				fcells.append(c)
+	fence = {"cells": fcells, "style": "hedge" if _rng("fence").randf() < 0.4 else "fence"}
+	_shape_buildings()
+	problems.append_array(validate())
+	_splitter = null
+
+
 # --- checks --------------------------------------------------------------------------------
 
 ## Problems with the finished layout (empty = fine): doors that cannot reach a gate, a castle
@@ -3600,7 +3858,7 @@ func validate() -> PackedStringArray:
 		var f := door_front(b)
 		if not has(f) or reach[idx(f)] == 0:
 			out.append("door of %s #%d at %s cannot reach a gate" % [b.type, b.id, b.door])
-	if tier != "village" and not castle_reachable_by_main_street():
+	if tier != "village" and tier != "town" and not castle_reachable_by_main_street():
 		out.append("castle not reachable from the main gate by main streets")
 	return out
 

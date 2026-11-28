@@ -4,15 +4,25 @@ extends Node2D
 ## of flame, lightning leaping between foes, a teleport flash.
 ##   SpellFx.spawn(world_node, "bolt", from_pos, [to_pos...], Color(...))
 
-const LIFE := {"bolt": 0.75, "lich_bolt": 0.75, "venom_bolt": 0.75, "strike": 0.4, "pillar": 0.6, "chain": 0.6, "flash": 0.6, "heal": 1.2, "wave": 0.6, "nova": 0.7}
-## Kinds that last as long as the spell does: the last number in `to` is how long (bubble, cloud, wall).
-const LASTING := ["bubble", "cloud", "wall"]
+const LIFE := {
+	"bolt": 0.75, "lich_bolt": 0.75, "venom_bolt": 0.75, "void_hex_bolt": 0.78,
+	"strike": 0.4, "pillar": 0.6, "chain": 0.6, "flash": 0.6, "heal": 1.2,
+	"wave": 0.6, "nova": 0.7,
+	"void_telegraph": 1.4, "void_nova": 0.95, "cursed_mire": 6.0,
+}
+## Kinds that last as long as the spell does: the last number in `to` is how long (bubble, cloud, wall, void_telegraph, cursed_mire).
+const LASTING := ["bubble", "cloud", "wall", "void_telegraph", "cursed_mire"]
+## Ground-level AoE rings and hazard pools drawn underfoot (z_index = 2).
+const GROUND_FX := ["void_telegraph", "cursed_mire"]
+## Screen semi-axes (px) of a 1-cell Euclidean circle in 64x32 isometric projection (32*sqrt(2), 16*sqrt(2)).
+const ISO_CELL_RX := 45.254834
+const ISO_CELL_RY := 22.627417
 
-static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: Color) -> void:
+static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: Color) -> SpellFx:
 	if parent == null or FloatingText.muted:
-		return
+		return null
 	var f := SpellFx.new()
-	f.z_index = 70
+	f.z_index = 2 if kind in GROUND_FX else 70
 	f.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	f._kind = kind
 	f._from = from
@@ -23,6 +33,7 @@ static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: C
 		f._life = float(to[to.size() - 1])
 	f._seed = randf() * 100.0
 	parent.add_child(f)
+	return f
 
 
 var _kind := "bolt"
@@ -75,6 +86,14 @@ func _draw() -> void:
 					draw_circle(b + Vector2(cos(ang), sin(ang) * 0.8) * (8.0 + 36.0 * burst), 3.0 * (1.0 - burst), Color(1.0, 0.8, 0.3, 1.0 - burst))
 		"lich_bolt", "venom_bolt":
 			_draw_colored_bolt(u, chest)
+		"void_hex_bolt":
+			_draw_void_hex_bolt(u, chest)
+		"void_telegraph":
+			_draw_void_telegraph(u)
+		"void_nova":
+			_draw_void_nova(u)
+		"cursed_mire":
+			_draw_cursed_mire(u)
 		"strike":
 			for t: Vector2 in _to:
 				_zigzag(t + Vector2(0, -190), t + Vector2(0, -10), 5.0 * fade + 1.0, Color(1, 1, 1, fade))
@@ -190,6 +209,198 @@ func _draw_colored_bolt(u: float, chest: Vector2) -> void:
 			draw_circle(sp, 3.2 * alpha, Color(mid.r, mid.g, mid.b, alpha))
 
 
+func _draw_void_hex_bolt(u: float, chest: Vector2) -> void:
+	if _to.is_empty():
+		return
+	var a: Vector2 = _from + Vector2(0, -84)
+	var b: Vector2 = (_to[0] as Vector2) + chest
+	var fly := minf(1.0, u / 0.58)
+	var p := a.lerp(b, fly)
+	if fly < 1.0:
+		# Glowing white halo streak + trailing dark void smoke puffs.
+		var tail_start := a.lerp(b, maxf(0.0, fly - 0.38))
+		draw_line(tail_start, p, Color(0.03, 0.03, 0.04, 0.82), 11.0, true)
+		draw_line(tail_start, p, Color(1.0, 1.0, 1.0, 0.92), 4.0, true)
+		for i in 11:
+			var back := clampf(fly - i * 0.04, 0.0, 1.0)
+			var sway := Vector2(sin(_t * 34.0 + i * 1.1 + _seed) * 4.0, cos(_t * 28.0 + i * 0.9 + _seed) * 3.0)
+			var tp := a.lerp(b, back) + sway
+			var alpha := 0.78 - i * 0.065
+			draw_circle(tp, 10.5 - i * 0.72, Color(0.02, 0.02, 0.03, alpha * 0.75))
+			if i % 2 == 0:
+				draw_circle(tp, 4.2 - i * 0.3, Color(1.0, 1.0, 1.0, alpha * 0.8))
+		var flick := 1.0 + 0.14 * sin(_t * 46.0)
+		draw_circle(p, 18.0 * flick, Color(1.0, 1.0, 1.0, 0.32))
+		draw_circle(p, 12.0 * flick, Color(1.0, 1.0, 1.0, 0.96))
+		draw_circle(p, 7.6 * flick, Color(0.02, 0.02, 0.03, 1.0))
+		draw_circle(p, 2.5, Color(1.0, 1.0, 1.0, 0.98))
+		# Spinning monochrome diamond shards orbiting the void core.
+		for k in 4:
+			var ang := _t * 11.0 + k * (TAU / 4.0) + _seed
+			var sp := p + Vector2(cos(ang), sin(ang) * 0.85) * (13.0 + 3.0 * sin(_t * 22.0 + k))
+			if k % 2 == 0:
+				draw_colored_polygon(_diamond(sp, 5.0, 3.0, ang), Color(1.0, 1.0, 1.0, 0.95))
+				draw_colored_polygon(_diamond(sp, 2.5, 1.5, ang), Color(0.02, 0.02, 0.03, 1.0))
+			else:
+				draw_colored_polygon(_diamond(sp, 5.2, 3.2, ang), Color(0.02, 0.02, 0.03, 0.95))
+				draw_polyline(_diamond(sp, 5.2, 3.2, ang), Color(1.0, 1.0, 1.0, 0.9), 1.2, true)
+	else:
+		var burst := (u - 0.58) / 0.42
+		var alpha := 1.0 - burst
+		draw_circle(b, 14.0 + 34.0 * burst, Color(0.02, 0.02, 0.03, alpha * 0.82))
+		draw_arc(b, 14.0 + 34.0 * burst, 0.0, TAU, 36, Color(1.0, 1.0, 1.0, alpha * 0.96), 3.0)
+		draw_circle(b, 6.0 + 14.0 * burst, Color(1.0, 1.0, 1.0, alpha * 0.9))
+		for i in 8:
+			var ang := TAU * i / 8.0 + _seed + burst * 1.4
+			var sp := b + Vector2(cos(ang), sin(ang) * 0.75) * (10.0 + 40.0 * burst)
+			var col := Color(1.0, 1.0, 1.0, alpha) if i % 2 == 0 else Color(0.02, 0.02, 0.03, alpha)
+			draw_colored_polygon(_diamond(sp, 5.5 * alpha + 1.0, 3.0 * alpha + 0.6, ang), col)
+
+
+func _draw_void_telegraph(u: float) -> void:
+	var radius_cells := float(_to[0]) if not _to.is_empty() else 4.0
+	var rx := radius_cells * ISO_CELL_RX
+	var ry := radius_cells * ISO_CELL_RY
+	var pulse := 0.72 + 0.28 * sin(_t * (10.0 + 18.0 * u))
+	var flash := 1.0 if u > 0.85 else pulse
+	# Subtle void shading across the danger zone.
+	draw_colored_polygon(_oval(_from, rx, ry, 40), Color(0.02, 0.02, 0.03, 0.14 + 0.18 * u))
+	# Outer obsidian shadow ring + crisp pulsing lunar-white perimeter ring.
+	draw_polyline(_iso_ring(_from, rx + 2.5, ry + 1.25, 56), Color(0.02, 0.02, 0.03, 0.88), 6.0, true)
+	draw_polyline(_iso_ring(_from, rx, ry, 56), Color(1.0, 1.0, 1.0, 0.95 * flash), 2.6, true)
+	# Expanding countdown ring that reaches the outer rim right at detonation (u == 1).
+	var fill_rx := maxf(4.0, rx * u)
+	var fill_ry := maxf(2.0, ry * u)
+	draw_polyline(_iso_ring(_from, fill_rx, fill_ry, 48), Color(0.02, 0.02, 0.03, 0.65), 4.2, true)
+	draw_polyline(_iso_ring(_from, fill_rx, fill_ry, 48), Color(1.0, 1.0, 1.0, 0.78 * flash), 1.8, true)
+	# Rotating arcane hexagram inside the telegraph circle.
+	var rot := _t * 0.9 + _seed
+	for tri in 2:
+		var pts := PackedVector2Array()
+		var base_ang := rot + tri * PI / 3.0
+		for v in 4:
+			var a := base_ang + (v % 3) * (TAU / 3.0)
+			pts.append(_from + Vector2(cos(a) * rx * 0.76, sin(a) * ry * 0.76))
+		draw_polyline(pts, Color(0.02, 0.02, 0.03, 0.55), 3.2, true)
+		draw_polyline(pts, Color(1.0, 1.0, 1.0, 0.52 * flash), 1.4, true)
+	# Radial perimeter tick marks and monochrome diamond sigils.
+	for i in 16:
+		var a := TAU * i / 16.0
+		var outer := _from + Vector2(cos(a) * rx, sin(a) * ry)
+		var inset := 0.86 if i % 2 == 0 else 0.92
+		var inner := _from + Vector2(cos(a) * rx * inset, sin(a) * ry * inset)
+		draw_line(outer, inner, Color(0.02, 0.02, 0.03, 0.85), 3.5, true)
+		draw_line(outer, inner, Color(1.0, 1.0, 1.0, 0.92 * flash), 1.6, true)
+	for i in 8:
+		var a := TAU * i / 8.0 - _t * 0.65
+		var p := _from + Vector2(cos(a) * rx, sin(a) * ry)
+		draw_colored_polygon(_diamond(p, 5.5, 3.0, a), Color(0.02, 0.02, 0.03, 0.9))
+		draw_colored_polygon(_diamond(p, 3.2, 1.8, a), Color(1.0, 1.0, 1.0, 0.95 * flash))
+
+
+func _draw_void_nova(u: float) -> void:
+	var radius_cells := float(_to[0]) if not _to.is_empty() else 4.5
+	var fade := clampf(1.0 - u, 0.0, 1.0)
+	var expand := 1.0 - pow(1.0 - minf(1.0, u * 1.35), 2.4)
+	var rx := maxf(8.0, radius_cells * ISO_CELL_RX * expand)
+	var ry := maxf(4.0, radius_cells * ISO_CELL_RY * expand)
+	# Central black void crater + early blinding white flash.
+	draw_colored_polygon(_oval(_from, rx * 0.42, ry * 0.42, 32), Color(0.02, 0.02, 0.03, fade * 0.65))
+	if u < 0.35:
+		var f0 := 1.0 - u / 0.35
+		draw_colored_polygon(_oval(_from, rx * 0.32, ry * 0.32, 28), Color(1.0, 1.0, 1.0, f0 * 0.88))
+	# Thick jet-black shockwave edged in blinding lunar-white runes.
+	var wave_w := 16.0 * (1.0 - u * 0.45)
+	draw_polyline(_iso_ring(_from, rx, ry, 64), Color(0.02, 0.02, 0.03, fade * 0.94), wave_w, true)
+	draw_polyline(_iso_ring(_from, rx + wave_w * 0.38, ry + wave_w * 0.19, 64), Color(1.0, 1.0, 1.0, fade * 0.98), 3.2, true)
+	draw_polyline(_iso_ring(_from, maxf(4.0, rx - wave_w * 0.38), maxf(2.0, ry - wave_w * 0.19), 64), Color(1.0, 1.0, 1.0, fade * 0.72), 1.8, true)
+	# Radiating white-and-black lightning tendrils.
+	for i in 10:
+		var ang := TAU * i / 10.0 + _seed + u * 0.25
+		var p0 := _from + Vector2(cos(ang) * rx * 0.24, sin(ang) * ry * 0.24)
+		var p1 := _from + Vector2(cos(ang) * rx * 1.06, sin(ang) * ry * 1.06)
+		_zigzag(p0, p1, 5.2 * fade + 1.2, Color(0.02, 0.02, 0.03, fade * 0.9))
+		_zigzag(p0, p1, 2.2 * fade + 0.6, Color(1.0, 1.0, 1.0, fade * 0.95))
+	# Monochrome runes and trailing dark smoke motes along the expanding rim.
+	for i in 16:
+		var ang := TAU * i / 16.0 + _seed + u * 0.9
+		var rim := _from + Vector2(cos(ang) * rx, sin(ang) * ry)
+		var smoke := _from + Vector2(cos(ang) * rx * 0.86, sin(ang) * ry * 0.86 - 10.0 * u)
+		draw_circle(smoke, 7.5 * fade + 2.0, Color(0.03, 0.03, 0.05, fade * 0.58))
+		draw_colored_polygon(_diamond(rim, 6.5 * fade + 1.5, 3.8 * fade + 0.9, ang), Color(1.0, 1.0, 1.0, fade * 0.95))
+		draw_colored_polygon(_diamond(rim, 3.2 * fade + 0.8, 1.8 * fade + 0.4, ang), Color(0.02, 0.02, 0.03, fade * 0.95))
+
+
+func _draw_cursed_mire(u: float) -> void:
+	var radius_cells := float(_to[0]) if not _to.is_empty() else 3.5
+	var rx := radius_cells * ISO_CELL_RX
+	var ry := radius_cells * ISO_CELL_RY
+	var env := clampf(_t / 0.35, 0.0, 1.0) * clampf((_life - _t) / 0.9, 0.0, 1.0)
+	var pulse := 0.72 + 0.28 * sin(_t * 4.5)
+	# Swirling pitch-black void mire pool with organic outer sludge lobes.
+	draw_colored_polygon(_oval(_from, rx, ry, 44), Color(0.02, 0.02, 0.03, 0.62 * env))
+	draw_colored_polygon(_oval(_from, rx * 0.74, ry * 0.74, 36), Color(0.01, 0.01, 0.02, 0.72 * env))
+	for k in 6:
+		var ang := _seed + k * (TAU / 6.0) + _t * 0.35
+		var lobe := _from + Vector2(cos(ang) * rx * 0.78, sin(ang) * ry * 0.78)
+		draw_colored_polygon(_oval(lobe, rx * 0.24, ry * 0.24, 16), Color(0.02, 0.02, 0.03, 0.52 * env))
+	# Pulsing stark white arcane hex runes & concentric rings.
+	draw_polyline(_iso_ring(_from, rx, ry, 52), Color(1.0, 1.0, 1.0, 0.85 * pulse * env), 2.4, true)
+	draw_polyline(_iso_ring(_from, rx * 0.62, ry * 0.62, 40), Color(1.0, 1.0, 1.0, 0.52 * pulse * env), 1.5, true)
+	var rot := -_t * 0.5 + _seed
+	for tri in 2:
+		var pts := PackedVector2Array()
+		var base_ang := rot + tri * PI / 3.0
+		for v in 4:
+			var a := base_ang + (v % 3) * (TAU / 3.0)
+			pts.append(_from + Vector2(cos(a) * rx * 0.86, sin(a) * ry * 0.86))
+		draw_polyline(pts, Color(1.0, 1.0, 1.0, 0.56 * pulse * env), 1.6, true)
+	# Bubbling black void smoke + crisp white bubble rims cycling across the mire.
+	for i in 10:
+		var phase := fposmod(_t * 0.85 + float(i) * 0.37 + _seed * 0.13, 1.0)
+		var ba := _seed * 1.7 + float(i) * 2.39996
+		var dist_f := 0.18 + 0.68 * fposmod(float(i) * 0.61803 + floorf(_t * 0.85 + float(i) * 0.37) * 0.29, 1.0)
+		var bp := _from + Vector2(cos(ba) * rx * dist_f, sin(ba) * ry * dist_f - phase * 10.0)
+		var br := 3.0 + 7.0 * sin(phase * PI)
+		var balpha := sin(phase * PI) * env
+		draw_circle(bp, br, Color(0.02, 0.02, 0.03, 0.85 * balpha))
+		draw_arc(bp, br, 0.0, TAU, 16, Color(1.0, 1.0, 1.0, 0.85 * balpha), 1.3)
+	# Rising stark white wisps drifting up out of the mire.
+	for i in 8:
+		var wphase := fposmod(_t * 0.72 + float(i) * 0.29 + _seed * 0.07, 1.0)
+		var wa := _seed + float(i) * (TAU / 8.0) + wphase * 0.8
+		var wr := 0.28 + 0.54 * fposmod(float(i) * 0.43, 1.0)
+		var wp := _from + Vector2(cos(wa) * rx * wr + sin(_t * 5.0 + i) * 5.0, sin(wa) * ry * wr - wphase * 34.0)
+		var walpha := sin(wphase * PI) * env
+		draw_colored_polygon(_diamond(wp, 3.2, 5.2, 0.0), Color(1.0, 1.0, 1.0, 0.9 * walpha))
+		draw_circle(wp + Vector2(0, 4.0), 3.0, Color(0.02, 0.02, 0.03, 0.5 * walpha))
+	# Occasional brief white-and-black micro-lightning crackles across the mire surface.
+	if sin(_t * 17.0 + _seed) > 0.72:
+		var la := _seed + floorf(_t * 6.0) * 1.9
+		var lp0 := _from + Vector2(cos(la) * rx * 0.65, sin(la) * ry * 0.65)
+		var lp1 := _from + Vector2(cos(la + 2.3) * rx * 0.65, sin(la + 2.3) * ry * 0.65)
+		_zigzag(lp0, lp1, 3.6, Color(0.02, 0.02, 0.03, 0.8 * env))
+		_zigzag(lp0, lp1, 1.5, Color(1.0, 1.0, 1.0, 0.92 * env))
+
+
+func _iso_ring(c: Vector2, rx: float, ry: float, segments: int = 48) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(segments + 1):
+		var a := TAU * i / float(segments)
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	return pts
+
+
+func _diamond(c: Vector2, rx: float, ry: float, rot: float = 0.0) -> PackedVector2Array:
+	var ca := cos(rot)
+	var sa := sin(rot)
+	var raw := [Vector2(rx, 0.0), Vector2(0.0, ry), Vector2(-rx, 0.0), Vector2(0.0, -ry)]
+	var pts := PackedVector2Array()
+	for v: Vector2 in raw:
+		pts.append(c + Vector2(v.x * ca - v.y * sa, v.x * sa + v.y * ca))
+	return pts
+
+
 func _zigzag(a: Vector2, b: Vector2, width: float, col: Color) -> void:
 	var pts := PackedVector2Array([a])
 	var n := 7
@@ -202,10 +413,10 @@ func _zigzag(a: Vector2, b: Vector2, width: float, col: Color) -> void:
 	draw_polyline(pts, col, width)
 
 
-func _oval(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
+func _oval(c: Vector2, rx: float, ry: float, segments: int = 16) -> PackedVector2Array:
 	var pts := PackedVector2Array()
-	for i in 16:
-		var a := TAU * i / 16.0
+	for i in segments:
+		var a := TAU * i / float(segments)
 		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
 	return pts
 

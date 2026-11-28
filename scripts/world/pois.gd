@@ -363,15 +363,17 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 		"village": _layout_village(p, rng, spec)
 		"cave", "mine", "tomb": _layout_entrance(p, rng, type, anchored)
 		"cavern": _layout_entrance(p, rng, "cave", anchored)  # a desert cave
+		"swamp_grotto": _layout_swamp_grotto(p, rng)
 	if bool(p.get("failed", false)):
 		return {}
-	# Dungeons below: a crypt under every cemetery, and the cave, mine or tomb itself.
+	# Dungeons below: a crypt under every cemetery, and the cave, mine, tomb or swamp grotto itself.
 	var dtype := String(spec.get("dungeon", "crypt" if type == "cemetery" else ""))
 	if dtype != "":
 		var dspec: Dictionary = (Dungeons.data()["types"] as Dictionary).get(dtype, {})
-		var lv: Array = dspec.get("levels", [1, 2])
+		var lv_raw: Variant = dspec.get("levels", [1, 2])
+		var lv_count: int = int(lv_raw) if not (lv_raw is Array) else rng.randi_range(int((lv_raw as Array)[0]), int((lv_raw as Array)[1]))
 		var entrance: Vector2i = p["center"] if type != "cemetery" else (p["buildings"][0] as Dictionary)["door_front"]
-		p["dungeon"] = {"type": dtype, "levels": rng.randi_range(int(lv[0]), int(lv[1])), "entrance": entrance,
+		p["dungeon"] = {"type": dtype, "levels": lv_count, "entrance": entrance,
 			"name": "%s %s" % [p["name"], String(dspec.get("label", dtype.capitalize()))] if type == "cemetery" else String(p["name"])}
 	# A cleared margin around the location (no trees or rocks), and a dirt path from its
 	# front (+y) edge out to the margin, so it can always be approached.
@@ -401,8 +403,19 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 		# Meadows hide more places of interest: a second chance there (its own dice, so other
 		# regions are just as they were).
 		var mid := r * region + Vector2i(region / 2, region / 2)
+		var mid_biome := _g().biome_at(mid)
 		var extra := float(data().get("meadow_extra_chance", 0.6))
-		if _g().biome_at(mid) != WorldGenerator.Biome.MEADOW or _g().cell_random(mid, 41) >= extra:
+		if mid_biome == WorldGenerator.Biome.MEADOW and _g().cell_random(mid, 41) < extra:
+			pass
+		elif mid_biome == WorldGenerator.Biome.SWAMP and _g().cell_random(mid, 47) < float(data().get("swamp_grotto_chance", 0.30)):
+			# Sunken Grottos roll on their own dice in otherwise empty swamp regions so existing
+			# swamp forts/camps, roads, and saves stay untouched.
+			var inset_s := 20
+			var scenter := r * region + Vector2i(rng.randi_range(inset_s, region - inset_s), rng.randi_range(inset_s, region - inset_s))
+			if _g().biome_at(scenter) != WorldGenerator.Biome.SWAMP:
+				scenter = mid
+			return {"type": "swamp_grotto", "center": scenter, "anchored": false, "nothing": false}
+		else:
 			return {"type": "", "center": mid, "anchored": false, "nothing": true}
 	var inset := 20
 	var center := r * region + Vector2i(rng.randi_range(inset, region - inset), rng.randi_range(inset, region - inset))
@@ -453,11 +466,15 @@ func _extra_village_site(_r: Vector2i) -> Dictionary:
 static func _pick_type(types: Dictionary, biome_key: String, x: float) -> String:
 	var total := 0.0
 	for t: String in types:
+		if bool((types[t] as Dictionary).get("extra_only", false)):
+			continue
 		total += float((types[t]["biomes"] as Dictionary).get(biome_key, 0.0))
 	if total <= 0.0:
 		return ""
 	var v := x * total
 	for t: String in types:
+		if bool((types[t] as Dictionary).get("extra_only", false)):
+			continue
 		v -= float((types[t]["biomes"] as Dictionary).get(biome_key, 0.0))
 		if v < 0.0:
 			return t
@@ -1369,6 +1386,87 @@ func _layout_entrance(p: Dictionary, rng: RandomNumberGenerator, type: String, a
 				var s := c + Vector2i(roundi(cos(a) * (r - 1)), roundi(sin(a) * (r - 1)))
 				if s != c and absf(fposmod(a, TAU) - PI / 2.0) > 0.4:
 					_prop(p, s, "standing_stone" if i % 2 == 0 else "grave", i % 2 == 0)
+
+
+## Sunken Grotto overworld entrance to the 3-floor Swamp Cave Dungeon (`bog_cave`):
+## a 2x2 `bog_cave_entrance` mound sitting behind the walkable threshold `c`, cleared of
+## trees/rocks/water, with rotting plank approach walkways, flanking witch-lit braziers,
+## gibbet post, rot fungi, and skull sludge on natural swamp ground.
+func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
+	var c: Vector2i = p["center"]
+	var r: int = p["radius"]
+	var occupied: Dictionary = {}
+
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			var cell := c + Vector2i(x, y)
+			var d := Vector2(x, y).length()
+			if d > r + 0.5:
+				continue
+			_put(p, cell, WorldGenerator.Tile.ROAD if d <= r - 1.5 else WorldGenerator.Tile.GRASS)
+
+	# 2x2 `bog_cave_entrance` footprint immediately behind threshold `c` (facing +y / Blender -Y).
+	var entrance_rect := Rect2i(c.x - 1, c.y - 2, 2, 2)
+	for ey in range(entrance_rect.position.y, entrance_rect.end.y):
+		for ex in range(entrance_rect.position.x, entrance_rect.end.x):
+			var ec := Vector2i(ex, ey)
+			_put(p, ec, WorldGenerator.Tile.BUILDING)
+			occupied[ec] = true
+
+	# Walkable threshold and muddy approach throat straight into the cave mouth.
+	var throat: Dictionary = {}
+	for ty in range(0, r + 1):
+		for tx in range(-1, 2):
+			var tc := c + Vector2i(tx, ty)
+			if Vector2(tx, ty).length() <= r + 0.2:
+				throat[tc] = true
+				if tx == 0 or ty <= 1:
+					_put(p, tc, WorldGenerator.Tile.ROAD)
+	_put(p, c, WorldGenerator.Tile.ROAD)
+
+	# Fallback prop if `bog_dungeon` sheet is not yet exported (skipped once SwampGrottoKit loads).
+	p["props"].append({"cell": c, "kind": "cave_mouth", "kit_handled": true})
+
+	var kit_props: Array[Dictionary] = []
+	# Rotting plank walkways leading into the cave mouth (non-blocking, flat).
+	for off: Vector2i in [Vector2i(0, 1), Vector2i(0, 2)]:
+		var wc := c + off
+		if not occupied.has(wc):
+			kit_props.append({"cell": wc, "kind": "bog_plank_walkway", "blocks": false, "tall": false, "flat": true})
+
+	# Flanking lit braziers, gibbet post, and dim rot fungi (blocking, outside the approach throat).
+	var fixtures: Array[Array] = [
+		[Vector2i(-2, -1), "bog_iron_brazier", false],
+		[Vector2i(1, -1), "bog_iron_brazier", false],
+		[Vector2i(2, 1), "bog_gibbet_post", true],
+		[Vector2i(-2, -2), "bog_rot_fungi", false],
+		[Vector2i(1, -2), "bog_rot_fungi", false],
+	]
+	if rng.randf() < 0.55:
+		fixtures.append([Vector2i(-2, 2), "bog_stalagmite_tall", true])
+	for f in fixtures:
+		var fc := c + (f[0] as Vector2i)
+		if occupied.has(fc) or throat.has(fc) or not p["cells"].has(fc):
+			continue
+		_put(p, fc, WorldGenerator.Tile.BUILDING)
+		occupied[fc] = true
+		kit_props.append({"cell": fc, "kind": String(f[1]), "blocks": true, "tall": bool(f[2]), "flat": false})
+
+	# Non-blocking skull sludge accents around the damp clearing rim.
+	for off: Vector2i in [Vector2i(-2, 0), Vector2i(2, 0), Vector2i(-2, 1), Vector2i(1, 2)]:
+		var sc := c + off
+		if not occupied.has(sc) and sc != c and p["cells"].has(sc) and rng.randf() < 0.7:
+			kit_props.append({"cell": sc, "kind": "bog_skull_sludge", "blocks": false, "tall": false, "flat": true})
+
+	p["swamp_grotto_kit"] = {
+		"entrance": {
+			"rect": entrance_rect,
+			"u": float(entrance_rect.position.x) + float(entrance_rect.size.x - 1) * 0.5,
+			"v": float(entrance_rect.position.y) + float(entrance_rect.size.y - 1) * 0.5,
+			"kind": "bog_cave_entrance",
+		},
+		"props": kit_props,
+	}
 
 
 ## An altar ringed by standing stones.

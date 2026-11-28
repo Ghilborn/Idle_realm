@@ -117,6 +117,51 @@
 			"speed": 2.7, "aggro": 8, "body": ["undead_wolf"], "weapon": "", "tint": [1.0, 1.0, 1.0], "name_height": 148.0,
 			"loot": { "gold": [55, 120], "items": { "leather": 0.9, "silver_ore": 0.3, "wisp_light:trinket": 0.12, "moonstone:trinket": 0.04 } }
 		},
+		"bog_witch": {
+			"name": "Bog Witch", "hp": 210, "damage": [14, 24], "swing_seconds": 2.5, "skill": 68, "armor": 4,
+			"speed": 2.4, "aggro": 10, "attack_range": 5.5, "projectile": "void_hex_bolt",
+			"body": ["bog_witch"], "weapon": "", "tint": [1.0, 1.0, 1.0], "name_height": 250.0,
+			"on_hit_dot": { "dps": 6.0, "seconds": 5.0, "kind": "hex_curse" },
+			"aoe_spells": [
+				{
+					"id": "void_nova",
+					"kind": "nova",
+					"radius": 4.5,
+					"telegraph": 1.4,
+					"cooldown": 7.5,
+					"damage_mult": 1.65,
+					"dot": { "dps": 8.0, "seconds": 5.0, "kind": "hex_curse" }
+				},
+				{
+					"id": "cursed_mire",
+					"kind": "mire",
+					"radius": 3.5,
+					"telegraph": 1.2,
+					"duration": 6.0,
+					"tick": 0.75,
+					"cooldown": 11.0,
+					"damage_mult": 0.55,
+					"dot": { "dps": 6.0, "seconds": 4.0, "kind": "hex_curse" }
+				}
+			],
+			"loot": {
+				"gold": [220, 420],
+				"items": {
+					"bandage": 1.0,
+					"gold_ore": 0.55,
+					"mithril_ore": 0.25,
+					"spell_glow": 0.25,
+					"scroll_storm": 0.35,
+					"wisp_light:trinket": 0.25,
+					"moonstone:trinket": 0.15,
+					"spellbook:mirefen_psalter": 0.25,
+					"spellbook:black_lantern_codex": 0.18,
+					"spellbook:pale_moon_vellum": 0.15,
+					"glacial_staff:ash_logs": 0.14,
+					"emberheart_staff:ash_logs": 0.12
+				}
+			}
+		},
 		"bandit_captain": {
 			"name": "Bandit Captain", "hp": 70, "damage": [6, 12], "swing_seconds": 2.6, "skill": 55, "armor": 2,
 			"speed": 2.6, "aggro": 7, "body": ["bandit_captain"], "weapon": "bardiche", "tint": [1.0, 1.0, 1.0],

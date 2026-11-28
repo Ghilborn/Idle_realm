@@ -3,6 +3,7 @@
 	"region": 96,
 	"chance": 0.55,
 	"meadow_extra_chance": 0.6,
+	"swamp_grotto_chance": 0.30,
 	"mountain_entrance_chance": 0.75,
 	"town_margin": 40,
 	"types": {
@@ -38,6 +39,15 @@
 		"mine": {
 			"label": "Mine", "radius": [3, 5], "dungeon": "mine",
 			"biomes": {}
+		},
+		"swamp_grotto": {
+			"label": "Sunken Grotto",
+			"radius": [4, 5],
+			"biomes": { "swamp": 3 },
+			"extra_only": true,
+			"monsters": { "bog_ghoul": 2, "giant_serpent": 2, "cannibal": 1 },
+			"monsters_per_radius": 0.5,
+			"dungeon": "bog_cave"
 		}
 	},
 	"names": {
@@ -45,6 +55,7 @@
 		"fort": { "first": ["Fort "], "second": ["Greywater", "Ironhold", "Stonewatch", "Duskmere", "Harrow", "Blackthorn", "Kestrel", "Highmoor"] },
 		"camp": { "first": ["Red", "Broken", "Wolf", "Smoke", "Crooked", "Muddy", "Last"], "second": [" Camp", " Hideout", " Roost", " Den"] },
 		"cave": { "first": ["Dark", "Echo", "Bat", "Drip", "Wolf", "Mossy"], "second": ["mouth Cave", " Hollow", " Grotto", " Cavern"] },
-		"mine": { "first": ["Old ", "Deep ", "Rusty ", "Lucky ", "Dwarf's "], "second": ["Pick Mine", "Shaft", "Lode", "Dig"] }
+		"mine": { "first": ["Old ", "Deep ", "Rusty ", "Lucky ", "Dwarf's "], "second": ["Pick Mine", "Shaft", "Lode", "Dig"] },
+		"swamp_grotto": { "first": ["Sunken ", "Blighted ", "Rotting ", "Drowned ", "Witch's ", "Fetid ", "Mire ", "Blackbog "], "second": ["Grotto", "Hollow", "Cavern", "Sinkhole", "Maw", "Den", "Vault"] }
 	}
 }

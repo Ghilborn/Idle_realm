@@ -20,9 +20,10 @@ import kit3_props as PR  # noqa: E402
 import kit3_dungeon as DG  # noqa: E402
 import kit3_cemetery as CM  # noqa: E402
 import kit3_camp as CP  # noqa: E402
+import kit3_bog_dungeon as BD  # noqa: E402
 
 FAM, CAT = P.FAM, P.CAT
-SHEETS = list(FAM.CATALOG) + list(DG.SHEETS) + list(CM.SHEETS) + list(CP.SHEETS)
+SHEETS = list(FAM.CATALOG) + list(DG.SHEETS) + list(CM.SHEETS) + list(CP.SHEETS) + list(BD.SHEETS)
 OMIT = {"greenery": ("tree_", "shrub_", "hedge")}
 PLASTER = (0.80, 0.74, 0.64)          # proxy wall body under roofs (only seen as bounce / shadow catcher)
 
@@ -36,6 +37,7 @@ BATCHES = {
     "c19": ["dungeon_stone"], "c20": ["dungeon_props"],
     "c21": ["cemetery"],
     "c22": ["camp"],
+    "c23": ["bog_dungeon"],
 }
 PILOT = ["c01", "c02", "c03", "c04"]
 
@@ -57,6 +59,8 @@ def pieces(sheet):
             _LISTS[sheet] = CM.pieces(sheet)
         elif CP.has(sheet):
             _LISTS[sheet] = CP.pieces(sheet)
+        elif BD.has(sheet):
+            _LISTS[sheet] = BD.pieces(sheet)
         else:
             om = OMIT.get(sheet, ())
             _LISTS[sheet] = [p for p in FAM.CATALOG[sheet]() if not p[0].startswith(om)]
@@ -64,7 +68,7 @@ def pieces(sheet):
 
 
 def omitted(sheet):
-    if DG.has(sheet) or CM.has(sheet) or CP.has(sheet):
+    if DG.has(sheet) or CM.has(sheet) or CP.has(sheet) or BD.has(sheet):
         return []
     om = OMIT.get(sheet, ())
     return sorted(p[0] for p in FAM.CATALOG[sheet]() if om and p[0].startswith(om))
@@ -95,6 +99,14 @@ def scene(sheet, pid):
                 raise KeyError(f"Unknown camp piece: {sheet}/{pid}")
             _SCN[key] = nb()
             return _SCN[key]
+        if BD.has(sheet):
+            nb = BD.builder(sheet, pid)
+            if nb is None:
+                raise KeyError(f"Unknown bog_dungeon piece: {sheet}/{pid}")
+            sc = nb()
+            sc.glow_albedo = True
+            _SCN[key] = sc
+            return _SCN[key]
         b = {p[0]: p[1] for p in pieces(sheet)}.get(pid)
         if b is None:
             b = {p[0]: p[1] for p in FAM.CATALOG[sheet]()}[pid]
@@ -116,6 +128,8 @@ def has(sheet, pid):
         return CM.builder(sheet, pid) is not None
     if CP.has(sheet):
         return CP.builder(sheet, pid) is not None
+    if BD.has(sheet):
+        return BD.builder(sheet, pid) is not None
     return pid in {p[0] for p in FAM.CATALOG[sheet]()}
 
 
@@ -129,6 +143,8 @@ class Ctx:
         self.glow_copies = []   # (dx, dy) copies of the piece itself in the glow context
         self.facing = None
         self.body_part = None   # wall runs: body shadow cast with the run neighbours, partitioned to the own cell
+        self.lamp_color = None  # optional RGB tuple for glow point lamps (default warm amber)
+        self.glow_boost = None  # optional lamp energy multiplier override
 
 
 def _along(f):
@@ -164,6 +180,8 @@ def context(sheet, pid, meta):
         _dungeon_props(c, sheet, pid, meta, f)
     elif sheet == "cemetery":
         _cemetery(c, sheet, pid, meta, f)
+    elif sheet == "bog_dungeon":
+        _bog_dungeon(c, sheet, pid, meta, f)
     elif f and pid.startswith(WALL_EDGE_PROPS):
         c.parts.append(("walls_common", f"wall_plain_{f}", 0, 0, 0, "c"))
         if meta.get("lit"):
@@ -215,6 +233,20 @@ def _cemetery(c, sheet, pid, meta, f):
         ax, ay = _along(f)
         c.parts += [(sheet, f"iron_fence_{f}", ax * k, ay * k, 0, "n") for k in (-2, 2)]
         c.shadow = True
+
+
+def _bog_dungeon(c, sheet, pid, meta, f):
+    if pid in ("bog_plank_walkway", "bog_skull_sludge") or meta.get("shadow") is False:
+        c.shadow = False
+    if pid == "bog_rot_fungi":
+        c.lamp_color = (0.78, 0.56, 0.40)   # subtle dim bruised-ochre / rust-amber spore glow
+        c.glow_boost = 0.35
+    elif pid == "bog_iron_brazier":
+        c.lamp_color = (0.88, 0.94, 0.98)   # stark cool ghostly bone-white witch fire
+        c.glow_boost = 2.5
+    elif pid == "bog_cave_entrance":
+        c.lamp_color = (0.88, 0.94, 0.98)   # twin cool ghostly bone-white witch-fire lanterns
+        c.glow_boost = 2.0
 
 
 def _walls(c, sheet, pid, meta, f, d):

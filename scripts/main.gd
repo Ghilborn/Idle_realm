@@ -269,6 +269,8 @@ func _ready() -> void:
 	_prof("refresh_panels")
 	if _user_arg("demo") == "boss":
 		call_deferred("_demo_boss")
+	elif _user_arg("demo") == "bog_witch":
+		call_deferred("_demo_bog_witch")
 	elif _user_arg("demo") == "retreat":
 		call_deferred("_demo_retreat")
 	elif _user_arg("demo") == "quests" or _user_arg("demo") == "questmap":
@@ -485,9 +487,10 @@ func _loading_done() -> void:
 ##   --start=castle_road   ...or on the main street up to the castle (--outside=N cells below its door)
 ##   --start=island        ...or in the street before the biggest planted island (open cities; --outside=N: N cells to the side)
 ##   --still=1             the hero stands still where it starts (screenshots)
-##   --start=camp          ...or at a location: cemetery, fort, camp
-##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave, mine, beginner (the cellars by town)
+##   --start=camp          ...or at a location: cemetery, fort, camp, swamp_grotto
+##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave, mine, bog_cave[:level], bog_boss
 ##   --demo=boss           start a boss event at once (to see the banner)
+##   --demo=bog_witch      jump to bog_cave floor 3 and start the Bog Witch boss fight immediately
 ##   --demo=retreat        ...and have it time out at once (to see the "Return to the boss" offer)
 ##   --demo=heights        a height-level test patch by the spawn (terrace, ramp, plateau, stairs,
 ##                         cliffs); the hero walks up and down it. --at=top|foot|terrace|ramp|stairs|behind
@@ -520,6 +523,39 @@ func _start_cell() -> Vector2i:
 					if generator.is_walkable(c0 + Vector2i(dx, dy)):
 						return c0 + Vector2i(dx, dy)
 	var want := _user_arg("start")
+	var demo := _user_arg("demo")
+	if want == "" and demo == "bog_witch":
+		want = "bog_boss"
+	if want == "bog_boss" or want == "bog_cave" or want.begins_with("bog_cave:"):
+		var target_lvl := 1
+		var near_boss := want == "bog_boss"
+		if want.begins_with("bog_cave:"):
+			target_lvl = maxi(1, int(want.get_slice(":", 1)))
+		for r in range(200, 6000, 200):
+			var best_p := {}
+			var best_d2 := INF
+			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
+				var d: Dictionary = p.get("dungeon", {})
+				if not d.is_empty() and String(d.get("type", "")) == "bog_cave":
+					var d2 := Vector2(p["center"] as Vector2i).length_squared()
+					if d2 < best_d2:
+						best_d2 = d2
+						best_p = p
+			if not best_p.is_empty():
+				var d: Dictionary = best_p["dungeon"]
+				var max_lvl := int(d["levels"])
+				var lvl := max_lvl if near_boss else clampi(target_lvl, 1, max_lvl)
+				var lay := generator.dungeons.level(best_p["id"], lvl)
+				if lay.is_empty():
+					continue
+				if near_boss or lvl == max_lvl:
+					var br: Rect2i = lay.get("boss_room", Rect2i())
+					if br.has_area():
+						var spot := _pick_bog_boss_entry(lay, br)
+						print("Idle Realm: starting inside %s level %d near boss chamber at %s" % [d["name"], lvl, spot])
+						return spot
+				print("Idle Realm: starting inside %s (level %d/%d)" % [d["name"], lvl, max_lvl])
+				return lay["up"]
 	if want in ["meadow_crypt", "crypt", "cave", "mine", "beginner"]:
 		for r in range(200, 4000, 200):
 			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
@@ -528,13 +564,15 @@ func _start_cell() -> Vector2i:
 					var first := generator.dungeons.level(p["id"], 1)
 					print("Idle Realm: starting inside %s (%d levels)" % [d["name"], d["levels"]])
 					return first["up"]
-	if want in ["cemetery", "fort", "camp"]:
-		for r in range(200, 3000, 200):
+	if want in ["cemetery", "fort", "camp", "swamp_grotto"]:
+		var max_r := 6000 if want == "swamp_grotto" else 3000
+		for r in range(200, max_r, 200):
 			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
 				if p["type"] == want:
 					_start_poi = p
 					var c: Vector2i = p["center"]
-					for d in range(0, 8):
+					var d_start := 2 if want == "swamp_grotto" else 0
+					for d in range(d_start, 8):
 						if generator.is_walkable(c + Vector2i(0, d)):
 							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])
 							return c + Vector2i(0, d)
@@ -801,7 +839,8 @@ func _process(delta: float) -> void:
 	# Underground is dark.
 	if darkness and hero:
 		var tint: Array = Life.data()["night_tint"]
-		var want := Lighting.ambient_color(hero.life.night_amount(), Color(float(tint[0]), float(tint[1]), float(tint[2])), hero.in_dungeon())  # dusk falls, night passes, dawn breaks
+		var dstyle := generator.dungeons.style_at(hero.cell) if hero.in_dungeon() else ""
+		var want := Lighting.ambient_color(hero.life.night_amount(), Color(float(tint[0]), float(tint[1]), float(tint[2])), hero.in_dungeon(), dstyle)  # dusk falls, night passes, dawn breaks
 		darkness.color = darkness.color.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 		Lighting.ambient = darkness.color
 		Lighting.night = 0.85 if hero.in_dungeon() else hero.life.night_amount()
@@ -923,6 +962,76 @@ func _boss_tick() -> void:
 	if hero != null and hero.boss_pending():
 		hud.update_boss_timer(hero.boss_seconds_left())
 		hero.check_boss_timeout()
+
+
+## Picks a walkable cell inside `boss_room` at a comfortable vantage distance (~3-4 tiles) from the
+## center so the hero sees the Bog Witch and her arena cleanly without standing on her spawn cell.
+func _pick_bog_boss_entry(lay: Dictionary, boss_room: Rect2i) -> Vector2i:
+	var ctr := boss_room.get_center()
+	var best := Vector2i(-999999, -999999)
+	var best_err := INF
+	for y in range(boss_room.position.y, boss_room.end.y):
+		for x in range(boss_room.position.x, boss_room.end.x):
+			var c := Vector2i(x, y)
+			if not generator.is_walkable(c):
+				continue
+			var dist := Vector2(c - ctr).length()
+			if dist < 2.2:
+				continue
+			# Slight preference for the camera-side (+y/+x) rim looking back into the chamber.
+			var err := absf(dist - 3.4) - (0.35 if c.y >= ctr.y else 0.0)
+			if err < best_err:
+				best_err = err
+				best = c
+	if best.x > -900000:
+		return best
+	return lay["up"]
+
+
+## Developer option --demo=bog_witch: jumps to floor 3 of `bog_cave` and starts the Bog Witch boss
+## battle immediately so her combat and AoE spells can be tested and screenshotted right away.
+func _demo_bog_witch() -> void:
+	world.update_around(hero.cell)
+	world.reveal(hero.cell, 10)
+	# Give the throwaway demo hero enough survivability to showcase multiple Bog Witch AoE casts.
+	hero.attributes["str"] = maxi(int(hero.attributes.get("str", 0)), 400)
+	hero.recalc_stats()
+	hero.hp = hero.max_hp
+	for sid: String in ["swordsmanship", "tactics", "parrying"]:
+		hero.skills.values[sid] = maxf(hero.skills.value(sid), 75.0)
+	# Step spawner first so the natural floor-3 Bog Witch spawns before we search (prevents duplicate boss!).
+	spawner.step(0.0)
+	var boss: Monster = null
+	for m in spawner.monsters_near(hero.cell, 32.0):
+		if m.is_boss or m.kind == "bog_witch":
+			boss = m
+			break
+	if boss == null:
+		var kind := "bog_witch" if not Combat.monster_def("bog_witch").is_empty() else "witch"
+		if kind != "bog_witch":
+			push_warning("bog_witch not yet in data/monsters.json; falling back to witch for --demo=bog_witch")
+		var target_cell := hero.cell + Vector2i(0, -3)
+		var boss_region := Vector2i(-99999, 0)
+		var depth := 3
+		if Dungeons.is_dungeon(hero.cell):
+			var at := Dungeons.locate(hero.cell)
+			boss_region = at["region"]
+			depth = int(at["level"])
+			var lay := generator.dungeons.level(boss_region, depth)
+			var br: Rect2i = lay.get("boss_room", Rect2i())
+			if br.has_area():
+				target_cell = br.get_center()
+		var spot := hero.nearest_walkable(target_cell, 4)
+		boss = Monster.new()
+		world.add_child(boss)
+		boss.setup(world, kind, spot, hero, 777, depth)
+		boss.is_boss = true
+		boss.boss_region = boss_region
+		spawner.adopt(boss, "demo_bog_witch")
+	world.reveal(boss.cell, 6)
+	hero.start_boss_event(boss)
+	if _user_arg("banner") == "":
+		_commence_boss()
 
 
 ## Developer option --demo=boss: put a one-time boss next to the hero and start the

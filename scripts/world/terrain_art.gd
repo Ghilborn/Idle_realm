@@ -319,6 +319,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)  # the floor under indoor furniture (14.4)
 		WorldGenerator.Tile.SAND when _rendered and field_tile(gen, cell) == NONE:
 			return _pick(SHORE_SAND if gen.biome_at(cell) in SAND_BIOMES and not gen.is_quarry(cell) else DIRT, r)
+		WorldGenerator.Tile.BUILDING when _rendered and Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "swamp_cave":
+			return _pick(ROAD_DIRT, r)
 		WorldGenerator.Tile.SAND, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.ROCK:
 			return _pick(DIRT, r)
 	# Settled land is plain grass well inside; toward its edge the surrounding biome's own
@@ -330,7 +332,9 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		settled = true
 		f = gen.town.feather(cell)
 	elif not here.is_empty():
-		if not bool(here.get("natural_edge", false)):
+		if String(here.get("type", "")) == "swamp_grotto":
+			settled = false  # Sunken Grotto sits in natural wet swamp mud/moss, not meadow lawn
+		elif not bool(here.get("natural_edge", false)):
 			settled = true
 		elif (here["town"] as SettlementTown).contains(cell):
 			settled = true
@@ -666,8 +670,9 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 	if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
 		match tile:
 			WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE, WorldGenerator.Tile.SAND, WorldGenerator.Tile.OUTCROP:
-				if not gen.town.contains(cell) and gen.pois.poi_at(cell).is_empty():
-					return swamp_carpet(gen, cell)  # every swamp cell is mossy or marshy, trees included
+				var sw_poi := gen.pois.poi_at(cell)
+				if not gen.town.contains(cell) and (sw_poi.is_empty() or String(sw_poi.get("type", "")) == "swamp_grotto"):
+					return swamp_carpet(gen, cell)  # every swamp cell (and Sunken Grotto clearing) is mossy or marshy
 	var planted := 0
 	if _plantable(tile):
 		planted = plant_at(gen, cell)

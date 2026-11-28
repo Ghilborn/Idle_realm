@@ -12,6 +12,7 @@ const MONSTER_COLUMNS := 24  # stance, run, swing, block, hit/die
 const CORPSE_SECONDS := 4.0
 const REPATH_SECONDS := 0.6
 const DISARMED_DAMAGE := 0.4  # a disarmed foe's blows land at this fraction
+const AOE_GLOBAL_RECOVERY := 1.5  # brief beat between consecutive boss AoE casts
 var _disarm_left := 0.0
 var _slow_left := 0.0
 var _dot_left := 0.0
@@ -19,6 +20,12 @@ var _dot_rate := 0.0
 var _dot_kind := ""
 var _dot_tick := 0.0
 var _slow_pct := 0.0
+
+var _aoe_spells: Array = []  # data-driven def["aoe_spells"]; empty for normal monsters
+var _aoe_cd: Dictionary = {}  # spell id -> cooldown seconds remaining
+var _aoe_global_cd := 0.0
+var _aoe_cast: Dictionary = {}  # active telegraph: {spell, center_cell, left, total, fx}
+var _aoe_zones: Array[Dictionary] = []  # lingering hazards: [{spell, center_cell, left, tick_left, fx}]
 
 var kind := ""
 var def: Dictionary = {}
@@ -76,7 +83,15 @@ func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, targe
 	var tint: Array = def.get("tint", [1, 1, 1])
 	_sprite.modulate = Color(float(tint[0]), float(tint[1]), float(tint[2]))
 	name = "Monster_%s_%d_%d" % [kind, home.x, home.y]
+	_clear_aoe_fx()
+	_aoe_cd.clear()
+	_aoe_global_cd = 0.0
+	_aoe_spells = def.get("aoe_spells", [])
 	rest(_rng.randf_range(0.0, 4.0))
+
+
+func _exit_tree() -> void:
+	_clear_aoe_fx()
 
 
 ## Stuns it for `seconds` (a longer stun replaces a shorter one).
@@ -153,8 +168,8 @@ func is_alive() -> bool:
 	return mode != Mode.DEAD
 
 
-func attack_range() -> int:
-	return maxi(1, int(def.get("attack_range", 1)))
+func attack_range() -> float:
+	return maxf(1.0, float(def.get("attack_range", 1.0)))
 
 
 func projectile_kind() -> String:
@@ -168,7 +183,8 @@ func step(delta: float) -> void:
 		if _dead_left <= 0.0:
 			queue_free()
 		return
-	visible = _world.is_shown(cell)
+	if _world != null:
+		visible = _world.is_shown(cell)
 	if _flash > 0.0:
 		_flash -= delta
 		queue_redraw()
@@ -185,6 +201,9 @@ func step(delta: float) -> void:
 			if hero != null and is_instance_valid(hero):
 				hero._hurt_back(self, n)
 			FloatingText.spawn(_world, position + Vector2(0, -12), _dot_kind, {"poison": Color("8ad04a"), "hex": Color("b08cff")}.get(_dot_kind, Color("ff8a3a")))
+	if not _aoe_spells.is_empty() or not _aoe_zones.is_empty() or not _aoe_cast.is_empty():
+		_tick_aoe_cooldowns(delta)
+		_tick_aoe_zones(delta)
 	if _stun_left > 0.0:
 		_stun_left -= delta
 		return  # stunned: frozen in place
@@ -193,7 +212,8 @@ func step(delta: float) -> void:
 
 
 func _think(delta: float) -> void:
-	var can_hunt := hero != null and hero.can_be_attacked() and not _world.generator.is_safe(hero.cell)
+	var in_safe := _world != null and _world.generator != null and _world.generator.is_safe(hero.cell) if hero != null else false
+	var can_hunt := hero != null and hero.can_be_attacked() and not in_safe
 	if is_boss:
 		# A boss waits in its lair and only fights in a boss battle the player is watching.
 		can_hunt = can_hunt and hero.is_boss_battle_with(self)
@@ -216,8 +236,13 @@ func _think(delta: float) -> void:
 			if not can_hunt or _chebyshev(cell, home) > leash or dist > leash * 3 or Dungeons.space_key(cell) != Dungeons.space_key(hero.cell):
 				_go_home()
 				return
+			if not _aoe_cast.is_empty():
+				_step_aoe_cast(delta)
+				return
+			if not _aoe_spells.is_empty() and _aoe_global_cd <= 0.0 and _try_start_aoe_spell():
+				return
 			var reach := attack_range()
-			var in_range := (dist >= 1 and dist <= reach) and (reach > 1 or _world.generator.relief_allows(cell, hero.cell))
+			var in_range := (dist >= 1 and float(dist) <= reach) and (reach > 1.0 or (_world != null and _world.generator.relief_allows(cell, hero.cell)))
 			if in_range:  # melee requires adjacent relief; ranged attacks from 1..attack_range (never on the same tile: steps off first)
 				if mode != Mode.FIGHT:
 					mode = Mode.FIGHT
@@ -342,10 +367,12 @@ func _chase_step() -> void:
 
 
 func _go_home() -> void:
+	_clear_aoe_fx()
 	mode = Mode.RETURN
-	if not walk_to(home, 12):
+	if _world == null or not walk_to(home, 12):
 		cell = home
-		position = _world.map_to_local(home)
+		if _world != null:
+			position = _world.map_to_local(home)
 		mode = Mode.IDLE
 
 
@@ -357,6 +384,8 @@ func _attack() -> void:
 				SpellFx.spawn(_world, "lich_bolt", position, [hero.position], Color("39ff4a"))
 			"venom_bolt":
 				SpellFx.spawn(_world, "venom_bolt", position, [hero.position], Color("6ed44a"))
+			"void_hex_bolt":
+				SpellFx.spawn(_world, "void_hex_bolt", position, [hero.position], Color.WHITE)
 			"sling_stone":
 				MoveFx.spawn(_world, "arrows", position, [hero.position], Color("c8b896"), 1)
 			_:
@@ -372,6 +401,160 @@ func _attack() -> void:
 			hero.apply_dot(float(dot_def.get("dps", 1.0)), float(dot_def.get("seconds", 3.0)), String(dot_def.get("kind", "venom")), self)
 	else:
 		hero.dodged(self)
+
+
+# --- Data-driven boss AoE spells (def["aoe_spells"]) -----------------------------------------
+
+func is_casting_aoe() -> bool:
+	return not _aoe_cast.is_empty()
+
+
+func active_aoe_zones() -> Array[Dictionary]:
+	return _aoe_zones
+
+
+func _cell_pos(c: Vector2i) -> Vector2:
+	return _world.map_to_local(c) if _world != null else Vector2(c) * 32.0
+
+
+func _tick_aoe_cooldowns(delta: float) -> void:
+	if _aoe_global_cd > 0.0:
+		_aoe_global_cd = maxf(0.0, _aoe_global_cd - delta)
+	for id: String in _aoe_cd.keys():
+		var left := float(_aoe_cd[id]) - delta
+		if left <= 0.0:
+			_aoe_cd.erase(id)
+		else:
+			_aoe_cd[id] = left
+
+
+func _try_start_aoe_spell() -> bool:
+	if hero == null or not hero.can_be_attacked():
+		return false
+	var euclid := Vector2(hero.cell - cell).length()
+	for raw_spell in _aoe_spells:
+		if not (raw_spell is Dictionary):
+			continue
+		var spell: Dictionary = raw_spell
+		var skind := String(spell.get("kind", ""))
+		var id := String(spell.get("id", skind))
+		if float(_aoe_cd.get(id, 0.0)) > 0.0:
+			continue
+		var radius := float(spell.get("radius", 3.5))
+		var center_cell := cell
+		if skind == "nova":
+			if euclid > radius + 0.5:
+				continue
+			center_cell = cell
+		elif skind == "mire":
+			if euclid > maxf(attack_range() + 2.0, radius + 3.5):
+				continue
+			center_cell = hero.cell
+		else:
+			continue
+		mode = Mode.FIGHT
+		_path.clear()
+		var telegraph := maxf(0.05, float(spell.get("telegraph", 1.2)))
+		var face_cell := hero.cell if _world != null else cell
+		work(telegraph, "swing", face_cell)
+		var fx: SpellFx = SpellFx.spawn(_world, "void_telegraph", _cell_pos(center_cell), [radius, telegraph], Color.WHITE)
+		_aoe_cast = {
+			"spell": spell,
+			"center_cell": center_cell,
+			"left": telegraph,
+			"total": telegraph,
+			"fx": fx,
+		}
+		return true
+	return false
+
+
+func _step_aoe_cast(delta: float) -> void:
+	_aoe_cast["left"] = float(_aoe_cast["left"]) - delta
+	var left := float(_aoe_cast["left"])
+	if left > 0.0:
+		var face_cell := hero.cell if (hero != null and _world != null) else cell
+		work(maxf(0.1, left), "swing", face_cell)
+		return
+	var cast := _aoe_cast
+	_aoe_cast = {}
+	var tfx: Variant = cast.get("fx")
+	if tfx is Node and is_instance_valid(tfx):
+		(tfx as Node).queue_free()
+	var spell: Dictionary = cast["spell"]
+	var center_cell: Vector2i = cast["center_cell"]
+	var skind := String(spell.get("kind", ""))
+	var id := String(spell.get("id", skind))
+	_aoe_cd[id] = float(spell.get("cooldown", 8.0))
+	_aoe_global_cd = AOE_GLOBAL_RECOVERY
+	if skind == "nova":
+		var radius := float(spell.get("radius", 4.5))
+		SpellFx.spawn(_world, "void_nova", _cell_pos(center_cell), [radius], Color.WHITE)
+		_apply_aoe_hit(spell, center_cell)
+	elif skind == "mire":
+		var radius := float(spell.get("radius", 3.5))
+		var duration := maxf(0.1, float(spell.get("duration", 6.0)))
+		var tick_s := maxf(0.1, float(spell.get("tick", 0.75)))
+		var zfx: SpellFx = SpellFx.spawn(_world, "cursed_mire", _cell_pos(center_cell), [radius, duration], Color.WHITE)
+		_aoe_zones.append({
+			"spell": spell,
+			"center_cell": center_cell,
+			"left": duration,
+			"tick_left": tick_s,
+			"fx": zfx,
+		})
+		_apply_aoe_hit(spell, center_cell)
+
+
+func _tick_aoe_zones(delta: float) -> void:
+	var i := 0
+	while i < _aoe_zones.size():
+		var z: Dictionary = _aoe_zones[i]
+		z["left"] = float(z["left"]) - delta
+		if float(z["left"]) <= 0.0:
+			var zfx: Variant = z.get("fx")
+			if zfx is Node and is_instance_valid(zfx):
+				(zfx as Node).queue_free()
+			_aoe_zones.remove_at(i)
+			continue
+		var spell: Dictionary = z["spell"]
+		var tick_s := maxf(0.1, float(spell.get("tick", 0.75)))
+		z["tick_left"] = float(z["tick_left"]) - delta
+		while float(z["tick_left"]) <= 0.0:
+			z["tick_left"] = float(z["tick_left"]) + tick_s
+			_apply_aoe_hit(spell, z["center_cell"])
+		i += 1
+
+
+func _apply_aoe_hit(spell: Dictionary, center_cell: Vector2i) -> void:
+	if hero == null or not is_instance_valid(hero) or not hero.can_be_attacked():
+		return
+	if Dungeons.space_key(center_cell) != Dungeons.space_key(hero.cell):
+		return
+	var radius := float(spell.get("radius", 3.5))
+	if Vector2(hero.cell - center_cell).length() > radius:
+		return
+	var me := fighter()
+	var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng) * float(spell.get("damage_mult", 1.0))
+	if is_disarmed():
+		raw *= DISARMED_DAMAGE
+	hero.take_hit(self, raw)
+	var dot_def: Dictionary = spell.get("dot", {})
+	if not dot_def.is_empty() and hero != null and hero.can_be_attacked() and hero.has_method("apply_dot"):
+		hero.apply_dot(float(dot_def.get("dps", 1.0)), float(dot_def.get("seconds", 3.0)), String(dot_def.get("kind", "hex_curse")), self)
+
+
+func _clear_aoe_fx() -> void:
+	if not _aoe_cast.is_empty():
+		var tfx: Variant = _aoe_cast.get("fx")
+		if tfx is Node and is_instance_valid(tfx):
+			(tfx as Node).queue_free()
+		_aoe_cast.clear()
+	for z: Dictionary in _aoe_zones:
+		var zfx: Variant = z.get("fx")
+		if zfx is Node and is_instance_valid(zfx):
+			(zfx as Node).queue_free()
+	_aoe_zones.clear()
 
 
 ## Called when the hero (or anything) hits this monster.
@@ -393,11 +576,12 @@ func take_hit(attacker: Node2D, amount: int) -> void:
 
 
 func _die() -> void:
+	_clear_aoe_fx()
 	mode = Mode.DEAD
 	state = State.RESTING
 	_path.clear()
 	_dead_left = CORPSE_SECONDS
-	if _sprite.sprite_frames.has_animation("die_%s" % facing_name()):
+	if _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("die_%s" % facing_name()):
 		_sprite.play("die_%s" % facing_name())
 	died.emit(self)
 	queue_redraw()

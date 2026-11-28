@@ -1,0 +1,144 @@
+{
+ "kit": 3,
+ "pages": [
+  [
+   "bog_dungeon.png",
+   1049,
+   275
+  ]
+ ],
+ "pieces": {
+  "bog_broken_cart": {
+   "anchor": [
+    60,
+    77
+   ],
+   "kind": "cell",
+   "page": "bog_dungeon.png",
+   "rect": [
+    600,
+    0,
+    126,
+    113
+   ],
+   "shadow": true
+  },
+  "bog_cave_entrance": {
+   "anchor": [
+    139,
+    212
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": "L",
+   "kind": "cell",
+   "lit": true,
+   "page": "bog_dungeon.png",
+   "rect": [
+    0,
+    0,
+    285,
+    275
+   ],
+   "shadow": true
+  },
+  "bog_gibbet_post": {
+   "anchor": [
+    53,
+    187
+   ],
+   "kind": "cell",
+   "page": "bog_dungeon.png",
+   "rect": [
+    285,
+    0,
+    119,
+    215
+   ],
+   "shadow": true
+  },
+  "bog_iron_brazier": {
+   "anchor": [
+    41,
+    111
+   ],
+   "kind": "cell",
+   "lit": true,
+   "page": "bog_dungeon.png",
+   "rect": [
+    504,
+    0,
+    96,
+    137
+   ],
+   "shadow": true
+  },
+  "bog_plank_walkway": {
+   "anchor": [
+    60,
+    71
+   ],
+   "kind": "cell",
+   "page": "bog_dungeon.png",
+   "rect": [
+    726,
+    0,
+    125,
+    105
+   ],
+   "shadow": false
+  },
+  "bog_rot_fungi": {
+   "anchor": [
+    52,
+    65
+   ],
+   "kind": "cell",
+   "lit": true,
+   "page": "bog_dungeon.png",
+   "rect": [
+    851,
+    0,
+    94,
+    91
+   ],
+   "shadow": true
+  },
+  "bog_skull_sludge": {
+   "anchor": [
+    55,
+    40
+   ],
+   "kind": "cell",
+   "page": "bog_dungeon.png",
+   "rect": [
+    945,
+    0,
+    104,
+    68
+   ],
+   "shadow": false
+  },
+  "bog_stalagmite_tall": {
+   "anchor": [
+    51,
+    172
+   ],
+   "kind": "cell",
+   "page": "bog_dungeon.png",
+   "rect": [
+    404,
+    0,
+    100,
+    201
+   ],
+   "shadow": true
+  }
+ },
+ "scale": 2.0,
+ "sheet": "bog_dungeon",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

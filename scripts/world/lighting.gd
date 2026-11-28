@@ -35,6 +35,9 @@ const PROP_LIGHTS := {
 	"orb": [90.0, Color(0.7, 0.75, 1.0), 0.05, 30.0, 0.8],
 	"waystone_portal": [170.0, Color(0.45, 0.62, 1.0), 0.05, 34.0, 1.2],
 	"cauldron": [80.0, Color(0.55, 1.0, 0.5), 0.06, 18.0, 0.7],
+	"bog_iron_brazier": [175.0, Color(0.84, 0.92, 1.0), 0.12, 28.0, 0.95],
+	"bog_rot_fungi": [85.0, Color(0.75, 0.42, 0.34), 0.05, 14.0, 0.48],
+	"bog_cave_entrance": [165.0, Color(0.84, 0.92, 1.0), 0.08, 34.0, 0.85],
 }
 
 
@@ -60,9 +63,11 @@ static func glow_gain(n: float = 0.0) -> float:
 ## data/life.json). Kit v1/v2: day white fading to night (as it always was). Kit v3 (data/art.json
 ## "lighting"): day white, then dusk (`dusk_tint`, as measured in G8) when `dusk_at` of the way to
 ## night, then night. Underground: its own colour.
-static func ambient_color(n: float, night_tint: Color, underground: bool) -> Color:
+static func ambient_color(n: float, night_tint: Color, underground: bool, dungeon_style: String = "") -> Color:
 	var c := _cfg()
 	if underground:
+		if dungeon_style == "swamp_cave":
+			return _col("swamp_cave", Color(0.24, 0.26, 0.22))
 		return _col("underground", Color(0.3, 0.28, 0.38))
 	if BuildingKit.kit_version() < 3 or c.is_empty():
 		return Color.WHITE.lerp(night_tint, n)

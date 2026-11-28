@@ -294,12 +294,12 @@ def clear(objs, lamps):
         bpy.data.lights.remove(ld)
 
 
-def make_lamps(F, labels, facing, boost):
+def make_lamps(F, labels, facing, boost, color=(1.0, 0.66, 0.34)):
     out = []
     for lab in labels:
         for (x, y, z, w) in F.glow_points(lab, facing):
             ld = bpy.data.lights.new("L", "POINT")
-            ld.color = (1.0, 0.66, 0.34)
+            ld.color = color
             ld.shadow_soft_size = 0.06
             lo = bpy.data.objects.new("L", ld)
             lo.location = (x, y, z)
@@ -393,7 +393,7 @@ def render_piece(scene, sheet, pid, meta, opts, tmp):
         tm["shadow"] = time.time() - t
     clear(objs, [])
     # ---- glow sprite -------------------------------------------------------------------------------------------
-    if "noglow" not in opts and out["day"] is not None and ((F.cls == P.CLS_GLOW) | (F.cls == P.CLS_MAGIC))[F.lab == 1].any():
+    if "noglow" not in opts and out["day"] is not None and (F.cls >= P.CLS_GLOW)[F.lab == 1].any():
         t = time.time()
         out["glow"] = glow_pass(scene, sheet, pid, meta, ctx, win, tmp)
         tm["glow"] = time.time() - t
@@ -577,8 +577,11 @@ def glow_pass(scene, sheet, pid, meta, ctx, win0, tmp):
     F, roles = field_for(sheet, pid, ctx, glow=True)
     objs, _nf = make_objects(F)
     labs = [1] + [l for l, r in roles.items() if r == "copy"]
-    boost = 3.0 if "torch" in pid else (4.0 if any(k in pid for k in ("lantern", "brazier", "forge", "pole")) else 1.0)
-    lamps = make_lamps(F, labs, ctx.facing, boost)
+    boost = ctx.glow_boost if getattr(ctx, "glow_boost", None) is not None else (
+        3.0 if "torch" in pid else (4.0 if any(k in pid for k in ("lantern", "brazier", "forge", "pole")) else 1.0)
+    )
+    lamp_color = getattr(ctx, "lamp_color", None) or (1.0, 0.66, 0.34)
+    lamps = make_lamps(F, labs, ctx.facing, boost, color=lamp_color)
     x0, y0, w, h = win0
     pad = GLOW_PAD_HOT if boost > 1 else GLOW_PAD
     win = [x0 - pad, y0 - pad, w + 2 * pad, h + 2 * pad]
@@ -712,7 +715,7 @@ def main():
     OPTS.update(opts)
     only = set(opts["only"].split(",")) if "only" in opts else None
     samples = int(opts.get("samples", 48))
-    work = opts.get("work", "A:/IdleRealm/build/kit3_work")
+    work = opts.get("work", os.path.join(os.path.normpath(os.path.join(HERE, "..", "..")), "build", "kit3_work"))
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(work, exist_ok=True)
     pieces = F3.pieces(sheet)

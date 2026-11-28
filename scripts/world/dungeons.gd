@@ -132,13 +132,13 @@ func tile_at(cell: Vector2i) -> int:
 	var floor_cells: Dictionary = lay["floor_cells"]
 	if (lay.get("ores", {}) as Dictionary).has(cell):
 		return WorldGenerator.Tile.ROCK  # an ore outcrop in a mine or cave
-	if bool(lay.get("mineable", false)) and not floor_cells.has(cell):
+	if is_cave_style(lay) and not floor_cells.has(cell):
 		return WorldGenerator.Tile.VOID  # caves and mines have no built walls: just the dark beyond
 	if floor_cells.has(cell):
 		if lay.get("smelter", Vector2i(-99999, 0)) == cell:
 			return WorldGenerator.Tile.BUILDING  # the mine's smelter
 		if (lay.get("blocking_cells", {}) as Dictionary).has(cell):
-			return WorldGenerator.Tile.BUILDING  # blocking crypt prop (pillar, sarcophagus, brazier, altar...)
+			return WorldGenerator.Tile.BUILDING  # blocking dungeon prop (pillar, sarcophagus, brazier, altar...)
 		return WorldGenerator.Tile.BUILDING if (lay["chest_cells"] as Dictionary).has(cell) else WorldGenerator.Tile.ROAD
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
@@ -152,7 +152,7 @@ func tile_at(cell: Vector2i) -> int:
 func is_cave_rim(cell: Vector2i) -> bool:
 	var l := locate(cell)
 	var lay := level(l["region"], l["level"])
-	if lay.is_empty() or not bool(lay.get("mineable", false)):
+	if lay.is_empty() or not is_cave_style(lay):
 		return false
 	var fc: Dictionary = lay["floor_cells"]
 	if fc.has(cell):
@@ -162,6 +162,23 @@ func is_cave_rim(cell: Vector2i) -> bool:
 			if fc.has(cell + Vector2i(dx, dy)):
 				return true
 	return false
+
+
+## True for organic cave-style dungeons ("cave" and "swamp_cave") that use ragged cavern carving,
+## CaveEdges outlines, and RockWall rims (independent of whether the dungeon is `mineable`).
+static func is_cave_style(spec_or_style: Variant) -> bool:
+	var s := ""
+	if spec_or_style is String:
+		s = String(spec_or_style)
+	elif spec_or_style is Dictionary:
+		var d := spec_or_style as Dictionary
+		if d.has("style"):
+			s = String(d["style"])
+		elif d.has("type"):
+			s = style_of(String(d["type"]))
+		elif bool(d.get("mineable", false)):
+			s = "cave"
+	return s == "cave" or s == "swamp_cave"
 
 
 ## Monster danger (0-5) on a dungeon cell: 0 for peaceful mines/caves, else base danger plus depth.
@@ -242,6 +259,8 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 	var rmin := int(room_size[0])
 	var rmax := int(room_size[1])
 	var grand_min := mini(11, rmax)
+	var is_swamp_boss := style == "swamp_cave" and lvl == int(d["levels"]) and String(spec.get("boss", "")) != ""
+	var swamp_boss_idx := -1
 	if style == "crypt" and rmax >= 11:
 		# Place 2-3 grand vaulted halls (>= 11x11 up to rmax) first so they always fit cleanly,
 		# then fill the rest with cozy-to-medium side chambers for strong spatial contrast.
@@ -258,6 +277,28 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 			if rooms.any(func(x: Rect2i) -> bool: return x.grow(2).intersects(r)):
 				continue
 			rooms.append(r)
+	elif style == "swamp_cave":
+		var margin := 2
+		if is_swamp_boss:
+			# Reserve a spacious Boss Chamber (>= 8x8 clear floor) first so the 3x-scale Bog Witch
+			# and her large AoE spells always have dramatic room on floor 3.
+			var blo := clampi(maxi(8, rmax - 1), rmin, rmax)
+			var bw := rng.randi_range(blo, rmax)
+			var bh := rng.randi_range(blo, rmax)
+			var br := Rect2i(o + Vector2i(rng.randi_range(margin, size - bw - margin - 1), rng.randi_range(margin, size - bh - margin - 1)), Vector2i(bw, bh))
+			rooms.append(br)
+			swamp_boss_idx = 0
+		for pass_pad: int in [2, 1]:
+			for _try in 300:
+				if rooms.size() >= want:
+					break
+				var hi := mini(rmax, 7) if pass_pad == 1 else rmax
+				var w := rng.randi_range(rmin, hi)
+				var h := rng.randi_range(rmin, hi)
+				var r := Rect2i(o + Vector2i(rng.randi_range(margin, size - w - margin - 1), rng.randi_range(margin, size - h - margin - 1)), Vector2i(w, h))
+				if rooms.any(func(x: Rect2i) -> bool: return x.grow(pass_pad).intersects(r)):
+					continue
+				rooms.append(r)
 	else:
 		for _try in 300:
 			if rooms.size() >= want:
@@ -304,6 +345,28 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 			chain.append(left.pop_front())
 		if boss_reserve.has_area():
 			chain.append(boss_reserve)
+	elif is_swamp_boss and swamp_boss_idx >= 0 and rooms.size() >= 2:
+		# Put the spacious Boss Chamber last and start in the room furthest from it.
+		var boss_reserve := rooms[swamp_boss_idx]
+		var left: Array[Rect2i] = []
+		for i in rooms.size():
+			if i != swamp_boss_idx:
+				left.append(rooms[i])
+		var best_si := 0
+		var best_dist := -1.0
+		var bc := boss_reserve.get_center()
+		for i in left.size():
+			var dist := Vector2(left[i].get_center() - bc).length()
+			if dist > best_dist:
+				best_dist = dist
+				best_si = i
+		chain.append(left[best_si])
+		left.remove_at(best_si)
+		while not left.is_empty():
+			var last := chain[chain.size() - 1].get_center()
+			left.sort_custom(func(a: Rect2i, b: Rect2i) -> bool: return Vector2(a.get_center() - last).length() < Vector2(b.get_center() - last).length())
+			chain.append(left.pop_front())
+		chain.append(boss_reserve)
 	else:
 		chain = [rooms[0]]
 		var left := rooms.slice(1)
@@ -327,13 +390,13 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 			if absi(a - b) > 1:
 				_corridor(floor_cells, chain[a].get_center(), chain[b].get_center(), 1, rng)
 
-	# Mines and caves: no built walls, just ragged cave ground grown out round the rooms and
-	# tunnels, with ore outcrops on the grown edges (never on the core floor, so the way through
-	# is always open) and stalagmites here and there.
+	# Cave-style dungeons (mines, caves, swamp_cave): no built walls, just ragged cave ground grown
+	# out round the rooms and tunnels. Ore outcrops and mine stalagmites stay strictly `mineable`.
 	var ores := {}
 	var decor := {}
-	if bool(spec.get("mineable", false)):
-		var core := floor_cells.duplicate()
+	var core := {}
+	if is_cave_style(style):
+		core = floor_cells.duplicate()
 		for pass_i in 2:
 			var grow: Array[Vector2i] = []
 			for c: Vector2i in floor_cells.keys():
@@ -362,21 +425,22 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 						pockets.append(n)
 			for n in pockets:
 				floor_cells[n] = true
-		var keep_clear: Array[Vector2i] = [chain[0].get_center(), chain[chain.size() - 1].get_center()]
-		for c: Vector2i in floor_cells.keys():
-			if core.has(c) or keep_clear.any(func(k: Vector2i) -> bool: return Vector2(c - k).length() < 3.0):
-				continue
-			var edge := 0
-			for dd: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				if not floor_cells.has(c + dd):
-					edge += 1
-			if edge == 0:
-				continue
-			var roll := posmod(hash([c.x, c.y, "ore", rng.seed]), 100)
-			if roll < 22:
-				ores[c] = true
-			elif roll < 30:
-				decor[c] = true
+		if bool(spec.get("mineable", false)):
+			var keep_clear: Array[Vector2i] = [chain[0].get_center(), chain[chain.size() - 1].get_center()]
+			for c: Vector2i in floor_cells.keys():
+				if core.has(c) or keep_clear.any(func(k: Vector2i) -> bool: return Vector2(c - k).length() < 3.0):
+					continue
+				var edge := 0
+				for dd: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					if not floor_cells.has(c + dd):
+						edge += 1
+				if edge == 0:
+					continue
+				var roll := posmod(hash([c.x, c.y, "ore", rng.seed]), 100)
+				if roll < 22:
+					ores[c] = true
+				elif roll < 30:
+					decor[c] = true
 	var layout := {
 		"region": region, "level": lvl, "type": d["type"], "style": style, "levels": int(d["levels"]),
 		"floor_cells": floor_cells, "rooms": chain, "up": chain[0].get_center(), "boss_room": Rect2i(),
@@ -393,9 +457,10 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 	var cs: Dictionary = data().get("chests", {})
 	var per: Array = cs.get("per_level", [1, 3])
 	var locked_chance := float(cs.get("locked_chance", 0.3)) + float(cs.get("locked_per_level", 0.15)) * (lvl - 1)
-	for i in rng.randi_range(int(per[0]), int(per[1])):
-		var room := chain[rng.randi_range(1, chain.size() - 1)]
-		_add_chest(layout, room, rng.randf() < locked_chance, false, rng)
+	if chain.size() > 1:
+		for i in rng.randi_range(int(per[0]), int(per[1])):
+			var room := chain[rng.randi_range(1, chain.size() - 1)]
+			_add_chest(layout, room, rng.randf() < locked_chance, false, rng)
 	if layout["boss_room"] != Rect2i():
 		_add_chest(layout, last_room, true, true, rng)
 	# Mines and caves: a smelter by the way in (level 1), to turn ore into lighter ingots,
@@ -411,6 +476,8 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 		_populate_miners(layout, spec, d)
 	if style == "crypt":
 		_build_crypt_layout(layout)
+	elif style == "swamp_cave":
+		_build_swamp_cave_layout(layout, core, _g().world_seed)
 	return layout
 
 
@@ -1123,3 +1190,336 @@ static func _dress_large_room(layout: Dictionary, room: Rect2i, ri: int, doorway
 				_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, inset[i], "pillar_tall", "", true, false)
 			var light_kind := "brazier" if posmod(ri, 2) == 0 else "candle_stand"
 			_try_place_blocking(layout, room, doorways, protected, blocking_cells, prop_cells, crypt_props, Vector2i(p0.x, p0.y), light_kind, "", false, false)
+
+
+# --- Swamp Cave architecture (`style == "swamp_cave"`, wet floor variation + `bog_dungeon` props) ---
+
+## Deterministically populates `floor_kind`, `bog_floor_seed`, `bog_props`, and `blocking_cells`
+## for `style == "swamp_cave"` dungeon levels (e.g. `bog_cave`). All floor cells remain walkable
+## (except verified-connected blocking props) so pathfinding stays 100% connected.
+static func _build_swamp_cave_layout(layout: Dictionary, core: Dictionary, world_seed: int) -> void:
+	var floor_cells: Dictionary = layout["floor_cells"]
+	var rooms: Array = layout["rooms"]
+	var boss_room: Rect2i = layout["boss_room"]
+	var region: Vector2i = layout["region"]
+	var lvl: int = int(layout["level"])
+	var o := origin(region, lvl)
+	var seed_base := hash([world_seed, "swamp_cave", region.x, region.y, lvl])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_base
+
+	var sorted_floor: Array[Vector2i] = []
+	for c: Vector2i in floor_cells:
+		sorted_floor.append(c)
+	sorted_floor.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+
+	var cell_room := {}
+	for ri in rooms.size():
+		var r: Rect2i = rooms[ri]
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				cell_room[Vector2i(x, y)] = ri
+
+	var up_cell: Vector2i = layout["up"]
+	var down_cell: Vector2i = layout.get("down", Vector2i(-999999, -999999))
+	var chest_cells: Dictionary = layout["chest_cells"]
+	var boss_center := boss_room.get_center() if boss_room.has_area() else Vector2i(-999999, -999999)
+
+	# 1. Organic wet floor variation: mud, shallow walkable murky water, thick sludge, and rotting moss.
+	var pool_noise := FastNoiseLite.new()
+	pool_noise.seed = seed_base & 0x7fffffff
+	pool_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	pool_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	pool_noise.fractal_octaves = 2
+	pool_noise.frequency = 0.14
+
+	var moss_noise := FastNoiseLite.new()
+	moss_noise.seed = hash([seed_base, "moss"]) & 0x7fffffff
+	moss_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	moss_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	moss_noise.fractal_octaves = 2
+	moss_noise.frequency = 0.22
+
+	var floor_kind := {}
+	var wall_adj := {}
+	for c in sorted_floor:
+		var touches_wall := false
+		for d in _CARDINALS:
+			if not floor_cells.has(c + d):
+				touches_wall = true
+				break
+		if touches_wall:
+			wall_adj[c] = true
+		var lx := float(c.x - o.x)
+		var ly := float(c.y - o.y)
+		var keep_dry := maxi(absi(c.x - up_cell.x), absi(c.y - up_cell.y)) <= 1 \
+			or (down_cell.x > -900000 and maxi(absi(c.x - down_cell.x), absi(c.y - down_cell.y)) <= 1) \
+			or chest_cells.has(c)
+		if keep_dry:
+			floor_kind[c] = "mud"
+			continue
+		var in_boss_arena := boss_room.has_area() and maxi(absi(c.x - boss_center.x), absi(c.y - boss_center.y)) <= 2
+		if in_boss_arena:
+			floor_kind[c] = "mud"
+			continue
+		var pv := pool_noise.get_noise_2d(lx, ly)
+		var mv := moss_noise.get_noise_2d(lx + 19.3, ly - 11.7)
+		if touches_wall:
+			if mv > -0.18:
+				floor_kind[c] = "moss"
+			elif pv < -0.12:
+				floor_kind[c] = "sludge"
+			else:
+				floor_kind[c] = "mud"
+		else:
+			if pv < -0.22:
+				floor_kind[c] = "water"
+			elif pv < -0.04:
+				floor_kind[c] = "sludge"
+			elif mv > 0.28:
+				floor_kind[c] = "moss"
+			else:
+				floor_kind[c] = "mud"
+
+	# Fringe moss around shallow water/sludge pools for natural bog transitions.
+	for c in sorted_floor:
+		if String(floor_kind[c]) != "mud":
+			continue
+		if boss_room.has_area() and maxi(absi(c.x - boss_center.x), absi(c.y - boss_center.y)) <= 1:
+			continue
+		if c == up_cell or c == down_cell or chest_cells.has(c):
+			continue
+		var near_pool := false
+		for d in _CARDINALS:
+			var nk := String(floor_kind.get(c + d, ""))
+			if nk == "water" or nk == "sludge":
+				near_pool = true
+				break
+		if near_pool and moss_noise.get_noise_2d(float(c.x - o.x) + 41.0, float(c.y - o.y) + 7.0) > 0.05:
+			floor_kind[c] = "moss"
+
+	# 2. Protected zones (never block stairs, chests, room doorways, or the boss combat center).
+	var protected := {}
+	_mark_chebyshev(protected, up_cell, 1)
+	if down_cell.x > -900000:
+		_mark_chebyshev(protected, down_cell, 1)
+	for ch_cell: Vector2i in chest_cells:
+		_mark_chebyshev(protected, ch_cell, 1)
+	for ri in rooms.size():
+		var r: Rect2i = rooms[ri]
+		_mark_chebyshev(protected, r.get_center(), 2 if (boss_room.has_area() and r == boss_room) else 1)
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var c := Vector2i(x, y)
+				if x > r.position.x and x < r.end.x - 1 and y > r.position.y and y < r.end.y - 1:
+					continue
+				for d in _CARDINALS:
+					var nb := c + d
+					if floor_cells.has(nb) and not r.has_point(nb) and core.has(nb):
+						_mark_chebyshev(protected, c, 1)
+						break
+
+	var bog_props: Array[Dictionary] = []
+	var blocking_cells := {}
+	var prop_cells := {}
+
+	var try_block := func(c: Vector2i, kind: String, tall: bool, in_boss: bool) -> bool:
+		if not floor_cells.has(c) or protected.has(c) or blocking_cells.has(c) or prop_cells.has(c) or chest_cells.has(c):
+			return false
+		blocking_cells[c] = true
+		if not _swamp_level_connected(floor_cells, blocking_cells, chest_cells, rooms, up_cell, down_cell):
+			blocking_cells.erase(c)
+			return false
+		prop_cells[c] = true
+		bog_props.append({"cell": c, "kind": kind, "blocks": true, "tall": tall, "flat": false, "boss": in_boss})
+		return true
+
+	# 3a. Lit iron braziers (`bog_iron_brazier`): arrival room, key intermediate chambers, and
+	#     dramatic perimeter framing around the floor-3 Bog Witch Boss Chamber.
+	for off: Vector2i in [Vector2i(2, -1), Vector2i(-2, -1), Vector2i(2, 1), Vector2i(-2, 1), Vector2i(0, -2), Vector2i(0, 2)]:
+		if try_block.call(up_cell + off, "bog_iron_brazier", false, false):
+			break
+	if boss_room.has_area():
+		var br0 := boss_room.position
+		var br1 := boss_room.end - Vector2i.ONE
+		var boss_braziers: Array[Vector2i] = [
+			Vector2i(br0.x + 1, br0.y + 1),
+			Vector2i(br1.x - 1, br0.y + 1),
+			Vector2i(br0.x + 1, br1.y - 1),
+			Vector2i(br1.x - 1, br1.y - 1),
+			Vector2i(boss_center.x - 3, br0.y + 1),
+			Vector2i(boss_center.x + 3, br0.y + 1),
+		]
+		var placed_bb := 0
+		for bc in boss_braziers:
+			if placed_bb >= 4:
+				break
+			if try_block.call(bc, "bog_iron_brazier", false, true):
+				placed_bb += 1
+		# Gibbet posts framing the outer boss chamber corners.
+		var boss_gibbets: Array[Vector2i] = [
+			Vector2i(br0.x, br0.y + 2),
+			Vector2i(br1.x, br0.y + 2),
+			Vector2i(br0.x + 2, br0.y),
+			Vector2i(br1.x - 2, br0.y),
+		]
+		var placed_bg := 0
+		for gc in boss_gibbets:
+			if placed_bg >= 2:
+				break
+			if try_block.call(gc, "bog_gibbet_post", true, true):
+				placed_bg += 1
+		# Dim bruised-rust rot fungi tucked near boss chamber edges.
+		var boss_fungi: Array[Vector2i] = [
+			Vector2i(br0.x, br1.y), Vector2i(br1.x, br1.y),
+			Vector2i(br0.x, br0.y), Vector2i(br1.x, br0.y),
+		]
+		var placed_bf := 0
+		for fc in boss_fungi:
+			if placed_bf >= 2:
+				break
+			if try_block.call(fc, "bog_rot_fungi", false, true):
+				placed_bf += 1
+	elif down_cell.x > -900000:
+		for off: Vector2i in [Vector2i(-2, -1), Vector2i(2, -1), Vector2i(-2, 1), Vector2i(2, 1)]:
+			if try_block.call(down_cell + off, "bog_iron_brazier", false, false):
+				break
+
+	# 3b. Intermediate room dressing: braziers, gibbet posts, broken carts, rot fungi.
+	var carts_placed := 0
+	var gibbets_placed := 0
+	for ri in range(1, rooms.size()):
+		var r: Rect2i = rooms[ri]
+		if boss_room.has_area() and r == boss_room:
+			continue
+		var p0 := r.position
+		var p1 := r.end - Vector2i.ONE
+		if ri % 2 == 1:
+			for bc: Vector2i in [Vector2i(p0.x + 1, p0.y + 1), Vector2i(p1.x - 1, p0.y + 1), Vector2i(p0.x + 1, p1.y - 1)]:
+				if try_block.call(bc, "bog_iron_brazier", false, false):
+					break
+		if carts_placed < 2 and posmod(hash([seed_base, "cart", ri]), 3) == 0:
+			for cc: Vector2i in [Vector2i(p0.x, p0.y + 1), Vector2i(p1.x, p0.y + 1), Vector2i(p0.x + 1, p0.y)]:
+				if try_block.call(cc, "bog_broken_cart", false, false):
+					carts_placed += 1
+					break
+		if gibbets_placed < 2 and posmod(hash([seed_base, "gibbet", ri]), 2) == 0:
+			for gc: Vector2i in [Vector2i(p0.x, p0.y), Vector2i(p1.x, p0.y), Vector2i(p0.x, p1.y - 1)]:
+				if try_block.call(gc, "bog_gibbet_post", true, false):
+					gibbets_placed += 1
+					break
+
+	# 3c. Tall stalagmites & dim rot fungi along ragged wall edges (never blocking corridors).
+	var stalagmites := 0
+	var fungi := 0
+	for c in sorted_floor:
+		if not wall_adj.has(c) or protected.has(c) or blocking_cells.has(c) or prop_cells.has(c):
+			continue
+		var in_boss := boss_room.has_area() and boss_room.has_point(c)
+		var is_corridor := not cell_room.has(c) and core.has(c)
+		if is_corridor:
+			continue
+		var h := posmod(hash([seed_base, "bog_edge", c.x, c.y]), 100)
+		if not core.has(c) and h < 14 and stalagmites < 14:
+			if try_block.call(c, "bog_stalagmite_tall", true, in_boss):
+				stalagmites += 1
+		elif h >= 14 and h < 22 and fungi < 8:
+			if try_block.call(c, "bog_rot_fungi", false, in_boss):
+				fungi += 1
+
+	# 3d. Rotting plank walkways (`bog_plank_walkway`, flat non-blocking) bridging wet corridor/entry stretches.
+	var planks := 0
+	for c in sorted_floor:
+		if planks >= 14:
+			break
+		if prop_cells.has(c) or blocking_cells.has(c) or chest_cells.has(c) or c == up_cell or c == down_cell:
+			continue
+		var fk := String(floor_kind.get(c, "mud"))
+		if fk != "water" and fk != "sludge":
+			continue
+		# Prefer core corridor/threshold tiles so walkways visually guide traversal across mire.
+		var in_corridor := not cell_room.has(c) and core.has(c)
+		var near_door := false
+		if cell_room.has(c):
+			var r: Rect2i = rooms[int(cell_room[c])]
+			if c.x == r.position.x or c.x == r.end.x - 1 or c.y == r.position.y or c.y == r.end.y - 1:
+				near_door = true
+		if not in_corridor and not near_door:
+			continue
+		if posmod(hash([seed_base, "plank_start", c.x, c.y]), 100) < 26:
+			var step := Vector2i(1, 0) if posmod(hash([seed_base, "plank_dir", c.x, c.y]), 2) == 0 else Vector2i(0, 1)
+			var run_len := rng.randi_range(2, 3)
+			for k in run_len:
+				var pc := c + step * k
+				if not floor_cells.has(pc) or prop_cells.has(pc) or blocking_cells.has(pc) or chest_cells.has(pc) or pc == up_cell or pc == down_cell:
+					break
+				var pfk := String(floor_kind.get(pc, "mud"))
+				if pfk != "water" and pfk != "sludge":
+					break
+				prop_cells[pc] = true
+				bog_props.append({
+					"cell": pc, "kind": "bog_plank_walkway", "blocks": false, "tall": false, "flat": true,
+					"boss": boss_room.has_area() and boss_room.has_point(pc),
+				})
+				planks += 1
+
+	# 3e. Skull sludge (`bog_skull_sludge`, flat non-blocking): scattered in mire + extra framing boss chamber.
+	var skulls := 0
+	for c in sorted_floor:
+		if prop_cells.has(c) or blocking_cells.has(c) or chest_cells.has(c) or c == up_cell or c == down_cell:
+			continue
+		var in_boss := boss_room.has_area() and boss_room.has_point(c)
+		var fk := String(floor_kind.get(c, "mud"))
+		var h := posmod(hash([seed_base, "skull_sludge", c.x, c.y]), 100)
+		var want_skull := false
+		if in_boss:
+			var d_boss := maxi(absi(c.x - boss_center.x), absi(c.y - boss_center.y))
+			if d_boss >= 2 and h < 18:
+				want_skull = true
+		elif (fk == "sludge" or fk == "water") and h < 7 and skulls < 12:
+			want_skull = true
+		elif fk == "mud" and wall_adj.has(c) and h < 3 and skulls < 12:
+			want_skull = true
+		if want_skull:
+			prop_cells[c] = true
+			bog_props.append({"cell": c, "kind": "bog_skull_sludge", "blocks": false, "tall": false, "flat": true, "boss": in_boss})
+			skulls += 1
+
+	layout["floor_kind"] = floor_kind
+	layout["bog_floor_seed"] = seed_base
+	layout["bog_props"] = bog_props
+	layout["blocking_cells"] = blocking_cells
+
+
+## Verifies that `up_cell`, `down_cell`, every room center, and >= 2 walkable neighbours of each
+## chest remain 4-connected across `floor_cells` with `blocking_cells` applied.
+static func _swamp_level_connected(floor_cells: Dictionary, blocking_cells: Dictionary,
+		chest_cells: Dictionary, rooms: Array, up_cell: Vector2i, down_cell: Vector2i) -> bool:
+	var is_open := func(c: Vector2i) -> bool:
+		return floor_cells.has(c) and not blocking_cells.has(c) and not chest_cells.has(c)
+	if not is_open.call(up_cell):
+		return false
+	var visited := {up_cell: true}
+	var q: Array[Vector2i] = [up_cell]
+	var head := 0
+	while head < q.size():
+		var cur := q[head]
+		head += 1
+		for d in _CARDINALS:
+			var nb := cur + d
+			if not visited.has(nb) and is_open.call(nb):
+				visited[nb] = true
+				q.append(nb)
+	if down_cell.x > -900000 and not visited.has(down_cell):
+		return false
+	for r: Rect2i in rooms:
+		if not visited.has(r.get_center()):
+			return false
+	for cc: Vector2i in chest_cells:
+		var adj := 0
+		for d in WorldMap.NEIGHBOURS:
+			if visited.has(cc + d):
+				adj += 1
+		if adj < 2:
+			return false
+	return true

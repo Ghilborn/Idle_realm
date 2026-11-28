@@ -297,53 +297,114 @@ func highway_nodes_near(from: Vector2i, radius: int) -> Array[Dictionary]:
 	return out
 
 
-## True when two cities are joined by a highway: within max_distance and no third city nearer to
-## both (relative neighbourhood graph). Symmetric, from plans only.
-var _linked_memo: Dictionary = {}  # "idA|idB" -> bool (a pure function of the plans)
+## True when two cities are joined by a highway: they are a relative-neighbourhood pair (no third
+## city nearer to both) and no chain of shorter such pairs already joins them. That keeps exactly the
+## minimum spanning tree of all the cities (the home city counts): every city is on the one network,
+## with no loop links. Symmetric, a pure function of the plans (so order of visiting does not matter),
+## and each test looks only at cities within the pair's own distance, so it is lazy on an infinite world.
+var _linked_memo: Dictionary = {}  # "idA|idB" -> bool
+var _rng_memo: Dictionary = {}  # "idA|idB" -> bool (relative-neighbourhood pair)
 
 
 func highway_linked(a: Dictionary, b: Dictionary) -> bool:
-	var ids := [str(a["id"]), str(b["id"])]
-	ids.sort()
-	var mk := "%s|%s" % ids
+	var mk := _pair_key(a, b)
 	if not _linked_memo.has(mk):
-		_linked_memo[mk] = _highway_linked(a, b)
+		# (always asked the same way round: the search gives up past a cap, which may depend on the end it starts from)
+		_linked_memo[mk] = _highway_linked(a, b) if str(a["id"]) < str(b["id"]) else _highway_linked(b, a)
 	return _linked_memo[mk]
 
 
+static func _pair_key(a: Dictionary, b: Dictionary) -> String:
+	var ids := [str(a["id"]), str(b["id"])]
+	ids.sort()
+	return "%s|%s" % ids
+
+
+static func _pair_len(a: Dictionary, b: Dictionary) -> float:
+	return Vector2((a["center"] as Vector2i) - (b["center"] as Vector2i)).length()
+
+
+## True when pair (d1, k1) comes before (d2, k2) in the total order of the pairs (length, then key).
+static func _pair_before(d1: float, k1: String, d2: float, k2: String) -> bool:
+	return d1 < d2 or (d1 == d2 and k1 < k2)
+
+
 func _highway_linked(a: Dictionary, b: Dictionary) -> bool:
-	var max_d := float(highway_cfg().get("max_distance", 1500))
-	var d := Vector2((a["center"] as Vector2i) - (b["center"] as Vector2i)).length()
-	if d > highway_reach():
+	if _pair_len(a, b) > highway_reach():
 		return false
-	if d <= max_d:
-		var blocked := false
-		for c in highway_nodes_near(a["center"], int(d)):
-			if c["id"] == a["id"] or c["id"] == b["id"]:
-				continue
-			if Vector2((c["center"] as Vector2i) - (a["center"] as Vector2i)).length() < d and Vector2((c["center"] as Vector2i) - (b["center"] as Vector2i)).length() < d:
-				blocked = true
-				break
-		if not blocked:
-			return true
-	# A city with no such neighbour still joins the one nearest to it (up to far_distance), so none is left out.
-	return _is_nearest(a, b, d) or _is_nearest(b, a, d)
+	if not _rng_pair(a, b):
+		return false
+	return not _joined_by_shorter(a, b)
 
 
-## How far a city looks for its nearest neighbour (far_distance, at least max_distance).
-func highway_reach() -> int:
-	return maxi(int(highway_cfg().get("max_distance", 1500)), int(highway_cfg().get("far_distance", 0)))
-
-
-## True when no city is nearer to `a` than `b` (at distance `d`; ties go to the smaller id).
-func _is_nearest(a: Dictionary, b: Dictionary, d: float) -> bool:
+## Relative-neighbourhood pair: no third city is nearer to both. (The minimum spanning tree is part of
+## this graph, which is connected however far apart the cities are.)
+func _rng_pair(a: Dictionary, b: Dictionary) -> bool:
+	var mk := _pair_key(a, b)
+	if _rng_memo.has(mk):
+		return _rng_memo[mk]
+	var d := _pair_len(a, b)
+	var ok := true
 	for c in highway_nodes_near(a["center"], int(d) + 1):
 		if c["id"] == a["id"] or c["id"] == b["id"]:
 			continue
-		var dc := Vector2((c["center"] as Vector2i) - (a["center"] as Vector2i)).length()
-		if dc < d or (dc == d and str(c["id"]) < str(b["id"])):
-			return false
-	return true
+		if _pair_len(c, a) < d and _pair_len(c, b) < d:
+			ok = false
+			break
+	_rng_memo[mk] = ok
+	return ok
+
+
+## True when a chain of pairs, each before (a, b) in the order, already joins a and b. Searches from
+## both ends in turn (nearest the other end first) and stops as soon as one side runs out of cities
+## (they are apart: the pair is needed). It looks only at cities within `detour` times the pair's length of
+## both ends (else the minimum spanning tree of a country is one huge loop of short roads, and a city 3000
+## tiles away would be a 50,000 tile ride), and past `connect_cap` cities seen it gives up. Either way it
+## keeps the pair: never a gap, at worst a loop where the only other way round is long.
+func _joined_by_shorter(a: Dictionary, b: Dictionary) -> bool:
+	var d := _pair_len(a, b)
+	var k := _pair_key(a, b)
+	var cap := int(highway_cfg().get("connect_cap", 200))
+	var reach_d := d * float(highway_cfg().get("detour", 1.8))
+	var seen: Array[Dictionary] = [{str(a["id"]): true}, {str(b["id"]): true}]
+	var open: Array = [[a], [b]]
+	var goal: Array[Dictionary] = [b, a]
+	var count := 2
+	while true:
+		for side in 2:
+			var q: Array = open[side]
+			if q.is_empty():
+				return false
+			var bi := 0
+			var bd := INF
+			for i in q.size():
+				var dd := _pair_len(q[i], goal[side])
+				if dd < bd:
+					bd = dd
+					bi = i
+			var n: Dictionary = q[bi]
+			q.remove_at(bi)
+			for m in highway_nodes_near(n["center"], int(d) + 1):
+				var mid := str(m["id"])
+				if mid == str(n["id"]) or (seen[side] as Dictionary).has(mid):
+					continue
+				if _pair_len(m, a) > reach_d or _pair_len(m, b) > reach_d:
+					continue  # (a detour that leaves the pair's neighbourhood is no bypass)
+				if not _pair_before(_pair_len(n, m), _pair_key(n, m), d, k) or not _rng_pair(n, m):
+					continue
+				if (seen[1 - side] as Dictionary).has(mid):
+					return true
+				(seen[side] as Dictionary)[mid] = true
+				q.append(m)
+				count += 1
+				if count > cap:
+					return false
+	return false
+
+
+## How far apart two joined cities may be (far_distance).
+func highway_reach() -> int:
+	return int(highway_cfg().get("far_distance", 4500))
 
 
 ## The highways that could cross `area`, as pairs [{a, b, key}] (a is the node with the smaller id

@@ -91,6 +91,12 @@ func _initialize() -> void:
 	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
 	_run("classes: starting kits, 50%% skills, custom picks", _test_classes)
 	_run("roads link settlements and locations, repeatably", _test_roads)
+	_run("roads: three levels, widths and kinds from data", preload("res://tests/test_roads.gd").new(self).kinds_and_widths)
+	_run("roads: routes are smooth, not zig-zag", preload("res://tests/test_roads.gd").new(self).routes_are_smooth)
+	_run("roads: routes merge into the trade road they meet", preload("res://tests/test_roads.gd").new(self).routes_merge)
+	_run("roads: the same in any order of visiting", preload("res://tests/test_roads.gd").new(self).order_independent)
+	_run("roads: trade roads are unbroken and every city is on one", preload("res://tests/test_roads.gd").new(self).trade_roads_unbroken)
+	_run("roads: the paths of a catchment share trunks", preload("res://tests/test_roads.gd").new(self).paths_share_trunks)
 	_run("ground kinds blend softly at their edges", _test_ground_blend)
 	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
 	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)
@@ -2703,7 +2709,7 @@ func _test_roads() -> void:
 	for c in cells.slice(0, 300):
 		_check(g.tile_at(c) == WorldGenerator.Tile.ROAD and g.is_walkable(c), "road cell %s isn't walkable road" % c)
 	var end_cell: Vector2i = link["to"] if not g.town.clearing.has_point(link["to"]) else link["from"]  # (the town end lies inside the city, whose streets are not road tiles)
-	var near_end := cells.any(func(c: Vector2i) -> bool: return Vector2(c - end_cell).length() < 4.0)
+	var near_end := cells.any(func(c: Vector2i) -> bool: return Vector2(c - end_cell).length() < 6.0)  # (roads stop at the town ground)
 	_check(near_end, "road doesn't reach %s" % end_cell)
 	# Same seed, same roads, whatever order places are visited in.
 	var g2 := WorldGenerator.new(42, _world_cfg)

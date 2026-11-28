@@ -159,7 +159,7 @@ func highways_join_cities() -> void:
 	var was := BuildingShape.layout_version
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)
 	var g := WorldGenerator.new(HIGHWAY_SEED, runner.get("_world_cfg"))  # (seed 7's mountain ranges leave no city near home)
-	var max_d := float(g.sites.highway_cfg().get("max_distance", 1500))
+	var max_d := float(g.sites.highway_reach())
 	var pairs := g.sites.highways_near(Rect2i(-1500, -1500, 3000, 3000))
 	_check(not pairs.is_empty(), "there are highways round the home city (%d)" % pairs.size())
 	var keys := {}

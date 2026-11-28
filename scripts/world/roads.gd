@@ -33,6 +33,8 @@ const LEVEL_TRADE := 3
 const LEVEL_KEYS := {1: "path", 2: "road", 3: "trade"}
 const NET_BUCKET := 16  # trade-road points are indexed in buckets of this size
 const NO_CELL := Vector2i(1 << 30, 1 << 30)
+const HW_BLOCK := 1024  # trade roads are listed for blocks of this size...
+const HW_REACH := 1700  # ...grown by this (more than any area a link looks at is round its centre)
 
 var _gen_ref: WeakRef
 var _cfg: Dictionary = GameData.load_json("res://data/roads.json")
@@ -41,6 +43,8 @@ var _margin: int = int(_cfg.get("margin", 30))
 var _cells: Dictionary = {}  # chunk -> {cell: width}
 var _net: Dictionary = {}  # bucket -> Array[Vector3i] (x, y, width): the points of the trade roads
 var _linked: Dictionary = {}  # poi id -> true once routed
+var _group_net: Dictionary = {}  # path group key -> Array[Vector3i]: points of its paths so far
+var _plans: Dictionary = {}  # poi id -> its _plan_link (for path groups)
 var _ready_regions: Dictionary = {}
 var _busy := false
 var links: Array[Dictionary] = []  # {from, to, kind ("road"/"path"/"highway"), a, b} for the map
@@ -162,7 +166,7 @@ func _preroute_highways(region: Vector2i, until_usec: int) -> bool:
 	if gen.sites == null:
 		return true
 	var size := gen.pois.region
-	var want: Array = []  # [from, to, level, key, coarse, use_net]
+	var want: Array = []  # [from, to, level, key, coarse, use_net, group key]
 	var reach := int(ceil(float(_link_radius) / size))
 	for ry in range(region.y - reach, region.y + reach + 1):
 		for rx in range(region.x - reach, region.x + reach + 1):
@@ -171,8 +175,8 @@ func _preroute_highways(region: Vector2i, until_usec: int) -> bool:
 				if not _trade_step(_gate_rect(lp["center"]), until_usec):
 					return false
 				var lplan := _plan_link(lp)
-				if not lplan.is_empty():
-					want.append([lplan["from"], lplan["to"], _level_of(lp), str(lp["id"]), 0, true])
+				if not lplan.is_empty() and _group_before_linked(lp, lplan):
+					want.append([lplan["from"], lplan["to"], _level_of(lp), str(lp["id"]), 0, true, _group_key(lp, lplan)])
 	var area := Rect2i((region - Vector2i(reach, reach)) * size, Vector2i(size, size) * (reach * 2 + 1))
 	for cp in gen.sites.city_plans_in(area):
 		if not gen.pois._city_pois.has(cp["id"]):
@@ -183,21 +187,21 @@ func _preroute_highways(region: Vector2i, until_usec: int) -> bool:
 				return false
 			var plan := _plan_link(cpoi)
 			if not plan.is_empty():
-				want.append([plan["from"], plan["to"], LEVEL_ROAD, str(cpoi["id"]), 0, true])
+				want.append([plan["from"], plan["to"], LEVEL_ROAD, str(cpoi["id"]), 0, true, ""])
 		if gen.sites.highways_on():
 			for hp in gen.sites.highway_partners(cp):
 				var gkey := "gate|%s|%s" % [hp["key"], str(cp["id"])]
 				if not _linked.has(gkey):
 					var ends := _gate_stretch_ends(cp, (hp["other"] as Dictionary)["center"], cpoi["town"])
 					if not ends.is_empty():
-						want.append([ends[0], ends[1], LEVEL_ROAD, gkey, 0, false])
+						want.append([ends[0], ends[1], LEVEL_ROAD, gkey, 0, false, ""])
 	for w in want:
 		var from: Vector2i = w[0]
 		var to: Vector2i = w[1]
 		if _routes.has([from, to]):
 			continue
 		if _hw_job == null or _hw_key != String(w[3]):
-			_hw_job = RouteJob.new(self, from, to, int(w[2]), int(w[4]), bool(w[5]))
+			_hw_job = RouteJob.new(self, from, to, int(w[2]), int(w[4]), bool(w[5]), String(w[6]))
 			_hw_key = String(w[3])
 		var tc := Time.get_ticks_usec()
 		var done := _hw_job.step(until_usec)
@@ -268,21 +272,26 @@ func _link(p: Dictionary) -> void:
 	var best_exit: Vector2i = plan["to"]
 	var key := [start, best_exit]
 	var level := _level_of(p)
+	var gkey := _group_key(p, plan)
+	for q in _path_group(p, plan):  # (the paths of this catchment nearer than this one first: this one joins them)
+		if q["id"] == p["id"]:
+			break
+		_link(q)
 	var route: Dictionary
 	if _routes.has(key):  # (searched ahead by prelink_step)
 		route = _routes[key]
 		_routes.erase(key)
 	else:
-		route = _route(start, best_exit, level)
+		route = _route(start, best_exit, level, 0, true, gkey)
 	tl0 = Prof.add("link.route", tl0)
 	var poly: PackedVector2Array = route.get("poly", PackedVector2Array())
 	if poly.size() < 2:
 		return
-	_draw_poly(poly, _width_of(level), false, false)
+	_draw_poly(poly, _width_of(level), false, false, gkey)
 	Prof.add("link.draw", tl0)
 	var end := Vector2i(poly[poly.size() - 1].round())
 	links.append({"from": start, "to": end, "kind": "road" if level == LEVEL_ROAD else "path", "a": String(p["name"]),
-		"b": "trade road" if bool(route.get("net", false)) else String(plan["name"])})
+		"b": "road network" if bool(route.get("net", false)) else String(plan["name"])})
 
 
 ## Where the road of location `p` goes: {from, to, name of the settlement}, or {} for none. The goal
@@ -396,6 +405,11 @@ func prelink_step(cell: Vector2i, budget_usec: int = 1500, extra_ring: int = PRE
 		_pre_queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 			return (a - here).length_squared() > (b - here).length_squared())
 	_busy = true
+	# The trade roads crossing the ground round the hero first (_ensure would search them all at once).
+	var ring_area := Rect2i(here * pois.region, Vector2i(pois.region, pois.region)).grow(pois.region * (1 + extra_ring) + JUMP_MARGIN)
+	if not _trade_step(ring_area, t0 + budget_usec):
+		_busy = false
+		return
 	while Time.get_ticks_usec() - t0 < budget_usec:
 		if _pre_job != null:
 			var tc := Time.get_ticks_usec()
@@ -443,15 +457,26 @@ func prelink_step(cell: Vector2i, budget_usec: int = 1500, extra_ring: int = PRE
 			if wait_workers:
 				continue
 			break
-		_pre_queue.pop_back()
 		var tp := Time.get_ticks_usec()
 		var plan := _plan_link(p)
 		tp = Prof.add("roads.plan", tp)
 		if plan.is_empty():
 			_link(p)
 			continue
-		_pre_poi = p
-		_pre_job = RouteJob.new(self, plan["from"], plan["to"], _level_of(p))
+		var todo := p
+		var todo_plan := plan
+		if _level_of(p) == LEVEL_PATH:
+			if not _trade_step(_group_gate(plan), t0 + budget_usec):
+				break
+			for q in _path_group(p, plan):  # (the nearer paths of its catchment are routed first)
+				if q["id"] == p["id"]:
+					break
+				if not _linked.has(q["id"]):
+					todo = q
+					todo_plan = _plan_cached(q)
+					break
+		_pre_poi = todo
+		_pre_job = RouteJob.new(self, todo_plan["from"], todo_plan["to"], _level_of(todo), 0, true, _group_key(todo, todo_plan))
 		Prof.add("roads.jobinit", tp)
 	_busy = false
 
@@ -485,10 +510,84 @@ func _village_order(a: Dictionary, b: Dictionary) -> bool:
 
 
 ## A route between two cells of a level, searched in one go: {poly, net} (see RouteJob).
-func _route(from: Vector2i, to: Vector2i, level: int, coarse: int = 0, use_net: bool = true) -> Dictionary:
-	var job := RouteJob.new(self, from, to, level, coarse, use_net)
+func _route(from: Vector2i, to: Vector2i, level: int, coarse: int = 0, use_net: bool = true, net_key: String = "") -> Dictionary:
+	var job := RouteJob.new(self, from, to, level, coarse, use_net, net_key)
 	job.step(1 << 62)
 	return job.route()
+
+
+# --- catchments: the paths that lead to one settlement merge into trunks ---
+
+func _plan_cached(p: Dictionary) -> Dictionary:
+	if not _plans.has(p["id"]):
+		_plans[p["id"]] = _plan_link(p)
+	return _plans[p["id"]]
+
+
+## The key of the path group of `p` (all paths ending at the same cell), or "" for other levels.
+func _group_key(p: Dictionary, plan: Dictionary) -> String:
+	if _level_of(p) != LEVEL_PATH or plan.is_empty():
+		return ""
+	var to: Vector2i = plan["to"]
+	return "%d,%d" % [to.x, to.y]
+
+
+## Ground whose trade roads the plans of a path group read.
+func _group_gate(plan: Dictionary) -> Rect2i:
+	var to: Vector2i = plan["to"]
+	var m := _link_radius * 2 + _margin + 48
+	return Rect2i(to - Vector2i(m, m), Vector2i(m, m) * 2)
+
+
+## The locations whose paths end where `plan`'s does, nearest to that end first (ties: by id), so
+## each can join the paths before it. Depends on plans only, never on what is routed: the same
+## whichever order places are visited in. Villages and other levels have no group.
+func _path_group(p: Dictionary, plan: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _level_of(p) != LEVEL_PATH or plan.is_empty():
+		return out
+	var pois := _g().pois
+	var to: Vector2i = plan["to"]
+	var reach := int(ceil(float(_link_radius) / pois.region))
+	var tr := pois.region_of(to)
+	for ry in range(tr.y - reach, tr.y + reach + 1):
+		for rx in range(tr.x - reach, tr.x + reach + 1):
+			var r := Vector2i(rx, ry)
+			if String(pois.rolled(r).get("type", "")) == "village" and not pois.is_generated(r):
+				continue
+			var q := pois.poi_in_region(r)
+			if q.is_empty() or Pois.is_settlement(q) or NO_ROAD.has(q["type"]):
+				continue
+			var qp := _plan_cached(q)
+			if not qp.is_empty() and qp["to"] == to:
+				out.append(q)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var da := Vector2((a["center"] as Vector2i) - to).length_squared()
+		var db := Vector2((b["center"] as Vector2i) - to).length_squared()
+		if da != db:
+			return da < db
+		return _village_order(b, a))
+	return out
+
+
+## True when every path of `p`'s group nearer than it is routed (so p may be searched now).
+func _group_before_linked(p: Dictionary, plan: Dictionary) -> bool:
+	for q in _path_group(p, plan):
+		if q["id"] == p["id"]:
+			return true
+		if not _linked.has(q["id"]):
+			return false
+	return true
+
+
+func _group_net_in(key: String, area: Rect2i) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	if key == "":
+		return out
+	for q: Vector3i in _group_net.get(key, []):
+		if area.has_point(Vector2i(q.x, q.y)):
+			out.append(q)
+	return out
 
 
 # --- trade roads (level 3) ---
@@ -540,11 +639,11 @@ func _trade_near(area: Rect2i) -> Array[Dictionary]:
 	var gen := _g()
 	if gen.sites == null or not gen.sites.highways_on():
 		return out
-	var size := gen.pois.region
-	var r := gen.pois.region_of(area.get_center())
-	var key := "%d,%d|%d" % [r.x, r.y, area.size.x]
+	# (planned once for a block of ground: the plans do not change, and each search is slow)
+	var block := Vector2i(floori(float(area.get_center().x) / HW_BLOCK), floori(float(area.get_center().y) / HW_BLOCK))
+	var key := "%d,%d" % [block.x, block.y]
 	if not _hw_cache.has(key):
-		_hw_cache[key] = gen.sites.highways_near(Rect2i(r * size, Vector2i(size, size)).grow(maxi(area.size.x, area.size.y)))
+		_hw_cache[key] = gen.sites.highways_near(Rect2i(block * HW_BLOCK, Vector2i(HW_BLOCK, HW_BLOCK)).grow(HW_REACH))
 	for hw: Dictionary in _hw_cache[key]:
 		if _trade_rect(hw).intersects(area):
 			out.append(hw)
@@ -694,6 +793,14 @@ func _cost(gen: WorldGenerator, cell: Vector2i) -> float:
 ## region on the way), so the route stays cheap over a thousand tiles.
 func _highway_cost(gen: WorldGenerator, cell: Vector2i) -> float:
 	var c: Dictionary = _cfg.get("trade_cost", {})
+	# (round the locations, from their dice alone: a road across one is lost under its cleared ground)
+	var avoid := int(c.get("location_avoid", 26))
+	var here := gen.pois.region_of(cell)
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var ro := gen.pois.rolled(here + Vector2i(dx, dy))
+			if not bool(ro["nothing"]) and absi((ro["center"] as Vector2i).x - cell.x) <= avoid and absi((ro["center"] as Vector2i).y - cell.y) <= avoid:
+				return float(c.get("location_cost", 30.0))
 	match gen.natural_tile(cell):
 		WorldGenerator.Tile.WATER:
 			return float(c.get("water", 14.0))
@@ -777,7 +884,7 @@ class RouteJob:
 	var _end := -1
 	var _poly := PackedVector2Array()
 
-	func _init(roads: Roads, from_cell: Vector2i, to_cell: Vector2i, level: int, coarse: int = 0, use_net: bool = true) -> void:
+	func _init(roads: Roads, from_cell: Vector2i, to_cell: Vector2i, level: int, coarse: int = 0, use_net: bool = true, net_key: String = "") -> void:
 		_roads = roads
 		from = from_cell
 		to = to_cell
@@ -795,6 +902,7 @@ class RouteJob:
 		_net.resize(_w * _h)
 		if _use_net:
 			_net_pts = roads._net_in(Rect2i(lo, hi - lo + Vector2i.ONE))
+			_net_pts.append_array(roads._group_net_in(net_key, Rect2i(lo, hi - lo + Vector2i.ONE)))
 			for q in _net_pts:
 				var i := _index_of(Vector2i(q.x, q.y))
 				if i >= 0:
@@ -812,6 +920,7 @@ class RouteJob:
 	## Works until `until_usec` (Time.get_ticks_usec()); true once the route is done.
 	func step(until_usec: int) -> bool:
 		if _phase == 0:
+			var tcost := Time.get_ticks_usec()
 			var gen := _roads._g()
 			var n := _w * _h
 			var half := Vector2i(_coarse / 2, _coarse / 2)
@@ -826,15 +935,21 @@ class RouteJob:
 				_next += 1
 				if (_next & 7) == 0 and Time.get_ticks_usec() >= until_usec:
 					break
+			Prof.add("roads.rcost", tcost)
 			if _next < n:
 				return false
 			_phase = 1
 			_begin()
 		if _phase == 1:
-			if not _search(until_usec):
+			var ts := Time.get_ticks_usec()
+			var found := _search(until_usec)
+			Prof.add("roads.rsearch", ts)
+			if not found:
 				return false
 			_phase = 2
+			ts = Time.get_ticks_usec()
 			_finish()
+			Prof.add("roads.rfinish", ts)
 		return true
 
 	func route() -> Dictionary:
@@ -985,7 +1100,7 @@ class RouteJob:
 		return _cost[i] if i >= 0 else 30.0
 
 	## String-pull: from each anchor the farthest waypoint a straight line reaches without costing
-	## (much) more than the searched stretch.
+	## (much) more than the searched stretch (extended waypoint by waypoint until two in a row fail).
 	func _pull(pts: Array[Vector2]) -> Array[Vector2]:
 		var out: Array[Vector2] = [pts[0]]
 		var n := pts.size()
@@ -994,17 +1109,25 @@ class RouteJob:
 		var i := 0
 		while i < n - 1:
 			var best := i + 1
-			for j in range(mini(n - 1, i + ahead), i + 1, -1):
-				if _straight_ok(pts, i, j, slack):
+			var pc := _line_cost(pts[i], pts[i + 1])
+			var misses := 0
+			var j := i + 2
+			while j <= mini(n - 1, i + ahead):
+				pc += _line_cost(pts[j - 1], pts[j])
+				if _line_cost(pts[i], pts[j]) <= pc * slack:
 					best = j
-					break
+					misses = 0
+				else:
+					misses += 1
+					if misses > 1:
+						break
+				j += 1
 			out.append(pts[best])
 			i = best
 		return out
 
-	func _straight_ok(pts: Array[Vector2], i: int, j: int, slack: float) -> bool:
-		var a := pts[i]
-		var b := pts[j]
+	## What a straight line from `a` to `b` costs (the coarse cells' costs along it).
+	func _line_cost(a: Vector2, b: Vector2) -> float:
 		var seg_len := a.distance_to(b)
 		var k := maxi(1, ceili(seg_len / (_coarse * 0.5)))
 		var seg := seg_len / k
@@ -1014,10 +1137,7 @@ class RouteJob:
 			var c := _cost_at(a.lerp(b, float(s) / k))
 			sc += seg * (prev_c + c) * 0.5
 			prev_c = c
-		var pc := 0.0
-		for m in range(i, j):
-			pc += pts[m].distance_to(pts[m + 1]) * (_cost_at(pts[m]) + _cost_at(pts[m + 1])) * 0.5
-		return sc <= pc * slack
+		return sc
 
 	## Rounds every corner with a quadratic curve (at most `corner_radius` tiles from the corner on each side).
 	func _round(pts: Array[Vector2]) -> PackedVector2Array:
@@ -1081,16 +1201,16 @@ class ChainJob:
 ## Paints a rounded line of road `width` tiles wide (skipping town and location areas, which have
 ## their own streets). `outer`: a trade road stops at an extra city's site (the inside is
 ## _highway_gates'); `register`: its cells become part of the trade network lower levels merge into.
-func _draw_poly(poly: PackedVector2Array, width: int, outer: bool, register: bool) -> void:
+func _draw_poly(poly: PackedVector2Array, width: int, outer: bool, register: bool, group_key: String = "") -> void:
 	var prev := Vector2i(poly[0].round())
 	for i in range(1, poly.size()):
 		var cur := Vector2i(poly[i].round())
-		_draw_line(prev, cur, width, outer, register)
+		_draw_line(prev, cur, width, outer, register, group_key)
 		prev = cur
 
 
 ## Paints a straight stretch of road `width` tiles wide.
-func _draw_line(a: Vector2i, b: Vector2i, width: int, outer: bool, register: bool) -> void:
+func _draw_line(a: Vector2i, b: Vector2i, width: int, outer: bool, register: bool, group_key: String = "") -> void:
 	var gen := _g()
 	var steps := maxi(absi(b.x - a.x), absi(b.y - a.y))
 	var shift := (width - 1) / 2
@@ -1099,23 +1219,54 @@ func _draw_line(a: Vector2i, b: Vector2i, width: int, outer: bool, register: boo
 		var c := Vector2i(Vector2(a).lerp(Vector2(b), t).round())
 		if register:
 			_net_add(c, width)
+		if group_key != "":
+			if not _group_net.has(group_key):
+				_group_net[group_key] = []
+			(_group_net[group_key] as Array).append(Vector3i(c.x, c.y, width))
+		var risky := _hazard(c)
 		for dy in width:
 			for dx in width:
 				var cell := c + Vector2i(dx - shift, dy - shift)
-				# (the town has its own streets; the open ground round it is for the road to cross)
-				if gen.town.contains(cell) and gen.town.kind_at(cell) != SettlementTown.Kind.CLEARING:
-					continue
-				if outer and gen.sites != null and not gen.sites.city_plan_at(cell).is_empty():
-					continue  # (a trade road stops at an extra city's site; the inside is _highway_gates')
-				var here := gen.pois.poi_at(cell)
-				if not here.is_empty() and not (here["type"] == "city" and (here["town"] as SettlementTown).kind_at(cell) == SettlementTown.Kind.CLEARING):
-					continue  # (an extra city's open ground is crossed like the home city's)
+				if risky:
+					# (the town has its own streets; the open ground round it is for the road to cross)
+					if gen.town.contains(cell) and gen.town.kind_at(cell) != SettlementTown.Kind.CLEARING:
+						continue
+					if outer and gen.sites != null and not gen.sites.city_plan_at(cell).is_empty():
+						continue  # (a trade road stops at an extra city's site; the inside is _highway_gates')
+					var here := gen.pois.poi_at(cell)
+					if not here.is_empty() and not (here["type"] == "city" and (here["town"] as SettlementTown).kind_at(cell) == SettlementTown.Kind.CLEARING):
+						continue  # (an extra city's open ground is crossed like the home city's)
 				var chunk := Vector2i(floori(float(cell.x) / CHUNK), floori(float(cell.y) / CHUNK))
 				if not _cells.has(chunk):
 					_cells[chunk] = {}
 				var cc: Dictionary = _cells[chunk]
 				if int(cc.get(cell, 0)) < width:  # (the wider road wins where two meet)
 					cc[cell] = width
+
+
+var _hazards: Dictionary = {}  # region -> Array[Rect2i]: ground a road must check cell by cell
+
+
+## True when cells round `c` may be in a town, a city's site or a location (which the road skips).
+func _hazard(c: Vector2i) -> bool:
+	var gen := _g()
+	var r := gen.pois.region_of(c)
+	if not _hazards.has(r):
+		var list: Array[Rect2i] = []
+		var rr := Rect2i(r * gen.pois.region, Vector2i(gen.pois.region, gen.pois.region))
+		if rr.intersects(gen.town.clearing.grow(8)):
+			list.append(gen.town.clearing.grow(8))
+		if gen.sites != null:
+			for cp in gen.sites.city_plans_in(rr.grow(8)):
+				list.append((cp["rect"] as Rect2i).grow(8))
+		var poi := gen.pois.poi_in_region(r)
+		if not poi.is_empty():
+			list.append((poi["rect"] as Rect2i).grow(8))
+		_hazards[r] = list
+	for rect: Rect2i in _hazards[r]:
+		if rect.has_point(c):
+			return true
+	return false
 
 
 ## Road cells in a rectangle (for the map).

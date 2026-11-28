@@ -298,15 +298,49 @@ func highway_nodes_near(from: Vector2i, radius: int) -> Array[Dictionary]:
 
 ## True when two cities are joined by a highway: within max_distance and no third city nearer to
 ## both (relative neighbourhood graph). Symmetric, from plans only.
+var _linked_memo: Dictionary = {}  # "idA|idB" -> bool (a pure function of the plans)
+
+
 func highway_linked(a: Dictionary, b: Dictionary) -> bool:
+	var ids := [str(a["id"]), str(b["id"])]
+	ids.sort()
+	var mk := "%s|%s" % ids
+	if not _linked_memo.has(mk):
+		_linked_memo[mk] = _highway_linked(a, b)
+	return _linked_memo[mk]
+
+
+func _highway_linked(a: Dictionary, b: Dictionary) -> bool:
 	var max_d := float(highway_cfg().get("max_distance", 1500))
 	var d := Vector2((a["center"] as Vector2i) - (b["center"] as Vector2i)).length()
-	if d > max_d:
+	if d > highway_reach():
 		return false
-	for c in highway_nodes_near(a["center"], int(d)):
+	if d <= max_d:
+		var blocked := false
+		for c in highway_nodes_near(a["center"], int(d)):
+			if c["id"] == a["id"] or c["id"] == b["id"]:
+				continue
+			if Vector2((c["center"] as Vector2i) - (a["center"] as Vector2i)).length() < d and Vector2((c["center"] as Vector2i) - (b["center"] as Vector2i)).length() < d:
+				blocked = true
+				break
+		if not blocked:
+			return true
+	# A city with no such neighbour still joins the one nearest to it (up to far_distance), so none is left out.
+	return _is_nearest(a, b, d) or _is_nearest(b, a, d)
+
+
+## How far a city looks for its nearest neighbour (far_distance, at least max_distance).
+func highway_reach() -> int:
+	return maxi(int(highway_cfg().get("max_distance", 1500)), int(highway_cfg().get("far_distance", 0)))
+
+
+## True when no city is nearer to `a` than `b` (at distance `d`; ties go to the smaller id).
+func _is_nearest(a: Dictionary, b: Dictionary, d: float) -> bool:
+	for c in highway_nodes_near(a["center"], int(d) + 1):
 		if c["id"] == a["id"] or c["id"] == b["id"]:
 			continue
-		if Vector2((c["center"] as Vector2i) - (a["center"] as Vector2i)).length() < d and Vector2((c["center"] as Vector2i) - (b["center"] as Vector2i)).length() < d:
+		var dc := Vector2((c["center"] as Vector2i) - (a["center"] as Vector2i)).length()
+		if dc < d or (dc == d and str(c["id"]) < str(b["id"])):
 			return false
 	return true
 
@@ -317,7 +351,7 @@ func highways_near(area: Rect2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not highways_on():
 		return out
-	var max_d := int(highway_cfg().get("max_distance", 1500))
+	var max_d := highway_reach()
 	var mid := area.get_center()
 	var seen := {}
 	var nodes := highway_nodes_near(mid, max_d + maxi(area.size.x, area.size.y))
@@ -342,7 +376,7 @@ func highway_partners(node: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not highways_on():
 		return out
-	var max_d := int(highway_cfg().get("max_distance", 1500))
+	var max_d := highway_reach()
 	for o in highway_nodes_near(node["center"], max_d):
 		if o["id"] == node["id"]:
 			continue

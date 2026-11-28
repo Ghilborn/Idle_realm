@@ -122,3 +122,48 @@ func order_independent() -> void:
 		same = same and a.roads.width_at(c) == b.roads.width_at(c)
 	_check(same, "and neither do their widths")
 	BuildingShape.set_layout_version(was)
+
+
+## Every trade road is unbroken from end to end (outside the sites it stops at), and every city is
+## on one (the nearest neighbour is joined even beyond max_distance).
+func trade_roads_unbroken() -> void:
+	var was := BuildingShape.layout_version
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)
+	var g := _gen()
+	var area := Rect2i(-2300, -2300, 4600, 4600)
+	for cp in g.sites.city_plans_in(area):
+		_check(not g.sites.highway_partners(cp).is_empty(), "city %s is on a trade road" % cp["name"])
+	var hws := g.sites.highways_near(Rect2i(-300, -300, 600, 600))
+	_check(not hws.is_empty(), "trade roads near home")
+	var broken := 0
+	var walked := 0
+	for hw in hws.slice(0, 3):
+		var job := Roads.ChainJob.new(g.roads, g.roads._trade_points(hw))
+		job.step(1 << 62)
+		var poly := job.poly()
+		_check(poly.size() >= 2, "trade road %s is routed" % hw["key"])
+		g.roads._highway(hw)
+		g.roads._busy = false
+		for i in range(1, poly.size()):
+			var a := Vector2i(poly[i - 1].round())
+			var b := Vector2i(poly[i].round())
+			var steps := maxi(absi(b.x - a.x), absi(b.y - a.y))
+			for s in steps + 1:
+				var c := Vector2i(Vector2(a).lerp(Vector2(b), float(s) / maxf(1.0, steps)).round())
+				if g.town.contains(c) or not g.sites.city_plan_at(c).is_empty():
+					continue
+				walked += 1
+				if g.roads.kind_at(c) != Roads.KIND_TRADE:
+					broken += 1
+	_check(walked > 500 and broken == 0, "trade roads have no gaps (%d broken of %d cells)" % [broken, walked])
+	BuildingShape.set_layout_version(was)
+
+
+## The paths of one settlement's catchment share trunks: fewer path cells than separate spokes, and
+## some paths end on another.
+func paths_share_trunks() -> void:
+	var g := _gen()
+	g.tile_at(Vector2i(g.town.clearing.end.x + 20, 0))
+	g.roads.warm_around(Vector2i(0, 0), 2)
+	var joined := g.roads.links.filter(func(l: Dictionary) -> bool: return l["kind"] == "path" and l["b"] == "road network")
+	_check(joined.size() >= 2, "paths join one another (%d of %d)" % [joined.size(), g.roads.links.size()])

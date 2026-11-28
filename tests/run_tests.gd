@@ -95,6 +95,8 @@ func _initialize() -> void:
 	_run("roads: routes are smooth, not zig-zag", preload("res://tests/test_roads.gd").new(self).routes_are_smooth)
 	_run("roads: routes merge into the trade road they meet", preload("res://tests/test_roads.gd").new(self).routes_merge)
 	_run("roads: the same in any order of visiting", preload("res://tests/test_roads.gd").new(self).order_independent)
+	_run("roads: trade roads are unbroken and every city is on one", preload("res://tests/test_roads.gd").new(self).trade_roads_unbroken)
+	_run("roads: the paths of a catchment share trunks", preload("res://tests/test_roads.gd").new(self).paths_share_trunks)
 	_run("ground kinds blend softly at their edges", _test_ground_blend)
 	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
 	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)
@@ -2665,7 +2667,7 @@ func _test_roads() -> void:
 	_check(cells.size() > 500, "too few road cells: %d" % cells.size())
 	for c in cells.slice(0, 300):
 		_check(g.tile_at(c) == WorldGenerator.Tile.ROAD and g.is_walkable(c), "road cell %s isn't walkable road" % c)
-	var near_end := cells.any(func(c: Vector2i) -> bool: return Vector2(c - (link["to"] as Vector2i)).length() < 4.0)
+	var near_end := cells.any(func(c: Vector2i) -> bool: return Vector2(c - (link["to"] as Vector2i)).length() < 6.0)  # (the exit lies in the town ground, where roads stop)
 	_check(near_end, "road doesn't reach %s" % link["to"])
 	# Same seed, same roads, whatever order places are visited in.
 	var g2 := WorldGenerator.new(42, _world_cfg)

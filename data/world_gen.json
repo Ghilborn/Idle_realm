@@ -20,6 +20,9 @@
 	"_marsh": "Biome scale 2: all water in the swamp is wadeable marsh (Tile.MARSH). `cost` = path cost and slow-down of a step through it (walking speed is divided by it).",
 	"marsh": { "cost": 2.0 },
 
+	"_water_v2": "Biome scale 3 (new worlds): few ponds (`pond_shift`: ponds and their sand need ground this much lower than before; swamps keep their marsh) and big lakes with rivers (WaterSystem). One lake per `cell`-tile lattice cell with `chance` (desert `desert_chance`), position jittered by +-`jitter`, major radius `radius` (so 300-600 across), minor axis down to `aspect_min` of it, shore bent by 4 harmonics of at most `harmonics` each; rejected near the origin (`origin_clear`), mountain rock and a range's margin (`rock_margin`). Each lake has a river to the nearest of the lower-ranked lakes within `river_range` cells (so lakes and rivers form a forest: no loops, nothing enclosed; every river ends in a lake or, from a root lake or by `swamp_chance`, in a swamp up to `swamp_reach` away), winding, `river_width` tiles wide, polyline step `river_step`. `bank`: sand shore width.",
+	"water_v2": { "pond_shift": 0.26, "cell": 1100, "jitter": 170, "chance": 0.8, "desert_chance": 0.55, "radius": [150, 300], "aspect_min": 0.65, "harmonics": [0.10, 0.08, 0.06, 0.05], "tries": 5, "origin_clear": 400, "rock_margin": 40, "river_range": 2, "river_tries": 3, "river_width": [4, 10], "swamp_chance": 0.3, "swamp_reach": 1500, "river_step": 40, "bank": 3.0 },
+
 	"_biome_rules": "3 biomes (Meadows, Swamp, Desert); mountains span freely across all three. Home city core -> meadow; rarity > rare_threshold -> desert (rare, danger 5); moisture > swamp_moisture -> swamp (danger 3); else meadow (danger 1).",
 	"rare_threshold": 0.34,
 	"swamp_moisture": 0.12,

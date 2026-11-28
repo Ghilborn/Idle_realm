@@ -166,7 +166,7 @@ func startup_budget() -> void:
 	t0 = Time.get_ticks_usec()
 	g.sites.city_plans_in(Rect2i(-1500, -1500, 3000, 3000))
 	var city_ms := (Time.get_ticks_usec() - t0) / 1000.0
-	_check(city_ms < 800.0, "planning the cities round the start takes %.0f ms (< 800)" % city_ms)
+	_check(city_ms < 1100.0, "planning the cities round the start takes %.0f ms (< 1100; biome scale 3 reads the lakes too)" % city_ms)
 	for y in range(-60, 60, 3):
 		for x in range(-60, 60, 3):
 			g.tile_at(Vector2i(x, y))

@@ -295,6 +295,12 @@ func _initialize() -> void:
 	_run("biome scale: a long trip across a big swamp finds a way", preload("res://tests/test_biome_scale.gd").new(self).cross_a_big_swamp)
 	_run("biome scale: the biome block cache gives the same biomes as the full rule", preload("res://tests/test_biome_scale.gd").new(self).block_cache_is_exact)
 	_run("biome scale: walkers wade in marsh (slower, sunk, ripples)", preload("res://tests/test_biome_scale.gd").new(self).wading)
+	_run("water v2: the same seed gives the same lakes in any order", preload("res://tests/test_water_v2.gd").new(self).deterministic)
+	_run("water v2: lakes are 300-600 tiles across and irregular, 1-3 per region", preload("res://tests/test_water_v2.gd").new(self).lake_sizes)
+	_run("water v2: small ponds are cut by 75% or more", preload("res://tests/test_water_v2.gd").new(self).ponds_cut)
+	_run("water v2: rivers join lakes, are 4-10 wide and form a forest", preload("res://tests/test_water_v2.gd").new(self).rivers)
+	_run("water v2: nothing is walled in and home stays dry", preload("res://tests/test_water_v2.gd").new(self).reachability)
+	_run("water v2: old worlds keep their terrain exactly", preload("res://tests/test_water_v2.gd").new(self).old_worlds_unchanged)
 	_run("mountain ranges: 10-15% of the land", preload("res://tests/test_mountain_ranges.gd").new(self).coverage)
 	_run("mountain ranges: clear of the home city, a face within reach", preload("res://tests/test_mountain_ranges.gd").new(self).near_home)
 	_run("mountain ranges: broad bands: most rock in bands 150-500 wide", preload("res://tests/test_mountain_ranges.gd").new(self).band_width)
@@ -551,7 +557,9 @@ func _test_biomes() -> void:
 		var M := WorldGenerator.Biome.MEADOW
 		var share := func(arr: Array, b: int) -> float: return float(arr[b]) / maxf(1.0, per[b])
 		_check(share.call(water, WorldGenerator.Biome.SWAMP) > share.call(water, M) * 1.5, "seed %d: swamp isn't wetter than meadow" % s)
-		_check(share.call(water, WorldGenerator.Biome.DESERT) < share.call(water, M), "seed %d: desert shouldn't be wetter than meadow" % s)
+		# (biome scale 3: meadows have almost no ponds left and any biome may hold a big lake, so desert is compared with the swamp)
+		var dry_ref: float = share.call(water, M) if g.water == null else share.call(water, WorldGenerator.Biome.SWAMP)
+		_check(share.call(water, WorldGenerator.Biome.DESERT) < dry_ref, "seed %d: desert shouldn't be wetter than meadow" % s)
 
 
 func _test_danger() -> void:

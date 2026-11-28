@@ -65,8 +65,8 @@ var structures: Dictionary = {}
 var safe_rects: Array[Rect2i] = []
 
 ## Biome region size: 1 = small patches (saves made before roadmap biome scale), 2 = regions
-## ~1,600 tiles across. Saved with the world (SaveGame sets it when reading, like the city layout).
-const BIOME_SCALE_CURRENT := 2
+## ~1,600 tiles across, 3 = the same plus big lakes and rivers and few ponds (WaterSystem; scale-2 worlds keep their many small lakes). Saved with the world (SaveGame sets it when reading, like the city layout).
+const BIOME_SCALE_CURRENT := 3
 static var biome_scale: int = BIOME_SCALE_CURRENT
 
 var _height := FastNoiseLite.new()
@@ -76,6 +76,9 @@ var _moisture := FastNoiseLite.new()
 var _rugged := FastNoiseLite.new()
 var _rarity := FastNoiseLite.new()
 var mountains: Mountains
+var water: WaterSystem  # biome scale 3: big lakes and rivers
+var _bank_width := 3.0
+var _pond_shift := 0.0  # biome scale 3: ponds need this much lower ground (fewer, smaller)
 
 var _rare_threshold: float
 var _swamp_moisture: float
@@ -123,6 +126,11 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 	var biomes: Dictionary = cfg.get("biomes", {})
 	for key: String in BIOME_KEYS:
 		_params.append(BiomeParams.new(defaults, biomes.get(key, {})))
+	if _scale >= 3:
+		var wc: Dictionary = cfg.get("water_v2", {})
+		_pond_shift = GameData.num(wc, "pond_shift", 0.12)
+		_bank_width = GameData.num(wc, "bank", 3.0)
+		water = WaterSystem.new(self, seed_value, wc)
 	sites = WorldSites.new(self)  # (before the home city: dry_weight asks it)
 	# The home city is laid out on the land itself (its site is sampled from the noise above),
 	# so it comes after the noise; the locations, roads and the rest ask it questions.
@@ -541,16 +549,29 @@ func natural_tile(cell: Vector2i) -> int:
 	var x := float(cell.x)
 	var y := float(cell.y)
 	var h := _height.get_noise_2d(x, y)
+	var h0 := h
+	var wl := p.water_level
+	var sl := p.sand_level
+	var swamp := p == _params[Biome.SWAMP]
+	if _pond_shift > 0.0 and not swamp:
+		wl -= _pond_shift  # (biome scale 3: only the deepest hollows hold a pond)
+		sl -= _pond_shift
 	# The city's core is built on dry land: lift low ground near the origin above the water,
 	# fading out so lakes and coasts may reach its outskirts (docks) and beyond.
 	var near_town := dry_weight(cell)
 	if near_town > 0.0:
 		h = lerpf(h, maxf(h, 0.05), near_town)
-	if h < p.sand_level and mountains.near_range(cell):
+	var bank := false
+	if water != null and near_town < 0.5:
+		var dw := water.depth(cell.x, cell.y, h0)  # (a big lake or a river: always deep water, even in a swamp)
+		if dw > 0.0:
+			return Tile.WATER
+		bank = dw > -(_bank_width + 2.0 * h0)
+	if h < sl and mountains.near_range(cell):
 		h = maxf(h, 0.05)  # (no lake in an inlet or a pass of a range)
-	if h < p.water_level:
-		return Tile.MARSH if _scale >= 2 and p == _params[Biome.SWAMP] else Tile.WATER  # (the swamp's water is knee-deep: wade it)
-	if h < p.sand_level:
+	if h < wl:
+		return Tile.MARSH if _scale >= 2 and swamp else Tile.WATER  # (the swamp's water is knee-deep: wade it)
+	if h < sl or bank:
 		return Tile.SAND
 
 	if near_town <= 0.0 and _is_outcrop(cell):
@@ -717,7 +738,15 @@ func biome_water_level(biome: int) -> float:
 
 ## The raw height noise at a cell (-1..1), before any lifting (settlement sites read it).
 func raw_height(cell: Vector2i) -> float:
-	return _height.get_noise_2d(float(cell.x), float(cell.y))
+	var h := _height.get_noise_2d(float(cell.x), float(cell.y))
+	if water != null:
+		# (biome scale 3: read against water_level_at, big water is far below it and the raised ponds' level is
+		# folded in, so settlement placement sees the same lakes as natural_tile)
+		if water.depth(cell.x, cell.y, h) > 0.0:
+			return -1.0
+		if biome_at(cell) != Biome.SWAMP:
+			h += _pond_shift
+	return h
 
 
 ## What the land is at a cell, as far as building on it goes: Tile.WATER, Tile.ROCK or
@@ -726,14 +755,20 @@ func natural_ground(cell: Vector2i) -> int:
 	if mountains.is_rock(cell):
 		return Tile.ROCK
 	var p := _params[biome_at(cell)]
-	var h := raw_height(cell)
+	var h := _height.get_noise_2d(float(cell.x), float(cell.y))
 	var w := dry_weight(cell)
+	if water != null and w < 0.5 and water.depth(cell.x, cell.y, h) > 0.0:
+		return Tile.WATER
+	var wl := p.water_level
+	var sl := p.sand_level
+	if _pond_shift > 0.0 and p != _params[Biome.SWAMP]:
+		wl -= _pond_shift
+		sl -= _pond_shift
 	if w > 0.0:
 		h = lerpf(h, maxf(h, 0.05), w)
-	if h < p.sand_level and mountains.near_range(cell):
+	if h < sl and mountains.near_range(cell):
 		h = maxf(h, 0.05)
-	return Tile.WATER if h < p.water_level else Tile.GRASS
-
+	return Tile.WATER if h < wl else Tile.GRASS
 
 
 ## The ground of cleared land: plain grass well inside, and toward the edge the wild

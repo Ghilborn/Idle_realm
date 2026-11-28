@@ -183,7 +183,8 @@ func marsh_rules() -> void:
 			var swamp := g.biome_at(c) == WorldGenerator.Biome.SWAMP
 			if t == WorldGenerator.Tile.WATER:
 				if swamp:
-					swamp_water += 1
+					if g.water == null or g.water.depth(x, y, 0.0) < -5.0:  # (a big lake or river may reach into a swamp)
+						swamp_water += 1
 				else:
 					other_water += 1
 			elif t == WorldGenerator.Tile.MARSH:

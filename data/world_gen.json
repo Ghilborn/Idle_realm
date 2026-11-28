@@ -12,9 +12,11 @@
 	"height": { "frequency": 0.018, "octaves": 4 },
 	"forest": { "frequency": 0.035, "octaves": 3 },
 	"detail": { "frequency": 0.05, "octaves": 2 },
-	"moisture": { "frequency": 0.0024, "octaves": 3 },
+	"moisture": { "frequency": 0.0003, "octaves": 3 },
 	"rugged": { "frequency": 0.007, "octaves": 3 },
-	"rarity": { "frequency": 0.0042, "octaves": 2 },
+	"rarity": { "frequency": 0.00045, "octaves": 2 },
+	"_biome_scale": "Biome regions are about 1,600 tiles across (biome scale 2). Saves made before keep scale 1: these old frequencies (SaveGame stores the scale with the world).",
+	"biome_scale_1": { "moisture": 0.0024, "rarity": 0.0042 },
 
 	"_biome_rules": "3 biomes (Meadows, Swamp, Desert); mountains span freely across all three. Home city core -> meadow; rarity > rare_threshold -> desert (rare, danger 5); moisture > swamp_moisture -> swamp (danger 3); else meadow (danger 1).",
 	"rare_threshold": 0.34,

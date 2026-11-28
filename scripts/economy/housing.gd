@@ -496,6 +496,8 @@ static func find_plot(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> 
 			best = rect
 		if ignore.has_area() and i < 3:
 			break
+	if not best.has_area() and not ignore.has_area():
+		best = find_plot_near(gen, size, anchor, 320)  # (a swamp or lake on that side of the city: the nearest open ground instead)
 	return best
 
 

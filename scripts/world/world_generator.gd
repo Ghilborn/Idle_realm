@@ -64,6 +64,11 @@ var structures: Dictionary = {}
 ## Extra safe zones (around the hero's house).
 var safe_rects: Array[Rect2i] = []
 
+## Biome region size: 1 = small patches (saves made before roadmap biome scale), 2 = regions
+## ~1,600 tiles across. Saved with the world (SaveGame sets it when reading, like the city layout).
+const BIOME_SCALE_CURRENT := 2
+static var biome_scale: int = BIOME_SCALE_CURRENT
+
 var _height := FastNoiseLite.new()
 var _forest := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -95,9 +100,17 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 	_configure_noise(_height, cfg.get("height", {}), seed_value)
 	_configure_noise(_forest, cfg.get("forest", {}), seed_value + 1013)
 	_configure_noise(_detail, cfg.get("detail", {}), seed_value + 7919)
-	_configure_noise(_moisture, cfg.get("moisture", {}), seed_value + 31337)
+	var moist_cfg: Dictionary = cfg.get("moisture", {})
+	var rare_cfg: Dictionary = cfg.get("rarity", {})
+	if biome_scale < 2:  # (an old save: the small biome patches it was made with)
+		var old: Dictionary = cfg.get("biome_scale_1", {})
+		moist_cfg = moist_cfg.duplicate()
+		rare_cfg = rare_cfg.duplicate()
+		moist_cfg["frequency"] = GameData.num(old, "moisture", 0.0024)
+		rare_cfg["frequency"] = GameData.num(old, "rarity", 0.0042)
+	_configure_noise(_moisture, moist_cfg, seed_value + 31337)
 	_configure_noise(_rugged, cfg.get("rugged", {}), seed_value + 65521)
-	_configure_noise(_rarity, cfg.get("rarity", {}), seed_value + 99991)
+	_configure_noise(_rarity, rare_cfg, seed_value + 99991)
 	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.34)
 	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.12)
 

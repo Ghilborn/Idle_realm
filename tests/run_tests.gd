@@ -337,6 +337,7 @@ func _run(test_name: String, fn: Callable) -> void:
 		if not hit:
 			return
 	_current = test_name
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (reading an old save sets an older layout: no test inherits it from the one before)
 	var before := _failures
 	var t0 := Time.get_ticks_msec()
@@ -484,7 +485,7 @@ func _test_biomes() -> void:
 			var share := float(counts[b]) / total
 			var label := "seed %d: %s covers %.1f%% of the map" % [s, WorldGenerator.BIOME_NAMES[b], share * 100.0]
 			if WorldGenerator.RARE_BIOMES.has(b):
-				_check(share > 0.003 and share < 0.22, label + " (rare biomes should be 0.3-22%)")
+				_check(share > 0.003 and share < 0.32, label + " (rare biomes should be 0.3-32%: with regions ~1,600 tiles across a seed's share swings)")
 			else:
 				_check(share > 0.04, label + " (too little)")
 		var gr := g.town_grassland_radius
@@ -1421,8 +1422,13 @@ func _test_spawning() -> void:
 	for c in range(20, 90):
 		var sl := spawner.slots_for_chunk(Vector2i(c, 9))
 		if not sl.is_empty() and not (sl[0] as Dictionary).has("poi"):  # an open-country slot, not a garrison
-			area = Vector2i(c, 9)
-			break
+			var lands := 0  # (and on dry land: a swamp or lake chunk rarely has room to spawn)
+			for _i in 12:
+				if not spawner.roll_spawn(sl[0]).is_empty():
+					lands += 1
+			if lands >= 8:
+				area = Vector2i(c, 9)
+				break
 	var slot: Dictionary = spawner.slots_for_chunk(area)[0]
 	_check(spawner.slots_for_chunk(area).size() == spawner.slots_for_chunk(area).size(), "slot count isn't stable")
 	var cells := {}
@@ -2661,8 +2667,9 @@ func _test_roads() -> void:
 	_check(cells.size() > 500, "too few road cells: %d" % cells.size())
 	for c in cells.slice(0, 300):
 		_check(g.tile_at(c) == WorldGenerator.Tile.ROAD and g.is_walkable(c), "road cell %s isn't walkable road" % c)
-	var near_end := cells.any(func(c: Vector2i) -> bool: return Vector2(c - (link["to"] as Vector2i)).length() < 4.0)
-	_check(near_end, "road doesn't reach %s" % link["to"])
+	var end_cell: Vector2i = link["to"] if not g.town.clearing.has_point(link["to"]) else link["from"]  # (the town end lies inside the city, whose streets are not road tiles)
+	var near_end := cells.any(func(c: Vector2i) -> bool: return Vector2(c - end_cell).length() < 4.0)
+	_check(near_end, "road doesn't reach %s" % end_cell)
 	# Same seed, same roads, whatever order places are visited in.
 	var g2 := WorldGenerator.new(42, _world_cfg)
 	g2.tile_at(Vector2i(-300, 250))
@@ -6911,6 +6918,7 @@ func _test_cemetery_kit() -> void:
 	var g := WorldGenerator.new(4242, _world_cfg)
 	var grand_cem := {}
 	var small_cem := {}
+	var all_cem: Array[Dictionary] = []
 	for ry in range(-18, 18):
 		for rx in range(-18, 18):
 			var r := Vector2i(rx, ry)
@@ -6918,16 +6926,20 @@ func _test_cemetery_kit() -> void:
 			if String(ro["type"]) != "cemetery":
 				continue
 			var p := g.pois.poi_in_region(r)
-			if p.is_empty():
-				continue
-			if int(p["radius"]) >= 11 and grand_cem.is_empty():
-				grand_cem = p
-			elif int(p["radius"]) < 11 and small_cem.is_empty():
-				small_cem = p
-			if not grand_cem.is_empty() and not small_cem.is_empty():
-				break
-		if not grand_cem.is_empty() and not small_cem.is_empty():
-			break
+			if not p.is_empty():
+				all_cem.append(p)
+	# The ones nearest the city that stand alone (no other cemetery within 150 tiles, or the chunks the world
+	# loads round the hero would spawn two kits): biome regions are huge now, so the first found can be far out.
+	for p in all_cem:
+		var pc: Vector2i = p["center"]
+		var lonely := all_cem.all(func(q: Dictionary) -> bool: return q == p or Vector2(pc - (q["center"] as Vector2i)).length() > 150.0)
+		if not lonely:
+			continue
+		var far := Vector2(pc).length()
+		if int(p["radius"]) >= 11 and (grand_cem.is_empty() or far < Vector2((grand_cem["center"] as Vector2i)).length()):
+			grand_cem = p
+		elif int(p["radius"]) < 11 and (small_cem.is_empty() or far < Vector2((small_cem["center"] as Vector2i)).length()):
+			small_cem = p
 	_check(not grand_cem.is_empty(), "expected a grand cemetery POI to test")
 	if grand_cem.is_empty():
 		return
@@ -7090,8 +7102,8 @@ func _test_cemetery_kit() -> void:
 			kit_nodes.append(child as CemeteryKit)
 		elif child is Building and String((child as Building).info.get("id", "")) == "crypt":
 			crypt_buildings += 1
-		elif child is PropArt and (child as PropArt).kind == "chest":
-			chest_props.append(child as PropArt)
+		elif child is PropArt and (child as PropArt).kind == "chest" and Vector2((child as PropArt).cell - (grand_cem["center"] as Vector2i)).length() <= float(grand_cem["radius"]) + 3.0:
+			chest_props.append(child as PropArt)  # (this cemetery's own; a chest of a place nearby is not its)
 
 	if sheet_ready:
 		_check(kit_nodes.size() == 1, "PoiManager should spawn 1 CemeteryKit node when cemetery sheet is available")
@@ -7360,7 +7372,7 @@ func _test_purged_monsters_and_dragon() -> void:
 
 
 func _test_save_v5_migration() -> void:
-	_check(SaveGame.VERSION == 5, "SaveGame.VERSION should be 5")
+	_check(SaveGame.VERSION >= 5, "SaveGame.VERSION should be 5 or later")
 	var v4 := {
 		"version": 4,
 		"layout_version": BuildingShape.CURRENT,
@@ -7388,7 +7400,7 @@ func _test_save_v5_migration() -> void:
 		},
 	}
 	var mig := SaveGame.migrate(v4)
-	_check(int(mig["version"]) == 5 and int(mig["migrated_from"]) == 4, "v4 save migrated to v5")
+	_check(int(mig["version"]) == SaveGame.VERSION and int(mig["migrated_from"]) == 4, "v4 save migrated to the current version")
 	var mh: Dictionary = mig["hero"]
 	var seen: Dictionary = mh["biomes_seen"]
 	_check(seen.size() == 3 and seen.has(WorldGenerator.Biome.MEADOW) and seen.has(WorldGenerator.Biome.SWAMP) and seen.has(WorldGenerator.Biome.DESERT),

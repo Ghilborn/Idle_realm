@@ -83,6 +83,11 @@ FRAME = 256
 BASE_FROM_BOTTOM = 60
 ANCHOR = (FRAME // 2, FRAME - BASE_FROM_BOTTOM)  # (128, 196)
 
+SERPENT_SCALE = 1.5
+SERPENT_FRAME = 512
+SERPENT_BASE_FROM_BOTTOM = 128
+SERPENT_ANCHOR = (SERPENT_FRAME // 2, SERPENT_FRAME - SERPENT_BASE_FROM_BOTTOM)  # (256, 384)
+
 
 def _tune_emissive_strength(strength: float):
     for mat in bpy.data.materials:
@@ -92,7 +97,7 @@ def _tune_emissive_strength(strength: float):
                     node.inputs["Emission Strength"].default_value = float(strength)
 
 
-def _setup_tier3_scene():
+def _setup_tier3_scene(frame: int = FRAME, base_from_bottom: int = BASE_FROM_BOTTOM):
     scene = C.reset()
     if scene.cycles.device != "GPU":
         scene.render.threads_mode = "FIXED"
@@ -102,7 +107,7 @@ def _setup_tier3_scene():
     scene.render.film_transparent = True
     scene.render.filter_size = 0.9
     scene.render.use_persistent_data = True
-    cam = C.camera(FRAME, FRAME, base_from_bottom=BASE_FROM_BOTTOM, ss=1)
+    cam = C.camera(frame, frame, base_from_bottom=base_from_bottom, ss=1)
     C.lights()
     C.shadow_catcher()
     # IdleRealm row_yaws assumes +Y front; our creatures face -Y -> add +pi
@@ -140,14 +145,21 @@ def _remove_stale_pages(layer_name: str, kept_pages: set[str]):
             os.remove(p)
 
 
-def _pack_and_verify(layer_name: str, anim_specs: list[tuple[str, int]], order, work_sub: str, cutoff: float):
+def _pack_and_verify(
+    layer_name: str,
+    anim_specs: list[tuple[str, int]],
+    order,
+    work_sub: str,
+    cutoff: float,
+    anchor: tuple[int, int] = ANCHOR,
+):
     os.makedirs(OUT_DIR, exist_ok=True)
     RL.pack(
         layer_name,
         order,
         work_sub,
         OUT_DIR,
-        anchor=ANCHOR,
+        anchor=anchor,
         mask=False,
         cutoff=cutoff,
     )
@@ -303,18 +315,19 @@ def export_lich() -> dict:
 
 
 def export_serpent() -> dict:
-    """Export Giant Serpent: coiled rig for stance/swing/block/die + uncoiled traveling S-wave for run."""
+    """Export Giant Serpent (1.5x scale): coiled rig for stance/swing/block/die + uncoiled traveling S-wave for run."""
     layer_name = "giant_serpent"
+    serpent_vox = VOX_SIZE * SERPENT_SCALE
     t0 = time.perf_counter()
     canvas = build_giant_serpent()
     t_build = time.perf_counter() - t0
 
-    scene, yaws = _setup_tier3_scene()
+    scene, yaws = _setup_tier3_scene(frame=SERPENT_FRAME, base_from_bottom=SERPENT_BASE_FROM_BOTTOM)
     t1 = time.perf_counter()
     height_v, _, _ = canvas.height_voxels()
     root, mesh_objs, vox_size, _quads = build_blender_mesh(
         canvas,
-        target_world_height=height_v * VOX_SIZE,
+        target_world_height=height_v * serpent_vox,
         canonical_height=height_v,
     )
     arm_obj = rig_serpent(root, mesh_objs, canvas, vox_size)
@@ -366,7 +379,7 @@ def export_serpent() -> dict:
         sh_v, _, _ = s_canvas.height_voxels()
         s_root, s_meshes, _, _ = build_blender_mesh(
             s_canvas,
-            target_world_height=sh_v * VOX_SIZE,
+            target_world_height=sh_v * serpent_vox,
             canonical_height=sh_v,
         )
         _tune_emissive_strength(1.25)
@@ -385,7 +398,9 @@ def export_serpent() -> dict:
     t_render = time.perf_counter() - t3
 
     t4 = time.perf_counter()
-    pages_info = _pack_and_verify(layer_name, SERPENT_ANIMS, order, work_sub, cutoff=0.03)
+    pages_info = _pack_and_verify(
+        layer_name, SERPENT_ANIMS, order, work_sub, cutoff=0.03, anchor=SERPENT_ANCHOR
+    )
     t_pack = time.perf_counter() - t4
 
     total_s = time.perf_counter() - t0

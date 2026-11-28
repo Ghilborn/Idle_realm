@@ -68,7 +68,7 @@
 		},
 		"giant_serpent": {
 			"name": "Giant Serpent", "hp": 58, "damage": [5, 10], "swing_seconds": 2.3, "skill": 50, "armor": 2,
-			"speed": 2.4, "aggro": 7, "body": ["giant_serpent"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"speed": 2.4, "aggro": 7, "body": ["giant_serpent"], "weapon": "", "tint": [1.0, 1.0, 1.0], "name_height": 126.0,
 			"on_hit_dot": { "kind": "venom", "dps": 2.2, "seconds": 4.0 },
 			"loot": { "gold": [16, 36], "items": { "leather": 0.45, "bandage": 0.2, "wisp_light:trinket": 0.03 } }
 		},

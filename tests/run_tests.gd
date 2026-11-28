@@ -97,6 +97,7 @@ func _initialize() -> void:
 	_run("roads: the same in any order of visiting", preload("res://tests/test_roads.gd").new(self).order_independent)
 	_run("roads: trade roads are unbroken and every city is on one", preload("res://tests/test_roads.gd").new(self).trade_roads_unbroken)
 	_run("roads: the paths of a catchment share trunks", preload("res://tests/test_roads.gd").new(self).paths_share_trunks)
+	_run("roads: every city is on one connected trade network", preload("res://tests/test_roads.gd").new(self).network_connected)
 	_run("ground kinds blend softly at their edges", _test_ground_blend)
 	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
 	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)

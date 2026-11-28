@@ -167,3 +167,54 @@ func paths_share_trunks() -> void:
 	g.roads.warm_around(Vector2i(0, 0), 2)
 	var joined := g.roads.links.filter(func(l: Dictionary) -> bool: return l["kind"] == "path" and l["b"] == "road network")
 	_check(joined.size() >= 2, "paths join one another (%d of %d)" % [joined.size(), g.roads.links.size()])
+
+
+## Every planned city (and the home city) is on one trade network: the highways over a large area
+## join them all (a tree, plus a loop only where the way round is long), for several seeds.
+func network_connected() -> void:
+	var was := BuildingShape.layout_version
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)
+	for sd in [12, 7, 31]:
+		var g := WorldGenerator.new(sd, runner.get("_world_cfg"))
+		var inner := Rect2i(-4000, -4000, 8000, 8000)
+		var nodes: Array[Dictionary] = g.sites.city_plans_in(inner)
+		nodes.append(g.sites.home_node())
+		var parent := {}
+		for n in nodes:
+			parent[str(n["id"])] = str(n["id"])
+		var edges := 0
+		var loops := 0
+		for hw in g.sites.highways_near(inner.grow(4000)):
+			for e in [hw["a"], hw["b"]]:
+				if not parent.has(str(e["id"])):
+					parent[str(e["id"])] = str(e["id"])  # (a city just outside the area still links others)
+			var ra := _root(parent, str(hw["a"]["id"]))
+			var rb := _root(parent, str(hw["b"]["id"]))
+			edges += 1
+			if ra == rb:
+				loops += 1
+			else:
+				parent[ra] = rb
+		var home := _root(parent, str(WorldSites.HOME_ID))
+		var apart := 0
+		for n in nodes:
+			if _root(parent, str(n["id"])) != home:
+				apart += 1
+		_check(nodes.size() >= 4, "seed %d: cities in the area (%d)" % [sd, nodes.size()])
+		_check(apart == 0, "seed %d: every city is joined to home by trade roads (%d of %d apart)" % [sd, apart, nodes.size()])
+		_check(loops * 6 <= edges, "seed %d: few loop links, only where the way round is long (%d of %d)" % [sd, loops, edges])
+		# (the pairs do not depend on which end is asked first or on what was asked before)
+		var g2 := WorldGenerator.new(sd, runner.get("_world_cfg"))
+		var far := nodes[nodes.size() / 2]
+		g2.sites.highway_partners(far)
+		var same := true
+		for hw in g.sites.highways_near(Rect2i(-3000, -3000, 6000, 6000)):
+			same = same and g2.sites.highway_linked(hw["b"], hw["a"])
+		_check(same, "seed %d: the pairs are the same in any order of asking" % sd)
+	BuildingShape.set_layout_version(was)
+
+
+static func _root(parent: Dictionary, k: String) -> String:
+	while parent.has(k) and parent[k] != k:
+		k = parent[k]
+	return k

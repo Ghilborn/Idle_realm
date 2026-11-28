@@ -35,6 +35,20 @@ var _facing := 6  # sheet row; 6 = facing south (toward the camera)
 ## stays on the level-0 grid, so Y-sorting goes by where it stands, not how high.
 var visual: Node2D
 var _lift := 0.0  # pixels the body is raised
+## Wading (marsh, biome scale 2): knee-deep in water, so slower, sunk and ringed by ripples.
+const WADE_SINK := 8.0  # pixels the body sinks
+const WADE_KNEE := 24.0  # pixels above the feet where the water line cuts the legs (128-px frames)
+var _wading := false
+var _wade_node: Node2D
+var _wade_ripple: Sprite2D
+
+
+## `visual`: while wading it clips its children (the sprite, shadow, held things) at the knee: its own
+## drawing is the mask (everything above the knee line), so the lower legs are hidden under the water.
+class WalkerVisual extends Node2D:
+	func _draw() -> void:
+		if clip_children != CanvasItem.CLIP_CHILDREN_DISABLED:
+			draw_rect(Rect2(-400.0, -700.0, 800.0, 700.0 - Walker.WADE_KNEE), Color.WHITE)
 ## False for townsfolk: night locks (Interiors) don't stop them. The hero and monsters obey them.
 var obeys_locks := true
 
@@ -43,7 +57,7 @@ func setup_walker(world: WorldMap, start_cell: Vector2i, frames: SpriteFrames, r
 	_world = world
 	_rng.seed = rng_seed
 	add_to_group("walkers")  # (doors open for them)
-	visual = Node2D.new()
+	visual = WalkerVisual.new()
 	visual.name = "Visual"
 	add_child(visual)
 	_sprite = AnimatedSprite2D.new()
@@ -108,10 +122,88 @@ func _update_lift() -> void:
 		if state == State.WALKING and not _path.is_empty() and _step_t > 0.0:
 			h = lerpf(h, gen.surface_level(_path[0]), _step_t)
 		h *= Heights.level_px()
-	if h != _lift:
+	var wade := _is_wading()
+	if h != _lift or wade != _wading:
 		_lift = h
-		visual.position.y = -h
+		_set_wading(wade)
+		visual.position.y = -h + (WADE_SINK if wade else 0.0)
 		queue_redraw()
+	_animate_wade()
+
+
+## True while standing in marsh (or past the middle of a step into it).
+func _is_wading() -> bool:
+	var gen := _world.generator
+	var t := gen.tile_at(cell)
+	if state == State.WALKING and not _path.is_empty() and _step_t > 0.5:
+		t = gen.tile_at(_path[0])
+	return t == WorldGenerator.Tile.MARSH
+
+
+func is_wading() -> bool:
+	return _wading
+
+
+## The slow-down of the ground underfoot: marsh costs `marsh_cost` (world_gen.json), so speed / cost.
+func _wade_scale() -> float:
+	return 1.0 / _world.generator.marsh_cost() if _wading else 1.0
+
+
+func _set_wading(on: bool) -> void:
+	_wading = on
+	visual.clip_children = CanvasItem.CLIP_CHILDREN_ONLY if on else CanvasItem.CLIP_CHILDREN_DISABLED  # (a clip pass only while wading)
+	visual.queue_redraw()
+	if on and _wade_node == null:
+		_wade_node = Node2D.new()
+		_wade_node.name = "Wade"
+		add_child(_wade_node)  # (after `visual`: drawn over the legs)
+		var band := Sprite2D.new()  # the murky water line where the legs go in
+		band.texture = wade_texture(false)
+		_wade_node.add_child(band)
+		_wade_ripple = Sprite2D.new()  # a small soft ring that spreads
+		_wade_ripple.texture = wade_texture(true)
+		_wade_node.add_child(_wade_ripple)
+	if _wade_node != null:
+		_wade_node.visible = on
+
+
+## Ripples: the ring spreads and fades, faint at rest, stronger while walking. Water line follows the body.
+func _animate_wade() -> void:
+	if _wade_node == null or not _wading:
+		return
+	_wade_node.position = Vector2(0, visual.position.y - WADE_KNEE)
+	var phase := fmod(Time.get_ticks_msec() / (700.0 if state == State.WALKING else 1800.0), 1.0)
+	_wade_ripple.scale = Vector2.ONE * (0.8 + 0.7 * phase)
+	_wade_ripple.modulate.a = (0.55 if state == State.WALKING else 0.22) * (1.0 - phase)
+
+
+static var _wade_tex: Array[Texture2D] = [null, null]
+
+## The water line (a murky 44x14 band, soft at its rim) or the ripple ring (40x14, soft, low alpha).
+static func wade_texture(ring: bool) -> Texture2D:
+	var k := 1 if ring else 0
+	if _wade_tex[k] == null:
+		var w := 44
+		var h := 16
+		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for y in h:
+			for x in w:
+				var dx := (x + 0.5 - w / 2.0) / (w / 2.0)
+				var dy := (y + 0.5 - h / 2.0) / (h / 2.0)
+				var d := sqrt(dx * dx + dy * dy)
+				if d > 1.0:
+					continue
+				if ring:
+					var a := smoothstep(0.55, 0.85, d) * (1.0 - smoothstep(0.88, 1.0, d))
+					img.set_pixel(x, y, Color(0.75, 0.9, 0.86, 0.9 * a))
+				else:
+					var a := 0.8 * (1.0 - smoothstep(0.7, 1.0, d))  # (a murky filled lens, clear at the rim)
+					var col := Color(0.18, 0.3, 0.29, a)
+					if d > 0.78:
+						col = col.lerp(Color(0.55, 0.7, 0.66, a), smoothstep(0.78, 0.95, d))
+					img.set_pixel(x, y, col)
+		_wade_tex[k] = ImageTexture.create_from_image(img)
+	return _wade_tex[k]
 
 
 ## Starts walking along `path` (cells to visit, not including the current one).
@@ -220,7 +312,8 @@ func _on_arrived() -> void:
 
 
 func _walk(delta: float) -> void:
-	var budget := move_speed_tiles * PACE * _speed_scale() * delta  # in cells
+	_update_lift()  # (the ground underfoot: marsh slows the walk and sinks the body)
+	var budget := move_speed_tiles * PACE * _speed_scale() * _wade_scale() * delta  # in cells
 	while budget > 0.0 and not _path.is_empty():
 		var next: Vector2i = _path[0]
 		if _step_t <= 0.0 and not _allows(cell, next):

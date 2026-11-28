@@ -15,12 +15,17 @@
 	"moisture": { "frequency": 0.0024, "octaves": 3 },
 	"rugged": { "frequency": 0.007, "octaves": 3 },
 	"rarity": { "frequency": 0.0042, "octaves": 2 },
+	"_biome_regions": "Biome scale 2 (new worlds; saves made before keep scale 1 and use the moisture/rarity noise and thresholds above). Irregular regions of varied size: the sites of a hex lattice `spacing` tiles apart (3-colourable, so neighbours differ), moved by up to `jitter` tiles, each with its own size 1 +- `size_spread` (meadow sites `meadow_size` times bigger: 40/30/30 shares); the biome is the site with the least distance / size, after the point is pushed about by a multi-octave warp (`warp_amp` tiles, base frequency `warp_freq`, `warp_octaves`). The site at the origin is always meadow.",
+	"biome_regions": { "spacing": 1700, "jitter": 400, "size_spread": 0.3, "meadow_size": 1.14, "warp_amp": 900, "warp_freq": 0.0002, "warp_octaves": 2, "big_warp_amp": 800, "big_warp_freq": 0.00012, "big_warp_octaves": 2 },
+	"_marsh": "Biome scale 2: all water in the swamp is wadeable marsh (Tile.MARSH). `cost` = path cost and slow-down of a step through it (walking speed is divided by it).",
+	"marsh": { "cost": 2.0 },
 
 	"_biome_rules": "3 biomes (Meadows, Swamp, Desert); mountains span freely across all three. Home city core -> meadow; rarity > rare_threshold -> desert (rare, danger 5); moisture > swamp_moisture -> swamp (danger 3); else meadow (danger 1).",
 	"rare_threshold": 0.34,
 	"swamp_moisture": 0.12,
-	"_mountains": "Mountain massifs (scripts/world/mountains.gd): huge distinct mountains, 150-250 tiles across, solid and mined at their faces; none within town_clear tiles of the home town. frequency sets the size (lower = bigger), threshold how much of the world they cover (higher = fewer). cliff and rise are heights in screen pixels.",
-	"mountains": { "frequency": 0.0027, "octaves": 3, "threshold": 0.4, "town_clear": 190, "max_town_distance": 400, "foothill": 0.1, "core": 0.22, "cliff": 100, "rise": 280, "valley_frequency": 0.007, "valley_width": 0.035, "valley_depth": 0.3 },
+	"_mountains": "Biome scale 2 (new worlds) uses `ranges` instead (see Mountains._depth): winding bands from two domain-warped line noises (band = |noise| < width, tiles per noise unit = scale), thinned and varied by a mask noise so they fall into separate chains, ragged edges (`rough` tiles), passes where a gap noise crosses zero. Interiors may be solid. Old blobs: Mountain massifs (scripts/world/mountains.gd): huge distinct mountains, 150-250 tiles across, solid and mined at their faces; none within town_clear tiles of the home town. frequency sets the size (lower = bigger), threshold how much of the world they cover (higher = fewer). cliff and rise are heights in screen pixels.",
+	"mountains": { "frequency": 0.0027, "octaves": 3, "threshold": 0.4, "town_clear": 190, "max_town_distance": 400, "foothill": 0.1, "core": 0.22, "cliff": 100, "rise": 280, "valley_frequency": 0.007, "valley_width": 0.035, "valley_depth": 0.3,
+		"ranges": { "depth_unit": 150, "foothill": 0.27, "core": 0.3, "line_freq": 0.00016, "line_freq2": 0.0002, "line_octaves": 1, "warp_freq": 0.0002, "warp_amp": 900, "warp_octaves": 2, "width1": 0.12, "scale1": 2674, "width2": 0.12, "scale2": 2092, "mask_freq": 0.00012, "mask_start": -0.05, "mask_span": 0.2, "gap_freq": 0.0007, "gap_half": 0.09, "gap_scale": 630, "rough_freq": 0.002, "rough": 70, "slope_bound": 6.5 } },
 
 	"defaults": {
 		"water_level": -0.3,

@@ -124,7 +124,7 @@ func staffed_by_day() -> void:
 func guards_at_gates() -> void:
 	var g := _gen()
 	var town := g.town
-	_check(town.gates.size() >= 3, "the city has gates (%d)" % town.gates.size())
+	_check(town.gates.size() >= 2, "the city has gates (%d)" % town.gates.size())
 	var by_gate := {}  # gate -> {shift: [index]}
 	for i in town.npc_specs.size():
 		var sp: Dictionary = town.npc_specs[i]

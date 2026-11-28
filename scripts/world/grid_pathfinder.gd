@@ -11,6 +11,8 @@ extends RefCounted
 
 
 const ROAD_COST := 0.45  # walking on a road or trail costs this much of an ordinary step
+## Cost of a step through marsh (set from data/world_gen.json "marsh" by WorldGenerator).
+static var marsh_cost := 2.0
 const WOODS_COST := 0.16  # extra cost per tree beside a cell (thick forest is slow going)
 ## A search grid bigger than this is refused (it would take a great deal of memory). The longest
 ## ordinary walk is a few hundred tiles a side.
@@ -92,6 +94,8 @@ static func _find_path(gen: WorldGenerator, from: Vector2i, to: Vector2i, margin
 			var scale := 1.0
 			if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.FLOOR:
 				scale = ROAD_COST
+			elif t == WorldGenerator.Tile.MARSH:
+				scale = marsh_cost  # wading: slow going
 			else:
 				var trees := 0
 				for dy in range(-1, 2):
@@ -414,6 +418,8 @@ static func _cell_scales(tiles: PackedByteArray, rw: int, rh: int) -> PackedFloa
 			var scale := 1.0
 			if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.FLOOR:
 				scale = ROAD_COST
+			elif t == WorldGenerator.Tile.MARSH:
+				scale = marsh_cost  # wading: slow going
 			else:
 				var trees := 0
 				for dy in range(-1, 2):

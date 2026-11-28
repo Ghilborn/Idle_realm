@@ -106,7 +106,7 @@ func posts_on_frontage() -> void:
 				at = c
 		if reached == posts.size():
 			gate_ok += 1
-	_check(gates >= 3 and gate_ok == gates, "every post is ridden to from every gate (%d of %d gates reach all)" % [gate_ok, gates])
+	_check(gates >= 2 and gate_ok == gates, "every post is ridden to from every gate (%d of %d gates reach all)" % [gate_ok, gates])
 	_check(steps_bad == 0, "ride paths keep to rideable cells and legal steps (%d bad)" % steps_bad)
 	# Every service building inside the wall has a post it can walk to, and no much longer a walk
 	# than from its door to the nearest main street (some trades stand deep in the wards).

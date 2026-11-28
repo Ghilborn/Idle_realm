@@ -172,6 +172,7 @@ static func tile_color(gen: WorldGenerator, cell: Vector2i, tile: int) -> Color:
 	var ground: Color = BIOME_GROUND[gen.biome_at(cell)] if not Dungeons.is_dungeon(cell) else Color("5a5248")
 	match tile:
 		WorldGenerator.Tile.WATER: return Color("2f5e9a")
+		WorldGenerator.Tile.MARSH: return Color("3f7d86")
 		WorldGenerator.Tile.SAND: return Color("b39a62")
 		WorldGenerator.Tile.TREE: return ground.darkened(0.35)
 		WorldGenerator.Tile.ROCK: return Color("858079")
@@ -389,6 +390,7 @@ static func describe_cell(world_map: WorldMap, the_hero: Hero, cell: Vector2i) -
 	var title := ""
 	match tile:
 		WorldGenerator.Tile.WATER: title = "Water"
+		WorldGenerator.Tile.MARSH: title = "Marsh"
 		WorldGenerator.Tile.ROCK: title = "Mountain"
 		WorldGenerator.Tile.TREE: title = "Woodland"
 		WorldGenerator.Tile.SAND: title = "Shore"

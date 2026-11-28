@@ -460,6 +460,7 @@ static func find_plot(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([gen.world_seed, "plot", hero.hero_name, size.x, size.y, ignore.position.x, ignore.position.y])
 	var anchor: Vector2i
+	var far_anchor := Vector2i.ZERO  # (the fallback's: well outside the city on that side)
 	var tries: Array[Rect2i] = []
 	if ignore.has_area():
 		anchor = ignore.get_center()
@@ -475,6 +476,7 @@ static func find_plot(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> 
 		var edge := maxf(gen.town.clearing.size.x, gen.town.clearing.size.y) / 2.0
 		var dist := maxf(float(cfg.get("min_town_distance", 30)), edge + p.k("home_distance"))
 		anchor = town_center + Vector2i((dir * dist).round())
+		far_anchor = town_center + Vector2i((dir * (edge * 1.5 + 30.0)).round())
 	var radius := float(cfg.get("search_radius", 45))
 	for i in PLOT_TRIES:
 		var r := radius * float(i + 1) / PLOT_TRIES
@@ -496,6 +498,8 @@ static func find_plot(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> 
 			best = rect
 		if ignore.has_area() and i < 3:
 			break
+	if not best.has_area() and not ignore.has_area():
+		best = find_plot_near(gen, size, far_anchor, 320)  # (a swamp or lake on that side of the city: the nearest open ground instead)
 	return best
 
 

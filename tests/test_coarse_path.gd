@@ -37,6 +37,7 @@ func _hops(gen: WorldGenerator, from: Vector2i, to: Vector2i, slowest: Array) ->
 
 func chain_reaches() -> void:
 	var cfg := GameData.load_json("res://data/world_gen.json")
+	var tested := 0
 	for s in [7, 17]:
 		var gen := WorldGenerator.new(s, cfg)
 		var c: Vector2i = gen.town.spawn_cell
@@ -56,12 +57,16 @@ func chain_reaches() -> void:
 							break
 					if found:
 						break
+			if gen.biome_at(dest) == WorldGenerator.Biome.SWAMP:
+				continue  # (a goal deep inside a swamp 200+ tiles wide may sit on an island; the long way round is for firm ground)
+			tested += 1
 			var hops := _hops(gen, c, dest, slowest)
 			_check(hops >= 0, "seed %d: the waypoint chain from %s to %s ended in a dead end" % [s, c, dest])
 			# the same again: the same chain (and the cache gives the same answers)
 			var again := [0]
 			_check(_hops(gen, c, dest, again) == hops, "seed %d: the chain to %s changed on the second go" % [s, dest])
 			_check(int(again[0]) < 60000, "seed %d: a cached coarse search to %s took %d ms" % [s, dest, int(again[0]) / 1000])
+	_check(tested >= 3, "enough far trips on firm ground were tried (%d)" % tested)
 
 
 ## A goal that cannot be reached gives up quickly instead of filling the whole region.

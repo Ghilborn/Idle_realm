@@ -14,12 +14,13 @@ extends RefCounted
 ## 4 = open cities (open_cities plan, BuildingShape layout 5: one for-sale plot, about 70 buildings)
 ##     + refined 13-item weapon/offhand roster (legacy weapon & shield IDs migrated).
 ## 5 = 3-biome world overhaul (Meadow, Swamp, Desert), purged legacy POIs/dungeons/monsters.
+## 6 = biome_scale saved with the world (1 = the old small biome patches, 2 = regions ~1,600 tiles across; older saves are 1).
 ## Older saves are migrated on reading (`migrate`), and the parts that need the regenerated
 ## world in restore_world / restore_hero (see `migrated_from`; `layout_from` = the layout the save
 ## was made in, when older than BuildingShape.CURRENT). Before the first migration the save file and
-## user://characters/ are copied to user://backups/before_v5/ (once).
+## user://characters/ are copied to user://backups/before_v<VERSION>/ (once).
 
-const VERSION := 5
+const VERSION := 6
 const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save
@@ -56,6 +57,7 @@ static func read(path: String = PATH, set_layout: bool = true) -> Dictionary:
 	if not exists(path):
 		if set_layout:
 			BuildingShape.set_layout_version(BuildingShape.CURRENT)
+			WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 		return {}
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -73,6 +75,7 @@ static func read(path: String = PATH, set_layout: bool = true) -> Dictionary:
 	var d := migrate(v)
 	if set_layout:
 		BuildingShape.set_layout_version(int(d.get("layout_version", 1)))
+		WorldGenerator.biome_scale = int(d.get("biome_scale", 1))  # (missing = made before the big biomes)
 	return d
 
 
@@ -163,6 +166,9 @@ static func migrate(data: Dictionary) -> Dictionary:
 		var h5: Dictionary = d.get("hero", {})
 		_migrate_hero_v5(h5)
 		d["hero"] = h5
+	if version <= 5:
+		# 5 -> 6: biome regions became ~1,600 tiles across for new worlds; this world keeps its small ones.
+		d["biome_scale"] = 1
 	d["migrated_from"] = version
 	d["version"] = VERSION
 	return d
@@ -305,6 +311,7 @@ static func capture(world: WorldMap, hero: Hero, now_unix: float) -> Dictionary:
 		"version": VERSION,
 		"saved_at": now_unix,
 		"layout_version": BuildingShape.layout_version,
+		"biome_scale": WorldGenerator.biome_scale,
 		"seed": world.generator.world_seed,
 		"world": _capture_world(world),
 		"hero": _capture_hero(hero),

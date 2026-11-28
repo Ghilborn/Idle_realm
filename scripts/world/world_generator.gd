@@ -9,10 +9,10 @@ extends RefCounted
 ## (water/sand by height, trees by forest noise, rocks/tall grass by detail noise)
 ## using that biome's settings. Each biome has a danger level (1-5) for monsters.
 
-enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL, VOID, FLOOR, OUTCROP }
+enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL, VOID, FLOOR, OUTCROP, MARSH }
 enum Biome { MEADOW, SWAMP, DESERT }
 
-const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall", "Void", "Floor", "Outcrop"]
+const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall", "Void", "Floor", "Outcrop", "Marsh"]
 const BIOME_NAMES := ["Meadows", "Swamp", "Desert"]
 const BIOME_KEYS := ["meadow", "swamp", "desert"]
 const RARE_BIOMES: Array[int] = [Biome.DESERT]
@@ -64,6 +64,11 @@ var structures: Dictionary = {}
 ## Extra safe zones (around the hero's house).
 var safe_rects: Array[Rect2i] = []
 
+## Biome region size: 1 = small patches (saves made before roadmap biome scale), 2 = regions
+## ~1,600 tiles across. Saved with the world (SaveGame sets it when reading, like the city layout).
+const BIOME_SCALE_CURRENT := 2
+static var biome_scale: int = BIOME_SCALE_CURRENT
+
 var _height := FastNoiseLite.new()
 var _forest := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -98,6 +103,10 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 	_configure_noise(_moisture, cfg.get("moisture", {}), seed_value + 31337)
 	_configure_noise(_rugged, cfg.get("rugged", {}), seed_value + 65521)
 	_configure_noise(_rarity, cfg.get("rarity", {}), seed_value + 99991)
+	_scale = biome_scale  # (this world's biome scale, fixed when it is made)
+	_marsh_cost = maxf(1.0, GameData.num(cfg.get("marsh", {}), "cost", 2.0))
+	GridPathfinder.marsh_cost = _marsh_cost
+	_setup_regions(cfg.get("biome_regions", {}), seed_value)
 	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.34)
 	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.12)
 
@@ -140,6 +149,8 @@ func _configure_noise(noise: FastNoiseLite, cfg: Dictionary, noise_seed: int) ->
 func biome_at(cell: Vector2i) -> int:
 	if cell.length_squared() <= town_grassland_radius * town_grassland_radius:
 		return Biome.MEADOW
+	if _scale >= 2:
+		return _region_biome(cell)
 	var x := float(cell.x)
 	var y := float(cell.y)
 	if _rarity.get_noise_2d(x, y) > _rare_threshold:
@@ -147,6 +158,240 @@ func biome_at(cell: Vector2i) -> int:
 	if _moisture.get_noise_2d(x, y) > _swamp_moisture:
 		return Biome.SWAMP
 	return Biome.MEADOW
+
+
+# --- Biome regions (biome scale 2) ---------------------------------------------------------------
+# Irregular regions of varied size. The sites are those of a hex lattice (spacing ~`spacing`; a hex lattice can be
+# 3-coloured so no two neighbours share a biome), thrown about by a big jitter and each given its own size (a
+# multiplicative weight, so cells are arcs not straight edges), and the point asked about is first pushed around by a
+# strong multi-octave warp (so the borders wander at every scale). The biome is that of the site with the smallest
+# distance / size. The meadow's sites are bigger (40 / 30 / 30 shares), the home site at the origin is always meadow.
+
+var _scale := 2
+var _marsh_cost := 2.0
+var _reg_spacing := 1900.0
+var _reg_jitter := 450.0
+var _reg_size := 0.3  # sizes are 1 +- this
+var _reg_meadow := 1.15  # meadow sites are this much bigger
+var _reg_swap := false  # which of the other two colours is the swamp (from the seed)
+var _reg_warp_amp := 300.0
+var _reg_lip := 4.0  # how far a step of one tile can move the warped point (an upper bound)
+var _reg_margin := 250.0  # a block whose centre scores this much better than every site of another biome is all one biome
+var _warp_x := FastNoiseLite.new()
+var _warp_y := FastNoiseLite.new()
+var _big_amp := 0.0
+var _big_x := FastNoiseLite.new()
+var _big_y := FastNoiseLite.new()
+var _sites: Dictionary = {}  # Vector2i (i, j) -> Vector4(x, y, size, biome)
+var _sites_lock := Mutex.new()
+
+
+func _setup_regions(rc: Dictionary, seed_value: int) -> void:
+	_reg_spacing = GameData.num(rc, "spacing", 1900.0)
+	_reg_jitter = GameData.num(rc, "jitter", 450.0)
+	_reg_size = clampf(GameData.num(rc, "size_spread", 0.3), 0.0, 0.6)
+	_reg_meadow = GameData.num(rc, "meadow_size", 1.15)
+	_reg_swap = hash([seed_value, "biome_swap"]) % 2 == 0
+	_reg_warp_amp = GameData.num(rc, "warp_amp", 300.0)
+	var freq := GameData.num(rc, "warp_freq", 0.001)
+	var octaves := int(rc.get("warp_octaves", 3))
+	_big_amp = GameData.num(rc, "big_warp_amp", 0.0)
+	var big_freq := GameData.num(rc, "big_warp_freq", 0.00015)
+	var big_octaves := int(rc.get("big_warp_octaves", 2))
+	for n: FastNoiseLite in [_warp_x, _warp_y, _big_x, _big_y]:
+		var big := n == _big_x or n == _big_y
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.frequency = big_freq if big else freq
+		n.fractal_type = FastNoiseLite.FRACTAL_FBM
+		n.fractal_octaves = big_octaves if big else octaves
+	_warp_x.seed = seed_value + 424243
+	_warp_y.seed = seed_value + 848489
+	_big_x.seed = seed_value + 1272727
+	_big_y.seed = seed_value + 1696969
+	# Bound on the warp's slope (measured: a component's slope is below about 2 x frequency x octaves). The warp must
+	# not fold the map (amp x slope near 1 or less), or speckles of other biomes appear.
+	var slope := _reg_warp_amp * freq * 2.1 * float(octaves) + _big_amp * big_freq * 2.1 * float(big_octaves)
+	_reg_lip = 1.0 + 1.4143 * slope
+	# half a block's diagonal, times that, times the two sites' (1 / size) slopes
+	_reg_margin = 2.0 / (1.0 - _reg_size) * 22.7 * _reg_lip
+
+
+## The site (i, j) of the hex lattice: its position, size and biome. The home site (0, 0) sits exactly at the origin
+## (a meadow, the biggest size), so the home city lies well inside a meadow region.
+func _site(i: int, j: int) -> Vector4:
+	var key := Vector2i(i, j)
+	_sites_lock.lock()
+	var s: Variant = _sites.get(key)
+	if s == null:
+		var row := _reg_spacing * 0.8660254
+		var x := i * _reg_spacing + (_reg_spacing * 0.5 if (j & 1) != 0 else 0.0)
+		var y := j * row
+		var size := 1.0 + (cell_random(key, 703) * 2.0 - 1.0) * _reg_size
+		if i != 0 or j != 0:
+			x += (cell_random(key, 701) * 2.0 - 1.0) * _reg_jitter
+			y += (cell_random(key, 702) * 2.0 - 1.0) * _reg_jitter
+		else:
+			size = 1.0 + _reg_size
+		var q := i - (j - (j & 1)) / 2  # axial coordinates: every neighbour has another colour of (q - r) mod 3
+		var color := posmod(q - j, 3)
+		var cls := Biome.MEADOW if color == 0 else ((Biome.SWAMP if color == 1 else Biome.DESERT) if not _reg_swap else (Biome.DESERT if color == 1 else Biome.SWAMP))
+		if cls == Biome.MEADOW:
+			size *= _reg_meadow
+		s = Vector4(x, y, size, float(cls))
+		if _sites.size() > 20000:
+			_sites.clear()
+		_sites[key] = s
+	_sites_lock.unlock()
+	return s
+
+
+const _REG_BLOCK := 32  # tiles per cache block
+var _region_small: Dictionary = {}  # the same for 8-tile blocks inside mixed ones
+var _region_blocks: Dictionary = {}  # block key -> biome (int), or the PackedFloat32Array of the sites that may win in it
+
+
+func _warped(at: Vector2) -> Vector2:
+	var p := Vector2(at.x + _warp_x.get_noise_2d(at.x, at.y) * _reg_warp_amp, at.y + _warp_y.get_noise_2d(at.x, at.y) * _reg_warp_amp)
+	if _big_amp > 0.0:
+		p += Vector2(_big_x.get_noise_2d(at.x, at.y), _big_y.get_noise_2d(at.x, at.y)) * _big_amp
+	return p
+
+
+## Biome scale 2: the biome of the best-scoring site. Blocks of cells are answered from a cache (biome_at is asked for
+## every tile): a block is one biome when its centre beats every site of another biome by more than the margin; else
+## only the few sites that can win somewhere in it are kept, and each cell chooses between those.
+func _region_biome(cell: Vector2i) -> int:
+	var bx := cell.x >> 5
+	var by := cell.y >> 5
+	var key := (bx << 24) ^ by  # (block coordinates stay far below 2^23)
+	var cached: Variant = _region_cache_get(key)
+	if cached == null:
+		cached = _region_block(bx, by)
+		_region_cache_put(key, cached)
+	if cached is int:
+		return cached
+	# a mixed block: the same again for the 8-tile block inside it, from the few sites that can win in the big one
+	var sx := cell.x >> 3
+	var sy := cell.y >> 3
+	var skey := (sx << 24) ^ sy
+	var sub: Variant = _region_cache_get(skey, true)
+	if sub == null:
+		sub = _region_narrow(cached as PackedFloat32Array, sx, sy)
+		_region_cache_put(skey, sub, true)
+	if sub is int:
+		return sub
+	return _region_pick(sub as PackedFloat32Array, _warped(Vector2(cell)))
+
+
+func _region_cache_get(key: int, small := false) -> Variant:
+	_sites_lock.lock()
+	var v: Variant = (_region_small if small else _region_blocks).get(key)
+	_sites_lock.unlock()
+	return v
+
+
+func _region_cache_put(key: int, v: Variant, small := false) -> void:
+	_sites_lock.lock()
+	var d: Dictionary = _region_small if small else _region_blocks
+	if d.size() > 120000:
+		d.clear()
+	d[key] = v
+	_sites_lock.unlock()
+
+
+## The biome of the best-scoring site among a flat list of (x, y, size, biome) rows, at a warped point.
+func _region_pick(cands: PackedFloat32Array, p: Vector2) -> int:
+	var best := INF
+	var cls := 0
+	for k in range(0, cands.size(), 4):
+		var f := sqrt((cands[k] - p.x) * (cands[k] - p.x) + (cands[k + 1] - p.y) * (cands[k + 1] - p.y)) / cands[k + 2]
+		if f < best:
+			best = f
+			cls = int(cands[k + 3])
+	return cls
+
+
+## The 8-tile block (sx, sy) inside a mixed 32-tile one: its biome (int) when one site of its candidates (by the
+## 8-tile margin) wins all over it, else the candidate rows that may win somewhere in it.
+func _region_narrow(cands: PackedFloat32Array, sx: int, sy: int) -> Variant:
+	var p := _warped(Vector2(sx * 8 + 4, sy * 8 + 4))
+	var best := INF
+	var cls := 0
+	var fs := PackedFloat32Array()
+	for k in range(0, cands.size(), 4):
+		var f := sqrt((cands[k] - p.x) * (cands[k] - p.x) + (cands[k + 1] - p.y) * (cands[k + 1] - p.y)) / cands[k + 2]
+		fs.append(f)
+		if f < best:
+			best = f
+			cls = int(cands[k + 3])
+	var margin := _reg_margin * 0.25  # (an 8-tile block has a quarter of the radius)
+	var out := PackedFloat32Array()
+	var mixed := false
+	for i in fs.size():
+		if fs[i] <= best + margin:
+			for m in 4:
+				out.append(cands[i * 4 + m])
+			if int(cands[i * 4 + 3]) != cls:
+				mixed = true
+	if not mixed:
+		return cls
+	return out
+
+
+## The sites near a warped point as (x, y, size, biome, score) rows, flat; score = distance / size.
+func _region_scores(p: Vector2) -> PackedFloat32Array:
+	var row := _reg_spacing * 0.8660254
+	var j0 := floori(p.y / row)
+	var out := PackedFloat32Array()
+	for j in range(j0 - 3, j0 + 5):
+		var off := _reg_spacing * 0.5 if (j & 1) != 0 else 0.0
+		var ic := floori((p.x - off) / _reg_spacing)
+		for i in range(ic - 3, ic + 5):
+			var s := _site(i, j)
+			out.append(s.x)
+			out.append(s.y)
+			out.append(s.z)
+			out.append(s.w)
+			out.append(sqrt((s.x - p.x) * (s.x - p.x) + (s.y - p.y) * (s.y - p.y)) / s.z)
+	return out
+
+
+func _region_block(bx: int, by: int) -> Variant:
+	var sc := _region_scores(_warped(Vector2(bx * _REG_BLOCK + _REG_BLOCK / 2, by * _REG_BLOCK + _REG_BLOCK / 2)))
+	var best := INF
+	var cls := 0
+	for k in range(4, sc.size(), 5):
+		if sc[k] < best:
+			best = sc[k]
+			cls = int(sc[k - 1])
+	var cands := PackedFloat32Array()
+	var mixed := false
+	for k in range(0, sc.size(), 5):
+		if sc[k + 4] <= best + _reg_margin:
+			for m in 4:
+				cands.append(sc[k + m])
+			if int(sc[k + 3]) != cls:
+				mixed = true
+	if not mixed:
+		return cls
+	return cands
+
+
+## (biome, the lead of the best site over the best site of another biome, in score units) for a point; the full
+## computation the block cache must agree with.
+func _region_probe(at: Vector2) -> Vector2:
+	var sc := _region_scores(_warped(at))
+	var best := INF
+	var cls := 0
+	for k in range(4, sc.size(), 5):
+		if sc[k] < best:
+			best = sc[k]
+			cls = int(sc[k - 1])
+	var second := INF
+	for k in range(4, sc.size(), 5):
+		if int(sc[k - 1]) != cls and sc[k] < second:
+			second = sc[k]
+	return Vector2(float(cls), second - best)
 
 
 ## True in the home town and in peaceful locations (villages, huts, shrines):
@@ -255,8 +500,8 @@ func _base_tile(cell: Vector2i) -> int:
 	var poi := pois.poi_at(cell)
 	if not poi.is_empty():
 		var placed := int((poi["cells"] as Dictionary).get(cell, -1))
-		if placed != -1:
-			return placed
+		if placed != -1 and (bool(poi.get("anchored", false)) or not mountains.is_rock(cell)):
+			return placed  # (a camp or shrine that lands on a mountain range leaves the rock alone, so no walled-in clearing; mine and cave yards are cut into the rock on purpose)
 		if bool(poi.get("natural_edge", false)):
 			var vt: SettlementTown = poi["town"]
 			if vt.contains(cell):
@@ -268,7 +513,7 @@ func _base_tile(cell: Vector2i) -> int:
 				if poi["type"] == "city" and roads.is_road(cell):
 					return Tile.ROAD  # a road crossing the open ground round a city
 				return _cleared_ground(cell, vt.feather(cell))
-		elif not bool(poi.get("anchored", false)):
+		elif not bool(poi.get("anchored", false)) and not mountains.is_rock(cell):
 			return Tile.GRASS
 		# (a cave or mine in a mountainside leaves the mountain as it is)
 
@@ -301,8 +546,10 @@ func natural_tile(cell: Vector2i) -> int:
 	var near_town := dry_weight(cell)
 	if near_town > 0.0:
 		h = lerpf(h, maxf(h, 0.05), near_town)
+	if h < p.sand_level and mountains.near_range(cell):
+		h = maxf(h, 0.05)  # (no lake in an inlet or a pass of a range)
 	if h < p.water_level:
-		return Tile.WATER
+		return Tile.MARSH if _scale >= 2 and p == _params[Biome.SWAMP] else Tile.WATER  # (the swamp's water is knee-deep: wade it)
 	if h < p.sand_level:
 		return Tile.SAND
 
@@ -454,6 +701,11 @@ func dry_weight(cell: Vector2i) -> float:
 	return 1.0 - smoothstep(_dry_core, _dry_core + _dry_fade, r)
 
 
+## Cost of a step through marsh (world_gen.json "marsh"): path cost, and walking speed is divided by it.
+func marsh_cost() -> float:
+	return _marsh_cost
+
+
 ## The water level of the biome at a cell (below it the raw height is water).
 func water_level_at(cell: Vector2i) -> float:
 	return _params[biome_at(cell)].water_level
@@ -478,6 +730,8 @@ func natural_ground(cell: Vector2i) -> int:
 	var w := dry_weight(cell)
 	if w > 0.0:
 		h = lerpf(h, maxf(h, 0.05), w)
+	if h < p.sand_level and mountains.near_range(cell):
+		h = maxf(h, 0.05)
 	return Tile.WATER if h < p.water_level else Tile.GRASS
 
 
@@ -490,7 +744,7 @@ func _cleared_ground(cell: Vector2i, f: float) -> int:
 	var nat := natural_tile(cell)
 	if nat == Tile.TREE:
 		return nat if cell_random(cell, 41) > f else Tile.GRASS
-	if nat == Tile.WATER or nat == Tile.SAND:
+	if nat == Tile.WATER or nat == Tile.SAND or nat == Tile.MARSH:
 		return nat if f < 0.45 else Tile.GRASS
 	return nat
 

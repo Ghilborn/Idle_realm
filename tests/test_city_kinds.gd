@@ -5,6 +5,7 @@ extends RefCounted
 ## nothing lays out a real extra city except the highway stretch inside the home city.
 
 const SEED := 7
+const HIGHWAY_SEED := 8
 const AREA := Rect2i(-6000, -6000, 12000, 12000)
 
 var runner: Object
@@ -157,7 +158,7 @@ func old_versions_unchanged() -> void:
 func highways_join_cities() -> void:
 	var was := BuildingShape.layout_version
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)
-	var g := _gen()
+	var g := WorldGenerator.new(HIGHWAY_SEED, runner.get("_world_cfg"))  # (seed 7's mountain ranges leave no city near home)
 	var max_d := float(g.sites.highway_cfg().get("max_distance", 1500))
 	var pairs := g.sites.highways_near(Rect2i(-1500, -1500, 3000, 3000))
 	_check(not pairs.is_empty(), "there are highways round the home city (%d)" % pairs.size())
@@ -188,7 +189,7 @@ func highways_join_cities() -> void:
 	_check(g.roads.links.any(func(l: Dictionary) -> bool: return l["kind"] == "highway"), "a highway link is recorded")
 	for c in cells.slice(0, 200):
 		_check(g.tile_at(c) == WorldGenerator.Tile.ROAD or not g.roads.is_road(c), "road cell %s is a road tile (tile %d, home kind %d, plant %d)" % [c, g.tile_at(c), g.town.kind_at(c), g.town.plant_at(c)])
-	var g2 := _gen()
+	var g2 := WorldGenerator.new(HIGHWAY_SEED, runner.get("_world_cfg"))
 	g2.tile_at(Vector2i(300, -200))
 	g2.tile_at(from)
 	_check(g2.roads.cells_in(near).size() == cells.size(), "highway cells do not depend on visiting order (%d vs %d)" % [g2.roads.cells_in(near).size(), cells.size()])

@@ -24,6 +24,15 @@ var max_town_distance := 400.0  # every home town has a mountain within this man
 var _bump_at := Vector2.ZERO  # a mountain added near the town when the noise left none close
 var _bump_on := false
 
+# Biome scale 2 (new worlds): winding mountain bands instead of blobs (see _depth). Saves from before keep the blobs.
+var _ranges := false
+var _unit := 150.0  # tiles of depth per field unit
+var _bump_dir := Vector2.RIGHT
+var _bump_half := 330.0
+var _bump_reach := 0.0
+var _bump_reach2 := 0.0  # (squared) distance from the bump's centre beyond which it cannot be rock
+var _bump_hw := 70.0
+
 var _massif := FastNoiseLite.new()
 var _ridge := FastNoiseLite.new()
 var _rough := FastNoiseLite.new()
@@ -47,6 +56,8 @@ func _init(world_seed: int, cfg: Dictionary) -> void:
 	_setup(_valley, world_seed + 77377, GameData.num(cfg, "valley_frequency", 0.007), 2, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
 	_setup(_crag, world_seed + 5557, GameData.num(cfg, "crag_frequency", 0.085), 3, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
 	max_town_distance = GameData.num(cfg, "max_town_distance", max_town_distance)
+	if WorldGenerator.biome_scale >= 2 and cfg.has("ranges"):
+		_setup_ranges(world_seed, cfg)
 	_ensure_near_mountain(world_seed)
 
 
@@ -61,6 +72,8 @@ static func _setup(n: FastNoiseLite, s: int, freq: float, octaves: int, kind: in
 ## The large-scale massif field at a point (cell-centre coordinates). Above `threshold`
 ## is mountain.
 func field(x: float, y: float) -> float:
+	if _ranges:
+		return threshold + _depth(x, y) / _unit
 	var n := _massif.get_noise_2d(x, y)
 	var d := sqrt(x * x + y * y)
 	if d < town_clear:
@@ -71,8 +84,20 @@ func field(x: float, y: float) -> float:
 	return n
 
 
+## True for biome scale 2 worlds (winding ranges instead of blobs).
+func is_ranged() -> bool:
+	return _ranges
+
+
 ## Is this cell solid mountain?
 func is_rock(cell: Vector2i) -> bool:
+	if _ranges:
+		return _depth(float(cell.x), float(cell.y)) > 0.0
+	return _rock(cell)
+
+
+## The cell is solid rock (a pure function of the seed).
+func _rock(cell: Vector2i, _unused: bool = true) -> bool:
 	var x := float(cell.x)
 	var y := float(cell.y)
 	var f := field(x, y)
@@ -81,6 +106,12 @@ func is_rock(cell: Vector2i) -> bool:
 	if f < threshold + valley_depth and absf(_valley.get_noise_2d(x, y)) < valley_width:
 		return false
 	return true
+
+
+## Is this cell in or beside a range (within `margin` tiles of its edge)? Ground there is kept dry, so a lake cannot
+## close an inlet or a pass. Always false for the old blobs.
+func near_range(cell: Vector2i, margin: float = 24.0) -> bool:
+	return _ranges and _depth(float(cell.x), float(cell.y)) > -margin
 
 
 ## How far into mountain country a cell is: 0 = open land, 1 = Hills foothills, 2 = the
@@ -147,6 +178,23 @@ func _ensure_near_mountain(world_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world_seed * 7919 + 13
 	var ang := rng.randf() * TAU
+	if _ranges:
+		for _try in 24:  # a direction where the bump does not run into a natural range
+			_bump_at = Vector2(cos(ang), sin(ang)) * (town_clear + 130.0)
+			_bump_dir = Vector2(-sin(ang), cos(ang)).rotated((rng.randf() - 0.5) * 0.8)  # runs across the line of sight
+			var clear := true
+			for k in range(-9, 10):
+				for off: float in [-220.0, -110.0, 0.0, 110.0, 220.0]:
+					var pt: Vector2 = _bump_at + _bump_dir * (k * 36.0) + _bump_dir.orthogonal() * off
+					if _depth(pt.x, pt.y) > -90.0:
+						clear = false
+			if clear:
+				break
+			ang = rng.randf() * TAU
+		_bump_reach = _bump_half + _bump_hw + 10.0
+		_bump_reach2 = _bump_reach * _bump_reach
+		_bump_on = true
+		return
 	_bump_at = Vector2(cos(ang), sin(ang)) * (town_clear + 75.0)
 	_bump_on = true
 
@@ -155,3 +203,111 @@ func _ensure_near_mountain(world_seed: int) -> void:
 func town_distance() -> float:
 	var r := nearest_rock(Vector2i.ZERO, 3000, 8)
 	return 99999.0 if r == Vector2i(99999, 99999) else Vector2(r).length()
+
+
+# --- Ranges (biome scale 2) ---------------------------------------------------------------------------------
+# Winding bands from noise, no features to search. Two low-frequency, domain-warped noises L1 and L2 each give a
+# network of winding lines (their zero contours); a band is where |L| is small, so it follows the line, bends,
+# and forks and crosses where lines meet at saddles or L1's and L2's bands cross. A mask noise M thins the bands out
+# to nothing in places (so the network falls apart into separate chains; L1 lives where M is high, L2 where it is low)
+# and widens or narrows them. A higher octave roughens the edges into lobes. A gap noise G cuts a pass wherever it
+# crosses zero, which happens every ~1000 tiles along any line. Depth is in tiles (positive in rock, about a signed
+# distance near the edge); the old `field`, `zone` and `height` read it through `threshold + depth / _unit`.
+
+var _n1 := FastNoiseLite.new()
+var _n2 := FastNoiseLite.new()
+var _nm := FastNoiseLite.new()
+var _ng := FastNoiseLite.new()
+var _nr := FastNoiseLite.new()
+var _w1 := 0.1  # band half width in noise units at full mask, L1 and L2
+var _w2 := 0.1
+var _k1 := 3000.0  # tiles per noise unit (so a band is about 2 * w * k wide)
+var _k2 := 3000.0
+var _m0 := -0.2  # mask: bands start to exist where M passes this, and are full 'mask_span' later
+var _ms := 0.6
+var _g_half := 0.05  # pass half width in G units
+var _kg := 1500.0
+var _rough_amp := 50.0
+var _edge_margin := 130.0
+var _drop := 160.0  # tiles the depth sinks where the mask has switched a line off (no hairline of foothills along it)
+var _slope := 5.0  # most depth changes per tile of distance (bounds the far-block shortcut in _depth)
+var _far_memo: Array = [-1, false]
+
+
+func _setup_ranges(world_seed: int, cfg: Dictionary) -> void:
+	var rc: Dictionary = cfg.get("ranges", {})
+	_ranges = true
+	_unit = GameData.num(rc, "depth_unit", _unit)
+	foothill = GameData.num(rc, "foothill", foothill)
+	core = GameData.num(rc, "core", core)
+	var wf := GameData.num(rc, "warp_freq", 0.0003)
+	var wa := GameData.num(rc, "warp_amp", 700.0)
+	_setup(_n1, world_seed + 90051, GameData.num(rc, "line_freq", 0.00022), int(rc.get("line_octaves", 2)), FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	_setup(_n2, world_seed + 90052, GameData.num(rc, "line_freq2", 0.00027), int(rc.get("line_octaves", 2)), FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	for n in [_n1, _n2]:
+		var nn: FastNoiseLite = n
+		nn.fractal_gain = 0.45
+		nn.domain_warp_enabled = true
+		nn.domain_warp_type = FastNoiseLite.DOMAIN_WARP_SIMPLEX
+		nn.domain_warp_amplitude = wa
+		nn.domain_warp_frequency = wf
+		nn.domain_warp_fractal_type = FastNoiseLite.DOMAIN_WARP_FRACTAL_PROGRESSIVE
+		nn.domain_warp_fractal_octaves = int(rc.get("warp_octaves", 2))
+	_nm.seed = world_seed + 90053
+	_setup(_nm, world_seed + 90053, GameData.num(rc, "mask_freq", 0.00017), 1, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	_setup(_ng, world_seed + 90054, GameData.num(rc, "gap_freq", 0.0007), 1, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	_setup(_nr, world_seed + 90055, GameData.num(rc, "rough_freq", 0.002), 3, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	_nr.fractal_lacunarity = 2.6
+	_nr.fractal_gain = 0.55
+	_w1 = GameData.num(rc, "width1", _w1)
+	_w2 = GameData.num(rc, "width2", _w2)
+	_k1 = GameData.num(rc, "scale1", _k1)
+	_k2 = GameData.num(rc, "scale2", _k2)
+	_m0 = GameData.num(rc, "mask_start", _m0)
+	_ms = GameData.num(rc, "mask_span", _ms)
+	_g_half = GameData.num(rc, "gap_half", _g_half)
+	_kg = GameData.num(rc, "gap_scale", _kg)
+	_rough_amp = GameData.num(rc, "rough", _rough_amp)
+	_slope = GameData.num(rc, "slope_bound", _slope)
+	_drop = GameData.num(rc, "mask_drop", _drop)
+
+
+## Signed depth in tiles: positive inside a range, negative outside (about -1000 when far from any). A pure
+## function of the seed.
+func _depth(x: float, y: float) -> float:
+	var depth := -1000.0
+	var bk := (floori(x) >> 6) * 262144 + (floori(y) >> 6)
+	var memo := _far_memo  # (the last 64-tile block asked about, replaced whole so threads are safe)
+	var far: bool
+	if int(memo[0]) == bk:
+		far = memo[1]
+	else:
+		var cx := float((floori(x) >> 6) * 64 + 32)
+		var cy := float((floori(y) >> 6) * 64 + 32)
+		var cub := maxf((_w1 - absf(_n1.get_noise_2d(cx, cy))) * _k1, (_w2 - absf(_n2.get_noise_2d(cx, cy))) * _k2)
+		far = cub < -(_edge_margin + 46.0 * _slope)
+		_far_memo = [bk, far]
+	if not far:
+		var l1 := _n1.get_noise_2d(x, y)
+		var l2 := _n2.get_noise_2d(x, y)
+		var ub := maxf((_w1 - absf(l1)) * _k1, (_w2 - absf(l2)) * _k2)
+		if ub > -_edge_margin:
+			var m := _nm.get_noise_2d(x, y)
+			var f1 := smoothstep(_m0, _m0 + _ms, m)
+			var f2 := smoothstep(_m0, _m0 + _ms, -m)
+			depth = maxf((_w1 * f1 - absf(l1)) * _k1 - _drop * (1.0 - f1), (_w2 * f2 - absf(l2)) * _k2 - _drop * (1.0 - f2))
+			if depth > -_edge_margin:
+				depth = minf(depth, (absf(_ng.get_noise_2d(x, y)) - _g_half) * _kg)
+				var fade := 1.0 - smoothstep(_edge_margin * 0.5, _edge_margin, absf(depth))
+				if fade > 0.0:
+					depth += _nr.get_noise_2d(x, y) * _rough_amp * fade
+			else:
+				depth = -_edge_margin
+	if _bump_on and (x - _bump_at.x) * (x - _bump_at.x) + (y - _bump_at.y) * (y - _bump_at.y) < _bump_reach2:
+		var p := Vector2(x, y) - _bump_at
+		var tb := clampf(p.dot(_bump_dir), -_bump_half, _bump_half)
+		depth = maxf(depth, _bump_hw - (p - _bump_dir * tb).length())
+	var d2 := x * x + y * y
+	if d2 < (town_clear + 60.0) * (town_clear + 60.0):
+		depth -= 300.0 * (1.0 - smoothstep(town_clear, town_clear + 60.0, sqrt(d2)))
+	return depth

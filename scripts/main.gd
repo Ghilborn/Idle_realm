@@ -608,6 +608,18 @@ func _start_cell() -> Vector2i:
 		if fl > 0 and int(bb.get("stories", 1)) > fl:
 			return Upstairs.room_spot(bb, fl)
 		return bb["inside"]
+	if want == "marsh":  # dev: knee-deep in the middle of the nearest marsh
+		for r in range(40, 4000, 8):
+			for i in 64:
+				var c := Vector2i(roundi(cos(TAU * i / 64.0) * r), roundi(sin(TAU * i / 64.0) * r))
+				var deep := true
+				for d: Vector2i in [Vector2i(4, 0), Vector2i(-4, 0), Vector2i(0, 4), Vector2i(0, -4), Vector2i.ZERO]:
+					if generator.tile_at(c + d) != WorldGenerator.Tile.MARSH:
+						deep = false
+						break
+				if deep:
+					print("Idle Realm: starting in a marsh at %s" % c)
+					return c
 	if want == "shore":
 		for r in range(30, 700, 4):
 			for i in 64:

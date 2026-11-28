@@ -9,10 +9,10 @@ extends RefCounted
 ## (water/sand by height, trees by forest noise, rocks/tall grass by detail noise)
 ## using that biome's settings. Each biome has a danger level (1-5) for monsters.
 
-enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL, VOID, FLOOR, OUTCROP }
+enum Tile { GRASS, TALL_GRASS, SAND, WATER, TREE, ROCK, ROAD, BUILDING, WALL, VOID, FLOOR, OUTCROP, MARSH }
 enum Biome { MEADOW, SWAMP, DESERT }
 
-const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall", "Void", "Floor", "Outcrop"]
+const TILE_NAMES := ["Grass", "Tall grass", "Sand", "Water", "Tree", "Rock", "Road", "Building", "Wall", "Void", "Floor", "Outcrop", "Marsh"]
 const BIOME_NAMES := ["Meadows", "Swamp", "Desert"]
 const BIOME_KEYS := ["meadow", "swamp", "desert"]
 const RARE_BIOMES: Array[int] = [Biome.DESERT]
@@ -100,17 +100,13 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 	_configure_noise(_height, cfg.get("height", {}), seed_value)
 	_configure_noise(_forest, cfg.get("forest", {}), seed_value + 1013)
 	_configure_noise(_detail, cfg.get("detail", {}), seed_value + 7919)
-	var moist_cfg: Dictionary = cfg.get("moisture", {})
-	var rare_cfg: Dictionary = cfg.get("rarity", {})
-	if biome_scale < 2:  # (an old save: the small biome patches it was made with)
-		var old: Dictionary = cfg.get("biome_scale_1", {})
-		moist_cfg = moist_cfg.duplicate()
-		rare_cfg = rare_cfg.duplicate()
-		moist_cfg["frequency"] = GameData.num(old, "moisture", 0.0024)
-		rare_cfg["frequency"] = GameData.num(old, "rarity", 0.0042)
-	_configure_noise(_moisture, moist_cfg, seed_value + 31337)
+	_configure_noise(_moisture, cfg.get("moisture", {}), seed_value + 31337)
 	_configure_noise(_rugged, cfg.get("rugged", {}), seed_value + 65521)
-	_configure_noise(_rarity, rare_cfg, seed_value + 99991)
+	_configure_noise(_rarity, cfg.get("rarity", {}), seed_value + 99991)
+	_scale = biome_scale  # (this world's biome scale, fixed when it is made)
+	_marsh_cost = maxf(1.0, GameData.num(cfg.get("marsh", {}), "cost", 2.0))
+	GridPathfinder.marsh_cost = _marsh_cost
+	_setup_regions(cfg.get("biome_regions", {}), seed_value)
 	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.34)
 	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.12)
 
@@ -153,6 +149,8 @@ func _configure_noise(noise: FastNoiseLite, cfg: Dictionary, noise_seed: int) ->
 func biome_at(cell: Vector2i) -> int:
 	if cell.length_squared() <= town_grassland_radius * town_grassland_radius:
 		return Biome.MEADOW
+	if _scale >= 2:
+		return _region_biome(cell)
 	var x := float(cell.x)
 	var y := float(cell.y)
 	if _rarity.get_noise_2d(x, y) > _rare_threshold:
@@ -160,6 +158,142 @@ func biome_at(cell: Vector2i) -> int:
 	if _moisture.get_noise_2d(x, y) > _swamp_moisture:
 		return Biome.SWAMP
 	return Biome.MEADOW
+
+
+# --- Biome regions (biome scale 2) ---------------------------------------------------------------
+
+var _scale := 2
+var _marsh_cost := 2.0
+var _reg_spacing := 1700.0
+var _reg_jitter := 130.0
+var _reg_block := Vector2i(5, 2)
+var _reg_deal: Array[int] = [4, 3, 3]
+var _reg_warp_amp := 70.0
+var _warp_x := FastNoiseLite.new()
+var _warp_y := FastNoiseLite.new()
+var _sites: Dictionary = {}  # Vector2i (i, j) -> Vector3(x, y, biome)
+var _blocks: Dictionary = {}  # Vector2i block -> PackedInt32Array of classes
+var _sites_lock := Mutex.new()
+
+
+func _setup_regions(rc: Dictionary, seed_value: int) -> void:
+	_reg_spacing = GameData.num(rc, "spacing", 1700.0)
+	_reg_jitter = GameData.num(rc, "jitter", 130.0)
+	var b: Array = rc.get("block", [5, 2])
+	_reg_block = Vector2i(int(b[0]), int(b[1]))
+	var dl: Array = rc.get("deal", [4, 3, 3])
+	_reg_deal = [int(dl[0]), int(dl[1]), int(dl[2])]
+	_reg_warp_amp = GameData.num(rc, "warp_amp", 70.0)
+	_reg_safe = 30.0 + 23.0 * (1.0 + _reg_warp_amp * GameData.num(rc, "warp_freq", 0.006) * 6.0)
+	for n: FastNoiseLite in [_warp_x, _warp_y]:
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.frequency = GameData.num(rc, "warp_freq", 0.006)
+		n.fractal_type = FastNoiseLite.FRACTAL_FBM
+		n.fractal_octaves = 2
+	_warp_x.seed = seed_value + 424243
+	_warp_y.seed = seed_value + 848489
+
+
+## The classes of one block of sites: exactly `deal` of each, shuffled from the seed. The block that
+## holds the home site (0, 0) has a meadow there (swapped in, so the counts stay exact).
+func _block_classes(bk: Vector2i) -> PackedInt32Array:
+	var cached: Variant = _blocks.get(bk)
+	if cached != null:
+		return cached
+	var arr := PackedInt32Array()
+	for k in 3:
+		for _n in _reg_deal[k]:
+			arr.append(k)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, "biome_block", bk.x, bk.y])
+	for i in range(arr.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t := arr[i]
+		arr[i] = arr[j]
+		arr[j] = t
+	if bk == Vector2i(0, 0):
+		if arr[0] != Biome.MEADOW:
+			var m := arr.find(Biome.MEADOW)
+			arr[m] = arr[0]
+			arr[0] = Biome.MEADOW
+	_blocks[bk] = arr
+	return arr
+
+
+## The site (i, j) of the hex lattice: its position and biome. The home site (0, 0) sits exactly
+## at the origin, so the home city lies well inside a meadow region.
+func _site(i: int, j: int) -> Vector3:
+	var key := Vector2i(i, j)
+	_sites_lock.lock()
+	var s: Variant = _sites.get(key)
+	if s == null:
+		var row := _reg_spacing * 0.8660254
+		var x := i * _reg_spacing + (_reg_spacing * 0.5 if (j & 1) != 0 else 0.0)
+		var y := j * row
+		if i != 0 or j != 0:
+			x += (cell_random(key, 701) * 2.0 - 1.0) * _reg_jitter
+			y += (cell_random(key, 702) * 2.0 - 1.0) * _reg_jitter
+		var bk := Vector2i(floori(float(i) / _reg_block.x), floori(float(j) / _reg_block.y))
+		var cls := _block_classes(bk)
+		s = Vector3(x, y, float(cls[posmod(j, _reg_block.y) * _reg_block.x + posmod(i, _reg_block.x)]))
+		if _sites.size() > 20000:
+			_sites.clear()
+		_sites[key] = s
+	_sites_lock.unlock()
+	return s
+
+
+const _REG_BLOCK := 32  # tiles per cache block
+var _reg_safe := 140.0  # a block whose middle is this far from any border is all one biome (set from the wobble)
+var _region_blocks: Dictionary = {}  # Vector2i block -> biome, or -1 for a block a border crosses
+
+
+## Biome scale 2: the biome of the nearest site, the point first nudged by a gentle wobble. Blocks
+## well away from every border are answered from a cache (biome_at is asked for every tile).
+func _region_biome(cell: Vector2i) -> int:
+	var key := Vector2i(cell.x >> 5, cell.y >> 5)
+	_sites_lock.lock()
+	var cached: Variant = _region_blocks.get(key)
+	_sites_lock.unlock()
+	if cached == null:
+		var mid := _region_probe(Vector2(key * _REG_BLOCK) + Vector2(_REG_BLOCK / 2.0, _REG_BLOCK / 2.0))
+		cached = int(mid.x) if mid.y > _reg_safe else -1
+		_sites_lock.lock()
+		if _region_blocks.size() > 40000:
+			_region_blocks.clear()
+		_region_blocks[key] = cached
+		_sites_lock.unlock()
+	if int(cached) >= 0:
+		return int(cached)
+	return int(_region_probe(Vector2(cell)).x)
+
+
+## (biome, distance to the nearest border at least) for a point, after the wobble.
+func _region_probe(at: Vector2) -> Vector2:
+	var px := at.x + _warp_x.get_noise_2d(at.x, at.y) * _reg_warp_amp
+	var py := at.y + _warp_y.get_noise_2d(at.x, at.y) * _reg_warp_amp
+	var row := _reg_spacing * 0.8660254
+	var j0 := floori(py / row)
+	var ds := PackedFloat32Array()
+	var cs := PackedInt32Array()
+	var best := INF
+	var cls := 0
+	for j in range(j0, j0 + 2):
+		var off := _reg_spacing * 0.5 if (j & 1) != 0 else 0.0
+		var ic := floori((px - off) / _reg_spacing)
+		for i in range(ic - 1, ic + 3):
+			var s := _site(i, j)
+			var d := (s.x - px) * (s.x - px) + (s.y - py) * (s.y - py)
+			ds.append(d)
+			cs.append(int(s.z))
+			if d < best:
+				best = d
+				cls = int(s.z)
+	var second := INF  # the nearest site of another biome: the border is at least half the gap away
+	for k in ds.size():
+		if cs[k] != cls and ds[k] < second:
+			second = ds[k]
+	return Vector2(float(cls), (sqrt(second) - sqrt(best)) * 0.5 if second < INF else 1e9)
 
 
 ## True in the home town and in peaceful locations (villages, huts, shrines):
@@ -315,7 +449,7 @@ func natural_tile(cell: Vector2i) -> int:
 	if near_town > 0.0:
 		h = lerpf(h, maxf(h, 0.05), near_town)
 	if h < p.water_level:
-		return Tile.WATER
+		return Tile.MARSH if _scale >= 2 and p == _params[Biome.SWAMP] else Tile.WATER  # (the swamp's water is knee-deep: wade it)
 	if h < p.sand_level:
 		return Tile.SAND
 
@@ -467,6 +601,11 @@ func dry_weight(cell: Vector2i) -> float:
 	return 1.0 - smoothstep(_dry_core, _dry_core + _dry_fade, r)
 
 
+## Cost of a step through marsh (world_gen.json "marsh"): path cost, and walking speed is divided by it.
+func marsh_cost() -> float:
+	return _marsh_cost
+
+
 ## The water level of the biome at a cell (below it the raw height is water).
 func water_level_at(cell: Vector2i) -> float:
 	return _params[biome_at(cell)].water_level
@@ -503,7 +642,7 @@ func _cleared_ground(cell: Vector2i, f: float) -> int:
 	var nat := natural_tile(cell)
 	if nat == Tile.TREE:
 		return nat if cell_random(cell, 41) > f else Tile.GRASS
-	if nat == Tile.WATER or nat == Tile.SAND:
+	if nat == Tile.WATER or nat == Tile.SAND or nat == Tile.MARSH:
 		return nat if f < 0.45 else Tile.GRASS
 	return nat
 

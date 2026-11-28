@@ -170,10 +170,11 @@ func invalidation_at_night() -> void:
 	var front: Vector2i = shop["door_front"]
 	var inside: Vector2i = shop["inside"]
 	var side := front + Vector2i(3, 3)
-	for i in 10:
-		if g.is_walkable(side):
+	var shop_rect: Rect2i = shop.get("rect", Rect2i())
+	for off: Vector2i in [Vector2i(3, 3), Vector2i(-3, 3), Vector2i(3, -3), Vector2i(-3, -3), Vector2i(0, 5), Vector2i(0, -5), Vector2i(5, 0), Vector2i(-5, 0)]:
+		side = front + off  # (a street cell in the open, not inside the shop or its walls)
+		if g.is_walkable(side) and not shop_rect.grow(1).has_point(side):
 			break
-		side += Vector2i(1, 0)
 	_ok(not GridPathfinder.find_path(g, side, inside, 12).is_empty(), "by day: in through the door")
 	g.interiors.set_night(true)
 	_ok(GridPathfinder.find_path(g, side, inside, 12).is_empty(), "at night: no way in for the hero")

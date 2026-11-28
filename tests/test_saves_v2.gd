@@ -137,7 +137,11 @@ func v1_wild_house_kept() -> void:
 	var world: WorldMap = wh[0]
 	var hero: Hero = wh[1]
 	hero.priorities["build"] = 60.0
-	var rect := Housing.find_plot(hero, Housing.size_of("deed_cottage"))
+	# (a version-1 save loads in the old biome scale: pick the plot on that terrain, well out from the city)
+	WorldGenerator.biome_scale = 1
+	var old_gen := WorldGenerator.new(world.generator.world_seed, runner.get("_world_cfg"))
+	var rect := Housing.find_plot_near(old_gen, Housing.size_of("deed_cottage"), Vector2i(330, 40), 300)
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	_check(rect.has_area(), "a wild plot")
 	var fixture := _v1_fixture(world, hero, rect)
 	_write_raw(fixture)

@@ -276,6 +276,12 @@ func _initialize() -> void:
 	_run("3-biome overhaul: biomes, mountains across biomes, POIs, peaceful mines/caves with miners", _test_three_biome_overhaul)
 	_run("3-biome overhaul: purged monsters absent and dragon loads cleanly", _test_purged_monsters_and_dragon)
 	_run("biome scale: new worlds have big biome regions; a save from before keeps its old terrain", preload("res://tests/test_biome_scale.gd").new(self).old_saves_keep_their_biomes)
+	_run("biome scale: shares are 40% meadow, 30% swamp, 30% desert", preload("res://tests/test_biome_scale.gd").new(self).shares)
+	_run("biome scale: no region is narrower than about 1,000 tiles", preload("res://tests/test_biome_scale.gd").new(self).min_width)
+	_run("biome scale: swamp water is wadeable marsh, other water is not", preload("res://tests/test_biome_scale.gd").new(self).marsh_rules)
+	_run("biome scale: a long trip across a big swamp finds a way", preload("res://tests/test_biome_scale.gd").new(self).cross_a_big_swamp)
+	_run("biome scale: the biome block cache gives the same biomes as the full rule", preload("res://tests/test_biome_scale.gd").new(self).block_cache_is_exact)
+	_run("biome scale: walkers wade in marsh (slower, sunk, ripples)", preload("res://tests/test_biome_scale.gd").new(self).wading)
 	_run("saves v5: v4->v5 migration remaps 8-biome keys, updates visited counts, cleans stale POIs/quests/grudge", _test_save_v5_migration)
 	_run("test_desert_enemies: desert roster, quests, body_variants, ranged attacks, and venom DoT", preload("res://tests/test_desert_enemies.gd").new(self).all)
 	_run("swamp enemies: roster, quests, giant_serpent venom, lich ranged lich_bolt, timid moose, legacy villains", _test_swamp_enemies)
@@ -478,8 +484,8 @@ func _test_biomes() -> void:
 		var counts: Array[int] = []
 		counts.resize(n)
 		var total := 0
-		for y in range(-1500, 1500, 12):
-			for x in range(-1500, 1500, 12):
+		for y in range(-12000, 12000, 120):  # (biome regions are ~2,000 tiles across: sample a big world)
+			for x in range(-12000, 12000, 120):
 				counts[g.biome_at(Vector2i(x, y))] += 1
 				total += 1
 		for b in n:
@@ -501,15 +507,26 @@ func _test_biomes() -> void:
 		var per: Array[int] = []
 		for arr in [water, trees, rocks, per]:
 			arr.resize(n)
-		for y in range(-600, 600, 3):
-			for x in range(-600, 600, 3):
-				var c := Vector2i(x, y)
-				var b := g.biome_at(c)
-				var t := g.tile_at(c)
-				per[b] += 1
-				if t == WorldGenerator.Tile.WATER: water[b] += 1
-				elif t == WorldGenerator.Tile.TREE: trees[b] += 1
-				elif t == WorldGenerator.Tile.ROCK: rocks[b] += 1
+		var anchors: Array[Vector2i] = []  # a few spots well inside each biome, found by a coarse sweep
+		var found: Array[int] = []
+		found.resize(n)
+		for y in range(-9000, 9000, 300):
+			for x in range(-9000, 9000, 300):
+				var a := Vector2i(x, y)
+				var ab := g.biome_at(a)
+				if found[ab] < 3 and g.biome_at(a + Vector2i(80, 80)) == ab and g.biome_at(a - Vector2i(80, 80)) == ab:
+					found[ab] += 1
+					anchors.append(a)
+		for a in anchors:
+			for y in range(a.y - 60, a.y + 60, 3):
+				for x in range(a.x - 60, a.x + 60, 3):
+					var c := Vector2i(x, y)
+					var b := g.biome_at(c)
+					var t := g.tile_at(c)
+					per[b] += 1
+					if t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH: water[b] += 1
+					elif t == WorldGenerator.Tile.TREE: trees[b] += 1
+					elif t == WorldGenerator.Tile.ROCK: rocks[b] += 1
 		var M := WorldGenerator.Biome.MEADOW
 		var share := func(arr: Array, b: int) -> float: return float(arr[b]) / maxf(1.0, per[b])
 		_check(share.call(water, WorldGenerator.Biome.SWAMP) > share.call(water, M) * 1.5, "seed %d: swamp isn't wetter than meadow" % s)
@@ -526,11 +543,11 @@ func _test_danger() -> void:
 		_check(g.biome_danger(rare) > g.biome_danger(WorldGenerator.Biome.SWAMP), "rare biome %s should be more dangerous than common ones" % WorldGenerator.BIOME_NAMES[rare])
 	# Danger depends on the biome, not distance: a rare biome can be found fairly close to town.
 	var nearest := INF
-	for y in range(-600, 600, 6):
-		for x in range(-600, 600, 6):
+	for y in range(-6000, 6000, 60):
+		for x in range(-6000, 6000, 60):
 			if WorldGenerator.RARE_BIOMES.has(g.biome_at(Vector2i(x, y))):
 				nearest = minf(nearest, Vector2(x, y).length())
-	_check(nearest < 400.0, "no rare biome within 400 tiles of town (nearest %.0f)" % nearest)
+	_check(nearest < 5000.0, "no rare biome within 5000 tiles of town (nearest %.0f; regions are ~2,000 tiles across)" % nearest)
 
 
 ## Every cell reachable from `start` on foot inside `area` (the movement rule: walkability,
@@ -1178,6 +1195,12 @@ func _test_quarries_and_mineable_rock() -> void:
 			if near <= 1:
 				lonely += 1
 	_check(rock_cells > 500, "only %d mountain cells sampled in a 1200x1200 area" % rock_cells)
+	for y in range(-9000, 9000, 40):  # (biome regions are huge: look for mountains over a big world)
+		for x in range(-9000, 9000, 40):
+			var mc := Vector2i(x, y)
+			if g.mountains.is_rock(mc):
+				var mb: String = WorldGenerator.BIOME_KEYS[g.biome_at(mc)]
+				rock_biomes[mb] = int(rock_biomes.get(mb, 0)) + 1
 	_check(rock_biomes.size() >= 2, "mountains should span across multiple biomes (found %s)" % [rock_biomes.keys()])
 	_check(lonely < rock_cells * 0.1, "%d of %d rocks stand alone: mountains should be solid ridges" % [lonely, rock_cells])
 	var face := _find_quarry(g, Vector2i(160, 160), 200)
@@ -4395,15 +4418,15 @@ func _test_meadows_and_deserts() -> void:
 	var g := WorldGenerator.new(4242, _world_cfg)
 	var counts := {}
 	var total := 0
-	for y in range(-1500, 1500, 12):
-		for x in range(-1500, 1500, 12):
+	for y in range(-12000, 12000, 120):
+		for x in range(-12000, 12000, 120):
 			var b := g.biome_at(Vector2i(x, y))
 			counts[b] = int(counts.get(b, 0)) + 1
 			total += 1
 	for b in [WorldGenerator.Biome.MEADOW, WorldGenerator.Biome.SWAMP, WorldGenerator.Biome.DESERT]:
 		var share := float(counts.get(b, 0)) / total
 		if b == WorldGenerator.Biome.DESERT:
-			_check(share > 0.005 and share < 0.2, "%s covers a rare share of the world (%.1f%%)" % [WorldGenerator.BIOME_NAMES[b], share * 100.0])
+			_check(share > 0.005 and share < 0.4, "%s covers a share of the world (%.1f%%)" % [WorldGenerator.BIOME_NAMES[b], share * 100.0])
 		else:
 			_check(share > 0.15 and share < 0.85, "%s covers a fair share of the world (%.1f%%)" % [WorldGenerator.BIOME_NAMES[b], share * 100.0])
 	_check(WorldGenerator.BIOME_KEYS.size() == 3 and WorldGenerator.BIOME_KEYS.size() == WorldGenerator.BIOME_NAMES.size() and MapView.BIOME_GROUND.size() == WorldGenerator.BIOME_KEYS.size(), "every biome has a name, a key and a map colour")
@@ -6507,7 +6530,9 @@ func _test_dungeon_crypt_kit() -> void:
 			if absi(reg.y) <= 30:
 				_check(screen_y < 100000.0, "near-world dungeon screen Y (%.0f) for %s L%d should stay < 100k (<1px Y-sort)" % [screen_y, reg, lvl])
 
-	# 2. Gather crypt, cave, and mine POIs across seeds.
+	# 2. Gather crypt, cave, and mine POIs across seeds (on the old biome scale: these seeds were picked for
+	# the dungeons they lay out, and the dungeon kit does not depend on how big the biomes are).
+	WorldGenerator.biome_scale = 1
 	var g := WorldGenerator.new(1618, _world_cfg)
 	var found := _dungeon_pois(g)
 	var g_mc := WorldGenerator.new(4242, _world_cfg)

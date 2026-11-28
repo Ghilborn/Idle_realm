@@ -35,6 +35,10 @@ var _facing := 6  # sheet row; 6 = facing south (toward the camera)
 ## stays on the level-0 grid, so Y-sorting goes by where it stands, not how high.
 var visual: Node2D
 var _lift := 0.0  # pixels the body is raised
+## Wading (marsh, biome scale 2): knee-deep in water, so slower, sunk and ringed by ripples.
+const WADE_SINK := 5.0  # pixels the body sinks
+var _wading := false
+var _wade_node: Sprite2D
 ## False for townsfolk: night locks (Interiors) don't stop them. The hero and monsters obey them.
 var obeys_locks := true
 
@@ -108,10 +112,69 @@ func _update_lift() -> void:
 		if state == State.WALKING and not _path.is_empty() and _step_t > 0.0:
 			h = lerpf(h, gen.surface_level(_path[0]), _step_t)
 		h *= Heights.level_px()
-	if h != _lift:
+	var wade := _is_wading()
+	if h != _lift or wade != _wading:
 		_lift = h
-		visual.position.y = -h
+		_set_wading(wade)
+		visual.position.y = -h + (WADE_SINK if wade else 0.0)
 		queue_redraw()
+
+
+## True while standing in marsh (or past the middle of a step into it).
+func _is_wading() -> bool:
+	var gen := _world.generator
+	var t := gen.tile_at(cell)
+	if state == State.WALKING and not _path.is_empty() and _step_t > 0.5:
+		t = gen.tile_at(_path[0])
+	return t == WorldGenerator.Tile.MARSH
+
+
+func is_wading() -> bool:
+	return _wading
+
+
+## The slow-down of the ground underfoot: marsh costs `marsh_cost` (world_gen.json), so speed / cost.
+func _wade_scale() -> float:
+	return 1.0 / _world.generator.marsh_cost() if _wading else 1.0
+
+
+func _set_wading(on: bool) -> void:
+	_wading = on
+	if on and _wade_node == null:
+		_wade_node = Sprite2D.new()
+		_wade_node.name = "Wade"
+		_wade_node.texture = wade_texture()
+		_wade_node.position = Vector2(0, -14)  # (round the knees)
+		visual.add_child(_wade_node)  # (last: drawn over the legs)
+		var tw := _wade_node.create_tween().set_loops()  # a slow ripple
+		tw.tween_property(_wade_node, "scale", Vector2(1.12, 1.12), 0.7)
+		tw.tween_property(_wade_node, "scale", Vector2(1.0, 1.0), 0.7)
+	if _wade_node != null:
+		_wade_node.visible = on
+
+
+static var _wade_tex: Texture2D
+
+## Murky water round the knees (60x28): an ellipse, clear at its top edge, with a pale ripple ring.
+static func wade_texture() -> Texture2D:
+	if _wade_tex == null:
+		var w := 60
+		var h := 28
+		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for y in h:
+			for x in w:
+				var dx := (x + 0.5 - w / 2.0) / (w / 2.0)
+				var dy := (y + 0.5 - h / 2.0) / (h / 2.0)
+				var d := sqrt(dx * dx + dy * dy)
+				if d > 1.0:
+					continue
+				var a := 0.82 * smoothstep(1.0, 0.82, d)
+				var col := Color(0.2, 0.34, 0.34, a)
+				if d > 0.84:
+					col = col.lerp(Color(0.62, 0.78, 0.74, 0.9), smoothstep(0.84, 0.92, d) * (1.0 - smoothstep(0.96, 1.0, d)))
+				img.set_pixel(x, y, col)
+		_wade_tex = ImageTexture.create_from_image(img)
+	return _wade_tex
 
 
 ## Starts walking along `path` (cells to visit, not including the current one).
@@ -220,7 +283,8 @@ func _on_arrived() -> void:
 
 
 func _walk(delta: float) -> void:
-	var budget := move_speed_tiles * PACE * _speed_scale() * delta  # in cells
+	_update_lift()  # (the ground underfoot: marsh slows the walk and sinks the body)
+	var budget := move_speed_tiles * PACE * _speed_scale() * _wade_scale() * delta  # in cells
 	while budget > 0.0 and not _path.is_empty():
 		var next: Vector2i = _path[0]
 		if _step_t <= 0.0 and not _allows(cell, next):

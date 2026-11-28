@@ -296,7 +296,7 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 				return _pick(COBBLE, r)  # paving round the island's rounded kerb (the grass is drawn inside the curve)
 			return _pick(DIRT, r) if pc == SettlementPlanting.BARE else _pick(GRASS, r)  # garden ground and islands (open cities)
 	match tile:
-		WorldGenerator.Tile.WATER:
+		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:  # (marsh: for now the swamp's own water; real marsh art comes through the art ladder)
 			if _rendered:
 				return _pick(WATER_SWAMP if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP else WATER_LIGHT, r)
 			return _pick(WATER, r)
@@ -533,7 +533,7 @@ static func overlays(gen: WorldGenerator, cell: Vector2i, tile: int) -> Array[in
 	if not _rendered or Dungeons.is_dungeon(cell):
 		return out
 	match tile:
-		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.FLOOR, WorldGenerator.Tile.WATER:
+		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.FLOOR, WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:
 			return out
 	var biome := gen.biome_at(cell)
 	if biome == WorldGenerator.Biome.DESERT:
@@ -636,7 +636,8 @@ static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	var list: Array = GRASS_SWAMP_MOSS
 	var wet := false
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		if gen.tile_at(cell + d) == WorldGenerator.Tile.WATER:
+		var wt := gen.tile_at(cell + d)
+		if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
 			wet = true
 	var v := gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.08
 	if wet or v > 0.62:
@@ -683,7 +684,7 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 	# Thin grass along paths, roads and water, so their soft edges show through.
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var t := gen.tile_at(cell + d)
-		if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.FLOOR:
+		if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH or t == WorldGenerator.Tile.FLOOR:
 			return Vector2i(GRASS_SPARSE[int(gen.cell_random(cell, 10) * GRASS_SPARSE.size()) % GRASS_SPARSE.size()], 0)
 	if planted > 0:  # a tended garden: short, even grass (flowers are the planting's)
 		# one even short lawn: the same tufts everywhere, a slightly fuller one in broad soft patches

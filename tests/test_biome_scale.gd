@@ -84,3 +84,233 @@ func old_saves_keep_their_biomes() -> void:
 			prev = b
 	_check(changes <= 30, "biome regions are big: %d changes along 16,000 tiles" % changes)
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+
+
+## 40% meadow, 30% swamp, 30% desert over a large area, on several seeds (+-3%).
+func shares() -> void:
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	var cfg: Dictionary = runner.get("_world_cfg")
+	for seed_value in [7, 11, 3, 21]:
+		var g := WorldGenerator.new(seed_value, cfg)
+		var counts := [0, 0, 0]
+		var n := 0
+		for y in range(-12000, 12000, 120):
+			for x in range(-12000, 12000, 120):
+				counts[g.biome_at(Vector2i(x, y))] += 1
+				n += 1
+		var m: float = 100.0 * counts[0] / n
+		var sw: float = 100.0 * counts[1] / n
+		var de: float = 100.0 * counts[2] / n
+		_check(absf(m - 40.0) <= 3.0 and absf(sw - 30.0) <= 3.0 and absf(de - 30.0) <= 3.0, "seed %d: shares %.1f / %.1f / %.1f (meadow/swamp/desert, want 40/30/30 +-3)" % [seed_value, m, sw, de])
+
+
+## Regions are at least ~1,000 tiles wide bar their tips: nearly every cell of a biome lies inside some disc
+## (radius 400, or 300 for all but a sliver) wholly in that biome (an opening of the map, on a 100-tile lattice).
+func min_width() -> void:
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	var cfg: Dictionary = runner.get("_world_cfg")
+	var n := 140  # lattice points per side (14,000 tiles)
+	var step := 100
+	for seed_value in [7, 11]:
+		var g := WorldGenerator.new(seed_value, cfg)
+		var cls := PackedInt32Array()
+		cls.resize(n * n)
+		for y in n:
+			for x in n:
+				cls[y * n + x] = g.biome_at(Vector2i((x - n / 2) * step, (y - n / 2) * step))
+		# (the sharp tips where three regions meet, and the odd neck, are narrower: a few percent of the land)
+		for pair: Array in [[4.0, 6.0], [3.0, 4.0]]:  # [disc radius in lattice steps, allowed % of land outside such discs]
+			var bad := 0
+			var total := 0
+			for b in 3:
+				var inside := _opened(cls, n, b, float(pair[0]))
+				for i in n * n:
+					if cls[i] == b and i % n > 6 and i % n < n - 7 and i / n > 6 and i / n < n - 7:
+						total += 1
+						if inside[i] == 0:
+							bad += 1
+			_check(100.0 * bad / total < float(pair[1]), "seed %d: %.1f%% of the land is in a part narrower than %d tiles (limit %.0f%%)" % [seed_value, 100.0 * bad / total, int(pair[0] * 200), float(pair[1])])
+
+
+## Opening of class `b` with a disc of `r` lattice steps: erode (keep points farther than r from
+## another class), then dilate (everything within r of a kept point).
+func _opened(cls: PackedInt32Array, n: int, b: int, r: float) -> PackedByteArray:
+	var far := _dist_to(cls, n, func(c: int) -> bool: return c != b)
+	var kept := PackedInt32Array()
+	kept.resize(n * n)
+	for i in n * n:
+		kept[i] = 1 if (cls[i] == b and far[i] >= r) else 0
+	var near := _dist_to(kept, n, func(c: int) -> bool: return c == 1)
+	var out := PackedByteArray()
+	out.resize(n * n)
+	for i in n * n:
+		out[i] = 1 if near[i] <= r else 0
+	return out
+
+
+## Chamfer distance, in lattice steps, to the nearest point that `is_source` accepts.
+func _dist_to(vals: PackedInt32Array, n: int, is_source: Callable) -> PackedFloat32Array:
+	var d := PackedFloat32Array()
+	d.resize(n * n)
+	for i in n * n:
+		d[i] = 0.0 if is_source.call(vals[i]) else 1e6
+	for y in n:
+		for x in n:
+			var i := y * n + x
+			var v := d[i]
+			if x > 0:
+				v = minf(v, d[i - 1] + 1.0)
+			if y > 0:
+				v = minf(v, d[i - n] + 1.0)
+				if x > 0:
+					v = minf(v, d[i - n - 1] + 1.4142)
+				if x < n - 1:
+					v = minf(v, d[i - n + 1] + 1.4142)
+			d[i] = v
+	for y in range(n - 1, -1, -1):
+		for x in range(n - 1, -1, -1):
+			var i := y * n + x
+			var v := d[i]
+			if x < n - 1:
+				v = minf(v, d[i + 1] + 1.0)
+			if y < n - 1:
+				v = minf(v, d[i + n] + 1.0)
+				if x < n - 1:
+					v = minf(v, d[i + n + 1] + 1.4142)
+				if x > 0:
+					v = minf(v, d[i + n - 1] + 1.4142)
+			d[i] = v
+	return d
+
+
+## Swamp water is all marsh at the new scale (walkable, slower); water elsewhere stays water; the old
+## scale never makes marsh.
+func marsh_rules() -> void:
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	var cfg: Dictionary = runner.get("_world_cfg")
+	var g := WorldGenerator.new(7, cfg)
+	var marsh := 0
+	var swamp_water := 0
+	var other_water := 0
+	for y in range(-5000, 5000, 25):
+		for x in range(-5000, 5000, 25):
+			var c := Vector2i(x, y)
+			var t := g.natural_tile(c)
+			var swamp := g.biome_at(c) == WorldGenerator.Biome.SWAMP
+			if t == WorldGenerator.Tile.WATER:
+				if swamp:
+					swamp_water += 1
+				else:
+					other_water += 1
+			elif t == WorldGenerator.Tile.MARSH:
+				marsh += 1
+				if not swamp:
+					_check(false, "marsh only in the swamp (at %s)" % c)
+	_check(marsh > 500, "there is marsh (%d cells)" % marsh)
+	_check(swamp_water == 0, "no deep water in the swamp (%d cells)" % swamp_water)
+	_check(other_water > 100, "lakes and coasts outside the swamp are still water (%d)" % other_water)
+	_check(not WorldGenerator.BLOCKING.has(WorldGenerator.Tile.MARSH), "marsh is walkable")
+	_check(WorldGenerator.BLOCKING.has(WorldGenerator.Tile.WATER), "water is not")
+	_check(g.marsh_cost() >= 1.5, "wading is slower (cost %.1f)" % g.marsh_cost())
+	_check(GridPathfinder.marsh_cost == g.marsh_cost(), "the pathfinder reads the marsh cost")
+	var scales := GridPathfinder._cell_scales(PackedByteArray([WorldGenerator.Tile.GRASS, WorldGenerator.Tile.MARSH]), 2, 1)
+	_check(is_equal_approx(scales[1], g.marsh_cost()) and scales[1] > scales[0], "marsh weighs more than grass in path search")
+	WorldGenerator.biome_scale = 1
+	var old := WorldGenerator.new(7, cfg)
+	var old_marsh := 0
+	for y in range(-3000, 3000, 30):
+		for x in range(-3000, 3000, 30):
+			if old.natural_tile(Vector2i(x, y)) == WorldGenerator.Tile.MARSH:
+				old_marsh += 1
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	_check(old_marsh == 0, "an old-scale world has no marsh (%d)" % old_marsh)
+
+
+## The long trip that used to dead end: across a big swamp on seed 7 (the waypoint chain finds a way).
+func cross_a_big_swamp() -> void:
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	var cfg: Dictionary = runner.get("_world_cfg")
+	var g := WorldGenerator.new(7, cfg)
+	var cp = preload("res://tests/test_coarse_path.gd").new(runner)
+	var tried := 0
+	for dir: Vector2 in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, 0.7), Vector2(0.7, -0.7), Vector2(-0.7, -0.7)]:
+		var run_start := -1
+		var run_end := -1
+		for r in range(150, 3000, 10):
+			var c := Vector2i((dir * r).round())
+			if g.biome_at(c) == WorldGenerator.Biome.SWAMP:
+				if run_start < 0:
+					run_start = r
+				run_end = r
+			elif run_start >= 0:
+				if run_end - run_start >= 500:
+					break
+				run_start = -1
+		if run_start < 0 or run_end - run_start < 500:
+			continue
+		var from := _open_cell(g, Vector2i((dir * (run_start - 60)).round()))
+		var to := _open_cell(g, Vector2i((dir * (run_start + 340)).round()))  # (a long hero trip: 400 tiles, 340 of them in the swamp)
+		var slowest := [0]
+		var hops: int = cp._hops(g, from, to, slowest)
+		_check(hops >= 0, "a trip from %s into the swamp to %s finds a way (%d hops)" % [from, to, hops])
+		tried += 1
+		if tried >= 2:
+			break
+	_check(tried >= 1, "seed 7 has a swamp to cross")
+
+
+func _open_cell(g: WorldGenerator, c: Vector2i) -> Vector2i:
+	for r in range(0, 40):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) == r and g.is_walkable(c + Vector2i(dx, dy)):
+					return c + Vector2i(dx, dy)
+	return c
+
+
+## A hero standing in marsh wades: slowed by the marsh cost, sunk, with ripples; on dry land not.
+func wading() -> void:
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	var cfg: Dictionary = runner.get("_world_cfg")
+	var g := WorldGenerator.new(7, cfg)
+	var marsh := Vector2i(-99999, -99999)
+	var dry := Vector2i(-99999, -99999)
+	for r in range(150, 3000, 6):
+		var c := Vector2i(r, 0)
+		if marsh.x == -99999 and g.natural_tile(c) == WorldGenerator.Tile.MARSH and g.tile_at(c) == WorldGenerator.Tile.MARSH:
+			marsh = c
+	if marsh.x == -99999:
+		_check(false, "found no marsh along the east line")
+		return
+	for dy in range(-60, 60):
+		var c2 := marsh + Vector2i(0, dy)
+		if g.tile_at(c2) == WorldGenerator.Tile.GRASS and dry.x == -99999:
+			dry = c2
+	var cw: Array = runner.call("_combat_world", 7, marsh, [], false)
+	var hero: Hero = cw[1]
+	hero.step(0.01)
+	_check(hero.is_wading(), "a hero standing in marsh wades")
+	_check(is_equal_approx(hero._wade_scale(), 1.0 / g.marsh_cost()), "and moves at 1/%.1f speed" % g.marsh_cost())
+	_check(hero.visual.get_node_or_null("Wade") != null and hero.visual.position.y > 0.0, "sunk, with a ripple ring")
+	if dry.x != -99999:
+		hero.cell = dry
+		hero.position = (cw[0] as WorldMap).map_to_local(dry)
+		hero.step(0.01)
+		_check(not hero.is_wading() and is_equal_approx(hero._wade_scale(), 1.0), "on dry land he does not")
+	(cw[0] as WorldMap).free()
+
+
+## The per-block cache of biome_at gives exactly what the full computation does.
+func block_cache_is_exact() -> void:
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	var cfg: Dictionary = runner.get("_world_cfg")
+	for seed_value in [7, 5]:
+		var g := WorldGenerator.new(seed_value, cfg)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 99
+		var bad := 0
+		for i in 30000:
+			var c := Vector2i(rng.randi_range(-9000, 9000), rng.randi_range(-9000, 9000))
+			if g._region_biome(c) != int(g._region_probe(Vector2(c)).x):
+				bad += 1
+		_check(bad == 0, "seed %d: the biome block cache is exact (%d of 30000 differ)" % [seed_value, bad])

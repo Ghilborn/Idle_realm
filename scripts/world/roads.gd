@@ -580,6 +580,8 @@ func _cost(gen: WorldGenerator, cell: Vector2i) -> float:
 	match gen.natural_tile(cell):
 		WorldGenerator.Tile.WATER:
 			return 14.0
+		WorldGenerator.Tile.MARSH:
+			return 2.2  # roads may cross a marsh (a causeway)
 		WorldGenerator.Tile.ROCK:
 			return 6.0
 		WorldGenerator.Tile.TREE:
@@ -595,6 +597,8 @@ func _highway_cost(gen: WorldGenerator, cell: Vector2i) -> float:
 	match gen.natural_tile(cell):
 		WorldGenerator.Tile.WATER:
 			return 14.0
+		WorldGenerator.Tile.MARSH:
+			return 2.0
 		WorldGenerator.Tile.ROCK:
 			return 8.0
 		WorldGenerator.Tile.TREE:

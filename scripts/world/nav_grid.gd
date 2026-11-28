@@ -240,13 +240,14 @@ func _clip_border(gen: WorldGenerator, region: Rect2i, scales: PackedFloat32Arra
 	var rw := region.size.x
 	var rh := region.size.y
 	var tall_only := PackedFloat32Array([_TALL_ONLY])[0]  # (as stored in float32)
+	var marsh_s := PackedFloat32Array([GridPathfinder.marsh_cost])[0]  # (marsh keeps its own cost)
 	for ry in rh:
 		var step := 1 if (ry == 0 or ry == rh - 1) else maxi(1, rw - 1)
 		var rx := 0
 		while rx < rw:
 			var i := ry * rw + rx
 			var s := scales[i]
-			if s > 1.0 and s != tall_only:  # (some tree beside it)
+			if s > 1.0 and s != tall_only and s != marsh_s:  # (some tree beside it)
 				var cell := region.position + Vector2i(rx, ry)
 				var t := tile(gen, cell)
 				var trees := 0

@@ -1,0 +1,19 @@
+00:01.360  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+[   58s] saved roads_ground 2048x396 77 pieces 1.14 MB png
+[   58s] ground tiles 77
+[   58s] done
+00:01.547  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+[   43s] deck pieces 64
+[   65s] ramps done, total 96
+[  185s] deck shadows 64
+[  187s] saved roads_deck 2048x975 96 pieces 1.79 MB png
+[  187s] saved roads_deck_shadow 2048x159 64 pieces 0.21 MB png
+[  187s] done
+00:01.234  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+[   21s] props 32
+[   39s] glow
+[  131s] shadows 32
+[  131s] saved roads_props 2048x274 32 pieces 0.29 MB png
+[  132s] saved roads_props_shadow 2048x426 32 pieces 0.07 MB png
+[  133s] saved roads_props_glow 2048x580 8 pieces 0.19 MB png
+[  133s] done

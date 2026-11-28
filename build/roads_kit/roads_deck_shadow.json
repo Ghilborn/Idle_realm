@@ -1,0 +1,1041 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "kit": 3,
+ "of_sheet": "roads_deck",
+ "overlay": "multiply, ground level",
+ "pages": [
+  [
+   "roads_deck_shadow.png",
+   2048,
+   159
+  ]
+ ],
+ "pieces": {
+  "board_deck_diff_a_ground": {
+   "anchor": [
+    29,
+    16
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_diff_a(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1185,
+    55,
+    58,
+    46
+   ]
+  },
+  "board_deck_diff_ab_ground": {
+   "anchor": [
+    29,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_diff_ab(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1307,
+    55,
+    60,
+    50
+   ]
+  },
+  "board_deck_diff_b_ground": {
+   "anchor": [
+    29,
+    19
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_diff_b(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1245,
+    55,
+    60,
+    49
+   ]
+  },
+  "board_deck_diff_none_ground": {
+   "anchor": [
+    29,
+    16
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_diff_none(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1125,
+    55,
+    58,
+    39
+   ]
+  },
+  "board_deck_i_a_ground": {
+   "anchor": [
+    34,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_i_a(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    351,
+    55,
+    70,
+    48
+   ]
+  },
+  "board_deck_i_ab_ground": {
+   "anchor": [
+    34,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_i_ab(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    498,
+    55,
+    73,
+    50
+   ]
+  },
+  "board_deck_i_b_ground": {
+   "anchor": [
+    34,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_i_b(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    423,
+    55,
+    73,
+    50
+   ]
+  },
+  "board_deck_i_none_ground": {
+   "anchor": [
+    34,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_i_none(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    279,
+    55,
+    70,
+    45
+   ]
+  },
+  "board_deck_j_a_ground": {
+   "anchor": [
+    36,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_j_a(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    645,
+    55,
+    72,
+    50
+   ]
+  },
+  "board_deck_j_ab_ground": {
+   "anchor": [
+    36,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_j_ab(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    794,
+    55,
+    75,
+    50
+   ]
+  },
+  "board_deck_j_b_ground": {
+   "anchor": [
+    34,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_j_b(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    719,
+    55,
+    73,
+    48
+   ]
+  },
+  "board_deck_j_none_ground": {
+   "anchor": [
+    34,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_j_none(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    573,
+    55,
+    70,
+    45
+   ]
+  },
+  "board_deck_sum_a_ground": {
+   "anchor": [
+    31,
+    16
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_sum_a(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    931,
+    55,
+    60,
+    46
+   ]
+  },
+  "board_deck_sum_ab_ground": {
+   "anchor": [
+    31,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_sum_ab(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1058,
+    55,
+    65,
+    48
+   ]
+  },
+  "board_deck_sum_b_ground": {
+   "anchor": [
+    29,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_sum_b(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    993,
+    55,
+    63,
+    48
+   ]
+  },
+  "board_deck_sum_none_ground": {
+   "anchor": [
+    29,
+    16
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_deck_sum_none(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    871,
+    55,
+    58,
+    39
+   ]
+  },
+  "board_ramp_E_1_ground": {
+   "anchor": [
+    34,
+    21
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_E_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1369,
+    55,
+    71,
+    51
+   ]
+  },
+  "board_ramp_E_2_ground": {
+   "anchor": [
+    33,
+    19
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_E_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1442,
+    55,
+    72,
+    49
+   ]
+  },
+  "board_ramp_NE_1_ground": {
+   "anchor": [
+    29,
+    19
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_NE_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    352,
+    108,
+    59,
+    49
+   ]
+  },
+  "board_ramp_NE_2_ground": {
+   "anchor": [
+    27,
+    16
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_NE_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    413,
+    108,
+    55,
+    46
+   ]
+  },
+  "board_ramp_NW_1_ground": {
+   "anchor": [
+    30,
+    15
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_NW_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    71,
+    108,
+    64,
+    45
+   ]
+  },
+  "board_ramp_NW_2_ground": {
+   "anchor": [
+    27,
+    13
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_NW_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    137,
+    108,
+    61,
+    43
+   ]
+  },
+  "board_ramp_N_1_ground": {
+   "anchor": [
+    35,
+    17
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_N_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    200,
+    108,
+    75,
+    47
+   ]
+  },
+  "board_ramp_N_2_ground": {
+   "anchor": [
+    33,
+    16
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_N_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    277,
+    108,
+    73,
+    46
+   ]
+  },
+  "board_ramp_SE_1_ground": {
+   "anchor": [
+    31,
+    17
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_SE_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1516,
+    55,
+    65,
+    47
+   ]
+  },
+  "board_ramp_SE_2_ground": {
+   "anchor": [
+    29,
+    15
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_SE_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1583,
+    55,
+    63,
+    45
+   ]
+  },
+  "board_ramp_SW_1_ground": {
+   "anchor": [
+    28,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_SW_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1798,
+    55,
+    59,
+    48
+   ]
+  },
+  "board_ramp_SW_2_ground": {
+   "anchor": [
+    24,
+    16
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_SW_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1859,
+    55,
+    53,
+    46
+   ]
+  },
+  "board_ramp_S_1_ground": {
+   "anchor": [
+    35,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_S_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1648,
+    55,
+    74,
+    50
+   ]
+  },
+  "board_ramp_S_2_ground": {
+   "anchor": [
+    32,
+    17
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_S_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1724,
+    55,
+    72,
+    47
+   ]
+  },
+  "board_ramp_W_1_ground": {
+   "anchor": [
+    33,
+    19
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_W_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1914,
+    55,
+    72,
+    49
+   ]
+  },
+  "board_ramp_W_2_ground": {
+   "anchor": [
+    32,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "board_ramp_W_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    0,
+    108,
+    69,
+    48
+   ]
+  },
+  "bridge_deck_diff_a_ground": {
+   "anchor": [
+    31,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_diff_a(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    951,
+    0,
+    61,
+    48
+   ]
+  },
+  "bridge_deck_diff_ab_ground": {
+   "anchor": [
+    31,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_diff_ab(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1078,
+    0,
+    62,
+    50
+   ]
+  },
+  "bridge_deck_diff_b_ground": {
+   "anchor": [
+    31,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_diff_b(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1014,
+    0,
+    62,
+    50
+   ]
+  },
+  "bridge_deck_diff_none_ground": {
+   "anchor": [
+    31,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_diff_none(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    888,
+    0,
+    61,
+    48
+   ]
+  },
+  "bridge_deck_i_a_ground": {
+   "anchor": [
+    37,
+    21
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_i_a(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    78,
+    0,
+    76,
+    51
+   ]
+  },
+  "bridge_deck_i_ab_ground": {
+   "anchor": [
+    37,
+    23
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_i_ab(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    234,
+    0,
+    76,
+    53
+   ]
+  },
+  "bridge_deck_i_b_ground": {
+   "anchor": [
+    37,
+    22
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_i_b(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    156,
+    0,
+    76,
+    52
+   ]
+  },
+  "bridge_deck_i_none_ground": {
+   "anchor": [
+    37,
+    21
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_i_none(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    0,
+    0,
+    76,
+    51
+   ]
+  },
+  "bridge_deck_j_a_ground": {
+   "anchor": [
+    38,
+    22
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_j_a(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    389,
+    0,
+    77,
+    52
+   ]
+  },
+  "bridge_deck_j_ab_ground": {
+   "anchor": [
+    38,
+    22
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_j_ab(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    545,
+    0,
+    77,
+    52
+   ]
+  },
+  "bridge_deck_j_b_ground": {
+   "anchor": [
+    36,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_j_b(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    468,
+    0,
+    75,
+    50
+   ]
+  },
+  "bridge_deck_j_none_ground": {
+   "anchor": [
+    36,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_j_none(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    312,
+    0,
+    75,
+    50
+   ]
+  },
+  "bridge_deck_sum_a_ground": {
+   "anchor": [
+    33,
+    19
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_sum_a(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    687,
+    0,
+    63,
+    49
+   ]
+  },
+  "bridge_deck_sum_ab_ground": {
+   "anchor": [
+    33,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_sum_ab(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    819,
+    0,
+    67,
+    50
+   ]
+  },
+  "bridge_deck_sum_b_ground": {
+   "anchor": [
+    31,
+    19
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_sum_b(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    752,
+    0,
+    65,
+    49
+   ]
+  },
+  "bridge_deck_sum_none_ground": {
+   "anchor": [
+    31,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_deck_sum_none(any _p)",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    624,
+    0,
+    61,
+    48
+   ]
+  },
+  "bridge_ramp_E_1_ground": {
+   "anchor": [
+    37,
+    22
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_E_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1142,
+    0,
+    76,
+    52
+   ]
+  },
+  "bridge_ramp_E_2_ground": {
+   "anchor": [
+    34,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_E_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1220,
+    0,
+    70,
+    50
+   ]
+  },
+  "bridge_ramp_NE_1_ground": {
+   "anchor": [
+    31,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_NE_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    156,
+    55,
+    60,
+    50
+   ]
+  },
+  "bridge_ramp_NE_2_ground": {
+   "anchor": [
+    29,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_NE_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    218,
+    55,
+    59,
+    48
+   ]
+  },
+  "bridge_ramp_NW_1_ground": {
+   "anchor": [
+    31,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_NW_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1842,
+    0,
+    65,
+    48
+   ]
+  },
+  "bridge_ramp_NW_2_ground": {
+   "anchor": [
+    28,
+    13
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_NW_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1909,
+    0,
+    62,
+    43
+   ]
+  },
+  "bridge_ramp_N_1_ground": {
+   "anchor": [
+    38,
+    19
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_N_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    0,
+    55,
+    77,
+    49
+   ]
+  },
+  "bridge_ramp_N_2_ground": {
+   "anchor": [
+    35,
+    16
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_N_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    79,
+    55,
+    75,
+    46
+   ]
+  },
+  "bridge_ramp_SE_1_ground": {
+   "anchor": [
+    33,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_SE_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1292,
+    0,
+    67,
+    50
+   ]
+  },
+  "bridge_ramp_SE_2_ground": {
+   "anchor": [
+    30,
+    17
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_SE_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1361,
+    0,
+    64,
+    47
+   ]
+  },
+  "bridge_ramp_SW_1_ground": {
+   "anchor": [
+    29,
+    19
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_SW_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1576,
+    0,
+    60,
+    49
+   ]
+  },
+  "bridge_ramp_SW_2_ground": {
+   "anchor": [
+    24,
+    16
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_SW_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1638,
+    0,
+    54,
+    46
+   ]
+  },
+  "bridge_ramp_S_1_ground": {
+   "anchor": [
+    35,
+    22
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_S_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1427,
+    0,
+    74,
+    52
+   ]
+  },
+  "bridge_ramp_S_2_ground": {
+   "anchor": [
+    32,
+    19
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_S_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1503,
+    0,
+    71,
+    49
+   ]
+  },
+  "bridge_ramp_W_1_ground": {
+   "anchor": [
+    34,
+    20
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_W_1",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1694,
+    0,
+    73,
+    50
+   ]
+  },
+  "bridge_ramp_W_2_ground": {
+   "anchor": [
+    32,
+    18
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "bridge_ramp_W_2",
+   "page": "roads_deck_shadow.png",
+   "rect": [
+    1769,
+    0,
+    71,
+    48
+   ]
+  }
+ },
+ "scale": 1.0
+}

@@ -58,6 +58,9 @@ func poi_at(cell: Vector2i) -> Dictionary:
 		var cp := g.sites.city_plan_at(cell)
 		if not cp.is_empty():
 			return city_poi(cp)
+		var tp := g.sites.town_plan_at(cell)
+		if not tp.is_empty():
+			return town_poi(tp)
 	var p := poi_in_region(region_of(cell))
 	return p if not p.is_empty() and (p["rect"] as Rect2i).has_point(cell) else {}
 
@@ -203,6 +206,8 @@ func pois_in_rect(area: Rect2i) -> Array[Dictionary]:
 	if _g().sites != null and not Dungeons.is_dungeon(area.position):
 		for cp in _g().sites.city_plans_in(area):
 			out.append(city_poi(cp))
+		for tp in _g().sites.town_plans_in(area):
+			out.append(town_poi(tp))
 	return out
 
 
@@ -243,19 +248,40 @@ func settlement_candidates(area: Rect2i) -> Array[Dictionary]:
 	if _g().sites != null and not Dungeons.is_dungeon(area.position):
 		for cp in _g().sites.city_plans_in(area):
 			out.append({"center": cp["center"], "reach": float(cp["rect"].size.x) * 0.75, "plan": cp})
+		for tp in _g().sites.town_plans_in(area):
+			out.append({"center": tp["center"], "reach": float(tp["rect"].size.x) * 0.75, "plan": tp})
 	return out
 
 
 func settlement_of(cand: Dictionary) -> Dictionary:
 	if cand.has("plan"):
-		return city_poi(cand["plan"])
+		var plan: Dictionary = cand["plan"]
+		return town_poi(plan) if String(plan.get("type", "")) == "town" else city_poi(plan)
 	return poi_in_region(cand["region"])
 
 
-## True for the locations that are settlements (villages and the extra cities).
+## True for the locations that are settlements (villages, towns and the extra cities).
 static func is_settlement(p: Dictionary) -> bool:
 	var t := String(p.get("type", ""))
-	return t == "village" or t == "city"
+	return t == "village" or t == "city" or t == "town"
+
+
+## The location of a planned town (a WorldSites town plan on a trade road), laid out the first time.
+## Its type is "city" (so the streamer, the terrain and the roads treat it like a walled city's
+## ground) with "tier": "town".
+func town_poi(plan: Dictionary) -> Dictionary:
+	var id: Vector2i = plan["id"]
+	if _city_pois.has(id):
+		return _city_pois[id]
+	var town := _g().sites.town_for_plan(plan)
+	var p := {
+		"id": id, "type": "city", "tier": "town", "label": "Town", "name": String(plan["name"]), "center": plan["center"],
+		"radius": town.clearing.size.x / 2, "rect": town.clearing, "cells": {}, "props": [], "chests": [],
+		"buildings": town.buildings, "monsters": {}, "monster_count": 0, "boss": "", "npc_specs": [],
+		"town": town, "safe": true, "anchored": false, "natural_edge": true, "city_kind": "town",
+	}
+	_city_pois[id] = p
+	return p
 
 
 ## The location of a planned extra city (a WorldSites plan), laid out the first time (seconds).
@@ -437,7 +463,8 @@ func _near_city(r: Vector2i) -> bool:
 	if g.sites == null:
 		return false
 	var margin := int(g.sites.village_cfg().get("city_margin", 24))
-	return not g.sites.city_plans_in(Rect2i(r * region, Vector2i(region, region)), margin).is_empty()
+	var area := Rect2i(r * region, Vector2i(region, region))
+	return not g.sites.city_plans_in(area, margin).is_empty() or not g.sites.town_plans_in(area, margin).is_empty()
 
 
 ## Region `r`'s extra-village dice: disabled in 3-biome overhaul (extra cities remain active).

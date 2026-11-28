@@ -18,6 +18,19 @@
 		"village": {
 			"site": 80, "green": [12, 9], "entries": [2, 3], "lane_width": 3, "home_radius": 20,
 			"homes": [2, 5], "fields": [4, 8], "field_len": [12, 20], "field_depth": [6, 9], "field_rows": [1, 2]
+		},
+		"town": {
+			"_note": "Town tier (docs/plans/towns_and_roads.md): no wall; the trade road is the main street straight through the site along `axis` (x or y, set from the road by WorldSites), widening into a square at the middle. core: placed first, in order, with anchor square (on the square) or street (nearest the middle) or yard (towards the exit end, by the road); optional: type -> chance; homes line side lanes off the street. lots: [along the street, depth] ranges per type. fence: a split-rail fence round the edge, inset from the site's rim, open where the street and lanes cross it.",
+			"site": 140, "axis": "x", "main_width": 5, "square": [24, 14], "edge_inset": 9, "fence_inset": 5, "fence_gap": 5,
+			"lane_width": 3, "lane_len": [20, 26], "lane_offset": [24, 38], "homes": [3, 6], "gap": 3,
+			"core": [["tavern", "square"], ["general_store", "square"], ["blacksmith", "street"], ["tailor", "street"], ["carpenter", "street"], ["alchemist", "street"], ["trader_yard", "yard"]],
+			"optional": {"hospital": 0.5, "stables": 0.6},
+			"lots": {
+				"tavern": {"w": [9, 11], "d": [7, 8]}, "general_store": {"w": [7, 8], "d": [6, 7]},
+				"blacksmith": {"w": [7, 8], "d": [6, 7]}, "tailor": {"w": [7, 8], "d": [6, 7]}, "carpenter": {"w": [7, 8], "d": [6, 7]},
+				"alchemist": {"w": [7, 8], "d": [6, 7]}, "trader_yard": {"w": [12, 14], "d": [9, 11]},
+				"hospital": {"w": [8, 9], "d": [7, 8]}, "stables": {"w": [7, 8], "d": [6, 7]}, "house": {"w": [5, 7], "d": [5, 7]}
+			}
 		}
 	},
 	"site": {
@@ -222,6 +235,7 @@
 		"plot_for_sale": {"open_at_night": false},
 		"shed": {"open_at_night": false},
 		"outhouse": {"open_at_night": false},
-		"barn": {"open_at_night": false}
+		"barn": {"open_at_night": false},
+		"trader_yard": {"open_at_night": false}
 	}
 }

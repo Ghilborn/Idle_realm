@@ -6,7 +6,10 @@ extends SceneTree
 ##   --value: land value overlay (SettlementLayout.land_value: dark = cheap, bright = prime).
 ##   --site=world: the home city of world seed --seed as the game lays it out (its site sampled
 ##   from the world, SiteSampler); with --tier=village, the nearest village to the origin.
-## Tiers: city, village. Small maps are scaled up so the picture is at least 760 px wide.
+## --site=overview [--size=5600 --px=3]: the world with its trade roads (orange), cities (squares by kind,
+## the home city white) and towns (white squares with a red centre), written to --out.
+## Tiers: city, village, town (--axis=x|y: the road's direction through a synthetic site; --site=world
+## shows the nearest planned town to the origin, or --town=N the N-th, its axis from the trade road). Small maps are scaled up so the picture is at least 760 px wide.
 
 const K := SettlementLayout.Kind
 
@@ -62,6 +65,10 @@ func _init() -> void:
 	var tier := "city"
 	var site_kind := "plain"
 	var out := ""
+	var axis := "x"
+	var town_nth := 0
+	var size_world := 5600
+	var px_world := 3
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seed="):
 			seed_value = int(a.trim_prefix("--seed="))
@@ -71,6 +78,14 @@ func _init() -> void:
 			site_kind = a.trim_prefix("--site=")
 		elif a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
+		elif a.begins_with("--axis="):
+			axis = a.trim_prefix("--axis=")
+		elif a.begins_with("--size="):
+			size_world = int(a.trim_prefix("--size="))
+		elif a.begins_with("--px="):
+			px_world = maxi(1, int(a.trim_prefix("--px=")))
+		elif a.begins_with("--town="):
+			town_nth = int(a.trim_prefix("--town="))
 		elif a == "--value":
 			value_overlay = true
 		elif a.begins_with("--scale="):
@@ -78,7 +93,24 @@ func _init() -> void:
 	if out == "":
 		out = "user://settlement_%s_%s_%d.png" % [tier, site_kind, seed_value]
 	var data := GameData.load_json("res://data/settlements.json")
-	if site_kind == "world":
+	if tier == "town":
+		(data["tiers"]["town"] as Dictionary)["axis"] = axis
+	if site_kind == "overview":
+		_overview(seed_value, size_world, px_world, out)
+		quit()
+		return
+	if site_kind == "world" and tier == "town":
+		var g := WorldGenerator.new(seed_value, GameData.load_json("res://data/world_gen.json"))
+		var plans := g.sites.town_plans_in(Rect2i(-9000, -9000, 18000, 18000))
+		plans.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a["center"]).length() < Vector2(b["center"]).length())
+		if plans.is_empty():
+			print("no town planned within 9000 tiles of the origin")
+			quit(1)
+			return
+		var plan: Dictionary = plans[mini(town_nth, plans.size() - 1)]
+		print("town %s at %s (axis %s, pair %s)" % [plan["name"], plan["center"], plan["axis"], plan["pair"]])
+		lay = g.sites.town_for_plan(plan).layout
+	elif site_kind == "world":
 		var g := WorldGenerator.new(seed_value, GameData.load_json("res://data/world_gen.json"))
 		var t := g.town
 		if tier == "village":
@@ -180,6 +212,10 @@ func _render(tier: String, site_kind: String, seed_value: int) -> void:
 				var q := p + Vector2i(-v.y, v.x) * o
 				if q.x >= 0 and q.y >= 0 and q.x < w * s and q.y < h * s:
 					img.set_pixelv(q, DOOR)
+	if not lay.fence.is_empty():
+		var fcol := Color8(40, 110, 40) if lay.fence["style"] == "hedge" else Color8(120, 82, 46)
+		for c: Vector2i in lay.fence["cells"]:
+			img.fill_rect(Rect2i(c * s + Vector2i(s / 3, s / 3), Vector2i(maxi(2, s / 3), maxi(2, s / 3))), fcol)
 	for lm in lay.landmarks:
 		var r: Rect2i = lm.rect
 		var col: Color = FOUNTAIN if lm.type == "fountain" or lm.type == "well" else (Color8(200, 30, 30) if lm.type == "gallows" else Color8(240, 120, 150))
@@ -278,7 +314,7 @@ const RING2: Array[String] = ["weaver", "potter", "cooper", "mason", "butcher", 
 const HOMES: Array[String] = ["house", "villa", "shack", "farmhouse", "barn"]
 const SHORT := {"bank": "BK", "general_store": "GS", "provisioner": "PV", "tavern": "TV", "inn": "IN", "baker": "BA", "jeweler": "JW",
 	"tailor": "TL", "blacksmith": "SM", "bowyer": "BW", "carpenter": "CP", "weaver": "WV", "potter": "PT", "cooper": "CO", "mason": "MS",
-	"butcher": "BT", "scribe": "SC", "alchemist": "AL", "dyer": "DY", "tanner": "TN", "house": "", "villa": "", "shack": "", "farmhouse": "", "barn": ""}
+	"butcher": "BT", "trader_yard": "YD", "hospital": "HS", "stables": "ST", "stable": "ST", "scribe": "SC", "alchemist": "AL", "dyer": "DY", "tanner": "TN", "house": "", "villa": "", "shack": "", "farmhouse": "", "barn": ""}
 const ROLE_RING1 := Color8(255, 214, 0)
 const ROLE_RING2 := Color8(255, 130, 30)
 const ROLE_TRADE := Color8(70, 130, 220)
@@ -338,7 +374,7 @@ func _legend_entries() -> Array:
 		["dock", STREET_COLOURS[K.DOCK]], ["mine", STREET_COLOURS[K.MINE], Color8(255, 60, 60)],
 		["wheat", CROPS.wheat], ["corn", CROPS.corn], ["vegetables", CROPS.vegetables],
 		["ring-1 trade", ROLE_RING1], ["ring-2 trade", ROLE_RING2], ["other trade", ROLE_TRADE], ["home", ROLE_HOME], ["landmark", LANDMARK], ["castle/throne", Color8(150, 60, 210), Color8(250, 200, 40)],
-		["fountain/well", FOUNTAIN], ["gallows", Color8(200, 30, 30)], ["stall", Color8(240, 120, 150)],
+		["fence/hedge", Color8(120, 82, 46), Color8(40, 110, 40)], ["fountain/well", FOUNTAIN], ["gallows", Color8(200, 30, 30)], ["stall", Color8(240, 120, 150)],
 		["door", DOOR], ["hitch post", HITCH], ["for sale", Color8(90, 90, 90), Color8(250, 250, 250)],
 		["tower", STREET_COLOURS[K.TOWER]], ["gatehouse", STREET_COLOURS[K.TOWER]], ["water gate", STREET_COLOURS[K.WATER_GATE], Color8(20, 20, 26)],
 		["garden", GARDEN], ["island", Color8(20, 110, 40), Color8(235, 235, 120)], ["mud yard", MUD], ["porch", PORCH], ["back bldg", Color8(105, 92, 85)], ["motte wall", Color8(170, 150, 120)],
@@ -346,3 +382,59 @@ func _legend_entries() -> Array:
 	for t in ["castle", "market", "guilds", "professions", "smelly", "garden", "residential", "slums", "docks", "mine", "village", "farmland"]:
 		e.append(["d-" + t, DISTRICT_COLOURS[t]])
 	return e
+
+
+## The land, the trade roads, the cities and the towns of world `seed_value` (routes every region of the
+## picture, so it takes a while).
+func _overview(seed_value: int, size: int, px: int, out: String) -> void:
+	var t0 := Time.get_ticks_msec()
+	var g := WorldGenerator.new(seed_value, GameData.load_json("res://data/world_gen.json"))
+	var biome_col := [Color("6f9a4a"), Color("3f6b34"), Color("8a8a5a"), Color("4f6a55"), Color("5a5048"), Color("777777"), Color("8fb85a"), Color("c8b47a")]
+	var city_col := {"port": Color(0.25, 0.45, 1.0), "mining": Color(1.0, 0.55, 0.1), "market": Color(0.95, 0.3, 0.95)}
+	var n := size / px
+	var half := size / 2
+	var im := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			var c := Vector2i(x * px - half, y * px - half)
+			var col: Color
+			match g.natural_ground(c):
+				WorldGenerator.Tile.WATER: col = Color("2f5f9f")
+				WorldGenerator.Tile.ROCK: col = Color("4a4a4a")
+				_: col = (biome_col[g.biome_at(c)] as Color).darkened(0.25)
+			im.set_pixel(x, y, col)
+	var region := g.pois.region
+	var r0 := g.pois.region_of(Vector2i(-half, -half))
+	var r1 := g.pois.region_of(Vector2i(half - 1, half - 1))
+	for ry in range(r0.y, r1.y + 1):
+		for rx in range(r0.x, r1.x + 1):
+			for c in g.roads.cells_in(Rect2i(Vector2i(rx, ry) * region, Vector2i(region, region))):
+				var k := g.roads.kind_at(c)
+				if k >= 2:
+					var p := (c + Vector2i(half, half)) / px
+					if p.x >= 0 and p.y >= 0 and p.x < n and p.y < n:
+						im.set_pixelv(p, Color(1.0, 0.45, 0.05) if k >= 3 else Color(1.0, 0.95, 0.2))
+	var area := Rect2i(-half, -half, size, size)
+	for cp in g.sites.city_plans_in(area):
+		_box(im, (cp["rect"] as Rect2i).position + Vector2i(half, half), (cp["rect"] as Rect2i).end + Vector2i(half, half), px, city_col[cp["kind"]], false)
+	_box(im, g.town.clearing.position + Vector2i(half, half), g.town.clearing.end + Vector2i(half, half), px, Color.WHITE, false)
+	var towns := g.sites.town_plans_in(area)
+	for tp in towns:
+		_box(im, (tp["rect"] as Rect2i).position + Vector2i(half, half), (tp["rect"] as Rect2i).end + Vector2i(half, half), px, Color.WHITE, true)
+	var path := ProjectSettings.globalize_path(out) if out.begins_with("res://") else out
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	im.save_png(path)
+	print("overview seed %d, %d tiles (1 px = %d): %d towns -> %s (%d ms)" % [seed_value, size, px, towns.size(), path, Time.get_ticks_msec() - t0])
+
+
+static func _box(im: Image, a: Vector2i, b: Vector2i, px: int, col: Color, filled: bool) -> void:
+	var lo := a / px
+	var hi := b / px
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			if x < 0 or y < 0 or x >= im.get_width() or y >= im.get_height():
+				continue
+			if filled:
+				im.set_pixel(x, y, Color(0.85, 0.1, 0.1) if (x - lo.x > 1 and hi.x - x > 1 and y - lo.y > 1 and hi.y - y > 1) else col)
+			elif x <= lo.x + 1 or x >= hi.x - 1 or y <= lo.y + 1 or y >= hi.y - 1:
+				im.set_pixel(x, y, col)

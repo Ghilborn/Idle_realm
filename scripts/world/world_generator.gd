@@ -245,18 +245,20 @@ func _site(i: int, j: int) -> Vector3:
 
 const _REG_BLOCK := 32  # tiles per cache block
 var _reg_safe := 140.0  # a block whose middle is this far from any border is all one biome (set from the wobble)
-var _region_blocks: Dictionary = {}  # Vector2i block -> biome, or -1 for a block a border crosses
+var _region_blocks: Dictionary = {}  # block key -> biome, or -1 for a block a border crosses
 
 
 ## Biome scale 2: the biome of the nearest site, the point first nudged by a gentle wobble. Blocks
 ## well away from every border are answered from a cache (biome_at is asked for every tile).
 func _region_biome(cell: Vector2i) -> int:
-	var key := Vector2i(cell.x >> 5, cell.y >> 5)
+	var bx := cell.x >> 5
+	var by := cell.y >> 5
+	var key := (bx << 24) ^ by  # (block coordinates stay far below 2^23)
 	_sites_lock.lock()
 	var cached: Variant = _region_blocks.get(key)
 	_sites_lock.unlock()
 	if cached == null:
-		var mid := _region_probe(Vector2(key * _REG_BLOCK) + Vector2(_REG_BLOCK / 2.0, _REG_BLOCK / 2.0))
+		var mid := _region_probe(Vector2(bx * _REG_BLOCK + _REG_BLOCK / 2, by * _REG_BLOCK + _REG_BLOCK / 2))
 		cached = int(mid.x) if mid.y > _reg_safe else -1
 		_sites_lock.lock()
 		if _region_blocks.size() > 40000:

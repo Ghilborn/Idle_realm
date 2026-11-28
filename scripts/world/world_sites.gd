@@ -646,7 +646,6 @@ var _slot_memo: Dictionary = {}  # "pair|slot" -> candidate {center, score, prio
 var _pair_memo: Dictionary = {}  # pair key -> Array[Dictionary] (town plans)
 var _block_memo: Dictionary = {}  # block -> Array[Dictionary] (plans meeting it)
 var _partner_memo: Dictionary = {}  # node id string -> Array[Dictionary] (highway partners)
-var _towns: Dictionary = {}  # town id -> SettlementTown (laid out on first use)
 
 
 var _town_dry_core := 44.0
@@ -929,14 +928,10 @@ func town_plan_at(cell: Vector2i) -> Dictionary:
 	return {}
 
 
-## The town of a plan, laid out the first time (tens of milliseconds) and kept.
+## The town of a plan, laid out now (tens of milliseconds). Not kept here: a town holds the world
+## generator, which holds these sites (a cycle that leaks at exit); Pois.town_poi keeps the result.
 func town_for_plan(plan: Dictionary) -> SettlementTown:
-	_lock.lock()
-	if not _towns.has(plan["id"]):
-		_towns[plan["id"]] = make_town(_g(), plan)
-	var t: SettlementTown = _towns[plan["id"]]
-	_lock.unlock()
-	return t
+	return make_town(_g(), plan)
 
 
 ## Lays a town out on the land of its plan: the road's axis from the plan, flat ground (the site was

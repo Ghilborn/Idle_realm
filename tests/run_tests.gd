@@ -3189,6 +3189,7 @@ func _test_fishing_and_scribing() -> void:
 		if ahead.roads._pre_job == null and ahead.roads._pre_queue.is_empty():
 			break
 	_check(not ahead.roads.links.is_empty(), "the links round the hero get made ahead")
+	ahead.roads.stop_prelink()  # (a search still under way and its Roads point at each other: that cycle leaks "resources still in use" at exit)
 	ahead.pois.finish_village_job()
 	var same := true
 	for y in range(-60, 61, 3):

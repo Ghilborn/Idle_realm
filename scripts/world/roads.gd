@@ -323,6 +323,20 @@ func _plan_link(p: Dictionary) -> Dictionary:
 	for cand in cands:
 		if Vector2(cand["center"] - center).length() - float(cand["reach"]) > best_d:
 			break
+		if cand.has("plan") and String((cand["plan"] as Dictionary).get("type", "")) == "town":
+			# A town is read from its plan (its entry and exit cells) without laying it out, so
+			# a road plan near one doesn't build the town at startup (always the plan's cells,
+			# built or not, so the roads are the same in any order).
+			var tp: Dictionary = cand["plan"]
+			if not (tp["rect"] as Rect2i).intersects(area):
+				continue
+			for ec: Vector2i in [tp["entry"], tp["exit"]]:
+				var dt := Vector2(ec - center).length()
+				if dt < best_d:
+					best_d = dt
+					best_exit = ec
+					best_name = String(tp["name"])
+			continue
 		var q := gen.pois.settlement_of(cand)
 		if q.is_empty() or not (q["rect"] as Rect2i).intersects(area):
 			continue

@@ -45,6 +45,7 @@ func chain_reaches() -> void:
 			var slowest := [0]
 			var dest: Vector2i = c + d
 			if not gen.is_walkable(dest):
+				var near := false
 				for r in range(1, 32):
 					var found := false
 					for dy in range(-r, r + 1):
@@ -56,7 +57,10 @@ func chain_reaches() -> void:
 						if found:
 							break
 					if found:
+						near = true
 						break
+				if not near:
+					continue  # (a goal inside a mountain range or lake 60+ tiles wide has no route to find; ranges may seal land off)
 			if gen.biome_at(dest) == WorldGenerator.Biome.SWAMP:
 				continue  # (a goal deep inside a swamp 200+ tiles wide may sit on an island; the long way round is for firm ground)
 			tested += 1

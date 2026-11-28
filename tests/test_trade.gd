@@ -1,150 +1,168 @@
 extends RefCounted
-## TradeNetwork (scripts/economy/trade_network.gd): bounded prices and stock, big steps equal
-## small steps, saves round-trip, the economy settles, caravan states are usable by a visual.
-## Registered in tests/run_tests.gd as one test; `check()` returns the list of failures.
+## TradeNetwork (scripts/economy/trade_network.gd): per-role price ranges, determinism, period
+## re-roll, smooth blend, best_trades, visual caravans. Registered in tests/run_tests.gd as one
+## test; `check()` returns the list of failures.
 
-const DAY := 86400.0
+const HOUR := 3600.0
 
 
-static func _net(seed_value: int, noise: bool = true) -> TradeNetwork:
-	var cfg := GameData.load_json(TradeNetwork.DATA_PATH)
-	if not noise:
-		(cfg["noise"] as Dictionary)["amplitude"] = 0.0
+static func _net(seed_value: int) -> TradeNetwork:
 	var map := TradeNetwork.sample_network(seed_value)
-	var net := TradeNetwork.new(cfg)
+	var net := TradeNetwork.new()
 	net.setup(map["nodes"], map["edges"], seed_value)
 	return net
 
 
-static func _max_diff(a: TradeNetwork, b: TradeNetwork) -> float:
-	var worst := 0.0
-	for id in a.node_ids():
-		for g in a.goods():
-			worst = maxf(worst, absf(a.stock(id, g) - b.stock(id, g)) / maxf(1.0, a.target(id, g)))
-			worst = maxf(worst, absf(a.price_factor(id, g) - b.price_factor(id, g)))
-	return worst
-
-
 static func check() -> Array[String]:
 	var fails: Array[String] = []
-	var map := TradeNetwork.sample_network(7)
-	if (map["nodes"] as Array).size() != 17 or (map["edges"] as Array).size() < 16:
-		fails.append("sample network should have 17 nodes and a connected set of edges")
+	var net := _net(7)
+	var per := net.period_seconds()
 
-	# bounded prices and stock, on two seeds, with noise on
-	for s in [7, 19]:
-		var days := 10 if s == 7 else 4
-		var net := _net(s)
-		var bounds := net.factor_bounds()
-		var bad := 0
-		for hour in 24 * days:
-			net.step(3600.0)
-			if hour % 6 != 0:
-				continue
-			for id in net.node_ids():
-				for g in net.goods():
-					var f := net.price_factor(id, g)
-					var st := net.stock(id, g)
-					if is_nan(f) or f < bounds.x - 0.0001 or f > bounds.y + 0.0001 or is_nan(st) or st < -0.0001 or st > net.target(id, g) * 3.0 + 0.001:
-						bad += 1
-		if bad > 0:
-			fails.append("seed %d: %d price or stock values left their bounds" % [s, bad])
-		if net.trips_total < 100 or net.units_moved < 1000.0:
-			fails.append("seed %d: caravans should be moving goods (trips %d, units %.0f)" % [s, net.trips_total, net.units_moved])
-		if net.price_factor("nowhere", "logs") != 1.0 or net.price_factor(net.node_ids()[0], "unobtainium") != 1.0:
-			fails.append("unknown node or item should give price factor 1.0")
+	# every roll lies inside its role's range; all three roles occur
+	var seen := {"producer": 0, "importer": 0, "neutral": 0}
+	var bad := 0
+	for period in 12:
+		for id in net.node_ids():
+			for g in net.goods():
+				var r := net.range_of(net.role(id, g))
+				var f := net.period_factor(id, g, period)
+				if f < r.x - 0.00001 or f > r.y + 0.00001:
+					bad += 1
+				seen[net.role(id, g)] = int(seen[net.role(id, g)]) + 1
+	if bad > 0:
+		fails.append("%d rolls left their role's range" % bad)
+	for k: String in seen:
+		if int(seen[k]) == 0:
+			fails.append("no %s role in the sample network" % k)
+	var pr := net.range_of(TradeNetwork.PRODUCER)
+	var ir := net.range_of(TradeNetwork.IMPORTER)
+	if pr.y > ir.x:
+		fails.append("producer range should sit below the importer range")
 
-	# same seed, same economy; another seed, another one
-	var a := _net(7)
-	var b := _net(7)
-	var c := _net(8)
-	a.step(1.0 * DAY)
-	b.step(1.0 * DAY)
-	c.step(1.0 * DAY)
-	if _max_diff(a, b) != 0.0:
-		fails.append("the same seed should give identical economies")
-	if _max_diff(a, c) < 0.01:
-		fails.append("different seeds should give different economies")
+	# blended prices stay inside the global bounds, over many times
+	var bounds := net.factor_bounds()
+	var out_of := 0
+	for step in 400:
+		var t := float(step) * 5.3 * HOUR
+		for id in net.node_ids():
+			for g in net.goods():
+				var f2 := net.price_factor(id, g, t)
+				if f2 < bounds.x - 0.00001 or f2 > bounds.y + 0.00001:
+					out_of += 1
+	if out_of > 0:
+		fails.append("%d blended prices left the bounds" % out_of)
 
-	# one big step equals many small ones (also with an odd step length)
-	var big := _net(7)
-	var hourly := _net(7)
-	var odd := _net(7)
-	big.step(2.0 * DAY)
-	for _i in 48:
-		hourly.step(3600.0)
-	var left := 2.0 * DAY
-	while left > 0.0:
-		var d := minf(left, 777.7)
-		odd.step(d)
-		left -= d
-	if _max_diff(big, hourly) > 0.001:
-		fails.append("one 2-day step differs from 48 hourly steps by %.4f" % _max_diff(big, hourly))
-	if _max_diff(big, odd) > 0.02:
-		fails.append("one 2-day step differs from odd-sized small steps by %.4f" % _max_diff(big, odd))
-
-	# offline catch-up: a very long step is quick and still valid
-	var long_net := _net(7)
-	var t0 := Time.get_ticks_msec()
-	long_net.step(20.0 * DAY)
-	var ms := Time.get_ticks_msec() - t0
-	if ms > 20000:
-		fails.append("20 days of catch-up took %d ms" % ms)
-	if absf(long_net.time - 20.0 * DAY) > 400.0:
-		fails.append("catch-up should still advance game time by the whole step")
-	for id in long_net.node_ids():
-		for g in long_net.goods():
-			var f2 := long_net.price_factor(id, g)
-			if is_nan(f2) or f2 < long_net.factor_bounds().x - 0.0001 or f2 > long_net.factor_bounds().y + 0.0001:
-				fails.append("catch-up price out of bounds at %s/%s" % [id, g])
+	# determinism: same seed same prices, other seed other prices, a pure function of time
+	var same := _net(7)
+	var other := _net(8)
+	var diff_seed := 0
+	for id in net.node_ids():
+		for g in net.goods():
+			var t2 := 100.0 * HOUR + 17.0
+			if net.price_factor(id, g, t2) != same.price_factor(id, g, t2):
+				fails.append("same seed should give the same price (%s/%s)" % [id, g])
 				break
+			if absf(net.price_factor(id, g, t2) - other.price_factor(id, g, t2)) > 0.01:
+				diff_seed += 1
+	if diff_seed < 20:
+		fails.append("a different seed should give different prices")
 
-	# save round trip, through JSON, then both carry on identically
-	var orig := _net(7)
-	orig.step(0.7 * DAY + 123.0)
-	var parsed: Variant = JSON.parse_string(JSON.stringify(orig.to_dict()))
-	if typeof(parsed) != TYPE_DICTIONARY:
-		fails.append("to_dict should survive JSON")
-	else:
-		var copy := TradeNetwork.from_dict(parsed as Dictionary, orig.cfg)
-		if _max_diff(orig, copy) > 1.0e-9 or copy.caravan_count() != orig.caravan_count() or copy.trips_total != orig.trips_total:
-			fails.append("a loaded network should equal the saved one")
-		orig.step(1.0 * DAY)
-		copy.step(1.0 * DAY)
-		if _max_diff(orig, copy) > 1.0e-6 or copy.trips_total != orig.trips_total:
-			fails.append("a loaded network should carry on exactly like the original (diff %.6f)" % _max_diff(orig, copy))
+	# period re-roll: prices change from one period to the next (mostly), and are constant within
+	# a period before the blend window
+	var changed := 0
+	var total := 0
+	for id in net.node_ids():
+		for g in net.goods():
+			total += 1
+			var p0 := net.price_factor(id, g, 0.1 * per)
+			var p0b := net.price_factor(id, g, 0.6 * per)
+			var p1 := net.price_factor(id, g, 1.1 * per)
+			if p0 != p0b:
+				fails.append("price should be constant early in a period")
+				break
+			if absf(p1 - p0) > 0.005:
+				changed += 1
+	if changed < total / 2:
+		fails.append("most prices should change when the period rolls over (%d of %d)" % [changed, total])
 
-	# the economy settles (noise off): prices drift less than 3% a day from day 7 on
-	var settle := _net(7, false)
-	for _d in 7:
-		settle.step(DAY)
-	for day in 3:
-		var before := {}
-		for id in settle.node_ids():
-			for g in settle.goods():
-				before[id + "/" + g] = settle.price_factor(id, g)
-		settle.step(DAY)
-		var sum := 0.0
-		for id in settle.node_ids():
-			for g in settle.goods():
-				sum += absf(settle.price_factor(id, g) - float(before[id + "/" + g])) / float(before[id + "/" + g])
-		var mean := sum / float(before.size())
-		if mean > 0.03:
-			fails.append("day %d: prices still move %.1f%% a day on average" % [8 + day, mean * 100.0])
+	# blend continuity: no jump at the period boundary, and the boundary value is the next roll
+	var worst := 0.0
+	for id in net.node_ids():
+		for g in net.goods():
+			var prev := net.price_factor(id, g, 2.0 * per - 1.0)
+			var next := net.price_factor(id, g, 2.0 * per)
+			worst = maxf(worst, absf(prev - next))
+			if absf(next - net.period_factor(id, g, 2)) > 0.00001:
+				fails.append("at the boundary the factor should equal the new period's roll")
+				break
+	if worst > 0.001:
+		fails.append("prices jump %.4f at a period boundary" % worst)
+	var step_worst := 0.0
+	var tt := 3.0 * per
+	var last := net.price_factor("city0", "wheat", tt)
+	for _i in 2000:
+		tt += per / 500.0
+		var cur := net.price_factor("city0", "wheat", tt)
+		step_worst = maxf(step_worst, absf(cur - last))
+		last = cur
+	if step_worst > 0.02:
+		fails.append("a price moves %.3f in one small step; the blend should be smooth" % step_worst)
 
-	# caravan states are usable by a visual walker
-	var vis := _net(7)
-	vis.step(5.0 * 3600.0)
-	var views := vis.caravan_views()
-	var travelling := 0
-	for v in views:
-		if String(v["state"]) == Caravan.TRAVEL:
-			travelling += 1
-			var p := float(v["progress"])
-			if p < 0.0 or p > 1.0 or not vis.has_node(String(v["from"])) or not vis.has_node(String(v["to"])) or String(v["from"]) == String(v["to"]):
-				fails.append("a travelling caravan needs two nodes and progress 0..1: %s" % [v])
-	if views.size() != vis.caravan_count() or vis.caravan_count() < 10:
-		fails.append("caravans should scale with node count (17 nodes -> %d caravans)" % vis.caravan_count())
-	if travelling == 0:
-		fails.append("some caravans should be on the road after 5 hours")
+	# unknown node or item
+	if net.price_factor("nowhere", "logs", 0.0) != 1.0 or net.price_factor("city0", "unobtainium", 0.0) != 1.0:
+		fails.append("unknown node or item should give factor 1.0")
+
+	# best_trades: sorted, sensible, real profits, honours the limit
+	var found := false
+	for id in net.node_ids():
+		var trades := net.best_trades(id, [], 5, 10.0 * HOUR)
+		if trades.size() > 5:
+			fails.append("best_trades ignored its limit")
+		var prev_margin := 1.0e9
+		for tr in trades:
+			found = true
+			var m := float(tr["margin"])
+			if m <= 0.0 or m > prev_margin + 0.00001:
+				fails.append("best_trades should list positive margins, best first")
+			prev_margin = m
+			if absf(net.price(String(tr["sell_at"]), String(tr["item"]), 10.0 * HOUR) - float(tr["sell_price"])) > 0.0001 or String(tr["sell_at"]) == id or String(tr["buy_at"]) != id:
+				fails.append("best_trades entry does not match the prices: %s" % [tr])
+	if not found:
+		fails.append("best_trades should find something to trade somewhere")
+	# a producer village of sardines should buy sardines cheap and have it among its best trades
+	var fish_village := ""
+	for id in net.node_ids():
+		if net.role(id, "sardine") == TradeNetwork.PRODUCER and net.role("city0", "sardine") == TradeNetwork.IMPORTER:
+			fish_village = id
+			break
+	if fish_village != "":
+		var avg_buy := 0.0
+		var avg_city := 0.0
+		for period in 20:
+			avg_buy += net.price_factor(fish_village, "sardine", (float(period) + 0.3) * per)
+			avg_city += net.price_factor("city0", "sardine", (float(period) + 0.3) * per)
+		if avg_buy >= avg_city:
+			fails.append("a sardine producer should be cheaper than a city importing sardines on average")
+	if not net.best_trades("nowhere", [], 5, 0.0).is_empty():
+		fails.append("best_trades from an unknown node should be empty")
+
+	# visual caravans: deterministic, valid, they move
+	var c1 := net.caravan_positions(5.0 * HOUR)
+	var c2 := same.caravan_positions(5.0 * HOUR)
+	var c3 := net.caravan_positions(5.0 * HOUR + 600.0)
+	if c1.is_empty() or c1.size() != c2.size():
+		fails.append("there should be caravans, the same for the same seed")
+	var moved := 0
+	for i in c1.size():
+		var v := c1[i]
+		if v != c2[i]:
+			fails.append("caravans should be a pure function of seed and time")
+			break
+		var p := float(v["progress"])
+		if p < 0.0 or p > 1.0 or not net.has_node(String(v["from"])) or not net.has_node(String(v["to"])) or v["from"] == v["to"]:
+			fails.append("bad caravan state %s" % [v])
+		if absf(float(c3[i]["progress"]) - p) > 0.0001 or c3[i]["from"] != v["from"]:
+			moved += 1
+	if moved == 0:
+		fails.append("caravans should move over time")
 	return fails

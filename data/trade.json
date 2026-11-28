@@ -1,24 +1,11 @@
 {
-	"_comment": "Abstract trade between settlements (scripts/economy/trade_network.gd). Rates are units per game hour. A node's price for a good = base_price x factor(stock): scarce stock -> dear, plentiful -> cheap, always within [factor_min, factor_max]. Caravans carry one good per trip from a cheap node to a dearer neighbour along an edge. Times are game seconds.",
-	"tick_seconds": 300,
-	"max_catchup_hours": 72,
-	"price": { "elasticity": 0.8, "factor_min": 0.35, "factor_max": 3.0, "empty_floor": 0.05, "smoothing_hours": 10 },
-	"feedback": { "demand_elasticity": 0.5, "supply_elasticity": 0.4 },
-	"stock": { "target_hours": 24, "min_target": 30, "cap_mult": 3.0, "start_spread": 0.3 },
-	"noise": { "amplitude": 0.15, "period_hours": 6, "pull": 0.3 },
-	"caravans": {
-		"per_node": 2.5,
-		"speed_tiles_per_sec": 1.0,
-		"load_seconds": 300,
-		"retry_seconds": 900,
-		"reposition_after": 3,
-		"capacity": { "city": 60, "town": 40, "village": 30 },
-		"home_weight": { "city": 3, "town": 2, "village": 1 },
-		"reserve_frac": 0.6,
-		"fill_frac": 1.0,
-		"min_load": 4,
-		"min_margin": 0.06,
-		"cost_per_tile": 0.0002
+	"_comment": "Simple trade prices (scripts/economy/trade_network.gd). Each settlement x item has a price factor rolled from a range, re-rolled every period and blended smoothly across the end of the period. The range depends on the settlement's role for that item: producer (cheap), importer (dear) or neutral. Roll = hash(world seed, node id, item, period). Hero shops multiply the factor into their prices.",
+	"period_hours": 24,
+	"blend_fraction": 0.25,
+	"ranges": {
+		"producer": [0.7, 0.95],
+		"importer": [1.1, 1.5],
+		"neutral": [0.85, 1.15]
 	},
 	"goods": {
 		"sardine":      { "base_price": 3 },
@@ -33,37 +20,24 @@
 		"pickaxe":      { "base_price": 30 }
 	},
 	"kinds": {
-		"city": {
-			"produce": { "cloth": 8, "copper_ingot": 6, "iron_ingot": 5, "pickaxe": 2 },
-			"consume": { "sardine": 10, "wheat": 12, "logs": 6, "copper_ore": 6, "iron_ore": 4, "leather": 4, "cloth": 3, "copper_ingot": 2, "iron_ingot": 1.5, "pickaxe": 1 }
-		},
-		"town": {
-			"produce": { "leather": 6, "cloth": 4, "pickaxe": 1, "wheat": 4, "logs": 3 },
-			"consume": { "sardine": 5, "wheat": 6, "logs": 3, "copper_ore": 2, "iron_ore": 1.5, "leather": 2, "cloth": 3, "copper_ingot": 1, "iron_ingot": 0.8, "pickaxe": 0.5 }
-		},
-		"village_fishing": {
-			"produce": { "sardine": 55, "logs": 8 },
-			"consume": { "sardine": 2, "wheat": 4, "logs": 2, "cloth": 1.5, "pickaxe": 0.2, "iron_ingot": 0.4 }
-		},
-		"village_mining": {
-			"produce": { "copper_ore": 30, "iron_ore": 16, "logs": 8 },
-			"consume": { "sardine": 3, "wheat": 4, "logs": 2, "cloth": 1.5, "pickaxe": 0.4, "iron_ingot": 0.3 }
-		},
-		"village_farming": {
-			"produce": { "wheat": 70, "leather": 4, "logs": 8 },
-			"consume": { "sardine": 2, "logs": 2, "cloth": 1.5, "pickaxe": 0.3, "iron_ingot": 0.3, "copper_ingot": 0.3 }
-		},
-		"village_crossroads": {
-			"produce": { "leather": 3, "wheat": 10, "logs": 8 },
-			"consume": { "sardine": 3, "wheat": 3, "logs": 2, "cloth": 2, "pickaxe": 0.3, "iron_ingot": 0.3, "copper_ingot": 0.3 }
-		}
+		"city":               { "produces": ["cloth", "copper_ingot", "iron_ingot", "pickaxe"], "imports": ["sardine", "wheat", "logs", "copper_ore", "iron_ore", "leather"] },
+		"town":               { "produces": ["leather", "cloth"], "imports": ["sardine", "copper_ore", "iron_ore", "copper_ingot", "iron_ingot", "pickaxe"] },
+		"village_fishing":    { "produces": ["sardine"], "imports": ["wheat", "cloth", "pickaxe", "iron_ingot"] },
+		"village_mining":     { "produces": ["copper_ore", "iron_ore"], "imports": ["sardine", "wheat", "cloth", "pickaxe"] },
+		"village_farming":    { "produces": ["wheat", "leather"], "imports": ["sardine", "cloth", "iron_ingot", "copper_ingot"] },
+		"village_crossroads": { "produces": [], "imports": ["sardine", "cloth", "pickaxe", "iron_ingot"] }
 	},
 	"biomes": {
-		"grassland": { "mult": { "wheat": 1.4, "leather": 1.2 }, "add": {} },
-		"forest":    { "mult": { "wheat": 0.7 }, "add": { "logs": 14 } },
-		"hills":     { "mult": { "copper_ore": 1.4, "iron_ore": 1.3 }, "add": { "logs": 3 } },
-		"swamp":     { "mult": { "wheat": 0.5, "sardine": 1.2 }, "add": { "leather": 2 } },
-		"deadwood":  { "mult": { "wheat": 0.4 }, "add": { "logs": 6 } },
-		"peaks":     { "mult": { "iron_ore": 1.6, "copper_ore": 1.2, "wheat": 0.3 }, "add": {} }
+		"grassland": { "produces": ["wheat"] },
+		"forest":    { "produces": ["logs"] },
+		"hills":     { "produces": ["copper_ore"] },
+		"swamp":     { "produces": ["leather"] },
+		"deadwood":  { "produces": ["logs"] },
+		"peaks":     { "produces": ["iron_ore"] }
+	},
+	"caravans": {
+		"per_node": 0.5,
+		"speed_tiles_per_sec": 1.0,
+		"dwell_seconds": 300
 	}
 }

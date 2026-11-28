@@ -419,7 +419,19 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 		anchored = true
 	if type == "":
 		return {"type": "", "center": center, "anchored": false, "nothing": true}
+	if not anchored and _g().mountains.is_ranged() and _rock_near(center):
+		return {"type": "", "center": center, "anchored": false, "nothing": true}  # (ranges are broad at biome scale 2: no location is built over rock)
 	return {"type": type, "center": center, "anchored": anchored, "nothing": false}
+
+
+## Is there mountain rock within a location's footprint (about 26 tiles) of `c`?
+func _rock_near(c: Vector2i) -> bool:
+	var m := _g().mountains
+	for dy in range(-26, 27, 6):
+		for dx in range(-26, 27, 6):
+			if m.is_rock(c + Vector2i(dx, dy)):
+				return true
+	return false
 
 
 ## Region `r`'s roll without generating it (cached; spacing checks).

@@ -25,6 +25,16 @@ func _cfg() -> Dictionary:
 	return runner.get("_world_cfg")
 
 
+const CITY_SEED := 11  # (seed 7's mountain ranges leave no extra city within 2600 tiles of home; seed 11 has three)
+var _city_world: WorldGenerator
+
+
+func _city_gen() -> WorldGenerator:
+	if _city_world == null:
+		_city_world = WorldGenerator.new(CITY_SEED, _cfg())
+	return _city_world
+
+
 func _gen() -> WorldGenerator:
 	if _world == null:
 		_world = WorldGenerator.new(SEED, _cfg())
@@ -166,9 +176,9 @@ func startup_budget() -> void:
 
 ## find_service sends the hero to the nearest city: an extra city when it is nearer than home.
 func nearest_city_service() -> void:
-	var g := _gen()
+	var g := _city_gen()
 	var plans := g.sites.cities_near(Vector2i.ZERO, 2600)
-	_check(not plans.is_empty(), "an extra city within 2600 tiles of seed %d's origin" % SEED)
+	_check(not plans.is_empty(), "an extra city within 2600 tiles of seed %d's origin" % CITY_SEED)
 	if plans.is_empty():
 		return
 	var plan: Dictionary = plans[0]
@@ -196,7 +206,7 @@ func nearest_city_service() -> void:
 ## An extra city streams through PoiManager like the home city: its own streamer while any of its
 ## chunks is loaded, everything freed when the hero walks away.
 func city_streams() -> void:
-	var g := _gen()
+	var g := _city_gen()
 	var plans := g.sites.cities_near(Vector2i.ZERO, 2600)
 	if plans.is_empty():
 		_check(false, "no extra city to stream")

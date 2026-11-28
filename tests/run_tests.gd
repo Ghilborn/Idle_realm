@@ -277,11 +277,17 @@ func _initialize() -> void:
 	_run("3-biome overhaul: purged monsters absent and dragon loads cleanly", _test_purged_monsters_and_dragon)
 	_run("biome scale: new worlds have big biome regions; a save from before keeps its old terrain", preload("res://tests/test_biome_scale.gd").new(self).old_saves_keep_their_biomes)
 	_run("biome scale: shares are 40% meadow, 30% swamp, 30% desert", preload("res://tests/test_biome_scale.gd").new(self).shares)
-	_run("biome scale: no region is narrower than about 1,000 tiles", preload("res://tests/test_biome_scale.gd").new(self).min_width)
+	_run("biome scale: no region is narrower than about 750 tiles, sizes vary", preload("res://tests/test_biome_scale.gd").new(self).min_width)
 	_run("biome scale: swamp water is wadeable marsh, other water is not", preload("res://tests/test_biome_scale.gd").new(self).marsh_rules)
 	_run("biome scale: a long trip across a big swamp finds a way", preload("res://tests/test_biome_scale.gd").new(self).cross_a_big_swamp)
 	_run("biome scale: the biome block cache gives the same biomes as the full rule", preload("res://tests/test_biome_scale.gd").new(self).block_cache_is_exact)
 	_run("biome scale: walkers wade in marsh (slower, sunk, ripples)", preload("res://tests/test_biome_scale.gd").new(self).wading)
+	_run("mountain ranges: 10-15% of the land", preload("res://tests/test_mountain_ranges.gd").new(self).coverage)
+	_run("mountain ranges: clear of the home city, a face within reach", preload("res://tests/test_mountain_ranges.gd").new(self).near_home)
+	_run("mountain ranges: broad bands: most rock in bands 150-500 wide", preload("res://tests/test_mountain_ranges.gd").new(self).band_width)
+	_run("mountain ranges: long chains over 2,000 tiles, with junctions", preload("res://tests/test_mountain_ranges.gd").new(self).chains_and_junctions)
+	_run("mountain ranges: passes: no sealed open land; mines and caves reachable", preload("res://tests/test_mountain_ranges.gd").new(self).passes_keep_land_connected)
+	_run("mountain ranges: old saves keep the blobs", preload("res://tests/test_mountain_ranges.gd").new(self).old_scale_unchanged)
 	_run("saves v5: v4->v5 migration remaps 8-biome keys, updates visited counts, cleans stale POIs/quests/grudge", _test_save_v5_migration)
 	_run("test_desert_enemies: desert roster, quests, body_variants, ranged attacks, and venom DoT", preload("res://tests/test_desert_enemies.gd").new(self).all)
 	_run("swamp enemies: roster, quests, giant_serpent venom, lich ranged lich_bolt, timid moose, legacy villains", _test_swamp_enemies)
@@ -1032,7 +1038,9 @@ func _test_sliders_change_behaviour() -> void:
 	_check(float(es["work"]) < float(gs["work"]) * 0.3, "Explore 100 hero still worked %.0f s" % es["work"])
 	_check(e_explored > g_explored, "explorer revealed %d tiles vs gatherer %d" % [e_explored, g_explored])
 	# Mining share 100 -> mines, never chops.
-	var miner := _spawn_hero(808, _find_quarry(_gen(808), Vector2i(150, -120), 250), {"explore": 0, "gather": 100, "mining": 100, "lumberjacking": 0}, [])  # by a mountain
+	var mg := _gen(808)
+	var near_rock := mg.mountains.nearest_rock(Vector2i.ZERO, 900, 8)  # (ranges are narrow: look where the nearest one is)
+	var miner := _spawn_hero(808, _find_quarry(mg, near_rock if near_rock.x != 99999 else Vector2i(150, -120), 250), {"explore": 0, "gather": 100, "mining": 100, "lumberjacking": 0}, [])  # by a mountain
 	var ms := _simulate(miner[1], 300.0)
 	(miner[0] as WorldMap).free()
 	_check(int(ms["plans"].get(Brain.Act.MINE, 0)) >= 2, "Mining 100 hero mined only %d times" % int(ms["plans"].get(Brain.Act.MINE, 0)))
@@ -1203,7 +1211,8 @@ func _test_quarries_and_mineable_rock() -> void:
 				rock_biomes[mb] = int(rock_biomes.get(mb, 0)) + 1
 	_check(rock_biomes.size() >= 2, "mountains should span across multiple biomes (found %s)" % [rock_biomes.keys()])
 	_check(lonely < rock_cells * 0.1, "%d of %d rocks stand alone: mountains should be solid ridges" % [lonely, rock_cells])
-	var face := _find_quarry(g, Vector2i(160, 160), 200)
+	var near_rock := g.mountains.nearest_rock(Vector2i.ZERO, 700, 8)  # (ranges are narrow: look where the nearest one is)
+	var face := _find_quarry(g, near_rock if near_rock.x != 99999 else Vector2i(160, 160), 200)
 	_check(face.x != 99999, "no mountain face to mine near the test area")
 
 
@@ -3911,7 +3920,17 @@ func _test_tavern_night_whims() -> void:
 			keeper = keeper or String(spec.get("role", "")) == "innkeeper"
 		_check(keeper, "seed %d: the tavern has an innkeeper" % s)
 	var g := WorldGenerator.new(4242, _world_cfg)
-	var vt := SettlementTown.make_village(g, Vector2i(260, 260), Vector2i(3, 3), "Oakford", "farming")
+	var site := Vector2i(260, 260)  # (a mountain range can lie over a fixed spot: take the first open one)
+	for cand: Vector2i in [Vector2i(260, 260), Vector2i(-400, 300), Vector2i(800, 800), Vector2i(-900, -500), Vector2i(1500, -700)]:
+		var rocky := 0
+		for ry in range(-120, 121, 20):
+			for rx in range(-120, 121, 20):
+				if g.mountains.is_rock(cand + Vector2i(rx, ry)):
+					rocky += 1
+		if rocky <= 4:
+			site = cand
+			break
+	var vt := SettlementTown.make_village(g, site, Vector2i(3, 3), "Oakford", "farming")
 	_check(not vt.building_named("tavern").is_empty(), "a village built via make_village has a tavern")
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]

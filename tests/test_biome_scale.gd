@@ -1,5 +1,5 @@
 extends RefCounted
-## Biome scale (owner request 2026-11-27): new worlds have biome regions ~1,600 tiles across; saves
+## Biome scale (owner request 2026-11-27): new worlds have biome regions ~1,600 tiles across, irregular and of varied size; saves
 ## made before keep the small patches they were made with (WorldGenerator.biome_scale, saved by SaveGame).
 
 var runner: Object
@@ -104,83 +104,67 @@ func shares() -> void:
 		_check(absf(m - 40.0) <= 3.0 and absf(sw - 30.0) <= 3.0 and absf(de - 30.0) <= 3.0, "seed %d: shares %.1f / %.1f / %.1f (meadow/swamp/desert, want 40/30/30 +-3)" % [seed_value, m, sw, de])
 
 
-## Regions are at least ~1,000 tiles wide bar their tips: nearly every cell of a biome lies inside some disc
-## (radius 400, or 300 for all but a sliver) wholly in that biome (an opening of the map, on a 100-tile lattice).
+## No region is narrower than 650 tiles (apart from tiny tips), and sizes vary: for every region (a connected patch of one biome, sampled on a
+## 100-tile lattice, and wholly inside the window) the narrowest width is measured as the smallest extent of
+## its points along any direction (its minimum caliper width; regions are single, convex-ish cells).
 func min_width() -> void:
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	var cfg: Dictionary = runner.get("_world_cfg")
-	var n := 140  # lattice points per side (14,000 tiles)
+	var n := 140
 	var step := 100
-	for seed_value in [7, 11]:
+	for seed_value in [7, 11, 3]:
 		var g := WorldGenerator.new(seed_value, cfg)
 		var cls := PackedInt32Array()
 		cls.resize(n * n)
 		for y in n:
 			for x in n:
 				cls[y * n + x] = g.biome_at(Vector2i((x - n / 2) * step, (y - n / 2) * step))
-		# (the sharp tips where three regions meet, and the odd neck, are narrower: a few percent of the land)
-		for pair: Array in [[4.0, 6.0], [3.0, 4.0]]:  # [disc radius in lattice steps, allowed % of land outside such discs]
-			var bad := 0
-			var total := 0
-			for b in 3:
-				var inside := _opened(cls, n, b, float(pair[0]))
-				for i in n * n:
-					if cls[i] == b and i % n > 6 and i % n < n - 7 and i / n > 6 and i / n < n - 7:
-						total += 1
-						if inside[i] == 0:
-							bad += 1
-			_check(100.0 * bad / total < float(pair[1]), "seed %d: %.1f%% of the land is in a part narrower than %d tiles (limit %.0f%%)" % [seed_value, 100.0 * bad / total, int(pair[0] * 200), float(pair[1])])
-
-
-## Opening of class `b` with a disc of `r` lattice steps: erode (keep points farther than r from
-## another class), then dilate (everything within r of a kept point).
-func _opened(cls: PackedInt32Array, n: int, b: int, r: float) -> PackedByteArray:
-	var far := _dist_to(cls, n, func(c: int) -> bool: return c != b)
-	var kept := PackedInt32Array()
-	kept.resize(n * n)
-	for i in n * n:
-		kept[i] = 1 if (cls[i] == b and far[i] >= r) else 0
-	var near := _dist_to(kept, n, func(c: int) -> bool: return c == 1)
-	var out := PackedByteArray()
-	out.resize(n * n)
-	for i in n * n:
-		out[i] = 1 if near[i] <= r else 0
-	return out
-
-
-## Chamfer distance, in lattice steps, to the nearest point that `is_source` accepts.
-func _dist_to(vals: PackedInt32Array, n: int, is_source: Callable) -> PackedFloat32Array:
-	var d := PackedFloat32Array()
-	d.resize(n * n)
-	for i in n * n:
-		d[i] = 0.0 if is_source.call(vals[i]) else 1e6
-	for y in n:
-		for x in n:
-			var i := y * n + x
-			var v := d[i]
-			if x > 0:
-				v = minf(v, d[i - 1] + 1.0)
-			if y > 0:
-				v = minf(v, d[i - n] + 1.0)
-				if x > 0:
-					v = minf(v, d[i - n - 1] + 1.4142)
-				if x < n - 1:
-					v = minf(v, d[i - n + 1] + 1.4142)
-			d[i] = v
-	for y in range(n - 1, -1, -1):
-		for x in range(n - 1, -1, -1):
-			var i := y * n + x
-			var v := d[i]
-			if x < n - 1:
-				v = minf(v, d[i + 1] + 1.0)
-			if y < n - 1:
-				v = minf(v, d[i + n] + 1.0)
-				if x < n - 1:
-					v = minf(v, d[i + n + 1] + 1.4142)
-				if x > 0:
-					v = minf(v, d[i + n - 1] + 1.4142)
-			d[i] = v
-	return d
+		var seen := PackedByteArray()
+		seen.resize(n * n)
+		var measured := 0
+		var narrowest := 1e9
+		var areas: Array[float] = []
+		for start in n * n:
+			if seen[start] == 1:
+				continue
+			var pts: Array[Vector2] = []
+			var stack: Array[int] = [start]
+			seen[start] = 1
+			var touches_edge := false
+			while not stack.is_empty():
+				var i: int = stack.pop_back()
+				var x := i % n
+				var y := i / n
+				pts.append(Vector2(x * step, y * step))
+				if x == 0 or y == 0 or x == n - 1 or y == n - 1:
+					touches_edge = true
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var nx := x + d.x
+					var ny := y + d.y
+					if nx >= 0 and ny >= 0 and nx < n and ny < n and seen[ny * n + nx] == 0 and cls[ny * n + nx] == cls[start]:
+						seen[ny * n + nx] = 1
+						stack.append(ny * n + nx)
+			if touches_edge or pts.size() < 20:
+				continue
+			var width := 1e9
+			for k in 36:
+				var dir := Vector2.from_angle(PI * k / 36.0)
+				var lo := 1e9
+				var hi := -1e9
+				for pt in pts:
+					var t := pt.dot(dir)
+					lo = minf(lo, t)
+					hi = maxf(hi, t)
+				width = minf(width, hi - lo + step)  # (+ a lattice step: the points sample the area)
+			measured += 1
+			narrowest = minf(narrowest, width)
+			areas.append(float(pts.size()) * step * step)
+		_check(measured >= 6, "seed %d: %d whole regions measured" % [seed_value, measured])
+		_check(narrowest >= 650.0, "seed %d: the narrowest region is %.0f tiles wide (at least 650)" % [seed_value, narrowest])
+		areas.sort()
+		var q1: float = areas[areas.size() / 10]
+		var q9: float = areas[areas.size() * 9 / 10]
+		_check(q9 / q1 >= 1.8 and areas[-1] / areas[0] >= 2.0, "seed %d: region sizes vary (10th-90th percentile area ratio %.1f, largest/smallest %.1f)" % [seed_value, q9 / q1, areas[-1] / areas[0]])
 
 
 ## Swamp water is all marsh at the new scale (walkable, slower); water elsewhere stays water; the old
@@ -291,7 +275,7 @@ func wading() -> void:
 	hero.step(0.01)
 	_check(hero.is_wading(), "a hero standing in marsh wades")
 	_check(is_equal_approx(hero._wade_scale(), 1.0 / g.marsh_cost()), "and moves at 1/%.1f speed" % g.marsh_cost())
-	_check(hero.visual.get_node_or_null("Wade") != null and hero.visual.position.y > 0.0, "sunk, with a ripple ring")
+	_check(hero.get_node_or_null("Wade") != null and hero.visual.position.y >= 8.0 and hero.visual.clip_children == CanvasItem.CLIP_CHILDREN_ONLY, "sunk 8 px and clipped at the knee, with a water line and ripple")
 	if dry.x != -99999:
 		hero.cell = dry
 		hero.position = (cw[0] as WorldMap).map_to_local(dry)

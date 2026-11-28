@@ -75,11 +75,13 @@ Skip approval only for mechanical tasks or explicitly delegated categories.
 
 ## 5. Time and usage management
 
-You cannot read usage meters. Ask at intake and every approval checkpoint for time until the 5-hour reset and weekly usage %. Ask once; don't nag between checkpoints.
+Read usage with `mcp__ccd_session_mgmt__get_usage` (5-hour and weekly %, reset times); ask the user only if it is unavailable.
+
+**Usage check before dispatch (no background watch):** never schedule recurring usage checks (no CronCreate/loop watches). Instead, read usage once right before sending any new job to an agent (a new Agent call or a SendMessage that starts new work). Launch only if the job's estimate leaves at least 5% of the 5-hour window to spare; otherwise shrink or split the job, wait for the reset, or tell the user. Mention usage only when it changes what you dispatch.
 
 At the start of each date and before every work wave, record elapsed time and weekly usage change. Estimate each task in minutes and token cost (S/M/L).
 
-**5-hour limit:** Launch only if estimated work fits the remaining window with 25% margin. Otherwise split, defer or inform the user.
+**5-hour limit:** Launch only if estimated work leaves at least 5% of the window to spare. Otherwise split, defer or inform the user.
 
 **Weekly limit:**
 
@@ -91,6 +93,8 @@ At the start of each date and before every work wave, record elapsed time and we
 If figures are missing, assume conservatively and say so.
 
 **ETAs:** For work exceeding 15 minutes, provide a local-time completion ETA and next approval checkpoint. Revise if delayed by more than 15 minutes.
+
+**Next-step messages:** Whenever you tell the user what you plan or have started, keep it to 2–4 short lines: what happens next, who does it, and a time estimate (minutes, plus local-time ETA when known). Always include the estimate, even for short steps. No restating the brief, no lists of rules the agent will follow.
 
 ## 6. Execution workflow
 

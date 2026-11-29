@@ -69,7 +69,7 @@ func _apply_config(cfg: Dictionary) -> void:
 	_param("wet_sand_width", sh, "wet_sand_width")
 	_param("wet_sand_alpha", sh, "wet_sand_alpha")
 	var cols: Dictionary = cfg.get("colors", {})
-	for k: String in ["shallow", "deep", "swamp_shallow", "swamp_deep", "foam", "sky", "wet_sand"]:
+	for k: String in ["shallow", "mid", "deep", "swamp_shallow", "swamp_deep", "foam", "sky", "wet_sand"]:
 		if cols.has(k):
 			var a: Array = cols[k]
 			_material.set_shader_parameter(k + "_col", Vector3(float(a[0]), float(a[1]), float(a[2])))
@@ -79,9 +79,13 @@ func _apply_config(cfg: Dictionary) -> void:
 	_param("swamp_alpha_shallow", al, "swamp_shallow")
 	_param("swamp_alpha_deep", al, "swamp_deep")
 	_param("alpha_curve", al, "curve")
+	_param("alpha_mid", al, "mid")
 	var mo: Dictionary = cfg.get("motion", {})
 	for k: String in mo:
-		_material.set_shader_parameter(k, float(mo[k]))
+		if mo[k] is Array:
+			_material.set_shader_parameter(k, Vector2(float(mo[k][0]), float(mo[k][1])))
+		else:
+			_material.set_shader_parameter(k, float(mo[k]))
 
 
 func _param(param: String, d: Dictionary, key: String) -> void:

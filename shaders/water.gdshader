@@ -9,6 +9,7 @@ uniform vec2 inv_u;
 uniform vec2 inv_v;
 uniform vec2 origin;
 uniform vec3 shallow_col = vec3(0.30, 0.66, 0.66);
+uniform vec3 mid_col = vec3(0.05, 0.50, 0.62);
 uniform vec3 deep_col = vec3(0.03, 0.14, 0.36);
 uniform vec3 swamp_shallow_col = vec3(0.28, 0.40, 0.22);
 uniform vec3 swamp_deep_col = vec3(0.07, 0.15, 0.12);
@@ -35,6 +36,12 @@ uniform float caustic_speed = 0.45;
 uniform float sparkle_strength = 1.0;
 uniform float sparkle_density = 0.78;
 uniform float sky_strength = 0.22;
+uniform vec2 drift = vec2(0.05, 0.03);  // slow surface drift, cells a second (a river would use its flow)
+uniform vec2 wave_dir = vec2(0.8, 0.6);  // waves travel this way
+uniform float wave_stretch = 2.2;  // crests are this much longer across than along
+uniform float crest_strength = 0.8;
+uniform float alpha_mid = 0.4;
+uniform float foam_crisp = 1.0;
 
 varying vec2 pp;
 
@@ -88,7 +95,7 @@ void fragment() {
 	float swamp = clamp(f.b * inv_w, 0.0, 1.0);
 	float t = TIME;
 
-	// The shore line: wobbled by slow noise and lapping in and out.
+	// Shore line: slow wobble, lapping in and out.
 	float wob = noised(pp * 2.3 + vec2(t * 0.04, -t * 0.03)).x;
 	float thr = shore_threshold + (wob - 0.5) * shore_wobble + shore_lap * sin(t * 0.9 + wob * 6.28);
 	float edge = wet - thr;  // > 0 is water
@@ -97,65 +104,83 @@ void fragment() {
 
 	// Depth: the field's own, but always shallow right at the line.
 	float shore_ramp = smoothstep(0.0, 0.30, edge);
-	float d = depth * mix(0.2, 1.0, shore_ramp);
-	float dc = pow(d, alpha_curve);
+	float d = depth * mix(0.15, 1.0, shore_ramp);
 
-	// Colour and see-through-ness fade to deep blue with depth.
-	vec3 water_c = mix(shallow_col, deep_col, smoothstep(0.0, 0.85, d));
+	// Clear cyan shallows -> turquoise -> deep saturated blue; alpha follows in three stops.
+	vec3 water_c = mix(shallow_col, mid_col, smoothstep(0.0, 0.4, d));
+	water_c = mix(water_c, deep_col, smoothstep(0.35, 1.0, d));
 	vec3 murk_c = mix(swamp_shallow_col, swamp_deep_col, smoothstep(0.0, 0.7, d));
 	vec3 col = mix(water_c, murk_c, swamp);
-	float a_s = mix(alpha_shallow, swamp_alpha_shallow, swamp);
-	float a_d = mix(alpha_deep, swamp_alpha_deep, swamp);
-	float alpha = mix(a_s, a_d, dc);
+	float a_water = mix(mix(alpha_shallow, alpha_mid, smoothstep(0.0, 0.4, d)), alpha_deep, smoothstep(0.4, 1.0, d));
+	float alpha = mix(a_water, mix(swamp_alpha_shallow, swamp_alpha_deep, d), swamp);
 
-	// Ripples: two scrolling derivative-noise layers make a surface slope.
-	vec2 q = pp * ripple_scale;
+	// Waves: ridged directional noise, crests run across the wave direction; normals from the same layers.
+	vec2 wd = normalize(wave_dir);
+	vec2 wp = vec2(dot(pp, wd), dot(pp, vec2(-wd.y, wd.x)));
+	wp.y /= wave_stretch;  // long crests
+	wp = wp * ripple_scale + (drift * t) * ripple_scale;
 	float rs = ripple_speed;
-	vec3 n1 = noised(q + vec2(t * rs, t * rs * 0.6));
-	vec3 n2 = noised(q * 1.9 + vec2(-t * rs * 0.8, t * rs * 0.5) + 17.3);
-	vec3 n3 = noised(q * 4.3 + vec2(t * rs * 1.3, -t * rs * 1.1) + 41.7);
-	vec2 slope = (n1.yz + n2.yz * 0.5 + n3.yz * 0.25) * ripple_strength * 0.1;
+	vec3 n1 = noised(wp + vec2(-t * rs, 0.0));
+	vec3 n2 = noised(wp * 2.1 + vec2(-t * rs * 1.4, 7.3));
+	vec3 n3 = noised(wp * 4.6 + vec2(-t * rs * 2.0, t * 0.1) + 31.0);
+	// ridged: crest = 1 - |2n - 1|, its slope is -/+2 dn
+	float r1 = 1.0 - abs(2.0 * n1.x - 1.0);
+	float r2 = 1.0 - abs(2.0 * n2.x - 1.0);
+	float r3 = 1.0 - abs(2.0 * n3.x - 1.0);
+	float crest = r1 * 0.5 + r2 * 0.3 + r3 * 0.2;
+	vec2 g1 = n1.yz * sign(2.0 * n1.x - 1.0) * -2.0;
+	vec2 g2 = n2.yz * sign(2.0 * n2.x - 1.0) * -2.0 * 2.1;
+	vec2 g3 = n3.yz * sign(2.0 * n3.x - 1.0) * -2.0 * 4.6;
+	vec2 sl_w = g1 * 0.5 + g2 * 0.3 + g3 * 0.2;
+	// back to the ground plane
+	vec2 slope = (wd * sl_w.x + vec2(-wd.y, wd.x) * sl_w.y / wave_stretch) * ripple_strength * 0.045;
 	vec3 nrm = normalize(vec3(-slope, 1.0));
 	vec3 light = normalize(vec3(-0.55, -0.45, 0.7));  // upper left, like the art
-	float spec = pow(max(dot(nrm, normalize(light + vec3(0.0, 0.0, 1.0))), 0.0), 70.0);
-	col *= 1.0 + (slope.x + slope.y) * 2.2;  // light and dark faces of the ripples
+	float shade = dot(nrm, light) - dot(vec3(0.0, 0.0, 1.0), light);
+	col *= 1.0 + shade * crest_strength * 2.5;  // lit faces lighter, troughs darker
+	col += shallow_col * crest * crest_strength * 0.10 * (1.0 - swamp);
+	float spec = pow(max(dot(nrm, normalize(light + vec3(0.0, 0.0, 1.0))), 0.0), 90.0);
 
-	// Sky reflection: a cool wash that moves with the slope, more in deeper water.
-	float sky = sky_strength * (0.35 + 0.65 * smoothstep(0.1, 0.9, d)) * (0.55 + (-slope.x - slope.y) * 6.0);
+	// Sky wash following the slope.
+	float sky = sky_strength * (0.3 + 0.7 * smoothstep(0.1, 0.9, d)) * (0.55 + (-slope.x - slope.y) * 6.0);
 	col += sky_col * clamp(sky, 0.0, 0.5) * (1.0 - swamp * 0.6);
 
-	// Caustics on the bed, strongest in the shallows.
+	// Caustics on the bed, in the clear shallows.
 	float shallow_w = (1.0 - smoothstep(0.0, 0.55, d)) * smoothstep(0.02, 0.15, edge);
-	float cs = caustic(pp * caustic_scale, t * caustic_speed + 3.0);
+	float cs = caustic(pp * caustic_scale + drift * t * 0.5, t * caustic_speed + 3.0);
 	float caus = cs * caustic_strength * shallow_w * (1.0 - swamp * 0.7);
 	col += vec3(1.0, 0.97, 0.80) * caus;
 	alpha = clamp(alpha + caus * 0.35, 0.0, 1.0);
 
-	// Sky sparkle: glints where the slope catches the light, picked out by fast noise.
+	// Glints: specular on the wave faces, picked out by fast noise so they twinkle.
 	float s1 = noised(pp * 9.0 + vec2(t * 0.55, t * 0.35)).x;
 	float s2 = noised(pp * 13.0 + vec2(-t * 0.45, t * 0.65) + 5.1).x;
-	float glint = smoothstep(sparkle_density, sparkle_density + 0.2, s1 * s2 * 1.7) * smoothstep(0.08, 0.6, spec + 0.25 * s1);
+	float glint = smoothstep(sparkle_density, sparkle_density + 0.15, s1 * s2 * 1.7) * smoothstep(0.05, 0.5, spec + 0.3 * crest);
+	glint += spec * 0.6;
 	glint *= sparkle_strength * (1.0 - swamp * 0.7) * smoothstep(0.1, 0.4, edge);
 	col += vec3(1.0, 0.98, 0.92) * glint;
-	alpha = max(alpha, glint);
-	col += vec3(1.0, 0.98, 0.92) * spec * 0.18;
+	alpha = max(alpha, clamp(glint, 0.0, 0.95));
 
-	// Duckweed patches in swamp water.
+	// Duckweed in swamps.
 	float weed = smoothstep(0.58, 0.72, noised(pp * 1.7 + 9.0).x) * swamp;
 	col = mix(col, vec3(0.34, 0.50, 0.16), weed * 0.7);
 	alpha = mix(alpha, 0.97, weed * 0.7);
 
-	// Foam: a ragged lapping band on the line, and a few ridges running in from it.
-	float fb = 1.0 - smoothstep(0.0, foam_width, edge);
-	float fn = noised(pp * 11.0 + vec2(t * 0.25, t * 0.15)).x;
-	float foam = fb * smoothstep(0.55, 0.8, fn * 0.8 + fb * 0.4);
-	float ridge = sin(edge * 48.0 - t * 1.8 + wob * 6.0) * 0.5 + 0.5;
-	foam += (1.0 - smoothstep(0.0, foam_width * 2.2, edge)) * smoothstep(0.85, 1.0, ridge) * smoothstep(0.4, 0.7, fn) * 0.6;
-	foam = clamp(foam, 0.0, 1.0) * (1.0 - swamp * 0.6);
+	// Foam: a crisp thin surf line on the shore with gentle lapping, a broken second line behind it,
+	// and white flecks on the highest crests.
+	float lap = 0.5 + 0.5 * sin(t * 1.1 + wob * 8.0);
+	float line_w = foam_width * mix(0.55, 1.0, lap);
+	float fn = noised(pp * 14.0 + vec2(t * 0.25, t * 0.15)).x;
+	float line = 1.0 - smoothstep(line_w * (1.0 - 0.5 * foam_crisp), line_w, edge);
+	line *= smoothstep(0.18, 0.4, fn + 0.35);
+	float ridge = sin(edge * 52.0 - t * 1.6 + wob * 6.0) * 0.5 + 0.5;
+	float second = (1.0 - smoothstep(0.0, foam_width * 2.6, edge)) * smoothstep(0.88, 1.0, ridge) * smoothstep(0.45, 0.7, fn) * 0.7;
+	float fleck = smoothstep(0.82, 0.95, crest) * smoothstep(0.55, 0.75, n3.x) * 0.5 * smoothstep(0.3, 0.8, d);
+	float foam = clamp(line + second + fleck, 0.0, 1.0) * (1.0 - swamp * 0.6);
 	col = mix(col, foam_col, foam);
-	alpha = max(alpha, foam * 0.9);
+	alpha = max(alpha, foam * 0.95);
 
-	// The wet strip of bank just above the line (darkened, glossy), then nothing.
+	// The wet strip of bank just above the line, then nothing.
 	float wet_bank = smoothstep(-wet_sand_width, -0.01, edge) * (1.0 - body);
 	float outa = alpha * body;
 	float bank_a = wet_bank * wet_sand_alpha;

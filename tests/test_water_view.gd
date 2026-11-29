@@ -51,4 +51,9 @@ static func check() -> Array[String]:
 	var one := WaterView.build_field(g2[0], g2[1], g2[2], n)
 	if one == null or one.get_pixel(9, 9).r < 0.2:
 		fails.append("a single wet cell should leave a faint field")
+	# Pond depth: 0.5 in a cell next to land, growing toward the middle.
+	var g3 := _grid(n, func(x: int, y: int) -> bool: return x >= 4 and x < 16 and y >= 4 and y < 16)
+	var dist := WaterView.shore_distance(g3[0], n)
+	if absf(dist[4 * n + 8] - 0.5) > 0.01 or dist[10 * n + 10] < 4.0 or dist[2 * n + 2] != 0.0:
+		fails.append("shore distance should be 0 on land, 0.5 at the edge and grow inward, got %.1f / %.1f" % [dist[4 * n + 8], dist[10 * n + 10]])
 	return fails

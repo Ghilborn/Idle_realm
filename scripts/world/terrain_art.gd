@@ -75,6 +75,9 @@ const WATER_LIGHT: Array[Vector2i] = [Vector2i(0, 13), Vector2i(1, 13), Vector2i
 const WATER_SWAMP: Array[Vector2i] = [Vector2i(0, 15), Vector2i(1, 15), Vector2i(2, 15), Vector2i(3, 15), Vector2i(4, 15), Vector2i(5, 15)]
 ## Banks along water (tools/blender/render_ground.py): sandy shores.
 const SHORE_SAND: Array[Vector2i] = [Vector2i(6, 15), Vector2i(7, 15), Vector2i(8, 15), Vector2i(9, 15), Vector2i(10, 15), Vector2i(11, 15)]
+## The ground tiles under water (WaterView draws the water over them). Placeholder: the sand bank tiles; switch to
+## [Vector2i(18, 15)] (the lakebed tile of feat/ground-meadow-art) once that art lands.
+const WATER_BED: Array[Vector2i] = SHORE_SAND
 const SAND_BIOMES: Array[int] = [WorldGenerator.Biome.MEADOW, WorldGenerator.Biome.DESERT]
 ## Rounded clumps only; the square full-tile grass blocks form hedge-like walls when clustered.
 const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]
@@ -299,7 +302,7 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:  # (marsh: for now the swamp's own water; real marsh art comes through the art ladder)
 			if _rendered:
 				if WaterView.active:
-					return _pick(SHORE_SAND, r)  # a bed: WaterView draws the water over it (placeholder until the lakebed tile)
+					return _pick(WATER_BED, r)  # a bed: WaterView draws the water over it (placeholder until the lakebed tile)
 				return _pick(WATER_SWAMP if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP else WATER_LIGHT, r)
 			return _pick(WATER, r)
 		WorldGenerator.Tile.ROAD:

@@ -22,7 +22,7 @@ var _material: ShaderMaterial
 var _nodes: Dictionary = {}  # chunk -> Polygon2D (or null when the chunk has no water)
 var _queue: Array[Vector2i] = []
 var _max_depth := 6.0
-var _pond_depth := 1.2
+var _pond_per_cell := 0.7  # pond depth gained per cell in from the shore
 var _marsh_depth := 0.7
 
 
@@ -45,7 +45,7 @@ func setup(map: WorldMap) -> void:
 	var cfg := config()
 	var dt: Dictionary = cfg.get("depth_texture", {})
 	_max_depth = float(dt.get("max_depth_cells", 6.0))
-	_pond_depth = float(dt.get("pond_depth_cells", 1.2))
+	_pond_per_cell = float(dt.get("pond_depth_per_cell", 0.7))
 	_marsh_depth = float(dt.get("marsh_depth_cells", 0.7))
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://shaders/water.gdshader")
@@ -173,18 +173,56 @@ func field_for_chunk(chunk: Vector2i) -> Image:
 			any = true
 			var i := y * n + x
 			wet[i] = 1.0
-			var d := _pond_depth
+			var d := -1.0  # (set below from the distance to the shore unless a big lake or river says)
 			if tile == WorldGenerator.Tile.MARSH:
 				d = _marsh_depth
 			elif gen.water != null:
 				var dw: float = gen.water.depth(cell.x, cell.y, 0.0)
 				if dw > 0.0:
 					d = maxf(dw, 0.6)
-			depth[i] = clampf(d / _max_depth, 0.0, 1.0)
+			depth[i] = clampf(d / _max_depth, 0.0, 1.0) if d >= 0.0 else -1.0
 			swamp[i] = 1.0 if (tile == WorldGenerator.Tile.MARSH or gen.biome_at(cell) == WorldGenerator.Biome.SWAMP) else 0.0
 	if not any:
 		return null
+	# Ponds and anything WaterSystem has no depth for: 0 at the shore, rising with the distance in from it.
+	var dist := shore_distance(wet, n)
+	for i in n * n:
+		if depth[i] < 0.0:
+			depth[i] = clampf(dist[i] * _pond_per_cell / _max_depth, 0.0, 1.0)
 	return build_field(wet, depth, swamp, n)
+
+
+## Distance (in cells, chamfer) from each cell to the nearest dry one: 0 on land, ~0.5 in a wet cell next to land.
+static func shore_distance(wet: PackedFloat32Array, n: int) -> PackedFloat32Array:
+	var d := PackedFloat32Array()
+	d.resize(n * n)
+	var big := 1000.0
+	for i in n * n:
+		d[i] = big if wet[i] > 0.5 else 0.0
+	for pass_i in 2:
+		var ys := range(n) if pass_i == 0 else range(n - 1, -1, -1)
+		for y in ys:
+			var xs := range(n) if pass_i == 0 else range(n - 1, -1, -1)
+			for x in xs:
+				var best := d[y * n + x]
+				for dy in [-1, 0, 1]:
+					for dx in [-1, 0, 1]:
+						if dx == 0 and dy == 0:
+							continue
+						if (pass_i == 0 and (dy > 0 or (dy == 0 and dx > 0))) or (pass_i == 1 and (dy < 0 or (dy == 0 and dx < 0))):
+							continue
+						var xx: int = x + dx
+						var yy: int = y + dy
+						if xx < 0 or yy < 0 or xx >= n or yy >= n:
+							continue
+						best = minf(best, d[yy * n + xx] + (1.414 if dx != 0 and dy != 0 else 1.0))
+				d[y * n + x] = best
+	for i in n * n:
+		if d[i] >= big:
+			d[i] = 8.0  # (no land in the window at all: as deep as it gets here)
+		elif wet[i] > 0.5:
+			d[i] -= 0.5  # (the cell centre is half a cell inside the shore line)
+	return d
 
 
 ## Pure part: raw per-cell wetness (0/1), depth (0..1) and swamp (0/1) on an n x n grid (the field's own

@@ -77,7 +77,7 @@ float caustic(vec2 uv, float t) {
 	}
 	c /= 3.0;
 	c = 1.17 - pow(c, 1.4);
-	return clamp(pow(abs(c), 8.0), 0.0, 1.0);
+	return clamp(pow(abs(c), 12.0) * 1.4, 0.0, 1.0);
 }
 
 void fragment() {
@@ -113,10 +113,12 @@ void fragment() {
 	float rs = ripple_speed;
 	vec3 n1 = noised(q + vec2(t * rs, t * rs * 0.6));
 	vec3 n2 = noised(q * 1.9 + vec2(-t * rs * 0.8, t * rs * 0.5) + 17.3);
-	vec2 slope = (n1.yz + n2.yz * 0.5) * ripple_strength * 0.1;
+	vec3 n3 = noised(q * 4.3 + vec2(t * rs * 1.3, -t * rs * 1.1) + 41.7);
+	vec2 slope = (n1.yz + n2.yz * 0.5 + n3.yz * 0.25) * ripple_strength * 0.1;
 	vec3 nrm = normalize(vec3(-slope, 1.0));
 	vec3 light = normalize(vec3(-0.55, -0.45, 0.7));  // upper left, like the art
-	float spec = pow(max(dot(nrm, normalize(light + vec3(0.0, 0.0, 1.0))), 0.0), 40.0);
+	float spec = pow(max(dot(nrm, normalize(light + vec3(0.0, 0.0, 1.0))), 0.0), 70.0);
+	col *= 1.0 + (slope.x + slope.y) * 2.2;  // light and dark faces of the ripples
 
 	// Sky reflection: a cool wash that moves with the slope, more in deeper water.
 	float sky = sky_strength * (0.35 + 0.65 * smoothstep(0.1, 0.9, d)) * (0.55 + (-slope.x - slope.y) * 6.0);
@@ -145,9 +147,9 @@ void fragment() {
 
 	// Foam: a ragged lapping band on the line, and a few ridges running in from it.
 	float fb = 1.0 - smoothstep(0.0, foam_width, edge);
-	float fn = noised(pp * 6.0 + vec2(t * 0.25, t * 0.15)).x;
-	float foam = fb * smoothstep(0.45, 0.85, fn * 0.8 + fb * 0.45);
-	float ridge = sin(edge * 34.0 - t * 1.8 + wob * 6.0) * 0.5 + 0.5;
+	float fn = noised(pp * 11.0 + vec2(t * 0.25, t * 0.15)).x;
+	float foam = fb * smoothstep(0.55, 0.8, fn * 0.8 + fb * 0.4);
+	float ridge = sin(edge * 48.0 - t * 1.8 + wob * 6.0) * 0.5 + 0.5;
 	foam += (1.0 - smoothstep(0.0, foam_width * 2.2, edge)) * smoothstep(0.85, 1.0, ridge) * smoothstep(0.4, 0.7, fn) * 0.6;
 	foam = clamp(foam, 0.0, 1.0) * (1.0 - swamp * 0.6);
 	col = mix(col, foam_col, foam);

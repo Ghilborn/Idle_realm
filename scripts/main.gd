@@ -884,6 +884,8 @@ func _process(delta: float) -> void:
 		if WorldMap.mountain_material != null:
 			WorldMap.mountain_material.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30))
 			WorldMap.mountain_material.set_shader_parameter("enabled", 1.0 if bool(Settings.get_value("see_through")) else 0.0)
+	if world != null and world.sway != null and hero != null:
+		world.sway.step(delta, hero.global_position)  # grass parts round the hero and springs back
 	# Underground is dark.
 	if darkness and hero:
 		var tint: Array = Life.data()["night_tint"]

@@ -136,6 +136,11 @@ No code dumps or lengthy explanations. If unclear, follow up with the same agent
 ### Phase 4 — Verify
 
 - Haiku runs builds, tests and balance simulations; reports pass/fail and first relevant error lines.
+- **Keep checks short (owner rule):**
+  - When briefing agents on checks, tell them to run long simulation tests (hours of game time, many seeds or heroes) at full length only when the change touches their area. Simulations unrelated to the change run shortened (fewer game hours or seeds, the same kinds of assertions) or not at all. Example: a water change runs the water and world tests in full, not the traits or house tests.
+  - A full-length run of everything is for before a merge to main, and then only once.
+  - Every Godot run gets a timeout.
+  - The aim is checks of about 10 minutes, not an hour.
 - Sonnet owns fixes; maximum two attempts per issue. Then diagnose personally or ask the user.
 - Review integration points and interface changes, not every diff.
 - Reject work below the quality standard with specific corrections.

@@ -16,27 +16,26 @@ static func load_config() -> Dictionary:
 	return GameData.load_json("res://data/sway.json")
 
 
-## `reduced` (data flag or Settings "reduced_motion") stills the wind and halves the parting.
+## Reduced motion (data flag or Settings "reduced_motion") means no sway at all: no materials, no cost.
 func _init(config: Dictionary = {}) -> void:
 	cfg = config if not config.is_empty() else load_config()
 	_reduced = bool(cfg.get("reduced_motion", false)) or Settings.get_value("reduced_motion") == true
-	if bool(cfg.get("enabled", true)) and not OS.get_cmdline_user_args().has("--nosway"):  # (--nosway: dev, for before/after shots)
+	if bool(cfg.get("enabled", true)) and not _reduced and not OS.get_cmdline_user_args().has("--nosway"):  # (--nosway: dev, for before/after shots)
 		material = ShaderMaterial.new()
 		material.shader = load("res://shaders/grass_sway.gdshader")
 		var wind: Dictionary = cfg.get("wind", {})
 		var push: Dictionary = cfg.get("push", {})
-		var wscale := float(cfg.get("reduced_wind_scale", 0.0)) if _reduced else 1.0
-		var pscale := float(cfg.get("reduced_push_scale", 0.5)) if _reduced else 1.0
 		material.set_shader_parameter("cell_px", float(TerrainArt.cell_px()))
 		material.set_shader_parameter("wind_amp", float(wind.get("amp", 2.6)))
-		material.set_shader_parameter("wind_on", wscale)
+		material.set_shader_parameter("wind_on", 1.0)
 		material.set_shader_parameter("wind_speed", float(wind.get("speed", 1.7)))
 		material.set_shader_parameter("gust_speed", float(wind.get("gust_speed", 0.45)))
 		material.set_shader_parameter("gust_scale", float(wind.get("gust_scale", 0.006)))
 		var wd: Array = wind.get("dir", [1.0, 0.25])
 		material.set_shader_parameter("wind_dir", Vector2(float(wd[0]), float(wd[1])))
 		material.set_shader_parameter("radius", float(push.get("radius", 46.0)))
-		material.set_shader_parameter("bend", float(push.get("bend", 15.0)) * pscale)
+		material.set_shader_parameter("bend", float(push.get("bend", 15.0)))
+		material.set_shader_parameter("flatten", float(push.get("flatten", 3.0)))
 		material.set_shader_parameter("squash", float(push.get("squash", 0.5)))
 		material.set_shader_parameter("base_v", float(push.get("base_v", 0.72)))
 		material.set_shader_parameter("shade", float(push.get("shade", 0.1)))
@@ -46,7 +45,8 @@ func _init(config: Dictionary = {}) -> void:
 		carpet_material.set_shader_parameter("base_v", float(c.get("base_v", 1.0)))
 		carpet_material.set_shader_parameter("h_pow", float(c.get("h_pow", 1.0)))
 		carpet_material.set_shader_parameter("wind_amp", float(wind.get("amp", 2.6)) * float(c.get("wind_mul", 2.5)))
-		carpet_material.set_shader_parameter("bend", float(push.get("bend", 15.0)) * pscale * float(c.get("bend_mul", 1.6)))
+		carpet_material.set_shader_parameter("flatten", float(push.get("flatten", 3.0)) * float(c.get("flatten_mul", 2.0)))
+		carpet_material.set_shader_parameter("bend", float(push.get("bend", 15.0)) * float(c.get("bend_mul", 1.6)))
 
 
 ## Eased spring-back: 1 at once, then (1 + k t) e^(-k t): fast at first, no overshoot, exactly 0 at `life`.
@@ -78,8 +78,17 @@ func step(delta: float, pos: Vector2) -> void:
 			_trail.pop_back()
 	if material != null:
 		var list := PackedVector4Array(pushers_at(pos, 1.0, true))
-		material.set_shader_parameter("pushers", list)
-		carpet_material.set_shader_parameter("pushers", list)
+		var r := float(cfg.get("push", {}).get("radius", 56.0)) + 70.0  # + a tile: the vertex test is on the corners
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for p in list:
+			if p.z > 0.001:
+				lo = lo.min(Vector2(p.x, p.y))
+				hi = hi.max(Vector2(p.x, p.y))
+		var area := Vector4(lo.x - r, lo.y - r, hi.x + r, hi.y + r)
+		for m: ShaderMaterial in [material, carpet_material]:
+			m.set_shader_parameter("pushers", list)
+			m.set_shader_parameter("area", area)
 
 
 ## The shader's pusher list: the hero first, then the trail with its fading strengths.

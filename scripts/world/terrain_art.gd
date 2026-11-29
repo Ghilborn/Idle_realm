@@ -298,6 +298,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 	match tile:
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:  # (marsh: for now the swamp's own water; real marsh art comes through the art ladder)
 			if _rendered:
+				if WaterView.active:
+					return _pick(SHORE_SAND, r)  # a bed: WaterView draws the water over it (placeholder until the lakebed tile)
 				return _pick(WATER_SWAMP if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP else WATER_LIGHT, r)
 			return _pick(WATER, r)
 		WorldGenerator.Tile.ROAD:

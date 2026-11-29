@@ -54,6 +54,7 @@ var grass: TileMapLayer  # the voxel grass carpet over grassy ground (under ever
 var raised_objects: Array[TileMapLayer] = []
 var _height_art: Dictionary = {}  # cell -> HeightArt (cliff faces, ramps, stairs)
 var tile_set: TileSet
+var water_view: WaterView  # translucent moving water over the ground (null when off)
 ## Draw all loaded terrain, not only explored cells (no black or fog around the hero).
 ## Exploring still reveals the Map tab and the minimap.
 var reveal_all := true
@@ -79,6 +80,12 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	ground = _layer("Ground", -2, false)
 	# Soft edges between kinds of ground, drawn just above it (same z, later in the tree).
 	blends = [_layer("BlendA", -2, false), _layer("BlendB", -2, false), _layer("BlendC", -2, false), _layer("BlendD", -2, false)]
+	WaterView.active = reveal_all and WaterView.wanted()
+	water_view = null
+	if WaterView.active:
+		water_view = WaterView.new()
+		add_child(water_view)  # (above the fringes, below the grass carpet and everything that stands)
+		water_view.setup(self)
 	grass = _layer("Grass", -1, false)
 	fog = _layer("Fog", -1, false)
 	objects = _layer("Objects", 0, true)
@@ -543,11 +550,15 @@ func _load_chunk(chunk: Vector2i, force_defer := false) -> void:
 	if force_defer or (defer_draws and (absi(chunk.x - focus_chunk.x) > 1 or absi(chunk.y - focus_chunk.y) > 1)):
 		_loaded[chunk] = PackedByteArray()  # (tile_cached falls back to the generator meanwhile)
 		chunk_loaded.emit(chunk)
+		if water_view != null:
+			water_view.queue_chunk(chunk)
 		_mountain_queue.append(chunk)
 		_draw_queue[chunk] = 0  # cached and drawn a little each frame (see _process), nearest first
 		return
 	_loaded[chunk] = _chunk_tiles(chunk)
 	chunk_loaded.emit(chunk)
+	if water_view != null:
+		water_view.queue_chunk(chunk)
 	_mountain_queue.append(chunk)  # (built a chunk per frame, so loading never stalls)
 	for y in chunk_size:
 		for x in chunk_size:
@@ -555,6 +566,8 @@ func _load_chunk(chunk: Vector2i, force_defer := false) -> void:
 
 
 func _unload_chunk(chunk: Vector2i) -> void:
+	if water_view != null:
+		water_view.free_chunk(chunk)
 	_free_mountains(chunk)
 	_draw_queue.erase(chunk)
 	if _undrawn.has(chunk):
@@ -808,6 +821,8 @@ func _process(_delta: float) -> void:
 			if _loaded.has(gone_chunk):
 				_unload_chunk(gone_chunk)
 		tw = Prof.add("unload", tw)
+	if water_view != null and not catching_up:
+		water_view.step(focus_chunk)
 	_poll_mountain_jobs()
 	if _mountain_queue.is_empty() or catching_up:
 		return

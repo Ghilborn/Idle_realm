@@ -1,0 +1,43 @@
+{
+	"enabled": true,
+	"depth_texture": {
+		"max_depth_cells": 6.0,
+		"pond_depth_cells": 2.6,
+		"marsh_depth_cells": 0.7
+	},
+	"shore": {
+		"threshold": 0.5,
+		"wobble": 0.14,
+		"lap": 0.035,
+		"foam_width": 0.2,
+		"wet_sand_width": 0.13,
+		"wet_sand_alpha": 0.5
+	},
+	"colors": {
+		"shallow": [0.16, 0.55, 0.64],
+		"deep": [0.03, 0.14, 0.36],
+		"swamp_shallow": [0.28, 0.40, 0.22],
+		"swamp_deep": [0.07, 0.15, 0.12],
+		"foam": [0.93, 0.97, 0.98],
+		"sky": [0.62, 0.80, 0.98],
+		"wet_sand": [0.36, 0.29, 0.20]
+	},
+	"alpha": {
+		"shallow": 0.42,
+		"deep": 0.93,
+		"swamp_shallow": 0.62,
+		"swamp_deep": 0.96,
+		"curve": 0.8
+	},
+	"motion": {
+		"ripple_scale": 3.2,
+		"ripple_strength": 0.55,
+		"ripple_speed": 0.35,
+		"caustic_scale": 1.1,
+		"caustic_strength": 0.35,
+		"caustic_speed": 0.45,
+		"sparkle_strength": 1.0,
+		"sparkle_density": 0.78,
+		"sky_strength": 0.22
+	}
+}

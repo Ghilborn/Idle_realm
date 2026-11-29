@@ -68,7 +68,7 @@ func _ready() -> void:
 	_prof("start")
 	await _load_step("Shaping the land…", 0.05)
 	var pre: Dictionary = {}
-	if _staged and session.has_prefetch(_save_path):  # "Continue": the world was made while the menu was open
+	if _staged and session.has_prefetch_for(_save_path, new_spec):  # "Continue": the world was made while the menu was open
 		var t_wait := Time.get_ticks_msec()
 		while session.prefetch_busy():
 			await _load_step("Shaping the land…", 0.05 + 0.25 * minf(1.0, (Time.get_ticks_msec() - t_wait) / 5000.0))

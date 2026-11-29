@@ -216,6 +216,7 @@ func _show_create() -> void:
 	_features = {}
 	_custom = {}
 	_seed = randi_range(1, 2_000_000_000)
+	_session().prefetch(_session().seed_key(_seed))  # (this world is made while a name and a class are picked)
 	_stats = (Archetypes.get_def(_class_id).get("stats", Attributes.defaults()) as Dictionary).duplicate()
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 12)
@@ -310,6 +311,7 @@ func _show_create() -> void:
 	col.add_child(_traits_label)
 	col.add_child(_button("Roll a different personality", func() -> void:
 		_seed = randi_range(1, 2_000_000_000)
+		_session().prefetch(_session().seed_key(_seed))
 		_refresh_create(), 22, 64))
 	var note := _label("Each character gets their own world.", 18, Color(1, 1, 1, 0.4))
 	col.add_child(note)

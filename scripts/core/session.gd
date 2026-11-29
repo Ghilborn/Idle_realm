@@ -95,10 +95,11 @@ func start_new(spec: Dictionary) -> void:
 ## made ahead for another character is put away first (its worker can't be stopped half way).
 func _enter_game(title: String) -> void:
 	show_loading(title, "Starting…", 0.02)
-	_want = save_path if has_prefetch(save_path) else ""
+	var key := _entry_key()
+	_want = key
 	await get_tree().process_frame
 	await get_tree().process_frame  # (drawn, not just built)
-	if not _pre.is_empty() and String(_pre["path"]) != save_path:
+	if not _pre.is_empty() and String(_pre["path"]) != key:
 		while _pre_busy():
 			show_loading("", "Putting the last world away…", 0.02)
 			await get_tree().process_frame
@@ -127,6 +128,29 @@ func prefetch(path: String) -> void:
 		_start_prefetch()
 
 
+## What the world made ahead has to be called for the game being entered: the character's save, or for a new
+## character the seed the creation screen showed (`seed_key`); "" when nothing made ahead is that world.
+func _entry_key() -> String:
+	if has_prefetch(save_path):
+		return save_path
+	if not new_character.is_empty() and has_prefetch(seed_key(int(new_character.get("seed", 0)))):
+		return seed_key(int(new_character["seed"]))
+	return ""
+
+
+## The name of the world made ahead for a new character (the seed is chosen on the creation screen, so the world
+## can be made while the player picks a name and a class).
+static func seed_key(seed_value: int) -> String:
+	return "seed:%d" % seed_value
+
+
+## True when what is made ahead is the world of the game about to be entered (`path`'s character, or `spec`'s seed).
+func has_prefetch_for(path: String, spec: Dictionary) -> bool:
+	if has_prefetch(path):
+		return true
+	return not spec.is_empty() and has_prefetch(seed_key(int(spec.get("seed", 0))))
+
+
 ## True when the world for `path` is being made ahead (or is ready).
 func has_prefetch(path: String) -> bool:
 	return not _pre.is_empty() and String(_pre["path"]) == path
@@ -153,21 +177,23 @@ func take_prefetch() -> Dictionary:
 func _start_prefetch() -> void:
 	if _want == "":
 		return
-	var d := SaveGame.read(_want)  # (sets the layout version this world is made with)
-	if d.is_empty():
+	var is_new := _want.begins_with("seed:")  # (a new character's world: no save, no cache, the hero starts at the town)
+	var d := SaveGame.read("user://no_such_save.dat" if is_new else _want)  # (sets the layout version this world is made with)
+	if d.is_empty() and not is_new:
 		_want = ""
 		return
-	var seed_value := int(d.get("seed", 0))
-	var cell: Variant = (d.get("hero", {}) as Dictionary).get("cell", null)
+	var seed_value := int(_want.substr(5)) if is_new else int(d.get("seed", 0))
+	var cell: Variant = null if is_new else (d.get("hero", {}) as Dictionary).get("cell", null)
 	var cfg := GameData.load_json("res://data/world_gen.json")
 	var made: Array = []
-	_pre = {"path": _want, "seed": seed_value, "cell": cell, "phase": "world", "made": made}
-	var cache_path := WorldCache.path_for(_want)
+	_pre = {"path": _want, "seed": seed_value, "cell": cell, "phase": "world", "made": made, "new": is_new}
+	var cache_path := "" if is_new else WorldCache.path_for(_want)
 	_pre["task"] = WorkerThreadPool.add_task(func() -> void:
-		var gen := WorldGenerator.new(seed_value, cfg, WorldCache.read(cache_path, seed_value))  # (the world cache, if a valid one)
+		var gen := WorldGenerator.new(seed_value, cfg, {} if cache_path == "" else WorldCache.read(cache_path, seed_value))  # (the world cache, if a valid one)
 		made.append(gen)
-		if cell is Vector2i:
-			gen.waystones.near(cell, 90.0)  # (what placing the hero there looks up)
+		var at: Variant = gen.town.spawn_cell if cache_path == "" else cell  # (a new hero starts at the town)
+		if at is Vector2i:
+			gen.waystones.near(at, 90.0)  # (what placing the hero there looks up)
 		SettlementStreamer.warm_up_scenery())
 
 
@@ -184,6 +210,8 @@ func _process(_delta: float) -> void:
 			if _want != String(_pre["path"]):
 				_restart_prefetch()
 				return
+			if (_pre["cell"] is Vector2i) == false and bool(_pre.get("new", false)):
+				_pre["cell"] = (_pre["generator"] as WorldGenerator).town.spawn_cell
 			var gen: WorldGenerator = _pre["generator"]
 			var looks: Array = SettlementStreamer.townsfolk_looks(gen.town).filter(func(l: Array) -> bool:
 				return not HeroSprites.is_cached(l[0], l[1], HeroSprites.WALK_ONLY_COLUMNS))

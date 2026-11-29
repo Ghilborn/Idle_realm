@@ -319,7 +319,9 @@ func _plan_link(p: Dictionary) -> Dictionary:
 	# best exit so far: the same choice as reading every location in the area, without laying
 	# out every village for miles round; roadmap 14.10.)
 	var area := Rect2i(center - Vector2i(_link_radius, _link_radius), Vector2i(_link_radius * 2, _link_radius * 2))
+	var tsc := Time.get_ticks_usec()
 	var cands := gen.pois.settlement_candidates(area)
+	Prof.add("roads.settle_cands", tsc)
 	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return Vector2(a["center"] - center).length() - float(a["reach"]) < Vector2(b["center"] - center).length() - float(b["reach"]))
 	for cand in cands:
@@ -339,7 +341,9 @@ func _plan_link(p: Dictionary) -> Dictionary:
 					best_exit = ec
 					best_name = String(tp["name"])
 			continue
+		var tso := Time.get_ticks_usec()
 		var q := gen.pois.settlement_of(cand)
+		Prof.add("roads.settlement_of", tso)
 		if q.is_empty() or not (q["rect"] as Rect2i).intersects(area):
 			continue
 		if not Pois.is_settlement(q) or q["id"] == p["id"] or q.get("town") == null:
@@ -357,7 +361,9 @@ func _plan_link(p: Dictionary) -> Dictionary:
 	if gen.sites != null and gen.sites.highways_on():
 		var gate := _gate_rect(center)
 		if not _trade_ready(gate):
+			var ttb := Time.get_ticks_usec()
 			_trade_build_now(gate)
+			Prof.add("roads.trade_build", ttb)
 		var np := _nearest_net(center, int(_f("snap_radius", 120.0)))
 		if np != NO_CELL:
 			var nd := Vector2(np - center).length()
@@ -632,7 +638,9 @@ func _trade_points(hw: Dictionary) -> Array[Vector2i]:
 		return _trade_pts[key]
 	var a: Dictionary = hw["a"]
 	var b: Dictionary = hw["b"]
+	var twp := Time.get_ticks_usec()
 	var wps := trade_waypoints(a, b)
+	Prof.add("roads.waypoints", twp)
 	var out: Array[Vector2i] = [WorldSites.site_edge(a, (wps[0] if not wps.is_empty() else b["center"]))]
 	out.append_array(wps)
 	out.append(WorldSites.site_edge(b, (wps[wps.size() - 1] if not wps.is_empty() else a["center"])))
@@ -662,7 +670,9 @@ func _trade_near(area: Rect2i) -> Array[Dictionary]:
 	var block := Vector2i(floori(float(area.get_center().x) / HW_BLOCK), floori(float(area.get_center().y) / HW_BLOCK))
 	var key := "%d,%d" % [block.x, block.y]
 	if not _hw_cache.has(key):
+		var thn := Time.get_ticks_usec()
 		_hw_cache[key] = gen.sites.highways_near(Rect2i(block * HW_BLOCK, Vector2i(HW_BLOCK, HW_BLOCK)).grow(HW_REACH))
+		Prof.add("roads.highways_near", thn)
 	for hw: Dictionary in _hw_cache[key]:
 		if _trade_rect(hw).intersects(area):
 			out.append(hw)
@@ -947,24 +957,9 @@ class RouteJob:
 	## Works until `until_usec` (Time.get_ticks_usec()); true once the route is done.
 	func step(until_usec: int) -> bool:
 		if _phase == 0:
-			var tcost := Time.get_ticks_usec()
-			var gen := _roads._g()
-			var n := _w * _h
-			var half := Vector2i(_coarse / 2, _coarse / 2)
-			var discount := _roads._f("network_discount", 0.6)
-			while _next < n:
-				var at := _origin + Vector2i(_next % _w, _next / _w)
-				var cell := at * _coarse + half
-				var c := _roads._highway_cost(gen, cell) if _level == Roads.LEVEL_TRADE else _roads._cost(gen, cell)
-				if _net[_next] == 1:
-					c *= discount
-				_cost[_next] = c
-				_next += 1
-				if (_next & 7) == 0 and Time.get_ticks_usec() >= until_usec:
-					break
-			Prof.add("roads.rcost", tcost)
-			if _next < n:
-				return false
+			# (the cost of a cell is worked out when the search first reads it: a search takes in a small part of the
+			# ground its box covers, and the trade roads' box is wide)
+			_cost.fill(-1.0)
 			_phase = 1
 			_begin()
 		if _phase == 1:
@@ -978,6 +973,21 @@ class RouteJob:
 			_finish()
 			Prof.add("roads.rfinish", ts)
 		return true
+
+	## The cost of a coarse cell, worked out the first time it is read.
+	func _cost_of(id: int) -> float:
+		var c := _cost[id]
+		if c >= 0.0:
+			return c
+		var tcost := Time.get_ticks_usec()
+		var gen := _roads._g()
+		var cell := (_origin + Vector2i(id % _w, id / _w)) * _coarse + Vector2i(_coarse / 2, _coarse / 2)
+		c = _roads._highway_cost(gen, cell) if _level == Roads.LEVEL_TRADE else _roads._cost(gen, cell)
+		if _net[id] == 1:
+			c *= _roads._f("network_discount", 0.6)
+		_cost[id] = c
+		Prof.add("roads.rcost", tcost)
+		return c
 
 	func route() -> Dictionary:
 		return {"poly": _poly, "net": touched_net}
@@ -1024,7 +1034,7 @@ class RouteJob:
 				return true
 			var pd := _pdir[id]
 			var g0 := _gscore[id]
-			var c0 := _cost[id]
+			var c0 := _cost_of(id)
 			for d in 8:
 				var nx := ix + DIRS[d].x
 				var ny := iy + DIRS[d].y
@@ -1034,7 +1044,7 @@ class RouteJob:
 				if _closed[nid] == 1:
 					continue
 				var step_len := (1.0 if (d & 1) == 0 else 1.41421356) * _coarse
-				var ng := g0 + step_len * (c0 + _cost[nid]) * 0.5
+				var ng := g0 + step_len * (c0 + _cost_of(nid)) * 0.5
 				if pd != 255:
 					var diff := absi(d - pd)
 					if diff > 4:
@@ -1124,7 +1134,7 @@ class RouteJob:
 
 	func _cost_at(p: Vector2) -> float:
 		var i := _index_of(Vector2i(p.floor()))
-		return _cost[i] if i >= 0 else 30.0
+		return _cost_of(i) if i >= 0 else 30.0
 
 	## String-pull: from each anchor the farthest waypoint a straight line reaches without costing
 	## (much) more than the searched stretch (extended waypoint by waypoint until two in a row fail).

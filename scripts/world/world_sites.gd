@@ -585,8 +585,9 @@ func raw_ground(cell: Vector2i, biome: int = -1) -> int:
 	var g := _g()
 	if g.mountains.is_rock(cell):
 		return WorldGenerator.Tile.ROCK
-	var level := g.water_level_at(cell) if biome < 0 else g.biome_water_level(biome)
-	return WorldGenerator.Tile.WATER if g.raw_height(cell) < level else WorldGenerator.Tile.GRASS
+	if biome < 0:
+		return WorldGenerator.Tile.WATER if g.raw_wet(cell) else WorldGenerator.Tile.GRASS
+	return WorldGenerator.Tile.WATER if g.raw_height(cell, biome) < g.biome_water_level(biome) else WorldGenerator.Tile.GRASS
 
 
 ## 1 on an extra city's dry core, fading to 0 (like the home city's; see WorldGenerator.dry_weight).

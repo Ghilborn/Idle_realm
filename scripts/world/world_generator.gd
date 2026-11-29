@@ -78,6 +78,8 @@ var _rarity := FastNoiseLite.new()
 var mountains: Mountains
 var water: WaterSystem  # biome scale 3: big lakes and rivers
 var _bank_width := 3.0
+var _raw_lo := 0.0  # raw_wet: below this height every biome has water (see there)
+var _raw_hi := 0.0  # ...and above this none has
 var _pond_shift := 0.0  # biome scale 3: ponds need this much lower ground (fewer, smaller)
 
 var _rare_threshold: float
@@ -94,6 +96,7 @@ var _quarry_cache: Dictionary = {}  # region -> {center, radius} or {}
 
 
 func _init(seed_value: int, cfg: Dictionary) -> void:
+	var t_init := Time.get_ticks_usec()
 	world_seed = seed_value
 	mountains = Mountains.new(seed_value, cfg.get("mountains", {}))
 	town_grassland_radius = int(cfg.get("town_grassland_radius", 40))
@@ -131,10 +134,18 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 		_pond_shift = GameData.num(wc, "pond_shift", 0.12)
 		_bank_width = GameData.num(wc, "bank", 3.0)
 		water = WaterSystem.new(self, seed_value, wc)
+		var thr: Array[float] = []
+		for b in _params.size():
+			thr.append(_params[b].water_level - (0.0 if b == Biome.SWAMP else _pond_shift))
+		_raw_lo = thr.min() - 0.0001
+		_raw_hi = thr.max() + 0.0001
+	var gp := _gprof("noise+water", t_init)
 	sites = WorldSites.new(self)  # (before the home city: dry_weight asks it)
+	gp = _gprof("sites", gp)
 	# The home city is laid out on the land itself (its site is sampled from the noise above),
 	# so it comes after the noise; the locations, roads and the rest ask it questions.
 	town = SettlementTown.home(self)
+	gp = _gprof("home town", gp)
 	pois = Pois.new(self)
 	roads = Roads.new(self)
 	dungeons = Dungeons.new(self)
@@ -142,6 +153,15 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 	waystones = Waystones.new(self)
 	relief = SettlementRelief.new(self)
 	set_height_provider(relief)
+	_gprof("pois..relief", gp)
+
+
+## Dev: GENPROF=1 prints how long each part of making the world took (microseconds in, now out).
+func _gprof(what: String, t0: int) -> int:
+	var now := Time.get_ticks_usec()
+	if OS.has_environment("GENPROF"):
+		print("GENPROF %-14s %7.1f ms" % [what, (now - t0) / 1000.0])
+	return now
 
 
 func _configure_noise(noise: FastNoiseLite, cfg: Dictionary, noise_seed: int) -> void:
@@ -204,6 +224,7 @@ var _v3_min := 650.0
 var _v3_shares := PackedFloat32Array([0.4, 0.3, 0.3])
 var _v3_adjacent := 2100.0
 var _class3_cache: Dictionary = {}
+var _nb3: Dictionary = {}  # Vector2i cell -> the kept sites of the 5 x 5 cells round it (see _nb3_of)
 var _sites3: Dictionary = {}  # Vector2i cell -> PackedFloat32Array rows (x, y, size, biome)
 var _cands3: Dictionary = {}  # Vector2i cell -> PackedFloat32Array rows (x, y, size, biome, priority)
 var _sites_lock := Mutex.new()
@@ -308,6 +329,23 @@ func _cands3_of(i: int, j: int) -> PackedFloat32Array:
 	return out
 
 
+## The kept sites of the 5 x 5 cells round (ci, cj) as rows (x, y, size, biome), in the order the cells are read (rows then
+## columns): every block of biome_at asks for these, so they are put together once. Call with `_sites_lock` held.
+func _nb3_of(ci: int, cj: int) -> PackedFloat32Array:
+	var key := Vector2i(ci, cj)
+	var v: Variant = _nb3.get(key)
+	if v != null:
+		return v
+	var out := PackedFloat32Array()
+	for j in range(cj - 2, cj + 3):
+		for i in range(ci - 2, ci + 3):
+			out.append_array(_sites3_of(i, j))
+	if _nb3.size() > 20000:
+		_nb3.clear()
+	_nb3[key] = out
+	return out
+
+
 ## The sites kept in a scale-3 cell (rows of x, y, size, biome). Call with `_sites_lock` held.
 func _sites3_of(i: int, j: int) -> PackedFloat32Array:
 	var key := Vector2i(i, j)
@@ -404,7 +442,9 @@ func _region_biome(cell: Vector2i) -> int:
 	var key := (bx << 24) ^ by  # (block coordinates stay far below 2^23)
 	var cached: Variant = _region_cache_get(key)
 	if cached == null:
+		var trb := Time.get_ticks_usec()
 		cached = _region_block(bx, by)
+		Prof.add("biome.block", trb)
 		_region_cache_put(key, cached)
 	if cached is int:
 		return cached
@@ -483,12 +523,17 @@ func _region_scores(p: Vector2) -> PackedFloat32Array:
 		var ci := floori(p.x / _v3_cell)
 		var cj := floori(p.y / _v3_cell)
 		_sites_lock.lock()
-		for j in range(cj - 2, cj + 3):
-			for i in range(ci - 2, ci + 3):
-				var rows := _sites3_of(i, j)
-				for k in range(0, rows.size(), 4):
-					out3.append_array(PackedFloat32Array([rows[k], rows[k + 1], rows[k + 2], rows[k + 3], sqrt((rows[k] - p.x) * (rows[k] - p.x) + (rows[k + 1] - p.y) * (rows[k + 1] - p.y)) / rows[k + 2]]))
+		var nb: PackedFloat32Array = _nb3_of(ci, cj)
 		_sites_lock.unlock()
+		out3.resize(nb.size() / 4 * 5)
+		var o := 0
+		for k in range(0, nb.size(), 4):
+			out3[o] = nb[k]
+			out3[o + 1] = nb[k + 1]
+			out3[o + 2] = nb[k + 2]
+			out3[o + 3] = nb[k + 3]
+			out3[o + 4] = sqrt((nb[k] - p.x) * (nb[k] - p.x) + (nb[k + 1] - p.y) * (nb[k + 1] - p.y)) / nb[k + 2]
+			o += 5
 		return out3
 	var row := _reg_spacing * 0.8660254
 	var j0 := floori(p.y / row)
@@ -879,16 +924,35 @@ func biome_water_level(biome: int) -> float:
 
 
 ## The raw height noise at a cell (-1..1), before any lifting (settlement sites read it).
-func raw_height(cell: Vector2i) -> float:
+func raw_height(cell: Vector2i, biome: int = -1) -> float:
 	var h := _height.get_noise_2d(float(cell.x), float(cell.y))
 	if water != null:
 		# (biome scale 3: read against water_level_at, big water is far below it and the raised ponds' level is
 		# folded in, so settlement placement sees the same lakes as natural_tile)
 		if water.depth(cell.x, cell.y, h) > 0.0:
 			return -1.0
-		if biome_at(cell) != Biome.SWAMP:
+		if (biome if biome >= 0 else biome_at(cell)) != Biome.SWAMP:
 			h += _pond_shift
 	return h
+
+
+## True when the raw ground (see raw_height) at a cell lies under its biome's water level; the same as
+## `raw_height(cell) < biome_water_level(biome_at(cell))`, but the biome is only looked up where the height is near
+## a level (every biome has water below `_raw_lo` and none above `_raw_hi`): most cells never ask for it.
+func raw_wet(cell: Vector2i) -> bool:
+	if water == null:
+		return raw_height(cell) < _params[biome_at(cell)].water_level
+	var h := _height.get_noise_2d(float(cell.x), float(cell.y))
+	if water.depth(cell.x, cell.y, h) > 0.0:
+		return true
+	if h > _raw_hi:
+		return false
+	if h < _raw_lo:
+		return true
+	var biome := biome_at(cell)
+	if biome != Biome.SWAMP:
+		h += _pond_shift
+	return h < _params[biome].water_level
 
 
 ## What the land is at a cell, as far as building on it goes: Tile.WATER, Tile.ROCK or

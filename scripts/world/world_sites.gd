@@ -310,8 +310,24 @@ func highway_linked(a: Dictionary, b: Dictionary) -> bool:
 	var mk := _pair_key(a, b)
 	if not _linked_memo.has(mk):
 		# (always asked the same way round: the search gives up past a cap, which may depend on the end it starts from)
-		_linked_memo[mk] = _highway_linked(a, b) if str(a["id"]) < str(b["id"]) else _highway_linked(b, a)
+		var linked := _highway_linked(a, b) if str(a["id"]) < str(b["id"]) else _highway_linked(b, a)
+		if not linked and (bool(a.get("home", false)) or bool(b.get("home", false))):
+			linked = _home_extra_link(b if bool(a.get("home", false)) else a)
+		_linked_memo[mk] = linked
 	return _linked_memo[mk]
+
+
+## The home city is always joined to its `home_links` nearest cities (owner rule: it needs more than one road out, for the
+## lakefront and mining towns on them, see home_roles), besides the tree's own links.
+func _home_extra_link(other: Dictionary) -> bool:
+	var n := int((_town_cfg.get("home", {}) as Dictionary).get("links", 2))
+	if n <= 0:
+		return false
+	var near := cities_near(Vector2i.ZERO, highway_reach())
+	for i in mini(n, near.size()):
+		if str(near[i]["id"]) == str(other["id"]):
+			return true
+	return false
 
 
 static func _pair_key(a: Dictionary, b: Dictionary) -> String:
@@ -775,8 +791,151 @@ func pair_towns(a: Dictionary, b: Dictionary) -> Array[Dictionary]:
 		if cand.is_empty() or not _slot_survives(ab[0], ab[1], i, cand):
 			continue
 		out.append(_make_plan(ab, key, i, cand))
+	out = _apply_home_role(ab, key, out)
 	_pair_memo[key] = out.duplicate()
 	_lock.unlock()
+	return out
+
+
+# --- the home city's first towns (owner rule 2026-11-28) ------------------------------------------------
+# In every world the home city is joined straight by road (the town is the first stop on the road out, no other town or
+# city between) to at least one lakefront town and one mining town. The home city has at least two roads (_home_extra_link);
+# the lakefront goes on one, the mining town on another: for each road and kind the nearest real shore (water) or mountain
+# foot within `offset` of the road, found along the road from home outwards, makes the slot (the road bends to pass through
+# the town); the pair of roads with the least added distance is chosen. Where there is no shore or foot, the slot is put on the
+# road and the town's site is stamped with a pond or a rock face on its far side (plan "stamp": make_town). Other towns nearer
+# to home than the forced one are dropped.
+
+var _home_roles_memo: Dictionary = {}  # pair key -> {role, cand}
+var _home_roles_done := false
+
+
+func _home_pair_geom(other: Dictionary) -> Dictionary:
+	var ca := Vector2(home_node()["center"] as Vector2i)
+	var cb := Vector2(other["center"] as Vector2i)
+	var length := ca.distance_to(cb)
+	var dir := (cb - ca) / maxf(1.0, length)
+	return {"ca": ca, "cb": cb, "length": length, "dir": dir, "axis": "x" if absf(dir.x) >= absf(dir.y) else "y"}
+
+
+## The best lakefront or mining candidate (want) on the road from home to `other`, with "cost" (tiles of road to the town plus
+## a bit more for every tile it lies off the road), or {}.
+func _home_candidate(other: Dictionary, want: String) -> Dictionary:
+	var hc: Dictionary = _town_cfg.get("home", {})
+	var gm := _home_pair_geom(other)
+	var dir: Vector2 = gm["dir"]
+	var perp := Vector2(-dir.y, dir.x)
+	var em := float(_town_cfg.get("end_margin", 300))
+	var home_min := float(_town_cfg.get("home_min", 330))
+	var t := maxf(home_min + 100.0, em)
+	var t_end := float(gm["length"]) - em
+	var step := float(hc.get("step", 120))
+	var wide := int(hc.get("offset", 1100))
+	var best := {}
+	var best_cost := INF
+	while t <= t_end and t < best_cost:
+		var base: Vector2 = (gm["ca"] as Vector2) + dir * t
+		var cand := TownShapes.shore_candidate(self, base, dir, String(gm["axis"]), home_min, want, wide, float(wide) + 150.0)
+		if not cand.is_empty():
+			var lat := absf((Vector2(cand["center"] as Vector2i) - base).dot(perp))
+			var cost := t + 1.5 * lat
+			if cost < best_cost:
+				best_cost = cost
+				best = cand.duplicate()
+				best["cost"] = cost
+		t += step
+	return best
+
+
+## The road's own slot with a pond or a rock face stamped on its site (no shore or foot to be had): on the road about
+## `home_min` + 150 from home, the nearest dry spot that scores.
+func _home_synthetic(other: Dictionary, want: String, key: String) -> Dictionary:
+	var gm := _home_pair_geom(other)
+	var dir: Vector2 = gm["dir"]
+	var axis := String(gm["axis"])
+	var perp := Vector2(-dir.y, dir.x)
+	var home_min := float(_town_cfg.get("home_min", 330))
+	var em := float(_town_cfg.get("end_margin", 300))
+	var h := hash([_g().world_seed, "home_stamp", key, want])
+	var sd := 1 if (h & 1) == 0 else -1
+	var t := maxf(home_min + 150.0, em)
+	var t_end := maxf(t, float(gm["length"]) - em)
+	var sv := TownShapes.side_vec(axis, sd)
+	var sc: Dictionary = (TownShapes.cfg(self).get(want, {}) as Dictionary)
+	while t <= t_end:
+		var base: Vector2 = (gm["ca"] as Vector2) + dir * t
+		for dp in [0, -60, 60, -120, 120, -200, 200]:
+			for ds in [0, -45, 45, -90, 90]:
+				var c := Vector2i((base + dir * float(ds) + perp * float(dp)).round())
+				if Vector2(c).length() < home_min or Dungeons.is_dungeon(c) or c.x + _town_half >= Dungeons.BASE_X:
+					continue
+				if bool(score_town(c, axis)["ok"]):
+					return {"center": c, "score": 1.0, "axis": axis, "shape": want, "fwd": 1 if (dir.x if axis == "x" else dir.y) >= 0.0 else -1,
+						"side": sd, "dry_center": c - sv * int(sc.get("dry_back", 20)), "stamp": true, "cost": t, "priority": 5.0}
+		t += 150.0
+	return {}
+
+
+func home_roles() -> Dictionary:
+	if _home_roles_done:
+		return _home_roles_memo
+	_home_roles_done = true
+	var parts := _partners(home_node())
+	if parts.is_empty():
+		return _home_roles_memo
+	parts.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return String(p["key"]) < String(q["key"]))
+	var lake: Array[Dictionary] = []
+	var mine: Array[Dictionary] = []
+	for hp in parts:
+		lake.append(_home_candidate(hp["other"], "lakefront"))
+		mine.append(_home_candidate(hp["other"], "mining"))
+	var best_i := -1
+	var best_j := -1
+	var best_cost := INF
+	for i in parts.size():
+		for j in parts.size():
+			if i == j and parts.size() > 1:
+				continue
+			var ci := float(lake[i].get("cost", 1.0e6))
+			var cj := float(mine[j].get("cost", 1.0e6)) if i != j else 2.0e6
+			if ci + cj < best_cost:
+				best_cost = ci + cj
+				best_i = i
+				best_j = j
+	for pair in [[best_i, "lakefront", lake], [best_j, "mining", mine]]:
+		var idx: int = pair[0]
+		if idx < 0 or (pair[1] == "mining" and best_i == best_j):
+			continue
+		var cand: Dictionary = (pair[2] as Array)[idx]
+		if cand.is_empty():
+			cand = _home_synthetic(parts[idx]["other"], String(pair[1]), String(parts[idx]["key"]))
+		if cand.is_empty():
+			continue
+		cand["priority"] = 5.0
+		_home_roles_memo[String(parts[idx]["key"])] = {"role": String(pair[1]), "cand": cand}
+	return _home_roles_memo
+
+
+## The road's towns with the home city's forced first stop put in (see home_roles), the nearer ones dropped.
+func _apply_home_role(ab: Array[Dictionary], key: String, plans: Array[Dictionary]) -> Array[Dictionary]:
+	if not (bool(ab[0].get("home", false)) or bool(ab[1].get("home", false))):
+		return plans
+	var role: Dictionary = home_roles().get(key, {})
+	if role.is_empty():
+		return plans
+	var cand: Dictionary = role["cand"]
+	var home_c := Vector2(home_node()["center"] as Vector2i)
+	var fd := Vector2(cand["center"] as Vector2i).distance_to(home_c)
+	var spacing := float(_town_cfg.get("min_spacing", 330))
+	var out: Array[Dictionary] = []
+	for p in plans:
+		if Vector2(p["center"] as Vector2i).distance_to(home_c) > fd + spacing:
+			out.append(p)
+	var forced := _make_plan(ab, key, 90 if role["role"] == "lakefront" else 91, cand)
+	forced["home_forced"] = true
+	out.append(forced)
+	var first := Vector2(ab[0]["center"] as Vector2i)
+	out.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return Vector2(p["center"] as Vector2i).distance_to(first) < Vector2(q["center"] as Vector2i).distance_to(first))
 	return out
 
 
@@ -914,7 +1073,7 @@ func _make_plan(ab: Array[Dictionary], pair: String, slot: int, cand: Dictionary
 		"name": String(fa[rng.randi_range(0, fa.size() - 1)]) + String(sb[rng.randi_range(0, sb.size() - 1)]),
 		"pair": pair, "slot": slot, "score": cand["score"], "priority": cand["priority"],
 		"shape": String(cand.get("shape", "trader")), "fwd": int(cand.get("fwd", 1)), "side": int(cand.get("side", 1)),
-		"dry_center": cand.get("dry_center", c), "join": String(cand.get("join", "")),
+		"dry_center": cand.get("dry_center", c), "join": String(cand.get("join", "")), "stamp": bool(cand.get("stamp", false)),
 		"entry": west if from_a else east, "exit": east if from_a else west}
 
 
@@ -1021,6 +1180,8 @@ static func make_town(gen: WorldGenerator, plan: Dictionary) -> SettlementTown:
 	var size := SettlementLayout.site_size_for("town", data)
 	var at: Vector2i = (plan["center"] as Vector2i) - size / 2
 	var site := SiteSampler.sample(gen, at, size, 2)
+	if bool(plan.get("stamp", false)):
+		_stamp_site(site, plan)
 	# Level ground (the main street is straight edge to edge, which the sampled levels would break
 	# with ramps and cliffs; the site was chosen flat and the world round it is flat).
 	for i in site.height.size():
@@ -1032,6 +1193,29 @@ static func make_town(gen: WorldGenerator, plan: Dictionary) -> SettlementTown:
 			break
 	var st := Settlement.new(lay, at)
 	return SettlementTown.new(st, String(plan["name"]), true, hash([gen.world_seed, "town_people", plan["id"]]), true)
+
+
+## A home-city lakefront or mining town with no shore or foot to be had: the sampled site gets a pond (lakefront) or a rock face
+## (mining) on its far side, `side` across the road, as a real shore would stand (inside the site: its cells are the town's).
+static func _stamp_site(site: SettlementSite, plan: Dictionary) -> void:
+	var axis := String(plan["axis"])
+	var sd := int(plan.get("side", 1))
+	var shape := String(plan.get("shape", "lakefront"))
+	var cx := site.size.x / 2
+	var cy := site.size.y / 2
+	for y in site.size.y:
+		for x in site.size.x:
+			var u := (x - cx) if axis == "x" else (y - cy)
+			var v := ((y - cy) if axis == "x" else (x - cx)) * sd
+			var i := y * site.size.x + x
+			if shape == "lakefront":
+				var e := pow(float(u) / 44.0, 2.0) + pow(float(v - 50) / 19.0, 2.0)
+				if e < 1.0 + 0.18 * sin(float(u) * 0.23):
+					site.water[i] = 1
+					site.rock[i] = 0
+			elif v >= 40 and v < site.size.x / 2 - 1 and absi(u) <= 52 + int(6.0 * sin(float(v) * 0.4)):
+				site.rock[i] = 1
+				site.water[i] = 0
 
 
 # --- the mine under a mining town (towns v2) -------------------------------------------------------------

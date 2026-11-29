@@ -148,6 +148,8 @@ func placement() -> void:
 			all.append(p)
 			var c: Vector2i = p["center"]
 			var p_reach := reach if String(p.get("shape", "trader")) == "trader" else 420.0  # (shapes search wider: data towns.shapes)
+			if bool(p.get("home_forced", false)):
+				p_reach = float(cfg["home"]["offset"]) + 200.0  # (the home city's first lakefront / mining towns: the road bends to them)
 			_check(_dist_to_segment(Vector2(c), Vector2(a["center"] as Vector2i), Vector2(b["center"] as Vector2i)) <= p_reach, "town %s stands on its trade road" % p["name"])
 			_check(Vector2(c - (a["center"] as Vector2i)).length() >= float(cfg["end_margin"]) - float(cfg["slide"]) - 1.0, "town %s keeps off the city %s" % [p["name"], a["name"]])
 			_check(Vector2(c - (b["center"] as Vector2i)).length() >= float(cfg["end_margin"]) - float(cfg["slide"]) - 1.0, "town %s keeps off the city %s" % [p["name"], b["name"]])

@@ -148,7 +148,9 @@ func chosen_from_the_site() -> void:
 			var c: Vector2i = p["center"]
 			var axis := String(p["axis"])
 			var sv := TownShapes.side_vec(axis, int(p["side"]))
-			match shape:
+			match "stamped" if bool(p.get("stamp", false)) else shape:
+				"stamped":
+					pass  # (the home city's own: no shore or foot in the world, the site is stamped; tested in home_links)
 				"lakefront", "mining":
 					var target := WorldGenerator.Tile.WATER if shape == "lakefront" else WorldGenerator.Tile.ROCK
 					var sc: Dictionary = cfg[shape]
@@ -247,3 +249,38 @@ func bias_share() -> void:
 	_check(float(y) / n > 0.28 and float(y) / n < 0.40, "Y share of plain slots %.2f" % (float(y) / n))
 	var a := TownShapes.biased(g.sites, "k7", {"center": Vector2i.ZERO, "axis": "x"})
 	_check(a == TownShapes.biased(g.sites, "k7", {"center": Vector2i.ZERO, "axis": "x"}), "the roll repeats")
+
+
+## Owner rule: in every world the home city is joined straight by road to a lakefront and a mining town (each the first stop
+## on a road out of home: the first town of that road, no other town or city between). 20 seeds; a town with no shore or foot to
+## be had has its site stamped with a pond or rock face (plan "stamp"), and the first few of those lay out soundly too.
+func home_links(first_seed: int = 1, last_seed: int = 20) -> void:
+	BuildingShape.set_layout_version(BuildingShape.CURRENT)
+	var stamped := 0
+	var checked_layouts := 0
+	for seed_value in range(first_seed, last_seed + 1):
+		var g := WorldGenerator.new(seed_value, runner.get("_world_cfg"))
+		var home := g.sites.home_node()
+		var parts := g.sites.highway_partners(home)
+		_check(parts.size() >= 2, "seed %d: the home city has at least two roads out (%d)" % [seed_value, parts.size()])
+		var lake := false
+		var mine := false
+		for hp in parts:
+			var plans := g.sites.pair_towns(home, hp["other"])
+			plans.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return Vector2(p["center"] as Vector2i).length() < Vector2(q["center"] as Vector2i).length())
+			if plans.is_empty():
+				continue
+			var first: Dictionary = plans[0]
+			if first["shape"] == "lakefront":
+				lake = true
+			elif first["shape"] == "mining":
+				mine = true
+			if bool(first.get("stamp", false)):
+				stamped += 1
+				if checked_layouts < 3:
+					checked_layouts += 1
+					var town := WorldSites.make_town(g, first)
+					_check(town.layout.problems.is_empty() and town.layout.count_type("tavern") > 0, "seed %d: the stamped %s town lays out soundly (%s)" % [seed_value, first["shape"], town.layout.problems])
+		_check(lake, "seed %d: the home city is joined straight to a lakefront town" % seed_value)
+		_check(mine, "seed %d: the home city is joined straight to a mining town" % seed_value)
+	print("  home links, seeds %d-%d: %d stamped sites" % [first_seed, last_seed, stamped])

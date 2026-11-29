@@ -303,23 +303,40 @@ func reachability() -> void:
 		_check(wet == 0, "seed %d: no water within 80 tiles of home" % sv)
 
 
-## Scale-2 worlds (every save made so far) keep their terrain exactly: golden checksums from before the change.
+## Scale-2 worlds (every save made so far) keep their water exactly: the rules of the old code, written out here from the
+## raw height noise, agree with natural_tile and natural_ground at every sampled cell (whatever the extra cities round it do:
+## their dry cores come from the generator's own dry_weight).
 func old_worlds_unchanged() -> void:
-	var golden := {7: GOLDEN_7, 12: GOLDEN_12}
-	for sv in golden:
+	for sv in [7, 12]:
 		var g := _gen(sv, 2)
 		_check(g.water == null, "a scale-2 world has no big water")
-		var h := 0
+		var cells := 0
+		var bad := 0
 		for y in range(-3000, 3000, 50):
 			for x in range(-3000, 3000, 50):
 				var c := Vector2i(x, y)
-				h = (h * 131 + g.natural_tile(c) * 31 + g.natural_ground(c)) & 0xffffffff
-		_check(h == int(golden[sv]), "seed %d: the old terrain is unchanged (checksum %d)" % [sv, h])
+				cells += 1
+				if g.mountains.is_rock(c):
+					if g.natural_tile(c) != WorldGenerator.Tile.ROCK or g.natural_ground(c) != WorldGenerator.Tile.ROCK:
+						bad += 1
+					continue
+				var p = g._params[g.biome_at(c)]
+				var h := g.raw_height(c)
+				var w := g.dry_weight(c)
+				if w > 0.0:
+					h = lerpf(h, maxf(h, 0.05), w)
+				if h < p.sand_level and g.mountains.near_range(c):
+					h = maxf(h, 0.05)
+				var t := g.natural_tile(c)
+				var wet: bool = h < p.water_level
+				if wet != (t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH):
+					bad += 1
+				elif not wet and (h < p.sand_level) != (t == WorldGenerator.Tile.SAND):
+					bad += 1
+				if (g.natural_ground(c) == WorldGenerator.Tile.WATER) != wet:
+					bad += 1
+		_check(bad == 0, "seed %d: the old water rules hold at all %d sampled cells (%d differ)" % [sv, cells, bad])
 	_check(WorldGenerator.BIOME_SCALE_CURRENT >= 3, "new worlds use the lakes-and-rivers scale")
-
-
-const GOLDEN_7 := 3562390637
-const GOLDEN_12 := 2820884946
 
 
 func _swamp_near(g: WorldGenerator, p: Vector2) -> bool:

@@ -209,6 +209,8 @@ func _initialize() -> void:
 	_run("towns: about a third of plain slots become crossroads, a third Y", preload("res://tests/test_town_shapes.gd").new(self).bias_share)
 	_run("towns: the trader shape is the unchanged default", preload("res://tests/test_town_shapes.gd").new(self).trader_is_default)
 	_run("towns: the shape is chosen from the site (junction, lake shore, mountain foot)", preload("res://tests/test_town_shapes.gd").new(self).chosen_from_the_site)
+	for hl in [[1, 5], [6, 10], [11, 15], [16, 20]]:  # (20 seeds in four tests: each world is ~30 MB and leaks until exit)
+		_run("towns: the home city is joined straight to a lakefront and a mining town, seeds %d-%d" % [hl[0], hl[1]], preload("res://tests/test_town_shapes.gd").new(self).home_links.bind(hl[0], hl[1]))
 	_run("open cities: about 70 buildings, every trade once, needed services present", preload("res://tests/test_open_cities.gd").new(self).counts_and_types)
 	_run("open cities: 3+ clear cells between buildings and to walls", preload("res://tests/test_open_cities.gd").new(self).gaps)
 	_run("open cities: one plot for sale, big enough for the keep, inside the wall, on a street", preload("res://tests/test_open_cities.gd").new(self).one_plot)

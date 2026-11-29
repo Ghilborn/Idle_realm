@@ -204,15 +204,17 @@ static func side_vec(axis: String, sd: int) -> Vector2i:
 ## `shore_dist` from the centre and runs straight along it. Starting points are tried nearest the slot first (one
 ## scan out from each says whether water or rock comes first) and the first one that fits wins, so a slot with no
 ## shore near costs only the scans.
-static func shore_candidate(ws: WorldSites, base: Vector2, dir: Vector2, axis: String, home_min: float) -> Dictionary:
+## `want` ("lakefront" or "mining") accepts only that shape, `offset` replaces the across-the-road search width (the home city's
+## first towns look much further, see WorldSites.home_roles).
+static func shore_candidate(ws: WorldSites, base: Vector2, dir: Vector2, axis: String, home_min: float, want: String = "", offset: int = -1, reach_override: float = -1.0) -> Dictionary:
 	var c := cfg(ws)
 	var perp := Vector2(-dir.y, dir.x)
 	var slide := int(c.get("slide", 90))
-	var off := int(c.get("offset", 360))
+	var off := int(c.get("offset", 360)) if offset < 0 else offset
 	var off_step := maxi(10, int(c.get("offset_step", 60)))
 	var scan_step := maxi(2, int(c.get("scan_step", 8)))
 	var max_eval := int(c.get("max_eval", 6))
-	var reach := float(c.get("reach", 400))
+	var reach := float(c.get("reach", 400)) if reach_override < 0.0 else reach_override
 	var scan_max := int(c.get("scan_max", 96))  # how far from a start the shore or the foot may be
 	var starts: Array[Vector3i] = []  # (stray, ds, dp)
 	for ds in [0, -slide / 2, slide / 2, -slide, slide]:
@@ -239,6 +241,8 @@ static func shore_candidate(ws: WorldSites, base: Vector2, dir: Vector2, axis: S
 			if hit < 0:
 				continue
 			var shape := "lakefront" if hit_tile == WorldGenerator.Tile.WATER else "mining"
+			if want != "" and shape != want:
+				continue
 			var sc: Dictionary = c.get(shape, {})
 			var target_d := int(sc.get("shore_dist", 40))
 			var c1 := c0 + sv * (hit - target_d)

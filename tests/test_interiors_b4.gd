@@ -22,7 +22,12 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _gen(seed_value: int = SEED) -> WorldGenerator:
-	return WorldGenerator.new(seed_value, runner.get("_world_cfg"))
+	WorldGenerator.biome_scale = 2  # (the home city's layout was tuned on this terrain; scale 3's lakes change the home site)
+	SettlementTown._home_cache.clear()  # (kept per seed, whatever the scale)
+	var g := WorldGenerator.new(seed_value, runner.get("_world_cfg"))
+	SettlementTown._home_cache.clear()
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	return g
 
 
 func _kit(version: int) -> void:

@@ -36,6 +36,10 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1
 
 This (1) imports the project, (2) runs the test suite in `tests/run_tests.gd`, and (3) boots the main scene headless for a few hundred frames. It fails on any test failure or script error. Fix every failure before reporting back. Add or update tests for any new game logic.
 
+- Default = **fast check**: imports, runs every test that took under 60 s last time plus the slow ones whose code mentions a file changed since `main` (listed in the output, as are the skipped ones), and boots. `-Full` runs every test (do this before a milestone commit or merge; about 30 min); `-Quick` runs every test without the boots; `-Only "a,b"` some tests.
+- Tests share worlds through `WorldCache.shared(seed, cfg)` (a per-run cache folder, `IDLEREALM_TEST_CACHE`, cleared each run; filled by `tools/warm_test_cache.gd` and by each long test as it ends). Use it instead of `WorldGenerator.new` in tests, except where a test compares worlds or checks the work of making one (`COLD_TEST_WORDS` in `run_tests.gd` lists those tests by name; a second world of the same seed in one test is always made from nothing).
+- Every Godot process of the check has a timeout (`-TimeoutMin`, 40). Test times are kept in `tests/test_times.txt` (rewritten by a run; it decides the sharding and which tests are slow).
+
 To open the game in a window for the user to play-test:
 
 ```bash

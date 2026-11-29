@@ -31,13 +31,13 @@ var _city_world: WorldGenerator
 
 func _city_gen() -> WorldGenerator:
 	if _city_world == null:
-		_city_world = WorldGenerator.new(CITY_SEED, _cfg())
+		_city_world = WorldCache.shared(CITY_SEED, _cfg())
 	return _city_world
 
 
 func _gen() -> WorldGenerator:
 	if _world == null:
-		_world = WorldGenerator.new(SEED, _cfg())
+		_world = WorldCache.shared(SEED, _cfg())
 	return _world
 
 
@@ -63,7 +63,7 @@ static func _planned_villages(g: WorldGenerator) -> Array[Dictionary]:
 ## The same seed gives the same cities and villages; another seed gives others.
 func determinism() -> void:
 	var a := _gen()
-	var b := WorldGenerator.new(SEED, _cfg())
+	var b := WorldCache.shared(SEED, _cfg())
 	var pa := a.sites.city_plans_in(AREA)
 	var pb := b.sites.city_plans_in(AREA)
 	_check(pa.size() == pb.size() and pa.size() > 0, "same cities (%d / %d)" % [pa.size(), pb.size()])
@@ -73,14 +73,14 @@ func determinism() -> void:
 	var vb := _planned_villages(b)
 	_check(va == vb, "same villages, kinds and spots (%d / %d)" % [va.size(), vb.size()])
 	# Asking in another order gives the same answer (no hidden state in the dice).
-	var c := WorldGenerator.new(SEED, _cfg())
+	var c := WorldCache.shared(SEED, _cfg())
 	var rev: Array[Dictionary] = []
 	for ry in range(VREGIONS.end.y - 1, VREGIONS.position.y - 1, -1):
 		for rx in range(VREGIONS.end.x - 1, VREGIONS.position.x - 1, -1):
 			c.pois.rolled(Vector2i(rx, ry))
 			c.pois._extra_village_site(Vector2i(rx, ry))
 	_check(_planned_villages(c) == va, "the same villages whatever order they are asked in")
-	var other := WorldGenerator.new(SEED + 1, _cfg())
+	var other := WorldCache.shared(SEED + 1, _cfg())
 	var po := other.sites.city_plans_in(AREA)
 	_check(po.is_empty() or pa.is_empty() or po[0]["center"] != pa[0]["center"], "another seed puts cities elsewhere")
 
@@ -154,7 +154,7 @@ func home_unchanged() -> void:
 func startup_budget() -> void:
 	SettlementTown._home_cache.clear()
 	var t0 := Time.get_ticks_msec()
-	var g := WorldGenerator.new(SEED + 4, _cfg())
+	var g := WorldCache.shared(SEED + 4, _cfg())
 	var gen_ms := Time.get_ticks_msec() - t0
 	t0 = Time.get_ticks_usec()
 	for ry in range(-5, 6):

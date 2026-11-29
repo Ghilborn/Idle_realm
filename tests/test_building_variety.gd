@@ -44,7 +44,7 @@ func _init() -> void:
 
 static func _town(seed_value: int) -> SettlementTown:
 	if not _towns.has(seed_value):
-		_towns[seed_value] = WorldGenerator.new(seed_value, GameData.load_json("res://data/world_gen.json")).town
+		_towns[seed_value] = WorldCache.shared(seed_value, GameData.load_json("res://data/world_gen.json")).town
 	return _towns[seed_value]
 
 

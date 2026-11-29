@@ -16,7 +16,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _world(traits: Array = []) -> Array:
-	var g := WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
 	return runner.call("_combat_world", SEED, g.town.spawn_cell, traits, false)
 
 

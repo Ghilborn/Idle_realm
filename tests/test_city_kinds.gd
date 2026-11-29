@@ -20,7 +20,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _gen() -> WorldGenerator:
-	return WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	return WorldCache.shared(SEED, runner.get("_world_cfg"))
 
 
 static func _layout(seed_value: int, site_kind: String, kind: String) -> SettlementLayout:
@@ -158,7 +158,7 @@ func old_versions_unchanged() -> void:
 func highways_join_cities() -> void:
 	var was := BuildingShape.layout_version
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)
-	var g := WorldGenerator.new(HIGHWAY_SEED, runner.get("_world_cfg"))  # (seed 7's mountain ranges leave no city near home)
+	var g := WorldCache.shared(HIGHWAY_SEED, runner.get("_world_cfg"))  # (seed 7's mountain ranges leave no city near home)
 	var max_d := float(g.sites.highway_reach())
 	var pairs := g.sites.highways_near(Rect2i(-1500, -1500, 3000, 3000))
 	_check(not pairs.is_empty(), "there are highways round the home city (%d)" % pairs.size())
@@ -189,7 +189,7 @@ func highways_join_cities() -> void:
 	_check(g.roads.links.any(func(l: Dictionary) -> bool: return l["kind"] == "highway"), "a highway link is recorded")
 	for c in cells.slice(0, 200):
 		_check(g.tile_at(c) == WorldGenerator.Tile.ROAD or not g.roads.is_road(c), "road cell %s is a road tile (tile %d, home kind %d, plant %d)" % [c, g.tile_at(c), g.town.kind_at(c), g.town.plant_at(c)])
-	var g2 := WorldGenerator.new(HIGHWAY_SEED, runner.get("_world_cfg"))
+	var g2 := WorldCache.shared(HIGHWAY_SEED, runner.get("_world_cfg"))
 	g2.tile_at(Vector2i(300, -200))
 	g2.tile_at(from)
 	_check(g2.roads.cells_in(near).size() == cells.size(), "highway cells do not depend on visiting order (%d vs %d)" % [g2.roads.cells_in(near).size(), cells.size()])

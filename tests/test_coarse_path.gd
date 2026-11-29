@@ -39,7 +39,7 @@ func chain_reaches() -> void:
 	var cfg := GameData.load_json("res://data/world_gen.json")
 	var tested := 0
 	for s in [7, 17]:
-		var gen := WorldGenerator.new(s, cfg)
+		var gen := WorldCache.shared(s, cfg)
 		var c: Vector2i = gen.town.spawn_cell
 		for d: Vector2i in [Vector2i(300, 0), Vector2i(0, -340), Vector2i(-250, 200)]:
 			var slowest := [0]
@@ -76,7 +76,7 @@ func chain_reaches() -> void:
 ## A goal that cannot be reached gives up quickly instead of filling the whole region.
 func hopeless_gives_up() -> void:
 	var cfg := GameData.load_json("res://data/world_gen.json")
-	var gen := WorldGenerator.new(2, cfg)
+	var gen := WorldCache.shared(2, cfg)
 	var c: Vector2i = gen.town.spawn_cell
 	# The home city's ground is laid out lazily; the game has it before a hero travels (tools/prof_coarse.gd).
 	var wr: Rect2i = gen.town.wall_rect.grow(40)

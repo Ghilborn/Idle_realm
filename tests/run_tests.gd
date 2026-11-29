@@ -386,10 +386,31 @@ func _run(test_name: String, fn: Callable) -> void:
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (reading an old save sets an older layout: no test inherits it from the one before)
 	var before := _failures
 	var t0 := Time.get_ticks_msec()
+	WorldCache.share_on = not _needs_cold_worlds(test_name)
 	fn.call()
+	WorldCache.share_on = true
+	if Time.get_ticks_msec() - t0 > 3000:
+		WorldCache.share_save()  # (what this test's worlds worked out goes to the shared test cache)
+	else:
+		WorldCache._kept = []
+		WorldCache._asked = {}
 	HeroSprites.clear_caches()  # each test builds its own heroes; kept looks pile up to GBs in one process
 	var secs := (Time.get_ticks_msec() - t0) / 1000.0
 	print("%s#%-3d %6.1fs  %s" % ["  PASS  " if _failures == before else "  FAIL  ", _index, secs, test_name])
+
+
+## Tests that must see a world made from nothing (they compare worlds, orders or the work of making one): they never use
+## the shared test-run world cache (WorldCache.shared).
+const COLD_TEST_WORDS: Array[String] = ["deterministic", "any order", "order of visiting", "order-free", "stepwise", "worker thread",
+	"world cache", "old worlds keep", "jump warmer", "load warm-up", "stream cost", "different seeds"]
+
+
+func _needs_cold_worlds(test_name: String) -> bool:
+	var n := test_name.to_lower()
+	for w in COLD_TEST_WORDS:
+		if n.contains(w):
+			return true
+	return false
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -400,7 +421,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _gen(seed_value: int) -> WorldGenerator:
-	return WorldGenerator.new(seed_value, _world_cfg)
+	return WorldCache.shared(seed_value, _world_cfg)
 
 
 ## A world with a hero standing at (or next to) `start`, already looking around.
@@ -408,7 +429,7 @@ func _gen(seed_value: int) -> WorldGenerator:
 ## (empty = no traits, so the hero is predictable). Returns [world, hero].
 func _spawn_hero(seed_value: int, start: Vector2i, priorities: Dictionary, traits: Array,
 		directions: Dictionary = {}, with_town: bool = false) -> Array:
-	var g := WorldGenerator.new(seed_value, _world_cfg) if with_town else _gen(seed_value)
+	var g := WorldCache.shared(seed_value, _world_cfg) if with_town else _gen(seed_value)
 	var world := _make_world(g)
 	var cell := _open_cell(g, start)
 	var cfg := _hero_cfg.duplicate(true)
@@ -637,7 +658,7 @@ func _reach_from(g: WorldGenerator, start: Vector2i, area: Rect2i) -> Dictionary
 
 func _test_town() -> void:
 	for s in [3, 1234]:
-		var g := WorldGenerator.new(s, _world_cfg)
+		var g := WorldCache.shared(s, _world_cfg)
 		var town := g.town
 		# The adapter resolves every old town building id, to a building with a way in.
 		for old in OLD_TOWN_IDS:
@@ -693,7 +714,7 @@ func _test_town() -> void:
 			prev = c
 		_check(climbs >= 1, "seed %d: the way to the castle climbs" % s)
 		# Same seed, same town; the NPC list includes every trade.
-		var again := WorldGenerator.new(s, _world_cfg).town
+		var again := WorldCache.shared(s, _world_cfg).town
 		_check(again.buildings.size() == town.buildings.size() and again.buildings[0]["rect"] == town.buildings[0]["rect"], "seed %d: town layout isn't repeatable" % s)
 		var roles := {}
 		for spec in town.npc_specs:
@@ -704,15 +725,15 @@ func _test_town() -> void:
 		_check(not smith.is_empty() and smith[0].has("stay_in"), "seed %d: the blacksmith should work indoors" % s)
 		for r in ["banker", "merchant", "blacksmith", "carpenter", "tailor", "healer", "guard", "resident", "innkeeper"]:
 			_check(roles.has(r), "seed %d: no %s in town" % [s, r])
-	var a := WorldGenerator.new(1, _world_cfg).town
-	var b2 := WorldGenerator.new(2, _world_cfg).town
+	var a := WorldCache.shared(1, _world_cfg).town
+	var b2 := WorldCache.shared(2, _world_cfg).town
 	_check(a.building_named("bank")["rect"] != b2.building_named("bank")["rect"] or a.building_named("tailor")["rect"] != b2.building_named("tailor")["rect"], "different seeds should shuffle the town")
 
 
 ## The city's nodes stream with the chunks: made when a chunk loads (a few a frame), freed
 ## when it unloads; the counts balance.
 func _test_city_streaming() -> void:
-	var g := WorldGenerator.new(77, _world_cfg)
+	var g := WorldCache.shared(77, _world_cfg)
 	var world := _make_world(g)
 	var st := SettlementStreamer.new()
 	root.add_child(st)
@@ -747,7 +768,7 @@ func _test_city_streaming() -> void:
 
 
 func _test_npcs() -> void:
-	var g := WorldGenerator.new(77, _world_cfg)
+	var g := WorldCache.shared(77, _world_cfg)
 	var world := _make_world(g)
 	var list: Array[Npc] = []
 	for i in g.town.npc_specs.size():
@@ -1219,7 +1240,7 @@ func _find_quarry(g: WorldGenerator, from: Vector2i, radius: int) -> Vector2i:
 
 
 func _test_quarries_and_mineable_rock() -> void:
-	var g := WorldGenerator.new(77, _world_cfg)
+	var g := WorldCache.shared(77, _world_cfg)
 	var rock_cells := 0
 	var rock_biomes := {}
 	var lonely := 0
@@ -1413,7 +1434,7 @@ func _test_log_and_story() -> void:
 
 ## A world with a town, a hero standing at `at`, and (optionally) the monster spawner.
 func _combat_world(seed_value: int, at: Vector2i, traits: Array, with_spawner: bool) -> Array:
-	var g := WorldGenerator.new(seed_value, _world_cfg)
+	var g := WorldCache.shared(seed_value, _world_cfg)
 	var world := _make_world(g)
 	var cell := _open_cell(g, at)
 	var cfg := _hero_cfg.duplicate(true)
@@ -1660,7 +1681,7 @@ func _pois_around(g: WorldGenerator, half: int) -> Array[Dictionary]:
 
 
 func _test_poi_generation() -> void:
-	var g := WorldGenerator.new(31415, _world_cfg)
+	var g := WorldCache.shared(31415, _world_cfg)
 	var pois := _pois_around(g, 1600)
 	var by_type := {}
 	var radii := {}
@@ -1681,7 +1702,7 @@ func _test_poi_generation() -> void:
 		_check((radii.get(t, {}) as Dictionary).size() >= 3, "%ss don't vary in size (%s)" % [t, radii.get(t, {}).keys()])
 	_check((radii.get("camp", {}) as Dictionary).size() >= 2, "camps should have Small (4) and Large (5) sizes (%s)" % [radii.get("camp", {}).keys()])
 	# Same seed, same world.
-	var again := _pois_around(WorldGenerator.new(31415, _world_cfg), 1600)
+	var again := _pois_around(WorldCache.shared(31415, _world_cfg), 1600)
 	_check(again.size() == pois.size() and again[0]["center"] == pois[0]["center"] and again[0]["radius"] == pois[0]["radius"], "locations aren't repeatable")
 	# Locations override terrain: no trees or water inside, and their layout shows up.
 	for p in pois.slice(0, 40):
@@ -1692,7 +1713,7 @@ func _test_poi_generation() -> void:
 
 
 func _test_poi_layouts() -> void:
-	var g := WorldGenerator.new(27182, _world_cfg)
+	var g := WorldCache.shared(27182, _world_cfg)
 	var seen := {}
 	for p in _pois_around(g, 1600):
 		var t: String = p["type"]
@@ -1748,7 +1769,7 @@ func _test_poi_layouts() -> void:
 func _test_poi_life() -> void:
 	# A hero next to a location discovers it, its garrison spawns inside it, and
 	# Sightseers want to visit it.
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var target := {}
 	for p in _pois_around(g, 700):
 		if p["type"] == "camp" or p["type"] == "cemetery":
@@ -1785,7 +1806,7 @@ func _test_poi_life() -> void:
 
 
 func _test_shrines_and_rumours() -> void:
-	var g := WorldGenerator.new(999, _world_cfg)
+	var g := WorldCache.shared(999, _world_cfg)
 	# Shrines no longer spawn in the 3-biome world, while the hero shrine blessing / rumour mechanics remain sound.
 	var shrine := {"id": Vector2i(99, 99), "type": "shrine", "label": "Shrine", "name": "Old Shrine", "center": Vector2i(140, 140), "radius": 4, "rect": Rect2i(136, 136, 9, 9), "safe": true}
 	var cw := _combat_world(999, shrine["center"] + Vector2i(0, int(shrine["radius"]) + 3), ["devout", "gossip"], false)
@@ -1826,7 +1847,7 @@ func _dungeon_pois(g: WorldGenerator) -> Dictionary:
 
 
 func _test_dungeon_generation() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg)
+	var g := WorldCache.shared(1618, _world_cfg)
 	var found := _dungeon_pois(g)
 	for t in ["crypt", "cave", "mine"]:
 		_check(found.has(t), "no %s found" % t)
@@ -1884,12 +1905,12 @@ func _test_dungeon_generation() -> void:
 	# Same seed, same dungeon.
 	if found.has("cave"):
 		var p2: Dictionary = found["cave"]
-		var a := WorldGenerator.new(1618, _world_cfg).dungeons.level(p2["id"], 1)
+		var a := WorldCache.shared(1618, _world_cfg).dungeons.level(p2["id"], 1)
 		_check(a["up"] == g.dungeons.level(p2["id"], 1)["up"] and (a["rooms"] as Array).size() == (g.dungeons.level(p2["id"], 1)["rooms"] as Array).size(), "dungeons aren't repeatable")
 
 
 func _test_dungeon_travel() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg)
+	var g := WorldCache.shared(1618, _world_cfg)
 	var target := {}
 	for p: Dictionary in _dungeon_pois(g).values():
 		if int(p["dungeon"]["levels"]) >= 2:
@@ -1930,7 +1951,7 @@ func _test_dungeon_travel() -> void:
 
 
 func _test_dungeon_monsters_and_chests() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg)
+	var g := WorldCache.shared(1618, _world_cfg)
 	var target: Dictionary = _dungeon_pois(g).get("crypt", _dungeon_pois(g).values()[0])
 	var d: Dictionary = target["dungeon"]
 	var first := g.dungeons.level(target["id"], 1)
@@ -2136,7 +2157,7 @@ func _test_equipment_and_crafting() -> void:
 
 
 func _test_town_run() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2165,7 +2186,7 @@ func _test_town_run() -> void:
 
 
 func _test_housing_build() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2280,7 +2301,7 @@ func _test_housing_build() -> void:
 
 
 func _test_home_life() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2359,7 +2380,7 @@ func _test_home_life() -> void:
 
 
 func _test_save_and_load() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, ["homebody", "artisan"], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2410,7 +2431,7 @@ func _test_save_and_load() -> void:
 	var data := SaveGame.read(path)
 	_check(not data.is_empty() and int(data["seed"]) == 4242 and float(data["saved_at"]) == 1000.0, "save not read back")
 	# Load it into a brand new world and hero.
-	var g2 := WorldGenerator.new(int(data["seed"]), _world_cfg)
+	var g2 := WorldCache.shared(int(data["seed"]), _world_cfg)
 	var world2 := _make_world(g2)
 	SaveGame.restore_world(world2, data["world"])
 	var hero2 := Hero.new()
@@ -2453,7 +2474,7 @@ func _test_save_and_load() -> void:
 
 
 func _test_offline_progress() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2646,7 +2667,7 @@ func _test_stats() -> void:
 func _test_tools() -> void:
 	var kit: Dictionary = _hero_cfg["starting_items"]
 	_hero_cfg["starting_items"] = {}  # a default hero: no tools
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell + Vector2i(30, 0), [], false)
 	_hero_cfg["starting_items"] = kit
 	var world: WorldMap = cw[0]
@@ -2678,7 +2699,7 @@ func _test_tools() -> void:
 
 func _class_hero(spec: Dictionary) -> Array:
 	var def := Archetypes.resolve(spec)
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var world := _make_world(g)
 	var hero := Hero.new()
 	world.add_child(hero)
@@ -2726,7 +2747,7 @@ func _test_classes() -> void:
 
 
 func _test_roads() -> void:
-	var g := WorldGenerator.new(42, _world_cfg)
+	var g := WorldCache.shared(42, _world_cfg)
 	g.tile_at(Vector2i(g.town.clearing.end.x + 20, 0))  # routes the links around the home town
 	_check(g.roads.links.size() >= 5, "roads should link places: %d links" % g.roads.links.size())
 	var to_town := g.roads.links.filter(func(l: Dictionary) -> bool: return l["b"] == g.town.town_name)
@@ -2742,7 +2763,7 @@ func _test_roads() -> void:
 	var near_end := cells.any(func(c: Vector2i) -> bool: return Vector2(c - end_cell).length() < 6.0)  # (roads stop at the town ground)
 	_check(near_end, "road doesn't reach %s" % end_cell)
 	# Same seed, same roads, whatever order places are visited in.
-	var g2 := WorldGenerator.new(42, _world_cfg)
+	var g2 := WorldCache.shared(42, _world_cfg)
 	g2.tile_at(Vector2i(-300, 250))
 	g2.tile_at(Vector2i(60, 0))
 	var c2 := g2.roads.cells_in(Rect2i(-100, -100, 200, 200))
@@ -2868,7 +2889,7 @@ func _test_work_life() -> void:
 
 
 func _test_town_life() -> void:
-	var g := WorldGenerator.new(12345, _world_cfg)
+	var g := WorldCache.shared(12345, _world_cfg)
 	var town := g.town
 	var at := {}
 	for pr: Dictionary in town.props:
@@ -2978,7 +2999,7 @@ func _test_town_gates() -> void:
 
 
 func _test_away_live() -> void:
-	var g := WorldGenerator.new(777, _world_cfg)
+	var g := WorldCache.shared(777, _world_cfg)
 	var cw := _combat_world(777, g.town.spawn_cell + Vector2i(160, 30), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3039,7 +3060,7 @@ func _test_crafting_job() -> void:
 	_check(Gear.weapon_damage(hi)[1] > Gear.weapon_damage(std)[1], "Exceptional should hit harder")
 
 	# A hero who only wants to craft, with gold and no pickaxe, buys ingots and forges.
-	var g := WorldGenerator.new(31, _world_cfg)
+	var g := WorldCache.shared(31, _world_cfg)
 	var cw := _combat_world(31, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3123,7 +3144,7 @@ func _reach(g: WorldGenerator, c: Vector2i, cap: int) -> int:
 
 
 func _test_blocked_direction() -> void:
-	var g := WorldGenerator.new(77, _world_cfg)
+	var g := WorldCache.shared(77, _world_cfg)
 	var face := _find_quarry(g, Vector2i(300, 300), 500)
 	_check(face.x != 99999, "no mountain to test against")
 	if face.x == 99999:
@@ -3175,7 +3196,7 @@ func _find_shore(g: WorldGenerator, from: Vector2i, radius: int) -> Vector2i:
 
 func _test_fishing_and_scribing() -> void:
 	# Water art: lighter blue outside swamps, rounder shores.
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var shore := _find_shore(g, Vector2i(160, 160), 200)
 	_check(shore.x != 99999, "no shore near the test area")
 	if shore.x != 99999:
@@ -3243,8 +3264,8 @@ func _test_fishing_and_scribing() -> void:
 	var turf := GroundBlend.fringes(GroundBlend.BANK, around)
 	_check(turf.size() == 1 and int(turf[0][0]) == GroundBlend.TURF and (int(turf[0][1]) & GroundBlend.SHORE) != 0, "grass grows over a bank's edge in one smooth line")
 	# Roads routed ahead of the hero are the same as roads routed when asked for.
-	var ahead := WorldGenerator.new(21, _world_cfg)
-	var asked := WorldGenerator.new(21, _world_cfg)
+	var ahead := WorldCache.shared(21, _world_cfg)
+	var asked := WorldCache.shared(21, _world_cfg)
 	var spot := Vector2i(600, 300)
 	for i in 400:
 		ahead.roads.prelink_step(spot, 20000)
@@ -3329,7 +3350,7 @@ func _test_mountain_massifs() -> void:
 			best = maxi(best, maxi(hi.x - lo.x, hi.y - lo.y))
 	_check(best >= 150, "the biggest mountain is only %d tiles across" % best)
 	# Height is zero outside and rises inside; the mesh builds for a chunk with a mountain.
-	var g := WorldGenerator.new(7, _world_cfg)
+	var g := WorldCache.shared(7, _world_cfg)
 	var face := _find_quarry(g, Vector2i(150, 0), 600)
 	_check(face.x != 99999, "no mountain face found")
 	if face.x != 99999:
@@ -3398,7 +3419,7 @@ func _test_item_popups() -> void:
 
 func _test_town_outline() -> void:
 	for s in [7, 12345, 99]:
-		var g := WorldGenerator.new(s, _world_cfg)
+		var g := WorldCache.shared(s, _world_cfg)
 		var t := g.town
 		_check(t.contains(Vector2i.ZERO) and t.feather(Vector2i.ZERO) == 1.0, "seed %d: the centre is well inside" % s)
 		for b in t.buildings:
@@ -3452,7 +3473,7 @@ func _test_hold_drag() -> void:
 
 
 func _test_map_details() -> void:
-	var g := WorldGenerator.new(7, _world_cfg)
+	var g := WorldCache.shared(7, _world_cfg)
 	var cw := _combat_world(7, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3478,7 +3499,7 @@ func _test_map_details() -> void:
 
 
 func _test_quests() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], true)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3595,7 +3616,7 @@ func _test_quests() -> void:
 
 
 func _test_catch_up_deadline() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell + Vector2i(120, 20), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3631,7 +3652,7 @@ func _test_catch_up_deadline() -> void:
 
 
 func _test_quest_magic_rewards() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3664,7 +3685,7 @@ func _test_roads_preferred() -> void:
 
 
 func _roads_sample(seed_value: int) -> Array:
-	var g := WorldGenerator.new(seed_value, _world_cfg)
+	var g := WorldCache.shared(seed_value, _world_cfg)
 	g.tile_at(Vector2i(g.town.clearing.end.x + 20, 0))  # routes the roads
 	var cells := g.roads.cells_in(Rect2i(-300, -300, 600, 600))
 	_check(cells.size() > 300, "roads to walk on: %d" % cells.size())
@@ -3707,7 +3728,7 @@ func _finish_quest_action(hero: Hero) -> void:
 
 
 func _test_quest_find_action() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3839,7 +3860,7 @@ func _test_mountain_near_town() -> void:
 
 
 func _test_life() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -3951,14 +3972,14 @@ func _test_life() -> void:
 func _test_tavern_night_whims() -> void:
 	# Every town has a tavern, with an innkeeper; so does every village.
 	for s in [7, 42, 4242, 808, 99]:
-		var gs := WorldGenerator.new(s, _world_cfg)
+		var gs := WorldCache.shared(s, _world_cfg)
 		var tv := gs.town.building_named("tavern")
 		_check(not tv.is_empty(), "seed %d: the home town has a tavern" % s)
 		var keeper := false
 		for spec: Dictionary in gs.town.npc_specs:
 			keeper = keeper or String(spec.get("role", "")) == "innkeeper"
 		_check(keeper, "seed %d: the tavern has an innkeeper" % s)
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var site := Vector2i(260, 260)  # (a mountain range can lie over a fixed spot: take the first open one)
 	for cand: Vector2i in [Vector2i(260, 260), Vector2i(-400, 300), Vector2i(800, 800), Vector2i(-900, -500), Vector2i(1500, -700)]:
 		var rocky := 0
@@ -4031,7 +4052,7 @@ func _collect_all(hero: Hero) -> void:
 
 
 func _test_quest_variety() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -4066,7 +4087,7 @@ func _test_quest_variety() -> void:
 
 
 func _test_life_while_away() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var cw := _combat_world(4242, g.town.spawn_cell, [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -4473,7 +4494,7 @@ func _test_timid_deer_flees() -> void:
 
 
 func _test_meadows_and_deserts() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var counts := {}
 	var total := 0
 	for y in range(-12000, 12000, 120):
@@ -4524,7 +4545,7 @@ func _test_meadow_cemetery_overhaul() -> void:
 	_check(mc_mon.has("skeleton") and mc_mon.has("skeleton_archer") and mc_mon.has("shade") and mc_mon.has("crypt_zombie") and String(mc_spec.get("boss", "")) == "undead_wolf",
 		"crypt should have skeleton/skeleton_archer/shade/crypt_zombie + undead_wolf boss (%s)" % [mc_spec])
 
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var meadow_cemeteries: Array[Dictionary] = []
 	var meadow_camps := 0
 	for ry in range(-14, 14):
@@ -4584,13 +4605,13 @@ func _test_meadow_cemetery_overhaul() -> void:
 		_check((bottom.get("chests", []) as Array).any(func(ch: Dictionary) -> bool: return bool(ch["boss"])), "%s crypt missing boss chest" % p["name"])
 	if not meadow_cemeteries.is_empty():
 		var p0: Dictionary = meadow_cemeteries[0]
-		var g2 := WorldGenerator.new(4242, _world_cfg)
+		var g2 := WorldCache.shared(4242, _world_cfg)
 		var p0_again := g2.pois.poi_in_region(p0["id"])
 		_check(p0_again["radius"] == p0["radius"] and p0_again["chests"] == p0["chests"] and p0_again["dungeon"] == p0["dungeon"], "Meadow Cemetery generation must be deterministic")
 
 
 func _test_surface_poi_chest_looting() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var target := {}
 	for ry in range(-14, 14):
 		for rx in range(-14, 14):
@@ -4662,7 +4683,7 @@ func _test_surface_poi_chest_looting() -> void:
 func _test_beginner_dungeon_removed() -> void:
 	_check(not (Dungeons.data()["types"] as Dictionary).has("beginner"), "beginner dungeon type removed from dungeons.json")
 	for s in [4242, 77, 1001]:
-		var g := WorldGenerator.new(s, _world_cfg)
+		var g := WorldCache.shared(s, _world_cfg)
 		_check(g.pois.beginner_poi().is_empty(), "seed %d: no beginner cellar POI spawns" % s)
 	var raw: Dictionary = Combat.monster_data()["monsters"]["cutpurse"]
 	_check(float(Combat.monster_def("cutpurse")["hp"]) > float(raw["hp"]) and float(Combat.monster_def("cutpurse")["damage"][1]) > float(raw["damage"][1]), "monsters out in the world are tougher")
@@ -5260,7 +5281,7 @@ func _test_hand_swap_cooldown() -> void:
 
 
 func _test_dungeon_order_delve() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg)
+	var g := WorldCache.shared(1618, _world_cfg)
 	var target := {}
 	for p: Dictionary in _dungeon_pois(g).values():
 		if int(p["dungeon"]["levels"]) >= 3:
@@ -5304,7 +5325,7 @@ func _test_dungeon_order_delve() -> void:
 
 
 func _test_mining_career() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg)
+	var g := WorldCache.shared(1618, _world_cfg)
 	var found := _dungeon_pois(g)
 	_check(found.has("mine"), "a mine to test")
 	if not found.has("mine"):
@@ -5338,7 +5359,7 @@ func _test_mining_career() -> void:
 
 
 func _test_boss_down_leave() -> void:
-	var g := WorldGenerator.new(1618, _world_cfg)
+	var g := WorldCache.shared(1618, _world_cfg)
 	var target := {}
 	for p: Dictionary in _dungeon_pois(g).values():
 		if not Orders.is_mine(String(p["dungeon"]["type"])):
@@ -5392,7 +5413,7 @@ func _test_items_smelter_mule() -> void:
 	_check(Hero._item_line("shop", "logs", -3) == "Sold 3 Logs" and Hero._item_line("shop", "torch:logs", 1).begins_with("Bought ") \
 		and Hero._item_line("bank", "iron_ore", -12) == "Banked 12 Iron Ore" and Hero._item_line("", "copper_ore", 4) == "+4 Copper Ore", "item lines say what happened")
 	# The mine smelter.
-	var g := WorldGenerator.new(1618, _world_cfg)
+	var g := WorldCache.shared(1618, _world_cfg)
 	var found := _dungeon_pois(g)
 	if not found.has("mine"):
 		_check(false, "a mine to test")
@@ -6591,9 +6612,9 @@ func _test_dungeon_crypt_kit() -> void:
 	# 2. Gather crypt, cave, and mine POIs across seeds (on the old biome scale: these seeds were picked for
 	# the dungeons they lay out, and the dungeon kit does not depend on how big the biomes are).
 	WorldGenerator.biome_scale = 1
-	var g := WorldGenerator.new(1618, _world_cfg)
+	var g := WorldCache.shared(1618, _world_cfg)
 	var found := _dungeon_pois(g)
-	var g_mc := WorldGenerator.new(4242, _world_cfg)
+	var g_mc := WorldCache.shared(4242, _world_cfg)
 	var mc_poi := {}
 	for ry in range(-14, 14):
 		for rx in range(-14, 14):
@@ -6755,7 +6776,7 @@ func _test_dungeon_crypt_kit() -> void:
 
 	# Multi-seed placement reliability sweep across 30 seeds (meadow_crypt, crypt, tomb) â€”
 	# guarantees grand halls, grand boss rooms, bounds safety, and 100% walkability without truncation.
-	var sweep_gen := WorldGenerator.new(1618, _world_cfg)
+	var sweep_gen := WorldCache.shared(1618, _world_cfg)
 	for s_i in 30:
 		var region := Vector2i(10 + s_i, -10 - (s_i % 5))
 		var dtype := "crypt"
@@ -6778,7 +6799,7 @@ func _test_dungeon_crypt_kit() -> void:
 	if not mc_poi.is_empty():
 		var lvls := int(mc_poi["dungeon"]["levels"])
 		var a := g_mc.dungeons.level(mc_poi["id"], lvls)
-		var g_mc2 := WorldGenerator.new(4242, _world_cfg)
+		var g_mc2 := WorldCache.shared(4242, _world_cfg)
 		var b := g_mc2.dungeons.level(mc_poi["id"], lvls)
 		_check(a["wall_edges"] == b["wall_edges"] and a["wall_corners"] == b["wall_corners"] and a["crypt_props"] == b["crypt_props"],
 			"crypt walls, corners, and props must be deterministic")
@@ -6921,7 +6942,7 @@ func _test_combat_undead_wolf_name_height() -> void:
 
 
 func _test_dungeon_boss_spawn_inset() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var mc_poi: Dictionary = _dungeon_pois(g).get("crypt", {})
 	_check(not mc_poi.is_empty(), "seed 4242 should have a crypt POI")
 	if mc_poi.is_empty():
@@ -6999,7 +7020,7 @@ func _test_dungeon_boss_spawn_inset() -> void:
 
 
 func _test_cemetery_kit() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var grand_cem := {}
 	var small_cem := {}
 	var all_cem: Array[Dictionary] = []
@@ -7156,7 +7177,7 @@ func _test_cemetery_kit() -> void:
 			_check(cc != door_front and cc != gate_cell, "%s clutter must not sit on door_front or gate" % p["name"])
 
 	# 5. Determinism check.
-	var g2 := WorldGenerator.new(4242, _world_cfg)
+	var g2 := WorldCache.shared(4242, _world_cfg)
 	var grand_again := g2.pois.poi_in_region(grand_cem["id"])
 	_check(grand_again["cemetery_kit"] == grand_cem["cemetery_kit"], "cemetery_kit generation must be deterministic")
 
@@ -7344,7 +7365,7 @@ func _test_three_biome_overhaul() -> void:
 	# 1. Exactly 3 biomes (meadow, swamp, desert), Home City in meadow, RARE_BIOMES == [DESERT], dangers 1/3/5.
 	_check(WorldGenerator.BIOME_KEYS == ["meadow", "swamp", "desert"], "expected 3 biome keys, got %s" % [WorldGenerator.BIOME_KEYS])
 	_check(WorldGenerator.RARE_BIOMES == [WorldGenerator.Biome.DESERT], "expected RARE_BIOMES == [DESERT], got %s" % [WorldGenerator.RARE_BIOMES])
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	_check(g.biome_at(g.town.spawn_cell) == WorldGenerator.Biome.MEADOW, "Home City must be in Meadow")
 	_check(g.biome_danger(WorldGenerator.Biome.MEADOW) == 1, "Meadow danger == 1")
 	_check(g.biome_danger(WorldGenerator.Biome.SWAMP) == 3, "Swamp danger == 3")
@@ -7501,7 +7522,7 @@ func _test_save_v5_migration() -> void:
 
 
 func _test_camp_kit() -> void:
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var small_camp := {}
 	var large_camp := {}
 	var small_count := 0
@@ -7657,7 +7678,7 @@ func _test_fort_kit() -> void:
 	_check(FortKit.is_available(), "FortKit.is_available() should be true with exported fort sheet")
 	_check(FortKit.fort_style == "weathered", "FortKit.fort_style default should be 'weathered' (got '%s')" % FortKit.fort_style)
 
-	var g := WorldGenerator.new(4242, _world_cfg)
+	var g := WorldCache.shared(4242, _world_cfg)
 	var meadow_fort := {}
 	var swamp_fort := {}
 	for p: Dictionary in _pois_around(g, 2400):

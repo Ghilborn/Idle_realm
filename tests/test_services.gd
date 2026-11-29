@@ -18,7 +18,7 @@ func _check(cond: bool, msg: String) -> void:
 
 func _gen() -> WorldGenerator:
 	if _city == null:
-		_city = WorldGenerator.new(7, runner.get("_world_cfg"))
+		_city = WorldCache.shared(7, runner.get("_world_cfg"))
 	_city.interiors.night = false
 	return _city
 

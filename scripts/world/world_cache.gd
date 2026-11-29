@@ -164,6 +164,10 @@ class Writer extends RefCounted:
 	var _tables: Array
 	var _i := 0
 	var _got: Dictionary = {}
+	var _cell_keys: Array = []  # the road cells are copied a few chunks a call
+	var _cell_at := -1
+	var _marks := -1  # what the roads looked like when the copy began: a copy over which they changed is begun again
+	var _later: Array = []  # the big locked tables: copied on the worker (a copy of one takes ~20 ms)
 	var _task := -1
 	var done := false
 
@@ -173,15 +177,40 @@ class Writer extends RefCounted:
 		seed_value = generator.world_seed
 		_tables = WorldCache.tables(generator)
 
+	func _road_marks() -> int:
+		var r: Roads = gen.roads
+		return hash([r._linked.size(), r._ready_regions.size(), r._cells.size(), r.links.size(), r._net.size()])
+
 	## One table a call (main thread); true once the file is written.
 	func step() -> bool:
 		if done:
 			return true
+		if _i == 0 and _marks < 0 and gen.roads != null:
+			_marks = _road_marks()
 		if _i < _tables.size():
 			if gen.roads != null and gen.roads._busy:
 				return false
 			var t: Array = _tables[_i]
 			var lock: Mutex = t[3]
+			if t[0] == "roads._cells":
+				var src: Dictionary = gen.roads._cells
+				if _cell_at < 0:
+					_cell_keys = src.keys()
+					_cell_at = 0
+					_got["roads._cells"] = {}
+				var out: Dictionary = _got["roads._cells"]
+				var stop := mini(_cell_at + 24, _cell_keys.size())
+				while _cell_at < stop:
+					var k: Variant = _cell_keys[_cell_at]
+					out[k] = (src[k] as Dictionary).duplicate(true)
+					_cell_at += 1
+				if _cell_at >= _cell_keys.size():
+					_i += 1
+				return false
+			if lock != null and not bool(t[4]):
+				_later.append(t)
+				_i += 1
+				return false
 			if lock != null:
 				lock.lock()
 			var v: Variant = (t[1] as Object).get(t[2])
@@ -193,10 +222,26 @@ class Writer extends RefCounted:
 			_i += 1
 			return false
 		if _task < 0:
+			if gen.roads != null and _road_marks() != _marks:  # (the hero opened up new roads meanwhile)
+				_i = 0
+				_marks = -1
+				_got = {}
+				_later = []
+				_cell_at = -1
+				return false
 			var got := _got
 			var p := path
 			var sv := seed_value
+			var later := _later
 			_task = ThreadJobs.start(func() -> void:
+				for t: Array in later:
+					var l: Mutex = t[3]
+					l.lock()
+					var v: Variant = (t[1] as Object).get(t[2])
+					if v is Dictionary or v is Array:
+						v = v.duplicate(false)
+					l.unlock()
+					got[t[0]] = v
 				WorldCache.write_bytes(p, WorldCache.encode(got, sv)), "world cache")
 			return false
 		if ThreadJobs.is_done(_task):
@@ -211,3 +256,4 @@ class Writer extends RefCounted:
 		gen = null
 		_tables = []
 		_got = {}
+		_later = []

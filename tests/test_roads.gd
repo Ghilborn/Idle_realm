@@ -17,7 +17,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _gen() -> WorldGenerator:
-	return WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	return WorldCache.shared(SEED, runner.get("_world_cfg"))
 
 
 ## The three levels: trade roads 3 wide, roads 2, paths 1; kind_at agrees with width_at; the
@@ -175,7 +175,7 @@ func network_connected() -> void:
 	var was := BuildingShape.layout_version
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)
 	for sd in [12, 7, 31]:
-		var g := WorldGenerator.new(sd, runner.get("_world_cfg"))
+		var g := WorldCache.shared(sd, runner.get("_world_cfg"))
 		var inner := Rect2i(-4000, -4000, 8000, 8000)
 		var nodes: Array[Dictionary] = g.sites.city_plans_in(inner)
 		nodes.append(g.sites.home_node())
@@ -204,7 +204,7 @@ func network_connected() -> void:
 		_check(apart == 0, "seed %d: every city is joined to home by trade roads (%d of %d apart)" % [sd, apart, nodes.size()])
 		_check(loops * 6 <= edges, "seed %d: few loop links, only where the way round is long (%d of %d)" % [sd, loops, edges])
 		# (the pairs do not depend on which end is asked first or on what was asked before)
-		var g2 := WorldGenerator.new(sd, runner.get("_world_cfg"))
+		var g2 := WorldCache.shared(sd, runner.get("_world_cfg"))
 		var far := nodes[nodes.size() / 2]
 		g2.sites.highway_partners(far)
 		var same := true

@@ -17,14 +17,14 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _world(traits: Array = []) -> Array:
-	var g := WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
 	return runner.call("_combat_world", SEED, g.town.spawn_cell, traits, false)
 
 
 ## Every house tier fits the city's one plot with its door reaching the street front; the rest is garden.
 func plot_fits_every_tier() -> void:
 	for s in [7, 11]:
-		var g := WorldGenerator.new(s, runner.get("_world_cfg"))
+		var g := WorldCache.shared(s, runner.get("_world_cfg"))
 		var plots := CityPlots.plots(g)
 		_check(plots.size() == 1, "seed %d: exactly one plot for sale (%d)" % [s, plots.size()])
 		for p in plots:

@@ -66,7 +66,7 @@ func _locking_shop(g: WorldGenerator) -> Dictionary:
 ## search, room walls, relief), at night with and without keys, in the woods (AStarGrid2D, tree
 ## costs at the region's border) and with the edge search forced on flat ground.
 func cached_paths_match() -> void:
-	var g := WorldGenerator.new(7, _cfg)
+	var g := WorldCache.shared(7, _cfg)
 	var plaza: Vector2i = g.town.plaza.get_center()
 	_activate_round(g, plaza, 40)
 	var rng := RandomNumberGenerator.new()
@@ -114,7 +114,7 @@ func cached_paths_match() -> void:
 ## Laying out a building's interior, or building on cells, drops the cached chunks there: paths
 ## then see the new walls and furniture, as a fresh search does.
 func invalidation_on_activation() -> void:
-	var g := WorldGenerator.new(7, _cfg)
+	var g := WorldCache.shared(7, _cfg)
 	g.interiors.register_town(g.town)
 	var shop := _locking_shop(g)
 	_ok(not shop.is_empty(), "a building with a layout to try")
@@ -160,7 +160,7 @@ func invalidation_on_activation() -> void:
 ## Night locks are laid over the cache as they stand when asked: no way in at night for the hero,
 ## a way in with keys, and by day again, all without stale chunks.
 func invalidation_at_night() -> void:
-	var g := WorldGenerator.new(7, _cfg)
+	var g := WorldCache.shared(7, _cfg)
 	g.interiors.register_town(g.town)
 	var shop := _locking_shop(g)
 	if shop.is_empty():
@@ -200,7 +200,7 @@ func invalidation_at_night() -> void:
 ## chunks are built over several frames before its search); with a big one, all at once. Answers
 ## equal find_path's.
 func queue_budget() -> void:
-	var g := WorldGenerator.new(7, _cfg)
+	var g := WorldCache.shared(7, _cfg)
 	var plaza: Vector2i = g.town.plaza.get_center()
 	_activate_round(g, plaza, 30)
 	var rng := RandomNumberGenerator.new()
@@ -268,7 +268,7 @@ func queue_budget() -> void:
 ## Off screen, townsfolk follow their routine without pathfinding and end up at its spots; they are
 ## streamed back in where their day has taken them; coming on screen mid-trip they appear on a path.
 func offscreen_schedules() -> void:
-	var g := WorldGenerator.new(7, _cfg)
+	var g := WorldCache.shared(7, _cfg)
 	var world := _world(g)
 	var st := SettlementStreamer.new()
 	_root.add_child(st)

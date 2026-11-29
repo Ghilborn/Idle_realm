@@ -15,7 +15,7 @@ func _check(cond: bool, msg: String) -> void:
 
 func _gen(seed_value: int, scale: int) -> WorldGenerator:
 	WorldGenerator.biome_scale = scale
-	var g := WorldGenerator.new(seed_value, runner.get("_world_cfg"))
+	var g := WorldCache.shared(seed_value, runner.get("_world_cfg"))
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	return g
 

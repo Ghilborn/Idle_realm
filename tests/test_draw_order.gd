@@ -134,7 +134,7 @@ static func check_order(seed_value: int, count: int, kit: int) -> Array[String]:
 	BuildingKit.use_config(c)
 	Building._inside = Rect2i()
 	Building._set_room(-1)
-	var town := WorldGenerator.new(seed_value, GameData.load_json("res://data/world_gen.json")).town
+	var town := WorldCache.shared(seed_value, GameData.load_json("res://data/world_gen.json")).town
 	if town == null:
 		fails.append("no seed-%d city" % seed_value)
 		BuildingKit.reset()

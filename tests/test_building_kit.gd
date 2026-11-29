@@ -27,7 +27,7 @@ func _init() -> void:
 
 
 static func _town(seed_value: int) -> SettlementTown:
-	return WorldGenerator.new(seed_value, GameData.load_json("res://data/world_gen.json")).town
+	return WorldCache.shared(seed_value, GameData.load_json("res://data/world_gen.json")).town
 
 
 static func _drawn(town: SettlementTown) -> Array[Dictionary]:

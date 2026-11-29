@@ -22,7 +22,7 @@ func _check(cond: bool, msg: String) -> void:
 func _scale2_world() -> WorldGenerator:
 	WorldGenerator.biome_scale = 2
 	SettlementTown._home_cache.clear()  # (kept per seed, whatever the scale)
-	var g := WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
 	SettlementTown._home_cache.clear()
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	return g

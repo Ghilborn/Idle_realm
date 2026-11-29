@@ -20,7 +20,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _world() -> Array:
-	var g := WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
 	return runner.call("_combat_world", SEED, g.town.spawn_cell, [], false)
 
 
@@ -96,7 +96,7 @@ func _load(pre: Callable = Callable()) -> Array:
 	_check(not data.is_empty(), "the old save reads")
 	if data.is_empty():
 		return []
-	var g2 := WorldGenerator.new(int(data["seed"]), runner.get("_world_cfg"))
+	var g2 := WorldCache.shared(int(data["seed"]), runner.get("_world_cfg"))
 	var world2: WorldMap = runner.call("_make_world", g2)
 	SaveGame.restore_world(world2, data["world"])
 	var hero2 := Hero.new()

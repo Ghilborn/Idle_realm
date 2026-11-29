@@ -149,6 +149,64 @@ static func write_bytes(path: String, bytes: PackedByteArray) -> bool:
 	return DirAccess.rename_absolute(tmp, path) == OK
 
 
+# --- worlds shared between tests (dev: tests/run_tests.gd, tools/warm_test_cache.gd) ------------------------------
+
+## Folder of the test-run world cache (env IDLEREALM_TEST_CACHE, set by tools/check.ps1, which clears it each run).
+## Empty = every test makes its worlds the long way.
+static var test_dir := OS.get_environment("IDLEREALM_TEST_CACHE")
+static var share_on := true  # the runner turns it off for tests that must see a world made from nothing
+static var _asked: Dictionary = {}  # seeds this test has asked for (a second world of a seed is always made the long way)
+static var _kept: Array = []  # [WorldGenerator, was it made from a cache]
+
+
+static func test_file(seed_value: int) -> String:
+	return "%s/s%d_b%d_l%d.world" % [test_dir, seed_value, WorldGenerator.biome_scale, BuildingShape.layout_version]
+
+
+## `WorldGenerator.new(seed, cfg)` for tests: made from the test-run cache when there is one (the same world, see
+## WorldCache). The first world of a seed in a test is shared; a second one (a test comparing worlds) is made from nothing.
+static func shared(seed_value: int, cfg: Dictionary) -> WorldGenerator:
+	if test_dir == "" or not share_on or _asked.has(seed_value):
+		return WorldGenerator.new(seed_value, cfg)
+	_asked[seed_value] = true
+	var gen := WorldGenerator.new(seed_value, cfg, read(test_file(seed_value), seed_value))
+	_kept.append(gen)
+	return gen
+
+
+## After a test: what its worlds learnt goes into the test-run cache when it is more than the file holds.
+static func share_save() -> void:
+	var gens := _kept
+	_kept = []
+	_asked = {}
+	for gen: WorldGenerator in gens:
+		save_shared(gen)
+
+
+static func save_shared(gen: WorldGenerator) -> void:
+	if test_dir == "":
+		return
+	DirAccess.make_dir_recursive_absolute(test_dir)
+	var file := test_file(gen.world_seed)
+	var part := "%s.%d.tmp" % [file, OS.get_process_id()]
+	var w := Writer.new(gen, part)
+	var t0 := Time.get_ticks_msec()
+	while not w.step():
+		if Time.get_ticks_msec() - t0 > 60000:
+			break
+		OS.delay_msec(1)
+	var done := w.done
+	w.release()
+	if not done:
+		DirAccess.remove_absolute(part)
+		return
+	var old := FileAccess.get_file_as_bytes(file).size() if FileAccess.file_exists(file) else 0
+	if FileAccess.get_file_as_bytes(part).size() > old:
+		DirAccess.rename_absolute(part, file)
+	else:
+		DirAccess.remove_absolute(part)
+
+
 static func delete(save_path: String) -> void:
 	var p := path_for(save_path)
 	if FileAccess.file_exists(p):

@@ -38,7 +38,7 @@ static func _layout(seed_value: int, tier: String) -> SettlementLayout:
 
 
 static func _town(seed_value: int) -> SettlementTown:
-	return WorldGenerator.new(seed_value, GameData.load_json("res://data/world_gen.json")).town
+	return WorldCache.shared(seed_value, GameData.load_json("res://data/world_gen.json")).town
 
 
 ## Area, containment, outline edges and joins of every shape, in every facing and several sizes.

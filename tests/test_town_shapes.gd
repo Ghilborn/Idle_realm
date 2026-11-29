@@ -27,7 +27,7 @@ func _check(cond: bool, msg: String) -> void:
 func _gen() -> WorldGenerator:
 	if _gen_cache == null:
 		BuildingShape.set_layout_version(BuildingShape.CURRENT)
-		_gen_cache = WorldGenerator.new(SEED, runner.get("_world_cfg"))
+		_gen_cache = WorldCache.shared(SEED, runner.get("_world_cfg"))
 	return _gen_cache
 
 
@@ -202,7 +202,7 @@ func chosen_from_the_site() -> void:
 				var lay := g.dungeons.level(reg, 1)
 				_check(not lay.is_empty() and lay.has("up") and not (lay["floor_cells"] as Dictionary).is_empty(), "mining %s: the mine's first level exists" % p["name"])
 				_check(town.is_village and town.town_people, "town people flag set")
-	var g2 := WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	var g2 := WorldCache.shared(SEED, runner.get("_world_cfg"))
 	var same := true
 	for area: Rect2i in _areas():
 		var p1 := g.sites.town_plans_in(area)
@@ -259,7 +259,7 @@ func home_links(first_seed: int = 1, last_seed: int = 20) -> void:
 	var stamped := 0
 	var checked_layouts := 0
 	for seed_value in range(first_seed, last_seed + 1):
-		var g := WorldGenerator.new(seed_value, runner.get("_world_cfg"))
+		var g := WorldCache.shared(seed_value, runner.get("_world_cfg"))
 		var home := g.sites.home_node()
 		var parts := g.sites.highway_partners(home)
 		_check(parts.size() >= 2, "seed %d: the home city has at least two roads out (%d)" % [seed_value, parts.size()])

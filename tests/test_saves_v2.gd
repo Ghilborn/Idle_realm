@@ -19,7 +19,7 @@ func _check(cond: bool, msg: String) -> void:
 
 ## [world, hero] with no monsters, the hero at `at` (default: the city spawn).
 func _world(at: Vector2i = Vector2i(999999, 999999), traits: Array = []) -> Array:
-	var g := WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
 	return runner.call("_combat_world", SEED, g.town.spawn_cell if at.x == 999999 else at, traits, false)
 
 
@@ -70,7 +70,7 @@ func _load(path: String) -> Array:
 	_check(not data.is_empty(), "the v1 save reads")
 	if data.is_empty():
 		return []
-	var g2 := WorldGenerator.new(int(data["seed"]), runner.get("_world_cfg"))
+	var g2 := WorldCache.shared(int(data["seed"]), runner.get("_world_cfg"))
 	var world2: WorldMap = runner.call("_make_world", g2)
 	SaveGame.restore_world(world2, data["world"])
 	var hero2 := Hero.new()
@@ -139,7 +139,7 @@ func v1_wild_house_kept() -> void:
 	hero.priorities["build"] = 60.0
 	# (a version-1 save loads in the old biome scale: pick the plot on that terrain, well out from the city)
 	WorldGenerator.biome_scale = 1
-	var old_gen := WorldGenerator.new(world.generator.world_seed, runner.get("_world_cfg"))
+	var old_gen := WorldCache.shared(world.generator.world_seed, runner.get("_world_cfg"))
 	var rect := Housing.find_plot_near(old_gen, Housing.size_of("deed_cottage"), Vector2i(330, 40), 300)
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	_check(rect.has_area(), "a wild plot")
@@ -177,7 +177,7 @@ func versions() -> void:
 func plots_exist() -> void:
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (the saves read just before may have set an older layout: it builds the dense city)
 	SettlementTown.clear_caches()
-	var g := WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
 	var t := g.town
 	var before := t.layout.layout_hash()
 	var plots := CityPlots.plots(g)

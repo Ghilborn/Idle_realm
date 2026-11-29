@@ -31,7 +31,7 @@ func _pick(g: WorldGenerator, rng: RandomNumberGenerator, area: Rect2i) -> Vecto
 func resumed_equals_one_shot() -> void:
 	WorldGenerator.biome_scale = 2  # (routes in the home city, tuned on the scale-2 terrain: scale 3's lakes change the home site)
 	SettlementTown._home_cache.clear()  # (kept per seed, whatever the scale)
-	var g := WorldGenerator.new(7, _cfg)
+	var g := WorldCache.shared(7, _cfg)
 	SettlementTown._home_cache.clear()
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	var plaza: Vector2i = g.town.plaza.get_center()

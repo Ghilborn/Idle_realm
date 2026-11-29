@@ -293,7 +293,7 @@ func passes_keep_land_connected() -> void:
 		_check(sealed == 0, "seed %d: %d sealed open regions over 600x600 tiles, e.g. at %s (largest open region %d cells)" % [seed_value, sealed, sealed_at.slice(0, 3), largest])
 		# mine and cave mouths
 		WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
-		var g := WorldGenerator.new(seed_value, cfg)
+		var g := WorldCache.shared(seed_value, cfg)
 		var reg := g.pois.region
 		var mouths := 0
 		var bad := 0

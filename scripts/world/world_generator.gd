@@ -76,6 +76,7 @@ var _moisture := FastNoiseLite.new()
 var _rugged := FastNoiseLite.new()
 var _rarity := FastNoiseLite.new()
 var mountains: Mountains
+var cache_used := false  # made from a WorldCache
 var water: WaterSystem  # biome scale 3: big lakes and rivers
 var _bank_width := 3.0
 var _raw_lo := 0.0  # raw_wet: below this height every biome has water (see there)
@@ -95,7 +96,8 @@ var _quarry_town_margin := 20
 var _quarry_cache: Dictionary = {}  # region -> {center, radius} or {}
 
 
-func _init(seed_value: int, cfg: Dictionary) -> void:
+## `cache`: the tables of a valid WorldCache for this seed (read ahead on a worker), or {}.
+func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	var t_init := Time.get_ticks_usec()
 	world_seed = seed_value
 	mountains = Mountains.new(seed_value, cfg.get("mountains", {}))
@@ -141,6 +143,9 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 		_raw_hi = thr.max() + 0.0001
 	var gp := _gprof("noise+water", t_init)
 	sites = WorldSites.new(self)  # (before the home city: dry_weight asks it)
+	cache_used = not cache.is_empty()
+	if cache_used:
+		WorldCache.apply(self, cache, false)
 	gp = _gprof("sites", gp)
 	# The home city is laid out on the land itself (its site is sampled from the noise above),
 	# so it comes after the noise; the locations, roads and the rest ask it questions.
@@ -148,6 +153,8 @@ func _init(seed_value: int, cfg: Dictionary) -> void:
 	gp = _gprof("home town", gp)
 	pois = Pois.new(self)
 	roads = Roads.new(self)
+	if cache_used:
+		WorldCache.apply(self, cache, true)
 	dungeons = Dungeons.new(self)
 	upstairs = Upstairs.new(self)
 	waystones = Waystones.new(self)

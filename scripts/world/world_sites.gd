@@ -582,7 +582,11 @@ func _city_name(r: Vector2i) -> String:
 
 ## The land without any settlement's dry core: WATER, ROCK or GRASS (what placement reads).
 func raw_ground(cell: Vector2i, biome: int = -1) -> int:
-	var g := _g()
+	return raw_ground_in(_g(), cell, biome)
+
+
+## raw_ground with the generator in hand (the scans over thousands of cells ask for it once).
+func raw_ground_in(g: WorldGenerator, cell: Vector2i, biome: int = -1) -> int:
 	if g.mountains.is_rock(cell):
 		return WorldGenerator.Tile.ROCK
 	if biome < 0:

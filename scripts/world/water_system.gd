@@ -504,18 +504,42 @@ func _inside_lake(p: Vector2, lake: Dictionary, shrink: float) -> bool:
 func _river_ok(pts: PackedFloat32Array, a: Dictionary, b: Dictionary, others: Array, free_start: bool = false) -> bool:
 	var m := _g().mountains
 	var n := pts.size() / 3
+	# (the other lakes and the two ends as flat arrays: this loop runs over every point of every try)
+	var oc := PackedFloat64Array()  # x, y, (ext + 20)^2 of each lake the river must keep out of
+	var bid := int(b["id"]) if not b.is_empty() else -1
+	for o: Dictionary in others:
+		if not b.is_empty() and int(o["id"]) == bid:
+			continue
+		var c: Vector2 = o["c"]
+		var r := float(o["ext"]) + 20.0
+		oc.append(c.x)
+		oc.append(c.y)
+		oc.append(r * r)
+	var no := oc.size()
+	var ends: Array = [a]
+	if not b.is_empty():
+		ends.append(b)
+	var origin_r2 := _origin_clear * 0.5
 	for k in n:
-		var p := Vector2(pts[k * 3], pts[k * 3 + 1])
-		if p.length() < _origin_clear * 0.5:
+		var px := pts[k * 3]
+		var py := pts[k * 3 + 1]
+		var p := Vector2(px, py)
+		if p.length() < origin_r2:
 			return false
-		var in_end := _inside_lake(p, a, 0.8) or (not b.is_empty() and _inside_lake(p, b, 0.8))
+		var in_end := false
+		for e: Dictionary in ends:
+			if _inside_lake(p, e, 0.8):
+				in_end = true
+				break
 		if in_end:
 			continue
-		for o: Dictionary in others:
-			if not b.is_empty() and int(o["id"]) == int(b["id"]):
-				continue
-			if p.distance_to(o["c"]) < float(o["ext"]) + 20.0:
+		var i := 0
+		while i < no:
+			var dx := px - oc[i]
+			var dy := py - oc[i + 1]
+			if dx * dx + dy * dy < oc[i + 2]:
 				return false
+			i += 3
 		if m.near_range(Vector2i(p), 40.0):
 			return false
 		if k + 1 < n:

@@ -23,6 +23,10 @@ var darkness: CanvasModulate
 var _staged := false
 ## Set once everything is in place: no saving or catching up before.
 var _loaded := false
+var _loaded_msec := 0
+var _cache_writer: WorldCache.Writer  # taking / writing the world cache (a table a frame, then a worker)
+var _cache_regions := -1  # road regions made when the cache was last written (-1 = not yet)
+var _cache_msec := 0
 
 
 func _ready() -> void:
@@ -48,6 +52,7 @@ func _ready() -> void:
 		_save_path = "user://" + _user_arg("save-file").get_file()
 	if _user_arg("new") != "" or OS.get_cmdline_user_args().has("--new"):
 		SaveGame.delete(_save_path)
+		WorldCache.delete(_save_path)
 	var save := SaveGame.read(_save_path) if _save_enabled else {}
 	var seed_arg := _user_arg("seed")
 	if seed_arg != "":
@@ -71,7 +76,10 @@ func _ready() -> void:
 		generator = pre["generator"]
 	elif _staged:  # (on a worker thread: the loading screen keeps moving; nothing else runs meanwhile)
 		var made: Array = []
-		await _run_staged(func() -> void: made.append(WorldGenerator.new(world_seed, world_cfg)), "Shaping the land…", 0.05, 0.3, 5000.0)
+		var cache_path := WorldCache.path_for(_save_path)
+		var seed_now := world_seed
+		await _run_staged(func() -> void:  # (a valid world cache makes it a good deal quicker; else the long way, and one is written later)
+			made.append(WorldGenerator.new(seed_now, world_cfg, WorldCache.read(cache_path, seed_now))), "Shaping the land…", 0.05, 0.3, 5000.0)
 		generator = made[0]
 	else:
 		generator = WorldGenerator.new(world_seed, world_cfg)
@@ -466,6 +474,7 @@ func _set_pausable() -> void:
 ## (a "catching up" screen may follow straight away).
 func _loading_done() -> void:
 	_loaded = true
+	_loaded_msec = Time.get_ticks_msec()
 	if not _staged:
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS  # (boss battles pause the world; Main and the HUD keep running)
@@ -824,7 +833,34 @@ var jump_warmer: JumpWarmer
 var death_fade: DeathFade
 
 
+## The world cache (WorldCache): written a few seconds after loading when the world was made the long way, and again
+## (at most every 5 minutes) once the hero has opened up a good many more road regions.
+func _cache_tick() -> void:
+	if not _save_enabled or not _loaded or generator == null or generator.roads == null:
+		return
+	if _cache_writer != null:
+		if _cache_writer.step():
+			_cache_writer.release()
+			_cache_writer = null
+			_cache_regions = generator.roads._ready_regions.size()
+			_cache_msec = Time.get_ticks_msec()
+		return
+	var now := Time.get_ticks_msec()
+	var regions := generator.roads._ready_regions.size()
+	if _cache_regions < 0:
+		if now - _loaded_msec < 4000:
+			return
+		if generator.cache_used:
+			_cache_regions = regions
+			_cache_msec = now
+			return
+	elif regions < _cache_regions + 8 or now - _cache_msec < 300000:
+		return
+	_cache_writer = WorldCache.Writer.new(generator, WorldCache.path_for(_save_path))
+
+
 func _process(delta: float) -> void:
+	_cache_tick()
 	if _prof_t > 0 and _prof_frames < 3:
 		_prof_frames += 1
 		_prof("frame %d" % _prof_frames)
@@ -960,6 +996,9 @@ func _notification(what: int) -> void:
 
 ## Worker threads still reading the world are waited for before it goes.
 func _exit_tree() -> void:
+	if _cache_writer != null:
+		_cache_writer.release()
+		_cache_writer = null
 	if generator == null:
 		return
 	generator.pois.finish_village_job()

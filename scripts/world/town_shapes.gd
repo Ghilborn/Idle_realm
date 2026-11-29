@@ -208,6 +208,7 @@ static func side_vec(axis: String, sd: int) -> Vector2i:
 ## first towns look much further, see WorldSites.home_roles).
 static func shore_candidate(ws: WorldSites, base: Vector2, dir: Vector2, axis: String, home_min: float, want: String = "", offset: int = -1, reach_override: float = -1.0) -> Dictionary:
 	var c := cfg(ws)
+	var g := ws._g()
 	var perp := Vector2(-dir.y, dir.x)
 	var slide := int(c.get("slide", 90))
 	var off := int(c.get("offset", 360)) if offset < 0 else offset
@@ -231,7 +232,7 @@ static func shore_candidate(ws: WorldSites, base: Vector2, dir: Vector2, axis: S
 			var hit := -1
 			var hit_tile := -1
 			for d in range(8, scan_max, scan_step):
-				var t := ws.raw_ground(c0 + sv * d)
+				var t := ws.raw_ground_in(g, c0 + sv * d)
 				if t == WorldGenerator.Tile.GRASS:
 					continue
 				if t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.ROCK:
@@ -263,6 +264,7 @@ static func shore_candidate(ws: WorldSites, base: Vector2, dir: Vector2, axis: S
 ## {score} when the site at `c` fits: dry land on the landward side and along the street, the target (water or rock)
 ## across at roughly `target_d` along five lines parallel to the road and beyond it.
 static func shore_score(ws: WorldSites, shape: String, c: Vector2i, axis: String, sd: int, target_d: int, sc: Dictionary) -> Dictionary:
+	var g := ws._g()
 	var sv := side_vec(axis, sd)
 	# u runs along the road: x for axis x, y for axis y.
 	var uv := Vector2i(1, 0) if axis == "x" else Vector2i(0, 1)
@@ -274,7 +276,7 @@ static func shore_score(ws: WorldSites, shape: String, c: Vector2i, axis: String
 	for u in [-30, -15, 0, 15, 30]:
 		var hit := -1
 		for d in range(8, target_d + 3 * tol, 2):
-			var t := ws.raw_ground(c + uv * u + sv * d)
+			var t := ws.raw_ground_in(g, c + uv * u + sv * d)
 			if t == WorldGenerator.Tile.GRASS:
 				continue
 			if t == target:
@@ -294,7 +296,7 @@ static func shore_score(ws: WorldSites, shape: String, c: Vector2i, axis: String
 		for dv in range(-half, half + 1, 12):
 			var off := uv * du + sv * dv
 			var cell := c + off
-			var t := ws.raw_ground(cell)
+			var t := ws.raw_ground_in(g, cell)
 			if dv < target_d - tol * 2:
 				n += 1
 				if t != WorldGenerator.Tile.GRASS:
@@ -302,13 +304,13 @@ static func shore_score(ws: WorldSites, shape: String, c: Vector2i, axis: String
 	for du in range(-half, half + 1, 12):
 		for dv in range(target_d + tol + 6, target_d + 60, 12):
 			beyond_n += 1
-			if ws.raw_ground(c + uv * du + sv * dv) == target:
+			if ws.raw_ground_in(g, c + uv * du + sv * dv) == target:
 				beyond += 1
 	if float(bad) > float(maxi(n, 1)) * float(sc.get("bad_share", 0.0)) or beyond_n == 0 or float(beyond) / float(beyond_n) < float(sc.get("beyond_share", 0.7)):
 		return {}
 	var strip := int(ws.town_config().get("strip_half", 12))
 	for u in range(-half, half + 1, 6):
 		for v in range(-strip, strip + 1, 6):
-			if ws.raw_ground(c + uv * u + sv * v) != WorldGenerator.Tile.GRASS:
+			if ws.raw_ground_in(g, c + uv * u + sv * v) != WorldGenerator.Tile.GRASS:
 				return {}
 	return {"score": 1.0 - 0.01 * dev / maxf(1.0, float(front_ok)) + 0.2 * float(beyond) / float(beyond_n)}

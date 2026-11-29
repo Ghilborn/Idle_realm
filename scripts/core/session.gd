@@ -74,6 +74,7 @@ func characters() -> Array[Dictionary]:
 func delete_character(path: String) -> void:
 	if path.begins_with(DIR) and FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
+		WorldCache.delete(path)  # (its world cache goes too)
 
 
 func play(path: String) -> void:
@@ -161,8 +162,9 @@ func _start_prefetch() -> void:
 	var cfg := GameData.load_json("res://data/world_gen.json")
 	var made: Array = []
 	_pre = {"path": _want, "seed": seed_value, "cell": cell, "phase": "world", "made": made}
+	var cache_path := WorldCache.path_for(_want)
 	_pre["task"] = WorkerThreadPool.add_task(func() -> void:
-		var gen := WorldGenerator.new(seed_value, cfg)
+		var gen := WorldGenerator.new(seed_value, cfg, WorldCache.read(cache_path, seed_value))  # (the world cache, if a valid one)
 		made.append(gen)
 		if cell is Vector2i:
 			gen.waystones.near(cell, 90.0)  # (what placing the hero there looks up)

@@ -92,7 +92,7 @@ At the start of each date and before every work wave, record elapsed time and we
 
 If figures are missing, assume conservatively and say so.
 
-**ETAs:** For work exceeding 15 minutes, provide a local-time completion ETA and next approval checkpoint. Revise if delayed by more than 15 minutes.
+**ETAs:** For work exceeding 15 minutes, provide a local-time completion ETA (run `date` first) and the next approval checkpoint. If a task is still unfinished 15 minutes after its ETA, check its actual state without waiting to be asked: commits, uncommitted files, running processes and the newest outputs. Then tell the user, in 2–3 lines, what is done, what is still running, and a new ETA. Do this once per missed ETA. Use a one-shot timer for the check, never a recurring watch.
 
 **Next-step messages:** Whenever you tell the user what you plan or have started, keep it to 2–4 short lines: what happens next, who does it, and a time estimate (minutes, plus local-time ETA when known). Always include the estimate, even for short steps. No restating the brief, no lists of rules the agent will follow.
 

@@ -22,7 +22,7 @@ import common as C  # noqa: E402
 import voxelize as V  # noqa: E402
 import render_terrain as T  # noqa: E402  (the periodic ground material)
 
-VOX = 0.022727
+VOX = 0.0113636  # half the A 2.0 edge (0.022727): 8x the voxels, finer than the old tier-1 look
 _m = {}
 
 
@@ -76,7 +76,7 @@ def wrapped(x, y, reach=0.12):
     return [(dx, dy) for dx in xs for dy in ys]
 
 
-def stalk(m_base, m_tip, x, y, h, lean, w=0.024, wrap=True):
+def stalk(m_base, m_tip, x, y, h, lean, w=0.014, wrap=True):
     """A curved blade: a base segment and a leaning, lighter tip segment."""
     for dx, dy in (wrapped(x, y) if wrap else [(0.0, 0.0)]):
         px, py = x + dx, y + dy
@@ -89,7 +89,7 @@ def stalk(m_base, m_tip, x, y, h, lean, w=0.024, wrap=True):
 
 
 GREEN_BASE = [("gb0", "#223818", "#2e4a22"), ("gb1", "#2e4a20", "#3e5e2a"), ("gb2", "#3a5a26", "#4e7232")]
-GREEN_TIP = [("gt0", "#4e7232", "#6a8a3a"), ("gt1", "#5e8238", "#7c9a40"), ("gt2", "#778f3e", "#9aa24c")]
+GREEN_TIP = [("gt0", "#4e7232", "#6a8a3a"), ("gt1", "#5e8238", "#7c9a40"), ("gt2", "#6f9a3e", "#8cb04c")]
 
 
 def blades(rnd, n, hr, spread=0.5):
@@ -154,7 +154,7 @@ def build_grass(rnd, seed):
     clover(rnd, 10)
     for _ in range(12):  # dry, straw-coloured stalks
         x, y = rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5)
-        stalk(mat("dry_b", "#8a7a3a", "#a08c46"), mat("dry_t", "#b8a45c", "#d0bc74"), x, y, rnd.uniform(0.08, 0.14), (rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4)))
+        stalk(mat("dry_b", "#4a7a30", "#5e9038"), mat("dry_t", "#7ea844", "#9cc058"), x, y, rnd.uniform(0.08, 0.14), (rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4)))
     flowers(rnd, 4, FLOWER_COLS)
     pebbles(rnd, 2, r=(0.03, 0.05))
 
@@ -168,9 +168,9 @@ def build_carpet(rnd, seed):
         x, y = rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5)
         h = rnd.uniform(0.26, 0.38)
         lean = (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3))
-        stalk(mat("sh_b", "#6a7a34", "#889a40"), mat("sh_t", "#a89a50", "#c8b862"), x, y, h, lean, w=0.018)
+        stalk(mat("sh_b", "#4a7a30", "#5e9038"), mat("sh_t", "#7ea844", "#9cc058"), x, y, h, lean, w=0.011)
         for dx, dy in wrapped(x, y):
-            box(mat("seed", "#b8a24e", "#d6c068"), (x + dx + lean[0] * h * 0.85, y + dy + lean[1] * h * 0.85, h), (0.03, 0.03, 0.07))
+            box(mat("seed", "#7ea844", "#a2c25e"), (x + dx + lean[0] * h * 0.85, y + dy + lean[1] * h * 0.85, h), (0.03, 0.03, 0.07))
     flowers(rnd, 7, FLOWER_COLS)
     clover(rnd, 8)
 
@@ -272,7 +272,7 @@ def build_field(rnd, seed):
                 h = rnd.uniform(0.45, 0.7)
                 du, dv = rnd.uniform(-0.035, 0.035), rnd.uniform(-0.035, 0.035)
                 lean = (rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12))
-                stalk(mat("stalk_b", "#8a7a30", "#a89038"), mat("stalk_t", "#b89a44", "#d0b050"), u + du, v + dv, h, lean, w=0.02, wrap=False)
+                stalk(mat("stalk_b", "#8a7a30", "#a89038"), mat("stalk_t", "#b89a44", "#d0b050"), u + du, v + dv, h, lean, w=0.012, wrap=False)
                 tx, ty = u + du + lean[0] * h * 0.9, v + dv + lean[1] * h * 0.9
                 box(mat("ear", "#d0a848", "#ecc864"), (tx, ty, 0.04 + h + 0.04), (0.04, 0.04, 0.1))
                 box(mat("awn", "#e8d68a", "#f6e8a8"), (tx, ty, 0.04 + h + 0.115), (0.02, 0.02, 0.05))
@@ -281,8 +281,65 @@ def build_field(rnd, seed):
                 box(mat("wleaf", "#5a7a2e", "#7a9a3a"), (u + math.cos(a) * 0.04, v + math.sin(a) * 0.04, 0.1), (0.02, 0.02, 0.14), (math.sin(a) * 0.5, -math.cos(a) * 0.5, 0))
 
 
+# --- all 28 carpet cells (same table as render_grass.VARIANTS: blades, flower, flowers, pebbles, height range) ---
+ANKLE, SHORT, LONG = (0.05, 0.16), (0.025, 0.07), (0.12, 0.32)
+CARPETS = [(420, None, 0, 0, ANKLE), (380, None, 0, 0, ANKLE), (460, None, 0, 0, ANKLE), (340, None, 0, 1, ANKLE), (420, None, 0, 0, ANKLE),
+           (400, None, 0, 0, ANKLE), (380, "yellow", 9, 0, ANKLE), (380, "yellow", 5, 0, ANKLE), (380, "white", 8, 0, ANKLE),
+           (380, "red", 5, 0, ANKLE), (380, "violet", 6, 0, ANKLE), (300, None, 0, 3, ANKLE),
+           (150, None, 0, 0, ANKLE), (120, None, 0, 1, ANKLE), (170, None, 0, 0, SHORT), (130, None, 0, 0, ANKLE),
+           (520, None, 0, 0, SHORT), (480, None, 0, 0, SHORT), (560, None, 0, 1, SHORT), (500, None, 0, 0, SHORT), (540, None, 0, 0, SHORT), (500, None, 0, 0, SHORT),
+           (380, None, 0, 0, LONG), (420, None, 0, 0, LONG), (360, None, 0, 0, LONG), (400, None, 0, 0, LONG), (380, None, 0, 0, LONG), (420, None, 0, 0, LONG)]
+FLOWER_PAL = {"yellow": ("#f0d040", "#c88a18"), "white": ("#f2f0e4", "#e0b830"), "red": ("#d03a30", "#f0d040"), "violet": ("#8a52c0", "#f0e090")}
+TIPS = [("t0", "#4e7232", "#6a8a3a"), ("t1", "#5e8238", "#7c9a40"), ("t2", "#6f9a3e", "#8cb04c"), ("t3", "#6a8a30", "#88a63c")]
+BASES = [("b0", "#223818", "#2e4a22"), ("b1", "#2e4a20", "#3e5e2a"), ("b2", "#3a5a26", "#4e7232"), ("b3", "#2a4a28", "#3a6232")]
+
+
+def clump(rnd, cx, cy, n, hr):
+    """A tuft: n blades fanning out from one root, each curving over, in a tone of their own."""
+    tone = rnd.randrange(4)
+    for _ in range(n):
+        a = rnd.uniform(0, 6.283)
+        out = rnd.uniform(0.1, 0.45)
+        h = rnd.uniform(*hr)
+        stalk(mat(*BASES[(tone + rnd.randrange(2)) % 4]), mat(*TIPS[(tone + rnd.randrange(2)) % 4]),
+              cx + math.cos(a) * 0.015, cy + math.sin(a) * 0.015, h, (math.cos(a) * out, math.sin(a) * out))
+
+
+def build_carpet_n(rnd, k):
+    n, flower, nf, nb, hr = CARPETS[k]
+    tall = hr[1] > 0.2
+    for _ in range(int(n / 5.5)):  # tufts
+        clump(rnd, rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), rnd.randint(4, 7), hr)
+    blades(rnd, int(n * 0.3), (hr[0], (hr[0] + hr[1]) / 2))  # loose short blades between the tufts
+    clover(rnd, 6 if hr[1] <= 0.16 else 3)
+    for _ in range(3 if not tall else 14):  # seed heads
+        x, y = rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5)
+        h = hr[1] * rnd.uniform(1.0, 1.15)
+        lean = (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3))
+        stalk(mat("sh_b", "#4a7a30", "#5e9038"), mat("sh_t", "#7ea844", "#9cc058"), x, y, h, lean, w=0.011)
+        for dx, dy in wrapped(x, y):
+            box(mat("seed", "#7ea844", "#a2c25e"), (x + dx + lean[0] * h * 0.85, y + dy + lean[1] * h * 0.85, h), (0.026, 0.026, 0.05))
+    if flower:
+        petal, heart = FLOWER_PAL[flower]
+        for _ in range(nf):
+            x, y = rnd.uniform(-0.42, 0.42), rnd.uniform(-0.42, 0.42)
+            h = rnd.uniform(0.12, 0.2)
+            stalk(mat("fs_b", "#2e4a20", "#3e5e2a"), mat("fs_t", "#4e7232", "#5e8238"), x, y, h, (rnd.uniform(-0.15, 0.15), rnd.uniform(-0.15, 0.15)), w=0.011, wrap=False)
+            pm = mat("fp_" + flower + str(rnd.randrange(2)), petal, petal)
+            for a in range(8):  # a ring of petals, tilted outward, and a heart
+                ang = a * 0.785
+                box(pm, (x + math.cos(ang) * 0.03, y + math.sin(ang) * 0.03, h + 0.01), (0.034, 0.02, 0.016), (0, 0, ang))
+            box(mat("fh_" + flower, heart, heart), (x, y, h + 0.02), (0.026, 0.026, 0.02))
+            for _b in range(2):  # leaves at the foot
+                a = rnd.uniform(0, 6.28)
+                box(mat("fl_leaf", "#3e6a2a", "#5e8a3a"), (x + math.cos(a) * 0.04, y + math.sin(a) * 0.04, 0.03), (0.06, 0.025, 0.014), (0, 0, a))
+    pebbles(rnd, nb, r=(0.03, 0.06))
+
+
 KINDS = {"grass": build_grass, "carpet": build_carpet, "dirt": build_dirt, "sand": build_sand, "field": build_field, "lakebed": build_lakebed}
-NO_PLANE = {"carpet"}  # drawn over another tile: shadows only
+for _k in range(28):
+    KINDS[f"c{_k}"] = (lambda rnd, seed, _k=_k: build_carpet_n(rnd, _k))
+NO_PLANE = {"carpet"} | {f"c{k}" for k in range(28)}  # drawn over another tile: shadows only
 PLANE_KINDS = {"grass", "dirt"}  # smooth periodic ground underneath (not voxelised)
 DIAMOND = {"carpet": False, "field": False}  # tall things stay unmasked
 
@@ -318,7 +375,7 @@ def render(kind, seed, out, samples):
     scene.render.filepath = out
     bpy.ops.render.render(write_still=True)
     px = C.downsample(C.load_rgba(out), 2)
-    if DIAMOND.get(kind, True) and kind != "carpet":
+    if DIAMOND.get(kind, True) and kind not in NO_PLANE:
         px = diamond_mask(px, 1)
     C.save_rgba(px, out)
 
@@ -327,13 +384,15 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     out_dir = argv[0]
     os.makedirs(out_dir, exist_ok=True)
-    only = next((a[7:].split(",") for a in argv if a.startswith("--only=")), list(KINDS))
+    only = next((a[7:].split(",") for a in argv if a.startswith("--only=")), [k for k in KINDS if not k.startswith("c") or k == "carpet"])
     nvar = next((int(a[6:]) for a in argv if a.startswith("--var=")), 1)
     samples = next((int(a[10:]) for a in argv if a.startswith("--samples=")), 16)
+    if only == ["carpets"]:
+        only = [f"c{k}" for k in range(28)]
     for kind in only:
         for v in range(nvar):
             t = time.time()
-            render(kind, 900 + 13 * v + len(kind), os.path.join(out_dir, f"hd_{kind}_{v}.png"), samples)
+            render(kind, (300 + int(kind[1:]) if kind[1:].isdigit() else 900 + 13 * v + len(kind)), os.path.join(out_dir, f"hd_{kind}_{v}.png"), samples)
             print(f"hd {kind} {v} {time.time() - t:.1f}s", flush=True)
 
 

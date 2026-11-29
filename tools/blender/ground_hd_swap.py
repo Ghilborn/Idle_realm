@@ -40,8 +40,9 @@ put(terr, 18, 15, tile("lakebed", 0))
 f = tile("field", 0)
 for col in range(4):  # wheat: along x, then mirrored for along y
     put(terr, col, 14, f if col < 2 else f[:, ::-1])
-for i in range(22, 28):
-    grs[:, i * K:(i + 1) * K] = tile("carpet", i % 4)
+for i in range(grs.shape[1] // K):  # every carpet cell (c<k> from --only=carpets), else the long carpet
+    p = os.path.join(hd, f"hd_c{i}_0.png")
+    grs[:, i * K:(i + 1) * K] = C.load_rgba(p) if os.path.exists(p) else tile("carpet", i % 4)
 C.save_rgba(terr, os.path.join(out, "terrain.png"))
 C.save_rgba(grs, os.path.join(out, "grass.png"))
 print("swap ->", out, flush=True)

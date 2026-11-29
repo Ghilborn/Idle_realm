@@ -626,6 +626,8 @@
 			"shapes": ["L"],
 			"stories_hint": [1, 2]
 		},
+		"smokehouse": {"rooms": [{"type": "smoking_room", "min_cells": 12, "count": 1}, {"type": "storeroom", "min_cells": 4, "optional": true}], "furniture": {"smoking_room": ["smoker", "fish_rack", "barrel"], "storeroom": ["shelf", "barrel", "crate"]}, "roles": {"fishmonger": 1}, "services": [], "aliases": [], "stories_hint": [1, 1]},
+		"boat_shed": {"rooms": [{"type": "boat_bay", "min_cells": 20, "count": 1}], "furniture": {"boat_bay": ["boat", "net_rack", "crate"]}, "roles": {"labourer": 1}, "services": [], "aliases": [], "stories_hint": [1, 1]},
 		"fishmonger": {
 			"rooms": [
 				{"type": "fish_stall", "min_cells": 9, "count": 1},

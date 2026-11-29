@@ -97,6 +97,7 @@ func _initialize() -> void:
 	_run("roads: the same in any order of visiting", preload("res://tests/test_roads.gd").new(self).order_independent)
 	_run("roads: trade roads are unbroken and every city is on one", preload("res://tests/test_roads.gd").new(self).trade_roads_unbroken)
 	_run("roads: the paths of a catchment share trunks", preload("res://tests/test_roads.gd").new(self).paths_share_trunks)
+	_run("roads: every city is on one connected trade network", preload("res://tests/test_roads.gd").new(self).network_connected)
 	_run("ground kinds blend softly at their edges", _test_ground_blend)
 	_run("town life: furnished shops, walls and gates, wings, farms and animals", _test_town_life)
 	_run("heroes leave and enter the walled town by its gates, without groping about", _test_town_gates)
@@ -204,6 +205,12 @@ func _initialize() -> void:
 	_run("towns: trade roads pass through the towns", preload("res://tests/test_towns.gd").new(self).waypoints)
 	_run("towns: a town in the world, find_service hits its shops, old versions have none", preload("res://tests/test_towns.gd").new(self).in_the_world)
 	_run("towns: city layouts v4 and v5 are untouched", preload("res://tests/test_towns.gd").new(self).cities_unchanged)
+	_run("towns: shapes (crossroads, T, Y, lakefront, mining) lay out soundly and repeatably", preload("res://tests/test_town_shapes.gd").new(self).layouts_are_sound)
+	_run("towns: about a third of plain slots become crossroads, a third Y", preload("res://tests/test_town_shapes.gd").new(self).bias_share)
+	_run("towns: the trader shape is the unchanged default", preload("res://tests/test_town_shapes.gd").new(self).trader_is_default)
+	_run("towns: the shape is chosen from the site (junction, lake shore, mountain foot)", preload("res://tests/test_town_shapes.gd").new(self).chosen_from_the_site)
+	for hl in [[1, 5], [6, 10], [11, 15], [16, 20]]:  # (20 seeds in four tests: each world is ~30 MB and leaks until exit)
+		_run("towns: the home city is joined straight to a lakefront and a mining town, seeds %d-%d" % [hl[0], hl[1]], preload("res://tests/test_town_shapes.gd").new(self).home_links.bind(hl[0], hl[1]))
 	_run("open cities: about 70 buildings, every trade once, needed services present", preload("res://tests/test_open_cities.gd").new(self).counts_and_types)
 	_run("open cities: 3+ clear cells between buildings and to walls", preload("res://tests/test_open_cities.gd").new(self).gaps)
 	_run("open cities: one plot for sale, big enough for the keep, inside the wall, on a street", preload("res://tests/test_open_cities.gd").new(self).one_plot)
@@ -295,6 +302,15 @@ func _initialize() -> void:
 	_run("biome scale: a long trip across a big swamp finds a way", preload("res://tests/test_biome_scale.gd").new(self).cross_a_big_swamp)
 	_run("biome scale: the biome block cache gives the same biomes as the full rule", preload("res://tests/test_biome_scale.gd").new(self).block_cache_is_exact)
 	_run("biome scale: walkers wade in marsh (slower, sunk, ripples)", preload("res://tests/test_biome_scale.gd").new(self).wading)
+	_run("water v2: the same seed gives the same lakes in any order", preload("res://tests/test_water_v2.gd").new(self).deterministic)
+	_run("water v2: lakes are 300-600 tiles across and irregular, 1-3 per region", preload("res://tests/test_water_v2.gd").new(self).lake_sizes)
+	_run("water v2: small ponds are cut by 75% or more", preload("res://tests/test_water_v2.gd").new(self).ponds_cut)
+	_run("water v2: rivers join lakes, are 4-10 wide and form a forest", preload("res://tests/test_water_v2.gd").new(self).rivers)
+	_run("water v2: nothing is walled in and home stays dry", preload("res://tests/test_water_v2.gd").new(self).reachability)
+	_run("water v2: old worlds keep their terrain exactly", preload("res://tests/test_water_v2.gd").new(self).old_worlds_unchanged)
+	_run("world cache: seed 7 rebuilt from the cache is the same world (plans, lakes, roads, picture)", preload("res://tests/test_world_cache.gd").new(self).same_world_7)
+	_run("world cache: seed 12 rebuilt from the cache is the same world (plans, lakes, roads, picture)", preload("res://tests/test_world_cache.gd").new(self).same_world_12)
+	_run("world cache: a stale, foreign or corrupt cache is ignored", preload("res://tests/test_world_cache.gd").new(self).stale_and_corrupt)
 	_run("mountain ranges: 10-15% of the land", preload("res://tests/test_mountain_ranges.gd").new(self).coverage)
 	_run("mountain ranges: clear of the home city, a face within reach", preload("res://tests/test_mountain_ranges.gd").new(self).near_home)
 	_run("mountain ranges: broad bands: most rock in bands 150-500 wide", preload("res://tests/test_mountain_ranges.gd").new(self).band_width)
@@ -313,6 +329,7 @@ func _initialize() -> void:
 		print("%d CHECK(S) FAILED out of %d" % [_failures, _checks])
 	# Worker jobs still running when the process quits crash it (access violation): wait for them all.
 	preload("res://tests/test_towns.gd").release()
+	preload("res://tests/test_town_shapes.gd").release()
 	GroundBlend.finish_jobs()
 	if ThreadJobs.pending() > 0:
 		print("worker jobs still going at the end: %d" % ThreadJobs.pending())
@@ -550,8 +567,13 @@ func _test_biomes() -> void:
 					elif t == WorldGenerator.Tile.ROCK: rocks[b] += 1
 		var M := WorldGenerator.Biome.MEADOW
 		var share := func(arr: Array, b: int) -> float: return float(arr[b]) / maxf(1.0, per[b])
-		_check(share.call(water, WorldGenerator.Biome.SWAMP) > share.call(water, M) * 1.5, "seed %d: swamp isn't wetter than meadow" % s)
-		_check(share.call(water, WorldGenerator.Biome.DESERT) < share.call(water, M), "seed %d: desert shouldn't be wetter than meadow" % s)
+		if g.water == null:
+			_check(share.call(water, WorldGenerator.Biome.SWAMP) > share.call(water, M) * 1.5, "seed %d: swamp isn't wetter than meadow" % s)
+		else:  # (biome scale 3: a meadow anchor may sit on a big lake; the swamp is simply wet)
+			_check(share.call(water, WorldGenerator.Biome.SWAMP) > 0.1, "seed %d: the swamp is wet" % s)
+		# (biome scale 3: meadows have almost no ponds left and any biome may hold a big lake, so desert is compared with the swamp)
+		var dry_ref: float = share.call(water, M) if g.water == null else share.call(water, WorldGenerator.Biome.SWAMP)
+		_check(share.call(water, WorldGenerator.Biome.DESERT) < dry_ref, "seed %d: desert shouldn't be wetter than meadow" % s)
 
 
 func _test_danger() -> void:

@@ -18,9 +18,19 @@ func _check(cond: bool, msg: String) -> void:
 	runner.call("_check", cond, msg)
 
 
+## The home city on the biome-scale-2 terrain it was tuned on (scale 3's lakes change the home site).
+func _scale2_world() -> WorldGenerator:
+	WorldGenerator.biome_scale = 2
+	SettlementTown._home_cache.clear()  # (kept per seed, whatever the scale)
+	var g := WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	SettlementTown._home_cache.clear()
+	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	return g
+
+
 func _gen() -> WorldGenerator:
 	if _city == null:
-		_city = WorldGenerator.new(SEED, runner.get("_world_cfg"))
+		_city = _scale2_world()
 	return _city
 
 
@@ -148,7 +158,7 @@ func posts_on_frontage() -> void:
 ## bank, then walks back, unties and rides out by main streets again. The horse is never led off
 ## the main streets inside the wall.
 func ride_tie_and_remount() -> void:
-	var g := WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	var g := _scale2_world()
 	var town := g.town
 	var outside := _outside_gate(g)
 	var cw: Array = runner.call("_combat_world", SEED, outside, [], false)
@@ -185,7 +195,7 @@ func ride_tie_and_remount() -> void:
 ## instead of tying it; a horse already tied stays at its post; at night a drink at
 ## the tavern counts as staying; leaving fetches it from the Stables. Never post <-> Stables twice.
 func overnight_stables() -> void:
-	var g := WorldGenerator.new(SEED, runner.get("_world_cfg"))
+	var g := _scale2_world()
 	var outside := _outside_gate(g)
 	var cw: Array = runner.call("_combat_world", SEED, outside, [], false)
 	var world: WorldMap = cw[0]

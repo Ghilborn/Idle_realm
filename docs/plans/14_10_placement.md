@@ -150,7 +150,7 @@ layout data: `tier` (merged into `tiers.city`, `districts` counts key by key), `
 The kind counts are ceilings: a district only appears where the land has the water or rock.
 
 **Highways.** `WorldSites.highway_linked(a, b)`: two cities (the home city counts) are joined when
-within `highways.max_distance` (1500) and no third city is nearer to both (relative neighbourhood
+within `highways.far_distance` (4500; now the minimum spanning tree of the relative-neighbourhood graph) and no third city is nearer to both (relative neighbourhood
 graph: sparse, symmetric, from plans alone, so no city is laid out to decide it and visiting order
 does not matter). `Roads._ensure` routes each pair once (`_highway`): a 3-wide road on a 16-tile
 coarse A* grid (`_highway_cost`: land only, no location lookups) from the site edge facing the

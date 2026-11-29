@@ -297,53 +297,130 @@ func highway_nodes_near(from: Vector2i, radius: int) -> Array[Dictionary]:
 	return out
 
 
-## True when two cities are joined by a highway: within max_distance and no third city nearer to
-## both (relative neighbourhood graph). Symmetric, from plans only.
-var _linked_memo: Dictionary = {}  # "idA|idB" -> bool (a pure function of the plans)
+## True when two cities are joined by a highway: they are a relative-neighbourhood pair (no third
+## city nearer to both) and no chain of shorter such pairs already joins them. That keeps exactly the
+## minimum spanning tree of all the cities (the home city counts): every city is on the one network,
+## with no loop links. Symmetric, a pure function of the plans (so order of visiting does not matter),
+## and each test looks only at cities within the pair's own distance, so it is lazy on an infinite world.
+var _linked_memo: Dictionary = {}  # "idA|idB" -> bool
+var _rng_memo: Dictionary = {}  # "idA|idB" -> bool (relative-neighbourhood pair)
 
 
 func highway_linked(a: Dictionary, b: Dictionary) -> bool:
-	var ids := [str(a["id"]), str(b["id"])]
-	ids.sort()
-	var mk := "%s|%s" % ids
+	var mk := _pair_key(a, b)
 	if not _linked_memo.has(mk):
-		_linked_memo[mk] = _highway_linked(a, b)
+		# (always asked the same way round: the search gives up past a cap, which may depend on the end it starts from)
+		var linked := _highway_linked(a, b) if str(a["id"]) < str(b["id"]) else _highway_linked(b, a)
+		if not linked and (bool(a.get("home", false)) or bool(b.get("home", false))):
+			linked = _home_extra_link(b if bool(a.get("home", false)) else a)
+		_linked_memo[mk] = linked
 	return _linked_memo[mk]
 
 
-func _highway_linked(a: Dictionary, b: Dictionary) -> bool:
-	var max_d := float(highway_cfg().get("max_distance", 1500))
-	var d := Vector2((a["center"] as Vector2i) - (b["center"] as Vector2i)).length()
-	if d > highway_reach():
+## The home city is always joined to its `home_links` nearest cities (owner rule: it needs more than one road out, for the
+## lakefront and mining towns on them, see home_roles), besides the tree's own links.
+func _home_extra_link(other: Dictionary) -> bool:
+	var n := int((_town_cfg.get("home", {}) as Dictionary).get("links", 2))
+	if n <= 0:
 		return false
-	if d <= max_d:
-		var blocked := false
-		for c in highway_nodes_near(a["center"], int(d)):
-			if c["id"] == a["id"] or c["id"] == b["id"]:
-				continue
-			if Vector2((c["center"] as Vector2i) - (a["center"] as Vector2i)).length() < d and Vector2((c["center"] as Vector2i) - (b["center"] as Vector2i)).length() < d:
-				blocked = true
-				break
-		if not blocked:
+	var near := cities_near(Vector2i.ZERO, highway_reach())
+	for i in mini(n, near.size()):
+		if str(near[i]["id"]) == str(other["id"]):
 			return true
-	# A city with no such neighbour still joins the one nearest to it (up to far_distance), so none is left out.
-	return _is_nearest(a, b, d) or _is_nearest(b, a, d)
+	return false
 
 
-## How far a city looks for its nearest neighbour (far_distance, at least max_distance).
-func highway_reach() -> int:
-	return maxi(int(highway_cfg().get("max_distance", 1500)), int(highway_cfg().get("far_distance", 0)))
+static func _pair_key(a: Dictionary, b: Dictionary) -> String:
+	var ids := [str(a["id"]), str(b["id"])]
+	ids.sort()
+	return "%s|%s" % ids
 
 
-## True when no city is nearer to `a` than `b` (at distance `d`; ties go to the smaller id).
-func _is_nearest(a: Dictionary, b: Dictionary, d: float) -> bool:
+static func _pair_len(a: Dictionary, b: Dictionary) -> float:
+	return Vector2((a["center"] as Vector2i) - (b["center"] as Vector2i)).length()
+
+
+## True when pair (d1, k1) comes before (d2, k2) in the total order of the pairs (length, then key).
+static func _pair_before(d1: float, k1: String, d2: float, k2: String) -> bool:
+	return d1 < d2 or (d1 == d2 and k1 < k2)
+
+
+func _highway_linked(a: Dictionary, b: Dictionary) -> bool:
+	if _pair_len(a, b) > highway_reach():
+		return false
+	if not _rng_pair(a, b):
+		return false
+	return not _joined_by_shorter(a, b)
+
+
+## Relative-neighbourhood pair: no third city is nearer to both. (The minimum spanning tree is part of
+## this graph, which is connected however far apart the cities are.)
+func _rng_pair(a: Dictionary, b: Dictionary) -> bool:
+	var mk := _pair_key(a, b)
+	if _rng_memo.has(mk):
+		return _rng_memo[mk]
+	var d := _pair_len(a, b)
+	var ok := true
 	for c in highway_nodes_near(a["center"], int(d) + 1):
 		if c["id"] == a["id"] or c["id"] == b["id"]:
 			continue
-		var dc := Vector2((c["center"] as Vector2i) - (a["center"] as Vector2i)).length()
-		if dc < d or (dc == d and str(c["id"]) < str(b["id"])):
-			return false
-	return true
+		if _pair_len(c, a) < d and _pair_len(c, b) < d:
+			ok = false
+			break
+	_rng_memo[mk] = ok
+	return ok
+
+
+## True when a chain of pairs, each before (a, b) in the order, already joins a and b. Searches from
+## both ends in turn (nearest the other end first) and stops as soon as one side runs out of cities
+## (they are apart: the pair is needed). It looks only at cities within `detour` times the pair's length of
+## both ends (else the minimum spanning tree of a country is one huge loop of short roads, and a city 3000
+## tiles away would be a 50,000 tile ride), and past `connect_cap` cities seen it gives up. Either way it
+## keeps the pair: never a gap, at worst a loop where the only other way round is long.
+func _joined_by_shorter(a: Dictionary, b: Dictionary) -> bool:
+	var d := _pair_len(a, b)
+	var k := _pair_key(a, b)
+	var cap := int(highway_cfg().get("connect_cap", 200))
+	var reach_d := d * float(highway_cfg().get("detour", 1.8))
+	var seen: Array[Dictionary] = [{str(a["id"]): true}, {str(b["id"]): true}]
+	var open: Array = [[a], [b]]
+	var goal: Array[Dictionary] = [b, a]
+	var count := 2
+	while true:
+		for side in 2:
+			var q: Array = open[side]
+			if q.is_empty():
+				return false
+			var bi := 0
+			var bd := INF
+			for i in q.size():
+				var dd := _pair_len(q[i], goal[side])
+				if dd < bd:
+					bd = dd
+					bi = i
+			var n: Dictionary = q[bi]
+			q.remove_at(bi)
+			for m in highway_nodes_near(n["center"], int(d) + 1):
+				var mid := str(m["id"])
+				if mid == str(n["id"]) or (seen[side] as Dictionary).has(mid):
+					continue
+				if _pair_len(m, a) > reach_d or _pair_len(m, b) > reach_d:
+					continue  # (a detour that leaves the pair's neighbourhood is no bypass)
+				if not _pair_before(_pair_len(n, m), _pair_key(n, m), d, k) or not _rng_pair(n, m):
+					continue
+				if (seen[1 - side] as Dictionary).has(mid):
+					return true
+				(seen[side] as Dictionary)[mid] = true
+				q.append(m)
+				count += 1
+				if count > cap:
+					return false
+	return false
+
+
+## How far apart two joined cities may be (far_distance).
+func highway_reach() -> int:
+	return int(highway_cfg().get("far_distance", 4500))
 
 
 ## The highways that could cross `area`, as pairs [{a, b, key}] (a is the node with the smaller id
@@ -505,11 +582,16 @@ func _city_name(r: Vector2i) -> String:
 
 ## The land without any settlement's dry core: WATER, ROCK or GRASS (what placement reads).
 func raw_ground(cell: Vector2i, biome: int = -1) -> int:
-	var g := _g()
+	return raw_ground_in(_g(), cell, biome)
+
+
+## raw_ground with the generator in hand (the scans over thousands of cells ask for it once).
+func raw_ground_in(g: WorldGenerator, cell: Vector2i, biome: int = -1) -> int:
 	if g.mountains.is_rock(cell):
 		return WorldGenerator.Tile.ROCK
-	var level := g.water_level_at(cell) if biome < 0 else g.biome_water_level(biome)
-	return WorldGenerator.Tile.WATER if g.raw_height(cell) < level else WorldGenerator.Tile.GRASS
+	if biome < 0:
+		return WorldGenerator.Tile.WATER if g.raw_wet(cell) else WorldGenerator.Tile.GRASS
+	return WorldGenerator.Tile.WATER if g.raw_height(cell, biome) < g.biome_water_level(biome) else WorldGenerator.Tile.GRASS
 
 
 ## 1 on an extra city's dry core, fading to 0 (like the home city's; see WorldGenerator.dry_weight).
@@ -663,6 +745,14 @@ func _init_towns() -> void:
 	_town_half = SettlementLayout.site_size_for("town", sdata).x / 2
 
 
+func town_config() -> Dictionary:
+	return _town_cfg
+
+
+func town_half() -> int:
+	return _town_half
+
+
 func towns_on() -> bool:
 	return bool(_town_cfg.get("enabled", false)) and highways_on() and BuildingShape.layout_version >= int(_town_cfg.get("min_version", 5))
 
@@ -706,8 +796,151 @@ func pair_towns(a: Dictionary, b: Dictionary) -> Array[Dictionary]:
 		if cand.is_empty() or not _slot_survives(ab[0], ab[1], i, cand):
 			continue
 		out.append(_make_plan(ab, key, i, cand))
+	out = _apply_home_role(ab, key, out)
 	_pair_memo[key] = out.duplicate()
 	_lock.unlock()
+	return out
+
+
+# --- the home city's first towns (owner rule 2026-11-28) ------------------------------------------------
+# In every world the home city is joined straight by road (the town is the first stop on the road out, no other town or
+# city between) to at least one lakefront town and one mining town. The home city has at least two roads (_home_extra_link);
+# the lakefront goes on one, the mining town on another: for each road and kind the nearest real shore (water) or mountain
+# foot within `offset` of the road, found along the road from home outwards, makes the slot (the road bends to pass through
+# the town); the pair of roads with the least added distance is chosen. Where there is no shore or foot, the slot is put on the
+# road and the town's site is stamped with a pond or a rock face on its far side (plan "stamp": make_town). Other towns nearer
+# to home than the forced one are dropped.
+
+var _home_roles_memo: Dictionary = {}  # pair key -> {role, cand}
+var _home_roles_done := false
+
+
+func _home_pair_geom(other: Dictionary) -> Dictionary:
+	var ca := Vector2(home_node()["center"] as Vector2i)
+	var cb := Vector2(other["center"] as Vector2i)
+	var length := ca.distance_to(cb)
+	var dir := (cb - ca) / maxf(1.0, length)
+	return {"ca": ca, "cb": cb, "length": length, "dir": dir, "axis": "x" if absf(dir.x) >= absf(dir.y) else "y"}
+
+
+## The best lakefront or mining candidate (want) on the road from home to `other`, with "cost" (tiles of road to the town plus
+## a bit more for every tile it lies off the road), or {}.
+func _home_candidate(other: Dictionary, want: String) -> Dictionary:
+	var hc: Dictionary = _town_cfg.get("home", {})
+	var gm := _home_pair_geom(other)
+	var dir: Vector2 = gm["dir"]
+	var perp := Vector2(-dir.y, dir.x)
+	var em := float(_town_cfg.get("end_margin", 300))
+	var home_min := float(_town_cfg.get("home_min", 330))
+	var t := maxf(home_min + 100.0, em)
+	var t_end := float(gm["length"]) - em
+	var step := float(hc.get("step", 120))
+	var wide := int(hc.get("offset", 1100))
+	var best := {}
+	var best_cost := INF
+	while t <= t_end and t < best_cost:
+		var base: Vector2 = (gm["ca"] as Vector2) + dir * t
+		var cand := TownShapes.shore_candidate(self, base, dir, String(gm["axis"]), home_min, want, wide, float(wide) + 150.0)
+		if not cand.is_empty():
+			var lat := absf((Vector2(cand["center"] as Vector2i) - base).dot(perp))
+			var cost := t + 1.5 * lat
+			if cost < best_cost:
+				best_cost = cost
+				best = cand.duplicate()
+				best["cost"] = cost
+		t += step
+	return best
+
+
+## The road's own slot with a pond or a rock face stamped on its site (no shore or foot to be had): on the road about
+## `home_min` + 150 from home, the nearest dry spot that scores.
+func _home_synthetic(other: Dictionary, want: String, key: String) -> Dictionary:
+	var gm := _home_pair_geom(other)
+	var dir: Vector2 = gm["dir"]
+	var axis := String(gm["axis"])
+	var perp := Vector2(-dir.y, dir.x)
+	var home_min := float(_town_cfg.get("home_min", 330))
+	var em := float(_town_cfg.get("end_margin", 300))
+	var h := hash([_g().world_seed, "home_stamp", key, want])
+	var sd := 1 if (h & 1) == 0 else -1
+	var t := maxf(home_min + 150.0, em)
+	var t_end := maxf(t, float(gm["length"]) - em)
+	var sv := TownShapes.side_vec(axis, sd)
+	var sc: Dictionary = (TownShapes.cfg(self).get(want, {}) as Dictionary)
+	while t <= t_end:
+		var base: Vector2 = (gm["ca"] as Vector2) + dir * t
+		for dp in [0, -60, 60, -120, 120, -200, 200]:
+			for ds in [0, -45, 45, -90, 90]:
+				var c := Vector2i((base + dir * float(ds) + perp * float(dp)).round())
+				if Vector2(c).length() < home_min or Dungeons.is_dungeon(c) or c.x + _town_half >= Dungeons.BASE_X:
+					continue
+				if bool(score_town(c, axis)["ok"]):
+					return {"center": c, "score": 1.0, "axis": axis, "shape": want, "fwd": 1 if (dir.x if axis == "x" else dir.y) >= 0.0 else -1,
+						"side": sd, "dry_center": c - sv * int(sc.get("dry_back", 20)), "stamp": true, "cost": t, "priority": 5.0}
+		t += 150.0
+	return {}
+
+
+func home_roles() -> Dictionary:
+	if _home_roles_done:
+		return _home_roles_memo
+	_home_roles_done = true
+	var parts := _partners(home_node())
+	if parts.is_empty():
+		return _home_roles_memo
+	parts.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return String(p["key"]) < String(q["key"]))
+	var lake: Array[Dictionary] = []
+	var mine: Array[Dictionary] = []
+	for hp in parts:
+		lake.append(_home_candidate(hp["other"], "lakefront"))
+		mine.append(_home_candidate(hp["other"], "mining"))
+	var best_i := -1
+	var best_j := -1
+	var best_cost := INF
+	for i in parts.size():
+		for j in parts.size():
+			if i == j and parts.size() > 1:
+				continue
+			var ci := float(lake[i].get("cost", 1.0e6))
+			var cj := float(mine[j].get("cost", 1.0e6)) if i != j else 2.0e6
+			if ci + cj < best_cost:
+				best_cost = ci + cj
+				best_i = i
+				best_j = j
+	for pair in [[best_i, "lakefront", lake], [best_j, "mining", mine]]:
+		var idx: int = pair[0]
+		if idx < 0 or (pair[1] == "mining" and best_i == best_j):
+			continue
+		var cand: Dictionary = (pair[2] as Array)[idx]
+		if cand.is_empty():
+			cand = _home_synthetic(parts[idx]["other"], String(pair[1]), String(parts[idx]["key"]))
+		if cand.is_empty():
+			continue
+		cand["priority"] = 5.0
+		_home_roles_memo[String(parts[idx]["key"])] = {"role": String(pair[1]), "cand": cand}
+	return _home_roles_memo
+
+
+## The road's towns with the home city's forced first stop put in (see home_roles), the nearer ones dropped.
+func _apply_home_role(ab: Array[Dictionary], key: String, plans: Array[Dictionary]) -> Array[Dictionary]:
+	if not (bool(ab[0].get("home", false)) or bool(ab[1].get("home", false))):
+		return plans
+	var role: Dictionary = home_roles().get(key, {})
+	if role.is_empty():
+		return plans
+	var cand: Dictionary = role["cand"]
+	var home_c := Vector2(home_node()["center"] as Vector2i)
+	var fd := Vector2(cand["center"] as Vector2i).distance_to(home_c)
+	var spacing := float(_town_cfg.get("min_spacing", 330))
+	var out: Array[Dictionary] = []
+	for p in plans:
+		if Vector2(p["center"] as Vector2i).distance_to(home_c) > fd + spacing:
+			out.append(p)
+	var forced := _make_plan(ab, key, 90 if role["role"] == "lakefront" else 91, cand)
+	forced["home_forced"] = true
+	out.append(forced)
+	var first := Vector2(ab[0]["center"] as Vector2i)
+	out.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return Vector2(p["center"] as Vector2i).distance_to(first) < Vector2(q["center"] as Vector2i).distance_to(first))
 	return out
 
 
@@ -734,6 +967,12 @@ func _slot_candidate(a: Dictionary, b: Dictionary, i: int, n: int) -> Dictionary
 	var prio_rng := RandomNumberGenerator.new()
 	prio_rng.seed = hash([g.world_seed, "town_slot", key])
 	var priority := prio_rng.randf()
+	# A junction, a lake shore or a mountain foot near the slot gives the town its shape (TownShapes).
+	var shaped := TownShapes.pick(self, a, b, base, dir, axis, home_min)
+	if not shaped.is_empty():
+		shaped["priority"] = priority + (2.0 if String(shaped["shape"]).ends_with("junction") or shaped["shape"] == "crossroads" else 1.0)
+		_slot_memo[key] = shaped
+		return shaped
 	var best := {}
 	for ds in range(-slide, slide + 1, slide_step):
 		for dp in range(-off, off + 1, off_step):
@@ -746,6 +985,8 @@ func _slot_candidate(a: Dictionary, b: Dictionary, i: int, n: int) -> Dictionary
 			var sc := float(s["score"]) - float(_town_cfg.get("stray", 0.0004)) * (absf(ds) + absf(dp))
 			if best.is_empty() or sc > float(best["score"]):
 				best = {"center": c, "score": sc, "priority": priority, "axis": axis}
+	if not best.is_empty():
+		best = TownShapes.biased(self, key, best)  # (about a quarter crossroads, a quarter Y)
 	_slot_memo[key] = best
 	return best
 
@@ -836,6 +1077,8 @@ func _make_plan(ab: Array[Dictionary], pair: String, slot: int, cand: Dictionary
 	return {"id": id, "type": "town", "center": c, "rect": Rect2i(c - Vector2i(half, half), w), "axis": axis,
 		"name": String(fa[rng.randi_range(0, fa.size() - 1)]) + String(sb[rng.randi_range(0, sb.size() - 1)]),
 		"pair": pair, "slot": slot, "score": cand["score"], "priority": cand["priority"],
+		"shape": String(cand.get("shape", "trader")), "fwd": int(cand.get("fwd", 1)), "side": int(cand.get("side", 1)),
+		"dry_center": cand.get("dry_center", c), "join": String(cand.get("join", "")), "stamp": bool(cand.get("stamp", false)),
 		"entry": west if from_a else east, "exit": east if from_a else west}
 
 
@@ -848,7 +1091,7 @@ func town_dry_weight(cell: Vector2i) -> float:
 		return 0.0
 	var best := 0.0
 	for p in _block_list(Vector2i(floori(float(cell.x) / TOWN_BLOCK), floori(float(cell.y) / TOWN_BLOCK))):
-		var r := Vector2(cell - (p["center"] as Vector2i)).length()
+		var r := Vector2(cell - (p.get("dry_center", p["center"]) as Vector2i)).length()
 		if r < _town_dry_reach:
 			best = maxf(best, 1.0 if r <= _town_dry_core else 1.0 - smoothstep(_town_dry_core, _town_dry_reach, r))
 	return best
@@ -937,11 +1180,13 @@ func town_for_plan(plan: Dictionary) -> SettlementTown:
 ## Lays a town out on the land of its plan: the road's axis from the plan, flat ground (the site was
 ## chosen for it), a second try on levelled ground and then with other dice if it lacks a tavern.
 static func make_town(gen: WorldGenerator, plan: Dictionary) -> SettlementTown:
-	var data := GameData.load_json(Settlement.LAYOUT_DATA_PATH).duplicate(true)
-	(data["tiers"]["town"] as Dictionary)["axis"] = String(plan["axis"])
+	var data := SettlementLayout.town_data(GameData.load_json(Settlement.LAYOUT_DATA_PATH), {"axis": String(plan["axis"]),
+		"shape": String(plan.get("shape", "trader")), "fwd": int(plan.get("fwd", 1)), "side": int(plan.get("side", 1))})
 	var size := SettlementLayout.site_size_for("town", data)
 	var at: Vector2i = (plan["center"] as Vector2i) - size / 2
 	var site := SiteSampler.sample(gen, at, size, 2)
+	if bool(plan.get("stamp", false)):
+		_stamp_site(site, plan)
 	# Level ground (the main street is straight edge to edge, which the sampled levels would break
 	# with ramps and cliffs; the site was chosen flat and the world round it is flat).
 	for i in site.height.size():
@@ -952,4 +1197,80 @@ static func make_town(gen: WorldGenerator, plan: Dictionary) -> SettlementTown:
 		if lay.problems.is_empty() and lay.count_type("tavern") > 0:
 			break
 	var st := Settlement.new(lay, at)
-	return SettlementTown.new(st, String(plan["name"]), true, hash([gen.world_seed, "town_people", plan["id"]]))
+	return SettlementTown.new(st, String(plan["name"]), true, hash([gen.world_seed, "town_people", plan["id"]]), true)
+
+
+## A home-city lakefront or mining town with no shore or foot to be had: the sampled site gets a pond (lakefront) or a rock face
+## (mining) on its far side, `side` across the road, as a real shore would stand (inside the site: its cells are the town's).
+static func _stamp_site(site: SettlementSite, plan: Dictionary) -> void:
+	var axis := String(plan["axis"])
+	var sd := int(plan.get("side", 1))
+	var shape := String(plan.get("shape", "lakefront"))
+	var cx := site.size.x / 2
+	var cy := site.size.y / 2
+	for y in site.size.y:
+		for x in site.size.x:
+			var u := (x - cx) if axis == "x" else (y - cy)
+			var v := ((y - cy) if axis == "x" else (x - cx)) * sd
+			var i := y * site.size.x + x
+			if shape == "lakefront":
+				var e := pow(float(u) / 44.0, 2.0) + pow(float(v - 50) / 19.0, 2.0)
+				if e < 1.0 + 0.18 * sin(float(u) * 0.23):
+					site.water[i] = 1
+					site.rock[i] = 0
+			elif v >= 40 and v < site.size.x / 2 - 1 and absi(u) <= 52 + int(6.0 * sin(float(v) * 0.4)):
+				site.rock[i] = 1
+				site.water[i] = 0
+
+
+# --- the mine under a mining town (towns v2) -------------------------------------------------------------
+
+var _mine_region_memo: Dictionary = {}  # surface region -> dungeon dict ({} when none)
+var _mine_entrance_memo: Dictionary = {}  # plan id -> world cell of the mine entrance (or Vector2i(-99999, 0))
+
+
+## The mine dungeon of a mining town whose entrance lies in surface region `region`: {type: "mine", levels, entrance, name},
+## or {}. The entrance is the layout's mine cell (the town is laid out once for it, on first ask).
+func town_mine_dungeon(region: Vector2i) -> Dictionary:
+	if not towns_on():
+		return {}
+	_lock.lock()
+	var known := _mine_region_memo.has(region)
+	var memo: Dictionary = _mine_region_memo.get(region, {})
+	_lock.unlock()
+	if known:
+		return memo
+	var out := {}
+	var rs: int = _g().pois.region
+	for p in town_plans_in(Rect2i(region * rs, Vector2i(rs, rs))):
+		if String(p.get("shape", "")) != "mining":
+			continue
+		var e := town_mine_entrance(p)
+		if e.x != -99999 and _g().pois.region_of(e) == region:
+			var lv: Variant = ((Dungeons.data()["types"] as Dictionary).get("mine", {}) as Dictionary).get("levels", [2, 3])
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([_g().world_seed, "town_mine", p["id"]])
+			var n: int = int(lv) if not (lv is Array) else rng.randi_range(int((lv as Array)[0]), int((lv as Array)[1]))
+			out = {"type": "mine", "levels": n, "entrance": e, "name": "%s Mine" % String(p["name"])}
+	_lock.lock()
+	_mine_region_memo[region] = out
+	_lock.unlock()
+	return out
+
+
+## World cell of a mining town's mine entrance (Vector2i(-99999, 0) when its layout has none).
+func town_mine_entrance(plan: Dictionary) -> Vector2i:
+	_lock.lock()
+	var have := _mine_entrance_memo.has(plan["id"])
+	_lock.unlock()
+	if have:
+		return _mine_entrance_memo[plan["id"]]
+	var town := make_town(_g(), plan)
+	var cell := Vector2i(-99999, 0)
+	var me: Dictionary = town.layout.mine_entrance
+	if not me.is_empty():
+		cell = (me["cell"] as Vector2i) + town.origin
+	_lock.lock()
+	_mine_entrance_memo[plan["id"]] = cell
+	_lock.unlock()
+	return cell

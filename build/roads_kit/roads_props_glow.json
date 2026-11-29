@@ -1,0 +1,144 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "roads_props",
+ "overlay": "additive, night",
+ "pages": [
+  [
+   "roads_props_glow.png",
+   2048,
+   580
+  ]
+ ],
+ "pieces": {
+  "lamppost_arm_E_glow": {
+   "anchor": [
+    10,
+    167
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "lamppost_arm_E",
+   "page": "roads_props_glow.png",
+   "rect": [
+    1112,
+    0,
+    65,
+    65
+   ]
+  },
+  "lamppost_arm_E_pool": {
+   "anchor": [
+    243,
+    143
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "lamppost_arm_E",
+   "page": "roads_props_glow.png",
+   "rect": [
+    1179,
+    0,
+    488,
+    288
+   ]
+  },
+  "lamppost_arm_N_glow": {
+   "anchor": [
+    10,
+    189
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "lamppost_arm_N",
+   "page": "roads_props_glow.png",
+   "rect": [
+    1669,
+    0,
+    65,
+    65
+   ]
+  },
+  "lamppost_arm_N_pool": {
+   "anchor": [
+    243,
+    144
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "lamppost_arm_N",
+   "page": "roads_props_glow.png",
+   "rect": [
+    0,
+    290,
+    488,
+    288
+   ]
+  },
+  "lamppost_arm_S_glow": {
+   "anchor": [
+    54,
+    167
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "lamppost_arm_S",
+   "page": "roads_props_glow.png",
+   "rect": [
+    556,
+    0,
+    65,
+    65
+   ]
+  },
+  "lamppost_arm_S_pool": {
+   "anchor": [
+    244,
+    143
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "lamppost_arm_S",
+   "page": "roads_props_glow.png",
+   "rect": [
+    623,
+    0,
+    487,
+    288
+   ]
+  },
+  "lamppost_arm_W_glow": {
+   "anchor": [
+    54,
+    189
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "lamppost_arm_W",
+   "page": "roads_props_glow.png",
+   "rect": [
+    0,
+    0,
+    65,
+    65
+   ]
+  },
+  "lamppost_arm_W_pool": {
+   "anchor": [
+    244,
+    144
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "lamppost_arm_W",
+   "page": "roads_props_glow.png",
+   "rect": [
+    67,
+    0,
+    487,
+    288
+   ]
+  }
+ },
+ "scale": 2.0
+}

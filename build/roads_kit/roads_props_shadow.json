@@ -1,0 +1,528 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "kit": 3,
+ "of_sheet": "roads_props",
+ "pages": [
+  [
+   "roads_props_shadow.png",
+   2048,
+   426
+  ]
+ ],
+ "pieces": {
+  "fence_corner_EN_v0_ground": {
+   "anchor": [
+    7,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_corner_EN_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    361,
+    284,
+    167,
+    140
+   ]
+  },
+  "fence_corner_EN_v1_ground": {
+   "anchor": [
+    7,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_corner_EN_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    530,
+    284,
+    167,
+    140
+   ]
+  },
+  "fence_corner_ES_v0_ground": {
+   "anchor": [
+    18,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_corner_ES_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    0,
+    284,
+    178,
+    140
+   ]
+  },
+  "fence_corner_ES_v1_ground": {
+   "anchor": [
+    19,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_corner_ES_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    180,
+    284,
+    179,
+    140
+   ]
+  },
+  "fence_corner_WN_v0_ground": {
+   "anchor": [
+    15,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_corner_WN_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1071,
+    284,
+    175,
+    140
+   ]
+  },
+  "fence_corner_WN_v1_ground": {
+   "anchor": [
+    15,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_corner_WN_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1248,
+    284,
+    175,
+    140
+   ]
+  },
+  "fence_corner_WS_v0_ground": {
+   "anchor": [
+    24,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_corner_WS_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    699,
+    284,
+    184,
+    140
+   ]
+  },
+  "fence_corner_WS_v1_ground": {
+   "anchor": [
+    24,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_corner_WS_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    885,
+    284,
+    184,
+    140
+   ]
+  },
+  "fence_end_E_v0_ground": {
+   "anchor": [
+    4,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_end_E_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    535,
+    142,
+    164,
+    140
+   ]
+  },
+  "fence_end_E_v1_ground": {
+   "anchor": [
+    4,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_end_E_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    701,
+    142,
+    164,
+    140
+   ]
+  },
+  "fence_end_N_v0_ground": {
+   "anchor": [
+    6,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_end_N_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1577,
+    142,
+    166,
+    140
+   ]
+  },
+  "fence_end_N_v1_ground": {
+   "anchor": [
+    6,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_end_N_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1745,
+    142,
+    166,
+    140
+   ]
+  },
+  "fence_end_S_v0_ground": {
+   "anchor": [
+    16,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_end_S_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1221,
+    142,
+    176,
+    140
+   ]
+  },
+  "fence_end_S_v1_ground": {
+   "anchor": [
+    16,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_end_S_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1399,
+    142,
+    176,
+    140
+   ]
+  },
+  "fence_end_W_v0_ground": {
+   "anchor": [
+    15,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_end_W_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    867,
+    142,
+    175,
+    140
+   ]
+  },
+  "fence_end_W_v1_ground": {
+   "anchor": [
+    15,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_end_W_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1044,
+    142,
+    175,
+    140
+   ]
+  },
+  "fence_i_v0_ground": {
+   "anchor": [
+    15,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_i_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1775,
+    0,
+    175,
+    140
+   ]
+  },
+  "fence_i_v1_ground": {
+   "anchor": [
+    15,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_i_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    0,
+    142,
+    175,
+    140
+   ]
+  },
+  "fence_j_v0_ground": {
+   "anchor": [
+    17,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_j_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    177,
+    142,
+    177,
+    140
+   ]
+  },
+  "fence_j_v1_ground": {
+   "anchor": [
+    17,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_j_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    356,
+    142,
+    177,
+    140
+   ]
+  },
+  "fence_post_v0_ground": {
+   "anchor": [
+    4,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_post_v0",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1425,
+    284,
+    164,
+    140
+   ]
+  },
+  "fence_post_v1_ground": {
+   "anchor": [
+    4,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "fence_post_v1",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1591,
+    284,
+    164,
+    140
+   ]
+  },
+  "lamppost_arm_E_ground": {
+   "anchor": [
+    13,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "lamppost_arm_E",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1073,
+    0,
+    173,
+    140
+   ]
+  },
+  "lamppost_arm_N_ground": {
+   "anchor": [
+    13,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "lamppost_arm_N",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1248,
+    0,
+    173,
+    140
+   ]
+  },
+  "lamppost_arm_S_ground": {
+   "anchor": [
+    13,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "lamppost_arm_S",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    898,
+    0,
+    173,
+    140
+   ]
+  },
+  "lamppost_arm_W_ground": {
+   "anchor": [
+    13,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "lamppost_arm_W",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    723,
+    0,
+    173,
+    140
+   ]
+  },
+  "milestone_i_ground": {
+   "anchor": [
+    14,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "milestone_i",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1423,
+    0,
+    174,
+    140
+   ]
+  },
+  "milestone_j_ground": {
+   "anchor": [
+    14,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "milestone_j",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    1599,
+    0,
+    174,
+    140
+   ]
+  },
+  "signpost_A_ground": {
+   "anchor": [
+    25,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "signpost_A",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    0,
+    0,
+    185,
+    140
+   ]
+  },
+  "signpost_B_ground": {
+   "anchor": [
+    12,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "signpost_B",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    187,
+    0,
+    172,
+    140
+   ]
+  },
+  "signpost_C_ground": {
+   "anchor": [
+    16,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "signpost_C",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    361,
+    0,
+    176,
+    140
+   ]
+  },
+  "signpost_D_ground": {
+   "anchor": [
+    22,
+    112
+   ],
+   "ground": true,
+   "kind": "cell",
+   "of": "signpost_D",
+   "page": "roads_props_shadow.png",
+   "rect": [
+    539,
+    0,
+    182,
+    140
+   ]
+  }
+ },
+ "scale": 1.0
+}

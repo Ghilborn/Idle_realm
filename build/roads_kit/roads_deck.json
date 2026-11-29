@@ -1,0 +1,1885 @@
+{
+ "axes": {
+  "diff": "i-j diagonal (screen horizontal)",
+  "i": "along grid i (screen down-right)",
+  "j": "along grid j (screen down-left)",
+  "sum": "i+j diagonal (screen vertical)"
+ },
+ "cell": 128,
+ "frame": [
+  128,
+  224
+ ],
+ "kit": 3,
+ "origin": "anchor = cell centre on the ground (z=0)",
+ "pages": [
+  [
+   "roads_deck.png",
+   2048,
+   975
+  ]
+ ],
+ "pieces": {
+  "board_deck_diff_a": {
+   "anchor": [
+    47,
+    71
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "a",
+   "rect": [
+    786,
+    495,
+    94,
+    96
+   ]
+  },
+  "board_deck_diff_a_p": {
+   "anchor": [
+    47,
+    71
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "a",
+   "rect": [
+    882,
+    495,
+    94,
+    104
+   ]
+  },
+  "board_deck_diff_ab": {
+   "anchor": [
+    47,
+    110
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "ab",
+   "rect": [
+    1170,
+    495,
+    94,
+    135
+   ]
+  },
+  "board_deck_diff_ab_p": {
+   "anchor": [
+    47,
+    110
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "ab",
+   "rect": [
+    1266,
+    495,
+    94,
+    143
+   ]
+  },
+  "board_deck_diff_b": {
+   "anchor": [
+    47,
+    110
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "b",
+   "rect": [
+    978,
+    495,
+    94,
+    135
+   ]
+  },
+  "board_deck_diff_b_p": {
+   "anchor": [
+    47,
+    110
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "b",
+   "rect": [
+    1074,
+    495,
+    94,
+    143
+   ]
+  },
+  "board_deck_diff_none": {
+   "anchor": [
+    47,
+    46
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "",
+   "rect": [
+    594,
+    495,
+    94,
+    71
+   ]
+  },
+  "board_deck_diff_none_p": {
+   "anchor": [
+    47,
+    46
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "",
+   "rect": [
+    690,
+    495,
+    94,
+    79
+   ]
+  },
+  "board_deck_i_a": {
+   "anchor": [
+    64,
+    90
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "a",
+   "rect": [
+    0,
+    352,
+    128,
+    112
+   ]
+  },
+  "board_deck_i_a_p": {
+   "anchor": [
+    64,
+    90
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "a",
+   "rect": [
+    130,
+    352,
+    128,
+    118
+   ]
+  },
+  "board_deck_i_ab": {
+   "anchor": [
+    64,
+    113
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "ab",
+   "rect": [
+    520,
+    352,
+    128,
+    135
+   ]
+  },
+  "board_deck_i_ab_p": {
+   "anchor": [
+    64,
+    113
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "ab",
+   "rect": [
+    650,
+    352,
+    128,
+    141
+   ]
+  },
+  "board_deck_i_b": {
+   "anchor": [
+    64,
+    113
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "b",
+   "rect": [
+    260,
+    352,
+    128,
+    135
+   ]
+  },
+  "board_deck_i_b_p": {
+   "anchor": [
+    64,
+    113
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "b",
+   "rect": [
+    390,
+    352,
+    128,
+    141
+   ]
+  },
+  "board_deck_i_none": {
+   "anchor": [
+    64,
+    54
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "",
+   "rect": [
+    1682,
+    175,
+    128,
+    76
+   ]
+  },
+  "board_deck_i_none_p": {
+   "anchor": [
+    64,
+    54
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "",
+   "rect": [
+    1812,
+    175,
+    128,
+    82
+   ]
+  },
+  "board_deck_j_a": {
+   "anchor": [
+    64,
+    113
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "a",
+   "rect": [
+    1040,
+    352,
+    128,
+    135
+   ]
+  },
+  "board_deck_j_a_p": {
+   "anchor": [
+    64,
+    113
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "a",
+   "rect": [
+    1170,
+    352,
+    128,
+    141
+   ]
+  },
+  "board_deck_j_ab": {
+   "anchor": [
+    64,
+    113
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "ab",
+   "rect": [
+    1560,
+    352,
+    128,
+    135
+   ]
+  },
+  "board_deck_j_ab_p": {
+   "anchor": [
+    64,
+    113
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "ab",
+   "rect": [
+    1690,
+    352,
+    128,
+    141
+   ]
+  },
+  "board_deck_j_b": {
+   "anchor": [
+    64,
+    90
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "b",
+   "rect": [
+    1300,
+    352,
+    128,
+    112
+   ]
+  },
+  "board_deck_j_b_p": {
+   "anchor": [
+    64,
+    90
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "b",
+   "rect": [
+    1430,
+    352,
+    128,
+    118
+   ]
+  },
+  "board_deck_j_none": {
+   "anchor": [
+    64,
+    54
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "",
+   "rect": [
+    780,
+    352,
+    128,
+    76
+   ]
+  },
+  "board_deck_j_none_p": {
+   "anchor": [
+    64,
+    54
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "",
+   "rect": [
+    910,
+    352,
+    128,
+    82
+   ]
+  },
+  "board_deck_sum_a": {
+   "anchor": [
+    46,
+    101
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "a",
+   "rect": [
+    0,
+    495,
+    92,
+    117
+   ]
+  },
+  "board_deck_sum_a_p": {
+   "anchor": [
+    51,
+    101
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "a",
+   "rect": [
+    94,
+    495,
+    102,
+    124
+   ]
+  },
+  "board_deck_sum_ab": {
+   "anchor": [
+    46,
+    102
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "ab",
+   "rect": [
+    396,
+    495,
+    92,
+    118
+   ]
+  },
+  "board_deck_sum_ab_p": {
+   "anchor": [
+    51,
+    102
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "ab",
+   "rect": [
+    490,
+    495,
+    102,
+    125
+   ]
+  },
+  "board_deck_sum_b": {
+   "anchor": [
+    46,
+    102
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "b",
+   "rect": [
+    198,
+    495,
+    92,
+    118
+   ]
+  },
+  "board_deck_sum_b_p": {
+   "anchor": [
+    51,
+    102
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "b",
+   "rect": [
+    292,
+    495,
+    102,
+    125
+   ]
+  },
+  "board_deck_sum_none": {
+   "anchor": [
+    46,
+    46
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "",
+   "rect": [
+    1820,
+    352,
+    92,
+    62
+   ]
+  },
+  "board_deck_sum_none_p": {
+   "anchor": [
+    51,
+    46
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "board",
+   "lift": 0.28,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "",
+   "rect": [
+    1914,
+    352,
+    102,
+    69
+   ]
+  },
+  "board_ramp_E_1": {
+   "anchor": [
+    64,
+    113
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.28,
+   "lift_lo": 0.14,
+   "note": "surface descends towards E; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "E",
+   "rect": [
+    1236,
+    669,
+    128,
+    146
+   ],
+   "step": 1
+  },
+  "board_ramp_E_2": {
+   "anchor": [
+    64,
+    102
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.14,
+   "lift_lo": 0.0,
+   "note": "surface descends towards E; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "E",
+   "rect": [
+    1366,
+    669,
+    128,
+    146
+   ],
+   "step": 2
+  },
+  "board_ramp_NE_1": {
+   "anchor": [
+    47,
+    104
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.28,
+   "lift_lo": 0.14,
+   "note": "surface descends towards NE; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "NE",
+   "rect": [
+    910,
+    836,
+    94,
+    137
+   ],
+   "step": 1
+  },
+  "board_ramp_NE_2": {
+   "anchor": [
+    47,
+    93
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.14,
+   "lift_lo": 0.0,
+   "note": "surface descends towards NE; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "NE",
+   "rect": [
+    1006,
+    836,
+    94,
+    134
+   ],
+   "step": 2
+  },
+  "board_ramp_NW_1": {
+   "anchor": [
+    51,
+    92
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.28,
+   "lift_lo": 0.14,
+   "note": "surface descends towards NW; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "NW",
+   "rect": [
+    452,
+    836,
+    102,
+    121
+   ],
+   "step": 1
+  },
+  "board_ramp_NW_2": {
+   "anchor": [
+    46,
+    81
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.14,
+   "lift_lo": 0.0,
+   "note": "surface descends towards NW; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "NW",
+   "rect": [
+    556,
+    836,
+    92,
+    108
+   ],
+   "step": 2
+  },
+  "board_ramp_N_1": {
+   "anchor": [
+    64,
+    103
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.28,
+   "lift_lo": 0.14,
+   "note": "surface descends towards N; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "N",
+   "rect": [
+    650,
+    836,
+    128,
+    132
+   ],
+   "step": 1
+  },
+  "board_ramp_N_2": {
+   "anchor": [
+    64,
+    91
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.14,
+   "lift_lo": 0.0,
+   "note": "surface descends towards N; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "N",
+   "rect": [
+    780,
+    836,
+    128,
+    127
+   ],
+   "step": 2
+  },
+  "board_ramp_SE_1": {
+   "anchor": [
+    51,
+    100
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.28,
+   "lift_lo": 0.14,
+   "note": "surface descends towards SE; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "SE",
+   "rect": [
+    1496,
+    669,
+    102,
+    129
+   ],
+   "step": 1
+  },
+  "board_ramp_SE_2": {
+   "anchor": [
+    46,
+    89
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.14,
+   "lift_lo": 0.0,
+   "note": "surface descends towards SE; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "SE",
+   "rect": [
+    1600,
+    669,
+    92,
+    126
+   ],
+   "step": 2
+  },
+  "board_ramp_SW_1": {
+   "anchor": [
+    47,
+    104
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.28,
+   "lift_lo": 0.14,
+   "note": "surface descends towards SW; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "SW",
+   "rect": [
+    0,
+    836,
+    94,
+    137
+   ],
+   "step": 1
+  },
+  "board_ramp_SW_2": {
+   "anchor": [
+    47,
+    93
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.14,
+   "lift_lo": 0.0,
+   "note": "surface descends towards SW; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "SW",
+   "rect": [
+    96,
+    836,
+    94,
+    134
+   ],
+   "step": 2
+  },
+  "board_ramp_S_1": {
+   "anchor": [
+    64,
+    113
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.28,
+   "lift_lo": 0.14,
+   "note": "surface descends towards S; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "S",
+   "rect": [
+    1694,
+    669,
+    128,
+    145
+   ],
+   "step": 1
+  },
+  "board_ramp_S_2": {
+   "anchor": [
+    64,
+    102
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.14,
+   "lift_lo": 0.0,
+   "note": "surface descends towards S; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "S",
+   "rect": [
+    1824,
+    669,
+    128,
+    146
+   ],
+   "step": 2
+  },
+  "board_ramp_W_1": {
+   "anchor": [
+    64,
+    102
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.28,
+   "lift_lo": 0.14,
+   "note": "surface descends towards W; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "W",
+   "rect": [
+    192,
+    836,
+    128,
+    131
+   ],
+   "step": 1
+  },
+  "board_ramp_W_2": {
+   "anchor": [
+    64,
+    91
+   ],
+   "kind": "cell",
+   "kind_name": "board",
+   "lift_hi": 0.14,
+   "lift_lo": 0.0,
+   "note": "surface descends towards W; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "W",
+   "rect": [
+    322,
+    836,
+    128,
+    127
+   ],
+   "step": 2
+  },
+  "bridge_deck_diff_a": {
+   "anchor": [
+    47,
+    100
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "a",
+   "rect": [
+    1112,
+    175,
+    93,
+    108
+   ]
+  },
+  "bridge_deck_diff_a_p": {
+   "anchor": [
+    47,
+    100
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "a",
+   "rect": [
+    1207,
+    175,
+    93,
+    136
+   ]
+  },
+  "bridge_deck_diff_ab": {
+   "anchor": [
+    47,
+    139
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "ab",
+   "rect": [
+    1492,
+    175,
+    93,
+    147
+   ]
+  },
+  "bridge_deck_diff_ab_p": {
+   "anchor": [
+    47,
+    139
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "ab",
+   "rect": [
+    1587,
+    175,
+    93,
+    175
+   ]
+  },
+  "bridge_deck_diff_b": {
+   "anchor": [
+    47,
+    139
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "b",
+   "rect": [
+    1302,
+    175,
+    93,
+    147
+   ]
+  },
+  "bridge_deck_diff_b_p": {
+   "anchor": [
+    47,
+    139
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "b",
+   "rect": [
+    1397,
+    175,
+    93,
+    175
+   ]
+  },
+  "bridge_deck_diff_none": {
+   "anchor": [
+    47,
+    63
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "",
+   "rect": [
+    922,
+    175,
+    93,
+    71
+   ]
+  },
+  "bridge_deck_diff_none_p": {
+   "anchor": [
+    47,
+    63
+   ],
+   "axis": "diff",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "",
+   "rect": [
+    1017,
+    175,
+    93,
+    99
+   ]
+  },
+  "bridge_deck_i_a": {
+   "anchor": [
+    64,
+    118
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "a",
+   "rect": [
+    260,
+    0,
+    128,
+    123
+   ]
+  },
+  "bridge_deck_i_a_p": {
+   "anchor": [
+    64,
+    118
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "a",
+   "rect": [
+    390,
+    0,
+    128,
+    149
+   ]
+  },
+  "bridge_deck_i_ab": {
+   "anchor": [
+    64,
+    142
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "ab",
+   "rect": [
+    780,
+    0,
+    128,
+    147
+   ]
+  },
+  "bridge_deck_i_ab_p": {
+   "anchor": [
+    64,
+    142
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "ab",
+   "rect": [
+    910,
+    0,
+    128,
+    173
+   ]
+  },
+  "bridge_deck_i_b": {
+   "anchor": [
+    64,
+    142
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "b",
+   "rect": [
+    520,
+    0,
+    128,
+    147
+   ]
+  },
+  "bridge_deck_i_b_p": {
+   "anchor": [
+    64,
+    142
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "b",
+   "rect": [
+    650,
+    0,
+    128,
+    173
+   ]
+  },
+  "bridge_deck_i_none": {
+   "anchor": [
+    64,
+    72
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "",
+   "rect": [
+    0,
+    0,
+    128,
+    77
+   ]
+  },
+  "bridge_deck_i_none_p": {
+   "anchor": [
+    64,
+    72
+   ],
+   "axis": "i",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "",
+   "rect": [
+    130,
+    0,
+    128,
+    103
+   ]
+  },
+  "bridge_deck_j_a": {
+   "anchor": [
+    64,
+    141
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "a",
+   "rect": [
+    1300,
+    0,
+    128,
+    146
+   ]
+  },
+  "bridge_deck_j_a_p": {
+   "anchor": [
+    64,
+    141
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "a",
+   "rect": [
+    1430,
+    0,
+    128,
+    172
+   ]
+  },
+  "bridge_deck_j_ab": {
+   "anchor": [
+    64,
+    141
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "ab",
+   "rect": [
+    1820,
+    0,
+    128,
+    146
+   ]
+  },
+  "bridge_deck_j_ab_p": {
+   "anchor": [
+    64,
+    141
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "ab",
+   "rect": [
+    0,
+    175,
+    128,
+    172
+   ]
+  },
+  "bridge_deck_j_b": {
+   "anchor": [
+    64,
+    118
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "b",
+   "rect": [
+    1560,
+    0,
+    128,
+    123
+   ]
+  },
+  "bridge_deck_j_b_p": {
+   "anchor": [
+    64,
+    118
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "b",
+   "rect": [
+    1690,
+    0,
+    128,
+    149
+   ]
+  },
+  "bridge_deck_j_none": {
+   "anchor": [
+    64,
+    72
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "",
+   "rect": [
+    1040,
+    0,
+    128,
+    77
+   ]
+  },
+  "bridge_deck_j_none_p": {
+   "anchor": [
+    64,
+    72
+   ],
+   "axis": "j",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "",
+   "rect": [
+    1170,
+    0,
+    128,
+    103
+   ]
+  },
+  "bridge_deck_sum_a": {
+   "anchor": [
+    46,
+    130
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "a",
+   "rect": [
+    328,
+    175,
+    92,
+    129
+   ]
+  },
+  "bridge_deck_sum_a_p": {
+   "anchor": [
+    51,
+    130
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "a",
+   "rect": [
+    422,
+    175,
+    102,
+    148
+   ]
+  },
+  "bridge_deck_sum_ab": {
+   "anchor": [
+    46,
+    130
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "ab",
+   "rect": [
+    724,
+    175,
+    92,
+    129
+   ]
+  },
+  "bridge_deck_sum_ab_p": {
+   "anchor": [
+    51,
+    130
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "ab",
+   "rect": [
+    818,
+    175,
+    102,
+    148
+   ]
+  },
+  "bridge_deck_sum_b": {
+   "anchor": [
+    46,
+    130
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "b",
+   "rect": [
+    526,
+    175,
+    92,
+    129
+   ]
+  },
+  "bridge_deck_sum_b_p": {
+   "anchor": [
+    51,
+    130
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "b",
+   "rect": [
+    620,
+    175,
+    102,
+    148
+   ]
+  },
+  "bridge_deck_sum_none": {
+   "anchor": [
+    46,
+    63
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": false,
+   "rails": "",
+   "rect": [
+    130,
+    175,
+    92,
+    62
+   ]
+  },
+  "bridge_deck_sum_none_p": {
+   "anchor": [
+    51,
+    63
+   ],
+   "axis": "sum",
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift": 0.5,
+   "page": "roads_deck.png",
+   "piles": true,
+   "rails": "",
+   "rect": [
+    224,
+    175,
+    102,
+    81
+   ]
+  },
+  "bridge_ramp_E_1": {
+   "anchor": [
+    64,
+    141
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.5,
+   "lift_lo": 0.25,
+   "note": "surface descends towards E; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "E",
+   "rect": [
+    1362,
+    495,
+    128,
+    172
+   ],
+   "step": 1
+  },
+  "bridge_ramp_E_2": {
+   "anchor": [
+    64,
+    121
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.25,
+   "lift_lo": 0.0,
+   "note": "surface descends towards E; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "E",
+   "rect": [
+    1492,
+    495,
+    128,
+    165
+   ],
+   "step": 2
+  },
+  "bridge_ramp_NE_1": {
+   "anchor": [
+    48,
+    129
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.5,
+   "lift_lo": 0.25,
+   "note": "surface descends towards NE; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "NE",
+   "rect": [
+    1042,
+    669,
+    95,
+    165
+   ],
+   "step": 1
+  },
+  "bridge_ramp_NE_2": {
+   "anchor": [
+    47,
+    109
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.25,
+   "lift_lo": 0.0,
+   "note": "surface descends towards NE; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "NE",
+   "rect": [
+    1139,
+    669,
+    95,
+    147
+   ],
+   "step": 2
+  },
+  "bridge_ramp_NW_1": {
+   "anchor": [
+    51,
+    113
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.5,
+   "lift_lo": 0.25,
+   "note": "surface descends towards NW; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "NW",
+   "rect": [
+    584,
+    669,
+    102,
+    131
+   ],
+   "step": 1
+  },
+  "bridge_ramp_NW_2": {
+   "anchor": [
+    46,
+    93
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.25,
+   "lift_lo": 0.0,
+   "note": "surface descends towards NW; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "NW",
+   "rect": [
+    688,
+    669,
+    92,
+    112
+   ],
+   "step": 2
+  },
+  "bridge_ramp_N_1": {
+   "anchor": [
+    64,
+    124
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.5,
+   "lift_lo": 0.25,
+   "note": "surface descends towards N; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "N",
+   "rect": [
+    782,
+    669,
+    128,
+    155
+   ],
+   "step": 1
+  },
+  "bridge_ramp_N_2": {
+   "anchor": [
+    64,
+    105
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.25,
+   "lift_lo": 0.0,
+   "note": "surface descends towards N; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "N",
+   "rect": [
+    912,
+    669,
+    128,
+    136
+   ],
+   "step": 2
+  },
+  "bridge_ramp_SE_1": {
+   "anchor": [
+    51,
+    127
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.5,
+   "lift_lo": 0.25,
+   "note": "surface descends towards SE; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "SE",
+   "rect": [
+    1622,
+    495,
+    102,
+    145
+   ],
+   "step": 1
+  },
+  "bridge_ramp_SE_2": {
+   "anchor": [
+    46,
+    108
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.25,
+   "lift_lo": 0.0,
+   "note": "surface descends towards SE; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "SE",
+   "rect": [
+    1726,
+    495,
+    92,
+    145
+   ],
+   "step": 2
+  },
+  "bridge_ramp_SW_1": {
+   "anchor": [
+    48,
+    129
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.5,
+   "lift_lo": 0.25,
+   "note": "surface descends towards SW; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "SW",
+   "rect": [
+    130,
+    669,
+    95,
+    165
+   ],
+   "step": 1
+  },
+  "bridge_ramp_SW_2": {
+   "anchor": [
+    48,
+    109
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.25,
+   "lift_lo": 0.0,
+   "note": "surface descends towards SW; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "SW",
+   "rect": [
+    227,
+    669,
+    95,
+    147
+   ],
+   "step": 2
+  },
+  "bridge_ramp_S_1": {
+   "anchor": [
+    64,
+    141
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.5,
+   "lift_lo": 0.25,
+   "note": "surface descends towards S; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "S",
+   "rect": [
+    1820,
+    495,
+    128,
+    172
+   ],
+   "step": 1
+  },
+  "bridge_ramp_S_2": {
+   "anchor": [
+    64,
+    121
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.25,
+   "lift_lo": 0.0,
+   "note": "surface descends towards S; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "S",
+   "rect": [
+    0,
+    669,
+    128,
+    165
+   ],
+   "step": 2
+  },
+  "bridge_ramp_W_1": {
+   "anchor": [
+    64,
+    124
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.5,
+   "lift_lo": 0.25,
+   "note": "surface descends towards W; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "W",
+   "rect": [
+    324,
+    669,
+    128,
+    155
+   ],
+   "step": 1
+  },
+  "bridge_ramp_W_2": {
+   "anchor": [
+    64,
+    105
+   ],
+   "kind": "cell",
+   "kind_name": "bridge",
+   "lift_hi": 0.25,
+   "lift_lo": 0.0,
+   "note": "surface descends towards W; step 1 is the bridge end, step 2 meets the ground",
+   "page": "roads_deck.png",
+   "ramp": "W",
+   "rect": [
+    454,
+    669,
+    128,
+    136
+   ],
+   "step": 2
+  }
+ },
+ "rails": {
+  "a": "rail on the lower-v side",
+  "b": "rail on the upper-v side"
+ },
+ "scale": 2.0
+}

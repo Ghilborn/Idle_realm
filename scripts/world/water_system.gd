@@ -20,7 +20,7 @@ const NONE := -1.0e9
 const BLOCK := 128
 const BLOCKS_MAX := 6000
 
-var _gen: WorldGenerator
+var _gen_ref: WeakRef  # weak: the generator owns this system (a strong ref would leak both at exit)
 var _seed: int
 var _lock := Mutex.new()
 var _wet := FastNoiseLite.new()
@@ -61,7 +61,7 @@ var _last: Array = []
 
 
 func _init(gen: WorldGenerator, seed_value: int, cfg: Dictionary) -> void:
-	_gen = gen
+	_gen_ref = weakref(gen)
 	_seed = seed_value
 	_cell = int(cfg.get("cell", _cell))
 	_slots = int(cfg.get("slots", _slots))
@@ -265,7 +265,7 @@ func _candidates(i: int, j: int) -> Array:
 				continue
 			if c.length() < float(lake["ext"]) + _origin_clear:
 				continue
-			if _gen.biome_at(Vector2i(c)) == WorldGenerator.Biome.DESERT and _rand(i, j, s + 90) >= _desert_mult:
+			if _g().biome_at(Vector2i(c)) == WorldGenerator.Biome.DESERT and _rand(i, j, s + 90) >= _desert_mult:
 				continue
 			if _touches_rock(lake):
 				continue
@@ -325,7 +325,7 @@ func _blob(i: int, j: int, s: int, c: Vector2, r: float, aspect: float, rot: flo
 
 
 func _touches_rock(lake: Dictionary) -> bool:
-	var m := _gen.mountains
+	var m := _g().mountains
 	var c: Vector2 = lake["c"]
 	for b: PackedFloat32Array in lake["blobs"]:
 		var bc := Vector2(b[0], b[1])
@@ -398,7 +398,7 @@ func _make_main_river(a: Dictionary) -> PackedFloat32Array:
 			var d := float(a["ext"]) + 40.0
 			while d < _swamp_reach:
 				var p := ac + dir * d
-				if _gen.biome_at(Vector2i(p)) == WorldGenerator.Biome.SWAMP:
+				if _g().biome_at(Vector2i(p)) == WorldGenerator.Biome.SWAMP:
 					hits.append([d, p + dir * 30.0])
 					break
 				d += 60.0
@@ -502,7 +502,7 @@ func _inside_lake(p: Vector2, lake: Dictionary, shrink: float) -> bool:
 
 ## A river may not reach a mountain or its margin, pass the home city or pass through a lake that is not its own ends.
 func _river_ok(pts: PackedFloat32Array, a: Dictionary, b: Dictionary, others: Array, free_start: bool = false) -> bool:
-	var m := _gen.mountains
+	var m := _g().mountains
 	var n := pts.size() / 3
 	for k in n:
 		var p := Vector2(pts[k * 3], pts[k * 3 + 1])
@@ -575,3 +575,7 @@ func lakes_in(rect: Rect2) -> Array:
 					out.append(d)
 	_lock.unlock()
 	return out
+
+
+func _g() -> WorldGenerator:
+	return _gen_ref.get_ref() as WorldGenerator

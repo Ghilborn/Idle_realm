@@ -26,6 +26,13 @@ static func pick(ws: WorldSites, a: Dictionary, b: Dictionary, base: Vector2, di
 	var c := cfg(ws)
 	if c.is_empty() or not bool(c.get("enabled", true)):
 		return {}
+	# A share of the slots (data shore_first) look for a shore or a mountain foot before a junction, so that lake and
+	# mining towns are not all taken by junctions where a road passes both.
+	var roll := float(hash([ws._g().world_seed, "shore_first", Vector2i(base.round())]) & 0xFFFF) / 65536.0
+	if roll < float(c.get("shore_first", 0.0)):
+		var sh := shore_candidate(ws, base, dir, axis, home_min)
+		if not sh.is_empty():
+			return sh
 	var jn := junction_candidate(ws, a, b, base, dir, axis, home_min)
 	if not jn.is_empty():
 		return jn
@@ -205,6 +212,8 @@ static func shore_candidate(ws: WorldSites, base: Vector2, dir: Vector2, axis: S
 	var off_step := maxi(10, int(c.get("offset_step", 60)))
 	var scan_step := maxi(2, int(c.get("scan_step", 8)))
 	var max_eval := int(c.get("max_eval", 6))
+	var reach := float(c.get("reach", 400))
+	var scan_max := int(c.get("scan_max", 96))  # how far from a start the shore or the foot may be
 	var starts: Array[Vector3i] = []  # (stray, ds, dp)
 	for ds in [0, -slide / 2, slide / 2, -slide, slide]:
 		for dp in range(-off, off + 1, off_step):
@@ -219,7 +228,7 @@ static func shore_candidate(ws: WorldSites, base: Vector2, dir: Vector2, axis: S
 			var sv := side_vec(axis, sd)
 			var hit := -1
 			var hit_tile := -1
-			for d in range(8, 96, scan_step):
+			for d in range(8, scan_max, scan_step):
 				var t := ws.raw_ground(c0 + sv * d)
 				if t == WorldGenerator.Tile.GRASS:
 					continue
@@ -235,6 +244,8 @@ static func shore_candidate(ws: WorldSites, base: Vector2, dir: Vector2, axis: S
 			var c1 := c0 + sv * (hit - target_d)
 			if Vector2(c1).length() < home_min:
 				continue
+			if absf((Vector2(c1) - base).dot(perp)) > reach:
+				continue  # (a town stays within `reach` of its road)
 			evaluated += 1
 			if evaluated > max_eval:
 				return {}
@@ -289,7 +300,7 @@ static func shore_score(ws: WorldSites, shape: String, c: Vector2i, axis: String
 			beyond_n += 1
 			if ws.raw_ground(c + uv * du + sv * dv) == target:
 				beyond += 1
-	if bad > 0 or beyond_n == 0 or float(beyond) / float(beyond_n) < float(sc.get("beyond_share", 0.7)):
+	if float(bad) > float(maxi(n, 1)) * float(sc.get("bad_share", 0.0)) or beyond_n == 0 or float(beyond) / float(beyond_n) < float(sc.get("beyond_share", 0.7)):
 		return {}
 	var strip := int(ws.town_config().get("strip_half", 12))
 	for u in range(-half, half + 1, 6):

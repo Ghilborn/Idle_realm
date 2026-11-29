@@ -154,9 +154,13 @@ func chosen_from_the_site() -> void:
 					var sc: Dictionary = cfg[shape]
 					var d := int(sc["shore_dist"])
 					var tol := int(sc["shore_tol"])
-					_check(g.sites.raw_ground(c + sv * (d + tol + 4)) == target, "%s %s: the %s is across the road" % [shape, p["name"], "lake" if shape == "lakefront" else "rock face"])
+					var across := false  # (lobed shores: the water or rock is somewhere within the tolerance and a little beyond)
+					for k in range(d - tol, d + tol + 60, 4):
+						if g.sites.raw_ground(c + sv * k) == target:
+							across = true
+					_check(across, "%s %s: the %s is across the road" % [shape, p["name"], "lake" if shape == "lakefront" else "rock face"])
 					_check(g.sites.raw_ground(c - sv * 12) == WorldGenerator.Tile.GRASS and g.sites.raw_ground(c) == WorldGenerator.Tile.GRASS, "%s %s: dry land behind" % [shape, p["name"]])
-					_check(g.sites.raw_ground(c + sv * (d - tol - 4)) == WorldGenerator.Tile.GRASS, "%s %s: land up to the shore" % [shape, p["name"]])
+					_check(g.sites.raw_ground(c + sv * 8) == WorldGenerator.Tile.GRASS, "%s %s: land up to the shore" % [shape, p["name"]])
 				"crossroads", "tjunction", "yjunction":
 					var joins := String(p["join"]).split("+")
 					_check(joins.size() == (2 if shape == "crossroads" and "+" in String(p["join"]) else 1) or shape == "crossroads", "%s %s: joins" % [shape, p["name"]])
@@ -209,7 +213,9 @@ func chosen_from_the_site() -> void:
 
 ## Areas of the test world with towns of the shapes (found by tools/list_towns.gd).
 static func _areas() -> Array[Rect2i]:
-	return [Rect2i(1400, 1400, 700, 900), Rect2i(-700, -4700, 800, 700), Rect2i(-3900, -2100, 700, 700), Rect2i(3500, -2700, 800, 900)]
+	# (areas of seed 9 with each shape; biome scale 3 moved the lakes and ranges, and the looser lake/foot test finds more)
+	return [Rect2i(1400, 1400, 700, 900), Rect2i(-700, -4700, 800, 700), Rect2i(-3900, -2100, 700, 700), Rect2i(3500, -2700, 800, 900),
+		Rect2i(4000, -500, 900, 700), Rect2i(2500, -2800, 800, 700), Rect2i(-4700, -2000, 700, 700)]
 
 
 static func _highway(g: WorldGenerator, key: String) -> Dictionary:

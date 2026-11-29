@@ -150,8 +150,8 @@ func trade_roads_unbroken() -> void:
 			var steps := maxi(absi(b.x - a.x), absi(b.y - a.y))
 			for s in steps + 1:
 				var c := Vector2i(Vector2(a).lerp(Vector2(b), float(s) / maxf(1.0, steps)).round())
-				if g.town.contains(c) or not g.sites.city_plan_at(c).is_empty():
-					continue
+				if g.town.contains(c) or not g.sites.city_plan_at(c).is_empty() or not g.sites.town_plan_at(c).is_empty() or not g.pois.poi_at(c).is_empty():
+					continue  # (a town's own street, or a location's ground (a port's docks), carries the road through it)
 				walked += 1
 				if g.roads.kind_at(c) != Roads.KIND_TRADE:
 					broken += 1

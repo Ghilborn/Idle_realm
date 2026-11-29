@@ -168,6 +168,34 @@ func depth(x: int, y: int, h: float) -> float:
 	return best
 
 
+## Is the cell in a lake (not a river)? For roads, which go round lakes and may cross rivers.
+func in_lake(x: int, y: int) -> bool:
+	var key := (y >> 7) * 65536 + (x >> 7)
+	var blk: Array = _last
+	if blk.is_empty() or blk[0] != key:
+		depth(x, y, 0.0)  # (builds and remembers the block)
+		blk = _last
+	if blk[3]:
+		return false
+	var fx := float(x)
+	var fy := float(y)
+	for lk: PackedFloat32Array in blk[1]:
+		var dx := fx - lk[0]
+		var dy := fy - lk[1]
+		var e := lk[2]
+		if dx * dx + dy * dy > e * e:
+			continue
+		var c := cos(lk[3])
+		var s := sin(lk[3])
+		var u := (dx * c + dy * s) / lk[4]
+		var v2 := (-dx * s + dy * c) / lk[5] + lk[15] * u * u
+		var th := atan2(v2, u)
+		var edge := 1.0 + lk[6] * cos(2.0 * th + lk[7]) + lk[8] * cos(3.0 * th + lk[9]) + lk[10] * cos(4.0 * th + lk[11]) + lk[12] * cos(5.0 * th + lk[13]) + lk[17] * _lobe.get_noise_2d(fx * lk[16] + lk[18], fy * lk[16] + lk[19])
+		if edge > sqrt(u * u + v2 * v2) - 3.0 / lk[14]:  # (a little beyond the shore: the sand line is a lake's too)
+			return true
+	return false
+
+
 # --- Hashing --------------------------------------------------------------------------------------
 
 func _rand(i: int, j: int, salt: int) -> float:

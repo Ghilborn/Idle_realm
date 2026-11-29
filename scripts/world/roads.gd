@@ -40,6 +40,8 @@ var _gen_ref: WeakRef
 var _cfg: Dictionary = GameData.load_json("res://data/roads.json")
 var _link_radius: int = int(_cfg.get("link_radius", 320))
 var _margin: int = int(_cfg.get("margin", 30))
+## How far a trade road may stray from the box round its two ends (and the waypoints): wide enough to go round a lake.
+var _trade_margin: int = int(_cfg.get("trade_margin", _cfg.get("margin", 30)))
 var _cells: Dictionary = {}  # chunk -> {cell: width}
 var _net: Dictionary = {}  # bucket -> Array[Vector3i] (x, y, width): the points of the trade roads
 var _linked: Dictionary = {}  # poi id -> true once routed
@@ -240,7 +242,7 @@ func _ensure(region: Vector2i) -> void:
 		tz = Prof.add("ensure.cities", tz)
 		# The trade roads that cross this region (layout version 4 and later): routed from plans
 		# alone, so no city is laid out for them.
-		_trade_build_now(Rect2i(region * size, Vector2i(size, size)).grow(_margin))
+		_trade_build_now(Rect2i(region * size, Vector2i(size, size)).grow(_trade_margin))
 		Prof.add("ensure.highways", tz)
 	_busy = false
 
@@ -646,7 +648,7 @@ func _trade_rect(hw: Dictionary) -> Rect2i:
 	for q in pts:
 		lo = Vector2i(mini(lo.x, q.x), mini(lo.y, q.y))
 		hi = Vector2i(maxi(hi.x, q.x), maxi(hi.y, q.y))
-	var m := _margin + _coarse_of(LEVEL_TRADE) + 2
+	var m := _trade_margin + _coarse_of(LEVEL_TRADE) + 2
 	return Rect2i(lo - Vector2i(m, m), hi - lo + Vector2i(m, m) * 2 + Vector2i.ONE)
 
 
@@ -796,6 +798,8 @@ func _cost(gen: WorldGenerator, cell: Vector2i) -> float:
 		return float(c.get("other_location", 30.0))  # go round other locations
 	match gen.natural_tile(cell):
 		WorldGenerator.Tile.WATER:
+			if gen.water != null and gen.water.in_lake(cell.x, cell.y):
+				return float(c.get("lake", 400.0))  # (biome scale 3: go round a lake; a river may be crossed, later by a bridge)
 			return float(c.get("water", 14.0))
 		WorldGenerator.Tile.MARSH:
 			return 2.2  # roads may cross a marsh (a causeway)
@@ -822,6 +826,8 @@ func _highway_cost(gen: WorldGenerator, cell: Vector2i) -> float:
 				return float(c.get("location_cost", 30.0))
 	match gen.natural_tile(cell):
 		WorldGenerator.Tile.WATER:
+			if gen.water != null and gen.water.in_lake(cell.x, cell.y):
+				return float(c.get("lake", 400.0))  # (biome scale 3: go round a lake; a river may be crossed, later by a bridge)
 			return float(c.get("water", 14.0))
 		WorldGenerator.Tile.MARSH:
 			return 2.0
@@ -912,7 +918,7 @@ class RouteJob:
 		_level = level
 		_coarse = coarse if coarse > 0 else roads._coarse_of(level)
 		_use_net = use_net and level < Roads.LEVEL_TRADE
-		var m := roads._margin
+		var m := roads._trade_margin if level == Roads.LEVEL_TRADE else roads._margin
 		var lo := Vector2i(mini(from.x, to.x), mini(from.y, to.y)) - Vector2i(m, m)
 		var hi := Vector2i(maxi(from.x, to.x), maxi(from.y, to.y)) + Vector2i(m, m)
 		_origin = Vector2i(floori(float(lo.x) / _coarse), floori(float(lo.y) / _coarse))

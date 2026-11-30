@@ -164,8 +164,29 @@ func free_chunk(chunk: Vector2i) -> void:
 ## Starts the field of one waiting chunk (the nearest to `focus` first) and shows the ones that are done.
 ## The tiles and depths are read here, a chunk a frame; the baking (about 100 ms) is on a worker thread.
 func step(focus: Vector2i) -> void:
-	if OS.get_cmdline_user_args().has("--hidecycle"):  # dev: from frame 60 hide one layer per 15 frames (find which owns a line)
-		var k := (Engine.get_process_frames() - 60) / 15
+	var probe_arg := _arg_value("--probe=")  # dev: at frame 199 print the cells under screen point x,y (which tile draws a line)
+	if probe_arg != "" and Engine.get_process_frames() == 199:
+		var xy := probe_arg.split(",")
+		var gp := get_viewport().get_canvas_transform().affine_inverse() * Vector2(float(xy[0]), float(xy[1]))
+		var c0 := world.ground.local_to_map(world.ground.to_local(gp))
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var c := c0 + Vector2i(dx, dy)
+				var s := "probe %s tile=%d ground=%s" % [c, world.generator.tile_at(c), world.ground.get_cell_atlas_coords(c)]
+				for i in world.blends.size():
+					s += " B%d=%d:%s" % [i, world.blends[i].get_cell_source_id(c), world.blends[i].get_cell_atlas_coords(c)]
+				s += " carpet=%s" % world.grass.get_cell_atlas_coords(c)
+				for i in world.blends.size():
+					var sid := world.blends[i].get_cell_source_id(c)
+					if sid >= 0:
+						var ac := world.blends[i].get_cell_atlas_coords(c)
+						var pic := GroundBlend.picture_at(Vector3i(sid, ac.x, ac.y))
+						pic.resize(pic.get_width() * 4, pic.get_height() * 4, Image.INTERPOLATE_NEAREST)
+						pic.save_png("res://build/mockups/ground_water/pic_%d_%d_B%d.png" % [c.x, c.y, i])
+				print(s)
+	var hide_arg := "" if OS.get_cmdline_user_args().has("--hidecycle") else _arg_value("--hide=")
+	if OS.get_cmdline_user_args().has("--hidecycle") or hide_arg != "":  # dev: hide one layer per 15 frames from frame 60, or layer N all run (--hide=N)
+		var k := (Engine.get_process_frames() - 60) / 15 if hide_arg == "" else int(hide_arg)
 		var layers: Array = [null, world.ground, world.blends[0], world.blends[1], world.blends[2], world.blends[3], world.grass, world.meadow, world.objects_front, self, _weed_root]
 		for i in layers.size():
 			if layers[i] != null:
@@ -458,3 +479,11 @@ static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swam
 			data[o + 2] = roundi(clampf(lerpf(lerpf(bs[q00], bs[q10], fx), lerpf(bs[q01], bs[q11], fx), fy), 0.0, 1.0) * 255.0)
 			data[o + 3] = roundi(clampf(lerpf(lerpf(bw[q00], bw[q10], fx), lerpf(bw[q01], bw[q11], fx), fy), 0.0, 1.0) * 255.0)
 	return Image.create_from_data(tex, tex, false, Image.FORMAT_RGBA8, data)
+
+
+## Dev: the value of a `--name=value` user argument, or "".
+static func _arg_value(prefix: String) -> String:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with(prefix):
+			return a.substr(prefix.length())
+	return ""

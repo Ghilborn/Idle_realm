@@ -435,6 +435,10 @@ static func _make_shore(kind: int, mask: int, px: PackedByteArray) -> Image:
 	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
 
 
+## How far (in cells) a coast picture reaches past its diamond, so neighbouring pictures overlap with no seam.
+const COAST_OVERLAP := 0.06
+
+
 ## A coast cell's picture from the baked field (see CoastField.mask_for): bilinear between the nine values, the coast
 ## where it is 0, the sand rim 0..w beyond it. On a land cell the bed is painted over the water side and the rim
 ## (alpha 1 up to w, soft after); on a water cell the land's ground over what lies beyond the rim.
@@ -450,12 +454,12 @@ static func _make_coast(kind: int, mask: int, px: PackedByteArray) -> Image:
 	for y in H:
 		for x in W:
 			var p := y * W + x
-			if _inside[p] == 0:
-				continue
 			var sx := (x + 0.5 - W / 2.0) / (W / 2.0)
 			var sy := (y + 0.5) / (H / 2.0)
 			var gx := (sx + sy) / 2.0 - 0.5  # -0.5..0.5 from the cell's centre
 			var gy := (sy - sx) / 2.0 - 0.5
+			if absf(gx) > 0.5 + COAST_OVERLAP or absf(gy) > 0.5 + COAST_OVERLAP:
+				continue  # (a little past the diamond: the page is half the ground sheet's resolution, and its soft edge left the ground showing as a line)
 			var ix := 0 if gx >= 0.0 else -1
 			var iy := 0 if gy >= 0.0 else -1
 			var tx := gx - ix

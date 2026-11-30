@@ -7,7 +7,7 @@
 	},
 	"shore": {
 		"threshold": 0.5,
-		"wobble": 0.03,
+		"wobble": 0.16,
 		"lap": 0.012,
 		"foam_width": 0.1,
 		"wet_sand_width": 0.13,

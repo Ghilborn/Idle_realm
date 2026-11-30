@@ -238,7 +238,7 @@ static func shore_distance(wet: PackedFloat32Array, n: int) -> PackedFloat32Arra
 static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swamp: PackedFloat32Array, n: int) -> Image:
 	var m := n - 2
 	var data := PackedByteArray()
-	data.resize(m * m * 3)
+	data.resize(m * m * 4)
 	var any := false
 	for y in m:
 		for x in m:
@@ -255,10 +255,11 @@ static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swam
 					b += swamp[i] * wet[i] * w
 			if r > 0.0:
 				any = true
-			var o := (y * m + x) * 3
-			data[o] = roundi(clampf(r, 0.0, 1.0) * 255.0)
+			var o := (y * m + x) * 4
+			data[o] = 255 if wet[(y + 1) * n + x + 1] > 0.5 else 0  # the cell itself, raw: the shader blends it as GroundBlend does
 			data[o + 1] = roundi(clampf(g, 0.0, 1.0) * 255.0)
 			data[o + 2] = roundi(clampf(b, 0.0, 1.0) * 255.0)
+			data[o + 3] = roundi(clampf(r, 0.0, 1.0) * 255.0)
 	if not any:
 		return null
-	return Image.create_from_data(m, m, false, Image.FORMAT_RGB8, data)
+	return Image.create_from_data(m, m, false, Image.FORMAT_RGBA8, data)

@@ -114,7 +114,7 @@ void fragment() {
 	vec2 h1 = (ti + 1.0 + w3 / g1 + 0.5) / tsz;
 	vec4 f = (texture(TEXTURE, vec2(h0.x, h0.y)) * g0.x + texture(TEXTURE, vec2(h1.x, h0.y)) * g1.x) * g0.y
 		+ (texture(TEXTURE, vec2(h0.x, h1.y)) * g0.x + texture(TEXTURE, vec2(h1.x, h1.y)) * g1.x) * g1.y;
-	float wet = f.r;
+	float wet = f.a;  // (blurred wetness: for depth only; the coast itself is read from the raw cells below)
 	float inv_w = 1.0 / max(wet, 0.02);
 	float depth = clamp(f.g * inv_w, 0.0, 1.0);
 	float swamp = clamp(f.b * inv_w, 0.0, 1.0);
@@ -126,10 +126,27 @@ void fragment() {
 
 	// Shore line: slow wobble, lapping in and out.
 	float wob = noised(rot2(wq, 0.6) * 2.3 + vec2(t * 0.04, -t * 0.03)).x;
-	float thr = shore_threshold + (wob - 0.5) * shore_wobble + shore_lap * sin(t * 0.9 + wob * 6.28);
-	float edge = wet - thr;  // > 0 is water
-	float aa = max(fwidth(edge), 0.004) * 1.2;
-	float body = smoothstep(0.0, aa, edge);
+	// The coast: exactly GroundBlend._make_shore's. How much land is about a pixel is a quadratic B-spline blend of the
+	// nine cells round it (the raw wet/dry of the cells is in R, a texel a cell), plus its wobble (repeats every 2 cells);
+	// the coast is where that is a half. The water ends there, so it fills right up to the drawn shore and no further.
+	vec2 cp = UV * tsz;  // (cell k covers texels k..k+1)
+	ivec2 kc = ivec2(floor(cp));
+	vec2 cl = fract(cp);  // 0..1 across the cell, 0.5 at its centre
+	vec3 bu = vec3(0.5 * (1.0 - cl.x) * (1.0 - cl.x), 0.5 + cl.x - cl.x * cl.x, 0.5 * cl.x * cl.x);
+	vec3 bv = vec3(0.5 * (1.0 - cl.y) * (1.0 - cl.y), 0.5 + cl.y - cl.y * cl.y, 0.5 * cl.y * cl.y);
+	float fl = 0.0;
+	for (int j = 0; j < 3; j++) {
+		for (int i = 0; i < 3; i++) {
+			float land_n = 1.0 - texelFetch(TEXTURE, kc + ivec2(i - 1, j - 1), 0).r;
+			fl += land_n * bu[i] * bv[j];
+		}
+	}
+	float sa = (cl.x + float((kc.x + 1) & 1)) * 3.14159265;  // (chunks start on even cells, the field one cell before)
+	float sb = (cl.y + float((kc.y + 1) & 1)) * 3.14159265;
+	float swob = 0.5 * sin(sa + 2.0 * sb + 0.8) + 0.4 * sin(3.0 * sa - sb + 2.2) + 0.25 * sin(5.0 * sa + 4.0 * sb + 0.3) + 0.12 * sin(13.0 * sa - 11.0 * sb);
+	fl += swob * shore_wobble * 4.0 * fl * (1.0 - fl);
+	float edge = 0.5 - fl;  // > 0 is water
+	float body = 1.0 - smoothstep(0.48, 0.52, fl);
 
 	// Depth: the field's own, but always shallow right at the line.
 	float shore_ramp = smoothstep(0.0, 0.30, edge);
@@ -214,7 +231,7 @@ void fragment() {
 	alpha = max(alpha, foam);
 
 	// The wet strip of bank just above the line, then nothing.
-	float wet_bank = smoothstep(-wet_sand_width, -0.01, edge) * (1.0 - body);
+	float wet_bank = 0.0;  // (no wet-bank band: nothing is drawn on the land side)
 	float outa = alpha * body;
 	float bank_a = wet_bank * wet_sand_alpha;
 	float total = outa + bank_a * (1.0 - outa);

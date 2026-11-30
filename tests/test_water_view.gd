@@ -36,20 +36,22 @@ static func check() -> Array[String]:
 	var wet_edge := img.get_pixel(8, 8)
 	var dry_edge := img.get_pixel(9, 8)
 	var land := img.get_pixel(14, 8)
-	if deep.r < 0.99:
-		fails.append("inland water should be fully wet, got %.2f" % deep.r)
-	if absf(wet_edge.r - 0.75) > 0.02 or absf(dry_edge.r - 0.25) > 0.02:
-		fails.append("a straight shore should read 0.75 / 0.25 either side, got %.2f / %.2f" % [wet_edge.r, dry_edge.r])
-	if land.r > 0.01:
-		fails.append("inland land should be dry, got %.2f" % land.r)
+	if deep.a < 0.99:
+		fails.append("inland water should be fully wet, got %.2f" % deep.a)
+	if absf(wet_edge.a - 0.75) > 0.02 or absf(dry_edge.a - 0.25) > 0.02:
+		fails.append("a straight shore should read 0.75 / 0.25 either side, got %.2f / %.2f" % [wet_edge.a, dry_edge.a])
+	if land.a > 0.01:
+		fails.append("inland land should be dry, got %.2f" % land.a)
 	if absf(deep.g - 0.5) > 0.02:
 		fails.append("depth should come through in inland water (0.5), got %.2f" % deep.g)
+	if deep.r < 0.99 or dry_edge.r > 0.01:
+		fails.append("R is the raw cell: wet 1, dry 0")
 	if deep.b > 0.01:
 		fails.append("no swamp here")
 	# A lone wet cell still leaves a faint field (below the shore line, so it fades rather than pops).
 	var g2 := _grid(n, func(x: int, y: int) -> bool: return x == 10 and y == 10)
 	var one := WaterView.build_field(g2[0], g2[1], g2[2], n)
-	if one == null or one.get_pixel(9, 9).r < 0.2:
+	if one == null or one.get_pixel(9, 9).a < 0.2:
 		fails.append("a single wet cell should leave a faint field")
 	# Pond depth: 0.5 in a cell next to land, growing toward the middle.
 	var g3 := _grid(n, func(x: int, y: int) -> bool: return x >= 4 and x < 16 and y >= 4 and y < 16)

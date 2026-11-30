@@ -380,14 +380,14 @@ static func _make_shore(kind: int, mask: int, px: PackedByteArray) -> Image:
 			# The water's side: its own picture (on land cells), shallows, and foam in dashes.
 			var o := p * 4
 			var wc := Color(px[o] / 255.0, px[o + 1] / 255.0, px[o + 2] / 255.0, 1.0) if on_land else Color(0, 0, 0, 0)
-			if land < 1.0:
+			if land < 1.0 and not WaterView.active:  # (WaterView draws the water, foam and all, over the same line)
 				wc = wc.blend(Color(0.46, 0.60, 0.58, 0.42 * smoothstep(0.12, 0.5, f)))
 				var dash := sin(7.0 * a + 5.0 * b) + 0.7 * sin(5.0 * a - 9.0 * b + 1.0)
 				var foam := smoothstep(0.40, 0.45, f) * smoothstep(0.0, 0.5, dash + 0.2)
 				wc = wc.blend(Color(0.90, 0.95, 0.96, (0.25 if murky else 0.6) * foam))
 			# The land's side: its ground (on water cells), darker where it is wet.
 			var lc := Color(0, 0, 0, 0) if on_land else Color(px[o] / 255.0, px[o + 1] / 255.0, px[o + 2] / 255.0, 1.0)
-			if land > 0.0:
+			if land > 0.0 and not WaterView.active:
 				lc = lc.blend(Color(0.10, 0.07, 0.04, 0.38 * (1.0 - smoothstep(0.52, 0.70, f))))
 			var c := wc.lerp(lc, land)
 			if land > 0.0 and land < 1.0 and c.a > 0.0:

@@ -78,14 +78,14 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 
 	GroundBlend.reset(tile_set)
 	ground = _layer("Ground", -2, false)
+	# Soft edges between kinds of ground, drawn just above it (same z, later in the tree).
+	blends = [_layer("BlendA", -2, false), _layer("BlendB", -2, false), _layer("BlendC", -2, false), _layer("BlendD", -2, false)]
 	WaterView.active = reveal_all and WaterView.wanted()
 	water_view = null
 	if WaterView.active:
 		water_view = WaterView.new()
-		add_child(water_view)  # (above the ground, below the fringes: the coast is the fringes' line, the water never reaches over it)
+		add_child(water_view)  # (above the fringes, below the grass carpet and everything that stands: it stops at the fringes' coast line)
 		water_view.setup(self)
-	# Soft edges between kinds of ground, drawn just above it (same z, later in the tree).
-	blends = [_layer("BlendA", -2, false), _layer("BlendB", -2, false), _layer("BlendC", -2, false), _layer("BlendD", -2, false)]
 	grass = _layer("Grass", -1, false)
 	fog = _layer("Fog", -1, false)
 	objects = _layer("Objects", 0, true)

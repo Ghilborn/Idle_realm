@@ -362,7 +362,7 @@ static func ground_kind(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
 	if not _rendered:
 		return GroundBlend.NONE
 	if WaterView.active and (tile == WorldGenerator.Tile.WATER or tile == WorldGenerator.Tile.MARSH):
-		return GroundBlend.NONE  # (WaterView draws the water and its coast: no fringes spill over the bed or the grass)
+		return GroundBlend.SWAMP_WATER if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP else GroundBlend.WATER  # (its coast and fringes as ever; WaterView draws the water over the same line)
 	match tile:
 		WorldGenerator.Tile.TALL_GRASS:
 			return GroundBlend.GRASS  # the grass sprites make the meadow (no dark ground patch under them)
@@ -375,6 +375,8 @@ static func ground_kind(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
 
 ## A representative atlas tile for a GroundBlend kind.
 static func kind_tile(kind: int) -> Vector2i:
+	if WaterView.active and (kind == GroundBlend.WATER or kind == GroundBlend.SWAMP_WATER):
+		return WATER_BED[0]  # (the coast paints the bed where WaterView puts the water)
 	match kind:
 		GroundBlend.GRASS: return GRASS[0]
 		GroundBlend.WET: return WET_GRASS[0]

@@ -66,7 +66,7 @@ class Field(G.Blades):
         oy = np.rint(ly[bi] * t ** 1.6).astype(int)
         gx = np.rint((self.x[idx][bi] + shift[0]) / VOX).astype(int) + ox
         gy = np.rint((self.y[idx][bi] + shift[1]) / VOX).astype(int) + oy
-        gz = k
+        gz = k + np.rint(self.z0[idx][bi] / VOX).astype(int)
         root, tip = self.root[self.tone[idx]][bi], np.clip(self.tip[self.tone[idx]] * self.jit[idx], 0, 1)[bi]
         col = root + (tip - root) * (t ** 0.85)[:, None]
         col = col * np.minimum(1.0, 0.6 + 0.4 * np.minimum(1.0, k / 2.5))[:, None]
@@ -294,7 +294,7 @@ def main():
     out_dir = argv[0]
     os.makedirs(out_dir, exist_ok=True)
     arg = lambda k, d: next((a[len(k) + 3:] for a in argv if a.startswith(f"--{k}=")), d)  # noqa: E731
-    build = arg("build", "A")
+    build = arg("build", "B")  # B (1/84 voxels) is the chosen method; A (mesh blades) stays behind --build=A
     samples = int(arg("samples", "24"))
     masks = [int(m) for m in arg("masks", "0").split(",")]
     for kind in arg("kind", "grass").split(","):
@@ -310,4 +310,5 @@ def main():
                 print(f"v5 {name} {time.time() - t:.1f}s", flush=True)
 
 
-main()
+if os.environ.get("GROUND_V5_NO_MAIN") != "1":
+    main()

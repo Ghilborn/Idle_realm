@@ -145,18 +145,23 @@ def hf_dirt6(P):
 
 
 def hf_sand6(P):
-    crest, trough, damp = lin("#f0cd86"), lin("#d4a362"), lin("#b88a50")
+    crest, trough = lin("#f0cd86"), lin("#d4a362")
+    waves = [(0, 7 * P), (1 * P, 6 * P + 1), (-1 * P, 6 * P - 2)]  # three ripple directions (integer wave vectors on the torus)
 
     def f(tx, ty):
-        warp = G.pfbm(tx, ty, P, 31, (1.5, 3.5), (1.0, 0.5)) - 0.5
-        m = int(round(7 * P))
-        rip = np.sin(TAU * (m * (ty + 0.16 * warp) / P) + 3.0 * G.pfbm(tx, ty, P, 33, (0.8,), (1.0,))) * 0.5 + 0.5
+        warp = G.pfbm(tx, ty, P, 31, (0.8, 2.0, 4.5), (1.0, 0.7, 0.4)) - 0.5
+        a = G.smooth((G.pfbm(tx, ty, P, 35, (0.6, 1.4), (1.0, 0.6)) - 0.35) * 2.5)
+        b = G.smooth((G.pfbm(tx, ty, P, 36, (0.6, 1.4), (1.0, 0.6)) - 0.35) * 2.5)
+        w0, w1, w2 = (1 - a) * (1 - b) + 0.05, a * (1 - b) + 0.05, b + 0.05
+        tot = w0 + w1 + w2
+        rip = 0.0
+        for (kx, ky), w in zip(waves, (w0, w1, w2)):
+            ph = TAU * (kx * tx + ky * ty) / P + 4.0 * warp + 6.28 * G.pfbm(tx, ty, P, 37 + kx, (1.0,), (1.0,))
+            rip = rip + w / tot * (np.sin(ph) * 0.5 + 0.5)
         grain = G.pfbm(tx, ty, P, 32, (28, 46), (1.0, 0.7)) - 0.5
         z = 0.016 * rip + 0.004 * grain
         col = trough[None, None, :] + (crest - trough)[None, None, :] * (rip[..., None] ** 0.8)
         col = col * (1.0 + 0.22 * grain[..., None])
-        wet = np.clip((G.pfbm(tx, ty, P, 34, (1.0, 2.2), (1.0, 0.6)) - 0.62) * 6.0, 0, 1)[..., None]
-        col = col + (damp * (0.8 + 0.3 * rip[..., None]) - col) * wet * 0.6
         return z, np.clip(col, 0, 1)
     return f
 

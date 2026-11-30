@@ -44,10 +44,14 @@ for n, c in enumerate([(2, 0), (3, 0), (14, 8), (15, 8)]):
 for n in range(6):
     put(6 + n, 15, t6("sand", n))
 put(18, 15, t6("lakebed", 0))
-put(0, 14, t6("fieldx", 0))
-put(1, 14, t6("fieldx", 3))
-put(2, 14, t6("fieldy", 0))
-put(3, 14, t6("fieldy", 3))
+if os.path.exists(os.path.join(d6, "v6_fieldx_0_0.png")):
+    put(0, 14, t6("fieldx", 0))
+if os.path.exists(os.path.join(d6, "v6_fieldx_0_0.png")):
+    put(1, 14, t6("fieldx", 3))
+if os.path.exists(os.path.join(d6, "v6_fieldx_0_0.png")):
+    put(2, 14, t6("fieldy", 0))
+if os.path.exists(os.path.join(d6, "v6_fieldx_0_0.png")):
+    put(3, 14, t6("fieldy", 3))
 for lv in range(1, 5):
     for ph in range(4):
         for h, half in enumerate(("back", "front")):

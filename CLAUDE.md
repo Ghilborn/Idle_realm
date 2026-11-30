@@ -8,7 +8,7 @@ A top-down 2D idle RPG for Android, built in Godot. The full design is in `docs/
   - Use the console build for all command-line runs: `C:\Godot\Godot_v4.7.2-stable_win64_console.exe`.
 - Language: **GDScript only**, with static typing wherever practical (`var x: int`, `-> void`).
 - Renderer: **Mobile**. Avoid features the Mobile/Compatibility renderers don't support.
-- Git: local repository only (no remote), branch `main`, identity set in this repo's config. Run `tools/check.ps1` before committing, and commit after each finished milestone or fix.
+- Git: branch `main`, identity set in this repo's config. Remote `origin` is the **public** GitHub repo `Ghilborn/Idle_realm` (default branch `main`); push only when the owner asks. Run `tools/check.ps1` before committing, and commit after each finished milestone or fix.
 
 ## Target platform
 

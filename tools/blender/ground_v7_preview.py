@@ -19,11 +19,11 @@ GROUND_CELLS = [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), 
 
 
 def opaque_ground(sheet):
-    """Make each ground cell's base diamond (bottom 64 px of the 128 px cell) opaque, with a 1 px bleed past
+    """Make each ground cell's base diamond (bottom 64 px of the 128 px cell) opaque, exactly to its edge
     the edge. The soft edge is premultiplied-like (colour falls with alpha), so it is composited over the cell mean."""
     ys, xs = np.mgrid[0:K // 2, 0:K]
     d = np.abs(xs - (K / 2 - 0.5)) / (K / 2) + np.abs(ys - (K / 4 - 0.5)) / (K / 4)
-    inside = d <= 1.0 + 1.0 / (K / 4)
+    inside = d <= 1.0  # no bleed: a bleed drew a thin grass line over the neighbouring sand cells
     for c, r in GROUND_CELLS:
         if (r + 1) * K > sheet.shape[0] or (c + 1) * K > sheet.shape[1]:
             continue

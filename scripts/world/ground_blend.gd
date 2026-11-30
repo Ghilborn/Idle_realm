@@ -177,6 +177,8 @@ static func fringes(own: int, around: Array[int], cell: Vector2i = Vector2i.ZERO
 static func shore(cell: Vector2i, own: int, around: Array[int], swamp: bool = false) -> Array:
 	if own == NONE:
 		return []
+	if WaterView.active and CoastField.probe.is_valid():
+		return _shore_field(cell, own, around, swamp)
 	var mask := 0
 	var bank := NONE
 	for i in 8:
@@ -190,6 +192,36 @@ static func shore(cell: Vector2i, own: int, around: Array[int], swamp: bool = fa
 	if own == WATER:
 		return [GRASS if bank == MEADOW else bank, mask]
 	return [SWAMP_WATER if swamp else WATER, mask]
+
+
+## The coast from CoastField (WaterView on): its picture is made from the nine values of the baked field round
+## the cell, the same ones the water is masked by.
+static func _shore_field(cell: Vector2i, own: int, around: Array[int], swamp: bool) -> Array:
+	var sandy := own == BANK or own == SAND or own == PEBBLE
+	if own != WATER and not sandy:  # (grass and the like: the bed is painted over the water side and the rim)
+		var mb := CoastField.mask_for(cell, false)
+		if mb == 0:
+			return []
+		return [SWAMP_WATER if swamp else WATER, mb]
+	# Water and bank cells: the land's grass is painted over what lies beyond the rim contour (the rim itself is the bed).
+	var land := NONE
+	var bank := NONE
+	for i in 8:
+		var k := around[i]
+		if k == WATER or k == NONE:
+			continue
+		if k == BANK or k == SAND or k == PEBBLE:
+			bank = k
+		elif land == NONE:
+			land = k
+	if land == NONE:
+		land = GRASS if (own == BANK or (own == WATER and bank == BANK)) else (bank if own == WATER else NONE)
+	if land == NONE:
+		return []
+	var m := CoastField.mask_for(cell, true)
+	if m == 0:
+		return []
+	return [GRASS if land == MEADOW else land, m]
 
 
 ## Which ground a coast is made of when several meet there: sand or pebbles first.
@@ -251,7 +283,7 @@ static func release(at: Vector3i, key: int) -> void:
 
 
 static func key_of(kind: int, mask: int) -> int:
-	return (kind << 14) | mask
+	return (kind << 56) | mask
 
 
 static func _put_job(job: Dictionary) -> void:
@@ -305,6 +337,8 @@ static func _add_page() -> void:
 
 
 static func _make(kind: int, mask: int, px: PackedByteArray) -> Image:
+	if (mask & CoastField.WIDE_FLAG) != 0:
+		return _make_coast(kind, mask, px)
 	if (mask & BLOB) != 0:
 		return _make_blob(kind, mask, px)
 	if (mask & SHORE) != 0:
@@ -380,14 +414,14 @@ static func _make_shore(kind: int, mask: int, px: PackedByteArray) -> Image:
 			# The water's side: its own picture (on land cells), shallows, and foam in dashes.
 			var o := p * 4
 			var wc := Color(px[o] / 255.0, px[o + 1] / 255.0, px[o + 2] / 255.0, 1.0) if on_land else Color(0, 0, 0, 0)
-			if land < 1.0:
+			if land < 1.0 and not WaterView.active:  # (WaterView draws the water, foam and all, over the same line)
 				wc = wc.blend(Color(0.46, 0.60, 0.58, 0.42 * smoothstep(0.12, 0.5, f)))
 				var dash := sin(7.0 * a + 5.0 * b) + 0.7 * sin(5.0 * a - 9.0 * b + 1.0)
 				var foam := smoothstep(0.40, 0.45, f) * smoothstep(0.0, 0.5, dash + 0.2)
 				wc = wc.blend(Color(0.90, 0.95, 0.96, (0.25 if murky else 0.6) * foam))
 			# The land's side: its ground (on water cells), darker where it is wet.
 			var lc := Color(0, 0, 0, 0) if on_land else Color(px[o] / 255.0, px[o + 1] / 255.0, px[o + 2] / 255.0, 1.0)
-			if land > 0.0:
+			if land > 0.0 and not WaterView.active:
 				lc = lc.blend(Color(0.10, 0.07, 0.04, 0.38 * (1.0 - smoothstep(0.52, 0.70, f))))
 			var c := wc.lerp(lc, land)
 			if land > 0.0 and land < 1.0 and c.a > 0.0:
@@ -399,6 +433,57 @@ static func _make_shore(kind: int, mask: int, px: PackedByteArray) -> Image:
 			data[o + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)
 			data[o + 3] = int(clampf(c.a, 0.0, 1.0) * 255.0)
 	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
+
+
+## How far (in cells) a coast picture reaches past its diamond, so neighbouring pictures overlap with no seam.
+const COAST_OVERLAP := 0.06
+
+
+## A coast cell's picture from the baked field (see CoastField.mask_for): bilinear between the nine values, the coast
+## where it is 0, the sand rim 0..w beyond it. On a land cell the bed is painted over the water side and the rim
+## (alpha 1 up to w, soft after); on a water cell the land's ground over what lies beyond the rim.
+static func _make_coast(kind: int, mask: int, px: PackedByteArray) -> Image:
+	var data := PackedByteArray()
+	data.resize(W * H * 4)
+	var vals := PackedFloat32Array()
+	vals.resize(9)
+	for k in 9:
+		vals[k] = CoastField.dequant((mask >> (k * 5)) & 31)
+	var rim := CoastField.rim_of((mask >> 45) & 7)
+	var on_water := (mask & (1 << 48)) != 0
+	for y in H:
+		for x in W:
+			var p := y * W + x
+			var sx := (x + 0.5 - W / 2.0) / (W / 2.0)
+			var sy := (y + 0.5) / (H / 2.0)
+			var gx := (sx + sy) / 2.0 - 0.5  # -0.5..0.5 from the cell's centre
+			var gy := (sy - sx) / 2.0 - 0.5
+			if absf(gx) > 0.5 + COAST_OVERLAP or absf(gy) > 0.5 + COAST_OVERLAP:
+				continue  # (a little past the diamond: the page is half the ground sheet's resolution, and its soft edge left the ground showing as a line)
+			var ix := 0 if gx >= 0.0 else -1
+			var iy := 0 if gy >= 0.0 else -1
+			var tx := gx - ix
+			var ty := gy - iy
+			var i0 := (iy + 1) * 3 + ix + 1
+			var s0 := lerpf(vals[i0], vals[i0 + 1], tx)
+			var s1 := lerpf(vals[i0 + 3], vals[i0 + 4], tx)
+			var s := lerpf(s0, s1, ty)
+			var a := 0.0
+			if on_water:
+				a = smoothstep(rim, rim + 0.06, s)
+			else:
+				a = 1.0 - smoothstep(rim - 0.06, rim, s)
+			if a <= 0.0:
+				continue
+			var o := p * 4
+			data[o] = px[o]
+			data[o + 1] = px[o + 1]
+			data[o + 2] = px[o + 2]
+			data[o + 3] = int(px[o + 3] * a)
+	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
+
+## Meadow and bloom grounds keep the grass tone (their tints made steps under the carpet).
+const USE_CARPET_TONE := true
 
 
 ## The ground picture of a kind (its first variant's diamond) as RGBA bytes.
@@ -579,6 +664,8 @@ static func _make_blob(kind: int, mask: int, px: PackedByteArray) -> Image:
 ## Meadow from grass: deeper and richer, with short dark and light blades streaked through.
 static func _meadow_pixels(grass: PackedByteArray) -> PackedByteArray:
 	var out := grass.duplicate()
+	if USE_CARPET_TONE:
+		return out  # the voxel carpet is the lawn: no darker, yellower tint under it (it showed as shade steps)
 	for y in H:
 		for x in W:
 			var o := (y * W + x) * 4
@@ -601,6 +688,8 @@ static func _meadow_pixels(grass: PackedByteArray) -> PackedByteArray:
 ## Meadows: grass made vivid (brighter, more saturated) and flecked with wildflowers.
 static func _bloom_pixels(grass: PackedByteArray) -> PackedByteArray:
 	var out := grass.duplicate()
+	if USE_CARPET_TONE:
+		return out  # (the flower carpet draws the blooms)
 	var petals := [Color("f2e04a"), Color("f4f0f0"), Color("e86a9a"), Color("b48ae8"), Color("f0a040")]
 	for y in H:
 		for x in W:

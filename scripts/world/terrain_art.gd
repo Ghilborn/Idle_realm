@@ -77,7 +77,7 @@ const WATER_SWAMP: Array[Vector2i] = [Vector2i(0, 15), Vector2i(1, 15), Vector2i
 const SHORE_SAND: Array[Vector2i] = [Vector2i(6, 15), Vector2i(7, 15), Vector2i(8, 15), Vector2i(9, 15), Vector2i(10, 15), Vector2i(11, 15)]
 ## The ground tiles under water (WaterView draws the water over them). Placeholder: the sand bank tiles; switch to
 ## [Vector2i(18, 15)] (the lakebed tile of feat/ground-meadow-art) once that art lands.
-const WATER_BED: Array[Vector2i] = SHORE_SAND
+const WATER_BED: Array[Vector2i] = [Vector2i(18, 15)]
 const SAND_BIOMES: Array[int] = [WorldGenerator.Biome.MEADOW, WorldGenerator.Biome.DESERT]
 ## Rounded clumps only; the square full-tile grass blocks form hedge-like walls when clustered.
 const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]

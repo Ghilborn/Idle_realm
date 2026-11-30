@@ -177,7 +177,7 @@ static func build_tile_set() -> TileSet:
 	if _rendered:
 		for k in 20:  # farm fields (tools/blender/render_fields.py), row 14
 			_add(src, Vector2i(k, 14), Vector2i.ONE)
-		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
+		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND + WATER_BED:
 			_add(src, at, Vector2i.ONE)
 	# Tall grass clumps nudged about within their cell (alternative tiles 1..4), so a patch of
 	# them doesn't line up on the grid.
@@ -318,6 +318,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)
 		WorldGenerator.Tile.BUILDING when gen.interiors.tile_override(cell) == WorldGenerator.Tile.BUILDING:
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)  # the floor under indoor furniture (14.4)
+		WorldGenerator.Tile.SAND when _rendered and WaterView.active and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW and field_tile(gen, cell) == NONE and not gen.town.contains(cell) and not gen.is_quarry(cell):
+			return _pick(GRASS, r)  # a meadow bank is grass under its carpet; the sand rim is the coast's (GroundBlend paints it from CoastField)
 		WorldGenerator.Tile.SAND when _rendered and field_tile(gen, cell) == NONE:
 			return _pick(SHORE_SAND if gen.biome_at(cell) in SAND_BIOMES and not gen.is_quarry(cell) else DIRT, r)
 		WorldGenerator.Tile.BUILDING when _rendered and Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "swamp_cave":

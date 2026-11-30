@@ -87,6 +87,8 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 		add_child(water_view)  # (above the fringes, below the grass carpet and everything that stands: it stops at the fringes' coast line)
 		water_view.setup(self)
 	grass = _layer("Grass", -1, false)
+	if OS.get_cmdline_user_args().has("--nocarpet"):
+		grass.visible = false  # dev: see the ground without the grass carpet
 	fog = _layer("Fog", -1, false)
 	objects = _layer("Objects", 0, true)
 	objects_front = _layer("ObjectsFront", 0, true)

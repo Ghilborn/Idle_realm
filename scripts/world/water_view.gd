@@ -82,7 +82,9 @@ func _apply_config(cfg: Dictionary) -> void:
 	_param("alpha_mid", al, "mid")
 	var mo: Dictionary = cfg.get("motion", {})
 	for k: String in mo:
-		if mo[k] is Array:
+		if mo[k] is Array and mo[k].size() == 3:
+			_material.set_shader_parameter(k, Vector3(float(mo[k][0]), float(mo[k][1]), float(mo[k][2])))
+		elif mo[k] is Array:
 			_material.set_shader_parameter(k, Vector2(float(mo[k][0]), float(mo[k][1])))
 		else:
 			_material.set_shader_parameter(k, float(mo[k]))

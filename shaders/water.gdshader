@@ -42,6 +42,11 @@ uniform float wave_stretch = 2.2;  // crests are this much longer across than al
 uniform float crest_strength = 0.8;
 uniform float alpha_mid = 0.4;
 uniform float foam_crisp = 1.0;
+uniform vec3 wave_angles = vec3(0.45, 1.25, -0.7);  // radians: three wave directions, none on the grid axes
+uniform vec3 wave_scales = vec3(1.0, 1.7, 2.6);
+uniform float warp_amount = 0.6;  // cells: how far the plane is warped before the waves
+uniform float foam_alpha = 0.5;
+uniform float foam_break = 0.5;  // 0..1: more of the surf line is broken away
 
 varying vec2 pp;
 
@@ -87,16 +92,40 @@ float caustic(vec2 uv, float t) {
 	return clamp(pow(abs(c), 12.0) * 1.4, 0.0, 1.0);
 }
 
+vec2 rot2(vec2 p, float a) {
+	float c = cos(a);
+	float s = sin(a);
+	return vec2(c * p.x + s * p.y, -s * p.x + c * p.y);
+}
+
 void fragment() {
-	vec4 f = texture(TEXTURE, UV);
+	// The field, sampled with a cubic B-spline (four bilinear taps) so no texel or cell edges show.
+	vec2 tsz = vec2(textureSize(TEXTURE, 0));
+	vec2 tp = UV * tsz - 0.5;
+	vec2 tf = fract(tp);
+	vec2 ti = floor(tp);
+	vec2 w1 = (3.0 * tf * tf * tf - 6.0 * tf * tf + 4.0) / 6.0;
+	vec2 w3 = tf * tf * tf / 6.0;
+	vec2 w0 = (1.0 - tf) * (1.0 - tf) * (1.0 - tf) / 6.0;
+	vec2 w2 = 1.0 - w0 - w1 - w3;
+	vec2 g0 = w0 + w1;
+	vec2 g1 = w2 + w3;
+	vec2 h0 = (ti - 1.0 + w1 / g0 + 0.5) / tsz;
+	vec2 h1 = (ti + 1.0 + w3 / g1 + 0.5) / tsz;
+	vec4 f = (texture(TEXTURE, vec2(h0.x, h0.y)) * g0.x + texture(TEXTURE, vec2(h1.x, h0.y)) * g1.x) * g0.y
+		+ (texture(TEXTURE, vec2(h0.x, h1.y)) * g0.x + texture(TEXTURE, vec2(h1.x, h1.y)) * g1.x) * g1.y;
 	float wet = f.r;
 	float inv_w = 1.0 / max(wet, 0.02);
 	float depth = clamp(f.g * inv_w, 0.0, 1.0);
 	float swamp = clamp(f.b * inv_w, 0.0, 1.0);
 	float t = TIME;
 
+	// Slow large-scale warp of the plane, so no pattern keeps the grid's axes.
+	vec2 warp = vec2(noised(rot2(pp, 0.9) * 0.55 + vec2(t * 0.03, 3.1)).x, noised(rot2(pp, -0.5) * 0.55 + vec2(11.7, -t * 0.025)).x) - 0.5;
+	vec2 wq = pp + warp * warp_amount;
+
 	// Shore line: slow wobble, lapping in and out.
-	float wob = noised(pp * 2.3 + vec2(t * 0.04, -t * 0.03)).x;
+	float wob = noised(rot2(wq, 0.6) * 2.3 + vec2(t * 0.04, -t * 0.03)).x;
 	float thr = shore_threshold + (wob - 0.5) * shore_wobble + shore_lap * sin(t * 0.9 + wob * 6.28);
 	float edge = wet - thr;  // > 0 is water
 	float aa = max(fwidth(edge), 0.004) * 1.2;
@@ -114,26 +143,30 @@ void fragment() {
 	float a_water = mix(mix(alpha_shallow, alpha_mid, smoothstep(0.0, 0.4, d)), alpha_deep, smoothstep(0.4, 1.0, d));
 	float alpha = mix(a_water, mix(swamp_alpha_shallow, swamp_alpha_deep, d), swamp);
 
-	// Waves: ridged directional noise, crests run across the wave direction; normals from the same layers.
-	vec2 wd = normalize(wave_dir);
-	vec2 wp = vec2(dot(pp, wd), dot(pp, vec2(-wd.y, wd.x)));
-	wp.y /= wave_stretch;  // long crests
-	wp = wp * ripple_scale + (drift * t) * ripple_scale;
+	// Waves: three ridged layers at different angles and scales (none on the grid's axes), the plane warped first,
+	// each drifting its own way; normals from the same layers.
 	float rs = ripple_speed;
-	vec3 n1 = noised(wp + vec2(-t * rs, 0.0));
-	vec3 n2 = noised(wp * 2.1 + vec2(-t * rs * 1.4, 7.3));
-	vec3 n3 = noised(wp * 4.6 + vec2(-t * rs * 2.0, t * 0.1) + 31.0);
-	// ridged: crest = 1 - |2n - 1|, its slope is -/+2 dn
-	float r1 = 1.0 - abs(2.0 * n1.x - 1.0);
-	float r2 = 1.0 - abs(2.0 * n2.x - 1.0);
-	float r3 = 1.0 - abs(2.0 * n3.x - 1.0);
-	float crest = r1 * 0.5 + r2 * 0.3 + r3 * 0.2;
-	vec2 g1 = n1.yz * sign(2.0 * n1.x - 1.0) * -2.0;
-	vec2 g2 = n2.yz * sign(2.0 * n2.x - 1.0) * -2.0 * 2.1;
-	vec2 g3 = n3.yz * sign(2.0 * n3.x - 1.0) * -2.0 * 4.6;
-	vec2 sl_w = g1 * 0.5 + g2 * 0.3 + g3 * 0.2;
-	// back to the ground plane
-	vec2 slope = (wd * sl_w.x + vec2(-wd.y, wd.x) * sl_w.y / wave_stretch) * ripple_strength * 0.045;
+	vec2 sl = vec2(0.0);
+	float crest = 0.0;
+	float n3x = 0.0;
+	for (int k = 0; k < 3; k++) {
+		float ang = wave_angles[k];
+		float sc = wave_scales[k];
+		vec2 q = rot2(wq + drift * t, ang) * ripple_scale * sc;
+		q.y /= wave_stretch;
+		q.x -= t * rs * (0.7 + 0.5 * float(k));
+		vec3 n = noised(q + float(k) * 17.3);
+		float sgn = sign(2.0 * n.x - 1.0);
+		float wgt = k == 0 ? 0.5 : (k == 1 ? 0.3 : 0.2);
+		crest += (1.0 - abs(2.0 * n.x - 1.0)) * wgt;
+		vec2 gq = n.yz * sgn * -2.0 * sc * wgt;
+		gq.y /= wave_stretch;
+		sl += vec2(cos(ang) * gq.x - sin(ang) * gq.y, sin(ang) * gq.x + cos(ang) * gq.y);
+		if (k == 2) {
+			n3x = n.x;
+		}
+	}
+	vec2 slope = sl * ripple_strength * 0.045;
 	vec3 nrm = normalize(vec3(-slope, 1.0));
 	vec3 light = normalize(vec3(-0.55, -0.45, 0.7));  // upper left, like the art
 	float shade = dot(nrm, light) - dot(vec3(0.0, 0.0, 1.0), light);
@@ -145,16 +178,16 @@ void fragment() {
 	float sky = sky_strength * (0.3 + 0.7 * smoothstep(0.1, 0.9, d)) * (0.55 + (-slope.x - slope.y) * 6.0);
 	col += sky_col * clamp(sky, 0.0, 0.5) * (1.0 - swamp * 0.6);
 
-	// Caustics on the bed, in the clear shallows.
+	// Caustics on the bed, in the clear shallows (rotated and warped, scale chosen so its repeat is several cells).
 	float shallow_w = (1.0 - smoothstep(0.0, 0.55, d)) * smoothstep(0.02, 0.15, edge);
-	float cs = caustic(pp * caustic_scale + drift * t * 0.5, t * caustic_speed + 3.0);
+	float cs = caustic(rot2(wq, 0.52) * caustic_scale + drift * t * 0.5, t * caustic_speed + 3.0);
 	float caus = cs * caustic_strength * shallow_w * (1.0 - swamp * 0.7);
 	col += vec3(1.0, 0.97, 0.80) * caus;
 	alpha = clamp(alpha + caus * 0.35, 0.0, 1.0);
 
 	// Glints: specular on the wave faces, picked out by fast noise so they twinkle.
-	float s1 = noised(pp * 9.0 + vec2(t * 0.55, t * 0.35)).x;
-	float s2 = noised(pp * 13.0 + vec2(-t * 0.45, t * 0.65) + 5.1).x;
+	float s1 = noised(rot2(wq, 0.37) * 9.0 + vec2(t * 0.55, t * 0.35)).x;
+	float s2 = noised(rot2(wq, 1.93) * 13.0 + vec2(-t * 0.45, t * 0.65) + 5.1).x;
 	float glint = smoothstep(sparkle_density, sparkle_density + 0.15, s1 * s2 * 1.7) * smoothstep(0.05, 0.5, spec + 0.3 * crest);
 	glint += spec * 0.6;
 	glint *= sparkle_strength * (1.0 - swamp * 0.7) * smoothstep(0.1, 0.4, edge);
@@ -162,23 +195,23 @@ void fragment() {
 	alpha = max(alpha, clamp(glint, 0.0, 0.95));
 
 	// Duckweed in swamps.
-	float weed = smoothstep(0.58, 0.72, noised(pp * 1.7 + 9.0).x) * swamp;
+	float weed = smoothstep(0.58, 0.72, noised(rot2(wq, 0.8) * 1.7 + 9.0).x) * swamp;
 	col = mix(col, vec3(0.34, 0.50, 0.16), weed * 0.7);
 	alpha = mix(alpha, 0.97, weed * 0.7);
 
-	// Foam: a crisp thin surf line on the shore with gentle lapping, a broken second line behind it,
-	// and white flecks on the highest crests.
+	// Foam: a thin, blue-tinted, partly transparent surf line that breaks into dashes of varying width, a fainter
+	// second line behind it, and a few flecks on the highest crests.
 	float lap = 0.5 + 0.5 * sin(t * 1.1 + wob * 8.0);
-	float line_w = foam_width * mix(0.55, 1.0, lap);
-	float fn = noised(pp * 14.0 + vec2(t * 0.25, t * 0.15)).x;
-	float line = 1.0 - smoothstep(line_w * (1.0 - 0.5 * foam_crisp), line_w, edge);
-	line *= smoothstep(0.18, 0.4, fn + 0.35);
-	float ridge = sin(edge * 52.0 - t * 1.6 + wob * 6.0) * 0.5 + 0.5;
-	float second = (1.0 - smoothstep(0.0, foam_width * 2.6, edge)) * smoothstep(0.88, 1.0, ridge) * smoothstep(0.45, 0.7, fn) * 0.7;
-	float fleck = smoothstep(0.82, 0.95, crest) * smoothstep(0.55, 0.75, n3.x) * 0.5 * smoothstep(0.3, 0.8, d);
-	float foam = clamp(line + second + fleck, 0.0, 1.0) * (1.0 - swamp * 0.6);
+	float vary = noised(rot2(wq, 1.2) * 3.1 + vec2(t * 0.05, 0.0)).x;  // width varies along the shore
+	float line_w = foam_width * mix(0.4, 1.4, vary) * mix(0.6, 1.0, lap);
+	float fn = noised(rot2(wq, 2.2) * 9.0 + vec2(t * 0.2, t * 0.12)).x;  // breaks it into dashes
+	float line = (1.0 - smoothstep(line_w * (1.0 - 0.6 * foam_crisp), line_w, edge)) * smoothstep(foam_break - 0.08, foam_break + 0.08, fn);
+	float ridge = sin(edge * 40.0 - t * 1.4 + wob * 6.0) * 0.5 + 0.5;
+	float second = (1.0 - smoothstep(0.0, foam_width * 2.8, edge)) * smoothstep(0.9, 1.0, ridge) * smoothstep(0.55, 0.75, fn) * 0.35;
+	float fleck = smoothstep(0.84, 0.96, crest) * smoothstep(0.6, 0.8, n3x) * 0.3 * smoothstep(0.3, 0.8, d);
+	float foam = clamp(line + second + fleck, 0.0, 1.0) * foam_alpha * (1.0 - swamp * 0.6);
 	col = mix(col, foam_col, foam);
-	alpha = max(alpha, foam * 0.95);
+	alpha = max(alpha, foam);
 
 	// The wet strip of bank just above the line, then nothing.
 	float wet_bank = smoothstep(-wet_sand_width, -0.01, edge) * (1.0 - body);

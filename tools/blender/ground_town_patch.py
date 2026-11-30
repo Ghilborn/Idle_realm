@@ -1,0 +1,124 @@
+"""6x6 patches and the in-game swap sheet for ground_town.py tiles (tier 1 mock-ups).
+
+  blender -b --python tools/blender/ground_town_patch.py -- <tiles dir> <out dir> [patches|swap] [--art-scale=2.0]
+
+patches -> <out dir>/patch_{setts,side,rough,kerb,island,lane}.png  (6x6 cells at sheet resolution, meadow grass under the transparent parts)
+swap    -> <out dir>/terrain_swap.png: assets/rendered/terrain.png with the new setts in row 10, cols 0-8 and the lane in row 10, cols 9-17
+           (slot n = gx mod 3 + 3 * (gy mod 3) for the Godot cell; tile file phases are (gx mod 3, (-gy) mod 3)).
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import common as C  # noqa: E402
+
+args = sys.argv[sys.argv.index("--") + 1:]
+tiles, out = args[0], args[1]
+what = [a for a in args[2:] if not a.startswith("--")] or ["patches"]
+os.makedirs(out, exist_ok=True)
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "rendered")
+K = 128
+_terr = C.load_rgba(os.path.join(ROOT, "terrain.png"))
+GRASS = [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 0)]
+_cache = {}
+_grs = C.load_rgba(os.path.join(ROOT, "grass.png"))
+
+
+def tile(stem):
+    if stem not in _cache:
+        _cache[stem] = C.load_rgba(os.path.join(tiles, stem + ".png"))
+    return _cache[stem]
+
+
+def grass(gx, gy):
+    c = GRASS[(gx * 7 + gy * 3 + (gx * gy)) % len(GRASS)]
+    return _terr[c[1] * K:(c[1] + 1) * K, c[0] * K:(c[0] + 1) * K]
+
+
+def over(dst, src, x0, y0):
+    h, w = src.shape[:2]
+    ys, xs = max(0, -y0), max(0, -x0)
+    ye, xe = min(h, dst.shape[0] - y0), min(w, dst.shape[1] - x0)
+    s = src[ys:ye, xs:xe]
+    d = dst[y0 + ys:y0 + ye, x0 + xs:x0 + xe]
+    a = s[..., 3:4]
+    d[..., :3] = s[..., :3] * a + d[..., :3] * (1 - a)
+    d[..., 3:4] = a + d[..., 3:4] * (1 - a)
+
+
+def patch(name, fn, n=6):
+    W, H = (2 * n - 1) * 64 + 128, (2 * n - 2) * 32 + 128 + 40
+    cv = np.zeros((H, W, 4), np.float32)
+    ox, oy = (n - 1) * 64 + 64, 96 + 40
+    cells = sorted(((gx, gy) for gx in range(n) for gy in range(n)), key=lambda c: (c[0] + c[1], c[0]))
+    for gx, gy in cells:  # ground first (grass under everything), then the pieces, back to front
+        x, y = ox + (gx - gy) * 64 - 64, oy + (gx + gy) * 32 - 96
+        over(cv, grass(gx, gy), x, y)
+        k = (gx * 5 + gy * 3 + gx * gy) % 6
+        over(cv, _grs[0:K, k * K:(k + 1) * K], x, y)  # the meadow carpet (plain grass) over the ground cell
+    for gx, gy in cells:
+        x, y = ox + (gx - gy) * 64 - 64, oy + (gx + gy) * 32 - 96
+        st = fn(gx, gy)
+        if st:
+            over(cv, tile(st), x, y)
+    C.save_rgba(cv, os.path.join(out, "patch_%s.png" % name))
+    print("patch", name, flush=True)
+
+
+def ph(gx, gy):
+    return gx % 3, (-gy) % 3
+
+
+def main():
+    if "patches" in what:
+        patch("setts", lambda gx, gy: "setts_%d_%d" % ph(gx, gy))
+        patch("rough", lambda gx, gy: "rough_%d_%d" % ph(gx, gy))
+
+        def side(gx, gy):
+            a, b = ph(gx, gy)
+            return {2: "side_%d_%d_m8", 3: "side_%d_%d", 4: "side_%d_%d_m4"}.get(gy, "") % (a, b) if gy in (2, 3, 4) else None
+        patch("side", side)
+
+        def kerb(gx, gy):
+            a, b = ph(gx, gy)
+            if gy < 2:
+                return None
+            if gy == 2:
+                return "kerb_%d_%d_N" % (a, b)
+            if gy == 5:
+                return "kerb_%d_%d_S" % (a, b)
+            return "setts_%d_%d" % (a, b)
+        patch("kerb", kerb)
+
+        def island(gx, gy):
+            ci, cj = gx - 2, -(gy - 2)
+            f = os.path.join(tiles, "island_%d_%d.png" % (ci, cj))
+            if os.path.exists(f):
+                return "island_%d_%d" % (ci, cj)
+            if math.hypot(ci, cj) < 1.55:
+                return None
+            return "setts_%d_%d" % (ci % 3, cj % 3)
+        patch("island", island)
+
+        def lane(gx, gy):
+            a, b = ph(gx, gy)
+            if gy == 2:
+                return "lanev_%d_%d_N" % (a, b)
+            if gy == 3:
+                return "lanev_%d_%d_S" % (a, b)
+            return None
+        patch("lane", lane)
+    if "swap" in what:
+        t = _terr.copy()
+        for n in range(9):
+            a, b = n % 3, n // 3
+            t[10 * K:11 * K, n * K:(n + 1) * K] = tile("setts_%d_%d" % (a, (-b) % 3))
+            t[10 * K:11 * K, (9 + n) * K:(10 + n) * K] = tile("lane_%d_%d" % (a, (-b) % 3))
+        C.save_rgba(t, os.path.join(out, "terrain_swap.png"))
+        print("swap", flush=True)
+
+
+main()

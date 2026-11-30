@@ -1,0 +1,45 @@
+# Town ground redesign (cities, towns, villages)
+
+Started 2026-11-30. All work happens on branch `feat/town-ground`, worktree `A:\IdleRealm\.claude\worktrees\town-ground` (owner rule: not on `main`). Coordinated with `idle_coordinator`. Art follows `create_ground_assets` (built on `create_art_assets`).
+
+## Owner decisions (intake 2026-11-30)
+
+- **Scope:** all settlement ground: streets, plazas, kerbs, planted islands, village lanes and yards, and the paving round fountains and stalls. Bridges, boardwalks and interior floors are out of scope.
+- **Consistency:** the paving must match the approved road kit cobble (`tools/blender/kit3_roads.py`, `build/roads_kit/roads_ground.png`, `docs/art/roads_kit.md`). Extend that style; don't start a new one.
+- **Per district:** ground differs by city district (castle, market, docks, mine, slums, garden, guilds, professions, smelly) as well as by tier (city, town, village).
+- **Reuse the meadow tiles** (grass v5 B: dirt, grass, sand, flowers) for every earth or green surface. No duplicate soil or grass sets.
+- **Edges:** main streets get a raised stone kerb. Every other edge uses a soft GroundBlend fringe.
+- **Approval:** stop at tier 1 (key tiles, 6x6 patches, one in-game 720x1280 frame) and wait for the owner's yes.
+- **References:** `reference_art/town_ground/` (owner to supply) plus `reference_art/roads/`.
+
+## Current state (recon 2026-11-30)
+
+- All streets, plazas, gates, trade roads and island paving draw `TerrainArt.COBBLE` (row 13, cols 12-17, old `render_ground.py` flagstones). Alleys and paths draw `ROAD_DIRT` (row 13, cols 6-11). See `terrain_art.gd:288-316`.
+- There is no torus phasing for these kinds: each cell picks a variant at random (`cell_random`).
+- GroundBlend: COBBLE has priority 1, so grass and dirt fringe onto it, and it never fringes outward. The island kerb is drawn in code (`island_kerb.gd`).
+- Districts don't change the ground yet. `building_kit.json` has no ground key.
+- Road kit cobble/dirt/path (interior + 15 verge masks) is rendered but not wired.
+
+## Style guide (owner 2026-11-30: use `reference_art/cities/Garden District.png`)
+
+- **Setts:** small, rounded setts in an irregular pattern with tight joints. Pale, cool blue-grey to light grey, low contrast, with a soft per-stone value change; only the odd stone is darker. They're finer and paler than the trade-road cobble, but in the same blue-grey family, so where the roads run into a city they blend.
+- **Kerbs:** raised, pale cream-grey stone blocks, 2 courses high, following curves smoothly. One kerb piece set serves both main-street edges and the planted islands (it replaces the code-drawn `IslandKerb` look).
+- **Planted beds and islands:** meadow grass, long grass and flower carpet reused (pink and white flowers dominate in the reference), with shrubs as props, not baked into tiles.
+- **Steps:** wide, shallow, pale stone steps in the same stone as the kerb (this informs the plateau stairs on `fix/town-plateaus`).
+- **District range (one family, different finish):**
+  - garden and castle: the reference setts, finest and palest;
+  - market, guilds and professions: slightly larger, more worn setts, a little warmer;
+  - docks, mine, smelly and slums: rough, uneven setts with gaps, mixed with meadow dirt;
+  - towns: market-grade setts;
+  - villages: road-kit dirt or path lanes over meadow dirt, no setts.
+- Lighting stays the fixed daytime frame. The reference's dusk lamps are mood only.
+
+## Plateaus and slopes (on hold)
+
+Branch `fix/town-plateaus` (commit 24be7b4, not merged) removed the plateau walls: one-cell slopes, street stairs, lifted corners, test "no cliffs". The stair look and a two-cell slope spread are still open questions. **Owner 2026-11-30: wait until the town tile overhaul is done before any more slope work.** The slopes are then drawn with the new town ground tiles.
+
+## Plan
+
+Proposed families:
+1. **Stone paving** (road kit style, one palette per material): main-street cobble with kerb pieces; side-street cobble; plaza flagstones; per-district variants (dressed stone for castle/garden, worn setts for market/guilds, rough/broken for slums, smelly and docks).
+2. **Earth and green** (meadow tiles reused): village lanes from road-kit `dirt`/`path` over meadow dirt; yards and islands from meadow grass, flowers and dirt.

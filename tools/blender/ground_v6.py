@@ -25,7 +25,7 @@ import ground_v5 as V5  # noqa: E402
 VOX = V5.VOX
 lin = G.lin
 TAU = math.tau
-PER = {"dirt": 3, "sand": 3, "lakebed": 3, "fieldx": 2, "fieldy": 2}
+PER = {"dirt": 3, "sand": 3, "sandp": 3, "lakebed": 3, "fieldx": 2, "fieldy": 2}
 
 
 def snap(v):
@@ -64,7 +64,7 @@ class Shapes:
         return np.concatenate(gx), np.concatenate(gy), np.concatenate(gz), np.concatenate(col)
 
 
-def lumps(rng, P, n, size, squash, lo, hi, hf=None, xy=None, zbase=None, bump=0.2, sink=0.35, elong=1.0, up=False):
+def lumps(rng, P, n, size, squash, lo, hi, hf=None, xy=None, zbase=None, bump=0.2, sink=0.35, elong=1.0, up=False, dry=None):
     """Noisy ellipsoids (size in units, radius). `up`: stands upright (ears)."""
     x = rng.uniform(0, P, n) if xy is None else xy[0]
     y = rng.uniform(0, P, n) if xy is None else xy[1]
@@ -88,7 +88,9 @@ def lumps(rng, P, n, size, squash, lo, hi, hf=None, xy=None, zbase=None, bump=0.
         dx, dy, dz = X[inside], Y[inside], Z[inside]
         base = lo + (hi - lo) * rng.random()
         zn = (dz + rz) / (2 * rz)
-        col = base[None, :] * (0.76 + 0.34 * zn)[:, None] * rng.uniform(0.93, 1.07, (len(dz), 1))
+        col = base[None, :] * (0.86 + 0.30 * zn)[:, None] * rng.uniform(0.94, 1.06, (len(dz), 1))
+        if dry is not None:  # lighter, dried tops
+            col = col + (dry - col) * np.clip((zn - 0.62) * 3.0, 0, 1)[:, None] * 0.8
         offs.append((dx, dy, dz, np.clip(col, 0, 1)))
         gz0[i] = int(round(h[i] if zbase is not None else h[i])) + int(round(rz * (1 - 2 * sink)))
     return Shapes(x, y, gz0, offs)
@@ -130,8 +132,53 @@ def hf_field6(P, along_y):
     return f
 
 
+def hf_dirt6(P):
+    pit, mid, light = lin("#6a4a2c"), lin("#8c6538"), lin("#a98050")
+
+    def f(tx, ty):
+        n = G.pfbm(tx, ty, P, 21, (2, 5, 11), (1.0, 0.8, 0.6))
+        z = 0.02 * n + 0.01 * G.pfbm(tx, ty, P, 23, (24,), (1.0,))
+        col = pit + (mid - pit) * np.clip(n * 1.4 - 0.1, 0, 1)[..., None]
+        col = col + (light - col) * np.clip((n - 0.62) * 3.0, 0, 1)[..., None] * 0.6
+        return z, np.clip(col, 0, 1)
+    return f
+
+
+def hf_sand6(P):
+    crest, trough, damp = lin("#f0cd86"), lin("#d4a362"), lin("#b88a50")
+
+    def f(tx, ty):
+        warp = G.pfbm(tx, ty, P, 31, (1.5, 3.5), (1.0, 0.5)) - 0.5
+        m = int(round(7 * P))
+        rip = np.sin(TAU * (m * (ty + 0.16 * warp) / P) + 3.0 * G.pfbm(tx, ty, P, 33, (0.8,), (1.0,))) * 0.5 + 0.5
+        grain = G.pfbm(tx, ty, P, 32, (28, 46), (1.0, 0.7)) - 0.5
+        z = 0.016 * rip + 0.004 * grain
+        col = trough[None, None, :] + (crest - trough)[None, None, :] * (rip[..., None] ** 0.8)
+        col = col * (1.0 + 0.22 * grain[..., None])
+        wet = np.clip((G.pfbm(tx, ty, P, 34, (1.0, 2.2), (1.0, 0.6)) - 0.62) * 6.0, 0, 1)[..., None]
+        col = col + (damp * (0.8 + 0.3 * rip[..., None]) - col) * wet * 0.6
+        return z, np.clip(col, 0, 1)
+    return f
+
+
+def hf_lake6(P):
+    silt, pale, dark = lin("#b09c70"), lin("#cdbb90"), lin("#8a7650")
+
+    def f(tx, ty):
+        warp = G.pfbm(tx, ty, P, 41, (1.5, 3.5), (1.0, 0.5)) - 0.5
+        m = int(round(6 * P))
+        rip = np.sin(TAU * m * (ty + 0.12 * warp + 0.05 * tx) / P) * 0.5 + 0.5
+        n = G.pfbm(tx, ty, P, 42, (2, 5, 14), (1.0, 0.7, 0.5))
+        z = 0.014 * rip + 0.008 * n
+        col = silt + (pale - silt) * np.clip(n * 1.4 - 0.3, 0, 1)[..., None]
+        col = col + (dark - col) * np.clip((0.4 - n) * 2.5, 0, 1)[..., None]
+        col = col * (0.92 + 0.16 * rip[..., None])
+        return z, np.clip(col, 0, 1)
+    return f
+
+
 WHEAT = [(lin(a), lin(b)) for a, b in (("#7a7a34", "#d8b458"), ("#847a38", "#e0be60"), ("#707230", "#c8a64a"))]
-WEED = [(lin(a), lin(b)) for a, b in (("#1c2a12", "#4a5e2e"), ("#22301a", "#58683a"), ("#1a2810", "#44582a"))]
+WEED = [(lin(a), lin(b)) for a, b in (("#2e4220", "#6a8040"), ("#34482a", "#7a9048"), ("#2a3c1c", "#62783a"))]
 
 
 def make_world(kind, seed=7):
@@ -139,30 +186,37 @@ def make_world(kind, seed=7):
     W = dict(kind=kind, ring=0.45, build="B")
     if kind == "dirt":
         P = 3
-        hf = G.hf_dirt(P)
+        hf = hf_dirt6(P)
+        dry = lin("#cfae7c")
         W.update(P=P, hf=hf, items=[
-            lumps(rng, P, 340 * P * P, (0.012, 0.04), 0.55, lin("#3a2a1c"), lin("#6c5a42"), hf, bump=0.35),
-            lumps(rng, P, 12 * P * P, (0.012, 0.034), 0.6, lin("#5c5850"), lin("#9c9484"), hf, bump=0.25),
-            lumps(rng, P, 1 * P * P, (0.045, 0.07), 0.55, lin("#585248"), lin("#8c8474"), hf, bump=0.2),
-            twigs(rng, P, 8 * P * P, (0.1, 0.26), lin("#3a2a1a"), lin("#6a5238"), hf)])
-    elif kind == "sand":
+            lumps(rng, P, 46 * P * P, (0.035, 0.06), 0.75, lin("#80592f"), lin("#a9793f"), hf, bump=0.3, dry=dry),
+            lumps(rng, P, 120 * P * P, (0.02, 0.035), 0.75, lin("#86602f"), lin("#b07f44"), hf, bump=0.3, dry=dry),
+            lumps(rng, P, 300 * P * P, (0.008, 0.018), 0.8, lin("#8a6434"), lin("#b8864a"), hf, bump=0.3, dry=dry),
+            lumps(rng, P, 10 * P * P, (0.012, 0.03), 0.6, lin("#9a9080"), lin("#c8bea8"), hf, bump=0.25),
+            twigs(rng, P, 6 * P * P, (0.1, 0.22), lin("#6a4a2a"), lin("#9a7448"), hf)])
+    elif kind in ("sand", "sandp"):
         P = 3
-        hf = G.hf_sand(P)
-        W.update(P=P, hf=hf, items=[
-            lumps(rng, P, 16 * P * P, (0.012, 0.034), 0.6, lin("#78726a"), lin("#b4aa98"), hf, bump=0.2),
-            lumps(rng, P, 3 * P * P, (0.03, 0.05), 0.25, lin("#d8c8b0"), lin("#f0e2d0"), hf, bump=0.15, sink=0.6),
-            lumps(rng, P, 60 * P * P, (0.006, 0.012), 0.8, lin("#b8a074"), lin("#d4be90"), hf, bump=0.2)])
+        hf = hf_sand6(P)
+        items = []
+        if kind == "sandp":  # variant: pebbles and shells
+            items = [lumps(rng, P, 14 * P * P, (0.012, 0.03), 0.6, lin("#a89880"), lin("#d8c8aa"), hf, bump=0.2),
+                     lumps(rng, P, 3 * P * P, (0.03, 0.05), 0.25, lin("#f0dcc8"), lin("#fff0e0"), hf, bump=0.15, sink=0.6)]
+        W.update(P=P, hf=hf, items=items)
     elif kind == "lakebed":
         P = 3
-        hf = G.hf_lake(P)
-        cx, cy = rng.uniform(0, P, 5 * P * P), rng.uniform(0, P, 5 * P * P)
-        wx = (np.repeat(cx, 14) + rng.normal(0, 0.06, len(cx) * 14)) % P
-        wy = (np.repeat(cy, 14) + rng.normal(0, 0.06, len(cx) * 14)) % P
-        weed = V5.Field(rng, P, 0, (0.08, 0.2), 0.02, WEED, k=(0.3, 1.0), z0=top_of(hf), xy=(wx, wy), tall=0.0)
+        hf = hf_lake6(P)
+        nc = 2 * P * P
+        wx, wy = [], []
+        for _ in range(nc):  # a few clumps, each its own size and spread: not regular
+            m, sp = rng.randint(3, 10), rng.uniform(0.03, 0.1)
+            cx, cy = rng.uniform(0, P), rng.uniform(0, P)
+            wx.append((cx + rng.normal(0, sp, m)) % P)
+            wy.append((cy + rng.normal(0, sp, m)) % P)
+        weed = V5.Field(rng, P, 0, (0.06, 0.18), 0.02, WEED, k=(0.3, 1.1), z0=top_of(hf), xy=(np.concatenate(wx), np.concatenate(wy)), tall=0.0)
         W.update(P=P, hf=hf, items=[
-            lumps(rng, P, 36 * P * P, (0.018, 0.055), 0.62, lin("#625c50"), lin("#9a8e78"), hf, bump=0.2),
-            lumps(rng, P, 40 * P * P, (0.008, 0.02), 0.7, lin("#6a6252"), lin("#8c8068"), hf, bump=0.2),
-            lumps(rng, P, 3 * P * P, (0.025, 0.04), 0.25, lin("#a89c86"), lin("#c8bca4"), hf, bump=0.15, sink=0.6),
+            lumps(rng, P, 24 * P * P, (0.018, 0.05), 0.62, lin("#9a8e72"), lin("#cfc2a0"), hf, bump=0.2),
+            lumps(rng, P, 36 * P * P, (0.008, 0.02), 0.7, lin("#a09478"), lin("#c4b898"), hf, bump=0.2),
+            lumps(rng, P, 3 * P * P, (0.025, 0.04), 0.25, lin("#d6cab0"), lin("#efe6d0"), hf, bump=0.15, sink=0.6),
             weed])
     else:
         P = 2
@@ -199,7 +253,7 @@ def ground_part(W, i, j):
     for k in range(int(h.max())):
         sel = h > k
         top = h == k + 1
-        c = col[sel] * np.where(top[sel], 1.0, 0.72)[:, None]
+        c = col[sel] * np.where(top[sel], 1.0, 0.86)[:, None]
         gx.append(GX[sel]); gy.append(GY[sel]); gz.append(np.full(sel.sum(), k)); cl.append(c)
     return (np.concatenate(gx), np.concatenate(gy), np.concatenate(gz), np.concatenate(cl))
 

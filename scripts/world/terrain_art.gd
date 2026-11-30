@@ -697,7 +697,23 @@ static func _v4_is_long(gen: WorldGenerator, cell: Vector2i) -> bool:
 	var t := gen.tile_at(cell)
 	if t != WorldGenerator.Tile.GRASS and t != WorldGenerator.Tile.TALL_GRASS and t != WorldGenerator.Tile.TREE:
 		return false
+	if _meadow_open(gen, cell):
+		return true  # open meadow is all long grass (flower drifts are long grass with flowers on top)
 	return gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.06 > 0.6
+
+
+## Open meadow: a meadow cell away from towns, gardens and the short grass that edges paths, roads and water
+## (owner, 2026-11-30: no short-grass patches in the open meadow).
+static func _meadow_open(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if gen.biome_at(cell) != WorldGenerator.Biome.MEADOW or gen.town.contains(cell):
+		return false
+	if _plantable(gen.tile_at(cell)) and plant_at(gen, cell) > 0:
+		return false
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var t := gen.tile_at(cell + d)
+		if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH or t == WorldGenerator.Tile.FLOOR:
+			return false
+	return true
 
 
 static func _tall_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
@@ -775,8 +791,9 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 		return Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)
 	# The grass grows in swathes of one length (short, ankle, shin), shading into each other.
 	var length := gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.06
+	var open := biome == WorldGenerator.Biome.MEADOW and _meadow_open(gen, cell)
 	if length < 0.42:
-		return Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)
+		return _v4_long_tile(gen, cell) if open else Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)  # open meadow: never short patches
 	if length > 0.6:
 		return _v4_long_tile(gen, cell)
 	# Flowers grow in drifts, each drift mostly one colour; only a few strays elsewhere.
@@ -789,6 +806,8 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 			if r < 0.1:
 				hue = gen.cell_random(cell, 11)  # a stray of another colour now and then
 			return Vector2i(V4_FLOWER + _v4_phase(cell, 3), 0)
+	if open:
+		return _v4_long_tile(gen, cell)
 	return Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)
 
 

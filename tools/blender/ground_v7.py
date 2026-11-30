@@ -122,8 +122,68 @@ def render(W, i, j, mask, half, out, samples):
     C.save_rgba(C.downsample(C.load_rgba(out), 4), out)
 
 
+# --- underwater weed: 6 sprites (3 kinds x 2 sizes) in one row of 128 px cells, foot on the cell centre ---------------------------------------
+
+WEED_TONES = [(V5.lin("#17301a"), V5.lin("#6fae48")), (V5.lin("#1d3416"), V5.lin("#86b04a")), (V5.lin("#26381a"), V5.lin("#94b04e"))]  # dark olive-greens, bright tips
+PEBBLE_COLS = [V5.lin("#5d5a52"), V5.lin("#757066"), V5.lin("#4c4a44")]
+
+
+def weed_parts(kind, big, seed):
+    """kind 0 thin ribbon weed, 1 short tuft, 2 small clump with pebbles. Returns voxel tuples."""
+    rng = np.random.RandomState(seed)
+    sz = 1.0 if big else 0.65
+    if kind == 0:
+        n, hr, rad, w, k, th = int(34 * sz) + 6, (0.30 * sz, 0.62 * sz), 0.10 * sz, 0.010, (0.9, 1.6), (0.0, 0.35)
+    elif kind == 1:
+        n, hr, rad, w, k, th = int(150 * sz) + 20, (0.07 * sz, 0.20 * sz), 0.16 * sz, 0.011, (0.2, 0.9), (0.0, 0.3)
+    else:
+        n, hr, rad, w, k, th = int(90 * sz) + 15, (0.06 * sz, 0.17 * sz), 0.20 * sz, 0.011, (0.2, 0.8), (0.0, 0.3)
+    r = rad * np.sqrt(rng.random(n))
+    a = rng.uniform(0, 2 * np.pi, n)
+    f = V5.Field(rng, 1, n, hr, w, WEED_TONES, k=k, th=th, xy=(r * np.cos(a), r * np.sin(a)), tall=0.1)
+    parts = [f.vox(np.arange(n), (0.0, 0.0), 1.0)]
+    if kind == 2:  # a pebble or two beside the clump
+        for c in range(2 if big else 1):
+            ang = rng.uniform(0, 2 * np.pi)
+            cx, cy = int(np.cos(ang) * (rad + 0.05) / V5.VOX), int(np.sin(ang) * (rad + 0.05) / V5.VOX)
+            rr = rng.randint(4, 7) if big else rng.randint(3, 5)
+            g = np.mgrid[-rr:rr + 1, -rr:rr + 1, 0:rr + 1].reshape(3, -1)
+            m = (g[0] ** 2 + g[1] ** 2) / 1.0 + (g[2] ** 2) * 1.6 <= rr * rr * 0.95
+            col = PEBBLE_COLS[rng.randint(len(PEBBLE_COLS))] * rng.uniform(0.9, 1.1, (int(m.sum()), 1))
+            parts.append((g[0][m] + cx, g[1][m] + cy, g[2][m], np.clip(col * (0.7 + 0.3 * g[2][m, None] / rr), 0, 1)))
+    return parts
+
+
+def seaweed(out_png, samples):
+    tmp = out_png + ".tmp"
+    os.makedirs(tmp, exist_ok=True)
+    cells = []
+    for kind in range(3):
+        for big in (False, True):
+            C.reset()
+            G._mats.clear()
+            scene = bpy.context.scene
+            scene.cycles.samples = samples
+            cam = C.camera(round(128 * C.ART_SCALE), round(128 * C.ART_SCALE), base_from_bottom=round(32 * C.ART_SCALE), ss=2)
+            cam.data.ortho_scale /= 2
+            C.lights()
+            V, Cc, F = V5.vox_mesh(weed_parts(kind, big, 100 + kind * 2 + int(big)))
+            o = G.build_obj("weed", V, Cc, F, G.mat(True), False)
+            o.data.polygons.foreach_set("use_smooth", np.zeros(len(F), dtype=bool))
+            path = os.path.join(tmp, f"w{kind}{int(big)}.png")
+            scene.render.filepath = path
+            bpy.ops.render.render(write_still=True)
+            C.save_rgba(C.downsample(C.load_rgba(path), 4), path)
+            cells.append(C.load_rgba(path))
+    C.save_rgba(np.concatenate(cells, axis=1), out_png)
+    print("seaweed", out_png, flush=True)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
+    if "--seaweed" in argv:
+        seaweed(argv[0], int(next((a[10:] for a in argv if a.startswith("--samples=")), "24")))
+        return
     out_dir = argv[0]
     os.makedirs(out_dir, exist_ok=True)
     arg = lambda k, d: next((a[len(k) + 3:] for a in argv if a.startswith(f"--{k}=")), d)  # noqa: E731

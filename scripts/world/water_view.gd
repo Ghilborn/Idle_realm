@@ -51,7 +51,10 @@ func setup(map: WorldMap) -> void:
 	_max_depth = float(dt.get("max_depth_cells", 6.0))
 	_pond_per_cell = float(dt.get("pond_depth_per_cell", 0.7))
 	_marsh_depth = float(dt.get("marsh_depth_cells", 0.7))
-	GroundBlend.kind_probe = func(c: Vector2i) -> int: return TerrainArt.ground_kind(map.generator, c, map.tile_cached(c))
+	CoastField.configure(cfg.get("coast", {}), map.chunk_size)
+	CoastField.probe = func(c: Vector2i) -> bool:
+		var t := map.tile_cached(c)
+		return t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://shaders/water.gdshader")
 	# World-pixel <-> cell plane: p_cells = inv_basis * (pixel - origin).
@@ -114,6 +117,7 @@ func free_chunk(chunk: Vector2i) -> void:
 	if n != null and is_instance_valid(n):
 		n.queue_free()
 	_nodes.erase(chunk)
+	CoastField.forget(chunk)
 
 
 ## Starts the field of one waiting chunk (the nearest to `focus` first) and shows the ones that are done.
@@ -138,7 +142,7 @@ func step(focus: Vector2i) -> void:
 		_nodes[chunk] = null
 		return
 	var job := {"image": null}
-	job["task"] = ThreadJobs.start(func() -> void: job["image"] = build_field(raw["wet"], raw["depth"], raw["swamp"], int(raw["n"])))
+	job["task"] = ThreadJobs.start(func() -> void: job["image"] = build_field(raw["wet"], raw["depth"], raw["swamp"], int(raw["n"]), raw["q"]))
 	_jobs[chunk] = job
 
 
@@ -214,7 +218,7 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 	for i in n * n:
 		if depth[i] < 0.0:
 			depth[i] = clampf(dist[i] * _pond_per_cell / _max_depth, 0.0, 1.0)
-	return {"wet": wet, "depth": depth, "swamp": swamp, "n": n}
+	return {"wet": wet, "depth": depth, "swamp": swamp, "n": n, "q": CoastField.field_of(chunk)["q"]}
 
 
 ## Distance (in cells, chamfer) from each cell to the nearest dry one: 0 on land, ~0.5 in a wet cell next to land.
@@ -251,11 +255,11 @@ static func shore_distance(wet: PackedFloat32Array, n: int) -> PackedFloat32Arra
 
 
 ## Pure part: raw per-cell wetness (0/1), depth (0..1) and swamp (0/1) on an n x n grid (a chunk, a cell of field and two
-## more for the coast on each side) -> RGBA8 field of (n - 4) cells at TEXELS texels a cell. R is the land fraction of
-## GroundBlend's wide coast (GroundBlend.shore_f: the very line its shore tiles are painted to; 0.5 is the coast),
-## G the blurred depth * wet, B the blurred swamp * wet, A the blurred wetness (G and B are divided by it). Smooth
-## sampling gives the line, there is no cell grid in it. Null when it has no water at all.
-static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swamp: PackedFloat32Array, n: int) -> Image:
+## more on each side) and the coast field `sq` (CoastField: quantised signed distance, n - 2 cells square, starting one
+## cell into the grid) -> RGBA8 field of (n - 4) cells at TEXELS texels a cell. R is the coast field, bilinear between
+## the cells exactly as GroundBlend's pictures read it ((s + 1.5) / 3: a half is the coast, above is land), G the blurred
+## depth * wet, B the blurred swamp * wet, A the blurred wetness (G and B are divided by it). Null when it has no water.
+static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swamp: PackedFloat32Array, n: int, sq: PackedInt32Array) -> Image:
 	var m := n - 2
 	var bw := PackedFloat32Array()
 	var bd := PackedFloat32Array()
@@ -287,26 +291,13 @@ static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swam
 	var tex := (n - 4) * TEXELS
 	var data := PackedByteArray()
 	data.resize(tex * tex * 4)
-	var c := PackedFloat32Array()
-	c.resize(25)
-	var last := Vector2i(-1, -1)
 	for ty in tex:
 		var gy := 1.5 + (ty + 0.5) / TEXELS  # grid coordinate, a whole number is a cell's centre
-		var ky := floori(gy + 0.5)
-		var v := gy + 0.5 - ky
-		var by := gy - 1.0  # in the blurred grid
+		var by := gy - 1.0  # in the blurred grid and the coast field (both start a cell in)
 		var iy := floori(by)
 		var fy := by - iy
 		for tx in tex:
 			var gx := 1.5 + (tx + 0.5) / TEXELS
-			var kx := floori(gx + 0.5)
-			var u := gx + 0.5 - kx
-			if last != Vector2i(kx, ky):
-				last = Vector2i(kx, ky)
-				for j in 5:
-					for i in 5:
-						c[j * 5 + i] = 1.0 - wet[(ky + j - 2) * n + kx + i - 2]
-			var f := GroundBlend.shore_f(c, u, v, float((kx + 1) & 1), float((ky + 1) & 1))  # (chunks start on even cells, the grid three before)
 			var bx := gx - 1.0
 			var ix := floori(bx)
 			var fx := bx - ix
@@ -314,8 +305,9 @@ static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swam
 			var q10 := q00 + 1
 			var q01 := q00 + m
 			var q11 := q01 + 1
+			var sv := lerpf(lerpf(CoastField.dequant(sq[q00]), CoastField.dequant(sq[q10]), fx), lerpf(CoastField.dequant(sq[q01]), CoastField.dequant(sq[q11]), fx), fy)
 			var o := (ty * tex + tx) * 4
-			data[o] = roundi(clampf(f, 0.0, 1.0) * 255.0)
+			data[o] = roundi(clampf((sv + CoastField.S_RANGE) / (2.0 * CoastField.S_RANGE), 0.0, 1.0) * 255.0)
 			data[o + 1] = roundi(clampf(lerpf(lerpf(bd[q00], bd[q10], fx), lerpf(bd[q01], bd[q11], fx), fy), 0.0, 1.0) * 255.0)
 			data[o + 2] = roundi(clampf(lerpf(lerpf(bs[q00], bs[q10], fx), lerpf(bs[q01], bs[q11], fx), fy), 0.0, 1.0) * 255.0)
 			data[o + 3] = roundi(clampf(lerpf(lerpf(bw[q00], bw[q10], fx), lerpf(bw[q01], bw[q11], fx), fy), 0.0, 1.0) * 255.0)

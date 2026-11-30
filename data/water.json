@@ -92,5 +92,14 @@
 		"warp_amount": 0.7,
 		"foam_alpha": 0.65,
 		"foam_break": 0.5
+	},
+	"coast": {
+		"sigma": 1.2,
+		"noise_amp": 0.35,
+		"noise_period": 4.0,
+		"rim_min": 0.15,
+		"rim_max": 0.5,
+		"rim_period": 3.0,
+		"clamp": 0.45
 	}
 }

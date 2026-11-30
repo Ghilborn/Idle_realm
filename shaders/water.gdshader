@@ -99,7 +99,7 @@ vec2 rot2(vec2 p, float a) {
 }
 
 void fragment() {
-	// The baked field: R the land fraction of GroundBlend's wide coast (0.5 is the coast), A the wetness (softened), G and B
+	// The baked field: R the CoastField (0.5 is the coast, land above), A the wetness (softened), G and B
 	// depth and swamp times it. Four texels a cell, bilinear: the line is smooth and has no cell grid in it.
 	vec4 f = texture(TEXTURE, UV);
 	float wet = f.a;
@@ -114,10 +114,11 @@ void fragment() {
 
 	// Shore line: slow wobble, lapping in and out.
 	float wob = noised(rot2(wq, 0.6) * 2.3 + vec2(t * 0.04, -t * 0.03)).x;
-	// The coast is exactly GroundBlend's (it is baked from the same function): water where the land fraction is under a half.
-	float fl = f.r;
-	float edge = 0.5 - fl;  // > 0 is water
-	float body = 1.0 - smoothstep(0.48, 0.52, fl);
+	// The coast is the baked CoastField, the one GroundBlend's pictures are drawn from: R is (s + 1.5) / 3 in cells,
+	// land above a half. `edge` is cells inside the water times a half (the units the foam and depth ramps are tuned in).
+	float sc = (f.r - 0.5) * 3.0;
+	float edge = -sc * 0.5;  // > 0 is water
+	float body = 1.0 - smoothstep(-0.02, 0.02, sc);
 
 	// Depth: the field's own, but always shallow right at the line.
 	float shore_ramp = smoothstep(0.0, 0.30, edge);

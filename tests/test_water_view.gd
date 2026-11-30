@@ -1,76 +1,82 @@
 extends RefCounted
-## WaterView's baked field (docs/plans/ground_redesign.md, water): the wide coast's land fraction, depth and swamp.
+## CoastField (the visual coast) and WaterView's baked field (docs/plans/ground_redesign.md, water).
 ## Each check returns a list of failure messages (tests/run_tests.gd runs it).
 
 
-static func _grid(n: int, wet_if: Callable) -> Array:
-	var wet := PackedFloat32Array()
-	var depth := PackedFloat32Array()
-	var swamp := PackedFloat32Array()
-	wet.resize(n * n)
-	depth.resize(n * n)
-	swamp.resize(n * n)
-	for y in n:
-		for x in n:
-			if wet_if.call(x, y):
-				wet[y * n + x] = 1.0
-				depth[y * n + x] = 0.5
-	return [wet, depth, swamp]
+static func _s(f: Dictionary, n: int, ox: int, oy: int, cell: Vector2i) -> float:
+	return CoastField.dequant((f["q"] as PackedInt32Array)[(cell.y - oy) * n + (cell.x - ox)])
 
 
 static func check() -> Array[String]:
 	var fails: Array[String] = []
-	var n := 22
-	var size := (n - 4) * WaterView.TEXELS
-	# No water: nothing to draw.
-	var g0 := _grid(n, func(_x: int, _y: int) -> bool: return false)
-	if WaterView.build_field(g0[0], g0[1], g0[2], n) != null:
-		fails.append("a dry chunk should give no field")
-	# Water in the left half (cells 0..10): a straight shore lies on the cell edge, half way between texels 35 and 36.
-	var g1 := _grid(n, func(x: int, _y: int) -> bool: return x < 11)
-	var img := WaterView.build_field(g1[0], g1[1], g1[2], n)
-	if img == null or img.get_width() != size or img.get_height() != size:
+	CoastField.configure({"noise_amp": 0.0}, 16)
+	var n := 20
+	# A straight shore (water for x < 0): negative in the water, positive on land, a half cell either side of the line.
+	var half := func(c: Vector2i) -> bool: return c.x < 0
+	var f1 := CoastField.build(Vector2i(-10, -10), n, half)
+	var sw := _s(f1, n, -10, -10, Vector2i(-1, 0))
+	var sl := _s(f1, n, -10, -10, Vector2i(0, 0))
+	if sw >= -0.05 or sl <= 0.05 or absf(sw + sl) > 0.5:
+		fails.append("a straight shore: water side negative, land side positive, got %.2f / %.2f" % [sw, sl])
+	if _s(f1, n, -10, -10, Vector2i(-8, 0)) > -1.0 or _s(f1, n, -10, -10, Vector2i(8, 0)) < 1.0:
+		fails.append("far from the shore the field is well inside")
+	# The same cell read from two windows gives the same value (no seams between chunks).
+	var f2 := CoastField.build(Vector2i(-6, -12), n, half)
+	for cell in [Vector2i(-1, 0), Vector2i(0, 1), Vector2i(2, -3)]:
+		var a := _s(f1, n, -10, -10, cell)
+		var b := _s(f2, n, -6, -12, cell)
+		if absf(a - b) > 0.001:
+			fails.append("window-independent: %s read %.3f and %.3f" % [cell, a, b])
+	# A corner (water for x < 0 or y < 0 ... land only in the quarter x >= 0, y >= 0) is rounded: on the corner cell the
+	# coast is further from the cell than for a straight line, and no value is more than the clamp from the plain distance.
+	var quarter := func(c: Vector2i) -> bool: return c.x < 0 or c.y < 0
+	var f3 := CoastField.build(Vector2i(-10, -10), n, quarter)
+	var corner := _s(f3, n, -10, -10, Vector2i(0, 0))
+	if corner >= sl - 0.05:
+		fails.append("a convex land corner is rounded off (nearer the coast than a straight edge): %.2f vs %.2f" % [corner, sl])
+	# Nothing to draw without water.
+	var f4 := CoastField.build(Vector2i(-10, -10), n, func(_c: Vector2i) -> bool: return false)
+	if f4["water"] or f4["coast"]:
+		fails.append("a dry window has no water and no coast")
+
+	# The baked field of WaterView: R is (s + 1.5) / 3, a half at the coast.
+	var nn := 22
+	var wet := PackedFloat32Array()
+	var depth := PackedFloat32Array()
+	var swamp := PackedFloat32Array()
+	wet.resize(nn * nn)
+	depth.resize(nn * nn)
+	swamp.resize(nn * nn)
+	var ox := -3  # (the chunk's first cell is 0)
+	for y in nn:
+		for x in nn:
+			if x + ox < 8:
+				wet[y * nn + x] = 1.0
+				depth[y * nn + x] = 0.5
+	var f5 := CoastField.build(Vector2i(-2, -2), nn - 2, func(c: Vector2i) -> bool: return c.x < 8)
+	var img := WaterView.build_field(wet, depth, swamp, nn, f5["q"])
+	var size := (nn - 4) * WaterView.TEXELS
+	if img == null or img.get_width() != size:
 		fails.append("the field is (n - 4) cells of TEXELS texels")
 		return fails
 	var y := 36
-	var deep := img.get_pixel(8, y)
-	var land := img.get_pixel(size - 8, y)
-	var at_a := img.get_pixel(35, y)
-	var at_b := img.get_pixel(36, y)
-	if deep.r > 0.02:
-		fails.append("inland water has no land in it (R), got %.2f" % deep.r)
-	if land.r < 0.98:
-		fails.append("inland land is all land (R), got %.2f" % land.r)
-	if absf((at_a.r + at_b.r) * 0.5 - 0.5) > 0.12 or at_a.r >= at_b.r:
-		fails.append("a straight shore reads about a half on its line, rising to the land, got %.2f / %.2f" % [at_a.r, at_b.r])
-	if deep.a < 0.99 or land.a > 0.01:
-		fails.append("the wetness (A) is 1 in water, 0 on land, got %.2f / %.2f" % [deep.a, land.a])
-	if absf(deep.g - 0.5) > 0.02:
-		fails.append("depth should come through in inland water (0.5), got %.2f" % deep.g)
-	if deep.b > 0.01:
-		fails.append("no swamp here")
-	# The coast is smooth: along a straight shore the line stays put from row to row (no cell steps).
-	var xs: Array[float] = []
-	for yy in [20, 24, 28, 32, 36, 40]:
-		var best := 0
-		for xx in range(30, 42):
-			if img.get_pixel(xx, yy).r >= 0.5:
-				best = xx
-				break
-		xs.append(best)
-	if xs.max() - xs.min() > 2.0:
-		fails.append("a straight shore should not step from row to row: %s" % [xs])
-	# A one-cell nub is eroded (the wide coast melts it), a pond of several cells is not.
-	var g2 := _grid(n, func(x: int, y: int) -> bool: return x == 11 and y == 11)
-	var one := WaterView.build_field(g2[0], g2[1], g2[2], n)
-	if one == null or one.get_pixel(36, 36).a < 0.1:
-		fails.append("a single wet cell should leave a faint wetness")
-	var g3 := _grid(n, func(x: int, y: int) -> bool: return x >= 8 and x < 14 and y >= 8 and y < 14)
-	var pond := WaterView.build_field(g3[0], g3[1], g3[2], n)
-	if pond == null or pond.get_pixel(40, 40).r > 0.3:
-		fails.append("a pond of 6x6 cells has water in its middle")
+	if img.get_pixel(4, y).r >= 0.5 or img.get_pixel(size - 4, y).r <= 0.5:
+		fails.append("water side below a half, land side above")
+	if img.get_pixel(4, y).a < 0.99 or img.get_pixel(size - 4, y).a > 0.01:
+		fails.append("the wetness (A) is 1 in water, 0 on land")
+	if absf(img.get_pixel(4, y).g - 0.5) > 0.02:
+		fails.append("depth comes through in inland water")
+	var dry := PackedFloat32Array()
+	dry.resize(nn * nn)
+	if WaterView.build_field(dry, depth, swamp, nn, f5["q"]) != null:
+		fails.append("no water, no field")
 	# Pond depth: 0.5 in a cell next to land, growing toward the middle.
-	var dist := WaterView.shore_distance(g3[0], n)
-	if absf(dist[8 * n + 10] - 0.5) > 0.01 or dist[10 * n + 10] < 1.5 or dist[2 * n + 2] != 0.0:
-		fails.append("shore distance should be 0 on land, 0.5 at the edge and grow inward, got %.1f / %.1f" % [dist[8 * n + 10], dist[10 * n + 10]])
+	var pond := PackedFloat32Array()
+	pond.resize(nn * nn)
+	for yy in range(8, 14):
+		for xx in range(8, 14):
+			pond[yy * nn + xx] = 1.0
+	var dist := WaterView.shore_distance(pond, nn)
+	if absf(dist[8 * nn + 10] - 0.5) > 0.01 or dist[10 * nn + 10] < 1.5 or dist[2 * nn + 2] != 0.0:
+		fails.append("shore distance should be 0 on land, 0.5 at the edge and grow inward")
 	return fails

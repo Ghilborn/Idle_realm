@@ -20,14 +20,14 @@ import ground_v4 as G  # noqa: E402
 import ground_v5 as V5  # noqa: E402
 
 # (height range in u, blades per cell) per level; tall = thick stands that hide the hero to the shoulder at level 4
-LEVELS = {1: ((0.16, 0.30), 7000), 2: ((0.28, 0.46), 7800), 3: ((0.40, 0.58), 8600), 4: ((0.50, 0.68), 9400)}
+LEVELS = {1: ((0.22, 0.36), 7000), 2: ((0.34, 0.52), 7800), 3: ((0.46, 0.64), 8600), 4: ((0.56, 0.74), 9400)}
 
 
 def make_world(level, seed=7):
     hr, n = LEVELS[level]
     P = 2
     rng = np.random.RandomState(seed + 40 + level)
-    f = V5.Field(rng, P, n * P * P, hr, 0.020, V5.PALETTE, tall=0.2)
+    f = V5.Field(rng, P, n * P * P, hr, 0.016, V5.PALETTE, k=(0.03, 0.4), th=(0.0, 0.08), tall=0.2)  # near-vertical, stringy blades
     s = V5.Field(np.random.RandomState(seed + 60 + level), P, 1800 * P * P, V5.SHORT_H, 0.011, V5.PALETTE)
     return dict(kind="tall", P=P, ring=0.45, diamond=False, build="B", items=[f, s])
 

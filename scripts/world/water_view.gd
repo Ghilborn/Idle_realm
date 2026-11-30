@@ -28,6 +28,15 @@ var _coast_img: Image  # the coast window (see shaders/coast_clip.gdshaderinc), 
 var _coast_tex: ImageTexture
 var _coast_dirty := false
 var _carpet_done := false
+var _weed_root: Node2D  # seaweed sprites, under the water polygons
+var _weed_tex: Texture2D
+var _weed_density := 0.1667
+var _weed_offset := 0.3
+var _weed_scale := 1.0
+var _weed_foot := Vector2(64, 98)
+var _weed_variants := 6
+var _weed_cell := 128
+var _weeds: Dictionary = {}  # chunk -> Array of the sprites
 var _jobs: Dictionary = {}  # chunk -> {task, image}: fields being baked on a worker thread
 var _max_depth := 6.0
 var _pond_per_cell := 0.7  # pond depth gained per cell in from the shore
@@ -60,6 +69,20 @@ func setup(map: WorldMap) -> void:
 	CoastField.probe = func(c: Vector2i) -> bool:
 		var t := map.tile_cached(c)
 		return t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH
+	_weed_root = Node2D.new()
+	_weed_root.name = "Seaweed"
+	add_child(_weed_root)  # (first child: drawn before, so under, the water polygons)
+	var sw: Dictionary = cfg.get("seaweed", {})
+	_weed_density = float(sw.get("density", 0.1667))
+	_weed_offset = float(sw.get("offset", 0.3))
+	_weed_scale = float(sw.get("scale", 1.0))
+	var ft: Array = sw.get("foot", [64, 98])
+	_weed_foot = Vector2(float(ft[0]), float(ft[1]))
+	_weed_variants = int(sw.get("variants", 6))
+	_weed_cell = int(sw.get("cell", 128))
+	var wf := String(sw.get("file", ""))
+	if wf != "" and ResourceLoader.exists(wf):
+		_weed_tex = load(wf) as Texture2D
 	_coast_img = Image.create(COAST_N, COAST_N, false, Image.FORMAT_RG8)
 	_coast_img.fill(Color8(255, 255, 0))  # (all land, far from any coast)
 	_coast_tex = ImageTexture.create_from_image(_coast_img)
@@ -126,6 +149,10 @@ func free_chunk(chunk: Vector2i) -> void:
 		n.queue_free()
 	_nodes.erase(chunk)
 	CoastField.forget(chunk)
+	for w: Node in _weeds.get(chunk, []):
+		if is_instance_valid(w):
+			w.queue_free()
+	_weeds.erase(chunk)
 	var oc := chunk * _chunk
 	for y in _chunk:
 		for x in _chunk:
@@ -155,7 +182,7 @@ func step(focus: Vector2i) -> void:
 		if ThreadJobs.is_done(job["task"]):
 			ThreadJobs.wait(job["task"])
 			_jobs.erase(chunk)
-			_show(chunk, job["image"])
+			_show(chunk, job["image"], job["weeds"])
 	if _queue.is_empty() or _jobs.size() >= 2:
 		return
 	var best := 0
@@ -173,6 +200,7 @@ func step(focus: Vector2i) -> void:
 		return
 	var job := {"image": null}
 	job["task"] = ThreadJobs.start(func() -> void: job["image"] = build_field(raw["wet"], raw["depth"], raw["swamp"], int(raw["n"]), raw["q"]))
+	job["weeds"] = raw["weeds"]
 	_jobs[chunk] = job
 
 
@@ -215,7 +243,7 @@ func _write_coast(chunk: Vector2i, f: Dictionary) -> void:
 	_coast_dirty = true
 
 
-func _show(chunk: Vector2i, img: Image) -> void:
+func _show(chunk: Vector2i, img: Image, weeds: Array = []) -> void:
 	if img == null:
 		_nodes[chunk] = null
 		return
@@ -239,6 +267,21 @@ func _show(chunk: Vector2i, img: Image) -> void:
 	poly.uv = uvs
 	add_child(poly)
 	_nodes[chunk] = poly
+	var sprites: Array = []
+	for wd: Array in weeds:
+		var sp := Sprite2D.new()
+		sp.texture = _weed_tex
+		sp.region_enabled = true
+		sp.region_rect = Rect2(int(wd[1]) * _weed_cell, 0, _weed_cell, _weed_cell)
+		sp.centered = false
+		sp.offset = -_weed_foot
+		sp.flip_h = bool(wd[4])
+		sp.scale = Vector2.ONE * (TerrainArt.layer_scale() * _weed_scale)
+		sp.position = _cell_point(Vector2(wd[0]) + Vector2(float(wd[2]), float(wd[3])))
+		_weed_root.add_child(sp)
+		sprites.append(sp)
+	if not sprites.is_empty():
+		_weeds[chunk] = sprites
 
 
 ## Map-local pixel of a continuous cell position (whole numbers are cell centres).
@@ -251,6 +294,31 @@ func _cell_point(c: Vector2) -> Vector2:
 
 ## What a chunk's field is made from: {wet, depth, swamp, n} on an n x n grid of cells (the chunk and GRID_MARGIN cells
 ## round it), or {} when no water is in it.
+## Where seaweed grows: water cells at least two cells from any shore (all eight neighbours wet), about `density` of them by
+## a hash of the world seed and the cell. [[cell, variant, offset x, offset y, flip], ...]
+func _weed_cells(chunk: Vector2i, wet: PackedFloat32Array, n: int, gen: WorldGenerator) -> Array:
+	var out: Array = []
+	if _weed_tex == null or _weed_density <= 0.0:
+		return out
+	var o := chunk * _chunk - Vector2i.ONE * GRID_MARGIN
+	for y in range(GRID_MARGIN, GRID_MARGIN + _chunk):
+		for x in range(GRID_MARGIN, GRID_MARGIN + _chunk):
+			var inland := true
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					if wet[(y + dy) * n + x + dx] < 0.5:
+						inland = false
+			if not inland:
+				continue
+			var cell := o + Vector2i(x, y)
+			if gen.cell_random(cell, 41) >= _weed_density:
+				continue
+			out.append([cell, int(gen.cell_random(cell, 42) * _weed_variants) % _weed_variants,
+				(gen.cell_random(cell, 43) - 0.5) * 2.0 * _weed_offset, (gen.cell_random(cell, 44) - 0.5) * 2.0 * _weed_offset,
+				gen.cell_random(cell, 45) < 0.5])
+	return out
+
+
 func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 	var gen := world.generator
 	var o := chunk * _chunk - Vector2i.ONE * GRID_MARGIN
@@ -290,7 +358,7 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 	var cf := CoastField.field_of(chunk)
 	if cf.is_empty():
 		return {"wait": true}
-	return {"wet": wet, "depth": depth, "swamp": swamp, "n": n, "q": cf["q"]}
+	return {"wet": wet, "depth": depth, "swamp": swamp, "n": n, "q": cf["q"], "weeds": _weed_cells(chunk, wet, n, gen)}
 
 
 ## Distance (in cells, chamfer) from each cell to the nearest dry one: 0 on land, ~0.5 in a wet cell next to land.

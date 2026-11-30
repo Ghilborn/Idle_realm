@@ -101,5 +101,17 @@
 		"rim_max": 0.22,
 		"rim_period": 3.0,
 		"clamp": 0.45
+	},
+	"seaweed": {
+		"density": 0.1667,
+		"offset": 0.3,
+		"scale": 1.0,
+		"foot": [
+			64,
+			98
+		],
+		"file": "res://assets/rendered/seaweed.png",
+		"variants": 6,
+		"cell": 128
 	}
 }

@@ -77,7 +77,8 @@ const WATER_SWAMP: Array[Vector2i] = [Vector2i(0, 15), Vector2i(1, 15), Vector2i
 const SHORE_SAND: Array[Vector2i] = [Vector2i(6, 15), Vector2i(7, 15), Vector2i(8, 15), Vector2i(9, 15), Vector2i(10, 15), Vector2i(11, 15)]
 ## The ground tiles under water (WaterView draws the water over them). Placeholder: the sand bank tiles; switch to
 ## [Vector2i(18, 15)] (the lakebed tile of feat/ground-meadow-art) once that art lands.
-const WATER_BED: Array[Vector2i] = [Vector2i(18, 15)]
+## The ground under water: the sand ground's six torus variants (3 x 2 phases of row 15, picked by the cell's place so they join).
+const WATER_BED: Array[Vector2i] = SHORE_SAND
 const SAND_BIOMES: Array[int] = [WorldGenerator.Biome.MEADOW, WorldGenerator.Biome.DESERT]
 ## Rounded clumps only; the square full-tile grass blocks form hedge-like walls when clustered.
 const TALL_GRASS: Array[Vector2i] = [Vector2i(0, 11), Vector2i(8, 11)]
@@ -177,7 +178,7 @@ static func build_tile_set() -> TileSet:
 	if _rendered:
 		for k in 20:  # farm fields (tools/blender/render_fields.py), row 14
 			_add(src, Vector2i(k, 14), Vector2i.ONE)
-		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND + WATER_BED:
+		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
 			_add(src, at, Vector2i.ONE)
 	# Tall grass clumps nudged about within their cell (alternative tiles 1..4), so a patch of
 	# them doesn't line up on the grid.
@@ -298,7 +299,7 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:  # (marsh: for now the swamp's own water; real marsh art comes through the art ladder)
 			if _rendered:
 				if WaterView.active:
-					return _pick(WATER_BED, r)  # a bed: WaterView draws the water over it (placeholder until the lakebed tile)
+					return WATER_BED[posmod(cell.x, 3) + 3 * posmod(-cell.y, 2)]  # a bed: WaterView draws the water over it
 				return _pick(WATER_SWAMP if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP else WATER_LIGHT, r)
 			return _pick(WATER, r)
 		WorldGenerator.Tile.ROAD:

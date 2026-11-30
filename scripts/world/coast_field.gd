@@ -29,6 +29,8 @@ static var rim_max := 0.5
 static var rim_period := 3.0
 static var clamp_cells := 0.45
 static var _cache: Dictionary = {}  # chunk -> {"q": PackedInt32Array, "w": PackedInt32Array}
+static var _jobs: Dictionary = {}  # chunk -> {task, result}: fields being made on a worker thread
+static var _dropped: Dictionary = {}  # chunks that went while their field was being made
 
 
 static func configure(cfg: Dictionary, chunk: int) -> void:
@@ -45,6 +47,8 @@ static func configure(cfg: Dictionary, chunk: int) -> void:
 
 static func forget(chunk: Vector2i) -> void:
 	_cache.erase(chunk)
+	if _jobs.has(chunk):
+		_dropped[chunk] = true
 
 
 static func size() -> int:
@@ -56,27 +60,72 @@ static func size() -> int:
 static func field_of(chunk: Vector2i) -> Dictionary:
 	if _cache.has(chunk):
 		return _cache[chunk]
-	var f := build(chunk * chunk_size - Vector2i.ONE * BORDER, size(), probe)
-	_cache[chunk] = f
-	return f
+	if not _jobs.has(chunk):
+		# The cell types are read here (cheap), the field itself is made on a worker thread (about 8 ms of work).
+		var origin := chunk * chunk_size - Vector2i.ONE * BORDER
+		var n := size()
+		var m := _window(n)
+		var o := origin - Vector2i.ONE * _shift()
+		var bytes := PackedByteArray()
+		bytes.resize(m * m)
+		for y in m:
+			for x in m:
+				if probe.call(o + Vector2i(x, y)):
+					bytes[y * m + x] = 1
+		var job := {"result": {}}
+		job["task"] = ThreadJobs.start(func() -> void: job["result"] = build_bytes(origin, n, bytes))
+		_jobs[chunk] = job
+	return {}
 
 
-## Pure (given the probe): the field of an n x n window of cells whose first cell is `origin`.
+## Fields whose worker has finished since the last call are cached; returns their chunks (the ones still wanted).
+static func poll() -> Array[Vector2i]:
+	var done: Array[Vector2i] = []
+	for chunk: Vector2i in _jobs.keys():
+		var job: Dictionary = _jobs[chunk]
+		if ThreadJobs.is_done(job["task"]):
+			ThreadJobs.wait(job["task"])
+			_jobs.erase(chunk)
+			if _dropped.has(chunk):
+				_dropped.erase(chunk)
+			else:
+				_cache[chunk] = job["result"]
+				done.append(chunk)
+	return done
+
+
+static func _shift() -> int:
+	return ceili(3.0 * sigma) + int(CAP)
+
+
+static func _window(n: int) -> int:
+	return n + 2 * _shift()
+
+
+## Pure (given the probe): the field of an n x n window of cells whose first cell is `origin` (synchronous: tests).
 static func build(origin: Vector2i, n: int, wet: Callable) -> Dictionary:
-	var rad := ceili(3.0 * sigma)
-	var m := n + 2 * (rad + int(CAP))
-	var o := origin - Vector2i.ONE * (rad + int(CAP))
-	var is_water := PackedByteArray()
-	is_water.resize(m * m)
-	var any_w := false
-	var any_l := false
+	var m := _window(n)
+	var o := origin - Vector2i.ONE * _shift()
+	var bytes := PackedByteArray()
+	bytes.resize(m * m)
 	for y in m:
 		for x in m:
 			if wet.call(o + Vector2i(x, y)):
-				is_water[y * m + x] = 1
-				any_w = true
-			else:
-				any_l = true
+				bytes[y * m + x] = 1
+	return build_bytes(origin, n, bytes)
+
+
+## The field from the water/land bytes of the window (m x m, first cell origin - shift). Thread-safe.
+static func build_bytes(origin: Vector2i, n: int, is_water: PackedByteArray) -> Dictionary:
+	var rad := ceili(3.0 * sigma)
+	var m := _window(n)
+	var any_w := false
+	var any_l := false
+	for i in m * m:
+		if is_water[i] == 1:
+			any_w = true
+		else:
+			any_l = true
 	var q := PackedInt32Array()
 	var w := PackedInt32Array()
 	q.resize(n * n)
@@ -206,8 +255,8 @@ static func mask_for(cell: Vector2i, on_water: bool) -> int:
 		return 0
 	var chunk := Vector2i(floori(float(cell.x) / chunk_size), floori(float(cell.y) / chunk_size))
 	var f := field_of(chunk)
-	if not f["coast"]:
-		return 0
+	if f.is_empty() or not f["coast"]:
+		return 0  # (not made yet: WaterView redraws the chunk's coast when it is)
 	var n := size()
 	var lx := cell.x - chunk.x * chunk_size + BORDER
 	var ly := cell.y - chunk.y * chunk_size + BORDER

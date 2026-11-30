@@ -118,11 +118,14 @@ func free_chunk(chunk: Vector2i) -> void:
 		n.queue_free()
 	_nodes.erase(chunk)
 	CoastField.forget(chunk)
+	CoastField.forget(chunk)
 
 
 ## Starts the field of one waiting chunk (the nearest to `focus` first) and shows the ones that are done.
 ## The tiles and depths are read here, a chunk a frame; the baking (about 100 ms) is on a worker thread.
 func step(focus: Vector2i) -> void:
+	for chunk: Vector2i in CoastField.poll():
+		_redraw_coast(chunk)
 	for chunk: Vector2i in _jobs.keys():
 		var job: Dictionary = _jobs[chunk]
 		if ThreadJobs.is_done(job["task"]):
@@ -138,12 +141,27 @@ func step(focus: Vector2i) -> void:
 	var chunk: Vector2i = _queue[best]
 	_queue.remove_at(best)
 	var raw := raw_for_chunk(chunk)
+	if raw.has("wait"):
+		_queue.append(chunk)  # (its coast field is being made on a worker: again next frame)
+		return
 	if raw.is_empty():
 		_nodes[chunk] = null
 		return
 	var job := {"image": null}
 	job["task"] = ThreadJobs.start(func() -> void: job["image"] = build_field(raw["wet"], raw["depth"], raw["swamp"], int(raw["n"]), raw["q"]))
 	_jobs[chunk] = job
+
+
+## A chunk's coast field has arrived (cells drawn before had no coast): they draw it now, together with the water.
+func _redraw_coast(chunk: Vector2i) -> void:
+	if not WorldMap.blending or not world._loaded.has(chunk):
+		return
+	var rect := Rect2i(chunk * _chunk, Vector2i(_chunk, _chunk)).grow(1)
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var cell := Vector2i(x, y)
+			if world.ground.get_cell_source_id(cell) != -1:
+				world._draw_blend(cell)
 
 
 func _show(chunk: Vector2i, img: Image) -> void:
@@ -218,7 +236,10 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 	for i in n * n:
 		if depth[i] < 0.0:
 			depth[i] = clampf(dist[i] * _pond_per_cell / _max_depth, 0.0, 1.0)
-	return {"wet": wet, "depth": depth, "swamp": swamp, "n": n, "q": CoastField.field_of(chunk)["q"]}
+	var cf := CoastField.field_of(chunk)
+	if cf.is_empty():
+		return {"wait": true}
+	return {"wet": wet, "depth": depth, "swamp": swamp, "n": n, "q": cf["q"]}
 
 
 ## Distance (in cells, chamfer) from each cell to the nearest dry one: 0 on land, ~0.5 in a wet cell next to land.

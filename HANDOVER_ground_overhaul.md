@@ -106,3 +106,10 @@ About 2-3% of the weekly limit per fix-and-reshoot round. The 5-hour window last
 - `feat/ground-integrate` 1 commit (terrain_art.gd `_meadow_open`): open meadow cells always use long grass; short grass stays only beside roads, water, marsh, floors, gardens and in town.
 - Flower cells re-rendered on a long-grass base (grass agent, `feat/ground-meadow-grass2` 7a8f0a2; in `build/ground_preview_sheets/grass.png`), so drifts sit level with the long grass.
 - Shot: `build/mockups/ground_water/v14_integrated.png` + `v14_flowers_crop2x.png` (integrate worktree). `--only=terrain` passes; full check not run yet.
+
+### 2026-11-30, 8:20 am PT: merged to main (owner: "Merge all with main")
+- Merged feat/ground-integrate (contains feat/ground-water and feat/ground-meadow-art), feat/ground-meadow-grass2 and feat/ground-sway into main. The approved preview sheets from `build/ground_preview_sheets/` are now the game's art in `assets/rendered/`: terrain.png, grass.png, tall_grass.png and seaweed.png, +4.65 MB of PNG.
+- `tools\check.ps1 -Full` on merged main: 306 tests passed, boots clean (2,175 s).
+- Mock-ups copied to `build/mockups/ground_{water,meadow,sway}/` in the main checkout.
+- Still open: seaweed at the waterline, the tall-grass straight diagonal and colour mixing at its edge, a sway re-film on the new grass, lake_plan.md (sloped lakebed) if approved. Other biomes' ground is not started.
+- Cleanup still to do: remove the agent worktrees and delete feat/ground-*, tmp/g2-frame, tmp/ground-preview and worktree-agent-* branches. The tmp branches hold preview-only commits.

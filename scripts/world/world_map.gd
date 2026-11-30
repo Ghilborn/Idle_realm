@@ -637,7 +637,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		if TerrainArt.object_source(generator, cell, tile) == TerrainArt.EXTRA_SOURCE:
 			objects.set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))  # cacti, bones, wildflowers
 		elif obj != TerrainArt.NONE and tile == WorldGenerator.Tile.TALL_GRASS:
-			meadow.set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))  # (no see-through circle on grass)
+			meadow.set_cell(cell, TerrainArt.TALL_SOURCE if TerrainArt.tall_ready else TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))  # (no see-through circle on grass)
 			objects.erase_cell(cell)
 		elif obj != TerrainArt.NONE:
 			objects.set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
@@ -654,7 +654,7 @@ func _draw_cell(cell: Vector2i) -> void:
 			grass.erase_cell(cell)
 		var front := TerrainArt.front_tile(generator, cell, tile)
 		if front != TerrainArt.NONE:
-			objects_front.set_cell(cell, TerrainArt.SOURCE, front)
+			objects_front.set_cell(cell, TerrainArt.TALL_SOURCE if TerrainArt.tall_ready else TerrainArt.SOURCE, front)
 		else:
 			objects_front.erase_cell(cell)
 	elif is_fog_edge(cell):

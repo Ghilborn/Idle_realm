@@ -466,6 +466,9 @@ static func _make_coast(kind: int, mask: int, px: PackedByteArray) -> Image:
 			data[o + 3] = int(px[o + 3] * a)
 	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
 
+## Meadow and bloom grounds keep the grass tone (their tints made steps under the carpet).
+const USE_CARPET_TONE := true
+
 
 ## The ground picture of a kind (its first variant's diamond) as RGBA bytes.
 static func _kind_pixels(kind: int) -> PackedByteArray:
@@ -645,6 +648,8 @@ static func _make_blob(kind: int, mask: int, px: PackedByteArray) -> Image:
 ## Meadow from grass: deeper and richer, with short dark and light blades streaked through.
 static func _meadow_pixels(grass: PackedByteArray) -> PackedByteArray:
 	var out := grass.duplicate()
+	if USE_CARPET_TONE:
+		return out  # the voxel carpet is the lawn: no darker, yellower tint under it (it showed as shade steps)
 	for y in H:
 		for x in W:
 			var o := (y * W + x) * 4
@@ -667,6 +672,8 @@ static func _meadow_pixels(grass: PackedByteArray) -> PackedByteArray:
 ## Meadows: grass made vivid (brighter, more saturated) and flecked with wildflowers.
 static func _bloom_pixels(grass: PackedByteArray) -> PackedByteArray:
 	var out := grass.duplicate()
+	if USE_CARPET_TONE:
+		return out  # (the flower carpet draws the blooms)
 	var petals := [Color("f2e04a"), Color("f4f0f0"), Color("e86a9a"), Color("b48ae8"), Color("f0a040")]
 	for y in H:
 		for x in W:

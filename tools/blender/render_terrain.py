@@ -726,4 +726,5 @@ def main():
     print("atlas saved", atlas_path, flush=True)
 
 
-main()
+if os.environ.get("TERRAIN_NO_MAIN") != "1":
+    main()

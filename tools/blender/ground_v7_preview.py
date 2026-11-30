@@ -11,10 +11,41 @@ import numpy as np
 sys.path.append(os.path.dirname(__file__))
 import common as C  # noqa: E402
 
-d5, d6, d7, out = sys.argv[sys.argv.index("--") + 1:][:4]
+K = 128
+# Ground cells that must be solid to their diamond edge (the carpet, fringes and water draw over them;
+# a soft edge let whatever lay under the ground layer show as thin lines along cell edges).
+GROUND_CELLS = [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 0),
+                (2, 0), (3, 0), (14, 8), (15, 8)] + [(6 + n, 15) for n in range(6)] + [(c, 14) for c in range(4)]
+
+
+def opaque_ground(sheet):
+    """Make each ground cell's base diamond (bottom 64 px of the 128 px cell) opaque, with a 1 px bleed past
+    the edge. The soft edge is premultiplied-like (colour falls with alpha), so it is composited over the cell mean."""
+    ys, xs = np.mgrid[0:K // 2, 0:K]
+    d = np.abs(xs - (K / 2 - 0.5)) / (K / 2) + np.abs(ys - (K / 4 - 0.5)) / (K / 4)
+    inside = d <= 1.0 + 1.0 / (K / 4)
+    for c, r in GROUND_CELLS:
+        if (r + 1) * K > sheet.shape[0] or (c + 1) * K > sheet.shape[1]:
+            continue
+        cell = sheet[r * K + K // 2:(r + 1) * K, c * K:(c + 1) * K]
+        a = cell[..., 3:4]
+        solid = a[..., 0] > 0.9
+        if not solid.any():
+            continue
+        mean = cell[..., :3][solid].mean(axis=0)  # composite the faded edge over the cell's own mean colour (no lighter ring)
+        rgb = np.clip(cell[..., :3] + (1.0 - a) * mean, 0.0, 1.0)
+        cell[..., :3] = np.where(inside[..., None], rgb, cell[..., :3])
+        cell[..., 3] = np.where(inside, 1.0, cell[..., 3])
+    return sheet
+
+
+_argv = sys.argv[sys.argv.index("--") + 1:]
+if _argv and _argv[0] == "--fix-only":  # ... -- --fix-only <terrain.png in> <terrain.png out>
+    C.save_rgba(opaque_ground(C.load_rgba(_argv[1])), _argv[2])
+    sys.exit(0)
+d5, d6, d7, out = _argv[:4]
 os.makedirs(out, exist_ok=True)
 root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered")
-K = 128
 terr = C.load_rgba(os.path.join(root, "terrain.png"))
 grs = C.load_rgba(os.path.join(root, "grass.png"))
 MASKS = [0, 1, 2, 4, 8, 5, 6, 9, 10]
@@ -63,6 +94,7 @@ for m in MASKS:
 grs2 = np.concatenate([grs[:, :28 * K], np.concatenate(cells, axis=1)], axis=1)
 for c in [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 0)]:  # base grass sits under the carpet and the turf: carpet tone, no bright diamonds
     terr[c[1] * K:(c[1] + 1) * K, c[0] * K:(c[0] + 1) * K, :3] *= 0.72
+opaque_ground(terr)
 C.save_rgba(terr, os.path.join(out, "terrain.png"))
 C.save_rgba(grs2, os.path.join(out, "grass.png"))
 print("v6 preview sheets", grs2.shape, flush=True)

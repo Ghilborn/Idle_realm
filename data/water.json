@@ -7,11 +7,11 @@
 	},
 	"shore": {
 		"threshold": 0.5,
-		"wobble": 0.14,
-		"lap": 0.035,
+		"wobble": 0.03,
+		"lap": 0.012,
 		"foam_width": 0.1,
 		"wet_sand_width": 0.13,
-		"wet_sand_alpha": 0.5
+		"wet_sand_alpha": 0.0
 	},
 	"colors": {
 		"shallow": [

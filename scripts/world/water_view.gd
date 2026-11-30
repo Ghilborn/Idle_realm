@@ -11,6 +11,8 @@ extends Node2D
 
 const CONFIG_PATH := "res://data/water.json"
 const MARGIN := 1  # cells of field round the chunk's own
+const GRID_MARGIN := 3  # cells of raw data round it: the field's one, and two more for the wide coast
+const TEXELS := 4  # field texels a cell (smooth-sampled)
 
 ## True while a WorldMap draws water this way (the ground under water is then a bed, not blue tiles).
 static var active := false
@@ -21,6 +23,7 @@ var _chunk := 16
 var _material: ShaderMaterial
 var _nodes: Dictionary = {}  # chunk -> Polygon2D (or null when the chunk has no water)
 var _queue: Array[Vector2i] = []
+var _jobs: Dictionary = {}  # chunk -> {task, image}: fields being baked on a worker thread
 var _max_depth := 6.0
 var _pond_per_cell := 0.7  # pond depth gained per cell in from the shore
 var _marsh_depth := 0.7
@@ -41,12 +44,14 @@ func setup(map: WorldMap) -> void:
 	world = map
 	_chunk = map.chunk_size
 	name = "Water"
+	visible = not OS.get_cmdline_user_args().has("--hidewater")  # dev: see the bed and the coast painting without the water
 	z_index = -2
 	var cfg := config()
 	var dt: Dictionary = cfg.get("depth_texture", {})
 	_max_depth = float(dt.get("max_depth_cells", 6.0))
 	_pond_per_cell = float(dt.get("pond_depth_per_cell", 0.7))
 	_marsh_depth = float(dt.get("marsh_depth_cells", 0.7))
+	GroundBlend.kind_probe = func(c: Vector2i) -> int: return TerrainArt.ground_kind(map.generator, c, map.tile_cached(c))
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://shaders/water.gdshader")
 	# World-pixel <-> cell plane: p_cells = inv_basis * (pixel - origin).
@@ -102,15 +107,25 @@ func queue_chunk(chunk: Vector2i) -> void:
 
 func free_chunk(chunk: Vector2i) -> void:
 	_queue.erase(chunk)
+	if _jobs.has(chunk):
+		ThreadJobs.wait(_jobs[chunk]["task"])
+		_jobs.erase(chunk)
 	var n: Polygon2D = _nodes.get(chunk)
 	if n != null and is_instance_valid(n):
 		n.queue_free()
 	_nodes.erase(chunk)
 
 
-## Builds the field of one waiting chunk (the nearest to `focus` first), one a frame.
+## Starts the field of one waiting chunk (the nearest to `focus` first) and shows the ones that are done.
+## The tiles and depths are read here, a chunk a frame; the baking (about 100 ms) is on a worker thread.
 func step(focus: Vector2i) -> void:
-	if _queue.is_empty():
+	for chunk: Vector2i in _jobs.keys():
+		var job: Dictionary = _jobs[chunk]
+		if ThreadJobs.is_done(job["task"]):
+			ThreadJobs.wait(job["task"])
+			_jobs.erase(chunk)
+			_show(chunk, job["image"])
+	if _queue.is_empty() or _jobs.size() >= 2:
 		return
 	var best := 0
 	for i in range(1, _queue.size()):
@@ -118,11 +133,16 @@ func step(focus: Vector2i) -> void:
 			best = i
 	var chunk: Vector2i = _queue[best]
 	_queue.remove_at(best)
-	_make(chunk)
+	var raw := raw_for_chunk(chunk)
+	if raw.is_empty():
+		_nodes[chunk] = null
+		return
+	var job := {"image": null}
+	job["task"] = ThreadJobs.start(func() -> void: job["image"] = build_field(raw["wet"], raw["depth"], raw["swamp"], int(raw["n"])))
+	_jobs[chunk] = job
 
 
-func _make(chunk: Vector2i) -> void:
-	var img := field_for_chunk(chunk)
+func _show(chunk: Vector2i, img: Image) -> void:
 	if img == null:
 		_nodes[chunk] = null
 		return
@@ -131,9 +151,8 @@ func _make(chunk: Vector2i) -> void:
 	poly.texture = ImageTexture.create_from_image(img)
 	poly.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var o := chunk * _chunk
-	var size := _chunk + 2 * MARGIN
-	# The chunk's diamond in cell coordinates (cell centres are whole numbers), and the same points in the field's
-	# texels (texel i is the centre of cell o - MARGIN + i, so cell c is at texel c - o + MARGIN + 0.5).
+	# The chunk's diamond in cell coordinates (cell centres are whole numbers) and the same points in the field's
+	# texels: the field starts half a cell before the cell o - MARGIN, TEXELS texels a cell.
 	var corners: Array[Vector2] = [
 		Vector2(o.x - 0.5, o.y - 0.5), Vector2(o.x + _chunk - 0.5, o.y - 0.5),
 		Vector2(o.x + _chunk - 0.5, o.y + _chunk - 0.5), Vector2(o.x - 0.5, o.y + _chunk - 0.5),
@@ -142,12 +161,11 @@ func _make(chunk: Vector2i) -> void:
 	var uvs := PackedVector2Array()
 	for c in corners:
 		pts.append(_cell_point(c))
-		uvs.append(Vector2(c.x - o.x + MARGIN + 0.5, c.y - o.y + MARGIN + 0.5))
+		uvs.append((c - Vector2(o) + Vector2(MARGIN + 0.5, MARGIN + 0.5)) * float(TEXELS))
 	poly.polygon = pts
 	poly.uv = uvs
 	add_child(poly)
 	_nodes[chunk] = poly
-	assert(img.get_width() == size)
 
 
 ## Map-local pixel of a continuous cell position (whole numbers are cell centres).
@@ -158,11 +176,12 @@ func _cell_point(c: Vector2) -> Vector2:
 	return o + eu * c.x + ev * c.y
 
 
-## The field image of a chunk, or null when no water is in or next to it.
-func field_for_chunk(chunk: Vector2i) -> Image:
+## What a chunk's field is made from: {wet, depth, swamp, n} on an n x n grid of cells (the chunk and GRID_MARGIN cells
+## round it), or {} when no water is in it.
+func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 	var gen := world.generator
-	var o := chunk * _chunk - Vector2i.ONE * (MARGIN + 1)
-	var n := _chunk + 2 * (MARGIN + 1)
+	var o := chunk * _chunk - Vector2i.ONE * GRID_MARGIN
+	var n := _chunk + 2 * GRID_MARGIN
 	var wet := PackedFloat32Array()
 	var depth := PackedFloat32Array()
 	var swamp := PackedFloat32Array()
@@ -189,13 +208,13 @@ func field_for_chunk(chunk: Vector2i) -> Image:
 			depth[i] = clampf(d / _max_depth, 0.0, 1.0) if d >= 0.0 else -1.0
 			swamp[i] = 1.0 if (tile == WorldGenerator.Tile.MARSH or gen.biome_at(cell) == WorldGenerator.Biome.SWAMP) else 0.0
 	if not any:
-		return null
+		return {}
 	# Ponds and anything WaterSystem has no depth for: 0 at the shore, rising with the distance in from it.
 	var dist := shore_distance(wet, n)
 	for i in n * n:
 		if depth[i] < 0.0:
 			depth[i] = clampf(dist[i] * _pond_per_cell / _max_depth, 0.0, 1.0)
-	return build_field(wet, depth, swamp, n)
+	return {"wet": wet, "depth": depth, "swamp": swamp, "n": n}
 
 
 ## Distance (in cells, chamfer) from each cell to the nearest dry one: 0 on land, ~0.5 in a wet cell next to land.
@@ -231,14 +250,19 @@ static func shore_distance(wet: PackedFloat32Array, n: int) -> PackedFloat32Arra
 	return d
 
 
-## Pure part: raw per-cell wetness (0/1), depth (0..1) and swamp (0/1) on an n x n grid (the field's own
-## size plus one cell of border on each side) -> RGB8 image of n - 2 texels square. R is the wetness softened
-## by a 3x3 binomial blur (so a straight shore is 0.5 on the cell edge and corners round off), G the blurred
-## depth * wet, B the blurred swamp * wet. Null when it has no water at all.
+## Pure part: raw per-cell wetness (0/1), depth (0..1) and swamp (0/1) on an n x n grid (a chunk, a cell of field and two
+## more for the coast on each side) -> RGBA8 field of (n - 4) cells at TEXELS texels a cell. R is the land fraction of
+## GroundBlend's wide coast (GroundBlend.shore_f: the very line its shore tiles are painted to; 0.5 is the coast),
+## G the blurred depth * wet, B the blurred swamp * wet, A the blurred wetness (G and B are divided by it). Smooth
+## sampling gives the line, there is no cell grid in it. Null when it has no water at all.
 static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swamp: PackedFloat32Array, n: int) -> Image:
 	var m := n - 2
-	var data := PackedByteArray()
-	data.resize(m * m * 4)
+	var bw := PackedFloat32Array()
+	var bd := PackedFloat32Array()
+	var bs := PackedFloat32Array()
+	bw.resize(m * m)
+	bd.resize(m * m)
+	bs.resize(m * m)
 	var any := false
 	for y in m:
 		for x in m:
@@ -255,11 +279,44 @@ static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swam
 					b += swamp[i] * wet[i] * w
 			if r > 0.0:
 				any = true
-			var o := (y * m + x) * 4
-			data[o] = 255 if wet[(y + 1) * n + x + 1] > 0.5 else 0  # the cell itself, raw: the shader blends it as GroundBlend does
-			data[o + 1] = roundi(clampf(g, 0.0, 1.0) * 255.0)
-			data[o + 2] = roundi(clampf(b, 0.0, 1.0) * 255.0)
-			data[o + 3] = roundi(clampf(r, 0.0, 1.0) * 255.0)
+			bw[y * m + x] = r
+			bd[y * m + x] = g
+			bs[y * m + x] = b
 	if not any:
 		return null
-	return Image.create_from_data(m, m, false, Image.FORMAT_RGBA8, data)
+	var tex := (n - 4) * TEXELS
+	var data := PackedByteArray()
+	data.resize(tex * tex * 4)
+	var c := PackedFloat32Array()
+	c.resize(25)
+	var last := Vector2i(-1, -1)
+	for ty in tex:
+		var gy := 1.5 + (ty + 0.5) / TEXELS  # grid coordinate, a whole number is a cell's centre
+		var ky := floori(gy + 0.5)
+		var v := gy + 0.5 - ky
+		var by := gy - 1.0  # in the blurred grid
+		var iy := floori(by)
+		var fy := by - iy
+		for tx in tex:
+			var gx := 1.5 + (tx + 0.5) / TEXELS
+			var kx := floori(gx + 0.5)
+			var u := gx + 0.5 - kx
+			if last != Vector2i(kx, ky):
+				last = Vector2i(kx, ky)
+				for j in 5:
+					for i in 5:
+						c[j * 5 + i] = 1.0 - wet[(ky + j - 2) * n + kx + i - 2]
+			var f := GroundBlend.shore_f(c, u, v, float((kx + 1) & 1), float((ky + 1) & 1))  # (chunks start on even cells, the grid three before)
+			var bx := gx - 1.0
+			var ix := floori(bx)
+			var fx := bx - ix
+			var q00 := iy * m + ix
+			var q10 := q00 + 1
+			var q01 := q00 + m
+			var q11 := q01 + 1
+			var o := (ty * tex + tx) * 4
+			data[o] = roundi(clampf(f, 0.0, 1.0) * 255.0)
+			data[o + 1] = roundi(clampf(lerpf(lerpf(bd[q00], bd[q10], fx), lerpf(bd[q01], bd[q11], fx), fy), 0.0, 1.0) * 255.0)
+			data[o + 2] = roundi(clampf(lerpf(lerpf(bs[q00], bs[q10], fx), lerpf(bs[q01], bs[q11], fx), fy), 0.0, 1.0) * 255.0)
+			data[o + 3] = roundi(clampf(lerpf(lerpf(bw[q00], bw[q10], fx), lerpf(bw[q01], bw[q11], fx), fy), 0.0, 1.0) * 255.0)
+	return Image.create_from_data(tex, tex, false, Image.FORMAT_RGBA8, data)

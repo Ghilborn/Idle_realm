@@ -187,6 +187,12 @@ static func shore(cell: Vector2i, own: int, around: Array[int], swamp: bool = fa
 	if (own == WATER and (mask == 0 or bank == NONE)) or (own != WATER and mask == 255):
 		return []
 	mask |= SHORE | (VARIANT * ((cell.x & 1) + 2 * (cell.y & 1))) | (MURKY if swamp else 0)
+	if WaterView.active and kind_probe.is_valid():  # the wide coast looks two cells out
+		mask |= RING_INFO
+		for k in 16:
+			var kk: int = kind_probe.call(cell + RING2[k])
+			if kk != WATER and (kk != NONE or own != WATER):
+				mask |= 1 << (16 + k)
 	if own == WATER:
 		return [GRASS if bank == MEADOW else bank, mask]
 	return [SWAMP_WATER if swamp else WATER, mask]
@@ -251,7 +257,7 @@ static func release(at: Vector3i, key: int) -> void:
 
 
 static func key_of(kind: int, mask: int) -> int:
-	return (kind << 14) | mask
+	return (kind << 32) | mask
 
 
 static func _put_job(job: Dictionary) -> void:
@@ -346,6 +352,17 @@ static func _make_shore(kind: int, mask: int, px: PackedByteArray) -> Image:
 	var murky := (mask & MURKY) != 0
 	var du := float(variant & 1)
 	var dv := float(variant >> 1)
+	var wide := WaterView.active
+	var cs := shore_cells(mask, on_land) if wide else PackedFloat32Array()
+	var coarse := PackedFloat32Array()  # (the wide fraction every 4th pixel: it is smooth, the pixels in between are interpolated)
+	var gw := W / 4 + 2
+	if wide:
+		coarse.resize(gw * (H / 4 + 2))
+		for gj in H / 4 + 2:
+			for gi in gw:
+				var csx := (gi * 4 + 0.5 - W / 2.0) / (W / 2.0)
+				var csy := (gj * 4 + 0.5) / (H / 2.0)
+				coarse[gj * gw + gi] = shore_f_base(cs, (csx + csy) / 2.0, (csy - csx) / 2.0)
 	for y in H:
 		for x in W:
 			var p := y * W + x
@@ -357,15 +374,26 @@ static func _make_shore(kind: int, mask: int, px: PackedByteArray) -> Image:
 			var v := (sy - sx) / 2.0
 			var bu := [0.5 * (1.0 - u) * (1.0 - u), 0.5 + u - u * u, 0.5 * u * u]  # cells -1, 0, +1
 			var bv := [0.5 * (1.0 - v) * (1.0 - v), 0.5 + v - v * v, 0.5 * v * v]
-			var f := float(bu[1] * bv[1]) if on_land else 0.0
-			for i in 8:
-				if mask & (1 << i):
-					f += float(bu[DIRS[i].x + 1] * bv[DIRS[i].y + 1])
+			var f := 0.0
+			if wide:
+				var gx := x / 4
+				var gy := y / 4
+				var tx := (x - gx * 4) / 4.0
+				var ty := (y - gy * 4) / 4.0
+				var f0 := lerpf(coarse[gy * gw + gx], coarse[gy * gw + gx + 1], tx)
+				var f1 := lerpf(coarse[(gy + 1) * gw + gx], coarse[(gy + 1) * gw + gx + 1], tx)
+				f = shore_wobbled(lerpf(f0, f1, ty), u, v, du, dv)
+			else:
+				f = float(bu[1] * bv[1]) if on_land else 0.0
+				for i in 8:
+					if mask & (1 << i):
+						f += float(bu[DIRS[i].x + 1] * bv[DIRS[i].y + 1])
 			# (world-continuous: whole waves every 2 cells)
 			var a := (u + du) * PI
 			var b := (v + dv) * PI
 			var wob := 0.5 * sin(a + 2.0 * b + 0.8) + 0.4 * sin(3.0 * a - b + 2.2) + 0.25 * sin(5.0 * a + 4.0 * b + 0.3) + 0.12 * sin(13.0 * a - 11.0 * b)
-			f += wob * SHORE_WOBBLE * 4.0 * f * (1.0 - f)
+			if not wide:
+				f += wob * SHORE_WOBBLE * 4.0 * f * (1.0 - f)
 			if turf:
 				f += 0.035 * sin(23.0 * a + 17.0 * b) * sin(19.0 * a - 29.0 * b) if f > 0.0 else 0.0  # blades
 				var grown := smoothstep(TURF_EDGE - 0.015, TURF_EDGE + 0.015, f)
@@ -399,6 +427,87 @@ static func _make_shore(kind: int, mask: int, px: PackedByteArray) -> Image:
 			data[o + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)
 			data[o + 3] = int(clampf(c.a, 0.0, 1.0) * 255.0)
 	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
+
+
+## Quadratic B-spline weight at distance t (cells) from a sample.
+static func _bq(t: float) -> float:
+	t = absf(t)
+	if t < 0.5:
+		return 0.75 - t * t
+	if t < 1.5:
+		return 0.5 * (1.5 - t) * (1.5 - t)
+	return 0.0
+
+
+const RING_INFO := 16384  # mask flag: the 16 cells two away are in bits 16-31 (wide coast, see shore_f)
+const RING2: Array[Vector2i] = [
+	Vector2i(-2, -2), Vector2i(-1, -2), Vector2i(0, -2), Vector2i(1, -2), Vector2i(2, -2),
+	Vector2i(-2, -1), Vector2i(2, -1), Vector2i(-2, 0), Vector2i(2, 0), Vector2i(-2, 1), Vector2i(2, 1),
+	Vector2i(-2, 2), Vector2i(-1, 2), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2),
+]
+const FOOT_OFFS: Array[Vector2] = [
+	Vector2(0, 0), Vector2(0.8, 0), Vector2(-0.8, 0), Vector2(0, 0.8), Vector2(0, -0.8),
+	Vector2(0.55, 0.55), Vector2(-0.55, 0.55), Vector2(0.55, -0.55), Vector2(-0.55, -0.55),
+]
+const FOOT_W: Array[float] = [0.28, 0.12, 0.12, 0.12, 0.12, 0.06, 0.06, 0.06, 0.06]
+## Set by WaterView: the ground kind of any cell, so a coast can see the cells two away.
+static var kind_probe := Callable()
+
+
+## Land (1) or not (0) in the 5x5 cells round a coast cell, from its mask (row = y, column = x, centre 12). Without
+## the ring two away (no probe) those cells are taken to be like the ones next to them.
+static func shore_cells(mask: int, on_land: bool) -> PackedFloat32Array:
+	var c := PackedFloat32Array()
+	c.resize(25)
+	c[12] = 1.0 if on_land else 0.0
+	for i in 8:
+		if mask & (1 << i):
+			c[(DIRS[i].y + 2) * 5 + DIRS[i].x + 2] = 1.0
+	for k in 16:
+		var o: Vector2i = RING2[k]
+		if mask & RING_INFO:
+			c[(o.y + 2) * 5 + o.x + 2] = 1.0 if (mask & (1 << (16 + k))) else 0.0
+		else:
+			c[(o.y + 2) * 5 + o.x + 2] = c[(clampi(o.y, -1, 1) + 2) * 5 + clampi(o.x, -1, 1) + 2]
+	return c
+
+
+## The wide coast: the land fraction at a pixel (u, v: 0..1 across its cell) of the 5x5 cells `c` (see shore_cells),
+## a quadratic B-spline over a plus-shaped footprint of +-0.5 cell (so it reaches two cells out and one-cell steps
+## and nubs melt away), with the same gentle wobble as the plain coast. du, dv: the cell's place in the 2x2 pattern
+## of the wobble. WaterView bakes the same function per chunk for its mask: coast and water are one line.
+static func shore_f(c: PackedFloat32Array, u: float, v: float, du: float, dv: float) -> float:
+	return shore_wobbled(shore_f_base(c, u, v), u, v, du, dv)
+
+
+## The wobble of the coast (the plain coast's too): `f` pushed about by a few waves that repeat every 2 cells.
+static func shore_wobbled(f: float, u: float, v: float, du: float, dv: float) -> float:
+	var a := (u + du) * PI
+	var b := (v + dv) * PI
+	var wob := 0.5 * sin(a + 2.0 * b + 0.8) + 0.4 * sin(3.0 * a - b + 2.2) + 0.25 * sin(5.0 * a + 4.0 * b + 0.3) + 0.12 * sin(13.0 * a - 11.0 * b)
+	return f + wob * SHORE_WOBBLE * 4.0 * f * (1.0 - f)
+
+
+## The wide land fraction before the wobble (see shore_f).
+static func shore_f_base(c: PackedFloat32Array, u: float, v: float) -> float:
+	var f := 0.0
+	var bx := PackedFloat32Array()
+	var by := PackedFloat32Array()
+	bx.resize(5)
+	by.resize(5)
+	for k in FOOT_OFFS.size():
+		var o: Vector2 = FOOT_OFFS[k]
+		for i in 5:
+			bx[i] = _bq(u + o.x - 0.5 - (i - 2))
+			by[i] = _bq(v + o.y - 0.5 - (i - 2))
+		var t := 0.0
+		for j in 5:
+			var row := 0.0
+			for i in 5:
+				row += c[j * 5 + i] * bx[i]
+			t += row * by[j]
+		f += t * FOOT_W[k]
+	return f
 
 
 ## The ground picture of a kind (its first variant's diamond) as RGBA bytes.

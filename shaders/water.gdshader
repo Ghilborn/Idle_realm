@@ -99,22 +99,10 @@ vec2 rot2(vec2 p, float a) {
 }
 
 void fragment() {
-	// The field, sampled with a cubic B-spline (four bilinear taps) so no texel or cell edges show.
-	vec2 tsz = vec2(textureSize(TEXTURE, 0));
-	vec2 tp = UV * tsz - 0.5;
-	vec2 tf = fract(tp);
-	vec2 ti = floor(tp);
-	vec2 w1 = (3.0 * tf * tf * tf - 6.0 * tf * tf + 4.0) / 6.0;
-	vec2 w3 = tf * tf * tf / 6.0;
-	vec2 w0 = (1.0 - tf) * (1.0 - tf) * (1.0 - tf) / 6.0;
-	vec2 w2 = 1.0 - w0 - w1 - w3;
-	vec2 g0 = w0 + w1;
-	vec2 g1 = w2 + w3;
-	vec2 h0 = (ti - 1.0 + w1 / g0 + 0.5) / tsz;
-	vec2 h1 = (ti + 1.0 + w3 / g1 + 0.5) / tsz;
-	vec4 f = (texture(TEXTURE, vec2(h0.x, h0.y)) * g0.x + texture(TEXTURE, vec2(h1.x, h0.y)) * g1.x) * g0.y
-		+ (texture(TEXTURE, vec2(h0.x, h1.y)) * g0.x + texture(TEXTURE, vec2(h1.x, h1.y)) * g1.x) * g1.y;
-	float wet = f.a;  // (blurred wetness: for depth only; the coast itself is read from the raw cells below)
+	// The baked field: R the land fraction of GroundBlend's wide coast (0.5 is the coast), A the wetness (softened), G and B
+	// depth and swamp times it. Four texels a cell, bilinear: the line is smooth and has no cell grid in it.
+	vec4 f = texture(TEXTURE, UV);
+	float wet = f.a;
 	float inv_w = 1.0 / max(wet, 0.02);
 	float depth = clamp(f.g * inv_w, 0.0, 1.0);
 	float swamp = clamp(f.b * inv_w, 0.0, 1.0);
@@ -126,25 +114,8 @@ void fragment() {
 
 	// Shore line: slow wobble, lapping in and out.
 	float wob = noised(rot2(wq, 0.6) * 2.3 + vec2(t * 0.04, -t * 0.03)).x;
-	// The coast: exactly GroundBlend._make_shore's. How much land is about a pixel is a quadratic B-spline blend of the
-	// nine cells round it (the raw wet/dry of the cells is in R, a texel a cell), plus its wobble (repeats every 2 cells);
-	// the coast is where that is a half. The water ends there, so it fills right up to the drawn shore and no further.
-	vec2 cp = UV * tsz;  // (cell k covers texels k..k+1)
-	ivec2 kc = ivec2(floor(cp));
-	vec2 cl = fract(cp);  // 0..1 across the cell, 0.5 at its centre
-	vec3 bu = vec3(0.5 * (1.0 - cl.x) * (1.0 - cl.x), 0.5 + cl.x - cl.x * cl.x, 0.5 * cl.x * cl.x);
-	vec3 bv = vec3(0.5 * (1.0 - cl.y) * (1.0 - cl.y), 0.5 + cl.y - cl.y * cl.y, 0.5 * cl.y * cl.y);
-	float fl = 0.0;
-	for (int j = 0; j < 3; j++) {
-		for (int i = 0; i < 3; i++) {
-			float land_n = 1.0 - texelFetch(TEXTURE, kc + ivec2(i - 1, j - 1), 0).r;
-			fl += land_n * bu[i] * bv[j];
-		}
-	}
-	float sa = (cl.x + float((kc.x + 1) & 1)) * 3.14159265;  // (chunks start on even cells, the field one cell before)
-	float sb = (cl.y + float((kc.y + 1) & 1)) * 3.14159265;
-	float swob = 0.5 * sin(sa + 2.0 * sb + 0.8) + 0.4 * sin(3.0 * sa - sb + 2.2) + 0.25 * sin(5.0 * sa + 4.0 * sb + 0.3) + 0.12 * sin(13.0 * sa - 11.0 * sb);
-	fl += swob * shore_wobble * 4.0 * fl * (1.0 - fl);
+	// The coast is exactly GroundBlend's (it is baked from the same function): water where the land fraction is under a half.
+	float fl = f.r;
 	float edge = 0.5 - fl;  // > 0 is water
 	float body = 1.0 - smoothstep(0.48, 0.52, fl);
 

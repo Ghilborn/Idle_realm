@@ -84,7 +84,7 @@ const GRASS_JITTER: Array[Vector2i] = [Vector2i(14, 5), Vector2i(-13, 6), Vector
 const GRASS_ANKLE: Array[Vector2i] = [Vector2i(0, 9), Vector2i(1, 9), Vector2i(2, 9)]
 const GRASS_BAND_COLS: Array[int] = [11, 3, 15, 7]  # shin, knee, thigh, waist: first back column
 ## v7 tall meadow grass (tools/blender/ground_v7.py, packed by ground_v7_sheet.py): its own atlas source of 128 x 256 px cells (feet on the
-## cell centre), tile (phase * 2 + half, slot * 2) with half 0 = back, 1 = front; slot = the edge-mask slot (V4_MASK_SLOT).
+## cell centre), tile (phase * 2 + half, slot * 2) with half 0 = back, 1 = front; slot 0-15 = the edge mask, 16-19 = a concave corner.
 const TALL_SOURCE := 4
 const TALL_SHEET := "res://assets/rendered/tall_grass.png"
 static var tall_ready := false
@@ -691,13 +691,18 @@ static func _v4_is_long(gen: WorldGenerator, cell: Vector2i) -> bool:
 static func _tall_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	if not tall_ready:
 		return NONE
-	var m := 0
+	var slot := 0  # 0-15: edge masks (a neighbour that is not tall grass flags its edge); 16-19: a concave corner
 	for e: Array in [[Vector2i(-1, 0), 1], [Vector2i(1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(0, -1), 8]]:
 		if gen.tile_at(cell + (e[0] as Vector2i)) != WorldGenerator.Tile.TALL_GRASS:
-			m |= int(e[1])
-	while not V4_MASK_SLOT.has(m):
-		m &= m - 1
-	return Vector2i(_v4_phase(cell, 2) * 2, int(V4_MASK_SLOT[m]) * 2)
+			slot |= int(e[1])
+	if slot == 0:
+		# no lower edge neighbour: a lower diagonal one rounds that corner (render corners: (-,-), (+,-), (-,+), (+,+); game y is the render's -y)
+		for k in 4:
+			var d := Vector2i([-1, 1, -1, 1][k], -[-1, -1, 1, 1][k])
+			if gen.tile_at(cell + d) != WorldGenerator.Tile.TALL_GRASS:
+				slot = 16 + k
+				break
+	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
 
 
 static func _v4_long_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:

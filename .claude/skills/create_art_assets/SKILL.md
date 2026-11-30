@@ -5,6 +5,9 @@ description: Make or change art for Idle Realm (voxel models rendered in Blender
 
 # Creating art assets
 
+> **Ground tiles and water:** also load the `create_ground_assets` skill; its quality defaults
+> (voxels at 1/84u, one palette per family, seamless variants, water rules) apply on top of this one.
+
 All art is original, procedural voxel models built in Blender 5.3 (`A:\Tools\blender\blender.exe`,
 scripts in `tools/blender/`), rendered to 2D sprite atlases the game stacks at run time.
 

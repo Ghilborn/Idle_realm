@@ -85,8 +85,8 @@ At the start of each date and before every work wave, record elapsed time and we
 
 **Weekly limit:**
 
-- At ~90%, start no new production work.
-- Don't launch a wave predicted to cross 90%.
+- At ~96% (owner setting, 2026-11-29), start no new production work.
+- Don't launch a wave predicted to cross 96%.
 - Finish/checkpoint in-flight work and complete HANDOVER.md before 98%.
 - Reserve usage for handover.
 

@@ -12,6 +12,7 @@ extends Node2D
 const CONFIG_PATH := "res://data/water.json"
 const MARGIN := 1  # cells of field round the chunk's own
 const GRID_MARGIN := 3  # cells of raw data round it: the field's one, and two more for the wide coast
+const COAST_N := 192  # the coast window of the clip include: cells a side (it wraps)
 const TEXELS := 4  # field texels a cell (smooth-sampled)
 
 ## True while a WorldMap draws water this way (the ground under water is then a bed, not blue tiles).
@@ -23,6 +24,10 @@ var _chunk := 16
 var _material: ShaderMaterial
 var _nodes: Dictionary = {}  # chunk -> Polygon2D (or null when the chunk has no water)
 var _queue: Array[Vector2i] = []
+var _coast_img: Image  # the coast window (see shaders/coast_clip.gdshaderinc), COAST_N x COAST_N cells
+var _coast_tex: ImageTexture
+var _coast_dirty := false
+var _carpet_done := false
 var _jobs: Dictionary = {}  # chunk -> {task, image}: fields being baked on a worker thread
 var _max_depth := 6.0
 var _pond_per_cell := 0.7  # pond depth gained per cell in from the shore
@@ -55,6 +60,9 @@ func setup(map: WorldMap) -> void:
 	CoastField.probe = func(c: Vector2i) -> bool:
 		var t := map.tile_cached(c)
 		return t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH
+	_coast_img = Image.create(COAST_N, COAST_N, false, Image.FORMAT_RG8)
+	_coast_img.fill(Color8(255, 255, 0))  # (all land, far from any coast)
+	_coast_tex = ImageTexture.create_from_image(_coast_img)
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://shaders/water.gdshader")
 	# World-pixel <-> cell plane: p_cells = inv_basis * (pixel - origin).
@@ -118,13 +126,29 @@ func free_chunk(chunk: Vector2i) -> void:
 		n.queue_free()
 	_nodes.erase(chunk)
 	CoastField.forget(chunk)
+	var oc := chunk * _chunk
+	for y in _chunk:
+		for x in _chunk:
+			_coast_img.set_pixel(posmod(oc.x + x, COAST_N), posmod(oc.y + y, COAST_N), Color8(255, 0, 0))
+	_coast_dirty = true
 	CoastField.forget(chunk)
 
 
 ## Starts the field of one waiting chunk (the nearest to `focus` first) and shows the ones that are done.
 ## The tiles and depths are read here, a chunk a frame; the baking (about 100 ms) is on a worker thread.
 func step(focus: Vector2i) -> void:
+	if not _carpet_done and world.grass != null:
+		_carpet_done = true
+		if world.grass.material == null:  # (the sway puts its own, which calls coast_grass_cover)
+			var cm := ShaderMaterial.new()
+			cm.shader = load("res://shaders/carpet_clip.gdshader")
+			bind_coast(cm)
+			world.grass.material = cm
+	if _coast_dirty:
+		_coast_dirty = false
+		_coast_tex.update(_coast_img)
 	for chunk: Vector2i in CoastField.poll():
+		_write_coast(chunk, CoastField.field_of(chunk))
 		_redraw_coast(chunk)
 	for chunk: Vector2i in _jobs.keys():
 		var job: Dictionary = _jobs[chunk]
@@ -162,6 +186,33 @@ func _redraw_coast(chunk: Vector2i) -> void:
 			var cell := Vector2i(x, y)
 			if world.ground.get_cell_source_id(cell) != -1:
 				world._draw_blend(cell)
+
+
+## Sets the uniforms of shaders/coast_clip.gdshaderinc on a material (the carpet's, the sway's).
+func bind_coast(mat: ShaderMaterial) -> void:
+	var o := world.to_global(world.map_to_local(Vector2i.ZERO))
+	var eu := world.to_global(world.map_to_local(Vector2i(1, 0))) - o
+	var ev := world.to_global(world.map_to_local(Vector2i(0, 1))) - o
+	var inv := Transform2D(eu, ev, Vector2.ZERO).affine_inverse()
+	mat.set_shader_parameter("coast_tex", _coast_tex)
+	mat.set_shader_parameter("coast_origin", o)
+	mat.set_shader_parameter("coast_inv_u", inv.x)
+	mat.set_shader_parameter("coast_inv_v", inv.y)
+	mat.set_shader_parameter("coast_rim_min", CoastField.rim_min)
+	mat.set_shader_parameter("coast_rim_max", CoastField.rim_max)
+
+
+## Writes a chunk's coast window into the lookup (and clears it for a chunk that goes).
+func _write_coast(chunk: Vector2i, f: Dictionary) -> void:
+	var n := CoastField.size()
+	var o := chunk * _chunk - Vector2i.ONE * CoastField.BORDER
+	var q: PackedInt32Array = f["q"]
+	var w: PackedInt32Array = f["w"]
+	for y in n:
+		for x in n:
+			var c := Color8(q[y * n + x] * 8, w[y * n + x] * 36, 0)
+			_coast_img.set_pixel(posmod(o.x + x, COAST_N), posmod(o.y + y, COAST_N), c)
+	_coast_dirty = true
 
 
 func _show(chunk: Vector2i, img: Image) -> void:

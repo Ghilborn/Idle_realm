@@ -745,7 +745,7 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 			var wt := gen.tile_at(cell + d)
 			if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
 				near_water = true
-		return NONE if near_water else Vector2i(V4_LONG + _v4_phase(cell, 2), 0)
+		return NONE if (near_water and not WaterView.active) else Vector2i(V4_LONG + _v4_phase(cell, 2), 0)
 	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TALL_GRASS and tile != WorldGenerator.Tile.TREE and planted == 0:
 		return NONE
 	var biome := gen.biome_at(cell)

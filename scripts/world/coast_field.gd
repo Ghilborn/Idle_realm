@@ -250,7 +250,7 @@ static func rim_of(wq: int) -> float:
 ## What GroundBlend needs to draw the coast on a cell: the nine quantised values round it (5 bits each, bits 0-44,
 ## row-major from the top-left), the rim width (bits 45-47) and `on_water` (bit 48), or 0 when nothing of the coast
 ## is in the cell: a water cell the coast does not enter, or a land cell wholly beyond the rim.
-static func mask_for(cell: Vector2i, on_water: bool) -> int:
+static func mask_for(cell: Vector2i, on_water: bool) -> int:  # (on_water: a water or bank cell, painted with the land beyond the rim)
 	if not probe.is_valid():
 		return 0
 	var chunk := Vector2i(floori(float(cell.x) / chunk_size), floori(float(cell.y) / chunk_size))

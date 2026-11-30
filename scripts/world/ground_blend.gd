@@ -197,19 +197,31 @@ static func shore(cell: Vector2i, own: int, around: Array[int], swamp: bool = fa
 ## The coast from CoastField (WaterView on): its picture is made from the nine values of the baked field round
 ## the cell, the same ones the water is masked by.
 static func _shore_field(cell: Vector2i, own: int, around: Array[int], swamp: bool) -> Array:
-	var on_water := own == WATER
-	var m := CoastField.mask_for(cell, on_water)
-	if m == 0:
-		return []
-	if not on_water:
-		return [SWAMP_WATER if swamp else WATER, m]
+	var sandy := own == BANK or own == SAND or own == PEBBLE
+	if own != WATER and not sandy:  # (grass and the like: the bed is painted over the water side and the rim)
+		var mb := CoastField.mask_for(cell, false)
+		if mb == 0:
+			return []
+		return [SWAMP_WATER if swamp else WATER, mb]
+	# Water and bank cells: the land's grass is painted over what lies beyond the rim contour (the rim itself is the bed).
+	var land := NONE
 	var bank := NONE
 	for i in 8:
-		if around[i] != WATER and around[i] != NONE and (bank == NONE or _bank_rank(around[i]) < _bank_rank(bank)):
-			bank = around[i]
-	if bank == NONE:
+		var k := around[i]
+		if k == WATER or k == NONE:
+			continue
+		if k == BANK or k == SAND or k == PEBBLE:
+			bank = k
+		elif land == NONE:
+			land = k
+	if land == NONE:
+		land = GRASS if (own == BANK or (own == WATER and bank == BANK)) else (bank if own == WATER else NONE)
+	if land == NONE:
 		return []
-	return [GRASS if bank == MEADOW else bank, m]
+	var m := CoastField.mask_for(cell, true)
+	if m == 0:
+		return []
+	return [GRASS if land == MEADOW else land, m]
 
 
 ## Which ground a coast is made of when several meet there: sand or pebbles first.

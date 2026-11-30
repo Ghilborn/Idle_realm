@@ -97,8 +97,8 @@
 		"sigma": 1.2,
 		"noise_amp": 0.35,
 		"noise_period": 4.0,
-		"rim_min": 0.15,
-		"rim_max": 0.5,
+		"rim_min": 0.22,
+		"rim_max": 0.22,
 		"rim_period": 3.0,
 		"clamp": 0.45
 	}

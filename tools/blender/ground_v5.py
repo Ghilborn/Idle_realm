@@ -102,10 +102,14 @@ def make_world(kind, build, seed=7):
         W.update(P=P, hf=hf, items=[Field(np.random.RandomState(seed + 1), P, N_SHORT * P * P, SHORT_H, 0.011, PALETTE, z0=G.hf_ground(hf))])
     elif kind in ("short", "flower"):
         P = 3
-        items = [Field(np.random.RandomState(seed + 5), P, N_SHORT * P * P, SHORT_H, 0.011, PALETTE)]
+        if kind == "flower":  # the long carpet's own base (same blades, density and palette as long m0), flowers on top of the tips
+            items = [Field(np.random.RandomState(seed + 5), P, N_LONG * P * P, LONG_H, 0.017, PALETTE),
+                     Field(np.random.RandomState(seed + 6), P, int(N_SHORT * 0.28) * P * P, SHORT_H, 0.011, PALETTE)]
+        else:
+            items = [Field(np.random.RandomState(seed + 5), P, N_SHORT * P * P, SHORT_H, 0.011, PALETTE)]
         if kind == "flower":
-            n = 14 * P * P
-            stems = Field(rng, P, n, (0.17, 0.27), 0.010, [(lin("#244818"), lin("#6fa036"))], k=(0.05, 0.35), th=(0.0, 0.12), tall=0.0)
+            n = 18 * P * P
+            stems = Field(rng, P, n, (0.30, 0.46), 0.010, [(lin("#244818"), lin("#6fa036"))], k=(0.05, 0.35), th=(0.0, 0.12), tall=0.0)
             stems.veg = True
             items.append(stems)
             if build == "A":

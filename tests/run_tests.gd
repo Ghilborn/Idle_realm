@@ -247,6 +247,7 @@ func _initialize() -> void:
 	_run("building kit: anchors and rects agree",func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_anchors(7): _check(false, f))
 	_run("building kit: the cut-away hides the right pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_cutaway(7): _check(false, f))
 	_run("kit v3: seating, v2 fallback, shadows, glow, dusk, art scale 2.0", func() -> void: for f: String in load("res://tests/test_kit_v3.gd").check_all(): _check(false, f))
+	_run("sway: grass parts round the hero, the trail springs back and clears", func() -> void: for f: String in load("res://tests/test_sway.gd").check_all(): _check(false, f))
 	_run("draw order: walkers layer against kit building pieces by iso depth (kit v1, v3); townsfolk indoors hidden", func() -> void: for f: String in load("res://tests/test_draw_order.gd").check_all(7, 24): _check(false, f))
 	_run("building kit: city walls, towers and gatehouses", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_walls(7): _check(false, f))
 	_run("building shape: helper: area, contains, edges and joins of L/T/U/court", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_helper(): _check(false, f))

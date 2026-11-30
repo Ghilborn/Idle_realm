@@ -49,6 +49,8 @@ var _blend_held: Dictionary = {}  # cell -> [[place, key], ...] of the fringes i
 static var blending := true
 var objects: TileMapLayer
 var objects_front: TileMapLayer  # the front halves of tall grass, drawn over whoever stands in it
+var crops: TileMapLayer  # farm-field crops: their own layer so the wind can move them (GrassSway)
+var sway: GrassSway
 var grass: TileMapLayer  # the voxel grass carpet over grassy ground (under everything that stands)
 ## Objects on raised ground per height level 1-3 (index 0 unused): see the header.
 var raised_objects: Array[TileMapLayer] = []
@@ -93,6 +95,12 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	objects = _layer("Objects", 0, true)
 	objects_front = _layer("ObjectsFront", 0, true)
 	meadow = _layer("Meadow", 0, true)  # tall meadow grass: like objects, but never see-through
+	crops = _layer("Crops", 0, true)
+	sway = GrassSway.new()
+	if sway.material != null:
+		for l: TileMapLayer in [objects_front, meadow, crops]:
+			l.material = sway.material
+		grass.material = sway.carpet_material
 	var px := Heights.level_px()
 	raised_objects = [null]
 	for level in range(1, Heights.MAX_LEVEL + 1):
@@ -588,6 +596,7 @@ func _unload_chunk(chunk: Vector2i) -> void:
 			meadow.erase_cell(cell)
 			objects_front.erase_cell(cell)
 			grass.erase_cell(cell)
+			crops.erase_cell(cell)
 			if not _height_art.is_empty() or generator.height_provider != null:
 				_clear_raised(cell)
 	_loaded.erase(chunk)
@@ -613,6 +622,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		meadow.erase_cell(cell)
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
+		crops.erase_cell(cell)
 		if is_fog_edge(cell) and not is_shown(cell) and tile_cached(cell) != WorldGenerator.Tile.VOID:
 			fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
 		else:
@@ -627,6 +637,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		meadow.erase_cell(cell)
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
+		crops.erase_cell(cell)
 		return
 	if is_shown(cell):
 		var tile := tile_cached(cell)
@@ -639,19 +650,26 @@ func _draw_cell(cell: Vector2i) -> void:
 		elif obj != TerrainArt.NONE and tile == WorldGenerator.Tile.TALL_GRASS:
 			meadow.set_cell(cell, TerrainArt.TALL_SOURCE if TerrainArt.tall_ready else TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))  # (no see-through circle on grass)
 			objects.erase_cell(cell)
+		elif obj != TerrainArt.NONE and tile == WorldGenerator.Tile.SAND and TerrainArt.field_tile(generator, cell) == obj:
+			crops.set_cell(cell, TerrainArt.SOURCE, obj)  # farm crops sway in the wind (own layer, GrassSway)
+			objects.erase_cell(cell)
+			meadow.erase_cell(cell)
 		elif obj != TerrainArt.NONE:
 			objects.set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
 			meadow.erase_cell(cell)
+			crops.erase_cell(cell)
 		else:
 			objects.erase_cell(cell)
 			meadow.erase_cell(cell)
 			objects_front.erase_cell(cell)
 			grass.erase_cell(cell)
+			crops.erase_cell(cell)
 		var carpet := TerrainArt.grass_tile(generator, cell, tile)
 		if carpet != TerrainArt.NONE:
 			grass.set_cell(cell, TerrainArt.GRASS_SOURCE, carpet)
 		else:
 			grass.erase_cell(cell)
+			crops.erase_cell(cell)
 		var front := TerrainArt.front_tile(generator, cell, tile)
 		if front != TerrainArt.NONE:
 			objects_front.set_cell(cell, TerrainArt.TALL_SOURCE if TerrainArt.tall_ready else TerrainArt.SOURCE, front)
@@ -666,6 +684,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		meadow.erase_cell(cell)
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
+		crops.erase_cell(cell)
 	else:
 		ground.erase_cell(cell)
 		_clear_blend(cell)
@@ -674,6 +693,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		meadow.erase_cell(cell)
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
+		crops.erase_cell(cell)
 
 
 ## Draws the soft fringes of neighbouring higher-priority ground over a cell.
@@ -988,6 +1008,7 @@ func _draw_raised(cell: Vector2i) -> bool:
 		meadow.erase_cell(cell)
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
+		crops.erase_cell(cell)
 		return true
 	var level := r & 3
 	var connector := Heights.kind_of(r) != Heights.Connector.NONE
@@ -1001,6 +1022,7 @@ func _draw_raised(cell: Vector2i) -> bool:
 	meadow.erase_cell(cell)
 	objects_front.erase_cell(cell)
 	grass.erase_cell(cell)
+	crops.erase_cell(cell)
 	for l in range(1, raised_objects.size()):
 		if l != level or connector:
 			raised_objects[l].erase_cell(cell)

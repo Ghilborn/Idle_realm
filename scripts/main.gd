@@ -487,6 +487,7 @@ func _loading_done() -> void:
 ##   --start-biome=swamp   start the hero in a walkable cell well inside that biome
 ##   --tab=character       open a HUD tab at start (for screenshots)
 ##   --start=mountain      start the hero at the nearest mountain face (also: quarry)
+##   --start=field         start inside a farm field's crops (walk through them; ground sway)
 ##   --start=shore         start the hero at the nearest lake shore (with --demo=fishing: fishing there)
 ##   --zoom=0.4            camera zoom (overview screenshots)
 ##   --hour=19.7           start at that hour of the day (dusk ~19.7, night 20+; for lighting screenshots)
@@ -585,6 +586,22 @@ func _start_cell() -> Vector2i:
 						if generator.is_walkable(c + Vector2i(0, d)):
 							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])
 							return c + Vector2i(0, d)
+	if want == "field":  # dev: inside the crops (an unfenced field cell with open neighbours), to walk through them (ground sway)
+		var best_f := Vector2i.ZERO
+		var best_d := INF
+		for fc: Vector2i in generator.town.field_cells:
+			var inner := true
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					if not generator.town.field_cells.has(fc + Vector2i(dx, dy)) or not generator.is_walkable(fc + Vector2i(dx, dy)):
+						inner = false
+			var d := Vector2(fc - generator.town.spawn_cell).length()
+			if inner and d < best_d:
+				best_d = d
+				best_f = fc
+		if best_d < INF:
+			print("Idle Realm: starting inside a field at %s" % best_f)
+			return best_f
 	if want == "fountain":  # dev: beside the market fountain (open cities)
 		for lm in generator.town.layout.landmarks:
 			if lm.type == "fountain":
@@ -884,6 +901,8 @@ func _process(delta: float) -> void:
 		if WorldMap.mountain_material != null:
 			WorldMap.mountain_material.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30))
 			WorldMap.mountain_material.set_shader_parameter("enabled", 1.0 if bool(Settings.get_value("see_through")) else 0.0)
+	if world != null and world.sway != null and hero != null:
+		world.sway.step(delta, hero.global_position)  # grass parts round the hero and springs back
 	# Underground is dark.
 	if darkness and hero:
 		var tint: Array = Life.data()["night_tint"]

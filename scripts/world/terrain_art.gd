@@ -83,8 +83,11 @@ const GRASS_JITTER: Array[Vector2i] = [Vector2i(14, 5), Vector2i(-13, 6), Vector
 ## Meadow grass by height (tools/blender/voxel_meadow_preview.py shows the plan).
 const GRASS_ANKLE: Array[Vector2i] = [Vector2i(0, 9), Vector2i(1, 9), Vector2i(2, 9)]
 const GRASS_BAND_COLS: Array[int] = [11, 3, 15, 7]  # shin, knee, thigh, waist: first back column
-## Row of the first (shin high) v7 tall-grass level: levels 1-4 are rows TALL_ROW0..+3, each 4 torus phases x (back, front).
-const TALL_ROW0 := 16
+## v7 tall meadow grass (tools/blender/ground_v7.py, packed by ground_v7_sheet.py): its own atlas source of 128 x 256 px cells (feet on the
+## cell centre), tile (phase * 2 + half, slot * 2) with half 0 = back, 1 = front; slot = the edge-mask slot (V4_MASK_SLOT).
+const TALL_SOURCE := 4
+const TALL_SHEET := "res://assets/rendered/tall_grass.png"
+static var tall_ready := false
 const GRASS_SORT := 10  # how far the back half sorts behind its cell, and the front half in front
 ## Only on the rendered sheet: town cobbles and country roads.
 const COBBLE: Array[Vector2i] = [Vector2i(12, 13), Vector2i(13, 13), Vector2i(14, 13), Vector2i(15, 13), Vector2i(16, 13), Vector2i(17, 13)]  # voxel flagstones: town streets and main roads
@@ -180,15 +183,6 @@ static func build_tile_set() -> TileSet:
 		for off: Vector2i in GRASS_JITTER:
 			var alt := src.create_alternative_tile(at)
 			src.get_tile_data(at, alt).texture_origin = base + Vector2i((Vector2(off) * sheet_scale()).round())
-	# Meadow grass in heights (row 9 of the voxel sheet): shin, knee, thigh and waist high come
-	# as a back half and a front half, sorted behind and in front of whoever stands in them.
-	for level in range(1, 5):  # v7 voxel tall grass: row 16 + level - 1, columns phase * 2 + half
-		for phase in 4:
-			for half in 2:
-				var at := Vector2i(phase * 2 + half, TALL_ROW0 + level - 1)
-				if not src.has_tile(at):
-					_add(src, at, Vector2i.ONE)
-				src.get_tile_data(at, 0).y_sort_origin = -GRASS_SORT if half == 0 else GRASS_SORT
 	for at: Vector2i in TREE_SIZES:
 		if _rendered:
 			_add(src, RENDERED_TREES[at][0], RENDERED_TREES[at][1])
@@ -197,6 +191,9 @@ static func build_tile_set() -> TileSet:
 	ts.add_source(src, SOURCE)
 	ts.add_source(_fog_source(), FOG_SOURCE)
 	ts.add_source(_extra_source(), EXTRA_SOURCE)
+	tall_ready = _rendered and ResourceLoader.exists(TALL_SHEET)
+	if tall_ready:
+		ts.add_source(_tall_source(), TALL_SOURCE)
 	if ResourceLoader.exists(GRASS_SHEET):
 		ts.add_source(_grass_source(), GRASS_SOURCE)
 	return ts
@@ -409,11 +406,9 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.OUTCROP:
 			return _pick(CLIFFS, r)  # a knoll: a grassy-topped block of earth and rock
 		WorldGenerator.Tile.TALL_GRASS:
-			# Grass on every cell of a meadow, growing taller toward its middle.
-			var level := meadow_level(gen, cell)
-			if level == 0:
-				return NONE  # the meadow's edge: the grass carpet alone
-			return Vector2i(_v4_phase(cell, 2) * 2, TALL_ROW0 + level - 1)
+			# Tall grass on every cell of a meadow; towards a neighbour that is not meadow it thins and shortens
+			# into the carpet (edge masks, like the long carpet).
+			return _tall_tile(gen, cell)
 		WorldGenerator.Tile.GRASS:
 			var biome := gen.biome_at(cell)
 			if biome == WorldGenerator.Biome.DESERT:
@@ -438,9 +433,6 @@ static func plant_object(code: int, r: float) -> Vector2i:
 ## Every tile `object_tile` can return, for tests.
 static func all_object_tiles() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for level in 4:
-		for k in 8:
-			out.append(Vector2i(k, TALL_ROW0 + level))
 	out.append_array(ROCKS)
 	out.append_array(CRAGS)
 	out.append_array(CLIFFS)
@@ -609,7 +601,7 @@ static func front_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 	if tile != WorldGenerator.Tile.TALL_GRASS:
 		return NONE
 	var back := object_tile(gen, cell, tile)
-	if back.y < TALL_ROW0:
+	if back == NONE:
 		return NONE
 	return back + Vector2i(1, 0)
 
@@ -651,6 +643,22 @@ static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	return Vector2i(list[int(r * list.size()) % list.size()], 0)
 
 
+## The tall meadow grass: double-height cells, back and front halves sorted behind and in front of whoever stands in them.
+static func _tall_source() -> TileSetAtlasSource:
+	var src := TileSetAtlasSource.new()
+	src.texture = load(TALL_SHEET) as Texture2D
+	src.texture_region_size = Vector2i(cell_px(), cell_px())
+	var rows := src.texture.get_height() / (2 * cell_px())
+	for slot in rows:
+		for col in 8:
+			var at := Vector2i(col, slot * 2)
+			src.create_tile(at, Vector2i(1, 2))
+			var td := src.get_tile_data(at, 0)
+			td.texture_origin = Vector2i(0, cell_px() - tile_px().y / 2)
+			td.y_sort_origin = -GRASS_SORT if col % 2 == 0 else GRASS_SORT
+	return src
+
+
 static func _grass_source() -> TileSetAtlasSource:
 	var src := TileSetAtlasSource.new()
 	src.texture = load(GRASS_SHEET) as Texture2D
@@ -678,6 +686,18 @@ static func _v4_is_long(gen: WorldGenerator, cell: Vector2i) -> bool:
 	if t != WorldGenerator.Tile.GRASS and t != WorldGenerator.Tile.TALL_GRASS and t != WorldGenerator.Tile.TREE:
 		return false
 	return gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.06 > 0.6
+
+
+static func _tall_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+	if not tall_ready:
+		return NONE
+	var m := 0
+	for e: Array in [[Vector2i(-1, 0), 1], [Vector2i(1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(0, -1), 8]]:
+		if gen.tile_at(cell + (e[0] as Vector2i)) != WorldGenerator.Tile.TALL_GRASS:
+			m |= int(e[1])
+	while not V4_MASK_SLOT.has(m):
+		m &= m - 1
+	return Vector2i(_v4_phase(cell, 2) * 2, int(V4_MASK_SLOT[m]) * 2)
 
 
 static func _v4_long_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:

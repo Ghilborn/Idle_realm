@@ -208,7 +208,7 @@ def vox_mesh(parts):
     gy = np.concatenate([p[1] for p in parts])
     gz = np.concatenate([p[2] for p in parts])
     col = np.concatenate([p[3] for p in parts])
-    B, Bz = 2048, 128
+    B, Bz = 2048, 256
 
     def key(x, y, z):
         return ((x + 1024) * B + (y + 1024)) * Bz + (z + 8)

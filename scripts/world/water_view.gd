@@ -164,6 +164,12 @@ func free_chunk(chunk: Vector2i) -> void:
 ## Starts the field of one waiting chunk (the nearest to `focus` first) and shows the ones that are done.
 ## The tiles and depths are read here, a chunk a frame; the baking (about 100 ms) is on a worker thread.
 func step(focus: Vector2i) -> void:
+	if OS.get_cmdline_user_args().has("--hidecycle"):  # dev: from frame 60 hide one layer per 15 frames (find which owns a line)
+		var k := (Engine.get_process_frames() - 60) / 15
+		var layers: Array = [null, world.ground, world.blends[0], world.blends[1], world.blends[2], world.blends[3], world.grass, world.meadow, world.objects_front, self, _weed_root]
+		for i in layers.size():
+			if layers[i] != null:
+				(layers[i] as CanvasItem).visible = (i != k) or i == 0
 	if not _carpet_done and world.grass != null:
 		_carpet_done = true
 		if world.grass.material == null:  # (the sway puts its own, which calls coast_grass_cover)

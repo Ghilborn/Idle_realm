@@ -20,7 +20,7 @@ import ground_v4 as G  # noqa: E402
 import ground_v5 as V5  # noqa: E402
 
 # (height range in u, blades per cell) per level; tall = thick stands that hide the hero to the shoulder at level 4
-LEVELS = {1: ((0.14, 0.24), 7000), 2: ((0.22, 0.36), 7800), 3: ((0.30, 0.48), 8600), 4: ((0.40, 0.58), 9400)}
+LEVELS = {1: ((0.16, 0.30), 7000), 2: ((0.28, 0.46), 7800), 3: ((0.40, 0.58), 8600), 4: ((0.50, 0.68), 9400)}
 
 
 def make_world(level, seed=7):

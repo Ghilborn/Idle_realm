@@ -705,13 +705,29 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 		planted = plant_at(gen, cell)
 		if planted > 0 and island_at(gen, cell) == 1:
 			return NONE  # (paving under the kerb: no blades over it)
+	if tile == WorldGenerator.Tile.SAND and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW and field_tile(gen, cell) == NONE and not gen.town.contains(cell):
+		var near_water := false  # a meadow bank: bare beside the water, lawn on the rest of the band (bare, it showed turf diamonds with sand lines)
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var wt := gen.tile_at(cell + d)
+			if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
+				near_water = true
+		return NONE if near_water else Vector2i(V4_LONG + _v4_phase(cell, 2), 0)
 	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TALL_GRASS and tile != WorldGenerator.Tile.TREE and planted == 0:
 		return NONE
 	var biome := gen.biome_at(cell)
 	if biome == WorldGenerator.Biome.DESERT:
 		return NONE
-	if GroundBlend.kind_of_tile(ground_tile(gen, cell, tile)) != GroundBlend.GRASS and tile == WorldGenerator.Tile.GRASS:
-		return NONE  # dirt and paths stay bare
+	var gk := GroundBlend.kind_of_tile(ground_tile(gen, cell, tile))
+	if gk != GroundBlend.GRASS and tile == WorldGenerator.Tile.GRASS:
+		# dirt and paths stay bare, and so does the bank right at the water; the rest of a bank band is lawn
+		var at_water := gk != GroundBlend.BANK and gk != GroundBlend.PEBBLE
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var wt := gen.tile_at(cell + d)
+			if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
+				at_water = true
+		if at_water:
+			return NONE
+		return Vector2i(V4_LONG + _v4_phase(cell, 2), 0)
 	# Thin grass along paths, roads and water, so their soft edges show through.
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var t := gen.tile_at(cell + d)

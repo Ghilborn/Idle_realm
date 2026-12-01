@@ -652,30 +652,22 @@ const GRASS_SWAMP_BOG := [34, 35, 36]  # moss, mushrooms and a fallen twig
 const GRASS_SWAMP_MUD := [37, 38, 39]  # muddy bog with puddles
 
 
-const SWAMP_CARPET_FIRST := 82  # first swamp column of grass.png (the swamp turf does not sway, see grass_sway.gdshader `still_from`)
-
-
-## The swamp carpet for a cell: reeds by the water, then moss, mossy bog and mud in swathes.
+## The swamp carpet for a cell (tools/blender/ground_v8_swamp.py, columns 82+ of grass.png: moss 82-90, bog 91-99, mud 100-108; variant by _v4_phase).
+## Moss and bog share one palette (bog a bit more ochre), so a change between them is not a visible line; mud only on the bank beside water.
+const SWAMP_CARPET_FIRST := 82  # first swamp column of grass.png (the swamp turf does not sway)
 static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
-	var r := gen.cell_random(cell, 10)
-	var list: Array = GRASS_SWAMP_MOSS
 	var wet := false
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var wt := gen.tile_at(cell + d)
 		if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
 			wet = true
 	var v := gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.08
-	if wet or v > 0.62:
-		list = GRASS_SWAMP_MARSH
-	elif v < 0.36:
-		list = GRASS_SWAMP_MUD
-	elif v < 0.46:
-		list = GRASS_SWAMP_BOG
-	var at: int = list[int(r * list.size()) % list.size()]
-	# (grass.png now holds the ground-v4 tiles at 28-45, not the swamp carpets: slots 37-45 are meadow flowers, so keep to the plain short lawn there)
-	if at >= V4_FLOWER and at < V4_LONG:
-		at = V4_SHORT + (at - V4_FLOWER)
-	return Vector2i(at, 0)
+	var kind := 0  # moss
+	if wet:
+		kind = 2  # mud bank by the water
+	elif v < 0.42:
+		kind = 1  # bog
+	return Vector2i(SWAMP_CARPET_FIRST + kind * 9 + _v4_phase(cell, 3), 0)
 
 
 ## The tall meadow grass: double-height cells, back and front halves sorted behind and in front of whoever stands in them.

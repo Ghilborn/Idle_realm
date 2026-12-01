@@ -95,3 +95,8 @@ Production wiring is on feat/town-ground (no tmp branch needed for play): `Terra
 - Squares (plazas) and gates stay district-graded / fine as described; a main street entering a market plaza changes from fine to market setts at the plaza's edge.
 - Towns keep market setts on their main street and plaza (and under their plaza stalls) with lanes on side streets, since there are no villages to apply the "no setts" rule to. Say if towns should be lanes only.
 - Wall-foot cells of the city walls and the castle keep fine setts (tier 3B decision); the castle wood planter strip is untouched.
+
+## Owner answers (2026-12-01 morning)
+
+- The phase C defaults are accepted: the castle planter strip stays as building art, side streets switch style once at a district border, a main street switches to market setts at a market square's edge, and wall feet stand on fine setts.
+- **Towns:** no setts. The trade road that passes through stays the road-kit cobble (TRADE_COBBLE), and every other town street, square and yard is dirt (road-kit dirt or path over meadow dirt). This replaces "towns keep market setts".

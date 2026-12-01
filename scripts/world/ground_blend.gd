@@ -55,6 +55,11 @@ const PAGE_GAP := 2  # clear pixels between the tiles of a page
 const START_PAGES := 8
 const SWAMP_BANK := 13  # (only as a picture: the swamp's mossy mud bank, painted beyond the coast rim on its water cells)
 const TURF := 12  # (only as a picture: grass with its blades, grown over the edge of a bank)
+## (only as a picture: a trade road's setts up to the smooth curve of TerrainArt.road_field, drawn over the grass and its
+## carpet on WorldMap's RoadOver layer; the mask carries the field and the cell's setts phase)
+const PAVED := 13
+const PAVED_EDGE := 0.5  # the field value where the setts end
+const PAVED_RIM := Color(0.34, 0.27, 0.18)  # worn earth just outside them
 const SHORE := 256  # mask flag: a coastline picture (see _make_shore)
 const VARIANT := 2048  # coastlines: times 0-3, for the cell's place in the 2x2 pattern of the wobble
 const MURKY := 8192  # coastlines: a swamp's (hardly any foam)
@@ -126,7 +131,7 @@ static func kind_of_tile(at: Vector2i) -> int:
 		return BANK
 	if TerrainArt.ROAD_DIRT.has(at):
 		return ROAD
-	if TerrainArt.COBBLE.has(at):
+	if TerrainArt.COBBLE.has(at) or TerrainArt.MARKET_COBBLE.has(at) or TerrainArt.ROUGH_COBBLE.has(at) or TerrainArt.TRADE_COBBLE.has(at):
 		return COBBLE
 	if TerrainArt.WATER.has(at) or TerrainArt.WATER_LIGHT.has(at) or TerrainArt.WATER_SWAMP.has(at):
 		return WATER
@@ -257,7 +262,7 @@ static func tile_for(kind: int, mask: int) -> Vector3i:
 		_used += 1
 	_tiles[key] = at
 	_prepare()
-	var px := _kind_pixels(kind)
+	var px := _paved_pixels((mask >> TerrainArt.ROAD_PHASE_SHIFT) & 15) if kind == PAVED else _kind_pixels(kind)
 	if not threaded:
 		_put(at, _make(kind, mask, px))
 		flush()
@@ -340,6 +345,8 @@ static func _add_page() -> void:
 
 
 static func _make(kind: int, mask: int, px: PackedByteArray) -> Image:
+	if kind == PAVED:
+		return _make_paved(mask, px)
 	if (mask & CoastField.WIDE_FLAG) != 0:
 		return _make_coast(kind, mask, px)
 	if (mask & BLOB) != 0:
@@ -496,6 +503,56 @@ static func _make_coast(kind: int, mask: int, px: PackedByteArray) -> Image:
 			data[o + 3] = int(px[o + 3] * a)
 	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
 
+## A trade road's setts over an edge cell: the field's 9 samples (corners, edge middles, centre) joined by a
+## quadratic through each row and column, so the edge curves smoothly across the cell and runs on into the next one
+## (neighbours share their edge samples). A light ragged wobble, and a thin rim of worn earth outside the setts.
+static func _make_paved(mask: int, px: PackedByteArray) -> Image:
+	var data := PackedByteArray()
+	data.resize(W * H * 4)
+	var vals := PackedFloat32Array()
+	vals.resize(9)
+	for k in 9:
+		vals[k] = float((mask >> (5 * k)) & 31) / 31.0
+	for y in H:
+		for x in W:
+			var sx := (x + 0.5 - W / 2.0) / (W / 2.0)
+			var sy := (y + 0.5) / (H / 2.0)
+			var u := (sx + sy) / 2.0
+			var v := (sy - sx) / 2.0
+			if u < -0.03 or u > 1.03 or v < -0.03 or v > 1.03:
+				continue
+			var lu := [2.0 * (u - 0.5) * (u - 1.0), -4.0 * u * (u - 1.0), 2.0 * u * (u - 0.5)]
+			var lv := [2.0 * (v - 0.5) * (v - 1.0), -4.0 * v * (v - 1.0), 2.0 * v * (v - 0.5)]
+			var f := 0.0
+			for j in 3:
+				f += float(lv[j]) * (vals[j * 3] * float(lu[0]) + vals[j * 3 + 1] * float(lu[1]) + vals[j * 3 + 2] * float(lu[2]))
+			f += _noise(u, v) * 0.03 + _grain(x, y) * 0.012
+			var a := smoothstep(PAVED_EDGE - 0.025, PAVED_EDGE + 0.025, f)
+			var inside := u >= 0.0 and u <= 1.0 and v >= 0.0 and v <= 1.0  # (the rim only in the diamond: overlapping ones darkened its edges)
+			var rim := 0.32 * smoothstep(PAVED_EDGE - 0.13, PAVED_EDGE - 0.02, f) * (1.0 - a) if inside else 0.0
+			var o := (y * W + x) * 4
+			var sa := a * px[o + 3] / 255.0
+			var al := sa + rim * (1.0 - sa)
+			if al <= 0.003:
+				continue
+			for k in 3:
+				data[o + k] = int(clampf((px[o + k] / 255.0 * sa + PAVED_RIM[k] * rim * (1.0 - sa)) / al, 0.0, 1.0) * 255.0)
+			data[o + 3] = int(al * 255.0)
+	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
+
+
+## The setts of a trade road in phase `phase` (TerrainArt._tp's index) as RGBA bytes.
+static func _paved_pixels(phase: int) -> PackedByteArray:
+	var key := 1000 + phase
+	if _kind_px.has(key):
+		return _kind_px[key]
+	var at: Vector2i = TerrainArt.MARKET_COBBLE[clampi(phase, 0, 8)]
+	var img := _atlas_image(TerrainArt.SOURCE)
+	var region := img.get_region(Rect2i(at.x * TerrainArt.cell_px(), at.y * TerrainArt.cell_px() + TerrainArt.cell_px() - H, W, H))
+	_kind_px[key] = region.get_data()
+	return _kind_px[key]
+
+
 ## Meadow and bloom grounds keep the grass tone (their tints made steps under the carpet).
 const USE_CARPET_TONE := true
 
@@ -550,10 +607,12 @@ static func prewarm_step() -> bool:
 		_prepare()
 	elif _warm_i <= WARM_KINDS.size():
 		_kind_pixels(WARM_KINDS[_warm_i - 1])
+	elif _warm_i <= WARM_KINDS.size() + 9:
+		_paved_pixels(_warm_i - WARM_KINDS.size() - 1)
 	else:
 		return true
 	_warm_i += 1
-	if _warm_i > WARM_KINDS.size():
+	if _warm_i > WARM_KINDS.size() + 9:
 		_atlas_imgs.clear()  # (big; every kind is cached now)
 	return false
 

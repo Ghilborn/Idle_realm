@@ -4,6 +4,9 @@ extends Node
 ## and resident NPCs, removes them when every chunk they touch has unloaded, keeps them
 ## hidden until explored, and tells the hero when a location is first seen.
 
+## A town's outdoor props shown by PoiManager (see _spawn_nodes).
+const TOWN_LANDMARKS := ["well", "fountain", "stall", "gallows", "hitching_post"]
+
 var world: WorldMap
 var hero: Hero
 
@@ -221,6 +224,19 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		prop.visible = world.is_shown(pr["cell"])
 		world.add_child(prop)
 		nodes.append(prop)
+	# A town (no SettlementStreamer of its own) shows its outdoor landmarks: they were never made, so its wells and
+	# stalls were invisible blocks on a bare patch. (Indoor props are the interiors' furniture.)
+	if String(p.get("type", "")) == "town" and p.get("town") != null:
+		var tn: SettlementTown = p["town"]
+		for tp: Dictionary in tn.props:
+			if not (String(tp["kind"]) in TOWN_LANDMARKS) or not tn.building_at(tp["cell"]).is_empty():
+				continue
+			var lm := PropArt.new()
+			lm.setup(world, tp["cell"], String(tp["kind"]))
+			lm.set_meta("size", int(tp.get("size", 2)))
+			lm.visible = world.is_shown(tp["cell"])
+			world.add_child(lm)
+			nodes.append(lm)
 	for b: Dictionary in p.get("outbuildings", []):
 		var ob := Building.new()
 		ob.setup(world, b)

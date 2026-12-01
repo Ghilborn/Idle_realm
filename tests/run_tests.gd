@@ -257,6 +257,10 @@ func _initialize() -> void:
 	_run("building shape: parts inside the lot, notches yard, door on an outer edge", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_layout(7): _check(false, f))
 	_run("building shape: rooms cover every inside cell, doors join the parts", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_interiors(7): _check(false, f))
 	_run("building shape: kit assembles in 4 views with no missing piece", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_kit(7): _check(false, f))
+	_run("town ground: setts by district, ragged street edges, trade setts outside, stone under the castle, main-street kerb", func() -> void: for f: String in load("res://tests/test_town_ground.gd").check_ground(_gen(7)): _check(false, f))
+	_run("town ground: trade road setts end on a smooth field (shared edges match)", func() -> void: for f: String in load("res://tests/test_town_ground.gd").check_road_field(): _check(false, f))
+	_run("building floor: every footprint cell incl. the wall line has floor ground", func() -> void: for f: String in load("res://tests/test_building_floor.gd").check_floor(_gen(7)): _check(false, f))
+	_run("wall geometry: drawn wall feet reach the footprint boundary and every corner is closed (all views)", func() -> void: for f: String in load("res://tests/test_wall_geometry.gd").check_walls(_gen(7)): _check(false, f))
 	_run("building gap: 1 clear cell between buildings and walls; gap cells open; old layout versions unchanged", func() -> void: for f: String in load("res://tests/test_building_gap.gd").check_gap() + load("res://tests/test_building_gap.gd").check_gap_cells() + load("res://tests/test_building_gap.gd").check_old_versions(): _check(false, f))
 	_run("building shape: layout version in the save", func() -> void: for f: String in load("res://tests/test_building_shape.gd").check_save(): _check(false, f))
 	_run("building variety: weighted picks, seeded per building, 3+ wall and roof sets in the common district", func() -> void: for f: String in load("res://tests/test_building_variety.gd").check_pick() + load("res://tests/test_building_variety.gd").check_deterministic(7) + load("res://tests/test_building_variety.gd").check_weights(7): _check(false, f))
@@ -6342,6 +6346,10 @@ func _test_height_walk_and_draw() -> void:
 		_check(art.position.y > world.map_to_local(face_cell - Vector2i(1, 0)).y, "...and after whoever stands behind it")
 	_check(world._height_art.has((d["ramp"] as Array)[0]) and world._height_art.has((d["stairs"] as Array)[0]), "ramps and stairs are drawn")
 	_check(not HeightArt.has_face(g, t_mid), "no face inside the terrace")
+	# Only raised cells with lower ground behind them sort in among standing things; the rest of a
+	# terrace draws flat with the ground (else its tops covered the feet of walls next to it).
+	_check(back_art != null and back_art.z_index == 0, "a terrace's back row sorts among standing things")
+	_check(mid_art != null and mid_art.z_index == -1 and not mid_art.z_as_relative, "the inside of a terrace draws flat with the ground, below standing things")
 	# A walker climbs: every step allowed, lifted to the plateau's height, and down again.
 	var w := Walker.new()
 	world.add_child(w)

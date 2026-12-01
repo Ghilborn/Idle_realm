@@ -23,6 +23,7 @@ const DIR := "res://assets/rendered/buildings/"
 const DIR2 := "res://assets/rendered/buildings2/"
 const DIR3 := "res://assets/rendered/buildings3/"
 const STOREY := 84.0
+const HALF_H := 16.0  # half a tile's screen height
 const ROOF_BASE := 100000.0
 const SIGN_ORDER := 900000.0
 const CRENEL_ORDER := 800000.0
@@ -216,7 +217,25 @@ static func ground_shift(shadow_sheet: String) -> Vector2:
 
 
 static func meta(p: Dictionary) -> Dictionary:
-	return sheet(String(p["sheet"])).get(String(p["id"]), {})
+	var m: Dictionary = sheet(String(p["sheet"])).get(String(p["id"]), {})
+	if p.has("clip") and not m.is_empty():
+		return _clipped(m, float(p["clip"]))
+	return m
+
+
+## A vertex piece cut off above `top` map px over its anchor (the posts of a cut-away wall: stub height).
+static func _clipped(m: Dictionary, top: float) -> Dictionary:
+	var k := float(m.get("scale", 1.0))
+	var r: Array = m["rect"]
+	var a: Array = m["anchor"]
+	var cut := maxi(0, int(float(a[1]) - top * k))  # sheet rows above `top`
+	if cut <= 0:
+		return m
+	cut = mini(cut, int(r[3]) - 1)
+	var c := m.duplicate()
+	c["rect"] = [r[0], int(r[1]) + cut, r[2], int(r[3]) - cut]
+	c["anchor"] = [a[0], int(a[1]) - cut]
+	return c
 
 
 ## Loads every sheet's index and page now (while the game loads), so the first building drawn in each
@@ -659,6 +678,7 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	var cart_cell := _cart_cell(lk, near, door, out_dir) if vary and bool(lk["cart_door"]) else Vector2i(-999999, -999999)
 
 	if mode == "occluded":
+		_stub_parts(out, ws, lk, near, far, Callable(), "occluded")
 		for e in near:
 			var hit: bool = e["cell"] == door and e["dir"] == out_dir
 			_add(out, ws, ("stub_door_" if hit else "stub_plain_") + String(e["f"]), e["u"], e["v"], 0.0, "front",
@@ -670,6 +690,7 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 		return _sorted(out)
 
 	if mode == "inside":
+		_stub_parts(out, ws, lk, near, far, cut, "inside")
 		for e in far:
 			var hit: bool = e["cell"] == door and e["dir"] == out_dir
 			var id := "interior_door_" if hit else ("interior_window_" if _is_window(e, 0, seed_value) else "interior_plain_")
@@ -731,6 +752,64 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	if vary:
 		_addons(out, b, lk, parts, near, window_edges, plain_edges, door, out_dir, stories)
 	return _sorted(out)
+
+
+## What the kit's wall pieces rely on and the inside and occluded views used to leave out (owner report 2026-11-30:
+## outside paving between the back wall and the room, floor outside the front wall's foot, a see-through slit at a
+## corner). Every wall, stub and interior piece is modelled from the plinth top up (kit3_dims "pl": 12.5 map px in the
+## common set) and its body stops about 4 px short of each vertex, where a post stands. So a view needs the plinth
+## stones under its walls and a post at every outline vertex; without them the wall floats and the ground behind it
+## shows through the gap and the slit. A back wall seen from inside gets the same plinth sprite (its +y or +x face is
+## the one that faces the room). `cut`: whether a near wall is a cut-away stub; posts where only stubs meet are cut
+## to the stub's height (stubs are 16 px of wall above the plinth).
+static func _stub_parts(out: Array[Dictionary], ws: String, lk: Dictionary, near: Array[Dictionary], far: Array[Dictionary],
+		cut: Callable, mode: String) -> void:
+	if kit_version() < 2:
+		return
+	var barn := bool(lk.get("barn", false))
+	var plinth := has_piece(ws, "plinth_L")
+	var all: Array[Dictionary] = []
+	all.append_array(near)
+	all.append_array(far)
+	# per vertex: does any wall of it stand full height, does any of them sit on the near side
+	var verts := {}
+	for e in all:
+		var is_near: bool = near.has(e)
+		var full: bool = not is_near or (mode == "inside" and cut.is_valid() and not bool(cut.call(e["cell"], e["dir"])))
+		if mode == "occluded":
+			full = false
+		var u: float = e["u"]
+		var v: float = e["v"]
+		var ends: Array[Vector2] = []
+		if String(e["f"]) == "L":
+			ends.assign([Vector2(u - 0.5, v), Vector2(u + 0.5, v)])
+		else:
+			ends.assign([Vector2(u, v - 0.5), Vector2(u, v + 0.5)])
+		for w in ends:
+			var rec: Array = verts.get(w, [false, false, []])
+			rec[0] = rec[0] or full
+			rec[1] = rec[1] or is_near
+			(rec[2] as Array).append(String(e["f"]) + str(e["dir"]))  # (the two edges of a joint inside a straight run say the same)
+			verts[w] = rec
+		if plinth:
+			_add(out, ws, _pfx(ws, "plinth_" + String(e["f"]), barn), u, v, 0.0, "front" if is_near else "back",
+				u + v - 0.1, "plinth", e)
+	var stub_top := 0.0
+	if has_piece(ws, "stub_plain_L"):
+		var sm: Dictionary = sheet(ws).get("stub_plain_L", {})
+		stub_top = float((sm["anchor"] as Array)[1]) / float(sm.get("scale", 1.0)) - HALF_H - 1.0  # (the stub's top at its end: the sprite's top row less the slope of its edge)
+	for w: Vector2 in verts:
+		var rec: Array = verts[w]
+		var keys: Array = rec[2]
+		if keys.size() == 2 and keys[0] == keys[1]:
+			continue  # (the joint between two pieces of one straight run: their bodies meet, no post)
+		var part := "front" if rec[1] else "back"
+		if plinth:
+			_add(out, ws, "plinth_corner", w.x, w.y, 0.0, part, w.x + w.y + 0.25, "plinth")
+		if has_piece(ws, "post_outer"):
+			_add(out, ws, _pfx(ws, "post_outer", barn), w.x, w.y, 0.0, part, w.x + w.y + 0.3, "post")
+			if not rec[0] and stub_top > 0.0:
+				out[out.size() - 1]["clip"] = stub_top
 
 
 ## The board-clad slum variant of a wall id (boards_plain, boards_window, boards_door, upper_boards...), when the sheet has it.

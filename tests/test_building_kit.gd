@@ -168,11 +168,11 @@ static func check_cutaway(seed_value: int) -> Array[String]:
 			var ps := BuildingKit.assemble(b, {"mode": "inside", "cut": cut})
 			n += 1
 			for p in ps:
-				if p["role"] in ["roof", "post", "crenel", "chimney", "sign"] or float(p["z"]) > 0.0:
+				if p["role"] in ["roof", "crenel", "chimney", "sign"] or float(p["z"]) > 0.0:  # (posts and plinths are the walls' own: tests/test_wall_geometry.gd)
 					fails.append("%s room %d: %s shows while inside" % [tag, int(rm["id"]), p["id"]])
-				if p["part"] == "back" and p["role"] != "interior":
+				if p["part"] == "back" and not ["interior", "plinth", "post"].has(String(p["role"])):
 					fails.append("%s: back part has %s" % [tag, p["id"]])
-				if p["part"] == "front" and p.has("cell"):
+				if p["part"] == "front" and p.has("cell") and p["role"] != "plinth":
 					var want := bool(cut.call(p["cell"], p["dir"]))
 					var is_stub := String(p["id"]).begins_with("stub_")
 					if want != is_stub:
@@ -185,7 +185,7 @@ static func check_cutaway(seed_value: int) -> Array[String]:
 			if front_row and stubs.is_empty():
 				fails.append("%s room %d: along the front, but no near wall is cut" % [tag, int(rm["id"])])
 		for p in BuildingKit.assemble(b, {"mode": "occluded"}):
-			if not String(p["id"]).begins_with("stub_"):
+			if not String(p["id"]).begins_with("stub_") and not ["plinth", "post"].has(String(p["role"])):  # (the stubs stand on plinth stones and meet at posts)
 				fails.append("%s occluded: %s" % [tag, p["id"]])
 		if Building.wall_cut(door, out_dir):
 			fails.append("Building.wall_cut cuts with no hero room")

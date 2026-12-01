@@ -1,0 +1,198 @@
+diff --git a/data/settlement/island_kerb.json b/data/settlement/island_kerb.json
+index 6fa1661..2891abc 100644
+--- a/data/settlement/island_kerb.json
++++ b/data/settlement/island_kerb.json
+@@ -1,11 +1,11 @@
+ {
+ 	"_note": "Rounded kerbs of the planted islands of open cities (scripts/world/settlement/island_curve.gd, island_kerb.gd). Lengths are in tiles, height in pixels. width: constant width of the stone top; Colours are rgb 0..1: top face, lit side, shaded side; inner_shade darkens the inside wall.",
+ 	"width": 0.22,
+-	"height": 6.0,
++	"height": 8.0,
+ 	"flower_inset": 0.33,
+-	"top": [0.72, 0.70, 0.65],
+-	"side_lit": [0.54, 0.52, 0.49],
+-	"side_dark": [0.43, 0.41, 0.39],
++	"top": [0.80, 0.78, 0.72],
++	"side_lit": [0.68, 0.66, 0.61],
++	"side_dark": [0.54, 0.52, 0.49],
+ 	"inner_shade": 0.82,
+ 	"line_alpha": 0.2
+ }
+diff --git a/scripts/world/ground_blend.gd b/scripts/world/ground_blend.gd
+index 5c4e858..5d997ee 100644
+--- a/scripts/world/ground_blend.gd
++++ b/scripts/world/ground_blend.gd
+@@ -125,7 +125,7 @@ static func kind_of_tile(at: Vector2i) -> int:
+ 		return BANK
+ 	if TerrainArt.ROAD_DIRT.has(at):
+ 		return ROAD
+-	if TerrainArt.COBBLE.has(at):
++	if TerrainArt.COBBLE.has(at) or TerrainArt.TRADE_COBBLE.has(at):
+ 		return COBBLE
+ 	if TerrainArt.WATER.has(at) or TerrainArt.WATER_LIGHT.has(at) or TerrainArt.WATER_SWAMP.has(at):
+ 		return WATER
+diff --git a/scripts/world/settlement/island_kerb.gd b/scripts/world/settlement/island_kerb.gd
+index 0e6e763..39c6193 100644
+--- a/scripts/world/settlement/island_kerb.gd
++++ b/scripts/world/settlement/island_kerb.gd
+@@ -65,7 +65,8 @@ func _lawn_polys() -> Array:
+ 	var out: Array = []
+ 	for g: PackedVector2Array in _grass:
+ 		var pts := PackedVector2Array()
+-		for v in g:
++		for v0 in g:
++			var v: Vector2 = v0
+ 			pts.append(_p(v))
+ 		var grown := Geometry2D.offset_polygon(pts, 3.0)  # (a hair wider: no paving showing through along the cell edges)
+ 		if grown.is_empty():
+@@ -96,6 +97,7 @@ func _draw() -> void:
+ 		var facing := out.x + out.y  # > 0: faces the viewer (down the screen)
+ 		if facing > 0.0:  # the outside wall, down to the paving
+ 			_quad(_p(a, 0.0), _p(b, 0.0), _p(b, h), _p(a, h), _shade(out))
++			draw_line(_p(a, h * 0.5), _p(b, h * 0.5), Color(0, 0, 0, 0.16), 1.0)  # (the joint between the two courses)
+ 		else:  # the inside wall, seen over the far side of the ring, down to the grass
+ 			var c := _shade(-out)
+ 			_quad(_p(ai, 0.0), _p(bi, 0.0), _p(bi, h), _p(ai, h), Color(c.r * _inner_shade, c.g * _inner_shade, c.b * _inner_shade))
+@@ -104,7 +106,9 @@ func _draw() -> void:
+ 			continue
+ 		var o0 := _p(s[0], h)
+ 		var o1 := _p(s[1], h)
+-		_quad(o0, o1, _p(s[2], h), _p(s[3], h), _top)
++		var tone := 0.96 + 0.08 * fposmod(float(s[0].x * 37.1 + s[0].y * 11.3), 1.0)
++		_quad(o0, o1, _p(s[2], h), _p(s[3], h), Color(_top.r * tone, _top.g * tone, _top.b * tone))
++		draw_line(o1, _p(s[2], h), Color(0, 0, 0, 0.22), 1.0)  # (a block joint every segment)
+ 		draw_line(o0, o1, _line, 1.0)
+ 
+ 
+@@ -131,7 +135,7 @@ class _Lawn:
+ 
+ 	func _draw() -> void:
+ 		for pts: PackedVector2Array in polys:
+-			draw_colored_polygon(pts, Color(0.18, 0.31, 0.09))  # (under the textured lawn: its soft edge pixels must not show the paving as a pale line)
++			draw_colored_polygon(pts, Color(0.27, 0.38, 0.155))  # (under the textured lawn: its soft edge pixels must not show the paving as a pale line)
+ 			if texture != null:
+ 				var uvs := PackedVector2Array()
+ 				var sz := texture.get_size()
+diff --git a/scripts/world/terrain_art.gd b/scripts/world/terrain_art.gd
+index 655f560..f573f0d 100644
+--- a/scripts/world/terrain_art.gd
++++ b/scripts/world/terrain_art.gd
+@@ -96,8 +96,9 @@ const TALL_SHEET := "res://assets/rendered/tall_grass.png"
+ static var tall_ready := false
+ const GRASS_SORT := 10  # how far the back half sorts behind its cell, and the front half in front
+ ## Only on the rendered sheet: town cobbles and country roads.
+-const COBBLE: Array[Vector2i] = [Vector2i(12, 13), Vector2i(13, 13), Vector2i(14, 13), Vector2i(15, 13), Vector2i(16, 13), Vector2i(17, 13)]  # voxel flagstones: town streets and main roads
+-const ROAD_DIRT: Array[Vector2i] = [Vector2i(6, 13), Vector2i(7, 13), Vector2i(8, 13), Vector2i(9, 13), Vector2i(10, 13), Vector2i(11, 13)]  # voxel dirt paths
++const COBBLE: Array[Vector2i] = [Vector2i(0, 10), Vector2i(1, 10), Vector2i(2, 10), Vector2i(3, 10), Vector2i(4, 10), Vector2i(5, 10), Vector2i(6, 10), Vector2i(7, 10), Vector2i(8, 10)]  # voxel flagstones: town streets and main roads
++const TRADE_COBBLE: Array[Vector2i] = [Vector2i(0, 20), Vector2i(1, 20), Vector2i(2, 20), Vector2i(3, 20), Vector2i(4, 20), Vector2i(5, 20)]
++const ROAD_DIRT: Array[Vector2i] = [Vector2i(9, 10), Vector2i(10, 10), Vector2i(11, 10), Vector2i(12, 10), Vector2i(13, 10), Vector2i(14, 10), Vector2i(15, 10), Vector2i(16, 10), Vector2i(17, 10)]  # voxel dirt paths
+ ## Only on the rendered sheet: wooden floors inside buildings.
+ const FLOOR: Array[Vector2i] = [Vector2i(16, 8), Vector2i(17, 8)]
+ static var WALL_HALF: Array[Vector2i] = _make_wall_half()
+@@ -190,7 +191,7 @@ static func build_tile_set() -> TileSet:
+ 	if _rendered:
+ 		for k in 20:  # farm fields (tools/blender/render_fields.py), row 14
+ 			_add(src, Vector2i(k, 14), Vector2i.ONE)
+-		for at in COBBLE + ROAD_DIRT + FLOOR + WALL_HALF + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
++		for at in COBBLE + TRADE_COBBLE + ROAD_DIRT + FLOOR + WALL_HALF + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
+ 			_add(src, at, Vector2i.ONE)
+ 	# Tall grass clumps nudged about within their cell (alternative tiles 1..4), so a patch of
+ 	# them doesn't line up on the grid.
+@@ -329,20 +330,20 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
+ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
+ 	var r := gen.cell_random(cell, 2)
+ 	if Upstairs.is_upstairs(cell) and _rendered:
+-		return _pick(FLOOR, r) if tile == WorldGenerator.Tile.FLOOR else _pick(COBBLE, r)  # floorboards, stone walls cut away
++		return _pick(FLOOR, r) if tile == WorldGenerator.Tile.FLOOR else _tp(COBBLE, cell)  # floorboards, stone walls cut away
+ 	if tile == WorldGenerator.Tile.VOID and Dungeons.is_dungeon(cell):
+-		return _pick(ROAD_DIRT, r) if _rendered else _pick(DIRT, r)  # cave floor drawn on under the rim (CaveEdges cuts it)
++		return _tp(ROAD_DIRT, cell) if _rendered else _pick(DIRT, r)  # cave floor drawn on under the rim (CaveEdges cuts it)
+ 	if _rendered and (tile == WorldGenerator.Tile.BUILDING or tile == WorldGenerator.Tile.FLOOR) and in_building(gen, cell):
+ 		return FLOOR[posmod(cell.x + cell.y, 2)]  # every cell of a building's footprint, wall line included: floor, never grass, dirt or paving
+ 	if _rendered and tile == WorldGenerator.Tile.BUILDING:
+ 		var tn: SettlementTown = gen.town if gen.town.contains(cell) else gen.pois.built_city_town_at(cell)
+ 		if tn != null and tn.paved_props.has(cell):
+-			return _pick(COBBLE, r)  # under a fountain or stall: paving, not bare earth
++			return _tp(COBBLE, cell)  # under a fountain or stall: paving, not bare earth
+ 	if _rendered and _plantable(tile):
+ 		var pc := plant_at(gen, cell)
+ 		if pc > 0:
+ 			if island_at(gen, cell) == 1:
+-				return _pick(COBBLE, r)  # paving round the island's rounded kerb (the grass is drawn inside the curve)
++				return _tp(COBBLE, cell)  # paving round the island's rounded kerb (the grass is drawn inside the curve)
+ 			return _pick(DIRT, r) if pc == SettlementPlanting.BARE else _pick(GRASS, r)  # garden ground and islands (open cities)
+ 	match tile:
+ 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:  # (marsh: for now the swamp's own water; real marsh art comes through the art ladder)
+@@ -361,8 +362,12 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
+ 						settled = true
+ 						here_town = vp.get("town")
+ 				if here_town != null and here_town.street_class(cell) == "alley":
+-					return _pick(ROAD_DIRT, r)  # alleys and the mine lane: beaten earth
+-				return _pick(COBBLE, r) if settled or gen.roads.kind_at(cell) >= Roads.KIND_ROAD else _pick(ROAD_DIRT, r)  # flagstones on streets, roads and trade roads (own art later), dirt on paths
++					return _tp(ROAD_DIRT, cell)  # alleys and the mine lane: beaten earth
++				if settled and here_town != null and here_town != gen.town:  # (preview: villages and towns outside the home city get lanes)
++					return _tp(ROAD_DIRT, cell)
++				if settled:
++					return _tp(COBBLE, cell)
++				return TRADE_COBBLE[int(r * 6) % 6] if gen.roads.kind_at(cell) >= Roads.KIND_ROAD else _tp(ROAD_DIRT, cell)  # flagstones on streets, roads and trade roads (own art later), dirt on paths
+ 			return _pick(DIRT, r)
+ 		WorldGenerator.Tile.FLOOR:
+ 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)
+@@ -373,7 +378,7 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
+ 		WorldGenerator.Tile.SAND when _rendered and field_tile(gen, cell) == NONE:
+ 			return _pick(SHORE_SAND if gen.biome_at(cell) in SAND_BIOMES and not gen.is_quarry(cell) else DIRT, r)
+ 		WorldGenerator.Tile.BUILDING when _rendered and Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "swamp_cave":
+-			return _pick(ROAD_DIRT, r)
++			return _tp(ROAD_DIRT, cell)
+ 		WorldGenerator.Tile.SAND, WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.ROCK:
+ 			return _pick(DIRT, r)
+ 	# Settled land is plain grass well inside; toward its edge the surrounding biome's own
+@@ -509,6 +514,10 @@ static func tree_cell(at: Vector2i) -> Vector2i:
+ 	return RENDERED_TREES[at][0] if _rendered else at
+ 
+ 
++static func _tp(list: Array[Vector2i], cell: Vector2i) -> Vector2i:
++	return list[posmod(cell.x, 3) + 3 * posmod(cell.y, 3)]
++
++
+ static func _pick(list: Array[Vector2i], r: float) -> Vector2i:
+ 	return list[mini(int(r * list.size()), list.size() - 1)]
+ 
+@@ -782,6 +791,24 @@ static func _tall_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+ 	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
+ 
+ 
++const V4_SHORTM := 82
++const SHORTM_SLOT := {1: 0, 2: 1, 4: 2, 8: 3, 5: 4, 6: 5, 9: 6, 10: 7}
++
++
++## Short carpet beside paving: the blades thin out and shorten over the cell towards each side that meets setts or road.
++static func _short_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
++	var m := 0
++	for e: Array in [[Vector2i(-1, 0), 1], [Vector2i(1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(0, -1), 8]]:
++		var t := gen.tile_at(cell + (e[0] as Vector2i))
++		if t == WorldGenerator.Tile.ROAD:
++			m |= int(e[1])
++	while m != 0 and not SHORTM_SLOT.has(m):
++		m &= m - 1
++	if m == 0:
++		return Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)
++	return Vector2i(V4_SHORTM + int(SHORTM_SLOT[m]) * 9 + _v4_phase(cell, 3), 0)
++
++
+ static func _v4_long_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+ 	var m := 0
+ 	for e: Array in [[Vector2i(-1, 0), 1], [Vector2i(1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(0, -1), 8]]:
+@@ -836,10 +863,10 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
+ 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+ 		var t := gen.tile_at(cell + d)
+ 		if t == WorldGenerator.Tile.ROAD or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH or t == WorldGenerator.Tile.FLOOR:
+-			return Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)
++			return _short_tile(gen, cell)
+ 	if planted > 0:  # a tended garden: short, even grass (flowers are the planting's)
+ 		# one even short lawn: the same tufts everywhere, a slightly fuller one in broad soft patches
+-		return Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)
++		return _short_tile(gen, cell)
+ 	# The grass grows in swathes of one length (short, ankle, shin), shading into each other.
+ 	var length := gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.06
+ 	var open := biome == WorldGenerator.Biome.MEADOW and _meadow_open(gen, cell)

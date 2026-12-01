@@ -220,6 +220,32 @@ func _has(c: Vector2i) -> bool:
 	return layout.has(c - origin)
 
 
+var _district_cache := {}
+
+
+## District type of a cell, for the ground: the district of the cell itself, else of the nearest district cell (streets and
+## plazas lie between districts). Smelly districts count as "slums" (rough paving). "" = none in reach.
+func district_type_at(cell: Vector2i) -> String:
+	if _district_cache.has(cell):
+		return _district_cache[cell]
+	var out := ""
+	for r in 6:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c := cell + Vector2i(dx, dy)
+				if out == "" and _has(c):
+					var id := int(layout.district[_li(c)])
+					if id > 0 and id <= layout.districts.size():
+						var d: Dictionary = layout.districts[id - 1]
+						out = "slums" if bool(d.get("smelly", false)) else String(d.get("type", ""))
+		if out != "":
+			break
+	_district_cache[cell] = out
+	return out
+
+
 func _paint_kinds() -> void:
 	var K := SettlementLayout.Kind
 	var lut := PackedByteArray()
@@ -258,14 +284,54 @@ func _plant_gardens() -> void:
 		var pieces := IslandCurve.build(isl)
 		for c: Vector2i in pieces:
 			island_pieces[c + origin] = pieces[c]
+	_build_street_kerbs()
 
 
 ## World cell -> {"segs", "grass"} (IslandCurve.build): the piece of an island's rounded kerb in each edge
 ## cell of an island (open cities). The cell under a piece shows paving, the grass is drawn inside the curve.
 var island_pieces: Dictionary = {}
 
+## World cell -> {"segs", "grass": []}: the kerb along the edges of the main streets of an open city where they meet grass (the same
+## voxel kerb strips as the islands'): one quad per side, inside the street cell, its outer edge on the cell edge. Drawn by IslandKerb.
+var street_kerbs: Dictionary = {}
+
+
+func _build_street_kerbs() -> void:
+	var w := float(IslandCurve.cfg().get("width", 0.22))
+	var open_kinds := [SettlementLayout.Kind.GRASS, SettlementLayout.Kind.GARDEN, SettlementLayout.Kind.YARD, SettlementLayout.Kind.MUD]
+	# side -> neighbour offset and the quad (a_out, b_out, b_in, a_in) in tile units, outward = the neighbour's side
+	var sides := [
+		[Vector2i(1, 0), [Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(0.5 - w, 0.5), Vector2(0.5 - w, -0.5)]],
+		[Vector2i(0, 1), [Vector2(0.5, 0.5), Vector2(-0.5, 0.5), Vector2(-0.5, 0.5 - w), Vector2(0.5, 0.5 - w)]],
+		[Vector2i(-1, 0), [Vector2(-0.5, 0.5), Vector2(-0.5, -0.5), Vector2(-0.5 + w, -0.5), Vector2(-0.5 + w, 0.5)]],
+		[Vector2i(0, -1), [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, -0.5 + w), Vector2(-0.5, -0.5 + w)]],
+	]
+	for i in layout.kind.size():
+		if layout.kind[i] != SettlementLayout.Kind.MAIN or layout.island[i] != 0:
+			continue
+		var lc := layout.cell(i)
+		var segs: Array = []
+		for sd: Array in sides:
+			var n: Vector2i = lc + (sd[0] as Vector2i)
+			if not layout.has(n):
+				continue
+			var ni := layout.idx(n)
+			if layout.island[ni] == 0 and open_kinds.has(int(layout.kind[ni])):
+				segs.append(PackedVector2Array(sd[1] as Array))
+		if not segs.is_empty():
+			street_kerbs[lc + origin] = {"segs": segs, "grass": []}
+
 ## World cells under a fountain or stall: paved like the square round them (not bare ground).
 var paved_props: Dictionary = {}
+
+
+## Paving grade per street cell (TerrainArt.paving_grade caches here).
+var grade_cache: Dictionary = {}
+
+
+## Is this world cell part of a main street of an open city (Kind.MAIN, and the gates and bridges it runs through)? Those streets keep the fine setts along their whole length.
+func is_kerbed_main(cell: Vector2i) -> bool:
+	return planting != null and _has(cell) and [SettlementLayout.Kind.MAIN, SettlementLayout.Kind.GATE, SettlementLayout.Kind.BRIDGE].has(int(layout.kind[_li(cell)]))
 
 
 ## Is this world cell an edge cell of a planted island (it shows paving with the curved kerb and grass on it)?
@@ -1139,8 +1205,7 @@ func _add_landmarks() -> void:
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				_set_kind(Vector2i(x, y), Kind.PROP)
-				if kind == "fountain" or kind == "stall":
-					paved_props[Vector2i(x, y)] = true
+				paved_props[Vector2i(x, y)] = true  # (every landmark stands on the street's ground: a well's bare dirt showed as a hard square)
 	for hp in layout.hitching_posts:
 		props.append({"cell": Vector2i(hp.cell) + origin, "kind": "hitching_post"})
 

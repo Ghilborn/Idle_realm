@@ -67,6 +67,19 @@ func setup(world: WorldMap, cell: Vector2i) -> void:
 	var fy := gen.corner_levels(cell + Vector2i(0, 1))
 	_front_x = PackedFloat32Array([fx[0], fx[3]])
 	_front_y = PackedFloat32Array([fy[1], fy[0]])
+	# Only a cell with lower ground behind it (-x, -y) can hide anyone, so only that one sorts in
+	# among the standing things. Every other raised piece draws flat with the ground, below them:
+	# Y-sorted, the tops of flat raised ground next to a building covered its walls' feet (a sawtooth).
+	var top := 0.0
+	for v in _corners:
+		top = maxf(top, v)
+	var hides := _kind != Heights.Connector.NONE
+	for d: Vector2i in [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]:
+		for v in gen.corner_levels(cell + d):
+			if v < top:
+				hides = true
+	z_as_relative = false
+	z_index = 0 if hides else -1
 	_top = []
 	_carpet = []
 	if _kind == Heights.Connector.NONE and (r & 3) > 0:

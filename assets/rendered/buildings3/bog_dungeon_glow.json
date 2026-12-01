@@ -6,14 +6,14 @@
  "pages": [
   [
    "bog_dungeon_glow.png",
-   1197,
+   1308,
    615
   ]
  ],
  "pieces": {
   "bog_cave_entrance_glow": {
    "anchor": [
-    492,
+    491,
     299
    ],
    "cells": [
@@ -29,7 +29,7 @@
    "rect": [
     0,
     0,
-    718,
+    829,
     615
    ]
   },
@@ -44,7 +44,7 @@
    "overlay": true,
    "page": "bog_dungeon_glow.png",
    "rect": [
-    718,
+    829,
     0,
     283,
     197
@@ -61,7 +61,7 @@
    "overlay": true,
    "page": "bog_dungeon_glow.png",
    "rect": [
-    1001,
+    1112,
     0,
     196,
     127

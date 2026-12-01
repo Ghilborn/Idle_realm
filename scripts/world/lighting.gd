@@ -37,7 +37,7 @@ const PROP_LIGHTS := {
 	"cauldron": [80.0, Color(0.55, 1.0, 0.5), 0.06, 18.0, 0.7],
 	"bog_iron_brazier": [175.0, Color(0.84, 0.92, 1.0), 0.12, 28.0, 0.95],
 	"bog_rot_fungi": [85.0, Color(0.75, 0.42, 0.34), 0.05, 14.0, 0.48],
-	"bog_cave_entrance": [260.0, Color(0.40, 1.0, 0.52), 0.10, 40.0, 1.1],
+	"bog_cave_entrance": [110.0, Color(0.40, 1.0, 0.52), 0.08, 34.0, 0.5],
 }
 
 

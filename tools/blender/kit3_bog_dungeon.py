@@ -722,19 +722,14 @@ def _bog_cave_entrance_base():
 
     # Sickly green witch-light welling out of the cave mouth: a soft glowing mist on the back wall and
     # a thin pool on the cave floor (glow voxels -> additive green glow sprite; faint green albedo by day).
-    sg = sub(S, -0.50, 0.50, 0.30, 0.46, 0.02, 1.44)
+    sg = sub(S, -0.52, 0.52, 0.28, 0.52, 0.02, 1.46)
     if sg is not None:
-        ex = (sg.X / 0.46) ** 2 + ((sg.Z - 0.62) / 0.78) ** 2
+        ex = (sg.X / 0.52) ** 2 + ((sg.Z - 0.70) / 0.95) ** 2
         ng = hsh(np.floor(sg.X / 0.030), np.floor(sg.Z / 0.030), 181)
-        core = (ex < 0.55 - 0.20 * ng) & (sg.Y > 0.40)
-        halo = (ex < 1.0 - 0.25 * ng) & (sg.Y > 0.36) & ~core
-        put(S, sg, core, bm("ghost_green"), 0.0, glow=True, noise=0.03)
+        core = (ex < 0.80 - 0.25 * ng) & (sg.Y > 0.36)
+        halo = (ex < 1.6 - 0.30 * ng) & (sg.Y > 0.32) & ~core
+        put(S, sg, core, bm("ghost_green"), -0.05, glow=True, noise=0.03)
         put(S, sg, halo, bm("ghost_green_dim"), 0.0, glow=True, noise=0.03)
-    sf = sub(S, -0.50, 0.50, -0.50, 0.46, 0.02, 0.05)
-    if sf is not None:
-        er = (sf.X / 0.46) ** 2 + ((sf.Y - 0.10) / 0.56) ** 2
-        nf = hsh(np.floor(sf.X / 0.034), np.floor(sf.Y / 0.034), 183)
-        put(S, sf, (er < 0.65 - 0.3 * nf) & (sf.Z < 0.04), bm("ghost_green_dim"), 0.0, glow=True, noise=0.03)
 
     # 5 crumbling wet charcoal-stone & black-mud steps descending into pitch darkness
     step_specs = [
@@ -756,6 +751,14 @@ def _bog_cave_entrance_base():
                  np.where(lip & (k <= 2), bm("rock_grime") if k == 1 else bm("mud_wet"),
                  np.where(nz > 0.55, bm(m_a), bm(m_b))))
             put(S, st, in_st, mm, -0.04 * k + (nz - 0.5) * 0.10, noise=0.03)
+
+    # Green light pooling on the inner step treads (only voxels that exist: the top skin of the steps)
+    for (y0, y1, zk) in ((-0.18, 0.10, 0.060), (0.10, 0.42, 0.036)):
+        st = sub(S, -0.34, 0.34, y0, y1, max(zk - 0.03, 0.0), zk + GV)
+        if st is not None:
+            nz = hsh(np.floor(st.X / 0.04), np.floor(st.Y / 0.04), 191)
+            rr = (st.X / 0.34) ** 2
+            put(S, st, S.occ[st.sl] & (rr < 0.9 - 0.4 * nz), bm("ghost_green_dim"), 0.0, glow=True, noise=0.03)
 
     # --- 4. Heavy rotting dark timber lintel beams, crooked jamb posts & knee braces ---
     # Left & right vertical rotting jamb posts framing the jagged mouth (proud of the rock face!)

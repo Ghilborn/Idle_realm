@@ -315,7 +315,7 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 class BogKit extends Node2D:
 	const SHEET := "bog_dungeon"
 	const GROTTO_GREEN := Color(0.40, 1.0, 0.52)
-	const GROTTO_GREEN_DIM := Color(0.55, 0.95, 0.62)
+	const GROTTO_LANTERN := Color(0.84, 0.92, 1.0)
 	const HALF_W := 32.0
 	const HALF_H := 16.0
 	const STRIP := 4.0
@@ -352,6 +352,35 @@ class BogKit extends Node2D:
 		func _draw() -> void:
 			for it: Array in _items:
 				draw_texture_rect_region(it[0], it[1], it[2])
+
+	## The green light filling the cave mouth: a fan of additive triangles over the arch opening (bright in
+	## the middle, deeper in, fading to the rim), at a day strength and brighter at night. Points are the
+	## arch outline in screen space, relative to this node.
+	class _MouthGlow extends Node2D:
+		var ring: PackedVector2Array
+		var mid: Vector2
+		var tint := Color(0.40, 1.0, 0.52)
+		var _seen := -1.0
+
+		func _ready() -> void:
+			var m := CanvasItemMaterial.new()
+			m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+			material = m
+			z_as_relative = false
+			z_index = 1
+
+		func _process(_d: float) -> void:
+			if absf(Lighting.night - _seen) > 0.01:
+				_seen = Lighting.night
+				queue_redraw()
+
+		func _draw() -> void:
+			var k := lerpf(0.34, 0.9, clampf(Lighting.night, 0.0, 1.0))
+			var c_mid := Color(tint.r, tint.g, tint.b, 0.85 * k)
+			var c_rim := Color(tint.r, tint.g, tint.b, 0.30 * k)
+			for i in ring.size() - 1:
+				draw_polygon(PackedVector2Array([mid, ring[i], ring[i + 1]]), PackedColorArray([c_mid, c_rim, c_rim]))
 
 	class _BogFallbackDecals extends Node2D:
 		var _items: Array = []  # Array of [Vector2 pos, String kind, int seed]
@@ -486,10 +515,14 @@ class BogKit extends Node2D:
 							drawn_prop_count += 1
 					# The mouth is 2x its old size: faint green lantern lights on the brackets, and a
 					# green witch-light spilling out of the door onto the ground in front.
-					_add_light(eu - 1.68, ev + 1.7, 64.0, 150.0, GROTTO_GREEN_DIM, 0.08, 0.5)
-					_add_light(eu + 1.68, ev + 1.7, 64.0, 150.0, GROTTO_GREEN_DIM, 0.08, 0.5)
-					_add_light(eu, ev + 1.55, 40.0, 300.0, GROTTO_GREEN, 0.10, 1.1, 0.4)
-					_add_light(eu, ev + 2.6, 6.0, 190.0, GROTTO_GREEN, 0.12, 0.7, 0.45)
+					_add_light(eu - 1.68, ev + 1.7, 64.0, 55.0, GROTTO_LANTERN, 0.08, 0.35)
+					_add_light(eu + 1.68, ev + 1.7, 64.0, 55.0, GROTTO_LANTERN, 0.08, 0.35)
+					# The door's light falls only on the ground in front of it: a wedge as wide as the arch,
+					# fading out over ~2 cells (nothing beside or behind the door is lit).
+					_add_mouth_glow(eu, ev)
+					var wedge := _add_light(eu, ev + 1.85, 0.0, 100.0, GROTTO_GREEN, 0.08, 1.0, 0.3)
+					wedge.texture = _wedge_texture()
+					wedge.texture_scale = 1.0
 			for pr: Dictionary in _grotto_kit.get("props", []):
 				_place_bog_prop(pr, show_all, rows_tall, rows_low, ground_items, decal_items, fb_decals)
 		elif not _layout.is_empty():
@@ -625,11 +658,59 @@ class BogKit extends Node2D:
 				_cut([st, BuildingKit.dest_rect(sm, at), BuildingKit.src_rect(sm)], fp, rows, 2)
 		return front_n
 
-	func _add_light(u: float, v: float, z_px: float, radius: float, color: Color, flicker: float, energy: float, day_floor := 0.0) -> void:
+	func _add_light(u: float, v: float, z_px: float, radius: float, color: Color, flicker: float, energy: float, day_floor := 0.0) -> LightGlow:
 		var g := Lighting.add(self, radius, color, _p(u, v, z_px), flicker, energy)
 		g.day_floor = day_floor
 		_lights.append(g)
 		light_count += 1
+		return g
+
+	## The arch opening (about 2 cells wide, ~2.6 cells high, on the front plane of the mouth), inset a little.
+	func _add_mouth_glow(eu: float, ev: float) -> void:
+		var g := _MouthGlow.new()
+		g.name = "MouthGlow"
+		var fv := ev + 1.22
+		var hw := 0.86
+		var spring := 60.0
+		var ring := PackedVector2Array()
+		ring.append(_p(eu - hw, fv, 4.0))
+		ring.append(_p(eu - hw, fv, spring))
+		for i in range(1, 12):
+			var a := PI * float(i) / 12.0
+			ring.append(_p(eu - hw * cos(a), fv, spring + 38.0 * sin(a)))
+		ring.append(_p(eu + hw, fv, spring))
+		ring.append(_p(eu + hw, fv, 4.0))
+		ring.append(ring[0])
+		g.ring = ring
+		g.mid = _p(eu, fv - 0.5, 48.0)
+		add_child(g)
+
+	## A light texture shaped like the door's ground spill, in screen space (the game's +y runs down-left):
+	## starts at the centre pixel, as wide as the arch (about 1 cell each side), widening a little and
+	## fading over ~2.2 cells.
+	static var _wedge: Texture2D
+
+	static func _wedge_texture() -> Texture2D:
+		if _wedge != null:
+			return _wedge
+		var n := 256
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for py in n:
+			for px in n:
+				var xs := float(px - n / 2) + 0.5
+				var ys := float(py - n / 2) + 0.5
+				var du := (xs / HALF_W + ys / HALF_H) * 0.5
+				var dv := (ys / HALF_H - xs / HALF_W) * 0.5
+				var a := 0.0
+				if dv > -0.15:
+					var t := clampf(dv / 2.2, 0.0, 1.0)
+					var hw := 0.95 + 0.25 * dv
+					var side := clampf((hw - absf(du)) / 0.35, 0.0, 1.0)
+					var head := clampf((dv + 0.15) / 0.3, 0.0, 1.0)
+					a = side * head * pow(1.0 - t, 1.4)
+				img.set_pixel(px, py, Color(a, a, a, 1.0))
+		_wedge = ImageTexture.create_from_image(img)
+		return _wedge
 
 	func _depth_at(fp: Array, x: float) -> float:
 		return BuildingKit.front_at(fp, x / HALF_W) - SORT_BIAS

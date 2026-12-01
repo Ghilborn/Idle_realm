@@ -3,7 +3,7 @@
  "pages": [
   [
    "bog_dungeon.png",
-   1331,
+   1330,
    547
   ]
  ],
@@ -16,7 +16,7 @@
    "kind": "cell",
    "page": "bog_dungeon.png",
    "rect": [
-    882,
+    881,
     0,
     126,
     113
@@ -25,7 +25,7 @@
   },
   "bog_cave_entrance": {
    "anchor": [
-    276,
+    275,
     423
    ],
    "cells": [
@@ -39,7 +39,7 @@
    "rect": [
     0,
     0,
-    567,
+    566,
     547
    ],
    "shadow": true
@@ -52,7 +52,7 @@
    "kind": "cell",
    "page": "bog_dungeon.png",
    "rect": [
-    567,
+    566,
     0,
     119,
     215
@@ -68,7 +68,7 @@
    "lit": true,
    "page": "bog_dungeon.png",
    "rect": [
-    786,
+    785,
     0,
     96,
     137
@@ -83,7 +83,7 @@
    "kind": "cell",
    "page": "bog_dungeon.png",
    "rect": [
-    1008,
+    1007,
     0,
     125,
     105
@@ -99,7 +99,7 @@
    "lit": true,
    "page": "bog_dungeon.png",
    "rect": [
-    1133,
+    1132,
     0,
     94,
     91
@@ -114,7 +114,7 @@
    "kind": "cell",
    "page": "bog_dungeon.png",
    "rect": [
-    1227,
+    1226,
     0,
     104,
     68
@@ -129,7 +129,7 @@
    "kind": "cell",
    "page": "bog_dungeon.png",
    "rect": [
-    686,
+    685,
     0,
     100,
     201

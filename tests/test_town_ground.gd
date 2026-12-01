@@ -60,7 +60,7 @@ static func check_ground(gen: WorldGenerator = null) -> Array[String]:
 	for y in range(b.position.y, b.end.y):
 		for x in range(b.position.x, b.end.x):
 			var pc := Vector2i(x, y)
-			if gen.tile_at(pc) == WorldGenerator.Tile.ROAD and town.street_class(pc) == Settlement.STREET_NONE and gen.roads.kind_at(pc) > 0:
+			if gen.tile_at(pc) == WorldGenerator.Tile.ROAD and town.street_class(pc) == Settlement.STREET_NONE and gen.roads.kind_at(pc) == Roads.KIND_PATH:  # (a trade road through keeps its setts)
 				if _is_paving(TerrainArt.ground_tile(gen, pc, WorldGenerator.Tile.ROAD)):
 					fails.append("road through the bounds at %s (none of the town's streets) has setts" % pc)
 					break
@@ -80,15 +80,58 @@ static func check_ground(gen: WorldGenerator = null) -> Array[String]:
 		if town.street_class(kc) != "main":
 			fails.append("kerb on a cell that is not a main street: %s" % kc)
 			break
-	# a trade road cell outside every settlement: the road kit's cobble; a village street: a lane
-	var seen_trade := false
+	# a trade road outside every settlement: the market grade's setts, ending on a smooth curve (owner 2026-12-01): cells
+	# wholly inside are plain setts; edge cells are grass under the setts' field, and grass beside the road takes setts too
+	var full := 0
+	var edge := 0
+	var spill := 0
 	for i in 4000:
 		var c := Vector2i(300 + i % 60, 300 + i / 60 * 3)
-		if gen.tile_at(c) == WorldGenerator.Tile.ROAD and TerrainArt.town_at(gen, c) == null and gen.roads.kind_at(c) >= Roads.KIND_ROAD:
-			seen_trade = true
-			if not TerrainArt.TRADE_COBBLE.has(TerrainArt.ground_tile(gen, c, WorldGenerator.Tile.ROAD)):
-				fails.append("trade road cell %s is not the road kit's cobble" % c)
+		if gen.tile_at(c) != WorldGenerator.Tile.ROAD or TerrainArt.town_at(gen, c) != null or gen.roads.kind_at(c) < Roads.KIND_ROAD:
+			continue
+		var at := TerrainArt.ground_tile(gen, c, WorldGenerator.Tile.ROAD)
+		var rf := TerrainArt.road_field(gen, c)
+		if rf == TerrainArt.ROAD_FULL:
+			full += 1
+			if not TerrainArt.MARKET_COBBLE.has(at):
+				fails.append("trade road cell %s inside the road is not the market setts (%s)" % [c, at])
 				break
-	if not seen_trade:
+		elif rf != 0:
+			edge += 1
+			if GroundBlend.kind_of_tile(at) == GroundBlend.COBBLE or TerrainArt.ground_kind(gen, c, WorldGenerator.Tile.ROAD) != GroundBlend.COBBLE:
+				fails.append("trade road edge cell %s: ground %s should be grass, counted as cobble for its neighbours" % [c, at])
+				break
+		else:
+			fails.append("trade road cell %s has no setts field" % c)
+			break
+		for d: Vector2i in GroundBlend.DIRS:
+			if TerrainArt.road_field(gen, c + d) > 0 and gen.tile_at(c + d) != WorldGenerator.Tile.ROAD:
+				spill += 1
+	if full + edge == 0:
 		print("  (no trade-road cell found in the scan window; skipped)")
+	elif full == 0 or edge == 0 or spill == 0:
+		fails.append("trade road: %d cells inside, %d edge cells, %d spills onto the grass; expected some of each" % [full, edge, spill])
+	return fails
+
+
+## The setts' edge across a trade road's cells is smooth: a picture's field joins its neighbour's along their shared
+## edge (same samples), and a staircase of cells comes out as one straight-ish curve, not steps.
+static func check_road_field() -> Array[String]:
+	var fails: Array[String] = []
+	var gen := WorldCache.shared(7, GameData.load_json("res://data/world_gen.json"))
+	TerrainArt.build_tile_set()
+	var checked := 0
+	for i in 4000:
+		var c := Vector2i(300 + i % 60, 300 + i / 60 * 3)
+		var a := TerrainArt.road_field(gen, c)
+		var b := TerrainArt.road_field(gen, c + Vector2i(1, 0))
+		if a <= 0 or b <= 0:
+			continue
+		checked += 1
+		for k in 3:  # my +x column (samples 2, 5, 8) is my neighbour's -x column (0, 3, 6)
+			if (a >> (5 * (k * 3 + 2))) & 31 != (b >> (5 * (k * 3))) & 31:
+				fails.append("road field of %s and its +x neighbour differ on their shared edge" % c)
+				return fails
+	if checked == 0:
+		fails.append("no neighbouring trade-road edge cells found")
 	return fails

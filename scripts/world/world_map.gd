@@ -44,6 +44,7 @@ var load_radius_chunks := 3
 var ground: TileMapLayer
 var fog: TileMapLayer
 var blends: Array[TileMapLayer] = []
+var road_over: TileMapLayer  # a trade road's setts up to their smooth edge, over the grass carpet (GroundBlend.PAVED)
 var _blend_held: Dictionary = {}  # cell -> [[place, key], ...] of the fringes it shows
 ## Draw the soft edges between grounds? (Off in tests that only play: it is most of their time.)
 static var blending := true
@@ -89,6 +90,7 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 		add_child(water_view)  # (above the fringes, below the grass carpet and everything that stands: it stops at the fringes' coast line)
 		water_view.setup(self)
 	grass = _layer("Grass", -1, false)
+	road_over = _layer("RoadOver", -1, false)  # (after the carpet: the setts lie over its blades)
 	if OS.get_cmdline_user_args().has("--nocarpet"):
 		grass.visible = false  # dev: see the ground without the grass carpet
 	fog = _layer("Fog", -1, false)
@@ -707,9 +709,15 @@ func _draw_blend(cell: Vector2i) -> void:
 			var n := cell + d
 			around.append(TerrainArt.ground_kind(generator, n, tile_cached(n)))
 	var list: Array = GroundBlend.fringes(own, around, cell) if around.size() == 8 else []
+	# A trade road's setts end on a smooth curve (TerrainArt.road_field), drawn on RoadOver: no grass fringes on its cells,
+	# and its edge cells (grass ground under the curve) take the grass's overlays like the grass beside them.
+	var rf := TerrainArt.road_field(generator, cell) if around.size() == 8 else 0
+	var trade := rf != 0 and tile_cached(cell) == WorldGenerator.Tile.ROAD
+	if trade:
+		list = list.filter(func(e: Array) -> bool: return int(e[0]) != GroundBlend.GRASS)
 	# Overlay grounds (desert sand, meadow bloom, tall-grass meadow) as melted round blobs, over
 	# this cell and spilling softly onto its neighbours.
-	if own not in [GroundBlend.NONE, GroundBlend.WATER, GroundBlend.COBBLE] and around.size() == 8:
+	if (own not in [GroundBlend.NONE, GroundBlend.WATER, GroundBlend.COBBLE] or (trade and rf != TerrainArt.ROAD_FULL)) and around.size() == 8:
 		var mine := TerrainArt.overlays(generator, cell, tile_cached(cell))
 		var near: Array = []
 		for d in GroundBlend.DIRS:
@@ -738,6 +746,14 @@ func _draw_blend(cell: Vector2i) -> void:
 			blends[i].set_cell(cell, at.x, Vector2i(at.y, at.z))
 		else:
 			blends[i].erase_cell(cell)
+	var over := TerrainArt.road_over_mask(generator, cell) if rf != 0 else 0
+	if over != 0:
+		var pat := GroundBlend.tile_for(GroundBlend.PAVED, over)
+		GroundBlend.hold(pat)
+		held.append([pat, GroundBlend.key_of(GroundBlend.PAVED, over)])
+		road_over.set_cell(cell, pat.x, Vector2i(pat.y, pat.z))
+	else:
+		road_over.erase_cell(cell)
 	for h: Array in before:
 		GroundBlend.release(h[0], h[1])
 	if held.is_empty():
@@ -752,6 +768,7 @@ func _clear_blend(cell: Vector2i) -> void:
 	_blend_held.erase(cell)
 	for layer in blends:
 		layer.erase_cell(cell)
+	road_over.erase_cell(cell)
 
 
 ## Takes a mined-out rock off the map: plain ground until it regrows (overworld rocks

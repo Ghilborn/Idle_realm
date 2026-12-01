@@ -81,3 +81,17 @@ Production wiring is on feat/town-ground (no tmp branch needed for play): `Terra
 - Main streets (the kerbed ones) use the regular setts throughout the whole city.
 - District grades (market, rough) apply only to side streets, lanes, yards and squares inside their district.
 - Where grades meet, the change happens at a junction or kerb with a soft fringe, never down the middle of a road.
+
+
+## Tier 3, phase C (2026-12-01, after the owner's review)
+
+- One sett style per street: `TerrainArt.paving_grade` gives the fine setts to every cell of an open city's main streets (Kind MAIN, GATE, BRIDGE; `SettlementTown.is_kerbed_main`) and the district grade (market, rough) only to side streets, lanes, yards and squares. The per-cell border breakup is gone. For side streets the grade is the commonest district grade of the street cells within two cells (a tie takes the rougher one), so a street along a district border is one style across its width; a grade now changes only where the street kind changes (a junction with a main street or a square) or where a side street itself crosses a district border. Cached per town (`grade_cache`).
+- Ladder-like stripes in the rough grade: stones were tilted up to 1.4 voxel over 12 (`tilt` in `setts_field("rough")`), which voxelises to stepped stripes. Now tilt 0.4; rough tiles and masks re-rendered (`--job=rough,mask_rough`, about 8 min) and `terrain.png` rebuilt with `ground_town_patch.py ... sheet`.
+- Stray paving on grass: roads and footpaths that pass through a settlement's bounds without being one of its streets (`street_class` none, `roads.kind_at` > 0) got city setts (482 cells in seed 7). They are now drawn as outside the town: trade-road cobble (road kit) for roads, beaten earth for paths. The farm "trade road" frame was in fact the city's kerbed main street (fine setts are right there); real trade roads use `TRADE_COBBLE`.
+- Villages: no `village` POI exists in any seed now (`pois.json` has no village type, `_extra_village_site` returns nothing, `extra_chance` 0), so a village could not be shot. The code path (dirt lanes, dirt under stalls) is unchanged; the frame shows the town Packhythe, whose side streets are lanes.
+
+### Decisions for the owner (phase C)
+- Side streets crossing a district border change grade once, at the border (no blend tile), unless a junction is there first; main streets never change. If that still reads wrong, the next step is one grade per street segment (needs street ids from the layout).
+- Squares (plazas) and gates stay district-graded / fine as described; a main street entering a market plaza changes from fine to market setts at the plaza's edge.
+- Towns keep market setts on their main street and plaza (and under their plaza stalls) with lanes on side streets, since there are no villages to apply the "no setts" rule to. Say if towns should be lanes only.
+- Wall-foot cells of the city walls and the castle keep fine setts (tier 3B decision); the castle wood planter strip is untouched.

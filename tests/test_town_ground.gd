@@ -33,7 +33,7 @@ static func check_ground(gen: WorldGenerator = null) -> Array[String]:
 			var c := Vector2i(x, y)
 			var t := gen.tile_at(c)
 			var at := TerrainArt.ground_tile(gen, c, t)
-			if t == WorldGenerator.Tile.ROAD and town.street_class(c) != "alley":
+			if t == WorldGenerator.Tile.ROAD and town.street_class(c) != "alley" and town.street_class(c) != Settlement.STREET_NONE:
 				streets += 1
 				if not _is_paving(at):
 					fails.append("street cell %s has ground %s, not setts" % [c, at])
@@ -45,6 +45,22 @@ static func check_ground(gen: WorldGenerator = null) -> Array[String]:
 					fails.append("castle or wall cell %s has bare earth %s, not stone" % [c, at])
 				else:
 					stone += 1
+	# owner rule: a main street keeps the fine setts along its whole length (and a footpath through the bounds is no street)
+	var main_cells := 0
+	for kc2: Vector2i in town.street_kerbs:
+		main_cells += 1
+		if TerrainArt.paving_grade(gen, kc2) != 0:
+			fails.append("kerbed main street cell %s has grade %d, not the fine setts" % [kc2, TerrainArt.paving_grade(gen, kc2)])
+			break
+	if main_cells == 0:
+		fails.append("no kerbed main street cells")
+	for y in range(b.position.y, b.end.y):
+		for x in range(b.position.x, b.end.x):
+			var pc := Vector2i(x, y)
+			if gen.tile_at(pc) == WorldGenerator.Tile.ROAD and town.street_class(pc) == Settlement.STREET_NONE and gen.roads.kind_at(pc) > 0:
+				if _is_paving(TerrainArt.ground_tile(gen, pc, WorldGenerator.Tile.ROAD)):
+					fails.append("road through the bounds at %s (none of the town's streets) has setts" % pc)
+					break
 	if streets < 200:
 		fails.append("only %d street cells seen" % streets)
 	if masked < 20:

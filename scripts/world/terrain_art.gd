@@ -370,18 +370,37 @@ static func _grade_raw(gen: WorldGenerator, tn: SettlementTown, cell: Vector2i) 
 	return 0
 
 
-## The grade with the borders between grades broken up: a border cell takes the neighbour's grade now and then (by its hash), so the
-## change from one grade to the next is ragged, not a straight line of cells.
+## The grade of a cell's paving. One style along a street (owner rule): the kerbed main streets of an open city are the fine setts
+## throughout; the district grades apply to side streets, lanes, yards and squares inside their district. A grade changes only where
+## the street kind changes (a junction) or at a kerb, never cell by cell down a road.
 static func paving_grade(gen: WorldGenerator, cell: Vector2i) -> int:
 	var tn := town_at(gen, cell)
+	if tn == null:
+		return 0
+	if tn.is_kerbed_main(cell):
+		return 0
+	var cached = tn.grade_cache.get(cell)
+	if cached != null:
+		return int(cached)
 	var g := _grade_raw(gen, tn, cell)
-	if g < 0 or tn == null:
-		return g
-	if gen.cell_random(cell, 41) < 0.5:
-		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var og := _grade_raw(gen, tn, cell + d)
-			if og >= 0 and og != g and gen.cell_random(cell, 42) < 0.5:
-				return og
+	if g >= 0:
+		# a street that runs along a district border is one style across its width too: the commonest grade of the street cells
+		# within two cells (a tie takes the rougher one, so both lanes of a street on a border agree)
+		var votes := [0, 0, 0]
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				var c := cell + Vector2i(dx, dy)
+				if gen.tile_at(c) != WorldGenerator.Tile.ROAD or tn.is_kerbed_main(c):
+					continue
+				var og := _grade_raw(gen, tn, c)
+				if og >= 0:
+					votes[og] += 1
+		var best := g
+		for k in 3:
+			if votes[k] >= votes[best] and votes[k] > 0:
+				best = k
+		g = best
+	tn.grade_cache[cell] = g
 	return g
 
 
@@ -463,6 +482,8 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 						here_town = vp.get("town")
 				if here_town != null and here_town.street_class(cell) == "alley":
 					return _tp(ROAD_DIRT, cell)  # alleys and the mine lane: beaten earth
+				if settled and here_town != null and here_town.street_class(cell) == Settlement.STREET_NONE and gen.roads.kind_at(cell) > 0:
+					settled = false  # a road tile inside the settlement's bounds that is none of its streets: a trade road passing through, drawn as one outside
 				if settled:
 					return street_paving(gen, cell)  # setts by district (a village: lanes)
 				return _pick(TRADE_COBBLE, r) if gen.roads.kind_at(cell) >= Roads.KIND_ROAD else _tp(ROAD_DIRT, cell)  # the road kit's cobble on trade roads, dirt lanes on paths

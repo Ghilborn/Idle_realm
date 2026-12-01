@@ -152,7 +152,7 @@ def setts_field(kind, seed):
     cfg = {"main": dict(nx=11, ny=12, jit=0.28, wt=0.40, warp=4.0, hs=(5, 1.5), er=5.0, gap=1.1, tilt=0.2, dark=0.03),
            "side": dict(nx=9, ny=10, jit=0.30, wt=0.40, warp=4.0, hs=(5, 1.6), er=5.0, gap=1.3, tilt=0.25, dark=0.04),
            "market": dict(nx=8, ny=10, jit=0.34, wt=0.45, warp=5.0, hs=(4, 2.5), er=6.0, gap=1.4, tilt=0.45, dark=0.05),
-           "rough": dict(nx=6, ny=8, jit=0.42, wt=0.8, warp=6.0, hs=(3, 4.5), er=6.0, gap=3.6, tilt=1.4, dark=0.06)}[kind]
+           "rough": dict(nx=6, ny=8, jit=0.42, wt=0.8, warp=6.0, hs=(3, 4.5), er=6.0, gap=3.6, tilt=0.4, dark=0.06)}[kind]
     sid, e, sdx, sdy = voronoi(cfg["nx"], cfg["ny"], cfg["jit"], seed, wt=cfg.get("wt", 0.0), warp=cfg.get("warp", 0.0))
     p, w, dark = PAL_SETT[kind]
     # per stone attributes

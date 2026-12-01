@@ -325,6 +325,15 @@ func _build_street_kerbs() -> void:
 var paved_props: Dictionary = {}
 
 
+## Paving grade per street cell (TerrainArt.paving_grade caches here).
+var grade_cache: Dictionary = {}
+
+
+## Is this world cell part of a main street of an open city (Kind.MAIN, and the gates and bridges it runs through)? Those streets keep the fine setts along their whole length.
+func is_kerbed_main(cell: Vector2i) -> bool:
+	return planting != null and _has(cell) and [SettlementLayout.Kind.MAIN, SettlementLayout.Kind.GATE, SettlementLayout.Kind.BRIDGE].has(int(layout.kind[_li(cell)]))
+
+
 ## Is this world cell an edge cell of a planted island (it shows paving with the curved kerb and grass on it)?
 func is_island_edge(cell: Vector2i) -> bool:
 	return island_pieces.has(cell)

@@ -581,7 +581,7 @@ func _start_cell() -> Vector2i:
 				if p["type"] == want:
 					_start_poi = p
 					var c: Vector2i = p["center"]
-					var d_start := 2 if want == "swamp_grotto" else 0
+					var d_start := (int(_user_arg("dist")) if _user_arg("dist") != "" else 2) if want == "swamp_grotto" else 0  # --dist=N: N cells below the door (screenshots)
 					for d in range(d_start, 8):
 						if generator.is_walkable(c + Vector2i(0, d)):
 							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])

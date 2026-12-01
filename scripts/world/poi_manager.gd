@@ -353,14 +353,31 @@ class BogKit extends Node2D:
 			for it: Array in _items:
 				draw_texture_rect_region(it[0], it[1], it[2])
 
-	## The green light filling the cave mouth: a fan of additive triangles over the arch opening (bright in
-	## the middle, deeper in, fading to the rim), at a day strength and brighter at night. Points are the
-	## arch outline in screen space, relative to this node.
+	## The green light filling the cave mouth: one soft additive blob (brightest low and deep in the middle,
+	## fading to nothing before the arch edges, no outline), laid on the opening's plane. `quad` = the four
+	## corners in screen space (left-bottom, left-top, right-top, right-bottom).
 	class _MouthGlow extends Node2D:
-		var ring: PackedVector2Array
-		var mid: Vector2
+		static var _tex: Texture2D
+		var quad := PackedVector2Array()
 		var tint := Color(0.40, 1.0, 0.52)
 		var _seen := -1.0
+
+		static func blob() -> Texture2D:
+			if _tex == null:
+				var w := 128
+				var h := 160
+				var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+				for y in h:
+					for x in w:
+						var nx := (float(x) + 0.5) / float(w) * 2.0 - 1.0
+						var ny := (float(y) + 0.5) / float(h)  # 0 top .. 1 bottom
+						# brightest low and deep (around 62% down), soft all round, clear at the border
+						var d := (nx / 0.97) * (nx / 0.97) + ((ny - 0.60) / 0.55) * ((ny - 0.60) / 0.55)
+						var a := clampf(1.0 - d, 0.0, 1.0)
+						a = a * a * (3.0 - 2.0 * a)
+						img.set_pixel(x, y, Color(1, 1, 1, a))
+				_tex = ImageTexture.create_from_image(img)
+			return _tex
 
 		func _ready() -> void:
 			var m := CanvasItemMaterial.new()
@@ -376,11 +393,10 @@ class BogKit extends Node2D:
 				queue_redraw()
 
 		func _draw() -> void:
-			var k := lerpf(0.34, 0.9, clampf(Lighting.night, 0.0, 1.0))
-			var c_mid := Color(tint.r, tint.g, tint.b, 0.85 * k)
-			var c_rim := Color(tint.r, tint.g, tint.b, 0.30 * k)
-			for i in ring.size() - 1:
-				draw_polygon(PackedVector2Array([mid, ring[i], ring[i + 1]]), PackedColorArray([c_mid, c_rim, c_rim]))
+			var k := lerpf(0.48, 1.0, clampf(Lighting.night, 0.0, 1.0))
+			var c := Color(tint.r, tint.g, tint.b, 0.9 * k)
+			draw_polygon(quad, PackedColorArray([c, c, c, c]),
+				PackedVector2Array([Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1)]), blob())
 
 	class _BogFallbackDecals extends Node2D:
 		var _items: Array = []  # Array of [Vector2 pos, String kind, int seed]
@@ -520,7 +536,7 @@ class BogKit extends Node2D:
 					# The door's light falls only on the ground in front of it: a wedge as wide as the arch,
 					# fading out over ~2 cells (nothing beside or behind the door is lit).
 					_add_mouth_glow(eu, ev)
-					var wedge := _add_light(eu, ev + 1.85, 0.0, 100.0, GROTTO_GREEN, 0.08, 1.0, 0.3)
+					var wedge := _add_light(eu, ev + 1.5, 0.0, 100.0, GROTTO_GREEN, 0.06, 2.4, 0.7)
 					wedge.texture = _wedge_texture()
 					wedge.texture_scale = 1.0
 			for pr: Dictionary in _grotto_kit.get("props", []):
@@ -670,19 +686,9 @@ class BogKit extends Node2D:
 		var g := _MouthGlow.new()
 		g.name = "MouthGlow"
 		var fv := ev + 1.22
-		var hw := 0.86
-		var spring := 60.0
-		var ring := PackedVector2Array()
-		ring.append(_p(eu - hw, fv, 4.0))
-		ring.append(_p(eu - hw, fv, spring))
-		for i in range(1, 12):
-			var a := PI * float(i) / 12.0
-			ring.append(_p(eu - hw * cos(a), fv, spring + 38.0 * sin(a)))
-		ring.append(_p(eu + hw, fv, spring))
-		ring.append(_p(eu + hw, fv, 4.0))
-		ring.append(ring[0])
-		g.ring = ring
-		g.mid = _p(eu, fv - 0.5, 48.0)
+		var hw := 1.0
+		# above the threshold slab (z) so the slab's top face is left to the ground wedge
+		g.quad = PackedVector2Array([_p(eu - hw, fv, 16.0), _p(eu - hw, fv, 112.0), _p(eu + hw, fv, 112.0), _p(eu + hw, fv, 16.0)])
 		add_child(g)
 
 	## A light texture shaped like the door's ground spill, in screen space (the game's +y runs down-left):

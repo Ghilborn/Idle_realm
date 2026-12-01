@@ -46,6 +46,8 @@ uniform vec3 wave_angles = vec3(0.45, 1.25, -0.7);  // radians: three wave direc
 uniform vec3 wave_scales = vec3(1.0, 1.7, 2.6);
 uniform float warp_amount = 0.6;  // cells: how far the plane is warped before the waves
 uniform float foam_alpha = 0.5;
+uniform float swamp_calm = 1.0;  // 0..1: how much of the wave slope a swamp keeps (1 = as a lake, low = still, murky)
+uniform float swamp_weed = 0.7;  // baked duckweed blotches in swamp water (0 = none: lily pads and duckweed are floating sprites, see water_view.gd)
 uniform float foam_break = 0.5;  // 0..1: more of the surf line is broken away
 
 varying vec2 pp;
@@ -155,7 +157,7 @@ void fragment() {
 			n3x = n.x;
 		}
 	}
-	vec2 slope = sl * ripple_strength * 0.045;
+	vec2 slope = sl * ripple_strength * 0.045 * mix(1.0, swamp_calm, swamp);
 	vec3 nrm = normalize(vec3(-slope, 1.0));
 	vec3 light = normalize(vec3(-0.55, -0.45, 0.7));  // upper left, like the art
 	float shade = dot(nrm, light) - dot(vec3(0.0, 0.0, 1.0), light);
@@ -185,8 +187,8 @@ void fragment() {
 
 	// Duckweed in swamps.
 	float weed = smoothstep(0.58, 0.72, noised(rot2(wq, 0.8) * 1.7 + 9.0).x) * swamp;
-	col = mix(col, vec3(0.34, 0.50, 0.16), weed * 0.7);
-	alpha = mix(alpha, 0.97, weed * 0.7);
+	col = mix(col, vec3(0.34, 0.50, 0.16), weed * swamp_weed);
+	alpha = mix(alpha, 0.97, weed * swamp_weed);
 
 	// Foam: a thin, blue-tinted, partly transparent surf line that breaks into dashes of varying width, a fainter
 	// second line behind it, and a few flecks on the highest crests.

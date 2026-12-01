@@ -324,4 +324,5 @@ def main():
             print(f"v6 {name} {time.time() - t:.1f}s", flush=True)
 
 
-main()
+if os.environ.get("GROUND_V6_NO_MAIN") != "1":
+    main()

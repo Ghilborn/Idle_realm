@@ -25,14 +25,14 @@
 			0.46
 		],
 		"swamp_shallow": [
-			0.28,
-			0.4,
-			0.22
+			0.15,
+			0.27,
+			0.19
 		],
 		"swamp_deep": [
-			0.07,
-			0.15,
-			0.12
+			0.04,
+			0.11,
+			0.1
 		],
 		"foam": [
 			0.8,
@@ -58,8 +58,8 @@
 	"alpha": {
 		"shallow": 0.3,
 		"deep": 0.88,
-		"swamp_shallow": 0.62,
-		"swamp_deep": 0.96,
+		"swamp_shallow": 0.84,
+		"swamp_deep": 0.98,
 		"mid": 0.52
 	},
 	"motion": {
@@ -91,7 +91,9 @@
 		],
 		"warp_amount": 0.7,
 		"foam_alpha": 0.65,
-		"foam_break": 0.5
+		"foam_break": 0.5,
+		"swamp_calm": 0.3,
+		"swamp_weed": 0.0
 	},
 	"coast": {
 		"sigma": 1.2,
@@ -113,5 +115,36 @@
 		"file": "res://assets/rendered/seaweed.png",
 		"variants": 6,
 		"cell": 128
+	},
+	"floaters": {
+		"file": "res://assets/rendered/swamp_floaters.png",
+		"cell": 128,
+		"foot": [
+			64,
+			98
+		],
+		"scale": 1.0,
+		"pads": {
+			"variants": [
+				0,
+				1,
+				2,
+				3
+			],
+			"density": 0.07,
+			"min_shore": 1
+		},
+		"duckweed": {
+			"variants": [
+				4,
+				5,
+				6,
+				7
+			],
+			"density_shore": 0.55,
+			"density_open": 0.05,
+			"max_shore": 2
+		},
+		"offset": 0.38
 	}
 }

@@ -37,6 +37,8 @@ var _weed_foot := Vector2(64, 98)
 var _weed_variants := 6
 var _weed_cell := 128
 var _weeds: Dictionary = {}  # chunk -> Array of the sprites
+var _float_cfg: Dictionary = {}  # data/water.json "floaters": lily pads and duckweed on swamp water (sprites on the water, children of its polygon)
+var _float_tex: Texture2D
 var _jobs: Dictionary = {}  # chunk -> {task, image}: fields being baked on a worker thread
 var _max_depth := 6.0
 var _pond_per_cell := 0.7  # pond depth gained per cell in from the shore
@@ -83,6 +85,10 @@ func setup(map: WorldMap) -> void:
 	var wf := String(sw.get("file", ""))
 	if wf != "" and ResourceLoader.exists(wf):
 		_weed_tex = load(wf) as Texture2D
+	_float_cfg = cfg.get("floaters", {})
+	var ff := String(_float_cfg.get("file", ""))
+	if ff != "" and ResourceLoader.exists(ff):
+		_float_tex = load(ff) as Texture2D
 	_coast_img = Image.create(COAST_N, COAST_N, false, Image.FORMAT_RG8)
 	_coast_img.fill(Color8(255, 255, 0))  # (all land, far from any coast)
 	_coast_tex = ImageTexture.create_from_image(_coast_img)
@@ -209,7 +215,7 @@ func step(focus: Vector2i) -> void:
 		if ThreadJobs.is_done(job["task"]):
 			ThreadJobs.wait(job["task"])
 			_jobs.erase(chunk)
-			_show(chunk, job["image"], job["weeds"])
+			_show(chunk, job["image"], job["weeds"], job["floats"])
 	if _queue.is_empty() or _jobs.size() >= 2:
 		return
 	var best := 0
@@ -228,6 +234,7 @@ func step(focus: Vector2i) -> void:
 	var job := {"image": null}
 	job["task"] = ThreadJobs.start(func() -> void: job["image"] = build_field(raw["wet"], raw["depth"], raw["swamp"], int(raw["n"]), raw["q"]))
 	job["weeds"] = raw["weeds"]
+	job["floats"] = raw["floats"]
 	_jobs[chunk] = job
 
 
@@ -270,7 +277,7 @@ func _write_coast(chunk: Vector2i, f: Dictionary) -> void:
 	_coast_dirty = true
 
 
-func _show(chunk: Vector2i, img: Image, weeds: Array = []) -> void:
+func _show(chunk: Vector2i, img: Image, weeds: Array = [], floats: Array = []) -> void:
 	if img == null:
 		_nodes[chunk] = null
 		return
@@ -307,6 +314,19 @@ func _show(chunk: Vector2i, img: Image, weeds: Array = []) -> void:
 		sp.position = _cell_point(Vector2(wd[0]) + Vector2(float(wd[2]), float(wd[3])))
 		_weed_root.add_child(sp)
 		sprites.append(sp)
+	var fcell := int(_float_cfg.get("cell", 128))
+	var ft: Array = _float_cfg.get("foot", [64, 98])
+	for fl: Array in floats:  # lily pads and duckweed: on the water, so children of its polygon (drawn after it)
+		var sp := Sprite2D.new()
+		sp.texture = _float_tex
+		sp.region_enabled = true
+		sp.region_rect = Rect2(int(fl[1]) * fcell, 0, fcell, fcell)
+		sp.centered = false
+		sp.offset = -Vector2(float(ft[0]), float(ft[1]))
+		sp.flip_h = bool(fl[4])
+		sp.scale = Vector2.ONE * (TerrainArt.layer_scale() * float(_float_cfg.get("scale", 1.0)))
+		sp.position = _cell_point(Vector2(fl[0]) + Vector2(float(fl[2]), float(fl[3])))
+		poly.add_child(sp)
 	if not sprites.is_empty():
 		_weeds[chunk] = sprites
 
@@ -321,6 +341,45 @@ func _cell_point(c: Vector2) -> Vector2:
 
 ## What a chunk's field is made from: {wet, depth, swamp, n} on an n x n grid of cells (the chunk and GRID_MARGIN cells
 ## round it), or {} when no water is in it.
+## Floating swamp sprites (seeded by the world seed and the cell, never baked into a tile): lily pads from `pads.min_shore`
+## cells off the shore at about `pads.density`, duckweed clusters hugging the shore (up to `duckweed.max_shore` cells out,
+## thinning with distance) and a few in open water. [[cell, variant, offset x, offset y, flip], ...]
+func _float_cells(wet: PackedFloat32Array, swamp: PackedFloat32Array, chunk: Vector2i, n: int, gen: WorldGenerator) -> Array:
+	var out: Array = []
+	if _float_tex == null or _float_cfg.is_empty():
+		return out
+	var pads: Dictionary = _float_cfg.get("pads", {})
+	var dw: Dictionary = _float_cfg.get("duckweed", {})
+	var pv: Array = pads.get("variants", [])
+	var dv: Array = dw.get("variants", [])
+	var off := float(_float_cfg.get("offset", 0.38))
+	var o := chunk * _chunk - Vector2i.ONE * GRID_MARGIN
+	for y in range(GRID_MARGIN, GRID_MARGIN + _chunk):
+		for x in range(GRID_MARGIN, GRID_MARGIN + _chunk):
+			var i := y * n + x
+			if wet[i] < 0.5 or swamp[i] < 0.5:
+				continue
+			var dist := 3  # cells to the nearest dry cell (1 = beside the shore), 3 = at least that far
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					if wet[(y + dy) * n + x + dx] < 0.5:
+						dist = mini(dist, maxi(absi(dx), absi(dy)))
+			var cell := o + Vector2i(x, y)
+			if not pv.is_empty() and dist >= int(pads.get("min_shore", 1)) and gen.cell_random(cell, 51) < float(pads.get("density", 0.07)):
+				out.append([cell, int(pv[int(gen.cell_random(cell, 52) * pv.size()) % pv.size()]), (gen.cell_random(cell, 53) - 0.5) * 2.0 * off,
+					(gen.cell_random(cell, 54) - 0.5) * 2.0 * off, gen.cell_random(cell, 55) < 0.5])
+			if dv.is_empty():
+				continue
+			var p := float(dw.get("density_open", 0.05))
+			if dist <= int(dw.get("max_shore", 2)):
+				p = float(dw.get("density_shore", 0.55)) / float(dist)
+			for k in 2:  # up to two clusters a cell
+				if gen.cell_random(cell, 56 + k * 5) < p * (1.0 if k == 0 else 0.5):
+					out.append([cell, int(dv[int(gen.cell_random(cell, 57 + k * 5) * dv.size()) % dv.size()]), (gen.cell_random(cell, 58 + k * 5) - 0.5) * 2.0 * off,
+						(gen.cell_random(cell, 59 + k * 5) - 0.5) * 2.0 * off, gen.cell_random(cell, 60 + k * 5) < 0.5])
+	return out
+
+
 ## Where seaweed grows: water cells at least two cells from any shore (all eight neighbours wet), about `density` of them by
 ## a hash of the world seed and the cell. [[cell, variant, offset x, offset y, flip], ...]
 func _weed_cells(chunk: Vector2i, wet: PackedFloat32Array, n: int, gen: WorldGenerator) -> Array:
@@ -385,7 +444,7 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 	var cf := CoastField.field_of(chunk)
 	if cf.is_empty():
 		return {"wait": true}
-	return {"wet": wet, "depth": depth, "swamp": swamp, "n": n, "q": cf["q"], "weeds": _weed_cells(chunk, wet, n, gen)}
+	return {"wet": wet, "depth": depth, "swamp": swamp, "n": n, "q": cf["q"], "weeds": _weed_cells(chunk, wet, n, gen), "floats": _float_cells(wet, swamp, chunk, n, gen)}
 
 
 ## Distance (in cells, chamfer) from each cell to the nearest dry one: 0 on land, ~0.5 in a wet cell next to land.

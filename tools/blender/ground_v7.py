@@ -200,4 +200,5 @@ def main():
                 print(f"v7 {name} {time.time() - t:.1f}s", flush=True)
 
 
-main()
+if os.environ.get("GROUND_V7_NO_MAIN") != "1":
+    main()

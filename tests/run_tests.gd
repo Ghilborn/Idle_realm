@@ -972,7 +972,7 @@ func _test_swamp_flora() -> void:
 		return
 	var img := src.texture.get_image()
 	var cp := TerrainArt.cell_px()
-	for name: String in TerrainArt.SWAMP_TREES.keys() + TerrainArt.SWAMP_DECOR.keys():
+	for name: String in TerrainArt.SWAMP_TREES.keys() + TerrainArt.SWAMP_DECOR.keys() + TerrainArt.SWAMP_LIVELY.keys():
 		_check(TerrainArt.swamp_frames.has(name), "swamp frame '%s' is not in the sheet json" % name)
 		if not TerrainArt.swamp_frames.has(name):
 			continue
@@ -985,6 +985,7 @@ func _test_swamp_flora() -> void:
 	var g := _gen(7)
 	var trees := 0
 	var decor := 0
+	var lively := 0
 	var elsewhere := 0
 	for y in range(-1500, 1500, 7):
 		for x in range(-1500, 1500, 7):
@@ -1002,11 +1003,14 @@ func _test_swamp_flora() -> void:
 					_check(String(TerrainArt.swamp_names[o]) in TerrainArt.SWAMP_TREES, "swamp tree drew decor '%s'" % TerrainArt.swamp_names[o])
 				else:
 					decor += 1
+					if String(TerrainArt.swamp_names[o]) in TerrainArt.SWAMP_LIVELY:
+						lively += 1
 					_check(g.is_walkable(c), "swamp decor should not block")
-					_check(String(TerrainArt.swamp_names[o]) in TerrainArt.SWAMP_DECOR, "swamp decor drew tree '%s'" % TerrainArt.swamp_names[o])
+					_check((String(TerrainArt.swamp_names[o]) in TerrainArt.SWAMP_DECOR or String(TerrainArt.swamp_names[o]) in TerrainArt.SWAMP_LIVELY), "swamp decor drew tree '%s'" % TerrainArt.swamp_names[o])
 			elif not swamp and from_swamp:
 				elsewhere += 1
 	_check(trees > 0 and decor > 0, "found %d swamp trees and %d decor cells in the sample" % [trees, decor])
+	_check(lively > decor * 0.45 and lively < decor * 0.75, "lively plants should be about 60%% of swamp decor: %d of %d" % [lively, decor])
 	_check(elsewhere == 0, "%d non-swamp cells draw swamp flora" % elsewhere)
 
 

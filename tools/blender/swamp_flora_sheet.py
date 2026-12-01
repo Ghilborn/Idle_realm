@@ -24,10 +24,12 @@ CELL = 128
 SHEET_W = 16  # cells
 # name -> (frame height, ground distance from the frame bottom) as in swamp_flora.MODELS
 FRAMES = {
-    "cypress_a": (576, 80), "cypress_b": (640, 80), "twisted_a": (512, 80), "twisted_b": (576, 80),
-    "sapling_a": (320, 48), "sapling_b": (352, 48), "stump": (256, 56), "snag": (384, 56), "log": (256, 72),
+    "cypress_a": (864, 110), "cypress_b": (960, 110), "twisted_a": (768, 110), "twisted_b": (864, 110),
+    "sapling_a": (480, 72), "sapling_b": (528, 72), "stump": (320, 66), "snag": (576, 84), "log": (256, 72),
     "cattails": (288, 40), "reeds": (240, 40), "fern": (192, 40), "moss_mound": (176, 40),
     "glow_mushroom": (216, 40), "glow_reed": (240, 40), "bog_flower": (192, 36),
+    "fern_b1": (288, 50), "fern_b2": (336, 50), "fern_b3": (256, 50), "fiddlehead": (256, 40), "lime_moss_a": (192, 40),
+    "lime_moss_b": (192, 40), "bog_leaf": (288, 50), "flowers_yellow": (224, 36), "flowers_white": (224, 36), "leaf_shrub": (320, 50),
 }
 
 

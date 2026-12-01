@@ -430,6 +430,10 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			var biome := gen.biome_at(cell)
 			if biome == WorldGenerator.Biome.DESERT:
 				return NONE  # desert decor is all painted extras (see object_source)
+			if swamp_ready and biome == WorldGenerator.Biome.SWAMP:
+				var lively := swamp_lively(gen, cell)
+				if lively != "":
+					return swamp_cell(lively)  # clusters of bright, healthy plants among the dark decor
 			if gen.region_value(cell, 7) > 0.58 and gen.cell_random(cell, 4) < minf(0.55, BIOME_DECOR_CHANCE[biome] * 3.5):  # bushes and ferns in thickets
 				if swamp_ready and biome == WorldGenerator.Biome.SWAMP:
 					return swamp_cell(_pick_named(SWAMP_DECOR, r))
@@ -850,6 +854,15 @@ const SWAMP_DECOR := {
 	"cattails": 1.5, "reeds": 1.5, "fern": 1.5, "moss_mound": 1.3, "log": 1.0, "stump": 0.8, "snag": 0.8,
 	"bog_flower": 0.5, "glow_mushroom": 0.3, "glow_reed": 0.3,
 }  # (the glowing ones are sparse accents; their additive night glow sprites are not wired yet)
+## Bright, healthy plants (ferns, fiddleheads, lime moss, broadleaf, flowers, shrub) that stand in clusters of 2-5 on
+## swamp GRASS cells, against the dark dead decor of SWAMP_DECOR. Never blocking; seeded hashes only.
+const SWAMP_LIVELY := {
+	"fern_b1": 1.4, "fern_b2": 1.0, "fern_b3": 1.2, "fiddlehead": 0.8, "lime_moss_a": 0.9, "lime_moss_b": 0.9,
+	"bog_leaf": 1.0, "flowers_yellow": 0.5, "flowers_white": 0.5, "leaf_shrub": 0.8,
+}
+const SWAMP_CLUSTER_BLOCK := 5  # cells; at most one cluster (a 3x3 patch, thinned) per block
+const SWAMP_CLUSTER_CHANCE := 0.95  # of blocks hold a cluster
+const SWAMP_CLUSTER_FILL := 0.42  # chance of each of the 8 cells round a cluster's centre
 static var swamp_ready := false
 static var swamp_frames := {}  # name -> {"cell": Vector2i, "size": Vector2i, "ground": Vector2i}
 static var swamp_names := {}  # atlas cell -> name
@@ -919,6 +932,18 @@ static func swamp_tree_name(gen: WorldGenerator, cell: Vector2i) -> String:
 		if apart:
 			return "cypress_" + v
 	return ("twisted_" if gen.cell_random(cell, 24) < 0.47 else "sapling_") + v
+
+
+static func swamp_lively(gen: WorldGenerator, cell: Vector2i) -> String:
+	var b := SWAMP_CLUSTER_BLOCK
+	var block := Vector2i(floori(cell.x / float(b)), floori(cell.y / float(b)))
+	if gen.cell_random(block, 901) >= SWAMP_CLUSTER_CHANCE:
+		return ""
+	var centre := Vector2i(block.x * b + 1 + int(gen.cell_random(block, 902) * (b - 2)), block.y * b + 1 + int(gen.cell_random(block, 903) * (b - 2)))
+	if cell != centre:
+		if absi(cell.x - centre.x) > 1 or absi(cell.y - centre.y) > 1 or gen.cell_random(cell, 904) >= SWAMP_CLUSTER_FILL:
+			return ""
+	return _pick_named(SWAMP_LIVELY, gen.cell_random(cell, 905))
 
 
 static func _pick_named(weights: Dictionary, r: float) -> String:

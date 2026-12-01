@@ -118,6 +118,8 @@ def main():
     if "patches" in what:
         patch("setts", lambda gx, gy: "setts_%d_%d" % ph(gx, gy))
         patch("rough", lambda gx, gy: "rough_%d_%d" % ph(gx, gy))
+        patch("market", lambda gx, gy: "market_%d_%d" % ph(gx, gy))
+        patch("districts", lambda gx, gy: "%s_%d_%d" % (("setts", "market", "rough")[min(2, gx // 2)], ph(gx, gy)[0], ph(gx, gy)[1]))
 
         def side(gx, gy):
             a, b = ph(gx, gy)
@@ -154,7 +156,7 @@ def main():
             return None
         patch("lane", lane)
     if "swap" in what:
-        t = np.concatenate([_terr[:20 * K], np.zeros((3 * K, _terr.shape[1], 4), np.float32)], 0)  # + row 20: the road kit's trade-road cobble; rows 21-22: floor halves
+        t = np.concatenate([_terr[:20 * K], np.zeros((4 * K, _terr.shape[1], 4), np.float32)], 0)  # + row 20: the road kit's trade-road cobble; rows 21-22: floor halves
         import json
         kit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "roads_kit")
         js = json.load(open(os.path.join(kit, "roads_ground.json")))
@@ -169,6 +171,10 @@ def main():
             t[10 * K:11 * K, n * K:(n + 1) * K] = tile("setts_%d_%d" % (a, (-b) % 3))
             t[10 * K:11 * K, (9 + n) * K:(10 + n) * K] = tile("lane_%d_%d" % (a, (-b) % 3))
         add_half(t)
+        for n in range(9):  # district grades: market setts row 23 cols 0-8, rough row 23 cols 9-17
+            a, b = n % 3, n // 3
+            t[23 * K:24 * K, n * K:(n + 1) * K] = tile("market_%d_%d" % (a, (-b) % 3))
+            t[23 * K:24 * K, (9 + n) * K:(10 + n) * K] = tile("rough_%d_%d" % (a, (-b) % 3))
         C.save_rgba(t, os.path.join(out, "terrain_swap.png"))
         print("swap", flush=True)
 

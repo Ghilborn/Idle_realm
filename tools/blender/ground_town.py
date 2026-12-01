@@ -52,7 +52,8 @@ def pal(hexes):
 PAL_SETT = {
     "main": (pal(["#b4b7bd", "#aeb2ba", "#babbbd", "#b1b4bb", "#b8b5af", "#a8abb3"]), [3, 3, 2, 2, 1.5, 1.5], lin("#92949b")),
     "side": (pal(["#b1b4ba", "#aba9a3", "#b9b6ac", "#a5aab2", "#b4b3ad", "#a39f96"]), [3, 2, 2, 2, 1.5, 1.5], lin("#7f8289")),
-    "rough": (pal(["#a9a8a4", "#9ca0a7", "#b0ab9c", "#9093a0", "#a39d8b", "#b5b0a3"]), [2, 2, 2, 1.5, 1.5, 1], lin("#858890")),
+    "market": (pal(["#b6b4b0", "#aeacaa", "#bab6ae", "#a9a9a9", "#b3b0aa", "#a7a49e"]), [3, 3, 2, 2, 1.5, 1.5], lin("#8a8782")),
+    "rough": (pal(["#a9a7a3", "#a2a2a3", "#aeaaa0", "#9b9b9d", "#a6a298", "#b0aca3"]), [2, 2, 2, 1.5, 1.5, 1], lin("#858890")),
 }
 MORTAR = lin("#5f5d60")
 KERB_PAL = pal(["#d3cdbf", "#c9c6bb", "#d8d3c6", "#c0beb4", "#cec9bb"])
@@ -150,7 +151,8 @@ class Field:
 def setts_field(kind, seed):
     cfg = {"main": dict(nx=11, ny=12, jit=0.28, wt=0.40, warp=4.0, hs=(5, 1.5), er=5.0, gap=1.1, tilt=0.2, dark=0.03),
            "side": dict(nx=9, ny=10, jit=0.30, wt=0.40, warp=4.0, hs=(5, 1.6), er=5.0, gap=1.3, tilt=0.25, dark=0.04),
-           "rough": dict(nx=8, ny=10, jit=0.40, wt=0.6, warp=5.0, hs=(5, 2.5), er=5.0, gap=2.2, tilt=0.5, dark=0.04)}[kind]
+           "market": dict(nx=8, ny=10, jit=0.34, wt=0.45, warp=5.0, hs=(4, 2.5), er=6.0, gap=1.4, tilt=0.45, dark=0.05),
+           "rough": dict(nx=8, ny=10, jit=0.40, wt=0.6, warp=5.0, hs=(4, 2.5), er=6.0, gap=2.4, tilt=0.6, dark=0.03)}[kind]
     sid, e, sdx, sdy = voronoi(cfg["nx"], cfg["ny"], cfg["jit"], seed, wt=cfg.get("wt", 0.0), warp=cfg.get("warp", 0.0))
     p, w, dark = PAL_SETT[kind]
     # per stone attributes
@@ -393,6 +395,7 @@ def island_columns(spec, ci, cj, extent=RING):
 def fields():
     return {"setts": dict(field=setts_field("main", 101), seed=101),
             "side": dict(field=setts_field("side", 202), seed=202),
+            "market": dict(field=setts_field("market", 505), seed=505),
             "rough": dict(field=setts_field("rough", 303), seed=303),
             "lane": dict(field=lane_field(404), seed=404)}
 
@@ -412,6 +415,8 @@ def job_list(jobs):
         L += [("side_%d_0_m4" % a, "side", a, 0, 4, 0) for a in range(P)]
         L += [("side_%d_1_m4" % a, "side", a, 1, 4, 0) for a in range(P)]
         L += [("side_%d_2_m8" % a, "side", a, 2, 8, 0) for a in range(P)]
+    if "market" in jobs:
+        L += [("market_%d_%d" % p, "market", p[0], p[1], 0, 0) for p in ph]
     if "rough" in jobs:
         L += [("rough_%d_%d" % p, "rough", p[0], p[1], 0, 0) for p in ph]
     if "kerb" in jobs:

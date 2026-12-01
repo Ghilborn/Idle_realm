@@ -23,6 +23,7 @@ uniform float gust_speed = 0.45;
 uniform float gust_scale = 0.006;
 uniform vec2 wind_dir = vec2(1.0, 0.25);
 uniform float wind_on = 1.0;
+uniform float still_from = 1e9;  // carpet columns from here on (the swamp turf) do not bend: its busy texture smeared into streaks
 
 varying vec2 wpos;
 varying vec2 wind;  // world px a full-height blade leans in the wind here
@@ -69,6 +70,10 @@ void fragment() {
 		crush = min(pl, 1.0);
 		off = off + push * bend;
 		off.y += crush * flatten;  // pressed down
+	}
+	if (tile.x >= still_from) {
+		h = 0.0;
+		crush = 0.0;
 	}
 	vec2 uv = UV - off * h / world_per_texel / texsz;
 	vec2 lo = tile * cell_px / texsz + 0.5 / texsz;

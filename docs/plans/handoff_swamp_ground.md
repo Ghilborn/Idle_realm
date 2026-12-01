@@ -21,3 +21,9 @@ Paused for the usage limit. Generator + water code committed to feat/swamp-art (
 2. Patches: `blender -b --python tools/blender/ground_v8_patch.py -- <v8 dir> <build/mockups/swamp_ground> --art-scale=2.0`; view 2x crops.
 3. Commit generator + water code to feat/swamp-art; create tmp/swamp-preview; run ground_v8_preview.py -> copy grass.png, tall_grass.png, swamp_floaters.png (from v8_floaters.png) into assets/rendered; edit terrain_art.gd: swamp_carpet returns Vector2i(82 + kind*9 + _v4_phase(cell,3), 0) with kind moss=0, bog=1, mud=2 (wet cells -> mud, v<0.36 bog, else moss); godot --import; frame: override.cfg (window_width_override=0, height 0), `--resolution 720x1280 --write-movie <dir>\f.png --fixed-fps 30 --quit-after 200 -- --start-biome=swamp --seed=7`, delete override.cfg; return to feat/swamp-art and restore the sheets.
 4. Check 2x crops (shores, seams, carpet/water joins), measure MB, report.
+
+
+## Update 2026-12-01 (review fixes)
+- Done: one mottled turf (moss/bog same palette, dark-green patches, olive-ochre; mud = bank), bigger pads, denser duckweed, reeds in their own sheet (`swamp_reeds.png`, TerrainArt.REED_SOURCE, `is_reed`/`reed_tile`, shore cells 50% / inland 4.5%, heads 9%), swamp turf excluded from carpet sway (`still_from`: sway smeared the busy texture into vertical streaks).
+- Preview (branch tmp/swamp-preview): grass.png cols 82-108, swamp_reeds.png, swamp_floaters.png, swamp_carpet mapping. Renders in scratchpad v8e; preview sheets: `ground_v8_preview.py -- <v8e> build/preview_sheets`.
+- Left: reed clumps read thin (isolated cells use the all-edge slot), no mud/bank art beyond the sand strip, swamp turf does not part round the hero.

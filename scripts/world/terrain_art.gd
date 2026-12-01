@@ -643,6 +643,9 @@ const GRASS_SWAMP_BOG := [34, 35, 36]  # moss, mushrooms and a fallen twig
 const GRASS_SWAMP_MUD := [37, 38, 39]  # muddy bog with puddles
 
 
+const SWAMP_CARPET_FIRST := 82  # first swamp column of grass.png (the swamp turf does not sway, see grass_sway.gdshader `still_from`)
+
+
 ## The swamp carpet for a cell: reeds by the water, then moss, mossy bog and mud in swathes.
 static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	var r := gen.cell_random(cell, 10)

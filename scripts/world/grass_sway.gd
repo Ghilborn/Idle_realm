@@ -43,6 +43,7 @@ func _init(config: Dictionary = {}) -> void:
 		var c: Dictionary = cfg.get("carpet", {})
 		carpet_material = material.duplicate() as ShaderMaterial
 		carpet_material.set_shader_parameter("base_v", float(c.get("base_v", 1.0)))
+		carpet_material.set_shader_parameter("still_from", float(TerrainArt.SWAMP_CARPET_FIRST))
 		carpet_material.set_shader_parameter("h_pow", float(c.get("h_pow", 1.0)))
 		carpet_material.set_shader_parameter("wind_amp", float(wind.get("amp", 2.6)) * float(c.get("wind_mul", 2.5)))
 		carpet_material.set_shader_parameter("flatten", float(push.get("flatten", 3.0)) * float(c.get("flatten_mul", 2.0)))

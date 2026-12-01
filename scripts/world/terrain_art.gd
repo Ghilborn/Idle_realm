@@ -1316,7 +1316,7 @@ const SWAMP_TREES := {"cypress_a": 1.0, "cypress_b": 1.0, "twisted_a": 1.0, "twi
 const SWAMP_DECOR := {
 	"cattails": 1.5, "reeds": 1.5, "fern": 1.5, "moss_mound": 1.3, "log": 1.0, "stump": 0.8,
 	"bog_flower": 0.5, "glow_mushroom": 0.3, "glow_reed": 0.3,
-}  # (the glowing ones are sparse accents; their additive night glow sprites are not wired yet)
+}  # (the glowing ones are sparse accents; SwampGlow lights them at night)
 ## Bright, healthy plants (ferns, fiddleheads, lime moss, broadleaf, flowers) that stand in clusters of 2-5 on
 ## swamp GRASS cells, against the dark dead decor of SWAMP_DECOR. Never blocking; seeded hashes only.
 const SWAMP_LIVELY := {

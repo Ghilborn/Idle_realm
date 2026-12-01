@@ -49,6 +49,7 @@ var _blend_held: Dictionary = {}  # cell -> [[place, key], ...] of the fringes i
 ## Draw the soft edges between grounds? (Off in tests that only play: it is most of their time.)
 static var blending := true
 var objects: TileMapLayer
+var swamp_glow: SwampGlow  # night glow of the swamp's glowing plants
 var objects_front: TileMapLayer  # the front halves of tall grass, drawn over whoever stands in it
 var crops: TileMapLayer  # farm-field crops: their own layer so the wind can move them (GrassSway)
 var sway: GrassSway
@@ -98,6 +99,9 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	objects_front = _layer("ObjectsFront", 0, true)
 	meadow = _layer("Meadow", 0, true)  # tall meadow grass: like objects, but never see-through
 	crops = _layer("Crops", 0, true)
+	swamp_glow = SwampGlow.new()
+	add_child(swamp_glow)
+	swamp_glow.setup(self)
 	sway = GrassSway.new()
 	if sway.material != null:
 		for l: TileMapLayer in [objects_front, meadow, crops]:

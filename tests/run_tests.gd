@@ -44,6 +44,8 @@ func _initialize() -> void:
 	_run("hero explores and never steps on blocked tiles", _test_hero_wanders)
 	_run("terrain and hero art build", _test_art_builds)
 	_run("swamp flora art: trees and decor from the swamp sheet", _test_swamp_flora)
+	_run("swamp glow: glowing plants light at night, none by day", preload("res://tests/test_swamp_glow.gd").new(self).glow_at_night)
+	_run("swamp glow: every swamp tree can be chopped and keeps swamp art", preload("res://tests/test_swamp_glow.gd").new(self).chop_swamp_trees)
 	_run("movement picks the right facing", _test_directions)
 	_run("personality rolls: 6 traits, no conflicts, all reachable", _test_personality_roll)
 	_run("activity sliders change what the hero does", _test_sliders_change_behaviour)

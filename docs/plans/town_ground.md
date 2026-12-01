@@ -34,6 +34,12 @@ Started 2026-11-30. All work happens on branch `feat/town-ground`, worktree `A:\
   - villages: road-kit dirt or path lanes over meadow dirt, no setts.
 - Lighting stays the fixed daytime frame. The reference's dusk lamps are mood only.
 
+## Tier 1 review (owner 2026-11-30)
+
+- Setts: about 2x larger and calmer. At the tier-1 size they read as gravel.
+- The voxel kerb replaces the code-drawn `IslandKerb`. Main streets and islands share one kerb.
+- Trade roads keep the road-kit cobble. City setts are used only inside settlements.
+
 ## Plateaus and slopes (on hold)
 
 Branch `fix/town-plateaus` (commit 24be7b4, not merged) removed the plateau walls: one-cell slopes, street stairs, lifted corners, test "no cliffs". The stair look and a two-cell slope spread are still open questions. **Owner 2026-11-30: wait until the town tile overhaul is done before any more slope work.** The slopes are then drawn with the new town ground tiles.
@@ -43,3 +49,7 @@ Branch `fix/town-plateaus` (commit 24be7b4, not merged) removed the plateau wall
 Proposed families:
 1. **Stone paving** (road kit style, one palette per material): main-street cobble with kerb pieces; side-street cobble; plaza flagstones; per-district variants (dressed stone for castle/garden, worn setts for market/guilds, rough/broken for slums, smelly and docks).
 2. **Earth and green** (meadow tiles reused): village lanes from road-kit `dirt`/`path` over meadow dirt; yards and islands from meadow grass, flowers and dirt.
+
+## Walls vs floor (root cause, 2026-11-30)
+
+Not a half-cell offset: walls stand exactly on the footprint boundary (kit anchors are edge midpoints at ground z, measured against the diamonds). The kit's wall, stub and interior sprites are modelled from the plinth top up (12.5 px in the common set, `kit3_dims.pl`) and their bodies stop 4.5 px short of each vertex, where a post stands. `BuildingKit.assemble` drew plinths and posts only in the full view (posts only at near corners). The inside and occluded views drew floating walls: ground behind them showed through a 12.5 px band (outside paving at the back, floor outside the front foot) and through a slit at every corner. Fix: `_stub_parts` adds plinth stones to every edge and posts at every corner (stub-height clip where only cut-away stubs meet). The half-floor tiles on the W/N cells were removed (they compensated for the missing plinth). Test: `tests/test_wall_geometry.gd` reads the drawn sprite alpha. Known kit art gap: `walls_slum` boards_door / boards_window start 2 px late (2 px slit at their seams in the full view); needs a re-render of walls_slum.

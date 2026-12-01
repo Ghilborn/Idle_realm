@@ -60,8 +60,6 @@ const NONE := Vector2i(-1, -1)
 
 # --- Atlas coordinates ------------------------------------------------------
 
-## Ground of the cells just west / north / both of a building (its back walls stand in them): floor on the building's half
-## of the diamond, grass on the other (tools/blender/ground_town_patch.py `floorhalf`, rows 21-22 of terrain.png): [kind - 1][grass index].
 const GRASS: Array[Vector2i] = [
 	Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 1),
 	Vector2i(5, 1), Vector2i(6, 1), Vector2i(7, 1),
@@ -100,16 +98,6 @@ const COBBLE: Array[Vector2i] = [Vector2i(12, 13), Vector2i(13, 13), Vector2i(14
 const ROAD_DIRT: Array[Vector2i] = [Vector2i(6, 13), Vector2i(7, 13), Vector2i(8, 13), Vector2i(9, 13), Vector2i(10, 13), Vector2i(11, 13)]  # voxel dirt paths
 ## Only on the rendered sheet: wooden floors inside buildings.
 const FLOOR: Array[Vector2i] = [Vector2i(16, 8), Vector2i(17, 8)]
-static var WALL_HALF: Array[Vector2i] = _make_wall_half()
-
-
-static func _make_wall_half() -> Array[Vector2i]:
-	var a: Array[Vector2i] = []
-	for n in 39:  # 3 kinds x 13 grass tiles
-		a.append(Vector2i(n % 20, 21 + n / 20))
-	return a
-
-
 const ROCKS: Array[Vector2i] = [Vector2i(0, 5), Vector2i(1, 5), Vector2i(2, 5), Vector2i(9, 5), Vector2i(0, 7)]
 const CRAGS: Array[Vector2i] = [Vector2i(3, 5), Vector2i(6, 5), Vector2i(7, 5), Vector2i(8, 5)]  # rugged rock piles
 ## Stone Peaks: grassy-topped cliff blocks and waterfall blocks that stack into plateaus.
@@ -190,7 +178,7 @@ static func build_tile_set() -> TileSet:
 	if _rendered:
 		for k in 20:  # farm fields (tools/blender/render_fields.py), row 14
 			_add(src, Vector2i(k, 14), Vector2i.ONE)
-		for at in COBBLE + ROAD_DIRT + FLOOR + WALL_HALF + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
+		for at in COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
 			_add(src, at, Vector2i.ONE)
 	# Tall grass clumps nudged about within their cell (alternative tiles 1..4), so a patch of
 	# them doesn't line up on the grid.
@@ -302,28 +290,9 @@ static func in_building(gen: WorldGenerator, cell: Vector2i) -> bool:
 	return not b.is_empty() and BuildingShape.contains(BuildingShape.parts_of(b), cell)
 
 
-## True for an open cell right behind a building's back walls (west or north of its footprint; the walls are drawn half a cell out).
-## 1 = the building is east of the cell, 2 = it is south of it (3 = both), for an open grass cell beside a footprint, else 0.
-static func wall_side(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
-	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TALL_GRASS and tile != WorldGenerator.Tile.SAND:
-		return 0
-	return (1 if in_building(gen, cell + Vector2i(1, 0)) else 0) | (2 if in_building(gen, cell + Vector2i(0, 1)) else 0)
-
-
-static func behind_wall(gen: WorldGenerator, cell: Vector2i, tile: int) -> bool:
-	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TALL_GRASS and tile != WorldGenerator.Tile.SAND:
-		return false
-	return in_building(gen, cell + Vector2i(1, 0)) or in_building(gen, cell + Vector2i(0, 1))
-
-
 ## Ground tile for a cell.
 static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
-	var at := _ground_tile(gen, cell, tile)
-	if _rendered and GRASS.has(at):
-		var m := wall_side(gen, cell, tile)
-		if m > 0:
-			return WALL_HALF[(m - 1) * GRASS.size() + GRASS.find(at)]  # the cell the back walls cross: floor only on the building's half, grass on the other
-	return at
+	return _ground_tile(gen, cell, tile)
 
 
 static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
@@ -802,7 +771,7 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 				var sw_poi := gen.pois.poi_at(cell)
 				if not gen.town.contains(cell) and (sw_poi.is_empty() or String(sw_poi.get("type", "")) == "swamp_grotto"):
 					return swamp_carpet(gen, cell)  # every swamp cell (and Sunken Grotto clearing) is mossy or marshy
-	if (_plantable(tile) and in_building(gen, cell)) or behind_wall(gen, cell, tile):
+	if _plantable(tile) and in_building(gen, cell):
 		return NONE  # (a building's floor runs right up to its walls: no lawn inside them)
 	var planted := 0
 	if _plantable(tile):

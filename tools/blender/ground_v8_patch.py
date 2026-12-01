@@ -54,18 +54,6 @@ def patch(name, pick):
     C.save_rgba(c, os.path.join(out, name))
 
 
-for kind in ("moss", "bog", "mud"):
+for kind in ("turf", "mud"):
     patch(f"patch_{kind}.png", lambda x, y, k=kind: k)
-mix = {(0, 0): "moss", (1, 0): "moss", (2, 0): "bog", (0, 1): "mud", (1, 1): "bog"}
-patch("patch_mixed.png", lambda x, y: ["moss", "moss", "bog", "mud", "mud", "moss"][(x // 2 + (y // 2) * 2) % 6])
-
-if os.path.exists(os.path.join(d, "v8_reed_s0_0_0_back.png")):
-    c = canvas()
-    for x, y in cells():
-        blit(c, low("moss" if (x + y) % 5 else "bog", x, y), x, y, K * 2)
-    for x, y in cells():  # back halves, then front halves (reeds on the front two rows of cells)
-        if y >= 3 or x in (1, 4):
-            blit(c, reed(x, y, "back"), x, y, K * 2 - K)
-            blit(c, reed(x, y, "front"), x, y, K * 2 - K)
-    C.save_rgba(c, os.path.join(out, "patch_reed.png"))
-print("patches", out, flush=True)
+patch("patch_mixed.png", lambda x, y: "mud" if (x + y) in (0, 1, 2) else "turf")

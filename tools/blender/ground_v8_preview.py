@@ -1,4 +1,4 @@
-"""In-game preview sheets for the swamp ground (throwaway branch only): appends the moss / bog / mud carpets to grass.png (columns 82-108,
+"""In-game preview sheets for the swamp ground (throwaway branch only): appends the turf / mud-bank carpets to grass.png (columns 82-99,
 variant = i + 3 j, i.e. TerrainArt._v4_phase), writes the reed sheet swamp_reeds.png (its own sheet, the meadow tall_grass.png stays; same layout: 8 columns of 128 px, one 256 px row per
 slot 0-19; slots that were not rendered copy the nearest rendered mask by dropping edge bits) and copies the floaters sheet.
 
@@ -16,8 +16,8 @@ d, out = sys.argv[sys.argv.index("--") + 1:][:2]
 os.makedirs(out, exist_ok=True)
 root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered")
 grs = C.load_rgba(os.path.join(root, "grass.png"))
-assert grs.shape[1] == 82 * 128, grs.shape
-cells = [C.load_rgba(os.path.join(d, f"v8_{k}_{n % 3}_{n // 3}.png")) for k in ("moss", "bog", "mud") for n in range(9)]
+grs = grs[:, :82 * 128]  # (columns 82+ are the swamp carpets: replaced)
+cells = [C.load_rgba(os.path.join(d, f"v8_{k}_{n % 3}_{n // 3}.png")) for k in ("turf", "mud") for n in range(9)]
 C.save_rgba(np.concatenate([grs] + cells, axis=1), os.path.join(out, "grass.png"))
 have = sorted(int(f.split("_s")[1].split("_")[0]) for f in os.listdir(d) if f.startswith("v8_reed_s") and f.endswith("_0_0_back.png"))
 sheet = np.zeros((256 * 20, 128 * 8, 4), np.float32)

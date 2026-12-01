@@ -93,7 +93,7 @@ const TALL_SOURCE := 4
 const TALL_SHEET := "res://assets/rendered/tall_grass.png"
 static var tall_ready := false
 ## Swamp reeds and cattails (tools/blender/ground_v8_swamp.py): the same layout as the tall meadow sheet, its own atlas source, so the meadow grass stays.
-const REED_SOURCE := 5
+const REED_SOURCE := 6
 const REED_SHEET := "res://assets/rendered/swamp_reeds.png"
 static var reed_ready := false
 const GRASS_SORT := 10  # how far the back half sorts behind its cell, and the front half in front
@@ -309,7 +309,7 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:  # (marsh: for now the swamp's own water; real marsh art comes through the art ladder)
 			if _rendered:
 				if WaterView.active:
-					return WATER_BED[posmod(cell.x, 3) + 3 * posmod(-cell.y, 2)]  # a bed: WaterView draws the water over it
+					return (WATER_SWAMP if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP else WATER_BED)[posmod(cell.x, 3) + 3 * posmod(-cell.y, 2)]  # a bed: WaterView draws the water over it (the swamp's is dark, not the pale lakebed sand that shows at the water's thin edge)
 				return _pick(WATER_SWAMP if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP else WATER_LIGHT, r)
 			return _pick(WATER, r)
 		WorldGenerator.Tile.ROAD:
@@ -652,8 +652,15 @@ const GRASS_SWAMP_BOG := [34, 35, 36]  # moss, mushrooms and a fallen twig
 const GRASS_SWAMP_MUD := [37, 38, 39]  # muddy bog with puddles
 
 
-## The swamp carpet for a cell (tools/blender/ground_v8_swamp.py, columns 82+ of grass.png: moss 82-90, bog 91-99, mud 100-108; variant by _v4_phase).
-## Moss and bog share one palette (bog a bit more ochre), so a change between them is not a visible line; mud only on the bank beside water.
+## The swamp carpet for a cell (tools/blender/ground_v8_swamp.py, columns 82+ of grass.png: turf 82-90, mossy mud bank 91-99; variant by _v4_phase).
+## One lumpy mottled turf; mud only on the bank beside water (it steps up into moss).
+const SWAMP_BANK_TILE := Vector2i(91, 0)  # the mossy mud bank's first variant in grass.png: GroundBlend's rim colour on swamp coasts
+
+
+static func swamp_bank_ready() -> bool:
+	return _rendered and ResourceLoader.exists(GRASS_SHEET)
+
+
 const SWAMP_CARPET_FIRST := 82  # first swamp column of grass.png (the swamp turf does not sway)
 static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	var wet := false
@@ -661,13 +668,7 @@ static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 		var wt := gen.tile_at(cell + d)
 		if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
 			wet = true
-	var v := gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.08
-	var kind := 0  # moss
-	if wet:
-		kind = 2  # mud bank by the water
-	elif v < 0.42:
-		kind = 1  # bog
-	return Vector2i(SWAMP_CARPET_FIRST + kind * 9 + _v4_phase(cell, 3), 0)
+	return Vector2i(SWAMP_CARPET_FIRST + (9 if wet else 0) + _v4_phase(cell, 3), 0)
 
 
 ## The tall meadow grass: double-height cells, back and front halves sorted behind and in front of whoever stands in them.
@@ -748,22 +749,34 @@ static func _tall_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
 
 
-## Swamp reeds: a cell of swamp ground (not a town or POI) beside swamp water mostly carries a clump, inland only a few sparse ones.
+## Swamp reeds: land cells beside swamp water almost all carry a clump, and inland a few sparse clumps that spread over a neighbour or two (never on water).
 static func is_reed(gen: WorldGenerator, cell: Vector2i) -> bool:
-	if not reed_ready or gen.biome_at(cell) != WorldGenerator.Biome.SWAMP:
+	if not reed_ready or gen.biome_at(cell) != WorldGenerator.Biome.SWAMP or not _reed_land(gen, cell):
 		return false
+	if _reed_seed(gen, cell):
+		return true
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if _reed_seed(gen, cell + d) and gen.cell_random(cell, 71) < 0.55:
+			return true  # a clump spills over to some neighbours: thick patches, not single stalks
+	return false
+
+
+static func _reed_land(gen: WorldGenerator, cell: Vector2i) -> bool:
 	var t := gen.tile_at(cell)
 	if t != WorldGenerator.Tile.GRASS and t != WorldGenerator.Tile.TALL_GRASS and t != WorldGenerator.Tile.SAND:
+		return false
+	return not gen.town.contains(cell) and gen.pois.poi_at(cell).is_empty() and not Dungeons.is_dungeon(cell)
+
+
+static func _reed_seed(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if gen.biome_at(cell) != WorldGenerator.Biome.SWAMP or not _reed_land(gen, cell):
 		return false
 	var wet := false
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var wt := gen.tile_at(cell + d)
 		if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
 			wet = true
-	var chance := 0.5 if wet else 0.045
-	if gen.cell_random(cell, 70) >= chance:
-		return false
-	return gen.town.contains(cell) == false and gen.pois.poi_at(cell).is_empty() and not Dungeons.is_dungeon(cell)
+	return gen.cell_random(cell, 70) < (0.8 if wet else 0.04)
 
 
 ## The reed tile (back half; the front is +1 column) of a cell, or NONE. Same slots as the tall meadow grass: edges towards non-reed neighbours thin out.

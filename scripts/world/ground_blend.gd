@@ -53,6 +53,7 @@ const PAGE_COLS := 8
 const PAGE_TILES := 64
 const PAGE_GAP := 2  # clear pixels between the tiles of a page
 const START_PAGES := 8
+const SWAMP_BANK := 13  # (only as a picture: the swamp's mossy mud bank, painted beyond the coast rim on its water cells)
 const TURF := 12  # (only as a picture: grass with its blades, grown over the edge of a bank)
 const SHORE := 256  # mask flag: a coastline picture (see _make_shore)
 const VARIANT := 2048  # coastlines: times 0-3, for the cell's place in the 2x2 pattern of the wobble
@@ -221,6 +222,8 @@ static func _shore_field(cell: Vector2i, own: int, around: Array[int], swamp: bo
 	var m := CoastField.mask_for(cell, true)
 	if m == 0:
 		return []
+	if swamp and own == WATER and land != GRASS and land != MEADOW and TerrainArt.swamp_bank_ready():
+		land = SWAMP_BANK  # (not the pale dirt or sand of the bank cells' own ground)
 	return [GRASS if land == MEADOW else land, m]
 
 
@@ -451,6 +454,7 @@ static func _make_coast(kind: int, mask: int, px: PackedByteArray) -> Image:
 		vals[k] = CoastField.dequant((mask >> (k * 5)) & 31)
 	var rim := CoastField.rim_of((mask >> 45) & 7)
 	var on_water := (mask & (1 << 48)) != 0
+	var duck := kind == SWAMP_WATER and TerrainArt.swamp_bank_ready()
 	for y in H:
 		for x in W:
 			var p := y * W + x
@@ -476,9 +480,19 @@ static func _make_coast(kind: int, mask: int, px: PackedByteArray) -> Image:
 			if a <= 0.0:
 				continue
 			var o := p * 4
-			data[o] = px[o]
-			data[o + 1] = px[o + 1]
-			data[o + 2] = px[o + 2]
+			var cr := float(px[o])
+			var cg := float(px[o + 1])
+			var cb := float(px[o + 2])
+			if duck and not on_water:  # duckweed hugging the water: a broken green film on the first stretch of the bank
+				var near := 1.0 - smoothstep(0.02, rim * 0.62, s)
+				var speck := 0.5 + 0.5 * sin(41.0 * gx + 17.0 * gy) * sin(37.0 * gy - 23.0 * gx + 1.3)
+				var film := clampf(near * (0.35 + 0.9 * speck) - 0.1, 0.0, 0.85)
+				cr = lerpf(cr, 92.0, film)
+				cg = lerpf(cg, 168.0, film)
+				cb = lerpf(cb, 52.0, film)
+			data[o] = int(cr)
+			data[o + 1] = int(cg)
+			data[o + 2] = int(cb)
 			data[o + 3] = int(px[o + 3] * a)
 	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data)
 
@@ -504,6 +518,9 @@ static func _kind_pixels(kind: int) -> PackedByteArray:
 		return _kind_px[kind]
 	var at := TerrainArt.kind_tile(kind)
 	var img := _atlas_image(TerrainArt.SOURCE)
+	if (kind == SWAMP_WATER or kind == SWAMP_BANK) and TerrainArt.swamp_bank_ready():  # the swamp's rim is its mossy mud bank, not the pale lakebed sand
+		at = TerrainArt.SWAMP_BANK_TILE
+		img = _atlas_image(TerrainArt.GRASS_SOURCE)
 	var region := img.get_region(Rect2i(at.x * TerrainArt.cell_px(), at.y * TerrainArt.cell_px() + TerrainArt.cell_px() - H, W, H))
 	_kind_px[kind] = region.get_data()
 	return _kind_px[kind]
@@ -520,7 +537,7 @@ static func _atlas_image(source: int) -> Image:
 	return _atlas_imgs[source]
 
 
-const WARM_KINDS: Array[int] = [WATER, COBBLE, ROAD, DIRT, BANK, WET, GRASS, SWAMP_WATER, MEADOW, BLOOM, SAND, TURF]
+const WARM_KINDS: Array[int] = [WATER, COBBLE, ROAD, DIRT, BANK, WET, GRASS, SWAMP_WATER, SWAMP_BANK, MEADOW, BLOOM, SAND, TURF]
 static var _warm_i := 0
 
 

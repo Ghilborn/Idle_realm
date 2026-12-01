@@ -3,7 +3,7 @@ Extends the meadow system (ground_v5 palette-free machinery, ground_v6 heightfie
 torus variants (P=3 low ground, P=2 tall), owned-and-holdout method. Palette from reference_art/swamp/swamp_diorama_open.jpg: olive and moss
 greens with ochre-orange and brown patches; the same zone field colours the ground columns, the blades and the clumps (one palette per family).
 
-    blender -b --python tools/blender/ground_v8_swamp.py -- <out_dir> --kind=moss,bog,mud,reed,floaters [--phases=all] [--samples=12]
+    blender -b --python tools/blender/ground_v8_swamp.py -- <out_dir> --kind=turf,mud,reed,floaters [--phases=all] [--samples=12]
             [--slots=0,1,2,4,8,5,6,9,10] --art-scale=2.0
 Writes <out_dir>/v8_<kind>_<i>_<j>.png (128 px, diamond in the bottom 64 px); reed: v8_reed_s<slot>_<i>_<j>_<back|front>.png (128 x 256);
 floaters: <out_dir>/v8_floaters.png (one row of 128 px cells: 4 lily pads, 4 duckweed clusters, foot (64, 98)).
@@ -39,13 +39,13 @@ BLADE = [(lin(a), lin(b)) for a, b in (("#27350f", "#566f26"), ("#34451a", "#6b8
 
 # per kind: ochre / brown thresholds on their noise fields (higher = rarer), terrace levels, relief
 KINDS = {
-    # one mottled swamp turf: olive greens with ochre, brown and dark-green patches a few voxels to half a cell across.
-    # moss / bog are the same palette (bog: a little more ochre and brown); mud is the bank: browner, with moss patches left in.
-    "moss": dict(och=0.54, brn=0.64, drk=0.52, levels=2, blades=1500, lump_g=70, lump_o=26, lump_b=10, twig=2, stone=0),
-    "bog": dict(och=0.47, brn=0.56, drk=0.50, levels=2, blades=1200, lump_g=55, lump_o=34, lump_b=16, twig=4, stone=0),
-    "mud": dict(och=0.58, brn=0.42, drk=0.58, levels=3, blades=500, lump_g=34, lump_o=14, lump_b=30, twig=4, stone=8),
+    # ONE mottled swamp turf with real relief: moss cushions and hummocks (up to ~8 voxels), sedge tufts, low clods, twigs,
+    # dark wet hollows between hummocks. "mud" is the mossy mud bank: dark brown mud with wet hollows, stepping up into moss patches.
+    "turf": dict(och=0.56, brn=0.62, drk=0.52, levels=4, blades=700, lump_g=26, lump_o=10, lump_b=8, twig=5, stone=0, hum=16, tufts=16, hollow=0.30),
+    "mud": dict(och=0.66, brn=0.28, drk=0.56, levels=3, blades=260, lump_g=14, lump_o=4, lump_b=34, twig=5, stone=6, hum=5, tufts=3, hollow=0.40),
 }
-SEEDS = {"moss": 3, "bog": 5, "mud": 8}
+SEEDS = {"turf": 3, "mud": 8}
+WET_MUD = lin("#2a2414")
 
 
 def zones(tx, ty, P, kind):
@@ -73,7 +73,7 @@ def hf_swamp(P, kind):
         fine = G.pfbm(tx, ty, P, 310 + s, (28, 46), (1.0, 0.7)) - 0.5
         big = G.pfbm(tx, ty, P, 320 + s, (1.1, 2.4), (1.0, 0.5))
         ochre, brown = zones(tx, ty, P, kind)
-        lvl = np.floor(np.clip((big - 0.25) * 2.0, 0, 0.999) * k["levels"])  # whole terrace steps (2 voxels each)
+        lvl = np.floor(np.clip((big - 0.22) * 1.9, 0, 0.999) * k["levels"])  # whole terrace steps (2 voxels each)
         z = lvl * 2 * VOX + 0.006 * n
         g = np.clip(n * 1.25 - 0.1, 0, 1) * 3.0
         i = np.clip(np.floor(g).astype(int), 0, 2)
@@ -86,7 +86,9 @@ def hf_swamp(P, kind):
         col = col + (bc - col) * brown[..., None]
         dk = dark_zone(tx, ty, P, kind) * (1.0 - ochre) * (1.0 - brown)
         col = col + (GREENS[0] * 1.05 - col) * (0.75 * dk)[..., None]
-        col = col * (1.0 + 0.30 * fine[..., None]) * (0.86 + 0.07 * lvl[..., None])
+        hol = G.smooth((k["hollow"] - big) * 7.0)  # low wet hollows between the hummocks: dark, muddy
+        col = col + (np.array(WET_MUD) * 1.0 - col) * (0.85 * hol)[..., None]
+        col = col * (1.0 + 0.30 * fine[..., None]) * (0.80 + 0.09 * lvl[..., None])
         return z, np.clip(col, 0, 1)
     return f
 
@@ -114,6 +116,13 @@ def make_low(kind, seed=7):
     for n, (lo, hi), size, sq in ((k["lump_g"], G_, (0.018, 0.05), 0.55), (k["lump_o"], O_, (0.015, 0.04), 0.5), (k["lump_b"], B_, (0.012, 0.04), 0.55)):
         if n:
             items.append(V6.lumps(rng, P, n * P * P, size, sq, lo, hi, hf, bump=0.3))
+    if k["hum"]:  # mossy cushions: big squat domes with a lighter top
+        items.append(V6.lumps(rng, P, k["hum"] * P * P, (0.05, 0.11), 0.5, GREENS[1], GREENS[3], hf, bump=0.35, dry=lin("#9bb040")))
+    if k["tufts"]:  # sedge tufts: clumps of taller blades
+        tx, ty = clump_xy(rng, P, k["tufts"] * P * P, 8, 18, (0.015, 0.035))
+        tf = V5.Field(rng, P, len(tx), (0.05, 0.13), 0.011, BLADE, z0=z0, tall=0.2, xy=(tx, ty))
+        zone_tones(tf, P, kind, rng)
+        items.append(tf)
     if k["twig"]:
         items.append(V6.twigs(rng, P, k["twig"] * P * P, (0.1, 0.24), lin("#4a3420"), lin("#7a5a38"), hf))
     if k["stone"]:
@@ -274,7 +283,7 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     arg = lambda k, d: next((a[len(k) + 3:] for a in argv if a.startswith(f"--{k}=")), d)  # noqa: E731
     samples = int(arg("samples", "12"))
-    for kind in arg("kind", "moss").split(","):
+    for kind in arg("kind", "turf").split(","):
         if kind == "floaters":
             floaters(os.path.join(out_dir, "v8_floaters.png"), samples)
             continue

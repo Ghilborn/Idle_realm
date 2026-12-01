@@ -8,7 +8,7 @@ extends Node2D
 
 const SHEETS := {
 	"glow_mushroom": {"tex": "res://assets/rendered/swamp_glow_mushroom.png", "ground": Vector2(120, 176), "tint": Color(1.0, 1.0, 1.0)},
-	"glow_reed": {"tex": "res://assets/rendered/swamp_glow_reed.png", "ground": Vector2(120, 200), "tint": Color(1.0, 0.55, 0.62)},
+	"glow_reed": {"tex": "res://assets/rendered/swamp_glow_reed.png", "ground": Vector2(120, 200), "tint": Color(1.0, 0.2, 0.18)},
 }  # (ground = the cell-centre pixel of the 240-px frame: width / 2, height - the frame's base)
 const CONFIG := {
 	"scan_s": 1.0, "max_plants": 36, "margin": 160.0,

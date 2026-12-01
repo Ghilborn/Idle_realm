@@ -262,8 +262,7 @@ static func ground_patch(gen: WorldGenerator, cell: Vector2i) -> Dictionary:
 	var origin := Vector2(at * cp) + Vector2(cp * 0.5, cp - tile_px().y * 0.5)
 	var out := {"texture": load(RENDERED_SHEET) as Texture2D, "origin": origin, "scale": sheet_scale()}
 	if ResourceLoader.exists(GRASS_SHEET):  # the short lawn the island's inner cells have, so the edge cells match
-		var lawn: Array = GRASS_PLAIN if gen.region_value(cell, 8) > 0.6 else GRASS_SHORT
-		var lt: int = lawn[int(gen.cell_random(cell, 13) * lawn.size()) % lawn.size()]
+		var lt: int = V4_SHORT + _v4_phase(cell, 3)  # (the very tile the island's inner cells have: one even lawn)
 		out["carpet"] = load(GRASS_SHEET) as Texture2D
 		out["carpet_origin"] = Vector2(lt * cp, 0) + Vector2(cp * 0.5, cp - tile_px().y * 0.5)
 	return out
@@ -278,6 +277,19 @@ static func _plantable(tile: int) -> bool:
 	return tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.BUILDING
 
 
+## True when the cell lies in a settlement building's footprint (the outer wall line and the cells under the walls included).
+static func in_building(gen: WorldGenerator, cell: Vector2i) -> bool:
+	var tn: SettlementTown = gen.town if gen.town.contains(cell) else gen.pois.built_city_town_at(cell)
+	if tn == null:
+		var p := gen.pois.poi_at(cell)
+		if Pois.is_settlement(p):
+			tn = p.get("town")
+	if tn == null:
+		return false
+	var b := tn.building_at(cell)
+	return not b.is_empty() and BuildingShape.contains(BuildingShape.parts_of(b), cell)
+
+
 ## Ground tile for a cell.
 static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	var r := gen.cell_random(cell, 2)
@@ -285,6 +297,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		return _pick(FLOOR, r) if tile == WorldGenerator.Tile.FLOOR else _pick(COBBLE, r)  # floorboards, stone walls cut away
 	if tile == WorldGenerator.Tile.VOID and Dungeons.is_dungeon(cell):
 		return _pick(ROAD_DIRT, r) if _rendered else _pick(DIRT, r)  # cave floor drawn on under the rim (CaveEdges cuts it)
+	if _rendered and (tile == WorldGenerator.Tile.BUILDING or tile == WorldGenerator.Tile.FLOOR) and in_building(gen, cell):
+		return FLOOR[posmod(cell.x + cell.y, 2)]  # every cell of a building's footprint, wall line included: floor, never grass, dirt or paving
 	if _rendered and tile == WorldGenerator.Tile.BUILDING:
 		var tn: SettlementTown = gen.town if gen.town.contains(cell) else gen.pois.built_city_town_at(cell)
 		if tn != null and tn.paved_props.has(cell):

@@ -68,7 +68,7 @@ func glow_at_night() -> void:
 	g._process(2.0)
 	_check(g.plant_count() == 2, "two glowing plants should glow at night, got %d" % g.plant_count())
 	var lights := 0
-	for s: Node in g.get_children():
+	for s: Node in world.objects.get_children():
 		for k: Node in s.get_children():
 			if k is LightGlow:
 				lights += 1

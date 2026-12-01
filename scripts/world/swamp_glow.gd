@@ -7,8 +7,8 @@ extends Node2D
 ## cells of WorldMap.objects in view, once a second. Never touches the TileSet.
 
 const SHEETS := {
-	"glow_mushroom": {"tex": "res://assets/rendered/swamp_glow_mushroom.png", "ground": Vector2(120, 176)},
-	"glow_reed": {"tex": "res://assets/rendered/swamp_glow_reed.png", "ground": Vector2(120, 200)},
+	"glow_mushroom": {"tex": "res://assets/rendered/swamp_glow_mushroom.png", "ground": Vector2(120, 176), "tint": Color(1.0, 1.0, 1.0)},
+	"glow_reed": {"tex": "res://assets/rendered/swamp_glow_reed.png", "ground": Vector2(120, 200), "tint": Color(1.0, 0.55, 0.62)},
 }  # (ground = the cell-centre pixel of the 240-px frame: width / 2, height - the frame's base)
 const CONFIG := {
 	"scan_s": 1.0, "max_plants": 36, "margin": 160.0,
@@ -26,7 +26,6 @@ var _clock := 0.0
 
 func setup(world: WorldMap) -> void:
 	_world = world
-	z_index = 1  # (additive, so it only brightens whatever is under it)
 	_material = CanvasItemMaterial.new()
 	_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED  # 2D lights must not brighten the empty texels
@@ -70,7 +69,8 @@ func _apply(n: float) -> void:
 		0.6 * minf(1.0 / maxf(amb.g, 0.01), float(CONFIG["max_boost"])),
 		0.5 * minf(1.0 / maxf(amb.b, 0.01), float(CONFIG["max_boost"])), gain)  # (g and b held back: a red glow, not a white core)
 	for s: Sprite2D in _plants.values():
-		s.modulate = boost
+		s.modulate = boost * (s.get_meta("tint") as Color)
+		s.modulate.a = gain
 
 
 ## Makes sprites (and lights) for the glowing plants in view and drops those that left it. Callable from tests.
@@ -108,13 +108,18 @@ func _make(cell: Vector2i, name: String) -> Sprite2D:
 	s.texture = _textures[name]
 	s.centered = false
 	s.offset = -Vector2(SHEETS[name]["ground"])
-	s.scale = Vector2.ONE * TerrainArt.layer_scale()
-	s.position = _world.map_to_local(cell)
+	# A child of the objects layer (scaled like its tiles), sorted with them: just after its own plant, so trees and
+	# things in front hide it.
+	var lay := _world.objects
+	var org := float(lay.y_sort_origin)
+	s.position = lay.map_to_local(cell) + Vector2(0, org + 0.5)
+	s.offset -= Vector2(0, org + 0.5)
+	s.set_meta("tint", SHEETS[name]["tint"])
 	s.material = _material
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	add_child(s)
-	var g := Lighting.add(s, float(CONFIG["pool_radius"]), RED, Vector2(0, -float(CONFIG["pool_lift"]) / s.scale.y), 0.0, float(CONFIG["pool_energy"]))
-	g.scale = Vector2.ONE / s.scale  # (the light's size is in world pixels, not the sprite's)
+	lay.add_child(s)
+	var g := Lighting.add(s, float(CONFIG["pool_radius"]), RED, Vector2(0, -float(CONFIG["pool_lift"]) / lay.scale.y), 0.0, float(CONFIG["pool_energy"]))
+	g.scale = Vector2.ONE / lay.scale  # (the light's size is in world pixels, not the layer's)
 	return s
 
 

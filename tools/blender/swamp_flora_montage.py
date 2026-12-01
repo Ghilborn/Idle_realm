@@ -114,7 +114,7 @@ def _ref_strip():
 
 
 OLD_FRAMES = {"cypress_a": (576, 80), "cypress_b": (640, 80), "twisted_a": (512, 80), "twisted_b": (576, 80),
-              "sapling_a": (320, 48), "sapling_b": (352, 48), "stump": (256, 56), "snag": (384, 56)}
+              "sapling_a": (320, 48), "sapling_b": (352, 48), "stump": (256, 56)}
 
 
 def _prev_trees(out_dir):
@@ -134,7 +134,7 @@ def make(out_dir, MODELS, GLOWING):
             continue
         img = C.load_rgba(p)
         crop, above, below = _trim(img, frame[1] - base)
-        (plants if name in ("cattails", "reeds", "fern", "moss_mound", "glow_mushroom", "glow_reed", "bog_flower", "fern_b1", "fern_b2", "fern_b3", "fiddlehead", "lime_moss_a", "lime_moss_b", "bog_leaf", "flowers_yellow", "flowers_white", "leaf_shrub") else new).append((label, crop, above, below))
+        (plants if name in ("cattails", "reeds", "fern", "moss_mound", "glow_mushroom", "glow_reed", "bog_flower", "fern_b1", "fern_b2", "fern_b3", "fiddlehead", "lime_moss_a", "lime_moss_b", "bog_leaf", "flowers_yellow", "flowers_white") else new).append((label, crop, above, below))
         if name in GLOWING and os.path.exists(os.path.join(out_dir, f"{name}_glow.png")):
             glow = C.load_rgba(os.path.join(out_dir, f"{name}_glow.png"))
             dusk = img.copy()

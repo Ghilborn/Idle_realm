@@ -42,7 +42,7 @@ KINDS = {
     # ONE mottled swamp turf with real relief: moss cushions and hummocks (up to ~8 voxels), sedge tufts, low clods, twigs,
     # dark wet hollows between hummocks. "mud" is the mossy mud bank: dark brown mud with wet hollows, stepping up into moss patches.
     "turf": dict(och=0.56, brn=0.62, drk=0.52, levels=4, blades=700, lump_g=26, lump_o=10, lump_b=8, twig=5, stone=0, hum=20, tufts=24, hollow=0.30),
-    "mud": dict(och=0.66, brn=0.28, drk=0.56, levels=3, blades=260, lump_g=14, lump_o=4, lump_b=34, twig=5, stone=6, hum=5, tufts=3, hollow=0.40),
+    "mud": dict(och=0.66, brn=0.28, drk=0.56, levels=3, blades=260, lump_g=14, lump_o=4, lump_b=34, twig=5, stone=6, hum=5, tufts=3, hollow=0.40, P=2),
 }
 SEEDS = {"turf": 3, "mud": 8}
 WET_MUD = lin("#4a3f20")
@@ -105,7 +105,7 @@ def zone_tones(f, P, kind, rng):
 def make_low(kind, seed=7):
     k = KINDS[kind]
     rng = np.random.RandomState(seed + 400 + SEEDS[kind])
-    P = 3
+    P = KINDS[kind].get("P", 3)  # turf P=3, the mud bank P=2 (4 tiles)
     hf = hf_swamp(P, kind)
     z0 = V6.top_of(hf)
     items = []

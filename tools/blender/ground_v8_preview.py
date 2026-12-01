@@ -1,6 +1,7 @@
-"""In-game preview sheets for the swamp ground (throwaway branch only): appends the turf / mud-bank carpets to grass.png (columns 82-99,
-variant = i + 3 j, i.e. TerrainArt._v4_phase), writes the reed sheet swamp_reeds.png (its own sheet, the meadow tall_grass.png stays; same layout: 8 columns of 128 px, one 256 px row per
-slot 0-19; slots that were not rendered copy the nearest rendered mask by dropping edge bits) and copies the floaters sheet.
+"""In-game preview sheets for the swamp ground (throwaway branch only): appends the turf / mud-bank carpets to grass.png (columns 82-90 turf P=3, 91-94 mud bank P=2;
+variant = i + P j, i.e. TerrainArt._v4_phase), writes the reed sheet swamp_reeds.png (its own sheet, the meadow tall_grass.png stays; 8 columns of 128 px = 4 phases x back/front, one 256 px row
+per RENDERED edge mask: the 9 masks of RENDERED_SLOTS on land (with moss), then the same 9 in water (no moss) = 18 rows. Masks that were
+not rendered are not stored twice: TerrainArt.REED_ROW_OF_SLOT maps them to the nearest rendered mask by dropping edge bits) and copies the floaters sheet.
 
     blender -b --python tools/blender/ground_v8_preview.py -- <v8 dir> <out dir> --art-scale=2.0
 """
@@ -17,7 +18,8 @@ os.makedirs(out, exist_ok=True)
 root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered")
 grs = C.load_rgba(os.path.join(root, "grass.png"))
 grs = grs[:, :82 * 128]  # (columns 82+ are the swamp carpets: replaced)
-cells = [C.load_rgba(os.path.join(d, f"v8_{k}_{n % 3}_{n // 3}.png")) for k in ("turf", "mud") for n in range(9)]
+cells = [C.load_rgba(os.path.join(d, f"v8_turf_{n % 3}_{n // 3}.png")) for n in range(9)]
+cells += [C.load_rgba(os.path.join(d, f"v8_mud_{n % 2}_{n // 2}.png")) for n in range(4)]
 
 
 def lift_blacks(c, floor=26.0 / 255.0):
@@ -32,15 +34,12 @@ def lift_blacks(c, floor=26.0 / 255.0):
 
 cells = [lift_blacks(c) for c in cells]
 C.save_rgba(np.concatenate([grs] + cells, axis=1), os.path.join(out, "grass.png"))
-sheet = np.zeros((256 * 40, 128 * 8, 4), np.float32)  # rows 0-19 reeds on land (with moss), 20-39 reeds in water (no moss)
-for row in range(40):
-    pre, slot = ("v8_reed", row) if row < 20 else ("v8_wreed", row - 20)
-    have = sorted(int(f.split("_s")[1].split("_")[0]) for f in os.listdir(d) if f.startswith(pre + "_s") and f.endswith("_0_0_back.png"))
-    src = slot
-    while src not in have:
-        src = src & (src - 1) if 0 < src < 16 else 0
+RENDERED_SLOTS = [0, 1, 2, 4, 5, 6, 8, 9, 10]  # sorted; sheet row = index (+9 in water)
+sheet = np.zeros((256 * 2 * len(RENDERED_SLOTS), 128 * 8, 4), np.float32)
+for row in range(2 * len(RENDERED_SLOTS)):
+    pre, slot = ("v8_reed", RENDERED_SLOTS[row]) if row < 9 else ("v8_wreed", RENDERED_SLOTS[row - 9])
     for p in range(4):
         for h, half in enumerate(("back", "front")):
-            sheet[row * 256:(row + 1) * 256, (p * 2 + h) * 128:(p * 2 + h + 1) * 128] = C.load_rgba(os.path.join(d, f"{pre}_s{src}_{p % 2}_{p // 2}_{half}.png"))
+            sheet[row * 256:(row + 1) * 256, (p * 2 + h) * 128:(p * 2 + h + 1) * 128] = C.load_rgba(os.path.join(d, f"{pre}_s{slot}_{p % 2}_{p // 2}_{half}.png"))
 C.save_rgba(sheet, os.path.join(out, "swamp_reeds.png"))
 print("preview sheets", grs.shape, sheet.shape, flush=True)

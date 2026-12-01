@@ -67,9 +67,9 @@ STEM_DRY = P("#5f6b2d", "#8a8a3d", "#a89a4e")
 CATTAIL = P("#2a160e", "#3c2214", "#4d2d1a")
 SHROOM_PALE = P("#cfc29b", "#e2d7b4", "#efe6ca")
 SHROOM_RED = P("#6b2a1a", "#8a3a22", "#a64e2e")
-CAP_TEAL = P("#123f48", "#1a5964", "#237482")
-GLOW_CYAN = P("#58e8f0", "#8ff4f8", "#d2ffff")
-STEM_PALE_TEAL = P("#5d7a76", "#7f9c95", "#a2bab0")
+CAP_TEAL = P("#6e1410", "#9a1e18", "#c02a20")  # (red cap; name kept)
+GLOW_CYAN = P("#ff2a22", "#ff5a3c", "#ffb08c")  # (glows red; name kept)
+STEM_PALE_TEAL = P("#8a7a66", "#aa9a82", "#c8baa0")
 FLOWER = P("#4f2480", "#6b34a4", "#8c4fc8", "#b07de6")
 DARKHOLE = P("#140d08", "#1d130b", "#2a1c10")
 
@@ -617,34 +617,6 @@ def stump():
     return g
 
 
-def snag():
-    """Broken snag: weathered grey-brown trunk, splintered top, stubs, one slit, a few moss patches."""
-    rng = np.random.RandomState(500)
-    H = 285
-    g = Grid(220, 220, H + 40, S=1.5)
-    seed = 90
-    bark = bark_fn(seed, H, 0.3, grey=True)
-    g.stroke([v3(0, 0, 4), v3(3, 2, H * 0.35), v3(-2, 1, H * 0.7), v3(0, 0, H - 40)], [24, 18, 15, 12.5], bark)
-    flare(g, 34, 24, 40, bark)
-    low_roots(g, rng, 6, 24, 30, 8, bark, jitter=0.4)
-    # splintered top: big leaning splinters of different heights around the break
-    for s_ in range(11):
-        ang = s_ / 11 * 2 * math.pi + rng.uniform(-0.2, 0.2)
-        rr = rng.uniform(5, 13)
-        base = v3(math.cos(ang) * rr, math.sin(ang) * rr, H - 70)
-        top = base + v3(math.cos(ang) * rng.uniform(2, 10), math.sin(ang) * rng.uniform(2, 10), rng.uniform(35, 120))
-        g.stroke([base, (base + top) * 0.5 + v3(rng.uniform(-3, 3), rng.uniform(-3, 3), 0), top], [rng.uniform(5.5, 8.0), 4.0, 0.7], bark)
-    # broken branch stubs
-    for (ang, z, L) in ((0.6, 150, 46), (3.4, 215, 34), (5.0, 95, 28)):
-        d = v3(math.cos(ang), math.sin(ang), 0.45)
-        b0 = v3(0, 0, z)
-        g.stroke([b0, b0 + d * L * 0.5, b0 + d * L], [7, 5.5, 3.2], bark)
-        g.stroke([b0 + d * L, b0 + d * (L + 12) + v3(0, 0, 6)], [3, 1.0], bark, smooth=False)
-    # hollow slit + dark inside
-    g.carve_cylinder(-6, -14, 90, 190, 4.5, jag=1.5, seed=seed)
-    g.blob(v3(10, -8, 245), (9, 8, 5), clump_fn(seed + 3), amp=0.3, seed=seed + 3)
-    moss_curtain(g, rng, v3(10, -8, 245), 8, 8, 243, 3, 10, 26, seed + 7)
-    return g
 
 
 def log():
@@ -719,7 +691,7 @@ def reeds():
 
 
 def glow_reed():
-    """Reed tuft where four blades carry a glowing cyan tip (the tips are emissive voxels)."""
+    """Reed tuft where four blades carry a glowing red tip (the tips are emissive voxels)."""
     rng = np.random.RandomState(720)
     g = Grid(110, 110, 130, S=1.5)
     tips = []
@@ -730,9 +702,9 @@ def glow_reed():
         top = _blade(g, rng, v3(math.cos(a) * r, math.sin(a) * r, 0), a, h, rng.uniform(5, 24), rng.uniform(1.3, 1.8), stem_fn(k + 50))
         if k in (7, 11, 14, 17):
             tips.append(top)
-    for t in tips:  # soft glowing bulbs: a round pale core inside a larger cyan bulb
+    for t in tips:  # soft glowing bulbs: a round pale core inside a larger red bulb
         g.blob(t + v3(0, 0, 3), (3.6, 3.6, 4.6), solid(GLOW_CYAN, 3, 1.5), amp=0.08, mat=MAT_EMISSIVE)
-        g.blob(t + v3(0, 0, 3), (1.8, 1.8, 2.4), solid(P("#e8ffff"), 4, 1.5), amp=0.0, mat=MAT_EMISSIVE)
+        g.blob(t + v3(0, 0, 3), (1.8, 1.8, 2.4), solid(P("#ffe0d0"), 4, 1.5), amp=0.0, mat=MAT_EMISSIVE)
     return g
 
 
@@ -793,7 +765,7 @@ def glow_mushroom():
         g.stroke([v3(x, y, 0), v3(x + 1.5, y, h * 0.5), v3(x, y + 1, h)], [cr * 0.28, cr * 0.22, cr * 0.2], solid(STEM_PALE_TEAL, seed, 2.0))
         capz = h + cr * 0.15
         g.blob(v3(x, y, capz), (cr, cr, cr * 0.62), solid(CAP_TEAL, seed, 3.0), amp=0.06, seed=seed, only_above=int(h - cr * 0.05))
-        g.blob(v3(x, y, capz - cr * 0.15), (cr * 1.02, cr * 1.02, cr * 0.2), solid(P("#0b2b33", "#103a44"), seed), amp=0.05, seed=seed)
+        g.blob(v3(x, y, capz - cr * 0.15), (cr * 1.02, cr * 1.02, cr * 0.2), solid(P("#2a0a08", "#3a100c"), seed), amp=0.05, seed=seed)
         # glowing dots: emissive voxels dotted over the cap surface
         for q in range(26):
             th = rng.uniform(0, 2 * math.pi)
@@ -988,25 +960,6 @@ def flowers_white():
     return flower_clump(900, "white")
 
 
-def leaf_shrub():
-    """Healthy leafy shrub: several thin stems carrying bright, layered leaf clumps."""
-    rng = np.random.RandomState(910)
-    g = Grid(150, 150, 130, S=1.5)
-    bark = bark_fn(910, 80, 0.0)
-    cf = lambda sd: (lambda pos, rel=None: pick(LIVELY, np.clip(0.1 + 0.45 * fbm(pos, 6.0, sd) + (0.1 if rel is None else 0.35 * np.clip(rel[:, 2], -1, 1) + 0.1), 0, 1)))
-    for k in range(6):
-        a = k / 6 * 2 * math.pi + rng.uniform(-0.3, 0.3)
-        d = v3(math.cos(a), math.sin(a), 0)
-        h = rng.uniform(34, 62)
-        r = rng.uniform(10, 30)
-        top = d * r + v3(0, 0, h)
-        g.stroke([d * 2, d * r * 0.4 + v3(0, 0, h * 0.5), top], [3.0, 2.2, 1.6], bark)
-        g.blob(top + v3(0, 0, 4), (rng.uniform(18, 26), rng.uniform(17, 24), rng.uniform(10, 14)), cf(920 + k), amp=0.32, seed=920 + k, nscale=6.0)
-        for _ in range(2):
-            o = v3(rng.uniform(-14, 14), rng.uniform(-14, 14), rng.uniform(4, 14))
-            g.blob(top + o, (9, 9, 6), cf(930 + k), amp=0.35, seed=940 + k, nscale=5.0)
-    g.blob(v3(0, 0, 40), (24, 22, 14), cf(950), amp=0.3, seed=951, nscale=6.0)
-    return g
 
 
 # name -> (builder, frame (w, h) in sheet px, anchor px from bottom, label, kind)
@@ -1018,7 +971,6 @@ MODELS = {
     "sapling_a": (lambda: sapling(0), (288, 480), 72, "SAPLING A"),
     "sapling_b": (lambda: sapling(1), (288, 528), 72, "SAPLING B"),
     "stump": (stump, (320, 320), 66, "HOLLOW STUMP"),
-    "snag": (snag, (336, 576), 84, "BROKEN SNAG"),
     "log": (log, (448, 256), 72, "FALLEN LOG"),
     "cattails": (cattails, (240, 288), 40, "CATTAILS"),
     "reeds": (reeds, (240, 240), 40, "REED TUFT"),
@@ -1035,7 +987,6 @@ MODELS = {
     "bog_leaf": (bog_leaf, (352, 288), 50, "BROADLEAF"),
     "flowers_yellow": (flowers_yellow, (224, 224), 36, "YELLOW FLOWERS"),
     "flowers_white": (flowers_white, (224, 224), 36, "WHITE FLOWERS"),
-    "leaf_shrub": (leaf_shrub, (320, 320), 50, "LEAFY SHRUB"),
     "bog_flower": (bog_flower, (192, 192), 36, "BOG FLOWER"),
 }
 GLOWING = ("glow_mushroom", "glow_reed")

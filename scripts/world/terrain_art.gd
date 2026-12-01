@@ -659,7 +659,7 @@ const GRASS_SWAMP_BOG := [34, 35, 36]  # moss, mushrooms and a fallen twig
 const GRASS_SWAMP_MUD := [37, 38, 39]  # muddy bog with puddles
 
 
-## The swamp carpet for a cell (tools/blender/ground_v8_swamp.py, columns 82+ of grass.png: turf 82-90, mossy mud bank 91-99; variant by _v4_phase).
+## The swamp carpet for a cell (tools/blender/ground_v8_swamp.py, columns 82+ of grass.png: turf 82-90 (P=3), mossy mud bank 91-94 (P=2); variant by _v4_phase).
 ## One lumpy mottled turf; mud only on the bank beside water (it steps up into moss).
 const SWAMP_BANK_TILE := Vector2i(91, 0)  # the mossy mud bank's first variant in grass.png: GroundBlend's rim colour on swamp coasts
 
@@ -675,7 +675,9 @@ static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 		var wt := gen.tile_at(cell + d)
 		if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
 			wet = true
-	return Vector2i(SWAMP_CARPET_FIRST + (9 if wet else 0) + _v4_phase(cell, 3), 0)
+	if wet:
+		return Vector2i(SWAMP_BANK_TILE.x + _v4_phase(cell, 2), 0)  # the mud bank is a P=2 torus: 4 variants
+	return Vector2i(SWAMP_CARPET_FIRST + _v4_phase(cell, 3), 0)
 
 
 ## The tall meadow grass: double-height cells, back and front halves sorted behind and in front of whoever stands in them.
@@ -828,7 +830,11 @@ static func _reed_seed(gen: WorldGenerator, cell: Vector2i) -> bool:
 	return gen.cell_random(cell, 70) < (0.15 if wet else 0.015)
 
 
-const REED_WATER_ROWS := 20  # rows 20-39 of swamp_reeds.png: the same slots without the moss, for reeds standing in water
+## swamp_reeds.png holds one 256 px row per RENDERED edge mask: rows 0-8 on land (with moss), rows 9-17 in water (no moss).
+## Masks that were never rendered share the row of the nearest rendered one (drop edge bits; the four concave-corner slots 16-19 use the
+## interior tile), so no row is stored twice. Index = slot (0-15 edge bits, 16-19 concave corner).
+const REED_WATER_ROWS := 9
+const REED_ROW_OF_SLOT: Array[int] = [0, 1, 2, 2, 3, 4, 5, 5, 6, 7, 8, 8, 6, 6, 6, 6, 0, 0, 0, 0]
 ## The reed tile (back half; the front is +1 column) of a cell, or NONE. Same slots as the tall meadow grass: edges towards non-reed neighbours thin out.
 static func reed_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	if not is_reed(gen, cell):
@@ -844,7 +850,9 @@ static func reed_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 				slot = 16 + k
 				break
 	if _is_wet_tile(gen.tile_at(cell)):
-		slot += REED_WATER_ROWS
+		slot = REED_ROW_OF_SLOT[slot] + REED_WATER_ROWS
+	else:
+		slot = REED_ROW_OF_SLOT[slot]
 	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
 
 
@@ -949,14 +957,14 @@ const SWAMP_JSON := "res://assets/rendered/swamp_flora.json"
 const SWAMP_SOURCE := 5
 const SWAMP_TREES := {"cypress_a": 1.0, "cypress_b": 1.0, "twisted_a": 1.0, "twisted_b": 1.0, "sapling_a": 1.0, "sapling_b": 1.0}  # (the pick is swamp_tree_name)
 const SWAMP_DECOR := {
-	"cattails": 1.5, "reeds": 1.5, "fern": 1.5, "moss_mound": 1.3, "log": 1.0, "stump": 0.8, "snag": 0.8,
+	"cattails": 1.5, "reeds": 1.5, "fern": 1.5, "moss_mound": 1.3, "log": 1.0, "stump": 0.8,
 	"bog_flower": 0.5, "glow_mushroom": 0.3, "glow_reed": 0.3,
 }  # (the glowing ones are sparse accents; their additive night glow sprites are not wired yet)
-## Bright, healthy plants (ferns, fiddleheads, lime moss, broadleaf, flowers, shrub) that stand in clusters of 2-5 on
+## Bright, healthy plants (ferns, fiddleheads, lime moss, broadleaf, flowers) that stand in clusters of 2-5 on
 ## swamp GRASS cells, against the dark dead decor of SWAMP_DECOR. Never blocking; seeded hashes only.
 const SWAMP_LIVELY := {
 	"fern_b1": 1.4, "fern_b2": 1.0, "fern_b3": 1.2, "fiddlehead": 0.8, "lime_moss_a": 0.9, "lime_moss_b": 0.9,
-	"bog_leaf": 1.0, "flowers_yellow": 0.5, "flowers_white": 0.5, "leaf_shrub": 0.8,
+	"bog_leaf": 1.0, "flowers_yellow": 0.5, "flowers_white": 0.5,
 }
 const SWAMP_CLUSTER_BLOCK := 5  # cells; at most one cluster (a 3x3 patch, thinned) per block
 const SWAMP_OPEN_CHANCE := 0.22  # of swamp grass cells keep no decor at all

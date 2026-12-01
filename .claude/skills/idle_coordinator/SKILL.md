@@ -92,7 +92,18 @@ At the start of each date and before every work wave, record elapsed time and we
 
 If figures are missing, assume conservatively and say so.
 
-**ETAs:** For work exceeding 15 minutes, provide a local-time completion ETA (run `date` first) and the next approval checkpoint. If a task is still unfinished 15 minutes after its ETA, check its actual state without waiting to be asked: commits, uncommitted files, running processes and the newest outputs. Then tell the user, in 2–3 lines, what is done, what is still running, and a new ETA. Do this once per missed ETA. Use a one-shot timer for the check, never a recurring watch.
+**ETAs and overdue timers (owner rule, 2026-11-30):**
+
+- For work over 15 minutes, give the user a local-time completion ETA (run `date` first; always quote ETAs in **GMT-7**, labelled "GMT-7", which is this machine's local time) and the next approval checkpoint.
+- **Every time you give an ETA, start a timer in the same message.** Use a one-shot `CronCreate` (`recurring: false`) pinned to the ETA plus 15 minutes. Its prompt names the task, the agent or branch, and the ETA given.
+  - Never use a recurring watch for this.
+  - When you revise an ETA, `CronDelete` the old timer and start a new one.
+  - When the task finishes before the timer fires, `CronDelete` the timer.
+- **When the timer fires and the task is still unfinished,** check its actual state without waiting to be asked: commits, uncommitted files, running processes, the newest outputs and the agent's last report. Then tell the user, in 2–4 lines:
+  - **Why it is late:** the concrete cause (a slow render, a failing check, a scope change, an agent stuck or waiting), not "still working".
+  - **Status:** what is done and what is still running.
+  - **New ETA**, with a fresh timer started for it.
+- If the task finished but you missed its notification, report the result instead.
 
 **Next-step messages:** Whenever you tell the user what you plan or have started, keep it to 2–4 short lines: what happens next, who does it, and a time estimate (minutes, plus local-time ETA when known). Always include the estimate, even for short steps. No restating the brief, no lists of rules the agent will follow.
 
@@ -146,6 +157,12 @@ No code dumps or lengthy explanations. If unclear, follow up with the same agent
 - Reject work below the quality standard with specific corrections.
 - Accept art against `create_art_assets` §5 (check.ps1 run, size and render-time report); the owner judges looks.
 - Verify economy/balance through agent-run simulation scripts (e.g. time-to-milestone tables), never formula inspection alone.
+- **Visual review before anything reaches the owner** (owner rule, 2026-11-30, after a passed frame that still showed every reported fault):
+  - Never accept an agent's "fixed" from its text or a whole-frame glance.
+  - For every issue the owner reported (each circled spot) and every claimed fix, look at a 2x crop of that exact spot yourself. Have the agent produce the crops, or crop with a script.
+  - Check joins and edges in particular: where walls meet each other, wall feet inside and outside, where floor meets ground, kerbs, and tile seams.
+  - Confirm the frame's md5 differs from the last round.
+  - When showing the owner, say per issue: fixed (crop shows it), not fixed, or not checked. Don't send a frame you haven't checked spot by spot.
 
 ### Phase 5 — Merge, Clean Up & Report
 

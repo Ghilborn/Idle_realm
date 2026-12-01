@@ -30,18 +30,20 @@ VOX = V5.VOX
 TAU = math.tau
 
 # --- palette (from the diorama) -------------------------------------------------------------------------------------------
-GREENS = [lin(h) for h in ("#3b4c1d", "#586f27", "#769234", "#93ae42")]  # dark moss .. bright moss (ground columns)
-OCHRES = [lin(h) for h in ("#9a6618", "#bc8422", "#d49a30")]
-BROWNS = [lin(h) for h in ("#5a4026", "#76563a", "#94704a")]
+GREENS = [lin(h) for h in ("#2e3d17", "#475b20", "#617828", "#7f9a32")]  # dark olive .. moss (ground columns)
+OCHRES = [lin(h) for h in ("#7e6a1e", "#9c8024", "#b8962e")]  # olive-ochre (the reference's yellow-brown, not orange-red)
+BROWNS = [lin(h) for h in ("#4e3d24", "#68513a", "#826a48")]
 # blade tones: (root, tip). 0-2 greens, 3-4 ochre, 5 dry brown
-BLADE = [(lin(a), lin(b)) for a, b in (("#2d3d16", "#6a8a30"), ("#3a4c1c", "#7d9a38"), ("#465a22", "#98b445"),
-                                       ("#7a5214", "#c8902c"), ("#8a5612", "#d89a30"), ("#5a4222", "#9a7a48"))]
+BLADE = [(lin(a), lin(b)) for a, b in (("#27350f", "#566f26"), ("#34451a", "#6b8830"), ("#425622", "#85a23c"),
+                                       ("#6a5a16", "#b09228"), ("#7a6418", "#c0a030"), ("#54402a", "#8a6e46"))]
 
 # per kind: ochre / brown thresholds on their noise fields (higher = rarer), terrace levels, relief
 KINDS = {
-    "moss": dict(och=0.60, brn=0.70, levels=2, blades=1500, lump_g=70, lump_o=14, lump_b=6, twig=2, stone=0),
-    "bog": dict(och=0.45, brn=0.52, levels=2, blades=800, lump_g=40, lump_o=46, lump_b=22, twig=6, stone=0),
-    "mud": dict(och=0.66, brn=0.36, levels=3, blades=260, lump_g=22, lump_o=6, lump_b=34, twig=4, stone=16),
+    # one mottled swamp turf: olive greens with ochre, brown and dark-green patches a few voxels to half a cell across.
+    # moss / bog are the same palette (bog: a little more ochre and brown); mud is the bank: browner, with moss patches left in.
+    "moss": dict(och=0.54, brn=0.64, drk=0.52, levels=2, blades=1500, lump_g=70, lump_o=26, lump_b=10, twig=2, stone=0),
+    "bog": dict(och=0.47, brn=0.56, drk=0.50, levels=2, blades=1200, lump_g=55, lump_o=34, lump_b=16, twig=4, stone=0),
+    "mud": dict(och=0.58, brn=0.42, drk=0.58, levels=3, blades=500, lump_g=34, lump_o=14, lump_b=30, twig=4, stone=8),
 }
 SEEDS = {"moss": 3, "bog": 5, "mud": 8}
 
@@ -50,11 +52,16 @@ def zones(tx, ty, P, kind):
     """(ochre, brown) weights 0..1 at torus (x, y): shared by ground columns, blades and the tone choice."""
     k = KINDS[kind]
     s = SEEDS[kind]
-    a = G.pfbm(tx, ty, P, 100 + s, (1.6, 3.5, 8.0), (1.0, 0.7, 0.45))
-    b = G.pfbm(tx, ty, P, 200 + s, (1.3, 3.0, 7.0), (1.0, 0.7, 0.45))
-    ochre = G.smooth((a - k["och"]) * 7.0)
-    brown = G.smooth((b - k["brn"]) * 7.0) * (1.0 - ochre)
+    a = G.pfbm(tx, ty, P, 100 + s, (2.2, 4.5, 9.0), (1.0, 0.8, 0.6))
+    b = G.pfbm(tx, ty, P, 200 + s, (2.0, 4.0, 8.0), (1.0, 0.8, 0.6))
+    ochre = G.smooth((a - k["och"]) * 9.0)
+    brown = G.smooth((b - k["brn"]) * 9.0) * (1.0 - ochre)
     return ochre, brown
+
+
+def dark_zone(tx, ty, P, kind):
+    d = G.pfbm(tx, ty, P, 400 + SEEDS[kind], (2.0, 4.2, 8.5), (1.0, 0.8, 0.6))
+    return G.smooth((d - KINDS[kind]["drk"]) * 9.0)
 
 
 def hf_swamp(P, kind):
@@ -77,6 +84,8 @@ def hf_swamp(P, kind):
         bc = np.array(BROWNS)[np.clip((G.pfbm(tx, ty, P, 330 + s, (3, 9), (1, .6)) * 3.4).astype(int), 0, 2)]
         col = col + (oc - col) * ochre[..., None]
         col = col + (bc - col) * brown[..., None]
+        dk = dark_zone(tx, ty, P, kind) * (1.0 - ochre) * (1.0 - brown)
+        col = col + (GREENS[0] * 1.05 - col) * (0.75 * dk)[..., None]
         col = col * (1.0 + 0.30 * fine[..., None]) * (0.86 + 0.07 * lvl[..., None])
         return z, np.clip(col, 0, 1)
     return f
@@ -85,6 +94,7 @@ def hf_swamp(P, kind):
 def zone_tones(f, P, kind, rng):
     o, b = zones(f.x, f.y, P, kind)
     t = rng.randint(0, 3, len(f.x))
+    t = np.where(rng.random(len(f.x)) < dark_zone(f.x, f.y, P, kind) * 0.85, 0, t)
     t = np.where(rng.random(len(f.x)) < o * 0.9, rng.randint(3, 5, len(f.x)), t)
     t = np.where(rng.random(len(f.x)) < b * 0.9, 5, t)
     f.tone = t
@@ -181,7 +191,7 @@ def make_reed(seed=7):
     rng = np.random.RandomState(seed + 811)
     sx, sy = clump_xy(rng, P, 22 * P * P, 40, 80, (0.04, 0.09))
     stalks = Reed(rng, P, 0, (0.7, 1.25), 0.012, REED, k=(0.02, 0.22), th=(0.0, 0.07), xy=(sx, sy), tall=0.15, role="L")
-    stalks.init_extra(rng, 0.22)
+    stalks.init_extra(rng, 0.09)
     lx, ly = clump_xy(rng, P, 10 * P * P, 10, 24, (0.07, 0.14))
     leaves = Reed(rng, P, 0, (0.35, 0.8), 0.012, REED, k=(0.5, 1.1), th=(0.05, 0.3), xy=(lx, ly), tall=0.0, role="L")
     leaves.init_extra(rng, 0.0, thick=False)
@@ -235,7 +245,7 @@ def weed_blob(radius, seed, fill=0.6):
 def floaters(out_png, samples):
     tmp = out_png + ".tmp"
     os.makedirs(tmp, exist_ok=True)
-    specs = [("pad", 6, 1), ("pad", 8, 2), ("pad", 10, 3), ("pad", 13, 4), ("weed", 7, 5), ("weed", 11, 6), ("weed", 16, 7), ("weed", 22, 8)]
+    specs = [("pad", 11, 1), ("pad", 14, 2), ("pad", 17, 3), ("pad", 21, 4), ("weed", 14, 5), ("weed", 20, 6), ("weed", 27, 7), ("weed", 34, 8)]
     cells = []
     for q, (kind, r, seed) in enumerate(specs):
         C.reset()

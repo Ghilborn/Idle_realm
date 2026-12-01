@@ -671,7 +671,16 @@ func _draw_cell(cell: Vector2i) -> void:
 			grass.erase_cell(cell)
 			crops.erase_cell(cell)
 		var front := TerrainArt.front_tile(generator, cell, tile)
-		if front != TerrainArt.NONE:
+		var reed := TerrainArt.reed_tile(generator, cell)
+		if TerrainArt.reed_ready and generator.biome_at(cell) == WorldGenerator.Biome.SWAMP:
+			# swamp: reeds in their own sheet instead of the meadow's tall grass
+			meadow.erase_cell(cell)
+			if reed != TerrainArt.NONE:
+				meadow.set_cell(cell, TerrainArt.REED_SOURCE, reed)
+				objects_front.set_cell(cell, TerrainArt.REED_SOURCE, reed + Vector2i(1, 0))
+			else:
+				objects_front.erase_cell(cell)
+		elif front != TerrainArt.NONE:
 			objects_front.set_cell(cell, TerrainArt.TALL_SOURCE if TerrainArt.tall_ready else TerrainArt.SOURCE, front)
 		else:
 			objects_front.erase_cell(cell)

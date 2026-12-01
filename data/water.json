@@ -131,7 +131,7 @@
 				2,
 				3
 			],
-			"density": 0.07,
+			"density": 0.11,
 			"min_shore": 1
 		},
 		"duckweed": {
@@ -141,7 +141,7 @@
 				6,
 				7
 			],
-			"density_shore": 0.55,
+			"density_shore": 0.9,
 			"density_open": 0.05,
 			"max_shore": 2
 		},

@@ -92,6 +92,10 @@ const GRASS_BAND_COLS: Array[int] = [11, 3, 15, 7]  # shin, knee, thigh, waist: 
 const TALL_SOURCE := 4
 const TALL_SHEET := "res://assets/rendered/tall_grass.png"
 static var tall_ready := false
+## Swamp reeds and cattails (tools/blender/ground_v8_swamp.py): the same layout as the tall meadow sheet, its own atlas source, so the meadow grass stays.
+const REED_SOURCE := 5
+const REED_SHEET := "res://assets/rendered/swamp_reeds.png"
+static var reed_ready := false
 const GRASS_SORT := 10  # how far the back half sorts behind its cell, and the front half in front
 ## Only on the rendered sheet: town cobbles and country roads.
 const COBBLE: Array[Vector2i] = [Vector2i(12, 13), Vector2i(13, 13), Vector2i(14, 13), Vector2i(15, 13), Vector2i(16, 13), Vector2i(17, 13)]  # voxel flagstones: town streets and main roads
@@ -198,6 +202,9 @@ static func build_tile_set() -> TileSet:
 	tall_ready = _rendered and ResourceLoader.exists(TALL_SHEET)
 	if tall_ready:
 		ts.add_source(_tall_source(), TALL_SOURCE)
+	reed_ready = _rendered and ResourceLoader.exists(REED_SHEET)
+	if reed_ready:
+		ts.add_source(_tall_source(REED_SHEET), REED_SOURCE)
 	if ResourceLoader.exists(GRASS_SHEET):
 		ts.add_source(_grass_source(), GRASS_SOURCE)
 	return ts
@@ -546,7 +553,7 @@ static func overlays(gen: WorldGenerator, cell: Vector2i, tile: int) -> Array[in
 		out.append(GroundBlend.SAND)
 	elif biome == WorldGenerator.Biome.MEADOW and tile != WorldGenerator.Tile.ROAD:
 		out.append(GroundBlend.BLOOM)
-	if tile == WorldGenerator.Tile.TALL_GRASS:
+	if tile == WorldGenerator.Tile.TALL_GRASS and not (reed_ready and biome == WorldGenerator.Biome.SWAMP):
 		out.append(GroundBlend.MEADOW)
 	return out
 
@@ -656,9 +663,9 @@ static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 
 
 ## The tall meadow grass: double-height cells, back and front halves sorted behind and in front of whoever stands in them.
-static func _tall_source() -> TileSetAtlasSource:
+static func _tall_source(sheet: String = TALL_SHEET) -> TileSetAtlasSource:
 	var src := TileSetAtlasSource.new()
-	src.texture = load(TALL_SHEET) as Texture2D
+	src.texture = load(sheet) as Texture2D
 	src.texture_region_size = Vector2i(cell_px(), cell_px())
 	var rows := src.texture.get_height() / (2 * cell_px())
 	for slot in rows:
@@ -728,6 +735,41 @@ static func _tall_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 		for k in 4:
 			var d := Vector2i([-1, 1, -1, 1][k], -[-1, -1, 1, 1][k])
 			if gen.tile_at(cell + d) != WorldGenerator.Tile.TALL_GRASS:
+				slot = 16 + k
+				break
+	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
+
+
+## Swamp reeds: a cell of swamp ground (not a town or POI) beside swamp water mostly carries a clump, inland only a few sparse ones.
+static func is_reed(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if not reed_ready or gen.biome_at(cell) != WorldGenerator.Biome.SWAMP:
+		return false
+	var t := gen.tile_at(cell)
+	if t != WorldGenerator.Tile.GRASS and t != WorldGenerator.Tile.TALL_GRASS and t != WorldGenerator.Tile.SAND:
+		return false
+	var wet := false
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var wt := gen.tile_at(cell + d)
+		if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
+			wet = true
+	var chance := 0.5 if wet else 0.045
+	if gen.cell_random(cell, 70) >= chance:
+		return false
+	return gen.town.contains(cell) == false and gen.pois.poi_at(cell).is_empty() and not Dungeons.is_dungeon(cell)
+
+
+## The reed tile (back half; the front is +1 column) of a cell, or NONE. Same slots as the tall meadow grass: edges towards non-reed neighbours thin out.
+static func reed_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+	if not is_reed(gen, cell):
+		return NONE
+	var slot := 0
+	for e: Array in [[Vector2i(-1, 0), 1], [Vector2i(1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(0, -1), 8]]:
+		if not is_reed(gen, cell + (e[0] as Vector2i)):
+			slot |= int(e[1])
+	if slot == 0:
+		for k in 4:
+			var d := Vector2i([-1, 1, -1, 1][k], -[-1, -1, 1, 1][k])
+			if not is_reed(gen, cell + d):
 				slot = 16 + k
 				break
 	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)

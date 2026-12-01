@@ -93,15 +93,20 @@ def pick_pal(pal_arr, w, r):
     return pal_arr[idx]
 
 
-def voronoi(nx, ny, jitter, seed, size=M):
+def voronoi(nx, ny, jitter, seed, size=M, wt=0.0, warp=0.0):
     """Torus Voronoi of a staggered jittered grid (ny even). Returns per column: stone id, distance to the stone's border (voxels),
     and the offset (dx, dy) from the column to its seed (voxels, wrapped)."""
     sx, sy = size / nx, size / ny
     gi, gj = np.meshgrid(np.arange(nx), np.arange(ny))
     gi, gj = gi.ravel(), gj.ravel()
-    px = ((gi + 0.5) * sx + 0.5 * sx * (gj % 2) + (hh(gi, gj, seed, 1) - 0.5) * 2 * jitter * sx) % size
+    rowoff = (0.5 + (hh(gj, seed, 3) - 0.5) * 0.5) * sx * (gj % 2) + (hh(gj, seed, 5) - 0.5) * 0.4 * sx  # hand-laid rows: uneven stagger
+    px = ((gi + 0.5) * sx + rowoff + (hh(gi, gj, seed, 1) - 0.5) * 2 * jitter * sx) % size
     py = ((gj + 0.5) * sy + (hh(gi, gj, seed, 2) - 0.5) * 2 * jitter * sy) % size
+    wgt = (hh(gi, gj, seed, 4) - 0.5) * wt * sx * sx  # bigger and smaller stones (power diagram)
     X, Y = np.meshgrid(np.arange(size) + 0.5, np.arange(size) + 0.5)
+    if warp:
+        X = X + warp * (pnoise(5, seed + 7, size) - 0.5) * 2
+        Y = Y + warp * (pnoise(5, seed + 8, size) - 0.5) * 2
     cgi = np.floor(X / sx).astype(int)
     cgj = np.floor(Y / sy).astype(int)
     d1 = np.full(X.shape, 1e9)
@@ -115,7 +120,7 @@ def voronoi(nx, ny, jitter, seed, size=M):
             dy = Y - py[sid]
             dx -= size * np.round(dx / size)
             dy -= size * np.round(dy / size)
-            d = dx * dx + dy * dy
+            d = dx * dx + dy * dy - wgt[sid]
             better1 = d < d1
             better2 = (~better1) & (d < d2)
             d2 = np.where(better1, d1, np.where(better2, d, d2))
@@ -128,7 +133,7 @@ def voronoi(nx, ny, jitter, seed, size=M):
     ddx -= size * np.round(ddx / size)
     ddy -= size * np.round(ddy / size)
     sep = np.sqrt(ddx * ddx + ddy * ddy) + 1e-6
-    e = (np.sqrt(d2) ** 2 - np.sqrt(d1) ** 2) / (2 * sep)
+    e = (d2 - d1) / (2 * sep)
     sdx = px[i1] - X
     sdy = py[i1] - Y
     sdx -= size * np.round(sdx / size)
@@ -143,17 +148,17 @@ class Field:
 
 
 def setts_field(kind, seed):
-    cfg = {"main": dict(nx=11, ny=12, jit=0.20, hs=(5, 1.5), er=5.0, gap=1.1, tilt=0.2, dark=0.03),
-           "side": dict(nx=9, ny=10, jit=0.26, hs=(5, 1.6), er=5.0, gap=1.3, tilt=0.25, dark=0.04),
-           "rough": dict(nx=8, ny=10, jit=0.38, hs=(5, 2.5), er=5.0, gap=2.2, tilt=0.5, dark=0.04)}[kind]
-    sid, e, sdx, sdy = voronoi(cfg["nx"], cfg["ny"], cfg["jit"], seed)
+    cfg = {"main": dict(nx=11, ny=12, jit=0.28, wt=0.40, warp=4.0, hs=(5, 1.5), er=5.0, gap=1.1, tilt=0.2, dark=0.03),
+           "side": dict(nx=9, ny=10, jit=0.30, wt=0.40, warp=4.0, hs=(5, 1.6), er=5.0, gap=1.3, tilt=0.25, dark=0.04),
+           "rough": dict(nx=8, ny=10, jit=0.40, wt=0.6, warp=5.0, hs=(5, 2.5), er=5.0, gap=2.2, tilt=0.5, dark=0.04)}[kind]
+    sid, e, sdx, sdy = voronoi(cfg["nx"], cfg["ny"], cfg["jit"], seed, wt=cfg.get("wt", 0.0), warp=cfg.get("warp", 0.0))
     p, w, dark = PAL_SETT[kind]
     # per stone attributes
     nst = cfg["nx"] * cfg["ny"]
     ids = np.arange(nst)
     s_col = pick_pal(p, w, hh(ids, seed, 3))
     s_col = np.where((hh(ids, seed, 4) < cfg["dark"])[:, None], dark[None] * (0.9 + 0.2 * hh(ids, seed, 5))[:, None], s_col)
-    s_tone = 0.975 + 0.05 * hh(ids, seed, 6)
+    s_tone = 0.96 + 0.08 * hh(ids, seed, 6)
     s_h = cfg["hs"][0] + cfg["hs"][1] * hh(ids, seed, 7)
     s_tx = (hh(ids, seed, 8) - 0.5) * 2 * cfg["tilt"]
     s_ty = (hh(ids, seed, 9) - 0.5) * 2 * cfg["tilt"]

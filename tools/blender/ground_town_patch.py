@@ -72,7 +72,39 @@ def ph(gx, gy):
     return gx % 3, (-gy) % 3
 
 
+def half_tiles(terr):
+    """The 3 x 13 floor-half tiles: cells west / north / both of a building (its back walls cross them) are floor on the building's
+    half of the diamond (i > 0 for a building to the east, j > 0 for one to the south) and meadow grass on the other half."""
+    flo = terr[8 * K:9 * K, 16 * K:17 * K]
+    ys, xs = np.mgrid[0:K, 0:K].astype(np.float32)
+    sx, sy = xs + 0.5 - 64, ys + 0.5 - 96
+    ci, cj = (sx / 64 + sy / 32) / 2, (sy / 32 - sx / 64) / 2
+    out = []
+    for kind in (1, 2, 3):
+        cond = {1: ci, 2: cj, 3: np.maximum(ci, cj)}[kind]
+        w = np.clip(cond * 40 + 0.5, 0, 1)[..., None]  # a ~1 px soft seam on the wall line
+        for c in GRASS:
+            g = terr[c[1] * K:(c[1] + 1) * K, c[0] * K:(c[0] + 1) * K]
+            t = np.zeros_like(g)
+            a = flo[..., 3:4] * w + g[..., 3:4] * (1 - w)
+            t[..., :3] = (flo[..., :3] * flo[..., 3:4] * w + g[..., :3] * g[..., 3:4] * (1 - w)) / np.maximum(a, 1e-6)
+            t[..., 3:4] = a
+            out.append(t)
+    return out
+
+
+def add_half(t):
+    for n, tile_ in enumerate(half_tiles(_terr)):
+        r, c = 21 + n // 20, n % 20
+        t[r * K:(r + 1) * K, c * K:(c + 1) * K] = tile_
+    return t
+
+
 def main():
+    if "floorhalf" in what:
+        t = np.concatenate([_terr[:20 * K], np.zeros((3 * K, _terr.shape[1], 4), np.float32)], 0)
+        C.save_rgba(add_half(t), os.path.join(out, "terrain_floorhalf.png"))
+        print("floorhalf", flush=True)
     if "patches" in what:
         patch("setts", lambda gx, gy: "setts_%d_%d" % ph(gx, gy))
         patch("rough", lambda gx, gy: "rough_%d_%d" % ph(gx, gy))
@@ -112,7 +144,7 @@ def main():
             return None
         patch("lane", lane)
     if "swap" in what:
-        t = np.concatenate([_terr[:20 * K], np.zeros((K, _terr.shape[1], 4), np.float32)], 0)  # + row 20: the road kit's trade-road cobble
+        t = np.concatenate([_terr[:20 * K], np.zeros((3 * K, _terr.shape[1], 4), np.float32)], 0)  # + row 20: the road kit's trade-road cobble; rows 21-22: floor halves
         import json
         kit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "roads_kit")
         js = json.load(open(os.path.join(kit, "roads_ground.json")))
@@ -126,6 +158,7 @@ def main():
             a, b = n % 3, n // 3
             t[10 * K:11 * K, n * K:(n + 1) * K] = tile("setts_%d_%d" % (a, (-b) % 3))
             t[10 * K:11 * K, (9 + n) * K:(10 + n) * K] = tile("lane_%d_%d" % (a, (-b) % 3))
+        add_half(t)
         C.save_rgba(t, os.path.join(out, "terrain_swap.png"))
         print("swap", flush=True)
 

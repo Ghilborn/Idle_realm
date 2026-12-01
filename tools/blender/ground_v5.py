@@ -100,6 +100,9 @@ def make_world(kind, build, seed=7):
         P = 3
         hf = hf_green(P)
         W.update(P=P, hf=hf, items=[Field(np.random.RandomState(seed + 1), P, N_SHORT * P * P, SHORT_H, 0.011, PALETTE, z0=G.hf_ground(hf))])
+    elif kind == "shortm":  # short carpet that fades out (thins and shortens) towards the flagged edges: carpet meeting paving
+        P = 3
+        W.update(P=P, items=[Field(np.random.RandomState(seed + 5), P, N_SHORT * P * P, SHORT_H, 0.011, PALETTE, role="L")])
     elif kind in ("short", "flower"):
         P = 3
         if kind == "flower":  # the long carpet's own base (same blades, density and palette as long m0), flowers on top of the tips
@@ -169,7 +172,7 @@ class VoxHeads:
 
 def collect_a(W, i, j, mask):
     P, ring = W["P"], W["ring"]
-    H = hfun(mask) if W["kind"] == "long" else None
+    H = hfun(mask) if W["kind"] in ("long", "shortm") else None
     owned, rim = [], []
     for it in W["items"]:
         x, y = it.roots()
@@ -307,9 +310,9 @@ def main():
         ph = arg("phases", "all")
         phases = [(a, b) for a in range(P) for b in range(P)] if ph == "all" else [tuple(int(v) for v in s.split(",")) for s in ph.split(";")]
         for (i, j) in phases:
-            for m in (masks if kind == "long" else [0]):
+            for m in (masks if kind in ("long", "shortm") else [0]):
                 t = time.time()
-                name = f"v5{build}_{kind}_{i}_{j}" + (f"_m{m}" if kind == "long" else "") + ".png"
+                name = f"v5{build}_{kind}_{i}_{j}" + (f"_m{m}" if kind in ("long", "shortm") else "") + ".png"
                 render(W, i, j, m, os.path.join(out_dir, name), samples)
                 print(f"v5 {name} {time.time() - t:.1f}s", flush=True)
 

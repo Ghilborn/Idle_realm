@@ -29,6 +29,31 @@ static func check_floor(gen: WorldGenerator = null) -> Array[String]:
 				fails.append("building %s cell %s has ground %s, not floor" % [b.get("id", "?"), c, at])
 				if fails.size() > 40:
 					return fails
+	# outside the outer wall line (front, back and both sides, two cells deep) the ground is never the floor
+	var all := {}
+	for b: Dictionary in gen.town.buildings:
+		if not bool(b.get("plot", false)):
+			for c: Vector2i in BuildingShape.cells(BuildingShape.parts_of(b)):
+				all[c] = true
+	var outside := 0
+	var types := {}
+	for b: Dictionary in gen.town.buildings:
+		if bool(b.get("plot", false)):
+			continue
+		types[String(b.get("type", ""))] = true
+		for c: Vector2i in BuildingShape.cells(BuildingShape.parts_of(b)):
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					var o := c + Vector2i(dx, dy)
+					if all.has(o) or gen.tile_at(o) == WorldGenerator.Tile.FLOOR:
+						continue  # (another building, or a quay / porch / bridge, which has its own planks)
+					outside += 1
+					if TerrainArt.FLOOR.has(TerrainArt.ground_tile(gen, o, gen.tile_at(o))):
+						fails.append("cell %s outside building %s has floor ground" % [o, b.get("id", "?")])
+						if fails.size() > 40:
+							return fails
+	if outside == 0 or types.size() < 3:
+		fails.append("outside check saw %d cells, %d building types" % [outside, types.size()])
 	if seen == 0:
 		fails.append("no building cells found")
 	return fails

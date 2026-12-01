@@ -647,6 +647,10 @@ func _draw_cell(cell: Vector2i) -> void:
 		var obj := TerrainArt.object_tile(generator, cell, tile)
 		if TerrainArt.object_source(generator, cell, tile) == TerrainArt.EXTRA_SOURCE:
 			objects.set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))  # cacti, bones, wildflowers
+		elif obj != TerrainArt.NONE and TerrainArt.object_source(generator, cell, tile) == TerrainArt.SWAMP_SOURCE:
+			objects.set_cell(cell, TerrainArt.SWAMP_SOURCE, obj)  # swamp trees and decor (own sheet)
+			meadow.erase_cell(cell)
+			crops.erase_cell(cell)
 		elif obj != TerrainArt.NONE and tile == WorldGenerator.Tile.TALL_GRASS:
 			meadow.set_cell(cell, TerrainArt.TALL_SOURCE if TerrainArt.tall_ready else TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))  # (no see-through circle on grass)
 			objects.erase_cell(cell)
@@ -1039,6 +1043,8 @@ func _draw_raised(cell: Vector2i) -> bool:
 		var obj := TerrainArt.object_tile(generator, cell, tile)
 		if TerrainArt.object_source(generator, cell, tile) == TerrainArt.EXTRA_SOURCE:
 			raised_objects[level].set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))
+		elif obj != TerrainArt.NONE and TerrainArt.object_source(generator, cell, tile) == TerrainArt.SWAMP_SOURCE:
+			raised_objects[level].set_cell(cell, TerrainArt.SWAMP_SOURCE, obj)
 		elif obj != TerrainArt.NONE:
 			raised_objects[level].set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
 		else:

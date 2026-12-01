@@ -10,8 +10,8 @@
  "pages": [
   [
    "bog_dungeon_shadow.png",
-   723,
-   77
+   937,
+   157
   ]
  ],
  "pieces": {
@@ -27,7 +27,7 @@
    "of": "bog_broken_cart",
    "page": "bog_dungeon_shadow.png",
    "rect": [
-    210,
+    424,
     0,
     79,
     37
@@ -35,13 +35,13 @@
   },
   "bog_cave_entrance_ground": {
    "anchor": [
-    69,
-    40
+    143,
+    81
    ],
    "blend": "multiply",
    "cells": [
-    2,
-    2
+    4,
+    4
    ],
    "facing": "L",
    "ground": true,
@@ -52,8 +52,8 @@
    "rect": [
     0,
     0,
-    210,
-    77
+    424,
+    157
    ]
   },
   "bog_gibbet_post_ground": {
@@ -68,7 +68,7 @@
    "of": "bog_gibbet_post",
    "page": "bog_dungeon_shadow.png",
    "rect": [
-    289,
+    503,
     0,
     148,
     34
@@ -86,7 +86,7 @@
    "of": "bog_iron_brazier",
    "page": "bog_dungeon_shadow.png",
    "rect": [
-    567,
+    781,
     0,
     88,
     26
@@ -104,7 +104,7 @@
    "of": "bog_rot_fungi",
    "page": "bog_dungeon_shadow.png",
    "rect": [
-    655,
+    869,
     0,
     68,
     24
@@ -122,7 +122,7 @@
    "of": "bog_stalagmite_tall",
    "page": "bog_dungeon_shadow.png",
    "rect": [
-    437,
+    651,
     0,
     130,
     31

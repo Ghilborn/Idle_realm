@@ -1427,8 +1427,11 @@ func _layout_entrance(p: Dictionary, rng: RandomNumberGenerator, type: String, a
 					_prop(p, s, "standing_stone" if i % 2 == 0 else "grave", i % 2 == 0)
 
 
+const ENTRANCE_CELLS := 4  # side of the grotto's cave-mouth footprint (bog_dungeon sheet, 2x the old 2)
+
+
 ## Sunken Grotto overworld entrance to the 3-floor Swamp Cave Dungeon (`bog_cave`):
-## a 2x2 `bog_cave_entrance` mound sitting behind the walkable threshold `c`, cleared of
+## a 4x4 `bog_cave_entrance` mound (twice its old size, owner 2026-12-01) sitting behind the walkable threshold `c`, cleared of
 ## trees/rocks/water, with rotting plank approach walkways, flanking witch-lit braziers,
 ## gibbet post, rot fungi, and skull sludge on natural swamp ground.
 func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -1444,8 +1447,8 @@ func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
 				continue
 			_put(p, cell, WorldGenerator.Tile.ROAD if d <= r - 1.5 else WorldGenerator.Tile.GRASS)
 
-	# 2x2 `bog_cave_entrance` footprint immediately behind threshold `c` (facing +y / Blender -Y).
-	var entrance_rect := Rect2i(c.x - 1, c.y - 2, 2, 2)
+	# 4x4 `bog_cave_entrance` footprint immediately behind threshold `c` (facing +y / Blender -Y).
+	var entrance_rect := Rect2i(c.x - 2, c.y - 4, ENTRANCE_CELLS, ENTRANCE_CELLS)
 	for ey in range(entrance_rect.position.y, entrance_rect.end.y):
 		for ex in range(entrance_rect.position.x, entrance_rect.end.x):
 			var ec := Vector2i(ex, ey)
@@ -1475,14 +1478,14 @@ func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
 
 	# Flanking lit braziers, gibbet post, and dim rot fungi (blocking, outside the approach throat).
 	var fixtures: Array[Array] = [
-		[Vector2i(-2, -1), "bog_iron_brazier", false],
-		[Vector2i(1, -1), "bog_iron_brazier", false],
-		[Vector2i(2, 1), "bog_gibbet_post", true],
-		[Vector2i(-2, -2), "bog_rot_fungi", false],
-		[Vector2i(1, -2), "bog_rot_fungi", false],
+		[Vector2i(-3, 0), "bog_iron_brazier", false],
+		[Vector2i(2, 0), "bog_iron_brazier", false],
+		[Vector2i(3, 2), "bog_gibbet_post", true],
+		[Vector2i(-3, -1), "bog_rot_fungi", false],
+		[Vector2i(2, -1), "bog_rot_fungi", false],
 	]
 	if rng.randf() < 0.55:
-		fixtures.append([Vector2i(-2, 2), "bog_stalagmite_tall", true])
+		fixtures.append([Vector2i(-3, 3), "bog_stalagmite_tall", true])
 	for f in fixtures:
 		var fc := c + (f[0] as Vector2i)
 		if occupied.has(fc) or throat.has(fc) or not p["cells"].has(fc):

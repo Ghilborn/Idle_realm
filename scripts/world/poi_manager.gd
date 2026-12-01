@@ -314,6 +314,8 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 ## and falls back cleanly to code-drawn grungy props + real 2D lights if the sheet isn't exported yet.
 class BogKit extends Node2D:
 	const SHEET := "bog_dungeon"
+	const GROTTO_GREEN := Color(0.40, 1.0, 0.52)
+	const GROTTO_GREEN_DIM := Color(0.55, 0.95, 0.62)
 	const HALF_W := 32.0
 	const HALF_H := 16.0
 	const STRIP := 4.0
@@ -482,9 +484,12 @@ class BogKit extends Node2D:
 							float(er.end.x) - 0.5, float(er.end.y) - 0.5)
 						if _emit_piece(SHEET, "bog_cave_entrance", eu, ev, fp, rows_tall, ground_items, "entrance") > -0x7fffffff:
 							drawn_prop_count += 1
-					# Pale witch-lantern lights flanking the Sunken Grotto arch.
-					_add_light(eu - 0.6, ev + 0.45, 36.0, 150.0, Color(0.84, 0.92, 1.0), 0.08, 0.78)
-					_add_light(eu + 0.6, ev + 0.45, 36.0, 150.0, Color(0.84, 0.92, 1.0), 0.08, 0.78)
+					# The mouth is 2x its old size: faint green lantern lights on the brackets, and a
+					# green witch-light spilling out of the door onto the ground in front.
+					_add_light(eu - 1.68, ev + 1.7, 64.0, 150.0, GROTTO_GREEN_DIM, 0.08, 0.5)
+					_add_light(eu + 1.68, ev + 1.7, 64.0, 150.0, GROTTO_GREEN_DIM, 0.08, 0.5)
+					_add_light(eu, ev + 1.55, 40.0, 300.0, GROTTO_GREEN, 0.10, 1.1, 0.4)
+					_add_light(eu, ev + 2.6, 6.0, 190.0, GROTTO_GREEN, 0.12, 0.7, 0.45)
 			for pr: Dictionary in _grotto_kit.get("props", []):
 				_place_bog_prop(pr, show_all, rows_tall, rows_low, ground_items, decal_items, fb_decals)
 		elif not _layout.is_empty():
@@ -620,8 +625,9 @@ class BogKit extends Node2D:
 				_cut([st, BuildingKit.dest_rect(sm, at), BuildingKit.src_rect(sm)], fp, rows, 2)
 		return front_n
 
-	func _add_light(u: float, v: float, z_px: float, radius: float, color: Color, flicker: float, energy: float) -> void:
+	func _add_light(u: float, v: float, z_px: float, radius: float, color: Color, flicker: float, energy: float, day_floor := 0.0) -> void:
 		var g := Lighting.add(self, radius, color, _p(u, v, z_px), flicker, energy)
+		g.day_floor = day_floor
 		_lights.append(g)
 		light_count += 1
 

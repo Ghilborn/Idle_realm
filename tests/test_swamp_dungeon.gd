@@ -285,6 +285,19 @@ func _test_bog_cave_schema_and_gen() -> void:
 	_check(int(d.get("levels", 0)) == 3, "swamp_grotto dungeon should have 3 levels (got %s)" % [d.get("levels")])
 	_check(gen.is_walkable(d["entrance"]), "swamp_grotto entrance %s must be walkable" % [d["entrance"]])
 
+	# The cave mouth is 4x4 cells (twice the old 2x2), blocks, and its door cell (the threshold) is walkable.
+	var gk: Dictionary = grotto.get("swamp_grotto_kit", {})
+	_check(not gk.is_empty(), "swamp_grotto should carry a swamp_grotto_kit")
+	if not gk.is_empty():
+		var er: Rect2i = gk["entrance"]["rect"]
+		_check(er.size == Vector2i(4, 4), "swamp_grotto entrance footprint should be 4x4 (got %s)" % [er.size])
+		var ctr: Vector2i = grotto["center"]
+		_check(er.end.y == ctr.y and er.has_point(Vector2i(ctr.x, ctr.y - 1)), "mouth sits right behind the threshold")
+		_check(not gen.is_walkable(Vector2i(ctr.x, ctr.y - 1)), "mouth footprint should block")
+		_check(gen.is_walkable(ctr), "swamp_grotto door cell %s must be walkable" % [ctr])
+		for pr: Dictionary in gk.get("props", []):
+			_check(not er.has_point(pr["cell"]), "grotto prop %s must stay off the mound" % [pr["kind"]])
+
 	for lvl in range(1, 4):
 		var lay := gen.dungeons.level(grotto["id"], lvl)
 		_check(not lay.is_empty(), "bog_cave level %d layout missing" % lvl)

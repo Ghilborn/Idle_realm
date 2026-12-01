@@ -101,6 +101,16 @@ def add_half(t):
 
 
 def main():
+    if "shortm" in what:  # preview: grass.png + 8 masks x 9 phases of short carpet that fades out towards paving, from col 82 on
+        sd = os.path.join(os.path.dirname(os.path.abspath(tiles)), "shortm")
+        g = np.concatenate([_grs, np.zeros((K, max(0, (82 + 72) * K - _grs.shape[1]), 4), np.float32)], 1)
+        for si, m in enumerate([1, 2, 4, 8, 5, 6, 9, 10]):
+            for ph_ in range(9):
+                f = C.load_rgba(os.path.join(sd, "v5B_shortm_%d_%d_m%d.png" % (ph_ % 3, ph_ // 3, m)))
+                c0 = 82 + si * 9 + ph_
+                g[0:K, c0 * K:(c0 + 1) * K] = f
+        C.save_rgba(g, os.path.join(out, "grass_shortm.png"))
+        print("shortm", flush=True)
     if "floorhalf" in what:
         t = np.concatenate([_terr[:20 * K], np.zeros((3 * K, _terr.shape[1], 4), np.float32)], 0)
         C.save_rgba(add_half(t), os.path.join(out, "terrain_floorhalf.png"))

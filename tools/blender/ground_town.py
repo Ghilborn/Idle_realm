@@ -298,7 +298,7 @@ def tile_columns(spec, i, j, mask=0, kerb=0, extent=RING):
         h = np.where(ins, kh, h)
         col = np.where(ins[..., None], kc, col)
     # tufts of meadow grass in the verge strips of lanes (and sparsely in worn setts)
-    own = (GXL >= -HALF - 1) & (GXL < HALF + 1) & (GYL >= -HALF - 1) & (GYL < HALF + 1)
+    own = (GXL >= -HALF - 2) & (GXL < HALF + 2) & (GYL >= -HALF - 2) & (GYL < HALF + 2)
     h = np.where(present, h, 0)
     return GXL, GYL, h, col, own
 
@@ -320,7 +320,7 @@ def stack(gx, gy, h, col, sel):
     return (np.concatenate(xs), np.concatenate(ys), np.concatenate(zs), np.concatenate(cs))
 
 
-def render_tile(GXL, GYL, h, col, own, out, samples):
+def render_tile(GXL, GYL, h, col, own, out, samples, solid_ground=True):
     C.reset()
     G._mats.clear()
     scene = bpy.context.scene
@@ -338,6 +338,24 @@ def render_tile(GXL, GYL, h, col, own, out, samples):
     scene.render.filepath = out
     bpy.ops.render.render(write_still=True)
     px = C.downsample(C.load_rgba(out), 4)
+    # Ground must be opaque inside its diamond: pixels the holdout rim hid (behind the front neighbour's stones) are filled with a
+    # mortar tone, else a neighbour that is flat (floor, grass) leaves a void line along the diamond edge.
+    yy, xx = np.mgrid[0:px.shape[0], 0:px.shape[1]]
+    dm = np.abs(xx + 0.5 - 64) / 64 + np.abs(yy + 0.5 - 96) / 32
+    if solid_ground:  # a ~1.5 px bleed past the diamond (edge colours pulled out) so neighbours never leave a seam line
+        fr = (dm > 1.0) & (dm <= 1.04)
+        k = 0.985 / np.maximum(dm, 1e-6)
+        sxp = np.clip(np.rint(64 + (xx + 0.5 - 64) * k - 0.5).astype(int), 0, 127)
+        syp = np.clip(np.rint(96 + (yy + 0.5 - 96) * k - 0.5).astype(int), 0, 127)
+        px = np.where(fr[..., None], px[syp, sxp], px)
+        dm = np.where(fr, 1.0, dm)
+    inside = (dm <= 1.0) if solid_ground else np.zeros(dm.shape, bool)
+    solid = px[..., 3] > 0.9
+    fill = px[..., :3][solid & (dm < 0.8)].mean(0) * 0.72 if (solid & (dm < 0.8)).any() else np.array([0.2, 0.2, 0.2])
+    a = px[..., 3:4]
+    m = inside[..., None]
+    px[..., :3] = np.where(m, px[..., :3] * a + fill[None, None] * (1 - a), px[..., :3])
+    px[..., 3:4] = np.where(m, 1.0, a)
     C.save_rgba(px, out)
     return px
 
@@ -367,7 +385,7 @@ def island_columns(spec, ci, cj, extent=RING):
     col = np.where(ins[..., None], kc, col)
     inner = d < 0
     h = np.where(inner, 0, h)
-    own = (GXL >= -HALF - 1) & (GXL < HALF + 1) & (GYL >= -HALF - 1) & (GYL < HALF + 1)
+    own = (GXL >= -HALF - 2) & (GXL < HALF + 2) & (GYL >= -HALF - 2) & (GYL < HALF + 2)
     return GXL, GYL, h, col, own
 
 
@@ -427,7 +445,7 @@ def main():
         GXL, GYL, h, col, own = tile_columns(spec, i, j, mask, kerb)
         if stem.startswith(("lane_", "lanev_")):
             h, col = lane_ruts(h, col, GXL, GYL, i, j, spec, ruts=stem.startswith("lanev_"))
-        render_tile(GXL, GYL, h, col, own, os.path.join(out, stem + ".png"), samples)
+        render_tile(GXL, GYL, h, col, own, os.path.join(out, stem + ".png"), samples, solid_ground=(mask == 0))
         total += 1
         print("[%5.0fs] %s %.1fs" % (time.time() - T0, stem, time.time() - t), flush=True)
     if "island" in jobs:
@@ -443,7 +461,7 @@ def main():
                 if only and only not in stem:
                     continue
                 t = time.time()
-                render_tile(GXL, GYL, h, col, own, os.path.join(out, stem + ".png"), samples)
+                render_tile(GXL, GYL, h, col, own, os.path.join(out, stem + ".png"), samples, solid_ground=False)
                 total += 1
                 print("[%5.0fs] %s %.1fs" % (time.time() - T0, stem, time.time() - t), flush=True)
     print("tiles", total, "in %.0fs" % (time.time() - T0), flush=True)

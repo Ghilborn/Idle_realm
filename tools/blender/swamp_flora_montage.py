@@ -113,6 +113,19 @@ def _ref_strip():
     return out
 
 
+OLD_FRAMES = {"cypress_a": (576, 80), "cypress_b": (640, 80), "twisted_a": (512, 80), "twisted_b": (576, 80),
+              "sapling_a": (320, 48), "sapling_b": (352, 48), "stump": (256, 56), "snag": (384, 56)}
+
+
+def _prev_trees(out_dir):
+    items = []
+    for name, (fh, base) in OLD_FRAMES.items():
+        p = os.path.join(out_dir, "prev", f"{name}_se.png")
+        if os.path.exists(p):
+            items.append(("PREV " + name.upper().replace("_", " "), *_trim(C.load_rgba(p), fh - base)))
+    return items
+
+
 def make(out_dir, MODELS, GLOWING):
     new, plants, night = [], [], []
     for name, (_b, frame, base, label) in MODELS.items():
@@ -121,7 +134,7 @@ def make(out_dir, MODELS, GLOWING):
             continue
         img = C.load_rgba(p)
         crop, above, below = _trim(img, frame[1] - base)
-        (plants if name in ("cattails", "reeds", "fern", "moss_mound", "glow_mushroom", "glow_reed", "bog_flower") else new).append((label, crop, above, below))
+        (plants if name in ("cattails", "reeds", "fern", "moss_mound", "glow_mushroom", "glow_reed", "bog_flower", "fern_b1", "fern_b2", "fern_b3", "fiddlehead", "lime_moss_a", "lime_moss_b", "bog_leaf", "flowers_yellow", "flowers_white", "leaf_shrub") else new).append((label, crop, above, below))
         if name in GLOWING and os.path.exists(os.path.join(out_dir, f"{name}_glow.png")):
             glow = C.load_rgba(os.path.join(out_dir, f"{name}_glow.png"))
             dusk = img.copy()
@@ -138,7 +151,7 @@ def make(out_dir, MODELS, GLOWING):
     hero_entry = ("HERO", hero_t[0], hero_t[1], hero_t[2])
 
     sections = [("CURRENT SWAMP TREES AND DECOR (terrain.png)", _old_trees()),
-                ("NEW SWAMP TREES", new), ("NEW PLANTS (glow sprites shown as night versions)", plants + night)]
+                ("PREVIOUS VERSION OF THE TREES (stilt roots, leaf pads)", _prev_trees(out_dir)), ("NEW SWAMP TREES", new), ("NEW PLANTS (glow sprites shown as night versions)", plants + night)]
     row_imgs = []
     for title, entries in sections:
         pools = []

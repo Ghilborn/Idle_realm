@@ -52,13 +52,16 @@ def pick(pal, v):
     return pal[np.clip((np.asarray(v) * k).astype(np.int32), 0, k - 1)]
 
 
-BARK = P("#2a1d14", "#3f2c1c", "#573d26", "#6f5030", "#86643c")
-TWIG = P("#5a3a1e", "#6e4a28", "#835a31", "#9a6d3b")  # clear warm brown (the in-game light is cool: keep it saturated)
-BARK_WARM = P("#3a2410", "#52331a", "#6c4524", "#855a2f", "#9d703a")  # lighter thin twig tips
+BARK = P("#2e2118", "#443122", "#5a4430", "#71583f", "#876c4e")  # plain warm brown (low saturation: orange reads rust in the cool in-game light)
+TWIG = P("#5e4733", "#725a42", "#876f55", "#9c846a")  # plain brown twigs
+BARK_WARM = P("#33241a", "#4a3626", "#614833", "#79604a", "#907657")  # lighter thin twig tips
 BARK_GREY = P("#3b342c", "#51483c", "#6a5e4e", "#85796a", "#9d917f")  # weathered / dead wood
 MOSS_G = P("#35501d", "#4b6d26", "#628a2d", "#7ba538")
 CLUMP = P("#34441b", "#465a21", "#5a7229", "#728a32", "#8a9f40")
 HANG = P("#5c7344", "#6e8754", "#829a66", "#96ad7b", "#a9bf90")  # pale sage-green (darker than before: it read near-white in game)
+LIVELY = P("#2f7a22", "#46a02c", "#62c23a", "#85dc4a", "#a8ee62")  # bright healthy leaf green
+LIVELY_DEEP = P("#1f5f1c", "#2f7f26", "#46a02f", "#62bf3e")
+LIME = P("#6a9c1c", "#8ac226", "#aedd36", "#cdf050", "#e2fa7a")
 STEM = P("#35501d", "#4a6d27", "#628a2f", "#7ba63b")
 STEM_DRY = P("#5f6b2d", "#8a8a3d", "#a89a4e")
 CATTAIL = P("#2a160e", "#3c2214", "#4d2d1a")
@@ -228,7 +231,8 @@ class Grid:
         self.carve_idx(np.floor(np.asarray(c, dtype=np.float32) * self.S).astype(np.int32)[None, :] + off)
 
     def carve_cylinder(self, cx, cy, z0, z1, r, jag=0.0, seed=0):
-        """Carve a vertical hole; jag roughens the wall."""
+        """Carve a vertical hole (model coords); jag roughens the wall."""
+        cx, cy, z0, z1, r, jag = (v * self.S for v in (cx, cy, z0, z1, r, jag))
         X, Y, Z = np.meshgrid(np.arange(int(cx - r - 3), int(cx + r + 4)), np.arange(int(cy - r - 3), int(cy + r + 4)),
                               np.arange(int(z0), int(z1) + 1), indexing="ij")
         pos = np.stack([X.ravel(), Y.ravel(), Z.ravel()], axis=1).astype(np.float32) + 0.5
@@ -357,6 +361,26 @@ def add_roots(g, rng, n, zat, trunk_r, reach, thick, col, arch=1.0, forks=True, 
             g.stroke([q0, q1, q2], [thick * 0.5, thick * 0.35, 1.2], col)
 
 
+def low_roots(g, rng, n, trunk_r, reach, thick, col, jitter=0.3, base_ang=0.0):
+    """Low buttress roots: knuckles that hug the ground close to the trunk and sink into it (no stilts)."""
+    for a in range(n):
+        ang = base_ang + (a + rng.uniform(-jitter, jitter)) / n * 2 * math.pi
+        d = v3(math.cos(ang), math.sin(ang), 0)
+        rch = reach * rng.uniform(0.7, 1.2)
+        k = thick * rng.uniform(0.8, 1.15)
+        side = v3(-d[1], d[0], 0) * rng.uniform(-4, 4)
+        p0 = d * trunk_r * 0.6 + v3(0, 0, thick * 1.8)
+        p1 = d * (trunk_r + rch * 0.35) + side + v3(0, 0, thick * 0.55)
+        p2 = d * (trunk_r + rch * 0.7) + side * 1.5 + v3(0, 0, thick * 0.1)
+        p3 = d * (trunk_r + rch) + side * 2 + v3(0, 0, -thick * 0.3)
+        g.stroke([p0, p1, p2, p3], [k, k * 0.85, k * 0.65, max(1.6, k * 0.45)], col)
+
+
+def flare(g, r0, r1, h, col):
+    """Buttressed trunk foot: wide at the ground, narrowing quickly into the trunk."""
+    g.stroke([v3(0, 0, 0), v3(0, 0, h * 0.4), v3(0, 0, h)], [r0, (r0 + r1) * 0.5 * 1.0, r1], col)
+
+
 def moss_curtain(g, rng, c, rx, ry, z, n, lo, hi, seed, arc=(0, 2 * math.pi), width=(4, 8), floor=34):
     """Pale-sage moss slabs hanging under a pad rim: each slab is a row of vertical strands with ragged bottoms."""
     for a in range(n):
@@ -416,34 +440,55 @@ def trunk(g, pts, radii, seed, height, moss=0.35, grey=False):
 # TREES
 # ---------------------------------------------------------------------------------------
 def cypress(variant=0):
-    """Big moss-draped cypress: flared trunk on 7 stilt roots, a branch to every layered pad, long moss slabs."""
+    """Big, mostly dead cypress: flared buttressed trunk on low knuckle roots, gnarled bare limbs stepping down to
+    1-voxel twig tips, a few sparse leaf tufts, sage moss hanging from the limbs."""
     rng = np.random.RandomState(100 + variant)
     H = (410, 470)[variant]
-    g = Grid(340, 340, H + 40)
+    S = 1.5
+    g = Grid(340, 340, H + 40, S=S)
     seed = 20 + variant
-    bark = bark_fn(seed, H, 0.8)
+    bark = bark_fn(seed, H, 0.08)
+    twig = lambda pos, t=None: pick(TWIG, 0.15 + 0.6 * (t if t is not None else 0.5) + 0.25 * noise3(pos, 2.0, seed))
     sw = (1, -1)[variant]
-    pts = [v3(0, 0, 12), v3(0, 0, 44), v3(2 * sw, 1, 90), v3(3 * sw, 2, H * 0.3), v3(-4 * sw, -3, H * 0.55), v3(2 * sw, 3, H * 0.78), v3(0, 0, H * 0.92)]
+    pts = [v3(0, 0, 4), v3(0, 0, 44), v3(2 * sw, 1, 90), v3(3 * sw, 2, H * 0.3), v3(-4 * sw, -3, H * 0.55), v3(2 * sw, 3, H * 0.78), v3(0, 0, H * 0.92)]
     rad = [34, 30, 26, 22, 19, 14, 8] if variant == 0 else [31, 27, 23, 20, 16, 12, 7]
     g.stroke(pts, rad, bark)
-    add_roots(g, rng, 7, 70, 30, 80 if variant == 0 else 70, 14, bark, jitter=0.2, forks=False, base_ang=0.3 * variant)
-    nb = 6 if variant == 0 else 5
+    flare(g, 46 if variant == 0 else 42, rad[1], 46, bark)
+    low_roots(g, rng, 8, 34, 40, 11, bark, jitter=0.25, base_ang=0.3 * variant)
+    tw = _twigs(g, rng, twig, seed)
+    nb = 7 if variant == 0 else 6
+    ends = []
     for b in range(nb):
         t = b / (nb - 1)
-        z = H * (0.42 + 0.4 * t)
+        z = H * (0.36 + 0.46 * t)
         ang = b * 2.39996 + variant * 1.1
-        reach = (112 - 42 * t) if variant == 0 else (98 - 36 * t)
+        reach = (118 - 40 * t) if variant == 0 else (104 - 36 * t)
         d = v3(math.cos(ang), math.sin(ang), 0)
         p0 = d * 4 + v3(0, 0, z - 10)
-        p1 = d * reach * 0.5 + v3(0, 0, z + 6)
-        p2 = d * reach + v3(0, 0, z + 18)
-        g.stroke([p0, p1, p2], [13 - 4 * t, 8.5 - 2.5 * t, 4.5], bark)
-        rx = (62 - 16 * t if variant == 0 else 54 - 12 * t) + rng.uniform(-3, 5)
-        pad(g, rng, p2, rx, rx * rng.uniform(0.82, 1.0), seed + b * 3)
-        moss_curtain(g, rng, p2, rx * 0.9, rx * 0.85, p2[2] - 2, 5, H * 0.12, H * 0.42, seed + 30 + b, width=(2, 5))
+        p1 = d * reach * 0.45 + v3(rng.uniform(-6, 6), rng.uniform(-6, 6), z + rng.uniform(-6, 14))  # gnarled kink
+        p2 = d * reach * 0.8 + v3(rng.uniform(-8, 8), rng.uniform(-8, 8), z + 16 + rng.uniform(-8, 10))
+        p3 = d * reach + v3(0, 0, z + 28 + rng.uniform(-12, 12))
+        r0 = 13 - 4 * t
+        g.stroke([p0, p1, p2, p3], [r0, r0 * 0.66, r0 * 0.42, 2.6], bark)
+        tw(p3, p3 - p2 + v3(0, 0, 8), 3.0, 3, 62 - 14 * t)
+        tw(p2, v3(math.cos(ang + 0.7), math.sin(ang + 0.7), 0.5), 2.8, 3, 52 - 10 * t)
+        tw(p1, v3(math.cos(ang - 0.6), math.sin(ang - 0.6), 0.6), 2.6, 2, 40)
+        ends.append((p0, p1, p2, p3))
     top = v3(0, 0, H * 0.92)
-    pad(g, rng, top + v3(0, 0, 8), 52 if variant == 0 else 44, 50 if variant == 0 else 42, seed + 90, layers=4)
-    moss_curtain(g, rng, top, 42, 40, top[2] + 6, 5, H * 0.12, H * 0.42, seed + 95, width=(2, 5))
+    for k in range(3):  # the leader forks into crooked dead tops
+        ang = k * 2.1 + variant
+        e = top + v3(math.cos(ang) * 30, math.sin(ang) * 30, 42 + 22 * k)
+        g.stroke([top, (top + e) * 0.5 + v3(rng.uniform(-6, 6), rng.uniform(-6, 6), 4), e], [8, 5, 2.4], bark)
+        tw(e, e - top, 3.0, 3, 56)
+    # a few small leaf tufts on some limb ends (the rest is dead wood)
+    for k in rng.choice(len(ends), 3, replace=False):
+        e = ends[k][3]
+        clump(g, rng, e + v3(0, 0, 3), rng.uniform(9, 14), rng.uniform(9, 14), 4.0, seed + 40 + int(k), holes=2)
+    for k, (p0, p1, p2, p3) in enumerate(ends):  # sage moss hangs off the bare limbs
+        for f in (0.45, 0.8, 1.0):
+            if rng.rand() < 0.62:
+                p = p0 * (1 - f) + p3 * f
+                moss_curtain(g, rng, p, 5, 5, p[2] - 3, 2, H * 0.1, H * 0.34, seed + 30 + k, width=(2, 5))
     return g
 
 
@@ -451,9 +496,9 @@ def twisted(variant=0):
     """Half-bare twisted tree: corkscrew buttressed trunk, light-tipped forking twigs, long moss strands off the limbs."""
     rng = np.random.RandomState(200 + variant)
     H = (340, 390)[variant]
-    g = Grid(320, 320, H + 60)
+    g = Grid(320, 320, H + 60, S=1.5)
     seed = 40 + variant
-    bark = bark_fn(seed, H, 0.5, warm=True)
+    bark = bark_fn(seed, H, 0.3, warm=True)
     twig = lambda pos, t=None: pick(TWIG, 0.2 + 0.6 * (t if t is not None else 0.5) + 0.2 * noise3(pos, 2.0, seed))
     turns = (1.1, 1.6)[variant]
     n = 12
@@ -465,8 +510,10 @@ def twisted(variant=0):
         r = 13 * (1 - t) + 2
         pts.append(v3(math.cos(a) * r * 0.9, math.sin(a) * r * 0.9, z))
         rad.append(max(6.5, 30 * (1 - t) ** 1.5 + 8 * (1 - t) + 5))
+    pts[0] = v3(0, 0, 4)
     g.stroke(pts, rad, bark)
-    add_roots(g, rng, 7, 56, 28, 72, 13, bark, jitter=0.3, forks=False, base_ang=variant)
+    flare(g, 44, 30, 44, bark)
+    low_roots(g, rng, 7, 31, 38, 10, bark, jitter=0.3, base_ang=variant)
     pts = pts[1:]
     crown = pts[-1].copy()
     tw = _twigs(g, rng, twig, seed)
@@ -508,13 +555,13 @@ def _twigs(g, rng, col, seed):
             dd = dd / (np.linalg.norm(dd) + 1e-6)
             cur = cur + dd * length / segs
             pts.append(cur.copy())
-        rad = np.linspace(r, 1.0, len(pts))
+        rad = np.linspace(r, 0.5, len(pts))
         g.stroke(pts, rad, col)
         if depth > 0:
             for _ in range(3):
                 k = rng.randint(1, len(pts))
                 side = v3(rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(0.0, 0.8))
-                tw(pts[k], dd * 0.5 + side, max(1.1, r * 0.55), depth - 1, length * 0.62)
+                tw(pts[k], dd * 0.5 + side, max(0.55, r * 0.55), depth - 1, length * 0.62)
     return tw
 
 
@@ -522,13 +569,14 @@ def sapling(variant=0):
     """Thin stilt-root sapling: slender trunk, few spindly roots, a few small leaf clumps."""
     rng = np.random.RandomState(300 + variant)
     H = (215, 265)[variant]
-    g = Grid(200, 200, H + 40)
+    g = Grid(200, 200, H + 40, S=1.5)
     seed = 60 + variant
     bark = bark_fn(seed, H, 0.12)
     s = (1, -1)[variant]
-    pts = [v3(0, 0, 24), v3(2 * s, 1, H * 0.35), v3(-3 * s, 0, H * 0.65), v3(1 * s, 2, H * 0.97)]
+    pts = [v3(0, 0, 2), v3(2 * s, 1, H * 0.35), v3(-3 * s, 0, H * 0.65), v3(1 * s, 2, H * 0.97)]
     g.stroke(pts, [5.2, 3.6, 2.8, 1.2], bark)
-    add_roots(g, rng, 5, 28, 4, 30, 3.0, bark, forks=False, base_ang=variant * 0.8)
+    flare(g, 11, 5.2, 16, bark)
+    low_roots(g, rng, 5, 5, 16, 3.6, bark, base_ang=variant * 0.8)
     for b in range(3 + variant):
         t = 0.45 + 0.5 * b / (3 + variant)
         ang = b * 2.2 + variant
@@ -545,21 +593,23 @@ def stump():
     """Hollow stump: wide flared base, ragged rim, hollow core, mossy patches, shooting leaf tuft."""
     rng = np.random.RandomState(400)
     H = 170
-    g = Grid(220, 220, H + 50)
+    g = Grid(220, 220, H + 50, S=1.2)
     seed = 80
     bark = bark_fn(seed, H, 0.55)
-    g.stroke([v3(0, 0, 20), v3(1, 1, 70), v3(0, 0, H - 6)], [34, 29, 27], bark)
-    g.blob(v3(0, 0, 30), (46, 44, 28), bark, amp=0.3, seed=seed, flat_bottom=16)
-    add_roots(g, rng, 8, 40, 34, 34, 11, bark, jitter=0.4, forks=False)
+    g.stroke([v3(0, 0, 4), v3(1, 1, 70), v3(0, 0, H - 6)], [34, 29, 27], bark)
+    g.blob(v3(0, 0, 22), (46, 44, 24), bark, amp=0.3, seed=seed, flat_bottom=0)
+    low_roots(g, rng, 8, 36, 30, 10, bark, jitter=0.4)
     # ragged top: cut by a noisy plane
-    ii, jj, kk = np.nonzero(g.occ[:, :, int(H * 0.7):])
-    pos = np.stack([ii - g.nx // 2, jj - g.ny // 2, kk + int(H * 0.7)], axis=1).astype(np.float32) + 0.5
-    lim = H - 4 + (noise3(pos[:, [0, 1, 0]] * np.array([1, 1, 0]), 6.0, seed) - 0.5) * 38 + 8 * np.sin(np.arctan2(pos[:, 1], pos[:, 0]) * 3)
+    S = g.S
+    z70 = int(H * 0.7 * S)
+    ii, jj, kk = np.nonzero(g.occ[:, :, z70:])
+    pos = np.stack([ii - g.nx // 2, jj - g.ny // 2, kk + z70], axis=1).astype(np.float32) + 0.5
+    lim = (H - 4) * S + (noise3(pos[:, [0, 1, 0]] * np.array([1, 1, 0]), 6.0, seed) - 0.5) * 38 * S + 8 * S * np.sin(np.arctan2(pos[:, 1], pos[:, 0]) * 3)
     cut = pos[:, 2] > lim
-    g.carve_idx(np.stack([ii[cut] - g.nx // 2, jj[cut] - g.ny // 2, kk[cut] + int(H * 0.7)], axis=1).astype(np.int32))
+    g.carve_idx(np.stack([ii[cut] - g.nx // 2, jj[cut] - g.ny // 2, kk[cut] + z70], axis=1).astype(np.int32))
     g.carve_cylinder(0, 0, 38, H + 20, 17, jag=3.0, seed=seed)
     # inside of the hollow is dark
-    g.recolor(lambda p: (np.hypot(p[:, 0], p[:, 1]) < 21.5) & (p[:, 2] > 30), lambda p: pick(DARKHOLE, noise3(p, 2.0, seed)))
+    g.recolor(lambda p: (np.hypot(p[:, 0], p[:, 1]) < 21.5 * S) & (p[:, 2] > 30 * S), lambda p: pick(DARKHOLE, noise3(p, 2.0, seed)))
     # moss cap on the rim + a leaf tuft
     g.blob(v3(14, -6, H - 18), (14, 12, 6), clump_fn(seed + 2), amp=0.3, seed=seed + 2)
     g.blob(v3(-20, 12, 62), (11, 9, 7), clump_fn(seed + 3), amp=0.3, seed=seed + 3)
@@ -571,12 +621,12 @@ def snag():
     """Broken snag: weathered grey-brown trunk, splintered top, stubs, one slit, a few moss patches."""
     rng = np.random.RandomState(500)
     H = 285
-    g = Grid(220, 220, H + 40)
+    g = Grid(220, 220, H + 40, S=1.5)
     seed = 90
     bark = bark_fn(seed, H, 0.3, grey=True)
-    g.stroke([v3(0, 0, 20), v3(3, 2, H * 0.35), v3(-2, 1, H * 0.7), v3(0, 0, H - 40)], [24, 18, 15, 12.5], bark)
-    g.blob(v3(0, 0, 30), (32, 30, 22), bark, amp=0.28, seed=seed, flat_bottom=16)
-    add_roots(g, rng, 6, 46, 22, 56, 8, bark, jitter=0.4)
+    g.stroke([v3(0, 0, 4), v3(3, 2, H * 0.35), v3(-2, 1, H * 0.7), v3(0, 0, H - 40)], [24, 18, 15, 12.5], bark)
+    flare(g, 34, 24, 40, bark)
+    low_roots(g, rng, 6, 24, 30, 8, bark, jitter=0.4)
     # splintered top: big leaning splinters of different heights around the break
     for s_ in range(11):
         ang = s_ / 11 * 2 * math.pi + rng.uniform(-0.2, 0.2)
@@ -781,16 +831,194 @@ def bog_flower():
     return g
 
 
+def lively_fn(seed, pal=LIVELY, tip=0.0):
+    def f(pos, t=None):
+        n = noise3(pos, 3.0, seed)
+        base = 0.15 + 0.5 * n + (0.3 * (t if t is not None else 0.5))
+        return pick(pal, np.clip(base + tip, 0, 1))
+    return f
+
+
+def _frond(g, rng, d, L, up, droop, leaflets, seed, wid=1.0):
+    """One arching frond with paired leaflets (bright)."""
+    b0 = v3(0, 0, 3)
+    pts = [b0 + d * 2, b0 + d * L * 0.35 + v3(0, 0, up), b0 + d * L * 0.75 + v3(0, 0, up * 0.85 - droop * 0.4), b0 + d * L + v3(0, 0, up * 0.5 - droop)]
+    g.stroke(pts, [1.7, 1.4, 1.0, 0.5], lively_fn(seed, LIVELY_DEEP))
+    side = v3(-d[1], d[0], 0)
+    sp, _ = _catmull(np.array(pts, dtype=np.float32), np.array([1, 1, 1, 1], dtype=np.float32), 1.0)
+    for q in range(leaflets):
+        f = 0.1 + 0.88 * q / leaflets
+        p = sp[int(f * (len(sp) - 1))]
+        ll = (17 * (1 - f * 0.85) + 3) * wid
+        for sgn in (-1, 1):
+            e = p + side * sgn * ll + d * 4 + v3(0, 0, -ll * 0.3)
+            g.stroke([p, (p + e) * 0.5 + v3(0, 0, 2.5), e], [1.5, 1.4, 0.55], lively_fn(seed + q * 3 + (sgn > 0), LIVELY))
+
+
+def fern_bright(seed, n, lmin, lmax, upmin, upmax, leaflets, wid=1.0, droop=10.0):
+    rng = np.random.RandomState(seed)
+    g = Grid(170, 170, 100, S=1.5)
+    for k in range(n):
+        a = k / n * 2 * math.pi + rng.uniform(-0.2, 0.2)
+        d = v3(math.cos(a), math.sin(a), 0)
+        _frond(g, rng, d, rng.uniform(lmin, lmax), rng.uniform(upmin, upmax), droop * rng.uniform(0.6, 1.3), leaflets, seed + k * 11, wid)
+    return g
+
+
+def fern_b1():
+    return fern_bright(800, 12, 50, 72, 30, 52, 10)
+
+
+def fern_b2():
+    return fern_bright(810, 9, 44, 62, 46, 70, 9, wid=0.85, droop=16.0)  # taller, more upright vase
+
+
+def fern_b3():
+    return fern_bright(820, 15, 36, 66, 14, 34, 8, wid=1.15, droop=6.0)  # low and wide
+
+
+def fiddlehead():
+    """Young fern: a few small open fronds and curled croziers (fiddleheads) in the middle."""
+    rng = np.random.RandomState(830)
+    g = Grid(120, 120, 100, S=1.5)
+    for k in range(6):
+        a = k / 6 * 2 * math.pi + rng.uniform(-0.2, 0.2)
+        _frond(g, rng, v3(math.cos(a), math.sin(a), 0), rng.uniform(26, 38), rng.uniform(16, 26), 8, 6, 830 + k * 7, wid=0.7)
+    for k in range(4):  # croziers: a stem rising and curling into a spiral
+        a = k * 1.7 + 0.4
+        d = v3(math.cos(a), math.sin(a), 0)
+        b = d * rng.uniform(3, 9)
+        h = rng.uniform(30, 48)
+        pts = [b + v3(0, 0, 2), b + d * 2 + v3(0, 0, h * 0.6), b + d * 5 + v3(0, 0, h)]
+        for q in range(1, 9):  # spiral curl at the top
+            th = q / 8 * 1.6 * math.pi
+            rr = 7.0 * (1 - q / 11)
+            pts.append(b + d * (5 + math.sin(th) * rr) + v3(0, 0, h - 1 + (1 - math.cos(th)) * rr))
+        g.stroke(pts, [1.8, 1.6, 1.5] + [1.5 - 0.1 * q for q in range(8)], lively_fn(840 + k, LIME))
+    return g
+
+
+def lime_moss(variant=0):
+    """Bright lime moss cushion with little sporophyte stalks (thin stems, tiny capsules)."""
+    rng = np.random.RandomState(850 + variant)
+    g = Grid(110, 110, 80, S=1.5)
+    mc = lambda pos, rel=None: pick(LIME, np.clip(0.12 + 0.55 * fbm(pos, 5.0, 11 + variant) + (0.0 if rel is None else 0.3 * np.clip(rel[:, 2], -1, 1)), 0, 1))
+    g.blob(v3(0, 0, 6), (34 - 4 * variant, 29, 15), mc, amp=0.3, seed=7 + variant, flat_bottom=0)
+    for k in range(3 + variant):
+        o = v3(rng.uniform(-18, 18), rng.uniform(-14, 14), 0)
+        g.blob(o + v3(0, 0, 8), (rng.uniform(10, 16), rng.uniform(9, 14), 9), mc, amp=0.35, seed=20 + k + variant, flat_bottom=0)
+    for k in range((14, 20)[variant]):
+        a = rng.uniform(0, 6.28)
+        r = rng.uniform(2, 26)
+        x, y = math.cos(a) * r, math.sin(a) * r * 0.8
+        zt = 14 * max(0.0, 1 - (r / 36) ** 2) + 4
+        h = rng.uniform(15, 30)
+        lean = v3(rng.uniform(-3, 3), rng.uniform(-3, 3), 0)
+        top = v3(x, y, zt + h) + lean
+        g.stroke([v3(x, y, zt), v3(x, y, zt) + lean * 0.4 + v3(0, 0, h * 0.5), top], [0.55, 0.5, 0.5], solid(P("#7a8a2a", "#9aa634"), k, 2))
+        g.blob(top + v3(0, 0, 1.5), (1.7, 1.7, 2.8), solid(P("#c8a23a", "#e0bb4a"), k, 2), amp=0.0)
+    return g
+
+
+def lime_moss_a():
+    return lime_moss(0)
+
+
+def lime_moss_b():
+    return lime_moss(1)
+
+
+def _leaf(g, base, d, L, W, up, seed):
+    """Broad pointed leaf: a fan of veins arching out of the stalk top."""
+    side = v3(-d[1], d[0], 0)
+    n = 11
+    for i in range(n):
+        u = (i / (n - 1)) * 2 - 1
+        ll = L * math.sqrt(max(0.0, 1 - u * u)) * 0.92 + 3
+        e = base + d * ll + side * u * W + v3(0, 0, up * 0.2 - abs(u) * 4 - ll * 0.18)
+        mid = base + d * ll * 0.5 + side * u * W * 0.55 + v3(0, 0, up * 0.7 - abs(u) * 2)
+        g.stroke([base, mid, e], [1.7, 1.7, 1.3], lively_fn(seed + i, LIVELY, tip=-0.05 + 0.1 * (1 - abs(u))))
+
+
+def bog_leaf():
+    """Broadleaf bog plant (a skunk-cabbage rosette) with big oval leaves on stalks."""
+    rng = np.random.RandomState(860)
+    g = Grid(180, 180, 100, S=1.5)
+    for k in range(7):
+        a = k / 7 * 2 * math.pi + rng.uniform(-0.2, 0.2)
+        d = v3(math.cos(a), math.sin(a), 0)
+        h = rng.uniform(26, 50)
+        r0 = rng.uniform(4, 12)
+        base = d * r0
+        top = d * (r0 + rng.uniform(8, 20)) + v3(0, 0, h)
+        g.stroke([base, base + d * 3 + v3(0, 0, h * 0.5), top], [1.9, 1.6, 1.4], lively_fn(870 + k, LIVELY_DEEP))
+        _leaf(g, top, d, rng.uniform(32, 46), rng.uniform(15, 21), 6, 880 + k * 13)
+    return g
+
+
+def flower_clump(seed, kind):
+    rng = np.random.RandomState(seed)
+    g = Grid(100, 100, 70, S=1.5)
+    for k in range(10):  # leaf tuft
+        a = k / 10 * 2 * math.pi + rng.uniform(-0.2, 0.2)
+        _blade(g, rng, v3(math.cos(a) * 3, math.sin(a) * 3, 0), a, rng.uniform(12, 22), rng.uniform(10, 18), 1.8, lively_fn(seed + k))
+    petal = P("#e8b811", "#f6d21f", "#ffe84a") if kind == "yellow" else P("#e2e6dc", "#f4f6ef", "#ffffff")
+    heart = P("#d8651a", "#f0861f") if kind == "yellow" else P("#e5b81f", "#f5d02f")
+    for k in range(7):
+        a = rng.uniform(0, 6.28)
+        r = rng.uniform(2, 14)
+        h = rng.uniform(18, 38)
+        d = v3(math.cos(a), math.sin(a), 0)
+        base = d * r * 0.5
+        top = d * r + v3(0, 0, h)
+        g.stroke([base, base + d * 2 + v3(0, 0, h * 0.5), top], [1.0, 0.9, 0.8], lively_fn(seed + 40 + k, LIVELY_DEEP))
+        for q in range(6):
+            th = q / 6 * 2 * math.pi + k
+            pd = v3(math.cos(th), math.sin(th), 0)
+            g.stroke([top + pd * 1, top + pd * 3.4 + v3(0, 0, 1.6)], [1.7, 1.4], solid(petal, q + k, 2), smooth=False)
+        g.blob(top + v3(0, 0, 1.2), (1.9, 1.9, 1.6), solid(heart, k), amp=0.0)
+    return g
+
+
+def flowers_yellow():
+    return flower_clump(890, "yellow")
+
+
+def flowers_white():
+    return flower_clump(900, "white")
+
+
+def leaf_shrub():
+    """Healthy leafy shrub: several thin stems carrying bright, layered leaf clumps."""
+    rng = np.random.RandomState(910)
+    g = Grid(150, 150, 130, S=1.5)
+    bark = bark_fn(910, 80, 0.0)
+    cf = lambda sd: (lambda pos, rel=None: pick(LIVELY, np.clip(0.1 + 0.45 * fbm(pos, 6.0, sd) + (0.1 if rel is None else 0.35 * np.clip(rel[:, 2], -1, 1) + 0.1), 0, 1)))
+    for k in range(6):
+        a = k / 6 * 2 * math.pi + rng.uniform(-0.3, 0.3)
+        d = v3(math.cos(a), math.sin(a), 0)
+        h = rng.uniform(34, 62)
+        r = rng.uniform(10, 30)
+        top = d * r + v3(0, 0, h)
+        g.stroke([d * 2, d * r * 0.4 + v3(0, 0, h * 0.5), top], [3.0, 2.2, 1.6], bark)
+        g.blob(top + v3(0, 0, 4), (rng.uniform(18, 26), rng.uniform(17, 24), rng.uniform(10, 14)), cf(920 + k), amp=0.32, seed=920 + k, nscale=6.0)
+        for _ in range(2):
+            o = v3(rng.uniform(-14, 14), rng.uniform(-14, 14), rng.uniform(4, 14))
+            g.blob(top + o, (9, 9, 6), cf(930 + k), amp=0.35, seed=940 + k, nscale=5.0)
+    g.blob(v3(0, 0, 40), (24, 22, 14), cf(950), amp=0.3, seed=951, nscale=6.0)
+    return g
+
+
 # name -> (builder, frame (w, h) in sheet px, anchor px from bottom, label, kind)
 MODELS = {
-    "cypress_a": (lambda: cypress(0), (448, 576), 80, "CYPRESS A"),
-    "cypress_b": (lambda: cypress(1), (448, 640), 80, "CYPRESS B"),
-    "twisted_a": (lambda: twisted(0), (448, 512), 80, "TWISTED A"),
-    "twisted_b": (lambda: twisted(1), (448, 576), 80, "TWISTED B"),
-    "sapling_a": (lambda: sapling(0), (192, 320), 48, "SAPLING A"),
-    "sapling_b": (lambda: sapling(1), (192, 352), 48, "SAPLING B"),
-    "stump": (stump, (256, 256), 56, "HOLLOW STUMP"),
-    "snag": (snag, (224, 384), 56, "BROKEN SNAG"),
+    "cypress_a": (lambda: cypress(0), (672, 864), 110, "CYPRESS A"),
+    "cypress_b": (lambda: cypress(1), (672, 960), 110, "CYPRESS B"),
+    "twisted_a": (lambda: twisted(0), (672, 768), 110, "TWISTED A"),
+    "twisted_b": (lambda: twisted(1), (672, 864), 110, "TWISTED B"),
+    "sapling_a": (lambda: sapling(0), (288, 480), 72, "SAPLING A"),
+    "sapling_b": (lambda: sapling(1), (288, 528), 72, "SAPLING B"),
+    "stump": (stump, (320, 320), 66, "HOLLOW STUMP"),
+    "snag": (snag, (336, 576), 84, "BROKEN SNAG"),
     "log": (log, (448, 256), 72, "FALLEN LOG"),
     "cattails": (cattails, (240, 288), 40, "CATTAILS"),
     "reeds": (reeds, (240, 240), 40, "REED TUFT"),
@@ -798,6 +1026,16 @@ MODELS = {
     "moss_mound": (moss_mound, (240, 176), 40, "MOSS MOUND"),
     "glow_mushroom": (glow_mushroom, (240, 216), 40, "GLOW MUSHROOM"),
     "glow_reed": (glow_reed, (240, 240), 40, "GLOW REED"),
+    "fern_b1": (fern_b1, (352, 288), 50, "BRIGHT FERN 1"),
+    "fern_b2": (fern_b2, (352, 336), 50, "BRIGHT FERN 2"),
+    "fern_b3": (fern_b3, (352, 256), 50, "BRIGHT FERN 3"),
+    "fiddlehead": (fiddlehead, (256, 256), 40, "FIDDLEHEAD"),
+    "lime_moss_a": (lime_moss_a, (256, 192), 40, "LIME MOSS A"),
+    "lime_moss_b": (lime_moss_b, (256, 192), 40, "LIME MOSS B"),
+    "bog_leaf": (bog_leaf, (352, 288), 50, "BROADLEAF"),
+    "flowers_yellow": (flowers_yellow, (224, 224), 36, "YELLOW FLOWERS"),
+    "flowers_white": (flowers_white, (224, 224), 36, "WHITE FLOWERS"),
+    "leaf_shrub": (leaf_shrub, (320, 320), 50, "LEAFY SHRUB"),
     "bog_flower": (bog_flower, (192, 192), 36, "BOG FLOWER"),
 }
 GLOWING = ("glow_mushroom", "glow_reed")

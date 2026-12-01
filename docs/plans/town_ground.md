@@ -53,3 +53,14 @@ Proposed families:
 ## Walls vs floor (root cause, 2026-11-30)
 
 Not a half-cell offset: walls stand exactly on the footprint boundary (kit anchors are edge midpoints at ground z, measured against the diamonds). The kit's wall, stub and interior sprites are modelled from the plinth top up (12.5 px in the common set, `kit3_dims.pl`) and their bodies stop 4.5 px short of each vertex, where a post stands. `BuildingKit.assemble` drew plinths and posts only in the full view (posts only at near corners). The inside and occluded views drew floating walls: ground behind them showed through a 12.5 px band (outside paving at the back, floor outside the front foot) and through a slit at every corner. Fix: `_stub_parts` adds plinth stones to every edge and posts at every corner (stub-height clip where only cut-away stubs meet). The half-floor tiles on the W/N cells were removed (they compensated for the missing plinth). Test: `tests/test_wall_geometry.gd` reads the drawn sprite alpha. Known kit art gap: `walls_slum` boards_door / boards_window start 2 px late (2 px slit at their seams in the full view); needs a re-render of walls_slum.
+
+## Tier 3, phase A (2026-12-01)
+
+Done: voxel kerb art (`tools/blender/ground_town_kerb.py` -> `assets/rendered/kerb/kerb_top.png`, `kerb_side.png`: two seamless strips on the 1/84 u grid, 2 courses of cream-grey blocks) laid by `IslandKerb` along the IslandCurve segments (any curve); island lawns are the same grass tile and short carpet as the inner cells (no lawn polygons); `IslandKerb` draws only the paving outside the curve (polygon with the cell's paving tile) and re-draws the paving neighbours over the leaning carpet blades; district sett grades `setts` (garden, castle, homes), `market` (market, guilds, professions), `rough` (slums, docks, mines, smelly) with 6x6 patches in `build/mockups/town_ground/tier3/`; short-carpet edge masks (preview); `SettlementTown.district_type_at`; `TerrainArt.paving_patch / patch_of / street_paving`.
+Preview only (branch tmp/town-ground-preview, worktree ../town-ground-prev, diff `build/mockups/town_ground/tier3/preview_wiring.diff`): sheets with the new tiles (rows 10, 20, 23), district grades, lanes in villages, TRADE_COBBLE, short carpet masks.
+
+### Decisions for the owner (defaults taken while asleep)
+- Kerb art is two strips drawn along the curve (not per-cell sprites): one kerb set for islands; main-street edge kerbs use the same strips but are NOT wired yet (needs the street-edge cell list).
+- District grades: castle/garden/residential = approved fine set; market/guilds/professions = market grade; slums/docks/mine and any smelly district = rough grade. Hard borders between grades at cell edges (no blend tiles yet).
+- Villages (outside the home city) get dirt lanes; paved props (stalls) inside them still use setts.
+- The market grade is a warm grey, not beige.

@@ -26,6 +26,7 @@ import ground_v4 as G  # noqa: E402
 
 lin = G.lin
 VOX = 1.0 / 84.0
+EDGE_CLEAR = 0.10 if os.environ.get("GROUND_V5_EDGE_CLEAR") else 0.0  # (town ground: no blades within this of a flagged edge)
 RAMP = 1.0  # cells over which long grass falls to short at a flagged edge
 
 # One palette for every kind (root, tip), linear.
@@ -87,7 +88,7 @@ def hfun(mask):
             if mask >> bit & 1:
                 a = x if axis == "x" else y
                 d = (a + 0.5) if sign < 0 else (0.5 - a)
-                h = h * G.smooth(d / RAMP)
+                h = h * G.smooth(np.maximum(d - EDGE_CLEAR, 0.0) / (RAMP - EDGE_CLEAR))
         return h
     return H
 

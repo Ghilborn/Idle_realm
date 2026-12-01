@@ -290,6 +290,27 @@ static func in_building(gen: WorldGenerator, cell: Vector2i) -> bool:
 	return not b.is_empty() and BuildingShape.contains(BuildingShape.parts_of(b), cell)
 
 
+## The paving tile of a street cell as a texture patch (the sheet, the pixel under the cell's centre, the sheet scale): IslandKerb
+## draws the paving outside an island's curve with it, over the lawn tile the edge cell has.
+static func paving_patch(gen: WorldGenerator, cell: Vector2i) -> Dictionary:
+	if not (use_rendered and ResourceLoader.exists(RENDERED_SHEET)):
+		return {}
+	return patch_of(street_paving(gen, cell))
+
+
+## A ground tile of the rendered sheet as a texture patch (see paving_patch).
+static func patch_of(at: Vector2i) -> Dictionary:
+	if not (use_rendered and ResourceLoader.exists(RENDERED_SHEET)):
+		return {}
+	var cp := cell_px()
+	return {"texture": load(RENDERED_SHEET) as Texture2D, "origin": Vector2(at * cp) + Vector2(cp * 0.5, cp - tile_px().y * 0.5), "scale": sheet_scale()}
+
+
+## The street paving of a cell in a settlement (one hook for the district grades, see data/settlement districts).
+static func street_paving(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+	return _pick(COBBLE, gen.cell_random(cell, 2))
+
+
 ## Ground tile for a cell.
 static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	return _ground_tile(gen, cell, tile)
@@ -311,7 +332,7 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 		var pc := plant_at(gen, cell)
 		if pc > 0:
 			if island_at(gen, cell) == 1:
-				return _pick(COBBLE, r)  # paving round the island's rounded kerb (the grass is drawn inside the curve)
+				return _pick(GRASS, r)  # the island's lawn runs to the kerb: grass and carpet like its inner cells; IslandKerb draws the paving outside the curve
 			return _pick(DIRT, r) if pc == SettlementPlanting.BARE else _pick(GRASS, r)  # garden ground and islands (open cities)
 	match tile:
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:  # (marsh: for now the swamp's own water; real marsh art comes through the art ladder)
@@ -776,8 +797,6 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 	var planted := 0
 	if _plantable(tile):
 		planted = plant_at(gen, cell)
-		if planted > 0 and island_at(gen, cell) == 1:
-			return NONE  # (paving under the kerb: no blades over it)
 	if tile == WorldGenerator.Tile.SAND and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW and field_tile(gen, cell) == NONE and not gen.town.contains(cell):
 		var near_water := false  # a meadow bank: bare beside the water, lawn on the rest of the band (bare, it showed turf diamonds with sand lines)
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:

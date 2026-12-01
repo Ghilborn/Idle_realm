@@ -220,6 +220,32 @@ func _has(c: Vector2i) -> bool:
 	return layout.has(c - origin)
 
 
+var _district_cache := {}
+
+
+## District type of a cell, for the ground: the district of the cell itself, else of the nearest district cell (streets and
+## plazas lie between districts). Smelly districts count as "slums" (rough paving). "" = none in reach.
+func district_type_at(cell: Vector2i) -> String:
+	if _district_cache.has(cell):
+		return _district_cache[cell]
+	var out := ""
+	for r in 6:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c := cell + Vector2i(dx, dy)
+				if out == "" and _has(c):
+					var id := int(layout.district[_li(c)])
+					if id > 0 and id <= layout.districts.size():
+						var d: Dictionary = layout.districts[id - 1]
+						out = "slums" if bool(d.get("smelly", false)) else String(d.get("type", ""))
+		if out != "":
+			break
+	_district_cache[cell] = out
+	return out
+
+
 func _paint_kinds() -> void:
 	var K := SettlementLayout.Kind
 	var lut := PackedByteArray()

@@ -50,11 +50,11 @@ def pal(hexes):
 
 # ---- palettes (linear). Setts stay in the road kit's blue-grey cobble family (R.PAL["cobble"]) but finer and paler. -------------------
 PAL_SETT = {
-    "main": (pal(["#c6cad1", "#bdc2cb", "#cdced1", "#c1c5cc", "#c8c6c0", "#b4bac5"]), [3, 3, 2, 2, 1.5, 1.5], lin("#9aa0aa")),
-    "side": (pal(["#bcbec2", "#b6b3ab", "#c4c0b4", "#adb1b8", "#c0beb7", "#aaa59b"]), [3, 2, 2, 2, 1.5, 1.5], lin("#7f8289")),
-    "rough": (pal(["#a09e99", "#8f9298", "#aaa492", "#82858c", "#98927f", "#b2ac9e"]), [2, 2, 2, 1.5, 1.5, 1], lin("#6d6f74")),
+    "main": (pal(["#b0b6c0", "#a8afba", "#b7bac0", "#acb2bc", "#b4b3af", "#a1a8b4"]), [3, 3, 2, 2, 1.5, 1.5], lin("#8b919c")),
+    "side": (pal(["#b1b4ba", "#aba9a3", "#b9b6ac", "#a5aab2", "#b4b3ad", "#a39f96"]), [3, 2, 2, 2, 1.5, 1.5], lin("#7f8289")),
+    "rough": (pal(["#a9a8a4", "#9ca0a7", "#b0ab9c", "#9093a0", "#a39d8b", "#b5b0a3"]), [2, 2, 2, 1.5, 1.5, 1], lin("#858890")),
 }
-MORTAR = lin("#4d4c4f")
+MORTAR = lin("#55545a")
 KERB_PAL = pal(["#d3cdbf", "#c9c6bb", "#d8d3c6", "#c0beb4", "#cec9bb"])
 # meadow dirt (sampled from the meadow dirt tile of terrain.png: mean #b8a285, p10 #897150, p90 #decaad)
 DIRT_PAL = pal(["#c3ad8e", "#b8a285", "#ad9776", "#c9b698", "#a58f6c", "#b4a07f"])
@@ -143,9 +143,9 @@ class Field:
 
 
 def setts_field(kind, seed):
-    cfg = {"main": dict(nx=21, ny=24, jit=0.30, hs=(4, 2.5), er=3.0, gap=1.0, tilt=0.25, dark=0.04),
-           "side": dict(nx=18, ny=20, jit=0.34, hs=(4, 2.0), er=3.2, gap=1.2, tilt=0.3, dark=0.06),
-           "rough": dict(nx=15, ny=18, jit=0.42, hs=(3.5, 3.5), er=3.4, gap=2.8, tilt=1.1, dark=0.10)}[kind]
+    cfg = {"main": dict(nx=11, ny=12, jit=0.30, hs=(5, 2.0), er=5.0, gap=1.1, tilt=0.3, dark=0.04),
+           "side": dict(nx=9, ny=10, jit=0.34, hs=(5, 2.0), er=5.0, gap=1.3, tilt=0.35, dark=0.05),
+           "rough": dict(nx=8, ny=10, jit=0.38, hs=(5, 2.5), er=5.0, gap=2.2, tilt=0.5, dark=0.04)}[kind]
     sid, e, sdx, sdy = voronoi(cfg["nx"], cfg["ny"], cfg["jit"], seed)
     p, w, dark = PAL_SETT[kind]
     # per stone attributes
@@ -153,13 +153,13 @@ def setts_field(kind, seed):
     ids = np.arange(nst)
     s_col = pick_pal(p, w, hh(ids, seed, 3))
     s_col = np.where((hh(ids, seed, 4) < cfg["dark"])[:, None], dark[None] * (0.9 + 0.2 * hh(ids, seed, 5))[:, None], s_col)
-    s_tone = (0.95 + 0.10 * hh(ids, seed, 6)) if kind == "main" else (0.92 + 0.16 * hh(ids, seed, 6))
+    s_tone = 0.96 + 0.08 * hh(ids, seed, 6)
     s_h = cfg["hs"][0] + cfg["hs"][1] * hh(ids, seed, 7)
     s_tx = (hh(ids, seed, 8) - 0.5) * 2 * cfg["tilt"]
     s_ty = (hh(ids, seed, 9) - 0.5) * 2 * cfg["tilt"]
     X, Y = np.meshgrid(np.arange(M) + 0.5, np.arange(M) + 0.5)
     f = np.sqrt(np.clip(e / cfg["er"], 0, 1))
-    rad = 7.0
+    rad = 12.0
     tilt = -(s_tx[sid] * sdx + s_ty[sid] * sdy) / rad
     top = s_h[sid] * (0.35 + 0.65 * f) + tilt
     h = np.maximum(2, np.rint(top)).astype(int)
@@ -187,12 +187,12 @@ def lane_field(seed):
     t = 0.6 * n1 + 0.4 * n2
     h = 2 + np.rint(t * 2.4 + hh(X, Y, seed, 3) * 0.8).astype(int)
     ci = np.clip((t * 6 + (hh(X, Y, seed, 4) - 0.5) * 1.6).astype(int), 0, 5)
-    col = DIRT_PAL[ci] * (0.93 + 0.14 * hh(X, Y, seed, 5))[..., None]
+    col = DIRT_PAL[ci] * (0.76 + 0.10 * hh(X, Y, seed, 5))[..., None]
     rng = np.random.RandomState(seed)
     for _ in range(int(M * M * 0.0016)):  # pebbles
         cx, cy = rng.randint(0, M), rng.randint(0, M)
         r = rng.choice([1, 1, 2, 2, 3])
-        c = GRIT[rng.randint(len(GRIT))] * (0.9 + 0.25 * rng.rand())
+        c = GRIT[rng.randint(len(GRIT))] * (0.7 + 0.2 * rng.rand())
         for dy in range(-r, r + 1):
             for dx in range(-r, r + 1):
                 dd = dx * dx + dy * dy

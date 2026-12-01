@@ -112,7 +112,16 @@ def main():
             return None
         patch("lane", lane)
     if "swap" in what:
-        t = _terr.copy()
+        t = np.concatenate([_terr[:20 * K], np.zeros((K, _terr.shape[1], 4), np.float32)], 0)  # + row 20: the road kit's trade-road cobble
+        import json
+        kit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "roads_kit")
+        js = json.load(open(os.path.join(kit, "roads_ground.json")))
+        sheet = C.load_rgba(os.path.join(kit, "roads_ground.png"))
+        for v in range(6):
+            pc = js["pieces"]["cobble_i%d" % v]
+            x, y, w, h = pc["rect"]
+            ax, ay = pc["anchor"]
+            t[20 * K + 96 - ay:20 * K + 96 - ay + h, v * K + 64 - ax:v * K + 64 - ax + w] = sheet[y:y + h, x:x + w]
         for n in range(9):
             a, b = n % 3, n // 3
             t[10 * K:11 * K, n * K:(n + 1) * K] = tile("setts_%d_%d" % (a, (-b) % 3))

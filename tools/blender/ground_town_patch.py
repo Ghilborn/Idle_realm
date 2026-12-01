@@ -101,6 +101,34 @@ def add_half(t):
 
 
 def main():
+    if "sheet" in what:  # the production terrain.png: 39 rows, see TerrainArt.COBBLE / MARKET_COBBLE / ROUGH_COBBLE / TRADE_COBBLE / PAVE_MASKS
+        t = np.concatenate([_terr[:20 * K], np.zeros((19 * K, _terr.shape[1], 4), np.float32)], 0)
+        import json
+        kit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "roads_kit")
+        js = json.load(open(os.path.join(kit, "roads_ground.json")))
+        sheet = C.load_rgba(os.path.join(kit, "roads_ground.png"))
+        for v in range(6):
+            pc = js["pieces"]["cobble_i%d" % v]
+            x, y, w, h = pc["rect"]
+            ax, ay = pc["anchor"]
+            t[20 * K + 96 - ay:20 * K + 96 - ay + h, v * K + 64 - ax:v * K + 64 - ax + w] = sheet[y:y + h, x:x + w]
+        for n in range(9):
+            a, b = n % 3, n // 3
+            bb = (-b) % 3
+            t[10 * K:11 * K, n * K:(n + 1) * K] = tile("setts_%d_%d" % (a, bb))
+            t[10 * K:11 * K, (9 + n) * K:(10 + n) * K] = tile("lane_%d_%d" % (a, bb))
+            t[21 * K:22 * K, n * K:(n + 1) * K] = tile("market_%d_%d" % (a, bb))
+            t[21 * K:22 * K, (9 + n) * K:(10 + n) * K] = tile("rough_%d_%d" % (a, bb))
+        slots = [1, 2, 4, 8, 5, 6, 9, 10, 16, 32, 64, 128]
+        for g, gname in enumerate(("setts", "market", "rough")):
+            for si, slot in enumerate(slots):
+                for bb in range(3):
+                    for a in range(3):
+                        n = (g * 12 + si) * 9 + a + 3 * bb
+                        r, c = 22 + n // 20, n % 20
+                        t[r * K:(r + 1) * K, c * K:(c + 1) * K] = tile("%sm%d_%d_%d" % (gname, slot, a, bb))
+        C.save_rgba(t, os.path.join(out, "terrain_prod.png"))
+        print("sheet", flush=True)
     if "shortm" in what:  # preview: grass.png + 8 masks x 9 phases of short carpet that fades out towards paving, from col 82 on
         sd = os.path.join(os.path.dirname(os.path.abspath(tiles)), "shortm")
         g = np.concatenate([_grs, np.zeros((K, max(0, (82 + 72) * K - _grs.shape[1]), 4), np.float32)], 1)

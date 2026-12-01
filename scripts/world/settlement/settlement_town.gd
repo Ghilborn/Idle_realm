@@ -284,11 +284,42 @@ func _plant_gardens() -> void:
 		var pieces := IslandCurve.build(isl)
 		for c: Vector2i in pieces:
 			island_pieces[c + origin] = pieces[c]
+	_build_street_kerbs()
 
 
 ## World cell -> {"segs", "grass"} (IslandCurve.build): the piece of an island's rounded kerb in each edge
 ## cell of an island (open cities). The cell under a piece shows paving, the grass is drawn inside the curve.
 var island_pieces: Dictionary = {}
+
+## World cell -> {"segs", "grass": []}: the kerb along the edges of the main streets of an open city where they meet grass (the same
+## voxel kerb strips as the islands'): one quad per side, inside the street cell, its outer edge on the cell edge. Drawn by IslandKerb.
+var street_kerbs: Dictionary = {}
+
+
+func _build_street_kerbs() -> void:
+	var w := float(IslandCurve.cfg().get("width", 0.22))
+	var open_kinds := [SettlementLayout.Kind.GRASS, SettlementLayout.Kind.GARDEN, SettlementLayout.Kind.YARD, SettlementLayout.Kind.MUD]
+	# side -> neighbour offset and the quad (a_out, b_out, b_in, a_in) in tile units, outward = the neighbour's side
+	var sides := [
+		[Vector2i(1, 0), [Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(0.5 - w, 0.5), Vector2(0.5 - w, -0.5)]],
+		[Vector2i(0, 1), [Vector2(0.5, 0.5), Vector2(-0.5, 0.5), Vector2(-0.5, 0.5 - w), Vector2(0.5, 0.5 - w)]],
+		[Vector2i(-1, 0), [Vector2(-0.5, 0.5), Vector2(-0.5, -0.5), Vector2(-0.5 + w, -0.5), Vector2(-0.5 + w, 0.5)]],
+		[Vector2i(0, -1), [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, -0.5 + w), Vector2(-0.5, -0.5 + w)]],
+	]
+	for i in layout.kind.size():
+		if layout.kind[i] != SettlementLayout.Kind.MAIN or layout.island[i] != 0:
+			continue
+		var lc := layout.cell(i)
+		var segs: Array = []
+		for sd: Array in sides:
+			var n: Vector2i = lc + (sd[0] as Vector2i)
+			if not layout.has(n):
+				continue
+			var ni := layout.idx(n)
+			if layout.island[ni] == 0 and open_kinds.has(int(layout.kind[ni])):
+				segs.append(PackedVector2Array(sd[1] as Array))
+		if not segs.is_empty():
+			street_kerbs[lc + origin] = {"segs": segs, "grass": []}
 
 ## World cells under a fountain or stall: paved like the square round them (not bare ground).
 var paved_props: Dictionary = {}

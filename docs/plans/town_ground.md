@@ -64,3 +64,13 @@ Preview only (branch tmp/town-ground-preview, worktree ../town-ground-prev, diff
 - District grades: castle/garden/residential = approved fine set; market/guilds/professions = market grade; slums/docks/mine and any smelly district = rough grade. Hard borders between grades at cell edges (no blend tiles yet).
 - Villages (outside the home city) get dirt lanes; paved props (stalls) inside them still use setts.
 - The market grade is a warm grey, not beige.
+
+## Tier 3, phase B (2026-12-01)
+
+Production wiring is on feat/town-ground (no tmp branch needed for play): `TerrainArt` lists `COBBLE` (row 10, fine set), `MARKET_COBBLE` / `ROUGH_COBBLE` (row 21), `TRADE_COBBLE` (row 20, road kit), `ROAD_DIRT` (lanes, row 10 cols 9-17), `PAVE_MASKS` (rows 22-38: 3 grades x 12 slots x 9 phases: 4 sides, 4 corners, 4 concave corners), `street_paving` / `paving_grade` / `district_set`; `grass.png` has the short-carpet edge masks from column 82; main streets of open cities get the voxel kerb (`SettlementTown.street_kerbs`, drawn by `IslandKerb`); castle and wall cells stand on setts; settlements have one even short lawn (long swathes were the dark diamond blotches beside the houses).
+
+### Decisions for the owner (phase B defaults)
+- This seed has no "village" POIs (the old villages became towns). Towns get market setts on their main street and plaza and dirt lanes on side streets and alleys; a real "village" POI (none in seed 7) gets lanes only. The village frame shows the town Packhythe.
+- District grade borders are broken up by cell (a border cell takes the neighbour's grade now and then), not by blend tiles.
+- Main streets of open cities keep a straight edge with the kerb; every other street edge uses the ragged grass-verge tiles (setts end in meadow grass).
+- The dark rectangular blotches in lawns were long-grass carpet cells (not shadows, not the ground): inside settlements all lawns are short grass.

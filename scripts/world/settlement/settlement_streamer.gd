@@ -76,6 +76,9 @@ func _build_index() -> void:
 		for kc: Vector2i in town.island_pieces:
 			var level := int(town.layout.height[town.layout.idx(kc - town.origin)])
 			_add(kc, ["kerb", {"cell": kc, "level": level, "piece": town.island_pieces[kc]}, 0])
+		for sc: Vector2i in town.street_kerbs:  # (and the kerb along the main streets' edges)
+			var slevel := int(town.layout.height[town.layout.idx(sc - town.origin)])
+			_add(sc, ["kerb", {"cell": sc, "level": slevel, "piece": town.street_kerbs[sc]}, 0])
 	for h in town.tied_horses:
 		_add(h["cell"], ["horse", h, 0])  # (scenery: townsfolk horses at hitching posts, 14.8)
 	_setup_npcs()  # (townsfolk are streamed by where they are now, not indexed: see below)

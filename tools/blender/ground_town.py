@@ -152,7 +152,7 @@ def setts_field(kind, seed):
     cfg = {"main": dict(nx=11, ny=12, jit=0.28, wt=0.40, warp=4.0, hs=(5, 1.5), er=5.0, gap=1.1, tilt=0.2, dark=0.03),
            "side": dict(nx=9, ny=10, jit=0.30, wt=0.40, warp=4.0, hs=(5, 1.6), er=5.0, gap=1.3, tilt=0.25, dark=0.04),
            "market": dict(nx=8, ny=10, jit=0.34, wt=0.45, warp=5.0, hs=(4, 2.5), er=6.0, gap=1.4, tilt=0.45, dark=0.05),
-           "rough": dict(nx=8, ny=10, jit=0.40, wt=0.6, warp=5.0, hs=(4, 2.5), er=6.0, gap=2.4, tilt=0.6, dark=0.03)}[kind]
+           "rough": dict(nx=6, ny=8, jit=0.42, wt=0.8, warp=6.0, hs=(3, 4.5), er=6.0, gap=3.6, tilt=1.4, dark=0.06)}[kind]
     sid, e, sdx, sdy = voronoi(cfg["nx"], cfg["ny"], cfg["jit"], seed, wt=cfg.get("wt", 0.0), warp=cfg.get("warp", 0.0))
     p, w, dark = PAL_SETT[kind]
     # per stone attributes
@@ -178,7 +178,8 @@ def setts_field(kind, seed):
     col = col * n2[..., None]
     mcol = MORTAR[None, None] * (0.8 + 0.4 * hh(np.arange(M)[None, :].repeat(M, 0), np.arange(M)[:, None].repeat(M, 1), seed, 12))[..., None]
     if kind == "rough":  # gaps are filled with meadow dirt; the odd stone is missing altogether
-        missing = (hh(sid, seed, 13) < 0.07)
+        patch = pnoise(5, seed + 21)[:, :] > 0.66   # patches of meadow dirt where the setts are gone
+        missing = (hh(sid, seed, 13) < 0.14) | (patch & (hh(sid, seed, 17) < 0.8))
         mcol = DIRT_PAL[(hh(X.astype(int), Y.astype(int), seed, 14) * len(DIRT_PAL)).astype(int)] * 0.82
         h = np.where(missing & ~mort, 1 + (hh(X.astype(int), Y.astype(int), seed, 15) > 0.8), h)
         col = np.where((missing & ~mort)[..., None], DIRT_PAL[(hh(X.astype(int), Y.astype(int), seed, 16) * len(DIRT_PAL)).astype(int)] * 0.9, col)
@@ -221,7 +222,7 @@ def ragged(t, seed):
     for k, (fq, amp) in enumerate(((3, 0.5), (7, 0.3), (13, 0.2))):
         ph = hh(fq, seed, k) * 6.283
         n = n + amp * np.sin(6.283 * fq * u + ph)
-    return 6.5 + 4.5 * n
+    return 9.0 + 6.0 * n
 
 
 def kerb_profile(d, t, course_seed, L=36):
@@ -244,6 +245,24 @@ def kerb_profile(d, t, course_seed, L=36):
     col = np.where((j_lo & rim)[..., None], col * 0.6, col)
     col = col * (0.97 + 0.06 * hh(np.rint(d * 3).astype(int), np.rint(t).astype(int), course_seed, 24))[..., None]
     return inside, h, col
+
+
+CORNER = {16: (1, 1), 32: (-1, 1), 64: (1, -1), 128: (-1, -1)}  # concave corner bits (NE, NW, SE, SW in the Godot view) -> Blender x, y signs
+G_BASE = np.array([0.20, 0.29, 0.115], np.float32)
+G_TIPS = np.array([V5.PALETTE[k][1] for k in range(6)], np.float32) * 0.82
+
+
+def grass_fill(zone, h, col, wx, wy, seed):
+    """The verge where stones are gone: short meadow grass (a green base and 1-voxel blades in the meadow palette), as the grass
+    cell beside it, so a street edge is ragged and soft."""
+    r = hh(wx, wy, seed, 61)
+    blade = zone & (r < 0.42)
+    bh = 3 + (hh(wx, wy, seed, 62) * 6).astype(int)
+    tip = G_TIPS[(hh(wx, wy, seed, 63) * 6).astype(int)] * (0.8 + 0.3 * hh(wx, wy, seed, 64))[..., None]
+    base = G_BASE[None, None] * (0.85 + 0.3 * hh(wx, wy, seed, 65))[..., None]
+    h = np.where(zone, np.where(blade, bh, 2), h)
+    col = np.where(blade[..., None], tip, np.where(zone[..., None], base, col))
+    return h, col
 
 
 def tile_columns(spec, i, j, mask=0, kerb=0, extent=RING):
@@ -279,16 +298,25 @@ def tile_columns(spec, i, j, mask=0, kerb=0, extent=RING):
             sunk = (sd < sw + 5)
             h = np.where(sunk & ~gone, np.maximum(1, h - 1 - (hh(F.sid[iy, ix], seed, 31) * 2).astype(int)), h)
             col = np.where((sunk & ~gone)[..., None], col * 0.93 + DIRT_PAL[2][None, None] * 0.07, col)
-            dirty = gone & (d >= 0)
-            # worn ground where the stones are gone: a few grit voxels and meadow dirt
-            r = hh(GXL + i * N, GYL + j * N, seed, 32)
-            keep = dirty & (r < 0.5) & (d > 1)
-            h = np.where(dirty, np.where(keep, 1 + (r < 0.12) + (r < 0.04), 0), h)
-            col = np.where(keep[..., None], DIRT_PAL[(hh(GXL + i * N, GYL + j * N, seed, 33) * len(DIRT_PAL)).astype(int)] * 0.95, col)
+            h, col = grass_fill((gone | (d < w + 3.0)) & (d >= 0), h, col, GXL + i * N, GYL + j * N, seed)
         else:  # lane etc.: the surface thins out
             gone = d < w
             r = hh(GXL + i * N, GYL + j * N, seed, 34)
             h = np.where(gone, np.where(r < 0.25, 1, 0), h)
+    # concave corners: the street goes on along both sides but the diagonal neighbour is grass
+    for bit, (cx, cy) in CORNER.items():
+        if not (mask & bit) or F.sid is None:
+            continue
+        ccx, ccy = cx * (HALF - 0.5), cy * (HALF - 0.5)
+        dcol = np.hypot(GXL - ccx, GYL - ccy)
+        sx = GXL + F.sdx[iy, ix]
+        sy = GYL + F.sdy[iy, ix]
+        dseed = np.hypot(sx - ccx, sy - ccy)
+        wc = 15.0 + 7.0 * (pnoise(5, seed + bit, M)[iy, ix] - 0.5) * 2
+        gone = dseed < wc
+        sunk = dseed < wc + 5
+        h = np.where(sunk & ~gone, np.maximum(1, h - 1 - (hh(F.sid[iy, ix], seed, 31) * 2).astype(int)), h)
+        h, col = grass_fill(gone & present & (dcol >= 0), h, col, GXL + i * N, GYL + j * N, seed + bit)
     # the kerb
     for bit, (dx, dy) in EDGE.items():
         if not (kerb & bit):
@@ -400,6 +428,9 @@ def fields():
             "lane": dict(field=lane_field(404), seed=404)}
 
 
+MASK_SLOTS = [1, 2, 4, 8, 5, 6, 9, 10, 16, 32, 64, 128]
+
+
 def job_list(jobs):
     """(file stem, spec name, i, j, mask, kerb) for each tile of the requested jobs."""
     L = []
@@ -424,6 +455,10 @@ def job_list(jobs):
         for b in range(P):
             L += [("kerb_%d_%d_N" % (a, b), "setts", a, b, 0, 8) for a in range(P)]
             L += [("kerb_%d_%d_S" % (a, b), "setts", a, b, 0, 4) for a in range(P)]
+    for gname, kname in (("setts", "setts"), ("market", "market"), ("rough", "rough")):
+        if "mask_" + gname in jobs:
+            for slot in MASK_SLOTS:
+                L += [("%sm%d_%d_%d" % (gname, slot, a, b), kname, a, b, slot, 0) for b in range(P) for a in range(P)]
     if "lane" in jobs:
         L += [("lane_%d_%d" % p, "lane", p[0], p[1], 0, 0) for p in ph]
     if "lanes" in jobs:  # the lane patch (2 cells wide along Godot x): N-edge row and S-edge row, with the wheel ruts
@@ -450,7 +485,7 @@ def main():
         GXL, GYL, h, col, own = tile_columns(spec, i, j, mask, kerb)
         if stem.startswith(("lane_", "lanev_")):
             h, col = lane_ruts(h, col, GXL, GYL, i, j, spec, ruts=stem.startswith("lanev_"))
-        render_tile(GXL, GYL, h, col, own, os.path.join(out, stem + ".png"), samples, solid_ground=(mask == 0))
+        render_tile(GXL, GYL, h, col, own, os.path.join(out, stem + ".png"), samples, solid_ground=True)
         total += 1
         print("[%5.0fs] %s %.1fs" % (time.time() - T0, stem, time.time() - t), flush=True)
     if "island" in jobs:

@@ -53,7 +53,7 @@ const PAGE_COLS := 8
 const PAGE_TILES := 64
 const PAGE_GAP := 2  # clear pixels between the tiles of a page
 const START_PAGES := 8
-const SWAMP_BANK := 13  # (only as a picture: the swamp's mossy mud bank, painted beyond the coast rim on its water cells)
+const SWAMP_BANK := 14  # (only as a picture: the swamp's mossy mud bank, painted beyond the coast rim on its water cells)
 const TURF := 12  # (only as a picture: grass with its blades, grown over the edge of a bank)
 ## (only as a picture: a trade road's setts up to the smooth curve of TerrainArt.road_field, drawn over the grass and its
 ## carpet on WorldMap's RoadOver layer; the mask carries the field and the cell's setts phase)

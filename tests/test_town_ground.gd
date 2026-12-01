@@ -64,6 +64,14 @@ static func check_ground(gen: WorldGenerator = null) -> Array[String]:
 				if _is_paving(TerrainArt.ground_tile(gen, pc, WorldGenerator.Tile.ROAD)):
 					fails.append("road through the bounds at %s (none of the town's streets) has setts" % pc)
 					break
+	# every landmark (fountain, stall, well, gallows) stands on the street's ground, never the bare dirt tile
+	var wells := 0
+	for p: Dictionary in town.props:
+		if String(p["kind"]) in ["well", "gallows"]:
+			wells += 1
+			if not town.paved_props.has(p["cell"]) or TerrainArt.DIRT.has(TerrainArt.ground_tile(gen, p["cell"], gen.tile_at(p["cell"]))):
+				fails.append("%s at %s stands on bare dirt, not the street's ground" % [p["kind"], p["cell"]])
+				break
 	if spurs * 12 > streets:
 		fails.append("%d of %d street cells are spur dirt: too many" % [spurs, streets])
 	if streets < 200:

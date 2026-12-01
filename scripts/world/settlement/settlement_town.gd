@@ -1205,8 +1205,7 @@ func _add_landmarks() -> void:
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				_set_kind(Vector2i(x, y), Kind.PROP)
-				if kind == "fountain" or kind == "stall":
-					paved_props[Vector2i(x, y)] = true
+				paved_props[Vector2i(x, y)] = true  # (every landmark stands on the street's ground: a well's bare dirt showed as a hard square)
 	for hp in layout.hitching_posts:
 		props.append({"cell": Vector2i(hp.cell) + origin, "kind": "hitching_post"})
 

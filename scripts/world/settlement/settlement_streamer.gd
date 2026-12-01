@@ -49,8 +49,25 @@ func setup(world_map: WorldMap, the_town: SettlementTown, warmed: bool = false) 
 	_collect_keep()
 	world.chunk_loaded.connect(_on_chunk_loaded)
 	world.chunk_unloaded.connect(_on_chunk_unloaded)
+	world.cells_revealed.connect(_on_cells_revealed)
 	for chunk: Vector2i in world.loaded_chunks():
 		_on_chunk_loaded(chunk)
+
+
+## Props and kerbs made while their cell was still unexplored (a town or village seen for the first time) show once
+## it is revealed; before, they stayed hidden until their chunk was made again (a town's well was missing).
+func _on_cells_revealed(cells: Array[Vector2i]) -> void:
+	var revealed := {}
+	var chunks := {}
+	for c in cells:
+		revealed[c] = true
+		chunks[_chunk_of(c)] = true
+	for ch: Vector2i in chunks:
+		for n in _nodes.get(ch, []):
+			if not is_instance_valid(n) or (n as Node2D).visible:
+				continue
+			if (n is PropArt and revealed.has((n as PropArt).cell)) or (n is IslandKerb and revealed.has((n as IslandKerb).cell)):
+				(n as Node2D).visible = true
 
 
 func _chunk_of(c: Vector2i) -> Vector2i:

@@ -406,7 +406,7 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			# One kind of tree to a stand (pines with pines...), a few strays mixed in.
 			var kind := clampf((gen.region_value(cell, 4) - 0.25) / 0.5 + (r - 0.5) * 0.15, 0.0, 0.999)
 			if swamp_ready and gen.biome_at(cell) == WorldGenerator.Biome.SWAMP:
-				return swamp_cell(_pick_named(SWAMP_TREES, kind))
+				return swamp_cell(swamp_tree_name(gen, cell))
 			return tree_cell(_pick_weighted(BIOME_TREES[gen.biome_at(cell)], kind))
 		WorldGenerator.Tile.WALL:
 			if Upstairs.is_upstairs(cell):
@@ -661,7 +661,11 @@ static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 		list = GRASS_SWAMP_MUD
 	elif v < 0.46:
 		list = GRASS_SWAMP_BOG
-	return Vector2i(list[int(r * list.size()) % list.size()], 0)
+	var at: int = list[int(r * list.size()) % list.size()]
+	# (grass.png now holds the ground-v4 tiles at 28-45, not the swamp carpets: slots 37-45 are meadow flowers, so keep to the plain short lawn there)
+	if at >= V4_FLOWER and at < V4_LONG:
+		at = V4_SHORT + (at - V4_FLOWER)
+	return Vector2i(at, 0)
 
 
 ## The tall meadow grass: double-height cells, back and front halves sorted behind and in front of whoever stands in them.
@@ -841,7 +845,7 @@ static func field_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 const SWAMP_SHEET := "res://assets/rendered/swamp_flora.png"
 const SWAMP_JSON := "res://assets/rendered/swamp_flora.json"
 const SWAMP_SOURCE := 5
-const SWAMP_TREES := {"cypress_a": 2.0, "cypress_b": 1.5, "twisted_a": 1.5, "twisted_b": 1.5, "sapling_a": 1.0, "sapling_b": 1.0}
+const SWAMP_TREES := {"cypress_a": 1.0, "cypress_b": 1.0, "twisted_a": 1.0, "twisted_b": 1.0, "sapling_a": 1.0, "sapling_b": 1.0}  # (the pick is swamp_tree_name)
 const SWAMP_DECOR := {
 	"cattails": 1.5, "reeds": 1.5, "fern": 1.5, "moss_mound": 1.3, "log": 1.0, "stump": 0.8, "snag": 0.8,
 	"bog_flower": 0.5, "glow_mushroom": 0.3, "glow_reed": 0.3,
@@ -882,6 +886,39 @@ static func _swamp_source() -> TileSetAtlasSource:
 		# The tile's picture is drawn so that its ground pixel lands on the cell centre.
 		src.get_tile_data(f["cell"], 0).texture_origin = Vector2i(f["ground"]) - size * cell_px() / 2
 	return src
+
+
+## Which swamp tree a TREE cell draws: ~25% cypress, 35% twisted, 40% sapling, but a big cypress only where no other
+## cypress candidate of higher priority stands within SWAMP_CYPRESS_GAP cells (the others become twisted or saplings),
+## so the cypresses stand apart with open ground between. Seeded hashes only; the cell stays a blocking TREE.
+const SWAMP_CYPRESS_GAP := 3
+
+
+static func _swamp_cypress_roll(gen: WorldGenerator, cell: Vector2i) -> bool:
+	return gen.cell_random(cell, 21) < 0.25
+
+
+static func swamp_tree_name(gen: WorldGenerator, cell: Vector2i) -> String:
+	var v := "a" if gen.cell_random(cell, 23) < 0.5 else "b"
+	if _swamp_cypress_roll(gen, cell):
+		var mine := gen.cell_random(cell, 22)
+		var apart := true
+		for dy in range(-SWAMP_CYPRESS_GAP, SWAMP_CYPRESS_GAP + 1):
+			for dx in range(-SWAMP_CYPRESS_GAP, SWAMP_CYPRESS_GAP + 1):
+				if dx == 0 and dy == 0:
+					continue
+				var c := cell + Vector2i(dx, dy)
+				if not _swamp_cypress_roll(gen, c) or gen.tile_at(c) != WorldGenerator.Tile.TREE:
+					continue
+				var theirs := gen.cell_random(c, 22)
+				if theirs > mine or (theirs == mine and (c.x > cell.x or (c.x == cell.x and c.y > cell.y))):
+					apart = false
+					break
+			if not apart:
+				break
+		if apart:
+			return "cypress_" + v
+	return ("twisted_" if gen.cell_random(cell, 24) < 0.47 else "sapling_") + v
 
 
 static func _pick_named(weights: Dictionary, r: float) -> String:

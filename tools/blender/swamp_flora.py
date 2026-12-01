@@ -53,11 +53,12 @@ def pick(pal, v):
 
 
 BARK = P("#2a1d14", "#3f2c1c", "#573d26", "#6f5030", "#86643c")
-TWIG = P("#43362a", "#54443a", "#665347", "#786559")  # lighter thin twig tips
+TWIG = P("#5a3a1e", "#6e4a28", "#835a31", "#9a6d3b")  # clear warm brown (the in-game light is cool: keep it saturated)
+BARK_WARM = P("#3a2410", "#52331a", "#6c4524", "#855a2f", "#9d703a")  # lighter thin twig tips
 BARK_GREY = P("#3b342c", "#51483c", "#6a5e4e", "#85796a", "#9d917f")  # weathered / dead wood
 MOSS_G = P("#35501d", "#4b6d26", "#628a2d", "#7ba538")
 CLUMP = P("#34441b", "#465a21", "#5a7229", "#728a32", "#8a9f40")
-HANG = P("#8c9a72", "#a3b08a", "#bcc7a2", "#d1d9b9", "#e3e8cf")  # pale sage
+HANG = P("#5c7344", "#6e8754", "#829a66", "#96ad7b", "#a9bf90")  # pale sage-green (darker than before: it read near-white in game)
 STEM = P("#35501d", "#4a6d27", "#628a2f", "#7ba63b")
 STEM_DRY = P("#5f6b2d", "#8a8a3d", "#a89a4e")
 CATTAIL = P("#2a160e", "#3c2214", "#4d2d1a")
@@ -276,8 +277,8 @@ def _catmull(pts, radii, step):
 # ---------------------------------------------------------------------------------------
 # colour functions
 # ---------------------------------------------------------------------------------------
-def bark_fn(seed, height, moss=0.35, grey=False):
-    pal = BARK_GREY if grey else BARK
+def bark_fn(seed, height, moss=0.35, grey=False, warm=False):
+    pal = BARK_GREY if grey else (BARK_WARM if warm else BARK)
 
     def f(pos, t=None):
         streak = noise3(pos, (2.0, 2.0, 34.0), seed)
@@ -439,10 +440,10 @@ def cypress(variant=0):
         g.stroke([p0, p1, p2], [13 - 4 * t, 8.5 - 2.5 * t, 4.5], bark)
         rx = (62 - 16 * t if variant == 0 else 54 - 12 * t) + rng.uniform(-3, 5)
         pad(g, rng, p2, rx, rx * rng.uniform(0.82, 1.0), seed + b * 3)
-        moss_curtain(g, rng, p2, rx * 0.9, rx * 0.85, p2[2] - 2, 9, H * 0.3, H * 0.46, seed + 30 + b)
+        moss_curtain(g, rng, p2, rx * 0.9, rx * 0.85, p2[2] - 2, 5, H * 0.12, H * 0.42, seed + 30 + b, width=(2, 5))
     top = v3(0, 0, H * 0.92)
     pad(g, rng, top + v3(0, 0, 8), 52 if variant == 0 else 44, 50 if variant == 0 else 42, seed + 90, layers=4)
-    moss_curtain(g, rng, top, 42, 40, top[2] + 6, 9, H * 0.3, H * 0.45, seed + 95)
+    moss_curtain(g, rng, top, 42, 40, top[2] + 6, 5, H * 0.12, H * 0.42, seed + 95, width=(2, 5))
     return g
 
 
@@ -452,7 +453,7 @@ def twisted(variant=0):
     H = (340, 390)[variant]
     g = Grid(320, 320, H + 60)
     seed = 40 + variant
-    bark = bark_fn(seed, H, 0.5)
+    bark = bark_fn(seed, H, 0.5, warm=True)
     twig = lambda pos, t=None: pick(TWIG, 0.2 + 0.6 * (t if t is not None else 0.5) + 0.2 * noise3(pos, 2.0, seed))
     turns = (1.1, 1.6)[variant]
     n = 12
@@ -488,8 +489,8 @@ def twisted(variant=0):
     for k, (base, mid, end) in enumerate(ends):  # long moss strands hang straight off the limbs (no clumps)
         for f, w0 in ((0.55, (3, 6)), (1.0, (2, 4))):
             p = base * (1 - f) + end * f if f < 1 else end
-            if rng.rand() < 0.8:
-                moss_curtain(g, rng, p, 5, 5, p[2] - 3, 2, 70, 150, seed + 20 + k, width=w0)
+            if rng.rand() < 0.5:
+                moss_curtain(g, rng, p, 5, 5, p[2] - 3, 2, 40, 150, seed + 20 + k, width=w0)
     return g
 
 

@@ -53,10 +53,10 @@ def pick(pal, v):
 
 
 BARK = P("#2a1d14", "#3f2c1c", "#573d26", "#6f5030", "#86643c")
-TWIG = P("#6a5238", "#8a6e4c", "#a98d68", "#c4aa84")  # lighter thin twig tips
+TWIG = P("#43362a", "#54443a", "#665347", "#786559")  # lighter thin twig tips
 BARK_GREY = P("#3b342c", "#51483c", "#6a5e4e", "#85796a", "#9d917f")  # weathered / dead wood
 MOSS_G = P("#35501d", "#4b6d26", "#628a2d", "#7ba538")
-CLUMP = P("#37501c", "#4a6a23", "#62832d", "#7d9f39", "#9bbb4e")
+CLUMP = P("#34441b", "#465a21", "#5a7229", "#728a32", "#8a9f40")
 HANG = P("#8c9a72", "#a3b08a", "#bcc7a2", "#d1d9b9", "#e3e8cf")  # pale sage
 STEM = P("#35501d", "#4a6d27", "#628a2f", "#7ba63b")
 STEM_DRY = P("#5f6b2d", "#8a8a3d", "#a89a4e")
@@ -366,11 +366,15 @@ def moss_curtain(g, rng, c, rx, ry, z, n, lo, hi, seed, arc=(0, 2 * math.pi), wi
         if L < 8:
             continue
         tang = v3(-math.sin(ang), math.cos(ang), 0)
-        w = v3(rng.uniform(-1.5, 1.5), rng.uniform(-1.5, 1.5), 0)
+        w = v3(rng.uniform(-2.5, 2.5), rng.uniform(-2.5, 2.5), 0)
+        L *= rng.uniform(0.55, 1.0)  # each slab has its own length
         for q in range(rng.randint(width[0], width[1] + 1)):
             s0 = p + tang * (q * 2.3)
-            ll = L * rng.uniform(0.5, 1.0) * (1.0 if rng.rand() > 0.15 else 0.4)
-            g.stroke([s0, s0 + w + v3(0, 0, -ll)], [2.3, 0.6], hang_fn(seed + a * 7 + q), smooth=False)
+            ll = L * rng.uniform(0.45, 1.0) * (1.0 if rng.rand() > 0.15 else 0.4)
+            k1 = v3(rng.uniform(-1.8, 1.8), rng.uniform(-1.8, 1.8), 0)  # slight kinks and sway
+            k2 = v3(rng.uniform(-2.5, 2.5), rng.uniform(-2.5, 2.5), 0)
+            g.stroke([s0, s0 + k1 + v3(0, 0, -ll * 0.35), s0 + w * 0.5 + k2 + v3(0, 0, -ll * 0.7), s0 + w + v3(0, 0, -ll)],
+                     [2.3, 1.9, 1.3, 0.6], hang_fn(seed + a * 7 + q))
 
 
 def pad(g, rng, c, rx, ry, seed, layers=3):
@@ -381,7 +385,7 @@ def pad(g, rng, c, rx, ry, seed, layers=3):
 
         def col(pos, rel=None, i=i):
             n = fbm(pos, 6.0, seed + i)
-            return pick(CLUMP, 0.04 + 0.34 * n + 0.52 * i / max(1, layers - 1))
+            return pick(CLUMP, 0.02 + 0.34 * n + 0.5 * i / max(1, layers - 1))
         g.blob(cc, (rx * sc, ry * sc, 3.4), col, amp=0.5, seed=seed + i, nscale=6.0)
     for _ in range(3):  # little lumps on the top layer break the outline
         o = v3(rng.uniform(-0.5, 0.5) * rx, rng.uniform(-0.5, 0.5) * ry, 0)
@@ -477,8 +481,8 @@ def twisted(variant=0):
         mid = (base + end) * 0.5 + v3(rng.uniform(-8, 8), rng.uniform(-8, 8), 12)
         r0 = 10.5 - 5.5 * b / nl
         g.stroke([base, mid, end], [r0, r0 * 0.62, 3.0], bark)
-        tw(end, end - mid, 3.4, 4, 44)
-        tw(mid, v3(math.cos(ang + 0.6), math.sin(ang + 0.6), 0.6), 3.6, 3, 40)
+        tw(end, end - mid, 2.8, 4, 44)
+        tw(mid, v3(math.cos(ang + 0.6), math.sin(ang + 0.6), 0.6), 3.0, 3, 40)
         ends.append((base, mid, end))
     tw(crown, v3(0, 0, 1), 7, 4, 70)
     for k, (base, mid, end) in enumerate(ends):  # long moss strands hang straight off the limbs (no clumps)

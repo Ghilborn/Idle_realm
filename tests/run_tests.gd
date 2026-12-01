@@ -43,6 +43,7 @@ func _initialize() -> void:
 	_run("exploration remembers revealed cells", _test_exploration)
 	_run("hero explores and never steps on blocked tiles", _test_hero_wanders)
 	_run("terrain and hero art build", _test_art_builds)
+	_run("swamp flora art: trees and decor from the swamp sheet", _test_swamp_flora)
 	_run("movement picks the right facing", _test_directions)
 	_run("personality rolls: 6 traits, no conflicts, all reachable", _test_personality_roll)
 	_run("activity sliders change what the hero does", _test_sliders_change_behaviour)
@@ -958,6 +959,55 @@ func _test_hero_wanders() -> void:
 	# Mid-step the hero can be up to one step away; an E-W grid diagonal is 64px on screen.
 	_check(hero.position.distance_to(world.map_to_local(hero.cell)) <= 64.5, "hero sprite drifted away from its cell")
 	world.free()  # also frees the hero
+
+
+func _test_swamp_flora() -> void:
+	var ts := TerrainArt.build_tile_set()
+	_check(TerrainArt.swamp_ready, "swamp flora sheet (assets/rendered/swamp_flora.png + json) failed to load")
+	if not TerrainArt.swamp_ready:
+		return
+	var src := ts.get_source(TerrainArt.SWAMP_SOURCE) as TileSetAtlasSource
+	_check(src != null and src.texture != null, "swamp flora source is missing from the tile set")
+	if src == null:
+		return
+	var img := src.texture.get_image()
+	var cp := TerrainArt.cell_px()
+	for name: String in TerrainArt.SWAMP_TREES.keys() + TerrainArt.SWAMP_DECOR.keys():
+		_check(TerrainArt.swamp_frames.has(name), "swamp frame '%s' is not in the sheet json" % name)
+		if not TerrainArt.swamp_frames.has(name):
+			continue
+		var f: Dictionary = TerrainArt.swamp_frames[name]
+		_check(src.has_tile(f["cell"]), "swamp tile '%s' missing" % name)
+		_check(not img.get_region(Rect2i(Vector2i(f["cell"]) * cp, Vector2i(f["size"]) * cp)).is_invisible(), "swamp tile '%s' is blank" % name)
+		var gr: Vector2i = f["ground"]
+		_check(gr.x > 0 and gr.x < Vector2i(f["size"]).x * cp and gr.y > 0 and gr.y < Vector2i(f["size"]).y * cp, "swamp tile '%s': ground point outside the tile" % name)
+	# In a real swamp: trees (blocking) and decor (walkable) come from the swamp source, elsewhere nothing changes.
+	var g := _gen(7)
+	var trees := 0
+	var decor := 0
+	var elsewhere := 0
+	for y in range(-1500, 1500, 7):
+		for x in range(-1500, 1500, 7):
+			var c := Vector2i(x, y)
+			var t := g.tile_at(c)
+			if t != WorldGenerator.Tile.TREE and t != WorldGenerator.Tile.GRASS:
+				continue
+			var swamp := g.biome_at(c) == WorldGenerator.Biome.SWAMP
+			var o := TerrainArt.object_tile(g, c, t)
+			var from_swamp := TerrainArt.object_source(g, c, t) == TerrainArt.SWAMP_SOURCE
+			if swamp and from_swamp:
+				if t == WorldGenerator.Tile.TREE:
+					trees += 1
+					_check(not g.is_walkable(c), "a swamp tree should block")
+					_check(String(TerrainArt.swamp_names[o]) in TerrainArt.SWAMP_TREES, "swamp tree drew decor '%s'" % TerrainArt.swamp_names[o])
+				else:
+					decor += 1
+					_check(g.is_walkable(c), "swamp decor should not block")
+					_check(String(TerrainArt.swamp_names[o]) in TerrainArt.SWAMP_DECOR, "swamp decor drew tree '%s'" % TerrainArt.swamp_names[o])
+			elif not swamp and from_swamp:
+				elsewhere += 1
+	_check(trees > 0 and decor > 0, "found %d swamp trees and %d decor cells in the sample" % [trees, decor])
+	_check(elsewhere == 0, "%d non-swamp cells draw swamp flora" % elsewhere)
 
 
 func _test_art_builds() -> void:

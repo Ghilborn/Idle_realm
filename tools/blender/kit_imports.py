@@ -3,6 +3,7 @@
 
     python tools/blender/kit_imports.py          (v1 kit: assets/rendered/buildings/)
     python tools/blender/kit_imports.py --v2     (kit v2: assets/rendered/buildings2/, day and _glow sheets)
+    python tools/blender/kit_imports.py --flora  (assets/rendered/swamp_flora.png)
     python tools/blender/kit_imports.py --v3     (kit v3: assets/rendered/buildings3/, day, _glow and _shadow sheets)
 
 Existing .import files keep their uid and paths and get the [params] of
@@ -23,7 +24,8 @@ params = ref[ref.index("[params]"):]
 
 KIT_DIR = "buildings3" if "--v3" in sys.argv else ("buildings2" if "--v2" in sys.argv else "buildings")
 changed = 0
-for png in sorted(glob.glob(os.path.join(ROOT, "assets", "rendered", KIT_DIR, "*.png"))):
+PNGS = [os.path.join(ROOT, "assets", "rendered", "swamp_flora.png")] if "--flora" in sys.argv else sorted(glob.glob(os.path.join(ROOT, "assets", "rendered", KIT_DIR, "*.png")))
+for png in PNGS:
     imp = png + ".import"
     res = "res://" + os.path.relpath(png, ROOT).replace("\\", "/")
     ctex = f"res://.godot/imported/{os.path.basename(png)}-{hashlib.md5(res.encode()).hexdigest()}.ctex"

@@ -200,6 +200,9 @@ static func build_tile_set() -> TileSet:
 		ts.add_source(_tall_source(), TALL_SOURCE)
 	if ResourceLoader.exists(GRASS_SHEET):
 		ts.add_source(_grass_source(), GRASS_SOURCE)
+	swamp_ready = _rendered and _load_swamp_frames()
+	if swamp_ready:
+		ts.add_source(_swamp_source(), SWAMP_SOURCE)
 	return ts
 
 
@@ -402,6 +405,8 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.TREE:
 			# One kind of tree to a stand (pines with pines...), a few strays mixed in.
 			var kind := clampf((gen.region_value(cell, 4) - 0.25) / 0.5 + (r - 0.5) * 0.15, 0.0, 0.999)
+			if swamp_ready and gen.biome_at(cell) == WorldGenerator.Biome.SWAMP:
+				return swamp_cell(_pick_named(SWAMP_TREES, kind))
 			return tree_cell(_pick_weighted(BIOME_TREES[gen.biome_at(cell)], kind))
 		WorldGenerator.Tile.WALL:
 			if Upstairs.is_upstairs(cell):
@@ -426,6 +431,8 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			if biome == WorldGenerator.Biome.DESERT:
 				return NONE  # desert decor is all painted extras (see object_source)
 			if gen.region_value(cell, 7) > 0.58 and gen.cell_random(cell, 4) < minf(0.55, BIOME_DECOR_CHANCE[biome] * 3.5):  # bushes and ferns in thickets
+				if swamp_ready and biome == WorldGenerator.Biome.SWAMP:
+					return swamp_cell(_pick_named(SWAMP_DECOR, r))
 				return _pick_weighted(BIOME_DECOR[biome], r)
 	return NONE
 
@@ -553,6 +560,8 @@ static func overlays(gen: WorldGenerator, cell: Vector2i, tile: int) -> Array[in
 
 ## Which atlas source a cell's object comes from (desert decor and meadow flowers: EXTRA_SOURCE).
 static func object_source(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
+	if swamp_ready and (tile == WorldGenerator.Tile.TREE or tile == WorldGenerator.Tile.GRASS) and gen.biome_at(cell) == WorldGenerator.Biome.SWAMP 			and not (_plantable(tile) and plant_at(gen, cell) > 0) and swamp_names.has(object_tile(gen, cell, tile)):
+		return SWAMP_SOURCE  # the swamp's own trees and decor (tools/blender/swamp_flora.py)
 	if _rendered and _plantable(tile) and plant_at(gen, cell) == SettlementPlanting.FLOWERS:
 		return EXTRA_SOURCE  # a flower bed in an open city's garden or island
 	if tile == WorldGenerator.Tile.GRASS and _rendered:
@@ -823,3 +832,67 @@ static func field_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 		return NONE
 	var a: Array = f
 	return Vector2i(int(a[0]) * 4 + (2 if bool(a[1]) else 0) + int(a[2]), 14)
+
+
+# --- Swamp flora (tools/blender/swamp_flora.py, packed by swamp_flora_sheet.py) ---------------------
+## Trees, stumps, logs and plants of the swamp: one sheet of whole-cell tiles of different sizes, each with the
+## pixel of its ground point (the cell centre) in swamp_flora.json. Tile.TREE cells in the swamp draw one of
+## SWAMP_TREES (blocking as before), grass thickets one of SWAMP_DECOR (never blocking).
+const SWAMP_SHEET := "res://assets/rendered/swamp_flora.png"
+const SWAMP_JSON := "res://assets/rendered/swamp_flora.json"
+const SWAMP_SOURCE := 5
+const SWAMP_TREES := {"cypress_a": 2.0, "cypress_b": 1.5, "twisted_a": 1.5, "twisted_b": 1.5, "sapling_a": 1.0, "sapling_b": 1.0}
+const SWAMP_DECOR := {
+	"cattails": 1.5, "reeds": 1.5, "fern": 1.5, "moss_mound": 1.3, "log": 1.0, "stump": 0.8, "snag": 0.8,
+	"bog_flower": 0.5, "glow_mushroom": 0.3, "glow_reed": 0.3,
+}  # (the glowing ones are sparse accents; their additive night glow sprites are not wired yet)
+static var swamp_ready := false
+static var swamp_frames := {}  # name -> {"cell": Vector2i, "size": Vector2i, "ground": Vector2i}
+static var swamp_names := {}  # atlas cell -> name
+
+
+static func _load_swamp_frames() -> bool:
+	swamp_frames.clear()
+	swamp_names.clear()
+	if not (ResourceLoader.exists(SWAMP_SHEET) and FileAccess.file_exists(SWAMP_JSON)):
+		return false
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SWAMP_JSON))
+	if not (data is Dictionary) or not (data as Dictionary).has("frames"):
+		return false
+	for name: String in data["frames"]:
+		var f: Dictionary = data["frames"][name]
+		var cell := Vector2i(int(f["cell"][0]), int(f["cell"][1]))
+		swamp_frames[name] = {"cell": cell, "size": Vector2i(int(f["size"][0]), int(f["size"][1])), "ground": Vector2i(int(f["ground"][0]), int(f["ground"][1]))}
+		swamp_names[cell] = name
+	return true
+
+
+static func swamp_cell(name: String) -> Vector2i:
+	return swamp_frames[name]["cell"]
+
+
+static func _swamp_source() -> TileSetAtlasSource:
+	var src := TileSetAtlasSource.new()
+	src.texture = load(SWAMP_SHEET) as Texture2D
+	src.texture_region_size = Vector2i(cell_px(), cell_px())
+	for name: String in swamp_frames:
+		var f: Dictionary = swamp_frames[name]
+		var size: Vector2i = f["size"]
+		src.create_tile(f["cell"], size)
+		# The tile's picture is drawn so that its ground pixel lands on the cell centre.
+		src.get_tile_data(f["cell"], 0).texture_origin = Vector2i(f["ground"]) - size * cell_px() / 2
+	return src
+
+
+static func _pick_named(weights: Dictionary, r: float) -> String:
+	var total := 0.0
+	for k: String in weights:
+		total += weights[k]
+	var x := r * total
+	var last := ""
+	for k: String in weights:
+		last = k
+		x -= weights[k]
+		if x < 0.0:
+			return k
+	return last

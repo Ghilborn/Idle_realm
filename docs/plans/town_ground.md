@@ -74,3 +74,10 @@ Production wiring is on feat/town-ground (no tmp branch needed for play): `Terra
 - District grade borders are broken up by cell (a border cell takes the neighbour's grade now and then), not by blend tiles.
 - Main streets of open cities keep a straight edge with the kerb; every other street edge uses the ragged grass-verge tiles (setts end in meadow grass).
 - The dark rectangular blotches in lawns were long-grass carpet cells (not shadows, not the ground): inside settlements all lawns are short grass.
+
+## Tier 3 review (owner 2026-12-01)
+
+- A street keeps one sett style along its whole length. Never mix grades cell by cell across a district border.
+- Main streets (the kerbed ones) use the regular setts throughout the whole city.
+- District grades (market, rough) apply only to side streets, lanes, yards and squares inside their district.
+- Where grades meet, the change happens at a junction or kerb with a soft fringe, never down the middle of a road.

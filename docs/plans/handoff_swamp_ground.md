@@ -1,6 +1,6 @@
 # Handoff: swamp ground tier 1 (worktree swamp-art, branch feat/swamp-art)
 
-Paused for the usage limit. Nothing committed, no Blender/Godot running. All files parse.
+Paused for the usage limit. Generator + water code committed to feat/swamp-art (ee613ff, WIP; this note added after, uncommitted). No Blender/Godot running. All files parse.
 
 ## Done
 - tools/blender/ground_v8_swamp.py (new): kinds moss, bog, mud (P=3, 128px, `V6.render`, no diamond clip, ring 0.45), reed (tall, P=2, slots, back/front, via `V7.render`), floaters (8 sprites: 4 lily pads, 4 duckweed, one row of 128px, foot 64,98).

@@ -361,7 +361,7 @@ static func _grade_raw(gen: WorldGenerator, tn: SettlementTown, cell: Vector2i) 
 			"village":
 				return -1  # a village: dirt lanes, no setts
 			"town":
-				return 1 if tn.street_class(cell) == "main" else -1  # a town: market setts on its main street and plaza, lanes on the rest
+				return -1  # a town: no setts (owner rule); the trade road through it is road-kit cobble (see the ROAD case)
 	match tn.district_type_at(cell):
 		"market", "guilds", "professions":
 			return 1
@@ -423,6 +423,10 @@ static func street_paving(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	var tn := town_at(gen, cell)
 	if tn != null and tn.planting != null and tn.street_class(cell) == "main":
 		return _tp(_grade_list(g), cell)
+	var hh := gen.height_at(cell)
+	for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if gen.height_at(cell + o) != hh and gen.tile_at(cell + o) != WorldGenerator.Tile.ROAD:
+			return _tp(ROAD_DIRT, cell)  # a stair or terrace edge beside a non-street cell: setts there ran up over the wall foot in diamond cuts; beaten earth lies flat
 	var m := 0
 	for e: Array in [[Vector2i(1, 0), 1], [Vector2i(-1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(0, -1), 8]]:
 		if _grassy(gen, cell + (e[0] as Vector2i)):
@@ -432,8 +436,8 @@ static func street_paving(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 			if _grassy(gen, cell + (e[0] as Vector2i)):
 				m = int(e[1])
 				break
-	while m != 0 and not MASK_SLOT.has(m):
-		m &= m - 1
+	if m != 0 and not MASK_SLOT.has(m):
+		return _tp(ROAD_DIRT, cell)  # a one-wide spur or a dead end (grass on opposite or three sides): no edge tile fits, so beaten earth (GroundBlend gives it soft fringes), never a straight diamond cut
 	if m == 0:
 		return _tp(_grade_list(g), cell)
 	var n := (g * 12 + int(MASK_SLOT[m])) * 9 + posmod(cell.x, 3) + 3 * posmod(-cell.y, 3)
@@ -484,6 +488,8 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 					return _tp(ROAD_DIRT, cell)  # alleys and the mine lane: beaten earth
 				if settled and here_town != null and here_town.street_class(cell) == Settlement.STREET_NONE and gen.roads.kind_at(cell) > 0:
 					settled = false  # a road tile inside the settlement's bounds that is none of its streets: a trade road passing through, drawn as one outside
+				if settled and not gen.town.contains(cell) and String(gen.pois.poi_at(cell).get("type", "")) in ["town", "village"] and gen.roads.kind_at(cell) >= Roads.KIND_ROAD:
+					settled = false  # the trade road through a town keeps the road kit's cobble; every other street there is dirt
 				if settled:
 					return street_paving(gen, cell)  # setts by district (a village: lanes)
 				return _pick(TRADE_COBBLE, r) if gen.roads.kind_at(cell) >= Roads.KIND_ROAD else _tp(ROAD_DIRT, cell)  # the road kit's cobble on trade roads, dirt lanes on paths

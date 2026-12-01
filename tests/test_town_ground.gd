@@ -25,6 +25,7 @@ static func check_ground(gen: WorldGenerator = null) -> Array[String]:
 	var town: SettlementTown = gen.town
 	var grades := {}
 	var streets := 0
+	var spurs := 0
 	var masked := 0
 	var stone := 0
 	var b: Rect2i = town.bounds
@@ -35,7 +36,9 @@ static func check_ground(gen: WorldGenerator = null) -> Array[String]:
 			var at := TerrainArt.ground_tile(gen, c, t)
 			if t == WorldGenerator.Tile.ROAD and town.street_class(c) != "alley" and town.street_class(c) != Settlement.STREET_NONE:
 				streets += 1
-				if not _is_paving(at):
+				if TerrainArt.ROAD_DIRT.has(at):
+					spurs += 1  # a one-wide spur, a dead end or a step edge: beaten earth (see street_paving)
+				elif not _is_paving(at):
 					fails.append("street cell %s has ground %s, not setts" % [c, at])
 				if TerrainArt.PAVE_MASKS.has(at):
 					masked += 1
@@ -61,6 +64,8 @@ static func check_ground(gen: WorldGenerator = null) -> Array[String]:
 				if _is_paving(TerrainArt.ground_tile(gen, pc, WorldGenerator.Tile.ROAD)):
 					fails.append("road through the bounds at %s (none of the town's streets) has setts" % pc)
 					break
+	if spurs * 12 > streets:
+		fails.append("%d of %d street cells are spur dirt: too many" % [spurs, streets])
 	if streets < 200:
 		fails.append("only %d street cells seen" % streets)
 	if masked < 20:

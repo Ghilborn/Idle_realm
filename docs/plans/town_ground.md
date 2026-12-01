@@ -100,3 +100,11 @@ Production wiring is on feat/town-ground (no tmp branch needed for play): `Terra
 
 - The phase C defaults are accepted: the castle planter strip stays as building art, side streets switch style once at a district border, a main street switches to market setts at a market square's edge, and wall feet stand on fine setts.
 - **Towns:** no setts. The trade road that passes through stays the road-kit cobble (TRADE_COBBLE), and every other town street, square and yard is dirt (road-kit dirt or path over meadow dirt). This replaces "towns keep market setts".
+
+
+## Tier 3, phase D (2026-12-01)
+
+- Towns: no setts. `_grade_raw` gives every town cell -1 (dirt lanes, dirt under stalls); the trade road through a town or village (`roads.kind_at >= KIND_ROAD`, not the home city) keeps `TRADE_COBBLE`. Frames in `build/mockups/town_ground/tier3d/` (Packhythe plaza and main street, crops of the trade-cobble / dirt edge).
+- Street cells whose edge mask does not fit a slot (grass on opposite or three sides: one-wide spurs, dead ends) are `ROAD_DIRT`, never a straight diamond cut; setts cells at a height step beside a non-street cell are dirt too.
+- Open: the garden doorstep terraces (garden district, heights 1-2 beside a house, seed 7 around (37,-45) and (28,-49)) still show sawtooth cuts in the fine setts where they meet the house wall; the tile art there reads different (larger, paler stones) and the cause was not found (not the heights themselves, not the street masks). Needs a look with the wall and ground layers hidden one at a time.
+- APK: debug 285.8 MB, test 284.1 MB (the Nov 15 builds are about 31 MB; the branch also carries the building kit, characters, terrain and grass sheets since then).

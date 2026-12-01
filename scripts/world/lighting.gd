@@ -37,7 +37,7 @@ const PROP_LIGHTS := {
 	"cauldron": [80.0, Color(0.55, 1.0, 0.5), 0.06, 18.0, 0.7],
 	"bog_iron_brazier": [175.0, Color(0.84, 0.92, 1.0), 0.12, 28.0, 0.95],
 	"bog_rot_fungi": [85.0, Color(0.75, 0.42, 0.34), 0.05, 14.0, 0.48],
-	"bog_cave_entrance": [165.0, Color(0.84, 0.92, 1.0), 0.08, 34.0, 0.85],
+	"bog_cave_entrance": [110.0, Color(0.40, 1.0, 0.52), 0.08, 34.0, 0.5],
 }
 
 
@@ -128,7 +128,7 @@ func _process(_delta: float) -> void:
 		var l := g as LightGlow
 		if not is_instance_valid(l):
 			continue
-		if night <= 0.02 or not l.is_visible_in_tree() or (view.has_area() and not view.has_point(l.global_position)):
+		if (night <= 0.02 and l.day_floor <= 0.02) or not l.is_visible_in_tree() or (view.has_area() and not view.has_point(l.global_position)):
 			l.enabled = false
 			continue
 		l.update_light(night, t)

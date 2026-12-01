@@ -92,6 +92,8 @@ BOG_PAL = {
     "bone_mid":      "#9a8f78",
     "bone_light":    "#b5aa91",
     "void":          "#0a0908",
+    "ghost_green":   "#7dff8a",
+    "ghost_green_dim": "#3fa85a",
     # Dark rotting rust-crimson / bruised-brown cave fungi (NOT snow-white!)
     "fungi_stem_dk": "#2e241c",
     "fungi_stem":    "#4b3d30",
@@ -639,7 +641,7 @@ def _hanging_skeleton_cage(S, cx, cy, z_bot, rad=0.195, h=0.64, seed=1):
 # --------------------------------------------------------------------------------------------------------------
 # 1. `bog_cave_entrance` — Grungy Timber-Braced Rotting Swamp Cave Mouth (2x2 footprint, facing -Y, lit=True)
 # --------------------------------------------------------------------------------------------------------------
-def bog_cave_entrance():
+def _bog_cave_entrance_base():
     """Crumbling jagged dark charcoal-brown wet rock arch reinforced with rotting dark timber lintel
     beams & hanging rusted chains, encrusted with sickly olive-ochre slime & dead hanging moss,
     scattered skulls/ribcages in black mire at the mouth, and twin rusted iron-cage witch-fire lanterns."""
@@ -718,6 +720,17 @@ def bog_cave_entrance():
     box(S, -0.52, 0.52, 0.46, 0.64, 0.0, 1.46, bm("void"), tone=-0.10, noise=0.01)
     box(S, -0.52, 0.52, -0.52, 0.52, 0.0, 0.025, bm("void"), tone=-0.05, noise=0.01)
 
+    # Sickly green witch-light welling out of the cave mouth: a soft glowing mist on the back wall and
+    # a thin pool on the cave floor (glow voxels -> additive green glow sprite; faint green albedo by day).
+    sg = sub(S, -0.52, 0.52, 0.28, 0.52, 0.02, 1.46)
+    if sg is not None:
+        ex = (sg.X / 0.52) ** 2 + ((sg.Z - 0.70) / 0.95) ** 2
+        ng = hsh(np.floor(sg.X / 0.030), np.floor(sg.Z / 0.030), 181)
+        core = (ex < 0.80 - 0.25 * ng) & (sg.Y > 0.36)
+        halo = (ex < 1.6 - 0.30 * ng) & (sg.Y > 0.32) & ~core
+        put(S, sg, core, bm("ghost_green"), -0.05, glow=True, noise=0.03)
+        put(S, sg, halo, bm("ghost_green_dim"), 0.0, glow=True, noise=0.03)
+
     # 5 crumbling wet charcoal-stone & black-mud steps descending into pitch darkness
     step_specs = [
         (-0.92, -0.68, 0.135, 0.52, "mud_mid",   "rock_mid"),
@@ -738,6 +751,14 @@ def bog_cave_entrance():
                  np.where(lip & (k <= 2), bm("rock_grime") if k == 1 else bm("mud_wet"),
                  np.where(nz > 0.55, bm(m_a), bm(m_b))))
             put(S, st, in_st, mm, -0.04 * k + (nz - 0.5) * 0.10, noise=0.03)
+
+    # Green light pooling on the inner step treads (only voxels that exist: the top skin of the steps)
+    for (y0, y1, zk) in ((-0.18, 0.10, 0.060), (0.10, 0.42, 0.036)):
+        st = sub(S, -0.34, 0.34, y0, y1, max(zk - 0.03, 0.0), zk + GV)
+        if st is not None:
+            nz = hsh(np.floor(st.X / 0.04), np.floor(st.Y / 0.04), 191)
+            rr = (st.X / 0.34) ** 2
+            put(S, st, S.occ[st.sl] & (rr < 0.9 - 0.4 * nz), bm("ghost_green_dim"), 0.0, glow=True, noise=0.03)
 
     # --- 4. Heavy rotting dark timber lintel beams, crooked jamb posts & knee braces ---
     # Left & right vertical rotting jamb posts framing the jagged mouth (proud of the rock face!)
@@ -790,6 +811,25 @@ def bog_cave_entrance():
     for rk in range(3):
         _rib_arc(S, 0.42 + rk * 0.04, -0.94 + rk * 0.02, 0.025, 0.092, 0.012,
                  yaw=-0.42, tilt=0.24, arc=(0.2, 2.35), seed=277 + rk)
+    return S
+
+
+ENTRANCE_SCALE = 2          # owner 2026-12-01: the overworld cave mouth is twice the size (footprint 4x4 cells)
+
+
+def bog_cave_entrance():
+    """The cave mouth at ENTRANCE_SCALE x its design size: the design is built on a voxel lattice 1/k as fine
+    and then read at the kit voxel (GV), so every feature is k times larger with the A 2.0 voxel density."""
+    k = ENTRANCE_SCALE
+    g0, g1 = ST.GV, GV
+    ST.GV = BD_GV = g0 / k
+    globals()["GV"] = BD_GV
+    try:
+        S = _bog_cave_entrance_base()
+    finally:
+        ST.GV = g0
+        globals()["GV"] = g1
+    S.org = S.org * k
     return S
 
 
@@ -1336,7 +1376,7 @@ def pieces(sheet="bog_dungeon"):
     out = []
     if sheet == "bog_dungeon":
         out.append(("bog_cave_entrance", bog_cave_entrance, {
-            "kind": "cell", "cells": [2, 2], "facing": "L", "lit": True,
+            "kind": "cell", "cells": [4, 4], "facing": "L", "lit": True,
         }))
         out.append(("bog_gibbet_post", bog_gibbet_post, {"kind": "cell"}))
         out.append(("bog_iron_brazier", bog_iron_brazier, {"kind": "cell", "lit": True}))

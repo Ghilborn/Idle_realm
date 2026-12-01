@@ -245,7 +245,7 @@ def _bog_dungeon(c, sheet, pid, meta, f):
         c.lamp_color = (0.88, 0.94, 0.98)   # stark cool ghostly bone-white witch fire
         c.glow_boost = 2.5
     elif pid == "bog_cave_entrance":
-        c.lamp_color = (0.88, 0.94, 0.98)   # twin cool ghostly bone-white witch-fire lanterns
+        c.lamp_color = (0.45, 1.0, 0.55)    # green witch-light out of the mouth (lanterns too)
         c.glow_boost = 2.0
 
 

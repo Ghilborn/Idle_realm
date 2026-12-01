@@ -25,6 +25,7 @@
 0.0	exploration remembers revealed cells
 67.2	hero explores and never steps on blocked tiles
 1.0	terrain and hero art build
+95.6	swamp flora art: trees and decor from the swamp sheet
 0.2	movement picks the right facing
 2.3	personality rolls: 6 traits, no conflicts, all reachable
 155.9	activity sliders change what the hero does
@@ -116,7 +117,7 @@
 29.2	Meadow Cemetery overhaul: no camps in Meadow, grand cemetery layout, surface chests and Meadow Crypt
 68.6	cemetery kit: mausoleum alignment, iron fence/gate, varied graves, clutter, walkability and fallback
 81.9	camp kit: Small/Large layouts, exact bandit rosters, zero palisades, Kit v3 chest and CampKit rendering
-102.7	fort kit: meadow/swamp biomes, weathered FortKit, enterable Barracks, interior Bandit Captain & chest, courtyard spawn bounds
+164.8	fort kit: meadow/swamp biomes, weathered FortKit, enterable Barracks, interior Bandit Captain & chest, courtyard spawn bounds
 49.6	surface POI chests: PoiManager wires dungeons, Brain proposes CHEST and Hero loots end-to-end
 11.0	timid deer run from the hero and never fight
 14.5	beginner cellar removed; world monsters toughened over listed stats
@@ -278,10 +279,10 @@
 148.2	3-biome overhaul: biomes, mountains across biomes, POIs, peaceful mines/caves with miners
 11.6	3-biome overhaul: purged monsters absent and dragon loads cleanly
 0.4	biome scale: new worlds have big biome regions; a save from before keeps its old terrain
-23.8	biome scale: shares are 40% meadow, 30% swamp, 30% desert
+46.4	biome scale: shares are 40% meadow, 30% swamp, 30% desert
 21.4	biome scale: no region is narrower than about 750 tiles, sizes vary
-78.3	biome scale: swamp water is wadeable marsh, other water is not
-43.3	biome scale: a long trip across a big swamp finds a way
+115.8	biome scale: swamp water is wadeable marsh, other water is not
+76.1	biome scale: a long trip across a big swamp finds a way
 9.6	biome scale: the biome block cache gives the same biomes as the full rule
 46.8	biome scale: walkers wade in marsh (slower, sunk, ripples)
 143.3	water v2: the same seed gives the same lakes in any order

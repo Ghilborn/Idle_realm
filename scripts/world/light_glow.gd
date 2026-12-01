@@ -8,6 +8,8 @@ extends PointLight2D
 var radius := 120.0
 var base_energy := 1.0
 var flicker := 0.0
+## Glow kept even by day (0 = a plain night light): magical lights that read in daylight too.
+var day_floor := 0.0
 var _seed := 0.0
 ## Lights reach this much further than their nominal radius (and fade over the extra).
 const RANGE := 1.6
@@ -31,9 +33,10 @@ func setup(r: float, c: Color, off: Vector2, flick: float, energy_at_night: floa
 
 
 func update_light(night: float, t: float) -> void:
-	if night <= 0.02:
+	var n := maxf(night, day_floor)
+	if n <= 0.02:
 		enabled = false
 		return
 	enabled = true
 	var wob := 1.0 + flicker * (0.6 * sin(t * 9.0 + _seed) + 0.4 * sin(t * 23.0 + _seed * 2.0))
-	energy = base_energy * night * wob
+	energy = base_energy * n * wob

@@ -66,6 +66,16 @@ bend them. Budget: under 1 ms over baseline.
    `--seed=7 --cell=106,148` (lake, short and long grass); fields: `--start=farmhouse`.
 4. The owner judges from the in-game frame. Before showing it, look at it yourself and list
    honestly anything off (seams, old art still showing, stand-ins).
+   **Check spot by spot before anything reaches the owner** (owner rule, 2026-11-30, after a passed
+   frame that still showed every reported fault):
+   - Never accept an agent's "fixed" from its text or a whole-frame glance.
+   - For every issue the owner reported (each circled spot) and every claimed fix, look at a 2x crop
+     of that exact spot yourself. Have the agent produce the crops, or crop with a script.
+   - Check joins and edges in particular: where walls meet each other, wall feet inside and outside,
+     where floor meets ground, kerbs, and tile seams.
+   - Confirm the frame's md5 differs from the last round.
+   - When showing the owner, say per issue: fixed (crop shows it), not fixed, or not checked. Don't
+     send a frame you haven't checked spot by spot.
 5. Tier 3 (full set) only after a yes; then follow `create_art_assets` §5. A shore/lakebed change
    also needs a water re-check, and a tall-kind change a sway re-check.
 

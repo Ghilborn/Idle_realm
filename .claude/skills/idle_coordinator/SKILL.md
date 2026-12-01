@@ -157,12 +157,6 @@ No code dumps or lengthy explanations. If unclear, follow up with the same agent
 - Reject work below the quality standard with specific corrections.
 - Accept art against `create_art_assets` §5 (check.ps1 run, size and render-time report); the owner judges looks.
 - Verify economy/balance through agent-run simulation scripts (e.g. time-to-milestone tables), never formula inspection alone.
-- **Visual review before anything reaches the owner** (owner rule, 2026-11-30, after a passed frame that still showed every reported fault):
-  - Never accept an agent's "fixed" from its text or a whole-frame glance.
-  - For every issue the owner reported (each circled spot) and every claimed fix, look at a 2x crop of that exact spot yourself. Have the agent produce the crops, or crop with a script.
-  - Check joins and edges in particular: where walls meet each other, wall feet inside and outside, where floor meets ground, kerbs, and tile seams.
-  - Confirm the frame's md5 differs from the last round.
-  - When showing the owner, say per issue: fixed (crop shows it), not fixed, or not checked. Don't send a frame you haven't checked spot by spot.
 
 ### Phase 5 — Merge, Clean Up & Report
 

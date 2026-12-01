@@ -50,11 +50,11 @@ def pal(hexes):
 
 # ---- palettes (linear). Setts stay in the road kit's blue-grey cobble family (R.PAL["cobble"]) but finer and paler. -------------------
 PAL_SETT = {
-    "main": (pal(["#b0b6c0", "#a8afba", "#b7bac0", "#acb2bc", "#b4b3af", "#a1a8b4"]), [3, 3, 2, 2, 1.5, 1.5], lin("#8b919c")),
+    "main": (pal(["#b4b7bd", "#aeb2ba", "#babbbd", "#b1b4bb", "#b8b5af", "#a8abb3"]), [3, 3, 2, 2, 1.5, 1.5], lin("#92949b")),
     "side": (pal(["#b1b4ba", "#aba9a3", "#b9b6ac", "#a5aab2", "#b4b3ad", "#a39f96"]), [3, 2, 2, 2, 1.5, 1.5], lin("#7f8289")),
     "rough": (pal(["#a9a8a4", "#9ca0a7", "#b0ab9c", "#9093a0", "#a39d8b", "#b5b0a3"]), [2, 2, 2, 1.5, 1.5, 1], lin("#858890")),
 }
-MORTAR = lin("#55545a")
+MORTAR = lin("#5f5d60")
 KERB_PAL = pal(["#d3cdbf", "#c9c6bb", "#d8d3c6", "#c0beb4", "#cec9bb"])
 # meadow dirt (sampled from the meadow dirt tile of terrain.png: mean #b8a285, p10 #897150, p90 #decaad)
 DIRT_PAL = pal(["#c3ad8e", "#b8a285", "#ad9776", "#c9b698", "#a58f6c", "#b4a07f"])
@@ -143,8 +143,8 @@ class Field:
 
 
 def setts_field(kind, seed):
-    cfg = {"main": dict(nx=11, ny=12, jit=0.30, hs=(5, 2.0), er=5.0, gap=1.1, tilt=0.3, dark=0.04),
-           "side": dict(nx=9, ny=10, jit=0.34, hs=(5, 2.0), er=5.0, gap=1.3, tilt=0.35, dark=0.05),
+    cfg = {"main": dict(nx=11, ny=12, jit=0.20, hs=(5, 1.5), er=5.0, gap=1.1, tilt=0.2, dark=0.03),
+           "side": dict(nx=9, ny=10, jit=0.26, hs=(5, 1.6), er=5.0, gap=1.3, tilt=0.25, dark=0.04),
            "rough": dict(nx=8, ny=10, jit=0.38, hs=(5, 2.5), er=5.0, gap=2.2, tilt=0.5, dark=0.04)}[kind]
     sid, e, sdx, sdy = voronoi(cfg["nx"], cfg["ny"], cfg["jit"], seed)
     p, w, dark = PAL_SETT[kind]
@@ -153,7 +153,7 @@ def setts_field(kind, seed):
     ids = np.arange(nst)
     s_col = pick_pal(p, w, hh(ids, seed, 3))
     s_col = np.where((hh(ids, seed, 4) < cfg["dark"])[:, None], dark[None] * (0.9 + 0.2 * hh(ids, seed, 5))[:, None], s_col)
-    s_tone = 0.96 + 0.08 * hh(ids, seed, 6)
+    s_tone = 0.975 + 0.05 * hh(ids, seed, 6)
     s_h = cfg["hs"][0] + cfg["hs"][1] * hh(ids, seed, 7)
     s_tx = (hh(ids, seed, 8) - 0.5) * 2 * cfg["tilt"]
     s_ty = (hh(ids, seed, 9) - 0.5) * 2 * cfg["tilt"]
@@ -166,8 +166,8 @@ def setts_field(kind, seed):
     gapw = cfg["gap"]
     mort = e < gapw
     h = np.where(mort, 1, h)
-    col = s_col[sid] * (s_tone[sid] * (0.86 + 0.14 * f))[..., None]
-    n2 = 0.97 + 0.06 * hh(np.arange(M)[None, :].repeat(M, 0), np.arange(M)[:, None].repeat(M, 1), seed, 11)
+    col = s_col[sid] * (s_tone[sid] * (0.90 + 0.10 * f))[..., None]
+    n2 = 0.98 + 0.04 * hh(np.arange(M)[None, :].repeat(M, 0), np.arange(M)[:, None].repeat(M, 1), seed, 11)
     col = col * n2[..., None]
     mcol = MORTAR[None, None] * (0.8 + 0.4 * hh(np.arange(M)[None, :].repeat(M, 0), np.arange(M)[:, None].repeat(M, 1), seed, 12))[..., None]
     if kind == "rough":  # gaps are filled with meadow dirt; the odd stone is missing altogether

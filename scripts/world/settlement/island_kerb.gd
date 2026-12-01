@@ -67,7 +67,11 @@ func _lawn_polys() -> Array:
 		var pts := PackedVector2Array()
 		for v in g:
 			pts.append(_p(v))
-		out.append(pts)
+		var grown := Geometry2D.offset_polygon(pts, 3.0)  # (a hair wider: no paving showing through along the cell edges)
+		if grown.is_empty():
+			out.append(pts)
+		else:
+			out.append_array(grown)
 	return out
 
 
@@ -127,6 +131,7 @@ class _Lawn:
 
 	func _draw() -> void:
 		for pts: PackedVector2Array in polys:
+			draw_colored_polygon(pts, Color(0.18, 0.31, 0.09))  # (under the textured lawn: its soft edge pixels must not show the paving as a pale line)
 			if texture != null:
 				var uvs := PackedVector2Array()
 				var sz := texture.get_size()

@@ -290,6 +290,13 @@ static func in_building(gen: WorldGenerator, cell: Vector2i) -> bool:
 	return not b.is_empty() and BuildingShape.contains(BuildingShape.parts_of(b), cell)
 
 
+## True for an open cell right behind a building's back walls (west or north of its footprint; the walls are drawn half a cell out).
+static func behind_wall(gen: WorldGenerator, cell: Vector2i, tile: int) -> bool:
+	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TALL_GRASS and tile != WorldGenerator.Tile.SAND:
+		return false
+	return in_building(gen, cell + Vector2i(1, 0)) or in_building(gen, cell + Vector2i(0, 1))
+
+
 ## Ground tile for a cell.
 static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	var r := gen.cell_random(cell, 2)
@@ -299,6 +306,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		return _pick(ROAD_DIRT, r) if _rendered else _pick(DIRT, r)  # cave floor drawn on under the rim (CaveEdges cuts it)
 	if _rendered and (tile == WorldGenerator.Tile.BUILDING or tile == WorldGenerator.Tile.FLOOR) and in_building(gen, cell):
 		return FLOOR[posmod(cell.x + cell.y, 2)]  # every cell of a building's footprint, wall line included: floor, never grass, dirt or paving
+	if _rendered and behind_wall(gen, cell, tile):
+		return FLOOR[posmod(cell.x + cell.y, 2)]  # the half cell the back walls stand in: floor too, no lawn strip along the wall foot
 	if _rendered and tile == WorldGenerator.Tile.BUILDING:
 		var tn: SettlementTown = gen.town if gen.town.contains(cell) else gen.pois.built_city_town_at(cell)
 		if tn != null and tn.paved_props.has(cell):
@@ -767,6 +776,8 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 				var sw_poi := gen.pois.poi_at(cell)
 				if not gen.town.contains(cell) and (sw_poi.is_empty() or String(sw_poi.get("type", "")) == "swamp_grotto"):
 					return swamp_carpet(gen, cell)  # every swamp cell (and Sunken Grotto clearing) is mossy or marshy
+	if (_plantable(tile) and in_building(gen, cell)) or behind_wall(gen, cell, tile):
+		return NONE  # (a building's floor runs right up to its walls: no lawn inside them)
 	var planted := 0
 	if _plantable(tile):
 		planted = plant_at(gen, cell)

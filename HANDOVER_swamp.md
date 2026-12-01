@@ -81,3 +81,10 @@ The meadow ground merge reused `grass.png` columns 28-45, where the old swamp ca
   - which swamp trees are choppable;
   - tree density;
   - glow plants at night (the grotto door glow is wired; plant glow sprites are not).
+
+## Update 2026-12-01 ~16:05 GMT-7: owner decisions applied
+- **All swamp trees are choppable.** Cypress, twisted trees and saplings are TREE cells cut by normal lumberjacking. `tests/test_swamp_glow.gd` checks it.
+- **Glow plants light up at night.** `SwampGlow` (`scripts/world/swamp_glow.gd`) gives each glow mushroom and glow reed in view a red additive sprite and a small red light pool, at night only.
+  - The sprites are depth-sorted with their plant, so trees in front hide them.
+  - At most 36 plants glow at once.
+- Frame cost was not isolated (the profile is capped by vsync).

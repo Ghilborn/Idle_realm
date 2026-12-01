@@ -24,6 +24,8 @@ uniform float gust_scale = 0.006;
 uniform vec2 wind_dir = vec2(1.0, 0.25);
 uniform float wind_on = 1.0;
 uniform float still_from = 1e9;  // carpet columns from here on (the swamp turf) do not bend: its busy texture smeared into streaks
+uniform float coast_on = 0.0;  // the carpet's material only (WaterView.bind_coast): swamp carpet stops at the smooth coast rim
+#include "res://shaders/coast_clip.gdshaderinc"
 
 varying vec2 wpos;
 varying vec2 wind;  // world px a full-height blade leans in the wind here
@@ -80,5 +82,8 @@ void fragment() {
 	vec2 hi = (tile + 1.0) * cell_px / texsz - 0.5 / texsz;
 	vec4 c = texture(TEXTURE, clamp(uv, lo, hi));
 	c.rgb *= 1.0 - shade * crush * h;  // trampled blades sit in a little shadow
+	if (coast_on > 0.5 && tile.x >= still_from) {
+		c.a *= coast_grass_cover(wpos);
+	}
 	COLOR = c;
 }

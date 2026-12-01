@@ -199,11 +199,15 @@ func step(focus: Vector2i) -> void:
 				(layers[i] as CanvasItem).visible = (i != k) or i == 0
 	if not _carpet_done and world.grass != null:
 		_carpet_done = true
-		if world.grass.material == null:  # (the sway puts its own, which calls coast_grass_cover)
+		if world.grass.material == null:
 			var cm := ShaderMaterial.new()
 			cm.shader = load("res://shaders/carpet_clip.gdshader")
 			bind_coast(cm)
 			world.grass.material = cm
+		elif world.grass.material is ShaderMaterial:  # the sway's carpet material: clips the swamp carpet columns
+			var sm := world.grass.material as ShaderMaterial
+			bind_coast(sm)
+			sm.set_shader_parameter("coast_on", 1.0)
 	if _coast_dirty:
 		_coast_dirty = false
 		_coast_tex.update(_coast_img)

@@ -12,7 +12,7 @@ uniform float coast_rim_max = 0.35;
 const int COAST_N = 192;
 
 vec2 coast_cell_sv(ivec2 cell) {
-	ivec2 t = ivec2(((cell.x % COAST_N) + COAST_N) % COAST_N, ((cell.y % COAST_N) + COAST_N) % COAST_N);
+	ivec2 t = cell - COAST_N * ivec2(floor(vec2(cell) / float(COAST_N)));
 	vec4 c = texelFetch(coast_tex, t, 0);
 	float s = floor(c.r * 255.0 / 8.0 + 0.5) / 31.0 * 3.0 - 1.5;
 	float w = mix(coast_rim_min, coast_rim_max, floor(c.g * 255.0 / 36.0 + 0.5) / 7.0);

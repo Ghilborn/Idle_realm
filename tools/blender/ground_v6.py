@@ -64,7 +64,7 @@ class Shapes:
         return np.concatenate(gx), np.concatenate(gy), np.concatenate(gz), np.concatenate(col)
 
 
-def lumps(rng, P, n, size, squash, lo, hi, hf=None, xy=None, zbase=None, bump=0.2, sink=0.35, elong=1.0, up=False, dry=None):
+def lumps(rng, P, n, size, squash, lo, hi, hf=None, xy=None, zbase=None, bump=0.2, sink=0.35, elong=1.0, up=False, dry=None, shade=(0.86, 0.30)):
     """Noisy ellipsoids (size in units, radius). `up`: stands upright (ears)."""
     x = rng.uniform(0, P, n) if xy is None else xy[0]
     y = rng.uniform(0, P, n) if xy is None else xy[1]
@@ -88,7 +88,7 @@ def lumps(rng, P, n, size, squash, lo, hi, hf=None, xy=None, zbase=None, bump=0.
         dx, dy, dz = X[inside], Y[inside], Z[inside]
         base = lo + (hi - lo) * rng.random()
         zn = (dz + rz) / (2 * rz)
-        col = base[None, :] * (0.86 + 0.30 * zn)[:, None] * rng.uniform(0.94, 1.06, (len(dz), 1))
+        col = base[None, :] * (shade[0] + shade[1] * zn)[:, None] * rng.uniform(0.94, 1.06, (len(dz), 1))
         if dry is not None:  # lighter, dried tops
             col = col + (dry - col) * np.clip((zn - 0.62) * 3.0, 0, 1)[:, None] * 0.8
         offs.append((dx, dy, dz, np.clip(col, 0, 1)))

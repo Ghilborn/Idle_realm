@@ -41,11 +41,11 @@ BLADE = [(lin(a), lin(b)) for a, b in (("#27350f", "#566f26"), ("#34451a", "#6b8
 KINDS = {
     # ONE mottled swamp turf with real relief: moss cushions and hummocks (up to ~8 voxels), sedge tufts, low clods, twigs,
     # dark wet hollows between hummocks. "mud" is the mossy mud bank: dark brown mud with wet hollows, stepping up into moss patches.
-    "turf": dict(och=0.56, brn=0.62, drk=0.52, levels=4, blades=700, lump_g=26, lump_o=10, lump_b=8, twig=5, stone=0, hum=16, tufts=16, hollow=0.30),
+    "turf": dict(och=0.56, brn=0.62, drk=0.52, levels=4, blades=700, lump_g=26, lump_o=10, lump_b=8, twig=5, stone=0, hum=20, tufts=24, hollow=0.30),
     "mud": dict(och=0.66, brn=0.28, drk=0.56, levels=3, blades=260, lump_g=14, lump_o=4, lump_b=34, twig=5, stone=6, hum=5, tufts=3, hollow=0.40),
 }
 SEEDS = {"turf": 3, "mud": 8}
-WET_MUD = lin("#2a2414")
+WET_MUD = lin("#4a3f20")
 
 
 def zones(tx, ty, P, kind):
@@ -87,7 +87,7 @@ def hf_swamp(P, kind):
         dk = dark_zone(tx, ty, P, kind) * (1.0 - ochre) * (1.0 - brown)
         col = col + (GREENS[0] * 1.05 - col) * (0.75 * dk)[..., None]
         hol = G.smooth((k["hollow"] - big) * 7.0)  # low wet hollows between the hummocks: dark, muddy
-        col = col + (np.array(WET_MUD) * 1.0 - col) * (0.85 * hol)[..., None]
+        col = col + (np.array(WET_MUD) * 1.0 - col) * (0.6 * hol)[..., None]
         col = col * (1.0 + 0.30 * fine[..., None]) * (0.80 + 0.09 * lvl[..., None])
         return z, np.clip(col, 0, 1)
     return f
@@ -117,10 +117,10 @@ def make_low(kind, seed=7):
         if n:
             items.append(V6.lumps(rng, P, n * P * P, size, sq, lo, hi, hf, bump=0.3))
     if k["hum"]:  # mossy cushions: big squat domes with a lighter top
-        items.append(V6.lumps(rng, P, k["hum"] * P * P, (0.05, 0.11), 0.5, GREENS[1], GREENS[3], hf, bump=0.35, dry=lin("#9bb040")))
+        items.append(V6.lumps(rng, P, k["hum"] * P * P, (0.06, 0.13), 0.62, GREENS[0], GREENS[3], hf, bump=0.35, dry=lin("#b4c854"), shade=(0.62, 0.85)))
     if k["tufts"]:  # sedge tufts: clumps of taller blades
         tx, ty = clump_xy(rng, P, k["tufts"] * P * P, 8, 18, (0.015, 0.035))
-        tf = V5.Field(rng, P, len(tx), (0.05, 0.13), 0.011, BLADE, z0=z0, tall=0.2, xy=(tx, ty))
+        tf = V5.Field(rng, P, len(tx), (0.08, 0.20), 0.011, BLADE, z0=z0, tall=0.2, xy=(tx, ty))
         zone_tones(tf, P, kind, rng)
         items.append(tf)
     if k["twig"]:
@@ -195,7 +195,7 @@ def clump_xy(rng, P, nc, lo, hi, spread):
     return np.concatenate(xs), np.concatenate(ys)
 
 
-def make_reed(seed=7):
+def make_reed(seed=7, nomoss=False):
     P = 2
     rng = np.random.RandomState(seed + 811)
     sx, sy = clump_xy(rng, P, 22 * P * P, 40, 80, (0.04, 0.09))
@@ -205,7 +205,7 @@ def make_reed(seed=7):
     leaves = Reed(rng, P, 0, (0.35, 0.8), 0.012, REED, k=(0.5, 1.1), th=(0.05, 0.3), xy=(lx, ly), tall=0.0, role="L")
     leaves.init_extra(rng, 0.0, thick=False)
     moss = V5.Field(np.random.RandomState(seed + 812), P, 900 * P * P, (0.03, 0.10), 0.011, BLADE[:3], role="S")
-    items = [stalks, leaves, moss]
+    items = [stalks, leaves] if nomoss else [stalks, leaves, moss]  # (reeds in water carry no moss carpet)
     for f in items:
         f.noise = G.pfbm(f.x, f.y, P, seed + 5, (1.2, 2.5, 5), (1.0, 0.6, 0.35))
         f.gap = G.pfbm(f.x, f.y, P, seed + 9, (2.0, 4.0), (1.0, 0.7))
@@ -287,7 +287,8 @@ def main():
         if kind == "floaters":
             floaters(os.path.join(out_dir, "v8_floaters.png"), samples)
             continue
-        W = make_reed() if kind == "reed" else make_low(kind)
+        nomoss = "--nomoss=1" in argv  # reeds standing in water (files v8_wreed_*)
+        W = make_reed(nomoss=nomoss) if kind == "reed" else make_low(kind)
         W["ring"] = float(arg("ring", W["ring"]))
         P = W["P"]
         ph = arg("phases", "all")
@@ -297,7 +298,7 @@ def main():
                 for m in [int(v) for v in arg("slots", "0").split(",")]:
                     for half in ("back", "front"):
                         t = time.time()
-                        name = f"v8_reed_s{m}_{i}_{j}_{half}.png"
+                        name = f"v8_{'wreed' if nomoss else 'reed'}_s{m}_{i}_{j}_{half}.png"
                         V7.render(W, i, j, m, half, os.path.join(out_dir, name), samples)
                         print(f"v8 {name} {time.time() - t:.1f}s", flush=True)
             else:

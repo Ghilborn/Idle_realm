@@ -200,7 +200,7 @@ void fragment() {
 	float ridge = sin(edge * 40.0 - t * 1.4 + wob * 6.0) * 0.5 + 0.5;
 	float second = (1.0 - smoothstep(0.0, foam_width * 2.8, edge)) * smoothstep(0.9, 1.0, ridge) * smoothstep(0.55, 0.75, fn) * 0.35;
 	float fleck = smoothstep(0.84, 0.96, crest) * smoothstep(0.6, 0.8, n3x) * 0.3 * smoothstep(0.3, 0.8, d);
-	float foam = clamp(line + second + fleck, 0.0, 1.0) * foam_alpha * (1.0 - swamp * 0.6);
+	float foam = clamp(line + second + fleck, 0.0, 1.0) * foam_alpha * (1.0 - swamp);
 	col = mix(col, foam_col, foam);
 	alpha = max(alpha, foam);
 

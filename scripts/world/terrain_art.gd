@@ -346,8 +346,8 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		settled = true
 		f = gen.town.feather(cell)
 	elif not here.is_empty():
-		if String(here.get("type", "")) == "swamp_grotto":
-			settled = false  # Sunken Grotto sits in natural wet swamp mud/moss, not meadow lawn
+		if String(here.get("type", "")) == "swamp_grotto" or (gen.biome_at(cell) == WorldGenerator.Biome.SWAMP and not Pois.is_settlement(here)):
+			settled = false  # a swamp POI clearing (Sunken Grotto, camp, shrine...) sits in the wet swamp moss, not meadow lawn
 		elif not bool(here.get("natural_edge", false)):
 			settled = true
 		elif (here["town"] as SettlementTown).contains(cell):
@@ -437,6 +437,9 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			var biome := gen.biome_at(cell)
 			if biome == WorldGenerator.Biome.DESERT:
 				return NONE  # desert decor is all painted extras (see object_source)
+			var swamp_open := swamp_ready and biome == WorldGenerator.Biome.SWAMP and not swamp_decor_ok(gen, cell)
+			if swamp_open:
+				return NONE  # bare turf beside trees, reeds and water: no clutter
 			if swamp_ready and biome == WorldGenerator.Biome.SWAMP:
 				var lively := swamp_lively(gen, cell)
 				if lively != "":
@@ -753,36 +756,79 @@ static func _tall_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
 
 
-## Swamp reeds: land cells beside swamp water almost all carry a clump, and inland a few sparse clumps that spread over a neighbour or two (never on water).
+## Swamp reeds: they stand mostly IN the shallows (water cells touching the bank, a few one cell further out), with only a
+## few clumps on the bank itself; none in open water. Water cells use the moss-free rows of the sheet (REED_WATER_ROWS).
 static func is_reed(gen: WorldGenerator, cell: Vector2i) -> bool:
-	if not reed_ready or gen.biome_at(cell) != WorldGenerator.Biome.SWAMP or not _reed_land(gen, cell):
+	if not reed_ready or gen.biome_at(cell) != WorldGenerator.Biome.SWAMP:
 		return false
-	if _reed_seed(gen, cell):
-		return true
-	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		if _reed_seed(gen, cell + d) and gen.cell_random(cell, 71) < 0.55:
-			return true  # a clump spills over to some neighbours: thick patches, not single stalks
-	return false
+	var t := gen.tile_at(cell)
+	if _is_wet_tile(t):
+		if not _reed_ok_site(gen, cell):
+			return false
+		if _reed_seed(gen, cell):
+			return true
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if _is_wet_tile(gen.tile_at(cell + d)) and _reed_seed(gen, cell + d) and gen.cell_random(cell, 71) < 0.3:
+				return true  # a clump spills over to some neighbouring shallows: thick patches, not single stalks
+		return false
+	if not _reed_land(gen, cell):
+		return false
+	return _reed_seed(gen, cell)
 
 
 static func _reed_land(gen: WorldGenerator, cell: Vector2i) -> bool:
 	var t := gen.tile_at(cell)
 	if t != WorldGenerator.Tile.GRASS and t != WorldGenerator.Tile.TALL_GRASS and t != WorldGenerator.Tile.SAND:
 		return false
+	return _reed_ok_site(gen, cell)
+
+
+static func _reed_ok_site(gen: WorldGenerator, cell: Vector2i) -> bool:
 	return not gen.town.contains(cell) and gen.pois.poi_at(cell).is_empty() and not Dungeons.is_dungeon(cell)
 
 
+## The swamp's water is mostly MARSH (knee-deep, wadeable) at play scale, WATER only for lakes and rivers.
+static func _is_wet_tile(t: int) -> bool:
+	return t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH
+
+
+static func _is_land_tile(t: int) -> bool:
+	return t == WorldGenerator.Tile.GRASS or t == WorldGenerator.Tile.TALL_GRASS or t == WorldGenerator.Tile.SAND
+
+
+## Water cells touching the bank: 1; the next ring of shallows: 2; land: 0 (distance to land in cells, up to 2; 3 = open water).
+static func _reed_shore_ring(gen: WorldGenerator, cell: Vector2i) -> int:
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if _is_land_tile(gen.tile_at(cell + d)):
+			return 1
+	for d: Vector2i in [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+		if _is_land_tile(gen.tile_at(cell + d)):
+			return 1
+	for d: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
+		if _is_land_tile(gen.tile_at(cell + d)):
+			return 2
+	return 3
+
+
 static func _reed_seed(gen: WorldGenerator, cell: Vector2i) -> bool:
-	if gen.biome_at(cell) != WorldGenerator.Biome.SWAMP or not _reed_land(gen, cell):
+	if gen.biome_at(cell) != WorldGenerator.Biome.SWAMP:
+		return false
+	if _is_wet_tile(gen.tile_at(cell)):
+		var ring := _reed_shore_ring(gen, cell)
+		if ring == 3:
+			return false
+		return gen.cell_random(cell, 70) < (0.72 if ring == 1 else 0.2)
+	if not _reed_land(gen, cell):
 		return false
 	var wet := false
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var wt := gen.tile_at(cell + d)
 		if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
 			wet = true
-	return gen.cell_random(cell, 70) < (0.8 if wet else 0.04)
+	return gen.cell_random(cell, 70) < (0.15 if wet else 0.015)
 
 
+const REED_WATER_ROWS := 20  # rows 20-39 of swamp_reeds.png: the same slots without the moss, for reeds standing in water
 ## The reed tile (back half; the front is +1 column) of a cell, or NONE. Same slots as the tall meadow grass: edges towards non-reed neighbours thin out.
 static func reed_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	if not is_reed(gen, cell):
@@ -797,6 +843,8 @@ static func reed_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 			if not is_reed(gen, cell + d):
 				slot = 16 + k
 				break
+	if _is_wet_tile(gen.tile_at(cell)):
+		slot += REED_WATER_ROWS
 	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
 
 
@@ -818,8 +866,8 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 		match tile:
 			WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE, WorldGenerator.Tile.SAND, WorldGenerator.Tile.OUTCROP:
 				var sw_poi := gen.pois.poi_at(cell)
-				if not gen.town.contains(cell) and (sw_poi.is_empty() or String(sw_poi.get("type", "")) == "swamp_grotto"):
-					return swamp_carpet(gen, cell)  # every swamp cell (and Sunken Grotto clearing) is mossy or marshy
+				if not gen.town.contains(cell) and not Pois.is_settlement(sw_poi):
+					return swamp_carpet(gen, cell)  # every swamp cell (and any non-settlement POI clearing: camp, shrine, grotto...) is mossy or marshy
 	var planted := 0
 	if _plantable(tile):
 		planted = plant_at(gen, cell)
@@ -911,7 +959,8 @@ const SWAMP_LIVELY := {
 	"bog_leaf": 1.0, "flowers_yellow": 0.5, "flowers_white": 0.5, "leaf_shrub": 0.8,
 }
 const SWAMP_CLUSTER_BLOCK := 5  # cells; at most one cluster (a 3x3 patch, thinned) per block
-const SWAMP_CLUSTER_CHANCE := 0.95  # of blocks hold a cluster
+const SWAMP_OPEN_CHANCE := 0.22  # of swamp grass cells keep no decor at all
+const SWAMP_CLUSTER_CHANCE := 0.8  # of blocks hold a cluster
 const SWAMP_CLUSTER_FILL := 0.42  # chance of each of the 8 cells round a cluster's centre
 static var swamp_ready := false
 static var swamp_frames := {}  # name -> {"cell": Vector2i, "size": Vector2i, "ground": Vector2i}
@@ -982,6 +1031,19 @@ static func swamp_tree_name(gen: WorldGenerator, cell: Vector2i) -> String:
 		if apart:
 			return "cypress_" + v
 	return ("twisted_" if gen.cell_random(cell, 24) < 0.47 else "sapling_") + v
+
+
+## Decor and plant clusters keep off cells next to trees, off reed cells and off the wet bank, so open turf shows between the clumps.
+static func swamp_decor_ok(gen: WorldGenerator, cell: Vector2i) -> bool:
+	if gen.cell_random(cell, 910) < SWAMP_OPEN_CHANCE:
+		return false
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var c := cell + Vector2i(dx, dy)
+			var t := gen.tile_at(c)
+			if t == WorldGenerator.Tile.TREE or t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH:
+				return false
+	return not is_reed(gen, cell)
 
 
 static func swamp_lively(gen: WorldGenerator, cell: Vector2i) -> String:

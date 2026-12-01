@@ -18,15 +18,29 @@ root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered")
 grs = C.load_rgba(os.path.join(root, "grass.png"))
 grs = grs[:, :82 * 128]  # (columns 82+ are the swamp carpets: replaced)
 cells = [C.load_rgba(os.path.join(d, f"v8_{k}_{n % 3}_{n // 3}.png")) for k in ("turf", "mud") for n in range(9)]
+
+
+def lift_blacks(c, floor=26.0 / 255.0):
+    """Black cavities (the deepest AO between hummocks, mostly along the cell edges) read as pinholes in game: blend them to dark olive."""
+    lum = c[..., :3].mean(-1)
+    w = np.clip((floor - lum) / floor, 0, 1)[..., None] * (c[..., 3:4] > 0.5)
+    olive = np.array([0.045, 0.062, 0.022], np.float32)
+    c = c.copy()
+    c[..., :3] = c[..., :3] + (np.maximum(c[..., :3], olive * (floor / 0.045)) - c[..., :3]) * w
+    return c
+
+
+cells = [lift_blacks(c) for c in cells]
 C.save_rgba(np.concatenate([grs] + cells, axis=1), os.path.join(out, "grass.png"))
-have = sorted(int(f.split("_s")[1].split("_")[0]) for f in os.listdir(d) if f.startswith("v8_reed_s") and f.endswith("_0_0_back.png"))
-sheet = np.zeros((256 * 20, 128 * 8, 4), np.float32)
-for slot in range(20):
+sheet = np.zeros((256 * 40, 128 * 8, 4), np.float32)  # rows 0-19 reeds on land (with moss), 20-39 reeds in water (no moss)
+for row in range(40):
+    pre, slot = ("v8_reed", row) if row < 20 else ("v8_wreed", row - 20)
+    have = sorted(int(f.split("_s")[1].split("_")[0]) for f in os.listdir(d) if f.startswith(pre + "_s") and f.endswith("_0_0_back.png"))
     src = slot
     while src not in have:
         src = src & (src - 1) if 0 < src < 16 else 0
     for p in range(4):
         for h, half in enumerate(("back", "front")):
-            sheet[slot * 256:(slot + 1) * 256, (p * 2 + h) * 128:(p * 2 + h + 1) * 128] = C.load_rgba(os.path.join(d, f"v8_reed_s{src}_{p % 2}_{p // 2}_{half}.png"))
+            sheet[row * 256:(row + 1) * 256, (p * 2 + h) * 128:(p * 2 + h + 1) * 128] = C.load_rgba(os.path.join(d, f"{pre}_s{src}_{p % 2}_{p // 2}_{half}.png"))
 C.save_rgba(sheet, os.path.join(out, "swamp_reeds.png"))
-print("preview sheets", grs.shape, sheet.shape, "slots", have, flush=True)
+print("preview sheets", grs.shape, sheet.shape, flush=True)

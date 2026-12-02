@@ -693,7 +693,7 @@ def main():
     os.makedirs(work, exist_ok=True)
     atlas = np.zeros((round(ATLAS_H * k), round(ATLAS_W * k), 4), dtype=np.float32)
     if os.path.exists(atlas_path) and only:
-        atlas = load_rgba(atlas_path)
+        atlas = C.load_terrain(atlas_path)  # (terrain.png + terrain_2.png)
     for name, cell, size, fn, shadow in jobs():
         if only and only not in name:
             continue
@@ -716,11 +716,7 @@ def main():
         x0, y0 = round(cell[0] * CELL * k), round(cell[1] * CELL * k)
         atlas[y0:y0 + h, x0:x0 + w] = px[:h, :w]
         print(f"rendered {name} -> cell {cell}", flush=True)
-    out = bpy.data.images.new("atlas", round(ATLAS_W * k), round(ATLAS_H * k), alpha=True)
-    out.pixels = atlas[::-1].ravel()
-    out.filepath_raw = atlas_path
-    out.file_format = "PNG"
-    out.save()
+    C.save_terrain(atlas, atlas_path)  # rows 0-31 here, the rest in terrain_2.png beside it (4096 px limit)
     with open(os.path.splitext(atlas_path)[0] + ".json", "w", encoding="utf-8") as fh:
         json.dump({"scale": k}, fh)  # TerrainArt.sheet_scale reads this
     print("atlas saved", atlas_path, flush=True)

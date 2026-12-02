@@ -15,7 +15,7 @@ d5, d6, out = sys.argv[sys.argv.index("--") + 1:][:3]
 os.makedirs(out, exist_ok=True)
 root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered")
 K = 128
-terr = C.load_rgba(os.path.join(root, "terrain.png"))
+terr = C.load_terrain(os.path.join(root, "terrain.png"))
 grs = C.load_grass(os.path.join(root, "grass.png"))
 MASKS = [0, 1, 2, 4, 8, 5, 6, 9, 10]
 
@@ -49,6 +49,6 @@ for m in MASKS:
     for p in range(4):
         cells.append(t5("long", p % 2, p // 2, m))
 grs2 = np.concatenate([grs[:, :28 * K], np.concatenate(cells, axis=1)], axis=1)
-C.save_rgba(terr, os.path.join(out, "terrain.png"))
+C.save_terrain(terr, os.path.join(out, "terrain.png"))
 C.save_grass(grs2, os.path.join(out, "grass.png"))
 print("v6 preview sheets", grs2.shape, flush=True)

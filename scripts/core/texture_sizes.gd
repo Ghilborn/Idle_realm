@@ -5,24 +5,6 @@ extends RefCounted
 ## filters apply), and checks at startup that no atlas the game loaded exceeds what this GPU can make.
 
 const LIMIT := 4096
-## Sheets that still wait for their fold (wave 2). Nothing here may exceed HARD_LIMIT; take a path off once it fits LIMIT.
-const ALLOW_8192: Array[String] = [
-	"res://assets/rendered/terrain.png",
-	"res://assets/rendered/tall_grass.png",
-	"res://assets/rendered/swamp_reeds.png",
-]
-const ALLOW_8192_FOLDERS: Array[String] = ["res://assets/rendered/characters/"]
-const HARD_LIMIT := 8192
-
-
-static func is_allowed(path: String) -> bool:
-	if ALLOW_8192.has(path):
-		return true
-	for f in ALLOW_8192_FOLDERS:
-		if path.begins_with(f):
-			return true
-	return false
-
 
 ## The exclude filters of the first export preset, as glob patterns relative to the project folder.
 static func export_excludes() -> PackedStringArray:
@@ -85,17 +67,15 @@ static func list_exported(root: String = "res://assets") -> Array[Dictionary]:
 	return out
 
 
-## Problems found: an exported PNG over LIMIT on a side that is not on the allow list, or an allowed one over HARD_LIMIT.
+## Problems found: an exported PNG over LIMIT on a side (there is no allow list any more).
 static func violations(list: Array[Dictionary]) -> Array[String]:
 	var bad: Array[String] = []
 	for e in list:
 		var path: String = e["path"]
 		var s: Vector2i = e["size"]
 		var big := maxi(s.x, s.y)
-		if big > HARD_LIMIT:
-			bad.append("%s is %dx%d (over %d)" % [path, s.x, s.y, HARD_LIMIT])
-		elif big > LIMIT and not is_allowed(path):
-			bad.append("%s is %dx%d (over %d, not on the allow list)" % [path, s.x, s.y, LIMIT])
+		if big > LIMIT:
+			bad.append("%s is %dx%d (over %d)" % [path, s.x, s.y, LIMIT])
 	return bad
 
 

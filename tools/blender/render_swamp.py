@@ -181,11 +181,11 @@ def main():
     if only in ("all", "water"):
         cells = [render(swamp_water, 900 + k, os.path.join(work, f"swamp_water_{k}.png"), False) for k in range(N_WATER)]
         terr_path = os.path.join(assets, "terrain.png")
-        terr = C.load_rgba(terr_path)
+        terr = C.load_terrain(terr_path)
         for k, c in enumerate(cells):
             K = round(64 * C.ART_SCALE)
             terr[15 * K:16 * K, k * K:(k + 1) * K] = c
-        C.save_rgba(terr, terr_path)
+        C.save_terrain(terr, terr_path)
         print("swamp water -> terrain row 15", flush=True)
     if only in ("all", "carpet"):
         cells = [render(lambda r, k=k: carpet(k, r), 950 + k, os.path.join(work, f"swamp_carpet_{k}.png"), True) for k in range(N_CARPET)]

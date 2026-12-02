@@ -520,3 +520,52 @@ def save_grass(strip, path):
         r, c = divmod(i, GRASS_COLS)
         out[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] = strip[:, i * cell:(i + 1) * cell]
     save_rgba(out, path)
+
+# --- assets/rendered/terrain.png (+ terrain_2.png), tall_grass.png, swamp_reeds.png: kept under 4096 px (TerrainArt.SPLIT_ROW, fold_tall) ---
+TERRAIN_SPLIT_ROW = 32
+TALL_PER = 10  # tall_grass.png: slots a block (20 slots, two blocks side by side)
+REED_PER = 9  # swamp_reeds.png: 18 slots
+
+
+def load_terrain(path):
+    """The whole terrain atlas (20 x 39 cells of the unsplit sheet): terrain.png with terrain_2.png (rows 32 on) stacked under it
+    if that file sits beside it. A sheet that is not split is returned as it is."""
+    import numpy as np
+    px = load_rgba(path)
+    p2 = os.path.join(os.path.dirname(path), "terrain_2.png")
+    if os.path.exists(p2) and px.shape[0] == TERRAIN_SPLIT_ROW * (px.shape[1] // 20):
+        px = np.concatenate([px, load_rgba(p2)], axis=0)
+    return px
+
+
+def save_terrain(px, path):
+    """Writes the whole terrain atlas as terrain.png (rows 0-31) and terrain_2.png (the rest) beside it."""
+    cell = px.shape[1] // 20
+    cut = TERRAIN_SPLIT_ROW * cell
+    save_rgba(px[:cut], path)
+    if px.shape[0] > cut:
+        save_rgba(px[cut:], os.path.join(os.path.dirname(path), "terrain_2.png"))
+
+
+def unfold_slots(px, per):
+    """tall_grass.png / swamp_reeds.png as one column of 256 px slots (the layout the composers think in); a sheet already
+    in one column is returned as it is."""
+    import numpy as np
+    w = px.shape[1]
+    if w <= 1024:
+        return px
+    bw = 1024
+    blocks = [px[:, i * bw:(i + 1) * bw] for i in range(w // bw)]
+    return np.concatenate(blocks, axis=0)  # (trailing empty slots of the last block stay, transparent)
+
+
+def fold_slots(px, per):
+    """Writes-side of unfold_slots: a column of 256 px slots into blocks of `per` slots side by side (under 4096 px)."""
+    import numpy as np
+    n = px.shape[0] // 256
+    blocks = (n + per - 1) // per
+    out = np.zeros((per * 256, 1024 * blocks, 4), dtype=px.dtype)
+    for s in range(n):
+        out[(s % per) * 256:(s % per + 1) * 256, (s // per) * 1024:(s // per + 1) * 1024] = px[s * 256:(s + 1) * 256]
+    return out
+

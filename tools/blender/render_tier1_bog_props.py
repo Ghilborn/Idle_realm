@@ -637,7 +637,7 @@ def compose_montage(results):
     cave[..., :3] = (0.018, 0.017, 0.014)   # deep pitch-black underground void
     cave[..., 3] = 1.0
 
-    terr_img = C.load_rgba(os.path.join(ASSETS_DIR, "terrain.png"))
+    terr_img = C.load_terrain(os.path.join(ASSETS_DIR, "terrain.png"))
     grass_img = C.load_grass(os.path.join(ASSETS_DIR, "grass.png"))
     kit_img = C.load_rgba(os.path.join(ASSETS_DIR, "layers", "kit.png"))
     kit_meta = json.load(open(os.path.join(ASSETS_DIR, "layers", "kit.json")))["anims"]

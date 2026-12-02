@@ -41,5 +41,5 @@ for row in range(2 * len(RENDERED_SLOTS)):
     for p in range(4):
         for h, half in enumerate(("back", "front")):
             sheet[row * 256:(row + 1) * 256, (p * 2 + h) * 128:(p * 2 + h + 1) * 128] = C.load_rgba(os.path.join(d, f"{pre}_s{slot}_{p % 2}_{p // 2}_{half}.png"))
-C.save_rgba(sheet, os.path.join(out, "swamp_reeds.png"))
+C.save_rgba(C.fold_slots(sheet, C.REED_PER), os.path.join(out, "swamp_reeds.png"))  # (two blocks of slots side by side: under 4096 px)
 print("preview sheets", grs.shape, sheet.shape, flush=True)

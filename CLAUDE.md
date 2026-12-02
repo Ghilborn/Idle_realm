@@ -49,6 +49,7 @@ C:\Godot\Godot_v4.7.2-stable_win64.exe --path A:\IdleRealm
 ## Assets
 
 - **Isometric** view: 64×32 diamond ground tiles (`TILE_LAYOUT_DIAMOND_DOWN`), camera zoom 1.0. Tall things (trees, rocks, characters) are Y-sorted children of `WorldMap` with their feet on the cell centre.
+- Sheets stay <= 4096 px (test "tile sheets"): terrain.png holds grid rows 0-31 and `terrain_2.png` rows 32-38 (atlas source `TerrainArt.SOURCE_B`; always address ground tiles through `TerrainArt.put_ground` / `sheet_source` / `sheet_cell`); `tall_grass.png` and `swamp_reeds.png` are two blocks of slots side by side (`TerrainArt.fold_tall`). Blender tools use `C.load_terrain` / `C.save_terrain` / `C.fold_slots`; one-off repack: `tools/split_sheets.gd`.
 - Terrain art: `scripts/world/terrain_art.gd` maps world tiles to atlas coords in Yar's tileset (64×64 grid cells, base diamond in the bottom 32 px).
 - Hero art: `scripts/hero/hero_sprites.gd` stacks Flare hero layer sheets (8 rows = directions W,NW,N,NE,E,SE,S,SW; 32 columns of 128×128 frames) into `SpriteFrames` named `<anim>_<dir>`. Appearance is set in `data/hero.json`.
 - Third-party files live in `assets/third_party/<pack>/`, never edited in place.

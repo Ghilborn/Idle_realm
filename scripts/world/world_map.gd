@@ -648,7 +648,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		return
 	if is_shown(cell):
 		var tile := tile_cached(cell)
-		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+		TerrainArt.put_ground(ground, cell, TerrainArt.ground_tile(generator, cell, tile))
 		_draw_blend(cell)
 		fog.erase_cell(cell)
 		var obj := TerrainArt.object_tile(generator, cell, tile)
@@ -697,7 +697,7 @@ func _draw_cell(cell: Vector2i) -> void:
 			objects_front.erase_cell(cell)
 	elif is_fog_edge(cell):
 		var tile := tile_cached(cell)
-		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+		TerrainArt.put_ground(ground, cell, TerrainArt.ground_tile(generator, cell, tile))
 		_draw_blend(cell)
 		fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
 		objects.erase_cell(cell)
@@ -1050,7 +1050,7 @@ func _draw_raised(cell: Vector2i) -> bool:
 	var tile := tile_cached(cell)
 	# Flat ground underneath as a backstop (covered by the raised top and faces); nothing else
 	# at level 0.
-	ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+	TerrainArt.put_ground(ground, cell, TerrainArt.ground_tile(generator, cell, tile))
 	_clear_blend(cell)
 	fog.erase_cell(cell)
 	objects.erase_cell(cell)

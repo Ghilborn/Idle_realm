@@ -18,5 +18,5 @@ for slot, m in enumerate(MASKS):
     for p in range(4):
         for h, half in enumerate(("back", "front")):
             sheet[slot * 256:(slot + 1) * 256, (p * 2 + h) * 128:(p * 2 + h + 1) * 128] = C.load_rgba(os.path.join(d, f"v7_tall_s{m}_{p % 2}_{p // 2}_{half}.png"))
-C.save_rgba(sheet, out)
+C.save_rgba(C.fold_slots(sheet, C.TALL_PER), out)  # (two blocks of slots side by side: under 4096 px)
 print("tall sheet", sheet.shape, flush=True)

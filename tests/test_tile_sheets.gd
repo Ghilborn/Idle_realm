@@ -14,9 +14,6 @@ static func check_sizes() -> Array[String]:
 	var bad := TextureSizes.violations(list)
 	if list.size() < 100:
 		bad.append("only %d exported PNGs found: the walk is broken" % list.size())
-	for p in TextureSizes.ALLOW_8192:
-		if not FileAccess.file_exists(p):
-			bad.append("allow-list entry %s no longer exists: take it off" % p)
 	return bad
 
 
@@ -92,4 +89,78 @@ static func compare_with_strip(strip_path: String) -> Array[String]:
 		var b := folded.get_region(Rect2i(at.x * cp, at.y * cp, cp, cp))
 		if a.get_data() != b.get_data():
 			bad.append("grass cell %d differs from the old strip" % i)
+	return bad
+
+
+## terrain.png + terrain_2.png and the folded tall_grass.png / swamp_reeds.png: sizes, and every cell the game addresses has a tile.
+static func check_split() -> Array[String]:
+	var bad: Array[String] = []
+	var cp := TerrainArt.cell_px()
+	var ts := TerrainArt.build_tile_set()
+	var a := ts.get_source(TerrainArt.SOURCE) as TileSetAtlasSource
+	var b := ts.get_source(TerrainArt.SOURCE_B) as TileSetAtlasSource if ts.has_source(TerrainArt.SOURCE_B) else null
+	if b == null:
+		return ["the tile set has no second terrain source"]
+	if a.texture.get_height() != TerrainArt.SPLIT_ROW * cp or b.texture.get_height() != 7 * cp or a.texture.get_width() != 20 * cp or b.texture.get_width() != 20 * cp:
+		bad.append("terrain sheets are %s and %s, not 20 x 32 and 20 x 7 cells" % [a.texture.get_size(), b.texture.get_size()])
+	var seen := {}
+	for at in TerrainArt.PAVE_MASKS:
+		var src := ts.get_source(TerrainArt.sheet_source(at)) as TileSetAtlasSource
+		if not src.has_tile(TerrainArt.sheet_cell(at)):
+			bad.append("paving mask %s has no tile in source %d" % [at, TerrainArt.sheet_source(at)])
+		if seen.has(at):
+			bad.append("paving mask %s twice" % at)
+		seen[at] = true
+	for sheet: Array in [[TerrainArt.TALL_SOURCE, TerrainArt.TALL_PER, 20], [TerrainArt.REED_SOURCE, TerrainArt.REED_PER, 18]]:
+		var src := ts.get_source(sheet[0]) as TileSetAtlasSource
+		if src == null:
+			bad.append("source %d missing" % sheet[0])
+			continue
+		var sz := src.texture.get_size()
+		if sz.x > TextureSizes.LIMIT or sz.y > TextureSizes.LIMIT or int(sz.x) != 16 * cp or int(sz.y) != int(sheet[1]) * 2 * cp:
+			bad.append("source %d sheet is %s" % [sheet[0], sz])
+		var folded := {}
+		for slot in int(sheet[2]):
+			for col in 8:
+				var at := TerrainArt.fold_tall(Vector2i(col, slot * 2), int(sheet[1]))
+				if not src.has_tile(at):
+					bad.append("source %d slot %d col %d -> %s has no tile" % [sheet[0], slot, col, at])
+				if folded.has(at):
+					bad.append("source %d: two slots fold to %s" % [sheet[0], at])
+				folded[at] = true
+	return bad
+
+
+## One-off (needs the old sheets, from `git show <old commit>:assets/rendered/<name>.png` in `dir`): every relocated cell is byte equal.
+static func compare_with_old(dir: String) -> Array[String]:
+	var bad: Array[String] = []
+	var cp := TerrainArt.cell_px()
+	var old_t := Image.load_from_file(dir.path_join("terrain.png"))
+	old_t.convert(Image.FORMAT_RGBA8)
+	var ta := Image.load_from_file(ProjectSettings.globalize_path(TerrainArt.RENDERED_SHEET))
+	var tb := Image.load_from_file(ProjectSettings.globalize_path(TerrainArt.SHEET_B))
+	ta.convert(Image.FORMAT_RGBA8)
+	tb.convert(Image.FORMAT_RGBA8)
+	var n := 0
+	for y in old_t.get_height() / cp:
+		for x in old_t.get_width() / cp:
+			var at := Vector2i(x, y)
+			var img := ta if TerrainArt.sheet_source(at) == TerrainArt.SOURCE else tb
+			var c := TerrainArt.sheet_cell(at)
+			if old_t.get_region(Rect2i(x * cp, y * cp, cp, cp)).get_data() != img.get_region(Rect2i(c.x * cp, c.y * cp, cp, cp)).get_data():
+				bad.append("terrain cell %s differs" % at)
+			n += 1
+	for sheet: Array in [["tall_grass.png", TerrainArt.TALL_SHEET, TerrainArt.TALL_PER], ["swamp_reeds.png", TerrainArt.REED_SHEET, TerrainArt.REED_PER]]:
+		var o := Image.load_from_file(dir.path_join(sheet[0]))
+		var f := Image.load_from_file(ProjectSettings.globalize_path(sheet[1]))
+		o.convert(Image.FORMAT_RGBA8)
+		f.convert(Image.FORMAT_RGBA8)
+		for slot in o.get_height() / (2 * cp):
+			for col in 8:
+				var at := TerrainArt.fold_tall(Vector2i(col, slot * 2), int(sheet[2]))
+				var old_r := o.get_region(Rect2i(col * cp, slot * 2 * cp, cp, 2 * cp))
+				if old_r.get_data() != f.get_region(Rect2i(at.x * cp, at.y * cp, cp, 2 * cp)).get_data():
+					bad.append("%s slot %d col %d differs" % [sheet[0], slot, col])
+				n += 1
+	print("compared %d cells/pairs, %d differ" % [n, bad.size()])
 	return bad

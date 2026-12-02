@@ -8,7 +8,7 @@ func _initialize() -> void:
 		var s: Vector2i = e["size"]
 		var big := maxi(s.x, s.y) > TextureSizes.LIMIT
 		if all or big:
-			print("%s %dx%d%s" % ["OVER" if big else "    ", s.x, s.y, "  (allowed for now)" if big and TextureSizes.is_allowed(e["path"]) else ""], "  ", e["path"])
+			print("%s %dx%d%s" % ["OVER" if big else "    ", s.x, s.y, ""], "  ", e["path"])
 	var bad := TextureSizes.violations(list)
 	print("%d exported PNGs, %d over %d px, %d violations" % [list.size(), list.filter(func(e: Dictionary) -> bool: return maxi(e["size"].x, e["size"].y) > TextureSizes.LIMIT).size(), TextureSizes.LIMIT, bad.size()])
 	for b in bad:

@@ -22,6 +22,43 @@ static var use_rendered := true  # set false to compare with the old art
 static var _rendered := false  # true once the tile set was built from RENDERED_SHEET
 const SOURCE := 0
 const FOG_SOURCE := 1
+## Phone GPUs guarantee 4096 px, so rows 32 and on of the terrain atlas (the paving masks) live in their own sheet, terrain_2.png,
+## atlas source SOURCE_B. Everything that addresses ground tiles keeps the old (column, row) of the 20 x 39 grid and goes through
+## sheet_source(at) / sheet_cell(at), which give the source and the cell in it.
+const SHEET_B := "res://assets/rendered/terrain_2.png"
+const SOURCE_B := 7
+const SPLIT_ROW := 32
+
+
+## The atlas source of terrain cell `at` (SOURCE, or SOURCE_B for rows from SPLIT_ROW).
+static func sheet_source(at: Vector2i) -> int:
+	return SOURCE_B if at.y >= SPLIT_ROW else SOURCE
+
+
+## The cell of `at` inside the sheet of its source.
+static func sheet_cell(at: Vector2i) -> Vector2i:
+	return Vector2i(at.x, at.y - SPLIT_ROW) if at.y >= SPLIT_ROW else at
+
+
+## The sheet (res:// path) holding terrain cell `at`.
+static func sheet_path(at: Vector2i) -> String:
+	return SHEET_B if at.y >= SPLIT_ROW else RENDERED_SHEET
+
+
+## Puts the ground tile `at` (a ground_tile result) on a ground layer's cell.
+static func put_ground(layer: TileMapLayer, cell: Vector2i, at: Vector2i) -> void:
+	layer.set_cell(cell, sheet_source(at), sheet_cell(at))
+
+
+## Tall meadow grass and reeds: the sheets are blocks of slots side by side (2 x 8 columns, `per` slots a block), so each stays under 4096 px.
+## fold_tall turns a coordinate of the unfolded layout (column 0-7, row = slot * 2) into the sheet's.
+const TALL_PER := 10  # tall_grass.png: 20 slots
+const REED_PER := 9  # swamp_reeds.png: 18 slots, land 0-8 and water 9-17 side by side
+
+
+static func fold_tall(at: Vector2i, per: int) -> Vector2i:
+	var slot := at.y / 2
+	return Vector2i(at.x + 8 * (slot / per), (slot % per) * 2)
 const FOG_TILE := Vector2i(0, 0)
 const FOG_ALPHA := 0.62
 const CELL := 64
@@ -206,8 +243,11 @@ static func build_tile_set() -> TileSet:
 	if _rendered:
 		for k in 20:  # farm fields (tools/blender/render_fields.py), row 14
 			_add(src, Vector2i(k, 14), Vector2i.ONE)
-		for at in COBBLE + MARKET_COBBLE + ROUGH_COBBLE + TRADE_COBBLE + PAVE_MASKS + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
+		for at in COBBLE + MARKET_COBBLE + ROUGH_COBBLE + TRADE_COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
 			_add(src, at, Vector2i.ONE)
+		for at in PAVE_MASKS:
+			if at.y < SPLIT_ROW:
+				_add(src, at, Vector2i.ONE)
 	# Tall grass clumps nudged about within their cell (alternative tiles 1..4), so a patch of
 	# them doesn't line up on the grid.
 	for at in TALL_GRASS:
@@ -221,6 +261,8 @@ static func build_tile_set() -> TileSet:
 		else:
 			_add(src, at, TREE_SIZES[at])
 	ts.add_source(src, SOURCE)
+	if _rendered:
+		ts.add_source(_sheet_b_source(), SOURCE_B)
 	ts.add_source(_fog_source(), FOG_SOURCE)
 	ts.add_source(_extra_source(), EXTRA_SOURCE)
 	tall_ready = _rendered and ResourceLoader.exists(TALL_SHEET)
@@ -235,6 +277,17 @@ static func build_tile_set() -> TileSet:
 	if swamp_ready:
 		ts.add_source(_swamp_source(), SWAMP_SOURCE)
 	return ts
+
+
+## The second terrain sheet (rows SPLIT_ROW on of the grid): the paving masks.
+static func _sheet_b_source() -> TileSetAtlasSource:
+	var src := TileSetAtlasSource.new()
+	src.texture = load(SHEET_B) as Texture2D
+	src.texture_region_size = Vector2i(cell_px(), cell_px())
+	for at in PAVE_MASKS:
+		if at.y >= SPLIT_ROW:
+			_add(src, sheet_cell(at), Vector2i.ONE)
+	return src
 
 
 static func _add(src: TileSetAtlasSource, at: Vector2i, size: Vector2i) -> void:
@@ -345,7 +398,7 @@ static func patch_of(at: Vector2i) -> Dictionary:
 	if not (use_rendered and ResourceLoader.exists(RENDERED_SHEET)):
 		return {}
 	var cp := cell_px()
-	return {"texture": load(RENDERED_SHEET) as Texture2D, "origin": Vector2(at * cp) + Vector2(cp * 0.5, cp - tile_px().y * 0.5), "scale": sheet_scale()}
+	return {"texture": load(sheet_path(at)) as Texture2D, "origin": Vector2(sheet_cell(at) * cp) + Vector2(cp * 0.5, cp - tile_px().y * 0.5), "scale": sheet_scale()}
 
 
 ## The town of a settlement cell (the home city, an extra city, a town or a village) or null.
@@ -1034,9 +1087,9 @@ static func _tall_source(sheet: String = TALL_SHEET) -> TileSetAtlasSource:
 	var src := TileSetAtlasSource.new()
 	src.texture = load(sheet) as Texture2D
 	src.texture_region_size = Vector2i(cell_px(), cell_px())
-	var rows := src.texture.get_height() / (2 * cell_px())
+	var rows := src.texture.get_height() / (2 * cell_px())  # (slots in a block)
 	for slot in rows:
-		for col in 8:
+		for col in src.texture.get_width() / cell_px():
 			var at := Vector2i(col, slot * 2)
 			src.create_tile(at, Vector2i(1, 2))
 			var td := src.get_tile_data(at, 0)
@@ -1107,7 +1160,7 @@ static func _tall_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 			if gen.tile_at(cell + d) != WorldGenerator.Tile.TALL_GRASS:
 				slot = 16 + k
 				break
-	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
+	return fold_tall(Vector2i(_v4_phase(cell, 2) * 2, slot * 2), TALL_PER)
 
 
 ## Swamp reeds: they stand mostly IN the shallows (water cells touching the bank, a few one cell further out), with only a
@@ -1205,7 +1258,7 @@ static func reed_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 		slot = REED_ROW_OF_SLOT[slot] + REED_WATER_ROWS
 	else:
 		slot = REED_ROW_OF_SLOT[slot]
-	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
+	return fold_tall(Vector2i(_v4_phase(cell, 2) * 2, slot * 2), REED_PER)
 
 
 const V4_SHORTM := 82

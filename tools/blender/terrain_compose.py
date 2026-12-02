@@ -16,7 +16,7 @@ import common as C  # noqa: E402
 stage = sys.argv[sys.argv.index("--") + 1]
 K = round(64 * C.ART_SCALE)
 atlas_path = os.path.join(stage, "terrain.png")
-atlas = C.load_rgba(atlas_path)
+atlas = C.load_terrain(atlas_path)
 for i, name in enumerate(("water", "path", "road")):
     if not os.path.exists(os.path.join(stage, f"ground_{name}.png")):
         continue
@@ -29,5 +29,5 @@ for name, row, col, n in (("shore_sand", 15, 6, 6), ("shore_pebble", 15, 12, 6),
 if os.path.exists(os.path.join(stage, "fields.png")):
     fields = C.load_rgba(os.path.join(stage, "fields.png"))
     atlas[14 * K:15 * K, :fields.shape[1]] = fields[:K]
-C.save_rgba(atlas, atlas_path)
+C.save_terrain(atlas, atlas_path)
 print("composed", atlas.shape, flush=True)

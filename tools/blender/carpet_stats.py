@@ -9,7 +9,7 @@ import common as C  # noqa: E402
 
 a = sys.argv[sys.argv.index("--") + 1:]
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "rendered")
-t = C.load_rgba(os.path.join(root, "terrain.png"))
+t = C.load_terrain(os.path.join(root, "terrain.png"))
 g = C.load_grass(os.path.join(root, "grass.png"))
 K = 128
 ys, xs = np.mgrid[0:K, 0:K]

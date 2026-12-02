@@ -75,7 +75,7 @@ func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, targe
 		body_layers.append(String(layer))
 	var sprite_layers: Array[String] = []
 	for layer in body_layers:
-		if CritterArt.has(layer) or HeroSprites.has_layer(layer) or ResourceLoader.exists(HeroSprites.layer_path(layer)):
+		if CritterArt.has(layer) or HeroSprites.has_layer(layer) or HeroSprites.layer_sheet_exists(HeroSprites.layer_path(layer)):
 			sprite_layers.append(layer)
 	if sprite_layers.is_empty():
 		sprite_layers = ["skeleton"]  # fallback until rendered sheet exists

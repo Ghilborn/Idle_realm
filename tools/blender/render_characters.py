@@ -725,15 +725,49 @@ def render_job(name, job, out_dir, work, rows):
     bpy.ops.render.render(animation=True)
     sheet = np.zeros((f * ROWS, f * COLS, 4), dtype=np.float32)
     out_path = os.path.join(out_dir, f"{name}.png")
-    if len(rows) < ROWS and os.path.exists(out_path):
-        sheet = C.load_rgba(out_path)
+    if len(rows) < ROWS:
+        old = load_sheet(out_path)
+        if old is not None and old.shape == sheet.shape:
+            sheet = old
     for row, col, fr in order:
         px = C.downsample(C.load_rgba(os.path.join(d, f"f_{fr:04d}.png")), SS)
         sheet[row * f:(row + 1) * f, col * f:(col + 1) * f] = px
-    C.save_rgba(sheet, out_path)
+    save_sheet(sheet, out_path)
     with open(os.path.join(out_dir, f"{name}.json"), "w", encoding="utf-8") as fh:
         json.dump({"scale": SCALE}, fh)  # ArtScale / HeroSprites.layer_scale read this
     print(f"sheet {name} -> {out_path}", flush=True)
+
+
+MAX_TEX = 4096  # phone GPUs: no texture over 4096 px (HeroSprites joins the halves)
+
+
+def sheet_halves(path):
+    base = path[:-4]
+    return base + "_a.png", base + "_b.png"
+
+
+def load_sheet(path):
+    """The whole sheet, from <name>.png or from its two halves <name>_a/_b.png (or None)."""
+    import numpy as np
+    if os.path.exists(path):
+        return C.load_rgba(path)
+    a, b = sheet_halves(path)
+    if os.path.exists(a) and os.path.exists(b):
+        return np.concatenate([C.load_rgba(a), C.load_rgba(b)], axis=1)
+    return None
+
+
+def save_sheet(sheet, path):
+    """Writes the sheet as <name>.png, or as two halves (frames 0-15, 16-31) when over MAX_TEX wide."""
+    w = sheet.shape[1]
+    if w <= MAX_TEX and sheet.shape[0] <= MAX_TEX:
+        C.save_rgba(sheet, path)
+        return
+    a, b = sheet_halves(path)
+    C.save_rgba(sheet[:, : w // 2], a)
+    C.save_rgba(sheet[:, w // 2:], b)
+    if os.path.exists(path):
+        os.remove(path)  # a stale unsplit sheet would win over the halves
 
 
 def main():

@@ -14,18 +14,13 @@ Every texture the game loads must fit the GPU's maximum 2D texture size.
 
 **Target:** no imported texture over **4096 px** on either side, which is safe on every Android GPU. Where 4096 is very costly, 8192 at most, and only with a startup check (see "Guard" below).
 
+## Status (wave 3)
+Character sheets: the split into _a/_b halves was reverted; the 13 unused `characters/` sheets (clothes, leather_armor, steel_armor, male_head1-3, mace, dagger, fishing_rod, pickaxe, skeleton, bog_ghoul, goblin_shaman; 19.9 MB of PNG) were deleted, since `layers/` replaces them. grass, terrain, tall_grass and swamp_reeds were repacked under 4096 in wave 2. Guard test: `tile sheets:` in run_tests.gd.
+
 ## Inventory (all 713 PNGs under `assets/`, 2026-12-01; only those over 4096 px)
 | Sheet | Size (px) | PNG MB | Over | Notes |
 |---|---|---|---|---|
 | `rendered/grass.png` | 21376 x 128 | 1.96 | **16384** | One row of 167 carpet cells (128 px). Must be fixed first. |
-| `rendered/characters/steel_armor.png` | 8192 x 2048 | 2.94 | 4096 | Character layer sheets (`render_characters.py`). |
-| `rendered/characters/bog_ghoul.png` | 8192 x 2048 | 2.73 | 4096 | Monster. |
-| `rendered/characters/skeleton.png` | 8192 x 2048 | 2.68 | 4096 | Monster. |
-| `rendered/characters/goblin_shaman.png` | 8192 x 2048 | 2.65 | 4096 | Monster. |
-| `rendered/characters/clothes.png` | 8192 x 2048 | 2.64 | 4096 | Old fallback body (CLAUDE.md). |
-| `rendered/characters/leather_armor.png` | 8192 x 2048 | 2.63 | 4096 | |
-| `rendered/characters/male_head1-3.png` | 8192 x 2048 | 0.6-0.8 | 4096 | Old fallback heads. |
-| `rendered/characters/mace.png`, `dagger.png` | 8192 x 2048 | 0.5-0.6 | 4096 | Weapons. |
 | `rendered/terrain.png` | 2560 x 4992 | 7.75 | 4096 | 39 rows of 128 px. |
 | `rendered/tall_grass.png` | 1024 x 5120 | 3.18 | 4096 | Double-height tall kinds. |
 | `rendered/swamp_reeds.png` | 1024 x 4608 | 2.07 | 4096 | 18 rows x back/front halves. |

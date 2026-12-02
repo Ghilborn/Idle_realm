@@ -17,7 +17,7 @@ static var use_rendered := true
 const OLD_STAND_INS := {
 	"sword": "longsword", "battle_axe": "shortsword", "spear": "longsword", "bardiche": "greatsword",
 	"quarterstaff": "staff", "mage_staff": "greatstaff", "bow": "longbow", "spell_focus": "staff",
-	"hatchet": "shortsword", "mace": "staff", "pickaxe": "staff", "fishing_rod": "staff",
+	"hatchet": "shortsword",
 }
 const FRAME := 128
 const COLUMNS := 32

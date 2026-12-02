@@ -164,3 +164,38 @@ static func compare_with_old(dir: String) -> Array[String]:
 				n += 1
 	print("compared %d cells/pairs, %d differ" % [n, bad.size()])
 	return bad
+
+
+## Every sprite layer name that gear, monsters, town and townsfolk data refer to (keys body, body_options,
+## body_variants, weapon, offhand) resolves to a sheet: a voxel layer, a critter, or a characters/ sheet.
+static func check_layer_names() -> Array[String]:
+	var bad: Array[String] = []
+	var names := {}
+	for path in ["res://data/gear.json", "res://data/monsters.json", "res://data/settlement/townsfolk.json", "res://data/town.json"]:
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if d == null:
+			bad.append("%s does not parse" % path)
+			continue
+		_collect_layers(d, path, names)
+	if names.size() < 10:
+		bad.append("only %d layer names found: the scan is broken" % names.size())
+	for n: String in names:
+		var ok := HeroSprites.has_layer(n) or CritterArt.has(n) or ResourceLoader.exists(HeroSprites.layer_path(n)) \
+			or FileAccess.file_exists("res://assets/rendered/characters/%s.json" % n)
+		if not ok:
+			bad.append("layer '%s' (%s) has no sheet" % [n, names[n]])
+	for n in ["clothes", "leather_armor", "steel_armor", "male_head1", "male_head2", "male_head3", "mace", "dagger", "fishing_rod", "pickaxe", "skeleton", "bog_ghoul", "goblin_shaman"]:
+		if not HeroSprites.has_layer(n):
+			bad.append("'%s' must be a voxel layer (its characters/ sheet is deleted)" % n)
+	return bad
+
+
+static func _collect_layers(v: Variant, src: String, out: Dictionary, key: String = "") -> void:
+	if v is Dictionary:
+		for k: String in v:
+			_collect_layers(v[k], src, out, k)
+	elif v is Array:
+		for e in v:
+			_collect_layers(e, src, out, key)
+	elif v is String and key in ["body", "body_options", "body_variants", "weapon", "offhand"] and String(v) != "":
+		out[String(v).get_slice(":", 0)] = src

@@ -254,6 +254,7 @@ func _initialize() -> void:
 	_run("tile sheets: GroundBlend kind numbers are unique", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_kinds(): _check(false, f))
 	_run("tile sheets: grass.png is folded 32 wide and grass_cell addresses it", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_grass_fold(): _check(false, f))
 	_run("tile sheets: terrain_2.png, folded tall grass and reeds: every addressed cell has a tile", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_split(): _check(false, f))
+	_run("tile sheets: every layer name in the data files resolves to a sheet (13 old characters/ sheets are gone)", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_layer_names(): _check(false, f))
 	_run("sway: grass parts round the hero, the trail springs back and clears", func() -> void: for f: String in load("res://tests/test_sway.gd").check_all(): _check(false, f))
 	_run("draw order: walkers layer against kit building pieces by iso depth (kit v1, v3); townsfolk indoors hidden", func() -> void: for f: String in load("res://tests/test_draw_order.gd").check_all(7, 24): _check(false, f))
 	_run("building kit: city walls, towers and gatehouses", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_walls(7): _check(false, f))

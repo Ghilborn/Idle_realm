@@ -47,7 +47,7 @@ d5, d6, d7, out = _argv[:4]
 os.makedirs(out, exist_ok=True)
 root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered")
 terr = C.load_rgba(os.path.join(root, "terrain.png"))
-grs = C.load_rgba(os.path.join(root, "grass.png"))
+grs = C.load_grass(os.path.join(root, "grass.png"))
 MASKS = [0, 1, 2, 4, 8, 5, 6, 9, 10]
 
 
@@ -96,5 +96,5 @@ for c in [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (0, 2)
     terr[c[1] * K:(c[1] + 1) * K, c[0] * K:(c[0] + 1) * K, :3] *= 0.72
 opaque_ground(terr)
 C.save_rgba(terr, os.path.join(out, "terrain.png"))
-C.save_rgba(grs2, os.path.join(out, "grass.png"))
+C.save_grass(grs2, os.path.join(out, "grass.png"))
 print("v6 preview sheets", grs2.shape, flush=True)

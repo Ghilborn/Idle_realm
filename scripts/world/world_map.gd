@@ -78,6 +78,7 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	exploration = explored if explored != null else Exploration.new(chunk_size)
 	resources = ResourceNodes.new(gen)
 	tile_set = TerrainArt.build_tile_set()
+	TextureSizes.check_loaded(tile_set)  # logs the GPU's texture limit, warns about an atlas over it
 	y_sort_enabled = true
 
 	GroundBlend.reset(tile_set)

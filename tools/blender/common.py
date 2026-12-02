@@ -488,3 +488,35 @@ def leaf_material(name, colors, seed=0, light="#b8c060", cluster_scale=26.0):
     nt.links.new(inv.outputs[0], b.inputs["Height"])
     nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
+
+
+# --- assets/rendered/grass.png: the carpet cells in index order, GRASS_COLS to a row (TerrainArt.grass_cell) ---
+GRASS_COLS = 32
+
+
+def load_grass(path):
+    """grass.png as one strip of cells (h = one cell, index i at x = i * cell), whatever its layout: the composers
+    and tools count carpet columns in this strip. A folded sheet (GRASS_COLS to a row, 4096 px wide) is unfolded;
+    a strip (one cell high) is returned as it is."""
+    import numpy as np
+    px = load_rgba(path)
+    h, w = px.shape[:2]
+    cell = w // GRASS_COLS
+    if w % GRASS_COLS or h % cell or h == w:  # not a folded sheet (a strip is one cell high)
+        return px
+    rows = h // cell
+    cells = [px[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] for r in range(rows) for c in range(w // cell)]
+    return np.concatenate(cells, axis=1)  # (trailing empty cells of the last row stay, transparent)
+
+
+def save_grass(strip, path):
+    """Writes a strip of carpet cells (see load_grass) as the folded sheet, GRASS_COLS cells to a row."""
+    import numpy as np
+    cell = strip.shape[0]
+    n = strip.shape[1] // cell
+    rows = (n + GRASS_COLS - 1) // GRASS_COLS
+    out = np.zeros((rows * cell, GRASS_COLS * cell, 4), dtype=strip.dtype)
+    for i in range(n):
+        r, c = divmod(i, GRASS_COLS)
+        out[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] = strip[:, i * cell:(i + 1) * cell]
+    save_rgba(out, path)

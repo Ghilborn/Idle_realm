@@ -16,7 +16,7 @@ os.makedirs(out, exist_ok=True)
 root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered")
 K = 128
 terr = C.load_rgba(os.path.join(root, "terrain.png"))
-grs = C.load_rgba(os.path.join(root, "grass.png"))
+grs = C.load_grass(os.path.join(root, "grass.png"))
 PER = {"grass": 3, "short": 3, "flower": 3, "long": 2, "dirt": 3, "sand": 3, "lakebed": 3, "field": 2}
 
 
@@ -44,5 +44,5 @@ for k in range(grs.shape[1] // K):
     kind = "long" if k >= 22 else "flower" if 6 <= k <= 10 else "short"
     grs[:, k * K:(k + 1) * K] = t(kind, k * 2 + k // 3)
 C.save_rgba(terr, os.path.join(out, "terrain.png"))
-C.save_rgba(grs, os.path.join(out, "grass.png"))
+C.save_grass(grs, os.path.join(out, "grass.png"))
 print("swap ->", out, flush=True)

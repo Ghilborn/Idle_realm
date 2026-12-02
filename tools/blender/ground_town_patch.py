@@ -24,7 +24,7 @@ K = 128
 _terr = C.load_rgba(os.path.join(ROOT, "terrain.png"))
 GRASS = [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 0)]
 _cache = {}
-_grs = C.load_rgba(os.path.join(ROOT, "grass.png"))
+_grs = C.load_grass(os.path.join(ROOT, "grass.png"))
 
 
 def tile(stem):

@@ -16,7 +16,7 @@ os.makedirs(out, exist_ok=True)
 root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered")
 K = 128
 terr = C.load_rgba(os.path.join(root, "terrain.png"))
-grs = C.load_rgba(os.path.join(root, "grass.png"))
+grs = C.load_grass(os.path.join(root, "grass.png"))
 
 
 def tile(name, v):
@@ -50,5 +50,5 @@ for i in range(grs.shape[1] // K):  # every carpet cell (c<k> from --only=carpet
         n = "v3_long_0.png" if i >= 22 else f"v3_short_{i % 4}.png"
         grs[:, i * K:(i + 1) * K] = C.load_rgba(os.path.join(hd, n if os.path.exists(os.path.join(hd, n)) else "v3_short_0.png"))
 C.save_rgba(terr, os.path.join(out, "terrain.png"))
-C.save_rgba(grs, os.path.join(out, "grass.png"))
+C.save_grass(grs, os.path.join(out, "grass.png"))
 print("swap ->", out, flush=True)

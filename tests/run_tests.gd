@@ -275,6 +275,7 @@ func _initialize() -> void:
 	_run("water view: the field image of a chunk (softened shore, depth, swamp)", func() -> void: for f: String in load("res://tests/test_water_view.gd").check(): _check(false, f))
 	_run("art scale: helper maths, hero sprite fit, camera zoom, terrain and fx stay at 1", func() -> void: for f: String in load("res://tests/test_art_scale.gd").check(): _check(false, f))
 	_run("char scale: a 2x character sheet is drawn at half size, feet in place", func() -> void: for f: String in load("res://tests/test_char_scale.gd").check(): _check(false, f))
+	_run("char sheets: none over 4096 px; wide ones split in halves that compose to the full sheet", func() -> void: for f: String in load("res://tests/test_char_sheets.gd").check(): _check(false, f))
 	_run("path resume: a resumed townsfolk search equals a one-shot search", load("res://tests/test_path_resume.gd").new(_check, _world_cfg, root).resumed_equals_one_shot)
 	_run("load warm-up: a city laid out on a worker thread matches one laid out on the spot", load("res://tests/test_load_warmup.gd").new(_check, _world_cfg, root).threaded_city_matches)
 	_run("saves v2: a version-1 save loads, keeps progress, wakes at the city spawn, old city house refunded", preload("res://tests/test_saves_v2.gd").new(self).v1_save_migrates)

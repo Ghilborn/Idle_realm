@@ -169,46 +169,9 @@ static func dir_for(screen_delta: Vector2) -> int:
 ## Path of a layer's sheet: our own rendered one when present, else the old pack's
 ## (with stand-ins for layers the old pack never had).
 static func layer_path(layer: String) -> String:
-	if use_rendered and layer_sheet_exists(RENDERED_DIR + layer + ".png"):
+	if use_rendered and ResourceLoader.exists(RENDERED_DIR + layer + ".png"):
 		return RENDERED_DIR + layer + ".png"
 	return DIR + String(OLD_STAND_INS.get(layer, layer)) + ".png"
-
-
-## Character sheets wider than 4096 px (phone GPU limit) are stored as two halves,
-## <name>_a.png (frames 0-15) and <name>_b.png (frames 16-31). The path stays "<name>.png".
-static func sheet_halves(path: String) -> Array[String]:
-	return [path.get_basename() + "_a.png", path.get_basename() + "_b.png"]
-
-
-static func layer_sheet_exists(path: String) -> bool:
-	if ResourceLoader.exists(path):
-		return true
-	var h := sheet_halves(path)
-	return ResourceLoader.exists(h[0]) and ResourceLoader.exists(h[1])
-
-
-static func _sheet_image(path: String) -> Image:
-	if ResourceLoader.exists(path):
-		return _texture_image(load(path) as Texture2D)
-	var h := sheet_halves(path)
-	if not (ResourceLoader.exists(h[0]) and ResourceLoader.exists(h[1])):
-		return null
-	var a := _texture_image(load(h[0]) as Texture2D)
-	var b := _texture_image(load(h[1]) as Texture2D)
-	var img := Image.create(a.get_width() + b.get_width(), a.get_height(), false, Image.FORMAT_RGBA8)
-	img.blit_rect(a, Rect2i(Vector2i.ZERO, a.get_size()), Vector2i.ZERO)
-	img.blit_rect(b, Rect2i(Vector2i.ZERO, b.get_size()), Vector2i(a.get_width(), 0))
-	return img
-
-
-static func _texture_image(tex: Texture2D) -> Image:
-	if tex == null:
-		return null
-	var img := tex.get_image()
-	if img.is_compressed():
-		img.decompress()
-	img.convert(Image.FORMAT_RGBA8)
-	return img
 
 
 ## The ART_SCALE of a layer's sheet (default 1): the optional "scale" key of its JSON (voxel
@@ -532,7 +495,8 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 
 
 static func _load_optional(layer: String) -> Image:
-	if not layer_sheet_exists(layer_path(layer)):
+	var path := layer_path(layer)
+	if not ResourceLoader.exists(path):
 		return null
 	return _load(layer)
 
@@ -540,8 +504,12 @@ static func _load_optional(layer: String) -> Image:
 static func _load(layer: String) -> Image:
 	if CritterArt.has(layer):
 		return CritterArt.sheet(layer)  # painted in code (no rendered sheet)
-	var img := _sheet_image(layer_path(layer))
-	if img == null:
+	var tex := load(layer_path(layer)) as Texture2D
+	if tex == null:
 		push_error("HeroSprites: missing layer %s" % layer)
 		return Image.create(FRAME * COLUMNS, FRAME * ROWS, false, Image.FORMAT_RGBA8)
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
 	return img

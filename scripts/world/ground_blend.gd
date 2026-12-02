@@ -581,7 +581,7 @@ static func _kind_pixels(kind: int) -> PackedByteArray:
 	var at := TerrainArt.kind_tile(kind)
 	var img := _atlas_image(TerrainArt.SOURCE)
 	if (kind == SWAMP_WATER or kind == SWAMP_BANK) and TerrainArt.swamp_bank_ready():  # the swamp's rim is its mossy mud bank, not the pale lakebed sand
-		at = TerrainArt.SWAMP_BANK_TILE
+		at = TerrainArt.grass_cell(TerrainArt.SWAMP_BANK_FIRST)
 		img = _atlas_image(TerrainArt.GRASS_SOURCE)
 	var region := img.get_region(Rect2i(at.x * TerrainArt.cell_px(), at.y * TerrainArt.cell_px() + TerrainArt.cell_px() - H, W, H))
 	_kind_px[kind] = region.get_data()
@@ -630,7 +630,7 @@ static func _turf_pixels() -> PackedByteArray:
 		var c := TerrainArt.cell_px()
 		for dy in [-H / 2, 0]:  # (the cells behind stand further up: their roots fill the top)
 			for dx in [-W / 2, W / 2] if dy < 0 else [0]:
-				ground.blend_rect(img, Rect2i(int(TerrainArt.GRASS_SHORT[0]) * c, c - H, W, H), Vector2i(dx, dy))
+				ground.blend_rect(img, Rect2i(TerrainArt.grass_cell(int(TerrainArt.GRASS_SHORT[0])).x * c, TerrainArt.grass_cell(int(TerrainArt.GRASS_SHORT[0])).y * c + c - H, W, H), Vector2i(dx, dy))
 	return ground.get_data()
 
 

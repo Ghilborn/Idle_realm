@@ -59,7 +59,9 @@ var _moisture_warp := FastNoiseLite.new()
 var _patch_noise := FastNoiseLite.new()
 
 var _oasis_cache: Dictionary = {}  # Vector2i grid -> Dictionary (empty if none)
+var _oasis_nb_cache: Dictionary = {}  # Vector2i grid -> Array of non-empty oases in its 3x3 grid neighbourhood
 var _ruin_cache: Dictionary = {}  # Vector2i grid -> Dictionary (empty if none)
+var _ruin_nb_cache: Dictionary = {}  # Vector2i grid -> Array of non-empty ruins in its 3x3 grid neighbourhood
 var _joshua_basin_cache: Dictionary = {}  # Vector2i block -> Vector2i cell (or Vector2i(9999999, 0))
 var _lock := Mutex.new()
 
@@ -327,17 +329,28 @@ func oasis_near(cell: Vector2i, pad: float = 0.0) -> Dictionary:
 	var g := _g()
 	if g == null or g._scale < 3:
 		return {}
-	var gx := floori(float(cell.x) / float(_oasis_spacing))
-	var gy := floori(float(cell.y) / float(_oasis_spacing))
-	for dy in range(-1, 2):
-		for dx in range(-1, 2):
-			var o := _oasis_in_grid(Vector2i(gx + dx, gy + dy))
-			if o.is_empty():
-				continue
-			var c: Vector2i = o["center"]
-			var lim: float = float(o["outer_r"]) + pad
-			if Vector2(cell - c).length_squared() <= lim * lim:
-				return o
+	var grid := Vector2i(floori(float(cell.x) / float(_oasis_spacing)), floori(float(cell.y) / float(_oasis_spacing)))
+	_lock.lock()
+	var nbs: Variant = _oasis_nb_cache.get(grid)
+	_lock.unlock()
+	if nbs == null:
+		var list: Array = []
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var o := _oasis_in_grid(Vector2i(grid.x + dx, grid.y + dy))
+				if not o.is_empty():
+					list.append(o)
+		_lock.lock()
+		if _oasis_nb_cache.size() > CACHE_MAX:
+			_oasis_nb_cache.clear()
+		_oasis_nb_cache[grid] = list
+		_lock.unlock()
+		nbs = list
+	for o: Dictionary in (nbs as Array):
+		var c: Vector2i = o["center"]
+		var lim: float = float(o["outer_r"]) + pad
+		if Vector2(cell - c).length_squared() <= lim * lim:
+			return o
 	return {}
 
 
@@ -666,16 +679,27 @@ func ruin_near(cell: Vector2i, pad: int = 0) -> Dictionary:
 	var g := _g()
 	if g == null or g._scale < 3:
 		return {}
-	var gx := floori(float(cell.x) / float(_ruin_spacing))
-	var gy := floori(float(cell.y) / float(_ruin_spacing))
-	for dy in range(-1, 2):
-		for dx in range(-1, 2):
-			var ru := _ruin_in_grid(Vector2i(gx + dx, gy + dy))
-			if ru.is_empty():
-				continue
-			var r: Rect2i = (ru["rect"] as Rect2i).grow(pad)
-			if r.has_point(cell):
-				return ru
+	var grid := Vector2i(floori(float(cell.x) / float(_ruin_spacing)), floori(float(cell.y) / float(_ruin_spacing)))
+	_lock.lock()
+	var nbs: Variant = _ruin_nb_cache.get(grid)
+	_lock.unlock()
+	if nbs == null:
+		var list: Array = []
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var ru := _ruin_in_grid(Vector2i(grid.x + dx, grid.y + dy))
+				if not ru.is_empty():
+					list.append(ru)
+		_lock.lock()
+		if _ruin_nb_cache.size() > CACHE_MAX:
+			_ruin_nb_cache.clear()
+		_ruin_nb_cache[grid] = list
+		_lock.unlock()
+		nbs = list
+	for ru: Dictionary in (nbs as Array):
+		var r: Rect2i = (ru["rect"] as Rect2i).grow(pad)
+		if r.has_point(cell):
+			return ru
 	return {}
 
 

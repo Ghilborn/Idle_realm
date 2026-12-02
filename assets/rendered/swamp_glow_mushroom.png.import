@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://t807fpuxmd24"
-path="res://.godot/imported/fishing_rod.png-c5638b1773c5a788209ac02ebb074a36.ctex"
+uid="uid://bu6fy5didys76"
+path="res://.godot/imported/swamp_glow_mushroom.png-4570d960e58ab9c160d98844a318a63a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/rendered/characters/fishing_rod.png"
-dest_files=["res://.godot/imported/fishing_rod.png-c5638b1773c5a788209ac02ebb074a36.ctex"]
+source_file="res://assets/rendered/swamp_glow_mushroom.png"
+dest_files=["res://.godot/imported/swamp_glow_mushroom.png-4570d960e58ab9c160d98844a318a63a.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.58
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

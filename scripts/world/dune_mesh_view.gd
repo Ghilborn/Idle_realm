@@ -133,8 +133,11 @@ static func capture_snapshot(world: WorldMap, chunk: Vector2i) -> Dictionary:
 	basin.resize(gw * gw)
 	var scorch := PackedFloat32Array()
 	scorch.resize(gw * gw)
+	var collar := PackedFloat32Array()
+	collar.resize(gw * gw)
 	var any := false
 	var any_scorch := false
+	var any_collar := false
 	for gy in gw:
 		var wy := origin.y - 1 + gy
 		for gx in gw:
@@ -149,9 +152,13 @@ static func capture_snapshot(world: WorldMap, chunk: Vector2i) -> Dictionary:
 			basin[gy * gw + gx] = bd
 			var sc := dunes.scorch_weight_at(pf)
 			scorch[gy * gw + gx] = sc
+			var cw := dunes.crater_collar_weight_at(pf)
+			collar[gy * gw + gx] = cw
 			if sc > 0.002:
 				any_scorch = true
-			if w > 0.002 or bd > 0.002 or sc > 0.002:
+			if cw > 0.002:
+				any_collar = true
+			if w > 0.002 or bd > 0.002 or sc > 0.002 or cw > 0.002:
 				any = true
 	if not any:
 		return {}
@@ -168,6 +175,8 @@ static func capture_snapshot(world: WorldMap, chunk: Vector2i) -> Dictionary:
 		"basin": basin,
 		"scorch": scorch if any_scorch else PackedFloat32Array(),
 		"has_scorch": any_scorch,
+		"collar": collar if any_collar else PackedFloat32Array(),
+		"has_collar": any_collar,
 		"map_origin": o,
 		"eu": eu,
 		"ev": ev,
@@ -199,6 +208,8 @@ static func compute_from_snapshot(snap: Dictionary) -> Array:
 	var basin: PackedFloat32Array = snap["basin"]
 	var has_scorch: bool = bool(snap.get("has_scorch", false))
 	var scorch: PackedFloat32Array = snap.get("scorch", PackedFloat32Array())
+	var has_collar: bool = bool(snap.get("has_collar", false))
+	var collar: PackedFloat32Array = snap.get("collar", PackedFloat32Array())
 	var map_origin: Vector2 = snap["map_origin"]
 	var eu: Vector2 = snap["eu"]
 	var ev: Vector2 = snap["ev"]
@@ -228,9 +239,12 @@ static func compute_from_snapshot(snap: Dictionary) -> Array:
 	bds.resize(n * n)
 	var scs := PackedFloat32Array()
 	scs.resize(n * n)
+	var cws := PackedFloat32Array()
+	cws.resize(n * n)
 	var peak := 0.0
 	var deepest := 0.0
 	var max_scorch := 0.0
+	var max_collar := 0.0
 
 	const EPS := 0.25
 	for j in n:
@@ -241,9 +255,11 @@ static func compute_from_snapshot(snap: Dictionary) -> Array:
 			var fw := _sample_grid(flat, gw, origin, px, py)
 			var bd := _sample_grid(basin, gw, origin, px, py)
 			var sc := _sample_grid(scorch, gw, origin, px, py) if has_scorch else 0.0
+			var cw := _sample_grid(collar, gw, origin, px, py) if has_collar else 0.0
 			fws[idx] = fw
 			bds[idx] = bd
 			scs[idx] = sc
+			cws[idx] = cw
 			var h := (eval.raw_height(px, py) * fw if fw > 0.0005 else 0.0) - bd
 			heights[idx] = h
 			if h > peak:
@@ -252,7 +268,9 @@ static func compute_from_snapshot(snap: Dictionary) -> Array:
 				deepest = bd
 			if sc > max_scorch:
 				max_scorch = sc
-			if h > alpha_lo * 0.25 or fw > 0.01 or bd > 0.002 or sc > 0.002:
+			if cw > max_collar:
+				max_collar = cw
+			if h > alpha_lo * 0.25 or fw > 0.01 or bd > 0.002 or sc > 0.002 or cw > 0.002:
 				var fxp := _sample_grid(flat, gw, origin, px + EPS, py)
 				var fxm := _sample_grid(flat, gw, origin, px - EPS, py)
 				var fyp := _sample_grid(flat, gw, origin, px, py + EPS)
@@ -270,7 +288,7 @@ static func compute_from_snapshot(snap: Dictionary) -> Array:
 				nxs[idx] = 0.0
 				nys[idx] = 0.0
 
-	if peak <= alpha_lo and deepest <= 0.003 and max_scorch <= 0.003:
+	if peak <= alpha_lo and deepest <= 0.003 and max_scorch <= 0.003 and max_collar <= 0.003:
 		return []
 
 	var out: Array = []
@@ -310,6 +328,7 @@ static func compute_from_snapshot(snap: Dictionary) -> Array:
 					var i01 := i00 + n
 					var max_bd := maxf(maxf(bds[i00], bds[i10]), maxf(bds[i11], bds[i01]))
 					var max_sc := maxf(maxf(scs[i00], scs[i10]), maxf(scs[i11], scs[i01]))
+					var max_cw := maxf(maxf(cws[i00], cws[i10]), maxf(cws[i11], cws[i01]))
 					var corner_idx := [i00, i10, i11, i01]
 					var corner_off := [
 						Vector2i(li + qi, lj + qj),
@@ -328,12 +347,12 @@ static func compute_from_snapshot(snap: Dictionary) -> Array:
 							var wp := map_origin + eu * px + ev * py
 							b_verts.append(Vector2(wp.x, wp.y - hh * level_px))
 							b_uvs.append(Vector2(px, py))
-							var ba := maxf(smoothstep(0.003, 0.045, bds[ci]), smoothstep(0.003, 0.05, scs[ci]))
+							var ba := maxf(maxf(smoothstep(0.003, 0.045, bds[ci]), smoothstep(0.003, 0.05, scs[ci])), cws[ci])
 							b_cols.append(Color(nxs[ci] * 0.5 + 0.5, nys[ci] * 0.5 + 0.5, _encode_height(hh, max_lvl), ba))
 						b_idx.append_array(PackedInt32Array([bbase, bbase + 1, bbase + 2, bbase, bbase + 2, bbase + 3]))
 						continue
 					var max_h := maxf(maxf(heights[i00], heights[i10]), maxf(heights[i11], heights[i01]))
-					if max_h <= alpha_lo and max_sc <= 0.003 \
+					if max_h <= alpha_lo and max_sc <= 0.003 and max_cw <= 0.003 \
 							and fws[i00] <= 0.01 and fws[i10] <= 0.01 and fws[i11] <= 0.01 and fws[i01] <= 0.01:
 						continue
 					if max_h < low_cutoff:
@@ -347,7 +366,7 @@ static func compute_from_snapshot(snap: Dictionary) -> Array:
 							var wp := map_origin + eu * px + ev * py
 							l_verts.append(Vector2(wp.x, wp.y - hh * level_px))
 							l_uvs.append(Vector2(px, py))
-							var la := maxf(maxf(smoothstep(alpha_lo, alpha_hi, hh), smoothstep(0.01, 0.14, fws[ci])), smoothstep(0.003, 0.05, scs[ci]))
+							var la := maxf(maxf(maxf(smoothstep(alpha_lo, alpha_hi, hh), smoothstep(0.01, 0.14, fws[ci])), smoothstep(0.003, 0.05, scs[ci])), cws[ci])
 							l_cols.append(Color(nxs[ci] * 0.5 + 0.5, nys[ci] * 0.5 + 0.5, _encode_height(hh, max_lvl), la))
 						l_idx.append_array(PackedInt32Array([lbase, lbase + 1, lbase + 2, lbase, lbase + 2, lbase + 3]))
 						continue
@@ -362,7 +381,7 @@ static func compute_from_snapshot(snap: Dictionary) -> Array:
 						verts.append(Vector2(wp.x, wp.y - strip_y - hh * level_px))
 						uvs.append(Vector2(px, py))
 						# Stay fully opaque across continuous dune basins & scorched transitions; fade smoothly to 0 only at clean flat margins!
-						var a := maxf(maxf(smoothstep(alpha_lo, alpha_hi, hh), smoothstep(0.01, 0.14, fws[ci])), smoothstep(0.003, 0.05, scs[ci]))
+						var a := maxf(maxf(maxf(smoothstep(alpha_lo, alpha_hi, hh), smoothstep(0.01, 0.14, fws[ci])), smoothstep(0.003, 0.05, scs[ci])), cws[ci])
 						cols.append(Color(nxs[ci] * 0.5 + 0.5, nys[ci] * 0.5 + 0.5, _encode_height(hh, max_lvl), a))
 					indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
 		if not indices.is_empty():

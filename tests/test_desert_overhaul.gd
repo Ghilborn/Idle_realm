@@ -53,7 +53,8 @@ func _check_ground_blend_ids() -> void:
 		"GroundBlend kind IDs must be unique (DESERT_SAND=15, OASIS_TURF=16; dupes=%d)" % dupes)
 	_check(G.OVERLAYS.has(G.OASIS_TURF), "OASIS_TURF must be in GroundBlend.OVERLAYS for soft melted blending")
 	var ts := TerrainArt.build_tile_set()
-	_check(not ts.has_source(7), "obsolete stepped DESERT_GROUND_SOURCE (7) must be removed")
+	_check(TerrainArt.SOURCE_B == 7 and TerrainArt.DESERT_FLORA_SOURCE == 8 and TerrainArt.DESERT_RUIN_SOURCE == 9,
+		"TerrainArt.SOURCE_B (7, terrain_2.png) must not clash with DESERT_FLORA_SOURCE (8) or DESERT_RUIN_SOURCE (9)")
 	GroundBlend.reset(ts)
 	_check(G.picture_at(G.tile_for(G.DESERT_SAND, 1)) != null, "DESERT_SAND fringe picture builds from reused SHORE_SAND")
 	_check(G.picture_at(G.tile_for(G.OASIS_TURF, 1)) != null, "OASIS_TURF fringe picture builds with sunlit oasis tint")

@@ -44,6 +44,8 @@ func _initialize() -> void:
 	_run("hero explores and never steps on blocked tiles", _test_hero_wanders)
 	_run("terrain and hero art build", _test_art_builds)
 	_run("swamp flora art: trees and decor from the swamp sheet", _test_swamp_flora)
+	_run("swamp glow: glowing plants light at night, none by day", preload("res://tests/test_swamp_glow.gd").new(self).glow_at_night)
+	_run("swamp glow: every swamp tree can be chopped and keeps swamp art", preload("res://tests/test_swamp_glow.gd").new(self).chop_swamp_trees)
 	_run("movement picks the right facing", _test_directions)
 	_run("personality rolls: 6 traits, no conflicts, all reachable", _test_personality_roll)
 	_run("activity sliders change what the hero does", _test_sliders_change_behaviour)
@@ -248,6 +250,11 @@ func _initialize() -> void:
 	_run("building kit: anchors and rects agree",func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_anchors(7): _check(false, f))
 	_run("building kit: the cut-away hides the right pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_cutaway(7): _check(false, f))
 	_run("kit v3: seating, v2 fallback, shadows, glow, dusk, art scale 2.0", func() -> void: for f: String in load("res://tests/test_kit_v3.gd").check_all(): _check(false, f))
+	_run("tile sheets: no exported PNG over 4096 px (strict, no allow list)", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_sizes(): _check(false, f))
+	_run("tile sheets: GroundBlend kind numbers are unique", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_kinds(): _check(false, f))
+	_run("tile sheets: grass.png is folded 32 wide and grass_cell addresses it", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_grass_fold(): _check(false, f))
+	_run("tile sheets: terrain_2.png, folded tall grass and reeds: every addressed cell has a tile", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_split(): _check(false, f))
+	_run("tile sheets: every layer name in the data files resolves to a sheet (13 old characters/ sheets are gone)", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_layer_names(): _check(false, f))
 	_run("sway: grass parts round the hero, the trail springs back and clears", func() -> void: for f: String in load("res://tests/test_sway.gd").check_all(): _check(false, f))
 	_run("draw order: walkers layer against kit building pieces by iso depth (kit v1, v3); townsfolk indoors hidden", func() -> void: for f: String in load("res://tests/test_draw_order.gd").check_all(7, 24): _check(false, f))
 	_run("building kit: city walls, towers and gatehouses", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_walls(7): _check(false, f))
@@ -909,7 +916,7 @@ func _test_chunks() -> void:
 		for x in range(-20, 20):
 			var c := Vector2i(x, y)
 			var t := g.tile_at(c)
-			if world.ground.get_cell_atlas_coords(c) != TerrainArt.ground_tile(g, c, t):
+			if world.ground.get_cell_atlas_coords(c) != TerrainArt.sheet_cell(TerrainArt.ground_tile(g, c, t)):
 				mismatches += 1
 			var expected_obj := TerrainArt.object_tile(g, c, t)
 			var actual_obj := world.objects.get_cell_atlas_coords(c) if world.objects.get_cell_source_id(c) != -1 else (world.meadow.get_cell_atlas_coords(c) if world.meadow.get_cell_source_id(c) != -1 else TerrainArt.NONE)

@@ -49,6 +49,7 @@ var _blend_held: Dictionary = {}  # cell -> [[place, key], ...] of the fringes i
 ## Draw the soft edges between grounds? (Off in tests that only play: it is most of their time.)
 static var blending := true
 var objects: TileMapLayer
+var swamp_glow: SwampGlow  # night glow of the swamp's glowing plants
 var objects_front: TileMapLayer  # the front halves of tall grass, drawn over whoever stands in it
 var crops: TileMapLayer  # farm-field crops: their own layer so the wind can move them (GrassSway)
 var oasis_reeds_back: TileMapLayer  # desert oasis reeds (reused REED_SOURCE tinted lighter sunlit green)
@@ -88,6 +89,7 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	exploration = explored if explored != null else Exploration.new(chunk_size)
 	resources = ResourceNodes.new(gen)
 	tile_set = TerrainArt.build_tile_set()
+	TextureSizes.check_loaded(tile_set)  # logs the GPU's texture limit, warns about an atlas over it
 	y_sort_enabled = true
 
 	GroundBlend.reset(tile_set)
@@ -126,6 +128,9 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	oasis_reeds_back = _layer("OasisReedsBack", 0, true)
 	oasis_reeds_front = _layer("OasisReedsFront", 0, true)
 	oasis_ferns = _layer("OasisFerns", 0, true)
+	swamp_glow = SwampGlow.new()
+	add_child(swamp_glow)
+	swamp_glow.setup(self)
 	sway = GrassSway.new()
 	if sway.material != null:
 		for l: TileMapLayer in [objects_front, meadow, crops]:
@@ -738,7 +743,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		return
 	if is_shown(cell):
 		var tile := tile_cached(cell)
-		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+		TerrainArt.put_ground(ground, cell, TerrainArt.ground_tile(generator, cell, tile))
 		_draw_blend(cell)
 		fog.erase_cell(cell)
 		_clear_desert_layers(cell)
@@ -823,7 +828,7 @@ func _draw_cell(cell: Vector2i) -> void:
 			objects_front.erase_cell(cell)
 	elif is_fog_edge(cell):
 		var tile := tile_cached(cell)
-		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+		TerrainArt.put_ground(ground, cell, TerrainArt.ground_tile(generator, cell, tile))
 		_draw_blend(cell)
 		fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
 		objects.erase_cell(cell)
@@ -1183,7 +1188,7 @@ func _draw_raised(cell: Vector2i) -> bool:
 	var tile := tile_cached(cell)
 	# Flat ground underneath as a backstop (covered by the raised top and faces); nothing else
 	# at level 0.
-	ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
+	TerrainArt.put_ground(ground, cell, TerrainArt.ground_tile(generator, cell, tile))
 	_clear_blend(cell)
 	fog.erase_cell(cell)
 	objects.erase_cell(cell)

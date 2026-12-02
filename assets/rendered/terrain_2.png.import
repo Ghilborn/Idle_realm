@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3curk6kd7oi8"
-path="res://.godot/imported/skeleton.png-a506688fe3c364fcea45403847b59086.ctex"
+uid="uid://quxo55mqw2hi"
+path="res://.godot/imported/terrain_2.png-a5f5a57da5a4395fb893f7090527f927.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/rendered/characters/skeleton.png"
-dest_files=["res://.godot/imported/skeleton.png-a506688fe3c364fcea45403847b59086.ctex"]
+source_file="res://assets/rendered/terrain_2.png"
+dest_files=["res://.godot/imported/terrain_2.png-a5f5a57da5a4395fb893f7090527f927.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.49
+compress/lossy_quality=0.62
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -305,6 +305,26 @@ func crater_depth_at(p: Vector2) -> float:
 	return s * CRATER_DEPTH_MAX
 
 
+## Continuous rim-collar cover weight in [0, 1] bridging the Corrupted Oasis sunken bowl
+## (r <= CRATER_OUTER_R) seamlessly across the flat crater shoulder (r = 27..31.5) onto
+## the surrounding raised dunes so DuneMeshView never leaves a hollow un-meshed ring.
+func crater_collar_weight_at(p: Vector2) -> float:
+	var g := _g()
+	if g == null or g.pois == null or g._scale < 3:
+		return 0.0
+	var cell := Vector2i(roundi(p.x), roundi(p.y))
+	var co_ctr := _nearest_corrupted_oasis_center(g, cell, 44)
+	if co_ctr.x == 9999999:
+		return 0.0
+	var bowl_ctr := Vector2(co_ctr) + CRATER_BOWL_OFFSET
+	var r := (p - bowl_ctr).length()
+	if r >= CRATER_FLAT_R + 4.5:
+		return 0.0
+	if r <= CRATER_FLAT_R + 2.0:
+		return 1.0
+	return 1.0 - smoothstep(CRATER_FLAT_R + 2.0, CRATER_FLAT_R + 4.5, r)
+
+
 ## Smooth organic scorched-earth weight in [0, 1] around every Corrupted Oasis crater (2x scale):
 ##   - ~1.0 solidly across the entire inner bowl (r <= ~20..22)
 ##   - noise-modulated organic feather across r = 19..29 into normal sunlit golden desert

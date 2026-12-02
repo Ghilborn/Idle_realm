@@ -647,6 +647,8 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 			if island_at(gen, cell) == 1:
 				return _pick(GRASS, r)  # the island's lawn runs to the kerb: grass and carpet like its inner cells; IslandKerb draws the paving outside the curve
 			return _pick(GRASS, r)  # garden ground and islands (open cities). (BARE earth patches are lawn too: dirt under the short carpet showed as dark rectangular blotches)
+	if Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "corrupted_oasis":
+		return desert_sand_tile(cell) if _rendered else _pick(DIRT, r)
 	match tile:
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:  # (marsh: for now the swamp's own water; real marsh art comes through the art ladder)
 			if _rendered:
@@ -673,7 +675,7 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 			if gen.biome_at(cell) == WorldGenerator.Biome.DESERT and not gen.is_quarry(cell):
 				return desert_sand_tile(cell)
 			return _pick(SHORE_SAND if gen.biome_at(cell) in SAND_BIOMES and not gen.is_quarry(cell) else DIRT, r)
-		WorldGenerator.Tile.BUILDING when _rendered and gen.biome_at(cell) == WorldGenerator.Biome.DESERT and gen.desert_oases != null and gen.desert_oases.ruin_blocks(cell):
+		WorldGenerator.Tile.BUILDING when _rendered and gen.biome_at(cell) == WorldGenerator.Biome.DESERT and ((gen.desert_oases != null and gen.desert_oases.ruin_blocks(cell)) or String(gen.pois.poi_at(cell).get("type", "")) == "corrupted_oasis"):
 			return desert_sand_tile(cell)
 		WorldGenerator.Tile.BUILDING when _rendered and Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "swamp_cave":
 			return _tp(ROAD_DIRT, cell)
@@ -690,8 +692,8 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 		settled = true
 		f = gen.town.feather(cell)
 	elif not here.is_empty():
-		if String(here.get("type", "")) == "swamp_grotto" or (gen.biome_at(cell) == WorldGenerator.Biome.SWAMP and not Pois.is_settlement(here)):
-			settled = false  # a swamp POI clearing (Sunken Grotto, camp, shrine...) sits in the wet swamp moss, not meadow lawn
+		if String(here.get("type", "")) == "swamp_grotto" or String(here.get("type", "")) == "corrupted_oasis" or (gen.biome_at(cell) == WorldGenerator.Biome.SWAMP and not Pois.is_settlement(here)):
+			settled = false  # a swamp POI or desert Corrupted Oasis clearing sits in its native ground, not meadow lawn
 		elif not bool(here.get("natural_edge", false)):
 			settled = true
 		elif (here["town"] as SettlementTown).contains(cell):
@@ -719,7 +721,7 @@ static func ground_kind(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
 	if WaterView.active and (tile == WorldGenerator.Tile.WATER or tile == WorldGenerator.Tile.MARSH):
 		return GroundBlend.WATER  # (its coast and fringes as ever; WaterView draws the water over the same line)
 	if gen.biome_at(cell) == WorldGenerator.Biome.DESERT and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
-		if tile == WorldGenerator.Tile.BUILDING and gen.desert_oases != null and gen.desert_oases.ruin_blocks(cell):
+		if tile == WorldGenerator.Tile.BUILDING and ((gen.desert_oases != null and gen.desert_oases.ruin_blocks(cell)) or String(gen.pois.poi_at(cell).get("type", "")) == "corrupted_oasis"):
 			return GroundBlend.DESERT_SAND
 		if tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.TREE or tile == WorldGenerator.Tile.SAND:
 			if town_at(gen, cell) == null and not gen.is_quarry(cell):

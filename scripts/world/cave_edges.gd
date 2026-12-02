@@ -13,6 +13,7 @@ const THRESHOLD := 0.62  # where the outline runs (lower: the floor reaches furt
 const ROUGH := 0.22  # how ragged the edge is
 const DARK := Color(0, 0, 0)
 const SWAMP_CREVICE := Color(0.13, 0.145, 0.075, 0.72)
+const OASIS_CREVICE := Color(0.26, 0.15, 0.11, 0.50)
 
 static var _noise: FastNoiseLite
 
@@ -25,12 +26,15 @@ var _recheck := 0.0
 var _ex := Vector2.ZERO
 var _ey := Vector2.ZERO
 var _swamp := false
+var _oasis := false
 
 
 func setup(world: WorldMap, lay: Dictionary, rect: Rect2i) -> void:
 	_world = world
 	_floor = lay["floor_cells"]
-	_swamp = String(lay.get("style", "")) == "swamp_cave"
+	var style := String(lay.get("style", ""))
+	_swamp = style == "swamp_cave"
+	_oasis = style == "corrupted_oasis"
 	position = world.map_to_local(rect.position)
 	z_index = -1
 	if _noise == null:
@@ -71,6 +75,9 @@ func setup(world: WorldMap, lay: Dictionary, rect: Rect2i) -> void:
 					if _swamp:
 						var v := float(posmod(hash([c.x, c.y, "swamp_wall"]), 100)) / 100.0
 						wall.modulate = Color(0.43 + v * 0.04, 0.38 + v * 0.04, 0.32 + v * 0.03, 1.0)
+					elif _oasis:
+						var v := float(posmod(hash([c.x, c.y, "oasis_wall"]), 100)) / 100.0
+						wall.modulate = Color(1.04 + v * 0.08, 0.77 + v * 0.06, 0.45 + v * 0.05, 1.0)
 					world.add_child(wall)
 					_walls.append(wall)
 	if not _seen.is_empty():
@@ -131,7 +138,7 @@ func _draw() -> void:
 					var du := -0.5 + (i + 0.5) * step
 					var fv := _field(Vector2(c) + Vector2(du, dv))
 					dark = fv < THRESHOLD
-					damp_rim = _swamp and not dark and fv < THRESHOLD + 0.14
+					damp_rim = (_swamp or _oasis) and not dark and fv < THRESHOLD + 0.14
 				if dark and run_start < 0:
 					run_start = i
 				elif not dark and run_start >= 0:
@@ -152,7 +159,7 @@ func _draw() -> void:
 					var mv1 := dv + step * 0.5 + 0.01
 					draw_colored_polygon(PackedVector2Array([
 						center + _ex * mu0 + _ey * mv0, center + _ex * mu1 + _ey * mv0,
-						center + _ex * mu1 + _ey * mv1, center + _ex * mu0 + _ey * mv1]), SWAMP_CREVICE)
+						center + _ex * mu1 + _ey * mv1, center + _ex * mu0 + _ey * mv1]), OASIS_CREVICE if _oasis else SWAMP_CREVICE)
 					moss_start = -1
 
 
@@ -372,3 +379,311 @@ class BogFloor extends Node2D:
 						var sh_p := center + _ex * sh_u + _ey * sh_v
 						var sh_len := 8.0 + float(h % 9)
 						draw_line(sh_p - Vector2(sh_len, 0.5), sh_p + Vector2(sh_len, 0.5), MIST_SHEEN, 1.5)
+
+
+## Chunk-local blood-red corrupted oasis pool & scorched sand overlay for `style == "corrupted_oasis"`.
+## Sits at `z_index = -1` (above golden rippled SHORE_SAND ground), and attaches a `z_index = -3`
+## `_SandUnderfill` layer behind `WorldMap.ground` so zero dark 1-px diamond seams ever peek through.
+## Rasterizes smooth curved organic crimson shorelines into a chunk-local `ImageTexture` (matching
+## `CoastField`'s crisp curved contour feel, ZERO stair-steps) with deep crimson center `#6e080e`,
+## luminous crimson-ruby mid/rim `#b8141c`, and animated glossy surface shimmer.
+class BloodPoolFloor extends Node2D:
+	const TEXEL_PX := 2.0  # 2 screen px per texel (32x16 texels/cell) with linear filtering -> silky curves
+	const SAND_UNDERFILL := Color(0.72, 0.56, 0.35, 1.0)
+	const POOL_BANK := Color(0.22, 0.03, 0.04, 0.94)
+	const BLOOD_RIM := Color(0.722, 0.078, 0.110, 0.97)     # #b8141c luminous crimson-ruby mid/rim
+	const BLOOD_DEEP := Color(0.431, 0.031, 0.055, 0.99)    # #6e080e glossy deep crimson center
+	const BLOOD_ABYSS := Color(0.28, 0.016, 0.035, 1.0)
+	const CRIMSON_RIM := Color(0.84, 0.12, 0.16, 0.55)
+	const CRIMSON_SHIMMER := Color(1.0, 0.34, 0.36, 0.44)
+
+	## Solid warm sand base painted at z_index = -3 (strictly behind WorldMap.ground at -2)
+	## to eliminate 1-px black VOID diamond seams between SHORE_SAND tiles.
+	class _SandUnderfill extends Node2D:
+		var _owner: BloodPoolFloor
+
+		func _ready() -> void:
+			z_as_relative = false
+			z_index = -3
+
+		func _draw() -> void:
+			if _owner == null:
+				return
+			for c: Vector2i in _owner._underfill_seen:
+				var center := _owner._world.map_to_local(c) - _owner.position
+				draw_colored_polygon(_owner._iso_poly(center, -0.55, -0.55, 0.55, 0.55), SAND_UNDERFILL)
+
+	var _world: WorldMap
+	var _floor: Dictionary = {}
+	var _floor_kind: Dictionary = {}
+	var _blood_pools: Dictionary = {}
+	var _rect: Rect2i
+	var _origin: Vector2i = Vector2i.ZERO
+	var _cells: Array[Vector2i] = []
+	var _underfill_cells: Array[Vector2i] = []
+	var _seen := {}
+	var _underfill_seen := {}
+	var _underfill: _SandUnderfill
+	var _ex := Vector2.ZERO
+	var _ey := Vector2.ZERO
+	var _noise: FastNoiseLite
+	var _pool_tex: ImageTexture
+	var _pool_rect := Rect2()
+	var _tex_dirty := true
+	var _shimmer_t := 0.0
+	var _redraw_acc := 0.0
+	var _has_pools := false
+
+	func setup(world: WorldMap, lay: Dictionary, rect: Rect2i) -> void:
+		_world = world
+		_floor = lay.get("floor_cells", {})
+		_floor_kind = lay.get("floor_kind", {})
+		_blood_pools = lay.get("blood_pools", {})
+		_rect = rect
+		_origin = Dungeons.origin(lay["region"], int(lay["level"]))
+		name = "BloodPoolFloor_%d_%d" % [rect.position.x, rect.position.y]
+		position = world.map_to_local(rect.position)
+		z_as_relative = false
+		z_index = -1
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_ex = world.map_to_local(Vector2i(1, 0)) - world.map_to_local(Vector2i.ZERO)
+		_ey = world.map_to_local(Vector2i(0, 1)) - world.map_to_local(Vector2i.ZERO)
+		_noise = FastNoiseLite.new()
+		_noise.seed = int(lay.get("oasis_floor_seed", 2468)) & 0x7fffffff
+		_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+		_noise.fractal_octaves = 2
+		_noise.frequency = 0.55
+
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				var c := Vector2i(x, y)
+				var is_fl := _floor.has(c) or _blood_pools.has(c)
+				var near_fl := is_fl
+				if not near_fl:
+					for dy in range(-1, 2):
+						for dx in range(-1, 2):
+							if _floor.has(c + Vector2i(dx, dy)):
+								near_fl = true
+								break
+						if near_fl:
+							break
+				if near_fl:
+					_underfill_cells.append(c)
+					if world.is_shown(c):
+						_underfill_seen[c] = true
+				if is_fl:
+					_cells.append(c)
+					if _blood_pools.has(c):
+						_has_pools = true
+					else:
+						for dy in range(-1, 2):
+							for dx in range(-1, 2):
+								if _blood_pools.has(c + Vector2i(dx, dy)):
+									_has_pools = true
+									break
+							if _has_pools:
+								break
+					if world.is_shown(c):
+						_seen[c] = true
+		_underfill = _SandUnderfill.new()
+		_underfill.name = "SandUnderfill"
+		_underfill.z_as_relative = false
+		_underfill.z_index = -3
+		_underfill._owner = self
+		add_child(_underfill)
+		_tex_dirty = true
+		if not _underfill_seen.is_empty():
+			_underfill.queue_redraw()
+		if not _seen.is_empty():
+			queue_redraw()
+
+	func on_cells_revealed(cells: Array[Vector2i]) -> void:
+		if _world == null or _world.reveal_all:
+			return
+		var changed := false
+		var uf_changed := false
+		for c in cells:
+			if _rect.has_point(c):
+				if not _seen.has(c) and _cells.has(c):
+					_seen[c] = true
+					changed = true
+				if not _underfill_seen.has(c) and _underfill_cells.has(c):
+					_underfill_seen[c] = true
+					uf_changed = true
+		if uf_changed and _underfill != null:
+			_underfill.queue_redraw()
+		if changed:
+			_tex_dirty = true
+			queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not _has_pools or _seen.is_empty():
+			return
+		_shimmer_t += delta
+		_redraw_acc += delta
+		if _redraw_acc >= 0.12:
+			_redraw_acc = 0.0
+			queue_redraw()
+
+	func _iso_poly(center: Vector2, u0: float, v0: float, u1: float, v1: float) -> PackedVector2Array:
+		return PackedVector2Array([
+			center + _ex * u0 + _ey * v0,
+			center + _ex * u1 + _ey * v0,
+			center + _ex * u1 + _ey * v1,
+			center + _ex * u0 + _ey * v1,
+		])
+
+	func _iso_blob(center: Vector2, rx: float, ry: float, col: Color, sides: int = 10) -> void:
+		var pts := PackedVector2Array()
+		pts.resize(sides)
+		for i in sides:
+			var a := TAU * float(i) / float(sides)
+			pts[i] = center + Vector2(cos(a) * rx, sin(a) * ry)
+		draw_colored_polygon(pts, col)
+
+	## Smooth continuous radial metaball field + organic simplex perturbation for curved pool shores.
+	func _smooth_pool_field(u: float, v: float) -> float:
+		var f := 0.0
+		var bx := floori(u + 0.5)
+		var by := floori(v + 0.5)
+		for dy in range(-2, 3):
+			var iy := by + dy
+			var dvy := v - float(iy)
+			var dvy2 := dvy * dvy
+			for dx in range(-2, 3):
+				var ix := bx + dx
+				if _blood_pools.has(Vector2i(ix, iy)):
+					var dux := u - float(ix)
+					f += exp(-(dux * dux + dvy2) / 0.44)
+		if f < 0.16:
+			return 0.0
+		var ox := u - float(_origin.x)
+		var oy := v - float(_origin.y)
+		var n := _noise.get_noise_2d(ox * 1.15, oy * 1.15) * 0.15 + _noise.get_noise_2d(ox * 2.6 + 41.0, oy * 2.6) * 0.045
+		return f + n
+
+	## Bakes smooth contoured curved blood-pool shorelines for the tight bounding box of revealed pool cells.
+	func _rebuild_pool_texture() -> void:
+		_tex_dirty = false
+		_pool_tex = null
+		_pool_rect = Rect2()
+		if not _has_pools or _seen.is_empty():
+			return
+
+		var min_px := Vector2(INF, INF)
+		var max_px := Vector2(-INF, -INF)
+		var any := false
+		for c: Vector2i in _seen:
+			var near := _blood_pools.has(c)
+			if not near:
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						if _blood_pools.has(c + Vector2i(dx, dy)):
+							near = true
+							break
+					if near:
+						break
+			if not near:
+				continue
+			any = true
+			var ctr := _world.map_to_local(c) - position
+			min_px.x = minf(min_px.x, ctr.x - 36.0)
+			min_px.y = minf(min_px.y, ctr.y - 20.0)
+			max_px.x = maxf(max_px.x, ctr.x + 36.0)
+			max_px.y = maxf(max_px.y, ctr.y + 20.0)
+		if not any:
+			return
+
+		var w := clampi(ceili((max_px.x - min_px.x) / TEXEL_PX), 4, 1024)
+		var h := clampi(ceili((max_px.y - min_px.y) / TEXEL_PX), 4, 1024)
+		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		var rx0 := float(_rect.position.x)
+		var ry0 := float(_rect.position.y)
+		var half_w := maxf(1.0, absf(_ex.x))
+		var half_h := maxf(1.0, absf(_ex.y))
+		var inv_2hw := 0.5 / half_w
+		var inv_2hh := 0.5 / half_h
+
+		# Gather local pool centers overlapping this chunk (+ 2-cell border) for fast O(k) metaball eval.
+		var expanded_rect := _rect.grow(2)
+		var pool_pts: PackedVector2Array = PackedVector2Array()
+		for pc: Vector2i in _blood_pools:
+			if expanded_rect.has_point(pc):
+				pool_pts.append(Vector2(pc))
+		if pool_pts.is_empty():
+			return
+		var n_pts := pool_pts.size()
+		var orig_x := float(_origin.x)
+		var orig_y := float(_origin.y)
+
+		for py in h:
+			var sy := min_px.y + (float(py) + 0.5) * TEXEL_PX
+			var sy_term := sy * inv_2hh
+			for px in w:
+				var sx := min_px.x + (float(px) + 0.5) * TEXEL_PX
+				var sx_term := sx * inv_2hw
+				var u := rx0 + sx_term + sy_term
+				var v := ry0 + sy_term - sx_term
+				var f := 0.0
+				for k in n_pts:
+					var pp := pool_pts[k]
+					var dux := u - pp.x
+					var dvy := v - pp.y
+					var d2 := dux * dux + dvy * dvy
+					if d2 < 2.6:
+						f += exp(-d2 / 0.44)
+				if f < 0.16:
+					continue
+				var cell_here := Vector2i(floori(u + 0.5), floori(v + 0.5))
+				if not _seen.has(cell_here):
+					continue
+				var ox := u - orig_x
+				var oy := v - orig_y
+				var pf := f + _noise.get_noise_2d(ox * 1.15, oy * 1.15) * 0.15 + _noise.get_noise_2d(ox * 2.6 + 41.0, oy * 2.6) * 0.045
+				if pf <= 0.34:
+					continue
+				var edge_a := smoothstep(0.34, 0.41, pf)
+				var col: Color
+				if pf < 0.50:
+					var t := smoothstep(0.39, 0.50, pf)
+					col = POOL_BANK.lerp(BLOOD_RIM, t)
+				elif pf < 0.78:
+					var t := smoothstep(0.50, 0.78, pf)
+					col = BLOOD_RIM.lerp(BLOOD_DEEP, t)
+					# Glossy ruby-crimson meniscus highlight hugging the inner curved shoreline.
+					var rim_band := 1.0 - absf(t * 2.0 - 0.35)
+					if rim_band > 0.0:
+						col = col.lerp(Color(0.92, 0.16, 0.20, col.a), rim_band * 0.22)
+				else:
+					var t := smoothstep(0.78, 1.30, pf)
+					col = BLOOD_DEEP.lerp(BLOOD_ABYSS, t * 0.65)
+				col.a *= edge_a
+				img.set_pixel(px, py, col)
+
+		_pool_tex = ImageTexture.create_from_image(img)
+		_pool_rect = Rect2(min_px, Vector2(float(w) * TEXEL_PX, float(h) * TEXEL_PX))
+
+	func _draw() -> void:
+		if not _has_pools or _seen.is_empty():
+			return
+		if _tex_dirty:
+			_rebuild_pool_texture()
+		if _pool_tex != null:
+			draw_texture_rect(_pool_tex, _pool_rect, false)
+		# Subtle animated glossy crimson surface shimmer & liquid reflections on pool interior cells.
+		for c: Vector2i in _seen:
+			if not _blood_pools.has(c):
+				continue
+			var center := _world.map_to_local(c) - position
+			var h := posmod(hash([c.x, c.y, "blood_var"]), 1000)
+			var pulse := 0.62 + 0.38 * sin(_shimmer_t * 2.4 + float(h) * 0.03)
+			_iso_blob(center, 16.0, 8.0, Color(CRIMSON_RIM.r, CRIMSON_RIM.g, CRIMSON_RIM.b, CRIMSON_RIM.a * 0.26 * pulse), 10)
+			var sw_u := (float(posmod(h * 11, 100)) / 100.0 - 0.5) * 0.38
+			var sw_v := (float(posmod(h * 23, 100)) / 100.0 - 0.5) * 0.38
+			var sp := center + _ex * sw_u + _ey * sw_v + Vector2(sin(_shimmer_t * 1.4 + float(h)) * 2.2, 0.0)
+			var slen := 7.0 + float(h % 7)
+			var shim := Color(CRIMSON_SHIMMER.r, CRIMSON_SHIMMER.g, CRIMSON_SHIMMER.b, CRIMSON_SHIMMER.a * 0.85 * pulse)
+			draw_line(sp - Vector2(slen, 0.3), sp + Vector2(slen, 0.3), shim, 1.8, true)
+			if h % 2 == 0:
+				_iso_blob(sp + Vector2(0.0, 1.4), slen * 0.68, 2.4, Color(0.92, 0.16, 0.20, 0.22 * pulse), 8)

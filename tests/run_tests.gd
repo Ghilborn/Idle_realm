@@ -329,6 +329,7 @@ func _initialize() -> void:
 	_run("swamp enemies: roster, quests, giant_serpent venom, lich ranged lich_bolt, timid moose, legacy villains", _test_swamp_enemies)
 	_run("test_swamp_dungeon: bog_witch stats, B&W AoE spells, and bog_cave generation", preload("res://tests/test_swamp_dungeon.gd").new(self).all)
 	_run("desert overhaul: dunes (smooth & stepped), oases, choppable palms, ruins, unique GroundBlend IDs", preload("res://tests/test_desert_overhaul.gd").new(self).all)
+	_run("corrupted oasis: surface sinkhole, 3-level dungeon, corrupted ophidians, and crimson wendigo dancer boss", preload("res://tests/test_corrupted_oasis.gd").new(self).all)
 
 	print("")
 	if _failures == 0:

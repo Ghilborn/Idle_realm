@@ -342,20 +342,20 @@ func _prewarm_kinds(kinds: Array) -> bool:
 		var def := Combat.monster_def(kind)
 		if def.is_empty():
 			continue
-		var body: Array[String] = []
-		for layer in def.get("body", ["clothes", "male_head1"]):
-			body.append(String(layer))
+		var spec := Monster.resolve_sprite_spec(def)
+		var body: Array[String] = spec["layers"]
+		var cols := int(spec["columns"])
 		var weapon := String(def.get("weapon", ""))
-		var key := HeroSprites._look_key(body, weapon, Monster.MONSTER_COLUMNS)
+		var key := HeroSprites._look_key(body, weapon, cols)
 		if HeroSprites._cache.has(key):
 			continue
 		if DisplayServer.get_name() == "headless":
-			HeroSprites.build_cached(body, weapon, Monster.MONSTER_COLUMNS)
+			HeroSprites.build_cached(body, weapon, cols)
 			return true
 		# A sheet takes 100-700 ms: composed on a worker thread (one at a time) while the game goes on.
 		if _sheet_job < 0:
 			_sheet_job = ThreadJobs.start(func() -> void:
-				var frames := HeroSprites.build(body, weapon, Monster.MONSTER_COLUMNS)
+				var frames := HeroSprites.build(body, weapon, cols)
 				_sheet_made.call_deferred(key, frames), "monster sheet")
 		return true
 	return false

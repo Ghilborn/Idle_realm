@@ -38,6 +38,9 @@ const PROP_LIGHTS := {
 	"bog_iron_brazier": [175.0, Color(0.84, 0.92, 1.0), 0.12, 28.0, 0.95],
 	"bog_rot_fungi": [85.0, Color(0.75, 0.42, 0.34), 0.05, 14.0, 0.48],
 	"bog_cave_entrance": [110.0, Color(0.40, 1.0, 0.52), 0.08, 34.0, 0.5],
+	"crater_pit": [190.0, Color(0.88, 0.12, 0.14), 0.12, 12.0, 1.45],
+	"obsidian_fin_cyan_a": [110.0, Color(0.18, 0.88, 0.92), 0.06, 36.0, 0.72],
+	"obsidian_fin_cyan_b": [110.0, Color(0.18, 0.88, 0.92), 0.06, 36.0, 0.72],
 }
 
 
@@ -68,6 +71,8 @@ static func ambient_color(n: float, night_tint: Color, underground: bool, dungeo
 	if underground:
 		if dungeon_style == "swamp_cave":
 			return _col("swamp_cave", Color(0.24, 0.26, 0.22))
+		if dungeon_style == "corrupted_oasis":
+			return _col("corrupted_oasis", Color(0.42, 0.31, 0.26))
 		return _col("underground", Color(0.3, 0.28, 0.38))
 	if BuildingKit.kit_version() < 3 or c.is_empty():
 		return Color.WHITE.lerp(night_tint, n)

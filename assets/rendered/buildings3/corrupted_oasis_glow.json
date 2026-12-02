@@ -1,0 +1,95 @@
+{
+ "cell": 128,
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "corrupted_oasis",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "corrupted_oasis_glow.png",
+   1882,
+   780
+  ]
+ ],
+ "pieces": {
+  "crater_pit_glow": {
+   "anchor": [
+    616,
+    325
+   ],
+   "cells": [
+    12,
+    12
+   ],
+   "ground": [
+    616,
+    325
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "crater_pit",
+   "overlay": true,
+   "page": "corrupted_oasis_glow.png",
+   "rect": [
+    0,
+    0,
+    1229,
+    636
+   ]
+  },
+  "obsidian_fin_cyan_a_glow": {
+   "anchor": [
+    76,
+    134
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "ground": [
+    76,
+    134
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "obsidian_fin_cyan_a",
+   "overlay": true,
+   "page": "corrupted_oasis_glow.png",
+   "rect": [
+    1685,
+    0,
+    197,
+    164
+   ]
+  },
+  "obsidian_fin_cyan_b_glow": {
+   "anchor": [
+    114,
+    130
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "ground": [
+    114,
+    130
+   ],
+   "kind": "cell",
+   "lit": true,
+   "of": "obsidian_fin_cyan_b",
+   "overlay": true,
+   "page": "corrupted_oasis_glow.png",
+   "rect": [
+    1505,
+    0,
+    178,
+    169
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "corrupted_oasis_glow",
+ "voxel_units": 0.011905,
+ "z_voxel_units": 0.011905
+}

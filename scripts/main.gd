@@ -279,6 +279,10 @@ func _ready() -> void:
 		call_deferred("_demo_boss")
 	elif _user_arg("demo") == "bog_witch":
 		call_deferred("_demo_bog_witch")
+	elif _user_arg("demo") == "crimson_wendigo":
+		call_deferred("_demo_crimson_wendigo")
+	elif _user_arg("start") == "wendigo_boss":
+		call_deferred("_frame_wendigo_boss")
 	elif _user_arg("demo") == "retreat":
 		call_deferred("_demo_retreat")
 	elif _user_arg("demo") == "quests" or _user_arg("demo") == "questmap":
@@ -500,10 +504,11 @@ func _loading_done() -> void:
 ##   --start=castle_road   ...or on the main street up to the castle (--outside=N cells below its door)
 ##   --start=island        ...or in the street before the biggest planted island (open cities; --outside=N: N cells to the side)
 ##   --still=1             the hero stands still where it starts (screenshots)
-##   --start=camp          ...or at a location: cemetery, fort, camp, swamp_grotto
-##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave, mine, bog_cave[:level], bog_boss
+##   --start=camp          ...or at a location: cemetery, fort, camp, swamp_grotto, corrupted_oasis
+##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave, mine, bog_cave[:level], bog_boss, corrupted_cave[:level], wendigo_boss
 ##   --demo=boss           start a boss event at once (to see the banner)
 ##   --demo=bog_witch      jump to bog_cave floor 3 and start the Bog Witch boss fight immediately
+##   --demo=crimson_wendigo jump to corrupted_oasis floor 3 and start the Crimson Wendigo boss fight immediately
 ##   --demo=retreat        ...and have it time out at once (to see the "Return to the boss" offer)
 ##   --demo=heights        a height-level test patch by the spawn (terrace, ramp, plateau, stairs,
 ##                         cliffs); the hero walks up and down it. --at=top|foot|terrace|ramp|stairs|behind
@@ -539,6 +544,39 @@ func _start_cell() -> Vector2i:
 	var demo := _user_arg("demo")
 	if want == "" and demo == "bog_witch":
 		want = "bog_boss"
+	elif want == "" and demo == "crimson_wendigo":
+		want = "wendigo_boss"
+	if want == "wendigo_boss" or want == "corrupted_cave" or want.begins_with("corrupted_cave:"):
+		var target_lvl := 1
+		var near_boss := want == "wendigo_boss"
+		if want.begins_with("corrupted_cave:"):
+			target_lvl = maxi(1, int(want.get_slice(":", 1)))
+		var best_p := _find_nearest_corrupted_oasis()
+		if not best_p.is_empty():
+			var d: Dictionary = best_p.get("dungeon", {})
+			if not d.is_empty():
+				var max_lvl := int(d["levels"])
+				var lvl := max_lvl if near_boss else clampi(target_lvl, 1, max_lvl)
+				var lay := generator.dungeons.level(best_p["id"], lvl)
+				if not lay.is_empty():
+					if near_boss:
+						var br: Rect2i = lay.get("boss_room", Rect2i())
+						if br.has_area():
+							var spot := _pick_wendigo_boss_entry(lay, br)
+							print("Idle Realm: starting inside %s level %d boss sanctum at %s" % [d["name"], lvl, spot])
+							return spot
+					print("Idle Realm: starting inside %s (level %d/%d)" % [d["name"], lvl, max_lvl])
+					return lay["up"]
+	if want == "corrupted_oasis":
+		var co_p := _find_nearest_corrupted_oasis()
+		if not co_p.is_empty():
+			_start_poi = co_p
+			var c: Vector2i = co_p["center"]
+			var d_start := int(_user_arg("dist")) if _user_arg("dist") != "" else 2
+			for d in range(d_start, 8):
+				if generator.is_walkable(c + Vector2i(0, d)):
+					print("Idle Realm: starting at %s (corrupted_oasis, radius %d)" % [co_p["name"], co_p["radius"]])
+					return c + Vector2i(0, d)
 	if want == "bog_boss" or want == "bog_cave" or want.begins_with("bog_cave:"):
 		var target_lvl := 1
 		var near_boss := want == "bog_boss"
@@ -577,14 +615,14 @@ func _start_cell() -> Vector2i:
 					var first := generator.dungeons.level(p["id"], 1)
 					print("Idle Realm: starting inside %s (%d levels)" % [d["name"], d["levels"]])
 					return first["up"]
-	if want in ["cemetery", "fort", "camp", "swamp_grotto"]:
-		var max_r := 6000 if want == "swamp_grotto" else 3000
+	if want in ["cemetery", "fort", "camp", "swamp_grotto", "corrupted_oasis"]:
+		var max_r := 8000 if want in ["swamp_grotto", "corrupted_oasis"] else 3000
 		for r in range(200, max_r, 200):
 			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
 				if p["type"] == want:
 					_start_poi = p
 					var c: Vector2i = p["center"]
-					var d_start := (int(_user_arg("dist")) if _user_arg("dist") != "" else 2) if want == "swamp_grotto" else 0  # --dist=N: N cells below the door (screenshots)
+					var d_start := (int(_user_arg("dist")) if _user_arg("dist") != "" else 2) if want in ["swamp_grotto", "corrupted_oasis"] else 0  # --dist=N: N cells below the door (screenshots)
 					for d in range(d_start, 8):
 						if generator.is_walkable(c + Vector2i(0, d)):
 							print("Idle Realm: starting at %s (%s, radius %d)" % [p["name"], want, p["radius"]])
@@ -1122,6 +1160,65 @@ func _boss_tick() -> void:
 		hero.check_boss_timeout()
 
 
+## Fast ring scan for the nearest Corrupted Oasis POI using lightweight `pois.rolled(r)` first.
+func _find_nearest_corrupted_oasis(max_rings: int = 45) -> Dictionary:
+	var best := {}
+	var best_d2 := INF
+	for ring in range(1, max_rings + 1):
+		for ry in range(-ring, ring + 1):
+			for rx in range(-ring, ring + 1):
+				if absi(rx) != ring and absi(ry) != ring:
+					continue
+				var reg := Vector2i(rx, ry)
+				var ro := generator.pois.rolled(reg)
+				if String(ro.get("type", "")) != "corrupted_oasis":
+					continue
+				var p := generator.pois.poi_in_region(reg)
+				if p.is_empty() or String(p.get("type", "")) != "corrupted_oasis":
+					continue
+				var d2 := Vector2(p["center"] as Vector2i).length_squared()
+				if d2 < best_d2:
+					best_d2 = d2
+					best = p
+		if not best.is_empty():
+			return best
+	return best
+
+
+## Picks a walkable cell inside the Level 3 Corrupted Oasis boss sanctum 3-4 cells from the
+## Crimson Wendigo AND close to the sanctum pillars + a blood pool so hero, boss, pillars,
+## and blood pool frame cleanly inside a single 720x1280 capture.
+func _pick_wendigo_boss_entry(lay: Dictionary, boss_room: Rect2i) -> Vector2i:
+	var ctr := boss_room.get_center()
+	var sanctum_entry: Vector2i = lay.get("boss_sanctum_entry", Vector2i(-999999, -999999))
+	var pools: Dictionary = lay.get("blood_pools", {})
+	var best := Vector2i(-999999, -999999)
+	var best_score := INF
+	for y in range(boss_room.position.y, boss_room.end.y):
+		for x in range(boss_room.position.x, boss_room.end.x):
+			var c := Vector2i(x, y)
+			if not generator.is_walkable(c):
+				continue
+			var d_boss := Vector2(c - ctr).length()
+			if d_boss < 2.6 or d_boss > 4.6:
+				continue
+			var score := absf(d_boss - 3.3) * 2.0
+			if sanctum_entry.x > -900000:
+				score += minf(Vector2(c - sanctum_entry).length(), 10.0) * 0.45
+			var min_pool := 10.0
+			for pc: Vector2i in pools:
+				min_pool = minf(min_pool, Vector2(c - pc).length())
+			score += min_pool * 0.35
+			if c.y >= ctr.y:
+				score -= 0.4  # slight preference for camera-side vantage
+			if score < best_score:
+				best_score = score
+				best = c
+	if best.x > -900000:
+		return best
+	return _pick_bog_boss_entry(lay, boss_room)
+
+
 ## Picks a walkable cell inside `boss_room` at a comfortable vantage distance (~3-4 tiles) from the
 ## center so the hero sees the Bog Witch and her arena cleanly without standing on her spawn cell.
 func _pick_bog_boss_entry(lay: Dictionary, boss_room: Rect2i) -> Vector2i:
@@ -1190,6 +1287,111 @@ func _demo_bog_witch() -> void:
 	hero.start_boss_event(boss)
 	if _user_arg("banner") == "":
 		_commence_boss()
+
+
+## Ensures STRICTLY ONE Level 3 Crimson Wendigo exists and sits cleanly at the center of the
+## Boss Sanctum (3-4 tiles from the hero), reusing the spawner's real boss slot so a duplicate
+## can never spawn on subsequent respawn ticks.
+func _ensure_wendigo_boss_framed() -> Monster:
+	world.update_around(hero.cell)
+	world.reveal(hero.cell, 12)
+	for _i in 4:
+		spawner.spawn_step(50000)
+	var target_cell := hero.cell + Vector2i(0, -3)
+	var boss_region := Vector2i(-99999, 0)
+	var depth := 3
+	if Dungeons.is_dungeon(hero.cell):
+		var at := Dungeons.locate(hero.cell)
+		boss_region = at["region"]
+		depth = int(at["level"])
+		var lay := generator.dungeons.level(boss_region, depth)
+		var br: Rect2i = lay.get("boss_room", Rect2i())
+		if br.has_area():
+			target_cell = br.get_center()
+	var spot := hero.nearest_walkable(target_cell, 4)
+
+	# Locate the real dungeon boss slot ID so our boss occupies that exact slot (prevents double spawn!).
+	var has_real_slot := false
+	var real_slot_id := Vector3i.ZERO
+	var boss_chunk := world.cell_to_chunk(target_cell)
+	for s: Dictionary in spawner.slots_for_chunk(boss_chunk):
+		if bool(s.get("boss", false)) and String(s.get("kind", "")) == "crimson_wendigo":
+			real_slot_id = s["id"]
+			has_real_slot = true
+			break
+
+	# Collect every existing Crimson Wendigo / boss across spawner._alive and world children; keep ONE.
+	var found: Array[Monster] = []
+	for m: Monster in spawner.monsters_near(hero.cell, 120.0):
+		if (m.is_boss or m.kind == "crimson_wendigo") and not found.has(m):
+			found.append(m)
+	for ch in world.get_children():
+		if ch is Monster:
+			var mm := ch as Monster
+			if mm.is_alive() and (mm.is_boss or mm.kind == "crimson_wendigo") and not found.has(mm):
+				found.append(mm)
+
+	var boss: Monster = null
+	for m in found:
+		if has_real_slot and m.spawn_id == real_slot_id:
+			boss = m
+			break
+	if boss == null and not found.is_empty():
+		boss = found[0]
+	for m in found:
+		if m == boss:
+			continue
+		spawner._alive.erase(m.spawn_id)
+		m.queue_free()
+
+	if boss == null:
+		boss = Monster.new()
+		world.add_child(boss)
+		boss.setup(world, "crimson_wendigo", spot, hero, 888, depth)
+		boss.is_boss = true
+		boss.boss_region = boss_region
+		if has_real_slot:
+			boss.spawn_id = real_slot_id
+			spawner._alive[real_slot_id] = boss
+			boss.died.connect(spawner._on_died)
+		else:
+			spawner.adopt(boss, "demo_crimson_wendigo")
+	elif has_real_slot and boss.spawn_id != real_slot_id:
+		spawner._alive.erase(boss.spawn_id)
+		boss.spawn_id = real_slot_id
+		spawner._alive[real_slot_id] = boss
+
+	boss.home = spot
+	boss.cell = spot
+	boss.position = world.map_to_local(spot)
+	boss.visible = true
+	return boss
+
+
+func _frame_wendigo_boss() -> void:
+	var boss := _ensure_wendigo_boss_framed()
+	world.reveal(boss.cell, 10)
+
+
+## Developer option --demo=crimson_wendigo: jumps to floor 3 of `corrupted_oasis` and starts
+## the Crimson Wendigo dancer boss battle immediately for live combat & VFX verification.
+func _demo_crimson_wendigo() -> void:
+	hero.attributes["str"] = maxi(int(hero.attributes.get("str", 0)), 450)
+	hero._stats_updated()
+	hero.hp = hero.max_hp
+	for sid: String in ["swordsmanship", "tactics", "parrying"]:
+		hero.skills.values[sid] = maxf(hero.skills.value(sid), 80.0)
+	var boss := _ensure_wendigo_boss_framed()
+	world.reveal(boss.cell, 10)
+	boss.visible = true
+	boss._dancer_cd.clear()
+	boss._dancer_next_strafe = false
+	hero.start_boss_event(boss)
+	if _user_arg("banner") == "":
+		_commence_boss()
+		# Kick off the first dancer combat telegraph immediately so live action VFX show within ~1.5s.
+		boss.mode = Monster.Mode.FIGHT
+		boss.step(0.05)
 
 
 ## Developer option --demo=boss: put a one-time boss next to the hero and start the

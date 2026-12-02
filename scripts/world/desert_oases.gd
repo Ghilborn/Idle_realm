@@ -606,7 +606,8 @@ func _ruin_in_grid(grid: Vector2i) -> Dictionary:
 		if _deep_desert(g, anchor, _ruin_border_margin):
 			var clear_water := g.water == null or g.water.depth(anchor.x, anchor.y, 0.0) < -_ruin_water_margin
 			var clear_oasis := oasis_near(anchor, _ruin_oasis_margin).is_empty()
-			if clear_water and clear_oasis and (g.town == null or not g.town.contains(anchor)):
+			var clear_corrupted := _clear_of_corrupted_oasis(g, anchor, 48.5)
+			if clear_water and clear_oasis and clear_corrupted and (g.town == null or not g.town.contains(anchor)):
 				var kind := _pick_ruin_type(_rand(grid, 7304))
 				var spec: Dictionary = _ruin_types.get(kind, {})
 				var fp_arr: Array = spec.get("footprint", [2, 2])
@@ -619,6 +620,31 @@ func _ruin_in_grid(grid: Vector2i) -> Dictionary:
 	_ruin_cache[grid] = res
 	_lock.unlock()
 	return res
+
+
+## True when `anchor` lies at least `min_dist` cells away from every Corrupted Oasis POI center & crater bowl.
+func _clear_of_corrupted_oasis(g: WorldGenerator, anchor: Vector2i, min_dist: float) -> bool:
+	if g.pois == null:
+		return true
+	var base_reg := g.pois.region_of(anchor)
+	var rsz := g.pois.region
+	var pad := ceili(min_dist) + 12
+	var lx := posmod(anchor.x, rsz)
+	var ly := posmod(anchor.y, rsz)
+	var rx_min := -1 if lx < pad else 0
+	var rx_max := 1 if lx > rsz - pad else 0
+	var ry_min := -1 if ly < pad else 0
+	var ry_max := 1 if ly > rsz - pad else 0
+	var d2 := min_dist * min_dist
+	for dry in range(ry_min, ry_max + 1):
+		for drx in range(rx_min, rx_max + 1):
+			var ro := g.pois.rolled(base_reg + Vector2i(drx, dry))
+			if String(ro.get("type", "")) == "corrupted_oasis":
+				var co_ctr: Vector2i = ro["center"]
+				var bowl_ctr := Vector2(co_ctr) + DesertDunes.CRATER_BOWL_OFFSET
+				if Vector2(anchor - co_ctr).length_squared() < d2 or (Vector2(anchor) - bowl_ctr).length_squared() < d2:
+					return false
+	return true
 
 
 func _pick_ruin_type(r: float) -> String:

@@ -21,7 +21,7 @@ extends RefCounted
 ## before a lower level looks at them.
 
 const CHUNK := 32  # road cells are indexed in chunks of this size
-const NO_ROAD := ["camp", "swamp_grotto"]
+const NO_ROAD := ["camp", "swamp_grotto", "corrupted_oasis"]
 const JUMP_MARGIN := 64  # tiles round a jump's goal that must be ready (the arrival view)
 const KIND_NONE := 0
 const KIND_PATH := 1

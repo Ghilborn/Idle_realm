@@ -884,7 +884,10 @@ func surface_level(cell: Vector2i) -> float:
 		var base := float(r & 3) + interiors.lift_at(cell)  # (a stair step indoors is raised too)
 		if r == 0 and base == 0.0 and desert_dunes != null \
 				and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
-			return maxf(desert_dunes.dune_height(Vector2(cell)), -0.35)
+			var dh := desert_dunes.dune_height(Vector2(cell))
+			if desert_oases != null and desert_oases.basin_depth_at(Vector2(cell)) > 0.001:
+				return maxf(dh, -0.35)
+			return maxf(dh, -1.85)
 		return base
 	return (float(r & 3) + float(relief_at(cell + Heights.dir_of(r)) & 3)) * 0.5
 

@@ -167,8 +167,8 @@ func is_cave_rim(cell: Vector2i) -> bool:
 	return false
 
 
-## True for organic cave-style dungeons ("cave" and "swamp_cave") that use ragged cavern carving,
-## CaveEdges outlines, and RockWall rims (independent of whether the dungeon is `mineable`).
+## True for organic cave-style dungeons ("cave", "swamp_cave", and "corrupted_oasis") that use
+## ragged cavern carving, CaveEdges outlines, and RockWall rims (independent of whether `mineable`).
 static func is_cave_style(spec_or_style: Variant) -> bool:
 	var s := ""
 	if spec_or_style is String:
@@ -181,7 +181,7 @@ static func is_cave_style(spec_or_style: Variant) -> bool:
 			s = style_of(String(d["type"]))
 		elif bool(d.get("mineable", false)):
 			s = "cave"
-	return s == "cave" or s == "swamp_cave"
+	return s == "cave" or s == "swamp_cave" or s == "corrupted_oasis"
 
 
 ## Monster danger (0-5) on a dungeon cell: 0 for peaceful mines/caves, else base danger plus depth.
@@ -262,7 +262,7 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 	var rmin := int(room_size[0])
 	var rmax := int(room_size[1])
 	var grand_min := mini(11, rmax)
-	var is_swamp_boss := style == "swamp_cave" and lvl == int(d["levels"]) and String(spec.get("boss", "")) != ""
+	var is_swamp_boss := (style == "swamp_cave" or style == "corrupted_oasis") and lvl == int(d["levels"]) and String(spec.get("boss", "")) != ""
 	var swamp_boss_idx := -1
 	if style == "crypt" and rmax >= 11:
 		# Place 2-3 grand vaulted halls (>= 11x11 up to rmax) first so they always fit cleanly,
@@ -280,22 +280,23 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 			if rooms.any(func(x: Rect2i) -> bool: return x.grow(2).intersects(r)):
 				continue
 			rooms.append(r)
-	elif style == "swamp_cave":
-		var margin := 2
+	elif style == "swamp_cave" or style == "corrupted_oasis":
+		var margin := 2 if style == "swamp_cave" else 3
 		if is_swamp_boss:
-			# Reserve a spacious Boss Chamber (>= 8x8 clear floor) first so the 3x-scale Bog Witch
-			# and her large AoE spells always have dramatic room on floor 3.
-			var blo := clampi(maxi(8, rmax - 1), rmin, rmax)
+			# Reserve a spacious Boss Chamber first so floor-3 bosses (Bog Witch AoEs /
+			# Crimson Wendigo dancer strafes & lunges) always have dramatic arena space.
+			var min_boss_dim := 11 if style == "corrupted_oasis" else 8
+			var blo := clampi(maxi(min_boss_dim, rmax - 2), rmin, rmax)
 			var bw := rng.randi_range(blo, rmax)
 			var bh := rng.randi_range(blo, rmax)
 			var br := Rect2i(o + Vector2i(rng.randi_range(margin, size - bw - margin - 1), rng.randi_range(margin, size - bh - margin - 1)), Vector2i(bw, bh))
 			rooms.append(br)
 			swamp_boss_idx = 0
 		for pass_pad: int in [2, 1]:
-			for _try in 300:
+			for _try in 350:
 				if rooms.size() >= want:
 					break
-				var hi := mini(rmax, 7) if pass_pad == 1 else rmax
+				var hi := mini(rmax, 7 if style == "swamp_cave" else 10) if pass_pad == 1 else rmax
 				var w := rng.randi_range(rmin, hi)
 				var h := rng.randi_range(rmin, hi)
 				var r := Rect2i(o + Vector2i(rng.randi_range(margin, size - w - margin - 1), rng.randi_range(margin, size - h - margin - 1)), Vector2i(w, h))
@@ -481,6 +482,8 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 		_build_crypt_layout(layout)
 	elif style == "swamp_cave":
 		_build_swamp_cave_layout(layout, core, _g().world_seed)
+	elif style == "corrupted_oasis":
+		_build_corrupted_oasis_layout(layout, core, _g().world_seed)
 	return layout
 
 
@@ -1526,3 +1529,337 @@ static func _swamp_level_connected(floor_cells: Dictionary, blocking_cells: Dict
 		if adj < 2:
 			return false
 	return true
+
+
+# --- Corrupted Oasis architecture (`style == "corrupted_oasis"`, "The Sunken Maw") ---------------
+
+## Deterministically populates `floor_kind`, `blood_pools`, `oasis_floor_seed`, `corrupted_props`,
+## and `blocking_cells` for `style == "corrupted_oasis"` dungeon levels.
+## Blood-red pools and blocking vine/pillar/balustrade/ruin props are strictly visual & blocking
+## scenery (zero floor-trap damage/slowdown), and every blocking cell is verified against
+## `_swamp_level_connected` so `up`, `down`, room centers, boss sanctum, and chests stay 100% connected.
+static func _build_corrupted_oasis_layout(layout: Dictionary, core: Dictionary, world_seed: int) -> void:
+	var floor_cells: Dictionary = layout["floor_cells"]
+	var rooms: Array = layout["rooms"]
+	var boss_room: Rect2i = layout["boss_room"]
+	var region: Vector2i = layout["region"]
+	var lvl: int = int(layout["level"])
+	var o := origin(region, lvl)
+	var seed_base := hash([world_seed, "corrupted_oasis", region.x, region.y, lvl])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_base
+
+	var sorted_floor: Array[Vector2i] = []
+	for c: Vector2i in floor_cells:
+		sorted_floor.append(c)
+	sorted_floor.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+
+	var cell_room := {}
+	for ri in rooms.size():
+		var r: Rect2i = rooms[ri]
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				cell_room[Vector2i(x, y)] = ri
+
+	var up_cell: Vector2i = layout["up"]
+	var down_cell: Vector2i = layout.get("down", Vector2i(-999999, -999999))
+	var chest_cells: Dictionary = layout["chest_cells"]
+	var boss_center := boss_room.get_center() if boss_room.has_area() else Vector2i(-999999, -999999)
+
+	# Identify wall-adjacent cells and room doorway cells.
+	var wall_adj := {}
+	for c in sorted_floor:
+		for d in _CARDINALS:
+			if not floor_cells.has(c + d):
+				wall_adj[c] = true
+				break
+
+	var protected := {}
+	_mark_chebyshev(protected, up_cell, 2)
+	if down_cell.x > -900000:
+		_mark_chebyshev(protected, down_cell, 2)
+	for ch_cell: Vector2i in chest_cells:
+		_mark_chebyshev(protected, ch_cell, 1)
+
+	var boss_doorways: Array[Vector2i] = []
+	for ri in rooms.size():
+		var r: Rect2i = rooms[ri]
+		var is_boss_r := boss_room.has_area() and r == boss_room
+		_mark_chebyshev(protected, r.get_center(), 3 if is_boss_r else 1)
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var c := Vector2i(x, y)
+				if x > r.position.x and x < r.end.x - 1 and y > r.position.y and y < r.end.y - 1:
+					continue
+				for d in _CARDINALS:
+					var nb := c + d
+					if floor_cells.has(nb) and not r.has_point(nb) and core.has(nb):
+						_mark_chebyshev(protected, c, 1)
+						if is_boss_r:
+							boss_doorways.append(c)
+						break
+
+	var floor_kind := {}
+	var blood_pools := {}
+	var blocking_cells := {}
+	var prop_cells := {}
+	var corrupted_props: Array[Dictionary] = []
+
+	# 1. Golden rippled sand floor + organic dark scorched earth patches.
+	var scorch_noise := FastNoiseLite.new()
+	scorch_noise.seed = seed_base & 0x7fffffff
+	scorch_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	scorch_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	scorch_noise.fractal_octaves = 2
+	scorch_noise.frequency = 0.16
+
+	for c in sorted_floor:
+		var nv := scorch_noise.get_noise_2d(float(c.x - o.x), float(c.y - o.y))
+		var in_boss := boss_room.has_area() and boss_room.has_point(c)
+		if (in_boss and nv > 0.12) or nv > 0.24:
+			floor_kind[c] = "scorched"
+		else:
+			floor_kind[c] = "sand"
+
+	var try_block_prop := func(c: Vector2i, kind: String, sheet: String, tall: bool, in_boss: bool) -> bool:
+		if not floor_cells.has(c) or protected.has(c) or blocking_cells.has(c) or prop_cells.has(c) or chest_cells.has(c):
+			return false
+		blocking_cells[c] = true
+		if not _swamp_level_connected(floor_cells, blocking_cells, chest_cells, rooms, up_cell, down_cell):
+			blocking_cells.erase(c)
+			return false
+		prop_cells[c] = true
+		corrupted_props.append({
+			"cell": c, "kind": kind, "sheet": sheet,
+			"blocks": true, "tall": tall, "flat": false, "boss": in_boss,
+		})
+		return true
+
+	# 2. Blocking blood-red corrupted oasis pools (purely visual/blocking scenery; zero floor traps).
+	#    Carve organic 3-9 cell pools inside spacious chamber side bays & flanking the boss sanctum.
+	var try_pool_cell := func(c: Vector2i) -> bool:
+		if not floor_cells.has(c) or protected.has(c) or blocking_cells.has(c) or chest_cells.has(c):
+			return false
+		# Keep narrow core corridors open so hero paths cleanly around pools.
+		if not cell_room.has(c) and core.has(c):
+			return false
+		blocking_cells[c] = true
+		if not _swamp_level_connected(floor_cells, blocking_cells, chest_cells, rooms, up_cell, down_cell):
+			blocking_cells.erase(c)
+			return false
+		blood_pools[c] = true
+		floor_kind[c] = "blood_pool"
+		return true
+
+	var pool_seeds: Array[Vector2i] = []
+	var featured_pool_cells: Array[Vector2i] = []
+	for ri in rooms.size():
+		var r: Rect2i = rooms[ri]
+		var is_boss_r := boss_room.has_area() and r == boss_room
+		if ri == 0:
+			# Guarantee 1-2 dramatic blood-red corrupted oasis pools right in the Level 1/arrival chamber
+			# (offset 2-4 cells from up_cell so immediately visible without blocking arrival).
+			var p0 := r.position
+			var p1 := r.end - Vector2i.ONE
+			for cand: Vector2i in [
+				Vector2i(p0.x + 1, p0.y + 1), Vector2i(p1.x - 1, p0.y + 1),
+				Vector2i(p0.x + 1, p1.y - 1), Vector2i(p1.x - 1, p1.y - 1),
+				up_cell + Vector2i(-3, -1), up_cell + Vector2i(3, -1),
+				up_cell + Vector2i(-3, 1), up_cell + Vector2i(3, 1),
+			]:
+				if floor_cells.has(cand) and not protected.has(cand):
+					pool_seeds.append(cand)
+					if pool_seeds.size() >= 2:
+						break
+		elif is_boss_r:
+			# Dramatic twin blood pools flanking the Crimson Wendigo sanctum (visible near boss & portal!).
+			pool_seeds.append(Vector2i(r.position.x + 2, r.position.y + 2))
+			pool_seeds.append(Vector2i(r.end.x - 3, r.position.y + 2))
+			pool_seeds.append(Vector2i(r.position.x + 2, r.end.y - 3))
+		elif r.size.x >= 7 and r.size.y >= 7 and posmod(hash([seed_base, "pool_rm", ri]), 10) < 7:
+			var px := r.position.x + 1 if posmod(ri, 2) == 0 else r.end.x - 2
+			var py := r.position.y + 1 if posmod(ri / 2, 2) == 0 else r.end.y - 2
+			pool_seeds.append(Vector2i(px, py))
+
+	for si in pool_seeds.size():
+		var seed_c := pool_seeds[si]
+		var in_featured := (rooms.size() > 0 and (rooms[0] as Rect2i).grow(2).has_point(seed_c)) \
+			or (boss_room.has_area() and boss_room.grow(2).has_point(seed_c))
+		var want_cells := rng.randi_range(5, 8) if in_featured else rng.randi_range(4, 7)
+		var frontier: Array[Vector2i] = [seed_c]
+		var placed := 0
+		var tried := {}
+		while placed < want_cells and not frontier.is_empty():
+			var idx := rng.randi_range(0, frontier.size() - 1)
+			var cur: Vector2i = frontier[idx]
+			frontier.remove_at(idx)
+			if tried.has(cur):
+				continue
+			tried[cur] = true
+			if try_pool_cell.call(cur):
+				placed += 1
+				if in_featured:
+					featured_pool_cells.append(cur)
+				for d in _CARDINALS:
+					var nb := cur + d
+					if not tried.has(nb) and floor_cells.has(nb):
+						frontier.append(nb)
+
+	# Guarantee charred leaning palms & deadwood logs framing the arrival-room and boss-sanctum blood pools
+	# so both zones unmistakably read as a subterranean corrupted oasis!
+	var oasis_palms := ["palm_tall_a", "palm_tall_b", "palm_med"]
+	var oasis_logs := ["desert_log", "desert_branch"]
+	var featured_palms := 0
+	var featured_logs := 0
+	for pcell in featured_pool_cells:
+		var in_boss := boss_room.has_area() and boss_room.grow(2).has_point(pcell)
+		for d in _CARDINALS:
+			var nb := pcell + d
+			if not floor_cells.has(nb) or blocking_cells.has(nb) or prop_cells.has(nb) or chest_cells.has(nb):
+				continue
+			if featured_palms < 5 and not protected.has(nb):
+				var pk := String(oasis_palms[posmod(featured_palms, oasis_palms.size())])
+				if try_block_prop.call(nb, pk, "desert_flora", true, in_boss):
+					featured_palms += 1
+					break
+			elif featured_logs < 4 and nb != up_cell and nb != down_cell:
+				var lk := String(oasis_logs[posmod(featured_logs, oasis_logs.size())])
+				prop_cells[nb] = true
+				corrupted_props.append({
+					"cell": nb, "kind": lk, "sheet": "desert_flora",
+					"blocks": false, "tall": false, "flat": false, "boss": in_boss,
+				})
+				featured_logs += 1
+				break
+
+	# 3. Frame the Level 3 boss sanctum entry & perimeter with weathered sandstone pillars,
+	#    carved balustrades, glowing cyan obsidian fins, and creeping purple vines (no doorway arch).
+	var sanctum_entry := Vector2i(-999999, -999999)
+	if boss_room.has_area():
+		if not boss_doorways.is_empty():
+			sanctum_entry = boss_doorways[boss_doorways.size() / 2]
+		else:
+			sanctum_entry = Vector2i(boss_center.x, boss_room.position.y + 1)
+		var br0 := boss_room.position
+		var br1 := boss_room.end - Vector2i.ONE
+		# Frame the sanctum entry flanks with weathered sandstone pillars, balustrades, and vines.
+		var entry_horiz := sanctum_entry.y <= br0.y + 1 or sanctum_entry.y >= br1.y - 1
+		var flank_offsets: Array[Vector2i] = [Vector2i(-2, 0), Vector2i(2, 0), Vector2i(-2, 1), Vector2i(2, 1)]
+		if not entry_horiz:
+			flank_offsets = [Vector2i(0, -2), Vector2i(0, 2), Vector2i(1, -2), Vector2i(1, 2)]
+		for fi in flank_offsets.size():
+			var fc := sanctum_entry + flank_offsets[fi]
+			if not boss_room.has_point(fc):
+				continue
+			if fi < 2:
+				var pk := "cavern_pillar_a" if fi == 0 else "cavern_pillar_b"
+				try_block_prop.call(fc, pk, "corrupted_oasis", true, true)
+			else:
+				var bk := "sandstone_balustrade_x" if entry_horiz else "sandstone_balustrade_y"
+				try_block_prop.call(fc, bk, "corrupted_oasis", false, true)
+		# Flanking obsidian cyan fins, carved balustrades, and cavern pillars around the Boss Sanctum perimeter.
+		for fc: Vector2i in [
+			Vector2i(br0.x + 2, br0.y + 1), Vector2i(br1.x - 2, br0.y + 1),
+			Vector2i(br0.x + 1, br1.y - 2), Vector2i(br1.x - 1, br1.y - 2),
+		]:
+			var fk := "obsidian_fin_cyan_a" if posmod(fc.x + fc.y, 2) == 0 else "obsidian_fin_cyan_b"
+			try_block_prop.call(fc, fk, "corrupted_oasis", true, true)
+		for pc: Vector2i in [
+			Vector2i(br0.x + 2, br0.y + 3), Vector2i(br1.x - 2, br0.y + 3),
+			Vector2i(br0.x + 2, br1.y - 2), Vector2i(br1.x - 2, br1.y - 2),
+		]:
+			var pk := "cavern_pillar_a" if posmod(pc.x, 2) == 0 else "cavern_pillar_b"
+			try_block_prop.call(pc, pk, "corrupted_oasis", true, true)
+		for bx in range(br0.x + 3, br1.x - 2, 3):
+			try_block_prop.call(Vector2i(bx, br0.y), "sandstone_balustrade_x", "corrupted_oasis", false, true)
+		for by in range(br0.y + 3, br1.y - 2, 3):
+			try_block_prop.call(Vector2i(br0.x, by), "sandstone_balustrade_y", "corrupted_oasis", false, true)
+
+	# 4. Sandstone balustrades, cavern pillars, obsidian fins, and charred desert ruins in chambers.
+	var ruins_placed := 0
+	for ri in rooms.size():
+		var r: Rect2i = rooms[ri]
+		if boss_room.has_area() and r == boss_room:
+			continue
+		var p0 := r.position
+		var p1 := r.end - Vector2i.ONE
+		# Cavern pillars inside medium/large chambers.
+		if r.size.x >= 8 and r.size.y >= 8:
+			for pc: Vector2i in [
+				Vector2i(p0.x + 2, p0.y + 2), Vector2i(p1.x - 2, p0.y + 2),
+				Vector2i(p0.x + 2, p1.y - 2), Vector2i(p1.x - 2, p1.y - 2),
+			]:
+				if posmod(hash([seed_base, "pil", pc.x, pc.y]), 10) < 6:
+					var pk := "cavern_pillar_a" if posmod(pc.x + pc.y, 2) == 0 else "cavern_pillar_b"
+					try_block_prop.call(pc, pk, "corrupted_oasis", true, false)
+		# Ruined sandstone balustrades along back/side room rims.
+		for bx in range(p0.x + 1, p1.x, 3):
+			if posmod(hash([seed_base, "balx", bx, p0.y]), 10) < 4:
+				try_block_prop.call(Vector2i(bx, p0.y), "sandstone_balustrade_x", "corrupted_oasis", false, false)
+		for by in range(p0.y + 1, p1.y, 3):
+			if posmod(hash([seed_base, "baly", p0.x, by]), 10) < 4:
+				try_block_prop.call(Vector2i(p0.x, by), "sandstone_balustrade_y", "corrupted_oasis", false, false)
+		# Occasional charred reused desert_ruins arch/colonnade tucked against back corner.
+		if ri > 0 and ruins_placed < 3 and posmod(hash([seed_base, "ruin", ri]), 3) == 0:
+			var rkind := "ruin_arch_gate" if ruins_placed % 2 == 0 else "ruin_colonnade"
+			for rc: Vector2i in [Vector2i(p0.x + 1, p0.y), Vector2i(p1.x - 1, p0.y), Vector2i(p0.x, p0.y + 1)]:
+				if try_block_prop.call(rc, rkind, "desert_ruins", true, false):
+					ruins_placed += 1
+					break
+
+	# 5. Purple thorny vine clusters & charred reused desert_flora (leaning palms, deadwood, dry shrubs).
+	var vines := 0
+	var flora := 0
+	var vine_kinds := ["purple_vines_a", "purple_vines_b", "purple_vines_c"]
+	var flora_tall := ["palm_tall_a", "palm_tall_b", "palm_med"]
+	var flora_low := ["desert_log", "desert_branch", "shrub_twig", "shrub_straw"]
+	for c in sorted_floor:
+		if blocking_cells.has(c) or prop_cells.has(c) or chest_cells.has(c) or c == up_cell or c == down_cell:
+			continue
+		var in_boss := boss_room.has_area() and boss_room.has_point(c)
+		var near_pool := false
+		for d in _CARDINALS:
+			if blood_pools.has(c + d):
+				near_pool = true
+				break
+		var h := posmod(hash([seed_base, "co_decor", c.x, c.y]), 100)
+		if (wall_adj.has(c) or near_pool) and vines < 28 and h < 14:
+			var vk := String(vine_kinds[posmod(h, 3)])
+			if not protected.has(c) and h < 8:
+				if try_block_prop.call(c, vk, "corrupted_oasis", false, in_boss):
+					vines += 1
+			else:
+				prop_cells[c] = true
+				corrupted_props.append({
+					"cell": c, "kind": vk, "sheet": "corrupted_oasis",
+					"blocks": false, "tall": false, "flat": false, "boss": in_boss,
+				})
+				vines += 1
+		elif (wall_adj.has(c) or near_pool) and flora < 18 and h >= 14 and h < 22:
+			if not protected.has(c) and near_pool and h < 17:
+				var pk := String(flora_tall[posmod(h, flora_tall.size())])
+				if try_block_prop.call(c, pk, "desert_flora", true, in_boss):
+					flora += 1
+			else:
+				var lk := String(flora_low[posmod(h, flora_low.size())])
+				prop_cells[c] = true
+				corrupted_props.append({
+					"cell": c, "kind": lk, "sheet": "desert_flora",
+					"blocks": false, "tall": false, "flat": false, "boss": in_boss,
+				})
+				flora += 1
+		elif String(floor_kind.get(c, "sand")) == "scorched" and h >= 22 and h < 28:
+			var sk := "scorched_earth_a" if h % 2 == 0 else "scorched_earth_b"
+			prop_cells[c] = true
+			corrupted_props.append({
+				"cell": c, "kind": sk, "sheet": "corrupted_oasis",
+				"blocks": false, "tall": false, "flat": true, "boss": in_boss,
+			})
+
+	layout["floor_kind"] = floor_kind
+	layout["blood_pools"] = blood_pools
+	layout["oasis_floor_seed"] = seed_base
+	layout["corrupted_props"] = corrupted_props
+	layout["blocking_cells"] = blocking_cells
+	if sanctum_entry.x > -900000:
+		layout["boss_sanctum_entry"] = sanctum_entry

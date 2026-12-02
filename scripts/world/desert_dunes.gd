@@ -2,9 +2,16 @@ class_name DesertDunes
 extends RefCounted
 ## Continuous asymmetric sinuous desert dune heightfield (tuned in data/desert.json).
 ## Sampled by DuneMeshView, WorldGenerator.surface_level(), Walker.visual, and lifted desert props.
-## Also carves negative sunken lakebed depressions (-0.88..-1.12 levels) underneath desert oasis pools.
+## Also carves negative sunken lakebed depressions (-0.88..-1.12 levels) underneath desert oasis pools
+## AND smooth dry downhill crater bowls (-1.25 levels) with continuous scorch weights around Corrupted Oasis POIs.
 
 const FLAT_CACHE_MAX := 65536
+const CRATER_BOWL_OFFSET := Vector2(-0.5, -6.5)  # geometric center of 12x12 crater_pit relative to front portal lip `center`
+const CRATER_INNER_R := 7.0  # flat sunken pit floor radius (12x12 circular crater_pit + front portal lip at r=6.52)
+const CRATER_OUTER_R := 28.0  # outer bowl rim radius where elevation smoothly returns to 0.0
+const CRATER_DEPTH_MAX := 1.65  # smooth downhill crater depression in levels (~53 px at level_px = 32)
+const CRATER_FLAT_R := 29.5  # dunes stay flat at 0.0 inside this radius before rising out to CRATER_FLAT_OUTER_R
+const CRATER_FLAT_OUTER_R := 36.5
 
 var _gen_ref: WeakRef
 var _seed: int
@@ -192,11 +199,32 @@ func _compute_flat_weight(g: WorldGenerator, cell: Vector2i) -> float:
 	if g.pois != null:
 		var p_here := g.pois.poi_at(cell)
 		if not p_here.is_empty():
-			return 0.0
+			if String(p_here.get("type", "")) == "corrupted_oasis":
+				var co_here_ctr: Vector2i = p_here["center"]
+				var d_here := (Vector2(cell) - (Vector2(co_here_ctr) + CRATER_BOWL_OFFSET)).length()
+				if d_here <= CRATER_FLAT_R:
+					return 0.0
+				if d_here < CRATER_FLAT_OUTER_R:
+					w = minf(w, smoothstep(CRATER_FLAT_R, CRATER_FLAT_OUTER_R, d_here))
+					if w <= 0.001:
+						return 0.0
+			else:
+				return 0.0
+		# Corrupted Oasis craters carve a smooth 2x sunken bowl (r <= 28..29.5, flat_weight = 0),
+		# then transition smoothly onto surrounding normal golden desert dunes (r = 29.5..36.5).
+		var co_near := _nearest_corrupted_oasis_center(g, cell, 44)
+		if co_near.x != 9999999:
+			var d_co := (Vector2(cell) - (Vector2(co_near) + CRATER_BOWL_OFFSET)).length()
+			if d_co <= CRATER_FLAT_R:
+				return 0.0
+			if d_co < CRATER_FLAT_OUTER_R:
+				w = minf(w, smoothstep(CRATER_FLAT_R, CRATER_FLAT_OUTER_R, d_co))
+				if w <= 0.001:
+					return 0.0
 		var fr := ceili(_flatten_road)
 		for d: Vector2i in [Vector2i(fr, 0), Vector2i(-fr, 0), Vector2i(0, fr), Vector2i(0, -fr)]:
 			var pn := g.pois.poi_at(cell + d)
-			if not pn.is_empty():
+			if not pn.is_empty() and String(pn.get("type", "")) != "corrupted_oasis":
 				var pr: Rect2i = pn.get("rect", Rect2i(pn["center"], Vector2i.ONE))
 				var dx := maxf(float(pr.position.x - cell.x), maxf(0.0, float(cell.x - (pr.end.x - 1))))
 				var dy := maxf(float(pr.position.y - cell.y), maxf(0.0, float(cell.y - (pr.end.y - 1))))
@@ -220,10 +248,96 @@ func _compute_flat_weight(g: WorldGenerator, cell: Vector2i) -> float:
 	return clampf(w, 0.0, 1.0)
 
 
+## Fast region-cached lookup for the nearest surface `corrupted_oasis` POI center within `max_pad`
+## cells of `cell`, or Vector2i(9999999, 0) if none.
+func _nearest_corrupted_oasis_center(g: WorldGenerator, cell: Vector2i, max_pad: int = 24) -> Vector2i:
+	if g == null or g.pois == null or g._scale < 3:
+		return Vector2i(9999999, 0)
+	if Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return Vector2i(9999999, 0)
+	var base_reg := g.pois.region_of(cell)
+	var rsz := g.pois.region
+	var local_x := posmod(cell.x, rsz)
+	var local_y := posmod(cell.y, rsz)
+	var rx_min := -1 if local_x < max_pad else 0
+	var rx_max := 1 if local_x > rsz - max_pad else 0
+	var ry_min := -1 if local_y < max_pad else 0
+	var ry_max := 1 if local_y > rsz - max_pad else 0
+	var best := Vector2i(9999999, 0)
+	var best_d2 := float(max_pad * max_pad)
+	for dry in range(ry_min, ry_max + 1):
+		for drx in range(rx_min, rx_max + 1):
+			var rr := base_reg + Vector2i(drx, dry)
+			var ro := g.pois.rolled(rr)
+			if String(ro.get("type", "")) == "corrupted_oasis":
+				var co_ctr: Vector2i = ro["center"]
+				var d2 := (Vector2(cell) - (Vector2(co_ctr) + CRATER_BOWL_OFFSET)).length_squared()
+				if d2 < best_d2:
+					best_d2 = d2
+					best = co_ctr
+	return best
+
+
+## Smooth C1-continuous downhill depression (positive levels, subtracted from height) inside a
+## Corrupted Oasis empty-lakebed crater bowl: 0.0 outside r ≈ 27..29, sloping smoothly downhill
+## across r = 28 -> 7.0 down to CRATER_DEPTH_MAX (1.65 levels = ~53 px lower) across the 12x12 pit floor!
+func crater_depth_at(p: Vector2) -> float:
+	var g := _g()
+	if g == null or g.pois == null or g._scale < 3:
+		return 0.0
+	var cell := Vector2i(roundi(p.x), roundi(p.y))
+	var co_ctr := _nearest_corrupted_oasis_center(g, cell, 38)
+	if co_ctr.x == 9999999:
+		return 0.0
+	var bowl_ctr := Vector2(co_ctr) + CRATER_BOWL_OFFSET
+	var dp := p - bowl_ctr
+	var r := dp.length()
+	if r >= CRATER_FLAT_R:
+		return 0.0
+	var ang := atan2(dp.y, dp.x)
+	var r_rim := CRATER_OUTER_R + 0.70 * sin(ang * 3.0 + float(co_ctr.x) * 0.17) + 0.45 * cos(ang * 5.0 - float(co_ctr.y) * 0.13)
+	if r >= r_rim:
+		return 0.0
+	if r <= CRATER_INNER_R:
+		return CRATER_DEPTH_MAX
+	var t := clampf((r_rim - r) / maxf(r_rim - CRATER_INNER_R, 1.0), 0.0, 1.0)
+	var s := t * t * (3.0 - 2.0 * t)
+	return s * CRATER_DEPTH_MAX
+
+
+## Smooth organic scorched-earth weight in [0, 1] around every Corrupted Oasis crater (2x scale):
+##   - ~1.0 solidly across the entire inner bowl (r <= ~20..22)
+##   - noise-modulated organic feather across r = 19..29 into normal sunlit golden desert
+##   - strictly 0.0 outside r >= 31.0.
+func scorch_weight_at(p: Vector2) -> float:
+	var g := _g()
+	if g == null or g.pois == null or g._scale < 3:
+		return 0.0
+	var cell := Vector2i(roundi(p.x), roundi(p.y))
+	var co_ctr := _nearest_corrupted_oasis_center(g, cell, 40)
+	if co_ctr.x == 9999999:
+		return 0.0
+	var bowl_ctr := Vector2(co_ctr) + CRATER_BOWL_OFFSET
+	var dp := p - bowl_ctr
+	var r := dp.length()
+	if r >= 31.0:
+		return 0.0
+	if r <= 17.5:
+		return 1.0
+	var ang := atan2(dp.y, dp.x)
+	var lobe := 1.45 * sin(ang * 5.0 + float(co_ctr.x) * 0.13) + 1.05 * cos(ang * 3.0 - float(co_ctr.y) * 0.17)
+	var n_warp := _secondary.get_noise_2d(p.x * 0.9, p.y * 0.9) * 2.4 + _warp.get_noise_2d(p.x * 1.6, p.y * 1.6) * 1.3
+	var r_eff := r - (lobe + n_warp) * smoothstep(17.5, 22.5, r)
+	var raw := 1.0 - smoothstep(20.5, 28.5, r_eff)
+	var env := 1.0 - smoothstep(28.0, 31.0, r)
+	return clampf(raw * env, 0.0, 1.0)
+
+
 ## Continuous height (in height levels) at any floating-point cell position:
 ##   - [0, max_levels] across open desert dunes
 ##   - 0.0 at biome borders, oasis rims, ruins, roads, and non-desert biomes
-##   - negative (-0.88..-1.12 at pool center) inside sunken oasis lakebeds!
+##   - negative (-0.88..-1.12 at pool center) inside sunken oasis lakebeds
+##   - negative (down to -1.25 levels at pit floor) inside Corrupted Oasis crater bowls!
 func dune_height(cell_f: Vector2) -> float:
 	var ix := floori(cell_f.x)
 	var iy := floori(cell_f.y)
@@ -236,10 +350,12 @@ func dune_height(cell_f: Vector2) -> float:
 	var fw := lerpf(lerpf(w00, w10, fx), lerpf(w01, w11, fx), fy)
 	var h := raw_dune_height(cell_f) * fw if fw > 0.0001 else 0.0
 	var g := _g()
-	if g != null and g.desert_oases != null and fw < 0.05:
-		var bd := g.desert_oases.basin_depth_at(cell_f)
-		if bd > 0.0:
-			h -= bd
+	if g != null and fw < 0.05:
+		var bd := g.desert_oases.basin_depth_at(cell_f) if g.desert_oases != null else 0.0
+		var cd := crater_depth_at(cell_f)
+		var dep := maxf(bd, cd)
+		if dep > 0.0:
+			h -= dep
 	return h
 
 

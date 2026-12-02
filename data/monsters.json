@@ -66,6 +66,26 @@
 			"on_hit_dot": { "kind": "venom", "dps": 1.5, "seconds": 3.0 },
 			"loot": { "gold": [22, 46], "items": { "spellbook:saltglass_almanac": 0.05, "moonstone:trinket": 0.02, "glacial_staff:ash_logs": 0.06 } }
 		},
+		"corrupted_ophidian_warrior": {
+			"name": "Corrupted Ophidian Warrior", "hp": 112, "damage": [11, 20], "swing_seconds": 2.3, "skill": 68, "armor": 6,
+			"speed": 2.6, "aggro": 8, "body": ["ophidian_warrior"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"corrupted_tint": { "dark": [0.16, 0.10, 0.18], "accent": [1.0, 0.14, 0.20], "intensity": 0.88 },
+			"on_hit_dot": { "kind": "bleed", "dps": 3.5, "seconds": 4.0 },
+			"loot": { "gold": [36, 72], "items": { "bandage": 0.35, "gold_ore": 0.16, "mithril_ore": 0.06, "spell_glow": 0.04 } }
+		},
+		"corrupted_ophidian_slinger": {
+			"name": "Corrupted Ophidian Slinger", "hp": 76, "damage": [10, 18], "swing_seconds": 2.2, "skill": 66, "armor": 3,
+			"speed": 2.7, "aggro": 9, "attack_range": 5, "projectile": "corrupted_bolt", "body": ["ophidian_slinger"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"corrupted_tint": { "dark": [0.18, 0.11, 0.20], "accent": [1.0, 0.16, 0.22], "intensity": 0.86 },
+			"loot": { "gold": [32, 64], "items": { "bandage": 0.3, "arrows": 0.4, "silver_ore": 0.18 } }
+		},
+		"corrupted_ophidian_shaman": {
+			"name": "Corrupted Ophidian Shaman", "hp": 82, "damage": [12, 22], "swing_seconds": 2.5, "skill": 70, "armor": 2,
+			"speed": 2.5, "aggro": 9, "attack_range": 5.5, "projectile": "crimson_hex_bolt", "body": ["ophidian_shaman"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"corrupted_tint": { "dark": [0.14, 0.08, 0.18], "accent": [1.0, 0.10, 0.22], "intensity": 0.90 },
+			"on_hit_dot": { "kind": "crimson_curse", "dps": 4.5, "seconds": 4.5 },
+			"loot": { "gold": [40, 82], "items": { "spellbook:saltglass_almanac": 0.08, "moonstone:trinket": 0.05, "spell_glow": 0.08, "emberheart_staff:ash_logs": 0.06 } }
+		},
 		"giant_serpent": {
 			"name": "Giant Serpent", "hp": 58, "damage": [5, 10], "swing_seconds": 2.3, "skill": 50, "armor": 2,
 			"speed": 2.4, "aggro": 7, "body": ["giant_serpent"], "weapon": "", "tint": [1.0, 1.0, 1.0], "name_height": 126.0,
@@ -159,6 +179,63 @@
 					"spellbook:pale_moon_vellum": 0.15,
 					"glacial_staff:ash_logs": 0.14,
 					"emberheart_staff:ash_logs": 0.12
+				}
+			}
+		},
+		"crimson_wendigo": {
+			"name": "Crimson Wendigo", "is_boss": true, "hp": 340, "damage": [18, 30], "swing_seconds": 1.9, "skill": 78, "armor": 6,
+			"speed": 4.4, "aggro": 12, "attack_range": 1.5,
+			"body": ["crimson_wendigo"], "fallback_body": ["undead_wolf"], "weapon": "", "tint": [1.0, 1.0, 1.0], "name_height": 255.0,
+			"dancer_columns": 32,
+			"fallback_corrupted_tint": { "dark": [0.22, 0.05, 0.08], "accent": [1.0, 0.14, 0.20], "intensity": 0.90 },
+			"dancer_boss": {
+				"strafe_speed": 6.2,
+				"strafe_duration": 0.72,
+				"strafe_radius": 2.6,
+				"strafe_cooldown": 2.4,
+				"phase2_hp_ratio": 0.5,
+				"phase2_speed_mult": 1.35,
+				"wide_slash": {
+					"radius": 3.4,
+					"telegraph": 0.75,
+					"combo_telegraph": 0.42,
+					"cooldown": 5.5,
+					"damage_mult": 1.55,
+					"dot": { "kind": "bleed", "dps": 6.0, "seconds": 4.0 }
+				},
+				"lunge": {
+					"min_range": 2.2,
+					"max_range": 5.5,
+					"telegraph": 0.55,
+					"dash_duration": 0.28,
+					"cooldown": 6.2,
+					"damage_mult": 1.45,
+					"impact_radius": 1.75
+				},
+				"bite": {
+					"range": 1.6,
+					"cooldown": 3.6,
+					"damage_mult": 1.35,
+					"lifesteal": 0.0,
+					"dot": { "kind": "bleed", "dps": 5.0, "seconds": 4.0 }
+				}
+			},
+			"loot": {
+				"gold": [380, 680],
+				"items": {
+					"bandage": 1.0,
+					"gold_ore": 0.75,
+					"mithril_ore": 0.45,
+					"starsteel_ore": 0.20,
+					"spell_glow": 0.35,
+					"scroll_storm": 0.40,
+					"moonstone:trinket": 0.25,
+					"spellbook:saltglass_almanac": 0.28,
+					"spellbook:black_lantern_codex": 0.22,
+					"spellbook:last_ember_grimoire": 0.18,
+					"emberheart_staff:ash_logs": 0.18,
+					"earthshaker_greatstaff:ironbark_logs": 0.14,
+					"stormfletch_quiver:leather": 0.16
 				}
 			}
 		},

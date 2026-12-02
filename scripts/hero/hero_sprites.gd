@@ -38,6 +38,16 @@ const ANIMS := {
 	"cast": [24, 4, 8.0, false],
 	"shoot": [28, 4, 8.0, false],
 }
+## Custom 32-frame boss dancer layout (`crimson_wendigo`): stance 0..3, run 4..13,
+## wide_slash 14..19, lunge_bite 20..25, die 26..31.
+const DANCER_ANIMS := {
+	"stance": [0, 4, 6.0, true],
+	"run": [4, 10, 16.0, true],
+	"wide_slash": [14, 6, 16.0, false],
+	"lunge_bite": [20, 6, 16.0, false],
+	"die": [26, 6, 10.0, false],
+	"swing": [14, 6, 16.0, false],
+}
 
 ## Rows where the weapon hand is on the far side of the body, so the weapon is drawn behind.
 const WEAPON_BEHIND_ROWS: Array[int] = [0, 1, 2]
@@ -114,14 +124,16 @@ static func build(body_layers: Array[String], weapon: String, columns: int = COL
 	frames.remove_animation("default")
 	if sc != 1.0:
 		frames.set_meta("char_scale", sc)
-	for anim: String in ANIMS:
-		var spec: Array = ANIMS[anim]
+	var anim_table: Dictionary = DANCER_ANIMS if (columns >= 32 and not body_layers.is_empty() and body_layers[0] == "crimson_wendigo") else ANIMS
+	var pace := 1.0 if anim_table == DANCER_ANIMS else Walker.PACE
+	for anim: String in anim_table:
+		var spec: Array = anim_table[anim]
 		if int(spec[0]) + int(spec[1]) > columns:
 			continue
 		for row in ROWS:
 			var anim_name := "%s_%s" % [anim, DIR_NAMES[row]]
 			frames.add_animation(anim_name)
-			frames.set_animation_speed(anim_name, float(spec[2]) * Walker.PACE)
+			frames.set_animation_speed(anim_name, float(spec[2]) * pace)
 			frames.set_animation_loop(anim_name, spec[3])
 			for i in int(spec[1]):
 				var at := AtlasTexture.new()
@@ -213,10 +225,12 @@ const VIRTUAL_ANCHOR := Vector2(384, 512)
 const PAGE := 4096
 ## Seconds each game animation lasts (frame rates follow from each layer's frame count).
 const DURATION := {"stance": 1.0, "run": 0.62, "swing": 0.6, "block": 0.5, "die": 0.8, "cast": 0.55, "shoot": 0.55,
+	"wide_slash": 0.38, "lunge_bite": 0.38,
 	"stand": 1.0, "walk": 0.9, "graze": 1.6}
 ## Which rendered animation plays as each game animation (first one the layer has).
 const SOURCES := {"stance": ["stance"], "run": ["run"], "block": ["block"], "die": ["die"], "cast": ["throw", "cast"],
-	"shoot": ["shoot"], "swing": ["swing"], "stand": ["stand"], "walk": ["walk"], "graze": ["graze"]}
+	"shoot": ["shoot"], "swing": ["swing"], "wide_slash": ["wide_slash", "slash", "swing"],
+	"lunge_bite": ["lunge_bite", "stab", "swing"], "stand": ["stand"], "walk": ["walk"], "graze": ["graze"]}
 ## The attack each weapon swings with (tools/blender/hero_anims.py WEAPON_ANIM).
 const WEAPON_ANIM := {
 	"dagger": "stab", "sword": "slash", "battle_axe": "chop", "spear": "stab",
@@ -344,7 +358,7 @@ static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:
 	if game_anim == "swing" and weapon != "":
 		names = [WEAPON_ANIM.get(weapon, "slash")] + names
 	elif game_anim == "swing":
-		names = ["slash", "swing"]
+		names = ["slash", "swing", "wide_slash", "lunge_bite"]
 	for n: String in names:
 		if anims.has(n):
 			return n
@@ -370,7 +384,13 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 	var virtual := VIRTUAL * sc
 	var virtual_anchor := VIRTUAL_ANCHOR * sc
 	var game_anims: Array = ["stance", "run"] if walk_only else ANIMS.keys()
-	var animal_rows := (base.get("anims", {}) as Dictionary).has("stand")  # animal sheets were rendered one row (45 degrees) ahead of the hero's
+	var base_anims: Dictionary = base.get("anims", {})
+	var is_dancer := not walk_only and (base_anims.has("wide_slash") or base_anims.has("lunge_bite"))
+	if is_dancer:
+		for extra_anim: String in ["wide_slash", "lunge_bite"]:
+			if base_anims.has(extra_anim) and not game_anims.has(extra_anim):
+				game_anims.append(extra_anim)
+	var animal_rows := base_anims.has("stand")  # animal sheets were rendered one row (45 degrees) ahead of the hero's
 	if animal_rows:
 		game_anims = ["stand", "walk", "graze"]
 	# Compose every frame: union of the layers' rects, then each layer blended in order.
@@ -488,9 +508,15 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 			at.margin = Rect2(Vector2(f[4], f[5]) + virtual_anchor, virtual - Vector2(img.get_size()))
 		at.filter_clip = true
 		frames.add_frame(anim_name, at)
+	var fps_override: Dictionary = base.get("fps", {})
 	for anim_name in frames.get_animation_names():
 		var ga := String(anim_name).rsplit("_", true, 1)[0]
-		frames.set_animation_speed(anim_name, frames.get_frame_count(anim_name) / float(DURATION.get(ga, 0.6)) * Walker.PACE)
+		if fps_override.has(ga):
+			frames.set_animation_speed(anim_name, float(fps_override[ga]))
+		elif is_dancer and DANCER_ANIMS.has(ga):
+			frames.set_animation_speed(anim_name, float((DANCER_ANIMS[ga] as Array)[2]))
+		else:
+			frames.set_animation_speed(anim_name, frames.get_frame_count(anim_name) / float(DURATION.get(ga, 0.6)) * Walker.PACE)
 	return frames
 
 

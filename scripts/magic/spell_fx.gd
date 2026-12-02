@@ -6,14 +6,18 @@ extends Node2D
 
 const LIFE := {
 	"bolt": 0.75, "lich_bolt": 0.75, "venom_bolt": 0.75, "void_hex_bolt": 0.78,
+	"corrupted_bolt": 0.72, "crimson_hex_bolt": 0.78,
 	"strike": 0.4, "pillar": 0.6, "chain": 0.6, "flash": 0.6, "heal": 1.2,
 	"wave": 0.6, "nova": 0.7,
 	"void_telegraph": 1.4, "void_nova": 0.95, "cursed_mire": 6.0,
+	"crimson_slash_telegraph": 0.75, "crimson_wide_slash": 0.55,
+	"crimson_lunge_telegraph": 0.55, "crimson_pounce": 0.52,
+	"crimson_bite": 0.42, "crimson_afterimage": 0.38, "crimson_frenzy_aura": 0.85,
 }
-## Kinds that last as long as the spell does: the last number in `to` is how long (bubble, cloud, wall, void_telegraph, cursed_mire).
-const LASTING := ["bubble", "cloud", "wall", "void_telegraph", "cursed_mire"]
+## Kinds that last as long as the spell does: the last number in `to` is how long.
+const LASTING := ["bubble", "cloud", "wall", "void_telegraph", "cursed_mire", "crimson_slash_telegraph", "crimson_lunge_telegraph"]
 ## Ground-level AoE rings and hazard pools drawn underfoot (z_index = 2).
-const GROUND_FX := ["void_telegraph", "cursed_mire"]
+const GROUND_FX := ["void_telegraph", "cursed_mire", "crimson_slash_telegraph", "crimson_lunge_telegraph"]
 ## Screen semi-axes (px) of a 1-cell Euclidean circle in 64x32 isometric projection (32*sqrt(2), 16*sqrt(2)).
 const ISO_CELL_RX := 45.254834
 const ISO_CELL_RY := 22.627417
@@ -22,11 +26,19 @@ static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: C
 	if parent == null or FloatingText.muted:
 		return null
 	var f := SpellFx.new()
+	# Anchor the node at `from` and keep all draw geometry local around Vector2.ZERO so polygons
+	# keep full float32 precision even in deep dungeons millions of pixels from world origin!
+	f.position = from
 	f.z_index = 2 if kind in GROUND_FX else 70
 	f.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	f._kind = kind
-	f._from = from
-	f._to = to
+	f._from = Vector2.ZERO
+	var local_to: Array = []
+	local_to.resize(to.size())
+	for i in to.size():
+		var item: Variant = to[i]
+		local_to[i] = (item as Vector2) - from if item is Vector2 else item
+	f._to = local_to
 	f._color = color
 	f._life = float(LIFE.get(kind, 0.5))
 	if kind in LASTING and not to.is_empty() and (to[to.size() - 1] is float or to[to.size() - 1] is int):
@@ -84,7 +96,7 @@ func _draw() -> void:
 				for i in 8:
 					var ang := TAU * i / 8.0 + _seed
 					draw_circle(b + Vector2(cos(ang), sin(ang) * 0.8) * (8.0 + 36.0 * burst), 3.0 * (1.0 - burst), Color(1.0, 0.8, 0.3, 1.0 - burst))
-		"lich_bolt", "venom_bolt":
+		"lich_bolt", "venom_bolt", "corrupted_bolt", "crimson_hex_bolt":
 			_draw_colored_bolt(u, chest)
 		"void_hex_bolt":
 			_draw_void_hex_bolt(u, chest)
@@ -94,6 +106,20 @@ func _draw() -> void:
 			_draw_void_nova(u)
 		"cursed_mire":
 			_draw_cursed_mire(u)
+		"crimson_slash_telegraph":
+			_draw_crimson_slash_telegraph(u)
+		"crimson_wide_slash":
+			_draw_crimson_wide_slash(u)
+		"crimson_lunge_telegraph":
+			_draw_crimson_lunge_telegraph(u)
+		"crimson_pounce":
+			_draw_crimson_pounce(u)
+		"crimson_bite":
+			_draw_crimson_bite(u)
+		"crimson_afterimage":
+			_draw_crimson_afterimage(u)
+		"crimson_frenzy_aura":
+			_draw_crimson_frenzy_aura(u)
 		"strike":
 			for t: Vector2 in _to:
 				_zigzag(t + Vector2(0, -190), t + Vector2(0, -10), 5.0 * fade + 1.0, Color(1, 1, 1, fade))
@@ -156,7 +182,7 @@ func _draw() -> void:
 			# Flames standing on the wall's cells for as long as it burns.
 			var end3 := clampf((_life - _t) / 1.0, 0.0, 1.0) * clampf(_t / 0.25, 0.0, 1.0)
 			for j in _to.size() - 1:
-				var base: Vector2 = _to[j] - position
+				var base: Vector2 = _to[j]
 				for i in 4:
 					var x := -18.0 + i * 12.0
 					var h := 26.0 + 10.0 * sin(_t * 9.0 + i * 1.9 + j)
@@ -383,6 +409,146 @@ func _draw_cursed_mire(u: float) -> void:
 		_zigzag(lp0, lp1, 1.5, Color(1.0, 1.0, 1.0, 0.92 * env))
 
 
+func _draw_crimson_slash_telegraph(u: float) -> void:
+	var radius_cells := float(_to[0]) if not _to.is_empty() else 3.4
+	var rx := radius_cells * ISO_CELL_RX
+	var ry := radius_cells * ISO_CELL_RY
+	var pulse := 0.72 + 0.28 * sin(_t * (14.0 + 20.0 * u))
+	draw_colored_polygon(_oval(_from, rx, ry, 40), Color(0.45, 0.02, 0.05, 0.16 + 0.20 * u))
+	draw_polyline(_iso_ring(_from, rx + 2.5, ry + 1.25, 52), Color(0.18, 0.01, 0.02, 0.85), 5.5, true)
+	draw_polyline(_iso_ring(_from, rx, ry, 52), Color(1.0, 0.14, 0.20, 0.95 * pulse), 2.8, true)
+	# Sweeping expanding crimson crescent filling toward the rim.
+	var fill_rx := maxf(6.0, rx * u)
+	var fill_ry := maxf(3.0, ry * u)
+	draw_polyline(_iso_ring(_from, fill_rx, fill_ry, 44), Color(1.0, 0.34, 0.28, 0.82 * pulse), 2.4, true)
+	# Dual opposing crescent arcs spinning around the telegraph rim.
+	var rot := _t * 3.8 + _seed
+	for side in 2:
+		var pts := PackedVector2Array()
+		var a0 := rot + float(side) * PI
+		for k in 15:
+			var a := a0 + (float(k) / 14.0) * 1.45
+			pts.append(_from + Vector2(cos(a) * rx * 0.92, sin(a) * ry * 0.92))
+		draw_polyline(pts, Color(1.0, 0.45, 0.38, 0.88 * pulse), 3.6, true)
+
+
+func _draw_crimson_wide_slash(u: float) -> void:
+	var radius_cells := float(_to[0]) if not _to.is_empty() else 3.4
+	var base_ang := float(_to[1]) if _to.size() > 1 else 0.0
+	var fade := clampf(1.0 - u, 0.0, 1.0)
+	var sweep := minf(1.0, u * 1.9)
+	var rx := radius_cells * ISO_CELL_RX * (0.78 + 0.28 * sweep)
+	var ry := radius_cells * ISO_CELL_RY * (0.78 + 0.28 * sweep)
+	var ctr := _from + Vector2(0.0, -26.0)
+	# Huge blazing crimson double-arc sweeping claw ribbons!
+	for arc_i in 2:
+		var offset_a := base_ang + float(arc_i) * PI + u * 2.8
+		var span := 4.4 * sweep
+		for claw in 3:
+			var r_scale := 0.80 + float(claw) * 0.11
+			var pts := PackedVector2Array()
+			for k in 24:
+				var a := offset_a + (float(k) / 23.0 - 0.5) * span
+				pts.append(ctr + Vector2(cos(a) * rx * r_scale, sin(a) * ry * r_scale))
+			var col := Color(0.28, 0.01, 0.03, fade * 0.85) if claw == 0 else (Color(1.0, 0.12, 0.18, fade * 0.95) if claw == 1 else Color(1.0, 0.62, 0.54, fade * 0.92))
+			draw_polyline(pts, col, (13.0 - float(claw) * 3.5) * (0.45 + 0.55 * fade), true)
+	# Ground shock ring & flying crimson blood sparks.
+	draw_polyline(_iso_ring(_from, rx * 0.95, ry * 0.95, 48), Color(1.0, 0.16, 0.22, fade * 0.72), 4.0 * fade + 1.0, true)
+	for i in 12:
+		var ang := TAU * float(i) / 12.0 + _seed + u * 1.4
+		var p0 := ctr + Vector2(cos(ang) * rx * 0.55, sin(ang) * ry * 0.55)
+		var p1 := ctr + Vector2(cos(ang) * rx * (0.95 + 0.22 * u), sin(ang) * ry * (0.95 + 0.22 * u))
+		draw_line(p0, p1, Color(1.0, 0.30, 0.32, fade * 0.9), 2.2, true)
+
+
+func _draw_crimson_lunge_telegraph(u: float) -> void:
+	var target: Vector2 = _to[0] if (not _to.is_empty() and _to[0] is Vector2) else (_from + Vector2(96.0, 0.0))
+	var d := target - _from
+	var dlen := d.length()
+	var dir := d / dlen if dlen > 1.0 else Vector2(1.0, 0.0)
+	var dist := maxf(24.0, dlen)
+	if dlen < 4.0:
+		target = _from + dir * dist
+	var perp := Vector2(-dir.y, dir.x)
+	var half_w := 24.0
+	var pulse := 0.70 + 0.30 * sin(_t * 24.0)
+	# Crimson directional dash lane from boss toward hero (strictly convex quad in local space).
+	var lane := PackedVector2Array([
+		_from - perp * half_w, target - perp * (half_w * 0.85),
+		target + perp * (half_w * 0.85), _from + perp * half_w,
+	])
+	draw_colored_polygon(lane, Color(0.65, 0.04, 0.08, 0.22 + 0.24 * u))
+	draw_polyline(PackedVector2Array([lane[0], lane[1], lane[2], lane[3], lane[0]]), Color(1.0, 0.16, 0.22, 0.95 * pulse), 2.6, true)
+	# Sweeping chevron progress indicator rushing down the lane.
+	var tip := _from.lerp(target, clampf(u, 0.0, 1.0))
+	var back := tip - dir * minf(26.0, dist * 0.35)
+	draw_polyline(PackedVector2Array([back - perp * (half_w * 0.8), tip, back + perp * (half_w * 0.8)]), Color(1.0, 0.52, 0.48, 0.96), 4.0, true)
+
+
+func _draw_crimson_pounce(u: float) -> void:
+	var radius_cells := float(_to[0]) if not _to.is_empty() else 1.75
+	var fade := clampf(1.0 - u, 0.0, 1.0)
+	var expand := 0.35 + 0.85 * minf(1.0, u * 1.5)
+	var rx := radius_cells * ISO_CELL_RX * expand
+	var ry := radius_cells * ISO_CELL_RY * expand
+	draw_colored_polygon(_oval(_from, rx * 0.65, ry * 0.65, 24), Color(0.42, 0.02, 0.05, fade * 0.55))
+	draw_polyline(_iso_ring(_from, rx, ry, 40), Color(1.0, 0.14, 0.20, fade * 0.96), 8.0 * fade + 1.5, true)
+	draw_polyline(_iso_ring(_from, rx * 0.72, ry * 0.72, 32), Color(1.0, 0.65, 0.58, fade * 0.85), 3.0 * fade + 1.0, true)
+	for i in 8:
+		var ang := TAU * float(i) / 8.0 + _seed
+		var p := _from + Vector2(cos(ang) * rx * 0.8, sin(ang) * ry * 0.8 - 18.0 * u)
+		draw_circle(p, 4.0 * fade + 1.0, Color(1.0, 0.22, 0.26, fade))
+
+
+func _draw_crimson_bite(u: float) -> void:
+	var fade := clampf(1.0 - u, 0.0, 1.0)
+	var snap := sin(minf(1.0, u * 2.2) * PI * 0.5)
+	var c := _from + Vector2(0.0, -32.0)
+	var gap := lerpf(26.0, 3.0, snap)
+	# Upper & lower crimson snapping fang arcs closing on the victim.
+	for jaw: float in [-1.0, 1.0]:
+		var pts := PackedVector2Array()
+		for k in 9:
+			var f := (float(k) / 8.0 - 0.5) * 2.0
+			var x := f * 26.0
+			var y: float = jaw * (gap + (1.0 - f * f) * 10.0)
+			pts.append(c + Vector2(x, y))
+		draw_polyline(pts, Color(0.25, 0.01, 0.03, fade * 0.9), 7.5 * fade + 1.5, true)
+		draw_polyline(pts, Color(1.0, 0.18, 0.24, fade * 0.98), 3.5 * fade + 1.0, true)
+		for f_i: float in [-12.0, 0.0, 12.0]:
+			var base := c + Vector2(f_i, jaw * (gap + 5.0))
+			var tip := c + Vector2(f_i * 0.85, jaw * maxf(1.0, gap - 9.0))
+			draw_line(base, tip, Color(1.0, 0.78, 0.74, fade), 2.4, true)
+
+
+func _draw_crimson_afterimage(u: float) -> void:
+	var fade := clampf(1.0 - u, 0.0, 1.0)
+	var prev: Vector2 = _to[0] if (not _to.is_empty() and _to[0] is Vector2) else _from
+	var body := _from + Vector2(0.0, -34.0)
+	var prev_body := prev + Vector2(0.0, -34.0)
+	# Fading crimson spirit-ribbon ghost trail & gaunt horned silhouette.
+	if prev_body.distance_to(body) > 2.0:
+		for k in 3:
+			var oy := float(k - 1) * 14.0
+			var col := Color(1.0, 0.12, 0.20, fade * (0.58 - absf(float(k - 1)) * 0.14))
+			draw_line(prev_body + Vector2(0.0, oy), body + Vector2(0.0, oy), col, (8.0 - absf(float(k - 1)) * 2.5) * fade + 1.0, true)
+	draw_colored_polygon(_oval(body, 14.0 * (0.75 + 0.25 * fade), 28.0 * (0.8 + 0.2 * fade), 12), Color(0.85, 0.08, 0.16, fade * 0.44))
+	draw_colored_polygon(_oval(body + Vector2(0.0, -6.0), 8.0, 16.0, 10), Color(1.0, 0.34, 0.36, fade * 0.38))
+
+
+func _draw_crimson_frenzy_aura(u: float) -> void:
+	var radius_cells := float(_to[0]) if not _to.is_empty() else 2.6
+	var fade := clampf(1.0 - u, 0.0, 1.0)
+	var rx := radius_cells * ISO_CELL_RX * (0.45 + 0.70 * u)
+	var ry := radius_cells * ISO_CELL_RY * (0.45 + 0.70 * u)
+	draw_polyline(_iso_ring(_from, rx, ry, 44), Color(1.0, 0.12, 0.20, fade * 0.85), 5.0 * fade + 1.0, true)
+	draw_polyline(_iso_ring(_from, rx * 0.75, ry * 0.75, 36), Color(1.0, 0.46, 0.42, fade * 0.55), 2.2 * fade + 0.8, true)
+	for i in 6:
+		var a := TAU * float(i) / 6.0 + _seed + u * 1.8
+		var p := _from + Vector2(cos(a) * rx * 0.55, sin(a) * ry * 0.55 - u * 48.0)
+		draw_circle(p, 4.0 * fade + 1.0, Color(1.0, 0.20, 0.26, fade * 0.72))
+
+
 func _iso_ring(c: Vector2, rx: float, ry: float, segments: int = 48) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(segments + 1):
@@ -414,10 +580,14 @@ func _zigzag(a: Vector2, b: Vector2, width: float, col: Color) -> void:
 
 
 func _oval(c: Vector2, rx: float, ry: float, segments: int = 16) -> PackedVector2Array:
+	var sr := maxf(rx, 1.0)
+	var sy := maxf(ry, 1.0)
+	var n := maxi(segments, 6)
 	var pts := PackedVector2Array()
-	for i in segments:
-		var a := TAU * i / float(segments)
-		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	pts.resize(n)
+	for i in n:
+		var a := TAU * float(i) / float(n)
+		pts[i] = c + Vector2(cos(a) * sr, sin(a) * sy)
 	return pts
 
 
@@ -503,7 +673,7 @@ func _draw_sheets(u: float) -> bool:
 		"wall":
 			var end := clampf((_life - _t) / 1.0, 0.0, 1.0) * clampf(_t / 0.25, 0.0, 1.0)
 			for j in _to.size() - 1:
-				_frame("wall", int(_t * 8.0 + j) % n, _to[j] - position, Color(1, 1, 1, end))
+				_frame("wall", int(_t * 8.0 + j) % n, _to[j], Color(1, 1, 1, end))
 			return true
 	return false
 

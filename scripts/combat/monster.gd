@@ -13,6 +13,7 @@ const CORPSE_SECONDS := 4.0
 const REPATH_SECONDS := 0.6
 const DISARMED_DAMAGE := 0.4  # a disarmed foe's blows land at this fraction
 const AOE_GLOBAL_RECOVERY := 1.5  # brief beat between consecutive boss AoE casts
+static var _corrupted_shader: Shader
 var _disarm_left := 0.0
 var _slow_left := 0.0
 var _dot_left := 0.0
@@ -26,6 +27,15 @@ var _aoe_cd: Dictionary = {}  # spell id -> cooldown seconds remaining
 var _aoe_global_cd := 0.0
 var _aoe_cast: Dictionary = {}  # active telegraph: {spell, center_cell, left, total, fx}
 var _aoe_zones: Array[Dictionary] = []  # lingering hazards: [{spell, center_cell, left, tick_left, fx}]
+
+var _dancer_cfg: Dictionary = {}  # data-driven def["dancer_boss"] for Crimson Wendigo
+var _dancer_cd: Dictionary = {}  # move id -> cooldown seconds remaining
+var _dancer_action: Dictionary = {}  # active dancer move (strafe, wide_slash_telegraph, lunge_telegraph, lunge_dash)
+var _dancer_phase2 := false
+var _dancer_aura_cd := 0.0
+var _dancer_orbit_dir := 1
+var _dancer_next_strafe := false
+var _used_fallback_sprite := false
 
 var kind := ""
 var def: Dictionary = {}
@@ -49,6 +59,58 @@ var _flash := 0.0
 var _stun_left := 0.0  # seconds it can't move or fight (smashing attacks)
 
 
+static func _layer_exists(layer: String) -> bool:
+	return CritterArt.has(layer) or HeroSprites.has_layer(layer) or ResourceLoader.exists(HeroSprites.layer_path(layer))
+
+
+## Resolves the sprite layers + column count for a monster definition, falling back cleanly
+## to `fallback_body` (or `["skeleton"]`) when a not-yet-rendered sheet (e.g. `crimson_wendigo`) is absent.
+static func resolve_sprite_spec(mdef: Dictionary, rng_seed: int = 0) -> Dictionary:
+	var chosen_body: Array = mdef.get("body", ["clothes", "male_head1"])
+	var variants: Array = mdef.get("body_variants", [])
+	if not variants.is_empty():
+		var vrng := RandomNumberGenerator.new()
+		vrng.seed = rng_seed
+		var pick = variants[vrng.randi_range(0, variants.size() - 1)]
+		if pick is Array and not (pick as Array).is_empty():
+			chosen_body = pick
+	var body_names: Array[String] = []
+	var sprite_layers: Array[String] = []
+	for layer in chosen_body:
+		var lname := String(layer)
+		body_names.append(lname)
+		if _layer_exists(lname):
+			sprite_layers.append(lname)
+	var used_fallback := false
+	if sprite_layers.is_empty():
+		used_fallback = true
+		for fb in mdef.get("fallback_body", []):
+			var fl := String(fb)
+			if _layer_exists(fl):
+				sprite_layers.append(fl)
+	if sprite_layers.is_empty():
+		sprite_layers = ["skeleton"]
+	var cols := int(mdef.get("dancer_columns", MONSTER_COLUMNS)) if not used_fallback else MONSTER_COLUMNS
+	return {"body": body_names, "layers": sprite_layers, "columns": cols, "fallback": used_fallback}
+
+
+static func _apply_corrupted_shader(sprite: CanvasItem, ct: Dictionary) -> void:
+	if sprite == null or ct.is_empty():
+		return
+	if _corrupted_shader == null:
+		_corrupted_shader = load("res://shaders/corrupted_monster.gdshader") as Shader
+	if _corrupted_shader == null:
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = _corrupted_shader
+	var dk: Array = ct.get("dark", [0.16, 0.10, 0.18])
+	var ac: Array = ct.get("accent", [1.0, 0.14, 0.20])
+	mat.set_shader_parameter("dark_tint", Color(float(dk[0]), float(dk[1]), float(dk[2])))
+	mat.set_shader_parameter("accent_tint", Color(float(ac[0]), float(ac[1]), float(ac[2])))
+	mat.set_shader_parameter("intensity", float(ct.get("intensity", 0.88)))
+	sprite.material = mat
+
+
 func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, target: Hero, rng_seed: int, depth: int = 1) -> void:
 	kind = monster_kind
 	def = Combat.monster_def(kind)
@@ -62,31 +124,31 @@ func setup(world_map: WorldMap, monster_kind: String, home_cell: Vector2i, targe
 	move_speed_tiles = float(def.get("speed", 2.5))
 	rest_time_min = 2.0
 	rest_time_max = 6.0
-	body_layers.clear()
-	var chosen_body: Array = def.get("body", ["clothes", "male_head1"])
-	var variants: Array = def.get("body_variants", [])
-	if not variants.is_empty():
-		var vrng := RandomNumberGenerator.new()
-		vrng.seed = rng_seed
-		var pick = variants[vrng.randi_range(0, variants.size() - 1)]
-		if pick is Array and not (pick as Array).is_empty():
-			chosen_body = pick
-	for layer in chosen_body:
-		body_layers.append(String(layer))
-	var sprite_layers: Array[String] = []
-	for layer in body_layers:
-		if CritterArt.has(layer) or HeroSprites.has_layer(layer) or ResourceLoader.exists(HeroSprites.layer_path(layer)):
-			sprite_layers.append(layer)
-	if sprite_layers.is_empty():
-		sprite_layers = ["skeleton"]  # fallback until rendered sheet exists
-	setup_walker(world_map, home, HeroSprites.build_cached(sprite_layers, String(def.get("weapon", "")), MONSTER_COLUMNS), rng_seed)
+	var spec := resolve_sprite_spec(def, rng_seed)
+	body_layers = spec["body"]
+	_used_fallback_sprite = bool(spec["fallback"])
+	setup_walker(world_map, home, HeroSprites.build_cached(spec["layers"], String(def.get("weapon", "")), int(spec["columns"])), rng_seed)
 	var tint: Array = def.get("tint", [1, 1, 1])
 	_sprite.modulate = Color(float(tint[0]), float(tint[1]), float(tint[2]))
+	var ct: Dictionary = def.get("corrupted_tint", {})
+	if ct.is_empty() and _used_fallback_sprite:
+		ct = def.get("fallback_corrupted_tint", {})
+	if not ct.is_empty():
+		_apply_corrupted_shader(_sprite, ct)
 	name = "Monster_%s_%d_%d" % [kind, home.x, home.y]
 	_clear_aoe_fx()
 	_aoe_cd.clear()
 	_aoe_global_cd = 0.0
 	_aoe_spells = def.get("aoe_spells", [])
+	_dancer_cfg = def.get("dancer_boss", {})
+	_dancer_cd.clear()
+	_dancer_action.clear()
+	_dancer_phase2 = false
+	_dancer_aura_cd = 0.0
+	_dancer_orbit_dir = 1 if (rng_seed & 1) == 0 else -1
+	_dancer_next_strafe = false
+	if bool(def.get("is_boss", false)):
+		is_boss = true
 	rest(_rng.randf_range(0.0, 4.0))
 
 
@@ -143,7 +205,26 @@ func is_slowed() -> bool:
 
 
 func _speed_scale() -> float:
-	return 1.0 - _slow_pct if _slow_left > 0.0 else 1.0
+	var s := 1.0 - _slow_pct if _slow_left > 0.0 else 1.0
+	if _dancer_phase2:
+		s *= float(_dancer_cfg.get("phase2_speed_mult", 1.35))
+	return s
+
+
+func is_dancer_boss() -> bool:
+	return not _dancer_cfg.is_empty()
+
+
+func is_phase2() -> bool:
+	return _dancer_phase2
+
+
+func dancer_state() -> String:
+	return String(_dancer_action.get("kind", ""))
+
+
+func using_fallback_sprite() -> bool:
+	return _used_fallback_sprite
 
 
 func is_stunned() -> bool:
@@ -205,11 +286,17 @@ func step(delta: float) -> void:
 	if not _aoe_spells.is_empty() or not _aoe_zones.is_empty() or not _aoe_cast.is_empty():
 		_tick_aoe_cooldowns(delta)
 		_tick_aoe_zones(delta)
+	if is_dancer_boss():
+		_tick_dancer_state(delta)
 	if _stun_left > 0.0:
 		_stun_left -= delta
 		return  # stunned: frozen in place
 	_think(delta)
-	super.step(delta)
+	if not _dancer_drives_position():
+		super.step(delta)
+	else:
+		_animate()
+		_update_lift()
 
 
 func _think(delta: float) -> void:
@@ -236,6 +323,9 @@ func _think(delta: float) -> void:
 			# Gone where it can't follow (into a dungeon, upstairs, through a portal), or far off: give up.
 			if not can_hunt or _chebyshev(cell, home) > leash or dist > leash * 3 or Dungeons.space_key(cell) != Dungeons.space_key(hero.cell):
 				_go_home()
+				return
+			if is_dancer_boss():
+				_think_dancer(delta, dist)
 				return
 			if not _aoe_cast.is_empty():
 				_step_aoe_cast(delta)
@@ -385,6 +475,10 @@ func _attack() -> void:
 				SpellFx.spawn(_world, "lich_bolt", position, [hero.position], Color("39ff4a"))
 			"venom_bolt":
 				SpellFx.spawn(_world, "venom_bolt", position, [hero.position], Color("6ed44a"))
+			"corrupted_bolt":
+				SpellFx.spawn(_world, "corrupted_bolt", position, [hero.position], Color("d91e3a"))
+			"crimson_hex_bolt":
+				SpellFx.spawn(_world, "crimson_hex_bolt", position, [hero.position], Color("ff1440"))
 			"void_hex_bolt":
 				SpellFx.spawn(_world, "void_hex_bolt", position, [hero.position], Color.WHITE)
 			"sling_stone":
@@ -556,6 +650,354 @@ func _clear_aoe_fx() -> void:
 		if zfx is Node and is_instance_valid(zfx):
 			(zfx as Node).queue_free()
 	_aoe_zones.clear()
+	if not _dancer_action.is_empty():
+		var dfx: Variant = _dancer_action.get("fx")
+		if dfx is Node and is_instance_valid(dfx):
+			(dfx as Node).queue_free()
+		_dancer_action.clear()
+
+
+# --- Crimson Wendigo Boss Dancer Combat Primitives (def["dancer_boss"]) ------------------------
+
+func _dancer_drives_position() -> bool:
+	var k := String(_dancer_action.get("kind", ""))
+	return k == "strafe" or k == "lunge_dash"
+
+
+func _dancer_anim(preferred: String) -> String:
+	if _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("%s_s" % preferred):
+		return preferred
+	return "swing"
+
+
+func _tick_dancer_state(delta: float) -> void:
+	for k: String in _dancer_cd.keys():
+		var left := float(_dancer_cd[k]) - delta
+		if left <= 0.0:
+			_dancer_cd.erase(k)
+		else:
+			_dancer_cd[k] = left
+	var ratio := float(_dancer_cfg.get("phase2_hp_ratio", 0.5))
+	if not _dancer_phase2 and mode != Mode.DEAD and hp > 0.0 and hp < max_hp * ratio:
+		_enter_dancer_phase2()
+	if _dancer_phase2 and (mode == Mode.CHASE or mode == Mode.FIGHT):
+		_dancer_aura_cd -= delta
+		if _dancer_aura_cd <= 0.0:
+			_dancer_aura_cd = 1.65
+			SpellFx.spawn(_world, "crimson_frenzy_aura", position, [2.4], Color("ff1e32"))
+
+
+func _enter_dancer_phase2() -> void:
+	_dancer_phase2 = true
+	_dancer_aura_cd = 1.4
+	# Phase 2 Frenzy burst: immediate crimson aura pulse + reset key cooldowns to heighten pace.
+	SpellFx.spawn(_world, "crimson_frenzy_aura", position, [3.0], Color("ff1e32"))
+	FloatingText.spawn(_world, position + Vector2(0, -48), "CRIMSON FRENZY!", Color("ff2e44"))
+
+
+func _think_dancer(delta: float, dist: int) -> void:
+	if not _dancer_action.is_empty():
+		_step_dancer_action(delta)
+		return
+	var euclid := Vector2(hero.cell - cell).length()
+	var slash_cfg: Dictionary = _dancer_cfg.get("wide_slash", {})
+	var lunge_cfg: Dictionary = _dancer_cfg.get("lunge", {})
+	var bite_cfg: Dictionary = _dancer_cfg.get("bite", {})
+	var cd_scale := 0.8 if _dancer_phase2 else 1.0
+
+	# 1. Between attacks: glide swiftly along a smooth curved orbiting arc around the hero.
+	if _dancer_next_strafe and float(_dancer_cd.get("strafe", 0.0)) <= 0.0 and euclid <= 5.5:
+		if _start_dancer_strafe(cd_scale):
+			_dancer_next_strafe = false
+			return
+
+	# 2. Predator Lunge: directional line telegraph -> blur across 3-5 walkable tiles -> pounce impact.
+	var lunge_min := float(lunge_cfg.get("min_range", 2.2))
+	var lunge_max := float(lunge_cfg.get("max_range", 5.5))
+	if float(_dancer_cd.get("lunge", 0.0)) <= 0.0 and euclid >= lunge_min and euclid <= lunge_max:
+		if _start_dancer_lunge(lunge_cfg, cd_scale):
+			return
+
+	# 3. Wide Sweeping AOE Claw Slash: crimson crescent telegraph -> huge double-arc slash + bleed DoT.
+	var slash_r := float(slash_cfg.get("radius", 3.4))
+	if float(_dancer_cd.get("wide_slash", 0.0)) <= 0.0 and euclid <= slash_r + 0.25:
+		_start_dancer_wide_slash(slash_cfg, false, cd_scale)
+		return
+
+	# 4. Ravenous Bite: quick close-range snapping jaw strike -> normal bite damage + bleed (ZERO lifesteal!).
+	var bite_r := float(bite_cfg.get("range", 1.6))
+	if float(_dancer_cd.get("bite", 0.0)) <= 0.0 and dist >= 1 and euclid <= bite_r:
+		_execute_dancer_bite(bite_cfg, cd_scale)
+		return
+
+	# 5. Opportunistic curved strafe-dash when circling at close-mid range.
+	if float(_dancer_cd.get("strafe", 0.0)) <= 0.0 and euclid >= 1.4 and euclid <= 4.5:
+		if _start_dancer_strafe(cd_scale):
+			return
+
+	# 6. Close-range fallback melee or ultra-fast pursuit.
+	if dist >= 1 and euclid <= bite_r:
+		mode = Mode.FIGHT
+		work(0.45, _dancer_anim("lunge_bite"), hero.cell)
+		_attack_left -= delta
+		if _attack_left <= 0.0:
+			_attack_left = float(def.get("swing_seconds", 1.9)) * cd_scale
+			_attack()
+			_dancer_next_strafe = true
+	else:
+		mode = Mode.CHASE
+		_repath_left -= delta
+		if _repath_left <= 0.0 or state != State.WALKING:
+			_repath_left = 0.35
+			_chase_step()
+
+
+## Curved orbiting strafe-dash around `hero.cell` with fading crimson spirit-ribbon afterimages.
+func _start_dancer_strafe(cd_scale: float) -> bool:
+	if _world == null or hero == null:
+		return false
+	var orbit_r := float(_dancer_cfg.get("strafe_radius", 2.6))
+	var rel := Vector2(cell - hero.cell)
+	var base_ang := atan2(rel.y, rel.x) if rel.length_squared() > 0.01 else 0.0
+	var dest := Vector2i(-999999, -999999)
+	var ctrl_cell := Vector2.ZERO
+	for side_try in 2:
+		var dir_sign := _dancer_orbit_dir if side_try == 0 else -_dancer_orbit_dir
+		for deg_try: float in [95.0, 75.0, 120.0, 55.0]:
+			var target_ang := base_ang + deg_to_rad(deg_try) * float(dir_sign)
+			var cand := hero.cell + Vector2i(roundi(cos(target_ang) * orbit_r), roundi(sin(target_ang) * orbit_r))
+			if cand == cell or cand == hero.cell or not _world.is_walkable(cand):
+				continue
+			# Verify midpoint cell along the curved arc is clear too so she never clips through walls/pools.
+			var mid_ang := base_ang + deg_to_rad(deg_try * 0.5) * float(dir_sign)
+			var mid_r := orbit_r + 0.75
+			var mid_f := Vector2(hero.cell) + Vector2(cos(mid_ang) * mid_r, sin(mid_ang) * mid_r)
+			if not _world.is_walkable(Vector2i(roundi(mid_f.x), roundi(mid_f.y))):
+				continue
+			dest = cand
+			ctrl_cell = mid_f
+			_dancer_orbit_dir = -dir_sign
+			break
+		if dest.x > -900000:
+			break
+	if dest.x <= -900000:
+		return false
+	mode = Mode.FIGHT
+	state = State.WALKING
+	_path.clear()
+	var base_dur := float(_dancer_cfg.get("strafe_duration", 0.72))
+	var speed_mult := float(_dancer_cfg.get("phase2_speed_mult", 1.35)) if _dancer_phase2 else 1.0
+	var dur := maxf(0.28, base_dur / speed_mult)
+	var p0 := position
+	var p1 := _cell_pos(dest)
+	var ctrl_pos := _world.map_to_local(Vector2i(roundi(ctrl_cell.x), roundi(ctrl_cell.y)))
+	_dancer_cd["strafe"] = float(_dancer_cfg.get("strafe_cooldown", 2.4)) * cd_scale
+	_dancer_action = {
+		"kind": "strafe",
+		"t": 0.0,
+		"total": dur,
+		"p0": p0,
+		"ctrl": ctrl_pos,
+		"p1": p1,
+		"dest_cell": dest,
+		"afterimage_acc": 0.0,
+		"last_pos": p0,
+	}
+	return true
+
+
+## Wide Sweeping AOE Claw Slash telegraph (shortened when chained after a Phase 2 Lunge).
+func _start_dancer_wide_slash(slash_cfg: Dictionary, is_combo: bool, cd_scale: float) -> void:
+	mode = Mode.FIGHT
+	_path.clear()
+	var radius := float(slash_cfg.get("radius", 3.4))
+	var telegraph := float(slash_cfg.get("combo_telegraph", 0.42)) if is_combo else float(slash_cfg.get("telegraph", 0.75)) * cd_scale
+	telegraph = maxf(0.18, telegraph)
+	var face_cell := hero.cell if (hero != null and _world != null) else cell
+	work(telegraph, _dancer_anim("wide_slash"), face_cell)
+	var fx: SpellFx = SpellFx.spawn(_world, "crimson_slash_telegraph", _cell_pos(cell), [radius, telegraph], Color("ff1e32"))
+	_dancer_action = {
+		"kind": "wide_slash_telegraph",
+		"t": 0.0,
+		"total": telegraph,
+		"cfg": slash_cfg,
+		"radius": radius,
+		"center_cell": cell,
+		"cd_scale": cd_scale,
+		"fx": fx,
+	}
+
+
+## Predator Lunge: scans 3-5 walkable tiles toward the hero and launches a directional line telegraph.
+func _start_dancer_lunge(lunge_cfg: Dictionary, cd_scale: float) -> bool:
+	if _world == null or hero == null:
+		return false
+	var delta_v := Vector2(hero.cell - cell)
+	var dist := delta_v.length()
+	if dist < 1.5:
+		return false
+	var dir := delta_v / dist
+	var max_steps := mini(5, maxi(2, roundi(dist)))
+	var land_cell := cell
+	for s in range(1, max_steps + 1):
+		var c := cell + Vector2i(roundi(dir.x * float(s)), roundi(dir.y * float(s)))
+		if c == hero.cell:
+			break
+		if not _world.is_walkable(c):
+			break
+		land_cell = c
+	if land_cell == cell:
+		return false
+	mode = Mode.FIGHT
+	_path.clear()
+	var telegraph := maxf(0.20, float(lunge_cfg.get("telegraph", 0.55)) * cd_scale)
+	work(telegraph, _dancer_anim("lunge_bite"), hero.cell)
+	var fx: SpellFx = SpellFx.spawn(_world, "crimson_lunge_telegraph", _cell_pos(cell), [_cell_pos(land_cell), telegraph], Color("ff1e32"))
+	_dancer_action = {
+		"kind": "lunge_telegraph",
+		"t": 0.0,
+		"total": telegraph,
+		"cfg": lunge_cfg,
+		"dest_cell": land_cell,
+		"cd_scale": cd_scale,
+		"fx": fx,
+	}
+	return true
+
+
+## Ravenous Bite: quick close-range snapping jaw strike -> normal bite damage + bleed DoT.
+## STRICTLY ZERO LIFESTEAL: boss HP is never increased.
+func _execute_dancer_bite(bite_cfg: Dictionary, cd_scale: float) -> void:
+	mode = Mode.FIGHT
+	_path.clear()
+	work(0.45, _dancer_anim("lunge_bite"), hero.cell)
+	_dancer_cd["bite"] = float(bite_cfg.get("cooldown", 3.6)) * cd_scale
+	_dancer_next_strafe = true
+	if hero == null or not is_instance_valid(hero) or not hero.can_be_attacked():
+		return
+	SpellFx.spawn(_world, "crimson_bite", hero.position, [position], Color("ff1e32"))
+	var me := fighter()
+	var raw := Combat.roll_damage(me["damage"], float(me["tactics"]), _rng) * float(bite_cfg.get("damage_mult", 1.35))
+	if is_disarmed():
+		raw *= DISARMED_DAMAGE
+	hero.take_hit(self, raw)
+	var dot_def: Dictionary = bite_cfg.get("dot", {})
+	if not dot_def.is_empty() and hero != null and hero.can_be_attacked() and hero.has_method("apply_dot"):
+		hero.apply_dot(float(dot_def.get("dps", 5.0)), float(dot_def.get("seconds", 4.0)), String(dot_def.get("kind", "bleed")), self)
+
+
+func _step_dancer_action(delta: float) -> void:
+	var kind_s := String(_dancer_action.get("kind", ""))
+	_dancer_action["t"] = float(_dancer_action.get("t", 0.0)) + delta
+	var t := float(_dancer_action["t"])
+	var total := maxf(0.01, float(_dancer_action.get("total", 0.5)))
+	var u := clampf(t / total, 0.0, 1.0)
+
+	match kind_s:
+		"strafe":
+			var p0: Vector2 = _dancer_action["p0"]
+			var ctrl: Vector2 = _dancer_action["ctrl"]
+			var p1: Vector2 = _dancer_action["p1"]
+			# Smooth ease-in-out quadratic Bezier orbiting curve around the hero.
+			var e := u * u * (3.0 - 2.0 * u)
+			var omt := 1.0 - e
+			var new_pos := omt * omt * p0 + 2.0 * omt * e * ctrl + e * e * p1
+			var move_v := new_pos - position
+			if move_v.length_squared() > 0.25:
+				_facing = HeroSprites.dir_for(move_v)
+			position = new_pos
+			state = State.WALKING
+			_dancer_action["afterimage_acc"] = float(_dancer_action["afterimage_acc"]) + delta
+			if float(_dancer_action["afterimage_acc"]) >= 0.085:
+				_dancer_action["afterimage_acc"] = 0.0
+				SpellFx.spawn(_world, "crimson_afterimage", position, [_dancer_action["last_pos"]], Color("ff1e32"))
+				_dancer_action["last_pos"] = position
+			if u >= 1.0:
+				var dest: Vector2i = _dancer_action["dest_cell"]
+				cell = dest
+				position = _cell_pos(dest)
+				cell_changed.emit(cell)
+				_dancer_action.clear()
+				state = State.RESTING
+		"wide_slash_telegraph":
+			if u < 1.0:
+				if hero != null and _world != null:
+					work(maxf(0.05, total - t), _dancer_anim("wide_slash"), hero.cell)
+				return
+			var act := _dancer_action
+			_dancer_action = {}
+			var fx: Variant = act.get("fx")
+			if fx is Node and is_instance_valid(fx):
+				(fx as Node).queue_free()
+			var slash_cfg: Dictionary = act["cfg"]
+			var radius := float(act["radius"])
+			var center_cell: Vector2i = act["center_cell"]
+			var cd_scale := float(act.get("cd_scale", 1.0))
+			_dancer_cd["wide_slash"] = float(slash_cfg.get("cooldown", 5.5)) * cd_scale
+			_dancer_next_strafe = true
+			var ang := (hero.position - position).angle() if hero != null else 0.0
+			SpellFx.spawn(_world, "crimson_wide_slash", _cell_pos(center_cell), [radius, ang], Color("ff1e32"))
+			_apply_aoe_hit(slash_cfg, center_cell)
+		"lunge_telegraph":
+			if u < 1.0:
+				if hero != null and _world != null:
+					work(maxf(0.05, total - t), _dancer_anim("lunge_bite"), hero.cell)
+				return
+			var act := _dancer_action
+			var fx: Variant = act.get("fx")
+			if fx is Node and is_instance_valid(fx):
+				(fx as Node).queue_free()
+			var lunge_cfg: Dictionary = act["cfg"]
+			var dest: Vector2i = act["dest_cell"]
+			var dur := maxf(0.14, float(lunge_cfg.get("dash_duration", 0.28)) / (float(_dancer_cfg.get("phase2_speed_mult", 1.35)) if _dancer_phase2 else 1.0))
+			_dancer_action = {
+				"kind": "lunge_dash",
+				"t": 0.0,
+				"total": dur,
+				"cfg": lunge_cfg,
+				"p0": position,
+				"p1": _cell_pos(dest),
+				"dest_cell": dest,
+				"cd_scale": float(act.get("cd_scale", 1.0)),
+				"afterimage_acc": 0.0,
+				"last_pos": position,
+			}
+			state = State.WALKING
+		"lunge_dash":
+			var p0: Vector2 = _dancer_action["p0"]
+			var p1: Vector2 = _dancer_action["p1"]
+			var e := 1.0 - pow(1.0 - u, 2.0)
+			var new_pos := p0.lerp(p1, e)
+			var move_v := new_pos - position
+			if move_v.length_squared() > 0.25:
+				_facing = HeroSprites.dir_for(move_v)
+			position = new_pos
+			state = State.WALKING
+			_dancer_action["afterimage_acc"] = float(_dancer_action["afterimage_acc"]) + delta
+			if float(_dancer_action["afterimage_acc"]) >= 0.055:
+				_dancer_action["afterimage_acc"] = 0.0
+				SpellFx.spawn(_world, "crimson_afterimage", position, [_dancer_action["last_pos"]], Color("ff1e32"))
+				_dancer_action["last_pos"] = position
+			if u >= 1.0:
+				var act := _dancer_action
+				_dancer_action = {}
+				var dest: Vector2i = act["dest_cell"]
+				var lunge_cfg: Dictionary = act["cfg"]
+				var cd_scale := float(act.get("cd_scale", 1.0))
+				cell = dest
+				position = _cell_pos(dest)
+				cell_changed.emit(cell)
+				state = State.RESTING
+				_dancer_cd["lunge"] = float(lunge_cfg.get("cooldown", 6.2)) * cd_scale
+				var imp_r := float(lunge_cfg.get("impact_radius", 1.75))
+				SpellFx.spawn(_world, "crimson_pounce", position, [imp_r], Color("ff1e32"))
+				var hit_spec := {"radius": imp_r, "damage_mult": float(lunge_cfg.get("damage_mult", 1.45))}
+				_apply_aoe_hit(hit_spec, dest)
+				# Phase 2 Frenzy: chain Lunge -> immediate Wide Spin-Slash combo!
+				if _dancer_phase2 and hero != null and hero.can_be_attacked():
+					_start_dancer_wide_slash(_dancer_cfg.get("wide_slash", {}), true, cd_scale)
+				else:
+					_dancer_next_strafe = true
 
 
 ## Called when the hero (or anything) hits this monster.

@@ -97,16 +97,25 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 			prop.setup(world, w["cell"], w["kind"])
 			if String(lay.get("style", "")) == "swamp_cave" and (w["kind"] == "stairs_up" or w["kind"] == "stairs_down"):
 				prop.modulate = Color(0.36, 0.35, 0.27)
+			elif String(lay.get("style", "")) == "corrupted_oasis" and (w["kind"] == "stairs_up" or w["kind"] == "stairs_down"):
+				prop.modulate = Color(1.08, 0.86, 0.62)
 			prop.visible = world.is_shown(w["cell"])
 			world.add_child(prop)
 			nodes.append(prop)
 		if Dungeons.is_cave_style(lay):
-			var is_swamp := String(lay.get("style", "")) == "swamp_cave"
+			var lstyle := String(lay.get("style", ""))
+			var is_swamp := lstyle == "swamp_cave"
+			var is_oasis := lstyle == "corrupted_oasis"
 			if is_swamp:
 				var bog_floor := CaveEdges.BogFloor.new()
 				world.add_child(bog_floor)
 				bog_floor.setup(world, lay, rect)
 				nodes.append(bog_floor)
+			elif is_oasis:
+				var blood_floor := CaveEdges.BloodPoolFloor.new()
+				world.add_child(blood_floor)
+				blood_floor.setup(world, lay, rect)
+				nodes.append(blood_floor)
 			var edges := CaveEdges.new()
 			world.add_child(edges)
 			edges.setup(world, lay, rect)
@@ -116,6 +125,11 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 				world.add_child(bkit)
 				bkit.setup_dungeon(world, lay, rect)
 				nodes.append(bkit)
+			elif is_oasis:
+				var ckit := CorruptedOasisKit.new()
+				world.add_child(ckit)
+				ckit.setup_dungeon(world, lay, rect)
+				nodes.append(ckit)
 		elif String(lay.get("style", "")) == "crypt":
 			var kit := DungeonKit.new()
 			world.add_child(kit)
@@ -170,6 +184,7 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 	var use_camp_kit := String(p.get("type", "")) == "camp" and p.has("camp_kit") and CampKit.is_available()
 	var use_fort_kit := String(p.get("type", "")) == "fort" and p.has("fort_kit") and FortKit.is_available()
 	var is_swamp_grotto := String(p.get("type", "")) == "swamp_grotto" and p.has("swamp_grotto_kit")
+	var is_corrupted_oasis := String(p.get("type", "")) == "corrupted_oasis" and p.has("corrupted_oasis_kit")
 	if use_cemetery_kit:
 		var kit := CemeteryKit.new()
 		world.add_child(kit)
@@ -190,6 +205,11 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		world.add_child(gkit)
 		gkit.setup_grotto(world, p)
 		nodes.append(gkit)
+	if is_corrupted_oasis:
+		var okit := CorruptedOasisKit.new()
+		world.add_child(okit)
+		okit.setup_surface(world, p)
+		nodes.append(okit)
 	# Spawn buildings BEFORE props so indoor props (e.g. Fort Barracks chest) see
 	# `Building._with_interior` during `PropArt.setup` and join `building_parts`.
 	for b: Dictionary in p["buildings"]:
@@ -211,6 +231,8 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 		if use_fort_kit and (bool(pr.get("kit_handled", false)) or String(pr["kind"]) in ["campfire", "brazier", "crate"]):
 			continue
 		if is_swamp_grotto and BogKit.has_entrance() and bool(pr.get("kit_handled", false)):
+			continue
+		if is_corrupted_oasis and bool(pr.get("kit_handled", false)):
 			continue
 		var prop := PropArt.new()
 		if String(pr["kind"]) == "chest":
@@ -286,8 +308,12 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 				(n as DungeonKit).on_cells_revealed(cells)
 			elif n is CaveEdges.BogFloor:
 				(n as CaveEdges.BogFloor).on_cells_revealed(cells)
+			elif n is CaveEdges.BloodPoolFloor:
+				(n as CaveEdges.BloodPoolFloor).on_cells_revealed(cells)
 			elif n is BogKit:
 				(n as BogKit).on_cells_revealed(cells)
+			elif n is CorruptedOasisKit:
+				(n as CorruptedOasisKit).on_cells_revealed(cells)
 	if _active.is_empty():
 		return
 	for a: Dictionary in _active.values():
@@ -314,6 +340,9 @@ func _on_cells_revealed(cells: Array[Vector2i]) -> void:
 				continue
 			if n is BogKit:
 				(n as BogKit).on_cells_revealed(cells)
+				continue
+			if n is CorruptedOasisKit:
+				(n as CorruptedOasisKit).on_cells_revealed(cells)
 				continue
 			if n.visible:
 				continue
@@ -733,6 +762,623 @@ class BogKit extends Node2D:
 				img.set_pixel(px, py, Color(a, a, a, 1.0))
 		_wedge = ImageTexture.create_from_image(img)
 		return _wedge
+
+	func _depth_at(fp: Array, x: float) -> float:
+		return BuildingKit.front_at(fp, x / HALF_W) - SORT_BIAS
+
+	func _row_y(n: int) -> float:
+		return (float(n) + 0.5) * HALF_H
+
+	func _cut(it: Array, fp: Array, rows: Dictionary, kind: int) -> int:
+		var dest: Rect2 = it[1]
+		var x0 := dest.position.x
+		var x1 := dest.end.x
+		if x1 <= x0:
+			return -0x7fffffff
+		var g0 := floorf(x0 / STRIP) * STRIP
+		var ncol := ceili((x1 - g0) / STRIP)
+		var i := 0
+		var run_x := x0
+		var cur := 0
+		var best := -0x7fffffff
+		while i < ncol:
+			var a := maxf(x0, g0 + i * STRIP)
+			var g := _depth_at(fp, (a + minf(x1, g0 + (i + 1) * STRIP)) * 0.5)
+			var n := floori(g)
+			if i == 0:
+				cur = n
+			elif n != cur:
+				_put(it, run_x, a, cur, rows, kind)
+				best = maxi(best, cur)
+				run_x = a
+				cur = n
+			var room := minf(g - floorf(g), floorf(g) + 1.0 - g)
+			i += 1 + maxi(0, floori(room * HALF_W / STRIP - 0.001))
+		_put(it, run_x, x1, cur, rows, kind)
+		return maxi(best, cur)
+
+	func _put(it: Array, xa: float, xb: float, n: int, rows: Dictionary, kind: int) -> void:
+		var dest: Rect2 = it[1]
+		var src: Rect2 = it[2]
+		var k := src.size.x / dest.size.x
+		var o := it.duplicate()
+		o[1] = Rect2(xa, dest.position.y - _row_y(n), xb - xa, dest.size.y)
+		o[2] = Rect2(src.position.x + (xa - dest.position.x) * k, src.position.y, (xb - xa) * k, src.size.y)
+		if not rows.has(n):
+			rows[n] = [[], [], []]
+		(rows[n][kind] as Array).append(o)
+
+	func _sync_slabs(rows: Dictionary, target: Dictionary, use_see_through: bool) -> void:
+		var keys: Array[int] = []
+		for n: int in rows:
+			keys.append(n)
+		keys.sort()
+		for n in keys:
+			var s := Building.KitSlab.new()
+			s.name = "%sSlab%d" % ["Tall" if use_see_through else "Low", n]
+			if use_see_through:
+				s.material = WorldMap.see_through
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			add_child(s)
+			s.position = Vector2(0.0, _row_y(n))
+			target[n] = s
+			var l: Array = rows[n]
+			s.set_items(l[0], l[1], l[2], _underground)
+
+
+## Data-driven Kit v3 (`assets/rendered/buildings3/corrupted_oasis.{png,json}` + `_glow.png`)
+## renderer for BOTH the desert surface sinkhole POI (`corrupted_oasis`) and underground
+## "The Sunken Maw" dungeon chunks (`style == "corrupted_oasis"`).
+## - Reuses `desert_flora.png` & `desert_ruins.png` directly with `corrupted_prop.gdshader`
+##   (0 KB duplicate sheets).
+## - Animates rising dark smoke wisps + pulsing crimson abyssal crater glow (`day_floor = 0.7`).
+## - Falls back cleanly to code-drawn props & glowing crater abyss when the kit PNG isn't exported yet.
+class CorruptedOasisKit extends Node2D:
+	const SHEET := "corrupted_oasis"
+	const CRIMSON_GLOW := Color(0.88, 0.12, 0.14)
+	const PORTAL_RUBY := Color(0.85, 0.10, 0.10)
+	const CYAN_FIN_GLOW := Color(0.18, 0.88, 0.92)
+	const SAND_STAIR_GLOW := Color(0.95, 0.62, 0.36)
+	const HALF_W := 32.0
+	const HALF_H := 16.0
+	const STRIP := 4.0
+	const SORT_BIAS := 0.02
+
+	static var _char_mat: ShaderMaterial
+	static var _ruin_mat: ShaderMaterial
+	static var _reused_tex: Dictionary = {}  # sheet_key -> Texture2D
+	static var _reused_meta: Dictionary = {}  # sheet_key -> {scale, cell, frames}
+
+	var _world: WorldMap
+	var _rect: Rect2i
+	var _origin_cell: Vector2i
+	var _underground := true
+	var _layout: Dictionary = {}
+	var _surface_kit: Dictionary = {}
+
+	var _decal_layer: BogKit._BogDrawLayer
+	var _fallback_decals: _OasisFallbackDecals
+	var _ground_fx: Building.KitFx
+	var _slabs_tall: Dictionary = {}
+	var _slabs_low: Dictionary = {}
+	var _lights: Array[LightGlow] = []
+	var _prop_cell_set: Dictionary = {}
+
+	var drawn_prop_count := 0
+	var reused_prop_count := 0
+	var light_count := 0
+	var slab_count := 0
+
+	static func has_crater() -> bool:
+		return BuildingKit.has_piece(SHEET, "crater_pit")
+
+	static func charred_material() -> ShaderMaterial:
+		if _char_mat == null:
+			var sh := load("res://shaders/corrupted_prop.gdshader") as Shader
+			if sh != null:
+				_char_mat = ShaderMaterial.new()
+				_char_mat.shader = sh
+				_char_mat.set_shader_parameter("char_tint", Color(0.22, 0.16, 0.18))
+				_char_mat.set_shader_parameter("ember_tint", Color(0.60, 0.14, 0.14))
+				_char_mat.set_shader_parameter("char_strength", 0.78)
+				_char_mat.set_shader_parameter("ember_strength", 0.14)
+		return _char_mat
+
+	## Warm weathered sandstone shader for reused desert_ruins (mild soot only, zero purple-rose).
+	static func weathered_ruin_material() -> ShaderMaterial:
+		if _ruin_mat == null:
+			var sh := load("res://shaders/corrupted_prop.gdshader") as Shader
+			if sh != null:
+				_ruin_mat = ShaderMaterial.new()
+				_ruin_mat.shader = sh
+				_ruin_mat.set_shader_parameter("char_tint", Color(0.76, 0.58, 0.40))
+				_ruin_mat.set_shader_parameter("ember_tint", Color(0.55, 0.36, 0.22))
+				_ruin_mat.set_shader_parameter("char_strength", 0.26)
+				_ruin_mat.set_shader_parameter("ember_strength", 0.06)
+		return _ruin_mat
+
+	static func _reused_info(sheet_key: String) -> Dictionary:
+		if not _reused_meta.has(sheet_key):
+			var jpath := TerrainArt.DESERT_FLORA_JSON if sheet_key == "desert_flora" else TerrainArt.DESERT_RUIN_JSON
+			var tpath := TerrainArt.DESERT_FLORA_SHEET if sheet_key == "desert_flora" else TerrainArt.DESERT_RUIN_SHEET
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(jpath)) if FileAccess.file_exists(jpath) else {}
+			_reused_meta[sheet_key] = parsed if parsed is Dictionary else {}
+			_reused_tex[sheet_key] = load(tpath) as Texture2D if ResourceLoader.exists(tpath) else null
+		return _reused_meta[sheet_key]
+
+	class _OasisFallbackDecals extends Node2D:
+		var _items: Array = []  # Array of [Vector2 pos, String kind, int seed]
+
+		func set_items(items: Array) -> void:
+			_items = items
+			queue_redraw()
+
+		func _draw() -> void:
+			for it: Array in _items:
+				var pos: Vector2 = it[0]
+				var h := int(it[2])
+				var pts := PackedVector2Array()
+				for i in 8:
+					var a := TAU * float(i) / 8.0
+					var rx := (22.0 + float((h + i * 5) % 6))
+					var ry := rx * 0.5
+					pts.append(pos + Vector2(cos(a) * rx, sin(a) * ry))
+				draw_colored_polygon(pts, Color(0.08, 0.05, 0.065, 0.85))
+				draw_line(pos + Vector2(-10.0, -2.0), pos + Vector2(9.0, 3.0), Color(0.75, 0.14, 0.18, 0.42), 1.6)
+
+	class _OasisFallbackProp extends Node2D:
+		var kind := ""
+		var seed_v := 0
+
+		func _draw() -> void:
+			match kind:
+				"crater_pit":
+					# 12x12 (2x expanded) gaping sinkhole crater rim + abyssal crimson-black chasm.
+					var rim := PackedVector2Array()
+					var pit := PackedVector2Array()
+					for i in 20:
+						var a := TAU * float(i) / 20.0
+						var w := 1.0 + 0.06 * sin(a * 5.0 + float(seed_v))
+						rim.append(Vector2(cos(a) * 348.0 * w, sin(a) * 174.0 * w))
+						pit.append(Vector2(cos(a) * 258.0 * w, sin(a) * 129.0 * w + 10.0))
+					draw_colored_polygon(rim, Color(0.18, 0.11, 0.12, 0.96))
+					draw_colored_polygon(pit, Color(0.03, 0.01, 0.02, 0.98))
+					draw_polyline(pit, Color(0.85, 0.14, 0.18, 0.72), 4.0, true)
+				"obsidian_fin_cyan_a", "obsidian_fin_cyan_b":
+					var flip := -1.0 if kind.ends_with("_b") else 1.0
+					draw_colored_polygon(PackedVector2Array([
+						Vector2(-12 * flip, 2), Vector2(-6 * flip, -44), Vector2(4 * flip, -62), Vector2(14 * flip, -26), Vector2(10 * flip, 2),
+					]), Color(0.09, 0.08, 0.11, 0.96))
+					draw_line(Vector2(-2 * flip, -6), Vector2(3 * flip, -52), Color(0.16, 0.88, 0.94, 0.85), 2.4)
+					draw_line(Vector2(4 * flip, -12), Vector2(8 * flip, -34), Color(0.24, 0.96, 1.0, 0.65), 1.5)
+				"purple_vines_a", "purple_vines_b", "purple_vines_c":
+					for k in 3:
+						var ang := float(k) * 2.1 + float(seed_v) * 0.2
+						var tip := Vector2(cos(ang) * 20.0, sin(ang) * 10.0 - 4.0)
+						draw_line(Vector2.ZERO, tip, Color(0.32, 0.12, 0.40, 0.92), 3.2)
+						draw_circle(tip * 0.6, 3.2, Color(0.56, 0.18, 0.52, 0.85))
+				"sandstone_balustrade_x", "sandstone_balustrade_y":
+					var dx := 22.0 if kind.ends_with("_x") else -22.0
+					draw_colored_polygon(PackedVector2Array([
+						Vector2(-dx, -4), Vector2(dx, 6), Vector2(dx, -10), Vector2(-dx, -20),
+					]), Color(0.52, 0.35, 0.24, 0.95))
+				"cavern_pillar_a", "cavern_pillar_b":
+					var h := 74.0 if kind.ends_with("_a") else 56.0
+					draw_rect(Rect2(-12, -h, 24, h + 4), Color(0.48, 0.32, 0.22, 0.96))
+					draw_rect(Rect2(-14, -h - 6, 28, 8), Color(0.58, 0.40, 0.28, 0.96))
+
+	## Animated rising soft-feathered volumetric smoke wisps + pulsing ruby-crimson glow
+	## rising directly from the gaping central sinkhole crater pit (the dungeon entrance).
+	class _CraterSmokeAndGlow extends Node2D:
+		static var _blob_tex: Texture2D
+		static var _smoke_tex: Texture2D
+		var radius_x := 252.0
+		var radius_y := 126.0
+		var _t := 0.0
+
+		static func blob() -> Texture2D:
+			if _blob_tex == null:
+				var n := 128
+				var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+				for y in n:
+					for x in n:
+						var nx := (float(x) + 0.5) / float(n) * 2.0 - 1.0
+						var ny := (float(y) + 0.5) / float(n) * 2.0 - 1.0
+						var d := nx * nx + ny * ny
+						var a := clampf(1.0 - d, 0.0, 1.0)
+						a = a * a * (3.0 - 2.0 * a)
+						img.set_pixel(x, y, Color(1, 1, 1, a))
+				_blob_tex = ImageTexture.create_from_image(img)
+			return _blob_tex
+
+		## Soft Gaussian-feathered radial smoke puff texture (zero hard circle edges).
+		static func smoke_blob() -> Texture2D:
+			if _smoke_tex == null:
+				var n := 128
+				var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+				for y in n:
+					for x in n:
+						var nx := (float(x) + 0.5) / float(n) * 2.0 - 1.0
+						var ny := (float(y) + 0.5) / float(n) * 2.0 - 1.0
+						var r2 := nx * nx + ny * ny
+						if r2 >= 1.0:
+							img.set_pixel(x, y, Color(1, 1, 1, 0.0))
+							continue
+						# Smooth Gaussian core tapering cleanly to 0 well before the border.
+						var edge := clampf(1.0 - r2, 0.0, 1.0)
+						var a := exp(-r2 * 3.6) * edge * edge
+						img.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0.0, 1.0)))
+				_smoke_tex = ImageTexture.create_from_image(img)
+			return _smoke_tex
+
+		func _ready() -> void:
+			z_as_relative = false
+			z_index = 2
+
+		func _process(delta: float) -> void:
+			_t += delta
+			queue_redraw()
+
+		func _draw() -> void:
+			var pulse := 0.74 + 0.26 * sin(_t * 2.4)
+			var day_boost := lerpf(0.70, 1.0, clampf(Lighting.night, 0.0, 1.0))
+			var g_alpha := 0.54 * pulse * day_boost
+			var cy := -6.0
+			# Pulsing deep ruby-crimson glow core inside the gaping crater pit.
+			var rect := Rect2(-radius_x, -radius_y + cy, radius_x * 2.0, radius_y * 2.0)
+			draw_texture_rect(blob(), rect, false, Color(0.88, 0.10, 0.12, g_alpha))
+			var inner := Rect2(-radius_x * 0.52, -radius_y * 0.52 + cy, radius_x * 1.04, radius_y * 1.04)
+			draw_texture_rect(blob(), inner, false, Color(1.0, 0.26, 0.22, g_alpha * 0.65))
+			# Volumetric rising smoke wisps using soft radial-falloff smoke_blob() filling the massive 12x12 chasm.
+			var count := 10
+			var stex := smoke_blob()
+			var btex := blob()
+			for i in count:
+				var phase := fposmod(_t * 0.24 + float(i) / float(count), 1.0)
+				var sx := sin(_t * 0.85 + float(i) * 2.3) * (radius_x * 0.40) + cos(float(i) * 1.7) * (radius_x * 0.26)
+				var sy := -phase * 138.0 - 4.0
+				var rx := 36.0 + phase * 48.0
+				var ry := rx * 0.78
+				var sa := sin(phase * PI) * 0.17
+				# Warm crimson-ash tint low near the pit, cooling gently into dark charcoal mist as it rises.
+				var col := Color(0.28, 0.07, 0.07, sa).lerp(Color(0.08, 0.06, 0.07, sa), clampf(phase * 1.35, 0.0, 1.0))
+				draw_texture_rect(stex, Rect2(sx - rx, sy - ry, rx * 2.0, ry * 2.0), false, col)
+				if i % 2 == 0:
+					var mr := 6.5 * (1.0 - phase * 0.5)
+					draw_texture_rect(btex, Rect2(sx * 0.7 - mr, sy * 0.85 - mr, mr * 2.0, mr * 2.0), false, Color(0.96, 0.18, 0.16, sa * 1.4))
+
+	func setup_dungeon(world: WorldMap, lay: Dictionary, rect: Rect2i) -> void:
+		_world = world
+		_layout = lay
+		_surface_kit = {}
+		_rect = rect
+		_origin_cell = rect.position
+		_underground = true
+		name = "CorruptedOasisDungeonKit_%d_%d" % [rect.position.x, rect.position.y]
+		position = world.map_to_local(_origin_cell)
+		y_sort_enabled = true
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		rebuild()
+
+	func setup_surface(world: WorldMap, poi: Dictionary) -> void:
+		_world = world
+		_layout = {}
+		_surface_kit = poi.get("corrupted_oasis_kit", {})
+		_rect = poi.get("rect", Rect2i())
+		_origin_cell = poi.get("center", Vector2i.ZERO)
+		_underground = false
+		_prop_cell_set.clear()
+		var crater: Dictionary = _surface_kit.get("crater", {})
+		if crater.has("rect"):
+			var cr: Rect2i = crater["rect"]
+			for cy in range(cr.position.y, cr.end.y):
+				for cx in range(cr.position.x, cr.end.x):
+					_prop_cell_set[Vector2i(cx, cy)] = true
+		for pr: Dictionary in _surface_kit.get("props", []):
+			_prop_cell_set[pr["cell"]] = true
+		name = "CorruptedOasisSurfaceKit_%d_%d" % [_origin_cell.x, _origin_cell.y]
+		position = world.map_to_local(_origin_cell)
+		y_sort_enabled = true
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		rebuild()
+
+	func on_cells_revealed(cells: Array[Vector2i]) -> void:
+		if _world == null or _world.reveal_all:
+			return
+		var expanded := _rect.grow(1)
+		for c in cells:
+			if expanded.has_point(c):
+				if _prop_cell_set.is_empty() or _prop_cell_set.has(c):
+					rebuild()
+					return
+
+	func rebuild() -> void:
+		for ch in get_children():
+			remove_child(ch)
+			ch.queue_free()
+		_decal_layer = null
+		_fallback_decals = null
+		_ground_fx = null
+		_slabs_tall.clear()
+		_slabs_low.clear()
+		_lights.clear()
+		drawn_prop_count = 0
+		reused_prop_count = 0
+		light_count = 0
+		slab_count = 0
+
+		var show_all := _world == null or _world.reveal_all
+		var rows_tall := {}
+		var rows_low := {}
+		var ground_items: Array = []
+		var decal_items: Array = []
+		var fb_decals: Array = []
+
+		if not _surface_kit.is_empty():
+			var crater: Dictionary = _surface_kit.get("crater", {})
+			if not crater.is_empty():
+				var cr: Rect2i = crater["rect"]
+				if show_all or _rect_shown(cr):
+					var cu := float(crater["u"])
+					var cv := float(crater["v"])
+					var crater_lift := _dune_lift(cu, cv)
+					if BuildingKit.has_piece(SHEET, "crater_pit"):
+						var fp := _rel_fp(
+							float(cr.position.x) - 0.5, float(cr.position.y) - 0.5,
+							float(cr.end.x) - 0.5, float(cr.end.y) - 0.5)
+						if _emit_piece(SHEET, "crater_pit", cu, cv, fp, rows_low, ground_items, "crater", crater_lift) > -0x7fffffff:
+							drawn_prop_count += 1
+					else:
+						var fb := _OasisFallbackProp.new()
+						fb.kind = "crater_pit"
+						fb.seed_v = posmod(hash([cr.position.x, cr.position.y]), 1000)
+						fb.position = _p(cu, cv, crater_lift)
+						fb.z_index = -1
+						add_child(fb)
+						drawn_prop_count += 1
+					# Animated rising dark smoke wisps + pulsing crimson abyssal crater glow (`day_floor = 0.7`).
+					var fx := _CraterSmokeAndGlow.new()
+					fx.name = "CraterSmokeAndGlow"
+					fx.position = _p(cu, cv, crater_lift)
+					add_child(fx)
+					_add_light(cu, cv, 24.0 + crater_lift, 420.0, CRIMSON_GLOW, 0.12, 1.85, 0.7)
+					_add_light(cu - 3.0, cv - 2.5, 18.0 + crater_lift, 260.0, CRIMSON_GLOW, 0.10, 1.15, 0.65)
+					_add_light(cu + 2.8, cv + 2.2, 18.0 + crater_lift, 260.0, CRIMSON_GLOW, 0.10, 1.15, 0.65)
+			for pr: Dictionary in _surface_kit.get("props", []):
+				_place_prop(pr, show_all, rows_tall, rows_low, ground_items, decal_items, fb_decals)
+		elif not _layout.is_empty():
+			for pr: Dictionary in _layout.get("corrupted_props", []):
+				var c: Vector2i = pr["cell"]
+				if not _rect.has_point(c):
+					continue
+				_place_prop(pr, show_all, rows_tall, rows_low, ground_items, decal_items, fb_decals)
+			# Localized ruby-crimson glow over blood pools in this chunk (restrained for moody shadow contrast).
+			var pool_lights: Array[Vector2i] = []
+			for pc: Vector2i in (_layout.get("blood_pools", {}) as Dictionary):
+				if not _rect.has_point(pc) or (not show_all and not _world.is_shown(pc)):
+					continue
+				var too_close := false
+				for existing in pool_lights:
+					if Vector2(pc - existing).length() < 4.5:
+						too_close = true
+						break
+				if not too_close:
+					pool_lights.append(pc)
+					_add_light(float(pc.x), float(pc.y), 10.0, 110.0, PORTAL_RUBY, 0.06, 0.42, 0.0)
+			# Warm sandstone guide glow on stairs (NO green mist!).
+			var up_c: Vector2i = _layout["up"]
+			if _rect.has_point(up_c) and (show_all or _world.is_shown(up_c)):
+				_add_light(float(up_c.x), float(up_c.y), 20.0, 120.0, SAND_STAIR_GLOW, 0.03, 0.58)
+			if _layout.has("down"):
+				var dn_c: Vector2i = _layout["down"]
+				if _rect.has_point(dn_c) and (show_all or _world.is_shown(dn_c)):
+					_add_light(float(dn_c.x), float(dn_c.y), 14.0, 115.0, PORTAL_RUBY, 0.06, 0.52)
+			# Subtle ruby-shadow accent at center of Level 3 boss_room (never floods the sandstone floor).
+			var br: Rect2i = _layout.get("boss_room", Rect2i())
+			if br.has_area():
+				var bc := br.get_center()
+				if _rect.has_point(bc) and (show_all or _world.is_shown(bc)):
+					_add_light(float(bc.x), float(bc.y), 24.0, 160.0, PORTAL_RUBY, 0.06, 0.28)
+
+		if not decal_items.is_empty():
+			_decal_layer = BogKit._BogDrawLayer.new()
+			_decal_layer.name = "OasisDecals"
+			_decal_layer.z_as_relative = false
+			_decal_layer.z_index = -1
+			_decal_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			add_child(_decal_layer)
+			_decal_layer.set_items(decal_items)
+
+		if not fb_decals.is_empty():
+			_fallback_decals = _OasisFallbackDecals.new()
+			_fallback_decals.name = "OasisFallbackDecals"
+			_fallback_decals.z_as_relative = false
+			_fallback_decals.z_index = -1
+			add_child(_fallback_decals)
+			_fallback_decals.set_items(fb_decals)
+
+		if not ground_items.is_empty():
+			_ground_fx = Building.KitFx.new()
+			_ground_fx.name = "GroundShadows"
+			_ground_fx.setup("ground")
+			add_child(_ground_fx)
+			_ground_fx.set_items(ground_items, false)
+
+		_sync_slabs(rows_low, _slabs_low, false)
+		_sync_slabs(rows_tall, _slabs_tall, true)
+		slab_count = _slabs_tall.size() + _slabs_low.size()
+
+	## Signed vertical pixel offset matching continuous desert dunes (positive) AND sunken
+	## Corrupted Oasis downhill crater bowls (negative) so every prop sits 100% flush on the ground.
+	func _dune_lift(u: float, v: float) -> float:
+		if _underground or _world == null or _world.generator == null or _world.generator.desert_dunes == null:
+			return 0.0
+		return _world.generator.desert_dunes.dune_height(Vector2(u, v)) * Heights.level_px()
+
+	func _place_prop(pr: Dictionary, show_all: bool, rows_tall: Dictionary, rows_low: Dictionary,
+			ground_items: Array, decal_items: Array, fb_decals: Array) -> void:
+		var c: Vector2i = pr["cell"]
+		if not show_all and not _world.is_shown(c):
+			return
+		var kind := String(pr["kind"])
+		var sheet_key := String(pr.get("sheet", SHEET))
+		var u := float(c.x)
+		var v := float(c.y)
+		var lift := _dune_lift(u, v)
+		var flat := bool(pr.get("flat", false)) or kind in ["scorched_earth_a", "scorched_earth_b"]
+		var tall := bool(pr.get("tall", false)) or kind in ["obsidian_fin_cyan_a", "obsidian_fin_cyan_b", "cavern_pillar_a", "cavern_pillar_b"]
+
+		if sheet_key == "desert_flora" or sheet_key == "desert_ruins":
+			var is_sandstone := bool(pr.get("sandstone", false)) or sheet_key == "desert_ruins"
+			if _place_charred_reused(sheet_key, kind, u, v, lift, is_sandstone):
+				reused_prop_count += 1
+				drawn_prop_count += 1
+			return
+
+		var has_art := BuildingKit.has_piece(SHEET, kind)
+		if flat:
+			if has_art:
+				var m: Dictionary = BuildingKit.sheet(SHEET).get(kind, {})
+				var tex := BuildingKit.page(m) if not m.is_empty() else null
+				if tex != null:
+					if lift > 1.0:
+						# On raised outer dunes, sort lifted scorched plates just after the dune strip
+						# and just before standing walkers/props on the same diagonal.
+						var fp_flat := _rel_fp(u - 0.8, v - 0.8, u + 0.1, v + 0.1)
+						if _emit_piece(SHEET, kind, u, v, fp_flat, rows_low, ground_items, kind, lift) > -0x7fffffff:
+							drawn_prop_count += 1
+							return
+					var at := _p(u, v, lift).round()
+					decal_items.append([tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m)])
+					drawn_prop_count += 1
+					return
+			fb_decals.append([_p(u, v, lift), kind, posmod(hash([c.x, c.y, kind]), 1000)])
+			drawn_prop_count += 1
+			return
+
+		if has_art:
+			var pad := 0.42
+			var fp := _rel_fp(u - pad, v - pad, u + pad, v + pad)
+			if _emit_piece(SHEET, kind, u, v, fp, rows_tall if tall else rows_low, ground_items, kind, lift) > -0x7fffffff:
+				drawn_prop_count += 1
+		else:
+			var fb := _OasisFallbackProp.new()
+			fb.kind = kind
+			fb.seed_v = posmod(hash([c.x, c.y, kind]), 1000)
+			if absf(lift) > 0.5:
+				var holder := Node2D.new()
+				holder.position = _p(u, v, 0.0)
+				fb.position = Vector2(0.0, -lift)
+				if tall:
+					fb.material = WorldMap.see_through
+				holder.add_child(fb)
+				add_child(holder)
+			else:
+				fb.position = _p(u, v, 0.0)
+				if tall:
+					fb.material = WorldMap.see_through
+				add_child(fb)
+			drawn_prop_count += 1
+
+		match kind:
+			"obsidian_fin_cyan_a", "obsidian_fin_cyan_b":
+				_add_light(u, v, 34.0 + lift, 115.0, CYAN_FIN_GLOW, 0.06, 0.75, 0.45 if not _underground else 0.0)
+
+	## Draws a reused frame from `desert_flora.png` (charred flora or weathered sandstone rocks)
+	## or `desert_ruins.png` (warm weathered sandstone), smoothly lifted by `dune_height` on dunes.
+	func _place_charred_reused(sheet_key: String, kind: String, u: float, v: float, lift: float = 0.0,
+			use_sandstone: bool = false) -> bool:
+		var info := _reused_info(sheet_key)
+		var tex: Texture2D = _reused_tex.get(sheet_key)
+		var frames: Dictionary = info.get("frames", {})
+		var key := kind
+		if not frames.has(key) and key == "palm_med" and frames.has("palm_lean"):
+			key = "palm_lean"
+		if tex == null or not frames.has(key):
+			return false
+		var f: Dictionary = frames[key]
+		var sc := float(info.get("scale", 2.0))
+		var cell_px := int(info.get("cell", 128))
+		var fc: Array = f["cell"]
+		var fs: Array = f["size"]
+		var fg: Array = f["ground"]
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.region_enabled = true
+		sp.region_rect = Rect2(int(fc[0]) * cell_px, int(fc[1]) * cell_px, int(fs[0]) * cell_px, int(fs[1]) * cell_px)
+		sp.centered = false
+		sp.offset = -Vector2(float(fg[0]), float(fg[1]))
+		sp.scale = Vector2.ONE / sc
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var mat := weathered_ruin_material() if use_sandstone else charred_material()
+		if mat != null:
+			sp.material = mat
+		else:
+			sp.modulate = Color(0.86, 0.78, 0.68) if use_sandstone else Color(0.28, 0.20, 0.22)
+		if absf(lift) > 0.5:
+			# Preserve level-0 Y-sorting anchor (matching WorldMap._draw_lifted_prop, Walker & DuneMeshView).
+			var holder := Node2D.new()
+			holder.position = _p(u, v, 0.0)
+			sp.position = Vector2(0.0, -lift)
+			holder.add_child(sp)
+			add_child(holder)
+		else:
+			sp.position = _p(u, v, 0.0)
+			add_child(sp)
+		return true
+
+	func _p(u: float, v: float, z: float = 0.0) -> Vector2:
+		var du := u - float(_origin_cell.x)
+		var dv := v - float(_origin_cell.y)
+		return Vector2((du - dv) * HALF_W, (du + dv) * HALF_H - z)
+
+	func _rel_fp(u0: float, v0: float, u1: float, v1: float) -> Array:
+		var ox := float(_origin_cell.x)
+		var oy := float(_origin_cell.y)
+		return [u0 - ox, v0 - oy, u1 - ox, v1 - oy]
+
+	func _rect_shown(r: Rect2i) -> bool:
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				if _world.is_shown(Vector2i(x, y)):
+					return true
+		return false
+
+	func _emit_piece(sheet_name: String, id: String, u: float, v: float, fp: Array,
+			rows: Dictionary, ground_items: Array, role: String, lift: float = 0.0) -> int:
+		var m: Dictionary = BuildingKit.sheet(sheet_name).get(id, {})
+		var tex := BuildingKit.page(m) if not m.is_empty() else null
+		if tex == null:
+			return -0x7fffffff
+		var at := _p(u, v, lift).round()
+		var front_n := _cut([tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m), id, fp], fp, rows, 0)
+		var kp := {"sheet": sheet_name, "id": id, "u": u, "v": v, "z": 0.0, "order": 0.0, "role": role, "part": ""}
+		var one: Array[Dictionary] = [kp]
+		for g in BuildingKit.glow_pieces(one):
+			var gm := BuildingKit.meta(g)
+			var gt := BuildingKit.page(gm)
+			if gt != null:
+				_cut([gt, BuildingKit.dest_rect(gm, at), BuildingKit.src_rect(gm)], fp, rows, 1)
+		for sh in BuildingKit.shadow_pieces(one):
+			var sm := BuildingKit.meta(sh)
+			var st := BuildingKit.page(sm)
+			if st == null:
+				continue
+			if String(sh["role"]) == "shadow_ground":
+				if lift <= 1.0:
+					var lift_z := float(sh.get("lift", 0.0)) + float(sh.get("ground_z", 0.0))
+					var sat := (_p(u, v, float(sh.get("lift", 0.0)) - lift_z + lift) + lift_z * BuildingKit.ground_shift(String(sh["sheet"]))).round()
+					ground_items.append([st, BuildingKit.dest_rect(sm, sat), BuildingKit.src_rect(sm)])
+			else:
+				_cut([st, BuildingKit.dest_rect(sm, at), BuildingKit.src_rect(sm)], fp, rows, 2)
+		return front_n
+
+	func _add_light(u: float, v: float, z_px: float, radius: float, color: Color, flicker: float, energy: float, day_floor := 0.0) -> LightGlow:
+		var g := Lighting.add(self, radius, color, _p(u, v, z_px), flicker, energy)
+		g.day_floor = day_floor
+		_lights.append(g)
+		light_count += 1
+		return g
 
 	func _depth_at(fp: Array, x: float) -> float:
 		return BuildingKit.front_at(fp, x / HALF_W) - SORT_BIAS

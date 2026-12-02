@@ -6,6 +6,7 @@
 		"dusk_at": 0.5,
 		"night_tint": [0.15, 0.17, 0.30],
 		"underground": [0.3, 0.28, 0.38],
+		"corrupted_oasis": [0.42, 0.31, 0.26],
 		"glow_gain": 1.0,
 		"glow_night_gain": 0.75
 	}

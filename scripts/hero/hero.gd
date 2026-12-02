@@ -1621,7 +1621,7 @@ func _tick_dot(delta: float) -> void:
 		_dot_tick -= 1.0
 		var dmg := maxi(1, roundi(_dot_rate))
 		hp -= dmg
-		FloatingText.spawn(_world, position + Vector2(0, -16), "%s -%d" % [_dot_kind, dmg], {"venom": Color("7ed957"), "poison": Color("8ad04a")}.get(_dot_kind, Color("ff8a3a")))
+		FloatingText.spawn(_world, position + Vector2(0, -16), "%s -%d" % [_dot_kind, dmg], {"venom": Color("7ed957"), "poison": Color("8ad04a"), "bleed": Color("ff3b4a"), "crimson_curse": Color("d91e48")}.get(_dot_kind, Color("ff8a3a")))
 		if hp <= 0.0:
 			var killer: Monster = _dot_source if (_dot_source != null and is_instance_valid(_dot_source)) else null
 			clear_dot()

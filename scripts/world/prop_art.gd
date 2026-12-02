@@ -24,8 +24,9 @@ var lift := 0.0
 func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	kind = prop_kind
 	cell = at
-	# Floor-level crypt stairs sit flush with the stone floor; skip see_through ghost fade.
-	material = null if (_is_crypt() and (kind == "stairs_up" or kind == "stairs_down")) else WorldMap.see_through
+	# Floor-level crypt & corrupted_oasis stairs sit flush with the floor; skip see_through ghost fade.
+	var kit_stairs := (_is_crypt() or _is_corrupted_oasis()) and (kind == "stairs_up" or kind == "stairs_down")
+	material = null if kit_stairs else WorldMap.see_through
 	position = world.map_to_local(at)
 	lift = world.generator.height_at(at) * Heights.level_px()
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
@@ -33,7 +34,7 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 		z_index = 1  # just in front of a building's front walls: never half hidden by them
 	if Building.hidden_indoors(at) or _indoor_rect(at):
 		add_to_group("building_parts")  # redrawn when the hero goes in or out
-	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty() or _is_crypt() or cemetery_kit_chest or kit_chest:
+	if not sprite_for(kind).is_empty() or not sprite_for(kind.trim_suffix("_y") + "_x").is_empty() or _is_crypt() or _is_corrupted_oasis() or cemetery_kit_chest or kit_chest:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if kind == "chest":
 		_was_open = dungeons != null and dungeons.opened.has(cell)
@@ -183,15 +184,20 @@ func _crypt_chest_facing() -> String:
 	return "S"
 
 
-## Resolves the Kit v3 piece `{sheet, id, opened, dim_fallback}` for crypt `stairs_up`,
-## `stairs_down`, and `chest` (or surface cemetery chests when `CemeteryKit` is active,
+func _is_corrupted_oasis() -> bool:
+	return dungeons != null and Dungeons.is_dungeon(cell) and dungeons.style_at(cell) == "corrupted_oasis"
+
+
+## Resolves the Kit v3 piece `{sheet, id, opened, dim_fallback}` for crypt & corrupted_oasis
+## `stairs_up`, `stairs_down`, and `chest` (or surface cemetery chests when `CemeteryKit` is active,
 ## swapping opened chests to `dungeon_props/chest_open_{N,E,S,W}`),
 ## or `{}` when falling back to legacy `layers/props.png`.
 func crypt_kit_spec(open_override: Variant = null) -> Dictionary:
-	var use_kit_chest := kind == "chest" and (_is_crypt() or cemetery_kit_chest or kit_chest)
-	if not _is_crypt() and not use_kit_chest:
+	var use_kit_stairs := (kind == "stairs_up" or kind == "stairs_down") and (_is_crypt() or _is_corrupted_oasis())
+	var use_kit_chest := kind == "chest" and (_is_crypt() or _is_corrupted_oasis() or cemetery_kit_chest or kit_chest)
+	if not use_kit_stairs and not use_kit_chest:
 		return {}
-	if _is_crypt() and (kind == "stairs_up" or kind == "stairs_down"):
+	if use_kit_stairs:
 		var res := DungeonKit.resolve_prop(kind)
 		if res.is_empty():
 			return {}
@@ -214,7 +220,9 @@ func crypt_kit_spec(open_override: Variant = null) -> Dictionary:
 
 
 func _draw_crypt_kit() -> bool:
-	if not ((_is_crypt() and kind in ["stairs_up", "stairs_down", "chest"]) or ((cemetery_kit_chest or kit_chest) and kind == "chest")):
+	var use_kit := ((_is_crypt() or _is_corrupted_oasis()) and kind in ["stairs_up", "stairs_down", "chest"]) \
+		or ((cemetery_kit_chest or kit_chest) and kind == "chest")
+	if not use_kit:
 		return false
 	var spec := crypt_kit_spec()
 	if spec.is_empty():

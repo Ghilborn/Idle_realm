@@ -390,9 +390,10 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 		"cave", "mine", "tomb": _layout_entrance(p, rng, type, anchored)
 		"cavern": _layout_entrance(p, rng, "cave", anchored)  # a desert cave
 		"swamp_grotto": _layout_swamp_grotto(p, rng)
+		"corrupted_oasis": _layout_corrupted_oasis(p, rng)
 	if bool(p.get("failed", false)):
 		return {}
-	# Dungeons below: a crypt under every cemetery, and the cave, mine, tomb or swamp grotto itself.
+	# Dungeons below: a crypt under every cemetery, and the cave, mine, tomb, swamp grotto or corrupted oasis itself.
 	var dtype := String(spec.get("dungeon", "crypt" if type == "cemetery" else ""))
 	if dtype != "":
 		var dspec: Dictionary = (Dungeons.data()["types"] as Dictionary).get(dtype, {})
@@ -406,12 +407,13 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 	if type != "village":
 		var inner: Rect2i = p["rect"]
 		p["rect"] = inner.grow(MARGIN)
-		var x := center.x
-		for y in range(inner.end.y - 1, inner.end.y + MARGIN):
-			var cell := Vector2i(x, y)
-			var t := int(p["cells"].get(cell, -1))
-			if t == -1 or t == WorldGenerator.Tile.GRASS:
-				_put(p, cell, WorldGenerator.Tile.ROAD)
+		if type != "corrupted_oasis":
+			var x := center.x
+			for y in range(inner.end.y - 1, inner.end.y + MARGIN):
+				var cell := Vector2i(x, y)
+				var t := int(p["cells"].get(cell, -1))
+				if t == -1 or t == WorldGenerator.Tile.GRASS:
+					_put(p, cell, WorldGenerator.Tile.ROAD)
 	# Keep clear of the home town and of quarries.
 	var rect: Rect2i = p["rect"]
 	if _g().town.clearing.grow(_town_margin).intersects(rect):
@@ -441,6 +443,11 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 			if _g().biome_at(scenter) != WorldGenerator.Biome.SWAMP:
 				scenter = mid
 			return {"type": "swamp_grotto", "center": scenter, "anchored": false, "nothing": false}
+		elif mid_biome == WorldGenerator.Biome.DESERT:
+			var co_roll := _try_corrupted_oasis_roll(r, mid)
+			if not co_roll.is_empty():
+				return co_roll
+			return {"type": "", "center": mid, "anchored": false, "nothing": true}
 		else:
 			return {"type": "", "center": mid, "anchored": false, "nothing": true}
 	var inset := 20
@@ -457,10 +464,66 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 		type = "mine" if rng.randf() < 0.5 else "cave"
 		anchored = true
 	if type == "":
+		var mid2 := r * region + Vector2i(region / 2, region / 2)
+		if _g().biome_at(mid2) == WorldGenerator.Biome.DESERT:
+			var co_roll2 := _try_corrupted_oasis_roll(r, mid2)
+			if not co_roll2.is_empty():
+				return co_roll2
 		return {"type": "", "center": center, "anchored": false, "nothing": true}
 	if not anchored and _g().mountains.is_ranged() and _rock_near(center):
 		return {"type": "", "center": center, "anchored": false, "nothing": true}  # (ranges are broad at biome scale 2: no location is built over rock)
 	return {"type": type, "center": center, "anchored": anchored, "nothing": false}
+
+
+## Standalone Corrupted Oasis ("The Sunken Maw") roll in empty Desert regions (~28% chance),
+## using its own independent RNG stream so existing caves/mines/oases/ruins/saves stay untouched.
+func _try_corrupted_oasis_roll(r: Vector2i, mid: Vector2i) -> Dictionary:
+	var g := _g()
+	var chance := float(data().get("corrupted_oasis_chance", 0.28))
+	if g.cell_random(mid, 53) >= chance:
+		return {}
+	var drng := RandomNumberGenerator.new()
+	drng.seed = hash([g.world_seed, "corrupted_oasis_roll", r.x, r.y])
+	# Keep the 2x bowl (clear_r=28 + MARGIN=3 centered at c + (-0.5, -6.5)) strictly inside this 96x96 region!
+	var x_lo := 33
+	var x_hi := maxi(x_lo, region - 33)
+	var y_lo := 39
+	var y_hi := maxi(y_lo, region - 27)
+	var candidates: Array[Vector2i] = []
+	for _try in 4:
+		candidates.append(r * region + Vector2i(drng.randi_range(x_lo, x_hi), drng.randi_range(y_lo, y_hi)))
+	candidates.append(r * region + Vector2i(region / 2, clampi(region / 2 + 4, y_lo, y_hi)))
+	for cand in candidates:
+		if _corrupted_oasis_site_clear(cand):
+			return {"type": "corrupted_oasis", "center": cand, "anchored": false, "nothing": false}
+	return {}
+
+
+## True when `c` (and its 2x crater bowl) is deep inside open Desert and clear of mountains, water, oases, and roads.
+func _corrupted_oasis_site_clear(c: Vector2i) -> bool:
+	var g := _g()
+	var bowl_i := Vector2i(roundi(float(c.x) - 0.5), roundi(float(c.y) - 6.5))
+	if g.biome_at(c) != WorldGenerator.Biome.DESERT or g.biome_at(bowl_i) != WorldGenerator.Biome.DESERT:
+		return false
+	for off: Vector2i in [
+		Vector2i(22, 0), Vector2i(-22, 0), Vector2i(0, 22), Vector2i(0, -22),
+		Vector2i(16, 16), Vector2i(-16, 16), Vector2i(16, -16), Vector2i(-16, -16),
+	]:
+		if g.biome_at(bowl_i + off) != WorldGenerator.Biome.DESERT:
+			return false
+	if g.mountains != null and (_rock_near(c) or _rock_near(bowl_i)):
+		return false
+	if g.water != null and (g.water.depth(c.x, c.y, 0.0) > -18.0 or g.water.depth(bowl_i.x, bowl_i.y, 0.0) > -18.0):
+		return false
+	if g.desert_oases != null:
+		if not g.desert_oases.oasis_near(bowl_i, 28.0).is_empty():
+			return false
+	if g.roads != null and not g.roads._busy and g.roads.is_warm(c):
+		for dy in range(-12, 13, 4):
+			for dx in range(-12, 13, 4):
+				if g.roads.is_road(bowl_i + Vector2i(dx, dy)):
+					return false
+	return true
 
 
 ## Is there mountain rock within a location's footprint (about 26 tiles) of `c`?
@@ -1428,6 +1491,7 @@ func _layout_entrance(p: Dictionary, rng: RandomNumberGenerator, type: String, a
 
 
 const ENTRANCE_CELLS := 4  # side of the grotto's cave-mouth footprint (bog_dungeon sheet, 2x the old 2)
+const CRATER_ENTRANCE_CELLS := 12  # side of the 2x expanded corrupted_oasis crater_pit footprint (12x12 cells)
 
 
 ## Sunken Grotto overworld entrance to the 3-floor Swamp Cave Dungeon (`bog_cave`):
@@ -1507,6 +1571,280 @@ func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
 			"v": float(entrance_rect.position.y) + float(entrance_rect.size.y - 1) * 0.5,
 			"kind": "bog_cave_entrance",
 		},
+		"props": kit_props,
+	}
+
+
+## Corrupted Oasis ("The Sunken Maw") desert surface sinkhole entrance to the 3-level
+## `corrupted_oasis` dungeon — 2x expanded sunken dry empty-lakebed crater bowl (radius 24-26,
+## feathered scorch fading smoothly into normal golden desert outside r ~29-31, ZERO buried ruins):
+## - Core (r = 0..7.0): Central 12x12 gaping crimson `crater_pit` (the hole itself IS the dungeon
+##   entrance) right behind walkable front portal lip `c` (`p["center"]`) at the bottom of the
+##   smooth downhill crater depression (-1.65 levels).
+## - Scorched Crater Bowl & Feathered Rim (r = 7.0..26.0): Continuous cracked volcanic charcoal earth
+##   rendered seamlessly by `DuneMeshView` + `dune_terrain.gdshader`, accented with 14-18 sparse 3D
+##   `scorched_earth_a/b` rubble slabs near the 12x12 pit rim & obsidian fins, 12-16 jagged
+##   `obsidian_fin_cyan_a/b` fins, 36-48 creeping `purple_vines_a/b/c`, and charred dead oasis flora
+##   (14-18 palms, 5-7 Joshua trees, 8-12 saguaros/prickly pears, 12-16 deadwood/dry shrubs, and
+##   10-14 outer desert boulders/pebbles) — ALL cleanly contained inside r <= 26.0!
+func _layout_corrupted_oasis(p: Dictionary, rng: RandomNumberGenerator) -> void:
+	var c: Vector2i = p["center"]
+	var r: int = p["radius"]
+	var prop_max_r: float = minf(float(r), 26.0)
+	var clear_r: int = ceili(prop_max_r) + 2
+	var occupied: Dictionary = {}
+
+	# Central 12x12 gaping crimson crater pit immediately behind walkable portal lip `c` (the hole IS the entrance).
+	var crater_rect := Rect2i(c.x - 6, c.y - 12, CRATER_ENTRANCE_CELLS, CRATER_ENTRANCE_CELLS)
+	var crater_u := float(crater_rect.position.x) + float(crater_rect.size.x - 1) * 0.5
+	var crater_v := float(crater_rect.position.y) + float(crater_rect.size.y - 1) * 0.5
+	var crater_ctr := Vector2(crater_u, crater_v)
+	var bowl_i := Vector2i(roundi(crater_u), roundi(crater_v))
+	# Center the POI rect symmetrically around the sunken crater bowl so every bowl cell & prop stays inside.
+	p["rect"] = Rect2i(bowl_i - Vector2i(clear_r, clear_r), Vector2i(clear_r * 2 + 1, clear_r * 2 + 1))
+
+	# Organic desert sand clearing spanning the 2x sunken crater bowl & feathered transition rim.
+	for y in range(-clear_r, clear_r + 1):
+		for x in range(-clear_r, clear_r + 1):
+			var cell := bowl_i + Vector2i(x, y)
+			var dp := Vector2(cell) - crater_ctr
+			var d := dp.length()
+			var ang := atan2(dp.y, dp.x)
+			var lobe := 1.45 * sin(ang * 5.0 + float(c.x) * 0.13) + 1.05 * cos(ang * 3.0 - float(c.y) * 0.17)
+			if d <= prop_max_r + 1.5 + lobe:
+				_put(p, cell, WorldGenerator.Tile.SAND)
+
+	for cy in range(crater_rect.position.y, crater_rect.end.y):
+		for cx in range(crater_rect.position.x, crater_rect.end.x):
+			var ec := Vector2i(cx, cy)
+			_put(p, ec, WorldGenerator.Tile.BUILDING)
+			occupied[ec] = true
+
+	# Walkable front approach throat & portal threshold lip (`c` and south/cardinal approach lanes).
+	var throat: Dictionary = {}
+	for ty in range(0, 20):
+		for tx in range(-1, 2):
+			var tc := c + Vector2i(tx, ty)
+			throat[tc] = true
+			if (Vector2(tc) - crater_ctr).length() <= float(clear_r):
+				_put(p, tc, WorldGenerator.Tile.SAND)
+	for s in range(-clear_r, clear_r + 1):
+		var hx := c + Vector2i(s, 0)
+		if not occupied.has(hx):
+			throat[hx] = true
+		var hy := c + Vector2i(0, s)
+		if not occupied.has(hy):
+			throat[hy] = true
+	_put(p, c, WorldGenerator.Tile.SAND)
+
+	# Logical entrance marker (skipped visually by PoiManager since `crater_pit` itself is the entrance).
+	p["props"].append({"cell": c, "kind": "cave_mouth", "kit_handled": true})
+
+	var kit_props: Array[Dictionary] = []
+	var scorch_cells: Dictionary = {}
+	var prop_cells: Dictionary = {}
+	var blocking_list: Array[Vector2i] = []
+
+	var in_bowl := func(pc: Vector2i, max_dist: float = prop_max_r) -> bool:
+		return (Vector2(pc) - crater_ctr).length() <= max_dist
+
+	var near_blocking := func(pc: Vector2i, min_sep: float) -> bool:
+		if min_sep <= 0.0:
+			return false
+		var sep2 := min_sep * min_sep
+		for bc in blocking_list:
+			if Vector2(pc - bc).length_squared() < sep2:
+				return true
+		return false
+
+	# Sparse 3D scorched_earth rubble slabs ONLY near the 12x12 crater pit rim & obsidian fin bases (r <= 16.5).
+	var try_scorch := func(pc: Vector2i, kind: String) -> bool:
+		if occupied.has(pc) or scorch_cells.has(pc) or not in_bowl.call(pc, 16.5):
+			return false
+		if pc == c:
+			return false
+		if not p["cells"].has(pc):
+			_put(p, pc, WorldGenerator.Tile.SAND)
+		scorch_cells[pc] = true
+		kit_props.append({
+			"cell": pc, "kind": kind, "sheet": "corrupted_oasis",
+			"blocks": false, "tall": false, "flat": true,
+		})
+		return true
+
+	# Standing props strictly within the 2x scorched crater bowl & feathered rim (r <= 26.0, ZERO buried ruins!).
+	var try_place := func(pc: Vector2i, kind: String, sheet: String, blocking: bool, tall: bool,
+			min_sep: float = 0.0, sandstone: bool = false) -> bool:
+		if occupied.has(pc) or prop_cells.has(pc) or not in_bowl.call(pc, prop_max_r):
+			return false
+		if pc == c:
+			return false
+		if blocking and throat.has(pc):
+			return false
+		if blocking and near_blocking.call(pc, min_sep):
+			return false
+		if not p["cells"].has(pc):
+			_put(p, pc, WorldGenerator.Tile.SAND)
+		if blocking:
+			_put(p, pc, WorldGenerator.Tile.BUILDING)
+			occupied[pc] = true
+			blocking_list.append(pc)
+		prop_cells[pc] = true
+		var entry := {
+			"cell": pc, "kind": kind, "sheet": sheet,
+			"blocks": blocking, "tall": tall, "flat": false,
+		}
+		if sandstone:
+			entry["sandstone"] = true
+		kit_props.append(entry)
+		return true
+
+	var cell_at := func(ang: float, dist: float) -> Vector2i:
+		return Vector2i(roundi(crater_ctr.x + cos(ang) * dist), roundi(crater_ctr.y + sin(ang) * dist))
+
+	# 9 radiating corrupting vein directions guiding vines & obsidian fins up the 2x downhill bowl.
+	var vein_count := 9
+	var vein_base := rng.randf() * TAU
+	var vein_angles: Array[float] = []
+	for vi in vein_count:
+		vein_angles.append(vein_base + TAU * float(vi) / float(vein_count) + rng.randf_range(-0.16, 0.16))
+
+	# 1. 12-16 dramatic obsidian_fin_cyan_a/b jagged fins framing the massive 12x12 crater & bowl slopes (r = 7.8..21.8).
+	var fin_want := rng.randi_range(12, 16)
+	var fin_placed := 0
+	var fin_cells: Array[Vector2i] = []
+	var fin_a0 := rng.randf() * TAU
+	for attempt in range(fin_want * 5):
+		if fin_placed >= fin_want:
+			break
+		var ang := fin_a0 + TAU * float(attempt) / float(fin_want) + rng.randf_range(-0.22, 0.22)
+		var rr := rng.randf_range(7.8, 12.2) if fin_placed < 6 else rng.randf_range(12.6, 21.5)
+		var pc: Vector2i = cell_at.call(ang, rr)
+		var fk := "obsidian_fin_cyan_a" if fin_placed % 2 == 0 else "obsidian_fin_cyan_b"
+		if try_place.call(pc, fk, "corrupted_oasis", true, true, 2.8):
+			fin_placed += 1
+			fin_cells.append(pc)
+
+	# 2. 14-18 sparse raised 3D scorched_earth_a/b rubble slabs hugging the 12x12 pit rim & inner obsidian fin bases
+	#    (continuous cracked scorched charcoal earth is rendered seamlessly by DuneMeshView + dune_terrain.gdshader!).
+	var sc_target := rng.randi_range(14, 18)
+	var sc_idx := 0
+	var rim_a0 := rng.randf() * TAU
+	for i in 12:
+		if sc_idx >= sc_target:
+			break
+		var ang := rim_a0 + TAU * float(i) / 12.0 + rng.randf_range(-0.14, 0.14)
+		var pc: Vector2i = cell_at.call(ang, rng.randf_range(7.6, 10.2))
+		var sk := "scorched_earth_a" if sc_idx % 2 == 0 else "scorched_earth_b"
+		if try_scorch.call(pc, sk):
+			sc_idx += 1
+	for fc in fin_cells:
+		if sc_idx >= sc_target:
+			break
+		if (Vector2(fc) - crater_ctr).length() > 15.0:
+			continue
+		for off: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var sc := fc + off
+			var sk := "scorched_earth_b" if sc_idx % 2 == 0 else "scorched_earth_a"
+			if try_scorch.call(sc, sk):
+				sc_idx += 1
+				break
+
+	# 3. 36-48 creeping purple_vines_a/b/c tendrils climbing outward from the 12x12 crater lip (r = 7.4..23.8).
+	var vine_kinds := ["purple_vines_a", "purple_vines_b", "purple_vines_c"]
+	var vine_want := rng.randi_range(36, 48)
+	var vine_placed := 0
+	for attempt in range(vine_want * 4):
+		if vine_placed >= vine_want:
+			break
+		var va := vein_angles[attempt % vein_count] + rng.randf_range(-0.34, 0.34)
+		var rr := rng.randf_range(7.4, 23.6)
+		var pc: Vector2i = cell_at.call(va, rr)
+		var vk := String(vine_kinds[posmod(vine_placed + rng.randi_range(0, 2), vine_kinds.size())])
+		var vblock := (vine_placed % 5 == 0) and rr > 9.5 and rr < 20.0
+		if try_place.call(pc, vk, "corrupted_oasis", vblock, false, 2.0):
+			vine_placed += 1
+
+	# 4. Charred dead oasis flora cleanly inside the 2x scorched crater bowl & feathered rim (r = 9.0..25.5).
+	var palm_kinds := ["palm_tall_a", "palm_tall_b", "palm_med", "palm_short"]
+	var palm_want := rng.randi_range(14, 18)
+	var palm_placed := 0
+	for attempt in range(palm_want * 5):
+		if palm_placed >= palm_want:
+			break
+		var ang := rng.randf() * TAU
+		var rr := rng.randf_range(10.5, 24.0)
+		var pc: Vector2i = cell_at.call(ang, rr)
+		var pk := String(palm_kinds[posmod(palm_placed + rng.randi_range(0, 1), palm_kinds.size())])
+		if try_place.call(pc, pk, "desert_flora", true, true, 3.0):
+			palm_placed += 1
+
+	var joshua_kinds := ["joshua_a", "joshua_b"]
+	var josh_want := rng.randi_range(5, 7)
+	var josh_placed := 0
+	for attempt in range(josh_want * 6):
+		if josh_placed >= josh_want:
+			break
+		var ang := rng.randf() * TAU
+		var rr := rng.randf_range(17.0, 25.0)
+		var pc: Vector2i = cell_at.call(ang, rr)
+		var jk := String(joshua_kinds[josh_placed % joshua_kinds.size()])
+		if try_place.call(pc, jk, "desert_flora", true, true, 3.4):
+			josh_placed += 1
+
+	var cacti_kinds := ["saguaro_a", "saguaro_a", "prickly_pear_a", "prickly_pear_b", "prickly_pear_c"]
+	var cacti_want := rng.randi_range(8, 12)
+	var cacti_placed := 0
+	for attempt in range(cacti_want * 5):
+		if cacti_placed >= cacti_want:
+			break
+		var ang := rng.randf() * TAU
+		var rr := rng.randf_range(11.0, 24.4)
+		var pc: Vector2i = cell_at.call(ang, rr)
+		var ck := String(cacti_kinds[posmod(cacti_placed + rng.randi_range(0, 1), cacti_kinds.size())])
+		var is_tall := ck == "saguaro_a"
+		if try_place.call(pc, ck, "desert_flora", is_tall, is_tall, 2.8 if is_tall else 0.0):
+			cacti_placed += 1
+
+	var dry_kinds := ["desert_log", "desert_branch", "shrub_twig", "shrub_straw", "dry_grass_tuft"]
+	var dry_want := rng.randi_range(12, 16)
+	var dry_placed := 0
+	for attempt in range(dry_want * 4):
+		if dry_placed >= dry_want:
+			break
+		var ang := rng.randf() * TAU
+		var rr := rng.randf_range(9.0, 24.5)
+		var pc: Vector2i = cell_at.call(ang, rr)
+		var dk := String(dry_kinds[posmod(dry_placed + rng.randi_range(0, 2), dry_kinds.size())])
+		if try_place.call(pc, dk, "desert_flora", false, false, 0.0):
+			dry_placed += 1
+
+	var rock_kinds := [
+		"rock_cluster_ochre", "rock_cluster_tan", "rock_cluster_red",
+		"rock_blocks_gold", "rock_rubble_mound", "rock_pebbles", "rock_eroded",
+	]
+	var rock_want := rng.randi_range(10, 14)
+	var rock_placed := 0
+	for attempt in range(rock_want * 4):
+		if rock_placed >= rock_want:
+			break
+		var ang := rng.randf() * TAU
+		var rr := rng.randf_range(18.5, 25.5)
+		var pc: Vector2i = cell_at.call(ang, rr)
+		var rk := String(rock_kinds[posmod(rock_placed + rng.randi_range(0, 2), rock_kinds.size())])
+		var rblock := rk != "rock_pebbles" and (rock_placed % 3 == 0)
+		if try_place.call(pc, rk, "desert_flora", rblock, false, 2.4 if rblock else 0.0, true):
+			rock_placed += 1
+
+	p["corrupted_oasis_kit"] = {
+		"crater": {
+			"rect": crater_rect,
+			"u": crater_u,
+			"v": crater_v,
+			"kind": "crater_pit",
+		},
+		"basin_radius": 22.0,
+		"outer_radius": prop_max_r,
 		"props": kit_props,
 	}
 

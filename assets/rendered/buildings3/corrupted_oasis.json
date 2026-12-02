@@ -1,0 +1,296 @@
+{
+ "cell": 128,
+ "kit": 3,
+ "pages": [
+  [
+   "corrupted_oasis.png",
+   1882,
+   780
+  ]
+ ],
+ "pieces": {
+  "cavern_pillar_a": {
+   "anchor": [
+    59,
+    242
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "ground": [
+    59,
+    242
+   ],
+   "kind": "cell",
+   "page": "corrupted_oasis.png",
+   "rect": [
+    1231,
+    0,
+    118,
+    272
+   ],
+   "shadow": true
+  },
+  "cavern_pillar_b": {
+   "anchor": [
+    85,
+    135
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "ground": [
+    85,
+    135
+   ],
+   "kind": "cell",
+   "page": "corrupted_oasis.png",
+   "rect": [
+    1351,
+    0,
+    152,
+    176
+   ],
+   "shadow": true
+  },
+  "crater_pit": {
+   "anchor": [
+    616,
+    325
+   ],
+   "cells": [
+    12,
+    12
+   ],
+   "ground": [
+    616,
+    325
+   ],
+   "kind": "cell",
+   "lit": true,
+   "page": "corrupted_oasis.png",
+   "rect": [
+    0,
+    0,
+    1229,
+    636
+   ],
+   "shadow": false
+  },
+  "obsidian_fin_cyan_a": {
+   "anchor": [
+    76,
+    134
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "ground": [
+    76,
+    134
+   ],
+   "kind": "cell",
+   "lit": true,
+   "page": "corrupted_oasis.png",
+   "rect": [
+    1685,
+    0,
+    197,
+    164
+   ],
+   "shadow": true
+  },
+  "obsidian_fin_cyan_b": {
+   "anchor": [
+    114,
+    130
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "ground": [
+    114,
+    130
+   ],
+   "kind": "cell",
+   "lit": true,
+   "page": "corrupted_oasis.png",
+   "rect": [
+    1505,
+    0,
+    178,
+    169
+   ],
+   "shadow": true
+  },
+  "purple_vines_a": {
+   "anchor": [
+    80,
+    70
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "ground": [
+    80,
+    70
+   ],
+   "kind": "cell",
+   "page": "corrupted_oasis.png",
+   "rect": [
+    774,
+    638,
+    166,
+    113
+   ],
+   "shadow": true
+  },
+  "purple_vines_b": {
+   "anchor": [
+    83,
+    70
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "ground": [
+    83,
+    70
+   ],
+   "kind": "cell",
+   "page": "corrupted_oasis.png",
+   "rect": [
+    942,
+    638,
+    169,
+    108
+   ],
+   "shadow": true
+  },
+  "purple_vines_c": {
+   "anchor": [
+    51,
+    62
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "ground": [
+    51,
+    62
+   ],
+   "kind": "cell",
+   "page": "corrupted_oasis.png",
+   "rect": [
+    1113,
+    638,
+    102,
+    85
+   ],
+   "shadow": true
+  },
+  "sandstone_balustrade_x": {
+   "anchor": [
+    86,
+    101
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "ground": [
+    86,
+    101
+   ],
+   "kind": "cell",
+   "page": "corrupted_oasis.png",
+   "rect": [
+    0,
+    638,
+    169,
+    142
+   ],
+   "shadow": true
+  },
+  "sandstone_balustrade_y": {
+   "anchor": [
+    83,
+    101
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "ground": [
+    83,
+    101
+   ],
+   "kind": "cell",
+   "page": "corrupted_oasis.png",
+   "rect": [
+    171,
+    638,
+    169,
+    142
+   ],
+   "shadow": true
+  },
+  "scorched_earth_a": {
+   "anchor": [
+    109,
+    62
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "ground": [
+    109,
+    62
+   ],
+   "kind": "cell",
+   "page": "corrupted_oasis.png",
+   "rect": [
+    342,
+    638,
+    218,
+    117
+   ],
+   "shadow": false
+  },
+  "scorched_earth_b": {
+   "anchor": [
+    91,
+    62
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "ground": [
+    91,
+    62
+   ],
+   "kind": "cell",
+   "page": "corrupted_oasis.png",
+   "rect": [
+    562,
+    638,
+    210,
+    117
+   ],
+   "shadow": false
+  }
+ },
+ "scale": 2.0,
+ "sheet": "corrupted_oasis",
+ "voxel_units": 0.011905,
+ "z_voxel_units": 0.011905
+}

@@ -22,6 +22,43 @@ static var use_rendered := true  # set false to compare with the old art
 static var _rendered := false  # true once the tile set was built from RENDERED_SHEET
 const SOURCE := 0
 const FOG_SOURCE := 1
+## Phone GPUs guarantee 4096 px, so rows 32 and on of the terrain atlas (the paving masks) live in their own sheet, terrain_2.png,
+## atlas source SOURCE_B. Everything that addresses ground tiles keeps the old (column, row) of the 20 x 39 grid and goes through
+## sheet_source(at) / sheet_cell(at), which give the source and the cell in it.
+const SHEET_B := "res://assets/rendered/terrain_2.png"
+const SOURCE_B := 7
+const SPLIT_ROW := 32
+
+
+## The atlas source of terrain cell `at` (SOURCE, or SOURCE_B for rows from SPLIT_ROW).
+static func sheet_source(at: Vector2i) -> int:
+	return SOURCE_B if at.y >= SPLIT_ROW else SOURCE
+
+
+## The cell of `at` inside the sheet of its source.
+static func sheet_cell(at: Vector2i) -> Vector2i:
+	return Vector2i(at.x, at.y - SPLIT_ROW) if at.y >= SPLIT_ROW else at
+
+
+## The sheet (res:// path) holding terrain cell `at`.
+static func sheet_path(at: Vector2i) -> String:
+	return SHEET_B if at.y >= SPLIT_ROW else RENDERED_SHEET
+
+
+## Puts the ground tile `at` (a ground_tile result) on a ground layer's cell.
+static func put_ground(layer: TileMapLayer, cell: Vector2i, at: Vector2i) -> void:
+	layer.set_cell(cell, sheet_source(at), sheet_cell(at))
+
+
+## Tall meadow grass and reeds: the sheets are blocks of slots side by side (2 x 8 columns, `per` slots a block), so each stays under 4096 px.
+## fold_tall turns a coordinate of the unfolded layout (column 0-7, row = slot * 2) into the sheet's.
+const TALL_PER := 10  # tall_grass.png: 20 slots
+const REED_PER := 9  # swamp_reeds.png: 18 slots, land 0-8 and water 9-17 side by side
+
+
+static func fold_tall(at: Vector2i, per: int) -> Vector2i:
+	var slot := at.y / 2
+	return Vector2i(at.x + 8 * (slot / per), (slot % per) * 2)
 const FOG_TILE := Vector2i(0, 0)
 const FOG_ALPHA := 0.62
 const CELL := 64
@@ -206,8 +243,11 @@ static func build_tile_set() -> TileSet:
 	if _rendered:
 		for k in 20:  # farm fields (tools/blender/render_fields.py), row 14
 			_add(src, Vector2i(k, 14), Vector2i.ONE)
-		for at in COBBLE + MARKET_COBBLE + ROUGH_COBBLE + TRADE_COBBLE + PAVE_MASKS + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
+		for at in COBBLE + MARKET_COBBLE + ROUGH_COBBLE + TRADE_COBBLE + ROAD_DIRT + FLOOR + WATER_LIGHT + WATER_SWAMP + SHORE_SAND:
 			_add(src, at, Vector2i.ONE)
+		for at in PAVE_MASKS:
+			if at.y < SPLIT_ROW:
+				_add(src, at, Vector2i.ONE)
 	# Tall grass clumps nudged about within their cell (alternative tiles 1..4), so a patch of
 	# them doesn't line up on the grid.
 	for at in TALL_GRASS:
@@ -221,6 +261,8 @@ static func build_tile_set() -> TileSet:
 		else:
 			_add(src, at, TREE_SIZES[at])
 	ts.add_source(src, SOURCE)
+	if _rendered:
+		ts.add_source(_sheet_b_source(), SOURCE_B)
 	ts.add_source(_fog_source(), FOG_SOURCE)
 	ts.add_source(_extra_source(), EXTRA_SOURCE)
 	tall_ready = _rendered and ResourceLoader.exists(TALL_SHEET)
@@ -235,6 +277,17 @@ static func build_tile_set() -> TileSet:
 	if swamp_ready:
 		ts.add_source(_swamp_source(), SWAMP_SOURCE)
 	return ts
+
+
+## The second terrain sheet (rows SPLIT_ROW on of the grid): the paving masks.
+static func _sheet_b_source() -> TileSetAtlasSource:
+	var src := TileSetAtlasSource.new()
+	src.texture = load(SHEET_B) as Texture2D
+	src.texture_region_size = Vector2i(cell_px(), cell_px())
+	for at in PAVE_MASKS:
+		if at.y >= SPLIT_ROW:
+			_add(src, sheet_cell(at), Vector2i.ONE)
+	return src
 
 
 static func _add(src: TileSetAtlasSource, at: Vector2i, size: Vector2i) -> void:
@@ -298,7 +351,7 @@ static func ground_patch(gen: WorldGenerator, cell: Vector2i) -> Dictionary:
 	if ResourceLoader.exists(GRASS_SHEET):  # the short lawn the island's inner cells have, so the edge cells match
 		var lt: int = V4_SHORT + _v4_phase(cell, 3)  # (the very tile the island's inner cells have: one even lawn)
 		out["carpet"] = load(GRASS_SHEET) as Texture2D
-		out["carpet_origin"] = Vector2(lt * cp, 0) + Vector2(cp * 0.5, cp - tile_px().y * 0.5)
+		out["carpet_origin"] = Vector2(grass_cell(lt) * cp) + Vector2(cp * 0.5, cp - tile_px().y * 0.5)
 	return out
 
 
@@ -345,7 +398,7 @@ static func patch_of(at: Vector2i) -> Dictionary:
 	if not (use_rendered and ResourceLoader.exists(RENDERED_SHEET)):
 		return {}
 	var cp := cell_px()
-	return {"texture": load(RENDERED_SHEET) as Texture2D, "origin": Vector2(at * cp) + Vector2(cp * 0.5, cp - tile_px().y * 0.5), "scale": sheet_scale()}
+	return {"texture": load(sheet_path(at)) as Texture2D, "origin": Vector2(sheet_cell(at) * cp) + Vector2(cp * 0.5, cp - tile_px().y * 0.5), "scale": sheet_scale()}
 
 
 ## The town of a settlement cell (the home city, an extra city, a town or a village) or null.
@@ -983,6 +1036,19 @@ static func front_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 ## ground is ankle-deep voxel grass (with flowers here and there) as in the approved mock-ups.
 const GRASS_SOURCE := 3
 const GRASS_SHEET := "res://assets/rendered/grass.png"
+## grass.png holds the carpet cells in index order, GRASS_COLS to a row (4096 px wide at 128 px cells: phone GPUs
+## guarantee 4096). Everything that addresses the sheet goes through grass_cell(index); new kinds append.
+const GRASS_COLS := 32
+
+
+## The atlas cell of grass index `i` (the index the V4_* / SWAMP_* constants and the sheet composers count in).
+static func grass_cell(i: int) -> Vector2i:
+	return Vector2i(i % GRASS_COLS, i / GRASS_COLS)
+
+
+## The grass index of an atlas cell (the inverse of grass_cell).
+static func grass_index(at: Vector2i) -> int:
+	return at.y * GRASS_COLS + at.x
 const GRASS_PLAIN := [0, 1, 2, 3, 4, 5, 11]  # ankle high
 const GRASS_SPARSE := [12, 13, 14, 15]  # thin, beside paths, roads and water
 const GRASS_SHORT := [16, 17, 18, 19, 20, 21]
@@ -997,7 +1063,7 @@ const GRASS_SWAMP_MUD := [37, 38, 39]  # muddy bog with puddles
 
 ## The swamp carpet for a cell (tools/blender/ground_v8_swamp.py, columns 154+ of grass.png (after the short-carpet sheets 82-153): turf 154-162 (P=3), mossy mud bank 163-166 (P=2); variant by _v4_phase).
 ## One lumpy mottled turf; mud only on the bank beside water (it steps up into moss).
-const SWAMP_BANK_TILE := Vector2i(163, 0)  # the mossy mud bank's first variant in grass.png: GroundBlend's rim colour on swamp coasts
+const SWAMP_BANK_FIRST := 163  # grass index of the mossy mud bank's first variant: GroundBlend's rim colour on swamp coasts
 
 
 static func swamp_bank_ready() -> bool:
@@ -1012,8 +1078,8 @@ static func swamp_carpet(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 		if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
 			wet = true
 	if wet:
-		return Vector2i(SWAMP_BANK_TILE.x + _v4_phase(cell, 2), 0)  # the mud bank is a P=2 torus: 4 variants
-	return Vector2i(SWAMP_CARPET_FIRST + _v4_phase(cell, 3), 0)
+		return grass_cell(SWAMP_BANK_FIRST + _v4_phase(cell, 2))  # the mud bank is a P=2 torus: 4 variants
+	return grass_cell(SWAMP_CARPET_FIRST + _v4_phase(cell, 3))
 
 
 ## The tall meadow grass: double-height cells, back and front halves sorted behind and in front of whoever stands in them.
@@ -1021,9 +1087,9 @@ static func _tall_source(sheet: String = TALL_SHEET) -> TileSetAtlasSource:
 	var src := TileSetAtlasSource.new()
 	src.texture = load(sheet) as Texture2D
 	src.texture_region_size = Vector2i(cell_px(), cell_px())
-	var rows := src.texture.get_height() / (2 * cell_px())
+	var rows := src.texture.get_height() / (2 * cell_px())  # (slots in a block)
 	for slot in rows:
-		for col in 8:
+		for col in src.texture.get_width() / cell_px():
 			var at := Vector2i(col, slot * 2)
 			src.create_tile(at, Vector2i(1, 2))
 			var td := src.get_tile_data(at, 0)
@@ -1036,10 +1102,13 @@ static func _grass_source() -> TileSetAtlasSource:
 	var src := TileSetAtlasSource.new()
 	src.texture = load(GRASS_SHEET) as Texture2D
 	src.texture_region_size = Vector2i(cell_px(), cell_px())
-	var n := src.texture.get_width() / cell_px()
-	for i in n:
-		src.create_tile(Vector2i(i, 0))
-		src.get_tile_data(Vector2i(i, 0), 0).texture_origin = Vector2i(0, cell_px() / 2 - tile_px().y / 2)
+	var cols := src.texture.get_width() / cell_px()
+	var rows := src.texture.get_height() / cell_px()
+	for y in rows:
+		for x in cols:
+			var at := Vector2i(x, y)
+			src.create_tile(at)
+			src.get_tile_data(at, 0).texture_origin = Vector2i(0, cell_px() / 2 - tile_px().y / 2)
 	return src
 
 
@@ -1091,7 +1160,7 @@ static func _tall_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 			if gen.tile_at(cell + d) != WorldGenerator.Tile.TALL_GRASS:
 				slot = 16 + k
 				break
-	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
+	return fold_tall(Vector2i(_v4_phase(cell, 2) * 2, slot * 2), TALL_PER)
 
 
 ## Swamp reeds: they stand mostly IN the shallows (water cells touching the bank, a few one cell further out), with only a
@@ -1189,7 +1258,7 @@ static func reed_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 		slot = REED_ROW_OF_SLOT[slot] + REED_WATER_ROWS
 	else:
 		slot = REED_ROW_OF_SLOT[slot]
-	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
+	return fold_tall(Vector2i(_v4_phase(cell, 2) * 2, slot * 2), REED_PER)
 
 
 const V4_SHORTM := 82
@@ -1205,8 +1274,8 @@ static func _short_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	while m != 0 and not SHORTM_SLOT.has(m):
 		m &= m - 1
 	if m == 0:
-		return Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)
-	return Vector2i(V4_SHORTM + int(SHORTM_SLOT[m]) * 9 + _v4_phase(cell, 3), 0)
+		return grass_cell(V4_SHORT + _v4_phase(cell, 3))
+	return grass_cell(V4_SHORTM + int(SHORTM_SLOT[m]) * 9 + _v4_phase(cell, 3))
 
 
 static func _v4_long_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
@@ -1216,7 +1285,7 @@ static func _v4_long_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 			m |= int(e[1])
 	while not V4_MASK_SLOT.has(m):
 		m &= m - 1  # no 3-edge cells yet: drop edges until a rendered mask fits
-	return Vector2i(V4_LONG + int(V4_MASK_SLOT[m]) * 4 + _v4_phase(cell, 2), 0)
+	return grass_cell(V4_LONG + int(V4_MASK_SLOT[m]) * 4 + _v4_phase(cell, 2))
 
 
 ## The grass carpet tile for a cell, or NONE where the ground isn't grassy.
@@ -1224,7 +1293,7 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 	if not _rendered or not ResourceLoader.exists(GRASS_SHEET):
 		return NONE
 	if tile == WorldGenerator.Tile.ROAD and road_edge(gen, cell):
-		return NONE if gen.biome_at(cell) == WorldGenerator.Biome.DESERT else Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)  # a trade road's edge cell: short grass, the setts drawn over it
+		return NONE if gen.biome_at(cell) == WorldGenerator.Biome.DESERT else grass_cell(V4_SHORT + _v4_phase(cell, 3))  # a trade road's edge cell: short grass, the setts drawn over it
 	if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
 		match tile:
 			WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS, WorldGenerator.Tile.TREE, WorldGenerator.Tile.SAND, WorldGenerator.Tile.OUTCROP:
@@ -1242,7 +1311,7 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 			var wt := gen.tile_at(cell + d)
 			if wt == WorldGenerator.Tile.WATER or wt == WorldGenerator.Tile.MARSH:
 				near_water = true
-		return NONE if (near_water and not WaterView.active) else Vector2i(V4_LONG + _v4_phase(cell, 2), 0)
+		return NONE if (near_water and not WaterView.active) else grass_cell(V4_LONG + _v4_phase(cell, 2))
 	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TALL_GRASS and tile != WorldGenerator.Tile.TREE and planted == 0:
 		return NONE
 	var biome := gen.biome_at(cell)
@@ -1258,7 +1327,7 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 				at_water = true
 		if at_water:
 			return NONE
-		return Vector2i(V4_LONG + _v4_phase(cell, 2), 0)
+		return grass_cell(V4_LONG + _v4_phase(cell, 2))
 	# Thin grass along paths, roads and water, so their soft edges show through.
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var t := gen.tile_at(cell + d)
@@ -1273,7 +1342,7 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 	var length := gen.region_value(cell, 8) + (gen.cell_random(cell, 12) - 0.5) * 0.06
 	var open := biome == WorldGenerator.Biome.MEADOW and _meadow_open(gen, cell)
 	if length < 0.42:
-		return _v4_long_tile(gen, cell) if open else Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)  # open meadow: never short patches
+		return _v4_long_tile(gen, cell) if open else grass_cell(V4_SHORT + _v4_phase(cell, 3))  # open meadow: never short patches
 	if length > 0.6:
 		return _v4_long_tile(gen, cell)
 	# Flowers grow in drifts, each drift mostly one colour; only a few strays elsewhere.
@@ -1285,10 +1354,10 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 			var hue := clampf((gen.region_value(cell, 6) - 0.25) / 0.5, 0.0, 0.999)
 			if r < 0.1:
 				hue = gen.cell_random(cell, 11)  # a stray of another colour now and then
-			return Vector2i(V4_FLOWER + _v4_phase(cell, 3), 0)
+			return grass_cell(V4_FLOWER + _v4_phase(cell, 3))
 	if open:
 		return _v4_long_tile(gen, cell)
-	return Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)
+	return grass_cell(V4_SHORT + _v4_phase(cell, 3))
 
 
 ## The farm-field tile for a cell of a town's or village's fields (one crop to a field, furrows one

@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://t807fpuxmd24"
-path="res://.godot/imported/fishing_rod.png-c5638b1773c5a788209ac02ebb074a36.ctex"
+uid="uid://quxo55mqw2hi"
+path="res://.godot/imported/terrain_2.png-a5f5a57da5a4395fb893f7090527f927.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/rendered/characters/fishing_rod.png"
-dest_files=["res://.godot/imported/fishing_rod.png-c5638b1773c5a788209ac02ebb074a36.ctex"]
+source_file="res://assets/rendered/terrain_2.png"
+dest_files=["res://.godot/imported/terrain_2.png-a5f5a57da5a4395fb893f7090527f927.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.58
+compress/lossy_quality=0.62
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

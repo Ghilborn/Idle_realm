@@ -178,7 +178,7 @@ def main():
     if C.ART_SCALE != 1.0 or "road" not in tiles:
         return  # (the preview scene below is laid out for 64 px cells)
     # Preview: a 12 x 12 patch, grass carpet everywhere, a pond, a winding path, a road; the hero.
-    grass = C.load_rgba(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered", "grass.png"))
+    grass = C.load_grass(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered", "grass.png"))
     gcells = [grass[:, k * 64:(k + 1) * 64] for k in range(grass.shape[1] // 64)]
     n = 12
     W, H = n * 64 + 64, n * 32 + 160

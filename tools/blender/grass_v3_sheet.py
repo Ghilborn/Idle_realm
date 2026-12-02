@@ -14,8 +14,8 @@ import common as C  # noqa: E402
 hd, out = sys.argv[sys.argv.index("--") + 1:][:2]
 root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered")
 K = 128
-terr = C.load_rgba(os.path.join(root, "terrain.png"))
-grs = C.load_rgba(os.path.join(root, "grass.png"))
+terr = C.load_terrain(os.path.join(root, "terrain.png"))
+grs = C.load_grass(os.path.join(root, "grass.png"))
 bg = np.array([0.12, 0.11, 0.09])
 
 

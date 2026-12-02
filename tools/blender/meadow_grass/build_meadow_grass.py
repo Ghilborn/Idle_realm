@@ -1940,7 +1940,7 @@ def build_tiled_comparison(out_path: str) -> None:
 
     # Slice BEFORE live tiles (assets/rendered/terrain.png row 1 cols 0..7, assets/rendered/grass.png)
     live_terrain = C.load_rgba(LIVE_TERRAIN_PATH)
-    live_grass = C.load_rgba(LIVE_GRASS_PATH)
+    live_grass = C.load_grass(LIVE_GRASS_PATH)
     cell = 128
 
     before_turf = [live_terrain[cell:2 * cell, c * cell:(c + 1) * cell] for c in range(8)]

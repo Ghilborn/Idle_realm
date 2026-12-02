@@ -41,6 +41,10 @@ static func tile_draw(ts: TileSet, source: int, coords: Vector2i) -> Array:
 	return [src.texture, region, -region.size / 2.0 - origin]
 
 
+static func _ground_draw(ts: TileSet, at: Vector2i) -> Array:
+	return tile_draw(ts, TerrainArt.sheet_source(at), TerrainArt.sheet_cell(at))
+
+
 ## True if `cell` needs a node: a raised cell (its top), or a ramp or stairs.
 static func needed(gen: WorldGenerator, cell: Vector2i) -> bool:
 	return gen.relief_at(cell) != 0
@@ -84,7 +88,7 @@ func setup(world: WorldMap, cell: Vector2i) -> void:
 	_carpet = []
 	if _kind == Heights.Connector.NONE and (r & 3) > 0:
 		var tile := world.tile_cached(cell)
-		_top = tile_draw(world.tile_set, TerrainArt.SOURCE, TerrainArt.ground_tile(gen, cell, tile))
+		_top = _ground_draw(world.tile_set, TerrainArt.ground_tile(gen, cell, tile))
 		_carpet = tile_draw(world.tile_set, TerrainArt.GRASS_SOURCE, TerrainArt.grass_tile(gen, cell, tile))
 	queue_redraw()
 

@@ -58,7 +58,7 @@ def _hero():
 
 
 def _old_trees():
-    terr = C.load_rgba(os.path.join(REPO, "assets", "rendered", "terrain.png"))
+    terr = C.load_terrain(os.path.join(REPO, "assets", "rendered", "terrain.png"))
     cell = 128
     items = []
     for label, (cx, cy, cw, ch), tree in (("OLD DEAD TALL", (18, 0, 2, 4), 1), ("OLD DEAD THIN", (10, 4, 2, 3), 1),

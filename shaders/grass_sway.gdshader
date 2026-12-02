@@ -23,7 +23,7 @@ uniform float gust_speed = 0.45;
 uniform float gust_scale = 0.006;
 uniform vec2 wind_dir = vec2(1.0, 0.25);
 uniform float wind_on = 1.0;
-uniform float still_from = 1e9;  // carpet columns from here on (the swamp turf) do not bend: its busy texture smeared into streaks
+uniform float still_from = 1e9;  // carpet cells from this linear index on (the swamp turf; index = row * columns + column, the sheet is folded) do not bend: its busy texture smeared into streaks
 uniform float coast_on = 0.0;  // the carpet's material only (WaterView.bind_coast): swamp carpet stops at the smooth coast rim
 #include "res://shaders/coast_clip.gdshaderinc"
 
@@ -46,6 +46,7 @@ void fragment() {
 	vec2 texsz = vec2(textureSize(TEXTURE, 0));
 	vec2 cells = UV * texsz / cell_px;
 	vec2 tile = floor(cells);
+	float tile_index = tile.y * floor(texsz.x / cell_px + 0.5) + tile.x;  // the sheet's cells in reading order (TerrainArt.grass_cell)
 	vec2 lp = cells - tile;
 	float h = clamp((base_v - lp.y) / base_v, 0.0, 1.0);
 	h = pow(h, h_pow);  // the tips bend more than the middle: a smooth curve, nothing at the foot
@@ -73,7 +74,7 @@ void fragment() {
 		off = off + push * bend;
 		off.y += crush * flatten;  // pressed down
 	}
-	if (tile.x >= still_from) {
+	if (tile_index >= still_from) {
 		h = 0.0;
 		crush = 0.0;
 	}
@@ -82,7 +83,7 @@ void fragment() {
 	vec2 hi = (tile + 1.0) * cell_px / texsz - 0.5 / texsz;
 	vec4 c = texture(TEXTURE, clamp(uv, lo, hi));
 	c.rgb *= 1.0 - shade * crush * h;  // trampled blades sit in a little shadow
-	if (coast_on > 0.5 && tile.x >= still_from) {
+	if (coast_on > 0.5 && tile_index >= still_from) {
 		c.a *= coast_grass_cover(wpos);
 	}
 	COLOR = c;

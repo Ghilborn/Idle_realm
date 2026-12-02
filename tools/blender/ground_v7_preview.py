@@ -46,8 +46,8 @@ if _argv and _argv[0] == "--fix-only":  # ... -- --fix-only <terrain.png in> <te
 d5, d6, d7, out = _argv[:4]
 os.makedirs(out, exist_ok=True)
 root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "rendered")
-terr = C.load_rgba(os.path.join(root, "terrain.png"))
-grs = C.load_rgba(os.path.join(root, "grass.png"))
+terr = C.load_terrain(os.path.join(root, "terrain.png"))
+grs = C.load_grass(os.path.join(root, "grass.png"))
 MASKS = [0, 1, 2, 4, 8, 5, 6, 9, 10]
 
 
@@ -95,6 +95,6 @@ grs2 = np.concatenate([grs[:, :28 * K], np.concatenate(cells, axis=1)], axis=1)
 for c in [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 0)]:  # base grass sits under the carpet and the turf: carpet tone, no bright diamonds
     terr[c[1] * K:(c[1] + 1) * K, c[0] * K:(c[0] + 1) * K, :3] *= 0.72
 opaque_ground(terr)
-C.save_rgba(terr, os.path.join(out, "terrain.png"))
-C.save_rgba(grs2, os.path.join(out, "grass.png"))
+C.save_terrain(terr, os.path.join(out, "terrain.png"))
+C.save_grass(grs2, os.path.join(out, "grass.png"))
 print("v6 preview sheets", grs2.shape, flush=True)

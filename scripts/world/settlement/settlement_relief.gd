@@ -29,7 +29,11 @@ func relief_at(cell: Vector2i) -> int:
 	if g.town != null and g.town.contains(cell):
 		return g.town.relief_at(cell)
 	var v := _village_at(g, cell)
-	return v.relief_at(cell) if v != null else 0
+	if v != null:
+		var vr := v.relief_at(cell)
+		if vr != 0:
+			return vr
+	return 0
 
 
 func has_relief_in(rect: Rect2i) -> bool:

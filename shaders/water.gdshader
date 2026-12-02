@@ -13,6 +13,9 @@ uniform vec3 mid_col = vec3(0.05, 0.50, 0.62);
 uniform vec3 deep_col = vec3(0.03, 0.14, 0.36);
 uniform vec3 swamp_shallow_col = vec3(0.28, 0.40, 0.22);
 uniform vec3 swamp_deep_col = vec3(0.07, 0.15, 0.12);
+uniform vec3 oasis_shallow_col = vec3(0.16, 0.80, 0.76);
+uniform vec3 oasis_mid_col = vec3(0.06, 0.65, 0.67);
+uniform vec3 oasis_deep_col = vec3(0.03, 0.36, 0.48);
 uniform vec3 foam_col = vec3(0.93, 0.97, 0.98);
 uniform vec3 sky_col = vec3(0.62, 0.80, 0.98);
 uniform vec3 wet_sand_col = vec3(0.36, 0.29, 0.20);
@@ -20,6 +23,9 @@ uniform float alpha_shallow = 0.3;
 uniform float alpha_deep = 0.93;
 uniform float swamp_alpha_shallow = 0.62;
 uniform float swamp_alpha_deep = 0.96;
+uniform float oasis_alpha_shallow = 0.18;
+uniform float oasis_alpha_mid = 0.44;
+uniform float oasis_alpha_deep = 0.74;
 uniform float alpha_curve = 0.8;
 uniform float shore_threshold = 0.5;
 uniform float shore_wobble = 0.14;
@@ -107,7 +113,10 @@ void fragment() {
 	float wet = f.a;
 	float inv_w = 1.0 / max(wet, 0.02);
 	float depth = clamp(f.g * inv_w, 0.0, 1.0);
-	float swamp = clamp(f.b * inv_w, 0.0, 1.0);
+	// B encodes biome tint centered at 0.5: meadow = 0.5, swamp = 1.0, desert oasis = 0.0.
+	float b_norm = clamp(f.b * inv_w, 0.0, 1.0);
+	float swamp = smoothstep(0.52, 0.98, b_norm);
+	float oasis = smoothstep(0.48, 0.02, b_norm);
 	float t = TIME;
 
 	// Slow large-scale warp of the plane, so no pattern keeps the grid's axes.
@@ -126,13 +135,16 @@ void fragment() {
 	float shore_ramp = smoothstep(0.0, 0.30, edge);
 	float d = depth * mix(0.15, 1.0, shore_ramp);
 
-	// Clear cyan shallows -> turquoise -> deep saturated blue; alpha follows in three stops.
+	// Clear cyan shallows -> turquoise -> deep saturated blue; desert oases shift to crystal emerald-turquoise.
 	vec3 water_c = mix(shallow_col, mid_col, smoothstep(0.0, 0.4, d));
 	water_c = mix(water_c, deep_col, smoothstep(0.35, 1.0, d));
+	vec3 oasis_c = mix(oasis_shallow_col, oasis_mid_col, smoothstep(0.0, 0.45, d));
+	oasis_c = mix(oasis_c, oasis_deep_col, smoothstep(0.4, 1.0, d));
 	vec3 murk_c = mix(swamp_shallow_col, swamp_deep_col, smoothstep(0.0, 0.7, d));
-	vec3 col = mix(water_c, murk_c, swamp);
+	vec3 col = mix(mix(water_c, oasis_c, oasis), murk_c, swamp);
 	float a_water = mix(mix(alpha_shallow, alpha_mid, smoothstep(0.0, 0.4, d)), alpha_deep, smoothstep(0.4, 1.0, d));
-	float alpha = mix(a_water, mix(swamp_alpha_shallow, swamp_alpha_deep, d), swamp);
+	float a_oasis = mix(mix(oasis_alpha_shallow, oasis_alpha_mid, smoothstep(0.0, 0.45, d)), oasis_alpha_deep, smoothstep(0.45, 1.0, d));
+	float alpha = mix(mix(a_water, a_oasis, oasis), mix(swamp_alpha_shallow, swamp_alpha_deep, d), swamp);
 
 	// Waves: three ridged layers at different angles and scales (none on the grid's axes), the plane warped first,
 	// each drifting its own way; normals from the same layers.
@@ -172,7 +184,7 @@ void fragment() {
 	// Caustics on the bed, in the clear shallows (rotated and warped, scale chosen so its repeat is several cells).
 	float shallow_w = (1.0 - smoothstep(0.0, 0.55, d)) * smoothstep(0.02, 0.15, edge);
 	float cs = caustic(rot2(wq, 0.52) * caustic_scale + drift * t * 0.5, t * caustic_speed + 3.0);
-	float caus = cs * caustic_strength * shallow_w * (1.0 - swamp * 0.7);
+	float caus = cs * caustic_strength * shallow_w * (1.0 - swamp * 0.7) * mix(1.0, 1.35, oasis);
 	col += vec3(1.0, 0.97, 0.80) * caus;
 	alpha = clamp(alpha + caus * 0.35, 0.0, 1.0);
 
@@ -181,7 +193,7 @@ void fragment() {
 	float s2 = noised(rot2(wq, 1.93) * 13.0 + vec2(-t * 0.45, t * 0.65) + 5.1).x;
 	float glint = smoothstep(sparkle_density, sparkle_density + 0.15, s1 * s2 * 1.7) * smoothstep(0.05, 0.5, spec + 0.3 * crest);
 	glint += spec * 0.6;
-	glint *= sparkle_strength * (1.0 - swamp * 0.7) * smoothstep(0.1, 0.4, edge);
+	glint *= sparkle_strength * (1.0 - swamp * 0.7) * mix(1.0, 1.25, oasis) * smoothstep(0.1, 0.4, edge);
 	col += vec3(1.0, 0.98, 0.92) * glint;
 	alpha = max(alpha, clamp(glint, 0.0, 0.95));
 

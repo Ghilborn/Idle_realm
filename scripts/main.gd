@@ -489,6 +489,9 @@ func _loading_done() -> void:
 ##   --start=mountain      start the hero at the nearest mountain face (also: quarry)
 ##   --start=field         start inside a farm field's crops (walk through them; ground sway)
 ##   --start=shore         start the hero at the nearest lake shore (with --demo=fishing: fishing there)
+##   --start=oasis         start the hero right beside a lush desert oasis (pool, palms, reeds, ferns)
+##   --start=desert_dunes  start in deep open desert right beside a tall sweeping dune ridge
+##   --start=desert_ruin   start the hero right beside a sunken sandstone ruin (--ruin-kind=ruin_fallen_shrine to filter kind)
 ##   --zoom=0.4            camera zoom (overview screenshots)
 ##   --hour=19.7           start at that hour of the day (dusk ~19.7, night 20+; for lighting screenshots)
 ##   --shot=C:/tmp/a.png@6 save a screenshot after 6 seconds, then quit
@@ -672,6 +675,92 @@ func _start_cell() -> Vector2i:
 		if fl > 0 and int(bb.get("stories", 1)) > fl:
 			return Upstairs.room_spot(bb, fl)
 		return bb["inside"]
+	if want == "oasis" and generator.desert_oases != null:
+		var oa := generator.desert_oases.nearest_oasis(Vector2i.ZERO, 6000)
+		if not oa.is_empty():
+			var ctr: Vector2i = oa["center"]
+			var aim_r := float(oa["pool_r"]) + float(oa["wet_bank"]) + 1.5
+			var best := ctr
+			var best_err := INF
+			var sr := ceili(float(oa["outer_r"]) + 2.0)
+			for dy in range(-sr, sr + 1):
+				for dx in range(-sr, sr + 1):
+					var c := ctr + Vector2i(dx, dy)
+					if not generator.is_walkable(c):
+						continue
+					var d := Vector2(dx, dy).length()
+					# Prefer the camera-side (+x, +y) turf rim looking back across the pool and palms.
+					var err := absf(d - aim_r) - (0.6 if (dx >= 0 and dy >= 0) else 0.0)
+					if err < best_err:
+						best_err = err
+						best = c
+			print("Idle Realm: starting beside a desert oasis at %s (pool center %s)" % [best, ctr])
+			return best
+	if want == "desert_dunes" and generator.desert_dunes != null:
+		# Deterministic deep-desert dune ridge spot (>=24 cells from borders, clear of mountains/oases/roads/ruins).
+		var best_c := Vector2i(999999, 0)
+		for r in range(240, 4800, 16):
+			for i in 64:
+				var a := TAU * float(i) / 64.0
+				var c := Vector2i(roundi(cos(a) * r), roundi(sin(a) * r))
+				if generator.biome_at(c) != WorldGenerator.Biome.DESERT:
+					continue
+				if generator.desert_dunes.flat_weight(c) < 0.98:
+					continue
+				# Verify >=24 cells deep inside Desert and clear of mountains, oases, ruins, roads.
+				var clear := true
+				for d: Vector2i in [
+					Vector2i(24, 0), Vector2i(-24, 0), Vector2i(0, 24), Vector2i(0, -24),
+					Vector2i(18, 18), Vector2i(-18, 18), Vector2i(18, -18), Vector2i(-18, -18),
+				]:
+					var nb := c + d
+					if generator.biome_at(nb) != WorldGenerator.Biome.DESERT or generator.mountains.is_rock(nb):
+						clear = false
+						break
+				if not clear:
+					continue
+				if generator.desert_oases != null and (not generator.desert_oases.oasis_near(c, 16.0).is_empty() or not generator.desert_oases.ruin_near(c, 14).is_empty()):
+					continue
+				if not generator.pois.poi_at(c).is_empty() or generator.roads.is_road(c):
+					continue
+				if not generator.is_walkable(c):
+					continue
+				# Pick a scenic vantage sitting beside a tall sweeping dune crest (local peak >= 1.15 levels).
+				var h0 := generator.desert_dunes.dune_height(Vector2(c))
+				var local_peak := h0
+				for od: Vector2i in [Vector2i(-6, 0), Vector2i(6, 0), Vector2i(0, -6), Vector2i(0, 6), Vector2i(-4, -4), Vector2i(4, 4)]:
+					local_peak = maxf(local_peak, generator.desert_dunes.dune_height(Vector2(c + od)))
+				if h0 >= 0.25 and h0 <= 1.25 and local_peak >= 1.15:
+					best_c = c
+					break
+			if best_c.x != 999999:
+				break
+		if best_c.x != 999999:
+			print("Idle Realm: starting in open desert dunes at %s (height=%.2f)" % [best_c, generator.desert_dunes.dune_height(Vector2(best_c))])
+			return best_c
+	if want == "desert_ruin" and generator.desert_oases != null:
+		var want_kind := _user_arg("ruin-kind")
+		var ru := generator.desert_oases.nearest_ruin(Vector2i.ZERO, 6000, want_kind)
+		if ru.is_empty() and want_kind != "":
+			ru = generator.desert_oases.nearest_ruin(Vector2i.ZERO, 6000)
+		if not ru.is_empty():
+			var anc: Vector2i = ru["anchor"]
+			var best := anc
+			var best_err := INF
+			for dy in range(-6, 7):
+				for dx in range(-6, 7):
+					var c := anc + Vector2i(dx, dy)
+					if not generator.is_walkable(c):
+						continue
+					var d := Vector2(dx, dy).length()
+					if d < 2.2:
+						continue
+					var err := absf(d - 3.6) - (0.6 if (dx >= 0 and dy >= 0) else 0.0)
+					if err < best_err:
+						best_err = err
+						best = c
+			print("Idle Realm: starting beside sunken desert ruin (%s) at %s (anchor %s)" % [ru["type"], best, anc])
+			return best
 	if want == "marsh":  # dev: knee-deep in the middle of the nearest marsh
 		for r in range(40, 4000, 8):
 			for i in 64:
@@ -895,12 +984,11 @@ func _process(delta: float) -> void:
 		_heights_tour_i = HeightDemo.drive(hero, _heights_tour, _heights_tour_i)
 	# Circle of transparency follows the hero (centred on their body, not their feet).
 	if WorldMap.see_through != null and hero != null:
-		WorldMap.see_through.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30))
-		WorldMap.see_through.set_shader_parameter("hero_base_y", hero.global_position.y)
-		WorldMap.see_through.set_shader_parameter("enabled", 1.0 if bool(Settings.get_value("see_through")) else 0.0)
+		var st_on := 1.0 if bool(Settings.get_value("see_through")) else 0.0
+		WorldMap.update_see_through(hero.global_position + Vector2(0, -30 - hero.lift()), hero.global_position.y, st_on)
 		if WorldMap.mountain_material != null:
-			WorldMap.mountain_material.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30))
-			WorldMap.mountain_material.set_shader_parameter("enabled", 1.0 if bool(Settings.get_value("see_through")) else 0.0)
+			WorldMap.mountain_material.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30 - hero.lift()))
+			WorldMap.mountain_material.set_shader_parameter("enabled", st_on)
 	if world != null and world.sway != null and hero != null:
 		world.sway.step(delta, hero.global_position)  # grass parts round the hero and springs back
 	# Underground is dark.
@@ -1178,7 +1266,7 @@ func _now() -> float:
 
 ## True when developer options are in use (they play a throwaway game).
 func _has_dev_args() -> bool:
-	for key in ["seed", "start", "start-biome", "house", "demo", "offline", "tab", "zoom", "hour"]:
+	for key in ["seed", "start", "start-biome", "ruin-kind", "house", "demo", "offline", "tab", "zoom", "hour"]:
 		if _user_arg(key) != "":
 			return true
 	return OS.get_cmdline_user_args().has("--nosave")

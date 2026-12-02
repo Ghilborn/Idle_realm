@@ -328,6 +328,7 @@ func _initialize() -> void:
 	_run("test_desert_enemies: desert roster, quests, body_variants, ranged attacks, and venom DoT", preload("res://tests/test_desert_enemies.gd").new(self).all)
 	_run("swamp enemies: roster, quests, giant_serpent venom, lich ranged lich_bolt, timid moose, legacy villains", _test_swamp_enemies)
 	_run("test_swamp_dungeon: bog_witch stats, B&W AoE spells, and bog_cave generation", preload("res://tests/test_swamp_dungeon.gd").new(self).all)
+	_run("desert overhaul: dunes (smooth & stepped), oases, choppable palms, ruins, unique GroundBlend IDs", preload("res://tests/test_desert_overhaul.gd").new(self).all)
 
 	print("")
 	if _failures == 0:
@@ -4587,7 +4588,7 @@ func _test_meadows_and_deserts() -> void:
 				meadow = c
 	var ts := TerrainArt.build_tile_set()
 	GroundBlend.reset(ts)
-	_check(TerrainArt.overlays(g, desert, WorldGenerator.Tile.GRASS).has(GroundBlend.SAND), "desert ground is sand")
+	_check(TerrainArt.ground_kind(g, desert, WorldGenerator.Tile.GRASS) == GroundBlend.DESERT_SAND or TerrainArt.overlays(g, desert, WorldGenerator.Tile.GRASS).has(GroundBlend.SAND), "desert ground is sand")
 	_check(TerrainArt.overlays(g, meadow, WorldGenerator.Tile.GRASS).has(GroundBlend.BLOOM), "meadow ground blooms")
 	_check(ts.has_source(TerrainArt.EXTRA_SOURCE), "cacti, bones and wildflowers are painted")
 	var pois: Dictionary = (GameData.load_json("res://data/pois.json")["types"] as Dictionary)

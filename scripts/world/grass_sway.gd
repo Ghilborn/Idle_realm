@@ -7,6 +7,7 @@ extends RefCounted
 var cfg: Dictionary
 var material: ShaderMaterial  # tall grass and crops (blades above the tile's diamond)
 var carpet_material: ShaderMaterial  # the low carpet: the whole tile bends, harder, so it reads
+var oasis_reeds_material: ShaderMaterial  # reused swamp reeds tinted lighter sunlit green for desert oases
 var _trail: Array[Vector3] = []  # (x, y, age), newest first
 var _last := Vector2(INF, INF)
 var _reduced := false
@@ -48,6 +49,18 @@ func _init(config: Dictionary = {}) -> void:
 		carpet_material.set_shader_parameter("wind_amp", float(wind.get("amp", 2.6)) * float(c.get("wind_mul", 2.5)))
 		carpet_material.set_shader_parameter("flatten", float(push.get("flatten", 3.0)) * float(c.get("flatten_mul", 2.0)))
 		carpet_material.set_shader_parameter("bend", float(push.get("bend", 15.0)) * float(c.get("bend_mul", 1.6)))
+		oasis_reeds_material = material.duplicate() as ShaderMaterial
+	else:
+		oasis_reeds_material = ShaderMaterial.new()
+		oasis_reeds_material.shader = load("res://shaders/grass_sway.gdshader")
+		oasis_reeds_material.set_shader_parameter("cell_px", float(TerrainArt.cell_px()))
+		oasis_reeds_material.set_shader_parameter("wind_on", 0.0)
+	var rt: Dictionary = DesertOases.data().get("oases", {}).get("reeds_tint", {})
+	var rmul: Array = rt.get("mul", [1.18, 1.46, 1.04])
+	var radd: Array = rt.get("add", [0.05, 0.11, 0.01])
+	oasis_reeds_material.set_shader_parameter("oasis_tint_on", 1.0)
+	oasis_reeds_material.set_shader_parameter("oasis_tint_mul", Vector3(float(rmul[0]), float(rmul[1]), float(rmul[2])))
+	oasis_reeds_material.set_shader_parameter("oasis_tint_add", Vector3(float(radd[0]), float(radd[1]), float(radd[2])))
 
 
 ## Eased spring-back: 1 at once, then (1 + k t) e^(-k t): fast at first, no overshoot, exactly 0 at `life`.
@@ -87,9 +100,10 @@ func step(delta: float, pos: Vector2) -> void:
 				lo = lo.min(Vector2(p.x, p.y))
 				hi = hi.max(Vector2(p.x, p.y))
 		var area := Vector4(lo.x - r, lo.y - r, hi.x + r, hi.y + r)
-		for m: ShaderMaterial in [material, carpet_material]:
-			m.set_shader_parameter("pushers", list)
-			m.set_shader_parameter("area", area)
+		for m: ShaderMaterial in [material, carpet_material, oasis_reeds_material]:
+			if m != null:
+				m.set_shader_parameter("pushers", list)
+				m.set_shader_parameter("area", area)
 
 
 ## The shader's pusher list: the hero first, then the trail with its fading strengths.

@@ -114,15 +114,23 @@ func _apply_config(cfg: Dictionary) -> void:
 	_param("wet_sand_width", sh, "wet_sand_width")
 	_param("wet_sand_alpha", sh, "wet_sand_alpha")
 	var cols: Dictionary = cfg.get("colors", {})
-	for k: String in ["shallow", "mid", "deep", "swamp_shallow", "swamp_deep", "foam", "sky", "wet_sand"]:
+	for k: String in ["shallow", "mid", "deep", "swamp_shallow", "swamp_deep", "oasis_shallow", "oasis_mid", "oasis_deep", "foam", "sky", "wet_sand"]:
 		if cols.has(k):
 			var a: Array = cols[k]
 			_material.set_shader_parameter(k + "_col", Vector3(float(a[0]), float(a[1]), float(a[2])))
+	var ow: Dictionary = DesertOases.data().get("oases", {}).get("water", {})
+	for ok: String in ["shallow", "mid", "deep"]:
+		if ow.has(ok):
+			var oa: Array = ow[ok]
+			_material.set_shader_parameter("oasis_" + ok + "_col", Vector3(float(oa[0]), float(oa[1]), float(oa[2])))
 	var al: Dictionary = cfg.get("alpha", {})
 	_param("alpha_shallow", al, "shallow")
 	_param("alpha_deep", al, "deep")
 	_param("swamp_alpha_shallow", al, "swamp_shallow")
 	_param("swamp_alpha_deep", al, "swamp_deep")
+	_param("oasis_alpha_shallow", ow if ow.has("alpha_shallow") else al, "alpha_shallow" if ow.has("alpha_shallow") else "oasis_shallow")
+	_param("oasis_alpha_mid", ow if ow.has("alpha_mid") else al, "alpha_mid" if ow.has("alpha_mid") else "oasis_mid")
+	_param("oasis_alpha_deep", ow if ow.has("alpha_deep") else al, "alpha_deep" if ow.has("alpha_deep") else "oasis_deep")
 	_param("alpha_curve", al, "curve")
 	_param("alpha_mid", al, "mid")
 	var mo: Dictionary = cfg.get("motion", {})
@@ -208,6 +216,10 @@ func step(focus: Vector2i) -> void:
 			var sm := world.grass.material as ShaderMaterial
 			bind_coast(sm)
 			sm.set_shader_parameter("coast_on", 1.0)
+		if world.oasis_grass != null and world.oasis_grass.material is ShaderMaterial:
+			var om := world.oasis_grass.material as ShaderMaterial
+			bind_coast(om)
+			om.set_shader_parameter("coast_on", 1.0)
 	if _coast_dirty:
 		_coast_dirty = false
 		_coast_tex.update(_coast_img)
@@ -236,7 +248,7 @@ func step(focus: Vector2i) -> void:
 		_nodes[chunk] = null
 		return
 	var job := {"image": null}
-	job["task"] = ThreadJobs.start(func() -> void: job["image"] = build_field(raw["wet"], raw["depth"], raw["swamp"], int(raw["n"]), raw["q"]))
+	job["task"] = ThreadJobs.start(func() -> void: job["image"] = build_field(raw["wet"], raw["depth"], raw["swamp"], int(raw["n"]), raw["q"], raw["oasis"]))
 	job["weeds"] = raw["weeds"]
 	job["floats"] = raw["floats"]
 	_jobs[chunk] = job
@@ -401,6 +413,8 @@ func _weed_cells(chunk: Vector2i, wet: PackedFloat32Array, n: int, gen: WorldGen
 			if not inland:
 				continue
 			var cell := o + Vector2i(x, y)
+			if gen.biome_at(cell) == WorldGenerator.Biome.DESERT:
+				continue  # desert oasis water stays crystal clear (no seaweed)
 			if gen.cell_random(cell, 41) >= _weed_density:
 				continue
 			out.append([cell, int(gen.cell_random(cell, 42) * _weed_variants) % _weed_variants,
@@ -416,9 +430,11 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 	var wet := PackedFloat32Array()
 	var depth := PackedFloat32Array()
 	var swamp := PackedFloat32Array()
+	var oasis := PackedFloat32Array()
 	wet.resize(n * n)
 	depth.resize(n * n)
 	swamp.resize(n * n)
+	oasis.resize(n * n)
 	var any := false
 	for y in n:
 		for x in n:
@@ -429,15 +445,24 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 			any = true
 			var i := y * n + x
 			wet[i] = 1.0
-			var d := -1.0  # (set below from the distance to the shore unless a big lake or river says)
+			var biome := gen.biome_at(cell)
+			var is_oasis := tile == WorldGenerator.Tile.WATER and biome == WorldGenerator.Biome.DESERT
+			var d := -1.0  # (set below from the distance to the shore unless a big lake, river, or oasis lakebed says)
 			if tile == WorldGenerator.Tile.MARSH:
 				d = _marsh_depth
+			elif is_oasis and gen.desert_oases != null and gen.desert_oases.is_oasis_water(cell):
+				# Drive oasis water depth directly from the carved 3D sunken lakebed depression.
+				var bd := gen.desert_oases.basin_depth_at(Vector2(cell))
+				depth[i] = clampf(bd / 1.05, 0.04, 1.0)
+				d = -2.0  # already normalized into depth[i]
 			elif gen.water != null:
 				var dw: float = gen.water.depth(cell.x, cell.y, 0.0)
 				if dw > 0.0:
 					d = maxf(dw, 0.6)
-			depth[i] = clampf(d / _max_depth, 0.0, 1.0) if d >= 0.0 else -1.0
-			swamp[i] = 1.0 if (tile == WorldGenerator.Tile.MARSH or gen.biome_at(cell) == WorldGenerator.Biome.SWAMP) else 0.0
+			if d != -2.0:
+				depth[i] = clampf(d / _max_depth, 0.0, 1.0) if d >= 0.0 else -1.0
+			swamp[i] = 1.0 if (tile == WorldGenerator.Tile.MARSH or biome == WorldGenerator.Biome.SWAMP) else 0.0
+			oasis[i] = 1.0 if is_oasis else 0.0
 	if not any:
 		return {}
 	# Ponds and anything WaterSystem has no depth for: 0 at the shore, rising with the distance in from it.
@@ -448,7 +473,7 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 	var cf := CoastField.field_of(chunk)
 	if cf.is_empty():
 		return {"wait": true}
-	return {"wet": wet, "depth": depth, "swamp": swamp, "n": n, "q": cf["q"], "weeds": _weed_cells(chunk, wet, n, gen), "floats": _float_cells(wet, swamp, chunk, n, gen)}
+	return {"wet": wet, "depth": depth, "swamp": swamp, "oasis": oasis, "n": n, "q": cf["q"], "weeds": _weed_cells(chunk, wet, n, gen), "floats": _float_cells(wet, swamp, chunk, n, gen)}
 
 
 ## Distance (in cells, chamfer) from each cell to the nearest dry one: 0 on land, ~0.5 in a wet cell next to land.
@@ -489,7 +514,8 @@ static func shore_distance(wet: PackedFloat32Array, n: int) -> PackedFloat32Arra
 ## cell into the grid) -> RGBA8 field of (n - 4) cells at TEXELS texels a cell. R is the coast field, bilinear between
 ## the cells exactly as GroundBlend's pictures read it ((s + 1.5) / 3: a half is the coast, above is land), G the blurred
 ## depth * wet, B the blurred swamp * wet, A the blurred wetness (G and B are divided by it). Null when it has no water.
-static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swamp: PackedFloat32Array, n: int, sq: PackedInt32Array) -> Image:
+static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swamp: PackedFloat32Array, n: int, sq: PackedInt32Array, oasis: PackedFloat32Array = PackedFloat32Array()) -> Image:
+	var has_oasis := oasis.size() == n * n
 	var m := n - 2
 	var bw := PackedFloat32Array()
 	var bd := PackedFloat32Array()
@@ -510,7 +536,9 @@ static func build_field(wet: PackedFloat32Array, depth: PackedFloat32Array, swam
 					var i := (y + dy) * n + x + dx
 					r += wet[i] * w
 					g += depth[i] * wet[i] * w
-					b += swamp[i] * wet[i] * w
+					var oi := oasis[i] if has_oasis else 0.0
+					# Encode meadow=0.5, swamp=1.0, desert oasis=0.0 in B (weighted by wet).
+					b += (0.5 + 0.5 * swamp[i] - 0.5 * oi) * wet[i] * w
 			if r > 0.0:
 				any = true
 			bw[y * m + x] = r

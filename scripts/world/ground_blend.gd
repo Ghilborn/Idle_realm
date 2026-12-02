@@ -32,7 +32,7 @@ const BLOOM := 9
 const SAND := 10
 const SWAMP_WATER := 11  # (only as a picture: the swamp's water drawn over its banks)
 ## Overlay kinds, in drawing order (lowest first).
-const OVERLAYS: Array[int] = [SAND, BLOOM, MEADOW]
+const OVERLAYS: Array[int] = [SAND, BLOOM, MEADOW, OASIS_TURF]
 
 ## Neighbour offsets: the 4 edges, then the 4 corners (bit i = DIRS[i]).
 const DIRS: Array[Vector2i] = [
@@ -54,6 +54,8 @@ const PAGE_TILES := 64
 const PAGE_GAP := 2  # clear pixels between the tiles of a page
 const START_PAGES := 8
 const SWAMP_BANK := 14  # (only as a picture: the swamp's mossy mud bank, painted beyond the coast rim on its water cells)
+const DESERT_SAND := 15  # desert open sand (reuses existing terrain.png SHORE_SAND pixels directly)
+const OASIS_TURF := 16  # lush desert oasis turf ring (reuses existing terrain.png GRASS pixels directly)
 const TURF := 12  # (only as a picture: grass with its blades, grown over the edge of a bank)
 ## (only as a picture: a trade road's setts up to the smooth curve of TerrainArt.road_field, drawn over the grass and its
 ## carpet on WorldMap's RoadOver layer; the mask carries the field and the cell's setts phase)
@@ -158,9 +160,9 @@ static func fringes(own: int, around: Array[int], cell: Vector2i = Vector2i.ZERO
 			continue
 		seen[k] = true
 		var mask := 0
-		if k == GRASS and (own == BANK or own == PEBBLE):  # one smooth line, like the coast's
+		if k == GRASS and (own == BANK or own == PEBBLE or own == DESERT_SAND):  # one smooth line, like the coast's
 			for i in 8:
-				if around[i] == GRASS:
+				if around[i] == k:
 					mask |= 1 << i
 			out.append([TURF, mask | SHORE | (VARIANT * ((cell.x & 1) + 2 * (cell.y & 1)))])
 			continue
@@ -203,7 +205,7 @@ static func shore(cell: Vector2i, own: int, around: Array[int], swamp: bool = fa
 ## The coast from CoastField (WaterView on): its picture is made from the nine values of the baked field round
 ## the cell, the same ones the water is masked by.
 static func _shore_field(cell: Vector2i, own: int, around: Array[int], swamp: bool) -> Array:
-	var sandy := own == BANK or own == SAND or own == PEBBLE
+	var sandy := own == BANK or own == SAND or own == PEBBLE or own == DESERT_SAND
 	if own != WATER and not sandy:  # (grass and the like: the bed is painted over the water side and the rim)
 		var mb := CoastField.mask_for(cell, false)
 		if mb == 0:
@@ -216,7 +218,7 @@ static func _shore_field(cell: Vector2i, own: int, around: Array[int], swamp: bo
 		var k := around[i]
 		if k == WATER or k == NONE:
 			continue
-		if k == BANK or k == SAND or k == PEBBLE:
+		if k == BANK or k == SAND or k == PEBBLE or k == DESERT_SAND:
 			bank = k
 		elif land == NONE:
 			land = k
@@ -229,7 +231,7 @@ static func _shore_field(cell: Vector2i, own: int, around: Array[int], swamp: bo
 		return []
 	if swamp and own == WATER and land != GRASS and land != MEADOW and TerrainArt.swamp_bank_ready():
 		land = SWAMP_BANK  # (not the pale dirt or sand of the bank cells' own ground)
-	return [GRASS if land == MEADOW else land, m]
+	return [GRASS if (land == MEADOW or land == OASIS_TURF) else land, m]
 
 
 ## Which ground a coast is made of when several meet there: sand or pebbles first.
@@ -573,6 +575,9 @@ static func _kind_pixels(kind: int) -> PackedByteArray:
 	if kind == TURF:
 		_kind_px[kind] = _turf_pixels()
 		return _kind_px[kind]
+	if kind == OASIS_TURF:
+		_kind_px[kind] = _oasis_turf_pixels(_kind_pixels(GRASS))
+		return _kind_px[kind]
 	var at := TerrainArt.kind_tile(kind)
 	var img := _atlas_image(TerrainArt.SOURCE)
 	if (kind == SWAMP_WATER or kind == SWAMP_BANK) and TerrainArt.swamp_bank_ready():  # the swamp's rim is its mossy mud bank, not the pale lakebed sand
@@ -594,7 +599,7 @@ static func _atlas_image(source: int) -> Image:
 	return _atlas_imgs[source]
 
 
-const WARM_KINDS: Array[int] = [WATER, COBBLE, ROAD, DIRT, BANK, WET, GRASS, SWAMP_WATER, SWAMP_BANK, MEADOW, BLOOM, SAND, TURF]
+const WARM_KINDS: Array[int] = [WATER, COBBLE, ROAD, DIRT, BANK, WET, GRASS, SWAMP_WATER, SWAMP_BANK, DESERT_SAND, OASIS_TURF, MEADOW, BLOOM, SAND, TURF]
 static var _warm_i := 0
 
 
@@ -727,7 +732,7 @@ static func _make_blob(kind: int, mask: int, px: PackedByteArray) -> Image:
 			for s in sets:
 				sum += exp(-(s[p] - t) / soft)
 			t = t - soft * log(sum)
-		var w := (1.0 - smoothstep(0.35, 1.0, t)) * (0.7 if kind == MEADOW else 1.0)  # tall grass ground: a softer tint
+		var w := (1.0 - smoothstep(0.35, 1.0, t)) * (0.7 if kind == MEADOW else (0.58 if kind == OASIS_TURF else 1.0))  # tall grass & oasis turf: soft blend into ground underneath
 		if w <= 0.0:
 			continue
 		var o := p * 4
@@ -804,4 +809,35 @@ static func _sand_pixels(dirt: PackedByteArray) -> PackedByteArray:
 			out[o] = int(clampf(c.r, 0.0, 1.0) * 255.0)
 			out[o + 1] = int(clampf(c.g, 0.0, 1.0) * 255.0)
 			out[o + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)
+	return out
+
+
+## Sunlit warm desert oasis turf: reuses Meadow GRASS texture lifted into warm sunlit olive-green
+## so oasis greenery blends organically into golden sand instead of a dark Meadow cut-out.
+static func _oasis_turf_pixels(grass: PackedByteArray) -> PackedByteArray:
+	var out := grass.duplicate()
+	var tt: Dictionary = DesertOases.data().get("oases", {}).get("turf_tint", {})
+	var mul: Array = tt.get("mul", [1.18, 1.24, 0.90])
+	var add: Array = tt.get("add", [0.04, 0.06, 0.00])
+	var mr := float(mul[0])
+	var mg := float(mul[1])
+	var mb := float(mul[2])
+	var ar := float(add[0])
+	var ag := float(add[1])
+	var ab := float(add[2])
+	for y in H:
+		for x in W:
+			var o := (y * W + x) * 4
+			if out[o + 3] == 0:
+				continue
+			var r := clampf(float(out[o]) / 255.0 * mr + ar, 0.0, 1.0)
+			var g := clampf(float(out[o + 1]) / 255.0 * mg + ag, 0.0, 1.0)
+			var b := clampf(float(out[o + 2]) / 255.0 * mb + ab, 0.0, 1.0)
+			# Blend warmly with sunlit sand-olive tone so undertone is never darker than oasis_grass.
+			r = lerpf(r, 0.72, 0.32)
+			g = lerpf(g, 0.78, 0.24)
+			b = lerpf(b, 0.42, 0.26)
+			out[o] = int(clampf(r, 0.0, 1.0) * 255.0)
+			out[o + 1] = int(clampf(g, 0.0, 1.0) * 255.0)
+			out[o + 2] = int(clampf(b, 0.0, 1.0) * 255.0)
 	return out

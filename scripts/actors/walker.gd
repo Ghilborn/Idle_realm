@@ -117,10 +117,17 @@ func _update_lift() -> void:
 		return
 	var gen := _world.generator
 	var h := 0.0
-	if gen.height_provider != null or gen.interiors.has_lifts():
-		h = gen.surface_level(cell)
-		if state == State.WALKING and not _path.is_empty() and _step_t > 0.0:
-			h = lerpf(h, gen.surface_level(_path[0]), _step_t)
+	var smooth_dune := gen.desert_dunes != null and gen.desert_dunes.is_smooth()
+	if gen.height_provider != null or gen.interiors.has_lifts() or smooth_dune:
+		if smooth_dune and state == State.WALKING and not _path.is_empty() and _step_t > 0.0 \
+				and gen.relief_at(cell) == 0 and gen.relief_at(_path[0]) == 0 \
+				and not gen.interiors.has_lifts() \
+				and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
+			h = gen.desert_dunes.dune_height(Vector2(cell).lerp(Vector2(_path[0]), _step_t))
+		else:
+			h = gen.surface_level(cell)
+			if state == State.WALKING and not _path.is_empty() and _step_t > 0.0:
+				h = lerpf(h, gen.surface_level(_path[0]), _step_t)
 		h *= Heights.level_px()
 	var wade := _is_wading()
 	if h != _lift or wade != _wading:

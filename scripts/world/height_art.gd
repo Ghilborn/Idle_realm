@@ -97,12 +97,19 @@ func _at(v: Vector2, level: float) -> Vector2:
 	return v + Vector2(0, _bias - level * _px)
 
 
+func _draw_tile(t: Array, centre: Vector2) -> void:
+	if t.is_empty():
+		return
+	var ls := TerrainArt.layer_scale()
+	var reg: Rect2 = t[1]
+	draw_texture_rect_region(t[0], Rect2(centre + (t[2] as Vector2) * ls, reg.size * ls), reg)
+
+
 func _draw() -> void:
 	# The raised top, where a TileMapLayer would draw its tile (lifted by the level).
 	var centre := Vector2(0, _bias - _corners[0] * _px)
-	for t: Array in [_top, _carpet]:
-		if not t.is_empty():
-			draw_texture_rect_region(t[0], Rect2(centre + (t[2] as Vector2), (t[1] as Rect2).size), t[1])
+	_draw_tile(_top, centre)
+	_draw_tile(_carpet, centre)
 	# Faces (they hang below the top's front edges).
 	_face(E, S, _corners[1], _corners[2], _front_x[0], _front_x[1], _col("shade", "433629"))
 	_face(S, W, _corners[2], _corners[3], _front_y[0], _front_y[1], _col("lit", "6f5c48"))

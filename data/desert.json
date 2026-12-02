@@ -1,0 +1,198 @@
+{
+	"_comment": "Desert Overhaul tuning: continuous smooth sand dunes, sunken oasis lakebeds, gradual organic oasis greenery blend, sunken sandstone ruins, and 30-model desert_flora.json scatter.",
+	"dunes": {
+		"max_levels": 2.0,
+		"ridge_wavelength": 16.0,
+		"ridge_angle_deg": 28.0,
+		"warp_freq": 0.032,
+		"warp_amp": 5.2,
+		"warp_octaves": 3,
+		"secondary_freq": 0.065,
+		"secondary_amp": 0.16,
+		"asymmetry": 0.48,
+		"crest_sharpness": 1.25,
+		"flatten_border": 6.0,
+		"flatten_oasis": 5.5,
+		"flatten_ruin": 5.0,
+		"flatten_road": 4.0,
+		"smooth_alpha_lo": 0.006,
+		"smooth_alpha_hi": 0.085,
+		"uphill_cost": 0.25,
+		"mesh": {
+			"subdivisions": 3,
+			"sort_bias_px": 18,
+			"low_cutoff_levels": 0.35
+		},
+		"shading": {
+			"sunlit_tint": [1.10, 1.09, 1.06],
+			"shade_tint": [0.74, 0.66, 0.54],
+			"crest_glow": [1.13, 1.11, 1.04],
+			"sky_fill": [0.95, 0.97, 1.03],
+			"wet_rim_tint": [0.82, 0.76, 0.65],
+			"deep_bed_tint": [0.40, 0.54, 0.52],
+			"ripple_scale": 0.45,
+			"ripple_strength": 0.34
+		}
+	},
+	"oases": {
+		"grid_spacing": 76,
+		"chance": 0.24,
+		"border_margin": 14,
+		"water_margin": 22,
+		"pool_radius": [4.2, 6.4],
+		"pool_aspect": [0.68, 1.0],
+		"pool_lobe_amp": 0.20,
+		"lakebed_depth": [0.88, 1.12],
+		"wet_bank_width": 0.45,
+		"turf_rim": [3.2, 4.6],
+		"turf_warp_freq": 0.17,
+		"turf_warp_amp": 1.55,
+		"turf_patch_freq": 0.44,
+		"palm_count": [7, 11],
+		"palm_min_spacing": 2.5,
+		"palm_ring_min": 0.75,
+		"palm_ring_max": 4.2,
+		"joshua_halo_count": [1, 3],
+		"joshua_halo_min": 5.2,
+		"joshua_halo_max": 10.8,
+		"joshua_min_spacing": 6.5,
+		"joshua_basin_spacing": 26,
+		"joshua_basin_chance": 0.16,
+		"reed_water_chance": 0.56,
+		"reed_bank_chance": 0.24,
+		"reed_fringe_chance": 0.06,
+		"fern_chance": 0.36,
+		"fern_sand_chance": 0.15,
+		"water": {
+			"shallow": [0.16, 0.80, 0.76],
+			"mid": [0.06, 0.65, 0.67],
+			"deep": [0.03, 0.36, 0.48],
+			"alpha_shallow": 0.18,
+			"alpha_mid": 0.44,
+			"alpha_deep": 0.74
+		},
+		"turf_tint": {
+			"mul": [1.18, 1.24, 0.90],
+			"add": [0.04, 0.06, 0.00]
+		},
+		"reeds_tint": {
+			"mul": [1.16, 1.40, 1.04],
+			"add": [0.04, 0.09, 0.01]
+		},
+		"ferns_tint": {
+			"mul": [1.14, 1.20, 1.00],
+			"add": [0.02, 0.04, 0.00]
+		}
+	},
+	"ruins": {
+		"grid_spacing": 65,
+		"chance": 0.20,
+		"border_margin": 12,
+		"oasis_margin": 16,
+		"water_margin": 18,
+		"types": {
+			"ruin_tower": { "weight": 1.2, "footprint": [2, 2] },
+			"ruin_arch_gate": { "weight": 1.1, "footprint": [3, 2] },
+			"ruin_pyramid": { "weight": 0.9, "footprint": [3, 3] },
+			"ruin_colonnade": { "weight": 1.0, "footprint": [3, 2] },
+			"ruin_fallen_shrine": { "weight": 1.15, "footprint": [3, 2] }
+		}
+	},
+	"flora": {
+		"scatter_chance": 0.026,
+		"oasis_inner_chance": 0.14,
+		"oasis_halo_max_chance": 0.125,
+		"oasis_halo_min_chance": 0.032,
+		"trough_scrub_chance": 0.012,
+		"crest_clear_height": 0.45,
+		"flat_basin_height": 0.22,
+		"palms": {
+			"palm_tall_a": 1.4,
+			"palm_tall_b": 1.4,
+			"palm_med": 1.2,
+			"palm_short": 1.0
+		},
+		"joshua": {
+			"joshua_a": 1.1,
+			"joshua_b": 1.0
+		},
+		"oasis_inner_fringe": {
+			"dry_grass_tuft": 2.6,
+			"shrub_olive": 2.1,
+			"rock_cluster_tan": 1.1,
+			"rock_cluster_ochre": 1.0,
+			"rock_pebbles": 1.1,
+			"rock_fin_tilt": 0.55,
+			"rock_spire_red": 0.40,
+			"desert_branch": 0.55
+		},
+		"oasis_outer_halo": {
+			"dry_grass_tuft": 2.2,
+			"shrub_olive": 1.6,
+			"shrub_sage": 1.4,
+			"shrub_straw": 1.2,
+			"shrub_twig": 1.0,
+			"saguaro_a": 0.9,
+			"prickly_pear_a": 0.85,
+			"prickly_pear_b": 0.85,
+			"prickly_pear_c": 0.75,
+			"barrel_pink": 0.65,
+			"barrel_orange": 0.65,
+			"barrel_blue": 0.55,
+			"barrel_red": 0.60,
+			"desert_branch": 0.75,
+			"desert_log": 0.55,
+			"rock_pebbles": 1.2,
+			"rock_rubble_mound": 0.75,
+			"rock_blocks_gold": 0.70,
+			"rock_cluster_tan": 0.85,
+			"rock_cluster_red": 0.65,
+			"rock_cluster_ochre": 0.75,
+			"rock_eroded": 0.70,
+			"rock_fin_tilt": 0.45,
+			"rock_spire_red": 0.35
+		},
+		"trough_scrub": {
+			"shrub_straw": 1.8,
+			"shrub_twig": 1.6,
+			"shrub_sage": 1.3,
+			"dry_grass_tuft": 1.5,
+			"rock_pebbles": 0.9,
+			"rock_eroded": 0.45
+		},
+		"basin_scatter": {
+			"saguaro_a": 1.0,
+			"prickly_pear_a": 0.85,
+			"prickly_pear_b": 0.85,
+			"prickly_pear_c": 0.75,
+			"barrel_pink": 0.60,
+			"barrel_orange": 0.60,
+			"barrel_blue": 0.50,
+			"barrel_red": 0.55,
+			"shrub_sage": 1.5,
+			"shrub_straw": 1.6,
+			"shrub_olive": 0.8,
+			"shrub_twig": 1.3,
+			"dry_grass_tuft": 1.5,
+			"desert_branch": 0.75,
+			"desert_log": 0.55,
+			"rock_pebbles": 1.3,
+			"rock_rubble_mound": 0.80,
+			"rock_blocks_gold": 0.75,
+			"rock_cluster_tan": 0.80,
+			"rock_cluster_red": 0.65,
+			"rock_cluster_ochre": 0.70,
+			"rock_eroded": 0.85,
+			"rock_fin_tilt": 0.45,
+			"rock_spire_red": 0.35
+		},
+		"oasis_undergrowth": {
+			"fern": 2.0,
+			"fern_b1": 1.6,
+			"fern_b2": 1.4,
+			"fern_b3": 1.4,
+			"fiddlehead": 0.9,
+			"bog_leaf": 1.0
+		}
+	}
+}

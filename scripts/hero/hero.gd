@@ -4438,7 +4438,8 @@ func _cast_special(id: String, target: Monster) -> void:
 				var to := m.cell
 				for i in range(push, 0, -1):
 					var c := m.cell + Vector2i((dir.normalized() * i).round())
-					if _world.is_walkable(c) and _world.generator.surface_level(c) == _world.generator.surface_level(m.cell):
+					if _world.is_walkable(c) and _world.generator.height_at(c) == _world.generator.height_at(m.cell) \
+							and absf(_world.generator.surface_level(c) - _world.generator.surface_level(m.cell)) < 0.75:
 						to = c
 						break
 				m.pushed_to(to)

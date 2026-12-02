@@ -24,8 +24,65 @@ uniform float gust_scale = 0.006;
 uniform vec2 wind_dir = vec2(1.0, 0.25);
 uniform float wind_on = 1.0;
 uniform float still_from = 1e9;  // carpet columns from here on (the swamp turf) do not bend: its busy texture smeared into streaks
-uniform float coast_on = 0.0;  // the carpet's material only (WaterView.bind_coast): swamp carpet stops at the smooth coast rim
+uniform float coast_on = 0.0;  // the carpet's material only (WaterView.bind_coast): swamp & oasis carpet stops at the smooth coast rim
+uniform float oasis_tint_on = 0.0;  // desert oasis reeds & grass: shift dark foliage to lighter sunlit oasis green
+uniform vec3 oasis_tint_mul = vec3(1.18, 1.46, 1.04);
+uniform vec3 oasis_tint_add = vec3(0.05, 0.11, 0.01);
+uniform float oasis_mask_on = 0.0;  // smooth continuous world-space oasis moisture + tuft-by-tuft noise dissolve (zero diamond edges!)
+uniform sampler2D oasis_mask_tex : filter_nearest, repeat_disable;
+uniform vec2 oasis_origin;
+uniform vec2 oasis_inv_u;
+uniform vec2 oasis_inv_v;
 #include "res://shaders/coast_clip.gdshaderinc"
+
+float oasis_hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float oasis_vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = oasis_hash(i);
+	float b = oasis_hash(i + vec2(1.0, 0.0));
+	float c = oasis_hash(i + vec2(0.0, 1.0));
+	float d = oasis_hash(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float oasis_fbm(vec2 p) {
+	float v = oasis_vnoise(p) * 0.65;
+	v += oasis_vnoise(p * 2.03 + vec2(13.7, 7.1)) * 0.35;
+	return v;
+}
+
+float oasis_cell_m(ivec2 cell) {
+	ivec2 t = cell - COAST_N * ivec2(floor(vec2(cell) / float(COAST_N)));
+	return texelFetch(oasis_mask_tex, t, 0).r;
+}
+
+float oasis_grass_cover(vec2 world_pos) {
+	vec2 d = world_pos - oasis_origin;
+	vec2 cc = oasis_inv_u * d.x + oasis_inv_v * d.y;
+	ivec2 i0 = ivec2(floor(cc));
+	vec2 f = cc - vec2(i0);
+	float m00 = oasis_cell_m(i0);
+	float m10 = oasis_cell_m(i0 + ivec2(1, 0));
+	float m01 = oasis_cell_m(i0 + ivec2(0, 1));
+	float m11 = oasis_cell_m(i0 + ivec2(1, 1));
+	float m = mix(mix(m00, m10, f.x), mix(m01, m11, f.x), f.y);
+	if (m <= 0.015) {
+		return 0.0;
+	}
+	// Multi-scale world-space organic dissolve: peninsulas -> broken clumps -> individual scattered blade tufts.
+	float n_pen = oasis_fbm(cc * 0.28 + vec2(3.7, 11.3));
+	float n_clump = oasis_fbm(cc * 0.85 + vec2(19.1, 5.4));
+	float n_tuft = oasis_vnoise(cc * 2.5 + vec2(41.2, 27.8));
+	float organic = m * 1.18 + (n_pen - 0.5) * 0.56 + (n_clump - 0.5) * 0.34 + (n_tuft - 0.5) * 0.20;
+	return smoothstep(0.34, 0.58, organic) * smoothstep(0.02, 0.11, m);
+}
 
 varying vec2 wpos;
 varying vec2 wind;  // world px a full-height blade leans in the wind here
@@ -82,8 +139,16 @@ void fragment() {
 	vec2 hi = (tile + 1.0) * cell_px / texsz - 0.5 / texsz;
 	vec4 c = texture(TEXTURE, clamp(uv, lo, hi));
 	c.rgb *= 1.0 - shade * crush * h;  // trampled blades sit in a little shadow
-	if (coast_on > 0.5 && tile.x >= still_from) {
+	if (oasis_tint_on > 0.5) {
+		float green_mask = smoothstep(-0.02, 0.06, c.g - c.r * 0.92);
+		vec3 lifted = clamp(c.rgb * oasis_tint_mul + oasis_tint_add, vec3(0.0), vec3(1.0));
+		c.rgb = mix(c.rgb, lifted, green_mask);
+	}
+	if (coast_on > 0.5 && (tile.x >= still_from || oasis_mask_on > 0.5)) {
 		c.a *= coast_grass_cover(wpos);
+	}
+	if (oasis_mask_on > 0.5) {
+		c.a *= oasis_grass_cover(wpos);
 	}
 	COLOR = c;
 }

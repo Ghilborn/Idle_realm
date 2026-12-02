@@ -51,11 +51,21 @@ static var blending := true
 var objects: TileMapLayer
 var objects_front: TileMapLayer  # the front halves of tall grass, drawn over whoever stands in it
 var crops: TileMapLayer  # farm-field crops: their own layer so the wind can move them (GrassSway)
+var oasis_reeds_back: TileMapLayer  # desert oasis reeds (reused REED_SOURCE tinted lighter sunlit green)
+var oasis_reeds_front: TileMapLayer
+var oasis_ferns: TileMapLayer  # desert oasis undergrowth (reused SWAMP_SOURCE tinted lighter sunlit green)
+var oasis_grass: TileMapLayer  # desert oasis sunlit grass carpet (warm lighter-green tint over golden sand)
+var dune_basins: Node2D  # sunken 3D oasis lakebed meshes (z = -2, drawn under blends & translucent WaterView)
+var dune_low: Node2D  # gentle low dune slopes (h < 0.35, z = -1, drawn below grass, walkers & props)
+var _oasis_mask_img: Image  # 192x192 wrapping cell grid of continuous smooth oasis moisture (0..1)
+var _oasis_mask_tex: ImageTexture
+var _oasis_mask_dirty := false
 var sway: GrassSway
 var grass: TileMapLayer  # the voxel grass carpet over grassy ground (under everything that stands)
 ## Objects on raised ground per height level 1-3 (index 0 unused): see the header.
 var raised_objects: Array[TileMapLayer] = []
 var _height_art: Dictionary = {}  # cell -> HeightArt (cliff faces, ramps, stairs)
+var _lifted_props: Dictionary = {}  # cell -> Node2D (props lifted continuously on smooth desert dunes)
 var tile_set: TileSet
 var water_view: WaterView  # translucent moving water over the ground (null when off)
 ## Draw all loaded terrain, not only explored cells (no black or fog around the hero).
@@ -66,6 +76,7 @@ var _loaded: Dictionary = {}  # Vector2i chunk -> PackedByteArray of tile types
 ## Shared by trees, rocks, buildings and props: the circle of transparency around the hero.
 var meadow: TileMapLayer
 static var see_through: ShaderMaterial
+static var oasis_fern_material: ShaderMaterial
 ## The mountain surface: the same circle of transparency, plus rock detail.
 static var mountain_material: ShaderMaterial
 
@@ -81,28 +92,76 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 
 	GroundBlend.reset(tile_set)
 	ground = _layer("Ground", -2, false)
+	# Sunken 3D oasis lakebed meshes draw over flat Ground and BEFORE coast blends & translucent WaterView.
+	dune_basins = Node2D.new()
+	dune_basins.name = "DuneBasins"
+	dune_basins.z_index = -2
+	dune_basins.y_sort_enabled = false
+	add_child(dune_basins)
 	# Soft edges between kinds of ground, drawn just above it (same z, later in the tree).
 	blends = [_layer("BlendA", -2, false), _layer("BlendB", -2, false), _layer("BlendC", -2, false), _layer("BlendD", -2, false)]
 	WaterView.active = reveal_all and WaterView.wanted()
 	water_view = null
 	if WaterView.active:
 		water_view = WaterView.new()
-		add_child(water_view)  # (above the fringes, below the grass carpet and everything that stands: it stops at the fringes' coast line)
+		add_child(water_view)  # (above dune_basins & blends, below the grass carpet and everything that stands)
 		water_view.setup(self)
+	# Gentle low dune slopes (max_h < 0.35) sit at z = -1 BEFORE grass/oasis_grass and below all z = 0 walkers/props.
+	dune_low = Node2D.new()
+	dune_low.name = "DuneLow"
+	dune_low.z_index = -1
+	dune_low.y_sort_enabled = false
+	add_child(dune_low)
 	grass = _layer("Grass", -1, false)
+	oasis_grass = _layer("OasisGrass", -1, false)
 	road_over = _layer("RoadOver", -1, false)  # (after the carpet: the setts lie over its blades)
 	if OS.get_cmdline_user_args().has("--nocarpet"):
 		grass.visible = false  # dev: see the ground without the grass carpet
+		oasis_grass.visible = false
 	fog = _layer("Fog", -1, false)
 	objects = _layer("Objects", 0, true)
 	objects_front = _layer("ObjectsFront", 0, true)
 	meadow = _layer("Meadow", 0, true)  # tall meadow grass: like objects, but never see-through
 	crops = _layer("Crops", 0, true)
+	oasis_reeds_back = _layer("OasisReedsBack", 0, true)
+	oasis_reeds_front = _layer("OasisReedsFront", 0, true)
+	oasis_ferns = _layer("OasisFerns", 0, true)
 	sway = GrassSway.new()
 	if sway.material != null:
 		for l: TileMapLayer in [objects_front, meadow, crops]:
 			l.material = sway.material
 		grass.material = sway.carpet_material
+	if sway.oasis_reeds_material != null:
+		oasis_reeds_back.material = sway.oasis_reeds_material
+		oasis_reeds_front.material = sway.oasis_reeds_material
+	# Warm sunlit lighter-green carpet material for desert oasis grass patches.
+	var oasis_carpet_mat: ShaderMaterial
+	if sway.carpet_material != null:
+		oasis_carpet_mat = sway.carpet_material.duplicate() as ShaderMaterial
+	else:
+		oasis_carpet_mat = ShaderMaterial.new()
+		oasis_carpet_mat.shader = load("res://shaders/grass_sway.gdshader")
+		oasis_carpet_mat.set_shader_parameter("cell_px", float(TerrainArt.cell_px()))
+		oasis_carpet_mat.set_shader_parameter("wind_on", 0.0)
+	var tt: Dictionary = DesertOases.data().get("oases", {}).get("turf_tint", {})
+	var tmul: Array = tt.get("mul", [1.18, 1.24, 0.90])
+	var tadd: Array = tt.get("add", [0.04, 0.06, 0.0])
+	oasis_carpet_mat.set_shader_parameter("oasis_tint_on", 1.0)
+	oasis_carpet_mat.set_shader_parameter("oasis_tint_mul", Vector3(float(tmul[0]), float(tmul[1]), float(tmul[2])))
+	oasis_carpet_mat.set_shader_parameter("oasis_tint_add", Vector3(float(tadd[0]), float(tadd[1]), float(tadd[2])))
+	_oasis_mask_img = Image.create(WaterView.COAST_N, WaterView.COAST_N, false, Image.FORMAT_R8)
+	_oasis_mask_img.fill(Color(0.0, 0.0, 0.0, 1.0))
+	_oasis_mask_tex = ImageTexture.create_from_image(_oasis_mask_img)
+	var mo := map_to_local(Vector2i.ZERO)
+	var meu := map_to_local(Vector2i(1, 0)) - mo
+	var mev := map_to_local(Vector2i(0, 1)) - mo
+	var minv := Transform2D(meu, mev, Vector2.ZERO).affine_inverse()
+	oasis_carpet_mat.set_shader_parameter("oasis_mask_on", 1.0)
+	oasis_carpet_mat.set_shader_parameter("oasis_mask_tex", _oasis_mask_tex)
+	oasis_carpet_mat.set_shader_parameter("oasis_origin", mo)
+	oasis_carpet_mat.set_shader_parameter("oasis_inv_u", minv.x)
+	oasis_carpet_mat.set_shader_parameter("oasis_inv_v", minv.y)
+	oasis_grass.material = oasis_carpet_mat
 	var px := Heights.level_px()
 	raised_objects = [null]
 	for level in range(1, Heights.MAX_LEVEL + 1):
@@ -111,13 +170,32 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	if see_through == null:
 		see_through = ShaderMaterial.new()
 		see_through.shader = load("res://shaders/see_through.gdshader")
+	if oasis_fern_material == null:
+		oasis_fern_material = see_through.duplicate() as ShaderMaterial
+		var ft: Dictionary = DesertOases.data().get("oases", {}).get("ferns_tint", {})
+		var fmul: Array = ft.get("mul", [1.14, 1.20, 1.00])
+		var fadd: Array = ft.get("add", [0.02, 0.04, 0.0])
+		oasis_fern_material.set_shader_parameter("tint_on", 1.0)
+		oasis_fern_material.set_shader_parameter("tint_green_only", 1.0)
+		oasis_fern_material.set_shader_parameter("tint_mul", Vector3(float(fmul[0]), float(fmul[1]), float(fmul[2])))
+		oasis_fern_material.set_shader_parameter("tint_add", Vector3(float(fadd[0]), float(fadd[1]), float(fadd[2])))
 	objects.material = see_through
+	oasis_ferns.material = oasis_fern_material
 	for level in range(1, raised_objects.size()):
 		raised_objects[level].material = see_through
 	if mountain_material == null:
 		mountain_material = ShaderMaterial.new()
 		mountain_material.shader = load("res://shaders/mountain.gdshader")
 		mountain_material.set_shader_parameter("detail", _rock_detail_texture())
+
+
+## Updates the hero transparency circle across all see-through materials (objects & tinted oasis ferns).
+static func update_see_through(hero_pos: Vector2, hero_base_y: float, enabled: float) -> void:
+	for mat: ShaderMaterial in [see_through, oasis_fern_material]:
+		if mat != null:
+			mat.set_shader_parameter("hero_pos", hero_pos)
+			mat.set_shader_parameter("hero_base_y", hero_base_y)
+			mat.set_shader_parameter("enabled", enabled)
 
 
 func _layer(layer_name: String, z: int, sorted: bool) -> TileMapLayer:
@@ -156,12 +234,14 @@ func cell_to_chunk(cell: Vector2i) -> Vector2i:
 var catching_up := false  # time away being played out: chunks and map knowledge only, nothing drawn
 var _undrawn: Dictionary = {}  # chunks loaded while catching up (never drawn)
 var _mountain_nodes: Dictionary = {}  # chunk -> Array of the mountain strip nodes (empty when none)
+var _dune_nodes: Dictionary = {}  # chunk -> Array of smooth desert dune strip nodes (Option 1)
 ## Far chunks are drawn a few cells a frame instead of all at once (when defer_draws is on), so
 ## loading the game or walking into new land never stalls a frame for long.
 var defer_draws := false
 var _draw_queue: Dictionary = {}  # chunk -> next cell index to draw
 const DRAW_BUDGET_USEC := 6000
 var _mountain_queue: Array[Vector2i] = []  # chunks waiting for their mountain surface
+var _dune_queue: Array[Vector2i] = []  # chunks waiting for their smooth dune surface
 var focus_chunk := Vector2i.ZERO  # the chunk the hero is in
 ## Set by main.gd: after a jump the old chunks go a few a frame (tests unload at once).
 var slice_unloads := false
@@ -191,6 +271,8 @@ func finish_catch_up(at: Vector2i) -> void:
 	for chunk: Vector2i in _loaded.keys():
 		if not _mountain_nodes.has(chunk) and not _mountain_queue.has(chunk):
 			_mountain_queue.append(chunk)
+		if _want_smooth_dunes() and not _dune_nodes.has(chunk) and not _dune_queue.has(chunk):
+			_dune_queue.append(chunk)
 	for chunk: Vector2i in kept:
 		if not _loaded.has(chunk):
 			continue
@@ -565,6 +647,8 @@ func _load_chunk(chunk: Vector2i, force_defer := false) -> void:
 		if water_view != null:
 			water_view.queue_chunk(chunk)
 		_mountain_queue.append(chunk)
+		if _want_smooth_dunes():
+			_dune_queue.append(chunk)
 		_draw_queue[chunk] = 0  # cached and drawn a little each frame (see _process), nearest first
 		return
 	_loaded[chunk] = _chunk_tiles(chunk)
@@ -572,6 +656,8 @@ func _load_chunk(chunk: Vector2i, force_defer := false) -> void:
 	if water_view != null:
 		water_view.queue_chunk(chunk)
 	_mountain_queue.append(chunk)  # (built a chunk per frame, so loading never stalls)
+	if _want_smooth_dunes():
+		_dune_queue.append(chunk)
 	for y in chunk_size:
 		for x in chunk_size:
 			_draw_cell(origin + Vector2i(x, y))
@@ -581,6 +667,7 @@ func _unload_chunk(chunk: Vector2i) -> void:
 	if water_view != null:
 		water_view.free_chunk(chunk)
 	_free_mountains(chunk)
+	_free_dunes(chunk)
 	_draw_queue.erase(chunk)
 	if _undrawn.has(chunk):
 		_undrawn.erase(chunk)
@@ -599,6 +686,12 @@ func _unload_chunk(chunk: Vector2i) -> void:
 			objects_front.erase_cell(cell)
 			grass.erase_cell(cell)
 			crops.erase_cell(cell)
+			oasis_reeds_back.erase_cell(cell)
+			oasis_reeds_front.erase_cell(cell)
+			oasis_ferns.erase_cell(cell)
+			oasis_grass.erase_cell(cell)
+			_set_oasis_mask(cell, 0.0)
+			_clear_lifted_prop(cell)
 			if not _height_art.is_empty() or generator.height_provider != null:
 				_clear_raised(cell)
 	_loaded.erase(chunk)
@@ -625,6 +718,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
 		crops.erase_cell(cell)
+		_clear_desert_layers(cell)
 		if is_fog_edge(cell) and not is_shown(cell) and tile_cached(cell) != WorldGenerator.Tile.VOID:
 			fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
 		else:
@@ -640,16 +734,33 @@ func _draw_cell(cell: Vector2i) -> void:
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
 		crops.erase_cell(cell)
+		_clear_desert_layers(cell)
 		return
 	if is_shown(cell):
 		var tile := tile_cached(cell)
 		ground.set_cell(cell, TerrainArt.SOURCE, TerrainArt.ground_tile(generator, cell, tile))
 		_draw_blend(cell)
 		fog.erase_cell(cell)
+		_clear_desert_layers(cell)
+		var is_desert := generator.biome_at(cell) == WorldGenerator.Biome.DESERT and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell)
+		var smooth_lift := 0.0
+		if is_desert and _want_smooth_dunes():
+			smooth_lift = maxf(0.0, generator.desert_dunes.dune_height(Vector2(cell)) * Heights.level_px())
 		var obj := TerrainArt.object_tile(generator, cell, tile)
-		if TerrainArt.object_source(generator, cell, tile) == TerrainArt.EXTRA_SOURCE:
-			objects.set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))  # cacti, bones, wildflowers
-		elif obj != TerrainArt.NONE and TerrainArt.object_source(generator, cell, tile) == TerrainArt.SWAMP_SOURCE:
+		var obj_src := TerrainArt.object_source(generator, cell, tile)
+		if obj_src == TerrainArt.EXTRA_SOURCE:
+			objects.set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))  # wildflowers
+			meadow.erase_cell(cell)
+			crops.erase_cell(cell)
+		elif obj != TerrainArt.NONE and (obj_src == TerrainArt.DESERT_FLORA_SOURCE or obj_src == TerrainArt.DESERT_RUIN_SOURCE):
+			meadow.erase_cell(cell)
+			crops.erase_cell(cell)
+			if smooth_lift > 1.0:
+				objects.erase_cell(cell)
+				_draw_lifted_prop(cell, obj_src, obj, smooth_lift, see_through)
+			else:
+				objects.set_cell(cell, obj_src, obj)
+		elif obj != TerrainArt.NONE and obj_src == TerrainArt.SWAMP_SOURCE:
 			objects.set_cell(cell, TerrainArt.SWAMP_SOURCE, obj)  # swamp trees and decor (own sheet)
 			meadow.erase_cell(cell)
 			crops.erase_cell(cell)
@@ -661,7 +772,11 @@ func _draw_cell(cell: Vector2i) -> void:
 			objects.erase_cell(cell)
 			meadow.erase_cell(cell)
 		elif obj != TerrainArt.NONE:
-			objects.set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
+			if is_desert and smooth_lift > 1.0:
+				objects.erase_cell(cell)
+				_draw_lifted_prop(cell, TerrainArt.SOURCE, obj, smooth_lift, see_through)
+			else:
+				objects.set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
 			meadow.erase_cell(cell)
 			crops.erase_cell(cell)
 		else:
@@ -670,6 +785,22 @@ func _draw_cell(cell: Vector2i) -> void:
 			objects_front.erase_cell(cell)
 			grass.erase_cell(cell)
 			crops.erase_cell(cell)
+		# Desert oasis sunlit grass carpet, continuous moisture mask, reeds, and ferns.
+		if is_desert:
+			if generator.desert_oases != null:
+				_set_oasis_mask(cell, generator.desert_oases.smooth_moisture_at(cell))
+			var ograss := TerrainArt.oasis_grass_tile(generator, cell, tile)
+			if ograss != TerrainArt.NONE:
+				oasis_grass.set_cell(cell, TerrainArt.GRASS_SOURCE, ograss)
+			var oreed := TerrainArt.oasis_reed_tile(generator, cell)
+			if oreed != TerrainArt.NONE:
+				oasis_reeds_back.set_cell(cell, TerrainArt.REED_SOURCE, oreed)
+				oasis_reeds_front.set_cell(cell, TerrainArt.REED_SOURCE, oreed + Vector2i(1, 0))
+			var ofern := TerrainArt.oasis_fern_tile(generator, cell)
+			if ofern != TerrainArt.NONE:
+				oasis_ferns.set_cell(cell, TerrainArt.SWAMP_SOURCE, ofern)
+		else:
+			_set_oasis_mask(cell, 0.0)
 		var carpet := TerrainArt.grass_tile(generator, cell, tile)
 		if carpet != TerrainArt.NONE:
 			grass.set_cell(cell, TerrainArt.GRASS_SOURCE, carpet)
@@ -700,6 +831,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
 		crops.erase_cell(cell)
+		_clear_desert_layers(cell)
 	else:
 		ground.erase_cell(cell)
 		_clear_blend(cell)
@@ -709,6 +841,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
 		crops.erase_cell(cell)
+		_clear_desert_layers(cell)
 
 
 ## Draws the soft fringes of neighbouring higher-priority ground over a cell.
@@ -852,6 +985,9 @@ func _process(_delta: float) -> void:
 	var tw := Time.get_ticks_usec()
 	Building.flush_late()
 	GroundBlend.flush()
+	if _oasis_mask_dirty and _oasis_mask_tex != null:
+		_oasis_mask_dirty = false
+		_oasis_mask_tex.update(_oasis_mask_img)
 	if not _blend_warm:
 		_blend_warm = GroundBlend.prewarm_step()  # (one ground kind's pixels a frame, not all at the first new fringe)
 	tw = Prof.add("blend.flush", tw)
@@ -875,6 +1011,7 @@ func _process(_delta: float) -> void:
 		tw = Prof.add("unload", tw)
 	if water_view != null and not catching_up:
 		water_view.step(focus_chunk)
+	_step_dunes()
 	_poll_mountain_jobs()
 	if _mountain_queue.is_empty() or catching_up:
 		return
@@ -1039,6 +1176,7 @@ func _draw_raised(cell: Vector2i) -> bool:
 		objects_front.erase_cell(cell)
 		grass.erase_cell(cell)
 		crops.erase_cell(cell)
+		_clear_desert_layers(cell)
 		return true
 	var level := r & 3
 	var connector := Heights.kind_of(r) != Heights.Connector.NONE
@@ -1053,15 +1191,17 @@ func _draw_raised(cell: Vector2i) -> bool:
 	objects_front.erase_cell(cell)
 	grass.erase_cell(cell)
 	crops.erase_cell(cell)
+	_clear_desert_layers(cell)
 	for l in range(1, raised_objects.size()):
 		if l != level or connector:
 			raised_objects[l].erase_cell(cell)
 	if level >= 1 and not connector:
 		var obj := TerrainArt.object_tile(generator, cell, tile)
-		if TerrainArt.object_source(generator, cell, tile) == TerrainArt.EXTRA_SOURCE:
+		var obj_src := TerrainArt.object_source(generator, cell, tile)
+		if obj_src == TerrainArt.EXTRA_SOURCE:
 			raised_objects[level].set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))
-		elif obj != TerrainArt.NONE and TerrainArt.object_source(generator, cell, tile) == TerrainArt.SWAMP_SOURCE:
-			raised_objects[level].set_cell(cell, TerrainArt.SWAMP_SOURCE, obj)
+		elif obj != TerrainArt.NONE and (obj_src == TerrainArt.DESERT_FLORA_SOURCE or obj_src == TerrainArt.DESERT_RUIN_SOURCE or obj_src == TerrainArt.SWAMP_SOURCE):
+			raised_objects[level].set_cell(cell, obj_src, obj)
 		elif obj != TerrainArt.NONE:
 			raised_objects[level].set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))
 		else:
@@ -1088,6 +1228,146 @@ func _clear_raised(cell: Vector2i) -> void:
 		_height_art.erase(cell)
 
 
+# --- Desert dunes & oasis helpers ------------------------------------------------------------
+
+func _want_smooth_dunes() -> bool:
+	return generator != null and generator.desert_dunes != null and generator._scale >= 3
+
+
+func _clear_desert_layers(cell: Vector2i) -> void:
+	oasis_reeds_back.erase_cell(cell)
+	oasis_reeds_front.erase_cell(cell)
+	oasis_ferns.erase_cell(cell)
+	oasis_grass.erase_cell(cell)
+	_clear_lifted_prop(cell)
+
+
+func _clear_lifted_prop(cell: Vector2i) -> void:
+	var n: Node2D = _lifted_props.get(cell)
+	if n != null and is_instance_valid(n):
+		n.queue_free()
+	_lifted_props.erase(cell)
+
+
+## Draws an atlas object lifted continuously by `lift_px` on a smooth desert dune while
+## preserving level-0 Y-sorting at map_to_local(cell) (matching Walker & DuneMeshView).
+func _draw_lifted_prop(cell: Vector2i, source_id: int, coords: Vector2i, lift_px: float, mat: Material) -> void:
+	_clear_lifted_prop(cell)
+	var td := HeightArt.tile_draw(tile_set, source_id, coords)
+	if td.is_empty():
+		return
+	var holder := Node2D.new()
+	holder.position = map_to_local(cell)
+	var sp := Sprite2D.new()
+	sp.texture = td[0] as Texture2D
+	sp.region_enabled = true
+	sp.region_rect = td[1] as Rect2
+	sp.centered = false
+	var ls := TerrainArt.layer_scale()
+	sp.scale = Vector2.ONE * ls
+	sp.position = (td[2] as Vector2) * ls + Vector2(0.0, -lift_px)
+	sp.material = mat
+	holder.add_child(sp)
+	add_child(holder)
+	_lifted_props[cell] = holder
+
+
+var _dune_jobs: Dictionary = {}  # chunk -> {task, strips}
+
+
+func _free_dunes(chunk: Vector2i) -> void:
+	_dune_queue.erase(chunk)
+	if _dune_jobs.has(chunk):
+		ThreadJobs.wait(int(_dune_jobs[chunk]["task"]))
+		_dune_jobs.erase(chunk)
+	for n: Node2D in _dune_nodes.get(chunk, []):
+		if is_instance_valid(n):
+			n.queue_free()
+	_dune_nodes.erase(chunk)
+
+
+func _set_oasis_mask(cell: Vector2i, moisture: float) -> void:
+	if _oasis_mask_img == null:
+		return
+	var tx := posmod(cell.x, WaterView.COAST_N)
+	var ty := posmod(cell.y, WaterView.COAST_N)
+	var v := clampf(moisture, 0.0, 1.0)
+	var prev := _oasis_mask_img.get_pixel(tx, ty).r
+	if absf(prev - v) > 0.004:
+		_oasis_mask_img.set_pixel(tx, ty, Color(v, 0.0, 0.0, 1.0))
+		_oasis_mask_dirty = true
+
+
+func _attach_dune_nodes(nodes: Array[Node2D]) -> void:
+	for n in nodes:
+		if n.get_meta("is_basin", false) and dune_basins != null:
+			dune_basins.add_child(n)
+		elif n.get_meta("is_low", false) and dune_low != null:
+			dune_low.add_child(n)
+		else:
+			add_child(n)
+
+
+func _step_dunes() -> void:
+	if catching_up:
+		return
+	for chunk: Vector2i in _dune_jobs.keys():
+		var job: Dictionary = _dune_jobs[chunk]
+		if not ThreadJobs.is_done(int(job["task"])):
+			continue
+		ThreadJobs.wait(int(job["task"]))
+		_dune_jobs.erase(chunk)
+		if not _loaded.has(chunk) or not _want_smooth_dunes():
+			continue
+		_free_dunes(chunk)
+		var nodes := DuneMeshView.nodes_from(job["strips"], DuneMeshView.material())
+		_attach_dune_nodes(nodes)
+		_dune_nodes[chunk] = nodes
+		return
+	if _dune_queue.is_empty() or not _want_smooth_dunes():
+		return
+	# Drain up to 2 chunks per frame (focus-ring chunks build cleanly with zero seam gaps).
+	var launched := 0
+	while not _dune_queue.is_empty() and launched < 2:
+		var focus := focus_chunk
+		var best := 0
+		for i in _dune_queue.size():
+			if Vector2(_dune_queue[i] - focus).length_squared() < Vector2(_dune_queue[best] - focus).length_squared():
+				best = i
+		var chunk: Vector2i = _dune_queue[best]
+		_dune_queue.remove_at(best)
+		if not _loaded.has(chunk):
+			continue
+		if DisplayServer.get_name() == "headless":
+			_free_dunes(chunk)
+			var nodes := DuneMeshView.build(self, chunk)
+			_attach_dune_nodes(nodes)
+			_dune_nodes[chunk] = nodes
+			launched += 1
+			continue
+		if _dune_jobs.size() >= 3:
+			_dune_queue.append(chunk)
+			break
+		var snap := DuneMeshView.capture_snapshot(self, chunk)
+		if snap.is_empty():
+			_free_dunes(chunk)
+			_dune_nodes[chunk] = []
+			continue
+		# Immediate focus chunks (distance <= 1) build synchronously so the initial view has zero seams/pop-in.
+		if absi(chunk.x - focus.x) <= 1 and absi(chunk.y - focus.y) <= 1:
+			_free_dunes(chunk)
+			var strips := DuneMeshView.compute_from_snapshot(snap)
+			var nodes := DuneMeshView.nodes_from(strips, DuneMeshView.material())
+			_attach_dune_nodes(nodes)
+			_dune_nodes[chunk] = nodes
+			launched += 1
+			continue
+		var job := {"strips": []}
+		job["task"] = ThreadJobs.start(func() -> void: job["strips"] = DuneMeshView.compute_from_snapshot(snap), "dunes")
+		_dune_jobs[chunk] = job
+		launched += 1
+
+
 ## Re-reads the generator's tiles for `rect` into the loaded-chunk cache and redraws the cells that
 ## changed (an interior laid out after its chunk loaded: roadmap 14.4).
 func refresh_cells(rect: Rect2i) -> void:
@@ -1106,9 +1386,14 @@ func refresh_cells(rect: Rect2i) -> void:
 				_draw_cell(c)
 
 
-## Redraws every loaded cell (after the height provider changes).
+## Redraws every loaded cell (after the height provider or dune mode changes).
 func redraw_loaded() -> void:
+	for chunk: Vector2i in _dune_nodes.keys():
+		_free_dunes(chunk)
+	_dune_queue.clear()
 	for chunk: Vector2i in _loaded.keys():
+		if _want_smooth_dunes():
+			_dune_queue.append(chunk)
 		if (_loaded[chunk] as PackedByteArray).is_empty():
 			continue  # (not cached yet: drawn when its turn comes)
 		var origin := chunk * chunk_size

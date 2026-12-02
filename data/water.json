@@ -53,6 +53,21 @@
 			0.02,
 			0.32,
 			0.56
+		],
+		"oasis_shallow": [
+			0.16,
+			0.8,
+			0.76
+		],
+		"oasis_mid": [
+			0.06,
+			0.65,
+			0.67
+		],
+		"oasis_deep": [
+			0.03,
+			0.36,
+			0.48
 		]
 	},
 	"alpha": {
@@ -60,7 +75,10 @@
 		"deep": 0.88,
 		"swamp_shallow": 0.84,
 		"swamp_deep": 0.98,
-		"mid": 0.52
+		"mid": 0.52,
+		"oasis_shallow": 0.18,
+		"oasis_mid": 0.44,
+		"oasis_deep": 0.74
 	},
 	"motion": {
 		"ripple_scale": 3.0,

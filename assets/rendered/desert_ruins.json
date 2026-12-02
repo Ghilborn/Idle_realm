@@ -1,0 +1,76 @@
+{
+ "scale": 2.0,
+ "cell": 128,
+ "frames": {
+  "ruin_tower": {
+   "cell": [
+    0,
+    0
+   ],
+   "size": [
+    3,
+    3
+   ],
+   "ground": [
+    131,
+    204
+   ]
+  },
+  "ruin_arch_gate": {
+   "cell": [
+    3,
+    0
+   ],
+   "size": [
+    3,
+    3
+   ],
+   "ground": [
+    162,
+    267
+   ]
+  },
+  "ruin_fallen_shrine": {
+   "cell": [
+    6,
+    0
+   ],
+   "size": [
+    3,
+    3
+   ],
+   "ground": [
+    158,
+    190
+   ]
+  },
+  "ruin_pyramid": {
+   "cell": [
+    9,
+    0
+   ],
+   "size": [
+    3,
+    2
+   ],
+   "ground": [
+    145,
+    177
+   ]
+  },
+  "ruin_colonnade": {
+   "cell": [
+    0,
+    3
+   ],
+   "size": [
+    3,
+    2
+   ],
+   "ground": [
+    149,
+    151
+   ]
+  }
+ }
+}

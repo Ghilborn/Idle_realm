@@ -133,6 +133,7 @@ func pushed_to(to: Vector2i) -> void:
 	_path.clear()
 	cell = to
 	position = _world.map_to_local(cell)
+	_update_lift()
 	_repath_left = 0.0
 	stun(0.6)
 

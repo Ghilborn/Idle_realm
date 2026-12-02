@@ -234,6 +234,12 @@ static func build_tile_set() -> TileSet:
 	swamp_ready = _rendered and _load_swamp_frames()
 	if swamp_ready:
 		ts.add_source(_swamp_source(), SWAMP_SOURCE)
+	desert_flora_ready = _rendered and _load_frame_sheet(DESERT_FLORA_SHEET, DESERT_FLORA_JSON, desert_flora_frames, desert_flora_names)
+	if desert_flora_ready:
+		ts.add_source(_frame_sheet_source(DESERT_FLORA_SHEET, desert_flora_frames), DESERT_FLORA_SOURCE)
+	desert_ruin_ready = _rendered and _load_frame_sheet(DESERT_RUIN_SHEET, DESERT_RUIN_JSON, desert_ruin_frames, desert_ruin_names)
+	if desert_ruin_ready:
+		ts.add_source(_frame_sheet_source(DESERT_RUIN_SHEET, desert_ruin_frames), DESERT_RUIN_SOURCE)
 	return ts
 
 
@@ -484,7 +490,7 @@ static func _edge_ground(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 		WorldGenerator.Biome.SWAMP:
 			return _pick(WET_GRASS, r)
 		WorldGenerator.Biome.DESERT:
-			return _pick(DIRT, r)
+			return desert_sand_tile(cell) if _rendered else _pick(DIRT, r)
 	return _pick(GRASS, r)
 
 
@@ -664,7 +670,11 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 		WorldGenerator.Tile.SAND when _rendered and WaterView.active and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW and field_tile(gen, cell) == NONE and not gen.town.contains(cell) and not gen.is_quarry(cell):
 			return _pick(GRASS, r)  # a meadow bank is grass under its carpet; the sand rim is the coast's (GroundBlend paints it from CoastField)
 		WorldGenerator.Tile.SAND when _rendered and field_tile(gen, cell) == NONE:
+			if gen.biome_at(cell) == WorldGenerator.Biome.DESERT and not gen.is_quarry(cell):
+				return desert_sand_tile(cell)
 			return _pick(SHORE_SAND if gen.biome_at(cell) in SAND_BIOMES and not gen.is_quarry(cell) else DIRT, r)
+		WorldGenerator.Tile.BUILDING when _rendered and gen.biome_at(cell) == WorldGenerator.Biome.DESERT and gen.desert_oases != null and gen.desert_oases.ruin_blocks(cell):
+			return desert_sand_tile(cell)
 		WorldGenerator.Tile.BUILDING when _rendered and Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "swamp_cave":
 			return _tp(ROAD_DIRT, cell)
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL when _rendered and _stone_ground(gen, cell):
@@ -693,7 +703,9 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 	if biome == WorldGenerator.Biome.SWAMP:
 		return _pick(WET_GRASS, r)
 	if biome == WorldGenerator.Biome.DESERT:
-		return _pick(DIRT, r)  # under the sand overlay
+		if _rendered:
+			return desert_sand_tile(cell)  # seamless 3x2 torus sand reusing existing SHORE_SAND (oasis turf blends softly over it!)
+		return _pick(DIRT, r)
 	if gen.cell_random(cell, 5) < BIOME_DIRT_SHARE.get(biome, 0.0):
 		return _pick(DIRT, r)
 	return _pick(GRASS, r)
@@ -706,6 +718,12 @@ static func ground_kind(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
 		return GroundBlend.NONE
 	if WaterView.active and (tile == WorldGenerator.Tile.WATER or tile == WorldGenerator.Tile.MARSH):
 		return GroundBlend.WATER  # (its coast and fringes as ever; WaterView draws the water over the same line)
+	if gen.biome_at(cell) == WorldGenerator.Biome.DESERT and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
+		if tile == WorldGenerator.Tile.BUILDING and gen.desert_oases != null and gen.desert_oases.ruin_blocks(cell):
+			return GroundBlend.DESERT_SAND
+		if tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.TREE or tile == WorldGenerator.Tile.SAND:
+			if town_at(gen, cell) == null and not gen.is_quarry(cell):
+				return GroundBlend.DESERT_SAND
 	match tile:
 		WorldGenerator.Tile.TALL_GRASS:
 			return GroundBlend.GRASS  # the grass sprites make the meadow (no dark ground patch under them)
@@ -724,10 +742,12 @@ static func kind_tile(kind: int) -> Vector2i:
 		return WATER_BED[0]  # (the coast paints the bed where WaterView puts the water)
 	match kind:
 		GroundBlend.GRASS: return GRASS[0]
+		GroundBlend.OASIS_TURF: return GRASS[0]
 		GroundBlend.WET: return WET_GRASS[0]
 		GroundBlend.DIRT: return DIRT[0]
 		GroundBlend.SWAMP_WATER: return WATER_SWAMP[0]
 		GroundBlend.BANK: return SHORE_SAND[0]
+		GroundBlend.DESERT_SAND: return SHORE_SAND[0]
 		GroundBlend.ROAD: return ROAD_DIRT[0]
 		GroundBlend.COBBLE: return COBBLE[0]
 	return WATER_LIGHT[0]  # the voxel water
@@ -748,9 +768,27 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 		WorldGenerator.Tile.TREE:
 			# One kind of tree to a stand (pines with pines...), a few strays mixed in.
 			var kind := clampf((gen.region_value(cell, 4) - 0.25) / 0.5 + (r - 0.5) * 0.15, 0.0, 0.999)
-			if swamp_ready and gen.biome_at(cell) == WorldGenerator.Biome.SWAMP:
+			var b := gen.biome_at(cell)
+			if swamp_ready and b == WorldGenerator.Biome.SWAMP:
 				return swamp_cell(swamp_tree_name(gen, cell))
-			return tree_cell(_pick_weighted(BIOME_TREES[gen.biome_at(cell)], kind))
+			if b == WorldGenerator.Biome.DESERT:
+				if desert_flora_ready:
+					var tname := desert_tree_name(gen, cell)
+					var resolved := _resolve_desert_flora_key(tname)
+					if resolved != "":
+						return desert_flora_cell(resolved)
+					if tname.begins_with("joshua"):
+						return NONE  # gracefully skip until updated 30-model desert_flora.json lands
+				return tree_cell(LEAFY_TALL)  # fallback if desert_flora sheet not yet imported
+			return tree_cell(_pick_weighted(BIOME_TREES[b], kind))
+		WorldGenerator.Tile.BUILDING:
+			if desert_ruin_ready and gen.biome_at(cell) == WorldGenerator.Biome.DESERT and gen.desert_oases != null:
+				var ru := gen.desert_oases.ruin_anchor_at(cell)
+				if not ru.is_empty():
+					var rtype := String(ru.get("type", ""))
+					if desert_ruin_frames.has(rtype):
+						return desert_ruin_cell(rtype)
+			return NONE
 		WorldGenerator.Tile.WALL:
 			if Upstairs.is_upstairs(cell):
 				return NONE  # an upper floor's walls are drawn cut away (stone underfoot)
@@ -769,10 +807,20 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			# Tall grass on every cell of a meadow; towards a neighbour that is not meadow it thins and shortens
 			# into the carpet (edge masks, like the long carpet).
 			return _tall_tile(gen, cell)
-		WorldGenerator.Tile.GRASS:
+		WorldGenerator.Tile.GRASS, WorldGenerator.Tile.SAND:
 			var biome := gen.biome_at(cell)
 			if biome == WorldGenerator.Biome.DESERT:
-				return NONE  # desert decor is all painted extras (see object_source)
+				if tile == WorldGenerator.Tile.SAND and _rendered and field_tile(gen, cell) != NONE:
+					return field_tile(gen, cell)
+				if desert_flora_ready:
+					var dsc := desert_scatter(gen, cell)
+					if String(dsc.get("kind", "")) == "flora":
+						var fname := _resolve_desert_flora_key(String(dsc.get("name", "")))
+						if fname != "":
+							return desert_flora_cell(fname)
+				return NONE  # oasis ferns/reeds draw on dedicated sunlit layers; sculpted desert rocks come from desert_flora.png
+			if tile == WorldGenerator.Tile.SAND:
+				return NONE
 			var swamp_open := swamp_ready and biome == WorldGenerator.Biome.SWAMP and not swamp_decor_ok(gen, cell)
 			if swamp_open:
 				return NONE  # bare turf beside trees, reeds and water: no clutter
@@ -899,25 +947,41 @@ static func overlays(gen: WorldGenerator, cell: Vector2i, tile: int) -> Array[in
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.FLOOR, WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:
 			return out
 	var biome := gen.biome_at(cell)
-	if biome == WorldGenerator.Biome.DESERT:
-		out.append(GroundBlend.SAND)
-	elif biome == WorldGenerator.Biome.MEADOW and (tile != WorldGenerator.Tile.ROAD or road_edge(gen, cell)):
+	if biome == WorldGenerator.Biome.MEADOW and (tile != WorldGenerator.Tile.ROAD or road_edge(gen, cell)):
 		out.append(GroundBlend.BLOOM)  # (a trade road's edge cell: grass ground like the grass beside it)
+	if biome == WorldGenerator.Biome.DESERT and gen.desert_oases != null and town_at(gen, cell) == null and not gen.is_quarry(cell) \
+			and (tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.TREE or tile == WorldGenerator.Tile.SAND) \
+			and gen.desert_oases.is_oasis_turf(cell):
+		out.append(GroundBlend.OASIS_TURF)  # soft sunlit melted oasis turf patches over golden sand (no hard oval cut!)
 	if tile == WorldGenerator.Tile.TALL_GRASS and not (reed_ready and biome == WorldGenerator.Biome.SWAMP):
 		out.append(GroundBlend.MEADOW)
 	return out
 
 
-## Which atlas source a cell's object comes from (desert decor and meadow flowers: EXTRA_SOURCE).
+## Which atlas source a cell's object comes from (desert flora/ruins, swamp flora, meadow flowers).
 static func object_source(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
-	if swamp_ready and (tile == WorldGenerator.Tile.TREE or tile == WorldGenerator.Tile.GRASS) and gen.biome_at(cell) == WorldGenerator.Biome.SWAMP 			and not (_plantable(tile) and plant_at(gen, cell) > 0) and swamp_names.has(object_tile(gen, cell, tile)):
+	var biome := gen.biome_at(cell)
+	if biome == WorldGenerator.Biome.DESERT:
+		if desert_ruin_ready and tile == WorldGenerator.Tile.BUILDING and gen.desert_oases != null:
+			var ru := gen.desert_oases.ruin_anchor_at(cell)
+			if not ru.is_empty() and desert_ruin_frames.has(String(ru.get("type", ""))):
+				return DESERT_RUIN_SOURCE
+		if desert_flora_ready and tile == WorldGenerator.Tile.TREE:
+			var tname := _resolve_desert_flora_key(desert_tree_name(gen, cell))
+			if tname != "":
+				return DESERT_FLORA_SOURCE
+		if desert_flora_ready and (tile == WorldGenerator.Tile.GRASS or tile == WorldGenerator.Tile.SAND) and not (_plantable(tile) and plant_at(gen, cell) > 0):
+			var dsc := desert_scatter(gen, cell)
+			if String(dsc.get("kind", "")) == "flora" and _resolve_desert_flora_key(String(dsc.get("name", ""))) != "":
+				return DESERT_FLORA_SOURCE
+		if _rendered and _plantable(tile) and plant_at(gen, cell) == SettlementPlanting.FLOWERS:
+			return EXTRA_SOURCE
+		return SOURCE
+	if swamp_ready and (tile == WorldGenerator.Tile.TREE or tile == WorldGenerator.Tile.GRASS) and biome == WorldGenerator.Biome.SWAMP \
+			and not (_plantable(tile) and plant_at(gen, cell) > 0) and swamp_names.has(object_tile(gen, cell, tile)):
 		return SWAMP_SOURCE  # the swamp's own trees and decor (tools/blender/swamp_flora.py)
 	if _rendered and _plantable(tile) and plant_at(gen, cell) == SettlementPlanting.FLOWERS:
 		return EXTRA_SOURCE  # a flower bed in an open city's garden or island
-	if tile == WorldGenerator.Tile.GRASS and _rendered:
-		var biome := gen.biome_at(cell)
-		if biome == WorldGenerator.Biome.DESERT and gen.cell_random(cell, 4) < BIOME_DECOR_CHANCE[biome]:
-			return EXTRA_SOURCE
 	return SOURCE
 
 
@@ -1247,7 +1311,7 @@ static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector
 		return NONE
 	var biome := gen.biome_at(cell)
 	if biome == WorldGenerator.Biome.DESERT:
-		return NONE
+		return NONE  # desert oasis turf draws on its own warm sunlit OasisGrass layer (see oasis_grass_tile)
 	var gk := GroundBlend.kind_of_tile(ground_tile(gen, cell, tile))
 	if gk != GroundBlend.GRASS and tile == WorldGenerator.Tile.GRASS:
 		# dirt and paths stay bare, and so does the bank right at the water; the rest of a bank band is lawn
@@ -1435,3 +1499,259 @@ static func _pick_named(weights: Dictionary, r: float) -> String:
 		if x < 0.0:
 			return k
 	return last
+
+
+# --- Desert overhaul art (reuse-first + dedicated desert sheets) ------------------------------------
+## Source 8: 30-model Desert flora & sculpted desert rock sheet (palms, joshua trees, cacti, airy
+## shrubs, dry grasses, fallen deadwood, and sculpted desert rocks).
+const DESERT_FLORA_SOURCE := 8
+const DESERT_FLORA_SHEET := "res://assets/rendered/desert_flora.png"
+const DESERT_FLORA_JSON := "res://assets/rendered/desert_flora.json"
+static var desert_flora_ready := false
+static var desert_flora_frames := {}
+static var desert_flora_names := {}
+
+## Source 9: Sunken sandstone ruins (ruin_tower, ruin_arch_gate, ruin_pyramid, ruin_colonnade, ruin_fallen_shrine).
+const DESERT_RUIN_SOURCE := 9
+const DESERT_RUIN_SHEET := "res://assets/rendered/desert_ruins.png"
+const DESERT_RUIN_JSON := "res://assets/rendered/desert_ruins.json"
+static var desert_ruin_ready := false
+static var desert_ruin_frames := {}
+static var desert_ruin_names := {}
+
+
+## Seamless 3x2 torus desert sand tile, reusing existing terrain.png SHORE_SAND (zero duplication).
+static func desert_sand_tile(cell: Vector2i) -> Vector2i:
+	return SHORE_SAND[posmod(cell.x, 3) + 3 * posmod(-cell.y, 2)]
+
+
+static func _load_frame_sheet(sheet_path: String, json_path: String, frames_out: Dictionary, names_out: Dictionary) -> bool:
+	frames_out.clear()
+	names_out.clear()
+	if not (ResourceLoader.exists(sheet_path) and FileAccess.file_exists(json_path)):
+		return false
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
+	if not (data is Dictionary) or not (data as Dictionary).has("frames"):
+		return false
+	for name: String in data["frames"]:
+		var f: Dictionary = data["frames"][name]
+		var cell := Vector2i(int(f["cell"][0]), int(f["cell"][1]))
+		frames_out[name] = {
+			"cell": cell,
+			"size": Vector2i(int(f["size"][0]), int(f["size"][1])),
+			"ground": Vector2i(int(f["ground"][0]), int(f["ground"][1])),
+		}
+		names_out[cell] = name
+	return not frames_out.is_empty()
+
+
+static func _frame_sheet_source(sheet_path: String, frames: Dictionary) -> TileSetAtlasSource:
+	var src := TileSetAtlasSource.new()
+	var tex := load(sheet_path) as Texture2D
+	if tex == null:
+		return src
+	src.texture = tex
+	var cp := cell_px()
+	src.texture_region_size = Vector2i(cp, cp)
+	var max_cols := tex.get_width() / cp
+	var max_rows := tex.get_height() / cp
+	for name: String in frames:
+		var f: Dictionary = frames[name]
+		var at: Vector2i = f["cell"]
+		var size: Vector2i = f["size"]
+		if at.x < 0 or at.y < 0 or at.x + size.x > max_cols or at.y + size.y > max_rows:
+			continue
+		src.create_tile(at, size)
+		var td := src.get_tile_data(at, 0)
+		if td != null:
+			td.texture_origin = Vector2i(f["ground"]) - size * cp / 2
+	return src
+
+
+static func desert_flora_cell(name: String) -> Vector2i:
+	return desert_flora_frames[name]["cell"]
+
+
+static func desert_ruin_cell(name: String) -> Vector2i:
+	return desert_ruin_frames[name]["cell"]
+
+
+## Gracefully resolves a desert_flora.json key; returns "" if not yet in the imported sheet
+## (with a clean palm_med -> palm_lean alias while the 30-model sheet is being rebuilt).
+static func _resolve_desert_flora_key(name: String) -> String:
+	if name == "":
+		return ""
+	if desert_flora_frames.has(name):
+		return name
+	if name == "palm_med" and desert_flora_frames.has("palm_lean"):
+		return "palm_lean"
+	return ""
+
+
+static func desert_palm_name(gen: WorldGenerator, cell: Vector2i) -> String:
+	if gen.desert_oases != null:
+		var pn := gen.desert_oases.oasis_palm_name(cell)
+		if pn != "":
+			return pn
+	var palms: Dictionary = DesertOases.data().get("flora", {}).get("palms", {"palm_tall_a": 1.4, "palm_tall_b": 1.4, "palm_med": 1.2, "palm_short": 1.0})
+	return _pick_named(palms, gen.cell_random(cell, 7401))
+
+
+## Tree name for any Desert Tile.TREE cell: oasis date palms or sparse iconic Joshua trees.
+static func desert_tree_name(gen: WorldGenerator, cell: Vector2i) -> String:
+	if gen.desert_oases != null:
+		var pn := gen.desert_oases.oasis_palm_name(cell)
+		if pn != "":
+			return pn
+		var jn := gen.desert_oases.joshua_tree_name(cell)
+		if jn != "":
+			return jn
+	return desert_palm_name(gen, cell)
+
+
+## Warm sunlit desert oasis grass carpet (drawn on dedicated WorldMap.oasis_grass layer).
+## Fills a generous padded halo with uniform seamless P=3 V4_SHORT blades so NO tile boundary
+## ever lands inside visible grass: grass_sway.gdshader clips the water edge along CoastField
+## and dissolves the outer edge smoothly tuft-by-tuft using WorldMap's continuous oasis_mask_tex!
+static func oasis_grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
+	if not _rendered or not ResourceLoader.exists(GRASS_SHEET):
+		return NONE
+	if gen.biome_at(cell) != WorldGenerator.Biome.DESERT or gen.desert_oases == null:
+		return NONE
+	if Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell) or town_at(gen, cell) != null or gen.is_quarry(cell):
+		return NONE
+	if tile == WorldGenerator.Tile.WATER:
+		if WaterView.active and gen.desert_oases.oasis_shore_dist_at(cell, 2.0) >= -1.25:
+			return Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)
+		return NONE
+	if tile != WorldGenerator.Tile.GRASS and tile != WorldGenerator.Tile.TREE and tile != WorldGenerator.Tile.SAND:
+		return NONE
+	if gen.desert_oases.smooth_moisture_at(cell) > 0.01:
+		return Vector2i(V4_SHORT + _v4_phase(cell, 3), 0)
+	return NONE
+
+
+## Multi-stage radial flora & sculpted desert rock scatter radiating outward from oases into open dunes:
+##   - Zone 0/1 (sd 0.2..4.5): oasis inner moisture fringe (dry_grass_tuft, shrub_olive, angular oasis rocks)
+##   - Zone 2   (sd 4.5..11.5): outer oasis transition halo (thinning buildup of cacti, shrubs, deadwood, rocks)
+##   - Zone 3   (sd > 11.5): open sweeping dunes (clean bare crests > 0.45, ultra-sparse trough scrub, flat basins)
+## Returns {"kind": "flora"|"", "name": String, "tile": Vector2i}.
+static func desert_scatter(gen: WorldGenerator, cell: Vector2i) -> Dictionary:
+	if gen.biome_at(cell) != WorldGenerator.Biome.DESERT:
+		return {}
+	if Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
+		return {}
+	if gen.town != null and gen.town.contains(cell):
+		return {}
+	if gen.pois != null and not gen.pois.poi_at(cell).is_empty():
+		return {}
+	var oases := gen.desert_oases
+	if oases != null and not oases.ruin_near(cell, 2).is_empty():
+		return {}  # keep a clean sand cradle around sunken ruins
+	var fc: Dictionary = DesertOases.data().get("flora", {})
+	var sd := oases.oasis_shore_dist_at(cell, 12.5) if oases != null else 999.0
+
+	# Zone 0/1: Oasis inner moisture fringe (0.2..5.6 cells from shoreline) — dry grass tufts, olive shrubs & oasis rocks.
+	if sd > 0.15 and sd < 5.6:
+		if oases.is_oasis_palm(cell) or oases.is_oasis_reed(cell) or oases.is_oasis_fern(cell):
+			return {}
+		var inner_chance := GameData.num(fc, "oasis_inner_chance", 0.14)
+		# Denser in the outer dissolving sand zone (2.2..5.6) so dry grass tufts & olive shrubs bridge naturally!
+		if oases.is_oasis_turf(cell):
+			inner_chance *= 0.50
+		if gen.cell_random(cell, 7410) >= inner_chance:
+			return {}
+		var iw: Dictionary = fc.get("oasis_inner_fringe", {})
+		if iw.is_empty():
+			return {}
+		var iname := _pick_named(iw, gen.cell_random(cell, 7413))
+		var ires := _resolve_desert_flora_key(iname)
+		return {"kind": "flora", "name": iname, "tile": desert_flora_frames[ires]["cell"] if ires != "" else NONE}
+
+	if sd <= 0.15:
+		return {}  # inside water pool
+
+	var crest_clear := GameData.num(fc, "crest_clear_height", 0.45)
+	var flat_basin := GameData.num(fc, "flat_basin_height", 0.22)
+	var dh := gen.desert_dunes.dune_height(Vector2(cell)) if gen.desert_dunes != null else 0.0
+	# Keep sweeping dune crests completely clean and uncluttered.
+	if dh > crest_clear:
+		return {}
+	# Avoid crowding directly next to roads, water, or ruins.
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nt := gen.tile_at(cell + d)
+		if nt == WorldGenerator.Tile.ROAD or nt == WorldGenerator.Tile.WATER or nt == WorldGenerator.Tile.BUILDING:
+			return {}
+
+	var cluster_boost := 1.35 if gen.region_value(cell, 74) > 0.58 else 0.75
+
+	# Zone 2: Outer oasis transition halo (5.6..12.5 cells) — gradual thinning buildup of desert life!
+	if sd >= 5.6 and sd <= 12.5:
+		var t_halo := clampf((sd - 5.6) / 6.9, 0.0, 1.0)
+		var hi_ch := GameData.num(fc, "oasis_halo_max_chance", 0.125)
+		var lo_ch := GameData.num(fc, "oasis_halo_min_chance", 0.032)
+		var halo_chance := lerpf(hi_ch, lo_ch, t_halo) * cluster_boost
+		if gen.cell_random(cell, 7410) >= halo_chance:
+			return {}
+		var hw: Dictionary = fc.get("oasis_outer_halo", {})
+		if hw.is_empty():
+			return {}
+		var hname := _pick_named(hw, gen.cell_random(cell, 7413))
+		var hres := _resolve_desert_flora_key(hname)
+		return {"kind": "flora", "name": hname, "tile": desert_flora_frames[hres]["cell"] if hres != "" else NONE}
+
+	# Zone 3a: Mid-dune slopes / troughs (between flat_basin and crest_clear): ultra-sparse airy shrubs & pebbles only.
+	if dh > flat_basin:
+		var scrub_chance := GameData.num(fc, "trough_scrub_chance", 0.012)
+		if gen.cell_random(cell, 7410) >= scrub_chance:
+			return {}
+		var sw: Dictionary = fc.get("trough_scrub", {"shrub_straw": 1.0, "shrub_twig": 1.0, "dry_grass_tuft": 1.0})
+		var sname := _pick_named(sw, gen.cell_random(cell, 7413))
+		var sres := _resolve_desert_flora_key(sname)
+		return {"kind": "flora", "name": sname, "tile": desert_flora_frames[sres]["cell"] if sres != "" else NONE}
+
+	# Zone 3b: Open flat desert basins: sparse cacti, airy shrubs, deadwood, and sculpted desert rocks.
+	var base_chance := GameData.num(fc, "scatter_chance", 0.026)
+	if gen.cell_random(cell, 7410) >= base_chance * cluster_boost:
+		return {}
+	var weights: Dictionary = fc.get("basin_scatter", {})
+	if weights.is_empty():
+		return {}
+	var fname := _pick_named(weights, gen.cell_random(cell, 7413))
+	var fres := _resolve_desert_flora_key(fname)
+	return {"kind": "flora", "name": fname, "tile": desert_flora_frames[fres]["cell"] if fres != "" else NONE}
+
+
+## Reused swamp reeds (REED_SOURCE = 6) for desert oases (drawn on tinted OasisReeds layers).
+static func oasis_reed_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+	if not reed_ready or gen.biome_at(cell) != WorldGenerator.Biome.DESERT or gen.desert_oases == null:
+		return NONE
+	if not gen.desert_oases.is_oasis_reed(cell):
+		return NONE
+	var slot := 0
+	for e: Array in [[Vector2i(-1, 0), 1], [Vector2i(1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(0, -1), 8]]:
+		if not gen.desert_oases.is_oasis_reed(cell + (e[0] as Vector2i)):
+			slot |= int(e[1])
+	if slot == 0:
+		for k in 4:
+			var d := Vector2i([-1, 1, -1, 1][k], -[-1, -1, 1, 1][k])
+			if not gen.desert_oases.is_oasis_reed(cell + d):
+				slot = 16 + k
+				break
+	if _is_wet_tile(gen.tile_at(cell)):
+		slot = REED_ROW_OF_SLOT[slot] + REED_WATER_ROWS
+	else:
+		slot = REED_ROW_OF_SLOT[slot]
+	return Vector2i(_v4_phase(cell, 2) * 2, slot * 2)
+
+
+## Reused swamp ferns & moss (SWAMP_SOURCE = 5) for desert oasis greenery (drawn on tinted OasisFerns layer).
+static func oasis_fern_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+	if not swamp_ready or gen.biome_at(cell) != WorldGenerator.Biome.DESERT or gen.desert_oases == null:
+		return NONE
+	if not gen.desert_oases.is_oasis_fern(cell):
+		return NONE
+	var fname := gen.desert_oases.oasis_fern_name(cell)
+	if fname != "" and swamp_frames.has(fname):
+		return swamp_cell(fname)
+	return NONE

@@ -78,6 +78,8 @@ var _rarity := FastNoiseLite.new()
 var mountains: Mountains
 var cache_used := false  # made from a WorldCache
 var water: WaterSystem  # biome scale 3: big lakes and rivers
+var desert_oases: DesertOases  # rare lush oases & occasional sunken sandstone ruins in deep desert
+var desert_dunes: DesertDunes  # dual-mode (smooth / stepped) desert dune heightfield
 var _bank_width := 3.0
 var _raw_lo := 0.0  # raw_wet: below this height every biome has water (see there)
 var _raw_hi := 0.0  # ...and above this none has
@@ -143,6 +145,8 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 		_raw_hi = thr.max() + 0.0001
 	var gp := _gprof("noise+water", t_init)
 	sites = WorldSites.new(self)  # (before the home city: dry_weight asks it)
+	desert_oases = DesertOases.new(self)
+	desert_dunes = DesertDunes.new(self)
 	cache_used = not cache.is_empty()
 	if cache_used:
 		WorldCache.apply(self, cache, false)
@@ -739,7 +743,23 @@ func _base_tile(cell: Vector2i) -> int:
 func natural_tile(cell: Vector2i) -> int:
 	if mountains.is_rock(cell):
 		return Tile.ROCK  # a mountain (they rise over lakes, too)
-	var p := _params[biome_at(cell)]
+	var biome := biome_at(cell)
+	if biome == Biome.DESERT and desert_oases != null and _scale >= 3:
+		if desert_oases.ruin_blocks(cell):
+			return Tile.BUILDING
+		var oa := desert_oases.oasis_at(cell)
+		if not oa.is_empty():
+			if desert_oases.is_oasis_water(cell):
+				return Tile.WATER
+			if desert_oases.is_oasis_palm(cell):
+				return Tile.TREE
+			if desert_oases.is_oasis_shore(cell):
+				return Tile.SAND
+			if desert_oases.is_oasis_turf(cell):
+				return Tile.GRASS
+		if desert_oases.is_joshua_tree(cell):
+			return Tile.TREE
+	var p := _params[biome]
 	var x := float(cell.x)
 	var y := float(cell.y)
 	var h := _height.get_noise_2d(x, y)
@@ -770,17 +790,19 @@ func natural_tile(cell: Vector2i) -> int:
 
 	if near_town <= 0.0 and _is_outcrop(cell):
 		return Tile.OUTCROP  # a grassy knoll of cut earth and rock, standing up out of the land
-	var f := _forest.get_noise_2d(x, y)
-	# Trees grow in groves: thick clumps inside the woods with grassy glades between, and the odd
-	# copse out on the open land.
-	var grove := region_value(cell, 3)
-	var density := p.tree_density_outside
-	if f > p.forest_threshold:
-		density = minf(0.45, p.tree_density_in_forest * 1.4) if grove > 0.42 else 0.0
-	elif grove > 0.7:
-		density = 0.32
-	if cell_random(cell, 1) < density:
-		return Tile.TREE
+	# Desert trees (date palms) grow strictly around oases (handled above); never spawn dry-desert tree groves.
+	if biome != Biome.DESERT:
+		var f := _forest.get_noise_2d(x, y)
+		# Trees grow in groves: thick clumps inside the woods with grassy glades between, and the odd
+		# copse out on the open land.
+		var grove := region_value(cell, 3)
+		var density := p.tree_density_outside
+		if f > p.forest_threshold:
+			density = minf(0.45, p.tree_density_in_forest * 1.4) if grove > 0.42 else 0.0
+		elif grove > 0.7:
+			density = 0.32
+		if cell_random(cell, 1) < density:
+			return Tile.TREE
 
 	var d := _detail.get_noise_2d(x, y)
 	if d > p.tall_grass_threshold:
@@ -855,11 +877,15 @@ func connector_at(cell: Vector2i) -> int:
 
 
 ## The level someone standing in the middle of the cell is at: its level, or half way to the
-## level it joins for a ramp or stairs.
+## level it joins for a ramp or stairs (or continuous smooth dune/basin height in the desert).
 func surface_level(cell: Vector2i) -> float:
 	var r := relief_at(cell)
 	if r < 4:
-		return float(r & 3) + interiors.lift_at(cell)  # (a stair step indoors is raised too)
+		var base := float(r & 3) + interiors.lift_at(cell)  # (a stair step indoors is raised too)
+		if r == 0 and base == 0.0 and desert_dunes != null \
+				and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
+			return maxf(desert_dunes.dune_height(Vector2(cell)), -0.35)
+		return base
 	return (float(r & 3) + float(relief_at(cell + Heights.dir_of(r)) & 3)) * 0.5
 
 

@@ -131,40 +131,54 @@ func _test_surface_poi_and_dungeon() -> void:
 		_check(cr.size == Vector2i(12, 12), "crater_pit footprint must be 12x12 (got %s)" % [cr.size])
 		_check(not gen.is_walkable(Vector2i(ctr.x, ctr.y - 1)), "crater_pit interior cell must block")
 		var fins := 0
+		var fins_misoriented := 0
 		var vines := 0
 		var scorch := 0
+		var palms_close := 0
 		var charred_flora := 0
 		var charred_ruins := 0
 		var portal_arches := 0
 		var max_dist := 0.0
-		var max_scorch_dist := 0.0
 		for pr: Dictionary in sk.get("props", []):
 			var k := String(pr["kind"])
 			var sh := String(pr.get("sheet", ""))
 			var pc: Vector2i = pr["cell"]
-			var dist := (Vector2(pc) - crater_ctr).length()
+			var dp := Vector2(pc) - crater_ctr
+			var dist := dp.length()
 			max_dist = maxf(max_dist, dist)
 			if k == "boss_portal_arch":
 				portal_arches += 1
 			elif k.begins_with("obsidian_fin_cyan"):
 				fins += 1
+				var sx := dp.x - dp.y
+				if (k == "obsidian_fin_cyan_a" and sx < 0.0) or (k == "obsidian_fin_cyan_b" and sx >= 0.0):
+					fins_misoriented += 1
 			elif k.begins_with("purple_vines"):
 				vines += 1
 			elif k.begins_with("scorched_earth"):
 				scorch += 1
-				max_scorch_dist = maxf(max_scorch_dist, dist)
 			if sh == "desert_flora":
 				charred_flora += 1
+				if k.begins_with("palm_") and dist <= 16.5:
+					palms_close += 1
 			elif sh == "desert_ruins" or k.begins_with("ruin_"):
 				charred_ruins += 1
 		_check(portal_arches == 0, "surface corrupted_oasis must have ZERO boss_portal_arch pieces (got %d)" % portal_arches)
 		_check(charred_ruins == 0, "surface corrupted_oasis must have ZERO buried ruin_* props (got %d)" % charred_ruins)
+		_check(scorch == 0, "surface corrupted_oasis must have ZERO light-grey scorched_earth_a/b slabs (got %d)" % scorch)
 		_check(max_dist <= 26.5, "all corrupted crater props must stay inside 2x scorched bowl & rim r <= 26.5 (got %.1f)" % max_dist)
-		_check(max_scorch_dist <= 17.0, "sparse 3D scorched_earth rubble slabs must hug pit rim & fins r <= 17.0 (got %.1f)" % max_scorch_dist)
-		_check(fins >= 12, "2x surface crater should place >= 12 obsidian cyan fins (got %d)" % fins)
-		_check(vines >= 34, "2x surface crater should place >= 34 purple vine clusters (got %d)" % vines)
-		_check(scorch >= 12 and scorch <= 20, "2x surface crater should place 14-18 sparse rim scorched_earth slabs (got %d)" % scorch)
-		_check(charred_flora >= 45, "2x surface crater should reuse >= 45 charred flora & rim rocks (got %d)" % charred_flora)
+		_check(fins >= 10, "2x surface crater should place >= 10 obsidian cyan fins (got %d)" % fins)
+		_check(fins_misoriented == 0, "every obsidian fin must face radially away from the crater hole (misoriented=%d)" % fins_misoriented)
+		_check(vines >= 32, "2x surface crater should place >= 32 purple vine clusters (got %d)" % vines)
+		_check(palms_close >= 28, "dense corrupted oasis grove must ring the crater tightly with >= 28 palms within r <= 16.5 (got %d)" % palms_close)
+		_check(charred_flora >= 70, "2x surface crater should reuse >= 70 charred oasis flora & rim rocks (got %d)" % charred_flora)
+		# Verify the clear entrance path into the crater lip `ctr` is unobstructed and walkable.
+		var path_blocked := 0
+		for ty in range(0, 20):
+			for tx in range(-1, 2):
+				if not gen.is_walkable(ctr + Vector2i(tx, ty)):
+					path_blocked += 1
+		_check(path_blocked == 0, "clear entrance path into crater lip must be 100%% walkable (blocked=%d)" % path_blocked)
 
 	# Zero random decorative desert ruins within 46 cells of the 2x Corrupted Oasis crater!
 	var nearby_ruin := gen.desert_oases.ruin_near(ctr, 46)

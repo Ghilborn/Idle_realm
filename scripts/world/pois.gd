@@ -1581,12 +1581,11 @@ func _layout_swamp_grotto(p: Dictionary, rng: RandomNumberGenerator) -> void:
 ## - Core (r = 0..7.0): Central 12x12 gaping crimson `crater_pit` (the hole itself IS the dungeon
 ##   entrance) right behind walkable front portal lip `c` (`p["center"]`) at the bottom of the
 ##   smooth downhill crater depression (-1.65 levels).
-## - Scorched Crater Bowl & Feathered Rim (r = 7.0..26.0): Continuous cracked volcanic charcoal earth
-##   rendered seamlessly by `DuneMeshView` + `dune_terrain.gdshader`, accented with 14-18 sparse 3D
-##   `scorched_earth_a/b` rubble slabs near the 12x12 pit rim & obsidian fins, 12-16 jagged
-##   `obsidian_fin_cyan_a/b` fins, 36-48 creeping `purple_vines_a/b/c`, and charred dead oasis flora
-##   (14-18 palms, 5-7 Joshua trees, 8-12 saguaros/prickly pears, 12-16 deadwood/dry shrubs, and
-##   10-14 outer desert boulders/pebbles) — ALL cleanly contained inside r <= 26.0!
+## - Dense Corrupted Oasis Ring (r = 7.4..18.5): Nearly 360-degree dense grove of charred date palms,
+##   Joshua trees, saguaros, deadwood, creeping purple vines, and outward-pointing `obsidian_fin_cyan_a/b`
+##   fins tightly encircling the sinkhole, with ONE clear walkable entrance path cutting through the trees
+##   directly to `c`. Zero 3D `scorched_earth_a/b` patches (continuous cracked volcanic charcoal earth is
+##   rendered seamlessly by `DuneMeshView` + `dune_terrain.gdshader`).
 func _layout_corrupted_oasis(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	var c: Vector2i = p["center"]
 	var r: int = p["radius"]
@@ -1620,28 +1619,29 @@ func _layout_corrupted_oasis(p: Dictionary, rng: RandomNumberGenerator) -> void:
 			_put(p, ec, WorldGenerator.Tile.BUILDING)
 			occupied[ec] = true
 
-	# Walkable front approach throat & portal threshold lip (`c` and south/cardinal approach lanes).
-	var throat: Dictionary = {}
-	for ty in range(0, 20):
-		for tx in range(-1, 2):
+	# ONE clear, unmistakable entrance corridor cutting straight through the dense corrupted oasis trees
+	# from the outer desert rim down to the front portal lip `c` (along +Y, i.e., SW/down-left approach).
+	var entry_path: Dictionary = {}
+	for ty in range(-1, 25):
+		var half_w := 2 if ty < 13 else 3
+		for tx in range(-half_w, half_w + 1):
 			var tc := c + Vector2i(tx, ty)
-			throat[tc] = true
-			if (Vector2(tc) - crater_ctr).length() <= float(clear_r):
-				_put(p, tc, WorldGenerator.Tile.SAND)
-	for s in range(-clear_r, clear_r + 1):
-		var hx := c + Vector2i(s, 0)
-		if not occupied.has(hx):
-			throat[hx] = true
-		var hy := c + Vector2i(0, s)
-		if not occupied.has(hy):
-			throat[hy] = true
+			if not occupied.has(tc):
+				entry_path[tc] = true
+				if (Vector2(tc) - crater_ctr).length() <= float(clear_r):
+					_put(p, tc, WorldGenerator.Tile.SAND)
+	# Small open arrival pocket immediately around the portal lip `c` so the hero is never hidden by a trunk.
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			var lc := c + Vector2i(dx, dy)
+			if not occupied.has(lc) and Vector2(dx, dy).length() <= 2.4:
+				entry_path[lc] = true
 	_put(p, c, WorldGenerator.Tile.SAND)
 
 	# Logical entrance marker (skipped visually by PoiManager since `crater_pit` itself is the entrance).
 	p["props"].append({"cell": c, "kind": "cave_mouth", "kit_handled": true})
 
 	var kit_props: Array[Dictionary] = []
-	var scorch_cells: Dictionary = {}
 	var prop_cells: Dictionary = {}
 	var blocking_list: Array[Vector2i] = []
 
@@ -1657,29 +1657,15 @@ func _layout_corrupted_oasis(p: Dictionary, rng: RandomNumberGenerator) -> void:
 				return true
 		return false
 
-	# Sparse 3D scorched_earth rubble slabs ONLY near the 12x12 crater pit rim & obsidian fin bases (r <= 16.5).
-	var try_scorch := func(pc: Vector2i, kind: String) -> bool:
-		if occupied.has(pc) or scorch_cells.has(pc) or not in_bowl.call(pc, 16.5):
-			return false
-		if pc == c:
-			return false
-		if not p["cells"].has(pc):
-			_put(p, pc, WorldGenerator.Tile.SAND)
-		scorch_cells[pc] = true
-		kit_props.append({
-			"cell": pc, "kind": kind, "sheet": "corrupted_oasis",
-			"blocks": false, "tall": false, "flat": true,
-		})
-		return true
-
-	# Standing props strictly within the 2x scorched crater bowl & feathered rim (r <= 26.0, ZERO buried ruins!).
+	# Standing props strictly within the 2x scorched crater bowl & feathered rim (r <= 26.0, ZERO buried ruins,
+	# ZERO light-grey scorched_earth_a/b slabs — the shader renders continuous dark cracked charcoal earth!).
 	var try_place := func(pc: Vector2i, kind: String, sheet: String, blocking: bool, tall: bool,
-			min_sep: float = 0.0, sandstone: bool = false) -> bool:
+			min_sep: float = 0.0, sandstone: bool = false, keep_off_path: bool = true) -> bool:
 		if occupied.has(pc) or prop_cells.has(pc) or not in_bowl.call(pc, prop_max_r):
 			return false
 		if pc == c:
 			return false
-		if blocking and throat.has(pc):
+		if (blocking or keep_off_path) and entry_path.has(pc):
 			return false
 		if blocking and near_blocking.call(pc, min_sep):
 			return false
@@ -1702,134 +1688,145 @@ func _layout_corrupted_oasis(p: Dictionary, rng: RandomNumberGenerator) -> void:
 	var cell_at := func(ang: float, dist: float) -> Vector2i:
 		return Vector2i(roundi(crater_ctr.x + cos(ang) * dist), roundi(crater_ctr.y + sin(ang) * dist))
 
-	# 9 radiating corrupting vein directions guiding vines & obsidian fins up the 2x downhill bowl.
-	var vein_count := 9
-	var vein_base := rng.randf() * TAU
-	var vein_angles: Array[float] = []
-	for vi in vein_count:
-		vein_angles.append(vein_base + TAU * float(vi) / float(vein_count) + rng.randf_range(-0.16, 0.16))
-
-	# 1. 12-16 dramatic obsidian_fin_cyan_a/b jagged fins framing the massive 12x12 crater & bowl slopes (r = 7.8..21.8).
+	# 1. 12-16 dramatic obsidian_fin_cyan_a/b fins ringing the crater rim & inner grove (r = 7.8..15.2),
+	#    ALWAYS angled radially AWAY from the hole:
+	#    - screen-right side (sx = dx - dy >= 0) -> obsidian_fin_cyan_a (leans up-right / away)
+	#    - screen-left side  (sx = dx - dy <  0) -> obsidian_fin_cyan_b (leans up-left  / away)
 	var fin_want := rng.randi_range(12, 16)
 	var fin_placed := 0
-	var fin_cells: Array[Vector2i] = []
 	var fin_a0 := rng.randf() * TAU
-	for attempt in range(fin_want * 5):
+	for attempt in range(fin_want * 6):
 		if fin_placed >= fin_want:
 			break
-		var ang := fin_a0 + TAU * float(attempt) / float(fin_want) + rng.randf_range(-0.22, 0.22)
-		var rr := rng.randf_range(7.8, 12.2) if fin_placed < 6 else rng.randf_range(12.6, 21.5)
+		var ang := fin_a0 + TAU * float(attempt) / float(fin_want) + rng.randf_range(-0.18, 0.18)
+		var rr := rng.randf_range(7.8, 11.4) if fin_placed < 8 else rng.randf_range(11.6, 15.2)
 		var pc: Vector2i = cell_at.call(ang, rr)
-		var fk := "obsidian_fin_cyan_a" if fin_placed % 2 == 0 else "obsidian_fin_cyan_b"
-		if try_place.call(pc, fk, "corrupted_oasis", true, true, 2.8):
-			fin_placed += 1
-			fin_cells.append(pc)
-
-	# 2. 14-18 sparse raised 3D scorched_earth_a/b rubble slabs hugging the 12x12 pit rim & inner obsidian fin bases
-	#    (continuous cracked scorched charcoal earth is rendered seamlessly by DuneMeshView + dune_terrain.gdshader!).
-	var sc_target := rng.randi_range(14, 18)
-	var sc_idx := 0
-	var rim_a0 := rng.randf() * TAU
-	for i in 12:
-		if sc_idx >= sc_target:
-			break
-		var ang := rim_a0 + TAU * float(i) / 12.0 + rng.randf_range(-0.14, 0.14)
-		var pc: Vector2i = cell_at.call(ang, rng.randf_range(7.6, 10.2))
-		var sk := "scorched_earth_a" if sc_idx % 2 == 0 else "scorched_earth_b"
-		if try_scorch.call(pc, sk):
-			sc_idx += 1
-	for fc in fin_cells:
-		if sc_idx >= sc_target:
-			break
-		if (Vector2(fc) - crater_ctr).length() > 15.0:
+		var dp := Vector2(pc) - crater_ctr
+		var sx := dp.x - dp.y
+		var sy := dp.x + dp.y
+		# Keep fins off the dead-center south meridian so every fin flares clearly outward left or right.
+		if absf(sx) < 2.5 and sy > 0.0:
 			continue
-		for off: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var sc := fc + off
-			var sk := "scorched_earth_b" if sc_idx % 2 == 0 else "scorched_earth_a"
-			if try_scorch.call(sc, sk):
-				sc_idx += 1
-				break
+		var fk := "obsidian_fin_cyan_a" if sx >= 0.0 else "obsidian_fin_cyan_b"
+		if try_place.call(pc, fk, "corrupted_oasis", true, true, 2.6):
+			fin_placed += 1
 
-	# 3. 36-48 creeping purple_vines_a/b/c tendrils climbing outward from the 12x12 crater lip (r = 7.4..23.8).
-	var vine_kinds := ["purple_vines_a", "purple_vines_b", "purple_vines_c"]
-	var vine_want := rng.randi_range(36, 48)
-	var vine_placed := 0
-	for attempt in range(vine_want * 4):
-		if vine_placed >= vine_want:
-			break
-		var va := vein_angles[attempt % vein_count] + rng.randf_range(-0.34, 0.34)
-		var rr := rng.randf_range(7.4, 23.6)
-		var pc: Vector2i = cell_at.call(va, rr)
-		var vk := String(vine_kinds[posmod(vine_placed + rng.randi_range(0, 2), vine_kinds.size())])
-		var vblock := (vine_placed % 5 == 0) and rr > 9.5 and rr < 20.0
-		if try_place.call(pc, vk, "corrupted_oasis", vblock, false, 2.0):
-			vine_placed += 1
-
-	# 4. Charred dead oasis flora cleanly inside the 2x scorched crater bowl & feathered rim (r = 9.0..25.5).
+	# 2. Dense corrupted oasis palm grove nearly completely surrounding the crater hole (~310 deg),
+	#    parted cleanly ONLY along the single entrance path into `c`.
 	var palm_kinds := ["palm_tall_a", "palm_tall_b", "palm_med", "palm_short"]
-	var palm_want := rng.randi_range(14, 18)
-	var palm_placed := 0
-	for attempt in range(palm_want * 5):
-		if palm_placed >= palm_want:
-			break
-		var ang := rng.randf() * TAU
-		var rr := rng.randf_range(10.5, 24.0)
-		var pc: Vector2i = cell_at.call(ang, rr)
-		var pk := String(palm_kinds[posmod(palm_placed + rng.randi_range(0, 1), palm_kinds.size())])
-		if try_place.call(pc, pk, "desert_flora", true, true, 3.0):
-			palm_placed += 1
 
+	# 2a. Inner tight oasis rim ring (r = 7.4..11.2): 22-26 charred date palms hugging the sinkhole rim.
+	var inner_palm_want := rng.randi_range(22, 26)
+	var inner_palms := 0
+	var p_a0 := rng.randf() * TAU
+	for attempt in range(inner_palm_want * 4):
+		if inner_palms >= inner_palm_want:
+			break
+		var ang := p_a0 + TAU * float(attempt) / float(inner_palm_want) + rng.randf_range(-0.14, 0.14)
+		var rr := rng.randf_range(7.4, 11.2)
+		var pc: Vector2i = cell_at.call(ang, rr)
+		var pk := String(palm_kinds[posmod(inner_palms + rng.randi_range(0, 1), palm_kinds.size())])
+		if try_place.call(pc, pk, "desert_flora", true, true, 1.95):
+			inner_palms += 1
+
+	# 2b. Mid dense corrupted oasis belt (r = 11.0..15.8): 22-26 more charred palms creating a lush-turned-dead canopy.
+	var mid_palm_want := rng.randi_range(22, 26)
+	var mid_palms := 0
+	var p_a1 := rng.randf() * TAU
+	for attempt in range(mid_palm_want * 4):
+		if mid_palms >= mid_palm_want:
+			break
+		var ang := p_a1 + TAU * float(attempt) / float(mid_palm_want) + rng.randf_range(-0.16, 0.16)
+		var rr := rng.randf_range(11.0, 15.8)
+		var pc: Vector2i = cell_at.call(ang, rr)
+		var pk := String(palm_kinds[posmod(mid_palms + rng.randi_range(0, 2), palm_kinds.size())])
+		if try_place.call(pc, pk, "desert_flora", true, true, 2.05):
+			mid_palms += 1
+
+	# 2c. Entrance path gateway trees flanking both sides of the clear trail (leading the eye straight to the hole!).
+	for ty: int in [3, 7, 11, 15]:
+		for side: int in [-1, 1]:
+			var off_x: int = side * (3 if ty < 13 else 4)
+			var gp := c + Vector2i(off_x, ty)
+			var pk := String(palm_kinds[posmod(ty + (1 if side > 0 else 0), palm_kinds.size())])
+			try_place.call(gp, pk, "desert_flora", true, true, 1.9)
+
+	# 2d. Gnarled charred Joshua trees tucked into the mid/outer oasis grove (r = 10.5..18.5).
 	var joshua_kinds := ["joshua_a", "joshua_b"]
-	var josh_want := rng.randi_range(5, 7)
+	var josh_want := rng.randi_range(8, 11)
 	var josh_placed := 0
-	for attempt in range(josh_want * 6):
+	var j_a0 := rng.randf() * TAU
+	for attempt in range(josh_want * 5):
 		if josh_placed >= josh_want:
 			break
-		var ang := rng.randf() * TAU
-		var rr := rng.randf_range(17.0, 25.0)
+		var ang := j_a0 + TAU * float(attempt) / float(josh_want) + rng.randf_range(-0.22, 0.22)
+		var rr := rng.randf_range(10.5, 18.5)
 		var pc: Vector2i = cell_at.call(ang, rr)
 		var jk := String(joshua_kinds[josh_placed % joshua_kinds.size()])
-		if try_place.call(pc, jk, "desert_flora", true, true, 3.4):
+		if try_place.call(pc, jk, "desert_flora", true, true, 2.4):
 			josh_placed += 1
 
+	# 2e. Charred saguaros & prickly pears woven through the oasis grove & fringe (r = 9.5..20.5).
 	var cacti_kinds := ["saguaro_a", "saguaro_a", "prickly_pear_a", "prickly_pear_b", "prickly_pear_c"]
-	var cacti_want := rng.randi_range(8, 12)
+	var cacti_want := rng.randi_range(10, 14)
 	var cacti_placed := 0
 	for attempt in range(cacti_want * 5):
 		if cacti_placed >= cacti_want:
 			break
 		var ang := rng.randf() * TAU
-		var rr := rng.randf_range(11.0, 24.4)
+		var rr := rng.randf_range(9.5, 20.5)
 		var pc: Vector2i = cell_at.call(ang, rr)
 		var ck := String(cacti_kinds[posmod(cacti_placed + rng.randi_range(0, 1), cacti_kinds.size())])
 		var is_tall := ck == "saguaro_a"
-		if try_place.call(pc, ck, "desert_flora", is_tall, is_tall, 2.8 if is_tall else 0.0):
+		if try_place.call(pc, ck, "desert_flora", is_tall, is_tall, 2.3 if is_tall else 0.0):
 			cacti_placed += 1
 
+	# 3. 36-46 creeping purple_vines_a/b/c tendrils climbing outward from the crater lip through the trees (r = 7.4..21.5).
+	var vein_count := 9
+	var vein_base := rng.randf() * TAU
+	var vein_angles: Array[float] = []
+	for vi in vein_count:
+		vein_angles.append(vein_base + TAU * float(vi) / float(vein_count) + rng.randf_range(-0.16, 0.16))
+	var vine_kinds := ["purple_vines_a", "purple_vines_b", "purple_vines_c"]
+	var vine_want := rng.randi_range(36, 46)
+	var vine_placed := 0
+	for attempt in range(vine_want * 5):
+		if vine_placed >= vine_want:
+			break
+		var va := vein_angles[attempt % vein_count] + rng.randf_range(-0.34, 0.34)
+		var rr := rng.randf_range(7.4, 21.5)
+		var pc: Vector2i = cell_at.call(va, rr)
+		var vk := String(vine_kinds[posmod(vine_placed + rng.randi_range(0, 2), vine_kinds.size())])
+		var vblock := (vine_placed % 6 == 0) and rr > 9.5 and rr < 18.0
+		if try_place.call(pc, vk, "corrupted_oasis", vblock, false, 1.9):
+			vine_placed += 1
+
+	# 4. Deadwood logs, branches & dry charred undergrowth inside the oasis grove (r = 8.0..20.5).
 	var dry_kinds := ["desert_log", "desert_branch", "shrub_twig", "shrub_straw", "dry_grass_tuft"]
-	var dry_want := rng.randi_range(12, 16)
+	var dry_want := rng.randi_range(16, 22)
 	var dry_placed := 0
 	for attempt in range(dry_want * 4):
 		if dry_placed >= dry_want:
 			break
 		var ang := rng.randf() * TAU
-		var rr := rng.randf_range(9.0, 24.5)
+		var rr := rng.randf_range(8.0, 20.5)
 		var pc: Vector2i = cell_at.call(ang, rr)
 		var dk := String(dry_kinds[posmod(dry_placed + rng.randi_range(0, 2), dry_kinds.size())])
 		if try_place.call(pc, dk, "desert_flora", false, false, 0.0):
 			dry_placed += 1
 
+	# 5. Sparse outer desert rim boulders/pebbles near the feathered edge (r = 19.0..25.5).
 	var rock_kinds := [
 		"rock_cluster_ochre", "rock_cluster_tan", "rock_cluster_red",
 		"rock_blocks_gold", "rock_rubble_mound", "rock_pebbles", "rock_eroded",
 	]
-	var rock_want := rng.randi_range(10, 14)
+	var rock_want := rng.randi_range(8, 12)
 	var rock_placed := 0
 	for attempt in range(rock_want * 4):
 		if rock_placed >= rock_want:
 			break
 		var ang := rng.randf() * TAU
-		var rr := rng.randf_range(18.5, 25.5)
+		var rr := rng.randf_range(19.0, 25.5)
 		var pc: Vector2i = cell_at.call(ang, rr)
 		var rk := String(rock_kinds[posmod(rock_placed + rng.randi_range(0, 2), rock_kinds.size())])
 		var rblock := rk != "rock_pebbles" and (rock_placed % 3 == 0)

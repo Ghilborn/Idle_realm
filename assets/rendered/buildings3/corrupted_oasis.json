@@ -106,7 +106,7 @@
   "obsidian_fin_cyan_b": {
    "anchor": [
     114,
-    130
+    129
    ],
    "cells": [
     2,
@@ -114,7 +114,7 @@
    ],
    "ground": [
     114,
-    130
+    129
    ],
    "kind": "cell",
    "lit": true,
@@ -123,7 +123,7 @@
     1505,
     0,
     178,
-    169
+    168
    ],
    "shadow": true
   },
@@ -146,7 +146,7 @@
     774,
     638,
     166,
-    113
+    114
    ],
    "shadow": true
   },
@@ -258,7 +258,7 @@
    "kind": "cell",
    "page": "corrupted_oasis.png",
    "rect": [
-    342,
+    554,
     638,
     218,
     117
@@ -268,7 +268,7 @@
   "scorched_earth_b": {
    "anchor": [
     91,
-    62
+    63
    ],
    "cells": [
     2,
@@ -276,15 +276,15 @@
    ],
    "ground": [
     91,
-    62
+    63
    ],
    "kind": "cell",
    "page": "corrupted_oasis.png",
    "rect": [
-    562,
+    342,
     638,
     210,
-    117
+    118
    ],
    "shadow": false
   }

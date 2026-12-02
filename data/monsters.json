@@ -185,7 +185,7 @@
 		"crimson_wendigo": {
 			"name": "Crimson Wendigo", "is_boss": true, "hp": 340, "damage": [18, 30], "swing_seconds": 1.9, "skill": 78, "armor": 6,
 			"speed": 4.4, "aggro": 12, "attack_range": 1.5,
-			"body": ["crimson_wendigo"], "fallback_body": ["undead_wolf"], "weapon": "", "tint": [1.0, 1.0, 1.0], "name_height": 255.0,
+			"body": ["crimson_wendigo"], "fallback_body": ["undead_wolf"], "weapon": "", "tint": [1.0, 1.0, 1.0], "name_height": 170.0,
 			"dancer_columns": 32,
 			"fallback_corrupted_tint": { "dark": [0.22, 0.05, 0.08], "accent": [1.0, 0.14, 0.20], "intensity": 0.90 },
 			"dancer_boss": {

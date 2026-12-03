@@ -236,6 +236,7 @@ Random locations generated from the seed and scattered across the world, indepen
 
 - **Entrances** (cave mouths, tomb doors, crypt stairs, mine shafts) are themselves points of interest. Stepping in moves the hero into a separate **instanced map**.
 - **Procedural layouts in the classic MMO dungeon style:** multiple levels connected by stairs, caverns and corridors, rooms, chokepoints, boss chambers, treasure.
+  - *Caves and mines* (`MineLayout`, `data/mine_layout.json`) have no stairs: the entry is a walk-in tunnel mouth opening into a back wall of level 1, and every level is joined to the next by a sloping tunnel (a decline) that also opens into a back wall. Organic caverns joined by winding tunnels; smelter on level 1 of a mine only; wall torches, timbers and stalagmites stand against the rock; ore and crystals sit in the rock, never on the floor. Crypts and grottoes keep their stairs.
 - **One-time bosses** (built in milestone 9): when the hero is ready to fight one, the game pauses and calls the player to watch. If nobody comes within 12 hours, the hero retreats and tries again another day. Coming back after a retreat offers a **Return to the boss** button: the hero walks back at normal speed and the battle starts on arrival.
 - **Types:** caves, tombs and crypts, mines, sunken ruins. Each has its own tileset and monster family.
 - **Danger:** set by the dungeon (and deeper levels are harder), not by where it is.

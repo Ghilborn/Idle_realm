@@ -7,8 +7,10 @@ extends RefCounted
 ##
 ## Levels live in their own far-away part of the world grid ("dungeon space", x >= BASE_X),
 ## so pathfinding, fog of war, monsters and rendering all work unchanged inside them.
-## Moving between spaces goes through portals: the entrance <-> level 1's up stairs, and
-## each level's down stairs <-> the next level's up stairs.
+## Moving between spaces goes through portals: the entrance <-> level 1's `up`, and
+## each level's `down` <-> the next level's `up`. In crypts and grottoes those are stairs; in caves
+## and mines (MineLayout) there are no stairs: level 1's `up` is the inner end of a tunnel mouth and
+## `down` the end of a sloping tunnel (the "decline"), whose bottom is the next level's `up`.
 
 const DATA_PATH := "res://data/dungeons.json"
 const BASE_X := 100_000  # far beyond any walkable surface, near enough for float precision
@@ -19,6 +21,13 @@ const REGION_OFFSET := 200  # keeps block indices positive; locations beyond +-1
 
 var _gen_ref: WeakRef
 var _levels: Dictionary = {}  # [region, level] -> layout Dictionary
+## Caves and mines: MineLayout.generate takes ~120 ms a level, so it can be made ahead on a worker
+## thread (see level_if_ready). Raw layouts (local cells) by [region, level]; jobs by the same key.
+## `async_prewarm` is set by the running game (main.gd); tests and sims leave it off: all synchronous.
+static var async_prewarm := false
+var _mine_raw: Dictionary = {}
+var _mine_jobs: Dictionary = {}
+var _mine_lock := Mutex.new()
 ## Chests that have been opened (shared by everyone): cell -> true.
 var opened: Dictionary = {}
 ## One-time bosses (dungeon bosses, camp captains) that have been beaten: slot id -> true.
@@ -127,14 +136,118 @@ func level(region: Vector2i, lvl: int) -> Dictionary:
 	return layout
 
 
+## Types whose levels come from MineLayout (organic tunnels, no stairs).
+static func uses_mine_layout(dungeon_type: String) -> bool:
+	return dungeon_type == "cave" or dungeon_type == "mine"
+
+
+## Like level(), but a cave or mine level that is not made yet is started on a worker thread and {}
+## returned (ask again later): the hero's planning never stalls a frame on it. Same as level() when
+## `async_prewarm` is off or for the other dungeon types.
+func level_if_ready(region: Vector2i, lvl: int) -> Dictionary:
+	var key := [region, lvl]
+	if _levels.has(key):
+		return _levels[key]
+	var d := dungeon_of(region)
+	if not async_prewarm or d.is_empty() or lvl < 1 or lvl > int(d["levels"]) or not uses_mine_layout(String(d["type"])):
+		return level(region, lvl)
+	_mine_lock.lock()
+	var ready := _mine_raw.has(key)
+	_mine_lock.unlock()
+	if ready:
+		return level(region, lvl)
+	prewarm(region, lvl)
+	return {}
+
+
+## Starts making a cave or mine level (raw layout) on a worker thread, once.
+func prewarm(region: Vector2i, lvl: int) -> void:
+	var key := [region, lvl]
+	var d := dungeon_of(region)
+	if d.is_empty() or lvl < 1 or lvl > int(d["levels"]) or not uses_mine_layout(String(d["type"])) or _levels.has(key):
+		return
+	_mine_lock.lock()
+	var busy := _mine_raw.has(key) or _mine_jobs.has(key)
+	_mine_lock.unlock()
+	if busy:
+		return
+	MineLayout.config()  # (read the tunables here, not racing on a worker)
+	var kind := String(d["type"])
+	var levels := int(d["levels"])
+	var seed_value := _mine_seed(region)
+	# (the worker captures plain values and the mine store only: never `self`, the generator or the world)
+	var store := _mine_raw
+	var lock := _mine_lock
+	var job := ThreadJobs.start(func() -> void:
+		var raw := MineLayout.generate(seed_value, kind, lvl, levels)
+		lock.lock()
+		store[key.duplicate()] = raw
+		lock.unlock(), "mine level")
+	_mine_lock.lock()
+	_mine_jobs[key] = job
+	_mine_lock.unlock()
+
+
+## Waits for the worker making this level, if any (a level wanted now beats making it twice).
+func _join_mine_job(key: Array) -> void:
+	_mine_lock.lock()
+	var job: Variant = _mine_jobs.get(key, null)
+	_mine_jobs.erase(key)
+	_mine_lock.unlock()
+	if job != null:
+		ThreadJobs.wait(int(job))
+
+
+func _mine_seed(region: Vector2i) -> int:
+	return hash([_g().world_seed, "mine_layout", region.x, region.y])
+
+
+## Where a hero saved at `cell` in a cave or mine stands now: the cell itself when it is floor, else
+## the level's `up` (the layouts of old saves were different caves).
+func safe_cell(cell: Vector2i) -> Vector2i:
+	if not is_dungeon(cell):
+		return cell
+	var at := locate(cell)
+	var d := dungeon_of(at["region"])
+	if d.is_empty() or not uses_mine_layout(String(d["type"])):
+		return cell
+	var lay := level(at["region"], at["level"])
+	if lay.is_empty() or (lay["floor_cells"] as Dictionary).has(cell):
+		return cell
+	return lay["up"]
+
+
+## Where a game started "in" a dungeon level stands: its `up`, and in a cave or mine two cells inside
+## the tunnel mouth (a hero on the portal cell itself would at once plan to leave).
+func start_cell(region: Vector2i, lvl: int) -> Vector2i:
+	var lay := level(region, lvl)
+	if lay.is_empty():
+		return Vector2i.ZERO
+	if bool(lay.get("organic", false)):
+		return lay["arrive"]
+	return lay["up"]
+
+
+## The cell a hero comes out at when arriving at a cave or mine level's `up` (from above, `from_below`
+## false) or at its `down` (from below, true): two cells inside the tunnel, off the portal cell.
+func arrival_in(lay: Dictionary, from_below: bool) -> Vector2i:
+	var fc: Dictionary = lay["floor_cells"]
+	var base: Vector2i = lay["down"] if from_below else lay["up"]
+	var inward: Vector2i = -(lay["decline_dir"] as Vector2i) if from_below else (lay["entry_dir"] as Vector2i)
+	for k in [2, 1]:
+		if fc.has(base + inward * k):
+			return base + inward * k
+	return base
+
+
 func tile_at(cell: Vector2i) -> int:
 	var l := locate(cell)
 	var lay := level(l["region"], l["level"])
 	if lay.is_empty():
 		return WorldGenerator.Tile.VOID
 	var floor_cells: Dictionary = lay["floor_cells"]
-	if (lay.get("ores", {}) as Dictionary).has(cell):
-		return WorldGenerator.Tile.ROCK  # an ore outcrop in a mine or cave
+	if (lay.get("ores", {}) as Dictionary).has(cell) or (lay.get("crystals", {}) as Dictionary).has(cell):
+		return WorldGenerator.Tile.ROCK  # an ore outcrop or crystal cluster in a mine or cave
 	if is_cave_style(lay) and not floor_cells.has(cell):
 		return WorldGenerator.Tile.VOID  # caves and mines have no built walls: just the dark beyond
 	if floor_cells.has(cell):
@@ -228,7 +341,7 @@ func next_portal(from: Vector2i, to: Vector2i) -> Dictionary:
 		var first := level(target["region"], 1)
 		if d.is_empty() or first.is_empty():
 			return {}
-		return {"portal": d["entrance"], "arrive": first["up"]}
+		return {"portal": d["entrance"], "arrive": first.get("arrive", first["up"])}
 	var here := locate(from)
 	var region: Vector2i = here["region"]
 	var lvl: int = here["level"]
@@ -238,16 +351,20 @@ func next_portal(from: Vector2i, to: Vector2i) -> Dictionary:
 	if is_dungeon(to):
 		var there := locate(to)
 		if there["region"] == region and int(there["level"]) > lvl and lay.has("down"):
-			return {"portal": lay["down"], "arrive": level(region, lvl + 1)["up"]}
+			var below := level(region, lvl + 1)
+			return {"portal": lay["down"], "arrive": below.get("arrive", below["up"])}
 	if lvl == 1:
 		return {"portal": lay["up"], "arrive": dungeon_of(region)["entrance"]}
-	return {"portal": lay["up"], "arrive": level(region, lvl - 1)["down"]}
+	var above := level(region, lvl - 1)
+	return {"portal": lay["up"], "arrive": above.get("arrive_down", above["down"])}
 
 
 # --- Generation ------------------------------------------------------------------
 
 func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 	var spec: Dictionary = (data()["types"] as Dictionary).get(d["type"], {})
+	if uses_mine_layout(String(d["type"])):
+		return _generate_mine(region, lvl, d, spec)
 	var style := style_of(String(d["type"]))
 	var size := int(spec.get("level_size", data().get("level_size", 80)))
 	var o := origin(region, lvl)
@@ -487,6 +604,121 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 	return layout
 
 
+## A cave or mine level from MineLayout (cells shifted into dungeon space). Keys as in the other
+## dungeons, plus: `organic` (true), `entry_dir`, `decline_dir`, `entry_cells`, `decline_cells`,
+## `track`, `timbers`, `torches` (wall cells {cell, face}), `crystals`, `caverns`. Pillars are `decor` (stalagmites) and also
+## `blocking_cells`; ore is on wall cells beside the floor.
+func _generate_mine(region: Vector2i, lvl: int, d: Dictionary, spec: Dictionary) -> Dictionary:
+	var kind := String(d["type"])
+	var key := [region, lvl]
+	_join_mine_job(key)
+	_mine_lock.lock()
+	var raw: Dictionary = _mine_raw.get(key, {})
+	_mine_raw.erase(key)
+	_mine_lock.unlock()
+	if raw.is_empty():
+		raw = MineLayout.generate(_mine_seed(region), kind, lvl, int(d["levels"]))
+	var o := origin(region, lvl)
+	var floor_cells := {}
+	for c: Vector2i in (raw["floor_cells"] as Dictionary):
+		floor_cells[c + o] = true
+	var rooms: Array[Rect2i] = []
+	for r: Rect2i in raw["rooms"]:
+		rooms.append(Rect2i(r.position + o, r.size))
+	var ores := {}
+	for c: Vector2i in (raw["ores"] as Dictionary):
+		ores[c + o] = (raw["ores"] as Dictionary)[c]
+	var blocking := {}
+	for c: Vector2i in (raw["blocking_cells"] as Dictionary):
+		blocking[c + o] = true
+	var decor := {}
+	for c: Vector2i in raw["pillars"]:
+		decor[c + o] = true
+	var crystals := {}
+	for c: Vector2i in (raw["crystals"] as Dictionary):
+		crystals[c + o] = "crystal"
+	var layout := {
+		"region": region, "level": lvl, "type": d["type"], "style": "cave", "levels": int(d["levels"]), "organic": true,
+		"floor_cells": floor_cells, "rooms": rooms, "up": (raw["up"] as Vector2i) + o, "boss_room": Rect2i(),
+		"chests": [], "chest_cells": {}, "npc_specs": [],
+		"ores": ores, "crystals": crystals, "decor": decor, "blocking_cells": blocking, "mineable": bool(spec.get("mineable", false)),
+		"entry_dir": raw["entry_dir"], "entry_kind": raw["entry_kind"], "entry_cells": _shift(raw["entry_cells"], o),
+		"track": _shift(raw["track"], o), "miner_cells": _shift(raw["miner_spots"], o), "caverns": [],
+		"raw_violations": int(raw["violations"]),
+	}
+	for cv: Dictionary in raw["caverns"]:
+		(layout["caverns"] as Array).append({"center": (cv["center"] as Vector2i) + o, "radius": cv["radius"], "hall": cv["hall"]})
+	if raw.has("down"):
+		layout["down"] = (raw["down"] as Vector2i) + o
+		layout["decline_dir"] = raw["decline_dir"]
+		layout["decline_cells"] = _shift(raw["decline_cells"], o)
+	if raw.has("smelter"):
+		layout["smelter"] = (raw["smelter"] as Vector2i) + o  # level 1 only
+	var tims: Array[Dictionary] = []
+	for t: Dictionary in raw["timbers"]:
+		tims.append({"cell": (t["cell"] as Vector2i) + o, "along": t["along"], "dir": t["dir"]})
+	layout["timbers"] = tims
+	var torches: Array[Dictionary] = []
+	for t: Dictionary in raw["torches"]:
+		torches.append({"cell": (t["cell"] as Vector2i) + o, "face": t["face"]})
+	layout["torches"] = torches
+	# Chests: beside a wall in the open caverns, off the way through (never in a tunnel).
+	var cs: Dictionary = data().get("chests", {})
+	var per: Array = cs.get("per_level", [1, 3])
+	var locked_chance := float(cs.get("locked_chance", 0.3)) + float(cs.get("locked_per_level", 0.15)) * (lvl - 1)
+	var crng := RandomNumberGenerator.new()
+	crng.seed = hash([_g().world_seed, "mine_chests", region.x, region.y, lvl])
+	var on_track := {}
+	for c: Vector2i in layout["track"]:
+		on_track[c] = true
+	var cand: Array[Vector2i] = []
+	for cv: Dictionary in layout["caverns"]:
+		var cc: Vector2i = cv["center"]
+		var rr := int(ceil(float(cv["radius"])))
+		for y in range(cc.y - rr, cc.y + rr + 1):
+			for x in range(cc.x - rr, cc.x + rr + 1):
+				var c := Vector2i(x, y)
+				if not floor_cells.has(c) or on_track.has(c) or blocking.has(c) or c == layout["up"] or c == layout.get("down", Vector2i(-1, -1)):
+					continue
+				if Vector2(c - (layout["up"] as Vector2i)).length() <= 6.0:
+					continue
+				if _open_around(floor_cells, c, 2) >= 13 and _open_around(floor_cells, c, 1) <= 8:
+					cand.append(c)
+	if not cand.is_empty():
+		for _i in crng.randi_range(int(per[0]), int(per[1])):
+			if cand.is_empty():
+				break
+			var c: Vector2i = cand[crng.randi_range(0, cand.size() - 1)]
+			cand.erase(c)
+			(layout["chests"] as Array).append({"cell": c, "locked": crng.randf() < locked_chance, "boss": false, "level": lvl})
+			(layout["chest_cells"] as Dictionary)[c] = true
+	layout["floor_list"] = floor_cells.keys()  # (explore targets are picked from it)
+	layout["arrive"] = arrival_in(layout, false)  # (where a hero comes out coming down into this level)
+	if layout.has("down"):
+		layout["arrive_down"] = arrival_in(layout, true)  # (and coming back up into the level above)
+	_populate_miners(layout, spec, d)
+	if async_prewarm:
+		for other in range(1, int(d["levels"]) + 1):
+			prewarm(region, other)  # (the way down and back up is made before it is needed)
+	return layout
+
+
+static func _shift(cells: Array, o: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for c: Vector2i in cells:
+		out.append(c + o)
+	return out
+
+
+static func _open_around(floor_cells: Dictionary, c: Vector2i, r: int) -> int:
+	var n := 0
+	for y in range(c.y - r, c.y + r + 1):
+		for x in range(c.x - r, c.x + r + 1):
+			if floor_cells.has(Vector2i(x, y)):
+				n += 1
+	return n
+
+
 ## Deterministically populates friendly townsfolk miners across the rooms of a mineable dungeon level.
 func _populate_miners(layout: Dictionary, spec: Dictionary, d: Dictionary) -> void:
 	var miners_range: Array = spec.get("miners", [3, 6])
@@ -516,10 +748,18 @@ func _populate_miners(layout: Dictionary, spec: Dictionary, d: Dictionary) -> vo
 	var workplace := String(d.get("name", "Mine"))
 	var specs: Array[Dictionary] = []
 
+	var spots: Array = layout.get("miner_cells", [])
+	var spot_i := 0
 	for i in want:
 		var is_smelter := i == 0 and smelter_cell.x > -900000
 		var room: Rect2i = rooms[0] if is_smelter else rooms[i % rooms.size()]
 		var home := _pick_miner_cell(room, floor_cells, ores, chest_cells, taken, smelter_cell if is_smelter else Vector2i(-999999, -999999), mrng)
+		if bool(layout.get("organic", false)) and not is_smelter:
+			if spot_i >= spots.size():
+				continue
+			home = spots[spot_i]  # a floor cell beside an ore seam (MineLayout)
+			spot_i += 1
+			room = Rect2i(home - Vector2i(5, 5), Vector2i(11, 11))
 		if home.x <= -900000:
 			continue
 		taken[home] = true

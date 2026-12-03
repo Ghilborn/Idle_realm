@@ -28,20 +28,34 @@ const FOG_SOURCE := 1
 const SHEET_B := "res://assets/rendered/terrain_2.png"
 const SOURCE_B := 7
 const SPLIT_ROW := 32
+## The cave and mine floor (tools/blender/mine_walls.py): its own small sheet, atlas source MINE_SOURCE, addressed as rows from
+## MINE_ROW (3 x 3 dirt variants on a torus at columns 0-2, rows 0-2; the black tile under the rock at column 3, row 0).
+const MINE_SHEET := "res://assets/rendered/mine/mine_floor.png"
+const MINE_SOURCE := 8
+const MINE_ROW := 200
+const MINE_FLOOR: Array[Vector2i] = [Vector2i(0, 200), Vector2i(1, 200), Vector2i(2, 200), Vector2i(0, 201), Vector2i(1, 201), Vector2i(2, 201), Vector2i(0, 202), Vector2i(1, 202), Vector2i(2, 202)]
+const MINE_BLACK := Vector2i(3, 200)
+static var mine_ready := false
 
 
 ## The atlas source of terrain cell `at` (SOURCE, or SOURCE_B for rows from SPLIT_ROW).
 static func sheet_source(at: Vector2i) -> int:
+	if at.y >= MINE_ROW:
+		return MINE_SOURCE
 	return SOURCE_B if at.y >= SPLIT_ROW else SOURCE
 
 
 ## The cell of `at` inside the sheet of its source.
 static func sheet_cell(at: Vector2i) -> Vector2i:
+	if at.y >= MINE_ROW:
+		return Vector2i(at.x, at.y - MINE_ROW)
 	return Vector2i(at.x, at.y - SPLIT_ROW) if at.y >= SPLIT_ROW else at
 
 
 ## The sheet (res:// path) holding terrain cell `at`.
 static func sheet_path(at: Vector2i) -> String:
+	if at.y >= MINE_ROW:
+		return MINE_SHEET
 	return SHEET_B if at.y >= SPLIT_ROW else RENDERED_SHEET
 
 
@@ -265,6 +279,9 @@ static func build_tile_set() -> TileSet:
 		ts.add_source(_sheet_b_source(), SOURCE_B)
 	ts.add_source(_fog_source(), FOG_SOURCE)
 	ts.add_source(_extra_source(), EXTRA_SOURCE)
+	mine_ready = _rendered and ResourceLoader.exists(MINE_SHEET)
+	if mine_ready:
+		ts.add_source(_mine_source(), MINE_SOURCE)
 	tall_ready = _rendered and ResourceLoader.exists(TALL_SHEET)
 	if tall_ready:
 		ts.add_source(_tall_source(), TALL_SOURCE)
@@ -283,6 +300,16 @@ static func build_tile_set() -> TileSet:
 	if desert_ruin_ready:
 		ts.add_source(_frame_sheet_source(DESERT_RUIN_SHEET, desert_ruin_frames), DESERT_RUIN_SOURCE)
 	return ts
+
+
+## The cave floor sheet: 3 x 3 dirt tiles and the black tile.
+static func _mine_source() -> TileSetAtlasSource:
+	var src := TileSetAtlasSource.new()
+	src.texture = load(MINE_SHEET) as Texture2D
+	src.texture_region_size = Vector2i(cell_px(), cell_px())
+	for at in MINE_FLOOR + [MINE_BLACK]:
+		_add(src, sheet_cell(at), Vector2i.ONE)
+	return src
 
 
 ## The second terrain sheet (rows SPLIT_ROW on of the grid): the paving masks.
@@ -683,6 +710,11 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 
 static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	var r := gen.cell_random(cell, 2)
+	if mine_ready and Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "cave":
+		# Caves and mines: dirt on the floor, black under the rock (MineWalls draws the rock over it).
+		if tile == WorldGenerator.Tile.VOID or tile == WorldGenerator.Tile.WALL or tile == WorldGenerator.Tile.ROCK:
+			return MINE_BLACK
+		return _tp(MINE_FLOOR, Vector2i(cell.x, cell.y))
 	if Upstairs.is_upstairs(cell) and _rendered:
 		return _pick(FLOOR, r) if tile == WorldGenerator.Tile.FLOOR else _tp(COBBLE, cell)  # floorboards, stone walls cut away
 	if tile == WorldGenerator.Tile.VOID and Dungeons.is_dungeon(cell):

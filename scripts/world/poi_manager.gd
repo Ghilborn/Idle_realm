@@ -78,15 +78,19 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 		return
 	var nodes: Array[Node2D] = []
 	for lay in layouts:
-		var wanted: Array[Dictionary] = [{"cell": lay["up"], "kind": "stairs_up"}]
-		if lay.has("down"):
-			wanted.append({"cell": lay["down"], "kind": "stairs_down"})
+		var wanted: Array[Dictionary] = []
+		if bool(lay.get("organic", false)):
+			_mine_props(lay, wanted)  # caves and mines: tunnels, no stairs
+		else:
+			wanted.append({"cell": lay["up"], "kind": "stairs_up"})
+			if lay.has("down"):
+				wanted.append({"cell": lay["down"], "kind": "stairs_down"})
 		for ch: Dictionary in lay["chests"]:
 			wanted.append({"cell": ch["cell"], "kind": "chest"})
 		if lay.has("smelter"):
 			wanted.append({"cell": lay["smelter"], "kind": "forge"})
 		for c: Vector2i in (lay.get("ores", {}) as Dictionary):
-			wanted.append({"cell": c, "kind": "ore_vein"})
+			wanted.append({"cell": c, "kind": "ore_vein", "meta": {"mine": bool(lay.get("organic", false))}})  # (MineWalls draws a mine's ore itself)
 		for c: Vector2i in (lay.get("decor", {}) as Dictionary):
 			wanted.append({"cell": c, "kind": "stalagmite"})
 		for w in wanted:
@@ -94,6 +98,8 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 				continue
 			var prop := PropArt.new()
 			prop.dungeons = world.generator.dungeons
+			for mk: String in (w.get("meta", {}) as Dictionary):
+				prop.set_meta(mk, w["meta"][mk])
 			prop.setup(world, w["cell"], w["kind"])
 			if String(lay.get("style", "")) == "swamp_cave" and (w["kind"] == "stairs_up" or w["kind"] == "stairs_down"):
 				prop.modulate = Color(0.36, 0.35, 0.27)
@@ -116,10 +122,16 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 				world.add_child(blood_floor)
 				blood_floor.setup(world, lay, rect)
 				nodes.append(blood_floor)
-			var edges := CaveEdges.new()
-			world.add_child(edges)
-			edges.setup(world, lay, rect)
-			nodes.append(edges)
+			if is_swamp or MineWalls.index().is_empty():
+				var edges := CaveEdges.new()  # (the bog keeps the old cut-out outline)
+				world.add_child(edges)
+				edges.setup(world, lay, rect)
+				nodes.append(edges)
+			else:
+				var walls := MineWalls.new()
+				world.add_child(walls)
+				walls.setup(world, lay, rect)
+				nodes.append(walls)
 			if is_swamp:
 				var bkit := BogKit.new()
 				world.add_child(bkit)
@@ -147,6 +159,26 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 				nodes.append(npc)
 			mi += 1
 	_dungeon_nodes[chunk] = nodes
+
+
+## Props of a MineLayout level (placeholder art, drawn in code): the tunnel mouth (level 1's `up`) or
+## the bottom of the way up (`up` below), the decline, timbers, wall torches, rails and crystals.
+static func _mine_props(lay: Dictionary, wanted: Array[Dictionary]) -> void:
+	var entry_dir: Vector2i = lay["entry_dir"]
+	wanted.append({"cell": lay["up"], "kind": "tunnel_mouth" if int(lay["level"]) == 1 else "decline", "meta": {"dir": -entry_dir}})
+	if lay.has("down"):
+		wanted.append({"cell": lay["down"], "kind": "decline", "meta": {"dir": lay["decline_dir"]}})
+	for t: Dictionary in lay.get("timbers", []):
+		wanted.append({"cell": t["cell"], "kind": "timber", "meta": {"dir": t["dir"], "along": t["along"]}})
+	for t: Dictionary in lay.get("torches", []):
+		wanted.append({"cell": t["cell"], "kind": "wall_torch", "meta": {"face": t["face"]}})
+	var track: Array = lay.get("track", [])
+	for i in track.size():
+		var c: Vector2i = track[i]
+		var a: Vector2i = (track[mini(i + 1, track.size() - 1)] as Vector2i) - (track[maxi(i - 1, 0)] as Vector2i)
+		wanted.append({"cell": c, "kind": "rails", "meta": {"along": Vector2i(1, 0) if absi(a.x) >= absi(a.y) else Vector2i(0, 1)}})
+	for c: Vector2i in lay.get("crystals", {}):
+		wanted.append({"cell": c, "kind": "crystal", "meta": {"mine": true}})
 
 
 func _on_chunk_unloaded(chunk: Vector2i) -> void:

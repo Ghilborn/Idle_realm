@@ -407,11 +407,11 @@ func _add_dungeon_entries(out: Array[Dictionary]) -> void:
 		var risk1 := dungeon_risk(d["type"], 1)
 		if risk1 > risk_limit(0.5) and not ordered:  # (under orders the safest is taken, whatever the risk)
 			continue
-		var first := dungeons.level(poi["id"], 1)
-		if first.is_empty():
-			continue
 		var dist := Vector2(d["entrance"] - hero.cell).length()
 		if dist > 160.0 and not ordered:
+			continue
+		var first := dungeons.level_if_ready(poi["id"], 1)  # (a cave or mine level is made on a worker: {} until then)
+		if first.is_empty():
 			continue
 		var score := 0.15 * pow(p.bias("dungeon"), _k()) * (1.0 + p.k("reward_weight")) - _travel(dist)
 		if ordered:
@@ -426,7 +426,8 @@ func _add_dungeon_entries(out: Array[Dictionary]) -> void:
 				score += mine_w * 0.5
 				why = ["rich seams of ore in the walls"]
 		if best.is_empty() or score > float(best["score"]):
-			best = _plan(Act.ENTER, first["up"], first["up"], score, String(d["name"]),
+			var arrive: Vector2i = first.get("arrive", first["up"])
+			best = _plan(Act.ENTER, arrive, arrive, score, String(d["name"]),
 				_why(["bias.dungeon", "reward_weight"], why), 0.0, "")
 			best["mine"] = mineable
 	if not best.is_empty():
@@ -494,8 +495,9 @@ func _add_dungeon(out: Array[Dictionary]) -> void:
 		var nxt := int(at["level"]) + 1
 		if dungeon_risk(lay["type"], nxt) <= risk_limit(0.85 if ordered else 0.6) and hero.health_fraction() > (0.5 if ordered else 0.6):
 			var below := dungeons.level(at["region"], nxt)
-			var score := 0.16 * pow(p.bias("dungeon"), _k()) * (1.0 + p.k("biome_danger_pref")) - _travel(_distance(below["up"]))
-			out.append(_plan(Act.DESCEND, below["up"], below["up"], score, "Deeper",
+			var score := 0.16 * pow(p.bias("dungeon"), _k()) * (1.0 + p.k("biome_danger_pref")) - _travel(_distance(below.get("arrive", below["up"])))
+			var arrive_b: Vector2i = below.get("arrive", below["up"])
+			out.append(_plan(Act.DESCEND, arrive_b, arrive_b, score, "Deeper",
 				_why(["bias.dungeon", "biome_danger_pref", "risk_tolerance"], ["level %d" % nxt]), 0.0, ""))
 	# Ordered to clear dungeons: search the level room by room for the way down (and the boss),
 	# rather than waiting on the urge to explore.
@@ -903,8 +905,25 @@ func _explore_target(prefer_biomes: Array = []) -> Dictionary:
 		strength *= 0.3  # the favourite direction has failed us: weigh it much less
 	var best := {}
 	var best_inner := -INF
+	# In a cave or mine the walkable ground is a thin web of tunnels in rock: random compass targets mostly
+	# land in rock, so the targets are picked among the level's floor cells instead.
+	var pool: Array = []
+	if hero.in_dungeon():
+		var at := Dungeons.locate(hero.cell)
+		pool = gen.dungeons.level(at["region"], at["level"]).get("floor_list", [])
 	for i in hero.explore_candidates:
 		var ang: float
+		if not pool.is_empty():
+			var pick: Vector2i = pool[hero.rng().randi_range(0, pool.size() - 1)]
+			if pick == hero.cell or Vector2(pick - hero.cell).length() < 6.0 or hero.memory.is_blacklisted(pick, hero.clock):
+				continue
+			var delta := pick - hero.cell
+			var fresh_p := exploration.unexplored_near(pick, hero.reveal_radius(), 2)
+			var inner_p := float(fresh_p) + cos(Vector2(delta).angle() - hero.heading) * 1.5 + hero.rng().randf() * 2.0
+			if inner_p > best_inner:
+				best_inner = inner_p
+				best = {"target": pick, "fresh": fresh_p, "dist": Vector2(delta).length(), "likes": 1.0, "why": [] as Array[String], "angle": Vector2(delta).angle()}
+			continue
 		if stuck >= 3 and i % 2 == 0:
 			ang = hero.rng().randf_range(-PI, PI)  # any way at all
 		elif strength > 0.05 and i < hero.explore_candidates * (0.4 + 0.5 * strength):

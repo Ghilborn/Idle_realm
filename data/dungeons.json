@@ -1,5 +1,5 @@
 {
-	"_comment": "Dungeons. Each entrance (a cemetery crypt, or a cave or mine at a mountain foot) leads to 1+ levels generated from the seed: rooms joined by corridors, stairs up in the first room, stairs down (or the boss) in the last. Monsters per room = room area / tiles_per_monster; they get tougher on deeper levels (hp and damage x (1 + depth_scaling x (level - 1))). Caves and mines are enemy-free and populated with friendly townsfolk miners; their ore outcrops can be mined.",
+	"_comment": "Dungeons. Each entrance (a cemetery crypt, or a cave or mine at a mountain foot) leads to 1+ levels generated from the seed: rooms joined by corridors, stairs up in the first room, stairs down (or the boss) in the last (caves and mines are the exception: MineLayout, data/mine_layout.json, with a tunnel mouth in and sloping tunnels down, no stairs). Monsters per room = room area / tiles_per_monster; they get tougher on deeper levels (hp and damage x (1 + depth_scaling x (level - 1))). Caves and mines are enemy-free and populated with friendly townsfolk miners; their ore outcrops can be mined.",
 	"level_size": 80,
 	"tiles_per_monster": 45,
 	"depth_scaling": 0.35,

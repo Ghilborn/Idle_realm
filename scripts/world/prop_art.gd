@@ -239,6 +239,8 @@ func _draw_crypt_kit() -> bool:
 func _draw() -> void:
 	if Building.hidden_indoors(cell) and not Upstairs.is_upstairs(cell):
 		return  # indoor things show only while the building is cut away
+	if (kind == "ore_vein" or kind == "crystal") and get_meta("mine", false) and MineWalls.overlays_ready():
+		return  # a mine's ore and crystals are drawn on the wall face by MineWalls
 	if lift != 0.0:
 		draw_set_transform(Vector2(0, -lift))
 	if _draw_crypt_kit():
@@ -521,6 +523,45 @@ func _draw() -> void:
 			var g := 0.75 + 0.25 * sin(_t * 2.2)
 			draw_circle(Vector2(0, -26), 6.0, Color(0.6, 0.8, 1.0, 0.9 * g))
 			draw_circle(Vector2(0, -26), 13.0, Color(0.6, 0.8, 1.0, 0.18 * g))
+		# --- Caves and mines (MineLayout): placeholder art, to be replaced by the kit's pieces ---
+		"tunnel_mouth":
+			# The inner end of the way out: a timber frame round a dark opening in the back wall.
+			var tm := _sdir(get_meta("dir", Vector2i(-1, 0)) as Vector2i)
+			var wood_m := Color("7a5634")
+			draw_colored_polygon(_ellipse(tm * 0.35 + Vector2(0, 2), 26, 12), Color(0.03, 0.03, 0.04, 0.8))
+			draw_colored_polygon(PackedVector2Array([tm * 0.5 + Vector2(-16, 2), tm * 0.5 + Vector2(16, 2), tm * 0.5 + Vector2(14, -30), tm * 0.5 + Vector2(-14, -30)]), Color("0d0b0a"))
+			draw_rect(Rect2(tm.x * 0.5 - 19, tm.y * 0.5 - 34, 4, 38), wood_m)
+			draw_rect(Rect2(tm.x * 0.5 + 15, tm.y * 0.5 - 34, 4, 38), wood_m.darkened(0.25))
+			draw_rect(Rect2(tm.x * 0.5 - 21, tm.y * 0.5 - 38, 42, 5), wood_m.lightened(0.1))
+		"decline":
+			# A sloping tunnel going down: a dark ramp with timber ribs, ending in the dark.
+			var dd := _sdir(get_meta("dir", Vector2i(1, 0)) as Vector2i)
+			var side := Vector2(-dd.y, dd.x).normalized() * 14.0
+			draw_colored_polygon(PackedVector2Array([-side, side, side + dd * 0.9, -side + dd * 0.9]), Color("0f0d0c"))
+			for i in 4:
+				var q := dd * (0.15 + i * 0.22)
+				draw_line(q - side, q + side, Color("5a3d22"), 3.0)
+			draw_line(-side, -side + dd * 0.9, Color("7a5634"), 2.0)
+			draw_line(side, side + dd * 0.9, Color("7a5634"), 2.0)
+		"timber":
+			# A pit prop against the rock: two posts and a cap beam toward the wall.
+			var wd := _sdir(get_meta("dir", Vector2i(0, 1)) as Vector2i) * 0.42
+			var wood_t := Color("7a5634")
+			draw_line(wd + Vector2(0, 0), wd + Vector2(0, -34), wood_t, 4.0)
+			draw_line(Vector2(0, 0), Vector2(0, -34), wood_t.darkened(0.2), 4.0)
+			draw_line(Vector2(0, -34), wd + Vector2(0, -36), wood_t.lightened(0.1), 4.0)
+		"crystal":
+			var cc := Color("8fd6e8").lerp(Color("c9a3f0"), _seed)
+			draw_colored_polygon(PackedVector2Array([Vector2(-8, 2), Vector2(-4, -22), Vector2(0, 2)]), cc)
+			draw_colored_polygon(PackedVector2Array([Vector2(0, 4), Vector2(5, -30), Vector2(10, 2)]), cc.lightened(0.2))
+			draw_colored_polygon(PackedVector2Array([Vector2(5, -30), Vector2(10, 2), Vector2(6, 3)]), cc.darkened(0.25))
+		"rails":
+			var al := _sdir(get_meta("along", Vector2i(1, 0)) as Vector2i)
+			var sd := Vector2(-al.y, al.x).normalized() * 5.0
+			for k in [-0.5, -0.17, 0.17, 0.5]:
+				draw_line(al * k - sd * 1.3, al * k + sd * 1.3, Color("5a3d22"), 2.0)
+			draw_line(-al * 0.5 - sd, al * 0.5 - sd, Color("8a8a8a"), 1.5)
+			draw_line(-al * 0.5 + sd, al * 0.5 + sd, Color("8a8a8a"), 1.5)
 		"ore_vein":
 			# A lumpy outcrop of cave rock with flecks of ore catching the light.
 			var rock := Color("6f6a62").lerp(Color("5b574f"), _seed)
@@ -589,6 +630,11 @@ func _draw() -> void:
 			_box(0.45, 0.45, 18, Color("b08a55"), Color("8f6a3c"), Color("6e4f2b"))
 			draw_line(Vector2(-14, -6), Vector2(0, 2), Color("5a3d22"), 1.5)
 			draw_line(Vector2(0, 2), Vector2(14, -6), Color("4a3220"), 1.5)
+
+
+## Screen offset of one cell step along `d` (isometric 64x32 tiles).
+static func _sdir(d: Vector2i) -> Vector2:
+	return Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0)
 
 
 static func _ellipse(c: Vector2, rx: float, ry: float) -> PackedVector2Array:

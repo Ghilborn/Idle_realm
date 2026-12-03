@@ -73,6 +73,8 @@ static func ore_index() -> Dictionary:
 
 
 static func overlays_ready() -> bool:
+	if not bool(config().get("ore_overlays", true)):
+		return false  # (owner, 2026-12-03: no ore veins or crystals drawn on the wall; ore nodes use the PropArt outcrop)
 	var path := String(config().get("ore_sheet", ""))
 	return not ore_index().is_empty() and ResourceLoader.exists(path)
 

@@ -32,8 +32,8 @@ CMD = args[0]
 OUT_DIR = os.path.join(ROOT, "assets", "rendered", "mine")
 STEP = 1.0 / 84.0
 SS = 2
-FW, FH = 136, 244          # frame (art px at scale 2.0, 4 px clear border each side)
-ANCHOR = (68, 204)         # the corner point inside the frame
+FW, FH = 136, 410          # frame (art px at scale 2.0, 4 px clear border each side); tall walls reach 3.4 u (round 2, 2026-12-03)
+ANCHOR = (68, 370)         # the corner point inside the frame
 SD_K = 2.0                 # steepness of the bilinear field: the face reaches full height within ~0.2 u of the contour
 SD_SHIFT = 0.2            # the rock grows a little over the floor, so the wall foot always stands on floor
 WARP = 1.2                 # torus-noise displacement of the contour (sd units)
@@ -731,14 +731,14 @@ def vox_scene(key, vx, vy):
     s = (0.1 - b) * 0.5 + 0.15 * K.fbm(U, V, 1.4, 3, 71)            # depth into the rock (u): the iso-line of the corner values, a wandering foot line
     cu = np.floor(U / VC + 1e-3).astype(np.int64) % NCUBE
     cv = np.floor(V / VC + 1e-3).astype(np.int64) % NCUBE
-    nz = int(round(2.0 / VC))
+    nz = int(round(3.4 / VC))
     zc = ((np.arange(nz) + 0.5) * VC).astype(np.float32)
     R3 = np.zeros((n, n, nz), np.float32)
     for kz in range(nz):
         z = float(zc[kz])
         R3[:, :, kz] = face_depth(Sc, np.full(Sc.shape, z, np.float32)) * float(K.smoothstep(0.0, 0.22, z))      # flush with the floor at the foot
     Z0 = np.full(Sc.shape, 5.0, np.float32)
-    HlB = (0.42 + 1.08 * wb) * (0.92 + 0.25 * (n01b(Sc, Z0, 1, 1, 0.6, 3, 46) - 0.5) * 2)
+    HlB = (0.42 + 2.78 * wb) * (0.92 + 0.25 * (n01b(Sc, Z0, 1, 1, 0.6, 3, 46) - 0.5) * 2)
     bump = 0.22 * wb * (np.sin(Sc * 37.70 + 1.7) * 0.5 + 0.5) * (n01b(Sc, Z0 + 3.0, 1, 1, 0.25, 2, 47) > 0.5)
     nzBase = np.clip(np.round(HlB / VC).astype(int), 4, nz)           # the wall's own top (it fades to black below it)
     nzBase = _open_min(nzBase, 3)                                    # a solid ragged top line: no 1-2 cube columns standing up (opening, radius 3 cubes)

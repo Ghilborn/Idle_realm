@@ -491,6 +491,7 @@ func _loading_done() -> void:
 ##   --seed=12345          fixed world seed
 ##   --start-biome=swamp   start the hero in a walkable cell well inside that biome
 ##   --tab=character       open a HUD tab at start (for screenshots)
+##   --torch=N             (with --start=mine:L) start two cells in front of the Nth wall torch
 ##   --start=mountain      start the hero at the nearest mountain face (also: quarry)
 ##   --start=field         start inside a farm field's crops (walk through them; ground sway)
 ##   --start=shore         start the hero at the nearest lake shore (with --demo=fishing: fishing there)
@@ -620,6 +621,13 @@ func _start_cell() -> Vector2i:
 					var lvl_now := clampi(want_level, 1, int(d["levels"]))
 					var first := generator.dungeons.level(p["id"], lvl_now)
 					print("Idle Realm: starting inside %s (level %d of %d)" % [d["name"], lvl_now, d["levels"]])
+					if _user_arg("torch") != "" and not first.is_empty():  # dev: --torch=N starts two cells in front of the Nth wall torch of the level
+						var seen := 0
+						for t: Dictionary in first.get("torches", []):
+							if MineProps.facing(t["face"] as Vector2i) != "" and MineWalls.cell_state(first["floor_cells"] as Dictionary, t["cell"] as Vector2i) == MineWalls.T:
+								seen += 1
+								if seen >= int(_user_arg("torch")):
+									return (t["cell"] as Vector2i) + (t["face"] as Vector2i) * 2
 					return generator.dungeons.start_cell(p["id"], lvl_now) if not first.is_empty() else first["up"]
 	if want in ["cemetery", "fort", "camp", "swamp_grotto", "corrupted_oasis"]:
 		var max_r := 8000 if want in ["swamp_grotto", "corrupted_oasis"] else 3000

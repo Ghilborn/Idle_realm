@@ -92,7 +92,7 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 		for c: Vector2i in (lay.get("ores", {}) as Dictionary):
 			wanted.append({"cell": c, "kind": "ore_vein", "meta": {"mine": bool(lay.get("organic", false))}})  # (MineWalls draws a mine's ore itself)
 		for c: Vector2i in (lay.get("decor", {}) as Dictionary):
-			wanted.append({"cell": c, "kind": "stalagmite"})
+			wanted.append({"cell": c, "kind": "stalagmite", "meta": {"mine": bool(lay.get("organic", false))}})
 		for w in wanted:
 			if not rect.has_point(w["cell"]):
 				continue
@@ -165,18 +165,43 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 ## the bottom of the way up (`up` below), the decline, timbers, wall torches, rails and crystals.
 static func _mine_props(lay: Dictionary, wanted: Array[Dictionary]) -> void:
 	var entry_dir: Vector2i = lay["entry_dir"]
-	wanted.append({"cell": lay["up"], "kind": "tunnel_mouth" if int(lay["level"]) == 1 else "decline", "meta": {"dir": -entry_dir}})
+	wanted.append({"cell": lay["up"], "kind": "tunnel_mouth" if int(lay["level"]) == 1 else "decline", "meta": {"dir": -entry_dir, "mine": true}})
 	if lay.has("down"):
-		wanted.append({"cell": lay["down"], "kind": "decline", "meta": {"dir": lay["decline_dir"]}})
+		wanted.append({"cell": lay["down"], "kind": "decline", "meta": {"dir": lay["decline_dir"], "mine": true}})
 	for t: Dictionary in lay.get("timbers", []):
-		wanted.append({"cell": t["cell"], "kind": "timber", "meta": {"dir": t["dir"], "along": t["along"]}})
+		wanted.append({"cell": t["cell"], "kind": "timber", "meta": {"dir": t["dir"], "along": t["along"], "mine": true}})
 	for t: Dictionary in lay.get("torches", []):
-		wanted.append({"cell": t["cell"], "kind": "wall_torch", "meta": {"face": t["face"]}})
-	var track: Array = lay.get("track", [])
+		# torches only on tall back walls (their face looks +x or +y): no torch on a rim or on a wall seen from behind
+		if MineProps.facing(t["face"] as Vector2i) != "" and MineWalls.cell_state(lay["floor_cells"] as Dictionary, t["cell"] as Vector2i) == MineWalls.T:
+			wanted.append({"cell": t["cell"], "kind": "wall_torch", "meta": {"face": t["face"], "mine": true}})
+	var full_track: Array = lay.get("track", [])
+	# the decline's ramp covers the cell in front of it: the rails end at a stop beam at the top of the slope
+	var track: Array = []
+	for tc: Vector2i in full_track:
+		var near_decline := false
+		for dcell: Variant in [lay.get("down", null), lay["up"] if int(lay["level"]) > 1 else null]:
+			if dcell is Vector2i and maxi(absi(tc.x - (dcell as Vector2i).x), absi(tc.y - (dcell as Vector2i).y)) <= 1:
+				near_decline = true
+		if not near_decline:
+			track.append(tc)
+	var plan := MineProps.plan_track(track)
 	for i in track.size():
 		var c: Vector2i = track[i]
 		var a: Vector2i = (track[mini(i + 1, track.size() - 1)] as Vector2i) - (track[maxi(i - 1, 0)] as Vector2i)
-		wanted.append({"cell": c, "kind": "rails", "meta": {"along": Vector2i(1, 0) if absi(a.x) >= absi(a.y) else Vector2i(0, 1)}})
+		var meta := {"along": Vector2i(1, 0) if absi(a.x) >= absi(a.y) else Vector2i(0, 1), "mine": true}
+		if plan.has(c):
+			meta["seg"] = plan[c]["seg"]
+			meta["ties"] = plan[c]["ties"]
+		wanted.append({"cell": c, "kind": "rails", "meta": meta})
+	for c: Vector2i in plan:  # (the smoothed curve cuts corners: its pieces in cells beside the track)
+		if not track.has(c):
+			wanted.append({"cell": c, "kind": "rails", "meta": {"along": Vector2i(1, 0), "mine": true, "seg": plan[c]["seg"], "ties": plan[c]["ties"]}})
+	# one minecart on a straight stretch about a third of the way along the track (mines only: caves have no track)
+	for i in range(maxi(track.size() / 3, 3), track.size() - 3):
+		var d1: Vector2i = (track[i + 2] as Vector2i) - (track[i] as Vector2i)
+		if d1 == (track[i] as Vector2i) - (track[i - 2] as Vector2i) and d1.x * d1.y == 0 and (absi(d1.x) == 2 or absi(d1.y) == 2):
+			wanted.append({"cell": track[i], "kind": "minecart", "meta": {"along": Vector2i(1, 0) if d1.x != 0 else Vector2i(0, 1), "mine": true}})
+			break
 	for c: Vector2i in lay.get("crystals", {}):
 		wanted.append({"cell": c, "kind": "crystal", "meta": {"mine": true}})
 

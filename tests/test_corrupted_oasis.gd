@@ -238,9 +238,19 @@ func _test_surface_poi_and_dungeon() -> void:
 	surface_kit.free()
 
 	# Validate all 3 MineLayout organic dungeon levels: zero blood pools, zero palm trees, minimal logs,
-	# desert-hued MineWalls, 4-connected BFS, and a colossal wide-open Level 3 Crimson Wendigo boss cavern!
+	# 50%-smaller MineProps wall torches, tunnel_mouth/decline (no stairs), all props clear & in front of rock walls,
+	# desert-hued MineWalls, 4-connected BFS, and a colossal all-scorched-earth Level 3 Crimson Wendigo boss cavern!
+	if MineProps.ready():
+		var tp := MineProps.piece("torch_a")
+		_check(not tp.is_empty(), "MineProps must provide 'torch_a'")
+		if not tp.is_empty():
+			var tr: Rect2 = tp["rect"]
+			_check(tr.size.x <= 32.0 and tr.size.y <= 70.0,
+				"50%% smaller mine/cave wall torch sprite must be <= 32x70 art px (got %s)" % [tr.size])
+
 	var total_blood_pools := 0
 	var total_dungeon_palms := 0
+	var total_wall_torches := 0
 	for lvl in range(1, 4):
 		var lay := gen.dungeons.level(poi["id"], lvl)
 		_check(not lay.is_empty(), "corrupted_oasis level %d missing" % lvl)
@@ -249,17 +259,49 @@ func _test_surface_poi_and_dungeon() -> void:
 		_check(bool(lay.get("organic", false)), "corrupted_oasis level %d must use MineLayout (organic=true)" % lvl)
 		_check(int(lay.get("raw_violations", 999)) == 0,
 			"corrupted_oasis level %d MineLayout must have 0 shape violations (got %d)" % [lvl, int(lay.get("raw_violations", -1))])
+		var m_wanted: Array[Dictionary] = []
+		PoiManager._mine_props(lay, m_wanted)
+		var has_portal_prop := false
+		var has_down_decline := false
+		var has_stairs := false
+		var lvl_torches := 0
+		for mw: Dictionary in m_wanted:
+			var mk := String(mw["kind"])
+			if mk.begins_with("stairs"):
+				has_stairs = true
+			elif mk == ("tunnel_mouth" if lvl == 1 else "decline") and mw["cell"] == lay["up"]:
+				has_portal_prop = true
+			elif lvl < 3 and mk == "decline" and mw["cell"] == lay["down"]:
+				has_down_decline = true
+			elif mk == "wall_torch":
+				lvl_torches += 1
+		total_wall_torches += lvl_torches
+		_check(not has_stairs, "corrupted_oasis level %d must emit ZERO stairs_up/stairs_down props" % lvl)
+		_check(has_portal_prop, "corrupted_oasis level %d up portal must use mine %s" % [lvl, "tunnel_mouth" if lvl == 1 else "decline"])
+		if lvl < 3:
+			_check(has_down_decline, "corrupted_oasis level %d down portal must use mine decline slope" % lvl)
+		_check(lvl_torches >= 2, "corrupted_oasis level %d should place >= 2 wall torches on tall back walls (got %d)" % [lvl, lvl_torches])
+
+		var fc_check: Dictionary = lay["floor_cells"]
+		var wall_overlaps := 0
 		var level_logs := 0
 		var level_palms := 0
 		for pr: Dictionary in lay.get("corrupted_props", []):
 			var pk := String(pr.get("kind", ""))
+			var pc: Vector2i = pr["cell"]
 			_check(pk != "boss_portal_arch",
 				"corrupted_oasis level %d must contain ZERO boss_portal_arch pieces" % lvl)
 			if pk == "desert_log" or pk == "desert_branch":
 				level_logs += 1
 			if pk.begins_with("palm_"):
 				level_palms += 1
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					if not fc_check.has(pc + Vector2i(dx, dy)):
+						wall_overlaps += 1
 		total_dungeon_palms += level_palms
+		_check(wall_overlaps == 0,
+			"corrupted_oasis level %d props must stand clear in front of rock walls with zero overlaps (got %d)" % [lvl, wall_overlaps])
 		_check(level_palms == 0,
 			"corrupted_oasis level %d must contain ZERO palm trees (got %d)" % [lvl, level_palms])
 		_check(level_logs <= 3,
@@ -326,9 +368,16 @@ func _test_surface_poi_and_dungeon() -> void:
 			var bc_ctr: Vector2i = bcav.get("center", br.get_center())
 			var bc_r: float = float(bcav.get("radius", 17.0))
 			var open_arena := 0
+			var boss_sand_cells := 0
+			var fk_map: Dictionary = lay.get("floor_kind", {})
 			for fc: Vector2i in floor_cells:
-				if Vector2(fc - bc_ctr).length() <= bc_r and not blocking.has(fc):
-					open_arena += 1
+				if Vector2(fc - bc_ctr).length() <= bc_r:
+					if String(fk_map.get(fc, "")) != "boss_scorched":
+						boss_sand_cells += 1
+					if not blocking.has(fc):
+						open_arena += 1
+			_check(boss_sand_cells == 0,
+				"corrupted_oasis level 3 boss cavern floor must be 100%% scorched earth (found %d sand cells)" % boss_sand_cells)
 			_check(open_arena >= 650,
 				"corrupted_oasis level 3 boss cavern must provide >= 650 open walkable floor cells (got %d)" % open_arena)
 			_check(not lay.has("boss_portal"), "corrupted_oasis level 3 must NOT place a boss_portal_arch")
@@ -336,8 +385,8 @@ func _test_surface_poi_and_dungeon() -> void:
 				"corrupted_oasis level 3 sanctum entry threshold must remain walkable")
 			_check((lay["chests"] as Array).any(func(c: Dictionary) -> bool: return bool(c.get("boss", false))),
 				"corrupted_oasis level 3 must include a boss chest")
-			# BloodPoolFloor (indoor sand dunes ImageTexture + z=-3 SandUnderfill) + CorruptedOasisKit smoke check.
-			var boss_chunk := world.cell_to_chunk(br.get_center())
+			# BloodPoolFloor (100% scorched earth inside boss cavern + z=-3 underfill) + CorruptedOasisKit check.
+			var boss_chunk := world.cell_to_chunk(bc_ctr)
 			var crect := Rect2i(boss_chunk * world.chunk_size, Vector2i(world.chunk_size, world.chunk_size))
 			var bfloor := CaveEdges.BloodPoolFloor.new()
 			world.add_child(bfloor)
@@ -347,7 +396,15 @@ func _test_surface_poi_and_dungeon() -> void:
 			_check(ufill != null and (ufill as Node2D).z_index == -3,
 				"BloodPoolFloor must attach z_index=-3 SandUnderfill to eliminate 1-px black seams")
 			_check(not bfloor._has_pools and bfloor._pool_tex != null,
-				"BloodPoolFloor must render indoor sand dunes texture with zero blood pools")
+				"BloodPoolFloor must render scorched boss cavern texture with zero blood pools")
+			if bfloor._pool_tex != null:
+				var bimg := bfloor._pool_tex.get_image()
+				var local_ctr := world.map_to_local(bc_ctr) - bfloor.position
+				var tx := clampi(int((local_ctr.x - bfloor._pool_rect.position.x) / CaveEdges.BloodPoolFloor.TEXEL_PX), 0, bimg.get_width() - 1)
+				var ty := clampi(int((local_ctr.y - bfloor._pool_rect.position.y) / CaveEdges.BloodPoolFloor.TEXEL_PX), 0, bimg.get_height() - 1)
+				var px_col := bimg.get_pixel(tx, ty)
+				_check(px_col.a >= 0.98 and px_col.r < 0.30 and px_col.g < 0.26,
+					"boss cavern center pixel must be opaque dark scorched earth, not sand (got %s)" % [px_col])
 			var dkit := PoiManager.CorruptedOasisKit.new()
 			world.add_child(dkit)
 			dkit.setup_dungeon(world, lay, crect)

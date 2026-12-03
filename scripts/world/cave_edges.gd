@@ -390,6 +390,11 @@ class BogFloor extends Node2D:
 class BloodPoolFloor extends Node2D:
 	const TEXEL_PX := 2.0  # 2 screen px per texel (32x16 texels/cell) with linear filtering -> silky curves
 	const SAND_UNDERFILL := Color(0.72, 0.56, 0.35, 1.0)
+	const SCORCH_UNDERFILL := Color(0.14, 0.11, 0.12, 1.0)
+	const CHAR_DEEP := Color(0.205, 0.168, 0.172, 1.0)      # volcanic charcoal plate (lifted for underground ambient)
+	const CHAR_MID := Color(0.272, 0.226, 0.226, 1.0)       # heat-baked ash-basalt
+	const CHAR_ASH := Color(0.345, 0.292, 0.284, 1.0)       # dry ash bevel
+	const FISSURE_COL := Color(0.055, 0.043, 0.051, 1.0)    # #0e0b0d volcanic mudcrack fissure
 	const DUNE_CREST := Color(1.0, 0.89, 0.62, 1.0)         # warm sunlit indoor sand dune crest highlight
 	const DUNE_SHADOW := Color(0.42, 0.22, 0.08, 1.0)       # soft warm terracotta-ochre leeward slip-face shadow
 	const POOL_BANK := Color(0.22, 0.03, 0.04, 0.94)
@@ -399,8 +404,8 @@ class BloodPoolFloor extends Node2D:
 	const CRIMSON_RIM := Color(0.84, 0.12, 0.16, 0.55)
 	const CRIMSON_SHIMMER := Color(1.0, 0.34, 0.36, 0.44)
 
-	## Solid warm sand base painted at z_index = -3 (strictly behind WorldMap.ground at -2)
-	## to eliminate 1-px black VOID diamond seams between adjacent SHORE_SAND floor tiles.
+	## Solid warm sand (or volcanic charcoal inside the Boss Cavern) painted at z_index = -3
+	## (strictly behind WorldMap.ground at -2) to eliminate 1-px black VOID diamond seams.
 	class _SandUnderfill extends Node2D:
 		var _owner: BloodPoolFloor
 
@@ -413,12 +418,15 @@ class BloodPoolFloor extends Node2D:
 				return
 			for c: Vector2i in _owner._underfill_seen:
 				var center := _owner._world.map_to_local(c) - _owner.position
-				draw_colored_polygon(_owner._iso_poly(center, -0.53, -0.53, 0.53, 0.53), SAND_UNDERFILL)
+				var is_scorch := String(_owner._floor_kind.get(c, "")) == "boss_scorched"
+				draw_colored_polygon(_owner._iso_poly(center, -0.53, -0.53, 0.53, 0.53), SCORCH_UNDERFILL if is_scorch else SAND_UNDERFILL)
 
 	var _world: WorldMap
 	var _floor: Dictionary = {}
 	var _floor_kind: Dictionary = {}
 	var _blood_pools: Dictionary = {}
+	var _boss_center := Vector2(-999999.0, -999999.0)
+	var _boss_rad := 0.0
 	var _rect: Rect2i
 	var _origin: Vector2i = Vector2i.ZERO
 	var _cells: Array[Vector2i] = []
@@ -441,6 +449,13 @@ class BloodPoolFloor extends Node2D:
 		_floor = lay.get("floor_cells", {})
 		_floor_kind = lay.get("floor_kind", {})
 		_blood_pools = lay.get("blood_pools", {})
+		var bcav: Dictionary = lay.get("boss_cavern", {})
+		if not bcav.is_empty():
+			_boss_center = Vector2(bcav.get("center", Vector2i.ZERO))
+			_boss_rad = float(bcav.get("radius", 0.0))
+		else:
+			_boss_center = Vector2(-999999.0, -999999.0)
+			_boss_rad = 0.0
 		_rect = rect
 		_origin = Dungeons.origin(lay["region"], int(lay["level"]))
 		name = "BloodPoolFloor_%d_%d" % [rect.position.x, rect.position.y]
@@ -555,8 +570,49 @@ class BloodPoolFloor extends Node2D:
 		var n := _noise.get_noise_2d(ox * 1.15, oy * 1.15) * 0.15 + _noise.get_noise_2d(ox * 2.6 + 41.0, oy * 2.6) * 0.045
 		return f + n
 
-	## Bakes subtle wind-swept small indoor sand dunes + smooth contoured curved blood-pool shorelines
-	## for all revealed floor cells in this chunk into one cached linear-filtered ImageTexture.
+	static func _s_hash(ix: int, iy: int) -> float:
+		var h := (ix * 374761393 + iy * 668265263) & 0x7fffffff
+		h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff
+		return float(h & 0xffff) / 65535.0
+
+	## Voronoi polygonal plate bisector distance `(edge_dist, cell_hash)` matching `dune_terrain.gdshader`.
+	static func _voronoi_cracks(px_u: float, py_v: float) -> Vector2:
+		var nx := floori(px_u)
+		var ny := floori(py_v)
+		var fx := px_u - float(nx)
+		var fy := py_v - float(ny)
+		var d1 := 8.0
+		var d2 := 8.0
+		var ch := 0.0
+		for j in range(-1, 2):
+			var gy := ny + j
+			for i in range(-1, 2):
+				var gx := nx + i
+				var ox := 0.16 + 0.68 * _s_hash(gx, gy)
+				var oy := 0.16 + 0.68 * _s_hash(gx + 41, gy + 23)
+				var rx := float(i) + ox - fx
+				var ry := float(j) + oy - fy
+				var d := sqrt(rx * rx + ry * ry)
+				if d < d1:
+					d2 = d1
+					d1 = d
+					ch = _s_hash(gx + 9, gy + 5)
+				elif d < d2:
+					d2 = d
+		return Vector2((d2 - d1) * 0.5, ch)
+
+	func _near_seen_boss_floor(u: float, v: float, cell_here: Vector2i) -> bool:
+		if _seen.has(cell_here):
+			return true
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var nb := cell_here + Vector2i(dx, dy)
+				if _seen.has(nb) and absf(u - float(nb.x)) <= 0.88 and absf(v - float(nb.y)) <= 0.88:
+					return true
+		return false
+
+	## Bakes continuous cracked volcanic scorched earth (across the entire Level 3 Boss Cavern) +
+	## subtle wind-swept small indoor sand dunes (in outer caverns) into one cached ImageTexture.
 	func _rebuild_pool_texture() -> void:
 		_tex_dirty = false
 		_pool_tex = null
@@ -564,14 +620,17 @@ class BloodPoolFloor extends Node2D:
 		if _seen.is_empty():
 			return
 
+		var has_boss_scorch := _boss_rad > 0.0
+		var pad_x := 56.0 if has_boss_scorch else 36.0
+		var pad_y := 30.0 if has_boss_scorch else 20.0
 		var min_px := Vector2(INF, INF)
 		var max_px := Vector2(-INF, -INF)
 		for c: Vector2i in _seen:
 			var ctr := _world.map_to_local(c) - position
-			min_px.x = minf(min_px.x, ctr.x - 36.0)
-			min_px.y = minf(min_px.y, ctr.y - 20.0)
-			max_px.x = maxf(max_px.x, ctr.x + 36.0)
-			max_px.y = maxf(max_px.y, ctr.y + 20.0)
+			min_px.x = minf(min_px.x, ctr.x - pad_x)
+			min_px.y = minf(min_px.y, ctr.y - pad_y)
+			max_px.x = maxf(max_px.x, ctr.x + pad_x)
+			max_px.y = maxf(max_px.y, ctr.y + pad_y)
 
 		var w := clampi(ceili((max_px.x - min_px.x) / TEXEL_PX), 4, 1024)
 		var h := clampi(ceili((max_px.y - min_px.y) / TEXEL_PX), 4, 1024)
@@ -614,12 +673,17 @@ class BloodPoolFloor extends Node2D:
 				var u := rx0 + sx_term + sy_term
 				var v := ry0 + sy_term - sx_term
 				var cell_here := Vector2i(floori(u + 0.5), floori(v + 0.5))
-				if not _seen.has(cell_here):
+				var b_dist := Vector2(u - _boss_center.x, v - _boss_center.y).length() if has_boss_scorch else 9999.0
+				var in_boss_zone := has_boss_scorch and b_dist <= _boss_rad + 5.5
+				if in_boss_zone:
+					if not _near_seen_boss_floor(u, v, cell_here):
+						continue
+				elif not _seen.has(cell_here):
 					continue
 				var ox := u - orig_x
 				var oy := v - orig_y
 
-				# 1. Smooth crimson blood pool metaball check (takes priority over sand dunes).
+				# 1. Smooth crimson blood pool metaball check.
 				var f := 0.0
 				for k in n_pts:
 					var pp := pool_pts[k]
@@ -649,7 +713,45 @@ class BloodPoolFloor extends Node2D:
 						img.set_pixel(px, py, col)
 						continue
 
-				# 2. Subtle wind-swept small indoor sand dunes & gentle drifted mounds over golden SHORE_SAND.
+				# 2. Level 3 Boss Cavern: 100% continuous cracked volcanic charcoal scorched earth
+				#    (matching the surface Corrupted Oasis scorched crater ground), feathering gradually
+				#    into desert sand across the approach tunnel threshold.
+				var scorch_raw := 0.0
+				if in_boss_zone:
+					var sn_m := _noise.get_noise_2d(ox * 0.55 + 4.1, oy * 0.55 + 9.7) * 0.5 + 0.5
+					scorch_raw = 1.0 - smoothstep(_boss_rad + 0.6, _boss_rad + 5.0, b_dist + (sn_m - 0.5) * 2.1)
+					if scorch_raw > 0.02:
+						var sn_f := _noise.get_noise_2d(ox * 1.85 + 17.3, oy * 1.85 + 2.9) * 0.5 + 0.5
+						var wx := (sn_m - 0.5) * 0.32
+						var wy := (sn_f - 0.5) * 0.32
+						var v1 := _voronoi_cracks(u * 0.92 + wx, v * 0.92 + wy)
+						var v2 := _voronoi_cracks(u * 2.15 + wx * 1.3, v * 2.15 + wy * 1.3)
+						var main_crack := 1.0 - smoothstep(0.018, 0.105, v1.x)
+						var fine_crack := (1.0 - smoothstep(0.012, 0.070, v2.x)) * 0.52
+						var crack := clampf(main_crack + fine_crack, 0.0, 1.0)
+						var lip_bevel := smoothstep(0.075, 0.145, v1.x) * (1.0 - smoothstep(0.145, 0.23, v1.x))
+						var plate_tone := clampf(v1.y * 0.46 + sn_m * 0.36 + sn_f * 0.18, 0.0, 1.0)
+						var scol := CHAR_DEEP.lerp(CHAR_MID, smoothstep(0.15, 0.65, plate_tone))
+						scol = scol.lerp(CHAR_ASH, smoothstep(0.55, 0.92, plate_tone) * 0.72 + lip_bevel * 0.24)
+						var center_heat := (1.0 - smoothstep(2.0, _boss_rad * 0.72, b_dist)) * main_crack
+						var ftint := Color(
+							FISSURE_COL.r + 0.14 * center_heat,
+							FISSURE_COL.g + 0.024 * center_heat,
+							FISSURE_COL.b + 0.020 * center_heat,
+							1.0
+						)
+						scol = scol.lerp(ftint, crack * 0.86)
+						var sa := clampf(smoothstep(0.02, 0.68, scorch_raw), 0.0, 1.0)
+						if scorch_raw >= 0.72:
+							sa = 1.0
+						img.set_pixel(px, py, Color(scol.r, scol.g, scol.b, sa))
+						if sa >= 0.96:
+							continue
+
+				if not _seen.has(cell_here) or scorch_raw > 0.25:
+					continue
+
+				# 3. Subtle wind-swept small indoor sand dunes & gentle drifted mounds over golden SHORE_SAND.
 				var iw := float(interior_w.get(cell_here, 0.0))
 				if iw <= 0.02:
 					continue

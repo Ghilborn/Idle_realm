@@ -444,6 +444,8 @@ func _ready() -> void:
 	save_game()
 	_update_info()
 	_prof("ready end")
+	if _user_arg("reveal") != "":  # dev: --reveal=R reveals a wide radius around the hero (for dungeon overview shots)
+		world.reveal(hero.cell, maxi(8, int(_user_arg("reveal"))))
 	if _user_arg("shot") != "":  # dev: --shot=C:/tmp/x.png[@seconds] saves the screen and quits
 		var spec := _user_arg("shot").split("@")
 		var wait := float(spec[1]) if spec.size() > 1 else 4.0
@@ -567,6 +569,15 @@ func _start_cell() -> Vector2i:
 							var spot := _pick_wendigo_boss_entry(lay, br)
 							print("Idle Realm: starting inside %s level %d boss sanctum at %s" % [d["name"], lvl, spot])
 							return spot
+					if _user_arg("decline") != "" and lay.has("down"):
+						return generator.dungeons.arrival_in(lay, true)
+					if _user_arg("torch") != "":
+						var seen_t := 0
+						for t: Dictionary in lay.get("torches", []):
+							if MineProps.facing(t["face"] as Vector2i) != "" and MineWalls.cell_state(lay["floor_cells"] as Dictionary, t["cell"] as Vector2i) == MineWalls.T:
+								seen_t += 1
+								if seen_t >= int(_user_arg("torch")):
+									return (t["cell"] as Vector2i) + (t["face"] as Vector2i) * 2
 					print("Idle Realm: starting inside %s (level %d/%d)" % [d["name"], lvl, max_lvl])
 					return generator.dungeons.start_cell(best_p["id"], lvl)
 	if want == "corrupted_oasis":
@@ -1385,7 +1396,7 @@ func _ensure_wendigo_boss_framed() -> Monster:
 
 func _frame_wendigo_boss() -> void:
 	var boss := _ensure_wendigo_boss_framed()
-	world.reveal(boss.cell, 16)
+	world.reveal(boss.cell, 24)
 
 
 ## Developer option --demo=crimson_wendigo: jumps to floor 3 of `corrupted_oasis` and starts

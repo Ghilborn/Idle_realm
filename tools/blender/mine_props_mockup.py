@@ -100,27 +100,28 @@ def dirt(a, b_, c):
 # --- the grid ---------------------------------------------------------------------------------------------------------------
 
 class Grid:
-    def __init__(s, x0, x1, y0, y1, zlo=-0.625, zhi=2.0):
+    def __init__(s, x0, x1, y0, y1, zlo=-0.625, zhi=2.0, vox=v):
+        s.v = vox
         s.x0, s.y0, s.zlo = x0, y0, zlo
-        s.nx, s.ny = int(round((x1 - x0) / v)), int(round((y1 - y0) / v))
-        s.nz = int(round((zhi - zlo) / v))
-        s.zoff = int(round(-zlo / v))
+        s.nx, s.ny = int(round((x1 - x0) / s.v)), int(round((y1 - y0) / s.v))
+        s.nz = int(round((zhi - zlo) / s.v))
+        s.zoff = int(round(-zlo / s.v))
         s.occ = np.zeros((s.nx, s.ny, s.nz), bool)
         s.col = np.zeros((s.nx, s.ny, s.nz, 3), np.float32)
         s.emit = np.zeros((s.nx, s.ny, s.nz), np.float32)
         s.flatmask = np.zeros((s.nx, s.ny), bool)
 
     def ix(s, x):
-        return int(round((x - s.x0) / v))
+        return int(round((x - s.x0) / s.v))
 
     def iy(s, y):
-        return int(round((y - s.y0) / v))
+        return int(round((y - s.y0) / s.v))
 
     def flat(s, x0, x1, y0, y1):
         s.flatmask[max(s.ix(x0), 0):max(s.ix(x1), 0), max(s.iy(y0), 0):max(s.iy(y1), 0)] = True
 
     def flat_path(s, P, rad):
-        r = int(rad / v)
+        r = int(rad / s.v)
         for (px, py) in P[::6]:
             i, j = s.ix(px), s.iy(py)
             s.flatmask[max(i - r, 0):max(i + r, 0), max(j - r, 0):max(j + r, 0)] = True
@@ -173,7 +174,8 @@ class Mount:
 
     def world(s, S, H, D):
         I, J, Kk = s.abs(np.array(S), np.array(H), np.array(D))
-        return s.g.x0 + (float(I) + 0.5) * v, s.g.y0 + (float(J) + 0.5) * v, s.g.zlo + (float(Kk) + 0.5) * v
+        gv = s.g.v
+        return s.g.x0 + (float(I) + 0.5) * gv, s.g.y0 + (float(J) + 0.5) * gv, s.g.zlo + (float(Kk) + 0.5) * gv
 
 
 # --- floor and rock walls (the approved wall_b2 face, one tint per cube) -------------------------------------------------------
@@ -292,7 +294,7 @@ def rock_wall(g, orient, seed_off, flats=(), tunnels=(), veins=()):
 
 def mount(g, orient, fb, s_u, z_u=0.0, s_off=0):
     i0 = (g.ix(s_u) if orient == "A" else g.iy(s_u)) + s_off
-    return Mount(g, orient, i0, fb - NC, g.zoff + int(round(z_u / v)))
+    return Mount(g, orient, i0, fb - NC, g.zoff + int(round(z_u / g.v)))
 
 
 def torch(g, orient, fb, s_u, z_u=0.28):
@@ -300,13 +302,15 @@ def torch(g, orient, fb, s_u, z_u=0.28):
     m = mount(g, orient, fb, s_u, z_u)
     fe = iron("#403e44", 0.0)
     fb_ = iron("#57545b", 0.0)
+    stave = wood("#5c3d24", axis=1, var=0.18)
     dc = 10
-    m.box(-3, 3, 0, 36, 0, 2, fe)                                             # back strap
-    m.box(-4, 4, 5, 9, 0, 4, fb_)                                             # clamps
-    m.box(-4, 4, 22, 26, 0, 4, fb_)
-    for hh in range(8, 28):
-        d = 4 + ((hh - 8) * 5) // 20
-        m.box(-1, 2, hh, hh + 1, d, d + 3, fe)                                # stave leaning out
+    m.box(-2, 2, 0, 34, 0, 2, fe)                                             # slim iron back strap
+    m.box(-3, 3, 2, 5, 0, 4, fb_)                                             # lower foot ring
+    m.box(-4, 4, 15, 19, 0, 4, fb_)                                           # mid clamp plate
+    m.box(-2, 2, 16, 18, 4, 7, fb_)                                           # tie arm to stave
+    for hh in range(3, 28):
+        d = 2 + ((hh - 3) * 7) // 24
+        m.box(-1, 2, hh, hh + 1, d, d + 3, stave)                             # wooden/iron stave leaning out from foot
     m.box(-5, 5, 27, 29, dc - 5, dc + 5, fe)                                  # cage base
     for a_ in range(-5, 5):
         for b_ in range(dc - 5, dc + 5):
@@ -603,14 +607,15 @@ def props_material():
 
 
 def emit_grid(g):
+    gv = g.v
     occ = g.occ
     ix, jj, iz = np.nonzero(occ)
     colr, em = g.col[ix, jj, iz], g.emit[ix, jj, iz]
     pad = np.pad(occ, 1)
     nb = {"+x": ~pad[ix + 2, jj + 1, iz + 1], "-x": ~pad[ix, jj + 1, iz + 1], "+y": ~pad[ix + 1, jj + 2, iz + 1],
           "-y": ~pad[ix + 1, jj, iz + 1], "+z": ~pad[ix + 1, jj + 1, iz + 2]}
-    xl, yl, zl = g.x0 + ix * v, g.y0 + jj * v, g.zlo + iz * v
-    x1, y1, z1 = xl + v, yl + v, zl + v
+    xl, yl, zl = g.x0 + ix * gv, g.y0 + jj * gv, g.zlo + iz * gv
+    x1, y1, z1 = xl + gv, yl + gv, zl + gv
     verts, cols, ems = [], [], []
 
     def quad(mask, corners):
@@ -834,13 +839,17 @@ def sprite_grid(name):
         ga = Grid(-1.6, 1.6, -0.6, 2.4, zlo=-1.25, zhi=3.2)
         ga.occ, ga.col, ga.emit = gb.occ.transpose(1, 0, 2).copy(), gb.col.transpose(1, 0, 2, 3).copy(), gb.emit.transpose(1, 0, 2).copy()
         return ga, fl
-    if kind in ("torch", "timber", "mouth", "decline"):
+    if kind == "torch":
+        tv = v * 0.5                                       # 50% smaller cave/mine wall torch (1/64 u cubes)
+        g = Grid(-0.9, 0.9, -0.4, 1.4, zlo=-0.2, zhi=2.6, vox=tv) if O == "A" else Grid(-0.4, 1.4, -0.9, 0.9, zlo=-0.2, zhi=2.6, vox=tv)
+        fb = g.iy(0.0) if O == "A" else g.ix(0.0)
+        flame = torch(g, O, fb, 0.0, 1.38)
+        return g, flame
+    if kind in ("timber", "mouth", "decline"):
         g = Grid(-1.6, 1.6, -0.6, 2.4, zlo=-1.25, zhi=3.2) if O == "A" else Grid(-0.6, 2.4, -1.6, 1.6, zlo=-1.25, zhi=3.2)
         fb = g.iy(0.0) if O == "A" else g.ix(0.0)
         flame = None
-        if kind == "torch":
-            flame = torch(g, O, fb, 0.0, 1.30)
-        elif kind == "timber":
+        if kind == "timber":
             timber_set(g, O, fb, -0.72)
         else:
             m = carve_mouth(g, fb, 0.0) if kind == "mouth" else decline(g, fb, 0.0)

@@ -66,7 +66,7 @@
 			"miner_spots": [3, 6]
 		},
 		"corrupted_oasis": {
-			"track": false, "timber": false, "torches": false, "camp": false,
+			"track": false, "timber": false, "torches": true, "torch_spacing": 6, "camp": false,
 			"ore_veins": [0, 0], "crystal_veins": [0, 0], "miner_spots": [0, 0],
 			"caverns": [4, 6],
 			"hall_radius": [9.5, 12.0],

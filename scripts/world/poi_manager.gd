@@ -422,6 +422,9 @@ class BogKit extends Node2D:
 	const HALF_H := 16.0
 	const STRIP := 4.0
 	const SORT_BIAS := 0.02
+	## Underground Y-sort forward shift (px): sorts strictly in front of MineWalls back walls (-4),
+	## buttresses (-2), and corner walls (+12), while staying behind walkers on nearer cells (+16).
+	const UNDERGROUND_SORT_SHIFT := 14.5
 
 	var _world: WorldMap
 	var _rect: Rect2i
@@ -900,6 +903,9 @@ class CorruptedOasisKit extends Node2D:
 	const HALF_H := 16.0
 	const STRIP := 4.0
 	const SORT_BIAS := 0.02
+	## Underground Y-sort forward shift (px): sorts strictly in front of MineWalls back walls (-4),
+	## buttresses (-2), and corner walls (+12), while staying behind walkers on nearer cells (+16).
+	const UNDERGROUND_SORT_SHIFT := 14.5
 
 	static var _char_mat: ShaderMaterial
 	static var _ruin_mat: ShaderMaterial
@@ -1322,10 +1328,11 @@ class CorruptedOasisKit extends Node2D:
 			var fb := _OasisFallbackProp.new()
 			fb.kind = kind
 			fb.seed_v = posmod(hash([c.x, c.y, kind]), 1000)
-			if absf(lift) > 0.5:
+			var shift_y := UNDERGROUND_SORT_SHIFT if _underground else 0.0
+			if absf(lift) > 0.5 or shift_y != 0.0:
 				var holder := Node2D.new()
-				holder.position = _p(u, v, 0.0)
-				fb.position = Vector2(0.0, -lift)
+				holder.position = _p(u, v, 0.0) + Vector2(0.0, shift_y)
+				fb.position = Vector2(0.0, -lift - shift_y)
 				if tall:
 					fb.material = WorldMap.see_through
 				holder.add_child(fb)
@@ -1372,11 +1379,12 @@ class CorruptedOasisKit extends Node2D:
 			sp.material = mat
 		else:
 			sp.modulate = Color(0.86, 0.78, 0.68) if use_sandstone else Color(0.28, 0.20, 0.22)
-		if absf(lift) > 0.5:
-			# Preserve level-0 Y-sorting anchor (matching WorldMap._draw_lifted_prop, Walker & DuneMeshView).
+		var shift_y := UNDERGROUND_SORT_SHIFT if _underground else 0.0
+		if absf(lift) > 0.5 or shift_y != 0.0:
+			# Preserve level-0 Y-sorting anchor on surface; underground shifts forward past MineWalls rock faces.
 			var holder := Node2D.new()
-			holder.position = _p(u, v, 0.0)
-			sp.position = Vector2(0.0, -lift)
+			holder.position = _p(u, v, 0.0) + Vector2(0.0, shift_y)
+			sp.position = Vector2(0.0, -lift - shift_y)
 			holder.add_child(sp)
 			add_child(holder)
 		else:
@@ -1408,14 +1416,25 @@ class CorruptedOasisKit extends Node2D:
 		if tex == null:
 			return -0x7fffffff
 		var at := _p(u, v, lift).round()
-		var front_n := _cut([tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m), id, fp], fp, rows, 0)
+		var drect := BuildingKit.dest_rect(m, at)
+		var uni_n := roundi((u - float(_origin_cell.x)) + (v - float(_origin_cell.y)))
+		var front_n := 0
+		if _underground:
+			_put([tex, drect, BuildingKit.src_rect(m), id, fp], drect.position.x, drect.end.x, uni_n, rows, 0)
+			front_n = uni_n
+		else:
+			front_n = _cut([tex, drect, BuildingKit.src_rect(m), id, fp], fp, rows, 0)
 		var kp := {"sheet": sheet_name, "id": id, "u": u, "v": v, "z": 0.0, "order": 0.0, "role": role, "part": ""}
 		var one: Array[Dictionary] = [kp]
 		for g in BuildingKit.glow_pieces(one):
 			var gm := BuildingKit.meta(g)
 			var gt := BuildingKit.page(gm)
 			if gt != null:
-				_cut([gt, BuildingKit.dest_rect(gm, at), BuildingKit.src_rect(gm)], fp, rows, 1)
+				var gd := BuildingKit.dest_rect(gm, at)
+				if _underground:
+					_put([gt, gd, BuildingKit.src_rect(gm)], gd.position.x, gd.end.x, uni_n, rows, 1)
+				else:
+					_cut([gt, gd, BuildingKit.src_rect(gm)], fp, rows, 1)
 		for sh in BuildingKit.shadow_pieces(one):
 			var sm := BuildingKit.meta(sh)
 			var st := BuildingKit.page(sm)
@@ -1427,7 +1446,11 @@ class CorruptedOasisKit extends Node2D:
 					var sat := (_p(u, v, float(sh.get("lift", 0.0)) - lift_z + lift) + lift_z * BuildingKit.ground_shift(String(sh["sheet"]))).round()
 					ground_items.append([st, BuildingKit.dest_rect(sm, sat), BuildingKit.src_rect(sm)])
 			else:
-				_cut([st, BuildingKit.dest_rect(sm, at), BuildingKit.src_rect(sm)], fp, rows, 2)
+				var sd := BuildingKit.dest_rect(sm, at)
+				if _underground:
+					_put([st, sd, BuildingKit.src_rect(sm)], sd.position.x, sd.end.x, uni_n, rows, 2)
+				else:
+					_cut([st, sd, BuildingKit.src_rect(sm)], fp, rows, 2)
 		return front_n
 
 	func _add_light(u: float, v: float, z_px: float, radius: float, color: Color, flicker: float, energy: float, day_floor := 0.0) -> LightGlow:
@@ -1441,7 +1464,7 @@ class CorruptedOasisKit extends Node2D:
 		return BuildingKit.front_at(fp, x / HALF_W) - SORT_BIAS
 
 	func _row_y(n: int) -> float:
-		return (float(n) + 0.5) * HALF_H
+		return float(n) * HALF_H + UNDERGROUND_SORT_SHIFT if _underground else (float(n) + 0.5) * HALF_H
 
 	func _cut(it: Array, fp: Array, rows: Dictionary, kind: int) -> int:
 		var dest: Rect2 = it[1]

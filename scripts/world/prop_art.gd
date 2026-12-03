@@ -26,13 +26,23 @@ var sort_shift := 0.0
 func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	kind = prop_kind
 	cell = at
-	# Floor-level crypt & corrupted_oasis stairs sit flush with the floor; skip see_through ghost fade.
+	# Floor-level crypt & corrupted_oasis stairs, plus mine mouths, declines, and rails sit flush with the floor/wall
+	# and nobody can walk behind them; skip see_through ghost fade so the hero's circle never cuts into them.
 	var kit_stairs := (_is_crypt() or _is_corrupted_oasis()) and (kind == "stairs_up" or kind == "stairs_down")
-	material = null if kit_stairs else WorldMap.see_through
+	var mine_no_fade: bool = bool(get_meta("mine", false)) and kind in ["tunnel_mouth", "decline", "rails"]
+	material = null if (kit_stairs or mine_no_fade) else WorldMap.see_through
 	position = world.map_to_local(at)
 	lift = world.generator.height_at(at) * Heights.level_px()
-	if (kind == "timber" or kind == "wall_torch") and get_meta("mine", false):
-		sort_shift = 24.0
+	if bool(get_meta("mine", false)):
+		if kind in ["tunnel_mouth", "decline"]:
+			sort_shift = 20.0
+		elif kind in ["timber", "wall_torch"]:
+			sort_shift = 15.0
+		elif kind == "stalagmite":
+			sort_shift = 14.5
+	elif (kind == "chest" or kind == "stalagmite") and dungeons != null and Dungeons.is_dungeon(at) and Dungeons.is_cave_style(dungeons.style_at(at)):
+		sort_shift = 14.5
+	if sort_shift != 0.0:
 		position.y += sort_shift
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
 	if Building.in_front_band(at) and not kind.begins_with("wall") and not kind.begins_with("gate") and not kind.ends_with("tower"):
@@ -47,7 +57,7 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	if kind == "wall_torch" and get_meta("mine", false) and MineProps.ready() and Lighting.PROP_LIGHTS.has(kind):
 		var tf: Vector2i = get_meta("face", Vector2i.ZERO) as Vector2i
 		var l2: Array = Lighting.PROP_LIGHTS[kind]
-		Lighting.add(self, float(l2[0]), l2[1], _sdir(tf) * 0.5 + MineProps.flame("torch_" + MineProps.facing(tf)), float(l2[2]), float(l2[4]))  # (at the flame inside the cage)
+		Lighting.add(self, float(l2[0]) * 0.72, l2[1], _sdir(tf) * 0.5 + MineProps.flame("torch_" + MineProps.facing(tf)), float(l2[2]), float(l2[4]) * 0.85)  # (scaled for 50% smaller mine/cave wall torch)
 	elif Lighting.PROP_LIGHTS.has(kind):
 		var l: Array = Lighting.PROP_LIGHTS[kind]
 		Lighting.add(self, float(l[0]), l[1], Vector2(0, -float(l[3])), float(l[2]), float(l[4]))
@@ -279,7 +289,7 @@ func _draw_mine() -> bool:
 	var r: Rect2 = p["rect"]
 	draw_texture_rect_region(p["tex"] as Texture2D, Rect2(at - (p["anchor"] as Vector2) * sc, r.size * sc), r)
 	if kind == "wall_torch":
-		_flame(at + MineProps.flame(sprite_name) + Vector2(0, 4), 0.5)  # (inside the cage: the flame's foot is 4 px under its centre)
+		_flame(at + MineProps.flame(sprite_name) + Vector2(0, 2), 0.25)  # (halved flame inside the 50% smaller iron cage)
 	return true
 
 

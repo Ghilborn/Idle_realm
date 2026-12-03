@@ -475,13 +475,14 @@ static func add_fallbacks(hero: Hero, out: Array[Dictionary], brain: Brain) -> v
 					continue
 				if Dungeons.beaten_today(gen.dungeons.boss_defeated, poi["id"], hero.clock):
 					continue  # (its boss is down for now)
-				var first := gen.dungeons.level(poi["id"], 1)
+				var first := gen.dungeons.level_if_ready(poi["id"], 1)
 				if first.is_empty():
 					continue
 				var s := brain.dungeon_risk(d["type"], 1) * 400.0 + Vector2(d["entrance"] - hero.cell).length()
 				if s < best_s:
 					best_s = s
-					best = brain._plan(Brain.Act.ENTER, first["up"], first["up"], 0.2, String(d["name"]), why, 0.0, "")
+					var arr: Vector2i = first.get("arrive", first["up"])
+					best = brain._plan(Brain.Act.ENTER, arr, arr, 0.2, String(d["name"]), why, 0.0, "")
 			if not best.is_empty():
 				out.append(best)
 		"":
@@ -494,10 +495,13 @@ static func add_fallbacks(hero: Hero, out: Array[Dictionary], brain: Brain) -> v
 					if md.is_empty() or not is_mine(String(md["type"])):
 						continue
 					var dd := Vector2(md["entrance"] - hero.cell).length()
-					var first := gen.dungeons.level(mp["id"], 1)
-					if dd < mine_d and not first.is_empty():
+					if dd >= mine_d:
+						continue
+					var first := gen.dungeons.level_if_ready(mp["id"], 1)
+					if not first.is_empty():
 						mine_d = dd
-						mine = brain._plan(Brain.Act.ENTER, first["up"], first["up"], 0.2, String(md["name"]), why, 0.0, "")
+						var arr_m: Vector2i = first.get("arrive", first["up"])
+						mine = brain._plan(Brain.Act.ENTER, arr_m, arr_m, 0.2, String(md["name"]), why, 0.0, "")
 						mine["mine"] = true
 				if not mine.is_empty():
 					out.append(mine)

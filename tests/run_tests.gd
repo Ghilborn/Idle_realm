@@ -76,7 +76,14 @@ func _initialize() -> void:
 	_run("dungeon crypt kit: style, walls/stubs, walkability, boss chamber, fallback rendering, open chests", _test_dungeon_crypt_kit)
 	_run("combat: undead_wolf name_height clears 3x boss silhouette without shifting others", _test_combat_undead_wolf_name_height)
 	_run("dungeon combat: boss spawn prefers arena center inset >=2 tiles with small-room fallback", _test_dungeon_boss_spawn_inset)
-	_run("hero travels into level 2 and back out through the stairs", _test_dungeon_travel)
+	_run("hero travels into level 2 and back out through the tunnels", _test_dungeon_travel)
+	_run("mines: layout rules (back-wall tunnels, no stairs, supports and pillars by the walls, ore in the rock, smelter on level 1)", preload("res://tests/test_mines.gd").new(self).layout_rules)
+	_run("mines: in game (tunnel portals, connected, no stairs props, miners and chests on floor)", preload("res://tests/test_mines.gd").new(self).in_game)
+	_run("mines: a game started in a mine does not walk straight out", preload("res://tests/test_mines.gd").new(self).start_stays)
+	_run("mines: an old save's hero standing in rock is moved to the way in", preload("res://tests/test_mines.gd").new(self).old_save_relocates)
+	_run("mine walls: cell states F/L/T, the dual-grid key and the torus variant", preload("res://tests/test_mine_walls.gd").new(self).states)
+	_run("mine walls: every key that occurs in mine and cave levels has its pieces", preload("res://tests/test_mine_walls.gd").new(self).keys_covered)
+	_run("mine walls: buttress spots are deterministic, on tall back walls, clear of portals, the track, torches and ore", preload("res://tests/test_mine_walls.gd").new(self).buttresses)
 	_run("dungeon monsters by room and depth; chests and lockpicking", _test_dungeon_monsters_and_chests)
 	_run("bosses: wait for the player, retreat after 12h, back once a day", _test_one_time_bosses)
 	_run("gear materials, shop categories and personality prices", _test_gear_and_prices)
@@ -1979,10 +1986,9 @@ func _test_dungeon_generation() -> void:
 func _test_dungeon_travel() -> void:
 	var g := WorldCache.shared(1618, _world_cfg)
 	var target := {}
-	for p: Dictionary in _dungeon_pois(g).values():
-		if int(p["dungeon"]["levels"]) >= 2:
+	for p: Dictionary in _dungeon_pois(g).values():  # (a mine or cave first: down a sloping tunnel, up the next one)
+		if int(p["dungeon"]["levels"]) >= 2 and (target.is_empty() or Dungeons.uses_mine_layout(String(p["dungeon"]["type"]))):
 			target = p
-			break
 	_check(not target.is_empty(), "no multi-level dungeon to test")
 	if target.is_empty():
 		return

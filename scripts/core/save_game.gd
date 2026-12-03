@@ -15,12 +15,14 @@ extends RefCounted
 ##     + refined 13-item weapon/offhand roster (legacy weapon & shield IDs migrated).
 ## 5 = 3-biome world overhaul (Meadow, Swamp, Desert), purged legacy POIs/dungeons/monsters.
 ## 6 = biome_scale saved with the world (1 = the old small biome patches, 2 = regions ~1,600 tiles across; older saves are 1).
+## 7 = caves and mines are MineLayout levels (organic tunnels, no stairs): chests opened and a hero standing
+##     in the old caves are fixed on restore (`migrated_from` < 7).
 ## Older saves are migrated on reading (`migrate`), and the parts that need the regenerated
 ## world in restore_world / restore_hero (see `migrated_from`; `layout_from` = the layout the save
 ## was made in, when older than BuildingShape.CURRENT). Before the first migration the save file and
 ## user://characters/ are copied to user://backups/before_v<VERSION>/ (once).
 
-const VERSION := 6
+const VERSION := 7
 const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save
@@ -169,6 +171,14 @@ static func migrate(data: Dictionary) -> Dictionary:
 	if version <= 5:
 		# 5 -> 6: biome regions became ~1,600 tiles across for new worlds; this world keeps its small ones.
 		d["biome_scale"] = 1
+	if version <= 6:
+		# 6 -> 7: caves and mines were made again (MineLayout): the world and hero parts see `migrated_from` < 7
+		var h7: Dictionary = d.get("hero", {})
+		var w7: Dictionary = d.get("world", {})
+		h7["migrated_from"] = mini(int(h7.get("migrated_from", version)), version)
+		w7["migrated_from"] = mini(int(w7.get("migrated_from", version)), version)
+		d["hero"] = h7
+		d["world"] = w7
 	d["migrated_from"] = version
 	d["version"] = VERSION
 	return d
@@ -410,6 +420,10 @@ static func restore_world(world: WorldMap, w: Dictionary) -> void:
 	gen.structures = (w.get("structures", {}) as Dictionary).duplicate()
 	gen.safe_rects.assign(w.get("safe_rects", []))
 	gen.dungeons.opened = (w.get("chests_opened", {}) as Dictionary).duplicate()
+	if int(w.get("migrated_from", VERSION)) < 7:
+		for oc: Variant in gen.dungeons.opened.keys():  # (chests of the old caves and mines: the new ones stand elsewhere)
+			if oc is Vector2i and Dungeons.is_dungeon(oc) and Dungeons.uses_mine_layout(String(gen.dungeons.dungeon_of(Dungeons.locate(oc)["region"]).get("type", ""))):
+				gen.dungeons.opened.erase(oc)
 	gen.dungeons.defeated_bosses = (w.get("defeated_bosses", {}) as Dictionary).duplicate()
 	gen.dungeons.boss_defeated = (w.get("boss_defeated", {}) as Dictionary).duplicate()
 	world.resources._state = (w.get("resources", {}) as Dictionary).duplicate(true)
@@ -547,6 +561,8 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 			at = h.nearest_walkable(at, 6)  # (B4: an upper floor now has its layout's furniture where they stood)
 		elif from < 5 and Dungeons.is_dungeon(at) and not h.world().generator.is_walkable(at):
 			at = h.world().generator.town.spawn_cell  # (v5: hero was in a dungeon removed by the 3-biome overhaul)
+		elif from < 7 and Dungeons.is_dungeon(at) and not h.world().generator.is_walkable(at):
+			at = h.world().generator.dungeons.safe_cell(at)  # (v7: the old cave or mine is gone: the level's way in)
 		h.teleport(at)
 
 

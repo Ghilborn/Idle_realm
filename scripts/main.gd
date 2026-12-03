@@ -84,6 +84,7 @@ func _ready() -> void:
 	else:
 		generator = WorldGenerator.new(world_seed, world_cfg)
 	_prof("generator")
+	Dungeons.async_prewarm = true  # cave and mine levels are made on worker threads ahead of the hero (joined in _exit_tree)
 	if _user_arg("demo") == "heights":
 		_heights_demo = HeightDemo.stamp(generator)
 
@@ -498,7 +499,7 @@ func _loading_done() -> void:
 ##   --start=island        ...or in the street before the biggest planted island (open cities; --outside=N: N cells to the side)
 ##   --still=1             the hero stands still where it starts (screenshots)
 ##   --start=camp          ...or at a location: cemetery, fort, camp, swamp_grotto
-##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave, mine, bog_cave[:level], bog_boss
+##   --start=cave          ...or inside a dungeon: meadow_crypt, crypt, cave[:level], mine[:level], bog_cave[:level], bog_boss
 ##   --demo=boss           start a boss event at once (to see the banner)
 ##   --demo=bog_witch      jump to bog_cave floor 3 and start the Bog Witch boss fight immediately
 ##   --demo=retreat        ...and have it time out at once (to see the "Return to the boss" offer)
@@ -566,14 +567,19 @@ func _start_cell() -> Vector2i:
 						return spot
 				print("Idle Realm: starting inside %s (level %d/%d)" % [d["name"], lvl, max_lvl])
 				return lay["up"]
+	var want_level := 1  # (--start=mine:2 starts at level 2's entry, the bottom of the way down)
+	if want.begins_with("mine:") or want.begins_with("cave:"):
+		want_level = maxi(1, int(want.get_slice(":", 1)))
+		want = want.get_slice(":", 0)
 	if want in ["meadow_crypt", "crypt", "cave", "mine", "beginner"]:
 		for r in range(200, 4000, 200):
 			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
 				var d: Dictionary = p.get("dungeon", {})
 				if not d.is_empty() and d["type"] == want:
-					var first := generator.dungeons.level(p["id"], 1)
-					print("Idle Realm: starting inside %s (%d levels)" % [d["name"], d["levels"]])
-					return first["up"]
+					var lvl_now := clampi(want_level, 1, int(d["levels"]))
+					var first := generator.dungeons.level(p["id"], lvl_now)
+					print("Idle Realm: starting inside %s (level %d of %d)" % [d["name"], lvl_now, d["levels"]])
+					return generator.dungeons.start_cell(p["id"], lvl_now) if not first.is_empty() else first["up"]
 	if want in ["cemetery", "fort", "camp", "swamp_grotto"]:
 		var max_r := 6000 if want == "swamp_grotto" else 3000
 		for r in range(200, max_r, 200):
@@ -1015,6 +1021,7 @@ func _notification(what: int) -> void:
 
 ## Worker threads still reading the world are waited for before it goes.
 func _exit_tree() -> void:
+	Dungeons.async_prewarm = false
 	if _cache_writer != null:
 		_cache_writer.release()
 		_cache_writer = null

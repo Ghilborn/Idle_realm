@@ -684,6 +684,22 @@ def face_depth(S, Z):
     return np.clip(d, 0.0, 0.38).astype(np.float32)
 
 
+def _open_min(a, r):
+    """Morphological opening of an integer height map (erode then dilate with a (2r+1)^2 window): thin spikes disappear, the silhouette stays solid."""
+    h, w = a.shape
+    p = np.pad(a, r, mode="edge")
+    er = np.full(a.shape, 10 ** 6, a.dtype)
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            er = np.minimum(er, p[r + dy:r + dy + h, r + dx:r + dx + w])
+    p = np.pad(er, r, mode="edge")
+    di = np.zeros(a.shape, a.dtype)
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            di = np.maximum(di, p[r + dy:r + dy + h, r + dx:r + dx + w])
+    return di
+
+
 def vox_scene(key, vx, vy):
     """Cube occupancy and colours of the 3 x 3 u round a corner (96 x 96 x 64 cubes): the approved wall_b2 face on the iso-line contour."""
     K.PERIOD = 2.0
@@ -725,10 +741,12 @@ def vox_scene(key, vx, vy):
     HlB = (0.42 + 1.08 * wb) * (0.92 + 0.25 * (n01b(Sc, Z0, 1, 1, 0.6, 3, 46) - 0.5) * 2)
     bump = 0.22 * wb * (np.sin(Sc * 37.70 + 1.7) * 0.5 + 0.5) * (n01b(Sc, Z0 + 3.0, 1, 1, 0.25, 2, 47) > 0.5)
     nzBase = np.clip(np.round(HlB / VC).astype(int), 4, nz)           # the wall's own top (it fades to black below it)
-    nzTop = np.clip(np.round((HlB + bump) / VC).astype(int), 4, nz)   # a few cubes may stand higher: those are black
+    nzBase = _open_min(nzBase, 3)                                    # a solid ragged top line: no 1-2 cube columns standing up (opening, radius 3 cubes)
+    nzTop = nzBase                                                   # nothing above the top line
     izr = np.arange(nz)[None, None, :]
     ssc = K.smoothstep(0.6, 1.0, (izr + 0.5) / nzBase[..., None])
     thick = (16.0 - 14.0 * ssc) * VC                                  # the cap thins out from 16 to 2 cubes: no top slabs, nothing deep in the rock
+    R3 = R3 * (1.0 - ssc) + 0.06 * ssc                                # the cap is flat: no deep recess up there, so the thin shell cannot show as a crown of columns
     sc = s[..., None]
     wall = (sc >= R3) & (sc <= R3 + thick) & (sc > 0) & (izr < nzTop[..., None])
     tal = (sc < 0) & (sc > -0.22) & (izr < 1) & (hash01(cu * 131 + cv * 71)[..., None] > 0.965)   # talus at the foot

@@ -157,7 +157,9 @@ static func _mine_props(lay: Dictionary, wanted: Array[Dictionary]) -> void:
 	for t: Dictionary in lay.get("timbers", []):
 		wanted.append({"cell": t["cell"], "kind": "timber", "meta": {"dir": t["dir"], "along": t["along"], "mine": true}})
 	for t: Dictionary in lay.get("torches", []):
-		wanted.append({"cell": t["cell"], "kind": "wall_torch", "meta": {"face": t["face"], "mine": true}})
+		# torches only on tall back walls (their face looks +x or +y): no torch on a rim or on a wall seen from behind
+		if MineProps.facing(t["face"] as Vector2i) != "" and MineWalls.cell_state(lay["floor_cells"] as Dictionary, t["cell"] as Vector2i) == MineWalls.T:
+			wanted.append({"cell": t["cell"], "kind": "wall_torch", "meta": {"face": t["face"], "mine": true}})
 	var full_track: Array = lay.get("track", [])
 	# the decline's ramp covers the cell in front of it: the rails end at a stop beam at the top of the slope
 	var track: Array = []

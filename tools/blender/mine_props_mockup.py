@@ -296,32 +296,34 @@ def mount(g, orient, fb, s_u, z_u=0.0, s_off=0):
 
 
 def torch(g, orient, fb, s_u, z_u=0.28):
-    """After the reference: iron back strap pinned to the rock, a rust-brown stave leaning out, a crown cage and a flame."""
+    """After the reference: a dark iron back strap clamped to the rock, a stave leaning out to a cage of iron bars round an orange flame."""
     m = mount(g, orient, fb, s_u, z_u)
-    fe = iron()
-    m.box(-1, 1, 0, 17, 0, 1, fe)                                             # back strap
-    m.box(-2, 2, 2, 4, 0, 2, iron("#4a4749"))                                 # clamps
-    m.box(-2, 2, 12, 14, 0, 2, iron("#4a4749"))
-    m.box(-1, 1, 8, 10, 1, 4, fe)                                             # arm
-    rust = iron("#6a4636", 0.25)
-    for hh in range(3, 17):
-        d = 2 + ((hh - 3) * 3) // 14
-        m.box(-1, 1, hh, hh + 1, d, d + 2, rust)                              # stave leaning out
-    dc = 6
-    m.box(-3, 3, 15, 16, dc - 3, dc + 3, fe)                                  # cup
-    for (cs, cd) in ((-3, dc - 3), (2, dc - 3), (-3, dc + 2), (2, dc + 2)):
-        m.box(cs, cs + 1, 16, 19, cd, cd + 1, fe)                             # prongs, flaring out
-        m.box(cs + (-1 if cs < 0 else 1), cs + (0 if cs < 0 else 2), 19, 23, cd + (-1 if cd < dc else 1), cd + (0 if cd < dc else 2), fe)
-    for a in range(-3, 3):                                                    # ring
-        for b in range(dc - 3, dc + 3):
-            if a in (-3, 2) or b in (dc - 3, dc + 2):
-                m.box(a, a + 1, 19, 20, b, b + 1, fe)
-    m.box(-2, 2, 16, 20, dc - 2, dc + 2, (1.0, 0.80, 0.38), 1.0)              # flame core, inside the cage
-    m.box(-1, 1, 20, 24, dc - 1, dc + 1, (1.0, 0.55, 0.16), 0.85)
-    m.box(0, 1, 24, 27, dc, dc + 1, (1.0, 0.42, 0.10), 0.9)
-    m.box(-1, 0, 24, 25, dc, dc + 1, (1.0, 0.5, 0.14), 0.8)
-    m.box(1, 2, 25, 26, dc + 2, dc + 3, (1.0, 0.7, 0.3), 0.9)                 # a spark
-    return m.world(0, 19, dc)
+    fe = iron("#403e44", 0.0)
+    fb_ = iron("#57545b", 0.0)
+    dc = 10
+    m.box(-3, 3, 0, 36, 0, 2, fe)                                             # back strap
+    m.box(-4, 4, 5, 9, 0, 4, fb_)                                             # clamps
+    m.box(-4, 4, 22, 26, 0, 4, fb_)
+    for hh in range(8, 28):
+        d = 4 + ((hh - 8) * 5) // 20
+        m.box(-1, 2, hh, hh + 1, d, d + 3, fe)                                # stave leaning out
+    m.box(-5, 5, 27, 29, dc - 5, dc + 5, fe)                                  # cage base
+    for a_ in range(-5, 5):
+        for b_ in range(dc - 5, dc + 5):
+            edge = a_ in (-5, 4) or b_ in (dc - 5, dc + 4)
+            ia, ib = a_ + 5, b_ - dc + 5
+            if edge and ia in (0, 4, 5, 9) and ib in (0, 4, 5, 9):
+                m.box(a_, a_ + 1, 29, 43, b_, b_ + 1, fb_)                    # bars with 3-cube gaps between
+            if edge:
+                m.box(a_, a_ + 1, 43, 45, b_, b_ + 1, fe)                     # top ring
+    for (a_, b_, da, db) in ((-5, dc - 5, -1, -1), (4, dc - 5, 1, -1), (-5, dc + 4, -1, 1), (4, dc + 4, 1, 1)):
+        m.box(a_ + da, a_ + da + 1, 45, 48, b_ + db, b_ + db + 1, fe)         # crown prongs
+    m.box(-4, 4, 29, 38, dc - 4, dc + 4, (1.0, 0.42, 0.08), 0.40)             # flame inside the cage
+    m.box(-2, 2, 30, 36, dc - 2, dc + 2, (1.0, 0.70, 0.20), 0.55)
+    m.box(-3, 3, 38, 44, dc - 3, dc + 3, (1.0, 0.45, 0.10), 0.40)
+    m.box(-2, 2, 44, 49, dc - 2, dc + 2, (1.0, 0.38, 0.08), 0.38)
+    m.box(-1, 1, 49, 54, dc - 1, dc + 1, (0.95, 0.30, 0.06), 0.35)
+    return m.world(0, 36, dc)
 
 
 def timber_set(g, orient, fb, s_u, width=46):
@@ -837,7 +839,7 @@ def sprite_grid(name):
         fb = g.iy(0.0) if O == "A" else g.ix(0.0)
         flame = None
         if kind == "torch":
-            flame = torch(g, O, fb, 0.0)
+            flame = torch(g, O, fb, 0.0, 1.30)
         elif kind == "timber":
             timber_set(g, O, fb, -0.72)
         else:

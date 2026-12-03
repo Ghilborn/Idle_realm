@@ -19,6 +19,8 @@ var _fountain_shadow: Sprite2D  # the fountain's multiply shadow
 ## Pixels the prop is drawn up by the height level of its cell (roadmap 14.2/14.3); its position
 ## (and so its Y-sort) stays on level 0, like walkers.
 var lift := 0.0
+## Mine timbers and wall torches sort this many px nearer than their cell: they stand against the rock and are drawn over the wall pieces and ribs round them.
+var sort_shift := 0.0
 
 
 func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
@@ -28,6 +30,9 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	material = null if (_is_crypt() and (kind == "stairs_up" or kind == "stairs_down")) else WorldMap.see_through
 	position = world.map_to_local(at)
 	lift = world.generator.height_at(at) * Heights.level_px()
+	if (kind == "timber" or kind == "wall_torch") and get_meta("mine", false):
+		sort_shift = 24.0
+		position.y += sort_shift
 	_seed = float(posmod(hash([at.x, at.y]), 1000)) / 1000.0
 	if Building.in_front_band(at) and not kind.begins_with("wall") and not kind.begins_with("gate") and not kind.ends_with("tower"):
 		z_index = 1  # just in front of a building's front walls: never half hidden by them
@@ -38,7 +43,11 @@ func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
 	if kind == "chest":
 		_was_open = dungeons != null and dungeons.opened.has(cell)
 	set_process(kind in ["fountain", "campfire", "altar", "chest", "forge", "cauldron", "orb", "hearth", "lantern", "torch", "wall_torch", "brazier", "candles", "round_table"])
-	if Lighting.PROP_LIGHTS.has(kind):
+	if kind == "wall_torch" and get_meta("mine", false) and MineProps.ready() and Lighting.PROP_LIGHTS.has(kind):
+		var tf: Vector2i = get_meta("face", Vector2i.ZERO) as Vector2i
+		var l2: Array = Lighting.PROP_LIGHTS[kind]
+		Lighting.add(self, float(l2[0]), l2[1], _sdir(tf) * 0.5 + MineProps.flame("torch_" + MineProps.facing(tf)), float(l2[2]), float(l2[4]))  # (at the flame inside the cage)
+	elif Lighting.PROP_LIGHTS.has(kind):
 		var l: Array = Lighting.PROP_LIGHTS[kind]
 		Lighting.add(self, float(l[0]), l[1], Vector2(0, -float(l[3])), float(l[2]), float(l[4]))
 	elif kind == "round_table":
@@ -262,7 +271,7 @@ func _draw_mine() -> bool:
 	var r: Rect2 = p["rect"]
 	draw_texture_rect_region(p["tex"] as Texture2D, Rect2(at - (p["anchor"] as Vector2) * sc, r.size * sc), r)
 	if kind == "wall_torch":
-		_flame(at + MineProps.flame(sprite_name), 0.3)
+		_flame(at + MineProps.flame(sprite_name) + Vector2(0, 4), 0.5)  # (inside the cage: the flame's foot is 4 px under its centre)
 	return true
 
 
@@ -297,16 +306,16 @@ func _draw() -> void:
 		return  # indoor things show only while the building is cut away
 	if (kind == "ore_vein" or kind == "crystal") and get_meta("mine", false) and MineWalls.overlays_ready():
 		return  # a mine's ore and crystals are drawn on the wall face by MineWalls
-	if lift != 0.0:
-		draw_set_transform(Vector2(0, -lift))
+	if lift != 0.0 or sort_shift != 0.0:
+		draw_set_transform(Vector2(0, -lift - sort_shift))
 	if _draw_crypt_kit():
 		return
 	if _big_fountain():
 		FountainArt.draw(self, Vector2(0, -16.0 - lift), maxi(_frame, 0))  # (the footprint centre is half a cell up from the cell)
 		return
-	if _draw_sprite():
-		return
 	if get_meta("mine", false) and _draw_mine():
+		return  # (before _draw_sprite: the crypt's wall_torch sprite would otherwise win)
+	if _draw_sprite():
 		return
 	if _draw_built():
 		return

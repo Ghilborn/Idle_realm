@@ -646,16 +646,19 @@ def vox_scene(key, vx, vy):
     nz = int(round(2.0 / VC))
     zc = ((np.arange(nz) + 0.5) * VC).astype(np.float32)
     R3 = np.zeros((n, n, nz), np.float32)
+    CID = np.zeros((n, n, nz), np.float32)
     strata_n = _n01(U, V, 0.8, 2, 45)
-    for kz in range(nz):          # every layer samples the torus noise at a slanted position: slabs, cracks and columns lean and break across the height
+    for kz in range(nz):          # every layer samples the torus noise at a slanted position: a few large slabs lean and break across the height
         z = float(zc[kz])
         U2, V2 = U + 0.55 * z, V + 0.35 * z
-        base = 1.0 - np.clip(np.abs(K.fbm(U2, V2, 0.55, 3, 43)) * 1.6, 0, 1)
+        base = 1.0 - np.clip(np.abs(K.fbm(U2, V2, 0.7, 2, 43)) * 1.6, 0, 1)         # no fine octave: a smooth depth field
         edge, cid = pvor_id(U2, V2, 0.9, 7)
-        c2 = pvor(U2 * 1.0, V2 * 1.0, 0.55, 9)
-        r = 0.12 + 0.20 * base + (cid - 0.5) * 0.62 + 0.18 * np.clip(1 - edge / 0.05, 0, 1) + 0.12 * np.clip(1 - c2 / 0.04, 0, 1) \
-            + 0.09 * np.sin(z * 8.0 + 3.0 * strata_n) + 0.07 * z
+        c2 = pvor(U2, V2, 0.55, 9)
+        offs = np.round((cid - 0.5) * 0.62 / 0.125) * 0.125                          # each slab stands back by whole steps of 4 cubes (0.125 u)
+        r = 0.16 + 0.10 * base + offs + 0.18 * np.clip(1 - edge / 0.05, 0, 1) + 0.06 * np.clip(1 - c2 / 0.04, 0, 1) \
+            + 0.05 * np.sin(z * 8.0 + 3.0 * strata_n) + 0.07 * z
         R3[:, :, kz] = np.clip(r, 0.0, 0.46) * float(K.smoothstep(0.0, 0.22, z))      # flush with the floor at the foot
+        CID[:, :, kz] = cid
     Hl = (0.42 + 1.13 * wb) * (0.92 + 0.25 * (_n01(U, V, 0.6, 3, 46) - 0.5) * 2)
     Htop = Hl + 0.18 * (hash01(cu * 31 + cv * 17) > 0.72) * (_n01(U, V, 0.25, 2, 47) > 0.5)
     nzTop = np.clip(np.round(Htop / VC).astype(int), 3, nz)
@@ -668,8 +671,8 @@ def vox_scene(key, vx, vy):
     occ = wall | foot | tal
     col = np.zeros(occ.shape + (3,), np.float32)
     wx, wy, wz = np.nonzero(wall)
-    cube_t = (hash01(cu[wx, wy] * 7919 + cv[wx, wy] * 104729 + wz * 1299709) - 0.5) * 0.46
-    tint = 0.26 * (_n01(U, V, 0.5, 3, 48)[wx, wy] - 0.5) * 2 + 0.09 * np.sin(zc[wz] * 9.0) + cube_t
+    cube_t = (hash01(cu[wx, wy] * 7919 + cv[wx, wy] * 104729 + wz * 1299709) - 0.5) * 0.08               # only a small jitter per cube
+    tint = (CID[wx, wy, wz] - 0.5) * 0.30 + 0.16 * (_n01(U, V, 1.2, 2, 48)[wx, wy] - 0.5) * 2 + 0.05 * np.sin(zc[wz] * 9.0) + cube_t   # per slab + a slow variation across the face
     rgb = palette(U[wx, wy], V[wx, wy], zc[wz], tint)
     fr = zc[wz] / Htop[wx, wy]
     f = np.round(K.smoothstep(0.45, 0.95, fr) * 10.0) / 10.0
@@ -769,7 +772,7 @@ def buttress_cmd():
         ix, iy, kz = np.nonzero(occ)
         xc, zc = xs[ix], zs[kz]
         yc = (iy - 6 + 0.5) * VC
-        cube_t = (hash01(ix * 7919 + iy * 104729 + kz * 1299709 + k * 31) - 0.5) * 0.30
+        cube_t = (hash01(ix * 7919 + iy * 104729 + kz * 1299709 + k * 31) - 0.5) * 0.08
         rgb = palette((xc + 0.37 * k).astype(np.float32), yc.astype(np.float32), zc.astype(np.float32), 0.07 * np.sin(zc * 9.0) + cube_t)
         f = np.round(K.smoothstep(0.30, 0.92, zc / sp_h) * 10) / 10                      # fades into the wall's dark top earlier than the wall face
         f = np.maximum(f, (kz >= int(round(sp_h / VC)) - 1).astype(np.float32))

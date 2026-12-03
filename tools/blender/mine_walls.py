@@ -550,6 +550,26 @@ def pvor(U, V, cell, seed, period=2.0):
     return d2 - d1
 
 
+def pvor_id(U, V, cell, seed, period=2.0):
+    """pvor, and a per-cell random number in [0, 1) of the nearest cell."""
+    rs = np.random.RandomState(seed)
+    m = int(round(period / cell))
+    d1 = np.full(U.shape, 9.0, np.float32)
+    d2 = np.full(U.shape, 9.0, np.float32)
+    cid = np.zeros(U.shape, np.float32)
+    for i in range(m):
+        for j in range(m):
+            px, py, rv = (i + rs.rand()) * cell, (j + rs.rand()) * cell, rs.rand()
+            dx = np.abs(((U - px) + period / 2) % period - period / 2)
+            dy = np.abs(((V - py) + period / 2) % period - period / 2)
+            d = np.hypot(dx, dy)
+            m1 = d < d1
+            cid = np.where(m1, rv, cid)
+            d2 = np.where(m1, d1, np.minimum(d2, d))
+            d1 = np.where(m1, d, d1)
+    return d2 - d1, cid
+
+
 def emit_cubes(occ, lo, v, colour, sel, name, camera=True):
     """Quads for the exposed faces of the cubes in sel (a sub-set of occ), flat colours (colour: (N,3) in np.nonzero(sel & occ) order). Axes: x, y(+), z."""
     ix, iy, iz = np.nonzero(sel & occ)
@@ -623,13 +643,19 @@ def vox_scene(key, vx, vy):
     s = (0.1 - b) * 0.5 + 0.15 * K.fbm(U, V, 1.4, 3, 71)            # depth into the rock (u): the iso-line of the corner values, a wandering foot line
     cu = np.floor(U / VC + 1e-3).astype(np.int64) % NCUBE
     cv = np.floor(V / VC + 1e-3).astype(np.int64) % NCUBE
-    base = 1.0 - np.clip(np.abs(K.fbm(U, V, 0.55, 3, 43)) * 1.6, 0, 1)
-    R2 = 0.26 * base + 0.10 * _n01(U * 2.0, V * 2.0, 0.5, 2, 44) \
-        + 0.20 * np.clip(1 - pvor(U, V, 0.55, 9) / 0.06, 0, 1) + 0.10 * np.clip(1 - pvor(U, V, 0.8, 10) / 0.045, 0, 1)
     nz = int(round(2.0 / VC))
     zc = ((np.arange(nz) + 0.5) * VC).astype(np.float32)
-    strata = 0.022 * np.sin(zc[None, None, :] * 11.0 + 3.0 * _n01(U, V, 0.8, 2, 45)[..., None])
-    R3 = np.clip(R2[..., None] + strata + 0.03 * zc[None, None, :], 0.0, 0.38)
+    R3 = np.zeros((n, n, nz), np.float32)
+    strata_n = _n01(U, V, 0.8, 2, 45)
+    for kz in range(nz):          # every layer samples the torus noise at a slanted position: slabs, cracks and columns lean and break across the height
+        z = float(zc[kz])
+        U2, V2 = U + 0.55 * z, V + 0.35 * z
+        base = 1.0 - np.clip(np.abs(K.fbm(U2, V2, 0.55, 3, 43)) * 1.6, 0, 1)
+        edge, cid = pvor_id(U2, V2, 0.9, 7)
+        c2 = pvor(U2 * 1.0, V2 * 1.0, 0.55, 9)
+        r = 0.12 + 0.20 * base + (cid - 0.5) * 0.62 + 0.18 * np.clip(1 - edge / 0.05, 0, 1) + 0.12 * np.clip(1 - c2 / 0.04, 0, 1) \
+            + 0.09 * np.sin(z * 8.0 + 3.0 * strata_n) + 0.07 * z
+        R3[:, :, kz] = np.clip(r, 0.0, 0.46) * float(K.smoothstep(0.0, 0.22, z))      # flush with the floor at the foot
     Hl = (0.42 + 1.13 * wb) * (0.92 + 0.25 * (_n01(U, V, 0.6, 3, 46) - 0.5) * 2)
     Htop = Hl + 0.18 * (hash01(cu * 31 + cv * 17) > 0.72) * (_n01(U, V, 0.25, 2, 47) > 0.5)
     nzTop = np.clip(np.round(Htop / VC).astype(int), 3, nz)
@@ -637,13 +663,13 @@ def vox_scene(key, vx, vy):
     sc = s[..., None]
     izr = np.arange(nz)[None, None, :]
     wall = (sc >= R3) & (sc <= R3 + thick) & (sc > 0) & (izr < nzTop[..., None])
-    foot = (sc > 0) & (sc < R3[..., 0:1]) & (izr < 2)                    # floor carries on under the recess
+    foot = np.zeros_like(wall)
     tal = (sc < 0) & (sc > -0.22) & (izr < 1) & (hash01(cu * 131 + cv * 71)[..., None] > 0.965)   # talus at the foot
     occ = wall | foot | tal
     col = np.zeros(occ.shape + (3,), np.float32)
     wx, wy, wz = np.nonzero(wall)
-    cube_t = (hash01(cu[wx, wy] * 7919 + cv[wx, wy] * 104729 + wz * 1299709) - 0.5) * 0.30
-    tint = 0.16 * (_n01(U, V, 0.5, 3, 48)[wx, wy] - 0.5) * 2 + 0.07 * np.sin(zc[wz] * 9.0) + cube_t
+    cube_t = (hash01(cu[wx, wy] * 7919 + cv[wx, wy] * 104729 + wz * 1299709) - 0.5) * 0.46
+    tint = 0.26 * (_n01(U, V, 0.5, 3, 48)[wx, wy] - 0.5) * 2 + 0.09 * np.sin(zc[wz] * 9.0) + cube_t
     rgb = palette(U[wx, wy], V[wx, wy], zc[wz], tint)
     fr = zc[wz] / Htop[wx, wy]
     f = np.round(K.smoothstep(0.45, 0.95, fr) * 10.0) / 10.0
@@ -734,7 +760,8 @@ def buttress_cmd():
         reach = RK.buttress_field(Xl, Zl, [sp])
         nrel = np.round(reach / VC).astype(int)
         jit = np.where(reach > 0.02, np.round((hash01(np.arange(nx)[:, None] * 131 + np.arange(nz)[None, :] * 17 + k * 7) - 0.5) * 2.4), 0).astype(int)
-        nrel = np.clip(nrel + jit, 0, PB)
+        rough = np.round((_n01(Xl * 7.0, Zl * 1.6, 0.4, 3, 33 + k) - 0.5) * 6.0).astype(int)          # the same chunky relief as the wall face
+        nrel = np.clip(nrel + jit + np.where(reach > 0.02, rough, 0), 0, PB)
         # depth axis iy runs towards +y (the floor): the wall line is at iy = 6, the rib reaches up to PB cubes past it, 6 cubes of root lie behind it
         iyv = np.arange(PB + 6)[None, :, None]
         occ = (iyv >= 0) & (iyv < 6 + nrel[:, None, :]) & (nrel > 0)[:, None, :]
@@ -747,7 +774,7 @@ def buttress_cmd():
         f = np.round(K.smoothstep(0.30, 0.92, zc / sp_h) * 10) / 10                      # fades into the wall's dark top earlier than the wall face
         f = np.maximum(f, (kz >= int(round(sp_h / VC)) - 1).astype(np.float32))
         col = np.zeros(occ.shape + (3,), np.float32)
-        col[ix, iy, kz] = rgb * 0.74 * (1 - f)[:, None] * (1 - 0.35 * np.clip(1 - yc / 0.3, 0, 1) * 0)[:, None]
+        col[ix, iy, kz] = rgb * 0.62 * (1 - f)[:, None] * (1 - 0.35 * np.clip(1 - yc / 0.3, 0, 1) * 0)[:, None]
         setup_scene(samples, BFW, BFH, BFH - BANCH[1])
         bounce_plane()
         emit_cubes(occ, (-1.0, -6 * VC, 0.0), VC, col[np.nonzero(occ)], np.ones(occ.shape, bool), "rib")

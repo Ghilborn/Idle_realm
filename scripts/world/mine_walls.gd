@@ -15,6 +15,9 @@ enum { F = 0, L = 1, T = 2 }
 const CONFIG_PATH := "res://data/mine_walls.json"
 const BUTT_SORT := 6.0  # px: a rib sorts this far in front of its contour point, still behind a hero standing on the floor cell it faces
 const SORT_BIAS := 4.0  # px: a piece sorts this far behind its corner, so the hero beside it is drawn over it
+## Warm desert-sandstone cavern hue applied to the mine wall & buttress sheets when rendering
+## `style == "corrupted_oasis"` ("The Sunken Maw") — 0 KB extra sheets, blends with golden sand & crimson glow.
+const OASIS_WALL_TINT := Color(1.48, 1.04, 0.66, 1.0)
 
 static var _config: Dictionary = {}
 static var _index: Dictionary = {}
@@ -118,11 +121,16 @@ static func _buttress_blocked(lay: Dictionary) -> Dictionary:
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				out[(t["cell"] as Vector2i) + Vector2i(dx, dy)] = true
-	for key: String in ["ores", "crystals"]:
+	for key: String in ["ores", "crystals", "blood_pools"]:
 		for c: Vector2i in (lay.get(key, {}) as Dictionary):
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
 					out[c + Vector2i(dx, dy)] = true
+	for pr: Dictionary in lay.get("corrupted_props", []):
+		var pc: Vector2i = pr["cell"]
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				out[pc + Vector2i(dx, dy)] = true
 	return out
 
 
@@ -211,6 +219,10 @@ static func _has_tall(key: int) -> bool:
 	return false
 
 
+static func _wall_tint(lay: Dictionary) -> Color:
+	return OASIS_WALL_TINT if String(lay.get("style", "")) == "corrupted_oasis" else Color.WHITE
+
+
 func setup(world: WorldMap, lay: Dictionary, rect: Rect2i) -> void:
 	_world = world
 	name = "MineWalls_%d_%d" % [rect.position.x, rect.position.y]
@@ -219,6 +231,7 @@ func setup(world: WorldMap, lay: Dictionary, rect: Rect2i) -> void:
 	var tex := sheet()
 	if idx.is_empty() or tex == null:
 		return
+	var tint := _wall_tint(lay)
 	var pieces: Dictionary = idx["pieces"]
 	var frame: Array = idx["frame"]
 	var anchor: Array = idx["anchor"]
@@ -242,6 +255,8 @@ func setup(world: WorldMap, lay: Dictionary, rect: Rect2i) -> void:
 			s.scale = Vector2(sc, sc)
 			s.position = corner_pos(world, c) - Vector2(0.0, SORT_BIAS)  # sorts a little behind the cells beside it
 			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			if tint != Color.WHITE:
+				s.modulate = tint
 			if WorldMap.see_through != null and _has_tall(key):
 				s.material = WorldMap.see_through
 			var cells: Array[Vector2i] = [c, c + Vector2i(1, 0), c + Vector2i(0, 1), c + Vector2i.ONE]
@@ -309,6 +324,7 @@ func _add_buttresses(lay: Dictionary, rect: Rect2i) -> void:
 	var sc := 1.0 / float(idx.get("scale", 2.0))
 	var names: Array = pieces.keys()
 	names.sort()
+	var tint := _wall_tint(lay)
 	for sp in spots:
 		var nm: String = names[int(sp["variant"])]
 		var at: Array = pieces[nm]
@@ -324,6 +340,8 @@ func _add_buttresses(lay: Dictionary, rect: Rect2i) -> void:
 		var edge := Vector2(-16.0, 8.0) if d.y == 1 else Vector2(16.0, 8.0)   # half a cell from the rock cell's centre towards the floor
 		s.position = _world.map_to_local(sp["rock"] as Vector2i) + edge + Vector2(0.0, BUTT_SORT)
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		if tint != Color.WHITE:
+			s.modulate = tint
 		if WorldMap.see_through != null:
 			s.material = WorldMap.see_through
 		var cells: Array[Vector2i] = [sp["rock"], sp["floor"]]

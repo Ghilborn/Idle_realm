@@ -390,6 +390,8 @@ class BogFloor extends Node2D:
 class BloodPoolFloor extends Node2D:
 	const TEXEL_PX := 2.0  # 2 screen px per texel (32x16 texels/cell) with linear filtering -> silky curves
 	const SAND_UNDERFILL := Color(0.72, 0.56, 0.35, 1.0)
+	const DUNE_CREST := Color(1.0, 0.89, 0.62, 1.0)         # warm sunlit indoor sand dune crest highlight
+	const DUNE_SHADOW := Color(0.42, 0.22, 0.08, 1.0)       # soft warm terracotta-ochre leeward slip-face shadow
 	const POOL_BANK := Color(0.22, 0.03, 0.04, 0.94)
 	const BLOOD_RIM := Color(0.722, 0.078, 0.110, 0.97)     # #b8141c luminous crimson-ruby mid/rim
 	const BLOOD_DEEP := Color(0.431, 0.031, 0.055, 0.99)    # #6e080e glossy deep crimson center
@@ -398,7 +400,7 @@ class BloodPoolFloor extends Node2D:
 	const CRIMSON_SHIMMER := Color(1.0, 0.34, 0.36, 0.44)
 
 	## Solid warm sand base painted at z_index = -3 (strictly behind WorldMap.ground at -2)
-	## to eliminate 1-px black VOID diamond seams between SHORE_SAND tiles.
+	## to eliminate 1-px black VOID diamond seams between adjacent SHORE_SAND floor tiles.
 	class _SandUnderfill extends Node2D:
 		var _owner: BloodPoolFloor
 
@@ -411,7 +413,7 @@ class BloodPoolFloor extends Node2D:
 				return
 			for c: Vector2i in _owner._underfill_seen:
 				var center := _owner._world.map_to_local(c) - _owner.position
-				draw_colored_polygon(_owner._iso_poly(center, -0.55, -0.55, 0.55, 0.55), SAND_UNDERFILL)
+				draw_colored_polygon(_owner._iso_poly(center, -0.53, -0.53, 0.53, 0.53), SAND_UNDERFILL)
 
 	var _world: WorldMap
 	var _floor: Dictionary = {}
@@ -459,20 +461,10 @@ class BloodPoolFloor extends Node2D:
 			for x in range(rect.position.x, rect.end.x):
 				var c := Vector2i(x, y)
 				var is_fl := _floor.has(c) or _blood_pools.has(c)
-				var near_fl := is_fl
-				if not near_fl:
-					for dy in range(-1, 2):
-						for dx in range(-1, 2):
-							if _floor.has(c + Vector2i(dx, dy)):
-								near_fl = true
-								break
-						if near_fl:
-							break
-				if near_fl:
+				if is_fl:
 					_underfill_cells.append(c)
 					if world.is_shown(c):
 						_underfill_seen[c] = true
-				if is_fl:
 					_cells.append(c)
 					if _blood_pools.has(c):
 						_has_pools = true
@@ -563,37 +555,23 @@ class BloodPoolFloor extends Node2D:
 		var n := _noise.get_noise_2d(ox * 1.15, oy * 1.15) * 0.15 + _noise.get_noise_2d(ox * 2.6 + 41.0, oy * 2.6) * 0.045
 		return f + n
 
-	## Bakes smooth contoured curved blood-pool shorelines for the tight bounding box of revealed pool cells.
+	## Bakes subtle wind-swept small indoor sand dunes + smooth contoured curved blood-pool shorelines
+	## for all revealed floor cells in this chunk into one cached linear-filtered ImageTexture.
 	func _rebuild_pool_texture() -> void:
 		_tex_dirty = false
 		_pool_tex = null
 		_pool_rect = Rect2()
-		if not _has_pools or _seen.is_empty():
+		if _seen.is_empty():
 			return
 
 		var min_px := Vector2(INF, INF)
 		var max_px := Vector2(-INF, -INF)
-		var any := false
 		for c: Vector2i in _seen:
-			var near := _blood_pools.has(c)
-			if not near:
-				for dy in range(-1, 2):
-					for dx in range(-1, 2):
-						if _blood_pools.has(c + Vector2i(dx, dy)):
-							near = true
-							break
-					if near:
-						break
-			if not near:
-				continue
-			any = true
 			var ctr := _world.map_to_local(c) - position
 			min_px.x = minf(min_px.x, ctr.x - 36.0)
 			min_px.y = minf(min_px.y, ctr.y - 20.0)
 			max_px.x = maxf(max_px.x, ctr.x + 36.0)
 			max_px.y = maxf(max_px.y, ctr.y + 20.0)
-		if not any:
-			return
 
 		var w := clampi(ceili((max_px.x - min_px.x) / TEXEL_PX), 4, 1024)
 		var h := clampi(ceili((max_px.y - min_px.y) / TEXEL_PX), 4, 1024)
@@ -608,14 +586,24 @@ class BloodPoolFloor extends Node2D:
 		# Gather local pool centers overlapping this chunk (+ 2-cell border) for fast O(k) metaball eval.
 		var expanded_rect := _rect.grow(2)
 		var pool_pts: PackedVector2Array = PackedVector2Array()
-		for pc: Vector2i in _blood_pools:
-			if expanded_rect.has_point(pc):
-				pool_pts.append(Vector2(pc))
-		if pool_pts.is_empty():
-			return
+		if _has_pools:
+			for pc: Vector2i in _blood_pools:
+				if expanded_rect.has_point(pc):
+					pool_pts.append(Vector2(pc))
 		var n_pts := pool_pts.size()
 		var orig_x := float(_origin.x)
 		var orig_y := float(_origin.y)
+
+		# Precompute per-cell interior weight (0.0 next to rock wall -> 1.0 in open chamber floor)
+		# so indoor sand drifts soften naturally against cavern walls without clipping wall feet.
+		var interior_w := {}
+		for c: Vector2i in _seen:
+			var open_n := 0
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					if _floor.has(c + Vector2i(dx, dy)):
+						open_n += 1
+			interior_w[c] = clampf((float(open_n) - 4.0) / 5.0, 0.0, 1.0)
 
 		for py in h:
 			var sy := min_px.y + (float(py) + 0.5) * TEXEL_PX
@@ -625,6 +613,13 @@ class BloodPoolFloor extends Node2D:
 				var sx_term := sx * inv_2hw
 				var u := rx0 + sx_term + sy_term
 				var v := ry0 + sy_term - sx_term
+				var cell_here := Vector2i(floori(u + 0.5), floori(v + 0.5))
+				if not _seen.has(cell_here):
+					continue
+				var ox := u - orig_x
+				var oy := v - orig_y
+
+				# 1. Smooth crimson blood pool metaball check (takes priority over sand dunes).
 				var f := 0.0
 				for k in n_pts:
 					var pp := pool_pts[k]
@@ -633,44 +628,69 @@ class BloodPoolFloor extends Node2D:
 					var d2 := dux * dux + dvy * dvy
 					if d2 < 2.6:
 						f += exp(-d2 / 0.44)
-				if f < 0.16:
+				if f >= 0.16:
+					var pf := f + _noise.get_noise_2d(ox * 1.15, oy * 1.15) * 0.15 + _noise.get_noise_2d(ox * 2.6 + 41.0, oy * 2.6) * 0.045
+					if pf > 0.34:
+						var edge_a := smoothstep(0.34, 0.41, pf)
+						var col: Color
+						if pf < 0.50:
+							var t := smoothstep(0.39, 0.50, pf)
+							col = POOL_BANK.lerp(BLOOD_RIM, t)
+						elif pf < 0.78:
+							var t := smoothstep(0.50, 0.78, pf)
+							col = BLOOD_RIM.lerp(BLOOD_DEEP, t)
+							var rim_band := 1.0 - absf(t * 2.0 - 0.35)
+							if rim_band > 0.0:
+								col = col.lerp(Color(0.92, 0.16, 0.20, col.a), rim_band * 0.22)
+						else:
+							var t := smoothstep(0.78, 1.30, pf)
+							col = BLOOD_DEEP.lerp(BLOOD_ABYSS, t * 0.65)
+						col.a *= edge_a
+						img.set_pixel(px, py, col)
+						continue
+
+				# 2. Subtle wind-swept small indoor sand dunes & gentle drifted mounds over golden SHORE_SAND.
+				var iw := float(interior_w.get(cell_here, 0.0))
+				if iw <= 0.02:
 					continue
-				var cell_here := Vector2i(floori(u + 0.5), floori(v + 0.5))
-				if not _seen.has(cell_here):
+				var pool_fade := 1.0 - smoothstep(0.08, 0.32, f)
+				var env := iw * pool_fade
+				if env <= 0.05:
 					continue
-				var ox := u - orig_x
-				var oy := v - orig_y
-				var pf := f + _noise.get_noise_2d(ox * 1.15, oy * 1.15) * 0.15 + _noise.get_noise_2d(ox * 2.6 + 41.0, oy * 2.6) * 0.045
-				if pf <= 0.34:
+				# Low-frequency chamber mound envelope so small sand dunes cluster organically in drifts.
+				var mound := smoothstep(-0.18, 0.32, _noise.get_noise_2d(ox * 0.32 + 13.0, oy * 0.32 - 9.0))
+				if mound <= 0.04:
 					continue
-				var edge_a := smoothstep(0.34, 0.41, pf)
-				var col: Color
-				if pf < 0.50:
-					var t := smoothstep(0.39, 0.50, pf)
-					col = POOL_BANK.lerp(BLOOD_RIM, t)
-				elif pf < 0.78:
-					var t := smoothstep(0.50, 0.78, pf)
-					col = BLOOD_RIM.lerp(BLOOD_DEEP, t)
-					# Glossy ruby-crimson meniscus highlight hugging the inner curved shoreline.
-					var rim_band := 1.0 - absf(t * 2.0 - 0.35)
-					if rim_band > 0.0:
-						col = col.lerp(Color(0.92, 0.16, 0.20, col.a), rim_band * 0.22)
+				# Curved wind-swept dune crest wave (perpendicular to NW-SE wind axis, gently warped).
+				var warp := _noise.get_noise_2d(ox * 0.48 - 27.0, oy * 0.48 + 19.0) * 1.45
+				var phase := (ox * 0.78 + oy * 0.62) * 1.18 + warp
+				# Asymmetric dune profile: gentle sunlit windward slope, sharper leeward slip-face shadow.
+				var wave := sin(phase) + 0.24 * sin(phase * 2.0 - 0.6)
+				var slope := cos(phase) + 0.48 * cos(phase * 2.0 - 0.6)
+				# Fine wind-ripple shimmer hugging the upper sunlit crest.
+				var crest_hi := smoothstep(0.25, 0.95, wave) * (0.65 + 0.35 * sin((ox * 0.78 + oy * 0.62) * 5.2 + warp * 2.0))
+				var strength := env * mound
+				if slope >= 0.0:
+					var a := clampf((slope * 0.21 + crest_hi * 0.16) * strength, 0.0, 0.39)
+					if a > 0.015:
+						img.set_pixel(px, py, Color(DUNE_CREST.r, DUNE_CREST.g, DUNE_CREST.b, a))
 				else:
-					var t := smoothstep(0.78, 1.30, pf)
-					col = BLOOD_DEEP.lerp(BLOOD_ABYSS, t * 0.65)
-				col.a *= edge_a
-				img.set_pixel(px, py, col)
+					var a := clampf((-slope * 0.29) * strength, 0.0, 0.44)
+					if a > 0.015:
+						img.set_pixel(px, py, Color(DUNE_SHADOW.r, DUNE_SHADOW.g, DUNE_SHADOW.b, a))
 
 		_pool_tex = ImageTexture.create_from_image(img)
 		_pool_rect = Rect2(min_px, Vector2(float(w) * TEXEL_PX, float(h) * TEXEL_PX))
 
 	func _draw() -> void:
-		if not _has_pools or _seen.is_empty():
+		if _seen.is_empty():
 			return
 		if _tex_dirty:
 			_rebuild_pool_texture()
 		if _pool_tex != null:
 			draw_texture_rect(_pool_tex, _pool_rect, false)
+		if not _has_pools:
+			return
 		# Subtle animated glossy crimson surface shimmer & liquid reflections on pool interior cells.
 		for c: Vector2i in _seen:
 			if not _blood_pools.has(c):

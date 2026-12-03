@@ -1945,12 +1945,10 @@ static func _build_corrupted_oasis_layout(layout: Dictionary, core: Dictionary, 
 					if not tried.has(nb) and floor_cells.has(nb):
 						frontier.append(nb)
 
-	# Guarantee charred leaning palms & deadwood logs framing the arrival-room and boss-sanctum blood pools
-	# so both zones unmistakably read as a subterranean corrupted oasis!
+	# Guarantee charred leaning palms framing the arrival-room and boss-sanctum blood pools
+	# so both zones unmistakably read as a subterranean corrupted oasis (no logs cluttering pool rims).
 	var oasis_palms := ["palm_tall_a", "palm_tall_b", "palm_med"]
-	var oasis_logs := ["desert_log", "desert_branch"]
 	var featured_palms := 0
-	var featured_logs := 0
 	for pcell in featured_pool_cells:
 		var in_boss := boss_room.has_area() and boss_room.grow(2).has_point(pcell)
 		for d in _CARDINALS:
@@ -1962,15 +1960,6 @@ static func _build_corrupted_oasis_layout(layout: Dictionary, core: Dictionary, 
 				if try_block_prop.call(nb, pk, "desert_flora", true, in_boss):
 					featured_palms += 1
 					break
-			elif featured_logs < 4 and nb != up_cell and nb != down_cell:
-				var lk := String(oasis_logs[posmod(featured_logs, oasis_logs.size())])
-				prop_cells[nb] = true
-				corrupted_props.append({
-					"cell": nb, "kind": lk, "sheet": "desert_flora",
-					"blocks": false, "tall": false, "flat": false, "boss": in_boss,
-				})
-				featured_logs += 1
-				break
 
 	# 3. Frame the Level 3 boss sanctum entry & perimeter with weathered sandstone pillars,
 	#    carved balustrades, glowing cyan obsidian fins, and creeping purple vines (no doorway arch).
@@ -2047,12 +2036,13 @@ static func _build_corrupted_oasis_layout(layout: Dictionary, core: Dictionary, 
 					ruins_placed += 1
 					break
 
-	# 5. Purple thorny vine clusters & charred reused desert_flora (leaning palms, deadwood, dry shrubs).
+	# 5. Purple thorny vine clusters & charred reused desert_flora (leaning palms, dry shrubs, very sparse logs).
 	var vines := 0
 	var flora := 0
+	var logs_placed := 0
 	var vine_kinds := ["purple_vines_a", "purple_vines_b", "purple_vines_c"]
 	var flora_tall := ["palm_tall_a", "palm_tall_b", "palm_med"]
-	var flora_low := ["desert_log", "desert_branch", "shrub_twig", "shrub_straw"]
+	var flora_low := ["shrub_twig", "shrub_straw", "dry_grass_tuft"]
 	for c in sorted_floor:
 		if blocking_cells.has(c) or prop_cells.has(c) or chest_cells.has(c) or c == up_cell or c == down_cell:
 			continue
@@ -2075,13 +2065,18 @@ static func _build_corrupted_oasis_layout(layout: Dictionary, core: Dictionary, 
 					"blocks": false, "tall": false, "flat": false, "boss": in_boss,
 				})
 				vines += 1
-		elif (wall_adj.has(c) or near_pool) and flora < 18 and h >= 14 and h < 22:
+		elif (wall_adj.has(c) or near_pool) and flora < 16 and h >= 14 and h < 22:
 			if not protected.has(c) and near_pool and h < 17:
 				var pk := String(flora_tall[posmod(h, flora_tall.size())])
 				if try_block_prop.call(c, pk, "desert_flora", true, in_boss):
 					flora += 1
 			else:
-				var lk := String(flora_low[posmod(h, flora_low.size())])
+				var lk: String
+				if not in_boss and logs_placed < 3 and h == 21:
+					lk = "desert_log" if logs_placed % 2 == 0 else "desert_branch"
+					logs_placed += 1
+				else:
+					lk = String(flora_low[posmod(h, flora_low.size())])
 				prop_cells[c] = true
 				corrupted_props.append({
 					"cell": c, "kind": lk, "sheet": "desert_flora",

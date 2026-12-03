@@ -710,11 +710,15 @@ static func ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 
 static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	var r := gen.cell_random(cell, 2)
-	if mine_ready and Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "cave":
-		# Caves and mines: dirt on the floor, black under the rock (MineWalls draws the rock over it).
-		if tile == WorldGenerator.Tile.VOID or tile == WorldGenerator.Tile.WALL or tile == WorldGenerator.Tile.ROCK:
-			return MINE_BLACK
-		return _tp(MINE_FLOOR, Vector2i(cell.x, cell.y))
+	if mine_ready and Dungeons.is_dungeon(cell):
+		var dstyle := gen.dungeons.style_at(cell)
+		if dstyle == "cave" or dstyle == "corrupted_oasis":
+			# Caves, mines, and corrupted_oasis (MineWalls): black under the rock, dirt or golden sand on the floor.
+			if tile == WorldGenerator.Tile.VOID or tile == WorldGenerator.Tile.WALL or tile == WorldGenerator.Tile.ROCK:
+				return MINE_BLACK
+			if dstyle == "corrupted_oasis":
+				return desert_sand_tile(cell) if _rendered else _pick(DIRT, r)
+			return _tp(MINE_FLOOR, Vector2i(cell.x, cell.y))
 	if Upstairs.is_upstairs(cell) and _rendered:
 		return _pick(FLOOR, r) if tile == WorldGenerator.Tile.FLOOR else _tp(COBBLE, cell)  # floorboards, stone walls cut away
 	if tile == WorldGenerator.Tile.VOID and Dungeons.is_dungeon(cell):
@@ -733,6 +737,8 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 				return _pick(GRASS, r)  # the island's lawn runs to the kerb: grass and carpet like its inner cells; IslandKerb draws the paving outside the curve
 			return _pick(GRASS, r)  # garden ground and islands (open cities). (BARE earth patches are lawn too: dirt under the short carpet showed as dark rectangular blotches)
 	if Dungeons.is_dungeon(cell) and gen.dungeons.style_at(cell) == "corrupted_oasis":
+		if mine_ready and not MineWalls.index().is_empty() and (tile == WorldGenerator.Tile.VOID or tile == WorldGenerator.Tile.WALL or tile == WorldGenerator.Tile.ROCK):
+			return MINE_BLACK
 		return desert_sand_tile(cell) if _rendered else _pick(DIRT, r)
 	match tile:
 		WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:  # (marsh: for now the swamp's own water; real marsh art comes through the art ladder)
@@ -1605,17 +1611,17 @@ static func _pick_named(weights: Dictionary, r: float) -> String:
 
 
 # --- Desert overhaul art (reuse-first + dedicated desert sheets) ------------------------------------
-## Source 8: 30-model Desert flora & sculpted desert rock sheet (palms, joshua trees, cacti, airy
+## Source 9: 30-model Desert flora & sculpted desert rock sheet (palms, joshua trees, cacti, airy
 ## shrubs, dry grasses, fallen deadwood, and sculpted desert rocks).
-const DESERT_FLORA_SOURCE := 8
+const DESERT_FLORA_SOURCE := 9
 const DESERT_FLORA_SHEET := "res://assets/rendered/desert_flora.png"
 const DESERT_FLORA_JSON := "res://assets/rendered/desert_flora.json"
 static var desert_flora_ready := false
 static var desert_flora_frames := {}
 static var desert_flora_names := {}
 
-## Source 9: Sunken sandstone ruins (ruin_tower, ruin_arch_gate, ruin_pyramid, ruin_colonnade, ruin_fallen_shrine).
-const DESERT_RUIN_SOURCE := 9
+## Source 10: Sunken sandstone ruins (ruin_tower, ruin_arch_gate, ruin_pyramid, ruin_colonnade, ruin_fallen_shrine).
+const DESERT_RUIN_SOURCE := 10
 const DESERT_RUIN_SHEET := "res://assets/rendered/desert_ruins.png"
 const DESERT_RUIN_JSON := "res://assets/rendered/desert_ruins.json"
 static var desert_ruin_ready := false

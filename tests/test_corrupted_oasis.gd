@@ -245,9 +245,25 @@ func _test_surface_poi_and_dungeon() -> void:
 		_check(not lay.is_empty(), "corrupted_oasis level %d missing" % lvl)
 		if lay.is_empty():
 			continue
+		var level_logs := 0
 		for pr: Dictionary in lay.get("corrupted_props", []):
-			_check(String(pr.get("kind", "")) != "boss_portal_arch",
+			var pk := String(pr.get("kind", ""))
+			_check(pk != "boss_portal_arch",
 				"corrupted_oasis level %d must contain ZERO boss_portal_arch pieces" % lvl)
+			if pk == "desert_log" or pk == "desert_branch":
+				level_logs += 1
+		_check(level_logs <= 3,
+			"corrupted_oasis level %d should keep fallen logs/branches minimal (<= 3, got %d)" % [lvl, level_logs])
+		# Verify desert-hued MineWalls tint & MINE_BLACK under solid rock + SHORE_SAND on floor.
+		_check(MineWalls._wall_tint(lay) == MineWalls.OASIS_WALL_TINT and MineWalls.OASIS_WALL_TINT != Color.WHITE,
+			"corrupted_oasis must tint MineWalls with warm desert-sandstone OASIS_WALL_TINT")
+		if TerrainArt.mine_ready and not MineWalls.index().is_empty():
+			var fl_tile := TerrainArt.ground_tile(gen, lay["up"], WorldGenerator.Tile.FLOOR)
+			_check(TerrainArt.SHORE_SAND.has(fl_tile),
+				"corrupted_oasis floor must stay golden SHORE_SAND (got %s)" % [fl_tile])
+			var void_tile := TerrainArt.ground_tile(gen, lay["up"], WorldGenerator.Tile.VOID)
+			_check(void_tile == TerrainArt.MINE_BLACK,
+				"corrupted_oasis solid VOID/wall cells must use MINE_BLACK under MineWalls (got %s)" % [void_tile])
 		var up: Vector2i = lay["up"]
 		_check(gen.is_walkable(up), "corrupted_oasis level %d up stairs must be walkable" % lvl)
 		var rooms: Array = lay["rooms"]

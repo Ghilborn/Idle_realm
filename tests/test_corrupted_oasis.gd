@@ -27,12 +27,13 @@ func _test_schemas_and_lighting() -> void:
 		var ds: Dictionary = dtypes["corrupted_oasis"]
 		_check(String(ds.get("label", "")) == "The Sunken Maw", "corrupted_oasis label should be 'The Sunken Maw'")
 		_check(String(ds.get("style", "")) == "corrupted_oasis", "corrupted_oasis style should be 'corrupted_oasis'")
-		_check(int(ds.get("level_size", 0)) == 60, "corrupted_oasis level_size should be 60 (got %s)" % [ds.get("level_size")])
+		_check(int(ds.get("level_size", 0)) == 72, "corrupted_oasis level_size should be 72 (got %s)" % [ds.get("level_size")])
 		var lvls: Array = ds.get("levels", [0, 0])
 		_check(int(lvls[0]) == 3 and int(lvls[1]) == 3, "corrupted_oasis levels should be [3, 3]")
 		_check(int(ds.get("danger", 0)) == 8, "corrupted_oasis danger should be 8 (got %s)" % [ds.get("danger")])
 		_check(String(ds.get("boss", "")) == "crimson_wendigo", "corrupted_oasis boss should be 'crimson_wendigo'")
 		_check(Dungeons.is_cave_style("corrupted_oasis"), "Dungeons.is_cave_style('corrupted_oasis') must be true")
+		_check(Dungeons.uses_mine_layout("corrupted_oasis"), "Dungeons.uses_mine_layout('corrupted_oasis') must be true")
 
 	var pdata: Dictionary = Pois.data()
 	var ptypes: Dictionary = pdata.get("types", {})
@@ -236,22 +237,31 @@ func _test_surface_poi_and_dungeon() -> void:
 	_check(surface_kit.light_count >= 14, "CorruptedOasisKit surface should emit crimson crater + cyan fin lights (got %d)" % surface_kit.light_count)
 	surface_kit.free()
 
-	# Validate all 3 dungeon levels: 60x60 bounds, 4-connected BFS, blocking blood pools & props,
-	# Level 3 boss sanctum (framed by pillars/balustrades/fins/blood pools, ZERO boss_portal_arch),
-	# boss chest, and crimson_wendigo spawner slot.
+	# Validate all 3 MineLayout organic dungeon levels: zero blood pools, zero palm trees, minimal logs,
+	# desert-hued MineWalls, 4-connected BFS, and a colossal wide-open Level 3 Crimson Wendigo boss cavern!
 	var total_blood_pools := 0
+	var total_dungeon_palms := 0
 	for lvl in range(1, 4):
 		var lay := gen.dungeons.level(poi["id"], lvl)
 		_check(not lay.is_empty(), "corrupted_oasis level %d missing" % lvl)
 		if lay.is_empty():
 			continue
+		_check(bool(lay.get("organic", false)), "corrupted_oasis level %d must use MineLayout (organic=true)" % lvl)
+		_check(int(lay.get("raw_violations", 999)) == 0,
+			"corrupted_oasis level %d MineLayout must have 0 shape violations (got %d)" % [lvl, int(lay.get("raw_violations", -1))])
 		var level_logs := 0
+		var level_palms := 0
 		for pr: Dictionary in lay.get("corrupted_props", []):
 			var pk := String(pr.get("kind", ""))
 			_check(pk != "boss_portal_arch",
 				"corrupted_oasis level %d must contain ZERO boss_portal_arch pieces" % lvl)
 			if pk == "desert_log" or pk == "desert_branch":
 				level_logs += 1
+			if pk.begins_with("palm_"):
+				level_palms += 1
+		total_dungeon_palms += level_palms
+		_check(level_palms == 0,
+			"corrupted_oasis level %d must contain ZERO palm trees (got %d)" % [lvl, level_palms])
 		_check(level_logs <= 3,
 			"corrupted_oasis level %d should keep fallen logs/branches minimal (<= 3, got %d)" % [lvl, level_logs])
 		# Verify desert-hued MineWalls tint & MINE_BLACK under solid rock + SHORE_SAND on floor.
@@ -265,16 +275,17 @@ func _test_surface_poi_and_dungeon() -> void:
 			_check(void_tile == TerrainArt.MINE_BLACK,
 				"corrupted_oasis solid VOID/wall cells must use MINE_BLACK under MineWalls (got %s)" % [void_tile])
 		var up: Vector2i = lay["up"]
-		_check(gen.is_walkable(up), "corrupted_oasis level %d up stairs must be walkable" % lvl)
-		var rooms: Array = lay["rooms"]
-		_check(rooms.size() >= 5, "corrupted_oasis level %d should have multiple chambers (got %d)" % [lvl, rooms.size()])
-		_check(lay.has("down") == (lvl < 3), "corrupted_oasis level %d down-stairs presence mismatch" % lvl)
+		_check(gen.is_walkable(up), "corrupted_oasis level %d up tunnel mouth must be walkable" % lvl)
+		_check(gen.is_walkable(gen.dungeons.start_cell(poi["id"], lvl)),
+			"corrupted_oasis level %d start_cell must be walkable" % lvl)
+		var caverns: Array = lay.get("caverns", [])
+		_check(caverns.size() >= 3, "corrupted_oasis level %d should have multiple MineLayout caverns (got %d)" % [lvl, caverns.size()])
+		_check(lay.has("down") == (lvl < 3), "corrupted_oasis level %d down-decline presence mismatch" % lvl)
 
-		# Verify blood pools block movement cleanly without breaking connectivity.
+		# Verify zero blood water / blood pools inside the dungeon.
 		var pools: Dictionary = lay.get("blood_pools", {})
 		total_blood_pools += pools.size()
-		for pc: Vector2i in pools:
-			_check(not gen.is_walkable(pc), "blood pool cell %s on level %d must block movement" % [pc, lvl])
+		_check(pools.is_empty(), "corrupted_oasis level %d must have ZERO blood pools (got %d)" % [lvl, pools.size()])
 
 		# Full 4-connected BFS connectivity across walkable floor cells.
 		var floor_cells: Dictionary = lay["floor_cells"]
@@ -292,10 +303,12 @@ func _test_surface_poi_and_dungeon() -> void:
 					visited[nb] = true
 					q.append(nb)
 		if lvl < 3:
-			_check(visited.has(lay["down"]), "corrupted_oasis level %d down stairs must be 4-connected to up" % lvl)
-		for ri in rooms.size():
-			_check(visited.has((rooms[ri] as Rect2i).get_center()),
-				"corrupted_oasis level %d room %d center must be 4-connected to up" % [lvl, ri])
+			_check(visited.has(lay["down"]), "corrupted_oasis level %d down decline must be 4-connected to up" % lvl)
+		for ci in caverns.size():
+			var cc: Vector2i = (caverns[ci] as Dictionary)["center"]
+			if floor_cells.has(cc):
+				_check(visited.has(cc),
+					"corrupted_oasis level %d cavern %d center must be 4-connected to up" % [lvl, ci])
 		for cc: Vector2i in chest_cells:
 			var adj := 0
 			for dir: Vector2i in WorldMap.NEIGHBOURS:
@@ -305,14 +318,25 @@ func _test_surface_poi_and_dungeon() -> void:
 
 		if lvl == 3:
 			var br: Rect2i = lay["boss_room"]
-			_check(br.has_area() and br.size.x >= 10 and br.size.y >= 10,
-				"corrupted_oasis level 3 boss_room must be spacious for dancer boss (got %s)" % [br.size])
+			var bcav: Dictionary = lay.get("boss_cavern", {})
+			_check(not bcav.is_empty() and float(bcav.get("radius", 0.0)) >= 16.5,
+				"corrupted_oasis level 3 must have an extremely large boss cavern (radius >= 16.5, got %.1f)" % float(bcav.get("radius", 0.0)))
+			_check(br.has_area() and br.size.x >= 22 and br.size.y >= 22,
+				"corrupted_oasis level 3 boss_room core must be colossal (>= 22x22, got %s)" % [br.size])
+			var bc_ctr: Vector2i = bcav.get("center", br.get_center())
+			var bc_r: float = float(bcav.get("radius", 17.0))
+			var open_arena := 0
+			for fc: Vector2i in floor_cells:
+				if Vector2(fc - bc_ctr).length() <= bc_r and not blocking.has(fc):
+					open_arena += 1
+			_check(open_arena >= 650,
+				"corrupted_oasis level 3 boss cavern must provide >= 650 open walkable floor cells (got %d)" % open_arena)
 			_check(not lay.has("boss_portal"), "corrupted_oasis level 3 must NOT place a boss_portal_arch")
 			_check(lay.has("boss_sanctum_entry") and gen.is_walkable(lay["boss_sanctum_entry"]),
 				"corrupted_oasis level 3 sanctum entry threshold must remain walkable")
 			_check((lay["chests"] as Array).any(func(c: Dictionary) -> bool: return bool(c.get("boss", false))),
 				"corrupted_oasis level 3 must include a boss chest")
-			# BloodPoolFloor (smooth contoured ImageTexture + z=-3 SandUnderfill) + CorruptedOasisKit + stairs smoke check.
+			# BloodPoolFloor (indoor sand dunes ImageTexture + z=-3 SandUnderfill) + CorruptedOasisKit smoke check.
 			var boss_chunk := world.cell_to_chunk(br.get_center())
 			var crect := Rect2i(boss_chunk * world.chunk_size, Vector2i(world.chunk_size, world.chunk_size))
 			var bfloor := CaveEdges.BloodPoolFloor.new()
@@ -322,18 +346,12 @@ func _test_surface_poi_and_dungeon() -> void:
 			var ufill := bfloor.get_node_or_null("SandUnderfill")
 			_check(ufill != null and (ufill as Node2D).z_index == -3,
 				"BloodPoolFloor must attach z_index=-3 SandUnderfill to eliminate 1-px black seams")
-			if bfloor._has_pools:
-				_check(bfloor._pool_tex != null, "BloodPoolFloor must bake smooth curved ImageTexture for pools")
+			_check(not bfloor._has_pools and bfloor._pool_tex != null,
+				"BloodPoolFloor must render indoor sand dunes texture with zero blood pools")
 			var dkit := PoiManager.CorruptedOasisKit.new()
 			world.add_child(dkit)
 			dkit.setup_dungeon(world, lay, crect)
 			_check(dkit.light_count >= 1, "level 3 boss sanctum chunk should spawn localized crimson lights")
-			var st_prop := PropArt.new()
-			st_prop.dungeons = gen.dungeons
-			st_prop.setup(world, up, "stairs_up")
-			_check(not st_prop.crypt_kit_spec().is_empty(),
-				"corrupted_oasis stairs_up must resolve rendered Kit v3 dungeon_props art")
-			st_prop.free()
 			bfloor.free()
 			dkit.free()
 
@@ -361,7 +379,8 @@ func _test_surface_poi_and_dungeon() -> void:
 				spawner._alive.clear()
 			spawner.free()
 
-	_check(total_blood_pools >= 6, "corrupted_oasis levels should generate blocking blood-red pools (total=%d)" % total_blood_pools)
+	_check(total_blood_pools == 0, "corrupted_oasis dungeon must have ZERO blood pools (total=%d)" % total_blood_pools)
+	_check(total_dungeon_palms == 0, "corrupted_oasis dungeon must have ZERO palm trees (total=%d)" % total_dungeon_palms)
 	world.free()
 
 

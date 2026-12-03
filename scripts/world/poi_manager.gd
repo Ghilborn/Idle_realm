@@ -1205,12 +1205,12 @@ class CorruptedOasisKit extends Node2D:
 				var dn_c: Vector2i = _layout["down"]
 				if _rect.has_point(dn_c) and (show_all or _world.is_shown(dn_c)):
 					_add_light(float(dn_c.x), float(dn_c.y), 14.0, 115.0, PORTAL_RUBY, 0.06, 0.52)
-			# Subtle ruby-shadow accent at center of Level 3 boss_room (never floods the sandstone floor).
+			# Ominous ruby-shadow glow across the colossal Level 3 boss cavern center.
 			var br: Rect2i = _layout.get("boss_room", Rect2i())
 			if br.has_area():
 				var bc := br.get_center()
 				if _rect.has_point(bc) and (show_all or _world.is_shown(bc)):
-					_add_light(float(bc.x), float(bc.y), 24.0, 160.0, PORTAL_RUBY, 0.06, 0.28)
+					_add_light(float(bc.x), float(bc.y), 28.0, 300.0, PORTAL_RUBY, 0.06, 0.42)
 
 		if not decal_items.is_empty():
 			_decal_layer = BogKit._BogDrawLayer.new()

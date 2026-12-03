@@ -138,7 +138,7 @@ func level(region: Vector2i, lvl: int) -> Dictionary:
 
 ## Types whose levels come from MineLayout (organic tunnels, no stairs).
 static func uses_mine_layout(dungeon_type: String) -> bool:
-	return dungeon_type == "cave" or dungeon_type == "mine"
+	return dungeon_type == "cave" or dungeon_type == "mine" or dungeon_type == "corrupted_oasis"
 
 
 ## Like level(), but a cave or mine level that is not made yet is started on a worker thread and {}
@@ -625,20 +625,23 @@ func _generate_mine(region: Vector2i, lvl: int, d: Dictionary, spec: Dictionary)
 	var rooms: Array[Rect2i] = []
 	for r: Rect2i in raw["rooms"]:
 		rooms.append(Rect2i(r.position + o, r.size))
+	var style := String(spec.get("style", "cave"))
+	var is_oasis := style == "corrupted_oasis"
 	var ores := {}
 	for c: Vector2i in (raw["ores"] as Dictionary):
 		ores[c + o] = (raw["ores"] as Dictionary)[c]
 	var blocking := {}
-	for c: Vector2i in (raw["blocking_cells"] as Dictionary):
-		blocking[c + o] = true
 	var decor := {}
-	for c: Vector2i in raw["pillars"]:
-		decor[c + o] = true
+	if not is_oasis:
+		for c: Vector2i in (raw["blocking_cells"] as Dictionary):
+			blocking[c + o] = true
+		for c: Vector2i in raw["pillars"]:
+			decor[c + o] = true
 	var crystals := {}
 	for c: Vector2i in (raw["crystals"] as Dictionary):
 		crystals[c + o] = "crystal"
 	var layout := {
-		"region": region, "level": lvl, "type": d["type"], "style": "cave", "levels": int(d["levels"]), "organic": true,
+		"region": region, "level": lvl, "type": d["type"], "style": style, "levels": int(d["levels"]), "organic": true,
 		"floor_cells": floor_cells, "rooms": rooms, "up": (raw["up"] as Vector2i) + o, "boss_room": Rect2i(),
 		"chests": [], "chest_cells": {}, "npc_specs": [],
 		"ores": ores, "crystals": crystals, "decor": decor, "blocking_cells": blocking, "mineable": bool(spec.get("mineable", false)),
@@ -646,8 +649,55 @@ func _generate_mine(region: Vector2i, lvl: int, d: Dictionary, spec: Dictionary)
 		"track": _shift(raw["track"], o), "miner_cells": _shift(raw["miner_spots"], o), "caverns": [],
 		"raw_violations": int(raw["violations"]),
 	}
+	var boss_cv: Dictionary = {}
 	for cv: Dictionary in raw["caverns"]:
-		(layout["caverns"] as Array).append({"center": (cv["center"] as Vector2i) + o, "radius": cv["radius"], "hall": cv["hall"]})
+		var shifted_cv := {
+			"center": (cv["center"] as Vector2i) + o,
+			"radius": float(cv["radius"]),
+			"hall": bool(cv["hall"]),
+			"boss": bool(cv.get("boss", false)),
+		}
+		(layout["caverns"] as Array).append(shifted_cv)
+		if bool(shifted_cv["boss"]):
+			boss_cv = shifted_cv
+	if is_oasis and lvl == int(d["levels"]) and String(spec.get("boss", "")) != "":
+		if boss_cv.is_empty() and not (layout["caverns"] as Array).is_empty():
+			# Fallback to the largest cavern if boss flag wasn't set.
+			for cv: Dictionary in layout["caverns"]:
+				if boss_cv.is_empty() or float(cv["radius"]) > float(boss_cv["radius"]):
+					boss_cv = cv
+		if not boss_cv.is_empty():
+			var bc: Vector2i = boss_cv["center"]
+			var br_rad: float = float(boss_cv["radius"])
+			var r_in := maxi(11, floori(br_rad * 0.72))
+			var br := Rect2i(bc - Vector2i(r_in, r_in), Vector2i(r_in * 2 + 1, r_in * 2 + 1))
+			layout["boss_room"] = br
+			layout["boss_cavern"] = boss_cv
+			# Ensure rooms[0] is the entry/approach cavern (skipped by MonsterSpawner) and the colossal
+			# boss_room sits at rooms[-1] with exact Rect2i equality so MonsterSpawner emits the boss slot.
+			var reordered: Array[Rect2i] = []
+			var up_pos: Vector2i = layout["up"]
+			var entry_idx := -1
+			var entry_d := INF
+			for i in rooms.size():
+				var r: Rect2i = rooms[i]
+				if r.get_center() == bc:
+					continue
+				var dd := Vector2(r.get_center() - up_pos).length()
+				if dd < entry_d:
+					entry_d = dd
+					entry_idx = i
+			if entry_idx >= 0:
+				reordered.append(rooms[entry_idx])
+			for i in rooms.size():
+				var r: Rect2i = rooms[i]
+				if i == entry_idx or r.get_center() == bc:
+					continue
+				reordered.append(r)
+			if reordered.is_empty():
+				reordered.append(Rect2i(up_pos - Vector2i(2, 2), Vector2i(5, 5)))
+			reordered.append(br)
+			layout["rooms"] = reordered
 	if raw.has("down"):
 		layout["down"] = (raw["down"] as Vector2i) + o
 		layout["decline_dir"] = raw["decline_dir"]
@@ -672,9 +722,11 @@ func _generate_mine(region: Vector2i, lvl: int, d: Dictionary, spec: Dictionary)
 	for c: Vector2i in layout["track"]:
 		on_track[c] = true
 	var cand: Array[Vector2i] = []
+	var boss_cand: Array[Vector2i] = []
 	for cv: Dictionary in layout["caverns"]:
 		var cc: Vector2i = cv["center"]
 		var rr := int(ceil(float(cv["radius"])))
+		var is_bcv := bool(cv.get("boss", false))
 		for y in range(cc.y - rr, cc.y + rr + 1):
 			for x in range(cc.x - rr, cc.x + rr + 1):
 				var c := Vector2i(x, y)
@@ -683,7 +735,11 @@ func _generate_mine(region: Vector2i, lvl: int, d: Dictionary, spec: Dictionary)
 				if Vector2(c - (layout["up"] as Vector2i)).length() <= 6.0:
 					continue
 				if _open_around(floor_cells, c, 2) >= 13 and _open_around(floor_cells, c, 1) <= 8:
-					cand.append(c)
+					if is_bcv:
+						if Vector2(c - cc).length() >= 7.0:
+							boss_cand.append(c)
+					else:
+						cand.append(c)
 	if not cand.is_empty():
 		for _i in crng.randi_range(int(per[0]), int(per[1])):
 			if cand.is_empty():
@@ -692,11 +748,27 @@ func _generate_mine(region: Vector2i, lvl: int, d: Dictionary, spec: Dictionary)
 			cand.erase(c)
 			(layout["chests"] as Array).append({"cell": c, "locked": crng.randf() < locked_chance, "boss": false, "level": lvl})
 			(layout["chest_cells"] as Dictionary)[c] = true
+	if is_oasis and (layout["boss_room"] as Rect2i).has_area():
+		var b_chest := Vector2i(-999999, -999999)
+		if not boss_cand.is_empty():
+			b_chest = boss_cand[crng.randi_range(0, boss_cand.size() - 1)]
+		else:
+			var bc: Vector2i = (layout["boss_room"] as Rect2i).get_center()
+			for off: Vector2i in [Vector2i(8, 0), Vector2i(-8, 0), Vector2i(0, -8), Vector2i(0, 8), Vector2i(5, -5)]:
+				if floor_cells.has(bc + off) and not (layout["chest_cells"] as Dictionary).has(bc + off):
+					b_chest = bc + off
+					break
+		if b_chest.x > -900000:
+			(layout["chests"] as Array).append({"cell": b_chest, "locked": false, "boss": true, "level": lvl})
+			(layout["chest_cells"] as Dictionary)[b_chest] = true
+	if is_oasis:
+		_build_corrupted_oasis_layout(layout, {}, _g().world_seed)
 	layout["floor_list"] = floor_cells.keys()  # (explore targets are picked from it)
 	layout["arrive"] = arrival_in(layout, false)  # (where a hero comes out coming down into this level)
 	if layout.has("down"):
 		layout["arrive_down"] = arrival_in(layout, true)  # (and coming back up into the level above)
-	_populate_miners(layout, spec, d)
+	if not is_oasis:
+		_populate_miners(layout, spec, d)
 	if async_prewarm:
 		for other in range(1, int(d["levels"]) + 1):
 			prewarm(region, other)  # (the way down and back up is made before it is needed)
@@ -1773,15 +1845,17 @@ static func _swamp_level_connected(floor_cells: Dictionary, blocking_cells: Dict
 
 # --- Corrupted Oasis architecture (`style == "corrupted_oasis"`, "The Sunken Maw") ---------------
 
-## Deterministically populates `floor_kind`, `blood_pools`, `oasis_floor_seed`, `corrupted_props`,
-## and `blocking_cells` for `style == "corrupted_oasis"` dungeon levels.
-## Blood-red pools and blocking vine/pillar/balustrade/ruin props are strictly visual & blocking
-## scenery (zero floor-trap damage/slowdown), and every blocking cell is verified against
-## `_swamp_level_connected` so `up`, `down`, room centers, boss sanctum, and chests stay 100% connected.
+## Deterministically populates `floor_kind`, `blood_pools` (empty — zero blood water), `oasis_floor_seed`,
+## `corrupted_props` (zero palm trees, minimal logs), and `blocking_cells` for `MineLayout`-based
+## `style == "corrupted_oasis"` ("The Sunken Maw") dungeon levels.
+## Keeps the colossal Level 3 boss cavern wide open in the center for the Crimson Wendigo dancer fight,
+## framing only its outer sandstone cavern perimeter with columns, balustrades, obsidian fins, and vines.
 static func _build_corrupted_oasis_layout(layout: Dictionary, core: Dictionary, world_seed: int) -> void:
 	var floor_cells: Dictionary = layout["floor_cells"]
+	var caverns: Array = layout.get("caverns", [])
 	var rooms: Array = layout["rooms"]
 	var boss_room: Rect2i = layout["boss_room"]
+	var boss_cavern: Dictionary = layout.get("boss_cavern", {})
 	var region: Vector2i = layout["region"]
 	var lvl: int = int(layout["level"])
 	var o := origin(region, lvl)
@@ -1794,58 +1868,58 @@ static func _build_corrupted_oasis_layout(layout: Dictionary, core: Dictionary, 
 		sorted_floor.append(c)
 	sorted_floor.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
 
-	var cell_room := {}
-	for ri in rooms.size():
-		var r: Rect2i = rooms[ri]
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
-				cell_room[Vector2i(x, y)] = ri
-
 	var up_cell: Vector2i = layout["up"]
 	var down_cell: Vector2i = layout.get("down", Vector2i(-999999, -999999))
 	var chest_cells: Dictionary = layout["chest_cells"]
-	var boss_center := boss_room.get_center() if boss_room.has_area() else Vector2i(-999999, -999999)
+	var boss_center: Vector2i = boss_cavern.get("center", boss_room.get_center()) if (not boss_cavern.is_empty() or boss_room.has_area()) else Vector2i(-999999, -999999)
+	var boss_rad: float = float(boss_cavern.get("radius", 0.0))
 
-	# Identify wall-adjacent cells and room doorway cells.
+	# Identify wall-adjacent floor cells (distance 1 from cavern rock) & 2-from-wall cells.
 	var wall_adj := {}
+	var wall_near := {}
 	for c in sorted_floor:
 		for d in _CARDINALS:
 			if not floor_cells.has(c + d):
 				wall_adj[c] = true
 				break
+	for c in sorted_floor:
+		if wall_adj.has(c):
+			wall_near[c] = true
+			continue
+		for d in _CARDINALS:
+			if wall_adj.has(c + d):
+				wall_near[c] = true
+				break
 
+	# Protect portals, tunnel stubs, chests, cavern centers, and the wide-open interior of the colossal boss cavern!
 	var protected := {}
-	_mark_chebyshev(protected, up_cell, 2)
+	_mark_chebyshev(protected, up_cell, 3)
+	for ec: Vector2i in layout.get("entry_cells", []):
+		_mark_chebyshev(protected, ec, 2)
 	if down_cell.x > -900000:
-		_mark_chebyshev(protected, down_cell, 2)
+		_mark_chebyshev(protected, down_cell, 3)
+	for dc: Vector2i in layout.get("decline_cells", []):
+		_mark_chebyshev(protected, dc, 2)
 	for ch_cell: Vector2i in chest_cells:
-		_mark_chebyshev(protected, ch_cell, 1)
-
-	var boss_doorways: Array[Vector2i] = []
-	for ri in rooms.size():
-		var r: Rect2i = rooms[ri]
-		var is_boss_r := boss_room.has_area() and r == boss_room
-		_mark_chebyshev(protected, r.get_center(), 3 if is_boss_r else 1)
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
-				var c := Vector2i(x, y)
-				if x > r.position.x and x < r.end.x - 1 and y > r.position.y and y < r.end.y - 1:
-					continue
-				for d in _CARDINALS:
-					var nb := c + d
-					if floor_cells.has(nb) and not r.has_point(nb) and core.has(nb):
-						_mark_chebyshev(protected, c, 1)
-						if is_boss_r:
-							boss_doorways.append(c)
-						break
+		_mark_chebyshev(protected, ch_cell, 2)
+	for cv: Dictionary in caverns:
+		_mark_chebyshev(protected, cv["center"] as Vector2i, 2)
+	if boss_rad > 0.0:
+		# Keep the massive central combat arena completely clear of blocking obstacles (r < boss_rad - 4.0).
+		var arena_r := maxf(6.0, boss_rad - 4.0)
+		var ri := ceili(arena_r)
+		for dy in range(-ri, ri + 1):
+			for dx in range(-ri, ri + 1):
+				if Vector2(dx, dy).length() <= arena_r:
+					protected[boss_center + Vector2i(dx, dy)] = true
 
 	var floor_kind := {}
-	var blood_pools := {}
-	var blocking_cells := {}
+	var blood_pools := {}  # Zero blood water inside the desert dungeon.
+	var blocking_cells: Dictionary = layout.get("blocking_cells", {})
 	var prop_cells := {}
 	var corrupted_props: Array[Dictionary] = []
 
-	# 1. Golden rippled sand floor + organic dark scorched earth patches.
+	# 1. Golden sand floor with subtle indoor sand dunes (rendered by BloodPoolFloor) & sparse wall-edge scorch.
 	var scorch_noise := FastNoiseLite.new()
 	scorch_noise.seed = seed_base & 0x7fffffff
 	scorch_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -1855,17 +1929,28 @@ static func _build_corrupted_oasis_layout(layout: Dictionary, core: Dictionary, 
 
 	for c in sorted_floor:
 		var nv := scorch_noise.get_noise_2d(float(c.x - o.x), float(c.y - o.y))
-		var in_boss := boss_room.has_area() and boss_room.has_point(c)
-		if (in_boss and nv > 0.12) or nv > 0.24:
+		if wall_near.has(c) and nv > 0.28:
 			floor_kind[c] = "scorched"
 		else:
 			floor_kind[c] = "sand"
 
+	# Build connectivity anchor list (all cavern centers + chests + up/down) for fast connectivity verification.
+	var room_centers: Array[Rect2i] = []
+	for cv: Dictionary in caverns:
+		var cc: Vector2i = cv["center"]
+		if floor_cells.has(cc):
+			room_centers.append(Rect2i(cc, Vector2i.ONE))
+	if room_centers.is_empty():
+		room_centers.assign(rooms)
+
 	var try_block_prop := func(c: Vector2i, kind: String, sheet: String, tall: bool, in_boss: bool) -> bool:
 		if not floor_cells.has(c) or protected.has(c) or blocking_cells.has(c) or prop_cells.has(c) or chest_cells.has(c):
 			return false
+		# Never choke narrow winding tunnels (require >= 6 open 3x3 neighbours).
+		if _open_around(floor_cells, c, 1) < 6:
+			return false
 		blocking_cells[c] = true
-		if not _swamp_level_connected(floor_cells, blocking_cells, chest_cells, rooms, up_cell, down_cell):
+		if not _swamp_level_connected(floor_cells, blocking_cells, chest_cells, room_centers, up_cell, down_cell):
 			blocking_cells.erase(c)
 			return false
 		prop_cells[c] = true
@@ -1875,187 +1960,127 @@ static func _build_corrupted_oasis_layout(layout: Dictionary, core: Dictionary, 
 		})
 		return true
 
-	# 2. Blocking blood-red corrupted oasis pools (purely visual/blocking scenery; zero floor traps).
-	#    Carve organic 3-9 cell pools inside spacious chamber side bays & flanking the boss sanctum.
-	var try_pool_cell := func(c: Vector2i) -> bool:
-		if not floor_cells.has(c) or protected.has(c) or blocking_cells.has(c) or chest_cells.has(c):
-			return false
-		# Keep narrow core corridors open so hero paths cleanly around pools.
-		if not cell_room.has(c) and core.has(c):
-			return false
-		blocking_cells[c] = true
-		if not _swamp_level_connected(floor_cells, blocking_cells, chest_cells, rooms, up_cell, down_cell):
-			blocking_cells.erase(c)
-			return false
-		blood_pools[c] = true
-		floor_kind[c] = "blood_pool"
-		return true
-
-	var pool_seeds: Array[Vector2i] = []
-	var featured_pool_cells: Array[Vector2i] = []
-	for ri in rooms.size():
-		var r: Rect2i = rooms[ri]
-		var is_boss_r := boss_room.has_area() and r == boss_room
-		if ri == 0:
-			# Guarantee 1-2 dramatic blood-red corrupted oasis pools right in the Level 1/arrival chamber
-			# (offset 2-4 cells from up_cell so immediately visible without blocking arrival).
-			var p0 := r.position
-			var p1 := r.end - Vector2i.ONE
-			for cand: Vector2i in [
-				Vector2i(p0.x + 1, p0.y + 1), Vector2i(p1.x - 1, p0.y + 1),
-				Vector2i(p0.x + 1, p1.y - 1), Vector2i(p1.x - 1, p1.y - 1),
-				up_cell + Vector2i(-3, -1), up_cell + Vector2i(3, -1),
-				up_cell + Vector2i(-3, 1), up_cell + Vector2i(3, 1),
-			]:
-				if floor_cells.has(cand) and not protected.has(cand):
-					pool_seeds.append(cand)
-					if pool_seeds.size() >= 2:
-						break
-		elif is_boss_r:
-			# Dramatic twin blood pools flanking the Crimson Wendigo sanctum (visible near boss & portal!).
-			pool_seeds.append(Vector2i(r.position.x + 2, r.position.y + 2))
-			pool_seeds.append(Vector2i(r.end.x - 3, r.position.y + 2))
-			pool_seeds.append(Vector2i(r.position.x + 2, r.end.y - 3))
-		elif r.size.x >= 7 and r.size.y >= 7 and posmod(hash([seed_base, "pool_rm", ri]), 10) < 7:
-			var px := r.position.x + 1 if posmod(ri, 2) == 0 else r.end.x - 2
-			var py := r.position.y + 1 if posmod(ri / 2, 2) == 0 else r.end.y - 2
-			pool_seeds.append(Vector2i(px, py))
-
-	for si in pool_seeds.size():
-		var seed_c := pool_seeds[si]
-		var in_featured := (rooms.size() > 0 and (rooms[0] as Rect2i).grow(2).has_point(seed_c)) \
-			or (boss_room.has_area() and boss_room.grow(2).has_point(seed_c))
-		var want_cells := rng.randi_range(5, 8) if in_featured else rng.randi_range(4, 7)
-		var frontier: Array[Vector2i] = [seed_c]
-		var placed := 0
-		var tried := {}
-		while placed < want_cells and not frontier.is_empty():
-			var idx := rng.randi_range(0, frontier.size() - 1)
-			var cur: Vector2i = frontier[idx]
-			frontier.remove_at(idx)
-			if tried.has(cur):
-				continue
-			tried[cur] = true
-			if try_pool_cell.call(cur):
-				placed += 1
-				if in_featured:
-					featured_pool_cells.append(cur)
-				for d in _CARDINALS:
-					var nb := cur + d
-					if not tried.has(nb) and floor_cells.has(nb):
-						frontier.append(nb)
-
-	# Guarantee charred leaning palms framing the arrival-room and boss-sanctum blood pools
-	# so both zones unmistakably read as a subterranean corrupted oasis (no logs cluttering pool rims).
-	var oasis_palms := ["palm_tall_a", "palm_tall_b", "palm_med"]
-	var featured_palms := 0
-	for pcell in featured_pool_cells:
-		var in_boss := boss_room.has_area() and boss_room.grow(2).has_point(pcell)
-		for d in _CARDINALS:
-			var nb := pcell + d
-			if not floor_cells.has(nb) or blocking_cells.has(nb) or prop_cells.has(nb) or chest_cells.has(nb):
-				continue
-			if featured_palms < 5 and not protected.has(nb):
-				var pk := String(oasis_palms[posmod(featured_palms, oasis_palms.size())])
-				if try_block_prop.call(nb, pk, "desert_flora", true, in_boss):
-					featured_palms += 1
-					break
-
-	# 3. Frame the Level 3 boss sanctum entry & perimeter with weathered sandstone pillars,
-	#    carved balustrades, glowing cyan obsidian fins, and creeping purple vines (no doorway arch).
+	# 2. Colossal Level 3 Boss Cavern perimeter framing (outer rim ONLY — center stays 100% wide open!).
 	var sanctum_entry := Vector2i(-999999, -999999)
-	if boss_room.has_area():
-		if not boss_doorways.is_empty():
-			sanctum_entry = boss_doorways[boss_doorways.size() / 2]
-		else:
-			sanctum_entry = Vector2i(boss_center.x, boss_room.position.y + 1)
-		var br0 := boss_room.position
-		var br1 := boss_room.end - Vector2i.ONE
-		# Frame the sanctum entry flanks with weathered sandstone pillars, balustrades, and vines.
-		var entry_horiz := sanctum_entry.y <= br0.y + 1 or sanctum_entry.y >= br1.y - 1
-		var flank_offsets: Array[Vector2i] = [Vector2i(-2, 0), Vector2i(2, 0), Vector2i(-2, 1), Vector2i(2, 1)]
-		if not entry_horiz:
-			flank_offsets = [Vector2i(0, -2), Vector2i(0, 2), Vector2i(1, -2), Vector2i(1, 2)]
-		for fi in flank_offsets.size():
-			var fc := sanctum_entry + flank_offsets[fi]
-			if not boss_room.has_point(fc):
+	if boss_rad > 0.0:
+		# Find the tunnel mouth leading into the colossal boss cavern (closest rim cell to `up_cell`).
+		var best_ed := INF
+		for c in sorted_floor:
+			var dc := Vector2(c - boss_center).length()
+			if dc >= boss_rad - 3.5 and dc <= boss_rad + 1.5 and not chest_cells.has(c) and not blocking_cells.has(c):
+				var du := Vector2(c - up_cell).length()
+				if du < best_ed:
+					best_ed = du
+					sanctum_entry = c
+		if sanctum_entry.x > -900000:
+			_mark_chebyshev(protected, sanctum_entry, 3)
+
+		# Collect outer-perimeter cells hugging the colossal boss cavern wall (`r >= boss_rad - 3.8`).
+		var boss_rim: Array[Vector2i] = []
+		for c in sorted_floor:
+			var dc := Vector2(c - boss_center).length()
+			if dc >= boss_rad - 3.8 and dc <= boss_rad + 2.5 and wall_near.has(c) and not protected.has(c):
+				boss_rim.append(c)
+		# Evenly distribute sandstone pillars, glowing cyan obsidian fins, and balustrades around the colossal rim.
+		var placed_rim: Array[Vector2i] = []
+		var far_from_rim := func(c: Vector2i, min_d: float) -> bool:
+			var d2 := min_d * min_d
+			for p in placed_rim:
+				if Vector2(c - p).length_squared() < d2:
+					return false
+			return true
+		var fins_b := 0
+		var pillars_b := 0
+		var bals_b := 0
+		for i in boss_rim.size():
+			var c := boss_rim[posmod(i * 7 + 3, boss_rim.size())]
+			if not far_from_rim.call(c, 4.8):
 				continue
-			if fi < 2:
-				var pk := "cavern_pillar_a" if fi == 0 else "cavern_pillar_b"
-				try_block_prop.call(fc, pk, "corrupted_oasis", true, true)
-			else:
-				var bk := "sandstone_balustrade_x" if entry_horiz else "sandstone_balustrade_y"
-				try_block_prop.call(fc, bk, "corrupted_oasis", false, true)
-		# Flanking obsidian cyan fins, carved balustrades, and cavern pillars around the Boss Sanctum perimeter.
-		for fc: Vector2i in [
-			Vector2i(br0.x + 2, br0.y + 1), Vector2i(br1.x - 2, br0.y + 1),
-			Vector2i(br0.x + 1, br1.y - 2), Vector2i(br1.x - 1, br1.y - 2),
-		]:
-			var fk := "obsidian_fin_cyan_a" if posmod(fc.x + fc.y, 2) == 0 else "obsidian_fin_cyan_b"
-			try_block_prop.call(fc, fk, "corrupted_oasis", true, true)
-		for pc: Vector2i in [
-			Vector2i(br0.x + 2, br0.y + 3), Vector2i(br1.x - 2, br0.y + 3),
-			Vector2i(br0.x + 2, br1.y - 2), Vector2i(br1.x - 2, br1.y - 2),
-		]:
-			var pk := "cavern_pillar_a" if posmod(pc.x, 2) == 0 else "cavern_pillar_b"
-			try_block_prop.call(pc, pk, "corrupted_oasis", true, true)
-		for bx in range(br0.x + 3, br1.x - 2, 3):
-			try_block_prop.call(Vector2i(bx, br0.y), "sandstone_balustrade_x", "corrupted_oasis", false, true)
-		for by in range(br0.y + 3, br1.y - 2, 3):
-			try_block_prop.call(Vector2i(br0.x, by), "sandstone_balustrade_y", "corrupted_oasis", false, true)
+			if fins_b < 8 and i % 3 == 0:
+				var dp := Vector2(c - boss_center)
+				var fk := "obsidian_fin_cyan_a" if (dp.x - dp.y) >= 0.0 else "obsidian_fin_cyan_b"
+				if try_block_prop.call(c, fk, "corrupted_oasis", true, true):
+					placed_rim.append(c)
+					fins_b += 1
+			elif pillars_b < 10 and i % 3 == 1:
+				var pk := "cavern_pillar_a" if pillars_b % 2 == 0 else "cavern_pillar_b"
+				if try_block_prop.call(c, pk, "corrupted_oasis", true, true):
+					placed_rim.append(c)
+					pillars_b += 1
+			elif bals_b < 8 and wall_adj.has(c):
+				var bk := "sandstone_balustrade_x" if absi(c.y - boss_center.y) >= absi(c.x - boss_center.x) else "sandstone_balustrade_y"
+				if try_block_prop.call(c, bk, "corrupted_oasis", false, true):
+					placed_rim.append(c)
+					bals_b += 1
 
-	# 4. Sandstone balustrades, cavern pillars, obsidian fins, and charred desert ruins in chambers.
+	# 3. Non-boss exploration caverns: sandstone columns, ruined balustrades, obsidian fins & weathered desert ruins.
 	var ruins_placed := 0
-	for ri in rooms.size():
-		var r: Rect2i = rooms[ri]
-		if boss_room.has_area() and r == boss_room:
+	for ci in caverns.size():
+		var cv: Dictionary = caverns[ci]
+		if bool(cv.get("boss", false)):
 			continue
-		var p0 := r.position
-		var p1 := r.end - Vector2i.ONE
-		# Cavern pillars inside medium/large chambers.
-		if r.size.x >= 8 and r.size.y >= 8:
-			for pc: Vector2i in [
-				Vector2i(p0.x + 2, p0.y + 2), Vector2i(p1.x - 2, p0.y + 2),
-				Vector2i(p0.x + 2, p1.y - 2), Vector2i(p1.x - 2, p1.y - 2),
-			]:
-				if posmod(hash([seed_base, "pil", pc.x, pc.y]), 10) < 6:
-					var pk := "cavern_pillar_a" if posmod(pc.x + pc.y, 2) == 0 else "cavern_pillar_b"
-					try_block_prop.call(pc, pk, "corrupted_oasis", true, false)
-		# Ruined sandstone balustrades along back/side room rims.
-		for bx in range(p0.x + 1, p1.x, 3):
-			if posmod(hash([seed_base, "balx", bx, p0.y]), 10) < 4:
-				try_block_prop.call(Vector2i(bx, p0.y), "sandstone_balustrade_x", "corrupted_oasis", false, false)
-		for by in range(p0.y + 1, p1.y, 3):
-			if posmod(hash([seed_base, "baly", p0.x, by]), 10) < 4:
-				try_block_prop.call(Vector2i(p0.x, by), "sandstone_balustrade_y", "corrupted_oasis", false, false)
-		# Occasional charred reused desert_ruins arch/colonnade tucked against back corner.
-		if ri > 0 and ruins_placed < 3 and posmod(hash([seed_base, "ruin", ri]), 3) == 0:
-			var rkind := "ruin_arch_gate" if ruins_placed % 2 == 0 else "ruin_colonnade"
-			for rc: Vector2i in [Vector2i(p0.x + 1, p0.y), Vector2i(p1.x - 1, p0.y), Vector2i(p0.x, p0.y + 1)]:
-				if try_block_prop.call(rc, rkind, "desert_ruins", true, false):
-					ruins_placed += 1
-					break
+		var cc: Vector2i = cv["center"]
+		var rr: float = float(cv["radius"])
+		var r_i := ceili(rr)
+		var cav_placed: Array[Vector2i] = []
+		var near_cav := func(c: Vector2i, min_d: float) -> bool:
+			var d2 := min_d * min_d
+			for p in cav_placed:
+				if Vector2(c - p).length_squared() < d2:
+					return true
+			return false
+		var p_want := 4 if rr >= 8.0 else 2
+		var p_done := 0
+		var b_done := 0
+		var f_done := 0
+		for y in range(cc.y - r_i, cc.y + r_i + 1):
+			for x in range(cc.x - r_i, cc.x + r_i + 1):
+				var c := Vector2i(x, y)
+				if not floor_cells.has(c) or not wall_near.has(c) or protected.has(c) or near_cav.call(c, 3.6):
+					continue
+				var dc := Vector2(c - cc).length()
+				if dc < maxf(2.2, rr * 0.45) or dc > rr + 1.2:
+					continue
+				var h := posmod(hash([seed_base, "cav_prop", c.x, c.y]), 100)
+				if p_done < p_want and h < 18:
+					var pk := "cavern_pillar_a" if (p_done % 2 == 0) else "cavern_pillar_b"
+					if try_block_prop.call(c, pk, "corrupted_oasis", true, false):
+						cav_placed.append(c)
+						p_done += 1
+				elif f_done < 2 and h >= 18 and h < 28:
+					var dp := Vector2(c - cc)
+					var fk := "obsidian_fin_cyan_a" if (dp.x - dp.y) >= 0.0 else "obsidian_fin_cyan_b"
+					if try_block_prop.call(c, fk, "corrupted_oasis", true, false):
+						cav_placed.append(c)
+						f_done += 1
+				elif b_done < 2 and wall_adj.has(c) and h >= 28 and h < 36:
+					var bk := "sandstone_balustrade_x" if absi(c.y - cc.y) >= absi(c.x - cc.x) else "sandstone_balustrade_y"
+					if try_block_prop.call(c, bk, "corrupted_oasis", false, false):
+						cav_placed.append(c)
+						b_done += 1
+				elif ruins_placed < 3 and rr >= 6.5 and wall_adj.has(c) and h >= 36 and h < 41:
+					var rkind := "ruin_arch_gate" if ruins_placed % 2 == 0 else "ruin_colonnade"
+					if try_block_prop.call(c, rkind, "desert_ruins", true, false):
+						cav_placed.append(c)
+						ruins_placed += 1
 
-	# 5. Purple thorny vine clusters & charred reused desert_flora (leaning palms, dry shrubs, very sparse logs).
+	# 4. Purple thorny vines, sparse dry desert shrubs (ZERO palms, minimal logs <= 3), and sparse wall-edge scorch.
 	var vines := 0
 	var flora := 0
 	var logs_placed := 0
 	var vine_kinds := ["purple_vines_a", "purple_vines_b", "purple_vines_c"]
-	var flora_tall := ["palm_tall_a", "palm_tall_b", "palm_med"]
 	var flora_low := ["shrub_twig", "shrub_straw", "dry_grass_tuft"]
 	for c in sorted_floor:
 		if blocking_cells.has(c) or prop_cells.has(c) or chest_cells.has(c) or c == up_cell or c == down_cell:
 			continue
-		var in_boss := boss_room.has_area() and boss_room.has_point(c)
-		var near_pool := false
-		for d in _CARDINALS:
-			if blood_pools.has(c + d):
-				near_pool = true
-				break
+		var in_boss := boss_rad > 0.0 and Vector2(c - boss_center).length() <= boss_rad + 2.0
+		# Keep the wide-open boss arena floor completely uncluttered (wall-adjacent rim only inside boss cavern).
+		if in_boss and not wall_adj.has(c):
+			continue
 		var h := posmod(hash([seed_base, "co_decor", c.x, c.y]), 100)
-		if (wall_adj.has(c) or near_pool) and vines < 28 and h < 14:
+		if wall_adj.has(c) and vines < 32 and h < 12:
 			var vk := String(vine_kinds[posmod(h, 3)])
-			if not protected.has(c) and h < 8:
+			if not protected.has(c) and not in_boss and h < 5:
 				if try_block_prop.call(c, vk, "corrupted_oasis", false, in_boss):
 					vines += 1
 			else:
@@ -2065,25 +2090,20 @@ static func _build_corrupted_oasis_layout(layout: Dictionary, core: Dictionary, 
 					"blocks": false, "tall": false, "flat": false, "boss": in_boss,
 				})
 				vines += 1
-		elif (wall_adj.has(c) or near_pool) and flora < 16 and h >= 14 and h < 22:
-			if not protected.has(c) and near_pool and h < 17:
-				var pk := String(flora_tall[posmod(h, flora_tall.size())])
-				if try_block_prop.call(c, pk, "desert_flora", true, in_boss):
-					flora += 1
+		elif wall_adj.has(c) and flora < 16 and h >= 14 and h < 20:
+			var lk: String
+			if not in_boss and logs_placed < 2 and h == 19:
+				lk = "desert_log" if logs_placed % 2 == 0 else "desert_branch"
+				logs_placed += 1
 			else:
-				var lk: String
-				if not in_boss and logs_placed < 3 and h == 21:
-					lk = "desert_log" if logs_placed % 2 == 0 else "desert_branch"
-					logs_placed += 1
-				else:
-					lk = String(flora_low[posmod(h, flora_low.size())])
-				prop_cells[c] = true
-				corrupted_props.append({
-					"cell": c, "kind": lk, "sheet": "desert_flora",
-					"blocks": false, "tall": false, "flat": false, "boss": in_boss,
-				})
-				flora += 1
-		elif String(floor_kind.get(c, "sand")) == "scorched" and h >= 22 and h < 28:
+				lk = String(flora_low[posmod(h, flora_low.size())])
+			prop_cells[c] = true
+			corrupted_props.append({
+				"cell": c, "kind": lk, "sheet": "desert_flora",
+				"blocks": false, "tall": false, "flat": false, "boss": in_boss,
+			})
+			flora += 1
+		elif wall_adj.has(c) and String(floor_kind.get(c, "sand")) == "scorched" and h >= 22 and h < 26:
 			var sk := "scorched_earth_a" if h % 2 == 0 else "scorched_earth_b"
 			prop_cells[c] = true
 			corrupted_props.append({

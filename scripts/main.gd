@@ -567,7 +567,7 @@ func _start_cell() -> Vector2i:
 							print("Idle Realm: starting inside %s level %d boss sanctum at %s" % [d["name"], lvl, spot])
 							return spot
 					print("Idle Realm: starting inside %s (level %d/%d)" % [d["name"], lvl, max_lvl])
-					return lay["up"]
+					return generator.dungeons.start_cell(best_p["id"], lvl)
 	if want == "corrupted_oasis":
 		var co_p := _find_nearest_corrupted_oasis()
 		if not co_p.is_empty():
@@ -1377,7 +1377,7 @@ func _ensure_wendigo_boss_framed() -> Monster:
 
 func _frame_wendigo_boss() -> void:
 	var boss := _ensure_wendigo_boss_framed()
-	world.reveal(boss.cell, 10)
+	world.reveal(boss.cell, 16)
 
 
 ## Developer option --demo=crimson_wendigo: jumps to floor 3 of `corrupted_oasis` and starts
@@ -1389,7 +1389,7 @@ func _demo_crimson_wendigo() -> void:
 	for sid: String in ["swordsmanship", "tactics", "parrying"]:
 		hero.skills.values[sid] = maxf(hero.skills.value(sid), 80.0)
 	var boss := _ensure_wendigo_boss_framed()
-	world.reveal(boss.cell, 10)
+	world.reveal(boss.cell, 16)
 	boss.visible = true
 	boss._dancer_cd.clear()
 	boss._dancer_next_strafe = false

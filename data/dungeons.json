@@ -25,7 +25,7 @@
 			"danger": 6, "mineable": false
 		},
 		"corrupted_oasis": {
-			"label": "The Sunken Maw", "style": "corrupted_oasis", "level_size": 60, "levels": [3, 3], "rooms": [7, 10], "room_size": [7, 13], "corridor": 3,
+			"label": "The Sunken Maw", "style": "corrupted_oasis", "level_size": 72, "levels": [3, 3], "rooms": [7, 10], "room_size": [7, 13], "corridor": 3,
 			"monsters": { "corrupted_ophidian_warrior": 2, "corrupted_ophidian_slinger": 2, "corrupted_ophidian_shaman": 1 }, "boss": "crimson_wendigo",
 			"danger": 8, "mineable": false
 		}

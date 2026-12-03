@@ -112,9 +112,9 @@ static func _stamp(fl: PackedByteArray, w: int, h: int, p: Vector2, r: float) ->
 				fl[y * w + x] = 1
 
 
-static func _blob(fl: PackedByteArray, w: int, h: int, c: Vector2, r: float, rng: RandomNumberGenerator, cfg: Dictionary) -> void:
-	var amps: Array = cfg["blob_noise"]
-	var asp: Array = cfg["cavern_aspect"]
+static func _blob(fl: PackedByteArray, w: int, h: int, c: Vector2, r: float, rng: RandomNumberGenerator, cfg: Dictionary, is_boss: bool = false) -> void:
+	var amps: Array = cfg.get("boss_blob_noise", cfg["blob_noise"]) if is_boss else cfg["blob_noise"]
+	var asp: Array = cfg.get("boss_aspect", cfg["cavern_aspect"]) if is_boss else cfg["cavern_aspect"]
 	var ax := rng.randf_range(float(asp[0]), float(asp[1]))
 	var ay := 1.0 / ax
 	var p0 := rng.randf() * TAU
@@ -186,10 +186,43 @@ static func _disk_empty(fl: PackedByteArray, w: int, h: int, c: Vector2, r: floa
 	return true
 
 
-## Caverns in the canonical frame (entry west, decline east), sorted by x: [{c: Vector2, r: float, hall: bool}].
-static func _place_caverns(rng: RandomNumberGenerator, cfg: Dictionary, w: int, h: int) -> Array:
+## Caverns in the canonical frame (entry west, decline east), sorted by x: [{c: Vector2, r: float, hall: bool, boss: bool}].
+## On a final boss level when `cfg` defines `boss_cavern_radius`, places ONE extremely large open boss
+## cavern on the far eastern half of the level plus 2-3 approach caverns leading into it from the entry.
+static func _place_caverns(rng: RandomNumberGenerator, cfg: Dictionary, w: int, h: int, is_boss_level: bool = false) -> Array:
 	var m := int(cfg["margin"])
 	var stub := int(cfg["stub_length"])
+	if is_boss_level and cfg.has("boss_cavern_radius"):
+		var boss_r := _rf(rng, cfg["boss_cavern_radius"])
+		var b_pad := boss_r * 1.24 + float(m) + 2.0
+		var bx_hi := float(w) - 1.0 - b_pad
+		var bx_lo := maxf(float(m + stub) + 14.0 + boss_r, bx_hi - 5.0)
+		var by_lo := maxf(b_pad, float(h) * 0.42)
+		var by_hi := minf(float(h) - 1.0 - b_pad, float(h) * 0.58)
+		var boss_c := Vector2(rng.randf_range(minf(bx_lo, bx_hi), bx_hi), rng.randf_range(minf(by_lo, by_hi), maxf(by_lo, by_hi)))
+		var placed: Array = [{"c": boss_c, "r": boss_r, "hall": true, "boss": true}]
+		var extra_n := _ri(rng, cfg.get("boss_caverns", [2, 3]))
+		var west_hi := boss_c.x - boss_r * 1.15 - 5.0
+		for _i in extra_n:
+			var ar := rng.randf_range(4.2, 6.4)
+			var lo_x := float(m + stub) + 3.0 + ar
+			var hi_x := maxf(lo_x, west_hi - ar)
+			var lo_y := float(m) + 3.0 + ar
+			var hi_y := float(h) - 1.0 - float(m) - 3.0 - ar
+			for _try in 80:
+				var p := Vector2(rng.randf_range(lo_x, hi_x), rng.randf_range(lo_y, maxf(lo_y, hi_y)))
+				var clear := true
+				for q: Dictionary in placed:
+					var min_d := ar + float(q["r"]) + (4.5 if bool(q.get("boss", false)) else 4.0)
+					if p.distance_to(q["c"]) < min_d:
+						clear = false
+						break
+				if clear:
+					placed.append({"c": p, "r": ar, "hall": false, "boss": false})
+					break
+		placed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["c"] as Vector2).x < (b["c"] as Vector2).x)
+		return placed
+
 	var n := _ri(rng, cfg["caverns"])
 	var gap := float(cfg["cavern_gap"])
 	var radii: Array[float] = [_rf(rng, cfg["hall_radius"])]
@@ -214,7 +247,7 @@ static func _place_caverns(rng: RandomNumberGenerator, cfg: Dictionary, w: int, 
 						clear = false
 						break
 				if clear:
-					placed.append({"c": p, "r": r, "hall": i == 0})
+					placed.append({"c": p, "r": r, "hall": i == 0, "boss": false})
 					found = true
 					break
 			if not found:
@@ -409,12 +442,13 @@ static func _build(seed_value: int, kind: String, level: int, levels: int, size:
 	prot.resize(w * h)
 	var paths: Array = []
 
-	var caverns := _place_caverns(rng, cfg, w, h)
+	var is_boss_level := (level == levels) and cfg.has("boss_cavern_radius")
+	var caverns := _place_caverns(rng, cfg, w, h, is_boss_level)
 	var out := {"kind": kind, "level": level, "levels": levels, "size": size, "violations": 999}
 	if caverns.is_empty():
 		return out
 	for cv: Dictionary in caverns:
-		_blob(fl, w, h, cv["c"], float(cv["r"]), rng, cfg)
+		_blob(fl, w, h, cv["c"], float(cv["r"]), rng, cfg, bool(cv.get("boss", false)))
 		var ci := Vector2i(roundi((cv["c"] as Vector2).x), roundi((cv["c"] as Vector2).y))
 		prot[ci.y * w + ci.x] = 1
 	var wander := float(cfg["tunnel_wander"])
@@ -533,7 +567,7 @@ static func _build(seed_value: int, kind: String, level: int, levels: int, size:
 		var cc := _xf(Vector2i(roundi((cv["c"] as Vector2).x), roundi((cv["c"] as Vector2).y)), mode, w, h)
 		var rr := int(ceil(float(cv["r"])))
 		var rect := Rect2i(cc - Vector2i(rr, rr), Vector2i(rr * 2 + 1, rr * 2 + 1))
-		var entry_d := {"center": cc, "radius": float(cv["r"]), "hall": bool(cv["hall"]), "rect": rect}
+		var entry_d := {"center": cc, "radius": float(cv["r"]), "hall": bool(cv["hall"]), "boss": bool(cv.get("boss", false)), "rect": rect}
 		if bool(cv["hall"]):
 			rooms.push_front(rect)
 			cav_out.push_front(entry_d)
@@ -725,6 +759,9 @@ static func _place_spots(lay: Dictionary, fl: PackedByteArray, w: int, h: int, c
 	var per_cavern: Array = []
 	for ci in caverns.size():
 		var cv: Dictionary = caverns[ci]
+		if bool(cv.get("boss", false)):
+			per_cavern.append([0, [] as Array[Vector2i]])
+			continue
 		var want := _ri(rng, cfg["pillars_hall"] if bool(cv["hall"]) else cfg["pillars_other"])
 		var pc: Vector2i = cv["center"]
 		var pr := int(ceil(float(cv["radius"])))
@@ -765,7 +802,7 @@ static func _place_spots(lay: Dictionary, fl: PackedByteArray, w: int, h: int, c
 	# rare small groups (2-4) out on the open floor of a cavern: off the track, away from the ways in and out
 	var groups: Array = []
 	for cv: Dictionary in caverns:
-		if rng.randf() >= float(cfg["pillar_group_chance"]):
+		if bool(cv.get("boss", false)) or rng.randf() >= float(cfg["pillar_group_chance"]):
 			continue
 		var gc: Vector2i = cv["center"]
 		var gr := int(ceil(float(cv["radius"])))

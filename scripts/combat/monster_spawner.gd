@@ -97,6 +97,8 @@ func _dungeon_slots(chunk: Vector2i) -> Array[Dictionary]:
 			continue
 		if not kinds.is_empty():
 			var n := maxi(1, roundi(room.get_area() / per))
+			if room == lay["boss_room"] and boss_kind != "":
+				n = mini(n, 3)  # Keep colossal boss caverns focused on the boss fight (at most 3 escorts).
 			for i in n:
 				out.append({"id": Vector3i(chunk.x, chunk.y, ri * 10 + i), "chunk": chunk, "room": room,
 					"kinds": kinds, "kind": "", "level": at["level"]})

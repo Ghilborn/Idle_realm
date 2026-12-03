@@ -613,17 +613,88 @@ def palette(U, V, z, tint):
     return _ramp([(0.0, "#34302c"), (0.35, "#5f5750"), (0.7, "#8a7f74"), (1.0, "#b0a597")], fac)
 
 
+
+# --- the approved face (mine_rock32.py wall_b2), with every noise periodic (period 2) in the along-wall coordinate S = U - V ------------------------------------
+
+def _lat(seed):
+    return np.random.RandomState(seed).rand(256, 256).astype(np.float32)
+
+
+def pn2(s, z, fs, fz, seed):
+    """Value noise in [0,1]: the lattice wraps in s every 2 u (n = round(2 fs) cells), free in z."""
+    n = max(2, int(round(2.0 * fs)))
+    t = _lat(seed)
+    x, y = s * (n / 2.0), z * fz
+    xi, yi = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
+    fx, fy = (x - xi).astype(np.float32), (y - yi).astype(np.float32)
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    x0, x1, y0, y1 = xi % n, (xi + 1) % n, yi & 255, (yi + 1) & 255
+    a = t[x0, y0] * (1 - fx) + t[x1, y0] * fx
+    b = t[x0, y1] * (1 - fx) + t[x1, y1] * fx
+    return a * (1 - fy) + b * fy
+
+
+def fbm2(s, z, cs, cz, scale, octaves, seed, gain=0.5):
+    """K.fbm(s * cs, z * cz, scale, octaves, seed) (in [-1, 1]), periodic in s."""
+    tot, amp, norm, f = 0.0, 1.0, 0.0, 1.0 / scale
+    for i in range(octaves):
+        tot = tot + amp * (pn2(s, z, cs * f, cz * f, seed + i * 31) * 2 - 1)
+        norm += amp
+        amp *= gain
+        f *= 2.03
+    return (tot / norm).astype(np.float32)
+
+
+def n01b(s, z, cs, cz, scale, octaves, seed):
+    return np.clip(fbm2(s, z, cs, cz, scale, octaves, seed) * 0.5 + 0.5, 0, 1)
+
+
+def vor2(s, z, sx, sz, ang_deg, stretch, seed):
+    """mine_rock32.voronoi_edge on the torus in s: d2 - d1 of cells long along ang."""
+    import math
+    rs = np.random.RandomState(seed)
+    a = math.radians(ang_deg)
+    m = max(1, int(round(2.0 / sx)))
+    sxe = 2.0 / m
+    d1 = np.full(s.shape, 9.0, np.float32)
+    d2 = np.full(s.shape, 9.0, np.float32)
+    for i in range(m):
+        for gz in np.arange(-sz, 2.4, sz):
+            px, pz = (i + rs.rand()) * sxe, gz + rs.rand() * sz
+            for sh in (-2.0, 0.0, 2.0):
+                dx, dz = s - (px + sh), z - pz
+                u = (dx * math.cos(a) + dz * math.sin(a)) / stretch
+                w = -dx * math.sin(a) + dz * math.cos(a)
+                d = np.sqrt(u * u + w * w)
+                m1 = d < d1
+                d2 = np.where(m1, d1, np.minimum(d2, d))
+                d1 = np.where(m1, d, d1)
+    return d2 - d1
+
+
+def face_depth(S, Z):
+    """The recession of the wall face (u), as mine_rock32.wall_b2: domain-warped columns, slanted cracks, soft strata; clipped to 0..0.38."""
+    wx = S + 0.28 * fbm2(S, Z, 1, 1, 0.7, 3, 31)
+    wz = Z + 0.22 * fbm2(S, Z, 1, 1, 0.9, 3, 32)
+    base = 1.0 - np.clip(np.abs(fbm2(wx, wz, 3.2, 0.55, 1.0, 3, 43)) * 1.6, 0, 1)
+    d = 0.26 * base + 0.10 * n01b(wx, wz, 2.0, 0.7, 0.5, 2, 44)
+    d = d - 0.20 * np.clip(1 - vor2(wx, wz, 0.55, 1.1, 80.0, 2.4, 9) / 0.06, 0, 1)
+    d = d - 0.10 * np.clip(1 - vor2(wx, wz, 0.8, 0.9, 35.0, 2.2, 10) / 0.045, 0, 1)
+    d = d + 0.022 * np.sin(Z * 11.0 + 3.0 * n01b(S, Z, 1, 1, 0.8, 2, 45)) + 0.03 * Z
+    return np.clip(d, 0.0, 0.38).astype(np.float32)
+
+
 def vox_scene(key, vx, vy):
-    """Cube occupancy and colours of the 3 x 3 u round a corner (96 x 96 x 64 cubes)."""
+    """Cube occupancy and colours of the 3 x 3 u round a corner (96 x 96 x 64 cubes): the approved wall_b2 face on the iso-line contour."""
     K.PERIOD = 2.0
     k = key
     st = []
     for _ in range(4):
         st.append(k % 3)
         k //= 3
-    S = np.zeros((2, 2), int)
-    S[0, 0], S[1, 0], S[0, 1], S[1, 1] = st
-    S4 = np.pad(S, 1, mode="edge")
+    S4s = np.zeros((2, 2), int)
+    S4s[0, 0], S4s[1, 0], S4s[0, 1], S4s[1, 1] = st
+    S4 = np.pad(S4s, 1, mode="edge")
     rock = (S4 != 0).astype(np.float32)
     tall = (S4 == 2).astype(np.float32)
     n = int(round(3.0 / VC))
@@ -640,47 +711,40 @@ def vox_scene(key, vx, vy):
     rw, tw = bil(rock), bil(rock * tall)
     wb = np.where(rw > 1e-3, tw / np.maximum(rw, 1e-3), 0.5).astype(np.float32)
     U, V = X + (vx + 0.5), Y + (vy + 0.5)
+    Sc = (U - V).astype(np.float32)                                   # along-wall coordinate (period 2 in U and in V)
     s = (0.1 - b) * 0.5 + 0.15 * K.fbm(U, V, 1.4, 3, 71)            # depth into the rock (u): the iso-line of the corner values, a wandering foot line
     cu = np.floor(U / VC + 1e-3).astype(np.int64) % NCUBE
     cv = np.floor(V / VC + 1e-3).astype(np.int64) % NCUBE
     nz = int(round(2.0 / VC))
     zc = ((np.arange(nz) + 0.5) * VC).astype(np.float32)
     R3 = np.zeros((n, n, nz), np.float32)
-    CID = np.zeros((n, n, nz), np.float32)
-    strata_n = _n01(U, V, 0.8, 2, 45)
-    for kz in range(nz):          # every layer samples the torus noise at a slanted position: a few large slabs lean and break across the height
+    for kz in range(nz):
         z = float(zc[kz])
-        U2, V2 = U + 0.55 * z, V + 0.35 * z
-        base = 1.0 - np.clip(np.abs(K.fbm(U2, V2, 0.7, 2, 43)) * 1.6, 0, 1)         # no fine octave: a smooth depth field
-        edge, cid = pvor_id(U2, V2, 0.9, 7)
-        c2 = pvor(U2, V2, 0.55, 9)
-        offs = np.round((cid - 0.5) * 0.62 / 0.125) * 0.125                          # each slab stands back by whole steps of 4 cubes (0.125 u)
-        r = 0.16 + 0.10 * base + offs + 0.18 * np.clip(1 - edge / 0.05, 0, 1) + 0.06 * np.clip(1 - c2 / 0.04, 0, 1) \
-            + 0.05 * np.sin(z * 8.0 + 3.0 * strata_n) + 0.07 * z
-        R3[:, :, kz] = np.clip(r, 0.0, 0.46) * float(K.smoothstep(0.0, 0.22, z))      # flush with the floor at the foot
-        CID[:, :, kz] = cid
-    Hl = (0.42 + 1.13 * wb) * (0.92 + 0.25 * (_n01(U, V, 0.6, 3, 46) - 0.5) * 2)
-    Htop = Hl + 0.18 * (hash01(cu * 31 + cv * 17) > 0.72) * (_n01(U, V, 0.25, 2, 47) > 0.5)
-    nzTop = np.clip(np.round(Htop / VC).astype(int), 3, nz)
-    thick = 0.5 - 0.44 * K.smoothstep(0.6, 1.0, zc[None, None, :] / Htop[..., None])   # the cap thins out: no top slabs, nothing deep in the rock
-    sc = s[..., None]
+        R3[:, :, kz] = face_depth(Sc, np.full(Sc.shape, z, np.float32)) * float(K.smoothstep(0.0, 0.22, z))      # flush with the floor at the foot
+    Z0 = np.full(Sc.shape, 5.0, np.float32)
+    HlB = (0.42 + 1.08 * wb) * (0.92 + 0.25 * (n01b(Sc, Z0, 1, 1, 0.6, 3, 46) - 0.5) * 2)
+    bump = 0.22 * wb * (np.sin(Sc * 37.70 + 1.7) * 0.5 + 0.5) * (n01b(Sc, Z0 + 3.0, 1, 1, 0.25, 2, 47) > 0.5)
+    nzBase = np.clip(np.round(HlB / VC).astype(int), 4, nz)           # the wall's own top (it fades to black below it)
+    nzTop = np.clip(np.round((HlB + bump) / VC).astype(int), 4, nz)   # a few cubes may stand higher: those are black
     izr = np.arange(nz)[None, None, :]
+    ssc = K.smoothstep(0.6, 1.0, (izr + 0.5) / nzBase[..., None])
+    thick = (16.0 - 14.0 * ssc) * VC                                  # the cap thins out from 16 to 2 cubes: no top slabs, nothing deep in the rock
+    sc = s[..., None]
     wall = (sc >= R3) & (sc <= R3 + thick) & (sc > 0) & (izr < nzTop[..., None])
-    foot = np.zeros_like(wall)
     tal = (sc < 0) & (sc > -0.22) & (izr < 1) & (hash01(cu * 131 + cv * 71)[..., None] > 0.965)   # talus at the foot
-    occ = wall | foot | tal
+    occ = wall | tal
     col = np.zeros(occ.shape + (3,), np.float32)
     wx, wy, wz = np.nonzero(wall)
-    cube_t = (hash01(cu[wx, wy] * 7919 + cv[wx, wy] * 104729 + wz * 1299709) - 0.5) * 0.08               # only a small jitter per cube
-    tint = (CID[wx, wy, wz] - 0.5) * 0.30 + 0.16 * (_n01(U, V, 1.2, 2, 48)[wx, wy] - 0.5) * 2 + 0.05 * np.sin(zc[wz] * 9.0) + cube_t   # per slab + a slow variation across the face
+    cube_t = (hash01(cu[wx, wy] * 7919 + cv[wx, wy] * 104729 + wz * 1299709) - 0.5) * 0.30
+    tint = 0.16 * (n01b(Sc[wx, wy], zc[wz], 1, 1, 0.5, 3, 48) - 0.5) * 2 + 0.07 * np.sin(zc[wz] * 9.0) + cube_t
     rgb = palette(U[wx, wy], V[wx, wy], zc[wz], tint)
-    fr = zc[wz] / Htop[wx, wy]
+    fr = (wz + 0.5) / nzBase[wx, wy]
     f = np.round(K.smoothstep(0.45, 0.95, fr) * 10.0) / 10.0
-    f = np.maximum(f, (wz >= nzTop[wx, wy] - 2).astype(np.float32))
+    f = np.maximum(f, (wz >= nzBase[wx, wy] - 2).astype(np.float32))
+    behind = np.round(K.smoothstep(0.10, 0.30, s[wx, wy] - R3[wx, wy, wz]) * 6.0) / 6.0          # rock well behind the face is black, so the cap never shows as lit pickets
+    f = np.maximum(f, behind)
     col[wx, wy, wz] = rgb * (1 - f)[:, None]
-    fx_, fy_, fz_ = np.nonzero(foot & ~wall)
-    col[fx_, fy_, fz_] = dirt_rgb(U[fx_, fy_], V[fx_, fy_]) * (1 + (hash01(cu[fx_, fy_] * 977 + cv[fx_, fy_] * 331 + fz_) - 0.5) * 0.35)[:, None]
-    tx_, ty_, tz_ = np.nonzero(tal & ~wall & ~foot)
+    tx_, ty_, tz_ = np.nonzero(tal & ~wall)
     col[tx_, ty_, tz_] = palette(U[tx_, ty_], V[tx_, ty_], zc[tz_], np.zeros(len(tx_), np.float32)) * 0.85
     return occ, col, ax
 
@@ -763,7 +827,7 @@ def buttress_cmd():
         reach = RK.buttress_field(Xl, Zl, [sp])
         nrel = np.round(reach / VC).astype(int)
         jit = np.where(reach > 0.02, np.round((hash01(np.arange(nx)[:, None] * 131 + np.arange(nz)[None, :] * 17 + k * 7) - 0.5) * 2.4), 0).astype(int)
-        rough = np.round((_n01(Xl * 7.0, Zl * 1.6, 0.4, 3, 33 + k) - 0.5) * 6.0).astype(int)          # the same chunky relief as the wall face
+        rough = np.round((0.19 - face_depth(Xl, Zl)) / VC * 0.6).astype(int)          # the wall's own face relief on the rib
         nrel = np.clip(nrel + jit + np.where(reach > 0.02, rough, 0), 0, PB)
         # depth axis iy runs towards +y (the floor): the wall line is at iy = 6, the rib reaches up to PB cubes past it, 6 cubes of root lie behind it
         iyv = np.arange(PB + 6)[None, :, None]
@@ -772,12 +836,13 @@ def buttress_cmd():
         ix, iy, kz = np.nonzero(occ)
         xc, zc = xs[ix], zs[kz]
         yc = (iy - 6 + 0.5) * VC
-        cube_t = (hash01(ix * 7919 + iy * 104729 + kz * 1299709 + k * 31) - 0.5) * 0.08
-        rgb = palette((xc + 0.37 * k).astype(np.float32), yc.astype(np.float32), zc.astype(np.float32), 0.07 * np.sin(zc * 9.0) + cube_t)
-        f = np.round(K.smoothstep(0.30, 0.92, zc / sp_h) * 10) / 10                      # fades into the wall's dark top earlier than the wall face
-        f = np.maximum(f, (kz >= int(round(sp_h / VC)) - 1).astype(np.float32))
+        cube_t = (hash01(ix * 7919 + iy * 104729 + kz * 1299709 + k * 31) - 0.5) * 0.30
+        rgb = palette((xc + 0.37 * k).astype(np.float32), yc.astype(np.float32), zc.astype(np.float32), 0.16 * (n01b(xs[ix].astype(np.float32), zc.astype(np.float32), 1, 1, 0.5, 3, 48) - 0.5) * 2 + 0.07 * np.sin(zc * 9.0) + cube_t)
+        reaches_top = float(np.clip((sp_h - 1.2) / 0.4, 0, 1))                          # only a rib that reaches the wall top fades to black; lower ones keep the wall's tone
+        f = np.round(K.smoothstep(0.45, 0.95, zc / sp_h) * 10) / 10 * reaches_top
+        f = np.maximum(f, ((kz >= int(round(sp_h / VC)) - 2) * reaches_top).astype(np.float32))
         col = np.zeros(occ.shape + (3,), np.float32)
-        col[ix, iy, kz] = rgb * 0.62 * (1 - f)[:, None] * (1 - 0.35 * np.clip(1 - yc / 0.3, 0, 1) * 0)[:, None]
+        col[ix, iy, kz] = rgb * 0.9 * (1 - f)[:, None] * (1 - 0.35 * np.clip(1 - yc / 0.3, 0, 1) * 0)[:, None]
         setup_scene(samples, BFW, BFH, BFH - BANCH[1])
         bounce_plane()
         emit_cubes(occ, (-1.0, -6 * VC, 0.0), VC, col[np.nonzero(occ)], np.ones(occ.shape, bool), "rib")

@@ -84,6 +84,7 @@ func _initialize() -> void:
 	_run("mine walls: cell states F/L/T, the dual-grid key and the torus variant", preload("res://tests/test_mine_walls.gd").new(self).states)
 	_run("mine walls: every key that occurs in mine and cave levels has its pieces", preload("res://tests/test_mine_walls.gd").new(self).keys_covered)
 	_run("mine walls: buttress spots are deterministic, on tall back walls, clear of portals, the track, torches and ore", preload("res://tests/test_mine_walls.gd").new(self).buttresses)
+	_run("mine walls: props sprites, smooth rail curve, placement rules", preload("res://tests/test_mine_walls.gd").new(self).props)
 	_run("dungeon monsters by room and depth; chests and lockpicking", _test_dungeon_monsters_and_chests)
 	_run("bosses: wait for the player, retreat after 12h, back once a day", _test_one_time_bosses)
 	_run("gear materials, shop categories and personality prices", _test_gear_and_prices)

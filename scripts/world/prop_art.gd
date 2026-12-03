@@ -228,6 +228,70 @@ func _draw_crypt_kit() -> bool:
 	return true
 
 
+## Mine props from the cube sprite sheet (MineProps). False (the code-drawn placeholder follows) when the sheet is missing or the
+## wall faces the wrong way (a low rim seen from behind has no sprite).
+func _draw_mine() -> bool:
+	if not MineProps.ready():
+		return false
+	var sprite_name := ""
+	var at := Vector2.ZERO  # where the sprite's origin lies, relative to the node
+	match kind:
+		"wall_torch":
+			var face: Vector2i = get_meta("face", Vector2i.ZERO) as Vector2i
+			var f := MineProps.facing(face)
+			sprite_name = "torch_" + f if f != "" else ""
+			at = _sdir(face) * 0.5
+		"timber", "tunnel_mouth", "decline":
+			var d: Vector2i = get_meta("dir", Vector2i.ZERO) as Vector2i
+			var f2 := MineProps.facing(-d)
+			var base := "timber_" if kind == "timber" else "mouth_" if kind == "tunnel_mouth" else "decline_"
+			sprite_name = base + f2 if f2 != "" else ""
+			at = _sdir(d) * 0.5
+		"minecart":
+			sprite_name = "cart_x" if (get_meta("along", Vector2i(1, 0)) as Vector2i).x != 0 else "cart_y"
+		"stalagmite":
+			sprite_name = "stal_%d" % MineProps.stalagmite_variant(cell)
+		"rails":
+			return _draw_rails()
+	if sprite_name == "":
+		return false
+	var p := MineProps.piece(sprite_name)
+	if p.is_empty():
+		return false
+	var sc := 1.0 / float(p["scale"])
+	var r: Rect2 = p["rect"]
+	draw_texture_rect_region(p["tex"] as Texture2D, Rect2(at - (p["anchor"] as Vector2) * sc, r.size * sc), r)
+	if kind == "wall_torch":
+		_flame(at + MineProps.flame(sprite_name), 0.3)
+	return true
+
+
+## The smooth rail curve's piece for this cell (MineProps.plan_track): two rails and the sleepers, no per-cell straight stubs.
+func _draw_rails() -> bool:
+	if not has_meta("seg"):
+		return false
+	var seg: PackedVector2Array = get_meta("seg")
+	if seg.size() < 2:
+		return true
+	for t: Array in get_meta("ties", []):
+		var pos: Vector2 = t[0]
+		var tan: Vector2 = t[1]
+		var nrm := Vector2(-tan.y, tan.x)
+		draw_line(MineProps.to_px(pos - nrm * 0.27), MineProps.to_px(pos + nrm * 0.27), Color("2c1e12"), 4.0)
+	for side in [-1.0, 1.0]:
+		var line := PackedVector2Array()
+		for i in seg.size():
+			var d := seg[mini(i + 1, seg.size() - 1)] - seg[maxi(i - 1, 0)]
+			var nrm2 := Vector2(-d.y, d.x).normalized()
+			line.append(MineProps.to_px(seg[i] + nrm2 * MineProps.GAUGE * side))
+		var shade := line.duplicate()
+		for i in shade.size():
+			shade[i] += Vector2(0, 1.5)
+		draw_polyline(shade, Color("3e3d44"), 2.0)
+		draw_polyline(line, Color("8e8f98"), 1.6)
+	return true
+
+
 func _draw() -> void:
 	if Building.hidden_indoors(cell) and not Upstairs.is_upstairs(cell):
 		return  # indoor things show only while the building is cut away
@@ -241,6 +305,8 @@ func _draw() -> void:
 		FountainArt.draw(self, Vector2(0, -16.0 - lift), maxi(_frame, 0))  # (the footprint centre is half a cell up from the cell)
 		return
 	if _draw_sprite():
+		return
+	if get_meta("mine", false) and _draw_mine():
 		return
 	if _draw_built():
 		return

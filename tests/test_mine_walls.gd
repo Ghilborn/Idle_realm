@@ -101,3 +101,61 @@ func buttresses() -> void:
 					var along := Vector2i(1, 0) if (sp["dir"] as Vector2i).y == 1 else Vector2i(0, 1)
 					_check(not seen.has([(sp["rock"] as Vector2i) + along, sp["dir"]]), "two ribs are never side by side: %s" % sp["rock"])
 	_check(total > 0, "some buttresses stand in the test levels")
+
+
+## Mine props: the smooth rail curve has no gaps, torches and timbers stand on back walls of mines only, caves have no track, cart or torch, stalagmite groups are rare, ore overlays are off.
+func props() -> void:
+	_check(not MineWalls.overlays_ready(), "no ore or crystal overlays are drawn on the wall (owner, 2026-12-03)")
+	_check(MineProps.facing(Vector2i(0, 1)) == "a" and MineProps.facing(Vector2i(1, 0)) == "b" and MineProps.facing(Vector2i(0, -1)) == "", "sprite facings")
+	# an L-shaped track: the curve is one polyline, each cell's piece overlaps the next, steps are small
+	var track: Array[Vector2i] = []
+	for i in 10:
+		track.append(Vector2i(i, 0))
+	for j in range(1, 10):
+		track.append(Vector2i(9, j))
+	var plan := MineProps.plan_track(track)
+	var worst := 0.0
+	var owners := {}  # absolute point (rounded) -> the cells whose pieces hold it
+	for c: Vector2i in plan:
+		var seg: PackedVector2Array = plan[c]["seg"]
+		_check(seg.size() >= 2, "every rail piece has at least two points: %s" % c)
+		for k in seg.size():
+			var key := Vector2i(roundi((Vector2(c) + seg[k]).x * 1000.0), roundi((Vector2(c) + seg[k]).y * 1000.0))
+			if not owners.has(key):
+				owners[key] = {}
+			(owners[key] as Dictionary)[c] = true
+			if k > 0:
+				worst = maxf(worst, seg[k].distance_to(seg[k - 1]))
+	_check(worst < 0.2, "the rail curve's steps are small (largest %.3f cells)" % worst)
+	var joined := 0
+	for c: Vector2i in plan:
+		var seg2: PackedVector2Array = plan[c]["seg"]
+		for p: Vector2 in [seg2[0], seg2[seg2.size() - 1]]:
+			var key2 := Vector2i(roundi((Vector2(c) + p).x * 1000.0), roundi((Vector2(c) + p).y * 1000.0))
+			if (owners[key2] as Dictionary).size() > 1:
+				joined += 1
+	_check(joined >= 2 * (plan.size() - 1) - 2, "neighbouring rail pieces share their end points: no gaps through the turn (%d joins, %d cells)" % [joined, plan.size()])
+	_check(plan.has(Vector2i(0, 0)) and plan.has(Vector2i(9, 9)), "the curve reaches both ends of the track")
+	var sample := 0
+	var groups := 0
+	for x in 40:
+		for y in 40:
+			sample += 1
+			if MineProps.stalagmite_variant(Vector2i(x, y)) < 3:
+				groups += 1
+	_check(float(groups) / float(sample) < 0.16, "stalagmite groups are rare (%d of %d)" % [groups, sample])
+	var carts := 0
+	for kind: String in ["mine", "cave"]:
+		for sd in [3, 7, 11]:
+			var lay := MineLayout.generate(sd, kind, 1, 3)
+			var wanted: Array[Dictionary] = []
+			PoiManager._mine_props(lay, wanted)
+			var has_track := false
+			for w: Dictionary in wanted:
+				if w["kind"] in ["minecart", "rails", "timber", "wall_torch"]:
+					has_track = true
+					if w["kind"] == "minecart":
+						carts += 1
+			if kind == "cave":
+				_check(not has_track, "a plain cave has no rails, cart, timber or torches (seed %d)" % sd)
+	_check(carts > 0, "mines get a minecart on their track")

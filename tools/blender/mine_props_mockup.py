@@ -30,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 args = sys.argv[sys.argv.index("--") + 1:]
 v = 1.0 / 32.0
+OW, HK, PW = 41, 75, 7      # tunnel opening width and height, post thickness (cubes)
 NC = 2                      # wall props sit on a face this many cubes behind the wall line
 
 _src = open(os.path.join(HERE, "kit2_style_mockup.py"), encoding="utf-8").read().split("\n")
@@ -323,41 +324,43 @@ def torch(g, orient, fb, s_u, z_u=0.28):
     return m.world(0, 19, dc)
 
 
-def timber_set(g, orient, fb, s_u, width=34):
+def timber_set(g, orient, fb, s_u, width=46):
+    """Pit prop: two posts and a cap beam, about 2.3 u tall (the hero is 1.8 u)."""
     m = mount(g, orient, fb, s_u, 0.0)
-    m.box(0, 4, 0, 29, 0, 4, wood(axis=1))
-    m.box(width - 4, width, 0, 29, 0, 4, wood(axis=1))
-    m.box(-3, width + 3, 29, 34, 0, 5, wood("#5f4128", axis=0))
-    for r in range(6):
-        m.box(4 + r, 5 + r, 27 - r, 29 - r, 0, 3, wood("#5a3e26", axis=0))
-        m.box(width - 5 - r, width - 4 - r, 27 - r, 29 - r, 0, 3, wood("#5a3e26", axis=0))
-    m.box(-2, 6, 0, 2, 0, 6, wood("#4a3520", axis=0))                         # foot planks
-    m.box(width - 6, width + 2, 0, 2, 0, 6, wood("#4a3520", axis=0))
+    ph = 70
+    m.box(0, 6, 0, ph, 0, 6, wood(axis=1))
+    m.box(width - 6, width, 0, ph, 0, 6, wood(axis=1))
+    m.box(-4, width + 4, ph, ph + 7, 0, 7, wood("#5f4128", axis=0))
+    for r in range(9):
+        m.box(6 + r, 7 + r, ph - 2 - r, ph - r, 0, 4, wood("#5a3e26", axis=0))
+        m.box(width - 7 - r, width - 6 - r, ph - 2 - r, ph - r, 0, 4, wood("#5a3e26", axis=0))
+    m.box(-3, 9, 0, 3, 0, 8, wood("#4a3520", axis=0))                         # foot planks
+    m.box(width - 9, width + 3, 0, 3, 0, 8, wood("#4a3520", axis=0))
     return m
 
 
-def carve_mouth(g, fb, sc_u, hk=28, ow=29):
+def carve_mouth(g, fb, sc_u, hk=HK, ow=OW):
     """Mouth carved into a +y wall (orient A). Returns the mount (s = 0 at the left edge of the opening)."""
     m = Mount(g, "A", g.ix(sc_u) - ow // 2, fb - NC, g.zoff)
     m.clear(0, ow, 0, hk, -20, 0)
     m.box(0, ow, 0, hk, -20, -17, (0.0, 0.0, 0.0))                            # black plug
-    m.box(-5, 0, 0, hk, 0, 5, wood(axis=1))                                   # frame
-    m.box(ow, ow + 5, 0, hk, 0, 5, wood(axis=1))
-    m.box(-6, ow + 6, hk, hk + 6, 0, 6, wood("#5f4128", axis=0))              # lintel
-    m.box(-4, ow + 4, hk + 6, hk + 8, 0, 4, wood("#4f3822", axis=0))          # head board
-    for r in range(5):
-        m.box(r, r + 1, hk - 5 + r, hk - 3 + r, 0, 4, wood("#5a3e26", axis=0))             # knee braces
-        m.box(ow - 1 - r, ow - r, hk - 5 + r, hk - 3 + r, 0, 4, wood("#5a3e26", axis=0))
-    m.box(-6, 0, 0, 2, 0, 7, wood("#4a3520", axis=0))                         # sills
-    m.box(ow, ow + 6, 0, 2, 0, 7, wood("#4a3520", axis=0))
+    m.box(-PW, 0, 0, hk, 0, PW, wood(axis=1))                                 # frame
+    m.box(ow, ow + PW, 0, hk, 0, PW, wood(axis=1))
+    m.box(-PW - 1, ow + PW + 1, hk, hk + 8, 0, 8, wood("#5f4128", axis=0))    # lintel
+    m.box(-PW + 1, ow + PW - 1, hk + 8, hk + 11, 0, 5, wood("#4f3822", axis=0))  # head board
+    for r in range(8):
+        m.box(r, r + 1, hk - 8 + r, hk - 5 + r, 0, 5, wood("#5a3e26", axis=0))             # knee braces
+        m.box(ow - 1 - r, ow - r, hk - 8 + r, hk - 5 + r, 0, 5, wood("#5a3e26", axis=0))
+    m.box(-PW - 1, 0, 0, 3, 0, PW + 2, wood("#4a3520", axis=0))               # sills
+    m.box(ow, ow + PW + 1, 0, 3, 0, PW + 2, wood("#4a3520", axis=0))
     for dd in (-8, -16):                                                      # inner ribs, going dark
-        m.box(0, 3, 0, hk - 3, dd, dd + 3, wood(axis=1))
-        m.box(ow - 3, ow, 0, hk - 3, dd, dd + 3, wood(axis=1))
-        m.box(0, ow, hk - 3, hk, dd, dd + 3, wood("#5f4128", axis=0))
+        m.box(0, 4, 0, hk - 4, dd, dd + 3, wood(axis=1))
+        m.box(ow - 4, ow, 0, hk - 4, dd, dd + 3, wood(axis=1))
+        m.box(0, ow, hk - 4, hk, dd, dd + 3, wood("#5f4128", axis=0))
     return m
 
 
-def darken_mouth(g, m, ow=29, hk=28):
+def darken_mouth(g, m, ow=OW, hk=HK):
     I0, I1 = m.i0 - 6, m.i0 + ow + 6
     J0, J1 = m.f - 20, m.f
     K0, K1 = g.zoff - 1, g.zoff + hk
@@ -367,54 +370,56 @@ def darken_mouth(g, m, ow=29, hk=28):
     g.col[I0:I1, J0:J1, K0:K1] *= np.where(sub, fac, 1.0)[..., None]
 
 
-def decline(g, fb, yc, hk=28, ow=29):
-    """Covered, timber-framed tunnel in a +x wall (orient B), sloping DOWN into the wall: a trench with a stepped ramp, lined with planks."""
+def decline(g, fb, yc, hk=HK, ow=OW):
+    """Tunnel going DOWN into a +x wall (orient B): a tall timber frame like the mouth cut into the wall, and a long steep stepped ramp
+    (a trench lined with planks) falling to a black hole. Nothing roofs the floor in front; a stop beam crosses the top of the slope
+    (the track ends there)."""
     m = Mount(g, "B", g.iy(yc) - ow // 2, fb - NC, g.zoff)
+    DEEP, LEN, RATE = 36, 60, 1.7
 
     def drop(D):
-        return min(22, max(0, int((48 - D) / 2.2)))
-    for D in range(-20, 49):
+        return min(DEEP, max(0, int((LEN - D) / RATE)))
+    dd0 = -drop(0)
+    for D in range(-20, LEN + 1):
         kt = -1 - drop(D)
         m.clear(-2, ow + 2, kt + 1, hk, D, D + 1)
         m.box(-2, ow + 2, kt, kt + 1, D, D + 1, lambda S, H, Dd: dirt(S, H, Dd) * 0.8)
         m.box(-5, -2, kt, 0, D, D + 1, dirt)
         m.box(ow + 2, ow + 5, kt, 0, D, D + 1, dirt)
-        if D >= 5:
+        if D >= PW:
             m.box(-2, 0, kt + 1, 3, D, D + 1, wood("#5a3e26", axis=2))         # lining boards
             m.box(ow, ow + 2, kt + 1, 3, D, D + 1, wood("#5a3e26", axis=2))
-    m.box(-2, ow + 2, -23, hk, -20, -17, (0.0, 0.0, 0.0))                     # black plug
-    for D0 in (0, 15):                                                         # two frames
-        kt = -12 - 0
-        m.box(-5, 0, -24 if D0 == 0 else -17, hk, D0, D0 + 5, wood(axis=1))
-        m.box(ow, ow + 5, -24 if D0 == 0 else -17, hk, D0, D0 + 5, wood(axis=1))
-        m.box(-6, ow + 6, hk, hk + 6, D0, D0 + 6, wood("#5f4128", axis=0))
-        for r in range(5):
-            m.box(r, r + 1, hk - 5 + r, hk - 3 + r, D0, D0 + 4, wood("#5a3e26", axis=0))
-            m.box(ow - 1 - r, ow - r, hk - 5 + r, hk - 3 + r, D0, D0 + 4, wood("#5a3e26", axis=0))
-    m.box(-6, -2, hk, hk + 6, 5, 15, wood("#4f3822", axis=2))                  # side beams between the frames
-    m.box(ow + 2, ow + 6, hk, hk + 6, 5, 15, wood("#4f3822", axis=2))
-
-    def roof(S, H, D):
-        base = wood("#5b4129", axis=2)(S, H, D)
-        seam = ((S % 6) == 0)[..., None]
-        return np.where(seam, base * 0.65, base)
-    m.box(-7, ow + 7, hk + 6, hk + 8, 0, 23, roof)                             # plank roof
-    m.box(-7, ow + 7, hk + 8, hk + 9, 21, 23, wood("#4a3520", axis=0))        # front lip
+    m.box(-2, ow + 2, -g.zoff + 1, hk, -20, -17, (0.0, 0.0, 0.0))             # black plug
+    lo = dd0 - 2
+    m.box(-PW, 0, lo, hk, 0, PW, wood(axis=1))                                 # frame, as the mouth
+    m.box(ow, ow + PW, lo, hk, 0, PW, wood(axis=1))
+    m.box(-PW - 1, ow + PW + 1, hk, hk + 8, 0, 8, wood("#5f4128", axis=0))
+    m.box(-PW + 1, ow + PW - 1, hk + 8, hk + 11, 0, 5, wood("#4f3822", axis=0))
+    for r in range(8):
+        m.box(r, r + 1, hk - 8 + r, hk - 5 + r, 0, 5, wood("#5a3e26", axis=0))
+        m.box(ow - 1 - r, ow - r, hk - 8 + r, hk - 5 + r, 0, 5, wood("#5a3e26", axis=0))
     for dd in (-8, -16):
-        m.box(0, 3, -23 - drop(dd) // 2, hk - 3, dd, dd + 3, wood(axis=1))
-        m.box(ow - 3, ow, -23 - drop(dd) // 2, hk - 3, dd, dd + 3, wood(axis=1))
-        m.box(0, ow, hk - 3, hk, dd, dd + 3, wood("#5f4128", axis=0))
+        b0 = -1 - drop(dd) + 1
+        m.box(0, 4, b0, hk - 4, dd, dd + 3, wood(axis=1))
+        m.box(ow - 4, ow, b0, hk - 4, dd, dd + 3, wood(axis=1))
+        m.box(0, ow, hk - 4, hk, dd, dd + 3, wood("#5f4128", axis=0))
+    m.box(-5, ow + 5, 0, 5, LEN + 1, LEN + 6, wood("#4a3520", axis=0))        # stop beam across the top of the slope
+    m.box(-5, -2, 0, 9, LEN + 1, LEN + 6, wood("#4a3520", axis=1))            # with a post at each end
+    m.box(ow + 2, ow + 5, 0, 9, LEN + 1, LEN + 6, wood("#4a3520", axis=1))
     return m
 
 
-def darken_decline(g, m, ow=29, hk=28):
-    xe = 0.9
-    I0, I1 = 0, g.ix(xe)
+def darken_decline(g, m, ow=OW, hk=HK):
+    I0, I1 = 0, g.ix(2.0)
     J0, J1 = m.i0 - 7, m.i0 + ow + 7
     K0, K1 = 0, g.zoff + hk
     sub = g.occ[I0:I1, J0:J1, K0:K1]
     xx = (g.x0 + (np.arange(I0, I1) + 0.5) * v)[:, None, None] * np.ones(sub.shape)
-    fac = 0.05 + 0.95 * np.clip(1 - (xe - xx) / 1.2, 0, 1) ** 1.5
+    kk = np.arange(K0, K1)[None, None, :] * np.ones(sub.shape)
+    dz = np.maximum(0, g.zoff - 1 - kk)
+    f1 = 0.04 + 0.96 * np.clip(1 - dz / 24.0, 0, 1) ** 1.3
+    f2 = 0.04 + 0.96 * np.clip(1 - (0.2 - xx) / 0.7, 0, 1) ** 1.5
+    fac = np.minimum(f1, np.where(xx < 0.2, f2, 1.0))
     g.col[I0:I1, J0:J1, K0:K1] *= np.where(sub, fac, 1.0)[..., None]
 
 
@@ -539,7 +544,7 @@ def minecart(g, x, y, along="y"):
 
 # --- stalagmites, crystals ---------------------------------------------------------------------------------------------------
 
-def stalagmite(g, x, y, H, r0, lean=(0.0, 0.0), seed=1):
+def stalagmite(g, x, y, H, r0, lean=(0.0, 0.0), seed=1, dark=0.0):
     ci, cj = g.ix(x), g.iy(y)
     for k in range(H):
         fr = (k // 2 * 2) / H                                               # steps every 2 cubes
@@ -550,7 +555,7 @@ def stalagmite(g, x, y, H, r0, lean=(0.0, 0.0), seed=1):
         a, b = I[m], J[m]
         xc, yc = g.x0 + (a + 0.5) * v, g.y0 + (b + 0.5) * v
         zc = (k + 0.5) * v
-        tn = 0.13 + 0.12 * fr + (h01(a, b, k + seed) - 0.5) * 0.3
+        tn = 0.13 + 0.12 * fr - dark + (h01(a, b, k + seed) - 0.5) * 0.3
         rgb = R.palette(xc, yc, np.full(len(a), zc, np.float32), tn.astype(np.float32))
         g.put(a, b, np.full(len(a), g.zoff - 1 + k), rgb)
 
@@ -650,7 +655,7 @@ TRACK = [("line", (5.2, -0.45), (5.2, 1.95)), ("arc", (3.6, 1.95), 1.6, 0.0, 90.
 
 
 def build_scene():
-    g = Grid(-1.0, 8.0, -1.0, 6.0)
+    g = Grid(-1.0, 8.0, -1.0, 6.0, zlo=-1.25)
     P, T, s = sample_path(TRACK)
     g.flat_path(P, 0.4)
     g.flat(-1.0, 2.0, 2.7, 4.5)
@@ -775,8 +780,8 @@ def panel(kind):
         darken_mouth(g, mm)
         return g
     if kind == "decline":
-        g = Grid(-1.0, 2.2, -0.4, 2.8)
-        g.flat(-1, 1.9, 0.2, 2.4)
+        g = Grid(-1.0, 2.6, -0.4, 2.8, zlo=-1.25)
+        g.flat(-1, 2.3, 0.2, 2.4)
         floor_layer(g)
         fb = rock_wall(g, "B", 40.0, [(0.3, 1.9, NC)], [dict(s=1.1, hw=0.5)])
         dm = decline(g, fb, 1.1)
@@ -816,6 +821,105 @@ def sheet_cmd(outdir, samples):
     print("sheet saved", big.shape, flush=True)
 
 
+# --- production sprites (sheet assets/rendered/mine/mine_props.png + .json), art scale 2.0, origin = the point on the floor/face ---------
+
+def sprite_grid(name):
+    """(grid, flame_point or None). A-type faces +y (wall at y < 0), B-type +x; the origin is the middle of the wall face on the floor."""
+    kind, o = name.rsplit("_", 1) if name.rsplit("_", 1)[-1] in ("a", "b") else (name, "")
+    O = o.upper()
+    if kind == "decline" and O == "A":                     # the B build, mirrored across the diagonal
+        gb, fl = sprite_grid("decline_b")
+        ga = Grid(-1.6, 1.6, -0.6, 2.4, zlo=-1.25, zhi=3.2)
+        ga.occ, ga.col, ga.emit = gb.occ.transpose(1, 0, 2).copy(), gb.col.transpose(1, 0, 2, 3).copy(), gb.emit.transpose(1, 0, 2).copy()
+        return ga, fl
+    if kind in ("torch", "timber", "mouth", "decline"):
+        g = Grid(-1.6, 1.6, -0.6, 2.4, zlo=-1.25, zhi=3.2) if O == "A" else Grid(-0.6, 2.4, -1.6, 1.6, zlo=-1.25, zhi=3.2)
+        fb = g.iy(0.0) if O == "A" else g.ix(0.0)
+        flame = None
+        if kind == "torch":
+            flame = torch(g, O, fb, 0.0)
+        elif kind == "timber":
+            timber_set(g, O, fb, -0.72)
+        else:
+            m = carve_mouth(g, fb, 0.0) if kind == "mouth" else decline(g, fb, 0.0)
+            ow, top = OW, HK
+            m.clear(-10, ow + 10, -g.zoff, top + 4, -22, -4)
+            m.box(0 if kind == "mouth" else -2, ow if kind == "mouth" else ow + 2, 0 if kind == "mouth" else -37, top, -4, 0, (0.0, 0.0, 0.0))
+            if kind == "decline":
+                darken_decline(g, m)
+        return g, flame
+    raise ValueError(name)
+
+
+def sprite_grid2(name):
+    parts = name.split("_")
+    if parts[0] == "stal":
+        g = Grid(-0.8, 0.8, -0.8, 0.8, zlo=-0.1, zhi=1.4)
+        spec = {0: [(0.0, 0.0, 24, 5, (0.0, 0.05)), (0.38, 0.3, 17, 4, (-0.05, 0.0)), (-0.3, 0.25, 12, 3, (0, 0))],
+                1: [(-0.15, 0.0, 20, 4, (0.03, 0.0)), (0.2, 0.2, 13, 3, (0, 0))],
+                2: [(-0.3, -0.2, 16, 4, (0, 0.04)), (0.1, -0.3, 22, 5, (0, 0)), (0.35, 0.1, 12, 3, (-0.04, 0)), (-0.1, 0.3, 9, 3, (0, 0))],
+                3: [(0.0, 0.0, 28, 5, (0.0, 0.0))], 4: [(0.0, 0.0, 15, 4, (0.02, 0.0))],
+                5: [(-0.1, 0.0, 22, 4, (0.0, 0.04)), (0.25, -0.15, 10, 3, (0, 0))]}[int(parts[1])]
+        for (x, y, H, r0, ln) in spec:
+            stalagmite(g, x, y, H, r0, ln, seed=int(parts[1]) * 7, dark=0.14)
+        return g, None
+    if parts[0] == "cart":
+        g = Grid(-0.7, 0.7, -0.7, 0.7, zlo=-0.1, zhi=1.0)
+        if parts[1] == "y":
+            minecart(g, 0.0, 0.0)
+        else:
+            t = Grid(-0.7, 0.7, -0.7, 0.7, zlo=-0.1, zhi=1.0)
+            minecart(t, 0.0, 0.0)
+            g.occ, g.col, g.emit = t.occ.transpose(1, 0, 2).copy(), t.col.transpose(1, 0, 2, 3).copy(), t.emit.transpose(1, 0, 2).copy()
+        return g, None
+    return sprite_grid(name)
+
+
+SPRITES = ["torch_a", "torch_b", "timber_a", "timber_b", "mouth_a", "mouth_b", "decline_a", "decline_b", "cart_x", "cart_y"] + ["stal_%d" % i for i in range(6)]
+
+
+def props_sprites_cmd(outdir, samples, only=None):
+    import json
+    global NC
+    NC = 0
+    w, h, oy = 700, 760, 520
+    pieces, ims, flames = {}, [], {}
+    for name in SPRITES:
+        if only and name not in only:
+            continue
+        g, flame = sprite_grid2(name)
+        w_, h_, oy_ = (w, h, oy) if not name.startswith(("stal", "cart")) else (320, 300, 200)
+        img, scene, cam = render_grid(g, w_, h_, oy_, samples)
+        ys, xs = np.where(img[..., 3] > 0.02)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        ims.append((name, img[y0:y1, x0:x1].copy(), (w_ / 2 - x0, oy_ - y0)))
+        if flame is not None:
+            fx, fy = proj(scene, cam, w_, h_, *flame)
+            flames[name] = [round(float(fx - w_ / 2), 1), round(float(fy - oy_), 1)]
+        print("sprite", name, flush=True)
+    X = Y = rowh = 0
+    sw = 4000
+    for name, im, anc in sorted(ims, key=lambda t: -t[1].shape[0]):
+        ih, iw = im.shape[:2]
+        if X + iw + 2 > sw:
+            X, Y, rowh = 0, Y + rowh + 2, 0
+        pieces[name] = [int(X), int(Y), int(iw), int(ih), round(float(anc[0]), 1), round(float(anc[1]), 1)]
+        X += iw + 2
+        rowh = max(rowh, ih)
+    sheet = np.zeros((Y + rowh, sw, 4), np.float32)
+    for name, im, anc in ims:
+        x, y, iw, ih = pieces[name][:4]
+        sheet[y:y + ih, x:x + iw] = im
+    base = os.path.join(ROOT, "assets", "rendered", "mine")
+    if only:
+        print("partial run: not writing the sheet")
+        return
+    C.save_rgba(sheet, os.path.join(base, "mine_props.png"))
+    with open(os.path.join(base, "mine_props.json"), "w") as fh:
+        json.dump({"scale": 2.0, "pieces": pieces, "flames": flames}, fh)
+    print("props sheet", sheet.shape, flush=True)
+
+
 def main():
     outdir = opt("out", os.path.join(ROOT, "build", "mockups", "mine_v2"))
     os.makedirs(outdir, exist_ok=True)
@@ -823,6 +927,14 @@ def main():
     RK.X0, RK.X1 = -3.0, 9.8
     K.PERIOD = None
     cmd = args[0]
+    if cmd == "psprites":
+        props_sprites_cmd(outdir, samples, [a for a in args[1:] if not a.startswith("--")] or None)
+    if cmd == "pdecline":
+        g = panel("decline")
+        img, scene, cam = render_grid(g, 460, 470, 190, samples)
+        o = np.ones(img.shape, np.float32)
+        o[..., :3] = img[..., :3] * img[..., 3:4] + 0.1 * (1 - img[..., 3:4])
+        C.save_rgba(np.repeat(np.repeat(o, 2, 0), 2, 1), os.path.join(outdir, "props_decline_test.png"))
     if cmd in ("pall", "pscene"):
         scene_cmd(outdir, samples)
     if cmd in ("pall", "psheet"):

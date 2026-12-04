@@ -22,7 +22,7 @@ extends RefCounted
 ## was made in, when older than BuildingShape.CURRENT). Before the first migration the save file and
 ## user://characters/ are copied to user://backups/before_v<VERSION>/ (once).
 
-const VERSION := 7
+const VERSION := 8
 const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save

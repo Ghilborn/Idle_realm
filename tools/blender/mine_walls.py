@@ -452,76 +452,6 @@ def floor_cmd():
     print("saved", out)
 
 
-# --- ore and crystal overlays for wall faces ---------------------------------------------------------------------
-
-ORES = {"copper_ore": "#a5622f", "iron_ore": "#8a4b34", "silver_ore": "#c8ccd2", "gold_ore": "#e0b03a", "mithril_ore": "#6fb4d8"}
-OFW, OFH, OANCH = 96, 112, (48, 88)
-
-
-def overlay_frame(kind, variant, samples):
-    """One overlay sprite: chunks (or crystals) standing out of a wall face towards the camera. Screen-aligned: u = (1,-1)/sqrt2, out = (1,1)/sqrt2."""
-    K.PERIOD = None
-    setup_scene(samples, OFW, OFH, OFH - OANCH[1])
-    rs = np.random.RandomState(_seed_of(variant, len(kind), ord(kind[0]), 3))
-    s2 = math.sqrt(2.0)
-
-    def at(u, out, z):
-        return ((u + out) / s2, (u - out) / s2, z)   # screen right u, towards the camera `out`, up z (this camera: right = x + y, down = x - y)
-    if kind.startswith("crystal"):
-        mat = bpy.data.materials.new("crystal")
-        mat.use_nodes = True
-        bs = mat.node_tree.nodes["Principled BSDF"]
-        bs.inputs["Base Color"].default_value = (*C.hex_rgb("#a6e6da"), 1)
-        bs.inputs["Roughness"].default_value = 0.18
-        bs.inputs["Emission Color"].default_value = (*C.hex_rgb("#6fd6c0"), 1)
-        bs.inputs["Emission Strength"].default_value = 0.35
-        K.rubble("socket", [at(0, -0.02, 0.0)], [0.2], 4 + variant, K.cave_material("sock", 9, veins=False), 2, False)
-        for c in range(1 + variant % 2):
-            u0 = (c - 0.5 * (variant % 2)) * 0.22
-            ob = K.crystal_prisms("cr%d" % c, at(u0, 0.12, 0.02), 31 + variant * 7 + c, 3 + (variant + c) % 3, 0.30, mat)
-            # lean the cluster out of the wall (towards the camera)
-            ob.rotation_mode = "AXIS_ANGLE"
-            ob.rotation_axis_angle = (-0.75, 1 / s2, -1 / s2, 0.0)
-    else:
-        ore = kind[4:]
-        mat = C.flat_material("ore_" + ore, ORES[ore], 0.45)
-        sock = K.rubble("socket", [at(0, -0.06, 0.16)], [0.16], 4 + variant, K.cave_material("sock", 9, veins=False), 2, False)
-        sock.scale = (1.0, 1.0, 1.0)
-        pts, sizes = [], []
-        for k in range(9 + variant * 2):
-            u = rs.normal(0, 0.14)
-            z = 0.16 + rs.normal(0, 0.10)
-            pts.append(at(u, 0.14 + rs.rand() * 0.10, z))
-            sizes.append(0.06 + rs.rand() * 0.06)
-        K.rubble("chunks", pts, sizes, 70 + variant, mat, 1, False)
-    return render_to(os.path.join(os.environ.get("TEMP", "."), "mine_ov_raw.png"))
-
-
-def overlays_cmd():
-    out = os.path.join(OUT_DIR, "mine_ore")
-    samples = opt("samples", 40)
-    names = []
-    frames = []
-    for ore in ORES:
-        for v in range(3):
-            names.append("ore_%s_%d" % (ore[:-4], v))
-            frames.append(overlay_frame("ore_" + ore, v, samples))
-    for v in range(4):
-        names.append("crystal_%d" % v)
-        frames.append(overlay_frame("crystal", v, samples))
-    cols = 6
-    rows = (len(frames) + cols - 1) // cols
-    sheet = np.zeros((rows * OFH, cols * OFW, 4), np.float32)
-    pieces = {}
-    for i, (n, im) in enumerate(zip(names, frames)):
-        r, c = divmod(i, cols)
-        sheet[r * OFH:(r + 1) * OFH, c * OFW:(c + 1) * OFW] = im
-        pieces[n] = [c * OFW, r * OFH]
-    C.save_rgba(sheet, out + ".png")
-    json.dump({"scale": 2.0, "frame": [OFW, OFH], "anchor": list(OANCH), "pieces": pieces}, open(out + ".json", "w"), indent=0)
-    print("saved overlays", sheet.shape)
-
-
 # --- voxel rock (owner's pick: cubes of 1/32 u, the approved "b2" face: deep jagged columnar relief, ragged top fading to black in whole cubes) -------------
 
 VC = 1.0 / 32.0
@@ -888,7 +818,5 @@ elif CMD == "assemble":
     assemble_cmd()
 elif CMD == "floor":
     floor_cmd()
-elif CMD == "overlays":
-    overlays_cmd()
 elif CMD == "buttress":
     buttress_cmd()

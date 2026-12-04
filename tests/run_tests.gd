@@ -1963,11 +1963,7 @@ func _test_dungeon_generation() -> void:
 				# Caves, mines and swamp caves: no built walls, just dark cavern edges beyond the floor.
 				_check(leaks > 0, "%s level %d: a cave has no built walls" % [d["name"], lvl])
 				if bool(spec["mineable"]):
-					var ores: Dictionary = lay.get("ores", {})
-					_check(ores.size() >= 4, "%s level %d: ore outcrops to mine (%d)" % [d["name"], lvl, ores.size()])
-					if not ores.is_empty():
-						var oc: Vector2i = ores.keys()[0]
-						_check(g.tile_at(oc) == WorldGenerator.Tile.ROCK and Gathering.kind_at(g, oc) == "mining", "%s: an outcrop is mineable rock" % d["name"])
+					_check(not lay.has("ores") and not lay.has("crystals"), "%s level %d: no ore or crystals (owner, 2026-12-04)" % [d["name"], lvl])
 			else:
 				_check(leaks == 0, "%s level %d: floor touches void %d times" % [d["name"], lvl, leaks])
 			var danger := g.danger_at(up)
@@ -5421,14 +5417,8 @@ func _test_mining_career() -> void:
 	var lay := world.generator.dungeons.level(mine["id"], 1)
 	hero.teleport(lay["up"])
 	world.on_hero_moved(hero.cell, 30)
-	var ore_cells: Array[Vector2i] = []
-	ore_cells.assign((lay["ores"] as Dictionary).keys())
-	hero.memory.learn(world, ore_cells)
-	cands = hero.brain.candidates()
-	var mines := false
-	for c in cands.slice(0, 3):
-		mines = mines or int(c["act"]) == Brain.Act.MINE
-	_check(mines, "in the mine, digging the outcrops comes first (top: %s)" % Brain.ACT_NAMES[int(cands[0]["act"])])
+	# (owner, 2026-12-04: mines hold no ore or crystals, so there is nothing to dig.)
+	_check(not lay.has("ores") and not lay.has("crystals"), "mines hold no ore outcrops")
 	# Scouting can look for mines too.
 	_check(Orders.SCOUTING.has("mines") and Orders.CAREERS.has("mining"), "mines in scouting, mining in careers")
 	world.free()

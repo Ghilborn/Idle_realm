@@ -9,8 +9,8 @@ extends RefCounted
 ##   floor_cells {Vector2i: true}, rooms [Rect2i] (hall first), caverns [{center, radius, hall, rect}],
 ##   up (entry cell), entry_dir (Vector2i, walking into the level), entry_cells [Vector2i],
 ##   down (decline bottom cell; absent on the last level), decline_dir, decline_cells,
-##   track [Vector2i] (entry -> decline, or -> last cavern), ores {cell: ore id} (on WALL cells),
-##   pillars [Vector2i] (blocking, floor), timbers [{cell, along}], torches [{cell (rock), face}], crystals {cell: id} (rock), pillar_groups,
+##   track [Vector2i] (entry -> decline, or -> last cavern), 
+##   pillars [Vector2i] (blocking, floor), timbers [{cell, along}], torches [{cell (rock), face}], pillar_groups,
 ##   smelter (cell; level 1 of a mine), blocking_cells {cell: true}, miner_spots [Vector2i],
 ##   size, kind, level, levels, violations (0 when the shape rules hold), attempts.
 
@@ -641,87 +641,7 @@ static func _place_spots(lay: Dictionary, fl: PackedByteArray, w: int, h: int, c
 	else:
 		lay["track"] = [] as Array[Vector2i]
 
-	# ores: veins on wall cells touching floor
-	var cand: Array[Vector2i] = []
-	var cand_set := {}
-	for y in range(1, h - 1):
-		for x in range(1, w - 1):
-			if fl[y * w + x] == 0 and (_f(fl, w, h, x - 1, y) + _f(fl, w, h, x + 1, y) + _f(fl, w, h, x, y - 1) + _f(fl, w, h, x, y + 1)) >= 1:
-				cand.append(Vector2i(x, y))
-				cand_set[Vector2i(x, y)] = true
-	var ores := {}
-	var seeds: Array[Vector2i] = []
-	var types: Array = []
-	var total_w := 0
-	for t: Dictionary in cfg["ore_types"]:
-		if level >= int(t["min_level"]):
-			types.append(t)
-			total_w += int(t["weight"])
-	for _v in _ri(rng, cfg["ore_veins"]):
-		for _try in 30:
-			if cand.is_empty():
-				break
-			var s := cand[rng.randi_range(0, cand.size() - 1)]
-			if ores.has(s) or maxi(absi(s.x - up.x), absi(s.y - up.y)) < 4 or (has_down and maxi(absi(s.x - down.x), absi(s.y - down.y)) < 4):
-				continue
-			var near := false
-			for q in seeds:
-				if maxi(absi(s.x - q.x), absi(s.y - q.y)) < int(cfg["vein_spacing"]):
-					near = true
-					break
-			if near:
-				continue
-			seeds.append(s)
-			var pick := rng.randi_range(0, total_w - 1)
-			var ore_id := "iron_ore"
-			for t: Dictionary in types:
-				pick -= int(t["weight"])
-				if pick < 0:
-					ore_id = String(t["id"])
-					break
-			var cur := s
-			ores[cur] = ore_id
-			for _g in _ri(rng, cfg["vein_length"]) - 1:
-				var opts: Array[Vector2i] = []
-				for d: Vector2i in D8:
-					var n := cur + d
-					if cand_set.has(n) and not ores.has(n):
-						opts.append(n)
-				if opts.is_empty():
-					break
-				cur = opts[rng.randi_range(0, opts.size() - 1)]
-				ores[cur] = ore_id
-			break
-	lay["ores"] = ores
-
-	# crystals: a few rare, small clusters in wall cells beside the floor (never on the floor)
-	var crystals := {}
-	for _v in _ri(rng, cfg["crystal_veins"]):
-		for _try in 30:
-			if cand.is_empty():
-				break
-			var cs := cand[rng.randi_range(0, cand.size() - 1)]
-			if ores.has(cs) or crystals.has(cs) or maxi(absi(cs.x - up.x), absi(cs.y - up.y)) < 4 or (has_down and maxi(absi(cs.x - down.x), absi(cs.y - down.y)) < 4):
-				continue
-			var near_ore := false
-			for q: Vector2i in ores.keys():
-				if maxi(absi(cs.x - q.x), absi(cs.y - q.y)) < 2:
-					near_ore = true
-					break
-			if near_ore:
-				continue
-			crystals[cs] = "crystal"
-			for _g in _ri(rng, cfg["crystal_length"]) - 1:
-				var copts: Array[Vector2i] = []
-				for d: Vector2i in D8:
-					var n := cs + d
-					if cand_set.has(n) and not ores.has(n) and not crystals.has(n):
-						copts.append(n)
-				if copts.is_empty():
-					break
-				crystals[copts[rng.randi_range(0, copts.size() - 1)]] = "crystal"
-			break
-	lay["crystals"] = crystals
+	# (owner, 2026-12-04: no ore or crystals in mines and caves.)
 
 	# camp in the hall (mines): smelter + campfire on open floor, off the track
 	var blocking := {}
@@ -901,7 +821,7 @@ static func _place_spots(lay: Dictionary, fl: PackedByteArray, w: int, h: int, c
 						k += 1
 					var wc := c + d * k
 					if k <= 3 and wc.x > 0 and wc.y > 0 and wc.x < w - 1 and wc.y < h - 1 and not _cell_ok(fl, w, h, wc) \
-							and not ores.has(wc) and not crystals.has(wc) and not torch_used.has(wc):
+							and not torch_used.has(wc):
 						torch_used[wc] = true
 						torches.append({"cell": wc, "face": -d})
 						found = true
@@ -909,12 +829,12 @@ static func _place_spots(lay: Dictionary, fl: PackedByteArray, w: int, h: int, c
 				last_t = i
 	lay["torches"] = torches
 
-	# miner spots: floor beside ore, spaced out
+	# miner spots: open floor, spaced out (once beside the ore veins; there is no ore now)
 	var spots: Array[Vector2i] = []
 	var spot_opts: Array[Vector2i] = []
-	for oc: Vector2i in ores.keys():
-		for d: Vector2i in D4:
-			var c: Vector2i = oc + d
+	for y in range(1, h - 1):
+		for x in range(1, w - 1):
+			var c := Vector2i(x, y)
 			if _cell_ok(fl, w, h, c) and not blocking.has(c) and not on_track.has(c) and not camp_cells.has(c):
 				spot_opts.append(c)
 	for _try in 60:
@@ -1016,10 +936,6 @@ static func check(lay: Dictionary) -> Dictionary:
 		var d: Vector2i = lay["down"]
 		if lab[d.y * w + d.x] != main_label:
 			bad += 1
-	var ores: Dictionary = lay.get("ores", {})
-	for c: Vector2i in ores.keys():
-		if fl[c.y * w + c.x] == 1 or (_f(fl, w, h, c.x - 1, c.y) + _f(fl, w, h, c.x + 1, c.y) + _f(fl, w, h, c.x, c.y - 1) + _f(fl, w, h, c.x, c.y + 1)) == 0:
-			bad += 1
 	var blocking: Dictionary = lay.get("blocking_cells", {})
 	var fl2 := fl.duplicate()
 	for c: Vector2i in blocking.keys():
@@ -1037,9 +953,6 @@ static func check(lay: Dictionary) -> Dictionary:
 		var c: Vector2i = t["cell"]
 		if fl[c.y * w + c.x] == 1 or _f(fl, w, h, c.x + (t["face"] as Vector2i).x, c.y + (t["face"] as Vector2i).y) == 0:
 			bad += 1  # a torch is fixed to a rock cell, on the face that borders floor
-	for c: Vector2i in lay.get("crystals", {}):
-		if fl[c.y * w + c.x] == 1 or (_f(fl, w, h, c.x - 1, c.y) + _f(fl, w, h, c.x + 1, c.y) + _f(fl, w, h, c.x, c.y - 1) + _f(fl, w, h, c.x, c.y + 1)) == 0:
-			bad += 1
 	for t: Dictionary in lay.get("timbers", []):
 		var tc: Vector2i = t["cell"]
 		if fl[tc.y * w + tc.x] == 0 or _f(fl, w, h, tc.x + (t["dir"] as Vector2i).x, tc.y + (t["dir"] as Vector2i).y) == 1:

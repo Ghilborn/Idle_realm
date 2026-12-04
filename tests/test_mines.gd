@@ -56,8 +56,7 @@ func layout_rules() -> void:
 				for t: Dictionary in lay["torches"]:
 					var tc: Vector2i = t["cell"]
 					_check(not fc.has(tc) and fc.has(tc + (t["face"] as Vector2i)), "%s: torch at %s is not fixed to a rock face" % [tag, tc])
-				for c: Vector2i in lay["crystals"]:
-					_check(not fc.has(c), "%s: crystal on the floor at %s" % [tag, c])
+				_check(not lay.has("ores") and not lay.has("crystals"), "%s: no ore or crystals" % tag)
 				var grouped := {}
 				for grp: Array in lay["pillar_groups"]:
 					_check(grp.size() >= 2 and grp.size() <= 4, "%s: a stalagmite group of %d" % [tag, grp.size()])
@@ -70,15 +69,12 @@ func layout_rules() -> void:
 					track[c] = true
 				for c: Vector2i in lay["pillars"]:
 					_check(fc.has(c) and (grouped.has(c) or _floor_near_wall(fc, c, 2)) and not track.has(c), "%s: pillar at %s is mid-floor or on the track" % [tag, c])
-				# ore only in wall cells
-				for c: Vector2i in lay["ores"]:
-					_check(not fc.has(c), "%s: ore on a floor cell %s" % [tag, c])
 				# no stairs of any kind
 				_check(not lay.has("stairs") and not lay.has("stairs_up"), "%s: no stairs" % tag)
 	# the same seed gives the same level
 	var a := MineLayout.generate(7, "mine", 2, 3)
 	var b := MineLayout.generate(7, "mine", 2, 3)
-	_check(a["up"] == b["up"] and a["down"] == b["down"] and (a["floor_cells"] as Dictionary).size() == (b["floor_cells"] as Dictionary).size() and a["ores"] == b["ores"] and a["pillars"] == b["pillars"], "a mine level is repeatable")
+	_check(a["up"] == b["up"] and a["down"] == b["down"] and (a["floor_cells"] as Dictionary).size() == (b["floor_cells"] as Dictionary).size() and a["pillars"] == b["pillars"], "a mine level is repeatable")
 
 
 ## In game: the dungeons of the world use the layouts, with tunnels where the stairs were.
@@ -115,9 +111,6 @@ func in_game() -> void:
 			for w: Dictionary in wanted:
 				_check(not String(w["kind"]).begins_with("stairs"), "%s: a %s prop" % [tag, w["kind"]])
 			_check(wanted[0]["kind"] == ("tunnel_mouth" if lvl == 1 else "decline"), "%s: the way up is a tunnel" % tag)
-			# no ore on the floor; ore is rock and mineable
-			for c: Vector2i in lay["ores"]:
-				_check(not fc.has(c) and g.tile_at(c) == WorldGenerator.Tile.ROCK, "%s: ore %s sits in the wall" % [tag, c])
 			# miners and chests on open floor
 			for sp: Dictionary in lay["npc_specs"]:
 				_check(fc.has(sp["home"]), "%s: a miner stands on floor" % tag)
@@ -149,7 +142,7 @@ func old_save_relocates() -> void:
 		for dy in range(-8, 9):
 			for dx in range(-8, 9):
 				var c: Vector2i = (lay["up"] as Vector2i) + Vector2i(dx, dy)
-				if rock == Vector2i.ZERO and Dungeons.locate(c)["level"] == 1 and Dungeons.locate(c)["region"] == p["id"] and not (lay["floor_cells"] as Dictionary).has(c) and not (lay["ores"] as Dictionary).has(c):
+				if rock == Vector2i.ZERO and Dungeons.locate(c)["level"] == 1 and Dungeons.locate(c)["region"] == p["id"] and not (lay["floor_cells"] as Dictionary).has(c):
 					rock = c
 		_check(not (lay["floor_cells"] as Dictionary).has(rock), "a rock cell behind the way in")
 		_check(g.dungeons.safe_cell(rock) == lay["up"], "a hero saved in rock is moved to the way in")

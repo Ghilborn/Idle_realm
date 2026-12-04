@@ -103,9 +103,8 @@ func buttresses() -> void:
 	_check(total > 0, "some buttresses stand in the test levels")
 
 
-## Mine props: the smooth rail curve has no gaps, torches and timbers stand on back walls of mines only, caves have no track, cart or torch, stalagmite groups are rare, ore overlays are off.
+## Mine props: the smooth rail curve has no gaps, torches and timbers stand on back walls of mines only, caves have no track, cart or torch, stalagmite groups are rare.
 func props() -> void:
-	_check(not MineWalls.overlays_ready(), "no ore or crystal overlays are drawn on the wall (owner, 2026-12-03)")
 	_check(MineProps.facing(Vector2i(0, 1)) == "a" and MineProps.facing(Vector2i(1, 0)) == "b" and MineProps.facing(Vector2i(0, -1)) == "", "sprite facings")
 	# an L-shaped track: the curve is one polyline, each cell's piece overlaps the next, steps are small
 	var track: Array[Vector2i] = []

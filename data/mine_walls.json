@@ -1,8 +1,5 @@
 {
 	"_comment": "Cave and mine walls (scripts/world/mine_walls.gd, sheets by tools/blender/mine_walls.py). A cell is F (floor), L (rock that would hide floor lying screen-up of it within the wall's height: a low broken rim) or T (tall back wall). hide_offsets are the cell offsets, screen-up of a rock cell, where floor makes it L. One sprite per cell corner (dual grid): key = states of the 4 cells round it (see MineWalls.key_at), variant = corner mod period. keys: the keys that occur in MineLayout levels (tools/mine_wall_keys.gd writes it). Buttresses: sprites (mine_buttress sheet) on tall back-wall feet, buttress_pick = percent of wall edges that may carry one (then only hash minima along the wall), buttress_clear = cells kept clear round portals and the track.",
-	"ore_overlays": false,
-	"ore_sheet": "res://assets/rendered/mine/mine_ore.png",
-	"ore_index": "res://assets/rendered/mine/mine_ore.json",
 	"floor_sheet": "res://assets/rendered/mine/mine_floor.png",
 	"hide_offsets": [
 		[

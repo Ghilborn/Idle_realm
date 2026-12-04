@@ -22,10 +22,8 @@ const OASIS_WALL_TINT := Color(1.48, 1.04, 0.66, 1.0)
 static var _config: Dictionary = {}
 static var _index: Dictionary = {}
 static var _sheet: Texture2D
-static var _ore_index: Dictionary = {}
 static var _butt_index: Dictionary = {}
 static var _butt_sheet: Texture2D
-static var _ore_sheet: Texture2D
 
 var _world: WorldMap
 var _items: Array[Dictionary] = []  # {sprite, cells}
@@ -59,24 +57,6 @@ static func sheet() -> Texture2D:
 		if ResourceLoader.exists(path):
 			_sheet = load(path) as Texture2D
 	return _sheet
-
-
-## Index and sheet of the ore and crystal overlays (tools/blender/mine_walls.py overlays); empty until rendered.
-static func ore_index() -> Dictionary:
-	if _ore_index.is_empty():
-		var f := FileAccess.open(String(config().get("ore_index", "")), FileAccess.READ)
-		if f != null:
-			var parsed: Variant = JSON.parse_string(f.get_as_text())
-			if parsed is Dictionary:
-				_ore_index = parsed
-	return _ore_index
-
-
-static func overlays_ready() -> bool:
-	if not bool(config().get("ore_overlays", true)):
-		return false  # (owner, 2026-12-03: no ore veins or crystals drawn on the wall; ore nodes use the PropArt outcrop)
-	var path := String(config().get("ore_sheet", ""))
-	return not ore_index().is_empty() and ResourceLoader.exists(path)
 
 
 ## Index of the buttress sheet (ribs of the wall: tools/blender/mine_walls.py buttress); empty until rendered.
@@ -123,7 +103,7 @@ static func _buttress_blocked(lay: Dictionary) -> Dictionary:
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				out[(t["cell"] as Vector2i) + Vector2i(dx, dy)] = true
-	for key: String in ["ores", "crystals", "blood_pools"]:
+	for key: String in ["blood_pools"]:
 		for c: Vector2i in (lay.get(key, {}) as Dictionary):
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
@@ -265,51 +245,8 @@ func setup(world: WorldMap, lay: Dictionary, rect: Rect2i) -> void:
 			s.visible = _any_shown(cells)
 			world.add_child(s)
 			_items.append({"sprite": s, "cells": cells})
-	_add_overlays(lay, rect)
 	_add_buttresses(lay, rect)
 
-
-
-## Ore chunks and crystals on the wall face of the rock cells that hold them (`ores`: cell -> ore id, `crystals`: cell -> id).
-func _add_overlays(lay: Dictionary, rect: Rect2i) -> void:
-	if not overlays_ready():
-		return
-	if _ore_sheet == null:
-		_ore_sheet = load(String(config()["ore_sheet"])) as Texture2D
-	var idx := ore_index()
-	var pieces: Dictionary = idx["pieces"]
-	var frame: Array = idx["frame"]
-	var anchor: Array = idx["anchor"]
-	var sc := 1.0 / float(idx.get("scale", 2.0))
-	var fc: Dictionary = lay["floor_cells"]
-	var specs: Array[Dictionary] = []
-	for c: Vector2i in (lay.get("ores", {}) as Dictionary):
-		specs.append({"cell": c, "name": "ore_%s_%d" % [String((lay["ores"] as Dictionary)[c]).trim_suffix("_ore"), posmod(hash([c.x, c.y]), 3)]})
-	for c: Vector2i in (lay.get("crystals", {}) as Dictionary):
-		specs.append({"cell": c, "name": "crystal_%d" % posmod(hash([c.x, c.y]), 4)})
-	for sp in specs:
-		var c: Vector2i = sp["cell"]
-		if not rect.has_point(c) or not pieces.has(sp["name"]):
-			continue
-		var d := Vector2i.ZERO
-		for cand: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
-			if fc.has(c + cand):
-				d = cand
-				break
-		var at: Array = pieces[sp["name"]]
-		var s := Sprite2D.new()
-		s.texture = _ore_sheet
-		s.centered = false
-		s.region_enabled = true
-		s.region_rect = Rect2(float(at[0]), float(at[1]), float(frame[0]), float(frame[1]))
-		var tall := cell_state(fc, c) == T
-		s.offset = -Vector2(float(anchor[0]), float(anchor[1]) + (46.0 if tall else 18.0))
-		s.scale = Vector2(sc, sc) * 1.35  # (ore and crystals are drawn a little large: they must read at phone size)
-		s.position = _world.map_to_local(c) + Vector2(float(d.x - d.y) * 16.0, float(d.x + d.y) * 8.0 + 2.0)
-		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		s.visible = _any_shown([c] as Array[Vector2i])
-		_world.add_child(s)
-		_items.append({"sprite": s, "cells": [c] as Array[Vector2i]})
 
 
 ## Buttress sprites: feet on the wall contour (the edge between the rock cell and the floor cell), sorted just behind the floor cell's centre so the hero in front is drawn over them.

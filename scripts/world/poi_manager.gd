@@ -89,8 +89,6 @@ func _load_dungeon_chunk(chunk: Vector2i) -> void:
 			wanted.append({"cell": ch["cell"], "kind": "chest"})
 		if lay.has("smelter"):
 			wanted.append({"cell": lay["smelter"], "kind": "forge"})
-		for c: Vector2i in (lay.get("ores", {}) as Dictionary):
-			wanted.append({"cell": c, "kind": "ore_vein", "meta": {"mine": bool(lay.get("organic", false))}})  # (MineWalls draws a mine's ore itself)
 		for c: Vector2i in (lay.get("decor", {}) as Dictionary):
 			wanted.append({"cell": c, "kind": "stalagmite", "meta": {"mine": bool(lay.get("organic", false))}})
 		for w in wanted:
@@ -202,8 +200,6 @@ static func _mine_props(lay: Dictionary, wanted: Array[Dictionary]) -> void:
 		if d1 == (track[i] as Vector2i) - (track[i - 2] as Vector2i) and d1.x * d1.y == 0 and (absi(d1.x) == 2 or absi(d1.y) == 2):
 			wanted.append({"cell": track[i], "kind": "minecart", "meta": {"along": Vector2i(1, 0) if d1.x != 0 else Vector2i(0, 1), "mine": true}})
 			break
-	for c: Vector2i in lay.get("crystals", {}):
-		wanted.append({"cell": c, "kind": "crystal", "meta": {"mine": true}})
 
 
 func _on_chunk_unloaded(chunk: Vector2i) -> void:

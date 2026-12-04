@@ -11,7 +11,6 @@ const FLOOR := Color(0.76, 0.65, 0.46)
 const TRACK := Color(0.45, 0.27, 0.10)
 const ENTRY := Color(0.15, 0.85, 0.25)
 const DECLINE := Color(0.2, 0.4, 0.95)
-const ORE := Color(1.0, 0.55, 0.05)
 const PILLAR := Color(0.5, 0.5, 0.52)
 const SUPPORT := Color(0.33, 0.2, 0.08)
 const TORCH := Color(1.0, 0.95, 0.2)
@@ -109,9 +108,9 @@ func _picture(seed_value: int, kind: String, levels: int) -> Image:
 		var lay := ML.generate(seed_value, kind, lvl, levels)
 		var ox := gap * PX + (lvl - 1) * (size.x + gap) * PX
 		_draw_level(img, lay, Vector2i(ox, gap * PX / 2))
-		print("%s s%d L%d/%d: %d floor cells, %d caverns, %d ores, %d pillars, %d timbers, %d torches, attempts %d, violations %d" % [
+		print("%s s%d L%d/%d: %d floor cells, %d caverns, %d pillars, %d timbers, %d torches, attempts %d, violations %d" % [
 				kind, seed_value, lvl, levels, (lay["floor_cells"] as Dictionary).size(), (lay["caverns"] as Array).size(),
-				(lay["ores"] as Dictionary).size(), (lay["pillars"] as Array).size(), (lay["timbers"] as Array).size(),
+				(lay["pillars"] as Array).size(), (lay["timbers"] as Array).size(),
 				(lay["torches"] as Array).size(), lay["attempts"], ML.check(lay)["total"]])
 	# scale bar: 10 cells, alternating, 1-cell ticks
 	for i in 10:
@@ -134,8 +133,6 @@ func _draw_level(img: Image, lay: Dictionary, o: Vector2i) -> void:
 		_cell(img, o, c, FLOOR.lerp(DECLINE, 0.35))
 	for c: Vector2i in lay["track"]:
 		_cell(img, o, c, TRACK, 3)
-	for c: Vector2i in lay["ores"].keys():
-		_cell(img, o, c, ORE)
 	for c: Vector2i in lay["pillars"]:
 		_cell(img, o, c, PILLAR)
 	for t: Dictionary in lay["timbers"]:

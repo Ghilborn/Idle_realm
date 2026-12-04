@@ -322,8 +322,6 @@ func _draw_rails() -> bool:
 func _draw() -> void:
 	if Building.hidden_indoors(cell) and not Upstairs.is_upstairs(cell):
 		return  # indoor things show only while the building is cut away
-	if (kind == "ore_vein" or kind == "crystal") and get_meta("mine", false) and MineWalls.overlays_ready():
-		return  # a mine's ore and crystals are drawn on the wall face by MineWalls
 	if lift != 0.0 or sort_shift != 0.0:
 		draw_set_transform(Vector2(0, -lift - sort_shift))
 	if _draw_crypt_kit():
@@ -635,11 +633,6 @@ func _draw() -> void:
 			draw_line(wd + Vector2(0, 0), wd + Vector2(0, -34), wood_t, 4.0)
 			draw_line(Vector2(0, 0), Vector2(0, -34), wood_t.darkened(0.2), 4.0)
 			draw_line(Vector2(0, -34), wd + Vector2(0, -36), wood_t.lightened(0.1), 4.0)
-		"crystal":
-			var cc := Color("8fd6e8").lerp(Color("c9a3f0"), _seed)
-			draw_colored_polygon(PackedVector2Array([Vector2(-8, 2), Vector2(-4, -22), Vector2(0, 2)]), cc)
-			draw_colored_polygon(PackedVector2Array([Vector2(0, 4), Vector2(5, -30), Vector2(10, 2)]), cc.lightened(0.2))
-			draw_colored_polygon(PackedVector2Array([Vector2(5, -30), Vector2(10, 2), Vector2(6, 3)]), cc.darkened(0.25))
 		"rails":
 			var al := _sdir(get_meta("along", Vector2i(1, 0)) as Vector2i)
 			var sd := Vector2(-al.y, al.x).normalized() * 5.0
@@ -647,17 +640,6 @@ func _draw() -> void:
 				draw_line(al * k - sd * 1.3, al * k + sd * 1.3, Color("5a3d22"), 2.0)
 			draw_line(-al * 0.5 - sd, al * 0.5 - sd, Color("8a8a8a"), 1.5)
 			draw_line(-al * 0.5 + sd, al * 0.5 + sd, Color("8a8a8a"), 1.5)
-		"ore_vein":
-			# A lumpy outcrop of cave rock with flecks of ore catching the light.
-			var rock := Color("6f6a62").lerp(Color("5b574f"), _seed)
-			draw_colored_polygon(_ellipse(Vector2(0, 2), 24, 11), Color(0, 0, 0, 0.25))
-			draw_colored_polygon(PackedVector2Array([Vector2(-22, 2), Vector2(-16, -14), Vector2(-4, -22), Vector2(8, -18), Vector2(20, -6), Vector2(22, 4), Vector2(0, 10)]), rock)
-			draw_colored_polygon(PackedVector2Array([Vector2(-16, -14), Vector2(-4, -22), Vector2(8, -18), Vector2(0, -8), Vector2(-12, -6)]), rock.lightened(0.18))
-			draw_colored_polygon(PackedVector2Array([Vector2(8, -18), Vector2(20, -6), Vector2(22, 4), Vector2(6, 0)]), rock.darkened(0.25))
-			var fleck := Color("d9a441") if _seed < 0.5 else Color("c9cbd0")
-			for i in 5:
-				var p := Vector2(-12 + i * 6 + fposmod(_seed * 37.0 + i * 13.0, 5.0), -12 + fposmod(_seed * 53.0 + i * 7.0, 12.0))
-				draw_circle(p, 1.6, fleck)
 		"stalagmite":
 			# A tall spire of cave rock, with a smaller one beside it.
 			var st := Color("7d776d").lerp(Color("66615a"), _seed)

@@ -246,8 +246,6 @@ func tile_at(cell: Vector2i) -> int:
 	if lay.is_empty():
 		return WorldGenerator.Tile.VOID
 	var floor_cells: Dictionary = lay["floor_cells"]
-	if (lay.get("ores", {}) as Dictionary).has(cell) or (lay.get("crystals", {}) as Dictionary).has(cell):
-		return WorldGenerator.Tile.ROCK  # an ore outcrop or crystal cluster in a mine or cave
 	if is_cave_style(lay) and not floor_cells.has(cell):
 		return WorldGenerator.Tile.VOID  # caves and mines have no built walls: just the dark beyond
 	if floor_cells.has(cell):
@@ -512,8 +510,7 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 				_corridor(floor_cells, chain[a].get_center(), chain[b].get_center(), 1, rng)
 
 	# Cave-style dungeons (mines, caves, swamp_cave): no built walls, just ragged cave ground grown
-	# out round the rooms and tunnels. Ore outcrops and mine stalagmites stay strictly `mineable`.
-	var ores := {}
+	# out round the rooms and tunnels. Mine stalagmites stay strictly `mineable`.
 	var decor := {}
 	var core := {}
 	if is_cave_style(style):
@@ -558,15 +555,13 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 				if edge == 0:
 					continue
 				var roll := posmod(hash([c.x, c.y, "ore", rng.seed]), 100)
-				if roll < 22:
-					ores[c] = true
-				elif roll < 30:
+				if roll >= 22 and roll < 30:
 					decor[c] = true
 	var layout := {
 		"region": region, "level": lvl, "type": d["type"], "style": style, "levels": int(d["levels"]),
 		"floor_cells": floor_cells, "rooms": chain, "up": chain[0].get_center(), "boss_room": Rect2i(),
 		"chests": [], "chest_cells": {}, "npc_specs": [],
-		"ores": ores, "decor": decor, "mineable": bool(spec.get("mineable", false)),
+		"decor": decor, "mineable": bool(spec.get("mineable", false)),
 	}
 	var last_room := chain[chain.size() - 1]
 	if lvl < int(d["levels"]):
@@ -591,7 +586,7 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 			var up: Vector2i = layout["up"]
 			for off: Vector2i in [Vector2i(2, -1), Vector2i(-2, -1), Vector2i(2, 1), Vector2i(-2, 1), Vector2i(0, -2), Vector2i(0, 2), Vector2i(3, 0), Vector2i(-3, 0)]:
 				var c := up + off
-				if floor_cells.has(c) and not ores.has(c) and not (layout["chest_cells"] as Dictionary).has(c):
+				if floor_cells.has(c) and not (layout["chest_cells"] as Dictionary).has(c):
 					layout["smelter"] = c
 					break
 		_populate_miners(layout, spec, d)
@@ -606,8 +601,8 @@ func _generate(region: Vector2i, lvl: int, d: Dictionary) -> Dictionary:
 
 ## A cave or mine level from MineLayout (cells shifted into dungeon space). Keys as in the other
 ## dungeons, plus: `organic` (true), `entry_dir`, `decline_dir`, `entry_cells`, `decline_cells`,
-## `track`, `timbers`, `torches` (wall cells {cell, face}), `crystals`, `caverns`. Pillars are `decor` (stalagmites) and also
-## `blocking_cells`; ore is on wall cells beside the floor.
+## `track`, `timbers`, `torches` (wall cells {cell, face}), `caverns`. Pillars are `decor` (stalagmites) and also
+## `blocking_cells`.
 func _generate_mine(region: Vector2i, lvl: int, d: Dictionary, spec: Dictionary) -> Dictionary:
 	var kind := String(d["type"])
 	var key := [region, lvl]
@@ -627,9 +622,6 @@ func _generate_mine(region: Vector2i, lvl: int, d: Dictionary, spec: Dictionary)
 		rooms.append(Rect2i(r.position + o, r.size))
 	var style := String(spec.get("style", "cave"))
 	var is_oasis := style == "corrupted_oasis"
-	var ores := {}
-	for c: Vector2i in (raw["ores"] as Dictionary):
-		ores[c + o] = (raw["ores"] as Dictionary)[c]
 	var blocking := {}
 	var decor := {}
 	if not is_oasis:
@@ -637,14 +629,11 @@ func _generate_mine(region: Vector2i, lvl: int, d: Dictionary, spec: Dictionary)
 			blocking[c + o] = true
 		for c: Vector2i in raw["pillars"]:
 			decor[c + o] = true
-	var crystals := {}
-	for c: Vector2i in (raw["crystals"] as Dictionary):
-		crystals[c + o] = "crystal"
 	var layout := {
 		"region": region, "level": lvl, "type": d["type"], "style": style, "levels": int(d["levels"]), "organic": true,
 		"floor_cells": floor_cells, "rooms": rooms, "up": (raw["up"] as Vector2i) + o, "boss_room": Rect2i(),
 		"chests": [], "chest_cells": {}, "npc_specs": [],
-		"ores": ores, "crystals": crystals, "decor": decor, "blocking_cells": blocking, "mineable": bool(spec.get("mineable", false)),
+		"decor": decor, "blocking_cells": blocking, "mineable": bool(spec.get("mineable", false)),
 		"entry_dir": raw["entry_dir"], "entry_kind": raw["entry_kind"], "entry_cells": _shift(raw["entry_cells"], o),
 		"track": _shift(raw["track"], o), "miner_cells": _shift(raw["miner_spots"], o), "caverns": [],
 		"raw_violations": int(raw["violations"]),
@@ -819,7 +808,6 @@ func _populate_miners(layout: Dictionary, spec: Dictionary, d: Dictionary) -> vo
 	if want <= 0:
 		return
 	var floor_cells: Dictionary = layout["floor_cells"]
-	var ores: Dictionary = layout.get("ores", {})
 	var chest_cells: Dictionary = layout.get("chest_cells", {})
 	var up_cell: Vector2i = layout["up"]
 	var down_cell: Vector2i = layout.get("down", Vector2i(-999999, -999999))
@@ -837,7 +825,7 @@ func _populate_miners(layout: Dictionary, spec: Dictionary, d: Dictionary) -> vo
 	for i in want:
 		var is_smelter := i == 0 and smelter_cell.x > -900000
 		var room: Rect2i = rooms[0] if is_smelter else rooms[i % rooms.size()]
-		var home := _pick_miner_cell(room, floor_cells, ores, chest_cells, taken, smelter_cell if is_smelter else Vector2i(-999999, -999999), mrng)
+		var home := _pick_miner_cell(room, floor_cells, chest_cells, taken, smelter_cell if is_smelter else Vector2i(-999999, -999999), mrng)
 		if bool(layout.get("organic", false)) and not is_smelter:
 			if spot_i >= spots.size():
 				continue
@@ -868,33 +856,25 @@ func _populate_miners(layout: Dictionary, spec: Dictionary, d: Dictionary) -> vo
 	layout["npc_specs"] = specs
 
 
-static func _pick_miner_cell(room: Rect2i, floor_cells: Dictionary, ores: Dictionary, chest_cells: Dictionary,
+static func _pick_miner_cell(room: Rect2i, floor_cells: Dictionary, chest_cells: Dictionary,
 		taken: Dictionary, prefer_near: Vector2i, rng: RandomNumberGenerator) -> Vector2i:
 	if prefer_near.x > -900000:
 		for off: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1)]:
 			var c := prefer_near + off
-			if room.has_point(c) and floor_cells.has(c) and not ores.has(c) and not chest_cells.has(c) and not taken.has(c):
+			if room.has_point(c) and floor_cells.has(c) and not chest_cells.has(c) and not taken.has(c):
 				return c
-	var near_ore: Array[Vector2i] = []
 	var near_wall: Array[Vector2i] = []
 	var open_cells: Array[Vector2i] = []
 	for y in range(room.position.y, room.end.y):
 		for x in range(room.position.x, room.end.x):
 			var c := Vector2i(x, y)
-			if not floor_cells.has(c) or ores.has(c) or chest_cells.has(c) or taken.has(c):
+			if not floor_cells.has(c) or chest_cells.has(c) or taken.has(c):
 				continue
 			open_cells.append(c)
-			var touches_ore := false
 			var touches_edge := x == room.position.x or x == room.end.x - 1 or y == room.position.y or y == room.end.y - 1
-			for d: Vector2i in _CARDINALS:
-				if ores.has(c + d):
-					touches_ore = true
-					break
-			if touches_ore:
-				near_ore.append(c)
-			elif touches_edge:
+			if touches_edge:
 				near_wall.append(c)
-	var bucket: Array[Vector2i] = near_ore if not near_ore.is_empty() else (near_wall if not near_wall.is_empty() else open_cells)
+	var bucket: Array[Vector2i] = near_wall if not near_wall.is_empty() else open_cells
 	if bucket.is_empty():
 		return Vector2i(-999999, -999999)
 	return bucket[rng.randi_range(0, bucket.size() - 1)]

@@ -62,7 +62,7 @@ var _task_why: Label  # one line of "why", under the activity in the play-area s
 var _info_label: Label
 var dev_joystick: DevJoystick
 var _dev_toggle: CheckButton
-var _seed_label: Label  # (Menu tab: the world seed, for bug reports)
+var _locator: Label  # (top-left of the world view: seed, cell, height, biome, zoom: what a screenshot needs to be rendered again)
 var tabs_open := false
 var _bottom_panel: PanelContainer
 var _tabs_toggle_btn: Button
@@ -178,6 +178,18 @@ func _ready() -> void:
 	gump.mouse_filter = Control.MOUSE_FILTER_IGNORE  # (HoldDrag listens for holds itself)
 	root.add_child(gump)
 	_world_bottom_nodes.append(gump)
+
+	# --- Locator: a small line at the top-left of the world view, so a screenshot says where it was taken ---
+	_locator = Label.new()
+	_locator.name = "Locator"
+	_locator.offset_left = 8
+	_locator.offset_top = 6
+	_locator.add_theme_font_size_override("font_size", 13)
+	_locator.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
+	_locator.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_locator.add_theme_constant_override("outline_size", 4)
+	_locator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_locator)
 
 	# --- Zoom buttons: top-right of the world view; hold and drag to move them ---
 	var zoom_box := VBoxContainer.new()
@@ -378,9 +390,6 @@ func _ready() -> void:
 	var ver := _label("Idle Realm %s" % String(ProjectSettings.get_setting("application/config/version", "")), 14)
 	ver.modulate = Color(1, 1, 1, 0.4)
 	menu_page.add_child(ver)
-	_seed_label = _label("", 14)
-	_seed_label.modulate = Color(1, 1, 1, 0.4)
-	menu_page.add_child(_seed_label)
 	_pages["Menu"] = _scroll(pages, menu_page)
 	_skills_box = _vbox()
 	_pages["Skills"] = _scroll(pages, _skills_box)
@@ -569,10 +578,10 @@ func _on_check_toggled(key: String, on: bool) -> void:
 
 
 ## Sets the checkboxes without emitting change signals.
-## Shows the world seed at the bottom of the Menu tab.
-func set_world_seed(seed_value: int) -> void:
-	if _seed_label != null:
-		_seed_label.text = "World seed: %d" % seed_value
+## Sets the locator line (see _locator).
+func set_locator(text: String) -> void:
+	if _locator != null and _locator.text != text:
+		_locator.text = text
 
 
 func set_interests(interests: Dictionary) -> void:

@@ -208,7 +208,6 @@ func _ready() -> void:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.set_priorities(hero.priorities, hero.direction_priorities)
-	hud.set_world_seed(world_seed)
 	# The hero runs its own life: the player only ticks what it may spend time on (no direction sliders).
 	for d: String in hero.direction_priorities:
 		hero.direction_priorities[d] = 0.0
@@ -1029,8 +1028,21 @@ func _cache_tick() -> void:
 	_cache_writer = WorldCache.Writer.new(generator, WorldCache.path_for(_save_path))
 
 
+## The locator line of the HUD: seed, hero cell, height level, biome and zoom (what a screenshot needs to be rendered again
+## with `--seed=N --cell=x,y --zoom=Z`, Z being the multiplier the --zoom option takes; refreshed a few times a second).
+func _locator_tick() -> void:
+	if hero == null or hud == null or generator == null or Engine.get_process_frames() % 10 != 0:
+		return
+	var c := hero.cell
+	var where := "%d,%d" % [c.x, c.y]
+	if Dungeons.is_dungeon(c):
+		where = "%s (%s)" % [where, Dungeons.space_key(c)]
+	hud.set_locator("seed %d  cell %s  h%d  %s  zoom %.2f" % [world_seed, where, generator.height_at(c), WorldGenerator.BIOME_NAMES[generator.biome_at(c)], camera.zoom.x / ArtScale.zoom(1.0)])
+
+
 func _process(delta: float) -> void:
 	_cache_tick()
+	_locator_tick()
 	if _prof_t > 0 and _prof_frames < 3:
 		_prof_frames += 1
 		_prof("frame %d" % _prof_frames)

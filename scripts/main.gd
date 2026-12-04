@@ -208,6 +208,7 @@ func _ready() -> void:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.set_priorities(hero.priorities, hero.direction_priorities)
+	hud.set_world_seed(world_seed)
 	# The hero runs its own life: the player only ticks what it may spend time on (no direction sliders).
 	for d: String in hero.direction_priorities:
 		hero.direction_priorities[d] = 0.0

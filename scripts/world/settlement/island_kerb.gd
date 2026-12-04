@@ -54,34 +54,35 @@ func setup(world: WorldMap, the_cell: Vector2i, level: int, piece: Dictionary) -
 			_tex_top = load(KERB_TOP) as Texture2D
 			_tex_side = load(KERB_SIDE) as Texture2D
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	if not _grass.is_empty():
-		var look := TerrainArt.paving_patch(world.generator, cell)
-		if not look.is_empty():
-			var pav := _Paving.new()
-			pav.z_index = -1  # (above the ground and the grass carpet, below everything standing)
-			pav.position = Vector2(0, -_lift)
-			pav.texture = look.get("texture")
-			pav.scale_px = float(look.get("scale", 1.0))
-			var org: Vector2 = look.get("origin", Vector2.ZERO)
-			for poly: PackedVector2Array in _paving_polys():
-				pav.items.append([poly, org])
-			# The paving cells round the island are redrawn over the carpet's blades that lean out over their edge (else a thin green
-			# hair along a perfectly straight diagonal), each with its own tile, so nothing changes but the hidden blades.
-			var gen := world.generator
-			for dy in range(-1, 2):
-				for dx in range(-1, 2):
-					var n := cell + Vector2i(dx, dy)
-					if (dx != 0 or dy != 0) and TerrainArt.island_at(gen, n) == 0:
-						var at := TerrainArt.ground_tile(gen, n, gen.tile_at(n))
-						if GroundBlend.kind_of_tile(at) == GroundBlend.COBBLE:
-							var off := _p(Vector2(dx, dy))
-							var dia := PackedVector2Array()
-							for v: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
-								dia.append(_p(v) + off)
-							var np := TerrainArt.patch_of(at)
-							if not np.is_empty():
-								pav.items.append([dia, (np["origin"] as Vector2) - off * pav.scale_px])
-			add_child(pav)
+	# (an edge cell the outline never touches, a corner of the island's cell box, has no grass polygon: it is all paving)
+	var look := TerrainArt.paving_patch(world.generator, cell)
+	if not look.is_empty():
+		var pav := _Paving.new()
+		pav.z_index = 0  # (the grass carpet is a layer of z -1 that draws after this node tree order: the paving must lie over it, yet behind the kerb's own stonework)
+		pav.show_behind_parent = true
+		pav.position = Vector2(0, -_lift)
+		pav.texture = look.get("texture")
+		pav.scale_px = float(look.get("scale", 1.0))
+		var org: Vector2 = look.get("origin", Vector2.ZERO)
+		for poly: PackedVector2Array in _paving_polys():
+			pav.items.append([poly, org])
+		# The paving cells round the island are redrawn over the carpet's blades that lean out over their edge (else a thin green
+		# hair along a perfectly straight diagonal), each with its own tile, so nothing changes but the hidden blades.
+		var gen := world.generator
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var n := cell + Vector2i(dx, dy)
+				if (dx != 0 or dy != 0) and TerrainArt.island_at(gen, n) == 0:
+					var at := TerrainArt.ground_tile(gen, n, gen.tile_at(n))
+					if GroundBlend.kind_of_tile(at) == GroundBlend.COBBLE:
+						var off := _p(Vector2(dx, dy))
+						var dia := PackedVector2Array()
+						for v: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+							dia.append(_p(v) + off)
+						var np := TerrainArt.patch_of(at)
+						if not np.is_empty():
+							pav.items.append([dia, (np["origin"] as Vector2) - off * pav.scale_px])
+		add_child(pav)
 	queue_redraw()
 
 

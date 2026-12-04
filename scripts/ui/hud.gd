@@ -62,6 +62,7 @@ var _task_why: Label  # one line of "why", under the activity in the play-area s
 var _info_label: Label
 var dev_joystick: DevJoystick
 var _dev_toggle: CheckButton
+var _seed_label: Label  # (Menu tab: the world seed, for bug reports)
 var tabs_open := false
 var _bottom_panel: PanelContainer
 var _tabs_toggle_btn: Button
@@ -377,6 +378,9 @@ func _ready() -> void:
 	var ver := _label("Idle Realm %s" % String(ProjectSettings.get_setting("application/config/version", "")), 14)
 	ver.modulate = Color(1, 1, 1, 0.4)
 	menu_page.add_child(ver)
+	_seed_label = _label("", 14)
+	_seed_label.modulate = Color(1, 1, 1, 0.4)
+	menu_page.add_child(_seed_label)
 	_pages["Menu"] = _scroll(pages, menu_page)
 	_skills_box = _vbox()
 	_pages["Skills"] = _scroll(pages, _skills_box)
@@ -565,6 +569,12 @@ func _on_check_toggled(key: String, on: bool) -> void:
 
 
 ## Sets the checkboxes without emitting change signals.
+## Shows the world seed at the bottom of the Menu tab.
+func set_world_seed(seed_value: int) -> void:
+	if _seed_label != null:
+		_seed_label.text = "World seed: %d" % seed_value
+
+
 func set_interests(interests: Dictionary) -> void:
 	for k: String in interests:
 		if _checks.has(k):

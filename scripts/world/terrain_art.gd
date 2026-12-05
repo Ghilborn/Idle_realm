@@ -560,6 +560,23 @@ static func road_style(gen: WorldGenerator, cell: Vector2i) -> int:
 ## smooth field (road_field), so a road crossing the grid at a slant winds instead of stepping (owner 2026-12-01): a cell
 ## wholly inside it is plain setts; an edge cell is grass ground under a short carpet, and WorldMap draws the setts over
 ## both up to the curve (GroundBlend.PAVED pictures on its RoadOver layer).
+## Mask bit of road_field: the curve is a dirt trail's, not a paved road's.
+const ROAD_DIRT_FLAG := 1 << 49
+
+
+## A cell of a dirt trail out in the country (not a street or an alley of a settlement).
+static func trail_cell(gen: WorldGenerator, cell: Vector2i) -> bool:
+	return not Dungeons.is_dungeon(cell) and gen.tile_at(cell) == WorldGenerator.Tile.ROAD and road_style(gen, cell) == ROAD_DIRT_STYLE \
+		and town_at(gen, cell) == null and gen.roads.kind_at(cell) == Roads.KIND_PATH
+
+
+## A trail's ground: beaten earth inside its smooth edge, the ground beside it where the edge crosses the cell.
+static func trail_ground(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
+	if road_field(gen, cell) == ROAD_FULL:
+		return _tp(ROAD_DIRT, cell)
+	return _edge_ground(gen, cell)
+
+
 static func trade_paving(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 	if road_field(gen, cell) == ROAD_FULL:
 		return _tp(MARKET_COBBLE, cell)
@@ -604,6 +621,8 @@ static func road_field(gen: WorldGenerator, cell: Vector2i) -> int:
 		return _road_cache[cell]
 	var t := gen.tile_at(cell)
 	var own := t == WorldGenerator.Tile.ROAD and road_style(gen, cell) == ROAD_TRADE
+	var dirt := trail_cell(gen, cell)  # the same smooth edge for a dirt trail, in earth
+	own = own or dirt
 	if not own:
 		if not ROAD_FILL_TILES.has(t):
 			return 0
@@ -612,6 +631,12 @@ static func road_field(gen: WorldGenerator, cell: Vector2i) -> int:
 			if gen.tile_at(cell + d) == WorldGenerator.Tile.ROAD and road_style(gen, cell + d) == ROAD_TRADE:
 				near = true
 				break
+		if not near:
+			for d: Vector2i in GroundBlend.DIRS:
+				if trail_cell(gen, cell + d):
+					dirt = true
+					near = true
+					break
 		if not near or town_at(gen, cell) != null:
 			return 0
 	if _road_w.is_empty():
@@ -632,7 +657,7 @@ static func road_field(gen: WorldGenerator, cell: Vector2i) -> int:
 	for j in n:
 		for i in n:
 			var c := cell + Vector2i(i - ROAD_REACH, j - ROAD_REACH)
-			if gen.tile_at(c) == WorldGenerator.Tile.ROAD and (gen.roads.kind_at(c) >= Roads.KIND_ROAD or town_at(gen, c) != null):
+			if gen.tile_at(c) == WorldGenerator.Tile.ROAD and (gen.roads.kind_at(c) >= Roads.KIND_ROAD or town_at(gen, c) != null or (dirt and gen.roads.kind_at(c) == Roads.KIND_PATH)):
 				paved[j * n + i] = 1.0  # (a settlement's streets too, so the setts run on into them)
 	var mask := 0
 	var hi := true
@@ -651,7 +676,7 @@ static func road_field(gen: WorldGenerator, cell: Vector2i) -> int:
 			hi = hi and q >= ROAD_Q_HI
 			lo = lo and q <= ROAD_Q_LO
 			mask |= q << (5 * (sy * 3 + sx))
-	var out := mask | ((posmod(cell.x, 3) + 3 * posmod(cell.y, 3)) << ROAD_PHASE_SHIFT)
+	var out := mask | ((posmod(cell.x, 3) + 3 * posmod(cell.y, 3)) << ROAD_PHASE_SHIFT) | (ROAD_DIRT_FLAG if dirt else 0)
 	if own and hi:
 		out = ROAD_FULL
 	elif lo and not own:
@@ -667,7 +692,7 @@ static func road_field(gen: WorldGenerator, cell: Vector2i) -> int:
 static func road_over_mask(gen: WorldGenerator, cell: Vector2i) -> int:
 	var rf := road_field(gen, cell)
 	if rf == ROAD_FULL:
-		return _full_mask(cell)
+		return _full_mask(cell) | (ROAD_DIRT_FLAG if trail_cell(gen, cell) else 0)
 	return rf
 
 
@@ -680,7 +705,7 @@ static func _full_mask(cell: Vector2i) -> int:
 
 ## True when `cell` is a trade road's cell whose setts end inside it (grass ground, a carpet, the setts drawn over).
 static func road_edge(gen: WorldGenerator, cell: Vector2i) -> bool:
-	if gen.tile_at(cell) != WorldGenerator.Tile.ROAD or road_style(gen, cell) != ROAD_TRADE:
+	if gen.tile_at(cell) != WorldGenerator.Tile.ROAD or (road_style(gen, cell) != ROAD_TRADE and not trail_cell(gen, cell)):
 		return false
 	var rf := road_field(gen, cell)
 	return rf != 0 and rf != ROAD_FULL
@@ -756,6 +781,8 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 						return street_paving(gen, cell)  # setts by district (a village: lanes)
 					ROAD_TRADE:
 						return trade_paving(gen, cell)  # market setts on trade roads
+				if trail_cell(gen, cell):
+					return trail_ground(gen, cell)
 				return _tp(ROAD_DIRT, cell)  # alleys, the mine lane and paths: beaten earth
 			return _pick(DIRT, r)
 		WorldGenerator.Tile.FLOOR:

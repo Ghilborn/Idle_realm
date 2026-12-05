@@ -269,7 +269,7 @@ static func tile_for(kind: int, mask: int) -> Vector3i:
 		_used += 1
 	_tiles[key] = at
 	_prepare()
-	var px := _paved_pixels((mask >> TerrainArt.ROAD_PHASE_SHIFT) & 15) if kind == PAVED else _kind_pixels(kind)
+	var px := _paved_pixels(((mask >> TerrainArt.ROAD_PHASE_SHIFT) & 15) + (16 if (mask & TerrainArt.ROAD_DIRT_FLAG) != 0 else 0)) if kind == PAVED else _kind_pixels(kind)
 	if not threaded:
 		_put(at, _make(kind, mask, px))
 		flush()
@@ -553,7 +553,7 @@ static func _paved_pixels(phase: int) -> PackedByteArray:
 	var key := 1000 + phase
 	if _kind_px.has(key):
 		return _kind_px[key]
-	var at: Vector2i = TerrainArt.MARKET_COBBLE[clampi(phase, 0, 8)]
+	var at: Vector2i = TerrainArt.ROAD_DIRT[clampi(phase - 16, 0, 8)] if phase >= 16 else TerrainArt.MARKET_COBBLE[clampi(phase, 0, 8)]
 	var img := _atlas_image(TerrainArt.SOURCE)
 	var region := img.get_region(Rect2i(at.x * TerrainArt.cell_px(), at.y * TerrainArt.cell_px() + TerrainArt.cell_px() - H, W, H))
 	_kind_px[key] = region.get_data()

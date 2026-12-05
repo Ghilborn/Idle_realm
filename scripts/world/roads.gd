@@ -25,6 +25,8 @@ const NO_ROAD := ["camp", "swamp_grotto", "corrupted_oasis"]
 const JUMP_MARGIN := 64  # tiles round a jump's goal that must be ready (the arrival view)
 const KIND_NONE := 0
 const KIND_PATH := 1
+## The fewest tiles across that any way is laid.
+const MIN_PAINTED := 2
 const KIND_ROAD := 2
 const KIND_TRADE := 3
 const LEVEL_PATH := 1
@@ -1250,7 +1252,8 @@ func _draw_poly(poly: PackedVector2Array, width: int, outer: bool, register: boo
 func _draw_line(a: Vector2i, b: Vector2i, width: int, outer: bool, register: bool, group_key: String = "") -> void:
 	var gen := _g()
 	var steps := maxi(absi(b.x - a.x), absi(b.y - a.y))
-	var shift := (width - 1) / 2
+	var painted := maxi(width, MIN_PAINTED)  # (a path is laid 2 tiles wide but stays a path: one tile only touched at corners on a slant)
+	var shift := (painted - 1) / 2
 	for i in steps + 1:
 		var t := float(i) / maxf(1.0, steps)
 		var c := Vector2i(Vector2(a).lerp(Vector2(b), t).round())
@@ -1261,8 +1264,8 @@ func _draw_line(a: Vector2i, b: Vector2i, width: int, outer: bool, register: boo
 				_group_net[group_key] = []
 			(_group_net[group_key] as Array).append(Vector3i(c.x, c.y, width))
 		var risky := _hazard(c)
-		for dy in width:
-			for dx in width:
+		for dy in painted:
+			for dx in painted:
 				var cell := c + Vector2i(dx - shift, dy - shift)
 				if risky:
 					# (the town has its own streets; the open ground round it is for the road to cross)

@@ -834,6 +834,8 @@ func _populate_miners(layout: Dictionary, spec: Dictionary, d: Dictionary) -> vo
 			room = Rect2i(home - Vector2i(5, 5), Vector2i(11, 11))
 		if home.x <= -900000:
 			continue
+		if not is_smelter:
+			home = _by_the_rock(home, floor_cells, chest_cells, taken)  # (somewhere to swing a pick)
 		taken[home] = true
 		var role := "smelter" if is_smelter else "miner"
 		var female := posmod(hash([region.x, region.y, lvl, i, "miner_sex"]), 2) == 1
@@ -854,6 +856,22 @@ func _populate_miners(layout: Dictionary, spec: Dictionary, d: Dictionary) -> vo
 			"area": room,
 		})
 	layout["npc_specs"] = specs
+
+
+## The floor cell nearest `from` that has rock right beside it.
+static func _by_the_rock(from: Vector2i, floor_cells: Dictionary, chest_cells: Dictionary, taken: Dictionary) -> Vector2i:
+	for r in range(0, 8):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c := from + Vector2i(dx, dy)
+				if not floor_cells.has(c) or chest_cells.has(c) or taken.has(c):
+					continue
+				for off: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+					if not floor_cells.has(c + off):
+						return c
+	return from
 
 
 static func _pick_miner_cell(room: Rect2i, floor_cells: Dictionary, chest_cells: Dictionary,

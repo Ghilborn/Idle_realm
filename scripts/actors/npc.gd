@@ -49,6 +49,82 @@ var _in_ver := -1
 var _in_hidden := false
 
 
+# --- Miners in caves and mines: hero-built figures (they can swing a pick and hold a torch), at work -------
+
+var is_miner := false
+var _miner_task := -1
+var _miner_frames: Array = []
+var _miner_look: Array = []  # [layers, weapon, offhand]
+
+
+static func miner_look(female: bool) -> Array:
+	var worn := {}
+	for slot: String in ["shirt", "legs", "feet"]:
+		worn[slot] = String((Gear.data().get("starting", {}) as Dictionary).get(slot, ""))
+	var offhand := "torch" if HeroSprites.has_layer("torch") else ""
+	return [HeroLook.layers(worn, female, "", HeroSprites.has_layer, ""), "pickaxe", offhand]
+
+
+## Swaps in the miner's full sheets (made on a worker thread the first time) and gives them their torch light.
+func _become_miner(female: bool) -> void:
+	if not HeroSprites.has_layer("hero_m_base"):
+		return
+	is_miner = true
+	_miner_look = miner_look(female)
+	var layers: Array[String] = []
+	layers.assign(_miner_look[0])
+	var light := Lighting.add(self, 150.0, Color(1.0, 0.67, 0.36), Vector2(-10, -46), 0.14, 0.0)
+	light.base_energy = 1.0
+	if HeroSprites.is_cached(layers, "pickaxe", HeroSprites.COLUMNS, String(_miner_look[2])) or DisplayServer.get_name() == "headless":
+		_wear_miner(HeroSprites.build_cached(layers, "pickaxe", HeroSprites.COLUMNS, String(_miner_look[2])))
+		return
+	var offhand := String(_miner_look[2])
+	var made := _miner_frames
+	_miner_task = ThreadJobs.start(func() -> void: made.append(HeroSprites.build(layers, "pickaxe", HeroSprites.COLUMNS, offhand)), "miner look")
+
+
+func _wear_miner(frames: SpriteFrames) -> void:
+	for over in _sprite.get_children():
+		over.queue_free()  # (the townsfolk hair and hat)
+	_sprite.material = null
+	_sprite.sprite_frames = frames
+	_sprite.self_modulate = Color.WHITE
+	HeroSprites.fit(_sprite)
+	_animate()
+
+
+func _check_miner_frames() -> void:
+	if _miner_task < 0 or not ThreadJobs.is_done(_miner_task):
+		return
+	ThreadJobs.wait(_miner_task)
+	_miner_task = -1
+	var layers: Array[String] = []
+	layers.assign(_miner_look[0])
+	HeroSprites.put_cached(layers, "pickaxe", _miner_frames[0], HeroSprites.COLUMNS, String(_miner_look[2]))
+	_wear_miner(_miner_frames[0])
+
+
+## The rock next to the miner (straight neighbours first), or NO_CELL.
+func _rock_beside() -> Vector2i:
+	for off: Vector2i in [Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, -1), Vector2i(-1, -1), Vector2i(1, 1), Vector2i(-1, 1)]:
+		if not _world.generator.is_walkable(cell + off):
+			return cell + off
+	return NO_CELL
+
+
+## Swings at the rock for a while (picked up again after a breather).
+func _mine_a_while() -> void:
+	var rock := _rock_beside()
+	work(_rng.randf_range(7.0, 14.0), "swing", rock if rock != NO_CELL else cell + Vector2i(1, 0))
+
+
+func _on_work_finished() -> void:
+	if is_miner:
+		rest(_rng.randf_range(1.0, 2.5))
+		return
+	super._on_work_finished()
+
+
 func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: TownsfolkSchedule = null) -> void:
 	obeys_locks = false  # townsfolk have keys: night locks only keep the hero (and monsters) out
 	sched = schedule
@@ -84,6 +160,9 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 		rest(INF)
 	else:
 		_take_rest()
+	if role == "miner" and Dungeons.is_dungeon(sched.cell):
+		_become_miner(posmod(rng_seed, 2) == 1 if not look.has("outfit") else String(look["outfit"]).ends_with("_f"))
+		_mine_a_while()
 
 
 static func on_screen_at(pos: Vector2) -> bool:
@@ -100,6 +179,7 @@ func is_ghost() -> bool:
 
 
 func step(delta: float) -> void:
+	_check_miner_frames()
 	if _ghost:
 		_step_ghost(delta)
 	elif _ticket != null:
@@ -129,6 +209,9 @@ func step(delta: float) -> void:
 
 
 func _on_rest_finished() -> void:
+	if is_miner:
+		_mine_a_while()
+		return
 	if _ticket != null or _ghost:
 		return  # waiting for a path, or the schedule runs things
 	if _seat != NO_CELL:

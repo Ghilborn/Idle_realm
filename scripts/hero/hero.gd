@@ -578,6 +578,8 @@ func _start(p: Dictionary) -> void:
 		if not ws.is_empty():
 			p["waystone"] = ws
 	_end_making()  # (called away from the anvil: the ledger goes back)
+	if int(p.get("act", -1)) in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.CHALLENGE]:
+		_hold_tool("")  # weapon out
 	plan = p
 	_drop_line()
 	_casting.clear()
@@ -1249,7 +1251,8 @@ func _finish_plan() -> void:
 	plan = {}
 	_show_working(false)
 	_drop_line()
-	_hold_tool("")  # tool away, weapon back in hand
+	if _held_tool == "fishing_rod":
+		_hold_tool("")  # the rod is packed away; a pick or axe stays in hand until something else is wanted
 	rest(_rng.randf_range(rest_time_min, rest_time_max))
 
 
@@ -1592,9 +1595,9 @@ var _look_serial := 0  # counts look changes, so a late one doesn't replace a ne
 
 ## Off-hand sprite layer (dagger_offhand, shield, quiver, spellbook), or "" while gathering.
 func _offhand_layer() -> String:
-	if _held_tool != "":
-		return ""
 	var off := String(equipment.get("offhand", ""))
+	if _held_tool != "" and not (Gear.is_torch(off) and _held_tool != "fishing_rod"):
+		return ""  # (a torch stays up while a pick or axe is swung)
 	return Gear.offhand_layer(off) if off != "" else ""
 
 
@@ -1954,6 +1957,7 @@ func _die(killer: Monster) -> void:
 		corpse.queue_free()  # an older corpse is lost
 	corpse = Corpse.new()
 	_world.add_child(corpse)
+	_held_tool = ""  # (a tool in hand goes down with the body)
 	corpse.setup(_world, cell, hero_name, _sprite.sprite_frames, facing_name(), contents, gold,
 		clock + float(Combat.data().get("corpse_decay_seconds", 1800)))
 	corpse.worn = worn
@@ -3471,6 +3475,8 @@ func _tend_gear(delta: float) -> void:
 	if _gear_check_left > 0.0:
 		return
 	_gear_check_left = 1.0
+	if (_held_tool == "pickaxe" and not has_tool("mining")) or (_held_tool == "battle_axe" and not has_tool("lumberjacking")):
+		_hold_tool("")  # it broke
 	_tend_home_horse()
 	_tend_horse_place()
 	_tend_mule()
@@ -3582,7 +3588,7 @@ func _update_lights() -> void:
 	_torch_light.base_energy = 1.15 if lit else 0.0
 	if lit:
 		_torch_light.texture_scale = float(tl["radius"]) * LightGlow.RANGE / 64.0
-	_torch_flame.visible = lit
+	_torch_flame.visible = lit and not HeroSprites.has_layer("torch")  # (the torch's own sheet carries its flame)
 	var trinket := String(equipment.get("trinket", ""))
 	var l := Gear.light_of(trinket)
 	_trinket_light.base_energy = 1.0 if not l.is_empty() else 0.0

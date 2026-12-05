@@ -71,7 +71,7 @@
 		"eagle_feather_quiver": { "name": "Eagle-feather Quiver", "slot": "offhand", "armor": 0.0, "value": 260, "weight": 1, "layer": "quiver", "family": "leather", "quiver": true, "bow": { "dmg": 10, "speed": 10, "range": 0 } },
 		"stormfletch_quiver": { "name": "Stormfletch Quiver", "slot": "offhand", "armor": 0.0, "value": 700, "weight": 1, "layer": "quiver", "family": "leather", "quiver": true, "bow": { "dmg": 16, "speed": 12, "range": 1 } },
 		"_torch": "Held in the off hand (instead of a spellbook) at night and underground: a big warm light. Every hero starts with one. Id torch:logs.",
-		"torch": { "name": "Torch", "slot": "offhand", "armor": 0.0, "value": 3, "weight": 1, "family": "wood", "light": [230, "ffaa5c"] },
+		"torch": { "name": "Torch", "slot": "offhand", "offhand_layer": "torch", "armor": 0.0, "value": 3, "weight": 1, "family": "wood", "light": [230, "ffaa5c"] },
 		"_trinkets": "Trinket slot: found, not bought. Light trinkets float beside the hero and light the way. Ids <base>:trinket.",
 		"wisp_light": { "name": "Wisp Light", "slot": "trinket", "armor": 0.0, "value": 120, "weight": 0.1, "family": "trinket", "light": [230, "6fa8ff"], "orb": "8fc0ff" },
 		"firefly_jar": { "name": "Firefly Jar", "slot": "trinket", "armor": 0.0, "value": 70, "weight": 0.5, "family": "trinket", "light": [170, "d6ff6a"], "orb": "e2ff8a" },

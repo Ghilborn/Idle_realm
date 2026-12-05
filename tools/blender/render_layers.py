@@ -60,6 +60,7 @@ METAL_WEAPONS = ("dagger", "shortsword", "longsword", "greatsword", "hatchet", "
 WEAPON_METAL = ("blade", "axehead", "edge", "macehead")
 VOX_METAL_WEAPONS = ("dagger", "dagger_offhand", "sword", "battle_axe", "mace", "spear", "bardiche")
 VOX_OFFHAND_ANIMS = {
+    "torch": ["stance", "run", "die", "block", "throw", "slash", "stab", "chop", "mine", "bash", "heavy"],
     "quiver": ["stance", "run", "die", "block", "throw", "shoot"],
     "dagger_offhand": ["stance", "run", "die", "block", "throw", "stab"],
     "shield": ["stance", "run", "die", "block", "throw", "slash", "stab", "chop"],

@@ -41,6 +41,7 @@ M_GEM_PURPLE = 8     # deep royal-violet crystal body (faceted, moderate glow)
 M_STRING = 9         # taut bowstring
 M_FX_PURPLE = 10     # vibrant luminous violet-amethyst arcane wisps & sparks
 M_FX_BLUE = 11       # vibrant luminous electric sapphire/cyan arcane wisps & sparks
+M_FLAME = 12  # a torch's burning head (emissive)
 
 # Blender material names — steel & iron include "blade"/"macehead" keywords for render_layers mask
 MAT_NAMES = {
@@ -55,6 +56,7 @@ MAT_NAMES = {
     M_STRING: "weap_string",
     M_FX_PURPLE: "weap_fx_purple",
     M_FX_BLUE: "weap_fx_blue",
+    M_FLAME: "weap_fx_flame",
 }
 
 METAL_MATS = ("weap_blade_steel", "weap_macehead_iron")
@@ -171,6 +173,11 @@ def _get_mat(mat_id):
         bsdf.inputs["Roughness"].default_value = 0.2
         nt.links.new(at.outputs["Color"], bsdf.inputs["Emission Color"])
         bsdf.inputs["Emission Strength"].default_value = 2.15
+    elif mat_id == M_FLAME:
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.4
+        nt.links.new(at.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 1.7
     elif mat_id == M_FX_BLUE:
         bsdf.inputs["Metallic"].default_value = 0.0
         bsdf.inputs["Roughness"].default_value = 0.2
@@ -1222,7 +1229,30 @@ def weapon_spellbook(rig, role="show"):
 # Public registry of all 13 redesigned weapons & offhands (+ offhand dagger)
 # ---------------------------------------------------------------------------
 
+def weapon_torch(rig, role="show"):
+    """A hand torch held upright in the left hand: ash handle, pitch-soaked wrap, a teardrop of flame."""
+    g = VoxGrid((-0.07, 0.07), (-0.07, 0.07), (-0.10, 0.36))
+    wood = np.array((0.23, 0.13, 0.06), np.float32)
+    wrap = np.array((0.16, 0.10, 0.06), np.float32)
+    band = np.array((0.35, 0.24, 0.13), np.float32)
+    g.cyl_z(-0.085, 0.150, 0.016, M_WOOD, wood, col2=wood * 1.5, t=(g.noise(3.0, 1.0, 1.0, 5.0) + 1.0) * 0.5)
+    g.cyl_z(0.140, 0.200, 0.029, M_LEATHER, wrap, r1=0.036)
+    g.cyl_z(0.146, 0.158, 0.034, M_LEATHER, band)
+    g.cyl_z(0.180, 0.190, 0.037, M_LEATHER, band)
+    flick = g.noise(7.0, 2.0, 2.0, 3.0) * 0.012
+    u = np.clip((g.Z - 0.196) / 0.150, 0.0, 1.0)
+    rad = 0.043 * np.sin(np.clip(u * 0.82 + 0.18, 0.0, 1.0) * math.pi) + 0.003
+    lick = 0.016 * np.sin(g.Z * 70.0) * u
+    d = np.sqrt((g.X - lick) ** 2 + g.Y ** 2) + flick
+    flame = (g.Z >= 0.196) & (g.Z <= 0.346) & (d <= rad)
+    g.put(flame, M_FLAME, np.array((0.95, 0.22, 0.02), np.float32))
+    g.put(flame & (d <= rad * 0.68), M_FLAME, np.array((1.0, 0.55, 0.05), np.float32))
+    g.put(flame & (d <= rad * 0.36) & (u < 0.6), M_FLAME, np.array((1.0, 0.92, 0.45), np.float32))
+    return g.to_blender("torch", parent=rig.j["grip_l"], rot=(math.radians(14), math.radians(8), 0.0), role=role)
+
+
 WEAPONS = {
+    "torch": weapon_torch,
     "dagger": weapon_dagger,
     "dagger_offhand": weapon_dagger_offhand,
     "sword": weapon_sword,

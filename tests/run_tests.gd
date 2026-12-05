@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_run("coarse path: waypoint chains reach far trips, quickly and repeatably", preload("res://tests/test_coarse_path.gd").new(self).chain_reaches)
 	_run("coarse path: hopeless goals give up fast", preload("res://tests/test_coarse_path.gd").new(self).hopeless_gives_up)
 	_run("settle: veiled hero is safe, the saved plan is taken up, the view is finished", _test_settle_and_veil)
+	_run("tools stay in hand until wanted otherwise; the torch is held", _test_tools_stay_and_torch)
 	_run("piecework: one ore smelted at a time under a working sign", _test_piecework)
 	_run("death leaves the clothes on the body; only a bow hunts game", _test_death_clothes_and_bow)
 	_run("teleport screen: the bar fills with the arrival, then it clears", _test_teleport_screen)
@@ -1769,6 +1770,26 @@ func _test_settle_and_veil() -> void:
 			break
 		OS.delay_msec(1)
 	_check(done and chunks.all(func(c: Vector2i) -> bool: return world.is_chunk_loaded(c)), "everything in view is loaded and drawn")
+	world.queue_free()
+
+
+func _test_tools_stay_and_torch() -> void:
+	var sh := _spawn_hero(4714, Vector2i(120, 120), {}, [])
+	var world: WorldMap = sh[0]
+	var hero: Hero = sh[1]
+	hero.equipment["offhand"] = "torch:logs"
+	_check(hero._offhand_layer() == "torch", "a torch is shown in the off hand")
+	hero._hold_tool("pickaxe")
+	_check(hero._offhand_layer() == "torch", "and stays up while a pick is swung")
+	hero._finish_plan()
+	_check(hero._held_tool == "pickaxe", "the pick stays in hand when the digging is done")
+	var m := _monster_next_to(world, hero, "troll", null)
+	hero._start(hero.brain.fight_plan(m, ["test"]))
+	_check(hero._held_tool == "", "and is put away for a fight")
+	hero.equipment["offhand"] = ""
+	hero._hold_tool("fishing_rod")
+	hero._finish_plan()
+	_check(hero._held_tool == "", "the fishing rod is packed away at once")
 	world.queue_free()
 
 

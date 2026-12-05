@@ -9,52 +9,52 @@
   [
    "roofs_wealthy_2.png",
    2048,
-   579
+   777
   ]
  ],
  "pieces": {
   "chimney": {
    "anchor": [
     28,
-    367
+    376
    ],
    "kind": "cell",
    "page": "roofs_wealthy_2.png",
    "rect": [
-    1658,
-    304,
-    52,
-    151
+    64,
+    581,
+    56,
+    161
    ],
    "shadow": true
   },
   "chimney2": {
    "anchor": [
-    31,
-    394
+    32,
+    409
    ],
    "kind": "cell",
    "page": "roofs_wealthy_2.png",
    "rect": [
-    1601,
-    304,
-    57,
-    179
+    0,
+    581,
+    64,
+    196
    ],
    "shadow": true
   },
   "chimney3": {
    "anchor": [
     25,
-    352
+    356
    ],
    "kind": "cell",
    "page": "roofs_wealthy_2.png",
    "rect": [
-    1710,
-    304,
-    46,
-    135
+    120,
+    581,
+    50,
+    139
    ],
    "shadow": true
   },

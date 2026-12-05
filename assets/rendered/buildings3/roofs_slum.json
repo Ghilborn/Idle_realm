@@ -4,52 +4,52 @@
   [
    "roofs_slum.png",
    1987,
-   1580
+   1743
   ]
  ],
  "pieces": {
   "chimney": {
    "anchor": [
     28,
-    229
+    240
    ],
    "kind": "cell",
    "page": "roofs_slum.png",
    "rect": [
-    1073,
-    1354,
-    51,
-    115
+    63,
+    1582,
+    56,
+    134
    ],
    "shadow": true
   },
   "chimney2": {
    "anchor": [
-    31,
-    249
+    32,
+    266
    ],
    "kind": "cell",
    "page": "roofs_slum.png",
    "rect": [
-    754,
-    1354,
-    57,
-    136
+    0,
+    1582,
+    63,
+    161
    ],
    "shadow": true
   },
   "chimney3": {
    "anchor": [
     25,
-    213
+    224
    ],
    "kind": "cell",
    "page": "roofs_slum.png",
    "rect": [
-    1124,
-    1354,
-    46,
-    98
+    119,
+    1582,
+    50,
+    116
    ],
    "shadow": true
   },

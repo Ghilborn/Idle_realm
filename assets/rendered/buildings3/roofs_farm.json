@@ -4,7 +4,7 @@
   [
    "roofs_farm.png",
    2008,
-   2048
+   2241
   ]
  ],
  "pieces": {
@@ -319,45 +319,45 @@
   "chimney": {
    "anchor": [
     28,
-    282
+    293
    ],
    "kind": "cell",
    "page": "roofs_farm.png",
    "rect": [
-    377,
-    1782,
-    52,
-    145
+    63,
+    2050,
+    57,
+    157
    ],
    "shadow": true
   },
   "chimney2": {
    "anchor": [
-    31,
-    307
+    32,
+    325
    ],
    "kind": "cell",
    "page": "roofs_farm.png",
    "rect": [
-    320,
-    1782,
-    57,
-    171
+    0,
+    2050,
+    63,
+    191
    ],
    "shadow": true
   },
   "chimney3": {
    "anchor": [
     25,
-    264
+    275
    ],
    "kind": "cell",
    "page": "roofs_farm.png",
    "rect": [
-    429,
-    1782,
-    46,
-    126
+    120,
+    2050,
+    50,
+    137
    ],
    "shadow": true
   },

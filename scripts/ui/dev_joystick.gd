@@ -3,10 +3,11 @@ extends Control
 ## Virtual onscreen thumbstick for Developer Mode free exploration.
 ## Supports touch, mouse drag, and WASD/Arrow keyboard fallback while visible.
 
-const BASE_RADIUS := 68.0
-const KNOB_RADIUS := 26.0
-const MAX_PULL := 48.0
+const BASE_RADIUS := 136.0
+const KNOB_RADIUS := 52.0
+const MAX_PULL := 96.0
 const DEADZONE := 0.18
+const SIDE := 312.0
 
 var vector := Vector2.ZERO
 
@@ -16,8 +17,8 @@ var _knob_offset := Vector2.ZERO
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(156, 156)
-	size = Vector2(156, 156)
+	custom_minimum_size = Vector2(SIDE, SIDE)
+	size = Vector2(SIDE, SIDE)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 
@@ -110,14 +111,14 @@ func _draw() -> void:
 	var c := _center()
 	# Outer pad
 	draw_circle(c, BASE_RADIUS, Color(0.08, 0.08, 0.10, 0.58))
-	draw_arc(c, BASE_RADIUS, 0.0, TAU, 48, Color(0.85, 0.72, 0.42, 0.80), 2.5, true)
+	draw_arc(c, BASE_RADIUS, 0.0, TAU, 48, Color(0.85, 0.72, 0.42, 0.80), 4.0, true)
 	draw_arc(c, BASE_RADIUS * 0.5, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, 0.14), 1.5, true)
 	# Subtle 8-way directional ticks
 	for i in 8:
 		var a := i * PI / 4.0
 		var dir := Vector2(cos(a), sin(a))
-		var r0 := BASE_RADIUS - (12.0 if i % 2 == 0 else 8.0)
-		var r1 := BASE_RADIUS - 3.0
+		var r0 := BASE_RADIUS - (24.0 if i % 2 == 0 else 16.0)
+		var r1 := BASE_RADIUS - 6.0
 		draw_line(c + dir * r0, c + dir * r1, Color(0.95, 0.85, 0.60, 0.55 if i % 2 == 0 else 0.30), 2.0, true)
 	# Thumb knob
 	var knob_pos := c + _knob_offset

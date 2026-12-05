@@ -26,7 +26,8 @@ func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int)
 	kind = animal_kind
 	area = pasture
 	_rng.seed = rng_seed
-	material = WorldMap.see_through
+	if kind != "horse":  # (horses stay solid: no circle of transparency)
+		material = WorldMap.see_through
 	position = _random_spot()
 	_target = position
 	_wait = _rng.randf_range(0.0, 6.0)

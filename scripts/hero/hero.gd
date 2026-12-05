@@ -362,7 +362,11 @@ func _step_dev_control() -> void:
 				best_dot = d
 				best_cell = n
 	if best_cell != cell:
-		follow([best_cell])
+		var steps: Array[Vector2i] = [best_cell]
+		var on := best_cell + (best_cell - cell)  # (a second cell ahead: at this speed one step at a time would stutter)
+		if gen.is_walkable(on) and _allows(best_cell, on):
+			steps.append(on)
+		follow(steps)
 
 
 func _dev_check_portal() -> void:
@@ -3621,7 +3625,12 @@ func _keep_distance(target: Monster, away: bool, reach: int = -1) -> bool:
 const CASTER_FIGHT_SPEED := 0.6
 
 
+const DEV_SPEED := 4.0  # developer mode walks at 400 %
+
+
 func _speed_scale() -> float:
+	if dev_mode:
+		return DEV_SPEED
 	var worn := 1.0 + mod("move") / 100.0
 	if int(plan.get("act", -1)) == Brain.Act.FIGHT and (is_caster() or _weapon_range() > 1):
 		return CASTER_FIGHT_SPEED * worn  # casters and archers in a fight: kiting buys time, not escape

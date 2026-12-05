@@ -265,8 +265,8 @@ func _ready() -> void:
 	dev_joystick.anchor_top = 1.0
 	dev_joystick.anchor_bottom = 1.0
 	dev_joystick.offset_left = 18
-	dev_joystick.offset_right = 174
-	dev_joystick.offset_top = -254
+	dev_joystick.offset_right = 18 + DevJoystick.SIDE
+	dev_joystick.offset_top = -98 - DevJoystick.SIDE
 	dev_joystick.offset_bottom = -98
 	dev_joystick.visible = bool(Settings.get_value("dev_mode"))
 	root.add_child(dev_joystick)

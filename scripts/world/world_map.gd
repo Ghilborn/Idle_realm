@@ -439,6 +439,17 @@ func view_chunks(view: Rect2) -> Array[Vector2i]:
 	return out
 
 
+## Share of `chunks` with nothing left to appear (for a loading bar).
+func view_progress(chunks: Array[Vector2i]) -> float:
+	if chunks.is_empty():
+		return 1.0
+	var done := 0
+	for chunk in chunks:
+		if _loaded.has(chunk) and not (_draw_queue.has(chunk) or _mountain_queue.has(chunk) or _mountain_jobs.has(chunk) or _dune_queue.has(chunk)):
+			done += 1
+	return float(done) / chunks.size()
+
+
 ## Loads and draws everything of `chunks` a little a call (about `budget_usec`), while the screen is
 ## covered; true once nothing of them is left to appear. Does the work _process would, so it also
 ## serves while the world is standing still (the loading screen).

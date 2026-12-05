@@ -14,7 +14,7 @@ var spawner: MonsterSpawner
 var pois: PoiManager
 var city: SettlementStreamer
 var city_art: CityArtLoader  # the home city's art still loading (a start away from it), else null
-var jump_fade: DeathFade
+var jump_fade: TeleportScreen
 const SETTLE_SECONDS := 8.0
 var _start_poi: Dictionary = {}
 var _heights_demo: Dictionary = {}  # --demo=heights: the stamped patch (HeightDemo.stamp)
@@ -223,15 +223,16 @@ func _ready() -> void:
 	hero.jump_warm = jump_warmer.is_warm
 	hero.jump_want = jump_warmer.want
 	hero.jump_gate = jump_warmer.begin  # far jumps: warmed in the background, the rest while the hero channels
-	jump_fade = DeathFade.new()
+	jump_fade = TeleportScreen.new()
 	jump_fade.name = "JumpFade"
 	add_child(jump_fade)
-	jump_fade.make_plain()
 	hero.fade_gate = jump_fade.begin
 	for fade: DeathFade in [death_fade, jump_fade]:
 		fade.started = func() -> void: hero.veiled = true
 		fade.settled = _arrival_drawn
 		fade.finished = func() -> void: hero.veiled = false
+	jump_fade.wait_for(_arrival_drawn)
+	jump_fade.progress = func() -> float: return world.view_progress(world.view_chunks(_view_rect()))
 
 	hud = Hud.new()
 	hud.name = "Hud"

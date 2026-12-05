@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_run("coarse path: waypoint chains reach far trips, quickly and repeatably", preload("res://tests/test_coarse_path.gd").new(self).chain_reaches)
 	_run("coarse path: hopeless goals give up fast", preload("res://tests/test_coarse_path.gd").new(self).hopeless_gives_up)
 	_run("settle: veiled hero is safe, the saved plan is taken up, the view is finished", _test_settle_and_veil)
+	_run("teleport screen: the bar fills with the arrival, then it clears", _test_teleport_screen)
 	_run("jump warmer: channel while preparing, then jump", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).warmer_channel)
 	_run("death screen: black, respawn behind it, back in", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).death_fade_phases)
 	_run("jump warmer: likely goals prepared in the background", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).warmer_background)
@@ -1767,6 +1768,36 @@ func _test_settle_and_veil() -> void:
 		OS.delay_msec(1)
 	_check(done and chunks.all(func(c: Vector2i) -> bool: return world.is_chunk_loaded(c)), "everything in view is loaded and drawn")
 	world.queue_free()
+
+
+func _test_teleport_screen() -> void:
+	var screen := TeleportScreen.new()
+	root.add_child(screen)
+	var share := [0.0]
+	var went := [0]
+	screen.progress = func() -> float: return share[0]
+	screen.wait_for(func() -> bool: return share[0] >= 1.0)
+	screen.begin(Vector2i(500, 500), func() -> void: went[0] += 1)
+	var seen: Array[float] = []
+	var held := 0.0
+	for i in 600:
+		if not screen.is_busy():
+			break
+		share[0] = minf(1.0, share[0] + (1.0 / 60.0 if screen.phase == DeathFade.Phase.SETTLE else 0.0))
+		if screen.phase == DeathFade.Phase.SETTLE:
+			held += 1.0 / 30.0
+			seen.append(screen.shown_progress)
+		screen.step(1.0 / 30.0)
+	_check(went[0] == 1 and not screen.is_busy(), "the teleport screen moves the hero once and clears")
+	_check(held >= TeleportScreen.MIN_SHOWN and screen.shown_progress >= 1.0, "it stays long enough and ends with a full bar (%.1f s)" % held)
+	var rising := true
+	for i in range(1, seen.size()):
+		rising = rising and seen[i] >= seen[i - 1]
+	_check(rising and seen.size() > 10 and seen[0] < 0.2, "the bar fills from empty and never goes back")
+	share[0] = 1.0
+	screen.begin(Vector2i(500, 500), func() -> void: pass)
+	_check(screen.shown_progress == 0.0, "the next jump starts with an empty bar")
+	screen.queue_free()
 
 
 func _test_death_and_corpse_run() -> void:

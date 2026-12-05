@@ -153,6 +153,11 @@ func queue_chunk(chunk: Vector2i) -> void:
 		_queue.append(chunk)
 
 
+## True while the water of `chunk` is still to be made.
+func is_pending(chunk: Vector2i) -> bool:
+	return _queue.has(chunk) or _jobs.has(chunk)
+
+
 func free_chunk(chunk: Vector2i) -> void:
 	_queue.erase(chunk)
 	if _jobs.has(chunk):

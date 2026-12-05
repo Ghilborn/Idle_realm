@@ -13,6 +13,9 @@ var hud: Hud
 var spawner: MonsterSpawner
 var pois: PoiManager
 var city: SettlementStreamer
+var city_art: CityArtLoader  # the home city's art still loading (a start away from it), else null
+var jump_fade: DeathFade
+const SETTLE_SECONDS := 8.0
 var _start_poi: Dictionary = {}
 var _heights_demo: Dictionary = {}  # --demo=heights: the stamped patch (HeightDemo.stamp)
 var _heights_tour: Array[Vector2i] = []
@@ -93,7 +96,10 @@ func _ready() -> void:
 	var looks: Array = []
 	var looks_made: Array = []
 	var looks_group := -1
-	if _staged and pre.is_empty():
+	# Away from the home city, its art is loaded slowly during play instead (CityArtLoader).
+	var start_cell: Variant = (save.get("hero", {}) as Dictionary).get("cell", generator.town.spawn_cell)
+	var art_later := _staged and pre.is_empty() and start_cell is Vector2i and not CityArtLoader.is_near(generator.town, start_cell)
+	if _staged and pre.is_empty() and not art_later:
 		looks = SettlementStreamer.townsfolk_looks(generator.town).filter(func(l: Array) -> bool:
 			return not HeroSprites.is_cached(l[0], l[1], HeroSprites.WALK_ONLY_COLUMNS))
 		looks_made.resize(looks.size())
@@ -107,7 +113,8 @@ func _ready() -> void:
 			if pre.is_empty():  # what placing the hero draws (the waystones, the props' art); made ahead, these are too
 				await _run_staged(func() -> void:
 					generator.waystones.near(at, 90.0)
-					SettlementStreamer.warm_up_scenery(), "Laying the roads…", 0.3, 0.36, 3000.0)
+					if not art_later:
+						SettlementStreamer.warm_up_scenery(), "Laying the roads…", 0.3, 0.36, 3000.0)
 			var t_roads := Time.get_ticks_msec()
 			while not generator.roads.warm_step(at, 60000):
 				await _load_step("Laying the roads…", 0.3 + 0.2 * minf(1.0, (Time.get_ticks_msec() - t_roads) / 4500.0))
@@ -216,6 +223,15 @@ func _ready() -> void:
 	hero.jump_warm = jump_warmer.is_warm
 	hero.jump_want = jump_warmer.want
 	hero.jump_gate = jump_warmer.begin  # far jumps: warmed in the background, the rest while the hero channels
+	jump_fade = DeathFade.new()
+	jump_fade.name = "JumpFade"
+	add_child(jump_fade)
+	jump_fade.make_plain()
+	hero.fade_gate = jump_fade.begin
+	for fade: DeathFade in [death_fade, jump_fade]:
+		fade.started = func() -> void: hero.veiled = true
+		fade.settled = _arrival_drawn
+		fade.finished = func() -> void: hero.veiled = false
 
 	hud = Hud.new()
 	hud.name = "Hud"
@@ -377,6 +393,8 @@ func _ready() -> void:
 		for i in (pre["looks"] as Array).size():
 			HeroSprites.put_cached(pre["looks"][i][0], pre["looks"][i][1], pre["built"][i], HeroSprites.WALK_ONLY_COLUMNS)
 		warmed = true
+	elif art_later:
+		warmed = true  # (loaded as it goes: see below)
 	elif _staged:  # the city's art (prop atlases, building kit, townsfolk looks: seconds) on worker threads
 		if not save.has("hero"):  # (else done before the hero was placed)
 			await _run_staged(SettlementStreamer.warm_up_scenery, "Raising the city…", 0.6, 0.7, 3000.0)
@@ -388,6 +406,11 @@ func _ready() -> void:
 			HeroSprites.put_cached(looks[i][0], looks[i][1], looks_made[i], HeroSprites.WALK_ONLY_COLUMNS)
 		warmed = true
 	city.setup(world, generator.town, warmed)
+	if art_later:
+		city_art = CityArtLoader.new()
+		city_art.name = "CityArt"
+		add_child(city_art)
+		city_art.setup(generator.town)
 	_prof("city.setup")
 
 	spawner = MonsterSpawner.new()
@@ -432,7 +455,19 @@ func _ready() -> void:
 			get_tree().create_timer(1.5).timeout.connect(func() -> void: (pg as ScrollContainer).scroll_vertical = int(_user_arg("scroll")))
 	hud.set_activity(hero.activity)
 
+	if _staged:  # all the ground the screen can show, so nothing pops in once the game opens
+		var chunks := world.view_chunks(_view_rect())
+		var t_view := Time.get_ticks_msec()
+		while not world.finish_view(chunks) and Time.get_ticks_msec() - t_view < 30000:
+			await _load_step("Drawing the land…", 0.95 + 0.04 * minf(1.0, (Time.get_ticks_msec() - t_view) / 3000.0))
+		city.flush_chunks(chunks)
+		_prof("view drawn")
 	_loading_done()
+	# A short while of carrying on with what the hero was doing. (After time away this waits until the
+	# catching up is over: see _catch_up.)
+	var away_now := _now() - float(save.get("saved_at", _now())) if not save.is_empty() else 0.0
+	if _staged and away_now < MIN_AWAY_SECONDS:
+		hero.settle(SETTLE_SECONDS, saved_hero.get("plan", {}))
 	# Time away: the boss event (if one was waiting) and offline progress.
 	if not save.is_empty():
 		var extra := float(_user_arg("away")) if _user_arg("away") != "" else 0.0  # testing: pretend longer away
@@ -957,6 +992,26 @@ func _on_hero_cell_changed(cell: Vector2i) -> void:
 
 ## Shift the camera so the hero sits in the middle of the visible world view
 ## (full screen when tabs are collapsed, top 60% when the tabs drawer is open).
+## What the screen can show round the hero at the furthest zoom, in map pixels.
+func _view_rect() -> Rect2:
+	var zoom := minf(camera.zoom.x, _zoom_out_limit)
+	var size := get_viewport().get_visible_rect().size / zoom
+	return Rect2(hero.position + camera.offset - size * 0.5, size)
+
+
+## Behind a fade, after a jump: draws what the screen will show (and has the city's art ready when the
+## hero has landed there); true once it may clear.
+func _arrival_drawn() -> bool:
+	var chunks := world.view_chunks(_view_rect())
+	if city_art != null and not city_art.done() and CityArtLoader.is_near(generator.town, hero.cell):
+		city_art.hurry()
+		return false
+	if not world.finish_view(chunks, 80000):  # (the screen is black: long frames do not show)
+		return false
+	city.flush_chunks(chunks)
+	return true
+
+
 func _frame_camera() -> void:
 	var h := get_viewport().get_visible_rect().size.y
 	var frac := hud.world_view_fraction() if hud != null else 1.0
@@ -1575,6 +1630,15 @@ func _catch_up(away: float, boss: Dictionary) -> void:
 		await get_tree().process_frame
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	spawner.process_mode = Node.PROCESS_MODE_INHERIT
+	if _staged:
+		var chunks := world.view_chunks(_view_rect())  # (the hero may have moved far while away)
+		hero.veiled = true
+		var t_view := Time.get_ticks_msec()
+		while not world.finish_view(chunks) and Time.get_ticks_msec() - t_view < 15000:
+			await get_tree().process_frame
+		city.flush_chunks(chunks)
+		hero.veiled = false
+		hero.settle(SETTLE_SECONDS)
 	hud.hide_catch_up()
 	_catching_up = false
 	var summary := OfflineProgress.finish(hero, out)

@@ -88,6 +88,11 @@ static var _tile_set: TileSet
 static var _atlas_imgs: Dictionary = {}  # source id -> decompressed sheet
 
 
+## True while fringes are being made.
+static func busy() -> bool:
+	return not _jobs.is_empty()
+
+
 ## Waits for the fringes being made and paints them in (when the world is left).
 static func finish_jobs() -> void:
 	for job in _jobs:

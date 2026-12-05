@@ -349,6 +349,14 @@ func flush(only_near: int = -1) -> void:
 	_step_npcs(1 << 30)
 
 
+## Makes everything waiting in `chunks` (behind a covered screen).
+func flush_chunks(chunks: Array[Vector2i]) -> void:
+	for c in chunks:
+		if _pending.has(c):
+			_make_some(c, Time.get_ticks_usec(), 1 << 30)
+	_step_npcs(1 << 30)
+
+
 ## False when it has to wait for something.
 func _make_some(chunk: Vector2i, t0: int, budget_usec: int) -> bool:
 	var items: Array = _index[chunk]

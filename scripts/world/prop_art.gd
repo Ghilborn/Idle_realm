@@ -130,29 +130,75 @@ static var _sprites_loaded := false
 static var _stall_count := 0
 
 
+const ATLASES: Array[String] = ["props", "props2", "props3", "stalls", "kit", "roofs_thatch", "roofs_red", "roofs_slate", "roofs_blue"]  # stalls: market stall variants (stall_0..)
+static var _published: Dictionary = {}  # atlas -> true
+
+
 static func sprite_for(k: String) -> Array:
 	if not _sprites_loaded:
-		_sprites_loaded = true
 		FountainArt.warm()  # the market fountain's art, on a worker thread
-		for atlas: String in ["props", "props2", "props3", "stalls", "kit", "roofs_thatch", "roofs_red", "roofs_slate", "roofs_blue"]:  # stalls: market stall variants (stall_0..)
-			if not HeroSprites.has_layer(atlas):
-				continue
-			var m := HeroSprites._meta(atlas)
-			var texes: Array[ImageTexture] = []
-			for img: Image in m["images"]:
-				var copy := img.duplicate() as Image
-				copy.generate_mipmaps()
-				texes.append(ImageTexture.create_from_image(copy))
-			for name: String in m["anims"]:
-				var e: Array = (m["anims"][name] as Array)[0][0]
-				if int(e[3]) > 0:
-					_sprites[name] = [texes[int(e[0])], Rect2(e[1], e[2], e[3], e[4]), Vector2(e[5], e[6])]
-			HeroSprites.release_layer(atlas)
-		if _sprites.has("tower") and not _sprites.has("wall_tower"):
-			_sprites["wall_tower"] = _sprites["tower"]  # (one voxel tower for both)
-		while _sprites.has("stall_%d" % _stall_count):
-			_stall_count += 1
+		for atlas in ATLASES:
+			if not _published.has(atlas):
+				_publish(atlas, _read_atlas(atlas))
+		_finish_sprites()
 	return _sprites.get(k, [])
+
+
+## An atlas's frame table and mipmapped pages (safe on a worker thread). {} when there is none.
+static func _read_atlas(atlas: String) -> Dictionary:
+	if not HeroSprites.has_layer(atlas):
+		return {}
+	var m := HeroSprites._meta(atlas)
+	var pages: Array[Image] = []
+	for img: Image in m["images"]:
+		var copy := img.duplicate() as Image
+		copy.generate_mipmaps()
+		pages.append(copy)
+	HeroSprites.release_layer(atlas)
+	return {"anims": m["anims"], "pages": pages}
+
+
+static func _publish(atlas: String, data: Dictionary) -> void:
+	_published[atlas] = true
+	if data.is_empty():
+		return
+	var texes: Array[ImageTexture] = []
+	for img: Image in data["pages"]:
+		texes.append(ImageTexture.create_from_image(img))
+	for name: String in data["anims"]:
+		var e: Array = (data["anims"][name] as Array)[0][0]
+		if int(e[3]) > 0:
+			_sprites[name] = [texes[int(e[0])], Rect2(e[1], e[2], e[3], e[4]), Vector2(e[5], e[6])]
+
+
+static func _finish_sprites() -> void:
+	_sprites_loaded = true
+	if _sprites.has("tower") and not _sprites.has("wall_tower"):
+		_sprites["wall_tower"] = _sprites["tower"]  # (one voxel tower for both)
+	while _sprites.has("stall_%d" % _stall_count):
+		_stall_count += 1
+
+
+## The same loading cut into pieces for CityArtLoader: each starts reading one atlas on a worker.
+static func warm_steps() -> Array[Callable]:
+	var out: Array[Callable] = []
+	for atlas in ATLASES:
+		out.append(func() -> Callable:
+			if _sprites_loaded or _published.has(atlas):
+				return func() -> bool: return true
+			var got: Array = []
+			var task := ThreadJobs.start(func() -> void: got.append(_read_atlas(atlas)), "prop atlas")
+			return func() -> bool:
+				if not ThreadJobs.is_done(task):
+					return false
+				ThreadJobs.wait(task)
+				if not _sprites_loaded and not _published.has(atlas):
+					_publish(atlas, got[0])
+				return true)
+	out.append(func() -> Callable:
+		sprite_for("")  # (every atlas is published: this only finishes off)
+		return func() -> bool: return true)
+	return out
 
 
 ## Draws the voxel sprite for this prop (walls and gates along y are the x ones mirrored).

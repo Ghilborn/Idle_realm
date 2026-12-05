@@ -231,7 +231,9 @@ var _rough_amp := 50.0
 var _edge_margin := 130.0
 var _drop := 160.0  # tiles the depth sinks where the mask has switched a line off (no hairline of foothills along it)
 var _slope := 5.0  # most depth changes per tile of distance (bounds the far-block shortcut in _depth)
-var _far_memo: Array = [-1, false]
+## The last 64-tile block asked about, as block key * 2 + is-far. One int on purpose: threads share it, and
+## swapping an array between them could free it under a reader (a crash).
+var _far_memo := 1 << 62
 
 
 func _setup_ranges(world_seed: int, cfg: Dictionary) -> void:
@@ -277,16 +279,16 @@ func _setup_ranges(world_seed: int, cfg: Dictionary) -> void:
 func _depth(x: float, y: float) -> float:
 	var depth := -1000.0
 	var bk := (floori(x) >> 6) * 262144 + (floori(y) >> 6)
-	var memo := _far_memo  # (the last 64-tile block asked about, replaced whole so threads are safe)
+	var memo := _far_memo
 	var far: bool
-	if int(memo[0]) == bk:
-		far = memo[1]
+	if memo == bk * 2 or memo == bk * 2 + 1:
+		far = memo == bk * 2 + 1
 	else:
 		var cx := float((floori(x) >> 6) * 64 + 32)
 		var cy := float((floori(y) >> 6) * 64 + 32)
 		var cub := maxf((_w1 - absf(_n1.get_noise_2d(cx, cy))) * _k1, (_w2 - absf(_n2.get_noise_2d(cx, cy))) * _k2)
 		far = cub < -(_edge_margin + 46.0 * _slope)
-		_far_memo = [bk, far]
+		_far_memo = bk * 2 + int(far)
 	if not far:
 		var l1 := _n1.get_noise_2d(x, y)
 		var l2 := _n2.get_noise_2d(x, y)

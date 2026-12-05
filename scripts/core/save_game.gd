@@ -346,6 +346,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 	var d := {
 		"name": h.hero_name,
 		"cell": h.cell,
+		"plan": _plain_plan(h),
 		"clock": h.clock,
 		"fatigue": h.fatigue,
 		"hp": h.hp,
@@ -399,6 +400,29 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		d["boss_event"] = {"name": h.boss_event["name"], "place": h.boss_event["place"], "slot": h.boss_event["slot"],
 			"state": h.boss_event["state"], "started": h.boss_event["started"], "cell": h.boss_event.get("cell", h.cell)}
 	return d
+
+
+## What the hero was doing, to take up again on loading ({} for fights, ghost runs and the like, and
+## for a plan that holds a live object).
+static func _plain_plan(h: Hero) -> Dictionary:
+	var act := int(h.plan.get("act", -1))
+	if h.plan.is_empty() or act in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.GHOST, Brain.Act.BOSS_WAIT, Brain.Act.CHALLENGE] or not _is_plain(h.plan):
+		return {}
+	return h.plan.duplicate(true)
+
+
+static func _is_plain(v: Variant) -> bool:
+	if typeof(v) in [TYPE_OBJECT, TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID]:
+		return false
+	if v is Dictionary:
+		for k: Variant in v:
+			if not _is_plain(k) or not _is_plain(v[k]):
+				return false
+	elif v is Array:
+		for x: Variant in v:
+			if not _is_plain(x):
+				return false
+	return true
 
 
 static func _capture_memory(m: HeroMemory) -> Dictionary:

@@ -115,7 +115,13 @@ var dev_mode := false
 ## `jump_gate` is Callable(to: Vector2i, go: Callable, min_wait: float).
 const JUMP_FAR_TILES := 120.0
 var jump_gate: Callable
-var death_gate: Callable  # Callable(to, go): the death screen (DeathFade.begin); unset in sims: respawn at once
+var death_gate: Callable
+## Callable(to, go): fades to black round a far jump (main.gd); unset in sims and tests.
+var fade_gate: Callable
+## True while the screen is black round a jump or death: the hero stands and nothing can see or hurt it.
+var veiled := false
+## Seconds left in which the hero sticks to what it was doing (just after the game opens).
+var settle_left := 0.0  # Callable(to, go): the death screen (DeathFade.begin); unset in sims: respawn at once
 var jump_warm: Callable  # Callable(to) -> bool: is the ground there prepared (JumpWarmer.is_warm)
 var jump_want: Callable  # Callable(to): prepare that goal first (JumpWarmer.want)
 var jumping := false  # waiting for the gate: the hero stands still
@@ -407,6 +413,9 @@ func step(delta: float) -> void:
 				SpellFx.spawn(_world, "flash", position, [], _jump_color)
 			_animate()
 		return
+	if veiled:
+		return
+	settle_left = maxf(0.0, settle_left - delta)
 	if dev_mode:
 		_popups_step(delta)
 		clock += delta
@@ -463,7 +472,7 @@ func step(delta: float) -> void:
 			fatigue = minf(1.0, fatigue + delta * need * stamina_drain() / fatigue_walk_seconds)
 			_train_exploration(delta)
 			_reeval_left -= delta
-			if _reeval_left <= 0.0 and not plan.is_empty():
+			if _reeval_left <= 0.0 and not plan.is_empty() and settle_left <= 0.0:
 				_reeval_left = REEVAL_SECONDS
 				var alt := brain.should_switch(plan)
 				if not alt.is_empty():
@@ -509,7 +518,29 @@ func _on_rest_finished() -> void:
 	_decide()
 
 
+## Holds new decisions for `seconds` and, given the plan a save was made with, takes it up again.
+func settle(seconds: float, saved_plan: Dictionary = {}) -> void:
+	settle_left = seconds
+	if is_ghost or saved_plan.is_empty() or not saved_plan.has("act") or not saved_plan.has("dest"):
+		if plan.is_empty():
+			rest(seconds)
+		return
+	plan = saved_plan.duplicate(true)
+	plan.erase("via")
+	_reeval_left = REEVAL_SECONDS
+	_trip_length = Vector2((plan["dest"] as Vector2i) - cell).length()
+	life.on_plan(plan)
+	plan_changed.emit(plan)
+	if cell == plan["dest"]:
+		_begin_work()
+	else:
+		_travel()
+
+
 func _decide() -> void:
+	if settle_left > 0.0 and plan.is_empty() and hp > max_hp * 0.6:
+		rest(settle_left)  # (still settling in: nothing new yet)
+		return
 	var td := Time.get_ticks_usec()
 	var next := brain.decide(plan)
 	td = Prof.add("hero.decide", td)
@@ -848,7 +879,7 @@ func _use_portal(via: Dictionary) -> void:
 ## `snap` > 0 moves to the nearest walkable cell within that radius of `to` (looked up after the
 ## ground is ready: asking about far ground is what stalls).
 func jump_to(to: Vector2i, then: Callable = Callable(), snap: int = 0, cast := -1.0, color := Color("9ad0ff")) -> void:
-	if jump_gate.is_valid() and not jumping and Vector2(to - cell).length() > JUMP_FAR_TILES and (cast >= 0.0 or not _world.jump_ready(to, false)):
+	if jump_gate.is_valid() and not jumping and Vector2(to - cell).length() > JUMP_FAR_TILES and (fade_gate.is_valid() or cast >= 0.0 or not _world.jump_ready(to, false)):
 		jumping = true
 		_path.clear()
 		_jump_cast = cast >= 0.0
@@ -872,7 +903,10 @@ func jump_to(to: Vector2i, then: Callable = Callable(), snap: int = 0, cast := -
 			if then.is_valid():
 				then.call()
 			_jump_late = false
-		jump_gate.call(to, go, maxf(cast, 0.0))
+		var move := go
+		if fade_gate.is_valid():
+			move = func() -> void: fade_gate.call(to, go)  # (channel first, then go black and move)
+		jump_gate.call(to, move, maxf(cast, 0.0))
 		return
 	teleport(nearest_walkable(to, snap) if snap > 0 else to)
 	if then.is_valid():
@@ -1309,7 +1343,7 @@ const WRESTLING_DAMAGE := 0.6
 
 
 func can_be_attacked() -> bool:
-	return not dev_mode and not is_ghost and hp > 0.0 and not jumping  # (channelling a jump)
+	return not dev_mode and not is_ghost and hp > 0.0 and not jumping and not veiled  # (channelling a jump, or behind the black)
 
 
 ## A spellcaster first and foremost (a Mage, or anyone whose Magery outstrips their weapon

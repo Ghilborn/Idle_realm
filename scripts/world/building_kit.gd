@@ -256,6 +256,37 @@ static func warm_up() -> void:
 				page(m)
 
 
+## warm_up() cut into pieces for CityArtLoader: one step per sheet, its pages loaded on the engine's
+## loader threads.
+static func warm_steps() -> Array[Callable]:
+	var out: Array[Callable] = []
+	if DisplayServer.get_name() == "headless":
+		return out
+	for f: String in DirAccess.get_files_at(dir()):
+		if not f.ends_with(".json"):
+			continue
+		out.append(func() -> Callable:
+			var wanted := {}  # path -> true
+			var pieces := sheet(f.trim_suffix(".json"))
+			for id: String in pieces:
+				var m: Dictionary = pieces[id]
+				var path := String(m.get("dir", dir())) + String(m.get("page", ""))
+				if String(m.get("page", "")) != "" and not _pages.has(path) and ResourceLoader.exists(path):
+					wanted[path] = true
+			for path: String in wanted:
+				ResourceLoader.load_threaded_request(path)
+			return func() -> bool:
+				for path: String in wanted:
+					if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+						return false
+				for path: String in wanted:
+					var tex := ResourceLoader.load_threaded_get(path) as Texture2D
+					if not _pages.has(path):
+						_pages[path] = tex
+				return true)
+	return out
+
+
 ## The texture of a piece's page (null when it can't be loaded).
 static func page(m: Dictionary) -> Texture2D:
 	var file := String(m.get("page", ""))

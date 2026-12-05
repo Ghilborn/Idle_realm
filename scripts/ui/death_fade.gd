@@ -7,12 +7,18 @@ extends CanvasLayer
 const BUDGET_USEC := 40000  # preparing the respawn ground, per frame (hidden by the black screen)
 const MAX_WAIT := 30.0
 
-enum Phase { IDLE, OUT, HOLD, IN }
+enum Phase { IDLE, OUT, HOLD, IN, SETTLE }
+const MAX_SETTLE := 15.0
 
 var phase := Phase.IDLE
 var alpha := 0.0
 ## Callable(to: Vector2i, budget_usec: int) -> bool: prepares the ground a little, true when ready.
 var prepare: Callable
+## Callable() -> bool, optional: after the move, the screen stays black until this says the view is drawn.
+var settled: Callable
+## Optional: called when a fade starts, and when the screen is clear again.
+var started: Callable
+var finished: Callable
 var _to := Vector2i.ZERO
 var _go: Callable
 var _t := 0.0
@@ -44,6 +50,13 @@ func _init() -> void:
 	_apply()
 
 
+## A plain, quick black fade (teleports): no words, no minimum hold.
+func make_plain(out_seconds: float = 0.35) -> void:
+	_label.text = ""
+	_out_s = out_seconds
+	_hold_s = 0.0
+
+
 ## Starts the fade; `go` makes the respawn once it is black and the ground at `to` is ready.
 func begin(to: Vector2i, go: Callable) -> void:
 	if phase != Phase.IDLE:
@@ -53,6 +66,8 @@ func begin(to: Vector2i, go: Callable) -> void:
 	_go = go
 	phase = Phase.OUT
 	_t = 0.0
+	if started.is_valid():
+		started.call()
 
 
 func is_busy() -> bool:
@@ -75,12 +90,18 @@ func step(delta: float) -> void:
 			var ready := not prepare.is_valid() or bool(prepare.call(_to, BUDGET_USEC))
 			if (ready and _t >= _hold_s) or _t > MAX_WAIT:
 				_go.call()
+				phase = Phase.SETTLE if settled.is_valid() else Phase.IN
+				_t = 0.0
+		Phase.SETTLE:
+			if bool(settled.call()) or _t > MAX_SETTLE:
 				phase = Phase.IN
 				_t = 0.0
 		Phase.IN:
 			alpha = 1.0 - clampf(_t / maxf(_out_s, 0.01), 0.0, 1.0)
 			if alpha <= 0.0:
 				phase = Phase.IDLE
+				if finished.is_valid():
+					finished.call()
 	_apply()
 
 

@@ -417,6 +417,60 @@ func _jump_chunks(cell: Vector2i, start: bool, budget_usec: int) -> bool:
 	return false
 
 
+## The chunks whose ground can show inside `view` (a rect in this map's pixels), with room for tall things.
+func view_chunks(view: Rect2) -> Array[Vector2i]:
+	var area := view.grow_individual(96.0, 64.0, 96.0, 256.0)
+	var lo := Vector2i(1 << 30, 1 << 30)
+	var hi := Vector2i(-(1 << 30), -(1 << 30))
+	for p: Vector2 in [area.position, area.end, Vector2(area.end.x, area.position.y), Vector2(area.position.x, area.end.y)]:
+		var ch := cell_to_chunk(local_to_map(p))
+		lo = lo.min(ch)
+		hi = hi.max(ch)
+	var out: Array[Vector2i] = []
+	var last := chunk_size - 1
+	for cy in range(lo.y, hi.y + 1):
+		for cx in range(lo.x, hi.x + 1):
+			var o := Vector2i(cx, cy) * chunk_size
+			var box := Rect2(map_to_local(o), Vector2.ZERO)
+			for corner: Vector2i in [Vector2i(last, 0), Vector2i(0, last), Vector2i(last, last)]:
+				box = box.expand(map_to_local(o + corner))
+			if box.intersects(area):
+				out.append(Vector2i(cx, cy))
+	return out
+
+
+## Loads and draws everything of `chunks` a little a call (about `budget_usec`), while the screen is
+## covered; true once nothing of them is left to appear. Does the work _process would, so it also
+## serves while the world is standing still (the loading screen).
+func finish_view(chunks: Array[Vector2i], budget_usec: int = 30000) -> bool:
+	if catching_up or chunks.is_empty():
+		return true
+	var t0 := Time.get_ticks_usec()
+	for chunk in chunks:
+		if not _loaded.has(chunk):
+			_load_chunk(chunk, true)
+			_load_queue.erase(chunk)
+			if Time.get_ticks_usec() - t0 >= budget_usec:
+				return false
+	Building.flush_late()
+	_draw_some(maxi(1000, budget_usec - int(Time.get_ticks_usec() - t0)))
+	_poll_mountain_jobs()
+	for chunk in chunks:
+		if _mountain_queue.has(chunk) and Time.get_ticks_usec() - t0 < budget_usec:
+			_mountain_queue.erase(chunk)
+			_build_mountains(chunk)
+	if water_view != null:
+		water_view.step(focus_chunk)
+	_step_dunes()
+	GroundBlend.flush()
+	for chunk in chunks:
+		if _draw_queue.has(chunk) or _mountain_queue.has(chunk) or _mountain_jobs.has(chunk) or _dune_queue.has(chunk):
+			return false
+		if water_view != null and water_view.is_pending(chunk):
+			return false
+	return not GroundBlend.busy()
+
+
 var _ahead: Dictionary = {}  # chunk -> tiles read ahead for a jump (rows done in _ahead_rows)
 var _ahead_rows: Dictionary = {}
 

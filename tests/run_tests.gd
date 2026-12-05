@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_run("pathfinder rejects blocked targets", _test_pathfinder_blocked)
 	_run("coarse path: waypoint chains reach far trips, quickly and repeatably", preload("res://tests/test_coarse_path.gd").new(self).chain_reaches)
 	_run("coarse path: hopeless goals give up fast", preload("res://tests/test_coarse_path.gd").new(self).hopeless_gives_up)
+	_run("settle: veiled hero is safe, the saved plan is taken up, the view is finished", _test_settle_and_veil)
 	_run("jump warmer: channel while preparing, then jump", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).warmer_channel)
 	_run("death screen: black, respawn behind it, back in", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).death_fade_phases)
 	_run("jump warmer: likely goals prepared in the background", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).warmer_background)
@@ -1710,6 +1711,62 @@ func _test_flee_and_bandage() -> void:
 	spawner.free()
 	world.free()
 
+
+
+func _test_settle_and_veil() -> void:
+	var sh := _spawn_hero(4714, Vector2i(120, 120), {}, [])
+	var world: WorldMap = sh[0]
+	var hero: Hero = sh[1]
+	# Behind a black screen: nothing can see or hurt the hero, and it does not move.
+	var fade := DeathFade.new()
+	fade.make_plain()
+	var drawn := [0]
+	fade.started = func() -> void: hero.veiled = true
+	fade.settled = func() -> bool:
+		drawn[0] += 1
+		return drawn[0] >= 3
+	fade.finished = func() -> void: hero.veiled = false
+	_check(hero.can_be_attacked(), "the hero can be attacked to begin with")
+	var moved := [0]
+	fade.begin(hero.cell, func() -> void: moved[0] += 1)
+	var seen_black := false
+	var at := hero.cell
+	for i in 600:
+		if not fade.is_busy():
+			break
+		fade.step(1.0 / 30.0)
+		hero.step(1.0 / 30.0)
+		if fade.phase == DeathFade.Phase.SETTLE:
+			seen_black = true
+			_check(not hero.can_be_attacked() and hero.cell == at, "safe and still while the view is drawn")
+	_check(moved[0] == 1 and seen_black and drawn[0] == 3, "moved once, black until drawn")
+	_check(hero.can_be_attacked() and not hero.veiled, "and fair game again once the screen is clear")
+	fade.free()
+	# The saved plan: kept when plain, left out when it holds an object or is a fight.
+	var dest := _open_cell(world.generator, hero.cell + Vector2i(12, 0))
+	hero.plan = {"act": Brain.Act.EXPLORE, "dest": dest, "node": dest, "label": "x"}
+	var kept: Dictionary = SaveGame.capture(world, hero, 0.0)["hero"]["plan"]
+	_check(kept.get("dest") == dest, "the plan is saved")
+	hero.plan["who"] = hero
+	_check((SaveGame.capture(world, hero, 0.0)["hero"]["plan"] as Dictionary).is_empty(), "a plan holding an object is not saved")
+	hero.plan = {}
+	hero.settle(8.0, kept)
+	_check(hero.plan.get("dest") == dest and hero.settle_left > 0.0, "the saved plan is taken up and held")
+	for i in 60:
+		hero.step(0.1)
+		_check(hero.plan.is_empty() or hero.plan.get("dest") == dest, "no new plan while settling")
+	# finish_view draws every chunk the screen asks for.
+	world.defer_draws = true
+	var chunks := world.view_chunks(Rect2(world.map_to_local(hero.cell) - Vector2(360, 640), Vector2(720, 1280)))
+	_check(chunks.has(world.cell_to_chunk(hero.cell)) and chunks.size() >= 4, "the view covers the hero's chunk and its neighbours (%d)" % chunks.size())
+	var done := false
+	for i in 4000:
+		if world.finish_view(chunks):
+			done = true
+			break
+		OS.delay_msec(1)
+	_check(done and chunks.all(func(c: Vector2i) -> bool: return world.is_chunk_loaded(c)), "everything in view is loaded and drawn")
+	world.queue_free()
 
 
 func _test_death_and_corpse_run() -> void:

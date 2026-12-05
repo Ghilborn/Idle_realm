@@ -6356,6 +6356,23 @@ func _test_height_walk_and_draw() -> void:
 	# terrace draws flat with the ground (else its tops covered the feet of walls next to it).
 	_check(back_art != null and back_art.z_index == 0, "a terrace's back row sorts among standing things")
 	_check(mid_art != null and mid_art.z_index == -1 and not mid_art.z_as_relative, "the inside of a terrace draws flat with the ground, below standing things")
+	# Tall grass on raised ground comes from the tall grass sheet (its coords used on terrain.png drew random ground tiles).
+	if TerrainArt.tall_ready:
+		var ch := world.cell_to_chunk(t_mid)
+		var tiles: PackedByteArray = world._loaded[ch]
+		var ti := posmod(t_mid.y, world.chunk_size) * world.chunk_size + posmod(t_mid.x, world.chunk_size)
+		var was := tiles[ti]
+		tiles[ti] = WorldGenerator.Tile.TALL_GRASS
+		world._loaded[ch] = tiles
+		world.redraw_loaded()
+		if world.is_shown(t_mid):
+			_check(world.raised_meadow[1].get_cell_source_id(t_mid) == TerrainArt.TALL_SOURCE and world.raised_front[1].get_cell_source_id(t_mid) == TerrainArt.TALL_SOURCE, "raised tall grass draws from the tall grass sheet, back and front")
+			_check(world.raised_objects[1].get_cell_source_id(t_mid) == -1, "...and not from the terrain sheet")
+		else:
+			_check(false, "the terrace cell is shown for the tall grass check")
+		tiles[ti] = was
+		world._loaded[ch] = tiles
+		world.redraw_loaded()
 	# A walker climbs: every step allowed, lifted to the plateau's height, and down again.
 	var w := Walker.new()
 	world.add_child(w)

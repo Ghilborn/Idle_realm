@@ -65,6 +65,9 @@ var sway: GrassSway
 var grass: TileMapLayer  # the voxel grass carpet over grassy ground (under everything that stands)
 ## Objects on raised ground per height level 1-3 (index 0 unused): see the header.
 var raised_objects: Array[TileMapLayer] = []
+## Tall grass on raised ground, the raised twins of `meadow` and `objects_front` (the grass sheets, no see-through circle).
+var raised_meadow: Array[TileMapLayer] = []
+var raised_front: Array[TileMapLayer] = []
 var _height_art: Dictionary = {}  # cell -> HeightArt (cliff faces, ramps, stairs)
 var _lifted_props: Dictionary = {}  # cell -> Node2D (props lifted continuously on smooth desert dunes)
 var tile_set: TileSet
@@ -172,6 +175,14 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	for level in range(1, Heights.MAX_LEVEL + 1):
 		var lift := roundi(level * px)
 		raised_objects.append(_raised_layer("RaisedObjects%d" % level, lift, lift))
+	raised_front = [null]
+	raised_meadow = [null]
+	for level in range(1, Heights.MAX_LEVEL + 1):
+		var lift := roundi(level * px)
+		raised_front.append(_raised_layer("RaisedFront%d" % level, lift, lift))
+		raised_meadow.append(_raised_layer("RaisedMeadow%d" % level, lift, lift))
+		raised_front[level].material = sway.material
+		raised_meadow[level].material = sway.material
 	if see_through == null:
 		see_through = ShaderMaterial.new()
 		see_through.shader = load("res://shaders/see_through.gdshader")
@@ -810,8 +821,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		if carpet != TerrainArt.NONE:
 			grass.set_cell(cell, TerrainArt.GRASS_SOURCE, carpet)
 		else:
-			grass.erase_cell(cell)
-			crops.erase_cell(cell)
+			grass.erase_cell(cell)  # (not the crops: a field has no carpet, and its crops were set above)
 		var front := TerrainArt.front_tile(generator, cell, tile)
 		var reed := TerrainArt.reed_tile(generator, cell)
 		if TerrainArt.reed_ready and generator.biome_at(cell) == WorldGenerator.Biome.SWAMP:
@@ -1200,10 +1210,28 @@ func _draw_raised(cell: Vector2i) -> bool:
 	for l in range(1, raised_objects.size()):
 		if l != level or connector:
 			raised_objects[l].erase_cell(cell)
+			raised_meadow[l].erase_cell(cell)
+			raised_front[l].erase_cell(cell)
 	if level >= 1 and not connector:
 		var obj := TerrainArt.object_tile(generator, cell, tile)
 		var obj_src := TerrainArt.object_source(generator, cell, tile)
-		if obj_src == TerrainArt.EXTRA_SOURCE:
+		raised_meadow[level].erase_cell(cell)
+		raised_front[level].erase_cell(cell)
+		if TerrainArt.reed_ready and generator.biome_at(cell) == WorldGenerator.Biome.SWAMP and (tile == WorldGenerator.Tile.TALL_GRASS or TerrainArt.reed_tile(generator, cell) != TerrainArt.NONE):
+			raised_objects[level].erase_cell(cell)
+			var reed := TerrainArt.reed_tile(generator, cell)
+			if reed != TerrainArt.NONE:
+				raised_meadow[level].set_cell(cell, TerrainArt.REED_SOURCE, reed)
+				raised_front[level].set_cell(cell, TerrainArt.REED_SOURCE, reed + Vector2i(1, 0))
+		elif obj != TerrainArt.NONE and tile == WorldGenerator.Tile.TALL_GRASS and obj_src == TerrainArt.SOURCE:
+			# (its coords are the tall grass sheet's, not terrain.png's)
+			var tall_src := TerrainArt.TALL_SOURCE if TerrainArt.tall_ready else TerrainArt.SOURCE
+			raised_objects[level].erase_cell(cell)
+			raised_meadow[level].set_cell(cell, tall_src, obj, TerrainArt.object_alt(generator, cell, tile))
+			var front := TerrainArt.front_tile(generator, cell, tile)
+			if front != TerrainArt.NONE:
+				raised_front[level].set_cell(cell, tall_src, front)
+		elif obj_src == TerrainArt.EXTRA_SOURCE:
 			raised_objects[level].set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))
 		elif obj != TerrainArt.NONE and (obj_src == TerrainArt.DESERT_FLORA_SOURCE or obj_src == TerrainArt.DESERT_RUIN_SOURCE or obj_src == TerrainArt.SWAMP_SOURCE):
 			raised_objects[level].set_cell(cell, obj_src, obj)
@@ -1227,6 +1255,8 @@ func _draw_raised(cell: Vector2i) -> bool:
 func _clear_raised(cell: Vector2i) -> void:
 	for l in range(1, raised_objects.size()):
 		raised_objects[l].erase_cell(cell)
+		raised_meadow[l].erase_cell(cell)
+		raised_front[l].erase_cell(cell)
 	var art: HeightArt = _height_art.get(cell)
 	if art != null:
 		art.queue_free()

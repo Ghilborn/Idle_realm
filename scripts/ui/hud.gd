@@ -182,12 +182,17 @@ func _ready() -> void:
 	# --- Locator: a small line at the top-left of the world view, so a screenshot says where it was taken ---
 	_locator = Label.new()
 	_locator.name = "Locator"
-	_locator.offset_left = 8
-	_locator.offset_top = 6
+	_locator.offset_left = 4
+	_locator.offset_top = 4
 	_locator.add_theme_font_size_override("font_size", 13)
-	_locator.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
-	_locator.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	_locator.add_theme_constant_override("outline_size", 4)
+	_locator.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
+	var loc_bg := StyleBoxFlat.new()  # always on black, so it reads over any ground
+	loc_bg.bg_color = Color(0, 0, 0, 1)
+	loc_bg.content_margin_left = 6
+	loc_bg.content_margin_right = 6
+	loc_bg.content_margin_top = 2
+	loc_bg.content_margin_bottom = 2
+	_locator.add_theme_stylebox_override("normal", loc_bg)
 	_locator.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_locator)
 

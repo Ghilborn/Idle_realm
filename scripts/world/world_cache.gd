@@ -9,8 +9,21 @@ extends RefCounted
 ## Reading and writing happen on worker threads. `Writer` takes the copy a table a frame on the main thread (so that
 ## no frame stalls and nothing changes under the worker), then encodes and writes on a worker (ThreadJobs).
 
-## Bump when the meaning of a cached table changes (the data files are hashed into the key already).
-const CACHE_VERSION := 1
+## Bump when the meaning of a cached table changes (the data files and the world-making scripts are hashed
+## into the key already).
+const CACHE_VERSION := 2
+## Data files that play no part in making the world: changing one keeps every player's cache. A new file
+## counts until it is listed here.
+const DATA_IGNORED: Array[String] = ["acts", "archetypes", "art", "city_plots", "combat", "gear", "hero", "horses",
+	"housing", "items", "life", "log", "looks", "magic", "monsters", "nav", "quests", "recipes", "resources", "shops",
+	"skills", "specials", "spells", "stats", "sway", "town", "trade", "traits", "water"]
+## The scripts that make what is cached (under res://scripts/world/): a change to one makes old caches stale.
+const WORLD_SCRIPTS: Array[String] = ["world_generator", "mountains", "water_system", "world_sites", "town_shapes",
+	"roads", "pois", "dungeons", "settlement/settlement_town", "heights", "desert_oases", "desert_dunes", "settlement/settlement",
+	"settlement/settlement_layout", "settlement/settlement_site", "settlement/site_sampler", "settlement/lot_splitter",
+	"settlement/fortifications", "settlement/waterfront", "settlement/street_network", "settlement/building_shape",
+	"settlement/island_shape", "settlement/island_curve", "settlement/interior_layout",
+	"roof_plan"]
 const MAGIC := "IRWC"
 const EXT := ".world"
 
@@ -39,8 +52,13 @@ static func _hash_of_data() -> int:
 		var files := Array(d.get_files())
 		files.sort()
 		for f: String in files:
-			if f.ends_with(".json") and f != "roof_ok.json":  # (roof_ok: art only, and big)
+			if f.ends_with(".json") and not DATA_IGNORED.has(f.get_basename()):
 				h = hash([h, f, FileAccess.get_file_as_string(dir + "/" + f).hash()])
+	for name: String in WORLD_SCRIPTS:
+		var path := "res://scripts/world/%s.gd" % name
+		if not FileAccess.file_exists(path):
+			path += "c"  # (an exported game holds the compiled .gdc)
+		h = hash([h, name, FileAccess.get_md5(path)])
 	_data_hash = h if h != 0 else 1
 	return _data_hash
 
@@ -52,6 +70,9 @@ static func _hash_of_data() -> int:
 static func tables(gen: WorldGenerator) -> Array:
 	var out: Array = []
 	var sl: Mutex = gen._sites_lock
+	out.append(["gen.home_layout", gen, "home_layout", null, false])
+	out.append(["gen.home_relief", gen, "home_relief", null, false])
+	out.append(["gen.home_fields", gen, "home_fields", null, false])
 	for p: String in ["_class3_cache", "_nb3", "_sites3", "_cands3", "_region_blocks", "_region_small"]:
 		out.append(["gen." + p, gen, p, sl, false])
 	if gen.water != null:

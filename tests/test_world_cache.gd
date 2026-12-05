@@ -50,6 +50,8 @@ func _digest(g: WorldGenerator) -> String:
 	parts.append(_cells_dump(g))
 	parts.append(str(g.roads.links))
 	parts.append(str(g.town.exits))
+	var t := g.town  # (the home city's layout and relief come from the cache too)
+	parts.append(var_to_str([t._k, t._relief, t.buildings, t.npc_specs, t.props, t.gates, t.field_cells, t.wall_pieces, t.island_pieces]))
 	var pic := PackedByteArray()  # (a picture of the roads round the start, one pixel per 5 tiles)
 	for y in range(-700, 700, 5):
 		for x in range(-700, 700, 5):
@@ -86,6 +88,8 @@ func same_world(seed_value: int) -> void:
 	_check(bytes.size() > 1000, "seed %d: the cache file is written (%d bytes)" % [seed_value, bytes.size()])
 	var cache := WorldCache.read(FILE, seed_value)
 	_check(not cache.is_empty(), "seed %d: the file just written reads back as a valid cache" % seed_value)
+	_check((cache.get("gen.home_layout", PackedByteArray()) as PackedByteArray).size() > 1000, "seed %d: the cache holds the home city's layout" % seed_value)
+	SettlementTown.clear_caches()  # (else the town made the long way is simply handed out again)
 	var t0 := Time.get_ticks_msec()
 	var b := _made(seed_value, cache)
 	var ms := Time.get_ticks_msec() - t0

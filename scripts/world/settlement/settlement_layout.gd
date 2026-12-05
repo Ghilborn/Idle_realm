@@ -128,6 +128,31 @@ static func generate(seed_val: int, tier_name: String, the_site: SettlementSite,
 	return l
 
 
+## Fields a snapshot leaves out: they are only used while the layout is being made.
+const _SCRATCH: Array[String] = ["site", "_splitter"]
+
+
+## The finished layout as bytes (WorldCache keeps the home city's): every script field but the scratch ones.
+func snapshot() -> PackedByteArray:
+	var d := {}
+	for p: Dictionary in get_property_list():
+		var name := String(p["name"])
+		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and not _SCRATCH.has(name):
+			d[name] = get(name)
+	return var_to_bytes(d)
+
+
+## The layout a snapshot() was taken of; null if the bytes don't hold one.
+static func restore(bytes: PackedByteArray) -> SettlementLayout:
+	var v: Variant = bytes_to_var(bytes)
+	if not (v is Dictionary) or not (v as Dictionary).has("kind"):
+		return null
+	var l := SettlementLayout.new(0, "", null, {})
+	for name: String in v:
+		l.set(name, v[name])
+	return l
+
+
 ## `data` with the town tier set up for a town shape: the shape's overrides from `town_shapes` and then
 ## `params` (axis, shape, fwd, side, ...) merged into tiers.town. `data` is not changed.
 static func town_data(data: Dictionary, params: Dictionary) -> Dictionary:
@@ -152,6 +177,8 @@ static func site_size_for(tier_name: String, data: Dictionary) -> Vector2i:
 
 
 func _init(seed_val: int, tier_name: String, the_site: SettlementSite, data: Dictionary) -> void:
+	if the_site == null:
+		return  # (restore(): every field comes from the snapshot)
 	seed_value = seed_val
 	tier = tier_name
 	site = the_site

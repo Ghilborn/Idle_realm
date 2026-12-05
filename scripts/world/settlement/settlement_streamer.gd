@@ -112,8 +112,16 @@ static func warm_up_art(town: SettlementTown) -> void:
 ## The prop atlases and building kit pages. Safe on a worker thread while nothing else uses
 ## PropArt or BuildingKit.
 static func warm_up_scenery() -> void:
+	# The two share nothing, so off the main thread they run side by side. (On the main thread one after the
+	# other: waiting there for a worker that needs the renderer could hang.)
+	var beside := -1
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		beside = WorkerThreadPool.add_task(BuildingKit.warm_up)  # (every kit sheet and page: the first building of a style drew them mid-game, ~100 ms)
 	PropArt.sprite_for("")
-	BuildingKit.warm_up()  # (every kit sheet and page: the first building of a style drew them mid-game, ~100 ms)
+	if beside >= 0:
+		WorkerThreadPool.wait_for_task_completion(beside)
+	else:
+		BuildingKit.warm_up()
 
 
 ## Each different sprite sheet the townsfolk wear, as [layers, weapon] (walk-only sheets): the

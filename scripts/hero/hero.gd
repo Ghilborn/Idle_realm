@@ -188,8 +188,14 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	for slot: String in ["shirt", "legs", "feet"]:  # the traveller's clothes and boots (classes only change weapon, armor, off hand)
 		if String(start_gear.get(slot, "")) != "":
 			equipment[slot] = String(start_gear[slot])
+	if not saved_look.is_empty():  # a saved hero: composed once, as they will look (not the starting outfit first)
+		equipment = (saved_look.get("equipment", equipment) as Dictionary).duplicate()
+		archetype = String(saved_look.get("archetype", ""))
+		female = bool(saved_look.get("female", false))
+		set_features(saved_look)
+		saved_look = {}
 	var body := _look_layers()  # (set_female swaps them for the female ones)
-	var weapon_id := Gear.layer(equipment["weapon"])
+	var weapon_id := Gear.layer(String(equipment.get("weapon", "")))
 	var hc: Dictionary = Combat.data().get("hero", {})
 	_apply_bonuses()  # health and carrying come from Strength
 	hp = max_hp
@@ -4528,6 +4534,8 @@ func heal_spell_now() -> String:
 
 const HAIR_LAYERS: Array[String] = HeroLook.HAIR  # male, female
 var female := false
+## Set before setup() when loading a save: the saved hero's data, for the first look.
+var saved_look: Dictionary = {}
 ## Chosen at character creation (data/looks.json); "" = as the art is drawn.
 var hair_style := ""
 var hair_color := ""

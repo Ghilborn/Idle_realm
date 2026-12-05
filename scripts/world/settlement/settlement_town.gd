@@ -34,6 +34,7 @@ const NO_CELL := Vector2i(-1048576, -1048576)  ## "no cell" from _door_along_wal
 
 var settlement: Settlement
 var layout: SettlementLayout
+var layout_snapshot := PackedByteArray()  # home city only: the layout as made (WorldCache)
 var origin: Vector2i
 var is_village := false
 ## Towns (own POI type): proper residents and staff like a city's (but no wall watch), not the village rules.
@@ -109,13 +110,26 @@ static func roles_data() -> Dictionary:
 ## The home city of `gen`'s world: a city laid out on the land round the origin (cached per seed).
 static func home(gen: WorldGenerator) -> SettlementTown:
 	if _home_cache.has(gen.world_seed):
-		return _home_cache[gen.world_seed]
+		var known: SettlementTown = _home_cache[gen.world_seed]
+		gen.home_layout = known.layout_snapshot
+		gen.home_relief = known._relief
+		gen.home_fields = known._svc_fields
+		return known
 	var data := GameData.load_json(Settlement.LAYOUT_DATA_PATH)
 	var size := SettlementLayout.site_size_for("city", data)
 	var at := -size / 2
-	var site := SiteSampler.sample(gen, at, size)
-	var st := Settlement.new(SettlementLayout.generate(hash([gen.world_seed, "city"]), "city", site, data), at)
-	var t := SettlementTown.new(st, gen._home_town_name(gen.world_seed), false, hash([gen.world_seed, "city_people"]))
+	var lay: SettlementLayout = null
+	if not gen.home_layout.is_empty():  # (from the world cache: planning the city is most of the work of making a world)
+		lay = SettlementLayout.restore(gen.home_layout)
+	if lay == null:
+		lay = SettlementLayout.generate(hash([gen.world_seed, "city"]), "city", SiteSampler.sample(gen, at, size), data)
+		gen.home_layout = lay.snapshot()  # (taken now: the town may add to the layout's dictionaries)
+		gen.home_relief = PackedByteArray()
+	var st := Settlement.new(lay, at)
+	var t := SettlementTown.new(st, gen._home_town_name(gen.world_seed), false, hash([gen.world_seed, "city_people"]), false, gen.home_relief)
+	t.layout_snapshot = gen.home_layout
+	gen.home_relief = t._relief
+	t._svc_fields = gen.home_fields  # (shared: the walk fields to the services are kept in the world cache)
 	if _home_cache.size() >= 3:
 		_home_cache.clear()
 	_home_cache[gen.world_seed] = t
@@ -184,7 +198,7 @@ static func make_village(gen: WorldGenerator, centre: Vector2i, poi_id: Vector2i
 	return SettlementTown.new(st, village_name, true, hash([gen.world_seed, "village_people", poi_id]))
 
 
-func _init(the_settlement: Settlement, the_name: String, village_tier: bool, people_seed: int, with_town_people: bool = false) -> void:
+func _init(the_settlement: Settlement, the_name: String, village_tier: bool, people_seed: int, with_town_people: bool = false, known_relief := PackedByteArray()) -> void:
 	town_people = with_town_people
 	settlement = the_settlement
 	layout = settlement.layout
@@ -203,7 +217,11 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 	_make_walls()
 	_make_walled_in()
 	_make_exits()
-	_make_relief()
+	if known_relief.size() == layout.kind.size():  # (cached: finding the terrace ramps is slow)
+		_relief = known_relief
+		_index_relief()
+	else:
+		_make_relief()
 	_make_feather()
 	_make_tied_horses()
 	spawn_cell = _clear_spawn(settlement.spawn_cell())
@@ -1495,8 +1513,6 @@ func _make_relief() -> void:
 	var n := layout.kind.size()
 	_relief.resize(n)
 	var lut := SettlementLayout._kind_lut(false)
-	var lo := Vector2i(1 << 30, 1 << 30)
-	var hi := Vector2i(-(1 << 30), -(1 << 30))
 	for i in n:
 		var k := int(layout.kind[i])
 		var lvl := 0 if (k == K.WATER or k == K.ROCK or k == K.WATER_GATE) else int(layout.height[i])
@@ -1530,7 +1546,14 @@ func _make_relief() -> void:
 		if Heights.kind_of(_relief[_li(low)]) == Heights.Connector.NONE:
 			_relief[_li(low)] = Heights.pack(mini(ld, lf), Heights.Connector.RAMP, Heights.dir_index(high - low))
 	_connect_terraces()
-	for i in n:
+	_index_relief()
+
+
+## Where the relief is (the bounding rect and the 16-cell blocks).
+func _index_relief() -> void:
+	var lo := Vector2i(1 << 30, 1 << 30)
+	var hi := Vector2i(-(1 << 30), -(1 << 30))
+	for i in _relief.size():
 		if _relief[i] != 0:
 			var c := layout.cell(i) + origin
 			lo = lo.min(c)

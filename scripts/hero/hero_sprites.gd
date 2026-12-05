@@ -257,26 +257,34 @@ static func _meta(layer: String) -> Dictionary:
 	var m: Dictionary = JSON.parse_string(f.get_as_text()) if f else {}
 	var pages: Array[Image] = []
 	for p: String in m.get("pages", []):
-		var tex := load(LAYER_DIR + p) as Texture2D
-		var img := tex.get_image() if tex else Image.create(1, 1, false, Image.FORMAT_RGBA8)
-		if img.is_compressed():
-			img.decompress()
-		img.convert(Image.FORMAT_RGBA8)
-		pages.append(img)
+		pages.append(_page_image(p, m))
 	m["images"] = pages
 	var masks: Array[Image] = []
 	for p: String in m.get("masks", []):  # metal weapon pixels (alpha 253), restored after blending
-		var mt := load(LAYER_DIR + p) as Texture2D
-		var mi := mt.get_image() if mt else Image.create(1, 1, false, Image.FORMAT_RGBA8)
-		if mi.is_compressed():
-			mi.decompress()
-		mi.convert(Image.FORMAT_RGBA8)
-		masks.append(mi)
+		masks.append(_page_image(p, m))
 	m["mask_images"] = masks
 	_meta_lock.lock()
-	_meta_cache[layer] = m
+	if not m.has("broken"):  # (a page that couldn't be read is tried again next time)
+		_meta_cache[layer] = m
 	_meta_lock.unlock()
 	return m
+
+
+## A layer page as RGBA8 pixels. If it can't be read (get_image can come back empty on a worker while the
+## game is busy or closing) the page is left clear and `m` is marked "broken".
+static func _page_image(page: String, m: Dictionary) -> Image:
+	var tex := load(LAYER_DIR + page) as Texture2D
+	var img: Image = tex.get_image() if tex != null else null
+	if img == null:
+		push_warning("HeroSprites: could not read layer page %s" % page)
+		m["broken"] = true
+		var w := tex.get_width() if tex != null else 1
+		var h := tex.get_height() if tex != null else 1
+		return Image.create(w, h, false, Image.FORMAT_RGBA8)
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	return img
 
 
 ## Frees one layer's decoded pages (safe while worker threads compose looks).
@@ -367,6 +375,113 @@ static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:
 
 ## Composes voxel layers into one trimmed atlas and cuts it into SpriteFrames (also used
 ## for animals: their animations are stand / walk / graze).
+# --- composed sheets kept on disk ---------------------------------------------------------
+# Composing a look decodes every layer's atlas and blends each frame (over a second for the
+# hero). The packed pages and frame table are kept under user://looks/ and loaded back on the
+# next launch. A file is only used while its stamp (app version and the layers' files) matches.
+
+const DISK_DIR := "user://looks"
+const DISK_VERSION := 1
+const DISK_MAX_BYTES := 160 * 1024 * 1024  # (a hero look is about 20 MB)
+## Off in test runs (they compose from nothing).
+static var disk_cache := OS.get_environment("IDLEREALM_TEST_CACHE") == ""
+
+
+static func _disk_path(layers: Array[String], walk_only: bool) -> String:
+	return "%s/%s.look" % [DISK_DIR, ("%s|%d" % [",".join(layers), int(walk_only)]).md5_text()]
+
+
+## What a kept sheet must match: the app version and each layer's files.
+static func _disk_stamp(layers: Array[String]) -> String:
+	var parts := PackedStringArray([str(DISK_VERSION), str(ProjectSettings.get_setting("application/config/version", ""))])
+	for l in layers:
+		parts.append(FileAccess.get_md5(LAYER_DIR + l + ".json"))
+		if OS.has_feature("editor"):  # (running from source: a re-render can leave the json as it was)
+			parts.append(str(FileAccess.get_modified_time(LAYER_DIR + l + ".png")))
+	return "|".join(parts)
+
+
+static func _read_disk(path: String, stamp: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.size() < 8:
+		return {}
+	var size := bytes.decode_u32(0)
+	if size == 0 or size > (1 << 30):
+		return {}
+	var raw := bytes.slice(4).decompress(size, FileAccess.COMPRESSION_ZSTD)
+	if raw.size() != size:
+		return {}
+	var v: Variant = bytes_to_var(raw)
+	if not (v is Dictionary) or String((v as Dictionary).get("stamp", "")) != stamp:
+		return {}
+	return v
+
+
+## Packs and writes (on a worker when called from the main thread).
+static func _write_disk(path: String, packed: Dictionary) -> void:
+	var job := func() -> void:
+		DirAccess.make_dir_recursive_absolute(DISK_DIR)
+		var raw := var_to_bytes(packed)
+		var out := PackedByteArray()
+		out.resize(4)
+		out.encode_u32(0, raw.size())
+		out.append_array(raw.compress(FileAccess.COMPRESSION_ZSTD))
+		var tmp := "%s.%d.tmp" % [path, OS.get_thread_caller_id()]
+		var f := FileAccess.open(tmp, FileAccess.WRITE)
+		if f == null:
+			return
+		f.store_buffer(out)
+		f.close()
+		if DirAccess.rename_absolute(tmp, path) != OK:  # (another thread has just written it)
+			DirAccess.remove_absolute(tmp)
+		_trim_disk()
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		ThreadJobs.start(job, "look cache")
+	else:
+		job.call()
+
+
+## Keeps the newest sheets, up to DISK_MAX_BYTES in all.
+static func _trim_disk() -> void:
+	var files := Array(DirAccess.get_files_at(DISK_DIR)).filter(func(f: String) -> bool: return f.ends_with(".look"))
+	files.sort_custom(func(a: String, b: String) -> bool:
+		return FileAccess.get_modified_time(DISK_DIR + "/" + a) > FileAccess.get_modified_time(DISK_DIR + "/" + b))
+	var total := 0
+	for f: String in files:
+		var h := FileAccess.open(DISK_DIR + "/" + f, FileAccess.READ)
+		total += h.get_length() if h != null else 0
+		h = null
+		if total > DISK_MAX_BYTES:
+			DirAccess.remove_absolute(DISK_DIR + "/" + f)
+
+
+## SpriteFrames from a packed look: {pages: [[w, h, mipmapped RGBA8 data]], meta, anims}.
+static func _frames_from(packed: Dictionary) -> SpriteFrames:
+	var texes: Array[ImageTexture] = []
+	for p: Array in packed["pages"]:
+		texes.append(ImageTexture.create_from_image(Image.create_from_data(int(p[0]), int(p[1]), true, Image.FORMAT_RGBA8, p[2])))
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	var meta: Dictionary = packed["meta"]
+	for k: String in meta:
+		frames.set_meta(k, meta[k])
+	for a: Array in packed["anims"]:  # [name, loops, fps, [[page, region, margin], ...]]
+		var anim_name := String(a[0])
+		frames.add_animation(anim_name)
+		frames.set_animation_loop(anim_name, bool(a[1]))
+		frames.set_animation_speed(anim_name, float(a[2]))
+		for fr: Array in a[3]:
+			var at := AtlasTexture.new()
+			at.atlas = texes[int(fr[0])]
+			at.region = fr[1]
+			at.margin = fr[2]
+			at.filter_clip = true
+			frames.add_frame(anim_name, at)
+	return frames
+
+
 static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: bool, offhand: String = "") -> SpriteFrames:
 	var layers: Array[String] = []
 	for l in body_layers:
@@ -378,6 +493,14 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 	var offhand_layer := offhand if offhand != "" and has_layer(offhand) else ""
 	if offhand_layer != "":
 		layers.append(offhand_layer)
+	var disk_path := ""
+	var stamp := ""
+	if disk_cache and not layers.is_empty():
+		disk_path = _disk_path(layers, walk_only)
+		stamp = _disk_stamp(layers)
+		var kept := _read_disk(disk_path, stamp)
+		if not kept.is_empty():
+			return _frames_from(kept)
 	var metas: Array = layers.map(func(l: String) -> Dictionary: return _meta(l))
 	var base: Dictionary = metas[0]
 	var sc := ArtScale.sheet_scale(base, "art_scale")
@@ -481,43 +604,40 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 		var img: Image = out_frames[k][3]
 		if img != null:
 			pages[place[k][0]].blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(place[k][1], place[k][2]))
-	var texes: Array[ImageTexture] = []
+	var packed_pages: Array = []
 	for p in pages:
 		p.generate_mipmaps()
-		texes.append(ImageTexture.create_from_image(p))
-	var frames := SpriteFrames.new()
-	frames.remove_animation("default")
-	frames.set_meta("voxel", true)
+		packed_pages.append([p.get_width(), p.get_height(), p.get_data()])
+	var meta := {"voxel": true}
 	if sc != 1.0:
-		frames.set_meta("char_scale", sc)
+		meta["char_scale"] = sc
+	var anims := {}  # name -> [name, loops, fps, frames]
 	for k in out_frames.size():
 		var f: Array = out_frames[k]
 		var anim_name := "%s_%s" % [f[0], DIR_NAMES[(int(f[1]) + 1) % 8 if animal_rows else int(f[1])]]
-		if not frames.has_animation(anim_name):
-			frames.add_animation(anim_name)
-			frames.set_animation_loop(anim_name, LOOPS.has(f[0]))
-		var at := AtlasTexture.new()
+		if not anims.has(anim_name):
+			anims[anim_name] = [anim_name, LOOPS.has(f[0]), 0.0, []]
 		var img: Image = f[3]
+		var list: Array = anims[anim_name][3]
 		if img == null:
-			at.atlas = texes[0]
-			at.region = Rect2(0, 0, 1, 1)
-			at.margin = Rect2(0, 0, virtual.x - 1, virtual.y - 1)
+			list.append([0, Rect2(0, 0, 1, 1), Rect2(0, 0, virtual.x - 1, virtual.y - 1)])
 		else:
-			at.atlas = texes[place[k][0]]
-			at.region = Rect2(place[k][1], place[k][2], img.get_width(), img.get_height())
-			at.margin = Rect2(Vector2(f[4], f[5]) + virtual_anchor, virtual - Vector2(img.get_size()))
-		at.filter_clip = true
-		frames.add_frame(anim_name, at)
+			list.append([place[k][0], Rect2(place[k][1], place[k][2], img.get_width(), img.get_height()),
+				Rect2(Vector2(f[4], f[5]) + virtual_anchor, virtual - Vector2(img.get_size()))])
 	var fps_override: Dictionary = base.get("fps", {})
-	for anim_name in frames.get_animation_names():
-		var ga := String(anim_name).rsplit("_", true, 1)[0]
+	for anim_name: String in anims:
+		var ga := anim_name.rsplit("_", true, 1)[0]
 		if fps_override.has(ga):
-			frames.set_animation_speed(anim_name, float(fps_override[ga]))
+			anims[anim_name][2] = float(fps_override[ga])
 		elif is_dancer and DANCER_ANIMS.has(ga):
-			frames.set_animation_speed(anim_name, float((DANCER_ANIMS[ga] as Array)[2]))
+			anims[anim_name][2] = float((DANCER_ANIMS[ga] as Array)[2])
 		else:
-			frames.set_animation_speed(anim_name, frames.get_frame_count(anim_name) / float(DURATION.get(ga, 0.6)) * Walker.PACE)
-	return frames
+			anims[anim_name][2] = (anims[anim_name][3] as Array).size() / float(DURATION.get(ga, 0.6)) * Walker.PACE
+	var packed := {"stamp": stamp, "pages": packed_pages, "meta": meta, "anims": anims.values()}
+	var built := _frames_from(packed)
+	if disk_path != "" and not metas.any(func(m: Dictionary) -> bool: return m.has("broken")):
+		_write_disk(disk_path, packed)
+	return built
 
 
 static func _load_optional(layer: String) -> Image:

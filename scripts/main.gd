@@ -88,6 +88,18 @@ func _ready() -> void:
 	if _user_arg("demo") == "heights":
 		_heights_demo = HeightDemo.stamp(generator)
 
+	# The townsfolk's sprite sheets are made on worker threads from here on, beside the roads and the hero
+	# (they were waited for on their own further down).
+	var looks: Array = []
+	var looks_made: Array = []
+	var looks_group := -1
+	if _staged and pre.is_empty():
+		looks = SettlementStreamer.townsfolk_looks(generator.town).filter(func(l: Array) -> bool:
+			return not HeroSprites.is_cached(l[0], l[1], HeroSprites.WALK_ONLY_COLUMNS))
+		looks_made.resize(looks.size())
+		looks_group = WorkerThreadPool.add_group_task(func(i: int) -> void:
+			looks_made[i] = HeroSprites.build(looks[i][0], looks[i][1], HeroSprites.WALK_ONLY_COLUMNS), looks.size())
+
 	if _staged:  # the roads round where the hero will stand, a slice a frame (as for a teleport): placing
 		# the hero (restoring a save) would otherwise route them all at once
 		var at: Variant = (save.get("hero", {}) as Dictionary).get("cell", generator.town.spawn_cell)
@@ -120,6 +132,7 @@ func _ready() -> void:
 	world.add_child(hero)  # inside the world so it Y-sorts with trees, buildings and NPCs
 	var saved_hero: Dictionary = save.get("hero", {})
 	var klass := Archetypes.resolve(new_spec) if not new_spec.is_empty() else {}
+	hero.saved_look = saved_hero
 	hero.setup(world, saved_hero.get("cell", _start_cell()), Archetypes.hero_config(hero_cfg, klass), world_seed)
 	_prof("hero.setup")
 	if not saved_hero.is_empty():
@@ -367,18 +380,12 @@ func _ready() -> void:
 	elif _staged:  # the city's art (prop atlases, building kit, townsfolk looks: seconds) on worker threads
 		if not save.has("hero"):  # (else done before the hero was placed)
 			await _run_staged(SettlementStreamer.warm_up_scenery, "Raising the city…", 0.6, 0.7, 3000.0)
-		var looks: Array = SettlementStreamer.townsfolk_looks(generator.town).filter(func(l: Array) -> bool:
-			return not HeroSprites.is_cached(l[0], l[1], HeroSprites.WALK_ONLY_COLUMNS))
-		var made: Array = []
-		made.resize(looks.size())
-		var group := WorkerThreadPool.add_group_task(func(i: int) -> void:
-			made[i] = HeroSprites.build(looks[i][0], looks[i][1], HeroSprites.WALK_ONLY_COLUMNS), looks.size())
 		var t_looks := Time.get_ticks_msec()
-		while not WorkerThreadPool.is_group_task_completed(group):
+		while not WorkerThreadPool.is_group_task_completed(looks_group):
 			await _load_step("Raising the city…", 0.7 + 0.15 * minf(1.0, (Time.get_ticks_msec() - t_looks) / 3000.0))
-		WorkerThreadPool.wait_for_group_task_completion(group)
+		WorkerThreadPool.wait_for_group_task_completion(looks_group)
 		for i in looks.size():
-			HeroSprites.put_cached(looks[i][0], looks[i][1], made[i], HeroSprites.WALK_ONLY_COLUMNS)
+			HeroSprites.put_cached(looks[i][0], looks[i][1], looks_made[i], HeroSprites.WALK_ONLY_COLUMNS)
 		warmed = true
 	city.setup(world, generator.town, warmed)
 	_prof("city.setup")
@@ -1017,7 +1024,7 @@ func _cache_tick() -> void:
 	var now := Time.get_ticks_msec()
 	var regions := generator.roads._ready_regions.size()
 	if _cache_regions < 0:
-		if now - _loaded_msec < 4000:
+		if now - _loaded_msec < 500:
 			return
 		if generator.cache_used:
 			_cache_regions = regions
@@ -1026,6 +1033,21 @@ func _cache_tick() -> void:
 	elif regions < _cache_regions + 8 or now - _cache_msec < 300000:
 		return
 	_cache_writer = WorldCache.Writer.new(generator, WorldCache.path_for(_save_path))
+
+
+## The app is being left: a world cache that has never been written is finished now (a few hundred ms at most),
+## so closing early doesn't cost the next launch the long way again.
+func _flush_cache() -> void:
+	if not _save_enabled or not _loaded or generator == null or generator.roads == null:
+		return
+	if _cache_writer == null:
+		if _cache_regions >= 0 or generator.cache_used:
+			return
+		_cache_writer = WorldCache.Writer.new(generator, WorldCache.path_for(_save_path))
+	var t0 := Time.get_ticks_msec()
+	while _cache_writer != null and Time.get_ticks_msec() - t0 < 2000:
+		_cache_tick()
+		OS.delay_msec(1)
 
 
 ## The locator line of the HUD: seed, hero cell, height level, biome and zoom (what a screenshot needs to be rendered again
@@ -1162,6 +1184,7 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			save_game()
+			_flush_cache()
 			_left_at = _now()
 		NOTIFICATION_APPLICATION_RESUMED:
 			if _left_at > 0.0 and _now() - _left_at >= MIN_AWAY_SECONDS and not hero.boss_pending():
@@ -1591,6 +1614,7 @@ func _demo_retreat() -> void:
 ## "Save and exit to menu" (Character tab).
 func _exit_to_menu() -> void:
 	save_game()
+	_flush_cache()
 	var session := get_node_or_null("/root/Session")
 	if session != null:
 		session.back_to_menu()

@@ -99,6 +99,12 @@ var _quarry_cache: Dictionary = {}  # region -> {center, radius} or {}
 
 
 ## `cache`: the tables of a valid WorldCache for this seed (read ahead on a worker), or {}.
+## The home city's layout as made (SettlementLayout.snapshot), kept in the world cache.
+var home_layout := PackedByteArray()
+var home_relief := PackedByteArray()  # its height levels and ramps (SettlementTown._make_relief)
+var home_fields := {}  # its walk fields to the services (SettlementTown._svc_fields)
+
+
 func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	var t_init := Time.get_ticks_usec()
 	world_seed = seed_value

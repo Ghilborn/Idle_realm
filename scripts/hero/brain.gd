@@ -1497,6 +1497,8 @@ func _escape_spot() -> Vector2i:
 func corpse_guard() -> Monster:
 	if not wants_corpse() or hero.spawner == null or hero.health_fraction() < 0.6:
 		return null
+	if String(hero.equipment.get("weapon", "")) == "":
+		return null  # nothing to fight with: grab the body and run
 	var c: Vector2i = hero.corpse.cell
 	if Vector2(c - hero.cell).length() > 14.0:
 		return null

@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_run("tools stay in hand until wanted otherwise; the torch is held", _test_tools_stay_and_torch)
 	_run("piecework: one ore smelted at a time under a working sign", _test_piecework)
 	_run("death leaves the clothes on the body; only a bow hunts game", _test_death_clothes_and_bow)
+	_run("quick resume after switching away; scarce ore in small piles", _test_quick_resume_and_piles)
 	_run("teleport screen: the bar fills with the arrival, then it clears", _test_teleport_screen)
 	_run("jump warmer: channel while preparing, then jump", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).warmer_channel)
 	_run("death screen: black, respawn behind it, back in", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).death_fade_phases)
@@ -1850,7 +1851,7 @@ func _test_piecework() -> void:
 			break
 	_check(at.size() == 4 and badge, "four ores smelted one by one under the working sign (%d)" % at.size())
 	for i in range(1, at.size()):
-		_check(absf(at[i] - at[i - 1] - 2.0) < 0.25, "about two seconds an ore (%.1f s)" % (at[i] - at[i - 1]))
+		_check(absf(at[i] - at[i - 1] - 3.0) < 0.25, "about three seconds an ore (%.1f s)" % (at[i] - at[i - 1]))
 	_check(not hero.plan.has("ledger_outer") and not hero._badge.visible, "and the sign goes when it is done")
 	# A mining swing yields one kind of ore.
 	hero.skills.values["mining"] = 100.0
@@ -1860,6 +1861,33 @@ func _test_piecework() -> void:
 		kinds[r["id"]] = true
 	_check(kinds.size() > 1, "different swings may find different ores")
 	world.queue_free()
+
+
+func _test_quick_resume_and_piles() -> void:
+	var session: Node = load("res://scripts/core/session.gd").new()
+	DirAccess.make_dir_recursive_absolute(session.DIR)
+	var path: String = session.DIR + "/zz_resume_test.dat"
+	FileAccess.open(path, FileAccess.WRITE).store_string("x")
+	var kept := FileAccess.get_file_as_string(session.RESUME_FILE) if FileAccess.file_exists(session.RESUME_FILE) else ""
+	session.mark_left(path, 1000.0)
+	_check(session.take_resume(1000.0 + 120.0) == path, "back within a few minutes: straight into the game")
+	_check(session.take_resume(1000.0 + 121.0) == "", "the note is used once")
+	session.mark_left(path, 1000.0)
+	_check(session.take_resume(1000.0 + session.RESUME_SECONDS + 1.0) == "", "after longer: the splash as usual")
+	session.mark_left(path, 1000.0)
+	session.forget_left()
+	_check(session.take_resume(1001.0) == "", "leaving for the menu forgets it")
+	DirAccess.remove_absolute(path)
+	if kept != "":
+		FileAccess.open(session.RESUME_FILE, FileAccess.WRITE).store_string(kept)
+	session.free()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var piles := {}
+	for i in 200:
+		piles[Gathering.units_of("mining", "silver_ore", 5, rng)] = true
+	_check(piles.keys().all(func(n: int) -> bool: return n == 1 or n == 2) and piles.size() == 2, "scarce ore comes in 1s and 2s")
+	_check(Gathering.units_of("mining", "iron_ore", 5, rng) == 5 and Gathering.units_of("mining", "dull_copper_ore", 4, rng) == 4, "everyday ore keeps its full find")
 
 
 func _test_death_clothes_and_bow() -> void:
@@ -1875,13 +1903,14 @@ func _test_death_clothes_and_bow() -> void:
 	m.def["aggro"] = 0
 	hero.hp = 1.0
 	hero.take_hit(m, 50.0)
-	_check(Hero.CLOTHING_SLOTS.all(func(s: String) -> bool: return String(hero.equipment.get(s, "")) == ""), "the hero respawns without clothes")
-	_check(String(hero.equipment.get("weapon", "")) == weapon, "but keeps the weapon")
+	_check(hero.equipment.values().all(func(v: Variant) -> bool: return String(v) == ""), "the hero respawns with nothing on or in hand")
+	_check(hero.bag.items.size() == 1 and int(hero.bag.items.get("bandage", 0)) == 5 and hero.gold == 0, "and only 5 bandages (%s)" % hero.bag.items)
+	_check(String(hero.corpse.worn.get("weapon", "")) == weapon, "the weapon is on the corpse")
 	_check(hero.has_corpse() and String(hero.corpse.worn.get("shirt", "")) == shirt, "the clothes stay on the corpse")
 	var saved: Dictionary = SaveGame.capture(world, hero, 0.0)["hero"]["corpse"]
 	_check(String((saved.get("worn", {}) as Dictionary).get("shirt", "")) == shirt, "and are saved with it")
 	hero._recover_corpse()
-	_check(String(hero.equipment.get("shirt", "")) == shirt, "recovering the body dresses the hero again")
+	_check(String(hero.equipment.get("shirt", "")) == shirt and String(hero.equipment.get("weapon", "")) == weapon, "recovering the body dresses and arms the hero again")
 	# Game that runs away is hunted with a bow only.
 	var deer := _monster_next_to(world, hero, "deer", spawner)
 	deer.visible = true

@@ -210,11 +210,22 @@ static func _shade(m: Mountains, x: float, y: float, h: float, normal: Vector3, 
 	base = base * (0.92 + 0.16 * g)
 	# The foot of the cliffs is darker (shade and soil); gentle low slopes grow moss.
 	base = base.lerp(Color(0.16, 0.15, 0.13), clampf(1.0 - h / 70.0, 0.0, 1.0) * 0.15)
+	# Moss lies in patches, bare rock showing between them (a gentle slope seen from behind must
+	# still read as mountain, not as a green haze).
+	var patch := smoothstep(0.0, 0.45, m.grain(x * 0.6 + 31.0, y * 0.6 - 17.0, 0.0))
 	if h < 125.0 and normal.z > 0.6:
-		base = base.lerp(MOSS * (0.55 + 0.7 * lit), 0.9 * (1.0 - h / 125.0))
-	# The moss skirt: the foot of every face, terrace by terrace, as in the approved mock-up.
-	if h < 62.0:
-		base = base.lerp(MOSS * (0.5 + 0.6 * lit), 0.85 * (1.0 - h / 62.0))
+		base = base.lerp(MOSS * (0.55 + 0.7 * lit), 0.75 * (1.0 - h / 125.0) * patch)
+	# The moss skirt: the very foot, as in the approved mock-up.
+	var skirt := lerpf(62.0, 34.0, smoothstep(0.75, 0.9, normal.z))  # (shorter on the gentle slopes)
+	if h < skirt:
+		base = base.lerp(MOSS * (0.5 + 0.6 * lit), 0.85 * (1.0 - h / skirt))
+	# Ledges: the step between two terraces is a dark rock face with a lit lip above it.
+	if h > 12.0 and normal.z > 0.75:  # (the steep faces are left as approved)
+		var q := fposmod(h / TERRACE, 1.0)
+		if q > 0.08 and q < 0.62:
+			base = base * 0.62
+		elif q >= 0.62 and q < 0.92:
+			base = base.lerp(ROCK_LIGHT, 0.45)
 	# Snow on the high, gentle ground.
 	var snow_line := 0.86 * (m.cliff + m.rise)
 	if h > snow_line and normal.z > 0.6:

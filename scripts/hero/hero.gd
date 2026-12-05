@@ -1040,13 +1040,15 @@ func _swing() -> void:
 			_work_left = 0.0  # the tool just broke
 		return
 	# A find yields a few units (fewer, bigger swings); each is rolled for rare finds.
-	var got := _world.resources.take(node, clock, Gathering.units_per_find(kind, _rng))
-	if kind == "mining" and got > 0 and _rng.randf() < mod("bonusore") / 100.0:
+	var want := Gathering.units_per_find(kind, _rng)
+	var vein: Dictionary = {}
+	if kind == "mining":  # one roll a swing, rarest first: every piece of it is that ore, and scarce ore is a small pile
+		vein = Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
+		want = Gathering.units_of(kind, String(vein["id"]), want, _rng)
+	var got := _world.resources.take(node, clock, want)
+	if kind == "mining" and got > 0 and not Gathering.is_scarce(kind, String(vein["id"])) and _rng.randf() < mod("bonusore") / 100.0:
 		got += 1  # the Pickaxe of Deep Veins turns up a little more
 	var found := {}
-	var vein: Dictionary = {}
-	if kind == "mining" and got > 0:  # one roll a swing, rarest first: every piece of it is that ore
-		vein = Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
 	for i in got:
 		if bag.is_full():
 			break
@@ -2047,12 +2049,12 @@ func _die(killer: Monster) -> void:
 	stats["deaths"] += 1
 	_horse_falls()
 	grudge_kind = killer.kind if (killer != null and personality.k("grudge") > 0.0) else ""
-	# Everything carried stays on the corpse, and the clothes off the hero's back with it.
+	# Everything on the hero stays on the corpse: what is worn and held, the bag and the gold.
 	var contents := bag.items.duplicate()
 	bag.items.clear()
 	var worn := {}
-	for slot: String in CLOTHING_SLOTS:
-		if String(equipment.get(slot, "")) != "":
+	for slot: String in equipment.keys():
+		if String(equipment[slot]) != "":
 			worn[slot] = equipment[slot]
 			equipment[slot] = ""
 	if corpse != null and is_instance_valid(corpse):
@@ -2090,6 +2092,7 @@ func _die(killer: Monster) -> void:
 func _resurrect() -> void:
 	clear_dot()
 	is_ghost = false
+	bag.add("bandage", RESPAWN_BANDAGES - int(bag.items.get("bandage", 0)))  # (all a fresh body has)
 	hp = max_hp * float(Combat.data().get("resurrect_hp_fraction", 0.5))
 	_sprite.modulate = Color.WHITE
 	say("resurrect")
@@ -2129,17 +2132,20 @@ func _pray_for_corpse() -> void:
 	_stats_updated()
 
 
-## What a hero wears that stays on their corpse (not the weapon or what is in the off hand).
-const CLOTHING_SLOTS: Array[String] = ["armor", "shirt", "legs", "feet", "hands", "head", "waist", "back"]
+## What a hero has when brought back: nothing but these.
+const RESPAWN_BANDAGES := 5
 
 
-## Puts the corpse's clothes back on; anything whose slot has been filled meanwhile goes in the bag.
+## Puts the corpse's gear back on (the weapon before the off hand); anything whose slot has been filled meanwhile goes in the bag.
 ## Returns how many pieces there were.
 func _dress_from_corpse() -> int:
 	var n := 0
-	for slot: String in corpse.worn:
+	var slots: Array = corpse.worn.keys()
+	slots.sort_custom(func(a: String, b: String) -> bool: return a == "weapon" and b != "weapon")
+	for slot: String in slots:
 		var id := String(corpse.worn[slot])
-		if String(equipment.get(slot, "")) == "":
+		var blocked := slot == "offhand" and Gear.is_two_handed(String(equipment.get("weapon", ""))) and not Gear.needs_quiver(String(equipment.get("weapon", "")))
+		if String(equipment.get(slot, "")) == "" and not blocked:
 			equipment[slot] = id
 		else:
 			bag.add(id)

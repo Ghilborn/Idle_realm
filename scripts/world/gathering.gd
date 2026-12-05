@@ -142,6 +142,22 @@ static func tool_to_buy(kind: String) -> String:
 	return {"mining": "pickaxe", "fishing": "fishing_rod"}.get(kind, "battle_axe:iron_ore")
 
 
+## True for the scarce tiers (silver and up for mining): not the everyday base or "common" ores.
+static func is_scarce(kind: String, id: String) -> bool:
+	for t: Dictionary in (data().get(kind, {}) as Dictionary).get("rare", []):
+		if String(t["id"]) == id:
+			return not bool(t.get("common", false))
+	return false
+
+
+## Units of a scarce find (a pile of 1 or 2 ore), else `units` unchanged.
+static func units_of(kind: String, id: String, units: int, rng: RandomNumberGenerator) -> int:
+	var u: Variant = (data().get(kind, {}) as Dictionary).get("rare_units_per_find", null)
+	if not (u is Array) or not is_scarce(kind, id):
+		return units
+	return rng.randi_range(int(u[0]), int(u[1]))
+
+
 ## How much a rare tier's chance grows per skill point above its requirement (a fraction of
 ## itself): the kind's own figure, else the general one.
 static func bonus_per_point(kind: String) -> float:

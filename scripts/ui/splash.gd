@@ -20,6 +20,10 @@ func _ready() -> void:
 	if not args.is_empty():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
 		return
+	var resume := String(get_node("/root/Session").take_resume())
+	if resume != "":  # (switched away a few minutes ago: straight back into the game)
+		get_node("/root/Session").play.call_deferred(resume)
+		return
 	var bg := ColorRect.new()
 	bg.color = Color.WHITE
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)

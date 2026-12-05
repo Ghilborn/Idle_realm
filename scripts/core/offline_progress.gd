@@ -235,8 +235,13 @@ static func _gather(hero: Hero, kind: String, dt: float, carry: float, out: Dict
 		hero._wear_tool(kind)
 		if rng.randf() >= Gathering.find_chance(kind, hero.skills.value(kind)):
 			continue
-		for u in per_find:
-			var res := Gathering.roll(kind, hero.skills.value(kind), danger, hero.rare_multiplier(), rng)
+		var vein: Dictionary = {}
+		var units := per_find
+		if kind == "mining":  # as in play: one ore a swing, scarce ore in piles of 1 or 2
+			vein = Gathering.roll(kind, hero.skills.value(kind), danger, hero.rare_multiplier(), rng)
+			units = Gathering.units_of(kind, String(vein["id"]), per_find, rng)
+		for u in units:
+			var res: Dictionary = vein if not vein.is_empty() else Gathering.roll(kind, hero.skills.value(kind), danger, hero.rare_multiplier(), rng)
 			hero.bag.add(res["id"])
 			gathered[res["id"]] = int(gathered.get(res["id"], 0)) + 1
 			hero.stats["resources_gathered"] += 1

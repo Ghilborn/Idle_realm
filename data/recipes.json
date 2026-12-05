@@ -34,7 +34,7 @@
 		{ "output": "scroll_storm", "item": true, "skill": "scribing", "station": "mages_guild", "family": "paper", "units": 3, "difficulty": 70, "seconds": 11 },
 		{ "output": "scroll_step", "item": true, "skill": "scribing", "station": "mages_guild", "family": "paper", "units": 4, "difficulty": 85, "seconds": 12 }
 	],
-	"smelt_seconds": 2.0,
+	"smelt_seconds": 3.0,
 	"craft_seconds": 3.0,
 	"max_crafts_per_visit": 6,
 	"_comment_session": "Crafting as a job (Craft slider): a session at the workshop fetches materials from the bank (or buys enough for buy_crafts pieces), smelts ore, then makes up to max_crafts_per_session pieces. Crafted gear is worth its base value plus the materials (units x unit value x material_markup).",

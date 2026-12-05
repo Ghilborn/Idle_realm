@@ -1250,6 +1250,9 @@ func _notification(what: int) -> void:
 			save_game()
 			_flush_cache()
 			_left_at = _now()
+			var session := get_node_or_null("/root/Session")
+			if session != null and _save_enabled and OS.has_feature("mobile"):  # (a phone closes apps behind the player's back)
+				session.mark_left(_save_path)
 		NOTIFICATION_APPLICATION_RESUMED:
 			if _left_at > 0.0 and _now() - _left_at >= MIN_AWAY_SECONDS and not hero.boss_pending():
 				_catch_up(_now() - _left_at, {})

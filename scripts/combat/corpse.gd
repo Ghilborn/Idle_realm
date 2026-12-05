@@ -7,7 +7,7 @@ var owner_name := ""
 var cell: Vector2i
 var items: Dictionary = {}  # id -> count
 var gold := 0
-var worn: Dictionary = {}  # clothing slot -> id: what the hero had on
+var worn: Dictionary = {}  # equipment slot -> id: what the hero wore and held
 var decay_at := 0.0
 var retreats := 0  # times the hero ran from whatever guards it (Brain: patch up fully first; given up after GIVE_UP)
 

@@ -4,6 +4,10 @@ extends Node
 
 const DIR := "user://characters"
 const LEGACY_SAVE := "user://save.dat"
+## Quick resume: a game left this recently (switched away, and Android closed it) is reopened
+## straight away, past the splash and the menu.
+const RESUME_FILE := "user://resume.json"
+const RESUME_SECONDS := 600.0
 
 ## Save file the game should load and keep saving to ("" = Main decides, e.g. dev runs).
 var save_path := ""
@@ -26,6 +30,33 @@ func _migrate_legacy() -> void:
 		DirAccess.rename_absolute(LEGACY_SAVE, new_save_path(hname))
 	else:
 		DirAccess.remove_absolute(LEGACY_SAVE)
+
+
+## The game was left (app switched away) while playing the character saved at `path`.
+func mark_left(path: String, now: float = Time.get_unix_time_from_system()) -> void:
+	if not path.begins_with(DIR):
+		return  # (developer games are not resumed)
+	var f := FileAccess.open(RESUME_FILE, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"path": path, "left_at": now}))
+
+
+func forget_left() -> void:
+	if FileAccess.file_exists(RESUME_FILE):
+		DirAccess.remove_absolute(RESUME_FILE)
+
+
+## The save to reopen straight away, or "". Asked once: the note is used up.
+func take_resume(now: float = Time.get_unix_time_from_system()) -> String:
+	if not FileAccess.file_exists(RESUME_FILE):
+		return ""
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(RESUME_FILE))
+	forget_left()
+	if not (d is Dictionary):
+		return ""
+	var path := String(d.get("path", ""))
+	var away := now - float(d.get("left_at", 0.0))
+	return path if away >= 0.0 and away <= RESUME_SECONDS and FileAccess.file_exists(path) else ""
 
 
 ## A fresh, unused file name for a character.
@@ -327,6 +358,7 @@ func hide_loading() -> void:
 
 
 func back_to_menu() -> void:
+	forget_left()  # (left for the menu on purpose)
 	save_path = ""
 	new_character = {}
 	get_tree().paused = false

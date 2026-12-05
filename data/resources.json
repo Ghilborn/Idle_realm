@@ -27,6 +27,7 @@
 		"_ladder": "The ore ladder (design sheet): each ore opens at its skill; a swing's ore is rolled from the best opened down, each at its chance (+0.1% of itself per point above its requirement); Dull Copper if none. Copper and Iron are everyday (common: no Rare find).",
 		"skill_bonus_per_point": 0.001,
 		"units_per_find": [2, 5],
+		"rare_units_per_find": [1, 2],
 		"base": [
 			{ "id": "dull_copper_ore", "name": "Dull Copper Ore", "difficulty": 0, "weight": 2, "value": 2, "share": 1.0 }
 		],

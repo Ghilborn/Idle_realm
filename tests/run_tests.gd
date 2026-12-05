@@ -4989,7 +4989,7 @@ func _test_bows_and_arrows() -> void:
 	hero.equipment["offhand"] = ""
 	_check(String(hero.weapon_def().get("skill", "")) == "wrestling", "no quiver, no shooting: Wrestling it is")
 	_check(Economy.needs_quiver(hero) and Economy.plan_stops(hero).has("bowyer"), "with a bow and no quiver, the hero heads for the Bowyer")
-	hero.equipment["offhand"] = "quiver"
+	hero.equipment["offhand"] = "quiver:leather"
 	_check(String(hero.weapon_def().get("skill", "")) == "archery" and int(hero.weapon_def().get("range", 1)) == 6, "with a quiver the bow shoots from 6 tiles")
 	var plain := float(hero.weapon_def()["damage"][1])
 	hero.equipment["offhand"] = "longshot_quiver:leather"
@@ -5017,7 +5017,7 @@ func _test_bows_and_arrows() -> void:
 	_check(String(hero.equipment.get("weapon", "")) == "", "a shield needs a free hand: the bow goes in the bag")
 	# Archers keep their distance like casters: a foe at arm's length sends them back to range.
 	hero.equip("bow:logs")
-	hero.equipment["offhand"] = "quiver"
+	hero.equipment["offhand"] = "quiver:leather"
 	var spot := hero.cell
 	for d: Vector2i in WorldMap.NEIGHBOURS:
 		if world.generator.is_walkable(hero.cell + d):
@@ -5397,7 +5397,7 @@ func _test_ranged_fight_from_afar() -> void:
 	var hero: Hero = cw[1]
 	var spawner: MonsterSpawner = cw[2]
 	hero.equipment["weapon"] = "bow:oak_logs"
-	hero.equipment["offhand"] = "quiver"
+	hero.equipment["offhand"] = "quiver:leather"
 	var at := hero.nearest_walkable(hero.cell + Vector2i(12, 0), 4)
 	var m := Monster.new()
 	world.add_child(m)

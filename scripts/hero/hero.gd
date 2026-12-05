@@ -1332,8 +1332,8 @@ func _log_session(act: int) -> void:
 		var is_rare := false
 		for k in ["mining", "lumberjacking", "fishing"]:
 			for t: Dictionary in (Gathering.data()[k] as Dictionary).get("rare", []):
-				if t["id"] == id:
-					is_rare = true
+				if t["id"] == id and not bool(t.get("common", false)) and float(t["chance"]) <= Gathering.RARE_FIND_MAX:
+					is_rare = true  # (only true rare finds: logged as they happened. Everyday ores are summed up here)
 		if not is_rare:
 			say(event, {"count": _session[id], "item": def["name"]})
 	_session.clear()

@@ -14,6 +14,8 @@ extends Node2D
 
 const KERB_TOP := "res://assets/rendered/kerb/kerb_top.png"
 const KERB_SIDE := "res://assets/rendered/kerb/kerb_side.png"
+## How far above its place the paving node sits for sorting (it draws itself back down by the same).
+const PAVING_SORT := 65536.0
 const BLOCKS_PER_TILE := 0.7777  # texture periods (3 blocks) per tile unit: one period is 108 voxels of 1/84 tile
 
 static var _tex_top: Texture2D
@@ -58,9 +60,12 @@ func setup(world: WorldMap, the_cell: Vector2i, level: int, piece: Dictionary) -
 	var look := TerrainArt.paving_patch(world.generator, cell)
 	if not look.is_empty():
 		var pav := _Paving.new()
-		pav.z_index = 0  # (the grass carpet is a layer of z -1 that draws after this node tree order: the paving must lie over it, yet behind the kerb's own stonework)
-		pav.show_behind_parent = true
-		pav.position = Vector2(0, -_lift)
+		# Same z as everything standing (it must lie over the grass carpet, a z -1 layer), but sorted far "up the
+		# screen", so it is drawn before every walker and prop: paving never covers anyone's feet.
+		y_sort_enabled = true
+		pav.z_index = 0
+		pav.position = Vector2(0, -_lift - PAVING_SORT)
+		pav.drop = PAVING_SORT
 		pav.texture = look.get("texture")
 		pav.scale_px = float(look.get("scale", 1.0))
 		var org: Vector2 = look.get("origin", Vector2.ZERO)
@@ -202,6 +207,7 @@ class _Paving:
 	var items: Array = []  # [polygon (screen px from the cell centre), texture pixel of the cell centre for that polygon's tile]
 	var texture: Texture2D
 	var scale_px := 1.0
+	var drop := 0.0  # drawn this far below the node's own position
 
 	func _ready() -> void:
 		queue_redraw()
@@ -216,4 +222,7 @@ class _Paving:
 			var uvs := PackedVector2Array()
 			for p in pts:
 				uvs.append((origin + p * scale_px) / sz)
-			draw_colored_polygon(pts, Color.WHITE, uvs, texture)
+			var at := PackedVector2Array()
+			for p in pts:
+				at.append(p + Vector2(0, drop))
+			draw_colored_polygon(at, Color.WHITE, uvs, texture)

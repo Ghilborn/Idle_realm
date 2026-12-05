@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_run("tools stay in hand until wanted otherwise; the torch is held", _test_tools_stay_and_torch)
 	_run("piecework: one ore smelted at a time under a working sign", _test_piecework)
 	_run("horses: the bare horse with saddle and mane layers, gallop in all directions", _test_horse_layers)
+	_run("loading screen: tip, bar fills and never goes back", _test_loading_screen)
 	_run("death costs the carried gold only; only a bow hunts game", _test_death_clothes_and_bow)
 	_run("quick resume after switching away; scarce ore in small piles", _test_quick_resume_and_piles)
 	_run("teleport screen: the bar fills with the arrival, then it clears", _test_teleport_screen)
@@ -1939,6 +1940,25 @@ func _test_death_clothes_and_bow() -> void:
 	else:
 		_check(false, "a bow with a quiver counts as a bow")
 	world.queue_free()
+
+
+func _test_loading_screen() -> void:
+	var screen := LoadingScreen.new()
+	root.add_child(screen)
+	screen.size = Vector2(720, 1280)
+	screen.begin()
+	_check(screen.tip.begins_with("Tip: "), "a tip is shown")
+	_check(screen.shown == 0.0, "the bar starts empty")
+	screen.set_done(0.58)
+	for i in 60:
+		screen.step(1.0 / 30.0)
+	_check(absf(screen.shown - 0.58) < 0.001, "the bar reaches the share done")
+	screen.set_done(0.2)
+	screen.step(1.0)
+	_check(screen.shown >= 0.58, "and never goes back")
+	screen.begin()
+	_check(screen.shown == 0.0, "the next load starts empty")
+	screen.queue_free()
 
 
 func _test_teleport_screen() -> void:

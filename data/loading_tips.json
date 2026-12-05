@@ -1,0 +1,13 @@
+{
+	"_comment": "Tips shown on the loading screen (LoadingScreen). Keep each true to how the game plays, and short enough for two lines.",
+	"tips": [
+		"Death costs all the gold you carry. Bank it while you are in town.",
+		"Game that runs away can only be hunted with a bow.",
+		"A bandage and a short rest beat running back out half hurt.",
+		"A bed at home lets your hero sleep the night away.",
+		"A pack mule carries twice your load of resources.",
+		"Silver and rarer ores come only a piece or two at a time.",
+		"Carry a torch for the dark places.",
+		"Tied at a hitching post, your horse waits for you in town."
+	]
+}

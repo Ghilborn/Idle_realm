@@ -1,10 +1,11 @@
 """The loading screen's words and bar, over the rendered scene (a mock-up of the finished screen).
 python tools/blender/loading_screen_ui.py <scene.png> <out.png>"""
+import os
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-W, H = 1080, 1920
+W, H = 1080, 2185
 
 
 def font(size, bold=True):
@@ -62,50 +63,82 @@ def blocky(im, text, y, px, colour, glow=None):
     im.paste(tuple(min(255, c + 45) for c in colour), (0, 0), lit)
 
 
+TELEPORT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "ui", "teleport")
+
+
 def bar(im, share):
-    """An iron-bound wooden trough of embers, drawn on a 6 px grid so it reads as voxels."""
-    g = 6
-    w, h = 150, 20
-    art = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(art)
-    d.polygon([(0, 10), (5, 3), (145, 3), (149, 10), (145, 17), (5, 17)], fill=(46, 28, 18), outline=(16, 12, 12))
-    d.rectangle((7, 5, 142, 15), fill=(70, 38, 22), outline=(24, 14, 10))
-    end = 8 + int(133 * share)
-    for x in range(8, end + 1):
-        for y in range(6, 15):
-            k = max(0.0, 1.0 - abs(y - 10) / 4.5)
-            n = ((x * 37 + y * 19) % 17) / 17.0
-            flare = 1.0 if (y == 10 + ((x // 3) % 3) - 1) else 0.0
-            d.point((x, y), fill=(int(150 + 105 * k), int(48 + 108 * k + 36 * n * k + 60 * flare), int(14 + 30 * k * n + 70 * flare)))
-    for x in range(7, 143):
-        d.point((x, 4), fill=(126, 84, 48))
-        d.point((x, 16), fill=(72, 46, 28))
-    for x in (8, 142, end):
-        for y0, y1 in ((0, 5), (15, 19)):
-            d.rectangle((x - 3, y0, x + 3, y1), fill=(104, 100, 104), outline=(30, 28, 32))
-            d.line((x - 2, y0 + 1, x + 2, y0 + 1), fill=(168, 164, 166))
-            d.point((x, (y0 + y1) // 2 + 1), fill=(48, 44, 48))
-    art = art.resize((w * g, h * g), Image.NEAREST)
-    glow = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(glow).rectangle((90 + 8 * g, 1748 + 7 * g, 90 + end * g, 1748 + 14 * g), fill=170)
-    im.paste((255, 130, 30), (0, 0), glow.filter(ImageFilter.GaussianBlur(24)).point(lambda v: v // 2))
-    im.paste(art, ((W - w * g) // 2, 1748), art)
+    """The teleport screen's own bar, as the game lays it out (LoadingScreen.BAR_AT, FILL_AT)."""
+    def piece(name):
+        return Image.open(os.path.join(TELEPORT, name + ".png")).convert("RGBA")
+    frame, fill, ends = piece("bar_frame"), piece("bar_fill"), piece("bar_ends")
+    im.paste(frame, (60, 1990), frame)
+    part = fill.crop((0, 0, max(1, int(fill.width * share)), fill.height))
+    im.paste(part, (134, 2028), part)
+    im.paste(ends, (60, 1990), ends)
+
+
+def softened(scene):
+    """The render at the screen art's size."""
+    return Image.open(scene).convert("RGB").resize((W, H), Image.LANCZOS)
+
+
+def layer(draw):
+    """What `draw` paints, as a transparent picture: painted on black and on white, the difference is the alpha."""
+    shots = []
+    for ground in ((0, 0, 0), (255, 255, 255)):
+        im = Image.new("RGB", (W, H), ground)
+        draw(im)
+        shots.append(im)
+    alpha = ImageChops.invert(ImageChops.subtract(shots[1], shots[0]).convert("L"))
+    out = Image.new("RGBA", (W, H))
+    box = alpha.point(lambda v: 255 if v > 2 else 0).getbbox()
+    px, a, black = out.load(), alpha.load(), shots[0].load()
+    for y in range(box[1], box[3]):
+        for x in range(box[0], box[2]):
+            k = a[x, y]
+            if k > 2:
+                px[x, y] = tuple(min(255, c * 255 // k) for c in black[x, y]) + (k,)
+    return out
+
+
+def heading(im):
+    words(im, "LOADING... PLEASE WAIT", 66, 72, (205, 232, 255), glow=(60, 130, 220), blocky=4)
+    words(im, "GENERAL ADVENTURE TIPS", 184, 36, (176, 158, 132), blocky=3)
+
+
+def status(im):
+    blocky(im, "PREPARING GAME DATA", 2128, 4, (184, 160, 134))
+
+
+def pieces(scene, folder):
+    """The game's layers: background, heading, bar (empty and full), status and the digits of the percentage."""
+    os.makedirs(folder, exist_ok=True)
+    softened(scene).save(os.path.join(folder, "background.png"))
+    layer(heading).crop((0, 0, W, 260)).save(os.path.join(folder, "heading.png"))
+    layer(status).crop((0, 2100, W, H)).save(os.path.join(folder, "status.png"))
+    digits = Image.new("RGBA", (11 * 90, 100))
+    for i, ch in enumerate("0123456789%"):
+        one = layer(lambda im, ch=ch: blocky(im, ch, 40, 9, (176, 214, 255), glow=(50, 110, 200)))
+        digits.paste(one.crop((W // 2 - 45, 20, W // 2 + 45, 120)), (i * 90, 0))
+    digits.save(os.path.join(folder, "digits.png"))
+    print("pieces in", folder)
 
 
 def main(scene, out):
-    im = Image.open(scene).convert("RGB").resize((W, H))
+    im = softened(scene)
     fade = Image.new("L", (1, H), 0)
     for y in range(H):
-        fade.putpixel((0, y), int(255 * max(max(0.0, 1 - y / 330.0), max(0.0, (y - 1620) / 220.0) * 0.9)))
+        fade.putpixel((0, y), int(255 * max(max(0.0, 1 - y / 330.0), max(0.0, (y - 1850) / 240.0) * 0.9)))
     im.paste((0, 0, 0), (0, 0), fade.resize((W, H)))
-    words(im, "LOADING... PLEASE WAIT", 62, 72, (205, 232, 255), glow=(60, 130, 220))
-    words(im, "GENERAL ADVENTURE TIPS", 170, 40, (176, 158, 132))
-    words(im, "Tip: Bank your gold in town. Death takes all you carry.", 238, 36, (222, 218, 210))
-    blocky(im, "58%", 1658, 11, (176, 214, 255), glow=(50, 110, 200))
+    heading(im)
+    words(im, "Tip: Bank your gold in town. Death takes all you carry.", 238, 32, (222, 218, 210))
+    blocky(im, "58%", 1936, 9, (176, 214, 255), glow=(50, 110, 200))
     bar(im, 0.58)
-    blocky(im, "PREPARING GAME DATA", 1876, 5, (184, 160, 134))
+    status(im)
     im.save(out)
     print("saved", out)
 
 
 main(sys.argv[1], sys.argv[2])
+if len(sys.argv) > 3:
+    pieces(sys.argv[1], sys.argv[3])

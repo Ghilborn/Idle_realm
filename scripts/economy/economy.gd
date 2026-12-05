@@ -203,7 +203,7 @@ static func plan_stops(hero: Hero) -> Array[String]:
 		if b == "blacksmith" and not tools_to_repair(hero).is_empty():
 			go = true
 		if b == "bank":
-			go = hero.bag.count() > hero.bag.items.get("bandage", 0) or hero.gold > 100
+			go = hero.bag.count() > hero.bag.items.get("bandage", 0) or hero.gold >= Brain.BANK_GOLD
 		elif b == "healer":
 			go = hero.health_fraction() < 0.7 and hero.gold + hero.bank_gold > 10
 		elif not go:
@@ -225,6 +225,9 @@ static func plan_stops(hero: Hero) -> Array[String]:
 				go = true
 		if go:
 			stops.append(b)
+	# Carried gold is lost on death: every town run ends at the bank (the sales' takings too).
+	if not stops.is_empty() and not stops.has("bank"):
+		stops.append("bank")
 	return stops
 
 

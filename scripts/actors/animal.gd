@@ -18,7 +18,7 @@ var _coat := Color.WHITE
 var follow: Node2D = null  # a pack mule trots after its owner
 var _sprite: AnimatedSprite2D  # voxel art when its sheet is there (else drawn in code)
 var _dir := 6  # HeroSprites row
-var sheet_override := ""  # a particular voxel sheet (the hero's own horse)
+var horse_look: Dictionary = {}  # a particular horse ({coat_name, breed}): the hero's own
 
 
 func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int) -> void:
@@ -42,9 +42,18 @@ func setup(world: WorldMap, animal_kind: String, pasture: Rect2i, rng_seed: int)
 	var sheet := _sheet_name()
 	if HeroSprites.has_layer(sheet):
 		_sprite = AnimatedSprite2D.new()
-		_sprite.sprite_frames = HeroSprites.build_cached([sheet], "")
+		var stack: Array[String] = [sheet]
+		if sheet == Horses.SHEET:
+			stack = Horses.layers(true)
+		_sprite.sprite_frames = HeroSprites.build_cached(stack, "")
 		HeroSprites.fit(_sprite)
-		_sprite.use_parent_material = true
+		if sheet == Horses.SHEET:
+			var coats: Array = Horses.COLOURS.keys()
+			var breeds: Array = ["pony", "riding_horse", "riding_horse", "destrier"]
+			Horses.dress(_sprite, String(horse_look.get("coat_name", coats[_rng.randi_range(0, coats.size() - 1)])),
+				String(horse_look.get("breed", breeds[_rng.randi_range(0, breeds.size() - 1)])))
+		else:
+			_sprite.use_parent_material = true
 		add_child(_sprite)
 		_dir = _rng.randi_range(0, 7)
 		_sprite.play("stand_%s" % HeroSprites.DIR_NAMES[_dir])
@@ -58,13 +67,8 @@ func _sheet_name() -> String:
 		"sheep":
 			return "animal_sheep_black" if _rng.randf() < 0.15 else "animal_sheep"
 		"horse", "mule":
-			if kind == "horse":
-				if sheet_override != "":
-					return sheet_override
-				var coats := ["bay", "dapple", "chestnut", "black", "dun", "palomino", "white"]
-				var pick := "horse_%s_%s" % [["pony", "riding_horse", "riding_horse", "destrier"][_rng.randi_range(0, 3)], coats[_rng.randi_range(0, coats.size() - 1)]]
-				if HeroSprites.has_layer(pick):
-					return pick
+			if kind == "horse" and HeroSprites.has_layer(Horses.SHEET):
+				return Horses.SHEET
 			return "animal_horse_grey" if _coat == Color("d8d0c0") else "animal_horse"
 		"chicken":
 			return "animal_rooster" if _coat == Color("b8743a") else "animal_hen"

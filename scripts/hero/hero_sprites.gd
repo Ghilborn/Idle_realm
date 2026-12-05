@@ -226,18 +226,18 @@ const PAGE := 4096
 ## Seconds each game animation lasts (frame rates follow from each layer's frame count).
 const DURATION := {"stance": 1.0, "run": 0.62, "swing": 0.6, "block": 0.5, "die": 0.8, "cast": 0.55, "shoot": 0.55,
 	"wide_slash": 0.38, "lunge_bite": 0.38,
-	"stand": 1.0, "walk": 0.9, "graze": 1.6}
+	"stand": 1.0, "walk": 0.9, "graze": 1.6, "gallop": 0.66}
 ## Which rendered animation plays as each game animation (first one the layer has).
 const SOURCES := {"stance": ["stance"], "run": ["run"], "block": ["block"], "die": ["die"], "cast": ["throw", "cast"],
 	"shoot": ["shoot"], "swing": ["swing"], "wide_slash": ["wide_slash", "slash", "swing"],
-	"lunge_bite": ["lunge_bite", "stab", "swing"], "stand": ["stand"], "walk": ["walk"], "graze": ["graze"]}
+	"lunge_bite": ["lunge_bite", "stab", "swing"], "stand": ["stand"], "walk": ["walk"], "graze": ["graze"], "gallop": ["gallop"]}
 ## The attack each weapon swings with (tools/blender/hero_anims.py WEAPON_ANIM).
 const WEAPON_ANIM := {
 	"dagger": "stab", "sword": "slash", "battle_axe": "chop", "spear": "stab",
 	"mace": "slash", "quarterstaff": "bash", "mage_staff": "bash", "bardiche": "heavy",
 	"bow": "shoot", "spell_focus": "throw", "pickaxe": "mine", "fishing_rod": "fish",
 }
-const LOOPS := ["stance", "run", "stand", "walk", "graze"]
+const LOOPS := ["stance", "run", "stand", "walk", "graze", "gallop"]
 static var _meta_cache: Dictionary = {}
 static var _ore_shader: Shader
 
@@ -515,7 +515,7 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 				game_anims.append(extra_anim)
 	var animal_rows := base_anims.has("stand")  # animal sheets were rendered one row (45 degrees) ahead of the hero's
 	if animal_rows:
-		game_anims = ["stand", "walk", "graze"]
+		game_anims = ["stand", "walk", "graze", "gallop"]
 	# Compose every frame: union of the layers' rects, then each layer blended in order.
 	var out_frames: Array = []  # [game_anim, row, i, Image, ox, oy]
 	for ga: String in game_anims:

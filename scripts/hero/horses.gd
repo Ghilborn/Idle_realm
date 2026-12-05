@@ -60,10 +60,48 @@ static func describe(horse: Dictionary) -> String:
 	return "%s, a %s %s" % [horse["name"], String(horse.get("coat_name", "")), String(breed(String(horse["breed"])).get("name", "horse"))]
 
 
-## The voxel sheet of a horse: its breed in its coat (tools/blender/voxel_animal_sheets.py "h_<breed>_<coat>").
-const COAT_KEYS := {"Bay": "bay", "Black": "black", "Chestnut": "chestnut", "Grey": "dapple", "Dun": "dun", "Palomino": "palomino", "White": "white"}
+## One voxel sheet for every horse (tools/blender/render_horse.py: stand, walk, gallop); the coat and the mane
+## and tail are tinted, and each breed is drawn at its own size.
+const SHEET := "horse_voxel"  # the bare horse; manes and saddles are layers worn over it
+const MANE := "horse_mane"
+const SADDLE_LAYER := "horse_saddle"
+const SIZES := {"pony": 0.82, "riding_horse": 0.92, "destrier": 1.02}
+const SEAT_HIGH := 62.0  # the saddle's seat above the ground at size 1
+const SEAT_BACK := 8.0  # and behind the middle of the horse
+## coat name -> [coat, mane and tail]
+const COLOURS := {"Bay": ["6a3418", "1c120c"], "Black": ["1c181a", "0c0a0c"], "Chestnut": ["8e3a14", "5a2008"],
+	"Grey": ["9c9892", "55524e"], "Dun": ["b08a4c", "3a2a18"], "Palomino": ["cc9a4a", "e8d8ae"], "White": ["dcd8ce", "c8c2b4"]}
 
 
-static func sheet(horse: Dictionary) -> String:
-	var layer := "horse_%s_%s" % [String(horse.get("breed", "riding_horse")), String(COAT_KEYS.get(String(horse.get("coat_name", "Bay")), "bay"))]
-	return layer if HeroSprites.has_layer(layer) else "animal_mount"
+static func sheet(_horse: Dictionary) -> String:
+	return SHEET if HeroSprites.has_layer(SHEET) else "animal_horse"
+
+
+## Where a rider's hips are on a horse of this breed facing this way (a HeroSprites row), from its feet.
+static func seat(breed_id: String, facing: int) -> Vector2:
+	var size := float(SIZES.get(breed_id, 0.92))
+	var ang := (facing - 4) * PI / 4.0
+	return Vector2(-cos(ang) * SEAT_BACK, -sin(ang) * 0.5 * SEAT_BACK - SEAT_HIGH) * size
+
+
+## The sheets of a horse, bottom first.
+static func layers(saddled: bool) -> Array[String]:
+	var out: Array[String] = [SHEET]
+	if saddled and HeroSprites.has_layer(SADDLE_LAYER):
+		out.append(SADDLE_LAYER)
+	if HeroSprites.has_layer(MANE):
+		out.append(MANE)
+	return out
+
+
+## Tints for HeroSprites.set_tints: the sheet marks the coat as "armor" and the mane and tail as "hair".
+static func tints(coat_name: String) -> Dictionary:
+	var c: Array = COLOURS.get(coat_name, COLOURS["Bay"])
+	return {"armor": [Color(String(c[0]))], "hair": [Color(String(c[1]))]}
+
+
+## Colours `sprite` (already showing the horse sheet, fitted) as a horse of this coat and breed.
+static func dress(sprite: AnimatedSprite2D, coat_name: String, breed_id: String) -> void:
+	HeroSprites.fit(sprite)
+	sprite.scale *= float(SIZES.get(breed_id, 1.12))
+	HeroSprites.set_tints(sprite, tints(coat_name))

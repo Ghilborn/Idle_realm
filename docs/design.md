@@ -251,11 +251,9 @@ Random locations generated from the seed and scattered across the world, indepen
 
 ### 6.3 Death: ghost run
 
-- On death, the hero's **corpse stays where they died, holding everything they carried and wore**.
-- The hero comes back with nothing but 5 bandages: worn and held gear, the bag and the carried gold are all on the corpse.
-- The hero comes back as a **ghost** at the nearest shrine (or their house, if they own one), gets resurrected, then automatically walks back to the corpse to recover the items.
-- Corpses **decay** after a time limit (proposed: 30 minutes of game time). Any items not recovered by then are lost.
-- _Open question:_ should monsters be able to loot corpses before then? (Proposed: no in v1.)
+- On death the hero keeps everything worn and carried. The penalty is **all the carried gold** (the bank's is safe); no corpse is left.
+- The hero comes back alive at the healer.
+- So heroes bank carried gold whenever they are in town: every town run ends at the bank, and 25 gold or more in the pocket sends them there.
 - Items stored at home or in the bank are always safe.
 
 ## 7. Gathering and crafting

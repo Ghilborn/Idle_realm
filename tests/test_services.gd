@@ -117,6 +117,8 @@ func village_without_service() -> void:
 	_check(not vt.has_service("bank") and vt.service_nearest("bank", at).is_empty(), "the village has no bank")
 	var tv := vt.service_nearest("tavern", at)
 	_check(not tv.is_empty() and vt.buildings.has(tv), "the village tavern")
+	if g.interiors != null:
+		g.interiors.set_night(false)  # (daytime: an earlier test may have left the bank locked)
 	var bank := SettlementTown.find_service(g, "bank", at)
 	_check(not bank.is_empty() and g.town.buildings.has(bank), "from outside, the city's bank")
 	_check(g.town.service_steps("bank", at) > Vector2(at - g.town.spawn_cell).length() * 0.5, "the walk to the city bank counts the road there")

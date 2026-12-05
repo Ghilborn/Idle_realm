@@ -144,7 +144,30 @@ func _must_do(current: Dictionary) -> Dictionary:
 		hero.cancel_boss_return()  # got there, and it's nowhere to be seen
 	if hero.bag.is_full():
 		return _bank_plan(["bag full"])
-	return {}
+	return _pocket_plan(current)
+
+
+## Gold carried is lost on death: in town with some on them, the hero puts it in the bank before anything else.
+const BANK_GOLD := 25
+const BANK_WITHIN := 80
+
+
+func _pocket_plan(current: Dictionary) -> Dictionary:
+	var bank_only: Array = ["bank"]
+	if hero.gold < BANK_GOLD or hero.in_dungeon() or not (current.is_empty() or current.get("stops", []) == bank_only):
+		return {}
+	if not hero.world().generator.town.contains(hero.cell):
+		return {}
+	var bank := _service("bank")
+	if bank.is_empty():
+		return {}
+	var spot := Hero.stop_spot(bank)
+	if Monster._chebyshev(spot, hero.cell) > BANK_WITHIN:
+		return {}
+	var why: Array[String] = ["%d gold in the pocket" % hero.gold]
+	var plan := _plan(Act.TRADE, spot, spot, 1.0, "Banking gold", why, 3.0, "stance")
+	plan["stops"] = bank_only.duplicate()
+	return plan
 
 
 # --- Combat decisions -------------------------------------------------------------

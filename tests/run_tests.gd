@@ -29,7 +29,8 @@ func _initialize() -> void:
 	_run("home at night: asleep in bed until morning", _test_sleep_in_bed)
 	_run("tools stay in hand until wanted otherwise; the torch is held", _test_tools_stay_and_torch)
 	_run("piecework: one ore smelted at a time under a working sign", _test_piecework)
-	_run("death leaves the clothes on the body; only a bow hunts game", _test_death_clothes_and_bow)
+	_run("horses: the bare horse with saddle and mane layers, gallop in all directions", _test_horse_layers)
+	_run("death costs the carried gold only; only a bow hunts game", _test_death_clothes_and_bow)
 	_run("quick resume after switching away; scarce ore in small piles", _test_quick_resume_and_piles)
 	_run("teleport screen: the bar fills with the arrival, then it clears", _test_teleport_screen)
 	_run("jump warmer: channel while preparing, then jump", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).warmer_channel)
@@ -74,7 +75,7 @@ func _initialize() -> void:
 	_run("hero fights a Brigand, wins, and loots it", _test_hero_fights_and_loots)
 	_run("hero won't pick fights or biomes that would kill them", _test_hero_avoids_deadly_fights)
 	_run("hurt heroes flee, then bandage up", _test_flee_and_bandage)
-	_run("death: ghost run to the healer, then the corpse run", _test_death_and_corpse_run)
+	_run("death: back at the healer with everything but the gold", _test_death_and_corpse_run)
 	_run("locations: every type appears, sizes vary, repeatable", _test_poi_generation)
 	_run("location layouts: walk-in, walls, graves, tents, villages", _test_poi_layouts)
 	_run("locations: discovered, brought to life, garrisoned", _test_poi_life)
@@ -1775,6 +1776,22 @@ func _test_settle_and_veil() -> void:
 	world.queue_free()
 
 
+func _test_horse_layers() -> void:
+	var layers := Horses.layers(true)
+	_check(layers == ([Horses.SHEET, Horses.SADDLE_LAYER, Horses.MANE] as Array[String]), "a saddled horse: bare horse, saddle, mane (%s)" % [layers])
+	_check(not Horses.layers(false).has(Horses.SADDLE_LAYER), "a horse can go unsaddled")
+	var frames := HeroSprites.build_cached(layers, "")
+	for dir: String in HeroSprites.DIR_NAMES:
+		_check(frames.has_animation("gallop_" + dir) and frames.get_frame_count("gallop_" + dir) >= 8, "a smooth gallop facing " + dir)
+		_check(frames.has_animation("walk_" + dir) and frames.has_animation("stand_" + dir), "walk and stand facing " + dir)
+	for female: bool in [false, true]:
+		var worn := {"legs": "traveller_legwear:cloth", "feet": "boots:leather"}
+		var sheets := HorseMount.ride_sheets(HeroLook.layers(worn, female, "", HeroSprites.has_layer, ""))
+		_check(sheets.size() == 3, "riding legs: bare legs, leggings and boots (%s)" % [sheets])
+	for coat: Array in Horses.data()["coats"]:
+		_check(Horses.COLOURS.has(String(coat[0])), "a colour for the %s coat" % coat[0])
+
+
 func _test_sleep_in_bed() -> void:
 	var sh := _spawn_hero(4714, Vector2i(0, 8), {}, [], {}, true)
 	var world: WorldMap = sh[0]
@@ -1895,22 +1912,21 @@ func _test_death_clothes_and_bow() -> void:
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
 	var spawner: MonsterSpawner = cw[2]
-	var shirt := String(hero.equipment.get("shirt", ""))
-	var weapon := String(hero.equipment.get("weapon", ""))
-	_check(shirt != "", "the hero starts dressed")
+	var worn := hero.equipment.duplicate()
+	hero.bag.add("copper_ore", 4)
+	var bag := hero.bag.items.duplicate()
+	hero.gold = 120
+	hero.bank_gold = 50
 	var m := _monster_next_to(world, hero, "troll", spawner)
 	m.def = m.def.duplicate()
 	m.def["aggro"] = 0
 	hero.hp = 1.0
 	hero.take_hit(m, 50.0)
-	_check(hero.equipment.values().all(func(v: Variant) -> bool: return String(v) == ""), "the hero respawns with nothing on or in hand")
-	_check(hero.bag.items.size() == 1 and int(hero.bag.items.get("bandage", 0)) == 5 and hero.gold == 0, "and only 5 bandages (%s)" % hero.bag.items)
-	_check(String(hero.corpse.worn.get("weapon", "")) == weapon, "the weapon is on the corpse")
-	_check(hero.has_corpse() and String(hero.corpse.worn.get("shirt", "")) == shirt, "the clothes stay on the corpse")
-	var saved: Dictionary = SaveGame.capture(world, hero, 0.0)["hero"]["corpse"]
-	_check(String((saved.get("worn", {}) as Dictionary).get("shirt", "")) == shirt, "and are saved with it")
-	hero._recover_corpse()
-	_check(String(hero.equipment.get("shirt", "")) == shirt and String(hero.equipment.get("weapon", "")) == weapon, "recovering the body dresses and arms the hero again")
+	_check(hero.equipment == worn and hero.bag.items == bag, "death keeps everything worn and carried")
+	_check(hero.gold == 0 and hero.bank_gold == 50 and not hero.has_corpse(), "it costs all the carried gold, not the bank's, and leaves no corpse")
+	# A town run ends at the bank, so takings are not carried about.
+	var stops := Economy.plan_stops(hero)
+	_check(stops.is_empty() or stops.back() == "bank", "town runs end at the bank (%s)" % [stops])
 	# Game that runs away is hunted with a bow only.
 	var deer := _monster_next_to(world, hero, "deer", spawner)
 	deer.visible = true
@@ -1966,27 +1982,17 @@ func _test_death_and_corpse_run() -> void:
 	m.def = m.def.duplicate()
 	m.def["aggro"] = 0
 	var death_cell := hero.cell
+	var spot := hero.respawn_spot(death_cell)
 	hero.hp = 1.0
 	hero.take_hit(m, 50.0)
 	_check(not hero.is_ghost and hero.hp > 0.0, "hero should respawn alive after dying")
-	_check(Vector2(hero.cell - hero.healer_spot()).length() <= 1.5, "hero should respawn at the healer")
-	_check(hero.has_corpse() and hero.corpse.cell == death_cell, "no corpse where the hero died")
-	_check(not hero.bag.has("silver_ore") and hero.gold == 0, "the corpse should hold everything carried")
+	_check(Vector2(hero.cell - spot).length() <= 1.5, "hero should respawn at the healer (%s, spot %s)" % [hero.cell, spot])
+	_check(not hero.has_corpse(), "no corpse is left")
+	_check(hero.bag.items.get("silver_ore", 0) == 3 and hero.gold == 0, "belongings kept, carried gold lost")
 	m.queue_free()
 	spawner._alive.clear()
-	var resurrected_at := -1.0
-	for i in 6000:  # up to 10 minutes: walk to the healer, resurrect, walk back
-		hero.step(0.1)
-		if resurrected_at < 0.0:
-			resurrected_at = hero.clock
-			_check(Vector2(hero.cell - hero.healer_spot()).length() <= 1.5, "resurrected away from the healer")
-		if resurrected_at > 0.0 and not hero.has_corpse():
-			break
-	_check(resurrected_at > 0.0, "ghost was never resurrected")
-	_check(not hero.has_corpse(), "the corpse was never recovered")
-	_check(hero.bag.items.get("silver_ore", 0) == 3 and hero.gold >= 25, "belongings not returned from the corpse")
 	var events := hero.adventure_log.entries.map(func(e: Dictionary) -> String: return e["event"])
-	for ev in ["death", "resurrect", "corpse_recovered"]:
+	for ev in ["death", "resurrect"]:
 		_check(events.has(ev), "no '%s' in the log" % ev)
 	spawner.free()
 	world.free()
@@ -5250,6 +5256,8 @@ func _test_corpse_prayer() -> void:
 	c.setup(world, hero.cell + Vector2i(4, -4), hero.hero_name, hero._sprite.sprite_frames, "s", {"logs": 3}, 100, hero.clock + 1000.0)
 	hero.corpse = c
 	hero.hp = hero.max_hp
+	if world.generator.interiors != null:
+		world.generator.interiors.set_night(false)  # (daytime: an earlier test may have left the temple locked)
 	c.retreats = Brain.CORPSE_GIVE_UP
 	var p: Dictionary = hero.brain._must_do({})
 	var temple := hero.service_building("pray")

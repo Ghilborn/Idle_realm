@@ -11,7 +11,7 @@ func _initialize() -> void:
 	bg.color = Color(0.2, 0.24, 0.16)
 	bg.size = Vector2(2400, 900)
 	root.add_child(bg)
-	var rows := [["clothes", "male_head1"], ["horse_riding_horse_bay"], ["animal_mount"], ["animal_cow"]]
+	var rows := [["clothes", "male_head1"], ["horse_voxel"], ["animal_horse"], ["animal_cow"]]
 	for r in rows.size():
 		for d in 8:
 			var sp := AnimatedSprite2D.new()

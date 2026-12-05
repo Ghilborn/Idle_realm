@@ -239,9 +239,6 @@ def show(rig, sex, name, hairdo=None):
         body(rig, sex, name, "show")
 
 
-MINER_OUTFITS = ("general_m", "general_f", "general2_f", "farmer_m", "blacksmith_m", "blacksmith_f")
-
-
 def jobs(anims):
     """render_layers jobs: hero_<sex>_<outfit> and hero_<sex>_hair_<style>."""
     J = {}
@@ -257,9 +254,6 @@ def jobs(anims):
                                                                            lambda rig, sex=sex, st=st: hair(rig, sex, st, "show")], zones=True)
     for n, (sex, _) in N.OUTFITS.items():               # townsfolk stand and run only
         J["townsfolk_" + n] = dict(vox=sex, anims=["stance", "run"], zones=True, parts=[lambda rig, sex=sex, n=n: show(rig, sex, "npc_" + n)])
-    for n in MINER_OUTFITS:                             # cave and mine miners: townsfolk clothes that can swing a pick
-        sex = N.OUTFITS[n][0]
-        J["miner_" + n] = dict(vox=sex, anims=["stance", "run", "mine"], zones=True, parts=[lambda rig, sex=sex, n=n: show(rig, sex, "npc_" + n)])
     for n, (sex, _) in N.HEADGEAR.items():
         J["townsfolk_head_" + n] = dict(vox=sex, anims=["stance", "run"], zones=True, parts=[lambda rig, sex=sex, n=n: body(rig, sex, "npc_head_" + n, "show")])
     return J

@@ -136,7 +136,7 @@ var _dev_portal_cd := 0.0
 # --- Combat state ---------------------------------------------------------------
 var max_hp := 60.0
 var hp := 60.0
-var gold := 0  # carried (lost to the corpse on death until recovered)
+var gold := 0  # carried (all of it is lost on death)
 var bank_gold := 0
 ## Equipped gear ids by slot ("weapon", "armor"), e.g. "longsword:iron_ore".
 var equipment: Dictionary = {}
@@ -2049,29 +2049,12 @@ func _die(killer: Monster) -> void:
 	stats["deaths"] += 1
 	_horse_falls()
 	grudge_kind = killer.kind if (killer != null and personality.k("grudge") > 0.0) else ""
-	# Everything on the hero stays on the corpse: what is worn and held, the bag and the gold.
-	var contents := bag.items.duplicate()
-	bag.items.clear()
-	var worn := {}
-	for slot: String in equipment.keys():
-		if String(equipment[slot]) != "":
-			worn[slot] = equipment[slot]
-			equipment[slot] = ""
-	if corpse != null and is_instance_valid(corpse):
-		corpse.queue_free()  # an older corpse is lost
-	corpse = Corpse.new()
-	_world.add_child(corpse)
-	_held_tool = ""  # (a tool in hand goes down with the body)
-	corpse.setup(_world, cell, hero_name, _sprite.sprite_frames, facing_name(), contents, gold,
-		clock + float(Combat.data().get("corpse_decay_seconds", 1800)))
-	corpse.worn = worn
-	_apply_gear_bonuses()
-	_refresh_look()  # (the body keeps the dressed look it fell in)
+	# Gear and bag stay with the hero; the penalty is all the gold carried (the bank's is safe).
 	gold = 0
 	say("death", {"monster": killer.display_name if killer != null else "venom"})
 	life.on_death()
 	_boss_lost()
-	# Respawn alive at the town healer straight away; the corpse run comes next.
+	# Respawn alive at the town healer straight away.
 	_path.clear()
 	var spot := respawn_spot(cell)
 	var respawn := func() -> void:
@@ -2092,7 +2075,6 @@ func _die(killer: Monster) -> void:
 func _resurrect() -> void:
 	clear_dot()
 	is_ghost = false
-	bag.add("bandage", RESPAWN_BANDAGES - int(bag.items.get("bandage", 0)))  # (all a fresh body has)
 	hp = max_hp * float(Combat.data().get("resurrect_hp_fraction", 0.5))
 	_sprite.modulate = Color.WHITE
 	say("resurrect")
@@ -2130,10 +2112,6 @@ func _pray_for_corpse() -> void:
 	corpse = null
 	say("corpse_prayed", {"count": n, "gold": donation})
 	_stats_updated()
-
-
-## What a hero has when brought back: nothing but these.
-const RESPAWN_BANDAGES := 5
 
 
 ## Puts the corpse's gear back on (the weapon before the off hand); anything whose slot has been filled meanwhile goes in the bag.
@@ -3939,7 +3917,6 @@ func spell_bonus() -> Dictionary:
 # towns, villages, dungeons and fights. It's kept at the hero's house if they have one (waiting
 # beside it while the hero is about, and groomed on each visit home), else at the Stables.
 
-const SADDLE := 12.0  # how far a rider's feet would be lifted: the hips come to the saddle
 const HIP_ABOVE_FEET := 30.0  # on the character sheets, hips are this far above the feet
 var _rider_clip: Node2D
 var horse: Dictionary = {}
@@ -3992,18 +3969,22 @@ func _update_mount() -> void:
 	if _mount != null:
 		_mount.visible = riding
 		_mount.coat = Color(String(horse.get("coat", "6a4026")))
-		_mount.sheet = Horses.sheet(horse)
+		_mount.coat_name = String(horse.get("coat_name", "Bay"))
+		_mount.breed = String(horse.get("breed", "riding_horse"))
 		_mount.facing = _facing
 		_mount.moving = state == State.WALKING
-		_mount.saddle = SADDLE
 		_mount.hip = HIP_ABOVE_FEET
+		_mount.rider = _look_layers()
+		_mount.rider_tints = gear_tints()
+		var seat := Horses.seat(_mount.breed, _facing)
+		_mount.seat = seat
+		_rider_clip.position = seat + Vector2(0, HIP_ABOVE_FEET)
 	if riding == _sat:
 		return
 	_sat = riding
 	var at := _sprite.get_index() if not riding else 0
 	if riding:
 		_sprite.reparent(_rider_clip, false)
-		_rider_clip.position = Vector2(0, -SADDLE)
 	else:
 		_sprite.reparent(visual, false)
 		visual.move_child(_sprite, mini(at, visual.get_child_count() - 1) if _rider_clip == null else _rider_clip.get_index())
@@ -4026,7 +4007,7 @@ func _tend_home_horse() -> void:
 		return
 	if _home_horse == null or not is_instance_valid(_home_horse):
 		_home_horse = Animal.new()
-		_home_horse.sheet_override = Horses.sheet(horse)
+		_home_horse.horse_look = horse
 		_world.add_child(_home_horse)
 		var r: Rect2i = house.rect
 		_home_horse.setup(_world, "horse", Rect2i(Vector2i(r.end.x + 1, r.position.y), Vector2i(2, 3)), hash(horse["name"]))
@@ -4050,7 +4031,7 @@ func _tend_post_horse() -> void:
 	if _post_horse != null and is_instance_valid(_post_horse):
 		_post_horse.queue_free()
 	_post_horse = Animal.new()
-	_post_horse.sheet_override = Horses.sheet(horse)
+	_post_horse.horse_look = horse
 	_world.add_child(_post_horse)
 	_post_horse.setup(_world, "horse", Rect2i(spot, Vector2i.ONE), hash(horse["name"]))
 	_post_horse._coat = Color(String(horse.get("coat", "6a4026")))

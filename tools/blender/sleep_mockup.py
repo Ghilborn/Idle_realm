@@ -96,9 +96,9 @@ def blanket(points, turn, top, half_w, from_y, to_y, rng):
     for i in range(nx):
         for j in range(ny):
             x, y = -half_w - 0.06 + (i + 0.5) * size, from_y + (j + 0.5) * size
-            edge = i in (0, 1, nx - 2, nx - 1)
+            edge = i in (0, 1, nx - 2, nx - 1) or j >= ny - 2  # (sides and foot hang down)
             z = h[i][j]
-            low = top - 0.2 if edge else z - size * 2
+            low = top - 0.2 if edge else top - size * 2  # (solid to the bed: nothing shows under it)
             if j < 3:
                 tone = "d9c9a4"  # the sheet turned down over the top
             elif j in (3, 4) or j in (ny - 5, ny - 4):

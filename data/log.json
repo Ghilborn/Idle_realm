@@ -114,7 +114,7 @@
 			{ "text": "One {monster} down. The grudge lives on, slightly smaller.", "trait": "vengeful" }
 		],
 		"death": [
-			"Killed by a {monster}. Everything carried is with the corpse now.",
+			"Killed by a {monster}. The gold in the pocket is gone.",
 			"Slain by a {monster}. That went poorly.",
 			"A {monster} ended this chapter rather abruptly.",
 			{ "text": "Killed by a {monster}. Should have stayed in town.", "trait": "homebody" },

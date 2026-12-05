@@ -3,60 +3,90 @@ extends Node2D
 ## The horse under a riding hero, drawn in code (no art yet) in front of the rider's legs (so the
 ## rider sits in the saddle), facing the hero's way (one of the
 ## 8 sheet directions) with a walking gait while moving. The hero's own sprite sits on top,
-## raised to the saddle (Hero.SADDLE).
+## raised to the saddle (Horses.seat).
 
 var coat := Color("6a4026")
 var facing := 6  # HeroSprites row (6 = facing the camera)
 var moving := false
-var saddle := 12.0  # the rider's lift (Hero.SADDLE)
+var seat := Vector2(0, -57)  # where the rider's hips are (Horses.seat)
 var hip := 30.0  # hips above the feet on the rider's sheet
 var trousers := Color("3c3a46")
+## The rider's own layers and colours (Hero._look_layers, gear_tints): their legs astride are drawn from the
+## "ride_<layer>" sheets (tools/blender/render_ride.py), over the horse and under the upper body.
+var rider: Array[String] = []
+var rider_tints: Dictionary = {}
+var _worn := ""
+var _legs_art: Node2D
+
+static var _ride_meta: Dictionary = {}
 var _t := 0.0
 
 
-var sheet := "animal_mount"  # which voxel sheet (Horses.sheet)
-var _shown_sheet := ""
+var sheet := Horses.SHEET
+var coat_name := "Bay"
+var breed := "riding_horse"
+var _shown_look := ""
 var _spr: AnimatedSprite2D
-var _legs_layer: Node2D
 
 
 func _ready() -> void:
-	if not HeroSprites.has_layer("animal_mount"):
+	if not HeroSprites.has_layer(Horses.SHEET):
 		return
 	_spr = AnimatedSprite2D.new()
-	_show_sheet()
-	HeroSprites.fit(_spr)
 	add_child(_spr)
-	_legs_layer = LegsLayer.new()
-	_legs_layer.mount = self
-	add_child(_legs_layer)  # the rider's legs go over the voxel horse
+	_show_sheet()
+	_legs_art = Node2D.new()
+	add_child(_legs_art)  # the rider's legs go over the voxel horse
 
 
 func _process(delta: float) -> void:
 	_t += delta * (2.4 if moving else 0.4)
 	if _spr != null:
-		var anim := "%s_%s" % ["walk" if moving else "stand", HeroSprites.DIR_NAMES[facing]]
+		var anim := "%s_%s" % ["gallop" if moving else "stand", HeroSprites.DIR_NAMES[facing]]
 		if _spr.animation != anim or not _spr.is_playing():
 			_spr.play(anim)
-		if sheet != _shown_sheet:
+		if "%s/%s" % [coat_name, breed] != _shown_look:
 			_show_sheet()
-		_legs_layer.queue_redraw()
+		_dress_rider()
 	queue_redraw()
 
 
-## Draws the rider's legs over the sprite horse.
-class LegsLayer extends Node2D:
-	var mount: HorseMount
+## The ride sheets for these layers, bottom first (the bare legs, then what is worn on them).
+static func ride_sheets(layers: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for layer in layers:
+		var name := "ride_" + layer
+		if HeroSprites.has_layer(name) and not out.has(name):
+			out.append(name)
+	return out
 
-	func _draw() -> void:
-		mount._draw_legs(self)
 
-
-func _draw_legs(on: CanvasItem) -> void:
-	var ang := (facing - 4) * PI / 4.0
-	var screen := Vector2(cos(ang), sin(ang) * 0.5)
-	var u := screen.normalized()
-	_legs(u, Vector2(-u.y, u.x), absf(u.x) < 0.35, on)
+func _dress_rider() -> void:
+	var sheets := ride_sheets(rider)
+	var look := "%s/%d/%s" % [sheets, facing, rider_tints]
+	_legs_art.position = seat + Vector2(0, hip)  # (the rider's own feet-level origin, as for the upper body)
+	if look == _worn:
+		return
+	_worn = look
+	for c in _legs_art.get_children():
+		_legs_art.remove_child(c)
+		c.queue_free()
+	for name in sheets:
+		if not _ride_meta.has(name):
+			_ride_meta[name] = GameData.load_json("res://assets/rendered/layers/%s.json" % name)
+		var meta: Dictionary = _ride_meta[name]
+		var e: Array = (meta["anims"] as Dictionary)["ride"][facing][0]
+		if float(e[3]) <= 0.0:
+			continue
+		var part := Sprite2D.new()
+		part.texture = load("res://assets/rendered/layers/" + String((meta["pages"] as Array)[int(e[0])])) as Texture2D
+		part.region_enabled = true
+		part.region_rect = Rect2(float(e[1]), float(e[2]), float(e[3]), float(e[4]))
+		part.centered = false
+		part.scale = Vector2.ONE / HeroSprites.TEX_SCALE
+		part.position = Vector2(float(e[5]), float(e[6])) / HeroSprites.TEX_SCALE
+		HeroSprites.set_tints(part, rider_tints)
+		_legs_art.add_child(part)
 
 
 func _draw() -> void:
@@ -96,7 +126,6 @@ func _draw() -> void:
 	draw_colored_polygon(_ellipse(body + Vector2(0, -11), 8.0, 4.5, u), Color("4a3020"))
 	if not away:
 		_head(neck_base, head, u, dark, mane)
-	_legs(u, w, absf(u.x) < 0.35, self)
 
 
 func _head(base: Vector2, head: Vector2, u: Vector2, dark: Color, mane: Color) -> void:
@@ -118,27 +147,8 @@ func _ellipse(c: Vector2, rx: float, ry: float, u: Vector2) -> PackedVector2Arra
 	return pts
 
 
-## The rider's legs astride the horse: from the hips at the saddle, bent over the flank, boots
-## in the stirrups. Seen from the side only the near leg shows; from front or back, both.
-## Drawn on `on` (this mount, or the legs layer over the sprite horse).
-func _legs(u: Vector2, w: Vector2, end_on: bool, on: CanvasItem) -> void:
-	var hips := Vector2(0, -(saddle + hip) + 3.0)
-	for side in [-1.0, 1.0]:
-		var out: Vector2 = w * side
-		if not end_on and out.y < 0.0:
-			continue  # the far leg is behind the horse
-		var spread := 7.0 if end_on else 3.0
-		var top: Vector2 = hips + Vector2(out.x * spread, absf(out.y) * 2.0)
-		var knee: Vector2 = top + u * 5.0 + Vector2(out.x * 3.0, 9.0)
-		var foot: Vector2 = knee + Vector2(0, 10) - u * 2.0
-		on.draw_line(top, knee, trousers, 6.0)
-		on.draw_line(knee, foot, trousers.darkened(0.1), 5.0)
-		on.draw_colored_polygon(_ellipse(foot + Vector2(0, 2) + u * 2.0, 4.5, 2.6, u), Color("2a2018"))  # boot
-		on.draw_line(foot + Vector2(-3, 3), foot + Vector2(3, 3), Color("8a8a8a"), 1.5)  # stirrup
-
-
 func _show_sheet() -> void:
-	_shown_sheet = sheet
-	_spr.sprite_frames = HeroSprites.build_cached([sheet if HeroSprites.has_layer(sheet) else "animal_mount"], "")
-	HeroSprites.fit(_spr)
+	_shown_look = "%s/%s" % [coat_name, breed]
+	_spr.sprite_frames = HeroSprites.build_cached(Horses.layers(true), "")
+	Horses.dress(_spr, coat_name, breed)
 	_spr.play("stand_%s" % HeroSprites.DIR_NAMES[facing])

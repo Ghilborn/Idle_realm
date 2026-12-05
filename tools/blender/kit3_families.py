@@ -355,10 +355,9 @@ def _roofs(c, sheet, pid, meta, cfg):
         # cover all of it, so approach C would leave it empty)
         c.shadow = False
     elif pid.startswith("chimney"):
-        rid = "roof_y3_mid" if has(sheet, "roof_y3_mid") else None
-        if rid:
-            c.parts.append((sheet, rid, 0, 0, 0, "c"))
-        c.boxes.append((-1.4, 1.4, -0.5, 0.5, 0.0, top - 0.05, PLASTER))
+        # rendered whole: a stand-in roof round it sliced the stack diagonally, as the roofs it stands on in game
+        # are drawn from other sheets and are not as high
+        c.shadow = False
     elif pid.startswith("mono_"):
         c.boxes.append((-0.4, 0.4, -0.4, 0.4, 0.0, 1.4, PLASTER))
 

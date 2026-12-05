@@ -4,52 +4,52 @@
   [
    "roofs_common.png",
    2029,
-   1779
+   1976
   ]
  ],
  "pieces": {
   "chimney": {
    "anchor": [
     28,
-    328
+    337
    ],
    "kind": "cell",
    "page": "roofs_common.png",
    "rect": [
-    1000,
-    1506,
-    52,
-    150
+    63,
+    1781,
+    56,
+    161
    ],
    "shadow": true
   },
   "chimney2": {
    "anchor": [
-    31,
-    355
+    32,
+    370
    ],
    "kind": "cell",
    "page": "roofs_common.png",
    "rect": [
-    942,
-    1506,
-    58,
-    178
+    0,
+    1781,
+    63,
+    195
    ],
    "shadow": true
   },
   "chimney3": {
    "anchor": [
     25,
-    313
+    316
    ],
    "kind": "cell",
    "page": "roofs_common.png",
    "rect": [
-    1052,
-    1506,
-    46,
-    134
+    119,
+    1781,
+    51,
+    138
    ],
    "shadow": true
   },

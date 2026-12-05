@@ -487,6 +487,7 @@ func step(delta: float) -> void:
 	_tend_gear(delta)
 	_blink(delta)
 	_rest_bubble(delta)
+	_tick_sleep(delta)
 	_show_working(state == State.WORKING and String(plan.get("making", "")) != "")
 	_update_mount()
 	if _guard_left > 0.0:
@@ -578,6 +579,7 @@ func _start(p: Dictionary) -> void:
 		if not ws.is_empty():
 			p["waystone"] = ws
 	_end_making()  # (called away from the anvil: the ledger goes back)
+	_get_up()
 	if int(p.get("act", -1)) in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.CHALLENGE]:
 		_hold_tool("")  # weapon out
 	plan = p
@@ -999,6 +1001,8 @@ func _begin_work() -> void:
 		if act == Brain.Act.SOCIAL and bool(plan.get("tavern", false)):
 			_start_tavern()
 		work(float(plan["work"]), String(plan.get("anim", "stance")), plan["node"])
+		if act == Brain.Act.HOME:
+			_go_to_bed()
 		_set_activity(_work_text())
 	else:
 		_finish_plan()
@@ -1147,7 +1151,95 @@ func _end_making() -> void:
 	plan.erase("making")
 
 
+# --- Bed -------------------------------------------------------------------------------------------
+
+## Callable(go: Callable): fades to black, calls `go`, fades back (main.gd); unset in sims.
+var sleep_gate: Callable
+var _abed := false
+var _asleep := false  # a night's sleep under way
+var _doze := 0.0
+## Where on the screen a lying sleeper is drawn from the bed's cell (raised onto the mattress).
+const BED_LIFT := Vector2(0, -12)
+
+
+## The cell of the hero's bed on this floor (the cell they stand on when the bed is upstairs), or NO_STOP
+## when there is no bed.
+func bed_cell() -> Vector2i:
+	if house == null or house.furniture_count("bed") <= 0:
+		return NO_STOP
+	for p in house.props:
+		if p is PropArt and is_instance_valid(p) and (p as PropArt).kind == "bed":
+			return (p as PropArt).cell
+	return cell  # (a tall house: the bedroom upstairs is where they rest)
+
+
+## At home: lie down on the bed. At night it is a real sleep, to morning.
+func _go_to_bed() -> void:
+	var bed := bed_cell()
+	if bed == NO_STOP or Monster._chebyshev(bed, cell) > 6:
+		return
+	_abed = true
+	_sprite.position += _world.map_to_local(bed) - _world.map_to_local(cell) + BED_LIFT
+	_lie()
+	_asleep = away.is_empty() and String(life.phase()["name"]) == "Night"
+	if _asleep:
+		_doze = 2.5
+		_work_left = maxf(_work_left, 60.0)  # (until the morning comes)
+
+
+func _lie() -> void:
+	var anim := "die_se"
+	if _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(anim):
+		_sprite.animation = anim
+		_sprite.stop()
+		_sprite.frame = _sprite.sprite_frames.get_frame_count(anim) - 1
+
+
+func _animate() -> void:
+	if _abed:
+		_lie()
+		return
+	super._animate()
+
+
+func _get_up() -> void:
+	if not _abed:
+		return
+	_abed = false
+	_asleep = false
+	var bed := bed_cell()
+	if bed != NO_STOP:
+		_sprite.position -= _world.map_to_local(bed) - _world.map_to_local(cell) + BED_LIFT
+	HeroSprites.fit(_sprite)
+	super._animate()
+
+
+func _tick_sleep(delta: float) -> void:
+	if not _asleep or _doze <= 0.0:
+		return
+	_doze -= delta
+	if _doze > 0.0:
+		return
+	if sleep_gate.is_valid():
+		sleep_gate.call(wake_in_the_morning)
+	else:
+		wake_in_the_morning()
+
+
+## The night passes: the time of day moves on to just after dawn and the hero gets up rested.
+## (Only the time of day: nothing else in the world is hurried along.)
+func wake_in_the_morning() -> void:
+	var day := float(Life.data()["day_seconds"])
+	var f := fposmod(clock + life.day_offset, day) / day
+	life.day_offset += (1.0 - f + 0.02) * day
+	fatigue = 0.0
+	_asleep = false
+	if state == State.WORKING:
+		_work_left = 0.01
+
+
 func _on_work_finished() -> void:
+	_get_up()
 	if _make_step():
 		return
 	match int(plan.get("act", -1)):
@@ -1246,6 +1338,7 @@ func _log_session(act: int) -> void:
 
 
 func _finish_plan() -> void:
+	_get_up()
 	_stand_from_seat()
 	_end_making()
 	plan = {}
@@ -4204,7 +4297,7 @@ func _rest_bubble(delta: float) -> void:
 	_rest_say_left -= delta
 	if _rest_say_left <= 0.0:
 		_rest_say_left = 4.0
-		Speech.say(self, "*resting*", Color(0.86, 0.88, 1.0), 3.8)
+		Speech.say(self, "*sleeping*" if _asleep else "*resting*", Color(0.86, 0.88, 1.0), 2.4 if _asleep else 3.8)
 
 
 var _trail: Array[Vector2i] = []  # the last cells walked, oldest first (for retreating the way we came)

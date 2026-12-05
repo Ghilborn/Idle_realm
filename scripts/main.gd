@@ -231,6 +231,14 @@ func _ready() -> void:
 		fade.started = func() -> void: hero.veiled = true
 		fade.settled = _arrival_drawn
 		fade.finished = func() -> void: hero.veiled = false
+	var night := DeathFade.new()  # a night's sleep: black for two seconds, then it is morning
+	night.name = "SleepFade"
+	add_child(night)
+	night.make_plain(0.8)
+	night._hold_s = 2.0
+	night.started = func() -> void: hero.veiled = true
+	night.finished = func() -> void: hero.veiled = false
+	hero.sleep_gate = func(go: Callable) -> void: night.begin(hero.cell, go)
 	jump_fade.wait_for(_arrival_drawn)
 	jump_fade.progress = func() -> float: return world.view_progress(world.view_chunks(_view_rect()))
 

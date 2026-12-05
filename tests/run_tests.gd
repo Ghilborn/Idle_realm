@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_run("coarse path: waypoint chains reach far trips, quickly and repeatably", preload("res://tests/test_coarse_path.gd").new(self).chain_reaches)
 	_run("coarse path: hopeless goals give up fast", preload("res://tests/test_coarse_path.gd").new(self).hopeless_gives_up)
 	_run("settle: veiled hero is safe, the saved plan is taken up, the view is finished", _test_settle_and_veil)
+	_run("home at night: asleep in bed until morning", _test_sleep_in_bed)
 	_run("tools stay in hand until wanted otherwise; the torch is held", _test_tools_stay_and_torch)
 	_run("piecework: one ore smelted at a time under a working sign", _test_piecework)
 	_run("death leaves the clothes on the body; only a bow hunts game", _test_death_clothes_and_bow)
@@ -1770,6 +1771,37 @@ func _test_settle_and_veil() -> void:
 			break
 		OS.delay_msec(1)
 	_check(done and chunks.all(func(c: Vector2i) -> bool: return world.is_chunk_loaded(c)), "everything in view is loaded and drawn")
+	world.queue_free()
+
+
+func _test_sleep_in_bed() -> void:
+	var sh := _spawn_hero(4714, Vector2i(0, 8), {}, [], {}, true)
+	var world: WorldMap = sh[0]
+	var hero: Hero = sh[1]
+	var spot := Housing.find_plot_near(world.generator, Housing.size_of("deed_cottage") if not Housing.deed("deed_cottage").is_empty() else Vector2i(5, 5), Vector2i(140, 120))
+	var id := ""
+	for d: Dictionary in Housing.data()["deeds"]:
+		id = String(d["id"])
+		break
+	spot = Housing.find_plot_near(world.generator, Housing.size_of(id), Vector2i(140, 120))
+	_check(spot.has_area(), "a plot for a house")
+	Housing.place(hero, id, spot)
+	hero.house.furniture["bed"] = 1
+	Housing.sync_props(hero)
+	hero.teleport(hero.house.rest_spot())
+	var day := float(Life.data()["day_seconds"])
+	hero.life.day_offset = 0.9 * day - hero.clock  # night
+	_check(String(hero.life.phase()["name"]) == "Night", "it is night")
+	hero.plan = {"act": Brain.Act.HOME, "dest": hero.cell, "node": hero.cell, "work": 20.0, "anim": "stance"}
+	hero._begin_work()
+	_check(hero._abed and hero._asleep, "at home at night the hero goes to bed and sleeps")
+	var clock0 := hero.clock
+	for i in 80:
+		hero.step(0.1)
+		if not hero._abed:
+			break
+	_check(not hero._abed and String(hero.life.phase()["name"]) == "Morning", "and gets up in the morning (%s)" % hero.life.phase()["name"])
+	_check(hero.clock - clock0 < 10.0, "only the time of day moved on")
 	world.queue_free()
 
 

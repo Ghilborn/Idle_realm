@@ -67,8 +67,6 @@ static func miner_look(female: bool) -> Array:
 
 ## Swaps in the miner's full sheets (made on a worker thread the first time) and gives them their torch light.
 func _become_miner(female: bool) -> void:
-	if not HeroSprites.has_layer("hero_m_base"):
-		return
 	is_miner = true
 	_miner_look = miner_look(female)
 	var layers: Array[String] = []
@@ -84,11 +82,8 @@ func _become_miner(female: bool) -> void:
 
 
 func _wear_miner(frames: SpriteFrames) -> void:
-	for over in _sprite.get_children():
-		over.queue_free()  # (the townsfolk hair and hat)
-	_sprite.material = null
 	_sprite.sprite_frames = frames
-	_sprite.self_modulate = Color.WHITE
+	_sprite.visible = true
 	HeroSprites.fit(_sprite)
 	_animate()
 
@@ -151,7 +146,8 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 	var weapon := String(spec.get("weapon", "")) if look.is_empty() else String(look["weapon"])
 	var frames := HeroSprites.build_cached(body, weapon, HeroSprites.WALK_ONLY_COLUMNS)
 	setup_walker(world, sched.cell, frames, rng_seed)
-	if not look.is_empty():
+	var miner := role == "miner" and Dungeons.is_dungeon(sched.cell) and HeroSprites.has_layer("hero_m_base")
+	if not look.is_empty() and not miner:
 		PeopleLook.dress(_sprite, look)
 	_rng = sched.rng  # one random stream for the node and its schedule
 	name = "Npc_%s" % npc_name.validate_node_name()
@@ -160,7 +156,8 @@ func setup(world: WorldMap, spec: Dictionary, rng_seed: int, schedule: Townsfolk
 		rest(INF)
 	else:
 		_take_rest()
-	if role == "miner" and Dungeons.is_dungeon(sched.cell):
+	if miner:
+		_sprite.visible = false  # (until the miner's own sheets are ready)
 		_become_miner(posmod(rng_seed, 2) == 1 if not look.has("outfit") else String(look["outfit"]).ends_with("_f"))
 		_mine_a_while()
 

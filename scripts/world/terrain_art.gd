@@ -475,6 +475,8 @@ static func paving_grade(gen: WorldGenerator, cell: Vector2i) -> int:
 		return 0
 	if tn.is_kerbed_main(cell):
 		return 0
+	if tn.planting != null and tn.layout.has(cell - tn.origin) and int(tn.layout.kind[tn.layout.idx(cell - tn.origin)]) == SettlementLayout.Kind.PLAZA:
+		return 0  # (open cities: a square is one paving throughout, the main streets' own, so no seam crosses it)
 	var cached = tn.grade_cache.get(cell)
 	if cached != null:
 		return int(cached)

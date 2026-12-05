@@ -331,7 +331,7 @@ func set_dev_mode(on: bool) -> void:
 		_drop_line()
 		_dirty = false
 		rest(0.0)
-		activity_changed.emit("Developer mode (manual control)")
+		_set_activity("Developer mode (manual control)")
 		plan_changed.emit(plan)
 	else:
 		_dirty = true
@@ -527,6 +527,8 @@ func _on_rest_finished() -> void:
 ## Holds new decisions for `seconds` and, given the plan a save was made with, takes it up again.
 func settle(seconds: float, saved_plan: Dictionary = {}) -> void:
 	settle_left = seconds
+	if dev_mode:
+		return  # (steered by hand)
 	if is_ghost or saved_plan.is_empty() or not saved_plan.has("act") or not saved_plan.has("dest"):
 		if plan.is_empty():
 			rest(seconds)

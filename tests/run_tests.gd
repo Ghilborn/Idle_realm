@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_run("coarse path: waypoint chains reach far trips, quickly and repeatably", preload("res://tests/test_coarse_path.gd").new(self).chain_reaches)
 	_run("coarse path: hopeless goals give up fast", preload("res://tests/test_coarse_path.gd").new(self).hopeless_gives_up)
 	_run("settle: veiled hero is safe, the saved plan is taken up, the view is finished", _test_settle_and_veil)
+	_run("piecework: one ore smelted at a time under a working sign", _test_piecework)
 	_run("death leaves the clothes on the body; only a bow hunts game", _test_death_clothes_and_bow)
 	_run("teleport screen: the bar fills with the arrival, then it clears", _test_teleport_screen)
 	_run("jump warmer: channel while preparing, then jump", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).warmer_channel)
@@ -1768,6 +1769,43 @@ func _test_settle_and_veil() -> void:
 			break
 		OS.delay_msec(1)
 	_check(done and chunks.all(func(c: Vector2i) -> bool: return world.is_chunk_loaded(c)), "everything in view is loaded and drawn")
+	world.queue_free()
+
+
+func _test_piecework() -> void:
+	var sh := _spawn_hero(4714, Vector2i(0, 8), {}, [], {}, true)
+	var world: WorldMap = sh[0]
+	var hero: Hero = sh[1]
+	hero.bag.add("copper_ore", 4)
+	hero.plan = {"act": Brain.Act.CRAFT, "station": "blacksmith", "smelter": true, "dest": hero.cell, "node": hero.cell, "work": 0.1}
+	hero.work(0.1, "stance", hero.cell)
+	var at: Array[float] = []
+	var t := 0.0
+	var left := 4
+	var badge := false
+	for i in 400:
+		hero.step(0.1)
+		t += 0.1
+		var now := int(hero.bag.items.get("copper_ore", 0))
+		if now < left:
+			_check(left - now == 1, "one ore at a time (%d went at once)" % (left - now))
+			at.append(t)
+			left = now
+		if hero._badge != null and hero._badge.visible:
+			badge = true
+		if left == 0 and String(hero.plan.get("making", "")) == "":
+			break
+	_check(at.size() == 4 and badge, "four ores smelted one by one under the working sign (%d)" % at.size())
+	for i in range(1, at.size()):
+		_check(absf(at[i] - at[i - 1] - 2.0) < 0.25, "about two seconds an ore (%.1f s)" % (at[i] - at[i - 1]))
+	_check(not hero.plan.has("ledger_outer") and not hero._badge.visible, "and the sign goes when it is done")
+	# A mining swing yields one kind of ore.
+	hero.skills.values["mining"] = 100.0
+	var kinds := {}
+	for i in 60:
+		var r := Gathering.roll("mining", 100.0, 1, 1.0, hero.rng())
+		kinds[r["id"]] = true
+	_check(kinds.size() > 1, "different swings may find different ores")
 	world.queue_free()
 
 

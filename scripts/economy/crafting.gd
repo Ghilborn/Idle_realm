@@ -205,6 +205,26 @@ static func smelt_chance(hero: Hero, ore: String) -> float:
 ## Smelts the bag's ore into ingots at a forge, one ore per ingot; a failed melt loses
 ## that ore. Trains Mining. Returns {made: {ingot: n}, lost: {ore: n}} and records it in
 ## the hero's ledger.
+## Smelts a single ore (the first kind there is to smelt): {ore, ingot, ok}, or {} when there is none.
+static func smelt_one(hero: Hero) -> Dictionary:
+	var reserved := Housing.materials_wanted(hero)
+	for ore: String in hero.bag.items.keys():
+		var ingot := ingot_of(ore)
+		if ingot == "" or int(hero.bag.items[ore]) - int(reserved.get(ore, 0)) <= 0:
+			continue
+		var ok := hero.rng().randf() < smelt_chance(hero, ore)
+		hero.bag.remove(ore, 1)
+		if ok:
+			hero.bag.add(ingot, 1)
+			hero.note("smelted", Inventory.item_name(ingot), 1)
+			hero.stats["ingots_smelted"] = int(hero.stats.get("ingots_smelted", 0)) + 1
+		else:
+			hero.note("smelt_lost", Inventory.item_name(ore), 1)
+		hero.skills.use("mining", SMELT_SECONDS, hero.rng())
+		return {"ore": ore, "ingot": ingot, "ok": ok}
+	return {}
+
+
 static func smelt_all(hero: Hero) -> Dictionary:
 	var made := {}
 	var lost := {}

@@ -487,6 +487,7 @@ func step(delta: float) -> void:
 	_tend_gear(delta)
 	_blink(delta)
 	_rest_bubble(delta)
+	_show_working(state == State.WORKING and String(plan.get("making", "")) != "")
 	_update_mount()
 	if _guard_left > 0.0:
 		_guard_left -= delta
@@ -576,6 +577,7 @@ func _start(p: Dictionary) -> void:
 		var ws := _waystone_route(p["dest"])
 		if not ws.is_empty():
 			p["waystone"] = ws
+	_end_making()  # (called away from the anvil: the ledger goes back)
 	plan = p
 	_drop_line()
 	_casting.clear()
@@ -970,8 +972,7 @@ func _begin_work() -> void:
 	elif act == Brain.Act.TRADE:
 		var stops: Array = plan.get("stops", [])
 		var here: String = stops[0] if not stops.is_empty() else ""
-		var t := 3.0 + (Crafting.session_seconds(self, here) if here in Crafting.STATIONS else 0.0)
-		work(t, "stance", plan["node"])
+		work(3.0, "stance", plan["node"])  # (what is smelted or made then takes its own time, a piece at a time)
 		_set_activity("At the %s…" % _building_label(here))
 	elif act == Brain.Act.CHALLENGE:
 		var boss: Monster = plan.get("target")
@@ -1035,10 +1036,13 @@ func _swing() -> void:
 	if kind == "mining" and got > 0 and _rng.randf() < mod("bonusore") / 100.0:
 		got += 1  # the Pickaxe of Deep Veins turns up a little more
 	var found := {}
+	var vein: Dictionary = {}
+	if kind == "mining" and got > 0:  # one roll a swing, rarest first: every piece of it is that ore
+		vein = Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
 	for i in got:
 		if bag.is_full():
 			break
-		var result := Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
+		var result: Dictionary = vein if not vein.is_empty() else Gathering.roll(kind, skills.value(kind), danger, rare_multiplier(), _rng)
 		bag.add(result["id"])
 		found[result["id"]] = int(found.get(result["id"], 0)) + 1
 		if not away.is_empty():
@@ -1065,7 +1069,85 @@ func _swing() -> void:
 		_work_left = 0.0  # stop this session; the brain decides what's next
 
 
+# --- Smelting and crafting, one piece at a time ---------------------------------------------------
+
+## The workshop the plan is at work in ("" = none): a stop of a town run, or a crafting session.
+func _making_at() -> String:
+	match int(plan.get("act", -1)):
+		Brain.Act.TRADE:
+			var stops: Array = plan.get("stops", [])
+			var here := String(stops[0]) if not stops.is_empty() else ""
+			return here if here in Crafting.STATIONS else ""
+		Brain.Act.CRAFT:
+			return "smelter" if bool(plan.get("smelter", false)) else String(plan.get("station", "blacksmith"))
+	return ""
+
+
+## "smelt", "craft" or "": what comes next at `station`.
+func _next_piece(station: String) -> String:
+	if (station == "blacksmith" or station == "smelter") and Crafting.ore_to_smelt(self) > 0:
+		return "smelt"
+	if station == "smelter":
+		return ""
+	var session := int(plan.get("act", -1)) == Brain.Act.CRAFT
+	if not session and not Crafting.wants_to_craft(self):
+		return ""
+	var most := int(Crafting.data().get("max_crafts_per_session" if session else "max_crafts_per_visit", 6))
+	if int(plan.get("crafted", 0)) >= most or Crafting.choose(self, station).is_empty():
+		return ""
+	return "craft"
+
+
+## Called as each stretch of work at a workshop ends: finishes the piece under way and starts the
+## next. True while there is still work going on (the visit or session isn't over).
+func _make_step() -> bool:
+	var station := _making_at()
+	if station == "":
+		return false
+	if not bool(plan.get("stepped", false)):  # arrived: set up
+		plan["stepped"] = true
+		plan["crafted"] = 0
+		unload_mule()
+		plan["ledger_outer"] = ledger  # (time away keeps one ledger for the whole absence)
+		ledger = {}
+		if int(plan.get("act", -1)) == Brain.Act.CRAFT and station != "smelter":
+			Crafting.gather_materials(self, station)
+	var doing := String(plan.get("making", ""))
+	if doing == "smelt":
+		bag_context = "smelt"
+		Crafting.smelt_one(self)
+		_flush_item_lines()
+		bag_context = ""
+	elif doing == "craft":
+		bag_context = "craft"
+		Crafting.craft_one(self, station)
+		plan["crafted"] = int(plan.get("crafted", 0)) + 1
+		_flush_item_lines()
+		bag_context = ""
+	var next := _next_piece(station)
+	plan["making"] = next
+	if next == "":
+		return false
+	var seconds := float(Crafting.data().get("smelt_seconds" if next == "smelt" else "craft_seconds", 3.0))
+	work(seconds, "stance" if station == "smelter" else "swing", plan.get("node", cell))
+	_set_activity("Smelting ore…" if next == "smelt" else _work_text())
+	return true
+
+
+## Puts the ledger back after (or in the middle of) a stretch of piecework.
+func _end_making() -> void:
+	if not plan.has("ledger_outer"):
+		return
+	var outer: Dictionary = plan["ledger_outer"]
+	Ledger.merge(outer, ledger)
+	ledger = outer
+	plan.erase("ledger_outer")
+	plan.erase("making")
+
+
 func _on_work_finished() -> void:
+	if _make_step():
+		return
 	match int(plan.get("act", -1)):
 		Brain.Act.MINE, Brain.Act.CHOP, Brain.Act.FISH:
 			var node: Vector2i = plan["node"]
@@ -1163,7 +1245,9 @@ func _log_session(act: int) -> void:
 
 func _finish_plan() -> void:
 	_stand_from_seat()
+	_end_making()
 	plan = {}
+	_show_working(false)
 	_drop_line()
 	_hold_tool("")  # tool away, weapon back in hand
 	rest(_rng.randf_range(rest_time_min, rest_time_max))
@@ -2248,10 +2332,15 @@ func _finish_stop() -> void:
 	var here: String = stops.pop_front()
 	var notes: Array[String] = []
 	unload_mule()  # (the mule's load to be sold or banked like the rest)
-	ledger = {}
+	var stepped := bool(plan.get("stepped", false))  # (made a piece at a time already: _make_step)
+	if not stepped:
+		ledger = {}
 	if here in Crafting.STATIONS:
 		bag_context = "craft"
-		_craft_at(here)
+		if stepped:
+			Stall.stock(self)
+		else:
+			_craft_at(here)
 		_flush_item_lines()
 	bag_context = "bank" if here == "bank" else "shop"
 	Economy.do_stop(self, here)
@@ -2271,6 +2360,8 @@ func _finish_stop() -> void:
 	if not notes.is_empty():
 		say("trade", {"shop": _building_label(here), "summary": "; ".join(notes)})
 	_stats_updated()
+	_end_making()
+	plan.erase("stepped")
 	# Next stop, if any.
 	while not stops.is_empty() and service_building(String(stops[0])).is_empty():  # (none open: locked for the night)
 		stops.pop_front()
@@ -2311,15 +2402,18 @@ func _craft_at(station: String) -> void:
 ## at the forge, a batch of pieces, then the good ones out on the market stall and the
 ## rest sold to the merchant.
 func _craft_session(station: String) -> void:
-	var outer := ledger  # (time away keeps one ledger for the whole absence)
-	ledger = {}
-	Crafting.gather_materials(self, station)
-	if station == "blacksmith":
-		Crafting.smelt_all(self)
-	for _i in int(Crafting.data().get("max_crafts_per_session", 12)):
-		if Crafting.choose(self, station).is_empty():
-			break
-		Crafting.craft_one(self, station)
+	var stepped := bool(plan.get("stepped", false))
+	var outer: Dictionary = plan.get("ledger_outer", ledger) if stepped else ledger
+	plan.erase("ledger_outer")
+	if not stepped:  # (all at once: only when called outside the piecework)
+		ledger = {}
+		Crafting.gather_materials(self, station)
+		if station == "blacksmith":
+			Crafting.smelt_all(self)
+		for _i in int(Crafting.data().get("max_crafts_per_session", 12)):
+			if Crafting.choose(self, station).is_empty():
+				break
+			Crafting.craft_one(self, station)
 	Stall.stock(self)
 	Economy.do_stop(self, station)  # sells Crude work and leftovers, mends tools
 	stats["craft_sessions"] = int(stats.get("craft_sessions", 0)) + 1
@@ -3524,6 +3618,45 @@ func ensure_torch() -> void:
 
 
 ## A small flame held up in the hero's off hand.
+var _badge: Node2D
+
+
+## The "working" sign over the head while something is being smelted or made.
+func _show_working(on: bool) -> void:
+	if _badge == null:
+		if not on or visual == null:
+			return
+		_badge = WorkingBadge.new()
+		_badge.position = Vector2(0, -74)
+		_badge.z_index = 5
+		visual.add_child(_badge)
+	_badge.visible = on
+
+
+## A little round sign with a hammer striking.
+class WorkingBadge extends Node2D:
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		if visible:
+			_t += delta
+			queue_redraw()
+
+	func _draw() -> void:
+		draw_circle(Vector2.ZERO, 12.0, Color(0.1, 0.08, 0.06, 0.85))
+		draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 28, Color(0.93, 0.78, 0.42), 1.8, true)
+		var beat := fmod(_t * 1.6, 1.0)
+		var swing := lerpf(-0.9, 0.35, minf(1.0, beat * 2.2)) if beat < 0.6 else lerpf(0.35, -0.9, (beat - 0.6) / 0.4)
+		draw_set_transform(Vector2(3, 3), swing, Vector2.ONE)
+		draw_line(Vector2(0, 0), Vector2(-7, -5), Color(0.62, 0.44, 0.24), 2.4, true)  # handle
+		draw_set_transform(Vector2(3, 3) + Vector2(-7, -5).rotated(swing), swing + 0.62, Vector2.ONE)
+		draw_rect(Rect2(-2.5, -4.5, 5.0, 9.0), Color(0.78, 0.8, 0.86))  # head
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if beat > 0.4 and beat < 0.6:  # the strike
+			for a: float in [-2.6, -1.9, -1.2]:
+				draw_line(Vector2(-4, 5) + Vector2(2, 0).rotated(a), Vector2(-4, 5) + Vector2(5, 0).rotated(a), Color(1.0, 0.85, 0.4), 1.2, true)
+
+
 class TorchFlame extends Node2D:
 	var _t := 0.0
 
@@ -4334,6 +4467,13 @@ func has_wagon_out() -> bool:
 ## At a mine's smelter: the ore in the bag (and on the mule) becomes ingots, half the weight to
 ## carry home. Uses Mining, as smelting at the forge does.
 func _smelt_at_mine() -> void:
+	if bool(plan.get("stepped", false)):  # smelted an ore at a time: say what came of it
+		var summary := Ledger.describe(ledger)
+		_end_making()
+		if not summary.is_empty():
+			say("life", {"text": "%s at the mine's smelter: %s." % [hero_name, "; ".join(summary)]})
+		_stats_updated()
+		return
 	unload_mule()
 	bag_context = "smelt"
 	var result := Crafting.smelt_all(self)

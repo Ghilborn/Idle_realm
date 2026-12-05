@@ -408,7 +408,10 @@ static func _plain_plan(h: Hero) -> Dictionary:
 	var act := int(h.plan.get("act", -1))
 	if h.plan.is_empty() or act in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.GHOST, Brain.Act.BOSS_WAIT, Brain.Act.CHALLENGE] or not _is_plain(h.plan):
 		return {}
-	return h.plan.duplicate(true)
+	var kept: Dictionary = h.plan.duplicate(true)
+	for k: String in ["making", "stepped", "crafted", "ledger_outer"]:  # (a half-made piece starts over)
+		kept.erase(k)
+	return kept
 
 
 static func _is_plain(v: Variant) -> bool:

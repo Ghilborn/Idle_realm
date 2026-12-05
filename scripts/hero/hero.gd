@@ -1160,8 +1160,12 @@ var sleep_gate: Callable
 var _abed := false
 var _asleep := false  # a night's sleep under way
 var _doze := 0.0
-## Where on the screen a lying sleeper is drawn from the bed's cell (raised onto the mattress).
-const BED_LIFT := Vector2(0, -12)
+## Lying on the bed: the standing figure laid on its back along the bed. BED_MIDDLE is the middle of the mattress
+## from the bed cell's centre, BED_HEAD the screen direction towards the pillow, BODY_HALF half the figure's height.
+const BED_MIDDLE := Vector2(0, -16)
+const BED_HEAD := Vector2(0.894, -0.447)
+const BODY_HALF := 34.0
+var _stood_at := Vector2.ZERO  # the sprite's own place, to put back on getting up
 
 
 ## The cell of the hero's bed on this floor (the cell they stand on when the bed is upstairs), or NO_STOP
@@ -1181,7 +1185,10 @@ func _go_to_bed() -> void:
 	if bed == NO_STOP or Monster._chebyshev(bed, cell) > 6:
 		return
 	_abed = true
-	_sprite.position += _world.map_to_local(bed) - _world.map_to_local(cell) + BED_LIFT
+	_stood_at = _sprite.position
+	_sprite.position = _world.map_to_local(bed) - _world.map_to_local(cell) + BED_MIDDLE - BED_HEAD * BODY_HALF
+	_sprite.rotation = BED_HEAD.angle() + PI * 0.5
+	_hold_tool("none")  # (nothing in the hands in bed)
 	_lie()
 	_asleep = away.is_empty() and String(life.phase()["name"]) == "Night"
 	if _asleep:
@@ -1190,11 +1197,11 @@ func _go_to_bed() -> void:
 
 
 func _lie() -> void:
-	var anim := "die_se"
+	var anim := "stance_s"
 	if _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(anim):
 		_sprite.animation = anim
 		_sprite.stop()
-		_sprite.frame = _sprite.sprite_frames.get_frame_count(anim) - 1
+		_sprite.frame = 0
 
 
 func _animate() -> void:
@@ -1209,9 +1216,9 @@ func _get_up() -> void:
 		return
 	_abed = false
 	_asleep = false
-	var bed := bed_cell()
-	if bed != NO_STOP:
-		_sprite.position -= _world.map_to_local(bed) - _world.map_to_local(cell) + BED_LIFT
+	_sprite.rotation = 0.0
+	_sprite.position = _stood_at
+	_hold_tool("")
 	HeroSprites.fit(_sprite)
 	super._animate()
 
@@ -1691,7 +1698,7 @@ var _look_serial := 0  # counts look changes, so a late one doesn't replace a ne
 ## Off-hand sprite layer (dagger_offhand, shield, quiver, spellbook), or "" while gathering.
 func _offhand_layer() -> String:
 	var off := String(equipment.get("offhand", ""))
-	if _held_tool != "" and not (Gear.is_torch(off) and _held_tool != "fishing_rod"):
+	if _held_tool != "" and not (Gear.is_torch(off) and not _held_tool in ["fishing_rod", "none"]):
 		return ""  # (a torch stays up while a pick or axe is swung)
 	return Gear.offhand_layer(off) if off != "" else ""
 

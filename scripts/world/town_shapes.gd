@@ -82,7 +82,14 @@ static func junction_candidate(ws: WorldSites, a: Dictionary, b: Dictionary, bas
 	var best := {}
 	var best_d := 1e9
 	var forks := {}  # side (+-1) -> the fork candidate of a road that leaves the same city on that side
-	for hw: Dictionary in ws.highways_near(Rect2i(Vector2i(base) - Vector2i(int(reach), int(reach)), Vector2i(int(reach) * 2, int(reach) * 2))):
+	# Only another road that leaves a city of this one (a fork), or passes close enough to cross or join it
+	# within `reach` of the slot, can make a junction here.
+	var close := reach + near_dist + 16.0
+	var wanted := func(n_a: Dictionary, n_b: Dictionary) -> bool:
+		if n_a["id"] == a["id"] or n_b["id"] == a["id"] or n_a["id"] == b["id"] or n_b["id"] == b["id"]:
+			return true
+		return Geometry2D.get_closest_point_to_segment(base, Vector2(n_a["center"] as Vector2i), Vector2(n_b["center"] as Vector2i)).distance_to(base) <= close
+	for hw: Dictionary in ws.highways_near(Rect2i(Vector2i(base) - Vector2i(int(reach), int(reach)), Vector2i(int(reach) * 2, int(reach) * 2)), wanted):
 		var key2: String = hw["key"]
 		if key2 == key1 or key1 > key2:
 			continue

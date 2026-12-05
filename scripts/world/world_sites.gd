@@ -425,7 +425,9 @@ func highway_reach() -> int:
 
 ## The highways that could cross `area`, as pairs [{a, b, key}] (a is the node with the smaller id
 ## string, so each pair is the same however it is found). Both ends are within max_distance of it.
-func highways_near(area: Rect2i) -> Array[Dictionary]:
+## `wanted` (func(a, b) -> bool, optional) drops pairs the caller has no use for before it is worked out whether
+## they are joined: that test plans cities far and wide, and was most of a new game's loading time.
+func highways_near(area: Rect2i, wanted: Callable = Callable()) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not highways_on():
 		return out
@@ -444,6 +446,8 @@ func highways_near(area: Rect2i) -> Array[Dictionary]:
 			if seen.has(key):
 				continue
 			seen[key] = true
+			if wanted.is_valid() and not wanted.call(a, b):
+				continue
 			if highway_linked(a, b):
 				out.append({"a": a, "b": b, "key": key})
 	return out
@@ -1151,7 +1155,11 @@ func _block_list(block: Vector2i) -> Array:
 	if not _block_memo.has(block):
 		var rect := Rect2i(block * TOWN_BLOCK, Vector2i(TOWN_BLOCK, TOWN_BLOCK))
 		var list: Array[Dictionary] = []
-		for hw: Dictionary in highways_near(rect.grow(1700)):
+		# Only roads whose straight line comes into the grown block can put a town on it (towns sit within
+		# slide and offset of that line, all well under 1700).
+		var near := rect.grow(1700)
+		for hw: Dictionary in highways_near(near, func(a: Dictionary, b: Dictionary) -> bool:
+				return segment_meets(Vector2(a["center"] as Vector2i), Vector2(b["center"] as Vector2i), Rect2(near))):
 			for p in pair_towns(hw["a"], hw["b"]):
 				if (p["rect"] as Rect2i).intersects(rect.grow(_town_half)):
 					list.append(p)
@@ -1159,6 +1167,17 @@ func _block_list(block: Vector2i) -> Array:
 	var res: Array = _block_memo[block]
 	_lock.unlock()
 	return res
+
+
+## True when the straight line from `a` to `b` touches `r`.
+static func segment_meets(a: Vector2, b: Vector2, r: Rect2) -> bool:
+	if r.has_point(a) or r.has_point(b):
+		return true
+	var c := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for i in 4:
+		if Geometry2D.segment_intersects_segment(a, b, c[i], c[(i + 1) % 4]) != null:
+			return true
+	return false
 
 
 ## The planned town whose site holds `cell`, or {}.

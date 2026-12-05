@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_run("coarse path: waypoint chains reach far trips, quickly and repeatably", preload("res://tests/test_coarse_path.gd").new(self).chain_reaches)
 	_run("coarse path: hopeless goals give up fast", preload("res://tests/test_coarse_path.gd").new(self).hopeless_gives_up)
 	_run("settle: veiled hero is safe, the saved plan is taken up, the view is finished", _test_settle_and_veil)
+	_run("death leaves the clothes on the body; only a bow hunts game", _test_death_clothes_and_bow)
 	_run("teleport screen: the bar fills with the arrival, then it clears", _test_teleport_screen)
 	_run("jump warmer: channel while preparing, then jump", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).warmer_channel)
 	_run("death screen: black, respawn behind it, back in", preload("res://tests/test_jump_fade.gd").new(self, _world_cfg).death_fade_phases)
@@ -1767,6 +1768,40 @@ func _test_settle_and_veil() -> void:
 			break
 		OS.delay_msec(1)
 	_check(done and chunks.all(func(c: Vector2i) -> bool: return world.is_chunk_loaded(c)), "everything in view is loaded and drawn")
+	world.queue_free()
+
+
+func _test_death_clothes_and_bow() -> void:
+	var cw := _combat_world(4714, Vector2i(120, 120), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	var shirt := String(hero.equipment.get("shirt", ""))
+	var weapon := String(hero.equipment.get("weapon", ""))
+	_check(shirt != "", "the hero starts dressed")
+	var m := _monster_next_to(world, hero, "troll", spawner)
+	m.def = m.def.duplicate()
+	m.def["aggro"] = 0
+	hero.hp = 1.0
+	hero.take_hit(m, 50.0)
+	_check(Hero.CLOTHING_SLOTS.all(func(s: String) -> bool: return String(hero.equipment.get(s, "")) == ""), "the hero respawns without clothes")
+	_check(String(hero.equipment.get("weapon", "")) == weapon, "but keeps the weapon")
+	_check(hero.has_corpse() and String(hero.corpse.worn.get("shirt", "")) == shirt, "the clothes stay on the corpse")
+	var saved: Dictionary = SaveGame.capture(world, hero, 0.0)["hero"]["corpse"]
+	_check(String((saved.get("worn", {}) as Dictionary).get("shirt", "")) == shirt, "and are saved with it")
+	hero._recover_corpse()
+	_check(String(hero.equipment.get("shirt", "")) == shirt, "recovering the body dresses the hero again")
+	# Game that runs away is hunted with a bow only.
+	var deer := _monster_next_to(world, hero, "deer", spawner)
+	deer.visible = true
+	hero.equipment["weapon"] = "sword:iron_ore"
+	_check(not hero.has_bow() and hero.brain._game(16.0).is_empty() and not hero.brain._threats(16.0).has(deer), "no deer hunting with a sword")
+	hero.equipment["weapon"] = "bow:logs"
+	hero.equipment["offhand"] = "quiver:leather"
+	if hero.has_bow():
+		_check(hero.brain._game(16.0).has(deer), "an archer may hunt deer")
+	else:
+		_check(false, "a bow with a quiver counts as a bow")
 	world.queue_free()
 
 
@@ -4863,7 +4898,7 @@ func _test_bows_and_arrows() -> void:
 	hero.equipment["offhand"] = ""
 	_check(String(hero.weapon_def().get("skill", "")) == "wrestling", "no quiver, no shooting: Wrestling it is")
 	_check(Economy.needs_quiver(hero) and Economy.plan_stops(hero).has("bowyer"), "with a bow and no quiver, the hero heads for the Bowyer")
-	hero.equipment["offhand"] = "quiver:leather"
+	hero.equipment["offhand"] = "quiver"
 	_check(String(hero.weapon_def().get("skill", "")) == "archery" and int(hero.weapon_def().get("range", 1)) == 6, "with a quiver the bow shoots from 6 tiles")
 	var plain := float(hero.weapon_def()["damage"][1])
 	hero.equipment["offhand"] = "longshot_quiver:leather"
@@ -4891,7 +4926,7 @@ func _test_bows_and_arrows() -> void:
 	_check(String(hero.equipment.get("weapon", "")) == "", "a shield needs a free hand: the bow goes in the bag")
 	# Archers keep their distance like casters: a foe at arm's length sends them back to range.
 	hero.equip("bow:logs")
-	hero.equipment["offhand"] = "quiver:leather"
+	hero.equipment["offhand"] = "quiver"
 	var spot := hero.cell
 	for d: Vector2i in WorldMap.NEIGHBOURS:
 		if world.generator.is_walkable(hero.cell + d):
@@ -5271,7 +5306,7 @@ func _test_ranged_fight_from_afar() -> void:
 	var hero: Hero = cw[1]
 	var spawner: MonsterSpawner = cw[2]
 	hero.equipment["weapon"] = "bow:oak_logs"
-	hero.equipment["offhand"] = "quiver:leather"
+	hero.equipment["offhand"] = "quiver"
 	var at := hero.nearest_walkable(hero.cell + Vector2i(12, 0), 4)
 	var m := Monster.new()
 	world.add_child(m)

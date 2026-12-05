@@ -246,7 +246,20 @@ func _threats(radius: float) -> Array[Monster]:
 	for m in hero.spawner.monsters_near(hero.cell, radius):
 		if m.is_boss and not hero.is_boss_battle_with(m):
 			continue  # a waiting boss is no threat until the battle starts
+		if m.is_timid():
+			continue  # game (deer and the like) threatens nobody: see _game()
 		if m.visible:
+			out.append(m)
+	return out
+
+
+## Timid animals in sight: they bolt when struck, so only an archer can hunt them.
+func _game(radius: float) -> Array[Monster]:
+	var out: Array[Monster] = []
+	if hero.spawner == null or not hero.has_bow():
+		return out
+	for m in hero.spawner.monsters_near(hero.cell, radius):
+		if m.is_timid() and m.visible and m.is_alive():
 			out.append(m)
 	return out
 
@@ -607,7 +620,7 @@ func _add_fights(out: Array[Dictionary]) -> void:
 		for m in hero.spawner.monsters_near(hero.cell, 16.0):
 			if m.is_boss and m.visible and hero.boss_event.is_empty():
 				_add_challenge(out, m)
-	for m in _threats(16.0):
+	for m in _threats(16.0) + _game(16.0):
 		if m.is_boss:
 			continue  # bosses are fought only as a watched boss battle
 		var loot: Dictionary = m.def.get("loot", {})
@@ -1490,7 +1503,7 @@ func corpse_guard() -> Monster:
 	var best: Monster = null
 	var best_d := INF
 	for m in hero.spawner.monsters_near(c, 6.0):
-		if not m.is_alive() or not m.visible or (m.is_boss and not hero.is_boss_battle_with(m)):
+		if not m.is_alive() or not m.visible or m.is_timid() or (m.is_boss and not hero.is_boss_battle_with(m)):
 			continue
 		var d := Vector2(m.cell - hero.cell).length()
 		if d < best_d:

@@ -1858,15 +1858,23 @@ func _die(killer: Monster) -> void:
 	stats["deaths"] += 1
 	_horse_falls()
 	grudge_kind = killer.kind if (killer != null and personality.k("grudge") > 0.0) else ""
-	# Everything carried stays on the corpse.
+	# Everything carried stays on the corpse, and the clothes off the hero's back with it.
 	var contents := bag.items.duplicate()
 	bag.items.clear()
+	var worn := {}
+	for slot: String in CLOTHING_SLOTS:
+		if String(equipment.get(slot, "")) != "":
+			worn[slot] = equipment[slot]
+			equipment[slot] = ""
 	if corpse != null and is_instance_valid(corpse):
 		corpse.queue_free()  # an older corpse is lost
 	corpse = Corpse.new()
 	_world.add_child(corpse)
 	corpse.setup(_world, cell, hero_name, _sprite.sprite_frames, facing_name(), contents, gold,
 		clock + float(Combat.data().get("corpse_decay_seconds", 1800)))
+	corpse.worn = worn
+	_apply_gear_bonuses()
+	_refresh_look()  # (the body keeps the dressed look it fell in)
 	gold = 0
 	say("death", {"monster": killer.display_name if killer != null else "venom"})
 	life.on_death()
@@ -1906,6 +1914,7 @@ func _recover_corpse() -> void:
 		bag.add(id, int(corpse.items[id]))
 		n += int(corpse.items[id])
 	gold += corpse.gold
+	n += _dress_from_corpse()
 	corpse.queue_free()
 	corpse = null
 	say("corpse_recovered", {"count": n})
@@ -1923,10 +1932,32 @@ func _pray_for_corpse() -> void:
 		bag.add(id, int(corpse.items[id]))
 		n += int(corpse.items[id])
 	gold += corpse.gold - donation
+	n += _dress_from_corpse()
 	corpse.queue_free()
 	corpse = null
 	say("corpse_prayed", {"count": n, "gold": donation})
 	_stats_updated()
+
+
+## What a hero wears that stays on their corpse (not the weapon or what is in the off hand).
+const CLOTHING_SLOTS: Array[String] = ["armor", "shirt", "legs", "feet", "hands", "head", "waist", "back"]
+
+
+## Puts the corpse's clothes back on; anything whose slot has been filled meanwhile goes in the bag.
+## Returns how many pieces there were.
+func _dress_from_corpse() -> int:
+	var n := 0
+	for slot: String in corpse.worn:
+		var id := String(corpse.worn[slot])
+		if String(equipment.get(slot, "")) == "":
+			equipment[slot] = id
+		else:
+			bag.add(id)
+		n += 1
+	corpse.worn = {}
+	_apply_gear_bonuses()
+	_refresh_look()
+	return n
 
 
 func has_corpse() -> bool:
@@ -2713,6 +2744,11 @@ func _do_special(m: Dictionary, target: Monster) -> void:
 	MoveFx.spawn(_world, String(m["fx"]), position, spots, Color(String(m["color"])), int(m.get("hits", 1)))
 	FloatingText.spawn(_world, position, String(m["name"]), Color(String(m["color"])).lightened(0.2))
 	_pending.append({"t": 0.3 if String(m["fx"]) in ["arrows", "rain", "flurry", "dragon"] else 0.15, "hits": hits})
+
+
+## A bow in hand that can shoot (with its quiver): the only way to hunt animals that run away.
+func has_bow() -> bool:
+	return Gear.needs_quiver(String(equipment.get("weapon", ""))) and _weapon_range() > 1
 
 
 func _weapon_range() -> int:

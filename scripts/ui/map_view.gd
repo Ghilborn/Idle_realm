@@ -12,7 +12,7 @@ const REBUILD_USEC := 1000  # time a frame for colouring newly explored land
 const MINI_REDRAW_S := 0.1
 const ZOOM_MAX := 12.0
 const ICONS := {"cemetery": "cross", "fort": "tower", "camp": "tent",
-	"cave": "hole", "mine": "hole", "cellar": "hole", "waystone": "star", "city": "star"}
+	"cave": "hole", "mine": "hole", "cellar": "hole", "waystone": "star", "city": "star", "shipwreck": "star"}
 
 var world: WorldMap
 var hero: Hero

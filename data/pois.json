@@ -5,6 +5,7 @@
 	"meadow_extra_chance": 0.6,
 	"swamp_grotto_chance": 0.30,
 	"corrupted_oasis_chance": 0.28,
+	"shipwreck_chance": 0.60,
 	"mountain_entrance_chance": 0.75,
 	"town_margin": 40,
 	"types": {
@@ -58,6 +59,13 @@
 			"monsters": { "corrupted_ophidian_warrior": 2, "corrupted_ophidian_slinger": 2, "corrupted_ophidian_shaman": 1 },
 			"monsters_per_radius": 0.35,
 			"dungeon": "corrupted_oasis"
+		},
+		"shipwreck": {
+			"label": "Shipwreck",
+			"radius": [3, 4],
+			"biomes": {},
+			"extra_only": true,
+			"surface_chests": [1, 1]
 		}
 	},
 	"names": {
@@ -67,6 +75,7 @@
 		"cave": { "first": ["Dark", "Echo", "Bat", "Drip", "Wolf", "Mossy"], "second": ["mouth Cave", " Hollow", " Grotto", " Cavern"] },
 		"mine": { "first": ["Old ", "Deep ", "Rusty ", "Lucky ", "Dwarf's "], "second": ["Pick Mine", "Shaft", "Lode", "Dig"] },
 		"swamp_grotto": { "first": ["Sunken ", "Blighted ", "Rotting ", "Drowned ", "Witch's ", "Fetid ", "Mire ", "Blackbog "], "second": ["Grotto", "Hollow", "Cavern", "Sinkhole", "Maw", "Den", "Vault"] },
-		"corrupted_oasis": { "first": ["Sunken ", "Crimson ", "Blighted ", "Ashen ", "Blood ", "Cursed ", "Scorched "], "second": ["Maw", "Sinkhole", "Chasm", "Pit", "Crater", "Abyss", "Rift"] }
+		"corrupted_oasis": { "first": ["Sunken ", "Crimson ", "Blighted ", "Ashen ", "Blood ", "Cursed ", "Scorched "], "second": ["Maw", "Sinkhole", "Chasm", "Pit", "Crater", "Abyss", "Rift"] },
+		"shipwreck": { "first": ["Shattered ", "Salt-Bitten ", "Barnacle ", "Weathered ", "Sunken ", "Drifting ", "Gale-Torn ", "Battered "], "second": ["Hulk", "Wreck", "Keel", "Caravel", "Schooner", "Brig", "Barge", "Hull"] }
 	}
 }

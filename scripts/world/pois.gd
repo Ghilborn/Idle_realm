@@ -399,6 +399,7 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 		"cavern": _layout_entrance(p, rng, "cave", anchored)  # a desert cave
 		"swamp_grotto": _layout_swamp_grotto(p, rng)
 		"corrupted_oasis": _layout_corrupted_oasis(p, rng)
+		"shipwreck": _layout_shipwreck(p, rng)
 	if bool(p.get("failed", false)):
 		return {}
 	# Dungeons below: a crypt under every cemetery, and the cave, mine, tomb, swamp grotto or corrupted oasis itself.
@@ -415,7 +416,7 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 	if type != "village":
 		var inner: Rect2i = p["rect"]
 		p["rect"] = inner.grow(MARGIN)
-		if type != "corrupted_oasis":
+		if type != "corrupted_oasis" and type != "shipwreck":
 			var x := center.x
 			for y in range(inner.end.y - 1, inner.end.y + MARGIN):
 				var cell := Vector2i(x, y)
@@ -471,8 +472,14 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 			var co_roll := _try_corrupted_oasis_roll(r, mid)
 			if not co_roll.is_empty():
 				return co_roll
+			var sw_roll := _try_shipwreck_roll(r)
+			if not sw_roll.is_empty():
+				return sw_roll
 			return {"type": "", "center": mid, "anchored": false, "nothing": true}
 		else:
+			var sw_roll := _try_shipwreck_roll(r)
+			if not sw_roll.is_empty():
+				return sw_roll
 			return {"type": "", "center": mid, "anchored": false, "nothing": true}
 	var inset := 20
 	var center := r * region + Vector2i(rng.randi_range(inset, region - inset), rng.randi_range(inset, region - inset))
@@ -493,12 +500,87 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 			var co_roll2 := _try_corrupted_oasis_roll(r, mid2)
 			if not co_roll2.is_empty():
 				return co_roll2
+		var sw_roll2 := _try_shipwreck_roll(r)
+		if not sw_roll2.is_empty():
+			return sw_roll2
 		return {"type": "", "center": center, "anchored": false, "nothing": true}
 	if not anchored and _g().mountains.is_ranged() and _rock_near(center):
+		var sw_roll3 := _try_shipwreck_roll(r)
+		if not sw_roll3.is_empty():
+			return sw_roll3
 		return {"type": "", "center": center, "anchored": false, "nothing": true}  # (ranges are broad at biome scale 2: no location is built over rock)
 	if g.is_finite_continent() and (not g.world_bounds().has_point(center) or not g.is_mainland(center)):
+		var sw_roll4 := _try_shipwreck_roll(r)
+		if not sw_roll4.is_empty():
+			return sw_roll4
 		return {"type": "", "center": center, "anchored": false, "nothing": true}
 	return {"type": type, "center": center, "anchored": anchored, "nothing": false}
+
+
+## Coastal Beach POI ("shipwreck") roll in otherwise empty coastal regions (~60% chance,
+## min_spacing >= 100 tiles along the coast -> averages once every 100-200 tiles).
+func _try_shipwreck_roll(r: Vector2i) -> Dictionary:
+	var cand := _shipwreck_candidate(r)
+	if cand.is_empty():
+		return {}
+	var c: Vector2i = cand["center"]
+	var prio: float = float(cand["prio"])
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if dx == 0 and dy == 0:
+				continue
+			var nc := _shipwreck_candidate(r + Vector2i(dx, dy))
+			if not nc.is_empty():
+				if Vector2(c - (nc["center"] as Vector2i)).length() < 100.0 and float(nc["prio"]) > prio:
+					return {}
+	return {"type": "shipwreck", "center": c, "anchored": false, "nothing": false}
+
+
+## Deterministic candidate sandy beach cell inside region `r` for a "shipwreck" Beach POI.
+func _shipwreck_candidate(r: Vector2i) -> Dictionary:
+	var g := _g()
+	if not g.is_finite_continent():
+		return {}
+	var r_rect := Rect2i(r * region, Vector2i(region, region))
+	if not g.world_bounds().intersects(r_rect):
+		return {}
+	var drng := RandomNumberGenerator.new()
+	drng.seed = hash([g.world_seed, "shipwreck_roll", r.x, r.y])
+	var chance := float(data().get("shipwreck_chance", 0.60))
+	if drng.randf() >= chance:
+		return {}
+	var prio := drng.randf()
+	var cands: Array[Vector2i] = []
+	var inset := 8
+	for ly in range(inset, region - inset + 1, 8):
+		for lx in range(inset, region - inset + 1, 8):
+			var c := r * region + Vector2i(lx, ly)
+			if not g.world_bounds().has_point(c) or not g.is_mainland(c):
+				continue
+			if not g.continent.is_beach(c):
+				continue
+			var sdf: float = g.continent.coast_sdf(float(c.x), float(c.y))
+			if sdf < 3.0 or sdf > 14.0:
+				continue
+			var check_rect := Rect2i(c - Vector2i(7, 7), Vector2i(15, 15))
+			var corners_ok := true
+			for corner: Vector2i in [check_rect.position, check_rect.end - Vector2i.ONE, Vector2i(check_rect.position.x, check_rect.end.y - 1), Vector2i(check_rect.end.x - 1, check_rect.position.y)]:
+				if not g.world_bounds().has_point(corner) or not g.is_mainland(corner):
+					corners_ok = false
+					break
+			if not corners_ok:
+				continue
+			if g.town.clearing.grow(_town_margin).intersects(check_rect):
+				continue
+			if g.is_quarry(c):
+				continue
+			if g.roads != null and not g.roads._busy and g.roads.is_warm(c) and g.roads.is_road(c):
+				continue
+			cands.append(c)
+	if cands.is_empty():
+		return {}
+	var picked := cands[drng.randi_range(0, cands.size() - 1)]
+	return {"center": picked, "prio": prio}
 
 
 ## Standalone Corrupted Oasis ("The Sunken Maw") roll in empty Desert regions (~28% chance),
@@ -1870,6 +1952,25 @@ func _layout_corrupted_oasis(p: Dictionary, rng: RandomNumberGenerator) -> void:
 		"outer_radius": prop_max_r,
 		"props": kit_props,
 	}
+
+
+## Washed-up coastal boat wreckage sitting on natural sandy beach, with a nearby lootable chest.
+func _layout_shipwreck(p: Dictionary, rng: RandomNumberGenerator) -> void:
+	var c: Vector2i = p["center"]
+	p["safe"] = true
+	p["wreck_kind"] = TerrainArt.BEACH_WRECK_NAMES[0 if rng.randf() < 0.5 else 1]
+	_put(p, c, WorldGenerator.Tile.SAND)
+	# Place 1 weathered treasure chest beside the wreck on sandy ground.
+	var g := _g()
+	var chest_cell := c + Vector2i(2, 0)
+	for off: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(2, 1)]:
+		var cand := c + off
+		if g.continent != null and g.continent.is_beach(cand):
+			chest_cell = cand
+			break
+	_put(p, chest_cell, WorldGenerator.Tile.SAND)
+	p["props"].append({"cell": chest_cell, "kind": "chest", "blocks": true, "facing": "S"})
+	p["chests"].append({"cell": chest_cell, "locked": rng.randf() < 0.35, "boss": false, "level": 1})
 
 
 ## An altar ringed by standing stones.

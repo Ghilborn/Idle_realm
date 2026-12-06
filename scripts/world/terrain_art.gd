@@ -1688,33 +1688,28 @@ static func beach_props_cell(name: String) -> Vector2i:
 	return beach_props_frames[name]["cell"]
 
 
-## Deterministic seeded beach scatter for walkable wilderness sandy beach cells.
+## Deterministic seeded beach scatter for walkable wilderness sandy beach cells,
+## plus boat wreckage rendering at coastal "shipwreck" Beach POIs.
 static func beach_scatter(gen: WorldGenerator, cell: Vector2i) -> String:
 	if not (gen.is_finite_continent() and gen.continent.is_beach(cell)):
 		return ""
 	if town_at(gen, cell) != null or gen.town.contains(cell) or gen.is_quarry(cell):
 		return ""
-	if gen.pois != null and not gen.pois.poi_at(cell).is_empty():
-		return ""
+	if gen.pois != null:
+		var poi := gen.pois.poi_at(cell)
+		if not poi.is_empty():
+			if String(poi.get("type", "")) == "shipwreck" and cell == (poi["center"] as Vector2i):
+				return String(poi.get("wreck_kind", BEACH_WRECK_NAMES[0]))
+			return ""
 	if field_tile(gen, cell) != NONE:
 		return ""
 	var sdf: float = gen.continent.coast_sdf(float(cell.x), float(cell.y))
-	# Rare scenic washed-up boat wreckage (~0.4% chance, grid-spaced in 16x16 blocks so wrecks never clump).
-	if sdf >= 2.5 and sdf <= 13.5:
-		var bx := floori(float(cell.x) / 16.0)
-		var by := floori(float(cell.y) / 16.0)
-		var bcell := Vector2i(bx, by)
-		var ox := 2 + int(floor(gen.cell_random(bcell, 89) * 12.0))
-		var oy := 2 + int(floor(gen.cell_random(bcell, 90) * 12.0))
-		if cell.x == bx * 16 + ox and cell.y == by * 16 + oy:
-			if gen.cell_random(cell, 91) < 0.95:
-				return BEACH_WRECK_NAMES[0 if gen.cell_random(cell, 92) < 0.5 else 1]
-	# Washed-up kelp/seaweed mostly near the tide line (coast_sdf 0.8..5.5, ~9% chance).
-	if sdf >= 0.8 and sdf <= 5.5 and gen.cell_random(cell, 93) < 0.09:
+	# Washed-up kelp/seaweed mostly near the tide line (coast_sdf 0.8..5.5, ~1.5% chance).
+	if sdf >= 0.8 and sdf <= 5.5 and gen.cell_random(cell, 93) < 0.015:
 		var kidx := mini(BEACH_SEAWEED_NAMES.size() - 1, int(floor(gen.cell_random(cell, 94) * BEACH_SEAWEED_NAMES.size())))
 		return BEACH_SEAWEED_NAMES[kidx]
-	# Shells scattered across lower/mid beach (coast_sdf 1.5..14.0, ~7% chance).
-	if sdf >= 1.5 and sdf <= 14.0 and gen.cell_random(cell, 95) < 0.07:
+	# Shells scattered across lower/mid beach (coast_sdf 1.5..14.0, ~0.7% chance).
+	if sdf >= 1.5 and sdf <= 14.0 and gen.cell_random(cell, 95) < 0.007:
 		var sidx := mini(BEACH_SHELL_NAMES.size() - 1, int(floor(gen.cell_random(cell, 96) * BEACH_SHELL_NAMES.size())))
 		return BEACH_SHELL_NAMES[sidx]
 	return ""

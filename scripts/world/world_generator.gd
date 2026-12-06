@@ -768,7 +768,7 @@ func _base_tile(cell: Vector2i) -> int:
 				if (poi["type"] == "city" or poi["type"] == "town") and roads.is_road(cell):
 					return Tile.ROAD  # a road crossing the open ground round a city
 				return _cleared_ground(cell, vt.feather(cell))
-		elif not bool(poi.get("anchored", false)) and not mountains.is_rock(cell):
+		elif String(poi.get("type", "")) != "shipwreck" and not bool(poi.get("anchored", false)) and not mountains.is_rock(cell):
 			return Tile.GRASS
 		# (a cave or mine in a mountainside leaves the mountain as it is)
 

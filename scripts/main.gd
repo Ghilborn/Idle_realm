@@ -1191,13 +1191,13 @@ func _on_log_entry_for_messages(entry: Dictionary) -> void:
 			hud.system_message(String(entry["text"]), ItemColors.of(String(entry.get("item_id", ""))) if entry.has("item_id") else Color("ffcf6b"))  # in the item's rarity colour
 		"rare_biome", "house_built", "house_upgraded", "deed", "deed_crafted", "station_built":
 			hud.system_message(String(entry["text"]), Color("ffcf6b"))  # amber, so it can't be mistaken for a skill gain
-		"death", "corpse_lost":
+		"death":
 			hud.system_message(String(entry["text"]), Color("ff6b5e"))
 		"life":
 			hud.system_message(String(entry["text"]), Color("d8b8ff"))  # lilac: the hero's own doings
 		"act_complete", "act_start":
 			hud.system_message(String(entry["text"]), Color("f0d68a"))
-		"bag_full", "deposit", "new_biome", "skill_up", "kill", "resurrect", "corpse_recovered", "flee", "discovered", "prayed", "rumour":
+		"bag_full", "deposit", "new_biome", "skill_up", "kill", "resurrect", "flee", "discovered", "prayed", "rumour":
 			hud.system_message(String(entry["text"]))
 
 

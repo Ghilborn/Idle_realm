@@ -124,13 +124,6 @@
 			"The healer brought {name} back. Mostly in one piece.",
 			"Resurrected by the healer, who did not look surprised."
 		],
-		"corpse_recovered": [
-			"Found the corpse and took back {count} things. Slightly smelly.",
-			"Recovered {count} belongings from what used to be {name}."
-		],
-		"corpse_lost": [
-			"The corpse rotted away before anyone came back for it. So did everything on it."
-		],
 		"flee": [
 			"Ran away. Bravely.",
 			"Decided discretion was the better part of valour.",

@@ -141,7 +141,6 @@ var bank_gold := 0
 ## Equipped gear ids by slot ("weapon", "armor"), e.g. "longsword:iron_ore".
 var equipment: Dictionary = {}
 var is_ghost := false
-var corpse: Corpse
 var spawner: MonsterSpawner  # set by Main; null in tests without monsters
 var grudge_kind := ""  # monster kind that last killed this hero (Vengeful heroes hunt it)
 var _attack_left := 0.0
@@ -495,7 +494,6 @@ func step(delta: float) -> void:
 	life.tick(delta)
 	_tick_pending(delta)
 	_tick_zones(delta)
-	_check_corpse_decay()
 	if _dirty and state != State.WORKING and brain != null:
 		_dirty = false
 		_decide()
@@ -597,7 +595,7 @@ func _start(p: Dictionary) -> void:
 	if act == Brain.Act.BANK and bag.is_full() and not _bag_full_logged:
 		_bag_full_logged = true
 		say("bag_full", {"weight": int(bag.weight())})
-	if not (act in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.REST]) \
+	if not (act in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.REST]) \
 			and Vector2(plan["dest"] - cell).length() > float(Spells.teleport_def()["min_saving_tiles"]):
 		_try_teleport_for(plan["dest"])  # a long way: teleport if there are teleports left today
 	_trip_length = Vector2(plan["dest"] - cell).length()
@@ -1304,8 +1302,6 @@ func _on_work_finished() -> void:
 				_apply_bandage()
 		Brain.Act.GHOST:
 			_resurrect()
-		Brain.Act.RECOVER:
-			_recover_corpse()
 		Brain.Act.BANK:
 			var bandages := bag.remove("bandage", 9999)  # keep these on hand
 			var value := bag.value()
@@ -1478,7 +1474,6 @@ func _travel_text_plain() -> String:
 		Brain.Act.FIGHT: return "Charging into battle…"
 		Brain.Act.FLEE: return "Running for it!"
 		Brain.Act.GHOST: return "Drifting toward the healer…"
-		Brain.Act.RECOVER: return "Going back for the corpse…"
 		Brain.Act.VISIT: return "Off to see %s…" % String((plan.get("poi", {}) as Dictionary).get("name", "something"))
 		Brain.Act.ENTER: return "Heading into %s…" % String(plan.get("label", "the dark"))
 		Brain.Act.DESCEND: return "Going deeper…"
@@ -1512,7 +1507,6 @@ func _work_text_plain() -> String:
 		Brain.Act.BANK: return "Banking…"
 		Brain.Act.HEAL: return "Bandaging wounds…"
 		Brain.Act.GHOST: return "Being resurrected…"
-		Brain.Act.RECOVER: return "Gathering belongings…"
 		Brain.Act.CHEST: return "Opening a chest…"
 		Brain.Act.BUILD: return "Building the %s…" % String(Housing.deed(String(plan.get("deed", ""))).get("name", "house")).to_lower()
 		Brain.Act.HOME: return "Home, sweet home…"
@@ -2043,7 +2037,7 @@ func _die(killer: Monster) -> void:
 	hp = 0.0
 	is_ghost = true
 	stats["deaths"] += 1
-	_horse_falls()
+	_horse_taken()
 	grudge_kind = killer.kind if (killer != null and personality.k("grudge") > 0.0) else ""
 	# Gear and bag stay with the hero; the penalty is all the gold carried (the bank's is safe).
 	gold = 0
@@ -2075,54 +2069,6 @@ func _resurrect() -> void:
 	_sprite.modulate = Color.WHITE
 	say("resurrect")
 	_stats_updated()
-
-
-func _recover_corpse() -> void:
-	if corpse == null or not is_instance_valid(corpse):
-		return
-	var n := 0
-	for id: String in corpse.items:
-		bag.add(id, int(corpse.items[id]))
-		n += int(corpse.items[id])
-	gold += corpse.gold
-	n += _dress_from_corpse()
-	corpse.queue_free()
-	corpse = null
-	say("corpse_recovered", {"count": n})
-	_stats_updated()
-
-
-## Puts the corpse's gear back on (the weapon before the off hand); anything whose slot has been filled meanwhile goes in the bag.
-## Returns how many pieces there were.
-func _dress_from_corpse() -> int:
-	var n := 0
-	var slots: Array = corpse.worn.keys()
-	slots.sort_custom(func(a: String, b: String) -> bool: return a == "weapon" and b != "weapon")
-	for slot: String in slots:
-		var id := String(corpse.worn[slot])
-		var blocked := slot == "offhand" and Gear.is_two_handed(String(equipment.get("weapon", ""))) and not Gear.needs_quiver(String(equipment.get("weapon", "")))
-		if String(equipment.get(slot, "")) == "" and not blocked:
-			equipment[slot] = id
-		else:
-			bag.add(id)
-		n += 1
-	corpse.worn = {}
-	_apply_gear_bonuses()
-	_refresh_look()
-	return n
-
-
-func has_corpse() -> bool:
-	return corpse != null and is_instance_valid(corpse)
-
-
-func _check_corpse_decay() -> void:
-	if has_corpse() and clock >= corpse.decay_at:
-		corpse.queue_free()
-		corpse = null
-		say("corpse_lost")
-		if int(plan.get("act", -1)) == Brain.Act.RECOVER:
-			_finish_plan()
 
 
 # --- Points of interest -----------------------------------------------------------
@@ -2559,13 +2505,21 @@ func _at_home() -> void:
 	_stats_updated()
 
 
-## Puts a saved corpse back in the world.
-func restore_corpse(at: Vector2i, items: Dictionary, gold_amount: int, decay_at: float) -> void:
-	if corpse != null and is_instance_valid(corpse):
-		corpse.queue_free()
-	corpse = Corpse.new()
-	_world.add_child(corpse)
-	corpse.setup(_world, at, hero_name, _sprite.sprite_frames, facing_name(), items, gold_amount, decay_at)
+## A corpse in a save from before death stopped leaving one: its belongings come straight back.
+func return_belongings(items: Dictionary, gold_amount: int, worn: Dictionary) -> void:
+	for id: String in items:
+		bag.add(id, int(items[id]))
+	gold += gold_amount
+	var slots: Array = worn.keys()
+	slots.sort_custom(func(a: String, b: String) -> bool: return a == "weapon" and b != "weapon")
+	for slot: String in slots:  # (the weapon before the off hand; a filled slot's piece goes in the bag)
+		var id := String(worn[slot])
+		var blocked := slot == "offhand" and Gear.is_two_handed(String(equipment.get("weapon", ""))) and not Gear.needs_quiver(String(equipment.get("weapon", "")))
+		if String(equipment.get(slot, "")) == "" and not blocked:
+			equipment[slot] = id
+		else:
+			bag.add(id)
+	_stats_updated()
 
 
 ## The player pressed "Return to the boss": walk back (at normal speed) and fight it as
@@ -3920,7 +3874,7 @@ func is_mounted() -> bool:
 
 
 ## Where the horse is: "hero" (with them), "stables" (at the town Stables), "home" or "post"
-## (tied at the hitching post horse["post"], roadmap 14.8).
+## (tied at the hitching post horse["post"], roadmap 14.8) or "held" (after a death, until paid for).
 func horse_where() -> String:
 	return String(horse.get("where", "hero"))
 
@@ -4017,7 +3971,7 @@ func _tend_post_horse() -> void:
 
 ## Brushing and feeding the horse at home: it pleases them both, and the bond grows.
 func _groom_horse() -> String:
-	if horse.is_empty() or house == null:
+	if horse.is_empty() or house == null or horse_where() == "held":
 		return ""
 	var g: Dictionary = Horses.data()["groom"]
 	if clock - _last_groom < float(g["cooldown_seconds"]):
@@ -4212,14 +4166,24 @@ func _tend_horse_place() -> void:
 		horse["where"] = "home"
 
 
-## The hero has died: a horse with them may have died too.
-func _horse_falls() -> void:
+## The hero has died: a horse with them is never lost, but is held at the Stables until a fee is paid.
+func _horse_taken() -> void:
 	if horse.is_empty() or horse_where() != "hero":
 		return
-	if _rng.randf() < float(Horses.data().get("die_with_hero", 0.5)):
-		say("life", {"text": "%s fell beside %s. Another horse will cost dearly." % [horse["name"], hero_name]})
-		horse = {}
-		stats["horses_lost"] = int(stats.get("horses_lost", 0)) + 1
+	horse["where"] = "held"
+	horse.erase("post")
+	horse.erase("stable")
+	say("life", {"text": "%s found the way to the Stables. Getting it back will cost %d gold." % [horse["name"], Horses.return_fee(horse)]})
+
+
+## Pays the fee for a held horse (at the Stables); it is then there to be fetched.
+func reclaim_horse() -> bool:
+	if horse.is_empty() or horse_where() != "held" or not Economy.pay(self, Horses.return_fee(horse)):
+		return false
+	_stable_horse(cell)
+	say("life", {"text": "%s paid for %s and has it back." % [hero_name, horse["name"]]})
+	_stats_updated()
+	return true
 
 
 ## Old saves (from when bows shot arrows): an archer gets a plain quiver.

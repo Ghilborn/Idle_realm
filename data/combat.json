@@ -35,7 +35,6 @@
 		"acceptable": 0.6
 	},
 	"flee_safe_distance": 12,
-	"corpse_decay_seconds": 1800,
 	"resurrect_hp_fraction": 0.5,
 	"_respawn_range": "Seconds before a killed monster's slot refills, picked at random each time.",
 	"respawn_range": [30, 600],

@@ -171,7 +171,7 @@ static func available(hero: Hero) -> Dictionary:
 # --- Shaping the hero's choices ------------------------------------------------------------------
 
 ## How far an order lifts what it asks for above everything else. Survival (fleeing, bandaging,
-## ghost and corpse runs) is decided before any of this, as must-dos, so it always comes first.
+## ghost runs) is decided before any of this, as must-dos, so it always comes first.
 const ORDER_BONUS := 1.2
 ## Everything the order doesn't ask for is pushed well down (but still there as a fallback
 ## when the order has nothing to offer right now).
@@ -303,7 +303,7 @@ static func _keeps_place(hero: Hero, c: Dictionary) -> bool:
 			c["score"] = float(c["score"]) + ORDER_BONUS * 1.5  # time to sell and bank, then back to it
 			return true
 		return false
-	if act in [Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.QUEST_WORK]:
+	if act in [Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.QUEST_WORK]:
 		return true
 	if act == Brain.Act.CRAFT and bool(c.get("smelter", false)):
 		return true  # smelting the ore down before the walk home

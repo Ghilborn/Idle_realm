@@ -215,6 +215,8 @@ static func plan_stops(hero: Hero) -> Array[String]:
 				go = true
 			if not go and b == "bowyer" and needs_quiver(hero):
 				go = true
+			if not go and b == "stables" and wants_horse_back(hero):
+				go = true
 			if not go and b == "stables" and wants_horse(hero):
 				go = true
 			if not go and b == "stables" and wants_mule(hero):
@@ -347,6 +349,10 @@ static func do_stop(hero: Hero, building: String) -> String:
 			hero.bag.add(up)
 			hero.equip(up)
 			hero.note("bought", Gear.name_of(up), 1, cost)
+	if building == "stables" and wants_horse_back(hero):
+		var fee := Horses.return_fee(hero.horse)
+		if hero.reclaim_horse():
+			hero.note("bought", "Horse returned", 1, fee)
 	if building == "stables" and wants_horse(hero):
 		var breed := Horses.best_affordable(spend_budget(hero))
 		var price := int(Horses.breed(breed).get("price", 0))
@@ -465,6 +471,10 @@ static func wants_mule(hero: Hero) -> bool:
 	if o.budget.get("mule", false):
 		return true
 	return o.career != "" and (o.gather_own or o.career_task == "gather")
+
+
+static func wants_horse_back(hero: Hero) -> bool:
+	return not hero.horse.is_empty() and hero.horse_where() == "held" and hero.gold + hero.bank_gold >= Horses.return_fee(hero.horse)
 
 
 static func wants_horse(hero: Hero) -> bool:

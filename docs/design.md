@@ -18,7 +18,7 @@ The game blends two very different classics, plus a dash of colony sims:
 
 | Inspiration | What we take from it | What we don't |
 |---|---|---|
-| **Ultima Online** (1997 sandbox MMO) | The feel of a living sandbox: an isometric pre-rendered look, use-based skills with rare-resource rewards, towns full of tradespeople and guilds, house deeds, ghost runs to your corpse, sprawling dungeons | Any of its art, names, maps, text or music: everything here is original |
+| **Ultima Online** (1997 sandbox MMO) | The feel of a living sandbox: an isometric pre-rendered look, use-based skills with rare-resource rewards, towns full of tradespeople and guilds, house deeds, ghost runs to your corpse (not taken: death leaves no corpse here), sprawling dungeons | Any of its art, names, maps, text or music: everything here is original |
 | **Progress Quest** (2002 "zero-player" RPG parody) | The hero plays themselves and the fun is in watching progress happen: progress bars for the current task, a running adventure log, a story split into acts, auto-accepted quests, the "fill the bag → sell → upgrade" loop, and gently absurd generated names and flavour text | The total lack of control: here you steer with sliders and can take over any time, and the world is actually simulated |
 | **Personality-driven sims** (e.g. RimWorld, The Sims) | Randomly rolled personality traits that make each hero's choices their own (§3.4) | Needs-micromanagement |
 
@@ -67,7 +67,6 @@ Rules the AI always follows, whatever the sliders say:
 
 - Retreat or heal when health is low.
 - Go home or to town to store or sell items when the bag is full.
-- Recover the corpse after a death (see §6.3).
 - Stay in areas it can survive, unless the player is in manual control.
 
 _Open question:_ should **Craft** and **Trade/Sell** get their own sliders, or happen automatically as part of Build and inventory management? (Proposed: automatic for v1.)
@@ -251,7 +250,7 @@ Random locations generated from the seed and scattered across the world, indepen
 
 ### 6.3 Death: ghost run
 
-- On death the hero keeps everything worn and carried. The penalty is **all the carried gold** (the bank's is safe); no corpse is left.
+- On death the hero keeps everything worn and carried. The penalty is **all the carried gold** (the bank's is safe); no corpse is left. A horse with the hero is never lost: it is held at the Stables until a 1000 gold fee is paid (more for rare breeds, when they are added).
 - The hero comes back alive at the healer.
 - So heroes bank carried gold whenever they are in town: every town run ends at the bank, and 25 gold or more in the pocket sends them there.
 - Items stored at home or in the bank are always safe.
@@ -368,7 +367,7 @@ Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood →
 - Skills: Swordsmanship, Defense, Healing, Mining, Lumberjacking, Blacksmithing, Carpentry, Exploration.
 - Rare resource procs for Mining and Lumberjacking.
 - Simple crafting of weapons, armor, tools and furniture.
-- Death with ghost run and corpse recovery.
+- Death costs carried gold; the hero respawns at the healer.
 - House deeds (first 2–3 tiers) with storage and respawn.
 - Offline progress at a reduced rate, with a summary screen.
 - Saving and loading.
@@ -381,7 +380,7 @@ Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood →
 
 1. Craft and Sell: separate sliders, or automatic? (§3.1)
 2. Idle timeout when in manual control: auto-return to AI, or stay manual? (§3.2)
-3. Can monsters loot corpses? (§6.3)
+3. ~~Can monsters loot corpses?~~ Death leaves no corpse (§6.3)
 4. ~~Number of houses, and where they can be placed.~~ One house, anywhere suitable outside safe zones (§8)
 5. Separate upgrade/perk shop, or only gear and houses? (§9)
 6. ~~Offline rate and whether the hero can die offline.~~ 50%, no cap, no deaths (§10)

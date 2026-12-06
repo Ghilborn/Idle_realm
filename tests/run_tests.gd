@@ -76,7 +76,7 @@ func _initialize() -> void:
 	_run("hero fights a Brigand, wins, and loots it", _test_hero_fights_and_loots)
 	_run("hero won't pick fights or biomes that would kill them", _test_hero_avoids_deadly_fights)
 	_run("hurt heroes flee, then bandage up", _test_flee_and_bandage)
-	_run("death: back at the healer with everything but the gold", _test_death_and_corpse_run)
+	_run("death: back at the healer with everything but the gold", _test_death_and_respawn)
 	_run("locations: every type appears, sizes vary, repeatable", _test_poi_generation)
 	_run("location layouts: walk-in, walls, graves, tents, villages", _test_poi_layouts)
 	_run("locations: discovered, brought to life, garrisoned", _test_poi_life)
@@ -161,7 +161,7 @@ func _initialize() -> void:
 	_run("bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance", _test_bows_and_arrows)
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
 	_run("walk-in houses, upper floors by the stairs, *resting*, finishing spells", _test_interiors_upstairs_finishers)
-	_run("retreats keep clear of monsters; corpse runs clear the way first", _test_retreat_and_corpse_guards)
+	_run("retreats keep clear of monsters", _test_retreat_guards)
 	_run("unique loadouts: the bank first for gear that suits the job", _test_unique_loadouts)
 	_run("item tiers: green, blue, yellow (and purple uniques), stats, names, odds", _test_item_tiers)
 	_run("orders: combat, scouting, career, budget, preferences", _test_orders)
@@ -1925,7 +1925,7 @@ func _test_death_clothes_and_bow() -> void:
 	hero.hp = 1.0
 	hero.take_hit(m, 50.0)
 	_check(hero.equipment == worn and hero.bag.items == bag, "death keeps everything worn and carried")
-	_check(hero.gold == 0 and hero.bank_gold == 50 and not hero.has_corpse(), "it costs all the carried gold, not the bank's, and leaves no corpse")
+	_check(hero.gold == 0 and hero.bank_gold == 50, "it costs all the carried gold, not the bank's")
 	# A town run ends at the bank, so takings are not carried about.
 	var stops := Economy.plan_stops(hero)
 	_check(stops.is_empty() or stops.back() == "bank", "town runs end at the bank (%s)" % [stops])
@@ -1992,7 +1992,7 @@ func _test_teleport_screen() -> void:
 	screen.queue_free()
 
 
-func _test_death_and_corpse_run() -> void:
+func _test_death_and_respawn() -> void:
 	var cw := _combat_world(4714, Vector2i(120, 120), [], true)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -2008,7 +2008,6 @@ func _test_death_and_corpse_run() -> void:
 	hero.take_hit(m, 50.0)
 	_check(not hero.is_ghost and hero.hp > 0.0, "hero should respawn alive after dying")
 	_check(Vector2(hero.cell - spot).length() <= 1.5, "hero should respawn at the healer (%s, spot %s)" % [hero.cell, spot])
-	_check(not hero.has_corpse(), "no corpse is left")
 	_check(hero.bag.items.get("silver_ore", 0) == 3 and hero.gold == 0, "belongings kept, carried gold lost")
 	m.queue_free()
 	spawner._alive.clear()
@@ -2767,7 +2766,6 @@ func _test_save_and_load() -> void:
 			break
 	if node.x != 999999:
 		world.resources.take(node, hero.clock)
-	hero.restore_corpse(hero.cell + Vector2i(2, 0), {"copper_ore": 4}, 15, hero.clock + 600.0)
 	var path := "user://test_save.dat"
 	_check(SaveGame.write(SaveGame.capture(world, hero, 1000.0), path), "save not written")
 	var data := SaveGame.read(path)
@@ -2803,7 +2801,6 @@ func _test_save_and_load() -> void:
 	_check(hero2.memory.known_count == hero.memory.known_count and hero2.memory.known_count > 0, "remembered resource spots (%d vs %d)" % [hero2.memory.known_count, hero.memory.known_count])
 	if node.x != 999999:
 		_check(world2.resources.units_left(node, hero2.clock) == world.resources.units_left(node, hero.clock), "depleted node")
-	_check(hero2.has_corpse() and int(hero2.corpse.items.get("copper_ore", 0)) == 4 and hero2.corpse.gold == 15, "corpse")
 	# The loaded hero carries on normally.
 	for i in 300:
 		hero2.step(0.1)
@@ -5159,14 +5156,15 @@ func _test_horses() -> void:
 	hero.plan = {"act": Brain.Act.TRADE, "dest": lane}  # here on town business, not riding out
 	hero._tend_horse_place()
 	_check(hero.horse_where() == "post" and town.is_post(hero.tied_at()), "a hero arriving in town some other way ties the horse at a post")
-	# Dying with the horse may cost it.
-	var lost := 0
-	for i in 40:
-		hero.horse = Horses.make("pony", hero.rng())
-		hero._horse_falls()
-		if hero.horse.is_empty():
-			lost += 1
-	_check(lost > 5 and lost < 35, "a horse with a fallen hero dies about half the time (%d of 40)" % lost)
+	# Dying with the horse never loses it: it is held until the fee is paid.
+	hero.horse = Horses.make("pony", hero.rng())
+	hero._horse_taken()
+	_check(hero.horse_where() == "held" and not hero.is_mounted(), "a fallen hero's horse is held, not lost")
+	hero.gold = 0
+	hero.bank_gold = 999
+	_check(not hero.reclaim_horse() and hero.horse_where() == "held", "999 gold is not enough")
+	hero.bank_gold = 1500
+	_check(hero.reclaim_horse() and hero.horse_where() == "stables" and hero.bank_gold == 500, "1000 gold gets it back")
 	world.free()
 
 
@@ -5208,7 +5206,7 @@ func _test_interiors_upstairs_finishers() -> void:
 	world.free()
 
 
-func _test_retreat_and_corpse_guards() -> void:
+func _test_retreat_guards() -> void:
 	var cw := _combat_world(1515, Vector2i(220, 60), [], true)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
@@ -5239,32 +5237,6 @@ func _test_retreat_and_corpse_guards() -> void:
 	for m in spawner.monsters_near(hero.cell, 20.0):
 		nearest = minf(nearest, Vector2(spot - m.cell).length())
 	_check(nearest >= 8.0, "a retreat keeps clear of every monster about (nearest %.0f tiles at the end)" % nearest)
-	# Corpse run: a foe beside the corpse is fought before picking it up.
-	var c := Corpse.new()
-	world.add_child(c)
-	c.setup(world, start + Vector2i(4, -4), hero.hero_name, hero._sprite.sprite_frames, "s", {"logs": 3}, 0, hero.clock + 1000.0)
-	hero.corpse = c
-	hero.hp = hero.max_hp
-	var guard: Monster = hero.brain.corpse_guard()
-	_check(guard != null, "a monster by the corpse is noticed")
-	var p: Dictionary = hero.brain._must_do({})
-	_check(int(p.get("act", -1)) == Brain.Act.FIGHT, "and fought before the corpse is recovered")
-	# Beaten back from it: the next try waits for (almost) full health; after a few it is given up.
-	c.retreats = 1
-	hero.hp = hero.max_hp * 0.7
-	for m in spawner.monsters_near(hero.cell, 40.0):
-		m.queue_free()
-		spawner._alive.erase(m.spawn_id)
-		world.remove_child(m)
-	p = hero.brain._must_do({})
-	_check(int(p.get("act", -1)) in [Brain.Act.REST, Brain.Act.HEAL], "beaten back once: patched up before going back for the corpse (act %s)" % p.get("act"))
-	hero.hp = hero.max_hp
-	p = hero.brain._must_do({})
-	_check(int(p.get("act", -1)) == Brain.Act.RECOVER, "at full health: back for the corpse (act %s)" % p.get("act"))
-	c.retreats = Brain.CORPSE_GIVE_UP
-	_check(not hero.brain.wants_corpse(), "beaten back %d times: the corpse is given up" % Brain.CORPSE_GIVE_UP)
-	p = hero.brain._must_do({})
-	_check(int(p.get("act", -1)) != Brain.Act.RECOVER, "and not gone back for")
 	world.free()
 
 

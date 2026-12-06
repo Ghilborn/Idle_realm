@@ -37,6 +37,11 @@ static func cheapest_price() -> int:
 	return low
 
 
+## What it costs to get a horse back after its rider died: the breed's "return_fee" (for rare breeds), else the common one.
+static func return_fee(horse: Dictionary) -> int:
+	return int(breed(String(horse.get("breed", ""))).get("return_fee", data().get("return_fee", 1000)))
+
+
 ## A new horse of a breed, with a name and coat.
 static func make(breed_id: String, rng: RandomNumberGenerator) -> Dictionary:
 	var coats: Array = data()["coats"]

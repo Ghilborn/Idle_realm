@@ -18,11 +18,11 @@ extends RefCounted
 ##   work      seconds to spend working on arrival (0 = none)
 ##   anim      animation to play while working
 
-enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, RECOVER, VISIT,
+enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, GONE, VISIT,
 	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER, QUEST, QUEST_WORK, SOCIAL, TRAIN }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "Recover corpse", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest", "Quest work", "Socialise", "Train"]
+	"Fight", "Flee", "Bandage", "Ghost run", "-", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest", "Quest work", "Socialise", "Train"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -62,20 +62,12 @@ func decide(current: Dictionary = {}) -> Dictionary:
 ## Should the hero drop `current` for something else? Checked every few seconds.
 func should_switch(current: Dictionary) -> Dictionary:
 	var act: int = current["act"]
-	# Fights, ghost runs and corpse runs are seen through; fleeing ends once safe.
-	if act == Act.RECOVER:
-		# On the way back for the corpse: anything lurking by it is dealt with first.
-		var guard := corpse_guard()
-		return fight_plan(guard, ["clearing the way to the corpse"]) if guard != null else {}
+	# Fights and ghost runs are seen through; fleeing ends once safe.
 	if act == Act.GHOST or act == Act.BOSS_WAIT or act == Act.CHALLENGE or act == Act.QUEST_WORK:
 		return {}
 	if act == Act.FIGHT:
 		if not should_flee():
 			return {}
-		if hero.has_corpse() and String(current.get("label", "")) != "" and (current.get("reasons", []) as Array).has("clearing the way to the corpse"):
-			hero.corpse.retreats += 1  # (beaten back from the corpse: the next try waits for full health, and a few such tries end the corpse run)
-			if not wants_corpse():
-				hero.say("life", {"text": "%s gave the corpse up for lost: whatever guards it is too strong." % hero.hero_name})
 		return flee_plan(["badly hurt"])
 	if act == Act.FLEE:
 		return {} if not _safe_to_rest() else decide({})  # (keep running while anything is near or on our heels)
@@ -103,10 +95,9 @@ func _must_do(current: Dictionary) -> Dictionary:
 	if should_flee() and _hunting(8.0):
 		return flee_plan(["badly hurt"])  # (only from something that's after us: an idle monster nearby is no reason to run)
 	# Hurt, and nothing near or on our heels: patch up before anything else (a bandage, or sitting
-	# down to rest), so the hero never goes back out, or back for the corpse, half dead and has to run
+	# down to rest), so the hero never goes back out half dead and has to run
 	# again. (Bandaging or resting a few tiles from a foe only ends in another flight.)
-	var patch_to := CORPSE_RETRY_HEALTH if wants_corpse() and hero.corpse.retreats > 0 else PATCH_UP_BELOW
-	if hero.health_fraction() < patch_to and _safe_to_rest():
+	if hero.health_fraction() < PATCH_UP_BELOW and _safe_to_rest():
 		var heal_spell := hero.heal_spell_now()
 		if heal_spell != "":
 			var hp_plan := _plan(Act.HEAL, hero.cell, hero.cell, 1.0, "Casting %s" % String(Spells.spell(heal_spell)["name"]),
@@ -117,14 +108,7 @@ func _must_do(current: Dictionary) -> Dictionary:
 			return _plan(Act.HEAL, hero.cell, hero.cell, 1.0, "Bandaging",
 				_why(["retreat_health"], ["%d%% health" % roundi(hero.health_fraction() * 100.0)]),
 				float((Combat.data().get("bandage", {}) as Dictionary).get("seconds", 5.0)), "cast")
-		if int(current.get("act", -1)) != Act.RECOVER or hero.health_fraction() < 0.35 or patch_to > PATCH_UP_BELOW:
-			return _plan(Act.REST, hero.cell, hero.cell, 1.0, "Resting", _why(["retreat_health"], ["patching up: %d%% health" % roundi(hero.health_fraction() * 100.0)]), 15.0, "stance")
-	if wants_corpse() and int(current.get("act", -1)) != Act.FIGHT:
-		var guard := corpse_guard()
-		if guard != null:
-			return fight_plan(guard, ["clearing the way to the corpse"])
-	if wants_corpse() and int(current.get("act", -1)) != Act.RECOVER and int(current.get("act", -1)) != Act.FIGHT:
-		return _recover_plan()
+		return _plan(Act.REST, hero.cell, hero.cell, 1.0, "Resting", _why(["retreat_health"], ["patching up: %d%% health" % roundi(hero.health_fraction() * 100.0)]), 15.0, "stance")
 	if hero.returning_to_boss != null and hero.boss_event.is_empty():
 		var boss := _returning_boss()
 		if boss != null:
@@ -212,25 +196,9 @@ func ghost_plan() -> Dictionary:
 	return _plan(Act.GHOST, spot, spot, 9.0, "Ghost", why, 4.0, "cast")
 
 
-func _recover_plan() -> Dictionary:
-	var c: Corpse = hero.corpse
-	var spot := c.cell if hero.world().is_walkable(c.cell) else _adjacent_spot(c.cell)
-	var why: Array[String] = ["%d min until it rots" % int((c.decay_at - hero.clock) / 60.0)]
-	return _plan(Act.RECOVER, spot, c.cell, 5.0, "Recovering corpse", why, 3.0, "stance")
-
-
 ## Living, visible monsters within `radius` tiles.
 ## Below this much health (and safe), the hero patches up before doing anything else.
 const PATCH_UP_BELOW := 0.6
-## Beaten back from the corpse once: back only at this much health; after CORPSE_GIVE_UP such retreats it is left to rot
-## (seen: a reckless mage going back at 40% health to the same goblin 25 times until the corpse rotted).
-const CORPSE_RETRY_HEALTH := 0.95
-const CORPSE_GIVE_UP := 3
-
-
-## A corpse to go back for (not one given up for lost).
-func wants_corpse() -> bool:
-	return hero.has_corpse() and hero.corpse.retreats < CORPSE_GIVE_UP
 
 
 ## Something within `radius` that is after the hero (chasing or fighting it).
@@ -766,6 +734,9 @@ func candidates() -> Array[Dictionary]:
 	if Economy.wants_horse(hero):
 		run_pull += 0.25
 		reasons.append("a horse to buy")
+	if Economy.wants_horse_back(hero):
+		run_pull += 0.35
+		reasons.append("a horse to get back")
 	if Economy.needs_quiver(hero):
 		run_pull += 0.6
 		reasons.append("a quiver for the bow")
@@ -1497,28 +1468,6 @@ func _escape_spot() -> Vector2i:
 		if score > best_score:
 			best_score = score
 			best = dest
-	return best
-
-
-## A monster near the hero's corpse, to be dealt with before picking up (nearest the hero
-## first), or null. Only once the hero is close and fit enough to fight.
-func corpse_guard() -> Monster:
-	if not wants_corpse() or hero.spawner == null or hero.health_fraction() < 0.6:
-		return null
-	if String(hero.equipment.get("weapon", "")) == "":
-		return null  # nothing to fight with: grab the body and run
-	var c: Vector2i = hero.corpse.cell
-	if Vector2(c - hero.cell).length() > 14.0:
-		return null
-	var best: Monster = null
-	var best_d := INF
-	for m in hero.spawner.monsters_near(c, 6.0):
-		if not m.is_alive() or not m.visible or m.is_timid() or (m.is_boss and not hero.is_boss_battle_with(m)):
-			continue
-		var d := Vector2(m.cell - hero.cell).length()
-		if d < best_d:
-			best_d = d
-			best = m
 	return best
 
 

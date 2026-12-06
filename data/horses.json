@@ -6,8 +6,8 @@
 		"destrier": { "name": "Destrier", "price": 2500, "speed": 1.7 }
 	},
 	"bond_speed": 0.1,
-	"_where": "Where the horse is (horse.where): hero (being ridden or led), stables (left at the town Stables: the hero rides there before going into town, and fetches it on the way out), home (at the hero's house), post (tied at the hitching post in horse.post, 14.8). If the hero dies with the horse, it dies too with die_with_hero chance.",
-	"die_with_hero": 0.5,
+	"_where": "Where the horse is (horse.where): hero (being ridden or led), stables (left at the town Stables: the hero rides there before going into town, and fetches it on the way out), home (at the hero's house), post (tied at the hitching post in horse.post, 14.8). held (the hero died with it: it never dies, but must be paid for at the Stables; return_fee gold, or a breed's own return_fee for rare ones).",
+	"return_fee": 1000,
 	"hitching": {
 		"_comment": "Roadmap 14.8: inside a city wall the horse is ridden only on main streets, plazas, gates and bridges. Bound for anywhere else in town, the hero ties it at the hitching post nearest the goal (where = post) and walks; leaving town, they walk back, untie it and ride out by main streets. The Stables only when staying: a plan of stay_seconds or more in town, or one of night_acts in the Night phase. With a house, Go home leads the horse home instead.",
 		"stay_seconds": 120,

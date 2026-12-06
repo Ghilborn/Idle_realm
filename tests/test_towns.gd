@@ -32,8 +32,11 @@ func _check(cond: bool, msg: String) -> void:
 
 func _gen() -> WorldGenerator:
 	if _gen_cache == null:
+		var prev_cv := WorldGenerator.continent_version
+		WorldGenerator.continent_version = 0
 		BuildingShape.set_layout_version(BuildingShape.CURRENT)
 		_gen_cache = WorldCache.shared(SEED, runner.get("_world_cfg"))
+		WorldGenerator.continent_version = prev_cv
 	return _gen_cache
 
 
@@ -168,7 +171,10 @@ func placement() -> void:
 		ids[p["id"]] = true
 	_check(ids.size() == all.size(), "town ids are unique")
 	# Deterministic: a second world of the same seed plans the same towns.
+	var prev_cv2 := WorldGenerator.continent_version
+	WorldGenerator.continent_version = 0
 	var g2 := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	WorldGenerator.continent_version = prev_cv2
 	var same := true
 	var checked := 0
 	for hw in _pairs():
@@ -267,9 +273,12 @@ func in_the_world() -> void:
 	_check(not smith.is_empty() and String(smith["type"]) == "blacksmith", "the smithy found is a blacksmith")
 	# Old layout versions (4) get neither towns nor changed roads.
 	var was := BuildingShape.layout_version
+	var prev_cv := WorldGenerator.continent_version
+	WorldGenerator.continent_version = 0
 	BuildingShape.set_layout_version(4)
 	var g4 := WorldCache.shared(SEED, runner.get("_world_cfg"))
 	_check(g4.sites.town_plans_in(AREA).is_empty() and not g4.sites.towns_on(), "layout version 4 has no towns")
+	WorldGenerator.continent_version = prev_cv
 	BuildingShape.set_layout_version(was)
 
 

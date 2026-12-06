@@ -20,7 +20,11 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _gen() -> WorldGenerator:
-	return WorldCache.shared(SEED, runner.get("_world_cfg"))
+	var prev_cv := WorldGenerator.continent_version
+	WorldGenerator.continent_version = 0
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	WorldGenerator.continent_version = prev_cv
+	return g
 
 
 static func _layout(seed_value: int, site_kind: String, kind: String) -> SettlementLayout:

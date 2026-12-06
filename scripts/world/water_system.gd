@@ -272,12 +272,13 @@ func _candidates(i: int, j: int) -> Array:
 		for attempt in _tries:
 			var s := salt + 10 + attempt * 10
 			var c := Vector2((i + _rand(i, j, s)) * _cell, (j + _rand(i, j, s + 1)) * _cell)
-			if g != null and g.continent != null and g.continent.mainland_sdf(c.x, c.y) < 80.0:
+			if g != null and g.continent != null and g.continent.mainland_sdf(c.x, c.y) < 45.0:
 				continue
 			var lake := _shape(i, j, s + 2, c, slot)
 			if lake.is_empty():
 				continue
-			if c.length() < float(lake["ext"]) + _origin_clear:
+			var origin_clear := 210.0 if (g != null and g.continent != null) else _origin_clear
+			if c.length() < float(lake["ext"]) + origin_clear:
 				continue
 			if g != null and g.continent != null:
 				var coast_ok := true
@@ -574,7 +575,7 @@ func _river_ok(pts: PackedFloat32Array, a: Dictionary, b: Dictionary, others: Ar
 	var ends: Array = [a]
 	if not b.is_empty():
 		ends.append(b)
-	var origin_r2 := _origin_clear * 0.5
+	var origin_r2 := (210.0 if g.continent != null else _origin_clear) * 0.5
 	for k in n:
 		var px := pts[k * 3]
 		var py := pts[k * 3 + 1]

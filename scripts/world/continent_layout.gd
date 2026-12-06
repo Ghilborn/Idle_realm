@@ -860,7 +860,7 @@ func _place_home_city(s: int) -> void:
 			if absf(_local_to_lonlat(p_shore.x, p_shore.y).y) >= max_lat:
 				continue
 			var n_sea := _sea_normal_local(p_shore.x, p_shore.y)
-			for d_inland: float in [32.0, 38.0, 44.0]:
+			for d_inland: float in [75.0, 80.0, 86.0, 92.0]:
 				var cand := (p_shore - n_sea * d_inland).round()
 				var score := _evaluate_home_candidate(cand, p_shore, n_sea, prefer_side, tier)
 				if score > best_score:
@@ -892,13 +892,12 @@ func _evaluate_home_candidate(cand: Vector2, p_shore: Vector2, n_sea: Vector2, p
 	if absf(ll.y) >= max_lat:
 		return -1e9
 
-	var core_r := 36.0 if tier < 2 else 28.0
-	if _mainland_sdf_local(cand.x, cand.y) <= 6.0:
+	if _mainland_sdf_local(cand.x, cand.y) < 74.0:
 		return -1e9
-	for r: float in [14.0, 26.0, core_r]:
-		for k in 12:
-			var a := TAU * float(k) / 12.0
-			if _mainland_sdf_local(cand.x + cos(a) * r, cand.y + sin(a) * r) <= 0.0:
+	for r: float in [24.0, 48.0, 72.0]:
+		for k in 16:
+			var a := TAU * float(k) / 16.0
+			if _mainland_sdf_local(cand.x + cos(a) * r, cand.y + sin(a) * r) <= 2.0:
 				return -1e9
 
 	# Harbor exit to open sea
@@ -956,23 +955,54 @@ func _evaluate_home_candidate(cand: Vector2, p_shore: Vector2, n_sea: Vector2, p
 		if not has_mtn_room:
 			return -1e9
 
-	# 240x240 Home City box ocean share in [0.18, 0.34]
+	# 240x240 Home City box ocean share in [0.12, 0.24], with largest contiguous sea component >= 11.5%
+	# so SettlementLayout._find_sea() (which requires a single >10% component) always finds the sea.
+	const BOX_N := 21
+	var sea_grid := PackedByteArray()
+	sea_grid.resize(BOX_N * BOX_N)
 	var sea_cnt := 0
-	var tot_cnt := 0
-	var box_step := 12
-	var by := -120
-	while by <= 120:
-		var bx := -120
-		while bx <= 120:
-			tot_cnt += 1
+	for gy in BOX_N:
+		var by := -120 + gy * 12
+		for gx in BOX_N:
+			var bx := -120 + gx * 12
 			if _mainland_sdf_local(cand.x + float(bx), cand.y + float(by)) <= 0.0:
+				sea_grid[gy * BOX_N + gx] = 1
 				sea_cnt += 1
-			bx += box_step
-		by += box_step
+	var tot_cnt := BOX_N * BOX_N
 	var sea_share := float(sea_cnt) / float(tot_cnt)
-	var min_sea := 0.18 if tier < 2 else 0.12
-	var max_sea := 0.335 if tier < 2 else 0.42
+	var min_sea := 0.12 if tier < 2 else 0.115
+	var max_sea := 0.24 if tier < 2 else 0.28
 	if sea_share < min_sea or sea_share > max_sea:
+		return -1e9
+	var max_comp := 0
+	var vis := PackedByteArray()
+	vis.resize(tot_cnt)
+	for s_idx in tot_cnt:
+		if sea_grid[s_idx] == 0 or vis[s_idx] == 1:
+			continue
+		vis[s_idx] = 1
+		var q: Array[int] = [s_idx]
+		var qh := 0
+		while qh < q.size():
+			var cur := q[qh]
+			qh += 1
+			var cx := cur % BOX_N
+			var cy := cur / BOX_N
+			if cx > 0 and sea_grid[cur - 1] == 1 and vis[cur - 1] == 0:
+				vis[cur - 1] = 1
+				q.append(cur - 1)
+			if cx + 1 < BOX_N and sea_grid[cur + 1] == 1 and vis[cur + 1] == 0:
+				vis[cur + 1] = 1
+				q.append(cur + 1)
+			if cy > 0 and sea_grid[cur - BOX_N] == 1 and vis[cur - BOX_N] == 0:
+				vis[cur - BOX_N] = 1
+				q.append(cur - BOX_N)
+			if cy + 1 < BOX_N and sea_grid[cur + BOX_N] == 1 and vis[cur + BOX_N] == 0:
+				vis[cur + BOX_N] = 1
+				q.append(cur + BOX_N)
+		if q.size() > max_comp:
+			max_comp = q.size()
+	if float(max_comp) / float(tot_cnt) < 0.115:
 		return -1e9
 
 	var tang := Vector2(-n_sea.y, n_sea.x)
@@ -981,7 +1011,7 @@ func _evaluate_home_candidate(cand: Vector2, p_shore: Vector2, n_sea: Vector2, p
 	var concavity := clampf((flank_l + flank_r) * 5.0, -0.8, 1.8)
 	var lat_score := 1.0 - clampf(absf(ll.y) / 0.18, 0.0, 1.4)
 	var lon_pen := maxf(0.0, absf(ll.x) - 0.52) * 4.5
-	var share_score := 1.0 - absf(sea_share - 0.25) * 6.0
+	var share_score := 1.0 - absf(sea_share - 0.17) * 8.0
 	var side_score := 0.40 if (ll.x * prefer_side > 0.0) else 0.0
 	return concavity * 2.2 + lat_score * 1.9 + share_score * 1.6 + side_score - lon_pen
 
@@ -1029,8 +1059,8 @@ func _calibrate_islets() -> void:
 func _place_starter_mountain_and_mine() -> void:
 	var home_inland := -home_sea_dir
 	var gates: Array[Vector2i] = []
-	for deg: float in [0.0, 25.0, -25.0]:
-		gates.append(Vector2i((home_inland.rotated(deg_to_rad(deg)) * 65.0).round()))
+	for deg: float in [-18.0, 0.0, 18.0]:
+		gates.append(Vector2i((home_inland.rotated(deg_to_rad(deg)) * 68.0).round()))
 
 	var best_score := -1e9
 	var best_center := Vector2i(int(roundf(home_inland.x * 124.0)), int(roundf(home_inland.y * 124.0)))
@@ -1040,9 +1070,9 @@ func _place_starter_mountain_and_mine() -> void:
 	var best_dist := 999.0
 
 	for tier in 2:
-		for deg: float in [-35.0, -24.0, -12.0, 0.0, 12.0, 24.0, 35.0]:
+		for deg: float in [-45.0, -35.0, -24.0, -12.0, 0.0, 12.0, 24.0, 35.0, 45.0]:
 			var dir := home_inland.rotated(deg_to_rad(deg))
-			for dist_c: float in [116.0, 122.0, 128.0, 134.0]:
+			for dist_c: float in [120.0, 128.0, 136.0, 144.0, 152.0, 160.0, 168.0, 178.0]:
 				for rad: float in [24.0, 27.0, 30.0]:
 					var cand_c := Vector2i((dir * dist_c).round())
 					starter_mountain_center = cand_c
@@ -1079,9 +1109,10 @@ func _place_starter_mountain_and_mine() -> void:
 					if _raw_starter_mountain_sdf(float(mc.x), float(mc.y - 1)) <= 0.0:
 						continue
 
-					# Require outside 240x240 Home City box (`town.contains`) on Tier 0 so POI renders cleanly
-					var outside_city_box := maxi(absi(mc.x), absi(mc.y)) >= 127
-					if tier == 0 and not outside_city_box:
+					# Require outside 240x240 Home City box (+20t margin on Tier 0) so POI never overlaps home town
+					var min_box := 140 if tier == 0 else 128
+					var outside_city_box := maxi(absi(mc.x), absi(mc.y)) >= min_box
+					if not outside_city_box:
 						continue
 
 					var pad_ok := true
@@ -1101,7 +1132,7 @@ func _place_starter_mountain_and_mine() -> void:
 					var near_d := 1e9
 					for g in gates:
 						near_d = minf(near_d, Vector2(mc - g).length())
-					var max_gate_d := 96.0 if tier == 0 else 100.0
+					var max_gate_d := 76.0 if tier == 0 else 86.0
 					if near_d > max_gate_d or near_d < 30.0:
 						continue
 
@@ -1110,7 +1141,7 @@ func _place_starter_mountain_and_mine() -> void:
 					var ry_rem := posmod(mc.y, 96)
 					var seam_bonus := 8.0 if (rx_rem >= 10 and rx_rem <= 85 and ry_rem >= 10 and ry_rem <= 85) else 0.0
 					var box_bonus := 25.0 if outside_city_box else 0.0
-					var score := 100.0 - absf(near_d - 74.0) - absf(deg) * 0.18 + seam_bonus + box_bonus
+					var score := 100.0 - absf(near_d - 58.0) - absf(deg) * 0.6 + seam_bonus + box_bonus
 					if score > best_score:
 						best_score = score
 						best_center = cand_c

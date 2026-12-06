@@ -116,6 +116,8 @@ func build_town_wall(rng: RandomNumberGenerator) -> bool:
 		for hm in harmonics:
 			f += hm.y * sin(hm.x * th + hm.z)
 		r[a] = lay.radius * f
+	var min_r := PackedFloat32Array()
+	min_r.resize(samples)
 	for rect in [lay.compound_rect.grow(4), lay.market_rect.grow(6)]:
 		for corner in [rect.position, Vector2i(rect.end.x, rect.position.y), rect.end, Vector2i(rect.position.x, rect.end.y)]:
 			var v := Vector2(corner) - centre
@@ -124,8 +126,11 @@ func build_town_wall(rng: RandomNumberGenerator) -> bool:
 			for a in samples:
 				var delta := absf(angle_difference(a * TAU / samples, ang))
 				if delta < 0.6:
-					r[a] = maxf(r[a], dist * (1.0 - delta * delta * 0.5))
-	# Stay back from the sea: the strip between is the harbour.
+					var req := dist * (1.0 - delta * delta * 0.5)
+					r[a] = maxf(r[a], req)
+					min_r[a] = maxf(min_r[a], req)
+	# Stay back from the sea: the strip between is the harbour, but never pull back into the
+	# castle compound or market square.
 	var margin := float(t.get("sea_margin", 8))
 	for a in samples:
 		var dir := Vector2.from_angle(a * TAU / samples)
@@ -133,7 +138,7 @@ func build_town_wall(rng: RandomNumberGenerator) -> bool:
 		while tt < r[a]:
 			var c := Vector2i((centre + dir * tt).round())
 			if lay.has(c) and lay.sea[lay.idx(c)] == 1:
-				r[a] = maxf(lay.radius * 0.45, tt - margin)
+				r[a] = maxf(maxf(lay.radius * 0.45, min_r[a]), tt - margin)
 				break
 			tt += 1.0
 		r[a] = minf(r[a], cap)
@@ -144,8 +149,10 @@ func build_town_wall(rng: RandomNumberGenerator) -> bool:
 	var jit: Array[float] = []
 	for k in 16:
 		jit.append(rng.randf_range(-0.15, 0.15))
+	var keep_out_c := lay.compound_rect.grow(3)
+	var keep_out_m := lay.market_rect.grow(3)
 	var avoid := func(c: Vector2i) -> bool:
-		return lay.has(c) and lay.sea[lay.idx(c)] == 1
+		return (lay.has(c) and lay.sea[lay.idx(c)] == 1) or keep_out_c.has_point(c) or keep_out_m.has_point(c)
 	var grow := 1.0
 	var verts: Array[Vector2i] = []
 	var masks: Array[PackedByteArray] = []

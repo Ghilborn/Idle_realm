@@ -17,7 +17,11 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _gen() -> WorldGenerator:
-	return WorldCache.shared(SEED, runner.get("_world_cfg"))
+	var prev_cv := WorldGenerator.continent_version
+	WorldGenerator.continent_version = 0
+	var g := WorldCache.shared(SEED, runner.get("_world_cfg"))
+	WorldGenerator.continent_version = prev_cv
+	return g
 
 
 ## The three levels: trade roads 3 wide, roads 2, paths 1; kind_at agrees with width_at; the
@@ -173,6 +177,8 @@ func paths_share_trunks() -> void:
 ## join them all (a tree, plus a loop only where the way round is long), for several seeds.
 func network_connected() -> void:
 	var was := BuildingShape.layout_version
+	var prev_cv := WorldGenerator.continent_version
+	WorldGenerator.continent_version = 0
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)
 	for sd in [12, 7, 31]:
 		var g := WorldCache.shared(sd, runner.get("_world_cfg"))
@@ -211,6 +217,7 @@ func network_connected() -> void:
 		for hw in g.sites.highways_near(Rect2i(-3000, -3000, 6000, 6000)):
 			same = same and g2.sites.highway_linked(hw["b"], hw["a"])
 		_check(same, "seed %d: the pairs are the same in any order of asking" % sd)
+	WorldGenerator.continent_version = prev_cv
 	BuildingShape.set_layout_version(was)
 
 

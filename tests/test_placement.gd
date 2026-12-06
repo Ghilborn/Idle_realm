@@ -31,13 +31,19 @@ var _city_world: WorldGenerator
 
 func _city_gen() -> WorldGenerator:
 	if _city_world == null:
+		var prev_cv := WorldGenerator.continent_version
+		WorldGenerator.continent_version = 0
 		_city_world = WorldCache.shared(CITY_SEED, _cfg())
+		WorldGenerator.continent_version = prev_cv
 	return _city_world
 
 
 func _gen() -> WorldGenerator:
 	if _world == null:
+		var prev_cv := WorldGenerator.continent_version
+		WorldGenerator.continent_version = 0
 		_world = WorldCache.shared(SEED, _cfg())
+		WorldGenerator.continent_version = prev_cv
 	return _world
 
 
@@ -62,6 +68,8 @@ static func _planned_villages(g: WorldGenerator) -> Array[Dictionary]:
 
 ## The same seed gives the same cities and villages; another seed gives others.
 func determinism() -> void:
+	var prev_cv := WorldGenerator.continent_version
+	WorldGenerator.continent_version = 0
 	var a := _gen()
 	var b := WorldCache.shared(SEED, _cfg())
 	var pa := a.sites.city_plans_in(AREA)
@@ -83,6 +91,7 @@ func determinism() -> void:
 	var other := WorldCache.shared(SEED + 1, _cfg())
 	var po := other.sites.city_plans_in(AREA)
 	_check(po.is_empty() or pa.is_empty() or po[0]["center"] != pa[0]["center"], "another seed puts cities elsewhere")
+	WorldGenerator.continent_version = prev_cv
 
 
 ## Cities are rare and far apart; villages do not spawn in the 3-biome world.

@@ -422,9 +422,12 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 				var t := int(p["cells"].get(cell, -1))
 				if t == -1 or t == WorldGenerator.Tile.GRASS:
 					_put(p, cell, WorldGenerator.Tile.ROAD)
-	# Keep clear of the home town and of quarries (exempt guaranteed Starter Mine).
+	# Keep clear of the home town and of quarries (Starter Mine only exempt from quarry/margin checks, never from home town rect).
 	var rect: Rect2i = p["rect"]
-	if not is_starter_mine:
+	if is_starter_mine:
+		if g.town.clearing.intersects(rect):
+			return {}
+	else:
 		if g.is_finite_continent():
 			for corner in [rect.position, rect.end - Vector2i.ONE, Vector2i(rect.position.x, rect.end.y - 1), Vector2i(rect.end.x - 1, rect.position.y)]:
 				if not g.world_bounds().has_point(corner) or not g.is_mainland(corner):

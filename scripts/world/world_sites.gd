@@ -860,7 +860,7 @@ func _town_every() -> float:
 func _town_home_min() -> float:
 	var base := float(_town_cfg.get("home_min", 750))
 	var g := _g()
-	return lerpf(220.0, base, _town_scale_t()) if g != null and g.is_finite_continent() else base
+	return lerpf(290.0, base, _town_scale_t()) if g != null and g.is_finite_continent() else base
 
 
 func _town_end_margin() -> float:

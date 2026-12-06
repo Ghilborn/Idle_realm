@@ -14,6 +14,14 @@ func _check(cond: bool, msg: String) -> void:
 	runner.call("_check", cond, msg)
 
 
+func _legacy_gen(seed_value: int, cfg: Dictionary) -> WorldGenerator:
+	var prev_cv := WorldGenerator.continent_version
+	WorldGenerator.continent_version = 0
+	var g := WorldGenerator.new(seed_value, cfg)
+	WorldGenerator.continent_version = prev_cv
+	return g
+
+
 ## Biome by the OLD rule, from noise made here with the old frequencies (so this does not depend
 ## on world_gen.json's current numbers).
 func _old_biome(seed_value: int, cfg: Dictionary, c: Vector2i) -> int:
@@ -49,7 +57,7 @@ func old_saves_keep_their_biomes() -> void:
 	var d := SaveGame.read(PATH)
 	_check(int(d.get("biome_scale", 0)) == 1, "a v5 save is marked as the old biome scale")
 	_check(WorldGenerator.biome_scale == 1, "reading it selects the old biome scale")
-	var old := WorldGenerator.new(seed_value, cfg)
+	var old := _legacy_gen(seed_value, cfg)
 	var mismatches := 0
 	for y in range(-1500, 1500, 25):
 		for x in range(-1500, 1500, 25):
@@ -61,7 +69,7 @@ func old_saves_keep_their_biomes() -> void:
 	SaveGame.delete(PATH)
 	SaveGame.read(PATH)
 	_check(WorldGenerator.biome_scale == WorldGenerator.BIOME_SCALE_CURRENT, "a new game has the new biome scale")
-	var fresh := WorldGenerator.new(seed_value, cfg)
+	var fresh := _legacy_gen(seed_value, cfg)
 	var diff := 0
 	for y in range(-1500, 1500, 25):
 		for x in range(-1500, 1500, 25):
@@ -91,7 +99,7 @@ func shares() -> void:
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	var cfg: Dictionary = runner.get("_world_cfg")
 	for seed_value in [7, 11, 3, 21]:
-		var g := WorldGenerator.new(seed_value, cfg)
+		var g := _legacy_gen(seed_value, cfg)
 		var counts := [0, 0, 0]
 		var n := 0
 		for y in range(-12000, 12000, 120):
@@ -113,7 +121,7 @@ func min_width() -> void:
 	var n := 140
 	var step := 100
 	for seed_value in [7, 11, 3]:
-		var g := WorldGenerator.new(seed_value, cfg)
+		var g := _legacy_gen(seed_value, cfg)
 		var cls := PackedInt32Array()
 		cls.resize(n * n)
 		for y in n:
@@ -172,7 +180,7 @@ func min_width() -> void:
 func marsh_rules() -> void:
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	var cfg: Dictionary = runner.get("_world_cfg")
-	var g := WorldGenerator.new(7, cfg)
+	var g := _legacy_gen(7, cfg)
 	var marsh := 0
 	var swamp_water := 0
 	var other_water := 0
@@ -201,7 +209,7 @@ func marsh_rules() -> void:
 	var scales := GridPathfinder._cell_scales(PackedByteArray([WorldGenerator.Tile.GRASS, WorldGenerator.Tile.MARSH]), 2, 1)
 	_check(is_equal_approx(scales[1], g.marsh_cost()) and scales[1] > scales[0], "marsh weighs more than grass in path search")
 	WorldGenerator.biome_scale = 1
-	var old := WorldGenerator.new(7, cfg)
+	var old := _legacy_gen(7, cfg)
 	var old_marsh := 0
 	for y in range(-3000, 3000, 30):
 		for x in range(-3000, 3000, 30):
@@ -215,7 +223,7 @@ func marsh_rules() -> void:
 func cross_a_big_swamp() -> void:
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	var cfg: Dictionary = runner.get("_world_cfg")
-	var g := WorldGenerator.new(7, cfg)
+	var g := _legacy_gen(7, cfg)
 	var cp = preload("res://tests/test_coarse_path.gd").new(runner)
 	var tried := 0
 	var ok := 0
@@ -261,7 +269,7 @@ func _open_cell(g: WorldGenerator, c: Vector2i) -> Vector2i:
 func wading() -> void:
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	var cfg: Dictionary = runner.get("_world_cfg")
-	var g := WorldGenerator.new(7, cfg)
+	var g := _legacy_gen(7, cfg)
 	var marsh := Vector2i(-99999, -99999)
 	var dry := Vector2i(-99999, -99999)
 	for r in range(150, 3000, 6):
@@ -294,7 +302,7 @@ func block_cache_is_exact() -> void:
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
 	var cfg: Dictionary = runner.get("_world_cfg")
 	for seed_value in [7, 5]:
-		var g := WorldGenerator.new(seed_value, cfg)
+		var g := _legacy_gen(seed_value, cfg)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 99
 		var bad := 0

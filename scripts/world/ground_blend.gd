@@ -228,7 +228,7 @@ static func _shore_field(cell: Vector2i, own: int, around: Array[int], swamp: bo
 		elif land == NONE:
 			land = k
 	if land == NONE:
-		land = GRASS if (own == BANK or (own == WATER and bank == BANK)) else (bank if own == WATER else NONE)
+		land = bank if own == WATER else NONE
 	if land == NONE:
 		return []
 	var m := CoastField.mask_for(cell, true)

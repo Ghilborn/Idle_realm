@@ -55,10 +55,10 @@ var _grid_step := 7.8125
 var _skel_bias := 0.0
 var _biome_warp_scale := 1.0
 
-var _beach_w_min := 7.0
-var _beach_w_max := 15.0
-var _swamp_beach_w_min := 4.0
-var _swamp_beach_w_max := 8.0
+var _beach_w_min := 12.0
+var _beach_w_max := 18.0
+var _swamp_beach_w_min := 6.0
+var _swamp_beach_w_max := 11.0
 var _ocean_shelf_tiles := 90.0
 var _home_meadow_radius := 260.0
 
@@ -138,10 +138,10 @@ func _init(p_seed: int, p_world_size: int = 2000, cfg: Dictionary = {}) -> void:
 	_ocean_margin_tiles = maxf(106.0, 0.053 * float(world_size))
 	_grid_step = float(world_size) / float(GRID_N)
 
-	_beach_w_min = float(cfg.get("beach_width_min", 7.0))
-	_beach_w_max = maxf(_beach_w_min, float(cfg.get("beach_width_max", 15.0)))
-	_swamp_beach_w_min = float(cfg.get("swamp_beach_width_min", 4.0))
-	_swamp_beach_w_max = maxf(_swamp_beach_w_min, float(cfg.get("swamp_beach_width_max", 8.0)))
+	_beach_w_min = float(cfg.get("beach_width_min", 12.0))
+	_beach_w_max = maxf(_beach_w_min, float(cfg.get("beach_width_max", 18.0)))
+	_swamp_beach_w_min = float(cfg.get("swamp_beach_width_min", 6.0))
+	_swamp_beach_w_max = maxf(_swamp_beach_w_min, float(cfg.get("swamp_beach_width_max", 11.0)))
 	_ocean_shelf_tiles = maxf(16.0, float(cfg.get("ocean_shelf_tiles", 90.0)))
 	_home_meadow_radius = maxf(160.0, float(cfg.get("home_meadow_radius", 260.0)))
 

@@ -321,7 +321,22 @@ func _write_bed(chunk: Vector2i, inland: PackedFloat32Array) -> void:
 			var ocean_t := 0.0
 			if finite and not inland.is_empty():
 				ocean_t = gen.continent.ocean_shelf_depth(float(o.x + x), float(o.y + y))
+				if ocean_t > 0.001 and d > 1.2:
+					d = clampf(-gen.continent.coast_sdf(float(o.x + x), float(o.y + y)), 1.2, BED_REACH)
 			_bed_img.set_pixel(posmod(o.x + x, COAST_N), posmod(o.y + y, COAST_N), Color((d + 0.5) / 4.0, ocean_t, 0.0))
+	# Pad 1-cell border ocean_t on unwritten/cleared neighbors so linear-filtered bed_tex never blends ocean_t toward 0 on chunk edges.
+	if finite and not inland.is_empty():
+		for by in range(-1, _chunk + 1):
+			for bx in range(-1, _chunk + 1):
+				if bx >= 0 and bx < _chunk and by >= 0 and by < _chunk:
+					continue
+				var px := posmod(o.x + bx, COAST_N)
+				var py := posmod(o.y + by, COAST_N)
+				var cur := _bed_img.get_pixel(px, py)
+				if cur.g <= 0.001:
+					var ot := gen.continent.ocean_shelf_depth(float(o.x + bx), float(o.y + by))
+					if ot > 0.001:
+						_bed_img.set_pixel(px, py, Color(cur.r, ot, 0.0))
 	_bed_dirty = true
 
 

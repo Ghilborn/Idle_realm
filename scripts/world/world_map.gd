@@ -841,8 +841,8 @@ func _draw_cell(cell: Vector2i) -> void:
 				_draw_lifted_prop(cell, obj_src, obj, smooth_lift, see_through)
 			else:
 				objects.set_cell(cell, obj_src, obj)
-		elif obj != TerrainArt.NONE and obj_src == TerrainArt.SWAMP_SOURCE:
-			objects.set_cell(cell, TerrainArt.SWAMP_SOURCE, obj)  # swamp trees and decor (own sheet)
+		elif obj != TerrainArt.NONE and (obj_src == TerrainArt.SWAMP_SOURCE or obj_src == TerrainArt.BEACH_PROPS_SOURCE):
+			objects.set_cell(cell, obj_src, obj)  # swamp trees/decor or coastal beach props (own sheet)
 			meadow.erase_cell(cell)
 			crops.erase_cell(cell)
 		elif obj != TerrainArt.NONE and tile == WorldGenerator.Tile.TALL_GRASS:
@@ -1298,7 +1298,7 @@ func _draw_raised(cell: Vector2i) -> bool:
 				raised_front[level].set_cell(cell, tall_src, front)
 		elif obj_src == TerrainArt.EXTRA_SOURCE:
 			raised_objects[level].set_cell(cell, TerrainArt.EXTRA_SOURCE, TerrainArt.extra_object(generator, cell))
-		elif obj != TerrainArt.NONE and (obj_src == TerrainArt.DESERT_FLORA_SOURCE or obj_src == TerrainArt.DESERT_RUIN_SOURCE or obj_src == TerrainArt.SWAMP_SOURCE):
+		elif obj != TerrainArt.NONE and (obj_src == TerrainArt.DESERT_FLORA_SOURCE or obj_src == TerrainArt.DESERT_RUIN_SOURCE or obj_src == TerrainArt.SWAMP_SOURCE or obj_src == TerrainArt.BEACH_PROPS_SOURCE):
 			raised_objects[level].set_cell(cell, obj_src, obj)
 		elif obj != TerrainArt.NONE:
 			raised_objects[level].set_cell(cell, TerrainArt.SOURCE, obj, TerrainArt.object_alt(generator, cell, tile))

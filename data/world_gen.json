@@ -11,10 +11,10 @@
 	"_continent": "Continent version 1 (new worlds; old saves keep continent_version 0): finite ocean-framed continent of `world_size` x `world_size` tiles with 4 organic archetypes, coastal Home City harbor at (0, 0), Starter Mountain & Mine <= 100 tiles from gate, sand beaches, ocean shelf gradient, and data-driven warped macro-biomes (`macro_biomes`).",
 	"continent": {
 		"world_size": 2000,
-		"beach_width_min": 7.0,
-		"beach_width_max": 15.0,
-		"swamp_beach_width_min": 4.0,
-		"swamp_beach_width_max": 8.0,
+		"beach_width_min": 12.0,
+		"beach_width_max": 18.0,
+		"swamp_beach_width_min": 6.0,
+		"swamp_beach_width_max": 11.0,
 		"ocean_shelf_tiles": 90.0,
 		"home_meadow_radius": 260.0,
 		"macro_biomes": [

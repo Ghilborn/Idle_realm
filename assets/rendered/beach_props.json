@@ -1,0 +1,118 @@
+{
+ "scale": 2.0,
+ "cell": 128,
+ "frames": {
+  "boat_wreck_prow": {
+   "cell": [
+    0,
+    0
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "ground": [
+    53,
+    34
+   ]
+  },
+  "boat_wreck_stern": {
+   "cell": [
+    1,
+    0
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "ground": [
+    55,
+    52
+   ]
+  },
+  "seaweed_kelp_a": {
+   "cell": [
+    2,
+    0
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "ground": [
+    30,
+    13
+   ]
+  },
+  "seaweed_kelp_b": {
+   "cell": [
+    3,
+    0
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "ground": [
+    28,
+    13
+   ]
+  },
+  "seaweed_ribbon": {
+   "cell": [
+    4,
+    0
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "ground": [
+    30,
+    13
+   ]
+  },
+  "shell_cluster": {
+   "cell": [
+    5,
+    0
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "ground": [
+    23,
+    13
+   ]
+  },
+  "shell_conch": {
+   "cell": [
+    6,
+    0
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "ground": [
+    16,
+    13
+   ]
+  },
+  "shell_scallop": {
+   "cell": [
+    7,
+    0
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "ground": [
+    18,
+    14
+   ]
+  }
+ }
+}

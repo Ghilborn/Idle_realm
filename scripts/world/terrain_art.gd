@@ -299,6 +299,9 @@ static func build_tile_set() -> TileSet:
 	desert_ruin_ready = _rendered and _load_frame_sheet(DESERT_RUIN_SHEET, DESERT_RUIN_JSON, desert_ruin_frames, desert_ruin_names)
 	if desert_ruin_ready:
 		ts.add_source(_frame_sheet_source(DESERT_RUIN_SHEET, desert_ruin_frames), DESERT_RUIN_SOURCE)
+	beach_props_ready = _rendered and _load_frame_sheet(BEACH_PROPS_SHEET, BEACH_PROPS_JSON, beach_props_frames, beach_props_names)
+	if beach_props_ready:
+		ts.add_source(_frame_sheet_source(BEACH_PROPS_SHEET, beach_props_frames), BEACH_PROPS_SOURCE)
 	return ts
 
 
@@ -789,10 +792,10 @@ static func _ground_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vect
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)
 		WorldGenerator.Tile.BUILDING when gen.interiors.tile_override(cell) == WorldGenerator.Tile.BUILDING:
 			return _pick(FLOOR, r) if _rendered else _pick(DIRT, r)  # the floor under indoor furniture (14.4)
-		WorldGenerator.Tile.SAND when _rendered and WaterView.active and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW and field_tile(gen, cell) == NONE and not gen.town.contains(cell) and not gen.is_quarry(cell):
+		WorldGenerator.Tile.SAND when _rendered and WaterView.active and gen.biome_at(cell) == WorldGenerator.Biome.MEADOW and field_tile(gen, cell) == NONE and not gen.town.contains(cell) and not gen.is_quarry(cell) and not (gen.is_finite_continent() and gen.continent.is_beach(cell)):
 			return _pick(GRASS, r)  # a meadow bank is grass under its carpet; the sand rim is the coast's (GroundBlend paints it from CoastField)
 		WorldGenerator.Tile.SAND when _rendered and field_tile(gen, cell) == NONE:
-			if gen.biome_at(cell) == WorldGenerator.Biome.DESERT and not gen.is_quarry(cell):
+			if (gen.biome_at(cell) == WorldGenerator.Biome.DESERT or (gen.is_finite_continent() and gen.continent.is_beach(cell))) and not gen.is_quarry(cell):
 				return desert_sand_tile(cell)
 			return _pick(SHORE_SAND if gen.biome_at(cell) in SAND_BIOMES and not gen.is_quarry(cell) else DIRT, r)
 		WorldGenerator.Tile.BUILDING when _rendered and gen.biome_at(cell) == WorldGenerator.Biome.DESERT and ((gen.desert_oases != null and gen.desert_oases.ruin_blocks(cell)) or String(gen.pois.poi_at(cell).get("type", "")) == "corrupted_oasis"):
@@ -930,6 +933,10 @@ static func object_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vecto
 			# into the carpet (edge masks, like the long carpet).
 			return _tall_tile(gen, cell)
 		WorldGenerator.Tile.GRASS, WorldGenerator.Tile.SAND:
+			if tile == WorldGenerator.Tile.SAND and beach_props_ready:
+				var bname := beach_scatter(gen, cell)
+				if bname != "" and beach_props_frames.has(bname):
+					return beach_props_cell(bname)
 			var biome := gen.biome_at(cell)
 			if biome == WorldGenerator.Biome.DESERT:
 				if tile == WorldGenerator.Tile.SAND and _rendered and field_tile(gen, cell) != NONE:
@@ -1069,6 +1076,8 @@ static func overlays(gen: WorldGenerator, cell: Vector2i, tile: int) -> Array[in
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.FLOOR, WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:
 			return out
 	var biome := gen.biome_at(cell)
+	if tile == WorldGenerator.Tile.SAND and gen.is_finite_continent() and gen.continent.is_beach(cell) and field_tile(gen, cell) == NONE and not gen.town.contains(cell):
+		return out
 	if biome == WorldGenerator.Biome.MEADOW and (tile != WorldGenerator.Tile.ROAD or road_edge(gen, cell)):
 		out.append(GroundBlend.BLOOM)  # (a trade road's edge cell: grass ground like the grass beside it)
 	if biome == WorldGenerator.Biome.DESERT and gen.desert_oases != null and town_at(gen, cell) == null and not gen.is_quarry(cell) \
@@ -1082,6 +1091,10 @@ static func overlays(gen: WorldGenerator, cell: Vector2i, tile: int) -> Array[in
 
 ## Which atlas source a cell's object comes from (desert flora/ruins, swamp flora, meadow flowers).
 static func object_source(gen: WorldGenerator, cell: Vector2i, tile: int) -> int:
+	if beach_props_ready and tile == WorldGenerator.Tile.SAND and not (_plantable(tile) and plant_at(gen, cell) > 0):
+		var bname := beach_scatter(gen, cell)
+		if bname != "" and beach_props_frames.has(bname):
+			return BEACH_PROPS_SOURCE
 	var biome := gen.biome_at(cell)
 	if biome == WorldGenerator.Biome.DESERT:
 		if desert_ruin_ready and tile == WorldGenerator.Tile.BUILDING and gen.desert_oases != null:
@@ -1425,6 +1438,8 @@ static func _v4_long_tile(gen: WorldGenerator, cell: Vector2i) -> Vector2i:
 static func grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	if not _rendered or not ResourceLoader.exists(GRASS_SHEET):
 		return NONE
+	if tile == WorldGenerator.Tile.SAND and gen.is_finite_continent() and gen.continent.is_beach(cell) and field_tile(gen, cell) == NONE and not gen.town.contains(cell):
+		return NONE
 	if tile == WorldGenerator.Tile.ROAD and road_edge(gen, cell):
 		return NONE if gen.biome_at(cell) == WorldGenerator.Biome.DESERT else grass_cell(V4_SHORT + _v4_phase(cell, 3))  # a trade road's edge cell: short grass, the setts drawn over it
 	if gen.biome_at(cell) == WorldGenerator.Biome.SWAMP and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
@@ -1657,6 +1672,53 @@ static var desert_ruin_ready := false
 static var desert_ruin_frames := {}
 static var desert_ruin_names := {}
 
+## Source 11: Naturalistic medieval coastal beach props (shells, washed-up kelp/seaweed, boat wreckage).
+const BEACH_PROPS_SOURCE := 11
+const BEACH_PROPS_SHEET := "res://assets/rendered/beach_props.png"
+const BEACH_PROPS_JSON := "res://assets/rendered/beach_props.json"
+static var beach_props_ready := false
+static var beach_props_frames := {}
+static var beach_props_names := {}
+const BEACH_SHELL_NAMES: Array[String] = ["shell_conch", "shell_scallop", "shell_cluster"]
+const BEACH_SEAWEED_NAMES: Array[String] = ["seaweed_kelp_a", "seaweed_kelp_b", "seaweed_ribbon"]
+const BEACH_WRECK_NAMES: Array[String] = ["boat_wreck_prow", "boat_wreck_stern"]
+
+
+static func beach_props_cell(name: String) -> Vector2i:
+	return beach_props_frames[name]["cell"]
+
+
+## Deterministic seeded beach scatter for walkable wilderness sandy beach cells.
+static func beach_scatter(gen: WorldGenerator, cell: Vector2i) -> String:
+	if not (gen.is_finite_continent() and gen.continent.is_beach(cell)):
+		return ""
+	if town_at(gen, cell) != null or gen.town.contains(cell) or gen.is_quarry(cell):
+		return ""
+	if gen.pois != null and not gen.pois.poi_at(cell).is_empty():
+		return ""
+	if field_tile(gen, cell) != NONE:
+		return ""
+	var sdf: float = gen.continent.coast_sdf(float(cell.x), float(cell.y))
+	# Rare scenic washed-up boat wreckage (~0.4% chance, grid-spaced in 16x16 blocks so wrecks never clump).
+	if sdf >= 2.5 and sdf <= 13.5:
+		var bx := floori(float(cell.x) / 16.0)
+		var by := floori(float(cell.y) / 16.0)
+		var bcell := Vector2i(bx, by)
+		var ox := 2 + int(floor(gen.cell_random(bcell, 89) * 12.0))
+		var oy := 2 + int(floor(gen.cell_random(bcell, 90) * 12.0))
+		if cell.x == bx * 16 + ox and cell.y == by * 16 + oy:
+			if gen.cell_random(cell, 91) < 0.95:
+				return BEACH_WRECK_NAMES[0 if gen.cell_random(cell, 92) < 0.5 else 1]
+	# Washed-up kelp/seaweed mostly near the tide line (coast_sdf 0.8..5.5, ~9% chance).
+	if sdf >= 0.8 and sdf <= 5.5 and gen.cell_random(cell, 93) < 0.09:
+		var kidx := mini(BEACH_SEAWEED_NAMES.size() - 1, int(floor(gen.cell_random(cell, 94) * BEACH_SEAWEED_NAMES.size())))
+		return BEACH_SEAWEED_NAMES[kidx]
+	# Shells scattered across lower/mid beach (coast_sdf 1.5..14.0, ~7% chance).
+	if sdf >= 1.5 and sdf <= 14.0 and gen.cell_random(cell, 95) < 0.07:
+		var sidx := mini(BEACH_SHELL_NAMES.size() - 1, int(floor(gen.cell_random(cell, 96) * BEACH_SHELL_NAMES.size())))
+		return BEACH_SHELL_NAMES[sidx]
+	return ""
+
 
 ## Seamless 3x2 torus desert sand tile, reusing existing terrain.png SHORE_SAND (zero duplication).
 static func desert_sand_tile(cell: Vector2i) -> Vector2i:
@@ -1753,6 +1815,8 @@ static func desert_tree_name(gen: WorldGenerator, cell: Vector2i) -> String:
 ## and dissolves the outer edge smoothly tuft-by-tuft using WorldMap's continuous oasis_mask_tex!
 static func oasis_grass_tile(gen: WorldGenerator, cell: Vector2i, tile: int) -> Vector2i:
 	if not _rendered or not ResourceLoader.exists(GRASS_SHEET):
+		return NONE
+	if tile == WorldGenerator.Tile.SAND and gen.is_finite_continent() and gen.continent.is_beach(cell) and field_tile(gen, cell) == NONE and not gen.town.contains(cell):
 		return NONE
 	if gen.biome_at(cell) != WorldGenerator.Biome.DESERT or gen.desert_oases == null:
 		return NONE

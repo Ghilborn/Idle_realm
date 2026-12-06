@@ -171,7 +171,13 @@ func _colour_some(t0: int, budget_usec: int) -> bool:
 static func tile_color(gen: WorldGenerator, cell: Vector2i, tile: int) -> Color:
 	var ground: Color = BIOME_GROUND[gen.biome_at(cell)] if not Dungeons.is_dungeon(cell) else Color("5a5248")
 	match tile:
-		WorldGenerator.Tile.WATER: return Color("2f5e9a")
+		WorldGenerator.Tile.WATER:
+			if gen.is_finite_continent() and gen.is_ocean(cell):
+				var shelf := gen.continent.ocean_shelf_depth(float(cell.x), float(cell.y))
+				if shelf < 0.35:
+					return Color("29a6b0").lerp(Color("1c689c"), shelf / 0.35)
+				return Color("1c689c").lerp(Color("0c2754"), (shelf - 0.35) / 0.65)
+			return Color("2f5e9a")
 		WorldGenerator.Tile.MARSH: return Color("3f7d86")
 		WorldGenerator.Tile.SAND: return Color("b39a62")
 		WorldGenerator.Tile.TREE: return ground.darkened(0.35)
@@ -209,6 +215,10 @@ func _draw() -> void:
 		if (origin - _center).length() > reach:
 			continue
 		draw_texture_rect(_textures[chunk], Rect2(origin, Vector2(cs, cs)), false)
+	if not mini and not underground and world.generator.is_finite_continent():
+		var wb := world.generator.world_bounds()
+		if wb.has_area():
+			draw_rect(Rect2(Vector2(wb.position), Vector2(wb.size)), Color(0.55, 0.72, 0.88, 0.22), false, maxf(1.5 / zoom, 1.0))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if not underground:
 		_draw_markers()
@@ -221,7 +231,7 @@ func _draw() -> void:
 		return
 	_draw_selection()
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(10, 26), "Underground" if underground else "N ↗", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.6))
+	draw_string(font, Vector2(10, 26), "Underground" if underground else "N ↑", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.6))
 
 
 func _draw_markers() -> void:
@@ -303,6 +313,11 @@ func _pan(rel: Vector2) -> void:
 	var dx := rel.x / zoom
 	var dy := rel.y / (zoom * 0.5)
 	_center -= Vector2((dx + dy) / 2.0, (dy - dx) / 2.0)
+	if world != null and world.generator.is_finite_continent() and (hero == null or not hero.in_dungeon()):
+		var wb := world.generator.world_bounds().grow(80)
+		if wb.has_area():
+			_center.x = clampf(_center.x, float(wb.position.x), float(wb.end.x))
+			_center.y = clampf(_center.y, float(wb.position.y), float(wb.end.y))
 	queue_redraw()
 
 

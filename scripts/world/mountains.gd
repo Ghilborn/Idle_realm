@@ -23,6 +23,7 @@ var core_span := 0.5  # field range over which it climbs
 var max_town_distance := 400.0  # every home town has a mountain within this many tiles (about two or three minutes' walk)
 var _bump_at := Vector2.ZERO  # a mountain added near the town when the noise left none close
 var _bump_on := false
+var continent: ContinentLayout = null
 
 # Biome scale 2 (new worlds): winding mountain bands instead of blobs (see _depth). Saves from before keep the blobs.
 var _ranges := false
@@ -40,7 +41,8 @@ var _valley := FastNoiseLite.new()
 var _crag := FastNoiseLite.new()
 
 
-func _init(world_seed: int, cfg: Dictionary) -> void:
+func _init(world_seed: int, cfg: Dictionary, p_continent: ContinentLayout = null) -> void:
+	continent = p_continent
 	threshold = GameData.num(cfg, "threshold", threshold)
 	town_clear = GameData.num(cfg, "town_clear", town_clear)
 	valley_width = GameData.num(cfg, "valley_width", valley_width)
@@ -56,7 +58,9 @@ func _init(world_seed: int, cfg: Dictionary) -> void:
 	_setup(_valley, world_seed + 77377, GameData.num(cfg, "valley_frequency", 0.007), 2, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
 	_setup(_crag, world_seed + 5557, GameData.num(cfg, "crag_frequency", 0.085), 3, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
 	max_town_distance = GameData.num(cfg, "max_town_distance", max_town_distance)
-	if WorldGenerator.biome_scale >= 2 and cfg.has("ranges"):
+	if continent != null and (cfg.has("continent_ranges") or cfg.has("ranges")):
+		_setup_continent_ranges(world_seed, cfg)
+	elif WorldGenerator.biome_scale >= 2 and cfg.has("ranges"):
 		_setup_ranges(world_seed, cfg)
 	_ensure_near_mountain(world_seed)
 
@@ -172,6 +176,10 @@ func nearest_rock(from: Vector2i, max_dist: int = 500, step: int = 8) -> Vector2
 ## If the noise puts no mountain within `max_town_distance` of the home town, raise one in a
 ## seed-chosen direction just beyond the cleared ring, so no hero has a long trek to the hills.
 func _ensure_near_mountain(world_seed: int) -> void:
+	if continent != null:
+		_bump_at = Vector2(continent.starter_mountain_center)
+		_bump_on = false  # Starter Mountain is stamped directly via continent.starter_mountain_sdf()
+		return
 	var r := nearest_rock(Vector2i.ZERO, int(max_town_distance), 8)
 	if r != Vector2i(99999, 99999):
 		return
@@ -274,9 +282,58 @@ func _setup_ranges(world_seed: int, cfg: Dictionary) -> void:
 	_drop = GameData.num(rc, "mask_drop", _drop)
 
 
+func _setup_continent_ranges(world_seed: int, cfg: Dictionary) -> void:
+	var rc: Dictionary = cfg.get("continent_ranges", cfg.get("ranges", {}))
+	_ranges = true
+	var fwd_scale := float(continent.world_size) / 2000.0
+	var inv_scale := 2000.0 / float(continent.world_size)
+	_unit = GameData.num(rc, "depth_unit", 65.0) * fwd_scale
+	foothill = GameData.num(rc, "foothill", foothill)
+	core = GameData.num(rc, "core", core)
+	var wf := GameData.num(rc, "warp_freq", 0.00135) * inv_scale
+	var wa := GameData.num(rc, "warp_amp", 215.0) * fwd_scale
+	_setup(_n1, world_seed + 90051, GameData.num(rc, "line_freq", 0.00105) * inv_scale, int(rc.get("line_octaves", 2)), FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	_setup(_n2, world_seed + 90052, GameData.num(rc, "line_freq2", 0.00128) * inv_scale, int(rc.get("line_octaves", 2)), FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	for n in [_n1, _n2]:
+		var nn: FastNoiseLite = n
+		nn.fractal_gain = 0.45
+		nn.domain_warp_enabled = true
+		nn.domain_warp_type = FastNoiseLite.DOMAIN_WARP_SIMPLEX
+		nn.domain_warp_amplitude = wa
+		nn.domain_warp_frequency = wf
+		nn.domain_warp_fractal_type = FastNoiseLite.DOMAIN_WARP_FRACTAL_PROGRESSIVE
+		nn.domain_warp_fractal_octaves = int(rc.get("warp_octaves", 2))
+	_nm.seed = world_seed + 90053
+	_setup(_nm, world_seed + 90053, GameData.num(rc, "mask_freq", 0.00088) * inv_scale, 1, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	_setup(_ng, world_seed + 90054, GameData.num(rc, "gap_freq", 0.00245) * inv_scale, 1, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	_setup(_nr, world_seed + 90055, GameData.num(rc, "rough_freq", 0.0075) * inv_scale, 3, FastNoiseLite.TYPE_SIMPLEX_SMOOTH)
+	_nr.fractal_lacunarity = 2.5
+	_nr.fractal_gain = 0.55
+	_w1 = GameData.num(rc, "width1", 0.096)
+	_w2 = GameData.num(rc, "width2", 0.096)
+	_k1 = GameData.num(rc, "scale1", 680.0) * fwd_scale
+	_k2 = GameData.num(rc, "scale2", 680.0) * fwd_scale
+	_m0 = GameData.num(rc, "mask_start", -0.22)
+	_ms = GameData.num(rc, "mask_span", 0.60)
+	_g_half = GameData.num(rc, "gap_half", 0.055)
+	_kg = GameData.num(rc, "gap_scale", 460.0) * fwd_scale
+	_rough_amp = GameData.num(rc, "rough", 24.0) * fwd_scale
+	_slope = GameData.num(rc, "slope_bound", 5.5)
+	_drop = GameData.num(rc, "mask_drop", 95.0) * fwd_scale
+	_edge_margin = maxf(46.0, 48.0 * fwd_scale)
+
+
 ## Signed depth in tiles: positive inside a range, negative outside (about -1000 when far from any). A pure
 ## function of the seed.
 func _depth(x: float, y: float) -> float:
+	if continent != null and (x >= float(Dungeons.BASE_X) or x <= float(Upstairs.UP_X)):
+		return -1000.0
+	var coast_d := 1000.0
+	if continent != null:
+		coast_d = continent.coast_sdf(x, y)
+		if coast_d < -40.0:
+			return -1000.0
+
 	var depth := -1000.0
 	var bk := (floori(x) >> 6) * 262144 + (floori(y) >> 6)
 	var memo := _far_memo
@@ -312,4 +369,31 @@ func _depth(x: float, y: float) -> float:
 	var d2 := x * x + y * y
 	if d2 < (town_clear + 60.0) * (town_clear + 60.0):
 		depth -= 300.0 * (1.0 - smoothstep(town_clear, town_clear + 60.0, sqrt(d2)))
+		if continent != null and d2 < town_clear * town_clear:
+			depth = minf(depth, -8.0)
+	if continent != null:
+		# Suppress natural mountain rock in ocean and within 16t of the ocean coast
+		if coast_d < 34.0:
+			depth -= (1.0 - smoothstep(16.0, 34.0, coast_d)) * 180.0
+		if coast_d < 16.0:
+			depth = minf(depth, coast_d - 20.0)
+		# Clear 135t around the 2 non-home major cities (Desert & Swamp)
+		for mc: Dictionary in continent.major_cities:
+			var cc: Vector2i = mc["cell"]
+			var cdx := x - float(cc.x)
+			var cdy := y - float(cc.y)
+			var cd2 := cdx * cdx + cdy * cdy
+			if cd2 < 180.0 * 180.0:
+				var cd := sqrt(cd2)
+				depth -= 300.0 * (1.0 - smoothstep(135.0, 180.0, cd))
+				if cd < 135.0:
+					depth = minf(depth, -8.0)
+		# Stamp guaranteed Starter Mountain near Home City (`<= 100t` from gate) while keeping `starter_mine_cell` and `+(0,1)` clear
+		if coast_d >= 16.0:
+			var sm := continent.starter_mountain_sdf(x, y)
+			if sm > -50.0:
+				depth = maxf(depth, sm)
+		var mcell := continent.starter_mine_cell
+		if x >= float(mcell.x) - 2.5 and x <= float(mcell.x) + 2.5 and y >= float(mcell.y) - 0.35 and y <= float(mcell.y) + 4.5:
+			depth = minf(depth, -6.0)
 	return depth

@@ -109,6 +109,9 @@ func _init(gen: WorldGenerator, seed_value: int, cfg: Dictionary) -> void:
 ## outside (the nearer the shore, the closer to 0), NONE when no water is near. `h` is the cell's
 ## height noise (-1..1), which roughens the shore.
 func depth(x: int, y: int, h: float) -> float:
+	var g := _g()
+	if g != null and g.continent != null and g.is_ocean(Vector2i(x, y)):
+		return 0.0
 	var key := (y >> 7) * 65536 + (x >> 7)
 	var blk: Array = _last  # (the block of the last call: neighbouring cells are asked one after another; never changed once made)
 	if blk.is_empty() or blk[0] != key:
@@ -170,12 +173,15 @@ func depth(x: int, y: int, h: float) -> float:
 
 ## Is the cell in a lake (not a river)? For roads, which go round lakes and may cross rivers.
 func in_lake(x: int, y: int) -> bool:
+	var g := _g()
+	if g != null and g.continent != null and g.is_ocean(Vector2i(x, y)):
+		return false
 	var key := (y >> 7) * 65536 + (x >> 7)
 	var blk: Array = _last
 	if blk.is_empty() or blk[0] != key:
 		depth(x, y, 0.0)  # (builds and remembers the block)
 		blk = _last
-	if blk[3]:
+	if blk.is_empty() or blk[3]:
 		return false
 	var fx := float(x)
 	var fy := float(y)
@@ -252,6 +258,12 @@ func _candidates(i: int, j: int) -> Array:
 	if v != null:
 		return v
 	var out: Array = []
+	var g := _g()
+	if g != null and g.continent != null:
+		var cell_mid := Vector2i(i * _cell + _cell / 2, j * _cell + _cell / 2)
+		if not g.continent.bounds.grow(_cell).has_point(cell_mid):
+			_cand[k] = out
+			return out
 	var wet := _wetness(Vector2((i + 0.5) * _cell, (j + 0.5) * _cell))
 	for slot in _slots:
 		var salt := 100 + slot * 100
@@ -260,12 +272,29 @@ func _candidates(i: int, j: int) -> Array:
 		for attempt in _tries:
 			var s := salt + 10 + attempt * 10
 			var c := Vector2((i + _rand(i, j, s)) * _cell, (j + _rand(i, j, s + 1)) * _cell)
+			if g != null and g.continent != null and g.continent.mainland_sdf(c.x, c.y) < 80.0:
+				continue
 			var lake := _shape(i, j, s + 2, c, slot)
 			if lake.is_empty():
 				continue
 			if c.length() < float(lake["ext"]) + _origin_clear:
 				continue
-			if _g().biome_at(Vector2i(c)) == WorldGenerator.Biome.DESERT and _rand(i, j, s + 90) >= _desert_mult:
+			if g != null and g.continent != null:
+				var coast_ok := true
+				for b: PackedFloat32Array in lake["blobs"]:
+					if g.continent.mainland_sdf(b[0], b[1]) < b[2] + 24.0:
+						coast_ok = false
+						break
+				if not coast_ok:
+					continue
+				var city_ok := true
+				for mc: Dictionary in g.continent.major_cities:
+					if c.distance_to(Vector2(mc["cell"] as Vector2i)) < float(lake["ext"]) + 150.0:
+						city_ok = false
+						break
+				if not city_ok:
+					continue
+			if g.biome_at(Vector2i(c)) == WorldGenerator.Biome.DESERT and _rand(i, j, s + 90) >= _desert_mult:
 				continue
 			if _touches_rock(lake):
 				continue
@@ -389,8 +418,9 @@ func _make_main_river(a: Dictionary) -> PackedFloat32Array:
 		var pts := _poly(ac, b["c"], int(a["id"]), 0, false)
 		if _river_ok(pts, a, b, others):
 			return pts
-	# A root of its tree (or by chance any lake) reaches towards a swamp.
+	# A root of its tree (or by chance any lake) reaches towards a swamp (or tapers to nearest coastline on a finite continent).
 	var ai := int(a["id"])
+	var g := _g()
 	if cands.is_empty() or _rand(ai % 65536, ai / 65536, 4) < _swamp_chance:
 		var hits: Array = []
 		for q in 16:
@@ -398,7 +428,9 @@ func _make_main_river(a: Dictionary) -> PackedFloat32Array:
 			var d := float(a["ext"]) + 40.0
 			while d < _swamp_reach:
 				var p := ac + dir * d
-				if _g().biome_at(Vector2i(p)) == WorldGenerator.Biome.SWAMP:
+				if g.continent != null and g.continent.mainland_sdf(p.x, p.y) < 20.0:
+					break
+				if g.biome_at(Vector2i(p)) == WorldGenerator.Biome.SWAMP:
 					hits.append([d, p + dir * 30.0])
 					break
 				d += 60.0
@@ -411,6 +443,28 @@ func _make_main_river(a: Dictionary) -> PackedFloat32Array:
 			var pts := _poly(ac, h[1], ai, 1, true)
 			if _river_ok(pts, a, {}, others):
 				return pts
+	# On a finite continent, allow root rivers that cannot find a Swamp target to taper/empty cleanly toward the nearest coastline (estuary).
+	if cands.is_empty() and g != null and g.continent != null:
+		var coast_hits: Array = []
+		var max_estuary := minf(_swamp_reach, float(g.continent.world_size) * 0.65)
+		for q in 24:
+			var dir := Vector2.from_angle(TAU * (q + _rand(ai % 65536, ai / 65536, 9)) / 24.0)
+			var d := float(a["ext"]) + 28.0
+			while d < max_estuary:
+				var p := ac + dir * d
+				if g.continent.mainland_sdf(p.x, p.y) <= 0.0:
+					coast_hits.append([d, p + dir * 6.0])
+					break
+				d += 28.0
+		coast_hits.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
+		var tried_est := 0
+		for ch: Array in coast_hits:
+			if tried_est >= 4:
+				break
+			tried_est += 1
+			var pts_est := _poly(ac, ch[1], ai, 1, true)
+			if _river_ok(pts_est, a, {}, others, false, true):
+				return pts_est
 	return PackedFloat32Array()
 
 
@@ -501,8 +555,9 @@ func _inside_lake(p: Vector2, lake: Dictionary, shrink: float) -> bool:
 
 
 ## A river may not reach a mountain or its margin, pass the home city or pass through a lake that is not its own ends.
-func _river_ok(pts: PackedFloat32Array, a: Dictionary, b: Dictionary, others: Array, free_start: bool = false) -> bool:
-	var m := _g().mountains
+func _river_ok(pts: PackedFloat32Array, a: Dictionary, b: Dictionary, others: Array, _free_start: bool = false, allow_estuary: bool = false) -> bool:
+	var g := _g()
+	var m := g.mountains
 	var n := pts.size() / 3
 	# (the other lakes and the two ends as flat arrays: this loop runs over every point of every try)
 	var oc := PackedFloat64Array()  # x, y, (ext + 20)^2 of each lake the river must keep out of
@@ -526,6 +581,12 @@ func _river_ok(pts: PackedFloat32Array, a: Dictionary, b: Dictionary, others: Ar
 		var p := Vector2(px, py)
 		if p.length() < origin_r2:
 			return false
+		if g.continent != null:
+			for mc: Dictionary in g.continent.major_cities:
+				if p.distance_to(Vector2(mc["cell"] as Vector2i)) < 130.0:
+					return false
+			if not (allow_estuary and k >= n - 3) and g.continent.mainland_sdf(px, py) < 10.0:
+				return false
 		var in_end := false
 		for e: Dictionary in ends:
 			if _inside_lake(p, e, 0.8):

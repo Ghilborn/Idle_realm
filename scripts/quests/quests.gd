@@ -140,7 +140,7 @@ static func _random_site(hero: Hero, rng: RandomNumberGenerator, min_d: float, m
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(min_d, max_d)
 		var c := Vector2i((Vector2.RIGHT.rotated(a) * d).round())
-		if gen.is_walkable(c) and not gen.town.contains(c) and gen.pois.poi_at(c).is_empty() and not Dungeons.is_dungeon(c) \
+		if gen.is_mainland(c) and gen.is_walkable(c) and not gen.town.contains(c) and gen.pois.poi_at(c).is_empty() and not Dungeons.is_dungeon(c) \
 				and gen.tile_at(c) in [WorldGenerator.Tile.GRASS, WorldGenerator.Tile.TALL_GRASS]:
 			return c
 	return NONE
@@ -446,7 +446,7 @@ static func _hunt_site(hero: Hero, monster_kind: String, rng: RandomNumberGenera
 		var dist := rng.randf_range(80.0, 260.0)
 		var c := Vector2i((Vector2.RIGHT.rotated(a) * dist).round())
 		var key: String = WorldGenerator.BIOME_KEYS[gen.biome_at(c)]
-		if gen.is_walkable(c) and (table.get(key, {}) as Dictionary).has(monster_kind):
+		if gen.is_mainland(c) and gen.is_walkable(c) and (table.get(key, {}) as Dictionary).has(monster_kind):
 			return c
 	return NONE
 

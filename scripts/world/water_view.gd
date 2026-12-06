@@ -109,7 +109,7 @@ func setup(map: WorldMap) -> void:
 	_material.set_shader_parameter("origin", o)
 	_material.set_shader_parameter("inv_u", inv.x)  # (cell u, v) = inv_u * dx + inv_v * dy
 	_material.set_shader_parameter("inv_v", inv.y)
-	_bed_img = Image.create(COAST_N, COAST_N, false, Image.FORMAT_R8)
+	_bed_img = Image.create(COAST_N, COAST_N, false, Image.FORMAT_RG8)
 	_bed_tex = ImageTexture.create_from_image(_bed_img)
 	_material.set_shader_parameter("bed_tex", _bed_tex)
 	_material.set_shader_parameter("bed_window", float(COAST_N))
@@ -126,7 +126,7 @@ func _apply_config(cfg: Dictionary) -> void:
 	_param("wet_sand_width", sh, "wet_sand_width")
 	_param("wet_sand_alpha", sh, "wet_sand_alpha")
 	var cols: Dictionary = cfg.get("colors", {})
-	for k: String in ["shallow", "mid", "deep", "swamp_shallow", "swamp_deep", "oasis_shallow", "oasis_mid", "oasis_deep", "foam", "sky", "wet_sand"]:
+	for k: String in ["shallow", "mid", "deep", "swamp_shallow", "swamp_deep", "oasis_shallow", "oasis_mid", "oasis_deep", "ocean_shallow", "ocean_mid", "ocean_deep", "foam", "sky", "wet_sand"]:
 		if cols.has(k):
 			var a: Array = cols[k]
 			_material.set_shader_parameter(k + "_col", Vector3(float(a[0]), float(a[1]), float(a[2])))
@@ -310,13 +310,18 @@ func bind_coast(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("coast_rim_max", CoastField.rim_max)
 
 
-## Writes a chunk's cells into the shore-distance window; an empty `inland` clears them (all land).
+## Writes a chunk's cells into the shore-distance window (R = inland distance, G = ocean shelf depth); an empty `inland` clears them (all land).
 func _write_bed(chunk: Vector2i, inland: PackedFloat32Array) -> void:
 	var o := chunk * _chunk
+	var gen := world.generator if world != null else null
+	var finite := gen != null and gen.is_finite_continent()
 	for y in _chunk:
 		for x in _chunk:
 			var d := -0.5 if inland.is_empty() else inland[y * _chunk + x]
-			_bed_img.set_pixel(posmod(o.x + x, COAST_N), posmod(o.y + y, COAST_N), Color((d + 0.5) / 4.0, 0.0, 0.0))
+			var ocean_t := 0.0
+			if finite and not inland.is_empty():
+				ocean_t = gen.continent.ocean_shelf_depth(float(o.x + x), float(o.y + y))
+			_bed_img.set_pixel(posmod(o.x + x, COAST_N), posmod(o.y + y, COAST_N), Color((d + 0.5) / 4.0, ocean_t, 0.0))
 	_bed_dirty = true
 
 
@@ -530,9 +535,13 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 			var i := y * n + x
 			wet[i] = 1.0
 			var biome := gen.biome_at(cell)
-			var is_oasis := tile == WorldGenerator.Tile.WATER and biome == WorldGenerator.Biome.DESERT
+			var is_ocean := gen.is_finite_continent() and gen.is_ocean(cell)
+			var is_oasis := (not is_ocean) and tile == WorldGenerator.Tile.WATER and biome == WorldGenerator.Biome.DESERT
 			var d := -1.0  # (set below from the distance to the shore unless a big lake, river, or oasis lakebed says)
-			if tile == WorldGenerator.Tile.MARSH:
+			if is_ocean:
+				var shelf := gen.continent.ocean_shelf_depth(float(cell.x), float(cell.y))
+				d = lerpf(0.5, _max_depth, clampf(shelf * 2.2, 0.0, 1.0))
+			elif tile == WorldGenerator.Tile.MARSH:
 				d = _marsh_depth
 			elif is_oasis and gen.desert_oases != null and gen.desert_oases.is_oasis_water(cell):
 				# Drive oasis water depth directly from the carved 3D sunken lakebed depression.
@@ -545,7 +554,7 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 					d = maxf(dw, 0.6)
 			if d != -2.0:
 				depth[i] = clampf(d / _max_depth, 0.0, 1.0) if d >= 0.0 else -1.0
-			swamp[i] = 1.0 if (tile == WorldGenerator.Tile.MARSH or biome == WorldGenerator.Biome.SWAMP) else 0.0
+			swamp[i] = 1.0 if ((not is_ocean) and (tile == WorldGenerator.Tile.MARSH or biome == WorldGenerator.Biome.SWAMP)) else 0.0
 			oasis[i] = 1.0 if is_oasis else 0.0
 	if not any:
 		return {}

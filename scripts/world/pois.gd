@@ -319,10 +319,15 @@ func built_cities() -> Array[Dictionary]:
 
 ## With `plan_only`: the location before anything of it is laid out.
 func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
+	var g := _g()
+	var is_starter_mine := g.is_finite_continent() and r == region_of(g.continent.starter_mine_cell)
+	if g.is_finite_continent() and not is_starter_mine:
+		if not g.world_bounds().intersects(Rect2i(r * region, Vector2i(region, region))):
+			return {}
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([_g().world_seed, "poi", r.x, r.y])
+	rng.seed = hash([g.world_seed, "poi", r.x, r.y])
 	var tn0 := Time.get_ticks_usec()
-	var near_city := _near_city(r)
+	var near_city := false if is_starter_mine else _near_city(r)
 	Prof.add("gen.near_city", tn0)
 	if near_city:
 		return {}  # an extra city's land (roadmap 14.10)
@@ -345,6 +350,9 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 		extra_village = true
 	if type == "":
 		return {}
+	if g.is_finite_continent() and not is_starter_mine:
+		if not g.world_bounds().has_point(center) or not g.is_mainland(center):
+			return {}
 	var types: Dictionary = data().get("types", {})
 	var spec: Dictionary = types[type]
 	var biome_key: String = WorldGenerator.BIOME_KEYS[_g().biome_at(center)]
@@ -414,19 +422,30 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 				var t := int(p["cells"].get(cell, -1))
 				if t == -1 or t == WorldGenerator.Tile.GRASS:
 					_put(p, cell, WorldGenerator.Tile.ROAD)
-	# Keep clear of the home town and of quarries.
+	# Keep clear of the home town and of quarries (exempt guaranteed Starter Mine).
 	var rect: Rect2i = p["rect"]
-	if _g().town.clearing.grow(_town_margin).intersects(rect):
-		return {}
-	for c in [rect.position, rect.end, Vector2i(rect.position.x, rect.end.y), Vector2i(rect.end.x, rect.position.y), center]:
-		if _g().is_quarry(c):
+	if not is_starter_mine:
+		if g.is_finite_continent():
+			for corner in [rect.position, rect.end - Vector2i.ONE, Vector2i(rect.position.x, rect.end.y - 1), Vector2i(rect.end.x - 1, rect.position.y)]:
+				if not g.world_bounds().has_point(corner) or not g.is_mainland(corner):
+					return {}
+		if g.town.clearing.grow(_town_margin).intersects(rect):
 			return {}
+		for c in [rect.position, rect.end, Vector2i(rect.position.x, rect.end.y), Vector2i(rect.end.x, rect.position.y), center]:
+			if g.is_quarry(c):
+				return {}
 	return p
 
 
 ## The region's own dice up to its type (the same draws in the same order as before 14.10):
 ## {type, center, anchored, nothing}; `nothing` = the region rolled no location at all.
 func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
+	var g := _g()
+	if g.is_finite_continent():
+		if r == region_of(g.continent.starter_mine_cell):
+			return {"type": "mine", "center": g.continent.starter_mine_cell, "anchored": true, "nothing": false}
+		if not g.world_bounds().intersects(Rect2i(r * region, Vector2i(region, region))):
+			return {"type": "", "center": r * region + Vector2i(region / 2, region / 2), "anchored": false, "nothing": true}
 	if rng.randf() >= _chance:
 		# Meadows hide more places of interest: a second chance there (its own dice, so other
 		# regions are just as they were).
@@ -442,6 +461,8 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 			var scenter := r * region + Vector2i(rng.randi_range(inset_s, region - inset_s), rng.randi_range(inset_s, region - inset_s))
 			if _g().biome_at(scenter) != WorldGenerator.Biome.SWAMP:
 				scenter = mid
+			if g.is_finite_continent() and (not g.world_bounds().has_point(scenter) or not g.is_mainland(scenter)):
+				return {"type": "", "center": scenter, "anchored": false, "nothing": true}
 			return {"type": "swamp_grotto", "center": scenter, "anchored": false, "nothing": false}
 		elif mid_biome == WorldGenerator.Biome.DESERT:
 			var co_roll := _try_corrupted_oasis_roll(r, mid)
@@ -472,6 +493,8 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 		return {"type": "", "center": center, "anchored": false, "nothing": true}
 	if not anchored and _g().mountains.is_ranged() and _rock_near(center):
 		return {"type": "", "center": center, "anchored": false, "nothing": true}  # (ranges are broad at biome scale 2: no location is built over rock)
+	if g.is_finite_continent() and (not g.world_bounds().has_point(center) or not g.is_mainland(center)):
+		return {"type": "", "center": center, "anchored": false, "nothing": true}
 	return {"type": type, "center": center, "anchored": anchored, "nothing": false}
 
 

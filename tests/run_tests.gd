@@ -355,6 +355,7 @@ func _initialize() -> void:
 	_run("test_swamp_dungeon: bog_witch stats, B&W AoE spells, and bog_cave generation", preload("res://tests/test_swamp_dungeon.gd").new(self).all)
 	_run("desert overhaul: dunes (smooth & stepped), oases, choppable palms, ruins, unique GroundBlend IDs", preload("res://tests/test_desert_overhaul.gd").new(self).all)
 	_run("corrupted oasis: surface sinkhole, 3-level dungeon, corrupted ophidians, and crimson wendigo dancer boss", preload("res://tests/test_corrupted_oasis.gd").new(self).all)
+	_run("continent: finite ocean-framed world, coastal home, starter mine, 3 cities, waystations, v9 save", _test_continent)
 
 	print("")
 	if _failures == 0:
@@ -417,6 +418,8 @@ func _run(test_name: String, fn: Callable) -> void:
 			return
 	_current = test_name
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+	WorldGenerator.continent_version = WorldGenerator.CONTINENT_VERSION_CURRENT
+	WorldGenerator.world_size = WorldGenerator.WORLD_SIZE_DEFAULT
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (reading an old save sets an older layout: no test inherits it from the one before)
 	var before := _failures
 	var t0 := Time.get_ticks_msec()
@@ -577,22 +580,37 @@ func _test_biomes() -> void:
 		var counts: Array[int] = []
 		counts.resize(n)
 		var total := 0
-		for y in range(-12000, 12000, 120):  # (biome regions are ~2,000 tiles across: sample a big world)
-			for x in range(-12000, 12000, 120):
-				counts[g.biome_at(Vector2i(x, y))] += 1
-				total += 1
+		if g.is_finite_continent():
+			var wb := g.world_bounds()
+			var step := maxi(20, wb.size.x / 50)
+			for y in range(wb.position.y, wb.end.y, step):
+				for x in range(wb.position.x, wb.end.x, step):
+					var c := Vector2i(x, y)
+					if g.is_ocean(c):
+						continue
+					counts[g.biome_at(c)] += 1
+					total += 1
+		else:
+			for y in range(-12000, 12000, 120):  # (biome regions are ~2,000 tiles across: sample a big world)
+				for x in range(-12000, 12000, 120):
+					counts[g.biome_at(Vector2i(x, y))] += 1
+					total += 1
 		for b in n:
-			var share := float(counts[b]) / total
+			var share := float(counts[b]) / maxf(1.0, total)
 			var label := "seed %d: %s covers %.1f%% of the map" % [s, WorldGenerator.BIOME_NAMES[b], share * 100.0]
 			if WorldGenerator.RARE_BIOMES.has(b):
-				_check(share > 0.003 and share < 0.32, label + " (rare biomes should be 0.3-32%: with regions ~1,600 tiles across a seed's share swings)")
+				var max_rare := 0.45 if g.is_finite_continent() else 0.32
+				_check(share > 0.003 and share < max_rare, label + " (rare biomes should be 0.3-%.0f%%: with regions ~1,600 tiles across a seed's share swings)" % (max_rare * 100.0))
 			else:
 				_check(share > 0.04, label + " (too little)")
 		var gr := g.town_grassland_radius
 		for y in range(-gr, gr + 1, 4):
 			for x in range(-gr, gr + 1, 4):
 				if x * x + y * y <= gr * gr:
-					_check(g.biome_at(Vector2i(x, y)) == WorldGenerator.Biome.MEADOW, "seed %d: land around town (%d,%d) isn't meadow" % [s, x, y])
+					var tc := Vector2i(x, y)
+					if g.is_ocean(tc):
+						continue
+					_check(g.biome_at(tc) == WorldGenerator.Biome.MEADOW, "seed %d: land around town (%d,%d) isn't meadow" % [s, x, y])
 		# Biomes should actually look different: swamps wetter, deserts drier/less wooded.
 		var water: Array[int] = []
 		var trees: Array[int] = []
@@ -603,17 +621,33 @@ func _test_biomes() -> void:
 		var anchors: Array[Vector2i] = []  # a few spots well inside each biome, found by a coarse sweep
 		var found: Array[int] = []
 		found.resize(n)
-		for y in range(-9000, 9000, 300):
-			for x in range(-9000, 9000, 300):
-				var a := Vector2i(x, y)
-				var ab := g.biome_at(a)
-				if found[ab] < 3 and g.biome_at(a + Vector2i(80, 80)) == ab and g.biome_at(a - Vector2i(80, 80)) == ab:
-					found[ab] += 1
-					anchors.append(a)
+		if g.is_finite_continent():
+			var wb := g.world_bounds()
+			var astep := maxi(50, wb.size.x / 30)
+			for y in range(wb.position.y, wb.end.y, astep):
+				for x in range(wb.position.x, wb.end.x, astep):
+					var a := Vector2i(x, y)
+					if g.is_ocean(a):
+						continue
+					var ab := g.biome_at(a)
+					if found[ab] < 3 and not g.is_ocean(a + Vector2i(40, 40)) and not g.is_ocean(a - Vector2i(40, 40)) \
+							and g.biome_at(a + Vector2i(40, 40)) == ab and g.biome_at(a - Vector2i(40, 40)) == ab:
+						found[ab] += 1
+						anchors.append(a)
+		else:
+			for y in range(-9000, 9000, 300):
+				for x in range(-9000, 9000, 300):
+					var a := Vector2i(x, y)
+					var ab := g.biome_at(a)
+					if found[ab] < 3 and g.biome_at(a + Vector2i(80, 80)) == ab and g.biome_at(a - Vector2i(80, 80)) == ab:
+						found[ab] += 1
+						anchors.append(a)
 		for a in anchors:
 			for y in range(a.y - 60, a.y + 60, 3):
 				for x in range(a.x - 60, a.x + 60, 3):
 					var c := Vector2i(x, y)
+					if g.is_ocean(c):
+						continue
 					var b := g.biome_at(c)
 					var t := g.tile_at(c)
 					per[b] += 1
@@ -8253,3 +8287,164 @@ func _test_swamp_enemies() -> void:
 	moose.free()
 
 	world.free()
+
+
+func _test_continent() -> void:
+	# 4. SaveGame v8 -> v9 Migration & Cache Version
+	_check(SaveGame.VERSION == 9, "SaveGame.VERSION should be 9, got %d" % SaveGame.VERSION)
+	_check(WorldCache.CACHE_VERSION == 3, "WorldCache.CACHE_VERSION should be 3, got %d" % WorldCache.CACHE_VERSION)
+	var v8_mock := {"version": 8, "world_seed": 101}
+	var migrated := SaveGame.migrate(v8_mock)
+	_check(int(migrated.get("version", 0)) == SaveGame.VERSION, "v8 migrate should reach VERSION 9, got %s" % [migrated.get("version")])
+	_check(int(migrated.get("continent_version", -1)) == 0, "v8->v9 migrate should set continent_version=0, got %s" % [migrated.get("continent_version")])
+	_check(int(migrated.get("world_size", -1)) == 0, "v8->v9 migrate should set world_size=0, got %s" % [migrated.get("world_size")])
+
+	var configs: Array[Array] = [
+		[101, 2000],
+		[202, 2000],
+		[303, 2000],
+		[404, 2000],
+		[101, 10000],
+	]
+	for pair in configs:
+		var s: int = pair[0]
+		var ws: int = pair[1]
+		WorldGenerator.continent_version = WorldGenerator.CONTINENT_VERSION_CURRENT
+		WorldGenerator.world_size = ws
+		var g := WorldGenerator.new(s, _world_cfg)
+		var tag := "seed %d (%dx%d)" % [s, ws, ws]
+
+		# 1. Finite Bounds & Ocean Surround
+		_check(g.is_finite_continent(), "%s: is_finite_continent() should be true" % tag)
+		var wb := g.world_bounds()
+		_check(wb.size == Vector2i(ws, ws), "%s: world_bounds().size=%s expected %dx%d" % [tag, wb.size, ws, ws])
+
+		var perim_step := maxi(20, ws / 25)
+		var perim_total := 0
+		var perim_ocean := 0
+		var perim_water := 0
+		for x in range(wb.position.x, wb.end.x, perim_step):
+			for c in [Vector2i(x, wb.position.y), Vector2i(x, wb.end.y - 1)]:
+				perim_total += 1
+				if g.is_ocean(c): perim_ocean += 1
+				if g.tile_at(c) == WorldGenerator.Tile.WATER: perim_water += 1
+		for y in range(wb.position.y, wb.end.y, perim_step):
+			for c in [Vector2i(wb.position.x, y), Vector2i(wb.end.x - 1, y)]:
+				perim_total += 1
+				if g.is_ocean(c): perim_ocean += 1
+				if g.tile_at(c) == WorldGenerator.Tile.WATER: perim_water += 1
+		_check(perim_ocean == perim_total and perim_water == perim_total,
+			"%s: perimeter ocean=%d/%d water=%d/%d" % [tag, perim_ocean, perim_total, perim_water, perim_total])
+
+		# Beaches along ocean coastline
+		var sand_found := 0
+		var scan_step := maxi(16, ws / 25)
+		for y in range(wb.position.y + 40, wb.end.y - 40, scan_step):
+			for x in range(wb.position.x + 40, wb.end.x - 40, scan_step):
+				var c := Vector2i(x, y)
+				if not g.is_ocean(c) and g.tile_at(c) == WorldGenerator.Tile.SAND:
+					sand_found += 1
+					if sand_found >= 3:
+						break
+			if sand_found >= 3:
+				break
+		_check(sand_found > 0, "%s: expected coastal SAND beach tiles, found %d" % [tag, sand_found])
+
+		# 2. Coastal Starting City + Starter Mountain & Mine <= 100t from Gate
+		var sea_cells := 0
+		for b in g.town.layout.sea:
+			if b == 1:
+				sea_cells += 1
+		_check(sea_cells > 0, "%s: Home City should have coastal sea cells > 0 (got %d)" % [tag, sea_cells])
+		var walkable_gates := 0
+		var gate_cells: Array[Vector2i] = []
+		for gc in g.town.gates:
+			gate_cells.append(gc)
+			if not g.is_ocean(gc) and g.is_mainland(gc):
+				walkable_gates += 1
+		for ex in g.town.exits:
+			var ec: Vector2i = ex["cell"]
+			gate_cells.append(ec)
+			if not g.is_ocean(ec) and g.is_mainland(ec):
+				walkable_gates += 1
+		_check(walkable_gates >= 1, "%s: Home City needs >=1 walkable land gate/exit (got %d)" % [tag, walkable_gates])
+
+		var gr := g.town_grassland_radius
+		var non_meadow := 0
+		for y in range(-gr, gr + 1, 8):
+			for x in range(-gr, gr + 1, 8):
+				if x * x + y * y <= gr * gr:
+					var tc := Vector2i(x, y)
+					if not g.is_ocean(tc) and g.biome_at(tc) != WorldGenerator.Biome.MEADOW:
+						non_meadow += 1
+		_check(non_meadow == 0, "%s: all landward cells around Home City should be MEADOW (non_meadow=%d)" % [tag, non_meadow])
+
+		var mine_cell := g.continent.starter_mine_cell
+		var mtn_center := g.continent.starter_mountain_center
+		var mine_poi := g.pois.poi_at(mine_cell)
+		_check(not mine_poi.is_empty() and mine_poi.get("type", "") == "mine" and mine_poi.get("center", Vector2i.ZERO) == mine_cell,
+			"%s: g.pois.poi_at(%s) should be mine POI, got %s" % [tag, mine_cell, mine_poi])
+		var mine_front := mine_cell + Vector2i(0, 1)
+		for mc in [mine_cell, mine_front]:
+			_check(not g.mountains.is_rock(mc) and not g.is_ocean(mc) and g.is_mainland(mc),
+				"%s: starter mine cell %s must be walkable mainland (rock=%s ocean=%s mainland=%s)" % [
+					tag, mc, g.mountains.is_rock(mc), g.is_ocean(mc), g.is_mainland(mc)])
+		_check(g.mountains.is_rock(mtn_center), "%s: starter_mountain_center %s should be rock" % [tag, mtn_center])
+		var min_gate_dist := 1e9
+		for gc in gate_cells:
+			min_gate_dist = minf(min_gate_dist, Vector2(mine_cell - gc).length())
+		_check(min_gate_dist <= 100.0, "%s: starter_mine to nearest Home gate/exit=%.1f > 100.0" % [tag, min_gate_dist])
+
+		# 3. Macro-Biomes & Exact 3 Major Cities & Waystations
+		var desert_y_sum := 0.0
+		var desert_n := 0
+		var swamp_y_sum := 0.0
+		var swamp_n := 0
+		var bstep := maxi(25, ws / 25)
+		for y in range(wb.position.y, wb.end.y, bstep):
+			for x in range(wb.position.x, wb.end.x, bstep):
+				var c := Vector2i(x, y)
+				if g.is_ocean(c):
+					continue
+				var bm := g.biome_at(c)
+				if bm == WorldGenerator.Biome.DESERT:
+					desert_y_sum += float(x + y)
+					desert_n += 1
+				elif bm == WorldGenerator.Biome.SWAMP:
+					swamp_y_sum += float(x + y)
+					swamp_n += 1
+		_check(desert_n > 0 and (desert_y_sum / desert_n) < 0.0,
+			"%s: Desert should be North (mean x+y < 0), n=%d mean=%.1f" % [tag, desert_n, desert_y_sum / maxf(1.0, desert_n)])
+		_check(swamp_n > 0 and (swamp_y_sum / swamp_n) > 0.0,
+			"%s: Swamp should be South (mean x+y > 0), n=%d mean=%.1f" % [tag, swamp_n, swamp_y_sum / maxf(1.0, swamp_n)])
+
+		var cities := g.sites.city_plans_in(wb)
+		_check(cities.size() == 2, "%s: expected exact 2 non-home major cities, got %d" % [tag, cities.size()])
+		var desert_cities := 0
+		var swamp_cities := 0
+		var home_plan := {"id": WorldSites.HOME_ID, "center": Vector2i.ZERO}
+		var way_counts: Array[int] = []
+		for cp in cities:
+			var cc: Vector2i = cp["center"]
+			_check(g.is_mainland(cc), "%s: frontier city %s at %s must be on mainland" % [tag, cp.get("id", ""), cc])
+			var cb := g.biome_at(cc)
+			if cb == WorldGenerator.Biome.DESERT:
+				desert_cities += 1
+			elif cb == WorldGenerator.Biome.SWAMP:
+				swamp_cities += 1
+			if ws == 2000:
+				var wps := g.sites.town_waypoints(home_plan, cp)
+				var num_towns := wps.size() / 2
+				way_counts.append(num_towns)
+				_check(num_towns >= 1 and num_towns <= 2,
+					"%s: Home->%s expected 1-2 waystations on 2000x2000, got %d" % [tag, cp.get("id", ""), num_towns])
+				for wp in wps:
+					_check(not g.is_ocean(wp) and g.is_mainland(wp),
+						"%s: waystation waypoint %s must be on dry mainland" % [tag, wp])
+		_check(desert_cities == 1 and swamp_cities == 1,
+			"%s: expected 1 DESERT + 1 SWAMP city, got desert=%d swamp=%d" % [tag, desert_cities, swamp_cities])
+		print("    [continent] %s | HomeSea=%d | mine_to_gate=%.1ft | cities=%d+home=3 | waystations=%s" % [
+			tag, sea_cells, min_gate_dist, cities.size(), str(way_counts)])
+
+	WorldGenerator.continent_version = WorldGenerator.CONTINENT_VERSION_CURRENT
+	WorldGenerator.world_size = WorldGenerator.WORLD_SIZE_DEFAULT

@@ -69,6 +69,16 @@ var safe_rects: Array[Rect2i] = []
 const BIOME_SCALE_CURRENT := 3
 static var biome_scale: int = BIOME_SCALE_CURRENT
 
+const CONTINENT_VERSION_CURRENT := 1
+const WORLD_SIZE_DEFAULT := 2000
+static var continent_version: int = CONTINENT_VERSION_CURRENT
+static var world_size: int = WORLD_SIZE_DEFAULT
+static var _last_home_mode := Vector3i(-1, -1, -1)
+
+var continent: ContinentLayout = null
+var _continent_version := 0
+var _world_size := 0
+
 var _height := FastNoiseLite.new()
 var _forest := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -108,7 +118,16 @@ var home_fields := {}  # its walk fields to the services (SettlementTown._svc_fi
 func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	var t_init := Time.get_ticks_usec()
 	world_seed = seed_value
-	mountains = Mountains.new(seed_value, cfg.get("mountains", {}))
+	_scale = biome_scale  # (this world's biome scale, fixed when it is made)
+	_continent_version = continent_version
+	_world_size = world_size
+	if _continent_version >= 1 and _world_size > 0 and _scale >= 3:
+		continent = ContinentLayout.new(seed_value, _world_size, cfg.get("continent", {}))
+	var home_mode := Vector3i(_scale, _continent_version if continent != null else 0, _world_size if continent != null else 0)
+	if home_mode != _last_home_mode:
+		_last_home_mode = home_mode
+		SettlementTown.clear_caches()
+	mountains = Mountains.new(seed_value, cfg.get("mountains", {}), continent)
 	town_grassland_radius = int(cfg.get("town_grassland_radius", 40))
 	var dry: Dictionary = cfg.get("city_dry", {})
 	_dry_core = GameData.num(dry, "core", 60.0)
@@ -119,7 +138,6 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	_configure_noise(_moisture, cfg.get("moisture", {}), seed_value + 31337)
 	_configure_noise(_rugged, cfg.get("rugged", {}), seed_value + 65521)
 	_configure_noise(_rarity, cfg.get("rarity", {}), seed_value + 99991)
-	_scale = biome_scale  # (this world's biome scale, fixed when it is made)
 	_marsh_cost = maxf(1.0, GameData.num(cfg.get("marsh", {}), "cost", 2.0))
 	_min_pond = int(cfg.get("min_pond_tiles", 0))
 	GridPathfinder.marsh_cost = _marsh_cost
@@ -190,9 +208,33 @@ func _configure_noise(noise: FastNoiseLite, cfg: Dictionary, noise_seed: int) ->
 	noise.fractal_octaves = int(cfg.get("octaves", 3))
 
 
+static func _is_offmap_space(cell: Vector2i) -> bool:
+	return cell.x >= Dungeons.BASE_X or cell.x <= Upstairs.UP_X
+
+
+func is_finite_continent() -> bool:
+	return continent != null
+
+
+func is_ocean(cell: Vector2i) -> bool:
+	return continent != null and not _is_offmap_space(cell) and continent.is_ocean(cell)
+
+
+func is_mainland(cell: Vector2i) -> bool:
+	if _is_offmap_space(cell):
+		return false
+	return continent.is_mainland(cell) if continent != null else true
+
+
+func world_bounds() -> Rect2i:
+	return continent.bounds if continent != null else Rect2i()
+
+
 ## Which biome a cell is in. The land around the town is always Meadows.
 ## Rare biomes (Desert) can appear anywhere else in the world; mountains span all 3 biomes.
 func biome_at(cell: Vector2i) -> int:
+	if continent != null:
+		return Biome.MEADOW if _is_offmap_space(cell) else continent.biome_at(cell)
 	if cell.length_squared() <= town_grassland_radius * town_grassland_radius:
 		return Biome.MEADOW
 	if _scale >= 2:
@@ -734,7 +776,7 @@ func _base_tile(cell: Vector2i) -> int:
 		return Tile.ROAD
 
 	var quarry := quarry_at(cell)
-	if not quarry.is_empty():
+	if not quarry.is_empty() and not (continent != null and not _is_offmap_space(cell) and (continent.is_ocean(cell) or continent.is_beach(cell))):
 		# Dirt floor, a broken ring of rock around the rim, a few boulders inside.
 		var d := Vector2(cell - (quarry["center"] as Vector2i)).length()
 		var rim := d >= float(quarry["radius"]) - 1.5
@@ -748,10 +790,14 @@ func _base_tile(cell: Vector2i) -> int:
 ## The land itself at a cell (water, sand, trees, rocks, grass), ignoring towns,
 ## locations, quarries and roads.
 func natural_tile(cell: Vector2i) -> int:
+	var has_continent := continent != null and not _is_offmap_space(cell)
+	if has_continent and continent.is_ocean(cell):
+		return Tile.WATER  # ocean takes precedence over city_dry, swamp marsh, oases, and trees
 	if mountains.is_rock(cell):
 		return Tile.ROCK  # a mountain (they rise over lakes, too)
+	var on_beach := has_continent and continent.is_beach(cell)
 	var biome := biome_at(cell)
-	if biome == Biome.DESERT and desert_oases != null and _scale >= 3:
+	if not on_beach and biome == Biome.DESERT and desert_oases != null and _scale >= 3:
 		if desert_oases.ruin_blocks(cell):
 			return Tile.BUILDING
 		var oa := desert_oases.oasis_at(cell)
@@ -797,7 +843,7 @@ func natural_tile(cell: Vector2i) -> int:
 			return Tile.MARSH if _scale >= 2 else Tile.WATER  # (the swamp's water is knee-deep: wade it)
 		if not ponds_cut or _pond_kept(cell):
 			return Tile.WATER
-	elif bank or (h < sl and not (ponds_cut and _only_small_ponds_by(cell))):
+	elif on_beach or bank or (h < sl and not (ponds_cut and _only_small_ponds_by(cell))):
 		return Tile.SAND
 
 	if near_town <= 0.0 and _is_outcrop(cell):
@@ -834,6 +880,8 @@ var _pond_lock := Mutex.new()
 ## What water the land holds at a cell before small ponds are taken away: 0 none, 1 low ground
 ## (a pond or a swamp pool), 2 a big lake or a river. The same rules as natural_tile.
 func _pond_wet(cell: Vector2i) -> int:
+	if continent != null and not _is_offmap_space(cell) and continent.is_ocean(cell):
+		return 2
 	if mountains.is_rock(cell):
 		return 0
 	var p := _params[biome_at(cell)]
@@ -1063,6 +1111,8 @@ func biome_water_level(biome: int) -> float:
 
 ## The raw height noise at a cell (-1..1), before any lifting (settlement sites read it).
 func raw_height(cell: Vector2i, biome: int = -1) -> float:
+	if continent != null and not _is_offmap_space(cell) and continent.is_ocean(cell):
+		return -1.0
 	var h := _height.get_noise_2d(float(cell.x), float(cell.y))
 	if water != null:
 		# (biome scale 3: read against water_level_at, big water is far below it and the raised ponds' level is
@@ -1078,6 +1128,8 @@ func raw_height(cell: Vector2i, biome: int = -1) -> float:
 ## `raw_height(cell) < biome_water_level(biome_at(cell))`, but the biome is only looked up where the height is near
 ## a level (every biome has water below `_raw_lo` and none above `_raw_hi`): most cells never ask for it.
 func raw_wet(cell: Vector2i) -> bool:
+	if continent != null and not _is_offmap_space(cell) and continent.is_ocean(cell):
+		return true
 	if water == null:
 		return raw_height(cell) < _params[biome_at(cell)].water_level
 	var h := _height.get_noise_2d(float(cell.x), float(cell.y))
@@ -1096,6 +1148,8 @@ func raw_wet(cell: Vector2i) -> bool:
 ## What the land is at a cell, as far as building on it goes: Tile.WATER, Tile.ROCK or
 ## Tile.GRASS (anything else). The same water rule as natural_tile, without the trees.
 func natural_ground(cell: Vector2i) -> int:
+	if continent != null and not _is_offmap_space(cell) and continent.is_ocean(cell):
+		return Tile.WATER  # ocean precedes city_dry so Home City gets its harbor sea share (18..34%)
 	if mountains.is_rock(cell):
 		return Tile.ROCK
 	var p := _params[biome_at(cell)]
@@ -1118,11 +1172,15 @@ func natural_ground(cell: Vector2i) -> int:
 ## The ground of cleared land: plain grass well inside, and toward the edge the wild
 ## creeping back in (trees thin out, then the lakes and shores of the area return).
 func _cleared_ground(cell: Vector2i, f: float) -> int:
+	if continent != null and not _is_offmap_space(cell) and continent.is_ocean(cell):
+		return Tile.WATER
 	if f >= 1.0:
 		return Tile.GRASS
 	var nat := natural_tile(cell)
 	if nat == Tile.TREE:
 		return nat if cell_random(cell, 41) > f else Tile.GRASS
+	if nat == Tile.SAND and continent != null and not _is_offmap_space(cell) and continent.is_beach(cell):
+		return Tile.SAND if f < 0.85 else Tile.GRASS
 	if nat == Tile.WATER or nat == Tile.SAND or nat == Tile.MARSH:
 		return nat if f < 0.45 else Tile.GRASS
 	return nat

@@ -11,14 +11,14 @@ extends RefCounted
 
 ## Bump when the meaning of a cached table changes (the data files and the world-making scripts are hashed
 ## into the key already).
-const CACHE_VERSION := 2
+const CACHE_VERSION := 3
 ## Data files that play no part in making the world: changing one keeps every player's cache. A new file
 ## counts until it is listed here.
 const DATA_IGNORED: Array[String] = ["acts", "archetypes", "art", "city_plots", "combat", "gear", "hero", "horses",
 	"housing", "items", "life", "loading_tips", "log", "looks", "magic", "monsters", "nav", "quests", "recipes", "resources", "shops",
 	"skills", "specials", "spells", "stats", "sway", "town", "trade", "traits", "water"]
 ## The scripts that make what is cached (under res://scripts/world/): a change to one makes old caches stale.
-const WORLD_SCRIPTS: Array[String] = ["world_generator", "mountains", "water_system", "world_sites", "town_shapes",
+const WORLD_SCRIPTS: Array[String] = ["world_generator", "continent_layout", "mountains", "water_system", "world_sites", "town_shapes",
 	"roads", "pois", "dungeons", "settlement/settlement_town", "heights", "desert_oases", "desert_dunes", "settlement/settlement",
 	"settlement/settlement_layout", "settlement/settlement_site", "settlement/site_sampler", "settlement/lot_splitter",
 	"settlement/fortifications", "settlement/waterfront", "settlement/street_network", "settlement/building_shape",
@@ -38,6 +38,7 @@ static func path_for(save_path: String) -> String:
 ## What a cache must match to be used for a world of this seed (call after the statics are set: biome scale, layout version).
 static func key_for(seed_value: int) -> Dictionary:
 	return {"v": CACHE_VERSION, "seed": seed_value, "scale": WorldGenerator.biome_scale, "layout": BuildingShape.layout_version,
+		"continent_version": WorldGenerator.continent_version, "world_size": WorldGenerator.world_size,
 		"data": _hash_of_data()}
 
 
@@ -181,7 +182,7 @@ static var _kept: Array = []  # [WorldGenerator, was it made from a cache]
 
 
 static func test_file(seed_value: int) -> String:
-	return "%s/s%d_b%d_l%d.world" % [test_dir, seed_value, WorldGenerator.biome_scale, BuildingShape.layout_version]
+	return "%s/s%d_b%d_l%d_c%d_w%d.world" % [test_dir, seed_value, WorldGenerator.biome_scale, BuildingShape.layout_version, WorldGenerator.continent_version, WorldGenerator.world_size]
 
 
 ## `WorldGenerator.new(seed, cfg)` for tests: made from the test-run cache when there is one (the same world, see

@@ -1026,6 +1026,41 @@ func _frame_camera() -> void:
 	var frac := hud.world_view_fraction() if hud != null else 1.0
 	var hero_screen_y := h * frac * 0.5
 	camera.offset = Vector2(0, (h * 0.5 - hero_screen_y) / camera.zoom.y)
+	_update_camera_bounds()
+
+
+var _cam_bounds_overworld := false
+
+
+func _update_camera_bounds() -> void:
+	if camera == null or hero == null or generator == null or world == null:
+		return
+	var in_overworld := generator.is_finite_continent() and absi(hero.cell.x) < 50_000
+	if in_overworld == _cam_bounds_overworld:
+		return
+	_cam_bounds_overworld = in_overworld
+	if not in_overworld:
+		camera.limit_left = -2_000_000_000
+		camera.limit_top = -2_000_000_000
+		camera.limit_right = 2_000_000_000
+		camera.limit_bottom = 2_000_000_000
+		return
+	var wb := generator.world_bounds().grow(80)
+	var corners: Array[Vector2] = [
+		world.map_to_local(wb.position),
+		world.map_to_local(Vector2i(wb.end.x, wb.position.y)),
+		world.map_to_local(wb.end),
+		world.map_to_local(Vector2i(wb.position.x, wb.end.y)),
+	]
+	var min_p := corners[0]
+	var max_p := corners[0]
+	for p in corners:
+		min_p = min_p.min(p)
+		max_p = max_p.max(p)
+	camera.limit_left = int(floorf(min_p.x))
+	camera.limit_top = int(floorf(min_p.y))
+	camera.limit_right = int(ceilf(max_p.x))
+	camera.limit_bottom = int(ceilf(max_p.y))
 
 
 func _update_info() -> void:
@@ -1129,6 +1164,7 @@ func _locator_tick() -> void:
 func _process(delta: float) -> void:
 	_cache_tick()
 	_locator_tick()
+	_update_camera_bounds()
 	if _prof_t > 0 and _prof_frames < 3:
 		_prof_frames += 1
 		_prof("frame %d" % _prof_frames)

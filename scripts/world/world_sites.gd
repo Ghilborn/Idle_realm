@@ -23,6 +23,8 @@ var _village_cfg: Dictionary
 var _city_half := 120  # half the city site (settlements.json tiers.city.site / 2)
 var _candidates: Dictionary = {}  # city region -> best scored spot {center, score, kind, priority} or {}
 var _plans: Dictionary = {}  # city region -> plan or {}
+var _cont_cities_ready := false
+var _cont_cities: Array[Dictionary] = []
 var _dry_core := 50.0
 var _dry_fade := 40.0
 var _dry_reach := 90.0  # (core + fade)
@@ -199,7 +201,53 @@ func city_plan(r: Vector2i) -> Dictionary:
 	return plan
 
 
+func _continental_city_plans() -> Array[Dictionary]:
+	_lock.lock()
+	var res := _continental_city_plans_locked()
+	_lock.unlock()
+	return res
+
+
+func _continental_city_plans_locked() -> Array[Dictionary]:
+	if _cont_cities_ready:
+		return _cont_cities
+	_cont_cities_ready = true
+	var g := _g()
+	if g == null or not g.is_finite_continent():
+		return _cont_cities
+	var used_regions := {}
+	for i in g.continent.major_cities.size():
+		var mc: Dictionary = g.continent.major_cities[i]
+		var center: Vector2i = mc["cell"]
+		var r := city_region_of(center)
+		while used_regions.has(r):
+			r.x += 1
+		used_regions[r] = true
+		var sc := score_city(center)
+		var kind := String(sc.get("kind", ""))
+		if kind == "":
+			kind = "port" if g.continent.mainland_sdf(float(center.x), float(center.y)) < 110.0 else "market"
+		var rect := Rect2i(center - Vector2i(_city_half, _city_half), Vector2i(_city_half * 2, _city_half * 2))
+		var plan := {
+			"id": Vector2i(CITY_ID_BASE + r.x, r.y),
+			"region": r,
+			"center": center,
+			"rect": rect,
+			"kind": kind,
+			"score": float(sc.get("score", 1.0)),
+			"priority": 10.0 - float(i),
+			"name": _city_name(r),
+		}
+		_cont_cities.append(plan)
+		_plans[r] = plan
+	return _cont_cities
+
+
 func _city_plan_locked(r: Vector2i) -> Dictionary:
+	var g := _g()
+	if g != null and g.is_finite_continent():
+		_continental_city_plans_locked()
+		return _plans.get(r, {})
 	if _plans.has(r):
 		return _plans[r]
 	var c := _candidate(r)
@@ -233,6 +281,12 @@ static func _outranks(a: Dictionary, b: Dictionary) -> bool:
 
 ## The planned city whose site holds `cell`, or {}.
 func city_plan_at(cell: Vector2i) -> Dictionary:
+	var g := _g()
+	if g != null and g.is_finite_continent():
+		for p in _continental_city_plans():
+			if (p["rect"] as Rect2i).has_point(cell):
+				return p
+		return {}
 	if Vector2(cell).length() + _city_half * 1.42 < float(_city_cfg.get("home_clear", 1000)):
 		return {}  # (round the home city)
 	var p := city_plan(city_region_of(cell))
@@ -242,6 +296,12 @@ func city_plan_at(cell: Vector2i) -> Dictionary:
 ## Planned cities whose site (grown by `margin`) meets `area`.
 func city_plans_in(area: Rect2i, margin: int = 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var g := _g()
+	if g != null and g.is_finite_continent():
+		for p in _continental_city_plans():
+			if (p["rect"] as Rect2i).grow(margin).intersects(area):
+				out.append(p)
+		return out
 	var a := area.grow(margin)
 	var far := 0.0
 	for corner in [a.position, a.end, Vector2i(a.position.x, a.end.y), Vector2i(a.end.x, a.position.y)]:
@@ -307,6 +367,9 @@ var _rng_memo: Dictionary = {}  # "idA|idB" -> bool (relative-neighbourhood pair
 
 
 func highway_linked(a: Dictionary, b: Dictionary) -> bool:
+	var g := _g()
+	if g != null and g.is_finite_continent():
+		return bool(a.get("home", false)) != bool(b.get("home", false))
 	var mk := _pair_key(a, b)
 	if not _linked_memo.has(mk):
 		# (always asked the same way round: the search gives up past a cap, which may depend on the end it starts from)
@@ -591,6 +654,8 @@ func raw_ground(cell: Vector2i, biome: int = -1) -> int:
 
 ## raw_ground with the generator in hand (the scans over thousands of cells ask for it once).
 func raw_ground_in(g: WorldGenerator, cell: Vector2i, biome: int = -1) -> int:
+	if g.is_finite_continent() and (not g.world_bounds().has_point(cell) or not g.is_mainland(cell)):
+		return WorldGenerator.Tile.WATER
 	if g.mountains.is_rock(cell):
 		return WorldGenerator.Tile.ROCK
 	if biome < 0:
@@ -607,6 +672,13 @@ func dry_weight(cell: Vector2i) -> float:
 
 
 func _city_dry_weight(cell: Vector2i) -> float:
+	var g := _g()
+	if g != null and g.is_finite_continent():
+		for p in _continental_city_plans():
+			var r := Vector2(cell - (p["center"] as Vector2i)).length()
+			if r < _dry_reach:
+				return 1.0 if r <= _dry_core else 1.0 - smoothstep(_dry_core, _dry_reach, r)
+		return 0.0
 	if Vector2(cell).length() < float(_city_cfg.get("home_clear", 1000)) - _city_half - _dry_reach:
 		return 0.0  # (no extra city this near the home city)
 	var p := city_plan(city_region_of(cell))
@@ -772,13 +844,44 @@ static func ordered_pair(a: Dictionary, b: Dictionary) -> Array[Dictionary]:
 	return [a, b]
 
 
+func _town_scale_t() -> float:
+	var g := _g()
+	if g == null or not g.is_finite_continent():
+		return 1.0
+	return clampf((float(g.continent.world_size) - 2000.0) / 8000.0, 0.0, 1.0)
+
+
+func _town_every() -> float:
+	var base := float(_town_cfg.get("every", 750))
+	var g := _g()
+	return lerpf(420.0, base, _town_scale_t()) if g != null and g.is_finite_continent() else base
+
+
+func _town_home_min() -> float:
+	var base := float(_town_cfg.get("home_min", 750))
+	var g := _g()
+	return lerpf(220.0, base, _town_scale_t()) if g != null and g.is_finite_continent() else base
+
+
+func _town_end_margin() -> float:
+	var base := float(_town_cfg.get("end_margin", 300))
+	var g := _g()
+	return lerpf(180.0, base, _town_scale_t()) if g != null and g.is_finite_continent() else base
+
+
+func _town_max_per_road() -> int:
+	var base := int(_town_cfg.get("max_per_road", 6))
+	var g := _g()
+	return roundi(lerpf(2.0, float(base), _town_scale_t())) if g != null and g.is_finite_continent() else base
+
+
 ## How many towns the trade road between `a` and `b` gets.
 func town_count(a: Dictionary, b: Dictionary) -> int:
 	var length := Vector2((b["center"] as Vector2i) - (a["center"] as Vector2i)).length()
-	var usable := length - 2.0 * float(_town_cfg.get("end_margin", 300))
+	var usable := length - 2.0 * _town_end_margin()
 	if usable < 0.0:
 		return 0
-	return mini(int(_town_cfg.get("max_per_road", 6)), int(floor(usable / maxf(1.0, float(_town_cfg.get("every", 520))))) + 1)
+	return mini(_town_max_per_road(), int(floor(usable / maxf(1.0, _town_every()))) + 1)
 
 
 ## The towns of the trade road between cities `a` and `b` (highway nodes), in order from the one
@@ -834,8 +937,8 @@ func _home_candidate(other: Dictionary, want: String) -> Dictionary:
 	var gm := _home_pair_geom(other)
 	var dir: Vector2 = gm["dir"]
 	var perp := Vector2(-dir.y, dir.x)
-	var em := float(_town_cfg.get("end_margin", 300))
-	var home_min := float(_town_cfg.get("home_min", 330))
+	var em := _town_end_margin()
+	var home_min := _town_home_min()
 	var t := maxf(home_min + 100.0, em)
 	var t_end := float(gm["length"]) - em
 	var step := float(hc.get("step", 120))
@@ -863,8 +966,8 @@ func _home_synthetic(other: Dictionary, want: String, key: String) -> Dictionary
 	var dir: Vector2 = gm["dir"]
 	var axis := String(gm["axis"])
 	var perp := Vector2(-dir.y, dir.x)
-	var home_min := float(_town_cfg.get("home_min", 330))
-	var em := float(_town_cfg.get("end_margin", 300))
+	var home_min := _town_home_min()
+	var em := _town_end_margin()
 	var h := hash([_g().world_seed, "home_stamp", key, want])
 	var sd := 1 if (h & 1) == 0 else -1
 	var t := maxf(home_min + 150.0, em)
@@ -877,6 +980,8 @@ func _home_synthetic(other: Dictionary, want: String, key: String) -> Dictionary
 			for ds in [0, -45, 45, -90, 90]:
 				var c := Vector2i((base + dir * float(ds) + perp * float(dp)).round())
 				if Vector2(c).length() < home_min or Dungeons.is_dungeon(c) or c.x + _town_half >= Dungeons.BASE_X:
+					continue
+				if _g().is_finite_continent() and (not _g().world_bounds().has_point(c) or not _g().is_mainland(c)):
 					continue
 				if bool(score_town(c, axis)["ok"]):
 					return {"center": c, "score": 1.0, "axis": axis, "shape": want, "fwd": 1 if (dir.x if axis == "x" else dir.y) >= 0.0 else -1,
@@ -958,7 +1063,7 @@ func _slot_candidate(a: Dictionary, b: Dictionary, i: int, n: int) -> Dictionary
 	var length := ca.distance_to(cb)
 	var dir := (cb - ca) / maxf(1.0, length)
 	var perp := Vector2(-dir.y, dir.x)
-	var em := float(_town_cfg.get("end_margin", 300))
+	var em := _town_end_margin()
 	var usable := length - 2.0 * em
 	var t := em + (usable * 0.5 if n <= 1 else usable * float(i) / float(n - 1))
 	var base := ca + dir * t
@@ -967,21 +1072,25 @@ func _slot_candidate(a: Dictionary, b: Dictionary, i: int, n: int) -> Dictionary
 	var slide_step := maxi(8, int(_town_cfg.get("slide_step", 45)))
 	var off := int(_town_cfg.get("offset", 70))
 	var off_step := maxi(8, int(_town_cfg.get("offset_step", 70)))
-	var home_min := float(_town_cfg.get("home_min", 330))
+	var home_min := _town_home_min()
 	var prio_rng := RandomNumberGenerator.new()
 	prio_rng.seed = hash([g.world_seed, "town_slot", key])
 	var priority := prio_rng.randf()
 	# A junction, a lake shore or a mountain foot near the slot gives the town its shape (TownShapes).
 	var shaped := TownShapes.pick(self, a, b, base, dir, axis, home_min)
 	if not shaped.is_empty():
-		shaped["priority"] = priority + (2.0 if String(shaped["shape"]).ends_with("junction") or shaped["shape"] == "crossroads" else 1.0)
-		_slot_memo[key] = shaped
-		return shaped
+		var sc_pt: Vector2i = shaped["center"]
+		if not g.is_finite_continent() or (g.world_bounds().has_point(sc_pt) and g.is_mainland(sc_pt) and bool(score_town(sc_pt, String(shaped.get("axis", axis)))["ok"])):
+			shaped["priority"] = priority + (2.0 if String(shaped["shape"]).ends_with("junction") or shaped["shape"] == "crossroads" else 1.0)
+			_slot_memo[key] = shaped
+			return shaped
 	var best := {}
 	for ds in range(-slide, slide + 1, slide_step):
 		for dp in range(-off, off + 1, off_step):
 			var c := Vector2i((base + dir * float(ds) + perp * float(dp)).round())
 			if Vector2(c).length() < home_min or Dungeons.is_dungeon(c) or c.x + _town_half >= Dungeons.BASE_X:
+				continue
+			if g.is_finite_continent() and (not g.world_bounds().has_point(c) or not g.is_mainland(c)):
 				continue
 			var s := score_town(c, axis)
 			if not bool(s["ok"]):
@@ -989,6 +1098,18 @@ func _slot_candidate(a: Dictionary, b: Dictionary, i: int, n: int) -> Dictionary
 			var sc := float(s["score"]) - float(_town_cfg.get("stray", 0.0004)) * (absf(ds) + absf(dp))
 			if best.is_empty() or sc > float(best["score"]):
 				best = {"center": c, "score": sc, "priority": priority, "axis": axis}
+	if best.is_empty() and g.is_finite_continent():
+		for dp in range(-280, 281, 70):
+			for ds in range(-180, 181, 60):
+				var c := Vector2i((base + dir * float(ds) + perp * float(dp)).round())
+				if Vector2(c).length() < home_min or not g.world_bounds().has_point(c) or not g.is_mainland(c):
+					continue
+				var s := score_town(c, axis)
+				if not bool(s["ok"]):
+					continue
+				var sc := float(s["score"]) - float(_town_cfg.get("stray", 0.0004)) * (absf(ds) + absf(dp))
+				if best.is_empty() or sc > float(best["score"]):
+					best = {"center": c, "score": sc, "priority": priority, "axis": axis}
 	if not best.is_empty():
 		best = TownShapes.biased(self, key, best)  # (about a quarter crossroads, a quarter Y)
 	_slot_memo[key] = best
@@ -1000,6 +1121,9 @@ func _slot_candidate(a: Dictionary, b: Dictionary, i: int, n: int) -> Dictionary
 ## strip the road runs along).
 func score_town(c: Vector2i, axis: String) -> Dictionary:
 	var g := _g()
+	var finite := g.is_finite_continent()
+	if finite and (not g.world_bounds().has_point(c) or not g.is_mainland(c)):
+		return {"ok": false, "score": -1.0, "land": 0.0}
 	var radius := _town_half
 	var step := maxi(4, int(_town_cfg.get("score_step", 12)))
 	var core_r := float(_town_cfg.get("core_radius", 46))
@@ -1016,7 +1140,10 @@ func score_town(c: Vector2i, axis: String) -> Dictionary:
 			var biome := g.biome_at(cell)
 			var t := raw_ground(cell, biome)
 			n += 1
-			if t == WorldGenerator.Tile.GRASS or (t == WorldGenerator.Tile.WATER and d <= _town_dry_core):
+			if finite and (not g.world_bounds().has_point(cell) or not g.is_mainland(cell)):
+				if d <= core_r:
+					bad_core += 1
+			elif t == WorldGenerator.Tile.GRASS or (t == WorldGenerator.Tile.WATER and d <= _town_dry_core):
 				land += 1  # (the dry core lifts ponds: town_dry_weight)
 			elif d <= core_r and t == WorldGenerator.Tile.ROCK:
 				bad_core += 1
@@ -1091,7 +1218,7 @@ func _make_plan(ab: Array[Dictionary], pair: String, slot: int, cand: Dictionary
 func town_dry_weight(cell: Vector2i) -> float:
 	if not towns_on() or _g().town == null or Dungeons.is_dungeon(cell) or Upstairs.is_upstairs(cell):
 		return 0.0
-	if Vector2(cell).length() < float(_town_cfg.get("home_min", 330)) - _town_dry_reach:
+	if Vector2(cell).length() < _town_home_min() - _town_dry_reach:
 		return 0.0
 	var best := 0.0
 	for p in _block_list(Vector2i(floori(float(cell.x) / TOWN_BLOCK), floori(float(cell.y) / TOWN_BLOCK))):
@@ -1129,7 +1256,7 @@ func town_plans_in(area: Rect2i, margin: int = 0) -> Array[Dictionary]:
 	var far := 0.0
 	for corner in [a.position, a.end, Vector2i(a.position.x, a.end.y), Vector2i(a.end.x, a.position.y)]:
 		far = maxf(far, Vector2(corner).length())
-	if far + _town_half * 1.42 < float(_town_cfg.get("home_min", 330)):
+	if far + _town_half * 1.42 < _town_home_min():
 		return out
 	var seen := {}
 	var b0 := Vector2i(floori(float(a.position.x) / TOWN_BLOCK), floori(float(a.position.y) / TOWN_BLOCK))

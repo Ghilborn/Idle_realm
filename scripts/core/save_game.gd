@@ -22,7 +22,7 @@ extends RefCounted
 ## was made in, when older than BuildingShape.CURRENT). Before the first migration the save file and
 ## user://characters/ are copied to user://backups/before_v<VERSION>/ (once).
 
-const VERSION := 8
+const VERSION := 9
 const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save
@@ -60,6 +60,8 @@ static func read(path: String = PATH, set_layout: bool = true) -> Dictionary:
 		if set_layout:
 			BuildingShape.set_layout_version(BuildingShape.CURRENT)
 			WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
+			WorldGenerator.continent_version = WorldGenerator.CONTINENT_VERSION_CURRENT
+			WorldGenerator.world_size = WorldGenerator.WORLD_SIZE_DEFAULT
 		return {}
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -78,6 +80,8 @@ static func read(path: String = PATH, set_layout: bool = true) -> Dictionary:
 	if set_layout:
 		BuildingShape.set_layout_version(int(d.get("layout_version", 1)))
 		WorldGenerator.biome_scale = int(d.get("biome_scale", 1))  # (missing = made before the big biomes)
+		WorldGenerator.continent_version = int(d.get("continent_version", 0))
+		WorldGenerator.world_size = int(d.get("world_size", 0))
 	return d
 
 
@@ -179,6 +183,10 @@ static func migrate(data: Dictionary) -> Dictionary:
 		w7["migrated_from"] = mini(int(w7.get("migrated_from", version)), version)
 		d["hero"] = h7
 		d["world"] = w7
+	if version <= 8:
+		# 8 -> 9: finite continent layout; legacy infinite saves keep continent_version=0 and world_size=0.
+		d["continent_version"] = 0
+		d["world_size"] = 0
 	d["migrated_from"] = version
 	d["version"] = VERSION
 	return d
@@ -322,6 +330,8 @@ static func capture(world: WorldMap, hero: Hero, now_unix: float) -> Dictionary:
 		"saved_at": now_unix,
 		"layout_version": BuildingShape.layout_version,
 		"biome_scale": WorldGenerator.biome_scale,
+		"continent_version": WorldGenerator.continent_version,
+		"world_size": WorldGenerator.world_size,
 		"seed": world.generator.world_seed,
 		"world": _capture_world(world),
 		"hero": _capture_hero(hero),

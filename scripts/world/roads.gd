@@ -145,11 +145,16 @@ func warm_step(cell: Vector2i, budget_usec: int = 6000, margin: int = JUMP_MARGI
 
 ## Generates the locations `_ensure(region)` will ask for, one a call (each is 10-90 ms); true when all are.
 func _pregenerate(region: Vector2i) -> bool:
-	var pois := _g().pois
+	var gen := _g()
+	var pois := gen.pois
+	var finite := gen.is_finite_continent()
+	var wb := gen.world_bounds()
 	var reach := int(ceil(float(_link_radius) / pois.region))
 	for ry in range(region.y - reach, region.y + reach + 1):
 		for rx in range(region.x - reach, region.x + reach + 1):
 			var r := Vector2i(rx, ry)
+			if finite and not wb.intersects(Rect2i(r * pois.region, Vector2i(pois.region, pois.region))):
+				continue
 			if not pois.is_generated(r):
 				if not pois.village_ready(r):
 					return false  # (a village: its layout is on a worker thread)
@@ -170,11 +175,16 @@ func _preroute_highways(region: Vector2i, until_usec: int) -> bool:
 	if gen.sites == null:
 		return true
 	var size := gen.pois.region
+	var finite := gen.is_finite_continent()
+	var wb := gen.world_bounds()
 	var want: Array = []  # [from, to, level, key, coarse, use_net, group key]
 	var reach := int(ceil(float(_link_radius) / size))
 	for ry in range(region.y - reach, region.y + reach + 1):
 		for rx in range(region.x - reach, region.x + reach + 1):
-			var lp := gen.pois.poi_in_region(Vector2i(rx, ry))  # (generated: _pregenerate)
+			var r := Vector2i(rx, ry)
+			if finite and not wb.intersects(Rect2i(r * size, Vector2i(size, size))):
+				continue
+			var lp := gen.pois.poi_in_region(r)  # (generated: _pregenerate)
 			if not lp.is_empty() and not _linked.has(lp["id"]):
 				if not _trade_step(_gate_rect(lp["center"]), until_usec):
 					return false
@@ -224,19 +234,26 @@ func _ensure(region: Vector2i) -> void:
 	if _ready_regions.has(region):
 		return
 	_ready_regions[region] = true
-	_busy = true
-	var pois := _g().pois
+	var gen := _g()
+	var pois := gen.pois
 	var size := pois.region
+	var finite := gen.is_finite_continent()
+	var wb := gen.world_bounds()
+	if finite and not wb.grow(_link_radius).intersects(Rect2i(region * size, Vector2i(size, size))):
+		return
+	_busy = true
 	var reach := int(ceil(float(_link_radius) / size))
 	var tz := Time.get_ticks_usec()
 	for ry in range(region.y - reach, region.y + reach + 1):
 		for rx in range(region.x - reach, region.x + reach + 1):
-			var p := pois.poi_in_region(Vector2i(rx, ry))
+			var r := Vector2i(rx, ry)
+			if finite and not wb.intersects(Rect2i(r * size, Vector2i(size, size))):
+				continue
+			var p := pois.poi_in_region(r)
 			if not p.is_empty():
 				_link(p)
 	tz = Prof.add("ensure.pois", tz)
 	# Extra cities (roadmap 14.10) link like villages (laid out here when one is this near).
-	var gen := _g()
 	if gen.sites != null:
 		var area := Rect2i((region - Vector2i(reach, reach)) * size, Vector2i(size, size) * (reach * 2 + 1))
 		for cp in gen.sites.city_plans_in(area):
@@ -360,7 +377,8 @@ func _plan_link(p: Dictionary) -> Dictionary:
 				best_name = String(q["name"])
 	# A trade road much nearer than that settlement is joined instead (read once every trade road
 	# this link could meet is built: that is what keeps the roads the same in any order).
-	if gen.sites != null and gen.sites.highways_on():
+	var is_starter_mine: bool = gen.is_finite_continent() and String(p.get("type", "")) == "mine" and (p.get("center", Vector2i.ZERO) as Vector2i) == gen.continent.starter_mine_cell
+	if not is_starter_mine and gen.sites != null and gen.sites.highways_on():
 		var gate := _gate_rect(center)
 		if not _trade_ready(gate):
 			var ttb := Time.get_ticks_usec()
@@ -423,9 +441,15 @@ func prelink_step(cell: Vector2i, budget_usec: int = 1500, extra_ring: int = PRE
 		_pre_extra = extra_ring
 		_pre_queue.clear()
 		var reach := int(ceil(float(_link_radius) / pois.region)) + extra_ring
+		var gen := _g()
+		var finite := gen.is_finite_continent()
+		var wb := gen.world_bounds()
 		for dy in range(-reach, reach + 1):
 			for dx in range(-reach, reach + 1):
-				_pre_queue.append(here + Vector2i(dx, dy))
+				var r := here + Vector2i(dx, dy)
+				if finite and not wb.intersects(Rect2i(r * pois.region, Vector2i(pois.region, pois.region))):
+					continue
+				_pre_queue.append(r)
 		_pre_queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 			return (a - here).length_squared() > (b - here).length_squared())
 	_busy = true
@@ -802,6 +826,8 @@ func _highway_gate_stretch(node: Dictionary, toward: Vector2i, width: int, town:
 
 ## How hard a stretch of land is to build a road across.
 func _cost(gen: WorldGenerator, cell: Vector2i) -> float:
+	if gen.is_finite_continent() and (not gen.world_bounds().has_point(cell) or gen.is_ocean(cell) or not gen.is_mainland(cell)):
+		return 1.0e7
 	var c: Dictionary = _cfg.get("cost", {})
 	if gen.town.contains(cell) or (gen.sites != null and not gen.sites.city_plan_at(cell).is_empty()):
 		return float(c.get("settled", 1.0))
@@ -827,6 +853,8 @@ func _cost(gen: WorldGenerator, cell: Vector2i) -> float:
 ## Cost of a coarse cell for a trade road: the land only (no location lookups, which would build every
 ## region on the way), so the route stays cheap over a thousand tiles.
 func _highway_cost(gen: WorldGenerator, cell: Vector2i) -> float:
+	if gen.is_finite_continent() and (not gen.world_bounds().has_point(cell) or gen.is_ocean(cell) or not gen.is_mainland(cell)):
+		return 1.0e7
 	var c: Dictionary = _cfg.get("trade_cost", {})
 	# (round the locations, from their dice alone: a road across one is lost under its cleared ground)
 	var avoid := int(c.get("location_avoid", 26))
@@ -1267,6 +1295,8 @@ func _draw_line(a: Vector2i, b: Vector2i, width: int, outer: bool, register: boo
 		for dy in painted:
 			for dx in painted:
 				var cell := c + Vector2i(dx - shift, dy - shift)
+				if gen.is_finite_continent() and (not gen.world_bounds().has_point(cell) or gen.is_ocean(cell)):
+					continue
 				if risky:
 					# (the town has its own streets; the open ground round it is for the road to cross)
 					if gen.town.contains(cell) and gen.town.kind_at(cell) != SettlementTown.Kind.CLEARING:

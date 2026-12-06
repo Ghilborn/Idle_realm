@@ -8,6 +8,22 @@
 	"_city_dry": "The home city's core is dry land: within 'core' tiles of the origin low ground is lifted above the water, fading back to the natural land over 'fade' tiles (so lakes and coasts may reach the outskirts and give the city docks). The city's site is sampled with the same rule.",
 	"city_dry": {"core": 60, "fade": 50},
 
+	"_continent": "Continent version 1 (new worlds; old saves keep continent_version 0): finite ocean-framed continent of `world_size` x `world_size` tiles with 4 organic archetypes, coastal Home City harbor at (0, 0), Starter Mountain & Mine <= 100 tiles from gate, sand beaches, ocean shelf gradient, and data-driven warped macro-biomes (`macro_biomes`).",
+	"continent": {
+		"world_size": 2000,
+		"beach_width_min": 7.0,
+		"beach_width_max": 15.0,
+		"swamp_beach_width_min": 4.0,
+		"swamp_beach_width_max": 8.0,
+		"ocean_shelf_tiles": 90.0,
+		"home_meadow_radius": 260.0,
+		"macro_biomes": [
+			{ "id": "desert", "biome": 2, "lat": -0.58, "lon": 0.0, "lon_jitter": 0.22, "weight": 1.0 },
+			{ "id": "meadow", "biome": 0, "lat": 0.0, "lon": 0.0, "lon_jitter": 0.06, "weight": 1.06 },
+			{ "id": "swamp", "biome": 1, "lat": 0.58, "lon": 0.0, "lon_jitter": 0.22, "weight": 1.0 }
+		]
+	},
+
 	"_quarries": "Open-pit quarries scattered at random in any biome: a dirt floor ringed with mineable rock. The world is split into square regions of 'region' tiles; each has 'chance' of holding one quarry.",
 	"quarries": { "region": 72, "chance": 0.0, "radius": [4, 7], "ring_rock": 0.7, "inner_rock": 0.1, "town_margin": 20 },
 
@@ -39,7 +55,8 @@
 	"swamp_moisture": 0.12,
 	"_mountains": "Biome scale 2 (new worlds) uses `ranges` instead (see Mountains._depth): winding bands from two domain-warped line noises (band = |noise| < width, tiles per noise unit = scale), thinned and varied by a mask noise so they fall into separate chains, ragged edges (`rough` tiles), passes where a gap noise crosses zero. Interiors may be solid. Old blobs: Mountain massifs (scripts/world/mountains.gd): huge distinct mountains, 150-250 tiles across, solid and mined at their faces; none within town_clear tiles of the home town. frequency sets the size (lower = bigger), threshold how much of the world they cover (higher = fewer). cliff and rise are heights in screen pixels.",
 	"mountains": { "frequency": 0.0027, "octaves": 3, "threshold": 0.4, "town_clear": 190, "max_town_distance": 400, "foothill": 0.1, "core": 0.22, "cliff": 100, "rise": 280, "valley_frequency": 0.007, "valley_width": 0.035, "valley_depth": 0.3,
-		"ranges": { "depth_unit": 150, "foothill": 0.27, "core": 0.3, "line_freq": 0.00016, "line_freq2": 0.0002, "line_octaves": 1, "warp_freq": 0.0002, "warp_amp": 900, "warp_octaves": 2, "width1": 0.12, "scale1": 2674, "width2": 0.12, "scale2": 2092, "mask_freq": 0.00012, "mask_start": -0.05, "mask_span": 0.2, "gap_freq": 0.0007, "gap_half": 0.09, "gap_scale": 630, "rough_freq": 0.002, "rough": 70, "slope_bound": 6.5 } },
+		"ranges": { "depth_unit": 150, "foothill": 0.27, "core": 0.3, "line_freq": 0.00016, "line_freq2": 0.0002, "line_octaves": 1, "warp_freq": 0.0002, "warp_amp": 900, "warp_octaves": 2, "width1": 0.12, "scale1": 2674, "width2": 0.12, "scale2": 2092, "mask_freq": 0.00012, "mask_start": -0.05, "mask_span": 0.2, "gap_freq": 0.0007, "gap_half": 0.09, "gap_scale": 630, "rough_freq": 0.002, "rough": 70, "slope_bound": 6.5 },
+		"continent_ranges": { "depth_unit": 65, "foothill": 0.27, "core": 0.3, "line_freq": 0.00105, "line_freq2": 0.00128, "line_octaves": 2, "warp_freq": 0.00135, "warp_amp": 215, "warp_octaves": 2, "width1": 0.096, "scale1": 680, "width2": 0.096, "scale2": 680, "mask_freq": 0.00088, "mask_start": -0.22, "mask_span": 0.6, "mask_drop": 95, "gap_freq": 0.00245, "gap_half": 0.055, "gap_scale": 460, "rough_freq": 0.0075, "rough": 24, "slope_bound": 5.5 } },
 
 	"defaults": {
 		"water_level": -0.3,

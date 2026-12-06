@@ -19,6 +19,9 @@ uniform vec3 swamp_deep_col = vec3(0.07, 0.15, 0.12);
 uniform vec3 oasis_shallow_col = vec3(0.16, 0.80, 0.76);
 uniform vec3 oasis_mid_col = vec3(0.06, 0.65, 0.67);
 uniform vec3 oasis_deep_col = vec3(0.03, 0.36, 0.48);
+uniform vec3 ocean_shallow_col = vec3(0.10, 0.72, 0.74);
+uniform vec3 ocean_mid_col = vec3(0.04, 0.40, 0.64);
+uniform vec3 ocean_deep_col = vec3(0.02, 0.11, 0.30);
 uniform vec3 foam_col = vec3(0.93, 0.97, 0.98);
 uniform vec3 sky_col = vec3(0.62, 0.80, 0.98);
 uniform vec3 wet_sand_col = vec3(0.36, 0.29, 0.20);
@@ -172,6 +175,16 @@ void fragment() {
 	float a_oasis = mix(mix(oasis_alpha_shallow, oasis_alpha_mid, smoothstep(0.0, 0.45, d)), oasis_alpha_deep, smoothstep(0.45, 1.0, d));
 	float alpha = mix(mix(a_water, a_oasis, oasis), mix(swamp_alpha_shallow, swamp_alpha_deep, d), swamp);
 
+	// Finite-continent deep ocean grading (bed_tex.g = ocean_shelf_depth 0..1; 0 on freshwater).
+	float ocean_t = texture(bed_tex, (pp + 0.5) / bed_window).g;
+	float ocean_w = smoothstep(0.005, 0.06, ocean_t);
+	if (ocean_w > 0.001) {
+		vec3 ocean_c = mix(ocean_shallow_col, ocean_mid_col, smoothstep(0.0, 0.35, ocean_t));
+		ocean_c = mix(ocean_c, ocean_deep_col, smoothstep(0.30, 1.0, ocean_t));
+		col = mix(col, ocean_c, ocean_w);
+		alpha = mix(alpha, mix(alpha_shallow, 0.96, smoothstep(0.0, 0.35, ocean_t)), ocean_w);
+	}
+
 	// Waves: three ridged layers at different angles and scales (none on the grid's axes), the plane warped first,
 	// each drifting its own way; normals from the same layers.
 	float rs = ripple_speed;
@@ -194,6 +207,14 @@ void fragment() {
 		if (k == 2) {
 			n3x = n.x;
 		}
+	}
+	if (ocean_w > 0.001) {
+		vec2 sq = rot2(wq + drift * t * 0.8, 0.65) * vec2(0.55, 0.22);
+		sq.x -= t * rs * 0.55;
+		vec3 sn = noised(sq + 31.7);
+		float sw_crest = 1.0 - abs(2.0 * sn.x - 1.0);
+		crest = mix(crest, max(crest, sw_crest * 1.15), ocean_w * 0.6);
+		sl += sn.yz * -1.4 * ocean_w * (0.4 + 0.6 * ocean_t);
 	}
 	vec2 slope = sl * ripple_strength * 0.045 * mix(1.0, swamp_calm, swamp);
 	vec3 nrm = normalize(vec3(-slope, 1.0));
@@ -257,7 +278,8 @@ void fragment() {
 	float ridge = sin(edge * 40.0 - t * 1.4 + wob * 6.0) * 0.5 + 0.5;
 	float second = (1.0 - smoothstep(0.0, foam_width * 2.8, edge)) * smoothstep(0.9, 1.0, ridge) * smoothstep(0.55, 0.75, fn) * 0.35;
 	float fleck = smoothstep(0.84, 0.96, crest) * smoothstep(0.6, 0.8, n3x) * 0.3 * smoothstep(0.3, 0.8, d);
-	float foam = clamp(line + second + fleck, 0.0, 1.0) * foam_alpha * (1.0 - swamp);
+	float ocean_foam_boost = mix(1.0, 1.65, ocean_w * (1.0 - smoothstep(0.0, 0.25, ocean_t)));
+	float foam = clamp((line + second * mix(1.0, 1.8, ocean_w) + fleck) * ocean_foam_boost, 0.0, 1.0) * foam_alpha * (1.0 - swamp);
 	col = mix(col, foam_col, foam);
 	alpha = max(alpha, foam);
 

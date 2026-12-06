@@ -40,6 +40,8 @@ func at_grid(gp: Vector2i) -> Dictionary:
 		var best := INF
 		for e: Dictionary in town.exits:
 			var at: Vector2i = (e["cell"] as Vector2i) + (e["dir"] as Vector2i) * (RADIUS + 4) + Vector2i(e["dir"].y, e["dir"].x) * (RADIUS + 2)
+			if gen.is_finite_continent() and (not gen.world_bounds().has_point(at) or not gen.is_mainland(at)):
+				continue
 			var d := Vector2(at - out).length()
 			if d < best:
 				best = d
@@ -50,6 +52,8 @@ func at_grid(gp: Vector2i) -> Dictionary:
 		if rng.randf() >= CHANCE:
 			return {}
 		c = gp * GRID + Vector2i(rng.randi_range(-JITTER, JITTER), rng.randi_range(-JITTER, JITTER))
+		if gen.is_finite_continent() and (not gen.world_bounds().has_point(c) or gen.is_ocean(c) or not gen.is_mainland(c)):
+			return {}
 		if gen.mountains.zone(c) >= 1 or not gen.pois.poi_at(c).is_empty() or gen.town.clearing.grow(30).has_point(c):
 			return {}
 		var home := at_grid(Vector2i.ZERO)

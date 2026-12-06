@@ -597,7 +597,7 @@ func _start(p: Dictionary) -> void:
 	if act == Brain.Act.BANK and bag.is_full() and not _bag_full_logged:
 		_bag_full_logged = true
 		say("bag_full", {"weight": int(bag.weight())})
-	if not (act in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.PRAY, Brain.Act.REST]) \
+	if not (act in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.HEAL, Brain.Act.GHOST, Brain.Act.RECOVER, Brain.Act.REST]) \
 			and Vector2(plan["dest"] - cell).length() > float(Spells.teleport_def()["min_saving_tiles"]):
 		_try_teleport_for(plan["dest"])  # a long way: teleport if there are teleports left today
 	_trip_length = Vector2(plan["dest"] - cell).length()
@@ -1306,8 +1306,6 @@ func _on_work_finished() -> void:
 			_resurrect()
 		Brain.Act.RECOVER:
 			_recover_corpse()
-		Brain.Act.PRAY:
-			_pray_for_corpse()
 		Brain.Act.BANK:
 			var bandages := bag.remove("bandage", 9999)  # keep these on hand
 			var value := bag.value()
@@ -1481,7 +1479,6 @@ func _travel_text_plain() -> String:
 		Brain.Act.FLEE: return "Running for it!"
 		Brain.Act.GHOST: return "Drifting toward the healer…"
 		Brain.Act.RECOVER: return "Going back for the corpse…"
-		Brain.Act.PRAY: return "Off to the temple…"
 		Brain.Act.VISIT: return "Off to see %s…" % String((plan.get("poi", {}) as Dictionary).get("name", "something"))
 		Brain.Act.ENTER: return "Heading into %s…" % String(plan.get("label", "the dark"))
 		Brain.Act.DESCEND: return "Going deeper…"
@@ -1516,7 +1513,6 @@ func _work_text_plain() -> String:
 		Brain.Act.HEAL: return "Bandaging wounds…"
 		Brain.Act.GHOST: return "Being resurrected…"
 		Brain.Act.RECOVER: return "Gathering belongings…"
-		Brain.Act.PRAY: return "Praying for what was lost…"
 		Brain.Act.CHEST: return "Opening a chest…"
 		Brain.Act.BUILD: return "Building the %s…" % String(Housing.deed(String(plan.get("deed", ""))).get("name", "house")).to_lower()
 		Brain.Act.HOME: return "Home, sweet home…"
@@ -2093,24 +2089,6 @@ func _recover_corpse() -> void:
 	corpse.queue_free()
 	corpse = null
 	say("corpse_recovered", {"count": n})
-	_stats_updated()
-
-
-## At the temple with a corpse given up for lost: its items and gold come back, less a donation
-## (a share of the corpse's gold, data/combat.json) and the body is gone.
-func _pray_for_corpse() -> void:
-	if not has_corpse():
-		return
-	var donation := int(float(corpse.gold) * float(Combat.data().get("temple_donation_fraction", 0.1)))
-	var n := 0
-	for id: String in corpse.items:
-		bag.add(id, int(corpse.items[id]))
-		n += int(corpse.items[id])
-	gold += corpse.gold - donation
-	n += _dress_from_corpse()
-	corpse.queue_free()
-	corpse = null
-	say("corpse_prayed", {"count": n, "gold": donation})
 	_stats_updated()
 
 

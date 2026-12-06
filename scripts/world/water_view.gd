@@ -27,6 +27,12 @@ var _queue: Array[Vector2i] = []
 var _coast_img: Image  # the coast window (see shaders/coast_clip.gdshaderinc), COAST_N x COAST_N cells
 var _coast_tex: ImageTexture
 var _coast_dirty := false
+const BED_REACH := 3.0  # cells in from the shore that are told apart (the raw grid sees every shore this near)
+var _bed_img: Image  # cells in from the shore, COAST_N x COAST_N, wrapping: R = (d + 0.5) / 4
+var _bed_tex: ImageTexture
+var _bed_dirty := false
+var _bed_depth := 1.5
+var _opaque_at := 3.0
 var _carpet_done := false
 var _weed_root: Node2D  # seaweed sprites, under the water polygons
 var _weed_tex: Texture2D
@@ -73,7 +79,8 @@ func setup(map: WorldMap) -> void:
 		return t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH
 	_weed_root = Node2D.new()
 	_weed_root.name = "Seaweed"
-	add_child(_weed_root)  # (first child: drawn before, so under, the water polygons)
+	_weed_root.z_index = 0
+	add_child(_weed_root)  # (drawn over the water polygons, see _sink_weed: the bed is painted by the water)
 	var sw: Dictionary = cfg.get("seaweed", {})
 	_weed_density = float(sw.get("density", 0.1667))
 	_weed_offset = float(sw.get("offset", 0.3))
@@ -102,6 +109,11 @@ func setup(map: WorldMap) -> void:
 	_material.set_shader_parameter("origin", o)
 	_material.set_shader_parameter("inv_u", inv.x)  # (cell u, v) = inv_u * dx + inv_v * dy
 	_material.set_shader_parameter("inv_v", inv.y)
+	_bed_img = Image.create(COAST_N, COAST_N, false, Image.FORMAT_R8)
+	_bed_tex = ImageTexture.create_from_image(_bed_img)
+	_material.set_shader_parameter("bed_tex", _bed_tex)
+	_material.set_shader_parameter("bed_window", float(COAST_N))
+	_material.set_shader_parameter("bed_sand", DuneMeshView._extract_sand_albedo())
 	_apply_config(cfg)
 
 
@@ -123,6 +135,14 @@ func _apply_config(cfg: Dictionary) -> void:
 		if ow.has(ok):
 			var oa: Array = ow[ok]
 			_material.set_shader_parameter("oasis_" + ok + "_col", Vector3(float(oa[0]), float(oa[1]), float(oa[2])))
+	var bed: Dictionary = cfg.get("bed", {})
+	_bed_depth = float(bed.get("depth_cells", 1.5))
+	_opaque_at = float(bed.get("opaque_at_cells", 3.0))
+	_param("bed_depth", bed, "depth_cells")
+	_param("swamp_bed_depth", bed, "swamp_depth_cells")
+	_param("bed_slope", bed, "slope")
+	_param("opaque_at", bed, "opaque_at_cells")
+	_param("bed_clear", bed, "clear_at_shore")
 	var al: Dictionary = cfg.get("alpha", {})
 	_param("alpha_shallow", al, "shallow")
 	_param("alpha_deep", al, "deep")
@@ -178,6 +198,7 @@ func free_chunk(chunk: Vector2i) -> void:
 			_coast_img.set_pixel(posmod(oc.x + x, COAST_N), posmod(oc.y + y, COAST_N), Color8(255, 0, 0))
 	_coast_dirty = true
 	CoastField.forget(chunk)
+	_write_bed(chunk, PackedFloat32Array())
 
 
 ## Starts the field of one waiting chunk (the nearest to `focus` first) and shows the ones that are done.
@@ -228,6 +249,9 @@ func step(focus: Vector2i) -> void:
 	if _coast_dirty:
 		_coast_dirty = false
 		_coast_tex.update(_coast_img)
+	if _bed_dirty:
+		_bed_dirty = false
+		_bed_tex.update(_bed_img)
 	for chunk: Vector2i in CoastField.poll():
 		_write_coast(chunk, CoastField.field_of(chunk))
 		_redraw_coast(chunk)
@@ -252,6 +276,7 @@ func step(focus: Vector2i) -> void:
 	if raw.is_empty():
 		_nodes[chunk] = null
 		return
+	_write_bed(chunk, raw["inland"])
 	var job := {"image": null}
 	job["task"] = ThreadJobs.start(func() -> void: job["image"] = build_field(raw["wet"], raw["depth"], raw["swamp"], int(raw["n"]), raw["q"], raw["oasis"]))
 	job["weeds"] = raw["weeds"]
@@ -283,6 +308,47 @@ func bind_coast(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("coast_inv_v", inv.y)
 	mat.set_shader_parameter("coast_rim_min", CoastField.rim_min)
 	mat.set_shader_parameter("coast_rim_max", CoastField.rim_max)
+
+
+## Writes a chunk's cells into the shore-distance window; an empty `inland` clears them (all land).
+func _write_bed(chunk: Vector2i, inland: PackedFloat32Array) -> void:
+	var o := chunk * _chunk
+	for y in _chunk:
+		for x in _chunk:
+			var d := -0.5 if inland.is_empty() else inland[y * _chunk + x]
+			_bed_img.set_pixel(posmod(o.x + x, COAST_N), posmod(o.y + y, COAST_N), Color((d + 0.5) / 4.0, 0.0, 0.0))
+	_bed_dirty = true
+
+
+## Cells in from the shore (-0.5 land .. BED_REACH) for the chunk's own cells, row by row: the smooth coast field
+## near the line, the chamfer distance further out, lightly blurred. `wet` is the n x n raw grid, `q` the coast field.
+static func inland_distances(wet: PackedFloat32Array, n: int, q: PackedInt32Array, chunk: int) -> PackedFloat32Array:
+	var dist := shore_distance(wet, n)
+	var qn := chunk + 2 * CoastField.BORDER
+	var qo := GRID_MARGIN - CoastField.BORDER  # the coast window starts this far into the grid
+	var all := PackedFloat32Array()
+	all.resize(n * n)
+	for y in n:
+		for x in n:
+			var i := y * n + x
+			var d := minf(dist[i], BED_REACH) if wet[i] > 0.5 else -0.5
+			var qx := x - qo
+			var qy := y - qo
+			if qx >= 0 and qy >= 0 and qx < qn and qy < qn:
+				var s := -CoastField.dequant(q[qy * qn + qx])  # (> 0 in the water, to 1.5)
+				if s < 1.2 or d < 1.2:
+					d = clampf(s, -0.5, BED_REACH)
+			all[i] = d
+	var out := PackedFloat32Array()
+	out.resize(chunk * chunk)
+	for y in chunk:
+		for x in chunk:
+			var sum := 0.0
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					sum += all[(y + GRID_MARGIN + dy) * n + x + GRID_MARGIN + dx] * (2.0 if dx == 0 else 1.0) * (2.0 if dy == 0 else 1.0)
+			out[y * chunk + x] = sum / 16.0
+	return out
 
 
 ## Writes a chunk's coast window into the lookup (and clears it for a chunk that goes).
@@ -321,6 +387,7 @@ func _show(chunk: Vector2i, img: Image, weeds: Array = [], floats: Array = []) -
 	poly.polygon = pts
 	poly.uv = uvs
 	add_child(poly)
+	move_child(_weed_root, -1)
 	_nodes[chunk] = poly
 	var sprites: Array = []
 	for wd: Array in weeds:
@@ -333,6 +400,7 @@ func _show(chunk: Vector2i, img: Image, weeds: Array = [], floats: Array = []) -
 		sp.flip_h = bool(wd[4])
 		sp.scale = Vector2.ONE * (TerrainArt.layer_scale() * _weed_scale)
 		sp.position = _cell_point(Vector2(wd[0]) + Vector2(float(wd[2]), float(wd[3])))
+		_sink_weed(sp, wd[0])
 		_weed_root.add_child(sp)
 		sprites.append(sp)
 	var fcell := int(_float_cfg.get("cell", 128))
@@ -350,6 +418,17 @@ func _show(chunk: Vector2i, img: Image, weeds: Array = [], floats: Array = []) -
 		poly.add_child(sp)
 	if not sprites.is_empty():
 		_weeds[chunk] = sprites
+
+
+## Puts a seaweed sprite down on the sunk bed and fades it into the water (gone where the water is opaque).
+func _sink_weed(sp: Sprite2D, cell: Vector2i) -> void:
+	if world.generator.biome_at(cell) == WorldGenerator.Biome.SWAMP:
+		sp.visible = false  # (murk: nothing of it would show, and it would lie over the lily pads)
+		return
+	var d := maxf(_bed_img.get_pixel(posmod(cell.x, COAST_N), posmod(cell.y, COAST_N)).r * 4.0 - 0.5, 0.0)
+	sp.position.y += minf(d, _bed_depth) * 39.0  # (a cell of height is about 39 px in this view)
+	var seen := 1.0 - smoothstep(0.2, _opaque_at, d)
+	sp.modulate = Color(0.45, 0.75, 0.85, clampf(seen * 1.3, 0.0, 1.0))
 
 
 ## Map-local pixel of a continuous cell position (whole numbers are cell centres).
@@ -478,7 +557,7 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 	var cf := CoastField.field_of(chunk)
 	if cf.is_empty():
 		return {"wait": true}
-	return {"wet": wet, "depth": depth, "swamp": swamp, "oasis": oasis, "n": n, "q": cf["q"], "weeds": _weed_cells(chunk, wet, n, gen), "floats": _float_cells(wet, swamp, chunk, n, gen)}
+	return {"wet": wet, "depth": depth, "swamp": swamp, "oasis": oasis, "n": n, "q": cf["q"], "inland": inland_distances(wet, n, cf["q"], _chunk), "weeds": _weed_cells(chunk, wet, n, gen), "floats": _float_cells(wet, swamp, chunk, n, gen)}
 
 
 ## Distance (in cells, chamfer) from each cell to the nearest dry one: 0 on land, ~0.5 in a wet cell next to land.

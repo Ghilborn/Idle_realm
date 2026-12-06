@@ -303,7 +303,7 @@ func reachability() -> void:
 		_check(wet == 0, "seed %d: no water within 80 tiles of home" % sv)
 
 
-## Scale-2 worlds (every save made so far) keep their water exactly: the rules of the old code, written out here from the
+## Scale-2 worlds keep their water, except that ponds under min_pond_tiles are dry (owner, 2026-12-05): the rules of the old code, written out here from the
 ## raw height noise, agree with natural_tile and natural_ground at every sampled cell (whatever the extra cities round it do:
 ## their dry cores come from the generator's own dry_weight).
 func old_worlds_unchanged() -> void:
@@ -329,9 +329,12 @@ func old_worlds_unchanged() -> void:
 					h = maxf(h, 0.05)
 				var t := g.natural_tile(c)
 				var wet: bool = h < p.water_level
-				if wet != (t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH):
+				var biome := g.biome_at(c)
+				var cuts: bool = biome != WorldGenerator.Biome.SWAMP and biome != WorldGenerator.Biome.DESERT
+				var cut: bool = wet and cuts and not g._pond_kept(c)
+				if (wet and not cut) != (t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH):
 					bad += 1
-				elif not wet and (h < p.sand_level) != (t == WorldGenerator.Tile.SAND):
+				elif not wet and (h < p.sand_level and not (cuts and g._only_small_ponds_by(c))) != (t == WorldGenerator.Tile.SAND):
 					bad += 1
 				if (g.natural_ground(c) == WorldGenerator.Tile.WATER) != wet:
 					bad += 1

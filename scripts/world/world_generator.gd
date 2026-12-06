@@ -121,6 +121,7 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	_configure_noise(_rarity, cfg.get("rarity", {}), seed_value + 99991)
 	_scale = biome_scale  # (this world's biome scale, fixed when it is made)
 	_marsh_cost = maxf(1.0, GameData.num(cfg.get("marsh", {}), "cost", 2.0))
+	_min_pond = int(cfg.get("min_pond_tiles", 0))
 	GridPathfinder.marsh_cost = _marsh_cost
 	_setup_regions(cfg.get("biome_regions_v3", cfg.get("biome_regions", {})) if _scale >= 3 else cfg.get("biome_regions", {}), seed_value)
 	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.34)
@@ -789,9 +790,14 @@ func natural_tile(cell: Vector2i) -> int:
 		bank = dw > -(_bank_width + 2.0 * h0)
 	if h < sl and mountains.near_range(cell):
 		h = maxf(h, 0.05)  # (no lake in an inlet or a pass of a range)
+	# Ponds under min_pond_tiles are dry land (swamp pools and desert water stay).
+	var ponds_cut := not swamp and biome != Biome.DESERT
 	if h < wl:
-		return Tile.MARSH if _scale >= 2 and swamp else Tile.WATER  # (the swamp's water is knee-deep: wade it)
-	if h < sl or bank:
+		if swamp:
+			return Tile.MARSH if _scale >= 2 else Tile.WATER  # (the swamp's water is knee-deep: wade it)
+		if not ponds_cut or _pond_kept(cell):
+			return Tile.WATER
+	elif bank or (h < sl and not (ponds_cut and _only_small_ponds_by(cell))):
 		return Tile.SAND
 
 	if near_town <= 0.0 and _is_outcrop(cell):
@@ -814,6 +820,96 @@ func natural_tile(cell: Vector2i) -> int:
 	if d > p.tall_grass_threshold:
 		return Tile.TALL_GRASS
 	return Tile.GRASS
+
+
+# --- Small ponds ------------------------------------------------------------------------------
+
+const POND_CACHE_MAX := 200000
+const POND_BANK_REACH := 3  # cells round a sandy cell in which its water is looked for
+var _min_pond := 0  # world_gen.json "min_pond_tiles": water bodies smaller than this are left dry
+var _pond_cache: Dictionary = {}  # noise-water cell -> true when its body is big enough to stay
+var _pond_lock := Mutex.new()
+
+
+## What water the land holds at a cell before small ponds are taken away: 0 none, 1 low ground
+## (a pond or a swamp pool), 2 a big lake or a river. The same rules as natural_tile.
+func _pond_wet(cell: Vector2i) -> int:
+	if mountains.is_rock(cell):
+		return 0
+	var p := _params[biome_at(cell)]
+	var h := _height.get_noise_2d(float(cell.x), float(cell.y))
+	var h0 := h
+	var wl := p.water_level
+	var sl := p.sand_level
+	if _pond_shift > 0.0 and p != _params[Biome.SWAMP]:
+		wl -= _pond_shift
+		sl -= _pond_shift
+	var near_town := dry_weight(cell)
+	if near_town > 0.0:
+		h = lerpf(h, maxf(h, 0.05), near_town)
+	if water != null and near_town < 0.5 and water.depth(cell.x, cell.y, h0) > 0.0:
+		return 2
+	if h < sl and mountains.near_range(cell):
+		h = maxf(h, 0.05)
+	return 1 if h < wl else 0
+
+
+## True when the body of water at a (wet) cell has at least `_min_pond` tiles, or joins a lake or
+## river. Which cells connect is a fact of the land, so the answer never depends on who asked first.
+func _pond_kept(cell: Vector2i) -> bool:
+	if _min_pond <= 1:
+		return true
+	_pond_lock.lock()
+	var known: Variant = _pond_cache.get(cell)
+	_pond_lock.unlock()
+	if known != null:
+		return known
+	var seen := {cell: true}
+	var todo: Array[Vector2i] = [cell]
+	var kept := false
+	var i := 0
+	while i < todo.size() and not kept:
+		var c := todo[i]
+		i += 1
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n := c + d
+			if seen.has(n):
+				continue
+			var w := _pond_wet(n)
+			if w == 0:
+				continue
+			_pond_lock.lock()
+			var k: Variant = _pond_cache.get(n)
+			_pond_lock.unlock()
+			seen[n] = true
+			todo.append(n)
+			if w == 2 or k == true:
+				kept = true
+		if seen.size() >= _min_pond:
+			kept = true
+	_pond_lock.lock()
+	if _pond_cache.size() > POND_CACHE_MAX:
+		_pond_cache.clear()
+	for c: Vector2i in seen:
+		_pond_cache[c] = kept
+	_pond_lock.unlock()
+	return kept
+
+
+## True for a sandy shore whose water has all been taken away (it is grass then).
+func _only_small_ponds_by(cell: Vector2i) -> bool:
+	var gone := false
+	for y in range(-POND_BANK_REACH, POND_BANK_REACH + 1):
+		for x in range(-POND_BANK_REACH, POND_BANK_REACH + 1):
+			var c := cell + Vector2i(x, y)
+			var w := _pond_wet(c)
+			if w == 0:
+				continue
+			var b := biome_at(c)
+			if w == 2 or b == Biome.SWAMP or b == Biome.DESERT or _pond_kept(c):
+				return false
+			gone = true
+	return gone
 
 
 func is_walkable(cell: Vector2i) -> bool:

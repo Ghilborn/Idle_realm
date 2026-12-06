@@ -16,6 +16,7 @@ var _oasis_spacing := 76
 var _oasis_chance := 0.24
 var _oasis_border_margin := 14
 var _oasis_water_margin := 22.0
+var _min_water_tiles := 75
 var _pool_r_min := 4.2
 var _pool_r_max := 6.4
 var _pool_aspect_min := 0.68
@@ -85,6 +86,7 @@ func _init(gen: WorldGenerator) -> void:
 	_oasis_chance = GameData.num(oc, "chance", 0.24)
 	_oasis_border_margin = int(oc.get("border_margin", 14))
 	_oasis_water_margin = GameData.num(oc, "water_margin", 22.0)
+	_min_water_tiles = int(oc.get("min_water_tiles", 75))
 	var pr: Array = oc.get("pool_radius", [4.2, 6.4])
 	_pool_r_min = float(pr[0])
 	_pool_r_max = float(pr[1])
@@ -222,6 +224,11 @@ func _build_oasis(grid: Vector2i, center: Vector2i) -> Dictionary:
 	var lobe_p2 := _rand(grid, 7114) * TAU
 	var turf_rim := lerpf(_turf_rim_min, _turf_rim_max, _rand(grid, 7115))
 	var lakebed_depth := lerpf(_lakebed_depth_min, _lakebed_depth_max, _rand(grid, 7116))
+	# A pool of fewer than min_water_tiles tiles is widened until it has them.
+	var shape := {"center": center, "pool_r": pool_r, "aspect": aspect, "cos_a": cos(angle), "sin_a": sin(angle), "lobe_p1": lobe_p1, "lobe_p2": lobe_p2}
+	while _water_tiles(shape) < _min_water_tiles:
+		shape["pool_r"] = float(shape["pool_r"]) * 1.03
+	pool_r = shape["pool_r"]
 	var outer_r := pool_r * (1.0 + _pool_lobe_amp * 1.4) + _wet_bank_width + turf_rim
 	var o := {
 		"grid": grid,
@@ -242,6 +249,18 @@ func _build_oasis(grid: Vector2i, center: Vector2i) -> Dictionary:
 	o["palms"] = _place_palms(grid, o)
 	o["joshuas"] = _place_halo_joshuas(grid, o)
 	return o
+
+
+## How many tiles of a pool are water.
+func _water_tiles(o: Dictionary) -> int:
+	var c: Vector2i = o["center"]
+	var r := ceili(float(o["pool_r"]) * (1.0 + _pool_lobe_amp)) + 1
+	var count := 0
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if _shore_dist(o, Vector2(c + Vector2i(dx, dy))) < 0.0:
+				count += 1
+	return count
 
 
 ## Signed distance (in cells) from the oasis pool shoreline: <= 0 inside water, > 0 outside.

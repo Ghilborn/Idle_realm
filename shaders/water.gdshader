@@ -2,7 +2,10 @@
 // diamond; its TEXTURE is the chunk's small field (R: how wet, softened, 0.5 is the shore; G: depth*wet; B: swamp*wet),
 // one texel a cell, sampled bilinearly. Everything else is made here from the ground-plane coordinate `pp`
 // (map cells, so ripples foreshorten like the ground): no screen-texture reads, no per-frame tile changes.
-// The bed is the ground tile underneath; this layer is a translucent tint, caustics, foam and glints over it.
+// The bed is SUNK: the view ray is followed below the surface to a bank that drops at about 45 degrees to a flat
+// floor, and the bed is drawn here (sand, lit by its slope), with the water over it, opaque from `opaque_at` cells
+// in. How far a place is from the shore comes from `bed_tex` (a wrapping texel-a-cell window, WaterView).
+// Desert oases keep their own sunken mesh underneath (translucent, as before).
 shader_type canvas_item;
 
 uniform vec2 inv_u;
@@ -56,7 +59,30 @@ uniform float swamp_calm = 1.0;  // 0..1: how much of the wave slope a swamp kee
 uniform float swamp_weed = 0.7;  // baked duckweed blotches in swamp water (0 = none: lily pads and duckweed are floating sprites, see water_view.gd)
 uniform float foam_break = 0.5;  // 0..1: more of the surf line is broken away
 
+uniform sampler2D bed_tex : filter_linear, repeat_enable;
+uniform sampler2D bed_sand : filter_linear, repeat_enable;
+uniform float bed_window = 192.0;  // cells a side of bed_tex
+uniform float bed_depth = 1.5;  // cells down to the floor
+uniform float swamp_bed_depth = 0.7;
+uniform float bed_slope = 1.0;  // drop per cell outwards: 1 = 45 degrees
+uniform float opaque_at = 3.0;  // cells in from the shore where nothing shows through
+uniform float bed_clear = 0.2;  // how much water covers the bed right at the line
+uniform vec3 swamp_bed_col = vec3(0.17, 0.18, 0.11);
+
 varying vec2 pp;
+
+// Cells in from the shore (below 0 is land).
+float inland(vec2 p) {
+	return texture(bed_tex, (p + 0.5) / bed_window).r * 4.0 - 0.5;
+}
+
+// Depth of the bed below the surface, in cells: the slope, eased into the floor.
+float bed_at(vec2 p, float deepest) {
+	float x = max(inland(p), 0.0) * bed_slope;
+	float k = 0.12;  // a fairly sharp foot, so the bank reads as a face
+	float h = clamp(0.5 + 0.5 * (deepest - x) / k, 0.0, 1.0);
+	return mix(deepest, x, h) - k * h * (1.0 - h);
+}
 
 void vertex() {
 	vec2 d = VERTEX - origin;
@@ -181,10 +207,29 @@ void fragment() {
 	float sky = sky_strength * (0.3 + 0.7 * smoothstep(0.1, 0.9, d)) * (0.55 + (-slope.x - slope.y) * 6.0);
 	col += sky_col * clamp(sky, 0.0, 0.5) * (1.0 - swamp * 0.6);
 
+	// The sunk bed: step down the view ray (2:1 view: 1.2247 cells towards the top of the screen on both axes for
+	// each cell of depth) until it meets the bed.
+	float deepest = mix(bed_depth, swamp_bed_depth, swamp);
+	const vec2 RAY = vec2(-1.2247);
+	float step_h = deepest / 20.0;
+	float hit = 0.0;
+	float gap = bed_at(pp, deepest);
+	for (int n = 1; n <= 20; n++) {
+		float hh = step_h * float(n);
+		float g = bed_at(pp + RAY * hh, deepest) - hh;
+		if (g <= 0.0) {
+			hit = hh - step_h * (-g) / max(gap - g, 0.0001);
+			break;
+		}
+		gap = g;
+		hit = hh;
+	}
+	vec2 bp = pp + RAY * hit;
+
 	// Caustics on the bed, in the clear shallows (rotated and warped, scale chosen so its repeat is several cells).
 	float shallow_w = (1.0 - smoothstep(0.0, 0.55, d)) * smoothstep(0.02, 0.15, edge);
-	float cs = caustic(rot2(wq, 0.52) * caustic_scale + drift * t * 0.5, t * caustic_speed + 3.0);
-	float caus = cs * caustic_strength * shallow_w * (1.0 - swamp * 0.7) * mix(1.0, 1.35, oasis);
+	float cs = caustic(rot2(bp + warp * warp_amount, 0.52) * caustic_scale + drift * t * 0.5, t * caustic_speed + 3.0);
+	float caus = cs * caustic_strength * shallow_w * (1.0 - smoothstep(1.0, 2.2, inland(bp))) * (1.0 - swamp * 0.7) * mix(1.0, 1.35, oasis);
 	col += vec3(1.0, 0.97, 0.80) * caus;
 	alpha = clamp(alpha + caus * 0.35, 0.0, 1.0);
 
@@ -215,6 +260,37 @@ void fragment() {
 	float foam = clamp(line + second + fleck, 0.0, 1.0) * foam_alpha * (1.0 - swamp);
 	col = mix(col, foam_col, foam);
 	alpha = max(alpha, foam);
+
+	// Opaque with distance from the shore, and the bed drawn under the water (not for oases).
+	float far = smoothstep(0.35, opaque_at - 0.3, inland(pp));
+	float cover = max(mix(bed_clear, 1.0, far), mix(0.0, alpha, swamp));
+	cover = max(cover, max(foam, clamp(glint, 0.0, 0.95)));
+	const float GE = 0.3;
+	vec2 grad = vec2(bed_at(bp + vec2(GE, 0.0), deepest) - bed_at(bp - vec2(GE, 0.0), deepest),
+		bed_at(bp + vec2(0.0, GE), deepest) - bed_at(bp - vec2(0.0, GE), deepest)) / (2.0 * GE);
+	vec3 bed_n = normalize(vec3(grad, 1.0));  // (depth grows inwards, so the face looks that way)
+	vec3 bed_l = normalize(vec3(-0.75, -0.2, 0.62));
+	float lit = clamp(1.0 + (dot(bed_n, bed_l) - bed_l.z) * 0.75, 0.4, 1.35);
+	float deep_k = clamp(hit / max(deepest, 0.01), 0.0, 1.0);
+	vec2 suv = vec2(bp.x + hit * 0.5, bp.y + hit * 0.5) / vec2(3.0, 2.0);
+	vec3 sand = textureGrad(bed_sand, suv, dFdx(pp / vec2(3.0, 2.0)), dFdy(pp / vec2(3.0, 2.0))).rgb;
+	vec3 bed_c = mix(sand * 0.82, swamp_bed_col * (0.6 + sand.r * 0.6), swamp);
+	// The bank face is cut earth with stones in layers, the floor sand and silt: they meet in a dark crease.
+	float face = smoothstep(0.15, 0.75, length(grad));
+	float along = bp.x - bp.y;  // runs across the view
+	float layer = noised(vec2(along * 2.0, hit * 9.0)).x;
+	float stone = smoothstep(0.62, 0.74, noised(vec2(along * 4.0 + bp.y * 1.5 + 3.0, hit * 11.0 + bp.y * 3.0)).x);
+	vec3 earth = mix(vec3(0.42, 0.29, 0.16), vec3(0.62, 0.47, 0.27), layer) * (0.8 + sand.r * 0.25);
+	earth = mix(earth, vec3(0.55, 0.54, 0.48), stone * 0.8);
+	earth = mix(earth, earth * vec3(0.5, 0.55, 0.45), swamp);
+	bed_c = mix(bed_c, earth, face * 0.85 * smoothstep(0.03, 0.2, hit));
+	bed_c *= lit * mix(1.0, 0.62, deep_k);
+	bed_c *= 1.0 - 0.3 * smoothstep(0.55, 0.95, deep_k) * smoothstep(0.02, 0.4, face);
+	bed_c = mix(bed_c, bed_c * vec3(0.55, 0.9, 1.0), deep_k * (1.0 - swamp));
+	bed_c += vec3(1.0, 0.97, 0.80) * caus * 0.5;
+	bed_c *= mix(0.7, 1.0, smoothstep(0.0, 0.12, edge));  // the lip's shadow at the line
+	col = mix(mix(bed_c, col, cover), col, oasis);
+	alpha = mix(1.0, alpha, oasis);
 
 	// The wet strip of bank just above the line, then nothing.
 	float wet_bank = 0.0;  // (no wet-bank band: nothing is drawn on the land side)

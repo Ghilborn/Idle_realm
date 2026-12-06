@@ -128,11 +128,6 @@
 			"Found the corpse and took back {count} things. Slightly smelly.",
 			"Recovered {count} belongings from what used to be {name}."
 		],
-		"corpse_prayed": [
-			"Gave the corpse up to the wilds and knelt at the temple. The priests returned {count} things, and kept {gold} gold for the candles.",
-			"A quiet prayer, a heavy collection plate ({gold} gold), and {count} belongings back from beyond the guarded ground.",
-			"The temple asked no questions, only {gold} gold. {count} belongings came back, smelling faintly of incense."
-		],
 		"corpse_lost": [
 			"The corpse rotted away before anyone came back for it. So did everything on it."
 		],

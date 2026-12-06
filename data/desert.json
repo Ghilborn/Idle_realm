@@ -39,6 +39,7 @@
 		"chance": 0.24,
 		"border_margin": 14,
 		"water_margin": 22,
+		"min_water_tiles": 75,
 		"pool_radius": [4.2, 6.4],
 		"pool_aspect": [0.68, 1.0],
 		"pool_lobe_amp": 0.20,

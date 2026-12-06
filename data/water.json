@@ -70,6 +70,13 @@
 			0.48
 		]
 	},
+	"bed": {
+		"depth_cells": 1.1,
+		"swamp_depth_cells": 0.7,
+		"slope": 1.0,
+		"opaque_at_cells": 3.0,
+		"clear_at_shore": 0.12
+	},
 	"alpha": {
 		"shallow": 0.3,
 		"deep": 0.88,

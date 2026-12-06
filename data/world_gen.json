@@ -1,6 +1,8 @@
 {
 	"_comment": "World generation tuning. Trees were thinned by about a third so woods are easier to walk through (see also the road preference in grid_pathfinder.gd). Noise values range from -1 to 1. Tile size (64x32 isometric) comes from the art; see scripts/world/terrain_art.gd. Each biome can override any terrain key from 'defaults'. 'danger' (1-5) sets how tough the monsters there are, wherever the biome appears.",
 	"chunk_size": 16,
+	"_min_pond_tiles": "Ponds of fewer tiles are left as dry land, in every world (not in swamps or deserts; water joined to a big lake or river counts as big).",
+	"min_pond_tiles": 300,
 	"load_radius_chunks": 3,
 	"town_grassland_radius": 120,
 	"_city_dry": "The home city's core is dry land: within 'core' tiles of the origin low ground is lifted above the water, fading back to the natural land over 'fade' tiles (so lakes and coasts may reach the outskirts and give the city docks). The city's site is sampled with the same rule.",

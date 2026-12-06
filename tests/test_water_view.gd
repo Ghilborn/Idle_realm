@@ -79,4 +79,16 @@ static func check() -> Array[String]:
 	var dist := WaterView.shore_distance(pond, nn)
 	if absf(dist[8 * nn + 10] - 0.5) > 0.01 or dist[10 * nn + 10] < 1.5 or dist[2 * nn + 2] != 0.0:
 		fails.append("shore distance should be 0 on land, 0.5 at the edge and grow inward")
+	# The sunk bed's distance from the shore: land below 0, growing inward, never past BED_REACH.
+	var sn := 16 + 2 * WaterView.GRID_MARGIN
+	var sea := PackedFloat32Array()
+	sea.resize(sn * sn)
+	for yy in sn:
+		for xx in sn:
+			sea[yy * sn + xx] = 1.0 if xx - WaterView.GRID_MARGIN < 10 else 0.0
+	var cf := CoastField.build(Vector2i(-2, -2), 20, func(c: Vector2i) -> bool: return c.x < 10)
+	var inland := WaterView.inland_distances(sea, sn, cf["q"], 16)
+	var row := 8 * 16
+	if inland[row + 13] >= 0.0 or inland[row + 9] <= 0.0 or inland[row + 7] <= inland[row + 9] or absf(inland[row + 2] - WaterView.BED_REACH) > 0.01:
+		fails.append("bed distance: below 0 on land, growing from the shore to BED_REACH, got %.2f %.2f %.2f %.2f" % [inland[row + 13], inland[row + 9], inland[row + 7], inland[row + 2]])
 	return fails

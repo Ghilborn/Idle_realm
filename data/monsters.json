@@ -6,7 +6,7 @@
 	"biomes": {
 		"meadow": { "deer": 4, "wolf": 3, "wild_boar": 2, "cutpurse": 1, "bandit_archer": 1 },
 		"swamp": { "cannibal": 4, "giant_serpent": 3, "lich": 2, "moose": 2 },
-		"desert": { "giant_scorpion": 3, "dune_walker": 3, "ophidian_warrior": 2, "ophidian_slinger": 2, "ophidian_shaman": 1 }
+		"desert": { "giant_scorpion": 3, "dune_walker": 3, "ophidian_warrior": 2, "ophidian_pixellab": 2, "ophidian_slinger": 2, "ophidian_shaman": 1 }
 	},
 	"monsters": {
 		"deer": {
@@ -55,6 +55,11 @@
 			"speed": 2.4, "aggro": 7, "body": ["ophidian_warrior"], "weapon": "", "tint": [1.0, 1.0, 1.0],
 			"loot": { "gold": [20, 42], "items": { "bandage": 0.3, "silver_ore": 0.12, "spell_glow": 0.02 } }
 		},
+		"ophidian_pixellab": {
+			"name": "Ophidian PixelLab", "hp": 74, "damage": [7, 13], "swing_seconds": 2.4, "skill": 54, "armor": 5,
+			"speed": 2.4, "aggro": 7, "body": ["ophidian_pixellab"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"loot": { "gold": [22, 46], "items": { "bandage": 0.3, "silver_ore": 0.14, "spell_glow": 0.03 } }
+		},
 		"ophidian_slinger": {
 			"name": "Ophidian Slinger", "hp": 42, "damage": [5, 10], "swing_seconds": 2.3, "skill": 50, "armor": 1,
 			"speed": 2.6, "aggro": 8, "attack_range": 5, "projectile": "sling_stone", "body": ["ophidian_slinger"], "weapon": "", "tint": [1.0, 1.0, 1.0],
@@ -72,6 +77,13 @@
 			"corrupted_tint": { "dark": [0.16, 0.10, 0.18], "accent": [1.0, 0.14, 0.20], "intensity": 0.88 },
 			"on_hit_dot": { "kind": "bleed", "dps": 3.5, "seconds": 4.0 },
 			"loot": { "gold": [36, 72], "items": { "bandage": 0.35, "gold_ore": 0.16, "mithril_ore": 0.06, "spell_glow": 0.04 } }
+		},
+		"corrupted_ophidian_pixellab": {
+			"name": "Corrupted Ophidian PixelLab", "hp": 120, "damage": [12, 22], "swing_seconds": 2.3, "skill": 70, "armor": 7,
+			"speed": 2.6, "aggro": 8, "body": ["ophidian_pixellab"], "weapon": "", "tint": [1.0, 1.0, 1.0],
+			"corrupted_tint": { "dark": [0.16, 0.10, 0.18], "accent": [1.0, 0.14, 0.20], "intensity": 0.88 },
+			"on_hit_dot": { "kind": "bleed", "dps": 3.5, "seconds": 4.0 },
+			"loot": { "gold": [38, 76], "items": { "bandage": 0.35, "gold_ore": 0.16, "mithril_ore": 0.07, "spell_glow": 0.04 } }
 		},
 		"corrupted_ophidian_slinger": {
 			"name": "Corrupted Ophidian Slinger", "hp": 76, "damage": [10, 18], "swing_seconds": 2.2, "skill": 66, "armor": 3,

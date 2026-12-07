@@ -56,7 +56,7 @@
 			"radius": [24, 26],
 			"biomes": { "desert": 3 },
 			"extra_only": true,
-			"monsters": { "corrupted_ophidian_warrior": 2, "corrupted_ophidian_slinger": 2, "corrupted_ophidian_shaman": 1 },
+			"monsters": { "corrupted_ophidian_warrior": 2, "corrupted_ophidian_pixellab": 2, "corrupted_ophidian_slinger": 2, "corrupted_ophidian_shaman": 1 },
 			"monsters_per_radius": 0.35,
 			"dungeon": "corrupted_oasis"
 		},

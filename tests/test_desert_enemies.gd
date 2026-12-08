@@ -28,10 +28,13 @@ func _test_roster_and_quests() -> void:
 		"giant_scorpion": 3,
 		"dune_walker": 3,
 		"ophidian_warrior": 2,
+		"ophidian_pixellab": 2,
 		"ophidian_slinger": 2,
 		"ophidian_shaman": 1,
 	}
-	_check(desert.size() == expected.size(), "biomes.desert should have 5 enemies, got %s" % [desert])
+	# (ophidian_pixellab has no kill quest yet: the quest checks keep to the other five)
+	var quest_kinds: Array = expected.keys().filter(func(k: String) -> bool: return k != "ophidian_pixellab")
+	_check(desert.size() == expected.size(), "biomes.desert should have %d enemies, got %s" % [expected.size(), desert])
 	for k: String in expected:
 		_check(int(desert.get(k, -1)) == int(expected[k]), "biomes.desert[%s] should be %d, got %s" % [k, expected[k], desert.get(k)])
 	var monsters: Dictionary = mdata.get("monsters", {})
@@ -48,14 +51,14 @@ func _test_roster_and_quests() -> void:
 	var qdata := Quests.data()
 	var q_kills: Array = qdata.get("kill_kinds", [])
 	_check(not q_kills.has("dune_reaver") and not q_kills.has("sand_witch"), "data/quests.json kill_kinds must not contain stale desert enemies")
-	for k: String in expected:
+	for k: String in quest_kinds:
 		_check(q_kills.has(k), "data/quests.json kill_kinds should include %s" % k)
 	var flat_kills: Array = []
 	for tier in Quests.KILL_KINDS:
 		for mk in tier:
 			flat_kills.append(mk)
 	_check(not flat_kills.has("dune_reaver") and not flat_kills.has("sand_witch"), "Quests.KILL_KINDS must not contain stale desert enemies")
-	for k: String in expected:
+	for k: String in quest_kinds:
 		_check(flat_kills.has(k), "Quests.KILL_KINDS should include %s" % k)
 
 

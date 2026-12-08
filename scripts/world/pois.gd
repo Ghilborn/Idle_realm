@@ -467,6 +467,8 @@ func _roll(r: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
 				scenter = mid
 			if g.is_finite_continent() and (not g.world_bounds().has_point(scenter) or not g.is_mainland(scenter)):
 				return {"type": "", "center": scenter, "anchored": false, "nothing": true}
+			if _g().mountains.is_ranged() and _rock_near(scenter):
+				return {"type": "", "center": scenter, "anchored": false, "nothing": true}  # (as other locations: none is built over a range's rock)
 			return {"type": "swamp_grotto", "center": scenter, "anchored": false, "nothing": false}
 		elif mid_biome == WorldGenerator.Biome.DESERT:
 			var co_roll := _try_corrupted_oasis_roll(r, mid)

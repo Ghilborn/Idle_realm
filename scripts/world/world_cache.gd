@@ -36,10 +36,14 @@ static func path_for(save_path: String) -> String:
 
 
 ## What a cache must match to be used for a world of this seed (call after the statics are set: biome scale, layout version).
-static func key_for(seed_value: int) -> Dictionary:
-	return {"v": CACHE_VERSION, "seed": seed_value, "scale": WorldGenerator.biome_scale, "layout": BuildingShape.layout_version,
-		"continent_version": WorldGenerator.continent_version, "world_size": WorldGenerator.world_size,
-		"data": _hash_of_data()}
+## `gen`: the key of that world as it was made (its own biome scale, continent version and size), not of the statics now:
+## a test may make a world with other statics and set them back before the world is saved.
+static func key_for(seed_value: int, gen: WorldGenerator = null) -> Dictionary:
+	var sc := WorldGenerator.biome_scale if gen == null else gen._scale
+	var cv := WorldGenerator.continent_version if gen == null else gen._continent_version
+	var ws := WorldGenerator.world_size if gen == null else gen._world_size
+	return {"v": CACHE_VERSION, "seed": seed_value, "scale": sc, "layout": BuildingShape.layout_version,
+		"continent_version": cv, "world_size": ws, "data": _hash_of_data()}
 
 
 static func _hash_of_data() -> int:
@@ -147,8 +151,8 @@ static func decode(bytes: PackedByteArray, seed_value: int) -> Dictionary:
 	return d["tables"]
 
 
-static func encode(tables_data: Dictionary, seed_value: int) -> PackedByteArray:
-	var raw := var_to_bytes({"key": key_for(seed_value), "tables": tables_data})
+static func encode(tables_data: Dictionary, seed_value: int, key: Dictionary = {}) -> PackedByteArray:
+	var raw := var_to_bytes({"key": key if not key.is_empty() else key_for(seed_value), "tables": tables_data})
 	var body := raw.compress(FileAccess.COMPRESSION_ZSTD)
 	var out := PackedByteArray()
 	out.resize(12)
@@ -181,8 +185,9 @@ static var _asked: Dictionary = {}  # seeds this test has asked for (a second wo
 static var _kept: Array = []  # [WorldGenerator, was it made from a cache]
 
 
-static func test_file(seed_value: int) -> String:
-	return "%s/s%d_b%d_l%d_c%d_w%d.world" % [test_dir, seed_value, WorldGenerator.biome_scale, BuildingShape.layout_version, WorldGenerator.continent_version, WorldGenerator.world_size]
+static func test_file(seed_value: int, gen: WorldGenerator = null) -> String:
+	var k := key_for(seed_value, gen)
+	return "%s/s%d_b%d_l%d_c%d_w%d.world" % [test_dir, seed_value, int(k["scale"]), BuildingShape.layout_version, int(k["continent_version"]), int(k["world_size"])]
 
 
 ## `WorldGenerator.new(seed, cfg)` for tests: made from the test-run cache when there is one (the same world, see
@@ -209,7 +214,7 @@ static func save_shared(gen: WorldGenerator) -> void:
 	if test_dir == "":
 		return
 	DirAccess.make_dir_recursive_absolute(test_dir)
-	var file := test_file(gen.world_seed)
+	var file := test_file(gen.world_seed, gen)
 	var part := "%s.%d.tmp" % [file, OS.get_process_id()]
 	var w := Writer.new(gen, part)
 	var t0 := Time.get_ticks_msec()
@@ -241,6 +246,7 @@ class Writer extends RefCounted:
 	var gen: WorldGenerator
 	var path: String
 	var seed_value: int
+	var key: Dictionary  # the world's own cache key (see key_for)
 	var _tables: Array
 	var _i := 0
 	var _got: Dictionary = {}
@@ -255,6 +261,7 @@ class Writer extends RefCounted:
 		gen = generator
 		path = file_path
 		seed_value = generator.world_seed
+		key = WorldCache.key_for(seed_value, generator)
 		_tables = WorldCache.tables(generator)
 
 	func _road_marks() -> int:
@@ -312,6 +319,7 @@ class Writer extends RefCounted:
 			var got := _got
 			var p := path
 			var sv := seed_value
+			var k := key
 			var later := _later
 			_task = ThreadJobs.start(func() -> void:
 				for t: Array in later:
@@ -322,7 +330,7 @@ class Writer extends RefCounted:
 						v = v.duplicate(false)
 					l.unlock()
 					got[t[0]] = v
-				WorldCache.write_bytes(p, WorldCache.encode(got, sv)), "world cache")
+				WorldCache.write_bytes(p, WorldCache.encode(got, sv, k)), "world cache")
 			return false
 		if ThreadJobs.is_done(_task):
 			ThreadJobs.wait(_task)

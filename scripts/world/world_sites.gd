@@ -961,7 +961,9 @@ func _home_candidate(other: Dictionary, want: String) -> Dictionary:
 
 ## The road's own slot with a pond or a rock face stamped on its site (no shore or foot to be had): on the road about
 ## `home_min` + 150 from home, the nearest dry spot that scores.
-func _home_synthetic(other: Dictionary, want: String, key: String) -> Dictionary:
+## `wide`: the second try when that finds nothing (short roads of a finite continent): from just past `home_min`, every
+## 40 tiles, up to 300 off the road.
+func _home_synthetic(other: Dictionary, want: String, key: String, wide: bool = false) -> Dictionary:
 	var gm := _home_pair_geom(other)
 	var dir: Vector2 = gm["dir"]
 	var axis := String(gm["axis"])
@@ -969,25 +971,61 @@ func _home_synthetic(other: Dictionary, want: String, key: String) -> Dictionary
 	var home_min := _town_home_min()
 	var em := _town_end_margin()
 	var h := hash([_g().world_seed, "home_stamp", key, want])
-	var sd := 1 if (h & 1) == 0 else -1
-	var t := maxf(home_min + 150.0, em)
+	var sd0 := 1 if (h & 1) == 0 else -1
+	# (a finite continent: both sides are tried and the driest site is kept, see _stamp_wet; older worlds take the first)
+	var sides: Array = [sd0, -sd0] if _g().is_finite_continent() else [sd0]
+	var t := maxf(home_min + (20.0 if wide else 150.0), em)
 	var t_end := maxf(t, float(gm["length"]) - em)
-	var sv := TownShapes.side_vec(axis, sd)
 	var sc: Dictionary = (TownShapes.cfg(self).get(want, {}) as Dictionary)
+	var offs: Array = [0, -60, 60, -120, 120, -200, 200, -250, 250, -300, 300] if wide else [0, -60, 60, -120, 120, -200, 200]
+	var best := {}
+	var best_wet := INF
 	while t <= t_end:
 		var base: Vector2 = (gm["ca"] as Vector2) + dir * t
-		for dp in [0, -60, 60, -120, 120, -200, 200]:
+		for dp in offs:
 			for ds in [0, -45, 45, -90, 90]:
 				var c := Vector2i((base + dir * float(ds) + perp * float(dp)).round())
 				if Vector2(c).length() < home_min or Dungeons.is_dungeon(c) or c.x + _town_half >= Dungeons.BASE_X:
 					continue
 				if _g().is_finite_continent() and (not _g().world_bounds().has_point(c) or not _g().is_mainland(c)):
 					continue
-				if bool(score_town(c, axis)["ok"]):
-					return {"center": c, "score": 1.0, "axis": axis, "shape": want, "fwd": 1 if (dir.x if axis == "x" else dir.y) >= 0.0 else -1,
-						"side": sd, "dry_center": c - sv * int(sc.get("dry_back", 20)), "stamp": true, "cost": t, "priority": 5.0}
-		t += 150.0
-	return {}
+				if not bool(score_town(c, axis)["ok"]):
+					continue
+				for sd: int in sides:
+					var wet := _stamp_wet(c, axis, sd, want)
+					if wet < best_wet:
+						best_wet = wet
+						var sv := TownShapes.side_vec(axis, sd)
+						best = {"center": c, "score": 1.0, "axis": axis, "shape": want, "fwd": 1 if (dir.x if axis == "x" else dir.y) >= 0.0 else -1,
+							"side": sd, "dry_center": c - sv * int(sc.get("dry_back", 20)), "stamp": true, "cost": t, "priority": 5.0,
+							"drain": wet > STAMP_DRY}  # (no dry site to be had: the town side is drained, see _stamp_site)
+					if best_wet <= STAMP_DRY:
+						return best
+		t += 40.0 if wide else 150.0
+	return best
+
+
+const STAMP_DRY := 0.03  # share of a stamped site's town side that may be wet and still count as dry
+
+
+## On a finite continent: the share of a stamped site's town side (all but the far strip the pond or rock face takes) that is
+## not dry land (shore, marsh, the sea): with the stamp besides, a wet town side leaves no room for all the trades. Older
+## worlds: 0 (they keep their sites).
+func _stamp_wet(c: Vector2i, axis: String, sd: int, want: String) -> float:
+	var g := _g()
+	if not g.is_finite_continent():
+		return 0.0
+	var half := _town_half
+	var lim := 28 if want == "lakefront" else 38
+	var wet := 0
+	var n := 0
+	for a in range(-half, half + 1, 5):
+		for b in range(-half, lim, 5):
+			var off := Vector2i(a, b * sd) if axis == "x" else Vector2i(b * sd, a)
+			n += 1
+			if raw_ground_in(g, c + off) != WorldGenerator.Tile.GRASS:
+				wet += 1
+	return float(wet) / float(maxi(1, n))
 
 
 func home_roles() -> Dictionary:
@@ -1023,6 +1061,8 @@ func home_roles() -> Dictionary:
 		var cand: Dictionary = (pair[2] as Array)[idx]
 		if cand.is_empty():
 			cand = _home_synthetic(parts[idx]["other"], String(pair[1]), String(parts[idx]["key"]))
+		if cand.is_empty():
+			cand = _home_synthetic(parts[idx]["other"], String(pair[1]), String(parts[idx]["key"]), true)
 		if cand.is_empty():
 			continue
 		cand["priority"] = 5.0
@@ -1210,7 +1250,7 @@ func _make_plan(ab: Array[Dictionary], pair: String, slot: int, cand: Dictionary
 		"pair": pair, "slot": slot, "score": cand["score"], "priority": cand["priority"],
 		"shape": String(cand.get("shape", "trader")), "fwd": int(cand.get("fwd", 1)), "side": int(cand.get("side", 1)),
 		"dry_center": cand.get("dry_center", c), "join": String(cand.get("join", "")), "stamp": bool(cand.get("stamp", false)),
-		"entry": west if from_a else east, "exit": east if from_a else west}
+		"drain": bool(cand.get("drain", false)), "entry": west if from_a else east, "exit": east if from_a else west}
 
 
 ## 1 on a town's dry core, fading to 0 (a town's ponds are filled in like a city's; scoring reads the
@@ -1352,6 +1392,8 @@ static func _stamp_site(site: SettlementSite, plan: Dictionary) -> void:
 	var axis := String(plan["axis"])
 	var sd := int(plan.get("side", 1))
 	var shape := String(plan.get("shape", "lakefront"))
+	var drain := bool(plan.get("drain", false))  # (a wet site on a continent: its town side is made dry land)
+	var dry_to := 28 if shape == "lakefront" else 38
 	var cx := site.size.x / 2
 	var cy := site.size.y / 2
 	for y in site.size.y:
@@ -1359,6 +1401,8 @@ static func _stamp_site(site: SettlementSite, plan: Dictionary) -> void:
 			var u := (x - cx) if axis == "x" else (y - cy)
 			var v := ((y - cy) if axis == "x" else (x - cx)) * sd
 			var i := y * site.size.x + x
+			if drain and v < dry_to:
+				site.water[i] = 0
 			if shape == "lakefront":
 				var e := pow(float(u) / 44.0, 2.0) + pow(float(v - 50) / 19.0, 2.0)
 				if e < 1.0 + 0.18 * sin(float(u) * 0.23):

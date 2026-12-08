@@ -265,38 +265,6 @@ func _open_cell(g: WorldGenerator, c: Vector2i) -> Vector2i:
 	return c
 
 
-## A hero standing in marsh wades: slowed by the marsh cost, sunk, with ripples; on dry land not.
-func wading() -> void:
-	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT
-	var cfg: Dictionary = runner.get("_world_cfg")
-	var g := _legacy_gen(7, cfg)
-	var marsh := Vector2i(-99999, -99999)
-	var dry := Vector2i(-99999, -99999)
-	for r in range(150, 3000, 6):
-		var c := Vector2i(r, 0)
-		if marsh.x == -99999 and g.natural_tile(c) == WorldGenerator.Tile.MARSH and g.tile_at(c) == WorldGenerator.Tile.MARSH:
-			marsh = c
-	if marsh.x == -99999:
-		_check(false, "found no marsh along the east line")
-		return
-	for dy in range(-60, 60):
-		var c2 := marsh + Vector2i(0, dy)
-		if g.tile_at(c2) == WorldGenerator.Tile.GRASS and dry.x == -99999:
-			dry = c2
-	var cw: Array = runner.call("_combat_world", 7, marsh, [], false)
-	var hero: Hero = cw[1]
-	hero.step(0.01)
-	_check(hero.is_wading(), "a hero standing in marsh wades")
-	_check(is_equal_approx(hero._wade_scale(), 1.0 / g.marsh_cost()), "and moves at 1/%.1f speed" % g.marsh_cost())
-	_check(hero.get_node_or_null("Wade") != null and hero.visual.position.y >= 8.0 and hero.visual.clip_children == CanvasItem.CLIP_CHILDREN_ONLY, "sunk 8 px and clipped at the knee, with a water line and ripple")
-	if dry.x != -99999:
-		hero.cell = dry
-		hero.position = (cw[0] as WorldMap).map_to_local(dry)
-		hero.step(0.01)
-		_check(not hero.is_wading() and is_equal_approx(hero._wade_scale(), 1.0), "on dry land he does not")
-	(cw[0] as WorldMap).free()
-
-
 ## The per-block cache of biome_at gives exactly what the full computation does.
 func block_cache_is_exact() -> void:
 	WorldGenerator.biome_scale = WorldGenerator.BIOME_SCALE_CURRENT

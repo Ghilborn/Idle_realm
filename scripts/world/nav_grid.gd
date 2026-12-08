@@ -128,6 +128,7 @@ func _build(gen: WorldGenerator, k: Vector2i) -> _Chunk:
 	var floor_t := WorldGenerator.Tile.FLOOR
 	var tree := WorldGenerator.Tile.TREE
 	var tall := WorldGenerator.Tile.TALL_GRASS
+	var marsh := WorldGenerator.Tile.MARSH
 	for y in n:
 		for x in n:
 			var t := ring[(y + 1) * w + x + 1]
@@ -137,6 +138,9 @@ func _build(gen: WorldGenerator, k: Vector2i) -> _Chunk:
 				continue
 			if t == road or t == floor_t:
 				c.scales[i] = GridPathfinder.ROAD_COST
+				continue
+			if t == marsh:
+				c.scales[i] = GridPathfinder.marsh_cost  # wading: slow going (as GridPathfinder._cell_scales)
 				continue
 			var trees := 0
 			for dy in 3:

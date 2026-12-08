@@ -1,6 +1,6 @@
 ---
 name: create_trellis_asset
-description: Turn a TRELLIS .glb (made from an owner reference image in the Google Colab notebook, tools/colab/) into a rigged, animated Idle Realm voxel sprite asset (monster, NPC or creature, optionally with swappable weapon layers), wired into the game. Use when the owner says /create_trellis_asset, hands over a TRELLIS or other AI-generated .glb, or wants a new creature built "like the draugr". Builds on create_art_assets (its approval ladder and quality rules still apply).
+description: Interviews the owner for anything not yet given, then turns a TRELLIS .glb (made from an owner reference image in the Google Colab notebook, tools/colab/) into a rigged, animated Idle Realm voxel sprite asset (monster, NPC or creature, optionally with swappable weapon layers), wired into the game. Use when the owner says /create_trellis_asset, hands over a TRELLIS or other AI-generated .glb, or wants a new creature built "like the draugr". Builds on create_art_assets (its approval ladder and quality rules still apply).
 ---
 
 # TRELLIS .glb -> game asset (the draugr pipeline)
@@ -14,15 +14,52 @@ The `beach_enemies` scripts are written for the mariner. For a new creature, cop
 do not edit the draugr's own scripts (they must keep re-making its sheets). Keep each new script's docstring
 with its exact `blender -b --python ...` command line, as the draugr scripts do.
 
-## 0. Before anything: ask (create_art_assets section 1)
+## 0. Interview first: nothing is built until every item below is known
 
-- What it is, where it lives (biome / POI / dungeon), size next to the hero (the draugr is ~1.8 u, the hero's height),
-  melee or ranged, which props are weapons (separate layers?) and which are part of the body.
-- Animations and frame counts. The draugr: stance 4, run 6, attack 6, die 6. Attack first frame = last frame =
-  stance frame 0 (so it loops cleanly back into stance).
-- One weapon or several variants? Several -> **layers** (option B, section 6): one body sheet + one small sheet
-  per weapon. Saved ~35% against separate full sheets for the draugr.
-- The reference image(s): `reference_art/<subject>/`. A front view plus a turnaround (front / side / back) is best.
+Do this before any render, script copy or Colab step, every time the skill starts.
+
+1. **Collect what is already given.** Read the owner's request, the attached images, `reference_art/<subject>/`
+   (and any `.glb` there), `data/monsters.json` (an existing entry or a similar monster) and the conversation.
+   Fill in the checklist from those. An item counts as given only if it was stated or is plainly shown. Don't
+   treat your own guess as given.
+2. **Interview for every item still open**, with `AskUserQuestion`: up to 4 questions per call, 2-4 concrete
+   options each, your recommendation first and marked "(Recommended)". The draugr's answer is a good default
+   option. Keep calling until the list is empty. Ask open questions (names, lore) as plain text in one message.
+   Don't fill a gap silently with a default. The one exception is an item CLAUDE.md or a skill already settles
+   (voxel size, light direction, art scale, frame layout); don't ask about those.
+3. **Read the spec back** as a short tier-0 spec: the checklist with every answer, estimated APK MB and render
+   time. Wait for the owner's yes. A later answer that changes an item (e.g. "make it ranged") means updating
+   the spec and checking the items that depend on it (projectile, attack anim, layers).
+
+The checklist (the draugr's answers in brackets, as examples):
+
+| # | Item | Why it matters |
+|---|---|---|
+| 1 | **Name(s)** in game, and the layer / monster ids | [Draugr, Draugr Harpooner; `draugr`, `draugr_harpooner`] |
+| 2 | **Reference images**: front view for TRELLIS, turnaround (side / back) for repainting; what to take from each (palette, shapes, materials) | [3-view turnaround + painted front] |
+| 3 | **Is there a .glb yet?** If not: who runs Colab, which seeds, props painted out of the input or not | [owner ran Colab, 3 seeds] |
+| 4 | **Size** next to the hero | [~1.8 u, hero height] |
+| 5 | **Where it lives**: biome, beach, POI, dungeon floor, boss room; spawn weight and density | [beach cells: 3 and 2, density 0.35] |
+| 6 | **Role and stats band**: which existing monster it is like (hp, damage, speed, aggro, armour); boss or normal | [like a swamp mid-tier] |
+| 7 | **Melee or ranged**; ranged: range, projectile look, whether the weapon is thrown (hidden while it flies) | [anchor melee; harpoon thrown, range 5, rope reels it back] |
+| 8 | **Props**: which are weapons (own layer, swappable), which belong to the body, which hang free (pendulum) | [anchor = weapon; lantern = body, hangs upright] |
+| 9 | **Variants**: one look, or several weapons / tints on one body (-> layers, section 6) | [anchor and harpoon on one body] |
+| 10 | **Reuse of existing art** allowed (hero weapons, props)? | [harpoon = hero spear] |
+| 11 | **Animations, frame counts and the attack's motion** (slam, thrust, overhand throw, cast) | [stance 4, run 6, swing 6 slam, throw 6, die 6] |
+| 12 | **Loop rules**: attack starts and ends on stance frame 0? duplicate frames OK? | [yes; duplicate kept] |
+| 13 | **Look**: palette, materials (rusty or polished metal, glow), mood | [rusted anchor, green lantern glow] |
+| 14 | **Loot** and gold | [gold 16-36, bandage, cloth, ore; spear 3%] |
+| 15 | **Budget**: APK MB and render time the owner accepts (create_art_assets asks past ~5 MB or ~30 min) | [~2.5 MB, ~40 min] |
+| 16 | **Dev access**: does it need a new `--start=` to be seen in game? | [`--start=beach`] |
+
+Unknowns that only show up later (e.g. how fused a prop is, whether the back repaint works) go back to the
+owner as new questions when they come up. Don't decide them alone.
+
+Defaults learnt on the draugr, to offer as the recommended options:
+- Attack first frame = last frame = stance frame 0, so it loops cleanly back into stance.
+- Several weapons -> **layers** (option B, section 6): one body sheet + one small sheet per weapon (~35%
+  smaller than separate full sheets).
+- Reference images live in `reference_art/<subject>/`. A front view plus a turnaround is best.
 
 ## 1. Make the .glb in Colab (owner runs it; Claude can't)
 

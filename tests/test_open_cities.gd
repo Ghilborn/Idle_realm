@@ -450,7 +450,7 @@ const RING_SHORT := {"port/7": 5, "mining/7": 7, "market/7": 6, "home/12": 5, "p
 ## Same for the farthest ring trade (steps from the rim; the limit is 45): the greatest walk reached today.
 const RING_FAR := {"market/12": 47, "market/31": 57, "market/42": 60, "market/5": 49, "market/9": 72, "mining/23": 47, "market/23": 55}
 const RING1: Array[String] = ["bank", "general_store", "provisioner", "tavern", "inn", "baker", "jeweler", "tailor", "blacksmith", "bowyer", "carpenter"]
-const RING2: Array[String] = ["weaver", "potter", "cooper", "mason", "butcher", "scribe", "alchemist", "dyer", "tanner"]
+const RING2: Array[String] = ["weaver", "cooper", "mason", "butcher", "scribe", "alchemist", "dyer", "tanner"]
 
 
 ## Walking steps over street cells from the market square's edge to every cell.

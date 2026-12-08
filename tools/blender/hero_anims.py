@@ -266,7 +266,28 @@ _KEYS = {"slash": (SLASH, True), "stab": (STAB, True), "heavy": (HEAVY, True), "
          "bash": (BASH, True), "shoot": (SHOOT, False), "fish": (FISH, True), "throw": (THROW, True),
          "channel": (CHANNEL, False), "block": (BLOCK, False)}
 
-ANIMS = {"stance": (8, _upright(lambda b, i: stance(b, i / 2.0))), "run": (16, _upright(lambda b, i: run(b, i / 2.0))),
+def sit(b, i):
+    """Seated at a bench or loom: thighs level, shins down, back straight, hands resting forward on the work
+    (2 frames: a slow breath). root_loc lowers the pelvis so the feet stay on the floor."""
+    s = (i % 2)
+    p = _base(b)
+    p["chest"] = (b.hunch + 6 + 1.0 * s, 0, 0)
+    p["neck"] = (-b.hunch * 0.7 - 2, 0, 0)
+    p["hip_l"] = (88, 4, 0)
+    p["hip_r"] = (88, -4, 0)
+    p["knee_l"] = (-88, 0, 0)
+    p["knee_r"] = (-88, 0, 0)
+    p["ankle_l"] = (3, 0, 0)
+    p["ankle_r"] = (3, 0, 0)
+    p["shoulder_l"] = (38, 8, 0)
+    p["shoulder_r"] = (42, -8, 0)
+    p["elbow_l"] = (60 + 2 * s, 0, 0)
+    p["elbow_r"] = (64 + 2 * s, 0, 0)
+    p["root_loc"] = (0, 0.06, -0.30)
+    return p
+
+
+ANIMS = {"sit": (2, _upright(sit)), "stance": (8, _upright(lambda b, i: stance(b, i / 2.0))), "run": (16, _upright(lambda b, i: run(b, i / 2.0))),
          "die": (16, _upright(lambda b, i: die(b, i, 16)))}
 for _name, (_keys_, _snap) in _KEYS.items():
     ANIMS[_name] = (len(TIMES[_name]), _upright(_timed(_keys_, TIMES[_name], _snap)))

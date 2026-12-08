@@ -207,7 +207,7 @@ func _plan_shift() -> Dictionary:
 		if work.is_empty():
 			return {}
 		var r := int(cfg.get("stroll_radius", 2))
-		if anchor != NO_CELL and maxi(absi(cell.x - anchor.x), absi(cell.y - anchor.y)) <= r \
+		if anchor != NO_CELL and maxi(absi(cell.x - anchor.x), absi(cell.y - anchor.y)) <= r and not routine.get("still", false) \
 				and rng.randf() < float(cfg.get("stroll_chance", 0.3)):
 			return {}  # a short stroll round the work spot (stroll_target)
 		var i := rng.randi_range(0, work.size() - 1)
@@ -267,6 +267,8 @@ func stroll_target(gen: WorldGenerator) -> Vector2i:
 			target = centre + Vector2i(rng.randi_range(-radius, radius), rng.randi_range(-radius, radius))
 		if keep_in.has_area() and not keep_in.has_point(target):
 			continue
+		if keep_in.has_area() and gen.town != null and gen.town.building_at(target) != gen.town.building_at(centre):
+			continue  # (an L-shaped building's box holds street too: a stroll there leads out and round the house)
 		if not town_area.has_point(target) or not gen.is_walkable(target) or target == cell:
 			continue
 		return target

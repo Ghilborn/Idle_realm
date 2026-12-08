@@ -375,9 +375,7 @@ func door_leaf_height(dn: DoorNode) -> float:
 	var cell: Vector2i = dn.door["cell"]
 	var to: Vector2i = dn.door["to"]
 	if not dn.is_street():
-		if _inside != rect:
-			return 0.0
-		return STUB + 2.0 if wall_cut(cell, to - cell) else DOOR_H
+		return 0.0  # (room doors are not drawn: plain brown slabs on the floor, owner 2026-12-07)
 	var out: Vector2i = cell - to
 	if _kit and cell == (info["door"] as Vector2i):
 		# The kit's wall piece has the leaf (open or closed, from the door's state).

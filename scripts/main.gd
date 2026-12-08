@@ -364,6 +364,23 @@ func _ready() -> void:
 			hero.priorities[k] = 0.0
 		hero.priorities["gather"] = 100.0
 		hero.priorities["fishing"] = 100.0
+	elif _user_arg("demo") == "craft":
+		# Nothing to do but work at one station (--station=blacksmith|carpenter|bowyer|tailor, default blacksmith; --station=smelter
+		# smelts ore; combine with --start=<same building> to begin inside it): the hero walks to the workshop and works, for screenshots and GIFs.
+		var st := _user_arg("station") if _user_arg("station") != "" else "blacksmith"
+		for k: String in hero.priorities:
+			hero.priorities[k] = 0.0
+		hero.priorities["craft"] = 100.0
+		var smelt := st == "smelter"
+		if smelt:
+			st = "blacksmith"
+			hero.bag.add("iron_ore", 20)
+		hero.priorities[String(Crafting.STATION_SLIDER[st])] = 100.0
+		hero.skills.values[String(Crafting.STATION_SKILL[st])] = 40.0
+		hero.bank_gold = 3000
+		hero.gold = 0
+		if not smelt and Crafting.buyable_material(st) != "":
+			hero.bag.add(Crafting.buyable_material(st), 30)  # (something to work on)
 	if _user_arg("night") != "":  # start at nightfall, standing by the tavern (for screenshots)
 		hero.life.day_offset = 0.0
 		hero.clock = 1560.0
@@ -372,6 +389,8 @@ func _ready() -> void:
 			hero.teleport(tv["inside"])
 	if _user_arg("hour") != "":  # developer option: start at this hour of the 24 h day (dusk falls about 19.3-20, night until 24)
 		hero.life.day_offset = float(_user_arg("hour")) / 24.0 * float(Life.data()["day_seconds"]) - hero.clock
+	if _user_arg("use") != "":
+		_demo_use(_user_arg("use"))  # dev: --start=<building> --use=<station piece> works that piece (screenshots)
 	if _user_arg("still") != "":
 		hero.set_process(false)  # dev: --still=1 keeps the hero where it starts (screenshots)
 	if _user_arg("horse") != "":
@@ -978,13 +997,72 @@ func _settle_into_city() -> void:
 	hero.teleport(t.spawn_cell)
 
 
+## Developer option `--use=<tag>` (with `--start=<building>`): the hero works the station piece `tag` of that
+## building the way the game has him work stations: standing at its front (seated at the loom and spinning wheel,
+## on the chair set before it), bare hands, a hammer at the forge and anvil. For station screenshots.
+func _demo_use(tag: String) -> void:
+	var b := _start_building(_user_arg("start"))
+	if b.is_empty():
+		return
+	var lay := Interiors.layout_of(b)
+	if lay.is_empty():
+		return
+	var furn: Array = lay["floors"][0]["furniture"]
+	var listed := ""
+	for p: Dictionary in furn:
+		listed += " %s%s%s/%s" % [p["tag"], p["cell"], p["size"], p.get("facing", "")]
+	print("Idle Realm: the %s %s holds%s" % [b.get("type", ""), Rect2i(b["rect"]), listed])
+	var stand := {}
+	if tag == "forge" or tag == "anvil":
+		stand = Hero.station_stand(b) if String(b.get("type", "")) == "blacksmith" else {}
+	for p: Dictionary in furn:
+		if not stand.is_empty() or String(p["tag"]) != tag or p["use_cell"] == InteriorLayout.NONE:
+			continue
+		stand = Hero.piece_stand(lay, p)
+	if stand.is_empty():
+		print("Idle Realm: no %s in the %s" % [tag, b.get("type", "")])
+		return
+	hero.teleport(stand["cell"])
+	if tag == "training_dummy" or tag == "target":
+		# Practice with an owned, worn weapon (owner 2026-12-08): a plain sword when the throwaway hero has none.
+		if String(hero.equipment.get("weapon", "")) == "":
+			hero.bag.add("sword", 1)
+			hero.equip("sword")
+		hero._hold_tool("")
+	else:
+		hero._hold_tool("mace" if tag == "forge" or tag == "anvil" else "none")
+	if stand.has("shift") and Vector2(stand["shift"]) != Vector2.ZERO:
+		hero._nudge_by(stand["shift"], stand.get("ground", stand["shift"]))
+	var seated := bool(stand.get("seat", false))
+	if seated and not hero._has_sit_pose():
+		hero._sprite.position.y += Npc.SIT_DROP + 6.0
+	for k: String in hero.priorities:
+		hero.priorities[k] = 0.0
+	hero.work(1.0e9, ("sit" if hero._has_sit_pose() else "stance") if seated else "swing", stand["face"])
+	for n in world.get_children():  # (a screenshot of the hero at work: townsfolk standing on his spot step out of it)
+		if n is Npc and Monster._chebyshev((n as Npc).cell, stand["cell"]) <= 1:
+			(n as Npc).visible = false
+	print("Idle Realm: working the %s at %s%s, drawn %s off it" % [tag, stand["cell"], " (seated)" if seated else "", stand.get("shift", Vector2.ZERO)])
+
+
 ## The building a `--start=<name>` option means: the one offering that service nearest the
 ## market ("bank", "healer", "blacksmith", ... roadmap 14.6), else the main one of that type
 ## ("castle", "barn", ...), or {}.
 func _start_building(want: String) -> Dictionary:
 	var t := generator.town
 	var b := t.service_nearest(want, t.spawn_cell, {"reachable": false})
-	return b if not b.is_empty() else t.building_named(want)
+	if b.is_empty():
+		b = t.building_named(want)
+	if b.is_empty() and want != "" and not want.contains(":"):
+		# (a trade the city lacks, e.g. the smelter of a mining village: the nearest village that has one)
+		for r in range(400, 4000, 400):
+			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
+				var vt: Variant = p.get("town", null)
+				if vt is SettlementTown and vt != t:
+					for vb: Dictionary in (vt as SettlementTown).buildings:
+						if String(vb.get("type", "")) == want and vb.has("inside"):
+							return vb
+	return b
 
 
 ## A main-street cell `back` cells along it: outside the main gate ("gate"), or down the

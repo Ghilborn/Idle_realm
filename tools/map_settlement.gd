@@ -340,10 +340,10 @@ func _cell_colour(i: int, x: int, y: int) -> Color:
 
 
 const RING1: Array[String] = ["bank", "general_store", "provisioner", "tavern", "inn", "baker", "jeweler", "tailor", "blacksmith", "bowyer", "carpenter"]
-const RING2: Array[String] = ["weaver", "potter", "cooper", "mason", "butcher", "scribe", "alchemist", "dyer", "tanner"]
+const RING2: Array[String] = ["weaver", "cooper", "mason", "butcher", "scribe", "alchemist", "dyer", "tanner"]
 const HOMES: Array[String] = ["miners_hut", "house", "villa", "shack", "farmhouse", "barn"]
 const SHORT := {"bank": "BK", "general_store": "GS", "provisioner": "PV", "tavern": "TV", "inn": "IN", "baker": "BA", "jeweler": "JW",
-	"tailor": "TL", "blacksmith": "SM", "bowyer": "BW", "carpenter": "CP", "weaver": "WV", "potter": "PT", "cooper": "CO", "mason": "MS",
+	"tailor": "TL", "blacksmith": "SM", "bowyer": "BW", "carpenter": "CP", "weaver": "WV", "cooper": "CO", "mason": "MS",
 	"butcher": "BT", "trader_yard": "YD", "hospital": "HS", "stables": "ST", "stable": "ST", "scribe": "SC", "alchemist": "AL", "dyer": "DY", "tanner": "TN", "smelter": "SL", "fishmonger": "FM", "shipwright": "SW", "miners_hut": "", "house": "", "villa": "", "shack": "", "farmhouse": "", "barn": ""}
 const ROLE_RING1 := Color8(255, 214, 0)
 const ROLE_RING2 := Color8(255, 130, 30)

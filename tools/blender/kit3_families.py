@@ -20,10 +20,11 @@ import kit3_props as PR  # noqa: E402
 import kit3_dungeon as DG  # noqa: E402
 import kit3_cemetery as CM  # noqa: E402
 import kit3_camp as CP  # noqa: E402
+import kit3_stations as STN  # noqa: E402
 import kit3_bog_dungeon as BD  # noqa: E402
 
 FAM, CAT = P.FAM, P.CAT
-SHEETS = list(FAM.CATALOG) + list(DG.SHEETS) + list(CM.SHEETS) + list(CP.SHEETS) + list(BD.SHEETS)
+SHEETS = list(FAM.CATALOG) + list(DG.SHEETS) + list(CM.SHEETS) + list(CP.SHEETS) + list(STN.SHEETS) + list(BD.SHEETS)
 OMIT = {"greenery": ("tree_", "shrub_", "hedge")}
 PLASTER = (0.80, 0.74, 0.64)          # proxy wall body under roofs (only seen as bounce / shadow catcher)
 
@@ -59,6 +60,8 @@ def pieces(sheet):
             _LISTS[sheet] = CM.pieces(sheet)
         elif CP.has(sheet):
             _LISTS[sheet] = CP.pieces(sheet)
+        elif STN.has(sheet):
+            _LISTS[sheet] = STN.pieces(sheet)
         elif BD.has(sheet):
             _LISTS[sheet] = BD.pieces(sheet)
         else:
@@ -68,7 +71,7 @@ def pieces(sheet):
 
 
 def omitted(sheet):
-    if DG.has(sheet) or CM.has(sheet) or CP.has(sheet) or BD.has(sheet):
+    if DG.has(sheet) or CM.has(sheet) or CP.has(sheet) or STN.has(sheet) or BD.has(sheet):
         return []
     om = OMIT.get(sheet, ())
     return sorted(p[0] for p in FAM.CATALOG[sheet]() if om and p[0].startswith(om))
@@ -91,6 +94,12 @@ def scene(sheet, pid):
             nb = CM.builder(sheet, pid)
             if nb is None:
                 raise KeyError(f"Unknown cemetery piece: {sheet}/{pid}")
+            _SCN[key] = nb()
+            return _SCN[key]
+        if STN.has(sheet):
+            nb = STN.builder(sheet, pid)
+            if nb is None:
+                raise KeyError(f"Unknown station piece: {sheet}/{pid}")
             _SCN[key] = nb()
             return _SCN[key]
         if CP.has(sheet):
@@ -126,6 +135,8 @@ def has(sheet, pid):
         return DG.builder(sheet, pid) is not None
     if CM.has(sheet):
         return CM.builder(sheet, pid) is not None
+    if STN.has(sheet):
+        return STN.builder(sheet, pid) is not None
     if CP.has(sheet):
         return CP.builder(sheet, pid) is not None
     if BD.has(sheet):

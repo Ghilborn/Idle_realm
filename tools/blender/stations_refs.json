@@ -1,0 +1,78 @@
+{
+ "forge_set": {
+  "ref": "reference_art/stations/blacksmith/forge_anvil_ref.jpg",
+  "L": "680,980",
+  "B": "1280,1340",
+  "R": "1930,980",
+  "cells": 3
+ },
+ "smelter": {
+  "ref": "reference_art/stations/blacksmith/smelter_ref.jpg",
+  "L": "480,870",
+  "B": "1280,1336",
+  "R": "2124,880",
+  "cells": 2.3,
+  "off": -0.65
+ },
+ "carpenter_bench": {
+  "ref": "reference_art/stations/carpenter/workbench_ref.jpg",
+  "L": "740,760",
+  "B": "1260,1290",
+  "R": "2000,980",
+  "cells": 2,
+  "off": 0
+ },
+ "carpenter_bench_E": {
+  "ref": "reference_art/stations/carpenter/workbench_ref.jpg",
+  "L": "0,0",
+  "B": "0,0",
+  "R": "0,0",
+  "cells": 2,
+  "off": 0,
+  "pts": "740,600,-0.46,-0.55,0.96;1860,400,0.46,1.55,0.96"
+ },
+ "fletching_bench": {
+  "ref": "reference_art/stations/carpenter/fletching_bench_ref.jpg",
+  "bbox": "0.20,0.03,0.80,0.82"
+ },
+ "tanning_rack": {
+  "ref": "reference_art/stations/tailor/tanning_rack_ref.jpg",
+  "bbox": "0.24,0.03,0.80,0.95"
+ },
+ "spinning_wheel": {
+  "ref": "reference_art/stations/tailor/spinning_wheel_ref.jpg",
+  "bbox": "0.31,0.16,0.78,0.93"
+ },
+ "spinning_wheel_2": {
+  "ref": "reference_art/stations/tailor/spinning_wheel_ref.jpg",
+  "bbox": "0.31,0.16,0.78,0.93"
+ },
+ "loom": {
+  "ref": "reference_art/stations/tailor/loom_ref.jpg",
+  "bbox": "0.30,0.04,0.67,0.88"
+ },
+ "leather_bench": {
+  "ref": "reference_art/stations/tailor/leather_bench_ref.jpg",
+  "bbox": "0.25,0.05,0.77,0.89"
+ },
+ "oven": {
+  "ref": "reference_art/stations/cook/oven_ref.jpg",
+  "bbox": "0.25,0.0,0.73,0.94"
+ },
+ "cauldron": {
+  "ref": "reference_art/stations/alchemist/cauldron_ref.jpg",
+  "bbox": "0.29,0.04,0.75,0.84"
+ },
+ "alchemist_table": {
+  "ref": "reference_art/stations/alchemist/table_ref.jpg",
+  "bbox": "0.24,0.04,0.76,0.95"
+ },
+ "scribe_table": {
+  "ref": "reference_art/stations/scribe/scribe_table_ref.jpg",
+  "bbox": "0.28,0.08,0.74,0.9"
+ },
+ "enchanter_table": {
+  "ref": "reference_art/stations/enchanter/enchanter_table_ref.jpg",
+  "bbox": "0.28,0.08,0.74,0.9"
+ }
+}

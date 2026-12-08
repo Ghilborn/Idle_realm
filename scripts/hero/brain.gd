@@ -1342,13 +1342,19 @@ func _add_training(out: Array[Dictionary]) -> void:
 	if b.is_empty():
 		return
 	var spot := Hero.stop_spot(b)
-	if Upstairs.floors(b) >= 2 and SettlementTown.offers(b, "mages_guild"):
+	var face := spot
+	var at := Hero.piece_spot(b, "training_dummy" if guild == "warriors_guild" else ("target" if guild == "rangers_guild" else ""))
+	if not at.is_empty():
+		spot = at["cell"]  # at the dummy (or the butts), weapon in hand (owner 2026-12-08)
+		face = at["face"]
+	elif Upstairs.floors(b) >= 2 and SettlementTown.offers(b, "mages_guild"):
 		spot = Upstairs.room_spot(b, 1)  # study in the library upstairs
+		face = spot
 	var green := clampf((70.0 - hero.skills.base(skill_id)) / 70.0, 0.1, 1.0)  # how much there is still to learn
 	var w := 0.32 * green * pow(hero.personality.bias("combat"), _k()) * life.want_boost("train") * float(life.phase()["work"])
 	w *= 1.0 + 0.6 * (1.0 - float(life.needs["safety"]))  # shaken heroes would rather practise than fight
 	var why: Array[String] = ["%s %d%%" % [Skills.display_name(skill_id), int(hero.skills.base(skill_id))]]
-	var plan := _plan(Act.TRAIN, spot, spot, w - _travel(_distance(spot)), String(t["labels"][guild]), _why(["bias.combat"], why), float(t["seconds"]), "swing")
+	var plan := _plan(Act.TRAIN, spot, face, w - _travel(_distance(spot)), String(t["labels"][guild]), _why(["bias.combat"], why), float(t["seconds"]), "swing")
 	plan["skill"] = skill_id
 	out.append(plan)
 

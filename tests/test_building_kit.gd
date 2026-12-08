@@ -173,7 +173,7 @@ static func check_cutaway(seed_value: int) -> Array[String]:
 				if p["part"] == "back" and not ["interior", "plinth", "post"].has(String(p["role"])):
 					fails.append("%s: back part has %s" % [tag, p["id"]])
 				if p["part"] == "front" and p.has("cell") and p["role"] != "plinth":
-					var want := bool(cut.call(p["cell"], p["dir"]))
+					var want := true  # (hero inside: every near wall is a stub, owner 2026-12-07)
 					var is_stub := String(p["id"]).begins_with("stub_")
 					if want != is_stub:
 						fails.append("%s room %d: %s at %s cut=%s" % [tag, int(rm["id"]), p["id"], p["cell"], want])

@@ -78,6 +78,131 @@ def _principled(name):
     nt.links.new(at.outputs["Color"], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = 0.85
     b.inputs["Specular IOR Level"].default_value = 0.25
+    if os.environ.get("KIT3_RICH") == "1":
+        # rounded voxel edges that catch the light, grime in the crevices, bright worn edges (stations)
+        bev = nt.nodes.new("ShaderNodeBevel")
+        bev.inputs["Radius"].default_value = float(os.environ.get("KIT3_BEVEL", "0.012"))
+        bev.samples = 6
+        nt.links.new(bev.outputs["Normal"], b.inputs["Normal"])
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        dot = nt.nodes.new("ShaderNodeVectorMath")
+        dot.operation = "DOT_PRODUCT"
+        nt.links.new(bev.outputs["Normal"], dot.inputs[0])
+        nt.links.new(geo.outputs["Normal"], dot.inputs[1])
+        edge = nt.nodes.new("ShaderNodeMapRange")
+        edge.inputs["From Min"].default_value = 0.985
+        edge.inputs["From Max"].default_value = 0.80
+        nt.links.new(dot.outputs["Value"], edge.inputs["Value"])
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.inputs["Distance"].default_value = float(os.environ.get("KIT3_AO_DIST", "0.10"))
+        ao.samples = 8
+        ao.inputs["Color"].default_value = (1, 1, 1, 1)
+        at = [n for n in nt.nodes if n.bl_idname == "ShaderNodeAttribute"][0]
+        nt.links.new(at.outputs["Color"], ao.inputs["Color"])
+        # grain: fine + broad world-position noise lightens/darkens the base colour, and a height gradient
+        # darkens low parts (soft contact shadow / grime near the floor)
+        gp = nt.nodes.new("ShaderNodeNewGeometry")
+        nz1 = nt.nodes.new("ShaderNodeTexNoise")
+        nz1.inputs["Scale"].default_value = float(os.environ.get("KIT3_GRAIN", "22"))
+        nz1.inputs["Detail"].default_value = 3.0
+        nt.links.new(gp.outputs["Position"], nz1.inputs["Vector"])
+        nz2 = nt.nodes.new("ShaderNodeTexNoise")
+        nz2.inputs["Scale"].default_value = 3.5
+        nt.links.new(gp.outputs["Position"], nz2.inputs["Vector"])
+        nsum = nt.nodes.new("ShaderNodeMath")
+        nsum.operation = "ADD"
+        nt.links.new(nz1.outputs["Fac"], nsum.inputs[0])
+        nt.links.new(nz2.outputs["Fac"], nsum.inputs[1])
+        nmap = nt.nodes.new("ShaderNodeMapRange")
+        nmap.inputs["From Min"].default_value = 0.6
+        nmap.inputs["From Max"].default_value = 1.4
+        nmap.inputs["To Min"].default_value = 0.72
+        nmap.inputs["To Max"].default_value = 1.25
+        nt.links.new(nsum.outputs[0], nmap.inputs["Value"])
+        sepz = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(gp.outputs["Position"], sepz.inputs[0])
+        hmap = nt.nodes.new("ShaderNodeMapRange")
+        hmap.inputs["From Min"].default_value = 0.0
+        hmap.inputs["From Max"].default_value = 0.5
+        hmap.inputs["To Min"].default_value = 0.6
+        hmap.inputs["To Max"].default_value = 1.0
+        nt.links.new(sepz.outputs["Z"], hmap.inputs["Value"])
+        gmul = nt.nodes.new("ShaderNodeMath")
+        gmul.operation = "MULTIPLY"
+        nt.links.new(nmap.outputs["Result"], gmul.inputs[0])
+        nt.links.new(hmap.outputs["Result"], gmul.inputs[1])
+        grain = nt.nodes.new("ShaderNodeMix")
+        grain.data_type = "RGBA"
+        grain.blend_type = "MULTIPLY"
+        grain.inputs["Factor"].default_value = 1.0
+        nt.links.new(at.outputs["Color"], grain.inputs["A"])
+        nt.links.new(gmul.outputs[0], grain.inputs["B"])
+        # rust on iron: cool, dark base colours pick up orange-brown patches where a noise is high
+        sc = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(at.outputs["Color"], sc.inputs["Color"])
+        cool = nt.nodes.new("ShaderNodeMath")
+        cool.operation = "SUBTRACT"
+        nt.links.new(sc.outputs["Blue"], cool.inputs[0])
+        nt.links.new(sc.outputs["Red"], cool.inputs[1])
+        coolm = nt.nodes.new("ShaderNodeMapRange")
+        coolm.inputs["From Min"].default_value = 0.0
+        coolm.inputs["From Max"].default_value = 0.012
+        nt.links.new(cool.outputs[0], coolm.inputs["Value"])
+        dkm = nt.nodes.new("ShaderNodeMapRange")
+        dkm.inputs["From Min"].default_value = 0.12
+        dkm.inputs["From Max"].default_value = 0.05
+        nt.links.new(sc.outputs["Red"], dkm.inputs["Value"])
+        nm = nt.nodes.new("ShaderNodeMapRange")
+        nm.inputs["From Min"].default_value = 0.5
+        nm.inputs["From Max"].default_value = 0.62
+        nt.links.new(nz1.outputs["Fac"], nm.inputs["Value"])
+        rm1 = nt.nodes.new("ShaderNodeMath")
+        rm1.operation = "MULTIPLY"
+        nt.links.new(coolm.outputs["Result"], rm1.inputs[0])
+        nt.links.new(dkm.outputs["Result"], rm1.inputs[1])
+        rm2 = nt.nodes.new("ShaderNodeMath")
+        rm2.operation = "MULTIPLY"
+        rm2.inputs[1].default_value = float(os.environ.get("KIT3_RUST", "0.75"))
+        nt.links.new(rm1.outputs[0], rm2.inputs[0])
+        rm3 = nt.nodes.new("ShaderNodeMath")
+        rm3.operation = "MULTIPLY"
+        nt.links.new(rm2.outputs[0], rm3.inputs[0])
+        nt.links.new(nm.outputs["Result"], rm3.inputs[1])
+        rust = nt.nodes.new("ShaderNodeMix")
+        rust.data_type = "RGBA"
+        rust.blend_type = "MIX"
+        rust.inputs["B"].default_value = (0.20, 0.075, 0.03, 1)
+        nt.links.new(rm3.outputs[0], rust.inputs["Factor"])
+        nt.links.new(grain.outputs["Result"], rust.inputs["A"])
+        nt.links.new(rust.outputs["Result"], ao.inputs["Color"])
+        dark = nt.nodes.new("ShaderNodeMix")
+        dark.data_type = "RGBA"
+        dark.blend_type = "MULTIPLY"
+        dark.inputs["Factor"].default_value = 1.0
+        nt.links.new(rust.outputs["Result"], dark.inputs["A"])
+        nt.links.new(ao.outputs["AO"], dark.inputs["B"])      # B = grey from the AO scalar
+        # grime: crevices (low AO) are stained dark brown-black
+        gr = nt.nodes.new("ShaderNodeMath")
+        gr.operation = "SUBTRACT"
+        gr.inputs[0].default_value = 1.0
+        nt.links.new(ao.outputs["AO"], gr.inputs[1])
+        gr2 = nt.nodes.new("ShaderNodeMath")
+        gr2.operation = "MULTIPLY"
+        gr2.inputs[1].default_value = float(os.environ.get("KIT3_GRIME", "0.8"))
+        nt.links.new(gr.outputs[0], gr2.inputs[0])
+        grime = nt.nodes.new("ShaderNodeMix")
+        grime.data_type = "RGBA"
+        grime.blend_type = "MIX"
+        grime.inputs["B"].default_value = (0.03, 0.022, 0.016, 1)
+        nt.links.new(gr2.outputs[0], grime.inputs["Factor"])
+        nt.links.new(dark.outputs["Result"], grime.inputs["A"])
+        lite = nt.nodes.new("ShaderNodeMix")
+        lite.data_type = "RGBA"
+        lite.blend_type = "SCREEN"
+        lite.inputs["B"].default_value = (0.55, 0.5, 0.45, 1)
+        nt.links.new(grime.outputs["Result"], lite.inputs["A"])
+        nt.links.new(edge.outputs["Result"], lite.inputs["Factor"])
+        nt.links.new(lite.outputs["Result"], b.inputs["Base Color"])
     return m, nt, b
 
 
@@ -373,9 +498,24 @@ def render_piece(scene, sheet, pid, meta, opts, tmp):
     out = {"times": tm}
     # ---- day sprite (approach C) ------------------------------------------------------------------------------
     set_mode(scene, "day", objs, [])
+    dlamps = []
+    if os.environ.get("KIT3_DAY_FIRE") == "1" and (F.cls >= P.CLS_GLOW)[F.lab == 1].any():
+        # real firelight in the main render: a warm point light per lit cluster (hearth, smelter, cauldron, oven)
+        _fc = os.environ.get("KIT3_FIRE_CELL")
+        os.environ["KIT3_FIRE_CELL"] = os.environ.get("KIT3_DAY_FIRE_CELL", "0.3")        # a few big clusters, not hundreds
+        dlamps = make_lamps(F, [1], ctx.facing, float(os.environ.get("KIT3_DAY_FIRE_BOOST", "0.35")))
+        if _fc is None:
+            del os.environ["KIT3_FIRE_CELL"]
+        else:
+            os.environ["KIT3_FIRE_CELL"] = _fc
+        for (lo_, w_, _l) in dlamps:
+            lo_.data.energy = w_
+            lo_.hide_render = False
     RIG["ground"].hide_render, RIG["bounce"].hide_render = True, False
     window(scene, win)
     img, tm["base"] = rnd(scene, tmp, seed=hash(pid) % 1000, tag="base")
+    if dlamps:
+        clear([], dlamps)
     t = time.time()
     lab, _pos = id_render(scene, tmp)
     tm["id"] = time.time() - t
@@ -580,6 +720,7 @@ def glow_pass(scene, sheet, pid, meta, ctx, win0, tmp):
     boost = ctx.glow_boost if getattr(ctx, "glow_boost", None) is not None else (
         3.0 if "torch" in pid else (4.0 if any(k in pid for k in ("lantern", "brazier", "forge", "pole")) else 1.0)
     )
+    boost *= float(os.environ.get("KIT3_FIRE_BOOST", "1"))
     lamp_color = getattr(ctx, "lamp_color", None) or (1.0, 0.66, 0.34)
     lamps = make_lamps(F, labs, ctx.facing, boost, color=lamp_color)
     x0, y0, w, h = win0

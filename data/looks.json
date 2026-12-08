@@ -41,7 +41,7 @@
 		"hermit": "general", "woodcutter": "carpenter", "farmer": "farmer", "herbalist": "alchemist", "king": "king", "courtier": "noble", "treasurer": "noble",
 		"steward": "noble", "cook": "shop", "servant": "shop", "noble": "noble", "captain": "guard", "quartermaster": "guard", "groom": "farmer", "stablemaster": "farmer",
 		"shopkeeper": "shop", "baker": "shop", "apprentice": "shop", "jeweler": "noble", "barmaid": "shop", "maid": "shop", "trainer": "guard", "scribe": "noble",
-		"alchemist": "alchemist", "weaver": "tailor", "potter": "carpenter", "cooper": "carpenter", "mason": "blacksmith", "labourer": "general", "tanner": "carpenter",
+		"alchemist": "alchemist", "weaver": "tailor", "cooper": "carpenter", "mason": "blacksmith", "labourer": "general", "tanner": "carpenter",
 		"dyer": "tailor", "butcher": "blacksmith", "craftsman": "carpenter", "warehouseman": "general", "fishmonger": "shop", "shipwright": "carpenter", "miner": "blacksmith",
 		"smelter": "blacksmith", "priest": "priest", "acolyte": "priest", "jailer": "guard", "nurse": "priest", "madam": "noble", "courtesan": "noble",
 		"bouncer": "guard", "pitmaster": "guard", "bookmaker": "shop", "fighter": "guard", "farmhand": "farmer"

@@ -101,8 +101,8 @@
 		"required": {"slums": ["brothel", "fighting_pit"]},
 		"order": ["market", "guilds", "castle", "professions", "docks", "mine", "slums", "garden", "residential"],
 		"market_max": [40, 32],
-		"plaza_ring": {"ring1": ["bank", "general_store", "provisioner", "tavern", "inn", "baker", "jeweler", "tailor", "blacksmith", "bowyer", "carpenter"], "ring2": ["weaver", "potter", "cooper", "mason", "butcher", "scribe", "alchemist", "dyer", "tanner"]},
-		"exclude": ["shop", "workshop", "storehouse", "house", "villa", "shack", "shed", "outhouse", "stable", "plot_for_sale"],
+		"plaza_ring": {"ring1": ["bank", "general_store", "provisioner", "tavern", "inn", "baker", "jeweler", "tailor", "blacksmith", "bowyer", "carpenter"], "ring2": ["weaver", "cooper", "mason", "butcher", "scribe", "alchemist", "dyer", "tanner"]},
+		"exclude": ["potter", "shop", "workshop", "storehouse", "house", "villa", "shack", "shed", "outhouse", "stable", "plot_for_sale"],
 		"fallback_tail": ["residential", "guilds", "market", "professions", "garden"],
 		"homes": {
 			"villa": {"count": 4, "chain": ["garden", "residential", "guilds", "market"], "w": [8, 10], "d": [7, 9]},
@@ -242,7 +242,6 @@
 		"carpenter": {"open_at_night": false},
 		"tailor": {"open_at_night": false},
 		"weaver": {"open_at_night": false},
-		"potter": {"open_at_night": false},
 		"cooper": {"open_at_night": false},
 		"mason": {"open_at_night": false},
 		"tanner": {"open_at_night": false},

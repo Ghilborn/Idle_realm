@@ -1470,40 +1470,6 @@
    "shadow": true,
    "trade": "mason"
   },
-  "sign_potter_L": {
-   "anchor": [
-    54,
-    183
-   ],
-   "facing": "L",
-   "kind": "edge",
-   "page": "props.png",
-   "rect": [
-    607,
-    888,
-    51,
-    92
-   ],
-   "shadow": true,
-   "trade": "potter"
-  },
-  "sign_potter_R": {
-   "anchor": [
-    -3,
-    183
-   ],
-   "facing": "R",
-   "kind": "edge",
-   "page": "props.png",
-   "rect": [
-    658,
-    888,
-    50,
-    92
-   ],
-   "shadow": true,
-   "trade": "potter"
-  },
   "sign_scribe_L": {
    "anchor": [
     54,

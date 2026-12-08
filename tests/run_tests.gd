@@ -196,6 +196,8 @@ func _initialize() -> void:
 	_run("interiors in game: no path in through a locked door for the hero (NPCs have keys), out is fine", _test_interior_locked_paths)
 	_run("interiors in game: room walls, furniture, stairs walked up to the upper floor", _test_interior_walls_stairs)
 	_run("interiors in game: per-room cut-away, interior view, door nodes", _test_interior_cutaway)
+	_run("forge rules: every blacksmith has a forge, facing SW or SE, with its anvil beside it", preload("res://tests/test_forge_rules.gd").new(self).all)
+	_run("station rules: one of each station per building; seats only at the loom and spinning wheel", preload("res://tests/test_station_rules.gd").new(self).all)
 	_run("interiors B4: kit furniture (v2, v3), blocking keeps doors and spots clear, staff work upstairs by the stairs, upper floors drawn, draw order, village spots, saves", preload("res://tests/test_interiors_b4.gd").new(self).all)
 	_run("nav: cached paths match uncached ones (city, night, keys, woods)", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).cached_paths_match)
 	_run("nav: cached chunks dropped when interiors activate and structures change", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).invalidation_on_activation)
@@ -4308,10 +4310,17 @@ func _test_life() -> void:
 		if int(c["act"]) == Brain.Act.SOCIAL and float(c["score"]) > 0.0:
 			found_social = true
 	_check(found_social, "a lonely hero plans a chat with someone nearby")
-	# Training.
-	_check(life.train_skill() != "", "there is a skill to train: %s" % life.train_skill())
+	# Training: only the skill of the weapon in hand, and never past the training cap (owner 2026-12-08).
+	var wsk := String(hero.weapon_def().get("skill", "wrestling"))
+	hero.skills.values[wsk] = Life.train_cap() - 0.5
+	_check(life.train_skill() == wsk, "the skill to train is that of the weapon in hand: %s (%s)" % [life.train_skill(), wsk])
 	life.trained(life.train_skill())
 	_check(life.last_train == hero.clock, "training is remembered")
+	for i in 60:
+		life.trained(wsk)
+	_check(hero.skills.base(wsk) <= Life.train_cap(), "practice stops at the training cap (%.2f)" % hero.skills.base(wsk))
+	hero.skills.values[wsk] = Life.train_cap()
+	_check(life.train_skill() != wsk, "a skill at the training cap is not trained")
 	# The house: comfort from decoration, wished for one piece at a time.
 	hero.gold = 5000
 	var plot := Housing.find_plot(hero, Housing.size_of("deed_cottage"))
@@ -4467,6 +4476,7 @@ func _test_life_while_away() -> void:
 	hero.life.interests["combat"] = true
 	hero.life.needs["social"] = 0.1
 	hero.gold = 200
+	hero.skills.values[String(hero.weapon_def().get("skill", "wrestling"))] = Life.train_cap() - 8.0  # (room to practise below the cap)
 	var before := hero.skills.base(hero.life.train_skill()) if hero.life.train_skill() != "" else 0.0
 	var s := OfflineProgress.simulate(hero, 6.0 * 3600.0)
 	_check(int(s.get("chats", 0)) > 0, "chats with townsfolk happen while away (%d)" % int(s.get("chats", 0)))
@@ -6215,6 +6225,8 @@ func _test_settlement_contents() -> void:
 					continue
 				if open and dtype == "slums" and t == "tavern":
 					continue
+				if open and (data.get("open_city", {}).get("exclude", []) as Array).has(t):
+					continue  # (open cities leave out the legacy potter, owner 2026-12-08)
 				_check(c.count_type(t) >= 1, "%s city: required %s (for the %s)" % [site_kind, t, dtype])
 		_check(c.count_type("stables") == 1, "%s city: one public Stables (%d)" % [site_kind, c.count_type("stables")])
 		var main_gate: Array = c.gates.filter(func(g: Dictionary) -> bool: return g.main and g.type != "castle_gate")
@@ -6894,7 +6906,7 @@ func _test_interior_cutaway() -> void:
 		span = span.expand(c)
 	if span.size.x + 1 < (b["interior"] as Rect2i).size.x or span.size.y + 1 < (b["interior"] as Rect2i).size.y:
 		_check(front_cut < rect.size.x + rect.size.y, "but not the whole front: only in front of the hero's room")
-	_check(node.door_leaf_height(inner[0]) > 0.0, "inner doors are drawn while inside")
+	_check(node.door_leaf_height(inner[0]) == 0.0, "inner doors are not drawn (owner 2026-12-07)")
 	# Another room: the cut follows the hero.
 	var other := Vector2i(-1, -1)
 	for rm: Dictionary in f0["rooms"]:

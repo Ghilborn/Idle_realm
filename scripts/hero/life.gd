@@ -732,26 +732,43 @@ func fade_friendships(days: float) -> void:
 
 # --- Training ------------------------------------------------------------------------------------
 
-## The combat skill the hero would train now ("" for none): that of the weapon in hand, or
-## Magery for a caster.
+## The combat skill the hero would train now ("" for none): that of the weapon he owns and holds (bare hands:
+## Wrestling), or Magery for a caster; never one already at the training cap.
 func train_skill() -> String:
 	var guilds: Dictionary = data()["training"]["guild"]
 	var weapon_skill := String(hero.weapon_def().get("skill", "wrestling"))
-	if hero.skills.base("magery") > hero.skills.base(weapon_skill) and hero.skills.base("magery") < Skills.cap():
+	var top := train_cap()
+	if hero.skills.base("magery") > hero.skills.base(weapon_skill) and hero.skills.base("magery") < top:
 		return "magery"
-	if guilds.has(weapon_skill) and hero.skills.base(weapon_skill) < Skills.cap():
+	if guilds.has(weapon_skill) and hero.skills.base(weapon_skill) < top:
 		return weapon_skill
 	return ""
+
+
+## Practice at a guild raises no skill past this (owner 2026-12-08: the dummy only teaches the basics).
+static func train_cap() -> float:
+	return minf(float(data()["training"].get("cap", Skills.cap())), Skills.cap())
+
+
+## One use of `id` in practice, never past the training cap.
+func _practise(id: String, seconds: float, rng: RandomNumberGenerator) -> void:
+	var top := train_cap()
+	var before := hero.skills.base(id)
+	if before >= top or not hero.skills.values.has(id):
+		return
+	hero.skills.use(id, seconds, rng)
+	if hero.skills.base(id) > top:
+		hero.skills.values[id] = top
 
 
 func trained(skill_id: String) -> void:
 	var t: Dictionary = data()["training"]
 	last_train = hero.clock
 	var rng := hero.rng()
-	hero.skills.use(skill_id, float(t["skill_seconds"]), rng)
+	_practise(skill_id, float(t["skill_seconds"]), rng)
 	if skill_id != "magery":
-		hero.skills.use("tactics", float(t["skill_seconds"]) * 0.5, rng)
-		hero.skills.use("defense", float(t["skill_seconds"]) * 0.5, rng)
+		_practise("tactics", float(t["skill_seconds"]) * 0.5, rng)
+		_practise("defense", float(t["skill_seconds"]) * 0.5, rng)
 	hero.fatigue = minf(1.0, hero.fatigue + float(t["fatigue"]))
 	fill("purpose", 0.2)
 	fill("social", 0.1)

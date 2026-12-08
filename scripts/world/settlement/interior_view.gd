@@ -2,7 +2,7 @@ class_name InteriorView
 extends Node2D
 ## What is drawn inside a settlement building (roadmap 14.4, B4): one floor's furniture from the
 ## kit's `furniture` sheet (BuildingKit: per-sheet scale and anchor, kit v3 glow always on indoors,
-## ground shadow sprites, animated fire for hearths, forges, ovens, kilns and smelters), the thin
+## ground shadow sprites, animated fire for hearths, forges, ovens and smelters), the thin
 ## room walls and the stair flight (placeholder boxes: the kit has no pieces for them).
 ##
 ## The ground floor's view is a Y-sorted child of the Building holder, made while the hero is in the
@@ -190,7 +190,7 @@ func rebuild() -> void:
 		_ground.setup("ground")
 		add_child(_ground)
 		_ground.set_items(ground_items, false)
-	_walls(fl)
+	# (room walls are not drawn: bare grey slabs on the floor, owner 2026-12-07; _walls kept for later)
 	if floor_i == 0:
 		_flight(entry.get("flight", {}))
 	else:
@@ -220,6 +220,18 @@ static func sprite_id(tag: String, f: int) -> String:
 
 ## How layout piece `p` is drawn: [{id, at (map u, v of the sprite anchor), scale, fire}] (copies
 ## along its run), or [] when the sheet has no sprite for it.
+## How far the anvil is drawn from its cell: locked to the forge it stands at (the forge art is drawn back into its
+## wall, so the anvil moves back with it, owner 2026-12-07), and a little south-west of a forge on a SE or NW wall.
+static func anvil_shift(p: Dictionary) -> Vector2:
+	var hf := -1  # (no sprite offsets for now: they made the smith float)
+	var v := Vector2.ZERO
+	if hf >= 0:
+		v -= Vector2(DIRS[hf]) * 0.7
+		if hf % 2 == 1:
+			v += Vector2(0.0, 0.4)
+	return v
+
+
 static func placements(p: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var tag := String(p["tag"])
@@ -246,7 +258,8 @@ static func placements(p: Dictionary) -> Array[Dictionary]:
 				depth = tmp
 				break
 	var s := 1.0
-	if ca > along or cd > depth:
+	var over: bool = bool(m.get("back_over", false)) and cd > depth and ca <= along  # (deeper than its footprint: the back stands in the wall)
+	if (ca > along or cd > depth) and not over:
 		s = maxf(float(drawing().get("min_scale", 0.62)), minf(float(along) / ca, float(depth) / cd))
 	var n := maxi(1, floori(float(along) / ca)) if s >= 1.0 else 1
 	var av: Vector2 = ALONG[f]  # the sprite's +X (built frame) on the map
@@ -263,7 +276,13 @@ static func placements(p: Dictionary) -> Array[Dictionary]:
 	var fire := String(m.get("fire", ""))
 	for k in n:
 		var a := (along - ca * s) * 0.5 if n == 1 else float(k) * float(along - ca) / float(n - 1)
-		var at := p0 + av * (a + 0.5 * s) + fv * (back + (cd - 0.5) * s)
+		var at := p0 + av * (a + 0.5 * s) + fv * (back + ((float(depth) if over else float(cd)) - 0.5) * s)
+		if tag == "anvil":
+			at += anvil_shift(p)
+		at -= fv * float(m.get("back_nudge", 0.0))  # (art framed too far from its back: slide it into the wall)
+		at += p.get("shift", Vector2.ZERO)  # (a loom's chair, centred on the loom between its two front cells)
+		if bool(p.get("on_front", false)):
+			at -= fv * float(drawing().get("front_wall_pull", 0.3))  # (a row off the cut-away front wall: drawn back toward it, owner 2026-12-08)
 		out.append({"id": id, "at": at, "scale": s, "fire": fire, "facing": f, "av": av, "fv": fv})
 	return out
 
@@ -279,7 +298,19 @@ static func sort_box(p: Dictionary) -> Array:
 	if String(p.get("role_anchor", "")) == "seat":
 		u1 = maxf(u0, u1 - 0.55)
 		v1 = maxf(v0, v1 - 0.55)
+	else:
+		# A piece showing its back to the camera (facing N or W) may stand against a front wall: its back is sorted a
+		# little into the room, so the low cut-away wall in front of it is drawn over its back (owner 2026-12-08).
+		var f := String(p.get("facing", ""))
+		if f == "N":
+			v1 = maxf(v0, v1 - FRONT_PULL)
+		elif f == "W":
+			u1 = maxf(u0, u1 - FRONT_PULL)
 	return [u0, v0, u1, v1]
+
+
+## How far (cells) the back of a piece facing away from the camera is sorted into the room (sort_box).
+const FRONT_PULL := 0.35
 
 
 func _piece(p: Dictionary, rows: Dictionary, ground_items: Array) -> void:

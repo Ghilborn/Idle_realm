@@ -131,7 +131,6 @@
 		"butcher",
 		"fishmonger",
 		"tailor",
-		"potter",
 		"weaver",
 		"dyer",
 		"bowyer",
@@ -151,7 +150,6 @@
 		"dyer": "dyer",
 		"fishmonger": "fishmonger",
 		"jeweler": "jeweler",
-		"potter": "potter",
 		"tailor": "tailor",
 		"tanner": "tanner",
 		"tavern": "tavern",
@@ -218,8 +216,7 @@
 			"tavern",
 			"baker",
 			"blacksmith",
-			"potter",
-			"smelter",
+				"smelter",
 			"brothel",
 			"miners_hut",
 			"butcher",
@@ -631,12 +628,6 @@
 				"barrels_2",
 				"crates_2",
 				"sacks_1"
-			]
-		},
-		"potter": {
-			"dressing": [
-				"crates_2",
-				"barrels_1"
 			]
 		},
 		"bowyer": {

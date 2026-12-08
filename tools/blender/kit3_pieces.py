@@ -27,11 +27,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(HERE)
 os.environ["KIT2_EX"] = "0"
 
-S2 = 2.0                                         # art scale
+S2 = float(os.environ.get("KIT3_S2", "2.0"))   # art scale (stations tier 1: 4.0)
 RZ = 64.0 / math.sqrt(2.0) * math.cos(math.radians(30.0)) * S2   # sheet px per unit of height (78.3837)
 RX, RY = 32.0 * S2, 16.0 * S2                    # sheet px per unit along x+y / y-x
 DV2 = 1.0 / 22.0                                 # kit v2 design voxel
-GV = DV2 / 3.0                                   # kit v3 footprint voxel (1/66)
+GV = DV2 / float(os.environ.get("KIT3_GV_DIV", "3"))   # kit v3 footprint voxel (1/66); KIT3_GV_DIV=1.5 -> chunky 1/33 (stations)
 VZ = 1.0 / RZ                                    # kit v3 height voxel (1 sheet px)
 
 
@@ -91,7 +91,7 @@ DIMS = {}
 for _n in ("common", "slum", "wealthy", "civic", "castle", "farm", "barn"):
     _d = CAT.DISTRICTS[_n]
     DIMS[_n] = {"pl": zcount(_d["pl"] * DV2), "top": zcount(_d["top"] * DV2)}
-    assert DIMS[_n]["top"] - DIMS[_n]["pl"] == zcount((_d["top"] - _d["pl"]) * DV2), _n
+    assert os.environ.get("KIT3_GV_DIV") or DIMS[_n]["top"] - DIMS[_n]["pl"] == zcount((_d["top"] - _d["pl"]) * DV2), _n
 
 
 def set_top(cfg):
@@ -185,6 +185,8 @@ class Field:
         return lo, hi
 
     def glow_points(self, label, facing=None, cell=0.5):
+        cell = float(os.environ.get("KIT3_FIRE_CELL", cell))
+        lift = float(os.environ.get("KIT3_FIRE_LIFT", "0"))
         """Point lights for the glow voxels of one label: one per `cell`-sized cluster, pushed out of the wall,
         watts by area. Returns [(x, y, z, watts)]."""
         sel = (self.lab == label) & (self.cls >= CLS_GLOW)
@@ -208,7 +210,7 @@ class Field:
             q = p[inv == g]
             c = q.mean(0)
             area = len(q) * GV * VZ
-            out.append((float(c[0] + push[0]), float(c[1] + push[1]), float(c[2]), float(min(40.0, 2.0 + 30.0 * area))))
+            out.append((float(c[0] + push[0]), float(c[1] + push[1]), float(c[2]) + lift, float(min(40.0, 2.0 + 30.0 * area))))
         return out
 
 

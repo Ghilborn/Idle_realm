@@ -37,6 +37,7 @@ const ANIMS := {
 	"die": [18, 6, 8.0, false],
 	"cast": [24, 4, 8.0, false],
 	"shoot": [28, 4, 8.0, false],
+	"sit": [0, 2, 1.0, true],  # (rendered pages only: seated at a bench; old Flare sheets show their stance)
 }
 ## Custom 32-frame boss dancer layout (`crimson_wendigo`): stance 0..3, run 4..13,
 ## wide_slash 14..19, lunge_bite 20..25, die 26..31.
@@ -224,7 +225,7 @@ const VIRTUAL := Vector2(768, 768)
 const VIRTUAL_ANCHOR := Vector2(384, 512)
 const PAGE := 4096
 ## Seconds each game animation lasts (frame rates follow from each layer's frame count).
-const DURATION := {"stance": 1.0, "run": 0.62, "swing": 0.6, "block": 0.5, "die": 0.8, "cast": 0.55, "shoot": 0.55,
+const DURATION := {"stance": 1.0, "run": 0.62, "swing": 0.6, "block": 0.5, "die": 0.8, "cast": 0.55, "shoot": 0.55, "sit": 2.4,
 	"wide_slash": 0.38, "lunge_bite": 0.38,
 	"stand": 1.0, "walk": 0.9, "graze": 1.6, "gallop": 0.66}
 ## Which rendered animation plays as each game animation (first one the layer has).
@@ -238,7 +239,7 @@ const WEAPON_ANIM := {
 	"bow": "shoot", "spell_focus": "throw", "pickaxe": "mine", "fishing_rod": "fish",
 	"draugr_harpoon": "throw",  # monster weapon layer (tools/blender/beach_enemies/export_draugr.py); the anchor swings
 }
-const LOOPS := ["stance", "run", "stand", "walk", "graze", "gallop"]
+const LOOPS := ["stance", "sit", "run", "stand", "walk", "graze", "gallop"]
 static var _meta_cache: Dictionary = {}
 static var _ore_shader: Shader
 
@@ -382,7 +383,7 @@ static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:
 # next launch. A file is only used while its stamp (app version and the layers' files) matches.
 
 const DISK_DIR := "user://looks"
-const DISK_VERSION := 1
+const DISK_VERSION := 2
 const DISK_MAX_BYTES := 160 * 1024 * 1024  # (a hero look is about 20 MB)
 ## Off in test runs (they compose from nothing).
 static var disk_cache := OS.get_environment("IDLEREALM_TEST_CACHE") == ""

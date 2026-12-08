@@ -92,8 +92,8 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 						_fail(b, "floor %d: %s overlaps %s at %s" % [level, p.tag, taken[c], c])
 					if clear.has(c):
 						_fail(b, "floor %d: %s on a %s cell %s" % [level, p.tag, clear[c], c])
-					if room_of.get(c, -1) != p.room:
-						_fail(b, "floor %d: %s outside its room at %s" % [level, p.tag, c])
+					if room_of.get(c, -1) != p.room and not (room_of.get(c, -1) == -1 and [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)].any(func(d: Vector2i) -> bool: return room_of.get(c + d, -1) == p.room)):
+						_fail(b, "floor %d: %s outside its room at %s" % [level, p.tag, c])  # (its back row may stand in the wall row of its room)
 					taken[c] = p.tag
 					if p.blocks:
 						blocked[c] = true

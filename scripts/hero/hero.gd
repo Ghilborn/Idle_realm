@@ -487,7 +487,7 @@ func step(delta: float) -> void:
 	_blink(delta)
 	_rest_bubble(delta)
 	_tick_sleep(delta)
-	_show_working(state == State.WORKING and String(plan.get("making", "")) != "")
+	_show_working(state == State.WORKING and (String(plan.get("making", "")) != "" or int(plan.get("act", -1)) == Brain.Act.CRAFT))
 	_update_mount()
 	if _guard_left > 0.0:
 		_guard_left -= delta
@@ -976,7 +976,9 @@ func _begin_work() -> void:
 	elif act == Brain.Act.TRADE:
 		var stops: Array = plan.get("stops", [])
 		var here: String = stops[0] if not stops.is_empty() else ""
-		work(3.0, "stance", plan["node"])  # (what is smelted or made then takes its own time, a piece at a time)
+		var sat := _sit_at_station(here)
+		_hold_hammer(here)
+		work(3.0, "sit" if sat and _has_sit_pose() else "stance", _station_face(here, plan["node"]))  # (what is smelted or made then takes its own time, a piece at a time)
 		_set_activity("At the %s…" % _building_label(here))
 	elif act == Brain.Act.CHALLENGE:
 		var boss: Monster = plan.get("target")
@@ -1000,7 +1002,15 @@ func _begin_work() -> void:
 	elif float(plan.get("work", 0.0)) > 0.0:
 		if act == Brain.Act.SOCIAL and bool(plan.get("tavern", false)):
 			_start_tavern()
-		work(float(plan["work"]), String(plan.get("anim", "stance")), plan["node"])
+		var face: Vector2i = _station_face(String(plan.get("station", "")), plan["node"]) if act == Brain.Act.CRAFT else plan["node"]
+		var anim := String(plan.get("anim", "stance"))
+		if act == Brain.Act.CRAFT:
+			_hold_hammer(String(plan.get("station", "")))
+		elif act == Brain.Act.TRAIN:
+			_hold_tool("")  # (practice with the weapon he owns and wears: train_skill picked its skill)
+		if act == Brain.Act.CRAFT and _sit_at_station(String(plan.get("station", ""))):
+			anim = "sit" if _has_sit_pose() else "stance"
+		work(float(plan["work"]), anim, face)
 		if act == Brain.Act.HOME:
 			_go_to_bed()
 		_set_activity(_work_text())
@@ -1137,7 +1147,9 @@ func _make_step() -> bool:
 	if next == "":
 		return false
 	var seconds := float(Crafting.data().get("smelt_seconds" if next == "smelt" else "craft_seconds", 3.0))
-	work(seconds, "stance" if station == "smelter" else "swing", plan.get("node", cell))
+	var seated := _sit_at_station(station)
+	_hold_hammer(station)
+	work(seconds, ("sit" if _has_sit_pose() else "stance") if seated else ("stance" if station == "smelter" else "swing"), _station_face(station, plan.get("node", cell)))
 	_set_activity("Smelting ore…" if next == "smelt" else _work_text())
 	return true
 
@@ -1345,6 +1357,8 @@ func _log_session(act: int) -> void:
 func _finish_plan() -> void:
 	_get_up()
 	_stand_from_seat()
+	if _held_tool == "mace" or _held_tool == "none":
+		_hold_tool("")  # (the smith's hammer is put down; the weapon back in hand after bench work)
 	_end_making()
 	plan = {}
 	_show_working(false)
@@ -2334,7 +2348,175 @@ func service_building(service: String, from: Vector2i = NO_STOP) -> Dictionary:
 
 ## Where the hero stands to use a building: just inside the door (or at the door).
 static func stop_spot(b: Dictionary) -> Vector2i:
+	var w := station_stand(b)
+	if not w.is_empty():
+		return w["cell"]  # (a workshop: at its station, not just inside the door)
 	return b.get("inside", b.get("door_front", NO_STOP))
+
+
+## Where the hero stands to work the station of a trade building (the cell in front of its anvil, loom
+## or bench) and the cell of the piece he faces: {cell, face}, or {} (not a workshop, or no such piece).
+## An open walkable floor cell of this layout (nothing stands on it).
+static func _stand_ok(lay: Dictionary, c: Vector2i) -> bool:
+	for p: Dictionary in lay["floors"][0]["furniture"]:
+		if bool(p.get("blocks", true)) and Rect2i(p["cell"], p["size"]).has_point(c):
+			return false
+	for r: Dictionary in lay["floors"][0]["rooms"]:
+		if (r["cells"] as Array).has(c):
+			return true
+	return false
+
+
+static func station_stand(b: Dictionary) -> Dictionary:
+	var type := String(b.get("type", ""))
+	if not Crafting.STATION_SKILL.has(type):
+		return {}
+	var lay := Interiors.layout_of(b)
+	if lay.is_empty():
+		return {}
+	if type == "blacksmith":
+		# The smith works at the forge's front, turned toward the anvil's side (owner 2026-12-07).
+		var fg := {}
+		var av := {}
+		for p: Dictionary in lay["floors"][0]["furniture"]:
+			if String(p["tag"]) == "forge" and p["use_cell"] != InteriorLayout.NONE:
+				fg = p
+			elif String(p["tag"]) == "anvil":
+				av = p
+		if not fg.is_empty() and not av.is_empty():
+			# Square on to the anvil, from the open cell beside it that is nearest the forge.
+			var ac: Vector2i = av["cell"]
+			var best := Vector2i(-1, -1)
+			var bd := 99
+			for dd: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+				var c := ac + dd
+				var near := 0 if Rect2i(fg["cell"] as Vector2i - Vector2i.ONE, (fg["size"] as Vector2i) + Vector2i(2, 2)).has_point(c) and (c.x >= (fg["cell"] as Vector2i).x and c.x < (fg["cell"] as Vector2i).x + (fg["size"] as Vector2i).x or c.y >= (fg["cell"] as Vector2i).y and c.y < (fg["cell"] as Vector2i).y + (fg["size"] as Vector2i).y) else 1
+				if near < bd and Rect2i(fg["cell"], fg["size"]).has_point(c) == false and _stand_ok(lay, c):
+					bd = near
+					best = c
+			if best.x >= 0:
+				return {"cell": best, "seat": false, "face": ac, "shift": InteriorView.anvil_shift(av)}
+			var sc: Vector2i = fg["use_cell"]
+			return {"cell": sc, "seat": false, "face": ac, "shift": InteriorView.anvil_shift(av)}
+	var prefs: Array = InteriorLayout.rules().get("npc_roles", {}).get(type, [])
+	for pref: String in prefs:
+		for p: Dictionary in lay["floors"][0]["furniture"]:
+			if String(p["tag"]) != pref or String(p["role_anchor"]) != "workstation" or p["use_cell"] == InteriorLayout.NONE:
+				continue
+			return piece_stand(lay, p)
+	return {}
+
+
+## Where the hero stands to use the first piece tagged `tag` in building `b` ({cell, seat, face, shift}), or {}.
+static func piece_spot(b: Dictionary, tag: String) -> Dictionary:
+	if tag == "":
+		return {}
+	var lay := Interiors.layout_of(b)
+	if lay.is_empty():
+		return {}
+	for p: Dictionary in lay["floors"][0]["furniture"]:
+		if String(p["tag"]) == tag and p["use_cell"] != InteriorLayout.NONE:
+			return piece_stand(lay, p)
+	return {}
+
+
+## Where the hero works furniture piece `p` of layout `lay`: {cell, seat, face, shift}. He stands at its front (its
+## use cell), seated only at the loom (on the chair set before it) and the spinning wheel (on the stool in its art),
+## owner 2026-12-07. shift (map cells) draws him centred on a two-cell bench, between its two front cells, on a
+## loom's chair as drawn, or on the spinning wheel's stool (owner 2026-12-08).
+static func piece_stand(lay: Dictionary, p: Dictionary) -> Dictionary:
+	var c: Vector2i = p["use_cell"]
+	var pr := Rect2i(p["cell"], p["size"])
+	var f := maxi(0, InteriorView.DIR_NAMES.find(String(p["facing"])))
+	var rule: Dictionary = InteriorLayout.rules().get("pieces", {}).get(String(p["tag"]), {})
+	var seated_piece := bool(rule.get("seat_front", false))
+	var seat := seated_piece and bool(rule.get("seat_in_art", false))
+	var shift := Vector2.ZERO
+	var ground := Vector2(INF, INF)  # (where his shadow goes, when not under his drawn feet: a stool's feet)
+	var row: Array = InteriorLayout._front_row(pr, f)
+	if seat:
+		var id := InteriorView.sprite_id(String(p["tag"]), f)
+		var m: Dictionary = BuildingKit.sheet(InteriorView.FURNITURE_SHEET).get(id, {}) if id != "" else {}
+		var st: Array = m.get("seat", [0.0, 0.0])
+		shift = Vector2(float(st[0]), float(st[1]))
+		var fl: Array = m.get("seat_floor", st)
+		ground = Vector2(float(fl[0]), float(fl[1]))
+	elif seated_piece:
+		for q: Dictionary in lay["floors"][0]["furniture"]:  # the chair set in front of it: sit there
+			var qc: Vector2i = q["cell"]
+			if String(q["tag"]) == "chair" and String(q["role_anchor"]) == "seat" and not pr.has_point(qc) \
+					and absi(qc.x - clampi(qc.x, pr.position.x, pr.end.x - 1)) + absi(qc.y - clampi(qc.y, pr.position.y, pr.end.y - 1)) == 1:
+				c = qc
+				seat = true
+				shift = q.get("shift", Vector2.ZERO)
+				break
+	elif row.size() == 2 and row.has(c):
+		var other: Vector2i = row[1] if row[0] == c else row[0]
+		shift = Vector2(other - c) * 0.5
+	if not seat and rule.has("stand_in"):
+		shift -= Vector2(InteriorLayout.DIRS[f]) * float(rule["stand_in"])  # (art set back from its front: drawn up to it)
+		shift += Vector2(InteriorLayout.DIRS[(f + 3) % 4]) * float(rule.get("stand_along", 0.0))  # (and along it, to the art's middle)
+	return {"cell": c, "seat": seat, "face": Vector2i(clampi(c.x, pr.position.x, pr.end.x - 1), clampi(c.y, pr.position.y, pr.end.y - 1)), "shift": shift,
+		"ground": shift if ground.x == INF else ground}
+
+
+## The cell to face while working `station` where the hero stands (the piece in front of him), else `fallback`.
+func _station_face(station: String, fallback: Vector2i) -> Vector2i:
+	var b := service_building("blacksmith" if station == "smelter" else station)
+	if b.is_empty():
+		return fallback
+	var w := station_stand(b)
+	return w["face"] if not w.is_empty() and w["cell"] == cell else fallback
+
+
+## The hammer at the forge and anvil; nothing in the hands at any other station (owner 2026-12-07).
+func _hold_hammer(station: String) -> void:
+	if not Crafting.STATION_SKILL.has(station) and station != "smelter":
+		return  # (shops and the bank change nothing)
+	var smith := station == "blacksmith" or station == "smelter"
+	_hold_tool("mace" if smith else "none")  # (no hammer art yet: a mace stands in at the anvil; bare hands at any other station)
+	var b := service_building("blacksmith" if smith else station)
+	if not b.is_empty() and _work_nudge == Vector2.ZERO:
+		var w := station_stand(b)
+		if not w.is_empty() and w["cell"] == cell and w.has("shift"):
+			_nudge_by(w["shift"], w.get("ground", w["shift"]))
+
+
+## Draws the hero `sh` map cells off his cell while he works (centred on a bench, on a stool), undone on leaving.
+func _nudge_by(sh: Vector2, ground: Vector2 = Vector2(INF, INF)) -> void:
+	_work_nudge = Vector2((sh.x - sh.y) * 32.0, (sh.x + sh.y) * 16.0)
+	_sprite.position += _work_nudge
+	var g := sh if ground.x == INF else ground
+	_shadow_nudge = Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0)
+	_shift_shadow(_shadow_nudge)
+
+
+## The shadow goes with the sprite when he is drawn off his cell (owner 2026-12-08: never floating beside it).
+func _shift_shadow(d: Vector2) -> void:
+	var sh := visual.get_node_or_null("Shadow") as Node2D if visual != null else null
+	if sh != null:
+		sh.position += d
+
+
+func _sit_at_station(station: String) -> bool:
+	var b := service_building("blacksmith" if station == "smelter" else station)
+	if b.is_empty():
+		return false
+	var w := station_stand(b)
+	if w.is_empty() or not bool(w.get("seat", false)) or w["cell"] != cell:
+		return false
+	if _sat_at == Vector2i(-99999, -99999) and not Npc.seat_taken.has(cell):
+		Npc.seat_taken[cell] = self
+		_sat_at = cell
+		if not _has_sit_pose():
+			_sit_extra = 6.0  # (no sitting pose in these sheets: sinks a little, like a tavern patron)
+			_sprite.position.y += Npc.SIT_DROP + _sit_extra
+	return true
+
+
+## True when this hero's look has the rendered sitting pose (older cached looks and Flare sheets do not).
+func _has_sit_pose() -> bool:
+	return _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("sit_s")
 
 
 ## Finished at one shop: craft, sell, buy, bank... then on to the next one.
@@ -3300,6 +3482,9 @@ func _finish_training() -> void:
 
 
 var _sat_at := Vector2i(-99999, -99999)
+var _work_nudge := Vector2.ZERO
+var _shadow_nudge := Vector2.ZERO
+var _sit_extra := 0.0
 
 
 ## Settling in for a drink: take the seat (if it's one), and a word to the room.
@@ -3329,12 +3514,19 @@ func _is_tavern_seat(c: Vector2i) -> bool:
 
 
 func _stand_from_seat() -> void:
+	if _work_nudge != Vector2.ZERO:
+		_sprite.position -= _work_nudge
+		_shift_shadow(-_shadow_nudge)
+		_work_nudge = Vector2.ZERO
+		_shadow_nudge = Vector2.ZERO
 	if _sat_at == Vector2i(-99999, -99999):
 		return
 	if Npc.seat_taken.get(_sat_at) == self:
 		Npc.seat_taken.erase(_sat_at)
 	_sat_at = Vector2i(-99999, -99999)
-	_sprite.position.y -= Npc.SIT_DROP
+	if _sit_extra > 0.0:
+		_sprite.position.y -= Npc.SIT_DROP + _sit_extra
+	_sit_extra = 0.0
 
 
 ## A drink is over: cheered up (company, fun, comfort), and a little better known to whoever was there.

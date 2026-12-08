@@ -561,17 +561,6 @@
 			"weapon": "",
 			"wander": 3
 		},
-		"potter": {
-			"look": "carpenter",
-			"indoors": true,
-			"title": "Potter",
-			"body": [
-				"leather_armor",
-				"male_head3"
-			],
-			"weapon": "",
-			"wander": 3
-		},
 		"cooper": {
 			"look": "carpenter",
 			"indoors": true,

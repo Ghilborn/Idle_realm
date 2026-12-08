@@ -2155,59 +2155,6 @@
     19
    ]
   },
-  "sign_potter_L": {
-   "anchor": [
-    10,
-    92
-   ],
-   "blend": "multiply",
-   "facing": "L",
-   "kind": "edge",
-   "of": "sign_potter_L",
-   "page": "props_shadow.png",
-   "rect": [
-    1576,
-    0,
-    22,
-    72
-   ]
-  },
-  "sign_potter_R": {
-   "anchor": [
-    3,
-    99
-   ],
-   "blend": "multiply",
-   "facing": "R",
-   "kind": "edge",
-   "of": "sign_potter_R",
-   "page": "props_shadow.png",
-   "rect": [
-    1137,
-    164,
-    23,
-    40
-   ]
-  },
-  "sign_potter_R_ground": {
-   "anchor": [
-    -75,
-    13
-   ],
-   "blend": "multiply",
-   "facing": "R",
-   "ground": true,
-   "ground_z": 0,
-   "kind": "edge",
-   "of": "sign_potter_R",
-   "page": "props_shadow.png",
-   "rect": [
-    1172,
-    249,
-    57,
-    19
-   ]
-  },
   "sign_scribe_L": {
    "anchor": [
     10,

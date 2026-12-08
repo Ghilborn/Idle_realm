@@ -195,7 +195,7 @@ static func sheet(sheet_name: String) -> Dictionary:
 				var sc := ArtScale.sheet_scale(parsed)
 				for k: String in d:
 					(d[k] as Dictionary)["dir"] = folder
-					if sc != 1.0:
+					if sc != 1.0 and not (d[k] as Dictionary).has("scale"):
 						(d[k] as Dictionary)["scale"] = sc
 				_sheet_dir[sheet_name] = folder
 				break
@@ -709,7 +709,7 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	var cart_cell := _cart_cell(lk, near, door, out_dir) if vary and bool(lk["cart_door"]) else Vector2i(-999999, -999999)
 
 	if mode == "occluded":
-		_stub_parts(out, ws, lk, near, far, Callable(), "occluded")
+		_stub_parts(out, ws, lk, near, far, Callable(), "occluded", door, out_dir)
 		for e in near:
 			var hit: bool = e["cell"] == door and e["dir"] == out_dir
 			_add(out, ws, ("stub_door_" if hit else "stub_plain_") + String(e["f"]), e["u"], e["v"], 0.0, "front",
@@ -721,14 +721,14 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 		return _sorted(out)
 
 	if mode == "inside":
-		_stub_parts(out, ws, lk, near, far, cut, "inside")
+		_stub_parts(out, ws, lk, near, far, Callable(), "inside", door, out_dir)  # (hero inside: every near wall is cut to a stub, not only those before his room)
 		for e in far:
 			var hit: bool = e["cell"] == door and e["dir"] == out_dir
 			var id := "interior_door_" if hit else ("interior_window_" if _is_window(e, 0, seed_value) else "interior_plain_")
 			_add(out, ws, id + String(e["f"]), e["u"], e["v"], 0.0, "back", float(e["u"]) + float(e["v"]), "interior", e)
 		for e in near:
 			var hit: bool = e["cell"] == door and e["dir"] == out_dir
-			var is_cut := true if not cut.is_valid() else bool(cut.call(e["cell"], e["dir"]))
+			var is_cut := true  # (hero inside: every near wall is a stub, not only those before his room; owner 2026-12-07)
 			if is_cut:
 				_add(out, ws, ("stub_door_" if hit else "stub_plain_") + String(e["f"]), e["u"], e["v"], 0.0, "front",
 					float(e["u"]) + float(e["v"]), "stub", e)
@@ -747,6 +747,8 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 		var z := storey_z(lk, st)
 		if st == 0 and plinth:
 			for e in near:
+				if e["cell"] == door and e["dir"] == out_dir:
+					continue  # (no plinth stones across the doorway)
 				_add(out, ws, _pfx(ws, "plinth_" + String(e["f"]), bool(lk.get("barn", false))), e["u"], e["v"], 0.0, "front",
 					float(e["u"]) + float(e["v"]) - 0.1, "plinth", e)
 			for p in verts:
@@ -794,7 +796,7 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 ## the one that faces the room). `cut`: whether a near wall is a cut-away stub; posts where only stubs meet are cut
 ## to the stub's height (stubs are 16 px of wall above the plinth).
 static func _stub_parts(out: Array[Dictionary], ws: String, lk: Dictionary, near: Array[Dictionary], far: Array[Dictionary],
-		cut: Callable, mode: String) -> void:
+		cut: Callable, mode: String, door := Vector2i(-999999, -999999), out_dir := Vector2i.ZERO) -> void:
 	if kit_version() < 2:
 		return
 	var barn := bool(lk.get("barn", false))
@@ -822,7 +824,7 @@ static func _stub_parts(out: Array[Dictionary], ws: String, lk: Dictionary, near
 			rec[1] = rec[1] or is_near
 			(rec[2] as Array).append(String(e["f"]) + str(e["dir"]))  # (the two edges of a joint inside a straight run say the same)
 			verts[w] = rec
-		if plinth:
+		if plinth and not (e["cell"] == door and e["dir"] == out_dir):  # (no plinth stones across the doorway)
 			_add(out, ws, _pfx(ws, "plinth_" + String(e["f"]), barn), u, v, 0.0, "front" if is_near else "back",
 				u + v - 0.1, "plinth", e)
 	var stub_top := 0.0

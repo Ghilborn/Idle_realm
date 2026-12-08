@@ -48,7 +48,7 @@
 		"solo": ["*sips quietly*", "Just the one.", "Ahh.", "Long day.", "*stares into the fire*", "Another, please."]
 	},
 	"training": {
-		"cooldown_seconds": 420, "seconds": 22, "skill_seconds": 60, "fatigue": 0.1,
+		"cooldown_seconds": 420, "seconds": 22, "skill_seconds": 60, "fatigue": 0.1, "cap": 20.0, "_cap": "Practice never raises a skill past this (owner 2026-12-08); the hero trains only the skill of the weapon in hand (bare hands: wrestling), at the guild's dummy or butts.",
 		"guild": { "swordsmanship": "warriors_guild", "mace_fighting": "warriors_guild", "wrestling": "warriors_guild", "parrying": "warriors_guild", "archery": "rangers_guild", "magery": "mages_guild" },
 		"labels": { "warriors_guild": "Sparring at the Warriors' Guild", "rangers_guild": "At the butts with the rangers", "mages_guild": "Studying at the Mages' Guild" }
 	},

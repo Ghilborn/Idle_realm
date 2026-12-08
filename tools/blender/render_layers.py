@@ -35,7 +35,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_b
 import rig as HR  # noqa: E402
 
 PAGE = 4096
-BODY_ANIMS = ["stance", "run", "die", "block", "throw", "slash", "stab", "heavy", "chop", "mine", "bash", "shoot", "fish"]
+BODY_ANIMS = ["stance", "run", "die", "block", "throw", "slash", "stab", "heavy", "chop", "mine", "bash", "shoot", "fish", "sit"]
 WALK_ANIMS = ["stance", "run"]
 
 

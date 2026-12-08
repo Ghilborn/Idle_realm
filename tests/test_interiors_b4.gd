@@ -62,6 +62,8 @@ func furniture_ids(g: WorldGenerator) -> void:
 				continue
 			for fl: Dictionary in lay["floors"]:
 				for p: Dictionary in fl["furniture"]:
+					if ver == 2 and ["fletching_bench", "leather_bench", "alchemist_table", "scribe_table", "enchanter_table", "cooking_pot"].has(String(p["tag"])):
+						continue  # (station art of 2026-12 exists in kit v3 only)
 					pieces += 1
 					var pl := InteriorView.placements(p)
 					if pl.is_empty():

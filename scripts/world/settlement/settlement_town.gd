@@ -1954,6 +1954,14 @@ func _add_staff(job: Dictionary, rc: Dictionary, roles: Dictionary, names: Array
 	var at := _work_spot(b, role, k, ex)
 	if at.is_empty():
 		return false
+	var keeper_post := false  # (the keeper stays behind the counter all shift: no other spots, no strolls)
+	var trade_spot := {}  # (a keeper stands behind the counter; their trade's spot becomes a second place to work)
+	if bool(job["keeper"]) and not ex.has("room"):
+		var behind := _counter_spot(b)
+		if not behind.is_empty() and behind["cell"] != at["cell"]:
+			trade_spot = at
+			at = behind
+			keeper_post = true
 	var spot: Vector2i = at["cell"]
 	_spot_used[spot] = true
 	var shift := String(ex["shift"]) if ex.has("shift") else shift_for(rc, type, role, k)
@@ -1965,9 +1973,12 @@ func _add_staff(job: Dictionary, rc: Dictionary, roles: Dictionary, names: Array
 	spec["wander"] = 2
 	# (faces as Vector2: the streamer keeps every Vector2i of a spec walkable, and a face is furniture)
 	var routine := {"shift": shift, "work": [spot], "work_face": [Vector2(at["face"])]}
-	for more: Dictionary in _more_spots(b, spot, int(rc.get("extra_spots", 2))):
-		(routine["work"] as Array).append(more["cell"])
-		(routine["work_face"] as Array).append(Vector2(more["face"]))
+	if keeper_post:
+		routine["still"] = true
+	else:
+		for more: Dictionary in _more_spots(b, spot, int(rc.get("extra_spots", 2))):
+			(routine["work"] as Array).append(more["cell"])
+			(routine["work_face"] as Array).append(Vector2(more["face"]))
 	var live_in := type in (rc.get("live_in_types", []) as Array) or bool(job["keeper"])
 	var sleep := spot
 	if not live_in:
@@ -2045,6 +2056,23 @@ func _work_spot(b: Dictionary, role: String, k: int, ex: Dictionary) -> Dictiona
 	if face == c:
 		face = TownsfolkSchedule.NO_CELL
 	return {"cell": c, "face": face}
+
+
+## The cell behind the counter of `b` (its ground floor) and the counter it faces: {cell, face}, or {}
+## (no counter, or no plain floor behind it).
+func _counter_spot(b: Dictionary) -> Dictionary:
+	var lay := Interiors.layout_of(b)
+	if lay.is_empty():
+		return {}
+	for p: Dictionary in lay["floors"][0]["furniture"]:
+		if String(p["role_anchor"]) != "counter" or p["staff_cell"] == InteriorLayout.NONE:
+			continue
+		var c: Vector2i = p["staff_cell"]
+		if _kind(c) != Kind.FLOOR or _layout_blocked(b).has(c):
+			continue
+		var pr := Rect2i(p["cell"], p["size"])
+		return {"cell": c, "face": Vector2i(clampi(c.x, pr.position.x, pr.end.x - 1), clampi(c.y, pr.position.y, pr.end.y - 1))}
+	return {}
 
 
 ## A work spot on upper floor `f` of `b` (B4): the free floor cell of the layout nearest `want` (off

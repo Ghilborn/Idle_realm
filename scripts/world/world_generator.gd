@@ -1026,6 +1026,18 @@ func connector_at(cell: Vector2i) -> int:
 	return Heights.kind_of(relief_at(cell))
 
 
+## True on a cell of a big pier (docs/plans/docks.md): walkable planks (FLOOR) standing over water.
+func is_pier(cell: Vector2i) -> bool:
+	var tn := TerrainArt.town_at(self, cell)
+	return tn != null and tn.is_pier(cell)
+
+
+## True on a pier cell or its landing on the shore: walkers there stand on the deck.
+func is_deck(cell: Vector2i) -> bool:
+	var tn := TerrainArt.town_at(self, cell)
+	return tn != null and tn.is_deck(cell)
+
+
 ## The level someone standing in the middle of the cell is at: its level, or half way to the
 ## level it joins for a ramp or stairs (or continuous smooth dune/basin height in the desert).
 func surface_level(cell: Vector2i) -> float:

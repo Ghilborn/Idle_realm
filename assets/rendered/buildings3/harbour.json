@@ -1,0 +1,466 @@
+{
+ "kit": 3,
+ "pages": [
+  [
+   "harbour.png",
+   1946,
+   705
+  ]
+ ],
+ "pieces": {
+  "barrels": {
+   "anchor": [
+    16,
+    78
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    958,
+    631,
+    49,
+    58
+   ],
+   "shadow": true
+  },
+  "bollard": {
+   "anchor": [
+    9,
+    55
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1237,
+    631,
+    18,
+    23
+   ],
+   "shadow": true
+  },
+  "cog_u": {
+   "anchor": [
+    250,
+    509
+   ],
+   "kind": "boat",
+   "page": "harbour.png",
+   "rect": [
+    0,
+    0,
+    499,
+    631
+   ],
+   "shadow": true
+  },
+  "cog_v": {
+   "anchor": [
+    249,
+    509
+   ],
+   "kind": "boat",
+   "page": "harbour.png",
+   "rect": [
+    499,
+    0,
+    498,
+    630
+   ],
+   "shadow": true
+  },
+  "coil": {
+   "anchor": [
+    15,
+    33
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1255,
+    631,
+    27,
+    19
+   ],
+   "shadow": true
+  },
+  "crates": {
+   "anchor": [
+    28,
+    83
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1761,
+    0,
+    53,
+    75
+   ],
+   "shadow": true
+  },
+  "deck_u_0": {
+   "anchor": [
+    66,
+    62
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    264,
+    631,
+    132,
+    73
+   ],
+   "shadow": true
+  },
+  "deck_u_1": {
+   "anchor": [
+    66,
+    62
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    396,
+    631,
+    132,
+    73
+   ],
+   "shadow": true
+  },
+  "deck_u_2": {
+   "anchor": [
+    66,
+    62
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    528,
+    631,
+    132,
+    73
+   ],
+   "shadow": true
+  },
+  "deck_v_0": {
+   "anchor": [
+    66,
+    63
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1814,
+    0,
+    132,
+    74
+   ],
+   "shadow": true
+  },
+  "deck_v_1": {
+   "anchor": [
+    66,
+    63
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    0,
+    631,
+    132,
+    74
+   ],
+   "shadow": true
+  },
+  "deck_v_2": {
+   "anchor": [
+    66,
+    63
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    132,
+    631,
+    132,
+    74
+   ],
+   "shadow": true
+  },
+  "edge_ladder_E": {
+   "anchor": [
+    5,
+    32
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1078,
+    631,
+    71,
+    53
+   ],
+   "shadow": true
+  },
+  "edge_ladder_N": {
+   "anchor": [
+    -9,
+    66
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1149,
+    631,
+    57,
+    52
+   ],
+   "shadow": true
+  },
+  "edge_ladder_S": {
+   "anchor": [
+    66,
+    28
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1007,
+    631,
+    71,
+    58
+   ],
+   "shadow": true
+  },
+  "edge_ladder_W": {
+   "anchor": [
+    66,
+    53
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1206,
+    631,
+    31,
+    49
+   ],
+   "shadow": true
+  },
+  "edge_rail_E": {
+   "anchor": [
+    8,
+    80
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1361,
+    0,
+    74,
+    101
+   ],
+   "shadow": true
+  },
+  "edge_rail_N": {
+   "anchor": [
+    9,
+    107
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1611,
+    0,
+    75,
+    93
+   ],
+   "shadow": true
+  },
+  "edge_rail_S": {
+   "anchor": [
+    66,
+    80
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1435,
+    0,
+    74,
+    101
+   ],
+   "shadow": true
+  },
+  "edge_rail_W": {
+   "anchor": [
+    66,
+    107
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1686,
+    0,
+    75,
+    93
+   ],
+   "shadow": true
+  },
+  "edge_rope_E": {
+   "anchor": [
+    8,
+    50
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    660,
+    631,
+    74,
+    72
+   ],
+   "shadow": true
+  },
+  "edge_rope_N": {
+   "anchor": [
+    9,
+    78
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    808,
+    631,
+    75,
+    71
+   ],
+   "shadow": true
+  },
+  "edge_rope_S": {
+   "anchor": [
+    66,
+    50
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    734,
+    631,
+    74,
+    72
+   ],
+   "shadow": true
+  },
+  "edge_rope_W": {
+   "anchor": [
+    66,
+    78
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    883,
+    631,
+    75,
+    71
+   ],
+   "shadow": true
+  },
+  "lantern_E": {
+   "anchor": [
+    -11,
+    115
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1509,
+    0,
+    34,
+    101
+   ],
+   "shadow": true
+  },
+  "lantern_N": {
+   "anchor": [
+    -11,
+    136
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1543,
+    0,
+    34,
+    101
+   ],
+   "shadow": true
+  },
+  "lantern_S": {
+   "anchor": [
+    45,
+    115
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1577,
+    0,
+    34,
+    101
+   ],
+   "shadow": true
+  },
+  "lantern_W": {
+   "anchor": [
+    45,
+    136
+   ],
+   "kind": "cell",
+   "page": "harbour.png",
+   "rect": [
+    1327,
+    0,
+    34,
+    103
+   ],
+   "shadow": true
+  },
+  "rowboat_u": {
+   "anchor": [
+    83,
+    80
+   ],
+   "kind": "boat",
+   "page": "harbour.png",
+   "rect": [
+    997,
+    0,
+    165,
+    120
+   ],
+   "shadow": true
+  },
+  "rowboat_v": {
+   "anchor": [
+    82,
+    80
+   ],
+   "kind": "boat",
+   "page": "harbour.png",
+   "rect": [
+    1162,
+    0,
+    165,
+    120
+   ],
+   "shadow": true
+  }
+ },
+ "scale": 2.0,
+ "sheet": "harbour",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

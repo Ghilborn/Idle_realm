@@ -75,7 +75,7 @@ func setup(map: WorldMap) -> void:
 	_marsh_depth = float(dt.get("marsh_depth_cells", 0.7))
 	CoastField.configure(cfg.get("coast", {}), map.chunk_size)
 	CoastField.probe = func(c: Vector2i) -> bool:
-		var t := map.tile_cached(c)
+		var t := map.view_tile(c)
 		return t == WorldGenerator.Tile.WATER or t == WorldGenerator.Tile.MARSH
 	_weed_root = Node2D.new()
 	_weed_root.name = "Seaweed"
@@ -543,7 +543,7 @@ func raw_for_chunk(chunk: Vector2i) -> Dictionary:
 	for y in n:
 		for x in n:
 			var cell := o + Vector2i(x, y)
-			var tile := world.tile_cached(cell)
+			var tile := world.view_tile(cell)
 			if tile != WorldGenerator.Tile.WATER and tile != WorldGenerator.Tile.MARSH:
 				continue
 			any = true

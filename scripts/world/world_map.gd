@@ -702,6 +702,20 @@ func is_fog_edge(cell: Vector2i) -> bool:
 	return false
 
 
+## The tile a cell is DRAWN as: tile_cached, but the planks of a big pier (docs/plans/docks.md) are water underneath
+## (DockView draws the pier over it). Game logic keeps using tile_cached / tile_at.
+func view_tile(cell: Vector2i) -> int:
+	var t := tile_cached(cell)
+	if t == WorldGenerator.Tile.FLOOR and is_pier(cell):
+		return WorldGenerator.Tile.WATER
+	return t
+
+
+## True on a cell of a big pier (planks over water).
+func is_pier(cell: Vector2i) -> bool:
+	return generator.is_pier(cell)
+
+
 ## Tile type at a cell, from the loaded-chunk cache when possible (much cheaper than
 ## running the generator's noise again).
 func tile_cached(cell: Vector2i) -> int:
@@ -818,7 +832,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		_clear_desert_layers(cell)
 		return
 	if is_shown(cell):
-		var tile := tile_cached(cell)
+		var tile := view_tile(cell)
 		TerrainArt.put_ground(ground, cell, TerrainArt.ground_tile(generator, cell, tile))
 		_draw_blend(cell)
 		fog.erase_cell(cell)
@@ -902,7 +916,7 @@ func _draw_cell(cell: Vector2i) -> void:
 		else:
 			objects_front.erase_cell(cell)
 	elif is_fog_edge(cell):
-		var tile := tile_cached(cell)
+		var tile := view_tile(cell)
 		TerrainArt.put_ground(ground, cell, TerrainArt.ground_tile(generator, cell, tile))
 		_draw_blend(cell)
 		fog.set_cell(cell, TerrainArt.FOG_SOURCE, TerrainArt.FOG_TILE)
@@ -928,12 +942,12 @@ func _draw_cell(cell: Vector2i) -> void:
 func _draw_blend(cell: Vector2i) -> void:
 	if not blending:
 		return
-	var own := TerrainArt.ground_kind(generator, cell, tile_cached(cell))
+	var own := TerrainArt.ground_kind(generator, cell, view_tile(cell))
 	var around: Array[int] = []
 	if own != GroundBlend.NONE and not Dungeons.is_dungeon(cell) and not Upstairs.is_upstairs(cell):
 		for d in GroundBlend.DIRS:
 			var n := cell + d
-			around.append(TerrainArt.ground_kind(generator, n, tile_cached(n)))
+			around.append(TerrainArt.ground_kind(generator, n, view_tile(n)))
 	var list: Array = GroundBlend.fringes(own, around, cell) if around.size() == 8 else []
 	# A trade road's setts end on a smooth curve (TerrainArt.road_field), drawn on RoadOver: no grass fringes on its cells,
 	# and its edge cells (grass ground under the curve) take the grass's overlays like the grass beside them.
@@ -944,11 +958,11 @@ func _draw_blend(cell: Vector2i) -> void:
 	# Overlay grounds (desert sand, meadow bloom, tall-grass meadow) as melted round blobs, over
 	# this cell and spilling softly onto its neighbours.
 	if (own not in [GroundBlend.NONE, GroundBlend.WATER, GroundBlend.COBBLE] or (trade and rf != TerrainArt.ROAD_FULL)) and around.size() == 8:
-		var mine := TerrainArt.overlays(generator, cell, tile_cached(cell))
+		var mine := TerrainArt.overlays(generator, cell, view_tile(cell))
 		var near: Array = []
 		for d in GroundBlend.DIRS:
 			var n := cell + d
-			near.append(TerrainArt.overlays(generator, n, tile_cached(n)))
+			near.append(TerrainArt.overlays(generator, n, view_tile(n)))
 		for k in GroundBlend.OVERLAYS:
 			var has: Array[bool] = []
 			for o: Array in near:
@@ -1260,7 +1274,7 @@ func _draw_raised(cell: Vector2i) -> bool:
 		return true
 	var level := r & 3
 	var connector := Heights.kind_of(r) != Heights.Connector.NONE
-	var tile := tile_cached(cell)
+	var tile := view_tile(cell)
 	# Flat ground underneath as a backstop (covered by the raised top and faces); nothing else
 	# at level 0.
 	TerrainArt.put_ground(ground, cell, TerrainArt.ground_tile(generator, cell, tile))

@@ -226,6 +226,7 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 	_make_tied_horses()
 	spawn_cell = _clear_spawn(settlement.spawn_cell())
 	_make_people()
+	piers()  # (made now: the drawing asks from worker threads)
 
 
 # --- cells ------------------------------------------------------------------------------------
@@ -407,6 +408,52 @@ func tile_kind(cell: Vector2i) -> int:
 		Kind.YARD:
 			return WorldGenerator.Tile.GRASS
 	return -1
+
+
+var _piers: Array = []
+var _pier_cells: Dictionary = {}  # world cell -> index in _piers (over water)
+var _deck_cells: Dictionary = {}  # the same, and the landings on the shore
+var _piers_made := false
+
+
+## The big piers out over the water (docs/plans/docks.md), in world cells: {cells, axis, facing, berths: [{boat,
+## rect, axis}], start, rect}. Their cells are DOCK (walkable planks) but the ground under them is water.
+func piers() -> Array:
+	if not _piers_made:
+		_piers_made = true
+		if layout != null:
+			for d: Dictionary in layout.docks:
+				if not bool(d.get("pier", false)):
+					continue
+				var cells: Array[Vector2i] = []
+				for c: Vector2i in d["cells"]:
+					cells.append(c + origin)
+					_pier_cells[c + origin] = _piers.size()
+					_deck_cells[c + origin] = _piers.size()
+				var landing: Array[Vector2i] = []
+				for c: Vector2i in d.get("landing", []):
+					landing.append(c + origin)
+					_deck_cells[c + origin] = _piers.size()
+				var berths: Array = []
+				for b: Dictionary in d.get("berths", []):
+					berths.append({"boat": b["boat"], "axis": b["axis"], "rect": Rect2i((b["rect"] as Rect2i).position + origin, (b["rect"] as Rect2i).size)})
+				_piers.append({"cells": cells, "landing": landing, "axis": d["axis"], "facing": d["facing"], "berths": berths,
+					"start": (d["start"] as Vector2i) + origin, "rect": Rect2i((d["rect"] as Rect2i).position + origin, (d["rect"] as Rect2i).size)})
+	return _piers
+
+
+## True on a cell of a big pier (planks over water).
+func is_pier(cell: Vector2i) -> bool:
+	if not _piers_made:
+		piers()
+	return _pier_cells.has(cell)
+
+
+## True on a pier cell or its landing on the shore (where walkers stand on the deck).
+func is_deck(cell: Vector2i) -> bool:
+	if not _piers_made:
+		piers()
+	return _deck_cells.has(cell)
 
 
 ## A street cell (main, side street, alley, plaza, gate, quay or bridge).

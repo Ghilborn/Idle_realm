@@ -98,6 +98,9 @@ func _build_index() -> void:
 			_add(sc, ["kerb", {"cell": sc, "level": slevel, "piece": town.street_kerbs[sc]}, 0])
 	for h in town.tied_horses:
 		_add(h["cell"], ["horse", h, 0])  # (scenery: townsfolk horses at hitching posts, 14.8)
+	if DockView.is_available():
+		for pr: Dictionary in town.piers():
+			_add(pr["start"], ["pier", pr, 0])  # (the big pier and its boats, docs/plans/docks.md)
 	_setup_npcs()  # (townsfolk are streamed by where they are now, not indexed: see below)
 
 
@@ -417,6 +420,11 @@ func _make(it: Array) -> Node:
 			kb.visible = world.is_shown(kb.cell)
 			world.add_child(kb)
 			return kb
+		"pier":
+			var dv := DockView.new()
+			world.add_child(dv)
+			dv.setup(world, it[1])
+			return dv
 		"horse":
 			var hd: Dictionary = it[1]
 			var a := Animal.new()

@@ -3473,6 +3473,43 @@ func _field_ok(r: Rect2i, region_ok: Callable) -> bool:
 
 # --- village -------------------------------------------------------------------------------
 
+## A village by water gets a small pier (docs/plans/docks.md) from the shore nearest its green, and a lane to it.
+func _village_pier(net: StreetNetwork, gc: Vector2i) -> void:
+	var wf := SettlementWaterfront.new(self)
+	var pc := wf.pier_cfg("village")
+	if not wf.piers_on() or pc.is_empty():
+		return
+	var reach := float(pc.get("reach", 30))
+	var cands: Array = []
+	for i in kind.size():
+		if (kind[i] != Kind.GRASS and kind[i] != Kind.SIDE) or _on_border(i):
+			continue
+		var c := cell(i)
+		var dd := Vector2(c).distance_to(Vector2(gc))
+		if dd > reach:
+			continue
+		for f in 4:
+			var q: Vector2i = c + DIRS[f]
+			if has(q) and kind[idx(q)] == Kind.WATER:
+				cands.append([dd, i])
+				break
+	if cands.is_empty():
+		return
+	cands.sort()
+	var st: Array[int] = []
+	for k in mini(48, cands.size()):
+		st.append(int(cands[k][1]))
+	var pier := wf.build_pier(st, pc, _rng("pier"))
+	if pier.is_empty():
+		return
+	var path := net.route(pier.start, gc)
+	if path.is_empty():
+		problems.append("no lane to the pier")
+		return
+	net.paint(path, Kind.SIDE, 2)
+	streets.append({"class": "side", "path": path, "to": "pier"})
+
+
 func _run_village() -> void:
 	var rng := _rng("anchors")
 	_build_flat_tables()
@@ -3518,6 +3555,7 @@ func _run_village() -> void:
 				if has(q) and is_street_kind(kind[idx(q)]):
 					members.append(idx(q))
 		gates.append({"cell": e, "cells": members.size(), "main": gates.is_empty(), "members": members, "type": "entry"})
+	_village_pier(net, gc)
 	_compute_ramps()
 	# The tavern and farmhouses round the green.
 	districts.append({"id": 1, "type": "village", "smelly": false, "inside": false, "cells": 0, "centroid": Vector2(gc), "_cells": PackedInt32Array()})
@@ -3657,7 +3695,8 @@ func _paint_street_cell(c: Vector2i, k: int) -> void:
 	elif k == Kind.MAIN or k == Kind.PLAZA:
 		if kind[i] == Kind.WATER:
 			kind[i] = Kind.BRIDGE  # (a causeway over a pond on the road)
-		elif kind[i] != Kind.BRIDGE and kind[i] != Kind.GATE:
+		elif kind[i] != Kind.BRIDGE and kind[i] != Kind.GATE and kind[i] != Kind.DOCK:
+			# (a pier's landing row lies on the shore street: walkable deck, kept)
 			problems.append("street blocked at %s" % c)
 
 
@@ -3744,15 +3783,28 @@ func _town_shore(shape: String, along: int, across: int, mid: int, v0: int, mw: 
 						if has(c) and kind[idx(c)] == Kind.GRASS:
 							kind[idx(c)] = Kind.SIDE
 		streets.append({"class": "side", "path": [_uv(eu - 22, sv - sd * 2, vertical), _uv(eu + 22, sv - sd * 2, vertical)], "to": "main"})
-		# The jetty: three wide, out into the lake.
-		var jl := int(tcfg.get("jetty_len", 14))
-		for du in range(-1, 2):
-			for k2 in range(-2, jl):
-				var c := _uv(eu + du, sv + sd * k2, vertical)
-				if has(c) and (kind[idx(c)] == Kind.WATER or kind[idx(c)] == Kind.SIDE or kind[idx(c)] == Kind.GRASS):
-					kind[idx(c)] = Kind.DOCK
-		var jr := _urect(eu - 1, sv - sd * 2, eu + 1, sv + sd * (jl - 1), vertical)
-		docks.append({"rect": jr, "facing": DIR_NAMES[DIRS.find(_uv(0, sd, vertical))]})
+		# The pier (docs/plans/docks.md): one big pier out from the promenade by the square.
+		var wf := SettlementWaterfront.new(self)
+		var pier := {}
+		if wf.piers_on():
+			var st: Array[int] = []
+			for u in range(maxi(0, eu - 8), mini(along, eu + 9)):
+				if shore_v[u] >= 0:
+					var c := _uv(u, shore_v[u] - sd, vertical)
+					if has(c):
+						st.append(idx(c))
+			pier = wf.build_pier(st, wf.pier_cfg("town"), _rng("pier"))
+			if pier.is_empty():
+				pier = wf.build_pier(st, wf.pier_cfg("village"), _rng("pier"))
+		if pier.is_empty():  # (older layouts, or no room for the pier: the plank jetty)
+			var jl := int(tcfg.get("jetty_len", 14))
+			for du in range(-1, 2):
+				for k2 in range(-2, jl):
+					var c := _uv(eu + du, sv + sd * k2, vertical)
+					if has(c) and (kind[idx(c)] == Kind.WATER or kind[idx(c)] == Kind.SIDE or kind[idx(c)] == Kind.GRASS):
+						kind[idx(c)] = Kind.DOCK
+			var jr := _urect(eu - 1, sv - sd * 2, eu + 1, sv + sd * (jl - 1), vertical)
+			docks.append({"rect": jr, "facing": DIR_NAMES[DIRS.find(_uv(0, sd, vertical))]})
 		anchors["side_quay"] = _uv(eu + fwd * 9, sv - sd * 3, vertical)
 		# Fishing boats moored beside the jetty, net racks along the promenade.
 		for bu in [-7, 6, 13, -14]:

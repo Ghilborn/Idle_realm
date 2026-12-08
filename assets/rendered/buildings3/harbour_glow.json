@@ -1,0 +1,79 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "harbour",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "harbour_glow.png",
+   1096,
+   199
+  ]
+ ],
+ "pieces": {
+  "lantern_E_glow": {
+   "anchor": [
+    103,
+    112
+   ],
+   "of": "lantern_E",
+   "overlay": true,
+   "page": "harbour_glow.png",
+   "rect": [
+    0,
+    0,
+    273,
+    199
+   ]
+  },
+  "lantern_N_glow": {
+   "anchor": [
+    100,
+    134
+   ],
+   "of": "lantern_N",
+   "overlay": true,
+   "page": "harbour_glow.png",
+   "rect": [
+    550,
+    0,
+    267,
+    185
+   ]
+  },
+  "lantern_S_glow": {
+   "anchor": [
+    170,
+    112
+   ],
+   "of": "lantern_S",
+   "overlay": true,
+   "page": "harbour_glow.png",
+   "rect": [
+    273,
+    0,
+    277,
+    199
+   ]
+  },
+  "lantern_W_glow": {
+   "anchor": [
+    167,
+    134
+   ],
+   "of": "lantern_W",
+   "overlay": true,
+   "page": "harbour_glow.png",
+   "rect": [
+    817,
+    0,
+    279,
+    185
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "harbour_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

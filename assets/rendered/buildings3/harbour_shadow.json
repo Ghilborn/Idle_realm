@@ -1,0 +1,533 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "harbour",
+ "pages": [
+  [
+   "harbour_shadow.png",
+   2029,
+   163
+  ]
+ ],
+ "pieces": {
+  "barrels_ground": {
+   "anchor": [
+    5,
+    15
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "barrels",
+   "page": "harbour_shadow.png",
+   "rect": [
+    229,
+    142,
+    56,
+    19
+   ]
+  },
+  "bollard_ground": {
+   "anchor": [
+    -12,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "bollard",
+   "page": "harbour_shadow.png",
+   "rect": [
+    605,
+    142,
+    19,
+    8
+   ]
+  },
+  "cog_u_ground": {
+   "anchor": [
+    125,
+    72
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "cog_u",
+   "page": "harbour_shadow.png",
+   "rect": [
+    457,
+    0,
+    425,
+    140
+   ]
+  },
+  "cog_v_ground": {
+   "anchor": [
+    128,
+    73
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "cog_v",
+   "page": "harbour_shadow.png",
+   "rect": [
+    0,
+    0,
+    457,
+    142
+   ]
+  },
+  "coil_ground": {
+   "anchor": [
+    -8,
+    3
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "coil",
+   "page": "harbour_shadow.png",
+   "rect": [
+    587,
+    142,
+    18,
+    10
+   ]
+  },
+  "crates_ground": {
+   "anchor": [
+    11,
+    14
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "crates",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1872,
+    0,
+    59,
+    23
+   ]
+  },
+  "deck_u_0_ground": {
+   "anchor": [
+    32,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "deck_u_0",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1093,
+    0,
+    82,
+    30
+   ]
+  },
+  "deck_u_1_ground": {
+   "anchor": [
+    32,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "deck_u_1",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1175,
+    0,
+    82,
+    30
+   ]
+  },
+  "deck_u_2_ground": {
+   "anchor": [
+    32,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "deck_u_2",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1257,
+    0,
+    82,
+    30
+   ]
+  },
+  "deck_v_0_ground": {
+   "anchor": [
+    33,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "deck_v_0",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1339,
+    0,
+    83,
+    30
+   ]
+  },
+  "deck_v_1_ground": {
+   "anchor": [
+    33,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "deck_v_1",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1422,
+    0,
+    83,
+    30
+   ]
+  },
+  "deck_v_2_ground": {
+   "anchor": [
+    33,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "deck_v_2",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1505,
+    0,
+    83,
+    30
+   ]
+  },
+  "edge_ladder_E_ground": {
+   "anchor": [
+    -7,
+    4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_ladder_E",
+   "page": "harbour_shadow.png",
+   "rect": [
+    97,
+    142,
+    43,
+    20
+   ]
+  },
+  "edge_ladder_N_ground": {
+   "anchor": [
+    -5,
+    18
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_ladder_N",
+   "page": "harbour_shadow.png",
+   "rect": [
+    285,
+    142,
+    44,
+    19
+   ]
+  },
+  "edge_ladder_S_ground": {
+   "anchor": [
+    24,
+    4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_ladder_S",
+   "page": "harbour_shadow.png",
+   "rect": [
+    140,
+    142,
+    41,
+    20
+   ]
+  },
+  "edge_ladder_W_ground": {
+   "anchor": [
+    30,
+    20
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_ladder_W",
+   "page": "harbour_shadow.png",
+   "rect": [
+    0,
+    142,
+    48,
+    21
+   ]
+  },
+  "edge_rail_E_ground": {
+   "anchor": [
+    -7,
+    9
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_rail_E",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1588,
+    0,
+    69,
+    25
+   ]
+  },
+  "edge_rail_N_ground": {
+   "anchor": [
+    -6,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_rail_N",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1730,
+    0,
+    70,
+    24
+   ]
+  },
+  "edge_rail_S_ground": {
+   "anchor": [
+    24,
+    9
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_rail_S",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1657,
+    0,
+    73,
+    25
+   ]
+  },
+  "edge_rail_W_ground": {
+   "anchor": [
+    23,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_rail_W",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1800,
+    0,
+    72,
+    24
+   ]
+  },
+  "edge_rope_E_ground": {
+   "anchor": [
+    -6,
+    6
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_rope_E",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1931,
+    0,
+    48,
+    22
+   ]
+  },
+  "edge_rope_N_ground": {
+   "anchor": [
+    -6,
+    19
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_rope_N",
+   "page": "harbour_shadow.png",
+   "rect": [
+    181,
+    142,
+    48,
+    20
+   ]
+  },
+  "edge_rope_S_ground": {
+   "anchor": [
+    24,
+    6
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_rope_S",
+   "page": "harbour_shadow.png",
+   "rect": [
+    1979,
+    0,
+    50,
+    22
+   ]
+  },
+  "edge_rope_W_ground": {
+   "anchor": [
+    23,
+    20
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "edge_rope_W",
+   "page": "harbour_shadow.png",
+   "rect": [
+    48,
+    142,
+    49,
+    21
+   ]
+  },
+  "lantern_E_ground": {
+   "anchor": [
+    -21,
+    8
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "lantern_E",
+   "page": "harbour_shadow.png",
+   "rect": [
+    520,
+    142,
+    67,
+    13
+   ]
+  },
+  "lantern_N_ground": {
+   "anchor": [
+    -22,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "lantern_N",
+   "page": "harbour_shadow.png",
+   "rect": [
+    329,
+    142,
+    65,
+    17
+   ]
+  },
+  "lantern_S_ground": {
+   "anchor": [
+    -2,
+    8
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "lantern_S",
+   "page": "harbour_shadow.png",
+   "rect": [
+    457,
+    142,
+    63,
+    14
+   ]
+  },
+  "lantern_W_ground": {
+   "anchor": [
+    -2,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "lantern_W",
+   "page": "harbour_shadow.png",
+   "rect": [
+    394,
+    142,
+    63,
+    17
+   ]
+  },
+  "rowboat_u_ground": {
+   "anchor": [
+    43,
+    19
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "rowboat_u",
+   "page": "harbour_shadow.png",
+   "rect": [
+    988,
+    0,
+    105,
+    42
+   ]
+  },
+  "rowboat_v_ground": {
+   "anchor": [
+    43,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "of": "rowboat_v",
+   "page": "harbour_shadow.png",
+   "rect": [
+    882,
+    0,
+    106,
+    48
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "harbour_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

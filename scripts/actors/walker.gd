@@ -129,6 +129,7 @@ func _update_lift() -> void:
 			if state == State.WALKING and not _path.is_empty() and _step_t > 0.0:
 				h = lerpf(h, gen.surface_level(_path[0]), _step_t)
 		h *= Heights.level_px()
+	h += _deck_px()
 	var wade := _is_wading()
 	if h != _lift or wade != _wading:
 		_lift = h
@@ -136,6 +137,30 @@ func _update_lift() -> void:
 		visual.position.y = -h + (WADE_SINK if wade else 0.0)
 		queue_redraw()
 	_animate_wade()
+
+
+var _deck_cell := Vector2i(1 << 30, 0)
+var _deck_on := false
+
+
+## How far up a pier's deck lifts the walker here (DockView.DECK_PX on a pier cell, blended while stepping on or off).
+func _deck_px() -> float:
+	var on := _on_deck(cell)
+	if state == State.WALKING and not _path.is_empty() and _step_t > 0.0:
+		var nxt := _on_deck(_path[0])
+		if nxt != on:
+			return DockView.DECK_PX * lerpf(1.0 if on else 0.0, 1.0 if nxt else 0.0, _step_t)
+	return DockView.DECK_PX if on else 0.0
+
+
+func _on_deck(c: Vector2i) -> bool:
+	if c == _deck_cell:
+		return _deck_on
+	var on := _world.tile_cached(c) == WorldGenerator.Tile.FLOOR and _world.generator.is_deck(c)
+	if c == cell:
+		_deck_cell = c
+		_deck_on = on
+	return on
 
 
 ## True while standing in marsh (or past the middle of a step into it).

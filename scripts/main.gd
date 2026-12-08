@@ -742,6 +742,15 @@ func _start_cell() -> Vector2i:
 		if best_d < INF:
 			print("Idle Realm: starting inside a field at %s" % best_f)
 			return best_f
+	if want == "docks":  # dev: at the land end of the home city's first pier
+		for dk in generator.town.layout.docks:
+			var dc: Vector2i = ((dk["start"] as Vector2i) if dk.has("start") else (dk.rect as Rect2i).get_center()) + generator.town.origin
+			for r in range(0, 12):
+				for dy in range(-r, r + 1):
+					for dx in range(-r, r + 1):
+						if generator.is_walkable(dc + Vector2i(dx, dy)):
+							print("Idle Realm: starting on the docks at %s" % (dc + Vector2i(dx, dy)))
+							return dc + Vector2i(dx, dy)
 	if want == "fountain":  # dev: beside the market fountain (open cities)
 		for lm in generator.town.layout.landmarks:
 			if lm.type == "fountain":

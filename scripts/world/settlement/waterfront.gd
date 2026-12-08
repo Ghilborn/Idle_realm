@@ -269,11 +269,184 @@ func _shore_streets() -> Array[int]:
 	return out
 
 
+## The pier settings of a tier (settlements.json "piers"): width, length [min, max], head [width, depth], berths.
+func pier_cfg(tier_key: String) -> Dictionary:
+	var all: Dictionary = lay.cfg.get("piers", {})
+	return all.get(tier_key, {})
+
+
+## True when this layout gets the big piers (docs/plans/docks.md): from settlements.json piers.min_version on.
+func piers_on() -> bool:
+	var all: Dictionary = lay.cfg.get("piers", {})
+	return not all.is_empty() and BuildingShape.layout_version >= int(all.get("min_version", 5))
+
+
+## One big pier (docs/plans/docks.md, owner rule: one per harbour) out from one of `starts` (land cells beside
+## water) into open water: a walkway `width` wide and up to `length` long, ending in a T-head (head [width, depth],
+## none when width <= the walkway's), all over water with a free cell round it; berths for boats beside it. The
+## longest pier that fits wins (then the most berths). Its cells become DOCK; it is recorded in lay.docks as
+## {rect, facing, pier: true, cells: [Vector2i], axis: "u" | "v", berths: [{boat, rect, axis}]}. Returns it, or {}.
+func build_pier(starts: Array[int], pcfg: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var width := int(pcfg.get("width", 3))
+	var lr := Vector2i(pcfg.get("length", [6, 10])[0], pcfg.get("length", [6, 10])[1])
+	var head := Vector2i(pcfg.get("head", [0, 0])[0], pcfg.get("head", [0, 0])[1])
+	var boats: Array = pcfg.get("boats", ["rowboat"])
+	var best := {}
+	var best_score := -1.0
+	var seen := {}
+	for i in starts:
+		var c := lay.cell(i)
+		for f in 4:
+			var d: Vector2i = SettlementLayout.DIRS[f]
+			if not lay.has(c + d) or lay.kind[lay.idx(c + d)] != K.WATER or seen.has(c * 4 + Vector2i(f, f)):
+				continue
+			seen[c * 4 + Vector2i(f, f)] = true
+			var lat := Vector2i(-d.y, d.x)
+			var lo := -(width - 1) / 2
+			var hi := lo + width - 1
+			# the land end: every walkway lane starts from land at its height
+			var ok := true
+			for o in range(lo, hi + 1):
+				var q := c + lat * o
+				if not lay.has(q) or lay.kind[lay.idx(q)] == K.WATER or lay.kind[lay.idx(q)] == K.ROCK or lay.kind[lay.idx(q)] == K.WALL:
+					ok = false
+			if not ok:
+				continue
+			for length in range(lr.y, lr.x - 1, -1):
+				var cells := _pier_cells(c, d, lat, lo, hi, length, head)
+				if cells.is_empty() or not _open_round(cells, c, d):
+					continue
+				var berths := _berths(c, d, lat, lo, hi, length, head, cells, boats)
+				var score := float(length) * 10.0 + float(berths.size()) * 6.0 + rng.randf()
+				if score > best_score:
+					best_score = score
+					best = {"cells": cells, "d": f, "start": c, "berths": berths, "length": length}
+				break
+	if best.is_empty():
+		return {}
+	var h := lay.height[lay.idx(best.start)]
+	var lo2 := Vector2i(1 << 30, 1 << 30)
+	var hi2 := -lo2
+	for q: Vector2i in best.cells:
+		lay.kind[lay.idx(q)] = K.DOCK
+		lay.height[lay.idx(q)] = h
+		lo2 = Vector2i(mini(lo2.x, q.x), mini(lo2.y, q.y))
+		hi2 = Vector2i(maxi(hi2.x, q.x), maxi(hi2.y, q.y))
+	var dd: Vector2i = SettlementLayout.DIRS[best.d]
+	# The landing: the walkway's first row is laid on the shore cells it starts from, so the planks run onto the land
+	# and the street with no strip of water between (owner, 2026-12-08). Streets and open ground only.
+	var landing: Array[Vector2i] = []
+	var lt := Vector2i(-dd.y, dd.x)
+	var w0 := -(width - 1) / 2
+	for o in range(w0, w0 + width):
+		var q: Vector2i = best.start + lt * o
+		var k := lay.kind[lay.idx(q)]
+		if k == K.GRASS or k == K.SIDE or k == K.YARD or k == K.DOCK:
+			lay.kind[lay.idx(q)] = K.DOCK
+			landing.append(q)
+	var pier := {"rect": Rect2i(lo2, hi2 - lo2 + Vector2i.ONE), "facing": SettlementLayout.DIR_NAMES[best.d], "pier": true,
+		"cells": best.cells, "landing": landing, "axis": "u" if dd.x != 0 else "v", "berths": best.berths, "start": best.start}
+	lay.docks.append(pier)
+	return pier
+
+
+## The walkway and head cells, or [] when one of them is not open water.
+func _pier_cells(c: Vector2i, d: Vector2i, lat: Vector2i, lo: int, hi: int, length: int, head: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for t in range(1, length + 1):
+		for o in range(lo, hi + 1):
+			out.append(c + d * t + lat * o)
+	if head.x > hi - lo + 1 and head.y > 0:
+		var hl := -(head.x - 1) / 2
+		for t in range(length + 1, length + head.y + 1):
+			for o in range(hl, hl + head.x):
+				out.append(c + d * t + lat * o)
+	for q in out:
+		if not lay.has(q) or lay.kind[lay.idx(q)] != K.WATER or lay._on_border(lay.idx(q)):
+			return []
+	return out
+
+
+## Open water all round the pier (one cell), except at its land end.
+func _open_round(cells: Array[Vector2i], c: Vector2i, d: Vector2i) -> bool:
+	var own := {}
+	for q in cells:
+		own[q] = true
+	for q in cells:
+		var t := _dot(q - c, d)
+		for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			var r := q + o
+			if own.has(r) or (t <= 1 and _dot(r - c, d) <= 0):
+				continue
+			if not lay.has(r) or lay.kind[lay.idx(r)] != K.WATER:
+				return false
+	return true
+
+
+## Moorings beside the pier: the cog (3 x 8 cells, needs a long open side of the walkway) on one side, rowboats
+## (1 x 3) by the head and the other side. Every berth cell is open water with a cell of water off the pier.
+func _berths(c: Vector2i, d: Vector2i, lat: Vector2i, lo: int, hi: int, length: int, head: Vector2i, cells: Array[Vector2i], boats: Array) -> Array:
+	var own := {}
+	for q in cells:
+		own[q] = true
+	var out: Array = []
+	var taken := {}
+	var axis := "u" if d.x != 0 else "v"
+	var try_put := func(boat: String, t0: int, t1: int, o0: int, o1: int) -> bool:
+		var qs: Array[Vector2i] = []
+		for t in range(t0, t1 + 1):
+			for o in range(o0, o1 + 1):
+				var q := c + d * t + lat * o
+				if own.has(q) or taken.has(q) or not lay.has(q) or lay.kind[lay.idx(q)] != K.WATER or lay._on_border(lay.idx(q)):
+					return false
+				qs.append(q)
+		var a := qs[0]
+		var b := qs[qs.size() - 1]
+		for q in qs:
+			taken[q] = true
+		out.append({"boat": boat, "rect": Rect2i(Vector2i(mini(a.x, b.x), mini(a.y, b.y)), Vector2i(absi(b.x - a.x) + 1, absi(b.y - a.y) + 1)), "axis": axis})
+		return true
+	var cog_side := 0
+	if boats.has("cog") and length >= 9:
+		# the far side first (N or W of the walkway: the cog lies behind the pier, not over it)
+		var sides: Array[int] = [-1, 1]
+		if lat.x + lat.y < 0:
+			sides = [1, -1]
+		for side: int in sides:  # (sliding out along the walkway, clear of the shore)
+			var o0 := hi + 2 if side > 0 else lo - 4
+			for t0 in range(1, length - 6):
+				if try_put.call("cog", t0, t0 + 7, o0, o0 + 2):
+					cog_side = side
+					break
+			if cog_side != 0:
+				break
+	if boats.has("rowboat"):
+		var hw := maxi(hi, (head.x - 1) / 2 if head.x > hi - lo + 1 and head.y > 0 else hi)
+		var end_t := length + (head.y if head.x > hi - lo + 1 else 0)
+		for side: int in [1, -1]:
+			var o := hw + 2 if side > 0 else -hw - 2
+			try_put.call("rowboat", end_t - 2, end_t, o, o)
+		for side: int in [1, -1]:
+			if side == cog_side:
+				continue
+			var o := hi + 2 if side > 0 else lo - 2
+			if try_put.call("rowboat", 2, 4, o, o):
+				break
+	return out
+
+
 ## The docks wards: a quay two cells deep along the water, piers out into it.
 func build_docks(rng: RandomNumberGenerator) -> void:
 	var dcfg: Dictionary = lay.cfg.get("docks", {})
 	var spacing := int(dcfg.get("pier_spacing", 9))
 	var lr := lay._vr("pier_length", [4, 8], dcfg)
+	# Big piers (docs/plans/docks.md): the old short piers are still laid first and then taken up again, so the
+	# city's dice are used exactly as before (the rest of the city is laid out the same); then one big pier per
+	# ward, from its own dice.
+	var big := piers_on()
+	var big_starts: Array = []  # [ward id, shore street cells]
+	var undo: Array = []  # [index, kind, height] of the cells the short piers took
+	var docks_before := lay.docks.size()
 	for d in lay.districts:
 		if d.type != "docks":
 			continue
@@ -312,6 +485,11 @@ func build_docks(rng: RandomNumberGenerator) -> void:
 		var starts: Array[Vector2i] = []
 		var keys: Array = shore.keys()
 		keys.sort()
+		if big:
+			var st: Array[int] = []
+			for k: int in keys:
+				st.append(k)
+			big_starts.append([int(d.id), st])
 		for i in keys:
 			var c := lay.cell(i)
 			for f in 4:
@@ -337,6 +515,8 @@ func build_docks(rng: RandomNumberGenerator) -> void:
 				for tt in range(1, length + 1):
 					for side in [Vector2i.ZERO, lat]:
 						var q: Vector2i = c + dir * tt + side
+						if big:
+							undo.append([lay.idx(q), lay.kind[lay.idx(q)], lay.height[lay.idx(q)]])
 						lay.kind[lay.idx(q)] = K.DOCK
 						lay.height[lay.idx(q)] = lay.height[i]
 				var a := c + dir
@@ -344,3 +524,17 @@ func build_docks(rng: RandomNumberGenerator) -> void:
 				lay.docks.append({"rect": Rect2i(Vector2i(mini(a.x, b.x), mini(a.y, b.y)), Vector2i(absi(b.x - a.x) + 1, absi(b.y - a.y) + 1)), "facing": SettlementLayout.DIR_NAMES[f]})
 				starts.append(c)
 				break
+	if not big:
+		return
+	for k in range(undo.size() - 1, -1, -1):
+		lay.kind[int(undo[k][0])] = int(undo[k][1])
+		lay.height[int(undo[k][0])] = int(undo[k][2])
+	lay.docks.resize(docks_before)
+	for ws: Array in big_starts:
+		for tk: String in ["city", "town", "village"]:  # (a narrow river: a smaller pier)
+			if not build_pier(ws[1], pier_cfg(tk), lay._rng("pier_%d" % int(ws[0]))).is_empty():
+				break
+
+
+static func _dot(a: Vector2i, b: Vector2i) -> int:
+	return a.x * b.x + a.y * b.y

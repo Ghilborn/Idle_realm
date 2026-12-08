@@ -540,4 +540,5 @@ def main():
     print("saved gif", len(both), "frames", both[0].shape, flush=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

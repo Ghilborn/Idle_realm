@@ -183,6 +183,7 @@ func _initialize() -> void:
 	_run("a spell scroll is found once only", _test_scroll_once)
 	_run("settlement layout: repeatable, doors reach gates, castle by main street, no overlaps", _test_settlement_layout)
 	_run("settlement layout: required trades, landmarks, for-sale plots, villages", _test_settlement_contents)
+	_run("docks: one big pier per harbour over open water, berths, villages and towns by water, harbour sheet", _test_docks_piers)
 	_run("settlement: 250-450 city buildings, catalogue, old ids, services, cell info", _test_settlement_service)
 	_run("settlement interiors: rooms reachable, stairs, no overlaps, required furniture, fast", _test_settlement_interiors)
 	_run("settlement interiors: every type fits its min footprint (+1/+2, both door sides)", _test_settlement_interior_sweep)
@@ -6181,6 +6182,61 @@ func _test_settlement_density() -> void:
 				stair += 1
 		_check(side_n > 0 and stair * 20 <= side_n, "%s: side streets run along the grid (%d of %d cells off a straight run)" % [name, stair, side_n])
 	_check(porches > 0, "porches appear somewhere (%d cells)" % porches)
+
+
+## The big piers (docs/plans/docks.md): one per docks ward / town / village by water, all over the water it was laid
+## on, joined to the land at its start, berths in open water clear of the pier, and the harbour sheet's pieces.
+func _test_docks_piers() -> void:
+	if BuildingShape.layout_version < 5:
+		return
+	var c := _settlement(21, "city", "coast")
+	var piers := c.docks.filter(func(d: Dictionary) -> bool: return d.get("pier", false))
+	var wards := c.districts.filter(func(d: Dictionary) -> bool: return d.type == "docks").size()
+	_check(piers.size() >= 1 and piers.size() <= wards, "coastal city: one big pier per docks ward (%d piers, %d wards)" % [piers.size(), wards])
+	for pr: Dictionary in piers:
+		_check_pier(c, pr, "coast city", 9 * 3)
+	_check(piers.any(func(pr: Dictionary) -> bool: return (pr.berths as Array).any(func(b: Dictionary) -> bool: return b.boat == "cog")), "coastal city: a cog moored at the pier")
+	var rv := _settlement(2, "city", "river")
+	for pr: Dictionary in rv.docks.filter(func(d: Dictionary) -> bool: return d.get("pier", false)):
+		_check_pier(rv, pr, "river city", 4 * 2)  # (a narrow river: a smaller pier)
+	var villages := 0
+	for sd in range(1, 13):
+		var v := _settlement(sd, "village", "coast")
+		for pr: Dictionary in v.docks.filter(func(d: Dictionary) -> bool: return d.get("pier", false)):
+			villages += 1
+			_check_pier(v, pr, "coast village %d" % sd, 4 * 2)
+			_check(v.streets.any(func(st: Dictionary) -> bool: return st.get("to", "") == "pier"), "coast village %d: a lane to the pier" % sd)
+	_check(villages >= 1, "some coastal villages have a pier (%d of 12)" % villages)
+	for id in ["deck_v_0", "deck_u_2", "edge_rail_N", "edge_rope_E", "edge_ladder_S", "lantern_W", "crates", "cog_u", "cog_v", "rowboat_u", "rowboat_v"]:
+		_check(BuildingKit.has_piece("harbour", id), "harbour sheet has %s" % id)
+	_check(BuildingKit.has_piece("harbour_glow", "lantern_N_glow"), "harbour lanterns glow at night")
+
+
+func _check_pier(l: SettlementLayout, pr: Dictionary, tag: String, min_cells: int) -> void:
+	var cells: Array = pr.cells
+	_check(cells.size() >= min_cells, "%s: pier of %d cells (>= %d)" % [tag, cells.size(), min_cells])
+	var own := {}
+	var wet := 0
+	for q: Vector2i in cells:
+		own[q] = true
+		if l.kind[l.idx(q)] == SettlementLayout.Kind.DOCK:
+			wet += 1
+		if l.site.water[l.idx(q)] == 1:
+			pass
+	_check(wet == cells.size(), "%s: every pier cell is planks (%d of %d)" % [tag, wet, cells.size()])
+	_check(cells.all(func(q: Vector2i) -> bool: return l.site.water[l.idx(q)] == 1), "%s: the pier stands over water" % tag)
+	var st: Vector2i = pr.start
+	var sk: int = l.kind[l.idx(st)]
+	_check(sk != SettlementLayout.Kind.WATER and l.site.water[l.idx(st)] == 0, "%s: the pier starts from land" % tag)
+	_check([Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)].any(func(o: Vector2i) -> bool: return own.has(st + o)), "%s: the pier joins its start" % tag)
+	for b: Dictionary in pr.berths:
+		var r: Rect2i = b.rect
+		var ok := true
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				if own.has(Vector2i(x, y)) or l.kind[l.idx(Vector2i(x, y))] != SettlementLayout.Kind.WATER:
+					ok = false
+		_check(ok, "%s: the %s berth %s is open water off the pier" % [tag, b.boat, r])
 
 
 func _test_settlement_contents() -> void:

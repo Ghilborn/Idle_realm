@@ -110,6 +110,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 - Day/night cycle ("M13"; turns on the Early Riser and Night Owl traits).
 - Balancing simulator ("simulate N hours"), more skills and biomes, pets/hirelings, sound and music, heroine sprites for female NPCs, Google Play release.
 - **Magery and travel** (idea): a Magery skill with Recall and Gate Travel. Runestones (blank runes bought from a mage shop, "marked" at a spot) let the hero recall home, to town, or to marked dungeon entrances and quarries; Gate opens a two-way portal. The world already supports teleporting the hero and routing through portals, so this slots in as new brain options ("recall home to unload", "recall to the marked mine") weighed against walking time.
+- **Sailing boats** (owner, 2026-12-08): the harbour cogs and rowboats (docs/plans/docks.md, moored and bobbing now) sail in and out, or a ferry carries the hero between harbours.
 - **Skill cap decision (open):** every skill to 100%, or a total cap (e.g. 700%) with skills drifting down to make room, UO style. To decide later.
 
 ## Milestone 12b — Play-test round 1 (from the first phone build)

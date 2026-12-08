@@ -312,6 +312,13 @@ func _spawn_nodes(p: Dictionary) -> Array[Node2D]:
 			lm.visible = world.is_shown(tp["cell"])
 			world.add_child(lm)
 			nodes.append(lm)
+	# Towns and villages by water: their big pier and its boats (docs/plans/docks.md; cities: SettlementStreamer).
+	if String(p.get("type", "")) in ["town", "village"] and p.get("town") is SettlementTown and DockView.is_available():
+		for pr: Dictionary in (p["town"] as SettlementTown).piers():
+			var dv := DockView.new()
+			world.add_child(dv)
+			dv.setup(world, pr)
+			nodes.append(dv)
 	for b: Dictionary in p.get("outbuildings", []):
 		var ob := Building.new()
 		ob.setup(world, b)

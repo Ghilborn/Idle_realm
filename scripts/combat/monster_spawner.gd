@@ -53,7 +53,7 @@ func slots_for_chunk(chunk: Vector2i) -> Array[Dictionary]:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([gen.world_seed, "monsters", chunk.x, chunk.y])
 		var density: Dictionary = Combat.monster_data().get("density", {})
-		var d := float(density.get(WorldGenerator.BIOME_KEYS[gen.biome_at(center)], 0.5))
+		var d := float(density.get(spawn_key(gen, center), 0.5))
 		var count := int(d) + (1 if r.randf() < d - int(d) else 0)
 		for i in count:
 			out.append({"id": Vector3i(chunk.x, chunk.y, i), "chunk": chunk})
@@ -198,7 +198,7 @@ func roll_spawn(slot: Dictionary) -> Dictionary:
 			return {"cell": c, "kind": kind}
 		if hero != null and Vector2(c - hero.cell).length() < 12.0:
 			continue  # never pop in right next to the hero
-		var kind := Combat.pick_monster(WorldGenerator.BIOME_KEYS[gen.biome_at(c)], _rng.randf())
+		var kind := Combat.pick_monster(spawn_key(gen, c), _rng.randf())
 		if kind != "":
 			return {"cell": c, "kind": kind}
 	return {}
@@ -329,9 +329,26 @@ func _slot_kinds(slot: Dictionary) -> Array:
 	return out
 
 
+## The kinds that may spawn in the chunk round `cell`: its biome's, plus the beach's when the chunk reaches a beach.
 func _biome_kinds(cell: Vector2i) -> Array:
 	var biomes: Dictionary = Combat.monster_data().get("biomes", {})
-	return (biomes.get(WorldGenerator.BIOME_KEYS[world.generator.biome_at(cell)], {}) as Dictionary).keys()
+	var gen := world.generator
+	var out: Array = (biomes.get(WorldGenerator.BIOME_KEYS[gen.biome_at(cell)], {}) as Dictionary).keys()
+	var h := world.chunk_size / 2
+	for off: Vector2i in [Vector2i.ZERO, Vector2i(-h, -h), Vector2i(h, -h), Vector2i(-h, h), Vector2i(h, h)]:
+		if spawn_key(gen, cell + off) == "beach":
+			for k in (biomes.get("beach", {}) as Dictionary).keys():
+				if not out.has(k):
+					out.append(k)
+			break
+	return out
+
+
+## The monster table a cell spawns from: "beach" on a beach (when data/monsters.json has one), else its biome's key.
+static func spawn_key(gen: WorldGenerator, cell: Vector2i) -> String:
+	if gen.continent != null and (Combat.monster_data().get("biomes", {}) as Dictionary).has("beach") and gen.continent.is_beach(cell):
+		return "beach"
+	return WorldGenerator.BIOME_KEYS[gen.biome_at(cell)]
 
 
 ## Makes the sprite sheets of the first kind of `slot` that has none yet; true if one was made.

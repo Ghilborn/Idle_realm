@@ -7,7 +7,10 @@ extends Node2D
 ##   MoveFx.spawn(world_node, "sweep", hero.position, [monster.position...], Color(...), facing_vector)
 
 const LIFE := {"sweep": 0.45, "whirl": 0.6, "thrust": 0.4, "storm": 0.8, "slam": 0.5, "shock": 0.7, "quake": 0.9,
-	"arrows": 0.55, "rain": 0.9, "flurry": 0.6, "dragon": 0.8, "stun": 2.0}
+	"arrows": 0.55, "rain": 0.9, "flurry": 0.6, "dragon": 0.8, "stun": 2.0, "harpoon": 0.95}
+## A thrown harpoon (the Draugr Harpooner): out from the raised hand by 0.45, reeled back on its rope from 0.55.
+const HARPOON_OUT := 0.45
+const HARPOON_BACK := 0.55
 
 static func spawn(parent: Node, kind: String, from: Vector2, to: Array, color: Color, count: int = 1) -> MoveFx:
 	if parent == null or FloatingText.muted:
@@ -137,6 +140,10 @@ func _draw() -> void:
 					draw_line(tail - aim * 3.0, tail + aim * 4.0, Color(col.r, col.g, col.b, 0.9), 5.0)
 				else:
 					draw_circle(tgt, 10.0 * (1.0 - (u - 0.55) / 0.45) + 2.0, Color(1, 1, 1, 0.5 * (1.0 - u)))
+		"harpoon":
+			if _to.is_empty():
+				return
+			_draw_harpoon(u, c + Vector2(0, -22), (_to[0] as Vector2) + chest)
 		"rain":
 			var pts: Array = _to if not _to.is_empty() else [_from]
 			var rng := RandomNumberGenerator.new()
@@ -205,6 +212,40 @@ func _sheet_frame(sheet_name: String, index: int, at: Vector2, flip := false) ->
 	draw_set_transform(at, 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
 	draw_texture_rect_region(tex, Rect2(-anchor / 2.0, Vector2(fs, fs) / 2.0), Rect2(clampi(index, 0, frames - 1) * sfs, 0, sfs, sfs))
 	draw_set_transform(Vector2.ZERO)
+
+
+## The harpoon flies from `hand` to `tgt` in a low arc, rope paying out behind it, then is hauled back,
+## still pointing at the target. A flash where it strikes.
+func _draw_harpoon(u: float, hand: Vector2, tgt: Vector2) -> void:
+	var dir := (tgt - hand).normalized()
+	if dir == Vector2.ZERO:
+		dir = Vector2.RIGHT
+	var perp := Vector2(-dir.y, dir.x)
+	var head: Vector2
+	if u < HARPOON_BACK:
+		var out := clampf(u / HARPOON_OUT, 0.0, 1.0)
+		head = hand.lerp(tgt, out) + Vector2(0, -22.0 * sin(PI * out))
+	else:
+		head = tgt.lerp(hand, clampf((u - HARPOON_BACK) / (1.0 - HARPOON_BACK), 0.0, 1.0))
+	if head.distance_to(hand) < 8.0 and u > HARPOON_BACK:
+		return  # back in the hand
+	var tail := head - dir * 52.0
+	# rope: from the hand to the butt, sagging while slack
+	var slack := 10.0 * (1.0 - absf(u - HARPOON_OUT) * 1.6)
+	var rope := PackedVector2Array()
+	for k in 9:
+		var s := k / 8.0
+		rope.append(hand.lerp(tail, s) + Vector2(0, maxf(0.0, slack) * sin(PI * s)))
+	draw_polyline(rope, Color(0.80, 0.70, 0.52, 0.9), 1.5)
+	draw_line(tail, head - dir * 8.0, Color(0.36, 0.22, 0.12), 3.5)       # wooden shaft
+	draw_line(tail, head - dir * 8.0, Color(0.55, 0.37, 0.2), 1.5)
+	draw_colored_polygon(PackedVector2Array([head + dir * 6.0, head - dir * 10.0 + perp * 5.0, head - dir * 10.0 - perp * 5.0]),
+		Color(0.85, 0.88, 0.92))                                            # steel head
+	draw_line(head - dir * 10.0 + perp * 5.0, head - dir * 15.0 + perp * 2.0, Color(0.7, 0.74, 0.8), 2.0)  # barbs
+	draw_line(head - dir * 10.0 - perp * 5.0, head - dir * 15.0 - perp * 2.0, Color(0.7, 0.74, 0.8), 2.0)
+	if u >= HARPOON_OUT and u < HARPOON_BACK + 0.1:
+		var f := 1.0 - (u - HARPOON_OUT) / (HARPOON_BACK + 0.1 - HARPOON_OUT)
+		draw_circle(tgt, 6.0 + 10.0 * (1.0 - f), Color(1, 1, 1, 0.55 * f))
 
 
 func _draw_sheets(u: float) -> bool:

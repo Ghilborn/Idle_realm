@@ -1076,8 +1076,8 @@ static func overlays(gen: WorldGenerator, cell: Vector2i, tile: int) -> Array[in
 		WorldGenerator.Tile.BUILDING, WorldGenerator.Tile.WALL, WorldGenerator.Tile.VOID, WorldGenerator.Tile.FLOOR, WorldGenerator.Tile.WATER, WorldGenerator.Tile.MARSH:
 			return out
 	var biome := gen.biome_at(cell)
-	if tile == WorldGenerator.Tile.SAND and gen.is_finite_continent() and gen.continent.is_beach(cell) and field_tile(gen, cell) == NONE and not gen.town.contains(cell):
-		return out
+	if tile == WorldGenerator.Tile.SAND and gen.is_finite_continent() and gen.continent.is_beach(cell) and field_tile(gen, cell) == NONE:
+		return out  # beach sand stays sand, also where it runs into a city's cleared land (the meadow bloom painted it as lawn)
 	if biome == WorldGenerator.Biome.MEADOW and (tile != WorldGenerator.Tile.ROAD or road_edge(gen, cell)):
 		out.append(GroundBlend.BLOOM)  # (a trade road's edge cell: grass ground like the grass beside it)
 	if biome == WorldGenerator.Biome.DESERT and gen.desert_oases != null and town_at(gen, cell) == null and not gen.is_quarry(cell) \

@@ -2,8 +2,10 @@
 	"_comment": "Monsters. Each biome lists which kinds spawn there (weight = how common). 'density' = average monsters per 16x16 chunk. Looks: body lists sprite layers. Creatures have their own single sheet with the weapon built in (tools/blender/render_monsters.py); people reuse the hero layers with a tint. skill = weapon skill and Defense (percent). aggro = tiles at which it notices the hero (0 = never starts a fight). Loot: gold range plus chance-weighted items. animal = game animal (counted as hunted, not as a monster fought, in the away summary).",
 	"_toughness": "World monsters get hp x hp, damage x damage and + skill (Combat.monster_def).",
 	"toughness": { "hp": 1.3, "damage": 1.25, "skill": 6 },
-	"density": { "meadow": 0.18, "swamp": 0.5, "desert": 0.5 },
+	"density": { "meadow": 0.18, "swamp": 0.5, "desert": 0.5, "beach": 0.35 },
+	"_beach": "Beach cells (ContinentLayout.is_beach) use the 'beach' table instead of their biome's (MonsterSpawner.spawn_key).",
 	"biomes": {
+		"beach": { "draugr": 3, "draugr_harpooner": 2 },
 		"meadow": { "deer": 4, "wolf": 3, "wild_boar": 2, "cutpurse": 1, "bandit_archer": 1 },
 		"swamp": { "cannibal": 4, "giant_serpent": 3, "lich": 2, "moose": 2 },
 		"desert": { "giant_scorpion": 3, "dune_walker": 3, "ophidian_warrior": 2, "ophidian_pixellab": 2, "ophidian_slinger": 2, "ophidian_shaman": 1 }
@@ -103,6 +105,16 @@
 			"speed": 2.4, "aggro": 7, "body": ["giant_serpent"], "weapon": "", "tint": [1.0, 1.0, 1.0], "name_height": 126.0,
 			"on_hit_dot": { "kind": "venom", "dps": 2.2, "seconds": 4.0 },
 			"loot": { "gold": [16, 36], "items": { "leather": 0.45, "bandage": 0.2, "wisp_light:trinket": 0.03 } }
+		},
+		"draugr": {
+			"name": "Draugr", "hp": 56, "damage": [6, 11], "swing_seconds": 2.6, "skill": 48, "armor": 3,
+			"speed": 2.2, "aggro": 6, "body": ["draugr"], "weapon": "draugr_anchor", "tint": [1.0, 1.0, 1.0], "name_height": 100.0,
+			"loot": { "gold": [16, 36], "items": { "bandage": 0.3, "cloth": 0.3, "iron_ore": 0.15 } }
+		},
+		"draugr_harpooner": {
+			"name": "Draugr Harpooner", "hp": 44, "damage": [6, 11], "swing_seconds": 2.8, "skill": 48, "armor": 2,
+			"speed": 2.2, "aggro": 8, "attack_range": 5, "projectile": "harpoon", "body": ["draugr"], "weapon": "draugr_harpoon", "tint": [1.0, 1.0, 1.0], "name_height": 100.0,
+			"loot": { "gold": [18, 40], "items": { "bandage": 0.3, "cloth": 0.3, "spear:iron_ore": 0.03 } }
 		},
 		"cannibal": {
 			"name": "Swamp Cannibal", "hp": 50, "damage": [6, 11], "swing_seconds": 2.1, "skill": 48, "armor": 1,

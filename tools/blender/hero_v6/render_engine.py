@@ -228,7 +228,7 @@ def build_blender_mesh(
             cz = (kk.astype(np.float32) - np.float32(k_min) + np.float32(0.5)) * vs32
             centers = np.stack([cx, cy, cz], axis=1)
 
-            c_arr = np.array(corners, dtype=np.float32) * vs32
+            c_arr = np.array(corners, dtype=np.float32) * vs32 * np.float32(float(os.environ.get('MESH_INFLATE', '1.0')))  # >1 closes hairline cracks
             quad_v = (centers[:, None, :] + c_arr[None, :, :]).reshape(-1, 3)
             verts_list.append(quad_v)
 

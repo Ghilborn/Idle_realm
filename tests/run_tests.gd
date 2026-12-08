@@ -8350,6 +8350,25 @@ func _test_continent() -> void:
 				break
 		_check(sand_found > 0, "%s: expected coastal SAND beach tiles, found %d" % [tag, sand_found])
 
+		# Beach cells spawn from the "beach" monster table (draugr), inland cells from their biome.
+		var beach_cell := Vector2i(-99999, -99999)
+		for y in range(wb.position.y + 40, wb.end.y - 40, 7):
+			for x in range(wb.position.x + 40, wb.end.x - 40, 7):
+				if g.continent.is_beach(Vector2i(x, y)):
+					beach_cell = Vector2i(x, y)
+					break
+			if beach_cell.x != -99999:
+				break
+		_check(beach_cell.x != -99999, "%s: expected a beach cell" % tag)
+		if beach_cell.x != -99999:
+			_check(MonsterSpawner.spawn_key(g, beach_cell) == "beach", "%s: beach cell %s should spawn from the beach table" % [tag, beach_cell])
+		var inland := wb.get_center()
+		if not g.continent.is_beach(inland):
+			_check(MonsterSpawner.spawn_key(g, inland) == WorldGenerator.BIOME_KEYS[g.biome_at(inland)], "%s: inland spawn key should be its biome" % tag)
+		var beach_table: Dictionary = Combat.monster_data()["biomes"].get("beach", {})
+		_check(beach_table.has("draugr") and beach_table.has("draugr_harpooner"), "beach table should hold both draugr kinds")
+		_check(int(Combat.monster_def("draugr_harpooner").get("attack_range", 1)) > 1, "draugr harpooner should be ranged")
+
 		# 2. Coastal Starting City + Starter Mountain & Mine <= 100t from Gate
 		var sea_cells := 0
 		for b in g.town.layout.sea:

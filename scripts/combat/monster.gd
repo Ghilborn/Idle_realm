@@ -483,6 +483,8 @@ func _attack() -> void:
 				SpellFx.spawn(_world, "void_hex_bolt", position, [hero.position], Color.WHITE)
 			"sling_stone":
 				MoveFx.spawn(_world, "arrows", position, [hero.position], Color("c8b896"), 1)
+			"harpoon":  # the Draugr Harpooner's tethered harpoon, thrown and reeled back
+				MoveFx.spawn(_world, "harpoon", position, [hero.position], Color("8a6a44"), 1)
 			_:
 				SpellFx.spawn(_world, "bolt", position, [hero.position], Color("d8c89a"))
 	var me := fighter()

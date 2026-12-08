@@ -236,6 +236,7 @@ const WEAPON_ANIM := {
 	"dagger": "stab", "sword": "slash", "battle_axe": "chop", "spear": "stab",
 	"mace": "slash", "quarterstaff": "bash", "mage_staff": "bash", "bardiche": "heavy",
 	"bow": "shoot", "spell_focus": "throw", "pickaxe": "mine", "fishing_rod": "fish",
+	"draugr_harpoon": "throw",  # monster weapon layer (tools/blender/beach_enemies/export_draugr.py); the anchor swings
 }
 const LOOPS := ["stance", "run", "stand", "walk", "graze", "gallop"]
 static var _meta_cache: Dictionary = {}

@@ -428,6 +428,8 @@ func _ready() -> void:
 	spawner.setup(world, hero)
 	hero.spawner = spawner
 	spawner.slice_spawns = true  # (the first load above was whole; from here chunks spawn a few slots a frame)
+	if _user_arg("monster") != "":
+		_place_monsters(_user_arg("monster").split(","))
 	if not _staged:
 		_set_pausable()
 
@@ -548,7 +550,9 @@ func _loading_done() -> void:
 ##   --start=mountain      start the hero at the nearest mountain face (also: quarry)
 ##   --start=field         start inside a farm field's crops (walk through them; ground sway)
 ##   --start=shore         start the hero at the nearest lake shore (with --demo=fishing: fishing there)
-##   --start=oasis         start the hero right beside a lush desert oasis (pool, palms, reeds, ferns)
+##   --start=beach         start on the nearest sea beach (draugr country)
+##   --monster=a,b         place these monster kinds a few cells from the hero (screenshots)
+##   --start=oasis        start the hero right beside a lush desert oasis (pool, palms, reeds, ferns)
 ##   --start=desert_dunes  start in deep open desert right beside a tall sweeping dune ridge
 ##   --start=desert_ruin   start the hero right beside a sunken sandstone ruin (--ruin-kind=ruin_fallen_shrine to filter kind)
 ##   --zoom=0.4            camera zoom (overview screenshots)
@@ -886,6 +890,18 @@ func _start_cell() -> Vector2i:
 						break
 				if deep:
 					print("Idle Realm: starting in a marsh at %s" % c)
+					return c
+	if want == "beach" and generator.continent != null:
+		for r in range(30, 1600, 3):
+			for i in 256:
+				var c := Vector2i(roundi(cos(TAU * i / 256.0) * r), roundi(sin(TAU * i / 256.0) * r))
+				var sandy := true
+				for d: Vector2i in [Vector2i.ZERO, Vector2i(3, 3), Vector2i(-3, 3), Vector2i(3, -3), Vector2i(-3, -3)]:
+					if not generator.continent.is_beach(c + d) or generator.tile_at(c + d) != WorldGenerator.Tile.SAND:
+						sandy = false
+						break
+				if sandy and generator.is_walkable(c) and generator.town.edge_distance(c) < -40:
+					print("Idle Realm: starting on a beach at %s" % c)
 					return c
 	if want == "shore":
 		for r in range(30, 700, 4):
@@ -1406,6 +1422,26 @@ func _pick_bog_boss_entry(lay: Dictionary, boss_room: Rect2i) -> Vector2i:
 	if best.x > -900000:
 		return best
 	return lay["up"]
+
+
+## Developer option --monster=a,b: places those monster kinds a few cells from the hero.
+func _place_monsters(kinds: PackedStringArray) -> void:
+	var spots: Array[Vector2i] = [Vector2i(3, 0), Vector2i(0, 4), Vector2i(-3, 1), Vector2i(2, -3), Vector2i(4, 3)]
+	var n := 0
+	for kind: String in kinds:
+		if Combat.monster_def(kind).is_empty():
+			push_warning("--monster: unknown kind %s" % kind)
+			continue
+		for t in spots.size():
+			var c: Vector2i = hero.cell + spots[(n + t) % spots.size()]
+			if not world.generator.is_walkable(c):
+				continue
+			var m := Monster.new()
+			world.add_child(m)
+			m.setup(world, kind, c, hero, 1234 + n, 1)
+			spawner.adopt(m, "dev_monster_%d" % n)
+			n += 1
+			break
 
 
 ## Developer option --demo=bog_witch: jumps to floor 3 of `bog_cave` and starts the Bog Witch boss

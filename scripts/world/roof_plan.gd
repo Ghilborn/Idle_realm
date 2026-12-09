@@ -464,6 +464,11 @@ func _cell(c: Vector2i, seed_value: int, tiles: Array[Dictionary]) -> String:
 		if valley:
 			_add("val_top" if hidden else "val_mid", cx, cy, roundf(m), 2, c)
 			return "val_top" if hidden else "val"
+		if hidden and planes.has("bx") and planes.has("by") and not out_x and not out_ym:
+			# the apex where a hip's two front slopes meet both back slopes of a wing: the back planes are out of
+			# sight behind the crease, so the hip tile draws the cell as an inner hip
+			_add("hip_mid", cx, cy, roundf(m), 2, c)
+			return "hip"
 		if hidden:
 			_fail("hip with a hidden plane in cell %s" % c)
 			return "?"

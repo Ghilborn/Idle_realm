@@ -668,14 +668,19 @@ func _travel() -> void:
 			if _ride_leg(town, dest):
 				return  # on horseback inside the wall: by main streets only
 	var to := Vector2(dest - cell)
+	var walled_town := _world.generator.town
+	# With the horse, out of the wall (or at a gate) and bound for somewhere outside it: no walk that
+	# cuts back through the city (it would lead the horse up side streets and out by a side gate; seen
+	# on level cities). With no such way, "through the city" below goes in and out by main gates.
+	var keep_out := not in_dungeon() and walled_town != null and not horse.is_empty() and horse_where() == "hero" \
+			and walled_town.contains(cell) and not walled_town.inside_walls(cell) and not walled_town.inside_walls(dest)
 	if to.length() <= HOP_TILES:
-		if walk_to(dest, path_search_margin):
+		if _walk_travel(dest, path_search_margin, keep_out):
 			_set_activity(_travel_text())
 			return
 	# Outside the city wall making for a gate: hops in a straight line would cut across the
 	# walled city (or into a lake beside it), so follow the way round the outside of the wall
 	# (SettlementTown.outside_waypoint), a stretch at a time.
-	var walled_town := _world.generator.town
 	if not in_dungeon() and walled_town != null and walled_town.gates.has(dest) and not walled_town.inside_walls(cell):
 		var along := walled_town.outside_waypoint(cell, dest, GATE_LEG_STEPS)
 		if along != cell and walk_to(along, path_search_margin + 6):
@@ -704,7 +709,7 @@ func _travel() -> void:
 		for spread in [0.0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2]:
 			var hop := _hop_point(to, float(length), float(spread))
 			if hop != Vector2i(-99999, -99999) and Vector2(dest - hop).length() < to.length() \
-					and walk_to(hop, path_search_margin + 6):
+					and _walk_travel(hop, path_search_margin + 6, keep_out):
 				_set_activity(_travel_text())
 				return
 	# No hop leads on, outside the wall with the city between here and a spot outside it: through the city.
@@ -744,6 +749,21 @@ func _travel() -> void:
 	plan = {}
 	rest(0.3)
 	_set_activity("Rethinking…")
+
+
+## walk_to, but with `keep_out` a path that goes back inside the home city's wall is turned down.
+func _walk_travel(target: Vector2i, margin: int, keep_out: bool) -> bool:
+	if not keep_out:
+		return walk_to(target, margin)
+	var town := _world.generator.town
+	var path := GridPathfinder.find_path(_world.generator, cell, target, margin)
+	if path.is_empty():
+		return false
+	for c in path:
+		if town.inside_walls(c) and not town.is_gate(c):
+			return false
+	follow(path)
+	return true
 
 
 ## A gate the hero came out of, found the land beyond it a dead end (the way on, by the coarse route, leads

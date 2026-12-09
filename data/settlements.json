@@ -63,7 +63,8 @@
 		}
 	},
 	"site": {
-		"_note": "Sites sampled from the world (SiteSampler, roadmap 14.3). The height noise, sampled every 'coarse' tiles and blended, is measured from the site's low ground (the level_base_pct percentile of its land): each level_step above that, past level_offset, is one level, up to max_level (the castle's motte may add one). A tile may be at most one level per edge_flat tiles in from the site's edge (the world beyond is flat). Raised patches under min_patch tiles are levelled.",
+		"_note": "Sites sampled from the world (SiteSampler, roadmap 14.3). The height noise, sampled every 'coarse' tiles and blended, is measured from the site's low ground (the level_base_pct percentile of its land): each level_step above that, past level_offset, is one level, up to max_level (the castle's motte may add one). A tile may be at most one level per edge_flat tiles in from the site's edge (the world beyond is flat). Raised patches under min_patch tiles are levelled. From layout version flat_from_version on (owner 2026-12-08) every city, town and village is all one level: no plateaus, stairs or ramps, and no raised motte.",
+		"flat_from_version": 6,
 		"coarse": 10, "level_base_pct": 0.5, "level_offset": 0.12, "level_step": 0.16, "max_level": 2, "edge_flat": 12, "min_patch": 600
 	},
 	"street_cost": {"noise": 2.5, "noise_freq": 0.045, "level_change": 12.0, "level_band": 2, "water": 30.0, "wall": 60.0, "existing_main": 0.3},

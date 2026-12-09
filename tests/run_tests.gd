@@ -186,6 +186,7 @@ func _initialize() -> void:
 	_run("settlement interiors: rooms reachable, stairs, no overlaps, required furniture, fast", _test_settlement_interiors)
 	_run("settlement interiors: every type fits its min footprint (+1/+2, both door sides)", _test_settlement_interior_sweep)
 	_run("settlement town: every door front reachable from the spawn (corner doors never open into a pocket)", _test_settlement_town_door_fronts)
+	_run("flat settlements: no plateaus, stairs or ramps in cities, towns or villages (layout 6)", _test_flat_settlements)
 	_run("settlement main streets: long axis segments, diagonals only as fallback, connected", _test_settlement_street_segments)
 	_run("settlement density: main frontage built, mud rises with distance, porches, land value", _test_settlement_density)
 	_run("height levels: can_step on flat ground, cliffs, ramps and stairs both ways, no diagonals across a level", _test_height_rules)
@@ -764,7 +765,11 @@ func _test_town() -> void:
 		_check(enterable >= 45, "seed %d: only %d enterable buildings" % [s, enterable])
 		# The castle stands raised, and can be reached from the spawn.
 		var castle := town.building_named("castle")
-		_check(not castle.is_empty() and int(castle.get("level", 0)) >= 1 and g.height_at(castle.get("door_front", Vector2i.ZERO)) >= 1, "seed %d: the castle stands raised" % s)
+		var flat := SiteSampler.flat_settlements()  # (layout 6: the castle stands on the city's one level)
+		if flat:
+			_check(not castle.is_empty() and g.height_at(castle.get("door_front", Vector2i.ZERO)) == 0, "seed %d: the castle stands on level ground" % s)
+		else:
+			_check(not castle.is_empty() and int(castle.get("level", 0)) >= 1 and g.height_at(castle.get("door_front", Vector2i.ZERO)) >= 1, "seed %d: the castle stands raised" % s)
 		_check(reach.has(castle.get("door_front", Vector2i.ZERO)) and reach.has(castle.get("inside", Vector2i.ZERO)), "seed %d: the castle can be reached from the spawn" % s)
 		# A real path, too (the pathfinder, with its cliffs and ramps), from the spawn to the castle door.
 		var path := GridPathfinder.find_path(g, town.spawn_cell, castle.get("door_front", town.spawn_cell), 30)
@@ -776,7 +781,7 @@ func _test_town() -> void:
 			if g.height_at(c) != g.height_at(prev):
 				climbs += 1
 			prev = c
-		_check(climbs >= 1, "seed %d: the way to the castle climbs" % s)
+		_check(climbs == 0 if flat else climbs >= 1, "seed %d: the way to the castle %s (%d level changes)" % [s, "stays level" if flat else "climbs", climbs])
 		# Same seed, same town; the NPC list includes every trade.
 		var again := WorldCache.shared(s, _world_cfg).town
 		_check(again.buildings.size() == town.buildings.size() and again.buildings[0]["rect"] == town.buildings[0]["rect"], "seed %d: town layout isn't repeatable" % s)
@@ -5986,7 +5991,10 @@ func _test_settlement_layout() -> void:
 				var q := Vector2i(x, y)
 				if c.has(q) and not Rect2i(c.motte.rect).has_point(q) and int(c.height[c.idx(q)]) < cl:
 					below += 1
-		_check(cl >= 1 and below > 0, "%s: the castle stands raised (level %d)" % [name, cl])
+		if SiteSampler.flat_settlements():
+			_check(not bool(c.motte.man_made), "%s: flat settlements: no man-made motte under the castle" % name)
+		else:
+			_check(cl >= 1 and below > 0, "%s: the castle stands raised (level %d)" % [name, cl])
 
 
 func _test_settlement_street_segments() -> void:
@@ -6301,6 +6309,34 @@ func _test_settlement_town_door_fronts() -> void:
 			n += 1
 			_check(reach.has(b["door_front"]), "city %s: %s #%d door front %s (door %s) not reachable from the spawn" % [args, b["type"], b["sid"], b["door_front"], b["door"]])
 		_check(n >= 45, "city %s: %d enterable buildings" % [args, n])
+
+
+## Owner 2026-12-08: every city, town and village is one level (layout 6): sampled sites have
+## no raised land, the castle no motte, and the towns no relief bytes at all (no ramps, stairs).
+func _test_flat_settlements() -> void:
+	_check(BuildingShape.CURRENT >= 6 and SiteSampler.flat_settlements(), "new games use flat settlements")
+	var g := _gen(7)
+	var towns: Array[SettlementTown] = [g.town]
+	var cities := SettlementTown.cities_by_distance(g, Vector2i.ZERO)
+	for t in cities:
+		if t != g.town:
+			towns.append(t)
+			break
+	var vs := SettlementTown.make_village(g, g.town.bounds.get_center() + Vector2i(900, 300), Vector2i(77, 77), "Flatford", "")
+	towns.append(vs)
+	for t in towns:
+		var lay := t.layout
+		var raised := 0
+		for i in lay.height.size():
+			if int(lay.height[i]) != 0 and int(lay.kind[i]) != SettlementLayout.Kind.ROCK:
+				raised += 1
+		_check(raised == 0, "%s: no raised ground (%d cells above level 0)" % [t.town_name, raised])
+		_check(t.relief_rect().size == Vector2i.ZERO and not t.has_relief_in(t.bounds), "%s: no relief, ramps or stairs" % t.town_name)
+		_check(lay.motte.is_empty() or not bool(lay.motte.get("man_made", false)), "%s: no man-made motte" % t.town_name)
+	# An old layout-5 save moves to layout 6 (its city is laid out again, flat).
+	var mig := SaveGame.migrate({"version": 9, "layout_version": 5, "hero": {"city_plot": {"sid": 3}}, "world": {}})
+	_check(int(mig["layout_version"]) == BuildingShape.CURRENT and int((mig["hero"] as Dictionary).get("layout_from", 0)) == 5
+		and int((mig["world"] as Dictionary).get("layout_from", 0)) == 5, "a layout-5 save migrates to the flat layout")
 
 
 ## Cells reachable on foot from a town's spawn, by its own cell kinds (props, buildings, walls,
@@ -8070,11 +8106,11 @@ func _test_swamp_enemies() -> void:
 
 func _test_continent() -> void:
 	# 4. SaveGame v8 -> v9 Migration & Cache Version
-	_check(SaveGame.VERSION == 9, "SaveGame.VERSION should be 9, got %d" % SaveGame.VERSION)
+	_check(SaveGame.VERSION == 10, "SaveGame.VERSION should be 10, got %d" % SaveGame.VERSION)
 	_check(WorldCache.CACHE_VERSION == 3, "WorldCache.CACHE_VERSION should be 3, got %d" % WorldCache.CACHE_VERSION)
 	var v8_mock := {"version": 8, "world_seed": 101}
 	var migrated := SaveGame.migrate(v8_mock)
-	_check(int(migrated.get("version", 0)) == SaveGame.VERSION, "v8 migrate should reach VERSION 9, got %s" % [migrated.get("version")])
+	_check(int(migrated.get("version", 0)) == SaveGame.VERSION, "v8 migrate should reach the current VERSION, got %s" % [migrated.get("version")])
 	_check(int(migrated.get("continent_version", -1)) == 0, "v8->v9 migrate should set continent_version=0, got %s" % [migrated.get("continent_version")])
 	_check(int(migrated.get("world_size", -1)) == 0, "v8->v9 migrate should set world_size=0, got %s" % [migrated.get("world_size")])
 

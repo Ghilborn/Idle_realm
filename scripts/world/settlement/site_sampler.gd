@@ -15,6 +15,13 @@ extends RefCounted
 const DATA_PATH := "res://data/settlements.json"
 
 
+## Settlements are all one level (layout version >= site.flat_from_version, owner 2026-12-08):
+## no plateaus, stairs or ramps anywhere inside a city, town or village, and no raised motte.
+static func flat_settlements() -> bool:
+	var cfg: Dictionary = GameData.load_json(DATA_PATH).get("site", {})
+	return BuildingShape.layout_version >= int(cfg.get("flat_from_version", 1 << 30))
+
+
 ## The site `size` cells across with its top-left cell at world cell `origin`. `ground_step` > 1
 ## reads water and rock only every that many cells (each block takes its corner's), which is
 ## plenty for laying a village out: its open ground shows the world's own land anyway.
@@ -63,7 +70,7 @@ static func sample(gen: WorldGenerator, origin: Vector2i, size: Vector2i, ground
 	var base := land[clampi(int(land.size() * float(cfg.get("level_base_pct", 0.25))), 0, land.size() - 1)]
 	var offset := float(cfg.get("level_offset", 0.1))
 	var lstep := maxf(0.01, float(cfg.get("level_step", 0.12)))
-	var max_level := clampi(int(cfg.get("max_level", 2)), 0, 3)
+	var max_level := 0 if flat_settlements() else clampi(int(cfg.get("max_level", 2)), 0, 3)
 	var edge_flat := maxi(1, int(cfg.get("edge_flat", 10)))
 	for y in size.y:
 		for x in size.x:

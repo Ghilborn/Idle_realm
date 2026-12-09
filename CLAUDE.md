@@ -8,7 +8,7 @@ A top-down 2D idle RPG for Android, built in Godot. The full design is in `docs/
   - Use the console build for all command-line runs: `C:\Godot\Godot_v4.7.2-stable_win64_console.exe`.
 - Language: **GDScript only**, with static typing wherever practical (`var x: int`, `-> void`).
 - Renderer: **Mobile**. Avoid features the Mobile/Compatibility renderers don't support.
-- Git: branch `main`, identity set in this repo's config. Remote `origin` is the **public** GitHub repo `Ghilborn/Idle_realm` (default branch `main`); push only when the owner asks. Run `tools/check.ps1` before committing, and commit after each finished milestone or fix.
+- Git: branch `main`, identity set in this repo's config. Remote `origin` is the **public** GitHub repo `Ghilborn/Idle_realm` (default branch `main`); push only when the owner asks. Run `tools/check.ps1` (the affected check) before committing, and `tools/check.ps1 -Full` before pushing to origin/main; commit after each finished milestone or fix.
 
 ## Target platform
 
@@ -34,11 +34,17 @@ Run from the project root:
 powershell -ExecutionPolicy Bypass -File tools\check.ps1
 ```
 
-This (1) imports the project, (2) runs the test suite in `tests/run_tests.gd`, and (3) boots the main scene headless for a few hundred frames. It fails on any test failure or script error. Fix every failure before reporting back. Add or update tests for any new game logic.
+This runs the **affected check**: it (1) imports the project, (2) runs the tests a change can touch, and (3) boots the main scene headless for a few hundred frames (a fresh game, then that save loaded after two hours away). It fails on any test failure or script error. Fix every failure before reporting back. Add or update tests for any new game logic.
 
-- Default = **fast check**: imports, runs every test that took under 60 s last time plus the slow ones whose code mentions a file changed since `main` (listed in the output, as are the skipped ones), and boots. `-Full` runs every test (do this before a milestone commit or merge; about 30 min); `-Quick` runs every test without the boots; `-Only "a,b"` some tests.
-- Tests share worlds through `WorldCache.shared(seed, cfg)` (a per-run cache folder, `IDLEREALM_TEST_CACHE`, cleared each run; filled by `tools/warm_test_cache.gd` and by each long test as it ends). Use it instead of `WorldGenerator.new` in tests, except where a test compares worlds or checks the work of making one (`COLD_TEST_WORDS` in `run_tests.gd` lists those tests by name; a second world of the same seed in one test is always made from nothing).
-- Every Godot process of the check has a timeout (`-TimeoutMin`, 40). Test times are kept in `tests/test_times.txt` (rewritten by a run; it decides the sharding and which tests are slow).
+- **Tiers** (plan and reasons: `docs/plans/test_strategy.md`; settings in `tests/test_tiers.json`, picking in `tools/test_select.py`):
+  - **affected** (the default, after every change and before each commit): the smoke tests, plus every test whose own code names a file changed since `main` (a changed data file, image or shader counts as a change to the scripts that name it; a changed test function picks its tests), plus tests that failed in the last 14 days, plus the tests that reach the change only through the runner's shared helpers (`_spawn_hero`, `_simulate`, ...), cheapest first within a 5-minute budget (`-Budget N`). The output lists what was picked and why, and what was left for the full check.
+  - **smoke** (`-Smoke`, while iterating): every test that took at most 10 s last time, plus the boots; no import.
+  - **full** (`-Full`): every test and the boots. **Run it before every push to origin/main** (not before every commit); about 23 min, needs ~13 GB free memory: run nothing heavy beside it.
+  - Also `-Quick` (every test, no boots) and `-Only "a,b"` (the tests whose name holds a text).
+  - What a change to some files would run: `Godot --headless --path . --script res://tests/run_tests.gd -- --list > build/tests.txt`, then `python tools/test_select.py --list build/tests.txt --explain scripts/world/roads.gd`.
+- Tests share worlds through `WorldCache.shared(seed, cfg)`: a cache kept between runs in `.godot/test_worlds` (each file's name holds its key, including the hash of the data files and world scripts, so a change to those makes new files; `-ColdCache` uses a fresh folder for one run). Use it instead of `WorldGenerator.new` in tests, except where a test checks the work of making a world (`COLD_TEST_WORDS` in `run_tests.gd` lists those tests by name). A test that compares two worlds of one seed must have a word from `COMPARE_TEST_WORDS` in its name (repeatable, same, unchanged, ...), so that its second world is made from nothing.
+- New tests: keep them under 10 s (the check warns about a new test over that, and about any test over 120 s). Use few seeds and short simulations, and the warm seeds (`-WarmSeeds` in `check.ps1`) where any seed will do.
+- Test numbers come from the runner itself (`run_tests.gd -- --list`); `--pick=` takes them. Every Godot process of the check has a timeout (`-TimeoutMin`, 40). Test times are kept in `tests/test_times.txt` (rewritten by a run; it decides the sharding and the smoke set). Each run adds to `build/test_history.tsv` and writes `build/test_profile.txt` (per test: worlds made from scratch or from the cache, hero simulation, the rest).
 
 To open the game in a window for the user to play-test:
 

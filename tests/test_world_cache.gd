@@ -6,7 +6,9 @@ var runner: Object
 
 ## seed -> {digest, file bytes, make_ms}: the long way is made once for the tests.
 static var _memo: Dictionary = {}
-const FILE := "user://test_world_cache.world"
+## Each seed (and each test process: the check runs several at once) writes its own file, so two tests never share one.
+static func _file(tag: String) -> String:
+	return "user://test_world_cache_%s_%d.world" % [tag, OS.get_process_id()]
 
 
 func _init(the_runner: Object) -> void:
@@ -70,13 +72,14 @@ func _long(seed_value: int) -> Dictionary:
 	var t0 := Time.get_ticks_msec()
 	var a := _made(seed_value, {})
 	var made_ms := Time.get_ticks_msec() - t0
-	var w := WorldCache.Writer.new(a, FILE)
+	a.town.service_nearest("bank", a.town.spawn_cell)  # (so the cache holds a walk field to a service)
+	var w := WorldCache.Writer.new(a, _file(str(seed_value)))
 	var guard := 0
 	while not w.step() and guard < 600000:
 		guard += 1
 		OS.delay_msec(1)
 	w.release()
-	var bytes := FileAccess.get_file_as_bytes(FILE)
+	var bytes := FileAccess.get_file_as_bytes(_file(str(seed_value)))
 	var rec := {"digest": _digest(a), "bytes": bytes, "made_ms": made_ms}
 	_memo[seed_value] = rec
 	return rec
@@ -86,7 +89,7 @@ func same_world(seed_value: int) -> void:
 	var rec := _long(seed_value)
 	var bytes: PackedByteArray = rec["bytes"]
 	_check(bytes.size() > 1000, "seed %d: the cache file is written (%d bytes)" % [seed_value, bytes.size()])
-	var cache := WorldCache.read(FILE, seed_value)
+	var cache := WorldCache.read(_file(str(seed_value)), seed_value)
 	_check(not cache.is_empty(), "seed %d: the file just written reads back as a valid cache" % seed_value)
 	_check((cache.get("gen.home_layout", PackedByteArray()) as PackedByteArray).size() > 1000, "seed %d: the cache holds the home city's layout" % seed_value)
 	SettlementTown.clear_caches()  # (else the town made the long way is simply handed out again)
@@ -95,8 +98,11 @@ func same_world(seed_value: int) -> void:
 	var ms := Time.get_ticks_msec() - t0
 	_check(b.cache_used, "seed %d: the generator reports it used the cache" % seed_value)
 	_check(_digest(b) == String(rec["digest"]), "seed %d: plans, lakes, roads and the road picture are the same from the cache" % seed_value)
+	var outside := b.town.origin - Vector2i(20, 20)
+	_check(not b.town._svc_fields.is_empty() and not b.town.service_nearest("bank", outside).is_empty(),
+		"seed %d: from outside the city, a bank is found over the cached walk fields" % seed_value)
 	print("    world cache seed %d: %d bytes, made %d ms, from cache %d ms" % [seed_value, bytes.size(), int(rec["made_ms"]), ms])
-	DirAccess.remove_absolute(FILE)
+	DirAccess.remove_absolute(_file(str(seed_value)))
 
 
 func stale_and_corrupt() -> void:
@@ -124,13 +130,13 @@ func stale_and_corrupt() -> void:
 	_check(WorldCache.decode(PackedByteArray(), 7).is_empty(), "an empty file is ignored")
 	_check(WorldCache.read("user://no_such_cache.world", 7).is_empty(), "a missing file is ignored")
 	# a corrupt file on disk: the world is made the long way, and is the same world
-	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	var f := FileAccess.open(_file("stale"), FileAccess.WRITE)
 	f.store_buffer(bad)
 	f.close()
-	var g := WorldGenerator.new(7, runner.get("_world_cfg"), WorldCache.read(FILE, 7))
+	var g := WorldGenerator.new(7, runner.get("_world_cfg"), WorldCache.read(_file("stale"), 7))
 	_check(not g.cache_used, "a corrupt file on disk gives a normal world")
 	_check(g.town.spawn_cell == runner.call("_gen", 7).town.spawn_cell, "...with the same start")
-	DirAccess.remove_absolute(FILE)
+	DirAccess.remove_absolute(_file("stale"))
 
 
 func same_world_7() -> void:

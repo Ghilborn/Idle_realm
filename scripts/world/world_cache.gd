@@ -177,28 +177,50 @@ static func write_bytes(path: String, bytes: PackedByteArray) -> bool:
 
 # --- worlds shared between tests (dev: tests/run_tests.gd, tools/warm_test_cache.gd) ------------------------------
 
-## Folder of the test-run world cache (env IDLEREALM_TEST_CACHE, set by tools/check.ps1, which clears it each run).
-## Empty = every test makes its worlds the long way.
+## Folder of the test world cache (env IDLEREALM_TEST_CACHE, set by tools/check.ps1: kept from run to run in
+## .godot/test_worlds, or a fresh folder per run with -ColdCache). Empty = every test makes its worlds the long way.
+## A file's name holds its whole key (the data and world-script hash too), so a change to them starts new files.
 static var test_dir := OS.get_environment("IDLEREALM_TEST_CACHE")
 static var share_on := true  # the runner turns it off for tests that must see a world made from nothing
-static var _asked: Dictionary = {}  # seeds this test has asked for (a second world of a seed is always made the long way)
+## The runner sets it for tests that compare two worlds of one seed: their second world of a seed is made from nothing.
+## Otherwise a second world of a seed comes from the cache too.
+static var again_cold := true
+static var _asked: Dictionary = {}  # seeds this test has asked for
 static var _kept: Array = []  # [WorldGenerator, was it made from a cache]
 
 
 static func test_file(seed_value: int, gen: WorldGenerator = null) -> String:
 	var k := key_for(seed_value, gen)
-	return "%s/s%d_b%d_l%d_c%d_w%d.world" % [test_dir, seed_value, int(k["scale"]), BuildingShape.layout_version, int(k["continent_version"]), int(k["world_size"])]
+	return "%s/s%d_b%d_l%d_c%d_w%d_h%08x.world" % [test_dir, seed_value, int(k["scale"]), BuildingShape.layout_version,
+		int(k["continent_version"]), int(k["world_size"]), int(k["data"]) & 0xFFFFFFFF]
 
 
-## `WorldGenerator.new(seed, cfg)` for tests: made from the test-run cache when there is one (the same world, see
-## WorldCache). The first world of a seed in a test is shared; a second one (a test comparing worlds) is made from nothing.
+## `WorldGenerator.new(seed, cfg)` for tests: made from the test world cache when there is one (the same world, see
+## WorldCache). A second world of a seed in a test that compares worlds (`again_cold`) is made from nothing.
 static func shared(seed_value: int, cfg: Dictionary) -> WorldGenerator:
-	if test_dir == "" or not share_on or _asked.has(seed_value):
-		return WorldGenerator.new(seed_value, cfg)
+	var t0 := Time.get_ticks_usec()
+	if test_dir == "" or not share_on or (again_cold and _asked.has(seed_value)):
+		var cold := WorldGenerator.new(seed_value, cfg)
+		_count("again" if _asked.has(seed_value) and share_on and test_dir != "" else "scratch", t0)
+		return cold
 	_asked[seed_value] = true
-	var gen := WorldGenerator.new(seed_value, cfg, read(test_file(seed_value), seed_value))
+	var data := read(test_file(seed_value), seed_value)
+	var gen := WorldGenerator.new(seed_value, cfg, data)
+	_count("cached" if not data.is_empty() else "scratch", t0)
 	_kept.append(gen)
 	return gen
+
+
+## Test profiling (the runner prints it per test, then clears it): worlds made by `shared`, from scratch or from the
+## cache, or from scratch as a second world of a seed: {"scratch"/"cached"/"again": [count, usec]}. Only the making
+## itself; what a world works out later counts
+## where it happens.
+static var made: Dictionary = {}
+
+
+static func _count(kind: String, t0: int) -> void:
+	var c: Array = made.get(kind, [0, 0])
+	made[kind] = [int(c[0]) + 1, int(c[1]) + Time.get_ticks_usec() - t0]
 
 
 ## After a test: what its worlds learnt goes into the test-run cache when it is more than the file holds.

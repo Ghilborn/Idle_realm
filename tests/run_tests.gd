@@ -373,8 +373,11 @@ func _initialize() -> void:
 ## `-- --only=text[,text...]` runs just the tests whose name contains one of the texts.
 ## `-- --shard=i/n` runs every n-th test starting at i (0-based), so n processes can share the
 ## suite (tools/check.ps1 does this). `-- --pick=3,7,12` runs exactly those test numbers.
+## `-- --list` runs nothing: it prints every test as "TEST<tab>number<tab>script<tab>method<tab>name" (tools/check.ps1
+## and tools/test_select.py read it: the numbers are the ones --pick= takes).
 ## Each test prints how long it took.
 var _only: PackedStringArray = []
+var _listing := false
 var _shard := 0
 var _shards := 1
 var _pick := {}
@@ -396,12 +399,21 @@ func _read_args() -> void:
 		elif a.begins_with("--pick="):
 			for n in a.trim_prefix("--pick=").split(",", false):
 				_pick[int(n)] = true
+		elif a == "--list":
+			_listing = true
 
 
 func _run(test_name: String, fn: Callable) -> void:
 	if not _args_read:
 		_read_args()
 	_index += 1
+	if _listing:
+		var obj := fn.get_object()
+		var script_path := ""
+		if obj != null and obj.get_script() != null:
+			script_path = (obj.get_script() as Script).resource_path
+		print("TEST\t%d\t%s\t%s\t%s" % [_index, script_path, fn.get_method(), test_name])
+		return
 	if not _pick.is_empty() and not _pick.has(_index):
 		return
 	if _index % _shards != _shard:
@@ -418,8 +430,11 @@ func _run(test_name: String, fn: Callable) -> void:
 	WorldGenerator.world_size = WorldGenerator.WORLD_SIZE_DEFAULT
 	BuildingShape.set_layout_version(BuildingShape.CURRENT)  # (reading an old save sets an older layout: no test inherits it from the one before)
 	var before := _failures
+	WorldCache.made = {}
+	_sim_usec = 0
 	var t0 := Time.get_ticks_msec()
 	WorldCache.share_on = not _needs_cold_worlds(test_name)
+	WorldCache.again_cold = _compares_worlds(test_name)
 	fn.call()
 	WorldCache.share_on = true
 	if Time.get_ticks_msec() - t0 > 3000:
@@ -430,12 +445,43 @@ func _run(test_name: String, fn: Callable) -> void:
 	HeroSprites.clear_caches()  # each test builds its own heroes; kept looks pile up to GBs in one process
 	var secs := (Time.get_ticks_msec() - t0) / 1000.0
 	print("%s#%-3d %6.1fs  %s" % ["  PASS  " if _failures == before else "  FAIL  ", _index, secs, test_name])
+	_print_profile(secs)
+
+
+## Where a test's time went (tools/check.ps1 collects these lines into build/test_profile.txt):
+## worlds made from scratch, again from scratch (a second world of a seed) and from the cache (count/seconds), hero
+## simulation (_simulate), the rest (a world's own later work, such as roads and the city, counts here).
+var _sim_usec := 0
+
+
+func _print_profile(secs: float) -> void:
+	var sc: Array = WorldCache.made.get("scratch", [0, 0])
+	var ca: Array = WorldCache.made.get("cached", [0, 0])
+	var ag: Array = WorldCache.made.get("again", [0, 0])
+	var rest := secs - (int(sc[1]) + int(ca[1]) + int(ag[1]) + _sim_usec) / 1e6
+	print("  PROF  #%d scratch=%d/%.1f again=%d/%.1f cached=%d/%.1f sim=%.1f rest=%.1f" % [_index, int(sc[0]),
+		int(sc[1]) / 1e6, int(ag[0]), int(ag[1]) / 1e6, int(ca[0]), int(ca[1]) / 1e6, _sim_usec / 1e6, rest])
+	WorldCache.made = {}
+	_sim_usec = 0
 
 
 ## Tests that must see a world made from nothing (they compare worlds, orders or the work of making one): they never use
 ## the shared test-run world cache (WorldCache.shared).
 const COLD_TEST_WORDS: Array[String] = ["deterministic", "any order", "order of visiting", "order-free", "stepwise", "worker thread",
 	"world cache", "old worlds keep", "jump warmer", "load warm-up", "stream cost", "different seeds"]
+
+
+## Tests that may compare two worlds of one seed (made in the same test): their second world of a seed is made from
+## nothing, not read from the cache again. (World making itself is checked by the COLD_TEST_WORDS tests.)
+const COMPARE_TEST_WORDS: Array[String] = ["repeatab", "same", "unchanged", "untouched", "match", "equal"]
+
+
+func _compares_worlds(test_name: String) -> bool:
+	var n := test_name.to_lower()
+	for w in COMPARE_TEST_WORDS:
+		if n.contains(w):
+			return true
+	return false
 
 
 func _needs_cold_worlds(test_name: String) -> bool:
@@ -486,6 +532,7 @@ func _simulate(hero: Hero, seconds: float) -> Dictionary:
 	var on_plan := func(p: Dictionary) -> void:
 		stats["plans"][p["act"]] = int(stats["plans"].get(p["act"], 0)) + 1
 	hero.plan_changed.connect(on_plan)
+	var t_sim := Time.get_ticks_usec()
 	var dt := 0.1
 	for i in int(seconds / dt):
 		hero.step(dt)
@@ -500,6 +547,7 @@ func _simulate(hero: Hero, seconds: float) -> Dictionary:
 					stats["work"] += dt
 			_: stats["pause"] += dt
 	hero.plan_changed.disconnect(on_plan)
+	_sim_usec += Time.get_ticks_usec() - t_sim
 	return stats
 
 

@@ -130,6 +130,8 @@ static func home(gen: WorldGenerator) -> SettlementTown:
 	t.layout_snapshot = gen.home_layout
 	gen.home_relief = t._relief
 	t._svc_fields = gen.home_fields  # (shared: the walk fields to the services are kept in the world cache)
+	if not t._svc_fields.is_empty():
+		t._make_walk_open()  # (cached fields skip the flood, which makes the ways in: else no service is found from outside)
 	if _home_cache.size() >= 3:
 		_home_cache.clear()
 	_home_cache[gen.world_seed] = t

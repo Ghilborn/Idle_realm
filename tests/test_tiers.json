@@ -1,0 +1,18 @@
+{
+	"_about": "Test tiers for tools/check.ps1 and tools/test_select.py (see the top of each).",
+	"smoke_max_sec": 10,
+	"_smoke_max_sec": "A test that took at most this long last time (or has no time yet) runs in every check.",
+	"budget_min": 5,
+	"_budget_min": "Minutes (on the check's processes) for the tests that reach a change only through the runner's shared helpers; the rest wait for -Full.",
+	"recent_fail_days": 14,
+	"_recent_fail_days": "A test that failed this recently (build/test_history.tsv) runs in every affected check.",
+	"shared_helper_tests": 6,
+	"_shared_helper_tests": "A run_tests.gd helper called by at least this many tests is 'shared' (_spawn_hero, _simulate, ...).",
+	"warn_sec": 120,
+	"_warn_sec": "check.ps1 warns about a test over this many seconds, unless it is listed in slow_ok.",
+	"slow_ok": [],
+	"everything": ["project.godot"],
+	"_everything": "A change to one of these files runs every test.",
+	"ignore": ["docs/", "reference_art/", "tests/test_times.txt", "tools/"],
+	"_ignore": "Changed files under these that are not scripts pick no tests."
+}

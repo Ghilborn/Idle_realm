@@ -1,39 +1,73 @@
-﻿# Runs all automated checks for Idle Realm. Exit code 0 = everything passed.
-#   powershell -ExecutionPolicy Bypass -File tools\check.ps1                # fast check: the quick tests, plus the slow ones
-#                                                                           # that mention a file changed since main, plus the boots
-#   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Full          # everything: every test plus the boots
-#   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Quick         # every test, no boots
-#   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Only "quest,tavern"   # some tests
-# Options: -Jobs N (parallel test processes), -Import (re-import first; needed after
-# adding a class_name script; on by default for a full check), -TimeoutMin N (kill a test process after N minutes).
+﻿# Runs the automated checks for Idle Realm. Exit code 0 = everything that ran passed.
+#   powershell -ExecutionPolicy Bypass -File tools\check.ps1            # affected (default): the tests a change can touch
+#   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Smoke     # smoke: only the quick tests, plus the boots
+#   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Full      # full: every test plus the boots (before a push)
+#   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Quick     # every test, no boots
+#   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Only "quest,tavern"   # the tests whose name holds a text
+#   python tools\test_select.py --list <list> --explain <file ...>      # what a change to these files would run
+# Options: -Jobs N (parallel test processes), -Import (re-import first; needed after adding a class_name script; on for
+# the affected and full checks), -TimeoutMin N (kill a test process after N minutes), -Base <ref> (what "changed" is
+# measured against, default main), -Budget N (minutes for the tests that reach a change only through shared helpers),
+# -ColdCache (a fresh world cache for this run, as before December 2026).
 #
-# Making a world takes 30-50 s, so the tests share them: a test-run world cache (env IDLEREALM_TEST_CACHE, a folder
-# made fresh for each run, see WorldCache.shared) is filled by a warm-up of the usual seeds first (tools/warm_test_cache.gd)
-# and by every long test as it ends. The tests that must see a world made from nothing never use it.
+# Tiers (settings in tests/test_tiers.json, the picking in tools/test_select.py):
+#   smoke     every test that took at most smoke_max_sec last time (and any new test).
+#   affected  smoke + the tests whose own code names a changed file (a changed data file, image or shader counts as a
+#             change to the scripts that name it; a changed test function picks its tests) + recent failures + the
+#             tests that reach a change only through the runner's shared helpers, cheapest first within -Budget.
+#             It lists what it picked and why, and what it left for the full check.
+#   full      everything. Run it before every push to origin/main.
 #
-# The tests are split across several Godot processes at once, balanced by how long each took
-# last time (tests/test_times.txt, rewritten after every run), while the boot checks run beside
-# them.
+# Making a world takes 30-50 s, so the tests share them through a world cache (env IDLEREALM_TEST_CACHE, see
+# WorldCache.shared), kept between runs in .godot/test_worlds: a cache file's name holds its key (data files and world
+# scripts hashed), so a change to them starts new files; files unused for 14 days are removed. The usual seeds are
+# warmed first (tools/warm_test_cache.gd; a warm seed is skipped). The tests that must see a world made from nothing
+# never use it.
+#
+# The tests are split across several Godot processes, balanced by how long each took last time (tests/test_times.txt),
+# while the boot checks run beside them. Each run adds its results to build/test_history.tsv (recent failures are
+# always re-run by the affected check) and where each test's time went to build/test_profile.txt.
 param(
     [switch]$Quick,
     [switch]$Full,
-    [double]$SlowSec = 60,  # a test that took longer than this last time is "slow" (the fast check runs it only when related to a change)
+    [switch]$Smoke,
     [string]$Only = '',
     [int]$Jobs = 8,
     [int]$TimeoutMin = 40,
     [string]$WarmSeeds = '4242,7,1618,555,77,42,808,12,31',
+    [string]$Base = 'main',
+    [double]$Budget = -1,
+    [switch]$ColdCache,
     [switch]$Import
 )
 $ErrorActionPreference = 'Continue'
 $godot = 'C:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 $project = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $timesFile = Join-Path $project 'tests\test_times.txt'
+$tiersFile = Join-Path $project 'tests\test_tiers.json'
+$buildDir = Join-Path $project 'build'
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('idlerealm_check_' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Force $tmp | Out-Null
+New-Item -ItemType Directory -Force $tmp, $buildDir | Out-Null
 $failed = $false
-$env:IDLEREALM_TEST_CACHE = Join-Path $tmp 'worldcache'
 $errPattern = 'SCRIPT ERROR|Parse Error|^ERROR:|Failed to load script'
 $started = Get-Date
+$mode = if ($Only -ne '') { 'only' } elseif ($Full) { 'full' } elseif ($Quick) { 'quick' } elseif ($Smoke) { 'smoke' } else { 'affected' }
+$tiers = @{ smoke_max_sec = 10; budget_min = 5; warn_sec = 120 }
+if (Test-Path $tiersFile) {
+    $j = Get-Content -Raw $tiersFile | ConvertFrom-Json
+    foreach ($p in $j.PSObject.Properties) { $tiers[$p.Name] = $p.Value }
+}
+if ($Budget -ge 0) { $tiers['budget_min'] = $Budget }
+
+# The world cache: kept between runs, or fresh for this run (-ColdCache).
+if ($ColdCache) {
+    $env:IDLEREALM_TEST_CACHE = Join-Path $tmp 'worldcache'
+} else {
+    $env:IDLEREALM_TEST_CACHE = Join-Path $project '.godot\test_worlds'
+    New-Item -ItemType Directory -Force $env:IDLEREALM_TEST_CACHE | Out-Null
+    Get-ChildItem $env:IDLEREALM_TEST_CACHE -File | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-14) -or $_.Name -like '*.tmp' } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+}
 
 function Test-Output([string]$label, [string[]]$lines) {
     # Godot prints script problems as "SCRIPT ERROR", "Parse Error" or "ERROR:" lines.
@@ -87,13 +121,13 @@ function Read-Godot([string]$name) {
     return $lines
 }
 
-if ($Import -or (-not $Quick -and $Only -eq '')) {
+if ($Import -or $mode -eq 'affected' -or $mode -eq 'full') {
     Write-Host '== Importing project ==' -ForegroundColor Cyan
     $out = & $godot --headless --path $project --import 2>&1 | ForEach-Object { "$_" }
     if (-not (Test-Output 'import' $out)) { $failed = $true }
 }
 
-# --- Warm the test-run world cache: the usual seeds, a few worlds per process, all at once -------------
+# --- Warm the world cache: the usual seeds (a warm one is skipped), a few per process, all at once -------------
 if ($WarmSeeds -ne '') {
     $seedList = @($WarmSeeds -split ',')
     $warmProcs = @()
@@ -102,18 +136,35 @@ if ($WarmSeeds -ne '') {
         $mine = @(); for ($j = $i; $j -lt $seedList.Count; $j += $n) { $mine += $seedList[$j] }
         $warmProcs += @{ name = "warm$i"; p = (Start-Godot "warm$i" @('--headless', '--path', $project, '--script', 'res://tools/warm_test_cache.gd', '--', ('--seeds=' + ($mine -join ',')))) }
     }
+    # The runner lists its tests meanwhile (their numbers are what --pick= takes).
+    $lister = Start-Godot 'list' @('--headless', '--path', $project, '--script', 'res://tests/run_tests.gd', '--', '--list')
     Write-Host ("== Warming the world cache ({0} seeds) ==" -f $seedList.Count) -ForegroundColor Cyan
     Wait-Godot $warmProcs 10
+    $warmed = 0
     foreach ($pr in $warmProcs) {
         $lines = Read-Godot $pr.name
+        $warmed += @($lines | Where-Object { $_ -match '^warmed seed' }).Count
         if (($pr.p.ExitCode -ne 0) -or -not (Test-Output $pr.name $lines)) { $failed = $true; Show-ExitFailure $pr.name $pr.p.ExitCode $lines }
     }
+    Write-Host ("  {0} made, {1} warm already" -f $warmed, ($seedList.Count - $warmed))
+} else {
+    $lister = Start-Godot 'list' @('--headless', '--path', $project, '--script', 'res://tests/run_tests.gd', '--', '--list')
+}
+Wait-Godot @(@{ name = 'list'; p = $lister }) 5
+$listLines = Read-Godot 'list'
+$listFile = Join-Path $tmp 'tests.txt'
+$listLines | Set-Content -Encoding utf8 $listFile
+$names = @{}
+foreach ($l in $listLines) { if ($l -match '^TEST\t(\d+)\t[^\t]*\t[^\t]*\t(.+)$') { $names[[int]$Matches[1]] = $Matches[2] } }
+$count = $names.Count
+if ($count -eq 0 -or -not (Test-Output 'list' $listLines)) {
+    Write-Host 'The test runner could not list its tests:' -ForegroundColor Red
+    $listLines | Select-Object -Last 20 | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+    Write-Host 'CHECK FAILED' -ForegroundColor Red; exit 1
 }
 
-# --- Share the tests out --------------------------------------------------------------------
-# The tests, in the order run_tests.gd runs them (their numbers are positions in this list).
-$names = @(Select-String -Path (Join-Path $project 'tests\run_tests.gd') -Pattern '^\s*_run\("([^"]+)"' | ForEach-Object { $_.Matches[0].Groups[1].Value })
-$count = $names.Count
+# --- Pick the tests --------------------------------------------------------------------------------------------
 # Known times (name -> seconds) from earlier runs; a test with no time yet counts as 5 s.
 $known = @{}
 if (Test-Path $timesFile) {
@@ -122,50 +173,52 @@ if (Test-Path $timesFile) {
     }
 }
 function Get-Cost([int]$i) { if ($known.ContainsKey($names[$i])) { $known[$names[$i]] } else { 5.0 } }
-# The fast check leaves out the slow tests (over $SlowSec s last time) unless they are related to what changed since main:
-# a changed script's class name (or file name), or a data file's name, appears in the test's own code (its run_tests.gd
-# function or tests/test_*.gd file). Related is a good guess, not a proof: -Full runs everything. Every skipped test is listed.
-$selected = @(0..($count - 1))
-$fast = (-not $Full) -and (-not $Quick) -and ($Only -eq '')
-if ($fast) {
-    Push-Location $project
-    $changed = @(& git diff --name-only main 2>$null) + @(& git ls-files -o --exclude-standard 2>$null)
-    Pop-Location
-    $tokens = @()
-    foreach ($f in $changed) {
-        if ($f -match '\.(gd|json|tscn)$' -and $f -notmatch '^(docs|tests/test_times)') {
-            $tokens += [IO.Path]::GetFileNameWithoutExtension($f)
-            if ($f -like '*.gd' -and (Test-Path (Join-Path $project $f))) {
-                $cn = Select-String -Path (Join-Path $project $f) -Pattern '^class_name\s+(\w+)' | Select-Object -First 1
-                if ($cn) { $tokens += $cn.Matches[0].Groups[1].Value }
+$all = @(0..($count - 1))
+$selected = $all
+$deferred = @()
+switch ($mode) {
+    'only' {
+        $words = @($Only.ToLower() -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        $selected = @($all | Where-Object { $nm = $names[$_].ToLower(); @($words | Where-Object { $nm.Contains($_) }).Count -gt 0 })
+        Write-Host ("== {0} of {1} tests match -Only ==" -f $selected.Count, $count) -ForegroundColor Cyan
+    }
+    'smoke' {
+        $selected = @($all | Where-Object { -not $known.ContainsKey($names[$_]) -or $known[$names[$_]] -le [double]$tiers['smoke_max_sec'] })
+        Write-Host ("== Smoke check: {0} of {1} tests (those under {2} s) ==" -f $selected.Count, $count, $tiers['smoke_max_sec']) -ForegroundColor Cyan
+    }
+    'affected' {
+        $py = Get-Command python -ErrorAction SilentlyContinue
+        $pick = $null
+        if ($py) {
+            $json = & python -I (Join-Path $project 'tools\test_select.py') --list $listFile --base $Base --jobs $Jobs `
+                --budget $tiers['budget_min'] 2>&1 | Out-String
+            try { $pick = $json | ConvertFrom-Json } catch { Write-Host "test_select.py failed:`n$json" -ForegroundColor Red }
+        } else {
+            Write-Host 'python not found: running every test' -ForegroundColor Yellow
+        }
+        if ($pick -ne $null) {
+            $why = @{}
+            foreach ($p in $pick.selected.PSObject.Properties) { $why[[int]$p.Name] = $p.Value }
+            $selected = @($all | Where-Object { $why.ContainsKey($_) })
+            $deferred = @($pick.deferred.PSObject.Properties | ForEach-Object { [int]$_.Name })
+            $secs = ($selected | ForEach-Object { Get-Cost $_ } | Measure-Object -Sum).Sum
+            Write-Host ("== Affected check: {0} of {1} tests, about {2:N0} min on {3} processes ({4} changed files since {5}) ==" -f `
+                $selected.Count, $count, ($secs / 60 / $Jobs), $Jobs, @($pick.changed).Count, $Base) -ForegroundColor Cyan
+            $smokeN = @($selected | Where-Object { $why[$_] -eq 'smoke' }).Count
+            Write-Host ("  {0} smoke tests; picked for the change:" -f $smokeN)
+            $selected | Where-Object { $why[$_] -ne 'smoke' } | Sort-Object { -(Get-Cost $_) } | ForEach-Object {
+                Write-Host ("    #{0,-3} {1,6:N1}s  {2}  [{3}]" -f $_, (Get-Cost $_), $names[$_], $why[$_])
+            }
+            if ($deferred.Count -gt 0) {
+                $dsecs = ($deferred | ForEach-Object { Get-Cost $_ } | Measure-Object -Sum).Sum
+                Write-Host ("  left for the full check (over the {0}-min budget, {1:N0} s): {2}" -f $tiers['budget_min'], $dsecs, `
+                    (($deferred | ForEach-Object { $names[$_] }) -join '; ')) -ForegroundColor DarkGray
             }
         }
     }
-    $tokens = @($tokens | Where-Object { $_.Length -ge 4 -and $_ -ne 'run_tests' } | Sort-Object -Unique)
-    $runnerText = Get-Content -Raw (Join-Path $project 'tests\run_tests.gd')
-    $bodies = @{}
-    foreach ($m in [regex]::Matches($runnerText, '(?ms)^func (\w+)\(.*?(?=^func |\z)')) { $bodies[$m.Groups[1].Value] = $m.Value }
-    $fileText = @{}
-    $related = @{}
-    $runLines = @(Select-String -Path (Join-Path $project 'tests\run_tests.gd') -Pattern '^\s*_run\("([^"]+)",\s*(.*)\)\s*$')
-    foreach ($l in $runLines) {
-        $nm = $l.Matches[0].Groups[1].Value; $fn = $l.Matches[0].Groups[2].Value
-        $text = $fn
-        if ($fn -match '^_\w+$' -and $bodies.ContainsKey($fn)) { $text = $bodies[$fn] }
-        elseif ($fn -match 'res://tests/(test_\w+\.gd)') {
-            $tf = $Matches[1]
-            if (-not $fileText.ContainsKey($tf)) { $fileText[$tf] = Get-Content -Raw (Join-Path $project "tests\$tf") }
-            $text = $fileText[$tf]
-        }
-        $text = $text -replace 'WorldCache.shared', 'WorldGenerator.new'  # (the tests' own way of making a world)
-        foreach ($tk in $tokens) { if ($text -match ('\b' + [regex]::Escape($tk) + '\b')) { $related[$nm] = $tk; break } }
-    }
-    $selected = @(0..($count - 1) | Where-Object { (Get-Cost $_) -le $SlowSec -or $related.ContainsKey($names[$_]) })
-    $skipped = @(0..($count - 1) | Where-Object { $selected -notcontains $_ })
-    Write-Host ("== Fast check: {0} of {1} tests ({2} slow ones skipped; -Full runs them) ==" -f $selected.Count, $count, $skipped.Count) -ForegroundColor Cyan
-    Write-Host ("  {0} names from changed files; slow tests kept as related: {1}" -f $tokens.Count, (($selected | Where-Object { (Get-Cost $_) -gt $SlowSec } | ForEach-Object { $names[$_] + ' [' + $related[$names[$_]] + ']' }) -join '; '))
-    Write-Host ("  skipped: " + (($skipped | ForEach-Object { $names[$_] }) -join '; ')) -ForegroundColor DarkGray
+    default { Write-Host ("== {0} check: all {1} tests ==" -f (Get-Culture).TextInfo.ToTitleCase($mode), $count) -ForegroundColor Cyan }
 }
+
 # Longest first, each to the least-loaded process.
 $shards = @()
 for ($i = 0; $i -lt $Jobs; $i++) { $shards += , @{ load = 0.0; tests = New-Object System.Collections.ArrayList } }
@@ -180,7 +233,6 @@ $procs = @()
 for ($i = 0; $i -lt $Jobs; $i++) {
     if ($shards[$i].tests.Count -eq 0) { continue }
     $userArgs = @('--', ('--pick=' + ($shards[$i].tests -join ',')))
-    if ($Only -ne '') { $userArgs += ('--only=' + $Only) }
     $procs += @{ name = "tests$i"; p = (Start-Godot "tests$i" (@('--headless', '--path', $project, '--script', 'res://tests/run_tests.gd') + $userArgs)) }
 }
 
@@ -188,7 +240,7 @@ for ($i = 0; $i -lt $Jobs; $i++) {
 # Boot a fresh game into a scratch save, then boot again to load it and catch up on two
 # pretend hours away. The player's own save is never touched. (One after the other.)
 $boot = $null
-if (-not $Quick -and $Only -eq '') {
+if ($mode -ne 'quick' -and $mode -ne 'only') {
     $bootScript = Join-Path $tmp 'boot.ps1'
     @"
 & '$godot' --headless --path '$project' --quit-after 300 -- --save-file=check.dat --new *>&1 | ForEach-Object { "`$_" }
@@ -206,12 +258,15 @@ $passed = 0
 $failedTests = @()
 $checks = 0
 $timing = @()
+$prof = @()
 foreach ($pr in $procs) {
     $lines = Read-Godot $pr.name
     foreach ($l in $lines) {
         if ($l -match '^\s+(PASS|FAIL)\s+#(\d+)\s+([\d.]+)s\s+(.*)$') {
-            $timing += [pscustomobject]@{ i = [int]$Matches[2]; s = [double]$Matches[3]; name = $Matches[4] }
+            $timing += [pscustomobject]@{ i = [int]$Matches[2]; s = [double]$Matches[3]; name = $Matches[4]; ok = ($Matches[1] -eq 'PASS') }
             if ($Matches[1] -eq 'PASS') { $passed++ } else { $failedTests += $Matches[4] }
+        } elseif ($l -match '^\s+PROF\s+#(\d+)\s+(.*)$') {
+            $prof += [pscustomobject]@{ i = [int]$Matches[1]; text = $Matches[2] }
         } elseif ($l -match '^\s+\[') {
             Write-Host $l -ForegroundColor Red
         } elseif ($l -match 'ALL TESTS PASSED \((\d+) checks\)|out of (\d+)$') {
@@ -223,8 +278,10 @@ foreach ($pr in $procs) {
     if (-not (Test-Output $pr.name $lines)) { $failed = $true }
 }
 $ran = $passed + $failedTests.Count
-if ($Only -eq '' -and $ran -lt $selected.Count) {
-    Write-Host ("Only {0} of {1} tests reported back (a test process crashed?)" -f $ran, $selected.Count) -ForegroundColor Red
+if ($ran -lt $selected.Count) {
+    $got = @{}; foreach ($t in $timing) { $got[$t.i] = $true }
+    Write-Host ("Only {0} of {1} tests reported back (a test process crashed?); missing: {2}" -f $ran, $selected.Count, `
+        (($selected | Where-Object { -not $got.ContainsKey($_) } | ForEach-Object { $names[$_] }) -join '; ')) -ForegroundColor Red
     $failed = $true
 }
 if ($failedTests.Count -gt 0) {
@@ -233,10 +290,33 @@ if ($failedTests.Count -gt 0) {
 }
 Write-Host ("  {0} tests passed, {1} failed, {2} checks" -f $passed, $failedTests.Count, $checks)
 $timing | Sort-Object s -Descending | Select-Object -First 5 | ForEach-Object { Write-Host ("  slowest: {0,6:N1}s  {1}" -f $_.s, $_.name) }
-# Remember the times for balancing next run (keep old ones for tests that didn't run).
+# Time budget: a test with no time before that took over smoke_max_sec, and any test over warn_sec.
+foreach ($t in $timing) {
+    if (-not $known.ContainsKey($t.name) -and $t.s -gt [double]$tiers['smoke_max_sec']) {
+        Write-Host ("  new test over the {0} s budget ({1:N0} s): {2} - make it cheaper, or say why in tests/test_tiers.json 'slow_ok'" -f `
+            $tiers['smoke_max_sec'], $t.s, $t.name) -ForegroundColor Yellow
+    } elseif ($t.s -gt [double]$tiers['warn_sec'] -and @($tiers['slow_ok']) -notcontains $t.name) {
+        Write-Host ("  over {0} s ({1:N0} s): {2}" -f $tiers['warn_sec'], $t.s, $t.name) -ForegroundColor DarkYellow
+    }
+}
+# Where each test's time went (worlds from scratch / from the cache, hero simulation, the rest): build/test_profile.txt.
+if ($prof.Count -gt 0) {
+    $secsOf = @{}; foreach ($t in $timing) { $secsOf[$t.i] = $t.s }
+    $prof | Sort-Object { -$secsOf[$_.i] } | ForEach-Object {
+        ('{0,7:N1}s  {1,-66}  {2}' -f $secsOf[$_.i], $_.text, $names[$_.i])
+    } | Set-Content -Encoding utf8 (Join-Path $buildDir 'test_profile.txt')
+}
+# History (build/test_history.tsv): date, commit, mode, PASS/FAIL, test, seconds.
+$commit = (& git -C $project rev-parse --short HEAD 2>$null)
+$stamp = (Get-Date).ToString('s')
+$timing | ForEach-Object {
+    "{0}`t{1}`t{2}`t{3}`t{4}`t{5}" -f $stamp, $commit, $mode, $(if ($_.ok) { 'PASS' } else { 'FAIL' }), $_.name,
+        $_.s.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture)
+} | Add-Content -Encoding utf8 (Join-Path $buildDir 'test_history.tsv')
+# Remember the times for balancing next run (keep old ones for tests that didn't run), in test order.
 foreach ($t in $timing) { $known[$t.name] = $t.s }
 if ($known.Count -gt 0) {
-    $names | Where-Object { $known.ContainsKey($_) } | ForEach-Object {
+    $all | ForEach-Object { $names[$_] } | Where-Object { $known.ContainsKey($_) } | ForEach-Object {
         $known[$_].ToString('0.0', [Globalization.CultureInfo]::InvariantCulture) + "`t" + $_
     } | Set-Content -Encoding utf8 $timesFile
 }
@@ -250,6 +330,9 @@ if ($boot -ne $null) {
 }
 
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
-Write-Host ("Took {0:N0} s" -f ((Get-Date) - $started).TotalSeconds)
+Write-Host ("{0} check took {1:N0} s" -f $mode, ((Get-Date) - $started).TotalSeconds)
+if ($mode -eq 'affected' -and $deferred.Count -gt 0 -and -not $failed) {
+    Write-Host ("  ({0} related tests were left for the full check: run -Full before pushing)" -f $deferred.Count) -ForegroundColor DarkGray
+}
 if ($failed) { Write-Host 'CHECK FAILED' -ForegroundColor Red; exit 1 }
 Write-Host 'CHECK PASSED' -ForegroundColor Green

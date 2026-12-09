@@ -148,7 +148,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 ## Milestone 13c — Play-test round 2
 
 - [x] 30% slower walking and animation; half as many gathering swings, each finding twice as much.
-- [x] No mining or chopping inside towns and villages; mined-out rocks vanish until they regrow.
+- [x] No chopping or fishing inside towns and villages (owner 2026-12-08: rock may be mined anywhere, city land included); mined-out rocks vanish until they regrow.
 - [x] Smelting (UO style): ore becomes ingots at a forge using Mining; Blacksmithing uses ingots; spare ingots sold when gold is short.
 - [x] Tool wear: pickaxes and hatchets break after 150 swings; the Blacksmith repairs worn ones.
 - [x] The hero holds a pickaxe while mining and a hatchet while chopping.

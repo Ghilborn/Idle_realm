@@ -124,7 +124,7 @@ func _initialize() -> void:
 	_run("gates: a hero outside the wall reaches a spot on the far side outside it", preload("res://tests/test_gates_outside.gd").new(self).outside_to_outside)
 	_run("gates: a hero in the city goes out by a gate to a dungeon outside the wall", preload("res://tests/test_gates_outside.gd").new(self).dungeon_from_inside)
 	_run("explore: a far goal behind a dead-end gate is reached by the coarse route", preload("res://tests/test_far_explore.gd").new(self).far_goal_past_dead_end_gate)
-	_run("work life: no gathering in town, ore veins regrow, tools wear, ledger, carry on", _test_work_life)
+	_run("work life: no chopping or fishing in town, ore veins regrow, tools wear, ledger, carry on", _test_work_life)
 	_run("item and gold changes show as feed lines in rarity colours", _test_item_popups)
 	_run("towns have organic outlines: lumpy, enclosing everything, with a fading edge", _test_town_outline)
 	_run("HUD elements can be dragged anywhere and stay on screen", _test_hold_drag)
@@ -171,6 +171,7 @@ func _initialize() -> void:
 	_run("weapon and off hand change at most once every five minutes", _test_hand_swap_cooldown)
 	_run("dungeon orders: a new level is searched for the way down, not left straight away", _test_dungeon_order_delve)
 	_run("mining career: off to mines and caves to dig; mines have no walls", _test_mining_career)
+	_run("ore search: the mountain foot sought has rock that can be mined", _test_ore_search_foot)
 	_run("boss beaten: out of the dungeon, and not back for 24 hours", _test_boss_down_leave)
 	_run("item lines in rarity colours, the mine smelter, and the pack mule", _test_items_smelter_mule)
 	_run("the ore ladder: 13 metals, everyday copper and iron, tinted icons", _test_ore_ladder)
@@ -3200,15 +3201,15 @@ func _ground_blend() -> void:
 func _test_work_life() -> void:
 	var clear_before := _mountains_near_town()
 	var g := _gen(4242)
-	# No gathering inside the town.
+	# No gathering inside the town but mining (owner 2026-12-08: rock on the city's land may be mined).
 	var town_nodes := 0
 	var r := g.town.clearing.grow(2)
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			var c := Vector2i(x, y)
-			if g.town.contains(c) and Gathering.kind_at(g, c) != "":
+			if g.town.contains(c) and Gathering.kind_at(g, c) not in ["", "mining"]:
 				town_nodes += 1
-	_check(town_nodes == 0, "%d gatherable cells inside the town" % town_nodes)
+	_check(town_nodes == 0, "%d trees or fishing spots gatherable inside the town" % town_nodes)
 	# A mined-out mountain face stays put, gives nothing, and its ore comes back in time.
 	var quarry := _find_quarry(g, Vector2i(160, 160), 400)
 	var h := _spawn_hero(4242, quarry, {"explore": 0, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
@@ -3869,7 +3870,8 @@ func _test_map_details() -> void:
 				rock = face + d
 		world.exploration.reveal(rock, 3)
 		var m := MapView.describe_cell(world, hero, rock)
-		_check(m[0] == "Mountain" and m.any(func(l: String) -> bool: return l.contains("mountain")), "a mountain tile says so: %s" % [m])
+		# (The nearest quarry may be on a town's land, mined since owner 2026-12-08: then the town's name comes first.)
+		_check((m[0] == "Mountain" or m.has("Terrain: mountain")) and m.any(func(l: String) -> bool: return l.contains("mountain")), "a mountain tile says so: %s" % [m])
 	world.free()
 
 
@@ -5598,6 +5600,35 @@ func _test_dungeon_order_delve() -> void:
 		hero.bag.add("copper_ore")
 	var top2 := int(hero.brain.candidates()[0]["act"])
 	_check(top2 in [Brain.Act.LEAVE, Brain.Act.BANK, Brain.Act.TRADE], "a full bag takes them out to sell (top: %s)" % Brain.ACT_NAMES[top2])
+	world.free()
+
+
+## Seen on seed 1755788042: the home city's land (a wide square) took in the nearest mountain, whose
+## rock could not be mined then, yet the ore search kept sending the hero to its foot, "Looking for ore" for ever.
+func _test_ore_search_foot() -> void:
+	var g := WorldCache.shared(4242, _world_cfg)
+	var mineable := func(c: Vector2i) -> bool: return Gathering.kind_at(g, c) == "mining"
+	var rock := g.mountains.nearest_rock(Vector2i.ZERO, 700, 8, mineable)
+	_check(rock.x != 99999 and bool(mineable.call(rock)), "nearest_rock with a filter gives mineable rock: %s" % [rock])
+	# Owner 2026-12-08: rock on the city's land may be mined too.
+	var b: Rect2i = g.town.bounds
+	for y in range(b.position.y, b.end.y, 6):
+		for x in range(b.position.x, b.end.x, 6):
+			var c := Vector2i(x, y)
+			if g.tile_at(c) == WorldGenerator.Tile.ROCK and g.mountains.is_rock(c):
+				_check(bool(mineable.call(c)), "mountain rock on the town's land at %s can't be mined" % [c])
+	# A hero by the edge of the city's land heads for a foot with mineable rock beside it.
+	var sw := _spawn_hero(4242, Vector2i(b.position.x + 4, b.end.y - 4), {"gather": 80.0, "mining": 100.0}, [], {}, true)
+	var world: WorldMap = sw[0]
+	var hero: Hero = sw[1]
+	var foot := hero.brain._mountain_foot()
+	if foot.x != 99999:
+		var near_ore := false
+		for dy in range(-13, 14):
+			for dx in range(-13, 14):
+				if bool(mineable.call(foot + Vector2i(dx, dy))):
+					near_ore = true
+		_check(near_ore, "the mountain foot %s has no mineable rock near it" % [foot])
 	world.free()
 
 

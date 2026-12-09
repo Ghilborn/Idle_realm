@@ -34,9 +34,9 @@ func _init() -> void:
 func learn(world: WorldMap, cells: Array[Vector2i]) -> void:
 	var town := world.generator.town
 	for c in cells:
-		if town.contains(c):
-			continue  # nothing to gather in the city (see Gathering.kind_at)
 		var t := world.tile_cached(c)
+		if town.contains(c) and t != WorldGenerator.Tile.ROCK:
+			continue  # nothing but rock to gather in the city (see Gathering.kind_at)
 		if t == WorldGenerator.Tile.WALL and Dungeons.is_dungeon(c):
 			t = WorldGenerator.Tile.ROCK  # mineable mine/cave walls count as rock
 		if not _nodes.has(t):

@@ -1015,6 +1015,10 @@ func _begin_work() -> void:
 			_go_to_bed()
 		_set_activity(_work_text())
 	else:
+		if act == Brain.Act.SEARCH_ORE:
+			# Reached the mountain foot without finding ore to mine: not this foot again for a while
+			# (else the brain sends the hero straight back to it, looking for ore for ever).
+			memory.blacklist(plan["dest"], clock, 600.0)
 		_finish_plan()
 
 

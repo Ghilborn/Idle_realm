@@ -9,13 +9,15 @@ extends Node2D
 ## inner cells (TerrainArt), so there are no seams. What is drawn is the paving outside the curve, as a
 ## polygon textured with the cell's own paving tile, on top of the grass and below everything standing.
 ## Segments come from IslandCurve (a smooth curve of constant width and height, always inside the blocked
-## cells). Y-sorted on its cell like everything else; the cell is blocked (SettlementTown makes it a prop),
-## so the hero passes in front of or behind each piece.
+## cells). Drawn with the ground, below everything that stands (see setup).
 
 const KERB_TOP := "res://assets/rendered/kerb/kerb_top.png"
 const KERB_SIDE := "res://assets/rendered/kerb/kerb_side.png"
 ## How far above its place the paving node sits for sorting (it draws itself back down by the same).
 const PAVING_SORT := 65536.0
+## The kerb node sits this far up the screen for sorting (and draws itself back down): after every neighbour's paving (which is
+## PAVING_SORT up), before every walker and prop.
+const KERB_SORT := 32768.0
 const BLOCKS_PER_TILE := 0.7777  # texture periods (3 blocks) per tile unit: one period is 108 voxels of 1/84 tile
 
 static var _tex_top: Texture2D
@@ -56,6 +58,11 @@ func setup(world: WorldMap, the_cell: Vector2i, level: int, piece: Dictionary) -
 			_tex_top = load(KERB_TOP) as Texture2D
 			_tex_side = load(KERB_SIDE) as Texture2D
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	# A kerb is a 6 px lip on the ground, not something that stands: it is drawn with the ground (after its paving, before every
+	# walker and prop), so it never covers the hero's feet however he stands beside it (the draw-order audit,
+	# tools/draw_order_audit.gd, found stones cut across his boots at every sub-cell spot of a kerb cell and its neighbours).
+	y_sort_enabled = true
+	position.y -= KERB_SORT
 	# (an edge cell the outline never touches, a corner of the island's cell box, has no grass polygon: it is all paving)
 	var look := TerrainArt.paving_patch(world.generator, cell)
 	if not look.is_empty():
@@ -64,7 +71,7 @@ func setup(world: WorldMap, the_cell: Vector2i, level: int, piece: Dictionary) -
 		# screen", so it is drawn before every walker and prop: paving never covers anyone's feet.
 		y_sort_enabled = true
 		pav.z_index = 0
-		pav.position = Vector2(0, -_lift - PAVING_SORT)
+		pav.position = Vector2(0, -_lift - (PAVING_SORT - KERB_SORT))  # (relative to the kerb, which sits KERB_SORT up)
 		pav.drop = PAVING_SORT
 		pav.texture = look.get("texture")
 		pav.scale_px = float(look.get("scale", 1.0))
@@ -141,6 +148,7 @@ func _shade(n: Vector2) -> Color:
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2(0, KERB_SORT))
 	var h := _height
 	var art := _tex_top != null and _tex_side != null
 	var u := _u0

@@ -130,7 +130,11 @@ static var indoors_version := 0
 static func hidden_indoors(c: Vector2i) -> bool:
 	for r in _with_interior:
 		if covers(r, c):
-			return r != _inside
+			if r == _inside:
+				return false
+			# A building cut away in front of the hero shows the people inside (owner 2026-12-08).
+			var h: Variant = _holders.get(r)  # (may have been freed: not typed)
+			return not (is_instance_valid(h) and (h as Building)._cut_away())
 	return false
 
 
@@ -302,6 +306,7 @@ func _apply_cover(on: bool) -> void:
 	for ch in get_children():
 		if ch is Building:
 			(ch as Building).queue_redraw()
+	indoors_version += 1  # (the people inside show while it is cut away: hidden_indoors)
 	_hero_moved()
 
 

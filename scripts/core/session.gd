@@ -306,8 +306,8 @@ var _screen: LoadingScreen
 
 
 ## Shows (or updates) the full-screen loading screen (LoadingScreen). `done` is how far it is (0..1); `title` and
-## `step` say what is going on (the screen's own words stay as they are).
-func show_loading(_title: String, _step: String, done: float) -> void:
+## `step` say what is going on (the step is shown under the bar).
+func show_loading(_title: String, step: String, done: float) -> void:
 	if _loading == null:
 		_loading = CanvasLayer.new()
 		_loading.layer = 120  # over the menu and the game's HUD
@@ -318,6 +318,8 @@ func show_loading(_title: String, _step: String, done: float) -> void:
 	if not _loading.visible:
 		_screen.begin()
 	_screen.set_done(done)
+	if step != "":
+		_screen.set_step(step)
 	_loading.visible = true
 
 

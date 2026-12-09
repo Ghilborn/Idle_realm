@@ -222,7 +222,7 @@ static func _pick(weights: Dictionary, rng: RandomNumberGenerator) -> String:
 static func _gather(hero: Hero, kind: String, dt: float, carry: float, out: Dictionary, rng: RandomNumberGenerator) -> float:
 	var gen := hero.world().generator
 	var skill := hero.skills.value(kind)
-	var swing := Gathering.swing_seconds(skill, hero.story.bonus("gather_speed"))
+	var swing := Gathering.swing_seconds(skill, hero.story.bonus("gather_speed"), kind)
 	var swings := dt * 0.8 / swing + carry  # a fifth of the time goes on walking between nodes
 	var n := int(swings)
 	var danger: int = {"lumberjacking": 1, "fishing": 1}.get(kind, 2)  # mining happens in the hills and peaks

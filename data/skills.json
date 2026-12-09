@@ -29,7 +29,7 @@
 		{ "id": "swordsmanship", "name": "Swordsmanship", "group": "Combat", "active_from": 5, "text": "Hit harder and more often with blades." },
 		{ "id": "mace_fighting", "name": "Mace Fighting", "group": "Combat", "active_from": 5, "text": "Crush armor with maces, hammers and staves." },
 		{ "id": "archery", "name": "Archery", "group": "Combat", "active_from": 5, "text": "Shoot farther and truer." },
-		{ "id": "wrestling", "name": "Wrestling", "group": "Combat", "active_from": 5, "text": "Fight with bare hands: grapples, throws and holds. Used whenever no weapon is wielded (a spellbook leaves the hands free)." },
+		{ "id": "wrestling", "name": "Wrestling", "group": "Combat", "active_from": 5, "text": "Fight with bare hands: grapples, throws and holds. Used whenever no weapon is wielded." },
 		{ "id": "tactics", "name": "Tactics", "group": "Combat", "active_from": 5, "text": "Know where to strike: more damage with any weapon." },
 		{ "id": "defense", "name": "Defense", "group": "Combat", "active_from": 5, "text": "Block and dodge to take less damage." },
 		{ "id": "parrying", "name": "Parrying", "group": "Combat", "active_from": 5, "text": "Turn blows aside with a shield (or, less well, a one-handed weapon): less physical damage taken, and at 30/60/80/100 deflections, counter attacks, shield bashes and perfect parries." },

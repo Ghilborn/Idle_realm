@@ -3,7 +3,7 @@ extends SceneTree
 ## reports every A -> B -> A -> B run of plan changes where each plan lasted under --short seconds.
 ##   Godot --headless --path . --script res://tools/sim_flipflop.gd -- --order=combat:dungeons --hours=1.5 --seed=7
 ## --order: free | combat:kill|dungeons|pois | scouting:roam|towns|dungeons|mines|pois | career:<name>
-## Extra: --gather-own, --gold=N, --class=fighter|archer|mage...  Env SIMLOG=1 (plans, log lines), SIMSLOW=1 (steps over 60 ms, by part).
+## Extra: --start=wild (out in the country), --gather-own, --gold=N, --class=fighter|archer|mage...  Env SIMLOG=1 (plans, log lines), SIMSLOW=1 (steps over 60 ms, by part).
 
 func _init() -> void:
 	var hours := 1.5
@@ -15,6 +15,7 @@ func _init() -> void:
 	var task := ""
 	var short := 25.0
 	var horse_breed := ""
+	var start := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--hours="):
 			hours = float(a.trim_prefix("--hours="))
@@ -28,6 +29,8 @@ func _init() -> void:
 			gold = int(a.trim_prefix("--gold="))
 		elif a.begins_with("--short="):
 			short = float(a.trim_prefix("--short="))
+		elif a.begins_with("--start="):
+			start = a.trim_prefix("--start=")
 		elif a.begins_with("--horse="):
 			horse_breed = a.trim_prefix("--horse=")
 		elif a == "--gather-own":
@@ -77,6 +80,18 @@ func _init() -> void:
 	hero.set_orders(d)
 	if horse_breed != "":
 		hero.buy_horse(horse_breed)
+	if start == "wild":
+		# Out in the country, 80-400 tiles from the city in a seeded direction (stuck hunts: not only town starts).
+		var srng := RandomNumberGenerator.new()
+		srng.seed = seed_value * 7919 + 13
+		for _try in 40:
+			var a := srng.randf() * TAU
+			var r := srng.randf_range(80.0, 400.0)
+			var c := hero.nearest_walkable(gen.town.spawn_cell + Vector2i(roundi(cos(a) * r), roundi(sin(a) * r)), 12)
+			if c.x != 99999 and gen.is_walkable(c) and not gen.town.contains(c):
+				hero.teleport(c)
+				break
+		print("Start %s" % [hero.cell])
 	# Every adventure-log line, so the harness can spot an event repeating in a loop.
 	hero.adventure_log.entry_added.connect(func(e: Dictionary) -> void:
 		if OS.has_environment("SIMLOG"):
@@ -128,6 +143,12 @@ func _init() -> void:
 		var act := int(hero.plan.get("act", -1))
 		var nm := String(Brain.ACT_NAMES[act]) if act >= 0 else "(deciding)"
 		spent[nm] = float(spent.get(nm, 0.0)) + dt
+		if OS.has_environment("SIMLOG") and fmod(hero.clock, 30.0) < dt:
+			# Where the hero is and a progress signature (gold, bag, skills, kills): the
+			# harness flags long stretches with no progress in one spot or in a tight loop.
+			print("POS %.1fs %d %d %s|%s prog %d/%d/%d/%d act %s" % [hero.clock, hero.cell.x, hero.cell.y, nm, String(hero.plan.get("label", "")),
+				hero.gold + hero.bank_gold, hero.bag.count(), roundi(hero.skills.total() * 10.0),
+				int(hero.stats.get("monsters_killed", 0)), hero.activity])
 		if OS.has_environment("SIMMEM") and hero.clock > 55.0 and fmod(hero.clock, 1.0) < dt:
 			print("MEM t=%.0f mem=%.0fMB plan=%s nodes=%d hist=%d" % [hero.clock, OS.get_static_memory_usage() / 1048576.0, str(hero.plan.get("label", "")) + " cell " + str(hero.cell) + " dun " + str(hero.in_dungeon()), world.get_child_count(), history.size()])
 	# Flip-flops: A B A B with each stretch short.

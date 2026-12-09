@@ -343,6 +343,11 @@ func _on_arrived() -> void:
 	rest()
 
 
+## The next step of the path was closed after the path was made (a room wall laid out, a door locked).
+func _on_path_blocked() -> void:
+	rest(0.25)
+
+
 func _walk(delta: float) -> void:
 	_update_lift()  # (the ground underfoot: marsh slows the walk and sinks the body)
 	var budget := move_speed_tiles * PACE * _speed_scale() * _wade_scale() * delta  # in cells
@@ -352,7 +357,7 @@ func _walk(delta: float) -> void:
 			# A cliff in the way (the path was made before the ground changed, or by hand):
 			# stop here and think again.
 			_path.clear()
-			rest(0.25)
+			_on_path_blocked()
 			return
 		var step_len := 1.41421 if (next.x != cell.x and next.y != cell.y) else 1.0
 		var from_pos := _world.map_to_local(cell)

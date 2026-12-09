@@ -1120,10 +1120,10 @@ func _item_facts(hero: Hero, id: String, worn: bool) -> Array[String]:
 			out.append("Needs a quiver in the off hand")
 	elif Gear.is_quiver(id):
 		out.append("Quiver: " + (Gear.quiver_text(id) if Gear.quiver_text(id) != "" else "a steady supply of arrows"))
-		out.append("Held in the off hand beside a bow; a bow can't shoot without one. Never runs out.")
+		out.append("Worn in the off hand. A bow needs a quiver to shoot; its arrows never run out.")
 	elif Gear.is_spellbook(id):
 		out.append("Spellbook: " + Gear.book_text(id))
-		out.append("Held in the off hand: not a weapon, so the hands stay free for Wrestling")
+		out.append("Carried in the off hand. Lets your hero cast spells.")
 	elif not g.is_empty() and Gear.armor_value(id) > 0.0:
 		out.append("Armor %.1f" % Gear.armor_value(id))
 	if not g.is_empty() and g["slot"] not in ["offhand", "trinket"]:

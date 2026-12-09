@@ -106,12 +106,22 @@ static func craft_material(id: String) -> String:
 
 
 ## Success chance of a recipe in a material at the hero's skill.
+## Owner 2026-12-08: an 80% chance to fail at 0 skill, falling evenly to 5% at 100 (data/recipes.json
+## "fail_chance"). Recipe and material difficulty only decide what the hero is ready to try (`ready_for`).
 static func chance(hero: Hero, recipe: Dictionary, material: String) -> float:
-	var difficulty := float(recipe["difficulty"]) + float(Gear.material_def(material).get("difficulty", 0))
-	var c := clampf(0.5 + (hero.skills.value(recipe["skill"]) - difficulty) / 50.0, 0.05, 0.98)
+	var fc: Dictionary = data().get("fail_chance", {"at_zero": 0.8, "at_hundred": 0.05})
+	var t := clampf(hero.skills.value(recipe["skill"]) / 100.0, 0.0, 1.0)
+	var c := 1.0 - lerpf(float(fc.get("at_zero", 0.8)), float(fc.get("at_hundred", 0.05)), t)
 	if recipe["skill"] == "tailoring" and hero.mod("botch") > 0.0:
 		c = 1.0 - (1.0 - c) * maxf(0.0, 1.0 - hero.mod("botch") / 100.0)  # a Seamstress's Thimble
 	return c
+
+
+## Is the recipe (in this material) within reach of the hero's skill? Hard work waits until the
+## skill is close to its difficulty.
+static func ready_for(hero: Hero, recipe: Dictionary, material: String) -> bool:
+	var difficulty := float(recipe["difficulty"]) + float(Gear.material_def(material).get("difficulty", 0))
+	return hero.skills.value(recipe["skill"]) + float(data().get("reach", 25.0)) >= difficulty
 
 
 ## True if the player wants crafting at all (the Craft slider), weighted by personality.
@@ -141,8 +151,7 @@ static func choose(hero: Hero, station: String) -> Dictionary:
 			var mat := Gear.material_def(material)
 			if mat.is_empty() or mat["family"] != r["family"] or int(hero.bag.items[id]) - int(reserved.get(id, 0)) < int(r["units"]):
 				continue
-			var c := chance(hero, r, material)
-			if c < 0.3:
+			if not ready_for(hero, r, material):
 				continue
 			var score := float(r["difficulty"]) + (float(mat["power"]) * 100.0 if artisan else float(hero.bag.items[id]) * 0.1)
 			if String(r["output"]) == wanted:
@@ -197,9 +206,12 @@ static func ore_to_smelt(hero: Hero) -> int:
 
 
 ## Chance to smelt one ore into an ingot: Mining against the metal's difficulty.
-static func smelt_chance(hero: Hero, ore: String) -> float:
-	var difficulty := float(Gear.material_def(ore).get("difficulty", 0))
-	return clampf(0.65 + (hero.skills.value("mining") - difficulty) / 40.0, 0.2, 0.99)
+## Owner 2026-12-08: a 90% chance to fail at 0 Mining, falling evenly to 5% at 100 (recipes.json
+## "smelt_fail_chance"), whatever the ore.
+static func smelt_chance(hero: Hero, _ore: String) -> float:
+	var fc: Dictionary = data().get("smelt_fail_chance", {"at_zero": 0.9, "at_hundred": 0.05})
+	var t := clampf(hero.skills.value("mining") / 100.0, 0.0, 1.0)
+	return 1.0 - lerpf(float(fc.get("at_zero", 0.9)), float(fc.get("at_hundred", 0.05)), t)
 
 
 ## Smelts the bag's ore into ingots at a forge, one ore per ingot; a failed melt loses
@@ -223,6 +235,14 @@ static func smelt_one(hero: Hero) -> Dictionary:
 		hero.skills.use("mining", SMELT_SECONDS, hero.rng())
 		return {"ore": ore, "ingot": ingot, "ok": ok}
 	return {}
+
+
+## The feed line for one melt ({ore, ingot, ok} from smelt_one).
+static func smelt_line(melt: Dictionary) -> String:
+	if not bool(melt["ok"]):
+		return "You burn up the ore and fail to produce any usable metal."
+	var ingot := Inventory.item_name(String(melt["ingot"]))
+	return "You smelt the %s successfully and create %s %s." % [Inventory.item_name(String(melt["ore"])), "an" if "aeiou".contains(ingot.left(1).to_lower()) else "a", ingot]
 
 
 static func smelt_all(hero: Hero) -> Dictionary:
@@ -307,7 +327,7 @@ static func craft_one(hero: Hero, station: String) -> Dictionary:
 	var out_name := "Backpack" if special == "carry" else (Inventory.item_name(item_id(r["output"], grade)) if is_item else Gear.name_of(Gear.make(r["output"], material, grade)))
 	hero.skills.use(r["skill"], float(r["seconds"]), hero.rng())
 	if hero.rng().randf() >= chance(hero, r, material):
-		hero.bag.remove(used, units / 2)
+		hero.bag.remove(used, maxi(1, roundi(units * 0.5)))  # a failure destroys half the material
 		out_name = Inventory.item_name(String(r["output"])) if is_item else Gear.name_of(Gear.make(r["output"], material))
 		hero.note("botched", out_name, 1)
 		return {"ok": false, "item": "", "name": out_name, "skill": r["skill"], "text": "failed a %s" % out_name}
@@ -330,6 +350,24 @@ static func craft_one(hero: Hero, station: String) -> Dictionary:
 	return {"ok": true, "item": item, "name": out_name, "skill": r["skill"], "text": "a %s" % out_name}
 
 
+## Seconds to make one piece of `recipe` (its own seconds, x craft_time_mult).
+static func piece_seconds(recipe: Dictionary) -> float:
+	return float(recipe.get("seconds", data().get("craft_seconds", 3.0))) * float(data().get("craft_time_mult", 1.0))
+
+
+## What a piece being made is and what it uses, for the status line: "Making a Copper Sword · 7 Copper Ingots".
+static func piece_text(pick: Dictionary) -> String:
+	if pick.is_empty():
+		return "Crafting…"
+	var r: Dictionary = pick["recipe"]
+	var is_item := bool(r.get("item", false))
+	var out_name := "Backpack" if String(r.get("special", "")) == "carry" else (Inventory.item_name(String(r["output"])) if is_item else Gear.name_of(Gear.make(r["output"], pick["material"])))
+	var n := int(r["units"])
+	var used := Inventory.item_name(String(pick["item"]))
+	var doing := String({"blacksmithing": "Forging", "carpentry": "Carving", "tailoring": "Sewing", "scribing": "Scribing", "bowcraft": "Fletching"}.get(String(r["skill"]), "Making"))
+	return "%s a %s · uses %d %s" % [doing, out_name, n, Ledger.plural(used) if n != 1 else used]
+
+
 ## Seconds a workshop visit will take (smelting, plus up to max_crafts_per_visit crafts).
 static func session_seconds(hero: Hero, station: String) -> float:
 	var t := 0.0
@@ -338,7 +376,7 @@ static func session_seconds(hero: Hero, station: String) -> float:
 	var pick := choose(hero, station)
 	if pick.is_empty():
 		return t
-	return t + float(pick["recipe"]["seconds"]) * mini(int(data().get("max_crafts_per_visit", 6)),
+	return t + piece_seconds(pick["recipe"]) * mini(int(data().get("max_crafts_per_visit", 6)),
 		int(hero.bag.items.get(pick["item"], 0)) / int(pick["recipe"]["units"]))
 
 

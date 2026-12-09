@@ -331,8 +331,8 @@ func _piece(p: Dictionary, rows: Dictionary, ground_items: Array) -> void:
 		if tex == null:
 			missing_ids.append(String(q["id"]))
 			continue
-		if mode == "occluded" and tall_piece(m, s):
-			continue  # (cut low: no tall furniture over the street)
+		# (Owner 2026-12-08: a building cut away in front of the hero shows all its furniture, tall pieces too,
+		# not a bare floor.)
 		drawn_ids.append(String(q["id"]))
 		front_n = maxi(front_n, _cut([tex, _scaled(BuildingKit.dest_rect(m, at), at, s), BuildingKit.src_rect(m), q["id"], fp, int(p["id"])], fp, rows, 0))
 		for g in BuildingKit.glow_pieces(one):

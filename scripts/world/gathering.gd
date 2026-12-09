@@ -87,11 +87,17 @@ static func find_chance(kind: String, skill: float) -> float:
 	return clampf(float(fc.get("at_zero", 0.0)) + float(fc.get("per_point", 0.0)) * skill, 0.0, float(fc.get("max", 1.0)))
 
 
-## Seconds per swing at a skill level, with a speed bonus (fraction).
-static func swing_seconds(skill: float, speed_bonus: float = 0.0) -> float:
+## Seconds per swing at a skill level, with a speed bonus (fraction); `kind` applies that
+## kind's `swing_mult` (mining is slower).
+static func swing_seconds(skill: float, speed_bonus: float = 0.0, kind: String = "") -> float:
 	var d := data()
 	var s := float(d.get("swing_seconds", 2.6)) * (1.0 - skill * float(d.get("swing_speedup_per_skill", 0.004)))
-	return maxf(float(d.get("min_swing_seconds", 1.1)), s / (1.0 + speed_bonus))
+	return maxf(float(d.get("min_swing_seconds", 1.1)), s / (1.0 + speed_bonus)) * swing_mult(kind)
+
+
+## How many times longer a swing of `kind` takes than the base swing (1 if not set).
+static func swing_mult(kind: String) -> float:
+	return float((data().get(kind, {}) as Dictionary).get("swing_mult", 1.0)) if kind != "" else 1.0
 
 
 ## Rolls one swing's result: {id, rare, difficulty}. Rarest tiers are tried first and

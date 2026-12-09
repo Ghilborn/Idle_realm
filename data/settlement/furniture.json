@@ -81,7 +81,7 @@
 		"meat_hook": {"sizes": [[1, 1]], "place": "wall", "max": 2, "back_wall_only": true},
 		"fish_tub": {"sizes": [[1, 1]], "place": "wall", "max": 2},
 		"timber_stack": {"sizes": [[3, 1], [2, 1]], "place": "wall", "max": 1},
-		"smelter": {"stand_in": 0.7, "stand_along": 0.5, "faces": [1, 2], "sizes": [[2, 2], [1, 1]], "place": "wall", "required": true, "role": "workstation", "craft": "smelting", "unique": true, "front_clear": true, "wall_strict": true, "outer_strict": true},
+		"smelter": {"stand_in": 0.7, "stand_along": 0.5, "faces": [1, 2], "sizes": [[2, 2], [1, 1]], "place": "wall", "required": true, "role": "workstation", "craft": "smelting", "unique": true, "back_wall_only": true, "front_clear": true, "wall_strict": true, "outer_strict": true},
 		"ore_bin": {"sizes": [[1, 1]], "place": "wall", "near": "smelter", "max": 1},
 		"scales": {"faces": [1, 2], "sizes": [[1, 1]], "place": "wall", "required": true, "role": "workstation", "craft": "assaying", "wall_strict": true, "outer_strict": true},
 		"altar": {"sizes": [[2, 1], [1, 1]], "place": "far_wall", "required": true, "role": "workstation", "craft": "prayer"},

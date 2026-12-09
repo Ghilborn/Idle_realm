@@ -403,14 +403,15 @@
 			"stories_hint": [1, 3]
 		},
 		"blacksmith": {
+			"stations": ["forge", "anvil", "smelter"],
 			"rooms": [
 				{"type": "forge", "min_cells": 16, "count": 1},
 				{"type": "shop_floor", "min_cells": 6, "count": 1},
-				{"type": "storeroom", "min_cells": 4, "count": 1},
+				{"type": "storeroom", "min_cells": 4, "optional": true},
 				{"type": "bedroom", "min_cells": 6, "optional": true, "floor": "upper"}
 			],
 			"furniture": {
-				"forge": ["forge", "anvil", "quench_tub", "workbench"],
+				"forge": ["forge", "anvil", "smelter", "quench_tub", "workbench"],
 				"shop_floor": ["counter", "shelf", "chest"],
 				"storeroom": ["shelf", "chest", "barrel", "crate"],
 				"bedroom": ["bed", "chest", "chair"]
@@ -419,6 +420,8 @@
 			"services": ["craft:smithing", "smelt", "repair", "shop", "shop:blacksmith"],
 			"aliases": ["blacksmith"],
 			"shapes": ["L"],
+			"shapes_before_version": 6,
+			"_shapes": "From layout version 6 no L shape (owner 2026-12-08: every blacksmith has a forge, an anvil and a smelter; an L's narrow parts can't hold them). Older layouts keep theirs (layout 4 must stay unchanged).",
 			"stories_hint": [1, 2]
 		},
 		"carpenter": {

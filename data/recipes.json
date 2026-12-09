@@ -1,5 +1,5 @@
 {
-	"_comment": "Crafting recipes. A recipe turns 'units' of one material (of the recipe's family) into one piece of gear made of that material, at the shop with the right workshop. Difficulty = recipe difficulty + the material's difficulty; success chance = 0.5 + (skill - difficulty) / 50, clamped to 0.05-0.98. A failure wastes half the material. Every attempt trains the skill for 'seconds'.",
+	"_comment": "Crafting recipes. A recipe turns 'units' of one material (of the recipe's family) into one piece of gear made of that material, at the shop with the right workshop. Difficulty = recipe difficulty + the material's difficulty; fail chance (owner 2026-12-08) = fail_chance.at_zero at 0 skill down to at_hundred at 100; a recipe is tried once skill + reach >= difficulty. A failure destroys half the material (at least 1). Every attempt trains the skill for 'seconds'.",
 	"recipes": [
 		{ "output": "dagger", "skill": "blacksmithing", "station": "blacksmith", "family": "metal", "units": 3, "difficulty": 0, "seconds": 8 },
 		{ "output": "mace", "skill": "blacksmithing", "station": "blacksmith", "family": "metal", "units": 6, "difficulty": 15, "seconds": 10 },
@@ -35,7 +35,12 @@
 		{ "output": "scroll_step", "item": true, "skill": "scribing", "station": "mages_guild", "family": "paper", "units": 4, "difficulty": 85, "seconds": 12 }
 	],
 	"smelt_seconds": 3.0,
+	"smelt_fail_chance": { "at_zero": 0.9, "at_hundred": 0.05 },
 	"craft_seconds": 3.0,
+	"_craft_time": "Owner 2026-12-08: crafting takes longer: each piece takes its recipe's seconds x craft_time_mult (craft_seconds is only the fallback).",
+	"craft_time_mult": 1.5,
+	"fail_chance": { "at_zero": 0.8, "at_hundred": 0.05 },
+	"reach": 25,
 	"max_crafts_per_visit": 6,
 	"_comment_session": "Crafting as a job (Craft slider): a session at the workshop fetches materials from the bank (or buys enough for buy_crafts pieces), smelts ore, then makes up to max_crafts_per_session pieces. Crafted gear is worth its base value plus the materials (units x unit value x material_markup).",
 	"max_crafts_per_session": 12,

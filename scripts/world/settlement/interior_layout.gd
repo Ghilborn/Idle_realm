@@ -145,6 +145,19 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 			best = a
 		if a.missing == 0 and int(a.get("moved", 0)) == 0 and not a.failed:
 			break
+	# A trade's own stations must be there (owner 2026-12-08: every blacksmith has a forge, an anvil and a
+	# smelter). Still missing one after the tries above: lay out again with only the stations in their rooms
+	# (the lesser furniture there makes way), with more dice.
+	var own: Array = tdef.get("stations", [])
+	if not own.is_empty() and (int(best.get("missing", 0)) > 0 or bool(best.get("failed", false))):
+		var lean := _stations_only(tdef, own)
+		for attempt in int(cfg.get("station_rescue_tries", 64)):
+			rng.seed = hash([seed_value, int(building.get("id", 0)), "stations", attempt])
+			var a := _attempt(lean, cfg, rng, W, H, inner, entry, stories, sc if attempt < 32 or sc.is_empty() else _no_stairs(sc))
+			if a.score < best.score:
+				best = a
+			if a.missing == 0 and not a.failed:
+				break
 	out.dropped_rooms = best.dropped_rooms
 	out.problems = best.problems
 	if best.floors.is_empty():
@@ -566,6 +579,28 @@ static func _try_partition(fl: Floor, inner: Rect2i, items: Array, keep: Array, 
 	for r: Dictionary in fl.rooms:
 		fl.walkable += r.cells.size()
 	return true  # each room is connected and the doors form a spanning tree, so the floor is too
+
+
+## tdef with every room that holds one of `own` (the building's stations) furnished with its stations and other
+## required pieces only (the Mages Guild's cauldron stays): the lesser furniture there makes way.
+static func _stations_only(tdef: Dictionary, own: Array) -> Dictionary:
+	var lean := tdef.duplicate(true)
+	# (Optional rooms are left out too: their floor goes to the rooms that must hold the stations.)
+	lean["rooms"] = (lean.get("rooms", []) as Array).filter(func(r: Dictionary) -> bool: return not bool(r.get("optional", false)))
+	var furn: Dictionary = lean.get("furniture", {})
+	var pieces: Dictionary = _rules.get("pieces", {})
+	var keep := func(t: Variant) -> bool: return own.has(t) or bool((pieces.get(String(t), {}) as Dictionary).get("required", false))
+	for rt: String in furn:
+		var tags: Array = furn[rt]
+		if tags.any(func(t: Variant) -> bool: return own.has(t)):
+			furn[rt] = tags.filter(keep)
+	return lean
+
+
+static func _no_stairs(sc: Dictionary) -> Dictionary:
+	var s := sc.duplicate()
+	s["no_stairs"] = true
+	return s
 
 
 ## The piece rules for building type tdef: its own trade stations ("stations" in building_types.json, the carpenter's

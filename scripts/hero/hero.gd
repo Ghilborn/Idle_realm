@@ -515,6 +515,17 @@ func _train_exploration(delta: float) -> void:
 	_tiles_for_skill = 0
 
 
+## A step closed under the hero's feet (an interior laid out or a door locked after the path was made):
+## find a new way to the same place, keeping the plan, rather than giving the plan up. At most a few
+## times in a row, so a goal shut off for good still ends in the usual rethink.
+func _on_path_blocked() -> void:
+	if not plan.is_empty() and plan.has("dest") and int(plan.get("reroutes", 0)) < 3:
+		plan["reroutes"] = int(plan.get("reroutes", 0)) + 1
+		_travel()
+		return
+	rest(0.25)
+
+
 func _on_rest_finished() -> void:
 	if dev_mode:
 		rest(0.1)
@@ -858,6 +869,14 @@ func _on_arrived() -> void:
 	if plan.is_empty():
 		rest()
 		return
+	if bool(plan.get("piece_walk", false)):  # across the workshop to the next piece's spot (_make_step)
+		plan.erase("piece_walk")
+		var station := _making_at()
+		var next := String(plan.get("making", ""))
+		if station != "" and next != "":
+			if not _start_piece(station, next, _piece_spot(station, next)):
+				_on_work_finished()  # (nothing left to work: the visit ends as usual)
+			return
 	var via: Dictionary = plan.get("via", {})
 	if not via.is_empty() and cell == via["portal"]:
 		_use_portal(via)
@@ -985,7 +1004,7 @@ func _begin_work() -> void:
 		_session.clear()
 		_session_swings = 0
 		_swing_left = _swing_time(act)
-		work(float(Gathering.data().get("session_cap_seconds", 45)), "stance" if gk == "fishing" else "swing", plan["node"])
+		work(float(Gathering.data().get("session_cap_seconds", 45)) * Gathering.swing_mult(gk), "stance" if gk == "fishing" else "swing", plan["node"])
 		if gk == "fishing":
 			_drop_line()
 			_fishing_line = FishingLine.new()
@@ -1044,7 +1063,7 @@ func _begin_work() -> void:
 
 func _swing_time(act: int) -> float:
 	var skill := Brain.gather_kind(act)
-	return Gathering.swing_seconds(skills.value(skill), story.bonus("gather_speed"))
+	return Gathering.swing_seconds(skills.value(skill), story.bonus("gather_speed"), skill)
 
 
 ## One swing at a rock or tree: take a unit, roll for a rare find, maybe gain skill.
@@ -1127,7 +1146,9 @@ func _making_at() -> String:
 
 ## "smelt", "craft" or "": what comes next at `station`.
 func _next_piece(station: String) -> String:
-	if (station == "blacksmith" or station == "smelter") and Crafting.ore_to_smelt(self) > 0:
+	# Smelting needs a smelter to stand at (owner 2026-12-08: never at the forge): a Blacksmith without one,
+	# or whose smelter can't be reached this visit (no_smelt), smelts nothing.
+	if (station == "blacksmith" or station == "smelter") and Crafting.ore_to_smelt(self) > 0 			and not bool(plan.get("no_smelt", false)) and (station == "smelter" or not _piece_spot(station, "smelt").is_empty()):
 		return "smelt"
 	if station == "smelter":
 		return ""
@@ -1156,10 +1177,12 @@ func _make_step() -> bool:
 			Crafting.gather_materials(self, station)
 	var doing := String(plan.get("making", ""))
 	if doing == "smelt":
-		bag_context = "smelt"
-		Crafting.smelt_one(self)
-		_flush_item_lines()
-		bag_context = ""
+		# One line per melt, on how it went (owner 2026-12-08), instead of "Smelted Iron Ore" + "+Iron Ingot".
+		quiet_bag += 1
+		var melt := Crafting.smelt_one(self)
+		quiet_bag -= 1
+		if not melt.is_empty():
+			item_message.emit(Crafting.smelt_line(melt), ItemColors.of(String(melt["ingot"])) if bool(melt["ok"]) else Color(0.75, 0.72, 0.68))
 	elif doing == "craft":
 		bag_context = "craft"
 		Crafting.craft_one(self, station)
@@ -1170,11 +1193,60 @@ func _make_step() -> bool:
 	plan["making"] = next
 	if next == "":
 		return false
-	var seconds := float(Crafting.data().get("smelt_seconds" if next == "smelt" else "craft_seconds", 3.0))
+	# Ore is smelted at the smelter only, never at the forge (owner 2026-12-08): walk over first when the
+	# next piece is worked somewhere else in the building, and start it on arrival (_on_arrived).
+	var spot := _piece_spot(station, next)
+	if not spot.is_empty() and spot["cell"] != cell:
+		_stand_from_seat()
+		plan["piece_walk"] = true
+		if walk_to(spot["cell"], 6):
+			_set_activity("Over to the smelter…" if next == "smelt" else "Over to the anvil…")
+			return true
+		plan.erase("piece_walk")
+		if next == "smelt":  # (the smelter can't be reached: no smelting this visit, never at the forge)
+			plan["no_smelt"] = true
+			return _make_step_next(station)
+	return _start_piece(station, next, spot)
+
+
+## Picks the next piece again after the planned one was given up (see _make_step).
+func _make_step_next(station: String) -> bool:
+	plan["making"] = ""
+	return _make_step()
+
+
+## Where the hero works the next piece at `station`: the smelter for smelting at a Blacksmith, else the
+## station's usual spot ({} when there is none).
+func _piece_spot(station: String, next: String) -> Dictionary:
+	if station != "blacksmith":
+		return {}
+	var b := service_building("blacksmith")
+	if b.is_empty():
+		return {}
+	return piece_spot(b, "smelter") if next == "smelt" else station_stand(b)
+
+
+## Starts working the next piece where the hero stands. False when there is nothing left to work.
+func _start_piece(station: String, next: String, spot: Dictionary) -> bool:
+	if next == "smelt" and station == "blacksmith" and (spot.is_empty() or spot["cell"] != cell):
+		plan["no_smelt"] = true  # (never smelt anywhere but at the smelter)
+		return _make_step_next(station)
+	if next == "smelt" and not spot.is_empty():
+		_hold_tool("none")
+		if spot["cell"] == cell and _work_nudge == Vector2.ZERO and spot.has("shift"):
+			_nudge_by(spot["shift"], spot.get("ground", spot["shift"]))
+		work(float(Crafting.data().get("smelt_seconds", 3.0)), "stance", spot["face"])
+		_set_activity("Smelting ore…")
+		return true
+	var seconds := float(Crafting.data().get("smelt_seconds", 3.0))
+	var piece := {}
+	if next == "craft":
+		piece = Crafting.choose(self, station)
+		seconds = Crafting.piece_seconds(piece["recipe"]) if not piece.is_empty() else float(Crafting.data().get("craft_seconds", 3.0))
 	var seated := _sit_at_station(station)
 	_hold_hammer(station)
 	work(seconds, ("sit" if _has_sit_pose() else "stance") if seated else ("stance" if station == "smelter" else "swing"), _station_face(station, plan.get("node", cell)))
-	_set_activity("Smelting ore…" if next == "smelt" else _work_text())
+	_set_activity("Smelting ore…" if next == "smelt" else Crafting.piece_text(piece))  # what is being made, and from what
 	return true
 
 
@@ -2607,8 +2679,8 @@ func _next_stop() -> String:
 ## Smelts ore first at a forge, then crafts up to max_crafts_per_visit pieces. What
 ## happened goes into the ledger (see Ledger.describe for the wording).
 func _craft_at(station: String) -> void:
-	if station == "blacksmith":
-		Crafting.smelt_all(self)
+	# (No smelting here: ore is only ever smelted one piece at a time, each its own try, at a forge or
+	# smelter as piecework: _make_step. Owner 2026-12-08: never a whole bag at once.)
 	if not Crafting.wants_to_craft(self):
 		return
 	for _i in int(Crafting.data().get("max_crafts_per_visit", 6)):
@@ -2627,9 +2699,7 @@ func _craft_session(station: String) -> void:
 	plan.erase("ledger_outer")
 	if not stepped:  # (all at once: only when called outside the piecework)
 		ledger = {}
-		Crafting.gather_materials(self, station)
-		if station == "blacksmith":
-			Crafting.smelt_all(self)
+		Crafting.gather_materials(self, station)  # (ore is smelted one piece at a time only: _make_step)
 		for _i in int(Crafting.data().get("max_crafts_per_session", 12)):
 			if Crafting.choose(self, station).is_empty():
 				break
@@ -3867,7 +3937,7 @@ func _show_working(on: bool) -> void:
 		if not on or visual == null:
 			return
 		_badge = WorkingBadge.new()
-		_badge.position = Vector2(0, -74)
+		_badge.position = Vector2(0, -112)  # clear above the head (owner 2026-12-08: -74 covered the hero)
 		_badge.z_index = 5
 		visual.add_child(_badge)
 	_badge.visible = on
@@ -4727,14 +4797,8 @@ func _smelt_at_mine() -> void:
 			say("life", {"text": "%s at the mine's smelter: %s." % [hero_name, "; ".join(summary)]})
 		_stats_updated()
 		return
-	unload_mule()
-	bag_context = "smelt"
-	var result := Crafting.smelt_all(self)
-	_flush_item_lines()
-	bag_context = ""
-	var text := Crafting.smelt_text(result)
-	if text != "":
-		say("life", {"text": "%s %s at the mine's smelter." % [hero_name, text]})
+	# (Never the whole bag at once, owner 2026-12-08: the smelter works one ore at a time, each its own
+	# try, as piecework (_make_step); arriving without that, nothing is smelted.)
 	_stats_updated()
 
 

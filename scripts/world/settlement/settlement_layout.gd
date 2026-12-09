@@ -2832,6 +2832,8 @@ func _make_shapes(scfg: Dictionary) -> void:
 		if b.landmark or b.type == "plot_for_sale" or b.type == "castle":
 			continue
 		var allowed: Array = Settlement.type_info(String(b.type)).get("shapes", [])
+		if BuildingShape.layout_version >= int(Settlement.type_info(String(b.type)).get("shapes_before_version", 1 << 30)):
+			allowed = []  # (that type takes no shape from this layout version on: the blacksmith, owner 2026-12-08)
 		if bool(scfg.get("no_court", false)):
 			allowed = allowed.filter(func(s: Variant) -> bool: return String(s) != "court")  # (open cities: no courtyard compounds)
 		if allowed.is_empty():

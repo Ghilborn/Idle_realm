@@ -57,6 +57,10 @@ func _ready() -> void:
 		SaveGame.delete(_save_path)
 		WorldCache.delete(_save_path)
 	var save := SaveGame.read(_save_path) if _save_enabled else {}
+	# Time away to catch up on after loading: it is played out on the loading screen itself (owner 2026-12-08:
+	# no second "catching up" screen), so the loading takes the first part of the bar and the catching up the rest.
+	if _staged and not save.is_empty() and _now() - float(save.get("saved_at", _now())) >= MIN_AWAY_SECONDS:
+		_load_share = LOAD_SHARE_WITH_CATCH_UP
 	var seed_arg := _user_arg("seed")
 	if seed_arg != "":
 		world_seed = int(seed_arg)
@@ -118,7 +122,7 @@ func _ready() -> void:
 			var t_roads := Time.get_ticks_msec()
 			while not generator.roads.warm_step(at, 60000):
 				await _load_step("Laying the roads…", 0.3 + 0.2 * minf(1.0, (Time.get_ticks_msec() - t_roads) / 4500.0))
-	await _load_step("Waking your hero…", 0.5)
+	await _load_step("Loading the world map…", 0.5)
 	world = WorldMap.new()
 	world.name = "WorldMap"
 	world.setup(generator, world_cfg)
@@ -131,7 +135,7 @@ func _ready() -> void:
 	GroundBlend.threaded = true
 	if not save.is_empty():
 		SaveGame.restore_world(world, save.get("world", {}))
-	await _load_step("Waking your hero…", 0.52)  # (each big piece of placing the hero gets a frame of its own)
+	await _load_step("Placing your hero…", 0.52)  # (each big piece of placing the hero gets a frame of its own)
 
 	# The hero starts in the town plaza (or in a chosen biome, for testing).
 	hero = Hero.new()
@@ -143,10 +147,10 @@ func _ready() -> void:
 	hero.setup(world, saved_hero.get("cell", _start_cell()), Archetypes.hero_config(hero_cfg, klass), world_seed)
 	_prof("hero.setup")
 	if not saved_hero.is_empty():
-		await _load_step("Waking your hero…", 0.54)
+		await _load_step("Loading your hero's save…", 0.54)
 		SaveGame.restore_hero(hero, saved_hero)
 		_prof("restore_hero")
-		await _load_step("Waking your hero…", 0.56)
+		await _load_step("Settling your hero in…", 0.56)
 		_settle_into_city()
 		_prof("settle")
 	elif not klass.is_empty():
@@ -425,10 +429,10 @@ func _ready() -> void:
 		warmed = true  # (loaded as it goes: see below)
 	elif _staged:  # the city's art (prop atlases, building kit, townsfolk looks: seconds) on worker threads
 		if not save.has("hero"):  # (else done before the hero was placed)
-			await _run_staged(SettlementStreamer.warm_up_scenery, "Raising the city…", 0.6, 0.7, 3000.0)
+			await _run_staged(SettlementStreamer.warm_up_scenery, "Placing buildings and props…", 0.6, 0.7, 3000.0)
 		var t_looks := Time.get_ticks_msec()
 		while not WorkerThreadPool.is_group_task_completed(looks_group):
-			await _load_step("Raising the city…", 0.7 + 0.15 * minf(1.0, (Time.get_ticks_msec() - t_looks) / 3000.0))
+			await _load_step("Dressing the townsfolk…", 0.7 + 0.15 * minf(1.0, (Time.get_ticks_msec() - t_looks) / 3000.0))
 		WorkerThreadPool.wait_for_group_task_completion(looks_group)
 		for i in looks.size():
 			HeroSprites.put_cached(looks[i][0], looks[i][1], looks_made[i], HeroSprites.WALK_ONLY_COLUMNS)
@@ -453,7 +457,7 @@ func _ready() -> void:
 		_set_pausable()
 
 	_prof("pois+spawner")
-	await _load_step("Laying the roads…", 0.9)
+	await _load_step("Routing the roads nearby…", 0.9)
 	generator.roads.warm_around(hero.cell)  # route the roads round the start now, not as hitches in the first seconds
 	_prof("roads warm")
 	await _load_step("Opening the shops…", 0.93)
@@ -489,7 +493,7 @@ func _ready() -> void:
 		var chunks := world.view_chunks(_view_rect())
 		var t_view := Time.get_ticks_msec()
 		while not world.finish_view(chunks) and Time.get_ticks_msec() - t_view < 30000:
-			await _load_step("Drawing the land…", 0.95 + 0.04 * minf(1.0, (Time.get_ticks_msec() - t_view) / 3000.0))
+			await _load_step("Drawing the land and placing scenery…", 0.95 + 0.04 * minf(1.0, (Time.get_ticks_msec() - t_view) / 3000.0))
 		city.flush_chunks(chunks)
 		_prof("view drawn")
 	_loading_done()
@@ -526,11 +530,18 @@ func _ready() -> void:
 			get_tree().quit())
 
 
+## Of the loading bar, the share the loading itself fills (the rest is for catching up on time away).
+const LOAD_SHARE_WITH_CATCH_UP := 0.75
+var _load_share := 1.0
+## The catching up keeps the loading screen up (see _catch_up).
+var _keep_loading_screen := false
+
+
 ## Started from the menus: says what is being done on the loading screen, and lets it be drawn.
 func _load_step(step: String, done: float) -> void:
 	if not _staged:
 		return
-	get_node("/root/Session").show_loading("", step, done)
+	get_node("/root/Session").show_loading("", step, done * _load_share)
 	await get_tree().process_frame
 
 
@@ -558,6 +569,9 @@ func _loading_done() -> void:
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS  # (boss battles pause the world; Main and the HUD keep running)
 	_set_pausable()
+	if _load_share < 1.0:
+		_keep_loading_screen = true  # the catching up follows on this screen and takes it down
+		return
 	get_node("/root/Session").hide_loading()
 
 
@@ -1289,6 +1303,7 @@ func _process(delta: float) -> void:
 		WorldMap.update_see_through(hero.global_position + Vector2(0, -30 - hero.lift()), hero.global_position.y, st_on)
 		if WorldMap.mountain_material != null:
 			WorldMap.mountain_material.set_shader_parameter("hero_pos", hero.global_position + Vector2(0, -30 - hero.lift()))
+			WorldMap.mountain_material.set_shader_parameter("hero_base_y", hero.global_position.y)
 			WorldMap.mountain_material.set_shader_parameter("enabled", st_on)
 	if world != null and world.sway != null and hero != null:
 		world.sway.step(delta, hero.global_position)  # grass parts round the hero and springs back
@@ -1784,20 +1799,19 @@ func _catch_up(away: float, boss: Dictionary) -> void:
 		else:
 			hero.memory.boss_retry.erase(slot)  # back in time to watch: go again now
 			away = 0.0
-	if away < MIN_AWAY_SECONDS:
-		return
-	if _catching_up:
+	if away < MIN_AWAY_SECONDS or _catching_up:
+		_drop_loading_screen()
 		return
 	_catching_up = true
 	# Play the time away out over a few frames behind a progress screen; the world
 	# doesn't tick on its own meanwhile (the catching up moves the hero and monsters).
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	spawner.process_mode = Node.PROCESS_MODE_DISABLED
-	hud.show_catch_up(0.0)
+	_show_catch_up(0.0)
 	await get_tree().process_frame  # the progress screen appears before any of the work
 	var out := OfflineProgress.begin(hero, away)
 	while not OfflineProgress.run(hero, out, CATCH_UP_FRAME_USEC):
-		hud.show_catch_up(OfflineProgress.progress(out))
+		_show_catch_up(OfflineProgress.progress(out))
 		await get_tree().process_frame
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	spawner.process_mode = Node.PROCESS_MODE_INHERIT
@@ -1811,6 +1825,7 @@ func _catch_up(away: float, boss: Dictionary) -> void:
 		hero.veiled = false
 		hero.settle(SETTLE_SECONDS)
 	hud.hide_catch_up()
+	_drop_loading_screen()
 	_catching_up = false
 	var summary := OfflineProgress.finish(hero, out)
 	var lines := OfflineProgress.summary_lines(hero, summary)
@@ -1820,6 +1835,22 @@ func _catch_up(away: float, boss: Dictionary) -> void:
 	_refresh_panels()
 	hud.show_away_summary(OfflineProgress.duration_text(away), OfflineProgress.summary_sections(summary))
 	save_game()
+
+
+## Catching up on time away: on the loading screen when the game has just been loaded (its last part of the
+## bar), else (back from the background) on the HUD's own screen.
+func _show_catch_up(done: float) -> void:
+	if _keep_loading_screen:
+		get_node("/root/Session").show_loading("", "Catching up with your hero…", _load_share + (1.0 - _load_share) * done)
+	else:
+		hud.show_catch_up(done)
+
+
+## Takes the loading screen down if the catching up kept it up.
+func _drop_loading_screen() -> void:
+	if _keep_loading_screen:
+		_keep_loading_screen = false
+		get_node("/root/Session").hide_loading()
 
 
 ## After a retreat, offer to send the hero back to the boss (shown when the player is

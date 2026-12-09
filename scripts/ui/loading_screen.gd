@@ -27,6 +27,7 @@ var _shade_bottom: TextureRect
 var _head: Control  # heading and tip, from the top edge
 var _foot: Control  # percentage, bar and status, from the bottom edge
 var _tip_label: Label
+var _step_label: Label  # what is being loaded now, under the bar
 var _fill: Control
 var _digits: Digits
 var _rng := RandomNumberGenerator.new()
@@ -86,7 +87,17 @@ func _init() -> void:
 	_fill.add_child(_bar_picture("bar_fill", Rect2(Vector2.ZERO, FILL_AT.size)))
 	_foot.add_child(_fill)
 	_foot.add_child(_bar_picture("bar_ends", BAR_AT))
-	_foot.add_child(_picture("status", Rect2(0, 2100, ART.x, ART.y - 2100)))
+	# (The old "status" picture said one thing all along; the step being loaded is written instead.)
+	_step_label = Label.new()
+	_step_label.position = Vector2(30, 2110)
+	_step_label.size = Vector2(ART.x - 60, 60)
+	_step_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_step_label.add_theme_font_size_override("font_size", 36)
+	_step_label.add_theme_color_override("font_color", Color(0.93, 0.82, 0.6))
+	_step_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_step_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_step_label.uppercase = true  # (as the old picture's lettering)
+	_foot.add_child(_step_label)
 	_rng.randomize()
 
 
@@ -98,7 +109,13 @@ func begin() -> void:
 	if not tips.is_empty():
 		tip = "Tip: " + String(tips[_rng.randi_range(0, tips.size() - 1)])
 	_tip_label.text = tip
+	_step_label.text = "Starting…"
 	_apply()
+
+
+## What is being loaded now ("Routing the roads nearby…").
+func set_step(text: String) -> void:
+	_step_label.text = text
 
 
 func set_done(share: float) -> void:

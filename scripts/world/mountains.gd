@@ -155,7 +155,8 @@ func grain(x: float, y: float, z: float) -> float:
 
 ## The nearest mountain cell to `from` within `max_dist`, sampled coarsely (the hero
 ## "has heard of" mountains in that direction). Returns (99999, 99999) if none.
-func nearest_rock(from: Vector2i, max_dist: int = 500, step: int = 8) -> Vector2i:
+## `accept` (optional, cell -> bool) skips rock that doesn't suit (e.g. rock on a town's land).
+func nearest_rock(from: Vector2i, max_dist: int = 500, step: int = 8, accept: Callable = Callable()) -> Vector2i:
 	var best := Vector2i(99999, 99999)
 	var best_d := INF
 	for r in range(step, max_dist, step):
@@ -165,7 +166,7 @@ func nearest_rock(from: Vector2i, max_dist: int = 500, step: int = 8) -> Vector2
 		for i in n:
 			var a := TAU * i / n
 			var c := from + Vector2i(roundi(cos(a) * r), roundi(sin(a) * r))
-			if is_rock(c):
+			if is_rock(c) and (not accept.is_valid() or bool(accept.call(c))):
 				var d := Vector2(c - from).length()
 				if d < best_d:
 					best_d = d

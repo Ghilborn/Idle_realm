@@ -23,8 +23,8 @@ static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> Stri
 		tile = gen.tile_at(cell)
 	if tile != WorldGenerator.Tile.ROCK and tile != WorldGenerator.Tile.TREE and tile != WorldGenerator.Tile.WALL and tile != WorldGenerator.Tile.WATER:
 		return ""
-	if in_settlement(gen, cell):
-		return ""  # no mining or chopping in towns and villages
+	if tile != WorldGenerator.Tile.ROCK and in_settlement(gen, cell):
+		return ""  # no chopping or fishing in towns and villages (owner 2026-12-08: rock may be mined anywhere)
 	match tile:
 		WorldGenerator.Tile.WATER:
 			# Only the shore: water with open ground beside it (the hero fishes from the bank).

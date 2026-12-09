@@ -9,10 +9,11 @@ extends RefCounted
 ## row always full width, so the street door is always in the front part) and turned to the
 ## building's facing. Part sizes come from a hash of the world seed and the building.
 ## Gate: `layout_version` (1 = rectangles only, as in older saves; 2 = shapes, 3 = shapes and a clear gap between buildings, 4 = city kinds and highways between cities, 5 = open cities: about 70 buildings, each trade once,
-## wide gaps, garden ground, no courtyard compounds). New games use
+## wide gaps, garden ground, no courtyard compounds; 6 = the same, but every settlement is all one level: no plateaus,
+## stairs or ramps, SiteSampler.flat_settlements). New games use
 ## CURRENT; SaveGame.read sets it from the save.
 
-const CURRENT := 5
+const CURRENT := 6
 const SHAPES: Array[String] = ["L", "T", "U", "court", "Z", "plus", "offset"]
 ## Layout 5 only (open cities, roadmap task 8): shapes added to what a type allows. Z = front bar, a stem on one side, a back bar
 ## on the other (an S in plan); plus = a cross (front arm, crossbar, back arm: the front arm must hold the door); offset = a

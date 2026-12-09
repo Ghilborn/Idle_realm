@@ -1230,7 +1230,11 @@ func _mountain_foot() -> Vector2i:
 			and (_foot.x == 99999 or not hero.memory.is_blacklisted(_foot, hero.clock)):
 		return _foot  # (this also remembers "none within reach" while the hero stays about here)
 	_foot_from = hero.cell
-	var rock := hero.world().generator.mountains.nearest_rock(hero.cell, 700)
+	var gen := hero.world().generator
+	# Only rock that can be mined: a mountain on a town's land (the home city's site is a wide
+	# square) is left alone, and heading for it had the hero looking for ore there for ever.
+	var rock := gen.mountains.nearest_rock(hero.cell, 700, 8,
+		func(c: Vector2i) -> bool: return Gathering.kind_at(gen, c) == "mining")
 	_foot = Vector2i(99999, 99999)
 	if rock.x != 99999:
 		var spot := hero.nearest_walkable(rock, 12)

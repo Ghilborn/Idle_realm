@@ -487,7 +487,7 @@ func _raise_motte(compound: Rect2i) -> void:
 			var c := Vector2i(x, y)
 			if has(c) and not compound.has_point(c) and kind[idx(c)] == Kind.GRASS and int(height[idx(c)]) < level:
 				natural = true
-	var man_made := not natural and level < 3
+	var man_made := not natural and level < 3 and not SiteSampler.flat_settlements()
 	if man_made:
 		level += 1
 		for y in range(compound.position.y, compound.end.y):

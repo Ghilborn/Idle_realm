@@ -17,12 +17,14 @@ extends RefCounted
 ## 6 = biome_scale saved with the world (1 = the old small biome patches, 2 = regions ~1,600 tiles across; older saves are 1).
 ## 7 = caves and mines are MineLayout levels (organic tunnels, no stairs): chests opened and a hero standing
 ##     in the old caves are fixed on restore (`migrated_from` < 7).
+## 10 = flat settlements (BuildingShape layout 6: no plateaus, stairs or ramps in cities, towns and villages): a save
+##     made in layout 5 moves to layout 6 like the 3 -> 4 step (`layout_from`: house, plot and references re-resolved).
 ## Older saves are migrated on reading (`migrate`), and the parts that need the regenerated
 ## world in restore_world / restore_hero (see `migrated_from`; `layout_from` = the layout the save
 ## was made in, when older than BuildingShape.CURRENT). Before the first migration the save file and
 ## user://characters/ are copied to user://backups/before_v<VERSION>/ (once).
 
-const VERSION := 9
+const VERSION := 10
 const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save
@@ -187,6 +189,21 @@ static func migrate(data: Dictionary) -> Dictionary:
 		# 8 -> 9: finite continent layout; legacy infinite saves keep continent_version=0 and world_size=0.
 		d["continent_version"] = 0
 		d["world_size"] = 0
+	if version <= 9:
+		# 9 -> 10: flat settlements (layout 6). The cities are laid out again on level ground, so
+		# what refers to them is re-resolved on restore, as in the 3 -> 4 step.
+		var lv10 := int(d.get("layout_version", 1))
+		if lv10 < BuildingShape.CURRENT:
+			var h10: Dictionary = d.get("hero", {})
+			var w10: Dictionary = d.get("world", {})
+			h10["layout_from"] = mini(int(h10.get("layout_from", lv10)), lv10)
+			w10["layout_from"] = mini(int(w10.get("layout_from", lv10)), lv10)
+			h10.erase("plot_cache")
+			var horse10: Dictionary = h10.get("horse", {})
+			horse10.erase("stable")
+			d["hero"] = h10
+			d["world"] = w10
+			d["layout_version"] = BuildingShape.CURRENT
 	d["migrated_from"] = version
 	d["version"] = VERSION
 	return d

@@ -222,10 +222,24 @@ switch ($mode) {
 # Longest first, each to the least-loaded process.
 $shards = @()
 for ($i = 0; $i -lt $Jobs; $i++) { $shards += , @{ load = 0.0; tests = New-Object System.Collections.ArrayList } }
-foreach ($t in ($selected | Sort-Object { -(Get-Cost $_) })) {
+# Tests that share an expensive static cache (tests/test_tiers.json "together": name prefixes) go to one process as a unit,
+# so that the cache is made once, not once per process.
+$units = @()
+$grouped = @{}
+foreach ($t in $selected) {
+    $prefix = @($tiers['together']) | Where-Object { $_ -and $names[$t].StartsWith($_) } | Select-Object -First 1
+    if ($prefix) {
+        if (-not $grouped.ContainsKey($prefix)) { $grouped[$prefix] = @{ tests = @(); cost = 0.0 }; $units += , $grouped[$prefix] }
+        $grouped[$prefix].tests += $t
+        $grouped[$prefix].cost += (Get-Cost $t)
+    } else {
+        $units += , @{ tests = @($t); cost = (Get-Cost $t) }
+    }
+}
+foreach ($u in ($units | Sort-Object { -$_.cost })) {
     $s = $shards | Sort-Object { $_.load } | Select-Object -First 1
-    $s.tests.Add($t) | Out-Null
-    $s.load += (Get-Cost $t)
+    foreach ($t in $u.tests) { $s.tests.Add($t) | Out-Null }
+    $s.load += $u.cost
 }
 
 Write-Host ("== Running tests ({0} at once) ==" -f $Jobs) -ForegroundColor Cyan

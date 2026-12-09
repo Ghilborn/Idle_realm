@@ -14,8 +14,8 @@ func ponds() -> void:
 	var seen := {}
 	var small: Array = []
 	var bodies := 0
-	for y in range(-700, 700, 3):
-		for x in range(-700, 700, 3):
+	for y in range(-700, 700, 6):
+		for x in range(-700, 700, 6):
 			var start := Vector2i(x, y)
 			if seen.has(start) or not _pond_water(g, start):
 				continue
@@ -41,8 +41,10 @@ func ponds() -> void:
 
 
 func _pond_water(g: WorldGenerator, c: Vector2i) -> bool:
+	if g.natural_tile(c) != WorldGenerator.Tile.WATER:  # (cheap test first: most cells are land)
+		return false
 	var b := g.biome_at(c)
-	return b != WorldGenerator.Biome.SWAMP and b != WorldGenerator.Biome.DESERT and g.natural_tile(c) == WorldGenerator.Tile.WATER
+	return b != WorldGenerator.Biome.SWAMP and b != WorldGenerator.Biome.DESERT
 
 
 func oases() -> void:

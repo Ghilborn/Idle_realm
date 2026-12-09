@@ -11,6 +11,8 @@
 	"warn_sec": 120,
 	"_warn_sec": "check.ps1 warns about a test over this many seconds, unless it is listed in slow_ok.",
 	"slow_ok": [],
+	"together": ["open cities:"],
+	"_together": "Tests whose name starts with one of these share a costly per-process cache (the open-cities layouts, ~70 s), so the check runs them in one process.",
 	"everything": ["project.godot"],
 	"_everything": "A change to one of these files runs every test.",
 	"ignore": ["docs/", "reference_art/", "tests/test_times.txt", "tools/"],

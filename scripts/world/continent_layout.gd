@@ -1056,11 +1056,19 @@ func _calibrate_islets() -> void:
 			hi = mid
 
 
-func _place_starter_mountain_and_mine() -> void:
+## The home city's real gates are only known once it is laid out (after this layout): WorldGenerator
+## calls this with them when the mine placed from the guessed gates ended up too far from every one.
+func refit_starter_mine(real_gates: Array[Vector2i]) -> void:
+	_place_starter_mountain_and_mine(real_gates)
+
+
+func _place_starter_mountain_and_mine(real_gates: Array[Vector2i] = []) -> void:
 	var home_inland := -home_sea_dir
 	var gates: Array[Vector2i] = []
 	for deg: float in [-18.0, 0.0, 18.0]:
 		gates.append(Vector2i((home_inland.rotated(deg_to_rad(deg)) * 68.0).round()))
+	if not real_gates.is_empty():
+		gates = real_gates
 
 	var best_score := -1e9
 	var best_center := Vector2i(int(roundf(home_inland.x * 124.0)), int(roundf(home_inland.y * 124.0)))

@@ -19,7 +19,7 @@ static func add(ledger: Dictionary, cat: String, item: String, n: int, gold: int
 			var d: Dictionary = ledger.get_or_add(cat, {})
 			var a: Array = d.get(item, [0, 0])
 			d[item] = [int(a[0]) + n, int(a[1]) + gold]
-		"begged", "healed":
+		"begged", "healed", "stall_rent":
 			ledger[cat] = int(ledger.get(cat, 0)) + gold
 		_:
 			var d: Dictionary = ledger.get_or_add(cat, {})
@@ -114,6 +114,11 @@ static func describe(ledger: Dictionary, brief: bool = false) -> Array[String]:
 	var stocked: Dictionary = ledger.get("stocked", {})
 	if not stocked.is_empty():
 		out.append("set out " + join(_counts(stocked)) + " on your market stall")
+	if int(ledger.get("stall_rent", 0)) > 0:
+		out.append("paid the king's steward %d gold at the castle to rent the market stall for a week" % int(ledger["stall_rent"]))
+	var cleared: Dictionary = ledger.get("stall_cleared", {})
+	if not cleared.is_empty():
+		out.append("took " + join(_counts(cleared)) + " off the stall, the rent having run out")
 	var stall: Dictionary = ledger.get("stall_sold", {})
 	if not stall.is_empty():
 		var parts: Array[String] = []

@@ -1893,9 +1893,14 @@ func _meter(title: String, col: Color) -> Array:
 ## The market stall, at the top of the Home tab: what's on display and what it's earned.
 func _show_stall(hero: Hero) -> void:
 	var items := Stall.items(hero)
-	if items.is_empty() and int(hero.stall.get("sold", 0)) == 0:
+	if items.is_empty() and int(hero.stall.get("sold", 0)) == 0 and not Stall.rented(hero):
 		return
 	_home_box.add_child(_label("Market stall", 26))
+	var left := float(hero.stall.get("paid_until", 0.0)) - hero.clock
+	var rent_text := _label("Rented from the king (paid at the castle): %.1f days left (%d gold a week)" % [left / Skills.SECONDS_PER_DAY, Stall.rent()] if left > 0.0
+		else "Not rented (%d gold a week; the hero pays at the castle)" % Stall.rent(), 18)
+	rent_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_home_box.add_child(rent_text)
 	var sum := _label("%d of %d pieces on display · sold %d for %d gold so far" % [Stall.count(hero), Stall.CAPACITY,
 		int(hero.stall.get("sold", 0)), int(hero.stall.get("earned", 0))], 18)
 	sum.modulate = Color("f0d68a")

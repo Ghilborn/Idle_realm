@@ -1017,7 +1017,12 @@ func _begin_work() -> void:
 		var here: String = stops[0] if not stops.is_empty() else ""
 		var sat := _sit_at_station(here)
 		_hold_hammer(here)
-		work(3.0, "sit" if sat and _has_sit_pose() else "stance", _station_face(here, plan["node"]))  # (what is smelted or made then takes its own time, a piece at a time)
+		var king := Stall.king_near(self, cell) if here == "castle" else null
+		if king != null:
+			_audience_with_king(king)  # (a talk with the king; the rent is paid when it ends)
+			work(float(Stall.data().get("audience_seconds", 9.0)), "stance", king.cell)
+		else:
+			work(3.0, "sit" if sat and _has_sit_pose() else "stance", _station_face(here, plan["node"]))  # (what is smelted or made then takes its own time, a piece at a time)
 		_set_activity("At the %s…" % _building_label(here))
 	elif act == Brain.Act.CHALLENGE:
 		var boss: Monster = plan.get("target")
@@ -2439,6 +2444,10 @@ func _building_label(id: String) -> String:
 func service_building(service: String, from: Vector2i = NO_STOP) -> Dictionary:
 	if _world == null:
 		return {}
+	if service == "castle":
+		return Stall.castle_site(self)  # (stand before the king: his throne room)
+	if service == "stall":
+		return Stall.site(self)  # (the rented market stall in the square: a spot to walk to, not a building)
 	return SettlementTown.find_service(_world.generator, service, cell if from == NO_STOP else from)
 
 
@@ -2615,6 +2624,27 @@ func _has_sit_pose() -> bool:
 	return _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("sit_s")
 
 
+## At the castle to rent the market stall: a few words with the king on his throne, who stops to hear them.
+func _audience_with_king(king: Npc) -> void:
+	var talk: Dictionary = Stall.data().get("audience", {})
+	var secs := float(Stall.data().get("audience_seconds", 9.0))
+	king.rest(secs + 1.0)
+	var mine: Array = talk.get("hero", [])
+	var his: Array = talk.get("king", [])
+	if not mine.is_empty():
+		Speech.say(self, String(mine[_rng.randi_range(0, mine.size() - 1)]), Color("fff3c4"), 2.6)
+	if not his.is_empty():
+		Speech.say(king, String(his[_rng.randi_range(0, his.size() - 1)]), Color("cfe0ff"), 2.8, 3.0)
+
+
+## The king's word once the hero has paid (spoken as the stop ends; the gold changes hands next).
+func _king_answers_after_rent() -> void:
+	var king := Stall.king_near(self, cell)
+	var done: Array = Stall.data().get("audience", {}).get("king_done", [])
+	if king != null and not done.is_empty() and Stall.needs_rent(self):
+		Speech.say(king, String(done[_rng.randi_range(0, done.size() - 1)]), Color("cfe0ff"), 2.6)
+
+
 ## Finished at one shop: craft, sell, buy, bank... then on to the next one.
 func _finish_stop() -> void:
 	var stops: Array = plan.get("stops", [])
@@ -2629,12 +2659,12 @@ func _finish_stop() -> void:
 		ledger = {}
 	if here in Crafting.STATIONS:
 		bag_context = "craft"
-		if stepped:
-			Stall.stock(self)
-		else:
+		if not stepped:
 			_craft_at(here)
 		_flush_item_lines()
 	bag_context = "bank" if here == "bank" else "shop"
+	if here == "castle":
+		_king_answers_after_rent()
 	Economy.do_stop(self, here)
 	_flush_item_lines()
 	bag_context = ""
@@ -2687,12 +2717,11 @@ func _craft_at(station: String) -> void:
 		if Crafting.choose(self, station).is_empty():
 			break
 		Crafting.craft_one(self, station)
-	Stall.stock(self)
 
 
 ## A crafting session (the Craft slider): materials from the bank or the shop, smelting
-## at the forge, a batch of pieces, then the good ones out on the market stall and the
-## rest sold to the merchant.
+## at the forge, a batch of pieces, then the rest sold to the merchant (good pieces wait for a
+## trip to the market stall).
 func _craft_session(station: String) -> void:
 	var stepped := bool(plan.get("stepped", false))
 	var outer: Dictionary = plan.get("ledger_outer", ledger) if stepped else ledger
@@ -2704,7 +2733,6 @@ func _craft_session(station: String) -> void:
 			if Crafting.choose(self, station).is_empty():
 				break
 			Crafting.craft_one(self, station)
-	Stall.stock(self)
 	Economy.do_stop(self, station)  # sells Crude work and leftovers, mends tools
 	stats["craft_sessions"] = int(stats.get("craft_sessions", 0)) + 1
 	var summary := Ledger.describe(ledger)

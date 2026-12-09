@@ -1925,6 +1925,15 @@ func _add_npc(role: String, home: Dictionary, roles: Dictionary, names: Array, n
 
 # --- staff (roadmap 14.9) ---------------------------------------------------------------------------
 
+## Where the king stands at his throne (his post), or NO cell (-99999) when this settlement has no king.
+func king_spot() -> Vector2i:
+	for spec: Dictionary in npc_specs:
+		if String(spec.get("role", "")) == "king":
+			var work: Array = (spec.get("routine", {}) as Dictionary).get("work", [])
+			return Vector2i(work[0]) if not work.is_empty() else Vector2i(spec["home"])
+	return Vector2i(-99999, -99999)
+
+
 ## The staff of building `b`: their npc_specs.
 func staff_at(b: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -2048,6 +2057,20 @@ func _add_staff(job: Dictionary, rc: Dictionary, roles: Dictionary, names: Array
 				routine["evening_seats"] = seats
 		elif shift == "night":
 			routine["errands"] = _errand_cells()
+	if role == "king":
+		# The king sits on his throne all day, never strolling, and goes to bed in the royal chambers at night.
+		var throne := _throne_seat(b)
+		if not throne.is_empty():
+			routine["throne"] = {"cell": throne["cell"], "face": Vector2(throne["face"])}  # (the face as Vector2: it is not a walkable cell)
+			routine["work"] = [throne["cell"]]
+			routine["work_face"] = [Vector2(throne["face"])]
+			routine["still"] = true
+			spec["home"] = throne["cell"]
+			spec["inside"] = throne["cell"]
+			spec["wander"] = 0
+		var bed := _king_bed(b)
+		if bed != NO_CELL:
+			sleep = bed
 	routine["sleep"] = sleep
 	if shift == "day":
 		routine["inside"] = sleep  # (where they are at night, as for everyone else)
@@ -2105,6 +2128,34 @@ func _work_spot(b: Dictionary, role: String, k: int, ex: Dictionary) -> Dictiona
 	if face == c:
 		face = TownsfolkSchedule.NO_CELL
 	return {"cell": c, "face": face}
+
+
+## The throne of castle `b`: {cell, face} (the cell it looks at), or {}.
+func _throne_seat(b: Dictionary) -> Dictionary:
+	var lay := Interiors.layout_of(b)
+	if lay.is_empty():
+		return {}
+	for st: Dictionary in lay["seats"]:
+		if int(st["floor"]) == 0 and String(st["tag"]) == "throne":
+			var f := maxi(0, InteriorLayout.DIR_NAMES.find(String(st["facing"])))
+			return {"cell": st["cell"], "face": (st["cell"] as Vector2i) + InteriorLayout.DIRS[f]}
+	return {}
+
+
+## A bed in the castle's royal chambers upstairs (as an Upstairs cell), or NO_CELL.
+func _king_bed(b: Dictionary) -> Vector2i:
+	var lay := Interiors.layout_of(b)
+	if lay.is_empty():
+		return NO_CELL
+	for bed: Dictionary in lay["beds"]:
+		var f := int(bed["floor"])
+		if f < 1 or not Upstairs.from_layout(b, f):
+			continue
+		for rm: Dictionary in lay["floors"][f]["rooms"]:
+			if int(rm["id"]) == int(bed["room"]) and String(rm["type"]) == "royal_chambers":
+				var c: Vector2i = bed["use_cell"] if bed["use_cell"] != InteriorLayout.NONE else bed["cell"]
+				return Upstairs.on_floor(c, f)
+	return NO_CELL
 
 
 ## The cell behind the counter of `b` (its ground floor) and the counter it faces: {cell, face}, or {}

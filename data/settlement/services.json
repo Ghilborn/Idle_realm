@@ -14,7 +14,8 @@
 		"warriors_guild": "train:warrior",
 		"rangers_guild": "train:ranger",
 		"stables": "stable",
-		"temple": "pray"
+		"temple": "pray",
+		"castle": "court"
 	},
 	"_field_cache_max": "walk fields kept per settlement (one per service and set of locked doors) before the cache is cleared",
 	"field_cache_max": 48

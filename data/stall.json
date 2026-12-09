@@ -1,0 +1,13 @@
+{
+	"_note": "The hero's market stall (scripts/economy/stall.gd). The king rents one of the town square's stalls for rent gold a week (rent_days of game time); the hero must walk to it to pay and to set wares out. Without paid rent nothing sells and what is left on it goes back to the bank. A hero only rents (or renews) when it can pay rent and still keep reserve gold, and has wares worth at least min_ware_value on it or in the bag.",
+	"rent": 3000,
+	"rent_days": 7,
+	"reserve": 500,
+	"min_ware_value": 600,
+	"audience_seconds": 9.0,
+	"audience": {
+		"hero": ["Your Majesty, may I trade in the market square?", "Majesty, I ask the use of a market stall.", "Good king, I have wares and no stall to sell them from."],
+		"king": ["Three thousand gold a week, and the stall is yours.", "Trade fairly in my market. My steward will take the rent.", "Pay the steward, then. Sell well."],
+		"king_done": ["The stall is yours for a week. Go and sell.", "Paid and welcome. May your wares sell fast."]
+	}
+}

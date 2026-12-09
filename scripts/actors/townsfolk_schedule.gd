@@ -180,7 +180,7 @@ func _idle_plan(phase: String) -> Dictionary:
 
 ## A free seat of `seats` ({cell, face}), reserved, as a plan; {} when all are taken.
 func _seat_plan(seats: Array) -> Dictionary:
-	var free: Array = seats.filter(func(s: Dictionary) -> bool: return not Npc.seat_taken.has(s["cell"]))
+	var free: Array = seats.filter(func(s: Dictionary) -> bool: return not Npc.seat_taken.has(s["cell"]) or Npc.seat_taken[s["cell"]] == self)
 	if free.is_empty():
 		return {}
 	var s: Dictionary = free[rng.randi_range(0, free.size() - 1)]
@@ -203,6 +203,11 @@ func _plan_shift() -> Dictionary:
 			patrol_i = (patrol_i + 1) % beat.size()
 			var post: Vector2i = beat[patrol_i]
 			return _go(post, "post", rng.randf_range(5.0, 14.0), post + Vector2i(1, 1))
+		if routine.has("throne"):  # the king: on his throne all day
+			var tp := _seat_plan([{"cell": routine["throne"]["cell"], "face": Vector2i(routine["throne"]["face"])}])
+			if not tp.is_empty():
+				tp["dwell"] = rng.randf_range(90.0, 150.0)
+				return tp
 		var work: Array = routine.get("work", [])
 		if work.is_empty():
 			return {}

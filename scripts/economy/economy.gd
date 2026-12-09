@@ -227,6 +227,15 @@ static func plan_stops(hero: Hero) -> Array[String]:
 				go = true
 		if go:
 			stops.append(b)
+	# The market stall: before the bank, once rented and with wares to set out (or to rent it).
+	if Stall.wants_visit(hero):
+		var at := stops.find("bank")
+		var extra: Array[String] = ["castle", "stall"] if Stall.needs_rent(hero) else ["stall"]  # (rent at the castle, then the stall)
+		if at < 0:
+			stops.append_array(extra)
+		else:
+			for i in extra.size():
+				stops.insert(at + i, extra[i])
 	# Carried gold is lost on death: every town run ends at the bank (the sales' takings too).
 	if not stops.is_empty() and not stops.has("bank"):
 		stops.append("bank")
@@ -278,6 +287,10 @@ static func _best_buyer(hero: Hero, id: String) -> String:
 ## Everything the hero does at one building of a town run, recorded in hero.ledger
 ## (see Ledger). Returns the same as one line of text.
 static func do_stop(hero: Hero, building: String) -> String:
+	if building == "stall":
+		return Stall.visit(hero)  # (wares set out: only at the stall itself)
+	if building == "castle":
+		return Stall.pay_rent(hero)  # (the week's rent for the market stall, paid at the castle)
 	if building == "bank":
 		# Uniques the player marked to sell come out of the bank, to be sold on the way round.
 		for bid: String in hero.bank.items.keys():

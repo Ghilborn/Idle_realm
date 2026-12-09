@@ -179,6 +179,7 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	# The home city is laid out on the land itself (its site is sampled from the noise above),
 	# so it comes after the noise; the locations, roads and the rest ask it questions.
 	town = SettlementTown.home(self)
+	_refit_starter_mine()
 	gp = _gprof("home town", gp)
 	pois = Pois.new(self)
 	roads = Roads.new(self)
@@ -190,6 +191,31 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	relief = SettlementRelief.new(self)
 	set_height_provider(relief)
 	_gprof("pois..relief", gp)
+
+
+## The continent guesses the home city's gates before the city exists; when its starter mine ends up
+## over `STARTER_MINE_REACH` from every real gate or exit, place it again from the real ones.
+const STARTER_MINE_REACH := 100.0
+func _refit_starter_mine() -> void:
+	if continent == null or town == null:
+		return
+	var real: Array[Vector2i] = []
+	for gc in town.gates:
+		real.append(gc)
+	for ex: Dictionary in town.exits:
+		real.append(ex["cell"])
+	if real.is_empty():
+		return
+	var near := 1e9
+	for gc in real:
+		near = minf(near, Vector2(continent.starter_mine_cell - gc).length())
+	if near <= STARTER_MINE_REACH:
+		return
+	continent.refit_starter_mine(real)
+	_base_cache.clear()
+	_class3_cache.clear()
+	_quarry_cache.clear()
+	_pond_cache.clear()
 
 
 ## Dev: GENPROF=1 prints how long each part of making the world took (microseconds in, now out).

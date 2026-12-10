@@ -117,6 +117,7 @@ var home_fields := {}  # its walk fields to the services (SettlementTown._svc_fi
 
 func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	var t_init := Time.get_ticks_usec()
+	LoadDetail.note("World: continents and mountains")
 	world_seed = seed_value
 	_scale = biome_scale  # (this world's biome scale, fixed when it is made)
 	_continent_version = continent_version
@@ -141,6 +142,7 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	_marsh_cost = maxf(1.0, GameData.num(cfg.get("marsh", {}), "cost", 2.0))
 	_min_pond = int(cfg.get("min_pond_tiles", 0))
 	GridPathfinder.marsh_cost = _marsh_cost
+	LoadDetail.note("World: biome regions")
 	_setup_regions(cfg.get("biome_regions_v3", cfg.get("biome_regions", {})) if _scale >= 3 else cfg.get("biome_regions", {}), seed_value)
 	_rare_threshold = GameData.num(cfg, "rare_threshold", 0.34)
 	_swamp_moisture = GameData.num(cfg, "swamp_moisture", 0.12)
@@ -162,6 +164,7 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 		var wc: Dictionary = cfg.get("water_v2", {})
 		_pond_shift = GameData.num(wc, "pond_shift", 0.12)
 		_bank_width = GameData.num(wc, "bank", 3.0)
+		LoadDetail.note("World: rivers and lakes")
 		water = WaterSystem.new(self, seed_value, wc)
 		var thr: Array[float] = []
 		for b in _params.size():
@@ -169,6 +172,7 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 		_raw_lo = thr.min() - 0.0001
 		_raw_hi = thr.max() + 0.0001
 	var gp := _gprof("noise+water", t_init)
+	LoadDetail.note("World: where the cities and villages go")
 	sites = WorldSites.new(self)  # (before the home city: dry_weight asks it)
 	desert_oases = DesertOases.new(self)
 	desert_dunes = DesertDunes.new(self)
@@ -178,13 +182,16 @@ func _init(seed_value: int, cfg: Dictionary, cache: Dictionary = {}) -> void:
 	gp = _gprof("sites", gp)
 	# The home city is laid out on the land itself (its site is sampled from the noise above),
 	# so it comes after the noise; the locations, roads and the rest ask it questions.
+	LoadDetail.note("World: the home city")
 	town = SettlementTown.home(self)
 	_refit_starter_mine()
 	gp = _gprof("home town", gp)
+	LoadDetail.note("World: places and roads")
 	pois = Pois.new(self)
 	roads = Roads.new(self)
 	if cache_used:
 		WorldCache.apply(self, cache, true)
+	LoadDetail.note("World: dungeons, stairs and waystones")
 	dungeons = Dungeons.new(self)
 	upstairs = Upstairs.new(self)
 	waystones = Waystones.new(self)

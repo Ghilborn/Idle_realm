@@ -121,6 +121,7 @@ static func apply(gen: WorldGenerator, data: Dictionary, roads: bool) -> void:
 
 ## The cached tables of `path` when it is a valid cache for `seed_value`, else {}.
 static func read(path: String, seed_value: int) -> Dictionary:
+	LoadDetail.note("Reading the world cache " + path.get_file())
 	if not FileAccess.file_exists(path):
 		return {}
 	var f := FileAccess.open(path, FileAccess.READ)

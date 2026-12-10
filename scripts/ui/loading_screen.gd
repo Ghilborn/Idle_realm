@@ -28,6 +28,7 @@ var _head: Control  # heading and tip, from the top edge
 var _foot: Control  # percentage, bar and status, from the bottom edge
 var _tip_label: Label
 var _step_label: Label  # what is being loaded now, under the bar
+var _detail_label: Label  # the exact file or piece of work (LoadDetail), under that
 var _fill: Control
 var _digits: Digits
 var _rng := RandomNumberGenerator.new()
@@ -98,6 +99,16 @@ func _init() -> void:
 	_step_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_step_label.uppercase = true  # (as the old picture's lettering)
 	_foot.add_child(_step_label)
+	_detail_label = Label.new()
+	_detail_label.position = Vector2(30, 2150)
+	_detail_label.size = Vector2(ART.x - 60, 34)
+	_detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detail_label.clip_text = true
+	_detail_label.add_theme_font_size_override("font_size", 24)
+	_detail_label.add_theme_color_override("font_color", Color(0.8, 0.78, 0.72, 0.85))
+	_detail_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_foot.add_child(_detail_label)
 	_rng.randomize()
 
 
@@ -110,6 +121,9 @@ func begin() -> void:
 		tip = "Tip: " + String(tips[_rng.randi_range(0, tips.size() - 1)])
 	_tip_label.text = tip
 	_step_label.text = "Starting…"
+	LoadDetail.clear()
+	LoadDetail.enabled = true
+	_detail_label.text = ""
 	_apply()
 
 
@@ -123,6 +137,11 @@ func set_done(share: float) -> void:
 
 
 func _process(delta: float) -> void:
+	LoadDetail.enabled = is_visible_in_tree()
+	var d := LoadDetail.text()
+	if d != "" and LoadDetail.quiet_seconds() >= 3.0:
+		d += "  (%d s)" % int(LoadDetail.quiet_seconds())  # a long stay on one thing shows how long
+	_detail_label.text = d
 	step(delta)
 
 

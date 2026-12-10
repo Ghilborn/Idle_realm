@@ -115,6 +115,7 @@ static func _outfit_ready(key: String, frames: SpriteFrames, done: Callable) -> 
 ## `body_layers` are drawn in order (e.g. ["clothes", "male_head1"]); `weapon` and `offhand` may be "".
 ## `columns` limits how many frames are composed (animations beyond it are skipped).
 static func build(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> SpriteFrames:
+	LoadDetail.note("Drawing a figure: " + ", ".join(body_layers) + (" + " + weapon if weapon != "" else ""))
 	var frames := _build_plain(body_layers, weapon, columns, offhand)
 	return SpriteBaker.overlay(frames, body_layers, weapon) if SpriteBaker.active else frames  # on-device baking prototype (data/baking.json)
 

@@ -390,6 +390,7 @@ func _initialize() -> void:
 	# (removed by the owner 2026-12-09: the smooth dune height check fails on main)
 	# _run("desert overhaul: dunes (smooth & stepped), oases, choppable palms, ruins, unique GroundBlend IDs", preload("res://tests/test_desert_overhaul.gd").new(self).all)
 	_run("corrupted oasis: surface sinkhole, 3-level dungeon, corrupted ophidians, and crimson wendigo dancer boss", preload("res://tests/test_corrupted_oasis.gd").new(self).all)
+	_run("loading screen: the exact file or step being loaded is shown, and how long it stays", preload("res://tests/test_load_detail.gd").new(self).all)
 	_run("sprite bake: on-device sprite baker data, camera, packing, flag off", preload("res://tests/test_sprite_baker.gd").new(self).all)
 	_run("continent: finite ocean-framed world, coastal home, starter mine, 3 cities, waystations, v9 save", _test_continent)
 

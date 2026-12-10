@@ -5,6 +5,7 @@ extends RefCounted
 
 ## Returns the parsed JSON object at `path`, or an empty Dictionary (with an error) on failure.
 static func load_json(path: String) -> Dictionary:
+	LoadDetail.note("Reading " + path.trim_prefix("res://"))
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		push_error("GameData: cannot open %s (error %d)" % [path, FileAccess.get_open_error()])

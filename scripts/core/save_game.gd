@@ -64,6 +64,7 @@ static func write(data: Dictionary, path: String = PATH) -> bool:
 ## before it makes the world. `set_layout` false only peeks (the menu's character list: a world
 ## may be being made for "Continue" on a worker thread meanwhile).
 static func read(path: String = PATH, set_layout: bool = true) -> Dictionary:
+	LoadDetail.note("Reading the save " + path.get_file())
 	if not exists(path):
 		if set_layout:
 			BuildingShape.set_layout_version(BuildingShape.CURRENT)
@@ -120,6 +121,7 @@ static func _copy_dir(from: String, to: String) -> void:
 ## Brings a save read from disk up to VERSION (data only; the parts that need the world happen
 ## when it is restored). Each step marks the world and hero parts with "migrated_from".
 static func migrate(data: Dictionary) -> Dictionary:
+	LoadDetail.note("Bringing the save up to date (version %d)" % int(data.get("version", 0)))
 	var version := int(data.get("version", VERSION))
 	if version >= VERSION:
 		return data

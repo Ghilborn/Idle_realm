@@ -12,7 +12,7 @@
 41.8	tools stay in hand until wanted otherwise; the torch is held
 6.4	piecework: one ore smelted at a time under a working sign
 0.6	horses: the bare horse with saddle and mane layers, gallop in all directions
-0.3	loading screen: tip, bar fills and never goes back
+0.1	loading screen: tip, bar fills and never goes back
 43.3	death costs the carried gold only; only a bow hunts game
 0.0	quick resume after switching away; scarce ore in small piles
 0.5	teleport screen: the bar fills with the arrival, then it clears
@@ -217,9 +217,9 @@
 60.7	forge rules: every blacksmith has a forge, facing SW or SE, with its anvil beside it
 4.0	station rules: one of each station per building; seats only at the loom and spinning wheel
 67.4	interiors B4: kit furniture (v2, v3), blocking keeps doors and spots clear, staff work upstairs by the stairs, upper floors drawn, draw order, village spots, saves
-9.6	nav: cached paths match uncached ones (city, night, keys, woods)
-1.8	nav: cached chunks dropped when interiors activate and structures change
-2.7	nav: night locks over the cache (hero kept out, keys let in, open by day)
+9.5	nav: cached paths match uncached ones (city, night, keys, woods)
+3.5	nav: cached chunks dropped when interiors activate and structures change
+2.8	nav: night locks over the cache (hero kept out, keys let in, open by day)
 2.1	nav: the path queue keeps to its budget
 27.2	nav: off-screen townsfolk keep their schedule without paths and stream back in where it took them
 3.9	services: every game service resolves in the city; offers / services_of
@@ -229,7 +229,7 @@
 1.8	placement: cities rare and far apart, villages common and spaced
 0.2	placement: sites match their kind (fishing by water, mining by mountains, farmland)
 1.6	placement: the home city is unchanged
-3.3	placement: startup stays within budget, no extra city laid out
+3.4	placement: startup stays within budget, no extra city laid out
 21.0	placement: find_service picks the nearest city
 83.8	placement: an extra city streams in and out through PoiManager
 56.8	city kinds: each kind shapes the layout (docks, mines, market)
@@ -359,9 +359,9 @@
 85.0	min water: no small ponds outside swamps and deserts
 2.1	min water: oases have at least the minimum water
 67.8	water v2: old worlds keep their terrain exactly
-44.7	world cache: seed 7 rebuilt from the cache is the same world (plans, lakes, roads, picture)
-48.5	world cache: seed 12 rebuilt from the cache is the same world (plans, lakes, roads, picture)
-26.8	world cache: a stale, foreign or corrupt cache is ignored
+50.1	world cache: seed 7 rebuilt from the cache is the same world (plans, lakes, roads, picture)
+48.2	world cache: seed 12 rebuilt from the cache is the same world (plans, lakes, roads, picture)
+29.8	world cache: a stale, foreign or corrupt cache is ignored
 2.1	mountain ranges: 10-15% of the land
 0.1	mountain ranges: clear of the home city, a face within reach
 6.1	mountain ranges: broad bands: most rock in bands 150-500 wide
@@ -372,5 +372,6 @@
 12.2	swamp enemies: roster, quests, giant_serpent venom, lich ranged lich_bolt, timid moose, legacy villains
 34.2	test_swamp_dungeon: bog_witch stats, B&W AoE spells, and bog_cave generation
 22.8	corrupted oasis: surface sinkhole, 3-level dungeon, corrupted ophidians, and crimson wendigo dancer boss
+0.1	loading screen: the exact file or step being loaded is shown, and how long it stays
 0.1	sprite bake: on-device sprite baker data, camera, packing, flag off
 159.5	continent: finite ocean-framed world, coastal home, starter mine, 3 cities, waystations, v9 save

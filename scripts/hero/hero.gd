@@ -1373,6 +1373,8 @@ func _next_piece(station: String) -> String:
 	var most := int(Crafting.data().get("max_crafts_per_session" if session else "max_crafts_per_visit", 6))
 	if int(plan.get("crafted", 0)) >= most or Crafting.choose(self, station).is_empty():
 		return ""
+	if _piece_spot(station, "craft").is_empty():
+		return ""  # (no table to stand at: nothing is made, owner 2026-12-10)
 	return "craft"
 
 
@@ -1415,9 +1417,11 @@ func _make_step() -> bool:
 		_stand_from_seat()
 		plan["piece_walk"] = true
 		if walk_to(spot["cell"], 6):
-			_set_activity("Over to the smelter…" if next == "smelt" else "Over to the anvil…")
+			_set_activity("Over to the smelter…" if next == "smelt" else ("Over to the anvil…" if station == "blacksmith" else "Over to the table…"))
 			return true
 		plan.erase("piece_walk")
+		if next == "craft":
+			return false  # (can't reach the table: nothing is made anywhere else)
 		if next == "smelt":  # (the smelter can't be reached: no smelting this visit, never at the forge)
 			plan["no_smelt"] = true
 			return _make_step_next(station)
@@ -1433,9 +1437,9 @@ func _make_step_next(station: String) -> bool:
 ## Where the hero works the next piece at `station`: the smelter for smelting at a Blacksmith, else the
 ## station's usual spot ({} when there is none).
 func _piece_spot(station: String, next: String) -> Dictionary:
-	if station != "blacksmith":
+	if not Crafting.STATION_SKILL.has(station):
 		return {}
-	var b := service_building("blacksmith")
+	var b := service_building(station)
 	if b.is_empty():
 		return {}
 	return piece_spot(b, "smelter") if next == "smelt" else station_stand(b)

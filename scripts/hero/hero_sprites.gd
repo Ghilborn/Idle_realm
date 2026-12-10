@@ -387,12 +387,20 @@ static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:
 
 ## The fishing pose is composed only while a fishing rod is held and every worn layer has it drawn (a layer without it
 ## would stay in the old pose, so the hero keeps the plain stance then). The off-hand layer is left out of it.
+## Worn pieces (hair, hats, clothes, armour) with no angler pose drawn yet are held in their stance, until one is rendered for
+## each (tools/merge_anims.py): the rod and the body's pose always show.
+static func _pose_optional(k: int, layer: String, weapon_layer: String) -> bool:
+	return k > 0 and layer != weapon_layer  # (the body and the rod must have it; everything worn over it may fall back)
+
+
 static func _fish_pose_ok(anim: String, metas: Array, layers: Array[String], weapon_layer: String, offhand_layer: String) -> bool:
 	if not weapon_layer.begins_with("fishing_rod"):
 		return false
 	for k in metas.size():
 		if layers[k] == offhand_layer and layers[k] != weapon_layer:
 			continue
+		if _pose_optional(k, layers[k], weapon_layer):
+			continue  # (a worn piece without the pose is drawn in its stance: see _build_voxel)
 		if not (metas[k]["anims"] as Dictionary).has(anim):
 			return false
 	return true
@@ -406,7 +414,7 @@ static func _fish_pose_ok(anim: String, metas: Array, layers: Array[String], wea
 # next launch. A file is only used while its stamp (app version and the layers' files) matches.
 
 const DISK_DIR := "user://looks"
-const DISK_VERSION := 3
+const DISK_VERSION := 4
 const DISK_MAX_BYTES := 160 * 1024 * 1024  # (a hero look is about 20 MB)
 ## Off in test runs (they compose from nothing).
 static var disk_cache := OS.get_environment("IDLEREALM_TEST_CACHE") == ""
@@ -562,6 +570,8 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 				for k in metas.size():
 					var m: Dictionary = metas[k]
 					var s := src if k == 0 else _source(m, ga, weapon_layer)
+					if FISH_ANIMS.has(ga) and _pose_optional(k, layers[k], weapon_layer) and not (m["anims"] as Dictionary).has(s):
+						s = "stance"  # (a worn piece with no angler pose drawn yet: held in its stance, not left out)
 					if s == "" or not (m["anims"] as Dictionary).has(s):
 						continue
 					var rows: Array = (m["anims"][s] as Array)[row]

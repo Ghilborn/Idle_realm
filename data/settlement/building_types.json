@@ -329,7 +329,7 @@
 			"stories_hint": [1, 3]
 		},
 		"mages_guild": {
-			"stations": ["enchanter_table"],
+			"stations": ["scribe_table", "enchanter_table"],
 			"rooms": [
 				{"type": "library", "min_cells": 16, "count": 1},
 				{"type": "laboratory", "min_cells": 12, "count": 1},
@@ -338,7 +338,7 @@
 			],
 			"furniture": {
 				"library": ["bookshelf", "desk", "chair"],
-				"laboratory": ["cauldron", "enchanter_table", "workbench", "shelf"],
+				"laboratory": ["cauldron", "enchanter_table", "scribe_table", "workbench", "shelf"],
 				"scriptorium": ["desk", "chair", "bookshelf"],
 				"office": ["desk", "chair", "shelf"]
 			},

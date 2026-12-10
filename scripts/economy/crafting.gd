@@ -170,7 +170,7 @@ static func stations_with_work(hero: Hero) -> Array[String]:
 	if not wants_to_craft(hero):
 		return out
 	for st in STATIONS:
-		if not out.has(st) and not choose(hero, st).is_empty():
+		if not out.has(st) and not choose(hero, st).is_empty() and has_station(hero, st):
 			out.append(st)
 	return out
 
@@ -433,9 +433,18 @@ static func _min_units(hero: Hero, station: String, largest: bool = false) -> in
 	return units
 
 
+## True when the workshop has a crafting table to stand at (owner 2026-12-10: nothing is made unless the
+## hero is at the trade's own station; a workshop without one is only a shop).
+static func has_station(hero: Hero, station: String) -> bool:
+	var b := hero.service_building(station)
+	return not b.is_empty() and not Hero.station_stand(b).is_empty()
+
+
 ## Could the hero do a crafting session at `station` now (materials in bag or bank, or
 ## gold to buy them)?
 static func can_work(hero: Hero, station: String) -> bool:
+	if not has_station(hero, station):
+		return false
 	var need := _min_units(hero, station)
 	if need >= 999:
 		return false
@@ -497,6 +506,7 @@ static func gather_materials(hero: Hero, station: String) -> void:
 	if n >= _min_units(hero, station) and Economy.pay(hero, n * price):
 		hero.bag.add(buy, n)
 		hero.note("bought", Inventory.item_name(buy), n, n * price)
+		hero.say("life", {"text": "%s bought %d %s for %d gold at the %s, to work at the table." % [hero.hero_name, n, Inventory.item_name(buy), n * price, hero._building_label(station).to_lower()]})
 
 
 ## The gathering skill that supplies a station ("" for the Tailor: cloth and leather

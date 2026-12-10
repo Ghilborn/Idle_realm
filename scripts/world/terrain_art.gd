@@ -501,6 +501,8 @@ static func paving_grade(gen: WorldGenerator, cell: Vector2i) -> int:
 			if votes[k] >= votes[best] and votes[k] > 0:
 				best = k
 		g = best
+	if g > 0:
+		g = 0  # owner 2026-12-10: one town stone only, the main streets' fine setts (no market or rough grades)
 	tn.grade_cache[cell] = g
 	return g
 

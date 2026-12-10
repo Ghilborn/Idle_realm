@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c54oqqf7qh2ef"
-path="res://.godot/imported/pearl.png-10b1983f3f420a4b6b6fe5c9256f5b77.ctex"
+uid="uid://bwnnw7lasiksk"
+path="res://.godot/imported/sturgeon.png-47e388ae74a184dcc33974d83b107f14.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/rendered/items/pearl.png"
-dest_files=["res://.godot/imported/pearl.png-10b1983f3f420a4b6b6fe5c9256f5b77.ctex"]
+source_file="res://assets/rendered/items/fish_large/sturgeon.png"
+dest_files=["res://.godot/imported/sturgeon.png-47e388ae74a184dcc33974d83b107f14.ctex"]
 
 [params]
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.62
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

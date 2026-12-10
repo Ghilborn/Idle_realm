@@ -10,6 +10,8 @@ extends RefCounted
 var generator: WorldGenerator
 var regrow_seconds := 600.0
 
+## The latest game time any caller passed (the placeholder plant pictures use it to know what is picked).
+var last_now := 0.0
 var _state: Dictionary = {}  # cell -> {left: int, regrow_at: float, removed?: true}
 
 
@@ -21,8 +23,11 @@ func _init(gen: WorldGenerator) -> void:
 ## Units a fresh node at `cell` starts with (0 if it isn't a node).
 func initial_units(cell: Vector2i) -> int:
 	var kind := Gathering.kind_at(generator, cell)
+	if kind == "" and Sailing.is_open_sea(generator, cell):
+		var s := Sailing.open_sea_units()  # (deep ocean: a shoal for the boat, not a node of the shore)
+		return s.x + int(generator.cell_random(cell, 9) * (s.y - s.x + 1))
 	if kind == "":
-		return 0
+		return Foraging.units_at(generator, cell)  # (a berry bush, a mushroom patch, a herb clump)
 	var r := Gathering.units_range(kind)
 	return r.x + int(generator.cell_random(cell, 9) * (r.y - r.x + 1))
 
@@ -45,12 +50,21 @@ func available(cell: Vector2i, now: float) -> bool:
 
 ## Takes up to `n` units; returns how many were taken (0 if the node was empty).
 func take(cell: Vector2i, now: float, n: int = 1) -> int:
+	last_now = maxf(last_now, now)
 	var left := units_left(cell, now)
 	var got := mini(n, left)
 	if got <= 0:
 		return 0
-	_state[cell] = {"left": left - got, "regrow_at": now + regrow_seconds}
+	_state[cell] = {"left": left - got, "regrow_at": now + _regrow_for(cell)}
 	return got
+
+
+## Seconds a node takes to regrow: a plant's own figure (data/foraging.json), else the general one.
+func _regrow_for(cell: Vector2i) -> float:
+	if Gathering.kind_at(generator, cell) != "":
+		return regrow_seconds
+	var rs: float = Foraging.regrow_seconds(Foraging.plant_at(generator, cell))
+	return rs if rs > 0.0 else regrow_seconds
 
 
 ## Marks an emptied rock as removed from the map (until it regrows).

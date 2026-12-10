@@ -67,6 +67,11 @@ static func _key(id: String) -> String:
 		return String(Gear.parse(id)["def"]["icon"])  # a base that borrows a picture (an amulet shows a necklace)
 	if Gear.is_gear(id):
 		return Gear.weapon_base(id) if not Gear.parse(id).is_empty() else id
+	var shared := String(Inventory.item_def(id).get("icon", ""))
+	if shared != "":
+		return shared  # (meat and the like: a stand-in picture until it has its own)
+	if Foraging.is_plant(id):
+		return "parchment" if String(Foraging.plant_def(id).get("category", "")) == "herb" else "sardine"  # (stand-ins until the plant art)
 	return id
 
 

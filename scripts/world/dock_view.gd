@@ -34,6 +34,7 @@ func setup(world: WorldMap, the_pier: Dictionary) -> void:
 	_world = world
 	pier = the_pier
 	name = "DockView_%d_%d" % [(pier["start"] as Vector2i).x, (pier["start"] as Vector2i).y]
+	add_to_group("dock_views")  # (Sailing hides a berth's boat while the hero has it out)
 	y_sort_enabled = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	for c: Vector2i in pier["cells"]:
@@ -45,6 +46,13 @@ func setup(world: WorldMap, the_pier: Dictionary) -> void:
 	if not visible:
 		world.cells_revealed.connect(_on_revealed)
 	set_process(boat_count > 0)
+
+
+## Hides (or shows again) the boat moored in the berth `rect`: the hero has taken it out (Sailing).
+func set_berth_away(rect: Rect2i, away: bool) -> void:
+	for b in _boats:
+		if b.get_meta("rect", Rect2i()) == rect:
+			b.visible = not away
 
 
 func _any_shown() -> bool:
@@ -190,6 +198,7 @@ func _build() -> void:
 		var host := Node2D.new()
 		host.name = "Boat%d" % k
 		host.set_meta("phase", float(k) * 2.1 + _h(r.position, 9) * 6.0)
+		host.set_meta("rect", r)
 		host.position = at
 		var body := _Draw.new()
 		body.items = [_item(id, at, at)]

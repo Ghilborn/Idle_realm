@@ -12,7 +12,7 @@
 		{ "id": "mining", "name": "Mining", "group": "Gathering", "active_from": 4, "text": "Rarer ores and faster digging in mountains, quarries and mines." },
 		{ "id": "lumberjacking", "name": "Lumberjacking", "group": "Gathering", "active_from": 4, "text": "Rarer woods and faster chopping." },
 		{ "id": "fishing", "name": "Fishing", "group": "Gathering", "active_from": 9, "text": "Rarer fish and faster catches at lakes, rivers and the sea shore." },
-		{ "id": "herbalism", "name": "Herbalism", "group": "Gathering", "active_from": 99, "text": "Find herbs and reagents for potions and spells." },
+		{ "id": "herbalism", "name": "Herbalism", "group": "Gathering", "active_from": 9, "text": "Forage berries, mushrooms and herbs for the cook: rarer plants open at 25, 50 and 75." },
 		{ "id": "skinning", "name": "Skinning", "group": "Gathering", "active_from": 5, "text": "Hides, furs and bones from slain beasts." },
 
 		{ "id": "blacksmithing", "name": "Blacksmithing", "group": "Crafting", "active_from": 9, "text": "Forge metal weapons, armor and tools." },
@@ -22,7 +22,7 @@
 		{ "id": "bowcraft", "name": "Bowcraft", "group": "Crafting", "active_from": 9, "text": "Bows and quivers, made at the Bowyer's bench." },
 		{ "id": "tinkering", "name": "Tinkering", "group": "Crafting", "active_from": 9, "text": "Tools, locks, traps and clever little gadgets." },
 		{ "id": "alchemy", "name": "Alchemy", "group": "Crafting", "active_from": 99, "text": "Brew healing, strength and other potions." },
-		{ "id": "cooking", "name": "Cooking", "group": "Crafting", "active_from": 99, "text": "Food that heals and keeps the hero going longer." },
+		{ "id": "cooking", "name": "Cooking", "group": "Crafting", "active_from": 9, "text": "Cook fish, game, plants and grain at a hearth into meals that raise max health, stamina or mana for a while. Rarer ingredients and a better cook make stronger dishes." },
 		{ "id": "scribing", "name": "Scribing", "group": "Crafting", "active_from": 9, "text": "Copy spell scrolls onto parchment at the Mages' Guild. Better scribes make finer scrolls." },
 		{ "id": "cartography", "name": "Cartography", "group": "Crafting", "active_from": 6, "text": "Draw maps of explored land; decode treasure maps." },
 

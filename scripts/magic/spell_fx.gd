@@ -8,7 +8,7 @@ const LIFE := {
 	"bolt": 0.75, "lich_bolt": 0.75, "venom_bolt": 0.75, "void_hex_bolt": 0.78,
 	"corrupted_bolt": 0.72, "crimson_hex_bolt": 0.78,
 	"strike": 0.4, "pillar": 0.6, "chain": 0.6, "flash": 0.6, "heal": 1.2,
-	"wave": 0.6, "nova": 0.7,
+	"wave": 0.6, "nova": 0.7, "smoke_puff": 0.8,
 	"void_telegraph": 1.4, "void_nova": 0.95, "cursed_mire": 6.0,
 	"crimson_slash_telegraph": 0.75, "crimson_wide_slash": 0.55,
 	"crimson_lunge_telegraph": 0.55, "crimson_pounce": 0.52,
@@ -120,6 +120,14 @@ func _draw() -> void:
 			_draw_crimson_afterimage(u)
 		"crimson_frenzy_aura":
 			_draw_crimson_frenzy_aura(u)
+		"smoke_puff":
+			# A fizzled spell: a few dark grey puffs rising from the caster's hands, thinning out.
+			for i in 6:
+				var ang := _seed + i * 2.1
+				var rise := u * (22.0 + 6.0 * (i % 3))
+				var p := _from + Vector2(-18, -30) + Vector2(sin(ang) * 7.0 * (0.4 + u), -rise)
+				var g := 0.1 + 0.03 * i
+				draw_circle(p, 5.0 + 6.0 * u + (i % 2) * 2.0, Color(g, g, g, fade * 0.7))
 		"strike":
 			for t: Vector2 in _to:
 				_zigzag(t + Vector2(0, -190), t + Vector2(0, -10), 5.0 * fade + 1.0, Color(1, 1, 1, fade))

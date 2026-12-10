@@ -1,0 +1,28 @@
+{
+	"_comment": "Foraging (scripts/world/foraging.gd): wild berries, mushrooms, roots and herbs for the cook. A plant spot is put on a ground cell by the world seed (density per biome, then a plant chosen by share from the plants of that biome that grow on that ground). Each spot holds node_units pickings that regrow after the plant's regrow_seconds; one picking takes swing_seconds (6 s at 0 Herbalism down to 3 s at 100) and gives yield plants. A plant needs `unlock` percent Herbalism to be picked (0/25/50/75); 'rare' plants are rare finds. No tool is needed. `food.kind` is for the later cooking wave. `art` is the placeholder look (docs/plans/foraging_art.md): shape bush|cap|clump|tuft|pad|palm, colour and a berry/fruit dot colour. `ground`: grass, tall_grass, sand, marsh. `near_water`: only within that many cells of water (an oasis).",
+	"skill": "herbalism",
+	"swing_seconds": [6.0, 3.0],
+	"yield": [1, 3],
+	"node_units": [2, 4],
+	"scan_radius": 10,
+	"density": { "meadow": 0.012, "swamp": 0.014, "desert": 0.007 },
+	"plants": [
+		{ "id": "wild_strawberry", "name": "Wild Strawberry", "biome": "meadow", "ground": ["grass", "tall_grass"], "weight": 0.1, "value": 3, "category": "food", "rarity": "normal", "unlock": 0, "share": 3.0, "regrow_seconds": 420, "food": { "kind": "berry" }, "art": { "shape": "bush", "color": "#3f7a35", "dot": "#d6283c" } },
+		{ "id": "wild_onion", "name": "Wild Onion", "biome": "meadow", "ground": ["grass", "tall_grass"], "weight": 0.2, "value": 2, "category": "food", "rarity": "normal", "unlock": 0, "share": 3.0, "regrow_seconds": 420, "food": { "kind": "root" }, "art": { "shape": "tuft", "color": "#6f9a45", "dot": "#e8e0c8" } },
+		{ "id": "blueberry", "name": "Blueberry", "biome": "meadow", "ground": ["grass", "tall_grass"], "weight": 0.1, "value": 6, "category": "food", "rarity": "normal", "unlock": 25, "share": 2.0, "regrow_seconds": 540, "food": { "kind": "berry" }, "art": { "shape": "bush", "color": "#2f6a3a", "dot": "#3a4fa8" } },
+		{ "id": "field_mushroom", "name": "Field Mushroom", "biome": "meadow", "ground": ["grass", "tall_grass"], "weight": 0.2, "value": 6, "category": "food", "rarity": "normal", "unlock": 25, "share": 2.0, "regrow_seconds": 540, "food": { "kind": "mushroom" }, "art": { "shape": "cap", "color": "#e6dcc4", "dot": "#b9a888" } },
+		{ "id": "sage", "name": "Sage", "biome": "meadow", "ground": ["grass", "tall_grass"], "weight": 0.1, "value": 11, "category": "herb", "rarity": "normal", "unlock": 50, "share": 1.5, "regrow_seconds": 720, "food": { "kind": "herb" }, "art": { "shape": "clump", "color": "#8fa58a", "dot": "#b8a6d6" } },
+		{ "id": "chanterelle", "name": "Chanterelle", "biome": "meadow", "ground": ["grass", "tall_grass"], "weight": 0.2, "value": 38, "category": "food", "rarity": "rare", "unlock": 75, "share": 0.5, "regrow_seconds": 900, "food": { "kind": "mushroom" }, "art": { "shape": "cap", "color": "#e8a830", "dot": "#f3c85c" } },
+
+		{ "id": "bog_cranberry", "name": "Bog Cranberry", "biome": "swamp", "ground": ["marsh", "grass"], "weight": 0.1, "value": 3, "category": "food", "rarity": "normal", "unlock": 0, "share": 3.0, "regrow_seconds": 420, "food": { "kind": "berry" }, "art": { "shape": "bush", "color": "#4f6b3a", "dot": "#b81f3a" } },
+		{ "id": "cattail_root", "name": "Cattail Root", "biome": "swamp", "ground": ["marsh"], "weight": 0.3, "value": 3, "category": "food", "rarity": "normal", "unlock": 0, "share": 3.0, "regrow_seconds": 420, "food": { "kind": "root" }, "art": { "shape": "tuft", "color": "#7a8a45", "dot": "#6b4a2b" } },
+		{ "id": "marsh_mushroom", "name": "Marsh Mushroom", "biome": "swamp", "ground": ["grass", "marsh"], "weight": 0.2, "value": 6, "category": "food", "rarity": "normal", "unlock": 25, "share": 2.0, "regrow_seconds": 540, "food": { "kind": "mushroom" }, "art": { "shape": "cap", "color": "#9a8f78", "dot": "#6e6652" } },
+		{ "id": "bogbean", "name": "Bogbean", "biome": "swamp", "ground": ["marsh"], "weight": 0.1, "value": 12, "category": "herb", "rarity": "normal", "unlock": 50, "share": 1.5, "regrow_seconds": 720, "food": { "kind": "herb" }, "art": { "shape": "clump", "color": "#5f8a5a", "dot": "#f1d9e6" } },
+		{ "id": "swamp_morel", "name": "Swamp Morel", "biome": "swamp", "ground": ["grass", "marsh"], "weight": 0.2, "value": 36, "category": "food", "rarity": "rare", "unlock": 75, "share": 0.5, "regrow_seconds": 900, "food": { "kind": "mushroom" }, "art": { "shape": "cap", "color": "#6a5a3a", "dot": "#8a7a52" } },
+
+		{ "id": "prickly_pear", "name": "Prickly Pear", "biome": "desert", "ground": ["sand"], "weight": 0.3, "value": 4, "category": "food", "rarity": "normal", "unlock": 0, "share": 3.0, "regrow_seconds": 480, "food": { "kind": "fruit" }, "art": { "shape": "pad", "color": "#6f9a4a", "dot": "#d23a6a" } },
+		{ "id": "date", "name": "Date", "biome": "desert", "ground": ["sand", "grass"], "near_water": 3, "weight": 0.2, "value": 7, "category": "food", "rarity": "normal", "unlock": 25, "share": 4.0, "regrow_seconds": 600, "food": { "kind": "fruit" }, "art": { "shape": "palm", "color": "#4f8a3a", "dot": "#8a4a22" } },
+		{ "id": "aloe", "name": "Aloe", "biome": "desert", "ground": ["sand"], "weight": 0.2, "value": 12, "category": "herb", "rarity": "normal", "unlock": 50, "share": 1.5, "regrow_seconds": 720, "food": { "kind": "herb" }, "art": { "shape": "clump", "color": "#5f9a7a", "dot": "#e4903a" } },
+		{ "id": "desert_truffle", "name": "Desert Truffle", "biome": "desert", "ground": ["sand"], "weight": 0.2, "value": 42, "category": "food", "rarity": "rare", "unlock": 75, "share": 0.5, "regrow_seconds": 900, "food": { "kind": "mushroom" }, "art": { "shape": "cap", "color": "#b89a6a", "dot": "#8a6a3a" } }
+	]
+}

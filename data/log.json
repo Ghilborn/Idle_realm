@@ -40,13 +40,25 @@
 			{ "text": "Kept at it, swing after swing. Ore will come.", "trait": "patient" }
 		],
 		"fished_nothing": [
-			"Sat at the water for a while. {swings} casts, no bites. The fish are being difficult.",
+			"Sat at the water for a while. {swings} casts, and every fish got off. The fish are being difficult.",
 			"Cast {swings} times and caught only a nice view."
 		],
 		"fished": [
 			"Caught {count} {item}.",
 			"Landed {count} {item}. A decent day for it.",
 			"Hauled in {count} {item}. The one that got away was bigger, naturally."
+		],
+		"fish_trophy": [
+			"Earned the {trophy} trophy. The fish will be telling stories about this one.",
+			"Hung up a new trophy: {trophy}."
+		],
+		"foraged_nothing": [
+			"Poked about the undergrowth {swings} times and found nothing worth eating."
+		],
+		"foraged": [
+			"Foraged {count} {item}.",
+			"Picked {count} {item} from the wild. Dinner is looking up.",
+			"Gathered {count} {item}, and only tasted one to be sure."
 		],
 		"chopped_nothing": [
 			"Hacked at a tree {swings} times. The tree remains unimpressed."
@@ -101,6 +113,11 @@
 			"The known world now spans {tiles} tiles.",
 			"Mapped {tiles} tiles so far. Cartographers would be mildly impressed.",
 			{ "text": "{tiles} tiles charted, each one neatly filled in.", "trait": "cartographer" }
+		],
+		"fizzle": [
+			"The {spell} fizzled. A puff of smoke, and nothing more.",
+			"{spell} went wrong and fizzled out.",
+			"Muttered the words of {spell}, and only smoke came out."
 		],
 		"kill": [
 			"Defeated a {monster}. Loot: {loot}.",

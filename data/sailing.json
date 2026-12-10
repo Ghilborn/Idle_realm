@@ -1,0 +1,22 @@
+{
+	"_comment": "Minimal sailing (owner decision 2026-12-09, boat changed to the sailboat the same day): the hero boards the cog moored at a dock (the harbour kit's 3 x 8 sailboat, mast and sails), sails by itself to deep ocean (Fishing deep_ocean_distance from the shore, plus offshore_margin), fishes from the deck for fish_seconds and sails back. No steering. Speeds are px/s on the isometric map (one cell step is about 36 px); the cog is slower and steadier than a rowboat was (90 px/s).",
+	"boat": "cog",
+	"speed_px": 55.0,
+	"max_cells": 9000,
+	"max_trip_cells": 120,
+	"offshore_margin": 4.0,
+	"cast_gap": 4,
+	"deck_side": 0.7,
+	"clearance": 1,
+	"board_seconds": 1.4,
+	"fish_seconds": 90.0,
+	"open_sea_units": [10, 16],
+	"cooldown_seconds": 1500.0,
+	"score_factor": 0.9,
+	"max_walk": 140.0,
+	"boat_lift_px": 20.0,
+	"bob_px": 1.1,
+	"bob_speed": 0.5,
+	"wake": {"rate": 14.0, "life": 1.6, "bow_px": 96.0, "size_px": 7.0},
+	"offline": { "round_trip_seconds": 200.0, "radius": 90.0 }
+}

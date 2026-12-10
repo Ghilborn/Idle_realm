@@ -765,6 +765,13 @@ func _start_cell() -> Vector2i:
 						if generator.is_walkable(dc + Vector2i(dx, dy)):
 							print("Idle Realm: starting on the docks at %s" % (dc + Vector2i(dx, dy)))
 							return dc + Vector2i(dx, dy)
+	if want == "boat":  # dev: on the plank beside the first cog berth that has a way to deep ocean (add --demo=fishing for the rod)
+		for pier: Dictionary in generator.town.piers():
+			for bi in (pier["berths"] as Array).size():
+				var trip := Sailing.trip_for(generator, pier, bi)
+				if not trip.is_empty():
+					print("Idle Realm: starting at the boat berth, plank %s" % trip["embark"])
+					return trip["embark"]
 	if want == "fountain":  # dev: beside the market fountain (open cities)
 		for lm in generator.town.layout.landmarks:
 			if lm.type == "fountain":

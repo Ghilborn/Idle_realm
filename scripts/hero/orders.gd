@@ -189,7 +189,7 @@ static func shape(hero: Hero, out: Array[Dictionary]) -> void:
 	var o: Orders = hero.orders
 	for c in out:
 		var act := int(c["act"])
-		if act == Brain.Act.SOCIAL and bool(c.get("tavern", false)) and not o.wants("drinking"):
+		if act == Brain.Act.SOCIAL and bool(c.get("tavern", false)) and not bool(c.get("cook", false)) and not o.wants("drinking"):
 			c["score"] = -1.0
 	if o.is_free():
 		# Free control: the hero lives their life, and leisure (the tavern, company, fishing, town,

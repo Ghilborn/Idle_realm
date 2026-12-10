@@ -14,17 +14,17 @@
 		"deer": {
 			"name": "Meadow Deer", "animal": true, "hp": 16, "damage": [0, 0], "swing_seconds": 2.0, "skill": 10, "armor": 0,
 			"speed": 3.4, "aggro": 0, "timid": true, "flee_range": 6, "body": ["meadow_deer"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [0, 0], "items": { "leather": 0.75 } }
+			"loot": { "gold": [0, 0], "items": { "leather": 0.75, "venison": 0.8 } }
 		},
 		"wolf": {
 			"name": "Timber Wolf", "hp": 22, "damage": [2, 4], "swing_seconds": 1.9, "skill": 22, "armor": 0,
 			"speed": 3.0, "aggro": 5, "body": ["meadow_wolf"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [0, 0], "items": { "leather": 0.55 } }
+			"loot": { "gold": [0, 0], "items": { "leather": 0.55, "wolf_meat": 0.5 } }
 		},
 		"wild_boar": {
 			"name": "Wild Boar", "hp": 30, "damage": [3, 5], "swing_seconds": 2.5, "skill": 24, "armor": 1,
 			"speed": 2.4, "aggro": 4, "body": ["meadow_boar"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [0, 0], "items": { "leather": 0.70 } }
+			"loot": { "gold": [0, 0], "items": { "leather": 0.70, "boar_meat": 0.75 } }
 		},
 		"cutpurse": {
 			"name": "Cutpurse", "hp": 20, "damage": [2, 4], "swing_seconds": 2.0, "skill": 20, "armor": 0,
@@ -129,7 +129,7 @@
 		"moose": {
 			"name": "Swamp Moose", "animal": true, "timid": true, "flee_range": 6, "hp": 26, "damage": [0, 0], "swing_seconds": 2.0, "skill": 18, "armor": 0,
 			"speed": 3.3, "aggro": 0, "body": ["moose"], "weapon": "", "tint": [1.0, 1.0, 1.0],
-			"loot": { "gold": [0, 0], "items": { "leather": 0.9 } }
+			"loot": { "gold": [0, 0], "items": { "leather": 0.9, "moose_meat": 0.8 } }
 		},
 		"bog_ghoul": {
 			"name": "Bog Ghoul", "hp": 55, "damage": [5, 10], "swing_seconds": 2.4, "skill": 50, "armor": 1,

@@ -39,6 +39,8 @@ func learn(world: WorldMap, cells: Array[Vector2i]) -> void:
 			continue  # nothing but rock to gather in the city (see Gathering.kind_at)
 		if t == WorldGenerator.Tile.WALL and Dungeons.is_dungeon(c):
 			t = WorldGenerator.Tile.ROCK  # mineable mine/cave walls count as rock
+		elif t == WorldGenerator.Tile.MARSH:
+			t = WorldGenerator.Tile.WATER  # marsh edges are fishing spots like any shore
 		if not _nodes.has(t):
 			continue
 		if Gathering.kind_at(world.generator, c) == "":

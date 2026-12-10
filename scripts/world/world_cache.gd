@@ -15,7 +15,7 @@ const CACHE_VERSION := 3
 ## Data files that play no part in making the world: changing one keeps every player's cache. A new file
 ## counts until it is listed here.
 const DATA_IGNORED: Array[String] = ["acts", "archetypes", "art", "city_plots", "combat", "gear", "hero", "horses",
-	"housing", "items", "life", "loading_tips", "log", "looks", "magic", "monsters", "nav", "quests", "recipes", "resources", "shops",
+	"fishing", "foraging", "housing", "items", "life", "loading_tips", "log", "looks", "magic", "monsters", "nav", "quests", "recipes", "resources", "sailing", "shops",
 	"skills", "specials", "spells", "stats", "sway", "town", "trade", "traits", "water"]
 ## The scripts that make what is cached (under res://scripts/world/): a change to one makes old caches stale.
 const WORLD_SCRIPTS: Array[String] = ["world_generator", "continent_layout", "mountains", "water_system", "world_sites", "town_shapes",

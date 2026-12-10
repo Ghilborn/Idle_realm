@@ -59,13 +59,17 @@ static func for_sale(hero: Hero) -> Dictionary:
 	var sell_frac := clampf(p.k("sell_willingness") * (1.0 - p.k("bank_share")) + 0.25, 0.1, 1.0)
 	var keep_for_crafting := Crafting.materials_wanted(hero)
 	var keep_for_house := Housing.materials_wanted(hero)
+	var keep_for_cooking := Cooking.materials_wanted(hero)
 	for id: String in hero.bag.items:
+		if Cooking.is_dish(id):  # meals for the road: only the surplus is sold
+			out[id] = maxi(0, int(hero.bag.items[id]) - int(Cooking.data().get("stock_keep", 6)))
+			continue
 		if id == "bandage" or Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Inventory.category(id) == "quest":
 			continue  # supplies, deeds, tools and quest items are never sold
 		if hero.orders != null and hero.orders.career_task != "" and Orders.CAREER_STATION.has(hero.orders.career) and Crafting._station_material(id, String(Orders.CAREER_STATION[hero.orders.career])):
 			continue  # the career's materials go to the bank, for the workshop
 		var n := int(hero.bag.items[id])
-		n -= mini(n, int(keep_for_crafting.get(id, 0)) + int(keep_for_house.get(id, 0)))
+		n -= mini(n, int(keep_for_crafting.get(id, 0)) + int(keep_for_house.get(id, 0)) + int(keep_for_cooking.get(id, 0)))
 		if Gear.is_torch(id):
 			out[id] = maxi(0, int(hero.bag.items[id]) - 1)  # always keep one torch
 			continue
@@ -300,7 +304,7 @@ static func do_stop(hero: Hero, building: String) -> String:
 		var bandages := hero.bag.remove("bandage", 9999)
 		var keep := {}
 		for id: String in hero.bag.items:
-			if Housing.is_deed(id) or Gathering.is_gathering_tool(id) or (Gear.is_unique(id) and hero.sell_marks.has(id)) or Gear.is_torch(id) or Gear.is_spellbook(id) or Gear.is_quiver(id) or Inventory.category(id) == "quest":
+			if Cooking.is_dish(id) or Housing.is_deed(id) or Gathering.is_gathering_tool(id) or (Gear.is_unique(id) and hero.sell_marks.has(id)) or Gear.is_torch(id) or Gear.is_spellbook(id) or Gear.is_quiver(id) or Inventory.category(id) == "quest":
 				keep[id] = true
 		var moved := 0
 		for id: String in hero.bag.items.keys():
@@ -390,6 +394,14 @@ static func do_stop(hero: Hero, building: String) -> String:
 		if n > 0 and pay(hero, n * cost):
 			hero.bag.add("bandage", n)
 			hero.note("bought", "Bandage", n, n * cost)
+	# A hero with no meals buys a couple of plain ones where they are sold.
+	for meal_id: String in shop(building).get("sells", []):
+		if Cooking.is_dish(meal_id) and Cooking.dishes_in(hero.bag) == 0 and Cooking.dishes_in(hero.bank) == 0:
+			var price := buy_price(hero, meal_id)
+			if hero.gold + hero.bank_gold >= price * 4 and pay(hero, price * 2):
+				hero.bag.add(meal_id, 2)
+				hero.note("bought", Inventory.item_name(meal_id), 2, price * 2)
+			break
 	# Broke? Begging is always an option at the General Store.
 	if building == "general_store" and hero.gold + hero.bank_gold < 10:
 		var coins := hero.rng().randi_range(1, 3 + int(hero.skills.value("begging") / 10.0))

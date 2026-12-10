@@ -38,6 +38,7 @@ const NEIGHBOURS: Array[Vector2i] = [
 
 var generator: WorldGenerator
 var exploration: Exploration
+var forage_view: ForageView  # (placeholder pictures of the wild plants)
 var resources: ResourceNodes  # how much is left in each rock and tree
 var chunk_size := 16
 var load_radius_chunks := 3
@@ -120,6 +121,9 @@ func setup(gen: WorldGenerator, cfg: Dictionary, explored: Exploration = null) -
 	grass = _layer("Grass", -1, false)
 	oasis_grass = _layer("OasisGrass", -1, false)
 	road_over = _layer("RoadOver", -1, false)  # (after the carpet: the setts lie over its blades)
+	forage_view = ForageView.new()  # (wild plants lie on the ground, under the fog and the walkers)
+	add_child(forage_view)
+	forage_view.setup(self)
 	if OS.get_cmdline_user_args().has("--nocarpet"):
 		grass.visible = false  # dev: see the ground without the grass carpet
 		oasis_grass.visible = false
@@ -552,6 +556,7 @@ func _warm_service(cell: Vector2i, svc: String) -> bool:
 func on_hero_moved(cell: Vector2i, reveal_radius: int) -> void:
 	var t0 := Time.get_ticks_usec()
 	update_around(cell)
+	forage_view.refresh(cell)
 	t0 = Prof.add("moved.update", t0)
 	reveal(cell, reveal_radius)
 	t0 = Prof.add("moved.reveal", t0)
@@ -1023,6 +1028,7 @@ func remove_rock(cell: Vector2i, now: float) -> void:
 
 ## Puts back removed rocks whose time has come, unless someone is standing there.
 func restore_rocks(now: float, keep_clear: Array[Vector2i] = []) -> void:
+	resources.last_now = maxf(resources.last_now, now)
 	for cell in resources.due_to_return(now):
 		if keep_clear.has(cell):
 			continue

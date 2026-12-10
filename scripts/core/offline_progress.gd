@@ -40,6 +40,9 @@ static func simulate(hero: Hero, real_seconds: float) -> Dictionary:
 ##   finish(hero, out). First the earlier part of the absence is estimated, then the last
 ##   stretch is played out for real.
 static func begin(hero: Hero, real_seconds: float) -> Dictionary:
+	hero.meal_pass(real_seconds)  # (no eating while away; a meal in progress just runs down)
+	var sailed := Sailing.catch_up(hero, real_seconds)  # (a hero away aboard a boat first finishes the trip)
+	real_seconds = maxf(0.0, real_seconds - float(sailed["used"]))
 	var sim := maxf(0.0, real_seconds) * RATE
 	var out := {
 		"real_seconds": real_seconds, "sim_seconds": sim, "kills": 0, "kills_by": {}, "loot": {}, "kill_gold": 0, "magic": [], "gathered": {}, "rares": [],
@@ -48,9 +51,11 @@ static func begin(hero: Hero, real_seconds: float) -> Dictionary:
 		"crafted_before": int(hero.stats.get("items_crafted", 0)),
 		"wishes_before": int(hero.stats.get("wishes_fulfilled", 0)),
 		"friends_before": hero.life.friend_count(),
-		"hunted": 0, "magic_ids": [], "fish_before": int(hero.stats.get("fish_caught", 0)),
+		"hunted": 0, "magic_ids": [], "fish_before": int(hero.stats.get("fish_caught", 0)) - int(sailed["caught"]), "sailed": bool(sailed["sailed"]),
 		"places_before": hero.memory.places.keys(), "biomes_before": hero._biomes_seen.keys(),
 	}
+	(out["gathered"] as Dictionary).merge(sailed["gathered"])
+	(out["rares"] as Array).append_array(sailed["rares"])
 	out["live_total"] = 0.0
 	out["live_done"] = 0.0
 	out["tiles_before"] = int(hero.stats.get("tiles_explored", 0))
@@ -125,6 +130,8 @@ static func _estimate_tick(hero: Hero, out: Dictionary, st: Dictionary) -> void:
 	match act:
 		"mining", "lumberjacking", "fishing":
 			st["swing_carry"] = _gather(hero, act, dt, float(st["swing_carry"]), out, rng)
+		"foraging":
+			st["forage_carry"] = _forage(hero, dt, float(st.get("forage_carry", 0.0)), out, rng)
 		"combat":
 			st["kill_carry"] = _fight(hero, dt, float(st["kill_carry"]), out, rng)
 		"explore":
@@ -200,6 +207,7 @@ static func _weights(hero: Hero) -> Dictionary:
 		"mining": b._weight(float(pr["gather"]) * float(pr["mining"]) / gather_total, p.bias("mining")) * Housing.gather_boost(hero, "mining") if hero.has_tool("mining") else 0.0,
 		"lumberjacking": b._weight(float(pr["gather"]) * float(pr["lumberjacking"]) / gather_total, p.bias("lumberjacking")) * Housing.gather_boost(hero, "lumberjacking") if hero.has_tool("lumberjacking") else 0.0,
 		"fishing": b._weight(float(pr["gather"]) * float(pr.get("fishing", 0.0)) / gather_total, p.bias("fishing")) * Housing.gather_boost(hero, "fishing") if hero.has_tool("fishing") else 0.0,
+		"foraging": b._weight(float(pr["gather"]) * float(pr.get("foraging", 0.0)) / 100.0, p.bias("gather")),
 		"combat": maxf(b._weight(float(pr.get("combat", 0.0)), p.bias("combat")), b._tool_money_weight()),
 		"craft": b._weight(float(pr.get("craft", 0.0)), p.bias("craft")) if Crafting.best_station(hero) != "" else 0.0,
 	}
@@ -220,6 +228,8 @@ static func _pick(weights: Dictionary, rng: RandomNumberGenerator) -> String:
 
 ## Swings at rocks or trees for `dt` seconds (some of it spent walking between nodes).
 static func _gather(hero: Hero, kind: String, dt: float, carry: float, out: Dictionary, rng: RandomNumberGenerator) -> float:
+	if kind == "fishing":
+		return _fish(hero, dt, carry, out, rng)
 	var gen := hero.world().generator
 	var skill := hero.skills.value(kind)
 	var swing := Gathering.swing_seconds(skill, hero.story.bonus("gather_speed"), kind)
@@ -254,6 +264,60 @@ static func _gather(hero: Hero, kind: String, dt: float, carry: float, out: Dict
 	if kind == "mining" and Housing.wants_to_build(hero):
 		hero.skills.use("masonry", dt * 0.4, rng)
 	return swings - n
+
+
+## Picks wild plants for `dt` seconds (a fifth of it walking between spots): the plants of the hero's biome that
+## their Herbalism opens, 1-3 a picking, as in play.
+static func _forage(hero: Hero, dt: float, carry: float, out: Dictionary, rng: RandomNumberGenerator) -> float:
+	var skill := hero.skills.value(Foraging.SKILL)
+	var pickings := dt * 0.8 / Foraging.swing_seconds(skill) + carry
+	var n := int(pickings)
+	var key: String = WorldGenerator.BIOME_KEYS[hero.world().generator.biome_at(hero.cell)]
+	var gathered: Dictionary = out["gathered"]
+	for i in n:
+		if hero.bag.is_full():
+			break
+		var id := Foraging.pick(key, skill, rng)
+		if id == "":
+			break
+		for u in Foraging.yield_units(rng):
+			hero.bag.add(id)
+			gathered[id] = int(gathered.get(id, 0)) + 1
+			hero.stats["resources_gathered"] += 1
+			hero.stats["plants_foraged"] = int(hero.stats.get("plants_foraged", 0)) + 1
+		if Foraging.is_rare(id):
+			hero.stats["rare_finds"] += 1
+			(out["rares"] as Array).append(Inventory.item_name(id))
+	hero.skills.use(Foraging.SKILL, dt * 0.8, rng)
+	return pickings - n
+
+
+## Casts for `dt` seconds (some of it spent walking between spots): one fish a cast, as in play, from the water
+## the hero's biome has (the coast by the sea is not known here: lake water, marsh or oasis).
+static func _fish(hero: Hero, dt: float, carry: float, out: Dictionary, rng: RandomNumberGenerator) -> float:
+	var boat_share := Sailing.offline_share(hero)  # (a boat at a dock in reach: deep ocean, minus a fixed round trip)
+	var casts := dt * 0.8 * boat_share / Fishing.mean_cast_seconds() + carry
+	var n := int(casts)
+	var biome := hero.world().generator.biome_at(hero.cell)
+	var water := "marsh" if biome == WorldGenerator.Biome.SWAMP else ("oasis" if biome == WorldGenerator.Biome.DESERT else "lake")
+	if boat_share < 1.0:
+		water = "deep_ocean"
+	var gathered: Dictionary = out["gathered"]
+	for i in n:
+		if hero.bag.is_full() or not hero.has_tool("fishing"):
+			break
+		hero._wear_tool("fishing")
+		var skill := hero.skills.value("fishing")
+		if not Fishing.roll_landed(skill, rng):
+			continue
+		var id := Fishing.pick(water, skill, rng)
+		hero.record_catch(id)
+		gathered[id] = int(gathered.get(id, 0)) + 1
+		if Fishing.is_super_rare(id):
+			hero.stats["rare_finds"] += 1
+			(out["rares"] as Array).append(Inventory.item_name(id))
+	hero.skills.use("fishing", dt * 0.8, rng)
+	return casts - n
 
 
 ## Hunts monsters of the area for `dt` seconds: only ones the hero would win against.
@@ -410,7 +474,7 @@ static func duration_text(seconds: float) -> String:
 const TRAINED_AT := {
 	"blacksmithing": "at the forge", "carpentry": "at the workbench", "tailoring": "at the loom",
 	"mining": "at the rock face and the furnace", "lumberjacking": "among the trees", "masonry": "while dressing stone",
-	"exploration": "out in the wilds", "fishing": "at the water's edge", "scribing": "over the parchment", "tracking": "on the hunt", "tactics": "in battle", "defense": "in battle",
+	"exploration": "out in the wilds", "fishing": "at the water's edge", "herbalism": "among the wild plants", "scribing": "over the parchment", "tracking": "on the hunt", "tactics": "in battle", "defense": "in battle",
 	"swordsmanship": "in battle", "mace_fighting": "in battle", "archery": "in battle", "wrestling": "in battle",
 	"healing": "while binding wounds", "appraisal": "while haggling", "begging": "on the street corner",
 }
@@ -517,6 +581,8 @@ static func summary_sections(s: Dictionary) -> Array[Dictionary]:
 	var areas: Array = s.get("areas", [])
 	if not areas.is_empty():
 		out.append({"text": Ledger.count_text(areas.size(), "area") + " discovered", "details": areas.duplicate()})
+	if bool(s.get("sailed", false)):
+		out.append({"text": "Sailed out to the deep ocean and back", "details": []})
 	var fish := int(s.get("fish", 0))
 	if fish > 0:
 		out.append({"text": "%s fish caught" % _thousands(fish), "details": []})

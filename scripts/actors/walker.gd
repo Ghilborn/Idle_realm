@@ -139,12 +139,15 @@ func _update_lift() -> void:
 	_animate_wade()
 
 
+var boat_lift := 0.0  # px the visual is raised while aboard a boat (0 = not)
 var _deck_cell := Vector2i(1 << 30, 0)
 var _deck_on := false
 
 
 ## How far up a pier's deck lifts the walker here (DockView.DECK_PX on a pier cell, blended while stepping on or off).
 func _deck_px() -> float:
+	if boat_lift > 0.0:
+		return boat_lift  # (standing in a boat: Sailing sets it, bobbing)
 	var on := _on_deck(cell)
 	if state == State.WALKING and not _path.is_empty() and _step_t > 0.0:
 		var nxt := _on_deck(_path[0])

@@ -115,6 +115,11 @@ static func _outfit_ready(key: String, frames: SpriteFrames, done: Callable) -> 
 ## `body_layers` are drawn in order (e.g. ["clothes", "male_head1"]); `weapon` and `offhand` may be "".
 ## `columns` limits how many frames are composed (animations beyond it are skipped).
 static func build(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> SpriteFrames:
+	var frames := _build_plain(body_layers, weapon, columns, offhand)
+	return SpriteBaker.overlay(frames, body_layers, weapon) if SpriteBaker.active else frames  # on-device baking prototype (data/baking.json)
+
+
+static func _build_plain(body_layers: Array[String], weapon: String, columns: int = COLUMNS, offhand: String = "") -> SpriteFrames:
 	if not body_layers.is_empty() and has_layer(body_layers[0]):
 		return _build_voxel(body_layers, weapon, columns <= WALK_ONLY_COLUMNS, offhand)
 	var sc := layer_scale(body_layers[0]) if not body_layers.is_empty() else 1.0
@@ -227,6 +232,7 @@ const PAGE := 4096
 ## Seconds each game animation lasts (frame rates follow from each layer's frame count).
 const DURATION := {"stance": 1.0, "run": 0.62, "swing": 0.6, "block": 0.5, "die": 0.8, "cast": 0.55, "shoot": 0.55, "sit": 2.4,
 	"wide_slash": 0.38, "lunge_bite": 0.38,
+	"fish_wait": 1.6, "fish_nibble": 0.6, "fish_fight": 0.5, "fish_hoist": 0.5, "fish_carry": 0.62,
 	"stand": 1.0, "walk": 0.9, "graze": 1.6, "gallop": 0.66}
 ## Which rendered animation plays as each game animation (first one the layer has).
 const SOURCES := {"stance": ["stance"], "run": ["run"], "block": ["block"], "die": ["die"], "cast": ["throw", "cast"],
@@ -239,7 +245,10 @@ const WEAPON_ANIM := {
 	"bow": "shoot", "spell_focus": "throw", "pickaxe": "mine", "fishing_rod": "fish",
 	"draugr_harpoon": "throw",  # monster weapon layer (tools/blender/beach_enemies/export_draugr.py); the anchor swings
 }
-const LOOPS := ["stance", "sit", "run", "stand", "walk", "graze", "gallop"]
+## The angler's pose (tools/blender/hero_anims.py FISH_POSE_ANIMS): rendered for the hero's body layers and the rod
+## (layers `<layer>_fish` pages, tools/merge_anims.py); drawn only while a fishing rod is held.
+const FISH_ANIMS: Array[String] = ["fish_wait", "fish_nibble", "fish_fight", "fish_hoist", "fish_carry"]
+const LOOPS := ["stance", "sit", "run", "stand", "walk", "graze", "gallop", "fish_wait", "fish_nibble", "fish_fight", "fish_carry"]
 static var _meta_cache: Dictionary = {}
 static var _ore_shader: Shader
 
@@ -375,6 +384,19 @@ static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:
 	return ""
 
 
+## The fishing pose is composed only while a fishing rod is held and every worn layer has it drawn (a layer without it
+## would stay in the old pose, so the hero keeps the plain stance then). The off-hand layer is left out of it.
+static func _fish_pose_ok(anim: String, metas: Array, layers: Array[String], weapon_layer: String, offhand_layer: String) -> bool:
+	if not weapon_layer.begins_with("fishing_rod"):
+		return false
+	for k in metas.size():
+		if layers[k] == offhand_layer and layers[k] != weapon_layer:
+			continue
+		if not (metas[k]["anims"] as Dictionary).has(anim):
+			return false
+	return true
+
+
 ## Composes voxel layers into one trimmed atlas and cuts it into SpriteFrames (also used
 ## for animals: their animations are stand / walk / graze).
 # --- composed sheets kept on disk ---------------------------------------------------------
@@ -383,7 +405,7 @@ static func _source(m: Dictionary, game_anim: String, weapon: String) -> String:
 # next launch. A file is only used while its stamp (app version and the layers' files) matches.
 
 const DISK_DIR := "user://looks"
-const DISK_VERSION := 2
+const DISK_VERSION := 3
 const DISK_MAX_BYTES := 160 * 1024 * 1024  # (a hero look is about 20 MB)
 ## Off in test runs (they compose from nothing).
 static var disk_cache := OS.get_environment("IDLEREALM_TEST_CACHE") == ""
@@ -490,6 +512,8 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 		if has_layer(l):
 			layers.append(l)
 	var weapon_layer := weapon if weapon != "" and has_layer(weapon) else ""
+	if weapon_layer == "fishing_rod" and not body_layers.is_empty() and body_layers[0].begins_with("hero_f_") and has_layer("fishing_rod_f"):
+		weapon_layer = "fishing_rod_f"  # (the rod as held in her hand: tools/merge_anims.py)
 	if weapon_layer != "":
 		layers.append(weapon_layer)
 	var offhand_layer := offhand if offhand != "" and has_layer(offhand) else ""
@@ -520,9 +544,14 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 		game_anims = ["stand", "walk", "graze", "gallop"]
 	# Compose every frame: union of the layers' rects, then each layer blended in order.
 	var out_frames: Array = []  # [game_anim, row, i, Image, ox, oy]
+	if not walk_only and not animal_rows:
+		for fa in FISH_ANIMS:
+			game_anims.append(fa)
 	for ga: String in game_anims:
 		var src := _source(base, ga, weapon_layer)
 		if src == "":
+			continue
+		if FISH_ANIMS.has(ga) and not _fish_pose_ok(ga, metas, layers, weapon_layer, offhand_layer):
 			continue
 		for row in ROWS:
 			var base_rows: Array = (base["anims"][src] as Array)[row]
@@ -613,6 +642,8 @@ static func _build_voxel(body_layers: Array[String], weapon: String, walk_only: 
 	var meta := {"voxel": true}
 	if sc != 1.0:
 		meta["char_scale"] = sc
+	if weapon_layer.begins_with("fishing_rod"):
+		meta["rod"] = weapon_layer  # (which rod layer is drawn: FishingShow reads the line's start off it)
 	var anims := {}  # name -> [name, loops, fps, frames]
 	for k in out_frames.size():
 		var f: Array = out_frames[k]

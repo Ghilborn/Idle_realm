@@ -19,12 +19,18 @@ extends RefCounted
 ##     in the old caves are fixed on restore (`migrated_from` < 7).
 ## 10 = flat settlements (BuildingShape layout 6: no plateaus, stairs or ramps in cities, towns and villages): a save
 ##     made in layout 5 moves to layout 6 like the 3 -> 4 step (`layout_from`: house, plot and references re-resolved).
+## 11 = the catch log (`fish_log`, `trophies`) and the 30 fish of data/fishing.json: an older save starts its log from the fish
+##      in its bag and bank.
+## 12 = a hero sailing (Sailing, data/sailing.json) is saved with its `voyage` (phase, trip, progress, boat position); an
+##      older save has none and so is not sailing. Loading puts the hero back on the boat in the same phase; time away
+##      plays the rest of the trip out (Sailing.catch_up).
+## 13 = stamina is a real pool (`stamina`, saved instead of `fatigue`): an older save loads with a full pool.
 ## Older saves are migrated on reading (`migrate`), and the parts that need the regenerated
 ## world in restore_world / restore_hero (see `migrated_from`; `layout_from` = the layout the save
 ## was made in, when older than BuildingShape.CURRENT). Before the first migration the save file and
 ## user://characters/ are copied to user://backups/before_v<VERSION>/ (once).
 
-const VERSION := 10
+const VERSION := 14
 const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save
@@ -204,6 +210,39 @@ static func migrate(data: Dictionary) -> Dictionary:
 			d["hero"] = h10
 			d["world"] = w10
 			d["layout_version"] = BuildingShape.CURRENT
+	if version <= 10:
+		# 10 -> 11: the catch log starts from the fish the hero holds (the old fish ids all still exist).
+		var h11: Dictionary = d.get("hero", {})
+		if not h11.has("fish_log"):
+			var held: Dictionary = Fishing.log_from_items(h11.get("bag", {}))
+			var banked: Dictionary = h11.get("bank", {})
+			for id: String in Fishing.log_from_items(banked):
+				held[id] = int(held.get(id, 0)) + int(banked[id])
+			h11["fish_log"] = held
+			h11["trophies"] = []
+		# The Moonpike and the Black Pearl are gone: any held are paid out in gold at their old value.
+		var refund := 0
+		for store: String in ["bag", "bank"]:
+			var items: Dictionary = h11.get(store, {})
+			for id: String in ["moonpike", "pearl"]:
+				if items.has(id):
+					refund += int(items[id]) * (220 if id == "moonpike" else 900)
+					items.erase(id)
+		if refund > 0:
+			h11["gold"] = int(h11.get("gold", 0)) + refund
+		d["hero"] = h11
+	# 11 -> 12: the voyage is new: a hero without one is not sailing, nothing to change.
+	# 12 -> 13: stamina is a pool. Older heroes start with a full one (no `stamina` key = full).
+	if version <= 12:
+		var h12: Dictionary = d.get("hero", {})
+		h12.erase("fatigue")
+		h12["stamina"] = -1.0
+		d["hero"] = h12
+	# 13 -> 14: meals are new: a hero without a `meal` key has none, and no dishes in the bag.
+	if version <= 13:
+		var h13: Dictionary = d.get("hero", {})
+		h13["meal"] = {}
+		d["hero"] = h13
 	d["migrated_from"] = version
 	d["version"] = VERSION
 	return d
@@ -375,7 +414,9 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"cell": h.cell,
 		"plan": _plain_plan(h),
 		"clock": h.clock,
-		"fatigue": h.fatigue,
+		"stamina": h.stamina(),
+		"meal": h.meal.duplicate(),
+		"last_cook": h.last_cook,
 		"hp": h.hp,
 		"gold": h.gold,
 		"bank_gold": h.bank_gold,
@@ -415,7 +456,11 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"female": h.female, "hair_style": h.hair_style, "hair_color": h.hair_color, "skin_color": h.skin_color,
 		"returning_to_boss": h.returning_to_boss,
 		"city_plot": h.city_plot.duplicate(),
+		"fish_log": h.fish_log.duplicate(),
+		"trophies": h.trophies.duplicate(),
 	}
+	if h.voyage != null:
+		d["voyage"] = h.voyage.to_dict(h)  # (aboard a boat: the cell is on the water, the plan holds the trip)
 	if h.house != null:
 		d["house"] = {"deed": h.house.deed_id, "rect": h.house.rect, "storage": h.house.storage.items.duplicate(),
 			"furniture": h.house.furniture.duplicate(), "built_at": h.house.built_at}
@@ -549,7 +594,10 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	h._biomes_seen = (d.get("biomes_seen", {}) as Dictionary).duplicate()
 	h._next_explore_log = int(d.get("next_explore_log", Hero.EXPLORE_LOG_EVERY))
 	h.clock = float(d.get("clock", 0.0))
-	h.fatigue = float(d.get("fatigue", 0.0))
+	h._stamina = float(d.get("stamina", -1.0))  # (-1: full; saves before 13 had `fatigue`, dropped)
+	h.last_cook = float(d.get("last_cook", -1.0e9))
+	var saved_meal: Dictionary = (d.get("meal", {}) as Dictionary).duplicate()
+	h.meal = saved_meal if float(saved_meal.get("left", 0.0)) > 0.0 else {}
 	h.plot_cache = (d.get("plot_cache", {}) as Dictionary).duplicate()
 	h.boss_return = (d.get("boss_return", {}) as Dictionary).duplicate()
 	h.sell_marks = (d.get("sell_marks", {}) as Dictionary).duplicate()
@@ -567,6 +615,8 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	if d.has("attributes"):
 		h.attributes = (d["attributes"] as Dictionary).duplicate()
 	h.returning_to_boss = d.get("returning_to_boss", null)
+	h.fish_log = (d.get("fish_log", {}) as Dictionary).duplicate()
+	h.trophies = (d.get("trophies", []) as Array).duplicate()
 	var relayout := int(d.get("layout_from", BuildingShape.CURRENT)) < BuildingShape.CURRENT
 	var old_plot: Dictionary = (d.get("city_plot", {}) as Dictionary).duplicate()
 	h.city_plot = {} if relayout else old_plot  # (a new layout: the old plot's id and rect mean nothing; see _restore_house_relayout)
@@ -609,6 +659,8 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 		elif from < 7 and Dungeons.is_dungeon(at) and not h.world().generator.is_walkable(at):
 			at = h.world().generator.dungeons.safe_cell(at)  # (v7: the old cave or mine is gone: the level's way in)
 		h.teleport(at)
+	if d.has("voyage"):  # (last: the teleport above would end a trip)
+		Sailing.restore(h, d["voyage"], d.get("plan", {}))  # back on the boat, in the phase it was saved in
 
 
 # --- Moving to the open-cities layout (save version 4) --------------------------------------

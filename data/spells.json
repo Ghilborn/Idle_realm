@@ -5,6 +5,8 @@
 	"range": 4,
 	"_kinds": "Spell kinds: damage (one foe), hex (damage over seconds, and the foe's blows weakened), dot (damage over seconds), nova (every foe within radius, slowed), wall (a burning wall in front of the foe), knock (pushes foes back), armor (a bubble on the caster: less damage taken), heal, cure. A key ending _100 is its value at 100% Magery (in between: in proportion from the unlock).",
 	"mana_reduction": 0.5,
+	"_fizzle": "Every cast can fizzle: the chance is at_unlock when Magery equals the spell's own unlock Magery, falling in proportion to at_100 at 100% Magery. A fizzled cast does nothing (the words are still spoken, the cast time is spent, Magery still trains) and costs only mana_share of the mana.",
+	"fizzle": { "at_unlock": 0.9, "at_100": 0.05, "mana_share": 0.5 },
 	"lore_speed": 1.0,
 	"_lore": "Arcane Lore speeds casting: cast time = cast_seconds / (1 + lore_speed x Arcane Lore/100), so a master of lore casts twice as fast.",
 	"damage_per_magery": 0.6,

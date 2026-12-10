@@ -1,0 +1,433 @@
+{
+	"no_repeat": true,
+	"gap_seconds": [
+		8,
+		20
+	],
+	"sip_count": [
+		2,
+		3
+	],
+	"behaviours": [
+		{
+			"id": "ale",
+			"weight": 24,
+			"seconds": [
+				7,
+				11
+			],
+			"anim": "drink",
+			"effect": "ale",
+			"lines": [
+				"Ahh!",
+				"Nothing like a cold one by the water.",
+				"To the fish, wherever they are!",
+				"Good ale. Bad fishing. Fair trade.",
+				"Just one more sip...",
+				"That hits the spot."
+			]
+		},
+		{
+			"id": "whistle",
+			"weight": 3,
+			"seconds": [
+				3,
+				5
+			],
+			"anim": "stance",
+			"effect": "notes",
+			"lines": [
+				"*whistle*",
+				"*whistles a bright little tune*"
+			]
+		},
+		{
+			"id": "sing",
+			"weight": 3,
+			"seconds": [
+				6,
+				9
+			],
+			"anim": "stance",
+			"effect": "notes_rising",
+			"lines": [
+				"Oh, the line goes in and the line comes out, and the herring laugh at me!",
+				"Haul away, my bonny bob, the tide is on the turn!",
+				"Seven fish I swore to catch, and I caught a boot instead.",
+				"Down by the reeds where the lantern glows, a patient fool sits still."
+			]
+		},
+		{
+			"id": "complain_fish",
+			"weight": 3,
+			"seconds": [
+				3,
+				5
+			],
+			"anim": "stance",
+			"effect": "sweat",
+			"lines": [
+				"Not a single bite all morning.",
+				"Where have all the fish gone?",
+				"Even the minnows are ignoring me.",
+				"I have seen puddles with more fish."
+			]
+		},
+		{
+			"id": "mutter_bait",
+			"weight": 2,
+			"seconds": [
+				3,
+				4
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"That bait looks tired.",
+				"Perhaps they dislike worms today.",
+				"Bait costs more than the fish are worth."
+			]
+		},
+		{
+			"id": "change_bait",
+			"weight": 2,
+			"seconds": [
+				3,
+				4
+			],
+			"anim": "stance",
+			"effect": "bait",
+			"lines": [
+				"Let's try something shinier.",
+				"New bait, new luck.",
+				"This one smells promising."
+			]
+		},
+		{
+			"id": "stretch",
+			"weight": 2,
+			"seconds": [
+				3,
+				4
+			],
+			"anim": "stretch",
+			"effect": "none",
+			"lines": [
+				"*stretches*",
+				"Oof, my back.",
+				"Ahh, that's better."
+			]
+		},
+		{
+			"id": "yawn",
+			"weight": 2,
+			"seconds": [
+				2,
+				3
+			],
+			"anim": "stance",
+			"effect": "zzz",
+			"lines": [
+				"*yaaawn*",
+				"So sleepy...",
+				"Is it nap time yet?"
+			]
+		},
+		{
+			"id": "check_line",
+			"weight": 2,
+			"seconds": [
+				2,
+				3
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"Still there...",
+				"Let me check the line.",
+				"Is the hook still on?"
+			]
+		},
+		{
+			"id": "sit",
+			"weight": 2,
+			"seconds": [
+				5,
+				8
+			],
+			"anim": "sit",
+			"effect": "none",
+			"lines": [
+				"Time to rest my legs.",
+				"A comfy spot, this.",
+				"I could sit here all day."
+			]
+		},
+		{
+			"id": "move_spot",
+			"weight": 2,
+			"seconds": [
+				2,
+				3
+			],
+			"anim": "stance",
+			"effect": "move",
+			"lines": [
+				"Maybe the fish are over there.",
+				"This spot is cursed. Moving on.",
+				"Let's try a different bit of water."
+			]
+		},
+		{
+			"id": "fish_tale",
+			"weight": 2,
+			"seconds": [
+				4,
+				6
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"...and it was THIS big, I swear!",
+				"Once I hooked a fish that pulled me a mile.",
+				"My grandfather caught a whale in a bucket."
+			]
+		},
+		{
+			"id": "talk_fish",
+			"weight": 2,
+			"seconds": [
+				3,
+				5
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"Come on, little fish, don't be shy.",
+				"I mean you no harm. Mostly.",
+				"Fish, fish, fish. Bite, please."
+			]
+		},
+		{
+			"id": "nap",
+			"weight": 1,
+			"seconds": [
+				6,
+				9
+			],
+			"anim": "sit",
+			"effect": "zzz",
+			"lines": [
+				"Zzz...",
+				"*snore*",
+				"Zzz... fish... zzz..."
+			]
+		},
+		{
+			"id": "wave",
+			"weight": 2,
+			"seconds": [
+				2,
+				3
+			],
+			"anim": "wave",
+			"effect": "none",
+			"lines": [
+				"Hello there!",
+				"Good day!",
+				"Fine weather for it!"
+			]
+		},
+		{
+			"id": "hum",
+			"weight": 2,
+			"seconds": [
+				3,
+				5
+			],
+			"anim": "stance",
+			"effect": "notes",
+			"lines": [
+				"Hmm hm hmm...",
+				"*hums a slow tune*",
+				"Mmm-hm-mmm."
+			]
+		},
+		{
+			"id": "count_fish",
+			"weight": 2,
+			"seconds": [
+				3,
+				4
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"That makes {caught} so far.",
+				"{caught} fish and counting.",
+				"Let me see... {caught} caught today."
+			],
+			"needs": "caught"
+		},
+		{
+			"id": "complain_weather",
+			"weight": 2,
+			"seconds": [
+				3,
+				5
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"Too hot for fishing.",
+				"Is that rain coming? Typical.",
+				"The wind keeps tangling my line."
+			]
+		},
+		{
+			"id": "toast",
+			"weight": 1,
+			"seconds": [
+				4,
+				6
+			],
+			"anim": "drink",
+			"effect": "ale",
+			"lines": [
+				"To the water!",
+				"Cheers, lake!",
+				"Here's to the one that got away."
+			],
+			"toast": true
+		},
+		{
+			"id": "belch_proud",
+			"weight": 1,
+			"seconds": [
+				2,
+				3
+			],
+			"anim": "stance",
+			"effect": "burp",
+			"lines": [
+				"*burp* Pardon me, fish.",
+				"Excuse me!"
+			]
+		},
+		{
+			"id": "admire_rod",
+			"weight": 2,
+			"seconds": [
+				3,
+				4
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"Good rod. Better than I deserve.",
+				"She's served me well."
+			]
+		},
+		{
+			"id": "watch_clouds",
+			"weight": 2,
+			"seconds": [
+				3,
+				5
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"That cloud looks like a trout.",
+				"Clouds drift. Fish don't bite."
+			]
+		},
+		{
+			"id": "scratch_head",
+			"weight": 2,
+			"seconds": [
+				2,
+				3
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"Hmm, what am I doing wrong?",
+				"Maybe it is the hook."
+			]
+		},
+		{
+			"id": "tap_foot",
+			"weight": 2,
+			"seconds": [
+				3,
+				4
+			],
+			"anim": "stance",
+			"effect": "notes",
+			"lines": [
+				"Tap tap tap.",
+				"*taps foot to a quiet beat*"
+			]
+		},
+		{
+			"id": "skip_stone",
+			"weight": 1,
+			"seconds": [
+				3,
+				4
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"I once skipped a stone nine times.",
+				"Shame I'm busy fishing."
+			]
+		},
+		{
+			"id": "eat_snack",
+			"weight": 2,
+			"seconds": [
+				4,
+				6
+			],
+			"anim": "drink",
+			"effect": "crumbs",
+			"lines": [
+				"Crunchy.",
+				"Bread and cheese, the angler's feast.",
+				"Want some? ...No? More for me."
+			]
+		},
+		{
+			"id": "patience",
+			"weight": 2,
+			"seconds": [
+				3,
+				4
+			],
+			"anim": "stance",
+			"effect": "none",
+			"lines": [
+				"Patience. Patience.",
+				"The fish will come.",
+				"Slow and steady."
+			]
+		},
+		{
+			"id": "hope",
+			"weight": 2,
+			"seconds": [
+				3,
+				4
+			],
+			"anim": "stance",
+			"effect": "sparkle",
+			"lines": [
+				"This is the one, I feel it.",
+				"Any moment now...",
+				"Something big is out there."
+			]
+		}
+	]
+}

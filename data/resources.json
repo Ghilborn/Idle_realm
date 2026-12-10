@@ -54,22 +54,9 @@
 	},
 	"fishing": {
 		"node_tile": "water",
-		"_fishing": "Fish are caught from the shore of any lake, river or sea (not in towns and villages) with a fishing rod. Every shore tile holds a shoal that regrows. Fish sell to the Provisioner and General Store.",
+		"_fishing": "Fish are caught from the shore of any lake, river, sea, oasis or marsh (not in towns and villages) with a fishing rod; deep ocean only from a boat. Every shore tile holds a shoal (one cast takes one unit) that regrows. The fish, the timing and the odds are in data/fishing.json (its fish are merged into this block's base/rare/legacy lists by Gathering.data, so the item list, quests and colours see them). Fish sell to the Provisioner and General Store.",
 		"danger_rare_bonus": 0.1,
-		"find_chance": { "at_zero": 0.3, "per_point": 0.0075, "max": 0.95 },
-		"units": [3, 6],
-		"base": [
-			{ "id": "sardine", "name": "Sardine", "difficulty": 0, "weight": 1, "value": 2, "share": 0.5 },
-			{ "id": "perch", "name": "Perch", "difficulty": 10, "weight": 1, "value": 4, "share": 0.35 },
-			{ "id": "trout", "name": "Trout", "difficulty": 22, "weight": 1, "value": 7, "share": 0.15 }
-		],
-		"rare": [
-			{ "id": "salmon", "name": "Salmon", "required": 30, "chance": 0.06, "weight": 2, "value": 14 },
-			{ "id": "tuna", "name": "Tuna", "required": 50, "chance": 0.035, "weight": 3, "value": 30 },
-			{ "id": "swordfish", "name": "Swordfish", "required": 70, "chance": 0.018, "weight": 4, "value": 70 },
-			{ "id": "moonpike", "name": "Moonpike", "required": 90, "chance": 0.006, "weight": 3, "value": 220 },
-			{ "id": "pearl", "name": "Black Pearl", "required": 100, "chance": 0.001, "weight": 1, "value": 900 }
-		]
+		"units": [6, 10]
 	},
 	"lumberjacking": {
 		"node_tile": "tree",

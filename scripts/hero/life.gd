@@ -179,7 +179,7 @@ static func activity_key(act: int) -> String:
 	match act:
 		Brain.Act.EXPLORE, Brain.Act.VISIT, Brain.Act.ENTER, Brain.Act.DESCEND:
 			return "explore"
-		Brain.Act.MINE, Brain.Act.CHOP, Brain.Act.FISH, Brain.Act.SEARCH_ORE, Brain.Act.SEARCH_TREES, Brain.Act.SEARCH_WATER:
+		Brain.Act.MINE, Brain.Act.CHOP, Brain.Act.FISH, Brain.Act.SEARCH_ORE, Brain.Act.SEARCH_TREES, Brain.Act.SEARCH_WATER, Brain.Act.FORAGE:
 			return "gather"
 		Brain.Act.FIGHT, Brain.Act.CHALLENGE:
 			return "combat"

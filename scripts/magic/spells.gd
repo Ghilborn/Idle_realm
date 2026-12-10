@@ -39,6 +39,26 @@ static func mana_cost(id: String, magery: float) -> float:
 	return float(spell(id)["mana"]) * (1.0 - float(data()["mana_reduction"]) * clampf(magery, 0.0, 100.0) / 100.0)
 
 
+## Chance a cast of `id` fizzles at this Magery: `at_unlock` at the spell's own unlock Magery,
+## falling in proportion to `at_100` at 100% (data/spells.json `fizzle`).
+static func fizzle_chance(id: String, magery: float) -> float:
+	var f: Dictionary = data()["fizzle"]
+	var unlock := float(spell(id).get("magery", 0))
+	var t := clampf((magery - unlock) / maxf(1.0, 100.0 - unlock), 0.0, 1.0)
+	return lerpf(float(f["at_unlock"]), float(f["at_100"]), t)
+
+
+## The share of a spell's mana a fizzled cast costs.
+static func fizzle_mana_share() -> float:
+	return float(data()["fizzle"]["mana_share"])
+
+
+## The mana a cast costs on average, counting fizzles (which cost only part): for simulations.
+static func expected_mana_cost(id: String, magery: float) -> float:
+	var p := fizzle_chance(id, magery)
+	return mana_cost(id, magery) * (1.0 - p * (1.0 - fizzle_mana_share()))
+
+
 ## [min, max] damage per target at this Magery and Intelligence.
 static func damage_range(id: String, magery: float, intelligence: float) -> Array:
 	var s := spell(id)

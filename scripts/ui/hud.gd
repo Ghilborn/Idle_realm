@@ -24,7 +24,7 @@ signal tabs_toggled(open: bool)
 
 const WORLD_VIEW_FRACTION := 0.6  # top 60% shows the world when the tabs drawer is open; 1.0 when collapsed
 
-const TABS := ["Orders", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log", "Spells", "Menu"]
+const TABS := ["Orders", "Hero", "Skills", "Bag", "Home", "Quests", "Map", "Log", "Spells", "Milestones", "Menu"]
 const TAB_ALIASES := {"Priorities": "Orders", "Tasks": "Hero", "Character": "Hero"}
 const ACTIVITY_SLIDERS := [
 	["explore", "Explore", "See the world and find new places"],
@@ -32,12 +32,14 @@ const ACTIVITY_SLIDERS := [
 	["mining", "  Mining", "A kind of gathering"],
 	["lumberjacking", "  Lumberjacking", "A kind of gathering"],
 	["fishing", "  Fishing", "A kind of gathering"],
+	["foraging", "  Foraging", "A kind of gathering: berries, mushrooms and herbs for the cook"],
 	["combat", "Combat", "Hunt monsters it can beat"],
 	["craft", "Craft", "Make things in town workshops"],
 	["smithing", "  Blacksmithing", "A kind of crafting: weapons and armor"],
 	["woodworking", "  Woodworking", "A kind of crafting: staves and bows"],
 	["tailoring", "  Tailoring", "A kind of crafting: cloth and leather"],
 	["scribing", "  Scribing", "A kind of crafting: spell scrolls"],
+	["cooking", "Cooking", "Cook meals at a hearth for stronger max health, stamina or mana"],
 ]
 const SLIDER_LABEL_WIDTH := 250.0
 const LIFE_CHECKS := [
@@ -56,6 +58,7 @@ var _activity_label: Label
 var _task_bar: ProgressBar
 var _hp_bar: ProgressBar
 var _hp_label: Label
+var _meal_label: Label  # the meal being digested (status gump), empty without one
 var _messages: VBoxContainer
 var _why_label: Label
 var _task_why: Label  # one line of "why", under the activity in the play-area strip
@@ -84,6 +87,8 @@ var minimap: MapView
 var _status_box: VBoxContainer
 var _hp_name: Label
 var _quests_box: VBoxContainer
+var _milestones_box: VBoxContainer
+var _milestone_pick := ""  # the fish whose detail the Milestones tab shows
 var _zoom_in_btn: Button
 var _zoom_out_btn: Button
 var _now_box: VBoxContainer
@@ -318,7 +323,7 @@ func _ready() -> void:
 		b.text = tab_name
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 76)  # thumb-sized
-		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_font_size_override("font_size", 16 if TABS.size() <= 10 else 13)
 		b.clip_text = true
 		b.toggle_mode = true
 		b.button_group = group
@@ -406,6 +411,8 @@ func _ready() -> void:
 	_pages["Spells"] = _scroll(pages, _spells_box)
 	_quests_box = _vbox()
 	_pages["Quests"] = _scroll(pages, _quests_box)
+	_milestones_box = _vbox()
+	_pages["Milestones"] = _scroll(pages, _milestones_box)
 	map_view = MapView.new()
 	map_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pages.add_child(map_view)
@@ -509,6 +516,7 @@ func _parts() -> Dictionary:
 		"bag": [_bag_box, show_bag],
 		"home": [_home_box, show_home],
 		"quests": [_quests_box, show_quests],
+		"milestones": [_milestones_box, show_milestones],
 		"spells": [_spells_box, show_spells],
 		"story": [_act_box, func(h: Hero) -> void: show_story(h.story, h.stats)],
 	}
@@ -1424,9 +1432,8 @@ func skill_gain_message(skill_name: String, amount: float, value: float) -> void
 
 
 ## Fills the task bar (0..1). The bar eases toward the value so it never jumps backward abruptly.
-func set_health(hp: float, max_hp: float, ghost: bool) -> void:
-	_hp_bar.value = clampf(hp / max_hp, 0.0, 1.0)
-	_hp_label.text = "ghost" if ghost else "%d / %d" % [ceili(hp), ceili(max_hp)]
+func set_health(hp: float, max_hp: float, ghost: bool, bonus: float = 0.0) -> void:
+	set_bar(_hp_bar, _hp_label, hp, max_hp, bonus, "ghost" if ghost else "")
 	if _hp_name != null:
 		_hp_name.text = "G" if ghost else "H"
 
@@ -1453,7 +1460,7 @@ func _on_slider_changed(value: float, key: String) -> void:
 	else:
 		priority_changed.emit(key, value)
 		# A share slider (Fishing, Scribing...) does nothing while its parent (Gather, Craft) is at 0: switch the parent on.
-		var parent := "gather" if key in ["mining", "lumberjacking", "fishing"] else ("craft" if key in ["smithing", "woodworking", "tailoring", "scribing"] else "")
+		var parent := "gather" if key in ["mining", "lumberjacking", "fishing", "foraging"] else ("craft" if key in ["smithing", "woodworking", "tailoring", "scribing"] else "")
 		if parent != "" and value > 0.0 and _sliders.has(parent) and (_sliders[parent] as HSlider).value <= 0.0:
 			(_sliders[parent] as HSlider).value = 50.0
 
@@ -1795,12 +1802,63 @@ func _add_treasure(box: VBoxContainer, bag: Inventory, sell_marks: Dictionary) -
 # --- Status: health, stamina, mana, weight; Str/Dex/Int ---------------------------------
 
 ## Top-bar status line, every frame: Hits / Stamina / Mana bars and Weight text.
+## Bar geometry as shares of the bar's width: `fill` (cur / max), and the bonus segment, the last
+## `bonus` of the max: `bonus_from` where it starts, `bonus_fill` how much of it is filled (to the
+## right of `bonus_from`). The bonus is clamped to 0..max. Pure maths, tested.
+static func bar_segments(cur: float, max_value: float, bonus: float) -> Dictionary:
+	var mx := maxf(1.0, max_value)
+	var b := clampf(bonus, 0.0, mx)
+	var fill := clampf(cur / mx, 0.0, 1.0)
+	var from := 1.0 - b / mx
+	return {"fill": fill, "bonus_from": from, "bonus_width": b / mx, "bonus_fill": maxf(0.0, fill - from) if b > 0.0 else 0.0}
+
+
+const BONUS_COLOR := Color("e0b83c")
+
+
+## The numbers on a bar: "120 / 140" and, with a buff, "120 / 140 (+20)" with an up arrow.
+static func bar_text(cur: float, max_value: float, bonus: float) -> String:
+	if bonus >= 0.5:
+		return "%d / %d (+%d)" % [roundi(cur), roundi(max_value), roundi(bonus)]
+	return "%d / %d" % [roundi(cur), roundi(max_value)]
+
+
+## One status bar: fill, text and the bonus segment (a dim strip over the bonus part of the bar, bright
+## where it is filled; none when `bonus` is 0). `text` replaces the numbers when given.
+func set_bar(bar: ProgressBar, label: Label, cur: float, max_value: float, bonus: float, text: String = "") -> void:
+	var seg := bar_segments(cur, max_value, bonus)
+	bar.value = float(seg["fill"])
+	label.text = text if text != "" else bar_text(cur, max_value, bonus)
+	var track: ColorRect = bar.get_meta("bonus_track") if bar.has_meta("bonus_track") else null
+	if track == null:
+		track = ColorRect.new()
+		var filled := ColorRect.new()
+		for r: ColorRect in [track, filled]:
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bar.add_child(r)
+			bar.move_child(r, 0)
+		track.color = BONUS_COLOR.darkened(0.55)
+		track.color.a = 0.6
+		filled.color = BONUS_COLOR
+		bar.set_meta("bonus_track", track)
+		bar.set_meta("bonus_fill", filled)
+	var fill_rect: ColorRect = bar.get_meta("bonus_fill")
+	var w := bar.size.x - 4.0
+	track.visible = float(seg["bonus_width"]) > 0.0
+	fill_rect.visible = track.visible and float(seg["bonus_fill"]) > 0.0
+	track.position = Vector2(2.0 + w * float(seg["bonus_from"]), 2.0)
+	track.size = Vector2(w * float(seg["bonus_width"]), maxf(0.0, bar.size.y - 4.0))
+	fill_rect.position = track.position
+	fill_rect.size = Vector2(w * float(seg["bonus_fill"]), track.size.y)
+
+
 func set_status(hero: Hero) -> void:
-	set_health(hero.hp, hero.max_hp, hero.is_ghost)
-	_stam_bar.value = clampf(hero.stamina() / maxf(1.0, hero.max_stamina()), 0.0, 1.0)
-	_mana_bar.value = clampf(hero.mana() / maxf(1.0, hero.max_mana()), 0.0, 1.0)
-	_stam_label.text = "%d / %d" % [roundi(hero.stamina()), int(hero.max_stamina())]
-	_mana_label.text = "%d / %d" % [roundi(hero.mana()), int(hero.max_mana())]
+	set_health(hero.hp, hero.max_hp, hero.is_ghost, hero.hp_bonus())
+	set_bar(_stam_bar, _stam_label, hero.stamina(), hero.max_stamina(), hero.stamina_bonus())
+	set_bar(_mana_bar, _mana_label, hero.mana(), hero.max_mana(), hero.mana_bonus())
+	if _meal_label != null:
+		_meal_label.text = Cooking.meal_text(hero.meal) if not hero.meal.is_empty() else ""
+		_meal_label.visible = not hero.meal.is_empty()
 	_status_label.text = "Carrying %d / %d stones" % [int(hero.bag.weight()), int(hero.bag.capacity)]
 
 
@@ -2011,6 +2069,10 @@ func _build_status_gump() -> Control:
 			"mana":
 				_mana_bar = bar
 				_mana_label = nums
+	_meal_label = _label("", 11)
+	_meal_label.modulate = BONUS_COLOR.lightened(0.3)
+	_meal_label.visible = false
+	rows.add_child(_meal_label)
 	return frame
 
 
@@ -2061,6 +2123,18 @@ func _quest_badge(hero: Hero) -> void:
 
 ## The Quests tab: the priority quest first, then the others being worked on, offers
 ## waiting for an answer, and the last few finished.
+## The Milestones tab: angler trophies and the catch book.
+func show_milestones(hero: Hero) -> void:
+	_clear(_milestones_box)
+	MilestonesPage.build(_milestones_box, hero.fish_milestones(), _milestone_pick, _pick_milestone)
+
+
+func _pick_milestone(id: String) -> void:
+	_milestone_pick = "" if id == _milestone_pick else id
+	if _shown_hero != null:
+		show_milestones(_shown_hero)
+
+
 func show_quests(hero: Hero) -> void:
 	_clear(_quests_box)
 	_quest_badge(hero)

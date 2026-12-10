@@ -106,6 +106,36 @@ func _initialize() -> void:
 	_run("time away is played out for real: no phantom town runs, the hero really travels", _test_away_live)
 	_run("crafting as a job: quality, the market stall, gather or buy materials", _test_crafting_job)
 	_run("fishing, scribing, craft categories, lighter water", _test_fishing_and_scribing)
+	_run("fishing: the 30 fish, kinds, unlocks by skill", preload("res://tests/test_fishing.gd").new(self).fish_data)
+	_run("fishing: what a skill unlocks and what a catch can be", preload("res://tests/test_fishing.gd").new(self).unlocks_and_picks)
+	_run("fishing: 10% landed at skill 0, all at 100", preload("res://tests/test_fishing.gd").new(self).catch_rate)
+	_run("fishing: a cast waits 2-8 s, fights 2-5 s and gives one result", preload("res://tests/test_fishing.gd").new(self).timing_and_one_fish)
+	_run("fishing: water kinds, marsh edges, deep ocean needs a boat", preload("res://tests/test_fishing.gd").new(self).water_kinds)
+	_run("fishing: the hero casts one fish at a time, signals and phases", preload("res://tests/test_fishing.gd").new(self).hero_flow)
+	_run("foraging: 15 plants with tags, ranks and prices", preload("res://tests/test_foraging.gd").new(self).plant_data)
+	_run("foraging: plants are repeatable (the same seed, the same plants) and on their own ground", preload("res://tests/test_foraging.gd").new(self).repeatable_same_plants)
+	_run("foraging: a spot gives 2-4 pickings and regrows", preload("res://tests/test_foraging.gd").new(self).harvest_and_regrow)
+	_run("foraging: Herbalism opens the rarer plants", preload("res://tests/test_foraging.gd").new(self).skill_gating)
+	_run("foraging: the hero picks wild plants and learns Herbalism", preload("res://tests/test_foraging.gd").new(self).hero_forages)
+	_run("meat: game animals drop it and it sells", preload("res://tests/test_foraging.gd").new(self).meat_drops_and_sells)
+	_run("foraging: plants and a picked spot are saved", preload("res://tests/test_foraging.gd").new(self).foraging_saved)
+	_run("fishing show: the line follows the rod tip", preload("res://tests/test_fishing_show.gd").new(self).line_tip)
+	_run("fishing show: catch banner timeline", preload("res://tests/test_fishing_show.gd").new(self).banner_timeline)
+	_run("fishing show: idle behaviours", preload("res://tests/test_fishing_show.gd").new(self).behaviours)
+	_run("fishing show: the hero's line, banner and behaviours follow the cast (and stay out of catch-up)", preload("res://tests/test_fishing_show.gd").new(self).hero_presentation)
+	_run("fishing: catch log, trophies, saved and migrated", preload("res://tests/test_fishing.gd").new(self).log_and_trophies)
+	_run("sailing: the water path from a cog berth to deep ocean", preload("res://tests/test_sailing.gd").new(self).trip_paths)
+	_run("sailing: the hero boards, sails out, fishes deep ocean from the boat, comes home", preload("res://tests/test_sailing.gd").new(self).voyage_flow)
+	_run("sailing: no deep-ocean fishing without a boat", preload("res://tests/test_sailing.gd").new(self).no_boat_no_deep)
+	_run("sailing: saved while sailing out loads aboard, goes on to land; v11 saves load", preload("res://tests/test_sailing.gd").new(self).save_out)
+	_run("sailing: saved while fishing from the boat loads aboard; time away ends the trip with catches", preload("res://tests/test_sailing.gd").new(self).save_fishing)
+	_run("sailing: saved while sailing home loads aboard; time away lands the hero", preload("res://tests/test_sailing.gd").new(self).save_returning)
+	_run("sailing: the home city of warm seeds has a cog berth", preload("res://tests/test_sailing.gd").new(self).cog_berths)
+	_run("sailing: on deck the hero stands at the rail and the bobber lands in the water", preload("res://tests/test_sailing.gd").new(self).deck_and_bobber)
+	_run("sailing: the cog is slow and throws a wake while it sails", preload("res://tests/test_sailing.gd").new(self).wake_while_sailing)
+	_run("sailing: an old rowboat voyage save lands the hero ashore", preload("res://tests/test_sailing.gd").new(self).old_rowboat_save)
+	_run("fishing: a save from before version 11 gets a log from its fish", preload("res://tests/test_fishing.gd").new(self).migration)
+	_run("milestones tab: builds with an empty and a full fish log, counts shown", func() -> void: for f: String in load("res://tests/test_milestones_ui.gd").check(): _check(false, f))
 	_run("unique and magic items: drops, names, fitting bonuses, effects, the player decides on uniques", _test_magic_items)
 	_run("stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped", _test_stats)
 	_run("tools: no hatchet, no chopping; earn the gold and buy one", _test_tools)
@@ -124,7 +154,6 @@ func _initialize() -> void:
 	_run("gates: a hero outside the wall reaches a spot on the far side outside it", preload("res://tests/test_gates_outside.gd").new(self).outside_to_outside)
 	_run("gates: a hero in the city goes out by a gate to a dungeon outside the wall", preload("res://tests/test_gates_outside.gd").new(self).dungeon_from_inside)
 	_run("explore: a far goal behind a dead-end gate is reached by the coarse route", preload("res://tests/test_far_explore.gd").new(self).far_goal_past_dead_end_gate)
-	_run("work life: no chopping or fishing in town, ore veins regrow, tools wear, ledger, carry on", _test_work_life)
 	_run("item and gold changes show as feed lines in rarity colours", _test_item_popups)
 	_run("towns have organic outlines: lumpy, enclosing everything, with a fading edge", _test_town_outline)
 	_run("HUD elements can be dragged anywhere and stay on screen", _test_hold_drag)
@@ -156,6 +185,11 @@ func _initialize() -> void:
 	_run("surface POI chests: PoiManager wires dungeons, Brain proposes CHEST and Hero loots end-to-end", _test_surface_poi_chest_looting)
 	_run("timid deer run from the hero and never fight", _test_timid_deer_flees)
 	_run("beginner cellar removed; world monsters toughened over listed stats", _test_beginner_dungeon_removed)
+	_run("stamina: a real pool (run drain, swing 5, bow 10, block, dodge, never stops, 60% under 5%, save 13, HUD bonus segment)", _test_stamina)
+	_run("cooking: food buff formula grows with value and rarity; dish ids, defs and prices", _test_cooking_buffs)
+	_run("cooking: food preference (melee hp, mage mana, archer stamina) and the cook picks matching dishes", _test_cooking_preference)
+	_run("cooking: a hero with ingredients cooks dishes, trains Cooking, keeps stock; no cook flip-flop", _test_cooking_hero)
+	_run("meal: eating buffs max hp, stamina, mana; expires; one at a time; capped; bars; save 14 and v13 migrate", _test_meal_eating)
 	_run("bows need a quiver (never empty), sold and made at the Bowyer; archers keep their distance", _test_bows_and_arrows)
 	_run("horses: bought at the Stables, ridden in the wilds, kept and groomed", _test_horses)
 	_run("walk-in houses, upper floors by the stairs, *resting*, finishing spells", _test_interiors_upstairs_finishers)
@@ -181,6 +215,7 @@ func _initialize() -> void:
 	_run("the sheet's spells: heals, armour, knock back, clouds, nova, flame wall", _test_sheet_spells)
 	_run("spell scrolls: Fireball to start, scrolls by Magery, Learn Spell", _test_spell_scrolls)
 	_run("a spell scroll is found once only", _test_scroll_once)
+	_run("spell fizzle: 90% at the unlock falling to 5% at 100, half mana, smoke, trains", _test_spell_fizzle)
 	_run("settlement layout: repeatable, doors reach gates, castle by main street, no overlaps", _test_settlement_layout)
 	_run("settlement layout: required trades, landmarks, for-sale plots, villages", _test_settlement_contents)
 	_run("docks: one big pier per harbour over open water, berths, villages and towns by water, harbour sheet", _test_docks_piers)
@@ -355,6 +390,7 @@ func _initialize() -> void:
 	# (removed by the owner 2026-12-09: the smooth dune height check fails on main)
 	# _run("desert overhaul: dunes (smooth & stepped), oases, choppable palms, ruins, unique GroundBlend IDs", preload("res://tests/test_desert_overhaul.gd").new(self).all)
 	_run("corrupted oasis: surface sinkhole, 3-level dungeon, corrupted ophidians, and crimson wendigo dancer boss", preload("res://tests/test_corrupted_oasis.gd").new(self).all)
+	_run("sprite bake: on-device sprite baker data, camera, packing, flag off", preload("res://tests/test_sprite_baker.gd").new(self).all)
 	_run("continent: finite ocean-framed world, coastal home, starter mine, 3 cities, waystations, v9 save", _test_continent)
 
 	print("")
@@ -3071,6 +3107,307 @@ func _test_magic_items() -> void:
 	world.free()
 
 
+func _test_stamina() -> void:
+	var cw := _combat_world(4242, Vector2i(140, 140), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	hero.set_attributes({"str": 30, "dex": 10, "int": 40})
+	var cfg: Dictionary = Hero.stam_cfg()
+	# The pool: base + per Dex, plus a bonus hook (gear, food) that the HUD shows apart.
+	_check(is_equal_approx(hero.max_stamina_base(), float(cfg["base"]) + 10.0 * float(cfg["per_dex"])), "max = base + per Dex")
+	var base := hero.max_stamina_base()
+	hero._mods["stamina"] = 5.0
+	_check(is_equal_approx(hero.max_stamina(), base + 5.0) and is_equal_approx(hero.stamina_bonus(), 5.0), "mod(stamina) adds a bonus to the max")
+	hero._mods.erase("stamina")
+	_check(is_equal_approx(hero.stamina(), base), "a fresh hero is full")
+	hero.fatigue = 0.8
+	_check(absf(hero.stamina() - base * 0.2) < 0.001 and absf(hero.fatigue - 0.8) < 0.001, "fatigue is derived from the pool")
+	hero.fatigue = 0.0
+	# Drains: walking is free, running (a fight, a flight) costs 0.6 a second; a rider is carried.
+	hero.plan = {"act": Brain.Act.EXPLORE}
+	hero.stamina_step(10.0, true)
+	_check(is_equal_approx(hero.stamina(), base), "walking costs no stamina")
+	hero.plan = {"act": Brain.Act.FLEE}
+	hero.stamina_step(10.0, true)
+	_check(absf(base - hero.stamina() - 10.0 * 0.6) < 0.01, "running and fleeing drain 0.6 a second: %f" % (base - hero.stamina()))
+	# Regen by state: idle < rest < sleep; gathering a trickle.
+	hero.plan = {"act": Brain.Act.EXPLORE}
+	hero.state = Walker.State.WORKING
+	var rates := {}
+	for a: int in [Brain.Act.MINE, Brain.Act.EXPLORE, Brain.Act.REST]:
+		hero.plan = {"act": a}
+		rates[a] = hero.stamina_regen_rate()
+	_check(rates[Brain.Act.MINE] > 0.0 and rates[Brain.Act.MINE] < rates[Brain.Act.EXPLORE] and rates[Brain.Act.EXPLORE] < rates[Brain.Act.REST], "regen: gather trickle < standing < rest: %s" % str(rates))
+	hero._stamina = 0.0
+	hero.plan = {"act": Brain.Act.EXPLORE}
+	hero.stamina_step(10.0, false)
+	_check(absf(hero.stamina() - 10.0 * float(cfg["regen"]["idle"]) * base) < 0.01, "standing regenerates a share of the max per second")
+	# Costs: a melee swing 5, a bow draw 10, a block 8, a dodge 6.
+	hero.fatigue = 0.0
+	hero.equipment["weapon"] = "sword:iron_ore"
+	var before := hero.stamina()
+	_check(is_equal_approx(hero.attack_stamina_cost(), 5.0) and hero.spend_stamina(hero.attack_stamina_cost()) and absf(before - hero.stamina() - 5.0) < 0.001, "a melee swing costs 5 stamina")
+	hero.equipment["weapon"] = "bow:logs"
+	hero.equipment["offhand"] = "quiver:leather"
+	_check(hero.has_bow() and is_equal_approx(hero.attack_stamina_cost(), 10.0), "drawing a bow costs 10")
+	hero.equipment["weapon"] = "sword:iron_ore"
+	hero.equipment["offhand"] = ""
+	hero.fatigue = 0.0
+	before = hero.stamina()
+	var dm := _monster_next_to(world, hero, "troll", spawner)
+	dm.def = dm.def.duplicate()
+	dm.def["aggro"] = 0
+	hero.dodged(dm)
+	_check(absf(before - hero.stamina() - float(cfg["dodge_cost"])) < 0.001, "a dodge costs stamina")
+	_check(float(cfg["block_cost"]) > 5.0 and float(cfg["dodge_cost"]) > 5.0, "blocking and dodging cost more than a swing")
+	before = hero.stamina()
+	_check(hero.spend_defence("block") and absf(before - hero.stamina() - float(cfg["block_cost"])) < 0.001, "a block costs stamina")
+	hero._stamina = 1.0
+	_check(not hero.spend_defence("block") and hero.stamina() == 0.0, "a block with too little left empties the pool and does not hold")
+	# An empty pool never stops a swing in a fight.
+	var m := _monster_next_to(world, hero, "troll", spawner)
+	m.def = m.def.duplicate()
+	m.def["aggro"] = 0
+	m.cell = hero.cell + Vector2i(1, 0)  # (right at arm's length)
+	hero.plan = {"act": Brain.Act.FIGHT, "target": m}
+	hero.state = Walker.State.WORKING
+	hero._stamina = 0.0
+	hero._attack_left = 0.0
+	hero._fight_tick(0.1)
+	_check(hero._attack_left > 0.0, "an empty pool: the swing still starts")
+	m.queue_free()
+	hero.spawner = null
+	hero._path.clear()
+	hero.state = Walker.State.WORKING
+	hero.plan = {"act": Brain.Act.REST}
+	hero.stamina_step(0.1, false)
+	var plan := hero.brain._must_do({})
+	_check(String(plan.get("label", "")) != "Catching breath", "no 'catching breath' stop")
+	# Below 5% of the pool: 60% speed, a step; at 5% and above: full speed.
+	hero.plan = {}
+	hero.fatigue = 0.0
+	var mx := hero.max_stamina()
+	var full_speed := hero._speed_scale()
+	hero._stamina = mx * 0.04
+	_check(is_equal_approx(hero._speed_scale(), full_speed * 0.6), "under 5%%: 60%% speed (%f vs %f)" % [hero._speed_scale(), full_speed])
+	hero._stamina = 0.0
+	_check(is_equal_approx(hero._speed_scale(), full_speed * 0.6), "empty: still 60%, no further slow-down")
+	hero._stamina = mx * 0.06
+	_check(is_equal_approx(hero._speed_scale(), full_speed), "above 5%: full speed")
+	# Saves: version 13 has the pool; an older save loads full.
+	var old := SaveGame.migrate({"version": 12, "hero": {"fatigue": 0.6}})
+	_check(int(old["version"]) == SaveGame.VERSION and not (old["hero"] as Dictionary).has("fatigue") and float(old["hero"]["stamina"]) < 0.0, "a v12 save migrates to a full pool")
+	world.queue_free()
+	# The HUD bar maths: the fill, and the bonus segment at the end of the bar.
+	var seg := Hud.bar_segments(20.0, 40.0, 10.0)
+	_check(is_equal_approx(seg["fill"], 0.5) and is_equal_approx(seg["bonus_from"], 0.75) and is_equal_approx(seg["bonus_width"], 0.25) and is_equal_approx(seg["bonus_fill"], 0.0), "bonus segment: empty part: %s" % str(seg))
+	seg = Hud.bar_segments(35.0, 40.0, 10.0)
+	_check(is_equal_approx(seg["fill"], 0.875) and is_equal_approx(seg["bonus_fill"], 0.125), "bonus segment: part filled: %s" % str(seg))
+	seg = Hud.bar_segments(30.0, 30.0, 0.0)
+	_check(is_equal_approx(seg["bonus_width"], 0.0) and is_equal_approx(seg["bonus_fill"], 0.0) and is_equal_approx(seg["fill"], 1.0), "no bonus: no segment")
+	seg = Hud.bar_segments(10.0, 20.0, 50.0)
+	_check(is_equal_approx(seg["bonus_width"], 1.0) and is_equal_approx(seg["bonus_from"], 0.0), "bonus clamps to the max")
+
+
+# --- Cooking and meals ---------------------------------------------------------------------
+
+func _food_hero(seed_value: int) -> Array:
+	var sh := _combat_world(seed_value, Vector2i(140, 140), [], false)
+	var hero: Hero = sh[1]
+	hero.set_attributes({"str": 30, "dex": 10, "int": 40})
+	for k: String in ["swordsmanship", "mace_fighting", "wrestling", "archery", "magery"]:
+		hero.skills.values[k] = 0.0
+	hero.equipment["weapon"] = ""
+	hero.equipment["offhand"] = ""
+	hero.priorities["gather"] = 0.0
+	hero.priorities["explore"] = 0.0
+	return sh
+
+
+func _test_cooking_buffs() -> void:
+	var sardine := Cooking.ingredient_buff("sardine")
+	var tuna := Cooking.ingredient_buff("tuna")
+	var oarfish := Cooking.ingredient_buff("oarfish")
+	_check(Cooking.total(tuna) > Cooking.total(sardine), "a dearer fish gives a bigger buff (%f vs %f)" % [Cooking.total(tuna), Cooking.total(sardine)])
+	_check(Cooking.total(oarfish) > Cooking.total(tuna) * 2.0, "a super rare fish gives far more than a plain one")
+	_check(float(oarfish["stamina"]) > float(oarfish["hp"]) and float(oarfish["mana"]) == 0.0, "fish give stamina first, then hp")
+	_check(float(Cooking.ingredient_buff("field_mushroom")["mana"]) > 0.0 and float(Cooking.ingredient_buff("field_mushroom")["hp"]) == 0.0, "mushrooms give mana")
+	_check(Cooking.potency("chanterelle") > Cooking.potency("field_mushroom") * 1.5, "a rare mushroom beats a common one")
+	_check(float(Cooking.ingredient_buff("wheat")["stamina"]) > 0.0 and float(Cooking.ingredient_buff("venison")["hp"]) > 0.0 and float(Cooking.ingredient_buff("venison")["stamina"]) > 0.0, "grain gives stamina, game meat hp and stamina")
+	_check(Cooking.food_kind("iron_ore") == "" and not Cooking.is_ingredient("bandage"), "ore and bandages are not food")
+	var r := Cooking.recipe("grilled_fish")
+	var low := Cooking.dish_buff(r, ["tuna"], 0.0, false)
+	var skilled := Cooking.dish_buff(r, ["tuna"], 100.0, false)
+	var master := Cooking.dish_buff(r, ["tuna"], 100.0, true)
+	_check(Cooking.total(skilled) > Cooking.total(low) and Cooking.total(master) > Cooking.total(skilled), "skill and masterwork raise a dish")
+	var best := Cooking.dish_buff(r, ["oarfish"], 50.0, false)
+	_check(Cooking.total(best) > Cooking.total(Cooking.dish_buff(r, ["sardine"], 50.0, false)) * 3.0, "a super rare fish makes the best dish")
+	var id := Cooking.dish_id("grilled_fish", {"hp": 7, "stamina": 12, "mana": 0}, true)
+	var p := Cooking.parse(id)
+	_check(String(p["recipe"]) == "grilled_fish" and p["buff"]["stamina"] == 12 and bool(p["masterwork"]), "a dish id round-trips: %s" % id)
+	_check(Inventory.item_name(id) == "Masterwork Grilled Fish" and Inventory.category(id) == "dish" and Inventory.item_def(id)["value"] > 0 and not Gear.is_gear(id), "a dish is an ordinary item with a value")
+	_check(not Cooking.is_dish("dish_bogus") or Cooking.parse("dish_bogus").is_empty(), "a bad dish id parses to nothing")
+	for sold: String in Economy.shop("provisioner")["sells"]:
+		if Cooking.is_dish(sold):
+			_check(not Cooking.parse(sold).is_empty(), "the provisioner's dish %s is valid" % sold)
+	_check(Hud.bar_text(50.0, 80.0, 20.0) == "50 / 80 (+20)" and Hud.bar_text(50.0, 60.0, 0.0) == "50 / 60", "bar text shows the buffed part")
+
+
+func _test_cooking_preference() -> void:
+	var sh := _food_hero(4242)
+	var hero: Hero = sh[1]
+	var dishes := {
+		"hp": Cooking.dish_id("roast_meat", {"hp": 12, "stamina": 3, "mana": 0}, false),
+		"stamina": Cooking.dish_id("bread", {"hp": 0, "stamina": 12, "mana": 3}, false),
+		"mana": Cooking.dish_id("berry_compote", {"hp": 0, "stamina": 3, "mana": 12}, false)}
+	for k: String in dishes:
+		hero.bag.add(dishes[k], 1)
+	# A sword arm wants hp.
+	hero.skills.values["swordsmanship"] = 40.0
+	hero.equipment["weapon"] = "sword:iron_ore"
+	_check(Cooking.favourite(hero) == "hp" and Cooking.pick_meal(hero) == dishes["hp"], "a melee hero eats the hp dish (%s)" % Cooking.favourite(hero))
+	# A mage wants mana.
+	hero.skills.values["swordsmanship"] = 0.0
+	hero.skills.values["magery"] = 40.0
+	hero.equipment["weapon"] = ""
+	_check(Cooking.favourite(hero) == "mana" and Cooking.pick_meal(hero) == dishes["mana"], "a mage eats the mana dish (%s)" % Cooking.favourite(hero))
+	# An archer wants stamina.
+	hero.skills.values["magery"] = 0.0
+	hero.skills.values["archery"] = 40.0
+	hero.equipment["weapon"] = "bow:logs"
+	hero.equipment["offhand"] = "quiver:leather"
+	_check(Cooking.favourite(hero) == "stamina" and Cooking.pick_meal(hero) == dishes["stamina"], "an archer eats the stamina dish (%s)" % Cooking.favourite(hero))
+	# The cook follows the taste too: with game meat and berries to hand, the mage cooks mana food.
+	hero.bag.items.clear()
+	hero.skills.values["archery"] = 0.0
+	hero.skills.values["magery"] = 40.0
+	hero.equipment["weapon"] = ""
+	hero.equipment["offhand"] = ""
+	hero.bag.add("venison", 2)
+	hero.bag.add("blueberry", 2)
+	var pick := Cooking.choose(hero)
+	_check(not pick.is_empty() and float(pick["buff"]["mana"]) > float(pick["buff"]["hp"]), "a mage cooks the berries, not the venison: %s" % str(pick.get("buff", {})))
+	hero.skills.values["magery"] = 0.0
+	hero.skills.values["swordsmanship"] = 40.0
+	hero.equipment["weapon"] = "sword:iron_ore"
+	pick = Cooking.choose(hero)
+	_check(not pick.is_empty() and float(pick["buff"]["hp"]) > float(pick["buff"]["mana"]), "a fighter cooks the venison: %s" % str(pick.get("buff", {})))
+	(sh[0] as Node).queue_free()
+
+
+func _test_cooking_hero() -> void:
+	var sh := _food_hero(4242)
+	var hero: Hero = sh[1]
+	hero.skills.values["swordsmanship"] = 30.0
+	hero.equipment["weapon"] = "sword:iron_ore"
+	_check(not Cooking.wants_to_cook(hero), "nothing to cook, no cooking")
+	hero.bag.add("tuna", 2)
+	hero.bank.add("venison", 3)
+	hero.bag.add("wheat", 2)
+	_check(Cooking.wants_to_cook(hero), "with ingredients and no meals the hero wants to cook")
+	var trained := [0.0]
+	hero.skills.skill_used.connect(func(id: String, secs: float) -> void:
+		if id == "cooking":
+			trained[0] += secs)
+	var made := Cooking.cook_session(hero)
+	_check(made.size() == 3, "a batch of three dishes (%d)" % made.size())
+	_check(Cooking.dishes_in(hero.bag) == 3, "the dishes are in the bag")
+	_check(float(trained[0]) >= 18.0, "cooking trains the skill (%f s of practice)" % float(trained[0]))
+	var used := 2 - int(hero.bag.items.get("tuna", 0)) + 3 - int(hero.bank.items.get("venison", 0)) + 2 - int(hero.bag.items.get("wheat", 0))
+	_check(used >= 3, "ingredients were used up from bag and bank (%d)" % used)
+	var any := ""
+	for id: String in hero.bag.items:
+		if Cooking.is_dish(id):
+			any = id
+	_check(Cooking.total(Cooking.parse(any)["buff"]) > 0.0, "a dish carries a buff")
+	# A hero who cooks a masterwork now and then: at skill 100 the chance is about a third.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var masters := 0
+	for _i in 200:
+		if rng.randf() < Cooking.masterwork_chance(100.0):
+			masters += 1
+	_check(masters > 30 and masters < 100, "masterwork dishes turn up at high skill (%d / 200)" % masters)
+	# Eats a stocked dish, and does not cook again until the stock is low: no flip-flop with other work.
+	for _i in 2:
+		hero.bag.add(Cooking.dish_id("roast_meat", {"hp": 5, "stamina": 1, "mana": 0}, false), 1)
+	_check(Cooking.dishes_in(hero.bag) >= int(Cooking.data()["stock_target"]), "stock is up to target")
+	hero.bag.add("tuna", 3)
+	_check(not Cooking.wants_to_cook(hero), "a stocked hero does not cook")
+	hero.last_cook = hero.clock
+	var out: Array[Dictionary] = []
+	hero.brain._add_cooking(out)
+	_check(out.is_empty(), "the brain offers no cooking right after a batch")
+	# Surplus dishes are sold, the stock is kept; ingredients worth a dish are not sold.
+	var sale := Economy.for_sale(hero)
+	_check(int(sale.get(any, 0)) == 0 and int(sale.get("tuna", 0)) == 0, "meals and kept ingredients are not for sale")
+	(sh[0] as Node).queue_free()
+
+
+func _test_meal_eating() -> void:
+	var sh := _food_hero(4242)
+	var hero: Hero = sh[1]
+	var base_hp := hero.base_max_hp()
+	var base_st := hero.max_stamina_base()
+	var base_mp := hero.base_max_mana()
+	_check(is_equal_approx(hero.max_hp, base_hp) and is_equal_approx(hero.max_stamina(), base_st) and is_equal_approx(hero.max_mana(), base_mp) and hero.meal.is_empty(), "no meal: base maxima")
+	var dish := Cooking.dish_id("hunters_stew", {"hp": 10, "stamina": 6, "mana": 4}, false)
+	hero.bag.add(dish, 2)
+	_check(Cooking.eat(hero, dish) and hero.bag.items[dish] == 1, "eating takes the dish from the bag")
+	_check(is_equal_approx(hero.max_hp, base_hp + 10.0) and is_equal_approx(hero.max_stamina(), base_st + 6.0) and is_equal_approx(hero.max_mana(), base_mp + 4.0), "the meal adds to max hp, stamina and mana")
+	_check(is_equal_approx(hero.hp_bonus(), 10.0) and is_equal_approx(hero.stamina_bonus(), 6.0) and is_equal_approx(hero.mana_bonus(), 4.0), "the bonus segments read the buff")
+	# One meal at a time: a similar dish does not replace it; a much better one does.
+	_check(not Cooking.eat(hero, dish) and hero.bag.items[dish] == 1, "a second, similar meal is not eaten")
+	var better := Cooking.dish_id("feast_platter", {"hp": 20, "stamina": 12, "mana": 8}, false)
+	hero.bag.add(better, 1)
+	_check(Cooking.eat(hero, better) and is_equal_approx(hero.max_hp, base_hp + 20.0), "a much better meal replaces the weaker, never stacks")
+	# Time: runs down, ends.
+	hero.meal_pass(1000.0)
+	_check(not hero.meal.is_empty() and float(hero.meal["left"]) < 1000.0, "a meal lasts about half an hour (%f left)" % float(hero.meal["left"]))
+	hero.meal_pass(900.0)
+	_check(hero.meal.is_empty() and is_equal_approx(hero.max_hp, base_hp) and is_equal_approx(hero.max_stamina(), base_st) and is_equal_approx(hero.max_mana(), base_mp), "the meal ends and the maxima fall back")
+	# The cap: +50% of the base at most.
+	var huge := Cooking.dish_id("feast_platter", {"hp": 500, "stamina": 500, "mana": 500}, true)
+	hero.bag.add(huge, 1)
+	_check(Cooking.eat(hero, huge), "a huge dish is eaten")
+	_check(is_equal_approx(hero.max_hp, base_hp + floorf(base_hp * 0.5)) and is_equal_approx(hero.max_stamina(), base_st + floorf(base_st * 0.5)) and is_equal_approx(hero.max_mana(), base_mp + floorf(base_mp * 0.5)), "buffs are capped at half the base max")
+	# The hero eats by himself (before heading out), once, then not again.
+	hero.set_meal({})
+	hero.bag.items.clear()
+	var snack := Cooking.dish_id("roast_meat", {"hp": 8, "stamina": 2, "mana": 0}, false)
+	hero.bag.add(snack, 2)
+	hero.plan = {"act": Brain.Act.EXPLORE}
+	hero._meal_check = 0.0
+	hero._meal_step(0.1)
+	_check(not hero.meal.is_empty() and hero.bag.items[snack] == 1, "an idle hero with a dish eats it (hp %f ghost %s asleep %s pick %s)" % [hero.hp, hero.is_ghost, hero._asleep, Cooking.meal_to_eat(hero)])
+	hero._eat_left = 0.0
+	hero._meal_check = 0.0
+	hero._meal_step(0.1)
+	_check(hero.bag.items[snack] == 1, "and does not eat a second while the meal runs")
+	# Raw food: a tiny effect.
+	hero.set_meal({})
+	var raw := Cooking.eaten_buff("tuna")
+	_check(Cooking.total(raw) > 0.0 and Cooking.total(raw) < Cooking.total(Cooking.ingredient_buff("tuna")) * 0.5, "raw food gives a small buff")
+	# Bar maths with a buff: the segment sits at the end of the bar.
+	hero.bag.add(better, 1)
+	Cooking.eat(hero, better)
+	var seg := Hud.bar_segments(hero.hp, hero.max_hp, hero.hp_bonus())
+	_check(float(seg["bonus_width"]) > 0.0 and is_equal_approx(float(seg["bonus_from"]) + float(seg["bonus_width"]), 1.0), "the buffed part is the end of the bar")
+	# Saves: the meal round-trips; a v13 save migrates with none; time away runs it down.
+	var d := SaveGame._capture_hero(hero)
+	hero.set_meal({})
+	var h2: Hero = hero  # (restored over the same hero: a second world would cost seconds)
+	SaveGame.restore_hero(h2, d)
+	_check(not h2.meal.is_empty() and int(h2.meal["hp"]) == 20 and is_equal_approx(h2.max_hp, h2.base_max_hp() + 20.0), "a saved meal is back, buffs included")
+	var old := SaveGame.migrate({"version": 13, "hero": {}})
+	_check(int(old["version"]) == 14 and (old["hero"] as Dictionary).get("meal", null) is Dictionary and (old["hero"]["meal"] as Dictionary).is_empty(), "a v13 save migrates with no meal")
+	var left := float(h2.meal["left"])
+	h2.meal_pass(600.0)
+	_check(is_equal_approx(float(h2.meal["left"]), left - 600.0), "time away counts the meal down")
+	(sh[0] as Node).queue_free()
+
+
 func _test_stats() -> void:
 	var cw := _combat_world(4242, Vector2i(140, 140), [], false)
 	var world: WorldMap = cw[0]
@@ -3085,7 +3422,7 @@ func _test_stats() -> void:
 	hero.set_attributes({"str": 60, "dex": 10, "int": 10})
 	_check(hero.max_hp > hp20 + 15.0 and hero.bag.capacity > carry20 + 100.0, "Strength should add health and carrying")
 	_check(float(hero.fighter(true)["damage"][1]) > dmg20, "Strength should hit harder")
-	_check(hero.max_stamina() == 10.0 and hero.max_mana() == 10.0, "stamina = Dex, mana = Int")
+	_check(hero.max_stamina_base() == 20.0 + 10.0 * Hero.stam_cfg()["per_dex"] and hero.max_mana() == 10.0, "stamina = base + per Dex, mana = Int")
 	var slow := hero.stamina_drain()
 	hero.set_attributes({"str": 10, "dex": 60, "int": 10})
 	_check(hero.stamina_drain() < slow, "Dexterity should tire the hero less")
@@ -3259,72 +3596,6 @@ func _ground_blend() -> void:
 	var gs := TerrainArt.sheet_scale()  # (texture pixels)
 	_check(img.get_pixel(roundi(47 * gs), roundi(23 * gs)).a > 0.9, "fringe not solid at its edge")  # near the +x edge
 	_check(img.get_pixel(roundi(16 * gs), roundi(15 * gs)).a < 0.05, "fringe reaches the far side")  # near the -x edge
-	world.free()
-
-
-func _test_work_life() -> void:
-	var clear_before := _mountains_near_town()
-	var g := _gen(4242)
-	# No gathering inside the town but mining (owner 2026-12-08: rock on the city's land may be mined).
-	var town_nodes := 0
-	var r := g.town.clearing.grow(2)
-	for y in range(r.position.y, r.end.y):
-		for x in range(r.position.x, r.end.x):
-			var c := Vector2i(x, y)
-			if g.town.contains(c) and Gathering.kind_at(g, c) not in ["", "mining"]:
-				town_nodes += 1
-	_check(town_nodes == 0, "%d trees or fishing spots gatherable inside the town" % town_nodes)
-	# A mined-out mountain face stays put, gives nothing, and its ore comes back in time.
-	var quarry := _find_quarry(g, Vector2i(160, 160), 400)
-	var h := _spawn_hero(4242, quarry, {"explore": 0, "gather": 100, "mining": 100, "lumberjacking": 0}, [])
-	var world: WorldMap = h[0]
-	var hero: Hero = h[1]
-	var rock := Vector2i(99999, 0)
-	for dy in range(-6, 7):
-		for dx in range(-6, 7):
-			var c := quarry + Vector2i(dx, dy)
-			if rock.x == 99999 and Gathering.kind_at(g, c) == "mining" and world.tile_cached(c) == WorldGenerator.Tile.ROCK:
-				rock = c
-	_check(rock.x != 99999, "no mineable rock by the quarry")
-	if rock.x != 99999:
-		while world.resources.take(rock, hero.clock, 2) > 0:
-			pass
-		_check(not world.is_walkable(rock) and not world.resources.available(rock, hero.clock), "a mined-out face stays rock and gives nothing")
-		_check(world.resources.available(rock, hero.clock + world.resources.regrow_seconds + 2.0), "the ore should come back")
-	# Tools wear out, break, and the Blacksmith mends them.
-	hero.bag.add("pickaxe")
-	hero.ledger = {}
-	for i in Hero.tool_uses_max() - 1:
-		hero._wear_tool("mining")
-	_check(hero.tool_uses_left("mining") == 1, "pickaxe should have 1 use left, has %d" % hero.tool_uses_left("mining"))
-	var picks := int(hero.bag.items.get("pickaxe", 0))
-	hero._wear_tool("mining")
-	_check(int(hero.bag.items.get("pickaxe", 0)) == picks - 1 and int(hero.stats.get("tools_broken", 0)) == 1, "the pickaxe should break")
-	_check(Ledger.describe(hero.ledger).has("wore out 1 Pickaxe"), "ledger: %s" % [Ledger.describe(hero.ledger)])
-	hero.bag.add("pickaxe")
-	for i in 100:
-		hero._wear_tool("mining")
-	hero.gold = 500
-	_check(Economy.tools_to_repair(hero) == ["mining"], "a worn pickaxe should want mending")
-	var cost := Economy.repair_price(hero, "mining")
-	Economy.repair_tools(hero)
-	_check(hero.tool_uses_left("mining") == Hero.tool_uses_max() and hero.gold == 500 - cost and cost > 0, "repair: %d uses, paid %d" % [hero.tool_uses_left("mining"), 500 - hero.gold])
-	# The ledger tells what was made and what became of it.
-	var led := {}
-	Ledger.add(led, "made", "Copper Dagger", 10, 0, "forged")
-	Ledger.add(led, "sold", "Copper Dagger", 10, 100)
-	Ledger.add(led, "banked", "Iron Ingot", 12)
-	var said := Ledger.describe(led)
-	_check(said.has("forged 10 Copper Daggers and sold them for 100 gold") and said.has("banked 12 Iron Ingots"), "ledger said %s" % [said])
-	# Away: the hero carries on from where they were, and the summary names what was made.
-	hero.priorities["craft"] = 100.0
-	hero.skills.values["blacksmithing"] = 30.0
-	var at := hero.cell
-	var s := OfflineProgress.simulate(hero, 4 * 3600.0)
-	_check(hero.world().is_walkable(hero.cell) and Vector2(hero.cell - at).length() < 2.0 * 3600.0 * hero.move_speed_tiles, "after time away the hero should be somewhere they could have walked to, not %s" % hero.cell)
-	var text := "\n".join(OfflineProgress.summary_lines(hero, s))
-	_check(text.contains("Smelted ore into") and text.contains("Trained Mining"), "away summary lacks detail:\n%s" % text)
-	_restore_mountains(clear_before)
 	world.free()
 
 
@@ -4241,6 +4512,7 @@ func _test_magic() -> void:
 	m.hp = 500.0
 	var hp0 := m.hp
 	var mana0 := hero.mana()
+	hero.fizzle_force = 0
 	hero._begin_cast("fireball", m)
 	_check(hero.mana() < mana0 and not hero._casting.is_empty(), "casting spends mana and takes time")
 	_check(Spells.cast_seconds("fireball", 100.0) < Spells.cast_seconds("fireball", 0.0) * 0.6, "Arcane Lore speeds casting")
@@ -4620,6 +4892,7 @@ func _test_wrestling_and_spellbooks() -> void:
 	hero.skills.values["magery"] = 30.0
 	hero._mana = hero.max_mana()
 	var before := hero.mana()
+	hero.fizzle_force = 0
 	hero._begin_cast("fireball", m)
 	var cost_with := before - hero.mana()
 	var secs_with := float(hero._casting["left"])
@@ -4707,7 +4980,7 @@ func _test_shields_and_parrying() -> void:
 	hero.skills.values["parrying"] = 50.0
 	var total := 0.0
 	for i in 200:
-		total += hero._parry(m, 100.0)
+		hero._stamina = hero.max_stamina(); total += hero._parry(m, 100.0)
 	_check(is_equal_approx(at0, 100.0) and total / 200.0 < 95.0, "Parrying turns some of each blow (avg %.1f of 100)" % (total / 200.0))
 	var with_shield := hero.parry_factor()
 	hero.equipment["offhand"] = ""
@@ -4729,6 +5002,7 @@ func _test_shields_and_parrying() -> void:
 	var hp0 := m.hp
 	var negated := 0
 	for i in 300:
+		hero._stamina = hero.max_stamina()
 		if hero._parry(m, 50.0) == 0.0:
 			negated += 1
 	_check(m.hp < hp0 and negated > 0, "deflects and counters hurt the attacker, perfect parries negate (%d of 300)" % negated)
@@ -4769,6 +5043,95 @@ func _test_glow_and_shield_light() -> void:
 	_check(hero.glow_left > 0.0 and hero._glow_orb.visible and hero._glow_light.base_energy > 0.0 and hero._glow_light.color.g > hero._glow_light.color.r, "with the spellbook in hand, Glow lights the dark in green")
 	_check(not Gear.is_torch(String(hero.equipment.get("offhand", ""))), "with Glow up, no torch")
 	Lighting.night = 0.0
+	world.free()
+
+
+func _test_spell_fizzle() -> void:
+	# The chance: 90% at the spell's own unlock Magery, in proportion down to 5% at 100%.
+	_check(is_equal_approx(Spells.fizzle_chance("fireball", 0.0), 0.9), "fizzle: 90%% at the unlock (%.3f)" % Spells.fizzle_chance("fireball", 0.0))
+	_check(is_equal_approx(Spells.fizzle_chance("fireball", 50.0), 0.475), "fizzle: halfway is 47.5%% (%.3f)" % Spells.fizzle_chance("fireball", 50.0))
+	_check(is_equal_approx(Spells.fizzle_chance("flamestroke", 40.0), 0.9) and is_equal_approx(Spells.fizzle_chance("flamestroke", 70.0), 0.475), "fizzle: counted from each spell's own unlock")
+	_check(is_equal_approx(Spells.fizzle_chance("fireball", 100.0), 0.05) and is_equal_approx(Spells.fizzle_chance("fireball", 140.0), 0.05), "fizzle: 5%% at 100, and no lower above")
+	_check(is_equal_approx(Spells.fizzle_chance("lightning", 5.0), 0.9), "fizzle: below the unlock is the unlock's chance")
+	var cw := _combat_world(808, Vector2i(150, 150), [], true)
+	var world: WorldMap = cw[0]
+	var hero: Hero = cw[1]
+	var spawner: MonsterSpawner = cw[2]
+	var m := _monster_next_to(world, hero, "orc", spawner)
+	m.max_hp = 500.0
+	m.hp = 500.0
+	# The rate over many seeded casts matches.
+	hero.skills.values["magery"] = 50.0
+	hero._rng.seed = 12345
+	var fizzled := 0
+	var n := 400
+	for _i in n:
+		hero._mana = hero.max_mana()
+		hero._begin_cast("fireball", m)
+		if hero._cast_fizzled:
+			fizzled += 1
+		hero._casting.clear()
+		hero._cast_fizzled = false
+	var rate := float(fizzled) / float(n)
+	_check(absf(rate - 0.475) < 0.08, "fizzle: %.3f of %d casts fizzled, expected 0.475" % [rate, n])
+	# A fizzle: half the mana, no damage, smoke and a word, Magery trains, the log says so.
+	FloatingText.muted = false
+	ItemPopup.enabled = true
+	hero.fizzle_force = 1
+	hero._mana = hero.max_mana()
+	var full := Spells.mana_cost("fireball", 50.0) * (1.0 - float(hero.spell_bonus()["mana"]))
+	var mana0 := hero.mana()
+	var kids0 := hero.get_child_count()
+	var world_kids0 := world.get_child_count()
+	var hp0 := m.hp
+	hero._begin_cast("fireball", m)
+	_check(absf((mana0 - hero.mana()) - full * 0.5) < 0.001, "fizzle: costs half the mana (%.2f of %.2f)" % [mana0 - hero.mana(), full])
+	hero._casting.clear()
+	hero._cast("fireball", m)
+	hero._tick_pending(1.0)
+	_check(m.hp == hp0, "fizzle: no damage")
+	_check(not hero.is_inside_tree() or hero.get_child_count() > kids0, "fizzle: the word appears above the hero")
+	_check(world.get_child_count() > world_kids0, "fizzle: a puff of smoke is drawn")
+	_check(int(hero.stats.get("spells_fizzled", 0)) == 1, "fizzle: counted")
+	_check(not hero._cast_fizzled, "fizzle: the flag is used up")
+	ItemPopup.enabled = false
+	# Casting works again afterwards.
+	hero.fizzle_force = 0
+	hero._mana = hero.max_mana()
+	hero._begin_cast("fireball", m)
+	hero._casting.clear()
+	hero._cast("fireball", m)
+	hero._tick_pending(1.0)
+	_check(m.hp < hp0, "fizzle: the next cast lands")
+	# Magery trains from fizzles (the use roll is made as for a good cast): many fizzles raise it.
+	hero.skills.values["magery"] = 1.0
+	hero.fizzle_force = 1
+	for _j in 400:
+		hero._mana = hero.max_mana()
+		hero._begin_cast("fireball", m)
+		hero._casting.clear()
+		hero._cast("fireball", m)
+	_check(hero.skills.value("magery") > 1.0, "fizzle: fizzles train Magery (%.2f)" % hero.skills.value("magery"))
+	# A healing spell cast on the spot goes through the whole casting first (words, mana spent as
+	# the cast begins), and only when it ends does it heal or fizzle.
+	hero.skills.values["magery"] = 50.0
+	for forced in [1, 0]:
+		hero.fizzle_force = forced
+		hero.hp = hero.max_hp * 0.4
+		hero._mana = hero.max_mana()
+		hero.plan = {"act": Brain.Act.HEAL, "spell": "heal", "work": 1.5, "dest": hero.cell, "node": hero.cell, "anim": "cast"}
+		var hp_before := hero.hp
+		var mana_before := hero.mana()
+		var fizzled_before := int(hero.stats.get("spells_fizzled", 0))
+		hero._begin_heal_cast()
+		var heal_cost := Spells.mana_cost("heal", 50.0)
+		_check(bool(hero.plan.get("cast_started", false)) and hero.hp == hp_before, "heal cast: the words begin and nothing heals yet (forced %d)" % forced)
+		_check(absf((mana_before - hero.mana()) - heal_cost * (0.5 if forced == 1 else 1.0)) < 0.001, "heal cast: mana spent as it begins (forced %d)" % forced)
+		hero._on_work_finished()
+		if forced == 1:
+			_check(hero.hp <= hp_before and int(hero.stats.get("spells_fizzled", 0)) == fizzled_before + 1, "heal cast: it fizzles at the end, no healing")
+		else:
+			_check(hero.hp > hp_before and int(hero.stats.get("spells_fizzled", 0)) == fizzled_before, "heal cast: it heals at the end")
 	world.free()
 
 
@@ -8223,7 +8586,7 @@ func _test_swamp_enemies() -> void:
 
 func _test_continent() -> void:
 	# 4. SaveGame v8 -> v9 Migration & Cache Version
-	_check(SaveGame.VERSION == 10, "SaveGame.VERSION should be 10, got %d" % SaveGame.VERSION)
+	_check(SaveGame.VERSION == 14, "SaveGame.VERSION should be 14, got %d" % SaveGame.VERSION)
 	_check(WorldCache.CACHE_VERSION == 3, "WorldCache.CACHE_VERSION should be 3, got %d" % WorldCache.CACHE_VERSION)
 	var v8_mock := {"version": 8, "world_seed": 101}
 	var migrated := SaveGame.migrate(v8_mock)

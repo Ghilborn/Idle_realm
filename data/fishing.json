@@ -1,0 +1,61 @@
+{
+	"_comment": "Fishing (owner-approved 2026-12-09). One cast = one result: wait 2-8 s for a nibble, then a 2-5 s fight; after the fight the fish is landed with chance catch.at_zero (0% skill) rising linearly to catch.at_full at catch.full_skill, else it gets off. The skill value includes gear bonuses and may pass 100. A landed catch is picked among what the skill unlocks: fish of the water's kind (tier weights: the lowest unlocked fish are the likeliest), the super rare fish only above super_above, and treasure. Fish are items (weight in stones, value in gold, tag cooking_ingredient).",
+	"timing": { "nibble": [2.0, 8.0], "fight": [2.0, 5.0], "nibble_phase": 0.6, "recast_pause": 1.0 },
+	"catch": { "at_zero": 0.10, "at_full": 1.0, "full_skill": 100.0 },
+	"unlock_skills": [0, 20, 40, 60],
+	"super_above": 100.0,
+	"tier_weights": [8.0, 4.0, 2.0, 1.0],
+	"super_weight": 0.25,
+	"_deep_ocean": "Ocean water this many tiles or more from any shore (the continent's signed distance) is deep ocean: fished only from a boat (hero.on_boat, set by the sailing work).",
+	"deep_ocean_distance": 24.0,
+	"treasure": [
+		{ "id": "treasure_chest", "unlock": 70, "weight": 0.5 },
+		{ "id": "treasure_map", "unlock": 90, "weight": 0.25 }
+	],
+	"items": [
+		{ "id": "treasure_chest", "name": "Treasure Chest", "weight": 6, "value": 150, "category": "supplies" },
+		{ "id": "treasure_map", "name": "Treasure Map", "weight": 0.1, "value": 100, "category": "supplies" }
+	],
+	"kinds": {
+		"ocean": { "name": "Ocean", "fish": [
+			{ "id": "sardine", "name": "Sardine", "value": 2, "weight": 1 },
+			{ "id": "mackerel", "name": "Mackerel", "value": 5, "weight": 1 },
+			{ "id": "red_snapper", "name": "Red Snapper", "value": 12, "weight": 2 },
+			{ "id": "tuna", "name": "Tuna", "value": 30, "weight": 3 },
+			{ "id": "sailfish", "name": "Sailfish", "value": 300, "weight": 4, "rarity": "super_rare" } ] },
+		"deep_ocean": { "name": "Deep Ocean", "fish": [
+			{ "id": "lingcod", "name": "Lingcod", "value": 8, "weight": 2 },
+			{ "id": "halibut", "name": "Halibut", "value": 18, "weight": 3 },
+			{ "id": "mahi_mahi", "name": "Mahi-Mahi", "value": 35, "weight": 3 },
+			{ "id": "swordfish", "name": "Swordfish", "value": 70, "weight": 4 },
+			{ "id": "oarfish", "name": "Oarfish", "value": 700, "weight": 5, "rarity": "super_rare" } ] },
+		"river": { "name": "River", "fish": [
+			{ "id": "perch", "name": "Perch", "value": 4, "weight": 1 },
+			{ "id": "trout", "name": "Trout", "value": 7, "weight": 1 },
+			{ "id": "salmon", "name": "Salmon", "value": 14, "weight": 2 },
+			{ "id": "pike", "name": "Pike", "value": 26, "weight": 2 },
+			{ "id": "sturgeon", "name": "Sturgeon", "value": 260, "weight": 4, "rarity": "super_rare" } ] },
+		"lake": { "name": "Lake", "fish": [
+			{ "id": "bluegill", "name": "Bluegill", "value": 3, "weight": 1 },
+			{ "id": "largemouth_bass", "name": "Largemouth Bass", "value": 7, "weight": 1 },
+			{ "id": "walleye", "name": "Walleye", "value": 13, "weight": 2 },
+			{ "id": "carp", "name": "Carp", "value": 20, "weight": 2 },
+			{ "id": "golden_koi", "name": "Golden Koi", "value": 200, "weight": 2, "rarity": "super_rare" } ] },
+		"oasis": { "name": "Oasis", "fish": [
+			{ "id": "tilapia", "name": "Tilapia", "value": 4, "weight": 1 },
+			{ "id": "catfish", "name": "Catfish", "value": 8, "weight": 2 },
+			{ "id": "barbel", "name": "Barbel", "value": 15, "weight": 2 },
+			{ "id": "cichlid", "name": "Cichlid", "value": 24, "weight": 1 },
+			{ "id": "golden_mahseer", "name": "Golden Mahseer", "value": 240, "weight": 3, "rarity": "super_rare" } ] },
+		"marsh": { "name": "Marsh", "fish": [
+			{ "id": "bullhead", "name": "Bullhead", "value": 3, "weight": 1 },
+			{ "id": "crappie", "name": "Crappie", "value": 6, "weight": 1 },
+			{ "id": "bowfin", "name": "Bowfin", "value": 12, "weight": 2 },
+			{ "id": "eel", "name": "Eel", "value": 22, "weight": 1 },
+			{ "id": "alligator_gar", "name": "Alligator Gar", "value": 220, "weight": 4, "rarity": "super_rare" } ] }
+	},
+	"trophies": {
+		"master_angler": { "name": "Master Angler", "text": "every one of the 24 ordinary fish" },
+		"legendary_angler": { "name": "Legendary Angler", "text": "all 6 super rare fish" }
+	}
+}

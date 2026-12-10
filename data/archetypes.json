@@ -30,14 +30,14 @@
 		"fishing": { "gather": 80, "fishing": 100 }, "scribing": { "craft": 70, "scribing": 100 },
 		"mining": { "gather": 80, "mining": 100 }, "lumberjacking": { "gather": 80, "lumberjacking": 100 },
 		"blacksmithing": { "craft": 70, "gather": 50, "mining": 100, "smithing": 100 }, "carpentry": { "craft": 70, "gather": 50, "lumberjacking": 100, "woodworking": 100 }, "masonry": { "build": 50, "gather": 50, "mining": 100 },
-		"tailoring": { "craft": 70, "tailoring": 100 }, "exploration": { "explore": 80 }, "tracking": { "explore": 60, "combat": 30 }, "cartography": { "explore": 70 }
+		"tailoring": { "craft": 70, "tailoring": 100 }, "cooking": { "craft": 40, "cooking": 100 }, "exploration": { "explore": 80 }, "tracking": { "explore": 60, "combat": 30 }, "cartography": { "explore": 70 }
 	},
 	"archetypes": [
 		{ "id": "explorer", "name": "Explorer", "text": "Restless feet and sharp eyes. Sees farther, wanders widely, and fights only when cornered.",
 		  "stats": { "str": 20, "dex": 40, "int": 20 },
 		  "skills": { "exploration": 25, "tracking": 15, "healing": 10 },
 		  "weapon": "dagger:iron_ore", "armor": "", "items": {}, "gold": 25,
-		  "priorities": { "explore": 80, "gather": 20, "mining": 50, "lumberjacking": 50, "fishing": 0, "combat": 20, "craft": 0, "build": 0 } },
+		  "priorities": { "explore": 80, "gather": 30, "mining": 50, "lumberjacking": 50, "fishing": 0, "foraging": 50, "combat": 20, "craft": 0, "build": 0 } },
 		{ "id": "fighter", "name": "Fighter", "text": "A sword arm for hire. Hunts monsters for coin and glory. Starts with a sword and a shield.",
 		  "stats": { "str": 45, "dex": 30, "int": 5 },
 		  "skills": { "swordsmanship": 25, "tactics": 10, "defense": 5, "parrying": 10 },
@@ -47,7 +47,7 @@
 		  "stats": { "str": 15, "dex": 15, "int": 50 },
 		  "skills": { "magery": 20, "meditation": 10, "arcane_lore": 10, "wrestling": 10 },
 		  "weapon": "", "offhand": "spellbook:apprentice_primer", "armor": "cloth_armor:cloth", "items": {}, "gold": 40,
-		  "priorities": { "explore": 60, "gather": 0, "mining": 50, "lumberjacking": 50, "fishing": 0, "combat": 40, "craft": 0, "build": 0 } },
+		  "priorities": { "explore": 60, "gather": 20, "mining": 50, "lumberjacking": 50, "fishing": 0, "foraging": 60, "combat": 40, "craft": 0, "build": 0 } },
 		{ "id": "lumberjack", "name": "Lumberjack", "text": "Axe on the shoulder, sawdust in the beard. Starts with a battle axe.",
 		  "stats": { "str": 40, "dex": 30, "int": 10 },
 		  "skills": { "lumberjacking": 30, "carpentry": 10, "swordsmanship": 10 },

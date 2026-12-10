@@ -13,6 +13,8 @@ static var _data: Dictionary = {}
 static func data() -> Dictionary:
 	if _data.is_empty():
 		_data = GameData.load_json(DATA_PATH)
+		Fishing.merge_into(_data)  # (the fish, from data/fishing.json)
+		Foraging.merge_into(_data)  # (the plants, from data/foraging.json)
 	return _data
 
 
@@ -21,7 +23,7 @@ static func data() -> Dictionary:
 static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> String:
 	if tile < 0:
 		tile = gen.tile_at(cell)
-	if tile != WorldGenerator.Tile.ROCK and tile != WorldGenerator.Tile.TREE and tile != WorldGenerator.Tile.WALL and tile != WorldGenerator.Tile.WATER:
+	if tile != WorldGenerator.Tile.ROCK and tile != WorldGenerator.Tile.TREE and tile != WorldGenerator.Tile.WALL and tile != WorldGenerator.Tile.WATER and tile != WorldGenerator.Tile.MARSH:
 		return ""
 	if tile != WorldGenerator.Tile.ROCK and in_settlement(gen, cell):
 		return ""  # no chopping or fishing in towns and villages (owner 2026-12-08: rock may be mined anywhere)
@@ -30,6 +32,13 @@ static func kind_at(gen: WorldGenerator, cell: Vector2i, tile: int = -1) -> Stri
 			# Only the shore: water with open ground beside it (the hero fishes from the bank).
 			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				if gen.is_walkable(cell + d):
+					return "fishing"
+			return ""
+		WorldGenerator.Tile.MARSH:
+			# Marsh water is wadeable: fish its edge, the cells with dry ground (not marsh, not water) beside them.
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nt := gen.tile_at(cell + d)
+				if nt != WorldGenerator.Tile.MARSH and nt != WorldGenerator.Tile.WATER and gen.is_walkable(cell + d):
 					return "fishing"
 			return ""
 		WorldGenerator.Tile.ROCK:

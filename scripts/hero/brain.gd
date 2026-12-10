@@ -19,10 +19,10 @@ extends RefCounted
 ##   anim      animation to play while working
 
 enum Act { EXPLORE, SEARCH_ORE, SEARCH_TREES, MINE, CHOP, REST, TOWN, BANK, FIGHT, FLEE, HEAL, GHOST, GONE, VISIT,
-	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER, QUEST, QUEST_WORK, SOCIAL, TRAIN }
+	ENTER, DESCEND, LEAVE, CHEST, CHALLENGE, BOSS_WAIT, TRADE, BUILD, HOME, CRAFT, FISH, SEARCH_WATER, QUEST, QUEST_WORK, SOCIAL, TRAIN, FORAGE }
 
 const ACT_NAMES := ["Explore", "Look for ore", "Look for trees", "Mine", "Chop wood", "Rest", "Visit town", "Bank",
-	"Fight", "Flee", "Bandage", "Ghost run", "-", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest", "Quest work", "Socialise", "Train"]
+	"Fight", "Flee", "Bandage", "Ghost run", "-", "Visit", "Enter dungeon", "Go deeper", "Leave dungeon", "Open chest", "Challenge boss", "Await boss", "Town run", "Build house", "Go home", "Craft", "Fish", "Look for water", "Quest", "Quest work", "Socialise", "Train", "Forage"]
 const SEARCH_RADIUS := 32.0  # how far the hero considers known resource spots
 const TRAVEL_COST_PER_TILE := 0.006
 const TOWN_VISIT_INTERVAL := 240.0  # seconds; the town pull builds up over this time
@@ -686,6 +686,10 @@ func candidates() -> Array[Dictionary]:
 		"bias.lumberjacking", "Chopping wood", "Looking for trees", explore)
 	_add_gather(out, Act.FISH, Act.SEARCH_WATER, WorldGenerator.Tile.WATER, _weight(fish_slider, p.bias("fishing")) * Housing.gather_boost(hero, "fishing") * Quests.boost(hero, "fishing"),
 		"bias.fishing", "Fishing", "Looking for water", explore)
+	_add_forage(out, float(pr["gather"]) * float(pr.get("foraging", 0.0)) / 100.0)
+	var sail := Sailing.fish_plan(self, _weight(fish_slider, p.bias("fishing")) * Housing.gather_boost(hero, "fishing") * Quests.boost(hero, "fishing"))
+	if not sail.is_empty():
+		out.append(sail)  # (a rowboat at a dock: deep-ocean fishing, only for a hero who fishes by choice)
 
 	_add_fights(out)
 	_add_visits(out)
@@ -875,6 +879,30 @@ func _add_gather(out: Array[Dictionary], act: int, search_act: int, tile: int, w
 			out.append(_plan(search_act, search["target"], search["target"],
 				w * 0.55 * minf(float(search["likes"]), 1.2) - _travel(search["dist"]), search_label,
 				_why([bias_knob], why_extra), 0.0, ""))
+
+
+## Berries, mushrooms and herbs close by (Foraging): the nearest spot whose plant the hero's Herbalism opens. No tool,
+## and nothing to search for: where nothing grows nearby the hero simply does something else.
+func _add_forage(out: Array[Dictionary], slider: float) -> void:
+	var w := _weight(slider, hero.personality.bias("gather"))
+	if w <= 0.0 or hero.bag.is_full():
+		return
+	var world := hero.world()
+	var skill := hero.skills.value(Foraging.SKILL)
+	var spots := Foraging.nearby(world.generator, world.resources, hero.cell, hero.clock, skill, Foraging.scan_radius())
+	for s in spots:
+		var node: Vector2i = s["node"]
+		var spot := _work_spot(node)
+		if spot == Vector2i(-99999, -99999):
+			continue
+		var def := Foraging.plant_def(String(s["id"]))
+		var biome := world.generator.biome_at(node)
+		var reward := 1.0 + minf(0.5, float(def["value"]) / 60.0)  # (a rarer plant tempts more)
+		var score := w * reward * hero.personality.biome_pref(biome) - _travel(float(s["dist"]))
+		out.append(_plan(Act.FORAGE, spot, node, score, "Foraging",
+			_why(["bias.gather", "biome." + String(WorldGenerator.BIOME_KEYS[biome])], ["%s, %d tiles away" % [def["name"], int(s["dist"])]]),
+			1.0, "stance"))
+		return  # the nearest usable spot is enough
 
 
 ## Picks the best spot to explore toward: lots of unexplored land, in the player's
@@ -1216,6 +1244,7 @@ static func gather_kind(act: int) -> String:
 		Act.MINE: return "mining"
 		Act.CHOP: return "lumberjacking"
 		Act.FISH: return "fishing"
+		Act.FORAGE: return "foraging"
 	return ""
 
 
@@ -1285,6 +1314,40 @@ func _add_life(out: Array[Dictionary]) -> void:
 	_add_social(out)
 	_add_training(out)
 	_add_tavern(out)
+	_add_cooking(out)
+
+
+## Cooking a batch of meals at a hearth (the tavern kitchen, or one at home): when the stock of
+## meals is low and there is something to cook. A cool-down after each batch keeps the hero from
+## going back and forth between the hearth and other work.
+func _add_cooking(out: Array[Dictionary]) -> void:
+	var cd := float(Cooking.data().get("cook_gap_seconds", 900.0))
+	if hero.clock - hero.last_cook < cd or not Cooking.wants_to_cook(hero):
+		return
+	var pri := float(hero.priorities.get("cooking", float(Cooking.data().get("base_priority", 15.0))))
+	var target := float(Cooking.data().get("stock_target", 4))
+	var need := clampf((target - Cooking.dishes_in(hero.bag)) / target, 0.2, 1.0)
+	var w := _weight(pri, hero.personality.bias("craft")) * (0.6 + 0.4 * need)
+	if w <= 0.0:
+		return
+	var secs := maxf(6.0, Cooking.batch_seconds(hero))
+	var why: Array[String] = ["meals for the road", "%s food" % Cooking.favourite(hero)]
+	var best: Dictionary = {}
+	if hero.house != null and hero.house.furniture_count("hearth") > 0:
+		var hs := hero.house.door_front()
+		best = _plan(Act.SOCIAL, hs, hs, w * 1.1 - _travel(_distance(hs)), "Cooking at home", _why(["bias.craft"], why), secs, "stance")
+		best["at_home"] = true
+	for b: Dictionary in _taverns():
+		var spot: Vector2i = b.get("inside", b.get("door_front", hero.cell))
+		var score := w - _travel(_distance(spot))
+		if best.is_empty() or score > float(best["score"]):
+			best = _plan(Act.SOCIAL, spot, spot, score, "Cooking at the tavern", _why(["bias.craft"], why), secs, "stance")
+	if best.is_empty():
+		return
+	best["tavern"] = true
+	best["cook"] = true
+	best["drink"] = "solo"
+	out.append(best)
 
 
 ## Townsfolk the hero could talk to: those within reach, as {npc, dist}.

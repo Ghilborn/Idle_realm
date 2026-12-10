@@ -1,0 +1,14 @@
+{
+	"_note": "Rod-tip sockets for FishingLine: pixels from the hero's feet (screen space, y up is negative). Directions in sheet order W,NW,N,NE,E,SE,S,SW. 'stance' = rod held / waiting, 'cast' = the flick or hoist (tip higher and further out). Fallback only: FishingShow.rod_tip_of reads the live tip from data/fishing_rod_tips.json (tools/fishing_rod_tips.py). World units: the hero is ~62 tall (art scale 2). Re-measure after a rod art pass; hero code may also pass its own tip with set_tip().",
+	"dirs": ["W", "NW", "N", "NE", "E", "SE", "S", "SW"],
+	"tip": {
+		"stance": [[-30, -74], [-24, -80], [0, -84], [24, -80], [30, -74], [26, -62], [0, -58], [-26, -62]],
+		"cast":   [[-26, -96], [-20, -100], [0, -104], [20, -100], [26, -96], [22, -90], [0, -88], [-22, -90]]
+	},
+	"line": {"sag": 16.0, "carried_drop": 12.0, "bob_hz": 2.3, "bobber_radius": 3.2},
+	"catch": {
+		"hoist": 0.4, "leap": 0.6, "hold": 1.4, "hold_rare": 1.9, "hold_super_rare": 2.8, "banner_in": 0.3, "drop": 0.5,
+		"escape": 1.1, "leap_height": 46.0, "hang_height": 86.0, "fish_px": 52.0
+	},
+	"rarity_colors": {"normal": "e8eef2", "rare": "5ab0ff", "super_rare": "ffd34a", "treasure": "c98a3c"}
+}

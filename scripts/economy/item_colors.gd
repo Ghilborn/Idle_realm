@@ -32,7 +32,7 @@ static func of(id: String) -> Color:
 static func required(id: String) -> float:
 	if _required.is_empty():
 		var d := Gathering.data()
-		for kind in ["mining", "lumberjacking", "fishing"]:
+		for kind in ["mining", "lumberjacking", "fishing", "foraging"]:
 			for it: Dictionary in (d.get(kind, {}) as Dictionary).get("rare", []):
 				_required[String(it["id"])] = float(it.get("required", 0))
 		_required["_"] = 0.0

@@ -15,7 +15,7 @@ static var _defs: Dictionary = {}
 static func item_def(id: String) -> Dictionary:
 	if _defs.is_empty():
 		var d := Gathering.data()
-		for kind in ["mining", "lumberjacking", "fishing"]:
+		for kind in ["mining", "lumberjacking", "fishing", "foraging"]:
 			var k: Dictionary = d.get(kind, {})
 			for list in [k.get("base", []), k.get("rare", []), k.get("legacy", [])]:
 				for it: Dictionary in list:
@@ -32,6 +32,8 @@ static func item_def(id: String) -> Dictionary:
 		base["name"] = "%s %s" % [q.get("name", ""), base["name"]]
 		base["value"] = roundi(float(base["value"]) * float(q.get("value", 1.0)))
 		return base
+	if id.begins_with("dish_"):
+		return Cooking.dish_def(id)  # a cooked dish: its buff is in the id
 	if Gear.is_gear(id):
 		return Gear.item_def(id)
 	if id.begins_with("deed_") and Housing.is_deed(id):

@@ -10,7 +10,7 @@
 		"mages_guild": { "buys": ["scrolls", "paper_gear"], "rate": 0.6, "sells": ["parchment", "spell_focus:iron_ore", "mage_staff:oak_logs", "spellbook:apprentice_primer", "spellbook:ember_codex", "spellbook:hedge_witch_almanac"] },
 		"general_store": { "buys": ["any"], "rate": 0.4, "sells": ["bandage", "torch:logs", "cloth", "leather", "battle_axe:iron_ore", "pickaxe", "fishing_rod"] },
 		"bowyer": { "buys": ["wood", "wood_gear", "leather_gear"], "rate": 0.55, "sells": ["quiver:leather", "hunters_quiver:leather", "swiftdraw_quiver:leather", "leather", "bow:logs", "bow:oak_logs"] },
-		"provisioner": { "buys": ["supplies"], "rate": 0.5, "sells": ["bandage", "torch:logs", "fishing_rod"] },
+		"provisioner": { "buys": ["supplies", "food", "herb", "dish"], "rate": 0.5, "sells": ["bandage", "torch:logs", "fishing_rod", "dish_bread_h0s6m0", "dish_berry_compote_h0s2m7", "wheat"] },
 		"healer": { "buys": [], "rate": 0.0, "sells": ["bandage"], "heal_cost_per_hp": 0.5 }
 	},
 	"bandage_target": 15,

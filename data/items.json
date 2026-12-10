@@ -33,6 +33,11 @@
 		{ "id": "lava_ingot", "name": "Lava Ingot", "weight": 1, "value": 2000, "category": "ingot", "metal": "lava_ore" },
 		{ "id": "snow_ingot", "name": "Snow Ingot", "weight": 1, "value": 3300, "category": "ingot", "metal": "snow_ore" },
 		{ "id": "starsteel_ingot", "name": "Starsteel Ingot", "weight": 1, "value": 460, "category": "ingot", "metal": "starsteel_ore" },
-		{ "id": "voidsteel_ingot", "name": "Voidsteel Ingot", "weight": 1, "value": 1700, "category": "ingot", "metal": "voidstone" }
+		{ "id": "voidsteel_ingot", "name": "Voidsteel Ingot", "weight": 1, "value": 1700, "category": "ingot", "metal": "voidstone" },
+		{ "id": "venison", "name": "Venison", "weight": 1, "value": 7, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "meat" }, "icon": "salmon" },
+		{ "id": "wolf_meat", "name": "Wolf Meat", "weight": 1, "value": 5, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "meat" }, "icon": "salmon" },
+		{ "id": "boar_meat", "name": "Boar Meat", "weight": 1, "value": 6, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "meat" }, "icon": "salmon" },
+		{ "id": "moose_meat", "name": "Moose Meat", "weight": 1.5, "value": 9, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "meat" }, "icon": "salmon" },
+		{ "id": "wheat", "name": "Wheat", "weight": 0.5, "value": 3, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "grain" }, "icon": "cloth" }
 	]
 }

@@ -51,8 +51,8 @@
 		{ "base": "steel_armor", "rarity": 2, "count": [1, 2], "skill": "blacksmithing" }
 	],
 	"fish": [
-		{ "id": "salmon", "rarity": 1 }, { "id": "tuna", "rarity": 2 }, { "id": "swordfish", "rarity": 3 },
-		{ "id": "moonpike", "rarity": 4 }, { "id": "pearl", "rarity": 4 }
+		{ "id": "salmon", "rarity": 1 }, { "id": "walleye", "rarity": 1 }, { "id": "tuna", "rarity": 2 }, { "id": "carp", "rarity": 2 },
+		{ "id": "pike", "rarity": 3 }
 	],
 	"kill_kinds": ["wolf", "wild_boar", "cutpurse", "bandit_archer", "giant_serpent", "cannibal", "lich", "skeleton", "giant_scorpion", "dune_walker", "ophidian_warrior", "ophidian_slinger", "ophidian_shaman"],
 	"villains": {

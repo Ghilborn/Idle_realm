@@ -16,6 +16,12 @@ signal work_message(text: String)
 ## item's rarity colour (ItemColors).
 signal item_message(text: String, color: Color)
 signal scroll_found(spell_id: String)  # a Spell Scroll turned up: the HUD shows a notice to close
+## Fishing, one cast at a time (see FishCast): a nibble, the fish taking the bait and the fight, then the result.
+signal fish_nibble()
+signal fish_hooked()
+signal fish_caught(id: String)  # the item landed (a fish, or a treasure)
+signal fish_escaped()
+signal fish_trophy(id: String)  # an angler's trophy earned ("master_angler", "legendary_angler")
 
 const HOP_TILES := 30.0
 const HOP_STALL := 3  # hops without getting nearer, outside the city wall, before going through the city
@@ -68,7 +74,13 @@ var brain: Brain
 var life: Life  # needs, mood, wishes, friends: what the hero feels like doing
 var plan: Dictionary = {}
 var clock := 0.0  # seconds of game time this hero has lived
-var fatigue := 0.0  # 0 = fresh, 1 = worn out (wears off on town, bank and home stops)
+## 0 = fresh, 1 = worn out: the old reading of the stamina pool (1 - stamina / max). Reading it
+## and writing it (a town stop sets 0, a training session adds some) both go through `_stamina`.
+var fatigue: float:
+	get:
+		return 1.0 - stamina_fraction()
+	set(v):
+		_stamina = max_stamina() * (1.0 - clampf(v, 0.0, 1.0))
 var heading := 0.0  # radians on the map grid; drifts randomly while exploring
 ## Life statistics (story act goals read these).
 var stats := {
@@ -83,11 +95,9 @@ var path_search_margin := 10
 var base_reveal_radius := 7
 var explore_radius := 18.0
 var explore_candidates := 16
-var fatigue_work_seconds := 420.0  # seconds of work until exhausted (before personality)
-var fatigue_walk_seconds := 900.0
 
 ## Activity priorities (0-100): explore, gather (shared out between mining, lumberjacking and fishing), combat, craft (shared out between smithing, woodworking, tailoring and scribing), build.
-var priorities := {"explore": 50.0, "gather": 50.0, "mining": 50.0, "lumberjacking": 50.0, "fishing": 30.0, "combat": 0.0, "craft": 0.0, "smithing": 50.0, "woodworking": 50.0, "tailoring": 50.0, "scribing": 50.0, "build": 0.0}
+var priorities := {"explore": 50.0, "gather": 50.0, "mining": 50.0, "lumberjacking": 50.0, "fishing": 30.0, "foraging": 8.0, "cooking": 15.0, "combat": 0.0, "craft": 0.0, "smithing": 50.0, "woodworking": 50.0, "tailoring": 50.0, "scribing": 50.0, "build": 0.0}
 ## Explore direction priorities, 0-100 each, keyed "n", "e", "s", "w".
 var direction_priorities := {"n": 0.0, "e": 0.0, "s": 0.0, "w": 0.0}
 
@@ -106,6 +116,23 @@ var _next_explore_log := EXPLORE_LOG_EVERY
 var _last_lost_log := -1.0e9
 var lost_streak := 0  # trips in a row that found no way (the brain looks further afield: even back the way it came)
 var _fishing_line: FishingLine
+## Fishing state for the presentation: the cast in progress (null between work sessions), what the last cast gave,
+## the catch log (fish id -> times caught), the trophies earned, and whether the hero is in a boat (deep ocean is
+## fished from a boat only; the sailing work sets it).
+var _fish_cast: FishCast = null
+var _cast_pause := 0.0  # seconds left before the next cast after a result
+var fish_result := ""  # "", "caught" or "escaped": how the last cast ended
+var fish_caught_id := ""  # what the last cast landed
+var fish_water_kind := ""  # the water kind the line is in
+var fish_log: Dictionary = {}
+var trophies: Array = []
+var on_boat := false
+var voyage: Sailing = null  # a boat trip in progress (Sailing); saved with the hero
+var sail_next_at := 0.0  # clock time before which the brain plans no new trip (no going back and forth)
+var _fish_show: FishingShow
+var _fish_wobble := Vector2.ZERO  # the fight's shake now added to the sprite's position
+var _fish_move_cd := 0.0
+var catch_banner: CatchBanner  # the catch moment in play (null when none)
 var _strike_left := 0.0  # seconds left of the strike pose after a bite
 var _last_biome := -1
 var _bag_full_logged := false
@@ -174,8 +201,6 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	base_reveal_radius = int(cfg.get("reveal_radius", base_reveal_radius))
 	explore_radius = GameData.num(cfg, "explore_radius", explore_radius)
 	explore_candidates = int(cfg.get("explore_candidates", explore_candidates))
-	fatigue_work_seconds = GameData.num(cfg, "fatigue_work_seconds", fatigue_work_seconds)
-	fatigue_walk_seconds = GameData.num(cfg, "fatigue_walk_seconds", fatigue_walk_seconds)
 	_base_capacity = float(Gathering.data().get("bag_capacity", 120))
 	var pri: Dictionary = cfg.get("priorities", {})
 	for k: String in priorities:
@@ -436,6 +461,7 @@ func step(delta: float) -> void:
 	if boss_pending():
 		return  # the world holds its breath until the player comes to watch (or time runs out)
 	_popups_step(delta)
+	_meal_step(delta)
 	_quest_timer -= delta
 	if _quest_timer <= 0.0:
 		_quest_timer = 5.0
@@ -444,6 +470,7 @@ func step(delta: float) -> void:
 		_strike_left -= delta
 		if _strike_left <= 0.0:
 			_work_anim = "stance"
+	_fishing_fx_step(delta)
 	clock += delta
 	_world.generator.interiors.follow(_world.generator, cell, String(life.phase()["name"]) == "Night")  # night locks (14.4)
 	_stall_check -= delta
@@ -454,17 +481,17 @@ func step(delta: float) -> void:
 	if _rock_check <= 0.0:
 		_rock_check = 15.0
 		_world.restore_rocks(clock, [cell, path_end()])  # mined-out rocks grow back
-	var need := personality.k("rest_need") if personality else 1.0
 	match state:
 		State.WORKING:
 			var act := int(plan.get("act", -1))
-			if act == Brain.Act.HOME:
-				fatigue = maxf(0.0, fatigue - delta / 20.0 * home_rest_multiplier())
-			elif Brain.gather_kind(act) != "" or act == Brain.Act.FIGHT:
-				fatigue = minf(1.0, fatigue + delta * need * stamina_drain() / fatigue_work_seconds)
-			else:
-				fatigue = maxf(0.0, fatigue - delta / 20.0)  # catching breath on a stop (no resting as such)
-			if Brain.gather_kind(act) != "":
+			stamina_step(delta, false)
+			if act == Brain.Act.FISH:
+				if voyage != null:
+					voyage.step(self, delta)  # (sailing: its fishing phase calls _fish_tick)
+				else:
+					_fish_tick(delta)
+				_fishing_fx_step(0.0)  # (the line and the show follow what the tick just did)
+			elif Brain.gather_kind(act) != "":
 				_swing_left -= delta
 				if _swing_left <= 0.0:
 					_swing()
@@ -472,7 +499,7 @@ func step(delta: float) -> void:
 				_fight_tick(delta)
 		State.WALKING:
 			_ranged_engage()
-			fatigue = minf(1.0, fatigue + delta * need * stamina_drain() / fatigue_walk_seconds)
+			stamina_step(delta, true)
 			_train_exploration(delta)
 			_reeval_left -= delta
 			if _reeval_left <= 0.0 and not plan.is_empty() and settle_left <= 0.0:
@@ -536,8 +563,8 @@ func _on_rest_finished() -> void:
 ## Holds new decisions for `seconds` and, given the plan a save was made with, takes it up again.
 func settle(seconds: float, saved_plan: Dictionary = {}) -> void:
 	settle_left = seconds
-	if dev_mode:
-		return  # (steered by hand)
+	if dev_mode or voyage != null:
+		return  # (steered by hand; or still aboard a boat, restored by the save)
 	if is_ghost or saved_plan.is_empty() or not saved_plan.has("act") or not saved_plan.has("dest"):
 		if plan.is_empty():
 			rest(seconds)
@@ -964,6 +991,8 @@ func jump_to(to: Vector2i, then: Callable = Callable(), snap: int = 0, cast := -
 
 ## Moves the hero instantly to `to` (stairs, entrances, respawning).
 func teleport(to: Vector2i) -> void:
+	if voyage != null:
+		voyage.abort(self)
 	_path.clear()
 	_step_t = 0.0
 	var far := Vector2(to - cell).length() > 30.0
@@ -979,6 +1008,21 @@ func teleport(to: Vector2i) -> void:
 
 func in_dungeon() -> bool:
 	return Dungeons.is_dungeon(cell)
+
+
+## "idle" with no line in the water, else FishCast's phase: waiting, nibble, fighting, caught or escaped.
+var fish_phase: String:
+	get: return "idle" if _fish_cast == null else _fish_cast.phase_name()
+
+## Seconds left in the current phase of the cast (0 when idle or over).
+var fish_timer: float:
+	get: return 0.0 if _fish_cast == null else _fish_cast.phase_left
+
+## The rolled lengths of this cast: seconds from the cast to the nibble, and of the fight (0 until it starts).
+var fish_wait_total: float:
+	get: return 0.0 if _fish_cast == null else _fish_cast.wait_seconds
+var fish_fight_total: float:
+	get: return 0.0 if _fish_cast == null else _fish_cast.fight_seconds
 
 
 ## Seconds spent in the current dungeon visit.
@@ -999,19 +1043,29 @@ func _begin_work() -> void:
 			memory.deplete(plan["node"], clock, _world.resources.regrow_in(plan["node"], clock))
 			_finish_plan()
 			return
+		if gk == "fishing" and plan.has("trip") and cell == (plan["trip"]["embark"] as Vector2i):
+			voyage = Sailing.new(plan["trip"])  # at the dock: board the boat and sail out (Sailing)
+			voyage.begin(self)
+			return
+		if gk == "fishing" and not Fishing.can_fish(Fishing.water_kind(_world.generator, plan["node"]), on_boat):
+			work_message.emit("This water is too deep to fish from the shore.")
+			memory.blacklist(plan["node"], clock, 3600.0)
+			_finish_plan()
+			return
 		_hold_tool({"mining": "pickaxe", "lumberjacking": "battle_axe", "fishing": "fishing_rod"}.get(gk, ""))  # the right tool in hand
 		plan["units_at_start"] = _world.resources.units_left(plan["node"], clock)
 		_session.clear()
 		_session_swings = 0
 		_swing_left = _swing_time(act)
-		work(float(Gathering.data().get("session_cap_seconds", 45)) * Gathering.swing_mult(gk), "stance" if gk == "fishing" else "swing", plan["node"])
+		work(float(Gathering.data().get("session_cap_seconds", 45)) * Gathering.swing_mult(gk), "stance" if gk == "fishing" or gk == "foraging" else "swing", plan["node"])
 		if gk == "fishing":
 			_drop_line()
-			_fishing_line = FishingLine.new()
-			visual.add_child(_fishing_line)
-			_fishing_line.setup(_world.map_to_local(plan["node"]) - _world.map_to_local(cell))
+			_make_line(_world.map_to_local(plan["node"]) - _world.map_to_local(cell))
+			_cast_pause = 0.0
+			_start_cast()
+			_fishing_fx_step(0.0)
 		_set_activity(_work_text())
-		work_message.emit({"mining": "You start digging at the rock.", "lumberjacking": "You start chopping the tree.", "fishing": "You cast your line into the water."}[gk])
+		work_message.emit({"mining": "You start digging at the rock.", "lumberjacking": "You start chopping the tree.", "fishing": "You cast your line into the water.", "foraging": "You start picking wild plants."}[gk])
 	elif act == Brain.Act.TRADE:
 		var stops: Array = plan.get("stops", [])
 		var here: String = stops[0] if not stops.is_empty() else ""
@@ -1055,6 +1109,8 @@ func _begin_work() -> void:
 		if act == Brain.Act.CRAFT and _sit_at_station(String(plan.get("station", ""))):
 			anim = "sit" if _has_sit_pose() else "stance"
 		work(float(plan["work"]), anim, face)
+		if act == Brain.Act.HEAL:
+			_begin_heal_cast()
 		if act == Brain.Act.HOME:
 			_go_to_bed()
 		_set_activity(_work_text())
@@ -1068,6 +1124,8 @@ func _begin_work() -> void:
 
 func _swing_time(act: int) -> float:
 	var skill := Brain.gather_kind(act)
+	if skill == Foraging.KIND:
+		return Foraging.swing_seconds(skills.value(Foraging.SKILL)) / (1.0 + story.bonus("gather_speed"))
 	return Gathering.swing_seconds(skills.value(skill), story.bonus("gather_speed"), skill)
 
 
@@ -1079,6 +1137,9 @@ func _swing() -> void:
 	_swing_left = _swing_time(act)
 	if not _world.resources.available(node, clock):
 		_work_left = 0.0
+		return
+	if kind == Foraging.KIND:
+		_forage_swing(node)
 		return
 	var gen := _world.generator
 	var danger := gen.biome_danger(gen.biome_at(node))
@@ -1133,6 +1194,155 @@ func _swing() -> void:
 	_stats_updated()
 	if bag.is_full() or not _world.resources.available(node, clock) or not has_tool(kind):
 		_work_left = 0.0  # stop this session; the brain decides what's next
+
+
+## One picking at a berry bush, mushroom patch or herb clump (Foraging): a picking of the spot goes, 1-3 plants
+## come, Herbalism rises. A plant the hero lacks the Herbalism for is left alone.
+func _forage_swing(node: Vector2i) -> void:
+	var id := Foraging.plant_at(_world.generator, node)
+	var skill := skills.value(Foraging.SKILL)
+	if id == "" or float(Foraging.plant_def(id)["unlock"]) > skill:
+		_work_left = 0.0
+		return
+	_session_swings += 1
+	_world.resources.take(node, clock, 1)
+	var got := 0
+	for i in Foraging.yield_units(_rng):
+		if bag.is_full():
+			break
+		bag.add(id)
+		got += 1
+		if not away.is_empty():
+			away["gathered"][id] = int(away["gathered"].get(id, 0)) + 1
+		_session[id] = int(_session.get(id, 0)) + 1
+		stats["resources_gathered"] += 1
+		stats["plants_foraged"] = int(stats.get("plants_foraged", 0)) + 1
+	if got > 0 and Foraging.is_rare(id):
+		stats["rare_finds"] += 1
+		life.on_rare_find()
+		if not away.is_empty():
+			(away["rares"] as Array).append(Inventory.item_name(id))
+		say("rare_find", {"item_id": id, "item": Inventory.item_name(id)})
+		FoundFlourish.spawn(self, Vector2.ZERO, id, ItemColors.of(id), "Rare find!")
+	if got > 0 and not ItemPopup.enabled:
+		work_message.emit("Picked %d %s." % [got, Inventory.item_name(id)])
+	skills.use(Foraging.SKILL, _swing_time(Brain.Act.FORAGE), _rng)
+	_stats_updated()
+	if bag.is_full() or not _world.resources.available(node, clock):
+		_work_left = 0.0  # this spot is picked clean (or the bag is full): the brain decides what's next
+
+
+# --- Fishing, one cast at a time ---------------------------------------------------------------------
+# A cast is a FishCast (waiting -> nibble -> fighting -> caught | escaped, see data/fishing.json); one cast takes one
+# unit of the shoal and gives one result. fish_phase, fish_timer and fish_result are for the presentation.
+
+## Casts the line (a unit of the shoal goes); false when the session is over (an empty shoal, a full bag, no rod).
+func _start_cast() -> bool:
+	var node: Vector2i = plan["node"]
+	if not _world.resources.available(node, clock) or bag.is_full() or not has_tool("fishing"):
+		_work_left = 0.0
+		return false
+	_world.resources.take(node, clock, 1)
+	fish_water_kind = Fishing.water_kind(_world.generator, node)
+	if fish_water_kind == "":
+		fish_water_kind = "lake"
+	_fish_cast = FishCast.new(fish_water_kind, skills.value("fishing"), _rng)
+	fish_result = ""
+	fish_caught_id = ""
+	_session_swings += 1
+	_wear_tool("fishing")
+	return true
+
+
+func _fish_tick(delta: float) -> void:
+	if _fish_cast == null:
+		return
+	if _fish_cast.is_done():
+		_cast_pause -= delta
+		if _cast_pause <= 0.0 and _start_cast():
+			_cast_pause = 0.0
+		return
+	for ev in _fish_cast.step(delta):
+		match ev:
+			"nibble":
+				_line_bite(false)
+				fish_nibble.emit()
+			"hooked":
+				fish_hooked.emit()
+			"caught":
+				_land_catch(_fish_cast.item_id)
+				_end_cast("caught")
+			"escaped":
+				work_message.emit("The fish got away.")
+				_end_cast("escaped")
+
+
+func _end_cast(result: String) -> void:
+	fish_result = result
+	_cast_pause = float((Fishing.data().get("timing", {}) as Dictionary).get("recast_pause", 1.0))
+	skills.use("fishing", maxf(1.0, _fish_cast.elapsed), _rng)  # (a cast is practice, caught or not)
+	_stats_updated()
+	if result == "escaped":
+		_show_escape()
+		fish_escaped.emit()
+	if bag.is_full() or not has_tool("fishing"):
+		_work_left = 0.0  # stop this session; the brain decides what's next
+
+
+## A landed catch (a fish or a treasure): into the bag, the stats, the catch log and the trophies.
+func _land_catch(id: String) -> void:
+	fish_caught_id = id
+	record_catch(id)
+	if not away.is_empty():
+		away["gathered"][id] = int(away["gathered"].get(id, 0)) + 1
+		if Fishing.is_super_rare(id):
+			(away["rares"] as Array).append(Inventory.item_name(id))
+	_session[id] = int(_session.get(id, 0)) + 1
+	_line_bite(true)
+	_show_catch(id)
+	if not ItemPopup.enabled:
+		work_message.emit("Caught %s." % Inventory.item_name(id))
+	fish_caught.emit(id)
+	if Fishing.is_super_rare(id):
+		stats["rare_finds"] += 1
+		life.on_rare_find()
+		say("rare_find", {"item_id": id, "item": Inventory.item_name(id)})
+		FoundFlourish.spawn(self, Vector2.ZERO, id, ItemColors.of(id), "Rare find!")
+
+
+## Books one landed item (also used by the offline catch-up): the bag, the stats, the catch log and any
+## trophy it completes. Treasure counts as a find but not as a fish.
+func record_catch(id: String) -> void:
+	bag.add(id)
+	stats["resources_gathered"] += 1
+	if Fishing.is_fish(id):
+		stats["fish_caught"] = int(stats.get("fish_caught", 0)) + 1
+		fish_log[id] = int(fish_log.get(id, 0)) + 1
+		_award_trophies()
+
+
+func _award_trophies() -> void:
+	for t in Fishing.earned_trophies(fish_log):
+		if not trophies.has(t):
+			trophies.append(t)
+			say("fish_trophy", {"trophy": Fishing.trophy_name(t)})
+			work_message.emit("Trophy earned: %s!" % Fishing.trophy_name(t))
+			if visual != null:
+				Speech.say(self, "Trophy: %s!" % Fishing.trophy_name(t), Color("ffd34a"), 3.0)
+			fish_trophy.emit(t)
+
+
+## The catch log for the catch book: {"kinds": {kind: [{id, name, caught, count, super_rare}]}, "trophies": [ids],
+## "normal_caught", "normal_total", "super_caught", "super_total"}.
+func fish_milestones() -> Dictionary:
+	var out := {"kinds": Fishing.milestones(fish_log), "trophies": trophies.duplicate(),
+		"normal_caught": 0, "normal_total": 0, "super_caught": 0, "super_total": 0}
+	for f: Dictionary in Fishing.all_fish():
+		var key := "super" if f["rarity"] == "super_rare" else "normal"
+		out[key + "_total"] = int(out[key + "_total"]) + 1
+		if int(fish_log.get(f["id"], 0)) > 0:
+			out[key + "_caught"] = int(out[key + "_caught"]) + 1
+	return out
 
 
 # --- Smelting and crafting, one piece at a time ---------------------------------------------------
@@ -1361,11 +1571,13 @@ func wake_in_the_morning() -> void:
 
 
 func _on_work_finished() -> void:
+	if voyage != null and voyage.work_finished(self):
+		return  # (the fishing is over: sailing home)
 	_get_up()
 	if _make_step():
 		return
 	match int(plan.get("act", -1)):
-		Brain.Act.MINE, Brain.Act.CHOP, Brain.Act.FISH:
+		Brain.Act.MINE, Brain.Act.CHOP, Brain.Act.FISH, Brain.Act.FORAGE:
 			var node: Vector2i = plan["node"]
 			if not _world.resources.available(node, clock):
 				memory.deplete(node, clock, _world.resources.regrow_in(node, clock))
@@ -1407,9 +1619,7 @@ func _on_work_finished() -> void:
 		Brain.Act.VISIT:
 			_finish_visit()
 		Brain.Act.HEAL:
-			if String(plan.get("spell", "")) != "" and mana() >= Spells.mana_cost(String(plan["spell"]), skills.value("magery")):
-				_mana = mana() - Spells.mana_cost(String(plan["spell"]), skills.value("magery"))
-				Speech.say(self, String(Spells.spell(String(plan["spell"])).get("words", "")), Color("bfffc0"), 1.2)
+			if bool(plan.get("cast_started", false)):  # words spoken and mana spent at the start (_begin_heal_cast): it lands, or fizzles
 				_cast(String(plan["spell"]), null)
 			else:
 				_apply_bandage()
@@ -1439,14 +1649,14 @@ func fatigue_was_high() -> bool:
 
 func _log_session(act: int) -> void:
 	# One line per ordinary resource gathered this session (rare finds were logged as they happened).
-	var event: String = {"mining": "mined", "lumberjacking": "chopped", "fishing": "fished"}[Brain.gather_kind(act)]
+	var event: String = {"mining": "mined", "lumberjacking": "chopped", "fishing": "fished", "foraging": "foraged"}[Brain.gather_kind(act)]
 	if _session.is_empty() and _session_swings > 0:
 		say(event + "_nothing", {"swings": _session_swings})
 	_session_swings = 0
 	for id: String in _session:
 		var def := Inventory.item_def(id)
 		var is_rare := false
-		for k in ["mining", "lumberjacking", "fishing"]:
+		for k in ["mining", "lumberjacking", "fishing", "foraging"]:
 			for t: Dictionary in (Gathering.data()[k] as Dictionary).get("rare", []):
 				if t["id"] == id and not bool(t.get("common", false)) and float(t["chance"]) <= Gathering.RARE_FIND_MAX:
 					is_rare = true  # (only true rare finds: logged as they happened. Everyday ores are summed up here)
@@ -1549,7 +1759,7 @@ func _apply_bonuses() -> void:
 	bag.capacity = (float(sd.get("carry_base", 50)) + float(sd.get("carry_per_str", 3.5)) * stat("str")) * personality.k("carry") + story.bonus("carry") + float(stats.get("backpacks", 0)) * 15.0 + mod("carry")
 	mule_bag.capacity = bag.capacity * MULE_CARRY
 	var fraction := hp / max_hp if max_hp > 0.0 else 1.0
-	max_hp = float(sd.get("hp_base", 50)) + float(sd.get("hp_per_str", 0.5)) * stat("str") + mod("hp")
+	max_hp = base_max_hp() + mod("hp")
 	hp = clampf(max_hp * fraction, 0.0, max_hp) if hp > 0.0 else hp
 
 
@@ -1597,6 +1807,7 @@ func _travel_text_plain() -> String:
 		Brain.Act.TRADE: return "Off to the %s…" % _building_label(_next_stop())
 		Brain.Act.BUILD: return "Off to build a house…" if house == null else "Off to build the new house…"
 		Brain.Act.FISH: return "Heading to the water…"
+		Brain.Act.FORAGE: return "Off to forage…"
 		Brain.Act.QUEST: return "On a quest…"
 		Brain.Act.QUEST_WORK: return String(plan.get("label", "On a quest…"))
 		Brain.Act.SEARCH_WATER: return "Looking for water…"
@@ -1616,6 +1827,7 @@ func _work_text_plain() -> String:
 		Brain.Act.MINE: return "Mining…"
 		Brain.Act.CHOP: return "Chopping wood…"
 		Brain.Act.FISH: return "Fishing…"
+		Brain.Act.FORAGE: return "Foraging…"
 		Brain.Act.QUEST_WORK: return String(plan.get("label", "On a quest…"))
 		Brain.Act.REST: return "Resting…"
 		Brain.Act.TOWN: return "Chatting in town…"
@@ -1922,6 +2134,7 @@ func take_hit(attacker: Monster, raw: float) -> void:
 
 func dodged(attacker: Monster) -> void:
 	FloatingText.spawn(_world, position, "miss", Color(1, 1, 1, 0.8))
+	spend_defence("dodge")
 	skills.use("defense", float(attacker.def.get("swing_seconds", 2.5)), _rng)
 
 
@@ -2014,6 +2227,7 @@ func _fight_tick(delta: float) -> void:
 		if spell != "":
 			_begin_cast(spell, target)
 		else:
+			spend_stamina(attack_stamina_cost())  # (an empty pool never stops a swing: only the slow walk below `low_below`)
 			_attack_left = _weapon_seconds()
 			_strike(target)
 
@@ -2873,6 +3087,9 @@ func _apply_gear_bonuses() -> void:
 				gear_stat_bonus[k] = int(gear_stat_bonus.get(k, 0)) + int(props[k])
 			elif k != MagicItems.NAME_KEY and k != MagicItems.MAGIC_KEY and props[k] is int:
 				_mods[k] = float(_mods.get(k, 0.0)) + float(props[k])
+	for k: String in MEAL_MODS:  # a meal eaten (Cooking): flat bonuses to the max hp / stamina / mana
+		if int(meal.get(k, 0)) > 0:
+			_mods[MEAL_MODS[k]] = float(_mods.get(MEAL_MODS[k], 0.0)) + float(meal[k])
 	skills.gain_mult = 1.0 + mod("xp") / 100.0
 	if _weapon_light != null:
 		_update_lights()
@@ -2948,17 +3165,199 @@ func set_attributes(values: Dictionary) -> void:
 	hp = max_hp
 
 
+## Stamina (data/hero.json "stamina"): a real pool. Running and exploring drain it, melee swings
+## and bow draws cost some, blocking and dodging cost most, resting, town stops and sleep fill it.
+## An empty pool stops nothing: below `low_below` the hero just moves at `low_speed`.
+static var _stam_cfg: Dictionary = {}
+var _stamina := -1.0  # current stamina (-1: full, set on first use)
+
+
+static func stam_cfg() -> Dictionary:
+	if _stam_cfg.is_empty():
+		_stam_cfg = (GameData.load_json("res://data/hero.json").get("stamina", {}) as Dictionary)
+	return _stam_cfg
+
+
+func _sc(key: String, default: float) -> float:
+	return float(stam_cfg().get(key, default))
+
+
+## The pool before gear and food: base plus a share per point of Dexterity.
+func max_stamina_base() -> float:
+	return _sc("base", 20.0) + _sc("per_dex", 1.0) * float(stat("dex"))
+
+
+## What gear and food add to the pool (`mod("stamina")`): the HUD draws it as the bonus segment.
+func stamina_bonus() -> float:
+	return maxf(0.0, mod("stamina"))
+
+
 func max_stamina() -> float:
-	return float(stat("dex"))
+	return max_stamina_base() + stamina_bonus()
 
 
-## Stamina is the other side of fatigue: a fresh hero has all of it.
 func stamina() -> float:
-	return max_stamina() * (1.0 - fatigue)
+	if _stamina < 0.0:
+		_stamina = max_stamina()
+	return minf(_stamina, max_stamina())
+
+
+func stamina_fraction() -> float:
+	return clampf(stamina() / maxf(1.0, max_stamina()), 0.0, 1.0)
+
+
+## Spends `amount`; true if the pool had all of it. A short pool is emptied and nothing stops
+## (the hero only slows down, see `stamina_speed`).
+func spend_stamina(amount: float) -> bool:
+	var had := stamina() + 0.0001 >= amount
+	_stamina = maxf(0.0, stamina() - amount)
+	return had
+
+
+## What a melee swing (swing_cost) or a bow draw (draw_cost) costs, before gear and temperament.
+func attack_stamina_cost() -> float:
+	var c := stam_cfg()
+	var secs := _weapon_seconds()
+	var cost := 0.0
+	if _weapon_range() > 1 and has_bow():
+		cost = float(c.get("draw_base", 10.0)) + float(c.get("draw_per_second", 0.0)) * secs
+	else:
+		cost = float(c.get("swing_base", 5.0)) + float(c.get("swing_per_second", 0.0)) * secs
+	return cost * stamina_cost_scale()
+
+
+## A blow blocked (`block_cost`) or dodged (`dodge_cost`): the big drains of a fight. A block
+## with nothing left in the pool turns nothing aside (false).
+func spend_defence(kind: String) -> bool:
+	var cost := float(stam_cfg().get(kind + "_cost", 0.0)) * stamina_cost_scale()
+	return spend_stamina(cost)
+
+
+## Gear that "tires less" (the old `stam` effect) and a personality that tires quickly.
+func stamina_cost_scale() -> float:
+	return maxf(0.4, 1.0 - mod("stam") / 100.0) * (personality.k("rest_need") if personality else 1.0)
+
+
+## Running: a fight (chasing, closing in), a flight, a challenge. Walking costs nothing.
+func hurried() -> bool:
+	return int(plan.get("act", -1)) in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.CHALLENGE]
+
+
+## Stamina per second while moving (a rider is carried: none).
+func move_stamina_rate() -> float:
+	if is_mounted() or is_ghost:
+		return 0.0
+	return _sc("drain_hurry" if hurried() else "drain_walk", 0.0) * stamina_cost_scale()
+
+
+## Share of the pool that comes back each second in the hero's present state.
+func stamina_regen_rate() -> float:
+	var r: Dictionary = stam_cfg().get("regen", {})
+	if _asleep:
+		return float(r.get("sleep", 0.5))
+	if state == State.WALKING:
+		return float(r.get("walk", 0.0))
+	var act := int(plan.get("act", -1))
+	if act == Brain.Act.HOME:
+		return float(r.get("home", 0.15)) * home_rest_multiplier()
+	if act == Brain.Act.REST:
+		return float(r.get("rest", 0.08))
+	if act == Brain.Act.FIGHT:
+		return float(r.get("fight", 0.008))
+	if Brain.gather_kind(act) != "" or act == Brain.Act.FISH:
+		return float(r.get("gather", 0.004))
+	return float(r.get("idle", 0.03))
+
+
+## One step of stamina: moving drains it, standing and resting fill it. Never starves the hero:
+## the pool empties and the hero only slows down (see `stamina_speed`); exhaustion costs no health.
+func stamina_step(delta: float, moving: bool) -> void:
+	if is_ghost:
+		return
+	var mx := max_stamina()
+	var cur := stamina()
+	if moving:
+		cur -= move_stamina_rate() * delta
+	else:
+		cur += stamina_regen_rate() * mx * delta
+	_stamina = clampf(cur, 0.0, mx)
+
+
+## Pace now: full speed, and `low_speed` (60%) once the pool is under `low_below` (5%) of the max.
+func stamina_speed() -> float:
+	return 1.0 if stamina_fraction() >= _sc("low_below", 0.05) else _sc("low_speed", 0.6)
 
 
 func max_mana() -> float:
-	return float(stat("int")) + mod("mp")
+	return base_max_mana() + mod("mp")
+
+
+func base_max_mana() -> float:
+	return float(stat("int"))
+
+
+## Max hp before gear and food.
+func base_max_hp() -> float:
+	var sd := Attributes.data()
+	return float(sd.get("hp_base", 50)) + float(sd.get("hp_per_str", 0.5)) * stat("str")
+
+
+## What gear and food add to the max hp / mana (the HUD draws it as the bonus segment).
+func hp_bonus() -> float:
+	return maxf(0.0, mod("hp"))
+
+
+func mana_bonus() -> float:
+	return maxf(0.0, mod("mp"))
+
+
+# --- Meals (Cooking): one at a time, a timed flat bonus to the max hp / stamina / mana ---------
+
+const MEAL_MODS := {"hp": "hp", "stamina": "stamina", "mana": "mp"}
+## The meal being digested: {id, name, hp, stamina, mana, left, total} (seconds), or {}.
+var meal: Dictionary = {}
+var _meal_check := 0.0
+var _eat_left := 0.0
+var last_cook := -1.0e9  # the clock when the hero last cooked a batch
+
+
+func set_meal(m: Dictionary) -> void:
+	meal = m
+	_apply_gear_bonuses()
+
+
+## Counts the meal down by `seconds` (play time, or time away); ends it at zero.
+func meal_pass(seconds: float) -> void:
+	if meal.is_empty():
+		return
+	meal["left"] = float(meal["left"]) - seconds
+	if float(meal["left"]) <= 0.0:
+		meal = {}
+		_apply_gear_bonuses()
+
+
+## Every few seconds: eat a dish from the bag if there is no meal (or a much better one), unless
+## the hero is in a fight or fleeing. Eating takes a moment (an activity hint and a line).
+func _meal_step(delta: float) -> void:
+	meal_pass(delta)
+	if _eat_left > 0.0:
+		_eat_left -= delta
+		return
+	_meal_check -= delta
+	if _meal_check > 0.0:
+		return
+	_meal_check = 4.0
+	if is_ghost or hp <= 0.0 or _asleep:
+		return
+	var act := int(plan.get("act", -1))
+	if act in [Brain.Act.FIGHT, Brain.Act.FLEE, Brain.Act.GHOST, Brain.Act.HEAL, Brain.Act.CHALLENGE, Brain.Act.BOSS_WAIT]:
+		return
+	var id := Cooking.meal_to_eat(self)
+	if id == "" or not Cooking.eat(self, id):
+		return
+	_eat_left = float(Cooking.data().get("eat_seconds", 2.5))
+	Speech.say(self, "Time for a bite: %s." % Inventory.item_name(id).to_lower(), Color("ffe9b0"), 2.2)
+	say("life", {"text": "%s ate %s (%s)." % [hero_name, Inventory.item_name(id).to_lower(), Cooking.describe(meal)]})
 
 
 func mana() -> float:
@@ -3068,15 +3467,52 @@ func _spell_for(target: Monster) -> String:
 func _begin_cast(id: String, target: Monster) -> void:
 	var s := Spells.spell(id)
 	var book := spell_bonus()
-	_mana = mana() - Spells.mana_cost(id, skills.value("magery")) * (1.0 - float(book["mana"]))
+	# Fizzling (data/spells.json `fizzle`): decided as the words begin, from the hero's own RNG.
+	var fz := Spells.fizzle_chance(id, skills.value("magery"))
+	_cast_fizzled = fizzle_force == 1 or (fizzle_force < 0 and _rng.randf() < fz)
+	var spend := 1.0 if not _cast_fizzled else Spells.fizzle_mana_share()
+	_mana = mana() - Spells.mana_cost(id, skills.value("magery")) * (1.0 - float(book["mana"])) * spend
 	var secs := Spells.cast_seconds(id, skills.value("arcane_lore")) * (1.0 - float(book["cast"]))
 	_casting = {"id": id, "target": target, "left": secs}
 	skills.use("arcane_lore", secs, _rng)
 	Speech.say(self, String(s["words"]), Color(String(s["color"])).lightened(0.45), secs)
 
 
+## A healing spell cast on the spot (Act.HEAL): the words are spoken for the whole cast, the fizzle
+## is rolled now like any cast, and the outcome (the heal, or *fizzled*) comes when the words end.
+func _begin_heal_cast() -> void:
+	var id := String(plan.get("spell", ""))
+	if id == "" or mana() < Spells.mana_cost(id, skills.value("magery")):
+		return  # (no spell, or no mana left: the end of the plan bandages instead)
+	var fz := Spells.fizzle_chance(id, skills.value("magery"))
+	_cast_fizzled = fizzle_force == 1 or (fizzle_force < 0 and _rng.randf() < fz)
+	var spend := Spells.fizzle_mana_share() if _cast_fizzled else 1.0
+	_mana = mana() - Spells.mana_cost(id, skills.value("magery")) * spend
+	plan["cast_started"] = true
+	Speech.say(self, String(Spells.spell(id).get("words", "")), Color("bfffc0"), float(plan.get("work", 1.2)))
+
+
+var _cast_fizzled := false  # the cast now being spoken will fizzle (set by _begin_cast, used by _cast)
+var fizzle_force := -1  # tests: 0 never fizzle, 1 always, -1 by chance
+
+
+## The cast fizzles: no effect, a grey word and a puff of black smoke; Magery still trains.
+func _fizzle(id: String) -> void:
+	stats["spells_cast"] = int(stats.get("spells_cast", 0)) + 1
+	stats["spells_fizzled"] = int(stats.get("spells_fizzled", 0)) + 1
+	skills.use("magery", Spells.cast_seconds(id, skills.value("arcane_lore")), _rng)
+	Speech.say(self, "*fizzled*", Color("a8a8a8"), 0.4, 0.0, 14)
+	SpellFx.spawn(_world, "smoke_puff", position, [], Color("2a2a2a"))
+	say("fizzle", {"spell": String(Spells.spell(id).get("name", id))})
+	_stats_updated()
+
+
 func _cast(id: String, target: Monster) -> void:
 	var s := Spells.spell(id)
+	if _cast_fizzled:
+		_cast_fizzled = false
+		_fizzle(id)
+		return
 	if Spells.kind_of(id) != "damage":
 		stats["spells_cast"] = int(stats.get("spells_cast", 0)) + 1
 		skills.use("magery", Spells.cast_seconds(id, skills.value("arcane_lore")), _rng)
@@ -3385,6 +3821,8 @@ func _wear_tool(kind: String) -> void:
 
 
 func has_tool(kind: String) -> bool:
+	if kind == Foraging.KIND:
+		return true  # (plants are picked by hand)
 	var relic := Gear.parse(String(equipment.get("trinket", "")))
 	if not relic.is_empty() and String(relic["def"].get("tool", "")) == kind:
 		return true  # a unique tool worn as a trinket (Pickaxe of Deep Veins, Angler's Rod)
@@ -3420,7 +3858,10 @@ func _drop_line() -> void:
 	if _fishing_line != null and is_instance_valid(_fishing_line):
 		_fishing_line.queue_free()
 	_fishing_line = null
+	_end_fishing_show()
 	_strike_left = 0.0
+	_fish_cast = null
+	_cast_pause = 0.0
 
 
 ## A bite or catch at the end of a swing: the bobber dips and the hero strikes.
@@ -3429,8 +3870,140 @@ func _line_bite(caught: bool) -> void:
 		return
 	_fishing_line.bite(caught)
 	if caught:
-		_work_anim = "cast"  # the strike: a quick flick of the rod
+		_work_anim = "fish_hoist" if _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("fish_hoist_s") else "cast"  # the strike: the hoist
 		_strike_left = 0.6
+
+
+## The line exists while a rod is in hand ("carried" when not casting); its tip follows the rod every frame.
+func _make_line(water_offset: Vector2) -> void:
+	if visual == null or not is_instance_valid(visual):
+		return
+	_fishing_line = FishingLine.new()
+	visual.add_child(_fishing_line)
+	_fishing_line.setup(water_offset, _rod_tip)
+	_fishing_line.set_state("carried")
+
+
+func _rod_tip() -> Vector2:
+	var live := FishingShow.rod_tip_of(_sprite)
+	if live != Vector2.INF:
+		return live
+	return FishingShow.rod_tip(_facing, "cast" if state == State.WORKING and _work_anim in ["cast", "fish_hoist"] else "stance")
+
+
+## Drives the fishing presentation (line state, idle behaviours, fight shake) from the cast's phase.
+## Nothing happens without a visual (offline and headless catch-up).
+func _fishing_fx_step(delta: float) -> void:
+	_fish_move_cd = maxf(0.0, _fish_move_cd - delta)
+	if visual == null or not is_instance_valid(visual) or not away.is_empty():  # (no nodes while catching up)
+		return
+	var fishing := state == State.WORKING and _fish_cast != null and int(plan.get("act", -1)) == Brain.Act.FISH
+	if _held_tool != "fishing_rod" and not fishing:
+		if _fishing_line != null:
+			_drop_line()
+		return
+	if _fishing_line == null or not is_instance_valid(_fishing_line):
+		_make_line(Vector2(0, 40))
+		if _fishing_line == null:
+			return
+	if not fishing:
+		_end_fishing_show()
+		_fishing_line.set_state("carried")
+		return
+	var phase := fish_phase
+	_fishing_line.set_state(phase if phase in ["waiting", "nibble", "fighting", "caught"] else "carried")
+	if _fish_show == null or not is_instance_valid(_fish_show):
+		_fish_show = FishingShow.new()
+		_fish_show.auto_step = false
+		_fish_show.speaker = self
+		_fish_show.rng.seed = hash([plan.get("node", Vector2i.ZERO), int(clock)])
+		visual.add_child(_fish_show)
+		_fish_show.behaviour_started.connect(_on_fish_behaviour)
+		_fish_show.behaviour_ended.connect(_on_fish_behaviour_end)
+		_fish_show.request_move_spot.connect(_on_fish_move_spot)
+	_fish_show.ctx["caught"] = int(stats.get("fish_caught", 0))
+	_fish_show.step(delta, phase)
+	if _strike_left <= 0.0 and (_work_anim == "stance" or _work_anim.begins_with("fish_")):  # the angler's pose follows the phase
+		_work_anim = {"nibble": "fish_nibble", "fighting": "fish_fight"}.get(phase, "fish_wait")
+	if phase == "fighting":
+		_fishing_line.set_reel(_fish_cast.fight_progress())
+		_fishing_line.set_strain(_fish_show.strain)
+	_apply_fish_wobble(_fish_show.wobble(clock) if _fish_show.strain > 0.0 else Vector2.ZERO)
+
+
+func _apply_fish_wobble(w: Vector2) -> void:
+	if _sprite != null:
+		_sprite.position += w - _fish_wobble
+	_fish_wobble = w
+
+
+func _end_fishing_show() -> void:
+	_apply_fish_wobble(Vector2.ZERO)
+	if _fish_show != null and is_instance_valid(_fish_show):
+		_fish_show.queue_free()
+	_fish_show = null
+
+
+func _on_fish_behaviour(b: Dictionary) -> void:
+	if _strike_left <= 0.0:
+		_work_anim = String(b.get("anim", "stance"))
+
+
+func _on_fish_behaviour_end(_id: String, _interrupted: bool) -> void:
+	if _strike_left <= 0.0:
+		_work_anim = "stance"
+
+
+## "Move spot": ends the session at a spot that has another fishable water cell near, which the brain then picks
+## (the old spot rests for a minute); not again for three minutes.
+func _on_fish_move_spot() -> void:
+	if _fish_move_cd > 0.0 or plan.is_empty() or not plan.has("node"):
+		return
+	var here: Vector2i = plan["node"]
+	for f: Dictionary in memory.find_nodes(WorldGenerator.Tile.WATER, cell, 12.0, clock, _rng, 0.0, 8):
+		var n: Vector2i = f["node"]
+		if n == here or Vector2(n - here).length() < 2.0 or not _world.resources.available(n, clock):
+			continue
+		if not Fishing.can_fish(Fishing.water_kind(_world.generator, n), on_boat):
+			continue
+		_fish_move_cd = 180.0
+		memory.blacklist(here, clock, 60.0)
+		_work_left = 0.01
+		return
+
+
+## The catch moment: banner, name and weight, the fish leaping out of the water.
+func _show_catch(id: String) -> void:
+	if visual == null or not is_instance_valid(visual) or get_parent() == null or not away.is_empty():
+		return
+	var rarity := "treasure" if Fishing.is_treasure(id) else String(Fishing.fish_def(id).get("rarity", "normal"))
+	var def := Fishing.fish_def(id)
+	var kg := float(def.get("weight", 0.0)) * (0.7 + 0.15 * float(int(fish_log.get(id, 0)) % 5))
+	_new_banner().play(id, position, rarity, {"name": Inventory.item_name(id), "weight_kg": kg, "water_offset": _fish_water_offset()})
+
+
+func _show_escape() -> void:
+	if visual == null or not is_instance_valid(visual) or get_parent() == null or not away.is_empty():
+		return
+	var b := _new_banner()
+	b.position = position
+	b.z_index = 90
+	b.play_escape(_fish_water_offset())
+
+
+func _fish_water_offset() -> Vector2:
+	if _fishing_line != null and is_instance_valid(_fishing_line):
+		return _fishing_line.bobber_pos()
+	return Vector2(0, 40)
+
+
+func _new_banner() -> CatchBanner:
+	if catch_banner != null and is_instance_valid(catch_banner):
+		catch_banner.queue_free()
+	catch_banner = CatchBanner.new()
+	get_parent().add_child(catch_banner)
+	catch_banner.finished.connect(catch_banner.queue_free)
+	return catch_banner
 
 
 # --- Item popups --------------------------------------------------------------------------
@@ -3611,6 +4184,9 @@ var _sit_extra := 0.0
 
 ## Settling in for a drink: take the seat (if it's one), and a word to the room.
 func _start_tavern() -> void:
+	if bool(plan.get("cook", false)):  # at the hearth: cooking, not company
+		Speech.say(self, "Let's see what's in the pot.", Color("ffe9b0"), 2.2)
+		return
 	if Npc.seat_taken.has(cell) == false and _is_tavern_seat(cell):
 		Npc.seat_taken[cell] = self
 		_sat_at = cell
@@ -3635,6 +4211,20 @@ func _is_tavern_seat(c: Vector2i) -> bool:
 	return false
 
 
+## The end of a cooking stretch at a hearth: a batch of dishes (best for what the hero likes), logged.
+func _finish_cooking() -> void:
+	last_cook = clock
+	if bool(plan.get("fetch", true)):
+		Cooking.fetch_from_bank(self)
+	var made := Cooking.cook_session(self)
+	var names: Array[String] = []
+	for m: Dictionary in made:
+		names.append(String(m["text"]))
+	var where := "at the hearth at home" if bool(plan.get("at_home", false)) else "in the tavern kitchen"
+	say("life", {"text": ("%s cooked %s %s." % [hero_name, ", ".join(names), where]) if not names.is_empty() else ("%s found nothing to cook %s." % [hero_name, where])})
+	_stats_updated()
+
+
 func _stand_from_seat() -> void:
 	if _work_nudge != Vector2.ZERO:
 		_sprite.position -= _work_nudge
@@ -3653,6 +4243,9 @@ func _stand_from_seat() -> void:
 
 ## A drink is over: cheered up (company, fun, comfort), and a little better known to whoever was there.
 func _finish_tavern() -> void:
+	if bool(plan.get("cook", false)):
+		_finish_cooking()
+		return
 	var solo := String(plan.get("drink", "social")) == "solo"
 	life.drink(solo)
 	life.last_tavern = clock
@@ -4046,6 +4639,8 @@ func _parry(attacker: Monster, raw: float) -> float:
 	var pf := parry_factor()
 	if pf <= 0.0:
 		return raw
+	if not spend_defence("block"):
+		return raw  # nothing left to block with: the whole blow lands
 	var p: Dictionary = Specials.data()["parrying"]
 	var skill := skills.value("parrying")
 	skills.use("parrying", float(attacker.def.get("swing_seconds", 2.5)), _rng)
@@ -4140,13 +4735,15 @@ func _speed_scale() -> float:
 		return DEV_SPEED
 	var worn := 1.0 + mod("move") / 100.0
 	if int(plan.get("act", -1)) == Brain.Act.FIGHT and (is_caster() or _weapon_range() > 1):
-		return CASTER_FIGHT_SPEED * worn  # casters and archers in a fight: kiting buys time, not escape
+		return CASTER_FIGHT_SPEED * worn * stamina_speed()  # casters and archers in a fight: kiting buys time, not escape
 	if is_mounted():
 		return Horses.speed(horse) * worn
-	return worn
+	return worn * stamina_speed()  # (out of breath: slower)
 
 
 func _walk_anim() -> String:
+	if not is_mounted() and _held_tool == "fishing_rod" and _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("fish_carry_s"):
+		return "fish_carry"  # (walking with the rod held up in both hands)
 	return "stance" if is_mounted() else "run"
 
 
@@ -4854,7 +5451,7 @@ static func is_resource(id: String) -> bool:
 		return true
 	if id in ["cloth", "leather", "parchment"]:
 		return true
-	for kind in ["mining", "lumberjacking", "fishing"]:
+	for kind in ["mining", "lumberjacking", "fishing", "foraging"]:
 		for it: Dictionary in (Gathering.data().get(kind, {}) as Dictionary).get("base", []):
 			if String(it["id"]) == id:
 				return true

@@ -138,6 +138,28 @@ def build(job):
     return rig
 
 
+def fish_rod_variant(rig, bend):
+    """The cane rod in the right grip's frame, built bent toward the water (`bend` radians at the tip), as a list of objects.
+    One per distinct bend of H.FISH_BEND; each frame of a fishing-pose animation shows the one it names."""
+    g = rig.j["grip_r"]
+    cane = C.bark_material("cane", ("#6a4a1e", "#9a7438", "#c09a52", "#d8b870"))
+    objs = [R.cyl(g, 0.026, 0.2, R.cloth("grip", R.BELT), loc=(0, 0.04, 0), rot=(math.radians(-90), 0, 0), tag="weapon"),
+            R.cyl(g, 0.036, 0.045, R.metal("reel", "#8a8e94", roughness=0.35), loc=(0.045, 0.14, 0), rot=(0, math.radians(90), 0), tag="weapon")]
+    n, y, z, total = 14, 0.15, 0.0, 1.78
+    seg = total / n
+    for k in range(n):
+        t = (k + 0.5) / n
+        th = -bend * t * t * 1.6  # the bend grows toward the tip, drooping to the water
+        rad = 0.018 - 0.008 * t
+        cy, cz = math.cos(th), math.sin(th)
+        objs.append(R.cyl(g, rad, seg * 1.08, cane, loc=(0, y + cy * seg / 2, z + cz * seg / 2), rot=(th - math.radians(90), 0, 0), tag="weapon", verts=8))
+        y += cy * seg
+        z += cz * seg
+    for o in objs:
+        o["role"] = "show"
+    return objs
+
+
 def add_fish_lines(rig, frames):
     """Fishing line + bobber objects in the grip's frame, one per fish frame that shows one."""
     bpy.context.view_layer.update()
@@ -304,7 +326,7 @@ def render_layer(name, job, out_dir, work, dirs, fix=False, remark=False):
     scene = bpy.context.scene
     scene.cycles.samples = 16
     scene.render.use_persistent_data = False
-    big = "fish" in job["anims"] and job.get("weapon") == "fishing_rod"
+    big = ("fish" in job["anims"] or bool(job.get("rod_bends"))) and job.get("weapon") == "fishing_rod"
     F = 512 if big else 256
     cam = C.camera(F, F, base_from_bottom=120 if big else 60, ss=1)
     cam.data.ortho_scale *= C.ART_SCALE / 2.0
@@ -319,7 +341,11 @@ def render_layer(name, job, out_dir, work, dirs, fix=False, remark=False):
         for o in set(bpy.data.objects) - before:
             if o.type == "MESH":
                 o["role"] = "show"
-    lines = add_fish_lines(rig, H.ANIMS["fish"][0]) if big else {}
+    lines = add_fish_lines(rig, H.ANIMS["fish"][0]) if big and "fish" in job["anims"] else {}
+    rods = {}
+    if job.get("rod_bends"):  # fishing-pose rod: one bent variant per distinct bend, shown by the frame that names it
+        for bend in sorted({b for a in job["anims"] for b in H.FISH_BEND.get(a, [])}):
+            rods[bend] = fish_rod_variant(rig, bend)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     V.voxelize([o for o in meshes if not o.get("vox")], 0.0225)
     for o in bpy.data.objects:
@@ -355,6 +381,11 @@ def render_layer(name, job, out_dir, work, dirs, fix=False, remark=False):
                 for k, o in lines.items():
                     o.hide_render = not (anim == "fish" and k == i)
                     o.keyframe_insert("hide_render", frame=f)
+                for bend, objs in rods.items():
+                    want = H.FISH_BEND.get(anim, [None] * 99)[i] == bend
+                    for o in objs:
+                        o.hide_render = not want
+                        o.keyframe_insert("hide_render", frame=f)
                 order.append((row, anim, i, f))
                 f += 1
     scene.frame_start, scene.frame_end = 1, f - 1
@@ -474,9 +505,13 @@ def main():
         print("LAYERS", " ".join(J), flush=True)
         return
     for name in names or list(J):
-        job = dict(J[name])
+        job = dict(J["fishing_rod" if name == "fishing_rod_f" else name])
         if only:
-            job["anims"] = [a for a in job["anims"] if a in only]
+            job["anims"] = [a for a in job["anims"] if a in only] + [a for a in only if a in H.FISH_POSE_ANIMS and a not in job["anims"]]
+        if name in ("fishing_rod", "fishing_rod_f") and any(a in H.FISH_POSE_ANIMS for a in job["anims"]):
+            sex = "f" if name.endswith("_f") else "m"  # the fishing-pose rod: bent variants held by that sex's hand, body held out
+            job = dict(vox=sex, anims=job["anims"], weapon="fishing_rod", rod_bends=True,
+                       parts=[lambda rig, sex=sex: HR.body(rig, sex, "clothes", "hold"), lambda rig, sex=sex: HR.hair(rig, sex, "tousled", "hold")])
         render_layer(name, job, out_dir, work, dirs, fix, remark)
 
 

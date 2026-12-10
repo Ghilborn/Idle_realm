@@ -364,7 +364,6 @@ FISH = {
     "salmon": ([(0.0, "#8a5a5a"), (0.5, "#c88a82"), (1.0, "#f0cfc6")], 1.4, 0.26, 0.16, "#b86a62", ()),
     "tuna": ([(0.0, "#16223f"), (0.5, "#3a5278"), (1.0, "#b8c8d8")], 1.5, 0.36, 0.22, "#2a3a5a", ("finlets",)),
     "swordfish": ([(0.0, "#1f3050"), (0.5, "#4a6a90"), (1.0, "#c8d4e0")], 1.5, 0.3, 0.18, "#2a3a5a", ("bill",)),
-    "moonpike": ([(0.0, "#8aa0c8"), (0.5, "#d0e0f4"), (1.0, "#ffffff")], 1.6, 0.2, 0.13, "#7fb0ff", ("glow",)),
 }
 
 
@@ -407,15 +406,6 @@ def build_fish(name):
         halo.scale = (height * 2.16, thick * 2.3, L * 1.08)
         parts.append(C.assign(halo, C.flat_material("halo", "#bcd8ff", 0.9)))
     return lay_flat(parts, length=L + 0.4)
-
-
-def build_pearl():
-    pearl = C.ico(0.4, (0, 0, 0), 4)
-    shine = C.ico(0.08, (-0.14, -0.3, 0.2), 2)
-    shell = C.ico(0.55, (0, 0, -0.45), 2)
-    shell.scale = (1.0, 1.0, 0.35)
-    return [C.assign(pearl, C.flat_material("pearl", "#14141c", 0.08)), C.assign(shine, C.flat_material("shine", "#ffffff", 0.2)),
-            C.assign(shell, mat("shell", [(0.0, "#6a5a6a"), (1.0, "#d8c8d8")], scale=12.0))]
 
 
 def build_rod():
@@ -509,7 +499,6 @@ def items():
         out.append((m, lambda m=m: build_misc(m)))
     for n in FISH:
         out.append((n, lambda n=n: build_fish(n)))
-    out.append(("pearl", build_pearl))
     out.append(("fishing_rod", build_rod))
     return out
 

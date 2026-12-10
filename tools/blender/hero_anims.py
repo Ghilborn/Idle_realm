@@ -292,9 +292,58 @@ ANIMS = {"sit": (2, _upright(sit)), "stance": (8, _upright(lambda b, i: stance(b
 for _name, (_keys_, _snap) in _KEYS.items():
     ANIMS[_name] = (len(TIMES[_name]), _upright(_timed(_keys_, TIMES[_name], _snap)))
 
+# --- Fishing pose: the angler holds the rod up and out over the water with both hands -----------
+# (owner-approved mock-up build/mockups/fish/rod_pose_mockup.png; tools/blender/rod_pose_mockup.py).
+# Right arm: shoulder 34, elbow 72, hand -56 degrees, so the rod rises ~55 degrees over the water; the left hand is
+# solved onto the rod above the right (TWO_HAND). The rod itself is bent per frame (FISH_BEND, radians of tip droop).
+FISH_POSE_ANIMS = ["fish_wait", "fish_nibble", "fish_fight", "fish_hoist", "fish_carry"]
+# name: [(shoulder x, shoulder y, elbow, hand, chest lean, chest twist, drop) per frame]
+_FP = {
+    "fish_wait": [(34 + 1.5 * math.sin(i / 4.0 * math.tau), -6, 72 + 2 * math.sin(i / 4.0 * math.tau), -56, -3 + 0.8 * math.sin(i / 4.0 * math.tau), 0,
+                   0.004 * math.sin(i / 4.0 * math.tau)) for i in range(4)],
+    "fish_nibble": [(34, -6, 72, -52, -2, 0, 0.0), (35, -6, 73, -46, -2, 0, 0.0), (34, -6, 72, -52, -2, 0, 0.0), (36, -6, 74, -44, -3, 0, 0.004)],
+    "fish_fight": [(40, -6, 80, -52, -10, 4, 0.01), (45, -6, 84, -50, -14, 0, 0.02), (40, -6, 80, -52, -10, -4, 0.01), (38, -6, 78, -54, -8, 0, 0.0)],
+    "fish_hoist": [(40, -6, 80, -52, -10, 0, 0.01), (58, -6, 76, -48, -14, 0, 0.0), (75, -6, 70, -40, -14, 0, -0.01),
+                   (80, -6, 68, -38, -10, 0, -0.01), (70, -6, 70, -40, -8, 0, 0.0)],
+}
+FISH_BEND = {
+    "fish_wait": [0.30, 0.33, 0.30, 0.27],
+    "fish_nibble": [0.50, 0.85, 0.50, 0.95],
+    "fish_fight": [1.00, 1.15, 1.00, 0.90],
+    "fish_hoist": [1.00, 1.10, 0.80, 0.50, 0.40],
+    "fish_carry": [0.15] * 8,
+}
+
+
+def _fish_pose(name):
+    keys = _FP[name]
+
+    def pose(b, i):
+        sr0, sr1, er, hr, lean, twist, drop = keys[i]
+        p = _base(b)
+        p.update(shoulder_r=(sr0, sr1, 0), elbow_r=(er, 0, 0), hand_r=(hr, 0, 0), chest=(b.hunch + lean, 0, twist),
+                 root_loc=(0, 0, -drop))
+        return p
+    return pose
+
+
+def _fish_carry(b, i):
+    """Walking with the rod held up and forward in the right hand (the run, with that arm fixed); the left arm swings."""
+    p = run(b, float(i))
+    p["shoulder_r"] = (22, -10, 0)
+    p["elbow_r"] = (85, 0, 0)
+    p["hand_r"] = (-38, 0, 0)
+    return p
+
+
+for _n in _FP:
+    ANIMS[_n] = (len(_FP[_n]), _upright(_fish_pose(_n)))
+ANIMS["fish_carry"] = (8, _upright(_fish_carry))
+
 # The left hand's place on the weapon, in the right grip's frame (sword grips run along +Y;
 # the staff runs along +Z).
-TWO_HAND = {"heavy": (0, -0.1, 0), "mine": (0, 0.28, 0), "bash": (0, 0, 0.35)}
+TWO_HAND = {"heavy": (0, -0.1, 0), "mine": (0, 0.28, 0), "bash": (0, 0, 0.35),
+            "fish_wait": (0, 0.24, 0), "fish_nibble": (0, 0.24, 0), "fish_fight": (0, 0.24, 0), "fish_hoist": (0, 0.24, 0)}
 def fish_line(i):
     """The fishing line for fish frame i, as points in the right grip's frame (the rod runs
     along +Y to its tip at Y 1.74), or None. It streams out behind the tip on the whip and

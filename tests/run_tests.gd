@@ -3504,6 +3504,15 @@ func _test_classes() -> void:
 	var mn: Array = _class_hero({"archetype": "miner"})
 	_check((mn[1] as Hero).has_tool("mining"), "miners start with a pickaxe")
 	(mn[0] as WorldMap).free()
+	var fm: Array = _class_hero({"archetype": "fisherman", "name": "Finn"})
+	var fh: Hero = fm[1]
+	_check(fh.archetype == "fisherman" and fh.has_tool("fishing") and is_equal_approx(fh.skills.base("fishing"), Skills.start() + 30.0), "fishermen start with a rod and fishing 30 over the start")
+	_check(float(fh.priorities["fishing"]) >= 90.0, "fishermen fish first: %s" % str(fh.priorities.get("fishing")))
+	(fm[0] as WorldMap).free()
+	var sb := ScrollContainer.new()
+	WideScroll.widen(sb)
+	_check(sb.get_v_scroll_bar().custom_minimum_size.x >= 48.0, "menu scroll bars are thumb-wide")
+	sb.free()
 	var ft: Array = _class_hero({"archetype": "fighter", "stats": {"str": 60, "dex": 10, "int": 10}})
 	var f: Hero = ft[1]
 	_check(Gear.weapon_base(String(f.equipment["weapon"])) == "sword" and int(f.attributes["str"]) == 60, "fighters start with a sword and the chosen stats")

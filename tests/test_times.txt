@@ -121,7 +121,7 @@
 15.8	unique and magic items: drops, names, fitting bonuses, effects, the player decides on uniques
 16.5	stats: Strength, Dexterity, Intelligence; set at start, raised by use, capped
 6.8	tools: no hatchet, no chopping; earn the gold and buy one
-11.2	classes: starting kits, 50%% skills, custom picks
+13.2	classes: starting kits, 50%% skills, custom picks
 36.6	roads link settlements and locations, repeatably
 27.6	roads: three levels, widths and kinds from data
 0.7	roads: routes are smooth, not zig-zag
@@ -332,7 +332,7 @@
 16.9	saves v4: a hero in a blocked cell or upstairs in a vanished building ends on open ground
 75.8	saves v4: no plot in the city sends the house to the wilds; a wilds house stays
 0.0	saves v4: the save and characters are backed up once before migrating
-1.4	streets: street classes are consistent with the layout
+1.8	streets: street classes are consistent with the layout
 7.1	streets: hitching posts on walkable main-street frontage, reached by main streets
 18.5	streets: the hero rides main streets only, ties up, walks, remounts
 13.4	streets: a night or a long stay uses the Stables

@@ -1,6 +1,6 @@
 class_name Archetypes
 extends RefCounted
-## Character archetypes (data/archetypes.json): Explorer, Fighter, Mage, Lumberjack,
+## Character archetypes (data/archetypes.json): Explorer, Fighter, Mage, Lumberjack, Fisherman,
 ## Miner, Carpenter, Blacksmith, Tailor, or Custom (pick 3 skills, split 50 points).
 ## Each sets starting stats, skills (always 50 points in all), gear, tools, gold and
 ## activity sliders. Gathering and fighting skills always come with their tool or weapon.

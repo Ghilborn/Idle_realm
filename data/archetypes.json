@@ -72,6 +72,7 @@
 		  "stats": { "str": 20, "dex": 40, "int": 20 },
 		  "skills": { "tailoring": 30, "appraisal": 10, "healing": 10 },
 		  "weapon": "dagger:iron_ore", "armor": "", "items": { "cloth": 15 }, "gold": 60,
-		  "priorities": { "explore": 40, "gather": 0, "mining": 50, "lumberjacking": 50, "fishing": 0, "combat": 20, "craft": 70, "build": 20, "smithing": 0, "woodworking": 0, "tailoring": 100, "scribing": 0 } }
+		  "priorities": { "explore": 40, "gather": 0, "mining": 50, "lumberjacking": 50, "fishing": 0, "combat": 20, "craft": 70, "build": 20, "smithing": 0, "woodworking": 0, "tailoring": 100, "scribing": 0 } },
+		{ "id": "fisherman", "name": "Fisherman", "text": "Patient and sharp-eyed. Lives by the water, cooks the catch and picks wild plants for the pot. Starts with a fishing rod.", "stats": { "str": 25, "dex": 35, "int": 20 }, "skills": { "fishing": 30, "cooking": 10, "herbalism": 10 }, "weapon": "dagger:iron_ore", "armor": "", "items": { "fishing_rod": 1 }, "gold": 20, "priorities": { "explore": 30, "gather": 60, "mining": 0, "lumberjacking": 0, "fishing": 100, "foraging": 30, "cooking": 40, "combat": 15, "craft": 10, "build": 10 } }
 	]
 }

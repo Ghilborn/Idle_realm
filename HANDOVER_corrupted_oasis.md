@@ -43,3 +43,5 @@ C:\Godot\Godot_v4.7.2-stable_win64_console.exe --path A:\IdleRealm\.claude\workt
 
 ## Remaining Before Merging to `main`
 - Owner sign-off on live Tier-3 captures, optional `tools\check.ps1 -Full` pre-merge sweep, merge `feat/desert-overhaul` into `main`, and push when requested.
+
+**Update 2026-12-10:** the boss art was replaced by the crouching TRELLIS wendigo (stance 6, run 8, one-claw lunge `wide_slash` 6, two-hand slam `lunge_bite` 8, die 6; 34 columns). The 256-frame model, its scripts (`build_crimson_wendigo.py`, `export_wendigo.py`, `wendigo_rig.py`) and the old sheets are gone. Re-make: see `tools/blender/desert_boss/export_wendigo_crouch.py` and CLAUDE.md.

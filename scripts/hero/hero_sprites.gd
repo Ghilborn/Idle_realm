@@ -39,14 +39,14 @@ const ANIMS := {
 	"shoot": [28, 4, 8.0, false],
 	"sit": [0, 2, 1.0, true],  # (rendered pages only: seated at a bench; old Flare sheets show their stance)
 }
-## Custom 32-frame boss dancer layout (`crimson_wendigo`): stance 0..3, run 4..13,
-## wide_slash 14..19, lunge_bite 20..25, die 26..31.
+## Custom 34-frame boss dancer layout (`crimson_wendigo`, tools/blender/desert_boss/export_wendigo_crouch.py):
+## stance 0..5, run 6..13, wide_slash (one-claw lunge) 14..19, lunge_bite (two-hand slam) 20..27, die 28..33.
 const DANCER_ANIMS := {
-	"stance": [0, 4, 6.0, true],
-	"run": [4, 10, 16.0, true],
+	"stance": [0, 6, 6.0, true],
+	"run": [6, 8, 13.0, true],
 	"wide_slash": [14, 6, 16.0, false],
-	"lunge_bite": [20, 6, 16.0, false],
-	"die": [26, 6, 10.0, false],
+	"lunge_bite": [20, 8, 16.0, false],
+	"die": [28, 6, 10.0, false],
 	"swing": [14, 6, 16.0, false],
 }
 
@@ -131,7 +131,7 @@ static func _build_plain(body_layers: Array[String], weapon: String, columns: in
 	frames.remove_animation("default")
 	if sc != 1.0:
 		frames.set_meta("char_scale", sc)
-	var anim_table: Dictionary = DANCER_ANIMS if (columns >= 32 and not body_layers.is_empty() and body_layers[0] == "crimson_wendigo") else ANIMS
+	var anim_table: Dictionary = DANCER_ANIMS if (columns >= 34 and not body_layers.is_empty() and body_layers[0] == "crimson_wendigo") else ANIMS
 	var pace := 1.0 if anim_table == DANCER_ANIMS else Walker.PACE
 	for anim: String in anim_table:
 		var spec: Array = anim_table[anim]

@@ -51,13 +51,13 @@ func _test_schemas_and_lighting() -> void:
 	var amb := Lighting.ambient_color(0.85, Color(0.15, 0.17, 0.30), true, "corrupted_oasis")
 	_check(amb.r > amb.g, "corrupted_oasis underground ambient must be warm crimson-shadow with NO green bias (got %s)" % [amb])
 
-	# 32-frame dancer layout contract on HeroSprites.
+	# 34-frame dancer layout contract on HeroSprites.
 	var da := HeroSprites.DANCER_ANIMS
-	_check(da["stance"][0] == 0 and da["stance"][1] == 4, "dancer stance must span 0..3")
-	_check(da["run"][0] == 4 and da["run"][1] == 10, "dancer run must span 4..13")
+	_check(da["stance"][0] == 0 and da["stance"][1] == 6, "dancer stance must span 0..5")
+	_check(da["run"][0] == 6 and da["run"][1] == 8, "dancer run must span 6..13")
 	_check(da["wide_slash"][0] == 14 and da["wide_slash"][1] == 6, "dancer wide_slash must span 14..19")
-	_check(da["lunge_bite"][0] == 20 and da["lunge_bite"][1] == 6, "dancer lunge_bite must span 20..25")
-	_check(da["die"][0] == 26 and da["die"][1] == 6, "dancer die must span 26..31")
+	_check(da["lunge_bite"][0] == 20 and da["lunge_bite"][1] == 8, "dancer lunge_bite must span 20..27")
+	_check(da["die"][0] == 28 and da["die"][1] == 6, "dancer die must span 28..33")
 
 	# Crimson & corrupted SpellFx kinds registered.
 	for fxk: String in [

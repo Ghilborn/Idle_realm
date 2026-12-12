@@ -9,6 +9,8 @@
 		{ "id": "quest_keepsake", "name": "Keepsake", "weight": 0.5, "value": 0, "category": "quest" },
 		{ "id": "quest_remains", "name": "Adventurer's Remains", "weight": 3, "value": 0, "category": "quest" },
 		{ "id": "fishing_rod", "name": "Fishing Rod", "weight": 3, "value": 22, "category": "tools" },
+		{ "id": "woodaxe", "name": "Woodaxe", "weight": 4, "value": 25, "category": "tools", "icon": "battle_axe" },
+		{ "id": "smith_hammer", "name": "Smith Hammer", "weight": 3, "value": 20, "category": "tools", "icon": "mace" },
 		{ "id": "parchment", "name": "Parchment", "weight": 0.2, "value": 2, "category": "supplies" },
 		{ "id": "arrows", "name": "Arrow", "weight": 0.05, "value": 1, "category": "supplies" },
 		{ "id": "spell_glow", "name": "Spell Scroll: Glow", "weight": 0.2, "value": 60, "category": "spell_scroll" },

@@ -74,12 +74,21 @@ static func _q(id: String, key: String) -> float:
 	return float((QUALITY.get(quality(id), {}) as Dictionary).get(key, 1.0))
 
 
+## A work tool (pickaxe, fishing rod, woodaxe, smith hammer; plain or a unique one).
+static func is_work_tool(id: String) -> bool:
+	var g := parse(id)
+	return not g.is_empty() and String(g["def"].get("tool", "")) != ""
+
+
 static func is_gear(id: String) -> bool:
 	return id.contains(":") and not id.begins_with("scroll_")
 
 
-## {base, material, slot ("weapon"/"armor"/"shirt"/"legs"/"feet"...), def, mat} for a gear id, or {} if not gear.
+## {base, material, slot ("weapon" = main hand, "chest", "legs", "feet"...), def, mat} for a gear id, or {} if not gear.
 static func parse(id: String) -> Dictionary:
+	var tools: Dictionary = data().get("tools", {})
+	if tools.has(id):  # a plain pickaxe or fishing rod: main-hand gear with no material
+		return {"base": id, "material": "", "slot": String(tools[id].get("slot", "weapon")), "def": tools[id], "mat": {"name": "", "power": 1.0, "value": 1.0, "difficulty": 0}}
 	if not is_gear(id):
 		return {}
 	var base := id.get_slice(":", 0)
@@ -91,7 +100,7 @@ static func parse(id: String) -> Dictionary:
 		slot = "weapon"
 		def = d["weapons"][base]
 	elif (d["armors"] as Dictionary).has(base):
-		slot = "armor"
+		slot = "chest"
 		def = d["armors"][base]
 	elif (d.get("accessories", {}) as Dictionary).has(base):
 		def = d["accessories"][base]
@@ -128,7 +137,7 @@ static func name_of(id: String) -> String:
 		plain = String(g["def"]["name"])  # a named weapon (Glacial Staff...)
 	elif g["slot"] == "trinket" or (g["slot"] == "offhand" and not bool(g["def"].get("shield", false))):
 		plain = String(g["def"]["name"])  # spellbooks, torches and trinkets go by their own names
-	elif g["slot"] not in ["weapon", "armor"] and g["def"].get("family", "") in ["cloth", "leather"]:
+	elif g["slot"] != "weapon" and not (data()["armors"] as Dictionary).has(String(g["base"])) and g["def"].get("family", "") in ["cloth", "leather"]:
 		plain = String(g["def"]["name"])  # "Gloves", not "Leather Gloves of..."; keeps names short
 	if quality_name(id) != "":
 		plain = quality_name(id) + " " + plain

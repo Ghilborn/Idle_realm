@@ -6,15 +6,15 @@ extends SceneTree
 
 const OUTFITS: Array[Dictionary] = [
 	{},
-	{"shirt": "traveller_shirt:cloth", "legs": "traveller_legwear:cloth", "feet": "boots:leather", "hands": "gloves:leather", "head": "cap:leather", "weapon": "dagger:iron_ore"},
-	{"armor": "leather_armor:leather", "legs": "leather_legs:leather", "feet": "leather_boots:leather", "hands": "leather_gloves:leather", "weapon": "longbow:wood"},
-	{"armor": "steel_armor:iron_ore", "legs": "plate_legs:iron_ore", "feet": "plate_boots:iron_ore", "hands": "plate_gloves:iron_ore", "weapon": "longsword:iron_ore"},
-	{"armor": "steel_armor:mithril_ore", "legs": "plate_legs:copper_ore", "feet": "plate_boots:mithril_ore", "hands": "plate_gloves:copper_ore", "weapon": "longsword:copper_ore"},
-	{"armor": "cloth_armor:cloth", "feet": "mage_boots:cloth", "hands": "mage_gloves:cloth", "weapon": "staff:wood"},
-	{"shirt": "mage_shirt:cloth", "legs": "noble_legwear:cloth", "feet": "boots:leather"},
-	{"armor": "noble_attire:cloth", "feet": "noble_boots:leather", "hands": "noble_gloves:leather"},
-	{"shirt": "noble_shirt:cloth", "legs": "plate_legs:iron_ore", "feet": "leather_boots:leather", "hands": "plate_gloves:iron_ore", "head": "cap:leather", "weapon": "mace:iron_ore"},
-	{"armor": "leather_armor:leather", "shirt": "traveller_shirt:cloth", "legs": "mage_legwear:cloth", "feet": "plate_boots:iron_ore"},
+	{"chest": "traveller_shirt:cloth", "legs": "traveller_legwear:cloth", "feet": "boots:leather", "hands": "gloves:leather", "head": "cap:leather", "weapon": "dagger:iron_ore"},
+	{"chest": "leather_armor:leather", "legs": "leather_legs:leather", "feet": "leather_boots:leather", "hands": "leather_gloves:leather", "weapon": "longbow:wood"},
+	{"chest": "steel_armor:iron_ore", "legs": "plate_legs:iron_ore", "feet": "plate_boots:iron_ore", "hands": "plate_gloves:iron_ore", "weapon": "longsword:iron_ore"},
+	{"chest": "steel_armor:mithril_ore", "legs": "plate_legs:copper_ore", "feet": "plate_boots:mithril_ore", "hands": "plate_gloves:copper_ore", "weapon": "longsword:copper_ore"},
+	{"chest": "cloth_armor:cloth", "feet": "mage_boots:cloth", "hands": "mage_gloves:cloth", "weapon": "staff:wood"},
+	{"chest": "mage_shirt:cloth", "legs": "noble_legwear:cloth", "feet": "boots:leather"},
+	{"chest": "noble_attire:cloth", "feet": "noble_boots:leather", "hands": "noble_gloves:leather"},
+	{"chest": "noble_shirt:cloth", "legs": "plate_legs:iron_ore", "feet": "leather_boots:leather", "hands": "plate_gloves:iron_ore", "head": "cap:leather", "weapon": "mace:iron_ore"},
+	{"chest": "leather_armor:leather", "legs": "mage_legwear:cloth", "feet": "plate_boots:iron_ore"},
 ]
 
 

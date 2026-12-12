@@ -144,7 +144,8 @@ static func apply(hero: Hero, def: Dictionary, stats: Dictionary = {}, hero_name
 		return
 	hero.archetype = String(def["id"])
 	hero.equipment["weapon"] = String(def.get("weapon", hero.equipment.get("weapon", "")))
-	hero.equipment["armor"] = String(def.get("armor", hero.equipment.get("armor", "")))
+	if String(def.get("armor", "")) != "":
+		hero.equipment["chest"] = String(def["armor"])  # body armour takes the chest slot; the traveller's shirt is gone
 	if String(def.get("legs", "")) != "":
 		hero.equipment["legs"] = String(def["legs"])
 	if String(def.get("offhand", "")) != "":
@@ -164,11 +165,11 @@ static func apply(hero: Hero, def: Dictionary, stats: Dictionary = {}, hero_name
 
 
 ## What a class of this definition wears at the start (for the creation preview): its body armour
-## over the traveller's shirt, legs and boots every hero starts in (data/gear.json "starting").
+## (else the traveller's shirt) with the traveller's legs and boots every hero starts in (data/gear.json "starting").
 static func look_equipment(def: Dictionary) -> Dictionary:
 	var start: Dictionary = Gear.data().get("starting", {})
-	var eq := {"armor": String(def.get("armor", ""))}
-	for slot: String in ["shirt", "legs", "feet"]:
+	var eq := {"chest": String(def.get("armor", start.get("chest", "")))}
+	for slot: String in ["legs", "feet"]:
 		eq[slot] = String(def.get(slot, start.get(slot, "")))
 	return eq
 

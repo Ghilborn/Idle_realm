@@ -165,7 +165,7 @@ var max_hp := 60.0
 var hp := 60.0
 var gold := 0  # carried (all of it is lost on death)
 var bank_gold := 0
-## Equipped gear ids by slot ("weapon", "armor"), e.g. "longsword:iron_ore".
+## Equipped gear ids by slot ("weapon" is the main hand; "chest", "legs", ...), e.g. "longsword:iron_ore".
 var equipment: Dictionary = {}
 var is_ghost := false
 var spawner: MonsterSpawner  # set by Main; null in tests without monsters
@@ -214,8 +214,8 @@ func setup(world_map: WorldMap, start_cell: Vector2i, cfg: Dictionary, rng_seed:
 	life.interests = orders.interests()
 
 	var start_gear: Dictionary = Gear.data().get("starting", {})
-	equipment = {"weapon": String(start_gear.get("weapon", "sword:iron_ore")), "armor": String(start_gear.get("armor", ""))}
-	for slot: String in ["shirt", "legs", "feet"]:  # the traveller's clothes and boots (classes only change weapon, armor, off hand)
+	equipment = {"weapon": String(start_gear.get("weapon", "sword:iron_ore"))}
+	for slot: String in ["chest", "legs", "feet"]:  # the traveller's clothes and boots (classes only change weapon, chest, off hand)
 		if String(start_gear.get(slot, "")) != "":
 			equipment[slot] = String(start_gear[slot])
 	if not saved_look.is_empty():  # a saved hero: composed once, as they will look (not the starting outfit first)
@@ -1956,7 +1956,7 @@ func armor_value() -> float:
 ## gear ids to see how a different piece of gear would do.
 func fighter(full_health: bool = false, weapon: String = "", armor: String = "", offhand: String = "") -> Dictionary:
 	var w := weapon_def(weapon, offhand)
-	var arm := armor_value() if armor == "" else armor_value() - Gear.armor_value(String(equipment.get("armor", ""))) + Gear.armor_value(armor)
+	var arm := armor_value() if armor == "" else armor_value() - Gear.armor_value(String(equipment.get("chest", ""))) + Gear.armor_value(armor)
 	return {
 		"hp": max_hp if full_health else hp, "max_hp": max_hp, "damage": w.get("damage", [1, 4]),
 		"swing_seconds": float(w.get("swing_seconds", 2.5)),
@@ -2064,7 +2064,10 @@ func gear_tints() -> Dictionary:
 	for slot in HeroSprites.TINT_SLOTS:
 		if slot == "weapon" and _held_tool != "":
 			continue
-		var c := ore_colors(String(equipment.get(slot, "")))
+		var worn := String(equipment.get("chest" if slot == "armor" else slot, ""))  # (the "armor" tint zone is the chest slot's armour or robe, not a shirt)
+		if slot == "armor" and not (Gear.data()["armors"] as Dictionary).has(String(Gear.parse(worn).get("base", ""))):
+			continue
+		var c := ore_colors(worn)
 		if c[0].a > 0.0:
 			out[slot] = c
 	for look: Array in [["skin", skin_color], ["hair", hair_color]]:
@@ -3112,12 +3115,9 @@ func player_equip(id: String) -> bool:
 ## Player choice from the Bag tab: take off a worn item (it goes back in the bag).
 func player_unequip(slot: String) -> bool:
 	var id := String(equipment.get(slot, ""))
-	if id == "" or slot == "weapon":
-		return false  # the hero always keeps a weapon in hand
-	if slot == "armor":
-		equipment["armor"] = ""  # no body armour: shirt and legs show (zero armour from it)
-	else:
-		equipment.erase(slot)
+	if id == "" or (slot == "weapon" and not Gear.is_work_tool(id)):
+		return false  # the hero always keeps a weapon in hand (a tool may be put down)
+	equipment.erase(slot)
 	bag.add(id)
 	_apply_gear_bonuses()
 	_refresh_look()
@@ -3777,12 +3777,22 @@ func note(cat: String, item: String, n: int, gold: int = 0, verb: String = "") -
 		Ledger.add(away["ledger"], cat, item, n, gold, verb)  # stops reset the ledger; this keeps it all
 
 
-## The tool in use for a kind of gathering ("pickaxe", a battle_axe id), or "".
+## The plain tool of a kind of work, and the equipment slot that holds it (the slot of "pickaxe" is "pickaxe", ...).
+const TOOL_FOR := {"mining": "pickaxe", "fishing": "fishing_rod", "lumberjacking": "woodaxe", "smithing": "smith_hammer"}
+const TOOL_SLOTS: Array[String] = ["pickaxe", "fishing_rod", "woodaxe", "hammer"]
+
+
+## The tool in use for a kind of gathering (a pickaxe, rod or woodaxe, or a battle_axe id), or "".
 func tool_id(kind: String) -> String:
-	if kind == "mining":
-		return "pickaxe" if bag.has("pickaxe") else ""
-	if kind == "fishing":
-		return "fishing_rod" if bag.has("fishing_rod") else ""
+	var plain: String = TOOL_FOR.get(kind, "")
+	if plain != "":
+		var worn := String(equipment.get(String(Gear.parse(plain)["slot"]), ""))
+		if worn != "":
+			return worn  # in its slot (a unique one too: Pickaxe of Deep Veins, Angler's Rod)
+		if bag.has(plain):
+			return plain
+		if kind != "lumberjacking":
+			return ""
 	if Gear.weapon_base(String(equipment.get("weapon", ""))) == "battle_axe":
 		return String(equipment["weapon"])
 	for id: String in bag.items:
@@ -3805,15 +3815,19 @@ func tool_uses_left(kind: String) -> int:
 ## One swing's wear; at zero the tool breaks and is gone.
 func _wear_tool(kind: String) -> void:
 	var id := tool_id(kind)
-	if id == "":
-		return
+	if id == "" or Gear.is_unique(id):
+		return  # (a unique tool never wears out)
 	var left := tool_uses_left(kind) - 1
 	if left > 0:
 		tool_wear[kind] = left
 		return
 	tool_wear.erase(kind)
-	if String(equipment.get("weapon", "")) == id:
-		equipment["weapon"] = ""
+	var slot := String(Gear.parse(id).get("slot", ""))
+	if slot != "" and String(equipment.get(slot, "")) == id:
+		if slot == "weapon":
+			equipment["weapon"] = ""
+		else:
+			equipment.erase(slot)
 		_apply_gear_bonuses()
 		_refresh_look()
 	else:
@@ -3827,13 +3841,10 @@ func _wear_tool(kind: String) -> void:
 func has_tool(kind: String) -> bool:
 	if kind == Foraging.KIND:
 		return true  # (plants are picked by hand)
-	var relic := Gear.parse(String(equipment.get("trinket", "")))
-	if not relic.is_empty() and String(relic["def"].get("tool", "")) == kind:
-		return true  # a unique tool worn as a trinket (Pickaxe of Deep Veins, Angler's Rod)
-	if kind == "mining":
-		return bag.has("pickaxe")
-	if kind == "fishing":
-		return bag.has("fishing_rod")
+	if tool_id(kind) != "":
+		return true
+	if kind != "lumberjacking":
+		return false
 	if Gear.weapon_base(String(equipment.get("weapon", ""))) == "battle_axe":
 		return true
 	for id: String in bag.items:
@@ -4460,6 +4471,12 @@ func _tend_gear(delta: float) -> void:
 			equip(id)
 			break
 	Loadout.wear_from_bag(self)  # the hero wears its own uniques: no need to ask
+	for tslot: String in TOOL_SLOTS:  # a plain tool from the bag goes in its own slot
+		if String(equipment.get(tslot, "")) == "":
+			for id: String in bag.items.keys():
+				if String(Gear.parse(id).get("slot", "")) == tslot and not Gear.is_unique(id):
+					equip(id)
+					break
 	# A trinket found on the road: worn if the slot is empty.
 	if String(equipment.get("trinket", "")) == "":
 		for id: String in bag.items.keys():
@@ -5546,9 +5563,9 @@ func _self_spell(magery: float, mp: float, _target: Monster) -> String:
 
 ## Mage Armour works over cloth (and light armour too at 100% Magery).
 func armor_allows_mage_armour(magery: float) -> bool:
-	var a := String(equipment.get("armor", ""))
-	if a == "":
-		return true
+	var a := String(equipment.get("chest", ""))
+	if a == "" or Gear.armor_value(a) <= 0.1:
+		return true  # (bare, or only a shirt)
 	var base := String(Gear.parse(a).get("base", ""))
 	return base == "cloth_armor" or (magery >= 100.0 and base == "leather_armor")
 

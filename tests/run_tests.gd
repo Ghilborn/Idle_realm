@@ -14,7 +14,7 @@ func _initialize() -> void:
 	ItemPopup.enabled = false  # nobody watches the tests
 	_world_cfg = GameData.load_json("res://data/world_gen.json")
 	_hero_cfg = GameData.load_json("res://data/hero.json")
-	_hero_cfg["starting_items"] = {"pickaxe": 1, "battle_axe:iron_ore": 1}  # most tests gather; see _test_tools
+	_hero_cfg["starting_items"] = {"pickaxe": 1, "battle_axe:iron_ore": 1, "smith_hammer": 1}  # most tests gather and forge; see _test_tools
 
 	_run("data files load", _test_data_loads)
 	_run("generator is deterministic", _test_determinism)
@@ -353,7 +353,7 @@ func _initialize() -> void:
 	_run("streets: the hero rides main streets only, ties up, walks, remounts", preload("res://tests/test_streets.gd").new(self).ride_tie_and_remount)
 	_run("streets: a night or a long stay uses the Stables", preload("res://tests/test_streets.gd").new(self).overnight_stables)
 	_run("hero look: the layer stack from worn pieces (both sexes), covers, full-body outfits, missing art", preload("res://tests/test_hero_look.gd").new(self).layer_stack)
-	_run("hero look: shirt and legs slots, robes exclusive with chests, body armour off, kits, auto-equip", preload("res://tests/test_hero_look.gd").new(self).slots_and_equip)
+	_run("hero look: chest and legs slots, robes exclusive with chests, chest off, kits, auto-equip", preload("res://tests/test_hero_look.gd").new(self).slots_and_equip)
 	_run("hero look: a version-2 save migrates (items and stats kept), new saves keep the slots; equip timing", preload("res://tests/test_hero_look.gd").new(self).saves_and_timing)
 	_run("hero look: ore and leather colours per worn piece", preload("res://tests/test_hero_look.gd").new(self).piece_tints)
 	_run("people look: townsfolk outfits, hair and colours per role", preload("res://tests/test_people_look.gd").new(self).townsfolk)
@@ -1203,7 +1203,7 @@ func _test_art_builds() -> void:
 		_check(HeroSprites.has_layer(hair), "missing hair layer %s" % hair)
 	var who := Hero.new()
 	_check(Array(who._look_layers()) == ["hero_m_base", Hero.HAIR_LAYERS[0]], "wrong male layers: %s" % [who._look_layers()])
-	who.equipment["armor"] = "steel_armor:iron_ore"
+	who.equipment["chest"] = "steel_armor:iron_ore"
 	who.set_female(true)
 	_check(who._look_layers()[0] == "hero_f_base" and who._look_layers().back() == Hero.HAIR_LAYERS[1], "wrong female layers: %s" % [who._look_layers()])
 	who.free()
@@ -2578,7 +2578,7 @@ func _test_equipment_and_crafting() -> void:
 	var cw := _combat_world(78, Vector2i(140, 140), [], false)
 	var world: WorldMap = cw[0]
 	var hero: Hero = cw[1]
-	_check(hero.equipment["weapon"] == "sword:iron_ore" and String(hero.equipment["armor"]) == "" and hero.equipment["shirt"] == "traveller_shirt:cloth" and hero.equipment["feet"] == "boots:leather", "wrong starting gear")
+	_check(hero.equipment["weapon"] == "sword:iron_ore" and hero.equipment["chest"] == "traveller_shirt:cloth" and hero.equipment["feet"] == "boots:leather", "wrong starting gear")
 	var dmg_before: float = float(hero.fighter()["damage"][1])
 	var frames_before := hero._sprite.sprite_frames
 	hero.bag.add("bardiche:mithril_ore")
@@ -3023,6 +3023,7 @@ func _test_magic_items() -> void:
 		if n.begins_with("Bracelet of "):
 			bracelet = names[n]
 	_check(bracelet != "" and MagicItems.describe(Gear.props(bracelet)).begins_with("+"), "a Bracelet of <Skill> names its skill: %s" % Gear.name_of(bracelet))
+	_check(Gear.parse(bracelet)["slot"] == "trinket" and Gear.parse("amulet:gold_ore")["slot"] == "trinket" and Gear.parse("necklace:silver_ore").is_empty(), "bracelets and amulets are trinkets; no necklace")
 	# Magic items: plain gear with a small bonus that suits it; bows never get spell damage.
 	var kinds := {}
 	for i in 600:
@@ -3402,7 +3403,7 @@ func _test_meal_eating() -> void:
 	SaveGame.restore_hero(h2, d)
 	_check(not h2.meal.is_empty() and int(h2.meal["hp"]) == 20 and is_equal_approx(h2.max_hp, h2.base_max_hp() + 20.0), "a saved meal is back, buffs included")
 	var old := SaveGame.migrate({"version": 13, "hero": {}})
-	_check(int(old["version"]) == 14 and (old["hero"] as Dictionary).get("meal", null) is Dictionary and (old["hero"]["meal"] as Dictionary).is_empty(), "a v13 save migrates with no meal")
+	_check(int(old["version"]) == SaveGame.VERSION and (old["hero"] as Dictionary).get("meal", null) is Dictionary and (old["hero"]["meal"] as Dictionary).is_empty(), "a v13 save migrates with no meal")
 	var left := float(h2.meal["left"])
 	h2.meal_pass(600.0)
 	_check(is_equal_approx(float(h2.meal["left"]), left - 600.0), "time away counts the meal down")
@@ -3459,18 +3460,18 @@ func _test_tools() -> void:
 	_check(not hero.has_tool("lumberjacking") and not hero.has_tool("mining"), "default heroes start without tools")
 	_check(not hero.bag.items.keys().any(func(id: String) -> bool: return Gathering.is_gathering_tool(id)), "no tools in the starting bag")
 	var cands := hero.brain.candidates()
-	_check(not cands.any(func(c: Dictionary) -> bool: return int(c["act"]) in [Brain.Act.CHOP, Brain.Act.SEARCH_TREES]), "can't chop without a battle axe")
-	_check(Economy.tools_wanted(hero).size() == 1 and Economy.tools_wanted(hero)[0] == "battle_axe:iron_ore", "should want a battle axe: %s" % str(Economy.tools_wanted(hero)))
+	_check(not cands.any(func(c: Dictionary) -> bool: return int(c["act"]) in [Brain.Act.CHOP, Brain.Act.SEARCH_TREES]), "can't chop without a woodaxe")
+	_check(Economy.tools_wanted(hero).size() == 1 and Economy.tools_wanted(hero)[0] == "woodaxe", "should want a woodaxe: %s" % str(Economy.tools_wanted(hero)))
 	_check(not Economy.can_buy_tool(hero) and hero.brain._tool_money_weight() > 0.0, "broke: should look to earn the gold by fighting")
 	hero.gold = 200
-	_check(Economy.can_buy_tool(hero) and hero.brain._tool_money_weight() == 0.0, "can afford a battle axe now")
+	_check(Economy.can_buy_tool(hero) and hero.brain._tool_money_weight() == 0.0, "can afford a woodaxe now")
 	var stops := Economy.plan_stops(hero)
 	_check(stops.has("blacksmith") or stops.has("general_store"), "town run should visit a tool seller: %s" % str(stops))
 	Economy.do_stop(hero, "blacksmith" if stops.has("blacksmith") else "general_store")
-	_check(hero.has_tool("lumberjacking") and hero.gold < 200, "battle axe not bought")
-	_check(not Economy.for_sale(hero).has("battle_axe:iron_ore") or int(Economy.for_sale(hero)["battle_axe:iron_ore"]) == 0, "tools are never sold")
+	_check(hero.has_tool("lumberjacking") and hero.gold < 200, "woodaxe not bought")
+	_check(not Economy.for_sale(hero).has("woodaxe") or int(Economy.for_sale(hero)["woodaxe"]) == 0, "tools are never sold")
 	Economy.do_stop(hero, "bank")
-	_check(hero.has_tool("lumberjacking"), "the battle axe should stay in the bag at the bank")
+	_check(hero.has_tool("lumberjacking"), "the woodaxe should stay with the hero at the bank")
 	_check(Economy.tools_wanted(hero).is_empty(), "no more tools wanted")
 	world.free()
 
@@ -5685,7 +5686,7 @@ func _test_unique_loadouts() -> void:
 	var fish := {"act": Brain.Act.FISH, "dest": hero.cell + Vector2i(30, 0), "node": hero.cell + Vector2i(30, 0), "score": 1.0, "label": "Fishing"}
 	_check(Loadout.wants_trip(hero, fish) == "fishing", "a fishing trip wants the fishing uniques")
 	var put := Loadout.apply(hero, "fishing")
-	_check(hero.equipment.get("trinket", "") == rod and hero.has_tool("fishing"), "the Angler's Rod goes on, and serves as the rod: %s" % [put])
+	_check(hero.equipment.get("fishing_rod", "") == rod and hero.has_tool("fishing"), "the Angler's Rod goes on, and serves as the rod: %s" % [put])
 	_check(hero.bank.has(ring), "the fighting ring stays banked while fishing")
 	# Back to fighting: the ring comes out, the rod goes back.
 	hero.last_loadout_trip = -1.0e9
@@ -5693,7 +5694,7 @@ func _test_unique_loadouts() -> void:
 	_check(Loadout.wants_trip(hero, fight) == "combat", "wanting a fight again sends the hero for the fighting gear")
 	Loadout.apply(hero, "combat")
 	_check(hero.equipment.get("ring", "") == ring or hero.equipment.get("ring2", "") == ring, "fighting: the ring goes on")
-	_check(hero.bank.has(rod) and hero.equipment.get("trinket", "") != rod, "and the rod goes back in the bank")
+	_check(hero.bank.has(rod) and hero.equipment.get("fishing_rod", "") != rod, "and the rod goes back in the bank")
 	# Not every few minutes.
 	hero.last_loadout_trip = hero.clock
 	_check(Loadout.wants_trip(hero, fish) == "", "not another bank trip so soon")
@@ -5770,7 +5771,7 @@ func _test_orders() -> void:
 	# Preferences: the weapon and armour asked for.
 	hero.set_orders({"weapon": "swords", "armour": "heavy"})
 	hero.equipment["weapon"] = "sword:iron_ore"
-	hero.equipment["armor"] = "leather_armor:leather"
+	hero.equipment["chest"] = "leather_armor:leather"
 	_check(Economy.upgrade_gain(hero, "mace:silver_ore") == 0.0, "no mace for a hero told to use swords")
 	_check(Economy.upgrade_gain(hero, "steel_armor:iron_ore") > 0.0 and Economy.upgrade_gain(hero, "cloth_armor:cloth") == 0.0, "heavy armour wanted, nothing lighter")
 	_check(Gear.name_of("studded_armor:leather") == "Leather Studded Leather" or Gear.name_of("studded_armor:leather").contains("Studded"), "medium armour exists: %s" % Gear.name_of("studded_armor:leather"))
@@ -6253,7 +6254,7 @@ func _test_sheet_spells() -> void:
 	var spawner: MonsterSpawner = cw[2]
 	hero.archetype = "mage"
 	hero.equipment["offhand"] = "spellbook:apprentice_primer"
-	hero.equipment["armor"] = "cloth_armor:cloth"
+	hero.equipment["chest"] = "cloth_armor:cloth"
 	hero.skills.values["magery"] = 100.0
 	for s: Dictionary in Spells.defs():
 		hero.known_spells[String(s["id"])] = true  # (all learned from scrolls)
@@ -6280,9 +6281,9 @@ func _test_sheet_spells() -> void:
 	# Mage Armour: half or more of each blow turned aside.
 	hero._cast("mage_armour", a)
 	_check(hero.mage_armour_up() and hero._armor_dr >= 0.79, "Mage Armour is up (80% at 100%)")
-	hero.equipment["armor"] = "steel_armor:iron_ore"
+	hero.equipment["chest"] = "steel_armor:iron_ore"
 	_check(not hero.mage_armour_up(), "not over plate")
-	hero.equipment["armor"] = "cloth_armor:cloth"
+	hero.equipment["chest"] = "cloth_armor:cloth"
 	# Knock back: foes beside the caster are thrown back.
 	hero._cast("knock_back", a)
 	_check(Monster._chebyshev(a.cell, hero.cell) >= 4, "Knock Back throws a foe back (now %d tiles)" % Monster._chebyshev(a.cell, hero.cell))
@@ -6334,6 +6335,7 @@ func _test_career_tasks() -> void:
 	# Craft: the workshop while there's material (bank too), gathering when it runs out.
 	hero.set_orders({"career_task": "craft"})
 	hero.bag.items.clear()
+	hero.bag.add("smith_hammer")  # (forging needs one)
 	hero.bank.add("iron_ingot", 30)
 	_check(Crafting.can_work(hero, "blacksmith") and Orders.fit_of(hero, craft) == 1.0 and Orders.fit_of(hero, mine) < 0.5, "crafting while the bank has ingots")
 	hero.bank.items.clear()
@@ -8596,7 +8598,7 @@ func _test_swamp_enemies() -> void:
 
 func _test_continent() -> void:
 	# 4. SaveGame v8 -> v9 Migration & Cache Version
-	_check(SaveGame.VERSION == 14, "SaveGame.VERSION should be 14, got %d" % SaveGame.VERSION)
+	_check(SaveGame.VERSION == 15, "SaveGame.VERSION should be 15, got %d" % SaveGame.VERSION)
 	_check(WorldCache.CACHE_VERSION == 3, "WorldCache.CACHE_VERSION should be 3, got %d" % WorldCache.CACHE_VERSION)
 	var v8_mock := {"version": 8, "world_seed": 101}
 	var migrated := SaveGame.migrate(v8_mock)

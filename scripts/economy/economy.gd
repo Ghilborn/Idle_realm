@@ -108,8 +108,8 @@ static func best_upgrade(hero: Hero, shop_id: String) -> String:
 ## How much better (fraction) a piece of gear is than what's equipped in its slot.
 static func upgrade_gain(hero: Hero, id: String) -> float:
 	var g := Gear.parse(id)
-	if g.is_empty():
-		return 0.0
+	if g.is_empty() or Gear.is_work_tool(id):
+		return 0.0  # (a tool is carried, not a weapon upgrade)
 	var pref := _preference_fit(hero, id)
 	if pref < 0.0:
 		return 0.0  # not the kind of weapon or armour the player asked for
@@ -448,6 +448,8 @@ static func tools_wanted(hero: Hero) -> Array[String]:
 		if float(pr.get("gather", 0.0)) > 0.0 and float(pr.get(kind, 0.0)) > 0.0 and not hero.has_tool(kind) \
 				and (hero.life == null or not hero.life.autonomy or (hero.life.is_interested("gather") and hero.life.is_interested(kind)) or Quests.needs(hero).has(kind)):  # no shopping for a whim
 			out.append(Gathering.tool_to_buy(kind))
+	if float(pr.get("craft", 0.0)) > 0.0 and float(pr.get("smithing", 0.0)) > 0.0 and not hero.has_tool("smithing") 			and (hero.life == null or not hero.life.autonomy or hero.life.is_interested("craft")):
+		out.append(Gathering.tool_to_buy("smithing"))  # forging needs a smith hammer
 	return out
 
 
@@ -535,11 +537,11 @@ static func _preference_fit(hero: Hero, id: String) -> float:
 			return -1.0
 		var cur := String(hero.equipment.get("weapon", ""))
 		return 1.0 if cur == "" or String(Combat.weapon(Gear.weapon_base(cur)).get("skill", "")) != want else 0.0
-	if slot == "armor" and hero.orders.armour != "":
+	if slot == "chest" and hero.orders.armour != "" and (Gear.data()["armors"] as Dictionary).has(g["base"]):
 		var base := String(Orders.ARMOUR_BASE.get(hero.orders.armour, ""))
 		if String(g["base"]) != base:
 			return -1.0
-		return 1.0 if Gear.parse(String(hero.equipment.get("armor", ""))).get("base", "") != base else 0.0
+		return 1.0 if Gear.parse(String(hero.equipment.get("chest", ""))).get("base", "") != base else 0.0
 	if slot in ["legs", "hands", "feet"] and hero.orders.armour != "":
 		# The rest of a suit follows the body: metal only with heavy armour, leather leggings never with a robe.
 		var fam := String(g["def"].get("family", ""))

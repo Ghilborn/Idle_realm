@@ -30,7 +30,7 @@ extends RefCounted
 ## was made in, when older than BuildingShape.CURRENT). Before the first migration the save file and
 ## user://characters/ are copied to user://backups/before_v<VERSION>/ (once).
 
-const VERSION := 14
+const VERSION := 15
 const OLDEST := 1  # the oldest version that can still be migrated
 const PATH := "user://save.dat"
 const LOG_KEEP := 300  # adventure log lines kept in the save
@@ -245,6 +245,50 @@ static func migrate(data: Dictionary) -> Dictionary:
 		var h13: Dictionary = d.get("hero", {})
 		h13["meal"] = {}
 		d["hero"] = h13
+	# 14 -> 15: one chest slot (the shirt and body armour slots merged: body armour wins, else the shirt);
+	# no neck or wrist slot (an amulet or bracelet moves to the trinket slot, a necklace is sold for its worth).
+	if version <= 14:
+		var h14: Dictionary = d.get("hero", {})
+		var eq14: Dictionary = (h14.get("equipment", {}) as Dictionary).duplicate()
+		var chest := String(eq14.get("armor", ""))
+		if chest == "":
+			chest = String(eq14.get("shirt", ""))
+		eq14.erase("armor")
+		eq14.erase("shirt")
+		if chest != "":
+			eq14["chest"] = chest
+		var sold := 0
+		var worth := {"necklace": 30}
+		for slot14: String in ["neck", "wrist"]:
+			var worn := String(eq14.get(slot14, ""))
+			eq14.erase(slot14)
+			if worn == "":
+				continue
+			if worn.get_slice(":", 0) in ["amulet", "bracelet"] and String(eq14.get("trinket", "")) == "":
+				eq14["trinket"] = worn
+			elif worn.get_slice(":", 0) in ["amulet", "bracelet"]:
+				var bag14: Dictionary = h14.get("bag", {})
+				bag14[worn] = int(bag14.get(worn, 0)) + 1
+				h14["bag"] = bag14
+			else:
+				sold += int(worth.get(worn.get_slice(":", 0), 0))
+		for store14: String in ["bag", "bank"]:
+			var items14: Dictionary = (h14.get(store14, {}) as Dictionary).duplicate()
+			for id14: String in items14.keys():
+				var b14 := id14.get_slice(":", 0)
+				if worth.has(b14):
+					sold += int(worth[b14]) * int(items14[id14])
+					items14.erase(id14)
+			if h14.has(store14):
+				h14[store14] = items14
+		var bag15: Dictionary = h14.get("bag", {})
+		bag15["smith_hammer"] = int(bag15.get("smith_hammer", 0)) + 1  # forging needs a smith hammer now: every old hero gets one
+		h14["bag"] = bag15
+		if sold > 0:
+			h14["gold"] = int(h14.get("gold", 0)) + sold
+		if h14.has("equipment"):
+			h14["equipment"] = eq14
+		d["hero"] = h14
 	d["migrated_from"] = version
 	d["version"] = VERSION
 	return d

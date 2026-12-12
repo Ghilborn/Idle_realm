@@ -443,6 +443,8 @@ static func has_station(hero: Hero, station: String) -> bool:
 ## Could the hero do a crafting session at `station` now (materials in bag or bank, or
 ## gold to buy them)?
 static func can_work(hero: Hero, station: String) -> bool:
+	if station == "blacksmith" and not hero.has_tool("smithing"):
+		return false  # no forging without a smith hammer
 	if not has_station(hero, station):
 		return false
 	var need := _min_units(hero, station)

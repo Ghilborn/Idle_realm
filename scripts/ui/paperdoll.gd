@@ -5,8 +5,8 @@ extends Control
 
 signal slot_pressed(slot: String)
 
-const LEFT: Array[String] = ["head", "neck", "back", "shirt", "armor", "waist", "offhand", "pack"]
-const RIGHT: Array[String] = ["weapon", "hands", "ring", "ring2", "wrist", "legs", "feet", "trinket"]
+const LEFT: Array[String] = ["head", "back", "chest", "waist", "offhand", "pack", "pickaxe", "woodaxe"]
+const RIGHT: Array[String] = ["weapon", "hands", "ring", "ring2", "legs", "feet", "trinket", "fishing_rod", "hammer"]
 const SLOT := 78.0
 
 var _hero: Hero

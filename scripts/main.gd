@@ -1071,6 +1071,29 @@ func _demo_use(tag: String) -> void:
 ## ("castle", "barn", ...), or {}.
 func _start_building(want: String) -> Dictionary:
 	var t := generator.town
+	if want.begins_with("type:") or want.begins_with("vtype:"):
+		# Dev: `--start=type:tavern` the home city's building of that exact type; `--start=vtype:tavern:2` the Nth (from 1)
+		# village's, nearest first (a "tavern" service would find the inn).
+		var parts := want.split(":")
+		var wtype := String(parts[1])
+		if parts[0] == "type":
+			for b: Dictionary in t.buildings:
+				if String(b.get("type", "")) == wtype and b.has("inside"):
+					return b
+		var nth := int(parts[2]) if parts.size() > 2 else 1
+		var seen := 0
+		var done := {}
+		for r in range(400, 4000, 400):
+			for p in generator.pois.pois_in_rect(Rect2i(-r, -r, r * 2, r * 2)):
+				var vt: Variant = p.get("town", null)
+				if vt is SettlementTown and vt != t and not done.has(vt) and (vt as SettlementTown).is_village:
+					done[vt] = true
+					for vb: Dictionary in (vt as SettlementTown).buildings:
+						if String(vb.get("type", "")) == wtype and vb.has("inside"):
+							seen += 1
+							if seen == nth:
+								return vb
+		return {}
 	var b := t.service_nearest(want, t.spawn_cell, {"reachable": false})
 	if b.is_empty():
 		b = t.building_named(want)

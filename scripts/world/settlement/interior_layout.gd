@@ -81,14 +81,14 @@ static func rules() -> Dictionary:
 
 static func type_def(type: String) -> Dictionary:
 	rules()
-	return _types.get(type, {})
+	return BuildingShape.versioned(_types.get(type, {}))
 
 
 static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
 	rules()
 	var type := String(building.get("type", ""))
-	var tdef: Dictionary = _types.get(type, {})
+	var tdef: Dictionary = BuildingShape.versioned(_types.get(type, {}))
 	var cfg: Dictionary = _rules.get("layout", {})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed_value, int(building.get("id", 0))])
@@ -188,6 +188,9 @@ static func generate(building: Dictionary, seed_value: int) -> Dictionary:
 static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerator, W: int, H: int,
 		inner: Rect2i, entry: Vector2i, stories: int, sc: Dictionary = {}) -> Dictionary:
 	var out := {"dropped_rooms": [], "problems": []}
+	if tdef.has("max_room_cells"):  # (a big tavern's taproom is one hall, not a taproom and storerooms)
+		cfg = cfg.duplicate()
+		cfg["max_room_cells"] = tdef["max_room_cells"]
 	if not sc.is_empty():
 		inner = sc.parts[sc.main]  # (the main part: it holds the street door and the stairs)
 	var ground: Array = []
@@ -220,7 +223,8 @@ static func _attempt(tdef: Dictionary, cfg: Dictionary, rng: RandomNumberGenerat
 	if stories > 1 and not bool(sc.get("no_stairs", false)):
 		stair = _pick_stairs(inner, entry, rng, cfg, sc.get("parts", []))
 	if stair.is_empty():
-		ground.append_array(upper)
+		if not bool(tdef.get("drop_upper_without_stairs", false)):  # (a big tavern's guest rooms never share its taproom floor)
+			ground.append_array(upper)
 		upper = []
 	var ctx := {"next_room": 0, "next_door": 1, "next_piece": 0, "budget": 0, "split_failed": false, "missing": 0}
 	var failed := false
@@ -608,9 +612,14 @@ static func _no_stairs(sc: Dictionary) -> Dictionary:
 static func _pieces_for(tdef: Dictionary) -> Dictionary:
 	var base: Dictionary = _rules.get("pieces", {})
 	var own: Array = tdef.get("stations", [])
-	if own.is_empty():
+	var ovr: Dictionary = tdef.get("piece_overrides", {})
+	if own.is_empty() and ovr.is_empty():
 		return base
 	var res := base.duplicate()
+	for tg: String in ovr:
+		var r0: Dictionary = (base.get(tg, {}) as Dictionary).duplicate()
+		r0.merge(ovr[tg], true)
+		res[tg] = r0
 	for tg: Variant in own:
 		var r: Dictionary = (base.get(String(tg), {}) as Dictionary).duplicate()
 		r["required"] = true
@@ -1072,7 +1081,7 @@ static func _furnish_room(fl: Floor, ri: int, tags: Array, pieces_cfg: Dictionar
 	var max_fill := float(cfg.get("max_fill", 0.5))
 	var ncells: int = room.cells.size()
 	for tag: String in ordered:
-		var rule: Dictionary = pieces_cfg.get(tag, {"sizes": [[1, 1]], "place": "wall"})
+		var rule: Dictionary = BuildingShape.versioned(pieces_cfg.get(tag, {"sizes": [[1, 1]], "place": "wall"}))
 		var req := bool(rule.get("required", false))
 		var mx := int(rule.get("max", 1))
 		var mn := int(rule.get("min", 1 if req else 0))
@@ -1098,7 +1107,7 @@ static func _furnish_room(fl: Floor, ri: int, tags: Array, pieces_cfg: Dictionar
 			if not ctx.has("unique"):
 				ctx["unique"] = {}
 			ctx["unique"][tag] = true
-		if req and placed == 0:
+		if req and (placed == 0 or (placed < mn and bool(rule.get("strict_min", false)))):
 			ctx.missing += 1
 			out.problems.append("no %s in %s (floor %d, %d cells)" % [tag, room.type, fl.level, ncells])
 
@@ -1116,7 +1125,7 @@ static func _place_one(fl: Floor, ri: int, tag: String, rule: Dictionary, rng: R
 	var place := String(rule.get("place", "wall"))
 	var base := {"tag": tag, "room": ri, "blocks": bool(rule.get("blocks", true)), "role": String(rule.get("role", "")),
 		"craft": craft_service if rule.get("craft_from_building", false) and craft_service != "" else String(rule.get("craft", "")),
-		"gap": [], "kids": 0}
+		"gap": [], "kids": 0, "seat_ends": bool(rule.get("seat_ends", false))}
 	if place == "set":
 		return _place_set(fl, ri, rule, base, rng, ctx)
 	if place == "partition":
@@ -1619,6 +1628,7 @@ static func _cands(fl: Floor, ri: int, rule: Dictionary, place: String, rng: Ran
 	if place == "beside":
 		var hosts: Array = rule.get("beside", [])
 		var per_host := int(rule.get("per_host", 2))
+		var front_only := bool(rule.get("front_only", false))  # (stools: only on the counter's customer side)
 		for host: Dictionary in fl.pieces:
 			if host.room != ri or not hosts.has(host.tag) or host.kids >= per_host:
 				continue
@@ -1626,6 +1636,8 @@ static func _cands(fl: Floor, ri: int, rule: Dictionary, place: String, rng: Ran
 			for y in range(hr.position.y, hr.end.y):
 				for x in range(hr.position.x, hr.end.x):
 					for d in 4:
+						if front_only and d != host.facing:
+							continue
 						var c := Vector2i(x, y) + DIRS[d]
 						if hr.has_point(c) or not _fits(fl, ri, Rect2i(c, Vector2i.ONE)):
 							continue
@@ -1709,6 +1721,8 @@ static func _cands(fl: Floor, ri: int, rule: Dictionary, place: String, rng: Ran
 	var corner_free: bool = rule.get("corner_free", false)
 	var front_clear: bool = rule.get("front_clear", false)
 	var apart: Array = rule.get("apart", [])
+	var pad := int(rule.get("pad", 0))  # (a round table: its four sides stay free floor for the chairs)
+	var pack_tag := String(rule.get("pack", ""))  # (a run of this piece along a wall: the booths)
 	for k: int in order:
 		var o := k * 7
 		var px := slots[o]
@@ -1784,6 +1798,9 @@ static func _cands(fl: Floor, ri: int, rule: Dictionary, place: String, rng: Ran
 				break
 		if not fit:
 			continue
+		if pad > 0 and not (_fits(fl, ri, Rect2i(px, py - pad, sx, pad)) and _fits(fl, ri, Rect2i(px, py + sy, sx, pad))
+				and _fits(fl, ri, Rect2i(px - pad, py, pad, sy)) and _fits(fl, ri, Rect2i(px + sx, py, pad, sy))):
+			continue
 		var r := Rect2i(px, py, sx, sy)
 		var facing := slots[o + 4]
 		var g := slots[o + 5]
@@ -1839,6 +1856,25 @@ static func _cands(fl: Floor, ri: int, rule: Dictionary, place: String, rng: Ran
 			dd = mini(dd, ddx + ddy)
 		var door_term := 1.5 if dd >= 99 else minf(dd, 3) * 0.5 - (1.5 if dd <= 1 else 0.0)
 		var s := rng.randf() + (ns - 1 - slots[o + 6]) * 2.0 + (gap_score if g == 1 else 0.0) + door_term + outer_bonus
+		if pack_tag != "" and facing >= 0:
+			# A run of the same piece (the booths): the first in a corner of the room, the next touching the last, so the
+			# floor keeps no gaps between them.
+			var rg := r.grow(1)
+			var touching := false
+			var any_same := false
+			for q: Dictionary in fl.pieces:
+				if q.room == ri and q.tag == pack_tag:
+					any_same = true
+					var qr := Rect2i(q.pos, q.size)
+					if q.facing == facing and rg.intersects(qr):
+						touching = true
+			if touching:
+				s += 10.0
+			elif not any_same:
+				var near_x := mini(r.position.x - R.position.x, R.end.x - r.end.x) <= 1
+				var near_y := mini(r.position.y - R.position.y, R.end.y - r.end.y) <= 1
+				if near_x and near_y:
+					s += 6.0
 		if facing < 0:
 			var margin := mini(mini(r.position.x - R.position.x, r.position.y - R.position.y), mini(R.end.x - r.end.x, R.end.y - r.end.y))
 			s += minf(margin, 2) * 1.0 + _spread(fl, ri, r) * 0.8
@@ -2171,7 +2207,17 @@ static func _collect_roles(floors: Array, out: Dictionary, off: Vector2i) -> voi
 				"seat":
 					for y in p.size.y:
 						for x in p.size.x:
-							out.seats.append({"cell": p.pos + off + Vector2i(x, y), "floor": fl.level, "room": po.room, "tag": p.tag, "facing": po.facing})
+							var sf: String = po.facing
+							if p.get("seat_ends", false):
+								# A booth: the benches are its two end rows along its long side, the table between; each
+								# bench seat looks across at the other (not at the wall).
+								var long_x: bool = p.size.x >= p.size.y
+								var idx: int = x if long_x else y
+								var last: int = (p.size.x if long_x else p.size.y) - 1
+								if idx != 0 and idx != last:
+									continue
+								sf = DIR_NAMES[(1 if idx == 0 else 3) if long_x else (2 if idx == 0 else 0)]
+							out.seats.append({"cell": p.pos + off + Vector2i(x, y), "floor": fl.level, "room": po.room, "tag": p.tag, "facing": sf})
 				"bed":
 					out.beds.append({"cell": po.cell, "size": p.size, "floor": fl.level, "room": po.room, "tag": p.tag, "use_cell": po.use_cell})
 				"workstation":

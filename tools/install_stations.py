@@ -7,7 +7,9 @@ dst = "assets/rendered/buildings3/"
 TAG = {"forge": "forge", "anvil": "anvil", "smelter": "smelter", "carpenter_bench": "workbench", "loom": "loom",
        "oven": "oven", "spinning_wheel": "spinning_wheel", "tanning_rack": "drying_rack", "cauldron": "cauldron",
        "training_dummy": "training_dummy", "fletching_bench": "fletching_bench", "leather_bench": "leather_bench",
-       "alchemist_table": "alchemist_table", "scribe_table": "scribe_table", "enchanter_table": "enchanter_table", "cooking_pot": "cooking_pot", "chair": "chair"}
+       "alchemist_table": "alchemist_table", "scribe_table": "scribe_table", "enchanter_table": "enchanter_table", "cooking_pot": "cooking_pot", "chair": "chair",
+       "booth": "booth", "round_table": "round_table", "bar_stool": "stool"}
+SYMMETRIC = ("round_table", "stool")   # taproom pieces drawn the same from every side: one render serves all four facings
 PRE = "st_" + os.path.basename(src.rstrip("/")) + "_"
 FAC = {"": "E", "_S": "S", "_W": "W", "_N": "N"}   # rendered turn -> game facing (front toward +x=E, +y=S, -x=W, -y=N); S faces the camera (south-west on screen)
 GLOW_K = 0.3
@@ -65,7 +67,14 @@ def merge(kind, jf, gl):
             e["cells"] = [2, 1]
         if tag == "forge":  # (the forge renders were framed off-centre: centre them like the other stations)
             e["anchor"] = [e["anchor"][0] + FORGE_SHIFT[f][0], e["anchor"][1] + FORGE_SHIFT[f][1]]
+        if tag == "booth":
+            e["cells"] = [3, 2]     # along the wall x deep, whichever way it faces
         T["pieces"][id_] = e
+        if tag in SYMMETRIC:
+            for ff in "ENSW":
+                e2 = dict(e); e2["facing"] = ff
+                if gl: e2["of"] = "%s_%s" % (tag, ff)
+                T["pieces"]["%s_%s" % (tag, ff) + ("_glow" if gl else "")] = e2
     if os.environ.get("PREVIEW_SW") == "1":     # dev preview: every facing draws the south-west facing art
         for k, v in list(T["pieces"].items()):
             if v.get("st") and k.endswith("_S" + ("_glow" if gl else "")):

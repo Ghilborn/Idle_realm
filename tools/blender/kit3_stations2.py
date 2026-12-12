@@ -874,6 +874,75 @@ def chair():
     return S
 
 
+
+# --- taproom pieces (layout 7, the tavern mock-up build/mockups/tavern/tavern_v1.png) -----------------------------------
+K.PAL.update({"leather_red": "#862620", "leather_red2": "#9a3129", "leather_red_dk": "#5e1a16", "bar_wood": "#6e4426", "bar_wood_dk": "#4a2c18"})
+
+
+def _candle(S, x, y, z):
+    cyl(S, x, y, z, z + 0.1, 0.02, mt("candle"))
+    box(S, x - 0.012, x + 0.012, y - 0.012, y + 0.012, z + 0.1, z + 0.15, mt("flame"), glow=True)
+
+
+def _mug(S, x, y, z):
+    cyl(S, x, y, z, z + 0.1, 0.045, mt("brass"))
+    box(S, x + 0.04, x + 0.06, y - 0.012, y + 0.012, z + 0.03, z + 0.08, mt("brass"))
+
+
+def bar_stool():
+    """A round bar stool (1x1, symmetric): turned legs with a foot ring, a padded top. Seat height 0.56 (the sit pose)."""
+    S = Vox(-0.5, 0.5, -0.5, 0.5, 0.8)
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        rod(S, (math.cos(a) * 0.16, math.sin(a) * 0.16, 0.0), (math.cos(a) * 0.12, math.sin(a) * 0.12, 0.52), 0.028, mt("wood_a"))
+    for k in range(16):                                              # the foot ring
+        a = k * math.tau / 16
+        box(S, math.cos(a) * 0.14 - 0.018, math.cos(a) * 0.14 + 0.018, math.sin(a) * 0.14 - 0.018, math.sin(a) * 0.14 + 0.018, 0.2, 0.24, mt("wood_b"))
+    cyl(S, 0.0, 0.0, 0.52, 0.58, 0.22, mt("wood_c"))
+    cyl(S, 0.0, 0.0, 0.58, 0.62, 0.2, mt("leather_red"))
+    return S
+
+
+def round_table():
+    """A round tavern table (1x1, symmetric): a turned pedestal on a foot, a planked top with a candle and mugs."""
+    S = Vox(-0.5, 0.5, -0.5, 0.5, 1.2)
+    cyl(S, 0.0, 0.0, 0.0, 0.05, 0.3, mt("wood_b"))
+    cyl(S, 0.0, 0.0, 0.05, 0.74, 0.08, mt("wood_a"))
+    cyl(S, 0.0, 0.0, 0.74, 0.79, 0.44, mt("wood_b"))                 # apron
+    s = sub(S, -0.47, 0.47, -0.47, 0.47, 0.79, 0.86)
+    if s is not None:
+        X, Y, Z = np.broadcast_arrays(s.X, s.Y, s.Z)
+        board = np.floor((X + 0.5) / 0.16).astype(int)
+        sel = np.where(hsh(board, 11) > 0.5, 1, 0)
+        put(S, s, (X * X + Y * Y) < 0.47 ** 2, np.choose(sel, [mt("wood_c"), mt("plank")]), (hsh(board, 5) - 0.5) * 0.2, noise=0.05)
+    _candle(S, 0.0, 0.0, 0.86)
+    _mug(S, 0.24, -0.16, 0.86)
+    _mug(S, -0.2, 0.2, 0.86)
+    return S
+
+
+def booth():
+    """A tavern booth (3 along the wall x 2 deep), built facing +X (the open end), back wall at low X, long side along Y:
+    two high-backed benches with red padded backs at the two ends, a table between, a screen on each bench's open end."""
+    S = Vox(-0.5, 1.5, -0.5, 2.5, 1.7)
+    for (y0, y1, back0, back1, sgn) in ((-0.5, 0.28, -0.5, -0.36, 1), (1.72, 2.5, 2.36, 2.5, -1)):
+        wood_box(S, -0.5, 1.5, y0, y1, 0.0, 0.46, "x", seed=3 + int(y0 * 3))                    # bench carcase
+        box(S, -0.5, 1.5, y0 + (0.14 if sgn > 0 else 0.0), y1 - (0.0 if sgn > 0 else 0.14), 0.46, 0.56, mt("leather_red"))   # seat cushion
+        wood_box(S, -0.5, 1.5, back0, back1, 0.0, 1.55, "x", seed=9 + int(y0 * 3))               # the high back
+        for k in range(6):                                                                       # padded panels
+            xa = -0.46 + k * 0.33
+            ya, yb = (back1, back1 + 0.05) if sgn > 0 else (back0 - 0.05, back0)
+            box(S, xa, xa + 0.3, ya, yb, 0.72, 1.4, mt("leather_red2" if k % 2 else "leather_red"))
+        ys = (y0 + 0.02, y0 + 0.1) if sgn > 0 else (y1 - 0.1, y1 - 0.02)
+        wood_box(S, 1.4, 1.5, y0, y1, 0.0, 0.95, "z", seed=17 + int(y0 * 3))                      # screen at the open end
+    wood_box(S, -0.35, 1.35, 0.4, 1.6, 0.74, 0.8, "x", seed=21)                                  # the table top
+    wood_box(S, 0.35, 0.65, 0.7, 1.3, 0.0, 0.74, "y", seed=22)                                   # its trestle
+    _candle(S, 0.55, 1.0, 0.8)
+    _mug(S, 0.1, 0.75, 0.8)
+    _mug(S, 0.95, 1.2, 0.8)
+    _mug(S, 0.3, 1.3, 0.8)
+    return S
+
 PIECES2 = [
     ("fletching_bench", fletching_bench, [2, 1], False, 3),
     ("tanning_rack", tanning_rack, [1, 2], False, 0),
@@ -889,4 +958,7 @@ PIECES2 = [
     ("cooking_pot", cooking_pot, [1, 1], True, 0),
     ("training_dummy", training_dummy, [1, 1], False, 0),
     ("chair", chair, [1, 1], False, 0),
+    ("bar_stool", bar_stool, [1, 1], False, 0),
+    ("round_table", round_table, [1, 1], True, 0),
+    ("booth", booth, [3, 2], True, 0),
 ]

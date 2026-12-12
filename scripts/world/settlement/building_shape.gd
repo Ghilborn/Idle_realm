@@ -10,10 +10,11 @@ extends RefCounted
 ## building's facing. Part sizes come from a hash of the world seed and the building.
 ## Gate: `layout_version` (1 = rectangles only, as in older saves; 2 = shapes, 3 = shapes and a clear gap between buildings, 4 = city kinds and highways between cities, 5 = open cities: about 70 buildings, each trade once,
 ## wide gaps, garden ground, no courtyard compounds; 6 = the same, but every settlement is all one level: no plateaus,
-## stairs or ramps, SiteSampler.flat_settlements). New games use
+## stairs or ramps, SiteSampler.flat_settlements; 7 = big taverns: a lot of 16 x 11 with a taproom of booths, round tables, a bar and stools,
+## data/settlements.json big_taverns). New games use
 ## CURRENT; SaveGame.read sets it from the save.
 
-const CURRENT := 6
+const CURRENT := 7
 const SHAPES: Array[String] = ["L", "T", "U", "court", "Z", "plus", "offset"]
 ## Layout 5 only (open cities, roadmap task 8): shapes added to what a type allows. Z = front bar, a stem on one side, a back bar
 ## on the other (an S in plan); plus = a cross (front arm, crossbar, back arm: the front arm must hold the door); offset = a
@@ -31,6 +32,22 @@ static var _min_sizes: Dictionary = {}
 
 
 ## Sets the layout version of the world being played; cached towns are dropped when it changes.
+## `def` (a building type of data/settlement/building_types.json) with its "from_version" overrides applied: every entry
+## {"7": {...}} whose version is at most the world's layout version replaces those keys (in ascending order). A type with none is
+## returned as it is.
+static func versioned(def: Dictionary) -> Dictionary:
+	var fv: Variant = def.get("from_version", null)
+	if not (fv is Dictionary):
+		return def
+	var out := def.duplicate()
+	var vs: Array = (fv as Dictionary).keys()
+	vs.sort_custom(func(a: Variant, b: Variant) -> bool: return int(a) < int(b))
+	for v: Variant in vs:
+		if layout_version >= int(v):
+			out.merge(fv[v], true)
+	return out
+
+
 static func set_layout_version(v: int) -> void:
 	if v == layout_version:
 		return

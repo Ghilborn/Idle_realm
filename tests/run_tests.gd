@@ -234,6 +234,7 @@ func _initialize() -> void:
 	_run("interiors in game: per-room cut-away, interior view, door nodes", _test_interior_cutaway)
 	_run("forge rules: every blacksmith has a forge, facing SW or SE, with its anvil beside it", preload("res://tests/test_forge_rules.gd").new(self).all)
 	_run("station rules: one of each station per building; seats only at the loom and spinning wheel", preload("res://tests/test_station_rules.gd").new(self).all)
+	_run("big taverns: lots of 16 x 11, taprooms of booths, round tables, a bar and stools, patrons; layout 6 unchanged", preload("res://tests/test_big_taverns.gd").new(self).all)
 	_run("interiors B4: kit furniture (v2, v3), blocking keeps doors and spots clear, staff work upstairs by the stairs, upper floors drawn, draw order, village spots, saves", preload("res://tests/test_interiors_b4.gd").new(self).all)
 	_run("nav: cached paths match uncached ones (city, night, keys, woods)", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).cached_paths_match)
 	_run("nav: cached chunks dropped when interiors activate and structures change", load("res://tests/test_nav.gd").new(_check, _world_cfg, root).invalidation_on_activation)

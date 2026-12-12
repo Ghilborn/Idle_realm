@@ -37,7 +37,7 @@ static func catalogue() -> Dictionary:
 
 
 static func type_info(type: String) -> Dictionary:
-	return catalogue().get(type, {})
+	return BuildingShape.versioned(catalogue().get(type, {}))
 
 
 ## Generates the layout and places it with its (0, 0) cell at `world_origin`.

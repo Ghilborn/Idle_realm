@@ -205,6 +205,8 @@
 		"hospital": ["guilds", "residential", "garden", "market"]
 	},
 	"_min_footprint": "Smallest lot per building type, [along the street, depth] in tiles (either way round), so its rooms fit (InteriorLayout). Types not listed (houses, shacks, sheds) take any lot. _place_lots picks the type first and claims a lot this big; required trades and landmarks are placed first.",
+	"_big_taverns": "Big taverns (layout version >= min_version, owner 2026-12-11; the interior is building_types.json tavern.from_version.7): the tavern's lot in every tier is this big, so its taproom holds 3 booths, 2 round tables of 4 chairs, a bar with 4 stools and 8 or more patrons (a test checks it). min_footprint replaces the type's minimum; lots: type -> {w, d} replaces the village district's and the town tier's lot ranges.",
+	"big_taverns": {"min_version": 7, "min_footprint": {"tavern": [16, 11]}, "lots": {"tavern": {"w": [16, 18], "d": [11, 12]}}},
 	"min_footprint": {
 		"tavern": [9, 7], "inn": [9, 7], "brothel": [8, 6], "fighting_pit": [8, 7],
 		"bank": [8, 7], "warriors_guild": [8, 7], "mages_guild": [8, 7], "rangers_guild": [8, 7],

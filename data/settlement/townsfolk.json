@@ -111,7 +111,8 @@
 			"innkeeper",
 			"patron",
 			"patron"
-		]
+		],
+		"tavern_npcs_v7": ["innkeeper", "barmaid", "cook", "patron", "patron", "patron", "patron", "patron", "patron", "patron", "patron"]
 	},
 	"npc_roles": {
 		"innkeeper": {

@@ -187,6 +187,9 @@ func _init(seed_val: int, tier_name: String, the_site: SettlementSite, data: Dic
 	_types = cfg.get("building_types", {})
 	if BuildingShape.layout_version >= int(cfg.get("building_gap_min_version", 3)):
 		building_gap = int(cfg.get("building_gap", 0))
+	var big: Dictionary = cfg.get("big_taverns", {})
+	if not big.is_empty() and BuildingShape.layout_version >= int(big.get("min_version", 7)):
+		_apply_big_taverns(big)
 	var oc: Dictionary = cfg.get("open_city", {})
 	if tier == "city" and not oc.is_empty() and BuildingShape.layout_version >= int(oc.get("min_version", 5)):
 		_apply_open_city(oc)
@@ -262,6 +265,23 @@ func _apply_open_city(oc: Dictionary) -> void:
 	sc.merge(oc.get("shapes", {}), true)
 	cfg["shapes"] = sc
 	(cfg.get("min_footprint", {}) as Dictionary).merge(oc.get("min_footprint", {}), true)
+
+
+## Big taverns (layout 7, data/settlements.json big_taverns): the tavern's minimum footprint and the lot ranges of the village
+## district and the town tier. Works on a copy of the data.
+func _apply_big_taverns(big: Dictionary) -> void:
+	cfg = cfg.duplicate(true)
+	tcfg = cfg.get("tiers", {}).get(tier, {})
+	_types = cfg.get("building_types", {})
+	(cfg.get("min_footprint", {}) as Dictionary).merge(big.get("min_footprint", {}), true)
+	var lots: Dictionary = big.get("lots", {})
+	var vd: Dictionary = cfg.get("districts", {}).get("village", {})
+	var tl: Dictionary = tcfg.get("lots", {})
+	for type: String in lots:
+		if vd.has(type):
+			vd[type] = (lots[type] as Dictionary).duplicate()
+		if tl.has(type):
+			tl[type] = (lots[type] as Dictionary).duplicate()
 
 
 ## Water bodies bigger than a share of the site are sea; the rest is river (or a pond).

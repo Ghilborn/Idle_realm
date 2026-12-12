@@ -1797,7 +1797,10 @@ func _make_people() -> void:
 	if is_village and not town_people:
 		var tv := building_named("tavern")
 		if not tv.is_empty():
-			for role: String in vcfg.get("tavern_npcs", ["innkeeper"]):
+			var tnpcs: Array = vcfg.get("tavern_npcs", ["innkeeper"])
+			if BuildingShape.layout_version >= 7 and vcfg.has("tavern_npcs_v7"):
+				tnpcs = vcfg["tavern_npcs_v7"]  # (big taverns, layout 7: a full house)
+			for role: String in tnpcs:
 				_add_npc(role, tv, roles, names, names_f)
 		var rr: Array = vcfg.get("residents", [1, 2])
 		var homes := buildings.filter(func(b: Dictionary) -> bool: return String(b["type"]) == "farmhouse" and b.has("inside"))
@@ -1972,7 +1975,8 @@ func _staff_jobs(rc: Dictionary) -> Array[Dictionary]:
 					"prio": 0 if (keeper or is_core) and base == 0 else (base if keeper else base + 1), "d": d, "seq": jobs.size()})
 			first = false
 		for ex: Dictionary in extras.get(type, []):
-			for k in int(ex.get("count", 1)):
+			var ex_count := int(ex.get("count_v7", ex.get("count", 1))) if BuildingShape.layout_version >= 7 else int(ex.get("count", 1))
+			for k in ex_count:
 				jobs.append({"b": int(b["sid"]), "role": String(ex["role"]), "k": k, "keeper": false,
 					"prio": int(ex.get("prio", base + 1)), "d": d, "seq": jobs.size(), "extra": ex})
 	jobs.sort_custom(func(a: Dictionary, c: Dictionary) -> bool:

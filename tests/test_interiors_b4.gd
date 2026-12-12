@@ -62,7 +62,7 @@ func furniture_ids(g: WorldGenerator) -> void:
 				continue
 			for fl: Dictionary in lay["floors"]:
 				for p: Dictionary in fl["furniture"]:
-					if ver == 2 and ["fletching_bench", "leather_bench", "alchemist_table", "scribe_table", "enchanter_table", "cooking_pot"].has(String(p["tag"])):
+					if ver == 2 and ["fletching_bench", "leather_bench", "alchemist_table", "scribe_table", "enchanter_table", "cooking_pot", "booth", "round_table", "stool"].has(String(p["tag"])):
 						continue  # (station art of 2026-12 exists in kit v3 only)
 					pieces += 1
 					var pl := InteriorView.placements(p)
@@ -306,7 +306,7 @@ func village_spots(g: WorldGenerator) -> void:
 				if lay.is_empty() or not (b["interior"] as Rect2i).has_point(c) or c == b["inside"]:
 					continue
 				for f: Dictionary in lay["floors"][0]["furniture"]:
-					if bool(f.get("blocks", true)) and Rect2i(f["cell"], f["size"]).has_point(c):
+					if Interiors.blocks(f) and Rect2i(f["cell"], f["size"]).has_point(c):
 						_check(false, "%s's spot %s is under a %s" % [sp["name"], c, f["tag"]])
 	_check(towns > 0, "villages checked (%d)" % towns)
 

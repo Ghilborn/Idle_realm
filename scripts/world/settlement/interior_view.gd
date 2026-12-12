@@ -207,8 +207,9 @@ func _w(u: float, v: float, z: float) -> Vector2:
 
 ## The sheet id of `tag` facing `f` (index into DIR_NAMES), or "" when the sheet has neither it nor a
 ## stand-in (a symmetric piece has one id; the carpet has S and E only and reads the same turned round).
-static func sprite_id(tag: String, f: int) -> String:
+static func sprite_id(tag_in: String, f: int) -> String:
 	var sh := BuildingKit.sheet(FURNITURE_SHEET)
+	var tag := String(((drawing().get("sprite_alias", {}) as Dictionary)).get(tag_in, tag_in))  # (taproom_chair is drawn as a chair)
 	var id := "%s_%s" % [tag, DIR_NAMES[f]]
 	if sh.has(id):
 		return id

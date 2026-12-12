@@ -42,7 +42,7 @@
 			{"role": "courtier", "count": 2, "room": "throne_room", "shift": "day", "prio": 0}
 		],
 		"tavern": [
-			{"role": "patron", "count": 2, "seats": true, "prio": 0}
+			{"role": "patron", "count": 2, "count_v7": 8, "seats": true, "prio": 0}
 		]
 	},
 	"watch": {

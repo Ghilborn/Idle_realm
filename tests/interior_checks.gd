@@ -194,7 +194,11 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 ## and every check above; required rooms left out go to `dropped`. Returns the number of buildings.
 func sweep_min_footprints(seeds: int = 20, full: bool = false) -> int:
 	Interior.rules()
-	var mins: Dictionary = GameData.load_json("res://data/settlements.json").get("min_footprint", {})
+	var cfg0: Dictionary = GameData.load_json("res://data/settlements.json")
+	var mins: Dictionary = (cfg0.get("min_footprint", {}) as Dictionary).duplicate()
+	var bt: Dictionary = cfg0.get("big_taverns", {})
+	if BuildingShape.layout_version >= int(bt.get("min_version", 99)):
+		mins.merge(bt.get("min_footprint", {}), true)  # (a big tavern's taproom needs its 16 x 11)
 	var n := 0
 	for type: String in mins:
 		var tdef := Interior.type_def(type)

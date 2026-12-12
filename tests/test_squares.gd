@@ -113,11 +113,16 @@ func idle_day_and_night() -> void:
 		for k in 8:
 			var p := _plan(g, town, i, "Night" if k % 2 == 0 else "Evening", k * 17 + i)
 			var kind := String(p.get("kind", ""))
-			if (kind == "sit" or kind == "idle") and not tv.is_empty() and (tv["interior"] as Rect2i).has_point(p["to"]):
+			var in_tavern := not tv.is_empty() and (tv["interior"] as Rect2i).has_point(p["to"])
+			if not in_tavern and kind == "sit":  # (a city with several big taverns: any of them will do)
+				for tb: Dictionary in town.buildings:
+					if String(tb["type"]) == "tavern" and (tb["rect"] as Rect2i).has_point(p["to"]):  # (booths stand in the back wall row)
+						in_tavern = true
+			if (kind == "sit" or kind == "idle") and in_tavern:
 				tavern_n += 1
 			else:
 				other_n += 1
-				_check(kind == "home" or kind == "", "idler %d at night plans '%s'" % [i, kind])
+				_check(kind == "home" or kind == "", "idler %d at night plans '%s' to %s in %s (own tavern %s)" % [i, kind, p.get("to"), town.building_at(p["to"]).get("type", "-") if p.has("to") else "?", tv.get("rect", "none")])
 	_check(day * 100 >= tries * 60, "idlers at the square %d of %d day plans (want 70%%+)" % [day, tries])
 	_check(tavern_n > other_n, "tavern at night %d, elsewhere %d" % [tavern_n, other_n])
 	_browse_in_an_hour(g, town, idlers)

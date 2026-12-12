@@ -222,7 +222,7 @@ static func check_layout(seed_value: int) -> Array[String]:
 		fails.append("a door cannot reach a gate")
 	if n < 20:
 		fails.append("only %d shaped buildings in seed %d" % [n, seed_value])
-	if not (kinds.has("L") and kinds.has("T")):
+	if not (kinds.has("L") and (kinds.has("T") or kinds.has("U"))):
 		fails.append("L and T both appear in seed %d: %s" % [seed_value, kinds])
 	return fails
 

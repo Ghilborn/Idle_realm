@@ -50,15 +50,15 @@ static func score(hero: Hero, id: String, focus: String) -> float:
 		if keys.has(k) and p[k] is int:
 			s += float(p[k])
 	var g := Gear.parse(id)
+	var tool := String(g["def"].get("tool", "")) if not g.is_empty() else ""
+	if tool != "":
+		return s + (10.0 if tool == focus else 0.0)  # a unique tool: good for its own job only
 	if not g.is_empty() and String(g["slot"]) == "weapon":
 		var skill := String(Combat.weapon(Gear.weapon_base(id)).get("skill", ""))
 		if (hero.is_caster() and not Gear.is_caster_weapon(id)) or (not hero.is_caster() and skill != String(hero.weapon_def().get("skill", ""))):
 			return 0.0  # not this hero's weapon
 		if focus == "combat":
 			s += 10.0  # a unique weapon is a step up in itself
-	var tool := String(g["def"].get("tool", "")) if not g.is_empty() else ""
-	if tool != "" and tool == focus:
-		s += 10.0  # a unique tool for this very job
 	return s
 
 
@@ -134,20 +134,20 @@ static func apply(hero: Hero, focus: String) -> Array[String]:
 		var old := String(hero.equipment.get(slot, ""))
 		hero.bag.remove(id, 1)
 		if old != "":
-			if slot in ["weapon", "armor"] and not Gear.is_unique(old):
+			if slot in ["weapon", "chest"] and not Gear.is_unique(old):
 				hero.bank.add(old)  # the everyday weapon or armour waits in the bank
 			else:
 				hero.bag.add(old)
 		hero.equipment[slot] = id
 		changed.append(Gear.name_of(id))
 	# A unique weapon or armour that doesn't suit this job: back to the everyday one, if banked.
-	for slot in ["weapon", "armor"]:
+	for slot in ["weapon", "chest"]:
 		var cur := String(hero.equipment.get(slot, ""))
 		if not Gear.is_unique(cur) or score(hero, cur, focus) > 0.0 or want.has(slot):
 			continue
 		var plain := ""
 		for bid: String in hero.bank.items:
-			if not Gear.is_unique(bid) and not Gear.parse(bid).is_empty() and String(Gear.parse(bid)["slot"]) == slot \
+			if not Gear.is_unique(bid) and not Gear.is_work_tool(bid) and not Gear.parse(bid).is_empty() and String(Gear.parse(bid)["slot"]) == slot \
 					and (plain == "" or int(Inventory.item_def(bid)["value"]) > int(Inventory.item_def(plain)["value"])):
 				plain = bid
 		if plain != "":
@@ -157,7 +157,7 @@ static func apply(hero: Hero, focus: String) -> Array[String]:
 	# Uniques that don't help now go back in the bank.
 	for slot: String in hero.equipment.keys():
 		var id := String(hero.equipment[slot])
-		if Gear.is_unique(id) and score(hero, id, focus) <= 0.0 and not want.values().has(id) and slot not in ["weapon", "armor"]:
+		if Gear.is_unique(id) and score(hero, id, focus) <= 0.0 and not want.values().has(id) and slot not in ["weapon", "chest"]:
 			hero.equipment.erase(slot)
 			hero.bank.add(id)
 	for id: String in hero.bag.items.keys():
@@ -194,7 +194,7 @@ static func wear_from_bag(hero: Hero) -> void:
 		var cur := String(hero.equipment.get(slot, ""))
 		if Gear.is_unique(cur) and score(hero, cur, focus) >= s:
 			continue
-		if slot in ["weapon", "armor"] and cur != "" and not Gear.is_unique(cur):
+		if slot in ["weapon", "chest"] and cur != "" and not Gear.is_unique(cur):
 			hero.bank.add(cur)  # the everyday weapon or armour waits in the bank
 			hero.equipment[slot] = ""
 		hero.equip(id)

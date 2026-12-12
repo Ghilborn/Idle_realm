@@ -149,12 +149,12 @@ static func rare_chance(kind: String, skill: float, danger: int, rare_mult: floa
 
 ## True for gathering tools: pickaxes, fishing rods, and battle axes (any Battle Axe, magic or not).
 static func is_gathering_tool(id: String) -> bool:
-	return id == "pickaxe" or id == "fishing_rod" or Gear.weapon_base(id) == "battle_axe"
+	return Gear.is_work_tool(id) or Gear.weapon_base(id) == "battle_axe"  # (a work tool or any battle axe: the hero keeps these)
 
 
-## The shop item to buy for gathering `kind` ("pickaxe", "fishing_rod", or "battle_axe:iron_ore").
+## The shop item to buy for gathering `kind` ("pickaxe", "fishing_rod", or "woodaxe").
 static func tool_to_buy(kind: String) -> String:
-	return {"mining": "pickaxe", "fishing": "fishing_rod"}.get(kind, "battle_axe:iron_ore")
+	return {"mining": "pickaxe", "fishing": "fishing_rod", "smithing": "smith_hammer"}.get(kind, "woodaxe")
 
 
 ## True for the scarce tiers (silver and up for mining): not the everyday base or "common" ores.

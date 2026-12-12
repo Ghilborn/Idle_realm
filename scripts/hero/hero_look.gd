@@ -4,10 +4,10 @@ extends RefCounted
 ## docs/plans/hero_itemization_handover.md section 5). Layers are named hero_{m,f}_<look>, the
 ## look of each worn piece coming from data/gear.json ("look", "covers").
 ##
-## Draw order: base body, feet, hands, legs, shirt, armor, waist, hair, cape (and hair again),
+## Draw order: base body, feet, hands, legs, chest, waist, hair, cape (and hair again),
 ## head. The weapon is added by HeroSprites on top. (Feet and hands come first: later layers are
 ## rendered with them held out.) Any piece of any set mixes with any other.
-##  - Anything a worn piece "covers" (a robe covers shirt, legs, waist) is not drawn, but stays
+##  - Anything a worn piece "covers" (a robe covers legs, waist) is not drawn, but stays
 ##    worn. A hat covering "hair" swaps the hair for its trimmed layer "<hair>_hat" (the plain
 ##    hair if that layer does not exist).
 ##  - A piece without a look (a sash, say) is not drawn. A layer that does not exist yet is left
@@ -15,7 +15,7 @@ extends RefCounted
 
 const HAIR: Array[String] = ["hero_m_hair_tousled", "hero_f_hair_ponytail"]  # male, female: the styles they start with
 ## Slots drawn between the body and the hair, in order.
-const ORDER: Array[String] = ["feet", "hands", "legs", "shirt", "armor", "waist"]
+const ORDER: Array[String] = ["feet", "hands", "legs", "chest", "waist"]
 
 
 static func prefix(female: bool) -> String:

@@ -220,7 +220,9 @@ static func pool_of(id: String) -> String:
 			if String(Combat.weapon(base).get("skill", "")) == "magery":
 				return "spellbook"
 			return "melee"
-		"armor":
+		"chest":
+			if base.ends_with("_shirt"):
+				return ""
 			return "robe" if base == "cloth_armor" else "armor"
 		"offhand":
 			if Gear.is_spellbook(id):
@@ -235,9 +237,7 @@ static func pool_of(id: String) -> String:
 		"back": return "cloak"
 		"waist": return "sash"
 		"ring": return "ring"
-		"neck": return "amulet"
-		"wrist": return "bracelet"
-		"trinket": return "trinket"
+		"trinket": return base if base in ["amulet", "bracelet"] else "trinket"
 	return ""
 
 

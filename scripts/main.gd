@@ -172,7 +172,7 @@ func _ready() -> void:
 		var parts := (_user_arg("look") + "::").split(":")
 		hero.set_features({"hair_style": parts[0], "hair_color": parts[1], "skin_color": parts[2]})
 	if _user_arg("wear") != "":  # dev: --wear=steel_armor:iron_ore,plate_legs:copper_ore wears these pieces and no other clothes
-		for slot: String in ["armor", "shirt", "legs", "feet", "hands", "head", "waist"]:
+		for slot: String in ["chest", "legs", "feet", "hands", "head", "waist"]:
 			hero.equipment[slot] = ""
 		for id in _user_arg("wear").split(","):
 			var g := Gear.parse(id)

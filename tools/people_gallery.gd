@@ -25,8 +25,8 @@ func _initialize() -> void:
 			PeopleLook.dress(sp, look)
 			sp.set_meta("dir", HeroSprites.DIR_NAMES[5 if row < 2 else [7, 1, 3][i % 3]])
 			sprites.append(sp)
-	var eqs: Array[Dictionary] = [{}, {"shirt": "traveller_shirt:cloth", "legs": "traveller_legwear:cloth", "feet": "boots:leather", "head": "cap:leather"},
-		{"armor": "steel_armor:copper_ore", "legs": "plate_legs:iron_ore", "feet": "plate_boots:iron_ore"}]
+	var eqs: Array[Dictionary] = [{}, {"chest": "traveller_shirt:cloth", "legs": "traveller_legwear:cloth", "feet": "boots:leather", "head": "cap:leather"},
+		{"chest": "steel_armor:copper_ore", "legs": "plate_legs:iron_ore", "feet": "plate_boots:iron_ore"}]
 	var d := PeopleLook.data()
 	for i in ROLES.size():
 		var female := i % 2 == 1

@@ -1,5 +1,5 @@
 {
-	"_comment": "Equipment. A piece of gear is a base (what it is) made from a material (what it's made of); its id is 'base:material', e.g. 'sword:iron_ore'. The material multiplies the base's power (weapon damage, armor value) and value. Weapon damage and speed are in combat.json 'weapons'. 'layer' is the hero sprite layer that shows a weapon. Worn pieces have a 'look' (the hero layer hero_{m,f}_<look>, drawn by HeroLook; a missing layer is skipped) and may 'cover' other slots (shirt, legs, waist, hair: covered pieces stay worn and keep their stats but are not drawn).",
+	"_comment": "Equipment. A piece of gear is a base (what it is) made from a material (what it's made of); its id is 'base:material', e.g. 'sword:iron_ore'. The material multiplies the base's power (weapon damage, armor value) and value. Weapon damage and speed are in combat.json 'weapons'. 'layer' is the hero sprite layer that shows a weapon. Worn pieces have a 'look' (the hero layer hero_{m,f}_<look>, drawn by HeroLook; a missing layer is skipped) and may 'cover' other slots (legs, waist, hair: covered pieces stay worn and keep their stats but are not drawn).",
 	"weapons": {
 		"dagger": { "name": "Dagger", "value": 10, "weight": 1, "layer": "dagger", "offhand_layer": "dagger_offhand", "family": "metal", "dual_wield": true },
 		"sword": { "name": "Sword", "value": 28, "weight": 4, "layer": "sword", "family": "metal" },
@@ -17,18 +17,25 @@
 		"thunderhead_maul": { "name": "Thunderhead Maul", "value": 260, "weight": 6, "layer": "mace", "family": "metal", "named": true },
 		"mossbound_cudgel": { "name": "Mossbound Cudgel", "value": 180, "weight": 5, "layer": "mace", "family": "metal", "named": true }
 	},
-	"armors": {
-		"cloth_armor": { "name": "Robe", "armor": 1, "value": 12, "weight": 3, "look": "robe_mage", "covers": ["shirt", "legs", "waist"], "family": "cloth" },
-		"noble_attire": { "name": "Noble Attire", "named": true, "armor": 1, "value": 40, "weight": 4, "look": "robe_noble", "covers": ["shirt", "legs", "waist"], "family": "cloth", "icon": "cloth_armor" },
-		"leather_armor": { "name": "Leather Armor", "armor": 2.25, "value": 22, "weight": 4, "look": "armor_leather", "covers": ["shirt"], "family": "leather" },
-		"studded_armor": { "name": "Studded Leather", "armor": 3.75, "value": 42, "weight": 7, "look": "armor_leather", "covers": ["shirt"], "family": "leather" },
-		"steel_armor": { "name": "Plate Armor", "armor": 4.5, "value": 50, "weight": 8, "look": "armor_plate", "covers": ["shirt"], "family": "metal" }
+	"_tools": "Tools, each in a slot of its own (pickaxe, fishing_rod, woodaxe, hammer): a bare id (no material), also shop and trade goods (data/items.json). The hero puts one from the bag in its slot. PLACEHOLDER ART: the woodaxe and the smith hammer borrow the battle axe and mace pictures (the icon key in items.json) and sprite layers until their own art is added. Forging at the anvil needs a smith hammer. A pickaxe, rod or woodaxe breaks after tool_uses swings (resources.json); the smith hammer does not wear.",
+	"tools": {
+		"pickaxe": { "name": "Pickaxe", "slot": "pickaxe", "named": true, "value": 30, "weight": 5, "layer": "pickaxe", "family": "metal", "tool": "mining" },
+		"fishing_rod": { "name": "Fishing Rod", "slot": "fishing_rod", "named": true, "value": 22, "weight": 3, "layer": "fishing_rod", "family": "wood", "tool": "fishing" },
+		"woodaxe": { "name": "Woodaxe", "slot": "woodaxe", "named": true, "value": 25, "weight": 4, "layer": "battle_axe", "family": "metal", "tool": "lumberjacking", "icon": "battle_axe" },
+		"smith_hammer": { "name": "Smith Hammer", "slot": "hammer", "named": true, "value": 20, "weight": 3, "layer": "mace", "family": "metal", "tool": "smithing", "icon": "mace" }
 	},
-	"_accessories": "Worn pieces besides body armour. slot = equipment slot (shirt and legs are worn under the body armour and drawn when no robe covers them; any piece of any set mixes with any other, one item serves both sexes). look = hero layer stem. Mostly found as magic loot.",
+	"armors": {
+		"cloth_armor": { "name": "Robe", "armor": 1, "value": 12, "weight": 3, "look": "robe_mage", "covers": ["legs", "waist"], "family": "cloth" },
+		"noble_attire": { "name": "Noble Attire", "named": true, "armor": 1, "value": 40, "weight": 4, "look": "robe_noble", "covers": ["legs", "waist"], "family": "cloth", "icon": "cloth_armor" },
+		"leather_armor": { "name": "Leather Armor", "armor": 2.25, "value": 22, "weight": 4, "look": "armor_leather", "family": "leather" },
+		"studded_armor": { "name": "Studded Leather", "armor": 3.75, "value": 42, "weight": 7, "look": "armor_leather", "family": "leather" },
+		"steel_armor": { "name": "Plate Armor", "armor": 4.5, "value": 50, "weight": 8, "look": "armor_plate", "family": "metal" }
+	},
+	"_accessories": "Worn pieces besides body armour. slot = equipment slot (the chest slot holds a shirt, robe or body armour; legs are drawn unless a robe covers them; any piece of any set mixes with any other, one item serves both sexes). look = hero layer stem. Mostly found as magic loot.",
 	"accessories": {
-		"traveller_shirt": { "name": "Traveller's Shirt", "slot": "shirt", "armor": 0.0, "value": 5, "weight": 1, "look": "shirt_traveller", "family": "cloth", "icon": "cloth_armor" },
-		"mage_shirt": { "name": "Mage's Shirt", "slot": "shirt", "armor": 0.0, "value": 5, "weight": 1, "look": "shirt_mage", "family": "cloth", "icon": "cloth_armor" },
-		"noble_shirt": { "name": "Noble Shirt", "slot": "shirt", "armor": 0.0, "value": 5, "weight": 1, "look": "shirt_noble", "family": "cloth", "icon": "cloth_armor" },
+		"traveller_shirt": { "name": "Traveller's Shirt", "slot": "chest", "armor": 0.0, "value": 5, "weight": 1, "look": "shirt_traveller", "family": "cloth", "icon": "cloth_armor" },
+		"mage_shirt": { "name": "Mage's Shirt", "slot": "chest", "armor": 0.0, "value": 5, "weight": 1, "look": "shirt_mage", "family": "cloth", "icon": "cloth_armor" },
+		"noble_shirt": { "name": "Noble Shirt", "slot": "chest", "armor": 0.0, "value": 5, "weight": 1, "look": "shirt_noble", "family": "cloth", "icon": "cloth_armor" },
 		"traveller_legwear": { "name": "Traveller's Legwear", "slot": "legs", "armor": 0.0, "value": 6, "weight": 1, "look": "legs_traveller", "family": "cloth", "icon": "cloth_armor" },
 		"mage_legwear": { "name": "Mage's Legwear", "slot": "legs", "armor": 0.0, "value": 6, "weight": 1, "look": "legs_mage", "family": "cloth", "icon": "cloth_armor" },
 		"noble_legwear": { "name": "Noble Legwear", "slot": "legs", "armor": 0.0, "value": 6, "weight": 1, "look": "legs_noble", "family": "cloth", "icon": "cloth_armor" },
@@ -48,11 +55,11 @@
 		"cloak": { "name": "Cloak", "slot": "back", "armor": 0.3, "value": 12, "weight": 2, "family": "cloth" },
 		"sash": { "name": "Sash", "slot": "waist", "armor": 0.0, "value": 6, "weight": 1, "family": "cloth" },
 		"ring": { "name": "Ring", "slot": "ring", "armor": 0.0, "value": 25, "weight": 0.1, "family": "metal" },
-		"necklace": { "name": "Necklace", "slot": "neck", "armor": 0.0, "value": 30, "weight": 0.1, "family": "metal" },
-		"amulet": { "name": "Amulet", "slot": "neck", "armor": 0.0, "value": 35, "weight": 0.1, "family": "metal", "icon": "necklace" },
+		"bracelet": { "name": "Bracelet", "slot": "trinket", "armor": 0.0, "value": 22, "weight": 0.1, "family": "metal" },
+		"amulet": { "name": "Amulet", "slot": "trinket", "armor": 0.0, "value": 35, "weight": 0.1, "family": "metal", "icon": "necklace" },
 		"backpack": { "name": "Backpack", "slot": "pack", "armor": 0.0, "value": 40, "weight": 2, "family": "leather", "icon": "leather" },
-		"relic_pickaxe": { "name": "Pickaxe", "slot": "trinket", "armor": 0.0, "value": 60, "weight": 3, "family": "trinket", "icon": "pickaxe", "tool": "mining" },
-		"relic_rod": { "name": "Fishing Rod", "slot": "trinket", "armor": 0.0, "value": 60, "weight": 3, "family": "trinket", "icon": "fishing_rod", "tool": "fishing" },
+		"relic_pickaxe": { "name": "Pickaxe", "slot": "pickaxe", "named": true, "armor": 0.0, "value": 60, "weight": 3, "layer": "pickaxe", "family": "trinket", "icon": "pickaxe", "tool": "mining" },
+		"relic_rod": { "name": "Fishing Rod", "slot": "fishing_rod", "named": true, "armor": 0.0, "value": 60, "weight": 3, "layer": "fishing_rod", "family": "trinket", "icon": "fishing_rod", "tool": "fishing" },
 		"quill": { "name": "Quill", "slot": "trinket", "armor": 0.0, "value": 50, "weight": 0.1, "family": "trinket", "icon": "deed" },
 		"thimble": { "name": "Thimble", "slot": "trinket", "armor": 0.0, "value": 50, "weight": 0.1, "family": "trinket", "icon": "ring" },
 		"plane": { "name": "Plane", "slot": "trinket", "armor": 0.0, "value": 50, "weight": 1, "family": "trinket", "icon": "battle_axe" },
@@ -60,7 +67,6 @@
 		"hearthstone": { "name": "Hearthstone", "slot": "trinket", "armor": 0.0, "value": 80, "weight": 0.5, "family": "trinket", "icon": "moonstone" },
 		"scales": { "name": "Scales", "slot": "trinket", "armor": 0.0, "value": 70, "weight": 1, "family": "trinket", "icon": "gold" },
 		"tankard": { "name": "Tankard", "slot": "trinket", "armor": 0.0, "value": 40, "weight": 1, "family": "trinket", "icon": "firefly_jar" },
-		"bracelet": { "name": "Bracelet", "slot": "wrist", "armor": 0.0, "value": 22, "weight": 0.1, "family": "metal" },
 		"_shields": "Shields go in the off hand (not with a two-handed weapon). armor adds to the hero's armour; parry scales how well Parrying works (a shield parries fully; a bare one-handed weapon at 40%). Forged from metal at the Blacksmith.",
 		"shield": { "name": "Shield", "slot": "offhand", "armor": 2.0, "parry": 1.0, "value": 40, "weight": 6, "layer": "shield", "family": "metal", "shield": true },
 		"_quivers": "Quivers go in the off hand beside a bow (a bow can't shoot without one) and never run dry. bow = { dmg: % more bow damage, speed: % faster shots, range: + tiles }. The plain Quiver is made of leather (Bowcraft at the Bowyer); the named ones are better.",
@@ -119,6 +125,6 @@
 		"leather": { "name": "Leather", "family": "leather", "power": 1.0, "value": 1.0, "difficulty": 0 },
 		"parchment": { "name": "Parchment", "family": "paper", "power": 1.0, "value": 1.0, "difficulty": 0 }
 	},
-	"_starting": "What a hero without a class starts in (classes override weapon and armor in archetypes.json; shirt, legs and feet are the same for all). An empty armor is no body armour: the traveller's clothes show.",
-	"starting": { "weapon": "sword:iron_ore", "armor": "", "shirt": "traveller_shirt:cloth", "legs": "traveller_legwear:cloth", "feet": "boots:leather" }
+	"_starting": "What a hero without a class starts in (classes put body armour in the chest slot over the traveller's shirt, which then goes to the bag; legs and feet are the same for all).",
+	"starting": { "weapon": "sword:iron_ore", "chest": "traveller_shirt:cloth", "legs": "traveller_legwear:cloth", "feet": "boots:leather" }
 }

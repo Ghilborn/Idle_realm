@@ -910,9 +910,12 @@ func show_bag(hero: Hero) -> void:
 	for id: String in bag.items:
 		if Gathering.is_gathering_tool(id):
 			tools.append(Inventory.item_name(id))
+	for tslot: String in Hero.TOOL_SLOTS:
+		if String(hero.equipment.get(tslot, "")) != "":
+			tools.append(Gear.name_of(String(hero.equipment[tslot])) + " (in use)")
 	if Gear.weapon_base(String(hero.equipment.get("weapon", ""))) == "battle_axe":
 		tools.append(Gear.name_of(String(hero.equipment["weapon"])) + " (wielded)")
-	var tl := _label("Tools: %s" % (", ".join(tools) if not tools.is_empty() else "none. Can't chop wood (needs a battle axe) or mine (needs a pickaxe) until one is bought."), 17)
+	var tl := _label("Tools: %s" % (", ".join(tools) if not tools.is_empty() else "none. Can't chop wood (needs a woodaxe) or mine (needs a pickaxe) until one is bought."), 17)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tl.modulate = Color(1, 1, 1, 0.8) if not tools.is_empty() else Color("ffb38a")
 	_bag_box.add_child(tl)
@@ -1117,7 +1120,7 @@ func _item_facts(hero: Hero, id: String, worn: bool) -> Array[String]:
 	else:
 		out.append("%d in the backpack" % int(hero.bag.items.get(id, 0)))
 	var g := Gear.parse(id)
-	if not g.is_empty() and g["slot"] == "weapon":
+	if not g.is_empty() and g["slot"] == "weapon" and not Gear.is_work_tool(id):
 		var dmg := Gear.weapon_damage(id)
 		var w := Combat.weapon(String(g["base"]))
 		out.append("Damage %d-%d · %.1f s per swing · %s" % [roundi(dmg[0]), roundi(dmg[1]),
@@ -1134,13 +1137,16 @@ func _item_facts(hero: Hero, id: String, worn: bool) -> Array[String]:
 		out.append("Carried in the off hand. Lets your hero cast spells.")
 	elif not g.is_empty() and Gear.armor_value(id) > 0.0:
 		out.append("Armor %.1f" % Gear.armor_value(id))
-	if not g.is_empty() and g["slot"] not in ["offhand", "trinket"]:
+	if not g.is_empty() and g["slot"] not in ["offhand", "trinket"] and not Gear.is_work_tool(id):
 		out.append("Made of %s" % String(g["mat"].get("name", "?")))
 	if Gathering.is_gathering_tool(id):
-		var kind := "mining" if id == "pickaxe" else "lumberjacking"
+		var kind := String(Gear.parse(id).get("def", {}).get("tool", "lumberjacking"))
 		var in_use := hero.tool_id(kind) == id
-		out.append("Tool for %s · %s" % [Skills.display_name(kind),
-			"%d / %d uses left" % [hero.tool_uses_left(kind), Hero.tool_uses_max()] if in_use else "fresh, %d uses" % Hero.tool_uses_max()])
+		if kind == "smithing":
+			out.append("Worn in the hammer slot; it does not wear out")
+		else:
+			out.append("Tool for %s · %s" % [Skills.display_name(kind),
+				"%d / %d uses left" % [hero.tool_uses_left(kind), Hero.tool_uses_max()] if in_use else "fresh, %d uses" % Hero.tool_uses_max()])
 	var metal := Crafting.metal_of(id)
 	if metal != "":
 		out.append("Smelted from %s; used by Blacksmithing" % Inventory.item_name(metal))
@@ -1756,8 +1762,8 @@ func _fit_safe_area() -> void:
 
 # --- Magic items in the bag (the player decides) -----------------------------------------
 
-const SLOT_NAMES := {"weapon": "Weapon", "offhand": "Off hand", "trinket": "Trinket", "ring2": "Ring", "pack": "Pack", "armor": "Body", "shirt": "Shirt", "legs": "Legs", "hands": "Hands", "head": "Head", "feet": "Feet",
-	"back": "Back", "waist": "Waist", "ring": "Ring", "neck": "Neck", "wrist": "Wrist"}
+const SLOT_NAMES := {"weapon": "Main hand", "pickaxe": "Pickaxe", "fishing_rod": "Fishing Rod", "woodaxe": "Woodaxe", "hammer": "Smith Hammer", "offhand": "Off hand", "trinket": "Trinket", "ring2": "Ring", "pack": "Pack", "chest": "Chest", "legs": "Legs", "hands": "Hands", "head": "Head", "feet": "Feet",
+	"back": "Back", "waist": "Waist", "ring": "Ring"}
 
 
 func _small_button(text: String, on_press: Callable) -> Button:
@@ -2413,7 +2419,7 @@ func show_orders(hero: Hero) -> void:
 	_orders_box.add_child(HSeparator.new())
 	# 4. Preferences.
 	_orders_section("Preferences", "")
-	_dropdown("Weapon", [["", "Free control", true], ["swords", "Swords", true], ["maces", "Maces", true], ["bows", "Bows", true], ["magic", "Magic", true]],
+	_dropdown("Main hand", [["", "Free control", true], ["swords", "Swords", true], ["maces", "Maces", true], ["bows", "Bows", true], ["magic", "Magic", true]],
 		String(_orders.get("weapon", "")), "", func(k: String) -> void:
 			_orders["weapon"] = k
 			_emit_orders())

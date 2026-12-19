@@ -38,6 +38,7 @@ import kit4_solid as KS  # noqa: E402
 import wall3d as W  # noqa: E402
 
 STUB = 24 / 78.3837
+VOXEL = bool(os.environ.get("K4_VOXEL"))      # render voxelised (kit4_voxel) instead of the smooth 3D solids
 WIN = dict(kind="window", s0=-0.26, s1=0.26, z0=0.98, z1=1.76)
 DOOR = dict(kind="door", s0=-W.DOOR_W / 2, s1=W.DOOR_W / 2, z0=W.PL, z1=W.PL + W.DOOR_H)
 
@@ -332,7 +333,26 @@ def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samp
     for r in own_r:
         ctx_r = _rects_sub(ctx_r, r)
     objs, lo_hi = [], []
-    for (solids, sheets, glow) in ((part.solids, part.sheets, False), (part.glow, [], True)):
+    if VOXEL:
+        # voxelised (kit4_voxel): the piece and its context on the kit v3 lattice, drawn as kit3 voxels
+        import kit4_voxel as KV
+        rects = [(r[0] - cx, r[1] - cx, r[2] - cy, r[3] - cy) for r in own_r]
+        F = KV.to_field([part], [ctx_part] if ctx_part is not None else [], rects, offset=off, seed=abs(hash(pid)) % 97)
+        if F is not None:
+            objs, _nf = KR.make_objects(F)
+            for ob in objs:
+                if ob.pass_index != 1:
+                    ob.visible_camera = False
+            cut = KV.cut_object(F)
+            if cut is not None:
+                objs.append(cut)
+            ho = KV.hold_object([part], own_r, off)
+            if ho is not None:
+                objs.append(ho)
+            b = F.bounds([1])
+            if b is not None:
+                lo_hi.append(b)
+    for (solids, sheets, glow) in (() if VOXEL else ((part.solids, part.sheets, False), (part.glow, [], True))):
         if not solids and not sheets:
             continue
         bm = KS.to_bmesh(solids, sheets)

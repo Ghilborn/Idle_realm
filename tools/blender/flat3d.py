@@ -27,6 +27,15 @@ PIER_CAP = 0.08
 SLAB_T = 0.06        # deck paving
 
 
+def _st(style):
+    """The wall style's palette for a flat roof. Adobe has no stone: its parapets, piers and deck are mud plaster, in
+    long soft-edged runs with no joints and no chips (a plastered earth roof, as pueblo houses have)."""
+    st = W.STYLES[style]
+    if "stone" in st:
+        return st
+    return dict(st, stone="#ddd0ba", mortar="#c2b398", tone=0.05, bev=0.045, fjoint=0.0, fchip=0.0, fbev=0.04)
+
+
 def _tone(st, *k):
     return (hsh(*k) - 0.5) * st.get("tone", 0.12) * 1.1
 
@@ -55,8 +64,9 @@ def _rect_minus(r, holes):
 def deck(style, x0, x1, y0, y1, z, part, seed=2.0, holes=()):
     """Paving in running bond, rows along x (0.25 deep, slabs 0.5 long, every other row shifted half a slab), periodic
     per cell so any two deck pieces meet; a mortar bed under it."""
-    st = W.STYLES[style]
-    stone, joint = st["stone"], 0.014
+    st = _st(style)
+    stone, joint = st["stone"], st.get("fjoint", 0.014)
+    chip = st.get("fchip", 1.0)
     rows = int(round((y1 - y0) / 0.25))
     for j in range(rows):
         ya = y0 + j * 0.25
@@ -75,12 +85,12 @@ def deck(style, x0, x1, y0, y1, z, part, seed=2.0, holes=()):
                 if p1 - p0 < 0.01 or q1 - q0 < 0.01:
                     continue
                 if (p0, p1, q0, q1) == whole:
-                    cs = [(0.003 + hsh(ii, jj, q, 3) * 0.014) if hsh(ii, jj, q, 7) < 0.4 else 0.0 for q in range(4)]
+                    cs = [(0.003 + hsh(ii, jj, q, 3) * 0.014) if hsh(ii, jj, q, 7) < 0.4 * chip else 0.0 for q in range(4)]
                 else:
                     cs = [0.0] * 4
                 pl = W.chipped(p1 - p0, q1 - q0, *cs)
                 part.solids.append(Solid(((p0 + p1) / 2, (q0 + q1) / 2, zt - SLAB_T / 2), np.eye(3), pl, SLAB_T / 2, col,
-                                         KM.K_STONE, hsh(ii, jj, 11), bev=min(st.get("bev", 0.02), 0.018)))
+                                         KM.K_STONE, hsh(ii, jj, 11), bev=min(st.get("bev", 0.02), st.get("fbev", 0.018))))
     for (p0, p1, q0, q1) in _rect_minus((x0, x1, y0, y1), holes):
         part.solids.append(box(((p0 + p1) / 2, (q0 + q1) / 2, z - SLAB_T - 0.01), (p1 - p0, q1 - q0, 0.02),
                                srgb_lin(st["mortar"]), KM.K_STONE, bev=0.0))
@@ -88,7 +98,8 @@ def deck(style, x0, x1, y0, y1, z, part, seed=2.0, holes=()):
 
 def _course(wf, st, s0, s1, z0, z1, t0, t1, blen, seed, part, tone_k=1.0):
     """A run of dressed blocks between s0..s1 (lengths ~blen, joints repeating every unit), z0..z1, t0..t1."""
-    joint = 0.014
+    joint = st.get("fjoint", 0.014)
+    chip = st.get("fchip", 1.0)
     n = max(1, int(round(1.0 / blen)))
     step = 1.0 / n
     a = np.floor(s0)
@@ -105,18 +116,18 @@ def _course(wf, st, s0, s1, z0, z1, t0, t1, blen, seed, part, tone_k=1.0):
         s, e = cuts[i], cuts[i + 1]
         k = int(round((s % 1.0) * n))
         col = srgb_lin(st["stone"], _tone(st, k, seed, 3) * tone_k)
-        cs = [(0.003 + hsh(k, q, seed) * 0.01) if hsh(k, q, 5, seed) < 0.35 else 0.0 for q in range(4)]
+        cs = [(0.003 + hsh(k, q, seed) * 0.01) if hsh(k, q, 5, seed) < 0.35 * chip else 0.0 for q in range(4)]
         pl = W.chipped(e - s - joint, z1 - z0, *cs)
         c = wf.p((s + e) / 2, (t0 + t1) / 2, (z0 + z1) / 2)
         part.solids.append(Solid(c, wf.R("U"), pl, (t1 - t0) / 2, col, KM.K_STONE, hsh(k, seed, 9),
-                                 bev=min(st.get("bev", 0.02), 0.016)))
+                                 bev=min(st.get("bev", 0.02), st.get("fbev", 0.016))))
 
 
 def parapet(style, A, U, N, length, z, part, seed=7.0, cornice=True, inner_start=False):
     """A parapet run from A along U (its dressed face toward N), its ends running through the corner piers.
     inner_start: A is an inside corner where another run (along N) stands: this one starts at that run's face, its
     coping and cornice past the other's (overlapping stone there lit black: each face shadowed the other)."""
-    st = W.STYLES[style]
+    st = _st(style)
     T = st["T"]
     zt = z + PH - COPE_H
     e = T / 2 + 0.02
@@ -125,7 +136,10 @@ def parapet(style, A, U, N, length, z, part, seed=7.0, cornice=True, inner_start
     s_cope = e + T / 2 + COPE_OUT + 0.002 if inner_start else 0.0
     s_corn = e + T / 2 + CORN_OUT + 0.002 if inner_start else 0.0
     w2 = W.WF(wf.p(s_wall, 0, 0) * np.array([1, 1, 0]), U, N)
-    part.add(W.wall(style, w2.A, U, N, length + 2 * e - s_wall, z, zt, [], (0.0, 0.0), seed=seed))
+    wp = W.wall(style, w2.A, U, N, length + 2 * e - s_wall, z, zt, [], (0.0, 0.0), seed=seed)
+    if W.STYLES[style]["body"] == "adobe":     # (no roof beams through a parapet: the vigas stay under the roof)
+        wp.solids = [s for s in wp.solids if s.kind != KM.K_WOOD]
+    part.add(wp)
     # the coping: long flat stones over the top, standing out past both faces
     _course(wf, st, s_cope, length + 2 * e, zt, zt + COPE_H, -T / 2 - COPE_OUT, T / 2 + COPE_OUT, 0.5, seed + 1, part, 0.8)
     if cornice:   # a course standing out at the parapet's foot, over the wall below (the outer face only)
@@ -135,7 +149,7 @@ def parapet(style, A, U, N, length, z, part, seed=7.0, cornice=True, inner_start
 
 def pier(style, x, y, z, part, seed=11.0):
     """A square corner pier of stacked blocks, from the cornice to above the parapet, with a cap stone."""
-    st = W.STYLES[style]
+    st = _st(style)
     top = z + PH + PIER_UP
     zc = z          # (from the deck up: a foot below it showed as a dark rim inside the back corner)
     hw = PIER_W / 2
@@ -150,12 +164,12 @@ def pier(style, x, y, z, part, seed=11.0):
         z1 = zz + h
         col = srgb_lin(st["stone"], _tone(st, k, seed, x, y))
         out = 0.012 if k == 0 else 0.0
-        cs = [(0.004 + hsh(k, q, seed) * 0.012) if hsh(k, q, 3) < 0.5 else 0.0 for q in range(4)]
+        cs = [(0.004 + hsh(k, q, seed) * 0.012) if hsh(k, q, 3) < 0.5 * st.get("fchip", 1.0) else 0.0 for q in range(4)]
         pl = W.chipped(PIER_W + 2 * out, z1 - zz - 0.014, *cs)
         # two crossing slabs make the block (chips on its vertical edges show from both faces)
         part.solids.append(Solid((x, y, (zz + z1) / 2), np.stack([np.array([1.0, 0, 0]), np.array([0, 0, 1.0]),
                                                                   np.array([0, -1.0, 0])]),
-                                 pl, hw + out, col, KM.K_STONE, hsh(k, seed, 7), bev=min(st.get("bev", 0.02), 0.018)))
+                                 pl, hw + out, col, KM.K_STONE, hsh(k, seed, 7), bev=min(st.get("bev", 0.02), st.get("fbev", 0.018))))
         zz = z1
         k += 1
     cw = PIER_W + 0.08
@@ -186,7 +200,7 @@ def hatch_hole(cx, cy, axis):
 def hatch(style, cx, cy, axis, z, part, seed=4.0):
     """A roof hatch: a stone kerb round the opening, the shaft lined in the wall stone, a wooden stair coming up to
     the far edge, and the plank lid standing open on its hinges along the side away from the camera."""
-    st = W.STYLES[style]
+    st = _st(style)
     x0, x1, y0, y1 = hatch_hole(cx, cy, axis)
     Z = np.array([0, 0, 1.0])
     # local frame: a along the stair (0 at the near edge, growing away from the camera), b across; Ub x Z = -Ua

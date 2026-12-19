@@ -32,6 +32,7 @@ STYLE = None        # --style=<wall3d style>: render the gable wall columns (g* 
 
 
 GABLE_CUT = 0.11     # a gable wall stops this far under the roof's top (just under the barge board, 0.13 deep)
+VOXEL = bool(os.environ.get("K4_VOXEL"))      # render voxelised (kit4_voxel) instead of the smooth 3D covering
 BACK_RUN = 0.45      # how far a gable runs on past the back wall (the back eave's overhang)
 
 
@@ -168,6 +169,7 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
         m_own &= ~RS.xy_masks(R, ex)
     parts = []
     gable_objs = None
+    gp_voxel = None
     rim = src == "rim"           # the roof over a gable column (the game never draws a slope facing away)
     if rim:
         own = gable_own(pid, own)
@@ -176,10 +178,13 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
         if os.environ.get("K4_DBG"):
             print("DBG", pid, "own", own, "centre", centre, "fills", cal.fills, flush=True)
         gp = gable3d(cal, STYLE, cal.attic)
-        gp_all = gp.solids + gp.glow
-        bm = KS.to_bmesh(gp_all, gp.sheets)
-        cut_under_roof(bm, cal.specs, GABLE_CUT)
-        gable_objs = bm
+        if VOXEL:
+            gp_voxel = gp
+        else:
+            gp_all = gp.solids + gp.glow
+            bm = KS.to_bmesh(gp_all, gp.sheets)
+            cut_under_roof(bm, cal.specs, GABLE_CUT)
+            gable_objs = bm
         Rw = None
     if Rw is not None:
         o_w = RS.copy.copy(Rw)
@@ -259,7 +264,43 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
     ctx_r = [big]
     for r in own_r:
         ctx_r = R3.rects_sub(ctx_r, r)
-    if dormer:
+    if VOXEL:
+        # voxelised (kit4_voxel): the covering and (gable sheets) the 3D gable wall, on the kit v3 lattice
+        import kit4_voxel as KV
+        if dormer:
+            mine, rest = [p for p in prisms if p.tag == 1], [p for p in prisms if p.tag != 1]
+        else:
+            mine, rest = prisms, []
+        own_parts, ctx_parts, rects = [], [], own_r
+        if gp_voxel is not None:
+            planes = []
+            for sp_ in cal.specs:
+                for pl in R3.spec_planes(sp_):
+                    planes.append((pl[0], pl[1], pl[0] * cx + pl[1] * cy + pl[2] - GABLE_CUT + shift))
+            own_parts.append(KV.Bag(gp_voxel.solids, gp_voxel.sheets, gp_voxel.glow, clip_z=planes))
+            ctx_parts.append(KV.Bag(mine + rest))
+            rects = [gable_own(pid, own)]
+        elif src in ("roof", "both", "rim"):
+            own_parts.append(KV.Bag(mine))
+            ctx_parts.append(KV.Bag(rest))
+        else:
+            ctx_parts.append(KV.Bag(mine + rest))
+        rects = [(r[0] - cx, r[1] - cx, r[2] - cy, r[3] - cy) for r in rects]
+        F2 = KV.to_field(own_parts, ctx_parts, rects, offset=off, seed=abs(hash(pid)) % 97)
+        if F2 is not None:
+            o2, _nf = KR.make_objects(F2)
+            for ob in o2:
+                if ob.pass_index != 1:
+                    ob.visible_camera = False
+            objs += o2
+            cut = KV.cut_object(F2)
+            if cut is not None:
+                objs.append(cut)
+            b = F2.bounds([1])
+            if b is not None:
+                lo_hi.append(b)
+        bm_own = bm_ctx = bm_ctx2 = None
+    elif dormer:
         mine = [p for p in prisms if p.tag == 1]
         rest = [p for p in prisms if p.tag != 1]
         bm_mine = R3.to_bmesh(mine)

@@ -19,7 +19,8 @@ Blender runs as a Python module (CPU, no GPU needed). Run the commands below fro
 - **A** (`timber brick log`):
   for s in timber brick log; do $PY tools/blender/kit4_walls.py -- $OUT --style=$s --samples=48;
   $PY tools/blender/kit4_roofset.py -- $OUT --style=$s --samples=48 --only=$G; done
-- **B** (`sandstone marble fieldstone`): the same loop over `sandstone marble fieldstone`.
+- **B** (`sandstone marble fieldstone`, plus the flat roofs): the same loop over `sandstone marble fieldstone`, then
+  `for s in stone sandstone; do $PY tools/blender/kit4_walls.py -- $OUT --flat --style=$s --samples=48; done`.
 - **C** (`limestone bluestone greybrick`, plus the stone gables): the same loop over `limestone bluestone
   greybrick`, then `$PY tools/blender/kit4_roofset.py -- $OUT --style=stone --samples=48 --only=$G`.
 - **D** (`plank adobe`, plus the whole-house previews): the same loop over `plank adobe`, then
@@ -33,7 +34,8 @@ Each wall sheet takes about 4 minutes and each gable sheet about 3 on 4 CPU core
 
 Copy, for share X, into `/mnt/project-files/idle-realm/kit4-render/X/`:
 `assets/rendered/kit4/walls4_<style>{,_glow,_shadow}.{png,json}` and
-`assets/rendered/kit4/roofs_steep_gables_<style>{,_shadow}.{png,json}` for each of its styles (D also
+`assets/rendered/kit4/roofs_steep_gables_<style>{,_shadow}.{png,json}` for each of its styles (B also
+`roofs_flat_{stone,sandstone}{,_shadow}.{png,json}`; D also
 `build/k4/houses/house_*.png`). Commit and push nothing: the kit's thread checks the sheets, merges them into
 `assets/rendered/kit4/`, writes their import settings (`python tools/blender/kit_imports.py --v4`) and pushes.
 

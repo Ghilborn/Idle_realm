@@ -135,6 +135,62 @@ def jobs(style):
     return J
 
 
+FLAT_N = 5     # the calibration flat roof is FLAT_N x FLAT_N cells (the plain deck cell two cells from any parapet)
+
+
+def flat_jobs(style):
+    """Sheet roofs_flat_<style> (all pieces anchored at the storey top, W.TOP):
+        flat_deck, flat_deck_<sides>      one cell of paving; <sides> (ny, px, py, nx, and corners like ny_px) name the
+                                          parapets beside it, which only cast their shadows on it
+        parapet_L, parapet_R              the front runs (along x facing -y, along y facing +x): outer face, coping,
+                                          cornice; anchored at the edge midpoint like the walls
+        parapet_back_L, parapet_back_R    the back runs (the far +y and -x edges): their inner face over the deck
+        pier_front, pier_left, pier_right, pier_back
+                                          the corner piers (vertex pieces) at +x-y, -x-y, +x+y, -x+y"""
+    import flat3d as F
+
+    cache = {}
+
+    def roof():
+        if "r" not in cache:
+            cache["r"] = F.flat_roof(style, FLAT_N)
+        return cache["r"]
+
+    def pick(vis):
+        r = roof()
+        a, b = W.Part(), W.Part()
+        for k, p in r.items():
+            (a if k in vis else b).add(p)
+        return a, b
+
+    h = FLAT_N / 2.0
+    J = []
+    for sx in (-1, 0, 1):
+        for sy in (-1, 0, 1):
+            sides = ([("ny" if sy < 0 else "py")] if sy else []) + ([("px" if sx > 0 else "nx")] if sx else [])
+            pid = "flat_deck" + "".join("_" + s for s in sides)
+            cx, cy = sx * (h - 0.5), sy * (h - 0.5)
+            own = (cx - 0.5, cx + 0.5, cy - 0.5, cy + 0.5)
+            if sx and sy:     # a corner cell: not the paving under the pier (it only showed as a dark rim at its foot)
+                p = F.PIER_W / 2 - 0.03
+                own = _rects_sub([own], (sx * h - p, sx * h + p, sy * h - p, sy * h + p))
+            J.append((pid, lambda: pick({"deck"}), own, W.TOP, "cell", (cx, cy)))
+    band = 0.75
+    for pid, key, (cx, cy), facing in (("parapet_L", "par_ny", (0.0, -h), "L"), ("parapet_R", "par_px", (h, 0.0), "R"),
+                                       ("parapet_back_L", "par_py", (0.0, h), "L"),
+                                       ("parapet_back_R", "par_nx", (-h, 0.0), "R")):
+        if facing == "L":
+            own = (cx - 0.5, cx + 0.5, cy - band, cy + band)
+        else:
+            own = (cx - band, cx + band, cy - 0.5, cy + 0.5)
+        J.append((pid, lambda key=key: pick({key}), own, W.TOP, "edge", (cx, cy)))
+    q = F.PIER_W / 2 + 0.12
+    for pid, (cx, cy) in (("pier_front", (h, -h)), ("pier_left", (-h, -h)), ("pier_right", (h, h)), ("pier_back", (-h, h))):
+        J.append((pid, lambda: pick({"piers", "par_ny", "par_px", "par_py", "par_nx"}), (cx - q, cx + q, cy - q, cy + q),
+                  W.TOP, "vertex", (cx, cy)))
+    return J
+
+
 def floor_jobs():
     J = []
     for k in W.FLOORS:
@@ -208,11 +264,16 @@ def stair_l_jobs():
 def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samples=48, tmp="", fx=True):
     t0 = time.time()
     part = builder()
+    ctx_part = None
+    if isinstance(part, tuple):        # (the piece's part, a part that is only context: unseen, casting shadows)
+        part, ctx_part = part
     cx, cy = centre
     off = (-cx, -cy, -base_z)
     big = (-6.0, 6.0, -6.0, 6.0)
-    own_r = [own]
-    ctx_r = _rects_sub([big], own)
+    own_r = list(own) if isinstance(own, list) else [own]      # (a list: the union of several rects)
+    ctx_r = [big]
+    for r in own_r:
+        ctx_r = _rects_sub(ctx_r, r)
     objs, lo_hi = [], []
     for (solids, sheets, glow) in ((part.solids, part.sheets, False), (part.glow, [], True)):
         if not solids and not sheets:
@@ -230,6 +291,14 @@ def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samp
             if ob is not None:
                 objs.append(ob)
         bm.free()
+    if ctx_part is not None and (ctx_part.solids or ctx_part.sheets):
+        import bmesh
+        bm = KS.to_bmesh(ctx_part.solids, ctx_part.sheets)
+        bmesh.ops.translate(bm, verts=list(bm.verts), vec=off)
+        ob = KS.to_object(bm, f"{pid}_ctx", 2, False)
+        bm.free()
+        if ob is not None:
+            objs.append(ob)
     if not lo_hi:
         KR.clear(objs, [])
         return None
@@ -238,6 +307,8 @@ def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samp
     shift = -base_z
     # cell pieces (floors, stairs) sit on the ground plane itself: keep the bounce and catcher planes just below
     low = 0.06 if kind == "cell" else 0.0
+    if pid.startswith(("flat_", "parapet_", "pier_")):
+        low = 0.14         # a flat roof's pieces reach below the deck (slabs, cornice, pier foot): keep the planes under them
     KR.RIG["bounce"].location.z = shift - low
     KR.RIG["ground"].location.z = shift - low
     win = KR.win_of(KR.corners(lo, hi))
@@ -294,6 +365,9 @@ def main():
         sheet, J = "floors4", [j + ((0.0, 0.0),) for j in floor_jobs()]
     elif "stairs-l" in o:
         sheet, J = "stairs4_l", stair_l_jobs()
+    elif "flat" in o:
+        style = o.get("style", "stone")
+        sheet, J = f"roofs_flat_{style}", flat_jobs(style)
     elif "stairs" in o:
         sheet, J = "stairs4", stair_jobs()
     else:

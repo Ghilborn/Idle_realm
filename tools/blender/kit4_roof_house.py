@@ -3,6 +3,7 @@ scale 2.0 sheets, ground shadow sprites, painter order far to near), so two shee
 
     python tools/blender/kit4_roof_house.py <out.png> <sheet dir> [<sheet dir> ...] [--sheet=roofs_steep]
         [--walls=assets/rendered/buildings3] [--wsheet=walls_common] [--gsheet=roofs_steep_gables_<style>] [--w=4] [--d=4]
+        [--flat=roofs_flat_<style>: a flat roof with parapets from that sheet, in the walls folder]
 
 House: w cells along x (ridge x), d cells deep (an even number), one common storey, door and windows on the front
 (-y) side, the gable end on +x. Needs only numpy and Pillow.
@@ -81,6 +82,23 @@ def plan(W, Dp, step_px):
     for (u, v) in ((0, 0), (W, 0), (W, Dp)):
         P.append(("w", "plinth_corner", u, v, 0, (0, u - v + 0.25)))
         P.append(("w", "post_outer", u, v, 0, (0, u - v + 0.3)))
+    if FLAT[0]:
+        # a flat roof (roofs_flat_<style>, anchored at the storey top): every deck cell first, then the parapets in
+        # the walls' order (by u - v), then the corner piers (each pier piece redraws the parapet ends in front of it)
+        zt = TOP
+        for i in range(W):
+            for j in range(Dp):
+                sides = (["ny"] if j == 0 else ["py"] if j == Dp - 1 else []) + (["px"] if i == W - 1 else ["nx"] if i == 0 else [])
+                P.append(("f", "flat_deck" + "".join("_" + x for x in sides), i + 0.5, j + 0.5, zt, (1, i - j)))
+        for i in range(W):
+            P.append(("f", "parapet_L", i + 0.5, 0, zt, (2, i + 0.5)))
+            P.append(("f", "parapet_back_L", i + 0.5, Dp, zt, (2, i + 0.5 - Dp)))
+        for j in range(Dp):
+            P.append(("f", "parapet_R", W, j + 0.5, zt, (2, W - j - 0.5)))
+            P.append(("f", "parapet_back_R", 0, j + 0.5, zt, (2, -j - 0.5)))
+        for (nm, u, v) in (("pier_front", W, 0), ("pier_left", 0, 0), ("pier_right", W, Dp), ("pier_back", 0, Dp)):
+            P.append(("f", nm, u, v, zt, (3, u - v)))
+        return P
     half = Dp // 2
     S = 2.0 * step_px
     roof = []
@@ -106,6 +124,7 @@ def plan(W, Dp, step_px):
 
 
 WSHEET = ["walls_common"]
+FLAT = [""]            # --flat=roofs_flat_<style>: a flat roof from that sheet (in the walls folder) instead
 GSHEET = [""]          # --gsheet: gable wall columns from their own sheet (kit4_roofset --style)
 
 
@@ -113,7 +132,7 @@ def compose(d, sheet, walls_dir, W, Dp):
     rs, ws = Sheets(d), Sheets(walls_dir)
     step_px = float(rs.idx.get(sheet, {}).get("step_px", 0)) or None
     rs.get(sheet, "rx_mid")
-    step_px = float(rs.idx[sheet].get("step_px", 39.19))
+    step_px = float(rs.idx[sheet].get("step_px", 39.19)) if not FLAT[0] else 0.0
     Hc, Wc = 900, 1100
     ox, oy = 260, 700
     img = np.zeros((Hc, Wc, 3), np.float32) + GROUND
@@ -121,13 +140,15 @@ def compose(d, sheet, walls_dir, W, Dp):
     def get(k, pid):
         if k == "w":
             return ws.get(WSHEET[0], pid)
+        if k == "f":
+            return ws.get(FLAT[0], pid)
         if pid.startswith("g") and GSHEET[0] and not pid.endswith("_rim"):
             return rs.get(GSHEET[0], pid)
         return rs.get(sheet, pid)
     gshift = None
     for (k, pid, u, v, z, _o) in pl:          # ground shadows first
-        sh = ws if k == "w" else rs
-        sn = (WSHEET[0] if k == "w" else sheet) + "_shadow"
+        sh = ws if k in "wf" else rs
+        sn = (WSHEET[0] if k == "w" else FLAT[0] if k == "f" else sheet) + "_shadow"
         im, m = sh.get(sn, pid + "_ground")
         if im is not None:
             gs = sh.idx[sn].get("ground_shift", [0, 0])
@@ -154,6 +175,7 @@ def main():
     W, Dp = int(o.get("w", 4)), int(o.get("d", 4))
     WSHEET[0] = o.get("wsheet", "walls_common")
     GSHEET[0] = o.get("gsheet", "")
+    FLAT[0] = o.get("flat", "")
     ims = [compose(d, sheet, walls, W, Dp) for d in dirs]
     row = np.concatenate([np.concatenate([i, np.zeros((i.shape[0], 8, 3), np.float32) + 0.1], 1) for i in ims], 1)
     Image.fromarray((np.clip(row, 0, 1) * 255).astype(np.uint8)).save(out)

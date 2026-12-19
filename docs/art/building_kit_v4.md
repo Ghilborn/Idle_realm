@@ -66,6 +66,15 @@ every exposed piece of wood, roofs without parallel ridges, nothing into the gam
   board. The gable wall now runs on under the back eave (`BACK_RUN` 0.45 in `kit4_roofset.py`) and stops 0.11 under
   the roof's top (`GABLE_CUT`, just under the 0.13 barge board) instead of 0.22, so it meets the barge board.
   Only `gx_dn0` / `gy_dn0` change (in every style's gable sheet).
+- **Owner 2026-12-19 (late), preview:** flat roofs for the stone and sandstone styles (owner's reference: a paved
+  roof behind a low wall with taller corner posts), sheet `roofs_flat_<style>` (`kit4_walls.py --flat --style=<s>`,
+  model in `flat3d.py`), every piece anchored at the storey top: `flat_deck` and `flat_deck_<sides>` (one cell of
+  running-bond paving; `<sides>` from ny, px, py, nx and the corners name the parapets beside it, which only cast
+  their shadows on it), `parapet_L` / `parapet_R` (front runs: outer face, coping, a cornice course at the foot),
+  `parapet_back_L` / `parapet_back_R` (the far +y and -x runs, their inner face), `pier_front|left|right|back` (the
+  corner piers). Draw order: all deck cells, then parapets by u + v like walls, then the piers (each pier piece
+  redraws the parapet ends in front of it). Compose check: `kit4_roof_house.py ... --flat=roofs_flat_<style>`.
+  Not yet: inner (concave) corners for L-shaped plans, a roof hatch with stairs, other styles.
 - **Depth:** every stone, brick, log, board and timber is a bevelled solid; stucco is a displaced relief sheet; mortar
   sits back; stones and bricks have random chipped corners and rounded edges; quoins run through the wall at
   corners. Patterns repeat every cell so pieces cut on cell edges meet.

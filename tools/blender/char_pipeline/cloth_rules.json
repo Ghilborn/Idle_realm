@@ -1,0 +1,349 @@
+{
+ "_doc": "cloth_bake.py rules per outfit: piece = the detailed skirt; driver cone (rows, segs, shell fraction of the inner skirt layer, clear m from the body, top_z = waistline), cloth = Blender Cloth settings; blend_z = [z above which only the armature skin, z below which only the driver].",
+ "magic": {
+  "piece": "f_legs_magic",
+  "top_z": 1.16,
+  "rows": 28,
+  "segs": 64,
+  "shell": 0.85,
+  "clear": 0.025,
+  "pin_rows": 5,
+  "cloth": {
+   "quality": 12,
+   "mass": 0.35,
+   "air": 2.0,
+   "tension": 80,
+   "compression": 80,
+   "shear": 60,
+   "bending": 100,
+   "damping": 15,
+   "collision_dist": 0.015,
+   "collision_quality": 8,
+   "friction": 0.1,
+   "bend_damping": 2
+  },
+  "blend_z": [
+   1.26,
+   1.22
+  ],
+  "hem_follow": {
+   "leg_max": 0.4,
+   "power": 1.0,
+   "half_width": 5.0,
+   "pin": 0.9
+  },
+  "kin": {
+   "leg_max": 0.75,
+   "power": 1.0,
+   "half_width": 0.14,
+   "centre_width": 0.07,
+   "centre_keep": 0.35,
+   "clear": 0.02,
+   "hang": 0.8,
+   "spread": 16,
+   "relax": 6,
+   "iters": 6,
+   "pin_rows": 1,
+   "legs_bottom": -1.0,
+   "max_push": 0.4,
+   "pin_ramp": 2,
+   "dir": "radial",
+   "clips": {
+    "Roll_Dodge": {
+     "weights": "body",
+     "wsmooth": 30,
+     "dir": "normal",
+     "max_push": 0.06,
+     "hang": 0.5,
+     "pin_rows": 2,
+     "pin_ramp": 2
+    }
+   },
+   "top_body": [
+    3,
+    9
+   ],
+   "cap_power": 0.3
+  }
+ },
+ "fancy3": {
+  "piece": "f_legs_fancy3",
+  "top_z": 1.11,
+  "rows": 28,
+  "segs": 64,
+  "shell": 0.85,
+  "clear": 0.025,
+  "pin_rows": 5,
+  "cloth": {
+   "quality": 12,
+   "mass": 0.3,
+   "air": 2.0,
+   "tension": 80,
+   "compression": 80,
+   "shear": 60,
+   "bending": 100,
+   "damping": 15,
+   "collision_dist": 0.015,
+   "collision_quality": 8,
+   "friction": 0.1,
+   "bend_damping": 2
+  },
+  "blend_z": [
+   1.21,
+   1.17
+  ],
+  "hem_follow": {
+   "leg_max": 0.4,
+   "power": 1.0,
+   "half_width": 5.0,
+   "pin": 0.9
+  },
+  "kin": {
+   "leg_max": 0.75,
+   "power": 1.0,
+   "half_width": 0.14,
+   "centre_width": 0.07,
+   "centre_keep": 0.35,
+   "clear": 0.02,
+   "hang": 0.8,
+   "spread": 16,
+   "relax": 6,
+   "iters": 6,
+   "pin_rows": 1,
+   "legs_bottom": -1.0,
+   "max_push": 0.4,
+   "pin_ramp": 2,
+   "dir": "radial",
+   "clips": {
+    "Roll_Dodge": {
+     "weights": "body",
+     "wsmooth": 30,
+     "dir": "normal",
+     "max_push": 0.06,
+     "hang": 0.5,
+     "pin_rows": 2,
+     "pin_ramp": 2
+    }
+   },
+   "top_body": [
+    3,
+    9
+   ],
+   "cap_power": 0.3
+  }
+ },
+ "brothel": {
+  "piece": "f_legs_brothel",
+  "top_z": 1.125,
+  "rows": 22,
+  "segs": 64,
+  "shell": 0.85,
+  "clear": 0.025,
+  "pin_rows": 5,
+  "cloth": {
+   "quality": 12,
+   "mass": 0.4,
+   "air": 2.0,
+   "tension": 60,
+   "compression": 60,
+   "shear": 30,
+   "bending": 60,
+   "damping": 15,
+   "collision_dist": 0.015,
+   "collision_quality": 8,
+   "friction": 0.1,
+   "bend_damping": 2
+  },
+  "blend_z": [
+   1.255,
+   1.215
+  ],
+  "hem_follow": {
+   "leg_max": 1.0,
+   "power": 1.2,
+   "half_width": 5.0,
+   "pin": 0.9
+  },
+  "kin": {
+   "leg_max": 0.75,
+   "power": 1.0,
+   "half_width": 0.14,
+   "centre_width": 0.07,
+   "centre_keep": 0.35,
+   "clear": 0.02,
+   "hang": 0.94,
+   "spread": 24,
+   "relax": 6,
+   "iters": 6,
+   "pin_rows": 1,
+   "legs_bottom": -1.0,
+   "max_push": 0.6,
+   "pin_ramp": 2,
+   "dir": "radial",
+   "clips": {
+    "Roll_Dodge": {
+     "weights": "body",
+     "wsmooth": 30,
+     "dir": "normal",
+     "max_push": 0.06,
+     "hang": 0.5,
+     "pin_rows": 2,
+     "pin_ramp": 2
+    }
+   },
+   "top_body": [
+    5,
+    10
+   ]
+  }
+ },
+ "farmer": {
+  "piece": "f_waist_farmer",
+  "top_z": 1.08,
+  "rows": 24,
+  "segs": 64,
+  "shell": 0.95,
+  "clear": 0.02,
+  "pin_rows": 5,
+  "cloth": {
+   "quality": 12,
+   "mass": 0.6,
+   "air": 2.0,
+   "tension": 120,
+   "compression": 120,
+   "shear": 100,
+   "bending": 120,
+   "damping": 30,
+   "collision_dist": 0.015,
+   "collision_quality": 8,
+   "friction": 0.1,
+   "bend_damping": 10,
+   "pin_stiffness": 5.0
+  },
+  "blend_z": [
+   1.12,
+   1.04
+  ],
+  "hem_follow": {
+   "leg_max": 1.0,
+   "power": 1.2,
+   "half_width": 5.0,
+   "pin": 0.9
+  },
+  "kin_plates": {
+   "mode": "plates",
+   "hinge_z": 1.04,
+   "split_y": 0.05,
+   "split_blend": 0.06,
+   "clear": 0.02,
+   "max_deg": 110,
+   "legs_bottom": 0.0,
+   "twist": false
+  },
+  "kin_r12": {
+   "leg_max": 0.85,
+   "power": 1.0,
+   "half_width": 0.14,
+   "centre_width": 0.08,
+   "centre_keep": 0.5,
+   "clear": 0.01,
+   "hang": 0.97,
+   "spread": 6,
+   "relax": 10,
+   "iters": 6,
+   "pin_rows": 1,
+   "pin_ramp": 2,
+   "legs_bottom": 0.12,
+   "max_push": 0.3,
+   "dir": "normal",
+   "top_body": [
+    1,
+    3
+   ],
+   "rest_relative": false,
+   "skin_relax": 6,
+   "clips": {
+    "Roll_Dodge": {
+     "weights": "body",
+     "wsmooth": 40,
+     "dir": "normal",
+     "max_push": 0.06,
+     "hang": 0.5,
+     "pin_rows": 2,
+     "pin_ramp": 2
+    }
+   },
+   "depth_max": 0.05
+  },
+  "solver_note": "round 13: the farmer apron is NOT baked; it uses its armature skin (skin_rules f_waist_farmer)",
+  "solver": "none"
+ },
+ "_doc_kin": "round 10: 'kin' = the kinematic driver (cloth_bake.py --solver=kin, the default when present): mage-robe skin weights on the cone (leg_max, half_width, centre_width, centre_keep, power), pushed out of the posed legs along the cone's radial direction by `clear`; `hang` carries a push down each column (0..1 per row), `spread` raise-only smoothing passes, `relax` plain smoothing passes, `iters` push rounds.",
+ "gypsy": {
+  "piece": "f_waist_gypsy",
+  "top_z": 1.1,
+  "rows": 28,
+  "segs": 64,
+  "shell": 0.85,
+  "clear": 0.025,
+  "pin_rows": 5,
+  "cloth": {
+   "quality": 12,
+   "mass": 0.35,
+   "air": 2.0,
+   "tension": 80,
+   "compression": 80,
+   "shear": 60,
+   "bending": 100,
+   "damping": 15,
+   "collision_dist": 0.015,
+   "collision_quality": 8,
+   "friction": 0.1,
+   "bend_damping": 2
+  },
+  "blend_z": [
+   1.12,
+   1.07
+  ],
+  "hem_follow": {
+   "leg_max": 0.6,
+   "power": 1.0,
+   "half_width": 5.0,
+   "pin": 0.9
+  },
+  "kin": {
+   "leg_max": 0.75,
+   "power": 1.0,
+   "half_width": 0.14,
+   "centre_width": 0.07,
+   "centre_keep": 0.35,
+   "clear": 0.02,
+   "hang": 0.9,
+   "spread": 16,
+   "relax": 6,
+   "iters": 6,
+   "pin_rows": 1,
+   "legs_bottom": -1.0,
+   "max_push": 0.18,
+   "pin_ramp": 2,
+   "dir": "radial",
+   "clips": {
+    "Roll_Dodge": {
+     "weights": "body",
+     "wsmooth": 30,
+     "dir": "normal",
+     "max_push": 0.06,
+     "hang": 0.5,
+     "pin_rows": 2,
+     "pin_ramp": 2
+    }
+   },
+   "top_body": [
+    3,
+    9
+   ],
+   "cap_power": 0.3
+  },
+  "_note": "review fix 2026-12-16 (owner: skirt splits showing the leg in the run): magic's kin rules; belt and pouches above blend_z keep the armature skin"
+ }
+}

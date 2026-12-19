@@ -1,0 +1,5 @@
+Layers of kept outfit pieces (and Ring, Amulet) that lack some of the 10 anims (stance, run, slash, walk, die, block, heavy, shoot, cast, sit).
+Written by the test 'meshy look: every layer has all 10 anims' (tests/test_meshy_look.gd anim_gaps); a layer with a gap draws its stance or slash frame there (HeroSprites.anim_fallback). Render the missing anims, then this list shrinks.
+Checked 97 layers, 1 with gaps.
+
+meshy_f_common_legs: lacks 7: walk, die, block, heavy, shoot, cast, sit

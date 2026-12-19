@@ -1,0 +1,162 @@
+{
+ "_doc": "Per hair style (fit_hair.py): faces = decimation target; place = similarity onto the head; push = clearance over the scalp; hat = envelope under headgear; weights. volume = thickness/length kept outside the scalp layer (owner chose 0.55, option D, 2026-12-11); volume_keep_length = slimmer only.",
+ "f_loose_ponytail": {
+  "faces": 300000,
+  "gap": 0.003,
+  "place": {
+   "scale": 0.2909,
+   "t": [
+    -0.0013,
+    0.2119,
+    1.7085
+   ],
+   "pitch_deg": -5.7
+  },
+  "volume": 0.55,
+  "_newbody_doc": "2026-12-12 new body: t moved with the Head joint, scale x1.9/1.8, pitch -5.2 (head now upright)."
+ },
+ "m_sheet_styles": {
+  "_doc": "male hair sheet: 3 x 2 styles, boxes x0 x1 z0 z1 on the sheet",
+  "shaggy": [
+   -1.1,
+   -0.3,
+   0.0,
+   0.7
+  ],
+  "braids": [
+   -1.1,
+   -0.3,
+   -0.7,
+   0.0
+  ],
+  "spiky": [
+   -0.3,
+   0.3,
+   0.0,
+   0.7
+  ],
+  "short": [
+   -0.3,
+   0.3,
+   -0.7,
+   0.0
+  ],
+  "swept": [
+   0.3,
+   1.1,
+   0.0,
+   0.7
+  ],
+  "long": [
+   0.3,
+   1.1,
+   -0.7,
+   0.0
+  ]
+ },
+ "m_shaggy": {
+  "faces": 300000,
+  "gap": 0.003,
+  "volume": 0.55,
+  "volume_keep_length": true,
+  "scale_try": [
+   0.77
+  ],
+  "scale_fixed": true,
+  "_doc": "scale = the sheet's short styles (short .746, spiky .821, swept .756): the solver alone shrinks long hair onto its inner strands",
+  "face_clear": {
+   "half_width": 0.08,
+   "below_top": 0.03,
+   "inside": 0.002
+  }
+ },
+ "m_braids": {
+  "faces": 300000,
+  "gap": 0.003,
+  "volume": 0.55,
+  "volume_keep_length": true,
+  "scale_try": [
+   0.77
+  ],
+  "scale_fixed": true,
+  "_doc": "scale = the sheet's short styles (short .746, spiky .821, swept .756): the solver alone shrinks long hair onto its inner strands",
+  "place": {
+   "scale": 0.77,
+   "t": [
+    -0.005,
+    0.1775,
+    1.7642
+   ],
+   "pitch_deg": 14.5
+  },
+  "_place_doc": "owner 2026-12-12: the solved place sat too far back (bare forehead); this is it turned 14 deg forward about the head centre"
+ },
+ "m_spiky": {
+  "faces": 300000,
+  "gap": 0.003,
+  "volume": 0.55
+ },
+ "m_short": {
+  "faces": 300000,
+  "gap": 0.003,
+  "volume": 0.55
+ },
+ "m_swept": {
+  "faces": 300000,
+  "gap": 0.003,
+  "volume": 0.55
+ },
+ "m_long": {
+  "faces": 300000,
+  "gap": 0.003,
+  "volume": 0.55,
+  "volume_keep_length": true,
+  "scale_try": [
+   0.77
+  ],
+  "scale_fixed": true,
+  "_doc": "scale = the sheet's short styles (short .746, spiky .821, swept .756): the solver alone shrinks long hair onto its inner strands",
+  "place": {
+   "scale": 0.77,
+   "t": [
+    -0.0031,
+    0.1539,
+    1.7854
+   ],
+   "pitch_deg": 12.13
+  },
+  "_place_doc": "owner 2026-12-12: the solved place sat too far back (bare forehead); this is it turned 14 deg forward about the head centre",
+  "face_clear": {
+   "half_width": 0.06,
+   "below_top": 0.03,
+   "inside": 0.002,
+   "brow": 0.1,
+   "front": 0.05
+  }
+ },
+ "_face_clear_doc": "r20 owner 2026-12-14: shaggy must cover the hairline without the fringe clump (hair inside the forehead deleted, not pushed); long must not cover the eyes (cut at the brow in front of the face).",
+ "f_headgear": {
+  "hood_on": {
+   "f_head_mage": "hood",
+   "f_head_beggar": "hood",
+   "f_head_gypsy": "scarf"
+  },
+  "_doc": "r20 owner 2026-12-14: hoods show hair through the front opening only; the gypsy scarf shows the hair below it",
+  "on_clearance": {
+   "f_head_fancy": 0.012,
+   "f_head_fancy3": 0.075,
+   "f_head_magic": 0.05,
+   "f_head_farmer": 0.006
+  },
+  "_clr_doc": "r20 owner: hair showed through the f fancy veil (pressed 2 mm under thin cloth); 12 mm under the veil, 6 mm under hoods and scarves"
+ },
+ "m_headgear": {
+  "hood_on": {
+   "m_head_mage": "hood",
+   "m_head_beggar": "hood",
+   "m_head_desert": "hood",
+   "m_head_gypsy": "scarf"
+  },
+  "_doc": "r20 owner 2026-12-14: hoods show hair through the front opening only; the gypsy scarf shows the hair below it"
+ }
+}

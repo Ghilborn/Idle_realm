@@ -26,3 +26,7 @@ Both are Meshy rigged bodies with `mixamorig` bone names. They are Meshy output;
 - Pass (owner-approved): stance, walk, run, slash, shoot (longer hold at full draw), cast, torch (30% longer than the first version), die, sit/drink, block (approved visually; audit still reports violations).
 - Open: chop, mine and pole chops fail the strict audit (the shoulder joint sits 19 cm behind the chest front, so elbows end up inside the torso with hands on the centre line: needs elbows flared wide); heavy (male arms 5-6.5 cm into trunk); fishing was reworked (passes strict audit, owner to judge).
 - Quaternius free packs (CC0) have no bow or fishing clip and few usable clips: see `docs/plans/animation_libraries.md`.
+
+## Weapon models (`reference_art/animation_weapons/`)
+- `Weapons and Tools.glb`: the Meshy source model set (bardiche, spear, battle axe, wood axe, pickaxe, sword, bow, shields, staffs, torch and more, one glb).
+- `voxel_models/*.npz`: the voxelised weapons used for the sprites (bardiche, spear, battle_axe, wood_axe, pickaxe, and the rest). `items_sized.json` holds the sizes used when the weapons are placed in the hands. The sized Blender file (`items_sized.blend`, 80 MB) is not in the repo; rebuild it with `tools/blender/char_pipeline/make_torch_item_v2.py` and the item scripts, or ask for it.

@@ -536,7 +536,9 @@ def trim(specs, si, sp, fac, cv, bbox, tag, out):
 def valleys(specs, bbox, cv, tags, out):
     """Lead strips along the creases between specs (cross gables, dormers): sampled on a fine grid, a line per pair of
     facets, a wing on each plane over the slates' cut edges."""
-    lead = {"thatch": albedo(cv["mat"], -0.12), "log": albedo("#7a5636")}.get(cv["cap"], albedo(("shared", "lead")))
+    # (clay: a mortared valley in dark terracotta, not lead: grey lead showed between the barrel tiles as notches)
+    lead = {"thatch": albedo(cv["mat"], -0.12), "log": albedo("#7a5636"), "clay": albedo("#7e3a22")}.get(
+        cv["cap"], albedo(("shared", "lead")))
     st = 0.02
     xs = np.arange(bbox[0], bbox[1], st)
     ys = np.arange(bbox[2], bbox[3], st)

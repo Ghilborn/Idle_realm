@@ -252,6 +252,8 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
             if abs(own[i] - sp_[key]) < 1e-3 and abs(own_c[i] - own[i]) < 1e-3:
                 own_c[i] = own[i] + sg * 0.16
     own_r = [tuple(own_c)]
+    if os.environ.get("K4_DBG"):
+        print("DBG own", pid, own_c, "excl", excl, "centre", centre, flush=True)
     for ex in excl:
         own_r = R3.rects_sub(own_r, ex)
     ctx_r = [big]

@@ -8,7 +8,8 @@ Sheets: walls_<set> -> walls4_<style>; roofs_steep / roofs_shallow -> the kit v4
 gable columns (g*, their _t / _s variants too) -> roofs_steep_gables_<style>. Two kit v4 additions the game does not
 place yet are added where they belong (each needs one line in BuildingKit once approved): after every gable column its
 <id>_rim (the roof over the column: the game draws no slope facing away), and at an inside corner of the outline the
-kit v4 post_inner / post_inner_upper / plinth_corner_inner in place of the game's post_outer / plinth_corner.
+kit v4 post_inner / post_inner_upper / plinth_corner_inner in place of the game's post_outer / plinth_corner, drawn
+after the edge pieces beside it (order +0.25).
 """
 import json
 import os
@@ -95,9 +96,13 @@ def main():
                 # upper post is anchored at its storey's base like the upper walls
                 pid = "post_outer_upper"
                 p = dict(p, z=p["z"] + PL_MAP)
-            if (p["u"], p["v"]) in inner:
+            if (p["u"], p["v"]) in inner and pid in ("post_outer", "post_outer_upper", "plinth_corner"):
+                # an inside corner piece is drawn after the two edge pieces beside it (the game's +0.3 / +0.25 put a
+                # post before them, which suits an outside corner; at an inside one their straight-run ends covered
+                # the corner and left a step)
                 pid = {"post_outer": "post_inner", "post_outer_upper": "post_inner_upper",
-                       "plinth_corner": "plinth_corner_inner"}.get(pid, pid)
+                       "plinth_corner": "plinth_corner_inner"}[pid]
+                p = dict(p, order=p["order"] + 0.25)
         elif sh.startswith("roofs_steep") or sh.startswith("roofs_shallow"):
             pitch = "roofs_steep" if sh.startswith("roofs_steep") else "roofs_shallow"
             if pid.startswith("g"):

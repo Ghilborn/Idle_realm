@@ -107,11 +107,13 @@ def corner_inner(style, z0, z1, seed=3.0, plinth=False):
         if st.get("plinth"):
             e = T / 2 + 0.03
             W.plinth(W.WF((0, 0, 0), (1, 0, 0), (0, -1, 0)), "fieldstone", 1.5, 0.0, W.PL, T, (-e, 0.0), part, seed)
-            W.plinth(W.WF((0, -1.5, 0), (0, 1, 0), (1, 0, 0)), "fieldstone", 1.5, 0.0, W.PL, T, (0.0, e), part, seed)
+            W.plinth(W.WF((0, -1.0, 0), (0, 1, 0), (1, 0, 0)), "fieldstone", 1.0, 0.0, W.PL, T, (0.0, e), part, seed)
             return part
         seed = seed + 7
+    # (both runs keep the edge pieces' phase: a cell edge at a whole number along the run, as in a three-cell run; the
+    # R run starting at -1.5 put the vertex half a cell out and its boards and stones did not meet the edge pieces')
     part.add(W.wall(style, (0, 0, 0), (1, 0, 0), (0, -1, 0), 1.5, z0, z1, [], (-T / 2, 0.0), seed=seed))
-    part.add(W.wall(style, (0, -1.5, 0), (0, 1, 0), (1, 0, 0), 1.5, z0, z1, [], (0.0, T / 2), seed=seed, log_phase=0.5))
+    part.add(W.wall(style, (0, -1.0, 0), (0, 1, 0), (1, 0, 0), 1.0, z0, z1, [], (0.0, T / 2), seed=seed, log_phase=0.5))
     return part
 
 
@@ -151,9 +153,10 @@ def jobs(style):
     J.append(("post_outer_upper", lambda: corner(style, W.TOP, W.TOP + W.STOREY, seed=5.0), c, W.TOP, "vertex"))
     J.append(("plinth_corner", lambda: corner(style, 0, W.PL, plinth=True), c, 0.0, "vertex"))
     # an L building's inside corner (owner 2026-12-19): drawn after the two edge pieces beside it
-    J.append(("post_inner", lambda: corner_inner(style, zg, W.TOP), c, 0.0, "vertex"))
-    J.append(("post_inner_upper", lambda: corner_inner(style, W.TOP, W.TOP + W.STOREY, seed=5.0), c, W.TOP, "vertex"))
-    J.append(("plinth_corner_inner", lambda: corner_inner(style, 0, W.PL, plinth=True), c, 0.0, "vertex"))
+    ci = c
+    J.append(("post_inner", lambda: corner_inner(style, zg, W.TOP), ci, 0.0, "vertex"))
+    J.append(("post_inner_upper", lambda: corner_inner(style, W.TOP, W.TOP + W.STOREY, seed=5.0), ci, W.TOP, "vertex"))
+    J.append(("plinth_corner_inner", lambda: corner_inner(style, 0, W.PL, plinth=True), ci, 0.0, "vertex"))
     return J
 
 

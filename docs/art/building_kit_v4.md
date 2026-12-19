@@ -91,6 +91,15 @@ every exposed piece of wood, roofs without parallel ridges, nothing into the gam
   still the kit v3 one. Roof cut faces are now held out (`roof3d.CUT_MARK`, set by kit4_roofset; holdout material in
   `mesh_object`): the cap and peak pieces of an odd-depth roof showed black sections. `roof3d.SPLIT_RIDGE`
   (opt-in, used by `kit4_house.py --shape=L`) fixes a cross wing as deep as the main roof cutting the main slope away.
+  Owner follow-up: an inside corner piece must be drawn after the two edge pieces beside it (the game's +0.3 for a
+  post put it before them, and their straight-run ends left a step at the corner): `kit4_game_house.py` adds 0.25 to
+  its order (one more line for BuildingKit). Clay valleys are mortared in dark terracotta (`roof3d.valleys`), not grey
+  lead, which showed between the barrel tiles. Known: on an odd-depth clay roof a few tile ends show where the valley
+  cell meets the peak cell (the game sets the valley piece beside a peak there; the calibration has a full cell
+  between them), mostly under the chimney the game puts there.
+- **Windows (owner asked why upper floors are bare):** `BuildingKit._is_window` never puts a window in the first or
+  last cell of a wall run and alternates the middle cells by storey, so a wall two cells long never gets one and a
+  three-cell wall gets one on every other storey. A game change, for the owner to decide.
 - **Depth:** every stone, brick, log, board and timber is a bevelled solid; stucco is a displaced relief sheet; mortar
   sits back; stones and bricks have random chipped corners and rounded edges; quoins run through the wall at
   corners. Patterns repeat every cell so pieces cut on cell edges meet.

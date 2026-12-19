@@ -1,0 +1,192 @@
+"""Kit v4 roof sheets (docs/art/building_kit_v4.md): the roofs_* cell pieces of kit3_roofset with the covering
+modelled in 3D (roof3d.py) instead of the painted voxel height field. Same piece ids, calibration roofs, anchors,
+steps, ownership rectangles, shadow and glow sprites; the gable walls under the verges stay kit v3 voxels.
+
+    python tools/blender/kit4_roofset.py -- <out_dir> [--cover=slate] [--samples=48] [--only=id,id] [--nofx]
+        [--work=<dir>]          (Blender 5.3 as a Python module: pip install bpy==5.3.1; or blender -b --python ...)
+
+Environment as kit3_roofset (ROOF_SL=1.0 steep / 0.5 shallow, ROOF_SHEET, ROOF_N). The sheet is written as
+ROOF_SHEET (default roofs_steep) plus the cover suffix (slate: none).
+
+Ownership: the 3D covering is cut by the piece's plan rectangles (minus its excluded cap zones) and only that part is
+seen by the camera; the rest of the calibration roof is in the scene for shadows and bounce, like the voxel context.
+"""
+import os
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(HERE)
+import bpy  # noqa: E402
+import kit3_roofset as RS  # noqa: E402
+import kit3_pieces as P  # noqa: E402
+import kit3_render as KR  # noqa: E402
+import roof3d as R3  # noqa: E402
+
+COVER = "slate"
+SUFFIX = {"slate": ""}
+
+
+def mesh_object(bm, name, label, visible):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    if len(me.polygons) == 0:
+        bpy.data.meshes.remove(me)
+        return None
+    at = me.attributes.get("Col")
+    if at is None or at.domain != "FACE":
+        return None
+    em = me.attributes.new("Em", "FLOAT_COLOR", "FACE")
+    em.data.foreach_set("color", np.zeros(len(me.polygons) * 4, np.float32))
+    me.materials.append(KR.SH["solid"])
+    ob = bpy.data.objects.new(name, me)
+    ob.pass_index = label
+    ob["glow"] = False
+    ob.visible_camera = visible
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def bm_bounds(bm):
+    if len(bm.verts) == 0:
+        return None
+    co = np.array([v.co[:] for v in bm.verts])
+    return co.min(0), co.max(0)
+
+
+def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), samples=48, tmp="", diff_of=None, want_fx=False):
+    pad = 0.5
+    bbox = (own[0] - pad, own[1] + pad, own[2] - pad, own[3] + pad)
+    t_a = time.time()
+    cal.build(bbox)                     # voxel gable walls (Rw) under the roof's underside, as kit v3
+    R, Rw = cal.R, cal.Rw
+    cx, cy = centre
+    m_own = RS.xy_masks(R, own)
+    for ex in excl:
+        m_own &= ~RS.xy_masks(R, ex)
+    parts = []
+    if Rw is not None:
+        o_w = RS.copy.copy(Rw)
+        if diff_of is not None:
+            diff_of.build(bbox)
+            base = diff_of.R
+            o_w.occ = Rw.occ & ~base.occ & m_own[:, :, None]
+        else:
+            o_w.occ = Rw.occ & m_own[:, :, None] if src in ("wall", "both") else np.zeros_like(Rw.occ)
+        c_w = RS.copy.copy(Rw)
+        c_w.occ = Rw.occ & ~o_w.occ
+        parts += [(2, c_w, -cx, -cy, shift), (1, o_w, -cx, -cy, shift)]
+    bx = cal.box
+    bx = (max(bx[0], bbox[0]), min(bx[1], bbox[1]), max(bx[2], bbox[2]), min(bx[3], bbox[3]))
+    boxes = []
+    if bx[1] > bx[0] and bx[3] > bx[2]:
+        boxes = [(KR.LAB_BOX, bx[0] - cx, bx[1] - cx, bx[2] - cy, bx[3] - cy, RS.ZE - 1.2 + shift, RS.ZE - 0.06 + shift,
+                  RS.PLASTER)]
+    objs = []
+    lo_hi = []
+    if parts or boxes:
+        F = P.Field(parts, boxes)
+        o_, _nf = KR.make_objects(F)
+        for ob in o_:
+            if ob.pass_index != 1:
+                ob.visible_camera = False
+        objs += o_
+        b = F.bounds([1])
+        if b is not None:
+            lo_hi.append(b)
+    t_b = time.time()
+    # ---- the 3D covering -----------------------------------------------------------------------------------------
+    dormer = diff_of is not None
+    tags = {k: 1 for k in range(len(diff_of.specs), len(cal.specs))} if dormer else {}
+    seed = 4
+    tone_seed = 9 if pid.endswith("_mid2") else 4
+    prisms = R3.build(cal.specs, bbox, COVER, seed=seed, tone_seed=tone_seed, tags=tags)
+    off = (-cx, -cy, shift)
+    big = (bbox[0] - 3, bbox[1] + 3, bbox[2] - 3, bbox[3] + 3)
+    own_r = [own]
+    for ex in excl:
+        own_r = R3.rects_sub(own_r, ex)
+    ctx_r = [big]
+    for r in own_r:
+        ctx_r = R3.rects_sub(ctx_r, r)
+    if dormer:
+        mine = [p for p in prisms if p.tag == 1]
+        rest = [p for p in prisms if p.tag != 1]
+        bm_mine = R3.to_bmesh(mine)
+        bm_own = R3.clip(bm_mine, own_r)
+        bm_ctx = R3.to_bmesh(rest)
+        bm_ctx2 = R3.clip(bm_mine, ctx_r)
+        bm_mine.free()
+    else:
+        bm_all = R3.to_bmesh(prisms)
+        if src in ("roof", "both"):
+            bm_own = R3.clip(bm_all, own_r)
+            bm_ctx = R3.clip(bm_all, ctx_r)
+            bm_all.free()
+        else:
+            bm_own = None
+            bm_ctx = bm_all
+        bm_ctx2 = None
+    for bm, nm, lab, vis in ((bm_own, "r3_own", 1, True), (bm_ctx, "r3_ctx", 2, False), (bm_ctx2, "r3_ctx2", 2, False)):
+        if bm is None:
+            continue
+        bmesh_translate(bm, off)
+        if lab == 1:
+            bb = bm_bounds(bm)
+            if bb is not None:
+                lo_hi.append(bb)
+        ob = mesh_object(bm, nm, lab, vis)
+        bm.free()
+        if ob is not None:
+            objs.append(ob)
+    t_c = time.time()
+    if not lo_hi:
+        KR.clear(objs, [])
+        return None
+    lo = np.min([b[0] for b in lo_hi], 0)
+    hi = np.max([b[1] for b in lo_hi], 0)
+    KR.RIG["bounce"].location.z = shift
+    KR.RIG["ground"].location.z = shift
+    win = KR.win_of(KR.corners(lo, hi))
+    KR.set_mode(scene, "day", objs, [])
+    KR.RIG["ground"].hide_render, KR.RIG["bounce"].hide_render = True, False
+    KR.window(scene, win)
+    scene.cycles.samples = samples
+    img, dt = KR.rnd(scene, tmp, seed=abs(hash(pid)) % 1000, tag=pid)
+    fx = {}
+    if want_fx:
+        try:
+            fx = RS._fx(scene, objs, (lo, hi), shift, win, tmp, pid, glow=pid.startswith("dormer"))
+        except Exception as e:  # noqa: BLE001
+            import traceback
+            traceback.print_exc()
+            print(f"FX ERROR {pid}: {e}", flush=True)
+    KR.clear(objs, [])
+    print(f"  times walls {t_b - t_a:.1f} covering {t_c - t_b:.1f} render {dt:.1f} prisms {len(prisms)}", flush=True)
+    r = KR.trim(img, win)
+    if r is not None:
+        return r[0], r[1], fx
+    return None
+
+
+def bmesh_translate(bm, off):
+    import bmesh
+    bmesh.ops.translate(bm, verts=list(bm.verts), vec=off)
+
+
+def main():
+    global COVER
+    argv = sys.argv[sys.argv.index("--") + 1:]
+    opts = dict((a[2:].split("=", 1) + [""])[:2] for a in argv[1:] if a.startswith("--"))
+    COVER = opts.get("cover", "slate")
+    RS.SHEET = RS.SHEET + SUFFIX.get(COVER, "_" + COVER)
+    RS.render_piece = render_piece
+    if "--work" not in " ".join(argv):
+        sys.argv.append("--work=" + os.path.join(os.path.normpath(os.path.join(HERE, "..", "..")), "build", "kit4_work"))
+    RS.main()
+
+
+if __name__ == "__main__":
+    main()

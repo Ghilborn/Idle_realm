@@ -345,6 +345,20 @@ def main():
     objs += o_
     if mode == "smooth":
         objs += mesh_objects(model(seed, cover))
+    if mode == "r3":                       # the kit v4 modeller (roof3d.py) on the same gable
+        import roof3d as R3
+        sp = RS.gable("x", A0, A1, C0, C1, seed=seed)
+        bm = R3.to_bmesh(R3.build([sp], (XV0, XV1, C0 - E, C1 + E), cover))
+        me = bpy.data.meshes.new("r3")
+        bm.to_mesh(me)
+        bm.free()
+        em = me.attributes.new("Em", "FLOAT_COLOR", "FACE")
+        em.data.foreach_set("color", np.zeros(len(me.polygons) * 4, np.float32))
+        me.materials.append(KR.SH["solid"])
+        ob = bpy.data.objects.new("r3", me)
+        ob.pass_index = 1
+        bpy.context.scene.collection.objects.link(ob)
+        objs.append(ob)
     KR.set_mode(scene, "day", objs, [])
     KR.RIG["ground"].hide_render = False
     KR.RIG["bounce"].hide_render = True
@@ -354,6 +368,8 @@ def main():
     KR.window(scene, win)
     tag = f"_gv{os.environ.get('KIT3_GV_DIV', '3')}" if mode == "vox" else ""
     tag += f"_{cover}" if mode != "current" else ""
+    if mode == "r3" and "sl" in o:
+        tag += "_sl" + o["sl"]
     path = os.path.join(out_dir, f"roof_{mode}{tag}.png")
     scene.cycles.seed = seed
     scene.render.filepath = path

@@ -1,0 +1,148 @@
+"""Kit v4 check: one house roofed from a roofs_* cell sheet, assembled the way the game draws pieces (anchor maths,
+scale 2.0 sheets, ground shadow sprites, painter order far to near), so two sheet folders can be compared side by side.
+
+    python tools/blender/kit4_roof_house.py <out.png> <sheet dir> [<sheet dir> ...] [--sheet=roofs_steep]
+        [--walls=assets/rendered/buildings3] [--w=4] [--d=4]
+
+House: w cells along x (ridge x), d cells deep (an even number), one common storey, door and windows on the front
+(-y) side, the gable end on +x. Needs only numpy and Pillow.
+"""
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+RX, RY = 64.0, 32.0
+GROUND = np.array((0.47, 0.45, 0.42), np.float32)
+TOP = 192          # common ground storey top, sheet px (kit3_dims)
+
+
+def lin(c):
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+class Sheets:
+    def __init__(self, d):
+        self.d, self.idx, self.pages = d, {}, {}
+
+    def get(self, sheet, pid):
+        if sheet not in self.idx:
+            p = os.path.join(self.d, sheet + ".json")
+            self.idx[sheet] = json.load(open(p)) if os.path.exists(p) else {"pieces": {}}
+        m = self.idx[sheet]["pieces"].get(pid)
+        if m is None:
+            return None, None
+        pg = os.path.join(self.d, m["page"])
+        if pg not in self.pages:
+            self.pages[pg] = np.asarray(Image.open(pg).convert("RGBA"), np.float32) / 255.0
+        x, y, w, h = m["rect"]
+        img = self.pages[pg][y:y + h, x:x + w]
+        k = int(round(2.0 / float(self.idx[sheet].get("scale", 2.0))))
+        anc = m["anchor"]
+        if k > 1:
+            img = np.repeat(np.repeat(img, k, 0), k, 1)
+            anc = [anc[0] * k, anc[1] * k]
+        return img, dict(m, anchor=anc)
+
+
+def place(canvas, img, ox, oy, u, v, z, anc, mode="over"):
+    px = int(round(ox + RX * (u + v) - anc[0]))
+    py = int(round(oy - RY * (v - u) - z - anc[1]))
+    h, w = img.shape[:2]
+    y0, x0 = max(py, 0), max(px, 0)
+    y1, x1 = min(py + h, canvas.shape[0]), min(px + w, canvas.shape[1])
+    if y1 <= y0 or x1 <= x0:
+        return
+    s = img[y0 - py:y1 - py, x0 - px:x1 - px]
+    d = canvas[y0:y1, x0:x1]
+    a = s[..., 3:4]
+    if mode == "over":
+        d[...] = s[..., :3] * a + d * (1 - a)
+    else:
+        d[...] = d * (1 - a + a * s[..., :3])
+
+
+def plan(W, Dp, step_px):
+    """[(sheet key, id, u, v, z_px, sort)]: 'w' walls, 'r' roof."""
+    P = []
+    for i in range(W):
+        P.append(("w", "plinth_L", i + 0.5, 0, 0, (0, i)))
+        P.append(("w", "wall_door_closed_L" if i == W // 2 else "wall_window_L", i + 0.5, 0, 0, (1, i)))
+    for j in range(Dp):
+        P.append(("w", "plinth_R", W, j + 0.5, 0, (0, W - j)))
+        P.append(("w", "wall_window_R" if j in (0, Dp - 1) else "wall_plain_R", W, j + 0.5, 0, (1, W - j)))
+    for (u, v) in ((0, 0), (W, 0), (W, Dp)):
+        P.append(("w", "post_outer", u, v, 0, (2, u - v)))
+    P.append(("w", "plinth_corner", W, 0, 0, (0.5, W)))
+    half = Dp // 2
+    S = 2.0 * step_px
+    roof = []
+    for a in range(W):
+        end = a == W - 1
+        for c in range(half):
+            pid = ("rx_eave" if c == 0 else "rx_mid") + ("_end" if end else "")
+            pid = pid.replace("rx_mid_end", "rx_end")
+            roof.append((pid, a + 0.5, c + 0.5, c))
+        roof.append(("rx_cap_end" if end else "rx_cap", a + 0.5, float(half), half))
+    # gable wall columns at x = W
+    for c in range(Dp):
+        if c < half:
+            pid, m = f"gx_up{c}", c
+        else:
+            m = Dp - 1 - c
+            pid = f"gx_dn{m}"
+        roof.append((pid, float(W), c + 0.5, m))
+    for (pid, u, v, m) in roof:
+        # painter order: far (high v - u) first; caps after the planes of their cell
+        P.append(("r", pid, u, v, m * S, (3, u - v, 1 if "cap" in pid else 0)))
+    return P
+
+
+def compose(d, sheet, walls_dir, W, Dp):
+    rs, ws = Sheets(d), Sheets(walls_dir)
+    step_px = float(rs.idx.get(sheet, {}).get("step_px", 0)) or None
+    rs.get(sheet, "rx_mid")
+    step_px = float(rs.idx[sheet].get("step_px", 39.19))
+    Hc, Wc = 900, 1100
+    ox, oy = 260, 700
+    img = np.zeros((Hc, Wc, 3), np.float32) + GROUND
+    pl = sorted(plan(W, Dp, step_px), key=lambda p: p[5])
+    get = lambda k, pid: (ws.get("walls_common", pid) if k == "w" else rs.get(sheet, pid))  # noqa: E731
+    gshift = None
+    for (k, pid, u, v, z, _o) in pl:          # ground shadows first
+        sh = ws if k == "w" else rs
+        sn = ("walls_common" if k == "w" else sheet) + "_shadow"
+        im, m = sh.get(sn, pid + "_ground")
+        if im is not None:
+            gs = sh.idx[sn].get("ground_shift", [0, 0])
+            E = z + 2 * m.get("ground_z", 0)
+            place(img, im, ox + E * gs[0], oy + E * gs[1], u, v, z - E, m["anchor"], "mul")
+    missing = []
+    for (k, pid, u, v, z, _o) in pl:
+        im, m = get(k, pid)
+        if im is None:
+            missing.append(pid)
+            continue
+        place(img, im, ox, oy, u, v, z, m["anchor"])
+    if missing:
+        print("missing", d, missing)
+    return img
+
+
+def main():
+    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    o = dict((x[2:].split("=", 1) + [""])[:2] for x in sys.argv[1:] if x.startswith("--"))
+    out, dirs = a[0], a[1:]
+    sheet = o.get("sheet", "roofs_steep")
+    walls = o.get("walls", "assets/rendered/buildings3")
+    W, Dp = int(o.get("w", 4)), int(o.get("d", 4))
+    ims = [compose(d, sheet, walls, W, Dp) for d in dirs]
+    row = np.concatenate([np.concatenate([i, np.zeros((i.shape[0], 8, 3), np.float32) + 0.1], 1) for i in ims], 1)
+    Image.fromarray((np.clip(row, 0, 1) * 255).astype(np.uint8)).save(out)
+    print("saved", out, row.shape[1], "x", row.shape[0])
+
+
+if __name__ == "__main__":
+    main()

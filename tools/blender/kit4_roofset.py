@@ -31,6 +31,10 @@ SUFFIX = {"slate": ""}
 STYLE = None        # --style=<wall3d style>: render the gable wall columns (g* ids) in that 3D wall style instead
 
 
+GABLE_CUT = 0.11     # a gable wall stops this far under the roof's top (just under the barge board, 0.13 deep)
+BACK_RUN = 0.45      # how far a gable runs on past the back wall (the back eave's overhang)
+
+
 def gable3d(cal, style, attic=None):
     """The gable end walls of a calibration roof (from its fills) in a wall3d style, cut to the roof's underside."""
     import wall3d as W
@@ -58,6 +62,15 @@ def gable3d(cal, style, attic=None):
         # both ends run on over the corner (T/2 past the end wall's centre line), as the corner posts below do: a
         # gable stopping on the line left a notch at the back corner, the post's top showing beside it
         Tg = W.STYLES[style]["T"]
+        # the back end (+y of a +x gable, -x of a -y gable: the eave the game never draws) runs on out under the back
+        # eave to its edge, as a boxed eave return: stopping at the back wall left a gap between the corner post's
+        # top and the barge board, the ground showing through (the roof cut trims it to the slope)
+        if fx1 - fx0 < fy1 - fy0 and face > 0:
+            L += BACK_RUN
+        elif not (fx1 - fx0 < fy1 - fy0) and face < 0:
+            A = tuple(np.asarray(A, float) - np.asarray(U, float) * BACK_RUN)
+            L += BACK_RUN
+            ops = [dict(o, s0=o["s0"] + BACK_RUN, s1=o["s1"] + BACK_RUN) for o in ops]
         part.add(W.wall(style, A, U, N, L, fz0, zt, ops, (Tg / 2, Tg / 2), seed=5.0, lit=True, gable=True))   # (the upper storeys' pattern)
     return part
 
@@ -142,7 +155,7 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
         gp = gable3d(cal, STYLE, cal.attic)
         gp_all = gp.solids + gp.glow
         bm = KS.to_bmesh(gp_all, gp.sheets)
-        cut_under_roof(bm, cal.specs, RS.T)
+        cut_under_roof(bm, cal.specs, GABLE_CUT)
         gable_objs = bm
         Rw = None
     if Rw is not None:

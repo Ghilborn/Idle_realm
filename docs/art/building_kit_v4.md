@@ -61,6 +61,11 @@ every exposed piece of wood, roofs without parallel ridges, nothing into the gam
   L against two walls; the gable walls run on over the corners (no notch at the back corner); street doors get two
   stone steps from the ground up to the sill (not the inner faces of interior doors); cut faces at piece edges are
   held out (transparent), so a neighbour's real surface shows there instead of a black cap.
+- **Owner 2026-12-19 (late), done in preview:** the gap where the roof met the back wall: the game draws no back slope,
+  so the space under the back eave past the back wall showed through between the corner post's top and the barge
+  board. The gable wall now runs on under the back eave (`BACK_RUN` 0.45 in `kit4_roofset.py`) and stops 0.11 under
+  the roof's top (`GABLE_CUT`, just under the 0.13 barge board) instead of 0.22, so it meets the barge board.
+  Only `gx_dn0` / `gy_dn0` change (in every style's gable sheet).
 - **Depth:** every stone, brick, log, board and timber is a bevelled solid; stucco is a displaced relief sheet; mortar
   sits back; stones and bricks have random chipped corners and rounded edges; quoins run through the wall at
   corners. Patterns repeat every cell so pieces cut on cell edges meet.

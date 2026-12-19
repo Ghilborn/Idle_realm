@@ -150,31 +150,53 @@ def flat_jobs(style):
     import flat3d as F
 
     cache = {}
+    h = FLAT_N / 2.0
+    e = h - 0.5
+    # plain, by the back (py) and by the left (nx) parapet; none in a corner cell (the pier, drawn last, would cover
+    # the open lid)
+    hatch_cells = ((0.0, 0.0), (0.0, e), (-e, 0.0))
 
-    def roof():
-        if "r" not in cache:
-            cache["r"] = F.flat_roof(style, FLAT_N)
-        return cache["r"]
+    def roof(key=""):
+        if key not in cache:
+            hs = [(cx, cy, key) for (cx, cy) in hatch_cells] if key else []
+            cache[key] = F.flat_roof(style, FLAT_N, hatches=hs)
+        return cache[key]
 
-    def pick(vis):
-        r = roof()
+    def pick(vis, key=""):
+        r = roof(key)
         a, b = W.Part(), W.Part()
         for k, p in r.items():
             (a if k in vis else b).add(p)
         return a, b
 
-    h = FLAT_N / 2.0
+    T = W.STYLES[style]["T"]
+
+    def back_cut(r, nx, py):
+        """A cell by a back parapet stops at its inner face: the back parapets are drawn before the deck (so what
+        stands on the deck in front of them, a hatch lid, is drawn over them), and the paving under them would
+        otherwise be drawn over their foot."""
+        x0, x1, y0, y1 = r
+        return (x0 + (T / 2 if nx else 0.0), x1, y0, y1 - (T / 2 if py else 0.0))
+
     J = []
     for sx in (-1, 0, 1):
         for sy in (-1, 0, 1):
             sides = ([("ny" if sy < 0 else "py")] if sy else []) + ([("px" if sx > 0 else "nx")] if sx else [])
             pid = "flat_deck" + "".join("_" + s for s in sides)
             cx, cy = sx * (h - 0.5), sy * (h - 0.5)
-            own = (cx - 0.5, cx + 0.5, cy - 0.5, cy + 0.5)
+            own = back_cut((cx - 0.5, cx + 0.5, cy - 0.5, cy + 0.5), sx < 0, sy > 0)
             if sx and sy:     # a corner cell: not the paving under the pier (it only showed as a dark rim at its foot)
                 p = F.PIER_W / 2 - 0.03
                 own = _rects_sub([own], (sx * h - p, sx * h + p, sy * h - p, sy * h + p))
             J.append((pid, lambda: pick({"deck"}), own, W.TOP, "cell", (cx, cy)))
+    # roof hatches (an opening with a stair down and the lid open): flat_hatch_<y|x>[_py|_nx], the stair running
+    # along y (top at the far +y edge) or x (top at the far -x edge)
+    for ax in ("y", "x"):
+        for (cx, cy) in hatch_cells:
+            sides = (["py"] if cy > 0 else []) + (["nx"] if cx < 0 else [])
+            pid = f"flat_hatch_{ax}" + "".join("_" + s_ for s_ in sides)
+            own = back_cut((cx - 0.5, cx + 0.5, cy - 0.5, cy + 0.5), cx < 0, cy > 0)
+            J.append((pid, lambda ax=ax: pick({"deck"}, ax), own, W.TOP, "cell", (cx, cy)))
     band = 0.75
     for pid, key, (cx, cy), facing in (("parapet_L", "par_ny", (0.0, -h), "L"), ("parapet_R", "par_px", (h, 0.0), "R"),
                                        ("parapet_back_L", "par_py", (0.0, h), "L"),
@@ -309,6 +331,8 @@ def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samp
     low = 0.06 if kind == "cell" else 0.0
     if pid.startswith(("flat_", "parapet_", "pier_")):
         low = 0.14         # a flat roof's pieces reach below the deck (slabs, cornice, pier foot): keep the planes under them
+    if pid.startswith("flat_hatch"):
+        low = 1.7          # (and a hatch's shaft goes a storey's worth down)
     KR.RIG["bounce"].location.z = shift - low
     KR.RIG["ground"].location.z = shift - low
     win = KR.win_of(KR.corners(lo, hi))

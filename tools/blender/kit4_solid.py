@@ -36,12 +36,13 @@ def srgb_lin(h, tone=0.0):
 
 
 class Solid:
-    __slots__ = ("o", "R", "poly", "ht", "rgb", "kind", "seed", "em", "bev")
+    __slots__ = ("o", "R", "poly", "ht", "rgb", "kind", "seed", "em", "bev", "hold")
 
-    def __init__(self, o, R, poly, ht, rgb, kind=0, seed=0.0, em=None, bev=None):
+    def __init__(self, o, R, poly, ht, rgb, kind=0, seed=0.0, em=None, bev=None, hold=False):
         self.o, self.R = np.asarray(o, float), np.asarray(R, float)
         self.poly, self.ht, self.rgb, self.kind, self.seed = poly, ht, rgb, kind, seed
         self.em, self.bev = em, bev
+        self.hold = hold          # held out of the picture (transparent), still hiding what is behind it
 
 
 def box(c, size, rgb, kind=0, seed=0.0, R=None, em=None, bev=None, poly=None):
@@ -123,7 +124,7 @@ def to_bmesh(solids=(), sheets=(), bevel=0.004, offset=(0, 0, 0)):
             # shader frame: u = the grain / long axis. Rods (outline across the axis) have their axis in R[2].
             long_n = s.ht * 2 > max(np.ptp([p[0] for p in poly]), np.ptp([p[1] for p in poly]))
             gu, gv = (R[2], R[0]) if long_n else (R[0], R[1])
-            vals = {"Col": (*s.rgb[:3], 1.0), "Fo": (*o, s.seed), "Fu": (*gu, float(s.kind)), "Fv": (*gv, 0.0),
+            vals = {"Col": (*s.rgb[:3], 1.0), "Fo": (*o, s.seed), "Fu": (*gu, float(s.kind)), "Fv": (*gv, 1.0 if s.hold else 0.0),
                     "Em": (*(s.em if s.em is not None else (0, 0, 0)), 1.0)}
             for f in fs:
                 for k in LAYERS:

@@ -74,7 +74,13 @@ every exposed piece of wood, roofs without parallel ridges, nothing into the gam
   `parapet_back_L` / `parapet_back_R` (the far +y and -x runs, their inner face), `pier_front|left|right|back` (the
   corner piers). Draw order: all deck cells, then parapets by u + v like walls, then the piers (each pier piece
   redraws the parapet ends in front of it). Compose check: `kit4_roof_house.py ... --flat=roofs_flat_<style>`.
-  Not yet: inner (concave) corners for L-shaped plans, a roof hatch with stairs, other styles.
+  Back parapets are drawn before the deck cells (cells by them stop at the parapet's inner face), so what stands
+  on the deck in front of them is drawn over them. Roof hatch (owner asked, same day): `flat_hatch_<y|x>[_py|_nx]`,
+  a stone kerb round an opening in the paving, the shaft lined in the wall stone, a wooden stair coming up to the
+  far edge (its treads show through the opening) and the plank lid standing open on the side away from the camera;
+  the building round the shaft is a held-out (transparent) solid so the shaft's outside never shows over the walls.
+  No hatch in a corner cell (the pier, drawn last, would cover the lid). Compose: `--hatch=i,j,y|x`.
+  Not yet: inner (concave) corners for L-shaped plans, other styles.
 - **Depth:** every stone, brick, log, board and timber is a bevelled solid; stucco is a displaced relief sheet; mortar
   sits back; stones and bricks have random chipped corners and rounded edges; quoins run through the wall at
   corners. Patterns repeat every cell so pieces cut on cell edges meet.

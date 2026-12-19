@@ -628,7 +628,7 @@ def window(wf, o, T, style, part, seed, lit=True):
                                       bev=0.005, up=up))
 
 
-def door(wf, o, T, style, part, seed, open_=False):
+def door(wf, o, T, style, part, seed, open_=False, steps=True):
     s0, s1, z0, z1 = o["s0"], o["s1"], o["z0"], o["z1"]
     face = T / 2
     st = STYLES[style]
@@ -641,10 +641,23 @@ def door(wf, o, T, style, part, seed, open_=False):
     # frame (jambs and head) standing in the opening
     for (a, b, c, d, up) in ((s0, s0 + fw, z0, z1, True), (s1 - fw, s1, z0, z1, True), (s0, s1, z1 - fw, z1, False)):
         part.solids.append(wf.blk(a, b, c, d, tf - 0.06, tf + 0.035, oak, KM.K_WOOD, hsh(a, c, seed), bev=0.006, up=up))
-    # threshold step
+    # threshold and steps: from the ground up to the door sill (owner 2026-12-19), each step a little wider and
+    # further out than the one above; the top one is the threshold under the frame
     stone = srgb_lin(st.get("stone", SILL), 0.05) if st["body"] in ("ashlar", "rubble") else srgb_lin(SILL)
-    part.solids.append(wf.blk(s0 - 0.06, s1 + 0.06, z0 - 0.09, z0, face - 0.1, face + 0.16, stone, KM.K_STONE, 2.0,
-                              bev=0.012))
+    if steps and z0 > 0.12:
+        ns = max(1, int(round(z0 / 0.16)))
+        rise = z0 / ns
+        for i in range(ns):
+            zt = z0 - i * rise
+            out = 0.16 + 0.17 * i
+            wide = 0.06 + 0.05 * i
+            part.solids.append(wf.blk(s0 - wide, s1 + wide, zt - rise - (0.0 if i < ns - 1 else 0.02), zt, face - 0.1,
+                                      face + out, srgb_lin(st.get("stone", SILL), 0.05 - 0.04 * i)
+                                      if st["body"] in ("ashlar", "rubble") else srgb_lin(SILL, -0.03 * i),
+                                      KM.K_STONE, 2.0 + i, bev=0.012))
+    else:
+        part.solids.append(wf.blk(s0 - 0.06, s1 + 0.06, z0 - 0.09, z0, face - 0.1, face + 0.16, stone, KM.K_STONE, 2.0,
+                                  bev=0.012))
     # the leaf: vertical planks with a hairline gap, ledges behind, strap hinges, studs, a ring
     a0, a1 = s0 + fw, s1 - fw
     b0, b1 = z0 + 0.005, z1 - fw - 0.004
@@ -700,7 +713,8 @@ def door(wf, o, T, style, part, seed, open_=False):
 # ---------------------------------------------------------------------------------------------------------------
 # One wall
 # ---------------------------------------------------------------------------------------------------------------
-def wall(style, A, U, N, length, z0, z1, openings=(), ends=(0.0, 0.0), seed=1.0, lit=True, log_phase=0.0, gable=False):
+def wall(style, A, U, N, length, z0, z1, openings=(), ends=(0.0, 0.0), seed=1.0, lit=True, log_phase=0.0, gable=False,
+         steps=True):
     st = STYLES[style]
     T = st["T"]
     body = st["body"]
@@ -731,7 +745,7 @@ def wall(style, A, U, N, length, z0, z1, openings=(), ends=(0.0, 0.0), seed=1.0,
         if o["kind"] == "window":
             window(wf, o, T, style, part, seed, lit)
         else:
-            door(wf, o, T, style, part, seed, open_=(o["kind"] == "door_open"))
+            door(wf, o, T, style, part, seed, open_=(o["kind"] == "door_open"), steps=steps)
     return part
 
 
@@ -863,3 +877,101 @@ def stair(x0, y0, direction, z0, rise, cells, part, kind="wood", width=0.9, seed
         p = base + d * (run * (i + 0.5)) + np.array([0, 0, rh * (i + 1)]) + s_off
         top = foot + (head - foot) * ((i + 0.5) / n) + np.array([0, 0, rail_h])
         part.solids.append(rod(p, top, 0.012, srgb_lin(wood, -0.1), KM.K_WOOD, 7.0 + i, n=6))
+
+
+def stair_l(direction, turn, z0, rise, part, kind="wood", width=0.84, seed=1.0):
+    """An L stair over three cells (owner 2026-12-19): 4 straight steps in the foot cell (centred on the origin,
+    climbing `direction`), 4 winders turning in the next cell about the inner corner, 4 straight steps in the cell
+    beside it in `turn` (the head cell). Same riser and tread as the straight flight (12 x 0.178 a storey, 0.25
+    treads on the straight parts). It sits against walls on its outer sides; the open inner side has the handrail."""
+    d = np.array([direction[0], direction[1], 0.0])
+    t = np.array([turn[0], turn[1], 0.0])
+    n = 12
+    rh = rise / n
+    hw = width / 2
+
+    def w(u, v, z=0.0):
+        return d * u + t * v + np.array([0, 0, z])
+
+    def poly_w(pl):
+        return [tuple(w(u, v)[:2]) for (u, v) in pl]
+
+    wood_body, wood_tread = "#5b3d25", "#6e4a2c"
+    stone = "#8d867a"
+    body_col = wood_body if kind == "wood" else stone
+    tread_col = wood_tread if kind == "wood" else stone
+    k = KM.K_WOOD if kind == "wood" else KM.K_STONE
+    # tread outlines in (u, v): u along the first arm, v along the second
+    outl = []
+    for i in range(4):
+        u0 = -0.5 + 0.25 * i
+        outl.append(([(u0, -hw), (u0 + 0.25, -hw), (u0 + 0.25, hw), (u0, hw)], (1, 0)))
+    P = (0.5 + (1.0 - 2 * hw) / 2 + 0.0, hw)        # the inner corner the winders turn about
+    P = (1.0 - hw, hw)
+    path = [(0.5, hw), (0.5, -hw), (1.0 + hw, -hw), (1.0 + hw, 0.5), (1.0 - hw, 0.5)]
+    seg = [math.dist(path[j], path[j + 1]) for j in range(len(path) - 1)]
+    tot = sum(seg)
+
+    def at(sv):
+        for j, L in enumerate(seg):
+            if sv <= L + 1e-9:
+                f = sv / L
+                return (path[j][0] + (path[j + 1][0] - path[j][0]) * f, path[j][1] + (path[j + 1][1] - path[j][1]) * f), j
+            sv -= L
+        return path[-1], len(seg) - 1
+
+    for q in range(4):
+        a, b = tot * q / 4, tot * (q + 1) / 4
+        pa, ja = at(a)
+        pb, jb = at(b)
+        pts = [P, pa] + [path[j] for j in range(ja + 1, jb + 1)] + [pb]
+        clean = []
+        for p_ in pts:
+            if not clean or math.dist(clean[-1], p_) > 1e-6:
+                clean.append(p_)
+        outl.append((clean, None))
+    for i in range(4):
+        v0 = 0.5 + 0.25 * i
+        outl.append(([(1.0 - hw, v0), (1.0 + hw, v0), (1.0 + hw, v0 + 0.25), (1.0 - hw, v0 + 0.25)], (0, 1)))
+    for i, (pl, nose) in enumerate(outl):
+        top = z0 + rh * (i + 1)
+        tone = (hsh(i, seed, 3) - 0.5) * 0.12
+        # the step's body, from the floor up to under its tread
+        hb = top - 0.035 - z0
+        part.solids.append(Solid(np.array([0.0, 0.0, z0 + hb / 2]), np.eye(3), poly_w(pl), hb / 2,
+                                 srgb_lin(body_col, tone - (0.06 if kind == "wood" else 0.0)), k, hsh(i, seed, 5),
+                                 bev=0.006 if kind == "wood" else 0.012))
+        # the tread, with a nosing over the riser on the straight steps
+        tp = list(pl)
+        # (0.025: not 0.02, where a cell's cut lies, so no face sits on the cut)
+        if nose == (1, 0):
+            tp = [(tp[0][0] - 0.025, tp[0][1]), tp[1], tp[2], (tp[3][0] - 0.025, tp[3][1])]
+        elif nose == (0, 1):
+            tp = [(tp[0][0], tp[0][1] - 0.025), (tp[1][0], tp[1][1] - 0.025), tp[2], tp[3]]
+        part.solids.append(Solid(np.array([0.0, 0.0, top - 0.0175]), np.eye(3), poly_w(tp), 0.0175,
+                                 srgb_lin(tread_col, tone + 0.04), k, hsh(i, seed, 7), bev=0.008))
+    # handrail on the open inner side: newels at the foot, at the turn and at the head, balusters on every step
+    wood = "#6e4a2c"
+    rail_h = 0.86
+    off = 0.035
+    foot = w(-0.5 + 0.04, hw + off, z0 + rh)
+    turn_p = w(P[0] - off, P[1] + off)
+    head = w(1.0 - hw - off, 1.5 - 0.04, z0 + rise)
+    z_turn_lo, z_turn_hi = z0 + rh * 4, z0 + rh * 8
+    for (Q, zb, zt) in ((foot, z0, foot[2] + rail_h + 0.12), (np.array([turn_p[0], turn_p[1], 0.0]), z0,
+                                                                z_turn_hi + rail_h + 0.12),
+                        (head, z0 + rise - rh, z0 + rise + rail_h + 0.12)):
+        part.solids.append(box(np.array([Q[0], Q[1], (zb + zt) / 2]), (0.075, 0.075, zt - zb), srgb_lin(wood, -0.15),
+                               KM.K_WOOD, 5.0, bev=0.008))
+    r1a = np.array([foot[0], foot[1], foot[2] + rail_h])
+    r1b = np.array([turn_p[0], turn_p[1], z_turn_lo + rail_h])
+    r2a = np.array([turn_p[0], turn_p[1], z_turn_hi + rail_h])
+    r2b = np.array([head[0], head[1], head[2] + rail_h])
+    part.solids.append(rod(r1a, r1b, 0.028, srgb_lin(wood, -0.05), KM.K_WOOD, 6.0, n=10))
+    part.solids.append(rod(r2a, r2b, 0.028, srgb_lin(wood, -0.05), KM.K_WOOD, 6.5, n=10))
+    for i in range(4):
+        f = (i + 0.5) / 4
+        b0 = w(-0.5 + 0.25 * (i + 0.5), hw + off, z0 + rh * (i + 1))
+        part.solids.append(rod(b0, r1a + (r1b - r1a) * f, 0.012, srgb_lin(wood, -0.1), KM.K_WOOD, 7.0 + i, n=6))
+        b1 = w(1.0 - hw - off, 0.5 + 0.25 * (i + 0.5), z0 + rh * (9 + i))
+        part.solids.append(rod(b1, r2a + (r2b - r2a) * f, 0.012, srgb_lin(wood, -0.1), KM.K_WOOD, 11.0 + i, n=6))

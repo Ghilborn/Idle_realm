@@ -260,7 +260,13 @@ def make(name="kit4", emission=0.0):
     if emission > 0:
         B.link(B.attr("Em").outputs["Color"], bsdf.inputs["Emission Color"])
         bsdf.inputs["Emission Strength"].default_value = emission
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    # cut faces (Fv alpha 1, set by kit4_solid.clip) are held out: transparent in the piece's picture
+    hold = B.n("ShaderNodeHoldout")
+    mixs = B.n("ShaderNodeMixShader")
+    B.link(B.math("GREATER_THAN", fv.outputs["Alpha"], 0.5), mixs.inputs["Fac"])
+    nt.links.new(bsdf.outputs["BSDF"], mixs.inputs[1])
+    nt.links.new(hold.outputs["Holdout"], mixs.inputs[2])
+    nt.links.new(mixs.outputs["Shader"], out.inputs["Surface"])
     return m
 
 

@@ -55,7 +55,10 @@ def gable3d(cal, style, attic=None):
             if attic and k == 0 and attic[0] == "-y":
                 _f, _pl, uc, z0, ww, wh = attic
                 ops = [dict(kind="window", s0=uc - fx0 - ww / 2, s1=uc - fx0 + ww / 2, z0=z0, z1=z0 + wh)]
-        part.add(W.wall(style, A, U, N, L, fz0, zt, ops, (0.0, 0.0), seed=5.0, lit=True, gable=True))   # (the upper storeys' pattern)
+        # both ends run on over the corner (T/2 past the end wall's centre line), as the corner posts below do: a
+        # gable stopping on the line left a notch at the back corner, the post's top showing beside it
+        Tg = W.STYLES[style]["T"]
+        part.add(W.wall(style, A, U, N, L, fz0, zt, ops, (Tg / 2, Tg / 2), seed=5.0, lit=True, gable=True))   # (the upper storeys' pattern)
     return part
 
 

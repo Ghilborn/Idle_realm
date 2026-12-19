@@ -184,6 +184,13 @@ def clip(bm, rects):
                             if l is not None:
                                 c = nb[0][l]
                                 f[l] = (c[0] * 0.85, c[1] * 0.85, c[2] * 0.85, c[3]) if k == "Col" else tuple(c)
+                    # a cut face: the material leaves it out of the picture (Fv alpha 1 = holdout), so where it would
+                    # show, the neighbouring piece that has the real surface there shows instead (it rendered black:
+                    # the rest of the model, unseen, stands against it and lets no light in)
+                    lv = lay.get("Fv")
+                    if lv is not None:
+                        c = f[lv]
+                        f[lv] = (c[0], c[1], c[2], 1.0)
         b.to_mesh(tmp)
         out.from_mesh(tmp)
         b.free()

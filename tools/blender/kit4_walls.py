@@ -4,6 +4,7 @@ the kit v3 ids, anchors and facings, so a sheet can stand in for a kit v3 walls_
     python tools/blender/kit4_walls.py -- <out_dir> --style=stone [--samples=48] [--only=id,id] [--nofx]
     python tools/blender/kit4_walls.py -- <out_dir> --floors          (sheet floors4: one cell of each floor)
     python tools/blender/kit4_walls.py -- <out_dir> --stairs          (sheet stairs4: 3 cells x 4 directions x wood/stone)
+    python tools/blender/kit4_walls.py -- <out_dir> --stairs-l        (sheet stairs4_l: L stairs, 3 cells x 4 x 2 turns x 2)
 
 Sheets: walls4_<style>, floors4, stairs4 (+ _shadow and _glow twins), art scale 2.0 like kit v3.
 
@@ -60,7 +61,7 @@ def run(style, facing, openings, z0, z1, seed=3.0, inner=False, lit=True, cap=Fa
     if inner:
         ops = [dict(o, s0=3.0 - o["s1"], s1=3.0 - o["s0"]) for o in ops]
     part = W.wall(style, A, U, N, 3.0, z0, z1, ops, (0.0, 0.0), seed=seed, lit=lit,
-                  log_phase=0.0 if facing == "L" else 0.5)
+                  log_phase=0.0 if facing == "L" else 0.5, steps=not inner)
     if cap:    # cut-away stub: a dark section on the cut top, as kit v3
         T = W.STYLES[style]["T"]
         wf = W.WF(A, U, N)
@@ -177,6 +178,33 @@ def stair_jobs():
     return J
 
 
+def stair_l_jobs():
+    """L stairs (sheet stairs4_l): the foot cell (centred on the origin, climbing d), the turn cell (at d) and the head
+    cell (at d + t), for the four directions d, both turns (l: t is d turned left, r: right) and wood / stone. Each cut
+    sits a little toward the foot, keeping the riser on the cell border whole in the higher piece (as stairs4); the foot
+    and head pieces reach out past the flight's ends."""
+    J = []
+    sh = 0.02
+    for kind in ("wood", "stone"):
+        for (dn, d) in (("px", (1, 0)), ("nx", (-1, 0)), ("py", (0, 1)), ("ny", (0, -1))):
+            for (tn, t) in (("l", (-d[1], d[0])), ("r", (d[1], -d[0]))):
+                def b(kind=kind, d=d, t=t):
+                    p = W.Part()
+                    W.stair_l(d, t, 0.0, W.STOREY, p, kind=kind)
+                    return p
+                # (u, v) rects of the three cells in the stair's own frame, then into the world
+                parts = (("foot", (0, 0), (-1.0, 0.5 - sh, -0.5, 0.5)),
+                         ("turn", (1, 0), (0.5 - sh, 1.5, -0.5, 0.5 - sh)),
+                         ("head", (1, 1), (0.5, 1.5, 0.5 - sh, 2.0)))
+                for (part, (cu, cv), (u0, u1, v0, v1)) in parts:
+                    xs = [u * d[0] + v * t[0] for u in (u0, u1) for v in (v0, v1)]
+                    ys = [u * d[1] + v * t[1] for u in (u0, u1) for v in (v0, v1)]
+                    own = (min(xs), max(xs), min(ys), max(ys))
+                    cx, cy = cu * d[0] + cv * t[0], cu * d[1] + cv * t[1]
+                    J.append((f"stairL_{kind}_{dn}_{tn}_{part}", b, own, 0.0, "cell", (cx, cy)))
+    return J
+
+
 def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samples=48, tmp="", fx=True):
     t0 = time.time()
     part = builder()
@@ -264,6 +292,8 @@ def main():
     os.makedirs(work, exist_ok=True)
     if "floors" in o:
         sheet, J = "floors4", [j + ((0.0, 0.0),) for j in floor_jobs()]
+    elif "stairs-l" in o:
+        sheet, J = "stairs4_l", stair_l_jobs()
     elif "stairs" in o:
         sheet, J = "stairs4", stair_jobs()
     else:

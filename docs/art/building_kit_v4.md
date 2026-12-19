@@ -55,6 +55,12 @@ every exposed piece of wood, roofs without parallel ridges, nothing into the gam
   with a post on every cell edge, one rail per storey, openings framed post to post, braces only in gables, and daub
   panels that bulge between their timbers; one stone or brick pattern per style for every piece (plain2 is plain),
   and no Bevel shader node (it lit each piece's cut like a worn edge, a seam on every cell).
+- **Owner 2026-12-19 (evening), done:** L stairs (`stairs4_l`, `stairL_<wood|stone>_<px|nx|py|ny>_<l|r>_<foot|turn|head>`):
+  4 straight steps in the foot cell, 4 winders turning in the next cell about the inner corner, 4 straight steps in
+  the head cell beside it, the same 12 risers of 0.178 and 0.25 treads, handrail on the open inner side, 3 cells in an
+  L against two walls; the gable walls run on over the corners (no notch at the back corner); street doors get two
+  stone steps from the ground up to the sill (not the inner faces of interior doors); cut faces at piece edges are
+  held out (transparent), so a neighbour's real surface shows there instead of a black cap.
 - **Depth:** every stone, brick, log, board and timber is a bevelled solid; stucco is a displaced relief sheet; mortar
   sits back; stones and bricks have random chipped corners and rounded edges; quoins run through the wall at
   corners. Patterns repeat every cell so pieces cut on cell edges meet.

@@ -1,0 +1,306 @@
+"""Kit v4 wall, floor and stair sheets (docs/art/building_kit_v4.md): the 3D walls of wall3d.py cut into kit pieces with
+the kit v3 ids, anchors and facings, so a sheet can stand in for a kit v3 walls_<set> sheet once the owner approves.
+
+    python tools/blender/kit4_walls.py -- <out_dir> --style=stone [--samples=48] [--only=id,id] [--nofx]
+    python tools/blender/kit4_walls.py -- <out_dir> --floors          (sheet floors4: one cell of each floor)
+    python tools/blender/kit4_walls.py -- <out_dir> --stairs          (sheet stairs4: 3 cells x 4 directions x wood/stone)
+
+Sheets: walls4_<style>, floors4, stairs4 (+ _shadow and _glow twins), art scale 2.0 like kit v3.
+
+Pieces (per style; L = wall along x facing -y, R = wall along y facing +x; anchor = the edge midpoint at the piece's
+base z, which is 0 for ground pieces and the storey base for upper pieces):
+    plinth_L/R, plinth_corner           0 .. ground floor level (stone styles: their own stone; others fieldstone)
+    wall_plain_L/R, wall_plain2_L/R, wall_window_L/R, wall_door_closed_L/R, wall_door_open_L/R
+                                         ground floor level .. ground storey top
+    upper_plain_L/R, upper_window_L/R    one storey, anchored at its base
+    post_outer                           the outer corner where an L and an R wall meet (vertex piece)
+    interior_plain_L/R, interior_window_L/R, interior_door_L/R
+                                         the far walls of a room seen from inside (their inner faces)
+    stub_plain_L/R, stub_window_L/R, stub_door_L/R
+                                         the near walls cut low (cut-away view), 24 sheet px above the floor
+Each edge piece is cut out of a three-cell run of the same wall (its neighbours plain), so stones and bricks cross the
+cell edges the way a real wall does; patterns repeat every cell, so pieces meet.
+"""
+import os
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(HERE)
+import bpy  # noqa: E402
+import kit3_render as KR  # noqa: E402
+import kit3_pieces as P  # noqa: E402
+import kit3_roofset as RS  # noqa: E402
+import kit4_solid as KS  # noqa: E402
+import wall3d as W  # noqa: E402
+
+STUB = 24 / 78.3837
+WIN = dict(kind="window", s0=-0.26, s1=0.26, z0=0.98, z1=1.76)
+DOOR = dict(kind="door", s0=-0.28, s1=0.28, z0=W.PL, z1=W.PL + 1.94)
+
+
+def ground_z0(style):
+    return W.PL
+
+
+def run(style, facing, openings, z0, z1, seed=3.0, inner=False, lit=True, cap=False):
+    """A three-cell run of wall centred on the origin edge: L along x (face -y), R along y (face +x).
+    inner: the wall turned round (its inner face toward the camera: a room's far wall)."""
+    if facing == "L":
+        A, U, N = (-1.5, 0, 0), (1, 0, 0), (0, -1, 0)
+        if inner:
+            A, U, N = (1.5, 0, 0), (-1, 0, 0), (0, 1, 0)
+    else:
+        A, U, N = (0, -1.5, 0), (0, 1, 0), (1, 0, 0)
+        if inner:
+            A, U, N = (0, 1.5, 0), (0, -1, 0), (-1, 0, 0)
+    ops = [dict(o, s0=o["s0"] + 1.5, s1=o["s1"] + 1.5) for o in openings]
+    if inner:
+        ops = [dict(o, s0=3.0 - o["s1"], s1=3.0 - o["s0"]) for o in ops]
+    part = W.wall(style, A, U, N, 3.0, z0, z1, ops, (0.0, 0.0), seed=seed, lit=lit,
+                  log_phase=0.0 if facing == "L" else 0.5)
+    if cap:    # cut-away stub: a dark section on the cut top, as kit v3
+        T = W.STYLES[style]["T"]
+        wf = W.WF(A, U, N)
+        holes = W.holes_of(ops)
+        for (p, q) in W.split_interval(0.0, 3.0, z1 - 0.01, z1 + 0.01, holes):
+            part.solids.append(wf.blk(p, q, z1, z1 + 0.012, -T / 2 - 0.004, T / 2 + 0.004, W.srgb_lin("#2a2019"),
+                                      0, 1.0, bev=0.0))
+    return part
+
+
+def plinth_run(style, facing, seed=3.0):
+    st = W.STYLES[style]
+    A, U, N = ((-1.5, 0, 0), (1, 0, 0), (0, -1, 0)) if facing == "L" else ((0, -1.5, 0), (0, 1, 0), (1, 0, 0))
+    part = W.Part()
+    if st.get("plinth"):
+        W.plinth(W.WF(A, U, N), "fieldstone", 3.0, 0.0, W.PL, st["T"], (0.0, 0.0), part, seed)
+    else:
+        part.add(W.wall(style, A, U, N, 3.0, 0.0, W.PL, [], (0.0, 0.0), seed=seed + 7))
+    return part
+
+
+def corner(style, z0, z1, seed=3.0, plinth=False):
+    """The outer corner at the origin: an L wall coming from -x and an R wall going to +y."""
+    st = W.STYLES[style]
+    T = st["T"]
+    part = W.Part()
+    if plinth and st.get("plinth"):
+        W.plinth(W.WF((-1.5, 0, 0), (1, 0, 0), (0, -1, 0)), "fieldstone", 1.5, 0.0, W.PL, T, (0.0, T / 2 + 0.03), part, seed)
+        W.plinth(W.WF((0, 0, 0), (0, 1, 0), (1, 0, 0)), "fieldstone", 1.5, 0.0, W.PL, T, (-(T / 2 + 0.03), 0.0), part, seed)
+        return part
+    part.add(W.wall(style, (-1.5, 0, 0), (1, 0, 0), (0, -1, 0), 1.5, z0, z1, [], (0.0, T / 2), seed=seed))
+    part.add(W.wall(style, (0, 0, 0), (0, 1, 0), (1, 0, 0), 1.5, z0, z1, [], (-T / 2, 0.0), seed=seed, log_phase=0.5))
+    return part
+
+
+def jobs(style):
+    """(pid, builder, own rect, base z, kind)."""
+    st = W.STYLES[style]
+    T = st["T"]
+    zg = ground_z0(style)
+    J = []
+    edge = {"L": (-0.5, 0.5, -0.65, 0.65), "R": (-0.65, 0.65, -0.5, 0.5)}
+    for f in ("L", "R"):
+        r = edge[f]
+        J.append((f"plinth_{f}", lambda f=f: plinth_run(style, f), r, 0.0, "edge"))
+        J.append((f"wall_plain_{f}", lambda f=f: run(style, f, [], zg, W.TOP, seed=3.0), r, 0.0, "edge"))
+        J.append((f"wall_plain2_{f}", lambda f=f: run(style, f, [], zg, W.TOP, seed=11.0), r, 0.0, "edge"))
+        J.append((f"wall_window_{f}", lambda f=f: run(style, f, [WIN], zg, W.TOP), r, 0.0, "edge"))
+        J.append((f"wall_door_closed_{f}", lambda f=f: run(style, f, [DOOR], zg, W.TOP), r, 0.0, "edge"))
+        J.append((f"wall_door_open_{f}", lambda f=f: run(style, f, [dict(DOOR, kind="door_open")], zg, W.TOP), r, 0.0, "edge"))
+        J.append((f"upper_plain_{f}", lambda f=f: run(style, f, [], W.TOP, W.TOP + W.STOREY, seed=5.0), r, W.TOP, "edge"))
+        up_win = dict(kind="window", s0=-0.25, s1=0.25, z0=W.TOP + 0.74, z1=W.TOP + 1.46)
+        J.append((f"upper_window_{f}", lambda f=f, w=up_win: run(style, f, [w], W.TOP, W.TOP + W.STOREY, seed=5.0), r, W.TOP,
+                  "edge"))
+        J.append((f"interior_plain_{f}", lambda f=f: run(style, f, [], zg, W.TOP, inner=True), r, 0.0, "edge"))
+        J.append((f"interior_window_{f}", lambda f=f: run(style, f, [WIN], zg, W.TOP, inner=True, lit=False), r, 0.0, "edge"))
+        J.append((f"interior_door_{f}", lambda f=f: run(style, f, [DOOR], zg, W.TOP, inner=True), r, 0.0, "edge"))
+        stub_win = dict(WIN, z0=min(WIN["z0"], zg + STUB))
+        J.append((f"stub_plain_{f}", lambda f=f: run(style, f, [], zg, zg + STUB, cap=True), r, 0.0, "edge"))
+        J.append((f"stub_window_{f}", lambda f=f: run(style, f, [], zg, zg + STUB, cap=True), r, 0.0, "edge"))
+        J.append((f"stub_door_{f}", lambda f=f: run(style, f, [dict(DOOR, kind="door_open", z1=zg + STUB + 0.01)], zg,
+                                                     zg + STUB, cap=True), r, 0.0, "edge"))
+    c = (-T / 2 - 0.12, T / 2 + 0.12, -T / 2 - 0.12, T / 2 + 0.12)
+    J.append(("post_outer", lambda: corner(style, zg, W.TOP), c, 0.0, "vertex"))
+    J.append(("post_outer_upper", lambda: corner(style, W.TOP, W.TOP + W.STOREY, seed=5.0), c, W.TOP, "vertex"))
+    J.append(("plinth_corner", lambda: corner(style, 0, W.PL, plinth=True), c, 0.0, "vertex"))
+    return J
+
+
+def floor_jobs():
+    J = []
+    for k in W.FLOORS:
+        def b(k=k):
+            p = W.Part()
+            W.floor(k, -1.5, -1.5, 3, 3, 0.0, p, 2.0)
+            return p
+        J.append((f"floor_{k}", b, (-0.5, 0.5, -0.5, 0.5), 0.0, "cell"))
+    return J
+
+
+def stair_jobs():
+    """Stairs climbing one storey over 3 cells; piece = one cell (bottom, mid, top) of the flight, anchored at the cell
+    centre at the storey base. Directions: the way the stair climbs (+x, -x, +y, -y)."""
+    J = []
+    for kind in ("wood", "stone"):
+        for (dn, d) in (("px", (1, 0)), ("nx", (-1, 0)), ("py", (0, 1)), ("ny", (0, -1))):
+            for ci, part in enumerate(("bottom", "mid", "top")):
+                def b(kind=kind, d=d):
+                    p = W.Part()
+                    # the flight runs from the foot edge of cell 0 to the far edge of cell 2; cell 0 centred at origin
+                    foot = (-0.5 * d[0], -0.5 * d[1])
+                    W.stair(foot[0], foot[1], d, 0.0, W.STOREY, 3.0, p, kind=kind, width=0.84)
+                    return p
+                cx, cy = ci * d[0], ci * d[1]
+                own = (cx - 0.5, cx + 0.5, cy - 0.5, cy + 0.5)
+                J.append((f"stair_{kind}_{dn}_{part}", b, own, 0.0, "cell", (cx, cy)))
+    return J
+
+
+def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samples=48, tmp="", fx=True):
+    t0 = time.time()
+    part = builder()
+    cx, cy = centre
+    off = (-cx, -cy, -base_z)
+    big = (-6.0, 6.0, -6.0, 6.0)
+    own_r = [own]
+    ctx_r = _rects_sub([big], own)
+    objs, lo_hi = [], []
+    for (solids, sheets, glow) in ((part.solids, part.sheets, False), (part.glow, [], True)):
+        if not solids and not sheets:
+            continue
+        bm = KS.to_bmesh(solids, sheets)
+        for rects, lab, vis in ((own_r, 1, True), (ctx_r, 2, False)):
+            c = KS.clip(bm, rects)
+            import bmesh
+            bmesh.ops.translate(c, verts=list(c.verts), vec=off)
+            if lab == 1 and len(c.verts):
+                co = np.array([v.co[:] for v in c.verts])
+                lo_hi.append((co.min(0), co.max(0)))
+            ob = KS.to_object(c, f"{pid}_{lab}_{int(glow)}", lab, vis, glow=glow)
+            c.free()
+            if ob is not None:
+                objs.append(ob)
+        bm.free()
+    if not lo_hi:
+        KR.clear(objs, [])
+        return None
+    lo = np.min([b[0] for b in lo_hi], 0)
+    hi = np.max([b[1] for b in lo_hi], 0)
+    shift = -base_z
+    # cell pieces (floors, stairs) sit on the ground plane itself: keep the bounce and catcher planes just below
+    low = 0.06 if kind == "cell" else 0.0
+    KR.RIG["bounce"].location.z = shift - low
+    KR.RIG["ground"].location.z = shift - low
+    win = KR.win_of(KR.corners(lo, hi))
+    KR.set_mode(scene, "day", objs, [])
+    KR.RIG["ground"].hide_render, KR.RIG["bounce"].hide_render = True, False
+    KR.window(scene, win)
+    scene.cycles.samples = samples
+    img, dt = KR.rnd(scene, tmp, seed=abs(hash(pid)) % 1000, tag=pid)
+    out_fx = {}
+    if fx:
+        try:
+            out_fx = RS._fx(scene, objs, (lo, hi), shift, win, tmp, pid, glow=any(o.get("glow") for o in objs))
+        except Exception as e:  # noqa: BLE001
+            import traceback
+            traceback.print_exc()
+            print(f"FX ERROR {pid}: {e}", flush=True)
+    KR.clear(objs, [])
+    r = KR.trim(img, win)
+    print(f"  {pid}: build+render {time.time() - t0:.1f}s (render {dt:.1f})", flush=True)
+    if r is None:
+        return None
+    return r[0], r[1], out_fx
+
+
+def _rects_sub(rs, e):
+    out = []
+    for r in rs:
+        x0, x1, y0, y1 = r
+        ex0, ex1, ey0, ey1 = max(e[0], x0), min(e[1], x1), max(e[2], y0), min(e[3], y1)
+        if ex0 >= ex1 or ey0 >= ey1:
+            out.append(r)
+            continue
+        if ey0 > y0:
+            out.append((x0, x1, y0, ey0))
+        if ey1 < y1:
+            out.append((x0, x1, ey1, y1))
+        if ex0 > x0:
+            out.append((x0, ex0, ey0, ey1))
+        if ex1 < x1:
+            out.append((ex1, x1, ey0, ey1))
+    return out
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:]
+    out_dir = os.path.abspath(argv[0])
+    o = dict((a[2:].split("=", 1) + [""])[:2] for a in argv[1:] if a.startswith("--"))
+    samples = int(o.get("samples", 48))
+    only = set(o["only"].split(",")) if "only" in o else None
+    os.makedirs(out_dir, exist_ok=True)
+    work = os.path.join(os.path.normpath(os.path.join(HERE, "..", "..")), "build", "kit4_work")
+    os.makedirs(work, exist_ok=True)
+    if "floors" in o:
+        sheet, J = "floors4", [j + ((0.0, 0.0),) for j in floor_jobs()]
+    elif "stairs" in o:
+        sheet, J = "stairs4", stair_jobs()
+    else:
+        style = o.get("style", "timber")
+        sheet, J = f"walls4_{style}", [j + ((0.0, 0.0),) for j in jobs(style)]
+    scene = KR.setup(samples)
+    tmp = os.path.join(work, f"_{sheet}_tmp.png")
+    crops, glows, shadows = [], [], []
+    t0 = time.time()
+    for (pid, builder, own, base_z, kind, centre) in J:
+        if only and pid not in only:
+            continue
+        try:
+            r = render_piece(scene, pid, builder, own, base_z, kind, centre, samples, tmp, fx="nofx" not in o)
+        except Exception as e:  # noqa: BLE001
+            import traceback
+            traceback.print_exc()
+            print(f"PIECE ERROR {pid}: {e}", flush=True)
+            continue
+        if r is None:
+            print(f"EMPTY {pid}", flush=True)
+            continue
+        img, anc, fx = r
+        meta = {"kind": kind}
+        if kind == "edge":
+            meta["facing"] = pid.rsplit("_", 1)[-1]
+        if fx.get("shadow"):
+            sh = fx["shadow"]
+            shadows.append((pid + "_ground", sh[0], sh[1], {"kind": kind, "of": pid, "blend": "multiply", "ground": True,
+                                                            "ground_z": fx["ground_z"]}))
+            meta["shadow"] = True
+        if fx.get("glow"):
+            glows.append((pid + "_glow", fx["glow"][0], fx["glow"][1], {"kind": kind, "overlay": True, "of": pid}))
+            meta["lit"] = True
+        crops.append((pid, img, anc, meta))
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    if "merge" in o:
+        done = {c[0] for c in crops}
+        crops += KR.load_sheet(out_dir, sheet, skip=done)
+        glows += KR.load_sheet(out_dir, sheet + "_glow", skip={d + "_glow" for d in done})
+        shadows += KR.load_sheet(out_dir, sheet + "_shadow", half=True, skip={d + "_ground" for d in done})
+    index, total = KR.pack(crops, sheet, out_dir, [], extra={"kit": 4, "storey_px": round(W.STOREY * 78.3837, 2),
+                                                             "plinth_px": round(W.PL * 78.3837, 2)})
+    msg = f"saved {sheet}: {len(crops)} pieces, pages {index['pages']}, {total} sheet px"
+    if glows:
+        KR.pack(glows, sheet + "_glow", out_dir, extra={"overlay": "additive, night and interiors", "of_sheet": sheet,
+                                                        "encoding": "dst += rgb * a"})
+    if shadows:
+        KR.pack(shadows, sheet + "_shadow", out_dir, extra={"of_sheet": sheet, "blend": "multiply",
+                                                            "encoding": "factor = mix(vec3(1), rgb, a)",
+                                                            "ground_shift": KR.ground_shift(), "scale": 1.0})
+    print(msg + f", Time {time.time() - t0:.0f}s", flush=True)
+
+
+if __name__ == "__main__":
+    main()

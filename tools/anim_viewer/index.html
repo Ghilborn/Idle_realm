@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero animation rebuild comparison</title>
+<meta name="claude:search" content="An interactive viewer that plays three versions of three hero animations side by side: the current in-game sprites, a new from-scratch 3D clip and a library-based 3D clip. Pick the animation and body, scrub, slow down and orbit the camera.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f4f6, #14171b);
+  --surface: light-dark(#ffffff, #1d2127);
+  --text: light-dark(#14171c, #e8ebef);
+  --muted: light-dark(#596170, #9ba4b0);
+  --border: light-dark(#d6dae1, #343a43);
+  --accent: #1240e0;
+  --accent-text: light-dark(#1240e0, #8ea8ff);
+  --accent-soft: light-dark(#e6ecff, #1c2a5c);
+  --view: light-dark(#9aa6b4, #2a3038);
+  --ok: light-dark(#187a3c, #5fd08a);
+  --warn: light-dark(#a35a00, #f0b057);
+  --radius: 10px;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    --bg: #f3f4f6; --surface: #ffffff; --text: #14171c; --muted: #596170;
+    --border: #d6dae1; --accent-text: #1240e0; --accent-soft: #e6ecff;
+    --view: #9aa6b4; --ok: #187a3c; --warn: #a35a00;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2 { font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 20px; line-height: 1.2; }
+h2 { font-size: 15px; line-height: 1.25; }
+.top {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+}
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; min-width: 0; }
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg);
+  max-width: 100%;
+}
+.seg button {
+  appearance: none;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: 500 13px/1.15 Inter, system-ui, sans-serif;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 11px;
+  cursor: pointer;
+  flex: 1 1 auto;
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
+.seg button:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: 500 13px/1 Inter, system-ui, sans-serif;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 84px; }
+label.sel { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+select {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: 500 13px Inter, system-ui, sans-serif;
+  padding: 0 8px;
+}
+.scrub { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.scrub input[type=range] { flex: 1 1 auto; min-width: 0; height: 44px; accent-color: var(--accent); margin: 0; }
+.readout { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.camlabel { color: var(--muted); font-size: 13px; }
+#status { margin: 0; color: var(--muted); font-size: 12px; min-height: 17px; font-variant-numeric: tabular-nums; }
+#status.err { color: var(--warn); }
+.panes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 16px;
+}
+.pane {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  padding: 8px 10px;
+  min-height: 60px;
+}
+.pane-head .sub { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pane-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg.small button { padding: 2px 8px; font-size: 12px; }
+.view {
+  position: relative;
+  background: var(--view);
+  height: min(62vh, 560px);
+  min-height: 300px;
+  overflow: hidden;
+}
+.view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.view canvas.gl { touch-action: none; cursor: grab; }
+.view canvas.gl:active { cursor: grabbing; }
+.msg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  pointer-events: none;
+}
+.msg .pill {
+  background: rgba(20, 23, 28, 0.78);
+  color: #fff;
+  font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 8px;
+  max-width: 90%;
+}
+.msg[hidden] { display: none; }
+.facts { margin: 0; padding: 8px 10px 0; font-size: 13px; }
+.facts .ok { color: var(--ok); font-weight: 600; }
+.facts .warn { color: var(--warn); font-weight: 600; }
+.facts .depth { color: var(--muted); font-size: 12px; display: block; }
+.source { margin: 0; padding: 4px 10px 10px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.foot { margin: 0; padding: 0 16px 16px; color: var(--muted); font-size: 12px; }
+@media (max-width: 800px) {
+  .panes { grid-template-columns: minmax(0, 1fr); }
+  .view { height: min(78vw, 520px); }
+}
+@media (max-width: 480px) {
+  .top { padding: 12px 10px 8px; }
+  .panes { padding: 10px; gap: 10px; }
+  .foot { padding: 0 10px 14px; }
+  h1 { font-size: 18px; }
+  .seg button { padding: 4px 8px; }
+  #animSeg { width: 100%; }
+  #animSeg button { flex: 1 1 0; }
+  #camSeg { width: 100%; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Hero animation rebuild: bow, pickaxe, bardiche</h1>
+  <div class="row">
+    <div class="seg" id="animSeg" role="group" aria-label="Animation">
+      <button type="button" data-anim="bow" aria-pressed="true">Bow shot</button>
+      <button type="button" data-anim="mine" aria-pressed="false">Pickaxe mining</button>
+      <button type="button" data-anim="pole" aria-pressed="false">Bardiche chop</button>
+    </div>
+    <div class="seg" id="sexSeg" role="group" aria-label="Body">
+      <button type="button" data-sex="female" aria-pressed="true">Female</button>
+      <button type="button" data-sex="male" aria-pressed="false">Male</button>
+    </div>
+    <button type="button" class="btn primary" id="playBtn">Pause</button>
+    <button type="button" class="btn" id="prevBtn" aria-label="Previous frame" title="Previous frame">&#9664;</button>
+    <button type="button" class="btn" id="nextBtn" aria-label="Next frame" title="Next frame">&#9654;</button>
+    <label class="sel">Speed
+      <select id="speedSel">
+        <option value="0.25">0.25x</option>
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+      </select>
+    </label>
+  </div>
+  <div class="scrub">
+    <input type="range" id="scrub" min="0" max="1000" step="1" value="0" aria-label="Scrub through the animation">
+    <span class="readout" id="readout">0.00 s</span>
+  </div>
+  <div class="row">
+    <span class="camlabel">Camera</span>
+    <div class="seg" id="camSeg" role="group" aria-label="Camera preset">
+      <button type="button" data-cam="front" aria-pressed="false">Front</button>
+      <button type="button" data-cam="side" aria-pressed="false">Side</button>
+      <button type="button" data-cam="threequarter" aria-pressed="true">Three-quarter</button>
+      <button type="button" data-cam="top" aria-pressed="false">Top</button>
+      <button type="button" data-cam="behind" aria-pressed="false">Behind</button>
+    </div>
+  </div>
+  <p id="status" aria-live="polite"></p>
+</header>
+
+<main class="panes">
+  <section class="pane" id="pane-current" aria-label="Current (in game)">
+    <div class="pane-head">
+      <div><h2>Current</h2><div class="sub" data-role="sub"></div></div>
+      <div class="pane-tools">
+        <div class="seg small" data-role="modeSeg" role="group" aria-label="Current view mode" hidden>
+          <button type="button" data-mode="3d" aria-pressed="true">3D (.glb clip)</button>
+          <button type="button" data-mode="sprite" aria-pressed="false">Game sprite</button>
+        </div>
+        <div class="seg small" data-role="dirSeg" role="group" aria-label="Sprite direction">
+          <button type="button" data-dir="E" aria-pressed="false">E</button>
+          <button type="button" data-dir="SE" aria-pressed="true">SE</button>
+          <button type="button" data-dir="S" aria-pressed="false">S</button>
+          <button type="button" data-dir="SW" aria-pressed="false">SW</button>
+        </div>
+      </div>
+    </div>
+    <div class="view" data-role="view"><canvas class="sprite" data-role="sprite"></canvas><div class="msg" data-role="msg"><span class="pill">Loading…</span></div></div>
+    <p class="facts" data-role="facts"></p>
+    <p class="source" data-role="source"></p>
+  </section>
+
+  <section class="pane" id="pane-scratch" aria-label="From scratch">
+    <div class="pane-head">
+      <div><h2>From scratch</h2><div class="sub" data-role="sub"></div></div>
+    </div>
+    <div class="view" data-role="view"><div class="msg" data-role="msg"><span class="pill">Loading…</span></div></div>
+    <p class="facts" data-role="facts"></p>
+    <p class="source" data-role="source"></p>
+  </section>
+
+  <section class="pane" id="pane-lib" aria-label="Library-based (KayKit, CC0)">
+    <div class="pane-head">
+      <div><h2>Library-based (KayKit, CC0)</h2><div class="sub" data-role="sub"></div></div>
+    </div>
+    <div class="view" data-role="view"><div class="msg" data-role="msg"><span class="pill">Loading…</span></div></div>
+    <p class="facts" data-role="facts"></p>
+    <p class="source" data-role="source"></p>
+  </section>
+</main>
+<p class="foot">Drag a 3D view to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan. All 3D views share one camera. Space plays or pauses; the arrow keys step one frame.</p>
+<noscript><p class="foot">This viewer needs JavaScript and WebGL.</p></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

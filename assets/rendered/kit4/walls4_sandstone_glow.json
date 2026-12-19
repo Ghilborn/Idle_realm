@@ -6,7 +6,7 @@
  "pages": [
   [
    "walls4_sandstone_glow.png",
-   283,
+   284,
    172
   ]
  ],
@@ -21,7 +21,7 @@
    "overlay": true,
    "page": "walls4_sandstone_glow.png",
    "rect": [
-    195,
+    196,
     0,
     44,
     77
@@ -37,7 +37,7 @@
    "overlay": true,
    "page": "walls4_sandstone_glow.png",
    "rect": [
-    239,
+    240,
     0,
     44,
     77
@@ -45,7 +45,7 @@
   },
   "wall_window_L_glow": {
    "anchor": [
-    30,
+    31,
     143
    ],
    "kind": "edge",
@@ -55,8 +55,8 @@
    "rect": [
     83,
     0,
-    112,
-    132
+    113,
+    131
    ]
   },
   "wall_window_R_glow": {

@@ -10,8 +10,8 @@
  "pages": [
   [
    "roofs_steep_gables_log_shadow.png",
-   2046,
-   194
+   2004,
+   195
   ]
  ],
  "pieces": {
@@ -27,8 +27,8 @@
    "of": "gx_dn0",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    168,
-    164,
+    290,
+    165,
     82,
     28
    ]
@@ -45,8 +45,8 @@
    "of": "gx_dn0_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    482,
-    164,
+    604,
+    165,
     82,
     28
    ]
@@ -63,8 +63,8 @@
    "of": "gx_dn0_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    325,
-    164,
+    447,
+    165,
     82,
     28
    ]
@@ -72,7 +72,7 @@
   "gx_dn1_ground": {
    "anchor": [
     -78,
-    -5
+    -4
    ],
    "blend": "multiply",
    "ground": true,
@@ -83,14 +83,14 @@
    "rect": [
     1716,
     90,
-    129,
-    34
+    130,
+    35
    ]
   },
   "gx_dn1_s_ground": {
    "anchor": [
     -78,
-    -5
+    -4
    ],
    "blend": "multiply",
    "ground": true,
@@ -99,16 +99,16 @@
    "of": "gx_dn1_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    590,
+    253,
     130,
-    129,
-    34
+    130,
+    35
    ]
   },
   "gx_dn1_t_ground": {
    "anchor": [
     -78,
-    -5
+    -4
    ],
    "blend": "multiply",
    "ground": true,
@@ -117,10 +117,10 @@
    "of": "gx_dn1_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    169,
+    0,
     130,
-    129,
-    34
+    130,
+    35
    ]
   },
   "gx_dn2_ground": {
@@ -135,9 +135,9 @@
    "of": "gx_dn2",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    171,
+    328,
     47,
-    176,
+    177,
     41
    ]
   },
@@ -153,9 +153,9 @@
    "of": "gx_dn2_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    859,
+    1332,
     47,
-    176,
+    177,
     41
    ]
   },
@@ -171,9 +171,9 @@
    "of": "gx_dn2_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    515,
+    830,
     47,
-    176,
+    177,
     41
    ]
   },
@@ -189,7 +189,7 @@
    "of": "gx_flat1",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    0,
+    506,
     130,
     116,
     34
@@ -207,7 +207,7 @@
    "of": "gx_flat1_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    842,
+    848,
     130,
     116,
     34
@@ -225,7 +225,7 @@
    "of": "gx_flat1_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    421,
+    677,
     130,
     116,
     34
@@ -243,7 +243,7 @@
    "of": "gx_flat2",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1360,
+    1677,
     47,
     159,
     40
@@ -279,7 +279,7 @@
    "of": "gx_flat2_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1676,
+    1836,
     47,
     159,
     40
@@ -297,9 +297,9 @@
    "of": "gx_flat3",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    203,
+    204,
     0,
-    207,
+    208,
     47
    ]
   },
@@ -315,9 +315,9 @@
    "of": "gx_flat3_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1023,
+    1028,
     0,
-    207,
+    208,
     47
    ]
   },
@@ -333,9 +333,9 @@
    "of": "gx_flat3_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    613,
+    616,
     0,
-    207,
+    208,
     47
    ]
   },
@@ -351,8 +351,8 @@
    "of": "gx_pk0",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    250,
-    164,
+    372,
+    165,
     75,
     28
    ]
@@ -369,8 +369,8 @@
    "of": "gx_pk0_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    564,
-    164,
+    686,
+    165,
     75,
     28
    ]
@@ -387,8 +387,8 @@
    "of": "gx_pk0_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    407,
-    164,
+    529,
+    165,
     75,
     28
    ]
@@ -396,7 +396,7 @@
   "gx_pk1_ground": {
    "anchor": [
     -78,
-    -5
+    -4
    ],
    "blend": "multiply",
    "ground": true,
@@ -405,16 +405,16 @@
    "of": "gx_pk1",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1845,
+    1846,
     90,
     123,
-    34
+    35
    ]
   },
   "gx_pk1_s_ground": {
    "anchor": [
     -78,
-    -5
+    -4
    ],
    "blend": "multiply",
    "ground": true,
@@ -423,16 +423,16 @@
    "of": "gx_pk1_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    719,
+    383,
     130,
     123,
-    34
+    35
    ]
   },
   "gx_pk1_t_ground": {
    "anchor": [
     -78,
-    -5
+    -4
    ],
    "blend": "multiply",
    "ground": true,
@@ -441,10 +441,10 @@
    "of": "gx_pk1_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    298,
+    130,
     130,
     123,
-    34
+    35
    ]
   },
   "gx_pk2_ground": {
@@ -459,7 +459,7 @@
    "of": "gx_pk2",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    347,
+    505,
     47,
     168,
     41
@@ -477,7 +477,7 @@
    "of": "gx_pk2_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1035,
+    1509,
     47,
     168,
     41
@@ -495,7 +495,7 @@
    "of": "gx_pk2_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    691,
+    1007,
     47,
     168,
     41
@@ -513,7 +513,7 @@
    "of": "gx_up0",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1011,
+    1019,
     130,
     111,
     33
@@ -531,7 +531,7 @@
    "of": "gx_up0_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1233,
+    1241,
     130,
     111,
     33
@@ -549,7 +549,7 @@
    "of": "gx_up0_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1122,
+    1130,
     130,
     111,
     33
@@ -567,10 +567,10 @@
    "of": "gx_up1",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1203,
+    171,
     47,
     157,
-    40
+    41
    ]
   },
   "gx_up1_s_ground": {
@@ -585,10 +585,10 @@
    "of": "gx_up1_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1835,
+    1175,
     47,
     157,
-    40
+    41
    ]
   },
   "gx_up1_t_ground": {
@@ -603,10 +603,10 @@
    "of": "gx_up1_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1519,
+    673,
     47,
     157,
-    40
+    41
    ]
   },
   "gx_up2_ground": {
@@ -623,7 +623,7 @@
    "rect": [
     0,
     0,
-    203,
+    204,
     47
    ]
   },
@@ -639,9 +639,9 @@
    "of": "gx_up2_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    820,
+    824,
     0,
-    203,
+    204,
     47
    ]
   },
@@ -657,16 +657,16 @@
    "of": "gx_up2_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    410,
+    412,
     0,
-    203,
+    204,
     47
    ]
   },
   "gy_dn0_ground": {
    "anchor": [
-    -127,
-    25
+    -120,
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -675,16 +675,16 @@
    "of": "gy_dn0",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    780,
-    164,
-    62,
-    20
+    902,
+    165,
+    72,
+    23
    ]
   },
   "gy_dn0_s_ground": {
    "anchor": [
-    -127,
-    25
+    -120,
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -693,16 +693,16 @@
    "of": "gy_dn0_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    904,
-    164,
-    62,
-    20
+    1046,
+    165,
+    72,
+    23
    ]
   },
   "gy_dn0_t_ground": {
    "anchor": [
-    -127,
-    25
+    -120,
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -711,10 +711,10 @@
    "of": "gy_dn0_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    842,
-    164,
-    62,
-    20
+    974,
+    165,
+    72,
+    23
    ]
   },
   "gy_dn1_ground": {
@@ -729,7 +729,7 @@
    "of": "gy_dn1",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1344,
+    1352,
     130,
     122,
     30
@@ -747,8 +747,8 @@
    "of": "gy_dn1_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1924,
-    130,
+    0,
+    165,
     122,
     30
    ]
@@ -765,7 +765,7 @@
    "of": "gy_dn1_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1634,
+    1642,
     130,
     122,
     30
@@ -837,7 +837,7 @@
    "of": "gy_flat1",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1555,
+    1563,
     130,
     79,
     30
@@ -855,8 +855,8 @@
    "of": "gy_flat1_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    89,
-    164,
+    211,
+    165,
     79,
     30
    ]
@@ -873,7 +873,7 @@
    "of": "gy_flat1_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1845,
+    1853,
     130,
     79,
     30
@@ -945,7 +945,7 @@
    "of": "gy_flat3",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1372,
+    1378,
     0,
     171,
     43
@@ -981,7 +981,7 @@
    "of": "gy_flat3_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1685,
+    1691,
     0,
     171,
     43
@@ -999,8 +999,8 @@
    "of": "gy_pk0",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    639,
-    164,
+    761,
+    165,
     47,
     25
    ]
@@ -1017,8 +1017,8 @@
    "of": "gy_pk0_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    733,
-    164,
+    855,
+    165,
     47,
     25
    ]
@@ -1035,8 +1035,8 @@
    "of": "gy_pk0_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    686,
-    164,
+    808,
+    165,
     47,
     25
    ]
@@ -1053,7 +1053,7 @@
    "of": "gy_pk1",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1466,
+    1474,
     130,
     89,
     30
@@ -1071,8 +1071,8 @@
    "of": "gy_pk1_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    0,
-    164,
+    122,
+    165,
     89,
     30
    ]
@@ -1089,7 +1089,7 @@
    "of": "gy_pk1_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1756,
+    1764,
     130,
     89,
     30
@@ -1151,7 +1151,7 @@
   },
   "gy_up0_ground": {
    "anchor": [
-    -107,
+    -106,
     35
    ],
    "blend": "multiply",
@@ -1161,15 +1161,15 @@
    "of": "gy_up0",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    116,
+    622,
     130,
-    53,
+    55,
     34
    ]
   },
   "gy_up0_s_ground": {
    "anchor": [
-    -107,
+    -106,
     35
    ],
    "blend": "multiply",
@@ -1179,15 +1179,15 @@
    "of": "gy_up0_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    958,
+    964,
     130,
-    53,
+    55,
     34
    ]
   },
   "gy_up0_t_ground": {
    "anchor": [
-    -107,
+    -106,
     35
    ],
    "blend": "multiply",
@@ -1197,9 +1197,9 @@
    "of": "gy_up0_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    537,
+    793,
     130,
-    53,
+    55,
     34
    ]
   },
@@ -1269,7 +1269,7 @@
    "of": "gy_up2",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1230,
+    1236,
     0,
     142,
     43
@@ -1287,7 +1287,7 @@
    "of": "gy_up2_s",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1856,
+    1862,
     0,
     142,
     43
@@ -1305,7 +1305,7 @@
    "of": "gy_up2_t",
    "page": "roofs_steep_gables_log_shadow.png",
    "rect": [
-    1543,
+    1549,
     0,
     142,
     43

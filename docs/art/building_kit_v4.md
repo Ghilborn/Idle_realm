@@ -45,6 +45,16 @@ every exposed piece of wood, roofs without parallel ridges, nothing into the gam
   `kit4_roof_house.py` now draws in the game's order (walls, plinths and posts by u - v with the kit's offsets; roof
   pieces by RoofPlan's key, gable columns before the roof cell beside them) and puts a plinth corner at every
   vertex: the notches along the verge and the posts over nearer walls in the first previews came from the old order.
+- **Owner feedback 2026-12-19 (afternoon), done:** the game never draws a roof slope that faces away (RoofPlan's
+  hidden cells), so the gable wall columns now carry what shows of the roof over them (the verge of the far slope;
+  `gx_dn0` / `gy_dn0` also the back eave corner) as `<id>_rim` pieces in every roof sheet, in that sheet's own
+  covering, while the gable sheets hold the wall only (to draw: the column, then its `_rim` from the roof sheet,
+  rank 1 between RoofPlan's gable rank 0 and plane rank 2; BuildingKit needs that one line when the kit goes in); a roof piece whose side lies on a roof's outer edge owns the boards
+  hung outside it (the eave fascia used to fall outside every piece and show as a black cut); door pieces carry
+  their own plinth (the game lays none across a doorway); doors 0.74 x 1.74 (were 0.56 x 1.94); timber frames
+  with a post on every cell edge, one rail per storey, openings framed post to post, braces only in gables, and daub
+  panels that bulge between their timbers; one stone or brick pattern per style for every piece (plain2 is plain),
+  and no Bevel shader node (it lit each piece's cut like a worn edge, a seam on every cell).
 - **Depth:** every stone, brick, log, board and timber is a bevelled solid; stucco is a displaced relief sheet; mortar
   sits back; stones and bricks have random chipped corners and rounded edges; quoins run through the wall at
   corners. Patterns repeat every cell so pieces cut on cell edges meet.

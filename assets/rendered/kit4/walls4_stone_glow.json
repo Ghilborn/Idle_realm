@@ -6,7 +6,7 @@
  "pages": [
   [
    "walls4_stone_glow.png",
-   286,
+   287,
    173
   ]
  ],
@@ -21,7 +21,7 @@
    "overlay": true,
    "page": "walls4_stone_glow.png",
    "rect": [
-    202,
+    203,
     0,
     41,
     77
@@ -37,7 +37,7 @@
    "overlay": true,
    "page": "walls4_stone_glow.png",
    "rect": [
-    243,
+    244,
     0,
     43,
     76
@@ -53,7 +53,7 @@
    "overlay": true,
    "page": "walls4_stone_glow.png",
    "rect": [
-    90,
+    91,
     0,
     112,
     133
@@ -61,7 +61,7 @@
   },
   "wall_window_R_glow": {
    "anchor": [
-    12,
+    13,
     143
    ],
    "kind": "edge",
@@ -71,7 +71,7 @@
    "rect": [
     0,
     0,
-    90,
+    91,
     173
    ]
   }

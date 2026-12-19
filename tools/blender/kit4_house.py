@@ -63,8 +63,9 @@ def house(style, upper, cover, Wn=3, Dn=2, seed=3.0):
     T0, T1 = stg["T"], stu["T"]
     win_g = dict(kind="window", z0=0.98, z1=1.76)
     sides = [  # A, U, N, length, ends, openings (ground), openings (upper), log phase
-        ((0, 0, 0), (1, 0, 0), (0, -1, 0), Wn, (1, 1), [dict(win_g, s0=0.24, s1=0.76), dict(kind="door", s0=1.22, s1=1.78,
-                                                                                         z0=W.PL, z1=W.PL + 1.94),
+        ((0, 0, 0), (1, 0, 0), (0, -1, 0), Wn, (1, 1), [dict(win_g, s0=0.24, s1=0.76), dict(kind="door", s0=1.5 - W.DOOR_W / 2,
+                                                                                         s1=1.5 + W.DOOR_W / 2,
+                                                                                         z0=W.PL, z1=W.PL + W.DOOR_H),
                                                         dict(win_g, s0=2.24, s1=2.76)], 0.0),
         ((Wn, 0, 0), (0, 1, 0), (1, 0, 0), Dn, (-1, -1), [dict(win_g, s0=0.74, s1=1.26)], 0.5),
         ((Wn, Dn, 0), (-1, 0, 0), (0, 1, 0), Wn, (1, 1), [dict(win_g, s0=1.24, s1=1.76)], 0.0),
@@ -103,7 +104,7 @@ def house(style, upper, cover, Wn=3, Dn=2, seed=3.0):
     gparts = []
     for (A, U, N, L, ends) in (((Wn, 0, 0), (0, 1, 0), (1, 0, 0), Dn, (-1, -1)), ((0, Dn, 0), (0, -1, 0), (-1, 0, 0), Dn,
                                                                                 (-1, -1))):
-        gparts.append(W.wall(upper, A, U, N, L, top_u, top_u + hw + 0.1, [], (0.0, 0.0), seed=seed + 2, lit=False,
+        gparts.append(W.wall(upper, A, U, N, L, top_u, top_u + hw + 0.1, [], (0.0, 0.0), seed=seed + 2, lit=False, gable=True,
                              log_phase=0.5))
     return parts, gparts, roof, (sp, ze, hw, T, cover)
 
@@ -165,7 +166,8 @@ def room(floor_kind, style, seed=2.0):
                                                                                          z0=0.98, z1=1.76)],
                         (T / 2, T / 2), seed=seed, lit=False))
     parts.append(W.wall(style, (0, 3, 0), (0, -1, 0), (-1, 0, 0), 3, W.PL, W.TOP,
-                        [dict(kind="door_open", s0=1.7, s1=2.26, z0=W.PL, z1=W.PL + 1.94)], (-T / 2, -T / 2), seed=seed,
+                        [dict(kind="door_open", s0=1.98 - W.DOOR_W / 2, s1=1.98 + W.DOOR_W / 2, z0=W.PL,
+                              z1=W.PL + W.DOOR_H)], (-T / 2, -T / 2), seed=seed,
                         lit=False))
     # cut wall stubs on the near sides (low, so the room reads)
     parts.append(W.wall(style, (0, 0, 0), (1, 0, 0), (0, -1, 0), 3, W.PL, W.PL + 0.35, [], (T / 2, T / 2), seed=seed, lit=False))

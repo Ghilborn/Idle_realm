@@ -55,8 +55,26 @@ def gable3d(cal, style, attic=None):
             if attic and k == 0 and attic[0] == "-y":
                 _f, _pl, uc, z0, ww, wh = attic
                 ops = [dict(kind="window", s0=uc - fx0 - ww / 2, s1=uc - fx0 + ww / 2, z0=z0, z1=z0 + wh)]
-        part.add(W.wall(style, A, U, N, L, fz0, zt, ops, (0.0, 0.0), seed=4.0, lit=True))
+        part.add(W.wall(style, A, U, N, L, fz0, zt, ops, (0.0, 0.0), seed=5.0, lit=True, gable=True))   # (the upper storeys' pattern)
     return part
+
+
+def gable_own(pid, own):
+    """A gable wall column's own rectangle, reaching out past the wall face (the 3D wall and the roof's verge stand
+    out beyond the kit v3 column) and, at the back eave, over the back eave's corner."""
+    og = list(own)
+    base = pid[:-4] if pid.endswith("_rim") else pid
+    if base.startswith("gx"):
+        og[1] += 0.42
+    else:
+        og[2] -= 0.42
+    if base == "gx_dn0" or base.startswith("gx_dn0_"):
+        og[3] += 0.55
+        og[0] -= 0.25     # (and the eave over the back corner post's top)
+    if base == "gy_dn0" or base.startswith("gy_dn0_"):
+        og[0] -= 0.55
+        og[3] += 0.25
+    return tuple(og)
 
 
 def cut_under_roof(bm, specs, T):
@@ -111,8 +129,13 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
         m_own &= ~RS.xy_masks(R, ex)
     parts = []
     gable_objs = None
+    rim = src == "rim"           # the roof over a gable column (the game never draws a slope facing away)
+    if rim:
+        own = gable_own(pid, own)
     if STYLE is not None and src == "wall" and diff_of is None:
         import kit4_solid as KS
+        if os.environ.get("K4_DBG"):
+            print("DBG", pid, "own", own, "centre", centre, "fills", cal.fills, flush=True)
         gp = gable3d(cal, STYLE, cal.attic)
         gp_all = gp.solids + gp.glow
         bm = KS.to_bmesh(gp_all, gp.sheets)
@@ -142,13 +165,9 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
         import kit4_solid as KS
         import bmesh as _bm
         # the 3D wall is thicker than the kit v3 column rect: own everything outward of the end wall too
-        og = list(own)
-        if pid.startswith("gx"):
-            og[1] += 0.3
-        else:
-            og[2] -= 0.3
-        own_g = [tuple(og)]
-        own = tuple(og)
+        og = gable_own(pid, own)
+        own_g = [og]
+        own = og
         ctx_g = R3.rects_sub([(bbox[0] - 3, bbox[1] + 3, bbox[2] - 3, bbox[3] + 3)], own)
         for rects, lab, vis in ((own_g, 1, True), (ctx_g, 2, False)):
             c = KS.clip(gable_objs, rects)
@@ -187,6 +206,12 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
             own_c[1] += 0.35
         else:
             own_c[2] -= 0.35
+    # a side of the cell on a roof's outer edge (eave or verge) owns the boards hung outside it too: without this the
+    # fascia along an eave fell outside every piece and showed as a black cut
+    for sp_ in cal.specs:
+        for (i, key, sg) in ((0, "x0", -1), (1, "x1", 1), (2, "y0", -1), (3, "y1", 1)):
+            if abs(own[i] - sp_[key]) < 1e-3 and abs(own_c[i] - own[i]) < 1e-3:
+                own_c[i] = own[i] + sg * 0.16
     own_r = [tuple(own_c)]
     for ex in excl:
         own_r = R3.rects_sub(own_r, ex)
@@ -203,7 +228,7 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
         bm_mine.free()
     else:
         bm_all = R3.to_bmesh(prisms)
-        if src in ("roof", "both"):
+        if src in ("roof", "both", "rim"):
             bm_own = R3.clip(bm_all, own_r)
             bm_ctx = R3.clip(bm_all, ctx_r)
             bm_all.free()
@@ -269,8 +294,20 @@ def main():
         STYLE = opts["style"]
         RS.SHEET = RS.SHEET + "_gables_" + STYLE
     RS.render_piece = render_piece
+    if STYLE is None:
+        # the roof sheets also carry, for every gable wall column, the roof over it (<id>_rim): the verge and, at the
+        # back eave, its corner, in the sheet's own covering; the game draws it right after the column
+        plane_jobs = RS.plane_jobs
+
+        def with_rims(ax, *a, **k):
+            js = plane_jobs(ax, *a, **k)
+            if a or k:
+                return js
+            return js + [(j[0] + "_rim",) + tuple(j[1:6]) + ("rim",) for j in js if j[0][:1] == "g"]
+        RS.plane_jobs = with_rims
     if "--work" not in " ".join(argv):
-        sys.argv.append("--work=" + os.path.join(os.path.normpath(os.path.join(HERE, "..", "..")), "build", "kit4_work"))
+        sys.argv.append("--work=" + os.path.join(os.path.normpath(os.path.join(HERE, "..", "..")), "build", "kit4_work",
+                                                 str(os.getpid())))   # (one folder per run: runs side by side share no temp file)
     RS.main()
 
 

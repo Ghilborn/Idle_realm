@@ -3,8 +3,8 @@
  "pages": [
   [
    "walls4_adobe.png",
-   2022,
-   288
+   1998,
+   315
   ]
  ],
  "pieces": {
@@ -17,25 +17,25 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    1211,
+    1000,
     0,
-    86,
+    91,
     211
    ],
    "shadow": true
   },
   "interior_door_R": {
    "anchor": [
-    43,
+    48,
     214
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    1641,
+    1693,
     0,
-    86,
+    91,
     211
    ],
    "shadow": true
@@ -49,7 +49,7 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    1039,
+    828,
     0,
     86,
     211
@@ -65,7 +65,7 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    1555,
+    1521,
     0,
     86,
     211
@@ -81,7 +81,7 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    1125,
+    914,
     0,
     86,
     211
@@ -97,10 +97,10 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    523,
+    1607,
     0,
     86,
-    212
+    211
    ],
    "shadow": true
   },
@@ -113,8 +113,8 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    0,
-    218,
+    114,
+    236,
     86,
     70
    ],
@@ -129,8 +129,8 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    258,
-    218,
+    286,
+    236,
     86,
     69
    ],
@@ -144,9 +144,9 @@
    "kind": "vertex",
    "page": "walls4_adobe.png",
    "rect": [
-    516,
-    218,
-    57,
+    630,
+    236,
+    58,
     51
    ],
    "shadow": true
@@ -159,7 +159,7 @@
    "kind": "vertex",
    "page": "walls4_adobe.png",
    "rect": [
-    1727,
+    1784,
     0,
     58,
     193
@@ -174,7 +174,7 @@
    "kind": "vertex",
    "page": "walls4_adobe.png",
    "rect": [
-    1785,
+    1842,
     0,
     58,
     193
@@ -183,49 +183,49 @@
   },
   "stub_door_L": {
    "anchor": [
-    43,
-    72
+    48,
+    79
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    1843,
+    1900,
     0,
-    88,
-    76
+    98,
+    86
    ],
    "shadow": true
   },
   "stub_door_R": {
    "anchor": [
-    48,
+    66,
     72
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    1931,
     0,
-    91,
-    76
+    236,
+    114,
+    79
    ],
    "shadow": true
   },
   "stub_plain_L": {
    "anchor": [
     43,
-    73
+    72
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
+    458,
+    236,
     86,
-    218,
-    86,
-    70
+    68
    ],
    "shadow": true
   },
@@ -238,8 +238,8 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    344,
-    218,
+    372,
+    236,
     86,
     69
    ],
@@ -248,16 +248,16 @@
   "stub_window_L": {
    "anchor": [
     43,
-    73
+    72
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    172,
-    218,
+    200,
+    236,
     86,
-    70
+    69
    ],
    "shadow": true
   },
@@ -270,10 +270,10 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    430,
-    218,
+    544,
+    236,
     86,
-    69
+    68
    ],
    "shadow": true
   },
@@ -286,7 +286,7 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    867,
+    656,
     0,
     86,
     211
@@ -302,7 +302,7 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    1469,
+    1349,
     0,
     86,
     211
@@ -319,7 +319,7 @@
    "lit": true,
    "page": "walls4_adobe.png",
    "rect": [
-    953,
+    742,
     0,
     86,
     211
@@ -329,23 +329,23 @@
   "upper_window_R": {
    "anchor": [
     43,
-    190
+    189
    ],
    "facing": "R",
    "kind": "edge",
    "lit": true,
    "page": "walls4_adobe.png",
    "rect": [
-    437,
+    1435,
     0,
     86,
-    212
+    211
    ],
    "shadow": true
   },
   "wall_door_closed_L": {
    "anchor": [
-    43,
+    49,
     214
    ],
    "facing": "L",
@@ -354,8 +354,8 @@
    "rect": [
     0,
     0,
-    86,
-    218
+    92,
+    236
    ],
    "shadow": true
   },
@@ -368,42 +368,42 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    174,
+    192,
     0,
-    86,
-    218
+    92,
+    236
    ],
    "shadow": true
   },
   "wall_door_open_L": {
    "anchor": [
-    43,
+    49,
     214
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    86,
+    92,
     0,
-    88,
-    218
+    100,
+    236
    ],
    "shadow": true
   },
   "wall_door_open_R": {
    "anchor": [
-    48,
+    66,
     214
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    260,
+    284,
     0,
-    91,
-    218
+    114,
+    236
    ],
    "shadow": true
   },
@@ -416,7 +416,7 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    695,
+    484,
     0,
     86,
     211
@@ -432,7 +432,7 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    1297,
+    1177,
     0,
     86,
     211
@@ -448,7 +448,7 @@
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    609,
+    398,
     0,
     86,
     211
@@ -458,16 +458,16 @@
   "wall_plain_R": {
    "anchor": [
     43,
-    215
+    214
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_adobe.png",
    "rect": [
-    351,
+    1091,
     0,
     86,
-    212
+    211
    ],
    "shadow": true
   },
@@ -481,7 +481,7 @@
    "lit": true,
    "page": "walls4_adobe.png",
    "rect": [
-    781,
+    570,
     0,
     86,
     211
@@ -498,7 +498,7 @@
    "lit": true,
    "page": "walls4_adobe.png",
    "rect": [
-    1383,
+    1263,
     0,
     86,
     211

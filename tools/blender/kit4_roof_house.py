@@ -68,11 +68,12 @@ def plan(W, Dp, step_px):
     """[(sheet key, id, u, v, z_px, order)]: 'w' walls, 'r' roof. The draw order is the game's (BuildingKit and
     RoofPlan): walls, plinths and posts by u - v here (u + v in the game's frame, whose y is this one's -v), plinth edges
     -0.1, plinth corners +0.25, posts +0.3; every roof piece after the walls, by (cell x - cell y) * 8 + rank, rank 0
-    for gable wall columns, 2 for the roof planes, 3 for ridge caps (so a gable column is drawn under the roof cell
+    for gable wall columns, 1 for the roof over a column (<id>_rim, from the roof sheet), 2 for the roof planes, 3 for ridge caps (so a gable column is drawn under the roof cell
     beside it)."""
     P = []
     for i in range(W):
-        P.append(("w", "plinth_L", i + 0.5, 0, 0, (0, i + 0.5 - 0.1)))
+        if i != W // 2:     # (no plinth across the doorway, as in the game: the door piece has its own)
+            P.append(("w", "plinth_L", i + 0.5, 0, 0, (0, i + 0.5 - 0.1)))
         P.append(("w", "wall_door_closed_L" if i == W // 2 else "wall_window_L", i + 0.5, 0, 0, (0, i + 0.5)))
     for j in range(Dp):
         P.append(("w", "plinth_R", W, j + 0.5, 0, (0, W - j - 0.5 - 0.1)))
@@ -98,6 +99,7 @@ def plan(W, Dp, step_px):
             m = Dp - 1 - c
             pid = f"gx_dn{m}"
         roof.append((pid, float(W), c + 0.5, m, (W - 1, c), 0))
+        roof.append((pid + "_rim", float(W), c + 0.5, m, (W - 1, c), 1))   # the roof over the column (roof sheet)
     for (pid, u, v, m, cell, rank) in roof:
         P.append(("r", pid, u, v, m * S, (1, (cell[0] - cell[1]) * 8 + rank)))
     return P
@@ -119,7 +121,7 @@ def compose(d, sheet, walls_dir, W, Dp):
     def get(k, pid):
         if k == "w":
             return ws.get(WSHEET[0], pid)
-        if pid.startswith("g") and GSHEET[0]:
+        if pid.startswith("g") and GSHEET[0] and not pid.endswith("_rim"):
             return rs.get(GSHEET[0], pid)
         return rs.get(sheet, pid)
     gshift = None

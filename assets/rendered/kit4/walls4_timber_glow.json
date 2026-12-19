@@ -6,63 +6,63 @@
  "pages": [
   [
    "walls4_timber_glow.png",
-   264,
-   174
+   278,
+   173
   ]
  ],
  "pieces": {
   "upper_window_L_glow": {
    "anchor": [
     26,
-    119
+    118
    ],
    "kind": "edge",
    "of": "upper_window_L",
    "overlay": true,
    "page": "walls4_timber_glow.png",
    "rect": [
-    228,
+    194,
     0,
-    36,
-    75
+    41,
+    77
    ]
   },
   "upper_window_R_glow": {
    "anchor": [
-    10,
-    120
+    15,
+    118
    ],
    "kind": "edge",
    "of": "upper_window_R",
    "overlay": true,
    "page": "walls4_timber_glow.png",
    "rect": [
-    191,
+    235,
     0,
-    37,
-    76
+    43,
+    77
    ]
   },
   "wall_window_L_glow": {
    "anchor": [
-    27,
-    143
+    28,
+    141
    ],
    "kind": "edge",
    "of": "wall_window_L",
    "overlay": true,
    "page": "walls4_timber_glow.png",
    "rect": [
-    83,
+    85,
     0,
-    108,
-    136
+    109,
+    134
    ]
   },
   "wall_window_R_glow": {
    "anchor": [
-    11,
-    143
+    16,
+    142
    ],
    "kind": "edge",
    "of": "wall_window_R",
@@ -71,8 +71,8 @@
    "rect": [
     0,
     0,
-    83,
-    174
+    85,
+    173
    ]
   }
  },

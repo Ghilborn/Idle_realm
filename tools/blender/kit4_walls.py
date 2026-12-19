@@ -38,7 +38,7 @@ import wall3d as W  # noqa: E402
 
 STUB = 24 / 78.3837
 WIN = dict(kind="window", s0=-0.26, s1=0.26, z0=0.98, z1=1.76)
-DOOR = dict(kind="door", s0=-0.28, s1=0.28, z0=W.PL, z1=W.PL + 1.94)
+DOOR = dict(kind="door", s0=-W.DOOR_W / 2, s1=W.DOOR_W / 2, z0=W.PL, z1=W.PL + W.DOOR_H)
 
 
 def ground_z0(style):
@@ -107,10 +107,14 @@ def jobs(style):
         r = edge[f]
         J.append((f"plinth_{f}", lambda f=f: plinth_run(style, f), r, 0.0, "edge"))
         J.append((f"wall_plain_{f}", lambda f=f: run(style, f, [], zg, W.TOP, seed=3.0), r, 0.0, "edge"))
-        J.append((f"wall_plain2_{f}", lambda f=f: run(style, f, [], zg, W.TOP, seed=11.0), r, 0.0, "edge"))
+        # (one stone or brick pattern for every piece of a style, so any two pieces side by side meet seamlessly)
+        J.append((f"wall_plain2_{f}", lambda f=f: run(style, f, [], zg, W.TOP, seed=3.0), r, 0.0, "edge"))
         J.append((f"wall_window_{f}", lambda f=f: run(style, f, [WIN], zg, W.TOP), r, 0.0, "edge"))
-        J.append((f"wall_door_closed_{f}", lambda f=f: run(style, f, [DOOR], zg, W.TOP), r, 0.0, "edge"))
-        J.append((f"wall_door_open_{f}", lambda f=f: run(style, f, [dict(DOOR, kind="door_open")], zg, W.TOP), r, 0.0, "edge"))
+        # (the game lays no plinth stones across a doorway: the door pieces bring their own, under the step)
+        J.append((f"wall_door_closed_{f}", lambda f=f: run(style, f, [DOOR], zg, W.TOP).add(plinth_run(style, f)), r, 0.0,
+                  "edge"))
+        J.append((f"wall_door_open_{f}", lambda f=f: run(style, f, [dict(DOOR, kind="door_open")], zg, W.TOP).add(
+            plinth_run(style, f)), r, 0.0, "edge"))
         J.append((f"upper_plain_{f}", lambda f=f: run(style, f, [], W.TOP, W.TOP + W.STOREY, seed=5.0), r, W.TOP, "edge"))
         up_win = dict(kind="window", s0=-0.25, s1=0.25, z0=W.TOP + 0.74, z1=W.TOP + 1.46)
         J.append((f"upper_window_{f}", lambda f=f, w=up_win: run(style, f, [w], W.TOP, W.TOP + W.STOREY, seed=5.0), r, W.TOP,

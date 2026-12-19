@@ -227,12 +227,8 @@ def make(name="kit4", emission=0.0):
     ao.inputs["Color"].default_value = (1, 1, 1, 1)
     aof = B.maprange(ao.outputs["AO"], 0.0, 1.0, 0.62, 1.0)
     base = B.mix(1.0, base, aof, blend="MULTIPLY")
-    # worn edges of stone and brick catch the light (bevel normal against the true one)
-    bev = B.n("ShaderNodeBevel", samples=6, i_Radius=0.012)
-    edge = B.vmath("DOT_PRODUCT", bev.outputs["Normal"], geo.outputs["Normal"])
-    edge = B.maprange(edge, 0.985, 0.75, 0.0, 1.0)
-    wear = B.math("MULTIPLY", edge, B.math("MAXIMUM", B.math("MAXIMUM", ks_, kb_), kmb))
-    base = B.mix(B.math("MULTIPLY", wear, 0.35), base, (0.72, 0.68, 0.62, 1.0), blend="SCREEN")
+    # (no Bevel shader node: at a piece's cut it rounds the cut face in as if it were a worn edge, a light seam on
+    # every cell edge; the geometry's own bevels give the worn edges)
     B.link(base, bsdf.inputs["Base Color"])
     # bump: one height from the kind's pattern, on the bevelled normal
     h = B.mixf(kw_, 0.0, wood_bump)
@@ -248,7 +244,7 @@ def make(name="kit4", emission=0.0):
     bump = B.n("ShaderNodeBump", i_Distance=0.004)
     B.link(strength, bump.inputs["Strength"])
     B.link(h, bump.inputs["Height"])
-    B.link(bev.outputs["Normal"], bump.inputs["Normal"])
+    B.link(geo.outputs["Normal"], bump.inputs["Normal"])
     B.link(bump.outputs["Normal"], bsdf.inputs["Normal"])
     # roughness / metal / gloss
     rough = B.mixf(kw_, 0.82, 0.7)

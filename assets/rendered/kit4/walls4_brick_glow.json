@@ -21,7 +21,7 @@
    "overlay": true,
    "page": "walls4_brick_glow.png",
    "rect": [
-    200,
+    241,
     0,
     41,
     78
@@ -30,23 +30,23 @@
   "upper_window_R_glow": {
    "anchor": [
     12,
-    121
+    122
    ],
    "kind": "edge",
    "of": "upper_window_R",
    "overlay": true,
    "page": "walls4_brick_glow.png",
    "rect": [
-    241,
+    200,
     0,
     41,
-    78
+    79
    ]
   },
   "wall_window_L_glow": {
    "anchor": [
     30,
-    145
+    146
    ],
    "kind": "edge",
    "of": "wall_window_L",
@@ -56,7 +56,7 @@
     88,
     0,
     112,
-    136
+    137
    ]
   },
   "wall_window_R_glow": {

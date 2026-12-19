@@ -6,23 +6,23 @@
  "pages": [
   [
    "roofs_steep_gables_brick.png",
-   2016,
-   303
+   2020,
+   302
   ]
  ],
  "pieces": {
   "gx_dn0": {
    "anchor": [
-    42,
-    275
+    43,
+    280
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    1687,
+    1688,
     0,
-    83,
-    114
+    84,
+    119
    ],
    "shadow": true
   },
@@ -34,7 +34,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    1013,
+    1014,
     0,
     84,
     192
@@ -43,15 +43,15 @@
   },
   "gx_dn2": {
    "anchor": [
-    42,
+    41,
     274
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    337,
+    339,
     0,
-    85,
+    84,
     269
    ],
    "shadow": true
@@ -64,7 +64,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    1435,
+    1519,
     0,
     84,
     145
@@ -73,31 +73,31 @@
   },
   "gx_flat2": {
    "anchor": [
-    41,
+    42,
     228
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    929,
+    845,
     0,
-    84,
+    85,
     223
    ],
    "shadow": true
   },
   "gx_flat3": {
    "anchor": [
-    41,
-    229
+    42,
+    228
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
     0,
     0,
-    84,
-    303
+    85,
+    302
    ],
    "shadow": true
   },
@@ -109,7 +109,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    1852,
+    1856,
     0,
     82,
     89
@@ -124,7 +124,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    1182,
+    1183,
     0,
     84,
     168
@@ -139,7 +139,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    506,
+    507,
     0,
     85,
     246
@@ -169,7 +169,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    760,
+    676,
     0,
     85,
     225
@@ -184,7 +184,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    84,
+    170,
     0,
     84,
     301
@@ -194,15 +194,15 @@
   "gy_dn0": {
    "anchor": [
     41,
-    275
+    280
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    1770,
+    1772,
     0,
-    82,
-    113
+    84,
+    118
    ],
    "shadow": true
   },
@@ -214,7 +214,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    1097,
+    1098,
     0,
     85,
     192
@@ -229,7 +229,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    422,
+    423,
     0,
     84,
     269
@@ -246,7 +246,7 @@
    "rect": [
     1603,
     0,
-    84,
+    85,
     145
    ],
    "shadow": true
@@ -254,15 +254,15 @@
   "gy_flat2": {
    "anchor": [
     43,
-    229
+    228
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    845,
+    930,
     0,
     84,
-    224
+    223
    ],
    "shadow": true
   },
@@ -274,10 +274,10 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    253,
+    85,
     0,
-    84,
-    301
+    85,
+    302
    ],
    "shadow": true
   },
@@ -289,7 +289,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    1934,
+    1938,
     0,
     82,
     89
@@ -304,9 +304,9 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    1266,
+    1267,
     0,
-    85,
+    84,
     168
    ],
    "shadow": true
@@ -319,7 +319,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    591,
+    592,
     0,
     84,
     246
@@ -334,25 +334,25 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    1519,
+    1435,
     0,
     84,
-    145
+    146
    ],
    "shadow": true
   },
   "gy_up1": {
    "anchor": [
     43,
-    309
+    308
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    675,
+    761,
     0,
-    85,
-    226
+    84,
+    225
    ],
    "shadow": true
   },
@@ -364,7 +364,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_brick.png",
    "rect": [
-    168,
+    254,
     0,
     85,
     301

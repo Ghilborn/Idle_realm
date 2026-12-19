@@ -4,7 +4,7 @@
   [
    "walls4_brick.png",
    2039,
-   285
+   304
   ]
  ],
  "pieces": {
@@ -17,41 +17,41 @@
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    1011,
+    470,
     0,
-    84,
-    209
+    88,
+    210
    ],
    "shadow": true
   },
   "interior_door_R": {
    "anchor": [
-    42,
+    46,
     213
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    1512,
+    558,
     0,
-    84,
-    209
+    88,
+    210
    ],
    "shadow": true
   },
   "interior_plain_L": {
    "anchor": [
-    41,
+    42,
     213
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    844,
+    981,
     0,
-    83,
+    84,
     209
    ],
    "shadow": true
@@ -65,9 +65,9 @@
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    1344,
+    1483,
     0,
-    84,
+    83,
     209
    ],
    "shadow": true
@@ -81,7 +81,7 @@
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    927,
+    1065,
     0,
     84,
     209
@@ -97,7 +97,7 @@
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    1428,
+    1566,
     0,
     84,
     209
@@ -106,16 +106,16 @@
   },
   "plinth_L": {
    "anchor": [
-    44,
+    43,
     47
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    1952,
     0,
-    87,
+    235,
+    86,
     69
    ],
    "shadow": true
@@ -129,10 +129,10 @@
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    0,
-    216,
+    251,
+    235,
     86,
-    69
+    68
    ],
    "shadow": true
   },
@@ -144,8 +144,8 @@
    "kind": "vertex",
    "page": "walls4_brick.png",
    "rect": [
-    415,
-    216,
+    501,
+    235,
     52,
     48
    ],
@@ -159,7 +159,7 @@
    "kind": "vertex",
    "page": "walls4_brick.png",
    "rect": [
-    1680,
+    1734,
     0,
     48,
     188
@@ -174,7 +174,7 @@
    "kind": "vertex",
    "page": "walls4_brick.png",
    "rect": [
-    1728,
+    1782,
     0,
     48,
     188
@@ -183,49 +183,49 @@
   },
   "stub_door_L": {
    "anchor": [
-    41,
-    79
+    46,
+    82
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    1776,
+    1830,
     0,
-    84,
-    82
+    95,
+    88
    ],
    "shadow": true
   },
   "stub_door_R": {
    "anchor": [
-    50,
-    79
+    68,
+    82
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    1860,
+    1925,
     0,
-    92,
-    82
+    114,
+    88
    ],
    "shadow": true
   },
   "stub_plain_L": {
    "anchor": [
     41,
-    71
+    72
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    169,
-    216,
+    86,
+    235,
     82,
-    67
+    68
    ],
    "shadow": true
   },
@@ -238,8 +238,8 @@
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    333,
-    216,
+    337,
+    235,
     82,
     67
    ],
@@ -247,64 +247,64 @@
   },
   "stub_window_L": {
    "anchor": [
-    41,
-    71
+    42,
+    72
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    251,
-    216,
-    82,
-    67
+    168,
+    235,
+    83,
+    68
    ],
    "shadow": true
   },
   "stub_window_R": {
    "anchor": [
     41,
-    72
+    71
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    86,
-    216,
-    83,
-    68
+    419,
+    235,
+    82,
+    66
    ],
    "shadow": true
   },
   "upper_plain_L": {
    "anchor": [
-    42,
-    188
+    41,
+    189
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    677,
+    388,
     0,
-    83,
-    209
+    82,
+    210
    ],
    "shadow": true
   },
   "upper_plain_R": {
    "anchor": [
-    41,
+    42,
     188
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    1178,
+    1315,
     0,
-    83,
+    84,
     209
    ],
    "shadow": true
@@ -319,16 +319,16 @@
    "lit": true,
    "page": "walls4_brick.png",
    "rect": [
-    760,
+    898,
     0,
-    84,
+    83,
     209
    ],
    "shadow": true
   },
   "upper_window_R": {
    "anchor": [
-    41,
+    42,
     188
    ],
    "facing": "R",
@@ -336,74 +336,74 @@
    "lit": true,
    "page": "walls4_brick.png",
    "rect": [
-    1261,
+    1399,
     0,
-    83,
+    84,
     209
    ],
    "shadow": true
   },
   "wall_door_closed_L": {
    "anchor": [
-    41,
+    46,
     213
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
+    90,
     0,
-    0,
-    83,
-    216
+    89,
+    234
    ],
    "shadow": true
   },
   "wall_door_closed_R": {
    "anchor": [
-    42,
+    43,
     213
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    168,
     0,
-    84,
-    216
+    0,
+    90,
+    235
    ],
    "shadow": true
   },
   "wall_door_open_L": {
    "anchor": [
-    42,
+    46,
     213
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    83,
+    179,
     0,
-    85,
-    216
+    95,
+    234
    ],
    "shadow": true
   },
   "wall_door_open_R": {
    "anchor": [
-    50,
+    68,
     213
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    252,
+    274,
     0,
-    92,
-    216
+    114,
+    234
    ],
    "shadow": true
   },
@@ -416,23 +416,23 @@
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    510,
+    730,
     0,
-    83,
+    84,
     209
    ],
    "shadow": true
   },
   "wall_plain2_R": {
    "anchor": [
-    42,
+    41,
     213
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    1095,
+    1149,
     0,
     83,
     209
@@ -441,16 +441,16 @@
   },
   "wall_plain_L": {
    "anchor": [
-    41,
+    42,
     213
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    427,
+    646,
     0,
-    83,
+    84,
     209
    ],
    "shadow": true
@@ -464,7 +464,7 @@
    "kind": "edge",
    "page": "walls4_brick.png",
    "rect": [
-    1596,
+    1650,
     0,
     84,
     208
@@ -481,7 +481,7 @@
    "lit": true,
    "page": "walls4_brick.png",
    "rect": [
-    593,
+    814,
     0,
     84,
     209
@@ -491,17 +491,17 @@
   "wall_window_R": {
    "anchor": [
     42,
-    214
+    213
    ],
    "facing": "R",
    "kind": "edge",
    "lit": true,
    "page": "walls4_brick.png",
    "rect": [
-    344,
+    1232,
     0,
     83,
-    210
+    209
    ],
    "shadow": true
   }

@@ -665,8 +665,8 @@
   },
   "gy_dn0_ground": {
    "anchor": [
-    -131,
-    23
+    -122,
+    27
    ],
    "blend": "multiply",
    "ground": true,
@@ -677,14 +677,14 @@
    "rect": [
     585,
     156,
-    54,
-    17
+    69,
+    21
    ]
   },
   "gy_dn0_s_ground": {
    "anchor": [
-    -131,
-    23
+    -122,
+    27
    ],
    "blend": "multiply",
    "ground": true,
@@ -693,16 +693,16 @@
    "of": "gy_dn0_s",
    "page": "roofs_steep_gables_brick_shadow.png",
    "rect": [
-    693,
+    723,
     156,
-    54,
-    17
+    69,
+    21
    ]
   },
   "gy_dn0_t_ground": {
    "anchor": [
-    -131,
-    23
+    -122,
+    27
    ],
    "blend": "multiply",
    "ground": true,
@@ -711,10 +711,10 @@
    "of": "gy_dn0_t",
    "page": "roofs_steep_gables_brick_shadow.png",
    "rect": [
-    639,
+    654,
     156,
-    54,
-    17
+    69,
+    21
    ]
   },
   "gy_dn1_ground": {

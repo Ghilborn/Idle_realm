@@ -6,7 +6,7 @@
  "pages": [
   [
    "roofs_steep_glow.png",
-   345,
+   336,
    63
   ]
  ],
@@ -21,7 +21,7 @@
    "overlay": true,
    "page": "roofs_steep_glow.png",
    "rect": [
-    193,
+    184,
     0,
     76,
     46
@@ -37,7 +37,7 @@
    "overlay": true,
    "page": "roofs_steep_glow.png",
    "rect": [
-    269,
+    260,
     0,
     76,
     46
@@ -55,7 +55,7 @@
    "rect": [
     94,
     0,
-    99,
+    90,
     62
    ]
   },

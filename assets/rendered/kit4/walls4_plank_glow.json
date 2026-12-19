@@ -6,8 +6,8 @@
  "pages": [
   [
    "walls4_plank_glow.png",
-   277,
-   177
+   276,
+   178
   ]
  ],
  "pieces": {
@@ -21,7 +21,7 @@
    "overlay": true,
    "page": "walls4_plank_glow.png",
    "rect": [
-    198,
+    197,
     0,
     39,
     82
@@ -30,22 +30,22 @@
   "upper_window_R_glow": {
    "anchor": [
     12,
-    125
+    124
    ],
    "kind": "edge",
    "of": "upper_window_R",
    "overlay": true,
    "page": "walls4_plank_glow.png",
    "rect": [
-    237,
+    236,
     0,
     40,
-    82
+    81
    ]
   },
   "wall_window_L_glow": {
    "anchor": [
-    28,
+    27,
     149
    ],
    "kind": "edge",
@@ -55,14 +55,14 @@
    "rect": [
     89,
     0,
-    109,
+    108,
     142
    ]
   },
   "wall_window_R_glow": {
    "anchor": [
     13,
-    147
+    148
    ],
    "kind": "edge",
    "of": "wall_window_R",
@@ -72,7 +72,7 @@
     0,
     0,
     89,
-    177
+    178
    ]
   }
  },

@@ -21,10 +21,10 @@
    "overlay": true,
    "page": "walls4_adobe_glow.png",
    "rect": [
-    200,
+    157,
     0,
-    41,
-    75
+    42,
+    76
    ]
   },
   "upper_window_R_glow": {
@@ -37,7 +37,7 @@
    "overlay": true,
    "page": "walls4_adobe_glow.png",
    "rect": [
-    158,
+    199,
     0,
     42,
     76
@@ -61,7 +61,7 @@
   },
   "wall_window_R_glow": {
    "anchor": [
-    12,
+    11,
     142
    ],
    "kind": "edge",
@@ -71,8 +71,8 @@
    "rect": [
     114,
     0,
-    44,
-    81
+    43,
+    82
    ]
   }
  },

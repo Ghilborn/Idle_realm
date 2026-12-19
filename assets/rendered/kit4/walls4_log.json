@@ -3,8 +3,8 @@
  "pages": [
   [
    "walls4_log.png",
-   1977,
-   306
+   2022,
+   325
   ]
  ],
  "pieces": {
@@ -17,26 +17,26 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    803,
+    747,
     0,
-    89,
+    91,
     216
    ],
    "shadow": true
   },
   "interior_door_R": {
    "anchor": [
-    44,
+    47,
     210
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    981,
+    1104,
     0,
-    88,
-    216
+    91,
+    215
    ],
    "shadow": true
   },
@@ -49,10 +49,10 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    626,
+    838,
     0,
-    88,
-    216
+    89,
+    215
    ],
    "shadow": true
   },
@@ -65,7 +65,7 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    1069,
+    927,
     0,
     88,
     215
@@ -74,14 +74,14 @@
   },
   "interior_window_L": {
    "anchor": [
-    45,
+    44,
     219
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    714,
+    658,
     0,
     89,
     216
@@ -90,17 +90,17 @@
   },
   "interior_window_R": {
    "anchor": [
-    44,
+    45,
     210
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    892,
+    1015,
     0,
     89,
-    216
+    215
    ],
    "shadow": true
   },
@@ -113,8 +113,8 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    269,
-    222,
+    291,
+    241,
     88,
     70
    ],
@@ -129,8 +129,8 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    357,
-    222,
+    379,
+    241,
     88,
     70
    ],
@@ -144,9 +144,9 @@
    "kind": "vertex",
    "page": "walls4_log.png",
    "rect": [
-    621,
-    222,
-    56,
+    643,
+    241,
+    55,
     48
    ],
    "shadow": true
@@ -159,7 +159,7 @@
    "kind": "vertex",
    "page": "walls4_log.png",
    "rect": [
-    1600,
+    1637,
     0,
     56,
     208
@@ -169,46 +169,46 @@
   "post_outer_upper": {
    "anchor": [
     28,
-    180
+    181
    ],
    "kind": "vertex",
    "page": "walls4_log.png",
    "rect": [
-    1834,
+    1870,
     0,
-    55,
-    196
+    56,
+    197
    ],
    "shadow": true
   },
   "stub_door_L": {
    "anchor": [
-    44,
-    72
+    47,
+    79
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    181,
-    222,
-    88,
-    75
+    1926,
+    0,
+    96,
+    85
    ],
    "shadow": true
   },
   "stub_door_R": {
    "anchor": [
-    49,
-    79
+    68,
+    78
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    0,
-    222,
-    93,
+    176,
+    241,
+    115,
     84
    ],
    "shadow": true
@@ -222,26 +222,26 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    445,
-    222,
+    555,
+    241,
     88,
-    67
+    66
    ],
    "shadow": true
   },
   "stub_plain_R": {
    "anchor": [
     44,
-    78
+    79
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    93,
-    222,
+    0,
+    241,
     88,
-    83
+    84
    ],
    "shadow": true
   },
@@ -254,8 +254,8 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    533,
-    222,
+    467,
+    241,
     88,
     67
    ],
@@ -270,8 +270,8 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    1889,
-    0,
+    88,
+    241,
     88,
     84
    ],
@@ -286,9 +286,9 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    1656,
+    1693,
     0,
-    88,
+    89,
     207
    ],
    "shadow": true
@@ -302,7 +302,7 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    1424,
+    1461,
     0,
     88,
     214
@@ -311,7 +311,7 @@
   },
   "upper_window_L": {
    "anchor": [
-    45,
+    44,
     189
    ],
    "facing": "L",
@@ -319,9 +319,9 @@
    "lit": true,
    "page": "walls4_log.png",
    "rect": [
-    1744,
+    1782,
     0,
-    90,
+    88,
     207
    ],
    "shadow": true
@@ -329,23 +329,23 @@
   "upper_window_R": {
    "anchor": [
     44,
-    189
+    188
    ],
    "facing": "R",
    "kind": "edge",
    "lit": true,
    "page": "walls4_log.png",
    "rect": [
-    1512,
+    1549,
     0,
     88,
-    214
+    213
    ],
    "shadow": true
   },
   "wall_door_closed_L": {
    "anchor": [
-    44,
+    47,
     219
    ],
    "facing": "L",
@@ -354,56 +354,56 @@
    "rect": [
     0,
     0,
-    89,
-    222
+    91,
+    241
    ],
    "shadow": true
   },
   "wall_door_closed_R": {
    "anchor": [
-    45,
+    44,
     214
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    444,
+    187,
     0,
-    89,
-    219
+    91,
+    236
    ],
    "shadow": true
   },
   "wall_door_open_L": {
    "anchor": [
-    44,
+    47,
     219
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    89,
+    91,
     0,
-    89,
-    222
+    96,
+    241
    ],
    "shadow": true
   },
   "wall_door_open_R": {
    "anchor": [
-    49,
+    68,
     214
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    533,
+    278,
     0,
-    93,
-    219
+    115,
+    236
    ],
    "shadow": true
   },
@@ -416,9 +416,9 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    1245,
+    1284,
     0,
-    90,
+    89,
     214
    ],
    "shadow": true
@@ -432,10 +432,10 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    355,
+    393,
     0,
-    89,
-    219
+    88,
+    220
    ],
    "shadow": true
   },
@@ -448,9 +448,9 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    1157,
+    1195,
     0,
-    88,
+    89,
     214
    ],
    "shadow": true
@@ -464,10 +464,10 @@
    "kind": "edge",
    "page": "walls4_log.png",
    "rect": [
-    178,
+    481,
     0,
-    88,
-    220
+    89,
+    219
    ],
    "shadow": true
   },
@@ -481,9 +481,9 @@
    "lit": true,
    "page": "walls4_log.png",
    "rect": [
-    1335,
+    1373,
     0,
-    89,
+    88,
     214
    ],
    "shadow": true
@@ -498,10 +498,10 @@
    "lit": true,
    "page": "walls4_log.png",
    "rect": [
-    266,
+    570,
     0,
-    89,
-    220
+    88,
+    219
    ],
    "shadow": true
   }

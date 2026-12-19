@@ -24,6 +24,8 @@ PL = 25 / 78.3837            # plinth / ground floor level
 TOP = 192 / 78.3837          # ground storey top
 STOREY = TOP - PL            # floor to floor
 T_WALL = 0.20
+DOOR_W = 0.74                # a street door: wide enough to read as a door, not a slot (owner 2026-12-19)
+DOOR_H = 1.74
 
 STYLES = {
     "timber": dict(body="timber", plinth="fieldstone", stucco="#d6c29e", timber="#3e2817", T=0.20),
@@ -222,7 +224,8 @@ def _vnoise(x, y, seed):
             + h(xi + 1, yi + 1) * u * v) - 0.5
 
 
-def stucco(wf, rect, t, rgb, holes, seed, amp=0.006, res=0.014, kind=KM.K_PLASTER, round_edges=0.0):
+def stucco(wf, rect, t, rgb, holes, seed, amp=0.006, res=0.014, kind=KM.K_PLASTER, round_edges=0.0, frame=(),
+           segs=(), swell=0.0):
     """A stucco / plaster relief sheet on the wall plane t over rect (s0, s1, z0, z1) minus holes."""
     s0, s1, z0, z1 = rect
     ns = max(2, int(math.ceil((s1 - s0) / res)) + 1)
@@ -243,12 +246,24 @@ def stucco(wf, rect, t, rgb, holes, seed, amp=0.006, res=0.014, kind=KM.K_PLASTE
             dz = np.maximum(np.maximum(hh[2] - gz, gz - hh[3]), 0)
             dist = np.minimum(dist, np.hypot(dx, dz))
         d = d + round_edges * np.clip(dist / 0.06, 0, 1) ** 0.5
+    if swell > 0 and (frame or segs):    # daub panels: each infill bulges gently between the timbers round it
+        dist = np.full(gs.shape, 1.0)
+        for (a, b, c, e) in frame:
+            dx = np.maximum(np.maximum(a - gs, gs - b), 0)
+            dz = np.maximum(np.maximum(c - gz, gz - e), 0)
+            dist = np.minimum(dist, np.hypot(dx, dz))
+        for (pa, pb, hw) in segs:
+            ux, uz = pb[0] - pa[0], pb[1] - pa[1]
+            ll = max(ux * ux + uz * uz, 1e-9)
+            tt = np.clip(((gs - pa[0]) * ux + (gz - pa[1]) * uz) / ll, 0, 1)
+            dist = np.minimum(dist, np.maximum(np.hypot(gs - pa[0] - tt * ux, gz - pa[1] - tt * uz) - hw, 0))
+        d = d + swell * np.clip(dist / 0.12, 0, 1) ** 0.6
     pts = wf.A[None, None, :] + gs[..., None] * wf.U + (t + d)[..., None] * wf.N + gz[..., None] * wf.Z
     for hh in holes:
         m = (gs > hh[0] + 1e-6) & (gs < hh[1] - 1e-6) & (gz > hh[2] + 1e-6) & (gz < hh[3] - 1e-6)
         pts[m] = np.nan
     # tone mottling
-    tone = 1.0 + 0.06 * fbm(key * 3.0, gz * 3.0, seed + 9)
+    tone = 1.0 + (0.1 if swell > 0 else 0.06) * fbm(key * 3.0, gz * 3.0, seed + 9)
     cols = np.clip(rgb[None, None, :] * tone[..., None], 0, 1)
     return Sheet(pts, rgb, kind, seed=seed * 0.01, u=wf.U, v=wf.Z, cols=cols[:-1, :-1])
 
@@ -458,69 +473,73 @@ def body_plank(wf, st, length, z0, z1, holes, ends, part, seed):
                                   bev=0.004, up=True))
 
 
-def body_timber(wf, st, length, z0, z1, holes, ends, part, seed, storey_top=None):
-    """Today's look: dark oak frame standing proud of a warm stucco infill."""
+def body_timber(wf, st, length, z0, z1, holes, ends, part, seed, storey_top=None, braces=False):
+    """Today's look: dark oak frame standing proud of a warm daub infill. Large panels (owner 2026-12-19): a post on
+    every cell edge, a sill and head beam, one rail across a storey, openings framed by rails from post to post; a
+    gable (braces=True) adds one long brace in alternate bays. Every infill panel bulges a little between its timbers."""
     T = st["T"]
     face = T / 2
     tim = st["timber"]
-    tw = 0.075
-    proud = 0.03
+    tw = 0.085
+    proud = 0.045
     core(wf, length, z0, z1, T, holes, srgb_lin("#cdb893"), face - 0.012, part, seed)
-    part.sheets.append(stucco(wf, (0.0, length, z0, z1), face - 0.006, srgb_lin(st["stucco"]), holes, seed, amp=0.0045))
-    tcol = lambda i: srgb_lin(tim, (hsh(i, seed, 2) - 0.5) * 0.16)   # noqa: E731
+    tcol = lambda i: srgb_lin(tim, (hsh(i, 2) - 0.5) * 0.16)   # noqa: E731
     beams = []
-    # sill beam and head beam
     beams.append(("h", 0.0, length, z0, z0 + tw))
     beams.append(("h", 0.0, length, z1 - tw, z1))
-    # posts: ends and about every 0.5, skipping openings
-    xs = [0.0 + tw / 2, length - tw / 2]
-    n = max(1, int(round(length / 0.5)))
-    for i in range(1, n):
-        xs.append(length * i / n)
-    for hh in holes:                        # posts either side of each opening
-        xs += [hh[0] - tw / 2, hh[1] + tw / 2]
-    xs = sorted(set(round(x, 4) for x in xs))
-    ok = []
+    # posts on the cell edges (a whole number along the wall, so every piece matches its neighbours)
+    xs = sorted(set(round(min(max(float(n), tw / 2), length - tw / 2), 4) for n in range(0, int(math.floor(length + 1e-6)) + 1)))
     for x in xs:
-        if any(hh[0] - tw / 2 < x < hh[1] + tw / 2 and not (abs(x - (hh[0] - tw / 2)) < 1e-3 or abs(x - (hh[1] + tw / 2)) < 1e-3)
-               for hh in holes):
+        if any(hh[0] - tw / 2 < x < hh[1] + tw / 2 for hh in holes):
             continue
-        if any(abs(x - y) < tw * 1.2 for y in ok):
-            continue
-        ok.append(x)
-    for x in ok:
         beams.append(("v", x - tw / 2, x + tw / 2, z0 + tw, z1 - tw))
-    # mid rail at sill height, broken by openings
-    zr = z0 + (z1 - z0) * 0.38
-    for (p, q) in split_interval(0.0, length, zr, zr + tw * 0.8, holes):
-        beams.append(("h", p, q, zr, zr + tw * 0.8))
-    for hh in holes:                       # head and sill rails of the openings
-        beams.append(("h", hh[0] - tw, hh[1] + tw, hh[3], hh[3] + tw * 0.9))
+    # rails: about one every 1.1 of height, broken where an opening's bay is
+    h = z1 - z0
+    nr = max(0, int(round(h / 1.1)) - 1)
+    bays_open = set()
+    for hh in holes:
+        for n in range(int(math.floor(hh[0])), int(math.ceil(hh[1]))):
+            bays_open.add(n)
+    rails = [z0 + h * (i + 1) / (nr + 1) for i in range(nr)]
+    for zr in rails:
+        n = 0
+        while n < length - 1e-6:
+            if n not in bays_open:
+                beams.append(("h", max(n, 0.0), min(n + 1, length), zr - tw * 0.45, zr + tw * 0.45))
+            n += 1
+    for hh in holes:                       # an opening's bay: head and sill rails from post to post
+        b0, b1 = max(math.floor(hh[0]), 0.0), min(math.ceil(hh[1]), length)
+        beams.append(("h", b0, b1, hh[3], hh[3] + tw))
         if hh[2] > z0 + 0.1:
-            beams.append(("h", hh[0] - tw, hh[1] + tw, hh[2] - tw * 0.9, hh[2]))
+            beams.append(("h", b0, b1, hh[2] - tw, hh[2]))
+    segs = []
+    if braces:
+        for n in range(0, int(math.floor(length + 1e-6))):
+            if n in bays_open or n % 2:
+                continue
+            a, b = n + tw / 2, n + 1 - tw / 2
+            za = z0 + tw if not rails else rails[0]
+            zb = (rails[1] if len(rails) > 1 else z1 - tw)
+            if (n // 2) % 2:
+                za, zb = zb, za
+            segs.append(((a, za), (b, zb), tw * 0.45))
+    frame = [(a, b, c, d) for (_o, a, b, c, d) in beams]
+    part.sheets.append(stucco(wf, (0.0, length, z0, z1), face - 0.012, srgb_lin(st["stucco"]), holes, seed, amp=0.007,
+                              frame=frame, segs=segs, swell=0.014))
     for i, (o, a, b, c, d) in enumerate(beams):
         if b - a < 0.01 or d - c < 0.01:
             continue
-        part.solids.append(wf.blk(a, b, c, d, face - 0.01, face + proud, tcol(i), KM.K_WOOD, hsh(i, seed),
-                                  bev=0.006, up=(o == "v")))
-    # braces: diagonal timbers in wide panels without openings
-    for i in range(len(ok) - 1):
-        a, b = ok[i] + tw / 2, ok[i + 1] - tw / 2
-        if b - a < 0.25:
-            continue
-        if any(not (hh[1] < a or hh[0] > b) for hh in holes):
-            continue
-        za, zb = z0 + tw, zr
-        if hsh(i, seed, 5) < 0.5:
-            za, zb = zr + tw * 0.8, z1 - tw
-        L = math.hypot(b - a, zb - za)
-        ang = math.atan2(zb - za, b - a) * (1 if (i + int(seed)) % 2 == 0 else -1)
+        part.solids.append(wf.blk(a, b, c, d, face - 0.01, face + proud, tcol(i + int(a * 7) + int(c * 13)), KM.K_WOOD,
+                                  hsh(i, seed), bev=0.008, up=(o == "v")))
+    for i, ((sa, za), (sb, zb), hw) in enumerate(segs):
+        L = math.hypot(sb - sa, zb - za)
+        ang = math.atan2(zb - za, sb - sa)
         u = wf.U * math.cos(ang) + wf.Z * math.sin(ang)
         v = np.cross(wf.N, u)
         R = np.stack([u, v, wf.N])
-        c = wf.p((a + b) / 2, face + proud / 2 - 0.005, (za + zb) / 2)
-        part.solids.append(Solid(c, R, [(-L / 2, -tw * 0.45), (L / 2, -tw * 0.45), (L / 2, tw * 0.45), (-L / 2, tw * 0.45)],
-                                 (proud + 0.005) / 2 + 0.005, tcol(100 + i), KM.K_WOOD, hsh(i, 99), bev=0.005))
+        c = wf.p((sa + sb) / 2, face + proud / 2 - 0.005, (za + zb) / 2)
+        part.solids.append(Solid(c, R, [(-L / 2, -hw), (L / 2, -hw), (L / 2, hw), (-L / 2, hw)],
+                                 (proud + 0.005) / 2 + 0.005, tcol(100 + i), KM.K_WOOD, hsh(i, 99), bev=0.006))
 
 
 def body_adobe(wf, st, length, z0, z1, holes, ends, part, seed):
@@ -681,7 +700,7 @@ def door(wf, o, T, style, part, seed, open_=False):
 # ---------------------------------------------------------------------------------------------------------------
 # One wall
 # ---------------------------------------------------------------------------------------------------------------
-def wall(style, A, U, N, length, z0, z1, openings=(), ends=(0.0, 0.0), seed=1.0, lit=True, log_phase=0.0):
+def wall(style, A, U, N, length, z0, z1, openings=(), ends=(0.0, 0.0), seed=1.0, lit=True, log_phase=0.0, gable=False):
     st = STYLES[style]
     T = st["T"]
     body = st["body"]
@@ -707,7 +726,7 @@ def wall(style, A, U, N, length, z0, z1, openings=(), ends=(0.0, 0.0), seed=1.0,
     elif body == "adobe":
         body_adobe(wf, st, length, z0, z1, holes, ends, part, seed)
     else:
-        body_timber(wf, st, length, z0, z1, holes, ends, part, seed)
+        body_timber(wf, st, length, z0, z1, holes, ends, part, seed, braces=gable)
     for o in openings:
         if o["kind"] == "window":
             window(wf, o, T, style, part, seed, lit)

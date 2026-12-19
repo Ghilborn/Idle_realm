@@ -27,9 +27,9 @@
    "of": "interior_door_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1727,
+    1728,
     0,
-    141,
+    140,
     36
    ]
   },
@@ -45,7 +45,7 @@
    "of": "interior_door_R",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    704,
+    703,
     38,
     144,
     36
@@ -63,7 +63,7 @@
    "of": "interior_plain_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1445,
+    1446,
     0,
     141,
     36
@@ -81,7 +81,7 @@
    "of": "interior_plain_R",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    422,
+    421,
     38,
     141,
     36
@@ -99,7 +99,7 @@
    "of": "interior_window_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1586,
+    1587,
     0,
     141,
     36
@@ -117,7 +117,7 @@
    "of": "interior_window_R",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    563,
+    562,
     38,
     141,
     36
@@ -135,7 +135,7 @@
    "of": "plinth_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1503,
+    1501,
     38,
     58,
     20
@@ -153,9 +153,9 @@
    "of": "plinth_R",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1161,
+    1160,
     38,
-    58,
+    57,
     25
    ]
   },
@@ -171,10 +171,10 @@
    "of": "plinth_corner",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1561,
+    1559,
     38,
-    39,
-    15
+    38,
+    14
    ]
   },
   "post_outer_ground": {
@@ -189,7 +189,7 @@
    "of": "post_outer",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1038,
+    1037,
     38,
     123,
     26
@@ -197,8 +197,8 @@
   },
   "post_outer_upper_ground": {
    "anchor": [
-    -95,
-    -58
+    -96,
+    -59
    ],
    "blend": "multiply",
    "ground": true,
@@ -207,10 +207,10 @@
    "of": "post_outer_upper",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    848,
+    847,
     38,
-    131,
-    30
+    130,
+    29
    ]
   },
   "stub_door_L_ground": {
@@ -225,9 +225,9 @@
    "of": "stub_door_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    979,
+    977,
     38,
-    59,
+    60,
     26
    ]
   },
@@ -243,7 +243,7 @@
    "of": "stub_door_R",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1331,
+    1329,
     38,
     60,
     24
@@ -261,7 +261,7 @@
    "of": "stub_plain_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1391,
+    1389,
     38,
     56,
     23
@@ -279,7 +279,7 @@
    "of": "stub_plain_R",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1219,
+    1217,
     38,
     56,
     24
@@ -297,7 +297,7 @@
    "of": "stub_window_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1447,
+    1445,
     38,
     56,
     23
@@ -315,7 +315,7 @@
    "of": "stub_window_R",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1275,
+    1273,
     38,
     56,
     24
@@ -405,7 +405,7 @@
    "of": "wall_door_closed_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1301,
+    1302,
     0,
     144,
     36
@@ -423,7 +423,7 @@
    "of": "wall_door_closed_R",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    282,
+    281,
     38,
     140,
     36
@@ -461,7 +461,7 @@
    "rect": [
     732,
     0,
-    147,
+    148,
     37
    ]
   },
@@ -477,7 +477,7 @@
    "of": "wall_plain2_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1020,
+    1021,
     0,
     141,
     36
@@ -513,7 +513,7 @@
    "of": "wall_plain_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    879,
+    880,
     0,
     141,
     36
@@ -549,7 +549,7 @@
    "of": "wall_window_L",
    "page": "walls4_plank_shadow.png",
    "rect": [
-    1161,
+    1162,
     0,
     140,
     36
@@ -569,7 +569,7 @@
    "rect": [
     141,
     38,
-    141,
+    140,
     36
    ]
   }

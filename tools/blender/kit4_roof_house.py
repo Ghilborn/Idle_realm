@@ -65,17 +65,21 @@ def place(canvas, img, ox, oy, u, v, z, anc, mode="over"):
 
 
 def plan(W, Dp, step_px):
-    """[(sheet key, id, u, v, z_px, sort)]: 'w' walls, 'r' roof."""
+    """[(sheet key, id, u, v, z_px, order)]: 'w' walls, 'r' roof. The draw order is the game's (BuildingKit and
+    RoofPlan): walls, plinths and posts by u - v here (u + v in the game's frame, whose y is this one's -v), plinth edges
+    -0.1, plinth corners +0.25, posts +0.3; every roof piece after the walls, by (cell x - cell y) * 8 + rank, rank 0
+    for gable wall columns, 2 for the roof planes, 3 for ridge caps (so a gable column is drawn under the roof cell
+    beside it)."""
     P = []
     for i in range(W):
-        P.append(("w", "plinth_L", i + 0.5, 0, 0, (0, i)))
-        P.append(("w", "wall_door_closed_L" if i == W // 2 else "wall_window_L", i + 0.5, 0, 0, (1, i)))
+        P.append(("w", "plinth_L", i + 0.5, 0, 0, (0, i + 0.5 - 0.1)))
+        P.append(("w", "wall_door_closed_L" if i == W // 2 else "wall_window_L", i + 0.5, 0, 0, (0, i + 0.5)))
     for j in range(Dp):
-        P.append(("w", "plinth_R", W, j + 0.5, 0, (0, W - j)))
-        P.append(("w", "wall_window_R" if j in (0, Dp - 1) else "wall_plain_R", W, j + 0.5, 0, (1, W - j)))
+        P.append(("w", "plinth_R", W, j + 0.5, 0, (0, W - j - 0.5 - 0.1)))
+        P.append(("w", "wall_window_R" if j in (0, Dp - 1) else "wall_plain_R", W, j + 0.5, 0, (0, W - j - 0.5)))
     for (u, v) in ((0, 0), (W, 0), (W, Dp)):
-        P.append(("w", "post_outer", u, v, 0, (2, u - v)))
-    P.append(("w", "plinth_corner", W, 0, 0, (0.5, W)))
+        P.append(("w", "plinth_corner", u, v, 0, (0, u - v + 0.25)))
+        P.append(("w", "post_outer", u, v, 0, (0, u - v + 0.3)))
     half = Dp // 2
     S = 2.0 * step_px
     roof = []
@@ -84,19 +88,18 @@ def plan(W, Dp, step_px):
         for c in range(half):
             pid = ("rx_eave" if c == 0 else "rx_mid") + ("_end" if end else "")
             pid = pid.replace("rx_mid_end", "rx_end")
-            roof.append((pid, a + 0.5, c + 0.5, c))
-        roof.append(("rx_cap_end" if end else "rx_cap", a + 0.5, float(half), half))
-    # gable wall columns at x = W
+            roof.append((pid, a + 0.5, c + 0.5, c, (a, c), 2))
+        roof.append(("rx_cap_end" if end else "rx_cap", a + 0.5, float(half), half, (a, half), 3))
+    # gable wall columns at x = W, each belonging to the end cell beside it
     for c in range(Dp):
         if c < half:
             pid, m = f"gx_up{c}", c
         else:
             m = Dp - 1 - c
             pid = f"gx_dn{m}"
-        roof.append((pid, float(W), c + 0.5, m))
-    for (pid, u, v, m) in roof:
-        # painter order: far (high v - u) first; caps after the planes of their cell
-        P.append(("r", pid, u, v, m * S, (3, u - v, 1 if "cap" in pid else 0)))
+        roof.append((pid, float(W), c + 0.5, m, (W - 1, c), 0))
+    for (pid, u, v, m, cell, rank) in roof:
+        P.append(("r", pid, u, v, m * S, (1, (cell[0] - cell[1]) * 8 + rank)))
     return P
 
 

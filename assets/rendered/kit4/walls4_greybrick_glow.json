@@ -6,8 +6,8 @@
  "pages": [
   [
    "walls4_greybrick_glow.png",
-   280,
-   175
+   282,
+   177
   ]
  ],
  "pieces": {
@@ -21,7 +21,7 @@
    "overlay": true,
    "page": "walls4_greybrick_glow.png",
    "rect": [
-    198,
+    200,
     0,
     41,
     78
@@ -37,7 +37,7 @@
    "overlay": true,
    "page": "walls4_greybrick_glow.png",
    "rect": [
-    239,
+    241,
     0,
     41,
     78
@@ -45,24 +45,24 @@
   },
   "wall_window_L_glow": {
    "anchor": [
-    29,
-    144
+    30,
+    146
    ],
    "kind": "edge",
    "of": "wall_window_L",
    "overlay": true,
    "page": "walls4_greybrick_glow.png",
    "rect": [
-    87,
+    88,
     0,
-    111,
-    135
+    112,
+    137
    ]
   },
   "wall_window_R_glow": {
    "anchor": [
-    12,
-    144
+    13,
+    146
    ],
    "kind": "edge",
    "of": "wall_window_R",
@@ -71,8 +71,8 @@
    "rect": [
     0,
     0,
-    87,
-    175
+    88,
+    177
    ]
   }
  },

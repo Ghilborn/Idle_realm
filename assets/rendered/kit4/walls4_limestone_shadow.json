@@ -10,7 +10,7 @@
  "pages": [
   [
    "walls4_limestone_shadow.png",
-   2029,
+   2028,
    76
   ]
  ],
@@ -27,7 +27,7 @@
    "of": "interior_door_L",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    141,
+    0,
     40,
     142,
     36
@@ -45,7 +45,7 @@
    "of": "interior_door_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1317,
+    1175,
     0,
     145,
     37
@@ -63,7 +63,7 @@
    "of": "interior_plain_L",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1888,
+    1746,
     0,
     141,
     36
@@ -71,7 +71,7 @@
   },
   "interior_plain_R_ground": {
    "anchor": [
-    7,
+    6,
     27
    ],
    "blend": "multiply",
@@ -81,9 +81,9 @@
    "of": "interior_plain_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    567,
+    568,
     40,
-    143,
+    142,
     36
    ]
   },
@@ -99,8 +99,8 @@
    "of": "interior_window_L",
    "page": "walls4_limestone_shadow.png",
    "rect": [
+    1887,
     0,
-    40,
     141,
     36
    ]
@@ -125,8 +125,8 @@
   },
   "plinth_L_ground": {
    "anchor": [
-    22,
-    9
+    21,
+    8
    ],
    "blend": "multiply",
    "ground": true,
@@ -135,10 +135,10 @@
    "of": "plinth_L",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1514,
+    1513,
     40,
-    57,
-    21
+    56,
+    19
    ]
   },
   "plinth_R_ground": {
@@ -153,10 +153,10 @@
    "of": "plinth_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1171,
+    1231,
     40,
     56,
-    25
+    24
    ]
   },
   "plinth_corner_ground": {
@@ -171,7 +171,7 @@
    "of": "plinth_corner",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1571,
+    1569,
     40,
     39,
     14
@@ -189,7 +189,7 @@
    "of": "post_outer",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1047,
+    1046,
     40,
     124,
     26
@@ -197,7 +197,7 @@
   },
   "post_outer_upper_ground": {
    "anchor": [
-    -94,
+    -95,
     -58
    ],
    "blend": "multiply",
@@ -209,7 +209,7 @@
    "rect": [
     853,
     40,
-    133,
+    132,
     29
    ]
   },
@@ -225,7 +225,7 @@
    "of": "stub_door_L",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    986,
+    985,
     40,
     61,
     27
@@ -243,7 +243,7 @@
    "of": "stub_door_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1227,
+    1170,
     40,
     61,
     25
@@ -261,7 +261,7 @@
    "of": "stub_plain_L",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1402,
+    1401,
     40,
     56,
     23
@@ -279,7 +279,7 @@
    "of": "stub_plain_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1288,
+    1287,
     40,
     57,
     24
@@ -297,7 +297,7 @@
    "of": "stub_window_L",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1458,
+    1457,
     40,
     56,
     23
@@ -315,7 +315,7 @@
    "of": "stub_window_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1345,
+    1344,
     40,
     57,
     24
@@ -423,7 +423,7 @@
    "of": "wall_door_closed_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1027,
+    885,
     0,
     143,
     37
@@ -459,7 +459,7 @@
    "of": "wall_door_open_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1170,
+    1028,
     0,
     147,
     37
@@ -477,7 +477,7 @@
    "of": "wall_plain2_L",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1604,
+    1462,
     0,
     142,
     36
@@ -495,7 +495,7 @@
    "of": "wall_plain2_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    425,
+    284,
     40,
     142,
     36
@@ -513,7 +513,7 @@
    "of": "wall_plain_L",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1462,
+    1320,
     0,
     142,
     36
@@ -531,7 +531,7 @@
    "of": "wall_plain_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    283,
+    142,
     40,
     142,
     36
@@ -549,7 +549,7 @@
    "of": "wall_window_L",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    1746,
+    1604,
     0,
     142,
     36
@@ -567,10 +567,10 @@
    "of": "wall_window_R",
    "page": "walls4_limestone_shadow.png",
    "rect": [
-    885,
-    0,
+    426,
+    40,
     142,
-    37
+    36
    ]
   }
  },

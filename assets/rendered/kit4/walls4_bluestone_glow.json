@@ -6,7 +6,7 @@
  "pages": [
   [
    "walls4_bluestone_glow.png",
-   281,
+   288,
    174
   ]
  ],
@@ -14,22 +14,22 @@
   "upper_window_L_glow": {
    "anchor": [
     29,
-    119
+    120
    ],
    "kind": "edge",
    "of": "upper_window_L",
    "overlay": true,
    "page": "walls4_bluestone_glow.png",
    "rect": [
-    201,
+    203,
     0,
-    40,
-    76
+    42,
+    77
    ]
   },
   "upper_window_R_glow": {
    "anchor": [
-    11,
+    14,
     119
    ],
    "kind": "edge",
@@ -37,9 +37,9 @@
    "overlay": true,
    "page": "walls4_bluestone_glow.png",
    "rect": [
-    241,
+    245,
     0,
-    40,
+    43,
     76
    ]
   },
@@ -53,7 +53,7 @@
    "overlay": true,
    "page": "walls4_bluestone_glow.png",
    "rect": [
-    89,
+    91,
     0,
     112,
     132
@@ -61,7 +61,7 @@
   },
   "wall_window_R_glow": {
    "anchor": [
-    12,
+    14,
     143
    ],
    "kind": "edge",
@@ -71,7 +71,7 @@
    "rect": [
     0,
     0,
-    89,
+    91,
     174
    ]
   }

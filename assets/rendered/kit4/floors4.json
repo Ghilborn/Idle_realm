@@ -26,22 +26,22 @@
   "floor_flagstone": {
    "anchor": [
     66,
-    33
+    32
    ],
    "kind": "cell",
    "page": "floors4.png",
    "rect": [
-    132,
+    528,
     0,
     132,
-    70
+    69
    ],
    "shadow": true
   },
   "floor_marble": {
    "anchor": [
     66,
-    33
+    34
    ],
    "kind": "cell",
    "page": "floors4.png",
@@ -76,10 +76,10 @@
    "kind": "cell",
    "page": "floors4.png",
    "rect": [
-    528,
+    132,
     0,
     132,
-    69
+    70
    ],
    "shadow": true
   }

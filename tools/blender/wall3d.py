@@ -28,19 +28,19 @@ T_WALL = 0.20
 STYLES = {
     "timber": dict(body="timber", plinth="fieldstone", stucco="#d6c29e", timber="#3e2817", T=0.20),
     "stone": dict(body="ashlar", stone="#8e877b", mortar="#5a554d", course=(0.22, 0.04), blen=(0.38, 0.30),
-                  chip=0.5, bev=0.016, T=0.24, plinth=None),
+                  chip=0.5, bev=0.026, T=0.24, plinth=None),
     "sandstone": dict(body="ashlar", stone="#c4a46c", mortar="#8d7a5c", course=(0.27, 0.05), blen=(0.48, 0.34),
-                      chip=0.55, bev=0.022, T=0.24, plinth=None, tone=0.16),
+                      chip=0.55, bev=0.032, T=0.24, plinth=None, tone=0.16),
     "limestone": dict(body="ashlar", stone="#c9c2ad", mortar="#9b9584", course=(0.24, 0.03), blen=(0.44, 0.30),
-                      chip=0.35, bev=0.016, T=0.24, plinth=None),
+                      chip=0.35, bev=0.024, T=0.24, plinth=None),
     "bluestone": dict(body="ashlar", stone="#66717a", mortar="#3e4246", course=(0.21, 0.04), blen=(0.36, 0.30),
-                      chip=0.45, bev=0.016, T=0.24, plinth=None),
+                      chip=0.45, bev=0.024, T=0.24, plinth=None),
     "marble": dict(body="ashlar", stone="#e4dfd4", mortar="#b9b3a6", course=(0.34, 0.0), blen=(0.62, 0.3),
-                   chip=0.0, bev=0.008, T=0.24, plinth=None, kind=KM.K_MARBLE, joint=0.006, tone=0.05),
+                   chip=0.0, bev=0.01, T=0.24, plinth=None, kind=KM.K_MARBLE, joint=0.008, recess=0.014, tone=0.05),
     "fieldstone": dict(body="rubble", stone="#867f72", mortar="#625b50", T=0.26, plinth=None),
     "brick": dict(body="brick", brick="#8b3c27", mortar="#b5a891", T=0.22, plinth="fieldstone"),
     "greybrick": dict(body="brick", brick="#6c6864", mortar="#a9a399", T=0.22, plinth="fieldstone"),
-    "log": dict(body="log", log="#7d5636", chink="#b7a888", T=0.24, plinth="fieldstone"),
+    "log": dict(body="log", log="#7d5636", r=0.16, T=0.24, plinth="fieldstone"),
     "plank": dict(body="plank", wood="#7b5b3d", T=0.20, plinth="fieldstone", timber="#4a3220"),
     "adobe": dict(body="adobe", stucco="#e6ded0", T=0.28, plinth=None, timber="#5a3d25"),
 }
@@ -256,25 +256,40 @@ def stucco(wf, rect, t, rgb, holes, seed, amp=0.006, res=0.014, kind=KM.K_PLASTE
 def core(wf, length, z0, z1, T, holes, rgb_in, depth_out, part, seed, ends=(0.0, 0.0)):
     """The wall's backing: plaster inside, filling to depth_out (t) outside, with the openings' reveals; it runs on
     past an end that covers a corner (ends > 0) so the corner is solid."""
-    for r in rsubs([(-max(ends[0], 0.0), length + max(ends[1], 0.0), z0, z1)], holes):
+    # At a corner the backing stops behind the other wall's facing (its end set back by that facing's depth), so the
+    # quoins, whose ends sit half a joint short of the corner, are what shows there; an end < 0 (this wall butts into
+    # the other one, which owns the corner) starts the backing past the other wall.
+    back = T / 2 - depth_out + 0.01
+
+    def ext(e):
+        return max(e - back, 0.0) if e > 0 else e
+
+    for r in rsubs([(-ext(ends[0]), length + ext(ends[1]), z0, z1)], holes):
         part.solids.append(wf.blk(r[0], r[1], r[2], r[3], -T / 2, depth_out, rgb_in, KM.K_PLASTER, seed, bev=0.0))
 
 
 # ---------------------------------------------------------------------------------------------------------------
 # Wall bodies
 # ---------------------------------------------------------------------------------------------------------------
+def _bed(e, depth):
+    """How far a mortar bed runs past a wall end: behind the alternating quoins at a corner, short of the other
+    face (where it would show flush with the stones), none at a free end."""
+    return max(abs(e) - depth - 0.012, 0.0) if e != 0 else 0.0
+
+
 def body_ashlar(wf, st, length, z0, z1, holes, ends, part, seed, rubble=False):
     T = st["T"]
     stone = st["stone"]
     kind = st.get("kind", KM.K_STONE)
-    joint = st.get("joint", 0.012)
+    joint = st.get("joint", 0.02)
+    recess = st.get("recess", 0.034)     # how far the mortar sits back from the stone faces
     tone_k = st.get("tone", 0.12)
     face = T / 2
     depth = 0.07
     core(wf, length, z0, z1, T, holes, srgb_lin("#cdb893"), face - depth - 0.002, part, seed, ends)
     # mortar bed behind the stones
-    for r in rsubs([(0.0 + min(0, ends[0]), length + max(0, ends[1]), z0, z1)], holes):
-        part.solids.append(wf.blk(r[0], r[1], r[2], r[3], face - depth - 0.004, face - 0.014,
+    for r in rsubs([(-_bed(ends[0], depth), length + _bed(ends[1], depth), z0, z1)], holes):
+        part.solids.append(wf.blk(r[0], r[1], r[2], r[3], face - depth - 0.004, face - recess,
                                   srgb_lin(st["mortar"]), KM.K_STONE, seed + 3, bev=0.0))
     z = z0
     k = int(hsh(seed, 3) * 7)
@@ -310,7 +325,7 @@ def body_ashlar(wf, st, length, z0, z1, holes, ends, part, seed, rubble=False):
                 pl = chipped(w, h, *cs)
                 if rubble:       # irregular: nudge each corner
                     pl = [(x + (hsh(pk[0], pk[1], x, 3) - 0.5) * 0.02, y + (hsh(pk[0], pk[1], y, 5) - 0.5) * 0.02) for (x, y) in pl]
-                proud = (hsh(pk[0], pk[1], seed, 6) - 0.5) * (0.016 if rubble else 0.006)
+                proud = (hsh(pk[0], pk[1], seed, 6) - 0.5) * (0.018 if rubble else 0.012)
                 tone = (hsh(pk[0], pk[1], seed, 8) - 0.5) * tone_k * (1.8 if rubble else 1.0)
                 col = srgb_lin(stone, tone)
                 if rubble:
@@ -329,11 +344,12 @@ def body_brick(wf, st, length, z0, z1, holes, ends, part, seed):
     T = st["T"]
     face = T / 2
     depth = 0.06
+    recess = 0.022                        # raked-back mortar: each brick stands proud of its joints
     core(wf, length, z0, z1, T, holes, srgb_lin("#cdb893"), face - depth - 0.002, part, seed, ends)
-    for r in rsubs([(min(0, -abs(ends[0])), length + abs(ends[1]), z0, z1)], holes):
-        part.solids.append(wf.blk(r[0], r[1], r[2], r[3], face - depth - 0.004, face - 0.01,
+    for r in rsubs([(-_bed(abs(ends[0]), depth), length + _bed(abs(ends[1]), depth), z0, z1)], holes):
+        part.solids.append(wf.blk(r[0], r[1], r[2], r[3], face - depth - 0.004, face - recess,
                                   srgb_lin(st["mortar"]), KM.K_STONE, seed + 3, bev=0.0))
-    BH, BL, J = 0.068, 0.25, 0.011
+    BH, BL, J = 0.068, 0.25, 0.016
     k = 0
     z = z0
     while z < z1 - 0.02:
@@ -351,13 +367,13 @@ def body_brick(wf, st, length, z0, z1, holes, ends, part, seed):
                 cs = [(0.003 + hsh(pk[0], pk[1], j, seed) * 0.008) if hsh(pk[0], pk[1], j, 7) < 0.3 else 0.0 for j in range(4)]
                 pl = chipped(w, h, *cs)
                 tone = (hsh(pk[0], pk[1], seed) - 0.5) * 0.24 - (0.18 if hsh(pk[0], pk[1], 13) > 0.9 else 0.0)
-                proud = (hsh(pk[0], pk[1], 5) - 0.5) * 0.004
+                proud = (hsh(pk[0], pk[1], 5) - 0.5) * 0.007
                 dd = depth
                 if (abs(s - a0) < 1e-6 and ext0 > 0) or (abs(e - a1) < 1e-6 and ext1 > 0):
                     dd = T - 0.004
                 c = wf.p((s + e) / 2, face - dd / 2 + proud, (z + zt) / 2)
                 part.solids.append(Solid(c, wf.R("U"), pl, dd / 2, srgb_lin(st["brick"], tone), KM.K_BRICK,
-                                         hsh(pk[0], pk[1], 3), bev=0.007))
+                                         hsh(pk[0], pk[1], 3), bev=0.011))
         z = zt
         k += 1
     # soldier courses over the openings (bricks on end), resting on the opening head
@@ -373,31 +389,35 @@ def body_brick(wf, st, length, z0, z1, holes, ends, part, seed):
 
 
 def body_log(wf, st, length, z0, z1, holes, ends, part, seed, phase=0.0):
-    T = st["T"]
-    r = T / 2
-    pitch = 2 * r * 0.9
-    core(wf, length, z0, z1, T, holes, srgb_lin("#c2ab84"), 0.0, part, seed)
-    # chinking: a light mortar band between the logs, set back
-    for rr in rsubs([(0.0, length, z0, z1)], holes):
-        part.solids.append(wf.blk(rr[0], rr[1], rr[2], rr[3], -0.02, r * 0.62, srgb_lin(st["chink"]), KM.K_PLASTER,
-                                  seed + 4, bev=0.0))
-    k = 0
-    zc = z0 + r * 0.92 + phase * pitch
-    while zc - r * 0.8 < z1:
-        ext0 = (0.2 if ends[0] > 0 else 0.2) if ends[0] != 0 else 0.0
-        ext1 = 0.2 if ends[1] != 0 else 0.0
+    """Round logs laid tight on each other (scribed, no chinking), crossing past the corners."""
+    r = st.get("r", 0.16)
+    pitch = 2 * r * 0.86                 # each log sits a little into the one below: no gap, no light line
+    # the backing between and behind the logs is only seen as shadow
+    core(wf, length, z0, z1, st["T"], holes, srgb_lin("#2e2117"), 0.0, part, seed)
+    # logs on one grid for the whole height (from the plinth top), each owned by the storey its centre is in, so
+    # storeys stacked from separate pieces meet without a doubled or missing log
+    zb = PL + r * 0.92 + phase * pitch
+    # on the plinth, a wall whose courses sit half a log higher (the crossing walls alternate) starts with a half-sunk
+    # sill log, so no strip of plinth shows under it
+    lo = z0 - 0.3 * r if z0 <= PL + 1e-3 else z0
+    k = int(math.ceil((lo - zb) / pitch - 1e-6))
+    zc = zb + k * pitch
+    over = r + 0.07                      # how far a log runs past the corner
+    while zc < z1 - 1e-6:
+        ext0 = over if ends[0] != 0 else 0.0
+        ext1 = over if ends[1] != 0 else 0.0
         a0, a1 = -ext0, length + ext1
         zlo, zhi = zc - r, min(zc + r, z1 + r * 0.3)
         for (p, q) in split_interval(a0, a1, zlo + 0.02, zhi - 0.02, holes):
-            rad = r * (0.93 + 0.1 * hsh(k, seed, 1))
+            rad = r * (0.94 + 0.08 * hsh(k, seed, 1))
             P0 = wf.p(p, 0.0, zc)
             P1 = wf.p(q, 0.0, zc)
             col = srgb_lin(st["log"], (hsh(k, p, seed) - 0.5) * 0.18)
-            part.solids.append(rod(P0, P1, rad, col, KM.K_WOOD, hsh(k, p, 3), n=14, up=(0, 0, 1)))
+            part.solids.append(rod(P0, P1, rad, col, KM.K_WOOD, hsh(k, p, 3), n=18, up=(0, 0, 1)))
             # cut ends show the end grain and a darker sawn face: a thin disc at each free end
             for (P, sg) in ((P0, -1), (P1, 1)):
                 part.solids.append(rod(P - sg * wf.U * 0.004, P + sg * wf.U * 0.004, rad * 0.97,
-                                       col * 1.25, KM.K_WOOD, hsh(k, p, 5), n=14, up=(0, 0, 1)))
+                                       col * 1.25, KM.K_WOOD, hsh(k, p, 5), n=18, up=(0, 0, 1)))
         zc += pitch
         k += 1
 

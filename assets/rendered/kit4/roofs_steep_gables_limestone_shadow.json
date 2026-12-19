@@ -407,7 +407,7 @@
    "rect": [
     1661,
     86,
-    121,
+    120,
     33
    ]
   },
@@ -423,9 +423,9 @@
    "of": "gx_pk1_s",
    "page": "roofs_steep_gables_limestone_shadow.png",
    "rect": [
-    1903,
+    1901,
     86,
-    121,
+    120,
     33
    ]
   },
@@ -441,9 +441,9 @@
    "of": "gx_pk1_t",
    "page": "roofs_steep_gables_limestone_shadow.png",
    "rect": [
-    1782,
+    1781,
     86,
-    121,
+    120,
     33
    ]
   },
@@ -678,7 +678,7 @@
     536,
     156,
     54,
-    18
+    17
    ]
   },
   "gy_dn0_s_ground": {
@@ -696,7 +696,7 @@
     644,
     156,
     54,
-    18
+    17
    ]
   },
   "gy_dn0_t_ground": {
@@ -714,7 +714,7 @@
     590,
     156,
     54,
-    18
+    17
    ]
   },
   "gy_dn1_ground": {
@@ -785,7 +785,7 @@
    "rect": [
     554,
     86,
-    160,
+    161,
     35
    ]
   },
@@ -803,7 +803,7 @@
    "rect": [
     1114,
     86,
-    160,
+    161,
     35
    ]
   },
@@ -821,7 +821,7 @@
    "rect": [
     834,
     86,
-    160,
+    161,
     35
    ]
   },
@@ -891,9 +891,9 @@
    "of": "gy_flat2",
    "page": "roofs_steep_gables_limestone_shadow.png",
    "rect": [
-    714,
+    715,
     86,
-    120,
+    119,
     35
    ]
   },
@@ -909,9 +909,9 @@
    "of": "gy_flat2_s",
    "page": "roofs_steep_gables_limestone_shadow.png",
    "rect": [
-    1274,
+    1275,
     86,
-    120,
+    119,
     35
    ]
   },
@@ -927,9 +927,9 @@
    "of": "gy_flat2_t",
    "page": "roofs_steep_gables_limestone_shadow.png",
    "rect": [
-    994,
+    995,
     86,
-    120,
+    119,
     35
    ]
   },

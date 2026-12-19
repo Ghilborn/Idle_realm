@@ -10,7 +10,7 @@
  "pages": [
   [
    "walls4_sandstone_shadow.png",
-   2030,
+   2028,
    76
   ]
  ],
@@ -45,7 +45,7 @@
    "of": "interior_door_R",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1176,
+    1175,
     0,
     145,
     37
@@ -53,7 +53,7 @@
   },
   "interior_plain_L_ground": {
    "anchor": [
-    7,
+    6,
     27
    ],
    "blend": "multiply",
@@ -63,15 +63,15 @@
    "of": "interior_plain_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1747,
+    1746,
     0,
-    142,
+    141,
     36
    ]
   },
   "interior_plain_R_ground": {
    "anchor": [
-    7,
+    6,
     27
    ],
    "blend": "multiply",
@@ -81,9 +81,9 @@
    "of": "interior_plain_R",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    568,
+    567,
     40,
-    143,
+    142,
     36
    ]
   },
@@ -99,7 +99,7 @@
    "of": "interior_window_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1889,
+    1887,
     0,
     141,
     36
@@ -117,7 +117,7 @@
    "of": "interior_window_R",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    711,
+    709,
     40,
     143,
     36
@@ -125,8 +125,8 @@
   },
   "plinth_L_ground": {
    "anchor": [
-    22,
-    9
+    20,
+    7
    ],
    "blend": "multiply",
    "ground": true,
@@ -135,10 +135,10 @@
    "of": "plinth_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1515,
+    1513,
     40,
-    57,
-    21
+    55,
+    18
    ]
   },
   "plinth_R_ground": {
@@ -153,7 +153,7 @@
    "of": "plinth_R",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1172,
+    1231,
     40,
     56,
     25
@@ -171,7 +171,7 @@
    "of": "plinth_corner",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1572,
+    1568,
     40,
     39,
     14
@@ -189,7 +189,7 @@
    "of": "post_outer",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1048,
+    1107,
     40,
     124,
     26
@@ -207,7 +207,7 @@
    "of": "post_outer_upper",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    854,
+    852,
     40,
     133,
     29
@@ -225,7 +225,7 @@
    "of": "stub_door_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    987,
+    985,
     40,
     61,
     27
@@ -234,7 +234,7 @@
   "stub_door_R_ground": {
    "anchor": [
     10,
-    15
+    16
    ],
    "blend": "multiply",
    "ground": true,
@@ -243,10 +243,10 @@
    "of": "stub_door_R",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1228,
+    1046,
     40,
     61,
-    25
+    26
    ]
   },
   "stub_plain_L_ground": {
@@ -261,7 +261,7 @@
    "of": "stub_plain_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1403,
+    1401,
     40,
     56,
     23
@@ -279,7 +279,7 @@
    "of": "stub_plain_R",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1289,
+    1287,
     40,
     57,
     24
@@ -297,7 +297,7 @@
    "of": "stub_window_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1459,
+    1457,
     40,
     56,
     23
@@ -315,7 +315,7 @@
    "of": "stub_window_R",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1346,
+    1344,
     40,
     57,
     24
@@ -333,7 +333,7 @@
    "of": "upper_plain_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    446,
+    445,
     0,
     148,
     39
@@ -353,7 +353,7 @@
    "rect": [
     149,
     0,
-    149,
+    148,
     40
    ]
   },
@@ -387,7 +387,7 @@
    "of": "upper_window_R",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    298,
+    297,
     0,
     148,
     40
@@ -405,7 +405,7 @@
    "of": "wall_door_closed_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    740,
+    739,
     0,
     146,
     37
@@ -423,7 +423,7 @@
    "of": "wall_door_closed_R",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    886,
+    885,
     0,
     143,
     37
@@ -441,7 +441,7 @@
    "of": "wall_door_open_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    594,
+    593,
     0,
     146,
     38
@@ -459,7 +459,7 @@
    "of": "wall_door_open_R",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1029,
+    1028,
     0,
     147,
     37
@@ -477,7 +477,7 @@
    "of": "wall_plain2_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1463,
+    1462,
     0,
     142,
     36
@@ -513,7 +513,7 @@
    "of": "wall_plain_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1321,
+    1320,
     0,
     142,
     36
@@ -549,7 +549,7 @@
    "of": "wall_window_L",
    "page": "walls4_sandstone_shadow.png",
    "rect": [
-    1605,
+    1604,
     0,
     142,
     36
@@ -569,7 +569,7 @@
    "rect": [
     426,
     40,
-    142,
+    141,
     36
    ]
   }

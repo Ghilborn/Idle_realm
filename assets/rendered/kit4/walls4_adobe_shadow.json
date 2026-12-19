@@ -10,8 +10,8 @@
  "pages": [
   [
    "walls4_adobe_shadow.png",
-   2039,
-   77
+   2040,
+   78
   ]
  ],
  "pieces": {
@@ -27,7 +27,7 @@
    "of": "interior_door_L",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    286,
+    429,
     40,
     142,
     37
@@ -63,7 +63,7 @@
    "of": "interior_plain_L",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    0,
+    143,
     40,
     143,
     37
@@ -81,7 +81,7 @@
    "of": "interior_plain_R",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    428,
+    571,
     40,
     143,
     37
@@ -99,7 +99,7 @@
    "of": "interior_window_L",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    143,
+    286,
     40,
     143,
     37
@@ -108,7 +108,7 @@
   "interior_window_R_ground": {
    "anchor": [
     7,
-    27
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -117,10 +117,10 @@
    "of": "interior_window_R",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    571,
+    0,
     40,
     143,
-    37
+    38
    ]
   },
   "plinth_L_ground": {
@@ -405,7 +405,7 @@
    "of": "wall_door_closed_L",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    1174,
+    1175,
     0,
     148,
     38
@@ -423,7 +423,7 @@
    "of": "wall_door_closed_R",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    1896,
+    1897,
     0,
     143,
     38
@@ -441,7 +441,7 @@
    "of": "wall_door_open_L",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    1322,
+    1323,
     0,
     148,
     38
@@ -461,7 +461,7 @@
    "rect": [
     597,
     0,
-    148,
+    149,
     39
    ]
   },
@@ -477,7 +477,7 @@
    "of": "wall_plain2_L",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    888,
+    889,
     0,
     143,
     38
@@ -495,7 +495,7 @@
    "of": "wall_plain2_R",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    1612,
+    1613,
     0,
     142,
     38
@@ -513,7 +513,7 @@
    "of": "wall_plain_L",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    745,
+    746,
     0,
     143,
     38
@@ -531,7 +531,7 @@
    "of": "wall_plain_R",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    1470,
+    1471,
     0,
     142,
     38
@@ -549,7 +549,7 @@
    "of": "wall_window_L",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    1031,
+    1032,
     0,
     143,
     38
@@ -567,7 +567,7 @@
    "of": "wall_window_R",
    "page": "walls4_adobe_shadow.png",
    "rect": [
-    1754,
+    1755,
     0,
     142,
     38

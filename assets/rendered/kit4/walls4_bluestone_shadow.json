@@ -10,7 +10,7 @@
  "pages": [
   [
    "walls4_bluestone_shadow.png",
-   2029,
+   2027,
    76
   ]
  ],
@@ -45,7 +45,7 @@
    "of": "interior_door_R",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1176,
+    1174,
     0,
     145,
     37
@@ -63,7 +63,7 @@
    "of": "interior_plain_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1747,
+    1745,
     0,
     141,
     36
@@ -71,7 +71,7 @@
   },
   "interior_plain_R_ground": {
    "anchor": [
-    7,
+    6,
     27
    ],
    "blend": "multiply",
@@ -83,7 +83,7 @@
    "rect": [
     568,
     40,
-    143,
+    142,
     36
    ]
   },
@@ -99,7 +99,7 @@
    "of": "interior_window_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1888,
+    1886,
     0,
     141,
     36
@@ -117,7 +117,7 @@
    "of": "interior_window_R",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    711,
+    710,
     40,
     143,
     36
@@ -125,8 +125,8 @@
   },
   "plinth_L_ground": {
    "anchor": [
-    22,
-    9
+    20,
+    7
    ],
    "blend": "multiply",
    "ground": true,
@@ -135,10 +135,10 @@
    "of": "plinth_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1516,
+    1514,
     40,
-    57,
-    21
+    55,
+    18
    ]
   },
   "plinth_R_ground": {
@@ -153,7 +153,7 @@
    "of": "plinth_R",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1173,
+    1171,
     40,
     56,
     25
@@ -171,7 +171,7 @@
    "of": "plinth_corner",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1573,
+    1569,
     40,
     39,
     14
@@ -189,9 +189,9 @@
    "of": "post_outer",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1048,
+    1047,
     40,
-    125,
+    124,
     26
    ]
   },
@@ -207,7 +207,7 @@
    "of": "post_outer_upper",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    854,
+    853,
     40,
     133,
     29
@@ -225,7 +225,7 @@
    "of": "stub_door_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    987,
+    986,
     40,
     61,
     27
@@ -243,7 +243,7 @@
    "of": "stub_door_R",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1229,
+    1227,
     40,
     61,
     25
@@ -261,7 +261,7 @@
    "of": "stub_plain_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1404,
+    1402,
     40,
     56,
     23
@@ -279,7 +279,7 @@
    "of": "stub_plain_R",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1290,
+    1288,
     40,
     57,
     24
@@ -297,7 +297,7 @@
    "of": "stub_window_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1460,
+    1458,
     40,
     56,
     23
@@ -315,7 +315,7 @@
    "of": "stub_window_R",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1347,
+    1345,
     40,
     57,
     24
@@ -333,10 +333,10 @@
    "of": "upper_plain_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    446,
+    0,
     0,
     148,
-    39
+    40
    ]
   },
   "upper_plain_R_ground": {
@@ -351,9 +351,9 @@
    "of": "upper_plain_R",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    149,
+    297,
     0,
-    149,
+    148,
     40
    ]
   },
@@ -369,7 +369,7 @@
    "of": "upper_window_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    0,
+    148,
     0,
     149,
     40
@@ -387,7 +387,7 @@
    "of": "upper_window_R",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    298,
+    445,
     0,
     148,
     40
@@ -405,7 +405,7 @@
    "of": "wall_door_closed_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    740,
+    739,
     0,
     146,
     37
@@ -423,9 +423,9 @@
    "of": "wall_door_closed_R",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    886,
+    885,
     0,
-    143,
+    142,
     37
    ]
   },
@@ -441,7 +441,7 @@
    "of": "wall_door_open_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    594,
+    593,
     0,
     146,
     38
@@ -459,7 +459,7 @@
    "of": "wall_door_open_R",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1029,
+    1027,
     0,
     147,
     37
@@ -477,7 +477,7 @@
    "of": "wall_plain2_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1463,
+    1461,
     0,
     142,
     36
@@ -513,7 +513,7 @@
    "of": "wall_plain_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1321,
+    1319,
     0,
     142,
     36
@@ -549,7 +549,7 @@
    "of": "wall_window_L",
    "page": "walls4_bluestone_shadow.png",
    "rect": [
-    1605,
+    1603,
     0,
     142,
     36

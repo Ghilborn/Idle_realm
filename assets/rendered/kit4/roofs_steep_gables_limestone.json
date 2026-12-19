@@ -7,7 +7,7 @@
   [
    "roofs_steep_gables_limestone.png",
    2039,
-   302
+   303
   ]
  ],
  "pieces": {
@@ -19,7 +19,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    1705,
+    1706,
     0,
     84,
     114
@@ -28,50 +28,35 @@
   },
   "gx_dn1": {
    "anchor": [
-    42,
+    41,
     275
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    1025,
+    1024,
     0,
-    86,
+    85,
     192
    ],
    "shadow": true
   },
   "gx_dn2": {
    "anchor": [
-    41,
+    42,
     274
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    344,
+    341,
     0,
-    85,
+    86,
     270
    ],
    "shadow": true
   },
   "gx_flat1": {
-   "anchor": [
-    41,
-    228
-   ],
-   "kind": "roof_cell",
-   "page": "roofs_steep_gables_limestone.png",
-   "rect": [
-    1620,
-    0,
-    85,
-    145
-   ],
-   "shadow": true
-  },
-  "gx_flat2": {
    "anchor": [
     42,
     228
@@ -79,10 +64,25 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    853,
+    1535,
     0,
     86,
-    224
+    145
+   ],
+   "shadow": true
+  },
+  "gx_flat2": {
+   "anchor": [
+    41,
+    228
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_gables_limestone.png",
+   "rect": [
+    854,
+    0,
+    85,
+    223
    ],
    "shadow": true
   },
@@ -94,7 +94,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    86,
+    85,
     0,
     86,
     302
@@ -104,44 +104,44 @@
   "gx_pk0": {
    "anchor": [
     41,
-    251
+    250
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    1873,
+    1956,
     0,
     83,
-    89
+    88
    ],
    "shadow": true
   },
   "gx_pk1": {
    "anchor": [
     41,
-    251
+    250
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    1196,
+    1280,
     0,
     85,
-    168
+    167
    ],
    "shadow": true
   },
   "gx_pk2": {
    "anchor": [
-    41,
+    42,
     251
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    514,
+    512,
     0,
-    84,
+    86,
     247
    ],
    "shadow": true
@@ -154,9 +154,9 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    1366,
+    1365,
     0,
-    84,
+    85,
     146
    ],
    "shadow": true
@@ -169,7 +169,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    768,
+    683,
     0,
     85,
     225
@@ -178,31 +178,31 @@
   },
   "gx_up2": {
    "anchor": [
-    42,
+    41,
     306
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
+    171,
     0,
-    0,
-    86,
-    302
+    85,
+    301
    ],
    "shadow": true
   },
   "gy_dn0": {
    "anchor": [
-    42,
+    41,
     275
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    1789,
+    1790,
     0,
-    84,
-    114
+    83,
+    113
    ],
    "shadow": true
   },
@@ -214,7 +214,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    1111,
+    1109,
     0,
     85,
     192
@@ -229,25 +229,25 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    429,
+    427,
     0,
     85,
-    270
+    269
    ],
    "shadow": true
   },
   "gy_flat1": {
    "anchor": [
     44,
-    229
+    228
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    1535,
+    1621,
     0,
     85,
-    146
+    145
    ],
    "shadow": true
   },
@@ -261,23 +261,23 @@
    "rect": [
     939,
     0,
-    86,
-    224
+    85,
+    223
    ],
    "shadow": true
   },
   "gy_flat3": {
    "anchor": [
     44,
-    228
+    229
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    258,
     0,
-    86,
-    302
+    0,
+    85,
+    303
    ],
    "shadow": true
   },
@@ -289,7 +289,7 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    1956,
+    1873,
     0,
     83,
     89
@@ -304,9 +304,9 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    1281,
+    1194,
     0,
-    85,
+    86,
     168
    ],
    "shadow": true
@@ -322,7 +322,7 @@
     598,
     0,
     85,
-    247
+    246
    ],
    "shadow": true
   },
@@ -349,10 +349,10 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    683,
+    768,
     0,
-    85,
-    226
+    86,
+    225
    ],
    "shadow": true
   },
@@ -364,10 +364,10 @@
    "kind": "roof_cell",
    "page": "roofs_steep_gables_limestone.png",
    "rect": [
-    172,
+    256,
     0,
-    86,
-    302
+    85,
+    301
    ],
    "shadow": true
   }

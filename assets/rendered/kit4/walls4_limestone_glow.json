@@ -6,8 +6,8 @@
  "pages": [
   [
    "walls4_limestone_glow.png",
-   275,
-   170
+   281,
+   172
   ]
  ],
  "pieces": {
@@ -21,26 +21,26 @@
    "overlay": true,
    "page": "walls4_limestone_glow.png",
    "rect": [
-    193,
+    195,
     0,
-    41,
+    42,
     77
    ]
   },
   "upper_window_R_glow": {
    "anchor": [
-    11,
-    119
+    14,
+    120
    ],
    "kind": "edge",
    "of": "upper_window_R",
    "overlay": true,
    "page": "walls4_limestone_glow.png",
    "rect": [
-    234,
+    237,
     0,
-    41,
-    76
+    44,
+    77
    ]
   },
   "wall_window_L_glow": {
@@ -53,7 +53,7 @@
    "overlay": true,
    "page": "walls4_limestone_glow.png",
    "rect": [
-    81,
+    83,
     0,
     112,
     132
@@ -61,8 +61,8 @@
   },
   "wall_window_R_glow": {
    "anchor": [
-    13,
-    142
+    15,
+    144
    ],
    "kind": "edge",
    "of": "wall_window_R",
@@ -71,8 +71,8 @@
    "rect": [
     0,
     0,
-    81,
-    170
+    83,
+    172
    ]
   }
  },

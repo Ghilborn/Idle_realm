@@ -6,7 +6,7 @@
  "pages": [
   [
    "walls4_marble_glow.png",
-   275,
+   276,
    171
   ]
  ],
@@ -29,7 +29,7 @@
   },
   "upper_window_R_glow": {
    "anchor": [
-    11,
+    12,
     120
    ],
    "kind": "edge",
@@ -39,7 +39,7 @@
    "rect": [
     234,
     0,
-    41,
+    42,
     78
    ]
   },

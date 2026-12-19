@@ -174,7 +174,14 @@ def make(name="kit4", emission=0.0):
     B.link(L, bp.inputs["Vector"])
     brick_f = B.math("ADD", B.maprange(bp.outputs["Fac"], 0.35, 0.65, 0.82, 1.12),
                      B.math("MULTIPLY", B.math("SUBTRACT", bn.outputs["Fac"], 0.5), 0.3))
+    # dents and chipped hollows: a few soft pits per brick face (cells of a coarse voronoi, about half of them)
+    dv = B.n("ShaderNodeTexVoronoi", feature="F1", i_Scale=24.0, i_Randomness=1.0)
+    B.link(B.vmath("MULTIPLY", L, (1.0, 1.6, 1.0)), dv.inputs["Vector"])
+    dsel = B.maprange(dv.outputs["Color"], 0.45, 0.55, 0.0, 1.0)
+    dent = B.math("MULTIPLY", B.maprange(dv.outputs["Distance"], 0.05, 0.32, 1.0, 0.0), dsel)
+    brick_f = B.math("SUBTRACT", brick_f, B.math("MULTIPLY", dent, 0.14))
     brick_bump = B.math("ADD", bn.outputs["Fac"], B.math("MULTIPLY", pit, -0.5))
+    brick_bump = B.math("ADD", brick_bump, B.math("MULTIPLY", dent, -1.6))
 
     # ---- plaster / stucco: fine trowel relief ---------------------------------------------------------------------
     pn = B.n("ShaderNodeTexNoise", i_Scale=45.0, i_Detail=8.0, i_Roughness=0.7)
@@ -234,9 +241,9 @@ def make(name="kit4", emission=0.0):
     h = B.mixf(kb_, h, brick_bump)
     h = B.mixf(kst, h, sf.outputs["Fac"])
     strength = B.mixf(kw_, 0.0, 0.25)
-    strength = B.mixf(ks_, strength, 0.45)
+    strength = B.mixf(ks_, strength, 0.55)
     strength = B.mixf(kp_, strength, 0.35)
-    strength = B.mixf(kb_, strength, 0.4)
+    strength = B.mixf(kb_, strength, 0.6)
     strength = B.mixf(kst, strength, 0.5)
     bump = B.n("ShaderNodeBump", i_Distance=0.004)
     B.link(strength, bump.inputs["Strength"])

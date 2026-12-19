@@ -10,15 +10,15 @@
  "pages": [
   [
    "walls4_log_shadow.png",
-   1939,
-   77
+   2042,
+   78
   ]
  ],
  "pieces": {
   "interior_door_L_ground": {
    "anchor": [
     7,
-    27
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -27,16 +27,16 @@
    "of": "interior_door_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    853,
-    40,
-    143,
-    36
+    1607,
+    0,
+    145,
+    38
    ]
   },
   "interior_door_R_ground": {
    "anchor": [
-    11,
-    28
+    12,
+    27
    ],
    "blend": "multiply",
    "ground": true,
@@ -45,16 +45,16 @@
    "of": "interior_door_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1050,
-    0,
-    151,
-    38
+    731,
+    40,
+    147,
+    37
    ]
   },
   "interior_plain_L_ground": {
    "anchor": [
-    6,
-    27
+    7,
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -63,16 +63,16 @@
    "of": "interior_plain_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    571,
-    40,
-    141,
-    36
+    1317,
+    0,
+    145,
+    38
    ]
   },
   "interior_plain_R_ground": {
    "anchor": [
-    6,
-    28
+    12,
+    27
    ],
    "blend": "multiply",
    "ground": true,
@@ -81,16 +81,16 @@
    "of": "interior_plain_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1792,
-    0,
+    437,
+    40,
     147,
     37
    ]
   },
   "interior_window_L_ground": {
    "anchor": [
-    6,
-    27
+    7,
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -99,16 +99,16 @@
    "of": "interior_window_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    712,
-    40,
-    141,
-    36
+    1462,
+    0,
+    145,
+    38
    ]
   },
   "interior_window_R_ground": {
    "anchor": [
-    6,
-    28
+    12,
+    27
    ],
    "blend": "multiply",
    "ground": true,
@@ -117,9 +117,9 @@
    "of": "interior_window_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    0,
+    584,
     40,
-    148,
+    147,
     37
    ]
   },
@@ -135,7 +135,7 @@
    "of": "plinth_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1675,
+    1571,
     40,
     58,
     19
@@ -153,9 +153,9 @@
    "of": "plinth_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1327,
+    1205,
     40,
-    58,
+    57,
     26
    ]
   },
@@ -171,15 +171,15 @@
    "of": "plinth_corner",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1733,
+    1629,
     40,
-    42,
+    41,
     16
    ]
   },
   "post_outer_ground": {
    "anchor": [
-    -3,
+    3,
     24
    ],
    "blend": "multiply",
@@ -189,16 +189,16 @@
    "of": "post_outer",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1132,
+    1012,
     40,
-    130,
-    28
+    132,
+    30
    ]
   },
   "post_outer_upper_ground": {
    "anchor": [
-    -95,
-    -57
+    -93,
+    -58
    ],
    "blend": "multiply",
    "ground": true,
@@ -207,10 +207,10 @@
    "of": "post_outer_upper",
    "page": "walls4_log_shadow.png",
    "rect": [
-    996,
+    878,
     40,
-    136,
-    31
+    134,
+    32
    ]
   },
   "stub_door_L_ground": {
@@ -225,16 +225,16 @@
    "of": "stub_door_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1262,
+    1144,
     40,
-    65,
+    61,
     27
    ]
   },
   "stub_door_R_ground": {
    "anchor": [
-    10,
-    15
+    13,
+    16
    ],
    "blend": "multiply",
    "ground": true,
@@ -243,16 +243,16 @@
    "of": "stub_door_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1385,
+    1394,
     40,
-    60,
-    25
+    67,
+    26
    ]
   },
   "stub_plain_L_ground": {
    "anchor": [
     5,
-    15
+    14
    ],
    "blend": "multiply",
    "ground": true,
@@ -261,16 +261,16 @@
    "of": "stub_plain_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1445,
+    1461,
     40,
-    58,
-    24
+    55,
+    23
    ]
   },
   "stub_plain_R_ground": {
    "anchor": [
-    7,
-    15
+    12,
+    16
    ],
    "blend": "multiply",
    "ground": true,
@@ -279,16 +279,16 @@
    "of": "stub_plain_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1561,
+    1262,
     40,
-    57,
-    24
+    66,
+    26
    ]
   },
   "stub_window_L_ground": {
    "anchor": [
     5,
-    15
+    14
    ],
    "blend": "multiply",
    "ground": true,
@@ -297,16 +297,16 @@
    "of": "stub_window_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1503,
+    1516,
     40,
-    58,
-    24
+    55,
+    23
    ]
   },
   "stub_window_R_ground": {
    "anchor": [
-    7,
-    15
+    12,
+    16
    ],
    "blend": "multiply",
    "ground": true,
@@ -315,15 +315,15 @@
    "of": "stub_window_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1618,
+    1328,
     40,
-    57,
-    24
+    66,
+    26
    ]
   },
   "upper_plain_L_ground": {
    "anchor": [
-    -88,
+    -90,
     -54
    ],
    "blend": "multiply",
@@ -333,15 +333,15 @@
    "of": "upper_plain_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    153,
+    302,
     0,
-    147,
+    144,
     39
    ]
   },
   "upper_plain_R_ground": {
    "anchor": [
-    -86,
+    -84,
     -54
    ],
    "blend": "multiply",
@@ -351,15 +351,15 @@
    "of": "upper_plain_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    448,
     0,
-    154,
-    39
+    0,
+    151,
+    40
    ]
   },
   "upper_window_L_ground": {
    "anchor": [
-    -87,
+    -90,
     -54
    ],
    "blend": "multiply",
@@ -369,16 +369,16 @@
    "of": "upper_window_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    300,
+    446,
     0,
-    148,
+    144,
     39
    ]
   },
   "upper_window_R_ground": {
    "anchor": [
-    -86,
-    -53
+    -84,
+    -54
    ],
    "blend": "multiply",
    "ground": true,
@@ -387,16 +387,16 @@
    "of": "upper_window_R",
    "page": "walls4_log_shadow.png",
    "rect": [
+    151,
     0,
-    0,
-    153,
+    151,
     40
    ]
   },
   "wall_door_closed_L_ground": {
    "anchor": [
     11,
-    27
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -405,15 +405,15 @@
    "of": "wall_door_closed_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1201,
+    1019,
     0,
-    147,
-    37
+    149,
+    38
    ]
   },
   "wall_door_closed_R_ground": {
    "anchor": [
-    7,
+    12,
     28
    ],
    "blend": "multiply",
@@ -423,9 +423,9 @@
    "of": "wall_door_closed_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    749,
-    0,
-    148,
+    145,
+    40,
+    145,
     38
    ]
   },
@@ -441,16 +441,16 @@
    "of": "wall_door_open_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    602,
+    1168,
     0,
-    147,
+    149,
     38
    ]
   },
   "wall_door_open_R_ground": {
    "anchor": [
-    12,
-    28
+    14,
+    27
    ],
    "blend": "multiply",
    "ground": true,
@@ -459,16 +459,16 @@
    "of": "wall_door_open_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    897,
-    0,
-    153,
-    38
+    290,
+    40,
+    147,
+    37
    ]
   },
   "wall_plain2_L_ground": {
    "anchor": [
     5,
-    27
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -477,15 +477,15 @@
    "of": "wall_plain2_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    289,
-    40,
-    141,
-    36
+    733,
+    0,
+    143,
+    38
    ]
   },
   "wall_plain2_R_ground": {
    "anchor": [
-    7,
+    12,
     28
    ],
    "blend": "multiply",
@@ -495,16 +495,16 @@
    "of": "wall_plain2_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1496,
+    1897,
     0,
-    148,
-    37
+    145,
+    38
    ]
   },
   "wall_plain_L_ground": {
    "anchor": [
     5,
-    27
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -513,15 +513,15 @@
    "of": "wall_plain_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    148,
-    40,
-    141,
-    36
+    590,
+    0,
+    143,
+    38
    ]
   },
   "wall_plain_R_ground": {
    "anchor": [
-    7,
+    12,
     28
    ],
    "blend": "multiply",
@@ -531,16 +531,16 @@
    "of": "wall_plain_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1348,
+    1752,
     0,
-    148,
-    37
+    145,
+    38
    ]
   },
   "wall_window_L_ground": {
    "anchor": [
     5,
-    27
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -549,15 +549,15 @@
    "of": "wall_window_L",
    "page": "walls4_log_shadow.png",
    "rect": [
-    430,
-    40,
-    141,
-    36
+    876,
+    0,
+    143,
+    38
    ]
   },
   "wall_window_R_ground": {
    "anchor": [
-    7,
+    12,
     28
    ],
    "blend": "multiply",
@@ -567,10 +567,10 @@
    "of": "wall_window_R",
    "page": "walls4_log_shadow.png",
    "rect": [
-    1644,
     0,
-    148,
-    37
+    40,
+    145,
+    38
    ]
   }
  },

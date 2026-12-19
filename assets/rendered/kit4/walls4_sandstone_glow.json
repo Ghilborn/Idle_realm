@@ -6,8 +6,8 @@
  "pages": [
   [
    "walls4_sandstone_glow.png",
-   236,
-   132
+   283,
+   172
   ]
  ],
  "pieces": {
@@ -21,26 +21,26 @@
    "overlay": true,
    "page": "walls4_sandstone_glow.png",
    "rect": [
-    154,
+    195,
     0,
-    41,
+    44,
     77
    ]
   },
   "upper_window_R_glow": {
    "anchor": [
-    11,
-    119
+    14,
+    120
    ],
    "kind": "edge",
    "of": "upper_window_R",
    "overlay": true,
    "page": "walls4_sandstone_glow.png",
    "rect": [
-    195,
+    239,
     0,
-    41,
-    76
+    44,
+    77
    ]
   },
   "wall_window_L_glow": {
@@ -53,7 +53,7 @@
    "overlay": true,
    "page": "walls4_sandstone_glow.png",
    "rect": [
-    0,
+    83,
     0,
     112,
     132
@@ -61,7 +61,7 @@
   },
   "wall_window_R_glow": {
    "anchor": [
-    12,
+    15,
     144
    ],
    "kind": "edge",
@@ -69,10 +69,10 @@
    "overlay": true,
    "page": "walls4_sandstone_glow.png",
    "rect": [
-    112,
     0,
-    42,
-    83
+    0,
+    83,
+    172
    ]
   }
  },

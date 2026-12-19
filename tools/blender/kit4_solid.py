@@ -133,7 +133,8 @@ def to_bmesh(solids=(), sheets=(), bevel=0.004, offset=(0, 0, 0)):
                     new_edges.extend(f.edges)
         if bv > 0 and new_edges:
             es = list({e for e in new_edges if e.is_valid and e.calc_length() > bv * 2.5})
-            bmesh.ops.bevel(bm, geom=es, offset=bv, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
+            bmesh.ops.bevel(bm, geom=es, offset=bv, segments=3 if bv >= 0.02 else 2, profile=0.5, affect="EDGES",
+                            clamp_overlap=True)
     for sh in sheets:
         P = sh.pts + off
         ny, nx = P.shape[:2]

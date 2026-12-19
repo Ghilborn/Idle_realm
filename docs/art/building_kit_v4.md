@@ -31,15 +31,22 @@ every exposed piece of wood, roofs without parallel ridges, nothing into the gam
 
 - **Styles** (`tools/blender/wall3d.py` `STYLES`): `timber` (today's dark oak frame over warm stucco, fieldstone
   plinth), `stone` (coursed ashlar), `sandstone`, `brick` (red, running bond, soldier courses over openings,
-  fieldstone plinth), `log` (round logs with light chinking, crossed log ends at the corners), and the Ultima Online
+  fieldstone plinth), `log` (round scribed logs laid tight, crossed log ends at the corners), and the Ultima Online
   extras `marble`, `fieldstone` (rubble), `plank` (wood clapboard with corner boards), `adobe` (thick whitewashed
   stucco with vigas), plus the recolours `limestone`, `bluestone`, `greybrick`. Ultima Online's house list shows
   stone, limestone/lightstone, fieldstone, sandstone, marble, bluestone, brick and greybrick, light brick and
   whitewash (adobe), wood, wood and plaster, log and thatched houses.
 - **Stone ground floor under today's look** needs no sheet of its own: ground pieces from `walls4_stone`, upper pieces
   from `walls4_timber` (preview `house_stone_timber.png`).
+- **Owner feedback 2026-12-19 (morning), done:** log walls without chinking (scribed logs laid tight, radius 0.16,
+  a third thicker than before); recessed mortar on stone (joint 0.02, set back 0.034) and brick (joint 0.016, set
+  back 0.022), rounder stone edges (bevels 0.024 to 0.032, three segments), bricks with soft dents (shader); at a
+  corner the wall backing and mortar bed stop behind the other wall's facing, so only quoins show there.
+  `kit4_roof_house.py` now draws in the game's order (walls, plinths and posts by u - v with the kit's offsets; roof
+  pieces by RoofPlan's key, gable columns before the roof cell beside them) and puts a plinth corner at every
+  vertex: the notches along the verge and the posts over nearer walls in the first previews came from the old order.
 - **Depth:** every stone, brick, log, board and timber is a bevelled solid; stucco is a displaced relief sheet; mortar
-  and chinking sit back; stones and bricks have random chipped corners and rounded edges; quoins run through the wall at
+  sits back; stones and bricks have random chipped corners and rounded edges; quoins run through the wall at
   corners. Patterns repeat every cell so pieces cut on cell edges meet.
 - **Shader** (`tools/blender/kit4_mat.py`): wood grain (rings along each member's long axis, pores), stone mottling and
   pits, brick porosity, stucco trowel relief, marble veins, iron, glass; ambient occlusion in crevices, worn bright

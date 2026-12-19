@@ -33,12 +33,18 @@ func _init() -> void:
 				missing[m] = int(missing.get(m, 0)) + 1
 		var ps: Array = []
 		for p in BuildingKit.assemble(b, {"mode": "full"}):
-			ps.append({"sheet": p["sheet"], "id": p["id"], "u": p["u"], "v": p["v"], "z": p["z"], "order": p["order"],
-				"role": p["role"]})
+			var row := {"sheet": p["sheet"], "id": p["id"], "u": p["u"], "v": p["v"], "z": p["z"], "order": p["order"],
+				"role": p["role"]}
+			if p.has("foot"):
+				row["foot"] = (p["foot"] as Array).map(func(f: Vector3) -> Array: return [f.x, f.y, f.z])
+			ps.append(row)
 		for p in BuildingKit.shadow_pieces(BuildingKit.assemble(b, {"mode": "full"})):
 			if String(p["role"]) == "shadow_ground":
 				ps.append({"sheet": p["sheet"], "id": p["id"], "u": p["u"], "v": p["v"], "z": p["z"], "order": -1.0,
 					"role": "shadow_ground", "ground_z": p.get("ground_z", 0.0)})
+			else:  # (a shadow on the building's own surfaces: the game draws it after every piece of its column)
+				ps.append({"sheet": p["sheet"], "id": p["id"], "u": p["u"], "v": p["v"], "z": p["z"], "order": 1e12,
+					"role": "shadow", "of": p["sheet"]})
 		var r: Rect2i = b["rect"]
 		rows.append({"sid": b.get("sid", 0), "type": b.get("type", ""), "district": b.get("district", ""),
 			"rect": [r.position.x, r.position.y, r.size.x, r.size.y], "style": st, "flat": bool(lk.get("k4_flat", false)),

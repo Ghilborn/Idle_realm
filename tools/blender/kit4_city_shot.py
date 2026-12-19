@@ -112,7 +112,15 @@ def main():
             if im is None:
                 miss.add(f"{p['sheet']}/{p['id']}")
                 continue
-            place(img, im, ox + 64 * (p["u"] - p["v"]) - anc[0], oy + 32 * (p["u"] + p["v"]) - 2 * p["z"] - anc[1])
+            px, py = ox + 64 * (p["u"] - p["v"]) - anc[0], oy + 32 * (p["u"] + p["v"]) - 2 * p["z"] - anc[1]
+            if "foot" in p:     # (a gable column on another part's slope: cut off below its foot line, as Building does)
+                (a, b) = [(ox + 64 * (f[0] - f[1]), oy + 32 * (f[0] + f[1]) - 2 * f[2]) for f in p["foot"]]
+                im = im.copy()
+                xs = px + np.arange(im.shape[1]) + 0.5
+                fy = a[1] + (b[1] - a[1]) / (b[0] - a[0]) * (xs - a[0])
+                ys = py + np.arange(im.shape[0])[:, None] + 0.5
+                im[..., 3] *= (ys <= fy[None, :])
+            place(img, im, px, py, "mul" if p["role"] == "shadow" else "over")
     if miss:
         print("missing", sorted(miss)[:20])
     res = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))

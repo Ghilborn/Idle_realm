@@ -553,7 +553,12 @@ func _draw_kit() -> void:
 			top_y = minf(top_y, dest.position.y)
 		if String(p["part"]) != part:
 			continue
-		front_n = maxi(front_n, _cut([tex, dest, BuildingKit.src_rect(m), p["id"], p["fp"]], p["fp"], slabs, 0))
+		var item: Array = [tex, dest, BuildingKit.src_rect(m), p["id"], p["fp"]]
+		if p.has("foot"):  # (kit v4: a gable column on another part's slope, cut off along that slope)
+			var fa: Vector3 = p["foot"][0]
+			var fb: Vector3 = p["foot"][1]
+			item.append([_p(fa.x - anchor.x, fa.y - anchor.y, fa.z).round(), _p(fb.x - anchor.x, fb.y - anchor.y, fb.z).round()])
+		front_n = maxi(front_n, _cut(item, p["fp"], slabs, 0))
 		if part == "front" and String(p["id"]).contains("window"):
 			window_points.append(at + Vector2(0, -50.0))
 	var ground_items: Array = []
@@ -662,6 +667,25 @@ static func _put(it: Array, xa: float, xb: float, n: int, row_y: float, slabs: D
 	var dest: Rect2 = it[1]
 	var src: Rect2 = it[2]
 	var k := src.size.x / dest.size.x
+	if it.size() > 5 and it[5] is Array:
+		# a foot line [a, b] (screen points): STRIP wide runs, each cut off below the line at its middle
+		var fa: Vector2 = it[5][0]
+		var fb: Vector2 = it[5][1]
+		var sl := (fb.y - fa.y) / (fb.x - fa.x) if absf(fb.x - fa.x) > 0.01 else 0.0
+		var ky := src.size.y / dest.size.y
+		var x := xa
+		while x < xb - 0.01:
+			var e := minf(xb, x + STRIP)
+			var h := clampf(fa.y + sl * ((x + e) * 0.5 - fa.x) - dest.position.y, 0.0, dest.size.y)
+			if h > 0.5:
+				var oc := it.slice(0, 5)
+				oc[1] = Rect2(x, dest.position.y - row_y, e - x, h)
+				oc[2] = Rect2(src.position.x + (x - dest.position.x) * k, src.position.y, (e - x) * k, h * ky)
+				if not slabs.has(n):
+					slabs[n] = [[], [], []]
+				(slabs[n][kind] as Array).append(oc)
+			x = e
+		return
 	var o := it.duplicate()  # ([texture, dest, src], and for pieces their id and ground box: for tests)
 	o[1] = Rect2(xa, dest.position.y - row_y, xb - xa, dest.size.y)
 	o[2] = Rect2(src.position.x + (xa - dest.position.x) * k, src.position.y, (xb - xa) * k, src.size.y)

@@ -1149,7 +1149,7 @@ static func _mid_id(lk: Dictionary, sh: String, pre: String, r: String, span: in
 ## pieces; the ones the sheets lack are skipped). Decoration only: nothing here blocks a cell.
 static func _addons(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: Array[Rect2i], near: Array[Dictionary],
 		window_edges: Array[Dictionary], plain_edges: Array[Dictionary], door: Vector2i, out_dir: Vector2i, stories: int) -> void:
-	var ws := "walls_" + String(lk["wall_set"])
+	var ws := wall_sheet(lk)  # (kit v4: its own sheet, which has no kit v3 lean-to, porch or jetty to borrow)
 	var h: int = lk["dice"]
 	var gc: Dictionary = cfg().get("greenery", {})
 	var door_visible := out_dir.x >= 0 and out_dir.y >= 0 and out_dir != Vector2i.ZERO
@@ -1512,25 +1512,45 @@ static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, pa
 		lk["lean_to"] = "open"  # (family C: a lean-to on a side wall, the old pieces)
 	if String(plan.family) == "D":
 		lk["porch"] = true  # (family D: a porch over the street door)
+	var cell_key := {}  # cell -> the highest draw key of its roof pieces (gable columns aside)
+	if lk.has("k4"):
+		for q in plan.pieces:
+			if not String(q["id"]).begins_with("g") and String(q["id"]) != "chimney":
+				cell_key[q["cell"]] = maxi(int(cell_key.get(q["cell"], -1)), int(q["key"]))
 	for p in plan.pieces:
 		var id := String(p["id"])
 		var u := float(p["u"])
 		var v := float(p["v"])
 		var m := float(p["m"])
 		var rim := ""
+		var after := -1.0  # (kit v4: a gable column standing on another part's slope is drawn after that slope)
+		var foot: Array = []  # (and cut off at that slope: [a, b] map points (u, v, z px) of its foot line)
+		if id.begins_with("g") and lk.has("k4") and _hidden_gable(parts, id, p["cell"]):
+			# The end of a lower roof that runs into a higher part's slope: its gable column stands on that slope, its
+			# foot at the slope's height there. Kit v3 drew it before the slope in front, which covered the column and
+			# left the lower roof's verge hanging over the slope. Drawn after the slope's cells beside it, it shows as
+			# a small gable above the slope.
+			var c0: Vector2i = p["cell"]
+			after = float(cell_key.get(c0 + (Vector2i(1, 0) if id.begins_with("gx") else Vector2i(0, 1)), int(p["key"])))
+			foot = _gable_foot(plan, id, u, v, z, step)
 		if id.begins_with("g") and lk.has("k4"):
 			# kit v4 gable end columns: the style's own 3D gable wall (roofs_<pitch>_gables_<style>), else the covering
 			# sheet's column in the style's family (half-timbered _t, stone _s, plaster); then the roof over the column (<id>_rim), drawn after it
 			var pitch := "roofs_shallow" if sh.begins_with(K4 + "roofs_shallow") else "roofs_steep"
 			var gs := K4 + pitch + "_gables_" + String(lk["k4"])
 			rim = id + "_rim"
+			var gorder := ROOF_BASE + 4000.0 + ((maxf(float(p["key"]), after) + 8.0) * 10.0 + 9.0 if after >= 0.0 else float(p["key"]) * 10.0)
 			if has_piece(gs, id):
 				var cell0: Vector2i = p["cell"]
-				_add(out, gs, id, u, v, z + m * step, "front", ROOF_BASE + 4000.0 + float(p["key"]) * 10.0, "roof")
+				_add(out, gs, id, u, v, z + m * step, "front", gorder, "roof")
 				out[-1]["fp"] = _box_fp(parts, cell0)
+				if not foot.is_empty():
+					out[-1]["foot"] = foot
 				if has_piece(sh, rim):
-					_add(out, sh, rim, u, v, z + m * step, "front", ROOF_BASE + 4000.0 + float(p["key"]) * 10.0 + 0.5, "roof")
+					_add(out, sh, rim, u, v, z + m * step, "front", gorder + 0.5, "roof")
 					out[-1]["fp"] = _box_fp(parts, cell0)
+					if not foot.is_empty():
+						out[-1]["foot"] = foot
 				continue
 			var fam := String((_k4_style(String(lk["k4"]))).get("gable", ""))
 			if fam != "" and has_piece(sh, id + fam):
@@ -1548,6 +1568,8 @@ static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, pa
 				box = r
 		var fp := [float(box.position.x) - 0.5, float(box.position.y) - 0.5, float(box.end.x) - 0.5, float(box.end.y) - 0.5]
 		var order := ROOF_BASE + 4000.0 + float(p["key"]) * 10.0
+		if after >= 0.0:
+			order = ROOF_BASE + 4000.0 + (maxf(float(p["key"]), after) + 8.0) * 10.0 + 9.0
 		if id == "chimney":
 			var alt := "chimney%d" % (int(lk["chimney_var"]) + 1)
 			var cid := alt if int(lk["chimney_var"]) > 0 and has_piece("roofs_common", alt) else "chimney"
@@ -1559,9 +1581,13 @@ static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, pa
 		_add(out, sh, id, u, v, z + m * step, "front", order, "roof")
 		if not out.is_empty() and String(out[-1]["id"]) == id:
 			out[-1]["fp"] = fp
+			if not foot.is_empty():
+				out[-1]["foot"] = foot
 		if rim != "" and has_piece(sh, rim):
 			_add(out, sh, rim, u, v, z + m * step, "front", order + 0.5, "roof")
 			out[-1]["fp"] = fp
+			if not foot.is_empty():
+				out[-1]["foot"] = foot
 
 
 # --- kit v4 (voxelised 3D pieces, five wall styles; data/building_kit.json "kit4") ----------------------------
@@ -1651,6 +1677,25 @@ static func _corner_cells(parts: Array[Rect2i], w: Vector2) -> int:
 			if BuildingShape.contains(parts, Vector2i(roundi(w.x + dx), roundi(w.y + dy))):
 				n += 1
 	return n
+
+
+## True for a gable column (gx* faces +x, gy* faces +y) whose outward cell is inside the building: the end of one
+## part's roof under another part's roof, where nothing of it shows.
+static func _hidden_gable(parts: Array[Rect2i], id: String, cell: Vector2i) -> bool:
+	return BuildingShape.contains(parts, cell + (Vector2i(1, 0) if id.begins_with("gx") else Vector2i(0, 1)))
+
+
+## The foot line of a gable column that stands on another part's slope (_hidden_gable): where its plane meets that
+## slope, as two map points [Vector3(u, v, z px)] at the column's ends. Building cuts the column's sprite off below it.
+static func _gable_foot(plan: Object, id: String, u: float, v: float, z: float, step: float) -> Array:
+	var gx := id.begins_with("gx")
+	var out: Array = []
+	for t: float in [-0.5, 0.5]:
+		# (the roof planner's frame has y = -v; the slope is read just outside the column's plane)
+		var h: float = plan.height_at(u + 0.05, -(v + t * 0.9)) if gx else plan.height_at(u + t * 0.9, -(v + 0.05))
+		h = maxf(h, 0.0)
+		out.append(Vector3(u, v + t, z + h * step) if gx else Vector3(u + t, v, z + h * step))
+	return out
 
 
 ## A part's box as a draw-sort footprint (see footprint()): the part holding `cell`, else the first.

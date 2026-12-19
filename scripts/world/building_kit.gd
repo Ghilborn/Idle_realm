@@ -22,6 +22,11 @@ extends RefCounted
 const DIR := "res://assets/rendered/buildings/"
 const DIR2 := "res://assets/rendered/buildings2/"
 const DIR3 := "res://assets/rendered/buildings3/"
+## Kit v4 (owner-approved 2026-12-19, docs/art/building_kit_v4.md): voxelised 3D pieces in five wall styles, read from
+## assets/rendered/kit4/. Their sheet names carry the K4 prefix ("kit4/walls4_timber"), so the kit v4 roof sheets
+## (roofs_steep_clay...) never mix with the kit v3 ones of the same name. data/building_kit.json "kit4".
+const DIR4 := "res://assets/rendered/kit4/"
+const K4 := "kit4/"
 const STOREY := 84.0
 const HALF_H := 16.0  # half a tile's screen height
 const ROOF_BASE := 100000.0
@@ -99,10 +104,14 @@ static func dims(dims_set: String) -> Dictionary:
 
 ## The dims set of a look's walls (the barn has its own) and of its roof.
 static func wall_dims(lk: Dictionary) -> Dictionary:
+	if lk.has("k4"):
+		return dims("common")  # (kit v4 pieces are modelled to the common heights, whatever the base set)
 	return dims("barn" if bool(lk.get("barn", false)) else String(lk["wall_set"]))
 
 
 static func roof_dims(lk: Dictionary) -> Dictionary:
+	if lk.has("k4"):
+		return dims("common")
 	return dims("barn" if bool(lk.get("barn_roof", false)) else String(lk["roof_set"]))
 
 
@@ -143,6 +152,8 @@ static func dir() -> String:
 ## carries its own scale, so a mixed town draws). A "_glow" or "_shadow" twin stays with its base sheet's
 ## folder: v2 glow art does not fit v3 pieces and the other way round.
 static func _dirs_for(sheet_name: String) -> Array[String]:
+	if sheet_name.begins_with(K4):
+		return [DIR4]
 	if kit_version() < 3:
 		return [dir()]
 	for suffix: String in ["_glow", "_shadow"]:
@@ -179,7 +190,7 @@ static func sheet(sheet_name: String) -> Dictionary:
 	if not _index.has(sheet_name):
 		var d: Dictionary = {}
 		for folder: String in _dirs_for(sheet_name):
-			var path := folder + sheet_name + ".json"
+			var path := folder + sheet_name.trim_prefix(K4) + ".json"
 			if not FileAccess.file_exists(path):
 				continue
 			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -243,10 +254,8 @@ static func _clipped(m: Dictionary, top: float) -> Dictionary:
 static func warm_up() -> void:
 	if DisplayServer.get_name() == "headless":
 		return  # (tests and boot checks draw nothing: no need to hold every page)
-	for f: String in DirAccess.get_files_at(dir()):
-		if not f.ends_with(".json"):
-			continue
-		var pieces := sheet(f.trim_suffix(".json"))
+	for f: String in _warm_sheets():
+		var pieces := sheet(f)
 		var seen := {}
 		for id: String in pieces:
 			var m: Dictionary = pieces[id]
@@ -262,12 +271,10 @@ static func warm_steps() -> Array[Callable]:
 	var out: Array[Callable] = []
 	if DisplayServer.get_name() == "headless":
 		return out
-	for f: String in DirAccess.get_files_at(dir()):
-		if not f.ends_with(".json"):
-			continue
+	for f: String in _warm_sheets():
 		out.append(func() -> Callable:
 			var wanted := {}  # path -> true
-			var pieces := sheet(f.trim_suffix(".json"))
+			var pieces := sheet(f)
 			for id: String in pieces:
 				var m: Dictionary = pieces[id]
 				var path := String(m.get("dir", dir())) + String(m.get("page", ""))
@@ -284,6 +291,19 @@ static func warm_steps() -> Array[Callable]:
 					if not _pages.has(path):
 						_pages[path] = tex
 				return true)
+	return out
+
+
+## The sheets warm_up() loads: every sheet of the kit version's folder, and the kit v4 ones when kit v4 is on.
+static func _warm_sheets() -> Array[String]:
+	var out: Array[String] = []
+	for f: String in DirAccess.get_files_at(dir()):
+		if f.ends_with(".json"):
+			out.append(f.trim_suffix(".json"))
+	if k4_on():
+		for f: String in DirAccess.get_files_at(DIR4):
+			if f.ends_with(".json"):
+				out.append(K4 + f.trim_suffix(".json"))
 	return out
 
 
@@ -484,6 +504,8 @@ static func look(b: Dictionary) -> Dictionary:
 	var lk := {"vary": false, "base_set": base, "wall_set": base, "roof_set": base, "storeys": stories}
 	if varied():
 		lk = _pick_look(b, base, stories)
+	if k4_on():
+		_k4_look(b, lk)
 	_looks[key] = lk
 	return lk
 
@@ -694,7 +716,7 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	var closed := bool(view.get("closed", false))  # a shop shut for the night: its shop_closed front
 	var lk := look(b)
 	var s := String(lk["wall_set"])
-	var ws := "walls_" + s
+	var ws := wall_sheet(lk)
 	var rect: Rect2i = b["rect"]
 	var parts := BuildingShape.parts_of(b)
 	var stories := int(lk["storeys"])
@@ -703,6 +725,8 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	var seed_value := hash([int(b.get("sid", 0)), rect])
 	var vary := bool(lk["vary"])
 	var shop: bool = bool(lk["shop"]) if vary else (s == "common" and (c.get("shop_types", []) as Array).has(String(b.get("type", ""))))
+	if shop and not has_piece(ws, "shop_open_L"):
+		shop = false  # (kit v4 has no shop fronts yet: the shop's front is an ordinary wall)
 	var plain2 := float(c.get("plain2_chance", 0.3))
 	var near := near_edges(parts)
 	var far := far_edges(parts)
@@ -743,6 +767,8 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	var plain_edges: Array[Dictionary] = []  # ground-floor walls with nothing on them (ivy, lean-to)
 	var plinth := kit_version() >= 2 and has_piece(ws, "plinth_L")
 	var pl_px := float(wall_dims(lk)["pl"]) if kit_version() >= 2 else 0.0
+	var k4 := lk.has("k4")
+	var inner := inside_verts(parts) if k4 else {}
 	for st in stories:
 		var z := storey_z(lk, st)
 		if st == 0 and plinth:
@@ -752,6 +778,10 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 				_add(out, ws, _pfx(ws, "plinth_" + String(e["f"]), bool(lk.get("barn", false))), e["u"], e["v"], 0.0, "front",
 					float(e["u"]) + float(e["v"]) - 0.1, "plinth", e)
 			for p in verts:
+				if inner.has(p) and has_piece(ws, "plinth_corner_inner"):
+					# (kit v4: an inside corner is drawn after the two wall pieces beside it, or their run ends cover it)
+					_add(out, ws, "plinth_corner_inner", p.x, p.y, 0.0, "front", float(p.x) + float(p.y) + 0.5, "plinth")
+					continue
 				_add(out, ws, "plinth_corner", p.x, p.y, 0.0, "front", float(p.x) + float(p.y) + 0.25, "plinth")
 		for e in near:
 			var hit: bool = st == 0 and e["cell"] == door and e["dir"] == out_dir
@@ -770,6 +800,12 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 					if not _add_opt(out, "props", "awning1_%s_%s" % [col, e["f"]], e["u"], e["v"], 0.0, ADDON_ORDER + float(e["u"]) + float(e["v"]), "addon", e):
 						_add_opt(out, "props", "awning_" + String(e["f"]), e["u"], e["v"], 0.0, ADDON_ORDER + float(e["u"]) + float(e["v"]), "addon", e)
 		for p in verts:
+			if k4:
+				# kit v4: an upper post is anchored at its storey's base like the upper walls; an inside corner has its own
+				# post, drawn after the wall pieces beside it
+				var pid := ("post_inner" if inner.has(p) else "post_outer") + ("_upper" if st > 0 else "")
+				_add(out, ws, pid, p.x, p.y, z, "front", st * 1000.0 + p.x + p.y + (0.55 if inner.has(p) else 0.3), "post")
+				continue
 			# (the v2 post is modelled with its foot on the plinth top, so upper posts start a plinth lower)
 			_add(out, ws, _pfx(ws, "post_outer", bool(lk.get("barn", false))), p.x, p.y, z - (pl_px if st > 0 else 0.0), "front",
 				st * 1000.0 + p.x + p.y + 0.3, "post")
@@ -869,7 +905,8 @@ static func footprint(p: Dictionary) -> Array:
 	var v := float(p["v"])
 	var d: Vector2i = p.get("dir", Vector2i.ZERO)
 	if not p.has("cell") or d == Vector2i.ZERO:
-		if String(p["sheet"]).begins_with("walls_") or String(p["role"]) in ["post", "plinth", "crenel"]:
+		if String(p["sheet"]).begins_with("walls_") or String(p["sheet"]).begins_with(K4 + "walls4_") \
+				or String(p["role"]) in ["post", "plinth", "crenel"]:
 			return [u, v, u, v]  # a vertex piece
 		return [u - 0.4, v - 0.4, u + 0.4, v + 0.4]  # dressing standing on a cell
 	var id := String(p["id"])
@@ -941,16 +978,17 @@ static func _wall_id(lk: Dictionary, s: String, e: Dictionary, st: int, door: Ve
 		shop: bool, cart_cell: Vector2i, seed_value: int, plain2: float, closed: bool = false) -> String:
 	var f := String(e["f"])
 	var cell: Vector2i = e["cell"]
+	var wsn := wall_sheet(lk)
 	if st == 0 and cell == door and e["dir"] == out_dir:
 		return "wall_door_%s_%s" % ["open" if door_open else "closed", f]
-	if st == 0 and cell == cart_cell and e["dir"] == out_dir and has_piece("walls_" + s, "cart_door_" + f):
+	if st == 0 and cell == cart_cell and e["dir"] == out_dir and has_piece(wsn, "cart_door_" + f):
 		return "cart_door_" + f
 	if st == 0 and shop and e["dir"] == out_dir and (cell - door).length_squared() == 1:
-		if closed and has_piece("walls_" + s, "shop_closed_" + f):
+		if closed and has_piece(wsn, "shop_closed_" + f):
 			return "shop_closed_" + f
-		return ("shop_bay_" if bool(lk.get("bay", false)) and has_piece("walls_" + s, "shop_bay_" + f) else "shop_open_") + f
+		return ("shop_bay_" if bool(lk.get("bay", false)) and has_piece(wsn, "shop_bay_" + f) else "shop_open_") + f
 	var upper_sets: Array = _opt("upper_sets", ["wealthy"])
-	var upper := st > 0 and upper_sets.has(s)
+	var upper := st > 0 and (upper_sets.has(s) or (lk.has("k4") and has_piece(wsn, "upper_plain_" + f)))
 	if _is_window(e, st, seed_value):
 		return ("upper_window_" if upper else "wall_window_") + f
 	if upper:
@@ -958,7 +996,7 @@ static func _wall_id(lk: Dictionary, s: String, e: Dictionary, st: int, door: Ve
 	var fr := _frac(seed_value, [cell, st])
 	if fr < plain2:
 		return "wall_plain2_" + f
-	if bool(lk.get("vary", false)) and fr >= 1.0 - float(lk.get("plain3", 0.0)) and has_piece("walls_" + s, "wall_plain3_" + f):
+	if bool(lk.get("vary", false)) and fr >= 1.0 - float(lk.get("plain3", 0.0)) and has_piece(wsn, "wall_plain3_" + f):
 		return "wall_plain3_" + f
 	return "wall_plain_" + f
 
@@ -973,6 +1011,9 @@ static func _opt(key: String, default: Variant) -> Variant:
 
 ## The roof: rows of one-cell slices along the ridge (far, mid..., near), or hip ends.
 static func _roof(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: Array[Rect2i], z: float, seed_value: int) -> void:
+	if bool(lk.get("k4_flat", false)):
+		_flat_roof(out, lk, parts, wall_top(lk, int(lk["storeys"])))
+		return
 	var plan: Object = steep_plan(b, lk, parts)
 	if plan == null and String(b.get("type", "")) == "castle" 			and String(lk["roof_set"]) == "castle" and has_piece("terrain", "floor_ashlar_1"):
 		_castle_deck(out, parts, wall_top(lk, int(lk["storeys"])))  # (owner approved, 2026-11-25)
@@ -1436,13 +1477,16 @@ static func steep_plan(b: Dictionary, lk: Dictionary, parts: Array[Rect2i]) -> O
 		return null
 	if not (rc.get("sets", []) as Array).has(String(lk["roof_set"])) or (rc.get("skip_districts", []) as Array).has(String(b.get("district", ""))) 			or (rc.get("skip_types", []) as Array).has(String(b.get("type", ""))):
 		return null
-	var key := hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), b["rect"], parts, lk["roof_set"]])
+	var key := hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), b["rect"], parts, lk["roof_set"], String(lk.get("k4", ""))])
 	if _plans.has(key):
 		return _plans[key]
 	var plan = ROOF_PLAN.make(parts, String(b.get("type", "")), hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), "roof"]),
 		String(b.get("door_side", "+y")), rc)
 	# the roof set's own material (thatch for farm, wood shingle for slum): the same piece ids on their own sheets
-	plan.sheet = String(plan.sheet) + String((rc.get("set_suffix", {}) as Dictionary).get(String(lk["roof_set"]), ""))
+	if lk.has("k4"):
+		plan.sheet = K4 + String(plan.sheet) + _k4_cover(String(lk["k4"]), String(plan.sheet))  # (kit v4: the style's covering)
+	else:
+		plan.sheet = String(plan.sheet) + String((rc.get("set_suffix", {}) as Dictionary).get(String(lk["roof_set"]), ""))
 	var sh := String(plan.sheet)
 	var ok: bool = plan.supported and not sheet(sh).is_empty()
 	if ok:
@@ -1473,7 +1517,25 @@ static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, pa
 		var u := float(p["u"])
 		var v := float(p["v"])
 		var m := float(p["m"])
-		if id.begins_with("g"):  # gable end columns: half-timbered or stone to match the walls (else plaster with an attic window)
+		var rim := ""
+		if id.begins_with("g") and lk.has("k4"):
+			# kit v4 gable end columns: the style's own 3D gable wall (roofs_<pitch>_gables_<style>), else the covering
+			# sheet's column in the style's family (half-timbered _t, stone _s, plaster); then the roof over the column (<id>_rim), drawn after it
+			var pitch := "roofs_shallow" if sh.begins_with(K4 + "roofs_shallow") else "roofs_steep"
+			var gs := K4 + pitch + "_gables_" + String(lk["k4"])
+			rim = id + "_rim"
+			if has_piece(gs, id):
+				var cell0: Vector2i = p["cell"]
+				_add(out, gs, id, u, v, z + m * step, "front", ROOF_BASE + 4000.0 + float(p["key"]) * 10.0, "roof")
+				out[-1]["fp"] = _box_fp(parts, cell0)
+				if has_piece(sh, rim):
+					_add(out, sh, rim, u, v, z + m * step, "front", ROOF_BASE + 4000.0 + float(p["key"]) * 10.0 + 0.5, "roof")
+					out[-1]["fp"] = _box_fp(parts, cell0)
+				continue
+			var fam := String((_k4_style(String(lk["k4"]))).get("gable", ""))
+			if fam != "" and has_piece(sh, id + fam):
+				id += fam
+		elif id.begins_with("g"):  # gable end columns: half-timbered or stone to match the walls (else plaster with an attic window)
 			var ws := String(lk.get("wall_set", ""))
 			if (rc.get("timber_sets", []) as Array).has(ws) and has_piece(sh, id + "_t"):
 				id += "_t"
@@ -1497,3 +1559,184 @@ static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, pa
 		_add(out, sh, id, u, v, z + m * step, "front", order, "roof")
 		if not out.is_empty() and String(out[-1]["id"]) == id:
 			out[-1]["fp"] = fp
+		if rim != "" and has_piece(sh, rim):
+			_add(out, sh, rim, u, v, z + m * step, "front", order + 0.5, "roof")
+			out[-1]["fp"] = fp
+
+
+# --- kit v4 (voxelised 3D pieces, five wall styles; data/building_kit.json "kit4") ----------------------------
+
+static func k4_cfg() -> Dictionary:
+	return cfg().get("kit4", {})
+
+
+## True when kit v4 draws (some) buildings: "kit4" enabled on top of kit v3.
+static func k4_on() -> bool:
+	return bool(k4_cfg().get("enabled", false)) and kit_version() >= 3
+
+
+static func _k4_style(style: String) -> Dictionary:
+	return (k4_cfg().get("styles", {}) as Dictionary).get(style, {})
+
+
+## The wall sheet a look draws from: kit v4 "kit4/walls4_<style>", else "walls_<set>".
+static func wall_sheet(lk: Dictionary) -> String:
+	if lk.has("k4"):
+		return K4 + "walls4_" + String(lk["k4"])
+	return "walls_" + String(lk["wall_set"])
+
+
+## The covering suffix of a kit v4 style's roof sheet of one pitch ("" slate, "_clay", "_thatch", "_log").
+static func _k4_cover(style: String, pitch_sheet: String) -> String:
+	var st := _k4_style(style)
+	var cv := String(st.get("cover_shallow" if pitch_sheet == "roofs_shallow" else "cover", st.get("cover", "")))
+	return "" if cv == "" or cv == "slate" else "_" + cv
+
+
+## Picks a kit v4 style for a look (weighted per base set, "set_styles"), and whether it gets a flat roof. Leaves the
+## look as it was (kit v3) for a set or type kit v4 does not cover, a missing sheet, or a roof it cannot draw: the
+## planner's cell roof (steep_plan) or, for a style that has one, a flat roof the outline allows.
+static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
+	var kc := k4_cfg()
+	var type := String(b.get("type", ""))
+	if bool(lk.get("barn", false)) or bool(lk.get("barn_roof", false)) or (kc.get("skip_types", []) as Array).has(type) \
+			or (kc.get("skip_districts", []) as Array).has(String(b.get("district", ""))):
+		return
+	if bool(lk.get("shop", false)) and bool(kc.get("keep_v3_shops", true)):
+		return  # (kit v4 has no shop fronts yet: a shop with an open front keeps its kit v3 look)
+	var weights: Dictionary = (kc.get("set_styles", {}) as Dictionary).get(String(lk["base_set"]), {})
+	if weights.is_empty():
+		return
+	var h := hash([int(b.get("vseed", 0)), "kit4", int(b.get("sid", 0))])
+	var style := _pick(weights, h, "style", "")
+	if style == "" or sheet(K4 + "walls4_" + style).is_empty():
+		return
+	var parts := BuildingShape.parts_of(b)
+	var flat_ok := not sheet(K4 + "roofs_flat_" + style).is_empty() and flat_fits(parts, K4 + "roofs_flat_" + style)
+	var flat := flat_ok and _frac(h, "flat") < float((kc.get("flat_chance", {}) as Dictionary).get(style, 0.0))
+	lk["k4"] = style
+	if flat:
+		lk["k4_flat"] = true
+	elif steep_plan(b, lk, parts) == null:
+		if flat_ok:
+			lk["k4_flat"] = true  # (a roof the planner can't draw: flat where the style has one)
+		else:
+			lk.erase("k4")
+			return
+	lk["porch"] = bool(lk.get("porch", false)) and has_piece(K4 + "walls4_" + style, "porch_roof_L")
+	lk["lean_to"] = String(lk.get("lean_to", "")) if has_piece(K4 + "walls4_" + style, "lean_roof_L") else ""
+	lk["jetty"] = false
+	lk["balcony"] = false
+	lk["boards"] = false
+
+
+## Outline vertices (u, v at half cells) with three of their four cells inside the parts: the inside corners.
+static func inside_verts(parts: Array[Rect2i]) -> Dictionary:
+	var out := {}
+	for c in BuildingShape.cells(parts):
+		for d: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+			var w := Vector2(c.x + d.x - 0.5, c.y + d.y - 0.5)
+			if out.has(w):
+				continue
+			if _corner_cells(parts, w) == 3:
+				out[w] = true
+	return out
+
+
+## How many of the four cells round grid vertex `w` (u, v at half cells) are inside the parts.
+static func _corner_cells(parts: Array[Rect2i], w: Vector2) -> int:
+	var n := 0
+	for dx: float in [-0.5, 0.5]:
+		for dy: float in [-0.5, 0.5]:
+			if BuildingShape.contains(parts, Vector2i(roundi(w.x + dx), roundi(w.y + dy))):
+				n += 1
+	return n
+
+
+## A part's box as a draw-sort footprint (see footprint()): the part holding `cell`, else the first.
+static func _box_fp(parts: Array[Rect2i], cell: Vector2i) -> Array:
+	var box: Rect2i = parts[0]
+	for r in parts:
+		if r.has_point(cell):
+			box = r
+	return [float(box.position.x) - 0.5, float(box.position.y) - 0.5, float(box.end.x) - 0.5, float(box.end.y) - 0.5]
+
+
+## The flat-roof deck piece of one cell: "flat_deck" + its open sides (ny = the front +y, py = the back -y, px = +x,
+## nx = -x; one of each pair, front and +x first, as the pieces are cut).
+static func _deck_id(parts: Array[Rect2i], c: Vector2i) -> String:
+	var id := "flat_deck"
+	if not BuildingShape.contains(parts, c + Vector2i(0, 1)):
+		id += "_ny"
+	elif not BuildingShape.contains(parts, c + Vector2i(0, -1)):
+		id += "_py"
+	if not BuildingShape.contains(parts, c + Vector2i(1, 0)):
+		id += "_px"
+	elif not BuildingShape.contains(parts, c + Vector2i(-1, 0)):
+		id += "_nx"
+	return id
+
+
+## True when the flat-roof pieces of `sh` can cover the outline: every cell at least two deep both ways (a deck piece
+## has one open side of each pair) and every inside corner facing the camera (the only inside parapet corner cut).
+static func flat_fits(parts: Array[Rect2i], sh: String) -> bool:
+	for c in BuildingShape.cells(parts):
+		if not BuildingShape.contains(parts, c + Vector2i(0, 1)) and not BuildingShape.contains(parts, c + Vector2i(0, -1)):
+			return false
+		if not BuildingShape.contains(parts, c + Vector2i(1, 0)) and not BuildingShape.contains(parts, c + Vector2i(-1, 0)):
+			return false
+		if not has_piece(sh, _deck_id(parts, c)):
+			return false
+	for w: Vector2 in inside_verts(parts):
+		if BuildingShape.contains(parts, Vector2i(roundi(w.x + 0.5), roundi(w.y + 0.5))):
+			return false  # (an inside corner facing away or sideways)
+	for c in BuildingShape.cells(parts):
+		for d: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+			var w := Vector2(c.x + d.x - 0.5, c.y + d.y - 0.5)
+			if _corner_cells(parts, w) == 2:
+				var a := BuildingShape.contains(parts, Vector2i(roundi(w.x - 0.5), roundi(w.y - 0.5)))
+				var b2 := BuildingShape.contains(parts, Vector2i(roundi(w.x + 0.5), roundi(w.y + 0.5)))
+				if a == b2:
+					return false  # (two parts touching at one corner only)
+	return true
+
+
+## A flat roof with parapets (kit v4 roofs_flat_<style>, every piece anchored at the wall top `z`): the back
+## parapets first (the deck is drawn over their foot), every deck cell, the front parapets in the walls' order, the
+## inside corner after the runs beside it, then the corner piers (each redraws the parapet ends in front of it).
+static func _flat_roof(out: Array[Dictionary], lk: Dictionary, parts: Array[Rect2i], z: float) -> void:
+	var sh := K4 + "roofs_flat_" + String(lk["k4"])
+	for e in far_edges(parts):
+		_add(out, sh, "parapet_back_" + String(e["f"]), e["u"], e["v"], z, "front", ROOF_BASE + 500.0 + float(e["u"]) + float(e["v"]), "roof", e)
+		out[-1]["fp"] = _box_fp(parts, e["cell"])
+	for c in BuildingShape.cells(parts):
+		_add(out, sh, _deck_id(parts, c), float(c.x), float(c.y), z, "front", ROOF_BASE + 1000.0 + c.x + c.y, "roof")
+		out[-1]["fp"] = _box_fp(parts, c)
+	for e in near_edges(parts):
+		_add(out, sh, "parapet_" + String(e["f"]), e["u"], e["v"], z, "front", ROOF_BASE + 2000.0 + float(e["u"]) + float(e["v"]), "roof", e)
+		out[-1]["fp"] = _box_fp(parts, e["cell"])
+	var seen := {}
+	for c in BuildingShape.cells(parts):
+		for d: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+			var w := Vector2(c.x + d.x - 0.5, c.y + d.y - 0.5)
+			if seen.has(w):
+				continue
+			seen[w] = true
+			var n := _corner_cells(parts, w)
+			var id := ""
+			var order := ROOF_BASE + 3000.0 + w.x + w.y
+			if n == 3:
+				id = "parapet_inner"
+				order = ROOF_BASE + 2000.0 + w.x + w.y + 0.55
+			elif n == 1:
+				var east := BuildingShape.contains(parts, Vector2i(roundi(w.x - 0.5), roundi(w.y - 0.5))) \
+					or BuildingShape.contains(parts, Vector2i(roundi(w.x - 0.5), roundi(w.y + 0.5)))
+				var south := BuildingShape.contains(parts, Vector2i(roundi(w.x - 0.5), roundi(w.y - 0.5))) \
+					or BuildingShape.contains(parts, Vector2i(roundi(w.x + 0.5), roundi(w.y - 0.5)))
+				# (the vertex's place on its part: the +x +y corner faces the camera)
+				id = ("pier_front" if south else "pier_right") if east else ("pier_left" if south else "pier_back")
+			if id == "":
+				continue
+			var inside := c
+			_add(out, sh, id, w.x, w.y, z, "front", order, "roof")
+			out[-1]["fp"] = _box_fp(parts, inside)

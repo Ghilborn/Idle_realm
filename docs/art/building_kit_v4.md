@@ -172,10 +172,34 @@ the Blender app; with the app use `blender -b --python <script> -- <args>`.
 About 8 to 15 minutes per sheet on 4 CPU cores (`--samples=48`).
 After a render: `python tools/blender/kit_imports.py --v3` (lossy WebP imports), then `tools/check.ps1`.
 
+## Voxelised, and in the game (owner 2026-12-19, night)
+
+Owner decisions: keep five wall styles only (timber, fieldstone, sandstone, log, adobe); fieldstone, sandstone and
+adobe also have flat roofs; the kit is voxelised before it goes into the game ("You need to voxelized the kit first"),
+then the voxel previews were approved and the kit installed ("Approved, install into game").
+
+- Voxelising: `K4_VOXEL=1` makes `kit4_walls.py` and `kit4_roofset.py` sample the 3D solids on the kit v3 lattice
+  (`tools/blender/kit4_voxel.py`, 1/66 unit, one sheet px high) and draw them as kit v3 voxels (`kit3_render`
+  materials). Thin solids fill at least one voxel (glass panes), a gable wall is clipped under its roof planes, cut
+  faces against the context are held out, held-out solids (a hatch's shaft) stay held out, and the lattice is
+  cropped to the piece. The full-quality render is split across helpers: `docs/plans/kit4_render_split.md`.
+- Adobe flat roof: plaster parapets and deck with no joints or chips (`flat3d._st`), no roof beams through the
+  parapet (the vigas stay under it).
+- In the game: `data/building_kit.json` `kit4` and `BuildingKit` (kit v4 section). A building of a covered base set
+  picks a style (weighted, `set_styles`), its walls from `walls4_<style>` (common heights), its pitched roof from the
+  roof planner with the style's covering (`styles`: slate for timber, thatch for fieldstone and log steep, log
+  shallow, clay for sandstone and adobe), gable columns from `roofs_<pitch>_gables_<style>` with `<id>_rim` from the
+  covering sheet right after, or a flat roof (`flat_chance`, where `flat_fits`). Inside corners draw `post_inner`,
+  `post_inner_upper`, `plinth_corner_inner` after the walls beside them; upper posts are `post_outer_upper` at their
+  storey's base. Shops with open fronts, castles, barns, villages and farmland keep kit v3. Sheet names carry the
+  `kit4/` prefix (read from `assets/rendered/kit4/`). Tests: `--only="kit v4"`. A street of a city as the game lays
+  it out: `tools/kit4_city.gd -- --seed=7 --out=<json>`, then `python tools/blender/kit4_city_shot.py <png> <json>
+  --around=x,y --cells=12`.
+
 ## Not done yet
 
-- In-game check at phone size and `tools/check.ps1` (the sheets were made on a machine without Godot).
-- Towers, town walls, docks, furniture, props, shop fronts, jetties, porches and lean-tos in 3D; inner corner and
-  T-joint posts; voxelising the 3D pieces if the owner wants that later.
+- In-game check at phone size on the owner's machine (the cloud check runs headless: `tools/check.sh`).
+- Towers, town walls, docks, furniture, props, shop fronts, jetties, porches and lean-tos in kit v4; T-joint
+  posts; flat roofs on inside corners that face away from the camera.
 - Assigning log cabin roofs to buildings; the old roof rows (pre-layout-5 buildings, villages, farmland)
   still draw kit v3 roof slices.

@@ -116,6 +116,7 @@ static func check_occlusion(seed_value: int) -> Array[String]:
 static func use_v3(mod: Callable = Callable()) -> Dictionary:
 	var c: Dictionary = GameData.load_json("res://data/building_kit.json").duplicate(true)
 	c["kit_version"] = 3
+	c.erase("kit4")  # (these are kit v3 checks: kit v4 has its own, tests/test_kit_v4.gd)
 	if float((c["kit3_dims"] as Dictionary)["px_per_voxel"]) == float((c["kit2_dims"] as Dictionary)["px_per_voxel"]):
 		(c["kit3_dims"] as Dictionary)["px_per_voxel"] = 0.5  # (kit3_dims is its own table, not kit2_dims)
 	if mod.is_valid():

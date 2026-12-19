@@ -8,19 +8,19 @@ later.
 
 - **Smooth 3D** coverings (the proof showed voxelising adds 1 px stair lines across every tilted slate; finer voxels
   help little). Pre-rendered sprites as before; walls stay kit v3 voxels for now.
-- **Coverings:** slate, clay tiles (classic orange-red terracotta), log cabin, hay (thatch), living roof (short meadow
-  grass with a few wildflowers).
+- **Coverings:** slate, clay tiles (classic orange-red terracotta), log cabin, hay (thatch). A living (turf) roof was
+  made and dropped by the owner the same day.
 - **No wear** (no chips, stains, slipped or replaced slates); colour varies only within each material.
 - **Ridges and edges (chosen for the owner):** slate: dark stone ridge cap, plain timber barge boards and fascia;
   clay: half-round clay ridge tiles; hay: a thick bolster ridge with hazel liggers, rounded verges (no boards);
   log cabin: split-log ridge, weight poles across the boards, purlin and plate log ends past the verges (log cabins
-  traditionally used long hand-split boards on log purlins, held by weight poles; later cedar shakes); living roof:
-  a turf roll over the ridge, a log at the eave, timber verge boards.
+  traditionally used long hand-split boards on log purlins, held by weight poles; later cedar shakes).
 - **Pitches:** slate and clay steep and shallow; hay steep (shallow too, so farm buildings on shallow plans match);
-  log cabin and living roofs shallow only.
-- **Which buildings (recommendation, owner will decide later):** slate for common, wealthy and civic; clay mixed into
-  common streets (`roofs.suffix_mix`, 30%); hay for farms and slums (`roofs.set_suffix`); log cabin and living roofs
-  rendered but not given to any set yet.
+  log cabin shallow only.
+- **Not in the game yet** (owner 2026-12-19: nothing goes into the game until he approves the work). The sheets are in
+  `assets/rendered/kit4/` (left out of the Android export), which the game does not read. Suggested use when approved:
+  slate for common, wealthy and civic; clay mixed into common streets; hay for farms and slums; log cabin for log
+  buildings. Same piece ids as the kit v3 roof sheets, so swapping a sheet in is a copy.
 
 ## How it works
 
@@ -49,14 +49,14 @@ the Blender app; with the app use `blender -b --python <script> -- <args>`.
     ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow python tools/blender/kit4_roofset.py -- <out> --cover=slate
     python tools/blender/kit4_roofset.py -- <out> --cover=clay                                          # roofs_steep_clay
     ROOF_COVER=thatch python tools/blender/kit4_roofset.py -- <out> --cover=thatch                      # roofs_steep_thatch
-    ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow python tools/blender/kit4_roofset.py -- <out> --cover=log|living
+    ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow python tools/blender/kit4_roofset.py -- <out> --cover=log
 
-About 8 to 15 minutes per sheet on 4 CPU cores (`--samples=48`); the living roof is the slowest (grass blades).
+About 8 to 15 minutes per sheet on 4 CPU cores (`--samples=48`).
 After a render: `python tools/blender/kit_imports.py --v3` (lossy WebP imports), then `tools/check.ps1`.
 
 ## Not done yet
 
 - In-game check at phone size and `tools/check.ps1` (the sheets were made on a machine without Godot).
 - Walls, towers, docks and props in 3D; voxelising the 3D pieces if the owner wants that later.
-- Assigning log cabin and living roofs to buildings; the old roof rows (pre-layout-5 buildings, villages, farmland)
+- Assigning log cabin roofs to buildings; the old roof rows (pre-layout-5 buildings, villages, farmland)
   still draw kit v3 roof slices.

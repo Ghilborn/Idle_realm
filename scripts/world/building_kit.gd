@@ -586,32 +586,6 @@ static func _pick(weights: Dictionary, h: int, salt: String, fallback: String) -
 	return last
 
 
-## The sheet suffix of a planned roof's covering (kit v4 roofs): roofs.set_suffix gives each roof set its own
-## covering ("_thatch" for farm), and roofs.suffix_mix can mix others into a set per building ({"common": {"": 7,
-## "_clay": 3}}: weights, picked by the building's seed). A picked covering whose sheet for this pitch is not there
-## falls back to the set's own.
-static func roof_suffix(roof_set: String, base_sheet: String, b: Dictionary) -> String:
-	var rc: Dictionary = cfg().get("roofs", {})
-	var own := String((rc.get("set_suffix", {}) as Dictionary).get(roof_set, ""))
-	var mix: Dictionary = (rc.get("suffix_mix", {}) as Dictionary).get(roof_set, {})
-	if mix.is_empty():
-		return own
-	var total := 0.0
-	for k: String in mix.keys():
-		if not k.begins_with("_doc"):
-			total += float(mix[k])
-	if total <= 0.0:
-		return own
-	var r := float(absi(hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), "roof_cover"])) % 100000) / 100000.0 * total
-	for k: String in mix.keys():
-		if k.begins_with("_doc"):
-			continue
-		r -= float(mix[k])
-		if r < 0.0:
-			return k if not sheet(base_sheet + k).is_empty() else own
-	return own
-
-
 ## The spans (ridge-to-eave widths in cells) a roof set has; barn thatch has its own.
 static func spans_of(set_name: String) -> Array:
 	return (cfg().get("spans", {}) as Dictionary).get(set_name, [2, 3, 4])
@@ -1468,7 +1442,7 @@ static func steep_plan(b: Dictionary, lk: Dictionary, parts: Array[Rect2i]) -> O
 	var plan = ROOF_PLAN.make(parts, String(b.get("type", "")), hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), "roof"]),
 		String(b.get("door_side", "+y")), rc)
 	# the roof set's own material (thatch for farm, wood shingle for slum): the same piece ids on their own sheets
-	plan.sheet = String(plan.sheet) + roof_suffix(String(lk["roof_set"]), String(plan.sheet), b)
+	plan.sheet = String(plan.sheet) + String((rc.get("set_suffix", {}) as Dictionary).get(String(lk["roof_set"]), ""))
 	var sh := String(plan.sheet)
 	var ok: bool = plan.supported and not sheet(sh).is_empty()
 	if ok:

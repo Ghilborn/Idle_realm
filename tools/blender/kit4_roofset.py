@@ -2,7 +2,7 @@
 modelled in 3D (roof3d.py) instead of the painted voxel height field. Same piece ids, calibration roofs, anchors,
 steps, ownership rectangles, shadow and glow sprites; the gable walls under the verges stay kit v3 voxels.
 
-    python tools/blender/kit4_roofset.py -- <out_dir> [--cover=slate] [--samples=48] [--only=id,id] [--nofx]
+    python tools/blender/kit4_roofset.py -- <out_dir> [--cover=slate|clay|thatch|log] [--samples=48] [--only=id,id] [--nofx]
         [--work=<dir>]          (Blender 5.3 as a Python module: pip install bpy==5.3.1; or blender -b --python ...)
 
 Environment as kit3_roofset (ROOF_SL=1.0 steep / 0.5 shallow, ROOF_SHEET, ROOF_N). The sheet is written as
@@ -105,7 +105,14 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
     prisms = R3.build(cal.specs, bbox, COVER, seed=seed, tone_seed=tone_seed, tags=tags)
     off = (-cx, -cy, shift)
     big = (bbox[0] - 3, bbox[1] + 3, bbox[2] - 3, bbox[3] + 3)
-    own_r = [own]
+    # an end cell owns what stands out past its verge too (barge boards, log purlin ends): nothing else is there
+    own_c = list(own)
+    if "_end" in pid and pid[:2] in ("rx", "ry"):
+        if pid.startswith("rx"):
+            own_c[1] += 0.35
+        else:
+            own_c[2] -= 0.35
+    own_r = [tuple(own_c)]
     for ex in excl:
         own_r = R3.rects_sub(own_r, ex)
     ctx_r = [big]

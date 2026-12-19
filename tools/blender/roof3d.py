@@ -1,5 +1,5 @@
 """Kit v4 roofs (owner request 2026-12-19, docs/art/building_kit_v4.md): roof coverings modelled as real 3D pieces
-instead of a painted voxel height field. Every slate (or tile, shake, thatch bundle, turf) is its own bevelled solid
+instead of a painted voxel height field. Every slate (or tile, board, straw bundle) is its own bevelled solid
 with thickness, overlap and stagger, laid course by course on the roof planes of kit3_roofset's specs, with ridge and
 hip caps, lead valleys, barge boards and fascias. Rendered smooth for now (the owner may voxelise later).
 
@@ -38,10 +38,8 @@ COVERS = {
     "log": dict(unit="boards", mat="#8a6440", e_n=4, lk=2.2, w=(0.13, 0.09), th=0.034, gap=0.006, tone=0.22,
                 cap="log", boards=False, poles=3, purlins=True, body_t=0.10),
     # hay / straw thatch: thick combed bundles, a rounded bolster ridge with liggers, no boards (rounded verges)
-    "thatch": dict(unit="thatch", mat="#a8884f", e_n=6, lk=2.6, w=(0.07, 0.05), th=0.055, gap=0.0, tone=0.14,
+    "thatch": dict(unit="thatch", mat="#a08550", e_n=11, lk=3.2, w=(0.10, 0.06), th=0.03, gap=0.0, tone=0.10,
                    cap="thatch", boards=False, body_t=0.22),
-    # living roof: turf on boards, short meadow grass with a few wildflowers, a log at the eave, verge boards
-    "living": dict(unit="turf", mat="#5b7a35", th=0.07, tone=0.18, cap="turf", boards=True, body_t=0.08),
 }
 
 
@@ -267,8 +265,6 @@ def covering(sp, j, p, poly, cv, seed, tone_seed, tag, out):
     g = math.hypot(p[0], p[1])
     if g < 1e-6:
         return
-    if cv["unit"] == "turf":
-        return turf(sp, j, p, poly, cv, seed, tone_seed, tag, out)
     u0, v0, n0 = plane_frame(p)
     K = math.sqrt(1 + g * g)
     dz = g / cv["e_n"]                   # rise per course: e_n courses per unit of run
@@ -353,8 +349,7 @@ def covering(sp, j, p, poly, cv, seed, tone_seed, tag, out):
                         out.append(Prism(o, R, uv, th / 2.0, albedo(mat, tone), tag))
                     continue
                 # split boards (log cabin) and straw bundles (thatch): strips of uneven thickness and length
-                ns = 3 if unit_kind == "boards" else 4
-                ns += int(hsh(row, i, 43) * 2)
+                ns = 3 + int(hsh(row, i, 43) * 2) if unit_kind == "boards" else 9 + int(hsh(row, i, 43) * 4)
                 sw_ = 2 * hwid / ns
                 for q in range(ns):
                     ua = -hwid + q * sw_
@@ -363,10 +358,10 @@ def covering(sp, j, p, poly, cv, seed, tone_seed, tag, out):
                         vbq = L / 2 - hsh(row, i, q, 47) * 0.02
                         tq = th * (0.75 + 0.35 * hsh(row, i, q, 53))
                         tn = tone + (hsh(row, i, q, 59) - 0.5) * 0.08
-                    else:
-                        vbq = L / 2 - hsh(row, i, q, 47) * 0.035
-                        tq = th * (0.7 + 0.5 * hsh(row, i, q, 53))
-                        tn = tone + (hsh(row, i, q, 59) - 0.5) * 0.16
+                    else:                      # straw: fine fibres, ragged ends, soft courses
+                        vbq = L / 2 - hsh(row, i, q, 47) * 0.06
+                        tq = th * (0.55 + 0.9 * hsh(row, i, q, 53))
+                        tn = tone + (hsh(row, i, q, 59) - 0.5) * 0.22
                     oq = o + n0 * (tq - th) * 0.5
                     uv = clipped(oq, R, [(ua, -L / 2), (ub, -L / 2), (ub, vbq), (ua, vbq)], tq / 2, hp)
                     if uv:
@@ -382,51 +377,6 @@ def covering(sp, j, p, poly, cv, seed, tone_seed, tag, out):
                 s0 = butt(ts[idx[0]], zp) + n0 * (th * 1.6 + r)
                 s1 = butt(ts[idx[-1]], zp) + n0 * (th * 1.6 + r)
                 rod(s0, s1, r, albedo("#6b4a2e", (hsh(n, 77) - 0.5) * 0.1), tag, out, n=8, up=n0)
-
-
-def turf(sp, j, p, poly, cv, seed, tone_seed, tag, out):
-    """Living roof: a turf mat on the plane, grass tufts of thin blades and a few wildflowers. The pattern repeats every
-    unit in plan (hashes on the cell-relative position)."""
-    u0, v0, n0 = plane_frame(p)
-    R = np.stack([u0, v0, n0])
-    hp = poly_halfplanes(poly)
-    th = cv["th"]
-    o = np.array([poly[0][0][0], poly[0][0][1], pz(p, *poly[0][0])])
-    uv = [tuple(to_uv(o, R, q[0][0], q[0][1])) for q in poly]
-    out.append(Prism(o + n0 * (th / 2), R, uv, th / 2, albedo("#4a3a26"), tag))       # soil mat
-    out.append(Prism(o + n0 * (th + 0.006), R, uv, 0.006, albedo(cv["mat"], -0.1), tag))  # grass base
-    xs = [q[0][0] for q in poly]
-    ys = [q[0][1] for q in poly]
-    step = 0.045
-    grass = [albedo(cv["mat"], t) for t in (-0.15, 0.0, 0.12, 0.25)]
-    flowers = [albedo("#e8cf4a"), albedo("#f2efe6"), albedo("#9b6cc4"), albedo("#d9608a")]
-    for gx in np.arange(math.floor(min(xs) / step) * step, max(xs) + step, step):
-        for gy in np.arange(math.floor(min(ys) / step) * step, max(ys) + step, step):
-            cx_, cy_ = (gx % 1.0), (gy % 1.0)
-            ix, iy = int(round(cx_ / step)), int(round(cy_ / step))
-            jx = (hsh(ix, iy, 3) - 0.5) * step * 0.9
-            jy = (hsh(ix, iy, 5) - 0.5) * step * 0.9
-            x, y = gx + jx, gy + jy
-            if any(a_ * x + b_ * y + c_ > -0.01 for (a_, b_, c_, _l) in hp):
-                continue
-            base = np.array([x, y, pz(p, x, y)]) + n0 * (th + 0.01)
-            nb = 3 + int(hsh(ix, iy, 7) * 3)
-            for q in range(nb):
-                ang = hsh(ix, iy, q, 11) * 2 * math.pi
-                lean = 0.25 + hsh(ix, iy, q, 13) * 0.45
-                hgt = 0.035 + hsh(ix, iy, q, 17) * 0.04
-                d = unit(n0 + lean * (math.cos(ang) * u0 + math.sin(ang) * v0))
-                side = unit(np.cross(d, n0) if np.linalg.norm(np.cross(d, n0)) > 1e-6 else u0)
-                Rb = np.stack([side, d, unit(np.cross(side, d))])
-                ob = base + d * (hgt / 2)
-                out.append(Prism(ob, Rb, [(-0.006, -hgt / 2), (0.006, -hgt / 2), (0.0015, hgt / 2), (-0.0015, hgt / 2)],
-                                 0.0016, grass[int(hsh(ix, iy, q, 19) * 4) % 4], tag))
-            if hsh(ix, iy, 23) > 0.955:          # a wildflower: a short stem and a small head
-                hgt = 0.06 + hsh(ix, iy, 29) * 0.03
-                top = base + n0 * hgt
-                rod(base, top, 0.004, grass[1], tag, out, n=4)
-                fc = flowers[int(hsh(ix, iy, 31) * 4) % 4]
-                out.append(Prism(top + n0 * 0.006, R, ngon(0.013, 6), 0.007, fc, tag))
 
 
 def poly_halfplanes(poly):
@@ -511,15 +461,13 @@ def cap(P0, P1, p, q, pl, cv, tag, out):
             o = up * 0.1 + side * sg * 0.085
             rod(P0 + o, P1 + o, 0.009, albedo("#7a5b34"), tag, out, n=6)
         return
-    if kind == "turf":
-        rod(P0 + up * (th * 0.6), P1 + up * (th * 0.6), 0.07, albedo(cv["mat"], -0.05), tag, out, n=12, half=True, up=up)
 
 
 def trim(specs, si, sp, fac, cv, bbox, tag, out):
     th = cv["th"]
     timber = albedo((D, "timber"), -0.02)
     lead = albedo(("shared", "lead"))
-    body_rgb = {"thatch": albedo(cv["mat"], -0.22), "living": albedo("#4a3a26")}.get(
+    body_rgb = {"thatch": albedo(cv["mat"], -0.1)}.get(
         next((k for k, v in COVERS.items() if v is cv), ""), timber * 0.7)
     pl = spec_planes(sp)
     done = set()
@@ -543,11 +491,6 @@ def trim(specs, si, sp, fac, cv, bbox, tag, out):
                 down = unit(np.cross(outward, d))
                 if down[2] > 0:
                     down = -down
-                if cv["cap"] == "turf" and not verge:
-                    # the eave log that holds the turf, on short pegs
-                    rod(P0 + n0 * 0.05 - outward * 0.01, P1 + n0 * 0.05 - outward * 0.01, 0.04, albedo("#6b4a2e"), tag, out,
-                        n=8)
-                    continue
                 if cv.get("purlins") and verge:
                     # log cabin: purlin and plate log ends standing out past the verge, under the boards
                     for f in (0.02, 0.5, 0.98):
@@ -593,8 +536,7 @@ def trim(specs, si, sp, fac, cv, bbox, tag, out):
 def valleys(specs, bbox, cv, tags, out):
     """Lead strips along the creases between specs (cross gables, dormers): sampled on a fine grid, a line per pair of
     facets, a wing on each plane over the slates' cut edges."""
-    lead = {"thatch": albedo(cv["mat"], -0.12), "turf": albedo(cv.get("mat", "#5b7a35"), -0.08),
-            "log": albedo("#7a5636")}.get(cv["cap"], albedo(("shared", "lead")))
+    lead = {"thatch": albedo(cv["mat"], -0.12), "log": albedo("#7a5636")}.get(cv["cap"], albedo(("shared", "lead")))
     st = 0.02
     xs = np.arange(bbox[0], bbox[1], st)
     ys = np.arange(bbox[2], bbox[3], st)
@@ -709,9 +651,6 @@ def build(specs, bbox, cover="slate", seed=4, tone_seed=4, tags=None):
             mine = []
             covering(sp, j, p, poly, cv, seed, tone_seed, tag, mine)
             for pr in mine:                           # drop slates that lie under another roof (valleys, dormers)
-                if abs(area([(q, 0) for q in pr.poly])) > 0.3:
-                    out.append(pr)                    # a whole-facet mat (turf, soil): the facet is already cut
-                    continue
                 c = pr.o
                 if others and max(spec_h(s, c[0], c[1]) for s in others) > pz(p, c[0], c[1]) + 0.02:
                     continue

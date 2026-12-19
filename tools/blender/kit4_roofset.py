@@ -106,6 +106,19 @@ def cut_under_roof(bm, specs, T):
     return bm
 
 
+def _holdout():
+    m = bpy.data.materials.get("k4_holdout")
+    if m is None:
+        m = bpy.data.materials.new("k4_holdout")
+        m.use_nodes = True
+        nt = m.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        h = nt.nodes.new("ShaderNodeHoldout")
+        nt.links.new(h.outputs["Holdout"], out.inputs["Surface"])
+    return m
+
+
 def mesh_object(bm, name, label, visible):
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
@@ -118,6 +131,16 @@ def mesh_object(bm, name, label, visible):
     em = me.attributes.new("Em", "FLOAT_COLOR", "FACE")
     em.data.foreach_set("color", np.zeros(len(me.polygons) * 4, np.float32))
     me.materials.append(KR.SH["solid"])
+    # cut faces (Col alpha 0, from roof3d.clip) are held out, transparent in the piece's picture: they rendered black
+    # (a ridge cap's and a peak's sections showed as black slabs on an odd-depth roof, where the game draws them)
+    cols = np.zeros(len(me.polygons) * 4, np.float32)
+    at.data.foreach_get("color", cols)
+    cut = cols[3::4] < 0.5
+    if cut.any():
+        me.materials.append(_holdout())
+        me.polygons.foreach_set("material_index", cut.astype(np.int32))
+        cols[3::4] = 1.0
+        at.data.foreach_set("color", cols)
     ob = bpy.data.objects.new(name, me)
     ob.pass_index = label
     ob["glow"] = False
@@ -321,6 +344,7 @@ def main():
                 return js
             return js + [(j[0] + "_rim",) + tuple(j[1:6]) + ("rim",) for j in js if j[0][:1] == "g"]
         RS.plane_jobs = with_rims
+    R3.CUT_MARK = True
     if "--work" not in " ".join(argv):
         sys.argv.append("--work=" + os.path.join(os.path.normpath(os.path.join(HERE, "..", "..")), "build", "kit4_work",
                                                  str(os.getpid())))   # (one folder per run: runs side by side share no temp file)

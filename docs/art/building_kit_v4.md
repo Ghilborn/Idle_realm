@@ -80,7 +80,17 @@ every exposed piece of wood, roofs without parallel ridges, nothing into the gam
   far edge (its treads show through the opening) and the plank lid standing open on the side away from the camera;
   the building round the shaft is a held-out (transparent) solid so the shaft's outside never shows over the walls.
   No hatch in a corner cell (the pier, drawn last, would cover the lid). Compose: `--hatch=i,j,y|x`.
-  Not yet: inner (concave) corners for L-shaped plans, other styles.
+  Inside corners of an L roof: `parapet_inner` (vertex piece, after the two runs beside it); the run starting at an
+  inside corner starts at the other run's face (`parapet(..., inner_start=True)`: overlapping stone lit black).
+- **Owner 2026-12-19 (late): every style as an L, built by the game's own building process.** `tools/kit4_game_l.gd`
+  (headless Godot 4.7.2) runs `BuildingKit.assemble` on an L house (block 4 x 3, wing 2 x 2, two storeys, plain common
+  look) and writes the game's piece list; `tools/blender/kit4_game_house.py` draws it with the kit v4 sheets (`--kit3`
+  draws today's art for comparison). Two kit v4 additions the game does not place yet, each one line in BuildingKit
+  once approved: `<id>_rim` after every gable column, and at an inside corner `post_inner`, `post_inner_upper`,
+  `plinth_corner_inner` (new in every walls4 sheet) where the game puts `post_outer` / `plinth_corner`. The chimney is
+  still the kit v3 one. Roof cut faces are now held out (`roof3d.CUT_MARK`, set by kit4_roofset; holdout material in
+  `mesh_object`): the cap and peak pieces of an odd-depth roof showed black sections. `roof3d.SPLIT_RIDGE`
+  (opt-in, used by `kit4_house.py --shape=L`) fixes a cross wing as deep as the main roof cutting the main slope away.
 - **Depth:** every stone, brick, log, board and timber is a bevelled solid; stucco is a displaced relief sheet; mortar
   sits back; stones and bricks have random chipped corners and rounded edges; quoins run through the wall at
   corners. Patterns repeat every cell so pieces cut on cell edges meet.

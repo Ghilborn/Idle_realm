@@ -127,6 +127,51 @@ def plan(W, Dp, step_px):
     return P
 
 
+def plan_l():
+    """An L-shaped house from pieces (walls and a flat roof only): a wing 2 x 2 in front of the left half of a block
+    4 x 3, so its inside corner at (2, 2) faces the camera. Same orders as plan(); an inside corner piece (post_inner,
+    plinth_corner_inner, parapet_inner) is drawn after the two edge pieces beside it (+0.55)."""
+    cells = {(i, j) for i in range(2) for j in range(2)} | {(i, j) for i in range(4) for j in range(2, 5)}
+    P = []
+    L_edges = [(0.5, 0), (1.5, 0), (2.5, 2), (3.5, 2)]             # front runs facing -v
+    R_edges = [(2, 0.5), (2, 1.5), (4, 2.5), (4, 3.5), (4, 4.5)]  # front runs facing +u
+    door = (2.5, 2)
+    for (u, v) in L_edges:
+        if (u, v) != door:
+            P.append(("w", "plinth_L", u, v, 0, (0, u - v - 0.1)))
+        P.append(("w", "wall_door_closed_L" if (u, v) == door else "wall_window_L", u, v, 0, (0, u - v)))
+    for (u, v) in R_edges:
+        P.append(("w", "plinth_R", u, v, 0, (0, u - v - 0.1)))
+        P.append(("w", "wall_window_R" if v in (0.5, 3.5) else "wall_plain_R", u, v, 0, (0, u - v)))
+    for (u, v) in ((0, 0), (2, 0), (4, 2), (4, 5)):
+        P.append(("w", "plinth_corner", u, v, 0, (0, u - v + 0.25)))
+        P.append(("w", "post_outer", u, v, 0, (0, u - v + 0.3)))
+    P.append(("w", "plinth_corner_inner", 2, 2, 0, (0, 0.45)))
+    P.append(("w", "post_inner", 2, 2, 0, (0, 0.55)))
+    zt = TOP
+    for (i, j) in sorted(cells):
+        sides = (["ny"] if (i, j - 1) not in cells else ["py"] if (i, j + 1) not in cells else []) + \
+                (["px"] if (i + 1, j) not in cells else ["nx"] if (i - 1, j) not in cells else [])
+        pid = "flat_deck" + "".join("_" + x for x in sides)
+        if HATCH[0] and (i, j) == HATCH[0][:2]:
+            pid = pid.replace("flat_deck", "flat_hatch_" + HATCH[0][2])
+        P.append(("f", pid, i + 0.5, j + 0.5, zt, (1, i - j)))
+    for (u, v) in L_edges:
+        P.append(("f", "parapet_L", u, v, zt, (2, u - v)))
+    for (u, v) in R_edges:
+        P.append(("f", "parapet_R", u, v, zt, (2, u - v)))
+    for i in range(4):
+        P.append(("f", "parapet_back_L", i + 0.5, 5, zt, (0.5, i + 0.5 - 5)))
+    for j in range(5):
+        P.append(("f", "parapet_back_R", 0, j + 0.5, zt, (0.5, -j - 0.5)))
+    P.append(("f", "parapet_inner", 2, 2, zt, (2, 0.55)))
+    for (nm, u, v) in (("pier_left", 0, 0), ("pier_front", 2, 0), ("pier_front", 4, 2), ("pier_right", 4, 5),
+                       ("pier_back", 0, 5)):
+        P.append(("f", nm, u, v, zt, (3, u - v)))
+    return P
+
+
+SHAPE = [""]           # --shape=L: plan_l() (needs --flat)
 WSHEET = ["walls_common"]
 HATCH = [None]         # --hatch=i,j,y|x: a roof hatch in that cell of a flat roof (pieces exist for the plain cell and
                        # the cells by the back and left edges)
@@ -142,7 +187,7 @@ def compose(d, sheet, walls_dir, W, Dp):
     Hc, Wc = 900, 1100
     ox, oy = 260, 700
     img = np.zeros((Hc, Wc, 3), np.float32) + GROUND
-    pl = sorted(plan(W, Dp, step_px), key=lambda p: p[5])
+    pl = sorted(plan_l() if SHAPE[0] == "L" else plan(W, Dp, step_px), key=lambda p: p[5])
     def get(k, pid):
         if k == "w":
             return ws.get(WSHEET[0], pid)
@@ -182,6 +227,7 @@ def main():
     WSHEET[0] = o.get("wsheet", "walls_common")
     GSHEET[0] = o.get("gsheet", "")
     FLAT[0] = o.get("flat", "")
+    SHAPE[0] = o.get("shape", "")
     if o.get("hatch"):
         hi, hj, ha = o["hatch"].split(",")
         HATCH[0] = (int(hi), int(hj), ha)

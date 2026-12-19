@@ -16,28 +16,37 @@ Blender runs as a Python module (CPU, no GPU needed). Run the commands below fro
 
 ## Shares
 
-- **A** (`timber brick log`):
-  for s in timber brick log; do $PY tools/blender/kit4_walls.py -- $OUT --style=$s --samples=48;
-  $PY tools/blender/kit4_roofset.py -- $OUT --style=$s --samples=48 --only=$G; done
-- **B** (`sandstone marble fieldstone`, plus the flat roofs): the same loop over `sandstone marble fieldstone`, then
-  `for s in stone sandstone; do $PY tools/blender/kit4_walls.py -- $OUT --flat --style=$s --samples=48; done`.
-- **C** (`limestone bluestone greybrick`, plus the stone gables): the same loop over `limestone bluestone
-  greybrick`, then `$PY tools/blender/kit4_roofset.py -- $OUT --style=stone --samples=48 --only=$G`.
-- **D** (`plank adobe`, plus the whole-house previews): the same loop over `plank adobe`, then
-  for a in timber stone brick log sandstone marble fieldstone limestone bluestone greybrick plank adobe; do
-  $PY tools/blender/kit4_house.py -- build/k4/houses --style=$a --samples=32; done
-  and `$PY tools/blender/kit4_house.py -- build/k4/houses --style=stone --upper=timber --roof=clay --samples=32`.
+Each share renders its styles' wall sheets (`walls4_<style>`, now with the L's inside-corner pieces) and gable sheets
+(`roofs_steep_gables_<style>`), plus some of the 7 roof sheets (their cut faces are now held out, so every roof sheet
+is re-rendered):
 
-Each wall sheet takes about 4 minutes and each gable sheet about 3 on 4 CPU cores; a share is 20 to 30 minutes.
+    walls() { for s in "$@"; do $PY tools/blender/kit4_walls.py -- $OUT --style=$s --samples=48;
+              $PY tools/blender/kit4_roofset.py -- $OUT --style=$s --samples=48 --only=$G; done; }
+
+- **A**: `walls timber brick log`, then
+  `ROOF_SHEET=roofs_steep $PY tools/blender/kit4_roofset.py -- $OUT --cover=slate --samples=48` and
+  `ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --cover=slate --samples=48`.
+- **B**: `walls sandstone marble fieldstone`, then the flat roofs
+  `for s in stone sandstone; do $PY tools/blender/kit4_walls.py -- $OUT --flat --style=$s --samples=48; done`, then
+  `ROOF_SHEET=roofs_steep $PY tools/blender/kit4_roofset.py -- $OUT --cover=clay --samples=48` and
+  `ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --cover=clay --samples=48`.
+- **C**: `walls limestone bluestone greybrick stone`, then
+  `ROOF_COVER=thatch ROOF_SHEET=roofs_steep $PY tools/blender/kit4_roofset.py -- $OUT --cover=thatch --samples=48` and
+  `ROOF_COVER=thatch ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --cover=thatch --samples=48`.
+- **D**: `walls plank adobe`, then
+  `ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --cover=log --samples=48`.
+
+A wall sheet takes about 4 minutes, a gable sheet about 3 and a roof sheet roughly 20 to 30 on 4 CPU cores; a share
+is about 1 to 1.5 hours. The L previews are drawn afterwards by the kit's thread from the game's own layout
+(`tools/kit4_game_l.gd`, `tools/blender/kit4_game_house.py`), so no helper needs Godot.
 
 ## Outputs
 
 Copy, for share X, into `/mnt/project-files/idle-realm/kit4-render/X/`:
 `assets/rendered/kit4/walls4_<style>{,_glow,_shadow}.{png,json}` and
-`assets/rendered/kit4/roofs_steep_gables_<style>{,_shadow}.{png,json}` for each of its styles (B also
-`roofs_flat_{stone,sandstone}{,_shadow}.{png,json}`; D also
-`build/k4/houses/house_*.png`). Commit and push nothing: the kit's thread checks the sheets, merges them into
+`assets/rendered/kit4/roofs_steep_gables_<style>{,_shadow}.{png,json}` for each of its styles, and every
+`roofs_<pitch>[_<cover>]` sheet it rendered with its pages (`_2`), `_glow` and `_shadow` files (B also
+`roofs_flat_{stone,sandstone}{,_shadow}.{png,json}`). Commit and push nothing: the kit's thread checks the sheets, merges them into
 `assets/rendered/kit4/`, writes their import settings (`python tools/blender/kit_imports.py --v4`) and pushes.
 
-Already final on the branch: the roof sheets (with their `_rim` pieces), `floors4`, `stairs4`, `stairs4_l`,
-`walls4_stone`.
+Already final on the branch: `floors4`, `stairs4`, `stairs4_l`.

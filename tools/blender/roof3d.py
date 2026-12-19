@@ -607,6 +607,11 @@ def split_rect(poly, r):
     return inside, outs
 
 
+CUT_MARK = False       # clip(): mark cut faces with Col alpha 0 (kit4_roofset sets it and holds them out)
+SPLIT_RIDGE = False    # refine(): split at another gable's ridge before clipping (kit4_house's L sets it; the kit's
+                       # roof sheets were made without it and stay as they are)
+
+
 def refine(specs, si, fac):
     """Cut each facet of spec si where another spec's roof lies above it (the back of a dormer inside the main roof,
     a cross gable meeting the main roof in a valley): inside that spec's rect, keep only where this plane is higher
@@ -622,7 +627,16 @@ def refine(specs, si, fac):
             for q in parts:
                 ins, outs = split_rect(q, r)
                 nxt += outs
-                if ins:
+                pieces = [ins] if ins else []
+                if ins and SPLIT_RIDGE and sk.get("kind", "gable") == "gable" and not sk.get("hips"):
+                    # split at the other roof's ridge first, so each half is held against its own slope (one plane
+                    # picked at the middle of a part straddling the ridge cut the far half wrongly: a cross wing as
+                    # deep as the main roof lost the main roof's slope beside it)
+                    rc = sk["rc"]
+                    a, b = (1.0, 0.0) if sk["ridge"] == "y" else (0.0, 1.0)
+                    pieces = [x for x in (clip_poly(ins, a, b, -rc, ("spec", k)), clip_poly(ins, -a, -b, rc, ("spec", k)))
+                              if x and abs(area(x)) > 1e-9]
+                for ins in pieces:
                     cxy = np.mean([v[0] for v in ins], 0)
                     pk = spec_planes(sk)
                     l = int(np.argmin([pz(pl_, cxy[0], cxy[1]) for pl_ in pk]))
@@ -711,7 +725,8 @@ def clip(bm, rects):
                     nb = [g for e in f.edges for g in e.link_faces if g is not f]
                     if nb and col is not None:
                         c = nb[0][col]
-                        f[col] = (c[0] * 0.8, c[1] * 0.8, c[2] * 0.8, 1.0)
+                        # (alpha 0 marks a cut face: kit4_roofset holds it out, as kit4_solid does; kit3 ignores it)
+                        f[col] = (c[0] * 0.8, c[1] * 0.8, c[2] * 0.8, 0.0 if CUT_MARK else 1.0)
         if me_tmp is None:
             me_tmp = bpy.data.meshes.new("_clip_tmp")
         b.to_mesh(me_tmp)

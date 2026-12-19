@@ -112,18 +112,24 @@ def _course(wf, st, s0, s1, z0, z1, t0, t1, blen, seed, part, tone_k=1.0):
                                  bev=min(st.get("bev", 0.02), 0.016)))
 
 
-def parapet(style, A, U, N, length, z, part, seed=7.0, cornice=True):
-    """A parapet run from A along U (its dressed face toward N), its ends running through the corner piers."""
+def parapet(style, A, U, N, length, z, part, seed=7.0, cornice=True, inner_start=False):
+    """A parapet run from A along U (its dressed face toward N), its ends running through the corner piers.
+    inner_start: A is an inside corner where another run (along N) stands: this one starts at that run's face, its
+    coping and cornice past the other's (overlapping stone there lit black: each face shadowed the other)."""
     st = W.STYLES[style]
     T = st["T"]
     zt = z + PH - COPE_H
     e = T / 2 + 0.02
     wf = W.WF(np.asarray(A, float) - W.unit(U) * e, U, N)
-    part.add(W.wall(style, wf.A, U, N, length + 2 * e, z, zt, [], (0.0, 0.0), seed=seed))
+    s_wall = e + T / 2 if inner_start else 0.0
+    s_cope = e + T / 2 + COPE_OUT + 0.002 if inner_start else 0.0
+    s_corn = e + T / 2 + CORN_OUT + 0.002 if inner_start else 0.0
+    w2 = W.WF(wf.p(s_wall, 0, 0) * np.array([1, 1, 0]), U, N)
+    part.add(W.wall(style, w2.A, U, N, length + 2 * e - s_wall, z, zt, [], (0.0, 0.0), seed=seed))
     # the coping: long flat stones over the top, standing out past both faces
-    _course(wf, st, 0.0, length + 2 * e, zt, zt + COPE_H, -T / 2 - COPE_OUT, T / 2 + COPE_OUT, 0.5, seed + 1, part, 0.8)
+    _course(wf, st, s_cope, length + 2 * e, zt, zt + COPE_H, -T / 2 - COPE_OUT, T / 2 + COPE_OUT, 0.5, seed + 1, part, 0.8)
     if cornice:   # a course standing out at the parapet's foot, over the wall below (the outer face only)
-        _course(wf, st, 0.0, length + 2 * e, z - CORN_H * 0.4, z + CORN_H * 0.6, T / 2 - 0.02, T / 2 + CORN_OUT,
+        _course(wf, st, s_corn, length + 2 * e, z - CORN_H * 0.4, z + CORN_H * 0.6, T / 2 - 0.02, T / 2 + CORN_OUT,
                 0.5, seed + 2, part, 0.8)
 
 

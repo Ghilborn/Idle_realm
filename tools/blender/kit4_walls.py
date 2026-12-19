@@ -97,6 +97,24 @@ def corner(style, z0, z1, seed=3.0, plinth=False):
     return part
 
 
+def corner_inner(style, z0, z1, seed=3.0, plinth=False):
+    """The inside corner at the origin (an L building's, facing the camera): an L wall going to +x from it (butting
+    against the other) and an R wall coming from -y into it (running on over the corner); wall3d bonds their courses."""
+    st = W.STYLES[style]
+    T = st["T"]
+    part = W.Part()
+    if plinth:
+        if st.get("plinth"):
+            e = T / 2 + 0.03
+            W.plinth(W.WF((0, 0, 0), (1, 0, 0), (0, -1, 0)), "fieldstone", 1.5, 0.0, W.PL, T, (-e, 0.0), part, seed)
+            W.plinth(W.WF((0, -1.5, 0), (0, 1, 0), (1, 0, 0)), "fieldstone", 1.5, 0.0, W.PL, T, (0.0, e), part, seed)
+            return part
+        seed = seed + 7
+    part.add(W.wall(style, (0, 0, 0), (1, 0, 0), (0, -1, 0), 1.5, z0, z1, [], (-T / 2, 0.0), seed=seed))
+    part.add(W.wall(style, (0, -1.5, 0), (0, 1, 0), (1, 0, 0), 1.5, z0, z1, [], (0.0, T / 2), seed=seed, log_phase=0.5))
+    return part
+
+
 def jobs(style):
     """(pid, builder, own rect, base z, kind)."""
     st = W.STYLES[style]
@@ -132,6 +150,10 @@ def jobs(style):
     J.append(("post_outer", lambda: corner(style, zg, W.TOP), c, 0.0, "vertex"))
     J.append(("post_outer_upper", lambda: corner(style, W.TOP, W.TOP + W.STOREY, seed=5.0), c, W.TOP, "vertex"))
     J.append(("plinth_corner", lambda: corner(style, 0, W.PL, plinth=True), c, 0.0, "vertex"))
+    # an L building's inside corner (owner 2026-12-19): drawn after the two edge pieces beside it
+    J.append(("post_inner", lambda: corner_inner(style, zg, W.TOP), c, 0.0, "vertex"))
+    J.append(("post_inner_upper", lambda: corner_inner(style, W.TOP, W.TOP + W.STOREY, seed=5.0), c, W.TOP, "vertex"))
+    J.append(("plinth_corner_inner", lambda: corner_inner(style, 0, W.PL, plinth=True), c, 0.0, "vertex"))
     return J
 
 
@@ -206,6 +228,16 @@ def flat_jobs(style):
         else:
             own = (cx - band, cx + band, cy - 0.5, cy + 0.5)
         J.append((pid, lambda key=key: pick({key}), own, W.TOP, "edge", (cx, cy)))
+    # an L roof's inside corner: the two front runs meeting (drawn after both), cut from a roof of its own
+    def inner_corner():
+        a, b = W.Part(), W.Part()
+        F.parapet(style, (0, 0, 0), (1, 0, 0), (0, -1, 0), 2.0, W.TOP, a, seed=7.0, inner_start=True)
+        F.parapet(style, (0, -2, 0), (0, 1, 0), (1, 0, 0), 2.0, W.TOP, a, seed=8.0)
+        F.deck(style, -2.0, 0.0, -2.0, 0.0, W.TOP, b)
+        F.deck(style, -2.0, 2.0, 0.0, 2.0, W.TOP, b)
+        return a, b
+    qi = W.STYLES[style]["T"] / 2 + 0.12
+    J.append(("parapet_inner", inner_corner, (-qi, qi, -qi, qi), W.TOP, "vertex", (0.0, 0.0)))
     q = F.PIER_W / 2 + 0.12
     for pid, (cx, cy) in (("pier_front", (h, -h)), ("pier_left", (-h, -h)), ("pier_right", (h, h)), ("pier_back", (-h, h))):
         J.append((pid, lambda: pick({"piers", "par_ny", "par_px", "par_py", "par_nx"}), (cx - q, cx + q, cy - q, cy + q),

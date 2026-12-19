@@ -4,6 +4,7 @@ inner walls and an open door.
 
     python tools/blender/kit4_house.py -- <out_dir> --style=timber [--upper=timber] [--roof=slate] [--samples=48]
     python tools/blender/kit4_house.py -- <out_dir> --room=planks [--style=timber]
+    python tools/blender/kit4_house.py -- <out_dir> --style=stone --shape=L [--flat]   (the L-shaped house)
 
 Writes <out_dir>/house_<style>[_<upper>].png or room_<floor>_<style>.png.
 """
@@ -109,6 +110,113 @@ def house(style, upper, cover, Wn=3, Dn=2, seed=3.0):
     return parts, gparts, roof, (sp, ze, hw, T, cover)
 
 
+# The L-shaped house (owner 2026-12-19: every style as an L): a back block 4 x 3 cells and a wing 2 x 2 in front of
+# its left half (narrower than the block, so its ridge is lower and meets the block's roof in two valleys), so the inside corner at (2, 2) faces the camera. Outline (A, U, N, length, ends, openings at ground):
+# ends +1 covers the corner (runs on T/2), -1 butts against the other wall; at the inside corner the wing's side
+# covers and the block's front butts, and wall3d bonds their courses (alternate quoins).
+def _l_sides():
+    win = dict(kind="window", z0=0.98, z1=1.76)
+    door = dict(kind="door", s0=1.0 - W.DOOR_W / 2, s1=1.0 + W.DOOR_W / 2, z0=W.PL, z1=W.PL + W.DOOR_H)
+    return [
+        ((0, 0, 0), (1, 0, 0), (0, -1, 0), 2, (1, 1), [dict(win, s0=0.24, s1=0.76), dict(win, s0=1.24, s1=1.76)], 0.0),
+        ((2, 0, 0), (0, 1, 0), (1, 0, 0), 2, (-1, 1), [dict(win, s0=0.74, s1=1.26)], 0.5),
+        ((2, 2, 0), (1, 0, 0), (0, -1, 0), 2, (-1, 1), [door], 0.0),
+        ((4, 2, 0), (0, 1, 0), (1, 0, 0), 3, (-1, -1), [dict(win, s0=0.24, s1=0.76), dict(win, s0=2.24, s1=2.76)], 0.5),
+        ((4, 5, 0), (-1, 0, 0), (0, 1, 0), 4, (1, 1), [dict(win, s0=1.24, s1=1.76)], 0.0),
+        ((0, 5, 0), (0, -1, 0), (-1, 0, 0), 5, (-1, -1), [], 0.5),
+    ]
+
+
+def _cut_spec(bm, sp, T):
+    """Remove what is above one roof spec's slopes, T below its surface (a gable wall under that roof only)."""
+    for pl in R3.spec_planes(sp):
+        if pl[3] != "slope":
+            continue
+        n = np.array([-pl[0], -pl[1], 1.0])
+        n = n / np.linalg.norm(n)
+        geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-7, plane_co=(0.0, 0.0, pl[2] - T), plane_no=tuple(n), clear_outer=True)
+
+
+def house_l(style, upper, cover, flat=False, seed=3.0):
+    """Walls (two storeys), and either a gabled roof (two gable roofs meeting in valleys, gable walls under each
+    verge) or, with flat, the flat roof: paving, parapets round the outline, piers at the outside corners."""
+    stg, stu = W.STYLES[style], W.STYLES[upper]
+    T0, T1 = stg["T"], stu["T"]
+    parts = []
+    top_g, top_u = W.TOP, W.TOP + W.STOREY
+    for (A, U, N, L, ends, ops, phase) in _l_sides():
+        z0 = W.PL if stg.get("plinth") else 0.0
+        if stg.get("plinth"):
+            pp = W.Part()
+            W.plinth(W.WF(A, U, N), "fieldstone", L, 0.0, W.PL, T0, tuple(x * (T0 / 2 + 0.03) for x in ends), pp, seed)
+            parts.append(pp)
+        ops_g = [dict(o, z0=max(o["z0"], z0)) for o in ops]
+        parts.append(W.wall(style, A, U, N, L, z0, top_g, ops_g, tuple(x * (T0 / 2) for x in ends), seed=seed,
+                            lit=False, log_phase=phase))
+        ops_u = [dict(kind="window", s0=o["s0"] + (0.0 if o["kind"] == "window" else 0.02),
+                      s1=o["s1"] - (0.0 if o["kind"] == "window" else 0.02), z0=top_g + 0.74, z1=top_g + 1.46) for o in ops]
+        parts.append(W.wall(upper, A, U, N, L, top_g, top_u, ops_u, tuple(x * (T1 / 2) for x in ends), seed=seed + 1,
+                            lit=False, log_phase=phase))
+    if flat:
+        import flat3d as F
+        fp = W.Part()
+        z = top_u
+        F.deck(upper, 0, 2, 0, 2, z, fp)
+        F.deck(upper, 0, 4, 2, 5, z, fp)
+        # every run built facing the camera (front runs: outer face, back runs: inner face), cornice on the front ones
+        for (A, U, N, L, corn, inner) in (((0, 0, 0), (1, 0, 0), (0, -1, 0), 2, True, False),
+                                          ((2, 0, 0), (0, 1, 0), (1, 0, 0), 2, True, False),
+                                          ((2, 2, 0), (1, 0, 0), (0, -1, 0), 2, True, True),
+                                          ((4, 2, 0), (0, 1, 0), (1, 0, 0), 3, True, False),
+                                          ((0, 5, 0), (1, 0, 0), (0, -1, 0), 4, False, False),
+                                          ((0, 0, 0), (0, 1, 0), (1, 0, 0), 5, False, False)):
+            F.parapet(upper, A, U, N, L, z, fp, seed=7.0 if U[0] else 8.0, cornice=corn, inner_start=inner)
+        for (x, y) in ((0, 0), (2, 0), (4, 2), (4, 5), (0, 5)):
+            F.pier(upper, x, y, z, fp)
+        parts.append(fp)
+        return parts, [], None, None
+    E, OV, T = 0.45, 0.35, 0.16
+    ze = top_u - 0.05
+    hw = 1.5 + E
+    main = ST.gable_spec("common", -OV, 4 + OV, 2 - E, 5 + E, ze, 1.0, "x", 3.5, hw, T, verge=("x0", "x1"), seed=4)
+    wing = ST.gable_spec("common", -E, 2 + E, -OV, 3.5, ze, 1.0, "y", 1.0, 1 + E, T, verge=("y0",), seed=4)
+    for sp in (main, wing):
+        sp["hips"] = []
+        sp["edc"] = sp["hw"]
+    R3.SPLIT_RIDGE = True
+    roof = R3.build([main, wing], (-OV, 4 + OV, -OV, 5 + E), cover)
+    # gable walls: the main block's two ends and the wing's front, each cut under its own roof
+    gparts = []
+    for (A, U, N, L, sp) in (((4, 2, 0), (0, 1, 0), (1, 0, 0), 3, main), ((0, 5, 0), (0, -1, 0), (-1, 0, 0), 3, main),
+                             ((0, 0, 0), (1, 0, 0), (0, -1, 0), 2, wing)):
+        gparts.append((W.wall(upper, A, U, N, L, top_u, top_u + hw + 0.1, [], (T1 / 2, T1 / 2), seed=seed + 2, lit=False,
+                              gable=True, log_phase=0.5), sp))
+    return parts, gparts, roof, (cover, T)
+
+
+def build_scene_l(parts, gparts, roof, rspec):
+    objs = []
+    allp = W.Part()
+    for p in parts:
+        allp.add(p)
+    bm = KS.to_bmesh(allp.solids + allp.glow, allp.sheets)
+    objs.append(KS.to_object(bm, "walls"))
+    bm.free()
+    for i, (gp, sp) in enumerate(gparts):
+        bm = KS.to_bmesh(gp.solids, gp.sheets)
+        _cut_spec(bm, sp, rspec[1] + 0.02)
+        ob = KS.to_object(bm, f"gable{i}")
+        bm.free()
+        if ob:
+            objs.append(ob)
+    if roof is not None:
+        bm = roof_mesh(roof, rspec[0])
+        objs.append(KS.to_object(bm, "roof"))
+        bm.free()
+    return objs
+
+
 def build_scene(parts, gparts, roof, rspec):
     objs = []
     allp = W.Part()
@@ -200,6 +308,13 @@ def main():
         return
     upper = o.get("upper", style)
     cover = o.get("roof", ROOF_FOR.get(upper, "slate"))
+    if o.get("shape") == "L":
+        flat = "flat" in o
+        parts, gparts, roof, rspec = house_l(style, upper, cover, flat=flat)
+        objs = build_scene_l(parts, gparts, roof, rspec)
+        name = f"houseL_{style}" + (f"_{upper}" if upper != style else "") + ("_flat" if flat else "") + ".png"
+        render(scene, objs, os.path.join(out_dir, name), (-0.7, -0.7, 0), (4.7, 5.7, W.TOP + W.STOREY + 2.4))
+        return
     parts, gparts, roof, rspec = house(style, upper, cover)
     objs = build_scene(parts, gparts, roof, rspec)
     name = f"house_{style}" + (f"_{upper}" if upper != style else "") + ".png"

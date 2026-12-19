@@ -10,8 +10,8 @@ from mathutils import Vector, Matrix
 ROOT = "A:/IdleRealm/art_src/characters/items"
 BLEND = ROOT + "/working/items_sized.blend"
 TORCH_SCALE = float(os.environ.get('TORCH_SCALE', '1.25'))     # owner 2026-12-19: torch 25 % bigger (handle, head and, in torch_flame.py, the flame)
-TORCH_LEN = float(os.environ.get('TORCH_LEN', '1.30'))      # owner 2026-12-19 (2nd pass): 30 % longer, 10 % wider than the 1.25x torch
-TORCH_WID = float(os.environ.get('TORCH_WID', '1.10'))
+TORCH_LEN = float(os.environ.get('TORCH_LEN', '2.01825'))      # owner 2026-12-19 (2nd pass): 30 % longer, 10 % wider than the 1.25x torch
+TORCH_WID = float(os.environ.get('TORCH_WID', '1.21'))
 LENGTH, GRIP = 0.28 * TORCH_SCALE * TORCH_LEN, 0.07 * TORCH_SCALE * TORCH_LEN          # the model (wrapped head on a stick); the voxel flame on top makes it about 0.42 m x TORCH_SCALE
 bpy.ops.wm.open_mainfile(filepath=BLEND)
 old = bpy.data.objects.get("torch")

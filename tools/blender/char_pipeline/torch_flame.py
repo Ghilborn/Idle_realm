@@ -14,8 +14,8 @@ from mathutils import Vector
 
 LAYER = "torch_flame"
 FLAME_ZONE = 249
-FLAME_LEN = 1.30                  # owner 2026-12-19 (2nd pass): torch 30 % longer, 10 % wider: flame height x1.30, radius x1.10
-FLAME_WID = 1.10
+FLAME_LEN = 2.01825                 # owner 2026-12-19 (2nd pass): torch 30 % longer, 10 % wider: flame height x1.30, radius x1.10
+FLAME_WID = 1.21
 FLAME_SCALE = 1.25                 # owner 2026-12-19: torch 25 % bigger, the flame with it (make_torch_item_v2.py TORCH_SCALE)
 SINK = 0.014 * FLAME_SCALE * FLAME_LEN                       # m the flame starts below the head's top, so it sits in the rag head
 VARIANTS = (                       # height m, base radius m, lean m (at the tip), lean heading deg, tongue height m

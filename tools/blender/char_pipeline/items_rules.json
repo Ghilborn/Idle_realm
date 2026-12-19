@@ -425,9 +425,9 @@
   "torch": {
    "row": "bottom",
    "x": 0.0,
-   "length": 0.684,
+   "length": 1.062,
    "game": "torch",
-   "grip": 0.11375,
+   "grip": 0.1766,
    "tip": "up",
    "hold": "L",
    "clip": "Stand_and_Drink",

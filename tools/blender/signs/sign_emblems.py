@@ -300,17 +300,5 @@ def hammer(B, fr, at, ang, length=0.26, m_head=S.IRON, wood="#7a5531", d=0.01, z
 # ------------------------------------------------------------------------------------------------------------------
 # free 3D emblems
 # ------------------------------------------------------------------------------------------------------------------
-def coin(B, c, axis, r, t, m=S.GOLD):
-    B.add(lathe([(0, -t / 2), (r * 0.92, -t / 2), (r, -t / 2 + t * 0.2), (r, t / 2 - t * 0.2), (r * 0.92, t / 2),
-                 (r * 0.8, t / 2), (r * 0.78, t / 2 - t * 0.25), (0.0, t / 2 - t * 0.25)], c, axis, 40), m)
 
 
-def barrel(B, c, r=0.07, h=0.18, wood="#7b5532", hoop=S.IRON, axis=(0, 0, 1), staves=14):
-    prof = [(0, -h / 2)] + [(r * (0.8 + 0.2 * math.sin(math.pi * i / 10)), -h / 2 + h * i / 10) for i in range(11)] + \
-           [(0, h / 2)]
-    B.add(lathe(prof, c, axis, staves * 2, ref=(1, 0, 0)), mat(wood, "wood", grain=axis, seed=3.0))
-    for f in (0.12, 0.3, 0.7, 0.88):
-        z = -h / 2 + h * f
-        rr = r * (0.8 + 0.2 * math.sin(math.pi * f)) + 0.003
-        B.add(lathe([(rr - 0.001, z - 0.006), (rr + 0.002, z - 0.006), (rr + 0.002, z + 0.006), (rr - 0.001, z + 0.006)],
-                    c, axis, 32, cap0=False, cap1=False), hoop)

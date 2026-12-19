@@ -6,7 +6,7 @@
  "pages": [
   [
    "roofs_steep_clay_glow.png",
-   338,
+   336,
    63
   ]
  ],
@@ -21,15 +21,15 @@
    "overlay": true,
    "page": "roofs_steep_clay_glow.png",
    "rect": [
-    186,
+    187,
     0,
-    76,
+    75,
     46
    ]
   },
   "dormer2_y_glow": {
    "anchor": [
-    53,
+    51,
     287
    ],
    "kind": "roof_cell",
@@ -39,7 +39,7 @@
    "rect": [
     262,
     0,
-    76,
+    74,
     46
    ]
   },
@@ -55,7 +55,7 @@
    "rect": [
     96,
     0,
-    90,
+    91,
     62
    ]
   },

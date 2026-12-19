@@ -1,0 +1,376 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "roofs_flat_sandstone.png",
+   2017,
+   185
+  ]
+ ],
+ "pieces": {
+  "flat_deck": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    1645,
+    0,
+    132,
+    73
+   ],
+   "shadow": true
+  },
+  "flat_deck_nx": {
+   "anchor": [
+    58,
+    30
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    0,
+    116,
+    123,
+    69
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    1381,
+    0,
+    132,
+    74
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny_nx": {
+   "anchor": [
+    54,
+    30
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    1777,
+    0,
+    120,
+    70
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny_px": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    246,
+    116,
+    132,
+    68
+   ],
+   "shadow": true
+  },
+  "flat_deck_px": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    1513,
+    0,
+    132,
+    74
+   ],
+   "shadow": true
+  },
+  "flat_deck_py": {
+   "anchor": [
+    65,
+    30
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    123,
+    116,
+    123,
+    69
+   ],
+   "shadow": true
+  },
+  "flat_deck_py_nx": {
+   "anchor": [
+    58,
+    23
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    432,
+    116,
+    116,
+    62
+   ],
+   "shadow": true
+  },
+  "flat_deck_py_px": {
+   "anchor": [
+    66,
+    30
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    1897,
+    0,
+    120,
+    70
+   ],
+   "shadow": true
+  },
+  "flat_hatch_x": {
+   "anchor": [
+    66,
+    77
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    132,
+    0,
+    131,
+    116
+   ]
+  },
+  "flat_hatch_x_nx": {
+   "anchor": [
+    58,
+    77
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    263,
+    0,
+    124,
+    116
+   ]
+  },
+  "flat_hatch_x_py": {
+   "anchor": [
+    65,
+    76
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    511,
+    0,
+    123,
+    115
+   ]
+  },
+  "flat_hatch_y": {
+   "anchor": [
+    66,
+    77
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    0,
+    0,
+    132,
+    116
+   ]
+  },
+  "flat_hatch_y_nx": {
+   "anchor": [
+    58,
+    76
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    634,
+    0,
+    124,
+    114
+   ]
+  },
+  "flat_hatch_y_py": {
+   "anchor": [
+    66,
+    76
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    387,
+    0,
+    124,
+    115
+   ]
+  },
+  "parapet_L": {
+   "anchor": [
+    45,
+    59
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    1030,
+    0,
+    88,
+    86
+   ],
+   "shadow": true
+  },
+  "parapet_R": {
+   "anchor": [
+    44,
+    59
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    1118,
+    0,
+    89,
+    86
+   ],
+   "shadow": true
+  },
+  "parapet_back_L": {
+   "anchor": [
+    44,
+    59
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    1207,
+    0,
+    87,
+    80
+   ],
+   "shadow": true
+  },
+  "parapet_back_R": {
+   "anchor": [
+    43,
+    59
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    1294,
+    0,
+    87,
+    80
+   ],
+   "shadow": true
+  },
+  "parapet_inner": {
+   "anchor": [
+    27,
+    47
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    378,
+    116,
+    54,
+    66
+   ],
+   "shadow": true
+  },
+  "pier_back": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    962,
+    0,
+    68,
+    98
+   ],
+   "shadow": true
+  },
+  "pier_front": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    894,
+    0,
+    68,
+    98
+   ],
+   "shadow": true
+  },
+  "pier_left": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    758,
+    0,
+    68,
+    104
+   ],
+   "shadow": true
+  },
+  "pier_right": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_sandstone.png",
+   "rect": [
+    826,
+    0,
+    68,
+    104
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "roofs_flat_sandstone",
+ "storey_px": 167.0,
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

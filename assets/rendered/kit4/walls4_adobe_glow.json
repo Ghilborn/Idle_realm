@@ -6,25 +6,25 @@
  "pages": [
   [
    "walls4_adobe_glow.png",
-   241,
-   124
+   466,
+   194
   ]
  ],
  "pieces": {
   "upper_window_L_glow": {
    "anchor": [
-    31,
-    118
+    37,
+    120
    ],
    "kind": "edge",
    "of": "upper_window_L",
    "overlay": true,
    "page": "walls4_adobe_glow.png",
    "rect": [
-    157,
+    361,
     0,
-    42,
-    76
+    62,
+    80
    ]
   },
   "upper_window_R_glow": {
@@ -37,16 +37,16 @@
    "overlay": true,
    "page": "walls4_adobe_glow.png",
    "rect": [
-    199,
+    423,
     0,
-    42,
-    76
+    43,
+    77
    ]
   },
   "wall_window_L_glow": {
    "anchor": [
-    31,
-    142
+    93,
+    150
    ],
    "kind": "edge",
    "of": "wall_window_L",
@@ -55,13 +55,13 @@
    "rect": [
     0,
     0,
-    114,
-    124
+    176,
+    194
    ]
   },
   "wall_window_R_glow": {
    "anchor": [
-    11,
+    80,
     142
    ],
    "kind": "edge",
@@ -69,10 +69,10 @@
    "overlay": true,
    "page": "walls4_adobe_glow.png",
    "rect": [
-    114,
+    176,
     0,
-    43,
-    82
+    185,
+    186
    ]
   }
  },

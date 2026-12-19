@@ -6,41 +6,41 @@
  "pages": [
   [
    "roofs_shallow_log_glow.png",
-   376,
+   362,
    72
   ]
  ],
  "pieces": {
   "dormer2_x_glow": {
    "anchor": [
-    23,
-    289
+    42,
+    286
    ],
    "kind": "roof_cell",
    "of": "dormer2_x",
    "overlay": true,
    "page": "roofs_shallow_log_glow.png",
    "rect": [
-    294,
+    212,
     0,
-    82,
-    52
+    94,
+    49
    ]
   },
   "dormer2_y_glow": {
    "anchor": [
-    59,
-    290
+    33,
+    281
    ],
    "kind": "roof_cell",
    "of": "dormer2_y",
    "overlay": true,
    "page": "roofs_shallow_log_glow.png",
    "rect": [
-    212,
+    306,
     0,
-    82,
-    53
+    56,
+    44
    ]
   },
   "dormer_x_glow": {
@@ -62,7 +62,7 @@
   "dormer_y_glow": {
    "anchor": [
     79,
-    301
+    302
    ],
    "kind": "roof_cell",
    "of": "dormer_y",
@@ -72,7 +72,7 @@
     106,
     0,
     106,
-    68
+    69
    ]
   }
  },

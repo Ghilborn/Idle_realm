@@ -6,41 +6,41 @@
  "pages": [
   [
    "roofs_shallow_thatch_glow.png",
-   376,
-   64
+   318,
+   57
   ]
  ],
  "pieces": {
   "dormer2_x_glow": {
    "anchor": [
     23,
-    288
+    285
    ],
    "kind": "roof_cell",
    "of": "dormer2_x",
    "overlay": true,
    "page": "roofs_shallow_thatch_glow.png",
    "rect": [
-    213,
+    212,
     0,
     81,
-    45
+    38
    ]
   },
   "dormer2_y_glow": {
    "anchor": [
-    59,
-    287
+    2,
+    281
    ],
    "kind": "roof_cell",
    "of": "dormer2_y",
    "overlay": true,
    "page": "roofs_shallow_thatch_glow.png",
    "rect": [
-    294,
+    293,
     0,
-    82,
-    45
+    25,
+    34
    ]
   },
   "dormer_x_glow": {
@@ -56,13 +56,13 @@
     0,
     0,
     106,
-    64
+    57
    ]
   },
   "dormer_y_glow": {
    "anchor": [
-    80,
-    293
+    79,
+    298
    ],
    "kind": "roof_cell",
    "of": "dormer_y",
@@ -71,8 +71,8 @@
    "rect": [
     106,
     0,
-    107,
-    55
+    106,
+    53
    ]
   }
  },

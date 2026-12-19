@@ -3,8 +3,8 @@
  "pages": [
   [
    "walls4_fieldstone.png",
-   1987,
-   313
+   2045,
+   359
   ]
  ],
  "pieces": {
@@ -17,7 +17,7 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    1169,
+    1048,
     0,
     91,
     210
@@ -33,7 +33,7 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    1690,
+    1738,
     0,
     91,
     210
@@ -49,7 +49,7 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    997,
+    876,
     0,
     86,
     210
@@ -65,7 +65,7 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    1518,
+    1566,
     0,
     86,
     210
@@ -81,7 +81,7 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    1083,
+    962,
     0,
     86,
     210
@@ -97,7 +97,7 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    1604,
+    1652,
     0,
     86,
     210
@@ -113,8 +113,8 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    115,
-    235,
+    240,
+    247,
     84,
     68
    ],
@@ -122,94 +122,139 @@
   },
   "plinth_R": {
    "anchor": [
-    43,
+    42,
     47
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    370,
-    235,
-    85,
+    494,
+    247,
+    84,
     68
    ],
    "shadow": true
   },
   "plinth_corner": {
    "anchor": [
-    27,
+    28,
     39
    ],
    "kind": "vertex",
    "page": "walls4_fieldstone.png",
    "rect": [
-    626,
-    235,
-    54,
+    801,
+    247,
+    53,
     46
+   ],
+   "shadow": true
+  },
+  "plinth_corner_inner": {
+   "anchor": [
+    27,
+    34
+   ],
+   "kind": "vertex",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    748,
+    247,
+    53,
+    48
+   ],
+   "shadow": true
+  },
+  "post_inner": {
+   "anchor": [
+    27,
+    200
+   ],
+   "kind": "vertex",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1939,
+    0,
+    53,
+    188
+   ],
+   "shadow": true
+  },
+  "post_inner_upper": {
+   "anchor": [
+    27,
+    175
+   ],
+   "kind": "vertex",
+   "page": "walls4_fieldstone.png",
+   "rect": [
+    1992,
+    0,
+    53,
+    188
    ],
    "shadow": true
   },
   "post_outer": {
    "anchor": [
-    27,
-    206
+    28,
+    207
    ],
    "kind": "vertex",
    "page": "walls4_fieldstone.png",
    "rect": [
-    1835,
+    1884,
     0,
-    54,
-    188
+    55,
+    189
    ],
    "shadow": true
   },
   "post_outer_upper": {
    "anchor": [
-    27,
-    181
+    28,
+    182
    ],
    "kind": "vertex",
    "page": "walls4_fieldstone.png",
    "rect": [
-    1781,
+    1829,
     0,
-    54,
-    189
+    55,
+    190
    ],
    "shadow": true
   },
   "stub_door_L": {
    "anchor": [
-    48,
+    62,
     79
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    1889,
     0,
-    98,
-    85
+    247,
+    112,
+    112
    ],
    "shadow": true
   },
   "stub_door_R": {
    "anchor": [
-    67,
+    66,
     72
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    0,
-    235,
-    115,
-    78
+    112,
+    247,
+    128,
+    105
    ],
    "shadow": true
   },
@@ -222,40 +267,40 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    199,
-    235,
-    86,
+    324,
+    247,
+    85,
     68
    ],
    "shadow": true
   },
   "stub_plain_R": {
    "anchor": [
-    43,
+    42,
     72
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    455,
-    235,
-    86,
+    578,
+    247,
+    85,
     68
    ],
    "shadow": true
   },
   "stub_window_L": {
    "anchor": [
-    42,
+    43,
     72
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    285,
-    235,
+    409,
+    247,
     85,
     68
    ],
@@ -263,15 +308,15 @@
   },
   "stub_window_R": {
    "anchor": [
-    43,
+    42,
     72
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    541,
-    235,
+    663,
+    247,
     85,
     68
    ],
@@ -286,26 +331,26 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    395,
+    706,
     0,
-    86,
-    211
+    85,
+    210
    ],
    "shadow": true
   },
   "upper_plain_R": {
    "anchor": [
-    43,
+    42,
     189
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    567,
+    1395,
     0,
-    86,
-    211
+    85,
+    210
    ],
    "shadow": true
   },
@@ -319,10 +364,10 @@
    "lit": true,
    "page": "walls4_fieldstone.png",
    "rect": [
-    481,
+    791,
     0,
-    86,
-    211
+    85,
+    210
    ],
    "shadow": true
   },
@@ -336,16 +381,16 @@
    "lit": true,
    "page": "walls4_fieldstone.png",
    "rect": [
-    653,
+    1480,
     0,
     86,
-    211
+    210
    ],
    "shadow": true
   },
   "wall_door_closed_L": {
    "anchor": [
-    48,
+    62,
     214
    ],
    "facing": "L",
@@ -354,8 +399,8 @@
    "rect": [
     0,
     0,
-    91,
-    235
+    104,
+    247
    ],
    "shadow": true
   },
@@ -368,42 +413,42 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    189,
+    217,
     0,
-    91,
-    235
+    105,
+    247
    ],
    "shadow": true
   },
   "wall_door_open_L": {
    "anchor": [
-    48,
+    63,
     214
    ],
    "facing": "L",
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    91,
+    104,
     0,
-    98,
-    235
+    113,
+    247
    ],
    "shadow": true
   },
   "wall_door_open_R": {
    "anchor": [
-    67,
+    66,
     214
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    280,
+    322,
     0,
-    115,
-    235
+    128,
+    247
    ],
    "shadow": true
   },
@@ -416,7 +461,7 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    825,
+    535,
     0,
     86,
     210
@@ -432,7 +477,7 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    1346,
+    1224,
     0,
     86,
     210
@@ -448,25 +493,25 @@
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    739,
+    450,
     0,
-    86,
+    85,
     210
    ],
    "shadow": true
   },
   "wall_plain_R": {
    "anchor": [
-    43,
+    42,
     214
    ],
    "facing": "R",
    "kind": "edge",
    "page": "walls4_fieldstone.png",
    "rect": [
-    1260,
+    1139,
     0,
-    86,
+    85,
     210
    ],
    "shadow": true
@@ -481,16 +526,16 @@
    "lit": true,
    "page": "walls4_fieldstone.png",
    "rect": [
-    911,
+    621,
     0,
-    86,
+    85,
     210
    ],
    "shadow": true
   },
   "wall_window_R": {
    "anchor": [
-    43,
+    42,
     214
    ],
    "facing": "R",
@@ -498,9 +543,9 @@
    "lit": true,
    "page": "walls4_fieldstone.png",
    "rect": [
-    1432,
+    1310,
     0,
-    86,
+    85,
     210
    ],
    "shadow": true

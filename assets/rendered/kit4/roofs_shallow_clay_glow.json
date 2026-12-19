@@ -6,7 +6,7 @@
  "pages": [
   [
    "roofs_shallow_clay_glow.png",
-   329,
+   306,
    61
   ]
  ],
@@ -21,7 +21,7 @@
    "overlay": true,
    "page": "roofs_shallow_clay_glow.png",
    "rect": [
-    174,
+    151,
     0,
     77,
     44
@@ -37,7 +37,7 @@
    "overlay": true,
    "page": "roofs_shallow_clay_glow.png",
    "rect": [
-    251,
+    228,
     0,
     78,
     44
@@ -55,13 +55,13 @@
    "rect": [
     0,
     0,
-    102,
+    69,
     61
    ]
   },
   "dormer_y_glow": {
    "anchor": [
-    45,
+    55,
     293
    ],
    "kind": "roof_cell",
@@ -69,10 +69,10 @@
    "overlay": true,
    "page": "roofs_shallow_clay_glow.png",
    "rect": [
-    102,
+    69,
     0,
-    72,
-    61
+    82,
+    60
    ]
   }
  },

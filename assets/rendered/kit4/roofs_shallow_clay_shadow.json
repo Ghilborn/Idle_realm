@@ -10,8 +10,8 @@
  "pages": [
   [
    "roofs_shallow_clay_shadow.png",
-   2047,
-   595
+   2046,
+   588
   ]
  ],
  "pieces": {
@@ -27,8 +27,8 @@
    "of": "dormer2_x",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    591,
-    421,
+    834,
+    419,
     101,
     39
    ]
@@ -45,15 +45,15 @@
    "of": "dormer2_y",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    562,
-    461,
+    404,
+    459,
     95,
     37
    ]
   },
   "dormer_x_ground": {
    "anchor": [
-    -179,
+    -180,
     25
    ],
    "blend": "multiply",
@@ -65,14 +65,14 @@
    "rect": [
     1420,
     231,
-    124,
+    123,
     50
    ]
   },
   "dormer_y_ground": {
    "anchor": [
     -149,
-    23
+    24
    ],
    "blend": "multiply",
    "ground": true,
@@ -84,7 +84,7 @@
     1604,
     231,
     115,
-    48
+    49
    ]
   },
   "gx_dn0_ground": {
@@ -99,8 +99,8 @@
    "of": "gx_dn0",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    280,
-    568,
+    1835,
+    530,
     70,
     26
    ]
@@ -117,10 +117,10 @@
    "of": "gx_dn0_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    807,
-    500,
+    0,
+    496,
     58,
-    33
+    34
    ]
   },
   "gx_dn0_s_ground": {
@@ -135,8 +135,8 @@
    "of": "gx_dn0_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    629,
-    568,
+    144,
+    562,
     70,
     26
    ]
@@ -153,8 +153,8 @@
    "of": "gx_dn0_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    485,
-    568,
+    0,
+    562,
     70,
     26
    ]
@@ -171,15 +171,15 @@
    "of": "gx_dn1",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1150,
-    500,
+    660,
+    496,
     113,
     33
    ]
   },
   "gx_dn1_rim_ground": {
    "anchor": [
-    -168,
+    -167,
     0
    ],
    "blend": "multiply",
@@ -189,9 +189,9 @@
    "of": "gx_dn1_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    176,
-    568,
-    49,
+    1979,
+    530,
+    51,
     26
    ]
   },
@@ -207,8 +207,8 @@
    "of": "gx_dn1_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    0,
-    535,
+    1765,
+    496,
     113,
     33
    ]
@@ -225,8 +225,8 @@
    "of": "gx_dn1_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1656,
-    500,
+    1434,
+    496,
     113,
     33
    ]
@@ -243,8 +243,8 @@
    "of": "gx_dn2",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    692,
-    421,
+    406,
+    419,
     157,
     39
    ]
@@ -261,9 +261,9 @@
    "of": "gx_dn2_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1823,
-    535,
-    52,
+    1552,
+    530,
+    54,
     27
    ]
   },
@@ -279,8 +279,8 @@
    "of": "gx_dn2_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1812,
-    421,
+    1536,
+    419,
     157,
     39
    ]
@@ -297,8 +297,8 @@
    "of": "gx_dn2_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1355,
-    421,
+    1079,
+    419,
     157,
     39
    ]
@@ -315,7 +315,7 @@
    "of": "gx_dn3",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    175,
+    185,
     330,
     200,
     45
@@ -333,10 +333,10 @@
    "of": "gx_dn3_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    225,
-    568,
-    55,
-    26
+    1606,
+    530,
+    56,
+    27
    ]
   },
   "gx_dn3_s_ground": {
@@ -351,7 +351,7 @@
    "of": "gx_dn3_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1672,
+    1595,
     330,
     200,
     45
@@ -369,7 +369,7 @@
    "of": "gx_dn3_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1090,
+    1013,
     330,
     200,
     45
@@ -387,7 +387,7 @@
    "of": "gx_dn4",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1071,
+    1299,
     177,
     242,
     51
@@ -405,8 +405,8 @@
    "of": "gx_dn4_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1875,
-    535,
+    1662,
+    530,
     60,
     27
    ]
@@ -459,7 +459,7 @@
    "of": "gx_dn5",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    0,
+    267,
     63,
     285,
     57
@@ -468,7 +468,7 @@
   "gx_dn5_rim_ground": {
    "anchor": [
     -327,
-    -122
+    -121
    ],
    "blend": "multiply",
    "ground": true,
@@ -477,10 +477,10 @@
    "of": "gx_dn5_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1935,
-    535,
+    1347,
+    530,
     62,
-    27
+    28
    ]
   },
   "gx_dn5_s_ground": {
@@ -531,8 +531,8 @@
    "of": "gx_pk0",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    350,
-    568,
+    1905,
+    530,
     74,
     26
    ]
@@ -549,8 +549,8 @@
    "of": "gx_pk0_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    798,
-    535,
+    337,
+    530,
     76,
     31
    ]
@@ -567,8 +567,8 @@
    "of": "gx_pk0_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    699,
-    568,
+    214,
+    562,
     74,
     26
    ]
@@ -585,8 +585,8 @@
    "of": "gx_pk0_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    555,
-    568,
+    70,
+    562,
     74,
     26
    ]
@@ -603,8 +603,8 @@
    "of": "gx_pk1",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1263,
-    500,
+    773,
+    496,
     112,
     33
    ]
@@ -621,9 +621,9 @@
    "of": "gx_pk1_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    225,
-    535,
-    77,
+    0,
+    530,
+    78,
     32
    ]
   },
@@ -639,8 +639,8 @@
    "of": "gx_pk1_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    113,
-    535,
+    1878,
+    496,
     112,
     33
    ]
@@ -657,8 +657,8 @@
    "of": "gx_pk1_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1769,
-    500,
+    1547,
+    496,
     112,
     33
    ]
@@ -675,16 +675,16 @@
    "of": "gx_pk2",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    849,
-    421,
+    563,
+    419,
     156,
     39
    ]
   },
   "gx_pk2_rim_ground": {
    "anchor": [
-    -176,
-    -31
+    -177,
+    -30
    ],
    "blend": "multiply",
    "ground": true,
@@ -693,10 +693,10 @@
    "of": "gx_pk2_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    302,
-    535,
-    81,
-    32
+    885,
+    496,
+    80,
+    33
    ]
   },
   "gx_pk2_s_ground": {
@@ -711,8 +711,8 @@
    "of": "gx_pk2_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    0,
-    461,
+    1693,
+    419,
     156,
     39
    ]
@@ -729,8 +729,8 @@
    "of": "gx_pk2_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1512,
-    421,
+    1236,
+    419,
     156,
     39
    ]
@@ -747,7 +747,7 @@
    "of": "gx_pk3",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    375,
+    385,
     330,
     197,
     45
@@ -765,8 +765,8 @@
    "of": "gx_pk3_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    865,
-    500,
+    965,
+    496,
     84,
     33
    ]
@@ -783,8 +783,8 @@
    "of": "gx_pk3_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    0,
-    376,
+    1795,
+    330,
     197,
     45
    ]
@@ -801,7 +801,7 @@
    "of": "gx_pk3_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1290,
+    1213,
     330,
     197,
     45
@@ -819,7 +819,7 @@
    "of": "gx_pk4",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1313,
+    1541,
     177,
     240,
     51
@@ -837,8 +837,8 @@
    "of": "gx_pk4_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    128,
-    500,
+    58,
+    496,
     85,
     34
    ]
@@ -891,7 +891,7 @@
    "of": "gx_pk5",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    285,
+    552,
     63,
     283,
     57
@@ -899,8 +899,8 @@
   },
   "gx_pk5_rim_ground": {
    "anchor": [
-    -297,
-    -122
+    -298,
+    -121
    ],
    "blend": "multiply",
    "ground": true,
@@ -909,10 +909,10 @@
    "of": "gx_pk5_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    213,
-    500,
+    669,
+    459,
     88,
-    34
+    35
    ]
   },
   "gx_pk5_s_ground": {
@@ -963,8 +963,8 @@
    "of": "gx_up0",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1375,
-    500,
+    554,
+    496,
     106,
     33
    ]
@@ -981,9 +981,9 @@
    "of": "gx_up0_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    270,
-    461,
-    111,
+    0,
+    459,
+    112,
     37
    ]
   },
@@ -999,8 +999,8 @@
    "of": "gx_up0_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1881,
-    500,
+    1659,
+    496,
     106,
     33
    ]
@@ -1017,8 +1017,8 @@
    "of": "gx_up0_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1550,
-    500,
+    1328,
+    496,
     106,
     33
    ]
@@ -1035,8 +1035,8 @@
    "of": "gx_up1",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1005,
-    421,
+    262,
+    419,
     144,
     39
    ]
@@ -1053,9 +1053,9 @@
    "of": "gx_up1_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    156,
-    461,
-    114,
+    1849,
+    419,
+    113,
     38
    ]
   },
@@ -1071,8 +1071,8 @@
    "of": "gx_up1_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1668,
-    421,
+    1392,
+    419,
     144,
     39
    ]
@@ -1089,8 +1089,8 @@
    "of": "gx_up1_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1211,
-    421,
+    935,
+    419,
     144,
     39
    ]
@@ -1107,7 +1107,7 @@
    "of": "gx_up2",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    572,
+    0,
     330,
     185,
     45
@@ -1115,7 +1115,7 @@
   },
   "gx_up2_rim_ground": {
    "anchor": [
-    -176,
+    -177,
     -24
    ],
    "blend": "multiply",
@@ -1125,9 +1125,9 @@
    "of": "gx_up2_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    475,
-    421,
-    116,
+    719,
+    419,
+    115,
     39
    ]
   },
@@ -1143,7 +1143,7 @@
    "of": "gx_up2_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1487,
+    1410,
     330,
     185,
     45
@@ -1161,7 +1161,7 @@
    "of": "gx_up2_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    905,
+    828,
     330,
     185,
     45
@@ -1179,7 +1179,7 @@
    "of": "gx_up3",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1553,
+    1071,
     177,
     228,
     51
@@ -1187,7 +1187,7 @@
   },
   "gx_up3_rim_ground": {
    "anchor": [
-    -216,
+    -217,
     -53
    ],
    "blend": "multiply",
@@ -1197,9 +1197,9 @@
    "of": "gx_up3_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1834,
-    376,
-    118,
+    1397,
+    375,
+    117,
     41
    ]
   },
@@ -1251,7 +1251,7 @@
    "of": "gx_up4",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    568,
+    0,
     63,
     267,
     57
@@ -1260,7 +1260,7 @@
   "gx_up4_rim_ground": {
    "anchor": [
     -257,
-    -83
+    -84
    ],
    "blend": "multiply",
    "ground": true,
@@ -1269,10 +1269,10 @@
    "of": "gx_up4_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    387,
-    376,
-    120,
-    42
+    1514,
+    375,
+    119,
+    41
    ]
   },
   "gx_up4_s_ground": {
@@ -1341,9 +1341,9 @@
    "of": "gx_up5_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    266,
-    376,
-    121,
+    68,
+    375,
+    120,
     43
    ]
   },
@@ -1395,15 +1395,15 @@
    "of": "gy_dn0",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    899,
-    568,
+    474,
+    562,
     60,
     20
    ]
   },
   "gy_dn0_rim_ground": {
    "anchor": [
-    -58,
+    -60,
     39
    ],
    "blend": "multiply",
@@ -1413,9 +1413,9 @@
    "of": "gy_dn0_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    927,
-    461,
-    146,
+    1044,
+    459,
+    144,
     35
    ]
   },
@@ -1431,8 +1431,8 @@
    "of": "gy_dn0_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1019,
-    568,
+    594,
+    562,
     60,
     20
    ]
@@ -1449,8 +1449,8 @@
    "of": "gy_dn0_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    959,
-    568,
+    534,
+    562,
     60,
     20
    ]
@@ -1467,8 +1467,8 @@
    "of": "gy_dn1",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1152,
-    535,
+    646,
+    530,
     114,
     29
    ]
@@ -1485,8 +1485,8 @@
    "of": "gy_dn1_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    0,
-    568,
+    1722,
+    530,
     113,
     27
    ]
@@ -1503,8 +1503,8 @@
    "of": "gy_dn1_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1627,
-    535,
+    1151,
+    530,
     114,
     29
    ]
@@ -1521,8 +1521,8 @@
    "of": "gy_dn1_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1431,
-    535,
+    955,
+    530,
     114,
     29
    ]
@@ -1539,15 +1539,15 @@
    "of": "gy_dn2",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1160,
-    461,
+    757,
+    459,
     159,
     35
    ]
   },
   "gy_dn2_rim_ground": {
    "anchor": [
-    -167,
+    -168,
     -29
    ],
    "blend": "multiply",
@@ -1557,9 +1557,9 @@
    "of": "gy_dn2_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1037,
-    535,
-    115,
+    842,
+    530,
+    113,
     29
    ]
   },
@@ -1575,8 +1575,8 @@
    "of": "gy_dn2_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1815,
-    461,
+    1652,
+    459,
     159,
     35
    ]
@@ -1593,8 +1593,8 @@
    "of": "gy_dn2_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1528,
-    461,
+    1365,
+    459,
     159,
     35
    ]
@@ -1611,15 +1611,15 @@
    "of": "gy_dn3",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    507,
-    376,
+    188,
+    375,
     200,
     42
    ]
   },
   "gy_dn3_rim_ground": {
    "anchor": [
-    -208,
+    -209,
     -59
    ],
    "blend": "multiply",
@@ -1629,9 +1629,9 @@
    "of": "gy_dn3_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    874,
-    535,
-    117,
+    483,
+    530,
+    116,
     30
    ]
   },
@@ -1647,8 +1647,8 @@
    "of": "gy_dn3_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1465,
-    376,
+    926,
+    375,
     200,
     42
    ]
@@ -1665,8 +1665,8 @@
    "of": "gy_dn3_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1096,
-    376,
+    557,
+    375,
     200,
     42
    ]
@@ -1691,7 +1691,7 @@
   },
   "gy_dn4_rim_ground": {
    "anchor": [
-    -248,
+    -249,
     -89
    ],
    "blend": "multiply",
@@ -1701,9 +1701,9 @@
    "of": "gy_dn4_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    383,
-    535,
-    119,
+    125,
+    530,
+    118,
     32
    ]
   },
@@ -1763,7 +1763,7 @@
   },
   "gy_dn5_rim_ground": {
    "anchor": [
-    -289,
+    -290,
     -119
    ],
    "blend": "multiply",
@@ -1773,9 +1773,9 @@
    "of": "gy_dn5_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    949,
-    500,
-    119,
+    1049,
+    496,
+    117,
     33
    ]
   },
@@ -1827,8 +1827,8 @@
    "of": "gy_pk0",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    773,
-    568,
+    348,
+    562,
     42,
     24
    ]
@@ -1845,9 +1845,9 @@
    "of": "gy_pk0_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    991,
-    535,
-    46,
+    599,
+    530,
+    47,
     30
    ]
   },
@@ -1863,8 +1863,8 @@
    "of": "gy_pk0_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    857,
-    568,
+    432,
+    562,
     42,
     24
    ]
@@ -1881,8 +1881,8 @@
    "of": "gy_pk0_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    815,
-    568,
+    390,
+    562,
     42,
     24
    ]
@@ -1899,8 +1899,8 @@
    "of": "gy_pk1",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1266,
-    535,
+    760,
+    530,
     82,
     29
    ]
@@ -1908,7 +1908,7 @@
   "gy_pk1_rim_ground": {
    "anchor": [
     -126,
-    0
+    1
    ],
    "blend": "multiply",
    "ground": true,
@@ -1917,10 +1917,10 @@
    "of": "gy_pk1_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    502,
-    535,
+    1166,
+    496,
     80,
-    32
+    33
    ]
   },
   "gy_pk1_s_ground": {
@@ -1935,8 +1935,8 @@
    "of": "gy_pk1_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1741,
-    535,
+    1265,
+    530,
     82,
     29
    ]
@@ -1953,8 +1953,8 @@
    "of": "gy_pk1_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1545,
-    535,
+    1069,
+    530,
     82,
     29
    ]
@@ -1971,15 +1971,15 @@
    "of": "gy_pk2",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1319,
-    461,
+    916,
+    459,
     128,
     35
    ]
   },
   "gy_pk2_rim_ground": {
    "anchor": [
-    -167,
+    -168,
     -29
    ],
    "blend": "multiply",
@@ -1989,8 +1989,8 @@
    "of": "gy_pk2_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1068,
-    500,
+    1246,
+    496,
     82,
     33
    ]
@@ -2007,8 +2007,8 @@
    "of": "gy_pk2_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    0,
-    500,
+    1811,
+    459,
     128,
     35
    ]
@@ -2025,8 +2025,8 @@
    "of": "gy_pk2_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1687,
-    461,
+    1524,
+    459,
     128,
     35
    ]
@@ -2043,8 +2043,8 @@
    "of": "gy_pk3",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    707,
-    376,
+    388,
+    375,
     169,
     42
    ]
@@ -2061,9 +2061,9 @@
    "of": "gy_pk3_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    301,
-    500,
-    83,
+    298,
+    496,
+    84,
     34
    ]
   },
@@ -2079,8 +2079,8 @@
    "of": "gy_pk3_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1665,
-    376,
+    1126,
+    375,
     169,
     42
    ]
@@ -2097,8 +2097,8 @@
    "of": "gy_pk3_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1296,
-    376,
+    757,
+    375,
     169,
     42
    ]
@@ -2133,8 +2133,8 @@
    "of": "gy_pk4_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1073,
-    461,
+    1188,
+    459,
     87,
     35
    ]
@@ -2187,7 +2187,7 @@
    "of": "gy_pk5",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    568,
+    639,
     120,
     257,
     55
@@ -2205,10 +2205,10 @@
    "of": "gy_pk5_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    384,
-    500,
+    1275,
+    459,
     90,
-    34
+    35
    ]
   },
   "gy_pk5_s_ground": {
@@ -2259,15 +2259,15 @@
    "of": "gy_up0",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    582,
-    535,
+    78,
+    530,
     47,
     32
    ]
   },
   "gy_up0_rim_ground": {
    "anchor": [
-    -116,
+    -115,
     36
    ],
    "blend": "multiply",
@@ -2277,9 +2277,9 @@
    "of": "gy_up0_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    381,
-    461,
-    50,
+    112,
+    459,
+    51,
     37
    ]
   },
@@ -2295,8 +2295,8 @@
    "of": "gy_up0_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    751,
-    535,
+    290,
+    530,
     47,
     32
    ]
@@ -2313,8 +2313,8 @@
    "of": "gy_up0_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    704,
-    535,
+    243,
+    530,
     47,
     32
    ]
@@ -2331,8 +2331,8 @@
    "of": "gy_up1",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    474,
-    500,
+    212,
+    496,
     86,
     34
    ]
@@ -2349,10 +2349,10 @@
    "of": "gy_up1_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    657,
-    461,
-    55,
-    36
+    163,
+    459,
+    56,
+    37
    ]
   },
   "gy_up1_s_ground": {
@@ -2367,8 +2367,8 @@
    "of": "gy_up1_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    721,
-    500,
+    468,
+    496,
     86,
     34
    ]
@@ -2385,8 +2385,8 @@
    "of": "gy_up1_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    635,
-    500,
+    382,
+    496,
     86,
     34
    ]
@@ -2403,8 +2403,8 @@
    "of": "gy_up2",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    0,
-    421,
+    1833,
+    375,
     131,
     40
    ]
@@ -2412,7 +2412,7 @@
   "gy_up2_rim_ground": {
    "anchor": [
     -196,
-    -26
+    -25
    ],
    "blend": "multiply",
    "ground": true,
@@ -2421,10 +2421,10 @@
    "of": "gy_up2_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    712,
-    461,
+    219,
+    459,
     58,
-    36
+    37
    ]
   },
   "gy_up2_s_ground": {
@@ -2439,8 +2439,8 @@
    "of": "gy_up2_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    344,
-    421,
+    131,
+    419,
     131,
     40
    ]
@@ -2457,8 +2457,8 @@
    "of": "gy_up2_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    213,
-    421,
+    0,
+    419,
     131,
     40
    ]
@@ -2475,7 +2475,7 @@
    "of": "gy_up3",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1441,
+    1438,
     282,
     175,
     46
@@ -2493,8 +2493,8 @@
    "of": "gy_up3_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    431,
-    461,
+    277,
+    459,
     62,
     37
    ]
@@ -2511,8 +2511,8 @@
    "of": "gy_up3_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    0,
-    330,
+    1788,
+    282,
     175,
     46
    ]
@@ -2529,7 +2529,7 @@
    "of": "gy_up3_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1714,
+    1613,
     282,
     175,
     46
@@ -2547,7 +2547,7 @@
    "of": "gy_up4",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    282,
+    417,
     177,
     218,
     53
@@ -2565,10 +2565,10 @@
    "of": "gy_up4_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    770,
-    461,
-    64,
-    36
+    339,
+    459,
+    65,
+    37
    ]
   },
   "gy_up4_s_ground": {
@@ -2619,7 +2619,7 @@
    "of": "gy_up5",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1264,
+    1263,
     0,
     261,
     58
@@ -2637,10 +2637,10 @@
    "of": "gy_up5_rim",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    493,
-    461,
-    69,
-    37
+    1962,
+    419,
+    70,
+    38
    ]
   },
   "gy_up5_s_ground": {
@@ -2655,7 +2655,7 @@
    "of": "gy_up5_s",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1786,
+    1785,
     0,
     261,
     58
@@ -2673,7 +2673,7 @@
    "of": "gy_up5_t",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1525,
+    1524,
     0,
     261,
     58
@@ -2681,7 +2681,7 @@
   },
   "hip_eave_ground": {
    "anchor": [
-    -72,
+    -73,
     43
    ],
    "blend": "multiply",
@@ -2691,10 +2691,10 @@
    "of": "hip_eave",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    921,
+    1154,
     0,
-    110,
-    61
+    109,
+    60
    ]
   },
   "hip_far_x_eave_ground": {
@@ -2709,16 +2709,16 @@
    "of": "hip_far_x_eave",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1544,
+    1543,
     231,
-    60,
+    61,
     49
    ]
   },
   "hip_far_x_mid_ground": {
    "anchor": [
-    -151,
-    6
+    -152,
+    7
    ],
    "blend": "multiply",
    "ground": true,
@@ -2727,10 +2727,10 @@
    "of": "hip_far_x_mid",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1149,
-    421,
-    62,
-    39
+    1964,
+    375,
+    61,
+    40
    ]
   },
   "hip_far_y_eave_ground": {
@@ -2745,16 +2745,16 @@
    "of": "hip_far_y_eave",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1348,
-    535,
-    83,
-    29
+    1409,
+    530,
+    81,
+    28
    ]
   },
   "hip_far_y_mid_ground": {
    "anchor": [
     -135,
-    8
+    7
    ],
    "blend": "multiply",
    "ground": true,
@@ -2763,15 +2763,15 @@
    "of": "hip_far_y_mid",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    876,
-    376,
+    1716,
+    375,
     117,
-    42
+    41
    ]
   },
   "hip_mid_ground": {
    "anchor": [
-    -139,
+    -140,
     13
    ],
    "blend": "multiply",
@@ -2781,15 +2781,15 @@
    "of": "hip_mid",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1124,
+    1352,
     282,
-    87,
+    86,
     47
    ]
   },
   "rx_cap_end_ground": {
    "anchor": [
-    -217,
+    -219,
     -61
    ],
    "blend": "multiply",
@@ -2799,15 +2799,15 @@
    "of": "rx_cap_end",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    560,
-    500,
-    75,
+    1939,
+    459,
+    73,
     34
    ]
   },
   "rx_cap_ground": {
    "anchor": [
-    -218,
+    -220,
     -61
    ],
    "blend": "multiply",
@@ -2817,9 +2817,9 @@
    "of": "rx_cap",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    113,
-    568,
-    63,
+    1490,
+    530,
+    62,
     27
    ]
   },
@@ -2835,7 +2835,7 @@
    "of": "rx_eave_end",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1031,
+    921,
     0,
     149,
     61
@@ -2843,7 +2843,7 @@
   },
   "rx_eave_ground": {
    "anchor": [
-    -131,
+    -132,
     43
    ],
    "blend": "multiply",
@@ -2853,9 +2853,9 @@
    "of": "rx_eave",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1447,
-    461,
-    81,
+    589,
+    459,
+    80,
     35
    ]
   },
@@ -2871,7 +2871,7 @@
    "of": "rx_end",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    500,
+    282,
     177,
     135,
     53
@@ -2889,9 +2889,9 @@
    "of": "rx_mid2",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1211,
+    1238,
     282,
-    115,
+    114,
     47
    ]
   },
@@ -2907,16 +2907,16 @@
    "of": "rx_mid",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1326,
+    1124,
     282,
-    115,
+    114,
     47
    ]
   },
   "rx_peak_end_ground": {
    "anchor": [
     -171,
-    -25
+    -26
    ],
    "blend": "multiply",
    "ground": true,
@@ -2925,15 +2925,15 @@
    "of": "rx_peak_end",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    993,
-    376,
-    103,
-    42
+    1295,
+    375,
+    102,
+    41
    ]
   },
   "rx_peak_ground": {
    "anchor": [
-    -171,
+    -172,
     -25
    ],
    "blend": "multiply",
@@ -2943,15 +2943,15 @@
    "of": "rx_peak",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    834,
-    461,
-    93,
+    499,
+    459,
+    90,
     36
    ]
   },
   "ry_cap_end_ground": {
    "anchor": [
-    -207,
+    -209,
     -62
    ],
    "blend": "multiply",
@@ -2961,16 +2961,16 @@
    "of": "ry_cap_end",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    629,
-    535,
-    75,
-    32
+    413,
+    530,
+    70,
+    31
    ]
   },
   "ry_cap_ground": {
    "anchor": [
-    -219,
-    -61
+    -221,
+    -62
    ],
    "blend": "multiply",
    "ground": true,
@@ -2979,16 +2979,16 @@
    "of": "ry_cap",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    424,
-    568,
-    61,
-    26
+    288,
+    562,
+    60,
+    25
    ]
   },
   "ry_eave_end_ground": {
    "anchor": [
     -98,
-    43
+    42
    ],
    "blend": "multiply",
    "ground": true,
@@ -2997,7 +2997,7 @@
    "of": "ry_eave_end",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1180,
+    1070,
     0,
     84,
     60
@@ -3015,7 +3015,7 @@
    "of": "ry_eave",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    825,
+    568,
     120,
     71,
     55
@@ -3041,7 +3041,7 @@
   },
   "ry_mid2_ground": {
    "anchor": [
-    -151,
+    -152,
     12
    ],
    "blend": "multiply",
@@ -3051,7 +3051,7 @@
    "of": "ry_mid2",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    757,
+    656,
     330,
     74,
     45
@@ -3059,7 +3059,7 @@
   },
   "ry_mid_ground": {
    "anchor": [
-    -151,
+    -152,
     12
    ],
    "blend": "multiply",
@@ -3069,7 +3069,7 @@
    "of": "ry_mid",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    831,
+    582,
     330,
     74,
     45
@@ -3087,16 +3087,16 @@
    "of": "ry_peak_end",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    131,
-    421,
-    82,
-    40
+    1633,
+    375,
+    83,
+    41
    ]
   },
   "ry_peak_ground": {
    "anchor": [
     -185,
-    -27
+    -26
    ],
    "blend": "multiply",
    "ground": true,
@@ -3105,15 +3105,33 @@
    "of": "ry_peak",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1481,
-    500,
+    143,
+    496,
     69,
-    33
+    34
+   ]
+  },
+  "val_corner_ground": {
+   "anchor": [
+    -148,
+    14
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "val_corner",
+   "page": "roofs_shallow_clay_shadow.png",
+   "rect": [
+    654,
+    562,
+    25,
+    11
    ]
   },
   "val_mid_ground": {
    "anchor": [
-    -152,
+    -153,
     12
    ],
    "blend": "multiply",
@@ -3123,15 +3141,15 @@
    "of": "val_mid",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    1616,
-    282,
+    730,
+    330,
     98,
-    46
+    45
    ]
   },
   "val_top_ground": {
    "anchor": [
-    -152,
+    -153,
     11
    ],
    "blend": "multiply",
@@ -3141,9 +3159,9 @@
    "of": "val_top",
    "page": "roofs_shallow_clay_shadow.png",
    "rect": [
-    197,
-    376,
-    69,
+    0,
+    375,
+    68,
     44
    ]
   }

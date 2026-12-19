@@ -6,8 +6,8 @@
  "pages": [
   [
    "roofs_steep_thatch_glow.png",
-   363,
-   65
+   362,
+   52
   ]
  ],
  "pieces": {
@@ -21,16 +21,16 @@
    "overlay": true,
    "page": "roofs_steep_thatch_glow.png",
    "rect": [
-    284,
+    283,
     0,
     79,
-    47
+    39
    ]
   },
   "dormer2_y_glow": {
    "anchor": [
-    57,
-    292
+    56,
+    293
    ],
    "kind": "roof_cell",
    "of": "dormer2_y",
@@ -39,14 +39,14 @@
    "rect": [
     204,
     0,
-    80,
-    48
+    79,
+    40
    ]
   },
   "dormer_x_glow": {
    "anchor": [
     27,
-    305
+    303
    ],
    "kind": "roof_cell",
    "of": "dormer_x",
@@ -56,7 +56,7 @@
     0,
     0,
     102,
-    65
+    52
    ]
   },
   "dormer_y_glow": {
@@ -72,7 +72,7 @@
     102,
     0,
     102,
-    63
+    52
    ]
   }
  },

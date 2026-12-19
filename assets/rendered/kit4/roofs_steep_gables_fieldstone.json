@@ -6,368 +6,368 @@
  "pages": [
   [
    "roofs_steep_gables_fieldstone.png",
-   1981,
-   391
+   1870,
+   311
   ]
  ],
  "pieces": {
   "gx_dn0": {
    "anchor": [
-    44,
-    281
+    43,
+    276
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    1726,
+    1519,
     0,
-    86,
-    121
+    109,
+    114
    ],
    "shadow": true
   },
   "gx_dn1": {
    "anchor": [
-    41,
-    275
+    29,
+    272
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    1037,
+    990,
     0,
-    86,
-    193
+    73,
+    189
    ],
    "shadow": true
   },
   "gx_dn2": {
    "anchor": [
-    42,
-    274
+    30,
+    272
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    345,
+    384,
     0,
-    87,
-    270
+    74,
+    267
    ],
    "shadow": true
   },
   "gx_flat1": {
    "anchor": [
-    41,
-    228
+    37,
+    237
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    1468,
+    1291,
     0,
-    86,
-    146
+    81,
+    154
    ],
    "shadow": true
   },
   "gx_flat2": {
    "anchor": [
-    42,
-    228
+    38,
+    237
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    950,
+    605,
     0,
-    87,
-    224
+    82,
+    233
    ],
    "shadow": true
   },
   "gx_flat3": {
    "anchor": [
-    41,
-    228
+    37,
+    237
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    87,
     0,
-    86,
-    302
+    0,
+    81,
+    311
    ],
    "shadow": true
   },
   "gx_pk0": {
    "anchor": [
-    41,
-    250
+    29,
+    249
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
+    1797,
     0,
-    303,
-    83,
-    88
+    73,
+    87
    ],
    "shadow": true
   },
   "gx_pk1": {
    "anchor": [
-    42,
-    250
+    30,
+    249
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    1296,
+    1063,
     0,
-    87,
-    168
+    74,
+    166
    ],
    "shadow": true
   },
   "gx_pk2": {
    "anchor": [
-    42,
-    250
+    29,
+    249
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    518,
+    532,
     0,
-    86,
-    246
+    73,
+    244
    ],
    "shadow": true
   },
   "gx_up0": {
    "anchor": [
-    41,
-    308
-   ],
-   "kind": "roof_cell",
-   "page": "roofs_steep_gables_fieldstone.png",
-   "rect": [
-    1383,
-    0,
-    85,
-    146
-   ],
-   "shadow": true
-  },
-  "gx_up1": {
-   "anchor": [
-    42,
-    308
-   ],
-   "kind": "roof_cell",
-   "page": "roofs_steep_gables_fieldstone.png",
-   "rect": [
-    691,
-    0,
-    86,
-    226
-   ],
-   "shadow": true
-  },
-  "gx_up2": {
-   "anchor": [
-    42,
+    29,
     305
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    259,
+    1372,
     0,
-    86,
-    301
+    73,
+    143
+   ],
+   "shadow": true
+  },
+  "gx_up1": {
+   "anchor": [
+    30,
+    306
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_gables_fieldstone.png",
+   "rect": [
+    769,
+    0,
+    74,
+    223
+   ],
+   "shadow": true
+  },
+  "gx_up2": {
+   "anchor": [
+    30,
+    304
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_gables_fieldstone.png",
+   "rect": [
+    236,
+    0,
+    74,
+    299
    ],
    "shadow": true
   },
   "gy_dn0": {
    "anchor": [
-    42,
-    280
-   ],
-   "kind": "roof_cell",
-   "page": "roofs_steep_gables_fieldstone.png",
-   "rect": [
-    1812,
-    0,
-    86,
-    119
-   ],
-   "shadow": true
-  },
-  "gy_dn1": {
-   "anchor": [
-    45,
-    275
-   ],
-   "kind": "roof_cell",
-   "page": "roofs_steep_gables_fieldstone.png",
-   "rect": [
-    1123,
-    0,
-    87,
-    193
-   ],
-   "shadow": true
-  },
-  "gy_dn2": {
-   "anchor": [
-    45,
+    66,
     274
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    432,
+    1628,
     0,
-    86,
-    270
+    96,
+    114
+   ],
+   "shadow": true
+  },
+  "gy_dn1": {
+   "anchor": [
+    44,
+    272
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_gables_fieldstone.png",
+   "rect": [
+    916,
+    0,
+    74,
+    190
+   ],
+   "shadow": true
+  },
+  "gy_dn2": {
+   "anchor": [
+    44,
+    272
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_gables_fieldstone.png",
+   "rect": [
+    310,
+    0,
+    74,
+    268
    ],
    "shadow": true
   },
   "gy_flat1": {
    "anchor": [
-    45,
-    228
-   ],
-   "kind": "roof_cell",
-   "page": "roofs_steep_gables_fieldstone.png",
-   "rect": [
-    1640,
-    0,
-    86,
-    146
-   ],
-   "shadow": true
-  },
-  "gy_flat2": {
-   "anchor": [
-    45,
-    228
-   ],
-   "kind": "roof_cell",
-   "page": "roofs_steep_gables_fieldstone.png",
-   "rect": [
-    864,
-    0,
-    86,
-    225
-   ],
-   "shadow": true
-  },
-  "gy_flat3": {
-   "anchor": [
-    45,
-    228
-   ],
-   "kind": "roof_cell",
-   "page": "roofs_steep_gables_fieldstone.png",
-   "rect": [
-    0,
-    0,
-    87,
-    303
-   ],
-   "shadow": true
-  },
-  "gy_pk0": {
-   "anchor": [
-    42,
-    251
-   ],
-   "kind": "roof_cell",
-   "page": "roofs_steep_gables_fieldstone.png",
-   "rect": [
-    1898,
-    0,
-    83,
-    89
-   ],
-   "shadow": true
-  },
-  "gy_pk1": {
-   "anchor": [
-    45,
-    251
+    44,
+    237
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
     1210,
     0,
-    86,
-    169
+    81,
+    155
+   ],
+   "shadow": true
+  },
+  "gy_flat2": {
+   "anchor": [
+    44,
+    237
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_gables_fieldstone.png",
+   "rect": [
+    687,
+    0,
+    82,
+    233
+   ],
+   "shadow": true
+  },
+  "gy_flat3": {
+   "anchor": [
+    44,
+    237
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_gables_fieldstone.png",
+   "rect": [
+    81,
+    0,
+    82,
+    311
+   ],
+   "shadow": true
+  },
+  "gy_pk0": {
+   "anchor": [
+    44,
+    249
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_gables_fieldstone.png",
+   "rect": [
+    1724,
+    0,
+    73,
+    88
+   ],
+   "shadow": true
+  },
+  "gy_pk1": {
+   "anchor": [
+    44,
+    249
+   ],
+   "kind": "roof_cell",
+   "page": "roofs_steep_gables_fieldstone.png",
+   "rect": [
+    1137,
+    0,
+    73,
+    166
    ],
    "shadow": true
   },
   "gy_pk2": {
    "anchor": [
-    45,
-    250
+    44,
+    249
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    604,
+    458,
     0,
-    87,
-    246
+    74,
+    245
    ],
    "shadow": true
   },
   "gy_up0": {
    "anchor": [
-    45,
-    308
+    44,
+    305
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    1554,
+    1445,
     0,
-    86,
-    146
+    74,
+    143
    ],
    "shadow": true
   },
   "gy_up1": {
    "anchor": [
-    45,
-    308
+    44,
+    305
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    777,
+    843,
     0,
-    87,
-    226
+    73,
+    223
    ],
    "shadow": true
   },
   "gy_up2": {
    "anchor": [
-    45,
-    306
+    44,
+    304
    ],
    "kind": "roof_cell",
    "page": "roofs_steep_gables_fieldstone.png",
    "rect": [
-    173,
+    163,
     0,
-    86,
-    302
+    73,
+    300
    ],
    "shadow": true
   }

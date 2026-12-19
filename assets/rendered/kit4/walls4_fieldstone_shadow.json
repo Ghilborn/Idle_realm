@@ -10,14 +10,14 @@
  "pages": [
   [
    "walls4_fieldstone_shadow.png",
-   1935,
-   78
+   2045,
+   109
   ]
  ],
  "pieces": {
   "interior_door_L_ground": {
    "anchor": [
-    7,
+    16,
     27
    ],
    "blend": "multiply",
@@ -27,15 +27,15 @@
    "of": "interior_door_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1360,
-    0,
-    142,
+    939,
+    47,
+    151,
     37
    ]
   },
   "interior_door_R_ground": {
    "anchor": [
-    14,
+    22,
     27
    ],
    "blend": "multiply",
@@ -45,15 +45,15 @@
    "of": "interior_door_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1502,
-    0,
-    149,
-    37
+    624,
+    47,
+    158,
+    38
    ]
   },
   "interior_plain_L_ground": {
    "anchor": [
-    7,
+    20,
     27
    ],
    "blend": "multiply",
@@ -63,15 +63,15 @@
    "of": "interior_plain_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    0,
-    42,
-    142,
-    36
+    157,
+    47,
+    155,
+    38
    ]
   },
   "interior_plain_R_ground": {
    "anchor": [
-    6,
+    22,
     27
    ],
    "blend": "multiply",
@@ -81,15 +81,15 @@
    "of": "interior_plain_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    710,
-    42,
-    142,
-    36
+    1707,
+    0,
+    158,
+    39
    ]
   },
   "interior_window_L_ground": {
    "anchor": [
-    7,
+    19,
     27
    ],
    "blend": "multiply",
@@ -99,15 +99,15 @@
    "of": "interior_window_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    142,
-    42,
-    142,
-    36
+    312,
+    47,
+    154,
+    38
    ]
   },
   "interior_window_R_ground": {
    "anchor": [
-    7,
+    22,
     27
    ],
    "blend": "multiply",
@@ -117,16 +117,16 @@
    "of": "interior_window_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    852,
-    42,
-    142,
-    36
+    466,
+    47,
+    158,
+    38
    ]
   },
   "plinth_L_ground": {
    "anchor": [
-    22,
-    8
+    21,
+    7
    ],
    "blend": "multiply",
    "ground": true,
@@ -135,16 +135,16 @@
    "of": "plinth_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1672,
-    42,
-    58,
-    19
+    70,
+    85,
+    57,
+    18
    ]
   },
   "plinth_R_ground": {
    "anchor": [
     22,
-    13
+    14
    ],
    "blend": "multiply",
    "ground": true,
@@ -153,15 +153,15 @@
    "of": "plinth_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1387,
-    42,
+    1918,
+    47,
     57,
     25
    ]
   },
   "plinth_corner_ground": {
    "anchor": [
-    12,
+    13,
     9
    ],
    "blend": "multiply",
@@ -171,15 +171,69 @@
    "of": "plinth_corner",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1730,
-    42,
+    127,
+    85,
     40,
-    14
+    15
+   ]
+  },
+  "plinth_corner_inner_ground": {
+   "anchor": [
+    13,
+    7
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "plinth_corner_inner",
+   "page": "walls4_fieldstone_shadow.png",
+   "rect": [
+    167,
+    85,
+    41,
+    15
+   ]
+  },
+  "post_inner_ground": {
+   "anchor": [
+    11,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "post_inner",
+   "page": "walls4_fieldstone_shadow.png",
+   "rect": [
+    1510,
+    47,
+    138,
+    29
+   ]
+  },
+  "post_inner_upper_ground": {
+   "anchor": [
+    -93,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "vertex",
+   "of": "post_inner_upper",
+   "page": "walls4_fieldstone_shadow.png",
+   "rect": [
+    1648,
+    47,
+    132,
+    29
    ]
   },
   "post_outer_ground": {
    "anchor": [
-    -2,
+    11,
     24
    ],
    "blend": "multiply",
@@ -189,10 +243,10 @@
    "of": "post_outer",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1262,
-    42,
-    125,
-    27
+    1242,
+    47,
+    137,
+    29
    ]
   },
   "post_outer_upper_ground": {
@@ -207,15 +261,15 @@
    "of": "post_outer_upper",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1130,
-    42,
-    132,
+    1379,
+    47,
+    131,
     29
    ]
   },
   "stub_door_L_ground": {
    "anchor": [
-    14,
+    30,
     21
    ],
    "blend": "multiply",
@@ -225,15 +279,15 @@
    "of": "stub_door_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    994,
-    42,
-    66,
-    32
+    1090,
+    47,
+    81,
+    37
    ]
   },
   "stub_door_R_ground": {
    "anchor": [
-    19,
+    20,
     17
    ],
    "blend": "multiply",
@@ -243,16 +297,16 @@
    "of": "stub_door_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1060,
-    42,
-    70,
-    29
+    1171,
+    47,
+    71,
+    34
    ]
   },
   "stub_plain_L_ground": {
    "anchor": [
-    6,
-    14
+    19,
+    15
    ],
    "blend": "multiply",
    "ground": true,
@@ -261,16 +315,16 @@
    "of": "stub_plain_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1560,
-    42,
-    56,
-    23
+    1975,
+    47,
+    70,
+    24
    ]
   },
   "stub_plain_R_ground": {
    "anchor": [
-    7,
-    15
+    18,
+    16
    ],
    "blend": "multiply",
    "ground": true,
@@ -279,16 +333,16 @@
    "of": "stub_plain_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1444,
-    42,
-    58,
-    24
+    1780,
+    47,
+    69,
+    26
    ]
   },
   "stub_window_L_ground": {
    "anchor": [
-    6,
-    14
+    19,
+    15
    ],
    "blend": "multiply",
    "ground": true,
@@ -297,16 +351,16 @@
    "of": "stub_window_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1616,
-    42,
-    56,
-    23
+    0,
+    85,
+    70,
+    24
    ]
   },
   "stub_window_R_ground": {
    "anchor": [
-    7,
-    15
+    18,
+    16
    ],
    "blend": "multiply",
    "ground": true,
@@ -315,15 +369,15 @@
    "of": "stub_window_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1502,
-    42,
-    58,
-    24
+    1849,
+    47,
+    69,
+    26
    ]
   },
   "upper_plain_L_ground": {
    "anchor": [
-    -87,
+    -86,
     -54
    ],
    "blend": "multiply",
@@ -333,15 +387,15 @@
    "of": "upper_plain_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    156,
+    645,
     0,
-    148,
+    149,
     40
    ]
   },
   "upper_plain_R_ground": {
    "anchor": [
-    -86,
+    -85,
     -54
    ],
    "blend": "multiply",
@@ -351,9 +405,9 @@
    "of": "upper_plain_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    452,
+    942,
     0,
-    149,
+    150,
     40
    ]
   },
@@ -369,7 +423,7 @@
    "of": "upper_window_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    304,
+    794,
     0,
     148,
     40
@@ -387,7 +441,7 @@
    "of": "upper_window_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    601,
+    1092,
     0,
     148,
     40
@@ -395,8 +449,8 @@
   },
   "wall_door_closed_L_ground": {
    "anchor": [
-    20,
-    27
+    30,
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -405,16 +459,16 @@
    "of": "wall_door_closed_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    749,
+    166,
     0,
-    156,
-    39
+    166,
+    45
    ]
   },
   "wall_door_closed_R_ground": {
    "anchor": [
     21,
-    27
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -423,15 +477,15 @@
    "of": "wall_door_closed_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    905,
+    332,
     0,
     156,
-    39
+    45
    ]
   },
   "wall_door_open_L_ground": {
    "anchor": [
-    21,
+    30,
     30
    ],
    "blend": "multiply",
@@ -443,14 +497,14 @@
    "rect": [
     0,
     0,
-    156,
-    42
+    166,
+    47
    ]
   },
   "wall_door_open_R_ground": {
    "anchor": [
-    21,
-    27
+    22,
+    28
    ],
    "blend": "multiply",
    "ground": true,
@@ -459,15 +513,15 @@
    "of": "wall_door_open_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1061,
+    488,
     0,
     157,
-    39
+    45
    ]
   },
   "wall_plain2_L_ground": {
    "anchor": [
-    6,
+    21,
     27
    ],
    "blend": "multiply",
@@ -477,15 +531,15 @@
    "of": "wall_plain2_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1793,
     0,
-    142,
-    36
+    47,
+    157,
+    38
    ]
   },
   "wall_plain2_R_ground": {
    "anchor": [
-    7,
+    21,
     27
    ],
    "blend": "multiply",
@@ -495,15 +549,15 @@
    "of": "wall_plain2_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    426,
-    42,
-    142,
-    36
+    1396,
+    0,
+    156,
+    39
    ]
   },
   "wall_plain_L_ground": {
    "anchor": [
-    6,
+    21,
     27
    ],
    "blend": "multiply",
@@ -513,15 +567,15 @@
    "of": "wall_plain_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1651,
+    1865,
     0,
-    142,
-    36
+    157,
+    38
    ]
   },
   "wall_plain_R_ground": {
    "anchor": [
-    7,
+    21,
     27
    ],
    "blend": "multiply",
@@ -531,16 +585,16 @@
    "of": "wall_plain_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    284,
-    42,
-    142,
-    36
+    1240,
+    0,
+    156,
+    39
    ]
   },
   "wall_window_L_ground": {
    "anchor": [
-    6,
-    28
+    21,
+    27
    ],
    "blend": "multiply",
    "ground": true,
@@ -549,15 +603,15 @@
    "of": "wall_window_L",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    1218,
-    0,
-    142,
+    782,
+    47,
+    157,
     37
    ]
   },
   "wall_window_R_ground": {
    "anchor": [
-    7,
+    20,
     27
    ],
    "blend": "multiply",
@@ -567,10 +621,10 @@
    "of": "wall_window_R",
    "page": "walls4_fieldstone_shadow.png",
    "rect": [
-    568,
-    42,
-    142,
-    36
+    1552,
+    0,
+    155,
+    39
    ]
   }
  },

@@ -4,34 +4,34 @@
   [
    "stairs4_l.png",
    2041,
-   744
+   745
   ]
  ],
  "pieces": {
   "stairL_stone_nx_l_foot": {
    "anchor": [
-    63,
-    126
+    64,
+    125
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    752,
-    558,
-    125,
+    761,
+    559,
+    127,
     159
    ],
    "shadow": true
   },
   "stairL_stone_nx_l_head": {
    "anchor": [
-    61,
+    62,
     218
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    246,
+    252,
     309,
     129,
     249
@@ -40,15 +40,15 @@
   },
   "stairL_stone_nx_l_turn": {
    "anchor": [
-    59,
+    60,
     163
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1589,
+    1738,
     309,
-    121,
+    122,
     196
    ],
    "shadow": true
@@ -61,9 +61,9 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    251,
-    558,
-    125,
+    127,
+    559,
+    126,
     186
    ],
    "shadow": true
@@ -71,45 +71,45 @@
   "stairL_stone_nx_r_head": {
    "anchor": [
     62,
-    248
+    247
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    764,
+    770,
     0,
     128,
-    282
+    281
    ],
    "shadow": true
   },
   "stairL_stone_nx_r_turn": {
    "anchor": [
-    56,
+    57,
     192
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    861,
+    756,
     309,
-    121,
-    223
+    123,
+    224
    ],
    "shadow": true
   },
   "stairL_stone_ny_l_foot": {
    "anchor": [
-    59,
+    60,
     95
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1869,
-    558,
-    124,
-    125
+    1901,
+    559,
+    126,
+    126
    ],
    "shadow": true
   },
@@ -121,40 +121,40 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1149,
+    1026,
     0,
     129,
-    279
+    280
    ],
    "shadow": true
   },
   "stairL_stone_ny_l_turn": {
    "anchor": [
-    56,
+    57,
     192
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1103,
+    1371,
     309,
-    122,
+    123,
     223
    ],
    "shadow": true
   },
   "stairL_stone_ny_r_foot": {
    "anchor": [
-    62,
-    124
+    64,
+    125
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1371,
-    558,
-    124,
-    154
+    1142,
+    559,
+    127,
+    156
    ],
    "shadow": true
   },
@@ -166,7 +166,7 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    255,
+    387,
     0,
     127,
     309
@@ -175,31 +175,31 @@
   },
   "stairL_stone_ny_r_turn": {
    "anchor": [
-    60,
+    61,
     221
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    375,
-    309,
-    122,
-    249
+    1789,
+    0,
+    123,
+    251
    ],
    "shadow": true
   },
   "stairL_stone_px_l_foot": {
    "anchor": [
-    62,
+    63,
     124
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1248,
-    558,
-    123,
-    154
+    1396,
+    559,
+    127,
+    155
    ],
    "shadow": true
   },
@@ -211,55 +211,55 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    382,
+    258,
     0,
-    128,
-    308
+    129,
+    309
    ],
    "shadow": true
   },
   "stairL_stone_px_l_turn": {
    "anchor": [
-    63,
+    62,
     221
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    123,
+    129,
     309,
     123,
-    249
+    250
    ],
    "shadow": true
   },
   "stairL_stone_px_r_foot": {
    "anchor": [
-    65,
+    66,
     95
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1745,
-    558,
-    124,
-    125
+    1775,
+    559,
+    126,
+    126
    ],
    "shadow": true
   },
   "stairL_stone_px_r_head": {
    "anchor": [
     66,
-    248
+    247
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1020,
+    1413,
     0,
     129,
-    279
+    278
    ],
    "shadow": true
   },
@@ -271,69 +271,69 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1347,
+    1248,
     309,
-    122,
-    222
+    123,
+    223
    ],
    "shadow": true
   },
   "stairL_stone_py_l_foot": {
    "anchor": [
-    65,
-    155
+    66,
+    154
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    376,
-    558,
-    125,
-    186
+    380,
+    559,
+    127,
+    185
    ],
    "shadow": true
   },
   "stairL_stone_py_l_head": {
    "anchor": [
     66,
-    248
+    247
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    892,
+    898,
     0,
     128,
-    282
+    281
    ],
    "shadow": true
   },
   "stairL_stone_py_l_turn": {
    "anchor": [
-    65,
+    66,
     192
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    982,
+    879,
     309,
-    121,
-    223
+    123,
+    224
    ],
    "shadow": true
   },
   "stairL_stone_py_r_foot": {
    "anchor": [
-    62,
-    126
+    63,
+    125
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    877,
-    558,
-    125,
+    888,
+    559,
+    127,
     159
    ],
    "shadow": true
@@ -341,15 +341,15 @@
   "stairL_stone_py_r_head": {
    "anchor": [
     67,
-    219
+    218
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1662,
-    0,
-    128,
-    250
+    381,
+    309,
+    129,
+    249
    ],
    "shadow": true
   },
@@ -361,69 +361,69 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1710,
+    1860,
     309,
-    121,
+    122,
     196
    ],
    "shadow": true
   },
   "stairL_wood_nx_l_foot": {
    "anchor": [
-    63,
-    126
+    64,
+    125
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    501,
-    558,
-    125,
+    507,
+    559,
+    127,
     159
    ],
    "shadow": true
   },
   "stairL_wood_nx_l_head": {
    "anchor": [
-    61,
-    219
+    62,
+    218
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1534,
+    1912,
     0,
-    128,
+    129,
     250
    ],
    "shadow": true
   },
   "stairL_wood_nx_l_turn": {
    "anchor": [
-    59,
+    60,
     163
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1469,
+    1494,
     309,
-    120,
+    122,
     196
    ],
    "shadow": true
   },
   "stairL_wood_nx_r_foot": {
    "anchor": [
-    60,
-    155
+    61,
+    154
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
     0,
-    558,
-    125,
+    559,
+    127,
     186
    ],
    "shadow": true
@@ -431,30 +431,30 @@
   "stairL_wood_nx_r_head": {
    "anchor": [
     62,
-    248
+    247
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    510,
+    514,
     0,
-    127,
-    282
+    128,
+    281
    ],
    "shadow": true
   },
   "stairL_wood_nx_r_turn": {
    "anchor": [
-    56,
+    57,
     192
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    619,
+    510,
     309,
-    121,
-    223
+    123,
+    224
    ],
    "shadow": true
   },
@@ -466,106 +466,106 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1620,
-    558,
-    125,
-    125
+    1649,
+    559,
+    126,
+    126
    ],
    "shadow": true
   },
   "stairL_wood_ny_l_head": {
    "anchor": [
-    62,
+    63,
     247
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1407,
+    1284,
     0,
-    127,
+    129,
     278
    ],
    "shadow": true
   },
   "stairL_wood_ny_l_turn": {
    "anchor": [
-    56,
+    57,
     192
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1225,
+    1125,
     309,
-    122,
-    222
+    123,
+    223
    ],
    "shadow": true
   },
   "stairL_wood_ny_r_foot": {
    "anchor": [
-    61,
-    124
+    64,
+    125
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1002,
-    558,
-    123,
-    155
+    1015,
+    559,
+    127,
+    156
    ],
    "shadow": true
   },
   "stairL_wood_ny_r_head": {
    "anchor": [
-    61,
+    62,
     277
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    127,
+    129,
     0,
-    128,
+    129,
     309
    ],
    "shadow": true
   },
   "stairL_wood_ny_r_turn": {
    "anchor": [
-    60,
-    221
+    61,
+    222
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
+    1665,
     0,
-    309,
-    123,
-    249
+    124,
+    251
    ],
    "shadow": true
   },
   "stairL_wood_px_l_foot": {
    "anchor": [
-    62,
+    63,
     124
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1125,
-    558,
-    123,
-    154
+    1269,
+    559,
+    127,
+    155
    ],
    "shadow": true
   },
   "stairL_wood_px_l_head": {
    "anchor": [
-    66,
+    67,
     277
    ],
    "kind": "cell",
@@ -573,23 +573,23 @@
    "rect": [
     0,
     0,
-    127,
+    129,
     309
    ],
    "shadow": true
   },
   "stairL_wood_px_l_turn": {
    "anchor": [
-    63,
-    221
+    62,
+    222
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1790,
+    1542,
     0,
     123,
-    249
+    251
    ],
    "shadow": true
   },
@@ -601,10 +601,10 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1495,
-    558,
-    125,
-    125
+    1523,
+    559,
+    126,
+    126
    ],
    "shadow": true
   },
@@ -616,7 +616,7 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1278,
+    1155,
     0,
     129,
     278
@@ -631,9 +631,9 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    497,
+    1002,
     309,
-    122,
+    123,
     223
    ],
    "shadow": true
@@ -641,59 +641,59 @@
   "stairL_wood_py_l_foot": {
    "anchor": [
     66,
-    155
+    154
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    125,
-    558,
-    126,
-    186
+    253,
+    559,
+    127,
+    185
    ],
    "shadow": true
   },
   "stairL_wood_py_l_head": {
    "anchor": [
-    65,
-    248
+    66,
+    247
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    637,
+    642,
     0,
-    127,
-    282
+    128,
+    281
    ],
    "shadow": true
   },
   "stairL_wood_py_l_turn": {
    "anchor": [
-    65,
+    66,
     192
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    740,
+    633,
     309,
-    121,
-    223
+    123,
+    224
    ],
    "shadow": true
   },
   "stairL_wood_py_r_foot": {
    "anchor": [
-    62,
-    126
+    63,
+    125
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    626,
-    558,
-    126,
+    634,
+    559,
+    127,
     159
    ],
    "shadow": true
@@ -706,25 +706,25 @@
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1913,
     0,
-    128,
-    249
+    309,
+    129,
+    250
    ],
    "shadow": true
   },
   "stairL_wood_py_r_turn": {
    "anchor": [
-    61,
+    62,
     163
    ],
    "kind": "cell",
    "page": "stairs4_l.png",
    "rect": [
-    1831,
+    1616,
     309,
-    120,
-    195
+    122,
+    196
    ],
    "shadow": true
   }

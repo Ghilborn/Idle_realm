@@ -7,7 +7,8 @@ hand slides UP the handle as the pick is lifted (leverage) and DOWN to meet the 
 rises over the right shoulder, a short cocked hold at the top (anticipation), then a fast accelerating arc: the trunk folds,
 the knees drop and the right shoulder comes through; the point lands at full speed and stops dead in the rock (impact), a
 small settle, the pick is levered free and lifted high behind the shoulder with the trunk coiled back (windup), a held
-top, then a swing that starts slowly and speeds up all the way into the rock. 30 frames at 24 fps (1.25 s) loop.
+top (19 frames from the rock to the top), then an 8-frame blow led by the hips and trunk that speeds up every frame
+into the rock. 30 frames at 24 fps (1.25 s) loop.
 """
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,16 +38,22 @@ def Hd(y, z, x=0.0):
 # Hc: centre between the hands, relative to the mid-shoulder point (design metres, scaled by the arm length); H handle dir
 K = {
     0:  dict(Hc=(-0.04, -0.55, -0.43), H=Hd(-0.97, -0.24), sR=-0.02, lean=34, yaw=8, dip=0.11, hy=0.08, hp=22, rcr=0.02, rcf=0.18, lcr=0.0, lcf=0.18),
-    3:  dict(Hc=(-0.04, -0.55, -0.42), H=Hd(-0.97, -0.24), sR=-0.02, lean=35, yaw=8, dip=0.115, hy=0.082, hp=23, rcr=0.02, rcf=0.18, lcr=0.0, lcf=0.18),
-    7:  dict(Hc=(-0.06, -0.50, -0.22), H=Hd(-0.70, 0.71), sR=0.12, lean=24, yaw=2, dip=0.07, hy=0.05, hp=15, rcr=0.10, rcf=0.10, lcr=0.04, lcf=0.12),
-    12: dict(Hc=(-0.12, -0.33, 0.04), H=Hd(-0.06, 1.0, -0.04), sR=0.22, lean=8, yaw=-12, dip=0.025, hy=0.015, hp=8, rcr=0.24, rcf=0.0, lcr=0.12, lcf=0.10),
-    17: dict(Hc=(-0.19, -0.13, 0.27), H=Hd(0.78, 0.60, -0.08), sR=0.25, lean=-3, yaw=-24, dip=0.014, hy=-0.01, hp=2, rcr=0.33, rcf=-0.06, lcr=0.20, lcf=0.04),
-    20: dict(Hc=(-0.21, -0.10, 0.30), H=Hd(0.90, 0.42, -0.08), sR=0.25, lean=-6, yaw=-30, dip=0.016, hy=-0.015, hp=1, rcr=0.36, rcf=-0.08, lcr=0.22, lcf=0.03),
-    23: dict(Hc=(-0.19, -0.17, 0.26), H=Hd(0.64, 0.77, -0.06), sR=0.24, lean=1, yaw=-22, dip=0.022, hy=0.005, hp=4, rcr=0.30, rcf=-0.03, lcr=0.17, lcf=0.06),
-    26: dict(Hc=(-0.12, -0.36, 0.06), H=Hd(-0.34, 0.94, -0.02), sR=0.15, lean=14, yaw=-6, dip=0.045, hy=0.03, hp=11, rcr=0.16, rcf=0.07, lcr=0.07, lcf=0.11),
-    28: dict(Hc=(-0.07, -0.53, -0.20), H=Hd(-0.94, 0.34), sR=0.05, lean=27, yaw=4, dip=0.09, hy=0.06, hp=18, rcr=0.06, rcf=0.15, lcr=0.02, lcf=0.16),
+    # the rebound off the rock, then one slow-in / slow-out lift that eases into a held top
+    2:  dict(Hc=(-0.04, -0.55, -0.37), H=Hd(-0.95, -0.18), sR=-0.02, lean=33, yaw=8, dip=0.108, hy=0.078, hp=22, rcr=0.02, rcf=0.18, lcr=0.0, lcf=0.18),
+    6:  dict(Hc=(-0.072, -0.515, -0.358), H=Hd(-0.999, 0.05), sR=0.01, lean=27.9, yaw=2.3, dip=0.096, hy=0.066, hp=18.9, rcr=0.071, rcf=0.141, lcr=0.033, lcf=0.158),
+    10: dict(Hc=(-0.155, -0.47, -0.171), H=Hd(-0.68, 0.73), sR=0.10, lean=16.8, yaw=-8, dip=0.071, hy=0.04, hp=13.2, rcr=0.163, rcf=0.071, lcr=0.092, lcf=0.117),
+    14: dict(Hc=(-0.251, -0.36, 0.045), H=Hd(0.13, 0.99, -0.08), sR=0.18, lean=4.5, yaw=-19.4, dip=0.043, hy=0.012, hp=6.9, rcr=0.265, rcf=-0.007, lcr=0.158, lcf=0.072),
+    18: dict(Hc=(-0.334, -0.228, 0.232), H=Hd(0.78, 0.62, -0.14), sR=0.24, lean=-5, yaw=-28, dip=0.02, hy=-0.01, hp=2, rcr=0.343, rcf=-0.067, lcr=0.209, lcf=0.038),
+    21: dict(Hc=(-0.355, -0.205, 0.288), H=Hd(0.90, 0.435, -0.15), sR=0.25, lean=-7, yaw=-30, dip=0.016, hy=-0.015, hp=1, rcr=0.36, rcf=-0.08, lcr=0.22, lcf=0.03),
+    # the top: hands above the right ear, chest up, weight back; held
+    23: dict(Hc=(-0.36, -0.20, 0.29), H=Hd(0.90, 0.42, -0.15), sR=0.25, lean=-7, yaw=-30, dip=0.016, hy=-0.015, hp=1, rcr=0.36, rcf=-0.08, lcr=0.22, lcf=0.03),
+    # the blow (7 frames): the hands drop first while the head lags back, the hips lead, then the head whips into the rock
+    25: dict(Hc=(-0.34, -0.27, 0.22), H=Hd(0.86, 0.49, -0.13), sR=0.234, lean=5, yaw=-20, dip=0.055, hy=0.015, hp=6, rcr=0.34, rcf=-0.064, lcr=0.207, lcf=0.039),
+    27: dict(Hc=(-0.24, -0.38, 0.12), H=Hd(0.24, 0.97, -0.08), sR=0.17, lean=19, yaw=-8, dip=0.08, hy=0.045, hp=13, rcr=0.26, rcf=-0.002, lcr=0.154, lcf=0.075),
+    28: dict(Hc=(-0.15, -0.46, -0.02), H=Hd(-0.34, 0.94, -0.04), sR=0.115, lean=26, yaw=-1, dip=0.095, hy=0.06, hp=17, rcr=0.19, rcf=0.05, lcr=0.11, lcf=0.105),
+    29: dict(Hc=(-0.07, -0.53, -0.20), H=Hd(-0.88, 0.47), sR=0.05, lean=29.9, yaw=4.2, dip=0.101, hy=0.07, hp=20, rcr=0.105, rcf=0.115, lcr=0.055, lcf=0.143),
 }
-FLAGS = {0: 'impact', 3: 'hold', 20: 'hold'}
+FLAGS = {0: 'impact', 2: 'hold', 21: 'hold', 23: 'hold'}
 T = core.Track(K, N, FLAGS, cyclic=True)
 
 
@@ -64,11 +71,11 @@ frames = []
 for f in range(N):
     kk, H, F, O = design(f)
     P = rig.pose(); st.body(P, kk, FEET)
-    frames.append(dict(P=P, O=O, H=H, F=F, wO=(1200.0 if f in (0, 1, 2, 3) else 300.0)))
+    frames.append(dict(P=P, O=O, H=H, F=F, wO=(1200.0 if f in (0, 1, 2) else 300.0)))
 grips = lambda f: {'Right': T.get(f, 'sR'), 'Left': SL}
 item_pts = [-0.15, 0.0, 0.15, 0.3, 0.45, 0.6]
 st.arm_margin = 0.03 if SEX == 'male' else 0.015      # the male mesh is fuller than his body proxy
-sol = core.solve_shaft_frames(st, frames, item_pts, grips, strike=(0, 1, 2, 3))
+sol = core.solve_shaft_frames(st, frames, item_pts, grips, strike=(0, 1, 2), order=list(range(23, N)) + list(range(0, 23)), cyclic=True)   # start at the held top
 # ---------------------------------------------------------------- key, props, rock from the impact
 pick = core.voxmesh.build('pickaxe', 'pickaxe')
 rig.new_action('mine_scratch', N)
@@ -80,11 +87,11 @@ for f, (P, O, x) in enumerate(sol):
     MATS.append(M)
 tip = MATS[0] @ Vector((TIP_F, 0, HEAD_T))
 print('TIP at impact', tuple(round(v, 3) for v in tip))
-bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.28 * st.S, location=(tip.x, tip.y - 0.10 * st.S, tip.z - 0.26 * st.S))
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.28 * st.S, location=(tip.x, tip.y - 0.10 * st.S, tip.z - 0.22 * st.S))
 rock = bpy.context.object; rock.name = 'rock'; rock.scale = (1.25, 1.0, 0.95)
 rk.material(rock, (0.38, 0.36, 0.34, 1))
 bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 0, 0)); rk.material(bpy.context.object, (0.25, 0.24, 0.22, 1))
 summ = core.save_clip(st, 'mine_scratch', OUT, N, {'pickaxe': MATS}, extra={'rock': [list(rock.location), list(rock.scale), 0.28 * st.S]},
                       planted={s: FEET[s][0] for s in rk.SIDES}, standing=True, solids=[pick], strike=(0, 1, 2, 3), strict_item=pick)
 if MODE == 'sheet':
-    core.render_sheet(st, os.path.join(OUT, '%s_mine_scratch_sheet.png' % SEX), [0, 3, 7, 12, 17, 20, 22, 23, 24, 25, 26, 27, 28, 29], core.views('mine'))
+    core.render_sheet(st, os.path.join(OUT, '%s_mine_scratch_sheet.png' % SEX), [0, 2, 6, 10, 14, 18, 21, 23, 25, 26, 27, 28, 29], core.views('mine'))

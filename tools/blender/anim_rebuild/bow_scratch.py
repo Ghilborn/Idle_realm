@@ -38,16 +38,23 @@ for s in FEET:
 K = {
     0:  dict(rdy=1.00, sw=-24, df=0.0, el=55, push=0.0, tilt=0, cant=40, relx=0.0, lean=3, yaw=24, dip=0.01, hp=10, hyaw=58, rcr=0.0, rcf=0.06, lcr=0.0, lcf=0.06, open=0.0),
     4:  dict(rdy=1.00, sw=-23, df=0.0, el=54, push=0.0, tilt=0, cant=38, relx=0.0, lean=3, yaw=23, dip=0.01, hp=9, hyaw=60, rcr=0.0, rcf=0.06, lcr=0.0, lcf=0.06, open=0.0),
-    11: dict(rdy=0.55, sw=-22, df=0.16, el=18, push=0.0, tilt=0, cant=10, relx=0.0, lean=3, yaw=14, dip=0.015, hp=3, hyaw=63, rcr=0.04, rcf=0.10, lcr=-0.02, lcf=0.04, open=0.0),
-    15: dict(rdy=0.15, sw=-6, df=0.70, el=4, push=0.0, tilt=0, cant=5, relx=0.0, lean=3, yaw=9, dip=0.015, hp=1, hyaw=65, rcr=0.05, rcf=-0.02, lcr=-0.03, lcf=0.01, open=0.0),
+    # set-up: the bow arm rises toward the target while the string hand comes up and hooks the string (no draw yet)
+    10: dict(rdy=0.00, sw=-12, df=0.0, el=24, push=0.0, tilt=0, cant=10, relx=0.0, lean=3, yaw=12, dip=0.015, hp=3, hyaw=63, rcr=0.02, rcf=0.08, lcr=-0.02, lcf=0.04, open=0.0),
+    # draw: straight back along the arrow line to the jaw, the shoulder blade pulling back, easing into the anchor
+    15: dict(rdy=0.00, sw=-3, df=0.62, el=3, push=0.0, tilt=0, cant=5, relx=0.0, lean=3, yaw=8, dip=0.015, hp=1, hyaw=65, rcr=0.03, rcf=-0.04, lcr=-0.03, lcf=0.01, open=0.0),
     19: dict(rdy=0.00, sw=0, df=1.0, el=0, push=0.0, tilt=0, cant=4, relx=0.0, lean=3, yaw=6, dip=0.015, hp=0, hyaw=66, rcr=-0.03, rcf=-0.10, lcr=-0.04, lcf=0.0, open=0.0),
-    30: dict(rdy=0.00, sw=0, df=1.015, el=0, push=0.0, tilt=0, cant=4, relx=0.0, lean=3, yaw=6, dip=0.015, hp=0, hyaw=66, rcr=-0.03, rcf=-0.12, lcr=-0.04, lcf=0.0, open=0.0),
-    32: dict(rdy=0.00, sw=0, df=1.015, el=-1, push=0.035, tilt=10, cant=4, relx=0.08, lean=2, yaw=5, dip=0.015, hp=0, hyaw=66, rcr=0.05, rcf=-0.16, lcr=-0.04, lcf=0.0, open=1.0),
-    36: dict(rdy=0.00, sw=0, df=1.015, el=-1, push=0.03, tilt=24, cant=4, relx=0.09, lean=2, yaw=5, dip=0.015, hp=0, hyaw=66, rcr=0.05, rcf=-0.16, lcr=-0.04, lcf=0.0, open=1.0),
-    40: dict(rdy=0.45, sw=-18, df=0.2, el=20, push=0.0, tilt=12, cant=22, relx=0.0, lean=2, yaw=16, dip=0.012, hp=5, hyaw=62, rcr=0.02, rcf=0.03, lcr=0.0, lcf=0.04, open=0.4),
+    25: dict(rdy=0.00, sw=0.2, df=1.018, el=0.3, push=0.002, tilt=0, cant=4, relx=0.0, lean=3.2, yaw=6, dip=0.016, hp=0, hyaw=66, rcr=-0.03, rcf=-0.11, lcr=-0.04, lcf=0.0, open=0.0),
+    30: dict(rdy=0.00, sw=0, df=1.035, el=0, push=0.0, tilt=0, cant=4, relx=0.0, lean=3, yaw=6, dip=0.015, hp=0, hyaw=66, rcr=-0.03, rcf=-0.12, lcr=-0.04, lcf=0.0, open=0.0),
+    # release: the string hand snaps back along the jaw past the ear, the bow hand pushes through and the bow tips forward
+    31: dict(rdy=0.00, sw=0, df=1.015, el=-0.7, push=0.03, tilt=6, cant=4, relx=0.12, lean=2.5, yaw=5.5, dip=0.015, hp=0, hyaw=66, rcr=0.03, rcf=-0.15, lcr=-0.04, lcf=0.0, open=1.0),
+    33: dict(rdy=0.00, sw=0, df=1.015, el=-1.5, push=0.04, tilt=14, cant=4, relx=0.17, lean=2, yaw=5, dip=0.015, hp=0, hyaw=66, rcr=0.05, rcf=-0.16, lcr=-0.04, lcf=0.0, open=1.0),
+    36: dict(rdy=0.00, sw=0, df=1.015, el=-2.5, push=0.035, tilt=22, cant=4, relx=0.19, lean=2, yaw=5, dip=0.015, hp=0, hyaw=66, rcr=0.05, rcf=-0.16, lcr=-0.04, lcf=0.0, open=1.0),
+    38: dict(rdy=0.05, sw=-3, df=0.9, el=4, push=0.02, tilt=22, cant=8, relx=0.12, lean=2, yaw=7, dip=0.014, hp=1, hyaw=65, rcr=0.04, rcf=-0.10, lcr=-0.03, lcf=0.01, open=0.8),
+    41: dict(rdy=0.35, sw=-18, df=0.2, el=22, push=0.0, tilt=12, cant=22, relx=0.0, lean=2, yaw=16, dip=0.012, hp=5, hyaw=62, rcr=0.02, rcf=0.03, lcr=0.0, lcf=0.04, open=0.4),
+    43: dict(rdy=0.88, sw=-22, df=0.03, el=48, push=0.0, tilt=3, cant=34, relx=0.0, lean=2.8, yaw=22, dip=0.011, hp=8.5, hyaw=60, rcr=0.0, rcf=0.06, lcr=0.0, lcf=0.06, open=0.1),
     45: dict(rdy=1.00, sw=-23, df=0.0, el=54, push=0.0, tilt=0, cant=38, relx=0.0, lean=3, yaw=23, dip=0.01, hp=9, hyaw=60, rcr=0.0, rcf=0.06, lcr=0.0, lcf=0.06, open=0.0),
 }
-FLAGS = {4: 'hold', 19: 'hold', 30: 'hold', 36: 'hold', 45: 'hold'}
+FLAGS = {4: 'hold', 10: 'hold', 19: 'hold', 30: 'hold', 36: 'hold', 45: 'hold'}
 T = core.Track(K, N, FLAGS, cyclic=False)
 RELEASE = 31                                 # first frame after the string is loosed
 
@@ -105,7 +112,7 @@ def frame_pose(f):
         chest_f = nrm(P.q('Spine1') @ Vector((0, -1, 0)))
         left_f = nrm(P.q('Spine1') @ Vector((1, 0, 0)))
         N_r = P.pos('Spine') + chest_f * 0.44 * S - left_f * 0.04 * S + Vector((0, 0, -0.08 * S))   # nock low, in front of the navel
-        B_r = SL + nrm(Vector((0, 0, -1.0)) + chest_f * 0.55 + left_f * 0.05) * st.arm_len['Left'] * 0.93   # bow arm hangs
+        B_r = SL + nrm(Vector((0, 0, -1.0)) + chest_f * 0.55 + left_f * 0.22) * st.arm_len['Left'] * 0.93   # bow arm hangs
         B = B.lerp(B_r, kk['rdy'])
         r_ = kk['rdy']                              # arc, not a chord: the bow swings out in front of her on the way up/down
         B = B + (chest_f * 0.20 + left_f * 0.04) * S * 4.0 * r_ * (1.0 - r_)
@@ -121,7 +128,7 @@ def frame_pose(f):
     Zb = nrm(up); Xb = nrm(-Tb - Zb * (-Tb).dot(Zb)); Yb = Zb.cross(Xb)
     Mb = Matrix((Xb, Yb, Zb)).transposed().to_4x4(); Mb.translation = B
     cf_ = nrm(P.q('Spine1') @ Vector((0, -1, 0))); lf_ = nrm(P.q('Spine1') @ Vector((1, 0, 0)))
-    Mb = core.bow_clear(st, P, Mb, nrm(cf_ + lf_ * 0.3))            # both limbs clear of the legs and trunk
+    Mb = core.bow_clear(st, P, Mb, nrm(cf_ + lf_ * 0.6), thr=0.085)   # both limbs clear of the legs and trunk
     B = Mb.translation.copy()
     # bow hand: thumb up the riser, hand line toward the target, palm forward/right into the grip
     right = nrm(Zb.cross(Tb))
@@ -131,7 +138,7 @@ def frame_pose(f):
     for _ in range(3):
         t = nrm(Zb - d * Zb.dot(d)); n = d.cross(t)
         W = B - rk.GRIP_D * d - rk.GRIP_N * n
-        core.arm_clear_pole(st, P, 'Left', W, pole_L, span=60)
+        core.arm_clear_pole(st, P, 'Left', W, pole_L, span=60, margin=(0.035 if SEX == 'male' else 0.012))
         fdL = nrm(P.pos('LeftHand') - P.pos('LeftForeArm'))
         d = nrm(fdL + (Tb - fdL) * 0.15)
     t = nrm(Zb - d * Zb.dot(d))
@@ -174,7 +181,7 @@ def frame_pose(f):
         w_ = r_ * r_ * (3 - 2 * r_)
         cf2 = nrm(P.q('Spine2') @ Vector((0, -1, 0)))
         rf2 = nrm(P.q('Spine2') @ Vector((-1, 0, 0)))
-        hang = SR + Vector((0, 0, -0.80 * st.arm_len['Right'])) + cf2 * 0.09 * S + rf2 * 0.07 * S
+        hang = SR + Vector((0, 0, -0.90 * st.arm_len['Right'])) + cf2 * 0.04 * S + rf2 * 0.06 * S   # arm hangs, elbow ~160
         for _ in range(15):                  # beside the thigh, not in it
             if st.proxy.sd(P, hang) > (0.10 + (0.02 if SEX == 'male' else 0.0)) * S:
                 break
@@ -197,7 +204,11 @@ def frame_pose(f):
     chest_f = nrm(P.q('Spine2') @ Vector((0, -1, 0))); right_f = nrm(P.q('Spine2') @ Vector((-1, 0, 0)))
     pole_low = chest_f * -0.10 + right_f * 1.0 + Vector((0, 0, -0.75))     # elbow relaxed down and out to her side, never up
     pole = pole_low.lerp(pole_line, df ** 1.6)     # elbow stays low until the hand nears the face
-    core.arm_clear_pole(st, P, 'Right', WR, pole, margin=0.03 * (2.0 if SEX == 'male' else 1.0), up_cost=0.05 * (1.0 - df))
+    core.arm_clear_pole(st, P, 'Right', WR, pole, margin=0.03 * (2.0 if SEX == 'male' else 1.0), up_cost=0.3 * (1.0 - df))
+    if df < 0.3 and kk['rdy'] < 0.5:     # set-up: the elbow stays down and out unless that puts the arm in the body
+        P.arm('Right', WR, pole_low)
+        if st.proxy.arm_clear(P, 'Right') < 0.01:
+            core.arm_clear_pole(st, P, 'Right', WR, pole, margin=0.03 * (2.0 if SEX == 'male' else 1.0), up_cost=0.3 * (1.0 - df))
     fdR = nrm(P.pos('RightHand') - P.pos('RightForeArm'))
     dR2 = nrm(fdR + (dR - fdR) * 0.35)
     nR2 = nrm(nR - dR2 * nR.dot(dR2)); tR2 = nrm(dR2.cross(nR2))
@@ -234,7 +245,7 @@ for f in range(N):
     elif f < RELEASE + 2:
         fl = (f - RELEASE + 1) * 1.4
         Ma = Matrix.LocRotScale(rest + TGT * fl, Vector((0, 0, 1)).rotation_difference(TGT), Vector((1, 1, 1)))
-    elif f >= 40:        # a fresh arrow is nocked as the bow comes down
+    elif False:          # (no second arrow: the next shot nocks its own)
         Ma = core.seg_matrix(nock, nock + nrm(rest - nock) * ARROW_LEN); Ma = Matrix.LocRotScale(Ma.to_translation(), Ma.to_quaternion(), Vector((1, 1, 1)))
     else:
         Ma = Matrix.LocRotScale(Vector((0, 0, -5)), Matrix.Identity(3).to_quaternion(), Vector((1e-3, 1e-3, 1e-3)))

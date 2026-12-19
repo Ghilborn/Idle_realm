@@ -157,13 +157,22 @@ def seg_seg(p1, q1, p2, q2):
     return ((p1 + d1 * s) - (p2 + d2 * t)).length
 
 
-def solve_shaft_frames(st, frames, item_len_pts, grips, x0=(0, 180, 0, 0), angle=60.0, log=print, strike=()):
+FAST = os.environ.get('ANIM_FAST') == '1'   # iteration mode: a looser solve and no strict mesh check (final runs use neither)
+POWELL = dict(maxiter=1500, xtol=1e-2, ftol=1e-5) if FAST or os.environ.get('ANIM_LOOSE') == '1' else dict(maxiter=4000, xtol=1e-3, ftol=1e-7)
+
+
+def solve_shaft_frames(st, frames, item_len_pts, grips, x0=(0, 180, 0, 0), angle=60.0, log=print, strike=(), order=None, cyclic=False):
     """frames: list of dicts with P (body pose), O (designed origin), H, F, wO (prior weight on O), 'free' (O search radius)
-    Sequential: each frame starts from the previous frame's solution. Returns list of (P, O, x)."""
+    Sequential: each frame starts from an already solved neighbour's solution. order: the frames in solving order (start at a
+    slow, held frame so the fresh start's seam falls where nothing moves); cyclic: frame 0 and n-1 are neighbours.
+    Returns list of (P, O, x) in frame order."""
     from scipy.optimize import minimize
-    out = []
-    prev = None
-    for f, fr in enumerate(frames):
+    n = len(frames)
+    out, state = {}, {}
+    for f in (order if order is not None else range(n)):
+        fr = frames[f]
+        nb = [(f - 1) % n, (f + 1) % n] if cyclic else [f - 1, f + 1]
+        prev = next((state[k] for k in nb if k in state), None)
         P0, H, F = fr['P'], nrm(fr['H']), fr['F']
         Od = Vector(fr['O'])
         wO = fr.get('wO', 400.0)
@@ -205,14 +214,14 @@ def solve_shaft_frames(st, frames, item_len_pts, grips, x0=(0, 180, 0, 0), angle
         if prev is None:
             starts = sorted(starts, key=cost)[:3]
         for s0 in starts:
-            res = minimize(cost, s0, method='Powell', options=dict(maxiter=4000, xtol=1e-3, ftol=1e-7))
+            res = minimize(cost, s0, method='Powell', options=POWELL)
             if best is None or res.fun < best.fun:
                 best = res
         if prev is not None and best.fun > 8.0:     # stuck: try fresh starts at the designed place (rolls around the last ones)
             for dr in (-60, 0, 60):
                 for dl in (-60, 0, 60):
                     s0 = np.r_[np.zeros(3), [prev[1][0] + dr, prev[1][1] + dl, 0, 0], [0.0, 0.0]]
-                    res = minimize(cost, s0, method='Powell', options=dict(maxiter=4000, xtol=1e-3, ftol=1e-7))
+                    res = minimize(cost, s0, method='Powell', options=POWELL)
                     if res.fun < best.fun:
                         best = res
         O, x = unpack(best.x)
@@ -223,8 +232,9 @@ def solve_shaft_frames(st, frames, item_len_pts, grips, x0=(0, 180, 0, 0), angle
         prev = (O, list(x), list(best.x[:3]), [float(best.x[7]), float(best.x[8])])
         log('SOLVE f%02d cost %.4f dO %s x %s | %s' % (f, best.fun, tuple(round(v, 3) for v in best.x[:3]), [round(v) for v in x],
                                                       ' '.join('%s %.4f' % (k, v) for k, v in parts.items() if v > 1e-4)))
-        out.append((P, O, list(x)))
-    return out
+        state[f] = prev
+        out[f] = (P, O, list(x))
+    return [out[i] for i in range(n)]
 
 
 # ---------------------------------------------------------------- outputs
@@ -238,7 +248,7 @@ def save_clip(st, name, out_dir, n, props, extra=None, planted=None, standing=Tr
         kinds.setdefault((b['check'], b['side']), []).append((b['f'], round(float(b['value']), 3)))
     summ = {'audit': len(bad), 'audit_kinds': {'%s %s' % k: [len(v), max(v, key=lambda x: abs(x[1]))] for k, v in kinds.items()}}
     import strict_audit as SA
-    sbad, sst = SA.check(rig, strict_item, range(n), '%s %s' % (st.sex, name))
+    sbad, sst = ([], {}) if FAST else SA.check(rig, strict_item, range(n), '%s %s' % (st.sex, name))
     worst = {}
     for f_, d_ in sst.items():
         for part, (cnt, deep) in d_.items():

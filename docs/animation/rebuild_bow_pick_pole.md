@@ -81,6 +81,23 @@ or with the `bpy` 5.3.1 module from PyPI as `python <script> -- ...`).
   (44 deg) and a fuller uncoil through the blow.
 - The male mesh is fuller than his body proxy, so his clips use wider clearance margins.
 
+## Review rounds on the scratch clips (2026-12-19, second-agent frame review)
+
+`review_render.py` renders every frame from four views (or `--quick=1`: two views, small frames) plus a motion table
+(weapon-head and hand speeds, elbow heights, hand gap); a separate reviewer agent critiqued the sheets in three rounds.
+Iteration runs use `ANIM_FAST=1` (looser solve, no strict mesh check) on the female body; the final runs use the full
+check on both bodies. The bardiche is solved with `ANIM_LOOSE=1` (the looser solve keeps its wrists straighter).
+
+- Pickaxe: the lift is slow-in / slow-out with a rebound off the rock and a held top, the hands sit above the right ear at
+  the top, the hands drop and the hips hinge before the head whips through; head speed over the blow is about
+  1, 2, 6, 9, 12, 16 m/s into the rock. The solve starts at the held top, so the loop seam has no jump at the impact.
+- Bardiche: both hands stay on their 20 % / 50 % points for the whole clip; guard across the sternum (face clear); loaded
+  ~55 deg back over the left shoulder beside the head with a 40 deg coil; the arms extend through the blow; impact with
+  the lead hand well out in front and the butt hand outside the right hip; blade speed about 2, 4, 7, 10, 12, 18, 18 m/s
+  to a dead stop; a 14-frame eased recovery. The solve starts at the held windup.
+- Bow: set-up (hand hooks the string) separate from the draw, a creeping hold, a snap release past the ear, no second
+  arrow, an eased return. Still open: the draw elbow rises to its anchor height during the set-up (f8-10).
+
 ## Results
 
 See `rebuild_results.md` (written by `tools/blender/anim_rebuild/report.py` from the clips' audit summaries).

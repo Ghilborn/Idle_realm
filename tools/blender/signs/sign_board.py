@@ -7,8 +7,8 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-LABELS = {"hospital": "healer (hospital)", "general_store": "general store", "warriors_guild": "warriors guild",
-          "mages_guild": "mages guild", "rangers_guild": "rangers guild"}
+LABELS = {"general_store": "general store", "warriors_guild": "warriors guild", "mages_guild": "mages guild",
+          "rangers_guild": "rangers guild", "inn_tavern": "inn-tavern"}
 
 
 def main():
@@ -22,9 +22,8 @@ def main():
         files = [f"sign_{n}.png" for n in order if f"sign_{n}.png" in files]
     else:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        order = ["bank", "warriors_guild", "mages_guild", "rangers_guild", "blacksmith", "carpenter", "bowyer", "tailor",
-                 "weaver", "jeweler", "alchemist", "scribe", "baker", "butcher", "fishmonger", "tanner", "cooper",
-                 "general_store", "provisioner", "hospital", "inn", "tavern", "stables"]
+        order = ["bank", "warriors_guild", "mages_guild", "rangers_guild", "blacksmith", "carpenter", "tailor", "enchanter",
+                 "alchemist", "inn_tavern", "general_store", "fishmonger", "healer"]
         files = [f"sign_{n}.png" for n in order if f"sign_{n}.png" in files] + \
                 [f for f in files if f[5:-4] not in order]
     ims = [Image.open(os.path.join(src, f)).convert("RGBA") for f in files]

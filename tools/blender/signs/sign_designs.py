@@ -1,8 +1,8 @@
-"""Shop signs: one design per trade building, the bank and each guild (docs/art/shop_signs.md).
+"""Shop signs: one design per kept trade building, the bank and each guild (docs/art/shop_signs.md).
 
 Each design is a function f(B) that builds the whole sign (bracket, chains, board or hanging object, emblems) into a
-sign_parts.Build, in the sign frame (wall face y = 0, street on -y, board in the plane x = 0). SIGNS maps the catalogue
-building type (data/settlement/building_types.json) to its design.
+sign_parts.Build, in the sign frame (wall face y = 0, street on -y, board in the plane x = 0). SIGNS maps each sign
+name to its design.
 """
 import math
 
@@ -131,37 +131,6 @@ def wheat_sheaf(B, fr, at, h=0.3, m_stalk=None, m_ear=None, m_tie=None, n=9, d=0
     relief(B, fr, rrect(0.07, 0.022, 0.006), d * 1.6, m_tie, 0.003, at=(x0, y0 - h * 0.05), z=0.008)
 
 
-def bow_and_string(B, c, span=0.56, rise=0.09, m_wood=None, axis_u=(0, 1, 0)):
-    """A longbow lying in the plane of axis_u and z, its back up; returns the limb tip points."""
-    m_wood = m_wood or wood("#6e4422", grain=(0, 1, 0), seed=2.0)
-    c = np.asarray(c, float)
-    U = np.asarray(axis_u, float)
-    pts = []
-    for i in range(33):
-        t = -1 + 2 * i / 32
-        z = rise * (1 - t * t) - 0.012 * (abs(t) ** 6)
-        pts.append(tuple(c + U * (t * span / 2) + (0, 0, z)))
-    B.add(tube(pts, 0.012, radii=lambda t: 0.0045 + 0.009 * math.sin(math.pi * t) ** 0.6), m_wood)
-    # leather grip
-    B.add(lathe([(0.0135, -0.03), (0.0135, 0.03)], tuple(c + (0, 0, rise)), U, 12), mat("#3a2414", "cloth"))
-    tips = [c + U * (-span / 2) + (0, 0, -0.012), c + U * (span / 2) + (0, 0, -0.012)]
-    B.add(tube([tuple(tips[0]), tuple(tips[1])], 0.0022), paint("#d8cfb4"))
-    return tips
-
-
-def arrow(B, p0, p1, m_shaft=None, m_head=S.IRON, m_fl=None, r=0.0045):
-    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
-    m_shaft = m_shaft or wood("#b08a5a", grain=tuple(p1 - p0))
-    m_fl = m_fl or paint("#e9e3d3")
-    ax = S.KS.unit(p1 - p0)
-    B.add(tube([tuple(p0), tuple(p1 - ax * 0.03)], r), m_shaft)
-    B.add(lathe([(r * 2.6, 0), (0.0, 0.045)], tuple(p1 - ax * 0.03), ax, 4, smooth=False), m_head)
-    side = S.KS.unit(np.cross(ax, (1, 0, 0))) if abs(ax[0]) < 0.9 else S.KS.unit(np.cross(ax, (0, 0, 1)))
-    for sgn in (-1, 1):
-        fr = F(p0 + ax * 0.01, ax, side * sgn)
-        B.add(shape([[(0, 0), (0.07, 0), (0.055, 0.02), (0.0, 0.022)]], fr.moved(w=-0.001), 0.002, 0.0008), m_fl)
-
-
 def scissors(B, fr, at, s=1.0, m=S.SILVER, d=0.008):
     for (sgn, z) in ((1, 0.0), (-1, d * 0.9)):
         ang = math.pi / 2 + sgn * 0.32
@@ -174,18 +143,6 @@ def scissors(B, fr, at, s=1.0, m=S.SILVER, d=0.008):
         relief(B, fr, ellipse(0.033, 0.026, 26), d, m, 0.0025, holes=[ellipse(0.022, 0.016, 22)], at=ring_c, ang=ang,
                s=s, z=z)
     B.add(sphere(tuple(fr.p(at[0], at[1], 2 * d + 0.002)), 0.008 * s, 8, 0.5), S.BRASS)
-
-
-def horseshoe(B, fr, at, R=0.1, m=S.IRON, w=0.022, z=0.0):
-    pts = []
-    for i in range(41):
-        a = math.radians(112 + (428 - 112) * i / 40)
-        pts.append(tuple(fr.p(at[0] + R * 0.92 * math.cos(a), at[1] + R * math.sin(a), z + w * 0.45)))
-    B.add(tube(pts, w * 0.5, square=True, tilt=0.0), m)
-    for i in range(8):
-        a = math.radians(140 + i * (260 / 7)) if i < 8 else 0
-        p = fr.p(at[0] + R * 0.92 * math.cos(a), at[1] + R * math.sin(a), z + w * 0.95)
-        B.add(sphere(tuple(p), 0.0042, 6, 0.4), S.IRON_RUST)
 
 
 def lantern(B, top, h=0.17, w=0.1, glow=(1.0, 0.62, 0.28), m=S.IRON):
@@ -356,22 +313,6 @@ def carpenter(B):
     hang(B, bd, 0.2, m=S.IRON, kind="hook")
 
 
-def bowyer(B):
-    E.bracket_scroll(B, 0.8, S.IRON, finial="spear")
-    c = np.array((0.0, -0.43, 2.03))
-    tips = bow_and_string(B, c, 0.62, 0.1)
-    for t in tips:
-        top = np.array((0, t[1] + (0.04 if t[1] < c[1] else -0.04), ZA - 0.012))
-        q = t + (0, 0.0, 0.01)
-        chain(B, top, q, S.IRON)
-        eye(B, top + (0, 0, 0.002), R=0.012)
-    # three arrows hung point down through the string, fanned
-    for (sgn, dx) in ((-1, -0.012), (1, 0.012)):
-        top = c + (dx, sgn * 0.2, 0.2)
-        bot = c + (dx, -sgn * 0.2, -0.2)
-        arrow(B, top, bot, m_fl=paint("#b5352a"))
-
-
 def tailor(B):
     E.bracket_scroll(B, 0.74, S.IRON, finial="curl")
     bd = Board(B, C0, rrect(0.42, 0.42, 0.06), 0.03, paint("#e3d5b6"), rim=wood("#4c2f1c", grain=(0, 1, 0)), rim_w=0.02)
@@ -393,48 +334,7 @@ def tailor(B):
     hang(B, bd, 0.14, m=S.IRON)
 
 
-def weaver(B):
-    E.bracket_timber(B, 0.76, "#4b3020")
-    # a pole hung under the arm, a woven banner on it
-    y0, y1, z = -0.2, -0.64, ZA - 0.09
-    B.add(tube([(0, y0 - 0.03, z), (0, y1 + 0.03, z)], 0.012), wood("#7a5532"))
-    for y in (y0 - 0.03, y1 + 0.03):
-        B.add(sphere((0, y, z), 0.018, 10), wood("#5a3a22"))
-    for y in (y0 + 0.02, y1 - 0.02):
-        B.add(tube([(0, y, ZA - 0.03), (0, y, z + 0.012)], 0.0035), paint("#a68a5c"))
-    w = abs(y1 - y0) - 0.06
-    h = 0.5
-    cy = (y0 + y1) / 2
-    ban = [(-w / 2, 0), (w / 2, 0), (w / 2, -h), (0, -h + 0.09), (-w / 2, -h)]
-    cloth = mat("#e7dcc2", "cloth", seed=1.0)
-    th = 0.012
-    # gentle folds: the banner as a few vertical strips set at slightly different depths
-    fr = F((-th / 2, cy, z - 0.01), (0, 1, 0), (0, 0, 1))
-    B.add(shape([ban], fr, th, 0.004), cloth)
-    # woven bands (weft stripes) and a chequer band
-    for (v0, v1, col) in ((-0.06, -0.1, "#8a2d2a"), (-0.13, -0.15, "#2f4c6b"), (-0.33, -0.37, "#8a2d2a"),
-                          (-0.39, -0.41, "#2f4c6b")):
-        band = [(-w / 2 + 0.001, v1), (w / 2 - 0.001, v1), (w / 2 - 0.001, v0), (-w / 2 + 0.001, v0)]
-        for frf in S.board_faces((0, cy, z - 0.01), th / 2):
-            B.add(shape([band], frf.moved(w=-0.001), 0.003, 0.001), mat(col, "cloth"))
-    for k in range(8):
-        u0 = -w / 2 + w * k / 8
-        sq = [(u0, -0.25), (u0 + w / 8, -0.25), (u0 + w / 8, -0.21), (u0, -0.21)]
-        if k % 2 == 0:
-            for frf in S.board_faces((0, cy, z - 0.01), th / 2):
-                B.add(shape([sq], frf.moved(w=-0.001), 0.003, 0.001), mat("#6b5a2a", "cloth"))
-    # a shuttle tied on the face
-    for frf in S.board_faces((0, cy, z - 0.01), th / 2):
-        sh = cr([(-0.11, 0), (-0.05, 0.022), (0.05, 0.022), (0.11, 0), (0.05, -0.022), (-0.05, -0.022)], 4)
-        relief(B, frf, sh, 0.016, wood("#8c5f33", grain=(1, 0, 0)), 0.006, at=(0, -0.3), ang=0.25)
-        relief(B, frf, ellipse(0.035, 0.009, 14), 0.008, paint("#c9b892"), 0.002, at=(0, -0.3), ang=0.25, z=0.014)
-    # tassels on the tails
-    for u in (-w / 2 + 0.01, w / 2 - 0.01):
-        p = np.array((0, cy + u, z - 0.01 - h))
-        B.add(tube([tuple(p), tuple(p - (0, 0, 0.05))], 0.006, radii=lambda t: 0.004 + 0.006 * t), paint("#8a2d2a"))
-
-
-def jeweler(B):
+def enchanter(B):
     E.bracket_scroll(B, 0.72, S.GOLD, gilt=S.GOLD, finial="ball")
     c = (0.0, -0.4, 1.98)
     rh = [(0, -0.2), (0.2, 0), (0, 0.2), (-0.2, 0)]
@@ -484,101 +384,6 @@ def alchemist(B):
     hang(B, bd, 0.12, m=S.IRON)
 
 
-def scribe(B):
-    E.bracket_scroll(B, 0.74, S.IRON, finial="ball")
-    c = np.array(C0)
-    w, h = 0.44, 0.3
-    paper = paint("#e9dcbf")
-    th = 0.012
-    B.add(shape([rrect(w, h, 0.004)], F(c - (th / 2, 0, 0), (0, 1, 0), (0, 0, 1)), th, 0.003), paper)
-    # rolled ends top and bottom (rolls with a spiral end each)
-    for (sz, rr) in ((h / 2 + 0.018, 0.022), (-h / 2 - 0.018, 0.026)):
-        B.add(lathe([(0.0, -w / 2 - 0.012), (rr, -w / 2 - 0.012), (rr, w / 2 + 0.012), (0.0, w / 2 + 0.012)],
-                    tuple(c + (0, 0, sz)), (0, 1, 0), 24), paper)
-        for sy in (-1, 1):
-            fr = F(c + (0, sy * (w / 2 + 0.0125), sz), (1, 0, 0), (0, 0, 1))
-            if sy < 0:
-                fr = fr.flip()
-            B.add(tube(S.spiral(fr, 0.003, rr * 0.9, 2.2, 40), 0.0018), paint("#b8a47c"))
-    for fr in S.board_faces(c, th / 2):
-        # writing lines (no letters), a quill and an ink pot
-        for k in range(6):
-            v = 0.1 - k * 0.035
-            ln = 0.26 if k % 3 != 2 else 0.17
-            relief(B, fr, rrect(ln, 0.006, 0.002), 0.0015, paint("#5b4a36"), 0.0005, at=(-0.07 + ln / 2 - 0.13, v))
-        pot = cr([(-0.04, -0.13), (0.04, -0.13), (0.045, -0.09), (0.022, -0.065), (0.025, -0.05), (-0.025, -0.05),
-                  (-0.022, -0.065), (-0.045, -0.09)], 3)
-        relief(B, fr, pot, 0.014, mat("#1c1f24", "glass"), 0.005, at=(0.13, 0.0))
-        quill = cr([(0.0, 0.0), (0.03, 0.06), (0.045, 0.16), (0.03, 0.24), (0.012, 0.2), (0.004, 0.1)], 4)
-        relief(B, fr, quill, 0.006, paint("#f2efe8"), 0.002, at=(0.12, -0.08), ang=-0.35, z=0.012)
-        pts = [tuple(fr.p(*xf([(0.006, -0.02), (0.02, 0.12), (0.03, 0.24)], 1.0, (0.12, -0.08), -0.35)[i], 0.02))
-               for i in range(3)]
-        B.add(tube(cr3(pts, 6), 0.0025), paint("#cfc6b2"))
-    hang(B, type("bd", (), {"top_points": lambda self, du: [c + (0, -du, h / 2 + 0.04), c + (0, du, h / 2 + 0.04)]})(),
-         0.16, m=S.IRON, eyes=False)
-
-
-def baker(B):
-    E.bracket_scroll(B, 0.76, S.IRON, gilt=S.GOLD, finial="curl")
-    c = np.array((0.0, -0.43, 1.98))
-    P = [(-0.06, -0.1), (0.0, -0.025), (0.07, 0.06), (0.15, 0.11), (0.22, 0.06), (0.23, -0.04), (0.16, -0.12),
-         (0.05, -0.14), (-0.05, -0.14), (-0.16, -0.12), (-0.23, -0.04), (-0.22, 0.06), (-0.15, 0.11), (-0.07, 0.06),
-         (0.0, -0.025), (0.06, -0.1)]
-    dense = cr(P, 6, False)
-    pts = []
-    n = len(dense)
-    for i, (u, v) in enumerate(dense):
-        t = i / (n - 1)
-        # over / under at the twist
-        w = 0.022 * math.exp(-((t - 0.12) / 0.05) ** 2) - 0.022 * math.exp(-((t - 0.88) / 0.05) ** 2)
-        pts.append(tuple(c + (w, u, v)))
-    crust = mat("#a4622a", "plain", seed=2.0)
-    B.add(tube(pts, 0.028, radii=lambda t: 0.02 + 0.012 * math.sin(math.pi * t) ** 0.4), crust)
-    # gilded glaze: a thinner gold line along the top of the dough
-    salt = mat("#f4efe2", "plain")
-    rng = np.random.RandomState(4)
-    for i in range(0, n, 5):
-        u, v = dense[i]
-        for side in (1, -1):
-            B.add(sphere(tuple(c + (side * 0.025 + rng.uniform(-0.004, 0.004), u + rng.uniform(-0.01, 0.01),
-                                    v + rng.uniform(-0.008, 0.008))), 0.0035, 5), salt)
-    for y in (-0.15, 0.15):
-        top = np.array((0, c[1] + y, ZA - 0.012))
-        q = c + (0, y, 0.11 if abs(y) > 0 else 0.0) + (0, 0, 0.03)
-        chain(B, top, q, S.IRON)
-        eye(B, top + (0, 0, 0.002), R=0.012)
-
-
-def butcher(B):
-    E.bracket_heavy(B, 0.76, S.IRON, finial="ball")
-    pig = [(0.23, 0.0), (0.225, 0.04), (0.16, 0.07), (0.13, 0.13), (0.1, 0.08), (0.0, 0.095), (-0.12, 0.09),
-           (-0.2, 0.05), (-0.215, -0.005), (-0.19, -0.045), (-0.18, -0.12), (-0.14, -0.12), (-0.125, -0.065),
-           (0.06, -0.065), (0.07, -0.12), (0.11, -0.12), (0.115, -0.05), (0.17, -0.035), (0.215, -0.03)]
-    bd = Board(B, C0, cr(pig, 3), 0.036, paint("#d79a8c"), rim=paint("#7c3a33"), rim_w=0.012, rim_d=0.006)
-
-    def emb(B, fr):
-        relief(B, fr, ellipse(0.022, 0.028, 16), 0.008, paint("#c58072"), 0.003, at=(0.222, 0.015))
-        for y in (0.005, 0.025):
-            B.add(sphere(tuple(fr.p(0.236, y, 0.008)), 0.004, 6, 0.6), paint("#5c2a24"))
-        B.add(sphere(tuple(fr.p(0.155, 0.04, 0.002)), 0.008, 8, 0.6), paint("#1b1614"))
-        relief(B, fr, [(0, 0), (0.05, 0.0), (0.03, 0.06)], 0.008, paint("#c47c70"), 0.003, at=(0.1, 0.07))
-        # a cleaver on the flank
-        cl = [(-0.12, -0.03), (0.0, -0.03), (0.0, 0.05), (-0.11, 0.05), (-0.125, 0.035)]
-        relief(B, fr, cl, 0.007, S.SILVER, 0.002, at=(-0.02, -0.01), s=0.7)
-        relief(B, fr, ellipse(0.006, 0.006, 10), 0.002, paint("#1b1614"), 0.001, at=(-0.0865, 0.0145), z=0.007)
-        relief(B, fr, rrect(0.07, 0.017, 0.006), 0.012, wood("#5b3418", grain=(1, 0, 0)), 0.004, at=(0.015, -0.0))
-        for x in (0.0, 0.03):
-            B.add(sphere(tuple(fr.p(x, 0.0, 0.012)), 0.0035, 6, 0.5), S.BRASS)
-    bd.emb(emb)
-    # a curly tail
-    p = []
-    for i in range(30):
-        a = 2 * math.pi * 1.4 * i / 29
-        p.append((0.0, C0[1] - 0.215 - 0.02 - 0.012 * math.cos(a) + 0.0, C0[2] + 0.01 + 0.015 * math.sin(a) + 0.0005 * i))
-    B.add(tube(p, 0.005), paint("#d79a8c"))
-    hang(B, bd, 0.12, m=S.IRON, kind="hook")
-
-
 def fishmonger(B):
     E.bracket_scroll(B, 0.76, S.IRON, finial="curl")
     fish = [(0.25, 0.0), (0.2, 0.06), (0.08, 0.09), (-0.06, 0.07), (-0.16, 0.02), (-0.26, 0.09), (-0.23, 0.0),
@@ -607,86 +412,7 @@ def fishmonger(B):
     hang(B, bd, 0.12, m=S.IRON)
 
 
-def tanner(B):
-    E.bracket_timber(B, 0.76, "#53361f")
-    c = np.array((0.0, -0.42, 1.99))
-    w, h = 0.46, 0.42
-    pole = wood("#6b4a2b", grain=(0, 1, 0))
-    poleV = wood("#6b4a2b", grain=(0, 0, 1))
-    for z in (h / 2, -h / 2):
-        B.add(tube([tuple(c + (0, -w / 2 - 0.03, z)), tuple(c + (0, w / 2 + 0.03, z))], 0.013), pole)
-    for y in (-w / 2, w / 2):
-        B.add(tube([tuple(c + (0, y, -h / 2 - 0.03)), tuple(c + (0, y, h / 2 + 0.03))], 0.013), poleV)
-    hide = [(0.0, -0.17), (0.07, -0.16), (0.1, -0.12), (0.17, -0.13), (0.16, -0.07), (0.12, -0.03), (0.13, 0.05),
-            (0.18, 0.1), (0.15, 0.15), (0.09, 0.12), (0.03, 0.16), (-0.03, 0.16), (-0.09, 0.12), (-0.15, 0.15),
-            (-0.18, 0.1), (-0.13, 0.05), (-0.12, -0.03), (-0.16, -0.07), (-0.17, -0.13), (-0.1, -0.12), (-0.07, -0.16)]
-    out = cr(hide, 3)
-    th = 0.01
-    B.add(shape([out], F(c - (th / 2, 0, 0), (0, 1, 0), (0, 0, 1)), th, 0.004), mat("#b4895a", "cloth", seed=2.0))
-    for fr in S.board_faces(c, th / 2):
-        relief(B, fr, offset(out, -0.03), 0.002, paint("#c49c6c"), 0.001)
-    # lacing from the hide's points to the poles
-    for (u, v) in hide[::2]:
-        p = c + (0, u, v)
-        # nearest pole point
-        cand = [c + (0, u, h / 2), c + (0, u, -h / 2), c + (0, -w / 2, v), c + (0, w / 2, v)]
-        q = min(cand, key=lambda x: np.linalg.norm(x - p))
-        B.add(tube([tuple(p), tuple(q)], 0.0025), paint("#d8c49c"))
-    for y in (-0.16, 0.16):
-        top = np.array((0, c[1] + y, ZA - 0.012))
-        chain(B, top, c + (0, y, h / 2 + 0.013), S.IRON)
-        eye(B, top + (0, 0, 0.002), R=0.012)
-
-
-def cooper(B):
-    E.bracket_timber(B, 0.72, "#5a3a22")
-    c = np.array((0.0, -0.42, 1.98))
-    r, h = 0.11, 0.26
-    E.barrel(B, c, r, h, "#8b5d33", S.IRON, axis=(0, 1, 0))
-    # end staves seen at the near end: a head with a bung, and a bail over it
-    for sy in (-1, 1):
-        B.add(lathe([(0.0, 0.0), (r * 0.78, 0.0), (r * 0.78, 0.004)], tuple(c + (0, sy * (h / 2 - 0.012), 0)),
-                    (0, sy, 0), 28), wood("#7b4f2b", grain=(0, 0, 1)))
-    B.add(lathe([(0.012, -0.012), (0.014, 0.0), (0.0, 0.006)], tuple(c + (0, 0, r * 0.99)), (0, 0, 1), 12),
-          wood("#4a2e18", grain=(0, 0, 1)))
-    for y in (-0.13, 0.13):
-        top = np.array((0, c[1] + y * 0.9, ZA - 0.012))
-        q = c + (0, y * 0.75, r * 0.98)
-        B.add(torus(F(q, (0, 1, 0), (0, 0, 1)), 0.014, 0.004, 14, 6), S.IRON)
-        chain(B, top, q + (0, 0, 0.014), S.IRON)
-        eye(B, top + (0, 0, 0.002), R=0.012)
-
-
 def general_store(B):
-    E.bracket_scroll(B, 0.78, S.IRON, finial="curl", gilt=S.BRASS)
-    c = np.array((0.0, -0.44, 2.0))
-    # a hanging balance: a post from the arm, a beam in the sign plane, two pans on fine chains
-    pv = c + (0, 0, 0.15)
-    B.add(tube([(0, c[1], ZA - 0.01), tuple(pv + (0, 0, 0.02))], 0.006), S.BRASS)
-    B.add(lathe([(0.0, -0.02), (0.016, -0.015), (0.016, 0.015), (0.0, 0.02)], tuple(pv), (1, 0, 0), 16), S.BRASS)
-    beam = [tuple(c + (0, -0.22, 0.13)), tuple(pv), tuple(c + (0, 0.22, 0.13))]
-    B.add(tube(cr3(beam, 6), 0.007, radii=lambda t: 0.005 + 0.004 * math.sin(math.pi * t)), S.BRASS)
-    for y in (-0.22, 0.22):
-        B.add(sphere(tuple(c + (0, y, 0.13)), 0.011, 8), S.BRASS)
-    B.add(tube([tuple(pv + (0, 0, 0.0)), tuple(pv + (0, 0, -0.08))], 0.0035), S.BRASS)
-    B.add(lathe([(0.0, 0.0), (0.008, 0.01), (0.0, 0.03)], tuple(pv + (0, 0, -0.1)), (0, 0, 1), 8, smooth=False), S.BRASS)
-    for y in (-0.22, 0.22):
-        top = c + (0, y, 0.12)
-        pan_c = c + (0, y, -0.12)
-        B.add(lathe([(0.0, -0.022), (0.06, -0.018), (0.085, 0.0), (0.082, 0.004), (0.058, -0.012), (0.0, -0.016)],
-                    tuple(pan_c), (0, 0, 1), 32), S.BRASS)
-        for k in range(3):
-            a = 2 * math.pi * k / 3 + 0.4
-            q = pan_c + (0.08 * math.cos(a), 0.08 * math.sin(a), 0.002)
-            B.add(tube([tuple(top), tuple(q)], 0.0018), S.BRASS)
-    # goods on the pans: a little sack and coins
-    B.add(sphere(tuple(c + (0, -0.22, -0.085)), 0.04, 12, 0.85), mat("#b8a07a", "cloth"))
-    B.add(lathe([(0.012, 0.0), (0.018, 0.02)], tuple(c + (0, -0.22, -0.05)), (0, 0, 1), 12), mat("#b8a07a", "cloth"))
-    for k in range(4):
-        E.coin(B, tuple(c + (0, 0.22 + 0.004 * k, -0.12 + 0.006 + 0.007 * k)), (0, 0, 1), 0.028, 0.006, S.GOLD)
-
-
-def provisioner(B):
     E.bracket_timber(B, 0.76, "#4f3420")
     bd = Board(B, C0, arch_top(0.42, 0.44), 0.034, paint("#6a2c26"), rim=wood("#3f2716", grain=(0, 0, 1)), rim_w=0.022)
 
@@ -732,7 +458,7 @@ def healer(B):
     hang(B, bd, 0.1, m=S.IRON)
 
 
-def inn(B):
+def inn_tavern(B):
     E.bracket_scroll(B, 0.82, S.IRON, finial="curl", gilt=S.GOLD)
     c = (0.0, -0.38, 1.99)
     bd = Board(B, c, arch_top(0.38, 0.44), 0.032, paint("#7a2b20"), rim=S.GOLD, rim_w=0.018)
@@ -754,85 +480,9 @@ def inn(B):
     B.add(tube([(0, -0.82, ZA - 0.01), (0, -0.86, ZA - 0.045)], 0.0035), S.IRON)
 
 
-def tavern(B):
-    E.bracket_scroll(B, 0.76, S.IRON, finial="curl", gilt=S.GOLD)
-    c = np.array((0.0, -0.44, 1.96))
-    r, h = 0.085, 0.2
-    prof = [(0.0, -h / 2), (r * 1.02, -h / 2)] + [(r * (1.0 - 0.1 * i / 8), -h / 2 + h * i / 8) for i in range(9)] + \
-           [(r * 0.86, h / 2), (r * 0.8, h / 2 - 0.01), (0.0, h / 2 - 0.01)]
-    B.add(lathe(prof, tuple(c), (0, 0, 1), 28, ref=(0, 1, 0)), wood("#86592f", grain=(0, 0, 1), seed=2.0))
-    for f in (0.12, 0.88):
-        z = -h / 2 + h * f
-        rr = r * (1.0 - 0.1 * f) + 0.004
-        B.add(lathe([(rr, z - 0.008), (rr + 0.002, z - 0.008), (rr + 0.002, z + 0.008), (rr, z + 0.008)], tuple(c),
-                    (0, 0, 1), 28, cap0=False, cap1=False), S.BRASS)
-    # handle on the wall side
-    hp = [tuple(c + (0, r * 0.98, h * 0.3)), tuple(c + (0, r + 0.065, h * 0.28)), tuple(c + (0, r + 0.07, -h * 0.1)),
-          tuple(c + (0, r * 0.97, -h * 0.3))]
-    B.add(tube(cr3(hp, 6), 0.011, square=True, tilt=0.0), wood("#6e4626", grain=(0, 0, 1)))
-    # foam heaped over the rim and running down one side
-    foam = mat("#f3ead8", "plain", seed=3.0)
-    rng = np.random.RandomState(7)
-    for k in range(16):
-        a = 2 * math.pi * k / 16
-        B.add(sphere(tuple(c + (r * 0.78 * math.cos(a), r * 0.78 * math.sin(a), h / 2 + rng.uniform(0.0, 0.015))),
-                     0.03 + rng.uniform(0, 0.008), 10), foam)
-    for (x, y, z, s) in ((0.0, 0.0, h / 2 + 0.035, 0.045), (0.02, -0.02, h / 2 + 0.055, 0.03)):
-        B.add(sphere(tuple(c + (x, y, z)), s, 12), foam)
-    B.add(tube([tuple(c + (r * 0.95, -0.03, h / 2)), tuple(c + (r * 1.03, -0.03, h / 2 - 0.05)),
-                tuple(c + (r * 1.04, -0.028, h / 2 - 0.08))], 0.012, radii=lambda t: 0.013 - 0.006 * t, smooth_path=5),
-          foam)
-    # hung by a ring at the handle's top and one at the far rim
-    for (q, y) in ((c + (0, r + 0.045, h * 0.32), r + 0.045), (c + (0, -r * 0.6, h / 2 + 0.02), -r * 0.6)):
-        top = np.array((0, c[1] + y, ZA - 0.012))
-        chain(B, top, q, S.IRON)
-        eye(B, top + (0, 0, 0.002), R=0.012)
-
-
-HORSE = [(-0.1722, -0.21), (-0.1768, -0.2079), (-0.1781, -0.203), (-0.1402, -0.0607), (-0.0998, 0.0302),
-         (-0.0707, 0.0737), (-0.0308, 0.1032), (-0.0172, 0.1636), (-0.0088, 0.1636), (0.0008, 0.1428), (0.0059, 0.139),
-         (0.0152, 0.1393), (0.0242, 0.1505), (0.0308, 0.1508), (0.0438, 0.0944), (0.0649, 0.0751), (0.0765, 0.0501),
-         (0.1272, 0.0067), (0.1474, -0.0175), (0.1656, -0.0467), (0.183, -0.0587), (0.193, -0.0707), (0.2003, -0.0937),
-         (0.1954, -0.1155), (0.1866, -0.126), (0.1745, -0.1326), (0.1603, -0.1348), (0.1457, -0.1322), (0.1268, -0.1212),
-         (0.1105, -0.0998), (0.058, -0.069), (0.0519, -0.0682), (0.0193, -0.0859), (-0.0307, -0.209)]
-# (a union of ellipses for the skull, face, muzzle and cheek, a neck and two ears, rounded; made once with shapely)
-
-
-def stables(B):
-    E.bracket_scroll(B, 0.76, S.IRON, finial="spear")
-    sc = 1.15
-    c = (0.0, -0.42, 2.03)
-    out = [(x * sc, y * sc) for (x, y) in HORSE]
-    bd = Board(B, c, out, 0.036, paint("#6e4529"), rim=paint("#2b1a10"), rim_w=0.01, rim_d=0.005)
-
-    def emb(B, fr):
-        dark = paint("#22150d")
-        mane = [(-0.026, 0.112), (-0.07, 0.08), (-0.104, 0.035), (-0.146, -0.06), (-0.18, -0.2), (-0.15, -0.2),
-                (-0.115, -0.06), (-0.078, 0.022), (-0.042, 0.065), (-0.012, 0.095)]
-        relief(B, fr, cr(mane, 3), 0.005, dark, 0.002, s=sc)
-        relief(B, fr, ellipse(0.035, 0.05, 16), 0.004, paint("#7d5233"), 0.0015, at=(0.0, -0.01), s=sc)
-        B.add(sphere(tuple(fr.p(0.036 * sc, 0.048 * sc, 0.001)), 0.009, 8, 0.6), paint("#efe7d6"))
-        B.add(sphere(tuple(fr.p(0.038 * sc, 0.049 * sc, 0.004)), 0.0055, 6, 0.6), dark)
-        B.add(sphere(tuple(fr.p(0.178 * sc, -0.09 * sc, 0.001)), 0.007, 6, 0.5), dark)
-        relief(B, fr, [(0.0, 0.0), (0.025, 0.012), (0.05, 0.0)], 0.002, dark, 0.0008, at=(0.145 * sc, -0.128 * sc),
-               ang=0.5)
-        red = paint("#9a2a20")
-        for (p, q) in (((-0.012, 0.108), (0.05, 0.088)), ((0.105, -0.095), (0.155, -0.02)),
-                       ((0.0, 0.1), (0.105, -0.07))):
-            pts = [tuple(fr.p(p[0] * sc, p[1] * sc, 0.004)), tuple(fr.p(q[0] * sc, q[1] * sc, 0.004))]
-            B.add(tube(pts, 0.004), red)
-        B.add(torus(fr.moved(0.105 * sc, -0.075 * sc, 0.006), 0.011, 0.003, 14, 6), S.BRASS)
-
-    bd.emb(emb)
-    hang(B, bd, 0.07, m=S.IRON, kind="hook")
-    # a horseshoe hung under the neck on a ring, open end up
-    cb = np.array(c) + (0, -0.1 * sc, -0.21 * sc)
-    eye(B, cb + (0, 0, -0.012))
-    hs = F(cb + (0.0, 0.0, -0.024 - 0.095), (0, 1, 0), (0, 0, 1)).moved(w=-0.01)
-    horseshoe(B, hs, (0.0, 0.0), 0.075, S.IRON, 0.018)
-
-
-# building type (data/settlement/building_types.json) -> design
+# sign name -> design (owner 2026-12-19: these 13 only; the enchanter uses the jeweller's design, the inn-tavern the
+# inn's, the general store the provisioner's). Catalogue types (data/settlement/building_types.json): enchanter has no
+# building type yet, inn_tavern stands for inn and tavern, healer for hospital.
 SIGNS = {
     "bank": bank,
     "warriors_guild": warriors_guild,
@@ -840,21 +490,11 @@ SIGNS = {
     "rangers_guild": rangers_guild,
     "blacksmith": blacksmith,
     "carpenter": carpenter,
-    "bowyer": bowyer,
     "tailor": tailor,
-    "weaver": weaver,
-    "jeweler": jeweler,
+    "enchanter": enchanter,
     "alchemist": alchemist,
-    "scribe": scribe,
-    "baker": baker,
-    "butcher": butcher,
-    "fishmonger": fishmonger,
-    "tanner": tanner,
-    "cooper": cooper,
+    "inn_tavern": inn_tavern,
     "general_store": general_store,
-    "provisioner": provisioner,
-    "hospital": healer,
-    "inn": inn,
-    "tavern": tavern,
-    "stables": stables,
+    "fishmonger": fishmonger,
+    "healer": healer,
 }

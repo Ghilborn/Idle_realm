@@ -1,0 +1,53 @@
+{
+ "_doc": "Owner 2026-12-12 prototype: male sleeves stopped short of the gloves (bare forearm). sleeves: the sleeve end is drawn out to `under` m inside the hand joint, stretching its last `from` m (fit_outfit.sleeve_reach). Delete an outfit's entry to go back to the source sleeves.",
+ "m_common": {
+  "sleeves": {
+   "under": 0.02,
+   "from": 0.1
+  }
+ },
+ "m_leather": {
+  "sleeves": {
+   "under": 0.02,
+   "from": 0.1
+  }
+ },
+ "m_mage": {
+  "sleeves": {
+   "under": 0.02,
+   "from": 0.1
+  }
+ },
+ "_plate_doc": "2026-12-12 trial on the owner's new plate: the arm guard's last 12 cm drawn to 3 cm inside the wrist (bare forearm showed between guard and gauntlet). Old fit kept in the scratchpad plate_before/.",
+ "m_plate": {
+  "sleeves": {
+   "under": 0.03,
+   "from": 0.12
+  }
+ },
+ "m_alchemist": {
+  "sleeves": {
+   "under": 0.02,
+   "from": 0.1
+  }
+ },
+ "m_blacksmith": {
+  "sleeves": {
+   "under": -0.015,
+   "from": 0.12
+  }
+ },
+ "f_tailor": {
+  "sleeves": {
+   "from": 0.25,
+   "extend": 0.065
+  }
+ },
+ "f_beggar": {
+  "sleeves": {
+   "from": 0.25,
+   "extend": 0.095
+  }
+ },
+ "_longarm_doc": "f_* entries: long-arm refit only (female x1.24): sleeve rim moved `extend` m towards the hand before sleeve_fit (tailor, beggar have a sleeve_fit without `end`)."
+}

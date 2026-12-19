@@ -1,0 +1,10 @@
+{
+  "_doc": "Head sprite rules (phase 1, docs/plans/handoff_head.md). up: degrees the face is raised (Pose.nod) in every frame of a game anim whose measured face pitch (head_track.py, mean over its frames) is bowed more than 15 deg: up = min(20, -5 - mean). floor: per-frame minimum face pitch (raised up to 20 deg) for anims bowed only in some frames (the male raw stance still holds the drink). Checked by tools/blender/meshy_anim/head_up_audit.py (no new audit violation). The head sprite is rendered at the pitch angles `pitches` (degrees, + up) in 8 directions; a frame uses the nearest.",
+  "up": {"slash": 14, "block": 20, "heavy": 20, "shoot": 17, "cast": 20, "sit": 20, "combat_stance": 20},
+  "floor": {"stance": -10},
+  "back_margin": 2.0,
+  "_back_doc": "per frame the raise stops back_margin deg short of rigkit LIMITS head_pitch (-40, head thrown back against the chest)",
+  "pitches": [-30, -15, 0, 15, 30],
+  "cut_below_joint": 0.012,
+  "art": 4.5
+}

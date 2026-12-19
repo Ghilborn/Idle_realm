@@ -286,7 +286,8 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
         else:
             ctx_parts.append(KV.Bag(mine + rest))
         rects = [(r[0] - cx, r[1] - cx, r[2] - cy, r[3] - cy) for r in rects]
-        F2 = KV.to_field(own_parts, ctx_parts, rects, offset=off, seed=abs(hash(pid)) % 97)
+        crop = (bbox[0] - 1.0 - cx, bbox[1] + 1.0 - cx, bbox[2] - 1.0 - cy, bbox[3] + 1.0 - cy)
+        F2 = KV.to_field(own_parts, ctx_parts, rects, offset=off, seed=abs(hash(pid)) % 97, crop=crop)
         if F2 is not None:
             o2, _nf = KR.make_objects(F2)
             for ob in o2:

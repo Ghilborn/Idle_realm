@@ -47,6 +47,14 @@ At preview quality a voxel wall sheet took 20 s to 2 min, a gable sheet (5 of it
 flat roof sheet 1.5 to 3 min; full quality is several times that, so each helper is roughly 30 to 60 minutes. More
 helpers would not help: one roof sheet is the longest single job, and each helper spends a few minutes on setup.
 
+Shallow-roof gable walls (added 2026-12-19: wide buildings get the shallow roof, whose gable columns are taller), one
+style each, from the commit that adds this section (it crops the voxel lattice so these fit in memory):
+
+    GS=gx_dn0,gx_dn1,gx_dn2,gx_dn3,gx_dn4,gx_dn5,gx_pk0,gx_pk1,gx_pk2,gx_pk3,gx_pk4,gx_pk5,gx_up0,gx_up1,gx_up2,gx_up3,gx_up4,gx_up5,gy_dn0,gy_dn1,gy_dn2,gy_dn3,gy_dn4,gy_dn5,gy_pk0,gy_pk1,gy_pk2,gy_pk3,gy_pk4,gy_pk5,gy_up0,gy_up1,gy_up2,gy_up3,gy_up4,gy_up5
+    ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --style=<style> --only=$GS
+
+- **G1** timber, **G2** fieldstone, **G3** sandstone, **G4** log, **G5** adobe (sheet `roofs_shallow_gables_<style>`).
+
 ## Outputs
 
 Copy, for helper X, into `/mnt/project-files/idle-realm/kit4-voxel/X/` every file the helper's commands wrote in

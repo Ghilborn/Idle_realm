@@ -81,7 +81,7 @@ def _sheet_points(sh, n=3):
     return np.array(pts).reshape(-1, 3), np.array(cols, float).reshape(-1, 3)
 
 
-def voxelise(parts, offset=(0.0, 0.0, 0.0), clip_z=None, seed=1.0):
+def voxelise(parts, offset=(0.0, 0.0, 0.0), clip_z=None, seed=1.0, crop=None):
     """(org, occ, rgb_linear, glow) on the GV lattice for the union of the parts' solids, sheets and panes."""
     off = np.asarray(offset, float)
     items = []                       # (solid, poly, R, o, lo, hi, glow)
@@ -103,8 +103,20 @@ def voxelise(parts, offset=(0.0, 0.0, 0.0), clip_z=None, seed=1.0):
                     shells.append((pts, cols))
     if not items and not shells:
         return None
+    if crop is not None:      # (x0, x1, y0, y1) in the shifted frame: only what stands there (a whole house's gable walls
+        # behind a piece would make a lattice of billions of voxels)
+        x0, x1, y0, y1 = crop
+        items = [it for it in items if it[4][0] <= x1 and it[5][0] >= x0 and it[4][1] <= y1 and it[5][1] >= y0]
+        shells = [(pt[(pt[:, 0] >= x0) & (pt[:, 0] <= x1) & (pt[:, 1] >= y0) & (pt[:, 1] <= y1)],
+                   cl[(pt[:, 0] >= x0) & (pt[:, 0] <= x1) & (pt[:, 1] >= y0) & (pt[:, 1] <= y1)]) for (pt, cl) in shells]
+        shells = [sh for sh in shells if len(sh[0])]
+        if not items and not shells:
+            return None
     lo = np.min([it[4] for it in items] + [s[0].min(0) for s in shells], 0)
     hi = np.max([it[5] for it in items] + [s[0].max(0) for s in shells], 0)
+    if crop is not None:
+        lo[0], hi[0] = max(lo[0], crop[0]), min(hi[0], crop[1])
+        lo[1], hi[1] = max(lo[1], crop[2]), min(hi[1], crop[3])
     i0 = np.floor(lo / GV).astype(int) - 1
     i1 = np.ceil(hi / GV).astype(int) + 1
     n = i1 - i0
@@ -166,15 +178,15 @@ def _split(vox, rects):
     return m[:, :, None]
 
 
-def to_field(own_parts, ctx_parts, own_rects, offset=(0.0, 0.0, 0.0), clip_z=None, seed=1.0):
-    """A kit3_pieces.Field of the piece (label 1) and its context (label 2). own_rects are in the shifted frame."""
-    vox = voxelise(list(own_parts) + list(ctx_parts), offset, clip_z, seed)
+def to_field(own_parts, ctx_parts, own_rects, offset=(0.0, 0.0, 0.0), clip_z=None, seed=1.0, crop=None):
+    """A kit3_pieces.Field of the piece (label 1) and its context (label 2). own_rects and crop are in the shifted frame."""
+    vox = voxelise(list(own_parts) + list(ctx_parts), offset, clip_z, seed, crop)
     if vox is None:
         return None
     org, occ, rgb, glow = vox
     own_m = _split(vox, own_rects)
     # only what the piece itself is made of shows: the context's solids inside the own rects stay context
-    vo = voxelise(list(own_parts), offset, clip_z, seed)
+    vo = voxelise(list(own_parts), offset, clip_z, seed, crop)
     if vo is None:
         return None
     oorg, oocc, orgb, oglow = vo

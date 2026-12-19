@@ -1,4 +1,4 @@
-# Building kit v4: 3D roofs (started 2026-12-19)
+# Building kit v4: 3D roofs, walls, floors and stairs (started 2026-12-19)
 
 Owner brief (2026-12-19): "2026 AAA mobile" quality; build highly detailed real 3D pieces with depth instead of
 stacked cubes, starting with roofs (e.g. a real shingled roof). Keep them smooth 3D for now; they may be voxelised
@@ -22,7 +22,53 @@ later.
   slate for common, wealthy and civic; clay mixed into common streets; hay for farms and slums; log cabin for log
   buildings. Same piece ids as the kit v3 roof sheets, so swapping a sheet in is a copy.
 
-## How it works
+## Walls, doors, windows, floors and stairs (owner brief 2026-12-19, evening)
+
+Brief: several wall styles (today's look, stone, stone ground floor under today's look, red brick, log cabin,
+sandstone, plus any Ultima Online styles missing), walls with real depth (round logs, stucco relief, worn and rounded
+stones and bricks, never flat colour), floors with depth, proportionally right stairs, high quality doors, wood grain on
+every exposed piece of wood, roofs without parallel ridges, nothing into the game until approved.
+
+- **Styles** (`tools/blender/wall3d.py` `STYLES`): `timber` (today's dark oak frame over warm stucco, fieldstone
+  plinth), `stone` (coursed ashlar), `sandstone`, `brick` (red, running bond, soldier courses over openings,
+  fieldstone plinth), `log` (round logs with light chinking, crossed log ends at the corners), and the Ultima Online
+  extras `marble`, `fieldstone` (rubble), `plank` (wood clapboard with corner boards), `adobe` (thick whitewashed
+  stucco with vigas), plus the recolours `limestone`, `bluestone`, `greybrick`. Ultima Online's house list shows
+  stone, limestone/lightstone, fieldstone, sandstone, marble, bluestone, brick and greybrick, light brick and
+  whitewash (adobe), wood, wood and plaster, log and thatched houses.
+- **Stone ground floor under today's look** needs no sheet of its own: ground pieces from `walls4_stone`, upper pieces
+  from `walls4_timber` (preview `house_stone_timber.png`).
+- **Depth:** every stone, brick, log, board and timber is a bevelled solid; stucco is a displaced relief sheet; mortar
+  and chinking sit back; stones and bricks have random chipped corners and rounded edges; quoins run through the wall at
+  corners. Patterns repeat every cell so pieces cut on cell edges meet.
+- **Shader** (`tools/blender/kit4_mat.py`): wood grain (rings along each member's long axis, pores), stone mottling and
+  pits, brick porosity, stucco trowel relief, marble veins, iron, glass; ambient occlusion in crevices, worn bright
+  edges on stone and brick.
+- **Openings:** windows with frames, mullion and transom, leaded panes (glow sprites at dusk), stone or wood sills and
+  heads; doors of grained planks with strap hinges, studs, ring pull, frame and stone step; open doors swing inward.
+- **Floors** (`floors4`): planks (one butt joint per row per cell, nail heads), flagstone, cobble, terracotta tiles,
+  marble checker. **Stairs** (`stairs4`): 12 risers of 0.18 over 3 cells (treads 0.25), rounded nosings, stringers,
+  newels, handrail and balusters; wood and stone; bottom, mid and top cells for 4 directions.
+- **Sheets** (`tools/blender/kit4_walls.py`): `walls4_<style>` with the kit v3 ids (plinth, wall plain/plain2/window/
+  door closed/open, upper plain/window, interior plain/window/door, stub plain/window/door, post_outer and
+  post_outer_upper, plinth_corner), anchors and L/R facings, plus `_shadow` and `_glow` twins. Heights are the common
+  set's (plinth 25, storey top 192 sheet px).
+- **Previews** (`tools/blender/kit4_house.py`): a two-storey 3 x 2 house per style with its roof, and cut-away rooms
+  showing each floor with a stair, inner walls and an open door.
+
+Commands:
+
+    python tools/blender/kit4_house.py -- <out> --style=stone [--upper=timber] [--roof=clay]
+    python tools/blender/kit4_house.py -- <out> --room=planks --style=timber
+    python tools/blender/kit4_walls.py -- assets/rendered/kit4 --style=<style> | --floors | --stairs
+    python tools/blender/kit_imports.py --v4          (lossy WebP imports for the kit4 folder)
+
+Defaults chosen overnight (owner to confirm): common set heights for every style; window 0.52 x 0.78 (sill 0.98),
+door 0.56 x 1.94; wall thickness 0.20 (timber, plank), 0.22 (brick), 0.24 (stone styles, log), 0.26 (fieldstone),
+0.28 (adobe); slate roofs for stone, brick and marble houses, clay for sandstone and adobe, hay for fieldstone,
+log-cabin boards for log and plank.
+
+## How it works (roofs)
 
 - `tools/blender/roof3d.py` models a covering on the roof specs kit3_style / kit3_roofset already use: each spec is
   the minimum of linear planes (two slopes, hips, a flat deck at `zmax`) inside its rect, a roof of several specs is
@@ -57,6 +103,7 @@ After a render: `python tools/blender/kit_imports.py --v3` (lossy WebP imports),
 ## Not done yet
 
 - In-game check at phone size and `tools/check.ps1` (the sheets were made on a machine without Godot).
-- Walls, towers, docks and props in 3D; voxelising the 3D pieces if the owner wants that later.
+- Towers, town walls, docks, furniture, props, shop fronts, jetties, porches and lean-tos in 3D; inner corner and
+  T-joint posts; voxelising the 3D pieces if the owner wants that later.
 - Assigning log cabin roofs to buildings; the old roof rows (pre-layout-5 buildings, villages, farmland)
   still draw kit v3 roof slices.

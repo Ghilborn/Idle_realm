@@ -3,7 +3,8 @@ modelled in 3D (roof3d.py) instead of the painted voxel height field. Same piece
 steps, ownership rectangles, shadow and glow sprites; the gable walls under the verges stay kit v3 voxels.
 
     python tools/blender/kit4_roofset.py -- <out_dir> [--cover=slate|clay|thatch|log] [--samples=48] [--only=id,id] [--nofx]
-        [--work=<dir>]          (Blender 5.3 as a Python module: pip install bpy==5.3.1; or blender -b --python ...)
+        [--work=<dir>] [--style=<wall style>: only the g* gable columns, in that 3D wall style]
+                                (Blender 5.3 as a Python module: pip install bpy==5.3.1; or blender -b --python ...)
 
 Environment as kit3_roofset (ROOF_SL=1.0 steep / 0.5 shallow, ROOF_SHEET, ROOF_N). The sheet is written as
 ROOF_SHEET (default roofs_steep) plus the cover suffix (slate: none).
@@ -27,6 +28,48 @@ import roof3d as R3  # noqa: E402
 
 COVER = "slate"
 SUFFIX = {"slate": ""}
+STYLE = None        # --style=<wall3d style>: render the gable wall columns (g* ids) in that 3D wall style instead
+
+
+def gable3d(cal, style, attic=None):
+    """The gable end walls of a calibration roof (from its fills) in a wall3d style, cut to the roof's underside."""
+    import wall3d as W
+    import bmesh
+    import math
+    part = W.Part()
+    zt = max(sp["zeave"] + sp["hw"] * sp["slope"] for sp in cal.specs) + 0.2
+    for k, (fx0, fx1, fy0, fy1, fz0) in enumerate(cal.fills):
+        if fx1 - fx0 < fy1 - fy0:          # wall along y at x = mid
+            xm = (fx0 + fx1) / 2
+            face = 1.0 if xm > 0 else -1.0
+            A, U, N, L = (xm, fy0 if face > 0 else fy1, 0), (0, face, 0), (face, 0, 0), fy1 - fy0
+            ops = []
+            if attic and k == 0 and attic[0] == "+x":
+                _f, _pl, uc, z0, ww, wh = attic
+                ops = [dict(kind="window", s0=uc - fy0 - ww / 2, s1=uc - fy0 + ww / 2, z0=z0, z1=z0 + wh)]
+        else:                              # wall along x at y = mid
+            ym = (fy0 + fy1) / 2
+            face = -1.0 if ym < 0 else 1.0
+            A, U, N, L = (fx0 if face < 0 else fx1, ym, 0), (-face, 0, 0), (0, face, 0), fx1 - fx0
+            ops = []
+            if attic and k == 0 and attic[0] == "-y":
+                _f, _pl, uc, z0, ww, wh = attic
+                ops = [dict(kind="window", s0=uc - fx0 - ww / 2, s1=uc - fx0 + ww / 2, z0=z0, z1=z0 + wh)]
+        part.add(W.wall(style, A, U, N, L, fz0, zt, ops, (0.0, 0.0), seed=4.0, lit=True))
+    return part
+
+
+def cut_under_roof(bm, specs, T):
+    import bmesh
+    import roof3d as R3x
+    for sp in specs:
+        for p in R3x.spec_planes(sp):
+            n = np.array([-p[0], -p[1], 1.0])
+            n = n / np.linalg.norm(n)
+            co = (0.0, 0.0, p[2] - T)
+            geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
+            bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-7, plane_co=co, plane_no=tuple(n), clear_outer=True)
+    return bm
 
 
 def mesh_object(bm, name, label, visible):
@@ -67,6 +110,15 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
     for ex in excl:
         m_own &= ~RS.xy_masks(R, ex)
     parts = []
+    gable_objs = None
+    if STYLE is not None and src == "wall" and diff_of is None:
+        import kit4_solid as KS
+        gp = gable3d(cal, STYLE, cal.attic)
+        gp_all = gp.solids + gp.glow
+        bm = KS.to_bmesh(gp_all, gp.sheets)
+        cut_under_roof(bm, cal.specs, RS.T)
+        gable_objs = bm
+        Rw = None
     if Rw is not None:
         o_w = RS.copy.copy(Rw)
         if diff_of is not None:
@@ -86,6 +138,29 @@ def render_piece(scene, pid, cal, own, centre, shift, src="roof", excl=(), sampl
                   RS.PLASTER)]
     objs = []
     lo_hi = []
+    if gable_objs is not None:
+        import kit4_solid as KS
+        import bmesh as _bm
+        # the 3D wall is thicker than the kit v3 column rect: own everything outward of the end wall too
+        og = list(own)
+        if pid.startswith("gx"):
+            og[1] += 0.3
+        else:
+            og[2] -= 0.3
+        own_g = [tuple(og)]
+        own = tuple(og)
+        ctx_g = R3.rects_sub([(bbox[0] - 3, bbox[1] + 3, bbox[2] - 3, bbox[3] + 3)], own)
+        for rects, lab, vis in ((own_g, 1, True), (ctx_g, 2, False)):
+            c = KS.clip(gable_objs, rects)
+            _bm.ops.translate(c, verts=list(c.verts), vec=(-cx, -cy, shift))
+            if lab == 1 and len(c.verts):
+                co = np.array([v.co[:] for v in c.verts])
+                lo_hi.append((co.min(0), co.max(0)))
+            ob = KS.to_object(c, f"g3_{lab}", lab, vis)
+            c.free()
+            if ob is not None:
+                objs.append(ob)
+        gable_objs.free()
     if parts or boxes:
         F = P.Field(parts, boxes)
         o_, _nf = KR.make_objects(F)
@@ -187,8 +262,12 @@ def main():
     global COVER
     argv = sys.argv[sys.argv.index("--") + 1:]
     opts = dict((a[2:].split("=", 1) + [""])[:2] for a in argv[1:] if a.startswith("--"))
+    global STYLE
     COVER = opts.get("cover", "slate")
     RS.SHEET = RS.SHEET + SUFFIX.get(COVER, "_" + COVER)
+    if "style" in opts:
+        STYLE = opts["style"]
+        RS.SHEET = RS.SHEET + "_gables_" + STYLE
     RS.render_piece = render_piece
     if "--work" not in " ".join(argv):
         sys.argv.append("--work=" + os.path.join(os.path.normpath(os.path.join(HERE, "..", "..")), "build", "kit4_work"))

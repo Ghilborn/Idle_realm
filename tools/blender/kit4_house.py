@@ -163,13 +163,13 @@ def room(floor_kind, style, seed=2.0):
     # far walls seen from inside: the back (y = 3, facing -y inward... built facing +y, we see the inner face) and left
     parts.append(W.wall(style, (3, 3, 0), (-1, 0, 0), (0, 1, 0), 3, W.PL, W.TOP, [dict(kind="window", s0=1.9, s1=2.42,
                                                                                          z0=0.98, z1=1.76)],
-                        (1, 1), seed=seed, lit=False))
+                        (T / 2, T / 2), seed=seed, lit=False))
     parts.append(W.wall(style, (0, 3, 0), (0, -1, 0), (-1, 0, 0), 3, W.PL, W.TOP,
-                        [dict(kind="door_open", s0=1.7, s1=2.26, z0=W.PL, z1=W.PL + 1.94)], (-1, -1), seed=seed,
+                        [dict(kind="door_open", s0=1.7, s1=2.26, z0=W.PL, z1=W.PL + 1.94)], (-T / 2, -T / 2), seed=seed,
                         lit=False))
     # cut wall stubs on the near sides (low, so the room reads)
-    parts.append(W.wall(style, (0, 0, 0), (1, 0, 0), (0, -1, 0), 3, W.PL, W.PL + 0.35, [], (1, 1), seed=seed, lit=False))
-    parts.append(W.wall(style, (3, 0, 0), (0, 1, 0), (1, 0, 0), 3, W.PL, W.PL + 0.35, [], (-1, -1), seed=seed, lit=False))
+    parts.append(W.wall(style, (0, 0, 0), (1, 0, 0), (0, -1, 0), 3, W.PL, W.PL + 0.35, [], (T / 2, T / 2), seed=seed, lit=False))
+    parts.append(W.wall(style, (3, 0, 0), (0, 1, 0), (1, 0, 0), 3, W.PL, W.PL + 0.35, [], (-T / 2, -T / 2), seed=seed, lit=False))
     sp = W.Part()
     W.stair(0.35, 0.25, (0, 1), W.PL, W.STOREY, 3 - 0.25 - T / 2 - 0.05, sp, kind="wood" if floor_kind != "marble" else
             "stone", width=0.62)

@@ -425,14 +425,17 @@ def body_plank(wf, st, length, z0, z1, holes, ends, part, seed):
                                             (-(q - p) / 2, h / 2)], 0.011, col, KM.K_WOOD, hsh(k, p, 2), bev=0.003))
         z = zt
         k += 1
-    # corner boards
+    # corner boards: one on the face at the corner, one closing the wall's end (the other face's corner board)
     for s, e in ((0.0, ends[0]), (length, ends[1])):
         if e == 0:
             continue
         sg = -1 if s == 0 else 1
-        part.solids.append(wf.blk(s - (0.09 if sg < 0 else 0) + (0 if sg < 0 else -0.0), s + (0 if sg < 0 else 0.09),
-                                  z0, z1, face - 0.01, face + 0.022, srgb_lin(st["timber"]), KM.K_WOOD, 7.0, bev=0.004,
-                                  up=True))
+        a, b = (s, s + 0.1) if sg < 0 else (s - 0.1, s)
+        part.solids.append(wf.blk(a, b, z0, z1, face - 0.004, face + 0.024, srgb_lin(st["timber"]), KM.K_WOOD, 7.0,
+                                  bev=0.004, up=True))
+        a, b = (s - 0.024, s) if sg < 0 else (s, s + 0.024)
+        part.solids.append(wf.blk(a, b, z0, z1, -T / 2 - 0.004, face + 0.024, srgb_lin(st["timber"], 0.04), KM.K_WOOD, 8.0,
+                                  bev=0.004, up=True))
 
 
 def body_timber(wf, st, length, z0, z1, holes, ends, part, seed, storey_top=None):
@@ -504,10 +507,15 @@ def body_adobe(wf, st, length, z0, z1, holes, ends, part, seed):
     T = st["T"]
     face = T / 2
     core(wf, length, z0, z1, T, holes, srgb_lin("#d8cfbf"), face - 0.02, part, seed)
-    e0 = abs(ends[0]) if ends[0] > 0 else 0.0
-    e1 = abs(ends[1]) if ends[1] > 0 else 0.0
-    part.sheets.append(stucco(wf, (-e0, length + e1, z0, z1), face - 0.018, srgb_lin(st["stucco"]), holes, seed,
+    # (wall() has already run this wall on past a corner it covers: ends here are only flags)
+    part.sheets.append(stucco(wf, (0.0, length, z0, z1), face - 0.018, srgb_lin(st["stucco"]), holes, seed,
                               amp=0.009, round_edges=0.012))
+    for (s_, e) in ((0.0, ends[0]), (length, ends[1])):
+        if e > 0:      # the end face of a wall that covers a corner: whitewash round the corner
+            sg = -1.0 if s_ == 0.0 else 1.0
+            part.solids.append(wf.blk(s_ - (0.012 if sg < 0 else 0.0), s_ + (0.012 if sg > 0 else 0.0), z0, z1,
+                                      -T / 2, face - 0.004, srgb_lin(st["stucco"], -0.03), KM.K_PLASTER, seed, bev=0.01,
+                                      up=True))
     # protruding roof beams (vigas) under the top
     n = max(1, int(round(length / 0.55)))
     for i in range(n):
@@ -801,9 +809,9 @@ def stair(x0, y0, direction, z0, rise, cells, part, kind="wood", width=0.9, seed
             R = np.stack([u, np.cross(u, side * 1.0) * -1, side])
             part.solids.append(Solid(c, R, [(-L / 2, -0.11), (L / 2, -0.11), (L / 2, 0.11), (-L / 2, 0.11)], 0.025,
                                      srgb_lin(wood, -0.08), KM.K_WOOD, 3.0 + sg, bev=0.006))
-    # handrail on the open side (+side): newels, rail, balusters
+    # handrail on the open side (the right hand going up): newels, rail, balusters
     rail_h = 0.86
-    s_off = side * (width / 2 + 0.03)
+    s_off = -side * (width / 2 + 0.03)
     foot = base + s_off
     head = base + d * cells + np.array([0, 0, rise]) + s_off
     for P, extra in ((foot, 0.15), (head, 0.15)):

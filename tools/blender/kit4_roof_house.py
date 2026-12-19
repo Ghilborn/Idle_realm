@@ -2,7 +2,7 @@
 scale 2.0 sheets, ground shadow sprites, painter order far to near), so two sheet folders can be compared side by side.
 
     python tools/blender/kit4_roof_house.py <out.png> <sheet dir> [<sheet dir> ...] [--sheet=roofs_steep]
-        [--walls=assets/rendered/buildings3] [--w=4] [--d=4]
+        [--walls=assets/rendered/buildings3] [--wsheet=walls_common] [--w=4] [--d=4]
 
 House: w cells along x (ridge x), d cells deep (an even number), one common storey, door and windows on the front
 (-y) side, the gable end on +x. Needs only numpy and Pillow.
@@ -100,6 +100,9 @@ def plan(W, Dp, step_px):
     return P
 
 
+WSHEET = ["walls_common"]
+
+
 def compose(d, sheet, walls_dir, W, Dp):
     rs, ws = Sheets(d), Sheets(walls_dir)
     step_px = float(rs.idx.get(sheet, {}).get("step_px", 0)) or None
@@ -109,11 +112,11 @@ def compose(d, sheet, walls_dir, W, Dp):
     ox, oy = 260, 700
     img = np.zeros((Hc, Wc, 3), np.float32) + GROUND
     pl = sorted(plan(W, Dp, step_px), key=lambda p: p[5])
-    get = lambda k, pid: (ws.get("walls_common", pid) if k == "w" else rs.get(sheet, pid))  # noqa: E731
+    get = lambda k, pid: (ws.get(WSHEET[0], pid) if k == "w" else rs.get(sheet, pid))  # noqa: E731
     gshift = None
     for (k, pid, u, v, z, _o) in pl:          # ground shadows first
         sh = ws if k == "w" else rs
-        sn = ("walls_common" if k == "w" else sheet) + "_shadow"
+        sn = (WSHEET[0] if k == "w" else sheet) + "_shadow"
         im, m = sh.get(sn, pid + "_ground")
         if im is not None:
             gs = sh.idx[sn].get("ground_shift", [0, 0])
@@ -138,6 +141,7 @@ def main():
     sheet = o.get("sheet", "roofs_steep")
     walls = o.get("walls", "assets/rendered/buildings3")
     W, Dp = int(o.get("w", 4)), int(o.get("d", 4))
+    WSHEET[0] = o.get("wsheet", "walls_common")
     ims = [compose(d, sheet, walls, W, Dp) for d in dirs]
     row = np.concatenate([np.concatenate([i, np.zeros((i.shape[0], 8, 3), np.float32) + 0.1], 1) for i in ims], 1)
     Image.fromarray((np.clip(row, 0, 1) * 255).astype(np.uint8)).save(out)

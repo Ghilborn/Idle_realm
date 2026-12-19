@@ -1,20 +1,25 @@
 # Rebuilt bow, pickaxe and bardiche animations (2026-12-19)
 
-Branch `animation-rebuild` (off `animation-work`). Three clips, each in two new versions, on both hero bodies
-(female = `Rigged_Female_longarm.glb`, male = `Rigged Male with Animations.glb`):
+Merged into `animation-work`. Three clips built from scratch on both hero bodies (female = `Rigged_Female_longarm.glb`,
+male = `Rigged Male with Animations.glb`); the original bodies and their 17 clips are unchanged.
 
-| clip | from scratch | library-based (KayKit, CC0) | current (for comparison) |
-|---|---|---|---|
-| bow shot | `bow_scratch` (46 f, 1.9 s, once) | `bow_lib` (62 f, 2.6 s, once) | `bow_current` = the body's own `Archery_Shot_1` (bow placed in the left hand); game sheet `shoot` |
-| pickaxe mining | `mine_scratch` (30 f, 1.25 s, loop) | `mine_lib` (30 f, 1.25 s, loop) | game sheet `mine` only: no mining or chop clip is in the body .glb files (`Meshy_chop` is built by `meshy_anim/tool_work.py`, which needs `items_sized.blend`, not on the branch) |
-| bardiche chop | `pole_scratch` (34 f, 1.42 s, once) | `pole_lib` (37 f, 1.54 s, once) | `pole_current` = the body's own `Heavy_Hammer_Swing` (the game's bardiche `heavy`), bardiche laid through both hands by `pole_current.py`; game sheet `heavy` |
+| clip | from scratch | in game now (for comparison) |
+|---|---|---|
+| bow shot | `bow_scratch` (46 f, 1.9 s, once) | sheet `shoot` (from `Archery_Shot_1`) |
+| pickaxe mining | `mine_scratch` (30 f, 1.25 s, loop) | sheet `mine` (from `Meshy_chop`, built by `meshy_anim/tool_work.py`) |
+| bardiche chop | `pole_scratch` (38 f, 1.58 s, once) | sheet `heavy` (from `Heavy_Hammer_Swing`) |
 
-All at 24 fps. The exported bodies with every new clip are in `reference_art/animation_bodies/rebuild/` (`female.glb`,
-`male.glb`: the body and only the new clips), with the weapons' per-frame placement in `<sex>_<clip>.json` (Blender space,
-Z up, the hero faces -Y). The comparison viewer is `tools/anim_viewer/`. Build its data with
-`export_viewer.py -- <clips dir> tools/anim_viewer/data` (bodies with the clips, weapons, prop tracks), `sprites_current.py`
-(the game sheets), then `viewer_pack.py tools/anim_viewer/data` (turns each .glb into a .gltf.json for hosts that only serve
-text types; the viewer repacks it in memory), and open `index.html` from a local web server. The data is not committed.
+All at 24 fps. `reference_art/animation_bodies/rebuild/female.glb` and `male.glb` hold the body and only these three clips
+(viewer copies: textures at 1024 px, the original clips left out), with the weapons' per-frame placement in
+`<sex>_<clip>.json` (Blender space, Z up, the hero faces -Y). The comparison viewer is `tools/anim_viewer/` (game sprite
+beside the 3D clip). Build its data with `export_viewer.py -- <clips dir> tools/anim_viewer/data`, `sprites_current.py`
+(the game sheets), then `viewer_pack.py tools/anim_viewer/data` (turns each .glb into a .gltf.json for hosts that only
+serve text types; the viewer repacks it in memory), and open `index.html` from a local web server. The data is not
+committed.
+
+Library-based versions (retargeted from KayKit Character Animations 1.1, CC0) and 3D copies of the shipped clips were
+made for comparison during the work and removed at the owner's request (2026-12-19); they are in this branch's history
+(commit 09a623a) if ever needed.
 
 ## How they were made
 
@@ -33,11 +38,6 @@ or with the `bpy` 5.3.1 module from PyPI as `python <script> -- ...`).
 - Weapons are the game's voxel models (`reference_art/animation_weapons/voxel_models/*.npz`), so sizes and grip points
   match the sprites. The bow's baked string is removed and replaced by a live string (two segments to the nock) and a real
   arrow that is nocked, drawn and loosed.
-- `kaykit.py`: retargets KayKit clips without importing them into Blender (`gltf_anim.py` samples the glTF directly, so
-  every node keeps its author's frame). The trunk, head and legs come over by world-rotation deltas through rest frames
-  built from limb directions; the source's weapon path (its handslot) is mapped from its shoulders to ours by the arm-length
-  ratio and becomes the prior for our own arm solvers. KayKit's chibi proportions put its hands in other places than ours,
-  so the arms are always re-solved.
 
 ## Research behind the scratch versions
 
@@ -55,21 +55,10 @@ or with the `bpy` 5.3.1 module from PyPI as `python <script> -- ...`).
   free. Sources: Wonkee Donkee "How should you use a pick axe", Gear Patrol "How to swing an axe" (hand slide, guillotine
   arc, let the tool fall).
 - **Bardiche**: owner's grip (right hand 20 % up from the butt, left hand about half way), left foot forward. The lead
-  hand is the one nearer the head, so the weapon is lifted over the LEFT shoulder (the same side the KayKit two-hand chop
-  uses); the blow is a lever: the lead hand drives the head down and forward while the rear hand pulls the butt back past
+  hand is the one nearer the head, so the weapon is lifted over the LEFT shoulder; the blow is a lever: the lead hand drives the head down and forward while the rear hand pulls the butt back past
   the right hip, the trunk uncoils and folds, the knees drop, and the lead hand slides down the shaft toward the rear
   hand through the blow (as on an axe), which also keeps it within reach. The butt passes outside the right hip, never
   through the body. Sources: Brian Price, review of medieval poleaxe technique (medievalists.net), axe hand-slide as above.
-
-## Library used
-
-- **KayKit Character Animations 1.1** by Kay Lousberg (CC0 1.0, <https://kaylousberg.com>), Rig_Medium clips
-  `Ranged_Bow_Draw`, `Ranged_Bow_Aiming_Idle`, `Ranged_Bow_Release` (CombatRanged), `Pickaxing` (Tools),
-  `Melee_2H_Attack_Chop` (CombatMelee). Read from a public GitHub mirror of the CC0 files
-  (github.com/GeorgeQLe/assets-kaykit-3d-characters, `assets/kaykit/character-animations-1.1/`). The raw KayKit files are
-  not committed; only our retargeted and reworked clips are (CC0 allows it; credit in CREDITS.md).
-- Also checked: Quaternius Universal Animation Library (CC0; the free Standard set has no bow, pick or polearm clip),
-  KayKit Adventurers 1.0 (CC0; crossbow, no bow). Mixamo was not used (account needed, raw clips may not be redistributed).
 
 ## Owner feedback applied (2026-12-19)
 

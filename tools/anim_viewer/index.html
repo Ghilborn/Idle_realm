@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hero animation rebuild comparison</title>
-<meta name="claude:search" content="An interactive viewer that plays three versions of three hero animations side by side: the current in-game sprites, a new from-scratch 3D clip and a library-based 3D clip. Pick the animation and body, scrub, slow down and orbit the camera.">
+<meta name="claude:search" content="An interactive viewer that plays the rebuilt hero bow, pickaxe and bardiche animations in 3D beside the current in-game sprites. Pick the animation and body, scrub, slow down and orbit the camera.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
@@ -108,7 +108,7 @@ select {
 #status.err { color: var(--warn); }
 .panes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 12px 16px;
 }
@@ -228,7 +228,7 @@ select {
 <main class="panes">
   <section class="pane" id="pane-current" aria-label="Current (in game)">
     <div class="pane-head">
-      <div><h2>Current</h2><div class="sub" data-role="sub"></div></div>
+      <div><h2>Current (game sprite)</h2><div class="sub" data-role="sub"></div></div>
       <div class="pane-tools">
         <div class="seg small" data-role="modeSeg" role="group" aria-label="Current view mode" hidden>
           <button type="button" data-mode="3d" aria-pressed="true">3D (.glb clip)</button>
@@ -256,14 +256,6 @@ select {
     <p class="source" data-role="source"></p>
   </section>
 
-  <section class="pane" id="pane-lib" aria-label="Library-based (KayKit, CC0)">
-    <div class="pane-head">
-      <div><h2>Library-based (KayKit, CC0)</h2><div class="sub" data-role="sub"></div></div>
-    </div>
-    <div class="view" data-role="view"><div class="msg" data-role="msg"><span class="pill">Loading…</span></div></div>
-    <p class="facts" data-role="facts"></p>
-    <p class="source" data-role="source"></p>
-  </section>
 </main>
 <p class="foot">Drag a 3D view to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan. All 3D views share one camera. Space plays or pauses; the arrow keys step one frame.</p>
 <noscript><p class="foot">This viewer needs JavaScript and WebGL.</p></noscript>

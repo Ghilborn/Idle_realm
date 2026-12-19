@@ -1,9 +1,8 @@
 /* Hero animation rebuild comparison viewer.
  *
- * Three panes play the same animation side by side:
+ * Two panes play the same animation side by side:
  *   current  - the sprite sheet the game ships now (or an optional 3D "<anim>_current" clip)
  *   scratch  - the new from-scratch 3D clip
- *   lib      - the new library-based 3D clip (KayKit Character Animations, CC0)
  *
  * Data lives in data/ (see index.json, sprites.json). Prop matrices in the per-clip JSON
  * files are in Blender space (Z up, hero faces -Y); they are converted to three.js space
@@ -13,7 +12,7 @@
   'use strict';
 
   var DATA = 'data/';
-  var VERSIONS = ['current', 'scratch', 'lib'];
+  var VERSIONS = ['current', 'scratch'];
   var ANIM_LABEL = { bow: 'Bow shot', mine: 'Pickaxe mining', pole: 'Bardiche chop' };
   var ITEM_PROPS = ['pickaxe', 'bardiche', 'bow'];
   var IGNORED_PROPS = { string_top: true, string_bot: true };
@@ -942,7 +941,6 @@
     var jobs = [];
     jobs.push(cur.mode === 'sprite' ? loadSpritePane(cur, token) : load3DPane(cur, state.anim + '_current', token));
     jobs.push(load3DPane(panes.scratch, state.anim + '_scratch', token));
-    jobs.push(load3DPane(panes.lib, state.anim + '_lib', token));
     Promise.all(jobs).then(function () {
       if (token !== refreshToken) return;
       paneList.forEach(function (p) { p.t = 0; });
@@ -963,7 +961,6 @@
 
   function refPane() {
     if (panes.scratch.ready) return panes.scratch;
-    if (panes.lib.ready) return panes.lib;
     if (panes.current.ready) return panes.current;
     return null;
   }
@@ -1118,7 +1115,7 @@
       sprites = res[1];
       renderStatus();
       // Create the 3D views up front so the camera preset can frame them.
-      [panes.scratch, panes.lib].forEach(function (p) {
+      [panes.scratch].forEach(function (p) {
         try { p.ensureView(); } catch (e) { p.setMessage(e.message); }
       });
       applyPreset(state.preset);

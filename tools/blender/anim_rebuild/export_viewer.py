@@ -1,4 +1,4 @@
-"""Export the comparison viewer's data: per body one .glb with the body and every rebuilt clip (current / scratch / lib, the
+"""Export the comparison viewer's data: per body one .glb with the body and every rebuilt clip (the
 shipped clips left out), the weapons as small .glb files, and the props' per-frame matrices (.json, copied).
 
   <blender python> tools/blender/anim_rebuild/export_viewer.py -- <clips dir> <viewer data dir> [tex px]

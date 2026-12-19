@@ -39,9 +39,9 @@ Walls, gables and flat roofs (per style: the wall sheet, then the gable sheet, t
               $PY tools/blender/kit4_roofset.py -- $OUT --style=$s --only=$G; done; }
     flat() { for s in "$@"; do $PY tools/blender/kit4_walls.py -- $OUT --flat --style=$s; done; }
 
-- **W1**: `walls timber log`
-- **W2**: `walls fieldstone sandstone`, then `flat fieldstone`
-- **W3**: `walls adobe`, then `flat sandstone adobe`
+- **W1**: `walls timber log`, then `$PY tools/blender/kit4_walls.py -- $OUT --floors`
+- **W2**: `walls fieldstone sandstone`, then `flat fieldstone`, then `$PY tools/blender/kit4_walls.py -- $OUT --stairs`
+- **W3**: `walls adobe`, then `flat sandstone adobe`, then `$PY tools/blender/kit4_walls.py -- $OUT --stairs-l`
 
 At preview quality a voxel wall sheet took 20 s to 2 min, a gable sheet (5 of its 24 pieces) about 2 to 4 min and a
 flat roof sheet 1.5 to 3 min; full quality is several times that, so each helper is roughly 30 to 60 minutes. More
@@ -54,4 +54,4 @@ Copy, for helper X, into `/mnt/project-files/idle-realm/kit4-voxel/X/` every fil
 `_glow` and `_shadow` files, `.png` and `.json`. Commit and push nothing: the kit's thread checks the sheets, merges
 them into `assets/rendered/kit4/`, writes their import settings (`python tools/blender/kit_imports.py --v4`) and pushes.
 
-Already final on the branch (not voxelised, the owner has not asked for it): `floors4`, `stairs4`, `stairs4_l`.
+Floors and stairs (`floors4`, `stairs4`, `stairs4_l`) are voxelised too, replacing the smooth sheets on the branch.

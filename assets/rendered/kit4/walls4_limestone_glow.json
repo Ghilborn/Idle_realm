@@ -1,0 +1,83 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "walls4_limestone",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "walls4_limestone_glow.png",
+   275,
+   170
+  ]
+ ],
+ "pieces": {
+  "upper_window_L_glow": {
+   "anchor": [
+    30,
+    120
+   ],
+   "kind": "edge",
+   "of": "upper_window_L",
+   "overlay": true,
+   "page": "walls4_limestone_glow.png",
+   "rect": [
+    193,
+    0,
+    41,
+    77
+   ]
+  },
+  "upper_window_R_glow": {
+   "anchor": [
+    11,
+    119
+   ],
+   "kind": "edge",
+   "of": "upper_window_R",
+   "overlay": true,
+   "page": "walls4_limestone_glow.png",
+   "rect": [
+    234,
+    0,
+    41,
+    76
+   ]
+  },
+  "wall_window_L_glow": {
+   "anchor": [
+    30,
+    143
+   ],
+   "kind": "edge",
+   "of": "wall_window_L",
+   "overlay": true,
+   "page": "walls4_limestone_glow.png",
+   "rect": [
+    81,
+    0,
+    112,
+    132
+   ]
+  },
+  "wall_window_R_glow": {
+   "anchor": [
+    13,
+    142
+   ],
+   "kind": "edge",
+   "of": "wall_window_R",
+   "overlay": true,
+   "page": "walls4_limestone_glow.png",
+   "rect": [
+    0,
+    0,
+    81,
+    170
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "walls4_limestone_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

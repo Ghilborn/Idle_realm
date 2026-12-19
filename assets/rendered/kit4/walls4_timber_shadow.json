@@ -1,0 +1,581 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "walls4_timber",
+ "pages": [
+  [
+   "walls4_timber_shadow.png",
+   2022,
+   75
+  ]
+ ],
+ "pieces": {
+  "interior_door_L_ground": {
+   "anchor": [
+    6,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_door_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    283,
+    39,
+    142,
+    36
+   ]
+  },
+  "interior_door_R_ground": {
+   "anchor": [
+    10,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_door_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    709,
+    39,
+    144,
+    36
+   ]
+  },
+  "interior_plain_L_ground": {
+   "anchor": [
+    6,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_plain_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    141,
+    39,
+    142,
+    36
+   ]
+  },
+  "interior_plain_R_ground": {
+   "anchor": [
+    7,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_plain_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    425,
+    39,
+    142,
+    36
+   ]
+  },
+  "interior_window_L_ground": {
+   "anchor": [
+    6,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_window_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    879,
+    0,
+    142,
+    37
+   ]
+  },
+  "interior_window_R_ground": {
+   "anchor": [
+    7,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_window_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    567,
+    39,
+    142,
+    36
+   ]
+  },
+  "plinth_L_ground": {
+   "anchor": [
+    22,
+    8
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "plinth_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1513,
+    39,
+    58,
+    20
+   ]
+  },
+  "plinth_R_ground": {
+   "anchor": [
+    22,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "plinth_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1168,
+    39,
+    58,
+    25
+   ]
+  },
+  "plinth_corner_ground": {
+   "anchor": [
+    12,
+    9
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "plinth_corner",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1571,
+    39,
+    39,
+    15
+   ]
+  },
+  "post_outer_ground": {
+   "anchor": [
+    -2,
+    23
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "post_outer",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1044,
+    39,
+    124,
+    26
+   ]
+  },
+  "post_outer_upper_ground": {
+   "anchor": [
+    -95,
+    -58
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "vertex",
+   "of": "post_outer_upper",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    853,
+    39,
+    131,
+    29
+   ]
+  },
+  "stub_door_L_ground": {
+   "anchor": [
+    10,
+    17
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_door_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    984,
+    39,
+    60,
+    27
+   ]
+  },
+  "stub_door_R_ground": {
+   "anchor": [
+    11,
+    15
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_door_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1338,
+    39,
+    61,
+    25
+   ]
+  },
+  "stub_plain_L_ground": {
+   "anchor": [
+    7,
+    14
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_plain_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1399,
+    39,
+    57,
+    23
+   ]
+  },
+  "stub_plain_R_ground": {
+   "anchor": [
+    6,
+    15
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_plain_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1226,
+    39,
+    56,
+    25
+   ]
+  },
+  "stub_window_L_ground": {
+   "anchor": [
+    7,
+    14
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_window_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1456,
+    39,
+    57,
+    23
+   ]
+  },
+  "stub_window_R_ground": {
+   "anchor": [
+    6,
+    15
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_window_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1282,
+    39,
+    56,
+    25
+   ]
+  },
+  "upper_plain_L_ground": {
+   "anchor": [
+    -86,
+    -55
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "edge",
+   "of": "upper_plain_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    0,
+    0,
+    147,
+    39
+   ]
+  },
+  "upper_plain_R_ground": {
+   "anchor": [
+    -87,
+    -55
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "edge",
+   "of": "upper_plain_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    295,
+    0,
+    147,
+    39
+   ]
+  },
+  "upper_window_L_ground": {
+   "anchor": [
+    -86,
+    -55
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "edge",
+   "of": "upper_window_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    147,
+    0,
+    148,
+    39
+   ]
+  },
+  "upper_window_R_ground": {
+   "anchor": [
+    -87,
+    -55
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "edge",
+   "of": "upper_window_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    442,
+    0,
+    148,
+    39
+   ]
+  },
+  "wall_door_closed_L_ground": {
+   "anchor": [
+    10,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_door_closed_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    735,
+    0,
+    144,
+    37
+   ]
+  },
+  "wall_door_closed_R_ground": {
+   "anchor": [
+    6,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_door_closed_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1447,
+    0,
+    142,
+    37
+   ]
+  },
+  "wall_door_open_L_ground": {
+   "anchor": [
+    11,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_door_open_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    590,
+    0,
+    145,
+    38
+   ]
+  },
+  "wall_door_open_R_ground": {
+   "anchor": [
+    14,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_door_open_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1589,
+    0,
+    149,
+    37
+   ]
+  },
+  "wall_plain2_L_ground": {
+   "anchor": [
+    7,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain2_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1880,
+    0,
+    142,
+    36
+   ]
+  },
+  "wall_plain2_R_ground": {
+   "anchor": [
+    6,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain2_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1163,
+    0,
+    142,
+    37
+   ]
+  },
+  "wall_plain_L_ground": {
+   "anchor": [
+    7,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1738,
+    0,
+    142,
+    36
+   ]
+  },
+  "wall_plain_R_ground": {
+   "anchor": [
+    6,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1021,
+    0,
+    142,
+    37
+   ]
+  },
+  "wall_window_L_ground": {
+   "anchor": [
+    7,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_window_L",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    0,
+    39,
+    141,
+    36
+   ]
+  },
+  "wall_window_R_ground": {
+   "anchor": [
+    6,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_window_R",
+   "page": "walls4_timber_shadow.png",
+   "rect": [
+    1305,
+    0,
+    142,
+    37
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "walls4_timber_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

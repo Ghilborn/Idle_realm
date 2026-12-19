@@ -1,0 +1,113 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "floors4",
+ "pages": [
+  [
+   "floors4_shadow.png",
+   341,
+   32
+  ]
+ ],
+ "pieces": {
+  "floor_cobble_ground": {
+   "anchor": [
+    33,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "floor_cobble",
+   "page": "floors4_shadow.png",
+   "rect": [
+    68,
+    0,
+    68,
+    32
+   ]
+  },
+  "floor_flagstone_ground": {
+   "anchor": [
+    33,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "floor_flagstone",
+   "page": "floors4_shadow.png",
+   "rect": [
+    0,
+    0,
+    68,
+    32
+   ]
+  },
+  "floor_marble_ground": {
+   "anchor": [
+    33,
+    1
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "floor_marble",
+   "page": "floors4_shadow.png",
+   "rect": [
+    204,
+    0,
+    69,
+    21
+   ]
+  },
+  "floor_planks_ground": {
+   "anchor": [
+    33,
+    1
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "floor_planks",
+   "page": "floors4_shadow.png",
+   "rect": [
+    136,
+    0,
+    68,
+    21
+   ]
+  },
+  "floor_tiles_ground": {
+   "anchor": [
+    33,
+    0
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "cell",
+   "of": "floor_tiles",
+   "page": "floors4_shadow.png",
+   "rect": [
+    273,
+    0,
+    68,
+    20
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "floors4_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

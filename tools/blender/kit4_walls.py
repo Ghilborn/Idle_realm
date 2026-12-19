@@ -155,7 +155,20 @@ def stair_jobs():
                     W.stair(foot[0], foot[1], d, 0.0, W.STOREY, 3.0, p, kind=kind, width=0.84)
                     return p
                 cx, cy = ci * d[0], ci * d[1]
-                own = (cx - 0.5, cx + 0.5, cy - 0.5, cy + 0.5)
+                # The cell borders fall on risers (4 steps a cell). Cutting there leaves a riser on the cut, where it
+                # renders as a black cap; so each piece's cut is moved a little toward the foot, keeping the riser
+                # whole in the higher piece. The foot of the bottom piece and the head of the top piece reach out
+                # past the flight, so its ends are real faces too.
+                sh = 0.02
+                x0, x1 = cx - 0.5 - sh * d[0], cx + 0.5 - sh * d[0]
+                y0, y1 = cy - 0.5 - sh * d[1], cy + 0.5 - sh * d[1]
+                for end, sg in (("bottom", -1), ("top", 1)):
+                    if part == end:
+                        if d[0]:
+                            x0, x1 = (x0 + min(0, sg * d[0]) * 0.5, x1 + max(0, sg * d[0]) * 0.5)
+                        else:
+                            y0, y1 = (y0 + min(0, sg * d[1]) * 0.5, y1 + max(0, sg * d[1]) * 0.5)
+                own = (x0, x1, y0, y1)
                 J.append((f"stair_{kind}_{dn}_{part}", b, own, 0.0, "cell", (cx, cy)))
     return J
 

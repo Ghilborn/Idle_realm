@@ -48,7 +48,13 @@ every exposed piece of wood, roofs without parallel ridges, nothing into the gam
   heads; doors of grained planks with strap hinges, studs, ring pull, frame and stone step; open doors swing inward.
 - **Floors** (`floors4`): planks (one butt joint per row per cell, nail heads), flagstone, cobble, terracotta tiles,
   marble checker. **Stairs** (`stairs4`): 12 risers of 0.18 over 3 cells (treads 0.25), rounded nosings, stringers,
-  newels, handrail and balusters; wood and stone; bottom, mid and top cells for 4 directions.
+  newels, handrail and balusters; wood and stone; bottom, mid and top cells for 4 directions. The cells are cut a
+  little toward the foot of the flight (0.02), so the riser on each cell border stays whole in the higher piece
+  instead of becoming a black cut face; the end pieces own the flight's ends.
+- **Gable end walls** (`roofs_steep_gables_<style>`): the gable wall columns of `roofs_steep` (`gx_*`, `gy_*` up, down,
+  peak and flat) rebuilt in each wall style under the 3D roof, with an attic window, by
+  `kit4_roofset.py --style=<style>`. A house uses the roof sheet for the roof and this sheet for its gable columns.
+  Not yet for `roofs_shallow` or the `_t` / `_s` variants.
 - **Sheets** (`tools/blender/kit4_walls.py`): `walls4_<style>` with the kit v3 ids (plinth, wall plain/plain2/window/
   door closed/open, upper plain/window, interior plain/window/door, stub plain/window/door, post_outer and
   post_outer_upper, plinth_corner), anchors and L/R facings, plus `_shadow` and `_glow` twins. Heights are the common
@@ -61,6 +67,9 @@ Commands:
     python tools/blender/kit4_house.py -- <out> --style=stone [--upper=timber] [--roof=clay]
     python tools/blender/kit4_house.py -- <out> --room=planks --style=timber
     python tools/blender/kit4_walls.py -- assets/rendered/kit4 --style=<style> | --floors | --stairs
+    python tools/blender/kit4_roofset.py -- assets/rendered/kit4 --style=<style> --only=gx_up0,...   # gable columns
+    python tools/blender/kit4_roof_house.py <out.png> assets/rendered/kit4 --walls=assets/rendered/kit4 \
+        --wsheet=walls4_<style> --gsheet=roofs_steep_gables_<style>                  # a house from the pieces
     python tools/blender/kit_imports.py --v4          (lossy WebP imports for the kit4 folder)
 
 Defaults chosen overnight (owner to confirm): common set heights for every style; window 0.52 x 0.78 (sill 0.98),
@@ -81,7 +90,8 @@ log-cabin boards for log and plank.
 - `tools/blender/kit4_roofset.py` replaces kit3_roofset's `render_piece`: the same piece ids, calibration roofs,
   anchors, steps, ownership rectangles, ground shadow and glow sprites; the covering mesh is cut to the piece's plan
   rectangles (bmesh bisect, cut faces closed) and only that part is seen by the camera, the rest of the calibration
-  roof casts shadows and bounce like the voxel context. Gable wall columns stay kit v3 voxel walls under the new roof.
+  roof casts shadows and bounce like the voxel context. In the plain roof sheets the gable wall columns stay kit v3
+  voxel walls; `--style` renders them in a v4 wall style instead (sheet `<roof sheet>_gables_<style>`).
 - `tools/blender/roof3d_proof.py` renders one gable over a 3 x 2 house: `--mode=current|smooth|vox|r3`.
 - `tools/blender/kit4_roof_house.py` assembles a house from a roof sheet the way the game draws pieces (approximate
   plan: eave, mid, cap rows and the +x gable columns) for side-by-side checks of two sheet folders.

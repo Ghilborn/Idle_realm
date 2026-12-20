@@ -443,13 +443,22 @@ def cap(P0, P1, p, q, pl, cv, tag, out):
     ln = np.linalg.norm(P1 - P0)
     d = (P1 - P0) / max(ln, 1e-9)
     if kind == "clay":
+        # (owner 2026-12-20, "fix small roof marks": a bed of mortar in the tiles' own colour fills the open ends of the
+        # barrel tiles under the ridge, which showed as a row of dark specks along it, and the ridge tiles overlap)
+        bed = albedo(cv["mat"], -0.1)
+        for (pp, nn) in ((p, np_), (q, nq)):
+            side = unit(np.cross(nn, d))
+            tp = (P0 + P1) / 2.0 + side * 0.05
+            if pz(pp, tp[0], tp[1]) > min(pz(r, tp[0], tp[1]) for r in pl) + 1e-4:
+                side = -side
+            strip(P0, P1, nn, side, 0.16, 0.07, 0.035, bed, 0.0, tag, out, inset=0.02)
         segl = 0.33
         k = max(1, int(round(ln / segl)))
         for i in range(k):
-            a0, a1 = ln * i / k, ln * (i + 1) / k + 0.01
+            a0, a1 = ln * i / k - 0.02, ln * (i + 1) / k + 0.04
             tone = (hsh(i, 61) - 0.5) * cv["tone"]
             o = up * (th * 2.2)
-            rod(P0 + d * a0 + o, P0 + d * a1 + o, 0.062, albedo(cv["mat"], tone - 0.05), tag, out, n=12, half=True, up=up)
+            rod(P0 + d * a0 + o, P0 + d * a1 + o, 0.11, albedo(cv["mat"], tone - 0.05), tag, out, n=12, half=True, up=up)
         return
     if kind == "log":
         rod(P0 + up * (th * 1.8), P1 + up * (th * 1.8), 0.06, albedo("#6b4a2e"), tag, out, n=10, half=True, up=up)
@@ -590,7 +599,15 @@ def valleys(specs, bbox, cv, tags, out):
             for sg in (1, -1):
                 tp = (P0 + P1) / 2 + side * sg * 0.05
                 if abs(roof_h(specs, tp[0], tp[1]) - pz(pp, tp[0], tp[1])) < 1e-3:
-                    strip(P0, P1, nn, side * sg, 0.07, 0.012, cv["th"] * 2.2, lead, 0.0, tag, out, inset=0.0)
+                    if cv["cap"] == "clay":
+                        # (owner 2026-12-20: a raised mortar bed buries the cut ends of the barrel tiles, which showed
+                        # as a sawtooth of notches along the valley; it stops short of the valley's top, where it stood
+                        # out past the cross gable's ridge)
+                        lo_, hi_ = (P0, P1) if P0[2] <= P1[2] else (P1, P0)
+                        hi_ = hi_ - unit(hi_ - lo_) * 0.1
+                        strip(lo_, hi_, nn, side * sg, 0.11, 0.06, 0.045, lead, 0.0, tag, out, inset=0.0)
+                    else:
+                        strip(P0, P1, nn, side * sg, 0.07, 0.012, cv["th"] * 2.2, lead, 0.0, tag, out, inset=0.0)
                     break
 
 

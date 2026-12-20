@@ -84,8 +84,8 @@ static func check_pieces() -> Array[String]:
 					if String(q["role"]) in ["wall", "door"] and float(q["z"]) == 0.0 and absf(float(q["u"]) + float(q["v"]) - 4.0) <= 0.5 \
 							and float(q["order"]) > float(p["order"]):
 						fails.append("%s L: post_inner drawn before the wall %s at (%s, %s)" % [style, q["id"], q["u"], q["v"]])
-		# upper posts at their storey's base
-		var top := BuildingKit.storey_z(lk, 1)
+		# upper posts at their storey's base (sunk by upper_sink_px into the storey below: no light line at the join)
+		var top := BuildingKit.storey_z(lk, 1) - float(BuildingKit.k4_cfg().get("upper_sink_px", 0.0))
 		for p: Dictionary in by_id.get("post_outer_upper", []):
 			if absf(float(p["z"]) - top) > 0.01:
 				fails.append("%s L: post_outer_upper at z %.1f, want %.1f" % [style, p["z"], top])

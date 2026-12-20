@@ -5,6 +5,8 @@ the kit v3 ids, anchors and facings, so a sheet can stand in for a kit v3 walls_
     python tools/blender/kit4_walls.py -- <out_dir> --floors          (sheet floors4: one cell of each floor, kit4_floor3d)
     python tools/blender/kit4_walls.py -- <out_dir> --stairs          (sheet stairs4: 3 cells x 4 directions x wood/stone)
     python tools/blender/kit4_walls.py -- <out_dir> --stairs-l        (sheet stairs4_l: L stairs, 3 cells x 4 x 2 turns x 2)
+    python tools/blender/kit4_walls.py -- <out_dir> --addons --style=<style>   (sheet addons4_<style>: porches,
+                                         balconies, jetties, lean-tos and the forge lean-to: tools/blender/addon3d.py)
 
 Sheets: walls4_<style>, floors4, stairs4 (+ _shadow and _glow twins), art scale 2.0 like kit v3.
 
@@ -519,6 +521,23 @@ def main():
         import chimney3d as CH
         sheet, J = "chimneys4", [(cid, lambda v=v: CH.chimney(v), (-0.7, 0.7, -0.7, 0.7), 0.0, "cell", (0.0, 0.0))
                                  for v, cid in enumerate(("chimney", "chimney2", "chimney3"))]
+    elif "addons" in o:
+        import addon3d as AD
+        style = o.get("style", "timber")
+        zg = ground_z0(style)
+
+        def add_b(pid, style=style, zg=zg):
+            f = pid[-1]
+            part, _own = AD.piece(style, pid)
+            ctx = run(style, f, [], zg, W.TOP).add(run(style, f, [], W.TOP, W.TOP + W.STOREY, seed=5.0))
+            return part, ctx
+        def add_c(style=style, zg=zg):
+            return AD.jetty_corner(style), corner(style, zg, W.TOP).add(corner(style, W.TOP, W.TOP + W.STOREY, seed=5.0))
+        T4 = W.STYLES[style]["T"]
+        cq = T4 / 2 + 0.3
+        sheet, J = f"addons4_{style}", ([(pid, lambda pid=pid: add_b(pid), AD.own_of(pid), 0.0, "edge", (0.0, 0.0))
+                                         for pid in AD.IDS]
+                                        + [("jetty_corner", add_c, (-cq, cq, -cq, cq), 0.0, "vertex", (0.0, 0.0))])
     elif "floors" in o:
         sheet, J = "floors4", [j + ((0.0, 0.0),) for j in floor_jobs()]
     elif "stairs-l" in o:

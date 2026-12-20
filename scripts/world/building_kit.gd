@@ -36,6 +36,9 @@ const CRENEL_ORDER := 800000.0
 ## Kit v2 add-ons draw above the ground storey and below the next one (jetty: above the upper one).
 const ADDON_ORDER := 500.0
 const JETTY_ORDER := 1000.5
+## Kit v4 porches and lean-tos: after the main roof in a slab they share (their roofs sit under its eave and
+## stand out in front of it: drawn before it, its eave board showed through them).
+const K4_ROOFED_ADDON_ORDER := 700000.0
 
 static var _index: Dictionary = {}  # sheet -> {id: meta}
 static var _pages: Dictionary = {}  # page path -> Texture2D (or null when missing)
@@ -772,6 +775,10 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 	var inner := inside_verts(parts) if k4 else {}
 	for st in stories:
 		var z := storey_z(lk, st)
+		if k4 and st > 0:
+			# (kit v4: an upper storey sits a hair lower, so its foot covers the whole top of the wall below: the lower
+			# wall's light cap showed as a storey line, owner 2026-12-20)
+			z -= float(k4_cfg().get("upper_sink_px", 0.0))
 		if st == 0 and plinth:
 			for e in near:
 				if e["cell"] == door and e["dir"] == out_dir:
@@ -1150,7 +1157,7 @@ static func _mid_id(lk: Dictionary, sh: String, pre: String, r: String, span: in
 ## pieces; the ones the sheets lack are skipped). Decoration only: nothing here blocks a cell.
 static func _addons(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: Array[Rect2i], near: Array[Dictionary],
 		window_edges: Array[Dictionary], plain_edges: Array[Dictionary], door: Vector2i, out_dir: Vector2i, stories: int) -> void:
-	var ws := wall_sheet(lk)  # (kit v4: its own sheet, which has no kit v3 lean-to, porch or jetty to borrow)
+	var ws := addon_sheet(lk)  # (kit v4: addons4_<style>, owner 2026-12-20)
 	var h: int = lk["dice"]
 	var gc: Dictionary = cfg().get("greenery", {})
 	var door_visible := out_dir.x >= 0 and out_dir.y >= 0 and out_dir != Vector2i.ZERO
@@ -1159,10 +1166,26 @@ static func _addons(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts
 	# Jetty: the beam under the upper floor on every near wall (a slum deck on posts for the slum set).
 	if bool(lk["jetty"]):
 		var jid := "jetty_posts" if String(lk["wall_set"]) == "slum" and has_piece(ws, "jetty_posts_L") else "jetty"
+		# kit v4: the band runs to the grid vertex; at an inside corner its end stops at the other wall's face
+		# (jetty_lo / _hi / _lohi: the low or high end along the run, in u for L and v for R), and every other run
+		# end gets a corner block (jetty_corner) that closes the band round the corner
+		var inner := inside_verts(parts) if lk.has("k4") else {}
 		for e in near:
-			_add_opt(out, ws, "%s_%s" % [jid, e["f"]], e["u"], e["v"], 0.0, JETTY_ORDER + float(e["u"]) + float(e["v"]), "addon", e)
+			var jn := jid
+			if lk.has("k4"):
+				var lo := Vector2(float(e["u"]) - 0.5, float(e["v"])) if String(e["f"]) == "L" else Vector2(float(e["u"]), float(e["v"]) - 0.5)
+				var hi := Vector2(float(e["u"]) + 0.5, float(e["v"])) if String(e["f"]) == "L" else Vector2(float(e["u"]), float(e["v"]) + 0.5)
+				var trim := ("lo" if inner.has(lo) else "") + ("hi" if inner.has(hi) else "")
+				if trim != "" and has_piece(ws, "%s_%s_%s" % [jid, trim, e["f"]]):
+					jn = "%s_%s" % [jid, trim]
+			_add_opt(out, ws, "%s_%s" % [jn, e["f"]], e["u"], e["v"], 0.0, JETTY_ORDER + float(e["u"]) + float(e["v"]), "addon", e)
 			if bool(lk["joists"]):
 				_add_opt(out, ws, "jetty_joists_" + String(e["f"]), e["u"], e["v"], 0.0, JETTY_ORDER + 0.05 + float(e["u"]) + float(e["v"]), "addon", e)
+		if lk.has("k4") and has_piece(ws, "jetty_corner"):
+			for p in _near_verts(near):
+				if not inner.has(p):
+					if _add_opt(out, ws, "jetty_corner", p.x, p.y, 0.0, JETTY_ORDER + 0.1 + p.x + p.y, "addon"):
+						out[-1]["fp"] = [p.x, p.y, p.x + 0.3, p.y + 0.3]
 	# Balcony: one deck at the upper floor, over a wall beside the street door.
 	if bool(lk["balcony"]):
 		var cands: Array[Dictionary] = []
@@ -1193,7 +1216,7 @@ static func _addons(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts
 	if bool(lk["porch"]) and door_visible:
 		for e in near:
 			if e["cell"] == door and e["dir"] == out_dir:
-				var o := ADDON_ORDER + float(e["u"]) + float(e["v"])
+				var o := (K4_ROOFED_ADDON_ORDER if lk.has("k4") else ADDON_ORDER) + float(e["u"]) + float(e["v"])
 				var f := String(e["f"])
 				var run := _run_from(near, e, ws, "porch_long", int(lk["dice"]), "porch")
 				if not run.is_empty():
@@ -1248,7 +1271,7 @@ static func _addons(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts
 		if best >= 0:
 			var e: Dictionary = pick
 			lean_cell = (e["cell"] as Vector2i) + (e["dir"] as Vector2i)
-			var o := ADDON_ORDER + float(e["u"]) + float(e["v"])
+			var o := (K4_ROOFED_ADDON_ORDER if lk.has("k4") else ADDON_ORDER) + float(e["u"]) + float(e["v"])
 			var d: Vector2i = e["dir"]
 			var f := String(e["f"])
 			var along_v := Vector2i(1, 0) if f == "L" else Vector2i(0, 1)
@@ -1647,6 +1670,13 @@ static func wall_sheet(lk: Dictionary) -> String:
 	return "walls_" + String(lk["wall_set"])
 
 
+## The sheet of the porches, lean-tos, jetties and balconies on a building: kit v4's addons4_<style>, else its wall sheet.
+static func addon_sheet(lk: Dictionary) -> String:
+	if lk.has("k4"):
+		return K4 + "addons4_" + String(lk["k4"])
+	return wall_sheet(lk)
+
+
 ## The covering suffix of a kit v4 style's roof sheet of one pitch ("" slate, "_clay", "_thatch", "_log").
 static func _k4_cover(style: String, pitch_sheet: String) -> String:
 	var st := _k4_style(style)
@@ -1694,10 +1724,12 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 			lk["barn"] = barn[0]
 			lk["barn_roof"] = barn[1]
 			return
-	lk["porch"] = bool(lk.get("porch", false)) and has_piece(K4 + "walls4_" + style, "porch_roof_L")
-	lk["lean_to"] = String(lk.get("lean_to", "")) if has_piece(K4 + "walls4_" + style, "lean_roof_L") else ""
-	lk["jetty"] = false
-	lk["balcony"] = false
+	# porches, lean-tos, jetties and balconies (owner 2026-12-20): kit v4's own, from addons4_<style> where it has them
+	var ad := K4 + "addons4_" + style
+	lk["porch"] = bool(lk.get("porch", false)) and has_piece(ad, "porch_roof_L")
+	lk["lean_to"] = String(lk.get("lean_to", "")) if has_piece(ad, "lean_roof_L") and String(lk.get("lean_to", "")) != "forge" else ""  # (no forge lean-to in kit v4, owner 2026-12-20)
+	lk["jetty"] = bool(lk.get("jetty", false)) and has_piece(ad, "jetty_L") and not bool(lk.get("k4_flat", false))
+	lk["balcony"] = bool(lk.get("balcony", false)) and has_piece(ad, "balcony_L")
 	lk["boards"] = false
 	lk["shop"] = false  # (owner 2026-12-20: no open shop fronts, a shop's front is an ordinary wall)
 	lk["bay"] = false

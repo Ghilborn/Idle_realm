@@ -8,6 +8,9 @@ cells meet without a seam.
     planks      boards 10 voxels wide on 1-voxel gaps down to a dark subfloor, one or two butt joints per board row,
                 each board length at its own height (a step of 1-3 px at a joint), rounded and worn edges, a slight
                 warp, wood grain and knots, nail heads at the board ends
+    flagstone   grey flags of many sizes (a random ashlar, edges warped), each at its own height and tilt
+                with a rough face and chipped rims, on mortar joints sunk 4 px; the cell's edges run through stones,
+                so its piece reaches a voxel past them on every side (sprites overlap: no seam line across a stone)
     tiles       handmade terracotta, four by four a cell, each tile a flat face at its own height with
                 rounded, chipped edges on grout joints sunk 3 px; a pitted face, burnt and pale tiles among the rest
 
@@ -202,6 +205,99 @@ def terracotta_cell(seed=23):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Flagstones
+# ---------------------------------------------------------------------------------------------------------------
+def _ashlar(rng, units=6):
+    """A random ashlar on the units x units torus: big slabs (2 x 2 to 3 x 2 units) placed wherever they fit, in a
+    random order, then the holes filled with 2 x 1 and 1 x 1 slabs, so joints stagger and no joint line runs far.
+    Returns [(ux, uy, w, h)] in units (they may wrap round the cell)."""
+    occ = np.zeros((units, units), bool)
+    out = []
+
+    def fits(i, j, w, h):
+        return not any(occ[(i + a) % units, (j + b) % units] for a in range(w) for b in range(h))
+
+    def put(i, j, w, h):
+        for a in range(w):
+            for b in range(h):
+                occ[(i + a) % units, (j + b) % units] = True
+        out.append((i, j, w, h))
+
+    cells = [(i, j) for i in range(units) for j in range(units)]
+    for shapes in (((3, 2), (2, 3), (2, 2)), ((2, 1), (1, 2)), ((1, 1),)):
+        for k in rng.permutation(len(cells)):
+            i, j = cells[k]
+            for (w, h) in [shapes[q] for q in rng.permutation(len(shapes))]:
+                if fits(i, j, w, h):
+                    put(i, j, w, h)
+                    break
+    return out
+
+
+def flagstone_cell(seed=31):
+    """Flagstones of many sizes (owner 2026-12-20: "the individual stones different sizes though and 3d"): a random
+    ashlar of slabs 11, 22 or 33 voxels a side, turned round the cell (so the cell's edges are no joint lines) and
+    drawn through a wavy warp, each slab at its own height and tilt with a rough face, rounded chipped
+    rims, on mortar joints sunk 4 px."""
+    from scipy import ndimage
+    rng = np.random.default_rng(seed)
+    stone, mortar = _rgb("#9a9284"), _rgb("#57514a")
+    lab = np.zeros((N, N), np.int32)
+    u = N // 6                     # 11 voxels: slabs of 11, 22 or 33 a side
+    for k, (ux, uy, w, h) in enumerate(_ashlar(rng)):
+        for a in range(w * u):
+            for b in range(h * u):
+                lab[(ux * u + a) % N, (uy * u + b) % N] = k
+    lab = np.roll(lab, (int(rng.integers(0, N)), int(rng.integers(0, N))), (0, 1))
+    wx = _noise(N, seed + 1, freqs=((2, 4), (3, 6), (5, 8))) * 1.1
+    wy = _noise(N, seed + 2, freqs=((2, 4), (3, 6), (5, 8))) * 1.1
+    ii, jj = np.meshgrid(np.arange(N), np.arange(N), indexing="ij")
+    lab = lab[np.round(ii + wx).astype(int) % N, np.round(jj + wy).astype(int) % N]
+    big = np.tile(lab, (3, 3))
+    # the warp leaves a few crumbs of one slab inside its neighbour: they become mortar
+    crumb = np.zeros(big.shape, bool)
+    for s in np.unique(lab):
+        cc, n = ndimage.label(big == s)
+        sizes = ndimage.sum(np.ones(big.shape), cc, np.arange(1, n + 1))
+        crumb |= np.isin(cc, np.arange(1, n + 1)[sizes < 30])
+    edge = crumb.copy()
+    for ax in (0, 1):
+        for s in (-1, 1):
+            edge |= np.roll(big, s, ax) != big
+    d = ndimage.distance_transform_edt(~edge)[N:2 * N, N:2 * N]
+    top = np.zeros((N, N), np.int32)
+    col = np.zeros((N, N, 3))
+    rough = _noise(N, seed + 3, freqs=((3, 6), (5, 9), (8, 12)))
+    pit = _hash2(N, seed + 4)
+    chip = _noise(N, seed + 5, freqs=((4, 7), (6, 10), (9, 13)))
+    mottle = _noise(N, seed + 7, freqs=((3, 5), (4, 8), (7, 11)))
+    fine = _hash2(N, seed + 8)
+    for s in np.unique(lab):
+        m = lab == s
+        off = int(rng.choice([-1, 0, 0, 0, 1, 1]))
+        ax_, ay_ = rng.uniform(-0.05, 0.05, 2)
+        cx, cy = ii[m].mean(), jj[m].mean()
+        warm = rng.uniform(-1.0, 1.0)                    # warmer (brown) or cooler (blue-grey), never purple
+        tint = np.array([1.0 + 0.05 * warm, 1.0 + 0.015 * warm, 1.0 - 0.08 * warm])
+        tone_s = stone * (1.0 + rng.uniform(-0.17, 0.15)) * tint
+        h = off + 0.3 + ax_ * (ii - cx) + ay_ * (jj - cy) + 0.2 * rough
+        dd = d - np.clip(chip - 0.7, 0, None) * 3.0
+        h = h - np.where(dd < 1.6, 1.3, np.where(dd < 2.6, 0.6, 0.0))
+        h = h - (pit > 0.975) * 1.0
+        t = np.round(h).astype(np.int32)
+        c = tone_s[None, None, :] * (1.0 + 0.06 * mottle + 0.05 * (fine - 0.5))[..., None]
+        c = c * np.where(dd < 2.6, 0.9, 1.0)[..., None]
+        c = c * np.where(pit > 0.975, 0.75, 1.0)[..., None]
+        top[m] = t[m]
+        col[m] = c[m]
+    joint = d < 1.0          # (2 to 3 voxels wide)
+    top[joint] = (-4 + np.round(0.5 * rough)).astype(np.int32)[joint]
+    col[joint] = (mortar[None, None, :] * (1.0 + 0.08 * mottle)[..., None])[joint]
+    floor = np.full((N, N), -6, np.int32)
+    return top, col, floor
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # The field
 # ---------------------------------------------------------------------------------------------------------------
 class HField:
@@ -222,6 +318,8 @@ class HField:
 def cell(kind):
     if kind == "planks":
         return planks_cell()
+    if kind == "flagstone":
+        return flagstone_cell()
     return terracotta_cell()
 
 

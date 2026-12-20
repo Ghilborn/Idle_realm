@@ -108,8 +108,13 @@ every exposed piece of wood, roofs without parallel ridges, nothing into the gam
   edges on stone and brick.
 - **Openings:** windows with frames, mullion and transom, leaded panes (glow sprites at dusk), stone or wood sills and
   heads; doors of grained planks with strap hinges, studs, ring pull, frame and stone step; open doors swing inward.
-- **Floors** (`floors4`): planks (one butt joint per row per cell, nail heads), flagstone, cobble, terracotta tiles,
-  marble checker. **Stairs** (`stairs4`): 12 risers of 0.18 over 3 cells (treads 0.25), rounded nosings, stringers,
+- **Floors** (`floors4`): owner 2026-12-19: only planks and terracotta tiles stay (flagstone, cobble and marble
+  dropped), made "far more 3d" by `kit4_floor3d.py`: height fields straight on the voxel lattice (thin solids sampled
+  down flattened them). Planks: 10-voxel boards on 1-voxel gaps 6 px deep, one or two butt joints a row, each board
+  length a px or two higher or lower, rounded worn edges, grain, knots, nail heads. Tiles: four by four a cell, flat
+  faces at their own heights with rounded chipped rims on grout joints sunk 5 px, burnt and pale tiles. Both repeat
+  every cell, and a cell's edges run along a gap or joint so sprite seams hide there; the walls of gaps and joints
+  hang a few px under a cell's front edges, which the cells in front cover. **Stairs** (`stairs4`): 12 risers of 0.18 over 3 cells (treads 0.25), rounded nosings, stringers,
   newels, handrail and balusters; wood and stone; bottom, mid and top cells for 4 directions. The cells are cut a
   little toward the foot of the flight (0.02), so the riser on each cell border stays whole in the higher piece
   instead of becoming a black cut face; the end pieces own the flight's ends.

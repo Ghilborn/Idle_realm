@@ -1,0 +1,266 @@
+"""Kit v4 floors with real depth (owner 2026-12-19: keep the planks and the terracotta tiles, "far more 3d").
+
+Built straight on the kit's voxel lattice (kit3_pieces: GV = 1/66 unit across, VZ = 1 sheet px high) as height fields,
+not as solids sampled down: the depth here is a few px, and sampling thin solids onto the lattice flattened it (the
+old floors' gaps and nail heads were thinner than one voxel). Every pattern repeats every cell (66 x 66 voxels), so
+cells meet without a seam.
+
+    planks      boards 10 voxels wide on 1-voxel gaps down to a dark subfloor, one or two butt joints per board row,
+                each board length at its own height (a step of 1-3 px at a joint), rounded and worn edges, a slight
+                warp, wood grain and knots, nail heads at the board ends
+    tiles       handmade terracotta, four by four a cell, each tile a flat face at its own height with
+                rounded, chipped edges on sunk grout joints; a pitted face, burnt and pale tiles among the rest
+
+    field(kind, own_rects, offset)             a field kit3_render.make_objects and kit4_voxel.cut_object can draw:
+                                                label 1 over the piece's own rects, label 2 (context) round it
+"""
+import math
+
+import numpy as np
+
+import kit3_pieces as P
+
+GV, VZ = P.GV, P.VZ
+N = 66                      # voxels per cell (one pattern period)
+AREA = 1.5                  # the field covers -AREA..AREA in x and y (the piece's cell and a ring of context)
+
+
+def _rgb(h):
+    h = h.lstrip("#")
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float64) / 255.0
+
+
+def _noise(shape_n, seed, freqs=((1, 2), (2, 3), (3, 5)), amp=(1.0, 0.6, 0.35)):
+    """Smooth periodic noise on the N x N torus (a sum of waves with whole periods), about -1..1."""
+    rng = np.random.default_rng(seed)
+    u = np.arange(shape_n)[:, None] / shape_n * 2 * np.pi
+    v = np.arange(shape_n)[None, :] / shape_n * 2 * np.pi
+    out = np.zeros((shape_n, shape_n))
+    tot = 0.0
+    for (f0, f1), a in zip(freqs, amp):
+        for _ in range(2):
+            fx, fy = rng.integers(-f1, f1 + 1, 2)
+            if fx == 0 and fy == 0:
+                fx = f0
+            out += a * np.sin(fx * u + fy * v + rng.uniform(0, 2 * np.pi))
+            tot += a
+    return out / tot * 1.6
+
+
+def _hash2(shape_n, seed):
+    rng = np.random.default_rng(seed)
+    return rng.random((shape_n, shape_n))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Planks
+# ---------------------------------------------------------------------------------------------------------------
+def planks_cell(seed=11):
+    """(top px, colour rgb 0..1 per column, floor px) of one cell: arrays N x N indexed [x, y]."""
+    rng = np.random.default_rng(seed)
+    top = np.zeros((N, N), np.int32)
+    col = np.zeros((N, N, 3))
+    # (the gap is the first voxel row of each board row: the cell's front and back edges run along a gap, where the
+    # seam between two cells' sprites hides; the board walls hanging under the front edge are covered by the cell in
+    # front)
+    base = _rgb("#7a5536")
+    sub = _rgb("#1a120c")
+    gap_top = -6
+    rows = 6
+    w = N // rows            # 11: a 1-voxel gap and a 10-voxel board
+    wear = _noise(N, seed + 1, freqs=((2, 5), (4, 7), (6, 9)))
+    pit = _hash2(N, seed + 2)
+    for r in range(rows):
+        y0 = r * w
+        nj = 1 if r % 3 != 1 else 2
+        js = sorted(int(x) for x in rng.choice(np.arange(N), nj, replace=False)) if nj == 1 else None
+        if nj == 2:
+            a = int(rng.integers(0, N))
+            js = sorted([a, (a + int(rng.integers(26, 40))) % N])
+        # segments between joints (on the torus)
+        segs = []
+        for k, j in enumerate(js):
+            j1 = js[(k + 1) % len(js)] + (N if k + 1 >= len(js) else 0)
+            segs.append((j + 1, j1))          # x from j+1 to j1-1 is board; j1 is the next joint
+        for (a, b) in segs:
+            off = int(rng.choice([-1, -1, 0, 0, 0, 1]))
+            tilt = rng.uniform(-1.1, 1.1)      # px over the length (a warped board)
+            tint = np.array([1.0, 1.0 + rng.uniform(-0.05, 0.04), 1.0 + rng.uniform(-0.08, 0.06)])
+            tone = base * (1.0 + rng.uniform(-0.16, 0.14)) * tint
+            ph = rng.uniform(0, 2 * np.pi)
+            knot = (rng.uniform(a + 6, b - 6), rng.uniform(2.5, 7.5)) if (b - a > 20 and rng.random() < 0.6) else None
+            L = b - a
+            for xx in range(a, b):
+                x = xx % N
+                t = (xx - a) / max(1, L - 1)
+                for k in range(1, w):
+                    y = y0 + k
+                    h = off + int(round(tilt * (t - 0.5)))
+                    # rounded long edges (the board's two outer voxels), worn deeper in places
+                    if k in (1, w - 1):
+                        h -= 1 + (1 if wear[x, y] > 0.8 else 0)
+                    # rounded ends at the joints
+                    if xx in (a, b - 1):
+                        h -= 1 + (1 if wear[x, y] > 0.7 else 0)
+                    if pit[x, y] > 0.985:
+                        h -= 1
+                    # grain: streaks along the board, wavering; darker late wood lines
+                    g = math.sin(k * 1.9 + ph + 0.35 * math.sin(xx * 0.21 + ph * 2))
+                    c = tone * (1.0 + 0.07 * g)
+                    if abs(math.sin(k * 0.95 + ph * 3 + 0.5 * math.sin(xx * 0.13 + ph))) < 0.12:
+                        c = c * 0.86
+                    if knot is not None:
+                        d = math.hypot((xx - knot[0]) / 1.8, (k - knot[1]) / 1.1)
+                        if d < 1.0:
+                            c = tone * 0.66
+                            if d < 0.6:
+                                h -= 1
+                        elif d < 2.2:
+                            c = c * (0.82 + 0.08 * d)
+                    top[x, y] = h
+                    col[x, y] = c
+            # nail heads: two at each end, over the joist line under the joint
+            for xx in (a + 2, b - 3):
+                for k in (3, w - 3):
+                    x, y = xx % N, y0 + k
+                    top[x, y] = off + int(round(tilt * (((xx - a) / max(1, L - 1)) - 0.5)))
+                    col[x, y] = _rgb("#2c2725")
+        # the gap row and the joints: subfloor
+        top[:, y0] = gap_top
+        col[:, y0] = sub
+        for j in js:
+            top[j, y0:y0 + w] = gap_top
+            col[j, y0:y0 + w] = sub
+    floor = np.full((N, N), gap_top - 1, np.int32)
+    return top, col, floor
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Terracotta tiles
+# ---------------------------------------------------------------------------------------------------------------
+TILE_EDGES = (0, 16, 33, 49)     # four tiles a cell (66 voxels: 16, 17, 16, 17)
+
+
+def terracotta_cell(seed=23):
+    """Handmade clay tiles, four by four a cell: each a flat face with rounded edges at its own height, on
+    sunk grout joints 2 voxels wide; chipped edges, pitted face, burnt and pale tiles among the rest."""
+    from scipy import ndimage
+    rng = np.random.default_rng(seed)
+    clay = _rgb("#a24f30")
+    grout = _rgb("#7d7264")
+    ii, jj = np.meshgrid(np.arange(N), np.arange(N), indexing="ij")
+    ti = np.searchsorted(TILE_EDGES, ii, side="right") - 1
+    tj = np.searchsorted(TILE_EDGES, jj, side="right") - 1
+    lab = ti * 4 + tj
+    big = np.tile(lab, (3, 3))
+    edge = np.zeros(big.shape, bool)
+    for ax in (0, 1):
+        for s in (-1, 1):
+            edge |= np.roll(big, s, ax) != big
+    # (both sides: a joint is the last voxel of one tile and the first of the next)
+    d = ndimage.distance_transform_edt(~edge)[N:2 * N, N:2 * N]
+    top = np.zeros((N, N), np.int32)
+    col = np.zeros((N, N, 3))
+    rough = _noise(N, seed + 3, freqs=((3, 6), (5, 9), (8, 12)))
+    pit = _hash2(N, seed + 4)
+    chip = _noise(N, seed + 5, freqs=((4, 7), (6, 10), (9, 13)))
+    mottle = _noise(N, seed + 7, freqs=((3, 5), (4, 8), (7, 11)))
+    fine = _hash2(N, seed + 8)
+    for s in range(16):
+        m = lab == s
+        off = int(rng.choice([-1, 0, 0, 0, 1, 1]))
+        ax_, ay_ = rng.uniform(-0.035, 0.035, 2)
+        cx, cy = ii[m].mean(), jj[m].mean()
+        kind = rng.random()
+        k = 1.0 + rng.uniform(-0.10, 0.10)
+        tint = np.array([1.0, 1.0 + rng.uniform(-0.06, 0.06), 1.0 + rng.uniform(-0.08, 0.08)])
+        if kind < 0.18:
+            k *= 0.78                     # burnt (fired hotter)
+            tint = tint * np.array([0.95, 0.88, 0.9])
+        elif kind > 0.86:
+            k *= 1.12                     # pale (fired cooler)
+            tint = tint * np.array([1.0, 1.08, 1.1])
+        tone_s = clay * k * tint
+        # a flat face at its own height (a hair of tilt), its rim rounded down into the joint
+        h = off + 0.3 + ax_ * (ii - cx) + ay_ * (jj - cy)
+        dd = d - np.clip(chip - 0.6, 0, None) * 3.0
+        h = h - np.where(dd < 1.5, 2.0, np.where(dd < 2.5, 1.0, 0.0))
+        h = h - (pit > 0.98) * 1.0
+        t = np.round(h).astype(np.int32)
+        c = tone_s[None, None, :] * (1.0 + 0.04 * mottle + 0.04 * (fine - 0.5))[..., None]
+        c = c * np.where(dd < 2.5, 0.92, 1.0)[..., None]                 # darker rim
+        c = c * np.where((pit > 0.98), 0.75, 1.0)[..., None]
+        top[m] = t[m]
+        col[m] = c[m]
+    joint = d < 1.0          # (2 voxels: the last voxel of one tile and the first of the next)
+    top[joint] = (-5 + np.round(0.4 * rough)).astype(np.int32)[joint]
+    col[joint] = (grout[None, None, :] * (1.0 + 0.08 * mottle)[..., None])[joint]
+    floor = np.full((N, N), -7, np.int32)
+    # (a cell's edges run down the middle of joints: the seam between two cells' sprites hides in the joint, and the
+    # tile walls hanging under the front edges are covered by the cells in front)
+    return top, col, floor
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The field
+# ---------------------------------------------------------------------------------------------------------------
+class HField:
+    """The attributes kit3_pieces.faces, Field.bounds and kit4_voxel.cut_object read: lab, col, cls, o, vs, n."""
+
+    bounds = P.Field.bounds
+
+    def __init__(self, lab, col, o, i0):
+        self.i0 = np.asarray(i0, int)
+        self.lab = lab
+        self.col = col
+        self.cls = np.where(lab > 0, P.CLS_SOLID, 0).astype(np.uint8)
+        self.o = np.asarray(o, float)
+        self.vs = np.array([GV, GV, VZ])
+        self.n = lab.shape
+
+
+def cell(kind):
+    if kind == "planks":
+        return planks_cell()
+    return terracotta_cell()
+
+
+def field(kind, own_rects, offset=(0.0, 0.0, 0.0)):
+    top, col, floor = cell(kind)
+    i0 = int(round((-AREA + offset[0]) / GV))
+    j0 = int(round((-AREA + offset[1]) / GV))
+    nx = int(round(2 * AREA / GV))
+    # lattice index i covers x in [i*GV, (i+1)*GV): the cell -0.5..0.5 is i = -33..32; pattern index (i + 33) mod N
+    I = (np.arange(nx) + i0 + N // 2) % N
+    J = (np.arange(nx) + j0 + N // 2) % N
+    T = top[np.ix_(I, J)]
+    B = floor[np.ix_(I, J)]
+    C = col[np.ix_(I, J)]
+    zs = int(round(offset[2] / VZ))
+    k0, k1 = int(B.min()) + zs, int(T.max()) + zs + 1
+    nz = k1 - k0
+    kk = np.arange(k0, k1)[None, None, :]
+    occ = (kk >= (B + zs)[..., None]) & (kk < (T + zs)[..., None] + 1)
+    # piece (label 1) over the own rects, context (label 2) round it
+    X = (np.arange(nx) + i0 + 0.5) * GV
+    Y = (np.arange(nx) + j0 + 0.5) * GV
+    XX, YY = np.meshgrid(X, Y, indexing="ij")
+    own = np.zeros(XX.shape, bool)
+    for (x0, x1, y0, y1) in own_rects:
+        own |= (XX >= x0) & (XX < x1) & (YY >= y0) & (YY < y1)
+    lab = np.where(occ, np.where(own[..., None], 1, 2), 0).astype(np.uint8)
+    c8 = np.round(np.clip(C, 0, 1) * 255).astype(np.uint8)          # (sRGB, as kit3_pieces.Field keeps it)
+    col8 = np.broadcast_to(c8[:, :, None, :], (nx, nx, nz, 3)).copy()
+    o = (i0 * GV, j0 * GV, k0 * VZ)
+    return HField(lab, col8, o, (i0, j0, k0))
+
+
+class FloorPart:
+    """A builder's result for kit4_walls.render_piece: no solids, a voxel field of its own."""
+
+    def __init__(self, kind):
+        self.kind = kind
+        self.solids, self.sheets, self.glow = [], [], []
+
+    def field(self, own_rects, offset):
+        return field(self.kind, own_rects, offset)

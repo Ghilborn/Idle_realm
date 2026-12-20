@@ -621,8 +621,14 @@ func _floor_tiles(fl: Dictionary) -> void:
 			for c: Vector2i in rm["cells"]:
 				if not holes.has(c):
 					cells.append(c)
-	var m := BuildingKit.meta({"sheet": BuildingKit.K4 + "floors4", "id": "floor_" + kind})
-	var tex := BuildingKit.page(m)
+	# (a floor with patterns floor_<kind>2, floor_<kind>3 ... has one picked per cell, from the cell: flagstone)
+	var ms: Array[Dictionary] = []
+	for i in range(1, 9):
+		var id := "floor_" + kind + ("" if i == 1 else str(i))
+		if not BuildingKit.has_piece(BuildingKit.K4 + "floors4", id):
+			break
+		ms.append(BuildingKit.meta({"sheet": BuildingKit.K4 + "floors4", "id": id}))
+	var tex := BuildingKit.page(ms[0])
 	if tex == null or cells.is_empty():
 		return
 	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x + a.y < b.x + b.y)  # (back to front)
@@ -630,7 +636,8 @@ func _floor_tiles(fl: Dictionary) -> void:
 	_floor.name = "Floor"
 	for c in cells:
 		var at := _w(c.x, c.y, 0.0).round()
-		_floor.items.append([tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m)])
+		var m: Dictionary = ms[posmod(hash([c.x, c.y, floor_i, "floor"]), ms.size())]
+		_floor.items.append([BuildingKit.page(m), BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m)])
 	add_child(_floor)
 	move_child(_floor, 0)
 	floor_kind = kind

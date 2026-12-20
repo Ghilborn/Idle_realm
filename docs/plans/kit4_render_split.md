@@ -12,7 +12,7 @@ merges them into the branch. Helpers never write the same file.
 ## Setup (each helper, about 3 minutes)
 
     git fetch origin claude/project-thread-nrt20q && git checkout FETCH_HEAD     # (or the commit named in the brief)
-    python3.13 -m venv ~/bpyenv && ~/bpyenv/bin/pip install bpy==5.3.1 numpy
+    python3.13 -m venv ~/bpyenv && ~/bpyenv/bin/pip install bpy==5.3.1 numpy scipy     # (scipy: the floors)
     export K4_VOXEL=1                    # every command below renders voxelised
     PY=~/bpyenv/bin/python; OUT=assets/rendered/kit4
     G=gx_up0,gx_up1,gx_up2,gx_dn0,gx_dn1,gx_dn2,gx_pk0,gx_pk1,gx_pk2,gy_up0,gy_up1,gy_up2,gy_dn0,gy_dn1,gy_dn2,gy_pk0,gy_pk1,gy_pk2,gx_flat1,gx_flat2,gx_flat3,gy_flat1,gy_flat2,gy_flat3

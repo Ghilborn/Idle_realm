@@ -62,7 +62,7 @@ P2 = {k: lin(v) for k, v in dict(
     sprout="#6cae3e", sprout_dk="#3f7a26", onion_leaf="#5f9a6a", onion_dry="#b5a15e", onion_bulb="#c58a3e",
     onion_skin="#e0b46a", garlic_leaf="#6a9e58", garlic_bulb="#efe8dc", garlic_purple="#9a6a8a",
     banana_stem="#7ea04a", banana_leaf="#4e9a36", banana_dry="#9a7a46", banana="#b8cc48",
-    banana_ripe="#e8c840", banana_bud="#6a2440", berry_cane="#7a3a34", berry_leaf="#3e7a2e", blackberry="#1e1020",
+    banana_ripe="#e8c840", banana_bright="#ffe02a", banana_bud="#6a2440", berry_cane="#7a3a34", berry_leaf="#3e7a2e", blackberry="#1e1020",
     raspberry="#b8203a", sage_leaf="#8aa48a", sage_flower="#8a6ad0", chanterelle="#f0a63a", chanterelle_dk="#c47a1e",
     cattail_leaf="#5e8a3a", cattail_head="#5a3420", morel="#b89a6e", morel_dk="#5a4430", morel_stem="#ece2cc",
     skunk_leaf="#3e8a2a", spathe="#f2d230", spadix="#9aa83a", aloe="#7a9e7a", aloe_spot="#b8d0b0", aloe_flower="#e8642a",
@@ -133,8 +133,12 @@ class Plant(FH.Farm):
             self.B, self.fruit_to = B0, None
             G.absorb(self.B, sub, 0.8, (c, c, 0.0))      # a crown about two tiles across
             G.absorb(self.FR, subf, 0.8, (c, c, 0.0))
-        elif n in ("onions", "garlic"):
+        elif n in ("onions", "garlic"):     # owner: as drawn, but 30% smaller
+            sub, B0 = G.Batches(), self.B
+            self.B = sub
             self.allium(n == "garlic")
+            self.B = B0
+            G.absorb(self.B, sub, 0.7, (c, c, float(self.gz(c, c))))
         elif n in ("chanterelle", "morel", "desert_truffle"):
             self.mushroom_one(n)
         elif self.group == "wild" and n not in ("cattail", "blood_moss"):
@@ -346,6 +350,8 @@ class Plant(FH.Farm):
         for k in range(nl):
             ang = k * 2.4 + R.uniform(-0.2, 0.2)
             old = k >= nl - 2
+            if old:            # owner: no dead leaves hanging down
+                continue
             el = R.uniform(0.6, 1.15) if not old else R.uniform(-0.9, -0.5)
             d = np.array([np.cos(ang) * np.cos(el), np.sin(ang) * np.cos(el), np.sin(el)])
             pet = top + d * 0.2
@@ -354,9 +360,9 @@ class Plant(FH.Farm):
             sz = R.uniform(1.15, 1.4) * (0.8 if old else 1.0)
             col = P2["banana_dry"] if old else P2["banana_leaf"]
             B.inst("leaf" if not old else "leaf_dry", leaves[k % 3], G.frames(f[None]), pet[None], np.array([[sz, sz * 1.1, sz]]), jit(R, col, 1, 0.1))
-        # two young suckers at the foot
+        # two young suckers at the foot, round the back, clear of the bunch
         for k in range(2):
-            a = R.uniform(0, 6.3)
+            a = 1.9 + 1.3 * k + R.uniform(-0.2, 0.2)
             p = np.array([c + np.cos(a) * 0.22, c + np.sin(a) * 0.22, 0.0])
             B.tubes("stem", np.linspace(p - [0, 0, 0.02], p + [0, 0, 0.35], 4)[None], 0.04, P2["banana_stem"] * 1.1, sides=8)
             for j in range(3):
@@ -371,7 +377,7 @@ class Plant(FH.Farm):
         a = -0.55
         d = np.array([np.cos(a), np.sin(a), 0.0])
         s = np.linspace(0, 1, 14)
-        P = top[None, :] + d[None, :] * (0.62 * np.sin(s * 1.5))[:, None] + np.array([0, 0, 1.0]) * (0.05 - 0.85 * s ** 1.4)[:, None]
+        P = top[None, :] + d[None, :] * (0.85 * np.sin(s * 1.5))[:, None] + np.array([0, 0, 1.0]) * (0.08 - 0.8 * s ** 1.4)[:, None]
         FB.tubes("stem", P[None], (0.034 - 0.012 * s)[None], P2["banana_stem"] * 0.85, sides=8)
         finger = BANANA
         for h in range(5):
@@ -382,10 +388,10 @@ class Plant(FH.Farm):
             ang = np.linspace(-1.5, 1.5, nfg) + R.uniform(-0.08, 0.08, nfg) + a + 0.25 * (h % 2 - 0.5)
             fd = np.stack([np.cos(ang), np.sin(ang), np.full(nfg, 0.55)], 1)
             fd = G.unit(fd - (fd @ tg)[:, None] * tg[None, :] * 0.5)
-            sz = (0.44 - 0.035 * h) * R.uniform(0.92, 1.05, nfg)
+            sz = (0.5 - 0.035 * h) * R.uniform(0.92, 1.05, nfg)
             # each finger: out from the stalk, then curving up (the template is bent along +x, curving to +z)
             up = np.tile([0, 0, 1.0], (nfg, 1))
-            col = np.where((R.uniform(size=nfg) < 0.85)[:, None], P2["banana_ripe"], P2["banana"])
+            col = np.where((R.uniform(size=nfg) < 0.9)[:, None], P2["banana_bright"], P2["banana_ripe"])
             FB.inst("fruit", finger, G.frames(fd, up=up), hp[None, :] + fd * 0.025, np.stack([sz, sz, sz], 1), col * jit(R, np.ones(3), nfg, 0.05))
         bud = P[-1] + np.array([0, 0, -0.1])
         FB.tubes("stem", np.array([[P[-1], bud]]), 0.016, P2["banana_stem"] * 0.8, sides=6)
@@ -661,7 +667,7 @@ def banana_template():
     C = np.repeat(np.ones(K), sides)[:, None] * np.ones(3)
     tt = np.repeat(t, sides)
     green = np.clip(1 - tt / 0.15, 0, 1)
-    C = C * (1 - green[:, None] * (1 - lin("#8aa83a") / lin("#f0d040")))
+    C = C * (1 - 0.6 * green[:, None] * (1 - lin("#8aa83a") / lin("#f0d040")))
     C[tt > 0.96] = 0.28
     C = np.concatenate([C, [[0.7, 0.8, 0.5]], [[0.25, 0.22, 0.2]]])
     return tube_tpl(P, R, sides, C)

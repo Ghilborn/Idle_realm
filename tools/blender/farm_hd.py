@@ -58,7 +58,7 @@ PAL = {k: lin(v) for k, v in dict(
     peach_leaf="#5a9a34", peach="#f2a05c", peach_red="#d2483a",
     apple_hd="#e41e18", apple_hd_yel="#f4c428", peach_hd="#ffa43a", peach_hd_red="#ec3c2a",
     pole="#8e7356", wire="#6e6e6c",
-    hop_leaf="#3f7e2c", hop_cone="#bfe25e", hop_bine="#5a6e34",
+    hop_leaf="#3f7e2c", hop_cone="#bfe25e", hop_cone_hd="#e6f45a", hop_bine="#5a6e34",
     post="#8a7a66", vine="#6e5238", grape_leaf="#4c8a2e", grape="#5e2290", grape_red="#7e2272",
 ).items()}
 
@@ -818,17 +818,19 @@ class Farm:
                 sz = r.uniform(0.2, 0.32) * (0.75 + 0.35 * q / max(reach, 0.3)) * (1.25 if self.split else 1.0)
                 p = p + r.normal(0, 0.025, 3)
                 B.inst("leaf", leaf, G.frames(d[None]), p[None], np.array([[sz, sz, sz]]), jit(r, PAL["hop_leaf"], 1, 0.12))
-            if self.s == 2 and q > 0.35 and r.uniform() < (0.55 if self.split else 0.8):
+            if self.s == 2 and q > 0.3 and r.uniform() < (0.75 if self.split else 0.8):
                 FB = self.fb(B)
                 la = k * 1.3 + 1.57 + side_seed
+                if self.split:     # owner: the cones far more visible: big, bright, held out past the leaves
+                    la = -0.8 + r.uniform(-1.3, 1.3) if r.uniform() < 0.7 else la
                 d = np.array([np.cos(la), np.sin(la), -0.2])
-                big = 1.6 if self.split else 1.0                      # owner round 4: bigger cones, fewer
-                arm_end = p + d * 0.16 * (1.25 if self.split else 1.0)
+                big = 2.3 if self.split else 1.0
+                arm_end = p + d * (0.34 if self.split else 0.16)
                 FB.tubes("stem", np.array([[p, arm_end]]), 0.003, PAL["hop_bine"], sides=3)
                 nc = r.integers(2, 4) if self.split else r.integers(3, 7)
                 cp = arm_end[None, :] + np.stack([r.normal(0, 0.025 * big, nc), r.normal(0, 0.025 * big, nc), -0.03 * big - r.uniform(0, 0.07 * big, nc)], 1)
                 M = G.frames(np.tile(np.array([[0, 0, -1.0]]), (nc, 1)) + r.normal(0, 0.15, (nc, 3)))
-                FB.inst("cone", cone, M, cp, np.full((nc, 3), 0.07 * big), jit(r, PAL["hop_cone"], nc, 0.08))
+                FB.inst("cone", cone, M, cp, np.full((nc, 3), 0.07 * big), jit(r, PAL["hop_cone_hd"] if self.split else PAL["hop_cone"], nc, 0.06))
 
     def hops(self):
         B, H = self.B, 3.25

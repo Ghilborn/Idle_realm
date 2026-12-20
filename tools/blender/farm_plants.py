@@ -300,7 +300,7 @@ class Plant(FH.Farm):
                 col = P2["garlic_leaf"] if garlic else P2["onion_leaf"]
                 col = col * (1.08 if k % 3 == 0 else 1.0)
             else:
-                L = r.uniform(0.85, 1.1)
+                L = r.uniform(0.48, 0.6)                # owner: shorter than the maturing leaves
                 el = r.uniform(0.15, 0.55)              # fallen over
                 bend = 0.7
                 col = [lin("#c8b468"), lin("#b09a52"), lin("#9aa24e"), lin("#d2bc78")][k % 4]

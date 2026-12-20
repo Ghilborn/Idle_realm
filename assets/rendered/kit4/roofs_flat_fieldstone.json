@@ -3,8 +3,8 @@
  "pages": [
   [
    "roofs_flat_fieldstone.png",
-   2022,
-   185
+   2016,
+   183
   ]
  ],
  "pieces": {
@@ -16,7 +16,7 @@
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    1650,
+    1643,
     0,
     132,
     73
@@ -26,15 +26,15 @@
   "flat_deck_nx": {
    "anchor": [
     57,
-    30
+    29
    ],
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    0,
-    116,
+    124,
+    114,
     123,
-    69
+    68
    ],
    "shadow": true
   },
@@ -46,7 +46,7 @@
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    1387,
+    1380,
     0,
     132,
     74
@@ -61,9 +61,9 @@
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    1901,
+    1896,
     0,
-    121,
+    120,
     69
    ],
    "shadow": true
@@ -76,8 +76,8 @@
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    246,
-    116,
+    247,
+    114,
     132,
     68
    ],
@@ -91,7 +91,7 @@
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    1519,
+    1512,
     0,
     131,
     74
@@ -106,9 +106,9 @@
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    123,
-    116,
-    123,
+    0,
+    114,
+    124,
     69
    ],
    "shadow": true
@@ -122,23 +122,23 @@
    "page": "roofs_flat_fieldstone.png",
    "rect": [
     435,
-    116,
     114,
+    115,
     62
    ],
    "shadow": true
   },
   "flat_deck_py_px": {
    "anchor": [
-    65,
+    66,
     30
    ],
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    1782,
+    1775,
     0,
-    119,
+    121,
     70
    ],
    "shadow": true
@@ -146,54 +146,54 @@
   "flat_hatch_x": {
    "anchor": [
     66,
-    77
+    75
    ],
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
+    376,
     0,
-    0,
-    132,
-    116
+    131,
+    114
    ]
   },
   "flat_hatch_x_nx": {
    "anchor": [
     57,
-    77
+    75
    ],
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    378,
+    630,
     0,
-    123,
-    115
+    122,
+    114
    ]
   },
   "flat_hatch_x_py": {
    "anchor": [
     66,
-    76
+    75
    ],
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    255,
+    507,
     0,
     123,
-    115
+    114
    ]
   },
   "flat_hatch_y": {
    "anchor": [
     65,
-    76
+    75
    ],
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    501,
+    0,
     0,
     131,
     114
@@ -207,7 +207,7 @@
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    632,
+    254,
     0,
     122,
     114
@@ -216,46 +216,46 @@
   "flat_hatch_y_py": {
    "anchor": [
     66,
-    76
+    75
    ],
    "kind": "cell",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    132,
+    131,
     0,
     123,
-    115
+    114
    ]
   },
   "parapet_L": {
    "anchor": [
-    46,
+    45,
     59
    ],
    "facing": "L",
    "kind": "edge",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    1028,
+    1024,
     0,
-    90,
-    86
+    89,
+    85
    ],
    "shadow": true
   },
   "parapet_R": {
    "anchor": [
-    45,
+    44,
     59
    ],
    "facing": "R",
    "kind": "edge",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    1118,
+    1113,
     0,
-    91,
-    86
+    89,
+    85
    ],
    "shadow": true
   },
@@ -268,10 +268,10 @@
    "kind": "edge",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    1209,
+    1202,
     0,
     89,
-    80
+    81
    ],
    "shadow": true
   },
@@ -284,7 +284,7 @@
    "kind": "edge",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    1298,
+    1291,
     0,
     89,
     80
@@ -293,16 +293,16 @@
   },
   "parapet_inner": {
    "anchor": [
-    29,
+    28,
     48
    ],
    "kind": "vertex",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    378,
-    116,
-    57,
-    68
+    379,
+    114,
+    56,
+    66
    ],
    "shadow": true
   },
@@ -314,25 +314,25 @@
    "kind": "vertex",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    960,
+    888,
     0,
     68,
-    98
+    99
    ],
    "shadow": true
   },
   "pier_front": {
    "anchor": [
-    35,
+    34,
     82
    ],
    "kind": "vertex",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    890,
+    956,
     0,
-    70,
-    99
+    68,
+    98
    ],
    "shadow": true
   },
@@ -344,10 +344,10 @@
    "kind": "vertex",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    754,
+    752,
     0,
     68,
-    104
+    103
    ],
    "shadow": true
   },
@@ -359,10 +359,10 @@
    "kind": "vertex",
    "page": "roofs_flat_fieldstone.png",
    "rect": [
-    822,
+    820,
     0,
     68,
-    104
+    103
    ],
    "shadow": true
   }
@@ -371,6 +371,6 @@
  "scale": 2.0,
  "sheet": "roofs_flat_fieldstone",
  "storey_px": 167.0,
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

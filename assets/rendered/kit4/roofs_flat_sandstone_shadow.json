@@ -10,7 +10,7 @@
  "pages": [
   [
    "roofs_flat_sandstone_shadow.png",
-   1294,
+   1292,
    36
   ]
  ],
@@ -261,7 +261,7 @@
    "of": "parapet_inner",
    "page": "roofs_flat_sandstone_shadow.png",
    "rect": [
-    1242,
+    1240,
     0,
     52,
     19
@@ -279,7 +279,7 @@
    "of": "pier_back",
    "page": "roofs_flat_sandstone_shadow.png",
    "rect": [
-    1083,
+    1082,
     0,
     78,
     26
@@ -287,7 +287,7 @@
   },
   "pier_front_ground": {
    "anchor": [
-    -94,
+    -95,
     -70
    ],
    "blend": "multiply",
@@ -297,9 +297,9 @@
    "of": "pier_front",
    "page": "roofs_flat_sandstone_shadow.png",
    "rect": [
-    1161,
+    1160,
     0,
-    81,
+    80,
     25
    ]
   },
@@ -315,10 +315,10 @@
    "of": "pier_left",
    "page": "roofs_flat_sandstone_shadow.png",
    "rect": [
-    929,
+    1005,
     0,
-    78,
-    27
+    77,
+    26
    ]
   },
   "pier_right_ground": {
@@ -333,7 +333,7 @@
    "of": "pier_right",
    "page": "roofs_flat_sandstone_shadow.png",
    "rect": [
-    1007,
+    929,
     0,
     76,
     27
@@ -342,6 +342,6 @@
  },
  "scale": 1.0,
  "sheet": "roofs_flat_sandstone_shadow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

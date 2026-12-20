@@ -6,78 +6,78 @@
  "pages": [
   [
    "walls4_timber_glow.png",
-   469,
-   180
+   382,
+   179
   ]
  ],
  "pieces": {
   "upper_window_L_glow": {
    "anchor": [
-    31,
-    117
+    28,
+    118
    ],
    "kind": "edge",
    "of": "upper_window_L",
    "overlay": true,
    "page": "walls4_timber_glow.png",
    "rect": [
-    424,
+    341,
     0,
-    45,
+    41,
     76
    ]
   },
   "upper_window_R_glow": {
    "anchor": [
-    15,
-    118
+    14,
+    117
    ],
    "kind": "edge",
    "of": "upper_window_R",
    "overlay": true,
    "page": "walls4_timber_glow.png",
    "rect": [
-    377,
+    297,
     0,
-    47,
-    77
+    44,
+    78
    ]
   },
   "wall_window_L_glow": {
    "anchor": [
-    79,
-    142
+    29,
+    141
    ],
    "kind": "edge",
    "of": "wall_window_L",
    "overlay": true,
    "page": "walls4_timber_glow.png",
    "rect": [
+    164,
     0,
-    0,
-    190,
-    180
+    133,
+    142
    ]
   },
   "wall_window_R_glow": {
    "anchor": [
     81,
-    142
+    141
    ],
    "kind": "edge",
    "of": "wall_window_R",
    "overlay": true,
    "page": "walls4_timber_glow.png",
    "rect": [
-    190,
     0,
-    187,
-    180
+    0,
+    164,
+    179
    ]
   }
  },
  "scale": 2.0,
  "sheet": "walls4_timber_glow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

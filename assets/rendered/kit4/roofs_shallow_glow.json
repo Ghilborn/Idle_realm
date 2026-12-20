@@ -6,7 +6,7 @@
  "pages": [
   [
    "roofs_shallow_glow.png",
-   319,
+   318,
    61
   ]
  ],
@@ -21,10 +21,10 @@
    "overlay": true,
    "page": "roofs_shallow_glow.png",
    "rect": [
-    166,
+    164,
     0,
-    77,
-    44
+    78,
+    45
    ]
   },
   "dormer2_y_glow": {
@@ -37,15 +37,15 @@
    "overlay": true,
    "page": "roofs_shallow_glow.png",
    "rect": [
-    243,
+    242,
     0,
     76,
-    44
+    45
    ]
   },
   "dormer_x_glow": {
    "anchor": [
-    27,
+    26,
     293
    ],
    "kind": "roof_cell",
@@ -55,13 +55,13 @@
    "rect": [
     0,
     0,
-    97,
+    96,
     61
    ]
   },
   "dormer_y_glow": {
    "anchor": [
-    42,
+    41,
     293
    ],
    "kind": "roof_cell",
@@ -69,15 +69,15 @@
    "overlay": true,
    "page": "roofs_shallow_glow.png",
    "rect": [
-    97,
+    96,
     0,
-    69,
-    60
+    68,
+    61
    ]
   }
  },
  "scale": 2.0,
  "sheet": "roofs_shallow_glow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

@@ -4,7 +4,7 @@
   [
    "fort4.png",
    2015,
-   1228
+   1227
   ]
  ],
  "pieces": {
@@ -18,7 +18,7 @@
    "rect": [
     200,
     0,
-    202,
+    200,
     485
    ],
    "shadow": true
@@ -40,32 +40,32 @@
   },
   "castle_gate_leaves_closed_L": {
    "anchor": [
-    15,
+    14,
     175
    ],
    "facing": "L",
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    1059,
-    830,
-    94,
+    1062,
+    829,
+    92,
     215
    ],
    "shadow": true
   },
   "castle_gate_leaves_closed_R": {
    "anchor": [
-    15,
+    14,
     207
    ],
    "facing": "R",
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    1153,
-    830,
-    94,
+    1154,
+    829,
+    92,
     215
    ],
    "shadow": true
@@ -73,32 +73,32 @@
   "castle_gate_leaves_open_L": {
    "anchor": [
     10,
-    203
+    204
    ],
    "facing": "L",
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    725,
-    830,
+    726,
+    829,
     121,
-    241
+    242
    ],
    "shadow": true
   },
   "castle_gate_leaves_open_R": {
    "anchor": [
     47,
-    235
+    236
    ],
    "facing": "R",
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    846,
-    830,
+    847,
+    829,
     121,
-    241
+    242
    ],
    "shadow": true
   },
@@ -111,10 +111,10 @@
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    0,
-    1094,
-    161,
-    134
+    481,
+    1093,
+    160,
+    133
    ],
    "shadow": true
   },
@@ -127,9 +127,9 @@
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    161,
-    1094,
-    159,
+    321,
+    1093,
+    160,
     134
    ],
    "shadow": true
@@ -143,8 +143,8 @@
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    1247,
-    830,
+    1246,
+    829,
     88,
     208
    ],
@@ -159,10 +159,10 @@
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    1335,
-    830,
+    1334,
+    829,
     88,
-    208
+    207
    ],
    "shadow": true
   },
@@ -175,8 +175,8 @@
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    790,
-    1094,
+    867,
+    1093,
     74,
     56
    ],
@@ -185,38 +185,38 @@
   "castle_portcullis_up_R": {
    "anchor": [
     5,
-    201
+    202
    ],
    "facing": "R",
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    864,
-    1094,
+    793,
+    1093,
     74,
-    56
+    57
    ],
    "shadow": true
   },
   "castle_tower_base": {
    "anchor": [
     129,
-    229
+    228
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    849,
+    848,
     492,
     258,
-    295
+    294
    ],
    "shadow": true
   },
   "castle_tower_cap": {
    "anchor": [
     146,
-    264
+    263
    ],
    "kind": "cell",
    "page": "fort4.png",
@@ -224,7 +224,7 @@
     0,
     492,
     292,
-    338
+    337
    ],
    "shadow": true
   },
@@ -236,9 +236,9 @@
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1216,
+    1323,
     492,
-    245,
+    244,
     291
    ],
    "shadow": true
@@ -246,90 +246,90 @@
   "castle_tower_top": {
    "anchor": [
     134,
-    309
+    308
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1248,
+    1245,
     0,
     268,
-    370
+    369
    ],
    "shadow": true
   },
   "castle_wall_corner": {
    "anchor": [
     42,
-    372
+    373
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1073,
+    1068,
     0,
     83,
-    392
+    393
    ],
    "shadow": true
   },
   "castle_wall_inner_plain_L": {
    "anchor": [
     54,
-    393
+    394
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    402,
+    400,
     0,
     109,
-    419
+    420
    ],
    "shadow": true
   },
   "castle_wall_inner_plain_R": {
    "anchor": [
     55,
-    393
+    394
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    511,
+    509,
     0,
-    110,
-    419
+    109,
+    420
    ],
    "shadow": true
   },
   "castle_wall_outer_loop_L": {
    "anchor": [
     58,
-    378
+    380
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    734,
+    618,
     0,
-    113,
-    408
+    112,
+    410
    ],
    "shadow": true
   },
   "castle_wall_outer_loop_R": {
    "anchor": [
     55,
-    378
+    379
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    847,
+    842,
     0,
     113,
-    407
+    408
    ],
    "shadow": true
   },
@@ -341,9 +341,9 @@
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    621,
+    730,
     0,
-    113,
+    112,
     409
    ],
    "shadow": true
@@ -351,44 +351,44 @@
   "castle_wall_outer_plain_R": {
    "anchor": [
     55,
-    378
+    379
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    960,
+    955,
     0,
     113,
-    407
+    408
    ],
    "shadow": true
   },
   "castle_wall_stairs_L": {
    "anchor": [
-    62,
-    324
+    63,
+    323
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1711,
+    1903,
     0,
-    92,
-    356
+    94,
+    355
    ],
    "shadow": true
   },
   "castle_wall_stairs_R": {
    "anchor": [
-    30,
-    352
+    31,
+    351
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1156,
+    1151,
     0,
-    92,
+    94,
     383
    ],
    "shadow": true
@@ -401,7 +401,7 @@
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1803,
+    1709,
     0,
     194,
     356
@@ -411,15 +411,15 @@
   "town_gate_R": {
    "anchor": [
     67,
-    324
+    325
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1516,
+    1513,
     0,
-    195,
-    360
+    196,
+    361
    ],
    "shadow": true
   },
@@ -432,8 +432,8 @@
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    1637,
-    830,
+    1636,
+    829,
     84,
     184
    ],
@@ -448,8 +448,8 @@
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    1721,
-    830,
+    1720,
+    829,
     84,
     184
    ],
@@ -458,63 +458,63 @@
   "town_gate_leaves_open_L": {
    "anchor": [
     5,
-    172
+    171
    ],
    "facing": "L",
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    1423,
-    830,
+    1422,
+    829,
     107,
-    207
+    206
    ],
    "shadow": true
   },
   "town_gate_leaves_open_R": {
    "anchor": [
     38,
-    204
+    203
    ],
    "facing": "R",
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    1530,
-    830,
+    1529,
+    829,
     107,
-    207
+    206
    ],
    "shadow": true
   },
   "town_machicolation_L": {
    "anchor": [
-    63,
+    64,
     81
    ],
    "facing": "L",
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    320,
-    1094,
-    159,
+    0,
+    1093,
+    160,
     134
    ],
    "shadow": true
   },
   "town_machicolation_R": {
    "anchor": [
-    32,
+    33,
     113
    ],
    "facing": "R",
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    479,
-    1094,
-    159,
+    160,
+    1093,
+    161,
     134
    ],
    "shadow": true
@@ -528,8 +528,8 @@
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    1883,
-    830,
+    1804,
+    829,
     78,
     179
    ],
@@ -544,26 +544,26 @@
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    1805,
-    830,
+    1882,
+    829,
     78,
-    180
+    179
    ],
    "shadow": true
   },
   "town_portcullis_up_L": {
    "anchor": [
     6,
-    141
+    142
    ],
    "facing": "L",
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    714,
-    1094,
+    641,
+    1093,
     76,
-    57
+    58
    ],
    "shadow": true
   },
@@ -576,8 +576,8 @@
    "kind": "edge",
    "page": "fort4.png",
    "rect": [
-    638,
-    1094,
+    717,
+    1093,
     76,
     58
    ],
@@ -585,61 +585,61 @@
   },
   "town_tower_base": {
    "anchor": [
-    89,
-    207
+    88,
+    208
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    175,
-    830,
-    178,
-    252
+    177,
+    829,
+    177,
+    253
    ],
    "shadow": true
   },
   "town_tower_cap": {
    "anchor": [
     105,
-    198
+    196
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    353,
-    830,
+    516,
+    829,
     210,
-    252
+    249
    ],
    "shadow": true
   },
   "town_tower_mid": {
    "anchor": [
     81,
-    208
+    209
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    563,
-    830,
+    354,
+    829,
     162,
-    249
+    250
    ],
    "shadow": true
   },
   "town_tower_top": {
    "anchor": [
     93,
-    261
+    260
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
     662,
     492,
-    187,
-    301
+    186,
+    300
    ],
    "shadow": true
   },
@@ -652,7 +652,7 @@
    "page": "fort4.png",
    "rect": [
     0,
-    830,
+    829,
     83,
     264
    ],
@@ -666,22 +666,22 @@
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1107,
+    1106,
     492,
     109,
-    292
+    291
    ],
    "shadow": true
   },
   "town_wall_inner_plain_R": {
    "anchor": [
-    54,
-    264
+    55,
+    265
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1461,
+    1215,
     492,
     108,
     291
@@ -691,15 +691,15 @@
   "town_wall_outer_loop_L": {
    "anchor": [
     58,
-    251
+    250
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1569,
+    1567,
     492,
     112,
-    281
+    280
    ],
    "shadow": true
   },
@@ -711,7 +711,7 @@
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1903,
+    1679,
     492,
     112,
     280
@@ -720,76 +720,76 @@
   },
   "town_wall_outer_plain_L": {
    "anchor": [
-    57,
-    251
+    58,
+    250
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1681,
+    1791,
     492,
-    111,
-    281
+    112,
+    280
    ],
    "shadow": true
   },
   "town_wall_outer_plain_R": {
    "anchor": [
     54,
-    251
+    250
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    1792,
+    1903,
     492,
-    111,
-    281
+    112,
+    279
    ],
    "shadow": true
   },
   "town_wall_stairs_L": {
    "anchor": [
-    62,
+    63,
     196
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    967,
-    830,
-    92,
+    968,
+    829,
+    94,
     227
    ],
    "shadow": true
   },
   "town_wall_stairs_R": {
    "anchor": [
-    30,
+    31,
     224
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
     83,
-    830,
-    92,
-    255
+    829,
+    94,
+    256
    ],
    "shadow": true
   },
   "water_gate_L": {
    "anchor": [
     61,
-    248
+    247
    ],
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    292,
+    477,
     492,
-    186,
-    309
+    185,
+    308
    ],
    "shadow": true
   },
@@ -801,10 +801,10 @@
    "kind": "cell",
    "page": "fort4.png",
    "rect": [
-    478,
+    292,
     492,
-    184,
-    308
+    185,
+    309
    ],
    "shadow": true
   }
@@ -813,6 +813,6 @@
  "scale": 2.0,
  "sheet": "fort4",
  "storey_px": 167.0,
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

@@ -10,8 +10,8 @@
  "pages": [
   [
    "roofs_steep_gables_castlestone_shadow.png",
-   2037,
-   199
+   2039,
+   200
   ]
  ],
  "pieces": {
@@ -28,8 +28,8 @@
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
     1403,
-    133,
-    85,
+    134,
+    84,
     32
    ]
   },
@@ -45,9 +45,9 @@
    "of": "gx_dn0_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1573,
-    133,
-    85,
+    1571,
+    134,
+    84,
     32
    ]
   },
@@ -63,9 +63,9 @@
    "of": "gx_dn0_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1488,
-    133,
-    85,
+    1487,
+    134,
+    84,
     32
    ]
   },
@@ -81,8 +81,8 @@
    "of": "gx_dn1",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1893,
-    92,
+    1789,
+    93,
     131,
     35
    ]
@@ -99,8 +99,8 @@
    "of": "gx_dn1_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    969,
-    133,
+    970,
+    134,
     131,
     35
    ]
@@ -118,7 +118,7 @@
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
     419,
-    133,
+    134,
     131,
     35
    ]
@@ -135,8 +135,8 @@
    "of": "gx_dn2",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    663,
-    48,
+    1155,
+    49,
     177,
     41
    ]
@@ -153,8 +153,8 @@
    "of": "gx_dn2_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1687,
-    48,
+    1853,
+    49,
     177,
     41
    ]
@@ -171,8 +171,8 @@
    "of": "gx_dn2_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1175,
-    48,
+    1504,
+    49,
     177,
     41
    ]
@@ -189,8 +189,8 @@
    "of": "gx_flat1",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    125,
-    133,
+    1920,
+    93,
     119,
     35
    ]
@@ -208,7 +208,7 @@
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
     1225,
-    133,
+    134,
     119,
     35
    ]
@@ -225,16 +225,16 @@
    "of": "gx_flat1_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    675,
-    133,
+    674,
+    134,
     119,
     35
    ]
   },
   "gx_flat2_ground": {
    "anchor": [
-    -80,
-    -36
+    -79,
+    -35
    ],
    "blend": "multiply",
    "ground": true,
@@ -243,16 +243,16 @@
    "of": "gx_flat2",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1012,
-    48,
-    163,
-    41
+    174,
+    49,
+    164,
+    42
    ]
   },
   "gx_flat2_s_ground": {
    "anchor": [
-    -80,
-    -36
+    -79,
+    -35
    ],
    "blend": "multiply",
    "ground": true,
@@ -261,16 +261,16 @@
    "of": "gx_flat2_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    0,
-    92,
-    163,
-    41
+    991,
+    49,
+    164,
+    42
    ]
   },
   "gx_flat2_t_ground": {
    "anchor": [
-    -80,
-    -36
+    -79,
+    -35
    ],
    "blend": "multiply",
    "ground": true,
@@ -279,10 +279,10 @@
    "of": "gx_flat2_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1524,
-    48,
-    163,
-    41
+    664,
+    49,
+    164,
+    42
    ]
   },
   "gx_flat3_ground": {
@@ -297,10 +297,10 @@
    "of": "gx_flat3",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    209,
+    0,
     0,
     209,
-    48
+    49
    ]
   },
   "gx_flat3_s_ground": {
@@ -315,10 +315,10 @@
    "of": "gx_flat3_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1045,
+    418,
     0,
     209,
-    48
+    49
    ]
   },
   "gx_flat3_t_ground": {
@@ -333,15 +333,15 @@
    "of": "gx_flat3_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    627,
+    209,
     0,
     209,
-    48
+    49
    ]
   },
   "gx_pk0_ground": {
    "anchor": [
-    -81,
+    -80,
     29
    ],
    "blend": "multiply",
@@ -351,15 +351,15 @@
    "of": "gx_pk0",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    986,
-    168,
-    77,
+    994,
+    169,
+    78,
     28
    ]
   },
   "gx_pk0_s_ground": {
    "anchor": [
-    -81,
+    -80,
     29
    ],
    "blend": "multiply",
@@ -369,15 +369,15 @@
    "of": "gx_pk0_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1140,
-    168,
-    77,
+    1150,
+    169,
+    78,
     28
    ]
   },
   "gx_pk0_t_ground": {
    "anchor": [
-    -81,
+    -80,
     29
    ],
    "blend": "multiply",
@@ -387,9 +387,9 @@
    "of": "gx_pk0_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1063,
-    168,
-    77,
+    1072,
+    169,
+    78,
     28
    ]
   },
@@ -406,8 +406,8 @@
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
     0,
-    133,
-    125,
+    134,
+    124,
     35
    ]
   },
@@ -423,9 +423,9 @@
    "of": "gx_pk1_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1100,
-    133,
-    125,
+    1101,
+    134,
+    124,
     35
    ]
   },
@@ -442,14 +442,14 @@
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
     550,
-    133,
-    125,
+    134,
+    124,
     35
    ]
   },
   "gx_pk2_ground": {
    "anchor": [
-    -80,
+    -79,
     -36
    ],
    "blend": "multiply",
@@ -459,15 +459,15 @@
    "of": "gx_pk2",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    840,
-    48,
+    1332,
+    49,
     172,
     41
    ]
   },
   "gx_pk2_s_ground": {
    "anchor": [
-    -80,
+    -79,
     -36
    ],
    "blend": "multiply",
@@ -477,15 +477,15 @@
    "of": "gx_pk2_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1864,
-    48,
+    0,
+    93,
     172,
     41
    ]
   },
   "gx_pk2_t_ground": {
    "anchor": [
-    -80,
+    -79,
     -36
    ],
    "blend": "multiply",
@@ -495,15 +495,15 @@
    "of": "gx_pk2_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1352,
-    48,
+    1681,
+    49,
     172,
     41
    ]
   },
   "gx_up0_ground": {
    "anchor": [
-    -81,
+    -80,
     36
    ],
    "blend": "multiply",
@@ -513,15 +513,15 @@
    "of": "gx_up0",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1777,
-    92,
-    116,
+    124,
+    134,
+    118,
     35
    ]
   },
   "gx_up0_s_ground": {
    "anchor": [
-    -81,
+    -80,
     36
    ],
    "blend": "multiply",
@@ -531,15 +531,15 @@
    "of": "gx_up0_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    853,
-    133,
-    116,
+    852,
+    134,
+    118,
     35
    ]
   },
   "gx_up0_t_ground": {
    "anchor": [
-    -81,
+    -80,
     36
    ],
    "blend": "multiply",
@@ -549,9 +549,9 @@
    "of": "gx_up0_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    303,
-    133,
-    116,
+    301,
+    134,
+    118,
     35
    ]
   },
@@ -567,8 +567,8 @@
    "of": "gx_up1",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    174,
-    48,
+    338,
+    49,
     163,
     42
    ]
@@ -585,8 +585,8 @@
    "of": "gx_up1_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    500,
-    48,
+    828,
+    49,
     163,
     42
    ]
@@ -603,8 +603,8 @@
    "of": "gx_up1_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    337,
-    48,
+    501,
+    49,
     163,
     42
    ]
@@ -621,7 +621,7 @@
    "of": "gx_up2",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    0,
+    627,
     0,
     209,
     48
@@ -639,7 +639,7 @@
    "of": "gx_up2_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    836,
+    1045,
     0,
     209,
     48
@@ -657,7 +657,7 @@
    "of": "gx_up2_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    418,
+    836,
     0,
     209,
     48
@@ -665,7 +665,7 @@
   },
   "gy_dn0_ground": {
    "anchor": [
-    -68,
+    -69,
     34
    ],
    "blend": "multiply",
@@ -675,15 +675,15 @@
    "of": "gy_dn0",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    602,
-    168,
+    610,
+    169,
     128,
     29
    ]
   },
   "gy_dn0_s_ground": {
    "anchor": [
-    -68,
+    -69,
     34
    ],
    "blend": "multiply",
@@ -693,15 +693,15 @@
    "of": "gy_dn0_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    858,
-    168,
+    866,
+    169,
     128,
     29
    ]
   },
   "gy_dn0_t_ground": {
    "anchor": [
-    -68,
+    -69,
     34
    ],
    "blend": "multiply",
@@ -711,15 +711,15 @@
    "of": "gy_dn0_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    730,
-    168,
+    738,
+    169,
     128,
     29
    ]
   },
   "gy_dn1_ground": {
    "anchor": [
-    -113,
+    -112,
     -3
    ],
    "blend": "multiply",
@@ -729,15 +729,15 @@
    "of": "gy_dn1",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1658,
-    133,
-    127,
+    1738,
+    134,
+    129,
     31
    ]
   },
   "gy_dn1_s_ground": {
    "anchor": [
-    -113,
+    -112,
     -3
    ],
    "blend": "multiply",
@@ -747,15 +747,15 @@
    "of": "gy_dn1_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    301,
-    168,
-    127,
+    305,
+    169,
+    129,
     31
    ]
   },
   "gy_dn1_t_ground": {
    "anchor": [
-    -113,
+    -112,
     -3
    ],
    "blend": "multiply",
@@ -766,8 +766,8 @@
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
     0,
-    168,
-    127,
+    169,
+    129,
     31
    ]
   },
@@ -783,8 +783,8 @@
    "of": "gy_dn2",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    163,
-    92,
+    300,
+    93,
     172,
     38
    ]
@@ -801,8 +801,8 @@
    "of": "gy_dn2_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1041,
-    92,
+    1050,
+    93,
     172,
     38
    ]
@@ -819,15 +819,15 @@
    "of": "gy_dn2_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    602,
-    92,
+    611,
+    93,
     172,
     38
    ]
   },
   "gy_flat1_ground": {
    "anchor": [
-    -113,
+    -112,
     -3
    ],
    "blend": "multiply",
@@ -837,15 +837,15 @@
    "of": "gy_flat1",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1877,
-    133,
-    82,
+    1655,
+    134,
+    83,
     31
    ]
   },
   "gy_flat1_s_ground": {
    "anchor": [
-    -113,
+    -112,
     -3
    ],
    "blend": "multiply",
@@ -855,15 +855,15 @@
    "of": "gy_flat1_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    520,
-    168,
-    82,
+    527,
+    169,
+    83,
     31
    ]
   },
   "gy_flat1_t_ground": {
    "anchor": [
-    -113,
+    -112,
     -3
    ],
    "blend": "multiply",
@@ -873,9 +873,9 @@
    "of": "gy_flat1_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    219,
-    168,
-    82,
+    222,
+    169,
+    83,
     31
    ]
   },
@@ -891,8 +891,8 @@
    "of": "gy_flat2",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    474,
-    92,
+    172,
+    93,
     128,
     38
    ]
@@ -909,8 +909,8 @@
    "of": "gy_flat2_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1352,
-    92,
+    1361,
+    93,
     128,
     38
    ]
@@ -927,8 +927,8 @@
    "of": "gy_flat2_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    913,
-    92,
+    922,
+    93,
     128,
     38
    ]
@@ -945,7 +945,7 @@
    "of": "gy_flat3",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1399,
+    1254,
     0,
     174,
     44
@@ -964,7 +964,7 @@
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
     0,
-    48,
+    49,
     174,
     44
    ]
@@ -999,8 +999,8 @@
    "of": "gy_pk0",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1217,
-    168,
+    1228,
+    169,
     51,
     27
    ]
@@ -1017,8 +1017,8 @@
    "of": "gy_pk0_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1319,
-    168,
+    1330,
+    169,
     51,
     27
    ]
@@ -1035,15 +1035,15 @@
    "of": "gy_pk0_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1268,
-    168,
+    1279,
+    169,
     51,
     27
    ]
   },
   "gy_pk1_ground": {
    "anchor": [
-    -113,
+    -111,
     -3
    ],
    "blend": "multiply",
@@ -1053,15 +1053,15 @@
    "of": "gy_pk1",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1785,
-    133,
-    92,
+    1867,
+    134,
+    93,
     31
    ]
   },
   "gy_pk1_s_ground": {
    "anchor": [
-    -113,
+    -111,
     -3
    ],
    "blend": "multiply",
@@ -1071,15 +1071,15 @@
    "of": "gy_pk1_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    428,
-    168,
-    92,
+    434,
+    169,
+    93,
     31
    ]
   },
   "gy_pk1_t_ground": {
    "anchor": [
-    -113,
+    -111,
     -3
    ],
    "blend": "multiply",
@@ -1089,15 +1089,15 @@
    "of": "gy_pk1_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    127,
-    168,
-    92,
+    129,
+    169,
+    93,
     31
    ]
   },
   "gy_pk2_ground": {
    "anchor": [
-    -113,
+    -112,
     -35
    ],
    "blend": "multiply",
@@ -1107,15 +1107,15 @@
    "of": "gy_pk2",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    335,
-    92,
+    472,
+    93,
     139,
     38
    ]
   },
   "gy_pk2_s_ground": {
    "anchor": [
-    -113,
+    -112,
     -35
    ],
    "blend": "multiply",
@@ -1125,15 +1125,15 @@
    "of": "gy_pk2_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1213,
-    92,
+    1222,
+    93,
     139,
     38
    ]
   },
   "gy_pk2_t_ground": {
    "anchor": [
-    -113,
+    -112,
     -35
    ],
    "blend": "multiply",
@@ -1143,8 +1143,8 @@
    "of": "gy_pk2_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    774,
-    92,
+    783,
+    93,
     139,
     38
    ]
@@ -1161,8 +1161,8 @@
    "of": "gy_up0",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    244,
-    133,
+    242,
+    134,
     59,
     35
    ]
@@ -1180,7 +1180,7 @@
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
     1344,
-    133,
+    134,
     59,
     35
    ]
@@ -1197,15 +1197,15 @@
    "of": "gy_up0_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    794,
-    133,
+    793,
+    134,
     59,
     35
    ]
   },
   "gy_up1_ground": {
    "anchor": [
-    -113,
+    -112,
     3
    ],
    "blend": "multiply",
@@ -1215,15 +1215,15 @@
    "of": "gy_up1",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1480,
-    92,
-    99,
+    1489,
+    93,
+    100,
     37
    ]
   },
   "gy_up1_s_ground": {
    "anchor": [
-    -113,
+    -112,
     3
    ],
    "blend": "multiply",
@@ -1233,15 +1233,15 @@
    "of": "gy_up1_s",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1678,
-    92,
-    99,
+    1689,
+    93,
+    100,
     37
    ]
   },
   "gy_up1_t_ground": {
    "anchor": [
-    -113,
+    -112,
     3
    ],
    "blend": "multiply",
@@ -1251,9 +1251,9 @@
    "of": "gy_up1_t",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1579,
-    92,
-    99,
+    1589,
+    93,
+    100,
     37
    ]
   },
@@ -1269,7 +1269,7 @@
    "of": "gy_up2",
    "page": "roofs_steep_gables_castlestone_shadow.png",
    "rect": [
-    1254,
+    1428,
     0,
     145,
     44
@@ -1314,6 +1314,6 @@
  },
  "scale": 1.0,
  "sheet": "roofs_steep_gables_castlestone_shadow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

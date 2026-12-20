@@ -6,14 +6,14 @@
  "pages": [
   [
    "walls4_log_glow.png",
-   448,
-   193
+   441,
+   190
   ]
  ],
  "pieces": {
   "upper_window_L_glow": {
    "anchor": [
-    36,
+    32,
     118
    ],
    "kind": "edge",
@@ -21,31 +21,31 @@
    "overlay": true,
    "page": "walls4_log_glow.png",
    "rect": [
-    389,
+    391,
     0,
-    59,
-    80
+    50,
+    85
    ]
   },
   "upper_window_R_glow": {
    "anchor": [
-    10,
-    120
+    23,
+    119
    ],
    "kind": "edge",
    "of": "upper_window_R",
    "overlay": true,
    "page": "walls4_log_glow.png",
    "rect": [
-    350,
+    330,
     0,
-    39,
-    94
+    61,
+    93
    ]
   },
   "wall_window_L_glow": {
    "anchor": [
-    78,
+    74,
     143
    ],
    "kind": "edge",
@@ -53,15 +53,15 @@
    "overlay": true,
    "page": "walls4_log_glow.png",
    "rect": [
-    173,
+    171,
     0,
-    177,
-    182
+    159,
+    181
    ]
   },
   "wall_window_R_glow": {
    "anchor": [
-    84,
+    85,
     143
    ],
    "kind": "edge",
@@ -71,13 +71,13 @@
    "rect": [
     0,
     0,
-    173,
-    193
+    171,
+    190
    ]
   }
  },
  "scale": 2.0,
  "sheet": "walls4_log_glow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

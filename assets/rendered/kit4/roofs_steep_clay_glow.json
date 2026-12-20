@@ -6,8 +6,8 @@
  "pages": [
   [
    "roofs_steep_clay_glow.png",
-   336,
-   63
+   332,
+   62
   ]
  ],
  "pieces": {
@@ -21,15 +21,15 @@
    "overlay": true,
    "page": "roofs_steep_clay_glow.png",
    "rect": [
-    187,
+    181,
     0,
-    75,
-    46
+    76,
+    45
    ]
   },
   "dormer2_y_glow": {
    "anchor": [
-    51,
+    52,
     287
    ],
    "kind": "roof_cell",
@@ -37,15 +37,15 @@
    "overlay": true,
    "page": "roofs_steep_clay_glow.png",
    "rect": [
-    262,
+    257,
     0,
-    74,
-    46
+    75,
+    45
    ]
   },
   "dormer_x_glow": {
    "anchor": [
-    27,
+    26,
     299
    ],
    "kind": "roof_cell",
@@ -53,15 +53,15 @@
    "overlay": true,
    "page": "roofs_steep_clay_glow.png",
    "rect": [
-    96,
     0,
-    91,
+    0,
+    87,
     62
    ]
   },
   "dormer_y_glow": {
    "anchor": [
-    69,
+    68,
     299
    ],
    "kind": "roof_cell",
@@ -69,15 +69,15 @@
    "overlay": true,
    "page": "roofs_steep_clay_glow.png",
    "rect": [
+    87,
     0,
-    0,
-    96,
-    63
+    94,
+    62
    ]
   }
  },
  "scale": 2.0,
  "sheet": "roofs_steep_clay_glow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

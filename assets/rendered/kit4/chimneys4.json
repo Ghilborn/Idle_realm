@@ -3,7 +3,7 @@
  "pages": [
   [
    "chimneys4.png",
-   175,
+   174,
    206
   ]
  ],
@@ -11,20 +11,20 @@
   "chimney": {
    "anchor": [
     29,
-    340
+    339
    ],
    "kind": "cell",
    "page": "chimneys4.png",
    "rect": [
-    65,
+    64,
     0,
     58,
-    172
+    171
    ]
   },
   "chimney2": {
    "anchor": [
-    33,
+    32,
     372
    ],
    "kind": "cell",
@@ -32,22 +32,22 @@
    "rect": [
     0,
     0,
-    65,
+    64,
     206
    ]
   },
   "chimney3": {
    "anchor": [
     26,
-    320
+    319
    ],
    "kind": "cell",
    "page": "chimneys4.png",
    "rect": [
-    123,
+    122,
     0,
     52,
-    151
+    150
    ]
   }
  },
@@ -55,6 +55,6 @@
  "scale": 2.0,
  "sheet": "chimneys4",
  "storey_px": 167.0,
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

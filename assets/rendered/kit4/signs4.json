@@ -3,8 +3,8 @@
  "pages": [
   [
    "signs4.png",
-   1491,
-   79
+   1484,
+   77
   ]
  ],
  "pieces": {
@@ -17,40 +17,40 @@
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    1011,
+    1062,
     0,
-    58,
+    59,
     68
    ]
   },
   "sign_alchemist_R": {
    "anchor": [
-    -2,
-    184
+    -1,
+    185
    ],
    "facing": "R",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    1069,
+    1003,
     0,
-    58,
-    68
+    59,
+    69
    ]
   },
   "sign_bank_L": {
    "anchor": [
-    62,
-    185
+    61,
+    184
    ],
    "facing": "L",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    250,
+    249,
     0,
-    61,
-    74
+    60,
+    73
    ]
   },
   "sign_bank_R": {
@@ -62,40 +62,40 @@
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    311,
+    309,
     0,
-    61,
-    74
+    60,
+    73
    ]
   },
   "sign_blacksmith_L": {
    "anchor": [
-    65,
+    64,
     185
    ],
    "facing": "L",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    1361,
+    1358,
     0,
-    65,
-    64
+    63,
+    62
    ]
   },
   "sign_blacksmith_R": {
    "anchor": [
-    0,
+    -1,
     185
    ],
    "facing": "R",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    1426,
+    1421,
     0,
-    65,
-    64
+    63,
+    62
    ]
   },
   "sign_carpenter_L": {
@@ -107,7 +107,7 @@
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    886,
+    877,
     0,
     63,
     69
@@ -115,16 +115,16 @@
   },
   "sign_carpenter_R": {
    "anchor": [
-    -1,
+    0,
     185
    ],
    "facing": "R",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    949,
+    940,
     0,
-    62,
+    63,
     69
    ]
   },
@@ -137,40 +137,40 @@
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    1243,
+    1298,
     0,
-    59,
+    60,
     65
    ]
   },
   "sign_fishmonger_R": {
    "anchor": [
-    -2,
-    184
+    -1,
+    185
    ],
    "facing": "R",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    1302,
+    1238,
     0,
-    59,
-    65
+    60,
+    66
    ]
   },
   "sign_general_store_L": {
    "anchor": [
     63,
-    186
+    185
    ],
    "facing": "L",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    372,
+    369,
     0,
     63,
-    74
+    73
    ]
   },
   "sign_general_store_R": {
@@ -182,10 +182,10 @@
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    435,
+    432,
     0,
-    64,
-    74
+    63,
+    73
    ]
   },
   "sign_healer_L": {
@@ -197,52 +197,52 @@
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    1127,
+    1179,
     0,
-    58,
+    59,
     67
    ]
   },
   "sign_healer_R": {
    "anchor": [
-    -2,
-    184
+    -1,
+    185
    ],
    "facing": "R",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    1185,
+    1121,
     0,
     58,
-    67
+    68
    ]
   },
   "sign_inn_tavern_L": {
    "anchor": [
-    71,
-    184
+    70,
+    185
    ],
    "facing": "L",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    748,
+    623,
     0,
     69,
-    71
+    72
    ]
   },
   "sign_inn_tavern_R": {
    "anchor": [
-    -2,
+    -1,
     184
    ],
    "facing": "R",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    817,
+    808,
     0,
     69,
     71
@@ -257,25 +257,25 @@
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    65,
+    0,
     0,
     65,
-    78
+    77
    ]
   },
   "sign_mages_guild_R": {
    "anchor": [
     -1,
-    185
+    184
    ],
    "facing": "R",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    0,
-    0,
     65,
-    79
+    0,
+    64,
+    77
    ]
   },
   "sign_rangers_guild_L": {
@@ -287,10 +287,10 @@
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    130,
+    129,
     0,
     60,
-    75
+    74
    ]
   },
   "sign_rangers_guild_R": {
@@ -302,39 +302,39 @@
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    190,
+    189,
     0,
     60,
-    75
+    74
    ]
   },
   "sign_tailor_L": {
    "anchor": [
-    61,
-    184
+    59,
+    185
    ],
    "facing": "L",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    629,
+    692,
     0,
-    59,
+    58,
     71
    ]
   },
   "sign_tailor_R": {
    "anchor": [
     -1,
-    184
+    185
    ],
    "facing": "R",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    688,
+    750,
     0,
-    60,
+    58,
     71
    ]
   },
@@ -347,25 +347,25 @@
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    499,
+    495,
     0,
-    65,
-    73
+    64,
+    72
    ]
   },
   "sign_warriors_guild_R": {
    "anchor": [
-    0,
+    -1,
     185
    ],
    "facing": "R",
    "kind": "edge",
    "page": "signs4.png",
    "rect": [
-    564,
+    559,
     0,
-    65,
-    73
+    64,
+    72
    ]
   }
  },
@@ -373,6 +373,6 @@
  "scale": 2.0,
  "sheet": "signs4",
  "storey_px": 167.0,
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

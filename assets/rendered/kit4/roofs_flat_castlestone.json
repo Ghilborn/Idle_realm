@@ -3,22 +3,22 @@
  "pages": [
   [
    "roofs_flat_castlestone.png",
-   1964,
-   185
+   1971,
+   184
   ]
  ],
  "pieces": {
   "flat_deck": {
    "anchor": [
-    65,
+    66,
     34
    ],
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    1715,
+    1718,
     0,
-    130,
+    132,
     73
    ],
    "shadow": true
@@ -32,8 +32,8 @@
    "page": "roofs_flat_castlestone.png",
    "rect": [
     121,
-    116,
-    122,
+    115,
+    121,
     68
    ],
    "shadow": true
@@ -46,24 +46,24 @@
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    1452,
+    1455,
     0,
-    131,
+    132,
     74
    ],
    "shadow": true
   },
   "flat_deck_ny_nx": {
    "anchor": [
-    54,
+    55,
     29
    ],
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    1845,
+    1850,
     0,
-    119,
+    121,
     69
    ],
    "shadow": true
@@ -76,8 +76,8 @@
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    365,
-    116,
+    363,
+    115,
     132,
     68
    ],
@@ -85,30 +85,30 @@
   },
   "flat_deck_px": {
    "anchor": [
-    66,
+    65,
     34
    ],
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    1583,
+    1587,
     0,
-    132,
+    131,
     74
    ],
    "shadow": true
   },
   "flat_deck_py": {
    "anchor": [
-    66,
+    65,
     29
    ],
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    243,
-    116,
-    122,
+    242,
+    115,
+    121,
     68
    ],
    "shadow": true
@@ -121,9 +121,9 @@
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    497,
-    116,
-    112,
+    495,
+    115,
+    111,
     61
    ],
    "shadow": true
@@ -137,7 +137,7 @@
    "page": "roofs_flat_castlestone.png",
    "rect": [
     0,
-    116,
+    115,
     121,
     69
    ],
@@ -145,16 +145,16 @@
   },
   "flat_hatch_x": {
    "anchor": [
-    66,
-    77
+    65,
+    76
    ],
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    252,
     0,
-    132,
-    116
+    0,
+    131,
+    115
    ]
   },
   "flat_hatch_x_nx": {
@@ -165,66 +165,66 @@
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    384,
+    131,
     0,
-    122,
+    121,
     115
    ]
   },
   "flat_hatch_x_py": {
    "anchor": [
-    65,
-    65
+    66,
+    74
    ],
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    880,
+    627,
     0,
-    121,
-    104
+    122,
+    113
    ]
   },
   "flat_hatch_y": {
    "anchor": [
     66,
-    77
+    75
    ],
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    0,
+    252,
     0,
     131,
-    116
+    114
    ]
   },
   "flat_hatch_y_nx": {
    "anchor": [
     56,
-    65
+    74
    ],
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    759,
+    505,
     0,
-    121,
-    104
+    122,
+    113
    ]
   },
   "flat_hatch_y_py": {
    "anchor": [
-    65,
-    77
+    66,
+    75
    ],
    "kind": "cell",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    131,
+    383,
     0,
-    121,
-    116
+    122,
+    114
    ]
   },
   "parapet_L": {
@@ -236,10 +236,10 @@
    "kind": "edge",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    506,
+    749,
     0,
-    92,
-    110
+    93,
+    109
    ],
    "shadow": true
   },
@@ -252,10 +252,10 @@
    "kind": "edge",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    598,
+    842,
     0,
     92,
-    110
+    109
    ],
    "shadow": true
   },
@@ -268,10 +268,10 @@
    "kind": "edge",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    1001,
+    934,
     0,
     91,
-    104
+    105
    ],
    "shadow": true
   },
@@ -284,40 +284,40 @@
    "kind": "edge",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    1092,
+    1094,
     0,
     91,
-    104
+    103
    ],
    "shadow": true
   },
   "parapet_inner": {
    "anchor": [
-    30,
+    31,
     66
    ],
    "kind": "vertex",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    1391,
+    1394,
     0,
     61,
-    87
+    86
    ],
    "shadow": true
   },
   "pier_back": {
    "anchor": [
-    35,
+    34,
     82
    ],
    "kind": "vertex",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    1322,
+    1254,
     0,
-    69,
-    98
+    68,
+    99
    ],
    "shadow": true
   },
@@ -329,10 +329,10 @@
    "kind": "vertex",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    1251,
+    1322,
     0,
-    71,
-    100
+    72,
+    98
    ],
    "shadow": true
   },
@@ -344,9 +344,9 @@
    "kind": "vertex",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    1183,
+    1025,
     0,
-    68,
+    69,
     104
    ],
    "shadow": true
@@ -359,10 +359,10 @@
    "kind": "vertex",
    "page": "roofs_flat_castlestone.png",
    "rect": [
-    690,
+    1185,
     0,
     69,
-    105
+    103
    ],
    "shadow": true
   }
@@ -371,6 +371,6 @@
  "scale": 2.0,
  "sheet": "roofs_flat_castlestone",
  "storey_px": 167.0,
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

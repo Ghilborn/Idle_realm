@@ -10,14 +10,14 @@
  "pages": [
   [
    "walls4_castlestone_shadow.png",
-   2023,
-   113
+   2021,
+   114
   ]
  ],
  "pieces": {
   "interior_door_L_ground": {
    "anchor": [
-    15,
+    16,
     28
    ],
    "blend": "multiply",
@@ -27,9 +27,9 @@
    "of": "interior_door_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1092,
+    1089,
     47,
-    151,
+    152,
     38
    ]
   },
@@ -45,7 +45,7 @@
    "of": "interior_door_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    932,
+    929,
     47,
     160,
     39
@@ -63,7 +63,7 @@
    "of": "interior_plain_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1266,
+    1264,
     0,
     157,
     40
@@ -81,7 +81,7 @@
    "of": "interior_plain_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    458,
+    456,
     47,
     158,
     40
@@ -89,7 +89,7 @@
   },
   "interior_window_L_ground": {
    "anchor": [
-    22,
+    21,
     28
    ],
    "blend": "multiply",
@@ -99,9 +99,9 @@
    "of": "interior_window_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1423,
+    1421,
     0,
-    157,
+    156,
     40
    ]
   },
@@ -117,16 +117,16 @@
    "of": "interior_window_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    616,
+    614,
     47,
-    159,
+    158,
     40
    ]
   },
   "plinth_L_ground": {
    "anchor": [
-    22,
-    7
+    20,
+    6
    ],
    "blend": "multiply",
    "ground": true,
@@ -135,10 +135,10 @@
    "of": "plinth_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    272,
+    270,
     87,
-    58,
-    19
+    56,
+    18
    ]
   },
   "plinth_R_ground": {
@@ -153,9 +153,9 @@
    "of": "plinth_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    71,
+    72,
     87,
-    57,
+    56,
     26
    ]
   },
@@ -171,9 +171,9 @@
    "of": "plinth_corner",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    373,
+    369,
     87,
-    43,
+    42,
     16
    ]
   },
@@ -189,7 +189,7 @@
    "of": "plinth_corner_inner",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    330,
+    326,
     87,
     43,
     17
@@ -197,7 +197,7 @@
   },
   "post_inner_ground": {
    "anchor": [
-    14,
+    12,
     21
    ],
    "blend": "multiply",
@@ -207,9 +207,9 @@
    "of": "post_inner",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1809,
+    1808,
     47,
-    143,
+    141,
     30
    ]
   },
@@ -225,7 +225,7 @@
    "of": "post_inner_upper",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1533,
+    1532,
     47,
     135,
     31
@@ -243,7 +243,7 @@
    "of": "post_outer",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1668,
+    1667,
     47,
     141,
     30
@@ -251,7 +251,7 @@
   },
   "post_outer_upper_ground": {
    "anchor": [
-    -93,
+    -92,
     -57
    ],
    "blend": "multiply",
@@ -261,9 +261,9 @@
    "of": "post_outer_upper",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1398,
+    1396,
     47,
-    135,
+    136,
     31
    ]
   },
@@ -279,7 +279,7 @@
    "of": "stub_door_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1243,
+    1241,
     47,
     84,
     38
@@ -297,7 +297,7 @@
    "of": "stub_door_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1327,
+    1325,
     47,
     71,
     34
@@ -305,7 +305,7 @@
   },
   "stub_plain_L_ground": {
    "anchor": [
-    20,
+    19,
     15
    ],
    "blend": "multiply",
@@ -315,10 +315,10 @@
    "of": "stub_plain_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1952,
-    47,
+    128,
+    87,
     71,
-    26
+    25
    ]
   },
   "stub_plain_R_ground": {
@@ -333,15 +333,15 @@
    "of": "stub_plain_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    128,
-    87,
+    1949,
+    47,
     72,
-    26
+    27
    ]
   },
   "stub_window_L_ground": {
    "anchor": [
-    20,
+    19,
     15
    ],
    "blend": "multiply",
@@ -351,10 +351,10 @@
    "of": "stub_window_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    0,
+    199,
     87,
     71,
-    26
+    25
    ]
   },
   "stub_window_R_ground": {
@@ -369,10 +369,10 @@
    "of": "stub_window_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    200,
+    0,
     87,
     72,
-    26
+    27
    ]
   },
   "upper_plain_L_ground": {
@@ -387,7 +387,7 @@
    "of": "upper_plain_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    968,
+    966,
     0,
     149,
     40
@@ -405,7 +405,7 @@
    "of": "upper_plain_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    159,
+    157,
     47,
     149,
     40
@@ -423,7 +423,7 @@
    "of": "upper_window_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1117,
+    1115,
     0,
     149,
     40
@@ -441,7 +441,7 @@
    "of": "upper_window_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    308,
+    306,
     47,
     150,
     40
@@ -503,7 +503,7 @@
   },
   "wall_door_open_R_ground": {
    "anchor": [
-    23,
+    21,
     28
    ],
    "blend": "multiply",
@@ -515,7 +515,7 @@
    "rect": [
     493,
     0,
-    159,
+    157,
     45
    ]
   },
@@ -531,7 +531,7 @@
    "of": "wall_plain2_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    810,
+    808,
     0,
     158,
     40
@@ -549,7 +549,7 @@
    "of": "wall_plain2_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1738,
+    1735,
     0,
     158,
     40
@@ -567,7 +567,7 @@
    "of": "wall_plain_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    652,
+    650,
     0,
     158,
     40
@@ -585,7 +585,7 @@
    "of": "wall_plain_R",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    1580,
+    1577,
     0,
     158,
     40
@@ -603,7 +603,7 @@
    "of": "wall_window_L",
    "page": "walls4_castlestone_shadow.png",
    "rect": [
-    775,
+    772,
     47,
     157,
     39
@@ -611,7 +611,7 @@
   },
   "wall_window_R_ground": {
    "anchor": [
-    22,
+    21,
     28
    ],
    "blend": "multiply",
@@ -623,13 +623,13 @@
    "rect": [
     0,
     47,
-    159,
+    157,
     40
    ]
   }
  },
  "scale": 1.0,
  "sheet": "walls4_castlestone_shadow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

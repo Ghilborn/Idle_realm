@@ -6,8 +6,8 @@
  "pages": [
   [
    "roofs_shallow_clay_glow.png",
-   306,
-   61
+   283,
+   62
   ]
  ],
  "pieces": {
@@ -21,15 +21,15 @@
    "overlay": true,
    "page": "roofs_shallow_clay_glow.png",
    "rect": [
-    151,
+    129,
     0,
-    77,
-    44
+    79,
+    45
    ]
   },
   "dormer2_y_glow": {
    "anchor": [
-    55,
+    52,
     281
    ],
    "kind": "roof_cell",
@@ -37,15 +37,15 @@
    "overlay": true,
    "page": "roofs_shallow_clay_glow.png",
    "rect": [
-    228,
+    208,
     0,
-    78,
-    44
+    75,
+    45
    ]
   },
   "dormer_x_glow": {
    "anchor": [
-    27,
+    26,
     293
    ],
    "kind": "roof_cell",
@@ -55,13 +55,13 @@
    "rect": [
     0,
     0,
-    69,
-    61
+    59,
+    62
    ]
   },
   "dormer_y_glow": {
    "anchor": [
-    55,
+    44,
     293
    ],
    "kind": "roof_cell",
@@ -69,15 +69,15 @@
    "overlay": true,
    "page": "roofs_shallow_clay_glow.png",
    "rect": [
-    69,
+    59,
     0,
-    82,
-    60
+    70,
+    62
    ]
   }
  },
  "scale": 2.0,
  "sheet": "roofs_shallow_clay_glow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

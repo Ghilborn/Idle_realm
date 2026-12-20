@@ -10,8 +10,8 @@
  "pages": [
   [
    "roofs_shallow_gables_adobe_shadow.png",
-   2030,
-   497
+   2047,
+   498
   ]
  ],
  "pieces": {
@@ -27,8 +27,8 @@
    "of": "gx_dn0",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    171,
-    463,
+    168,
+    464,
     79,
     32
    ]
@@ -45,8 +45,8 @@
    "of": "gx_dn0_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    329,
-    463,
+    326,
+    464,
     79,
     32
    ]
@@ -63,8 +63,8 @@
    "of": "gx_dn0_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    250,
-    463,
+    247,
+    464,
     79,
     32
    ]
@@ -81,9 +81,9 @@
    "of": "gx_dn1",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1082,
-    426,
-    123,
+    1366,
+    427,
+    122,
     34
    ]
   },
@@ -99,9 +99,9 @@
    "of": "gx_dn1_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1892,
-    426,
-    123,
+    1895,
+    427,
+    122,
     34
    ]
   },
@@ -117,9 +117,9 @@
    "of": "gx_dn1_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1487,
-    426,
-    123,
+    1605,
+    427,
+    122,
     34
    ]
   },
@@ -135,9 +135,9 @@
    "of": "gx_dn2",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    553,
-    384,
-    166,
+    861,
+    385,
+    165,
     40
    ]
   },
@@ -153,9 +153,9 @@
    "of": "gx_dn2_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1515,
-    384,
-    166,
+    1513,
+    385,
+    165,
     40
    ]
   },
@@ -171,15 +171,15 @@
    "of": "gx_dn2_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1034,
-    384,
-    166,
+    1187,
+    385,
+    165,
     40
    ]
   },
   "gx_dn3_ground": {
    "anchor": [
-    -80,
+    -79,
     -61
    ],
    "blend": "multiply",
@@ -190,14 +190,14 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     1582,
-    289,
-    209,
+    290,
+    210,
     46
    ]
   },
   "gx_dn3_s_ground": {
    "anchor": [
-    -80,
+    -79,
     -61
    ],
    "blend": "multiply",
@@ -208,14 +208,14 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     413,
-    338,
-    209,
+    339,
+    210,
     46
    ]
   },
   "gx_dn3_t_ground": {
    "anchor": [
-    -80,
+    -79,
     -61
    ],
    "blend": "multiply",
@@ -226,14 +226,14 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     0,
-    338,
-    209,
+    339,
+    210,
     46
    ]
   },
   "gx_dn4_ground": {
    "anchor": [
-    -80,
+    -79,
     -90
    ],
    "blend": "multiply",
@@ -243,15 +243,15 @@
    "of": "gx_dn4",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    897,
-    182,
-    253,
+    660,
+    183,
+    252,
     53
    ]
   },
   "gx_dn4_s_ground": {
    "anchor": [
-    -80,
+    -79,
     -90
    ],
    "blend": "multiply",
@@ -261,15 +261,15 @@
    "of": "gx_dn4_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    484,
-    236,
-    253,
+    486,
+    237,
+    252,
     53
    ]
   },
   "gx_dn4_t_ground": {
    "anchor": [
-    -80,
+    -79,
     -90
    ],
    "blend": "multiply",
@@ -279,16 +279,16 @@
    "of": "gx_dn4_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1634,
-    182,
-    253,
+    1637,
+    183,
+    252,
     53
    ]
   },
   "gx_dn5_ground": {
    "anchor": [
     -80,
-    -121
+    -120
    ],
    "blend": "multiply",
    "ground": true,
@@ -297,16 +297,16 @@
    "of": "gx_dn5",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    556,
-    65,
-    296,
-    58
+    1752,
+    0,
+    295,
+    59
    ]
   },
   "gx_dn5_s_ground": {
    "anchor": [
     -80,
-    -121
+    -120
    ],
    "blend": "multiply",
    "ground": true,
@@ -315,16 +315,16 @@
    "of": "gx_dn5_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1726,
+    1708,
     65,
-    296,
-    58
+    295,
+    59
    ]
   },
   "gx_dn5_t_ground": {
    "anchor": [
     -80,
-    -121
+    -120
    ],
    "blend": "multiply",
    "ground": true,
@@ -333,10 +333,10 @@
    "of": "gx_dn5_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1141,
+    846,
     65,
-    296,
-    58
+    295,
+    59
    ]
   },
   "gx_pk0_ground": {
@@ -351,8 +351,8 @@
    "of": "gx_pk0",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1011,
-    463,
+    1017,
+    464,
     74,
     28
    ]
@@ -369,8 +369,8 @@
    "of": "gx_pk0_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1403,
-    463,
+    1411,
+    464,
     74,
     28
    ]
@@ -387,15 +387,15 @@
    "of": "gx_pk0_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1207,
-    463,
+    1214,
+    464,
     74,
     28
    ]
   },
   "gx_pk1_ground": {
    "anchor": [
-    -79,
+    -80,
     -1
    ],
    "blend": "multiply",
@@ -405,15 +405,15 @@
    "of": "gx_pk1",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1205,
-    426,
-    119,
+    1488,
+    427,
+    117,
     34
    ]
   },
   "gx_pk1_s_ground": {
    "anchor": [
-    -79,
+    -80,
     -1
    ],
    "blend": "multiply",
@@ -424,14 +424,14 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     0,
-    463,
-    119,
+    464,
+    117,
     34
    ]
   },
   "gx_pk1_t_ground": {
    "anchor": [
-    -79,
+    -80,
     -1
    ],
    "blend": "multiply",
@@ -441,9 +441,9 @@
    "of": "gx_pk1_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1610,
-    426,
-    119,
+    1727,
+    427,
+    117,
     34
    ]
   },
@@ -459,8 +459,8 @@
    "of": "gx_pk2",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    719,
-    384,
+    1026,
+    385,
     161,
     40
    ]
@@ -477,8 +477,8 @@
    "of": "gx_pk2_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1681,
-    384,
+    1678,
+    385,
     161,
     40
    ]
@@ -495,8 +495,8 @@
    "of": "gx_pk2_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1200,
-    384,
+    1352,
+    385,
     161,
     40
    ]
@@ -513,9 +513,9 @@
    "of": "gx_pk3",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1791,
-    289,
-    204,
+    1792,
+    290,
+    203,
     46
    ]
   },
@@ -531,9 +531,9 @@
    "of": "gx_pk3_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    622,
-    338,
-    204,
+    623,
+    339,
+    203,
     46
    ]
   },
@@ -549,15 +549,15 @@
    "of": "gx_pk3_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    209,
-    338,
-    204,
+    210,
+    339,
+    203,
     46
    ]
   },
   "gx_pk4_ground": {
    "anchor": [
-    -80,
+    -79,
     -90
    ],
    "blend": "multiply",
@@ -567,15 +567,15 @@
    "of": "gx_pk4",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1150,
-    182,
+    912,
+    183,
     247,
     53
    ]
   },
   "gx_pk4_s_ground": {
    "anchor": [
-    -80,
+    -79,
     -90
    ],
    "blend": "multiply",
@@ -585,15 +585,15 @@
    "of": "gx_pk4_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    737,
-    236,
+    738,
+    237,
     247,
     53
    ]
   },
   "gx_pk4_t_ground": {
    "anchor": [
-    -80,
+    -79,
     -90
    ],
    "blend": "multiply",
@@ -604,7 +604,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     0,
-    236,
+    237,
     247,
     53
    ]
@@ -612,7 +612,7 @@
   "gx_pk5_ground": {
    "anchor": [
     -80,
-    -121
+    -120
    ],
    "blend": "multiply",
    "ground": true,
@@ -621,16 +621,16 @@
    "of": "gx_pk5",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    852,
+    0,
     65,
-    289,
-    58
+    288,
+    59
    ]
   },
   "gx_pk5_s_ground": {
    "anchor": [
     -80,
-    -121
+    -120
    ],
    "blend": "multiply",
    "ground": true,
@@ -641,14 +641,14 @@
    "rect": [
     0,
     124,
-    289,
-    58
+    288,
+    59
    ]
   },
   "gx_pk5_t_ground": {
    "anchor": [
     -80,
-    -121
+    -120
    ],
    "blend": "multiply",
    "ground": true,
@@ -657,16 +657,16 @@
    "of": "gx_pk5_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1437,
+    1141,
     65,
-    289,
-    58
+    288,
+    59
    ]
   },
   "gx_up0_ground": {
    "anchor": [
-    -81,
-    35
+    -80,
+    36
    ],
    "blend": "multiply",
    "ground": true,
@@ -675,16 +675,16 @@
    "of": "gx_up0",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    971,
-    426,
-    111,
-    34
+    979,
+    427,
+    112,
+    35
    ]
   },
   "gx_up0_s_ground": {
    "anchor": [
-    -81,
-    35
+    -80,
+    36
    ],
    "blend": "multiply",
    "ground": true,
@@ -693,16 +693,16 @@
    "of": "gx_up0_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1781,
-    426,
-    111,
-    34
+    1203,
+    427,
+    112,
+    35
    ]
   },
   "gx_up0_t_ground": {
    "anchor": [
-    -81,
-    35
+    -80,
+    36
    ],
    "blend": "multiply",
    "ground": true,
@@ -711,16 +711,16 @@
    "of": "gx_up0_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1376,
-    426,
-    111,
-    34
+    1091,
+    427,
+    112,
+    35
    ]
   },
   "gx_up1_ground": {
    "anchor": [
-    -79,
-    5
+    -80,
+    6
    ],
    "blend": "multiply",
    "ground": true,
@@ -730,15 +730,15 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     399,
-    384,
+    385,
     154,
-    40
+    41
    ]
   },
   "gx_up1_s_ground": {
    "anchor": [
-    -79,
-    5
+    -80,
+    6
    ],
    "blend": "multiply",
    "ground": true,
@@ -747,16 +747,16 @@
    "of": "gx_up1_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1361,
-    384,
+    707,
+    385,
     154,
-    40
+    41
    ]
   },
   "gx_up1_t_ground": {
    "anchor": [
-    -79,
-    5
+    -80,
+    6
    ],
    "blend": "multiply",
    "ground": true,
@@ -765,10 +765,10 @@
    "of": "gx_up1_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    880,
-    384,
+    553,
+    385,
     154,
-    40
+    41
    ]
   },
   "gx_up2_ground": {
@@ -784,7 +784,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     991,
-    289,
+    290,
     197,
     47
    ]
@@ -802,7 +802,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     1385,
-    289,
+    290,
     197,
     47
    ]
@@ -820,14 +820,14 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     1188,
-    289,
+    290,
     197,
     47
    ]
   },
   "gx_up3_ground": {
    "anchor": [
-    -80,
+    -79,
     -54
    ],
    "blend": "multiply",
@@ -837,15 +837,15 @@
    "of": "gx_up3",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    660,
-    182,
-    237,
+    1159,
+    183,
+    239,
     53
    ]
   },
   "gx_up3_s_ground": {
    "anchor": [
-    -80,
+    -79,
     -54
    ],
    "blend": "multiply",
@@ -856,14 +856,14 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     247,
-    236,
     237,
+    239,
     53
    ]
   },
   "gx_up3_t_ground": {
    "anchor": [
-    -80,
+    -79,
     -54
    ],
    "blend": "multiply",
@@ -873,9 +873,9 @@
    "of": "gx_up3_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1397,
-    182,
-    237,
+    1398,
+    183,
+    239,
     53
    ]
   },
@@ -891,9 +891,9 @@
    "of": "gx_up4",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1752,
-    0,
-    278,
+    288,
+    65,
+    279,
     59
    ]
   },
@@ -909,9 +909,9 @@
    "of": "gx_up4_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    278,
+    1429,
     65,
-    278,
+    279,
     59
    ]
   },
@@ -927,9 +927,9 @@
    "of": "gx_up4_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    0,
+    567,
     65,
-    278,
+    279,
     59
    ]
   },
@@ -999,9 +999,9 @@
    "of": "gy_dn0",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1085,
-    463,
-    122,
+    1091,
+    464,
+    123,
     28
    ]
   },
@@ -1017,9 +1017,9 @@
    "of": "gy_dn0_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1477,
-    463,
-    122,
+    1485,
+    464,
+    123,
     28
    ]
   },
@@ -1035,15 +1035,15 @@
    "of": "gy_dn0_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1281,
-    463,
-    122,
+    1288,
+    464,
+    123,
     28
    ]
   },
   "gy_dn1_ground": {
    "anchor": [
-    -114,
+    -113,
     0
    ],
    "blend": "multiply",
@@ -1053,15 +1053,15 @@
    "of": "gy_dn1",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    408,
-    463,
-    117,
+    405,
+    464,
+    119,
     31
    ]
   },
   "gy_dn1_s_ground": {
    "anchor": [
-    -114,
+    -113,
     0
    ],
    "blend": "multiply",
@@ -1071,15 +1071,15 @@
    "of": "gy_dn1_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    642,
-    463,
-    117,
+    643,
+    464,
+    119,
     31
    ]
   },
   "gy_dn1_t_ground": {
    "anchor": [
-    -114,
+    -113,
     0
    ],
    "blend": "multiply",
@@ -1089,9 +1089,9 @@
    "of": "gy_dn1_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    525,
-    463,
-    117,
+    524,
+    464,
+    119,
     31
    ]
   },
@@ -1107,9 +1107,9 @@
    "of": "gy_dn2",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1842,
-    384,
-    160,
+    1839,
+    385,
+    161,
     37
    ]
   },
@@ -1125,9 +1125,9 @@
    "of": "gy_dn2_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    416,
-    426,
-    160,
+    419,
+    427,
+    161,
     37
    ]
   },
@@ -1143,9 +1143,9 @@
    "of": "gy_dn2_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    128,
-    426,
-    160,
+    129,
+    427,
+    161,
     37
    ]
   },
@@ -1162,7 +1162,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     826,
-    338,
+    339,
     202,
     43
    ]
@@ -1179,8 +1179,8 @@
    "of": "gy_dn3_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1572,
-    338,
+    1574,
+    339,
     202,
     43
    ]
@@ -1197,15 +1197,15 @@
    "of": "gy_dn3_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1199,
-    338,
+    1200,
+    339,
     202,
     43
    ]
   },
   "gy_dn4_ground": {
    "anchor": [
-    -113,
+    -112,
     -90
    ],
    "blend": "multiply",
@@ -1215,15 +1215,15 @@
    "of": "gy_dn4",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    984,
-    236,
+    985,
+    237,
     245,
     49
    ]
   },
   "gy_dn4_s_ground": {
    "anchor": [
-    -113,
+    -112,
     -90
    ],
    "blend": "multiply",
@@ -1234,14 +1234,14 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     0,
-    289,
+    290,
     245,
     49
    ]
   },
   "gy_dn4_t_ground": {
    "anchor": [
-    -113,
+    -112,
     -90
    ],
    "blend": "multiply",
@@ -1251,8 +1251,8 @@
    "of": "gy_dn4_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1444,
-    236,
+    1445,
+    237,
     245,
     49
    ]
@@ -1269,9 +1269,9 @@
    "of": "gy_dn5",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    289,
+    288,
     124,
-    285,
+    284,
     56
    ]
   },
@@ -1287,9 +1287,9 @@
    "of": "gy_dn5_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1377,
+    1374,
     124,
-    285,
+    284,
     56
    ]
   },
@@ -1305,9 +1305,9 @@
    "of": "gy_dn5_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    833,
+    831,
     124,
-    285,
+    284,
     56
    ]
   },
@@ -1323,8 +1323,8 @@
    "of": "gy_pk0",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1599,
-    463,
+    1608,
+    464,
     46,
     26
    ]
@@ -1341,8 +1341,8 @@
    "of": "gy_pk0_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1691,
-    463,
+    1700,
+    464,
     46,
     26
    ]
@@ -1359,15 +1359,15 @@
    "of": "gy_pk0_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1645,
-    463,
+    1654,
+    464,
     46,
     26
    ]
   },
   "gy_pk1_ground": {
    "anchor": [
-    -113,
+    -112,
     -1
    ],
    "blend": "multiply",
@@ -1377,15 +1377,15 @@
    "of": "gy_pk1",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    759,
-    463,
-    84,
+    762,
+    464,
+    85,
     30
    ]
   },
   "gy_pk1_s_ground": {
    "anchor": [
-    -113,
+    -112,
     -1
    ],
    "blend": "multiply",
@@ -1395,15 +1395,15 @@
    "of": "gy_pk1_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    927,
-    463,
-    84,
+    932,
+    464,
+    85,
     30
    ]
   },
   "gy_pk1_t_ground": {
    "anchor": [
-    -113,
+    -112,
     -1
    ],
    "blend": "multiply",
@@ -1413,15 +1413,15 @@
    "of": "gy_pk1_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    843,
-    463,
-    84,
+    847,
+    464,
+    85,
     30
    ]
   },
   "gy_pk2_ground": {
    "anchor": [
-    -113,
+    -112,
     -30
    ],
    "blend": "multiply",
@@ -1432,14 +1432,14 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     0,
-    426,
-    128,
+    427,
+    129,
     37
    ]
   },
   "gy_pk2_s_ground": {
    "anchor": [
-    -113,
+    -112,
     -30
    ],
    "blend": "multiply",
@@ -1449,15 +1449,15 @@
    "of": "gy_pk2_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    576,
-    426,
-    128,
+    580,
+    427,
+    129,
     37
    ]
   },
   "gy_pk2_t_ground": {
    "anchor": [
-    -113,
+    -112,
     -30
    ],
    "blend": "multiply",
@@ -1467,15 +1467,15 @@
    "of": "gy_pk2_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    288,
-    426,
-    128,
+    290,
+    427,
+    129,
     37
    ]
   },
   "gy_pk3_ground": {
    "anchor": [
-    -113,
+    -112,
     -60
    ],
    "blend": "multiply",
@@ -1486,14 +1486,14 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     1028,
-    338,
-    171,
+    339,
+    172,
     43
    ]
   },
   "gy_pk3_s_ground": {
    "anchor": [
-    -113,
+    -112,
     -60
    ],
    "blend": "multiply",
@@ -1503,15 +1503,15 @@
    "of": "gy_pk3_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1774,
-    338,
-    171,
+    1776,
+    339,
+    172,
     43
    ]
   },
   "gy_pk3_t_ground": {
    "anchor": [
-    -113,
+    -112,
     -60
    ],
    "blend": "multiply",
@@ -1521,15 +1521,15 @@
    "of": "gy_pk3_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1401,
-    338,
-    171,
+    1402,
+    339,
+    172,
     43
    ]
   },
   "gy_pk4_ground": {
    "anchor": [
-    -113,
+    -112,
     -90
    ],
    "blend": "multiply",
@@ -1539,15 +1539,15 @@
    "of": "gy_pk4",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1229,
-    236,
+    1230,
+    237,
     215,
     49
    ]
   },
   "gy_pk4_s_ground": {
    "anchor": [
-    -113,
+    -112,
     -90
    ],
    "blend": "multiply",
@@ -1558,14 +1558,14 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     245,
-    289,
+    290,
     215,
     49
    ]
   },
   "gy_pk4_t_ground": {
    "anchor": [
-    -113,
+    -112,
     -90
    ],
    "blend": "multiply",
@@ -1575,15 +1575,15 @@
    "of": "gy_pk4_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1689,
-    236,
+    1690,
+    237,
     215,
     49
    ]
   },
   "gy_pk5_ground": {
    "anchor": [
-    -113,
+    -112,
     -119
    ],
    "blend": "multiply",
@@ -1593,7 +1593,7 @@
    "of": "gy_pk5",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    574,
+    572,
     124,
     259,
     56
@@ -1601,7 +1601,7 @@
   },
   "gy_pk5_s_ground": {
    "anchor": [
-    -113,
+    -112,
     -119
    ],
    "blend": "multiply",
@@ -1611,7 +1611,7 @@
    "of": "gy_pk5_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1662,
+    1658,
     124,
     259,
     56
@@ -1619,7 +1619,7 @@
   },
   "gy_pk5_t_ground": {
    "anchor": [
-    -113,
+    -112,
     -119
    ],
    "blend": "multiply",
@@ -1629,7 +1629,7 @@
    "of": "gy_pk5_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1118,
+    1115,
     124,
     259,
     56
@@ -1637,7 +1637,7 @@
   },
   "gy_up0_ground": {
    "anchor": [
-    -107,
+    -108,
     35
    ],
    "blend": "multiply",
@@ -1647,15 +1647,15 @@
    "of": "gy_up0",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1324,
-    426,
-    52,
+    1315,
+    427,
+    51,
     34
    ]
   },
   "gy_up0_s_ground": {
    "anchor": [
-    -107,
+    -108,
     35
    ],
    "blend": "multiply",
@@ -1665,15 +1665,15 @@
    "of": "gy_up0_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    119,
-    463,
-    52,
+    117,
+    464,
+    51,
     34
    ]
   },
   "gy_up0_t_ground": {
    "anchor": [
-    -107,
+    -108,
     35
    ],
    "blend": "multiply",
@@ -1683,15 +1683,15 @@
    "of": "gy_up0_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    1729,
-    426,
-    52,
+    1844,
+    427,
+    51,
     34
    ]
   },
   "gy_up1_ground": {
    "anchor": [
-    -114,
+    -113,
     5
    ],
    "blend": "multiply",
@@ -1701,15 +1701,15 @@
    "of": "gy_up1",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    704,
-    426,
-    89,
+    709,
+    427,
+    90,
     36
    ]
   },
   "gy_up1_s_ground": {
    "anchor": [
-    -114,
+    -113,
     5
    ],
    "blend": "multiply",
@@ -1719,15 +1719,15 @@
    "of": "gy_up1_s",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    882,
-    426,
-    89,
+    889,
+    427,
+    90,
     36
    ]
   },
   "gy_up1_t_ground": {
    "anchor": [
-    -114,
+    -113,
     5
    ],
    "blend": "multiply",
@@ -1737,9 +1737,9 @@
    "of": "gy_up1_t",
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
-    793,
-    426,
-    89,
+    799,
+    427,
+    90,
     36
    ]
   },
@@ -1756,7 +1756,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     0,
-    384,
+    385,
     133,
     42
    ]
@@ -1774,7 +1774,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     266,
-    384,
+    385,
     133,
     42
    ]
@@ -1792,7 +1792,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     133,
-    384,
+    385,
     133,
     42
    ]
@@ -1810,7 +1810,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     460,
-    289,
+    290,
     177,
     48
    ]
@@ -1828,7 +1828,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     814,
-    289,
+    290,
     177,
     48
    ]
@@ -1846,7 +1846,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     637,
-    289,
+    290,
     177,
     48
    ]
@@ -1864,7 +1864,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     0,
-    182,
+    183,
     220,
     54
    ]
@@ -1882,7 +1882,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     440,
-    182,
+    183,
     220,
     54
    ]
@@ -1900,7 +1900,7 @@
    "page": "roofs_shallow_gables_adobe_shadow.png",
    "rect": [
     220,
-    182,
+    183,
     220,
     54
    ]
@@ -1962,6 +1962,6 @@
  },
  "scale": 1.0,
  "sheet": "roofs_shallow_gables_adobe_shadow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

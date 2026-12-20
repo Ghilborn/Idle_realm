@@ -10,15 +10,15 @@
  "pages": [
   [
    "floors4_shadow.png",
-   365,
-   34
+   361,
+   36
   ]
  ],
  "pieces": {
   "floor_flagstone2_ground": {
    "anchor": [
-    35,
-    11
+    34,
+    10
    ],
    "blend": "multiply",
    "ground": true,
@@ -27,16 +27,16 @@
    "of": "floor_flagstone2",
    "page": "floors4_shadow.png",
    "rect": [
+    145,
     0,
-    0,
-    74,
-    34
+    72,
+    32
    ]
   },
   "floor_flagstone3_ground": {
    "anchor": [
-    35,
-    10
+    34,
+    14
    ],
    "blend": "multiply",
    "ground": true,
@@ -45,15 +45,15 @@
    "of": "floor_flagstone3",
    "page": "floors4_shadow.png",
    "rect": [
-    74,
     0,
-    74,
-    33
+    0,
+    73,
+    36
    ]
   },
   "floor_flagstone_ground": {
    "anchor": [
-    35,
+    34,
     10
    ],
    "blend": "multiply",
@@ -63,9 +63,9 @@
    "of": "floor_flagstone",
    "page": "floors4_shadow.png",
    "rect": [
-    148,
+    73,
     0,
-    74,
+    72,
     32
    ]
   },
@@ -81,7 +81,7 @@
    "of": "floor_planks",
    "page": "floors4_shadow.png",
    "rect": [
-    293,
+    289,
     0,
     72,
     23
@@ -99,15 +99,15 @@
    "of": "floor_tiles",
    "page": "floors4_shadow.png",
    "rect": [
-    222,
+    217,
     0,
-    71,
+    72,
     31
    ]
   }
  },
  "scale": 1.0,
  "sheet": "floors4_shadow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

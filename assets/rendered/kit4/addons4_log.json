@@ -1,0 +1,481 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "addons4_log.png",
+   2030,
+   666
+  ]
+ ],
+ "pieces": {
+  "balcony_L": {
+   "anchor": [
+    82,
+    272
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1243,
+    340,
+    107,
+    151
+   ],
+   "shadow": true
+  },
+  "balcony_R": {
+   "anchor": [
+    26,
+    271
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1350,
+    340,
+    108,
+    150
+   ],
+   "shadow": true
+  },
+  "jetty_L": {
+   "anchor": [
+    53,
+    209
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1811,
+    340,
+    78,
+    53
+   ],
+   "shadow": true
+  },
+  "jetty_R": {
+   "anchor": [
+    28,
+    209
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1730,
+    340,
+    81,
+    54
+   ],
+   "shadow": true
+  },
+  "jetty_corner": {
+   "anchor": [
+    43,
+    209
+   ],
+   "kind": "vertex",
+   "page": "addons4_log.png",
+   "rect": [
+    147,
+    616,
+    86,
+    48
+   ],
+   "shadow": true
+  },
+  "jetty_hi_L": {
+   "anchor": [
+    53,
+    209
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1959,
+    340,
+    71,
+    50
+   ],
+   "shadow": true
+  },
+  "jetty_hi_R": {
+   "anchor": [
+    20,
+    209
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    0,
+    616,
+    73,
+    50
+   ],
+   "shadow": true
+  },
+  "jetty_joists_L": {
+   "anchor": [
+    43,
+    193
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    422,
+    616,
+    61,
+    36
+   ],
+   "shadow": true
+  },
+  "jetty_joists_R": {
+   "anchor": [
+    18,
+    195
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    361,
+    616,
+    61,
+    38
+   ],
+   "shadow": true
+  },
+  "jetty_lo_L": {
+   "anchor": [
+    45,
+    205
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1889,
+    340,
+    70,
+    50
+   ],
+   "shadow": true
+  },
+  "jetty_lo_R": {
+   "anchor": [
+    28,
+    205
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    73,
+    616,
+    74,
+    49
+   ],
+   "shadow": true
+  },
+  "jetty_lohi_L": {
+   "anchor": [
+    45,
+    205
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    233,
+    616,
+    63,
+    46
+   ],
+   "shadow": true
+  },
+  "jetty_lohi_R": {
+   "anchor": [
+    20,
+    205
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    296,
+    616,
+    65,
+    46
+   ],
+   "shadow": true
+  },
+  "lean_roof_L": {
+   "anchor": [
+    123,
+    188
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    938,
+    340,
+    151,
+    242
+   ],
+   "shadow": true
+  },
+  "lean_roof_R": {
+   "anchor": [
+    30,
+    187
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1089,
+    340,
+    154,
+    241
+   ],
+   "shadow": true
+  },
+  "lean_to2_L": {
+   "anchor": [
+    123,
+    188
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    209,
+    340,
+    217,
+    274
+   ],
+   "shadow": true
+  },
+  "lean_to2_R": {
+   "anchor": [
+    94,
+    186
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    426,
+    340,
+    217,
+    272
+   ],
+   "shadow": true
+  },
+  "lean_to3_L": {
+   "anchor": [
+    123,
+    188
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1220,
+    0,
+    281,
+    306
+   ],
+   "shadow": true
+  },
+  "lean_to3_R": {
+   "anchor": [
+    158,
+    186
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1501,
+    0,
+    281,
+    304
+   ],
+   "shadow": true
+  },
+  "porch_long2_L": {
+   "anchor": [
+    113,
+    196
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1782,
+    0,
+    209,
+    278
+   ],
+   "shadow": true
+  },
+  "porch_long2_R": {
+   "anchor": [
+    96,
+    194
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    0,
+    340,
+    209,
+    276
+   ],
+   "shadow": true
+  },
+  "porch_long3_L": {
+   "anchor": [
+    113,
+    194
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    674,
+    0,
+    273,
+    308
+   ],
+   "shadow": true
+  },
+  "porch_long3_R": {
+   "anchor": [
+    160,
+    193
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    947,
+    0,
+    273,
+    307
+   ],
+   "shadow": true
+  },
+  "porch_long4_L": {
+   "anchor": [
+    113,
+    194
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    0,
+    0,
+    337,
+    340
+   ],
+   "shadow": true
+  },
+  "porch_long4_R": {
+   "anchor": [
+    224,
+    193
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    337,
+    0,
+    337,
+    339
+   ],
+   "shadow": true
+  },
+  "porch_roof_L": {
+   "anchor": [
+    113,
+    196
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    643,
+    340,
+    147,
+    248
+   ],
+   "shadow": true
+  },
+  "porch_roof_R": {
+   "anchor": [
+    35,
+    195
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    790,
+    340,
+    148,
+    247
+   ],
+   "shadow": true
+  },
+  "porch_steps_L": {
+   "anchor": [
+    102,
+    21
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1458,
+    340,
+    136,
+    73
+   ],
+   "shadow": true
+  },
+  "porch_steps_R": {
+   "anchor": [
+    34,
+    21
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_log.png",
+   "rect": [
+    1594,
+    340,
+    136,
+    73
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "addons4_log",
+ "storey_px": 167.0,
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

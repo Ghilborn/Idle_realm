@@ -6,8 +6,8 @@
  "pages": [
   [
    "roofs_steep_thatch_glow.png",
-   362,
-   52
+   359,
+   55
   ]
  ],
  "pieces": {
@@ -21,32 +21,32 @@
    "overlay": true,
    "page": "roofs_steep_thatch_glow.png",
    "rect": [
-    283,
+    202,
     0,
     79,
-    39
+    46
    ]
   },
   "dormer2_y_glow": {
    "anchor": [
-    56,
-    293
+    55,
+    292
    ],
    "kind": "roof_cell",
    "of": "dormer2_y",
    "overlay": true,
    "page": "roofs_steep_thatch_glow.png",
    "rect": [
-    204,
+    281,
     0,
-    79,
-    40
+    78,
+    45
    ]
   },
   "dormer_x_glow": {
    "anchor": [
-    27,
-    303
+    26,
+    306
    ],
    "kind": "roof_cell",
    "of": "dormer_x",
@@ -55,29 +55,29 @@
    "rect": [
     0,
     0,
-    102,
-    52
+    101,
+    55
    ]
   },
   "dormer_y_glow": {
    "anchor": [
     75,
-    303
+    304
    ],
    "kind": "roof_cell",
    "of": "dormer_y",
    "overlay": true,
    "page": "roofs_steep_thatch_glow.png",
    "rect": [
-    102,
+    101,
     0,
-    102,
-    52
+    101,
+    53
    ]
   }
  },
  "scale": 2.0,
  "sheet": "roofs_steep_thatch_glow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

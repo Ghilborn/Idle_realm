@@ -6,46 +6,46 @@
  "pages": [
   [
    "roofs_shallow_log_glow.png",
-   362,
-   72
+   393,
+   73
   ]
  ],
  "pieces": {
   "dormer2_x_glow": {
    "anchor": [
     42,
-    286
+    289
    ],
    "kind": "roof_cell",
    "of": "dormer2_x",
    "overlay": true,
    "page": "roofs_shallow_log_glow.png",
    "rect": [
-    212,
+    211,
     0,
-    94,
-    49
+    101,
+    53
    ]
   },
   "dormer2_y_glow": {
    "anchor": [
-    33,
-    281
+    58,
+    289
    ],
    "kind": "roof_cell",
    "of": "dormer2_y",
    "overlay": true,
    "page": "roofs_shallow_log_glow.png",
    "rect": [
-    306,
+    312,
     0,
-    56,
-    44
+    81,
+    53
    ]
   },
   "dormer_x_glow": {
    "anchor": [
-    27,
+    26,
     304
    ],
    "kind": "roof_cell",
@@ -55,29 +55,29 @@
    "rect": [
     0,
     0,
-    106,
-    72
+    105,
+    73
    ]
   },
   "dormer_y_glow": {
    "anchor": [
     79,
-    302
+    300
    ],
    "kind": "roof_cell",
    "of": "dormer_y",
    "overlay": true,
    "page": "roofs_shallow_log_glow.png",
    "rect": [
-    106,
+    105,
     0,
     106,
-    69
+    68
    ]
   }
  },
  "scale": 2.0,
  "sheet": "roofs_shallow_log_glow",
- "voxel_units": 0.015152,
+ "voxel_units": 0.005952,
  "z_voxel_units": 0.012758
 }

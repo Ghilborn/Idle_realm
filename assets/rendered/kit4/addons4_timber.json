@@ -1,0 +1,481 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "addons4_timber.png",
+   2019,
+   669
+  ]
+ ],
+ "pieces": {
+  "balcony_L": {
+   "anchor": [
+    82,
+    272
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1175,
+    342,
+    107,
+    150
+   ],
+   "shadow": true
+  },
+  "balcony_R": {
+   "anchor": [
+    25,
+    271
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1282,
+    342,
+    107,
+    150
+   ],
+   "shadow": true
+  },
+  "jetty_L": {
+   "anchor": [
+    49,
+    210
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1737,
+    342,
+    74,
+    53
+   ],
+   "shadow": true
+  },
+  "jetty_R": {
+   "anchor": [
+    25,
+    211
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1663,
+    342,
+    74,
+    54
+   ],
+   "shadow": true
+  },
+  "jetty_corner": {
+   "anchor": [
+    32,
+    213
+   ],
+   "kind": "vertex",
+   "page": "addons4_timber.png",
+   "rect": [
+    67,
+    619,
+    64,
+    48
+   ],
+   "shadow": true
+  },
+  "jetty_hi_L": {
+   "anchor": [
+    49,
+    211
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1811,
+    342,
+    70,
+    51
+   ],
+   "shadow": true
+  },
+  "jetty_hi_R": {
+   "anchor": [
+    21,
+    211
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1881,
+    342,
+    70,
+    51
+   ],
+   "shadow": true
+  },
+  "jetty_joists_L": {
+   "anchor": [
+    41,
+    194
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    317,
+    619,
+    60,
+    36
+   ],
+   "shadow": true
+  },
+  "jetty_joists_R": {
+   "anchor": [
+    19,
+    195
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    257,
+    619,
+    60,
+    37
+   ],
+   "shadow": true
+  },
+  "jetty_lo_L": {
+   "anchor": [
+    43,
+    207
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1951,
+    342,
+    68,
+    50
+   ],
+   "shadow": true
+  },
+  "jetty_lo_R": {
+   "anchor": [
+    25,
+    207
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    0,
+    619,
+    67,
+    50
+   ],
+   "shadow": true
+  },
+  "jetty_lohi_L": {
+   "anchor": [
+    42,
+    207
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    131,
+    619,
+    63,
+    47
+   ],
+   "shadow": true
+  },
+  "jetty_lohi_R": {
+   "anchor": [
+    21,
+    207
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    194,
+    619,
+    63,
+    47
+   ],
+   "shadow": true
+  },
+  "lean_roof_L": {
+   "anchor": [
+    109,
+    187
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    897,
+    342,
+    141,
+    241
+   ],
+   "shadow": true
+  },
+  "lean_roof_R": {
+   "anchor": [
+    28,
+    187
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1038,
+    342,
+    137,
+    241
+   ],
+   "shadow": true
+  },
+  "lean_to2_L": {
+   "anchor": [
+    109,
+    187
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    200,
+    342,
+    207,
+    273
+   ],
+   "shadow": true
+  },
+  "lean_to2_R": {
+   "anchor": [
+    98,
+    187
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    407,
+    342,
+    207,
+    273
+   ],
+   "shadow": true
+  },
+  "lean_to3_L": {
+   "anchor": [
+    109,
+    187
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1457,
+    0,
+    271,
+    305
+   ],
+   "shadow": true
+  },
+  "lean_to3_R": {
+   "anchor": [
+    162,
+    188
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1186,
+    0,
+    271,
+    306
+   ],
+   "shadow": true
+  },
+  "porch_long2_L": {
+   "anchor": [
+    101,
+    195
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1728,
+    0,
+    201,
+    277
+   ],
+   "shadow": true
+  },
+  "porch_long2_R": {
+   "anchor": [
+    99,
+    195
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    0,
+    342,
+    200,
+    277
+   ],
+   "shadow": true
+  },
+  "porch_long3_L": {
+   "anchor": [
+    101,
+    195
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    658,
+    0,
+    264,
+    309
+   ],
+   "shadow": true
+  },
+  "porch_long3_R": {
+   "anchor": [
+    164,
+    195
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    922,
+    0,
+    264,
+    309
+   ],
+   "shadow": true
+  },
+  "porch_long4_L": {
+   "anchor": [
+    101,
+    196
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    0,
+    0,
+    329,
+    342
+   ],
+   "shadow": true
+  },
+  "porch_long4_R": {
+   "anchor": [
+    228,
+    195
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    329,
+    0,
+    329,
+    341
+   ],
+   "shadow": true
+  },
+  "porch_roof_L": {
+   "anchor": [
+    104,
+    196
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    755,
+    342,
+    142,
+    248
+   ],
+   "shadow": true
+  },
+  "porch_roof_R": {
+   "anchor": [
+    36,
+    197
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    614,
+    342,
+    141,
+    249
+   ],
+   "shadow": true
+  },
+  "porch_steps_L": {
+   "anchor": [
+    102,
+    22
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1389,
+    342,
+    137,
+    74
+   ],
+   "shadow": true
+  },
+  "porch_steps_R": {
+   "anchor": [
+    35,
+    21
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "addons4_timber.png",
+   "rect": [
+    1526,
+    342,
+    137,
+    73
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "addons4_timber",
+ "storey_px": 167.0,
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

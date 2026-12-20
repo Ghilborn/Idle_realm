@@ -266,11 +266,11 @@ class Plant(FH.Farm):
         c = self.cu / 2
         z0 = float(self.gz(c, c))
         if garlic:
-            bsz = 0.2 if st == 1 else 0.26
+            bsz = 0.2                       # owner: the mature plant the same size as the maturing one
             tpl = GARLIC
             bcol = P2["garlic_bulb"]
         else:
-            bsz = 0.22 if st == 1 else 0.29
+            bsz = 0.22
             tpl = ONION
             bcol = lin("#d8c890") if st == 1 else P2["onion_bulb"]
         show = 1.0 if st == 2 else 0.6                  # how much of the bulb is out of the soil
@@ -300,7 +300,7 @@ class Plant(FH.Farm):
                 col = P2["garlic_leaf"] if garlic else P2["onion_leaf"]
                 col = col * (1.08 if k % 3 == 0 else 1.0)
             else:
-                L = r.uniform(0.62, 0.8)
+                L = r.uniform(0.85, 1.1)
                 el = r.uniform(0.15, 0.55)              # fallen over
                 bend = 0.7
                 col = [lin("#c8b468"), lin("#b09a52"), lin("#9aa24e"), lin("#d2bc78")][k % 4]
@@ -362,7 +362,7 @@ class Plant(FH.Farm):
             B.inst("leaf" if not old else "leaf_dry", leaves[k % 3], G.frames(f[None]), pet[None], np.array([[sz, sz * 1.1, sz]]), jit(R, col, 1, 0.1))
         # two young suckers at the foot, round the back, clear of the bunch
         for k in range(2):
-            a = 1.9 + 1.3 * k + R.uniform(-0.2, 0.2)
+            a = 1.9 + 1.3 * k + R.uniform(-0.2, 0.2) - math.pi / 2 * self.facing
             p = np.array([c + np.cos(a) * 0.22, c + np.sin(a) * 0.22, 0.0])
             B.tubes("stem", np.linspace(p - [0, 0, 0.02], p + [0, 0, 0.35], 4)[None], 0.04, P2["banana_stem"] * 1.1, sides=8)
             for j in range(3):
@@ -374,7 +374,8 @@ class Plant(FH.Farm):
         FB = self.fb(B)
         # the bunch (owner round 4: big and bright, turned to the front): a stalk arching out and down, hands of
         # fat fingers curving up, the maroon bud at its end
-        a = -0.55
+        # turned so it faces the camera in both facings (owner: hidden in facing 2), a little to the left in that one
+        a = (-0.55, -1.05)[self.facing % 2] - math.pi / 2 * self.facing
         d = np.array([np.cos(a), np.sin(a), 0.0])
         s = np.linspace(0, 1, 14)
         P = top[None, :] + d[None, :] * (0.85 * np.sin(s * 1.5))[:, None] + np.array([0, 0, 1.0]) * (0.08 - 0.8 * s ** 1.4)[:, None]

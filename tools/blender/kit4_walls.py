@@ -254,9 +254,10 @@ def floor_jobs():
     sizes too): height fields on the voxel lattice (kit4_floor3d), drawn as voxels whether or not K4_VOXEL is set."""
     import kit4_floor3d as F3D
     J = []
-    for k in ("planks", "tiles", "flagstone"):
-        # (the flagstone's cell edges cross stones: its piece reaches past them, so neighbouring sprites overlap)
-        q = 0.5 + (1.5 * F3D.GV if k == "flagstone" else 0.0)
+    for k in ("planks", "tiles", "flagstone", "flagstone2", "flagstone3"):
+        # (the flagstone's cell edges cross stones: its piece reaches past them, so neighbouring sprites overlap;
+        # flagstone2 and 3 are variants that fit flagstone and each other at every edge: mix them by cell)
+        q = 0.5 + (1.5 * F3D.GV if k.startswith("flagstone") else 0.0)
         J.append((f"floor_{k}", lambda k=k: F3D.FloorPart(k), (-q, q, -q, q), 0.0, "cell"))
     return J
 

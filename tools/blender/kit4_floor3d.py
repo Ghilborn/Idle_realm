@@ -10,7 +10,9 @@ cells meet without a seam.
                 warp, wood grain and knots, nail heads at the board ends
     flagstone   grey flags of many sizes (a random ashlar, edges warped), each at its own height and tilt
                 with a rough face and chipped rims, on mortar joints sunk 4 px; the cell's edges run through stones,
-                so its piece reaches a voxel past them on every side (sprites overlap: no seam line across a stone)
+                so its piece reaches a voxel past them on every side (sprites overlap: no seam line across a stone);
+                three variants (flagstone, flagstone2, flagstone3) share the slabs along the cell's edges, so cells
+                can mix them in any order
     tiles       handmade terracotta, four by four a cell, each tile a flat face at its own height with
                 rounded, chipped edges on grout joints sunk 3 px; a pitted face, burnt and pale tiles among the rest
 
@@ -207,11 +209,11 @@ def terracotta_cell(seed=23):
 # ---------------------------------------------------------------------------------------------------------------
 # Flagstones
 # ---------------------------------------------------------------------------------------------------------------
-def _ashlar(rng, units=6):
+def _ashlar(rng, units=6, taken=None):
     """A random ashlar on the units x units torus: big slabs (2 x 2 to 3 x 2 units) placed wherever they fit, in a
     random order, then the holes filled with 2 x 1 and 1 x 1 slabs, so joints stagger and no joint line runs far.
-    Returns [(ux, uy, w, h)] in units (they may wrap round the cell)."""
-    occ = np.zeros((units, units), bool)
+    taken: units already covered (left as they are). Returns [(ux, uy, w, h)] in units (they may wrap round)."""
+    occ = np.zeros((units, units), bool) if taken is None else taken.copy()
     out = []
 
     def fits(i, j, w, h):
@@ -234,25 +236,66 @@ def _ashlar(rng, units=6):
     return out
 
 
-def flagstone_cell(seed=31):
-    """Flagstones of many sizes (owner 2026-12-20: "the individual stones different sizes though and 3d"): a random
-    ashlar of slabs 11, 22 or 33 voxels a side, turned round the cell (so the cell's edges are no joint lines) and
-    drawn through a wavy warp, each slab at its own height and tilt with a rough face, rounded chipped
-    rims, on mortar joints sunk 4 px."""
-    from scipy import ndimage
+FLAG_VARIANTS = 3
+
+
+def _flag_labels(seed, variant):
+    """Slab labels of a flagstone variant (N x N), owner 2026-12-20: "try combining 3 different ones" (against the
+    repeat of one pattern). The slabs lie on a 6 x 6 grid of units (10 to 14 voxels), turned so the cell's edges run
+    down the middle of unit row 0 and unit column 0: whatever lies near an edge is in those units. Variant 0
+    is a random ashlar. The others keep, from it, the slab over the corner unit whole and every other slab that
+    reaches row 0 or column 0 either whole or cut down to its units there (the same label, so the same height, tilt
+    and colour), and lay the rest anew; so every variant has the same stones along the cell's edges and any variant
+    meets any other there."""
     rng = np.random.default_rng(seed)
-    stone, mortar = _rgb("#9a9284"), _rgb("#57514a")
-    lab = np.zeros((N, N), np.int32)
-    u = N // 6                     # 11 voxels: slabs of 11, 22 or 33 a side
-    for k, (ux, uy, w, h) in enumerate(_ashlar(rng)):
-        for a in range(w * u):
-            for b in range(h * u):
-                lab[(ux * u + a) % N, (uy * u + b) % N] = k
-    lab = np.roll(lab, (int(rng.integers(0, N)), int(rng.integers(0, N))), (0, 1))
+    ue = (0, 14, 24, 35, 45, 56, 66)     # unit edges: unit 0 a little wider, so the cell's edge, down its middle, is 7
+    roll = (N - 7, N - 7)               # voxels from any slab cut there (a cut's rounded rim stays off the edge)
     wx = _noise(N, seed + 1, freqs=((2, 4), (3, 6), (5, 8))) * 1.1
     wy = _noise(N, seed + 2, freqs=((2, 4), (3, 6), (5, 8))) * 1.1
     ii, jj = np.meshgrid(np.arange(N), np.arange(N), indexing="ij")
-    lab = lab[np.round(ii + wx).astype(int) % N, np.round(jj + wy).astype(int) % N]
+    src = (np.round(ii + wx).astype(int) % N, np.round(jj + wy).astype(int) % N)
+
+    def units_of(r):
+        ux, uy, w, h = r
+        return {((ux + a) % 6, (uy + b) % 6) for a in range(w) for b in range(h)}
+
+    def draw(stones):
+        lab = np.zeros((N, N), np.int32)
+        for k, us in stones:
+            for (x, y) in us:
+                lab[ue[x]:ue[x + 1], ue[y]:ue[y + 1]] = k
+        return np.roll(lab, roll, (0, 1))[src]
+
+    base = [(k, units_of(r)) for k, r in enumerate(_ashlar(rng))]
+    if variant == 0:
+        return draw(base)
+    rv = np.random.default_rng((seed, variant))
+    kept = []
+    for k, us in base:
+        edge = {c for c in us if c[0] == 0 or c[1] == 0}
+        if not edge:
+            continue
+        if (0, 0) in us or rv.random() < 0.35:
+            kept.append((k, us))
+        else:
+            kept.append((k, edge))
+    taken = np.zeros((6, 6), bool)
+    for _k, us in kept:
+        for c in us:
+            taken[c] = True
+    new = [(100 * variant + q, units_of(r)) for q, r in enumerate(_ashlar(rv, taken=taken))]
+    return draw(kept + new)
+
+
+def flagstone_cell(seed=31, variant=0):
+    """Flagstones of many sizes (owner 2026-12-20: "the individual stones different sizes though and 3d"): a random
+    ashlar of slabs one to three units (10 to 14 voxels) a side, turned round the cell (so the cell's edges are no joint lines) and
+    drawn through a wavy warp, each slab at its own height and tilt with a rough face, rounded chipped
+    rims, on mortar joints sunk 4 px. Three variants (_flag_labels) that fit each other at every edge."""
+    from scipy import ndimage
+    stone, mortar = _rgb("#9a9284"), _rgb("#57514a")
+    lab = _flag_labels(seed, variant)
+    ii, jj = np.meshgrid(np.arange(N), np.arange(N), indexing="ij")
     big = np.tile(lab, (3, 3))
     # the warp leaves a few crumbs of one slab inside its neighbour: they become mortar
     crumb = np.zeros(big.shape, bool)
@@ -274,13 +317,16 @@ def flagstone_cell(seed=31):
     fine = _hash2(N, seed + 8)
     for s in np.unique(lab):
         m = lab == s
+        rng = np.random.default_rng((seed, 7, int(s)))      # (by the slab's label: a kept slab looks the same)
         off = int(rng.choice([-1, 0, 0, 0, 1, 1]))
         ax_, ay_ = rng.uniform(-0.05, 0.05, 2)
-        cx, cy = ii[m].mean(), jj[m].mean()
+        cx, cy = rng.uniform(0, N, 2)                       # (the tilt's pivot, not the slab's middle: a cut-down
+        dx = (ii - cx + N / 2) % N - N / 2                  # slab keeps its tilt; measured round the torus)
+        dy = (jj - cy + N / 2) % N - N / 2
         warm = rng.uniform(-1.0, 1.0)                    # warmer (brown) or cooler (blue-grey), never purple
         tint = np.array([1.0 + 0.05 * warm, 1.0 + 0.015 * warm, 1.0 - 0.08 * warm])
         tone_s = stone * (1.0 + rng.uniform(-0.17, 0.15)) * tint
-        h = off + 0.3 + ax_ * (ii - cx) + ay_ * (jj - cy) + 0.2 * rough
+        h = off + 0.3 + np.clip(ax_ * dx + ay_ * dy, -1.2, 1.2) + 0.2 * rough
         dd = d - np.clip(chip - 0.7, 0, None) * 3.0
         h = h - np.where(dd < 1.6, 1.3, np.where(dd < 2.6, 0.6, 0.0))
         h = h - (pit > 0.975) * 1.0
@@ -318,8 +364,8 @@ class HField:
 def cell(kind):
     if kind == "planks":
         return planks_cell()
-    if kind == "flagstone":
-        return flagstone_cell()
+    if kind.startswith("flagstone"):
+        return flagstone_cell(variant=int(kind[9:] or 1) - 1)        # flagstone, flagstone2, flagstone3
     return terracotta_cell()
 
 

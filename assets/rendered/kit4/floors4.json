@@ -3,68 +3,23 @@
  "pages": [
   [
    "floors4.png",
-   655,
-   68
+   262,
+   74
   ]
  ],
  "pieces": {
-  "floor_cobble": {
-   "anchor": [
-    66,
-    33
-   ],
-   "kind": "cell",
-   "page": "floors4.png",
-   "rect": [
-    524,
-    0,
-    131,
-    68
-   ],
-   "shadow": true
-  },
-  "floor_flagstone": {
-   "anchor": [
-    66,
-    33
-   ],
-   "kind": "cell",
-   "page": "floors4.png",
-   "rect": [
-    132,
-    0,
-    131,
-    68
-   ],
-   "shadow": true
-  },
-  "floor_marble": {
-   "anchor": [
-    66,
-    34
-   ],
-   "kind": "cell",
-   "page": "floors4.png",
-   "rect": [
-    393,
-    0,
-    131,
-    68
-   ],
-   "shadow": true
-  },
   "floor_planks": {
    "anchor": [
-    66,
-    34
+    65,
+    35
    ],
    "kind": "cell",
    "page": "floors4.png",
    "rect": [
     0,
     0,
-    132,
-    68
+    131,
+    74
    ],
    "shadow": true
   },
@@ -76,10 +31,10 @@
    "kind": "cell",
    "page": "floors4.png",
    "rect": [
-    263,
+    131,
     0,
-    130,
-    68
+    131,
+    70
    ],
    "shadow": true
   }

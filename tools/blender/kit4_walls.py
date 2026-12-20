@@ -2,7 +2,7 @@
 the kit v3 ids, anchors and facings, so a sheet can stand in for a kit v3 walls_<set> sheet once the owner approves.
 
     python tools/blender/kit4_walls.py -- <out_dir> --style=stone [--samples=48] [--only=id,id] [--nofx]
-    python tools/blender/kit4_walls.py -- <out_dir> --floors          (sheet floors4: one cell of each floor)
+    python tools/blender/kit4_walls.py -- <out_dir> --floors          (sheet floors4: one cell of each floor, kit4_floor3d)
     python tools/blender/kit4_walls.py -- <out_dir> --stairs          (sheet stairs4: 3 cells x 4 directions x wood/stone)
     python tools/blender/kit4_walls.py -- <out_dir> --stairs-l        (sheet stairs4_l: L stairs, 3 cells x 4 x 2 turns x 2)
 
@@ -251,13 +251,12 @@ def flat_jobs(style):
 
 
 def floor_jobs():
+    """The kit v4 floors (owner 2026-12-19: planks and terracotta tiles only, "far more 3d"): height fields on the
+    voxel lattice (kit4_floor3d), drawn as voxels whether or not K4_VOXEL is set."""
+    import kit4_floor3d as F3D
     J = []
-    for k in W.FLOORS:
-        def b(k=k):
-            p = W.Part()
-            W.floor(k, -1.5, -1.5, 3, 3, 0.0, p, 2.0)
-            return p
-        J.append((f"floor_{k}", b, (-0.5, 0.5, -0.5, 0.5), 0.0, "cell"))
+    for k in ("planks", "tiles"):
+        J.append((f"floor_{k}", lambda k=k: F3D.FloorPart(k), (-0.5, 0.5, -0.5, 0.5), 0.0, "cell"))
     return J
 
 
@@ -393,11 +392,14 @@ def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samp
     for r in own_r:
         ctx_r = _rects_sub(ctx_r, r)
     objs, lo_hi = [], []
-    if VOXEL:
+    if VOXEL or hasattr(part, "field"):
         # voxelised (kit4_voxel): the piece and its context on the kit v3 lattice, drawn as kit3 voxels
         import kit4_voxel as KV
         rects = [(r[0] - cx, r[1] - cx, r[2] - cy, r[3] - cy) for r in own_r]
-        F = KV.to_field([part], [ctx_part] if ctx_part is not None else [], rects, offset=off, seed=abs(hash(pid)) % 97)
+        if hasattr(part, "field"):      # (a part that is its own voxel field: the kit4_floor3d floors)
+            F = part.field(rects, off)
+        else:
+            F = KV.to_field([part], [ctx_part] if ctx_part is not None else [], rects, offset=off, seed=abs(hash(pid)) % 97)
         if F is not None:
             objs, _nf = KR.make_objects(F)
             for ob in objs:
@@ -412,7 +414,8 @@ def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samp
             b = F.bounds([1])
             if b is not None:
                 lo_hi.append(b)
-    for (solids, sheets, glow) in (() if VOXEL else ((part.solids, part.sheets, False), (part.glow, [], True))):
+    smooth = () if (VOXEL or hasattr(part, "field")) else ((part.solids, part.sheets, False), (part.glow, [], True))
+    for (solids, sheets, glow) in smooth:
         if not solids and not sheets:
             continue
         bm = KS.to_bmesh(solids, sheets)
@@ -444,6 +447,8 @@ def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samp
     shift = -base_z
     # cell pieces (floors, stairs) sit on the ground plane itself: keep the bounce and catcher planes just below
     low = 0.06 if kind == "cell" else 0.0
+    if hasattr(part, "field"):
+        low = 0.11         # (the kit4_floor3d floors' gaps and joints go 7 px down)
     if pid.startswith(("flat_", "parapet_", "pier_")):
         low = 0.14         # a flat roof's pieces reach below the deck (slabs, cornice, pier foot): keep the planes under them
     if pid.startswith("flat_hatch"):

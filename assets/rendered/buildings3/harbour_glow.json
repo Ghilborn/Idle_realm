@@ -6,7 +6,7 @@
  "pages": [
   [
    "harbour_glow.png",
-   1096,
+   1097,
    199
   ]
  ],
@@ -35,7 +35,7 @@
    "overlay": true,
    "page": "harbour_glow.png",
    "rect": [
-    550,
+    551,
     0,
     267,
     185
@@ -52,7 +52,7 @@
    "rect": [
     273,
     0,
-    277,
+    278,
     199
    ]
   },
@@ -65,7 +65,7 @@
    "overlay": true,
    "page": "harbour_glow.png",
    "rect": [
-    817,
+    818,
     0,
     279,
     185

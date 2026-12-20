@@ -62,6 +62,7 @@ func rebuild(force: bool = false) -> void:
 		c.queue_free()
 	var t := Farming.now()
 	var field := "desert_field" if Farming.land_biome(_hero) == "desert" else "field"
+	var shadows: Array[Sprite2D] = []
 	for at: Vector2i in _hero.farm:
 		var e: Dictionary = _hero.farm[at]
 		var p := Farming.plant_def(String(e["id"]))
@@ -71,6 +72,9 @@ func rebuild(force: bool = false) -> void:
 			if f != null:
 				_ground.add_child(f)
 		var sp := Farming.sprites(e, t)
+		var sh := PlantArt.shadow(_world, sp[0], at, n)
+		if sh != null:
+			shadows.append(sh)
 		for i in 2:
 			if sp[i] == "":
 				continue
@@ -81,6 +85,8 @@ func rebuild(force: bool = false) -> void:
 				s.position.y += 0.1  # (the fruit over its plant)
 			_world.add_child(s)
 			_plants.append(s)
+	for sh in shadows:
+		_ground.add_child(sh)  # (after the field tiles: drawn over them, still under the walkers)
 
 
 func _exit_tree() -> void:

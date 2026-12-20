@@ -1230,6 +1230,13 @@ func _forage_swing(node: Vector2i) -> void:
 			(away["rares"] as Array).append(Inventory.item_name(id))
 		say("rare_find", {"item_id": id, "item": Inventory.item_name(id)})
 		FoundFlourish.spawn(self, Vector2.ZERO, id, ItemColors.of(id), "Rare find!")
+	for fid in Foraging.fibre_finds(id, skill, _rng):  # (Blood Moss fibre: a very rare extra roll, plan v8)
+		bag.add(fid)
+		stats["rare_finds"] += 1
+		if not away.is_empty():
+			(away["rares"] as Array).append(Inventory.item_name(fid))
+		say("rare_find", {"item_id": fid, "item": Inventory.item_name(fid)})
+		FoundFlourish.spawn(self, Vector2.ZERO, fid, ItemColors.of(fid), "Rare find!")
 	if got > 0 and not ItemPopup.enabled:
 		work_message.emit("Picked %d %s." % [got, Inventory.item_name(id)])
 	skills.use(Foraging.SKILL, _swing_time(Brain.Act.FORAGE), _rng)

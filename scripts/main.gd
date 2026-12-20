@@ -402,6 +402,8 @@ func _ready() -> void:
 		hero.buy_horse(_user_arg("horse"))  # developer option: start with a horse
 	if _user_arg("house") != "":
 		_demo_house(_user_arg("house"))
+	if _user_arg("forage") != "":
+		_demo_forage(_user_arg("forage"))
 	get_viewport().size_changed.connect(_frame_camera)
 
 	# The hero knows their home town from the start.
@@ -607,6 +609,7 @@ func _loading_done() -> void:
 ##                         cliffs); the hero walks up and down it. --at=top|foot|terrace|ramp|stairs|behind
 ##                         stands the hero still at that spot instead (screenshots)
 ##   --house=villa         start with a house of that tier (cottage, stone_house, villa, tower, keep)
+##   --forage=aloe         start by the nearest wild plant of that id (Foraging)
 ##   --farm=1              ...and every crop and fruit tree of its land planted at mixed stages (with --house)
 ##   --horse=riding_horse  start with a horse of that breed (pony, riding_horse, destrier)
 ##   --offline=3600        pretend the hero was away this many seconds (shows the summary)
@@ -1780,6 +1783,21 @@ func _demo_house(kind: String) -> void:
 	print("Idle Realm: demo %s at %s" % [h.kind_name(), plot])
 
 
+## Puts the hero by the nearest wild plant of that id (--forage=prickly_pear; screenshots), searching outward.
+func _demo_forage(id: String) -> void:
+	var from := hero.cell
+	for r in range(1, 400):
+		for dy in range(-r, r + 1):
+			for dx in [-r, r] if absi(dy) != r else range(-r, r + 1):
+				var c := from + Vector2i(dx, dy)
+				if Foraging.plant_at(generator, c) == id:
+					hero.teleport(c + Vector2i(1, 1))
+					world.on_hero_moved(hero.cell, hero.reveal_radius())
+					print("Idle Realm: demo forage %s at %s" % [id, c])
+					return
+	push_warning("No %s found near the start" % id)
+
+
 ## Plants every crop and fruit tree that grows on the demo land, at stages from young to ripe (--farm=1).
 func _demo_farm() -> void:
 	hero.skills.values[Farming.SKILL] = 100.0
@@ -1828,7 +1846,7 @@ func _now() -> float:
 
 ## True when developer options are in use (they play a throwaway game).
 func _has_dev_args() -> bool:
-	for key in ["seed", "start", "start-biome", "ruin-kind", "house", "farm", "demo", "offline", "tab", "zoom", "hour"]:
+	for key in ["seed", "start", "start-biome", "ruin-kind", "house", "farm", "forage", "demo", "offline", "tab", "zoom", "hour"]:
 		if _user_arg(key) != "":
 			return true
 	return OS.get_cmdline_user_args().has("--nosave")

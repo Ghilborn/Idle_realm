@@ -5,7 +5,7 @@ extends RefCounted
 ## date palm and the prickly pear, owner 2026-12-20). Sheets are at art scale 2 (drawn at half size). A plants4 sprite's
 ## anchor is its model's origin: the north-west corner of its footprint (cells u 0..n, v -n..0 from it), so a plant on
 ## cells `at` .. `at` + n - 1 is placed with its anchor on the corner (at.x - 0.5, at.y + n - 0.5); a flora frame's
-## anchor is its foot, placed on the footprint's centre.
+## anchor is its foot, placed on the footprint's centre, drawn at full size as the world's desert flora is.
 
 const SHEETS := ["crops", "trees", "wild", "fields"]
 const DIR := "res://assets/rendered/plants4/"
@@ -14,7 +14,9 @@ const FLORA_PNG := "res://assets/rendered/desert_flora.png"
 const ART_SCALE := 2.0
 
 static var _pieces := {}  # id -> {tex, rect: Rect2, anchor: Vector2, meta, foot: bool}
+static var _shadows := {}  # piece id -> the same, from the "<sheet>_shadow" sheets (drawn multiplied on the ground)
 static var _loaded := false
+static var _mul: ShaderMaterial = null
 
 
 static func _load() -> void:
@@ -22,19 +24,27 @@ static func _load() -> void:
 		return
 	_loaded = true
 	for s: String in SHEETS:
-		var idx: Variant = GameData.load_json(DIR + s + ".json")
-		if not (idx is Dictionary):
-			continue
-		var texs := {}
-		for pg: Array in (idx as Dictionary).get("pages", []):
-			var path := DIR + String(pg[0])
-			texs[String(pg[0])] = load(path) if ResourceLoader.exists(path) else null
-		for id: String in ((idx as Dictionary).get("pieces", {}) as Dictionary):
-			var m: Dictionary = idx["pieces"][id]
-			var r: Array = m["rect"]
-			var a: Array = m["anchor"]
-			_pieces[id] = {"tex": texs.get(String(m["page"])), "rect": Rect2(r[0], r[1], r[2], r[3]),
-				"anchor": Vector2(a[0], a[1]), "meta": m, "foot": false}
+		for shadow in [false, true]:
+			var jpath := DIR + s + ("_shadow" if shadow else "") + ".json"
+			if not FileAccess.file_exists(jpath):
+				continue  # (the field tiles have no shadow sheet)
+			var idx: Variant = GameData.load_json(jpath)
+			if not (idx is Dictionary):
+				continue
+			var texs := {}
+			for pg: Array in (idx as Dictionary).get("pages", []):
+				var path := DIR + String(pg[0])
+				texs[String(pg[0])] = load(path) if ResourceLoader.exists(path) else null
+			for id: String in ((idx as Dictionary).get("pieces", {}) as Dictionary):
+				var m: Dictionary = idx["pieces"][id]
+				var r: Array = m["rect"]
+				var a: Array = m["anchor"]
+				var e := {"tex": texs.get(String(m["page"])), "rect": Rect2(r[0], r[1], r[2], r[3]),
+					"anchor": Vector2(a[0], a[1]), "meta": m, "foot": false}
+				if shadow:
+					_shadows[String(m.get("of", id.trim_suffix("_ground")))] = e
+				else:
+					_pieces[id] = e
 	var fl: Variant = GameData.load_json(FLORA_JSON)
 	if fl is Dictionary and ResourceLoader.exists(FLORA_PNG):
 		var tex: Texture2D = load(FLORA_PNG)
@@ -45,7 +55,7 @@ static func _load() -> void:
 			var sz: Array = f["size"]
 			var g: Array = f["ground"]
 			_pieces["flora:" + n] = {"tex": tex, "rect": Rect2(float(c[0]) * cs, float(c[1]) * cs, float(sz[0]) * cs, float(sz[1]) * cs),
-				"anchor": Vector2(g[0], g[1]), "meta": {}, "foot": true}
+				"anchor": Vector2(g[0], g[1]), "meta": {}, "foot": true, "scale": 1.0}
 
 
 static func has(id: String) -> bool:
@@ -83,10 +93,36 @@ static func sprite(world: WorldMap, id: String, at: Vector2i, n: int) -> Sprite2
 	s.region_enabled = true
 	s.region_rect = p["rect"]
 	s.centered = false
-	s.scale = Vector2.ONE / ART_SCALE
+	var k := float(p.get("scale", 1.0 / ART_SCALE))
+	s.scale = Vector2.ONE * k
 	var anchor_at := centre if bool(p["foot"]) else _corner(world, at, n)
 	s.position = centre
-	s.offset = (anchor_at - centre) * ART_SCALE - (p["anchor"] as Vector2)
+	s.offset = (anchor_at - centre) / k - (p["anchor"] as Vector2)
+	return s
+
+
+## The ground shadow of piece `id` (multiplied onto the ground, for a layer under the walkers), or null.
+static func shadow(world: WorldMap, id: String, at: Vector2i, n: int) -> Sprite2D:
+	_load()
+	var pid := _piece_id(id, at)
+	if pid == "" or not _shadows.has(pid) or _shadows[pid]["tex"] == null:
+		return null
+	var p: Dictionary = _shadows[pid]
+	var s := Sprite2D.new()
+	s.texture = p["tex"]
+	s.region_enabled = true
+	s.region_rect = p["rect"]
+	s.centered = false
+	s.scale = Vector2.ONE / ART_SCALE
+	var corner := _corner(world, at, n)
+	s.position = corner
+	s.offset = -(p["anchor"] as Vector2)
+	if _mul == null:
+		_mul = ShaderMaterial.new()
+		var sh := Shader.new()
+		sh.code = Building.KitFx.SHADOW_SHADER  # (multiply by mix(1, rgb, a): the kit's shadow encoding)
+		_mul.shader = sh
+	s.material = _mul
 	return s
 
 

@@ -41,6 +41,8 @@
 		{ "id": "boar_meat", "name": "Boar Meat", "weight": 1, "value": 6, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "meat" }, "icon": "salmon" },
 		{ "id": "moose_meat", "name": "Moose Meat", "weight": 1.5, "value": 9, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "meat" }, "icon": "salmon" },
 		{ "id": "wheat", "name": "Wheat", "weight": 0.5, "value": 3, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "grain" }, "icon": "cloth" },
+		{ "id": "blood_moss_fibre", "name": "Blood Moss Fibre", "weight": 0.1, "value": 400, "category": "supplies", "tag": "tailoring_fibre", "rarity": "rare", "icon": "cloth" },
+		{ "id": "refined_blood_moss_fibre", "name": "Refined Blood Moss Fibre", "weight": 0.1, "value": 4000, "category": "supplies", "tag": "tailoring_fibre", "rarity": "rare", "icon": "cloth" },
 		{ "id": "barley", "name": "Barley", "weight": 0.5, "value": 4, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "grain" }, "icon": "sardine" },
 		{ "id": "tomato", "name": "Tomato", "weight": 0.5, "value": 4, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "fruit" }, "icon": "sardine" },
 		{ "id": "potato", "name": "Potato", "weight": 0.5, "value": 3, "category": "food", "tag": "cooking_ingredient", "rarity": "normal", "food": { "kind": "root" }, "icon": "sardine" },

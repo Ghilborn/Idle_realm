@@ -136,6 +136,11 @@ func level(region: Vector2i, lvl: int) -> Dictionary:
 	return layout
 
 
+## A level's layout if it was made already, else {} (never makes one: for cheap look-ups such as wild plants).
+func level_if_made(region: Vector2i, lvl: int) -> Dictionary:
+	return _levels.get([region, lvl], {})
+
+
 ## Types whose levels come from MineLayout (organic tunnels, no stairs).
 static func uses_mine_layout(dungeon_type: String) -> bool:
 	return dungeon_type == "cave" or dungeon_type == "mine" or dungeon_type == "corrupted_oasis"

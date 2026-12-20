@@ -272,7 +272,7 @@ static func _forage(hero: Hero, dt: float, carry: float, out: Dictionary, rng: R
 	var skill := hero.skills.value(Foraging.SKILL)
 	var pickings := dt * 0.8 / Foraging.swing_seconds(skill) + carry
 	var n := int(pickings)
-	var key: String = WorldGenerator.BIOME_KEYS[hero.world().generator.biome_at(hero.cell)]
+	var key: String = Foraging.CAVE if Dungeons.is_dungeon(hero.cell) else String(WorldGenerator.BIOME_KEYS[hero.world().generator.biome_at(hero.cell)])
 	var gathered: Dictionary = out["gathered"]
 	for i in n:
 		if hero.bag.is_full():
@@ -288,6 +288,10 @@ static func _forage(hero: Hero, dt: float, carry: float, out: Dictionary, rng: R
 		if Foraging.is_rare(id):
 			hero.stats["rare_finds"] += 1
 			(out["rares"] as Array).append(Inventory.item_name(id))
+		for fid in Foraging.fibre_finds(id, skill, rng):
+			hero.bag.add(fid)
+			hero.stats["rare_finds"] += 1
+			(out["rares"] as Array).append(Inventory.item_name(fid))
 	hero.skills.use(Foraging.SKILL, dt * 0.8, rng)
 	return pickings - n
 

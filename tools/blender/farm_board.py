@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from farm3d import CROPS  # noqa: E402
+from farm_hd import CROPS  # noqa: E402
 
 RX, RY = 64.0, 32.0          # sheet px per unit (art scale 2.0)
 GRASS = (78, 112, 58, 255)

@@ -1,0 +1,195 @@
+"""Render the detailed farm crops (farm_hd.py) through the kit's camera, sun and sky (kit3_render), smooth, with
+real materials, supersampled and box-filtered down to art scale 2.0.
+
+    python tools/blender/farm_hd_render.py -- <out_dir> [--only=wheat,hops] [--samples=64] [--ss=3] [--nolawn]
+
+Writes <out_dir>/<crop>.png and <crop>.json (anchor: sheet px of the world origin, cells, scale 2.0).
+"""
+import json
+import math
+import os
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(HERE)
+
+import bpy  # noqa: E402
+import kit3_render as KR  # noqa: E402
+import farm_hd as FH  # noqa: E402
+
+PATCH = {"field": (3, 3), "wheat": (3, 3), "barley": (3, 3), "flax": (3, 3), "jute": (3, 3), "tomatoes": (3, 3),
+         "potatoes": (3, 3), "cotton": (3, 3), "apple": (3, 3), "peach": (3, 3), "mulberry": (3, 3),
+         "hops": (3, 4), "grapes": (4, 4)}
+STAGE = {"flax": "flower"}
+
+
+# ------------------------------------------------------------------------------------------------------ materials --
+def _mat(name, rough=0.6, trans=0.0, coat=0.0, sheen=0.0, sss=0.0, spec=0.5, bump=0.0, bump_scale=200.0,
+         noise=0.12, noise_scale=60.0, metal=0.0, alpha_tips=False):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    N, L = nt.nodes, nt.links
+    out = N.new("ShaderNodeOutputMaterial")
+    attr = N.new("ShaderNodeAttribute")
+    attr.attribute_type = "GEOMETRY"
+    attr.attribute_name = "Col"
+    col = attr.outputs["Color"]
+    if noise:
+        tex = N.new("ShaderNodeTexNoise")
+        tex.inputs["Scale"].default_value = noise_scale
+        tex.inputs["Detail"].default_value = 4.0
+        rmp = N.new("ShaderNodeMapRange")
+        rmp.inputs["From Min"].default_value = 0.3
+        rmp.inputs["From Max"].default_value = 0.7
+        rmp.inputs["To Min"].default_value = 1 - noise
+        rmp.inputs["To Max"].default_value = 1 + noise
+        L.new(tex.outputs["Fac"], rmp.inputs["Value"])
+        mix = N.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.inputs["Factor"].default_value = 1.0
+        L.new(col, mix.inputs[6])
+        cmb = N.new("ShaderNodeCombineColor")
+        for k in ("Red", "Green", "Blue"):
+            L.new(rmp.outputs["Result"], cmb.inputs[k])
+        L.new(cmb.outputs["Color"], mix.inputs[7])
+        col = mix.outputs[2]
+    p = N.new("ShaderNodeBsdfPrincipled")
+    L.new(col, p.inputs["Base Color"])
+    p.inputs["Roughness"].default_value = rough
+    p.inputs["Metallic"].default_value = metal
+    p.inputs["Specular IOR Level"].default_value = spec
+    if coat:
+        p.inputs["Coat Weight"].default_value = coat
+        p.inputs["Coat Roughness"].default_value = 0.25
+    if sheen:
+        p.inputs["Sheen Weight"].default_value = sheen
+        p.inputs["Sheen Roughness"].default_value = 0.4
+    if sss:
+        p.inputs["Subsurface Weight"].default_value = sss
+        p.inputs["Subsurface Radius"].default_value = (0.01, 0.006, 0.004)
+        p.inputs["Subsurface Scale"].default_value = 0.02
+    if bump:
+        bt = N.new("ShaderNodeTexNoise")
+        bt.inputs["Scale"].default_value = bump_scale
+        bt.inputs["Detail"].default_value = 8.0
+        bn = N.new("ShaderNodeBump")
+        bn.inputs["Strength"].default_value = bump
+        L.new(bt.outputs["Fac"], bn.inputs["Height"])
+        L.new(bn.outputs["Normal"], p.inputs["Normal"])
+    sh = p.outputs["BSDF"]
+    if trans:
+        tr = N.new("ShaderNodeBsdfTranslucent")
+        hue = N.new("ShaderNodeMix")
+        hue.data_type = "RGBA"
+        hue.blend_type = "MULTIPLY"
+        hue.inputs["Factor"].default_value = 1.0
+        L.new(col, hue.inputs[6])
+        hue.inputs[7].default_value = (1.1, 1.25, 0.55, 1)      # light through a leaf goes yellow-green
+        L.new(hue.outputs[2], tr.inputs["Color"])
+        ms = N.new("ShaderNodeMixShader")
+        ms.inputs["Fac"].default_value = trans
+        L.new(sh, ms.inputs[1])
+        L.new(tr.outputs["BSDF"], ms.inputs[2])
+        sh = ms.outputs["Shader"]
+    L.new(sh, out.inputs["Surface"])
+    return m
+
+
+def materials():
+    return {
+        "soil": _mat("f_soil", rough=0.95, bump=0.35, bump_scale=180, noise=0.18, noise_scale=25, spec=0.3),
+        "lawn": _mat("f_lawn", rough=0.9, noise=0.2, noise_scale=8, spec=0.3),
+        "grass": _mat("f_grass", rough=0.6, trans=0.3, noise=0.1, noise_scale=40),
+        "stone": _mat("f_stone", rough=0.8, bump=0.3, bump_scale=300, noise=0.15),
+        "straw": _mat("f_straw", rough=0.6, noise=0.1, trans=0.06),
+        "leaf_dry": _mat("f_leafdry", rough=0.6, trans=0.08, noise=0.1),
+        "ear": _mat("f_ear", rough=0.5, sss=0.05, noise=0.08, spec=0.6),
+        "awn": _mat("f_awn", rough=0.5, trans=0.12, noise=0.05),
+        "stem": _mat("f_stem", rough=0.5, trans=0.15, noise=0.08),
+        "leaf": _mat("f_leaf", rough=0.45, trans=0.32, noise=0.1, noise_scale=90, spec=0.55),
+        "petal": _mat("f_petal", rough=0.45, trans=0.4, noise=0.08, sheen=0.3),
+        "fruit": _mat("f_fruit", rough=0.28, coat=0.45, sss=0.12, noise=0.06, spec=0.6),
+        "peach": _mat("f_peach", rough=0.6, sheen=0.9, sss=0.15, noise=0.08),
+        "berry": _mat("f_berry", rough=0.25, coat=0.6, noise=0.1, spec=0.7),
+        "berry_bloom": _mat("f_grape", rough=0.42, sheen=0.55, coat=0.2, sss=0.15, noise=0.06),
+        "cotton": _mat("f_cotton", rough=0.9, sheen=0.6, sss=0.35, noise=0.05, bump=0.25, bump_scale=600),
+        "bark": _mat("f_bark", rough=0.85, bump=0.6, bump_scale=120, noise=0.18, noise_scale=30),
+        "wood": _mat("f_wood", rough=0.8, bump=0.35, bump_scale=160, noise=0.15, noise_scale=20),
+        "twine": _mat("f_twine", rough=0.9, noise=0.08, sheen=0.4),
+        "wire": _mat("f_wire", rough=0.35, metal=0.8, noise=0.05),
+        "cone": _mat("f_cone", rough=0.6, trans=0.35, noise=0.08, sheen=0.2),
+    }
+
+
+def render(scene, mats, crop, cu, cv, samples, ss, tmp, lawn):
+    t0 = time.time()
+    F = FH.Farm(crop, cu, cv, stage=STAGE.get(crop, "ripe"))
+    B = F.build(lawn=lawn)
+    st = B.stats()
+    lo, hi = B.bounds()
+    objs = B.build(mats, prefix=crop)
+    tb = time.time() - t0
+    KR.RIG["bounce"].location.z = lo[2] - 0.02
+    KR.RIG["ground"].location.z = lo[2] - 0.02
+    KR.RIG["ground"].hide_render, KR.RIG["bounce"].hide_render = True, False
+    KR.set_mode(scene, "day", [], [])
+    win = KR.win_of(KR.corners(lo, hi))
+    KR.window(scene, win)
+    scene.render.resolution_percentage = 100 * ss
+    scene.render.filter_size = 0.75 * ss
+    scene.cycles.samples = samples
+    scene.cycles.max_bounces = 6
+    scene.cycles.diffuse_bounces = 3
+    scene.cycles.transmission_bounces = 4
+    img, dt = KR.rnd(scene, tmp, seed=7, tag=crop)
+    for ob in objs:
+        me = ob.data
+        bpy.data.objects.remove(ob)
+        bpy.data.meshes.remove(me)
+    # box-filter the supersampled image down (premultiplied)
+    h, w = img.shape[0] // ss, img.shape[1] // ss
+    img = img[:h * ss, :w * ss]
+    a = img[..., 3:4]
+    pm = np.concatenate([img[..., :3] * a, a], -1)
+    pm = pm.reshape(h, ss, w, ss, 4).mean((1, 3))
+    rgb = np.where(pm[..., 3:4] > 1e-6, pm[..., :3] / np.maximum(pm[..., 3:4], 1e-6), 0)
+    out = np.concatenate([rgb, pm[..., 3:4]], -1)
+    r = KR.trim(out, win)
+    print(f"  {crop}: {sum(st.values())} faces, build {tb:.1f}s, render {dt:.1f}s", flush=True)
+    return r
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:]
+    out = os.path.abspath(argv[0])
+    o = dict((a[2:].split("=", 1) + [""])[:2] for a in argv[1:] if a.startswith("--"))
+    samples, ss = int(o.get("samples", 64)), int(o.get("ss", 3))
+    only = o["only"].split(",") if "only" in o else list(PATCH)
+    os.makedirs(out, exist_ok=True)
+    scene = KR.setup(samples)
+    mats = materials()
+    tmp = os.path.join(out, "_tmp.png")
+    from PIL import Image
+    for crop in only:
+        cu, cv = PATCH[crop]
+        r = render(scene, mats, crop, cu, cv, samples, ss, tmp, 0.0 if "nolawn" in o else 0.7)
+        if r is None:
+            print(f"EMPTY {crop}")
+            continue
+        img, anc = r
+        Image.fromarray(np.clip(np.round(img * 255), 0, 255).astype(np.uint8), "RGBA").save(os.path.join(out, f"{crop}.png"))
+        json.dump({"anchor": [float(anc[0]), float(anc[1])], "cells": [cu, cv], "scale": 2.0},
+                  open(os.path.join(out, f"{crop}.json"), "w"))
+        print(f"saved {crop}", flush=True)
+    if os.path.exists(tmp):
+        os.remove(tmp)
+
+
+if __name__ == "__main__":
+    main()

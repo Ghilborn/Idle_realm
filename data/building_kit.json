@@ -12,6 +12,47 @@
 		"skip_types": ["castle", "barn", "farmhouse"],
 		"sheets": [{"name": "roofs_steep", "hmax": 3, "wall_m": 2, "pitch": 1.0}, {"name": "roofs_shallow", "hmax": 6, "wall_m": 5, "pitch": 0.92}]
 	},
+	"kit4": {
+		"_doc": "Kit v4 (owner-approved 2026-12-19, docs/art/building_kit_v4.md): voxelised 3D pieces from assets/rendered/kit4/ in five wall styles, on top of kit v3 (same heights as the common set, same roof planner). set_styles: per base material set (set_for), weighted style picks per building, seeded by hash([vseed, 'kit4', sid]); type_styles (barns, farmhouses) and district_styles (villages, farmland) come first (owner 2026-12-19: log cabins there; castles in castlestone, the fieldstone with bigger stones, always flat where the outline allows); a set not listed, a skipped type or district, or a roof the planner cannot draw and the style cannot cover flat keeps kit v3. styles: cover / cover_shallow = the roof covering of the steep and shallow sheets (slate, clay, thatch, log); gable = the covering sheet's gable column family for shallow roofs (_t half-timbered, _s stone, '' plaster); steep roofs use roofs_steep_gables_<style>. flat_chance: share of a style's buildings with a flat roof and parapets (roofs_flat_<style>), where the outline allows one (BuildingKit.flat_fits). Kit v4 has no porches, lean-tos, jetties or balconies yet: buildings draw without those add-ons. No open shop fronts (owner 2026-12-20): a shop's front is an ordinary wall (keep_v3_shops off).",
+		"enabled": true,
+		"styles": {
+			"timber": {"cover": "slate", "cover_shallow": "slate", "gable": "_t"},
+			"fieldstone": {"cover": "thatch", "cover_shallow": "thatch", "gable": "_s"},
+			"sandstone": {"cover": "clay", "cover_shallow": "clay", "gable": "_s"},
+			"log": {"cover": "thatch", "cover_shallow": "log", "gable": ""},
+			"adobe": {"cover": "clay", "cover_shallow": "clay", "gable": ""},
+			"castlestone": {"cover": "slate", "cover_shallow": "slate", "gable": "_s"}
+		},
+		"set_styles": {
+			"common": {"timber": 0.45, "fieldstone": 0.2, "log": 0.15, "sandstone": 0.1, "adobe": 0.1},
+			"slum": {"log": 0.5, "timber": 0.3, "fieldstone": 0.2},
+			"farm": {"log": 0.4, "timber": 0.3, "fieldstone": 0.3},
+			"wealthy": {"sandstone": 0.45, "timber": 0.3, "fieldstone": 0.15, "adobe": 0.1},
+			"civic": {"sandstone": 0.6, "fieldstone": 0.3, "adobe": 0.1},
+			"castle": {"castlestone": 1.0}
+		},
+		"type_styles": {
+			"barn": {"log": 1.0},
+			"farmhouse": {"log": 1.0},
+			"home_cottage": {"timber": 1.0},
+			"home_log_cabin": {"log": 1.0},
+			"home_stone_house": {"fieldstone": 1.0},
+			"home_villa": {"sandstone": 1.0},
+			"home_tower": {"castlestone": 1.0},
+			"home_keep": {"castlestone": 1.0}
+		},
+		"district_styles": {
+			"village": {"log": 1.0},
+			"farmland": {"log": 1.0}
+		},
+		"flat_chance": {"fieldstone": 0.25, "sandstone": 0.35, "adobe": 0.6, "castlestone": 1.0},
+		"keep_v3_shops": false,
+		"skip_types": [],
+		"skip_districts": [],
+		"signs": {"bank": "bank", "warriors_guild": "warriors_guild", "mages_guild": "mages_guild", "rangers_guild": "rangers_guild", "blacksmith": "blacksmith", "carpenter": "carpenter", "workshop": "carpenter", "shipwright": "carpenter", "tailor": "tailor", "alchemist": "alchemist", "inn": "inn_tavern", "tavern": "inn_tavern", "general_store": "general_store", "fishmonger": "fishmonger", "hospital": "healer"},
+		"floors": {"timber": "planks", "log": "planks", "fieldstone": ["flagstone", "planks"], "sandstone": "tiles", "adobe": "tiles", "castlestone": ["flagstone", "tiles"], "kit3": "planks"},
+		"sign_out": {"timber": 0.0, "fieldstone": 0.03, "sandstone": 0.02, "log": 0.02, "adobe": 0.04, "castlestone": 0.05}
+	},
 	"kit_version": 3,
 	"occlusion": {"_doc": "How far in front (+x,+y) of the hero's building another building still cuts its roof away: max(min_cells, ceil((wall top + roof_px) / px_per_cell)) cells. A cell step in x or y moves a roof 16 px on screen, so 32 px of height reach one cell on both axes.", "min_cells": 3, "roof_px": 60, "px_per_cell": 32,
 		"_cover": "Cut low when the building really covers the hero (BuildingKit.hides_hero): the view ray from the hero's body (hero_z px) must enter the footprint below the drawn top (wall top + cover_roof_px), within max_cells. street_cells (offsets) are tested at street_z so the street just in front stays visible. A building already cut is kept while the hero is within release_cells / release_px beyond that. fade_s is the whole cross-fade (out, switch, in).",
@@ -204,7 +245,13 @@
 			"mages_guild",
 			"warriors_guild",
 			"rangers_guild",
-			"miners_hut"
+			"miners_hut",
+			"home_cottage",
+			"home_log_cabin",
+			"home_stone_house",
+			"home_villa",
+			"home_tower",
+			"home_keep"
 		],
 		"chimney_types": [
 			"house",

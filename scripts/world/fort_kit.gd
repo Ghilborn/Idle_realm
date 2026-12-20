@@ -21,7 +21,7 @@ extends Node2D
 ##   - FireFx + LightGlow (`PointLight2D`): animated flames and warm flickering light pools on
 ##     the central campfire and flanking braziers.
 
-const FORT_SHEET := "fort"
+const FORT_SHEET_V3 := "fort"  # (BuildingKit.fort_sheet: kit v4's fort4 when it is there)
 const CAMP_SHEET := "camp"
 const PROPS_SHEET := "props"
 const DRESSING_SHEET := "dressing"
@@ -63,10 +63,10 @@ var slab_count := 0
 
 ## True when the required Kit v3 `fort` sheet pieces are available.
 static func is_available() -> bool:
-	return BuildingKit.has_piece(FORT_SHEET, "town_wall_outer_loop_L") \
-		and BuildingKit.has_piece(FORT_SHEET, "town_tower_base") \
-		and BuildingKit.has_piece(FORT_SHEET, "town_tower_top") \
-		and BuildingKit.has_piece(FORT_SHEET, "town_gate_L")
+	return BuildingKit.has_piece(BuildingKit.fort_sheet(), "town_wall_outer_loop_L") \
+		and BuildingKit.has_piece(BuildingKit.fort_sheet(), "town_tower_base") \
+		and BuildingKit.has_piece(BuildingKit.fort_sheet(), "town_tower_top") \
+		and BuildingKit.has_piece(BuildingKit.fort_sheet(), "town_gate_L")
 
 
 ## Switches `fort_style` (`"clean"` or `"weathered"`) and rebuilds all active FortKit nodes in `world`.
@@ -138,12 +138,12 @@ func rebuild() -> void:
 		if not show_all and not _world.is_shown(wc):
 			continue
 		var wid := String(w["id"])
-		if not BuildingKit.has_piece(FORT_SHEET, wid):
+		if not BuildingKit.has_piece(BuildingKit.fort_sheet(), wid):
 			continue
 		var wu := float(wc.x)
 		var wv := float(wc.y)
 		var fp := _rel_fp(wu - 0.5, wv - 0.5, wu + 0.5, wv + 0.5)
-		if _emit_piece(FORT_SHEET, wid, wu, wv, 0.0, fp, rows_tall, ground_items, "wall") > -0x7fffffff:
+		if _emit_piece(BuildingKit.fort_sheet(), wid, wu, wv, 0.0, fp, rows_tall, ground_items, "wall") > -0x7fffffff:
 			drawn_wall_count += 1
 
 	# 2. Four 2x2 corner watchtowers (`town_tower_base` at z=0 + `town_tower_top` at z=84).
@@ -156,9 +156,9 @@ func rebuild() -> void:
 		var fp := _rel_fp(
 			float(tr.position.x) - 0.5, float(tr.position.y) - 0.5,
 			float(tr.end.x) - 0.5, float(tr.end.y) - 0.5)
-		var n0 := _emit_piece(FORT_SHEET, "town_tower_base", tu, tv, 0.0, fp, rows_tall, ground_items, "tower")
+		var n0 := _emit_piece(BuildingKit.fort_sheet(), "town_tower_base", tu, tv, 0.0, fp, rows_tall, ground_items, "tower")
 		if n0 > -0x7fffffff:
-			_emit_piece(FORT_SHEET, "town_tower_top", tu, tv, TOWER_STOREY_PX, fp, rows_tall, ground_items, "tower", false)
+			_emit_piece(BuildingKit.fort_sheet(), "town_tower_top", tu, tv, TOWER_STOREY_PX, fp, rows_tall, ground_items, "tower", false)
 			drawn_tower_count += 1
 
 	# 3. Open 2-cell south gatehouse (`town_gate_L` + `town_gate_leaves_open_L` + `town_portcullis_up_L`).
@@ -170,11 +170,11 @@ func rebuild() -> void:
 			var gu := float(gc.x)
 			var gv := float(gc.y)
 			var fp := _rel_fp(gu - 0.5, gv - 0.5, gu + 1.5, gv + 0.5)
-			if _emit_piece(FORT_SHEET, "town_gate_L", gu, gv, 0.0, fp, rows_tall, ground_items, "gate") > -0x7fffffff:
-				if BuildingKit.has_piece(FORT_SHEET, "town_gate_leaves_open_L"):
-					_emit_piece(FORT_SHEET, "town_gate_leaves_open_L", gu, gv, 0.0, fp, rows_tall, ground_items, "gate", false)
-				if BuildingKit.has_piece(FORT_SHEET, "town_portcullis_up_L"):
-					_emit_piece(FORT_SHEET, "town_portcullis_up_L", gu, gv, 0.0, fp, rows_tall, ground_items, "gate", false)
+			if _emit_piece(BuildingKit.fort_sheet(), "town_gate_L", gu, gv, 0.0, fp, rows_tall, ground_items, "gate") > -0x7fffffff:
+				if BuildingKit.has_piece(BuildingKit.fort_sheet(), "town_gate_leaves_open_L"):
+					_emit_piece(BuildingKit.fort_sheet(), "town_gate_leaves_open_L", gu, gv, 0.0, fp, rows_tall, ground_items, "gate", false)
+				if BuildingKit.has_piece(BuildingKit.fort_sheet(), "town_portcullis_up_L"):
+					_emit_piece(BuildingKit.fort_sheet(), "town_portcullis_up_L", gu, gv, 0.0, fp, rows_tall, ground_items, "gate", false)
 				drawn_gate_count += 1
 
 	# 4. Central tripod campfire (`camp/campfire` + dusk glow + animated FireFx + warm LightGlow).

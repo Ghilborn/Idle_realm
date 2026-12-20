@@ -7,7 +7,6 @@ extends RefCounted
 ##   cemetery - fenced yard (gate at the front), rows of graves, a stone crypt
 ##   fort     - square stone walls with a gate, dirt courtyard, a barracks
 ##   camp     - dirt clearing, central campfire, a ring of tents, palisade if large
-##   hut      - a small cottage with a fenced garden
 ##   shrine   - an altar ringed by standing stones
 ##   village  - a SettlementLayout village (a green, a tavern, farmsteads, fields) - a safe zone
 ##   city     - an extra city (roadmap 14.10, planned by WorldSites; not tied to a region)
@@ -392,7 +391,6 @@ func _generate(r: Vector2i, plan_only: bool = false) -> Dictionary:
 		"cemetery": _layout_cemetery(p, rng, spec)
 		"fort": _layout_fort(p, rng)
 		"camp": _layout_camp(p, rng, spec)
-		"hut": _layout_hut(p, rng, spec)
 		"shrine": _layout_shrine(p, rng)
 		"village": _layout_village(p, rng, spec)
 		"cave", "mine", "tomb": _layout_entrance(p, rng, type, anchored)
@@ -1523,38 +1521,6 @@ func _layout_camp(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) -
 		"tents": tents,
 		"chest": {"cell": chest_cell, "facing": chest_facing},
 	}
-
-
-## A small cottage with a fenced garden and a resident.
-func _layout_hut(p: Dictionary, rng: RandomNumberGenerator, spec: Dictionary) -> void:
-	var c: Vector2i = p["center"]
-	var r: int = p["radius"]
-	for y in range(-r, r + 1):
-		for x in range(-r, r + 1):
-			_put(p, c + Vector2i(x, y), WorldGenerator.Tile.GRASS)
-	_building(p, c + Vector2i(-2, -2), Vector2i(3, 3),
-		{"id": "house", "name": "Hut", "walls": "wood", "roof": "thatch", "stories": 1, "sign": ""})
-	# Garden fence on the right side.
-	for y in range(-1, 3):
-		_prop(p, c + Vector2i(2, y), "fence", true)
-	for x in range(0, 2):
-		_prop(p, c + Vector2i(x, 3), "fence", true)
-	var roles: Array = spec.get("residents", ["hermit"])
-	var role: String = roles[rng.randi_range(0, roles.size() - 1)]
-	var names: Array = SettlementTown.people().get("names", ["Hermit"])
-	var female: bool = hash([c, "sex"]) % 2 == 1
-	var names_f: Array = SettlementTown.people().get("names_f", names)
-	if female:
-		names = names_f
-	var role_def: Dictionary = (SettlementTown.people().get("npc_roles", {}) as Dictionary).get(role, {})
-	p["npc_specs"].append({
-		"role": role, "name": "%s the %s" % [names[rng.randi_range(0, names.size() - 1)], role_def.get("title", role.capitalize())],
-		"body": role_def.get("body", ["clothes", "male_head1"]), "weapon": role_def.get("weapon", ""),
-		"look": PeopleLook.townsperson(role, female, String(role_def.get("weapon", "")), hash([c, role])),
-		"home": c + Vector2i(-1, 1), "workplace": p["name"], "wander": int(role_def.get("wander", 4)),
-		"area": (p["rect"] as Rect2i),
-	})
-	p["safe"] = true
 
 
 ## A dungeon entrance: a cave mouth in a rock outcrop, a timbered mine shaft with

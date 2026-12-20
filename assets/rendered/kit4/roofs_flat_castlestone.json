@@ -1,0 +1,376 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "roofs_flat_castlestone.png",
+   1964,
+   185
+  ]
+ ],
+ "pieces": {
+  "flat_deck": {
+   "anchor": [
+    65,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    1715,
+    0,
+    130,
+    73
+   ],
+   "shadow": true
+  },
+  "flat_deck_nx": {
+   "anchor": [
+    56,
+    29
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    121,
+    116,
+    122,
+    68
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    1452,
+    0,
+    131,
+    74
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny_nx": {
+   "anchor": [
+    54,
+    29
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    1845,
+    0,
+    119,
+    69
+   ],
+   "shadow": true
+  },
+  "flat_deck_ny_px": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    365,
+    116,
+    132,
+    68
+   ],
+   "shadow": true
+  },
+  "flat_deck_px": {
+   "anchor": [
+    66,
+    34
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    1583,
+    0,
+    132,
+    74
+   ],
+   "shadow": true
+  },
+  "flat_deck_py": {
+   "anchor": [
+    66,
+    29
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    243,
+    116,
+    122,
+    68
+   ],
+   "shadow": true
+  },
+  "flat_deck_py_nx": {
+   "anchor": [
+    56,
+    22
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    497,
+    116,
+    112,
+    61
+   ],
+   "shadow": true
+  },
+  "flat_deck_py_px": {
+   "anchor": [
+    66,
+    29
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    0,
+    116,
+    121,
+    69
+   ],
+   "shadow": true
+  },
+  "flat_hatch_x": {
+   "anchor": [
+    66,
+    77
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    252,
+    0,
+    132,
+    116
+   ]
+  },
+  "flat_hatch_x_nx": {
+   "anchor": [
+    56,
+    76
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    384,
+    0,
+    122,
+    115
+   ]
+  },
+  "flat_hatch_x_py": {
+   "anchor": [
+    65,
+    65
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    880,
+    0,
+    121,
+    104
+   ]
+  },
+  "flat_hatch_y": {
+   "anchor": [
+    66,
+    77
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    0,
+    0,
+    131,
+    116
+   ]
+  },
+  "flat_hatch_y_nx": {
+   "anchor": [
+    56,
+    65
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    759,
+    0,
+    121,
+    104
+   ]
+  },
+  "flat_hatch_y_py": {
+   "anchor": [
+    65,
+    77
+   ],
+   "kind": "cell",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    131,
+    0,
+    121,
+    116
+   ]
+  },
+  "parapet_L": {
+   "anchor": [
+    47,
+    82
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    506,
+    0,
+    92,
+    110
+   ],
+   "shadow": true
+  },
+  "parapet_R": {
+   "anchor": [
+    45,
+    82
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    598,
+    0,
+    92,
+    110
+   ],
+   "shadow": true
+  },
+  "parapet_back_L": {
+   "anchor": [
+    46,
+    82
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    1001,
+    0,
+    91,
+    104
+   ],
+   "shadow": true
+  },
+  "parapet_back_R": {
+   "anchor": [
+    45,
+    82
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    1092,
+    0,
+    91,
+    104
+   ],
+   "shadow": true
+  },
+  "parapet_inner": {
+   "anchor": [
+    30,
+    66
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    1391,
+    0,
+    61,
+    87
+   ],
+   "shadow": true
+  },
+  "pier_back": {
+   "anchor": [
+    35,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    1322,
+    0,
+    69,
+    98
+   ],
+   "shadow": true
+  },
+  "pier_front": {
+   "anchor": [
+    36,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    1251,
+    0,
+    71,
+    100
+   ],
+   "shadow": true
+  },
+  "pier_left": {
+   "anchor": [
+    34,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    1183,
+    0,
+    68,
+    104
+   ],
+   "shadow": true
+  },
+  "pier_right": {
+   "anchor": [
+    35,
+    82
+   ],
+   "kind": "vertex",
+   "page": "roofs_flat_castlestone.png",
+   "rect": [
+    690,
+    0,
+    69,
+    105
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "roofs_flat_castlestone",
+ "storey_px": 167.0,
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

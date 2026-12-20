@@ -1,0 +1,60 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "chimneys4.png",
+   175,
+   206
+  ]
+ ],
+ "pieces": {
+  "chimney": {
+   "anchor": [
+    29,
+    340
+   ],
+   "kind": "cell",
+   "page": "chimneys4.png",
+   "rect": [
+    65,
+    0,
+    58,
+    172
+   ]
+  },
+  "chimney2": {
+   "anchor": [
+    33,
+    372
+   ],
+   "kind": "cell",
+   "page": "chimneys4.png",
+   "rect": [
+    0,
+    0,
+    65,
+    206
+   ]
+  },
+  "chimney3": {
+   "anchor": [
+    26,
+    320
+   ],
+   "kind": "cell",
+   "page": "chimneys4.png",
+   "rect": [
+    123,
+    0,
+    52,
+    151
+   ]
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "chimneys4",
+ "storey_px": 167.0,
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

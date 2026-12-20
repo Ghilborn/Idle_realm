@@ -1,0 +1,1967 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "roofs_shallow_gables_timber",
+ "pages": [
+  [
+   "roofs_shallow_gables_timber_shadow.png",
+   2030,
+   496
+  ]
+ ],
+ "pieces": {
+  "gx_dn0_ground": {
+   "anchor": [
+    -80,
+    32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_dn0",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    169,
+    462,
+    79,
+    31
+   ]
+  },
+  "gx_dn0_s_ground": {
+   "anchor": [
+    -80,
+    32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_dn0_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    559,
+    462,
+    79,
+    31
+   ]
+  },
+  "gx_dn0_t_ground": {
+   "anchor": [
+    -80,
+    32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_dn0_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    364,
+    462,
+    79,
+    31
+   ]
+  },
+  "gx_dn1_ground": {
+   "anchor": [
+    -80,
+    -1
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_dn1",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1080,
+    425,
+    122,
+    34
+   ]
+  },
+  "gx_dn1_s_ground": {
+   "anchor": [
+    -80,
+    -1
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_dn1_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1880,
+    425,
+    122,
+    34
+   ]
+  },
+  "gx_dn1_t_ground": {
+   "anchor": [
+    -80,
+    -1
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_dn1_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1480,
+    425,
+    122,
+    34
+   ]
+  },
+  "gx_dn2_ground": {
+   "anchor": [
+    -80,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_dn2",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    552,
+    383,
+    165,
+    40
+   ]
+  },
+  "gx_dn2_s_ground": {
+   "anchor": [
+    -80,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_dn2_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1510,
+    383,
+    165,
+    40
+   ]
+  },
+  "gx_dn2_t_ground": {
+   "anchor": [
+    -80,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_dn2_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1031,
+    383,
+    165,
+    40
+   ]
+  },
+  "gx_dn3_ground": {
+   "anchor": [
+    -80,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_dn3",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1583,
+    288,
+    208,
+    46
+   ]
+  },
+  "gx_dn3_s_ground": {
+   "anchor": [
+    -80,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_dn3_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    411,
+    337,
+    208,
+    46
+   ]
+  },
+  "gx_dn3_t_ground": {
+   "anchor": [
+    -80,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_dn3_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    0,
+    337,
+    208,
+    46
+   ]
+  },
+  "gx_dn4_ground": {
+   "anchor": [
+    -80,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_dn4",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    897,
+    181,
+    251,
+    53
+   ]
+  },
+  "gx_dn4_s_ground": {
+   "anchor": [
+    -80,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_dn4_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    483,
+    235,
+    251,
+    53
+   ]
+  },
+  "gx_dn4_t_ground": {
+   "anchor": [
+    -80,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_dn4_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1631,
+    181,
+    251,
+    53
+   ]
+  },
+  "gx_dn5_ground": {
+   "anchor": [
+    -80,
+    -121
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_dn5",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    0,
+    65,
+    295,
+    58
+   ]
+  },
+  "gx_dn5_s_ground": {
+   "anchor": [
+    -80,
+    -121
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_dn5_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1724,
+    65,
+    295,
+    58
+   ]
+  },
+  "gx_dn5_t_ground": {
+   "anchor": [
+    -80,
+    -121
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_dn5_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    862,
+    65,
+    295,
+    58
+   ]
+  },
+  "gx_pk0_ground": {
+   "anchor": [
+    -81,
+    29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_pk0",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1003,
+    462,
+    73,
+    28
+   ]
+  },
+  "gx_pk0_s_ground": {
+   "anchor": [
+    -81,
+    29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_pk0_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1149,
+    462,
+    73,
+    28
+   ]
+  },
+  "gx_pk0_t_ground": {
+   "anchor": [
+    -81,
+    29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_pk0_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1076,
+    462,
+    73,
+    28
+   ]
+  },
+  "gx_pk1_ground": {
+   "anchor": [
+    -80,
+    -1
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_pk1",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1202,
+    425,
+    117,
+    34
+   ]
+  },
+  "gx_pk1_s_ground": {
+   "anchor": [
+    -80,
+    -1
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_pk1_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    0,
+    462,
+    117,
+    34
+   ]
+  },
+  "gx_pk1_t_ground": {
+   "anchor": [
+    -80,
+    -1
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_pk1_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1602,
+    425,
+    117,
+    34
+   ]
+  },
+  "gx_pk2_ground": {
+   "anchor": [
+    -80,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_pk2",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    717,
+    383,
+    161,
+    40
+   ]
+  },
+  "gx_pk2_s_ground": {
+   "anchor": [
+    -80,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_pk2_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1675,
+    383,
+    161,
+    40
+   ]
+  },
+  "gx_pk2_t_ground": {
+   "anchor": [
+    -80,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_pk2_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1196,
+    383,
+    161,
+    40
+   ]
+  },
+  "gx_pk3_ground": {
+   "anchor": [
+    -80,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_pk3",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1791,
+    288,
+    203,
+    46
+   ]
+  },
+  "gx_pk3_s_ground": {
+   "anchor": [
+    -80,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_pk3_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    619,
+    337,
+    203,
+    46
+   ]
+  },
+  "gx_pk3_t_ground": {
+   "anchor": [
+    -80,
+    -61
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_pk3_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    208,
+    337,
+    203,
+    46
+   ]
+  },
+  "gx_pk4_ground": {
+   "anchor": [
+    -80,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_pk4",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1148,
+    181,
+    246,
+    53
+   ]
+  },
+  "gx_pk4_s_ground": {
+   "anchor": [
+    -80,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_pk4_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    734,
+    235,
+    246,
+    53
+   ]
+  },
+  "gx_pk4_t_ground": {
+   "anchor": [
+    -80,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_pk4_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    0,
+    235,
+    246,
+    53
+   ]
+  },
+  "gx_pk5_ground": {
+   "anchor": [
+    -80,
+    -121
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_pk5",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    295,
+    65,
+    289,
+    58
+   ]
+  },
+  "gx_pk5_s_ground": {
+   "anchor": [
+    -80,
+    -121
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_pk5_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    0,
+    123,
+    289,
+    58
+   ]
+  },
+  "gx_pk5_t_ground": {
+   "anchor": [
+    -80,
+    -121
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_pk5_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1157,
+    65,
+    289,
+    58
+   ]
+  },
+  "gx_up0_ground": {
+   "anchor": [
+    -81,
+    35
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_up0",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    971,
+    425,
+    109,
+    34
+   ]
+  },
+  "gx_up0_s_ground": {
+   "anchor": [
+    -81,
+    35
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_up0_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1771,
+    425,
+    109,
+    34
+   ]
+  },
+  "gx_up0_t_ground": {
+   "anchor": [
+    -81,
+    35
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_up0_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1371,
+    425,
+    109,
+    34
+   ]
+  },
+  "gx_up1_ground": {
+   "anchor": [
+    -80,
+    5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_up1",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    399,
+    383,
+    153,
+    40
+   ]
+  },
+  "gx_up1_s_ground": {
+   "anchor": [
+    -80,
+    5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_up1_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1357,
+    383,
+    153,
+    40
+   ]
+  },
+  "gx_up1_t_ground": {
+   "anchor": [
+    -80,
+    5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gx_up1_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    878,
+    383,
+    153,
+    40
+   ]
+  },
+  "gx_up2_ground": {
+   "anchor": [
+    -80,
+    -24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_up2",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    992,
+    288,
+    197,
+    47
+   ]
+  },
+  "gx_up2_s_ground": {
+   "anchor": [
+    -80,
+    -24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_up2_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1386,
+    288,
+    197,
+    47
+   ]
+  },
+  "gx_up2_t_ground": {
+   "anchor": [
+    -80,
+    -24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gx_up2_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1189,
+    288,
+    197,
+    47
+   ]
+  },
+  "gx_up3_ground": {
+   "anchor": [
+    -80,
+    -54
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_up3",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    660,
+    181,
+    237,
+    53
+   ]
+  },
+  "gx_up3_s_ground": {
+   "anchor": [
+    -80,
+    -54
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_up3_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    246,
+    235,
+    237,
+    53
+   ]
+  },
+  "gx_up3_t_ground": {
+   "anchor": [
+    -80,
+    -54
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gx_up3_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1394,
+    181,
+    237,
+    53
+   ]
+  },
+  "gx_up4_ground": {
+   "anchor": [
+    -80,
+    -85
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_up4",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1752,
+    0,
+    278,
+    58
+   ]
+  },
+  "gx_up4_s_ground": {
+   "anchor": [
+    -80,
+    -85
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_up4_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1446,
+    65,
+    278,
+    58
+   ]
+  },
+  "gx_up4_t_ground": {
+   "anchor": [
+    -80,
+    -85
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gx_up4_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    584,
+    65,
+    278,
+    58
+   ]
+  },
+  "gx_up5_ground": {
+   "anchor": [
+    -80,
+    -114
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_up5",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    0,
+    0,
+    321,
+    65
+   ]
+  },
+  "gx_up5_s_ground": {
+   "anchor": [
+    -80,
+    -114
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_up5_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    642,
+    0,
+    321,
+    65
+   ]
+  },
+  "gx_up5_t_ground": {
+   "anchor": [
+    -80,
+    -114
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gx_up5_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    321,
+    0,
+    321,
+    65
+   ]
+  },
+  "gy_dn0_ground": {
+   "anchor": [
+    -69,
+    32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_dn0",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1222,
+    462,
+    120,
+    27
+   ]
+  },
+  "gy_dn0_s_ground": {
+   "anchor": [
+    -69,
+    32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_dn0_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1462,
+    462,
+    120,
+    27
+   ]
+  },
+  "gy_dn0_t_ground": {
+   "anchor": [
+    -69,
+    32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_dn0_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1342,
+    462,
+    120,
+    27
+   ]
+  },
+  "gy_dn1_ground": {
+   "anchor": [
+    -114,
+    0
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_dn1",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    248,
+    462,
+    116,
+    31
+   ]
+  },
+  "gy_dn1_s_ground": {
+   "anchor": [
+    -114,
+    0
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_dn1_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    638,
+    462,
+    116,
+    31
+   ]
+  },
+  "gy_dn1_t_ground": {
+   "anchor": [
+    -114,
+    0
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_dn1_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    443,
+    462,
+    116,
+    31
+   ]
+  },
+  "gy_dn2_ground": {
+   "anchor": [
+    -113,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_dn2",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1836,
+    383,
+    160,
+    37
+   ]
+  },
+  "gy_dn2_s_ground": {
+   "anchor": [
+    -113,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_dn2_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    416,
+    425,
+    160,
+    37
+   ]
+  },
+  "gy_dn2_t_ground": {
+   "anchor": [
+    -113,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_dn2_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    128,
+    425,
+    160,
+    37
+   ]
+  },
+  "gy_dn3_ground": {
+   "anchor": [
+    -113,
+    -60
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_dn3",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    822,
+    337,
+    202,
+    43
+   ]
+  },
+  "gy_dn3_s_ground": {
+   "anchor": [
+    -113,
+    -60
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_dn3_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1568,
+    337,
+    202,
+    43
+   ]
+  },
+  "gy_dn3_t_ground": {
+   "anchor": [
+    -113,
+    -60
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_dn3_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1195,
+    337,
+    202,
+    43
+   ]
+  },
+  "gy_dn4_ground": {
+   "anchor": [
+    -113,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_dn4",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    980,
+    235,
+    245,
+    49
+   ]
+  },
+  "gy_dn4_s_ground": {
+   "anchor": [
+    -113,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_dn4_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    0,
+    288,
+    245,
+    49
+   ]
+  },
+  "gy_dn4_t_ground": {
+   "anchor": [
+    -113,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_dn4_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1441,
+    235,
+    245,
+    49
+   ]
+  },
+  "gy_dn5_ground": {
+   "anchor": [
+    -113,
+    -119
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_dn5",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    289,
+    123,
+    285,
+    56
+   ]
+  },
+  "gy_dn5_s_ground": {
+   "anchor": [
+    -113,
+    -119
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_dn5_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1377,
+    123,
+    285,
+    56
+   ]
+  },
+  "gy_dn5_t_ground": {
+   "anchor": [
+    -113,
+    -119
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_dn5_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    833,
+    123,
+    285,
+    56
+   ]
+  },
+  "gy_pk0_ground": {
+   "anchor": [
+    -107,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_pk0",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1582,
+    462,
+    47,
+    26
+   ]
+  },
+  "gy_pk0_s_ground": {
+   "anchor": [
+    -107,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_pk0_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1676,
+    462,
+    47,
+    26
+   ]
+  },
+  "gy_pk0_t_ground": {
+   "anchor": [
+    -107,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_pk0_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1629,
+    462,
+    47,
+    26
+   ]
+  },
+  "gy_pk1_ground": {
+   "anchor": [
+    -114,
+    0
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_pk1",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    754,
+    462,
+    83,
+    30
+   ]
+  },
+  "gy_pk1_s_ground": {
+   "anchor": [
+    -114,
+    0
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_pk1_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    920,
+    462,
+    83,
+    30
+   ]
+  },
+  "gy_pk1_t_ground": {
+   "anchor": [
+    -114,
+    0
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_pk1_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    837,
+    462,
+    83,
+    30
+   ]
+  },
+  "gy_pk2_ground": {
+   "anchor": [
+    -113,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_pk2",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    0,
+    425,
+    128,
+    37
+   ]
+  },
+  "gy_pk2_s_ground": {
+   "anchor": [
+    -113,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_pk2_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    576,
+    425,
+    128,
+    37
+   ]
+  },
+  "gy_pk2_t_ground": {
+   "anchor": [
+    -113,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_pk2_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    288,
+    425,
+    128,
+    37
+   ]
+  },
+  "gy_pk3_ground": {
+   "anchor": [
+    -113,
+    -60
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_pk3",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1024,
+    337,
+    171,
+    43
+   ]
+  },
+  "gy_pk3_s_ground": {
+   "anchor": [
+    -113,
+    -60
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_pk3_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1770,
+    337,
+    171,
+    43
+   ]
+  },
+  "gy_pk3_t_ground": {
+   "anchor": [
+    -113,
+    -60
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_pk3_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1397,
+    337,
+    171,
+    43
+   ]
+  },
+  "gy_pk4_ground": {
+   "anchor": [
+    -113,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_pk4",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1225,
+    235,
+    216,
+    49
+   ]
+  },
+  "gy_pk4_s_ground": {
+   "anchor": [
+    -113,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_pk4_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    245,
+    288,
+    216,
+    49
+   ]
+  },
+  "gy_pk4_t_ground": {
+   "anchor": [
+    -113,
+    -90
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_pk4_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1686,
+    235,
+    216,
+    49
+   ]
+  },
+  "gy_pk5_ground": {
+   "anchor": [
+    -113,
+    -119
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_pk5",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    574,
+    123,
+    259,
+    56
+   ]
+  },
+  "gy_pk5_s_ground": {
+   "anchor": [
+    -113,
+    -119
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_pk5_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1662,
+    123,
+    259,
+    56
+   ]
+  },
+  "gy_pk5_t_ground": {
+   "anchor": [
+    -113,
+    -119
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_pk5_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1118,
+    123,
+    259,
+    56
+   ]
+  },
+  "gy_up0_ground": {
+   "anchor": [
+    -107,
+    35
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_up0",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1319,
+    425,
+    52,
+    34
+   ]
+  },
+  "gy_up0_s_ground": {
+   "anchor": [
+    -107,
+    35
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_up0_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    117,
+    462,
+    52,
+    34
+   ]
+  },
+  "gy_up0_t_ground": {
+   "anchor": [
+    -107,
+    35
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_up0_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1719,
+    425,
+    52,
+    34
+   ]
+  },
+  "gy_up1_ground": {
+   "anchor": [
+    -114,
+    5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_up1",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    704,
+    425,
+    89,
+    36
+   ]
+  },
+  "gy_up1_s_ground": {
+   "anchor": [
+    -114,
+    5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_up1_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    882,
+    425,
+    89,
+    36
+   ]
+  },
+  "gy_up1_t_ground": {
+   "anchor": [
+    -114,
+    5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -36,
+   "kind": "roof_cell",
+   "of": "gy_up1_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    793,
+    425,
+    89,
+    36
+   ]
+  },
+  "gy_up2_ground": {
+   "anchor": [
+    -113,
+    -25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_up2",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    0,
+    383,
+    133,
+    42
+   ]
+  },
+  "gy_up2_s_ground": {
+   "anchor": [
+    -113,
+    -25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_up2_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    266,
+    383,
+    133,
+    42
+   ]
+  },
+  "gy_up2_t_ground": {
+   "anchor": [
+    -113,
+    -25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -72,
+   "kind": "roof_cell",
+   "of": "gy_up2_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    133,
+    383,
+    133,
+    42
+   ]
+  },
+  "gy_up3_ground": {
+   "anchor": [
+    -113,
+    -55
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_up3",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    461,
+    288,
+    177,
+    48
+   ]
+  },
+  "gy_up3_s_ground": {
+   "anchor": [
+    -113,
+    -55
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_up3_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    815,
+    288,
+    177,
+    48
+   ]
+  },
+  "gy_up3_t_ground": {
+   "anchor": [
+    -113,
+    -55
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -108,
+   "kind": "roof_cell",
+   "of": "gy_up3_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    638,
+    288,
+    177,
+    48
+   ]
+  },
+  "gy_up4_ground": {
+   "anchor": [
+    -113,
+    -85
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_up4",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    0,
+    181,
+    220,
+    54
+   ]
+  },
+  "gy_up4_s_ground": {
+   "anchor": [
+    -113,
+    -85
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_up4_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    440,
+    181,
+    220,
+    54
+   ]
+  },
+  "gy_up4_t_ground": {
+   "anchor": [
+    -113,
+    -85
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -144,
+   "kind": "roof_cell",
+   "of": "gy_up4_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    220,
+    181,
+    220,
+    54
+   ]
+  },
+  "gy_up5_ground": {
+   "anchor": [
+    -113,
+    -115
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_up5",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    963,
+    0,
+    263,
+    60
+   ]
+  },
+  "gy_up5_s_ground": {
+   "anchor": [
+    -113,
+    -115
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_up5_s",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1489,
+    0,
+    263,
+    60
+   ]
+  },
+  "gy_up5_t_ground": {
+   "anchor": [
+    -113,
+    -115
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -180,
+   "kind": "roof_cell",
+   "of": "gy_up5_t",
+   "page": "roofs_shallow_gables_timber_shadow.png",
+   "rect": [
+    1226,
+    0,
+    263,
+    60
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "roofs_shallow_gables_timber_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

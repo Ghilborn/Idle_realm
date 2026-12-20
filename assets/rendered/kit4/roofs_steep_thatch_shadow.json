@@ -1,0 +1,2327 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "roofs_steep_thatch",
+ "pages": [
+  [
+   "roofs_steep_thatch_shadow.png",
+   2035,
+   286
+  ]
+ ],
+ "pieces": {
+  "dormer2_x_ground": {
+   "anchor": [
+    -171,
+    13
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "dormer2_x",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1552,
+    108,
+    109,
+    39
+   ]
+  },
+  "dormer2_y_ground": {
+   "anchor": [
+    -154,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "dormer2_y",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1282,
+    150,
+    104,
+    37
+   ]
+  },
+  "dormer_x_ground": {
+   "anchor": [
+    -177,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "dormer_x",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    776,
+    0,
+    133,
+    50
+   ]
+  },
+  "dormer_y_ground": {
+   "anchor": [
+    -150,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "dormer_y",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1400,
+    0,
+    126,
+    48
+   ]
+  },
+  "gx_dn0_ground": {
+   "anchor": [
+    -85,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_dn0",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1177,
+    257,
+    68,
+    26
+   ]
+  },
+  "gx_dn0_rim_ground": {
+   "anchor": [
+    -110,
+    38
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_dn0_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1273,
+    189,
+    71,
+    34
+   ]
+  },
+  "gx_dn0_s_ground": {
+   "anchor": [
+    -85,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_dn0_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1465,
+    257,
+    68,
+    26
+   ]
+  },
+  "gx_dn0_t_ground": {
+   "anchor": [
+    -85,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_dn0_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1321,
+    257,
+    68,
+    26
+   ]
+  },
+  "gx_dn1_ground": {
+   "anchor": [
+    -85,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_dn1",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    0,
+    225,
+    116,
+    32
+   ]
+  },
+  "gx_dn1_rim_ground": {
+   "anchor": [
+    -166,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_dn1_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    826,
+    257,
+    60,
+    28
+   ]
+  },
+  "gx_dn1_s_ground": {
+   "anchor": [
+    -85,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_dn1_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1327,
+    225,
+    116,
+    32
+   ]
+  },
+  "gx_dn1_t_ground": {
+   "anchor": [
+    -85,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_dn1_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    844,
+    225,
+    116,
+    32
+   ]
+  },
+  "gx_dn2_ground": {
+   "anchor": [
+    -85,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_dn2",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1016,
+    108,
+    161,
+    39
+   ]
+  },
+  "gx_dn2_rim_ground": {
+   "anchor": [
+    -209,
+    -35
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_dn2_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    886,
+    257,
+    69,
+    28
+   ]
+  },
+  "gx_dn2_s_ground": {
+   "anchor": [
+    -85,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_dn2_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    457,
+    150,
+    161,
+    39
+   ]
+  },
+  "gx_dn2_t_ground": {
+   "anchor": [
+    -85,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_dn2_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1807,
+    108,
+    161,
+    39
+   ]
+  },
+  "gx_flat1_ground": {
+   "anchor": [
+    -85,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_flat1",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    233,
+    225,
+    101,
+    32
+   ]
+  },
+  "gx_flat1_rim_ground": {
+   "anchor": [
+    -134,
+    -3
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_flat1_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    423,
+    225,
+    76,
+    32
+   ]
+  },
+  "gx_flat1_s_ground": {
+   "anchor": [
+    -85,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_flat1_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1560,
+    225,
+    101,
+    32
+   ]
+  },
+  "gx_flat1_t_ground": {
+   "anchor": [
+    -85,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_flat1_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1077,
+    225,
+    101,
+    32
+   ]
+  },
+  "gx_flat2_ground": {
+   "anchor": [
+    -85,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_flat2",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1341,
+    108,
+    147,
+    39
+   ]
+  },
+  "gx_flat2_rim_ground": {
+   "anchor": [
+    -177,
+    -36
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_flat2_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1703,
+    189,
+    79,
+    33
+   ]
+  },
+  "gx_flat2_s_ground": {
+   "anchor": [
+    -85,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_flat2_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    782,
+    150,
+    147,
+    39
+   ]
+  },
+  "gx_flat2_t_ground": {
+   "anchor": [
+    -85,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_flat2_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    164,
+    150,
+    147,
+    39
+   ]
+  },
+  "gx_flat3_ground": {
+   "anchor": [
+    -86,
+    -70
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "gx_flat3",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    386,
+    62,
+    192,
+    45
+   ]
+  },
+  "gx_flat3_rim_ground": {
+   "anchor": [
+    -221,
+    -69
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "gx_flat3_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1344,
+    189,
+    83,
+    34
+   ]
+  },
+  "gx_flat3_s_ground": {
+   "anchor": [
+    -86,
+    -70
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "gx_flat3_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    770,
+    62,
+    192,
+    45
+   ]
+  },
+  "gx_flat3_t_ground": {
+   "anchor": [
+    -86,
+    -70
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "gx_flat3_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    578,
+    62,
+    192,
+    45
+   ]
+  },
+  "gx_pk0_ground": {
+   "anchor": [
+    -81,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_pk0",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1245,
+    257,
+    76,
+    26
+   ]
+  },
+  "gx_pk0_rim_ground": {
+   "anchor": [
+    -88,
+    31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_pk0_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    334,
+    225,
+    89,
+    32
+   ]
+  },
+  "gx_pk0_s_ground": {
+   "anchor": [
+    -81,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_pk0_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1533,
+    257,
+    76,
+    26
+   ]
+  },
+  "gx_pk0_t_ground": {
+   "anchor": [
+    -81,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_pk0_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1389,
+    257,
+    76,
+    26
+   ]
+  },
+  "gx_pk1_ground": {
+   "anchor": [
+    -86,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_pk1",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    116,
+    225,
+    117,
+    32
+   ]
+  },
+  "gx_pk1_rim_ground": {
+   "anchor": [
+    -134,
+    -2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_pk1_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1612,
+    189,
+    91,
+    33
+   ]
+  },
+  "gx_pk1_s_ground": {
+   "anchor": [
+    -86,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_pk1_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1443,
+    225,
+    117,
+    32
+   ]
+  },
+  "gx_pk1_t_ground": {
+   "anchor": [
+    -86,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_pk1_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    960,
+    225,
+    117,
+    32
+   ]
+  },
+  "gx_pk2_ground": {
+   "anchor": [
+    -85,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_pk2",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1177,
+    108,
+    164,
+    39
+   ]
+  },
+  "gx_pk2_rim_ground": {
+   "anchor": [
+    -177,
+    -34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_pk2_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    282,
+    189,
+    94,
+    35
+   ]
+  },
+  "gx_pk2_s_ground": {
+   "anchor": [
+    -85,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_pk2_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    618,
+    150,
+    164,
+    39
+   ]
+  },
+  "gx_pk2_t_ground": {
+   "anchor": [
+    -85,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_pk2_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    0,
+    150,
+    164,
+    39
+   ]
+  },
+  "gx_up0_ground": {
+   "anchor": [
+    -81,
+    34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_up0",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1854,
+    189,
+    104,
+    32
+   ]
+  },
+  "gx_up0_rim_ground": {
+   "anchor": [
+    -88,
+    37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_up0_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    929,
+    150,
+    125,
+    38
+   ]
+  },
+  "gx_up0_s_ground": {
+   "anchor": [
+    -81,
+    34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_up0_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1223,
+    225,
+    104,
+    32
+   ]
+  },
+  "gx_up0_t_ground": {
+   "anchor": [
+    -81,
+    34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gx_up0_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    740,
+    225,
+    104,
+    32
+   ]
+  },
+  "gx_up1_ground": {
+   "anchor": [
+    -85,
+    2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_up1",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    870,
+    108,
+    146,
+    39
+   ]
+  },
+  "gx_up1_rim_ground": {
+   "anchor": [
+    -134,
+    5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_up1_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    570,
+    108,
+    124,
+    40
+   ]
+  },
+  "gx_up1_s_ground": {
+   "anchor": [
+    -85,
+    2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_up1_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    311,
+    150,
+    146,
+    39
+   ]
+  },
+  "gx_up1_t_ground": {
+   "anchor": [
+    -85,
+    2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gx_up1_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1661,
+    108,
+    146,
+    39
+   ]
+  },
+  "gx_up2_ground": {
+   "anchor": [
+    -85,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_up2",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1637,
+    0,
+    193,
+    46
+   ]
+  },
+  "gx_up2_rim_ground": {
+   "anchor": [
+    -177,
+    -27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_up2_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1801,
+    62,
+    130,
+    42
+   ]
+  },
+  "gx_up2_s_ground": {
+   "anchor": [
+    -85,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_up2_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    193,
+    62,
+    193,
+    46
+   ]
+  },
+  "gx_up2_t_ground": {
+   "anchor": [
+    -85,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gx_up2_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    0,
+    62,
+    193,
+    46
+   ]
+  },
+  "gy_dn0_ground": {
+   "anchor": [
+    -127,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_dn0",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1741,
+    257,
+    57,
+    18
+   ]
+  },
+  "gy_dn0_rim_ground": {
+   "anchor": [
+    -64,
+    39
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_dn0_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    680,
+    189,
+    147,
+    35
+   ]
+  },
+  "gy_dn0_s_ground": {
+   "anchor": [
+    -127,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_dn0_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1855,
+    257,
+    57,
+    18
+   ]
+  },
+  "gy_dn0_t_ground": {
+   "anchor": [
+    -127,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_dn0_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1798,
+    257,
+    57,
+    18
+   ]
+  },
+  "gy_dn1_ground": {
+   "anchor": [
+    -113,
+    -4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_dn1",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    0,
+    257,
+    118,
+    29
+   ]
+  },
+  "gy_dn1_rim_ground": {
+   "anchor": [
+    -126,
+    -1
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_dn1_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    203,
+    257,
+    124,
+    29
+   ]
+  },
+  "gy_dn1_s_ground": {
+   "anchor": [
+    -113,
+    -4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_dn1_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    623,
+    257,
+    118,
+    29
+   ]
+  },
+  "gy_dn1_t_ground": {
+   "anchor": [
+    -113,
+    -4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_dn1_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    420,
+    257,
+    118,
+    29
+   ]
+  },
+  "gy_dn2_ground": {
+   "anchor": [
+    -112,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_dn2",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1471,
+    150,
+    163,
+    36
+   ]
+  },
+  "gy_dn2_rim_ground": {
+   "anchor": [
+    -170,
+    -34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_dn2_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1780,
+    225,
+    129,
+    30
+   ]
+  },
+  "gy_dn2_s_ground": {
+   "anchor": [
+    -112,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_dn2_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    0,
+    189,
+    163,
+    36
+   ]
+  },
+  "gy_dn2_t_ground": {
+   "anchor": [
+    -112,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_dn2_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1753,
+    150,
+    163,
+    36
+   ]
+  },
+  "gy_flat1_ground": {
+   "anchor": [
+    -112,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_flat1",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    955,
+    257,
+    74,
+    28
+   ]
+  },
+  "gy_flat1_rim_ground": {
+   "anchor": [
+    -139,
+    -3
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_flat1_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    672,
+    225,
+    68,
+    32
+   ]
+  },
+  "gy_flat1_s_ground": {
+   "anchor": [
+    -112,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_flat1_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1103,
+    257,
+    74,
+    28
+   ]
+  },
+  "gy_flat1_t_ground": {
+   "anchor": [
+    -112,
+    -5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_flat1_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1029,
+    257,
+    74,
+    28
+   ]
+  },
+  "gy_flat2_ground": {
+   "anchor": [
+    -113,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_flat2",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1634,
+    150,
+    119,
+    36
+   ]
+  },
+  "gy_flat2_rim_ground": {
+   "anchor": [
+    -182,
+    -36
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_flat2_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    602,
+    225,
+    70,
+    32
+   ]
+  },
+  "gy_flat2_s_ground": {
+   "anchor": [
+    -113,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_flat2_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    163,
+    189,
+    119,
+    36
+   ]
+  },
+  "gy_flat2_t_ground": {
+   "anchor": [
+    -113,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_flat2_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1916,
+    150,
+    119,
+    36
+   ]
+  },
+  "gy_flat3_ground": {
+   "anchor": [
+    -113,
+    -69
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "gy_flat3",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1080,
+    62,
+    165,
+    43
+   ]
+  },
+  "gy_flat3_rim_ground": {
+   "anchor": [
+    -227,
+    -69
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "gy_flat3_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1782,
+    189,
+    72,
+    33
+   ]
+  },
+  "gy_flat3_s_ground": {
+   "anchor": [
+    -113,
+    -69
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "gy_flat3_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1541,
+    62,
+    165,
+    43
+   ]
+  },
+  "gy_flat3_t_ground": {
+   "anchor": [
+    -113,
+    -69
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "gy_flat3_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1376,
+    62,
+    165,
+    43
+   ]
+  },
+  "gy_pk0_ground": {
+   "anchor": [
+    -109,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_pk0",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1609,
+    257,
+    44,
+    23
+   ]
+  },
+  "gy_pk0_rim_ground": {
+   "anchor": [
+    -113,
+    31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_pk0_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    544,
+    225,
+    58,
+    32
+   ]
+  },
+  "gy_pk0_s_ground": {
+   "anchor": [
+    -109,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_pk0_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1697,
+    257,
+    44,
+    23
+   ]
+  },
+  "gy_pk0_t_ground": {
+   "anchor": [
+    -109,
+    25
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_pk0_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1653,
+    257,
+    44,
+    23
+   ]
+  },
+  "gy_pk1_ground": {
+   "anchor": [
+    -113,
+    -4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_pk1",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    118,
+    257,
+    85,
+    29
+   ]
+  },
+  "gy_pk1_rim_ground": {
+   "anchor": [
+    -125,
+    -1
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_pk1_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1427,
+    189,
+    92,
+    34
+   ]
+  },
+  "gy_pk1_s_ground": {
+   "anchor": [
+    -113,
+    -4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_pk1_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    741,
+    257,
+    85,
+    29
+   ]
+  },
+  "gy_pk1_t_ground": {
+   "anchor": [
+    -113,
+    -4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_pk1_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    538,
+    257,
+    85,
+    29
+   ]
+  },
+  "gy_pk2_ground": {
+   "anchor": [
+    -113,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_pk2",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    547,
+    189,
+    133,
+    35
+   ]
+  },
+  "gy_pk2_rim_ground": {
+   "anchor": [
+    -170,
+    -34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_pk2_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1519,
+    189,
+    93,
+    34
+   ]
+  },
+  "gy_pk2_s_ground": {
+   "anchor": [
+    -113,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_pk2_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1140,
+    189,
+    133,
+    35
+   ]
+  },
+  "gy_pk2_t_ground": {
+   "anchor": [
+    -113,
+    -37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_pk2_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    917,
+    189,
+    133,
+    35
+   ]
+  },
+  "gy_up0_ground": {
+   "anchor": [
+    -110,
+    34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_up0",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    499,
+    225,
+    45,
+    32
+   ]
+  },
+  "gy_up0_rim_ground": {
+   "anchor": [
+    -113,
+    37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_up0_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1054,
+    150,
+    61,
+    38
+   ]
+  },
+  "gy_up0_s_ground": {
+   "anchor": [
+    -110,
+    34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_up0_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1661,
+    225,
+    45,
+    32
+   ]
+  },
+  "gy_up0_t_ground": {
+   "anchor": [
+    -110,
+    34
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "gy_up0_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1178,
+    225,
+    45,
+    32
+   ]
+  },
+  "gy_up1_ground": {
+   "anchor": [
+    -112,
+    2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_up1",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    457,
+    189,
+    90,
+    35
+   ]
+  },
+  "gy_up1_rim_ground": {
+   "anchor": [
+    -156,
+    4
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_up1_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1488,
+    108,
+    64,
+    39
+   ]
+  },
+  "gy_up1_s_ground": {
+   "anchor": [
+    -112,
+    2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_up1_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1050,
+    189,
+    90,
+    35
+   ]
+  },
+  "gy_up1_t_ground": {
+   "anchor": [
+    -112,
+    2
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "gy_up1_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    827,
+    189,
+    90,
+    35
+   ]
+  },
+  "gy_up2_ground": {
+   "anchor": [
+    -113,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_up2",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    0,
+    108,
+    136,
+    42
+   ]
+  },
+  "gy_up2_rim_ground": {
+   "anchor": [
+    -200,
+    -28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_up2_rim",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    694,
+    108,
+    70,
+    40
+   ]
+  },
+  "gy_up2_s_ground": {
+   "anchor": [
+    -113,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_up2_s",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    347,
+    108,
+    136,
+    42
+   ]
+  },
+  "gy_up2_t_ground": {
+   "anchor": [
+    -113,
+    -31
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "gy_up2_t",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    211,
+    108,
+    136,
+    42
+   ]
+  },
+  "hip_eave_ground": {
+   "anchor": [
+    -77,
+    44
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "hip_eave",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    0,
+    0,
+    110,
+    62
+   ]
+  },
+  "hip_far_x_eave_ground": {
+   "anchor": [
+    -105,
+    37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "hip_far_x_eave",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1157,
+    0,
+    73,
+    49
+   ]
+  },
+  "hip_far_x_mid_ground": {
+   "anchor": [
+    -149,
+    5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "hip_far_x_mid",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    136,
+    108,
+    75,
+    42
+   ]
+  },
+  "hip_far_y_eave_ground": {
+   "anchor": [
+    -128,
+    37
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "hip_far_y_eave",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    327,
+    257,
+    93,
+    29
+   ]
+  },
+  "hip_far_y_mid_ground": {
+   "anchor": [
+    -134,
+    5
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "hip_far_y_mid",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1245,
+    62,
+    131,
+    43
+   ]
+  },
+  "hip_mid_ground": {
+   "anchor": [
+    -139,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "hip_mid",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    676,
+    0,
+    100,
+    50
+   ]
+  },
+  "rx_cap_end_ground": {
+   "anchor": [
+    -223,
+    -67
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "rx_cap_end",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1386,
+    150,
+    85,
+    36
+   ]
+  },
+  "rx_cap_ground": {
+   "anchor": [
+    -222,
+    -68
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "rx_cap",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1706,
+    225,
+    74,
+    30
+   ]
+  },
+  "rx_deck_ground": {
+   "anchor": [
+    -213,
+    -62
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "rx_deck",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1706,
+    62,
+    95,
+    42
+   ]
+  },
+  "rx_eave_end_ground": {
+   "anchor": [
+    -77,
+    44
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "rx_eave_end",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    110,
+    0,
+    152,
+    61
+   ]
+  },
+  "rx_eave_ground": {
+   "anchor": [
+    -130,
+    44
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "rx_eave",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1115,
+    150,
+    88,
+    37
+   ]
+  },
+  "rx_end_ground": {
+   "anchor": [
+    -130,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "rx_end",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    436,
+    0,
+    145,
+    55
+   ]
+  },
+  "rx_mid2_ground": {
+   "anchor": [
+    -139,
+    11
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "rx_mid2",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1033,
+    0,
+    124,
+    49
+   ]
+  },
+  "rx_mid_ground": {
+   "anchor": [
+    -139,
+    11
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "rx_mid",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    909,
+    0,
+    124,
+    49
+   ]
+  },
+  "rx_peak_end_ground": {
+   "anchor": [
+    -172,
+    -29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "rx_peak_end",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    962,
+    62,
+    118,
+    44
+   ]
+  },
+  "rx_peak_ground": {
+   "anchor": [
+    -172,
+    -29
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "rx_peak",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    764,
+    108,
+    106,
+    39
+   ]
+  },
+  "ry_cap_end_ground": {
+   "anchor": [
+    -214,
+    -68
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "ry_cap_end",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    376,
+    189,
+    81,
+    35
+   ]
+  },
+  "ry_cap_ground": {
+   "anchor": [
+    -225,
+    -68
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "ry_cap",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1909,
+    225,
+    70,
+    29
+   ]
+  },
+  "ry_deck_ground": {
+   "anchor": [
+    -221,
+    -62
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -118,
+   "kind": "roof_cell",
+   "of": "ry_deck",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    483,
+    108,
+    87,
+    41
+   ]
+  },
+  "ry_eave_end_ground": {
+   "anchor": [
+    -94,
+    44
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "ry_eave_end",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    262,
+    0,
+    92,
+    61
+   ]
+  },
+  "ry_eave_ground": {
+   "anchor": [
+    -105,
+    44
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "roof_cell",
+   "of": "ry_eave",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    354,
+    0,
+    82,
+    56
+   ]
+  },
+  "ry_end_ground": {
+   "anchor": [
+    -139,
+    11
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "ry_end",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    581,
+    0,
+    95,
+    54
+   ]
+  },
+  "ry_mid2_ground": {
+   "anchor": [
+    -149,
+    11
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "ry_mid2",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1315,
+    0,
+    85,
+    48
+   ]
+  },
+  "ry_mid_ground": {
+   "anchor": [
+    -149,
+    11
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "ry_mid",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1230,
+    0,
+    85,
+    48
+   ]
+  },
+  "ry_peak_end_ground": {
+   "anchor": [
+    -176,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "ry_peak_end",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1931,
+    62,
+    89,
+    42
+   ]
+  },
+  "ry_peak_ground": {
+   "anchor": [
+    -187,
+    -30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -78,
+   "kind": "roof_cell",
+   "of": "ry_peak",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1203,
+    150,
+    79,
+    37
+   ]
+  },
+  "val_mid_ground": {
+   "anchor": [
+    -154,
+    11
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "val_mid",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1526,
+    0,
+    111,
+    47
+   ]
+  },
+  "val_top_ground": {
+   "anchor": [
+    -154,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -39,
+   "kind": "roof_cell",
+   "of": "val_top",
+   "page": "roofs_steep_thatch_shadow.png",
+   "rect": [
+    1830,
+    0,
+    76,
+    46
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "roofs_steep_thatch_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

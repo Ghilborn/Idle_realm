@@ -1,0 +1,83 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "walls4_log",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "walls4_log_glow.png",
+   448,
+   193
+  ]
+ ],
+ "pieces": {
+  "upper_window_L_glow": {
+   "anchor": [
+    36,
+    118
+   ],
+   "kind": "edge",
+   "of": "upper_window_L",
+   "overlay": true,
+   "page": "walls4_log_glow.png",
+   "rect": [
+    389,
+    0,
+    59,
+    80
+   ]
+  },
+  "upper_window_R_glow": {
+   "anchor": [
+    10,
+    120
+   ],
+   "kind": "edge",
+   "of": "upper_window_R",
+   "overlay": true,
+   "page": "walls4_log_glow.png",
+   "rect": [
+    350,
+    0,
+    39,
+    94
+   ]
+  },
+  "wall_window_L_glow": {
+   "anchor": [
+    78,
+    143
+   ],
+   "kind": "edge",
+   "of": "wall_window_L",
+   "overlay": true,
+   "page": "walls4_log_glow.png",
+   "rect": [
+    173,
+    0,
+    177,
+    182
+   ]
+  },
+  "wall_window_R_glow": {
+   "anchor": [
+    84,
+    143
+   ],
+   "kind": "edge",
+   "of": "wall_window_R",
+   "overlay": true,
+   "page": "walls4_log_glow.png",
+   "rect": [
+    0,
+    0,
+    173,
+    193
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "walls4_log_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

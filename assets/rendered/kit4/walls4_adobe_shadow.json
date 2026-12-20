@@ -1,0 +1,635 @@
+{
+ "blend": "multiply",
+ "encoding": "factor = mix(vec3(1), rgb, a)",
+ "ground_shift": [
+  1.1527,
+  -0.1547
+ ],
+ "kit": 3,
+ "of_sheet": "walls4_adobe",
+ "pages": [
+  [
+   "walls4_adobe_shadow.png",
+   2033,
+   111
+  ]
+ ],
+ "pieces": {
+  "interior_door_L_ground": {
+   "anchor": [
+    16,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_door_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    788,
+    47,
+    152,
+    38
+   ]
+  },
+  "interior_door_R_ground": {
+   "anchor": [
+    23,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_door_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1023,
+    47,
+    159,
+    38
+   ]
+  },
+  "interior_plain_L_ground": {
+   "anchor": [
+    21,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_plain_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    631,
+    47,
+    157,
+    38
+   ]
+  },
+  "interior_plain_R_ground": {
+   "anchor": [
+    21,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_plain_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    474,
+    47,
+    157,
+    39
+   ]
+  },
+  "interior_window_L_ground": {
+   "anchor": [
+    21,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_window_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1876,
+    0,
+    157,
+    39
+   ]
+  },
+  "interior_window_R_ground": {
+   "anchor": [
+    21,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "interior_window_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1248,
+    0,
+    157,
+    40
+   ]
+  },
+  "plinth_L_ground": {
+   "anchor": [
+    21,
+    6
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "plinth_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    138,
+    86,
+    57,
+    18
+   ]
+  },
+  "plinth_R_ground": {
+   "anchor": [
+    21,
+    14
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "plinth_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1950,
+    47,
+    58,
+    26
+   ]
+  },
+  "plinth_corner_ground": {
+   "anchor": [
+    14,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "plinth_corner",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    195,
+    86,
+    43,
+    16
+   ]
+  },
+  "plinth_corner_inner_ground": {
+   "anchor": [
+    13,
+    8
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "plinth_corner_inner",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    238,
+    86,
+    41,
+    16
+   ]
+  },
+  "post_inner_ground": {
+   "anchor": [
+    13,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "post_inner",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1529,
+    47,
+    142,
+    30
+   ]
+  },
+  "post_inner_upper_ground": {
+   "anchor": [
+    -93,
+    -60
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "vertex",
+   "of": "post_inner_upper",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1671,
+    47,
+    135,
+    30
+   ]
+  },
+  "post_outer_ground": {
+   "anchor": [
+    14,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "vertex",
+   "of": "post_outer",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1253,
+    47,
+    142,
+    30
+   ]
+  },
+  "post_outer_upper_ground": {
+   "anchor": [
+    -93,
+    -58
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "vertex",
+   "of": "post_outer_upper",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1395,
+    47,
+    134,
+    30
+   ]
+  },
+  "stub_door_L_ground": {
+   "anchor": [
+    31,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_door_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    940,
+    47,
+    83,
+    38
+   ]
+  },
+  "stub_door_R_ground": {
+   "anchor": [
+    20,
+    17
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_door_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1182,
+    47,
+    71,
+    34
+   ]
+  },
+  "stub_plain_L_ground": {
+   "anchor": [
+    18,
+    15
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_plain_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    0,
+    86,
+    69,
+    25
+   ]
+  },
+  "stub_plain_R_ground": {
+   "anchor": [
+    20,
+    16
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_plain_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1806,
+    47,
+    72,
+    27
+   ]
+  },
+  "stub_window_L_ground": {
+   "anchor": [
+    18,
+    15
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_window_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    69,
+    86,
+    69,
+    25
+   ]
+  },
+  "stub_window_R_ground": {
+   "anchor": [
+    20,
+    16
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "stub_window_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1878,
+    47,
+    72,
+    27
+   ]
+  },
+  "upper_plain_L_ground": {
+   "anchor": [
+    -85,
+    -54
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "edge",
+   "of": "upper_plain_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    648,
+    0,
+    149,
+    40
+   ]
+  },
+  "upper_plain_R_ground": {
+   "anchor": [
+    -85,
+    -54
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "edge",
+   "of": "upper_plain_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    946,
+    0,
+    151,
+    40
+   ]
+  },
+  "upper_window_L_ground": {
+   "anchor": [
+    -85,
+    -54
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "edge",
+   "of": "upper_window_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    797,
+    0,
+    149,
+    40
+   ]
+  },
+  "upper_window_R_ground": {
+   "anchor": [
+    -85,
+    -54
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": -96,
+   "kind": "edge",
+   "of": "upper_window_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1097,
+    0,
+    151,
+    40
+   ]
+  },
+  "wall_door_closed_L_ground": {
+   "anchor": [
+    31,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_door_closed_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    167,
+    0,
+    167,
+    45
+   ]
+  },
+  "wall_door_closed_R_ground": {
+   "anchor": [
+    21,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_door_closed_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    334,
+    0,
+    157,
+    45
+   ]
+  },
+  "wall_door_open_L_ground": {
+   "anchor": [
+    31,
+    30
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_door_open_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    0,
+    0,
+    167,
+    47
+   ]
+  },
+  "wall_door_open_R_ground": {
+   "anchor": [
+    22,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_door_open_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    491,
+    0,
+    157,
+    45
+   ]
+  },
+  "wall_plain2_L_ground": {
+   "anchor": [
+    21,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain2_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1562,
+    0,
+    157,
+    39
+   ]
+  },
+  "wall_plain2_R_ground": {
+   "anchor": [
+    22,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain2_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    158,
+    47,
+    158,
+    39
+   ]
+  },
+  "wall_plain_L_ground": {
+   "anchor": [
+    21,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1405,
+    0,
+    157,
+    39
+   ]
+  },
+  "wall_plain_R_ground": {
+   "anchor": [
+    22,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_plain_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    0,
+    47,
+    158,
+    39
+   ]
+  },
+  "wall_window_L_ground": {
+   "anchor": [
+    21,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_window_L",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    1719,
+    0,
+    157,
+    39
+   ]
+  },
+  "wall_window_R_ground": {
+   "anchor": [
+    22,
+    27
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "edge",
+   "of": "wall_window_R",
+   "page": "walls4_adobe_shadow.png",
+   "rect": [
+    316,
+    47,
+    158,
+    39
+   ]
+  }
+ },
+ "scale": 1.0,
+ "sheet": "walls4_adobe_shadow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

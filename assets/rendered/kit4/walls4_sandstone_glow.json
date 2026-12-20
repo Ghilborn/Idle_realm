@@ -1,0 +1,83 @@
+{
+ "encoding": "dst += rgb * a",
+ "kit": 3,
+ "of_sheet": "walls4_sandstone",
+ "overlay": "additive, night and interiors",
+ "pages": [
+  [
+   "walls4_sandstone_glow.png",
+   478,
+   182
+  ]
+ ],
+ "pieces": {
+  "upper_window_L_glow": {
+   "anchor": [
+    39,
+    119
+   ],
+   "kind": "edge",
+   "of": "upper_window_L",
+   "overlay": true,
+   "page": "walls4_sandstone_glow.png",
+   "rect": [
+    412,
+    0,
+    66,
+    104
+   ]
+  },
+  "upper_window_R_glow": {
+   "anchor": [
+    27,
+    121
+   ],
+   "kind": "edge",
+   "of": "upper_window_R",
+   "overlay": true,
+   "page": "walls4_sandstone_glow.png",
+   "rect": [
+    345,
+    0,
+    67,
+    113
+   ]
+  },
+  "wall_window_L_glow": {
+   "anchor": [
+    75,
+    143
+   ],
+   "kind": "edge",
+   "of": "wall_window_L",
+   "overlay": true,
+   "page": "walls4_sandstone_glow.png",
+   "rect": [
+    0,
+    0,
+    179,
+    182
+   ]
+  },
+  "wall_window_R_glow": {
+   "anchor": [
+    82,
+    143
+   ],
+   "kind": "edge",
+   "of": "wall_window_R",
+   "overlay": true,
+   "page": "walls4_sandstone_glow.png",
+   "rect": [
+    179,
+    0,
+    166,
+    182
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "walls4_sandstone_glow",
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

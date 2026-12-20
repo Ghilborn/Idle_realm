@@ -10,8 +10,8 @@
  "pages": [
   [
    "harbour_shadow.png",
-   2029,
-   163
+   2002,
+   168
   ]
  ],
  "pieces": {
@@ -26,15 +26,15 @@
    "of": "barrels",
    "page": "harbour_shadow.png",
    "rect": [
-    229,
-    142,
+    325,
+    146,
     56,
     19
    ]
   },
   "bollard_ground": {
    "anchor": [
-    -12,
+    -13,
     10
    ],
    "blend": "multiply",
@@ -43,15 +43,15 @@
    "of": "bollard",
    "page": "harbour_shadow.png",
    "rect": [
-    605,
-    142,
-    19,
+    654,
+    146,
+    18,
     8
    ]
   },
   "cog_u_ground": {
    "anchor": [
-    125,
+    130,
     72
    ],
    "blend": "multiply",
@@ -60,15 +60,15 @@
    "of": "cog_u",
    "page": "harbour_shadow.png",
    "rect": [
-    457,
+    463,
     0,
-    425,
-    140
+    430,
+    143
    ]
   },
   "cog_v_ground": {
    "anchor": [
-    128,
+    134,
     73
    ],
    "blend": "multiply",
@@ -79,8 +79,8 @@
    "rect": [
     0,
     0,
-    457,
-    142
+    463,
+    146
    ]
   },
   "coil_ground": {
@@ -94,15 +94,15 @@
    "of": "coil",
    "page": "harbour_shadow.png",
    "rect": [
-    587,
-    142,
+    636,
+    146,
     18,
     10
    ]
   },
   "crates_ground": {
    "anchor": [
-    11,
+    10,
     14
    ],
    "blend": "multiply",
@@ -111,15 +111,15 @@
    "of": "crates",
    "page": "harbour_shadow.png",
    "rect": [
-    1872,
+    1896,
     0,
-    59,
+    58,
     23
    ]
   },
   "deck_u_0_ground": {
    "anchor": [
-    32,
+    34,
     13
    ],
    "blend": "multiply",
@@ -128,15 +128,15 @@
    "of": "deck_u_0",
    "page": "harbour_shadow.png",
    "rect": [
-    1093,
+    1109,
     0,
-    82,
-    30
+    84,
+    31
    ]
   },
   "deck_u_1_ground": {
    "anchor": [
-    32,
+    34,
     13
    ],
    "blend": "multiply",
@@ -145,15 +145,15 @@
    "of": "deck_u_1",
    "page": "harbour_shadow.png",
    "rect": [
-    1175,
+    1193,
     0,
-    82,
-    30
+    84,
+    31
    ]
   },
   "deck_u_2_ground": {
    "anchor": [
-    32,
+    33,
     13
    ],
    "blend": "multiply",
@@ -162,16 +162,16 @@
    "of": "deck_u_2",
    "page": "harbour_shadow.png",
    "rect": [
-    1257,
+    1277,
     0,
-    82,
-    30
+    83,
+    31
    ]
   },
   "deck_v_0_ground": {
    "anchor": [
-    33,
-    13
+    34,
+    12
    ],
    "blend": "multiply",
    "ground": true,
@@ -179,16 +179,16 @@
    "of": "deck_v_0",
    "page": "harbour_shadow.png",
    "rect": [
-    1339,
+    1360,
     0,
-    83,
+    84,
     30
    ]
   },
   "deck_v_1_ground": {
    "anchor": [
-    33,
-    13
+    34,
+    12
    ],
    "blend": "multiply",
    "ground": true,
@@ -196,16 +196,16 @@
    "of": "deck_v_1",
    "page": "harbour_shadow.png",
    "rect": [
-    1422,
+    1527,
     0,
-    83,
-    30
+    84,
+    29
    ]
   },
   "deck_v_2_ground": {
    "anchor": [
-    33,
-    13
+    34,
+    12
    ],
    "blend": "multiply",
    "ground": true,
@@ -213,7 +213,7 @@
    "of": "deck_v_2",
    "page": "harbour_shadow.png",
    "rect": [
-    1505,
+    1444,
     0,
     83,
     30
@@ -230,15 +230,15 @@
    "of": "edge_ladder_E",
    "page": "harbour_shadow.png",
    "rect": [
-    97,
-    142,
+    195,
+    146,
     43,
     20
    ]
   },
   "edge_ladder_N_ground": {
    "anchor": [
-    -5,
+    -4,
     18
    ],
    "blend": "multiply",
@@ -247,9 +247,9 @@
    "of": "edge_ladder_N",
    "page": "harbour_shadow.png",
    "rect": [
-    285,
-    142,
-    44,
+    280,
+    146,
+    45,
     19
    ]
   },
@@ -264,9 +264,9 @@
    "of": "edge_ladder_S",
    "page": "harbour_shadow.png",
    "rect": [
-    140,
-    142,
-    41,
+    238,
+    146,
+    42,
     20
    ]
   },
@@ -281,8 +281,8 @@
    "of": "edge_ladder_W",
    "page": "harbour_shadow.png",
    "rect": [
-    0,
-    142,
+    99,
+    146,
     48,
     21
    ]
@@ -298,7 +298,7 @@
    "of": "edge_rail_E",
    "page": "harbour_shadow.png",
    "rect": [
-    1588,
+    1611,
     0,
     69,
     25
@@ -315,7 +315,7 @@
    "of": "edge_rail_N",
    "page": "harbour_shadow.png",
    "rect": [
-    1730,
+    1753,
     0,
     70,
     24
@@ -332,7 +332,7 @@
    "of": "edge_rail_S",
    "page": "harbour_shadow.png",
    "rect": [
-    1657,
+    1680,
     0,
     73,
     25
@@ -340,7 +340,7 @@
   },
   "edge_rail_W_ground": {
    "anchor": [
-    23,
+    24,
     23
    ],
    "blend": "multiply",
@@ -349,9 +349,9 @@
    "of": "edge_rail_W",
    "page": "harbour_shadow.png",
    "rect": [
-    1800,
+    1823,
     0,
-    72,
+    73,
     24
    ]
   },
@@ -366,7 +366,7 @@
    "of": "edge_rope_E",
    "page": "harbour_shadow.png",
    "rect": [
-    1931,
+    1954,
     0,
     48,
     22
@@ -383,8 +383,8 @@
    "of": "edge_rope_N",
    "page": "harbour_shadow.png",
    "rect": [
-    181,
-    142,
+    147,
+    146,
     48,
     20
    ]
@@ -400,8 +400,8 @@
    "of": "edge_rope_S",
    "page": "harbour_shadow.png",
    "rect": [
-    1979,
     0,
+    146,
     50,
     22
    ]
@@ -417,15 +417,15 @@
    "of": "edge_rope_W",
    "page": "harbour_shadow.png",
    "rect": [
-    48,
-    142,
+    50,
+    146,
     49,
     21
    ]
   },
   "lantern_E_ground": {
    "anchor": [
-    -21,
+    -22,
     8
    ],
    "blend": "multiply",
@@ -434,9 +434,9 @@
    "of": "lantern_E",
    "page": "harbour_shadow.png",
    "rect": [
-    520,
-    142,
-    67,
+    570,
+    146,
+    66,
     13
    ]
   },
@@ -451,8 +451,8 @@
    "of": "lantern_N",
    "page": "harbour_shadow.png",
    "rect": [
-    329,
-    142,
+    381,
+    146,
     65,
     17
    ]
@@ -468,15 +468,15 @@
    "of": "lantern_S",
    "page": "harbour_shadow.png",
    "rect": [
-    457,
-    142,
+    507,
+    146,
     63,
     14
    ]
   },
   "lantern_W_ground": {
    "anchor": [
-    -2,
+    -4,
     21
    ],
    "blend": "multiply",
@@ -485,15 +485,15 @@
    "of": "lantern_W",
    "page": "harbour_shadow.png",
    "rect": [
-    394,
-    142,
-    63,
+    446,
+    146,
+    61,
     17
    ]
   },
   "rowboat_u_ground": {
    "anchor": [
-    43,
+    45,
     19
    ],
    "blend": "multiply",
@@ -502,15 +502,15 @@
    "of": "rowboat_u",
    "page": "harbour_shadow.png",
    "rect": [
-    988,
+    1001,
     0,
-    105,
-    42
+    108,
+    43
    ]
   },
   "rowboat_v_ground": {
    "anchor": [
-    43,
+    45,
     24
    ],
    "blend": "multiply",
@@ -519,9 +519,9 @@
    "of": "rowboat_v",
    "page": "harbour_shadow.png",
    "rect": [
-    882,
+    893,
     0,
-    106,
+    108,
     48
    ]
   }

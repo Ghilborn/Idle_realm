@@ -647,27 +647,43 @@ func _floor_tiles(fl: Dictionary) -> void:
 
 # --- kit v4 stairs (owner 2026-12-20: the voxel stairs of kit4/stairs4 in place of the boxes) ------------------------
 
-const STAIR_DIRS := {"E": "px", "W": "nx", "S": "py", "N": "ny"}
+const STAIR_DIRS := {"E": "px", "W": "nx", "S": "ny", "N": "py"}  # (the sheet is in Blender axes: y = -v)
 
 
 ## The kit v4 stair pieces of a flight ([[cell, id], ...]), [] when kit v4 or a piece is missing: wood in timber and
-## log buildings, stone in the others; a 3-cell flight is bottom, mid, top, a 2-cell one 2bottom, 2top.
+## log buildings, stone in the others; a turning stair is foot, turn, head of stairs4_l, a straight 3-cell flight bottom, mid,
+## top, a 2-cell one 2bottom, 2top ([[cell, id, sheet], ...]).
 static func flight_pieces(b: Dictionary, flight: Dictionary) -> Array:
 	if flight.is_empty() or not BuildingKit.k4_on():
 		return []
 	var cells: Array = flight["cells"]
 	var dn := String(STAIR_DIRS.get(String(flight.get("dir", "")), ""))
-	var names: Array = ["bottom", "mid", "top"] if cells.size() == 3 else (["2bottom", "2top"] if cells.size() == 2 else [])
-	if dn == "" or names.is_empty():
-		return []
 	var style := String(BuildingKit.look(b).get("k4", ""))
 	var kind := "wood" if style in ["timber", "log", ""] else "stone"
 	var out: Array = []
+	if flight.has("turn"):
+		# the turning stair (stairs4_l, owner 2026-12-20): foot, turn, head; l when the head climbs d turned left in the
+		# sheet's Blender axes (y = -v), i.e. t = (d.y, -d.x) in the game's
+		if cells.size() != 3 or dn == "":
+			return []
+		var dv: Vector2i = Interiors.DIR_VEC.get(String(flight["dir"]), Vector2i.ZERO)
+		var tv: Vector2i = Interiors.DIR_VEC.get(String(flight["turn"]), Vector2i.ZERO)
+		var tn := "l" if tv == Vector2i(dv.y, -dv.x) else "r"
+		var parts := ["foot", "turn", "head"]
+		for i in 3:
+			var lid := "stairL_%s_%s_%s_%s" % [kind, dn, tn, parts[i]]
+			if not BuildingKit.has_piece(BuildingKit.K4 + "stairs4_l", lid):
+				return []
+			out.append([cells[i], lid, "stairs4_l"])
+		return out
+	var names: Array = ["bottom", "mid", "top"] if cells.size() == 3 else (["2bottom", "2top"] if cells.size() == 2 else [])
+	if dn == "" or names.is_empty():
+		return []
 	for i in cells.size():
 		var id := "stair_%s_%s_%s" % [kind, dn, names[i]]
 		if not BuildingKit.has_piece(BuildingKit.K4 + "stairs4", id):
 			return []
-		out.append([cells[i], id])
+		out.append([cells[i], id, "stairs4"])
 	return out
 
 
@@ -677,9 +693,9 @@ func _flight_kit(flight: Dictionary, rows: Dictionary) -> bool:
 		return false
 	for e: Array in ps:
 		var c: Vector2i = e[0]
-		if mode == "occluded" and String(e[1]).ends_with("top") and ps.size() > 1:
+		if mode == "occluded" and (String(e[1]).ends_with("top") or String(e[1]).ends_with("head")) and ps.size() > 1:
 			continue  # (a building cut low hides the upper steps, as it hides everything above its stubs)
-		var m := BuildingKit.meta({"sheet": BuildingKit.K4 + "stairs4", "id": e[1]})
+		var m := BuildingKit.meta({"sheet": BuildingKit.K4 + String(e[2]), "id": e[1]})
 		var tex := BuildingKit.page(m)
 		if tex == null:
 			return false

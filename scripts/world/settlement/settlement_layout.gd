@@ -2862,7 +2862,13 @@ func _make_shapes(scfg: Dictionary) -> void:
 		rng.seed = hash([seed_value, "shape", int(b.id), b.rect])
 		if rng.randf() >= chance:
 			continue
-		var made := BuildingShape.make(Rect2i(b.rect), DIR_NAMES.find(String(b.facing)), allowed, rng)
+		var fits := Callable()
+		if BuildingShape.layout_version >= int(scfg.get("stair_fit_version", 8)) and int(b.stories) >= 2:
+			fits = func(m: Dictionary) -> bool:  # (owner 2026-12-20: every two-storey building fits the turning corner stair)
+				var t := {"rect": Rect2i(b.rect), "door": b.door, "facing": String(b.facing)}
+				t.merge(m, true)
+				return InteriorLayout.turn_stair_fits(t)
+		var made := BuildingShape.make(Rect2i(b.rect), DIR_NAMES.find(String(b.facing)), allowed, rng, Vector2i(-1, -1), true, fits)
 		if made.is_empty():
 			continue
 		for k in made:

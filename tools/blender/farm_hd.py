@@ -77,6 +77,9 @@ class Farm:
         without fruit, mature = with fruit. single: one plant (one seed) in the middle of the patch."""
         self.crop, self.cu, self.cv, self.stage, self.seed, self.single = crop, cu, cv, stage, seed, single
         self.s = self.STAGES.index(stage)
+        self.tile = False          # one plant filling one map tile (farm_plants.py): no field-edge thinning, no mulch
+        self.soil = "field"        # field | desert_field: the tilled ground drawn under the plants
+        self.desert = False
         self.spec = CROPS[crop]
         self.sp = 1.0 / self.spec["rows"]
         self.B = G.Batches()
@@ -115,8 +118,12 @@ class Farm:
         Z = self.soil_h(X, Y)
         top = self.spec["ridge"] + self.spec.get("hill", 0.0) + 0.02
         t = np.clip(Z / max(top, 0.02), 0, 1)
-        C = G.mix_cols(PAL["soil_wet"], PAL["soil_dry"], 0.15 + 0.85 * t) if hasattr(G, "mix_cols") else \
-            PAL["soil_wet"][None, None, :] + (PAL["soil_dry"] - PAL["soil_wet"])[None, None, :] * (0.15 + 0.85 * t)[..., None]
+        lo_c, hi_c = (lin("#a77c4e"), lin("#dcb985")) if self.desert else (PAL["soil_wet"], PAL["soil_dry"])
+        C = lo_c[None, None, :] + (hi_c - lo_c)[None, None, :] * (0.15 + 0.85 * t)[..., None]
+        if self.desert:     # a dry crust: thin dark cracks across the ridges
+            Xc, Yc = X * 9.0, Y * 9.0
+            crack = np.abs(np.sin(Xc + 1.7 * np.sin(Yc * 0.9)) * np.sin(Yc + 1.3 * np.sin(Xc * 1.1)))
+            C = C * (1 - 0.35 * (crack < 0.06)[..., None])
         self.B.grid("soil", X, Y, Z, C)
         A = self.cu * self.cv
         # clods: lumps of soil on the ridges
@@ -217,7 +224,7 @@ class Farm:
             lean = R.normal(0, 0.045, (n, 2)) + np.array([0.02, -0.02])
         z0 = self.gz(u, v) - 0.01
         H = (0.8 if barley else 0.95) * R.uniform(0.86, 1.06, n) * (0.3, 0.85, 1.0)[st]
-        if not self.single:     # edge plants a little shorter: the field reads as a crop, not a hedge
+        if not self.single and not self.tile:     # edge plants a little shorter: the field reads as a crop, not a hedge
             e = np.clip(np.minimum.reduce([u, self.cu - u, v, self.cv - v]) / 0.3, 0, 1)
             H *= 0.82 + 0.18 * e
         if st < 2:
@@ -382,12 +389,13 @@ class Farm:
 
     # ------------------------------------------------------------------------------------------------- tomatoes --
     def tomatoes(self):
-        self.mulch(0.33)
+        if not self.tile:
+            self.mulch(0.33)
         for (u, v, a, s) in self.spots(2):
             r = self.rng(41, a, s)
             u = u + (0 if self.single else r.uniform(-0.03, 0.03))
             z0 = float(self.gz(u, v))
-            sc = (0.42, 0.78, 1.0)[self.s]
+            sc = (0.42, 0.78, 1.0)[self.s] * (1.22 if self.tile else 1.0)
             # the stake, a split cane a little out of true, as tall as the grown plant from the day it goes in
             st = np.array([u + 0.035, v + 0.03, z0 - 0.05])
             stt = st + np.array([r.normal(0, 0.012), r.normal(0, 0.012), 1.32])
@@ -477,12 +485,12 @@ class Farm:
             z0 = float(self.gz(u, v))
             sub = G.Batches()
             self.potato_bush(sub, r, u, v, z0)
-            sc = ((0.38, 0.38, 0.34), (1.0, 1.0, 1.0), (0.95, 0.95, 0.72))[self.s]
+            sc = np.array(((0.38, 0.38, 0.34), (1.0, 1.0, 1.0), (0.95, 0.95, 0.72))[self.s]) * (1.75 if self.tile else 1.0)
             self.grow(sub, u, v, z0, sc)
             if self.s == 2:   # ready to lift: tubers showing round the foot of the dying-back bush
                 nt = r.integers(4, 7)
                 ang = r.uniform(0, 6.3, nt)
-                rr = r.uniform(0.14, 0.24, nt)
+                rr = r.uniform(0.14, 0.24, nt) * (1.6 if self.tile else 1.0)
                 tx, ty = u + np.cos(ang) * rr, v + np.sin(ang) * rr
                 tz = self.gz(tx, ty) + 0.008
                 sz = r.uniform(0.032, 0.045, nt)
@@ -544,7 +552,7 @@ class Farm:
             z0 = float(self.gz(u, v))
             sub = G.Batches()
             self.cotton_bush(sub, r, u, v, z0)
-            self.grow(sub, u, v, z0, (0.36, 0.82, 1.0)[self.s])
+            self.grow(sub, u, v, z0, (0.36, 0.82, 1.0)[self.s] * (1.25 if self.tile else 1.0))
 
     def cotton_bush(self, B, r, u, v, z0):
         """One cotton plant as one bush: a woody stem, branches longest at mid height (an egg shape), leaves all
@@ -634,8 +642,8 @@ class Farm:
 
     def tree(self, r, base, kind, c):
         B = self.B
-        # mulch ring
-        n = 260
+        # mulch ring (not on a tree's own sprite: the model carries no ground)
+        n = 0 if self.tile else 260
         ang, rad = r.uniform(0, 6.3, n), 0.5 * np.sqrt(r.uniform(0, 1, n))
         T = np.stack([base[0] + np.cos(ang) * rad, base[1] + np.sin(ang) * rad, base[2] + r.uniform(0, 0.012, n)], 1)
         f = np.stack([np.cos(a2 := r.uniform(0, 6.3, n)), np.sin(a2), r.uniform(-0.05, 0.1, n)], 1)
@@ -719,7 +727,7 @@ class Farm:
             B.inst("peach", tpl, G.rot_z(r.uniform(0, 6.3, nf)), fp, np.stack([rad, rad, rad], 1), jit(r, c["fruit"], nf, 0.06))
         B.tubes("stem", np.stack([fp + np.array([0, 0, c["fr"] * 0.8]), fp + np.array([0, 0, c["fr"] * 1.6])], 1), 0.003,
                 PAL["bark"], sides=3)
-        n2 = 6     # windfalls
+        n2 = 0 if self.tile else 6     # windfalls
         ang, rad2 = r.uniform(0, 6.3, n2), r.uniform(0.25, 0.75, n2)
         wx, wy = base[0] + np.cos(ang) * rad2, base[1] + np.sin(ang) * rad2
         wp = np.stack([wx, wy, self.gz(wx, wy) + c["fr"] * 0.75], 1)

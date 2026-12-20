@@ -128,13 +128,25 @@ def materials():
         "wire": _mat("f_wire", rough=0.35, metal=0.8, noise=0.05),
         "cone": _mat("f_cone", rough=0.6, trans=0.35, noise=0.08, sheen=0.2),
         "tuber": _mat("f_tuber", rough=0.75, bump=0.3, bump_scale=300, noise=0.12, sss=0.1),
+        "mud": _mat("f_mud", rough=0.25, noise=0.2, noise_scale=10, spec=0.6),
+        "garlic": _mat("f_garlic", rough=0.45, sheen=0.4, sss=0.2, noise=0.05),
+        "mushroom": _mat("f_mushroom", rough=0.6, sss=0.2, noise=0.08, bump=0.15, bump_scale=300),
+        "morel": _mat("f_morel", rough=0.8, bump=0.8, bump_scale=220, noise=0.15, noise_scale=80),
+        "velvet": _mat("f_velvet", rough=0.75, sheen=0.8, trans=0.15, noise=0.08),
+        "fleshy": _mat("f_fleshy", rough=0.4, coat=0.25, sss=0.15, noise=0.08, noise_scale=40),
+        "spine": _mat("f_spine", rough=0.5, noise=0.0),
+        "cocoon": _mat("f_cocoon", rough=0.85, sheen=0.9, sss=0.35, noise=0.04, bump=0.2, bump_scale=500),
+        "moss": _mat("f_moss", rough=0.7, sheen=0.3, trans=0.25, noise=0.15, noise_scale=120),
     }
 
 
-def render(scene, mats, crop, cu, cv, samples, ss, tmp, lawn, stage="mature", single=False, zoom=1):
+def render(scene, mats, crop, cu, cv, samples, ss, tmp, lawn, stage="mature", single=False, zoom=1, batches=None):
     t0 = time.time()
-    F = FH.Farm(crop, cu, cv, stage=stage, single=single)
-    B = F.build(lawn=lawn)
+    if batches is not None:
+        B = batches
+    else:
+        F = FH.Farm(crop, cu, cv, stage=stage, single=single)
+        B = F.build(lawn=lawn)
     st = B.stats()
     lo, hi = B.bounds()
     objs = B.build(mats, prefix=crop)

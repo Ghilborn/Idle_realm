@@ -75,7 +75,7 @@ def grid_quads(nu, nv, o=0):
     return np.stack([a, a + nv, a + nv + 1, a + 1], -1).reshape(-1, 4)
 
 
-def leaf(shape="ovate", nu=7, nv=5, droop=0.25, fold=0.12, curl=0.0, serr=0.0, seed=0):
+def leaf(shape="ovate", nu=7, nv=5, droop=0.25, fold=0.12, curl=0.0, serr=0.0, seed=0, veins=0.0, tears=0):
     """A leaf blade 1 long (x), width from the shape's profile (y), bent down along its length (droop), folded up
     along the midrib (fold), tips curled (curl). Colour factor: darker at the base, a lighter midrib."""
     prof = {
@@ -85,6 +85,8 @@ def leaf(shape="ovate", nu=7, nv=5, droop=0.25, fold=0.12, curl=0.0, serr=0.0, s
         "blade": lambda t: 0.09 * (1 - t ** 1.6) * np.clip(t * 8, 0, 1) + 0.01,
         "broad": lambda t: 0.85 * np.sin(np.pi * np.clip(t, 0, 1) ** 0.65) ** 0.8,
         "heart": lambda t: 0.8 * np.sin(np.pi * np.clip(0.08 + 0.92 * t, 0, 1) ** 0.75) ** 0.7,
+        "oblong": lambda t: 0.34 * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.22,
+        "paddle": lambda t: 0.66 * np.sin(np.pi * np.clip(t, 0, 1) ** 0.85) ** 0.55,
     }[shape]
     t = np.linspace(0, 1, nu)
     s = np.linspace(-1, 1, nv)
@@ -97,17 +99,32 @@ def leaf(shape="ovate", nu=7, nv=5, droop=0.25, fold=0.12, curl=0.0, serr=0.0, s
     z = -droop * T ** 2 + fold * np.abs(S) * w + curl * np.abs(S) ** 3 * w
     V = np.stack([x, y, z], -1).reshape(-1, 3)
     shade = (0.78 + 0.22 * T) * (1.0 + 0.18 * (np.abs(S) < 0.3))
+    if veins:   # fine side veins running out from the midrib (banana, skunk cabbage): light and dark stripes
+        shade = shade * (1 + veins * np.sin(T * 70 + np.abs(S) * 6))
     C = np.repeat(shade.reshape(-1, 1), 3, 1)
-    return Tpl(V, grid_quads(nu, nv), None, C)
+    Q = grid_quads(nu, nv)
+    if tears:   # wind tears: slots cut in from the edge towards the midrib
+        R = np.random.default_rng(seed + 11)
+        i = np.arange(nu - 1).repeat(nv - 1)
+        j = np.tile(np.arange(nv - 1), nu - 1)
+        drop = np.zeros(len(Q), bool)
+        for k in range(tears):
+            ti = R.integers(2, nu - 3)
+            side = R.integers(2)
+            depth = R.integers(1, (nv - 1) // 2)
+            cols = np.arange(depth) if side == 0 else np.arange(nv - 1 - depth, nv - 1)
+            drop |= (i == ti) & np.isin(j, cols)
+        Q = Q[~drop]
+    return Tpl(V, Q, None, C)
 
 
-def lobed(n_lobes=3, depth=0.45, rings=4, n_ang=None, droop=0.15, cup=0.12, spread=1.0):
+def lobed(n_lobes=3, depth=0.45, rings=6, n_ang=None, droop=0.15, cup=0.12, spread=1.0):
     """A palmate leaf (hops 3 lobes, grape and cotton 5): a fan of `n_ang` spokes, radius 1 at the lobe tips, notched
     between them; the stalk at the origin, the leaf along +x."""
     n_ang = n_ang or n_lobes * 6 + 1
     a = np.linspace(-spread * np.pi * 0.78, spread * np.pi * 0.78, n_ang)
     lob = np.abs(np.cos(a * n_lobes / (2 * 0.78 * spread)))
-    R = (1 - depth) + depth * lob ** 0.6
+    R = (1 - depth) + depth * lob ** 1.8       # pointed lobes (hops, grapes, cotton)
     R *= 0.75 + 0.25 * np.cos(a * 0.5)
     r = np.linspace(0, 1, rings + 1)[1:]
     RR = r[:, None] * R[None, :]
@@ -121,7 +138,9 @@ def lobed(n_lobes=3, depth=0.45, rings=4, n_ang=None, droop=0.15, cup=0.12, spre
             a0 = 1 + i * n_ang + j
             Q.append([a0, a0 + 1, a0 + n_ang + 1, a0 + n_ang])
     T = [[0, 1 + j + 1, 1 + j] for j in range(n_ang - 1)]
-    sh = np.concatenate([[0.8], np.repeat(0.82 + 0.18 * r, n_ang)])
+    # lighter main veins out to each lobe's tip, darker blade between, a little lighter at the rim
+    vein = np.tile(lob ** 14, rings)
+    sh = np.concatenate([[0.8], np.repeat(0.84 + 0.14 * r, n_ang) * (1 + 0.16 * vein) * (0.94 + 0.06 * np.tile(np.abs(np.sin(a * 23)), rings))])
     return Tpl(V, Q, T, np.repeat(sh[:, None], 3, 1))
 
 
@@ -328,3 +347,43 @@ def absorb(dst, src, scale=1.0, about=(0.0, 0.0, 0.0)):
     for m, lst in src.parts.items():
         for (v, q, t, c) in lst:
             dst.parts.setdefault(m, []).append(((v - a) * s + a, q, t, c))
+
+
+def lathe(profile, n=14, wave=0.0, waves=7, seed=0):
+    """A surface of revolution about +z from a profile [(r, z), ...] (bottom to top); `wave` ruffles the radius of
+    the rings in proportion to r (a chanterelle's wavy rim). Colour factor rises with z."""
+    pr = np.asarray(profile, np.float64)
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    R = np.random.default_rng(seed)
+    ph = R.uniform(0, 6.3)
+    rr = pr[:, 0:1] * (1 + wave * (pr[:, 0:1] / (pr[:, 0].max() + 1e-9)) ** 2 * np.sin(waves * a[None, :] + ph))
+    V = np.stack([rr * np.cos(a)[None, :], rr * np.sin(a)[None, :], np.repeat(pr[:, 1:2], n, 1)], -1).reshape(-1, 3)
+    m = len(pr)
+    Q = []
+    for i in range(m - 1):
+        for j in range(n):
+            a0, a1 = i * n + j, i * n + (j + 1) % n
+            Q.append([a0, a1, a1 + n, a0 + n])
+    z = V[:, 2]
+    C = np.repeat((0.8 + 0.2 * (z - z.min()) / (np.ptp(z) + 1e-9))[:, None], 3, 1)
+    return Tpl(V, Q, None, C)
+
+
+def fleshy(width=0.22, thick=0.09, recurve=0.15, n=10):
+    """A thick tapering succulent leaf along +x (length 1): lens-shaped in section, curving up towards the tip."""
+    t = sphere(n, 8)
+    V = t.V.copy()
+    s = (V[:, 0] + 1) / 2                                   # 0 at the base, 1 at the tip
+    V[:, 0] = s
+    V[:, 1] *= width * (1 - s) ** 0.75 + 0.004
+    V[:, 2] = V[:, 2] / max(np.abs(t.V[:, 2]).max(), 1e-9) * thick * (1 - s) ** 0.6 + recurve * s ** 2
+    return Tpl(V, t.Q, t.T, t.C)
+
+
+def rotate_z(batches, angle, about):
+    """Turn every part of Batches about a vertical axis through `about` (a plant's second facing)."""
+    c, s_ = math.cos(angle), math.sin(angle)
+    M = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]], np.float32)
+    a = np.asarray(about, np.float32)
+    for m, lst in batches.parts.items():
+        batches.parts[m] = [(((v - a) @ M.T) + a, q, t, col) for (v, q, t, col) in lst]

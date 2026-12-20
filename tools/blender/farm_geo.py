@@ -62,11 +62,14 @@ def rot_axis(axis, a):
 # Templates: (V (n, 3), Q quads (m, 4), T tris (t, 3), C vertex colour factor (n, 3))
 # ---------------------------------------------------------------------------------------------------------------
 class Tpl:
-    def __init__(self, V, Q=None, T=None, C=None):
+    """U: the leaf surface coordinates per vertex (u along the leaf 0..1, v across it -1..1, k = 1 on a leaf, 0
+    elsewhere), which the leaf material draws its midrib, side veins and rim from (farm_hd_render)."""
+    def __init__(self, V, Q=None, T=None, C=None, U=None):
         self.V = np.asarray(V, np.float64)
         self.Q = np.zeros((0, 4), np.int64) if Q is None else np.asarray(Q, np.int64)
         self.T = np.zeros((0, 3), np.int64) if T is None else np.asarray(T, np.int64)
         self.C = np.ones_like(self.V) if C is None else np.asarray(C, np.float64)
+        self.U = np.zeros_like(self.V) if U is None else np.asarray(U, np.float64)
 
 
 def grid_quads(nu, nv, o=0):
@@ -115,7 +118,8 @@ def leaf(shape="ovate", nu=7, nv=5, droop=0.25, fold=0.12, curl=0.0, serr=0.0, s
             cols = np.arange(depth) if side == 0 else np.arange(nv - 1 - depth, nv - 1)
             drop |= (i == ti) & np.isin(j, cols)
         Q = Q[~drop]
-    return Tpl(V, Q, None, C)
+    U = np.stack([T, S, np.ones_like(T)], -1).reshape(-1, 3)
+    return Tpl(V, Q, None, C, U)
 
 
 def lobed(n_lobes=3, depth=0.45, rings=6, n_ang=None, droop=0.15, cup=0.12, spread=1.0):
@@ -141,7 +145,10 @@ def lobed(n_lobes=3, depth=0.45, rings=6, n_ang=None, droop=0.15, cup=0.12, spre
     # lighter main veins out to each lobe's tip, darker blade between, a little lighter at the rim
     vein = np.tile(lob ** 14, rings)
     sh = np.concatenate([[0.8], np.repeat(0.84 + 0.14 * r, n_ang) * (1 + 0.16 * vein) * (0.94 + 0.06 * np.tile(np.abs(np.sin(a * 23)), rings))])
-    return Tpl(V, Q, T, np.repeat(sh[:, None], 3, 1))
+    # leaf coordinates: along = the radius, across = the distance from the nearest main vein (0 on it, 1 at a notch)
+    va = 1 - lob
+    U = np.concatenate([[[0.0, 0.0, 1.0]], np.stack([np.repeat(r, n_ang), np.tile(va, rings), np.ones(rings * n_ang)], -1)])
+    return Tpl(V, Q, T, np.repeat(sh[:, None], 3, 1), U)
 
 
 def sphere(nu=8, nv=6, squash=1.0, dimple=0.0, blush=None):
@@ -200,10 +207,12 @@ class Batches:
     def __init__(self):
         self.parts = {}
 
-    def _add(self, mat, V, Q, T, C):
+    def _add(self, mat, V, Q, T, C, U=None):
         lst = self.parts.setdefault(mat, [])
-        lst.append((np.asarray(V, np.float32).reshape(-1, 3), np.asarray(Q, np.int64).reshape(-1, 4),
-                    np.asarray(T, np.int64).reshape(-1, 3), np.asarray(C, np.float32).reshape(-1, 3)))
+        V = np.asarray(V, np.float32).reshape(-1, 3)
+        U = np.zeros_like(V) if U is None else np.asarray(U, np.float32).reshape(-1, 3)
+        lst.append((V, np.asarray(Q, np.int64).reshape(-1, 4),
+                    np.asarray(T, np.int64).reshape(-1, 3), np.asarray(C, np.float32).reshape(-1, 3), U))
 
     def tubes(self, mat, P, R, col, sides=4, cap=False):
         """N tubes along polylines P (N, K, 3) with radii R (N, K) and colours col ((3,), (N, 3) or (N, K, 3))."""
@@ -264,11 +273,13 @@ class Batches:
         elif col.ndim == 2:
             col = np.broadcast_to(col[:, None, :], (N, K, 3))
         C = np.stack([col * 0.94, col * 1.08, col * 0.94], 2)
+        uu = np.broadcast_to(np.linspace(0, 1, K)[None, :, None], (N, K, 3))
+        U = np.stack([np.stack([uu[..., 0], np.full((N, K), v), np.ones((N, K))], -1) for v in (-1.0, 0.0, 1.0)], 2)
         k, s = np.meshgrid(np.arange(K - 1), np.arange(2), indexing="ij")
         a0 = k * 3 + s
         q = np.stack([a0, a0 + 3, a0 + 4, a0 + 1], -1).reshape(-1, 4)
         off = (np.arange(N) * K * 3)[:, None, None]
-        self._add(mat, V.reshape(-1, 3), (q[None] + off).reshape(-1, 4), np.zeros((0, 3)), C.reshape(-1, 3))
+        self._add(mat, V.reshape(-1, 3), (q[None] + off).reshape(-1, 4), np.zeros((0, 3)), C.reshape(-1, 3), U.reshape(-1, 3))
 
     def inst(self, mat, tpl, M, T, S, tint):
         """N copies of tpl: world = M @ (local * S) + T; colour = tpl.C * tint."""
@@ -286,7 +297,8 @@ class Batches:
         off = (np.arange(N) * nv)[:, None, None]
         Q = (tpl.Q[None] + off).reshape(-1, 4) if len(tpl.Q) else np.zeros((0, 4))
         Tr = (tpl.T[None] + off).reshape(-1, 3) if len(tpl.T) else np.zeros((0, 3))
-        self._add(mat, V.reshape(-1, 3), Q, Tr, C.reshape(-1, 3))
+        U = np.broadcast_to(tpl.U[None], (N,) + tpl.U.shape)
+        self._add(mat, V.reshape(-1, 3), Q, Tr, C.reshape(-1, 3), U.reshape(-1, 3))
 
     def grid(self, mat, X, Y, Z, C):
         """A height field mesh: X, Y, Z, C on an (nu, nv) grid."""
@@ -306,10 +318,11 @@ class Batches:
         import bpy
         objs = []
         for m, lst in self.parts.items():
-            V, F, C, o = [], [], [], 0
-            for (v, q, t, c) in lst:
+            V, F, C, UU, o = [], [], [], [], 0
+            for (v, q, t, c, u) in lst:
                 V.append(v)
                 C.append(c)
+                UU.append(u)
                 F.append((q + o, t + o))
                 o += len(v)
             V = np.concatenate(V)
@@ -330,6 +343,8 @@ class Batches:
             me.update(calc_edges=True)
             at = me.attributes.new("Col", "FLOAT_COLOR", "POINT")
             at.data.foreach_set("color", np.concatenate([C, np.ones((len(C), 1), np.float32)], 1).reshape(-1))
+            lu = me.attributes.new("LUV", "FLOAT_VECTOR", "POINT")
+            lu.data.foreach_set("vector", np.concatenate(UU).astype(np.float32).reshape(-1))
             me.materials.append(mats[m])
             if m not in ("soil", "lawn"):
                 me.shade_smooth() if hasattr(me, "shade_smooth") else None
@@ -345,8 +360,8 @@ def absorb(dst, src, scale=1.0, about=(0.0, 0.0, 0.0)):
     s = np.broadcast_to(np.asarray(scale, np.float32), (3,))
     a = np.asarray(about, np.float32)
     for m, lst in src.parts.items():
-        for (v, q, t, c) in lst:
-            dst.parts.setdefault(m, []).append(((v - a) * s + a, q, t, c))
+        for (v, q, t, c, u) in lst:
+            dst.parts.setdefault(m, []).append(((v - a) * s + a, q, t, c, u))
 
 
 def lathe(profile, n=14, wave=0.0, waves=7, seed=0):
@@ -386,4 +401,4 @@ def rotate_z(batches, angle, about):
     M = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]], np.float32)
     a = np.asarray(about, np.float32)
     for m, lst in batches.parts.items():
-        batches.parts[m] = [(((v - a) @ M.T) + a, q, t, col) for (v, q, t, col) in lst]
+        batches.parts[m] = [(((v - a) @ M.T) + a, q, t, col, u) for (v, q, t, col, u) in lst]

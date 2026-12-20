@@ -21,6 +21,8 @@ import farm_plants as FP  # noqa: E402
 
 
 def jobs():
+    """(name, stage, facing): split plants (FP.SPLIT) render once as "mature" and write the plant (as maturing),
+    the fruit sprite and both together."""
     out = []
     for name, (group, label, cells, ground) in FP.PLANTS.items():
         if group == "field":
@@ -29,13 +31,23 @@ def jobs():
             out.append((name, "young", 0))
         elif name == "sapling":
             out += [(name, "young", 0), (name, "young", 1)]
+        elif name in FP.SPLIT:
+            fac = (0, 1) if group == "fruit" else (0,)
+            if name == "banana":
+                out += [(name, "young", f) for f in fac]
+            out += [(name, "mature", f) for f in fac]
         elif group in ("grass", "crop"):
             out += [(name, "maturing", 0), (name, "mature", 0)]
-        elif group == "fruit":
-            out += [(name, st, f) for st in ("maturing", "mature") for f in (0, 1)]
         else:
             out.append((name, "mature", 0))
     return out
+
+
+def save(out, tag, img, anc, meta):
+    from PIL import Image
+    Image.fromarray(np.clip(np.round(img * 255), 0, 255).astype(np.uint8), "RGBA").save(os.path.join(out, f"{tag}.png"))
+    json.dump(dict(meta, anchor=[float(anc[0]), float(anc[1])]), open(os.path.join(out, f"{tag}.json"), "w"))
+    print(f"saved {tag}", flush=True)
 
 
 def main():
@@ -48,18 +60,20 @@ def main():
     os.makedirs(out, exist_ok=True)
     scene = KR.setup(samples)
     mats = FR.materials()
-    tmp = os.path.join(out, "_tmp.png")
-    from PIL import Image
+    tmp = os.path.join(out, f"_tmp_{os.getpid()}.png")
     for (name, st, facing) in jobs():
         group, label, cells, ground = FP.PLANTS[name]
         if (only and name not in only) or (grp and group != grp):
             continue
-        tag = f"{name}_{st}" + (f"_f{facing}" if group in ("fruit",) or name == "sapling" else "")
+        fsuf = f"_f{facing}" if group in ("fruit",) or name == "sapling" else ""
+        tag = f"{name}_{st}" + fsuf
         zoom = 2 if cells == 1 else 1
         s2 = ss if zoom == 2 else max(2, ss - 1)
         try:
-            B = FP.Plant(name, st, facing).build()
-            r = FR.render(scene, mats, tag, cells, cells, samples, s2 - (s2 % zoom), tmp, 0.0, st, True, zoom, batches=B)
+            P = FP.Plant(name, st, facing)
+            B = P.build()
+            r = FR.render(scene, mats, tag, cells, cells, samples, s2 - (s2 % zoom), tmp, 0.0, st, True, zoom, batches=B,
+                          fruit=P.FR if P.split else None)
         except Exception as e:  # noqa: BLE001
             import traceback
             traceback.print_exc()
@@ -68,11 +82,12 @@ def main():
         if r is None:
             print(f"EMPTY {tag}", flush=True)
             continue
-        img, anc = r
-        Image.fromarray(np.clip(np.round(img * 255), 0, 255).astype(np.uint8), "RGBA").save(os.path.join(out, f"{tag}.png"))
-        json.dump({"anchor": [float(anc[0]), float(anc[1])], "cells": [cells, cells], "scale": 2.0, "zoom": zoom, "stage": st,
-                   "name": name, "facing": facing}, open(os.path.join(out, f"{tag}.json"), "w"))
-        print(f"saved {tag}", flush=True)
+        meta = {"cells": [cells, cells], "scale": 2.0, "zoom": zoom, "name": name, "facing": facing}
+        if isinstance(r, dict):     # plant (maturing), fruit sprite, both (mature): one anchor
+            for k, st2 in (("plant", "maturing"), ("fruit", "fruit"), ("mature", "mature")):
+                save(out, f"{name}_{st2}{fsuf}", r[k][0], r[k][1], dict(meta, stage=st2))
+        else:
+            save(out, tag, r[0], r[1], dict(meta, stage=st))
     if os.path.exists(tmp):
         os.remove(tmp)
 

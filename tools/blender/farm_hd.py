@@ -56,9 +56,10 @@ PAL = {k: lin(v) for k, v in dict(
     cotton_stem="#7a4e34", cotton_leaf="#4c7c30", cotton_red="#9a4a2c", boll="#f6f3ea", bract="#6e4c30",
     bark="#6e5a48", bark_dk="#4e3e30", apple_leaf="#46842e", apple="#c4261c", apple_yel="#d8b440",
     peach_leaf="#5a9a34", peach="#f2a05c", peach_red="#d2483a",
+    apple_hd="#e41e18", apple_hd_yel="#f4c428", peach_hd="#ffa43a", peach_hd_red="#ec3c2a",
     pole="#8e7356", wire="#6e6e6c",
-    hop_leaf="#3f7e2c", hop_cone="#cfe88a", hop_bine="#5a6e34",
-    post="#8a7a66", vine="#6e5238", grape_leaf="#4c8a2e", grape="#3a1846", grape_red="#7a2040",
+    hop_leaf="#3f7e2c", hop_cone="#bfe25e", hop_bine="#5a6e34",
+    post="#8a7a66", vine="#6e5238", grape_leaf="#4c8a2e", grape="#5e2290", grape_red="#7e2272",
 ).items()}
 
 
@@ -83,6 +84,22 @@ class Farm:
         self.spec = CROPS[crop]
         self.sp = 1.0 / self.spec["rows"]
         self.B = G.Batches()
+        self.split = False         # fruit drawn into self.FR (its own sprite over the plant: farm_plants.py)
+        self.FR = G.Batches()
+        self.fruit_to = None       # where a builder puts fruit while it draws into a sub-batch (scaled with the plant)
+
+    def fb(self, B):
+        """The batch a builder's fruit goes in: the fruit sprite's when the plant is split, else the plant's own."""
+        return self.fruit_to if (self.split and self.fruit_to is not None) else (self.FR if self.split else B)
+
+    def grow_split(self, fn, x, y, z, scale):
+        """Draw a plant into a sub-batch (its fruit into another) and scale both about its foot."""
+        sub, subf = G.Batches(), G.Batches()
+        self.fruit_to = subf
+        fn(sub)
+        self.fruit_to = None
+        G.absorb(self.B, sub, scale, (x, y, z))
+        G.absorb(self.FR, subf, scale, (x, y, z))
 
     def rng(self, *k):
         return np.random.default_rng([self.seed, sum(map(ord, self.crop))] + [abs(int(v)) for v in k])
@@ -396,6 +413,8 @@ class Farm:
             u = u + (0 if self.single else r.uniform(-0.03, 0.03))
             z0 = float(self.gz(u, v))
             sc = (0.42, 0.78, 1.0)[self.s] * (1.22 if self.tile else 1.0)
+            if self.split:
+                sc = 1.22
             # the stake, a split cane a little out of true, as tall as the grown plant from the day it goes in
             st = np.array([u + 0.035, v + 0.03, z0 - 0.05])
             stt = st + np.array([r.normal(0, 0.012), r.normal(0, 0.012), 1.32])
@@ -405,9 +424,7 @@ class Farm:
                 c = np.array([u, v, z0 + 1.18 * tz * sc])
                 ring = np.array([[c[0] + 0.018 + 0.032 * np.cos(q), c[1] + 0.015 + 0.028 * np.sin(q), c[2] + 0.004 * np.sin(2 * q)] for q in np.linspace(0, 6.3, 9)])
                 self.B.tubes("twine", ring[None], 0.004, PAL["twine"], sides=3)
-            sub = G.Batches()
-            self.tomato_plant(sub, r, u, v, z0)
-            self.grow(sub, u, v, z0, sc)
+            self.grow_split(lambda sub: self.tomato_plant(sub, r, u, v, z0), u, v, z0, sc)
 
     def tomato_plant(self, B, r, u, v, z0):
         st = self.s
@@ -416,12 +433,15 @@ class Farm:
         tt = np.linspace(0, 1, K)
         stem = np.stack([u + 0.02 * np.cos(tt * 9), v + 0.02 * np.sin(tt * 9), z0 + 1.18 * tt], 1)
         B.tubes("stem", stem[None], (0.012 - 0.006 * tt)[None], PAL["leaf"] * 0.75, sides=5)
-        # compound leaves: a stalk with 7 leaflets, 18 of them round and up the plant
-        for k in range(18):
-            ti = 0.08 + 0.88 * k / 18
+        # compound leaves: a stalk with 7 leaflets round and up the plant (owner round 4: bigger leaves, read when
+        # the game is zoomed out; fewer of them so the plant stays open)
+        big = 1.45 if self.split else 1.0
+        nlv = 16 if self.split else 18
+        for k in range(nlv):
+            ti = 0.08 + 0.88 * k / nlv
             p0 = stem[int(ti * (K - 1))]
             ang = k * 2.4 + r.uniform(-0.4, 0.4)
-            L = (0.28 - 0.1 * ti) * r.uniform(0.85, 1.15)
+            L = (0.28 - 0.1 * ti) * r.uniform(0.85, 1.15) * big
             d = np.array([np.cos(ang), np.sin(ang), 0.25])
             pts = np.array([p0 + d * L * q + np.array([0, 0, -0.12 * L * q * q]) for q in np.linspace(0, 1, 5)])
             B.tubes("stem", pts[None], 0.0045, PAL["leaf"] * 0.8, sides=3)
@@ -436,19 +456,28 @@ class Farm:
             B.inst("leaf", leaflet, G.frames(f), pos, np.stack([sz, sz * 0.9, sz], 1), jit(r, PAL["leaf"] * (0.85 + 0.3 * ti), 7, 0.1))
         if st == 0:
             return
+        FB = self.fb(B)
         # three trusses, two or three big fruit each (owner: fewer tomatoes, bigger); flowers and green fruit first
         for k in range(3):
             ti = (0.28, 0.45, 0.62)[k] + r.uniform(-0.04, 0.04)
             p0 = stem[int(ti * (K - 1))]
             ang = k * 2.1 + 0.6 + r.uniform(-0.3, 0.3)
             out = np.array([np.cos(ang), np.sin(ang), 0.0])
-            hang = p0 + out * 0.13 + np.array([0, 0, -0.03])
-            B.tubes("stem", np.array([[p0, (p0 + hang) / 2 + np.array([0, 0, 0.02]), hang]]), 0.004, PAL["leaf"] * 0.7, sides=3)
+            R0 = 0.085 if self.split else 0.054            # owner round 4: bigger tomatoes
+            reach = 0.13 + (0.1 if self.split else 0.0)
+            hang = p0 + out * reach + np.array([0, 0, -0.03])
+            B.tubes("stem", np.array([[p0, (p0 + hang) / 2 + np.array([0, 0, 0.02]), hang]]), 0.005, PAL["leaf"] * 0.7, sides=4)
             nf = 3 if (k == 0 or r.uniform() < 0.4) else 2
-            fp = hang[None, :] + np.stack([out[0] * 0.05 * np.arange(nf) + r.normal(0, 0.012, nf),
-                                           out[1] * 0.05 * np.arange(nf) + r.normal(0, 0.012, nf),
-                                           -0.06 - 0.045 * np.arange(nf)], 1)
-            if st == 1:
+            sp = R0 / 0.054
+            if self.split:      # a cluster: the fruit side by side round the truss's end, not strung down it
+                ca = r.uniform(0, 6.3) + np.arange(nf) * 2 * np.pi / nf
+                fp = hang[None, :] + np.stack([np.cos(ca) * R0 * 1.05, np.sin(ca) * R0 * 1.05,
+                                               -R0 * 1.25 - 0.3 * R0 * np.arange(nf)], 1)
+            else:
+                fp = hang[None, :] + np.stack([out[0] * 0.05 * sp * np.arange(nf) + r.normal(0, 0.012, nf),
+                                               out[1] * 0.05 * sp * np.arange(nf) + r.normal(0, 0.012, nf),
+                                               -0.06 * sp - 0.045 * sp * np.arange(nf)], 1)
+            if st == 1 and not self.split:
                 rad = r.uniform(0.03, 0.038, nf)
                 cols = np.tile(PAL["tomato_green"], (nf, 1))
                 up = np.tile([0, 0, 1.0], (nf, 1))
@@ -457,13 +486,15 @@ class Farm:
                 B.inst("petal", flower_template(5, pointed=True), G.frames(np.cross(fup, [0.3, 1.0, 0]), up=fup), fl,
                        np.full((2, 3), 0.024), jit(r, lin("#f2d43a"), 2, 0.05))
             else:
-                rad = r.uniform(0.05, 0.058, nf)
+                rad = r.uniform(0.92, 1.08, nf) * R0
                 ripe = r.uniform(size=nf)
                 cols = np.where((ripe < 0.8)[:, None], PAL["tomato"], PAL["tomato_or"])
             M = G.rot_z(r.uniform(0, 6.3, nf))
-            B.inst("fruit", G.sphere(14, 10, squash=0.84, dimple=0.12), M, fp, np.stack([rad, rad, rad], 1), cols * jit(r, np.ones(3), nf, 0.05))
-            B.inst("leaf", G.star(5, 0.3, 0.3), M, fp + np.array([0, 0, 1.0]) * rad[:, None] * 0.78, (rad * 0.75)[:, None] * np.ones(3),
+            FB.inst("fruit", TOMATO, M, fp, np.stack([rad, rad, rad], 1), cols * jit(r, np.ones(3), nf, 0.05))
+            FB.inst("leaf", G.star(5, 0.3, 0.3), M, fp + np.array([0, 0, 1.0]) * rad[:, None] * 0.74, (rad * 0.8)[:, None] * np.ones(3),
                    jit(r, PAL["calyx"], nf, 0.1))
+            FB.tubes("stem", np.stack([fp + np.array([0, 0, 1.0]) * rad[:, None] * 0.7, fp + np.array([0, 0, 1.0]) * rad[:, None] * 1.05], 1),
+                     0.004, PAL["calyx"], sides=4)
 
     def mulch(self, band):
         """Straw laid along the row, under the plants."""
@@ -486,8 +517,10 @@ class Farm:
             sub = G.Batches()
             self.potato_bush(sub, r, u, v, z0)
             sc = np.array(((0.38, 0.38, 0.34), (1.0, 1.0, 1.0), (0.95, 0.95, 0.72))[self.s]) * (1.75 if self.tile else 1.0)
+            if self.tile and self.s:      # owner round 4: one model for maturing and mature, only its colour turns
+                sc = np.full(3, 1.6)
             self.grow(sub, u, v, z0, sc)
-            if self.s == 2:   # ready to lift: tubers showing round the foot of the dying-back bush
+            if self.s == 2 and not self.tile:   # ready to lift: tubers showing round the foot of the dying-back bush
                 nt = r.integers(4, 7)
                 ang = r.uniform(0, 6.3, nt)
                 rr = r.uniform(0.14, 0.24, nt) * (1.6 if self.tile else 1.0)
@@ -502,10 +535,11 @@ class Farm:
         st = self.s
         leaflet = G.leaf("ovate", 6, 5, droop=0.15, fold=0.15)
         if st == 2:
-            lcols = [lin("#7c9a3a"), lin("#a8a446"), lin("#b89a4a"), lin("#5e8a34")]
+            lcols = [lin("#9aa23c"), lin("#c2ac42"), lin("#b8923e"), lin("#82983a")]     # dying back: ready to lift
         else:
-            lcols = [PAL["potato_leaf"], PAL["potato_leaf"] * 1.1, lin("#5a9a3a")]
-        nst = 13
+            lcols = [PAL["potato_leaf"], PAL["potato_leaf"] * 1.1, lin("#5a9a3a"), PAL["potato_leaf"] * 0.95]
+        nst = 10 if self.tile else 13
+        big = 1.3 if self.tile else 1.0                  # owner round 4: bigger leaves on a one-tile plant
         for k in range(nst):
             ang = k * 2.4 + r.uniform(-0.25, 0.25)
             el = r.uniform(0.35, 1.25)                    # elevation of the stem's tip over the crown
@@ -518,7 +552,7 @@ class Farm:
                 p0 = pts[1] + (tip - pts[1]) * (q - 0.5) * 2 if q > 0.5 else pts[0] + (pts[1] - pts[0]) * (q * 2)
                 la = ang + r.uniform(-0.9, 0.9)
                 d = np.array([np.cos(la), np.sin(la), 0.25])
-                Ll = r.uniform(0.15, 0.2)
+                Ll = r.uniform(0.15, 0.2) * big
                 side = np.cross(d, [0, 0, 1.0])
                 side /= np.linalg.norm(side) + 1e-9
                 qs = np.array([0.35, 0.35, 0.7, 0.7, 1.0])
@@ -529,7 +563,7 @@ class Farm:
                 sz = Ll * np.array([0.5, 0.5, 0.55, 0.55, 0.6]) * r.uniform(0.9, 1.1, 5)
                 lc = lcols[r.integers(len(lcols))]
                 B.inst("leaf", leaflet, G.frames(f), pos, np.stack([sz, sz * 0.85, sz], 1), jit(r, lc, 5, 0.1))
-        if st != 1:
+        if st != 1 or self.tile:
             return
         # flower clusters held above the leaves
         for k in range(r.integers(4, 7)):
@@ -550,9 +584,8 @@ class Farm:
         for (u, v, a, s) in self.spots(1):
             r = self.rng(61, a, s)
             z0 = float(self.gz(u, v))
-            sub = G.Batches()
-            self.cotton_bush(sub, r, u, v, z0)
-            self.grow(sub, u, v, z0, (0.36, 0.82, 1.0)[self.s] * (1.25 if self.tile else 1.0))
+            sc = 1.25 if self.split else (0.36, 0.82, 1.0)[self.s] * (1.25 if self.tile else 1.0)
+            self.grow_split(lambda sub: self.cotton_bush(sub, r, u, v, z0), u, v, z0, sc)
 
     def cotton_bush(self, B, r, u, v, z0):
         """One cotton plant as one bush: a woody stem, branches longest at mid height (an egg shape), leaves all
@@ -576,18 +609,24 @@ class Farm:
             B.tubes("wood", np.array([[p0, mid, e]]), np.array([[0.007, 0.005, 0.003]]), PAL["cotton_stem"] * 1.1, sides=4)
             ends += [mid + (e - mid) * 0.4, e]
             leaves += [(mid, ang), (e, ang), (p0 + (e - p0) * 0.3, ang)]
-        red = 0.0 if st < 2 else 0.18
+        red = 0.0 if (st < 2 or self.split) else 0.18
+        big = 1.35 if self.split else 1.0                 # owner round 4: bigger leaves, fewer of them
         for (p, ang) in leaves:
-            if st == 2 and r.uniform() < 0.15:
+            if (st == 2 or self.split) and r.uniform() < (0.35 if self.split else 0.15):
                 continue
             la = ang + r.uniform(-0.9, 0.9)
             d = np.array([np.cos(la), np.sin(la), 0.3])
             col = PAL["cotton_leaf"] if r.uniform() >= red else PAL["cotton_red"]
-            sz = r.uniform(0.2, 0.26)
+            sz = r.uniform(0.2, 0.26) * big
             B.inst("leaf", leaf, G.frames(d[None]), (p + np.array([0, 0, 0.015]))[None], np.array([[sz, sz, sz]]), jit(r, col, 1, 0.1))
         if st == 0:
             return
         ends = np.array(ends)
+        if self.split:      # fewer, bigger bolls on the outside of the bush
+            ctr = np.array([u, v, z0 + 0.5])
+            out = np.linalg.norm((ends - ctr) * np.array([1, 1, 0.6]), axis=1)
+            ends = ends[np.argsort(-out)[:16]]
+            ends = ends + G.unit(ends - ctr) * 0.03
         nb = len(ends)
         up = G.unit(np.stack([r.normal(0, 0.4, nb), r.normal(0, 0.4, nb), np.ones(nb)], 1))
         M = G.frames(np.cross(up, np.array([0.3, 1.0, 0])), up=up)
@@ -602,13 +641,16 @@ class Farm:
             B.inst("leaf", G.star(5, 0.45, 0.35), M[g], ends[g], np.full((g.sum(), 3), 0.03), jit(r, PAL["cotton_leaf"], g.sum(), 0.1))
             return
         # open boll: a dry brown star of bracts, four fluffy locks bulging out of it
-        B.inst("leaf_dry", G.star(5, 0.45, 0.45), M, ends, np.full((nb, 3), 0.03), jit(r, PAL["bract"], nb, 0.12))
+        FB = self.fb(B)
+        k = 1.7 if self.split else 1.0
+        FB.inst("leaf_dry", G.star(5, 0.45, 0.45), M, ends, np.full((nb, 3), 0.03 * k), jit(r, PAL["bract"], nb, 0.12))
+        lock = LOCK if self.split else G.sphere(8, 6)
         for q in range(4):
             ang = q * np.pi / 2 + 0.4
-            off = np.einsum("nij,j->ni", M, np.array([np.cos(ang) * 0.015, np.sin(ang) * 0.015, 0.016]))
-            rad = r.uniform(0.016, 0.021, nb)
-            B.inst("cotton", G.sphere(8, 6), np.repeat(np.eye(3)[None], nb, 0), ends + off,
-                   np.stack([rad, rad, rad * 1.1], 1), jit(r, PAL["boll"], nb, 0.03))
+            off = np.einsum("nij,j->ni", M, np.array([np.cos(ang) * 0.015, np.sin(ang) * 0.015, 0.016]) * k)
+            rad = r.uniform(0.016, 0.021, nb) * k
+            FB.inst("cotton", lock, G.frames(np.einsum("nij,j->ni", M, np.array([np.cos(ang), np.sin(ang), 0.6])), up=up), ends + off,
+                    np.stack([rad, rad, rad * 1.1], 1), jit(r, PAL["boll"], nb, 0.03))
 
     # --------------------------------------------------------------------------------------------- orchard trees --
     TREES = {
@@ -714,19 +756,40 @@ class Farm:
         if not nf:
             return
         # fruit, hanging on short stalks from the outer twigs
-        pick = r.integers(0, len(tips), nf)
-        fo = G.unit(tips[pick] - ctr + r.normal(0, 0.5, (nf, 3)) * np.array([1, 1, 0.3]))
-        fp = tips[pick] + fo * r.uniform(0.04, 0.16, (nf, 1)) + np.array([0, 0, -0.06])
+        FB = self.fb(B)
+        if self.split:      # owner round 4: much bigger, brighter fruit, out on the crown's surface where it shows
+            dd = np.linalg.norm((tips - ctr) * np.array([1, 1, 0.8]), axis=1)
+            outer = np.argsort(-dd)[:max(8, int(len(tips) * 0.6))]
+            pick = outer[r.permutation(len(outer))[:nf] % len(outer)] if nf <= len(outer) else outer[r.integers(0, len(outer), nf)]
+            fo = G.unit(tips[pick] - ctr + r.normal(0, 0.35, (nf, 3)) * np.array([1, 1, 0.3]))
+            fp = tips[pick] + fo * r.uniform(0.14, 0.24, (nf, 1)) + np.array([0, 0, -0.05])
+        else:
+            pick = r.integers(0, len(tips), nf)
+            fo = G.unit(tips[pick] - ctr + r.normal(0, 0.5, (nf, 3)) * np.array([1, 1, 0.3]))
+            fp = tips[pick] + fo * r.uniform(0.04, 0.16, (nf, 1)) + np.array([0, 0, -0.06])
         rad = c["fr"] * r.uniform(0.85, 1.1, nf)
         if kind == "apple":
-            cols = np.where((r.uniform(size=nf) < 0.82)[:, None], c["fruit"], PAL["apple_yel"])
-            tpl = G.sphere(12, 9, squash=0.9, dimple=0.18, blush=np.array([1.15, 0.9, 0.85]))
-            B.inst("fruit", tpl, G.rot_z(r.uniform(0, 6.3, nf)), fp, np.stack([rad, rad, rad], 1), cols * jit(r, np.ones(3), nf, 0.06))
+            fc, fy = (PAL["apple_hd"], PAL["apple_hd_yel"]) if self.split else (c["fruit"], PAL["apple_yel"])
+            cols = np.where((r.uniform(size=nf) < 0.85)[:, None], fc, fy)
+            tpl = G.sphere(16, 12, squash=0.9, dimple=0.2, blush=np.array([1.2, 0.85, 0.7]) if self.split else np.array([1.15, 0.9, 0.85]))
+            FB.inst("apple" if self.split else "fruit", tpl, G.rot_z(r.uniform(0, 6.3, nf)), fp, np.stack([rad, rad, rad], 1), cols * jit(r, np.ones(3), nf, 0.06))
         else:
-            tpl = G.sphere(12, 9, squash=0.95, dimple=0.12, blush=PAL["peach_red"] / PAL["peach"])
-            B.inst("peach", tpl, G.rot_z(r.uniform(0, 6.3, nf)), fp, np.stack([rad, rad, rad], 1), jit(r, c["fruit"], nf, 0.06))
-        B.tubes("stem", np.stack([fp + np.array([0, 0, c["fr"] * 0.8]), fp + np.array([0, 0, c["fr"] * 1.6])], 1), 0.003,
-                PAL["bark"], sides=3)
+            pc, pr = (PAL["peach_hd"], PAL["peach_hd_red"]) if self.split else (PAL["peach"], PAL["peach_red"])
+            tpl = PEACH if self.split else G.sphere(12, 9, squash=0.95, dimple=0.12, blush=pr / pc)
+            if self.split:
+                tpl = G.Tpl(tpl.V, tpl.Q, tpl.T, tpl.C * 1.0)
+                bl = np.clip(-(tpl.V[:, 0] + tpl.V[:, 1]) / 1.4 + 0.2 * tpl.V[:, 2] + 0.45, 0, 1)
+                tpl.C = tpl.C * (1 + (pr / pc - 1)[None, :] * bl[:, None] ** 0.8)
+            FB.inst("peach", tpl, G.rot_z(r.uniform(0, 6.3, nf)), fp, np.stack([rad, rad, rad], 1), jit(r, pc, nf, 0.06))
+        top = fp + np.array([0, 0, 1.0]) * rad[:, None] * 0.75
+        FB.tubes("bark", np.stack([top, top + np.array([0, 0, 1.0]) * (rad[:, None] * 0.55 + 0.02)], 1), 0.0045 if self.split else 0.003,
+                 PAL["bark"], sides=4)
+        if self.split:      # a leaf at each fruit's stalk
+            lf = G.leaf("ovate" if kind == "apple" else "lance", 7, 5, droop=0.25, fold=0.2)
+            a = r.uniform(0, 6.3, nf)
+            f = np.stack([np.cos(a), np.sin(a), np.full(nf, 0.3)], 1)
+            ls = c["lsz"] * 1.1
+            FB.inst("leaf", lf, G.frames(f), top + np.array([0, 0, 0.02]), np.full((nf, 3), ls), jit(r, c["lcol"], nf, 0.1))
         n2 = 0 if self.tile else 6     # windfalls
         ang, rad2 = r.uniform(0, 6.3, n2), r.uniform(0.25, 0.75, n2)
         wx, wy = base[0] + np.cos(ang) * rad2, base[1] + np.sin(ang) * rad2
@@ -752,18 +815,20 @@ class Farm:
             for pair in (0, np.pi):
                 la = k * 1.3 + pair + side_seed + r.uniform(-1.0, 1.0)
                 d = np.array([np.cos(la), np.sin(la), r.uniform(-0.7, 0.35)])
-                sz = r.uniform(0.2, 0.32) * (0.75 + 0.35 * q / max(reach, 0.3))
+                sz = r.uniform(0.2, 0.32) * (0.75 + 0.35 * q / max(reach, 0.3)) * (1.25 if self.split else 1.0)
                 p = p + r.normal(0, 0.025, 3)
                 B.inst("leaf", leaf, G.frames(d[None]), p[None], np.array([[sz, sz, sz]]), jit(r, PAL["hop_leaf"], 1, 0.12))
-            if self.s == 2 and q > 0.35 and r.uniform() < 0.8:
+            if self.s == 2 and q > 0.35 and r.uniform() < (0.55 if self.split else 0.8):
+                FB = self.fb(B)
                 la = k * 1.3 + 1.57 + side_seed
                 d = np.array([np.cos(la), np.sin(la), -0.2])
-                arm_end = p + d * 0.16
-                B.tubes("stem", np.array([[p, arm_end]]), 0.003, PAL["hop_bine"], sides=3)
-                nc = r.integers(3, 7)
-                cp = arm_end[None, :] + np.stack([r.normal(0, 0.025, nc), r.normal(0, 0.025, nc), -0.03 - r.uniform(0, 0.07, nc)], 1)
+                big = 1.6 if self.split else 1.0                      # owner round 4: bigger cones, fewer
+                arm_end = p + d * 0.16 * (1.25 if self.split else 1.0)
+                FB.tubes("stem", np.array([[p, arm_end]]), 0.003, PAL["hop_bine"], sides=3)
+                nc = r.integers(2, 4) if self.split else r.integers(3, 7)
+                cp = arm_end[None, :] + np.stack([r.normal(0, 0.025 * big, nc), r.normal(0, 0.025 * big, nc), -0.03 * big - r.uniform(0, 0.07 * big, nc)], 1)
                 M = G.frames(np.tile(np.array([[0, 0, -1.0]]), (nc, 1)) + r.normal(0, 0.15, (nc, 3)))
-                B.inst("cone", cone, M, cp, np.full((nc, 3), 0.07), jit(r, PAL["hop_cone"], nc, 0.08))
+                FB.inst("cone", cone, M, cp, np.full((nc, 3), 0.07 * big), jit(r, PAL["hop_cone"], nc, 0.08))
 
     def hops(self):
         B, H = self.B, 3.25
@@ -861,7 +926,8 @@ class Farm:
         tt = np.linspace(0, 1, K)
         trunk = np.stack([u + 0.03 * np.sin(tt * 5), v + 0.025 * np.cos(tt * 4), z0 - 0.03 + (wires[0] - z0 + 0.03) * tt], 1)
         B.tubes("bark", trunk[None], (0.04 - 0.012 * tt)[None], PAL["vine"], sides=7)
-        grow = 0.75 if st == 1 else 1.0
+        grow = 0.75 if (st == 1 and not self.split) else 1.0
+        big = 1.3 if self.split else 1.0
         for sd in (-1, 1):
             cs = np.linspace(0, 1, 8)
             cord = np.stack([u + sd * 0.5 * cs, v + 0.01 * np.sin(cs * 7), wires[0] + 0.01 + 0.015 * np.sin(cs * 9)], 1)
@@ -876,10 +942,20 @@ class Farm:
                     p = sh[int(q * 5)]
                     for pair in (-1, 1):
                         d = np.array([r.normal(0, 0.6), pair * 1.0, r.uniform(0.0, 0.5)])
-                        sz = r.uniform(0.21, 0.26)
+                        if self.split and r.uniform() < 0.3:
+                            continue
+                        sz = r.uniform(0.21, 0.26) * big
                         B.inst("leaf", leaf, G.frames(d[None]), (p + np.array([0, pair * 0.02, 0]))[None], np.array([[sz, sz, sz]]),
                                jit(r, PAL["grape_leaf"], 1, 0.14))
         # bunches hanging below the cordon: small and green while maturing, full and dark when ready
+        FB = self.fb(B)
+        if self.split and st == 2:          # owner round 4: big bright purple bunches, their own sprite
+            for k, (uu, sd) in enumerate(((u - 0.3, -1), (u + 0.05, -1), (u + 0.36, -1), (u - 0.1, 1), (u + 0.25, 1))):
+                rk = self.rng(95, k)
+                top = np.array([uu + rk.normal(0, 0.03), v + sd * 0.12, wires[0] - 0.05])
+                FB.tubes("wood", np.array([[top + np.array([0, -sd * 0.1, 0.1]), top + np.array([0, -sd * 0.03, 0.04]), top]]), 0.005, PAL["vine"], sides=4)
+                self.bunch(FB, rk, top, 0.3, 0.085, 0.019, PAL["grape"] if k != 3 else PAL["grape_red"])
+            return
         for k in range(4):
             uu = u + r.uniform(-0.42, 0.42)
             sd = r.choice([-1, 1])
@@ -895,6 +971,30 @@ class Farm:
             col = (PAL["grape"] if r.uniform() < 0.8 else PAL["grape_red"]) if st == 2 else lin("#8fb04a")
             B.inst("berry_bloom" if st == 2 else "fruit", G.sphere(8, 6), np.repeat(np.eye(3)[None], nb, 0), bp,
                    np.stack([rad, rad, rad * 1.1], 1), jit(r, col, nb, 0.08))
+
+    def bunch(self, B, r, top, ln, wid, rad, col):
+        """A grape bunch hanging from `top`: berries packed round a tapering cone (a shoulder near the top), on a
+        branched stalk, each berry a little oval."""
+        # rachis and its side branches
+        B.tubes("stem", np.array([[top, top + np.array([0, 0, -ln * 0.85])]]), 0.0045, lin("#7a8a3a"), sides=4)
+        pts = []
+        z = 0.0
+        while z < ln:
+            q = z / ln
+            w = wid * (1.0 - 0.75 * q) * (1.15 if q < 0.25 else 1.0)
+            n = max(3, int(2 * np.pi * w / (rad * 1.9)))
+            a = r.uniform(0, 6.3) + np.arange(n) * 2 * np.pi / n
+            rr = w * r.uniform(0.75, 1.0, n)
+            pts.append(np.stack([top[0] + np.cos(a) * rr, top[1] + np.sin(a) * rr, np.full(n, top[2] - rad - z) + r.normal(0, rad * 0.15, n)], 1))
+            if w > rad * 1.6:     # an inner ring, so the bunch is full, not hollow
+                m = max(2, n // 2)
+                a2 = r.uniform(0, 6.3) + np.arange(m) * 2 * np.pi / m
+                pts.append(np.stack([top[0] + np.cos(a2) * w * 0.45, top[1] + np.sin(a2) * w * 0.45, np.full(m, top[2] - rad - z - rad * 0.5)], 1))
+            z += rad * 1.55
+        bp = np.concatenate(pts)
+        nb = len(bp)
+        rr = rad * r.uniform(0.88, 1.1, nb)
+        B.inst("berry_bloom", GRAPE, G.rot_z(r.uniform(0, 6.3, nb)), bp, np.stack([rr, rr, rr * 1.12], 1), jit(r, col, nb, 0.1))
 
     def build(self, lawn=0.7):
         self.ground(lawn)
@@ -974,18 +1074,74 @@ def cone_template():
             V = V @ G.rot_axis(np.array([0, 1.0, 0]), -0.5).T
             V = V @ G.rot_axis(np.array([1.0, 0, 0]), a).T
             V += np.array([q - 0.1, np.cos(a) * w * 0.45, np.sin(a) * w * 0.45])
-            parts.append(G.Tpl(V, t.Q, None, np.ones_like(V) * (0.85 + 0.2 * q)))
+            parts.append(G.Tpl(V, t.Q, None, np.ones_like(V) * (0.85 + 0.2 * q), t.U))
     return merge(parts)
 
 
 def merge(tpls):
-    V, Q, T, C, o = [], [], [], [], 0
+    V, Q, T, C, U, o = [], [], [], [], [], 0
     for t in tpls:
         V.append(t.V)
         C.append(t.C)
+        U.append(t.U)
         if len(t.Q):
             Q.append(t.Q + o)
         if len(t.T):
             T.append(t.T + o)
         o += len(t.V)
-    return G.Tpl(np.concatenate(V), np.concatenate(Q) if Q else None, np.concatenate(T) if T else None, np.concatenate(C))
+    return G.Tpl(np.concatenate(V), np.concatenate(Q) if Q else None, np.concatenate(T) if T else None, np.concatenate(C), np.concatenate(U))
+
+
+def tomato_template():
+    """A ripe tomato: a squat ball with soft lobes round the shoulders, a dimple where the stalk was."""
+    t = G.sphere(24, 16, squash=0.82, dimple=0.12)
+    V = t.V.copy()
+    ph = np.arctan2(V[:, 1], V[:, 0])
+    top = np.clip(V[:, 2] / 0.82, 0, 1)
+    k = 1 + 0.06 * np.cos(5 * ph) * np.sin(np.pi * np.clip(top * 1.2, 0, 1))
+    V[:, :2] *= k[:, None]
+    C = np.ones_like(V) * (0.96 + 0.06 * np.cos(5 * ph)[:, None] * top[:, None])
+    return G.Tpl(V, t.Q, t.T, C)
+
+
+TOMATO = tomato_template()
+
+
+def lock_template():
+    """One lock of an open cotton boll: a soft ball, creased into lumps (the seeds inside the fibre)."""
+    t = G.sphere(16, 12)
+    V = t.V.copy()
+    R = np.random.default_rng(5)
+    ph, th = np.arctan2(V[:, 1], V[:, 0]), np.arccos(np.clip(V[:, 2], -1, 1))
+    k = 1 + 0.09 * np.sin(3 * ph + 1) * np.sin(2 * th) + 0.05 * np.sin(7 * ph) * np.sin(4 * th) + R.normal(0, 0.02, len(V))
+    V *= k[:, None]
+    C = np.ones_like(V) * np.clip(0.86 + 0.6 * (k - 1), 0.75, 1.05)[:, None]
+    return G.Tpl(V, t.Q, t.T, C)
+
+
+LOCK = lock_template()
+
+
+def grape_template():
+    """A grape: a slightly oval berry with a darker scar at its stalk end and a paler bloom low down."""
+    t = G.sphere(12, 9)
+    C = np.ones_like(t.V) * (1.0 + 0.12 * np.clip(-t.V[:, 2], 0, 1))[:, None]
+    C[t.V[:, 2] > 0.9] *= 0.6
+    return G.Tpl(t.V, t.Q, t.T, C)
+
+
+GRAPE = grape_template()
+
+
+def peach_template():
+    """A peach: a round fruit with the seam (suture) down one side and a deep stalk end."""
+    t = G.sphere(20, 14, squash=0.96, dimple=0.16)
+    V = t.V.copy()
+    ph = np.arctan2(V[:, 1], V[:, 0])
+    seam = np.exp(-(np.angle(np.exp(1j * ph)) / 0.18) ** 2) * np.sin(np.arccos(np.clip(V[:, 2] / 0.96, -1, 1)))
+    V[:, :2] *= (1 - 0.06 * seam)[:, None]
+    C = np.ones_like(V) * (1 - 0.12 * seam)[:, None]
+    return G.Tpl(V, t.Q, t.T, C)
+
+
+PEACH = peach_template()

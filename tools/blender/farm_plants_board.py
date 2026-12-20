@@ -16,10 +16,10 @@ import farm_plants as FP  # noqa: E402
 BOARDS = [
     ("1_fields_and_young_models", ["field", "desert_field", "young", "sapling"]),
     ("2_farmable_grasses", ["wheat", "barley", "flax", "jute", "hops"]),
-    ("3_farmable_crops", ["tomatoes", "potatoes", "cotton", "onions", "garlic", "grapes"]),
-    ("4_farmable_fruiting_plants", ["apple", "peach", "date_palm", "banana"]),
-    ("5_wild_plants_a", ["wild_berries", "nightshade", "chanterelle", "morel", "ginseng", "silk_cocoon"]),
-    ("6_wild_plants_b", ["cattail", "skunk_cabbage", "aloe", "prickly_pear", "desert_truffle", "blood_moss"]),
+    ("3_farmable_crops", ["tomatoes", "cotton", "grapes", "potatoes", "onions", "garlic"]),
+    ("4_farmable_fruiting_plants", ["apple", "peach", "banana"]),
+    ("5_wild_plants_a", ["wild_berries", "nightshade", "chanterelle", "morel", "desert_truffle", "ginseng"]),
+    ("6_wild_plants_b", ["silk_cocoon", "cattail", "skunk_cabbage", "aloe", "blood_moss"]),
 ]
 
 
@@ -32,11 +32,16 @@ def views(rdir, name):
         return [("young_young", "")]
     if name == "sapling":
         return [("sapling_young_f0", "facing 1"), ("sapling_young_f1", "facing 2")]
+    if name in FP.SPLIT and group != "fruit":
+        return [(f"{name}_maturing", "Maturing (the plant)"), (f"{name}_fruit", "Fruit sprite"),
+                (f"{name}_mature", "Mature: plant + fruit")]
     if group in ("grass", "crop"):
         return [(f"{name}_maturing", "Maturing"), (f"{name}_mature", "Mature, ready to harvest")]
     if group == "fruit":
-        return [(f"{name}_maturing_f0", "Grown, no fruit"), (f"{name}_maturing_f1", "facing 2"),
-                (f"{name}_mature_f0", "Grown, with fruit"), (f"{name}_mature_f1", "facing 2")]
+        sap = [(f"{name}_young_f0", "Sapling"), (f"{name}_young_f1", "facing 2")] if name == "banana" else []
+        return sap + [(f"{name}_maturing_f0", "Grown, no fruit"), (f"{name}_maturing_f1", "facing 2"),
+                      (f"{name}_fruit_f0", "Fruit sprite"),
+                      (f"{name}_mature_f0", "Grown + fruit"), (f"{name}_mature_f1", "facing 2")]
     return [(f"{name}_mature", "Mature")]
 
 

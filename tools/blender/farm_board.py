@@ -42,21 +42,27 @@ def hero():
     return out, feet
 
 
-def tile(rdir, crop, H, F):
+def tile(rdir, crop, H, F, hero_at=None):
+    """The render on grass with the hero beside it; returns the tile at the render's own scale (2x game px, times
+    the render's zoom)."""
     img = Image.open(os.path.join(rdir, crop + ".png")).convert("RGBA")
     meta = json.load(open(os.path.join(rdir, crop + ".json")))
     ax, ay = meta["anchor"]
     cu, cv = meta["cells"]
-    pad = 40
-    W = img.width + 2 * pad + 70
-    Ht = max(img.height, 220) + 2 * pad
+    z = meta.get("zoom", 1)
+    if H is not None and z != 1:
+        H = H.resize((H.width * z, H.height * z), Image.LANCZOS)
+        F = (F[0] * z, F[1] * z)
+    pad = 40 * z
+    W = img.width + 2 * pad + (70 if hero_at is None else 150) * z
+    Ht = max(img.height, 220 * z) + 2 * pad
     base = Image.new("RGBA", (W, Ht), GRASS)
     oy = Ht - pad - img.height
     base.alpha_composite(img, (pad, oy))
     if H is not None:          # hero east of the patch, by its middle
-        hx, hy = cu + 0.45, cv * 0.5
-        sx = pad + ax + RX * (hx + hy)
-        sy = oy + ay - RY * (hy - hx)
+        hx, hy = hero_at or (cu + 0.45, cv * 0.5)
+        sx = pad + ax + RX * z * (hx + hy)
+        sy = oy + ay - RY * z * (hy - hx)
         base.alpha_composite(H, (int(sx - F[0]), int(sy - F[1])))
     return base
 

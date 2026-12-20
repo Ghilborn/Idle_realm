@@ -2,8 +2,10 @@
 real materials, supersampled and box-filtered down to art scale 2.0.
 
     python tools/blender/farm_hd_render.py -- <out_dir> [--only=wheat,hops] [--samples=64] [--ss=3] [--nolawn]
+                                              [--stage=young|maturing|mature] [--single]
 
-Writes <out_dir>/<crop>.png and <crop>.json (anchor: sheet px of the world origin, cells, scale 2.0).
+Writes <out_dir>/<crop>.png and <crop>.json (anchor: sheet px of the world origin, cells, scale 2.0); with --single,
+one plant (what one seed grows into) at every stage: <crop>_<stage>.png.
 """
 import json
 import math
@@ -21,9 +23,10 @@ import kit3_render as KR  # noqa: E402
 import farm_hd as FH  # noqa: E402
 
 PATCH = {"field": (3, 3), "wheat": (3, 3), "barley": (3, 3), "flax": (3, 3), "jute": (3, 3), "tomatoes": (3, 3),
-         "potatoes": (3, 3), "cotton": (3, 3), "apple": (3, 3), "peach": (3, 3), "mulberry": (3, 3),
+         "potatoes": (3, 3), "cotton": (3, 3), "apple": (3, 3), "peach": (3, 3),
          "hops": (3, 4), "grapes": (4, 4)}
-STAGE = {"flax": "flower"}
+SINGLE = {"apple": (3, 3), "peach": (3, 3)}      # a single plant's patch (else one cell)
+FIELD_STAGE = {"flax": "maturing"}                # flax fields shown in flower
 
 
 # ------------------------------------------------------------------------------------------------------ materials --
@@ -124,12 +127,13 @@ def materials():
         "twine": _mat("f_twine", rough=0.9, noise=0.08, sheen=0.4),
         "wire": _mat("f_wire", rough=0.35, metal=0.8, noise=0.05),
         "cone": _mat("f_cone", rough=0.6, trans=0.35, noise=0.08, sheen=0.2),
+        "tuber": _mat("f_tuber", rough=0.75, bump=0.3, bump_scale=300, noise=0.12, sss=0.1),
     }
 
 
-def render(scene, mats, crop, cu, cv, samples, ss, tmp, lawn):
+def render(scene, mats, crop, cu, cv, samples, ss, tmp, lawn, stage="mature", single=False, zoom=1):
     t0 = time.time()
-    F = FH.Farm(crop, cu, cv, stage=STAGE.get(crop, "ripe"))
+    F = FH.Farm(crop, cu, cv, stage=stage, single=single)
     B = F.build(lawn=lawn)
     st = B.stats()
     lo, hi = B.bounds()
@@ -152,15 +156,16 @@ def render(scene, mats, crop, cu, cv, samples, ss, tmp, lawn):
         me = ob.data
         bpy.data.objects.remove(ob)
         bpy.data.meshes.remove(me)
-    # box-filter the supersampled image down (premultiplied)
-    h, w = img.shape[0] // ss, img.shape[1] // ss
-    img = img[:h * ss, :w * ss]
+    # box-filter the supersampled image down (premultiplied); zoom keeps zoom x the art-scale pixels (close-ups)
+    f = ss // zoom
+    h, w = img.shape[0] // f, img.shape[1] // f
+    img = img[:h * f, :w * f]
     a = img[..., 3:4]
     pm = np.concatenate([img[..., :3] * a, a], -1)
-    pm = pm.reshape(h, ss, w, ss, 4).mean((1, 3))
+    pm = pm.reshape(h, f, w, f, 4).mean((1, 3))
     rgb = np.where(pm[..., 3:4] > 1e-6, pm[..., :3] / np.maximum(pm[..., 3:4], 1e-6), 0)
     out = np.concatenate([rgb, pm[..., 3:4]], -1)
-    r = KR.trim(out, win)
+    r = KR.trim(out, [v * zoom for v in win])
     print(f"  {crop}: {sum(st.values())} faces, build {tb:.1f}s, render {dt:.1f}s", flush=True)
     return r
 
@@ -176,17 +181,25 @@ def main():
     mats = materials()
     tmp = os.path.join(out, "_tmp.png")
     from PIL import Image
+    single = "single" in o
+    jobs = []
     for crop in only:
-        cu, cv = PATCH[crop]
-        r = render(scene, mats, crop, cu, cv, samples, ss, tmp, 0.0 if "nolawn" in o else 0.7)
+        if single:
+            jobs += [(crop, st, f"{crop}_{st}") for st in (o["stage"].split(",") if "stage" in o else FH.Farm.STAGES)]
+        else:
+            jobs.append((crop, o.get("stage", FIELD_STAGE.get(crop, "mature")), crop))
+    for crop, st, name in jobs:
+        cu, cv = SINGLE.get(crop, (1, 1)) if single else PATCH[crop]
+        zoom = int(o.get("zoom", 1))
+        r = render(scene, mats, crop, cu, cv, samples, ss, tmp, 0.0 if "nolawn" in o else (0.45 if single else 0.7), st, single, zoom)
         if r is None:
-            print(f"EMPTY {crop}")
+            print(f"EMPTY {name}")
             continue
         img, anc = r
-        Image.fromarray(np.clip(np.round(img * 255), 0, 255).astype(np.uint8), "RGBA").save(os.path.join(out, f"{crop}.png"))
-        json.dump({"anchor": [float(anc[0]), float(anc[1])], "cells": [cu, cv], "scale": 2.0},
-                  open(os.path.join(out, f"{crop}.json"), "w"))
-        print(f"saved {crop}", flush=True)
+        Image.fromarray(np.clip(np.round(img * 255), 0, 255).astype(np.uint8), "RGBA").save(os.path.join(out, f"{name}.png"))
+        json.dump({"anchor": [float(anc[0]), float(anc[1])], "cells": [cu, cv], "scale": 2.0, "zoom": zoom, "stage": st},
+                  open(os.path.join(out, f"{name}.json"), "w"))
+        print(f"saved {name}", flush=True)
     if os.path.exists(tmp):
         os.remove(tmp)
 

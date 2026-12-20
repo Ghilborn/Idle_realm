@@ -8,13 +8,17 @@ displaced mesh of furrows, clods, stones and straw. Leaves are translucent (sunl
 peach skin velvety, grapes with a dusty bloom.
 
 Crops: field (tilled soil), wheat, barley, flax (in flower), jute, tomatoes (stakes, twine, straw mulch), potatoes
-(earthed-up ridges, flowering), cotton (open bolls), apple, peach, mulberry (orchard trees, one to 3 x 3 cells),
+(earthed-up ridges, one bush a plant), cotton (one bush a plant), apple, peach (orchard trees, one to 3 x 3 cells),
 hops (poles, top wire, twine in a V), grapes (posts, three wires, cordon-trained vines).
 
 Units: 1 = one map cell (the hero is 1.9 tall). Rows run along x; a crop's pattern repeats on whole cells (per_u x
 per_v), so any field size, up to the 100 x 100 farm, is a grid of the same tiles.
 
-    build(crop, cu, cv, stage)  ->  farm_geo.Batches of the crop planted on cells [0, cu) x [0, cv)
+    Farm(crop, cu, cv, stage, single).build()  ->  farm_geo.Batches of the crop on cells [0, cu) x [0, cv)
+
+Stages (owner 2026-12-20): young, maturing, mature (ready to harvest); fruit trees: sapling, grown without fruit,
+grown with fruit. A single plant (single=True) is what one seed grows into, in the middle of its patch.
+Mulberry was dropped from the list (owner 2026-12-20).
 """
 import math
 
@@ -34,7 +38,6 @@ CROPS = {
     "cotton":   dict(rows=1, per_u=1, per_v=1, ridge=0.045, label="Cotton"),
     "apple":    dict(rows=1, per_u=3, per_v=3, ridge=0.0, label="Apple tree"),
     "peach":    dict(rows=1, per_u=3, per_v=3, ridge=0.0, label="Peach tree"),
-    "mulberry": dict(rows=1, per_u=3, per_v=3, ridge=0.0, label="Mulberry"),
     "hops":     dict(rows=0.5, per_u=3, per_v=2, ridge=0.04, hill=0.03, label="Hops on poles"),
     "grapes":   dict(rows=0.5, per_u=2, per_v=2, ridge=0.035, hill=0.02, label="Grapes on a trellis"),
 }
@@ -53,7 +56,6 @@ PAL = {k: lin(v) for k, v in dict(
     cotton_stem="#7a4e34", cotton_leaf="#4c7c30", cotton_red="#9a4a2c", boll="#f6f3ea", bract="#6e4c30",
     bark="#6e5a48", bark_dk="#4e3e30", apple_leaf="#46842e", apple="#c4261c", apple_yel="#d8b440",
     peach_leaf="#5a9a34", peach="#f2a05c", peach_red="#d2483a",
-    mul_leaf="#4a8e2c", mulberry="#3a1028", mulberry_red="#b02a3a", mulberry_pale="#d8c0b0",
     pole="#8e7356", wire="#6e6e6c",
     hop_leaf="#3f7e2c", hop_cone="#cfe88a", hop_bine="#5a6e34",
     post="#8a7a66", vine="#6e5238", grape_leaf="#4c8a2e", grape="#3a1846", grape_red="#7a2040",
@@ -68,8 +70,13 @@ def jit(R, col, n, amt=0.12):
 
 
 class Farm:
-    def __init__(self, crop, cu, cv, stage="ripe", seed=3):
-        self.crop, self.cu, self.cv, self.stage, self.seed = crop, cu, cv, stage, seed
+    STAGES = ("young", "maturing", "mature")
+
+    def __init__(self, crop, cu, cv, stage="mature", seed=3, single=False):
+        """stage: young, maturing or mature (ready to harvest); fruit trees: young = a sapling, maturing = grown
+        without fruit, mature = with fruit. single: one plant (one seed) in the middle of the patch."""
+        self.crop, self.cu, self.cv, self.stage, self.seed, self.single = crop, cu, cv, stage, seed, single
+        self.s = self.STAGES.index(stage)
         self.spec = CROPS[crop]
         self.sp = 1.0 / self.spec["rows"]
         self.B = G.Batches()
@@ -131,7 +138,7 @@ class Farm:
         self.B.inst("stone", G.rock(seed=9), G.rot_z(R.uniform(0, 6.3, n)), T, np.stack([s, s * 0.8, s * 0.8], 1),
                     jit(R, PAL["stone"], n, 0.2))
         # last year's straw and stubble lying on the soil
-        if self.crop not in ("apple", "peach", "mulberry"):
+        if self.crop not in ("apple", "peach"):
             n = int(140 * A)
             cx, cy = R.uniform(0, self.cu, n), R.uniform(0, self.cv, n)
             f = np.stack([np.cos(a := R.uniform(0, 6.3, n)), np.sin(a), R.uniform(-0.1, 0.05, n)], 1)
@@ -173,101 +180,139 @@ class Farm:
         col[R.uniform(size=n) < 0.3] *= 1.35
         self.B.ribbons("grass", P, np.broadcast_to(W, (n, K)), side, col, fold=0.2)
 
+    # ------------------------------------------------------------------------------------------------- planting --
+    def spots(self, per_cell):
+        """Plant positions: one in the middle for a single plant, else per_cell along every row of every cell."""
+        if self.single:
+            return [(self.cu / 2, self.cv / 2, 0, 0)]
+        out = []
+        for a in range(self.cu):
+            for j, v in enumerate(self.rows()):
+                for s in range(per_cell):
+                    out.append((a + (s + 0.5) / per_cell, v, a, s))
+        return out
+
+    def grow(self, sub, x, y, z, scale):
+        G.absorb(self.B, sub, scale, (x, y, z))
+
     # ---------------------------------------------------------------------------------------------- small grains --
     def grain(self, barley):
-        B = self.B
-        R = self.rng(10)
-        per_row = 64
-        rows = self.rows()
-        us, vs = [], []
-        for a in range(self.cu):
-            for j, v in enumerate(rows):
-                r = self.rng(11, a % self.spec["per_u"], j % 4)
-                u = a + (np.arange(per_row) + r.uniform(0.1, 0.9, per_row)) / per_row
-                us.append(u)
-                vs.append(v + r.normal(0, 0.035, per_row))
-        u, v = np.concatenate(us), np.concatenate(vs)
-        n = len(u)
+        B, R, st = self.B, self.rng(10), self.s
+        if self.single:     # one seed: a clump of tillers from one crown, leaning outwards
+            n = 9 if not barley else 8
+            ang = np.arange(n) * 2 * np.pi / n + R.uniform(-0.3, 0.3, n)
+            u = self.cu / 2 + 0.01 * np.cos(ang)
+            v = self.cv / 2 + 0.01 * np.sin(ang)
+            lean = 0.1 * np.stack([np.cos(ang), np.sin(ang)], 1) + R.normal(0, 0.02, (n, 2))
+        else:
+            per_row = 64
+            us, vs = [], []
+            for a in range(self.cu):
+                for j, v in enumerate(self.rows()):
+                    r = self.rng(11, a % self.spec["per_u"], j % 4)
+                    us.append(a + (np.arange(per_row) + r.uniform(0.1, 0.9, per_row)) / per_row)
+                    vs.append(v + r.normal(0, 0.035, per_row))
+            u, v = np.concatenate(us), np.concatenate(vs)
+            n = len(u)
+            lean = R.normal(0, 0.045, (n, 2)) + np.array([0.02, -0.02])
         z0 = self.gz(u, v) - 0.01
-        H = (0.8 if barley else 0.95) * R.uniform(0.86, 1.06, n)
-        # edge plants a little shorter: the field reads as a crop, not a hedge
-        e = np.clip(np.minimum.reduce([u, self.cu - u, v, self.cv - v]) / 0.3, 0, 1)
-        H *= 0.82 + 0.18 * e
-        lean = R.normal(0, 0.045, (n, 2)) + np.array([0.02, -0.02])
+        H = (0.8 if barley else 0.95) * R.uniform(0.86, 1.06, n) * (0.3, 0.85, 1.0)[st]
+        if not self.single:     # edge plants a little shorter: the field reads as a crop, not a hedge
+            e = np.clip(np.minimum.reduce([u, self.cu - u, v, self.cv - v]) / 0.3, 0, 1)
+            H *= 0.82 + 0.18 * e
+        if st < 2:
+            lean = lean * 0.6
         K = 7
         t = np.linspace(0, 1, K)[None, :, None]
         base = np.stack([u, v, z0], 1)[:, None, :]
         top = np.stack([lean[:, 0], lean[:, 1], H], 1)[:, None, :]
         P = base + top * t * np.array([0.6, 0.6, 1]) + np.stack([lean[:, 0], lean[:, 1], np.zeros(n)], 1)[:, None, :] * 0.4 * t ** 2
-        stem0, stem1 = (PAL["barley_stem"] * 0.75, PAL["barley_stem"]) if barley else (PAL["wheat_stem_dk"], PAL["wheat_stem"])
+        if st == 0:
+            stem0, stem1, lcol = lin("#5e9436"), lin("#7cb048"), lin("#6aa83c")
+        elif st == 1:
+            stem0, stem1, lcol = lin("#6f9a3a"), lin("#a8b456"), lin("#86a446")
+        elif barley:
+            stem0, stem1, lcol = PAL["barley_stem"] * 0.75, PAL["barley_stem"], PAL["barley_stem"] * 0.9
+        else:
+            stem0, stem1, lcol = PAL["wheat_stem_dk"], PAL["wheat_stem"], PAL["wheat_leaf"]
         sc = jit(R, np.ones(3), n, 0.1)
         col = (stem0[None, None, :] + (stem1 - stem0)[None, None, :] * t) * sc[:, None, :]
-        B.tubes("straw", P, 0.0048 * (1 - 0.35 * t[..., 0]), col, sides=4)
-        # leaves: two or three dry blades arching off each stem
-        L = []
-        for k in range(3):
-            m = R.uniform(size=n) < (0.55 if k < 2 else 0.0)
+        B.tubes("straw" if st == 2 else "stem", P, 0.0048 * (1 - 0.35 * t[..., 0]) * (0.8 if st == 0 else 1.0), col, sides=4)
+        # leaves: young plants are mostly leaf, arching from the crown; ripe ones keep a few dry blades
+        nleaf, p_leaf, t_lo, t_hi = ((4, 0.95, 0.02, 0.5), (3, 0.85, 0.1, 0.6), (2, 0.55, 0.15, 0.55))[st]
+        for k in range(nleaf):
+            m = R.uniform(size=n) < p_leaf
             idx = np.nonzero(m)[0]
-            tt = R.uniform(0.15, 0.55, len(idx))
+            tt = R.uniform(t_lo, t_hi, len(idx))
             p0 = base[idx, 0] + (top[idx, 0]) * tt[:, None] * np.array([0.6, 0.6, 1])
             a = R.uniform(0, 6.3, len(idx))
             d = np.stack([np.cos(a), np.sin(a), np.zeros(len(idx))], 1)
-            ln = R.uniform(0.16, 0.26, len(idx))
+            ln = R.uniform(0.16, 0.26, len(idx)) * (0.9 if st == 0 else 1.0)
             KK = 6
             s = np.linspace(0, 1, KK)[None, :, None]
-            Pl = p0[:, None, :] + d[:, None, :] * ln[:, None, None] * s + np.array([0, 0, 1.0]) * (ln[:, None, None] * (0.55 * s - 0.75 * s ** 2))
-            W = 0.0065 * np.sin(np.pi * np.clip(s[..., 0] * 0.9 + 0.08, 0, 1)) + 0.001
+            rise = (1.1, 0.75, 0.55)[st]
+            Pl = p0[:, None, :] + d[:, None, :] * ln[:, None, None] * s + np.array([0, 0, 1.0]) * (ln[:, None, None] * (rise * s - 0.75 * s ** 2))
+            W = (0.0085 if st < 2 else 0.0065) * np.sin(np.pi * np.clip(s[..., 0] * 0.9 + 0.08, 0, 1)) + 0.001
             side = np.cross(d, np.array([0, 0, 1.0]))
-            lc = jit(R, PAL["wheat_leaf"] if not barley else PAL["barley_stem"] * 0.9, len(idx), 0.15)
-            B.ribbons("leaf_dry", Pl, np.broadcast_to(W, (len(idx), KK)), side, lc, fold=0.35)
-        # ears
+            B.ribbons("leaf" if st < 2 else "leaf_dry", Pl, np.broadcast_to(W, (len(idx), KK)), side, jit(R, lcol, len(idx), 0.15), fold=0.35)
+        if st == 0:
+            return
+        ear_col = (PAL["barley_ear"] if barley else PAL["wheat_ear"]) if st == 2 else lin("#9cb852")
+        awn_col = (PAL["barley_awn"] if barley else PAL["wheat_ear"] * 1.12) if st == 2 else lin("#b4c86a")
         tipd = G.unit(P[:, -1] - P[:, -3])
         if barley:
-            # nodding: the ear bends over from the top of the stem
-            dn = G.unit(tipd * 0.45 + np.stack([lean[:, 0], lean[:, 1], np.zeros(n)], 1) * 6 + np.array([0, 0, -0.55]))
-            tpl = ear_template(barley=True)
+            droop = 0.55 if st == 2 else 0.1
+            dn = G.unit(tipd * 0.45 + np.stack([lean[:, 0], lean[:, 1], np.zeros(n)], 1) * 6 + np.array([0, 0, -droop]))
             M = G.frames(dn, up=np.cross(dn, np.array([0, 0, 1.0])) + 1e-3)
-            B.inst("ear", tpl, M, P[:, -1], 0.1 * R.uniform(0.85, 1.1, n)[:, None] * np.ones(3), jit(R, PAL["barley_ear"], n, 0.08))
-            aw = awn_template(barley=True)
-            B.inst("awn", aw, M, P[:, -1], 0.1 * np.ones((n, 3)), jit(R, PAL["barley_awn"], n, 0.06))
+            B.inst("ear", ear_template(barley=True), M, P[:, -1], 0.1 * R.uniform(0.85, 1.1, n)[:, None] * np.ones(3), jit(R, ear_col, n, 0.08))
+            B.inst("awn", awn_template(barley=True), M, P[:, -1], 0.1 * np.ones((n, 3)), jit(R, awn_col, n, 0.06))
         else:
-            tpl = ear_template(barley=False)
             M = G.frames(tipd, up=np.stack([-tipd[:, 1], tipd[:, 0], np.zeros(n)], 1) + 1e-3)
-            B.inst("ear", tpl, M, P[:, -1] - tipd * 0.01, 0.11 * R.uniform(0.85, 1.1, n)[:, None] * np.ones(3), jit(R, PAL["wheat_ear"], n, 0.08))
-            aw = awn_template(barley=False)
-            B.inst("awn", aw, M, P[:, -1] - tipd * 0.01, 0.11 * np.ones((n, 3)), jit(R, PAL["wheat_ear"] * 1.12, n, 0.06))
+            B.inst("ear", ear_template(barley=False), M, P[:, -1] - tipd * 0.01, 0.11 * R.uniform(0.85, 1.1, n)[:, None] * np.ones(3), jit(R, ear_col, n, 0.08))
+            B.inst("awn", awn_template(barley=False), M, P[:, -1] - tipd * 0.01, 0.11 * np.ones((n, 3)), jit(R, awn_col, n, 0.06))
 
     # ---------------------------------------------------------------------------------------------------- flax --
     def flax(self):
-        B, R = self.B, self.rng(20)
-        us, vs = [], []
-        for a in range(self.cu):
-            for j, v in enumerate(self.rows()):
-                r = self.rng(21, a, j % 5)
-                k = 50
-                us.append(a + (np.arange(k) + r.uniform(0.1, 0.9, k)) / k)
-                vs.append(v + r.normal(0, 0.03, k))
-        u, v = np.concatenate(us), np.concatenate(vs)
-        n = len(u)
+        B, R, st = self.B, self.rng(20), self.s
+        if self.single:
+            n = 5
+            ang = np.arange(n) * 1.3
+            u = self.cu / 2 + 0.008 * np.cos(ang)
+            v = self.cv / 2 + 0.008 * np.sin(ang)
+            lean = 0.05 * np.stack([np.cos(ang), np.sin(ang)], 1)
+        else:
+            us, vs = [], []
+            for a in range(self.cu):
+                for j, vv in enumerate(self.rows()):
+                    r = self.rng(21, a, j % 5)
+                    k = 50
+                    us.append(a + (np.arange(k) + r.uniform(0.1, 0.9, k)) / k)
+                    vs.append(vv + r.normal(0, 0.03, k))
+            u, v = np.concatenate(us), np.concatenate(vs)
+            n = len(u)
+            lean = R.normal(0, 0.035, (n, 2))
         z0 = self.gz(u, v) - 0.01
-        H = R.uniform(0.6, 0.78, n)
-        lean = R.normal(0, 0.035, (n, 2))
+        H = R.uniform(0.6, 0.78, n) * (0.35, 1.0, 1.0)[st]
         K = 7
         t = np.linspace(0, 1, K)[None, :, None]
         base = np.stack([u, v, z0], 1)[:, None, :]
         P = base + np.stack([lean[:, 0], lean[:, 1], H], 1)[:, None, :] * np.concatenate([t ** 2, t ** 2, t], -1)
-        B.tubes("stem", P, 0.0028, jit(R, PAL["flax_stem"], n, 0.1), sides=4)
-        # narrow leaves all up the stem
-        m = 10
+        scol = PAL["flax_stem"] if st < 2 else lin("#b8924e")
+        B.tubes("stem" if st < 2 else "straw", P, 0.0028, jit(R, scol, n, 0.1), sides=4)
+        # narrow leaves all up the stem (dry and fewer when ripe)
+        m = (12, 10, 5)[st]
         idx = np.repeat(np.arange(n), m)
-        tt = np.tile(np.linspace(0.12, 0.85, m), n) + R.uniform(-0.03, 0.03, n * m)
+        tt = np.tile(np.linspace(0.08, 0.85, m), n) + R.uniform(-0.03, 0.03, n * m)
         pos = base[idx, 0] + np.stack([lean[idx, 0] * tt ** 2, lean[idx, 1] * tt ** 2, H[idx] * tt], 1)
         a = R.uniform(0, 6.3, n * m)
         f = np.stack([np.cos(a), np.sin(a), np.full(n * m, 1.1)], 1)
-        B.inst("leaf", G.leaf("narrow", 5, 3, droop=0.15, fold=0.2), G.frames(f), pos,
+        lc = PAL["flax_leaf"] if st < 2 else lin("#a8894c")
+        B.inst("leaf" if st < 2 else "leaf_dry", G.leaf("narrow", 5, 3, droop=0.15, fold=0.2), G.frames(f), pos,
                np.stack([np.full(n * m, 0.07), np.full(n * m, 0.1), np.full(n * m, 0.07)], 1) * (1.1 - 0.5 * tt[:, None]),
-               jit(R, PAL["flax_leaf"], n * m, 0.12))
-        # the top branches into 2-4 short stalks, each with a flower facing the sky or a bud
+               jit(R, lc, n * m, 0.12))
+        if st == 0:
+            return
+        # the top branches into short stalks, each with a flower facing the sky (or, ripe, a round seed boll)
         top = P[:, -1]
         nb = R.integers(3, 6, n)
         idx = np.repeat(np.arange(n), nb)
@@ -276,9 +321,9 @@ class Farm:
         rr = R.uniform(0.02, 0.05, nn)
         tip = top[idx] + np.stack([np.cos(a) * rr, np.sin(a) * rr, R.uniform(0.03, 0.08, nn)], 1)
         Pb = np.stack([top[idx], (top[idx] + tip) / 2 + np.array([0, 0, 0.01]), tip], 1)
-        B.tubes("stem", Pb, 0.0018, jit(R, PAL["flax_stem"], nn, 0.1), sides=3)
-        if self.stage == "ripe":
-            B.inst("ear", G.sphere(6, 4), np.repeat(np.eye(3)[None], nn, 0), tip, 0.009, jit(R, PAL["straw"], nn, 0.1))
+        B.tubes("stem" if st < 2 else "straw", Pb, 0.0018, jit(R, scol, nn, 0.1), sides=3)
+        if st == 2:
+            B.inst("ear", G.sphere(8, 6), np.repeat(np.eye(3)[None], nn, 0), tip, 0.011, jit(R, lin("#b08c4c"), nn, 0.1))
             return
         bud = R.uniform(size=nn) < 0.25
         fl = ~bud
@@ -293,105 +338,132 @@ class Farm:
 
     # ---------------------------------------------------------------------------------------------------- jute --
     def jute(self):
-        B, R = self.B, self.rng(30)
-        us, vs = [], []
-        for a in range(self.cu):
-            for j, v in enumerate(self.rows()):
-                r = self.rng(31, a, j % 3)
-                k = 10
-                us.append(a + (np.arange(k) + r.uniform(0.15, 0.85, k)) / k)
-                vs.append(v + r.normal(0, 0.03, k))
-        u, v = np.concatenate(us), np.concatenate(vs)
+        B, R, st = self.B, self.rng(30), self.s
+        if self.single:
+            u, v = np.array([self.cu / 2]), np.array([self.cv / 2])
+            lean = np.zeros((1, 2))
+        else:
+            us, vs = [], []
+            for a in range(self.cu):
+                for j, vv in enumerate(self.rows()):
+                    r = self.rng(31, a, j % 3)
+                    k = 10
+                    us.append(a + (np.arange(k) + r.uniform(0.15, 0.85, k)) / k)
+                    vs.append(vv + r.normal(0, 0.03, k))
+            u, v = np.concatenate(us), np.concatenate(vs)
+            lean = R.normal(0, 0.03, (len(u), 2))
         n = len(u)
         z0 = self.gz(u, v) - 0.01
-        H = R.uniform(1.5, 1.85, n)
-        lean = R.normal(0, 0.03, (n, 2))
+        H = R.uniform(1.5, 1.85, n) * (0.32, 0.65, 1.0)[st]
         K = 9
         t = np.linspace(0, 1, K)[None, :, None]
         base = np.stack([u, v, z0], 1)[:, None, :]
         P = base + np.stack([lean[:, 0], lean[:, 1], H], 1)[:, None, :] * np.concatenate([t ** 2, t ** 2, t], -1)
         col = PAL["jute_red"][None, None, :] + (PAL["jute_stem"] - PAL["jute_red"])[None, None, :] * np.clip(t * 1.6, 0, 1)
-        B.tubes("stem", P, 0.009 * (1 - 0.55 * t[..., 0]), col * jit(R, np.ones(3), n, 0.08)[:, None, :], sides=5)
-        # long serrated leaves on short stalks up the upper two thirds, a crowded tuft at the top
-        m = 16
+        B.tubes("stem", P, 0.009 * (1 - 0.55 * t[..., 0]) * (0.6, 0.8, 1.0)[st], col * jit(R, np.ones(3), n, 0.08)[:, None, :], sides=5)
+        # long serrated leaves on short stalks up the upper two thirds (all the way down while young)
+        m = (10, 14, 16)[st]
         idx = np.repeat(np.arange(n), m)
-        tt = np.tile(np.linspace(0.35, 1.0, m) ** 0.8, n)
+        tt = np.tile(np.linspace((0.1, 0.25, 0.35)[st], 1.0, m) ** 0.8, n)
         pos = base[idx, 0] + np.stack([lean[idx, 0] * tt ** 2, lean[idx, 1] * tt ** 2, H[idx] * tt], 1)
         a = np.tile(np.arange(m) * 2.4, n) + R.uniform(0, 6.3, n * m)
         f = np.stack([np.cos(a), np.sin(a), 0.15 + 0.6 * tt], 1)
-        size = (0.27 - 0.1 * tt) * R.uniform(0.8, 1.15, n * m)
+        size = (0.27 - 0.1 * tt) * R.uniform(0.8, 1.15, n * m) * (0.8, 0.95, 1.0)[st]
         B.inst("leaf", G.leaf("lance", 8, 5, droop=0.35, fold=0.1, serr=0.12), G.frames(f), pos,
                np.stack([size, size * 1.7, size], 1), jit(R, PAL["jute_leaf"], n * m, 0.14))
+        if st == 2:     # ready to cut: small yellow flowers at the tops
+            top = P[:, -1]
+            nf = 5
+            idx = np.repeat(np.arange(n), nf)
+            fp = top[idx] + np.stack([R.normal(0, 0.03, n * nf), R.normal(0, 0.03, n * nf), R.uniform(-0.06, 0.02, n * nf)], 1)
+            up = G.unit(np.stack([R.normal(0, 0.5, n * nf), R.normal(0, 0.5, n * nf), np.ones(n * nf)], 1))
+            M = G.frames(np.cross(up, np.array([0.3, 1, 0.0])), up=up)
+            B.inst("petal", flower_template(5), M, fp, np.full((n * nf, 3), 0.016), jit(R, lin("#f2cc3a"), n * nf, 0.08))
 
     # ------------------------------------------------------------------------------------------------- tomatoes --
     def tomatoes(self):
-        B, R = self.B, self.rng(40)
         self.mulch(0.33)
+        for (u, v, a, s) in self.spots(2):
+            r = self.rng(41, a, s)
+            u = u + (0 if self.single else r.uniform(-0.03, 0.03))
+            z0 = float(self.gz(u, v))
+            sc = (0.42, 0.78, 1.0)[self.s]
+            # the stake, a split cane a little out of true, as tall as the grown plant from the day it goes in
+            st = np.array([u + 0.035, v + 0.03, z0 - 0.05])
+            stt = st + np.array([r.normal(0, 0.012), r.normal(0, 0.012), 1.32])
+            self.B.tubes("wood", np.linspace(st, stt, 4)[None], np.array([0.013, 0.013, 0.012, 0.011])[None],
+                         jit(r, PAL["stake"], 1, 0.1), sides=4)
+            for tz in ((0.3,), (0.3, 0.65), (0.3, 0.65, 1.0))[self.s]:
+                c = np.array([u, v, z0 + 1.18 * tz * sc])
+                ring = np.array([[c[0] + 0.018 + 0.032 * np.cos(q), c[1] + 0.015 + 0.028 * np.sin(q), c[2] + 0.004 * np.sin(2 * q)] for q in np.linspace(0, 6.3, 9)])
+                self.B.tubes("twine", ring[None], 0.004, PAL["twine"], sides=3)
+            sub = G.Batches()
+            self.tomato_plant(sub, r, u, v, z0)
+            self.grow(sub, u, v, z0, sc)
+
+    def tomato_plant(self, B, r, u, v, z0):
+        st = self.s
         leaflet = G.leaf("ovate", 6, 5, droop=0.2, fold=0.18, serr=0.1)
-        for a in range(self.cu):
-            for j, v in enumerate(self.rows()):
-                for s in range(2):
-                    r = self.rng(41, a, j, s)
-                    u = a + 0.25 + 0.5 * s + r.uniform(-0.03, 0.03)
-                    z0 = float(self.gz(u, v))
-                    # the stake, a split cane a little out of true, tied at three heights
-                    st = np.array([u + 0.035, v + 0.03, z0 - 0.05])
-                    stt = st + np.array([r.normal(0, 0.012), r.normal(0, 0.012), 1.32])
-                    B.tubes("wood", np.linspace(st, stt, 4)[None], np.array([0.013, 0.013, 0.012, 0.011])[None],
-                            jit(r, PAL["stake"], 1, 0.1), sides=4)
-                    # the main stem spiralling loosely up the stake
-                    K = 18
-                    tt = np.linspace(0, 1, K)
-                    stem = np.stack([u + 0.02 * np.cos(tt * 9), v + 0.02 * np.sin(tt * 9), z0 + 1.18 * tt], 1)
-                    B.tubes("stem", stem[None], (0.011 - 0.006 * tt)[None], PAL["leaf"] * 0.75, sides=5)
-                    for tz in (0.3, 0.65, 1.0):
-                        c = stem[int(tz / 1.18 * (K - 1))]
-                        ring = np.array([[c[0] + 0.03 * np.cos(q), c[1] + 0.025 * np.sin(q), c[2] + 0.004 * np.sin(2 * q)] for q in np.linspace(0, 6.3, 9)])
-                        B.tubes("twine", ring[None], 0.004, PAL["twine"], sides=3)
-                    # compound leaves: a stalk with 7 leaflets, 18 of them round and up the plant
-                    for k in range(18):
-                        ti = 0.08 + 0.88 * k / 18
-                        p0 = stem[int(ti * (K - 1))]
-                        ang = k * 2.4 + r.uniform(-0.4, 0.4)
-                        L = (0.26 - 0.1 * ti) * r.uniform(0.8, 1.15)
-                        d = np.array([np.cos(ang), np.sin(ang), 0.25])
-                        pts = np.array([p0 + d * L * q + np.array([0, 0, -0.12 * L * q * q]) for q in np.linspace(0, 1, 5)])
-                        B.tubes("stem", pts[None], 0.004, PAL["leaf"] * 0.8, sides=3)
-                        qs = np.array([0.3, 0.3, 0.6, 0.6, 0.85, 0.85, 1.0])
-                        sd = np.array([1, -1, 1, -1, 1, -1, 0.0])
-                        side = np.cross(d, [0, 0, 1.0])
-                        side /= np.linalg.norm(side) + 1e-9
-                        pos = np.array([pts[int(q * 4)] for q in qs])
-                        f = d[None, :] * 0.6 + side[None, :] * sd[:, None] + np.array([0, 0, 0.15])
-                        f[-1] = d + np.array([0, 0, -0.1])
-                        sz = L * np.array([0.42, 0.42, 0.48, 0.48, 0.42, 0.42, 0.5]) * r.uniform(0.9, 1.1, 7)
-                        B.inst("leaf", leaflet, G.frames(f), pos, np.stack([sz, sz * 0.9, sz], 1),
-                               jit(r, PAL["leaf"] * (0.85 + 0.3 * ti), 7, 0.1))
-                    # trusses of fruit hanging out of the foliage
-                    for k in range(5):
-                        ti = r.uniform(0.25, 0.72)
-                        p0 = stem[int(ti * (K - 1))]
-                        ang = r.uniform(0, 6.3)
-                        hang = p0 + np.array([np.cos(ang) * 0.1, np.sin(ang) * 0.1, -0.03])
-                        B.tubes("stem", np.array([[p0, hang]]), 0.003, PAL["leaf"] * 0.7, sides=3)
-                        nf = r.integers(3, 6)
-                        fp = hang[None, :] + np.stack([r.normal(0, 0.03, nf) + np.cos(ang) * 0.03 * np.arange(nf),
-                                                       r.normal(0, 0.03, nf) + np.sin(ang) * 0.03 * np.arange(nf),
-                                                       -0.04 - 0.035 * np.arange(nf) + r.normal(0, 0.01, nf)], 1)
-                        ripe = r.uniform(size=nf)
-                        cols = np.where((ripe < 0.65)[:, None], PAL["tomato"], np.where((ripe < 0.85)[:, None], PAL["tomato_or"], PAL["tomato_green"]))
-                        rad = r.uniform(0.03, 0.038, nf)
-                        M = G.rot_z(r.uniform(0, 6.3, nf))
-                        B.inst("fruit", G.sphere(12, 8, squash=0.85, dimple=0.12), M, fp, np.stack([rad, rad, rad], 1), cols * jit(r, np.ones(3), nf, 0.06))
-                        B.inst("leaf", G.star(5, 0.3, 0.3), M, fp + np.array([0, 0, 1.0]) * rad[:, None] * 0.75, (rad * 0.7)[:, None] * np.ones(3),
-                               jit(r, PAL["calyx"], nf, 0.1))
+        K = 18
+        tt = np.linspace(0, 1, K)
+        stem = np.stack([u + 0.02 * np.cos(tt * 9), v + 0.02 * np.sin(tt * 9), z0 + 1.18 * tt], 1)
+        B.tubes("stem", stem[None], (0.012 - 0.006 * tt)[None], PAL["leaf"] * 0.75, sides=5)
+        # compound leaves: a stalk with 7 leaflets, 18 of them round and up the plant
+        for k in range(18):
+            ti = 0.08 + 0.88 * k / 18
+            p0 = stem[int(ti * (K - 1))]
+            ang = k * 2.4 + r.uniform(-0.4, 0.4)
+            L = (0.28 - 0.1 * ti) * r.uniform(0.85, 1.15)
+            d = np.array([np.cos(ang), np.sin(ang), 0.25])
+            pts = np.array([p0 + d * L * q + np.array([0, 0, -0.12 * L * q * q]) for q in np.linspace(0, 1, 5)])
+            B.tubes("stem", pts[None], 0.0045, PAL["leaf"] * 0.8, sides=3)
+            qs = np.array([0.3, 0.3, 0.6, 0.6, 0.85, 0.85, 1.0])
+            sd = np.array([1, -1, 1, -1, 1, -1, 0.0])
+            side = np.cross(d, [0, 0, 1.0])
+            side /= np.linalg.norm(side) + 1e-9
+            pos = np.array([pts[int(q * 4)] for q in qs])
+            f = d[None, :] * 0.6 + side[None, :] * sd[:, None] + np.array([0, 0, 0.15])
+            f[-1] = d + np.array([0, 0, -0.1])
+            sz = L * np.array([0.42, 0.42, 0.48, 0.48, 0.42, 0.42, 0.5]) * r.uniform(0.9, 1.1, 7)
+            B.inst("leaf", leaflet, G.frames(f), pos, np.stack([sz, sz * 0.9, sz], 1), jit(r, PAL["leaf"] * (0.85 + 0.3 * ti), 7, 0.1))
+        if st == 0:
+            return
+        # three trusses, two or three big fruit each (owner: fewer tomatoes, bigger); flowers and green fruit first
+        for k in range(3):
+            ti = (0.28, 0.45, 0.62)[k] + r.uniform(-0.04, 0.04)
+            p0 = stem[int(ti * (K - 1))]
+            ang = k * 2.1 + 0.6 + r.uniform(-0.3, 0.3)
+            out = np.array([np.cos(ang), np.sin(ang), 0.0])
+            hang = p0 + out * 0.13 + np.array([0, 0, -0.03])
+            B.tubes("stem", np.array([[p0, (p0 + hang) / 2 + np.array([0, 0, 0.02]), hang]]), 0.004, PAL["leaf"] * 0.7, sides=3)
+            nf = 3 if (k == 0 or r.uniform() < 0.4) else 2
+            fp = hang[None, :] + np.stack([out[0] * 0.05 * np.arange(nf) + r.normal(0, 0.012, nf),
+                                           out[1] * 0.05 * np.arange(nf) + r.normal(0, 0.012, nf),
+                                           -0.06 - 0.045 * np.arange(nf)], 1)
+            if st == 1:
+                rad = r.uniform(0.03, 0.038, nf)
+                cols = np.tile(PAL["tomato_green"], (nf, 1))
+                up = np.tile([0, 0, 1.0], (nf, 1))
+                fl = hang[None, :] + np.array([[0.05 * out[0], 0.05 * out[1], 0.03], [0.03 - 0.02 * out[1], 0.03 + 0.02 * out[0], 0.0]])
+                fup = np.tile([0, 0, 1.0], (2, 1))
+                B.inst("petal", flower_template(5, pointed=True), G.frames(np.cross(fup, [0.3, 1.0, 0]), up=fup), fl,
+                       np.full((2, 3), 0.024), jit(r, lin("#f2d43a"), 2, 0.05))
+            else:
+                rad = r.uniform(0.05, 0.058, nf)
+                ripe = r.uniform(size=nf)
+                cols = np.where((ripe < 0.8)[:, None], PAL["tomato"], PAL["tomato_or"])
+            M = G.rot_z(r.uniform(0, 6.3, nf))
+            B.inst("fruit", G.sphere(14, 10, squash=0.84, dimple=0.12), M, fp, np.stack([rad, rad, rad], 1), cols * jit(r, np.ones(3), nf, 0.05))
+            B.inst("leaf", G.star(5, 0.3, 0.3), M, fp + np.array([0, 0, 1.0]) * rad[:, None] * 0.78, (rad * 0.75)[:, None] * np.ones(3),
+                   jit(r, PAL["calyx"], nf, 0.1))
 
     def mulch(self, band):
         """Straw laid along the row, under the plants."""
         R = self.rng(42)
         n = int(900 * self.cu * self.cv * band)
         u = R.uniform(0, self.cu, n)
-        v = np.array(self.rows())[R.integers(0, len(self.rows()), n)] + R.normal(0, band * 0.45, n)
+        rows = [self.cv / 2] if self.single else self.rows()
+        v = np.array(rows)[R.integers(0, len(rows), n)] + R.normal(0, band * 0.45, n)
         a = R.uniform(0, 6.3, n)
         f = np.stack([np.cos(a), np.sin(a), R.uniform(-0.05, 0.12, n)], 1)
         T = np.stack([u, v, self.gz(u, v) + R.uniform(0.0, 0.012, n)], 1)
@@ -400,128 +472,169 @@ class Farm:
 
     # ------------------------------------------------------------------------------------------------- potatoes --
     def potatoes(self):
-        B = self.B
+        for (u, v, a, s) in self.spots(2):
+            r = self.rng(51, a, s)
+            z0 = float(self.gz(u, v))
+            sub = G.Batches()
+            self.potato_bush(sub, r, u, v, z0)
+            sc = ((0.38, 0.38, 0.34), (1.0, 1.0, 1.0), (0.95, 0.95, 0.72))[self.s]
+            self.grow(sub, u, v, z0, sc)
+            if self.s == 2:   # ready to lift: tubers showing round the foot of the dying-back bush
+                nt = r.integers(4, 7)
+                ang = r.uniform(0, 6.3, nt)
+                rr = r.uniform(0.14, 0.24, nt)
+                tx, ty = u + np.cos(ang) * rr, v + np.sin(ang) * rr
+                tz = self.gz(tx, ty) + 0.008
+                sz = r.uniform(0.032, 0.045, nt)
+                self.B.inst("tuber", G.rock(seed=4, n=12), G.rot_z(ang), np.stack([tx, ty, tz], 1),
+                            np.stack([sz, sz * 0.78, sz * 0.75], 1), jit(r, PAL["tuber"], nt, 0.1))
+
+    def potato_bush(self, B, r, u, v, z0):
+        """One potato plant as one rounded bush: stems from a single crown arching out, compound leaves over a dome."""
+        st = self.s
         leaflet = G.leaf("ovate", 6, 5, droop=0.15, fold=0.15)
-        for a in range(self.cu):
-            for j, v in enumerate(self.rows()):
-                for s in range(3):
-                    r = self.rng(51, a, j, s)
-                    u = a + (s + 0.5) / 3 + r.uniform(-0.04, 0.04)
-                    z0 = float(self.gz(u, v))
-                    nst = 9
-                    for k in range(nst):
-                        ang = k * 2.4 + r.uniform(-0.3, 0.3)
-                        out = r.uniform(0.08, 0.2)
-                        h = r.uniform(0.22, 0.4)
-                        tip = np.array([u + np.cos(ang) * out, v + np.sin(ang) * out, z0 + h])
-                        pts = np.array([[u, v, z0 - 0.01], [u + np.cos(ang) * out * 0.3, v + np.sin(ang) * out * 0.3, z0 + h * 0.5], tip])
-                        B.tubes("stem", pts[None], np.array([0.008, 0.006, 0.004])[None], PAL["potato_leaf"] * 0.7, sides=4)
-                        # compound leaves along the stem
-                        for q in (0.45, 0.7, 0.95):
-                            p0 = pts[1] + (tip - pts[1]) * q if q > 0.5 else pts[0] + (pts[1] - pts[0]) * (q * 2)
-                            la = ang + r.uniform(-1.2, 1.2)
-                            d = np.array([np.cos(la), np.sin(la), 0.15])
-                            L = r.uniform(0.15, 0.21)
-                            side = np.cross(d, [0, 0, 1.0])
-                            side /= np.linalg.norm(side) + 1e-9
-                            qs = np.array([0.35, 0.35, 0.7, 0.7, 1.0])
-                            sd = np.array([1, -1, 1, -1, 0.0])
-                            pos = p0[None, :] + d[None, :] * L * qs[:, None]
-                            f = d[None, :] * 0.5 + side[None, :] * sd[:, None] + np.array([0, 0, 0.2])
-                            f[-1] = d
-                            sz = L * np.array([0.5, 0.5, 0.55, 0.55, 0.6]) * r.uniform(0.9, 1.1, 5)
-                            B.inst("leaf", leaflet, G.frames(f), pos, np.stack([sz, sz * 0.85, sz], 1),
-                                   jit(r, PAL["potato_leaf"], 5, 0.12))
-                    # flower clusters held above the leaves
-                    for k in range(r.integers(3, 6)):
-                        ang = r.uniform(0, 6.3)
-                        rr = r.uniform(0, 0.13)
-                        c = np.array([u + np.cos(ang) * rr, v + np.sin(ang) * rr, z0 + r.uniform(0.4, 0.47)])
-                        B.tubes("stem", np.array([[c - np.array([0, 0, 0.1]), c]]), 0.002, PAL["potato_leaf"], sides=3)
-                        nf = 4
-                        fp = c[None, :] + np.stack([r.normal(0, 0.02, nf), r.normal(0, 0.02, nf), r.normal(0, 0.008, nf)], 1)
-                        up = G.unit(np.stack([r.normal(0, 0.4, nf), r.normal(0, 0.4, nf), np.ones(nf)], 1))
-                        M = G.frames(np.cross(up, np.array([0.3, 1.0, 0])), up=up)
-                        B.inst("petal", flower_template(5, pointed=True), M, fp, np.full((nf, 3), 0.016), jit(r, PAL["potato_flower"], nf, 0.04))
-                        B.inst("fruit", G.sphere(6, 4, squash=1.4), np.repeat(np.eye(3)[None], nf, 0), fp + up * 0.004, 0.0045,
-                               jit(r, PAL["potato_eye"], nf, 0.05))
-                    if r.uniform() < 0.55:   # a tuber showing on the ridge's side
-                        side = r.choice([-1, 1])
-                        tp = np.array([u + r.uniform(-0.12, 0.12), v + side * 0.24, 0])
-                        tp[2] = float(self.gz(tp[0], tp[1])) - 0.004
-                        B.inst("soil", G.rock(seed=4), G.rot_z(np.array([r.uniform(0, 6)])), tp[None], np.array([[0.04, 0.03, 0.03]]),
-                               PAL["tuber"][None])
+        if st == 2:
+            lcols = [lin("#7c9a3a"), lin("#a8a446"), lin("#b89a4a"), lin("#5e8a34")]
+        else:
+            lcols = [PAL["potato_leaf"], PAL["potato_leaf"] * 1.1, lin("#5a9a3a")]
+        nst = 13
+        for k in range(nst):
+            ang = k * 2.4 + r.uniform(-0.25, 0.25)
+            el = r.uniform(0.35, 1.25)                    # elevation of the stem's tip over the crown
+            L = r.uniform(0.2, 0.26)
+            tip = np.array([u + np.cos(ang) * np.cos(el) * L * 0.8, v + np.sin(ang) * np.cos(el) * L * 0.8, z0 + 0.06 + np.sin(el) * L * 1.15])
+            mid = np.array([u + np.cos(ang) * 0.03, v + np.sin(ang) * 0.03, z0 + 0.05]) * 0.5 + tip * 0.5 + np.array([0, 0, 0.04])
+            pts = np.array([[u, v, z0 - 0.01], mid, tip])
+            B.tubes("stem", pts[None], np.array([0.009, 0.007, 0.004])[None], PAL["potato_leaf"] * 0.7, sides=4)
+            for q in (0.4, 0.75, 1.0):
+                p0 = pts[1] + (tip - pts[1]) * (q - 0.5) * 2 if q > 0.5 else pts[0] + (pts[1] - pts[0]) * (q * 2)
+                la = ang + r.uniform(-0.9, 0.9)
+                d = np.array([np.cos(la), np.sin(la), 0.25])
+                Ll = r.uniform(0.15, 0.2)
+                side = np.cross(d, [0, 0, 1.0])
+                side /= np.linalg.norm(side) + 1e-9
+                qs = np.array([0.35, 0.35, 0.7, 0.7, 1.0])
+                sd = np.array([1, -1, 1, -1, 0.0])
+                pos = p0[None, :] + d[None, :] * Ll * qs[:, None]
+                f = d[None, :] * 0.5 + side[None, :] * sd[:, None] + np.array([0, 0, 0.2])
+                f[-1] = d
+                sz = Ll * np.array([0.5, 0.5, 0.55, 0.55, 0.6]) * r.uniform(0.9, 1.1, 5)
+                lc = lcols[r.integers(len(lcols))]
+                B.inst("leaf", leaflet, G.frames(f), pos, np.stack([sz, sz * 0.85, sz], 1), jit(r, lc, 5, 0.1))
+        if st != 1:
+            return
+        # flower clusters held above the leaves
+        for k in range(r.integers(4, 7)):
+            ang = r.uniform(0, 6.3)
+            rr = r.uniform(0, 0.1)
+            c = np.array([u + np.cos(ang) * rr, v + np.sin(ang) * rr, z0 + r.uniform(0.38, 0.44)])
+            B.tubes("stem", np.array([[c - np.array([0, 0, 0.12]), c]]), 0.0025, PAL["potato_leaf"], sides=3)
+            nf = 5
+            fp = c[None, :] + np.stack([r.normal(0, 0.022, nf), r.normal(0, 0.022, nf), r.normal(0, 0.008, nf)], 1)
+            up = G.unit(np.stack([r.normal(0, 0.4, nf), r.normal(0, 0.4, nf), np.ones(nf)], 1))
+            M = G.frames(np.cross(up, np.array([0.3, 1.0, 0])), up=up)
+            B.inst("petal", flower_template(5, pointed=True), M, fp, np.full((nf, 3), 0.018), jit(r, PAL["potato_flower"], nf, 0.04))
+            B.inst("fruit", G.sphere(6, 4, squash=1.4), np.repeat(np.eye(3)[None], nf, 0), fp + up * 0.004, 0.005,
+                   jit(r, PAL["potato_eye"], nf, 0.05))
 
     # ----------------------------------------------------------------------------------------------------- cotton --
     def cotton(self):
-        B = self.B
+        for (u, v, a, s) in self.spots(1):
+            r = self.rng(61, a, s)
+            z0 = float(self.gz(u, v))
+            sub = G.Batches()
+            self.cotton_bush(sub, r, u, v, z0)
+            self.grow(sub, u, v, z0, (0.36, 0.82, 1.0)[self.s])
+
+    def cotton_bush(self, B, r, u, v, z0):
+        """One cotton plant as one bush: a woody stem, branches longest at mid height (an egg shape), leaves all
+        through it; flowers and green bolls while maturing, open white bolls when ready to pick."""
+        st = self.s
         leaf = G.lobed(5, depth=0.35, droop=0.1, cup=0.1)
-        for a in range(self.cu):
-            for j, v in enumerate(self.rows()):
-                for s in range(3):
-                    r = self.rng(61, a, j, s)
-                    u = a + (s + 0.5) / 3 + r.uniform(-0.04, 0.04)
-                    z0 = float(self.gz(u, v))
-                    H = r.uniform(0.85, 1.0)
-                    top = np.array([u + r.normal(0, 0.02), v + r.normal(0, 0.02), z0 + H])
-                    main = np.linspace([u, v, z0 - 0.01], top, 6)
-                    main[:, :2] += r.normal(0, 0.008, (6, 2))
-                    B.tubes("wood", main[None], np.linspace(0.013, 0.004, 6)[None], PAL["cotton_stem"], sides=5)
-                    bolls, leaves = [], []
-                    for k in range(10):
-                        ti = 0.22 + 0.72 * k / 10
-                        p0 = main[0] + (top - main[0]) * ti
-                        ang = k * 2.4 + r.uniform(-0.3, 0.3)
-                        L = 0.27 * (1.1 - ti) + 0.05
-                        e = p0 + np.array([np.cos(ang) * L, np.sin(ang) * L, 0.1 + 0.06 * (1 - ti)])
-                        mid = (p0 + e) / 2 + np.array([0, 0, 0.03])
-                        B.tubes("wood", np.array([[p0, mid, e]]), np.array([[0.006, 0.0045, 0.003]]), PAL["cotton_stem"] * 1.1, sides=4)
-                        bolls += [mid + (e - mid) * 0.3, e]
-                        leaves.append((mid, ang))
-                    bolls.append(top)
-                    # few leaves left at picking time, some turned red
-                    for (p, ang) in leaves:
-                        for _lv in range(2):
-                            d = np.array([np.cos(ang + r.uniform(-0.8, 0.8)), np.sin(ang + r.uniform(-0.8, 0.8)), 0.25])
-                            col = PAL["cotton_leaf"] if r.uniform() < 0.85 else PAL["cotton_red"]
-                            sz = r.uniform(0.15, 0.2)
-                            B.inst("leaf", leaf, G.frames(d[None]), p[None], np.array([[sz, sz, sz]]), jit(r, col, 1, 0.1))
-                    bolls = np.array(bolls)
-                    nb = len(bolls)
-                    # open boll: a dry brown star of bracts, four fluffy locks bulging out of it
-                    up = G.unit(np.stack([r.normal(0, 0.4, nb), r.normal(0, 0.4, nb), np.ones(nb)], 1))
-                    M = G.frames(np.cross(up, np.array([0.3, 1.0, 0])), up=up)
-                    B.inst("leaf_dry", G.star(5, 0.45, 0.45), M, bolls, np.full((nb, 3), 0.03), jit(r, PAL["bract"], nb, 0.12))
-                    for q in range(4):
-                        ang = q * np.pi / 2 + 0.4
-                        off = np.einsum("nij,j->ni", M, np.array([np.cos(ang) * 0.013, np.sin(ang) * 0.013, 0.014]))
-                        rad = r.uniform(0.014, 0.019, nb)
-                        B.inst("cotton", G.sphere(8, 6), np.repeat(np.eye(3)[None], nb, 0), bolls + off,
-                               np.stack([rad, rad, rad * 1.1], 1), jit(r, PAL["boll"], nb, 0.03))
+        H = r.uniform(0.95, 1.05)
+        top = np.array([u + r.normal(0, 0.015), v + r.normal(0, 0.015), z0 + H])
+        main = np.linspace([u, v, z0 - 0.01], top, 7)
+        main[:, :2] += r.normal(0, 0.006, (7, 2))
+        B.tubes("wood", main[None], np.linspace(0.016, 0.005, 7)[None], PAL["cotton_stem"], sides=6)
+        ends, leaves = [top], []
+        nbr = 16
+        for k in range(nbr):
+            ti = 0.12 + 0.82 * k / nbr
+            p0 = main[0] + (top - main[0]) * ti
+            ang = k * 2.4 + r.uniform(-0.25, 0.25)
+            L = 0.34 * np.sin(np.pi * (0.15 + 0.85 * ti)) ** 0.8 + 0.05
+            e = p0 + np.array([np.cos(ang) * L, np.sin(ang) * L, 0.08 + 0.1 * (1 - ti)])
+            mid = (p0 + e) / 2 + np.array([0, 0, 0.03])
+            B.tubes("wood", np.array([[p0, mid, e]]), np.array([[0.007, 0.005, 0.003]]), PAL["cotton_stem"] * 1.1, sides=4)
+            ends += [mid + (e - mid) * 0.4, e]
+            leaves += [(mid, ang), (e, ang), (p0 + (e - p0) * 0.3, ang)]
+        red = 0.0 if st < 2 else 0.18
+        for (p, ang) in leaves:
+            if st == 2 and r.uniform() < 0.15:
+                continue
+            la = ang + r.uniform(-0.9, 0.9)
+            d = np.array([np.cos(la), np.sin(la), 0.3])
+            col = PAL["cotton_leaf"] if r.uniform() >= red else PAL["cotton_red"]
+            sz = r.uniform(0.2, 0.26)
+            B.inst("leaf", leaf, G.frames(d[None]), (p + np.array([0, 0, 0.015]))[None], np.array([[sz, sz, sz]]), jit(r, col, 1, 0.1))
+        if st == 0:
+            return
+        ends = np.array(ends)
+        nb = len(ends)
+        up = G.unit(np.stack([r.normal(0, 0.4, nb), r.normal(0, 0.4, nb), np.ones(nb)], 1))
+        M = G.frames(np.cross(up, np.array([0.3, 1.0, 0])), up=up)
+        if st == 1:
+            # cream and pink flowers and closed green bolls
+            fl = r.uniform(size=nb) < 0.45
+            pk = r.uniform(size=nb) < 0.4
+            fcol = np.where(pk[:, None], lin("#e9a2b8"), lin("#f4e6b8"))
+            B.inst("petal", flower_template(5), M[fl], ends[fl] + up[fl] * 0.01, np.full((fl.sum(), 3), 0.035), fcol[fl] * jit(r, np.ones(3), fl.sum(), 0.05))
+            g = ~fl
+            B.inst("fruit", G.sphere(8, 6, squash=1.3), M[g], ends[g] + up[g] * 0.02, np.full((g.sum(), 3), 0.022), jit(r, lin("#7aa040"), g.sum(), 0.08))
+            B.inst("leaf", G.star(5, 0.45, 0.35), M[g], ends[g], np.full((g.sum(), 3), 0.03), jit(r, PAL["cotton_leaf"], g.sum(), 0.1))
+            return
+        # open boll: a dry brown star of bracts, four fluffy locks bulging out of it
+        B.inst("leaf_dry", G.star(5, 0.45, 0.45), M, ends, np.full((nb, 3), 0.03), jit(r, PAL["bract"], nb, 0.12))
+        for q in range(4):
+            ang = q * np.pi / 2 + 0.4
+            off = np.einsum("nij,j->ni", M, np.array([np.cos(ang) * 0.015, np.sin(ang) * 0.015, 0.016]))
+            rad = r.uniform(0.016, 0.021, nb)
+            B.inst("cotton", G.sphere(8, 6), np.repeat(np.eye(3)[None], nb, 0), ends + off,
+                   np.stack([rad, rad, rad * 1.1], 1), jit(r, PAL["boll"], nb, 0.03))
 
     # --------------------------------------------------------------------------------------------- orchard trees --
+    TREES = {
+        "apple": dict(trunk=0.75, r0=0.085, limbs=6, spread=1.0, rise=0.8, leaf="ovate", lsz=0.1, nleaf=40, centre=1,
+                      lcol=PAL["apple_leaf"], fruit=PAL["apple"], fr=0.048, nfr=110),
+        "peach": dict(trunk=0.55, r0=0.07, limbs=5, spread=1.0, rise=0.75, leaf="lance", lsz=0.14, nleaf=55, reach=0.95,
+                      centre=3, lcol=PAL["peach_leaf"], fruit=PAL["peach"], fr=0.05, nfr=80),
+    }
+
     def trees(self, kind):
-        B = self.B
         pu, pv = self.spec["per_u"], self.spec["per_v"]
-        cfg = {
-            "apple": dict(trunk=0.75, r0=0.085, limbs=6, spread=1.0, rise=0.8, leaf="ovate", lsz=0.1, nleaf=40,
-                          lcol=PAL["apple_leaf"], fruit=PAL["apple"], fr=0.048, nfr=110),
-            "peach": dict(trunk=0.55, r0=0.07, limbs=5, spread=1.0, rise=0.75, leaf="lance", lsz=0.14, nleaf=55, reach=0.95,
-                          lcol=PAL["peach_leaf"], fruit=PAL["peach"], fr=0.05, nfr=80),
-            "mulberry": dict(trunk=0.45, r0=0.085, limbs=7, spread=0.9, rise=1.0, leaf="heart", lsz=0.115, nleaf=42,
-                             lcol=PAL["mul_leaf"], fruit=PAL["mulberry"], fr=0.02, nfr=320),
-        }[kind]
+        c = dict(self.TREES[kind])
+        if self.s == 0:     # a sapling: a whip with a few side shoots, tied to a stake
+            c.update(trunk=c["trunk"] * 0.75, r0=0.028, limbs=4, reach=0.38, depth=1, nleaf=22, nfr=0, centre=1,
+                     lsz=c["lsz"] * 0.9)
+        elif self.s == 1:   # grown, between crops: no fruit
+            c.update(nfr=0)
         for a in range(self.cu):
             for b in range(self.cv):
                 if a % pu != pu // 2 or b % pv != pv // 2:
                     continue
                 r = self.rng(70, a // pu, b // pv)
                 x, y = a + 0.5, b + 0.5
-                self.tree(r, np.array([x, y, float(self.gz(x, y))]), kind, cfg)
+                base = np.array([x, y, float(self.gz(x, y))])
+                if self.s == 0:
+                    self.B.tubes("wood", np.linspace(base + [0.06, 0.05, -0.08], base + [0.06, 0.05, 1.0], 4)[None], 0.014,
+                                 PAL["stake"], sides=5)
+                    ring = np.array([[x + 0.03 + 0.045 * np.cos(q), y + 0.025 + 0.035 * np.sin(q), base[2] + 0.55] for q in np.linspace(0, 6.3, 9)])
+                    self.B.tubes("twine", ring[None], 0.005, PAL["twine"], sides=3)
+                self.tree(r, base, kind, c)
 
     def tree(self, r, base, kind, c):
         B = self.B
-        # mulch ring and a few fallen leaves
+        # mulch ring
         n = 260
         ang, rad = r.uniform(0, 6.3, n), 0.5 * np.sqrt(r.uniform(0, 1, n))
         T = np.stack([base[0] + np.cos(ang) * rad, base[1] + np.sin(ang) * rad, base[2] + r.uniform(0, 0.012, n)], 1)
@@ -532,11 +645,12 @@ class Farm:
         K = 7
         tt = np.linspace(0, 1, K)
         fork = base + np.array([r.normal(0, 0.03), r.normal(0, 0.03), c["trunk"]])
-        trunk = base[None, :] + (fork - base)[None, :] * tt[:, None] + np.stack([0.03 * np.sin(tt * 3), -0.02 * np.sin(tt * 2), 0 * tt], 1)
+        trunk = base[None, :] + (fork - base)[None, :] * tt[:, None] + np.stack([0.03 * np.sin(tt * 3), -0.02 * np.sin(tt * 2), 0 * tt], 1) * (c["r0"] / 0.08)
         trunk[0, 2] -= 0.04
         rr = c["r0"] * (1.0 + 0.6 * np.exp(-tt * 10)) * (1 - 0.25 * tt)
         B.tubes("bark", trunk[None], rr[None], PAL["bark"], sides=9)
         tips = []
+        maxd = c.get("depth", 2)
 
         def branch(p0, d, L, r0, depth):
             KK = 6
@@ -545,7 +659,7 @@ class Farm:
             wob = r.normal(0, 0.05 * L, (KK, 3)) * s[:, None]
             pts = p0[None, :] + d[None, :] * L * s[:, None] + bend[None, :] * np.sin(np.pi * s * 0.8)[:, None] + wob
             B.tubes("bark", pts[None], (r0 * (1 - 0.65 * s))[None], PAL["bark"] * (1.05 if depth else 1.0), sides=7 if depth == 0 else 5)
-            if depth >= 2:
+            if depth >= maxd:
                 tips.append(pts[-1])
                 tips.append(pts[-3])
                 return
@@ -557,17 +671,23 @@ class Farm:
                 branch(p, dd, L * r.uniform(0.5, 0.66), r0 * 0.5, depth + 1)
             tips.append(pts[-1])
 
+        reach = c.get("reach", 1.0)
         for k in range(c["limbs"]):
             ang = 2 * np.pi * k / c["limbs"] + r.uniform(-0.3, 0.3)
             d = G.unit(np.array([np.cos(ang) * c["spread"], np.sin(ang) * c["spread"], c["rise"]]))
-            branch(fork, d, r.uniform(1.05, 1.3) * c.get("reach", 1.0), c["r0"] * 0.62, 0)
+            branch(fork, d, r.uniform(1.05, 1.3) * reach, c["r0"] * 0.62, 0)
+        # leaders up the middle, so the crown has no hole in it (owner: a gap showed in the peach)
+        for k in range(c.get("centre", 0)):
+            ang = r.uniform(0, 6.3)
+            d = G.unit(np.array([np.cos(ang) * 0.25, np.sin(ang) * 0.25, 1.0]))
+            branch(fork, d, r.uniform(0.85, 1.05) * reach, c["r0"] * 0.5, 1 if maxd > 1 else maxd)
         tips = np.array(tips)
         # leaves in clusters round every twig end
         nl = c["nleaf"]
         idx = np.repeat(np.arange(len(tips)), nl)
         N = len(idx)
-        off = r.normal(0, 1, (N, 3))
-        off = G.unit(off) * (r.uniform(0, 1, (N, 1)) ** 0.6) * np.array([0.27, 0.27, 0.21])
+        cl = np.array([0.27, 0.27, 0.21]) * (0.6 if maxd < 2 else 1.0)
+        off = G.unit(r.normal(0, 1, (N, 3))) * (r.uniform(0, 1, (N, 1)) ** 0.6) * cl
         pos = tips[idx] + off
         ctr = tips.mean(0)
         outw = G.unit(pos - ctr + np.array([0, 0, 0.2]))
@@ -575,54 +695,84 @@ class Farm:
         up = G.unit(np.array([0, 0, 1.0]) + r.normal(0, 0.45, (N, 3)) + outw * 0.3)
         if c["leaf"] == "lance":
             tpl = G.leaf("lance", 8, 5, droop=0.3, fold=0.18, curl=0.05)
-        elif c["leaf"] == "heart":
-            tpl = G.leaf("heart", 7, 5, droop=0.18, fold=0.1, serr=0.08)
         else:
             tpl = G.leaf("ovate", 7, 5, droop=0.2, fold=0.15, serr=0.05)
         sz = c["lsz"] * r.uniform(0.8, 1.15, N)
-        # light-facing outer leaves a little yellower, inner ones deeper
         dist = np.linalg.norm((pos - ctr) / np.array([1, 1, 0.8]), axis=1)
         k = np.clip(dist / (dist.max() + 1e-6), 0, 1)[:, None]
-        col = jit(r, c["lcol"], N, 0.16) * (0.8 + 0.35 * k) * np.array([1.0, 1.0, 0.92 + 0.08 * 0])
+        col = jit(r, c["lcol"], N, 0.16) * (0.8 + 0.35 * k)
         B.inst("leaf", tpl, G.frames(f, up=up), pos, np.stack([sz, sz, sz], 1), col)
-        # fruit, hanging on short stalks from the outer twigs
         nf = c["nfr"]
+        if not nf:
+            return
+        # fruit, hanging on short stalks from the outer twigs
         pick = r.integers(0, len(tips), nf)
         fo = G.unit(tips[pick] - ctr + r.normal(0, 0.5, (nf, 3)) * np.array([1, 1, 0.3]))
-        fp = tips[pick] + fo * r.uniform(0.04, 0.16, (nf, 1)) * (1.6 if kind == "mulberry" else 1.0) + np.array([0, 0, -0.06])
+        fp = tips[pick] + fo * r.uniform(0.04, 0.16, (nf, 1)) + np.array([0, 0, -0.06])
+        rad = c["fr"] * r.uniform(0.85, 1.1, nf)
         if kind == "apple":
             cols = np.where((r.uniform(size=nf) < 0.82)[:, None], c["fruit"], PAL["apple_yel"])
             tpl = G.sphere(12, 9, squash=0.9, dimple=0.18, blush=np.array([1.15, 0.9, 0.85]))
-            rad = c["fr"] * r.uniform(0.85, 1.1, nf)
             B.inst("fruit", tpl, G.rot_z(r.uniform(0, 6.3, nf)), fp, np.stack([rad, rad, rad], 1), cols * jit(r, np.ones(3), nf, 0.06))
-        elif kind == "peach":
-            tpl = G.sphere(12, 9, squash=0.95, dimple=0.12, blush=PAL["peach_red"] / PAL["peach"])
-            rad = c["fr"] * r.uniform(0.85, 1.1, nf)
-            B.inst("peach", tpl, G.rot_z(r.uniform(0, 6.3, nf)), fp, np.stack([rad, rad, rad], 1), jit(r, c["fruit"], nf, 0.06))
         else:
-            ripe = r.uniform(size=nf)
-            cols = np.where((ripe < 0.6)[:, None], PAL["mulberry"], np.where((ripe < 0.85)[:, None], PAL["mulberry_red"], PAL["mulberry_pale"]))
-            rad = c["fr"] * r.uniform(0.85, 1.1, nf)
-            tpl = G.sphere(8, 7, squash=1.7)
-            B.inst("berry", tpl, G.rot_z(r.uniform(0, 6.3, nf)), fp, np.stack([rad, rad, rad], 1), cols * jit(r, np.ones(3), nf, 0.05))
+            tpl = G.sphere(12, 9, squash=0.95, dimple=0.12, blush=PAL["peach_red"] / PAL["peach"])
+            B.inst("peach", tpl, G.rot_z(r.uniform(0, 6.3, nf)), fp, np.stack([rad, rad, rad], 1), jit(r, c["fruit"], nf, 0.06))
         B.tubes("stem", np.stack([fp + np.array([0, 0, c["fr"] * 0.8]), fp + np.array([0, 0, c["fr"] * 1.6])], 1), 0.003,
                 PAL["bark"], sides=3)
-        if kind != "mulberry":   # windfalls
-            n2 = 6
-            ang, rad2 = r.uniform(0, 6.3, n2), r.uniform(0.25, 0.75, n2)
-            wx, wy = base[0] + np.cos(ang) * rad2, base[1] + np.sin(ang) * rad2
-            wp = np.stack([wx, wy, self.gz(wx, wy) + c["fr"] * 0.75], 1)
-            rr2 = np.full((n2, 3), c["fr"])
-            if kind == "apple":
-                B.inst("fruit", G.sphere(12, 9, squash=0.9, dimple=0.18), G.rot_z(ang), wp, rr2, jit(r, PAL["apple"] * 0.8, n2, 0.1))
-            else:
-                B.inst("peach", G.sphere(12, 9, squash=0.95, dimple=0.12), G.rot_z(ang), wp, rr2, jit(r, PAL["peach"] * 0.85, n2, 0.1))
+        n2 = 6     # windfalls
+        ang, rad2 = r.uniform(0, 6.3, n2), r.uniform(0.25, 0.75, n2)
+        wx, wy = base[0] + np.cos(ang) * rad2, base[1] + np.sin(ang) * rad2
+        wp = np.stack([wx, wy, self.gz(wx, wy) + c["fr"] * 0.75], 1)
+        rr2 = np.full((n2, 3), c["fr"])
+        if kind == "apple":
+            B.inst("fruit", G.sphere(12, 9, squash=0.9, dimple=0.18), G.rot_z(ang), wp, rr2, jit(r, PAL["apple"] * 0.8, n2, 0.1))
+        else:
+            B.inst("peach", G.sphere(12, 9, squash=0.95, dimple=0.12), G.rot_z(ang), wp, rr2, jit(r, PAL["peach"] * 0.85, n2, 0.1))
 
     # ------------------------------------------------------------------------------------------------------- hops --
-    def hops(self):
-        B, H = self.B, 3.25
+    def hop_bine(self, B, r, path, reach, side_seed):
+        """A bine twining up `path` (K, 3) as far as the fraction `reach`, with leaf pairs, and cones when ripe."""
         leaf = G.lobed(3, depth=0.5, droop=0.2, cup=0.1, spread=1.0)
         cone = cone_template()
+        K = len(path)
+        kk = max(2, int(reach * K))
+        B.tubes("stem", path[:kk][None], 0.0055, PAL["hop_bine"], sides=4)
+        nl = int(40 * reach) + 2
+        for k in range(nl):
+            q = (0.12 + 0.86 * k / nl) * reach
+            p = path[min(int(q * (K - 1)), kk - 1)]
+            for pair in (0, np.pi):
+                la = k * 1.3 + pair + side_seed + r.uniform(-1.0, 1.0)
+                d = np.array([np.cos(la), np.sin(la), r.uniform(-0.7, 0.35)])
+                sz = r.uniform(0.2, 0.32) * (0.75 + 0.35 * q / max(reach, 0.3))
+                p = p + r.normal(0, 0.025, 3)
+                B.inst("leaf", leaf, G.frames(d[None]), p[None], np.array([[sz, sz, sz]]), jit(r, PAL["hop_leaf"], 1, 0.12))
+            if self.s == 2 and q > 0.35 and r.uniform() < 0.8:
+                la = k * 1.3 + 1.57 + side_seed
+                d = np.array([np.cos(la), np.sin(la), -0.2])
+                arm_end = p + d * 0.16
+                B.tubes("stem", np.array([[p, arm_end]]), 0.003, PAL["hop_bine"], sides=3)
+                nc = r.integers(3, 7)
+                cp = arm_end[None, :] + np.stack([r.normal(0, 0.025, nc), r.normal(0, 0.025, nc), -0.03 - r.uniform(0, 0.07, nc)], 1)
+                M = G.frames(np.tile(np.array([[0, 0, -1.0]]), (nc, 1)) + r.normal(0, 0.15, (nc, 3)))
+                B.inst("cone", cone, M, cp, np.full((nc, 3), 0.07), jit(r, PAL["hop_cone"], nc, 0.08))
+
+    def hops(self):
+        B, H = self.B, 3.25
+        reach = (0.28, 0.66, 1.0)[self.s]
+        if self.single:     # one hill: three bines twining straight up a single tall pole beside the crown
+            x, y = self.cu / 2, self.cv / 2
+            r = self.rng(80)
+            z0 = float(self.gz(x, y))
+            px, py = x + 0.07, y + 0.05
+            B.tubes("wood", np.linspace([px, py, z0 - 0.08], [px, py, H], 6)[None], np.linspace(0.045, 0.034, 6)[None], PAL["pole"], sides=8)
+            for b in range(3):
+                s = np.linspace(0, 0.97, 90)
+                ang = s * 34 + b * 2.1
+                path = np.stack([px + 0.05 * np.cos(ang), py + 0.05 * np.sin(ang), z0 + (H - z0) * s], 1)
+                path[:6] = np.linspace([x + 0.02 * np.cos(b * 2.1), y + 0.02 * np.sin(b * 2.1), z0], path[6], 6)
+                self.hop_bine(B, r, path, reach, b * 2.1)
+            return
         for j, v in enumerate(self.rows()):
             poles = list(range(0, self.cu + 1, 3))
             for a in poles:
@@ -642,97 +792,108 @@ class Farm:
                     bot = np.array([u, v, z0])
                     top = np.array([u + side * 0.24, v + side * 0.05, H - 0.07 - 0.05])
                     B.tubes("twine", np.stack([bot, top])[None], 0.0025, PAL["twine"], sides=3)
-                    K = 90
-                    s = np.linspace(0, 0.96, K)
+                    s = np.linspace(0, 0.96, 90)
                     ax = bot[None, :] + (top - bot)[None, :] * s[:, None]
                     perp1 = G.unit(np.cross(top - bot, [1.0, 0, 0]))
                     perp2 = G.unit(np.cross(top - bot, perp1))
                     ang = s * 30 + side
-                    bine = ax + 0.012 * (np.cos(ang)[:, None] * perp1 + np.sin(ang)[:, None] * perp2)
-                    B.tubes("stem", bine[None], 0.0055, PAL["hop_bine"], sides=4)
-                    # opposite pairs of leaves; side arms with cones in the upper two thirds; bare at the foot
-                    for k in range(40):
-                        q = 0.12 + 0.86 * k / 40
-                        p = bine[int(q * (K - 1))]
-                        for pair in (0, np.pi):
-                            la = k * 1.3 + pair + r.uniform(-0.3, 0.3)
-                            d = np.array([np.cos(la), np.sin(la), 0.25])
-                            sz = r.uniform(0.24, 0.3) * (0.75 + 0.35 * q)
-                            B.inst("leaf", leaf, G.frames(d[None]), p[None], np.array([[sz, sz, sz]]), jit(r, PAL["hop_leaf"], 1, 0.12))
-                        if q > 0.35 and r.uniform() < 0.8:
-                            la = k * 1.3 + 1.57
-                            d = np.array([np.cos(la), np.sin(la), -0.2])
-                            arm_end = p + d * 0.16
-                            B.tubes("stem", np.array([[p, arm_end]]), 0.003, PAL["hop_bine"], sides=3)
-                            nc = r.integers(3, 7)
-                            cp = arm_end[None, :] + np.stack([r.normal(0, 0.025, nc), r.normal(0, 0.025, nc), -0.03 - r.uniform(0, 0.07, nc)], 1)
-                            M = G.frames(np.tile(np.array([[0, 0, -1.0]]), (nc, 1)) + r.normal(0, 0.15, (nc, 3)))
-                            B.inst("cone", cone, M, cp, np.full((nc, 3), 0.07), jit(r, PAL["hop_cone"], nc, 0.08))
+                    path = ax + 0.012 * (np.cos(ang)[:, None] * perp1 + np.sin(ang)[:, None] * perp2)
+                    self.hop_bine(B, r, path, reach, side)
 
     # ----------------------------------------------------------------------------------------------------- grapes --
     def grapes(self):
         B = self.B
         wires = (0.75, 1.1, 1.45)
-        leaf = G.lobed(5, depth=0.3, droop=0.18, cup=0.14)
-        for j, v in enumerate(self.rows()):
-            posts = list(range(0, self.cu + 1, 2))
+        rows = [self.cv / 2] if self.single else self.rows()
+        for j, v in enumerate(rows):
+            posts = [0, 1] if self.single else list(range(0, self.cu + 1, 2))
+            if self.single:
+                posts = [0.04, self.cu - 0.04]
             for a in posts:
                 z0 = float(self.gz(a, v))
                 B.tubes("wood", np.linspace([a, v, z0 - 0.06], [a, v, z0 + 1.6], 4)[None], 0.033, PAL["post"], sides=6)
             for wz in wires:
                 s = np.linspace(0, 1, 40)
-                w = np.stack([posts[0] + (posts[-1] - posts[0]) * s, np.full(40, v), wz - 0.012 * np.sin(np.pi * s * len(posts))], 1)
+                w = np.stack([posts[0] + (posts[-1] - posts[0]) * s, np.full(40, v), wz - 0.012 * np.sin(np.pi * s * max(1, len(posts) - 1))], 1)
                 B.tubes("wire", w[None], 0.003, PAL["wire"], sides=4)
             for a in range(self.cu):
                 r = self.rng(91, a % 2, j)
                 u = a + 0.5
                 z0 = float(self.gz(u, v))
-                # gnarled old trunk up to the low wire, then a cordon each way along it
-                K = 8
-                tt = np.linspace(0, 1, K)
-                trunk = np.stack([u + 0.03 * np.sin(tt * 5), v + 0.025 * np.cos(tt * 4), z0 - 0.03 + (wires[0] - z0 + 0.03) * tt], 1)
-                B.tubes("bark", trunk[None], (0.04 - 0.012 * tt)[None], PAL["vine"], sides=7)
-                for sd in (-1, 1):
-                    cs = np.linspace(0, 1, 8)
-                    cord = np.stack([u + sd * 0.5 * cs, v + 0.01 * np.sin(cs * 7), wires[0] + 0.01 + 0.015 * np.sin(cs * 9)], 1)
-                    B.tubes("bark", cord[None], (0.026 - 0.012 * cs)[None], PAL["vine"], sides=6)
-                    # shoots: up through the wires, arching over at the top
-                    for k in range(4):
-                        s0 = cord[1 + 2 * k if 1 + 2 * k < 8 else 7]
-                        hgt = r.uniform(0.75, 0.95)
-                        sh = np.stack([s0 + np.array([r.normal(0, 0.02), r.normal(0, 0.03), hgt * q]) for q in np.linspace(0, 1, 6)])
-                        sh[-2:] += np.array([sd * 0.05, r.normal(0, 0.06), -0.05])
-                        B.tubes("stem", sh[None], np.linspace(0.008, 0.004, 6)[None], PAL["vine"] * 1.2, sides=4)
-                        # leaves on both sides of the shoot: a dense curtain
-                        for q in np.linspace(0.3, 1.0, 6):
-                            p = sh[int(q * 5)]
-                            for pair in (-1, 1):
-                                d = np.array([r.normal(0, 0.6), pair * 1.0, r.uniform(0.0, 0.5)])
-                                sz = r.uniform(0.21, 0.26)
-                                B.inst("leaf", leaf, G.frames(d[None]), (p + np.array([0, pair * 0.02, 0]))[None], np.array([[sz, sz, sz]]),
-                                       jit(r, PAL["grape_leaf"], 1, 0.14))
-                # bunches hanging below the cordon, out of the leaves
-                for k in range(4):
-                    uu = u + r.uniform(-0.42, 0.42)
-                    sd = r.choice([-1, 1])
-                    top = np.array([uu, v + sd * 0.13, wires[0] - 0.07])
-                    B.tubes("stem", np.array([[top + np.array([0, -sd * 0.1, 0.09]), top]]), 0.003, PAL["vine"], sides=3)
-                    nb = 60
-                    t = np.sqrt(np.linspace(0, 1, nb))
-                    rr = (0.05 * (1 - t) + 0.012) * np.sqrt(r.uniform(0.2, 1, nb))
-                    ang = r.uniform(0, 6.3, nb)
-                    bp = top[None, :] + np.stack([np.cos(ang) * rr, np.sin(ang) * rr, -0.2 * t - 0.012], 1)
-                    rad = r.uniform(0.0105, 0.0125, nb)
-                    col = PAL["grape"] if r.uniform() < 0.8 else PAL["grape_red"]
-                    B.inst("berry_bloom", G.sphere(8, 6), np.repeat(np.eye(3)[None], nb, 0), bp, np.stack([rad, rad, rad * 1.1], 1),
-                           jit(r, col, nb, 0.08))
+                if self.s == 0:
+                    self.young_vine(r, u, v, z0, wires)
+                else:
+                    self.vine(r, u, v, z0, wires)
+
+    def young_vine(self, r, u, v, z0, wires):
+        """A first-year vine: one thin cane tied up a stake towards the low wire, a few young leaves."""
+        B = self.B
+        leaf = G.lobed(5, depth=0.3, droop=0.18, cup=0.14)
+        B.tubes("wood", np.linspace([u + 0.03, v + 0.02, z0 - 0.06], [u + 0.03, v + 0.02, wires[0] + 0.05], 3)[None], 0.008, PAL["stake"], sides=4)
+        K = 8
+        tt = np.linspace(0, 1, K)
+        cane = np.stack([u + 0.01 * np.sin(tt * 6), v + 0.01 * np.cos(tt * 5), z0 - 0.02 + 0.62 * tt], 1)
+        B.tubes("stem", cane[None], (0.009 - 0.004 * tt)[None], PAL["vine"] * 1.15, sides=4)
+        for k in range(9):
+            q = 0.2 + 0.8 * k / 9
+            p = cane[int(q * (K - 1))]
+            ang = k * 2.4
+            d = np.array([np.cos(ang), np.sin(ang), 0.35])
+            sz = r.uniform(0.17, 0.22) * (0.7 + 0.4 * q)
+            B.inst("leaf", leaf, G.frames(d[None]), p[None], np.array([[sz, sz, sz]]), jit(r, PAL["grape_leaf"] * 1.12, 1, 0.12))
+        for tz in (0.25, 0.5):
+            c = cane[int(tz / 0.62 * (K - 1))]
+            ring = np.array([[c[0] + 0.015 + 0.025 * np.cos(q), c[1] + 0.01 + 0.02 * np.sin(q), c[2]] for q in np.linspace(0, 6.3, 9)])
+            B.tubes("twine", ring[None], 0.003, PAL["twine"], sides=3)
+
+    def vine(self, r, u, v, z0, wires):
+        B, st = self.B, self.s
+        leaf = G.lobed(5, depth=0.3, droop=0.18, cup=0.14)
+        K = 8
+        tt = np.linspace(0, 1, K)
+        trunk = np.stack([u + 0.03 * np.sin(tt * 5), v + 0.025 * np.cos(tt * 4), z0 - 0.03 + (wires[0] - z0 + 0.03) * tt], 1)
+        B.tubes("bark", trunk[None], (0.04 - 0.012 * tt)[None], PAL["vine"], sides=7)
+        grow = 0.75 if st == 1 else 1.0
+        for sd in (-1, 1):
+            cs = np.linspace(0, 1, 8)
+            cord = np.stack([u + sd * 0.5 * cs, v + 0.01 * np.sin(cs * 7), wires[0] + 0.01 + 0.015 * np.sin(cs * 9)], 1)
+            B.tubes("bark", cord[None], (0.026 - 0.012 * cs)[None], PAL["vine"], sides=6)
+            for k in range(4):
+                s0 = cord[min(1 + 2 * k, 7)]
+                hgt = r.uniform(0.75, 0.95) * grow
+                sh = np.stack([s0 + np.array([r.normal(0, 0.02), r.normal(0, 0.03), hgt * q]) for q in np.linspace(0, 1, 6)])
+                sh[-2:] += np.array([sd * 0.05, r.normal(0, 0.06), -0.05])
+                B.tubes("stem", sh[None], np.linspace(0.008, 0.004, 6)[None], PAL["vine"] * 1.2, sides=4)
+                for q in np.linspace(0.3, 1.0, 6):
+                    p = sh[int(q * 5)]
+                    for pair in (-1, 1):
+                        d = np.array([r.normal(0, 0.6), pair * 1.0, r.uniform(0.0, 0.5)])
+                        sz = r.uniform(0.21, 0.26)
+                        B.inst("leaf", leaf, G.frames(d[None]), (p + np.array([0, pair * 0.02, 0]))[None], np.array([[sz, sz, sz]]),
+                               jit(r, PAL["grape_leaf"], 1, 0.14))
+        # bunches hanging below the cordon: small and green while maturing, full and dark when ready
+        for k in range(4):
+            uu = u + r.uniform(-0.42, 0.42)
+            sd = r.choice([-1, 1])
+            top = np.array([uu, v + sd * 0.13, wires[0] - 0.07])
+            B.tubes("stem", np.array([[top + np.array([0, -sd * 0.1, 0.09]), top]]), 0.003, PAL["vine"], sides=3)
+            nb = 60 if st == 2 else 34
+            t = np.sqrt(np.linspace(0, 1, nb))
+            ln = 0.2 if st == 2 else 0.13
+            rr = (0.05 * (1 - t) + 0.012) * np.sqrt(r.uniform(0.2, 1, nb)) * (1.0 if st == 2 else 0.7)
+            ang = r.uniform(0, 6.3, nb)
+            bp = top[None, :] + np.stack([np.cos(ang) * rr, np.sin(ang) * rr, -ln * t - 0.012], 1)
+            rad = r.uniform(0.0105, 0.0125, nb) * (1.0 if st == 2 else 0.7)
+            col = (PAL["grape"] if r.uniform() < 0.8 else PAL["grape_red"]) if st == 2 else lin("#8fb04a")
+            B.inst("berry_bloom" if st == 2 else "fruit", G.sphere(8, 6), np.repeat(np.eye(3)[None], nb, 0), bp,
+                   np.stack([rad, rad, rad * 1.1], 1), jit(r, col, nb, 0.08))
 
     def build(self, lawn=0.7):
         self.ground(lawn)
         c = self.crop
         if c in ("wheat", "barley"):
             self.grain(c == "barley")
-        elif c in ("apple", "peach", "mulberry"):
+        elif c in ("apple", "peach"):
             self.trees(c)
         elif c != "field":
             getattr(self, c)()

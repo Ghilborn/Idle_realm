@@ -318,3 +318,13 @@ class Batches:
             bpy.context.scene.collection.objects.link(ob)
             objs.append(ob)
         return objs
+
+
+def absorb(dst, src, scale=1.0, about=(0.0, 0.0, 0.0)):
+    """Move every part of Batches `src` into `dst`, scaled (a number or (sx, sy, sz)) about the point `about`:
+    a young plant is the grown plant's geometry drawn smaller about its foot."""
+    s = np.broadcast_to(np.asarray(scale, np.float32), (3,))
+    a = np.asarray(about, np.float32)
+    for m, lst in src.parts.items():
+        for (v, q, t, c) in lst:
+            dst.parts.setdefault(m, []).append(((v - a) * s + a, q, t, c))

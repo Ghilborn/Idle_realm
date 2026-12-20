@@ -9,7 +9,7 @@ cells meet without a seam.
                 each board length at its own height (a step of 1-3 px at a joint), rounded and worn edges, a slight
                 warp, wood grain and knots, nail heads at the board ends
     tiles       handmade terracotta, four by four a cell, each tile a flat face at its own height with
-                rounded, chipped edges on sunk grout joints; a pitted face, burnt and pale tiles among the rest
+                rounded, chipped edges on grout joints sunk 3 px; a pitted face, burnt and pale tiles among the rest
 
     field(kind, own_rects, offset)             a field kit3_render.make_objects and kit4_voxel.cut_object can draw:
                                                 label 1 over the piece's own rects, label 2 (context) round it
@@ -168,7 +168,7 @@ def terracotta_cell(seed=23):
     fine = _hash2(N, seed + 8)
     for s in range(16):
         m = lab == s
-        off = int(rng.choice([-1, 0, 0, 0, 1, 1]))
+        off = int(rng.choice([-1, 0, 0, 0, 0, 1]))     # (owner 2026-12-20: "slightly less 3d")
         ax_, ay_ = rng.uniform(-0.035, 0.035, 2)
         cx, cy = ii[m].mean(), jj[m].mean()
         kind = rng.random()
@@ -184,7 +184,7 @@ def terracotta_cell(seed=23):
         # a flat face at its own height (a hair of tilt), its rim rounded down into the joint
         h = off + 0.3 + ax_ * (ii - cx) + ay_ * (jj - cy)
         dd = d - np.clip(chip - 0.6, 0, None) * 3.0
-        h = h - np.where(dd < 1.5, 2.0, np.where(dd < 2.5, 1.0, 0.0))
+        h = h - np.where(dd < 1.5, 1.0, np.where(dd < 2.5, 0.6, 0.0))
         h = h - (pit > 0.98) * 1.0
         t = np.round(h).astype(np.int32)
         c = tone_s[None, None, :] * (1.0 + 0.04 * mottle + 0.04 * (fine - 0.5))[..., None]
@@ -193,9 +193,9 @@ def terracotta_cell(seed=23):
         top[m] = t[m]
         col[m] = c[m]
     joint = d < 1.0          # (2 voxels: the last voxel of one tile and the first of the next)
-    top[joint] = (-5 + np.round(0.4 * rough)).astype(np.int32)[joint]
+    top[joint] = (-3 + np.round(0.4 * rough)).astype(np.int32)[joint]
     col[joint] = (grout[None, None, :] * (1.0 + 0.08 * mottle)[..., None])[joint]
-    floor = np.full((N, N), -7, np.int32)
+    floor = np.full((N, N), -5, np.int32)
     # (a cell's edges run down the middle of joints: the seam between two cells' sprites hides in the joint, and the
     # tile walls hanging under the front edges are covered by the cells in front)
     return top, col, floor

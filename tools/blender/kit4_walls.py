@@ -269,12 +269,13 @@ def stair_jobs():
     J = []
     for kind in ("wood", "stone"):
         for (dn, d) in (("px", (1, 0)), ("nx", (-1, 0)), ("py", (0, 1)), ("ny", (0, -1))):
-            for ci, part in enumerate(("bottom", "mid", "top")):
-                def b(kind=kind, d=d):
+          for ncell, names in ((3, ("bottom", "mid", "top")), (2, ("2bottom", "2top"))):   # (a short flight: 2 cells)
+            for ci, part in enumerate(names):
+                def b(kind=kind, d=d, ncell=ncell):
                     p = W.Part()
-                    # the flight runs from the foot edge of cell 0 to the far edge of cell 2; cell 0 centred at origin
+                    # the flight runs from the foot edge of cell 0 to the far edge of its last cell; cell 0 at origin
                     foot = (-0.5 * d[0], -0.5 * d[1])
-                    W.stair(foot[0], foot[1], d, 0.0, W.STOREY, 3.0, p, kind=kind, width=0.84)
+                    W.stair(foot[0], foot[1], d, 0.0, W.STOREY, float(ncell), p, kind=kind, width=0.84)
                     return p
                 cx, cy = ci * d[0], ci * d[1]
                 # The cell borders fall on risers (4 steps a cell). Cutting there leaves a riser on the cut, where it
@@ -285,7 +286,7 @@ def stair_jobs():
                 x0, x1 = cx - 0.5 - sh * d[0], cx + 0.5 - sh * d[0]
                 y0, y1 = cy - 0.5 - sh * d[1], cy + 0.5 - sh * d[1]
                 for end, sg in (("bottom", -1), ("top", 1)):
-                    if part == end:
+                    if part.lstrip("2") == end:
                         if d[0]:
                             x0, x1 = (x0 + min(0, sg * d[0]) * 0.5, x1 + max(0, sg * d[0]) * 0.5)
                         else:
@@ -510,6 +511,14 @@ def main():
     os.makedirs(work, exist_ok=True)
     if "signs" in o:
         sheet, J = "signs4", sign_jobs()
+    elif "fort" in o:
+        import fort3d as FT
+        sheet, J = "fort4", [(pid, lambda pid=pid: FT.build(pid), (-3.5, 3.5, -3.5, 3.5), 0.0, FT.kind_of(pid), (0.0, 0.0))
+                             for pid in FT.PIECES]
+    elif "chimneys" in o:
+        import chimney3d as CH
+        sheet, J = "chimneys4", [(cid, lambda v=v: CH.chimney(v), (-0.7, 0.7, -0.7, 0.7), 0.0, "cell", (0.0, 0.0))
+                                 for v, cid in enumerate(("chimney", "chimney2", "chimney3"))]
     elif "floors" in o:
         sheet, J = "floors4", [j + ((0.0, 0.0),) for j in floor_jobs()]
     elif "stairs-l" in o:

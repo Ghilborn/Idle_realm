@@ -223,3 +223,15 @@ then the voxel previews were approved and the kit installed ("Approved, install 
 - Floors: planks (timber, log, kit v3 buildings), terracotta (sandstone, adobe); fieldstone and castles take a
   flagstone when the sheet has one (planks and terracotta till then).
 - No open shop fronts (owner 2026-12-20): every shop is drawn in kit v4 with ordinary walls (`keep_v3_shops` off).
+
+## Round 4 (owner 2026-12-20)
+
+- Chimneys: brick stacks in wall3d's red brick (`chimney3d.py`, sheet `chimneys4`, ids `chimney`, `chimney2`,
+  `chimney3` as kit v3), interlocking at the corners, a corbelled band, a stone cap and clay pots.
+- Fortifications: `fort3d.py` rebuilds kit v3's 52 fort pieces in 3D rubble, the town set in fieldstone and the castle set
+  in castlestone (sheet `fort4`): walls with battlements and a wall walk, arrow loops, octagonal towers with corbelled
+  parapets and slate spires, gatehouses with voussoir arches, oak leaves, portcullis, machicolations, the water gate.
+- Indoor stairs: `stairs4` (wood in timber and log buildings, stone elsewhere), with 2-cell flights added.
+- Player houses: drawn by the kit like settlement buildings (cottage timber, log cabin log, stone house fieldstone, villa
+  sandstone, tower and keep castlestone).
+- Removed: flower boxes, ivy, vines, the old small signs, the wilds hut (no longer placed since save version 5).

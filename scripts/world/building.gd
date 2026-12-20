@@ -88,8 +88,9 @@ static func covers(r: Rect2i, c: Vector2i) -> bool:
 ## True when settlement building `b` can be drawn with the kit (every piece it needs in every view
 ## is in the index and its pages load). Cached per rect.
 static func kit_ready(b: Dictionary) -> bool:
-	if not bool(b.get("placeholder", false)) or bool(b.get("plot", false)):
-		return false
+	if not (bool(b.get("placeholder", false)) or (bool(b.get("kit_house", false)) and BuildingKit.k4_on())) \
+			or bool(b.get("plot", false)):
+		return false  # (settlement buildings, and the player's house once kit v4 is on)
 	var rect: Rect2i = b["rect"]
 	if _kit_ready.has(rect):
 		return _kit_ready[rect]

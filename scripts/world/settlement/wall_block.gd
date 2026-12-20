@@ -75,7 +75,7 @@ static func kit_pieces(p: Dictionary) -> Array[Dictionary]:
 			var c := rect.position
 			var loop := outer and posmod(c.x + c.y, 3) == 0
 			id = "%s_wall_%s_%s_%s" % [owner, "outer" if outer else "inner", "loop" if loop else "plain", f]
-		out.append({"sheet": "fort", "id": id, "u": 0.0, "v": 0.0, "z": 0.0})
+		out.append({"sheet": BuildingKit.fort_sheet(), "id": id, "u": 0.0, "v": 0.0, "z": 0.0})
 	elif kind == "tower" or kind == "gatehouse":
 		var n := mini(rect.size.x, rect.size.y)
 		var set_name := "castle" if n >= 3 else "town"
@@ -85,7 +85,7 @@ static func kit_pieces(p: Dictionary) -> Array[Dictionary]:
 		var cv := -(rect.size.y - 1) * 0.5
 		for st in storeys:
 			var part := "base" if st == 0 else ("top" if st == storeys - 1 else "mid")
-			out.append({"sheet": "fort", "id": "%s_tower_%s" % [set_name, part], "u": cu, "v": cv, "z": st * STOREY})
+			out.append({"sheet": BuildingKit.fort_sheet(), "id": "%s_tower_%s" % [set_name, part], "u": cu, "v": cv, "z": st * STOREY})
 	return out
 
 

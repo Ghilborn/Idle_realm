@@ -1,0 +1,818 @@
+{
+ "kit": 4,
+ "pages": [
+  [
+   "fort4.png",
+   2015,
+   1228
+  ]
+ ],
+ "pieces": {
+  "castle_gate_L": {
+   "anchor": [
+    72,
+    422
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    200,
+    0,
+    202,
+    485
+   ],
+   "shadow": true
+  },
+  "castle_gate_R": {
+   "anchor": [
+    72,
+    453
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    0,
+    0,
+    200,
+    492
+   ],
+   "shadow": true
+  },
+  "castle_gate_leaves_closed_L": {
+   "anchor": [
+    15,
+    175
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    1059,
+    830,
+    94,
+    215
+   ],
+   "shadow": true
+  },
+  "castle_gate_leaves_closed_R": {
+   "anchor": [
+    15,
+    207
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    1153,
+    830,
+    94,
+    215
+   ],
+   "shadow": true
+  },
+  "castle_gate_leaves_open_L": {
+   "anchor": [
+    10,
+    203
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    725,
+    830,
+    121,
+    241
+   ],
+   "shadow": true
+  },
+  "castle_gate_leaves_open_R": {
+   "anchor": [
+    47,
+    235
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    846,
+    830,
+    121,
+    241
+   ],
+   "shadow": true
+  },
+  "castle_machicolation_L": {
+   "anchor": [
+    64,
+    81
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    0,
+    1094,
+    161,
+    134
+   ],
+   "shadow": true
+  },
+  "castle_machicolation_R": {
+   "anchor": [
+    32,
+    113
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    161,
+    1094,
+    159,
+    134
+   ],
+   "shadow": true
+  },
+  "castle_portcullis_down_L": {
+   "anchor": [
+    12,
+    169
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    1247,
+    830,
+    88,
+    208
+   ],
+   "shadow": true
+  },
+  "castle_portcullis_down_R": {
+   "anchor": [
+    12,
+    201
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    1335,
+    830,
+    88,
+    208
+   ],
+   "shadow": true
+  },
+  "castle_portcullis_up_L": {
+   "anchor": [
+    5,
+    169
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    790,
+    1094,
+    74,
+    56
+   ],
+   "shadow": true
+  },
+  "castle_portcullis_up_R": {
+   "anchor": [
+    5,
+    201
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    864,
+    1094,
+    74,
+    56
+   ],
+   "shadow": true
+  },
+  "castle_tower_base": {
+   "anchor": [
+    129,
+    229
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    849,
+    492,
+    258,
+    295
+   ],
+   "shadow": true
+  },
+  "castle_tower_cap": {
+   "anchor": [
+    146,
+    264
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    0,
+    492,
+    292,
+    338
+   ],
+   "shadow": true
+  },
+  "castle_tower_mid": {
+   "anchor": [
+    122,
+    229
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1216,
+    492,
+    245,
+    291
+   ],
+   "shadow": true
+  },
+  "castle_tower_top": {
+   "anchor": [
+    134,
+    309
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1248,
+    0,
+    268,
+    370
+   ],
+   "shadow": true
+  },
+  "castle_wall_corner": {
+   "anchor": [
+    42,
+    372
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1073,
+    0,
+    83,
+    392
+   ],
+   "shadow": true
+  },
+  "castle_wall_inner_plain_L": {
+   "anchor": [
+    54,
+    393
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    402,
+    0,
+    109,
+    419
+   ],
+   "shadow": true
+  },
+  "castle_wall_inner_plain_R": {
+   "anchor": [
+    55,
+    393
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    511,
+    0,
+    110,
+    419
+   ],
+   "shadow": true
+  },
+  "castle_wall_outer_loop_L": {
+   "anchor": [
+    58,
+    378
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    734,
+    0,
+    113,
+    408
+   ],
+   "shadow": true
+  },
+  "castle_wall_outer_loop_R": {
+   "anchor": [
+    55,
+    378
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    847,
+    0,
+    113,
+    407
+   ],
+   "shadow": true
+  },
+  "castle_wall_outer_plain_L": {
+   "anchor": [
+    58,
+    379
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    621,
+    0,
+    113,
+    409
+   ],
+   "shadow": true
+  },
+  "castle_wall_outer_plain_R": {
+   "anchor": [
+    55,
+    378
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    960,
+    0,
+    113,
+    407
+   ],
+   "shadow": true
+  },
+  "castle_wall_stairs_L": {
+   "anchor": [
+    62,
+    324
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1711,
+    0,
+    92,
+    356
+   ],
+   "shadow": true
+  },
+  "castle_wall_stairs_R": {
+   "anchor": [
+    30,
+    352
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1156,
+    0,
+    92,
+    383
+   ],
+   "shadow": true
+  },
+  "town_gate_L": {
+   "anchor": [
+    67,
+    293
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1803,
+    0,
+    194,
+    356
+   ],
+   "shadow": true
+  },
+  "town_gate_R": {
+   "anchor": [
+    67,
+    324
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1516,
+    0,
+    195,
+    360
+   ],
+   "shadow": true
+  },
+  "town_gate_leaves_closed_L": {
+   "anchor": [
+    10,
+    146
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    1637,
+    830,
+    84,
+    184
+   ],
+   "shadow": true
+  },
+  "town_gate_leaves_closed_R": {
+   "anchor": [
+    10,
+    178
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    1721,
+    830,
+    84,
+    184
+   ],
+   "shadow": true
+  },
+  "town_gate_leaves_open_L": {
+   "anchor": [
+    5,
+    172
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    1423,
+    830,
+    107,
+    207
+   ],
+   "shadow": true
+  },
+  "town_gate_leaves_open_R": {
+   "anchor": [
+    38,
+    204
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    1530,
+    830,
+    107,
+    207
+   ],
+   "shadow": true
+  },
+  "town_machicolation_L": {
+   "anchor": [
+    63,
+    81
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    320,
+    1094,
+    159,
+    134
+   ],
+   "shadow": true
+  },
+  "town_machicolation_R": {
+   "anchor": [
+    32,
+    113
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    479,
+    1094,
+    159,
+    134
+   ],
+   "shadow": true
+  },
+  "town_portcullis_down_L": {
+   "anchor": [
+    7,
+    143
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    1883,
+    830,
+    78,
+    179
+   ],
+   "shadow": true
+  },
+  "town_portcullis_down_R": {
+   "anchor": [
+    7,
+    175
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    1805,
+    830,
+    78,
+    180
+   ],
+   "shadow": true
+  },
+  "town_portcullis_up_L": {
+   "anchor": [
+    6,
+    141
+   ],
+   "facing": "L",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    714,
+    1094,
+    76,
+    57
+   ],
+   "shadow": true
+  },
+  "town_portcullis_up_R": {
+   "anchor": [
+    6,
+    174
+   ],
+   "facing": "R",
+   "kind": "edge",
+   "page": "fort4.png",
+   "rect": [
+    638,
+    1094,
+    76,
+    58
+   ],
+   "shadow": true
+  },
+  "town_tower_base": {
+   "anchor": [
+    89,
+    207
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    175,
+    830,
+    178,
+    252
+   ],
+   "shadow": true
+  },
+  "town_tower_cap": {
+   "anchor": [
+    105,
+    198
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    353,
+    830,
+    210,
+    252
+   ],
+   "shadow": true
+  },
+  "town_tower_mid": {
+   "anchor": [
+    81,
+    208
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    563,
+    830,
+    162,
+    249
+   ],
+   "shadow": true
+  },
+  "town_tower_top": {
+   "anchor": [
+    93,
+    261
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    662,
+    492,
+    187,
+    301
+   ],
+   "shadow": true
+  },
+  "town_wall_corner": {
+   "anchor": [
+    42,
+    244
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    0,
+    830,
+    83,
+    264
+   ],
+   "shadow": true
+  },
+  "town_wall_inner_plain_L": {
+   "anchor": [
+    54,
+    265
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1107,
+    492,
+    109,
+    292
+   ],
+   "shadow": true
+  },
+  "town_wall_inner_plain_R": {
+   "anchor": [
+    54,
+    264
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1461,
+    492,
+    108,
+    291
+   ],
+   "shadow": true
+  },
+  "town_wall_outer_loop_L": {
+   "anchor": [
+    58,
+    251
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1569,
+    492,
+    112,
+    281
+   ],
+   "shadow": true
+  },
+  "town_wall_outer_loop_R": {
+   "anchor": [
+    54,
+    250
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1903,
+    492,
+    112,
+    280
+   ],
+   "shadow": true
+  },
+  "town_wall_outer_plain_L": {
+   "anchor": [
+    57,
+    251
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1681,
+    492,
+    111,
+    281
+   ],
+   "shadow": true
+  },
+  "town_wall_outer_plain_R": {
+   "anchor": [
+    54,
+    251
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    1792,
+    492,
+    111,
+    281
+   ],
+   "shadow": true
+  },
+  "town_wall_stairs_L": {
+   "anchor": [
+    62,
+    196
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    967,
+    830,
+    92,
+    227
+   ],
+   "shadow": true
+  },
+  "town_wall_stairs_R": {
+   "anchor": [
+    30,
+    224
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    83,
+    830,
+    92,
+    255
+   ],
+   "shadow": true
+  },
+  "water_gate_L": {
+   "anchor": [
+    61,
+    248
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    292,
+    492,
+    186,
+    309
+   ],
+   "shadow": true
+  },
+  "water_gate_R": {
+   "anchor": [
+    60,
+    279
+   ],
+   "kind": "cell",
+   "page": "fort4.png",
+   "rect": [
+    478,
+    492,
+    184,
+    308
+   ],
+   "shadow": true
+  }
+ },
+ "plinth_px": 25.0,
+ "scale": 2.0,
+ "sheet": "fort4",
+ "storey_px": 167.0,
+ "voxel_units": 0.015152,
+ "z_voxel_units": 0.012758
+}

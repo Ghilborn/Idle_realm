@@ -166,6 +166,14 @@ def voxelise(parts, offset=(0.0, 0.0, 0.0), clip_z=None, seed=1.0, crop=None):
         X, Y, Z = np.meshgrid(*ax, indexing="ij")
         for (a, b, c) in clip_z:
             occ &= Z <= a * X + b * Y + c
+    carves = [f for p in parts for f in (getattr(p, "carve", None) or [])]
+    if carves:       # (a part's carve functions, in the shifted frame: f(X, Y, Z) -> mask of voxels cut away: arches)
+        ax = [(np.arange(n[k]) + i0[k] + 0.5) * GV for k in range(3)]
+        X, Y, Z = np.meshgrid(*ax, indexing="ij")
+        for f in carves:
+            m = f(X - off[0], Y - off[1], Z - off[2])
+            occ &= ~m
+            glow &= ~m
     # a per-voxel tone jitter (kit3 voxels have one), in blocks of two voxels so it reads as texture, not noise
     idx = np.indices(n)
     h = P.hsh((idx[0] + i0[0]) // 2, (idx[1] + i0[1]) // 2, (idx[2] + i0[2]) // 2, seed).astype(np.float32)

@@ -1,0 +1,360 @@
+{
+ "blend": "multiply",
+ "kit": 3,
+ "of_sheet": "crops",
+ "pages": [
+  [
+   "crops_shadow.png",
+   1820,
+   42
+  ]
+ ],
+ "pieces": {
+  "barley_mature_ground": {
+   "anchor": [
+    0,
+    20
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "barley_mature",
+   "page": "crops_shadow.png",
+   "rect": [
+    578,
+    0,
+    105,
+    41
+   ]
+  },
+  "barley_maturing_ground": {
+   "anchor": [
+    3,
+    19
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "barley_maturing",
+   "page": "crops_shadow.png",
+   "rect": [
+    786,
+    0,
+    107,
+    40
+   ]
+  },
+  "cotton_plant_ground": {
+   "anchor": [
+    -9,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "cotton_plant",
+   "page": "crops_shadow.png",
+   "rect": [
+    1065,
+    0,
+    108,
+    39
+   ]
+  },
+  "flax_mature_ground": {
+   "anchor": [
+    -1,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "flax_mature",
+   "page": "crops_shadow.png",
+   "rect": [
+    683,
+    0,
+    103,
+    40
+   ]
+  },
+  "flax_maturing_ground": {
+   "anchor": [
+    -1,
+    22
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "flax_maturing",
+   "page": "crops_shadow.png",
+   "rect": [
+    223,
+    0,
+    104,
+    42
+   ]
+  },
+  "garlic_mature_ground": {
+   "anchor": [
+    -24,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "garlic_mature",
+   "page": "crops_shadow.png",
+   "rect": [
+    1715,
+    0,
+    39,
+    22
+   ]
+  },
+  "garlic_maturing_ground": {
+   "anchor": [
+    -23,
+    12
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "garlic_maturing",
+   "page": "crops_shadow.png",
+   "rect": [
+    1652,
+    0,
+    63,
+    22
+   ]
+  },
+  "grapes_plant_ground": {
+   "anchor": [
+    -15,
+    26
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "grapes_plant",
+   "page": "crops_shadow.png",
+   "rect": [
+    1173,
+    0,
+    117,
+    38
+   ]
+  },
+  "hops_plant_ground": {
+   "anchor": [
+    -28,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "hops_plant",
+   "page": "crops_shadow.png",
+   "rect": [
+    1290,
+    0,
+    165,
+    37
+   ]
+  },
+  "jute_mature_ground": {
+   "anchor": [
+    -6,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "jute_mature",
+   "page": "crops_shadow.png",
+   "rect": [
+    327,
+    0,
+    140,
+    42
+   ]
+  },
+  "jute_maturing_ground": {
+   "anchor": [
+    -5,
+    24
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "jute_maturing",
+   "page": "crops_shadow.png",
+   "rect": [
+    467,
+    0,
+    111,
+    41
+   ]
+  },
+  "onions_mature_ground": {
+   "anchor": [
+    -23,
+    11
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "onions_mature",
+   "page": "crops_shadow.png",
+   "rect": [
+    1609,
+    0,
+    43,
+    24
+   ]
+  },
+  "onions_maturing_ground": {
+   "anchor": [
+    -23,
+    10
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "onions_maturing",
+   "page": "crops_shadow.png",
+   "rect": [
+    1754,
+    0,
+    66,
+    21
+   ]
+  },
+  "potatoes_mature_ground": {
+   "anchor": [
+    -6,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "potatoes_mature",
+   "page": "crops_shadow.png",
+   "rect": [
+    979,
+    0,
+    86,
+    40
+   ]
+  },
+  "potatoes_maturing_ground": {
+   "anchor": [
+    -6,
+    28
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "potatoes_maturing",
+   "page": "crops_shadow.png",
+   "rect": [
+    893,
+    0,
+    86,
+    40
+   ]
+  },
+  "tomatoes_plant_ground": {
+   "anchor": [
+    -13,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "tomatoes_plant",
+   "page": "crops_shadow.png",
+   "rect": [
+    1455,
+    0,
+    90,
+    34
+   ]
+  },
+  "wheat_mature_ground": {
+   "anchor": [
+    -1,
+    21
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "wheat_mature",
+   "page": "crops_shadow.png",
+   "rect": [
+    110,
+    0,
+    113,
+    42
+   ]
+  },
+  "wheat_maturing_ground": {
+   "anchor": [
+    3,
+    20
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "wheat_maturing",
+   "page": "crops_shadow.png",
+   "rect": [
+    0,
+    0,
+    110,
+    42
+   ]
+  },
+  "young_ground": {
+   "anchor": [
+    -6,
+    16
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "young",
+   "page": "crops_shadow.png",
+   "rect": [
+    1545,
+    0,
+    64,
+    30
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "crops_shadow",
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

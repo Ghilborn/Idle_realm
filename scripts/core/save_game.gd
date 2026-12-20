@@ -510,6 +510,7 @@ static func _capture_hero(h: Hero) -> Dictionary:
 		"returning_to_boss": h.returning_to_boss,
 		"city_plot": h.city_plot.duplicate(),
 		"land": Land.to_dict(h),
+		"farm": Farming.to_dict(h),
 		"fish_log": h.fish_log.duplicate(),
 		"trophies": h.trophies.duplicate(),
 	}
@@ -695,6 +696,7 @@ static func restore_hero(h: Hero, d: Dictionary) -> void:
 	if relayout and not d.has("house") and not old_plot.is_empty():
 		_reown_plot(h, old_plot)  # (a plot with no house on it: the city's one plot is theirs now)
 	Land.restore(h, d.get("land", {}) if d.get("land", {}) is Dictionary else {})
+	Farming.restore(h, d.get("farm", []) if d.get("farm", []) is Array else [])
 	var moved_out := Rect2i()  # (v16: where a city house stood before it moved out onto land)
 	if from < 16:
 		var moved := Land.migrate(h)  # (v16: houses only on the hero's own land outside the city)

@@ -1,0 +1,198 @@
+{
+ "blend": "multiply",
+ "kit": 3,
+ "of_sheet": "trees",
+ "pages": [
+  [
+   "trees_shadow.png",
+   1557,
+   77
+  ]
+ ],
+ "pieces": {
+  "apple_plant_f0_ground": {
+   "anchor": [
+    -10,
+    42
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "apple_plant_f0",
+   "page": "trees_shadow.png",
+   "rect": [
+    398,
+    0,
+    184,
+    71
+   ]
+  },
+  "apple_plant_f1_ground": {
+   "anchor": [
+    -1,
+    32
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "apple_plant_f1",
+   "page": "trees_shadow.png",
+   "rect": [
+    1056,
+    0,
+    194,
+    64
+   ]
+  },
+  "banana_plant_f0_ground": {
+   "anchor": [
+    -52,
+    53
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "banana_plant_f0",
+   "page": "trees_shadow.png",
+   "rect": [
+    582,
+    0,
+    241,
+    67
+   ]
+  },
+  "banana_plant_f1_ground": {
+   "anchor": [
+    -52,
+    54
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "banana_plant_f1",
+   "page": "trees_shadow.png",
+   "rect": [
+    823,
+    0,
+    233,
+    65
+   ]
+  },
+  "banana_pup_f0_ground": {
+   "anchor": [
+    -59,
+    20
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "banana_pup_f0",
+   "page": "trees_shadow.png",
+   "rect": [
+    1334,
+    0,
+    72,
+    29
+   ]
+  },
+  "banana_pup_f1_ground": {
+   "anchor": [
+    -58,
+    18
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "banana_pup_f1",
+   "page": "trees_shadow.png",
+   "rect": [
+    1406,
+    0,
+    63,
+    29
+   ]
+  },
+  "peach_plant_f0_ground": {
+   "anchor": [
+    -2,
+    41
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "peach_plant_f0",
+   "page": "trees_shadow.png",
+   "rect": [
+    0,
+    0,
+    203,
+    77
+   ]
+  },
+  "peach_plant_f1_ground": {
+   "anchor": [
+    3,
+    41
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "peach_plant_f1",
+   "page": "trees_shadow.png",
+   "rect": [
+    203,
+    0,
+    195,
+    76
+   ]
+  },
+  "sapling_f0_ground": {
+   "anchor": [
+    -57,
+    14
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "sapling_f0",
+   "page": "trees_shadow.png",
+   "rect": [
+    1469,
+    0,
+    88,
+    28
+   ]
+  },
+  "sapling_f1_ground": {
+   "anchor": [
+    -58,
+    19
+   ],
+   "blend": "multiply",
+   "ground": true,
+   "ground_z": 0,
+   "kind": "plant",
+   "of": "sapling_f1",
+   "page": "trees_shadow.png",
+   "rect": [
+    1250,
+    0,
+    84,
+    33
+   ]
+  }
+ },
+ "scale": 2.0,
+ "sheet": "trees_shadow",
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

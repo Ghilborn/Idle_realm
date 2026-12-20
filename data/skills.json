@@ -12,7 +12,8 @@
 		{ "id": "mining", "name": "Mining", "group": "Gathering", "active_from": 4, "text": "Rarer ores and faster digging in mountains, quarries and mines." },
 		{ "id": "lumberjacking", "name": "Lumberjacking", "group": "Gathering", "active_from": 4, "text": "Rarer woods and faster chopping." },
 		{ "id": "fishing", "name": "Fishing", "group": "Gathering", "active_from": 9, "text": "Rarer fish and faster catches at lakes, rivers and the sea shore." },
-		{ "id": "herbalism", "name": "Herbalism", "group": "Gathering", "active_from": 9, "text": "Forage berries, mushrooms and herbs for the cook: rarer plants open at 25, 50 and 75." },
+		{ "id": "herbalism", "name": "Foraging", "group": "Gathering", "active_from": 9, "text": "Pick wild plants by hand: three in each of meadows, swamps, deserts and caves, opening from 0 to 55%." },
+		{ "id": "farming", "name": "Farming", "group": "Gathering", "active_from": 9, "text": "Grow crops and fruit on your own land: seeds from the General Store, harvests with the Sickle, new crops open from 0 to 70%." },
 		{ "id": "skinning", "name": "Skinning", "group": "Gathering", "active_from": 5, "text": "Hides, furs and bones from slain beasts." },
 
 		{ "id": "blacksmithing", "name": "Blacksmithing", "group": "Crafting", "active_from": 9, "text": "Forge metal weapons, armor and tools." },

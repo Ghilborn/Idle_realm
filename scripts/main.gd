@@ -149,6 +149,7 @@ func _ready() -> void:
 	if not saved_hero.is_empty():
 		await _load_step("Loading your hero's save…", 0.54)
 		SaveGame.restore_hero(hero, saved_hero)
+		world.farm_changed()
 		_prof("restore_hero")
 		await _load_step("Settling your hero in…", 0.56)
 		_settle_into_city()

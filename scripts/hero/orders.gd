@@ -27,7 +27,7 @@ const CAREER_INTERESTS := {
 	"woodworking": ["craft", "woodworking", "gather", "lumberjacking"],
 	"mining": ["gather", "mining"],
 	"fishing": ["gather", "fishing"],
-	"farming": [],
+	"farming": ["gather"],
 	"trader": [],
 }
 ## Places that are cleared by fighting (with monsters about them).
@@ -165,7 +165,7 @@ static func available(hero: Hero) -> Dictionary:
 			dungeon = true
 		if HOSTILE_POIS.has(String(p.get("type", ""))):
 			poi = true
-	return {"combat_dungeons": dungeon, "combat_pois": poi, "farming": hero.house != null}
+	return {"combat_dungeons": dungeon, "combat_pois": poi, "farming": Land.has_land(hero)}
 
 
 # --- Shaping the hero's choices ------------------------------------------------------------------
@@ -282,6 +282,14 @@ static func fit_of(hero: Hero, c: Dictionary) -> float:
 			return 0.0
 		"fishing":
 			return 1.0 if act in [Brain.Act.FISH, Brain.Act.SEARCH_WATER] else 0.0
+		"farming":
+			if act == Brain.Act.FARM:
+				return 1.0
+			if act == Brain.Act.TRADE and (c.get("stops", []) as Array).has("general_store") and Farming.wants_store(hero):
+				return 0.9  # seeds (and a sickle) for the fields
+			if act == Brain.Act.FORAGE:
+				return 0.3  # (something to do between harvests)
+			return 0.0
 	return 0.0
 
 

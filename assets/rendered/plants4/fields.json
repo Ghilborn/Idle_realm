@@ -1,0 +1,61 @@
+{
+ "kit": 3,
+ "note": "owner 2026-12-20: the approved farm plants voxelised at 1/168 (farm_vox168.py); a split plant's fruit sprite (meta 'fruit' on the plant, kind 'fruit') is drawn over the plant on its own anchor",
+ "pages": [
+  [
+   "fields.png",
+   264,
+   69
+  ]
+ ],
+ "pieces": {
+  "desert_field": {
+   "anchor": [
+    2,
+    36
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "field",
+   "name": "desert_field",
+   "page": "fields.png",
+   "rect": [
+    132,
+    0,
+    132,
+    69
+   ],
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "field": {
+   "anchor": [
+    2,
+    36
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "facing": 0,
+   "kind": "field",
+   "name": "field",
+   "page": "fields.png",
+   "rect": [
+    0,
+    0,
+    132,
+    69
+   ],
+   "stage": "mature",
+   "voxel": "1/168"
+  }
+ },
+ "scale": 2.0,
+ "sheet": "fields",
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

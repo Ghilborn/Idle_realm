@@ -64,7 +64,7 @@ static func for_sale(hero: Hero) -> Dictionary:
 		if Cooking.is_dish(id):  # meals for the road: only the surplus is sold
 			out[id] = maxi(0, int(hero.bag.items[id]) - int(Cooking.data().get("stock_keep", 6)))
 			continue
-		if id == "bandage" or Housing.is_deed(id) or Gathering.is_gathering_tool(id) or Inventory.category(id) == "quest":
+		if id == "bandage" or Housing.is_deed(id) or Farming.is_seed(id) or Gathering.is_gathering_tool(id) or Inventory.category(id) == "quest":
 			continue  # supplies, deeds, tools and quest items are never sold
 		if hero.orders != null and hero.orders.career_task != "" and Orders.CAREER_STATION.has(hero.orders.career) and Crafting._station_material(id, String(Orders.CAREER_STATION[hero.orders.career])):
 			continue  # the career's materials go to the bank, for the workshop
@@ -206,6 +206,8 @@ static func plan_stops(hero: Hero) -> Array[String]:
 			go = true
 		if b == "blacksmith" and not tools_to_repair(hero).is_empty():
 			go = true
+		if b == "general_store" and Farming.wants_store(hero):
+			go = true  # (a sickle and seeds for the farm)
 		if b == "bank":
 			go = hero.bag.count() > hero.bag.items.get("bandage", 0) or hero.gold >= Brain.BANK_GOLD
 		elif b == "healer":
@@ -304,7 +306,7 @@ static func do_stop(hero: Hero, building: String) -> String:
 		var bandages := hero.bag.remove("bandage", 9999)
 		var keep := {}
 		for id: String in hero.bag.items:
-			if Cooking.is_dish(id) or Housing.is_deed(id) or Gathering.is_gathering_tool(id) or (Gear.is_unique(id) and hero.sell_marks.has(id)) or Gear.is_torch(id) or Gear.is_spellbook(id) or Gear.is_quiver(id) or Inventory.category(id) == "quest":
+			if Cooking.is_dish(id) or Housing.is_deed(id) or Farming.is_seed(id) or Gathering.is_gathering_tool(id) or (Gear.is_unique(id) and hero.sell_marks.has(id)) or Gear.is_torch(id) or Gear.is_spellbook(id) or Gear.is_quiver(id) or Inventory.category(id) == "quest":
 				keep[id] = true
 		var moved := 0
 		for id: String in hero.bag.items.keys():
@@ -350,6 +352,9 @@ static func do_stop(hero: Hero, building: String) -> String:
 	# The Blacksmith mends worn tools.
 	if building == "blacksmith":
 		repair_tools(hero)
+	# Seeds and a sickle for the farm (Farming).
+	if building == "general_store":
+		Farming.shop_visit(hero)
 	# Buy a gathering tool the hero is missing.
 	var tool := _tool_here(hero, building)
 	if tool != "":

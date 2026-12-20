@@ -22,7 +22,8 @@
 		"pickaxe": { "name": "Pickaxe", "slot": "pickaxe", "named": true, "value": 30, "weight": 5, "layer": "pickaxe", "family": "metal", "tool": "mining" },
 		"fishing_rod": { "name": "Fishing Rod", "slot": "fishing_rod", "named": true, "value": 22, "weight": 3, "layer": "fishing_rod", "family": "wood", "tool": "fishing" },
 		"woodaxe": { "name": "Woodaxe", "slot": "woodaxe", "named": true, "value": 25, "weight": 4, "layer": "battle_axe", "family": "metal", "tool": "lumberjacking", "icon": "battle_axe" },
-		"smith_hammer": { "name": "Smith Hammer", "slot": "hammer", "named": true, "value": 20, "weight": 3, "layer": "mace", "family": "metal", "tool": "smithing", "icon": "mace" }
+		"smith_hammer": { "name": "Smith Hammer", "slot": "hammer", "named": true, "value": 20, "weight": 3, "layer": "mace", "family": "metal", "tool": "smithing", "icon": "mace" },
+		"sickle": { "name": "Sickle", "slot": "sickle", "named": true, "value": 25, "weight": 1.5, "layer": "dagger", "family": "metal", "tool": "farming", "icon": "dagger" }
 	},
 	"armors": {
 		"cloth_armor": { "name": "Robe", "armor": 1, "value": 12, "weight": 3, "look": "robe_mage", "covers": ["legs", "waist"], "family": "cloth" },

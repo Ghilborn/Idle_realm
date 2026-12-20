@@ -1,0 +1,397 @@
+{
+ "kit": 3,
+ "note": "owner 2026-12-20: the approved farm plants voxelised at 1/168 (farm_vox168.py); a split plant's fruit sprite (meta 'fruit' on the plant, kind 'fruit') is drawn over the plant on its own anchor",
+ "pages": [
+  [
+   "trees.png",
+   2048,
+   478
+  ]
+ ],
+ "pieces": {
+  "apple_fruit_f0": {
+   "anchor": [
+    -24,
+    215
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 0,
+   "kind": "fruit",
+   "name": "apple",
+   "of": "apple_plant_f0",
+   "page": "trees.png",
+   "rect": [
+    1863,
+    0,
+    185,
+    175
+   ],
+   "shadow": false,
+   "stage": "fruit",
+   "voxel": "1/168"
+  },
+  "apple_fruit_f1": {
+   "anchor": [
+    -4,
+    184
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 1,
+   "kind": "fruit",
+   "name": "apple",
+   "of": "apple_plant_f1",
+   "page": "trees.png",
+   "rect": [
+    165,
+    346,
+    225,
+    125
+   ],
+   "shadow": false,
+   "stage": "fruit",
+   "voxel": "1/168"
+  },
+  "apple_plant_f0": {
+   "anchor": [
+    -15,
+    219
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 0,
+   "fruit": "apple_fruit_f0",
+   "kind": "plant",
+   "name": "apple",
+   "page": "trees.png",
+   "rect": [
+    485,
+    0,
+    201,
+    229
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "apple_plant_f1": {
+   "anchor": [
+    -3,
+    191
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 1,
+   "fruit": "apple_fruit_f1",
+   "kind": "plant",
+   "name": "apple",
+   "page": "trees.png",
+   "rect": [
+    931,
+    0,
+    231,
+    201
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "banana_fruit_f0": {
+   "anchor": [
+    -105,
+    235
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 0,
+   "kind": "fruit",
+   "name": "banana",
+   "of": "banana_plant_f0",
+   "page": "trees.png",
+   "rect": [
+    81,
+    346,
+    84,
+    129
+   ],
+   "shadow": false,
+   "stage": "fruit",
+   "voxel": "1/168"
+  },
+  "banana_fruit_f1": {
+   "anchor": [
+    -78,
+    244
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 1,
+   "kind": "fruit",
+   "name": "banana",
+   "of": "banana_plant_f1",
+   "page": "trees.png",
+   "rect": [
+    0,
+    346,
+    81,
+    132
+   ],
+   "shadow": false,
+   "stage": "fruit",
+   "voxel": "1/168"
+  },
+  "banana_plant_f0": {
+   "anchor": [
+    -20,
+    336
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 0,
+   "fruit": "banana_fruit_f0",
+   "kind": "plant",
+   "name": "banana",
+   "page": "trees.png",
+   "rect": [
+    0,
+    0,
+    239,
+    346
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "banana_plant_f1": {
+   "anchor": [
+    -4,
+    337
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 1,
+   "fruit": "banana_fruit_f1",
+   "kind": "plant",
+   "name": "banana",
+   "page": "trees.png",
+   "rect": [
+    239,
+    0,
+    246,
+    346
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "banana_pup_f0": {
+   "anchor": [
+    -78,
+    98
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "banana",
+   "page": "trees.png",
+   "rect": [
+    613,
+    346,
+    105,
+    111
+   ],
+   "shadow": true,
+   "stage": "young",
+   "voxel": "1/168"
+  },
+  "banana_pup_f1": {
+   "anchor": [
+    -68,
+    92
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 1,
+   "kind": "plant",
+   "name": "banana",
+   "page": "trees.png",
+   "rect": [
+    718,
+    346,
+    94,
+    98
+   ],
+   "shadow": true,
+   "stage": "young",
+   "voxel": "1/168"
+  },
+  "peach_fruit_f0": {
+   "anchor": [
+    -22,
+    173
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 0,
+   "kind": "fruit",
+   "name": "peach",
+   "of": "peach_plant_f0",
+   "page": "trees.png",
+   "rect": [
+    1634,
+    0,
+    229,
+    182
+   ],
+   "shadow": false,
+   "stage": "fruit",
+   "voxel": "1/168"
+  },
+  "peach_fruit_f1": {
+   "anchor": [
+    -2,
+    189
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 1,
+   "kind": "fruit",
+   "name": "peach",
+   "of": "peach_plant_f1",
+   "page": "trees.png",
+   "rect": [
+    1400,
+    0,
+    234,
+    186
+   ],
+   "shadow": false,
+   "stage": "fruit",
+   "voxel": "1/168"
+  },
+  "peach_plant_f0": {
+   "anchor": [
+    -18,
+    174
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 0,
+   "fruit": "peach_fruit_f0",
+   "kind": "plant",
+   "name": "peach",
+   "page": "trees.png",
+   "rect": [
+    1162,
+    0,
+    238,
+    187
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "peach_plant_f1": {
+   "anchor": [
+    6,
+    194
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 1,
+   "fruit": "peach_fruit_f1",
+   "kind": "plant",
+   "name": "peach",
+   "page": "trees.png",
+   "rect": [
+    686,
+    0,
+    245,
+    203
+   ],
+   "shadow": true,
+   "stage": "mature",
+   "voxel": "1/168"
+  },
+  "sapling_f0": {
+   "anchor": [
+    -68,
+    108
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 0,
+   "kind": "plant",
+   "name": "sapling",
+   "page": "trees.png",
+   "rect": [
+    489,
+    346,
+    124,
+    118
+   ],
+   "shadow": true,
+   "stage": "young",
+   "voxel": "1/168"
+  },
+  "sapling_f1": {
+   "anchor": [
+    -81,
+    112
+   ],
+   "cells": [
+    2,
+    2
+   ],
+   "facing": 1,
+   "kind": "plant",
+   "name": "sapling",
+   "page": "trees.png",
+   "rect": [
+    390,
+    346,
+    99,
+    120
+   ],
+   "shadow": true,
+   "stage": "young",
+   "voxel": "1/168"
+  }
+ },
+ "scale": 2.0,
+ "sheet": "trees",
+ "voxel_units": 0.005952,
+ "z_voxel_units": 0.012758
+}

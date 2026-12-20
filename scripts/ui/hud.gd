@@ -33,6 +33,7 @@ const ACTIVITY_SLIDERS := [
 	["lumberjacking", "  Lumberjacking", "A kind of gathering"],
 	["fishing", "  Fishing", "A kind of gathering"],
 	["foraging", "  Foraging", "A kind of gathering: berries, mushrooms and herbs for the cook"],
+	["farming", "  Farming", "A kind of gathering: crops and fruit trees on the hero's own land"],
 	["combat", "Combat", "Hunt monsters it can beat"],
 	["craft", "Craft", "Make things in town workshops"],
 	["smithing", "  Blacksmithing", "A kind of crafting: weapons and armor"],
@@ -1488,7 +1489,7 @@ func _on_slider_changed(value: float, key: String) -> void:
 	else:
 		priority_changed.emit(key, value)
 		# A share slider (Fishing, Scribing...) does nothing while its parent (Gather, Craft) is at 0: switch the parent on.
-		var parent := "gather" if key in ["mining", "lumberjacking", "fishing", "foraging"] else ("craft" if key in ["smithing", "woodworking", "tailoring", "scribing"] else "")
+		var parent := "gather" if key in ["mining", "lumberjacking", "fishing", "foraging", "farming"] else ("craft" if key in ["smithing", "woodworking", "tailoring", "scribing"] else "")
 		if parent != "" and value > 0.0 and _sliders.has(parent) and (_sliders[parent] as HSlider).value <= 0.0:
 			(_sliders[parent] as HSlider).value = 50.0
 
@@ -2477,7 +2478,7 @@ func _order_subs(avail: Dictionary) -> Dictionary:
 		"career": [["blacksmithing", "Blacksmithing", true, "Mines, smelts and forges."], ["tailoring", "Tailoring", true, "Makes cloth and leather goods."],
 			["woodworking", "Woodworking", true, "Fells trees, makes bows and furniture."], ["mining", "Mining", true, "Digs ore in mines and caves (and the hills)."],
 			["fishing", "Fishing", true, "Fishes and sells the catch."],
-			["farming", "Farming", false, "coming soon"], ["trader", "Trader", false, "coming soon"]],
+			["farming", "Farming", bool(avail.get("farming", false)), "Sows, tends and harvests crops and fruit trees on its land." if bool(avail.get("farming", false)) else "own some land first"], ["trader", "Trader", false, "coming soon"]],
 	}
 
 

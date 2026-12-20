@@ -68,6 +68,7 @@ var house: House = null  # built from a deed (milestone 10)
 var plot_cache: Dictionary = {}  # deed id -> Rect2i chosen for it
 var land: Dictionary = {}  # the hero's fenced plot of land outside the city (Land, owner 2026-12-20): {rect, paid}
 var land_props: Array = []  # the drawn fence pieces (PropArt; remade by Land.lay_fence, not saved)
+var farm: Dictionary = {}  # the crops and fruit trees on the hero's land (Farming): anchor cell -> {id, at, last}
 var city_plot: Dictionary = {}  # the city house plot the hero owns (CityPlots, 14.7): {sid, rect, price}
 var plot_retry_at := -1.0  # clock time to look for a plot again after finding none
 var adventure_log := AdventureLog.new()
@@ -99,7 +100,7 @@ var explore_radius := 18.0
 var explore_candidates := 16
 
 ## Activity priorities (0-100): explore, gather (shared out between mining, lumberjacking and fishing), combat, craft (shared out between smithing, woodworking, tailoring and scribing), build.
-var priorities := {"explore": 50.0, "gather": 50.0, "mining": 50.0, "lumberjacking": 50.0, "fishing": 30.0, "foraging": 8.0, "cooking": 15.0, "combat": 0.0, "craft": 0.0, "smithing": 50.0, "woodworking": 50.0, "tailoring": 50.0, "scribing": 50.0, "build": 0.0}
+var priorities := {"explore": 50.0, "gather": 50.0, "mining": 50.0, "lumberjacking": 50.0, "fishing": 30.0, "foraging": 8.0, "farming": 25.0, "cooking": 15.0, "combat": 0.0, "craft": 0.0, "smithing": 50.0, "woodworking": 50.0, "tailoring": 50.0, "scribing": 50.0, "build": 0.0}
 ## Explore direction priorities, 0-100 each, keyed "n", "e", "s", "w".
 var direction_priorities := {"n": 0.0, "e": 0.0, "s": 0.0, "w": 0.0}
 
@@ -1109,6 +1110,8 @@ func _begin_work() -> void:
 			_hold_hammer(String(plan.get("station", "")))
 		elif act == Brain.Act.TRAIN:
 			_hold_tool("")  # (practice with the weapon he owns and wears: train_skill picked its skill)
+		elif act == Brain.Act.FARM:
+			_hold_tool("dagger" if anim == "swing" else "none")  # (the sickle, drawn with the dagger layer, to cut; bare hands to plant and pick)
 		if act == Brain.Act.CRAFT and _sit_at_station(String(plan.get("station", ""))):
 			anim = "sit" if _has_sit_pose() else "stance"
 		work(float(plan["work"]), anim, face)
@@ -1621,6 +1624,8 @@ func _on_work_finished() -> void:
 			_finish_training()
 		Brain.Act.HOME:
 			_at_home()
+		Brain.Act.FARM:
+			_farm_work()
 		Brain.Act.CHEST:
 			_open_chest(plan.get("chest", {}))
 		Brain.Act.VISIT:
@@ -1650,6 +1655,26 @@ func _on_work_finished() -> void:
 	_finish_plan()
 
 
+## A farm job done (Farming): the plant set, or the harvest in the bag.
+func _farm_work() -> void:
+	var at: Vector2i = plan.get("farm_at", cell)
+	var id := String(plan.get("plant", ""))
+	var name_ := String(Farming.plant_def(id).get("name", id))
+	if String(plan.get("task", "")) == "harvest":
+		var got := Farming.harvest(self, at)
+		if not got.is_empty() and int(got["count"]) > 0:
+			note("made", Inventory.item_name(String(got["item"])), int(got["count"]), 0, "harvested")
+			if not ItemPopup.enabled:
+				work_message.emit("Harvested %d %s." % [int(got["count"]), Inventory.item_name(String(got["item"]))])
+			if int(got.get("seeds", 0)) > 0:
+				var sid := String(Farming.plant_def(id).get("seed", ""))
+				work_message.emit("Found %d %s." % [int(got["seeds"]), Inventory.item_name(sid)])
+	elif Farming.plant(self, at, id):
+		work_message.emit("Planted %s." % name_.to_lower())
+	_world.farm_changed()
+	_stats_updated()
+
+
 func fatigue_was_high() -> bool:
 	return float(plan.get("score", 0.0)) >= 0.3 or fatigue > 0.5
 
@@ -1675,7 +1700,7 @@ func _log_session(act: int) -> void:
 func _finish_plan() -> void:
 	_get_up()
 	_stand_from_seat()
-	if _held_tool == "mace" or _held_tool == "none":
+	if _held_tool == "mace" or _held_tool == "none" or (_held_tool == "dagger" and int(plan.get("act", -1)) == Brain.Act.FARM):
 		_hold_tool("")  # (the smith's hammer is put down; the weapon back in hand after bench work)
 	_end_making()
 	plan = {}
@@ -1815,6 +1840,7 @@ func _travel_text_plain() -> String:
 		Brain.Act.BUILD: return "Off to build a house…" if house == null else "Off to build the new house…"
 		Brain.Act.FISH: return "Heading to the water…"
 		Brain.Act.FORAGE: return "Off to forage…"
+		Brain.Act.FARM: return "Off to the farm…"
 		Brain.Act.QUEST: return "On a quest…"
 		Brain.Act.QUEST_WORK: return String(plan.get("label", "On a quest…"))
 		Brain.Act.SEARCH_WATER: return "Looking for water…"
@@ -1835,6 +1861,7 @@ func _work_text_plain() -> String:
 		Brain.Act.CHOP: return "Chopping wood…"
 		Brain.Act.FISH: return "Fishing…"
 		Brain.Act.FORAGE: return "Foraging…"
+		Brain.Act.FARM: return ("Harvesting the %s…" if String(plan.get("task", "")) == "harvest" else "Planting %s…") % String(Farming.plant_def(String(plan.get("plant", ""))).get("name", "crops")).to_lower()
 		Brain.Act.QUEST_WORK: return String(plan.get("label", "On a quest…"))
 		Brain.Act.REST: return "Resting…"
 		Brain.Act.TOWN: return "Chatting in town…"
@@ -3781,8 +3808,8 @@ func note(cat: String, item: String, n: int, gold: int = 0, verb: String = "") -
 
 
 ## The plain tool of a kind of work, and the equipment slot that holds it (the slot of "pickaxe" is "pickaxe", ...).
-const TOOL_FOR := {"mining": "pickaxe", "fishing": "fishing_rod", "lumberjacking": "woodaxe", "smithing": "smith_hammer"}
-const TOOL_SLOTS: Array[String] = ["pickaxe", "fishing_rod", "woodaxe", "hammer"]
+const TOOL_FOR := {"mining": "pickaxe", "fishing": "fishing_rod", "lumberjacking": "woodaxe", "smithing": "smith_hammer", "farming": "sickle"}
+const TOOL_SLOTS: Array[String] = ["pickaxe", "fishing_rod", "woodaxe", "hammer", "sickle"]
 
 
 ## The tool in use for a kind of gathering (a pickaxe, rod or woodaxe, or a battle_axe id), or "".

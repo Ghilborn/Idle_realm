@@ -85,6 +85,7 @@ Each milestone should end with something you can play-test. Tick items off as th
 - [x] The house is built into the world (blocks movement, drawn like town buildings, its own sign) and is a safe zone and a respawn point. Storage for what the hero keeps; faster resting at home.
 - [x] Furniture: bed (rest), storage chests (space), trophy rack. **Crafting stations** must be built or bought before crafting at home (Forge and Anvil from the Blacksmith; Carpentry Bench and Loom from the Carpenter), and each deed has a limited number of station slots.
 - [x] Upgrading: a bigger deed replaces the house; storage and furniture carry over.
+- [x] Land (owner 2026-12-20): houses only on a fenced plot of land bought outside the city (wood fence, a gate at the door), starting with a Log Cabin; more land bought a strip at a time (Home tab button, or when a bigger house needs it), the fence moved out; no player houses in the city; saves v16 move city houses out onto free land. Next: gardens and fields on the land (farming).
 - [x] Build slider on; Home tab (house, perks, furniture, storage, progress toward the next deed). `--house=villa` developer option; `tools/sim_house.gd` soak test.
 
 ## Milestone 11 — Saving and offline progress ✅

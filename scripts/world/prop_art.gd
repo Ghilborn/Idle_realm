@@ -7,6 +7,7 @@ extends Node2D
 
 var kind := ""
 var cell: Vector2i
+var _world: WorldMap
 var dungeons: Dungeons  # set for chests, which show open once looted
 var cemetery_kit_chest := false  # set by PoiManager when CemeteryKit is active
 var kit_chest := false  # set by PoiManager when a surface Kit v3 POI (e.g. CampKit) renders a chest
@@ -24,6 +25,7 @@ var sort_shift := 0.0
 
 
 func setup(world: WorldMap, at: Vector2i, prop_kind: String) -> void:
+	_world = world
 	kind = prop_kind
 	cell = at
 	# Floor-level crypt & corrupted_oasis stairs, plus mine mouths, declines, and rails sit flush with the floor/wall
@@ -128,9 +130,36 @@ func _box(w: float, d: float, h: float, top: Color, left: Color, right: Color, r
 static var _sprites: Dictionary = {}
 static var _sprites_loaded := false
 static var _stall_count := 0
+static var _stall_item_count := 0
+static var _merchant_sprs: Array = []
 
 
-const ATLASES: Array[String] = ["props", "props2", "props3", "stalls", "kit", "roofs_thatch", "roofs_red", "roofs_slate", "roofs_blue"]  # stalls: market stall variants (stall_0..)
+static func _merchant_sprite(variant: int) -> Array:
+	if _merchant_sprs.is_empty():
+		for i in 4:
+			var layer := "npc_merchant_%d" % i
+			if not HeroSprites.has_layer(layer):
+				continue
+			var m := HeroSprites._meta(layer)
+			var imgs: Array = m.get("images", [])
+			var anims: Dictionary = m.get("anims", {})
+			if imgs.is_empty() or not anims.has("stance"):
+				continue
+			var dirs: Array = anims["stance"]
+			# Direction 5 faces SW toward the front display table / customer
+			var d_idx := 5 if dirs.size() > 5 and not (dirs[5] as Array).is_empty() else 0
+			var e: Array = (dirs[d_idx] as Array)[0]
+			var copy := (imgs[int(e[0])] as Image).duplicate() as Image
+			copy.generate_mipmaps()
+			var tex := ImageTexture.create_from_image(copy)
+			_merchant_sprs.append([tex, Rect2(e[1], e[2], e[3], e[4]), Vector2(e[5], e[6])])
+			HeroSprites.release_layer(layer)
+	if _merchant_sprs.is_empty():
+		return []
+	return _merchant_sprs[posmod(variant, _merchant_sprs.size())]
+
+
+const ATLASES: Array[String] = ["props", "props2", "props3", "stalls", "stall_items", "kit", "roofs_thatch", "roofs_red", "roofs_slate", "roofs_blue"]  # stalls: market stall variants (stall_0..)
 static var _published: Dictionary = {}  # atlas -> true
 
 
@@ -177,6 +206,8 @@ static func _finish_sprites() -> void:
 		_sprites["wall_tower"] = _sprites["tower"]  # (one voxel tower for both)
 	while _sprites.has("stall_%d" % _stall_count):
 		_stall_count += 1
+	while _sprites.has("item_%d" % _stall_item_count):
+		_stall_item_count += 1
 
 
 ## The same loading cut into pieces for CityArtLoader: each starts reading one atlas on a worker.
@@ -205,15 +236,134 @@ static func warm_steps() -> Array[Callable]:
 func _draw_sprite() -> bool:
 	var mirror := kind.ends_with("_y") and sprite_for(kind).is_empty()
 	var spr := sprite_for(kind.trim_suffix("_y") + "_x" if mirror else kind)
+	var is_hero_stall := kind == "stall" and _is_hero_stall()
+	var is_stall2 := false
+	var stall_key := ""
 	if kind == "stall" and _stall_count > 0:  # each stall in the market is a different one
-		spr = sprite_for("stall_%d" % (posmod(hash([cell.x, cell.y]), _stall_count)))
+		if is_hero_stall and not sprite_for("stall_hero").is_empty():
+			stall_key = "stall_hero"
+		else:
+			var idx := posmod(hash([cell.x, cell.y]), _stall_count)
+			is_stall2 = idx == _stall_count - 1
+			stall_key = "stall_%d" % idx
+		spr = sprite_for(stall_key)
 	if spr.is_empty():
 		return false
 	var s := 1.0 / HeroSprites.TEX_SCALE
+	if kind == "stall":
+		var back_spr := sprite_for(stall_key + "_back")
+		var front_spr := sprite_for(stall_key + "_front")
+		if not back_spr.is_empty() and not front_spr.is_empty():
+			draw_set_transform(Vector2(0, -lift), 0.0, Vector2(-s if mirror else s, s))
+			draw_texture_rect_region(back_spr[0], Rect2(back_spr[2], (back_spr[1] as Rect2).size), back_spr[1])
+			draw_set_transform(Vector2(0, -lift), 0.0, Vector2.ONE)
+			_draw_stall_worker(is_hero_stall, is_stall2)
+			draw_set_transform(Vector2(0, -lift), 0.0, Vector2(-s if mirror else s, s))
+			draw_texture_rect_region(front_spr[0], Rect2(front_spr[2], (front_spr[1] as Rect2).size), front_spr[1])
+			draw_set_transform(Vector2(0, -lift), 0.0, Vector2.ONE)
+			_draw_stall_items(is_hero_stall, is_stall2)
+			return true
 	draw_set_transform(Vector2(0, -lift), 0.0, Vector2(-s if mirror else s, s))
 	draw_texture_rect_region(spr[0], Rect2(spr[2], (spr[1] as Rect2).size), spr[1])
 	draw_set_transform(Vector2(0, -lift), 0.0, Vector2.ONE)
+	if kind == "stall":
+		_draw_stall_items(is_hero_stall, is_stall2)
 	return true
+
+
+func _is_hero_stall() -> bool:
+	if _world == null or not is_instance_valid(_world.hero) or not Stall.rented(_world.hero):
+		return false
+	var face := Vector2i(_world.hero.stall.get("face", Vector2i(-99999, -99999)))
+	return abs(face.x - cell.x) <= 1 and abs(face.y - cell.y) <= 1
+
+
+func _draw_stall_worker(is_hero: bool, is_stall2: bool = false) -> void:
+	if is_hero:
+		var stand := Vector2i(_world.hero.stall.get("cell", Vector2i(-99999, -99999)))
+		if _world.hero.cell != stand:
+			return
+	elif Npc.phase == "Night":
+		return
+	var mspr := _merchant_sprite(posmod(hash([cell.x, cell.y, 7]), 4))
+	if not mspr.is_empty():
+		var ms := (1.15 if is_stall2 else 1.0) / HeroSprites.TEX_SCALE
+		var wpos := Vector2(10.0, 6.0 - lift) if is_stall2 else Vector2(-2.0, 14.0 - lift)
+		draw_set_transform(wpos, 0.0, Vector2(ms, ms))
+		draw_texture_rect_region(mspr[0], Rect2(mspr[2], (mspr[1] as Rect2).size), mspr[1])
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_stall_items(is_hero: bool, is_stall2: bool = false) -> void:
+	if _stall_item_count <= 0:
+		return
+	# 3x2 isometric grid on the front wooden display table (1 item centered per cell).
+	# Market Stall 2 also has a 3x1 (1x3) grid on its raised upper display counter.
+	var slots: Array[Vector2] = []
+	var origin := Vector2(-56.0, -25.0 - lift) if is_stall2 else Vector2(-50.0, -15.0 - lift)
+	var u_step := Vector2(27.0, 13.5) if is_stall2 else Vector2(23.3, 11.65)
+	var v_step := Vector2(-14.5, 7.25) if is_stall2 else Vector2(-12.5, 6.25)
+	if is_stall2:
+		# Upper 3x1 counter drawn first (further back)
+		var origin2 := Vector2(-34.0, -39.0 - lift)
+		for col in 3:
+			slots.append(origin2 + u_step * float(col))
+	for row in 2:
+		for col in 3:
+			slots.append(origin + u_step * float(col) + v_step * float(row))
+
+	var slot_idx := 0
+	var s := 0.42
+	var place_item := func(item_idx: int) -> void:
+		if slot_idx >= slots.size():
+			return
+		var ispr := sprite_for("item_%d" % item_idx)
+		if ispr.is_empty():
+			return
+		var sz := (ispr[1] as Rect2).size
+		draw_set_transform(slots[slot_idx], 0.0, Vector2(s, s))
+		draw_texture_rect_region(ispr[0], Rect2(ispr[2], sz), ispr[1])
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		slot_idx += 1
+
+	if is_hero:
+		var items: Dictionary = _world.hero.stall.get("items", {})
+		var idx := 0
+		for gear_id in items:
+			place_item.call(_stall_item_index_for_gear(String(gear_id), idx))
+			idx += 1
+	else:
+		var max_npc := 8 if is_stall2 else 5
+		var count := (5 if is_stall2 else 3) + posmod(hash([cell.x, cell.y, 99]), max_npc - (5 if is_stall2 else 3) + 1)
+		for i in count:
+			place_item.call(posmod(hash([cell.x, cell.y, i]), _stall_item_count))
+
+
+func _stall_item_index_for_gear(gear_id: String, salt: int) -> int:
+	var low := gear_id.to_lower()
+	if "bow" in low:
+		return 8
+	if "sword" in low or "dagger" in low or "axe" in low or "mace" in low or "spear" in low or "staff" in low:
+		var weapons := [15, 10, 8]
+		return weapons[posmod(hash([gear_id, salt]), weapons.size())]
+	if "shield" in low:
+		return 2
+	if "helm" in low or "hat" in low or "hood" in low:
+		return 0
+	if "glove" in low or "gauntlet" in low:
+		return 18
+	if "armor" in low or "plate" in low or "leather" in low or "robe" in low or "tunic" in low or "boots" in low:
+		return 3
+	if "fish" in low or "trout" in low or "salmon" in low or "perch" in low or "carp" in low or "cod" in low or "bass" in low:
+		return 13
+	if "bread" in low or "food" in low or "meat" in low or "pie" in low or "stew" in low:
+		return 7
+	if "potion" in low or "elixir" in low or "flask" in low or "vial" in low:
+		var potions := [6, 9, 12, 1]
+		return potions[posmod(hash([gear_id, salt]), potions.size())]
+	if "scroll" in low or "book" in low or "tome" in low:
+		return 16 if "scroll" in low else 5
+	return posmod(hash([gear_id, salt]), _stall_item_count)
 
 
 ## True when `c` is inside any building with an inside (indoor props).
@@ -623,6 +773,8 @@ func _draw() -> void:
 				var stone := Color("8e8c86").lerp(Color("6d6b66"), _seed)
 				_box(0.18, 0.08, 16 + _seed * 6, stone.lightened(0.15), stone, stone.darkened(0.3), -2)
 				draw_circle(Vector2(0, -16 - _seed * 6), 5.5, stone.lightened(0.1))
+		"plot_fence", "plot_gate":
+			_draw_plot_fence(kind == "plot_gate")
 		"fence":
 			var wood := Color("7a5634")
 			for x in [-10.0, 10.0]:
@@ -998,3 +1150,41 @@ static func _hash01(a: int, b: int) -> float:
 	var h := (a * 374761393 + b * 668265263) & 0x7fffffff
 	h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff
 	return float(h % 1000) / 1000.0
+
+
+## The wood fence round the hero's land (Land.lay_fence; placeholder art drawn in code, owner 2026-12-20): a post on
+## the cell with split rails running half a cell toward each fenced neighbour (meta "links": the directions), so the
+## pieces join into one rail fence. The gate is an open plank gate between two taller posts, swung into the plot.
+func _draw_plot_fence(is_gate: bool) -> void:
+	var wood := Color("8a6440").lerp(Color("6e4c2e"), _seed * 0.6)
+	var dark := wood.darkened(0.35)
+	var links: Array = get_meta("links", [])
+	var half := {Vector2i(1, 0): Vector2(16, 8), Vector2i(-1, 0): Vector2(-16, -8), Vector2i(0, 1): Vector2(-16, 8), Vector2i(0, -1): Vector2(16, -8)}
+	draw_colored_polygon(_ellipse(Vector2(0, 2), 6, 3), Color(0, 0, 0, 0.22))
+	if is_gate:
+		# Two tall posts at the cell's ends along the fence line, a cross beam, and the gate leaf swung inward.
+		var along: Vector2 = Vector2(16, 8)
+		for d in links:
+			along = half.get(d, along)
+			break
+		var a := along * 0.85
+		for p: Vector2 in [a, -a]:
+			draw_rect(Rect2(p.x - 2.5, p.y - 26, 5, 26), dark)
+			draw_rect(Rect2(p.x - 1.5, p.y - 26, 3, 26), wood)
+		draw_line(a + Vector2(0, -24), -a + Vector2(0, -24), wood.darkened(0.15), 3.0)
+		var hinge := -a
+		var tip := hinge + Vector2(16, -8) * 1.6  # the leaf opened into the plot (toward -y: the gate is in the front fence)
+		for h: float in [-14.0, -6.0]:
+			draw_line(hinge + Vector2(0, h), tip + Vector2(0, h), wood.lightened(0.08), 2.5)
+		draw_line(hinge + Vector2(0, -15), tip + Vector2(0, -5), dark, 1.5)
+		return
+	# Rails: two split rails half a cell toward each link, the back ones first.
+	for d in links:
+		var e: Vector2 = half.get(d, Vector2.ZERO)
+		for h: float in [-15.0, -8.0]:
+			draw_line(Vector2(0, h), e + Vector2(0, h), dark, 3.5)
+			draw_line(Vector2(0, h - 0.5), e + Vector2(0, h - 0.5), wood.lightened(0.1), 2.0)
+	# The post.
+	draw_rect(Rect2(-2.5, -20, 5, 21), dark)
+	draw_rect(Rect2(-1.5, -20, 3, 20), wood)
+	draw_rect(Rect2(-2.5, -21, 5, 2), wood.lightened(0.15))

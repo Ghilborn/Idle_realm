@@ -218,7 +218,7 @@ Generator: `scripts/world/settlement/` (`SettlementLayout`, pure data, seeded pe
 - **Doors** open and close. Shops and homes lock at night; taverns, brothels, fighting pits and the castle stay open.
 - **NPCs:** every building is staffed with roles fitting its purpose (castle: King, guards, treasurer, …). Throne room, jail, pits, gallows and brothel are staffed scenery for now; gameplay hooks come later. The brothel stays non-explicit.
 - **Horses** may be ridden only on main streets. To enter a building or a side street/alley the hero ties the horse at a hitching post (always safe there).
-- **Hero house:** bought on a for-sale plot inside the city (mostly garden district). Old saves are migrated: progress is kept, the hero moves to the city spawn and gets a fresh plot offer.
+- **Hero house:** not in the city (owner 2026-12-20): heroes buy fenced land outside the city instead (§8). The city's old for-sale lot stays as garden ground. Saves from before (version 16) move a city house out onto free land with everything in it; a house in the wilds keeps its place and gets its land round it.
 
 ### 6.1b Points of interest (built in milestone 6)
 
@@ -303,14 +303,14 @@ Lumberjacking uses the same system with woods (e.g. Pine → Oak → Ashwood →
 
 - Housing works through **deeds**: items that represent a house. A deed is normally **bought from the Carpenter**. A hero whose **Carpentry** (wooden houses) or **Masonry** (stone and plaster houses) has reached the deed's level can instead **build it themselves** from logs and ore. Masonry rises while mining with the Build slider on, and while building.
 - **Size categories:** Small → Medium → Large → Grand → Castle. Each category can hold any number of deeds, so new designs are just new entries in `data/housing.json` (today: Cottage or Log Cabin, Stone House, Villa, Tower, Keep). Bigger categories need more gold or materials, a higher skill to self-build, and a bigger footprint. Each hero settles on a favourite deed per category (Artisans like the hardest to make, Thrifty heroes the cheapest, Hoarders the roomiest).
-- **Placement:** on open, flat land outside towns, locations, quarries and dungeons, with a clear margin; a few trees on the plot get cleared. Personality picks the area: Homebodies settle near town, Loners and Wanderers far out, Thrill-seekers don't mind dangerous biomes. The house becomes part of the world map: it blocks movement and is a safe zone.
+- **Land (owner 2026-12-20):** a house stands only on the hero's own **plot of land**, bought outside the city limits; there are no player houses in the city. The plot is **fully fenced in wood**, with one gate in front of the house door. The first plot (13×13 with the fence) holds a **Log Cabin**, which is every hero's first house. More land is bought **a strip at a time**, and the fence moves out to enclose it: the hero pays for the new land and the new fence. A bigger house needs more land round it, so an upgrade first grows the land to fit; the player can also buy more land from the Home tab. Land costs less the farther it is from the city (`data/land.json`, `scripts/economy/land.gd`). The plot is open, flat land outside towns, locations, quarries and dungeons, off beaches where it can be; trees on it are cleared. Personality picks the area: Homebodies settle near town, Loners and Wanderers far out, Thrill-seekers don't mind dangerous biomes. The house and the land are part of the world map: the house and fence block movement, and the land is a safe zone. Gardens, fields and farming are planned for later, on the same land.
 - **What a house gives:**
   - **Storage** for what the hero is keeping (not selling). Bigger houses and storage chests hold more.
   - A **respawn point** after death (whichever is closest: home, healer or a known shrine).
   - **Faster resting** at home, more with a bed.
   - **Crafting stations**, UO style. These are furniture the hero must build or buy before crafting at home: a Forge and Anvil (Blacksmith), a Carpentry Bench and a Loom (Carpenter). Each deed has a limited number of station slots (Small 1, Medium 2, Large and up 3). Stations are only wanted by heroes who craft.
   - **Furniture:** bed, storage chests, trophy rack.
-- **Upgrading:** a deed from a bigger category replaces the house (on the same spot if it fits); storage and furniture carry over.
+- **Upgrading:** a deed from a bigger category replaces the house on the same land (grown to fit first); storage and furniture carry over.
 - One house per hero for now.
 
 ## 9. Economy

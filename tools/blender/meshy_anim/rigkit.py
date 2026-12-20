@@ -21,13 +21,17 @@ Model axes after import: character faces -Y, its right hand is -X, Z up, floor z
 Run inside Blender:  blender -b --python <spec.py> -- <out dir> [stills|gif]
 """
 import bpy, math, os
+from mathutils.bvhtree import BVHTree
 from mathutils import Vector, Matrix, Quaternion
 
 D = math.radians
 I3 = Matrix.Identity(3)
 SIDES = ('Left', 'Right')
 REQUIRED_BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'] + [s + b for s in ('Left', 'Right') for b in (
-    'Shoulder', 'Arm', 'ForeArm', 'Hand', 'HandMiddle1', 'HandThumb1', 'UpLeg', 'Leg', 'Foot', 'ToeBase')]
+    'Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase')]
+# finger bones are optional: the Meshy male (2026-12-12) has only Hand + HandMiddle4 (a fingertip end). Without them
+# the hand line runs along the Hand bone and fist() only records how closed the hand is (Pose.grip): the caller
+# closes the mesh with a shape key.
 
 # Anatomical limits used by audit() (degrees).  Wrist: radial (toward the thumb) +, ulnar (toward the
 # little finger) -; flex: palm side +.  Elbow/knee bend: 0 = straight.
@@ -40,6 +44,13 @@ LIMITS = {
     'forearm_twist': (-90.0, 90.0),
     'wrist_dev': (-30.0, 25.0),      # radial (toward the thumb) +, ulnar -
     'wrist_flex': (-45.0, 50.0),     # palm side +
+    'elbow_down': (2.0, 99.0),       # cm the elbow sits BELOW the shoulder-wrist line (perpendicular to it) while the
+                                     # hand is below the shoulder and out from under it (owner 2026-12-16, mining: the
+                                     # upper arm hangs, the elbow is the arm's lowest point). A straight arm (bend under
+                                     # STRAIGHT_BEND) may sit at most 1 cm above the line instead.
+    # strike / hold frames only (audit(strike=frames)): the owner's L shape of a two-handed tool swing
+    'strike_elbow': (4.0, 99.0),     # elbow at least 4 cm below the shoulder-wrist line
+    'forearm_pitch': (-30.0, 30.0),  # forearm (elbow -> wrist) within 30 deg of horizontal
     # legs and feet
     'knee_bend': (0.0, 130.0),
     'knee_plane': (-12.0, 12.0),
@@ -53,16 +64,23 @@ LIMITS = {
     'head_roll': (-30.0, 30.0),      # ear toward the shoulder
     'head_yaw': (-70.0, 70.0),
 }
-CHECK_ORDER = ['reach', 'elbow_bend', 'elbow_plane', 'arm_twist', 'forearm_twist', 'wrist_dev', 'wrist_flex',
+STRAIGHT_BEND = 12.0      # deg: an elbow bent less than this counts as a straight arm for 'elbow_down'
+VERTICAL_LINE = 30.0      # deg: a shoulder-wrist line closer than this to vertical (hand hanging under the shoulder) has
+                          # no above/below; 'elbow_down' is not judged there
+STRIKE_CHECKS = ('strike_elbow', 'forearm_pitch')
+CHECK_ORDER = ['reach', 'elbow_bend', 'elbow_plane', 'elbow_down', 'strike_elbow', 'forearm_pitch', 'arm_twist', 'forearm_twist', 'wrist_dev', 'wrist_flex',
                'knee_bend', 'knee_plane', 'leg_twist', 'foot_tilt', 'torso_lean', 'torso_side', 'torso_twist',
                'head_pitch', 'head_roll', 'head_yaw']
-SIDED = {'reach', 'elbow_bend', 'elbow_plane', 'arm_twist', 'forearm_twist', 'wrist_dev', 'wrist_flex',
+SIDED = {'reach', 'elbow_bend', 'elbow_plane', 'elbow_down', 'strike_elbow', 'forearm_pitch', 'arm_twist', 'forearm_twist', 'wrist_dev', 'wrist_flex',
          'knee_bend', 'knee_plane', 'leg_twist', 'foot_tilt'}
 # what to change when a check fails (printed with the violation)
 HINTS = {
     'reach': "target further than the arm is long: move the target or the prop closer, lean, or step in",
     'elbow_bend': "elbow folded past its limit: move the wrist target away from the shoulder",
     'elbow_plane': "forearm bent sideways off the elbow hinge: pose arms only with Pose.arm/arm_by_forearm, never set Q['*ForeArm'] by hand",
+    'elbow_down': "elbow on or above the shoulder-wrist line with the hand below the shoulder (the arm bows up, or the forearm folds back down over the upper arm): let the upper arm hang, elbow the arm's lowest point, forearm forward to the hand (solve with rigkit.elbow_drop in the cost)",
+    'strike_elbow': "strike/hold frame without the L shape: upper arm hanging down, elbow at least 4 cm below the shoulder-wrist line; bring the hands in to elbow height, lean the shoulders over them",
+    'forearm_pitch': "strike/hold frame with the forearm steeper than 30 deg: forearms about level from the elbow to the hands on the shaft; set the tool angle with the wrists (ulnar at impact), not the forearms",
     'arm_twist': "upper arm rolled too far (elbow pointing the wrong way): change the IK pole so the elbow points down/out/back",
     'forearm_twist': "hand turned too far on the forearm: change the thumb direction t given to Pose.hand",
     'wrist_dev': "wrist bent sideways too far: change dev / the prop angle / the grip point (forearm_line)",
@@ -139,6 +157,31 @@ def swing_dir(angle_deg, x=0.0):
     return nrm((x, -math.cos(D(angle_deg)), math.sin(D(angle_deg))))
 
 
+def elbow_drop(S, E, W):
+    """how far (m) the elbow E sits BELOW the shoulder-wrist line S-W, measured perpendicular to the line in the
+    vertical plane through it (positive: below). None when the line is within VERTICAL_LINE deg of vertical
+    (a hand hanging under the shoulder: no above/below)."""
+    a = nrm(Vector(W) - Vector(S))
+    if abs(a.z) > math.cos(math.radians(VERTICAL_LINE)):
+        return None
+    down = nrm(Vector((0, 0, -1)) - a * -a.z)
+    off = Vector(E) - Vector(S)
+    off -= a * off.dot(a)
+    return off.dot(down)
+
+
+def forearm_pitch(E, W):
+    """degrees the forearm (elbow -> wrist) points above the horizontal"""
+    return math.degrees(math.asin(max(-1.0, min(1.0, nrm(Vector(W) - Vector(E)).z))))
+
+
+def elbow_rise(S, E, W):
+    """height (m) of the elbow E above the straight line from the shoulder S to the wrist W (negative: below)"""
+    a = Vector(W) - Vector(S)
+    t = (Vector(E) - Vector(S)).dot(a) / max(a.dot(a), 1e-12)
+    return (Vector(E) - (Vector(S) + a * t)).z
+
+
 def seg_dist(p, line):
     """distance from point p to the polyline through the points of line"""
     best = 1e9
@@ -170,10 +213,20 @@ def wrist_from_grip(G, d, n):
     return Vector(G) - GRIP_D * d - GRIP_N * n
 
 
-def forearm_line(d, t, dev_deg):
-    """forearm direction that gives the hand line d a wrist deviation of dev_deg (radial +)"""
+def forearm_line(d, t, dev_deg, flex_deg=0.0, n=None):
+    """forearm direction that gives the hand line d a wrist deviation of dev_deg (radial +) and a wrist
+    flexion of flex_deg (palm side +).  Both come back out of Pose.measure() exactly as asked.
+    Deviation alone keeps the forearm in the hand's own plane (d, t), which is where a held prop's handle
+    lies, so a two-handed grip would force BOTH forearms into the prop's plane; flexion is how the rear
+    arm leaves it to reach its shoulder.  n (the palm normal, as returned by grip_frame) is needed for it."""
     a = D(dev_deg)
-    return nrm(math.cos(a) * d - math.sin(a) * t)
+    L = math.cos(a) * Vector(d) - math.sin(a) * Vector(t)
+    if not flex_deg:
+        return nrm(L)
+    if n is None:
+        raise ValueError("forearm_line: flex_deg needs the palm normal n (from grip_frame)")
+    b = D(flex_deg)
+    return nrm(math.cos(b) * L - math.sin(b) * Vector(n))
 
 
 # ---------------------------------------------------------------- key tracks
@@ -252,7 +305,9 @@ class Rig:
             self.DIR0[s + 'ForeArm'] = d0(s + 'ForeArm', s + 'Hand')
             self.DIR0[s + 'UpLeg'] = d0(s + 'UpLeg', s + 'Leg')
             self.DIR0[s + 'Leg'] = d0(s + 'Leg', s + 'Foot')
-        self.HAND0 = {s: d0(s + 'Hand', s + 'HandMiddle1') for s in SIDES}
+        self.fingers = all(s + 'HandMiddle1' in RH for s in SIDES)
+        self.HAND0 = ({s: d0(s + 'Hand', s + 'HandMiddle1') for s in SIDES} if self.fingers else
+                      {s: nrm(BN[s + 'Hand'].tail_local - RH[s + 'Hand']) for s in SIDES})
         fwd = Vector((0, -1, 0))
         self.THUMB0 = {s: nrm(fwd - self.HAND0[s] * fwd.dot(self.HAND0[s])) for s in SIDES}
         self.PALM0 = Vector((0, 0, -1))   # T-pose, palms down (checked in check())
@@ -260,6 +315,12 @@ class Rig:
         self.LEG = {s: ((RH[s + 'Leg'] - RH[s + 'UpLeg']).length, (RH[s + 'Foot'] - RH[s + 'Leg']).length) for s in SIDES}
         self.sc = bpy.context.scene
         self.height = max((self.body.matrix_world @ v.co).z for v in self.body.data.vertices)
+        # The joint-weighted centre of mass is an estimate: on the Meshy Outputs female it lands 5.5 cm behind
+        # the heels in her own bind pose, which stands. The bind pose is taken as balanced: the estimate is moved
+        # (front-back only) so it sits over the middle of the rest feet, and audit() uses the moved value.
+        co = [self.body.matrix_world @ v.co for v in self.body.data.vertices]
+        z0 = min(c.z for c in co); ty = [c.y for c in co if c.z < z0 + 0.02]
+        self.COM_FIX = Vector((0.0, 0.5 * (min(ty) + max(ty)) - Pose(self).centre_of_mass().y, 0.0))
         self.n_frames = 1
 
     def pb(self, n):
@@ -407,8 +468,12 @@ class Rig:
             seg = [self.RH[sd + 'UpLeg'], self.RH[sd + 'Leg']]
             caps.append(('thigh_' + sd, (sd + 'UpLeg', sd + 'Leg'),
                          sorted(seg_dist(p, seg) for p in thigh[sd])[len(thigh[sd]) // 5]))
+        part_of = {}
+        for v in self.body.data.vertices:
+            if v.groups:
+                part_of[v.index] = vg[max(v.groups, key=lambda g: g.weight).group]
         self._shapes = dict(head_off=hc - self.RH['Head'], head_r=hr, trunk_r=tr, feet=feet, caps=caps,
-                            hands=hands)
+                            hands=hands, part_of=part_of)
         print("SHAPES head radius %.3f m, trunk %.3f m, thighs %.3f m, heel/toe vertices R %d/%d L %d/%d"
               % (hr, tr, caps[1][2], len(feet['Right']['heel']), len(feet['Right']['toe']),
                  len(feet['Left']['heel']), len(feet['Left']['toe'])))
@@ -424,10 +489,11 @@ class Rig:
         stretch = max((ae.pose.bones[self.full[n]].matrix.translation - P.pos(n)).length for n in self.BN)
         return P, stretch
 
-    def audit(self, planted=None, standing=True, solids=(), frames=None):
+    def audit(self, planted=None, standing=True, solids=(), frames=None, strike=()):
         """THE QUALITY GATE. Measures every frame from Blender's own evaluated pose and mesh, so it holds
         whatever way the spec posed the bones. planted: {side: ankle position} for feet that must not move;
-        standing: both feet flat on the floor + balance; solids: prop objects the body must not pass through.
+        standing: both feet flat on the floor + balance; solids: prop objects the body must not pass through;
+        strike: frames of a two-handed strike / hold, which must show the L arm (strike_elbow, forearm_pitch).
         Prints a per-frame table and the violations (with what to change); returns them (empty = PASS)."""
         import numpy as np
         dg = bpy.context.evaluated_depsgraph_get()
@@ -438,6 +504,7 @@ class Rig:
         not_hand[sh['hands']] = False      # a hand may touch or grip a prop
         bad, rows = [], []
         cols = [c for c in CHECK_ORDER]
+        solid_bvh = {}
         for f in frames:
             self.sc.frame_set(f); dg.update()
             P, stretch = self.evaluated_pose(dg)
@@ -458,11 +525,20 @@ class Rig:
                     v = m.get(c + ('_' + s if s else ''))
                     if v is None or (c == 'foot_tilt' and not standing):
                         continue
+                    if c in STRIKE_CHECKS and f not in strike:
+                        continue
+                    if c in ('elbow_down', 'strike_elbow') and v >= 98.0:
+                        continue                  # hand at or above the shoulder, or under it: not judged
+                    if c == 'elbow_down' and m['elbow_bend_' + s] < STRAIGHT_BEND:
+                        lo = -1.0                 # a straight arm: on the line, at most 1 cm above it
                     if c == 'reach':
                         if v > 0.002:
                             flag(c, s, v, "target out of reach by %.3f m" % v)
-                    elif not (lo - 0.5 <= v <= hi + 0.5):
+                    elif c in ('elbow_down', 'strike_elbow') and v < lo:
+                        flag(c, s, v, "%s %+.1f cm (must be >= %g cm below the shoulder-wrist line)" % (c, v, lo))
+                    elif c not in ('elbow_down', 'strike_elbow') and not (lo - 0.5 <= v <= hi + 0.5):
                         flag(c, s, v, "%s %.0f (limit %g..%g)" % (c, v, lo, hi))
+                    lo, hi = LIMITS[c]
             if stretch > 0.002:
                 flag('stretch', '', stretch, "bones %.3f m off their joints" % stretch)
             zmin = co[:, 2].min()
@@ -495,11 +571,31 @@ class Rig:
                 loc = co @ Mi[:3, :3].T + Mi[:3, 3]
                 bb = np.array([tuple(b) for b in o.bound_box])
                 lo, hi = bb.min(0) + 0.004, bb.max(0) - 0.004
-                inside = (np.all((loc > lo) & (loc < hi), axis=1) & not_hand).sum()
-                if inside > 25:
-                    flag('solid', o.name, int(inside), "%d body vertices inside %s" % (inside, o.name))
+                hit = np.nonzero(np.all((loc > lo) & (loc < hi), axis=1) & not_hand)[0]
+                if len(hit) > 25:
+                    # the box only pre-selects: a vertex counts when it is inside the prop's own surface (nearest
+                    # surface point, its outward normal). A sword's box is a 29 cm slab round the whole wrist
+                    # (crossguard width); the box alone called the hand's own grip a collision (2026-12-12).
+                    bvh = solid_bvh.get(o.name)
+                    if bvh is None:
+                        bvh = solid_bvh[o.name] = BVHTree.FromObject(o, dg)
+                    keep = []
+                    for i in hit:
+                        q = Vector(loc[i])
+                        nl, nn, _, _ = bvh.find_nearest(q)
+                        if nl is not None and (q - nl).dot(nn) < 0:
+                            keep.append(i)
+                    hit = np.array(keep, dtype=int)
+                if len(hit) > 25:
+                    parts = {}
+                    for i in hit:
+                        n = sh['part_of'].get(int(i), '?')
+                        parts[n] = parts.get(n, 0) + 1
+                    worst = sorted(parts.items(), key=lambda kv: -kv[1])[:3]
+                    flag('solid', o.name, len(hit), "%d body vertices inside %s (%s)"
+                         % (len(hit), o.name, ", ".join("%s %d" % kv for kv in worst)))
             if standing:
-                com = P.centre_of_mass()
+                com = P.centre_of_mass() + self.COM_FIX
                 touch = co[co[:, 2] < zmin + 0.02]
                 x0, y0 = touch[:, 0].min() - 0.03, touch[:, 1].min() - 0.03
                 x1, y1 = touch[:, 0].max() + 0.03, touch[:, 1].max() + 0.03
@@ -511,7 +607,7 @@ class Rig:
         # table
         two = lambda c, m: "%+5.0f%+5.0f" % (m[c + '_Right'] * (100 if c == 'reach' else 1),
                                               m[c + '_Left'] * (100 if c == 'reach' else 1))
-        arm_c = ['reach', 'elbow_bend', 'elbow_plane', 'arm_twist', 'forearm_twist', 'wrist_dev', 'wrist_flex']
+        arm_c = ['reach', 'elbow_bend', 'elbow_plane', 'elbow_down', 'forearm_pitch', 'arm_twist', 'forearm_twist', 'wrist_dev', 'wrist_flex']
         leg_c = ['knee_bend', 'knee_plane', 'leg_twist', 'foot_tilt']
         print("AUDIT arms R/L: " + " | ".join(arm_c) + "   (reach in cm)")
         for m in rows:
@@ -534,6 +630,7 @@ class Rig:
             print("  VIOLATION %s %s on %d frame(s) f%02d..f%02d, worst f%02d: %s\n      -> %s"
                   % (s or '-', c, len(fr), fr[0], fr[-1], worst['f'], worst['text'], HINTS.get(c, '')))
         self.audit_rows = rows
+        self.last_violations = bad          # the records (f, check, side, value, text), for callers that compare runs
         return ["f%02d %s %s: %s" % (b['f'], b['side'] or '-', b['check'], b['text']) for b in bad]
 
     # ------------------------------------------------------------ render / export
@@ -587,6 +684,7 @@ class Pose:
         self.Q = {}
         self.hip = rig.RH[rig.root].copy()
         self.reach = {s: -1.0 for s in SIDES}
+        self.grip = {}         # how closed each hand is (0..1) on a body without finger bones (see fist)
 
     def q(self, n):
         while n is not None and n not in self.Q:
@@ -598,6 +696,32 @@ class Pose:
         if p is None:
             return self.hip.copy()
         return self.pos(p) + self.q(p) @ (self.r.RH[n] - self.r.RH[p])
+
+    @classmethod
+    def from_frame(cls, rig, action, frame):
+        """the pose of an existing clip (the model's own Walking, Run_03, ...) at a frame, as a Pose: the exact
+        inverse of apply(). Use it to re-pose only some limbs of a clip (grip poses: the arms change, the legs and
+        trunk stay the clip's own). selftest.py checks the round trip against Blender."""
+        P = cls(rig)
+        arm = rig.arm
+        if arm.animation_data is None:
+            arm.animation_data_create()
+        keep, keep_f = arm.animation_data.action, rig.sc.frame_current
+        arm.animation_data.action = bpy.data.actions[action] if isinstance(action, str) else action
+        rig.sc.frame_set(int(frame))
+        order = sorted(rig.BN, key=lambda n: len(rig.BN[n].parent_recursive))
+        for n in order:
+            pb, p = rig.pb(n), rig.PAR[n]
+            rq = pb.rotation_quaternion.to_matrix() if pb.rotation_mode == 'QUATERNION' else pb.rotation_euler.to_matrix()
+            Qp = P.q(p) if p else I3
+            P.Q[n] = Qp @ (rig.RR[n] @ rq @ rig.RR[n].transposed())
+            if p is None:
+                P.hip = rig.RH[n] + rig.RR[n] @ pb.location
+        arm.animation_data.action = keep
+        for pb in arm.pose.bones:          # channels the clip moved and the restored action does not key
+            pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
+        rig.sc.frame_set(keep_f)
+        return P
 
     def apply(self):
         r = self.r
@@ -621,6 +745,15 @@ class Pose:
         self.Q['Spine2'] = B(1.0, 1.0, 1.0)
         self.Q['Neck'] = Rz(Y * 0.75 + D(head_yaw) * 0.4) @ Rx(L * 0.8 + D(head_pitch) * 0.35) @ Ry(-S * 0.8)
         self.Q['Head'] = Rz(Y * 0.45 + D(head_yaw)) @ Rx(L * 0.55 + D(head_pitch)) @ Ry(-S * 0.5)
+
+    def nod(self, up_deg):
+        """raise (+) or lower (-) the head of a pose (often Pose.from_frame of a clip) by up_deg about the chest's
+        side axis, shared like torso(): the neck 35 %, the head the whole angle. Used to lift bowed faces of the
+        Meshy clips for the head sprite (char_pipeline/head_rules.json, 2026-12-17)."""
+        ax = nrm(self.q('Spine2') @ Vector((1, 0, 0)))
+        neck, head = self.q('Neck'), self.q('Head')
+        self.Q['Neck'] = rot(ax, D(-up_deg * 0.35)) @ neck
+        self.Q['Head'] = rot(ax, D(-up_deg)) @ head
 
     def clavicle(self, side, raise_=0.0, forward=0.0):
         """shrug (raise_) and protraction (forward), radians, on top of the chest"""
@@ -689,6 +822,9 @@ class Pose:
     def fist(self, side, curl_deg=62.0, thumb_deg=60.0, open_deg=None):
         """curl fingers toward the palm (a grip); open_deg instead gives a relaxed open hand"""
         r = self.r
+        if not r.fingers:          # no finger bones: remember how closed the hand is; the caller keys a shape key
+            self.grip[side] = 0.0 if open_deg is not None else min(1.0, curl_deg / 62.0)
+            return
         Qh = self.Q.get(side + 'Hand', self.q(side + 'Hand'))
         k0 = r.HAND0[side].cross(r.PALM0)
         amt = D(open_deg if open_deg is not None else curl_deg)
@@ -773,6 +909,13 @@ class Pose:
                 if m[key + '_bend_' + s] > 8 and ld.dot(pn) > 0.09:   # folds toward where the joint points
                     m[key + '_bend_' + s] = -m[key + '_bend_' + s]   # negative = bent backward (flagged)
             fd = nrm(self.q(s + 'ForeArm') @ r.DIR0[s + 'ForeArm'])
+            # how high the elbow sits above the shoulder-wrist line (cm); judged only with the hand below the
+            # shoulder (an overhead hand may raise the elbow). Continuous: a straight arm gives 0
+            Sh, E = self.pos(s + 'Arm'), self.pos(s + 'ForeArm')
+            dr = elbow_drop(Sh, E, W) if W.z < Sh.z else None
+            m['elbow_down_' + s] = 100.0 * dr if dr is not None else 99.0     # 99: not judged
+            m['strike_elbow_' + s] = m['elbow_down_' + s]
+            m['forearm_pitch_' + s] = forearm_pitch(E, W)
             m['wrist_dev_' + s] = math.degrees(math.atan2(fd.cross(d).dot(-n if s == 'Right' else n), fd.dot(d)))
             m['wrist_flex_' + s] = math.degrees(math.asin(max(-1, min(1, -fd.dot(n)))))
             m['reach_' + s] = self.reach[s]
@@ -824,7 +967,13 @@ def join(objs, name):
 
 
 def key_matrix(obj, M, f):
-    obj.location = M.to_translation()
-    obj.rotation_quaternion = M.to_quaternion()
+    """key a prop's world matrix at frame f: location, rotation AND scale (a matrix carrying a size factor was
+    drawn and audited at the object's stored scale, 11 % off for the female shield, 2026-12-12)"""
+    obj.rotation_mode = 'QUATERNION'
+    loc, rot, scl = M.decompose()
+    obj.location = loc
+    obj.rotation_quaternion = rot
+    obj.scale = scl
     obj.keyframe_insert('location', frame=f)
     obj.keyframe_insert('rotation_quaternion', frame=f)
+    obj.keyframe_insert('scale', frame=f)

@@ -330,16 +330,15 @@ func _initialize() -> void:
 	_run("saves v2: a version-1 house in the wilds is kept", preload("res://tests/test_saves_v2.gd").new(self).v1_wild_house_kept)
 	_run("saves v2: versions read and refused", preload("res://tests/test_saves_v2.gd").new(self).versions)
 	_run("saves v2: city plots exist, open, reachable, priced, layout untouched", preload("res://tests/test_saves_v2.gd").new(self).plots_exist)
-	_run("saves v2: a city plot is bought and built on", preload("res://tests/test_saves_v2.gd").new(self).plot_bought_and_built)
-	_run("saves v2: the deed budget keeps a plot's price back", preload("res://tests/test_saves_v2.gd").new(self).deed_budget_keeps_plot_price)
 	_run("weapons refining: 13-item roster, dual daggers, spell focus + book, bow + quiver, legacy save migration", _test_weapons_refining)
-	_run("housing d4: a hero without the gold for a plot saves up instead of settling in the wilds", preload("res://tests/test_housing_d4.gd").new(self).saves_up_for_a_plot)
 	_run("housing d4: doors face the street, raised plots are checked, restore keeps the side", preload("res://tests/test_housing_d4.gd").new(self).doors_face_the_street)
 	_run("housing d4: the Keep fits a city plot or is ruled out cleanly", preload("res://tests/test_housing_d4.gd").new(self).keep_fits_or_is_ruled_out)
 	_run("housing w2: the one city plot fits every tier, door to the street, the rest is garden", preload("res://tests/test_housing_w2.gd").new(self).plot_fits_every_tier)
-	_run("housing w2: bigger deeds replace the house in place, nothing lost, no second plot, no downsizing", preload("res://tests/test_housing_w2.gd").new(self).upgrade_in_place)
-	_run("housing w2: no flip-flop between plot and wilds", preload("res://tests/test_housing_w2.gd").new(self).no_flip_flop)
-	_run("saves v4: a v2/v3 save with a house of each tier on its old plot moves it, with everything, to the new plot", preload("res://tests/test_saves_v4.gd").new(self).house_moves_to_the_new_plot)
+	_run("land: the first house is a Log Cabin on a fenced plot bought outside the city", preload("res://tests/test_land.gd").new(self).bought_and_built)
+	_run("land: more land a strip at a time, the fence moved out; a bigger house grows the land", preload("res://tests/test_land.gd").new(self).grows)
+	_run("land: the land and its fence are saved and come back", preload("res://tests/test_land.gd").new(self).saved_and_loaded)
+	_run("land: old saves (v16): a wilds house gets its land, a city house moves out, a bare plot is paid back", preload("res://tests/test_land.gd").new(self).old_homes_get_land)
+	_run("saves v4: a v2/v3 save with a house of each tier on its old plot moves it, with everything, out onto land (v16)", preload("res://tests/test_saves_v4.gd").new(self).house_moves_to_the_new_plot)
 	_run("saves v4: a hero in a blocked cell or upstairs in a vanished building ends on open ground", preload("res://tests/test_saves_v4.gd").new(self).hero_in_a_blocked_cell)
 	_run("saves v4: no plot in the city sends the house to the wilds; a wilds house stays", preload("res://tests/test_saves_v4.gd").new(self).no_plot_goes_to_the_wilds)
 	_run("saves v4: the save and characters are backed up once before migrating", preload("res://tests/test_saves_v4.gd").new(self).backup_once)
@@ -2573,8 +2572,9 @@ func _test_housing_build() -> void:
 	_check(plot.has_area(), "no plot found")
 	_check(Housing.plot_ok(gen, plot), "plot not valid")
 	_check(not plot.grow(2).intersects(gen.town.clearing), "plot in town")
-	# Build it.
+	# Build it: on land bought outside the city (owner 2026-12-20), so the hero needs the gold for it.
 	hero.priorities["build"] = 60.0
+	hero.bank_gold += 5000
 	var plan := hero.brain.build_plan("deed_cottage")
 	_check(not plan.is_empty() and int(plan["act"]) == Brain.Act.BUILD, "no build plan")
 	_check(hero.brain.candidates().any(func(c: Dictionary) -> bool: return int(c["act"]) == Brain.Act.BUILD), "build not among candidates")
@@ -2626,6 +2626,7 @@ func _test_housing_build() -> void:
 	_check(hero.house.storage.capacity == 500.0, "stone house + chest storage: %.0f" % hero.house.storage.capacity)
 	_check(not hero.house.has_station("blacksmith") and hero.house.station_slots() == 2, "a stone house has 2 empty station slots")
 	# Crafting stations must be built before crafting at home: a forge from the Blacksmith.
+	hero.bank_gold = 0  # (the land money: no gold left for garden pieces from the Blacksmith either)
 	_check(Housing.workshop_work(hero, "blacksmith") == "", "no forge wanted without the Craft slider")
 	hero.priorities["craft"] = 50.0
 	hero.skills.values["blacksmithing"] = 30.0
@@ -2647,7 +2648,8 @@ func _test_housing_build() -> void:
 			var c := Vector2i(x, y)
 			if not hero.house.rect.has_point(c):
 				_check(gen.tile_at(c) != WorldGenerator.Tile.BUILDING, "old house cell left behind at %s" % c)
-	_check(gen.safe_rects.size() == 1, "old safe zone left behind: %d zones" % gen.safe_rects.size())
+	_check(gen.safe_rects.size() == 2 and gen.safe_rects.has(Land.rect_of(hero)), "old safe zone left behind: %d zones (the house's and the land's)" % gen.safe_rects.size())
+	_check(Land.rect_of(hero).encloses(hero.house.rect) and Land.fits(Land.rect_of(hero), hero.house.rect.size), "the stone house on the hero's land, grown to fit")
 	_check(Housing.next_deed(hero)["id"] == "deed_villa", "next deed after stone house")
 	# Personality picks the spot: Homebodies settle nearer town than Loners.
 	var near := 0.0
@@ -8292,7 +8294,7 @@ func _test_swamp_enemies() -> void:
 
 func _test_continent() -> void:
 	# 4. SaveGame v8 -> v9 Migration & Cache Version
-	_check(SaveGame.VERSION == 15, "SaveGame.VERSION should be 15, got %d" % SaveGame.VERSION)
+	_check(SaveGame.VERSION == 16, "SaveGame.VERSION should be 16 (land), got %d" % SaveGame.VERSION)
 	_check(WorldCache.CACHE_VERSION == 3, "WorldCache.CACHE_VERSION should be 3, got %d" % WorldCache.CACHE_VERSION)
 	var v8_mock := {"version": 8, "world_seed": 101}
 	var migrated := SaveGame.migrate(v8_mock)

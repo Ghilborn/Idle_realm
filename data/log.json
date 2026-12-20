@@ -253,6 +253,17 @@
 			{ "text": "Paid {price} gold for a plot in the {district} district, after haggling the clerk down twice.", "trait": "haggler" },
 			{ "text": "A plot in the {district} district for {price} gold: close to everything, which is the point.", "trait": "homebody" }
 		],
+		"land_bought": [
+			"Bought {size} of land in the {biome} for {price} gold, fence and all. Every blade of grass inside it is {name}'s.",
+			"Paid {price} gold for a fenced plot in the {biome} ({size}). Now for a house to put on it.",
+			{ "text": "A fenced plot in the {biome}, {size}, for {price} gold, well away from the neighbours.", "trait": "loner" },
+			{ "text": "Bought {size} of land in the {biome} for {price} gold, after talking the seller down twice.", "trait": "haggler" }
+		],
+		"land_grown": [
+			"Bought more land ({price} gold) and moved the fence out. The plot is {size} now.",
+			"Another strip of land for {price} gold, fenced in by sundown. The plot is {size} now.",
+			{ "text": "Bought more land for {price} gold. More room for a bigger house, one day soon.", "trait": "homebody" }
+		],
 		"start_kit": [
 			"{name} the {class} packs: {kit}.",
 			"Into the pack go {kit}. {name} the {class} is ready, more or less."

@@ -92,3 +92,45 @@ Copy, for helper X, into `/mnt/project-files/idle-realm/kit4-voxel/X/` every fil
 them into `assets/rendered/kit4/`, writes their import settings (`python tools/blender/kit_imports.py --v4`) and pushes.
 
 Floors and stairs (`floors4`, `stairs4`, `stairs4_l`) are voxelised too, replacing the smooth sheets on the branch.
+
+## Round 5 (2026-12-20): the whole kit at 1/168, 20 helpers
+
+Owner, 2026-12-20: "Move to 1/168": every kit v4 sheet is voxelised on a 1/168 unit lattice (2.5 times finer than
+1/66), and the porches, balconies, lean-tos (no forge one) and jetties join the kit (`addons4_<style>`, approved).
+`kit4_walls.py` and `kit4_roofset.py` now default to 1/168 (`KIT3_GV_DIV`), and the voxeliser works in slabs so a piece
+fits in memory: a roof piece peaks at about 10.5 GB, everything else under 8 GB. **Run one command at a time** on a
+machine (two roof renders at once run out of memory on 15 GB). Same setup as above (`K4_VOXEL=1`, `PY`, `OUT`, `G`,
+`GS`), from the commit that adds this section; full quality (do not pass `--nofx` or `--samples`). At 1/168 a roof
+piece takes about a minute, a wall piece 20 to 40 seconds.
+
+Roof sheets, each in two halves (`H=1/2` or `2/2`; the kit's thread joins the halves):
+
+    roof() { ids=$(python3 tools/blender/kit4_ids.py $1 $2); shift 2; env "$@" --only=$ids; }
+
+- **R1a / R1b**: `roof roofs_steep $H ROOF_SHEET=roofs_steep $PY tools/blender/kit4_roofset.py -- $OUT --cover=slate`
+- **R2a / R2b**: `roof roofs_steep_clay $H ROOF_SHEET=roofs_steep $PY tools/blender/kit4_roofset.py -- $OUT --cover=clay`
+- **R3a / R3b**: `roof roofs_steep_thatch $H ROOF_COVER=thatch ROOF_SHEET=roofs_steep $PY tools/blender/kit4_roofset.py -- $OUT --cover=thatch`
+- **R4a / R4b**: `roof roofs_shallow $H ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --cover=slate`
+- **R5a / R5b**: `roof roofs_shallow_clay $H ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --cover=clay`
+- **R6a / R6b**: `roof roofs_shallow_thatch $H ROOF_COVER=thatch ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --cover=thatch`
+- **R7a / R7b**: `roof roofs_shallow_log $H ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --cover=log`
+
+(a = `H=1/2`, b = `H=2/2`.) One style per helper: its walls, steep and shallow gables, add-ons and flat roof, then
+the extra sheets listed with it:
+
+    style() { s=$1; $PY tools/blender/kit4_walls.py -- $OUT --style=$s
+              $PY tools/blender/kit4_roofset.py -- $OUT --style=$s --only=$G
+              ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --style=$s --only=$GS
+              $PY tools/blender/kit4_walls.py -- $OUT --addons --style=$s; }
+    flat() { $PY tools/blender/kit4_walls.py -- $OUT --flat --style=$1; }
+
+- **S1**: `style timber`, then `$PY tools/blender/kit4_walls.py -- $OUT --floors`, `... --chimneys --nofx`, `... --signs --nofx`
+- **S2**: `style log`, then `$PY tools/blender/kit4_walls.py -- $OUT --stairs`, then
+  `$PY tools/blender/kit4_walls.py -- $OUT --fort --only=$(python3 tools/blender/fort_ids.py town)`
+- **S3**: `style fieldstone`, `flat fieldstone`, then `$PY tools/blender/kit4_walls.py -- $OUT --fort --only=$(python3 tools/blender/fort_ids.py castle)`
+- **S4**: `style sandstone`, `flat sandstone`
+- **S5**: `style adobe`, `flat adobe`, then `$PY tools/blender/kit4_walls.py -- $OUT --stairs-l`
+- **S6**: `style castlestone`, `flat castlestone`
+
+Outputs as above, folders `/mnt/project-files/idle-realm/kit4-168/<helper>/` (R1a ... R7b, S1 ... S6). Commit and push
+nothing.

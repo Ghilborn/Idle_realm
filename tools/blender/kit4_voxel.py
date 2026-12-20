@@ -19,6 +19,8 @@ import numpy as np
 import kit3_pieces as P
 
 GV = P.GV
+CHUNK = 4_000_000                  # voxels handled at a time (memory: a fine lattice has hundreds of millions)
+JIT = 2                            # tone jitter block, in voxels
 
 
 class Bag:
@@ -31,10 +33,12 @@ class Bag:
 class VScene:
     """The minimum kit3_pieces.Field reads of a scene: org, occ, mat, tones, jit, glow."""
 
-    def __init__(self, org, occ, rgb, glow):
+    def __init__(self, org, occ, rgb, glow, linear=False):
         self.org = org
         self.occ = occ
-        cols = rgb[occ]
+        cols = rgb[occ].astype(np.float32)
+        if linear:      # (to sRGB on the filled voxels only)
+            cols = srgb(cols)
         q = np.clip(np.round(cols * 255), 0, 255).astype(np.int32)
         key = q[:, 0] * 65536 + q[:, 1] * 256 + q[:, 2]
         uk, inv = np.unique(key, return_inverse=True)
@@ -130,54 +134,70 @@ def voxelise(parts, offset=(0.0, 0.0, 0.0), clip_z=None, seed=1.0, crop=None):
     i1 = np.ceil(hi / GV).astype(int) + 1
     n = i1 - i0
     occ = np.zeros(n, bool)
-    rgb = np.zeros(tuple(n) + (3,), np.float32)
+    rgb = np.zeros(tuple(n) + (3,), np.float16)   # (half floats: colours end up as 8-bit; a fine lattice is big)
     glow = np.zeros(n, bool)
     for (s, poly, R, o, slo, shi, g, pc) in items:
         a0 = np.maximum(np.floor(slo / GV).astype(int) - i0, 0)
         a1 = np.minimum(np.ceil(shi / GV).astype(int) - i0 + 1, n)
         if (a1 <= a0).any():
             continue
-        ax = [(np.arange(a0[k], a1[k]) + i0[k] + 0.5) * GV for k in range(3)]
-        X, Y, Z = np.meshgrid(*ax, indexing="ij")
-        C = np.stack([X, Y, Z], -1) - o
-        u, v, w = C @ R[0], C @ R[1], C @ R[2]
-        inside = np.abs(w) <= max(s.ht, 0.5 * GV) + 1e-9      # (a thin pane or board still fills one voxel)
-        m = len(poly)
-        for k in range(m):
-            (x0, y0), (x1, y1) = poly[k], poly[(k + 1) % m]
-            inside &= (x1 - x0) * (v - y0) - (y1 - y0) * (u - x0) >= -1e-9
-        for (a, b, c) in pc:                     # (the part's own planes: a gable wall under its roof)
-            inside &= Z <= a * X + b * Y + c
-        if not inside.any():
-            continue
-        sl = tuple(slice(int(a0[k]), int(a1[k])) for k in range(3))
-        occ[sl] |= inside
-        rgb[sl][inside] = np.asarray(s.rgb[:3], np.float32)
-        if g:
-            glow[sl] |= inside
+        # (in slabs along x, a few million voxels at a time: at a fine lattice a big solid's box held many GB)
+        step = max(1, int(CHUNK // max(1, int((a1[1] - a0[1]) * (a1[2] - a0[2])))))
+        for xa in range(int(a0[0]), int(a1[0]), step):
+            xb = min(int(a1[0]), xa + step)
+            ax = [(np.arange(xa, xb) + i0[0] + 0.5) * GV] + [(np.arange(a0[k], a1[k]) + i0[k] + 0.5) * GV for k in (1, 2)]
+            X, Y, Z = np.meshgrid(*ax, indexing="ij")
+            cx, cy, cz = X - o[0], Y - o[1], Z - o[2]
+            u = cx * R[0][0] + cy * R[0][1] + cz * R[0][2]
+            v = cx * R[1][0] + cy * R[1][1] + cz * R[1][2]
+            w = cx * R[2][0] + cy * R[2][1] + cz * R[2][2]
+            del cx, cy, cz
+            inside = np.abs(w) <= max(s.ht, 0.5 * GV) + 1e-9      # (a thin pane or board still fills one voxel)
+            del w
+            m = len(poly)
+            for k in range(m):
+                (x0, y0), (x1, y1) = poly[k], poly[(k + 1) % m]
+                inside &= (x1 - x0) * (v - y0) - (y1 - y0) * (u - x0) >= -1e-9
+            for (a, b, c) in pc:                     # (the part's own planes: a gable wall under its roof)
+                inside &= Z <= a * X + b * Y + c
+            del X, Y, Z, u, v
+            if not inside.any():
+                continue
+            sl = (slice(xa, xb),) + tuple(slice(int(a0[k]), int(a1[k])) for k in (1, 2))
+            occ[sl] |= inside
+            rgb[sl][inside] = np.asarray(s.rgb[:3], rgb.dtype)
+            if g:
+                glow[sl] |= inside
     for (pts, cols) in shells:
         ii = np.floor(pts / GV).astype(int) - i0
         ok = ((ii >= 0) & (ii < n)).all(1)
         ii, cols = ii[ok], cols[ok]
         occ[ii[:, 0], ii[:, 1], ii[:, 2]] = True
         rgb[ii[:, 0], ii[:, 1], ii[:, 2]] = cols
-    if clip_z:
-        ax = [(np.arange(n[k]) + i0[k] + 0.5) * GV for k in range(3)]
-        X, Y, Z = np.meshgrid(*ax, indexing="ij")
-        for (a, b, c) in clip_z:
-            occ &= Z <= a * X + b * Y + c
     carves = [f for p in parts for f in (getattr(p, "carve", None) or [])]
-    if carves:       # (a part's carve functions, in the shifted frame: f(X, Y, Z) -> mask of voxels cut away: arches)
-        ax = [(np.arange(n[k]) + i0[k] + 0.5) * GV for k in range(3)]
-        X, Y, Z = np.meshgrid(*ax, indexing="ij")
-        for f in carves:
-            m = f(X - off[0], Y - off[1], Z - off[2])
-            occ &= ~m
-            glow &= ~m
-    # a per-voxel tone jitter (kit3 voxels have one), in blocks of two voxels so it reads as texture, not noise
-    idx = np.indices(n)
-    h = P.hsh((idx[0] + i0[0]) // 2, (idx[1] + i0[1]) // 2, (idx[2] + i0[2]) // 2, seed).astype(np.float32)
-    rgb *= (1.0 + (h - 0.5) * 0.10)[..., None]
+    if clip_z or carves:
+        # (on the filled voxels only, in batches: the whole lattice's coordinates were GBs at a fine grid)
+        nz = np.flatnonzero(occ)
+        for b0 in range(0, len(nz), CHUNK):
+            fl = nz[b0:b0 + CHUNK]
+            ii = np.unravel_index(fl, n)
+            X, Y, Z = [(ii[k] + i0[k] + 0.5) * GV for k in range(3)]
+            cut = np.zeros(len(fl), bool)
+            for (a, b, c) in clip_z or []:
+                cut |= Z > a * X + b * Y + c
+            for f in carves:     # (a part's carve functions, in the shifted frame: f(X, Y, Z) -> voxels cut away: arches)
+                cut |= np.asarray(f(X - off[0], Y - off[1], Z - off[2]), bool)
+            occ.flat[fl[cut]] = False
+            glow.flat[fl[cut]] = False
+    # a per-voxel tone jitter (kit3 voxels have one), in blocks of JIT voxels so it reads as texture, not noise (filled
+    # voxels only)
+    nz = np.flatnonzero(occ)
+    rflat = rgb.reshape(-1, 3)
+    for b0 in range(0, len(nz), CHUNK):
+        fl = nz[b0:b0 + CHUNK]
+        ii = np.unravel_index(fl, n)
+        h = P.hsh((ii[0] + i0[0]) // JIT, (ii[1] + i0[1]) // JIT, (ii[2] + i0[2]) // JIT, seed).astype(np.float32)
+        rflat[fl] *= (1.0 + (h - 0.5) * 0.10)[:, None].astype(rgb.dtype)
     org = i0 * GV
     return org, occ, rgb, glow
 
@@ -212,17 +232,18 @@ def to_field(own_parts, ctx_parts, own_rects, offset=(0.0, 0.0, 0.0), clip_z=Non
     mine = np.zeros(occ.shape, bool)
     sl = tuple(slice(d[k], d[k] + oocc.shape[k]) for k in range(3))
     mine[sl] = oocc
-    rgb_m = rgb.copy()
-    rgb_m[sl][oocc] = orgb[oocc]
     own = mine & own_m
+    del mine, own_m
     ctx = occ & ~own
     parts = []
     if ctx.any():
-        parts.append((2, VScene(org, ctx, srgb(rgb), glow & ctx), 0.0, 0.0, 0.0))
+        parts.append((2, VScene(org, ctx, rgb, glow & ctx, linear=True), 0.0, 0.0, 0.0))
     if own.any():
+        rgb[sl][oocc] = orgb[oocc]     # (the piece's own colours over the joint grid's: in place, the context is built)
+        del orgb
         g = np.zeros(occ.shape, bool)
         g[sl] = oglow
-        parts.append((1, VScene(org, own, srgb(rgb_m), g & own), 0.0, 0.0, 0.0))
+        parts.append((1, VScene(org, own, rgb, g & own, linear=True), 0.0, 0.0, 0.0))
     if not parts:
         return None
     return P.Field(parts, [])

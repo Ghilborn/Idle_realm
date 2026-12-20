@@ -6,7 +6,7 @@ the kit v3 ids, anchors and facings, so a sheet can stand in for a kit v3 walls_
     python tools/blender/kit4_walls.py -- <out_dir> --stairs          (sheet stairs4: 3 cells x 4 directions x wood/stone)
     python tools/blender/kit4_walls.py -- <out_dir> --stairs-l        (sheet stairs4_l: L stairs, 3 cells x 4 x 2 turns x 2)
     python tools/blender/kit4_walls.py -- <out_dir> --addons --style=<style>   (sheet addons4_<style>: porches,
-                                         balconies, jetties, lean-tos and the forge lean-to: tools/blender/addon3d.py)
+                                         balconies, jetties and lean-tos: tools/blender/addon3d.py)
 
 Sheets: walls4_<style>, floors4, stairs4 (+ _shadow and _glow twins), art scale 2.0 like kit v3.
 
@@ -33,6 +33,9 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(HERE)
+# owner 2026-12-20 ("Move to 1/168"): the kit is voxelised on a 1/168 unit lattice (kit3_pieces.GV = DV2 / div);
+# set KIT3_GV_DIV=3 for the old 1/66
+os.environ.setdefault("KIT3_GV_DIV", str(168.0 / 22.0))
 import bpy  # noqa: E402
 import kit3_render as KR  # noqa: E402
 import kit3_pieces as P  # noqa: E402

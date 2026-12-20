@@ -20,6 +20,9 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(HERE)
+# owner 2026-12-20 ("Move to 1/168"): the kit is voxelised on a 1/168 unit lattice (kit3_pieces.GV = DV2 / div);
+# set KIT3_GV_DIV=3 for the old 1/66
+os.environ.setdefault("KIT3_GV_DIV", str(168.0 / 22.0))
 import bpy  # noqa: E402
 import kit3_roofset as RS  # noqa: E402
 import kit3_pieces as P  # noqa: E402

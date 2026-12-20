@@ -85,8 +85,8 @@ def planks_cell(seed=11):
         for (a, b) in segs:
             off = int(rng.choice([-1, -1, 0, 0, 0, 1]))
             tilt = rng.uniform(-1.1, 1.1)      # px over the length (a warped board)
-            tint = np.array([1.0, 1.0 + rng.uniform(-0.05, 0.04), 1.0 + rng.uniform(-0.08, 0.06)])
-            tone = base * (1.0 + rng.uniform(-0.16, 0.14)) * tint
+            bright = 1.0 + rng.uniform(-0.16, 0.14)        # (drawn before the tint: the previews' boards)
+            tone = base * bright * np.array([1.0, 1.0 + rng.uniform(-0.05, 0.04), 1.0 + rng.uniform(-0.08, 0.06)])
             ph = rng.uniform(0, 2 * np.pi)
             knot = (rng.uniform(a + 6, b - 6), rng.uniform(2.5, 7.5)) if (b - a > 20 and rng.random() < 0.6) else None
             L = b - a

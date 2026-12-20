@@ -836,7 +836,7 @@ def stair(x0, y0, direction, z0, rise, cells, part, kind="wood", width=0.9, seed
     for i in range(n):
         p = base + d * (run * (i + 0.5)) + np.array([0, 0, rh * (i + 1)])
         R = frame_of(side, d)
-        tcol = srgb_lin(col, (hsh(i, seed) - 0.5) * 0.14)
+        tcol = srgb_lin(col, (hsh(i, seed) - 0.5) * 0.14 + (0.08 if kind != "wood" else 0.0))
         # tread (with nosing overhang)
         part.solids.append(Solid(p + np.array([0, 0, -0.02]) - d * 0.015, R,
                                  [(-width / 2, -(run + 0.03) / 2), (width / 2, -(run + 0.03) / 2), (width / 2, (run + 0.03) / 2),
@@ -849,11 +849,33 @@ def stair(x0, y0, direction, z0, rise, cells, part, kind="wood", width=0.9, seed
                                       (-width / 2 + 0.01, rh / 2 - 0.02)], 0.008, srgb_lin(col, -0.12), k, hsh(i, 4),
                                      bev=0.002))
         else:
-            hgt = rh * (i + 1) - 0.04
-            bc = base + d * (run * (i + 0.5)) + np.array([0, 0, hgt / 2])
-            part.solids.append(Solid(bc, R, [(-width / 2, -run / 2), (width / 2, -run / 2), (width / 2, run / 2),
-                                             (-width / 2, run / 2)], hgt / 2, srgb_lin(stone, (hsh(i, 6) - 0.5) * 0.12),
-                                     KM.K_STONE, hsh(i, 7), bev=0.012))
+            # (owner 2026-12-20: a stone flight read as one grey block) the step stands on coursed blocks, a course
+            # a riser high, two stones a course staggered, chipped, each its own tone, deep joints between them,
+            # the risers a shade darker than the worn treads
+            # a thick slab under the steps, open below it (a flight seen from its high end shows the sloping
+            # underside, not a wall): the step's stones reach down to the slab's soffit only
+            soffit = max(0.0, rh * (i + 1) - 0.36)
+            for j in range(i + 1):
+                za, zb = z0 + max(rh * j, soffit), min(z0 + rh * (j + 1), z0 + rh * (i + 1) - 0.04)
+                if zb - za < 0.02:
+                    continue
+                cuts = [-width / 2, (0.12 if (i + j) % 2 else -0.14) * width / 0.9, width / 2]
+                for q in range(2):
+                    a, b = cuts[q] + 0.008, cuts[q + 1] - 0.008
+                    pk = (i, j, q)
+                    cs = [(0.004 + hsh(*pk, c, seed) * 0.016) if hsh(*pk, c, 9) < 0.5 else 0.0 for c in range(4)]
+                    pl = chipped(b - a, run - 0.014, *cs)
+                    pl = [(x + (a + b) / 2, y) for (x, y) in pl]
+                    bc = base + d * (run * (i + 0.5)) + np.array([0, 0, (za + zb) / 2 - z0 + 0.003])
+                    tone = (hsh(*pk, 6) - 0.5) * 0.26 - 0.08 - (0.1 if hsh(*pk, 13) > 0.85 else 0.0)
+                    part.solids.append(Solid(bc, R, pl, (zb - za) / 2 - 0.006, srgb_lin(stone, tone), KM.K_STONE,
+                                             hsh(*pk, 7), bev=0.012))
+            # the mortar behind the joints
+            hgt = rh * (i + 1) - 0.04 - soffit
+            mc = base + d * (run * (i + 0.5)) + np.array([0, 0, soffit + hgt / 2])
+            part.solids.append(Solid(mc, R, [(-width / 2 + 0.02, -run / 2 + 0.02), (width / 2 - 0.02, -run / 2 + 0.02),
+                                             (width / 2 - 0.02, run / 2 - 0.02), (-width / 2 + 0.02, run / 2 - 0.02)],
+                                     hgt / 2, srgb_lin("#4e4a44"), KM.K_STONE, 1.0, bev=0.0))
     if kind == "wood":
         # stringers along both sides
         L = math.hypot(cells, rise)

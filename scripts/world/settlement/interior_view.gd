@@ -647,7 +647,7 @@ func _floor_tiles(fl: Dictionary) -> void:
 
 # --- kit v4 stairs (owner 2026-12-20: the voxel stairs of kit4/stairs4 in place of the boxes) ------------------------
 
-const STAIR_DIRS := {"E": "px", "W": "nx", "S": "py", "N": "ny"}
+const STAIR_DIRS := {"E": "px", "W": "nx", "S": "ny", "N": "py"}  # (the sheet is in Blender axes: y = -v)
 
 
 ## The kit v4 stair pieces of a flight ([[cell, id], ...]), [] when kit v4 or a piece is missing: wood in timber and

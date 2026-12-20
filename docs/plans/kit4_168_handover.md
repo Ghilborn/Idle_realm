@@ -341,3 +341,16 @@ startup extra city), the game starts cleanly and in-game screenshots look right.
 
 Tested: the kit sheets (kit v4 / tile sheet tests passed, kit4_city shows no missing pieces); plants4 sheets import.
 Untested: all farming code (not even parse-checked) and nothing of foraging is started. Steps 1-5 of the PAUSED section above remain.
+
+## Resumed 2026-12-20 (same thread, branch claude/farming-plants-handover)
+
+- Farming tested: tests/test_farming.gd (6 tests, all pass); trees use the f0/f1 shape variants (PlantArt picks by cell);
+  `--house=log_cabin --farm=1|trees|desert` for pictures.
+- Foraging done: data/foraging.json holds the plan's 12 plants (biome "cave" = dungeon floors, made levels only);
+  Blood Moss fibre rolls (`fibre`), voxel sprites + ground shadows (kit shadow shader) in ForageView/FarmView;
+  prickly pear and date palm use desert flora frames at full size. `--forage=<id>` for pictures. Tests updated.
+- Known failing on main and here: village farmhouses (settlement layout test), baker oven, startup extra city.
+- Next: full check (`GODOT=/home/user/godot JOBS=3 TIMEOUT=4800 bash tools/check.sh`), pictures, merge to origin/main.
+- Full check 2026-12-20: all 378 tests ran (77 rerun in one process after an out-of-memory kill); failures only the known
+  three (village farmhouses, baker oven, startup extra city); the add-on test no longer asks for a forge lean-to (owner
+  removed it). Boots cleanly. Merged to origin/main (fast-forward).

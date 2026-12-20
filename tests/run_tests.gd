@@ -6968,11 +6968,16 @@ func _test_interior_walls_stairs() -> void:
 	if not path.is_empty():
 		var at := path.find(cells[0])
 		_check(at > 0 and path[at - 1] == fl["foot"], "the way up starts at the foot of the flight")
-	var dv: Vector2i = Interiors.DIR_VEC[String(fl["dir"])]
-	var side := Vector2i(absi(dv.y), absi(dv.x))
-	for c: Vector2i in cells:
-		for s: Vector2i in [side, -side]:
-			_check(not g.relief_allows(c + s, c) and not g.relief_allows(c, c + s), "no stepping onto the stairs from the side at %s" % c)
+	_check(fl.has("turn"), "the stairs turn (owner 2026-12-20)")
+	for i in cells.size():
+		var c: Vector2i = cells[i]
+		var prev: Vector2i = fl["foot"] if i == 0 else cells[i - 1]
+		var next: Vector2i = cells[i + 1] if i + 1 < cells.size() else c
+		for s: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if c + s == prev or c + s == next:
+				_check(g.relief_allows(c + s, c) and g.relief_allows(c, c + s), "the run goes on from %s to %s" % [c, c + s])
+			else:
+				_check(not g.relief_allows(c + s, c) and not g.relief_allows(c, c + s), "no stepping onto the stairs from the side at %s" % c)
 	var base_l := float(g.height_at(inside))
 	var px := (g.surface_level(top) - base_l) * Heights.level_px()
 	_check(absf(px - Building.STORY_HEIGHT) < 0.5, "the top step is a storey up (%.0f px)" % px)

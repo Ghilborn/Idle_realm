@@ -11,10 +11,11 @@ extends RefCounted
 ## Gate: `layout_version` (1 = rectangles only, as in older saves; 2 = shapes, 3 = shapes and a clear gap between buildings, 4 = city kinds and highways between cities, 5 = open cities: about 70 buildings, each trade once,
 ## wide gaps, garden ground, no courtyard compounds; 6 = the same, but every settlement is all one level: no plateaus,
 ## stairs or ramps, SiteSampler.flat_settlements; 7 = big taverns: a lot of 16 x 11 with a taproom of booths, round tables, a bar and stools,
-## data/settlements.json big_taverns). New games use
+## data/settlements.json big_taverns; 8 = every two-storey building fits the turning corner stair: its shape is nudged, else
+## it stays a rectangle, InteriorLayout.turn_stair_fits, owner 2026-12-20). New games use
 ## CURRENT; SaveGame.read sets it from the save.
 
-const CURRENT := 7
+const CURRENT := 8
 const SHAPES: Array[String] = ["L", "T", "U", "court", "Z", "plus", "offset"]
 ## Layout 5 only (open cities, roadmap task 8): shapes added to what a type allows. Z = front bar, a stem on one side, a back bar
 ## on the other (an S in plan); plus = a cross (front arm, crossbar, back arm: the front arm must hold the door); offset = a
@@ -323,7 +324,10 @@ static func local_size(r: Rect2i, f: int) -> Vector2i:
 
 ## A shape for a building: {shape, parts, notches} in world cells, or {} (stays a rectangle).
 ## `allowed` = shape ids the type may take, `rng` = dice from the world seed and the building.
-static func make(r: Rect2i, facing: int, allowed: Array, rng: RandomNumberGenerator, door := Vector2i(-1, -1), extend := true) -> Dictionary:
+## `check` (optional): a further test of a made shape (layout 8: a two-storey building's turning stair fits a corner);
+## a shape that fails it is nudged like a roof, else the building stays a rectangle.
+static func make(r: Rect2i, facing: int, allowed: Array, rng: RandomNumberGenerator, door := Vector2i(-1, -1), extend := true,
+		check := Callable()) -> Dictionary:
 	var ls := local_size(r, facing)
 	var list: Array = allowed
 	if extend and layout_version >= 5 and not allowed.is_empty():
@@ -360,16 +364,18 @@ static func make(r: Rect2i, facing: int, allowed: Array, rng: RandomNumberGenera
 	if shape == "plus" and (door.x < 0 or not _door_in_front_arm(r, facing, ls, door, f1)):
 		return {}  # (a plus has no whole front row: it needs the street door inside its front arm)
 	var made := _shape_of(shape, r, facing, ls, mirror, f1, f2)
-	if layout_version < 5 or not roof_check or roofs_ok(made["parts"]):
+	var roof_free := layout_version < 5 or not roof_check
+	if (roof_free or roofs_ok(made["parts"])) and (not check.is_valid() or check.call(made)):
 		return made
 	# open cities (owner rule: no building has two long roof sections): the notch sizes are nudged (no more dice are
-	# drawn) until the roof planner can make one dominant ridge with the wings crossing it, else the building stays a rectangle
+	# drawn) until the roof planner can make one dominant ridge with the wings crossing it (and the stair fits), else
+	# the building stays a rectangle
 	for a in ROOF_TRIES:
 		for b in ROOF_TRIES:
 			if shape == "plus" and not _door_in_front_arm(r, facing, ls, door, a):
 				continue
 			var alt := _shape_of(shape, r, facing, ls, mirror, a, b)
-			if roofs_ok(alt["parts"]):
+			if (roof_free or roofs_ok(alt["parts"])) and (not check.is_valid() or check.call(alt)):
 				return alt
 	return {}
 

@@ -50,7 +50,18 @@ static func _load() -> void:
 
 static func has(id: String) -> bool:
 	_load()
-	return _pieces.has(id) and _pieces[id]["tex"] != null
+	return _piece_id(id, Vector2i.ZERO) != ""
+
+
+## The sheet piece that draws `id` at cell `at`: the id itself, or one of its shape variants `<id>_f0` / `<id>_f1` (the
+## fruit trees and saplings), picked by the cell so neighbouring trees differ. "" when there is none.
+static func _piece_id(id: String, at: Vector2i) -> String:
+	if _pieces.has(id) and _pieces[id]["tex"] != null:
+		return id
+	var v := "%s_f%d" % [id, absi(at.x * 7 + at.y * 13) % 2]
+	if _pieces.has(v) and _pieces[v]["tex"] != null:
+		return v
+	return id + "_f0" if _pieces.has(id + "_f0") and _pieces[id + "_f0"]["tex"] != null else ""
 
 
 static func meta(id: String) -> Dictionary:
@@ -62,9 +73,10 @@ static func meta(id: String) -> Dictionary:
 ## coordinates (position = the sort point, the footprint's centre). Null when the art is missing.
 static func sprite(world: WorldMap, id: String, at: Vector2i, n: int) -> Sprite2D:
 	_load()
-	if not has(id):
+	var pid := _piece_id(id, at)
+	if pid == "":
 		return null
-	var p: Dictionary = _pieces[id]
+	var p: Dictionary = _pieces[pid]
 	var centre := _centre(world, at, n)
 	var s := Sprite2D.new()
 	s.texture = p["tex"]

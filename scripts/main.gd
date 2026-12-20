@@ -607,6 +607,7 @@ func _loading_done() -> void:
 ##                         cliffs); the hero walks up and down it. --at=top|foot|terrace|ramp|stairs|behind
 ##                         stands the hero still at that spot instead (screenshots)
 ##   --house=villa         start with a house of that tier (cottage, stone_house, villa, tower, keep)
+##   --farm=1              ...and every crop and fruit tree of its land planted at mixed stages (with --house)
 ##   --horse=riding_horse  start with a horse of that breed (pony, riding_horse, destrier)
 ##   --offline=3600        pretend the hero was away this many seconds (shows the summary)
 ##   --new                 start a new game, replacing the save
@@ -1764,6 +1765,8 @@ func _demo_house(kind: String) -> void:
 		for piece in ["rug", "table_chairs", "hearth", "bookshelf", "painting", "flowerbed", "flowerbed", "veg_patch", "garden_bench", "lantern_post", "woodpile", "birdbath", "garden_well", "scarecrow"]:
 			h.add_furniture(piece)
 		Housing.sync_props(hero)
+	if _user_arg("farm") != "":  # --farm=1: every plant of the land's biome planted at mixed stages (screenshots)
+		_demo_farm()
 	h.storage.add("logs", 30)
 	h.storage.add("iron_ore", 12)
 	h.storage.add("silver_ore", 3)
@@ -1775,6 +1778,36 @@ func _demo_house(kind: String) -> void:
 			hero._start.call_deferred(rest)  # stay in and rest (for screenshots)
 		Building.note_hero_cell.call_deferred(get_tree(), h.inside())
 	print("Idle Realm: demo %s at %s" % [h.kind_name(), plot])
+
+
+## Plants every crop and fruit tree that grows on the demo land, at stages from young to ripe (--farm=1).
+func _demo_farm() -> void:
+	hero.skills.values[Farming.SKILL] = 100.0
+	hero.bag.add("sickle")
+	var t := Farming.now()
+	var k := 0
+	var list: Array[Dictionary] = Farming.plantable(hero)
+	if _user_arg("farm") == "desert":  # (--farm=desert: the desert list whatever the land, to see the date palm and banana)
+		list.assign(Farming.plants().filter(func(q: Dictionary) -> bool: return (q.get("biomes", []) as Array).has("desert")))
+	for p: Dictionary in list:
+		for share in ([0.1, 0.5, 2.0] if not Farming.is_tree(p) else [0.5, 2.0]):
+			var at := Farming.free_spot(hero, Farming.cells_of(p))
+			if at == Vector2i(-99999, -99999):
+				break
+			hero.bag.add(String(p["seed"]))
+			Farming.plant(hero, at, String(p["id"]))
+			hero.farm[at]["at"] = t - Farming.grow_seconds(p, false) * share
+			k += 1
+	world.farm_changed()
+	var ids := {}
+	for at: Vector2i in hero.farm:
+		ids[hero.farm[at]["id"]] = int(ids.get(hero.farm[at]["id"], 0)) + 1
+	print("Idle Realm: demo farm, %d plants %s on %s" % [k, ids, Land.rect_of(hero)])
+	for at: Vector2i in hero.farm:
+		if Farming.is_tree(Farming.plant_def(String(hero.farm[at]["id"]))):
+			print("  tree %s at %s" % [hero.farm[at]["id"], at])
+			if _user_arg("farm") in ["trees", "desert"]:
+				hero.teleport.call_deferred(at + Vector2i(3, 3))  # (--farm=trees: stand by the trees, for screenshots)
 
 
 # --- Saving and offline progress (milestone 11) --------------------------------------
@@ -1795,7 +1828,7 @@ func _now() -> float:
 
 ## True when developer options are in use (they play a throwaway game).
 func _has_dev_args() -> bool:
-	for key in ["seed", "start", "start-biome", "ruin-kind", "house", "demo", "offline", "tab", "zoom", "hour"]:
+	for key in ["seed", "start", "start-biome", "ruin-kind", "house", "farm", "demo", "offline", "tab", "zoom", "hour"]:
 		if _user_arg(key) != "":
 			return true
 	return OS.get_cmdline_user_args().has("--nosave")

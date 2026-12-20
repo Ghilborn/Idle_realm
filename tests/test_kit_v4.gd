@@ -35,8 +35,12 @@ static func check_city(seed_value: int) -> Array[String]:
 			styles[lk["k4"]] = true
 			if bool(lk.get("k4_flat", false)):
 				flats += 1
-			if bool(lk.get("shop", false)):
-				fails.append("%s #%d: a shop with an open front drawn in kit v4 (it has no shop fronts)" % [b["type"], int(b.get("sid", 0))])
+		else:
+			fails.append("%s #%d: drawn in kit v3 (%s)" % [b["type"], int(b.get("sid", 0)), lk.get("wall_set", "?")])
+		for p: Dictionary in BuildingKit.assemble(b, {"mode": "full"}):
+			if String(p["id"]).begins_with("shop_") or String(p["id"]).begins_with("awning"):
+				fails.append("%s #%d: open shop front piece %s (owner 2026-12-20: none)" % [b["type"], int(b.get("sid", 0)), p["id"]])
+				break
 		for view: Dictionary in [{"mode": "full"}, {"mode": "inside"}, {"mode": "occluded"}]:
 			var miss := BuildingKit.missing(BuildingKit.assemble(b, view))
 			if not miss.is_empty():

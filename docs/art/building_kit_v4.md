@@ -222,5 +222,4 @@ then the voxel previews were approved and the kit installed ("Approved, install 
   the other trades).
 - Floors: planks (timber, log, kit v3 buildings), terracotta (sandstone, adobe); fieldstone and castles take a
   flagstone when the sheet has one (planks and terracotta till then).
-- Open shop fronts: proposal only (a wide opening with the lower shutter let down as a counter and the upper one propped
-  up as an awning, in each wall style); kit v3 shop fronts stay for now.
+- No open shop fronts (owner 2026-12-20): every shop is drawn in kit v4 with ordinary walls (`keep_v3_shops` off).

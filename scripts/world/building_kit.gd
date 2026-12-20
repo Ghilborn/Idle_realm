@@ -1649,8 +1649,8 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 	var district := String(b.get("district", ""))
 	if (kc.get("skip_types", []) as Array).has(type) or (kc.get("skip_districts", []) as Array).has(district):
 		return
-	if bool(lk.get("shop", false)) and bool(kc.get("keep_v3_shops", true)):
-		return  # (kit v4 has no shop fronts yet: a shop with an open front keeps its kit v3 look)
+	if bool(lk.get("shop", false)) and bool(kc.get("keep_v3_shops", false)):
+		return  # (keep_v3_shops: a shop with an open front keeps its kit v3 look; off since the owner dropped shop fronts)
 	# the style weights: by type (barns), else by district (villages, farmland), else by the base material set
 	var weights: Dictionary = (kc.get("type_styles", {}) as Dictionary).get(type, {})
 	if weights.is_empty():
@@ -1685,6 +1685,9 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 	lk["jetty"] = false
 	lk["balcony"] = false
 	lk["boards"] = false
+	lk["shop"] = false  # (owner 2026-12-20: no open shop fronts, a shop's front is an ordinary wall)
+	lk["bay"] = false
+	lk["awning"] = false
 
 
 ## Outline vertices (u, v at half cells) with three of their four cells inside the parts: the inside corners.

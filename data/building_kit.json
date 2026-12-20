@@ -13,7 +13,7 @@
 		"sheets": [{"name": "roofs_steep", "hmax": 3, "wall_m": 2, "pitch": 1.0}, {"name": "roofs_shallow", "hmax": 6, "wall_m": 5, "pitch": 0.92}]
 	},
 	"kit4": {
-		"_doc": "Kit v4 (owner-approved 2026-12-19, docs/art/building_kit_v4.md): voxelised 3D pieces from assets/rendered/kit4/ in five wall styles, on top of kit v3 (same heights as the common set, same roof planner). set_styles: per base material set (set_for), weighted style picks per building, seeded by hash([vseed, 'kit4', sid]); type_styles (barns, farmhouses) and district_styles (villages, farmland) come first (owner 2026-12-19: log cabins there; castles in castlestone, the fieldstone with bigger stones, always flat where the outline allows); a set not listed, a skipped type or district, or a roof the planner cannot draw and the style cannot cover flat keeps kit v3. styles: cover / cover_shallow = the roof covering of the steep and shallow sheets (slate, clay, thatch, log); gable = the covering sheet's gable column family for shallow roofs (_t half-timbered, _s stone, '' plaster); steep roofs use roofs_steep_gables_<style>. flat_chance: share of a style's buildings with a flat roof and parapets (roofs_flat_<style>), where the outline allows one (BuildingKit.flat_fits). Kit v4 has no shop fronts, porches, lean-tos, jetties or balconies yet: a shop with an open front keeps kit v3 (keep_v3_shops), other buildings draw without those add-ons.",
+		"_doc": "Kit v4 (owner-approved 2026-12-19, docs/art/building_kit_v4.md): voxelised 3D pieces from assets/rendered/kit4/ in five wall styles, on top of kit v3 (same heights as the common set, same roof planner). set_styles: per base material set (set_for), weighted style picks per building, seeded by hash([vseed, 'kit4', sid]); type_styles (barns, farmhouses) and district_styles (villages, farmland) come first (owner 2026-12-19: log cabins there; castles in castlestone, the fieldstone with bigger stones, always flat where the outline allows); a set not listed, a skipped type or district, or a roof the planner cannot draw and the style cannot cover flat keeps kit v3. styles: cover / cover_shallow = the roof covering of the steep and shallow sheets (slate, clay, thatch, log); gable = the covering sheet's gable column family for shallow roofs (_t half-timbered, _s stone, '' plaster); steep roofs use roofs_steep_gables_<style>. flat_chance: share of a style's buildings with a flat roof and parapets (roofs_flat_<style>), where the outline allows one (BuildingKit.flat_fits). Kit v4 has no porches, lean-tos, jetties or balconies yet: buildings draw without those add-ons. No open shop fronts (owner 2026-12-20): a shop's front is an ordinary wall (keep_v3_shops off).",
 		"enabled": true,
 		"styles": {
 			"timber": {"cover": "slate", "cover_shallow": "slate", "gable": "_t"},
@@ -40,7 +40,7 @@
 			"farmland": {"log": 1.0}
 		},
 		"flat_chance": {"fieldstone": 0.25, "sandstone": 0.35, "adobe": 0.6, "castlestone": 1.0},
-		"keep_v3_shops": true,
+		"keep_v3_shops": false,
 		"skip_types": [],
 		"skip_districts": [],
 		"signs": {"bank": "bank", "warriors_guild": "warriors_guild", "mages_guild": "mages_guild", "rangers_guild": "rangers_guild", "blacksmith": "blacksmith", "carpenter": "carpenter", "workshop": "carpenter", "shipwright": "carpenter", "tailor": "tailor", "alchemist": "alchemist", "inn": "inn_tavern", "tavern": "inn_tavern", "general_store": "general_store", "fishmonger": "fishmonger", "hospital": "healer"},

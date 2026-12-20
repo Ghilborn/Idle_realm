@@ -70,6 +70,20 @@ and the shop signs voxelised and hung on their buildings. Same setup, from the c
 
 At preview quality these took about 2, 2.5, 2.5 and 3 minutes. Outputs as below, folders C1 to C4.
 
+## Round 4 (2026-12-20): chimneys, fortifications, stairs, 3 helpers
+
+Owner, 2026-12-20: brick chimneys (`chimney3d.py`), city walls, towers, gatehouses and forts in fieldstone and castlestone
+(`fort3d.py`, the 52 ids of kit v3's fort sheet), and stairs in place of the indoor boxes (2-cell flights added). Same
+setup, from the commit that adds this section:
+
+- **F1**: `$PY tools/blender/kit4_walls.py -- $OUT --fort --only=$(python3 tools/blender/fort_ids.py castle)` (the castle set)
+- **F2**: `$PY tools/blender/kit4_walls.py -- $OUT --fort --only=$(python3 tools/blender/fort_ids.py town)` (the town
+  ids and the water gate)
+- **S1**: `$PY tools/blender/kit4_walls.py -- $OUT --stairs`, then `$PY tools/blender/kit4_walls.py -- $OUT --chimneys --nofx`
+
+F1 and F2 both write `fort4`: copy each one's files as they are, the kit's thread merges the two halves. Outputs as below,
+folders F1, F2, S1.
+
 ## Outputs
 
 Copy, for helper X, into `/mnt/project-files/idle-realm/kit4-voxel/X/` every file the helper's commands wrote in

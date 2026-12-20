@@ -1467,8 +1467,8 @@ static func _sign(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: 
 				p["fp"] = [c.x - 0.5, v, c.x + 0.5, v + SIGN4_OUT] if f == "L" else [u, c.y - 0.5, u + SIGN4_OUT, c.y + 0.5]
 				out.append(p)
 				return
-			if trade == "":
-				return
+			if trade == "" or k4_on():
+				return  # (owner 2026-12-20: the old small signs are gone with kit v4; a trade without a voxel sign has none)
 			_add(out, "props", "sign_%s_%s" % [trade, f], u, v, 0.0, "front", SIGN_ORDER, "sign",
 				{"cell": c, "dir": out_dir})
 			return
@@ -1592,11 +1592,13 @@ static func _steep_roof(out: Array[Dictionary], lk: Dictionary, plan: Object, pa
 		if after >= 0.0:
 			order = ROOF_BASE + 4000.0 + (maxf(float(p["key"]), after) + 8.0) * 10.0 + 9.0
 		if id == "chimney":
+			# (kit v4, owner 2026-12-20: the brick chimneys of kit4/chimneys4, chimney3d.py, in place of kit v3's)
+			var csh := chimney_sheet()
 			var alt := "chimney%d" % (int(lk["chimney_var"]) + 1)
-			var cid := alt if int(lk["chimney_var"]) > 0 and has_piece("roofs_common", alt) else "chimney"
-			if not has_piece("roofs_common", cid):
+			var cid := alt if int(lk["chimney_var"]) > 0 and has_piece(csh, alt) else "chimney"
+			if not has_piece(csh, cid):
 				continue
-			_add(out, "roofs_common", cid, u, v, z + (m - 0.4) * step, "front", order, "chimney")
+			_add(out, csh, cid, u, v, z + (m - 0.4) * step, "front", order, "chimney")
 			out[-1]["fp"] = fp
 			continue
 		_add(out, sh, id, u, v, z + m * step, "front", order, "roof")
@@ -1624,6 +1626,18 @@ static func k4_on() -> bool:
 
 static func _k4_style(style: String) -> Dictionary:
 	return (k4_cfg().get("styles", {}) as Dictionary).get(style, {})
+
+
+## The sheet city walls, towers, gatehouses and forts come from: kit v4's fort4 (fort3d.py: fieldstone and castlestone,
+## owner 2026-12-20) when kit v4 is on and has it, else kit v3's fort.
+static func fort_sheet() -> String:
+	return K4 + "fort4" if k4_on() and has_piece(K4 + "fort4", "town_wall_outer_loop_L") \
+		and has_piece(K4 + "fort4", "castle_tower_top") else "fort"
+
+
+## The sheet chimneys come from: kit v4's brick chimneys when kit v4 is on and has them, else kit v3's.
+static func chimney_sheet() -> String:
+	return K4 + "chimneys4" if k4_on() and has_piece(K4 + "chimneys4", "chimney") else "roofs_common"
 
 
 ## The wall sheet a look draws from: kit v4 "kit4/walls4_<style>", else "walls_<set>".
@@ -1688,6 +1702,8 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 	lk["shop"] = false  # (owner 2026-12-20: no open shop fronts, a shop's front is an ordinary wall)
 	lk["bay"] = false
 	lk["awning"] = false
+	lk["flower_box"] = false  # (owner 2026-12-20: no flower boxes, ivy or vines on kit v4 buildings)
+	lk["ivy"] = false
 
 
 ## Outline vertices (u, v at half cells) with three of their four cells inside the parts: the inside corners.

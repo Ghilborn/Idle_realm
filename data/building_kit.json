@@ -33,7 +33,13 @@
 		},
 		"type_styles": {
 			"barn": {"log": 1.0},
-			"farmhouse": {"log": 1.0}
+			"farmhouse": {"log": 1.0},
+			"home_cottage": {"timber": 1.0},
+			"home_log_cabin": {"log": 1.0},
+			"home_stone_house": {"fieldstone": 1.0},
+			"home_villa": {"sandstone": 1.0},
+			"home_tower": {"castlestone": 1.0},
+			"home_keep": {"castlestone": 1.0}
 		},
 		"district_styles": {
 			"village": {"log": 1.0},
@@ -239,7 +245,13 @@
 			"mages_guild",
 			"warriors_guild",
 			"rangers_guild",
-			"miners_hut"
+			"miners_hut",
+			"home_cottage",
+			"home_log_cabin",
+			"home_stone_house",
+			"home_villa",
+			"home_tower",
+			"home_keep"
 		],
 		"chimney_types": [
 			"house",

@@ -187,6 +187,7 @@ func rebuild() -> void:
 		if soft.has(int(p["id"])):
 			continue  # walked through (it covers a spot the game sends someone to): not drawn
 		_piece(p, rows, ground_items)
+	var kit_stairs := floor_i == 0 and _flight_kit(entry.get("flight", {}), rows)
 	_sync_slabs(rows)
 	_floor_tiles(fl)
 	if not ground_items.is_empty():
@@ -197,7 +198,8 @@ func rebuild() -> void:
 		_ground.set_items(ground_items, false)
 	# (room walls are not drawn: bare grey slabs on the floor, owner 2026-12-07; _walls kept for later)
 	if floor_i == 0:
-		_flight(entry.get("flight", {}))
+		if not kit_stairs:
+			_flight(entry.get("flight", {}))
 	else:
 		_opening(fl)
 
@@ -641,3 +643,48 @@ func _floor_tiles(fl: Dictionary) -> void:
 	add_child(_floor)
 	move_child(_floor, 0)
 	floor_kind = kind
+
+
+# --- kit v4 stairs (owner 2026-12-20: the voxel stairs of kit4/stairs4 in place of the boxes) ------------------------
+
+const STAIR_DIRS := {"E": "px", "W": "nx", "S": "py", "N": "ny"}
+
+
+## The kit v4 stair pieces of a flight ([[cell, id], ...]), [] when kit v4 or a piece is missing: wood in timber and
+## log buildings, stone in the others; a 3-cell flight is bottom, mid, top, a 2-cell one 2bottom, 2top.
+static func flight_pieces(b: Dictionary, flight: Dictionary) -> Array:
+	if flight.is_empty() or not BuildingKit.k4_on():
+		return []
+	var cells: Array = flight["cells"]
+	var dn := String(STAIR_DIRS.get(String(flight.get("dir", "")), ""))
+	var names: Array = ["bottom", "mid", "top"] if cells.size() == 3 else (["2bottom", "2top"] if cells.size() == 2 else [])
+	if dn == "" or names.is_empty():
+		return []
+	var style := String(BuildingKit.look(b).get("k4", ""))
+	var kind := "wood" if style in ["timber", "log", ""] else "stone"
+	var out: Array = []
+	for i in cells.size():
+		var id := "stair_%s_%s_%s" % [kind, dn, names[i]]
+		if not BuildingKit.has_piece(BuildingKit.K4 + "stairs4", id):
+			return []
+		out.append([cells[i], id])
+	return out
+
+
+func _flight_kit(flight: Dictionary, rows: Dictionary) -> bool:
+	var ps := flight_pieces(info, flight)
+	if ps.is_empty():
+		return false
+	for e: Array in ps:
+		var c: Vector2i = e[0]
+		if mode == "occluded" and String(e[1]).ends_with("top") and ps.size() > 1:
+			continue  # (a building cut low hides the upper steps, as it hides everything above its stubs)
+		var m := BuildingKit.meta({"sheet": BuildingKit.K4 + "stairs4", "id": e[1]})
+		var tex := BuildingKit.page(m)
+		if tex == null:
+			return false
+		var at := _w(c.x, c.y, 0.0).round()
+		var fp := [c.x - 0.45, c.y - 0.45, c.x - 0.1, c.y - 0.1]  # (whoever stands on the step is drawn on it)
+		_cut([tex, BuildingKit.dest_rect(m, at), BuildingKit.src_rect(m), e[1], fp, -1], fp, rows, 0)
+		drawn_ids.append(String(e[1]))
+	return true

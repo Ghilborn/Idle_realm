@@ -82,6 +82,7 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 			for c: Vector2i in stair.cells:
 				clear[c] = "stairs"
 			clear[stair.foot if level == 0 else stair.landing] = "stair end"
+			clear[stair.get("foot_in", stair.foot) if level == 0 else stair.get("landing_in", stair.landing)] = "stair end"
 		var blocked := {}
 		for p: Dictionary in f.furniture:
 			var sz: Vector2i = p.size
@@ -107,7 +108,7 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 		if level == 0:
 			start = f.doors[0].to
 		elif not stair.is_empty():
-			start = stair.landing
+			start = stair.get("landing_in", stair.landing)
 		else:
 			_fail(b, "upper floor without stairs")
 			continue
@@ -140,7 +141,7 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 				_fail(b, "floor %d: %s has no reachable use cell" % [level, p.tag])
 		# Stairs.
 		if not stair.is_empty():
-			var end: Vector2i = stair.foot if level == 0 else stair.landing
+			var end: Vector2i = stair.get("foot_in", stair.foot) if level == 0 else stair.get("landing_in", stair.landing)
 			if not seen.has(end):
 				_fail(b, "floor %d: stair end %s unreachable" % [level, end])
 			for c: Vector2i in stair.cells:
@@ -179,9 +180,21 @@ func _check(b: Dictionary, res: Dictionary) -> void:
 			elif BuildingShape.layout_version >= 8 and stair.landing != top + tv:
 				_fail(b, "landing not straight past the head")
 			else:
-				for c: Vector2i in [cells[1] + dv, cells[1] - tv, cells[0] - tv, cells[2] + dv]:
-					if inside.call(c):
-						_fail(b, "turning stair not in a corner against the walls (%s is inside)" % c)
+				# flush on the drawn walls (owner 2026-12-20): past a back side (north, west) the outside, past a front side
+				# (south, east) the cut-away stub row
+				var rr := Rect2i(b.rect)
+				var in_building := func(c: Vector2i) -> bool:
+					if not rr.has_point(c):
+						return false
+					for n in b.get("notches", []):
+						if Rect2i(n).has_point(c):
+							return false
+					return true
+				for e: Array in [[cells[1], dv], [cells[1], -tv], [cells[0], -tv], [cells[2], dv]]:
+					var o: Vector2i = e[0] + e[1]
+					var back: bool = e[1] == Vector2i(0, -1) or e[1] == Vector2i(-1, 0)
+					if inside.call(o) or (back and in_building.call(o)) or (not back and not in_building.call(o)):
+						_fail(b, "turning stair not flush on the walls (past %s toward %s)" % [e[0], e[1]])
 		else:
 			if cells.size() < 2 or cells.size() > 3:
 				_fail(b, "stair run of %d cells" % cells.size())

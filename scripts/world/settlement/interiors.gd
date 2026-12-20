@@ -146,6 +146,8 @@ static func upper_tile(b: Dictionary, f: int, w: Vector2i) -> int:
 			top = (st[0]["cells"] as Array).back()
 		for c: Vector2i in fl.get("openings", []):
 			d[c] = WorldGenerator.Tile.FLOOR if c == top else WorldGenerator.Tile.VOID
+		if not st.is_empty() and not d.has(st[0]["landing"]):
+			d[st[0]["landing"]] = WorldGenerator.Tile.FLOOR  # (a stair flush on a back wall: its landing in the border row)
 		_layout_lock.lock()
 		if _upper.size() > LAYOUT_CACHE_MAX:
 			_upper.clear()
@@ -259,6 +261,11 @@ func activate(b: Dictionary, keep: Dictionary = {}) -> Dictionary:
 	if not flight.is_empty():
 		var cells: Array = flight["cells"]
 		var px := storey_px() / Heights.level_px()
+		var foot: Vector2i = flight["foot"]
+		if not _room.has(foot) and flight.has("foot_in") and _room.has(flight["foot_in"]):
+			# (a stair flush on a back wall: the cell before its foot is in the wall's border row, floor of the room in front)
+			_tile[foot] = WorldGenerator.Tile.FLOOR
+			_room[foot] = _room[flight["foot_in"]]
 		for i in cells.size():
 			var c: Vector2i = cells[i]
 			_tile[c] = WorldGenerator.Tile.FLOOR

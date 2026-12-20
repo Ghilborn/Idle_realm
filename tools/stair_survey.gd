@@ -23,6 +23,11 @@ func _survey(town: SettlementTown, label: String) -> void:
 			var r: Rect2i = b["rect"]
 			var k := "%s (%dx%d%s)" % [b.get("type", ""), r.size.x - 2, r.size.y - 2, ", shaped" if BuildingShape.is_shaped(b) else ""]
 			lost[k] = int(lost.get(k, 0)) + 1
+			var t := {"rect": r, "door": b["door"], "facing": String(Interiors.FACING.get(String(b.get("door_side", "+y")), "S")),
+				"shape": b.get("shape", ""), "parts": b.get("parts", []), "notches": b.get("notches", [])}
+			var lay := Interiors.layout_of(b)
+			print("  LOST %s: a corner fits %s, door %s facing %s; layout problems %s dropped %s" % [k, InteriorLayout.turn_stair_fits(t),
+				b["door"] - r.position, t["facing"], lay.get("problems", []), lay.get("dropped_rooms", [])])
 		elif fl.has("turn"):
 			turned += 1
 			var corner := "back corner (N and W walls)" if String(fl["dir"]) + String(fl["turn"]) in ["NE", "WS"] else "one back wall"

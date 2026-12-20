@@ -168,49 +168,79 @@ def stones(kind, seed):
 
 
 def dirt(seed):
-    """Beaten earth: low swells, compacted patches, fine grit and a scatter of small stones (no grass: also cave floors)."""
+    """Beaten earth with real relief (owner 2026-12-20: "make it more 3d"): low swells and hollows, worn wheel tracks, raised
+    clods with crumbled edges, half-buried stones standing proud, fine grit, a net of shallow dried cracks in the hollows.
+    No grass: the tile is also the cave floor."""
     rng = np.random.default_rng(seed)
     base = pal(["#c3ad8e", "#b8a285", "#ad9776", "#c9b698", "#a58f6c", "#b4a07f"])
     low = noise(seed + 1, freqs=((1, 2), (2, 4), (3, 6)))
     mid = noise(seed + 2, freqs=((5, 9), (8, 14), (12, 19)))
     fine = noise(seed + 3, freqs=((14, 25), (22, 35), (30, 45)), amp=(1.0, 0.8, 0.6))
-    top = np.round(1.1 * low + 0.7 * mid + 0.4 * fine)
+    X, Y = np.meshgrid(np.arange(M) + 0.5, np.arange(M) + 0.5, indexing="ij")
+    top = 2.2 * low + 1.2 * mid + 0.5 * fine
     ci = (hash2(seed + 4) * len(base)).astype(int)
     col = base[ci] * (0.93 + 0.07 * hash2(seed + 5))[..., None]
-    col = col * (1.0 + 0.09 * low - 0.07 * np.clip(mid, 0, 1))[..., None]          # damp and dusty patches
-    blot = noise(seed + 9, freqs=((3, 6), (6, 10), (9, 15)))
-    col = np.where((blot > 0.55)[..., None], col * 0.9 * np.array([1.0, 0.98, 0.95]), col)  # darker trodden earth
+    col = col * (1.0 + 0.06 * low - 0.05 * np.clip(mid, 0, 1))[..., None]
+    # worn tracks along both axes (wavering, a little lower and darker, compacted smooth)
+    track = np.zeros((M, M))
+    for ax in (0, 1):
+        for k in range(2):
+            ph = rng.uniform(0, M)
+            t = (X if ax == 1 else Y)
+            s_ = (Y if ax == 1 else X)
+            wob = 4.0 * np.sin(2 * np.pi * s_ / M * (1 + k) + rng.uniform(0, 6.28))
+            d = np.abs(((t - ph - wob) + M / 2) % M - M / 2)
+            track = np.maximum(track, np.clip(1.0 - d / 4.5, 0, 1) ** 1.5 * (0.6 + 0.4 * (low > -0.4)))
+    top = top - 2.2 * track
+    top = top * (1.0 - 0.5 * track) + 0.0
+    col = col * (1.0 - 0.08 * track)[..., None]
+    # dried cracks in the hollows: a Voronoi net, one voxel down, darker
+    nx = 14
+    pts = rng.uniform(0, M, (nx * nx, 2))
+    d1 = np.full((M, M), 1e9)
+    d2 = np.full((M, M), 1e9)
+    for qx, qy in pts:
+        dd = np.hypot((X - qx + M / 2) % M - M / 2, (Y - qy + M / 2) % M - M / 2)
+        d2 = np.where(dd < d1, d1, np.minimum(d2, dd))
+        d1 = np.minimum(d1, dd)
+    crack = ((d2 - d1) < 0.9) & (low < -0.15) & (track < 0.3)
+    top = np.where(crack, top - 1.5, top)
+    col = np.where(crack[..., None], col * 0.72, col)
+    top = np.round(top)
     # grit: single voxels of lighter and darker gravel, some a voxel proud
     g = hash2(seed + 6)
     gr = pal(["#a49d90", "#8f8a80", "#b3a995", "#7d7c78", "#d2c4a8"])
     gi = (hash2(seed + 7) * len(gr)).astype(int)
-    gm = g < 0.16
+    gm = g < 0.14
     col = np.where(gm[..., None], gr[gi] * (0.9 + 0.2 * hash2(seed + 8))[..., None], col)
-    top = np.where(g < 0.05, top + 1, top)
-    # small stones
-    X, Y = np.meshgrid(np.arange(M) + 0.5, np.arange(M) + 0.5, indexing="ij")
-    sp = pal(["#9c968b", "#8a8478", "#aaa294", "#7f7a72", "#b1a690"])
-    for _ in range(46):
+    top = np.where(g < 0.06, top + 1, top)
+    # clods: raised lumps of earth, crumbled edges
+    for _ in range(34):
         cx, cy = rng.uniform(0, M, 2)
-        r = rng.uniform(1.3, 3.4)
-        el = rng.uniform(0.7, 1.3)
+        r = rng.uniform(2.0, 4.5)
+        dx = (X - cx + M / 2) % M - M / 2
+        dy = (Y - cy + M / 2) % M - M / 2
+        d = np.hypot(dx, dy) / r * (1.0 + 0.35 * (hash2(seed + 11) - 0.5))
+        m = d < 1.0
+        hgt = rng.uniform(1.5, 3.0)
+        top = np.where(m, np.maximum(top, np.round(top + hgt * (1.0 - d ** 2))), top)
+        col = np.where(m[..., None], col * (1.0 + 0.06 * (1.0 - d))[..., None], col)
+    # half-buried stones, standing proud, rounded
+    sp = pal(["#9c968b", "#8a8478", "#aaa294", "#7f7a72", "#b1a690", "#a39a8a"])
+    for _ in range(40):
+        cx, cy = rng.uniform(0, M, 2)
+        r = rng.uniform(1.4, 3.8)
+        el = rng.uniform(0.7, 1.35)
         dx = (X - cx + M / 2) % M - M / 2
         dy = (Y - cy + M / 2) % M - M / 2
         d = np.hypot(dx * el, dy / el) / r
         m = d < 1.0
-        hgt = rng.integers(1, 4)
+        hgt = rng.integers(2, 6)
         c = sp[rng.integers(0, len(sp))] * rng.uniform(0.9, 1.1)
-        top = np.where(m, np.maximum(top, np.round(top + hgt * (1.0 - d * d) + 0.4)), top)
-        col = np.where(m[..., None], c * (1.0 + 0.12 * (0.5 - d))[..., None], col)
-    # a faint wheel-worn line here and there (a dent and darker earth), crossing cells along x and y
-    for ax, ph in ((0, rng.uniform(0, M)), (1, rng.uniform(0, M))):
-        t = (X if ax == 1 else Y)
-        s = (Y if ax == 1 else X)
-        wob = 3.0 * np.sin(2 * np.pi * s / M * 2 + ph)
-        d = np.abs(((t - ph - wob) + M / 2) % M - M / 2)
-        dent = (d < 2.5) & (low > -0.2)
-        top = np.where(dent, top - 1, top)
-        col = np.where(dent[..., None], col * 0.93, col)
+        top = np.where(m, np.maximum(top, np.round(top + hgt * np.sqrt(np.clip(1.0 - d * d, 0, 1)))), top)
+        col = np.where(m[..., None], c * (1.0 + 0.14 * (0.5 - d))[..., None], col)
+        ring_ = (d >= 1.0) & (d < 1.35)           # a darker ring of earth round its foot
+        col = np.where(ring_[..., None], col * 0.9, col)
     floor = np.full((M, M), int(top.min()) - 2, np.int32)
     return top.astype(np.int32), col, floor
 

@@ -2,10 +2,11 @@
 (docks_mock.py, sheet `harbour`, same piece ids and anchors, so DockView draws it unchanged) with the kit v4 floors' depth:
 
     deck     boards with open gaps (water and stringers show through), each board length at its own height, rounded
-             worn edges, butt joints, wood grain and knots, a few silver-weathered boards, nail heads with rust stains
+             worn edges, butt joints, one timber with grain and small knots, nail heads (round 2: built like the kit v4 planks)
     piles    a dark wet band and green weed at the waterline, barnacles, a pale sawn top
     edges    fascia and rails with rounded edges and grain, rope swags as before
     barrels  staves with dark joints, crates with board grooves
+    boats    clinker strakes that really lap (a voxel proud each), rivets, the cog's deck planked like the pier
 
     ~/bpyenv/bin/python tools/blender/docks4.py -- <out_dir> [--samples=32] [--only=id,id] [--nofx]
 Writes <out_dir>/harbour.png/.json (+ _glow, _shadow) exactly as docks_render.py does.
@@ -32,42 +33,99 @@ m = PR.m
 DZ, PT = D.DZ, D.PT
 
 
+def grain(seed, along="z"):
+    """One wood grain for every timber of the harbour (consistent look): fine streaks running along the piece's long axis,
+    a gentle per-piece tone, darker late-wood lines."""
+    def f(s):
+        A = {"x": s.X, "y": s.Y, "z": s.Z}[along]
+        Bv = (s.Y if along == "x" else s.X) + (s.Z if along != "z" else 0.0)
+        w = np.sin(Bv * 160.0 + 1.5 * np.sin(A * 11.0 + seed) + seed)
+        late = (np.abs(np.sin(Bv * 83.0 + 0.8 * np.sin(A * 7.0 + seed * 2))) < 0.1)
+        return (hsh(seed, 41) - 0.5) * 0.08 + 0.045 * w - 0.09 * late
+    return f
+
+
 def deck(S, var, gx, gy, axis="y"):
-    """Boards across the pier on two stringers, kit v4 depth: open gaps, per-board heights, rounded edges, grain."""
-    s = sub(S, -0.5, 0.5, -0.5, 0.5, DZ - PT, DZ)
+    """Boards across the pier on two stringers, built like the kit v4 plank floors (owner 2026-12-20: "more 3d like the new
+    plank floors", "a more consistent look"): one timber, each board length at its own height (a step of 1-2 voxels at a butt
+    joint), a slight warp, rounded worn edges, open gaps (water and stringers show through), grain and small knots, nail heads."""
+    s = sub(S, -0.5, 0.5, -0.5, 0.5, DZ - PT, DZ + 2.5 * GV)
     A, Bc = (s.Y, s.X) if axis == "y" else (s.X, s.Y)     # A: across the boards, Bc: along them
     ga, gb = (gy, gx) if axis == "y" else (gx, gy)
     bw = 1.0 / 7
     b = np.floor((A + 0.5) / bw) + ga * 7
-    fr = ((A + 0.5) / bw) % 1.0 * bw                        # position across the board from its gap side
-    gap = fr < 1.4 * GV                                     # open gap (the cell edges fall on gaps)
-    off = np.floor((Bc + 0.5 + gb + hsh(b, 2) * 3.0) / 1.5)  # board length index (butt joints every 1.5 cells)
-    pos = (Bc + 0.5 + gb + hsh(b, 2) * 3.0) % 1.5           # along the board length
-    joint = pos < 1.2 * GV
-    drop = np.floor(hsh(b, off, var, 5) * 3.0 - 0.6).clip(0, 2) * GV    # boards sit 0-2 voxels low
-    edge_d = np.minimum(fr - 1.4 * GV, bw - fr)             # distance in from the board's long edges
-    end_d = np.minimum(pos - 1.2 * GV, 1.5 - pos)
-    worn = hsh(np.floor(Bc / 0.07), b, 11) > 0.55
-    rnd = (edge_d < 1.1 * GV) | (end_d < 1.1 * GV) | ((edge_d < 2.1 * GV) & worn)
-    ztop = DZ - drop - np.where(rnd, GV, 0.0)
+    fr = ((A + 0.5) / bw) % 1.0 * bw                        # across the board from its gap side
+    L = 1.5
+    sh = hsh(b, 2) * 3.0
+    off = np.floor((Bc + 0.5 + gb + sh) / L)                # board length index (butt joints every 1.5 cells, staggered)
+    pos = (Bc + 0.5 + gb + sh) % L                          # along the board length
+    gap = fr < 1.2 * GV
+    joint = pos < 1.0 * GV
+    lift = np.floor(hsh(b, off, 5) * 3.0)                   # 0, 1 or 2 voxels proud (the floors' 1-3 px steps)
+    warp = (hsh(b, off, 6) - 0.5) * 2.4 * ((pos / L) - 0.5)  # a warped board: +-1 voxel along its length
+    edge_d = np.minimum(fr - 1.2 * GV, bw - fr)
+    end_d = np.minimum(pos - 1.0 * GV, L - pos)
+    worn = hsh(np.floor(Bc / 0.09), b, 11) > 0.78
+    rnd = np.maximum(np.where(edge_d < 1.0 * GV, 1, 0), np.where(end_d < 1.0 * GV, 1, 0)) + np.where((edge_d < 2.0 * GV) & worn, 1, 0)
+    ztop = DZ + (lift + np.round(warp) - np.minimum(rnd, 2)) * GV
     keep = ~gap & ~joint & (s.Z < ztop)
-    grey = hsh(b, off, 7) > 0.93           # (a few darker, older boards)
-    knotc = (hsh(b, off, 13) > 0.6)
-    kx = (hsh(b, off, 14) * 1.2 + 0.15)
-    kd = np.hypot((pos - kx) / 0.022, (fr - bw * 0.5) / 0.014)
-    grain = np.sin((fr / bw) * 11.0 + hsh(b, off, 3) * 6.0 + 1.3 * np.sin(pos * 9.0 + hsh(b, 4) * 6))
-    t = (hsh(b, off, var) - 0.5) * 0.16 + 0.05 * grain - np.where(rnd, 0.06, 0.0) \
-        - np.where(knotc & (kd < 2.2), 0.18 * (2.2 - np.clip(kd, 0, 2.2)) / 2.2, 0.0)
-    nail = (np.abs(pos - 0.07) < 1.1 * GV) | (np.abs(pos - 1.43) < 1.1 * GV)
-    nail &= (np.abs(fr - bw * 0.32) < 1.0 * GV) | (np.abs(fr - bw * 0.78) < 1.0 * GV)
-    stain = ((np.abs(pos - 0.07) < 1.8 * GV) | (np.abs(pos - 1.43) < 1.8 * GV)) & ~nail & (np.abs(fr - bw * 0.55) < bw * 0.32) & (hsh(b, off, 19) > 0.7)
-    mm = np.where(nail, m("iron2"), np.where(grey, m("dkd"), np.where(hsh(b, off, 4) > 0.8, m("dkl"), m("dk"))))
-    put(S, s, keep, mm, t, noise=0.025)
+    kx = hsh(b, off, 14) * (L - 0.3) + 0.15
+    kd = np.hypot((pos - kx) / 0.02, (fr - bw * 0.5) / 0.013)
+    knot = (hsh(b, off, 13) > 0.8) & (kd < 1.0)
+    gl = np.sin((fr / bw) * 12.0 + hsh(b, off, 3) * 6.0 + 1.2 * np.sin(pos * 8.0 + hsh(b, 4) * 6))
+    late = np.abs(np.sin((fr / bw) * 6.0 + hsh(b, off, 8) * 9.0 + 0.6 * np.sin(pos * 5.0))) < 0.1
+    t = (hsh(b, off, var) - 0.5) * 0.1 + 0.05 * gl - 0.08 * late - 0.05 * np.minimum(rnd, 2) - 0.22 * knot
+    nail = ((np.abs(pos - 0.07) < 1.0 * GV) | (np.abs(pos - (L - 0.07)) < 1.0 * GV)) \
+        & (np.abs(fr - bw * 0.56) < 0.9 * GV)
+    put(S, s, keep, np.where(nail, m("iron2"), m("dk")), t, noise=0.02)
     for o in (-0.3, 0.3):     # stringers under the boards (seen through the gaps)
         if axis == "y":
-            box(S, o - 0.045, o + 0.045, -0.5, 0.5, DZ - PT - 0.09, DZ - PT, m("dkd"), D._wood_tone(3))
+            box(S, o - 0.045, o + 0.045, -0.5, 0.5, DZ - PT - 0.09, DZ - PT, m("dkd"), grain(3, "y"))
         else:
-            box(S, -0.5, 0.5, o - 0.045, o + 0.045, DZ - PT - 0.09, DZ - PT, m("dkd"), D._wood_tone(3))
+            box(S, -0.5, 0.5, o - 0.045, o + 0.045, DZ - PT - 0.09, DZ - PT, m("dkd"), grain(3, "x"))
+
+
+def hull(S, L, B, H, sheer, deckz=None, keel=0.32, seed=1):
+    """Clinker hull with real lands (each strake's lower edge stands a voxel proud of the one below, so every strake throws a
+    line of shadow), copper rivets along the lands, grain along the strakes, a dark wet band; the cog's deck planked like the pier."""
+    s = sub(S, -B / 2 - 0.06, B / 2 + 0.06, -L / 2 - 0.1, L / 2 + 0.1, 0.0, H + sheer + 0.05)
+    t = np.clip(np.abs(s.Y) / (L / 2), 0, 1.2)
+    bh = (B / 2) * np.clip(1 - t ** 2.3, 0, 1) ** 0.62
+    w0 = bh * (keel + (1 - keel) * np.clip(s.Z / (0.75 * H), 0, 1) ** 0.55)
+    sk = 0.1                                                # strake height
+    fz = (s.Z / sk) % 1.0
+    land = fz < 0.22                                        # the lower edge of each strake laps over the one below
+    w = w0 + np.where(land, 1.0 * GV, 0.0)
+    top = H + sheer * t ** 2.4
+    ax = np.abs(s.X)
+    body = (ax <= w) & (s.Z <= top) & (t < 1.0)
+    shell = 3 * GV if deckz is not None else 2.2 * GV
+    floor = deckz if deckz is not None else 0.09
+    hollow = (ax < w0 - shell) & (s.Z > floor)
+    k = np.floor(s.Z / sk)
+    wet = s.Z < 0.07
+    rivet = land & (fz < 0.12) & (((s.Y + hsh(k, 3) * 0.3) / 0.34) % 1.0 < 0.045) & (ax > w0 - GV)
+    gl = np.sin(fz * 9.0 + hsh(k, seed) * 6 + 1.2 * np.sin(s.Y * 6.0 + k)) * 0.04
+    tn = (hsh(k, np.floor(s.Y / 0.9), seed) - 0.5) * 0.08 + gl + land * 0.04 - (fz > 0.86) * 0.12 - wet * 0.25
+    nm = np.where(wet, m("hullw"), np.where(rivet, m("rust"), m("hull")))
+    put(S, s, body & ~hollow, nm, tn, noise=0.025)
+    wz = H * 0.62
+    wl = (np.abs(s.Z - wz) < 0.035) & (ax <= w + 1.8 * GV) & (ax > w0 - shell) & (t < 0.98)
+    put(S, s, wl, m("hulld"), -0.05 + gl, noise=0.02)
+    cap = (s.Z > top - 2 * GV) & (s.Z <= top) & (ax <= w + GV) & (ax > w0 - shell - 2 * GV) & (t < 1.0)
+    put(S, s, cap, m("dkd"), gl, noise=0.02)
+    if deckz is not None:
+        bw = 0.1
+        pb = np.floor(s.X / bw)
+        fr = ((s.X / bw) % 1.0) * bw
+        po = s.Y / 1.3 + hsh(pb, 2)
+        lift = np.floor(hsh(pb, np.floor(po), 5) * 2.0) * GV
+        rnd = (fr < 1.9 * GV) | (fr > bw - 0.9 * GV)
+        dtop = deckz - np.where(rnd, GV, 0.0) + lift
+        d = (ax < w0 - shell) & (s.Z > deckz - 3 * GV) & (s.Z <= dtop) & (fr >= 0.9 * GV)
+        gd = np.sin((fr / bw) * 12.0 + hsh(pb, 3) * 6 + np.sin(s.Y * 7)) * 0.05
+        put(S, s, d, m("dk"), (hsh(pb, np.floor(po), 5) - 0.5) * 0.1 + gd - rnd * 0.05, noise=0.02)
+    return t, w0, top
 
 
 def pile(S, x, y, top, seed=1, r=0.072):
@@ -113,7 +171,8 @@ def crate(S, x, y, z, w, seed):
     return s
 
 
-D.deck, D.pile, D.barrel, D.crate = deck, pile, barrel, crate
+D.deck, D.pile, D.barrel, D.crate, D.hull = deck, pile, barrel, crate, hull
+D._wood_tone = lambda seed: grain(seed, "x")   # fascia, rails, stringers, crate rims: the same grain everywhere
 
 if __name__ == "__main__":
     import docks_render as DR

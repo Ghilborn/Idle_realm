@@ -25,6 +25,8 @@ PIER_W = 0.42        # corner piers
 PIER_UP = 0.36       # how far a pier rises above the parapet's coping
 PIER_CAP = 0.08
 SLAB_T = 0.06        # deck paving
+MERLON_W = 0.27      # castle battlements (a style with crenels): merlon length, height above the coping
+MERLON_H = 0.28
 
 
 def _st(style):
@@ -142,6 +144,19 @@ def parapet(style, A, U, N, length, z, part, seed=7.0, cornice=True, inner_start
     part.add(wp)
     # the coping: long flat stones over the top, standing out past both faces
     _course(wf, st, s_cope, length + 2 * e, zt, zt + COPE_H, -T / 2 - COPE_OUT, T / 2 + COPE_OUT, 0.5, seed + 1, part, 0.8)
+    if st.get("crenels"):     # (castles, owner 2026-12-19: battlements) merlons on the coping, two a cell, the same
+        # places on every run (world cell quarters), each two courses of the wall's stone under a cap
+        zb = zt + COPE_H
+        for k in range(-2, int(length + 2 * e) + 3):
+            for c in (k + 0.25, k + 0.75):
+                m0, m1 = max(e + c - MERLON_W / 2, s_cope + 0.01), min(e + c + MERLON_W / 2, length + 2 * e)
+                if m1 - m0 < 0.08:
+                    continue
+                _course(wf, st, m0, m1, zb, zb + MERLON_H * 0.5, -T / 2 + 0.01, T / 2 - 0.01, 1.0, seed + 3 + k, part)
+                _course(wf, st, m0, m1, zb + MERLON_H * 0.5, zb + MERLON_H, -T / 2 + 0.01, T / 2 - 0.01, 1.0, seed + 5 + k,
+                        part)
+                _course(wf, st, m0 - 0.015, m1 + 0.015, zb + MERLON_H, zb + MERLON_H + 0.05, -T / 2 - 0.015, T / 2 + 0.015,
+                        1.0, seed + 7 + k, part, 0.8)
     if cornice:   # a course standing out at the parapet's foot, over the wall below (the outer face only)
         _course(wf, st, s_corn, length + 2 * e, z - CORN_H * 0.4, z + CORN_H * 0.6, T / 2 - 0.02, T / 2 + CORN_OUT,
                 0.5, seed + 2, part, 0.8)

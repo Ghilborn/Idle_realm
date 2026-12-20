@@ -22,6 +22,7 @@ base z, which is 0 for ground pieces and the storey base for upper pieces):
 Each edge piece is cut out of a three-cell run of the same wall (its neighbours plain), so stones and bricks cross the
 cell edges the way a real wall does; patterns repeat every cell, so pieces meet.
 """
+import math
 import os
 import sys
 import time
@@ -319,6 +320,65 @@ def stair_l_jobs():
     return J
 
 
+SIGN_FACE = -0.10    # the signs are rendered on the thinnest wall's face (timber, T 0.20); the game moves them out by the
+#                     rest of a thicker wall's half thickness (kit4 "sign_out" in data/building_kit.json)
+SKIP_SIGNS = ("enchanter",)    # (owner 2026-12-19: no enchanter building)
+
+
+class _Pts:
+    def __init__(self, points):
+        self.points, self.solids, self.sheets, self.glow, self.clip_z = points, [], [], [], None
+
+
+def sign_part(name, facing):
+    """A shop sign (tools/blender/signs) as surface points for kit4_voxel, its bracket's back on the wall face at
+    SIGN_FACE; L on a wall along x facing -y, R turned onto a wall along y facing +x. The wall itself is context."""
+    sys.path.append(os.path.join(HERE, "signs"))
+    import sign_designs as SD
+    import sign_parts as SP
+    B = SP.Build()
+    SD.SIGNS[name](B)
+    bm = B.bm
+    col = bm.faces.layers.float_color["Col"]
+    step = P.GV / 2.5
+    pts, cols = [], []
+    for tri in bm.calc_loop_triangles():
+        a, b, c = (np.array(l.vert.co[:]) for l in tri)
+        n = max(1, int(math.ceil(max(np.linalg.norm(b - a), np.linalg.norm(c - a), np.linalg.norm(c - b)) / step)))
+        rgb = tuple(tri[0].face[col][:3])
+        for i in range(n + 1):
+            for j in range(n + 1 - i):
+                pts.append(a + (b - a) * (i / n) + (c - a) * (j / n))
+                cols.append(rgb)
+    ob = B.object("_sign_tmp")      # (frees the bmesh)
+    if ob is not None:
+        me = ob.data
+        bpy.data.objects.remove(ob)
+        bpy.data.meshes.remove(me)
+    pts = np.array(pts)
+    cols = np.array(cols)
+    pts[:, 1] += SIGN_FACE
+    k = pts[:, 1] <= SIGN_FACE + 0.002          # (the bracket's plate set into the wall is not drawn)
+    pts, cols = pts[k], cols[k]
+    if facing == "R":
+        pts = np.stack([-pts[:, 1], pts[:, 0], pts[:, 2]], 1)
+    return _Pts([(pts, cols)])
+
+
+def sign_jobs():
+    sys.path.append(os.path.join(HERE, "signs"))
+    import sign_designs as SD
+    own = {"L": (-0.5, 0.5, -1.3, 0.3), "R": (-0.3, 1.3, -0.5, 0.5)}
+    J = []
+    for name in SD.SIGNS:
+        if name in SKIP_SIGNS:
+            continue
+        for f in ("L", "R"):
+            J.append((f"sign_{name}_{f}", lambda n=name, f=f: (sign_part(n, f), run("timber", f, [], ground_z0("timber"), W.TOP)),
+                      own[f], 0.0, "edge", (0.0, 0.0)))
+    return J
+
+
 def render_piece(scene, pid, builder, own, base_z, kind, centre=(0.0, 0.0), samples=48, tmp="", fx=True):
     t0 = time.time()
     part = builder()
@@ -440,7 +500,9 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     work = os.path.join(os.path.normpath(os.path.join(HERE, "..", "..")), "build", "kit4_work")
     os.makedirs(work, exist_ok=True)
-    if "floors" in o:
+    if "signs" in o:
+        sheet, J = "signs4", sign_jobs()
+    elif "floors" in o:
         sheet, J = "floors4", [j + ((0.0, 0.0),) for j in floor_jobs()]
     elif "stairs-l" in o:
         sheet, J = "stairs4_l", stair_l_jobs()

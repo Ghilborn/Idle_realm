@@ -40,6 +40,8 @@ STYLES = {
     "marble": dict(body="ashlar", stone="#e4dfd4", mortar="#b9b3a6", course=(0.34, 0.0), blen=(0.62, 0.3),
                    chip=0.0, bev=0.01, T=0.24, plinth=None, kind=KM.K_MARBLE, joint=0.008, recess=0.014, tone=0.05),
     "fieldstone": dict(body="rubble", stone="#867f72", mortar="#625b50", T=0.26, plinth=None),
+    # castles (owner 2026-12-19): the fieldstone with stones about twice the size, a cooler grey and a thicker wall
+    "castlestone": dict(body="rubble", stone="#7d7a74", mortar="#57534c", T=0.30, plinth=None, rscale=1.9, crenels=True),
     "brick": dict(body="brick", brick="#8b3c27", mortar="#b5a891", T=0.22, plinth="fieldstone"),
     "greybrick": dict(body="brick", brick="#6c6864", mortar="#a9a399", T=0.22, plinth="fieldstone"),
     "log": dict(body="log", log="#7d5636", r=0.16, T=0.24, plinth="fieldstone"),
@@ -309,8 +311,9 @@ def body_ashlar(wf, st, length, z0, z1, holes, ends, part, seed, rubble=False):
     z = z0
     k = int(hsh(seed, 3) * 7)
     while z < z1 - 0.02:
+        rs = st.get("rscale", 1.0)       # (rubble stone size: castlestone's are bigger)
         if rubble:
-            ch = 0.11 + hsh(k, seed, 1) * 0.13
+            ch = (0.11 + hsh(k, seed, 1) * 0.13) * rs
         else:
             ch = st["course"][0] + (hsh(k, seed, 1) - 0.5) * st["course"][1]
         zt = min(z1, z + ch)
@@ -322,7 +325,7 @@ def body_ashlar(wf, st, length, z0, z1, holes, ends, part, seed, rubble=False):
         for (p, q) in split_interval(a0, a1, z, zt, holes):
             # blocks along the course: a joint pattern that repeats every unit, cut by the openings and ends
             if rubble:
-                cuts = course_cuts(p, q, k, seed, 0.14, 0.28)
+                cuts = course_cuts(p, q, k, seed, 0.14 * rs, 0.28 * rs)
             else:
                 cuts = course_cuts(p, q, k, seed, st["blen"][0] - st["blen"][1] / 2, st["blen"][1])
             for i in range(len(cuts) - 1):
@@ -332,15 +335,15 @@ def body_ashlar(wf, st, length, z0, z1, holes, ends, part, seed, rubble=False):
                 h = zt - z - joint
                 rr = hsh(pk[0], pk[1], seed, 4)
                 if rubble:
-                    cs = [0.015 + hsh(pk[0], pk[1], j, seed) * min(w, h) * 0.32 for j in range(4)]
+                    cs = [0.015 * rs + hsh(pk[0], pk[1], j, seed) * min(w, h) * 0.32 for j in range(4)]
                 elif st.get("chip", 0) > 0 and rr < st["chip"]:
                     cs = [(0.004 + hsh(pk[0], pk[1], j, seed) * 0.016) if hsh(pk[0], pk[1], j, 9) < 0.45 else 0.0 for j in range(4)]
                 else:
                     cs = [0, 0, 0, 0]
                 pl = chipped(w, h, *cs)
                 if rubble:       # irregular: nudge each corner
-                    pl = [(x + (hsh(pk[0], pk[1], x, 3) - 0.5) * 0.02, y + (hsh(pk[0], pk[1], y, 5) - 0.5) * 0.02) for (x, y) in pl]
-                proud = (hsh(pk[0], pk[1], seed, 6) - 0.5) * (0.018 if rubble else 0.012)
+                    pl = [(x + (hsh(pk[0], pk[1], x, 3) - 0.5) * 0.02 * rs, y + (hsh(pk[0], pk[1], y, 5) - 0.5) * 0.02 * rs) for (x, y) in pl]
+                proud = (hsh(pk[0], pk[1], seed, 6) - 0.5) * (0.018 * rs if rubble else 0.012)
                 tone = (hsh(pk[0], pk[1], seed, 8) - 0.5) * tone_k * (1.8 if rubble else 1.0)
                 col = srgb_lin(stone, tone)
                 if rubble:

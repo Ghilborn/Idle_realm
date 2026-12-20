@@ -55,6 +55,21 @@ style each, from the commit that adds this section (it crops the voxel lattice s
 
 - **G1** timber, **G2** fieldstone, **G3** sandstone, **G4** log, **G5** adobe (sheet `roofs_shallow_gables_<style>`).
 
+## Round 3 (2026-12-19): castle stone and shop signs, 4 helpers
+
+Owner, 2026-12-19: castles in a fieldstone with bigger stones (wall style `castlestone`, battlements on its flat roof),
+and the shop signs voxelised and hung on their buildings. Same setup, from the commit that adds this section:
+
+- **C1**: `$PY tools/blender/kit4_walls.py -- $OUT --style=castlestone`, then
+  `$PY tools/blender/kit4_walls.py -- $OUT --flat --style=castlestone`
+- **C2**: `$PY tools/blender/kit4_roofset.py -- $OUT --style=castlestone --only=$G`
+- **C3**: `ROOF_SL=0.92 ROOF_N=6 ROOF_SHEET=roofs_shallow $PY tools/blender/kit4_roofset.py -- $OUT --style=castlestone --only=$GS`
+  (GS as in the section above)
+- **C4**: `$PY tools/blender/kit4_walls.py -- $OUT --signs --nofx` (12 signs x 2 facings, sheet `signs4`; 48 samples,
+  no glow or shadow sprites: the game draws neither for a sign)
+
+At preview quality these took about 2, 2.5, 2.5 and 3 minutes. Outputs as below, folders C1 to C4.
+
 ## Outputs
 
 Copy, for helper X, into `/mnt/project-files/idle-realm/kit4-voxel/X/` every file the helper's commands wrote in

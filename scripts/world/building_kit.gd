@@ -31,6 +31,7 @@ const STOREY := 84.0
 const HALF_H := 16.0  # half a tile's screen height
 const ROOF_BASE := 100000.0
 const SIGN_ORDER := 900000.0
+const SIGN4_OUT := 0.85  # how far a kit v4 hanging sign reaches out over the street (map units)
 const CRENEL_ORDER := 800000.0
 ## Kit v2 add-ons draw above the ground storey and below the next one (jetty: above the upper one).
 const ADDON_ORDER := 500.0
@@ -811,13 +812,13 @@ static func assemble(b: Dictionary, view: Dictionary = {}) -> Array[Dictionary]:
 				st * 1000.0 + p.x + p.y + 0.3, "post")
 	var top := wall_top(lk, stories)
 	_roof(out, b, lk, parts, roof_z(lk, stories), seed_value)
-	if s == "castle":
+	if s == "castle" and not lk.has("k4"):
 		for e in near:
 			_add(out, ws, "crenel_" + String(e["f"]), e["u"], e["v"], top, "front",
 				CRENEL_ORDER + float(e["u"]) + float(e["v"]), "crenel", e)
 		_add(out, ws, "crenel_corner", rect.end.x - 0.5, rect.end.y - 0.5, top, "front", CRENEL_ORDER + 9999.0, "crenel")
 	if not vary or String(lk["sign"]) != "none":
-		_sign(out, b, parts, door, out_dir)
+		_sign(out, b, lk, parts, door, out_dir)
 	if vary:
 		_addons(out, b, lk, parts, near, window_edges, plain_edges, door, out_dir, stories)
 	return _sorted(out)
@@ -1440,9 +1441,14 @@ static func shadow_pieces(pieces: Array[Dictionary]) -> Array[Dictionary]:
 
 
 ## A trade sign on an iron bracket beside the street door, when the door is on a visible wall.
-static func _sign(out: Array[Dictionary], b: Dictionary, parts: Array[Rect2i], door: Vector2i, out_dir: Vector2i) -> void:
-	var trade := String((cfg().get("signs", {}) as Dictionary).get(String(b.get("type", "")), ""))
-	if trade == "" or out_dir.x < 0 or out_dir.y < 0 or out_dir == Vector2i.ZERO:
+static func _sign(out: Array[Dictionary], b: Dictionary, lk: Dictionary, parts: Array[Rect2i], door: Vector2i,
+		out_dir: Vector2i) -> void:
+	var btype := String(b.get("type", ""))
+	var trade := String((cfg().get("signs", {}) as Dictionary).get(btype, ""))
+	# kit v4 (owner 2026-12-19): the voxel hanging signs (kit4/signs4, tools/blender/signs) for the trades that have one,
+	# on any building of that type; the old small signs for the rest
+	var sign4 := String((k4_cfg().get("signs", {}) as Dictionary).get(btype, "")) if k4_on() else ""
+	if (trade == "" and sign4 == "") or out_dir.x < 0 or out_dir.y < 0 or out_dir == Vector2i.ZERO:
 		return
 	var along := Vector2i(absi(out_dir.y), absi(out_dir.x))
 	for side: Vector2i in [along, -along]:
@@ -1451,6 +1457,18 @@ static func _sign(out: Array[Dictionary], b: Dictionary, parts: Array[Rect2i], d
 			var f := "L" if out_dir.y > 0 else "R"
 			var u := float(c.x) if out_dir.y > 0 else c.x + 0.5
 			var v := c.y + 0.5 if out_dir.y > 0 else float(c.y)
+			var id4 := "sign_%s_%s" % [sign4, f]
+			if sign4 != "" and has_piece(K4 + "signs4", id4):
+				# (rendered on the thinnest wall's face: moved out by the rest of this wall's half thickness)
+				var o := float((k4_cfg().get("sign_out", {}) as Dictionary).get(String(lk.get("k4", "")), 0.0))
+				var p := {"sheet": K4 + "signs4", "id": id4, "u": u + (o if f == "R" else 0.0), "v": v + (o if f == "L" else 0.0),
+					"z": 0.0, "part": "front", "order": SIGN_ORDER, "role": "sign", "cell": c, "dir": out_dir}
+				# (it hangs out over the street: a walker under the board is behind it)
+				p["fp"] = [c.x - 0.5, v, c.x + 0.5, v + SIGN4_OUT] if f == "L" else [u, c.y - 0.5, u + SIGN4_OUT, c.y + 0.5]
+				out.append(p)
+				return
+			if trade == "":
+				return
 			_add(out, "props", "sign_%s_%s" % [trade, f], u, v, 0.0, "front", SIGN_ORDER, "sign",
 				{"cell": c, "dir": out_dir})
 			return
@@ -1475,8 +1493,11 @@ static func steep_plan(b: Dictionary, lk: Dictionary, parts: Array[Rect2i]) -> O
 		return null
 	if not bool(lk.get("vary", false)) or bool(lk.get("barn_roof", false)):
 		return null
-	if not (rc.get("sets", []) as Array).has(String(lk["roof_set"])) or (rc.get("skip_districts", []) as Array).has(String(b.get("district", ""))) 			or (rc.get("skip_types", []) as Array).has(String(b.get("type", ""))):
+	if not (rc.get("sets", []) as Array).has(String(lk["roof_set"])):
 		return null
+	if not lk.has("k4") and ((rc.get("skip_districts", []) as Array).has(String(b.get("district", ""))) \
+			or (rc.get("skip_types", []) as Array).has(String(b.get("type", "")))):
+		return null  # (kit v4 roofs villages, farms, barns and castles with the planner too)
 	var key := hash([int(b.get("sid", 0)), int(b.get("vseed", 0)), b["rect"], parts, lk["roof_set"], String(lk.get("k4", ""))])
 	if _plans.has(key):
 		return _plans[key]
@@ -1625,12 +1646,17 @@ static func _k4_cover(style: String, pitch_sheet: String) -> String:
 static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 	var kc := k4_cfg()
 	var type := String(b.get("type", ""))
-	if bool(lk.get("barn", false)) or bool(lk.get("barn_roof", false)) or (kc.get("skip_types", []) as Array).has(type) \
-			or (kc.get("skip_districts", []) as Array).has(String(b.get("district", ""))):
+	var district := String(b.get("district", ""))
+	if (kc.get("skip_types", []) as Array).has(type) or (kc.get("skip_districts", []) as Array).has(district):
 		return
 	if bool(lk.get("shop", false)) and bool(kc.get("keep_v3_shops", true)):
 		return  # (kit v4 has no shop fronts yet: a shop with an open front keeps its kit v3 look)
-	var weights: Dictionary = (kc.get("set_styles", {}) as Dictionary).get(String(lk["base_set"]), {})
+	# the style weights: by type (barns), else by district (villages, farmland), else by the base material set
+	var weights: Dictionary = (kc.get("type_styles", {}) as Dictionary).get(type, {})
+	if weights.is_empty():
+		weights = (kc.get("district_styles", {}) as Dictionary).get(district, {})
+	if weights.is_empty():
+		weights = (kc.get("set_styles", {}) as Dictionary).get(String(lk["base_set"]), {})
 	if weights.is_empty():
 		return
 	var h := hash([int(b.get("vseed", 0)), "kit4", int(b.get("sid", 0))])
@@ -1641,6 +1667,9 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 	var flat_ok := not sheet(K4 + "roofs_flat_" + style).is_empty() and flat_fits(parts, K4 + "roofs_flat_" + style)
 	var flat := flat_ok and _frac(h, "flat") < float((kc.get("flat_chance", {}) as Dictionary).get(style, 0.0))
 	lk["k4"] = style
+	var barn := [lk.get("barn", false), lk.get("barn_roof", false)]
+	lk["barn"] = false  # (a barn in kit v4 is an ordinary building of its style: no kit v3 barn pieces or heights)
+	lk["barn_roof"] = false
 	if flat:
 		lk["k4_flat"] = true
 	elif steep_plan(b, lk, parts) == null:
@@ -1648,6 +1677,8 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 			lk["k4_flat"] = true  # (a roof the planner can't draw: flat where the style has one)
 		else:
 			lk.erase("k4")
+			lk["barn"] = barn[0]
+			lk["barn_roof"] = barn[1]
 			return
 	lk["porch"] = bool(lk.get("porch", false)) and has_piece(K4 + "walls4_" + style, "porch_roof_L")
 	lk["lean_to"] = String(lk.get("lean_to", "")) if has_piece(K4 + "walls4_" + style, "lean_roof_L") else ""

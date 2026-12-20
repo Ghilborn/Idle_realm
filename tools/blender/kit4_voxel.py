@@ -8,6 +8,7 @@ kit v3 voxel lattice (kit3_pieces: 1/66 unit across, 1 sheet px high), so they r
 Each part is anything with .solids (kit4_solid.Solid or roof3d.Prism: a convex outline in (u, v) extruded +-ht along
 the frame's third row), .sheets (kit4_solid.Sheet relief grids, marked as a shell) and .glow (window panes: glow
 voxels). Colours are the solids' own (linear in, sRGB in the field) with a small per-voxel jitter like kit3's.
+A part may also carry .points: [(pts, linear rgb)] surface samples of a mesh (kit4_walls.sign_part), set as voxels.
 `clip_z`: optional [(a, b, c)] planes, keeping z <= a x + b y + c, for every part; a part's own `.clip_z` (in the
 shifted frame) for that part only (a gable wall cut under its roof).
 """
@@ -92,6 +93,14 @@ def voxelise(parts, offset=(0.0, 0.0, 0.0), clip_z=None, seed=1.0, crop=None):
             items.append((s, poly, R, o + off, lo + off, hi + off, False, pc))
         for (s, poly, R, o, lo, hi) in _solid_boxes(getattr(p, "glow", [])):
             items.append((s, poly, R, o + off, lo + off, hi + off, True, pc))
+        for (pts, cols) in getattr(p, "points", []):     # (a mesh's surface sampled: shop signs)
+            pts = np.asarray(pts, float) + off
+            cols = np.asarray(cols, float)
+            for (a, b, c) in pc:
+                k = pts[:, 2] <= a * pts[:, 0] + b * pts[:, 1] + c
+                pts, cols = pts[k], cols[k]
+            if len(pts):
+                shells.append((pts, cols))
         for sh in getattr(p, "sheets", []):
             pts, cols = _sheet_points(sh)
             if len(pts):

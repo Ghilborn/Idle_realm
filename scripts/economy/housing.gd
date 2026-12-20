@@ -99,6 +99,8 @@ static func tier(hero: Hero) -> int:
 ## Artisans favour the hardest-to-make deed, Thrifty heroes the cheapest, Hoarders the
 ## roomiest, everyone else a personal (seeded) favourite.
 static func next_deed(hero: Hero) -> Dictionary:
+	if tier(hero) == 0 and not deed(Land.first_deed()).is_empty():
+		return deed(Land.first_deed())  # every hero's first house is the Log Cabin (owner 2026-12-20: land plots)
 	var options := deeds_of_tier(tier(hero) + 1)
 	if options.size() <= 1:
 		return options[0] if not options.is_empty() else {}
@@ -310,8 +312,8 @@ static func workshop_work(hero: Hero, station: String) -> String:
 		if not nd.is_empty():
 			if can_build_deed(hero, nd) and has_materials(hero, nd["materials"]):
 				return "craft"
-			if Economy.buy_price(hero, nd["id"]) + CityPlots.reserve(hero, size_of(nd["id"])) <= build_budget(hero):
-				return "buy"  # (keeping back the price of a city plot to build it on, 14.7)
+			if Economy.buy_price(hero, nd["id"]) + Land.reserve(hero, size_of(nd["id"])) <= build_budget(hero):
+				return "buy"  # (keeping back the price of the land to build it on)
 	if hero.house != null and not next_furniture(hero, station).is_empty():
 		return "furniture"
 	return ""
@@ -453,7 +455,7 @@ static func _door_has_way_out(gen: WorldGenerator, rect: Rect2i, outer: Rect2i, 
 ## close to town, Loners and wanderers far out, Thrill-seekers don't mind danger.
 ## An upgrade (`ignore` = the old house) tries to stay on the same spot.
 ## Returns an empty Rect2i if nothing suitable was found.
-static func find_plot(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> Rect2i:
+static func find_plot(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i(), extra_ok: Callable = Callable()) -> Rect2i:
 	var gen := hero.world().generator
 	var cfg: Dictionary = data().get("plot", {})
 	var p := hero.personality
@@ -487,7 +489,7 @@ static func find_plot(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> 
 	var danger_pref := p.k("biome_danger_pref")
 	for i in tries.size():
 		var rect := tries[i]
-		if not plot_ok(gen, rect, ignore):
+		if not plot_ok(gen, rect, ignore) or (extra_ok.is_valid() and not bool(extra_ok.call(rect))):
 			continue
 		var c := rect.get_center()
 		var score := -Vector2(c - anchor).length() - gen.danger_at(c) * 8.0 * (0.5 - danger_pref)
@@ -499,14 +501,14 @@ static func find_plot(hero: Hero, size: Vector2i, ignore: Rect2i = Rect2i()) -> 
 		if ignore.has_area() and i < 3:
 			break
 	if not best.has_area() and not ignore.has_area():
-		best = find_plot_near(gen, size, far_anchor, 320)  # (a swamp or lake on that side of the city: the nearest open ground instead)
+		best = find_plot_near(gen, size, far_anchor, 320, extra_ok)  # (a swamp or lake on that side of the city: the nearest open ground instead)
 	return best
 
 
 ## The open wilds spot nearest to `anchor` for a house of `size` (a save moving a house out of a
 ## city that changed, SaveGame): rings outwards, so it is deterministic and as near as the rules allow.
 ## Rect2i() if nothing within `limit` tiles.
-static func find_plot_near(gen: WorldGenerator, size: Vector2i, anchor: Vector2i, limit: int = 400) -> Rect2i:
+static func find_plot_near(gen: WorldGenerator, size: Vector2i, anchor: Vector2i, limit: int = 400, extra_ok: Callable = Callable()) -> Rect2i:
 	for r in range(0, limit, 2):
 		var best := Rect2i()
 		var best_d := INF
@@ -515,7 +517,7 @@ static func find_plot_near(gen: WorldGenerator, size: Vector2i, anchor: Vector2i
 			for c: Vector2i in [anchor + Vector2i(i, -r), anchor + Vector2i(i, r), anchor + Vector2i(-r, i), anchor + Vector2i(r, i)]:
 				var rect := Rect2i(c - size / 2, size)
 				var dist := Vector2(c - anchor).length()
-				if dist < best_d and plot_ok(gen, rect):
+				if dist < best_d and plot_ok(gen, rect) and (not extra_ok.is_valid() or bool(extra_ok.call(rect))):
 					best = rect
 					best_d = dist
 		if best.has_area():
@@ -523,36 +525,34 @@ static func find_plot_near(gen: WorldGenerator, size: Vector2i, anchor: Vector2i
 	return Rect2i()
 
 
-## Where the house from `deed_id` would go (roadmap 14.7, wave 2 task 6): an upgrade stays where the
-## house stands (CityPlots.home_ground: in place on the own city plot, or in the wilds); else (the
-## first house) on a plot for sale in the city the hero can pay for, else out in the wilds
-## (find_plot). {rect, sid (the city plot's id, -1 in the wilds)} or {} if nowhere.
+## Where the house from `deed_id` would go (owner 2026-12-20: houses only on the hero's own fenced land outside the
+## city, never in the city): on the hero's land when the house fits there, else on that land grown strip by strip,
+## else (no land yet) on a first plot found in the wilds. The land must be affordable (the deed is already in the bag).
+## {rect (the house), sid (-1), land (the land it needs, the hero's own or to buy), cost (gold for that land)} or {}.
 static func choose_site(hero: Hero, deed_id: String) -> Dictionary:
 	var size := size_of(deed_id)
-	var ignore := hero.house.rect if hero.house != null else Rect2i()
 	if hero.house != null and int(deed(deed_id).get("tier", 0)) <= hero.house.tier() and bool(CityPlots.data().get("upgrade", {}).get("never_downsize", true)):
 		return {}  # a house is only ever replaced by a bigger one (never torn down for a smaller)
-	var ground := CityPlots.home_ground(hero, size)
-	var c := CityPlots.choose(hero, size, ignore)
-	if not c.is_empty():
-		return {"rect": c["rect"], "sid": int(c["plot"]["sid"])}
-	if ground == "plot":
-		return {}  # the bigger house fits the own plot only when its door can still reach the street; wait, never the wilds
-	if CityPlots.should_save_up(hero, size, ignore):
-		return {}  # a plot is worth saving up for (d4); the brain looks again later
-	var r := find_plot(hero, size, ignore)
-	return {"rect": r, "sid": -1} if r.has_area() else {}
+	var land := Land.rect_of(hero)
+	if land.has_area() and not Land.fits(land, size):
+		land = Land.grow_for(hero, size)
+	elif not land.has_area():
+		land = Land.find_new(hero, size)
+	if not land.has_area():
+		return {}  # no room to grow, or no open land nearby: the brain looks again later
+	var cost := Land.cost(hero, land)
+	if cost > hero.gold + hero.bank_gold:
+		return {}  # saving up for the land
+	return {"rect": Land.house_rect(land, size), "sid": -1, "land": land, "cost": cost}
 
 
-## True if a house can still go on `rect`: on city plot `sid` (CityPlots.rect_ok), or in the
-## wilds (plot_ok) when sid < 0.
-static func site_ok(hero: Hero, rect: Rect2i, sid: int) -> bool:
-	var gen := hero.world().generator
-	var ignore := hero.house.rect if hero.house != null else Rect2i()
-	if sid >= 0:
-		var p := CityPlots.plot(gen, sid)
-		return not p.is_empty() and CityPlots.rect_ok(gen, p, rect, ignore)
-	return plot_ok(gen, rect, ignore)
+## True if a house can still go on `rect` on `land` (the hero's own, or land still to be bought there).
+static func site_ok(hero: Hero, rect: Rect2i, _sid: int = -1, land: Rect2i = Rect2i()) -> bool:
+	if not land.has_area():
+		land = Land.rect_of(hero)
+	if not land.has_area() or not land.grow(-1 - Land.margin()).encloses(rect):
+		return false
+	return Land.land_ok(hero, land) and Land.cost(hero, land) <= hero.gold + hero.bank_gold
 
 
 ## Builds the house from `deed_id` on `rect` (replacing the old one, whose storage and
@@ -579,9 +579,7 @@ static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
 				pr.queue_free()
 	h.storage.capacity = h.capacity()
 	h.level = gen.height_at(rect.position)
-	var in_city := not CityPlots.plot_holding(gen, rect).is_empty()
-	if not hero.city_plot.is_empty() and not CityPlots.on_own_plot(hero, rect):
-		CityPlots.sell_back(hero)  # moving off the city plot
+	var in_city := false  # (houses stand only on the hero's land, outside the city: owner 2026-12-20)
 	# Clear trees from the plot's margin (in the wilds), then build.
 	var cleared: Array[Vector2i] = []
 	var outer := rect.grow(int(data().get("plot", {}).get("margin", 2)))
@@ -603,6 +601,8 @@ static func place(hero: Hero, deed_id: String, rect: Rect2i) -> House:
 	h.node = node
 	hero.house = h
 	hero.bag.remove(deed_id, 1)
+	if Land.rect_of(hero).encloses(rect):
+		Land.lay_fence(hero)  # (the gate in line with the new door)
 	sync_props(hero)
 	return h
 
@@ -724,7 +724,8 @@ static func sync_props(hero: Hero) -> void:
 	# Spots: the garden in front of the house (the two sides facing the viewer), one and two
 	# cells out from the walls, never in the doorway. Round the back only when that is full.
 	var door := h.door_front()
-	var lot: Rect2i = hero.city_plot["rect"] if CityPlots.on_own_plot(hero, h.rect) else Rect2i()  # in the city: on the plot only
+	var land := Land.rect_of(hero)
+	var lot: Rect2i = land.grow(-1) if land.encloses(h.rect) else Rect2i()  # inside the fence only
 	var front: Array[Vector2i] = []
 	var back: Array[Vector2i] = []
 	for g in [1, 2]:
@@ -746,6 +747,8 @@ static func sync_props(hero: Hero) -> void:
 	var free: Array[Vector2i] = []
 	var taken := {}
 	for c in front + back:
+		if lot.has_area() and absi(c.x - door.x) <= 1 and c.y >= door.y:
+			continue  # the path from the door to the gate
 		if (h.side == "+y" and absi(c.x - door.x) <= 1 and c.y >= door.y) or (h.side == "+x" and absi(c.y - door.y) <= 1 and c.x >= door.x):
 			continue  # keep the path to the door clear
 		if taken.has(c) or not gen.is_walkable(c) or (lot.has_area() and not lot.has_point(c)):

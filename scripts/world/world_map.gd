@@ -263,6 +263,7 @@ const DRAW_BUDGET_USEC := 6000
 var _mountain_queue: Array[Vector2i] = []  # chunks waiting for their mountain surface
 var _dune_queue: Array[Vector2i] = []  # chunks waiting for their smooth dune surface
 var focus_chunk := Vector2i.ZERO  # the chunk the hero is in
+var hero: Hero = null  # the player's hero (set by Hero.setup; PropArt draws the hero's own market stall from it)
 ## Set by main.gd: after a jump the old chunks go a few a frame (tests unload at once).
 var slice_unloads := false
 var _load_queue: Array[Vector2i] = []  # far chunks of the ring still to load (with slice_unloads)

@@ -272,7 +272,7 @@ func _draw_sprite() -> bool:
 
 
 func _is_hero_stall() -> bool:
-	if _world == null or _world.hero == null or not Stall.rented(_world.hero):
+	if _world == null or not is_instance_valid(_world.hero) or not Stall.rented(_world.hero):
 		return false
 	var face := Vector2i(_world.hero.stall.get("face", Vector2i(-99999, -99999)))
 	return abs(face.x - cell.x) <= 1 and abs(face.y - cell.y) <= 1
@@ -773,6 +773,8 @@ func _draw() -> void:
 				var stone := Color("8e8c86").lerp(Color("6d6b66"), _seed)
 				_box(0.18, 0.08, 16 + _seed * 6, stone.lightened(0.15), stone, stone.darkened(0.3), -2)
 				draw_circle(Vector2(0, -16 - _seed * 6), 5.5, stone.lightened(0.1))
+		"plot_fence", "plot_gate":
+			_draw_plot_fence(kind == "plot_gate")
 		"fence":
 			var wood := Color("7a5634")
 			for x in [-10.0, 10.0]:
@@ -1148,3 +1150,41 @@ static func _hash01(a: int, b: int) -> float:
 	var h := (a * 374761393 + b * 668265263) & 0x7fffffff
 	h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff
 	return float(h % 1000) / 1000.0
+
+
+## The wood fence round the hero's land (Land.lay_fence; placeholder art drawn in code, owner 2026-12-20): a post on
+## the cell with split rails running half a cell toward each fenced neighbour (meta "links": the directions), so the
+## pieces join into one rail fence. The gate is an open plank gate between two taller posts, swung into the plot.
+func _draw_plot_fence(is_gate: bool) -> void:
+	var wood := Color("8a6440").lerp(Color("6e4c2e"), _seed * 0.6)
+	var dark := wood.darkened(0.35)
+	var links: Array = get_meta("links", [])
+	var half := {Vector2i(1, 0): Vector2(16, 8), Vector2i(-1, 0): Vector2(-16, -8), Vector2i(0, 1): Vector2(-16, 8), Vector2i(0, -1): Vector2(16, -8)}
+	draw_colored_polygon(_ellipse(Vector2(0, 2), 6, 3), Color(0, 0, 0, 0.22))
+	if is_gate:
+		# Two tall posts at the cell's ends along the fence line, a cross beam, and the gate leaf swung inward.
+		var along: Vector2 = Vector2(16, 8)
+		for d in links:
+			along = half.get(d, along)
+			break
+		var a := along * 0.85
+		for p: Vector2 in [a, -a]:
+			draw_rect(Rect2(p.x - 2.5, p.y - 26, 5, 26), dark)
+			draw_rect(Rect2(p.x - 1.5, p.y - 26, 3, 26), wood)
+		draw_line(a + Vector2(0, -24), -a + Vector2(0, -24), wood.darkened(0.15), 3.0)
+		var hinge := -a
+		var tip := hinge + Vector2(16, -8) * 1.6  # the leaf opened into the plot (toward -y: the gate is in the front fence)
+		for h: float in [-14.0, -6.0]:
+			draw_line(hinge + Vector2(0, h), tip + Vector2(0, h), wood.lightened(0.08), 2.5)
+		draw_line(hinge + Vector2(0, -15), tip + Vector2(0, -5), dark, 1.5)
+		return
+	# Rails: two split rails half a cell toward each link, the back ones first.
+	for d in links:
+		var e: Vector2 = half.get(d, Vector2.ZERO)
+		for h: float in [-15.0, -8.0]:
+			draw_line(Vector2(0, h), e + Vector2(0, h), dark, 3.5)
+			draw_line(Vector2(0, h - 0.5), e + Vector2(0, h - 0.5), wood.lightened(0.1), 2.0)
+	# The post.
+	draw_rect(Rect2(-2.5, -20, 5, 21), dark)
+	draw_rect(Rect2(-1.5, -20, 3, 20), wood)
+	draw_rect(Rect2(-2.5, -21, 5, 2), wood.lightened(0.15))

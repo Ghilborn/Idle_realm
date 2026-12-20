@@ -208,3 +208,16 @@ then the voxel previews were approved and the kit installed ("Approved, install 
   posts; flat roofs on inside corners that face away from the camera.
 - Assigning log cabin roofs to buildings; the old roof rows (pre-layout-5 buildings, villages, farmland)
   still draw kit v3 roof slices.
+
+## Round 3 (owner 2026-12-19/20)
+
+- Castles: wall style `castlestone` (the fieldstone rubble with stones about twice the size, `rscale` 1.9; slate
+  roofs; flat with battlements wherever the outline allows: merlons two a cell on the coping, `flat3d.MERLON_*`).
+- Barns, farmhouses, villages and farmland: log cabins.
+- Shop signs: the 12 designs of `docs/art/shop_signs.md` (no enchanter building) voxelised from their meshes' surface
+  (`kit4_walls.sign_part`), sheet `signs4`, hung beside the street door by `BuildingKit._sign` (old small signs for
+  the other trades).
+- Floors: planks (timber, log, kit v3 buildings), terracotta (sandstone, adobe); fieldstone and castles take a
+  flagstone when the sheet has one (planks and terracotta till then).
+- Open shop fronts: proposal only (a wide opening with the lower shutter let down as a counter and the upper one propped
+  up as an awning, in each wall style); kit v3 shop fronts stay for now.

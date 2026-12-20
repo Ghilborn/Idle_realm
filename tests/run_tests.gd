@@ -296,6 +296,7 @@ func _initialize() -> void:
 	_run("building kit: the cut-away hides the right pieces", func() -> void: for f: String in load("res://tests/test_building_kit.gd").check_cutaway(7): _check(false, f))
 	_run("kit v3: seating, v2 fallback, shadows, glow, dusk, art scale 2.0", func() -> void: for f: String in load("res://tests/test_kit_v3.gd").check_all(): _check(false, f))
 	_run("kit v4: seed-7 city: styles, flat roofs, shops keep kit v3, no missing piece in any view", func() -> void: for f: String in load("res://tests/test_kit_v4.gd").check_city(7): _check(false, f))
+	_run("kit v4: castles in castlestone, log farms, voxel signs on their trades, floors by style", func() -> void: for f: String in load("res://tests/test_kit_v4.gd").check_round3(7): _check(false, f))
 	_run("kit v4: L inside corner after its walls, upper posts, gable walls with their roof, flat roofs", func() -> void: for f: String in load("res://tests/test_kit_v4.gd").check_pieces(): _check(false, f))
 	_run("tile sheets: no exported PNG over 4096 px (strict, no allow list)", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_sizes(): _check(false, f))
 	_run("tile sheets: GroundBlend kind numbers are unique", func() -> void: for f: String in load("res://tests/test_tile_sheets.gd").check_kinds(): _check(false, f))

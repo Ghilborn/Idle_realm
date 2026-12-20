@@ -132,3 +132,45 @@ static func check_pieces() -> Array[String]:
 	BuildingShape.layout_version = was
 	BuildingKit.reset()
 	return fails
+
+
+## Round 3 (owner 2026-12-19/20): castles in castlestone, barns and farmhouses in log, the voxel signs hung on the
+## trades that have one (out from the wall by its style), each kit v4 style's floor inside.
+static func check_round3(seed_value: int) -> Array[String]:
+	var fails: Array[String] = []
+	BuildingKit.reset()
+	var town: SettlementTown = WorldCache.shared(seed_value, GameData.load_json("res://data/world_gen.json")).town
+	var k4 := BuildingKit.k4_cfg()
+	var signs: Dictionary = k4.get("signs", {})
+	var floors: Dictionary = k4.get("floors", {})
+	var castles := 0
+	var signed := 0
+	for b: Dictionary in town.buildings:
+		if not bool(b.get("placeholder", false)) or bool(b.get("plot", false)):
+			continue
+		var lk := BuildingKit.look(b)
+		var t := String(b.get("type", ""))
+		if (t == "castle" or String(lk.get("wall_set", "")) == "castle") and lk.has("k4"):   # (the castle set: keep,
+			# barracks, jail, armoury; a manor in the castle grounds keeps its own set)
+			castles += 1
+			if String(lk["k4"]) != "castlestone":
+				fails.append("%s #%d of the castle set: %s, not castlestone" % [t, int(b.get("sid", 0)), lk["k4"]])
+		if t in ["barn", "farmhouse"] and String(lk.get("k4", "")) != "log":
+			fails.append("%s #%d: %s, not log" % [t, int(b.get("sid", 0)), lk.get("k4", "kit3")])
+		for p: Dictionary in BuildingKit.assemble(b, {"mode": "full"}):
+			if String(p["sheet"]) == BuildingKit.K4 + "signs4":
+				signed += 1
+				if String(p["id"]) != "sign_%s_%s" % [signs.get(t, "?"), String(p["id"]).right(1)]:
+					fails.append("%s #%d: sign %s" % [t, int(b.get("sid", 0)), p["id"]])
+			elif String(p["role"]) == "sign" and signs.has(t):
+				fails.append("%s #%d: the old small sign %s, not the voxel one" % [t, int(b.get("sid", 0)), p["id"]])
+		var want: Variant = floors.get(String(lk.get("k4", "kit3")), "")
+		var got := InteriorView.floor_of(b)
+		if got == "" or not (want is Array and (want as Array).has(got) or String(want) == got):
+			fails.append("%s #%d (%s): floor %s, config %s" % [t, int(b.get("sid", 0)), lk.get("k4", "kit3"), got, want])
+	if castles == 0:
+		fails.append("seed %d: no castle building in kit v4" % seed_value)
+	if signed < 4:
+		fails.append("seed %d: only %d voxel signs hung" % [seed_value, signed])
+	BuildingKit.reset()
+	return fails

@@ -248,6 +248,16 @@ The owner said: do not cut frames further (a tool `tools/cut_frames.py` exists; 
 - Game weapon -> anim (`data/hero_anim.json` `weapon_anim`, checked): sword, dagger, mace, spear, battle_axe -> slash;
   wood_axe -> swing; pickaxe -> chop_2h (`weapon_anim_torch`: pickaxe -> swing); smith_hammer -> hammer; bardiche,
   quarterstaff, magic_staff -> heavy_2h; bow -> shoot; spell_focus -> focus; wand -> cast; fishing_rod -> fish.
+- **The `weapon_anim` table has more names than there are weapons. There is ONE sword, ONE mage staff and NO harpoon to
+  make:**
+  - `sword` and `meshy_sword`: one sword. `meshy_sword` is the old name of its sprite sheet from the first sprite trial;
+    the line is redundant (the game strips `meshy_`, `meshy_f_`, `meshy_m_` and finds `sword`, `hero_sprites.gd`
+    `_weapon_entry`).
+  - `mage_staff` and `magic_staff`: one staff. `mage_staff` is the item ("Mage Staff" in recipes, shops, combat; old sheet
+    `mage_staff.png`); `magic_staff` is its Meshy model and new sheets `meshy_<s>_magic_staff` (`data/gear.json`
+    `"meshy": "magic_staff"`, also for the Glacial and Emberheart staffs). Render it once, as `magic_staff`.
+  - `draugr_harpoon`: the beach monster's weapon (`throw` anim), not hero art. Leave it alone.
+  The 20 models in `items_sized.blend` listed above are the complete list of hero weapons and tools to render.
 - Torch: the owner's model at the approved size 0.706 m (checked in `items_sized.json`), LEFT hand only, so the main hand
   keeps its weapon. Spell book LEFT, palm up. Spell focus RIGHT hand in every animation, never left. One-arm poses:
   `char_pipeline/offhand.py` (sheet suffixes `_torch_{move,fight,cast,work}`, `_palm_{move,fight}`, `_focus_{move,fight}`).

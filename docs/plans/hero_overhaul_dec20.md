@@ -11,6 +11,37 @@ owner's own documents disagree, the owner's documents win:
 
 All source art lives on this PC only (`art_src/`, `build/`, `reference_art/characters/Meshy` are git-ignored on purpose).
 
+## 0. How to get each outfit exactly as the owner wants it (follow in order)
+
+1. **Pieces = the owner's keep list only.** Render the 103 Keep = Yes pieces in `docs/plans/hero_overhaul_approved_pieces.md`,
+   with the owner's labels and hue rules. First make `docs/plans/piece_manifest.json` match it (section 2.2: add the male
+   Blacksmith Apron and the female Pants, remove the 4 pieces marked No), then rerun
+   `python tools/blender/char_pipeline/batch_2x_plan.py`.
+2. **Sources = the fitted rigged blends, nothing else.** Female `art_src/characters/female/working_longarm/outfit_<o>_rigged.blend`
+   with `CP_BODY=longarm`; male `art_src/characters/male/working/outfit_<o>_rigged.blend` (section 2.1). Clips from
+   `art_src/characters/anim/` (section 3), items from `items_sized.blend` (section 4).
+3. **Render ONLY through the planner's jobs** (`build/batch_2x/run.sh` on the regenerated `jobs.txt`, or the matching
+   lines of it for one outfit). Do not write your own voxel or render script: the jobs carry steps a hand-made script
+   leaves out, and without them the sprites are wrong, not just the previews: the clip fixes for the male arms
+   (`clip_bake.py` / `clip_fix.py`), the free left arm (`arm_clear.py`), the torch / book / focus arm poses (`offhand.py`),
+   bow string and arrow (`bow_parts.py`), rod droop (`fish_bend.json`), the sleeve and glove split
+   (`sprite_vox*.py`, `sprite_render.py`) and the long-arm switch.
+4. **Three things the planner does NOT do yet; add them before rendering the outfits they touch:**
+   - skirts of magic, fancy3, brothel: `--cloth=kin` + `--cloth_like=...` on their legs voxel jobs (section 2.4), or the
+     skirt renders stiff with the leg pushing through the front;
+   - battle axe: the half turn of the head (section 4), or the blade faces backwards;
+   - female farmer waist (her "Blacksmith Apron"): leave it WITHOUT `--cloth` (section 2.3).
+5. **After each outfit, before showing the owner:** run `build/anim_new/skin/skin_check.py` (skin showing under sleeves
+   and collars) and `build/anim_new/skin/holes.py` (dark cuff holes) on the new sheets; run `tools/blender/seal_markers.py -- <layers dir> <layer ...>` on
+   them (not part of the batch; CLAUDE.md "People"); look at every direction of run, walk, slash and the roll-like clips,
+   back views enlarged; male Blacksmith Apron: run and roll first (section 2.3).
+6. **Judge looks in the game or from the finished sheets, never from a rigged-blend playback.** A playback has no skirt
+   cloth, no clip fixes, no weapons in hand, no sleeve split, no dye colours (the game tints the colour-zone markers by the
+   hue rules), no head at 3x (the game draws head, hair and hat apart), and no torch flame, focus glow or fishing line (the
+   game draws those). Try finished sheets in the game with `python build/anim_new/ingame1/install.py on <sheet folder>`,
+   then `off`.
+7. **Anything not covered here: ask the owner** rather than guess (the owner's documents win, see the list above).
+
 ## 1. Goal and state
 
 Replace the old hero art with the Meshy rigged bodies: outfit pieces, weapons, tools, torch, spell focus and fishing as
